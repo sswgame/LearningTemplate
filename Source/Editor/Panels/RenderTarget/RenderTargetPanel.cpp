@@ -90,7 +90,7 @@ namespace sw::editor
         EditorWidgets::drawTooltip( SW_LOCKEY( "EditorRenderTarget", "RefreshTip" ) );
         bool bAuto = _viewState._bAutoRefresh != SW_FALSE;
         EditorChrome::sameLineIfFits( EditorChrome::measureCheckbox( SW_LOCKEY( "EdLabel", "Auto" ) ) );
-        if ( ImGui::Checkbox( SW_LOCKEY( "EdLabel", "Auto" ), &bAuto ) )
+        if ( EditorWidgets::drawToggle( { EditorToggleShape::Checkbox, SW_LOCKEY( "EdLabel", "Auto" ), &bAuto } ) )
             _viewModel.setAutoRefresh( bAuto );
         EditorSelfTestMarks::record( "renderTargets.auto" );
         EditorWidgets::drawTooltip( SW_LOCKEY( "EditorRenderTarget", "AutoRefreshTip" ) );
@@ -155,12 +155,12 @@ namespace sw::editor
             const RenderTargetViewOptions& viewOptions = _viewState._viewOptions;
             bool                           bLinearize  = viewOptions._bLinearizeDepth != SW_FALSE;
             bool                           bAutoRange  = viewOptions._bAutoDepthRange != SW_FALSE;
-            if ( ImGui::Checkbox( SW_LOCKEY( "EdLabel", "Linearize" ), &bLinearize ) )
+            if ( EditorWidgets::drawToggle( { EditorToggleShape::Checkbox, SW_LOCKEY( "EdLabel", "Linearize" ), &bLinearize } ) )
                 _viewModel.setLinearizeDepth( bLinearize );
             EditorSelfTestMarks::record( "renderTargets.linearize" );
             EditorWidgets::drawTooltip( SW_LOCKEY( "EditorRenderTarget", "LinearizeTip" ) );
             EditorChrome::sameLineIfFits( EditorChrome::measureCheckbox( SW_LOCKEY( "EdLabel", "AutoRange" ) ) );
-            if ( ImGui::Checkbox( SW_LOCKEY( "EdLabel", "AutoRange" ), &bAutoRange ) )
+            if ( EditorWidgets::drawToggle( { EditorToggleShape::Checkbox, SW_LOCKEY( "EdLabel", "AutoRange" ), &bAutoRange } ) )
                 _viewModel.setAutoDepthRange( bAutoRange );
             EditorSelfTestMarks::record( "renderTargets.autoRange" );
             EditorWidgets::drawTooltip( SW_LOCKEY( "EditorRenderTarget", "AutoRangeTip" ) );
@@ -187,7 +187,7 @@ namespace sw::editor
             const RenderTargetChannel channel = static_cast<RenderTargetChannel>( channelIndex );
             if ( channelIndex > 0 )
                 EditorChrome::sameLineIfFits( EditorChrome::measureCheckbox( RenderTargetViewOptions::getChannelLabel( channel ) ) );
-            if ( ImGui::RadioButton( RenderTargetViewOptions::getChannelLabel( channel ), _viewState._viewOptions._channel == channel ) )
+            if ( EditorWidgets::drawToggle( { EditorToggleShape::Radio, RenderTargetViewOptions::getChannelLabel( channel ), nullptr, _viewState._viewOptions._channel == channel } ) )
                 _viewModel.setChannel( channel );
             EditorWidgets::drawTooltip( SW_LOCKEY( "EditorRenderTarget", "ChannelTip" ) );
             EditorSelfTestMarks::recordFormat( "renderTargets.channel.%#", RenderTargetViewOptions::getChannelLabel( channel ) );
@@ -208,7 +208,7 @@ namespace sw::editor
         // 값 범위 고정(RenderDoc 텍스처 보기의 범위): 그 범위를 검정 ~ 흰색으로 본다. 켤 때는 지금 분포의 범위에서 시작한다(깊이 거리는 0..1 이 아니다).
         const RenderTargetViewOptions& viewOptions = _viewState._viewOptions;
         bool                           bFixed      = viewOptions._bFixedRange != SW_FALSE;
-        if ( ImGui::Checkbox( SW_LOCKEY( "EditorRenderTarget", "FixedRange" ), &bFixed ) )
+        if ( EditorWidgets::drawToggle( { EditorToggleShape::Checkbox, SW_LOCKEY( "EditorRenderTarget", "FixedRange" ), &bFixed } ) )
         {
             if ( bFixed && _viewState._bHasHistogram != SW_FALSE )
                 _viewModel.setValueRange( _viewState._histogram._low, _viewState._histogram._high );

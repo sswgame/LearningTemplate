@@ -195,7 +195,7 @@ namespace sw::editor
             EditorWidgets::drawTooltip( SW_LOCKEY( "EditorInspector", "MultipleValues" ) );
             EditorChrome::sameLineIfFits( EditorChrome::measureCheckbox( SW_LOCKEY( "EdLabel", "Active" ) ) );
         }
-        if ( ImGui::Checkbox( SW_LOCKEY( "EdLabel", "Active" ), &bActive ) )
+        if ( EditorWidgets::drawToggle( { EditorToggleShape::Checkbox, SW_LOCKEY( "EdLabel", "Active" ), &bActive } ) )
             _viewModel.setMultiActive( bActive );
 
         _propertyGrid.drawSearchBarWithOptions( SW_LOCKEY( "EditorInspector", "SearchTooltip" ) );
@@ -384,7 +384,7 @@ namespace sw::editor
             {
                 ImGui::PushID( layer._name.c_str() );
                 bool bOnLayer = layer._bOn == SW_TRUE;
-                if ( ImGui::Checkbox( layer._name.c_str(), &bOnLayer ) )
+                if ( EditorWidgets::drawToggle( { EditorToggleShape::Checkbox, layer._name.c_str(), &bOnLayer } ) )
                     _viewModel.setDataLayer( _state._objectID, layer._name, bOnLayer );
                 ImGui::PopID();
             }
@@ -560,7 +560,7 @@ namespace sw::editor
         EditorWidgets::drawTooltip( SW_LOCKEY( "EditorInspector", "ObjectName" ) );
 
         bool bActive = _state._bActive == SW_TRUE;
-        if ( ImGui::Checkbox( SW_LOCKEY( "EdLabel", "Active" ), &bActive ) )
+        if ( EditorWidgets::drawToggle( { EditorToggleShape::Checkbox, SW_LOCKEY( "EdLabel", "Active" ), &bActive } ) )
             _viewModel.setObjectActive( _state._objectID, bActive );
         EditorWidgets::drawTooltip( SW_LOCKEY( "EditorInspector", "ObjectActive" ) );
 

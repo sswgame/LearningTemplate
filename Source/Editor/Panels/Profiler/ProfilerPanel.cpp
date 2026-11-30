@@ -325,7 +325,7 @@ namespace sw::editor
     void ProfilerPanel::drawCaptureHistoryControls()
     {
         bool bCollect = _capture.isCollecting();
-        if ( ImGui::Checkbox( SW_LOCKEY( "EdLabel", "Collect" ), &bCollect ) )
+        if ( EditorWidgets::drawToggle( { EditorToggleShape::Checkbox, SW_LOCKEY( "EdLabel", "Collect" ), &bCollect } ) )
             _capture.setCollect( ProfilerViewModel::getFrameProfiler(), bCollect );
         // 창 크기 · 모은 프레임 수는 도구줄에 늘 펼치지 않고 Collect 툴팁에 둔다 — 도구줄이 두 줄로 넘쳤다(유니티 Profiler 도 프레임 수는 호버로 본다).
         const ProfilerScopeHistory& history        = _capture.getHistory();
@@ -349,7 +349,7 @@ namespace sw::editor
         EditorSelfTestMarks::record( "profiler.capture.pause" );
         EditorChrome::sameLineIfFits( ImGui::GetFrameHeight() + ImGui::GetStyle().ItemInnerSpacing.x + ImGui::CalcTextSize( "Pause on spike" ).x );
         bool bPauseOnSpike = _capture.isPauseOnSpike();
-        if ( ImGui::Checkbox( SW_LOCKEY( "EdLabel", "PauseOnSpike" ), &bPauseOnSpike ) )
+        if ( EditorWidgets::drawToggle( { EditorToggleShape::Checkbox, SW_LOCKEY( "EdLabel", "PauseOnSpike" ), &bPauseOnSpike } ) )
             _capture.setPauseOnSpike( bPauseOnSpike );
         EditorSelfTestMarks::record( "profiler.capture.pauseOnSpike" );
         EditorWidgets::drawTooltip( SW_LOCKEY( "EditorProfiler", "PauseOnSpike" ) );
@@ -421,12 +421,12 @@ namespace sw::editor
             fixed_string<constant::buffer::kMax16> label;
             formatstring( label.data(), label.capacity(), "%#", frameChoice );
             EditorChrome::sameLineIfFits( EditorChrome::measureCheckbox( label.c_str() ) );
-            if ( ImGui::RadioButton( label.c_str(), _timeline.getFrameCount() == frameChoice ) )
+            if ( EditorWidgets::drawToggle( { EditorToggleShape::Radio, label.c_str(), nullptr, _timeline.getFrameCount() == frameChoice } ) )
                 _timeline.setFrameCount( frameChoice );
         }
         bool bFrozen = _timeline.isTimelineFrozen();
         EditorChrome::sameLineIfFits( EditorChrome::measureCheckbox( SW_LOCKEY( "EdLabel", "Freeze" ) ) );
-        if ( ImGui::Checkbox( SW_LOCKEY( "EdLabel", "Freeze" ), &bFrozen ) )
+        if ( EditorWidgets::drawToggle( { EditorToggleShape::Checkbox, SW_LOCKEY( "EdLabel", "Freeze" ), &bFrozen } ) )
             _timeline.setTimelineFrozen( bFrozen );
         EditorWidgets::drawTooltip( SW_LOCKEY( "EditorProfiler", "Freeze" ) );
         EditorChrome::sameLineIfFits( EditorChrome::measureSmallButton( SW_LOCKEY( "EdText", "Fit" ) ) );
@@ -936,11 +936,11 @@ namespace sw::editor
         MemoryProfiler& profiler = *pProfiler;
 
         bool bTracking = profiler.isTrackingEnabled();
-        if ( ImGui::Checkbox( SW_LOCKEY( "EdLabel", "EnableMemoryTracking" ), &bTracking ) )
+        if ( EditorWidgets::drawToggle( { EditorToggleShape::Checkbox, SW_LOCKEY( "EdLabel", "EnableMemoryTracking" ), &bTracking } ) )
             profiler.setTrackingEnabled( bTracking );
 
         bool bDetailed = profiler.isDetailedTrackingEnabled();
-        if ( ImGui::Checkbox( SW_LOCKEY( "EdLabel", "EnableDetailedCallStackTrackingHighOverhead" ), &bDetailed ) )
+        if ( EditorWidgets::drawToggle( { EditorToggleShape::Checkbox, SW_LOCKEY( "EdLabel", "EnableDetailedCallStackTrackingHighOverhead" ), &bDetailed } ) )
             profiler.setDetailedTrackingEnabled( bDetailed );
 
         ImGui::Separator();
@@ -977,13 +977,13 @@ namespace sw::editor
             fixed_string<constant::buffer::kMax16> label;
             formatstring( label.data(), label.capacity(), "%#", frameChoice );
             ImGui::PushID( "callTreeFrames" );
-            if ( ImGui::RadioButton( label.c_str(), _timeline.getFrameCount() == frameChoice ) )
+            if ( EditorWidgets::drawToggle( { EditorToggleShape::Radio, label.c_str(), nullptr, _timeline.getFrameCount() == frameChoice } ) )
                 _timeline.setFrameCount( frameChoice );
             ImGui::PopID();
         }
         bool bFrozen = _timeline.isCallTreeFrozen();
         EditorChrome::sameLineIfFits( EditorChrome::measureCheckbox( "Freeze##callTree" ) );
-        if ( ImGui::Checkbox( EditorThemeUtil::makeStableLabel( SW_LOCKEY( "EdWidget", "Freeze" ), "Freeze##callTree" ), &bFrozen ) )
+        if ( EditorWidgets::drawToggle( { EditorToggleShape::Checkbox, EditorThemeUtil::makeStableLabel( SW_LOCKEY( "EdWidget", "Freeze" ), "Freeze##callTree" ), &bFrozen } ) )
             _timeline.setCallTreeFrozen( bFrozen );
 
         _timeline.updateCallTree( timeline, ImGui::GetTime() );

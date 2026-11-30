@@ -362,7 +362,7 @@ namespace sw::editor
             MeshModifier* pModifier = stack.findModifier( index );
             ImGui::PushID( index );
             bool bEnabled = pModifier->isEnabled();
-            if ( ImGui::Checkbox( "##Enabled", &bEnabled ) )
+            if ( EditorWidgets::drawToggle( { EditorToggleShape::Checkbox, "##Enabled", &bEnabled } ) )
             {
                 session.applyEdit( [&]
                 { pModifier->setEnabled( bEnabled ); } );
@@ -588,7 +588,7 @@ namespace sw::editor
             { gizmo._axisIndex = static_cast<uint32>( MathUtil::clamp( axis, 0, 2 ) ); } );
         }
         bool bWorldSpace = modifier.isWorldSpace();
-        if ( ImGui::Checkbox( SW_LOCKEY( "EdMeshModifiers", "WorldSpace" ), &bWorldSpace ) )
+        if ( EditorWidgets::drawToggle( { EditorToggleShape::Checkbox, SW_LOCKEY( "EdMeshModifiers", "WorldSpace" ), &bWorldSpace } ) )
         {
             session.applyEdit( [&]
             { modifier.setWorldSpace( bWorldSpace ); } );
@@ -676,7 +676,7 @@ namespace sw::editor
             case MeshModifierParamKind::Bool:
             {
                 bool bValue = modifier.getBool( paramIndex );
-                if ( ImGui::Checkbox( def._pName, &bValue ) )
+                if ( EditorWidgets::drawToggle( { EditorToggleShape::Checkbox, def._pName, &bValue } ) )
                 {
                     session.applyEdit( [&]
                     {
@@ -1092,7 +1092,7 @@ namespace sw::editor
         // 고른 점 · 대칭은 세션 상태다 — 뷰포트에서 점을 고르면 이 칸이 따라가고, 대칭 설정은 뷰포트 끌기에도 걸린다
         bool bMirror = session.isMirrorEditing();
         EditorChrome::sameLineIfFits( EditorChrome::measureCheckbox( SW_LOCKEY( "EdMeshModifiers", "Mirror" ) ) );
-        if ( ImGui::Checkbox( SW_LOCKEY( "EdMeshModifiers", "Mirror" ), &bMirror ) )
+        if ( EditorWidgets::drawToggle( { EditorToggleShape::Checkbox, SW_LOCKEY( "EdMeshModifiers", "Mirror" ), &bMirror } ) )
             session.setMirrorEditing( bMirror );
         if ( session.isMirrorEditing() )
         {
@@ -1131,14 +1131,14 @@ namespace sw::editor
     {
         MeshModifierStack& stack      = session.getStack();
         bool               bRecompute = stack.isRecomputingNormals();
-        if ( ImGui::Checkbox( SW_LOCKEY( "EdMeshModifiers", "RecomputeNormals" ), &bRecompute ) )
+        if ( EditorWidgets::drawToggle( { EditorToggleShape::Checkbox, SW_LOCKEY( "EdMeshModifiers", "RecomputeNormals" ), &bRecompute } ) )
         {
             session.applyEdit( [&]
             { stack.setRecomputingNormals( bRecompute ); } );
         }
         // 셰이딩 미리보기 - 켜진 모디파이어가 모두 GPU 표에 있으면 GPU 모프로, 아니면 CPU 결과 정점으로 셰이딩해 보인다. CPU 로 내려가면 무엇 때문인지 알린다
         bool bShadedPreview = session.isShadedPreviewEnabled();
-        if ( ImGui::Checkbox( SW_LOCKEY( "EdMeshModifiers", "ShadedPreview" ), &bShadedPreview ) )
+        if ( EditorWidgets::drawToggle( { EditorToggleShape::Checkbox, SW_LOCKEY( "EdMeshModifiers", "ShadedPreview" ), &bShadedPreview } ) )
             session.setShadedPreviewEnabled( bShadedPreview );
         EditorSelfTestMarks::record( "meshmodifiers.shadedPreview" );
         MeshModifiersPanelInternal::drawItemTooltip( SW_LOCKEY( "EdMeshModifiers", "ShadedPreviewTooltip" ) );
@@ -1159,7 +1159,7 @@ namespace sw::editor
         // 재생하면 시간만 바뀌는 애니메이션 모디파이어(Waving · Ripple · Vertex Anim …)가 칸을 끌지 않아도 움직인다
         bool bPlaying = session.isPreviewPlaying();
         EditorChrome::sameLineIfFits( EditorChrome::measureCheckbox( SW_LOCKEY( "EdMeshModifiers", "PlayPreviewTime" ) ) );
-        if ( ImGui::Checkbox( SW_LOCKEY( "EdMeshModifiers", "PlayPreviewTime" ), &bPlaying ) )
+        if ( EditorWidgets::drawToggle( { EditorToggleShape::Checkbox, SW_LOCKEY( "EdMeshModifiers", "PlayPreviewTime" ), &bPlaying } ) )
             session.setPreviewPlaying( bPlaying );
         EditorSelfTestMarks::record( "meshmodifiers.playPreviewTime" );
 

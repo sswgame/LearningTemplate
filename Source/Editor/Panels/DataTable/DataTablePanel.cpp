@@ -299,7 +299,7 @@ namespace sw::editor
             EditorChrome::sameLineIfFits( 240.0f ); // 검색 칸 폭(아래 인자와 같다)
             EditorWidgets::drawSearchField( "##locFilter", _localizationFilter, SW_LOCKEY( "EditorDataTable", "SearchHint" ), 240.0f, false, "dataTable.search" );
             EditorChrome::sameLineIfFits( EditorChrome::measureCheckbox( SW_LOCKEY( "EditorDataTable", "NeedsWorkOnly" ) ) );
-            (void)ImGui::Checkbox( SW_LOCKEY( "EditorDataTable", "NeedsWorkOnly" ), &_bNeedsWorkOnly );
+            (void)EditorWidgets::drawToggle( { EditorToggleShape::Checkbox, SW_LOCKEY( "EditorDataTable", "NeedsWorkOnly" ), &_bNeedsWorkOnly } );
             EditorWidgets::drawTooltip( SW_LOCKEY( "EditorDataTable", "NeedsWorkOnlyTip" ) );
             EditorChrome::sameLineIfFits( EditorChrome::measureSmallButton( SW_LOCKEY( "EdText", "SaveLocalization" ) ) );
 
@@ -563,7 +563,7 @@ namespace sw::editor
             EditorWidgets::drawTooltip( SW_LOCKEY( "EditorDataTable", "RevertTip" ) );
 
             EditorChrome::sameLineIfFits( EditorChrome::measureCheckbox( SW_LOCKEY( "EdLabel", "RawXML" ) ) );
-            (void)ImGui::Checkbox( SW_LOCKEY( "EdLabel", "RawXML" ), &_bGameDataRaw );
+            (void)EditorWidgets::drawToggle( { EditorToggleShape::Checkbox, SW_LOCKEY( "EdLabel", "RawXML" ), &_bGameDataRaw } );
             EditorWidgets::drawTooltip( SW_LOCKEY( "EdTip", "TableEditsKeepCommentsAndIndentationNested" ) );
 
             ImGui::Separator();

@@ -585,17 +585,17 @@ namespace sw::editor
         EditorWidgets::sliderFloat( SW_WIDGET_ID( "##Safezone" ), &_model.editSafeZone(), 0.0f, 0.1f, "%.3f" );
         EditorWidgets::drawTooltip( SW_LOCKEY( "EditorUIPreview", "SafeZoneTip" ) );
         EditorChrome::sameLineIfFits( EditorChrome::measureCheckbox( SW_LOCKEY( "EdLabel", "Rotate" ) ) );
-        ImGui::Checkbox( SW_LOCKEY( "EdLabel", "Rotate" ), &_model.editRotated() );
+        EditorWidgets::drawToggle( { EditorToggleShape::Checkbox, SW_LOCKEY( "EdLabel", "Rotate" ), &_model.editRotated() } );
         EditorWidgets::drawTooltip( SW_LOCKEY( "EditorUIPreview", "RotateTip" ) );
         EditorChrome::sameLineIfFits( EditorChrome::measureCheckbox( SW_LOCKEY( "EdLabel", "LayoutRects" ) ) );
-        ImGui::Checkbox( SW_LOCKEY( "EdLabel", "LayoutRects" ), &_bShowLayout );
+        EditorWidgets::drawToggle( { EditorToggleShape::Checkbox, SW_LOCKEY( "EdLabel", "LayoutRects" ), &_bShowLayout } );
         EditorWidgets::drawTooltip( SW_LOCKEY( "EditorUIPreview", "LayoutRectsTip" ) );
     }
 
     void UIPreviewPanel::drawInteractionBar( UIScreen& screen )
     {
         bool bInteract = _model.isInteracting();
-        if ( ImGui::Checkbox( SW_LOCKEY( "EdLabel", "Interact" ), &bInteract ) )
+        if ( EditorWidgets::drawToggle( { EditorToggleShape::Checkbox, SW_LOCKEY( "EdLabel", "Interact" ), &bInteract } ) )
             _model.setInteracting( bInteract );
         EditorSelfTestMarks::record( "uipreview.interact" );
         EditorWidgets::drawTooltip( SW_LOCKEY( "EdTip", "PreviewSimulatePointer" ) );
@@ -617,7 +617,7 @@ namespace sw::editor
         {
             fixed_string<constant::buffer::kMax32> id;
             formatstring( id.data(), id.capacity(), "##uipreviewnav%#", button._pMark );
-            if ( ImGui::ArrowButton( id.c_str(), button._dir ) )
+            if ( EditorWidgets::drawButton( EditorButtonDesc::arrow( id.c_str(), button._dir ) ) )
                 (void)_model.navigateFocus( screen, static_cast<uint32>( button._direction ) );
             EditorSelfTestMarks::recordFormat( "uipreview.nav.%#", button._pMark );
             EditorWidgets::drawTooltip( SW_LOCKEY( "EdTip", "MoveThePreviewFocusInThisDirection" ) );
@@ -672,7 +672,7 @@ namespace sw::editor
             _model.stopAnimation( player );
         EditorSelfTestMarks::record( "uipreview.animation.stop" );
         EditorChrome::sameLineIfFits( EditorChrome::measureCheckbox( SW_LOCKEY( "EdLabel", "Loop" ) ) );
-        ImGui::Checkbox( SW_LOCKEY( "EdLabel", "Loop" ), &_model.editAnimationLoop() );
+        EditorWidgets::drawToggle( { EditorToggleShape::Checkbox, SW_LOCKEY( "EdLabel", "Loop" ), &_model.editAnimationLoop() } );
         ImGui::SameLine();
 
         // 시간 막대 — 끌면 그 시각에서 멈춘 채 값을 보인다(이벤트는 보내지 않는다). 재생 중에는 지금 시각을 따라간다.
@@ -734,7 +734,7 @@ namespace sw::editor
             ImGui::SameLine();
             ImGui::BeginDisabled( _model.canMoveSelected( screen.getTree(), button._delta ) == false );
             ImGui::PushID( button._pMark );
-            if ( ImGui::ArrowButton( "##uipreviewmove", button._dir ) )
+            if ( EditorWidgets::drawButton( EditorButtonDesc::arrow( "##uipreviewmove", button._dir ) ) )
                 _model.moveSelected( screen.getTree(), button._delta );
             ImGui::PopID();
             ImGui::EndDisabled();
@@ -1000,7 +1000,7 @@ namespace sw::editor
             field( "offsetmax", SW_LOCKEY( "EditorUIPreview", "SlotOffsetMax" ), false, [&]( WidgetLayoutSlot& s, EditorWidgetID id )
             { return EditorWidgets::dragFloat2( id, &s._offsetMax._x, kDragSpeed ); } );
             field( "autosize", SW_LOCKEY( "EditorUIPreview", "SlotAutoSize" ), true, [&]( WidgetLayoutSlot& s, EditorWidgetID id )
-            { return ImGui::Checkbox( id.c_str(), &s._bAutoSize ); } );
+            { return EditorWidgets::drawToggle( { EditorToggleShape::Checkbox, id.c_str(), &s._bAutoSize } ); } );
             field( "growh", SW_LOCKEY( "EditorUIPreview", "SlotGrowHorizontal" ), true, [&]( WidgetLayoutSlot& s, EditorWidgetID id )
             { return comboEnum( id, s._growHorizontal, kArrGrow, 3 ); } );
             field( "growv", SW_LOCKEY( "EditorUIPreview", "SlotGrowVertical" ), true, [&]( WidgetLayoutSlot& s, EditorWidgetID id )

@@ -96,7 +96,7 @@ namespace sw::editor
         const int32                  targetIndex = *context._targetProcessIndex; // `_bActive` 는 대상이 있을 때만 참이다
         const MultiplayerProcessRow& status      = context._pState->_listProcess[static_cast<size_t>( targetIndex )];
 
-        ImGui::Checkbox( SW_LOCKEY( "EdLabel", "AllProcesses" ), &_bApplyToAll );
+        EditorWidgets::drawToggle( { EditorToggleShape::Checkbox, SW_LOCKEY( "EdLabel", "AllProcesses" ), &_bApplyToAll } );
         EditorWidgets::drawTooltip( SW_LOCKEY( "EditorMultiplayer", "ConditionsApplyToAll" ) );
         ImGui::SameLine();
         ImGui::TextDisabled( "%s", _bApplyToAll ? "every process" : status._label.c_str() );

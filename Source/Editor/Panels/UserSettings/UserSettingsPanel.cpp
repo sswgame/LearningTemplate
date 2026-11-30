@@ -192,7 +192,7 @@ namespace sw::editor
                 if ( key.has_value() == false )
                     break;
                 bool bValue = userSettings.getBoolValue( *key );
-                if ( ImGui::Checkbox( "##value", &bValue ) )
+                if ( EditorWidgets::drawToggle( { EditorToggleShape::Checkbox, "##value", &bValue } ) )
                     (void)userSettings.setPendingBoolValue( def._id, bValue );
                 break;
             }

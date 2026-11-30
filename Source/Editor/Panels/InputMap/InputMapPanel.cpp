@@ -394,7 +394,7 @@ namespace sw::editor
         bool bNegate = binding._bNegate;
         if ( bLineStart == false )
             EditorChrome::sameLineIfFits( EditorChrome::measureCheckbox( SW_LOCKEY( "EdLabel", "Negate" ) ) );
-        if ( ImGui::Checkbox( SW_LOCKEY( "EdLabel", "Negate" ), &bNegate ) )
+        if ( EditorWidgets::drawToggle( { EditorToggleShape::Checkbox, SW_LOCKEY( "EdLabel", "Negate" ), &bNegate } ) )
             (void)_document.setBindingNegate( action, bindIndex, bNegate );
     }
 
@@ -483,7 +483,7 @@ namespace sw::editor
                     InputMapPanelInternal::beginNamedRow( layerName );
                     ImGui::PushID( layerName.c_str() );
                     bool bEnabled = inputMap.isLayerEnabled( layerName );
-                    if ( ImGui::Checkbox( "##Enabled", &bEnabled ) )
+                    if ( EditorWidgets::drawToggle( { EditorToggleShape::Checkbox, "##Enabled", &bEnabled } ) )
                     {
                         _document.setLayerEnabled( sw::hashed_string( layerName.view() ), bEnabled );
                     }
@@ -750,7 +750,7 @@ namespace sw::editor
         ImGui::TextUnformatted( SW_LOCKEY( "EdText", "RealTimeInputGraphsLast120Frames" ) );
         ImGui::SameLine( 450.0f );
         bool bPaused = _document.isPlotPaused();
-        if ( ImGui::Checkbox( SW_LOCKEY( "EdLabel", "PauseGraph" ), &bPaused ) )
+        if ( EditorWidgets::drawToggle( { EditorToggleShape::Checkbox, SW_LOCKEY( "EdLabel", "PauseGraph" ), &bPaused } ) )
             _document.setPlotPaused( bPaused );
         EditorWidgets::drawTooltip( SW_LOCKEY( "EditorInputMap", "PauseGraphTip" ) );
 
@@ -929,7 +929,7 @@ namespace sw::editor
         ViewportInputOverlay& config = InputMapViewModel::editViewportOverlay();
 
         bool bEnabled = ( config._bEnabled == SW_TRUE );
-        if ( ImGui::Checkbox( SW_LOCKEY( "EdLabel", "EnableViewportOnScreenHUDOverlay" ), &bEnabled ) )
+        if ( EditorWidgets::drawToggle( { EditorToggleShape::Checkbox, SW_LOCKEY( "EdLabel", "EnableViewportOnScreenHUDOverlay" ), &bEnabled } ) )
             config._bEnabled = bEnabled ? SW_TRUE : SW_FALSE;
         EditorWidgets::drawTooltip( SW_LOCKEY( "EditorInputMap", "OverlayEnableTip" ) );
 
@@ -953,15 +953,15 @@ namespace sw::editor
         ImGui::TextUnformatted( SW_LOCKEY( "EdText", "VisibleHUDElements" ) );
 
         bool bStick = ( config._bShowStick == SW_TRUE );
-        if ( ImGui::Checkbox( SW_LOCKEY( "EdLabel", "Show2DStickTriggerGauges" ), &bStick ) )
+        if ( EditorWidgets::drawToggle( { EditorToggleShape::Checkbox, SW_LOCKEY( "EdLabel", "Show2DStickTriggerGauges" ), &bStick } ) )
             config._bShowStick = bStick ? SW_TRUE : SW_FALSE;
 
         bool bButtons = ( config._bShowButtons == SW_TRUE );
-        if ( ImGui::Checkbox( SW_LOCKEY( "EdLabel", "ShowFaceButtonsABXY" ), &bButtons ) )
+        if ( EditorWidgets::drawToggle( { EditorToggleShape::Checkbox, SW_LOCKEY( "EdLabel", "ShowFaceButtonsABXY" ), &bButtons } ) )
             config._bShowButtons = bButtons ? SW_TRUE : SW_FALSE;
 
         bool bShowHistory = ( config._bShowCommandHistory == SW_TRUE );
-        if ( ImGui::Checkbox( SW_LOCKEY( "EdLabel", "ShowLiveActionTriggerStream" ), &bShowHistory ) )
+        if ( EditorWidgets::drawToggle( { EditorToggleShape::Checkbox, SW_LOCKEY( "EdLabel", "ShowLiveActionTriggerStream" ), &bShowHistory } ) )
             config._bShowCommandHistory = bShowHistory ? SW_TRUE : SW_FALSE;
         EditorWidgets::drawTooltip( SW_LOCKEY( "EditorInputMap", "OverlayHistoryTip" ) );
     }

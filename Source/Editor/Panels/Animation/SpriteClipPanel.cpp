@@ -582,7 +582,7 @@ namespace sw::editor
             (void)_model.commitAnimationRange(); // 바꿨으면 모델이 되돌리기 이름으로 알린다(감사 E-16)
         EditorWidgets::drawTooltip( SW_LOCKEY( "EditorSpriteClip", "AnimationFrameCountTip" ) );
         bool bLoop = pAnimation->_bLoop == SW_TRUE;
-        if ( ImGui::Checkbox( SW_LOCKEY( "EdLabel", "LoopAlt" ), &bLoop ) )
+        if ( EditorWidgets::drawToggle( { EditorToggleShape::Checkbox, SW_LOCKEY( "EdLabel", "LoopAlt" ), &bLoop } ) )
         {
             (void)_model.setSelectedAnimationLoop( bLoop );
         }

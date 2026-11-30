@@ -115,7 +115,7 @@ namespace sw::editor
         for ( const SceneViewDebugCategoryRow& row : _listDebugCategory )
         {
             bool bEnabled = row._bEnabled;
-            if ( ImGui::Checkbox( row._name.c_str(), &bEnabled ) )
+            if ( EditorWidgets::drawToggle( { EditorToggleShape::Checkbox, row._name.c_str(), &bEnabled } ) )
                 SceneViewModel::setDebugCategoryEnabled( row._name, bEnabled );
         }
         ImGui::EndPopup();

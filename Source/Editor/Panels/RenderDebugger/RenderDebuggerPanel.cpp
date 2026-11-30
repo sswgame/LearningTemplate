@@ -130,7 +130,7 @@ namespace sw::editor
     {
         const RenderDebuggerState& state    = *_pState;
         bool                       bEnabled = state._frameDebugger._bEnabled != SW_FALSE;
-        if ( ImGui::Checkbox( SW_LOCKEY( "EditorRenderDebug", "Enable" ), &bEnabled ) )
+        if ( EditorWidgets::drawToggle( { EditorToggleShape::Checkbox, SW_LOCKEY( "EditorRenderDebug", "Enable" ), &bEnabled } ) )
             _viewModel.setFrameDebuggerEnabled( bEnabled );
         EditorSelfTestMarks::record( "renderDebugger.enable" );
         EditorWidgets::drawTooltip( SW_LOCKEY( "EditorRenderDebug", "EnableTip" ) );
@@ -233,7 +233,7 @@ namespace sw::editor
         for ( uint32 graphIndex = 0; graphIndex < static_cast<uint32>( state._listGraph.size() ); ++graphIndex )
         {
             ImGui::SameLine();
-            if ( ImGui::RadioButton( state._listGraph[graphIndex]._graphName.c_str(), state._graphIndex == graphIndex ) )
+            if ( EditorWidgets::drawToggle( { EditorToggleShape::Radio, state._listGraph[graphIndex]._graphName.c_str(), nullptr, state._graphIndex == graphIndex } ) )
                 _viewModel.selectGraph( graphIndex );
             EditorSelfTestMarks::recordFormat( "renderDebugger.graph.%#", state._listGraph[graphIndex]._graphName );
         }
@@ -328,7 +328,7 @@ namespace sw::editor
         {
             ImGui::SameLine();
             const BufferViewScalar value = static_cast<BufferViewScalar>( scalar );
-            if ( ImGui::RadioButton( BufferViewLayout::getScalarLabel( value ), state._bufferLayout._scalar == value ) )
+            if ( EditorWidgets::drawToggle( { EditorToggleShape::Radio, BufferViewLayout::getScalarLabel( value ), nullptr, state._bufferLayout._scalar == value } ) )
                 _viewModel.setBufferScalar( value );
         }
         if ( state._listBuffer.empty() )

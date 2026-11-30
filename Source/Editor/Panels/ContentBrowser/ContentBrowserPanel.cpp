@@ -514,7 +514,7 @@ namespace sw::editor
             const bool bEntered = EditorInputGUI::wasEditKeyPressed( EditorEditKey::Enter );
             EditorSelfTestMarks::record( "contentBrowser.collectionName" );
             bool bShared = _bNewEntryShared == SW_TRUE;
-            if ( ImGui::Checkbox( SW_LOCKEY( "EdLabel", "SharedWithTheProject" ), &bShared ) )
+            if ( EditorWidgets::drawToggle( { EditorToggleShape::Checkbox, SW_LOCKEY( "EdLabel", "SharedWithTheProject" ), &bShared } ) )
                 _bNewEntryShared = bShared ? SW_TRUE : SW_FALSE;
             EditorWidgets::drawTooltip( SW_LOCKEY( "EditorContentBrowser", "SharedCollectionTooltip" ) );
             ImGui::Separator();
@@ -1012,12 +1012,12 @@ namespace sw::editor
         EditorWidgets::drawTooltip( SW_LOCKEY( "EditorContentBrowser", "TypeFilter" ) );
 
         EditorChrome::sameLineIfFits( EditorChrome::measureCheckbox( "Tiles" ) );
-        if ( ImGui::RadioButton( EditorThemeUtil::makeStableLabel( SW_LOCKEY( "EdWidget", "Tiles" ), "Tiles" ), _viewMode == ViewMode::Tiles ) )
+        if ( EditorWidgets::drawToggle( { EditorToggleShape::Radio, EditorThemeUtil::makeStableLabel( SW_LOCKEY( "EdWidget", "Tiles" ), "Tiles" ), nullptr, _viewMode == ViewMode::Tiles } ) )
             _viewMode = ViewMode::Tiles;
         EditorWidgets::drawTooltip( SW_LOCKEY( "EditorContentBrowser", "TilesView" ) );
 
         EditorChrome::sameLineIfFits( EditorChrome::measureCheckbox( "List" ) );
-        if ( ImGui::RadioButton( EditorThemeUtil::makeStableLabel( SW_LOCKEY( "EdWidget", "List" ), "List" ), _viewMode == ViewMode::List ) )
+        if ( EditorWidgets::drawToggle( { EditorToggleShape::Radio, EditorThemeUtil::makeStableLabel( SW_LOCKEY( "EdWidget", "List" ), "List" ), nullptr, _viewMode == ViewMode::List } ) )
             _viewMode = ViewMode::List;
         EditorWidgets::drawTooltip( SW_LOCKEY( "EditorContentBrowser", "ListView" ) );
 

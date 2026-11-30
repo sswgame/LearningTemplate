@@ -173,7 +173,7 @@ namespace sw::editor
             validateCurrentFile();
         EditorSelfTestMarks::record( "catalog.validate" );
         EditorChrome::sameLineIfFits( EditorChrome::measureCheckbox( SW_LOCKEY( "EdLabel", "RawText" ) ) );
-        ImGui::Checkbox( SW_LOCKEY( "EdLabel", "RawText" ), &_bRawMode );
+        EditorWidgets::drawToggle( { EditorToggleShape::Checkbox, SW_LOCKEY( "EdLabel", "RawText" ), &_bRawMode } );
         ImGui::EndDisabled();
     }
 

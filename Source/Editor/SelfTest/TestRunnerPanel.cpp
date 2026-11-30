@@ -234,7 +234,7 @@ namespace sw::editor
                     fixed_string<constant::buffer::kMax256> label;
                     formatstring( label.data(), label.capacity(), "%###%#", EditorTestSelection::findLeafName( id ), id );
                     bool bSelected = _selfTests.isSelected( id );
-                    if ( ImGui::Checkbox( label.c_str(), &bSelected ) )
+                    if ( EditorWidgets::drawToggle( { EditorToggleShape::Checkbox, label.c_str(), &bSelected } ) )
                         _selfTests.setSelected( id, bSelected );
                     EditorWidgets::drawTooltip( id.c_str() );
                     EditorSelfTestMarks::recordFormat( "testRunner.select.%#", id );
@@ -333,7 +333,7 @@ namespace sw::editor
                 {
                     const string& name      = _unitTests.getCases()[index];
                     bool          bSelected = _unitTests.isSelected( name );
-                    if ( ImGui::Checkbox( name.c_str(), &bSelected ) )
+                    if ( EditorWidgets::drawToggle( { EditorToggleShape::Checkbox, name.c_str(), &bSelected } ) )
                         _unitTests.setSelected( name, bSelected );
                     for ( const EditorTestCaseResult& result : _listUnitTestResult )
                     {

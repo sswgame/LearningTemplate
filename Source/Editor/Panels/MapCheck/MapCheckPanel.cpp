@@ -122,14 +122,14 @@ namespace sw::editor
         fixed_string<constant::buffer::kMax64> errorLabel;
         formatstring( errorLabel.data(), errorLabel.capacity(), "Errors (%#)", _viewState._counts._errorCount );
         EditorChrome::sameLineIfFits( EditorChrome::measureCheckbox( errorLabel.c_str() ) );
-        if ( ImGui::Checkbox( errorLabel.c_str(), &bShowErrors ) )
+        if ( EditorWidgets::drawToggle( { EditorToggleShape::Checkbox, errorLabel.c_str(), &bShowErrors } ) )
             _viewModel.setShowErrors( bShowErrors );
         EditorWidgets::drawTooltip( SW_LOCKEY( "EditorMapCheck", "ShowErrors" ) );
         bool                                   bShowWarnings = _viewModel.isShowingWarnings();
         fixed_string<constant::buffer::kMax64> warningLabel;
         formatstring( warningLabel.data(), warningLabel.capacity(), "Warnings (%#)", _viewState._counts._warningCount );
         EditorChrome::sameLineIfFits( EditorChrome::measureCheckbox( warningLabel.c_str() ) );
-        if ( ImGui::Checkbox( warningLabel.c_str(), &bShowWarnings ) )
+        if ( EditorWidgets::drawToggle( { EditorToggleShape::Checkbox, warningLabel.c_str(), &bShowWarnings } ) )
             _viewModel.setShowWarnings( bShowWarnings );
         EditorWidgets::drawTooltip( SW_LOCKEY( "EditorMapCheck", "ShowWarnings" ) );
         // 보이는 줄 가운데 안전한 고침이 있는 것을 한 번에 고친다(되돌리기 한 단계). 고칠 것이 없으면 꺼 둔다

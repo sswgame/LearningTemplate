@@ -123,7 +123,7 @@ namespace sw::editor
 
             ImGui::TableNextColumn();
             bool bEnabled = node._bEnabled != SW_FALSE;
-            if ( ImGui::Checkbox( "##on", &bEnabled ) )
+            if ( EditorWidgets::drawToggle( { EditorToggleShape::Checkbox, "##on", &bEnabled } ) )
                 _viewModel.setNodeEnabled( nodeIndex, bEnabled );
             RigDebugPanelInternal::recordNodeMark( nodeIndex, "on" );
             ImGui::PopID();
@@ -150,7 +150,7 @@ namespace sw::editor
                 ImGui::TableNextColumn();
                 ImGui::BeginDisabled( target._bOwnUnit == SW_FALSE || _viewState._bCanSave == SW_FALSE );
                 bool bEdit = target._bGizmoOn != SW_FALSE;
-                if ( ImGui::Checkbox( "##gizmo", &bEdit ) )
+                if ( EditorWidgets::drawToggle( { EditorToggleShape::Checkbox, "##gizmo", &bEdit } ) )
                     _viewModel.setTargetGizmo( targetIndex, bEdit );
                 ImGui::EndDisabled();
                 if ( target._bOwnUnit == SW_FALSE )
@@ -179,7 +179,7 @@ namespace sw::editor
         }
 
         bool bDrawMarkers = _bDrawMarkers == SW_TRUE;
-        if ( ImGui::Checkbox( SW_LOCKEY( "EdLabel", "BoneMarkers" ), &bDrawMarkers ) )
+        if ( EditorWidgets::drawToggle( { EditorToggleShape::Checkbox, SW_LOCKEY( "EdLabel", "BoneMarkers" ), &bDrawMarkers } ) )
             _bDrawMarkers = bDrawMarkers ? SW_TRUE : SW_FALSE;
         EditorWidgets::drawTooltip( SW_LOCKEY( "EditorRigDebug", "BoneMarkersTip" ) );
         EditorChrome::sameLineIfFits( EditorChrome::measureSmallButton( SW_LOCKEY( "EdText", "SaveToRig" ) ) );

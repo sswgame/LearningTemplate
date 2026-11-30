@@ -213,7 +213,7 @@ namespace sw::editor
             case JSONType::Bool:
             {
                 bool bValue = value._text == "true";
-                if ( ImGui::Checkbox( "##value", &bValue ) && document.setLeafText( node, bValue ? "true" : "false" ) )
+                if ( EditorWidgets::drawToggle( { EditorToggleShape::Checkbox, "##value", &bValue } ) && document.setLeafText( node, bValue ? "true" : "false" ) )
                     _bEdited = 1;
                 break;
             }

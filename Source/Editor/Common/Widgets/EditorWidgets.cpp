@@ -266,6 +266,31 @@ namespace sw::editor
                 ImGui::SameLine();
                 return bChanged;
             }
+
+            /** @brief 단추 · 토글이 함께 쓰는 툴팁입니다. 막힌 항목도 띄우고, 까닭이 있으면 막혔을 때 가장 필요한 글이라 툴팁 대신 그것을 보인다. 단축키 글은 띄울 때만 만든다. */
+            static void drawItemTooltip( const utf8* pDisabledReason, const utf8* pTooltip, const utf8* pDetail, const EditorButtonShortcut& shortcut )
+            {
+                const bool  bShowReason = StringUtil::isNullOrEmpty( pDisabledReason ) == false;
+                const utf8* pText       = bShowReason ? pDisabledReason : pTooltip;
+                const bool  bHasText    = StringUtil::isNullOrEmpty( pText ) == false;
+                const bool  bHasDetail  = bShowReason == false && StringUtil::isNullOrEmpty( pDetail ) == false;
+                const bool  bHasKey     = bShowReason == false && shortcut._pFormat != nullptr;
+                if ( ( bHasText || bHasDetail || bHasKey ) == false || ImGui::IsItemHovered( ImGuiHoveredFlags_AllowWhenDisabled | ImGuiHoveredFlags_DelayShort ) == false )
+                    return;
+                string shortcutLabel;
+                if ( bHasKey )
+                    shortcut._pFormat( shortcut._pContext, shortcutLabel );
+                ImGui::BeginTooltip();
+                ImGui::PushTextWrapPos( ImGui::GetFontSize() * SW_THEME_METRIC( "Layout", "TooltipWrapEm" ) );
+                if ( bHasText )
+                    ImGui::TextUnformatted( pText );
+                if ( bHasDetail )
+                    ImGui::TextUnformatted( pDetail );
+                if ( shortcutLabel.empty() == false )
+                    ImGui::TextDisabled( "%s", shortcutLabel.c_str() );
+                ImGui::PopTextWrapPos();
+                ImGui::EndTooltip();
+            }
         };
     } // namespace
 } // namespace sw::editor
@@ -337,7 +362,7 @@ namespace sw::editor
         if ( pBActive != nullptr )
         {
             ImGui::SameLine( availX - lineHeight * 2.2f );
-            ImGui::Checkbox( "##active", pBActive );
+            EditorWidgets::drawToggle( { EditorToggleShape::Checkbox, "##active", pBActive } );
             drawTooltip( SW_LOCKEY( "EdCommon", "ComponentCardActive" ) );
         }
 
@@ -467,33 +492,15 @@ namespace sw::editor
                 ImGui::PopStyleColor();
                 break;
             }
+            case EditorButtonShape::Arrow:
+                bPressed = ImGui::ArrowButton( desc._pID, desc._arrowDir );
+                break;
         }
 
         if ( bMuted )
             EditorThemeUtil::popTextColor();
         ImGui::EndDisabled();
-        // 막힌 단추도 툴팁을 띄운다. 까닭이 있으면 막혔을 때 가장 필요한 글이라 툴팁 대신 그것을 보인다.
-        const bool  bShowReason = bDisabled && StringUtil::isNullOrEmpty( desc._pDisabledReason ) == false;
-        const utf8* pText       = bShowReason ? desc._pDisabledReason : ( bStateIcon && desc._bOn == false ? desc._pTooltipOff : desc._pTooltip );
-        const bool  bHasText    = StringUtil::isNullOrEmpty( pText ) == false;
-        const bool  bHasDetail  = bShowReason == false && StringUtil::isNullOrEmpty( desc._pTooltipDetail ) == false;
-        const bool  bHasKey     = bShowReason == false && desc._shortcut._pFormat != nullptr;
-        if ( ( bHasText || bHasDetail || bHasKey ) && ImGui::IsItemHovered( ImGuiHoveredFlags_AllowWhenDisabled | ImGuiHoveredFlags_DelayShort ) )
-        {
-            string shortcutLabel;
-            if ( bHasKey )
-                desc._shortcut._pFormat( desc._shortcut._pContext, shortcutLabel );
-            ImGui::BeginTooltip();
-            ImGui::PushTextWrapPos( ImGui::GetFontSize() * SW_THEME_METRIC( "Layout", "TooltipWrapEm" ) );
-            if ( bHasText )
-                ImGui::TextUnformatted( pText );
-            if ( bHasDetail )
-                ImGui::TextUnformatted( desc._pTooltipDetail );
-            if ( shortcutLabel.empty() == false )
-                ImGui::TextDisabled( "%s", shortcutLabel.c_str() );
-            ImGui::PopTextWrapPos();
-            ImGui::EndTooltip();
-        }
+        EditorWidgetsInternal::drawItemTooltip( desc._pDisabledReason, bStateIcon && desc._bOn == false ? desc._pTooltipOff : desc._pTooltip, desc._pTooltipDetail, desc._shortcut );
         return bPressed && bDisabled == false;
     }
 
@@ -1076,6 +1083,16 @@ namespace sw::editor
     {
         ImGui::TextDisabled( "(?)" );
         drawTooltip( pDesc );
+    }
+
+    bool EditorWidgets::drawToggle( const EditorToggleDesc& desc )
+    {
+        const bool bDisabled = desc._pDisabledReason != nullptr;
+        ImGui::BeginDisabled( bDisabled );
+        const bool bChanged = desc._shape == EditorToggleShape::Checkbox ? ImGui::Checkbox( desc._pLabel, desc._pValue ) : ImGui::RadioButton( desc._pLabel, desc._bOn );
+        ImGui::EndDisabled();
+        EditorWidgetsInternal::drawItemTooltip( desc._pDisabledReason, desc._pTooltip, nullptr, EditorButtonShortcut{} );
+        return bChanged && bDisabled == false;
     }
 } // namespace sw::editor
 

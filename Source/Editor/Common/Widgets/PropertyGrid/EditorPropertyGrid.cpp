@@ -85,7 +85,7 @@ namespace sw::editor
                     if ( choice._value == 0 )
                         continue;
                     bool bChecked = ( ( inoutEditedValue & choice._value ) == choice._value );
-                    if ( ImGui::Checkbox( choice._label.c_str(), &bChecked ) )
+                    if ( EditorWidgets::drawToggle( { EditorToggleShape::Checkbox, choice._label.c_str(), &bChecked } ) )
                     {
                         if ( bChecked )
                             inoutEditedValue |= choice._value;

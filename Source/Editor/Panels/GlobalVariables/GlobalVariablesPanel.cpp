@@ -62,7 +62,7 @@ namespace sw::editor
             static bool drawBooleanWidget( GlobalVariablesViewModel& model, GlobalVariableInfo& info )
             {
                 bool bVal = info.getValueAsBool();
-                if ( ImGui::Checkbox( "##val", &bVal ) == false )
+                if ( EditorWidgets::drawToggle( { EditorToggleShape::Checkbox, "##val", &bVal } ) == false )
                     return false;
                 model.beginEdit( info._name );
                 info.setValueAsBool( bVal );
@@ -251,7 +251,7 @@ namespace sw::editor
             EditorWidgets::drawSearchField( "##GvSearch", _searchFilter, SW_LOCKEY( "EditorSettings", "FilterVariablesHint" ), 200.0f, true, "globalVariables.search" );
 
             EditorChrome::sameLineIfFits( EditorChrome::measureCheckbox( SW_LOCKEY( "EdLabel", "GroupByModule" ) ) );
-            (void)ImGui::Checkbox( SW_LOCKEY( "EdLabel", "GroupByModule" ), &_bGroupByModule );
+            (void)EditorWidgets::drawToggle( { EditorToggleShape::Checkbox, SW_LOCKEY( "EdLabel", "GroupByModule" ), &_bGroupByModule } );
             EditorWidgets::drawTooltip( SW_LOCKEY( "EditorSettings", "GroupByModule" ) );
 
             EditorChrome::sameLineIfFits( EditorChrome::measureSmallButton( SW_LOCKEY( "EdText", "ResetAll" ) ) );

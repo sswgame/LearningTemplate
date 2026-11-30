@@ -697,7 +697,7 @@ namespace sw::editor
         for ( const string& tag : getSnapshotTags() )
         {
             bool bVisible = _tagFilter.isTagVisible( tag );
-            if ( ImGui::Checkbox( tag.empty() ? "(none)" : tag.c_str(), &bVisible ) )
+            if ( EditorWidgets::drawToggle( { EditorToggleShape::Checkbox, tag.empty() ? "(none)" : tag.c_str(), &bVisible } ) )
                 _tagFilter.setTagVisible( tag, bVisible );
         }
         ImGui::EndPopup();
