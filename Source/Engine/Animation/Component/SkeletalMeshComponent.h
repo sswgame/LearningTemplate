@@ -285,7 +285,10 @@ namespace sw
     protected:
         /** @brief 등록한 작업(애니메이터)이 모두 에셋을 다 읽었으면 true 입니다(`AnimationPhaseTaskTable::AssetsReadyFunction`). */
         bool pollReadyToAppear() override;
-        /** @brief 메시가 바뀔 때마다 스킨 원본을 다시 정합니다(`resolveSkinInstanceMesh`). 군중 판정이 읽는 원본이 메시 지정 순서에 기대지 않게 합니다. */
+        /**
+         * @brief 메시가 바뀔 때마다 스킨 원본을 다시 정합니다(`resolveSkinInstanceMesh`). 군중 판정이 읽는 원본이 메시 지정 순서에 기대지 않게 합니다.
+         * @details 원본이 바뀌면 `GameObjectEvents::_skinnedMeshResolved` 를 냅니다. 메시를 바꾸는 길(`setMesh` · 메시 id · 로드 도착)이 모두 여기를 지나므로 알림을 내는 곳도 여기 하나다.
+         */
         void onMeshAssigned() override;
 
     private:
@@ -300,8 +303,6 @@ namespace sw
         void resolveSkinInstanceMesh();
         /** @brief 군중을 놓고 스킨 원본을 자기 칸으로 그립니다(VAT 메시였으면 원본으로 되돌린다). 공유 깃발은 건드리지 않습니다. */
         void returnToOwnSkinSlot();
-        /** @brief 그릴 메시를 다시 정했다고 알립니다(`GameObjectEvents::_skinnedMeshResolved`). */
-        void notifySkinnedMeshResolved() const;
         /** @brief 스켈레톤이 바뀌었으면 포즈, 행렬, 리더 테이블을 맞춥니다. */
         void resetPoseBuffers();
         /** @brief 그리는 메시의 역 바인드로 팔레트를 구합니다. 스킨 없는 메시는 그릴 팔레트가 없어 그대로 둡니다. */

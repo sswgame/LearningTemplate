@@ -9,6 +9,8 @@
 #include "Engine/Animation/Skeletal/Skeleton.h"
 #include "Engine/Content/Tests/ScopedScratchDomain.h"
 #include "Engine/Graphics/Mesh/Mesh.h"
+#include "Engine/Graphics/Mesh/MeshAssetFormat.h"
+#include "Engine/Graphics/Mesh/MeshCache.h"
 #include "Engine/Object/GameObject/GameObject.h"
 #include "Engine/Object/GameObject/GameObjectManager.h"
 #include "Engine/Object/GameObject/Serialization/ObjectStateSerializer.h"
@@ -70,6 +72,20 @@ namespace
             mesh->setVertices( std::move( listVertex ) );
             mesh->setSkin( std::move( listSkin ), MeshSkinBinding::makeIdentity( 2u ) );
             return mesh;
+        }
+
+        /** @brief @p mesh 를 임시 도메인의 `.mesh` 로 쓰고 그 에셋 id 를 돌려줍니다. */
+        static string writeMesh( const test::ScopedScratchDomain& domain, const utf8* pFileName, const Mesh& mesh )
+        {
+            MeshAssetData data{};
+            data._listVertex     = mesh.getCPUView().getVertices();
+            data._listIndex      = mesh.getIndices();
+            data._listSkinVertex = mesh.getSkinVertices();
+            data._skinBinding    = mesh.getSkinBinding();
+            vector<uint8> bytes;
+            MeshAssetFormat::makeBytes( data, bytes );
+            SW_EXPECT_TRUE( FileUtil::writeFile( domain.makeDiskPath( pFileName ), bytes.data(), bytes.size() ).has_value() );
+            return test::ScopedScratchDomain::makeID( pFileName ).str();
         }
     };
 } // namespace
@@ -148,6 +164,44 @@ SW_TEST_CASE( SkeletalDismembermentTest, NewBodyMeshStaysSevered )
 
     SW_EXPECT_TRUE( pDismemberment->resetToSpawnState() == SpawnStateReset::Reset );
     SW_EXPECT_TRUE( pUnit->getMesh() == dressed ); // 옛 외형이 아니다
+    manager.endPlay();
+}
+
+/**
+ * @brief [SkeletalDismembermentTest] 결함: 자른 뒤 메시 id 를 바꿔 캐시에 있던 메시가 바로 걸리면(로드 단계 없음) 메시 사건이 오지 않아 잘린 팔이 되살아났다 — 새 메시에서도 잘려 있고, 되돌리면 새 메시다
+ * @details 되돌리기는 잘린 영역을 먼저 비운다. 비우기 전에 온전한 메시를 걸면 그 자리의 메시 사건이 다시 잘라 되돌린 몸이 잘린 채로 남는다.
+ */
+SW_TEST_CASE( SkeletalDismembermentTest, MeshIDChangeStaysSevered )
+{
+    SW_EXPECT_LOG( "SkeletalDismemberment.AppearanceSurfaceMissing" ); // 외형 없는 몸이다(피는 이 테스트의 일이 아니다)
+    const test::ScopedScratchDomain domain;
+    SW_REQUIRE_TRUE( FileUtil::writeTextFile( domain.makeDiskPath( "body.fit.xml" ), R"(<FitTables><Region name="Hand" bones="hand" minWeight="0.5"/></FitTables>)" ).has_value() );
+    const string           meshID = SkeletalDismembermentTestUtil::writeMesh( domain, "dressedbody.mesh", *SkeletalDismembermentTestUtil::makeBodyMesh() );
+    const shared_ptr<Mesh> cached = MeshCache::acquire( meshID, MeshCPUAccess::Keep ); // 쥐고 있어 `setMeshID` 가 캐시 적중으로 바로 건다
+    SW_REQUIRE_NOT_NULL( cached.get() );
+    shared_ptr<Skeleton> skeleton = make_shared<Skeleton>();
+    (void)skeleton->addBone( hashed_string( "spine" ), -1, BoneTransform{} );
+    (void)skeleton->addBone( hashed_string( "hand" ), 0, BoneTransform{} );
+
+    GameObjectManager               manager;
+    GameObject*                     pBody          = manager.createGameObject( hashed_string( "Body" ) );
+    SkeletalMeshComponent*          pUnit          = pBody->addComponent<SkeletalMeshComponent>();
+    SkeletalDismembermentComponent* pDismemberment = pBody->addComponent<SkeletalDismembermentComponent>();
+    SkeletalDismembermentTestUtil::fillSeveredChannel( *pDismemberment );
+    pDismemberment->setRegionTablePath( test::ScopedScratchDomain::makeID( "body.fit.xml" ).str() );
+    manager.beginPlay();
+    pUnit->setSkeleton( skeleton );
+    pUnit->setSkinSourceMesh( SkeletalDismembermentTestUtil::makeBodyMesh() );
+    SW_REQUIRE_TRUE( pDismemberment->severRegion( hashed_string( "Hand" ), float3{} ) );
+    const uint32 severedCount = pUnit->getMesh()->getIndexCount();
+
+    pUnit->setMeshID( meshID );
+    SW_EXPECT_TRUE( pUnit->getMesh() != cached );
+    SW_EXPECT_EQUAL( severedCount, pUnit->getMesh()->getIndexCount() );
+    SW_EXPECT_EQUAL( size_t{ 1 }, pDismemberment->getPieces().size() ); // 조각을 다시 띄우지 않는다
+
+    SW_EXPECT_TRUE( pDismemberment->resetToSpawnState() == SpawnStateReset::Reset );
+    SW_EXPECT_TRUE( pUnit->getMesh() == cached );
     manager.endPlay();
 }
 

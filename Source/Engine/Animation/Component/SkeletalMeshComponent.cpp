@@ -276,13 +276,6 @@ namespace sw
         MeshComponent::resolveRenderAssets();
         resolveSkinInstanceMesh();
         resolveSkeleton();
-        notifySkinnedMeshResolved();
-    }
-
-    void SkeletalMeshComponent::notifySkinnedMeshResolved() const
-    {
-        if ( getOwner() != nullptr )
-            GameObjectEvents::broadcast( *getOwner(), &GameObjectEvents::_skinnedMeshResolved, *this );
     }
 
     void SkeletalMeshComponent::setSkeletonPath( string_view path )
@@ -327,9 +320,8 @@ namespace sw
         leaveCrowd( _pAnimationSystem != nullptr ? &_pAnimationSystem->getCrowd() : nullptr );
         _skinSourceMesh = nullptr;
         _skinSourceContentID.reset();
-        setMesh( std::move( source ) ); // `onMeshAssigned` 가 새 원본으로 삼는다
+        setMesh( std::move( source ) ); // `onMeshAssigned` 가 새 원본으로 삼고 알린다
         _bPoseDirty = SW_TRUE;
-        notifySkinnedMeshResolved();
     }
 
     void SkeletalMeshComponent::resolveSkeleton()
@@ -502,7 +494,14 @@ namespace sw
     void SkeletalMeshComponent::onMeshAssigned()
     {
         MeshComponent::onMeshAssigned();
+        const Mesh* const pAssigned     = getRawMesh();
+        const Mesh* const pSourceBefore = _skinSourceMesh.get();
         resolveSkinInstanceMesh();
+        // 원본이 바뀐 호출 한 번만 알린다. VAT · 군중 묶음 메시로 갈아 끼우는 것은 원본이 그대로라 알리지 않고,
+        // 원본을 정하다 다시 들어온 `setMesh`(모프 → 강체 스킨 원본)는 안쪽 호출이 알렸으니 메시가 바뀐 바깥 호출은 넘긴다.
+        const bool bSourceChanged = _skinSourceMesh.get() != pSourceBefore && getRawMesh() == pAssigned;
+        if ( bSourceChanged && getOwner() != nullptr )
+            GameObjectEvents::broadcast( *getOwner(), &GameObjectEvents::_skinnedMeshResolved, *this );
     }
 
     void SkeletalMeshComponent::resolveSkinInstanceMesh()

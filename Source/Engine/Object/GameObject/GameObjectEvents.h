@@ -68,7 +68,7 @@ namespace sw
         /** @brief 이 오브젝트의 애니메이션이 게임플레이 이벤트 알림을 울렸다(알림 테이블의 `AbilityEvent`). 애니메이션 알림 처리기가 낸다. */
         MulticastDelegate<void( const AnimationNotifyInfo& )> _animationNotify;
         /**
-         * @brief 이 오브젝트의 스킨드 유닛이 그릴 메시를 다시 정했다(외형 조립 · 메시 id · 다시 읽기). `SkeletalMeshComponent` 가 게임 스레드에서 낸다.
+         * @brief 이 오브젝트의 스킨드 유닛이 스킨 원본 메시를 바꿨다(외형 조립 · 메시 id · 로드 도착 · `setMesh`). `SkeletalMeshComponent::onMeshAssigned` 가 게임 스레드에서 낸다.
          * @details 유닛의 메시를 고쳐 쓰는 쪽(절단)이 새 메시에 다시 적용하는 자리다 — 한 번 건 메시는 다음 조립이 덮는다.
          */
         MulticastDelegate<void( const SkeletalMeshComponent& )> _skinnedMeshResolved;
