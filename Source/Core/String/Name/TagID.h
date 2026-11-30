@@ -86,6 +86,14 @@ namespace sw
         static TagID request( string_view str );
     };
 
+    /** @brief 태그를 찾을 때 계층을 어떻게 볼지입니다(`hasTag`). 언리얼 `HasTag` · `HasTagExact` 를 인자 하나로 고른다. */
+    enum class TagMatch : uint8
+    {
+        Hierarchy, ///< 찾는 태그이거나 그 하위 태그면 맞다(`Faction` 이 `Faction.Player` 를 찾는다)
+        Exact,     ///< 같은 ID 만 맞다
+    };
+    static_assert( static_cast<uint8>( TagMatch::Hierarchy ) == 0, "GameObject::hasTag defaults to TagMatch{} (it only sees a forward declaration)" );
+
     // ------------------------------------------------------------------------------
     // 2) intern: 런타임은 TagID::request, 리터럴은 ""_tag
     // ------------------------------------------------------------------------------

@@ -35,9 +35,9 @@ namespace sw
             _listTag.erase( it );
     }
 
-    bool TagContainer::hasTag( TagID tag, bool bExactMatch ) const
+    bool TagContainer::hasTag( TagID tag, TagMatch match ) const
     {
-        if ( bExactMatch )
+        if ( match == TagMatch::Exact )
             return std::binary_search( _listTag.begin(), _listTag.end(), tag );
         return VectorUtil::containsIf( _listTag, [&]( const TagID& existingTag )
         { return existingTag.isSubtagOf( tag ) || existingTag == tag; } );
@@ -47,7 +47,7 @@ namespace sw
     {
         for ( const TagID& requiredTag : required._listTag )
         {
-            if ( hasTag( requiredTag, false ) == false )
+            if ( hasTag( requiredTag, TagMatch::Hierarchy ) == false )
                 return false;
         }
         return true;
@@ -57,7 +57,7 @@ namespace sw
     {
         for ( const TagID& otherTag : other._listTag )
         {
-            if ( hasTag( otherTag, false ) )
+            if ( hasTag( otherTag, TagMatch::Hierarchy ) )
                 return true;
         }
         return false;

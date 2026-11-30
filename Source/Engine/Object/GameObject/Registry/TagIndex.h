@@ -8,7 +8,7 @@
  * 질의는 요구 태그 중 가장 작은 칸 하나만 돕니다.
  *
  * [계층 태그]
- * `hasTag( tag, false )` 는 `Faction` 으로 `Faction.Player` 도 찾는다. 색인은 오브젝트의 태그마다 자기와 모든 조상(점 앞 접두어)의 id 칸에
+ * `hasTag( tag, TagMatch::Hierarchy )` 는 `Faction` 으로 `Faction.Player` 도 찾는다. 색인은 오브젝트의 태그마다 자기와 모든 조상(점 앞 접두어)의 id 칸에
  * 오브젝트를 넣어 같은 답을 낸다. id 는 `TagID::computeID` 하나로 구하므로 대소문자 무시도 같다.
  *
  * [세대 스냅샷]

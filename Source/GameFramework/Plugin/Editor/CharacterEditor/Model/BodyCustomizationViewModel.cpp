@@ -225,7 +225,7 @@ namespace sw::editor
                 outState._listFluid.push_back( BodyCustomizationViewState::FluidRow{ fluid._name, fluid._listPathPoint, fluid._ratePerSecond, fluid._speed, fluid._radius } );
             for ( const BodyActionScaleDef& action : pProfile->_listActionScale )
             {
-                const bool bActive = pBody->hasTag( TagID::request( action._tag.c_str() ), true );
+                const bool bActive = pBody->hasTag( TagID::request( action._tag.c_str() ), TagMatch::Exact );
                 outState._listAction.push_back( BodyCustomizationViewState::ActionRow{ action._tag, action._scale, static_cast<uint8>( bActive ? SW_TRUE : SW_FALSE ) } );
             }
         }

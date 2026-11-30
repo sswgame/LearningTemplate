@@ -809,14 +809,14 @@ namespace sw
         {
             bytes.push_back( static_cast<uint8>( ( crc >> ( byteIndex * 8 ) ) & 0xffu ) );
         }
-        return Base64Util::encodeURL( bytes.data(), bytes.size() );
+        return Base64Util::encode( bytes.data(), bytes.size(), Base64Alphabet::URLSafe );
     }
 
     expected<void> AppearanceSelection::decode( string_view code, const AppearanceDatabase& database, AppearanceSelection& outSelection )
     {
         using Internal = AppearanceSelectionInternal;
         vector<uint8> bytes;
-        if ( Base64Util::decodeURL( StringUtil::trim( code ), bytes ) == false || bytes.size() <= Internal::kChecksumBytes )
+        if ( Base64Util::decode( StringUtil::trim( code ), bytes, Base64Alphabet::URLSafe ) == false || bytes.size() <= Internal::kChecksumBytes )
             return unexpected( Error{ ErrorKind::InvalidArgument, "not a share code" } );
         const size_t payloadSize = bytes.size() - Internal::kChecksumBytes;
         uint32       storedCRC   = 0;

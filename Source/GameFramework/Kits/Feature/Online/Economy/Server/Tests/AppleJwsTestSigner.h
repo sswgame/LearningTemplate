@@ -47,7 +47,7 @@ namespace sw::test
                                     static_cast<int32>( signingInput.view().size() ), signature ) == false )
                 return {};
             StringBuilder<constant::buffer::kMax8192> compact;
-            compact.appendFormat( "%#.%#", signingInput.view(), Base64Util::encodeURL( signature.data(), signature.size() ) );
+            compact.appendFormat( "%#.%#", signingInput.view(), Base64Util::encode( signature.data(), signature.size(), Base64Alphabet::URLSafe ) );
             return string( compact.view() );
         }
 
@@ -70,6 +70,6 @@ namespace sw::test
             return body;
         }
 
-        static string encodeURL( string_view text ) { return Base64Util::encodeURL( reinterpret_cast<const uint8*>( text.data() ), text.size() ); }
+        static string encodeURL( string_view text ) { return Base64Util::encode( reinterpret_cast<const uint8*>( text.data() ), text.size(), Base64Alphabet::URLSafe ); }
     };
 } // namespace sw::test

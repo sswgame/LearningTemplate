@@ -56,7 +56,8 @@ namespace sw
             const string              onlinePath = OnlineServerConfig::makeConfigPath( serverConfigPath );
             ServerConfig              serverConfig;
             OnlineServerRuntimeConfig settings;
-            if ( ConfigSubsystem::readConfigFileInto( serverPath, serverConfig ) != ReadResult::Read || ConfigSubsystem::readConfigFileInto( onlinePath, settings._config ) != ReadResult::Read )
+            if ( ConfigSubsystem::readConfigFile( serverConfig, ConfigSubsystem::resolveConfigPath( serverPath ) ) != ReadResult::Read ||
+                 ConfigSubsystem::readConfigFile( settings._config, ConfigSubsystem::resolveConfigPath( onlinePath ) ) != ReadResult::Read )
                 return unexpected( Error{ ErrorKind::InvalidArgument, "the server config or its online config could not be read", serverPath } );
             if ( expected<void> stores = OnlineServerRuntime::resolveStores( serverConfig, settings._config, settings ); stores.has_value() == false )
                 return unexpected( stores.error() );

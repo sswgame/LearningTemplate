@@ -300,7 +300,7 @@ namespace sw
 
     void ScheduleSimulation::addNPCTag( int32 npcIndex, const TagID& tag )
     {
-        const bool bHasTag = isValidNPC( npcIndex ) && _listNPC[static_cast<size_t>( npcIndex )]._tags.hasTag( tag, true );
+        const bool bHasTag = isValidNPC( npcIndex ) && _listNPC[static_cast<size_t>( npcIndex )]._tags.hasTag( tag, TagMatch::Exact );
         if ( isValidNPC( npcIndex ) == false || bHasTag )
             return;
         _listNPC[static_cast<size_t>( npcIndex )]._tags.addTag( tag );
@@ -309,7 +309,7 @@ namespace sw
 
     void ScheduleSimulation::removeNPCTag( int32 npcIndex, const TagID& tag )
     {
-        if ( isValidNPC( npcIndex ) == false || _listNPC[static_cast<size_t>( npcIndex )]._tags.hasTag( tag, true ) == false )
+        if ( isValidNPC( npcIndex ) == false || _listNPC[static_cast<size_t>( npcIndex )]._tags.hasTag( tag, TagMatch::Exact ) == false )
             return; // 없는 NPC · 없는 태그
         _listNPC[static_cast<size_t>( npcIndex )]._tags.removeTag( tag );
         _listNPC[static_cast<size_t>( npcIndex )]._bTagsDirty = SW_TRUE;

@@ -22,9 +22,9 @@ using namespace sw;
 SW_TEST_CASE( Base64UtilTest, URLAlphabetHasNoPaddingAndRoundTrips )
 {
     const uint8 arrByte[] = { 0xFB, 0xFF, 0xBF, 0x00, 0x10 };
-    SW_EXPECT_EQUAL( string( "-_-_ABA" ), Base64Util::encodeURL( arrByte, sizeof( arrByte ) ) );
+    SW_EXPECT_EQUAL( string( "-_-_ABA" ), Base64Util::encode( arrByte, sizeof( arrByte ), Base64Alphabet::URLSafe ) );
     vector<uint8> listDecoded;
-    SW_REQUIRE_TRUE( Base64Util::decodeURL( "-_-_ABA", listDecoded ) ); // 실패하면 이 케이스를 여기서 끝낸다
+    SW_REQUIRE_TRUE( Base64Util::decode( "-_-_ABA", listDecoded, Base64Alphabet::URLSafe ) ); // 실패하면 이 케이스를 여기서 끝낸다
     SW_EXPECT_EQUAL( sizeof( arrByte ), listDecoded.size() );
 }
 ```

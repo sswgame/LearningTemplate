@@ -23,10 +23,10 @@ SW_TEST_CASE( Base64UtilTest, StandardAlphabetPadsAndRoundTrips )
 SW_TEST_CASE( Base64UtilTest, URLAlphabetHasNoPaddingAndRoundTrips )
 {
     const uint8 arrByte[] = { 0xFB, 0xFF, 0xBF, 0x00, 0x10 };
-    SW_EXPECT_EQUAL( string( "-_-_ABA" ), Base64Util::encodeURL( arrByte, sizeof( arrByte ) ) );
+    SW_EXPECT_EQUAL( string( "-_-_ABA" ), Base64Util::encode( arrByte, sizeof( arrByte ), Base64Alphabet::URLSafe ) );
     SW_EXPECT_EQUAL( string( "+/+/ABA=" ), Base64Util::encode( arrByte, sizeof( arrByte ) ) );
     vector<uint8> listDecoded;
-    SW_REQUIRE_TRUE( Base64Util::decodeURL( "-_-_ABA", listDecoded ) );
+    SW_REQUIRE_TRUE( Base64Util::decode( "-_-_ABA", listDecoded, Base64Alphabet::URLSafe ) );
     SW_EXPECT_EQUAL( sizeof( arrByte ), listDecoded.size() );
 }
 
@@ -44,6 +44,6 @@ SW_TEST_CASE( Base64UtilTest, DecodeRejectsExtraOrMisplacedPadding )
     SW_EXPECT_EQUAL( size_t( 1 ), listDecoded.size() );
     SW_EXPECT_FALSE( Base64Util::decode( "QQ======", listDecoded ) ); // 예전에는 `QQ==` 와 같은 바이트로 풀렸다
     SW_EXPECT_FALSE( Base64Util::decode( "QQ=", listDecoded ) );
-    SW_EXPECT_FALSE( Base64Util::decodeURL( "QQ===", listDecoded ) );
-    SW_EXPECT_TRUE( Base64Util::decodeURL( "QQ", listDecoded ) ); // 채우지 않은 글은 그대로 받는다
+    SW_EXPECT_FALSE( Base64Util::decode( "QQ===", listDecoded, Base64Alphabet::URLSafe ) );
+    SW_EXPECT_TRUE( Base64Util::decode( "QQ", listDecoded, Base64Alphabet::URLSafe ) ); // 채우지 않은 글은 그대로 받는다
 }

@@ -27,6 +27,7 @@ namespace sw
     struct ObjectIdentity;
     struct ObjectSaveOptions;
     struct TagID;
+    enum class TagMatch : uint8;
 
     class GameObjectManager;
     class ObjectStateSerializer;
@@ -242,7 +243,7 @@ namespace sw
         /** @brief 태그를 모두 제거합니다(직렬화 로드 전 정리용). */
         void clearTags();
         /** @brief 태그를 가졌는지 검사합니다. TagComponent 가 없으면 false 입니다. */
-        bool hasTag( TagID tag, bool bExactMatch = false ) const;
+        bool hasTag( TagID tag, TagMatch match = TagMatch{} ) const; // `TagMatch{}` 는 `Hierarchy`(0) 다 — 앞 선언만 보이는 헤더라 열거자 이름을 쓸 수 없다
         /** @brief TagQuery(불리언 복합 질의)를 만족하는지 검사합니다. */
         bool matchesTagQuery( const TagQuery& query ) const;
         /**

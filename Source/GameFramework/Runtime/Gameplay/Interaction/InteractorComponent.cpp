@@ -515,7 +515,7 @@ namespace sw
         InteractionView viewer;
         makeView( viewer );
         // 쓰러진 몸은 상호작용하지 않는다 — 조종은 그대로라 누른 채 죽으면 쥐고 있던 상호작용이 끝까지 간다.
-        const bool bDead = owner.hasTag( TargetFilter::getDeadTag(), true );
+        const bool bDead = owner.hasTag( TargetFilter::getDeadTag(), TagMatch::Exact );
         if ( bDead )
             _listCandidate.clear();
         else

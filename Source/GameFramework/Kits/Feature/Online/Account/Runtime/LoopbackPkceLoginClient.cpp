@@ -107,7 +107,7 @@ namespace sw
         listQuery.push_back( HTTPHeader{ "scope", pSettings->_scope } );
         listQuery.push_back( HTTPHeader{ "state", pending._state } );
         listQuery.push_back( HTTPHeader{ "nonce", pending._nonce } );
-        listQuery.push_back( HTTPHeader{ "code_challenge", Base64Util::encodeURL( arrChallenge, sizeof( arrChallenge ) ) } );
+        listQuery.push_back( HTTPHeader{ "code_challenge", Base64Util::encode( arrChallenge, sizeof( arrChallenge ), Base64Alphabet::URLSafe ) } );
         listQuery.push_back( HTTPHeader{ "code_challenge_method", "S256" } );
         const bool   bHasQuery = pSettings->_authorizationURL.find( '?' ) != string::npos;
         SecretBuffer query;
@@ -250,7 +250,7 @@ namespace sw
         vector<uint8> bytes( static_cast<size_t>( byteCount ), 0 );
         if ( _pProvider->fillRandomBytes( bytes.data(), byteCount ) == false )
             return false;
-        outText = Base64Util::encodeURL( bytes.data(), bytes.size() );
+        outText = Base64Util::encode( bytes.data(), bytes.size(), Base64Alphabet::URLSafe );
         return true;
     }
 

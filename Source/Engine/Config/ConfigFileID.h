@@ -3,7 +3,7 @@
  * @brief 자리가 정해진 설정 하나입니다. 프로젝트 루트 기준 경로(+ 섹션 이름)와 그 자리가 담는 리플렉션 형식을 함께 듭니다. 읽는 길은 `ConfigSubsystem::readConfig` 하나다.
  * @details 경로 글과 형식이 따로 있으면 부르는 쪽이 JSON 을 손으로 열어 아는 칸만 읽는다. 모르는 키(오타)가 조용히 지나가고 범위 검사가 자리마다 다르다.
  *          형식 하나가 파일 하나를 차지하거나(`PackConfig`), 공용 파일 안의 맨 위 키(섹션) 하나를 차지한다(개발 정책 `Config/Dev/DevConfig.json` — 언리얼 ini 의
- *          `[/Script/Module.Class]` 섹션 · Godot `project.godot` 섹션 자리). 명령줄 · 서버 배포가 경로를 고르는 설정(`readConfigFileInto`)은 이것이 아니다.
+ *          `[/Script/Module.Class]` 섹션 · Godot `project.godot` 섹션 자리). 명령줄 · 서버 배포가 경로를 고르는 설정(`readConfigFile`)은 이것이 아니다.
  */
 #pragma once
 #include "Core/Foundation/TypeAliases.h"

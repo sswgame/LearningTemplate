@@ -332,22 +332,34 @@ namespace sw
          * @details 모듈이 정의한 설정 타입은 이쪽으로 읽어 그 모듈의 객체(서비스 · 키트)가 소유한다. 이 매니저는 엔진 서비스라 모듈보다 오래 사는데, 모듈이 내려간 뒤 그 타입의
          *          객체를 소멸시키면 가상 소멸자가 사라진 이미지로 들어가 죽는다. 등록하지 않으면 그럴 객체도 `_mapSource` 의 다시 읽는 함수(모듈 코드)도 남지 않는다.
          *          매니저의 상태를 쓰지 않아 static 이다 — 매니저가 보이지 않는 게임 모듈(`SubsystemModuleVisibility::HostModules`)도 읽는다.
-         * @return 없으면 `Missing`(로그 없음), 틀렸으면 `Invalid`(키 이름과 함께 오류를 남겼다). `loadConfigFile` 과 같은 경로 규칙이다.
+         *          경로는 부르는 쪽이 경계에서 한 번 푼다. 프로젝트 루트 상대 글은 `resolveConfigPath` 를 거치고, 이미 절대인 경로는 그대로 넘긴다.
+         * @return 없으면 `Missing`(로그 없음), 틀렸으면 `Invalid`(키 이름과 함께 오류를 남겼다)
+         * @note 없는 파일은 정상 상태라 `readOptionalTextFile` 한 번으로 읽는다(있는지 묻고 읽지 않는다 - R7).
          */
         template <typename T>
-        [[nodiscard]] static ReadResult readConfigFileInto( const string& filePath, T& outConfig )
+        [[nodiscard]] static ReadResult readConfigFile( T& outConfig, const DiskPath& path )
         {
             static_assert( std::is_base_of_v<IConfig, T>, "T must inherit from IConfig" );
 
-            const AbsolutePath resolvedPath = resolveConfigPath( filePath );
-            string             jsonStr;
-            const ReadResult   read = FileUtil::readOptionalTextFile( resolvedPath, jsonStr );
+            string           jsonStr;
+            const ReadResult read = FileUtil::readOptionalTextFile( path, jsonStr );
             if ( read != ReadResult::Read )
                 return read; // 없으면 Missing, 틀리면 Invalid(이유는 읽기가 오류로 남겼다)
-            if ( readConfigJSON( outConfig, jsonStr, resolvedPath.c_str() ) == false )
+            if ( readConfigJSON( outConfig, jsonStr, path.c_str() ) == false )
                 return ReadResult::Invalid;
-            SW_LOG_INFO_ID( "ConfigSubsystem.ConfigLoadedSuccessfully", "Config loaded successfully from %#", resolvedPath.c_str() );
+            SW_LOG_INFO_ID( "ConfigSubsystem.ConfigLoadedSuccessfully", "Config loaded successfully from %#", path.c_str() );
             return ReadResult::Read;
+        }
+
+        /**
+         * @brief 설정 파일의 경로입니다. 절대 경로면 그대로, 상대 경로면 프로젝트 루트(`ProcessRoots::_project`) 아래다 - 한 곳이다.
+         * @details 예전에는 작업 폴더 → 프로젝트 → 실행 파일 폴더를 차례로 찾았다(띄운 자리에 따라 다른 설정 파일을 읽었다). 있는지는 묻지 않는다 - 읽기가 답한다.
+         */
+        [[nodiscard]] static AbsolutePath resolveConfigPath( const string& filePath )
+        {
+            if ( PathText::isAbsolutePath( filePath ) )
+                return FileUtil::toDiskPath( filePath );
+            return ProcessRoots::get()._project.join( filePath );
         }
 
         /**
@@ -441,18 +453,6 @@ namespace sw
         /** @brief @p jsonStr 의 키마다 두 인스턴스의 그 필드가 같은 JSON 으로 쓰이면 @p outListKey 에 담습니다(`collectDefaultEchoKeys` 의 본체). */
         [[nodiscard]] static bool collectEqualKeys( const void* pLeft, const void* pRight, const TypeInfo& typeInfo, string_view jsonStr, vector<string>& outListKey );
 
-        /** @brief 파일을 `readConfigJSON` 으로 읽습니다. 없으면 `Missing`(로그 없음)입니다. @p absolutePath 는 그대로 씁니다. */
-        template <typename T>
-        [[nodiscard]] static ReadResult readConfigFile( T& outConfig, const DiskPath& absolutePath )
-        {
-            if ( FileUtil::isRegularFile( absolutePath ) == false )
-                return ReadResult::Missing;
-            string jsonStr;
-            if ( FileUtil::readTextFile( absolutePath, jsonStr ).has_value() == false )
-                return ReadResult::Invalid;
-            return readConfigJSON( outConfig, jsonStr, absolutePath.c_str() ) ? ReadResult::Read : ReadResult::Invalid;
-        }
-
     private:
         /** @brief 형식 없는 검사 함수 자리(`validateConfig` · `reportConfigValidation`)에 넘길 @p T 의 `validate` 입니다. */
         template <typename T>
@@ -529,17 +529,6 @@ namespace sw
         static uint32 getConfigKey()
         {
             return T::StaticType()->_fullyQualifiedName.getIndex();
-        }
-
-        /**
-         * @brief 설정 파일의 경로입니다. 절대 경로면 그대로, 상대 경로면 프로젝트 루트(`ProcessRoots::_project`) 아래다 - 한 곳이다.
-         * @details 예전에는 작업 폴더 → 프로젝트 → 실행 파일 폴더를 차례로 찾았다(띄운 자리에 따라 다른 설정 파일을 읽었다). 있는지는 묻지 않는다 - 읽기가 답한다.
-         */
-        [[nodiscard]] static AbsolutePath resolveConfigPath( const string& filePath )
-        {
-            if ( PathText::isAbsolutePath( filePath ) )
-                return FileUtil::toDiskPath( filePath );
-            return ProcessRoots::get()._project.join( filePath );
         }
 
         /**

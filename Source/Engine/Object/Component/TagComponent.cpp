@@ -115,9 +115,9 @@ namespace sw
         return pOwner != nullptr && pOwner->getManager() != nullptr && pOwner->getManager()->isStructuralMutationFrozen();
     }
 
-    bool TagComponent::hasTag( TagID tag, bool bExactMatch ) const
+    bool TagComponent::hasTag( TagID tag, TagMatch match ) const
     {
-        return _tags.hasTag( tag, bExactMatch );
+        return _tags.hasTag( tag, match );
     }
 
     bool TagComponent::matchesTags( const TagContainer& required, const TagContainer& forbidden ) const

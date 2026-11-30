@@ -29,7 +29,7 @@ namespace sw
         void syncDeadTag( const GameObject& owner, bool bDead )
         {
             const GameObjectManager* const pManager = owner.getManager();
-            if ( pManager == nullptr || pManager->hasBegunPlay() == false || owner.hasTag( TargetFilter::getDeadTag(), true ) == bDead )
+            if ( pManager == nullptr || pManager->hasBegunPlay() == false || owner.hasTag( TargetFilter::getDeadTag(), TagMatch::Exact ) == bDead )
                 return;
             const GameObjectHandle handle = owner.getHandle();
             pManager->executeOrDeferPostTickOnScene( [handle]( GameObjectManager& manager )
