@@ -34,7 +34,7 @@ namespace sw
     MinigameReplicationServer::MinigameReplicationServer()
         : _listEntry{}
         , _listPending{}
-        , _listJoiningConnection{}
+        , _joining{}
         , _writer{}
         , _pPeers{ nullptr }
         , _entryIDAllocator{}
@@ -47,7 +47,7 @@ namespace sw
         _pPeers = pPeers;
         _listEntry.clear();
         _listPending.clear();
-        _listJoiningConnection.clear();
+        _joining.clear();
         _bChanged = SW_FALSE;
     }
 
@@ -116,20 +116,20 @@ namespace sw
 
     void MinigameReplicationServer::update()
     {
-        if ( _pPeers == nullptr || ( _bChanged == SW_FALSE && _listJoiningConnection.empty() ) )
+        if ( _pPeers == nullptr || ( _bChanged == SW_FALSE && _joining.empty() ) )
             return;
         writeState();
         if ( _bChanged == SW_TRUE )
             (void)_writer.broadcastMessage( *_pPeers ); // 방금 들어온 연결도 월드 안이라 함께 받는다
         else
         {
-            for ( const int32 connectionID : _listJoiningConnection )
+            for ( const int32 connectionID : _joining.getConnections() )
             {
                 (void)_writer.sendMessage( *_pPeers, connectionID ); // 그새 떠났으면 보낼 곳이 없다
             }
         }
         _bChanged = SW_FALSE;
-        _listJoiningConnection.clear();
+        _joining.clear();
     }
 
     void MinigameReplicationServer::writeState()
@@ -168,7 +168,7 @@ namespace sw
 
     void MinigameReplicationServer::onPeerEnteredWorld( int32 connectionID )
     {
-        _listJoiningConnection.push_back( connectionID );
+        _joining.onPeerEnteredWorld( connectionID );
         for ( size_t index = 0; index < _listEntry.size(); ++index )
         {
             if ( _listEntry[index]._bReleased == SW_FALSE && VectorUtil::contains( _listPending[index]._listConnection, connectionID ) == false )
@@ -178,7 +178,7 @@ namespace sw
 
     void MinigameReplicationServer::onPeerLeftWorld( int32 connectionID )
     {
-        (void)VectorUtil::removeFirst( _listJoiningConnection, connectionID );
+        _joining.onPeerLeftWorld( connectionID );
         for ( Pending& pending : _listPending )
         {
             (void)VectorUtil::removeFirst( pending._listConnection, connectionID );

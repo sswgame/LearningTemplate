@@ -25,9 +25,6 @@
 - 등록 겹침 남은 틈: TypeRegistry 짧은 이름(registerPendingTypes 가 RegistrationReloadScope 안이면 리로드 밖 거절로 좁힌다), MaterialGraphNodeRegistry · 외모 카탈로그 addError. raw 포인터 목록을 범위 for 로 돌며 알리는 다른 레지스트리를 센다.
 - 쓰기 남은 틈: 사용자 설정 · 장치 키 · 텔레메트리 스풀의 `FileUtil::write*` 를 로컬 저장 슬롯으로. 쿠커 밖 `normalizePath(joinPath(...))` 꼴(PackManager 등)을 형식 경로로.
 - 부모 머티리얼 늦은 알림 경로(matrt2)에 테스트가 없다.
-- MinigameReplicationServer 와 `_listObserver` 의 중복을 합친다.
-- Editor `CatalogInheritanceView.cpp` 의 `isMetaAttribute` 사본을 `DataInheritance::isMetaAttribute` 로(taste-skill).
-- 테스트 파일 이름 잔재(TestEditorDocumentOpenUtil · TestEditorAssetReferenceUtil · TestAudioGraphEditUtil · TestAdminToolUtil.cpp)를 주인 이름으로.
 
 ### 0.3 단일화(묶음마다 착수 전에 코드로 다시 센다)
 
