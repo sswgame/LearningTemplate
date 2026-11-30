@@ -30,6 +30,7 @@
 #include "Engine/Engine.h"
 #include "Engine/Foundation/EngineSubsystemHost.h"
 #include "Engine/Foundation/EngineSubsystems.h"
+#include "Engine/Graphics/Shader/Compile/ShaderCacheSubsystem.h"
 #include "Engine/Input/DebugKeyActionsSubsystem.h"
 #include "Engine/Input/Map/InputMap.h"
 #include "Engine/Object/GameObject/GameObject.h"
@@ -338,6 +339,42 @@ namespace sw
                 const float32 forced = static_cast<float32>( gv_autoRenderScaleForce );
                 pSubsystem->getPacketBuilder().setForcedAutoRenderScale( forced > 0.0f ? forced : 0.0f );
             }
+
+#if defined( SW_PLATFORM_WINDOWS )
+            /**
+             * @brief 이전 성공 판이 없는 셰이더 컴파일 실패를 사용자에게 묻습니다(단언 창과 같은 MessageBoxW). 컴파일하던 스레드에서 뜬다.
+             * @details 소유 창 없이 띄워 이 스레드가 창의 메시지를 돌린다. 렌더 스레드는 로드 스레드를 기다릴 뿐 잠금을 쥐지 않아 교착이 없다(그동안 프레임이 멈춘다).
+             */
+            static ShaderCompileRetryAction showShaderCompileRetryDialog( const ShaderCompileDesc& desc, const string& errorMessage )
+            {
+                StringBuilder<constant::buffer::kMax8192> text;
+                text.appendFormat( "Shader compile failed: %# (%#)\n\n%#\n\n"
+                                   "Retry  - read the source again and compile (fix the file first)\nCancel - skip; passes that use this shader draw nothing",
+                                   desc._source.c_str(), desc._entryPoint.c_str(), errorMessage.c_str() );
+                const wstring wideText = StringUtil::utf8ToUTF16( text.c_str() );
+                const int32   result   = MessageBoxW( nullptr, wideText.c_str(), L"SW Engine - Shader Compile Error", MB_RETRYCANCEL | MB_ICONERROR | MB_TOPMOST | MB_SETFOREGROUND );
+                return result == IDRETRY ? ShaderCompileRetryAction::Retry : ShaderCompileRetryAction::Skip;
+            }
+#endif
+
+            /**
+             * @brief 사람이 지켜보는 에디터 실행(단언 창과 같은 판정)이면 셰이더 컴파일 실패의 다시 컴파일 창을 @p pShaderCache 에 겁니다. 아니면 빈 토큰입니다.
+             * @details 기동 단계를 세우는 자리에서 건다 — 첫 셰이더 컴파일(렌더러 기동)보다 먼저다. Linux 는 단언 창도 없어 Windows 만 건다.
+             */
+            static ShaderCompileRetrySubscription bindShaderCompileRetryDialog( const CommandLine* pCommandLine, ShaderCacheSubsystem* pShaderCache )
+            {
+                bool       bEditor      = false;
+                const bool bInteractive = pCommandLine != nullptr && pCommandLine->getArgument( CommandLineArgument::ENABLE_EDITOR, bEditor ) && bEditor && pCommandLine->isAutomatedRun() == false;
+                if ( bInteractive == false || pShaderCache == nullptr )
+                    return {};
+#if defined( SW_PLATFORM_WINDOWS )
+                return pShaderCache->bindCompileRetryDialog( &DevToolsClientInternal::showShaderCompileRetryDialog );
+#elif defined( SW_PLATFORM_LINUX ) || defined( SW_PLATFORM_ANDROID ) || defined( SW_PLATFORM_WEB )
+                return {}; // 단언 창처럼 OS 창이 없다 — 실패를 그대로 받는다
+#else
+    #error "Unsupported platform"
+#endif
+            }
         };
         /**
          * @brief 개발 도구의 클라이언트 전용 부분입니다 — 셰이더 라이브 리로드(렌더러) · 시작 인자 사진(렌더러) · 디버그 HUD(런타임 UI) · 콘솔 오버레이(런타임 UI).
@@ -363,7 +400,8 @@ namespace sw
                 RenderThreadSubsystem* const  pRenderThread  = startup.find<RenderThreadSubsystem>();
                 if ( pFrameRenderer != nullptr && pRenderThread != nullptr )
                 {
-                    (void)startup.emplaceSubsystem<ShaderHotReloadSubsystem>( *pFrameRenderer, *pRenderThread );
+                    (void)startup.emplaceSubsystem<ShaderHotReloadSubsystem>(
+                        *pFrameRenderer, *pRenderThread, DevToolsClientInternal::bindShaderCompileRetryDialog( findSubsystemFrom<CommandLine>( &startup ), startup.find<ShaderCacheSubsystem>() ) );
                     (void)startup.emplaceSubsystem<CrashInjectionSubsystem>(); // `-gv_crashTest` — 렌더러 뒤에 죽어 백엔드 이름까지 보고에 든다
                     (void)startup.emplaceSubsystem<StartupCaptureSubsystem>(); // `-gv_screenshot` · `-gv_screenshotQuit` — 렌더 스레드의 실행 중 요청 창구로 찍는다
                 }
