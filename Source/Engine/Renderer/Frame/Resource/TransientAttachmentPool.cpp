@@ -58,9 +58,10 @@ namespace sw
             _heap = factory.createTransientHeap( RHIResourceCreateKey{}, heapBytes );
         if ( _heap == nullptr )
             return false;
-        const RHITextureDesc   desc   = makeTextureDesc( format, false, ops, computeScaledExtent( getExtent( space, true ), resolutionDivisor ),
+        RHITextureDesc desc           = makeTextureDesc( format, false, ops, computeScaledExtent( getExtent( space, true ), resolutionDivisor ),
                                                          computeScaledExtent( getExtent( space, false ), resolutionDivisor ), false );
-        const RHITextureHandle handle = factory.createPlacedTexture2D( RHIResourceCreateKey{}, desc, _heap, offsetBytes );
+        desc._placement               = RHITexturePlacement{ _heap, offsetBytes };
+        const RHITextureHandle handle = factory.createTexture( RHIResourceCreateKey{}, desc );
         if ( handle == nullptr )
             return false;
         factory.setTextureDebugName( handle, name.c_str() );

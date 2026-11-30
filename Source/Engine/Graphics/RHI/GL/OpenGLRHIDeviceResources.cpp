@@ -671,7 +671,7 @@ namespace sw
             glBindFramebuffer( GL_FRAMEBUFFER, 0 );
             if ( status != GL_FRAMEBUFFER_COMPLETE )
             {
-                SW_LOG_WARNING_ID( "OpenGLRHIDevice.CreateTexture2DFBOIncompleteStatus", "createTexture FBO incomplete (status=%#) — texture kept without a copy FBO.", static_cast<uint32>( status ) );
+                SW_LOG_WARNING_ID( "OpenGLRHIDevice.CreateTextureFBOIncompleteStatus", "createTexture FBO incomplete (status=%#) — texture kept without a copy FBO.", static_cast<uint32>( status ) );
                 glDeleteFramebuffers( 1, &fbo );
                 fbo = 0;
             }

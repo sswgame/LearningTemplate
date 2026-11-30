@@ -395,7 +395,7 @@ namespace sw
         {
             if ( _depthFormat == 0 )
             {
-                SW_LOG_ERROR_ID( "VulkanRHIDevice.CreateTexture2DDepthFormatNot", "createTexture: depth format not selected." );
+                SW_LOG_ERROR_ID( "VulkanRHIDevice.CreateTextureDepthFormatNot", "createTexture: depth format not selected." );
                 return false;
             }
             format = static_cast<VkFormat>( _depthFormat );
@@ -472,20 +472,17 @@ namespace sw
         return _mapTransientHeap.erase( heap ) != 0;
     }
 
-    RHITextureHandle VulkanRHIDevice::createPlacedTexture2DNative( const RHITextureDesc& desc, RHITransientHeapHandle heap, uint64 offsetBytes )
-    {
-        const auto it = _mapTransientHeap.find( heap );
-        if ( it == _mapTransientHeap.end() )
-        {
-            SW_LOG_ERROR_ID( "VulkanRHIDevice.PlacedTextureNoHeap", "createPlacedTexture2D: transient heap %# does not exist", heap.getPacked() );
-            return nullptr;
-        }
-        return createTextureResource( desc, it->second, offsetBytes );
-    }
-
     RHITextureHandle VulkanRHIDevice::createTextureNative( const RHITextureDesc& desc )
     {
-        return createTextureResource( desc, nullptr, 0 );
+        if ( desc._placement._heap == nullptr )
+            return createTextureResource( desc, nullptr, 0 );
+        const auto it = _mapTransientHeap.find( desc._placement._heap );
+        if ( it == _mapTransientHeap.end() )
+        {
+            SW_LOG_ERROR_ID( "VulkanRHIDevice.PlacedTextureNoHeap", "createTexture: transient heap %# does not exist", desc._placement._heap.getPacked() );
+            return nullptr;
+        }
+        return createTextureResource( desc, it->second, desc._placement._offsetBytes );
     }
 
     RHITextureHandle VulkanRHIDevice::createTextureResource( const RHITextureDesc& desc, const shared_ptr<VulkanRHIDevice::VulkanHeapMemory>& pHeap, uint64 offsetBytes )
@@ -516,7 +513,7 @@ namespace sw
             // placed — 힙 메모리의 오프셋에 묶는다(VMA 의 앨리어싱 묶기). 레코드가 힙 참조를 든다.
             if ( _memoryAllocator.createAliasingImage( pHeap->_memory, offsetBytes, imageInfo, record._image, allocationBytes ) == false )
             {
-                SW_LOG_ERROR_ID( "VulkanRHIDevice.PlacedTextureRejected", "createPlacedTexture2D: the %#x%# texture could not be placed at offset %#", desc._width, desc._height, offsetBytes );
+                SW_LOG_ERROR_ID( "VulkanRHIDevice.PlacedTextureRejected", "createTexture: the %#x%# texture could not be placed at offset %#", desc._width, desc._height, offsetBytes );
                 return nullptr;
             }
             record._heapMemory = pHeap;
@@ -526,7 +523,7 @@ namespace sw
             const bool bAttachment = desc._bIsRenderTarget || desc._bIsDepthStencil;
             if ( _memoryAllocator.createImage( imageInfo, bAttachment ? "RenderTarget" : "Texture", record._image, record._memory ) == false )
             {
-                SW_LOG_ERROR_ID( "VulkanRHIDevice.FailedCreateVkImageTexture2D", "Failed to create the VkImage for a %#x%# texture.", desc._width, desc._height );
+                SW_LOG_ERROR_ID( "VulkanRHIDevice.FailedCreateVkImageTexture", "Failed to create the VkImage for a %#x%# texture.", desc._width, desc._height );
                 return nullptr;
             }
             allocationBytes = record._memory._sizeBytes;
@@ -552,7 +549,7 @@ namespace sw
         if ( vkCreateImageView( _device, &viewInfo, nullptr, &record._imageView ) != VK_SUCCESS )
         {
             _memoryAllocator.destroyImage( record._image, record._memory );
-            SW_LOG_ERROR_ID( "VulkanRHIDevice.FailedCreateVkImageViewTexture2D", "Failed to create VkImageView for Texture2D." );
+            SW_LOG_ERROR_ID( "VulkanRHIDevice.FailedCreateVkImageViewTexture", "Failed to create the VkImageView for a texture." );
             return nullptr;
         }
 
@@ -564,7 +561,7 @@ namespace sw
             if ( vkCreateImageView( _device, &viewInfo, nullptr, &record._sampleView ) != VK_SUCCESS )
             {
                 record._sampleView = VK_NULL_HANDLE;
-                SW_LOG_WARNING_ID( "VulkanRHIDevice.CreateTexture2DDepthSampleView", "createTexture: depth sample view creation failed — texture cannot be sampled." );
+                SW_LOG_WARNING_ID( "VulkanRHIDevice.CreateTextureDepthSampleView", "createTexture: depth sample view creation failed — texture cannot be sampled." );
             }
         }
 
@@ -586,7 +583,7 @@ namespace sw
                 VkImageView sliceView{ VK_NULL_HANDLE };
                 if ( vkCreateImageView( _device, &sliceInfo, nullptr, &sliceView ) != VK_SUCCESS )
                 {
-                    SW_LOG_ERROR_ID( "VulkanRHIDevice.CreateTexture2DSliceViewCreation", "createTexture: slice view %# creation failed", slice );
+                    SW_LOG_ERROR_ID( "VulkanRHIDevice.CreateTextureSliceViewCreation", "createTexture: slice view %# creation failed", slice );
                     break;
                 }
                 record._listSliceView.push_back( sliceView );
@@ -594,7 +591,7 @@ namespace sw
         }
 
         if ( record._bRenderTarget && createOffscreenFramebuffer( record ) == false )
-            SW_LOG_WARNING_ID( "VulkanRHIDevice.CreateTexture2DFramebufferCreationFailed", "createTexture: framebuffer creation failed — texture kept without offscreen pass." );
+            SW_LOG_WARNING_ID( "VulkanRHIDevice.CreateTextureFramebufferCreationFailed", "createTexture: framebuffer creation failed — texture kept without offscreen pass." );
 
         record._allocationBytes = allocationBytes;
         return _gpuTextures.insert( record );

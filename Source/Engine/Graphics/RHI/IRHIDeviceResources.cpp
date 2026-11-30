@@ -384,6 +384,13 @@ namespace sw
                              desc._width, desc._height );
             return false;
         }
+        // 겹쳐 놓기를 모르는 백엔드는 배치 칸을 보지 않는다. 그대로 넘기면 조용히 자기 메모리를 잡아 메모리 계획과 어긋난다.
+        const bool bPlacementUnsupported = desc._placement._heap != nullptr && _bResourceFrontBound != SW_FALSE && getCapabilities()._bPlacedTextures == SW_FALSE;
+        if ( bPlacementUnsupported )
+        {
+            SW_LOG_ERROR_ID( "RHI.TexturePlacementUnsupported", "%#: this device cannot place a texture (%#x%#) in transient heap %#", pCaller, desc._width, desc._height, desc._placement._heap.getPacked() );
+            return false;
+        }
         return true;
     }
 
@@ -400,11 +407,6 @@ namespace sw
     RHITransientHeapHandle IRHIDevice::createTransientHeap( const RHIResourceCreateKey&, uint64 sizeBytes )
     {
         return IRHIDeviceResourcesInternal::isValidBytes( sizeBytes, "createTransientHeap" ) ? createTransientHeapNative( sizeBytes ) : RHITransientHeapHandle{ 0 };
-    }
-
-    RHITextureHandle IRHIDevice::createPlacedTexture2D( const RHIResourceCreateKey&, const RHITextureDesc& desc, RHITransientHeapHandle heap, uint64 offsetBytes )
-    {
-        return validateTextureDesc( desc, "createPlacedTexture2D" ) ? trackCreated( createPlacedTexture2DNative( desc, heap, offsetBytes ), desc ) : RHITextureHandle{ 0 };
     }
 
     void IRHIDevice::setTextureDebugName( RHITextureHandle texture, const utf8* pName )

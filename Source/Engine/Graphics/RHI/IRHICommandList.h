@@ -371,7 +371,7 @@ namespace sw
         virtual void prepareTextureForUnorderedAccess( RHITextureHandle texture ) = 0;
 
         /**
-         * @brief 힙에 겹쳐 놓은 텍스처(`IRHIDevice::createPlacedTexture2D`)를 이제부터 이 텍스처로 쓴다고 알립니다 — 같은 바이트의 앞 텍스처 쓰기가 끝난 뒤에 이 텍스처를 쓴다.
+         * @brief 힙에 겹쳐 놓은 텍스처(`RHITextureDesc::_placement`)를 이제부터 이 텍스처로 쓴다고 알립니다 — 같은 바이트의 앞 텍스처 쓰기가 끝난 뒤에 이 텍스처를 쓴다.
          * @details DX12 는 앨리어싱 배리어(앞 리소스를 특정하지 않는 형태)다. 겹쳐 놓기가 없는 백엔드(능력 `_bPlacedTextures` 거짓)는 그런 텍스처가 없어 할 일이 없다 — 기본 구현이 그것이다.
          *          첫 쓰기 전이(`prepareTextureForRenderTarget`) 앞에 부른다. 핸들 0 은 오류로 알리고 버린다.
          */
