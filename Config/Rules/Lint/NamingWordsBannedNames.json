@@ -1,6 +1,9 @@
 {
   "_comment": "전수 개명한 옛 이름 → 새 이름 · 까닭(Scripts/lint/rules/naming_words.py 의 naming-words 규칙이 되살린 옛 이름을 막는다). 언리얼 CoreRedirects 의 옛 이름 → 새 이름 자리이되 고쳐 주지 않고 막는다. 개명 도구(py -3 -m Scripts rename-symbol)가 줄을 더한다 — 키(옛 이름)는 개명 도구가 바꾸지 않는다.",
   "_bannedNames": {
+    "isGameOver": "ScavengerQuota::getResult(MatchResult) — 판 끝 깃발을 판 결과 열거 하나로 바꿨다(2026-12-01)",
+    "_bGameOver": "ScavengerQuota::_result(MatchResult) — 판 끝 깃발을 판 결과 열거 하나로 바꿨다(2026-12-01)",
+    "getExpeditionResult": "MatchGameModeComponent::getMatchResult — 키트 디렉터는 판 결과를 따로 들지 않고 베이스의 것을 읽는다(2026-12-01)",
     "setWonShown": "HUD 뷰모델 setResult(MatchResult) — 승패 bool 쌍을 결과 하나로 합쳤다(2026-12-01)",
     "setLostShown": "HUD 뷰모델 setResult(MatchResult) — 승패 bool 쌍을 결과 하나로 합쳤다(2026-12-01)",
     "SRPGTeam": "kSRPGPlayerTeam · kSRPGEnemyTeam · kSRPGThirdTeam — 키트 팀 enum 을 int32 팀 번호(TeamAttitude.h)로 합쳤다(2026-12-01)",

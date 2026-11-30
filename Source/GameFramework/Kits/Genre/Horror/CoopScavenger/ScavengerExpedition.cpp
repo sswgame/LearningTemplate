@@ -103,7 +103,7 @@ namespace sw
 
     ScavengerActionResult ScavengerExpedition::routeTo( const hashed_string& moonID )
     {
-        if ( _phase != ScavengerPhase::InOrbit || _pCatalog == nullptr )
+        if ( _phase != ScavengerPhase::InOrbit || _pCatalog == nullptr || isEnded() )
             return ScavengerActionResult::WrongPhase;
         const ScavengerMoonDef* pMoon = _pCatalog->findMoon( moonID );
         if ( pMoon == nullptr )
@@ -119,7 +119,7 @@ namespace sw
 
     ScavengerActionResult ScavengerExpedition::land()
     {
-        if ( _phase != ScavengerPhase::InOrbit || _pMoon == nullptr )
+        if ( _phase != ScavengerPhase::InOrbit || _pMoon == nullptr || isEnded() )
             return ScavengerActionResult::WrongPhase;
         const ScavengerCatalog& catalog = *_pCatalog;
         _phase                          = ScavengerPhase::Landed;
@@ -327,7 +327,7 @@ namespace sw
 
     ShopResult ScavengerExpedition::buyFromTerminal( const hashed_string& itemID, int32 count )
     {
-        if ( _pCatalog == nullptr || _phase == ScavengerPhase::GameOver )
+        if ( _pCatalog == nullptr || isEnded() )
             return ShopResult::UnknownShop;
         return _shop.buy( _pCatalog->getTerminalShopID(), itemID, count, *_pWallet, *_pShipStorage );
     }
@@ -476,17 +476,14 @@ namespace sw
                 _pWallet->add( _pCatalog->getCurrency(), overtimeBonus );
             pushEvent( ScavengerEvent::Kind::QuotaMet, nullopt, _quota.getQuota() );
         }
-        else if ( deadline == ScavengerDeadlineResult::GameOver )
-        {
-            _phase = ScavengerPhase::GameOver;
-            pushEvent( ScavengerEvent::Kind::GameOver, nullopt, _quota.getFulfilled() );
-        }
+        else if ( deadline == ScavengerDeadlineResult::QuotaMissed )
+            pushEvent( ScavengerEvent::Kind::QuotaMissed, nullopt, _quota.getFulfilled() );
         _pClock->advanceToHour( _pCatalog->getDaySettings()._arrivalHour ); // 다음 날 아침이다
         _shop.advanceDay();
         _facility.clear();
         _indoorDirector.initialize( nullptr, 1u );
         _outdoorDirector.initialize( nullptr, 1u );
-        if ( _phase != ScavengerPhase::GameOver )
+        if ( isEnded() == false )
             resetCrew();
     }
 

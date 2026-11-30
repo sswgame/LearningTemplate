@@ -1,6 +1,6 @@
 /**
  * @file ScavengerQuota.h
- * @brief 할당량 주기를 구현합니다. 마감까지 남은 날, 이번 할당량, 채운 양을 관리하고 마감을 판정합니다(채우면 다음 할당량과 보너스, 못 채우면 게임 오버).
+ * @brief 할당량 주기를 구현합니다. 마감까지 남은 날, 이번 할당량, 채운 양을 관리하고 마감을 판정합니다(채우면 다음 할당량과 보너스, 못 채우면 판이 `MatchResult::Lose` 로 끝난다).
  */
 #pragma once
 #include "Core/Foundation/Macros.h"
@@ -12,18 +12,19 @@
 
 #include "GameFramework/GameFrameworkExports.h"
 #include "GameFramework/Kits/Genre/Horror/CoopScavenger/ScavengerCatalog.h"
+#include "GameFramework/Runtime/Foundation/GameMode/MatchResult.h"
 
 namespace sw
 {
     class Archive;
     class GameRandom;
 
-    /** @brief 마감 판정의 결과입니다. */
+    /** @brief 마감 판정의 결과입니다. 판 결과는 `ScavengerQuota::getResult` 가 따로 든다. */
     enum class ScavengerDeadlineResult : uint8
     {
         NotDue = 0, ///< 아직 마감 날이 아니며 하루가 줄었다
         QuotaMet,   ///< 다음 주기로 넘어가며, 할당량이 오르고 날이 다시 찬다
-        GameOver    ///< 못 채웠다
+        QuotaMissed ///< 못 채웠다. 판은 `MatchResult::Lose` 로 끝났다
     };
 
     /**
@@ -48,7 +49,7 @@ namespace sw
         int32 computeIncrease( int32 cycleIndex, float32 randomValue ) const;
 
         /**
-         * @brief 할당량, 채운 양, 남은 날, 주기, 게임 오버를 씁니다(리플렉션 상태 칸 — 범위는 칸의 `PROPERTY( Min · Max )`). 설정은 `initialize` 에서 받으므로 저장하지 않습니다.
+         * @brief 할당량, 채운 양, 남은 날, 주기, 판 결과를 씁니다(리플렉션 상태 칸 — 범위는 칸의 `PROPERTY( Min · Max )`). 설정은 `initialize` 에서 받으므로 저장하지 않습니다.
          *        `writeState` 가 쓴 바이트를 읽어 상태를 복원합니다. 데이터가 깨졌으면 false 를 반환하고 상태는 그대로입니다.
          */
         SW_DECLARE_REFLECTED_STATE_IO()
@@ -58,7 +59,8 @@ namespace sw
         int32 getDaysLeft() const { return _daysLeft; }
         int32 getCycle() const { return _cycle; }
         bool  isMet() const { return _fulfilled >= _quota; }
-        bool  isGameOver() const { return _bGameOver == SW_TRUE; }
+        /** @brief 할당량이 낸 판 결과입니다. 마감을 못 채우면 `Lose`, 그 전에는 `Ongoing` 이다(이기는 주기 수는 디렉터가 정한다). */
+        MatchResult getResult() const { return _result; }
 
     private:
         SW_TRANSIENT ScavengerQuotaDef _settings;
@@ -70,7 +72,7 @@ namespace sw
         int32 _daysLeft;
         PROPERTY( RuntimeState, Min = 0 )
         int32 _cycle;
-        PROPERTY( RuntimeState, Min = 0, Max = 1 )
-        uint8 _bGameOver;
+        PROPERTY( RuntimeState )
+        MatchResult _result;
     };
 } // namespace sw
