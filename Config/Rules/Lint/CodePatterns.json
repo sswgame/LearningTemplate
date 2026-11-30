@@ -73,9 +73,7 @@
         "Source/Games/Playground/Shooter3D/ShooterGameModeComponent.cpp|updateEnemies": "적이 죽는 순간에만 지난다",
         "Source/Engine/Navigation/Scene/NavDebugView.cpp|updateSolidView": "디버그 보기를 처음 켤 때 한 번 오브젝트를 만든다"
     },
-    "_savedText": {
-        "Source/Editor/Panels/ProjectSettings/Model/ProjectSettingsDocument.h": "되돌리기 기록이 모델에 없다(창의 상태 글 기록 — EditorStateDocumentPanel::getStateHistory 가 든다). 페이지 여럿이 창 스택 하나를 나눠 판 번호로 가를 수 없어 저장한 차이 글을 값으로 견준다"
-    },
+    "_savedText": {},
     "_statePair": {},
     "_clearBeforeRead": {
         "Source/Engine/Dialogue/DialogueGraphAsset.cpp|DialogueGraphAsset::loadFromAsset": "빈 id 는 읽기 실패가 아니라 '그래프 없음' 으로 비우라는 요청이다. 실제 읽기는 ReflectedXMLFile::loadAsset 이 새 값에 읽는다",

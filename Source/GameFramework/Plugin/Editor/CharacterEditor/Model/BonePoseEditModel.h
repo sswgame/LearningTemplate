@@ -85,7 +85,7 @@ namespace sw::editor
         /** @brief 파일에 씁니다. 성공하면 "저장된 상태" 로 맞춥니다. */
         [[nodiscard]] bool saveDocument( AssetWriter& writer, const DiskPath& path );
         /** @brief 이 파일의 편집 단계가 저장 지점과 다르면 true 입니다(`EditorDocumentState::isUnsaved` — 창 스택의 다른 파일 편집과 가른다). */
-        bool isDirty() const { return _state.isUnsaved(); }
+        bool isUnsaved() const { return _state.isUnsaved(); }
         /** @brief 편집을 버리고 마지막으로 읽거나 저장한 상태로 돌아갑니다(창의 "Don't Save"). 기록을 지웁니다. 그 글을 다시 읽지 못하면 그대로 두고 false 입니다. */
         [[nodiscard]] bool revertToSaved() { return loadFromDetachedText( string( _state.getSaved() ), "(saved reference pose state)" ); }
         // 되돌리기는 창 스택의 undo · redo 하나다(Ctrl+Z · History 창 · 단추). 모델에 두면 창 스택 맨 위(다른 파일의 편집일 수 있다)를 되돌린다.

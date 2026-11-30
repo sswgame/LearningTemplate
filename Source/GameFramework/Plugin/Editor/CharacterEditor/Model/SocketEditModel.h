@@ -68,7 +68,7 @@ namespace sw::editor
         const SocketSet& getSockets() const { return _sockets; }
         const SocketDef* findSocket( const hashed_string& name ) const { return _sockets.findSocket( name ); }
         /** @brief 저장 지점 뒤에 이 파일의 편집이 있으면 true 입니다(편집 단계 번호 — 창 스택의 다른 파일 편집과 가른다). */
-        bool isDirty() const;
+        bool isUnsaved() const;
         /**
          * @brief 문제를 모아 @p outListIssue 에 한 줄씩 추가합니다(영어 문장). 모르는 종류, 없는 부모(본 목록이 있을 때), 없는 후보 이름이 해당합니다.
          * @return 문제가 없으면 true 입니다.

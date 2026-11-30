@@ -52,7 +52,7 @@ namespace sw::editor
         const string& getText() const { return _text; }
         const string& getSavedText() const { return _state.getSaved(); }
         /** @brief 저장 지점 뒤에 편집이 있으면 true 입니다(스택의 판 번호 — `EditorDocumentState::isUnsaved`). */
-        bool                  isDirty() const { return _state.isUnsaved(); }
+        bool                  isUnsaved() const { return _state.isUnsaved(); }
         bool                  isParsed() const { return _parsed.isParsed(); }
         const string&         getError() const { return _error; }
         const CatalogXMLText& getParsed() const { return _parsed; }

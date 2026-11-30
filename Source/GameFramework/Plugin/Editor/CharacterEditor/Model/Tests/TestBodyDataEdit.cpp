@@ -51,7 +51,7 @@ SW_TEST_CASE( BodyDataEditTest, JiggleOverrideCoalescesAndUndoes )
     BodyDataEditModel profiles{ profilesStack };
     SW_REQUIRE_TRUE( profiles.openText( kProfilesText, {} ) );
     const string opened = profiles.getText();
-    SW_EXPECT_FALSE( profiles.isDirty() );
+    SW_EXPECT_FALSE( profiles.isUnsaved() );
     SW_EXPECT_TRUE( opened.find( "설명 주석" ) != string::npos ); // 주석을 남긴 채 읽는다
 
     SW_REQUIRE_TRUE( BodyCustomizationViewModel::setJiggleValue( profiles, hashed_string( "Hero" ), hashed_string( "Torso" ), "stiffness", 0.5f, EditInteraction::Continuous ) );
@@ -66,7 +66,7 @@ SW_TEST_CASE( BodyDataEditTest, JiggleOverrideCoalescesAndUndoes )
     };
     SW_EXPECT_NEAR( 0.6f, readNumber( profiles.readAttribute( arrHero, "stiffness" ) ), 1e-5f );
     SW_EXPECT_EQUAL( string( "0.35" ), profiles.readAttribute( arrBase, "stiffness" ) ); // 부모는 그대로다
-    SW_EXPECT_TRUE( profiles.isDirty() );
+    SW_EXPECT_TRUE( profiles.isUnsaved() );
     SW_EXPECT_TRUE( profiles.getText().find( "설명 주석" ) != string::npos );
     // 같은 값은 기록하지 않는다.
     SW_EXPECT_FALSE( BodyCustomizationViewModel::setJiggleValue( profiles, hashed_string( "Hero" ), hashed_string( "Torso" ), "stiffness", 0.6f, EditInteraction::Continuous ) );
@@ -75,7 +75,7 @@ SW_TEST_CASE( BodyDataEditTest, JiggleOverrideCoalescesAndUndoes )
     SW_REQUIRE_TRUE( profilesStack.undo() ); // 끈 두 값이 한 단계다
     SW_EXPECT_FALSE( profiles.hasElement( arrHero ) );
     SW_EXPECT_EQUAL( opened, profiles.getText() );
-    SW_EXPECT_FALSE( profiles.isDirty() );
+    SW_EXPECT_FALSE( profiles.isUnsaved() );
     SW_REQUIRE_TRUE( profilesStack.redo() );
     SW_EXPECT_NEAR( 0.6f, readNumber( profiles.readAttribute( arrHero, "stiffness" ) ), 1e-5f );
 }
@@ -285,18 +285,18 @@ SW_TEST_CASE( BodyDataEditTest, PlaceSkinLayerFromPickedUV )
     SW_EXPECT_NEAR( 0.5f, model.getSelection()._listSkinLayer[0]._offset._x, 1e-6f );
 }
 
-/** @brief [CharacterEditorViewModelTest] 몸 데이터 편집도 문서의 미저장이다 — 패널의 미저장 표시 · 닫기 확인이 보는 `isDirty` 에 빠져 있으면 창을 닫을 때 편집이 사라진다(감사 G-12) */
+/** @brief [CharacterEditorViewModelTest] 몸 데이터 편집도 문서의 미저장이다 — 패널의 미저장 표시 · 닫기 확인이 보는 `isUnsaved` 에 빠져 있으면 창을 닫을 때 편집이 사라진다(감사 G-12) */
 SW_TEST_CASE( CharacterEditorViewModelTest, BodyDataEditsMakeTheDocumentDirty )
 {
     AssetWriter              writer;
     CommandStack             stack{ kTestLimit };
     CharacterEditorViewModel model{ writer, stack };
-    SW_EXPECT_FALSE( model.isDirty() );
+    SW_EXPECT_FALSE( model.isUnsaved() );
     BodyDataEditModel& shapes = model.getBodyShapesModel();
     SW_REQUIRE_TRUE( shapes.openText( R"(<BodyShapeSet><Axis name="Waist.Width" min="-1" max="1" default="0"/></BodyShapeSet>)", {} ) );
-    SW_EXPECT_FALSE( model.isDirty() );
+    SW_EXPECT_FALSE( model.isUnsaved() );
     SW_REQUIRE_TRUE( BodyCustomizationViewModel::addAxis( shapes, hashed_string( "Bust.Lift" ) ) );
-    SW_EXPECT_TRUE( model.isDirty() );
+    SW_EXPECT_TRUE( model.isUnsaved() );
     SW_REQUIRE_TRUE( stack.undo() );
-    SW_EXPECT_FALSE( model.isDirty() );
+    SW_EXPECT_FALSE( model.isUnsaved() );
 }

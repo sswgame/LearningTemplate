@@ -235,7 +235,7 @@ SW_TEST_CASE( CatalogDocumentTest, GroupsCollectRowsAndColumnsInOrder )
     CatalogDocument document{ documentStack };
     SW_REQUIRE_TRUE( document.load( Util::kItems ) );
     SW_EXPECT_TRUE( document.getRootName() == "Items" );
-    SW_EXPECT_FALSE( document.isDirty() );
+    SW_EXPECT_FALSE( document.isUnsaved() );
     SW_REQUIRE_EQUAL( size_t{ 2 }, document.getGroups().size() );
     const CatalogDocument::Group& items = document.getGroups()[0];
     SW_EXPECT_TRUE( items._name == "Item" );
@@ -261,18 +261,18 @@ SW_TEST_CASE( CatalogDocumentTest, EditsUndoRedoAndDirtyTrackTheText )
     SW_EXPECT_FALSE( documentStack.canUndo() );
 
     SW_REQUIRE_TRUE( document.setCell( row, "cost", "7" ) );
-    SW_EXPECT_TRUE( document.isDirty() );
+    SW_EXPECT_TRUE( document.isUnsaved() );
     SW_EXPECT_TRUE( *document.findCellValue( row, "cost" ) == "7" );
 
     documentStack.undo();
-    SW_EXPECT_FALSE( document.isDirty() );
+    SW_EXPECT_FALSE( document.isUnsaved() );
     SW_EXPECT_TRUE( *document.findCellValue( row, "cost" ) == "1" );
     SW_EXPECT_TRUE( documentStack.canRedo() );
 
     documentStack.redo();
     SW_EXPECT_TRUE( *document.findCellValue( row, "cost" ) == "7" );
     document.markSaved();
-    SW_EXPECT_FALSE( document.isDirty() );
+    SW_EXPECT_FALSE( document.isUnsaved() );
     SW_EXPECT_TRUE( documentStack.canUndo() ); // 저장해도 되돌릴 수 있다
 
     SW_REQUIRE_TRUE( document.unsetCell( row, "cost" ) );
@@ -280,10 +280,10 @@ SW_TEST_CASE( CatalogDocumentTest, EditsUndoRedoAndDirtyTrackTheText )
     SW_EXPECT_FALSE( documentStack.canRedo() ); // 새 편집이 다시 하기를 지운다
     document.revert();
     SW_EXPECT_TRUE( *document.findCellValue( row, "cost" ) == "7" );
-    SW_EXPECT_FALSE( document.isDirty() );
+    SW_EXPECT_FALSE( document.isUnsaved() );
 
     documentStack.undo(); // 되돌리기(Revert)로 버린 편집도 돌아온다
-    SW_EXPECT_TRUE( document.isDirty() );
+    SW_EXPECT_TRUE( document.isUnsaved() );
     SW_EXPECT_TRUE( document.findCellValue( row, "cost" ) == nullptr );
 }
 
@@ -351,12 +351,12 @@ SW_TEST_CASE( CatalogDocumentTest, DuplicatedRowKeepsChildrenAndGetsANewName )
 
     documentStack.undo();
     documentStack.undo(); // 복사 한 번이 되돌리기 한 번이다
-    SW_EXPECT_FALSE( document.isDirty() );
+    SW_EXPECT_FALSE( document.isUnsaved() );
 
     SW_EXPECT_FALSE( document.duplicateRow( document.getParsed().getRootIndex() ) ); // 루트는 행이 아니다
     SW_EXPECT_FALSE( document.getError().empty() );
     SW_EXPECT_FALSE( document.duplicateRow( 999 ) );
-    SW_EXPECT_FALSE( document.isDirty() );
+    SW_EXPECT_FALSE( document.isUnsaved() );
 }
 
 SW_TEST_CASE( CatalogXMLTextTest, DuplicatingAnElementCopiesItsTextOntoANewLine )
@@ -602,7 +602,7 @@ SW_TEST_CASE( CatalogCurveModelTest, AddKeyIsOneUndoStep )
     SW_REQUIRE_TRUE( document.load( Util::kCurves ) );
     SW_REQUIRE_TRUE( CatalogCurve::addKey( document, Util::findElement( document.getParsed(), "_green" ).value() ) );
     documentStack.undo();
-    SW_EXPECT_FALSE( document.isDirty() );
+    SW_EXPECT_FALSE( document.isUnsaved() );
     SW_EXPECT_FALSE( documentStack.canUndo() );
 }
 
@@ -703,14 +703,14 @@ SW_TEST_CASE( CatalogFileSessionTest, RestoreBringsBackTheTextBeforeTheSaveAndKe
 
     SW_REQUIRE_TRUE( session.editDocument().setCell( 0, "x", "2" ) );
     session.onSaved( "<r x=\"1\"/>" );
-    SW_EXPECT_FALSE( session.getDocument().isDirty() );
+    SW_EXPECT_FALSE( session.getDocument().isUnsaved() );
     SW_REQUIRE_TRUE( session.canRestorePrevious() );
     SW_EXPECT_TRUE( session.getPreviousText() == "<r x=\"1\"/>" );
 
     SW_REQUIRE_TRUE( session.editDocument().setCell( 0, "x", "3" ) ); // 아직 저장하지 않은 편집
     session.onRestored();
     SW_EXPECT_TRUE( session.getDocument().getText() == "<r x=\"1\"/>" );
-    SW_EXPECT_FALSE( session.getDocument().isDirty() );
+    SW_EXPECT_FALSE( session.getDocument().isUnsaved() );
     SW_EXPECT_FALSE( session.canRestorePrevious() );
     sessionStack.undo();
     SW_EXPECT_TRUE( session.getDocument().getText() == "<r x=\"3\"/>" ); // 잃지 않았다

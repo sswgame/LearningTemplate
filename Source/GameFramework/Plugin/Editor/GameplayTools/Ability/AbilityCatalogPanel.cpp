@@ -66,7 +66,7 @@ namespace sw::editor
         /** @brief 문서의 저장 지점(편집 단계 번호)이 정본이다. 문서가 깨끗하면 스택 저장 지점을 지금 판으로 따라 찍는다(저장한 글로 되돌리기). */
         void syncDocumentDirty() override
         {
-            if ( _model.getDocument().isDirty() == false )
+            if ( _model.getDocument().isUnsaved() == false )
                 clearDocumentDirty();
         }
 

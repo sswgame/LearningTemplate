@@ -210,11 +210,11 @@ namespace sw::editor
          */
         void notifySceneEdited();
         /** @brief 되돌리기 기록 없이 씬을 바꿨습니다(굽기 결과 경로 · 자동 저장 복원 · 개발 명령). `notifySceneEdited` 에 더해 다음 저장까지 미저장이다(`EditorDocument::markUnsaved`). */
-        void markSceneDirty();
+        void markSceneUnsaved();
         /** @brief 지금 씬을 저장한 상태로 삼습니다. 저장에 성공했거나 편집을 버리기로 했을 때 부릅니다(`EditorDocument::markSaved`). */
-        void clearSceneDirty() { _sceneDocument.markSaved(); }
+        void markSceneSaved() { _sceneDocument.markSaved(); }
         /** @brief 저장하지 않은 씬 변경이 있으면 true 입니다(`EditorDocument::isUnsaved`). */
-        bool isSceneDirty() const { return _sceneDocument.isUnsaved(); }
+        bool isSceneUnsaved() const { return _sceneDocument.isUnsaved(); }
         /** @brief 씬을 바꾼 편집(`notifySceneEdited`)마다 하나씩 오르는 번호입니다. 자동 저장이 지난 사본 뒤 편집이 있었는지 본다. */
         uint32 getSceneEditSerial() const { return _sceneEditSerial; }
 

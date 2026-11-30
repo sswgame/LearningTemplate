@@ -41,7 +41,7 @@ SW_TEST_CASE( ProjectSettingsJSONDocumentTest, EveryConfigFileRoundTrips )
         formatstring( message.data(), message.capacity(), "%# does not round-trip", path.str() );
         SW_EXPECT_TRUE_MSG( document.getReadOnlyReason() != ProjectSettingsReadOnlyReason::LayoutNotPreserved, message.c_str() );
         SW_EXPECT_TRUE_MSG( document.makeText() == text, message.c_str() );
-        SW_EXPECT_FALSE( document.isModified() );
+        SW_EXPECT_FALSE( document.isUnsaved() );
     }
 }
 
@@ -64,7 +64,7 @@ SW_TEST_CASE( ProjectSettingsJSONDocumentTest, EditsKeepTheFileShape )
     const uint32 names = root._listChild[3];
     SW_EXPECT_FALSE( document.setLeafText( limit, "0." ) ); // 치는 도중의 글은 수가 아니다
     SW_EXPECT_FALSE( document.setLeafText( bOn, "yes" ) );
-    SW_EXPECT_FALSE( document.isModified() );
+    SW_EXPECT_FALSE( document.isUnsaved() );
     SW_EXPECT_TRUE( document.setLeafText( limit, "0.25" ) );
     SW_EXPECT_TRUE( document.setLeafText( bOn, "false" ) );
     SW_EXPECT_TRUE( document.addArrayItem( names ).has_value() );
@@ -72,7 +72,7 @@ SW_TEST_CASE( ProjectSettingsJSONDocumentTest, EditsKeepTheFileShape )
     SW_EXPECT_TRUE( document.addObjectMember( ProjectSettingsJSONDocument::kRootNode, "added" ) );
     SW_EXPECT_FALSE( document.addObjectMember( ProjectSettingsJSONDocument::kRootNode, "limit" ) );
     SW_EXPECT_TRUE( document.removeChild( ProjectSettingsJSONDocument::kRootNode, 0 ) );
-    SW_EXPECT_TRUE( document.isModified() );
+    SW_EXPECT_TRUE( document.isUnsaved() );
     SW_EXPECT_EQUAL( document.makeText(), string( "{\n  \"limit\": 0.25,\n  \"on\": false,\n  \"names\": [\n    \"a\",\n    \"b\"\n  ],\n  \"added\": \"\"\n}\n" ) );
 }
 
@@ -159,7 +159,7 @@ SW_TEST_CASE( ProjectSettingsJSONDocumentTest, UndoRestoresEachEdit )
     SW_EXPECT_TRUE( documentStack.undo() );
     SW_EXPECT_TRUE( documentStack.undo() );
     SW_EXPECT_EQUAL( document.makeText(), text );
-    SW_EXPECT_FALSE( document.isModified() );
+    SW_EXPECT_FALSE( document.isUnsaved() );
     SW_EXPECT_FALSE( documentStack.undo() );
     SW_EXPECT_TRUE( documentStack.redo() );
     SW_EXPECT_EQUAL( document.makeText(), string( "{ \"name\": \"abc\", \"on\": true, \"list\": [ 1 ] }\n" ) );
@@ -182,12 +182,12 @@ SW_TEST_CASE( ProjectSettingsJSONDocumentTest, SharedWindowStackKeepsUnsavedPerP
     SW_REQUIRE_EQUAL( windowStack.getCommandCount(), size_t{ 2 } );
 
     SW_REQUIRE_TRUE( windowStack.undo() ); // 맨 위(격리 표)부터 되돌린다
-    SW_EXPECT_FALSE( quarantine.isModified() );
-    SW_EXPECT_TRUE( lint.isModified() );
+    SW_EXPECT_FALSE( quarantine.isUnsaved() );
+    SW_EXPECT_TRUE( lint.isUnsaved() );
 
     SW_REQUIRE_TRUE( quarantine.openText( ProcessRoots::get()._project.join( "Config/Rules/TestSelection/B.json" ), "{\"b\":1}" ).has_value() ); // 다시 읽기
     SW_EXPECT_EQUAL( windowStack.getCommandCount(), size_t{ 1 } );                                                                               // 그 페이지 단계만 빠진다
-    SW_EXPECT_TRUE( lint.isModified() );
+    SW_EXPECT_TRUE( lint.isUnsaved() );
 }
 
 /**
@@ -254,9 +254,9 @@ SW_TEST_CASE( ProjectSettingsJSONDocumentTest, RestoredCopyIsAnUnsavedEdit )
     SW_REQUIRE_TRUE( document.openText( ProcessRoots::get()._project.join( "Config/Rules/Lint/Sample.json" ), text ).has_value() );
     SW_REQUIRE_TRUE( document.restoreText( copyText ) );
     SW_EXPECT_EQUAL( document.makeText(), copyText );
-    SW_EXPECT_TRUE( document.isModified() );
+    SW_EXPECT_TRUE( document.isUnsaved() );
     SW_EXPECT_FALSE( documentStack.undo() );
 
     SW_REQUIRE_TRUE( document.restoreText( text ) );
-    SW_EXPECT_FALSE( document.isModified() ); // 디스크와 같은 글이면 바뀐 것이 없다
+    SW_EXPECT_FALSE( document.isUnsaved() ); // 디스크와 같은 글이면 바뀐 것이 없다
 }

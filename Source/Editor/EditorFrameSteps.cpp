@@ -68,7 +68,7 @@ namespace sw::editor
                 if ( pWindow == nullptr )
                     return;
                 const PackEngineSettings& packEngineSettings = editor::getSubsystem<const PackEngineSettings>(); // 필수 - 창이 있으면 팩 설정도 있다
-                const bool                bDirty             = editor::getSubsystem<EditorWorkspaceSubsystem>().isSceneDirty() || editor::getSubsystem<EditorPanelRegistrySubsystem>().countDirtyDocuments() > 0;
+                const bool                bDirty             = editor::getSubsystem<EditorWorkspaceSubsystem>().isSceneUnsaved() || editor::getSubsystem<EditorPanelRegistrySubsystem>().countDirtyDocuments() > 0;
                 if ( rebuildIfChanged( packEngineSettings._windowTitle, findScenePath(), bDirty, findPlayState(), pWindowHost->getBaseTitle() ) )
                     pWindowHost->setBaseTitle( _title );
             }

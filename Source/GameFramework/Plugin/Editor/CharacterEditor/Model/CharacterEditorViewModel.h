@@ -148,7 +148,7 @@ namespace sw::editor
         /**
          * @brief @p writer 는 패널 문서의 쓰기 문(`EditorDocumentPanelBase::getAssetWriter`), @p stack 은 패널 문서의 스택(`getDocumentCommandStack`)이다. 둘 다 모델보다 오래 산다.
          * @details 파일 여럿(소켓 · 포즈 · 몸 데이터 셋 · 외형)의 편집이 창 스택 하나에 오른다(Ctrl+Z · History 창이 순서대로 되돌린다). 저장 지점은 파일마다 둔다.
-         *          언리얼 에셋 편집기는 트랜잭션 버퍼 하나에 패키지마다 dirty 를, Godot 은 history 마다 저장 지점을 둔다. 창 스택의 판 번호로는 파일을 가를 수 없어 파일마다 판정한다(`isDirty`).
+         *          언리얼 에셋 편집기는 트랜잭션 버퍼 하나에 패키지마다 dirty 를, Godot 은 history 마다 저장 지점을 둔다. 창 스택의 판 번호로는 파일을 가를 수 없어 파일마다 판정한다(`isUnsaved`).
          */
         CharacterEditorViewModel( AssetWriter& writer, CommandStack& stack );
         ~CharacterEditorViewModel();
@@ -188,9 +188,9 @@ namespace sw::editor
          * @details 패널의 미저장 표시 · 닫기 확인 · 모두 저장이 이 하나를 본다 — 몸 데이터가 빠져 있어 창을 닫으면 몸 편집이 조용히 사라졌다(감사 G-12).
          *          외형 선택은 파일이 아니라 사용자 프리셋 저장소에 쓰므로 여기에 들지 않는다(프리셋 저장 단추가 따로 표시한다).
          */
-        bool isDirty() const { return _sockets.isDirty() || _pose.isDirty() || isBodyDataDirty(); }
+        bool isUnsaved() const { return _sockets.isUnsaved() || _pose.isUnsaved() || isBodyDataUnsaved(); }
         /**
-         * @brief 미저장인 파일(`isDirty` 의 목록)을 씁니다. 하나라도 못 쓰면(연 뒤 밖에서 바뀐 파일의 첫 저장 포함 — `AssetWriter`) false 이고 까닭은 상태 줄에 남습니다.
+         * @brief 미저장인 파일(`isUnsaved` 의 목록)을 씁니다. 하나라도 못 쓰면(연 뒤 밖에서 바뀐 파일의 첫 저장 포함 — `AssetWriter`) false 이고 까닭은 상태 줄에 남습니다.
          * @details 경로 칸이 읽은 파일이 아닌 자리를 가리키면 그 자리에 파일이 없을 때만 쓴다(`AssetWriter::validateCreate`). 칸을 바꾸고 저장해 다른 소켓 · 포즈 파일을 덮던 자리다.
          */
         [[nodiscard]] bool saveFiles( AssetWriter& writer );
@@ -314,7 +314,7 @@ namespace sw::editor
         void openBodyData( const hashed_string& bodyShapesAsset );
         /** @brief 고친 몸 데이터 파일을 쓰고 외형 데이터를 다시 읽습니다(미리보기 몸이 새 값으로 다시 입는다). 하나라도 못 쓰면 false 이고 상태 줄에 까닭이 있다. */
         [[nodiscard]] bool saveBodyData( AssetWriter& writer );
-        bool               isBodyDataDirty() const { return _bodyShapes.isDirty() || _bodyProfiles.isDirty() || _visuals.isDirty(); }
+        bool               isBodyDataUnsaved() const { return _bodyShapes.isUnsaved() || _bodyProfiles.isUnsaved() || _visuals.isUnsaved(); }
 
     private:
         /** @brief 에셋 id @p assetPath 의 몸 데이터 파일을 @p model 에 엽니다. 못 열면 상태 줄에 남깁니다. */

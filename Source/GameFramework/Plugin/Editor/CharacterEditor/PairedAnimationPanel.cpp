@@ -103,7 +103,7 @@ namespace sw::editor
             EditorWidgets::drawEmptyHint( SW_LOCKEY( "EdPlugin", "OpenAPairedanimXmlToScrubItsRoles" ) );
             return;
         }
-        ImGui::TextDisabled( "%s%s", getLoadedAssetPath().c_str(), _model.isDirty() ? "  (modified)" : "" );
+        ImGui::TextDisabled( "%s%s", getLoadedAssetPath().c_str(), _model.isUnsaved() ? "  (modified)" : "" );
         drawHistoryRow();
         drawTimeline();
         if ( const EditorTreeNodeScope section = EditorWidgets::drawTreeNode( { EditorTreeNodeShape::Header, SW_LOCKEY( "EdPlugin", "Roles" ), EditorTreeNodeFlags::DefaultOpen } ) )
@@ -188,7 +188,7 @@ namespace sw::editor
 
     void PairedAnimationPanel::syncDocumentDirty()
     {
-        if ( _model.isDirty() == false )
+        if ( _model.isUnsaved() == false )
             clearDocumentDirty();
     }
 

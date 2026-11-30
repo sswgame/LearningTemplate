@@ -24,7 +24,6 @@ namespace sw::editor
     void ProjectSettingsPage::open( AssetWriter& writer )
     {
         _bOpened = true;
-        _bDirty  = false;
         writer.capture( _absolutePath );
         if ( _entry.isTable() )
         {
@@ -43,13 +42,6 @@ namespace sw::editor
         }
         if ( _document.open( *pType, _absolutePath, _entry._elementName ) == ReadResult::Invalid )
             SW_LOG_WARNING_ID( "ProjectSettingsPanel.ProjectSettingsCouldNot", "Project settings: %# could not be opened - see the errors above", _absolutePath.c_str() );
-        _bDirty = false;
-    }
-
-    void ProjectSettingsPage::refreshDirty()
-    {
-        if ( _bOpened )
-            _bDirty = _entry.isTable() ? _tableDocument.isModified() : _document.isModified();
     }
 
     bool ProjectSettingsPage::saveDocument( AssetWriter& writer, bool& outApplied )
@@ -58,7 +50,6 @@ namespace sw::editor
         const bool bSaved = _entry.isTable() ? _tableDocument.saveDocument( writer ) : _document.saveDocument( writer );
         if ( bSaved == false )
             return false;
-        _bDirty = false;
         // 호스트가 파일에서 읽은 설정(EngineConfig · GameConfig …)이면 제자리에서 다시 읽는다.
         // 방금 쓴 파일을 다시 읽지 못하면(Failed) 읽는 쪽이 오류를 남겼다 — 적용되지 않은 것이다.
         ConfigHotReloadSubsystem* pConfigReload = editor::findSubsystem<ConfigHotReloadSubsystem>();
@@ -80,9 +71,7 @@ namespace sw::editor
     {
         if ( _bOpened == false )
             open( writer );
-        const bool bRestored = _entry.isTable() ? _tableDocument.restoreText( text ) : _document.restoreDifferenceText( text );
-        refreshDirty();
-        return bRestored;
+        return _entry.isTable() ? _tableDocument.restoreText( text ) : _document.restoreDifferenceText( text );
     }
 
     void ProjectSettingsPage::revert( AssetWriter& writer )
@@ -97,7 +86,6 @@ namespace sw::editor
         {
             (void)_document.revert(); // 결과는 창의 칩과 오류 줄이 보인다
         }
-        _bDirty = false;
     }
 
     void ProjectSettingsPage::resetToDefault()
@@ -105,7 +93,6 @@ namespace sw::editor
         if ( _entry.isTable() )
             return; // 형식이 없어 기본값을 모른다
         _document.resetToDefault();
-        _bDirty = _document.isModified();
     }
 
     uint32 ProjectSettingsPage::countKeys() const
@@ -115,11 +102,11 @@ namespace sw::editor
         return _entry.isTable() ? _tableDocument.countLeaves() : _document.countNonDefaultKeys();
     }
 
-    bool ProjectSettingsPage::hasDirty( const vector<unique_ptr<ProjectSettingsPage>>& listPage )
+    bool ProjectSettingsPage::hasUnsaved( const vector<unique_ptr<ProjectSettingsPage>>& listPage )
     {
         for ( const unique_ptr<ProjectSettingsPage>& pPage : listPage )
         {
-            if ( pPage->_bDirty )
+            if ( pPage->isUnsaved() )
                 return true;
         }
         return false;

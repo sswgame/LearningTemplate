@@ -37,25 +37,23 @@ namespace sw::editor
         DiskPath                    _absolutePath;
         uint8                       _bOpened    : 1;
         uint8                       _bTypeFound : 1;
-        uint8                       _bDirty     : 1;
 
-        /** @brief 표 문서의 되돌리기를 @p stack(창 문서의 스택)에 올립니다. 창의 페이지는 모두 이 스택 하나를 쓴다. */
+        /** @brief 두 문서의 되돌리기를 @p stack(창 문서의 스택)에 올립니다. 창의 페이지는 모두 이 스택 하나를 쓰고, 미저장은 문서마다 편집 단계 번호로 가른다. */
         explicit ProjectSettingsPage( CommandStack& stack )
             : _entry{}
-            , _document{}
+            , _document{ stack }
             , _tableDocument{ stack }
             , _absolutePath{}
             , _bOpened{ SW_FALSE }
             , _bTypeFound{ SW_FALSE }
-            , _bDirty{ SW_FALSE }
         {
         }
 
         /** @brief 파일을 열고 그 내용을 @p writer(창의 쓰기 문 — 페이지마다 여는 때가 달라 여기서 적는다)의 기준으로 적습니다. 형식을 찾지 못하면(표는 읽지 못하거나 JSON 이 틀리면) `_bTypeFound` 를 내립니다. */
         void open( AssetWriter& writer );
-        /** @brief 문서와 비교해 저장하지 않은 표시를 다시 정합니다. */
-        void refreshDirty();
-        /** @brief 파일에 쓰고 호스트에 알립니다. 호스트가 반영했으면 @p outApplied 가 true 입니다. 쓰지 못하거나 연 뒤 밖에서 바뀐 파일이면(알린다 — 다시 저장하면 덮는다) false 이고 표시는 그대로입니다. */
+        /** @brief 연 문서에 저장하지 않은 편집이 있으면 true 입니다. */
+        [[nodiscard]] bool isUnsaved() const { return _bOpened && ( _entry.isTable() ? _tableDocument.isUnsaved() : _document.isUnsaved() ); }
+        /** @brief 파일에 쓰고 호스트에 알립니다. 호스트가 반영했으면 @p outApplied 가 true 입니다. 쓰지 못하거나 연 뒤 밖에서 바뀐 파일이면(알린다 — 다시 저장하면 덮는다) false 이고 미저장은 그대로입니다. */
         [[nodiscard]] bool saveDocument( AssetWriter& writer, bool& outApplied );
         /** @brief 저장하면 쓸 값의 글입니다(자동 저장 사본) — 반사 형식은 기본값과 다른 값의 글, 표는 파일 글입니다. 열리지 않았으면 오류입니다. */
         [[nodiscard]] expected<string> tryMakeText() const;
@@ -70,7 +68,7 @@ namespace sw::editor
         [[nodiscard]] uint32 countKeys() const;
 
         /** @brief 저장하지 않은 쪽이 하나라도 있으면 true 입니다. */
-        static bool hasDirty( const vector<unique_ptr<ProjectSettingsPage>>& listPage );
+        static bool hasUnsaved( const vector<unique_ptr<ProjectSettingsPage>>& listPage );
         /**
          * @brief 창의 목록을 다시 만듭니다(@p outListPage 를 비우고 채운다): 활성 팩의 `<Engine>` 요소가 맨 앞, 다음은 설정 테이블이 파일에서 읽은 설정(`ProjectSettingsEntry::collectLoaded`),
          *        끝은 형식 페이지가 들지 않은 `Config/` 의 나머지 JSON 표입니다(`ProjectSettingsEntry::collectTables`).

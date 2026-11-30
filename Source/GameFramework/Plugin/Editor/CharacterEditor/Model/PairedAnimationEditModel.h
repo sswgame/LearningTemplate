@@ -72,7 +72,7 @@ namespace sw::editor
 
         const PairedAnimationContentDef& getContent() const { return _content; }
         /** @brief 저장 지점 뒤에 편집이 있으면 true 입니다(편집 단계 번호 — `EditorDocumentState::isUnsaved`). */
-        bool isDirty() const { return _state.isUnsaved(); }
+        bool isUnsaved() const { return _state.isUnsaved(); }
         /** @brief 지금 내용을 다시 읽어 규칙(런타임 검사)에 맞으면 true 입니다. 틀린 이유는 로그로 나갑니다. */
         bool isValid() const;
 

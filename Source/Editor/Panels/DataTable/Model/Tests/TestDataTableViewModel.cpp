@@ -127,7 +127,7 @@ SW_TEST_CASE( DataTableViewModelTest, SaveWritesAndReopenRestores )
     model.replaceGameDataRawText( "<First a=\"6\"/>" );
     SW_EXPECT_TRUE( model.saveDocument( writer ) );
     SW_EXPECT_FALSE( model.isAnyDirty() );
-    SW_EXPECT_FALSE( model.getGameDataDocument().isDirty() );
+    SW_EXPECT_FALSE( model.getGameDataDocument().isUnsaved() );
     SW_EXPECT_TRUE( DataTableTestFiles::read( files._first ) == "<First a=\"6\"/>" );
 
     SW_EXPECT_TRUE( model.saveDocument( writer ) ); // 고친 것이 없어도 쓴다 — 같은 글이다

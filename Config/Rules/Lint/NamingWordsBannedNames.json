@@ -211,6 +211,13 @@
     "loadFromXMLString": "ObjectStateSerializer::load( p, text, SerializeFormat::XML, context ) — 형식만 다른 상태 읽기는 입구 하나에 형식 인자다(2026-12-01)",
     "ObjectStateSerializer::loadFromJSONString": "ObjectStateSerializer::load( p, text, SerializeFormat::JSON, context ) — 형식만 다른 상태 읽기는 입구 하나에 형식 인자다(2026-12-01)",
     "ObjectStateSerializer::loadFromBinaryBuffer": "ObjectStateSerializer::load( p, pData, size, context ) — 바이너리 상태는 바이트 버퍼 오버로드다(2026-12-01)",
+    "CatalogDocument::isDirty": "CatalogDocument::isUnsaved — 에디터 문서의 미저장 판정 이름은 isUnsaved 하나다(RHI 묶음의 isDirty 는 뜻이 달라 남는다, 2026-12-01)",
+    "CharacterEditorViewModel::isDirty": "CharacterEditorViewModel::isUnsaved — 에디터 문서의 미저장 판정 이름은 isUnsaved 하나다(2026-12-01)",
+    "SocketEditModel::isDirty": "SocketEditModel::isUnsaved — 에디터 문서의 미저장 판정 이름은 isUnsaved 하나다(2026-12-01)",
+    "ProjectSettingsDocument::isModified": "ProjectSettingsDocument::isUnsaved — 에디터 문서의 미저장 판정 이름은 isUnsaved 하나다(2026-12-01)",
+    "ProjectSettingsJSONDocument::isModified": "ProjectSettingsJSONDocument::isUnsaved — 에디터 문서의 미저장 판정 이름은 isUnsaved 하나다(2026-12-01)",
+    "ProjectSettingsPage::hasDirty": "ProjectSettingsPage::hasUnsaved — 에디터 문서의 미저장 판정 이름은 isUnsaved 꼴이다(2026-12-01)",
+    "isBodyDataDirty": "isBodyDataUnsaved — 에디터 문서의 미저장 판정 이름은 isUnsaved 꼴이다(2026-12-01)",
     "restoreFromXMLString": "ObjectStateSerializer::restore( p, text, SerializeFormat::XML, context ) — 형식만 다른 복원은 입구 하나에 형식 인자다(2026-12-01)",
     "PrefabStateFormat": "SerializeFormat — 직렬화 형식 열거는 하나다(SerializePurpose.h, 2026-12-01)",
     "PrefabFileFormat": "SerializeFormat — 프리팹 접미사의 형식도 직렬화 형식 열거 하나를 쓴다(쿠킹본은 Binary, 2026-12-01)",
@@ -4925,6 +4932,10 @@
     "PackCompressionKindInfo": "CompressionCodecRegistrySubsystem::getCodec( CompressionCodecKind ) — 팩 종류 ↔ 코덱 종류 표가 열거 하나로 합쳐져 사라졌다(2026-12-01)",
     "findCodecType": "없음 — 팩 종류와 코덱 종류가 CompressionCodecKind 하나라 옮길 것이 없다(2026-12-01)",
     "recordDocumentEdit": "편집 모델은 getEditRecorder().edit · notifyEdited, 패널 안쪽에서 문서 스택에 단계를 올리는 입구는 EditorDocumentPanel::pushDocumentEdit( DocumentEdit ) 다(2026-12-01)",
+    "isSceneDirty": "isSceneUnsaved — 씬 미저장은 씬 문서 스택의 판 번호다 — EditorDocument::isUnsaved · markUnsaved · markSaved 와 같은 이름(2026-12-01)(2026-12-01)",
+    "markSceneDirty": "markSceneUnsaved — 씬 미저장은 씬 문서 스택의 판 번호다 — EditorDocument::isUnsaved · markUnsaved · markSaved 와 같은 이름(2026-12-01)(2026-12-01)",
+    "clearSceneDirty": "markSceneSaved — 씬 미저장은 씬 문서 스택의 판 번호다 — EditorDocument::isUnsaved · markUnsaved · markSaved 와 같은 이름(2026-12-01)(2026-12-01)",
+    "markActiveSceneDirty": "markActiveSceneUnsaved — 씬 미저장은 씬 문서 스택의 판 번호다 — EditorDocument::isUnsaved · markUnsaved · markSaved 와 같은 이름(2026-12-01)(2026-12-01)",
     "~": "끝 표지 — 이 줄은 늘 맨 끝에 둔다. 새 줄은 이 위에 쉼표와 함께 더한다(갈래 둘이 끝 줄을 따로 더하면 병합이 쉼표 없이 이어 붙여 표가 깨졌다, 2026-11-28)"
   }
 }

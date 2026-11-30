@@ -42,7 +42,7 @@ namespace sw::editor
         const utf8*        getPanelTitle() const override { return "Paired Animation"; }
         void               drawDocumentContent() override;
         [[nodiscard]] bool saveDocument( AssetWriter& writer ) override;
-        bool               canSaveDocument() const override { return isDocumentLoadFailed() == false && _model.isDirty(); }
+        bool               canSaveDocument() const override { return isDocumentLoadFailed() == false && _model.isUnsaved(); }
 
         const PairedAnimationEditModel& getModel() const { return _model; }
 

@@ -211,14 +211,14 @@ SW_TEST_CASE( EditorPlaySessionRestoreTest, TravelDuringPlayKeepsTheEditSceneDir
 {
     EditorWorkspaceSubsystem workspace{ nullptr, EditorPlaySessionRestoreTestInternal::kUndoLimit };
     CommandStack&            stack = workspace.getSceneDocument().getStack();
-    workspace.markSceneDirty();
+    workspace.markSceneUnsaved();
     stack.suspendHistory(); // Play 시작
     SW_EXPECT_TRUE( EditorSceneGenerationReset::apply( workspace, workspace.getObservedSceneGeneration() + 1 ) );
-    SW_EXPECT_TRUE( workspace.isSceneDirty() );
+    SW_EXPECT_TRUE( workspace.isSceneUnsaved() );
     stack.resumeHistory(); // Stop
-    SW_EXPECT_TRUE( workspace.isSceneDirty() );
+    SW_EXPECT_TRUE( workspace.isSceneUnsaved() );
     SW_EXPECT_TRUE( EditorSceneGenerationReset::apply( workspace, workspace.getObservedSceneGeneration() + 1 ) );
-    SW_EXPECT_FALSE( workspace.isSceneDirty() );
+    SW_EXPECT_FALSE( workspace.isSceneUnsaved() );
 }
 
 /** @brief [EditorPlaySessionRestoreTest] 되돌린 뒤 여러 선택이 id 로 이어진다 — 예전에는 주 선택 하나를 이름으로 다시 골라 나머지를 잃고, 이름이 같은 다른 오브젝트를 골랐다 */

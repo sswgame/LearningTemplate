@@ -380,7 +380,7 @@ namespace sw::editor
     {
         _run.end();
         if ( _bakedCount > 0 )
-            editor::getSubsystem<EditorWorkspaceSubsystem>().markSceneDirty(); // 프로브의 경로가 바뀌었다 — 저장해야 남는다
+            editor::getSubsystem<EditorWorkspaceSubsystem>().markSceneUnsaved(); // 프로브의 경로가 바뀌었다 — 저장해야 남는다
         EditorNotificationSubsystem& notification = editor::getSubsystem<EditorNotificationSubsystem>();
         const uint32                 probeCount   = getProbeCount();
         utf8                         arrMessage[constant::buffer::kMax512];

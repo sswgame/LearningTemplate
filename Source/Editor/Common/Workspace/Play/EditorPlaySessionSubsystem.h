@@ -257,7 +257,7 @@ namespace sw::editor
         [[nodiscard]] static EditorSceneEditHold holdSceneEdits( const EditorPlaySessionWriteKey& key );
         /** @brief 씬 편집을 막고 있는 작업이 있으면 true 입니다. */
         static bool areSceneEditsHeld();
-        /** @brief 막는 동안 씬이 바뀌었음을 셉니다(`EditorWorkspaceSubsystem::markSceneDirty` 가 부른다 — 편집 허용 답을 묻지 않은 경로다). */
+        /** @brief 막는 동안 씬이 바뀌었음을 셉니다(`EditorWorkspaceSubsystem::markSceneUnsaved` 가 부른다 — 편집 허용 답을 묻지 않은 경로다). */
         static void recordSceneEditWhileHeld();
         /** @brief 막는 동안 바뀐 횟수입니다(세션 동안 늘기만 한다). 막는 작업은 시작할 때 값과 비교해 바뀌면 멈춘다. */
         static uint32 getHeldSceneEditCount();

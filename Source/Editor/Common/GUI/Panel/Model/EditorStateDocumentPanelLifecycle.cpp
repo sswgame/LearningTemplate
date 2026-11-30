@@ -30,24 +30,6 @@ namespace sw::editor
         return *_pStateHistory;
     }
 
-    void EditorStateDocumentPanel::selectStateSource( const Delegate<string()>& capture, const Delegate<void( string_view )>& restore )
-    {
-        EditorStateTextSource source;
-        source._capture = capture;
-        source._restore = restore;
-        getStateHistory().selectSource( source );
-    }
-
-    void EditorStateDocumentPanel::notifyStateEdited( string_view label, EditInteraction interaction )
-    {
-        getStateHistory().notifyEdited( label, interaction );
-    }
-
-    void EditorStateDocumentPanel::clearStateHistory()
-    {
-        getStateHistory().clear();
-    }
-
     DocumentAutosaveResult EditorStateDocumentPanel::takeAutosaveCopies( vector<EditorDocumentAutosaveEntry>& inoutListEntry )
     {
         vector<DiskPath> listPath;

@@ -478,12 +478,12 @@ namespace sw::editor
             _document.loadReferencePose();
         EditorChrome::sameLineIfFits( EditorChrome::measureSmallButton( SW_LOCKEY( "EdPlugin", "SavePose" ) ) );
         {
-            const EditorChromeScope disabledScope = EditorChrome::beginDisabled( pose.isDirty() == false );
+            const EditorChromeScope disabledScope = EditorChrome::beginDisabled( pose.isUnsaved() == false );
             if ( EditorWidgets::drawButton( { EditorButtonShape::Text, SW_LOCKEY( "EdPlugin", "SavePose" ) } ) )
                 (void)saveDocumentAndClearDirty(); // 저장 경로는 하나다 — 실패 이유는 상태 줄에 남는다
         }
         ImGui::SameLine();
-        ImGui::TextDisabled( "%s", SW_LOCKEYFORMAT( "EdPluginFormat", "BonesOverridden", TextArgumentList().addInteger( "boneCount", static_cast<int64>( pose.getSkeleton().getBoneCount() ) ).addInteger( "overridesCount", static_cast<int64>( pose.getOverride().getOverrides().size() ) ).addText( "dirty", pose.isDirty() ? " (modified)" : "" ) ).c_str() );
+        ImGui::TextDisabled( "%s", SW_LOCKEYFORMAT( "EdPluginFormat", "BonesOverridden", TextArgumentList().addInteger( "boneCount", static_cast<int64>( pose.getSkeleton().getBoneCount() ) ).addInteger( "overridesCount", static_cast<int64>( pose.getOverride().getOverrides().size() ) ).addText( "dirty", pose.isUnsaved() ? " (modified)" : "" ) ).c_str() );
 
         ImGui::Separator();
         if ( pose.getSkeleton().getBoneCount() == 0 )
@@ -606,7 +606,7 @@ namespace sw::editor
         gatherBodyTab();
         const BodyCustomizationViewState& state = _bodyState;
         _document.openBodyData( state._bodyShapes ); // 고친 파일은 다시 읽지 않는다
-        _published._bodyDataDirty       = _document.isBodyDataDirty() ? 1u : 0u;
+        _published._bodyDataDirty       = _document.isBodyDataUnsaved() ? 1u : 0u;
         _published._bodyLayerCount      = static_cast<uint32>( state._listLayer.size() );
         _published._bodyHiddenSlotCount = static_cast<uint32>( std::count_if( state._listSlot.begin(), state._listSlot.end(), []( const BodyCustomizationViewState::SlotRow& row )
         { return row._bHidden == SW_TRUE; } ) );
@@ -651,12 +651,12 @@ namespace sw::editor
     {
         // 되돌리기는 창 위의 되돌리기 줄(`drawHistoryRow`)이 한다. 몸 데이터 세 파일의 편집도 창 스택에 고친 차례대로 오른다.
         {
-            const EditorChromeScope disabledScope = EditorChrome::beginDisabled( _document.isBodyDataDirty() == false );
+            const EditorChromeScope disabledScope = EditorChrome::beginDisabled( _document.isBodyDataUnsaved() == false );
             if ( EditorWidgets::drawButton( { EditorButtonShape::SmallText, SW_LOCKEY( "EdPlugin", "BodyDataSave" ) } ) )
                 (void)_document.saveBodyData( getAssetWriter() ); // 실패 까닭은 상태 줄에 남는다
         }
         EditorSelfTestMarks::record( "charactereditor.body.dataSave" );
-        if ( _document.isBodyDataDirty() )
+        if ( _document.isBodyDataUnsaved() )
         {
             ImGui::SameLine();
             ImGui::TextColored( EditorColorUtil::toImVec4( SW_THEME_COLOR( "Signal", "Warning" ) ), "%s", SW_LOCKEY( "EdPlugin", "BodyDataUnsaved" ) );
@@ -1469,7 +1469,7 @@ namespace sw::editor
                 _document.savePreset();
             EditorSelfTestMarks::record( "charactereditor.savePreset" );
         }
-        if ( _document.getAppearanceModel().isDirty() )
+        if ( _document.getAppearanceModel().isUnsaved() )
         {
             ImGui::SameLine();
             ImGui::TextDisabled( "(unsaved)" );
