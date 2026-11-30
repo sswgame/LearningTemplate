@@ -582,7 +582,8 @@ namespace sw
             uint32 _capacity{ 0 }; ///< 종류 하나의 목록 칸 수
             uint32 _mode{ 0 };     ///< 0 간접 인자 지우기 · 1 분류
         };
-        static_assert( sizeof( RootConstants ) / sizeof( uint32 ) <= shaderslot::kRootConstantDwords, "tile classification root constants exceed the root block" );
+        static_assert( sizeof( RootConstants ) == shaderslot::GPUStructSize::findBytes( "engine/shaders/deferred_tile_classify.hlsl", shaderslot::cbname::kRootConstants ),
+                       "deferred_tile_classify.hlsl 의 루트 상수와 크기가 같아야 한다(shaderslot::kGPUStructSizes)" );
         constexpr uint32 kModeClear    = SW_DEFERRED_TILE_MODE_CLEAR;
         constexpr uint32 kModeClassify = SW_DEFERRED_TILE_MODE_CLASSIFY;
 

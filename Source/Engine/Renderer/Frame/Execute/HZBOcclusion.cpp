@@ -41,7 +41,8 @@ namespace sw
                 uint32 _tileColumns{ 0 }; ///< 0 이면 가림 타일을 쓰지 않는다
                 uint32 _tileRows{ 0 };
             };
-            static_assert( sizeof( RootConstants ) == 6 * sizeof( uint32 ), "hzb_build.hlsl 의 루트 상수와 크기가 같아야 한다" );
+            static_assert( sizeof( RootConstants ) == shaderslot::GPUStructSize::findBytes( "engine/shaders/hzb_build.hlsl", shaderslot::cbname::kRootConstants ),
+                           "hzb_build.hlsl 의 루트 상수와 크기가 같아야 한다(shaderslot::kGPUStructSizes)" );
 
             /// 짓기 스레드 그룹 한 변입니다(hzb_build.hlsl 의 numthreads 와 같다).
         };

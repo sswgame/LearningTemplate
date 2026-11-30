@@ -900,83 +900,114 @@ namespace sw
          *          새 구조체는 셰이더와 C++ 가 함께 컴파일하는 헤더(shader_shared.hlsli 뼈대, `sw::shadermath`)에 한 번 선언하고 줄의 바이트 수를 그 sizeof 로 채운다.
          *          그러면 구조체를 고칠 때 이 표를 손댈 일이 없고, 셰이더 쪽 실제 배치(16 바이트 칸 · std430)만 굽기 검사가 리플렉션으로 본다.
          *          언리얼 SHADER_PARAMETER_STRUCT 도 구조체를 한 곳(C++)에 적는다. 여기는 셰이더 글이 원본이라 C++ 가 같은 파일을 읽는다.
-         *          손 숫자는 C++ 형식이 없는 줄(예제 셰이더) 하나뿐이다.
+         *          루트 상수 블록(`cbname::kRootConstants`)은 셰이더마다 내용이 달라 셰이더 경로를 함께 적는다. 그 C++ 구조체가 Renderer · Editor 층이라 sizeof 를 못 읽어 숫자로 두고,
+         *          C++ 쪽은 `static_assert( sizeof == findBytes( 셰이더, kRootConstants ) )`, 셰이더 쪽은 굽기 검사가 블록 마지막 멤버의 끝과 견준다.
+         *          블록을 데이터로 정하는 셰이더(compute_pass · post_compute 의 패스 셰이더, binding.hlsli 의 머티리얼 셰이더)는 줄이 없고 개발 구성의 드로우별 검사(`RHIRootConstants::consumeForDraw`)가 본다.
          */
         struct GPUStructSize
         {
             const utf8* _pName;
-            uint32      _bytes; ///< `kLayoutFromReflection` 이면 C++ 가 리플렉션 오프셋으로 채워(PassCB · 머티리얼) 크기를 묻지 않는다
+            uint32      _bytes;              ///< `kLayoutFromReflection` 이면 C++ 가 리플렉션 오프셋으로 채워(PassCB · 머티리얼) 크기를 묻지 않는다
+            const utf8* _pShader{ nullptr }; ///< 셰이더 소스 에셋 경로(`ShaderSourceID`). 루트 상수 줄만 적고, 비어 있으면 모든 셰이더의 같은 이름에 걸린다
 
             /** @brief C++ 가 리플렉션 오프셋으로 채우는 구조체의 `_bytes` 입니다. */
             static constexpr uint32 kLayoutFromReflection = 0;
 
-            /** @brief 셰이더 이름 @p pName 의 줄입니다. 없으면 nullptr 입니다. */
-            [[nodiscard]] static constexpr const GPUStructSize* find( const utf8* pName );
+            /** @brief 셰이더를 가리지 않는 줄 @p pName 입니다. 없으면 nullptr 입니다. */
+            [[nodiscard]] static constexpr const GPUStructSize* find( const utf8* pName ) { return find( nullptr, pName ); }
+            /** @brief 셰이더 @p pShader 의 줄 @p pName 입니다. @p pShader 가 nullptr 이면 셰이더를 가리지 않는 줄만 봅니다. 없으면 nullptr 입니다. */
+            [[nodiscard]] static constexpr const GPUStructSize* find( const utf8* pShader, const utf8* pName );
             /** @brief 줄 @p pName 의 바이트 수입니다. 줄이 없거나 리플렉션 배치면 0 이라 어떤 sizeof 와도 맞지 않는다(C++ 형식의 static_assert 가 쓴다). */
-            [[nodiscard]] static constexpr uint32 findBytes( const utf8* pName )
+            [[nodiscard]] static constexpr uint32 findBytes( const utf8* pName ) { return findBytes( nullptr, pName ); }
+            /** @brief 셰이더 @p pShader 의 줄 @p pName 의 바이트 수입니다(루트 상수 구조체의 static_assert 가 쓴다). 줄이 없으면 0 입니다. */
+            [[nodiscard]] static constexpr uint32 findBytes( const utf8* pShader, const utf8* pName )
             {
-                const GPUStructSize* const pRow = find( pName );
+                const GPUStructSize* const pRow = find( pShader, pName );
                 return pRow != nullptr ? pRow->_bytes : 0;
+            }
+
+        private:
+            [[nodiscard]] static constexpr bool isSameText( const utf8* pLhs, const utf8* pRhs )
+            {
+                if ( pLhs == nullptr || pRhs == nullptr )
+                    return pLhs == pRhs;
+                while ( *pLhs != '\0' && *pLhs == *pRhs )
+                {
+                    ++pLhs;
+                    ++pRhs;
+                }
+                return *pLhs == *pRhs;
             }
         };
 
         /** @brief 셰이더 구조체 → C++ 바이트 수 표입니다(`GPUStructSize`). 같은 구조체를 여러 이름으로 선언하면 이름마다 줄이 하나다. */
         inline constexpr GPUStructSize kGPUStructSizes[] = {
             // 인스턴스 원소(instance_data.hlsli, 두 언어 공유 선언 — C++ GPUInstance)
-            {         kEngineStructuredBufferNames[EngineStructuredBuffer::Instances],       sizeof( shadermath::InstanceData )},
-            {                                                           "g_Instances",       sizeof( shadermath::InstanceData )}, // gpu_cull · instance_sort
-            {                                                         "g_InstancesRW",       sizeof( shadermath::InstanceData )}, // instance_animation
-            {                                                     "g_MarkerInstances",       sizeof( shadermath::InstanceData )}, // canvas_marker
-            {                                                      "g_VFXInstancesRW",       sizeof( shadermath::InstanceData )}, // vfx_mesh_instance
+            { kEngineStructuredBufferNames[EngineStructuredBuffer::Instances], sizeof( shadermath::InstanceData ) },
+            { "g_Instances", sizeof( shadermath::InstanceData ) }, // gpu_cull · instance_sort
+            { "g_InstancesRW", sizeof( shadermath::InstanceData ) }, // instance_animation
+            { "g_MarkerInstances", sizeof( shadermath::InstanceData ) }, // canvas_marker
+            { "g_VFXInstancesRW", sizeof( shadermath::InstanceData ) }, // vfx_mesh_instance
             // 배치 · 빛 · 캔버스 사각형 · 데칼 · 지역 안개 원소(batch_data · light_data · canvas_quad · decal_data · local_fog_volume_data.hlsli, 두 언어 공유 선언)
-            {           kEngineStructuredBufferNames[EngineStructuredBuffer::Batches],          sizeof( shadermath::BatchData )},
-            {                                                           "g_BatchInfo",          sizeof( shadermath::BatchData )}, // gpu_cull · instance_sort
-            {            kEngineStructuredBufferNames[EngineStructuredBuffer::Lights],          sizeof( shadermath::LightData )},
-            {                                                     "g_LightGridLights",          sizeof( shadermath::LightData )}, // light_grid
-            {                                                         "g_ProbeLights",          sizeof( shadermath::LightData )}, // probe_update
-            {                                                         "g_VFXLightsRW",          sizeof( shadermath::LightData )}, // vfx_simulate
-            {                                                   resname::kCanvasQuads,         sizeof( shadermath::CanvasQuad )},
-            {                                                       "g_MarkerQuadsRW",         sizeof( shadermath::CanvasQuad )}, // canvas_marker
-            {            kEngineStructuredBufferNames[EngineStructuredBuffer::Decals],          sizeof( shadermath::DecalData )},
-            {   kEngineStructuredBufferNames[EngineStructuredBuffer::LocalFogVolumes], sizeof( shadermath::LocalFogVolumeData )},
+            { kEngineStructuredBufferNames[EngineStructuredBuffer::Batches], sizeof( shadermath::BatchData ) },
+            { "g_BatchInfo", sizeof( shadermath::BatchData ) }, // gpu_cull · instance_sort
+            { kEngineStructuredBufferNames[EngineStructuredBuffer::Lights], sizeof( shadermath::LightData ) },
+            { "g_LightGridLights", sizeof( shadermath::LightData ) }, // light_grid
+            { "g_ProbeLights", sizeof( shadermath::LightData ) }, // probe_update
+            { "g_VFXLightsRW", sizeof( shadermath::LightData ) }, // vfx_simulate
+            { resname::kCanvasQuads, sizeof( shadermath::CanvasQuad ) },
+            { "g_MarkerQuadsRW", sizeof( shadermath::CanvasQuad ) }, // canvas_marker
+            { kEngineStructuredBufferNames[EngineStructuredBuffer::Decals], sizeof( shadermath::DecalData ) },
+            { kEngineStructuredBufferNames[EngineStructuredBuffer::LocalFogVolumes], sizeof( shadermath::LocalFogVolumeData ) },
             // ShadowTileView · InstancePrevWorld(binding.hlsli) ↔ float4x4
-            {       kEngineStructuredBufferNames[EngineStructuredBuffer::ShadowTiles],                       sizeof( float4x4 )},
-            {kEngineStructuredBufferNames[EngineStructuredBuffer::PrevInstanceWorlds],                       sizeof( float4x4 )},
+            { kEngineStructuredBufferNames[EngineStructuredBuffer::ShadowTiles], sizeof( float4x4 ) },
+            { kEngineStructuredBufferNames[EngineStructuredBuffer::PrevInstanceWorlds], sizeof( float4x4 ) },
             // 입자 원소 · 그리기 기록(vfx_simulate.hlsli, 두 언어 공유 선언)
-            {                                                     resname::kParticles,        sizeof( shadermath::GPUParticle )},
-            {                                                        "g_VFXParticles",        sizeof( shadermath::GPUParticle )}, // vfx_mesh_instance · vfx_particle_sort
-            {                                                      "g_VFXParticlesRW",        sizeof( shadermath::GPUParticle )}, // vfx_simulate
-            {                                                          "g_VFXStateRW",   sizeof( shadermath::VFXParticleState )},
-            {                                                     "g_SwParticleDraws",   sizeof( shadermath::ParticleDrawData )}, // particle
+            { resname::kParticles, sizeof( shadermath::GPUParticle ) },
+            { "g_VFXParticles", sizeof( shadermath::GPUParticle ) }, // vfx_mesh_instance · vfx_particle_sort
+            { "g_VFXParticlesRW", sizeof( shadermath::GPUParticle ) }, // vfx_simulate
+            { "g_VFXStateRW", sizeof( shadermath::VFXParticleState ) },
+            { "g_SwParticleDraws", sizeof( shadermath::ParticleDrawData ) }, // particle
             // 렌즈 플레어 스프라이트(lens_flare_sprite.hlsli, 두 언어 공유 선언)
-            {                                                    "g_LensFlareSprites",    sizeof( shadermath::LensFlareSprite )},
+            { "g_LensFlareSprites", sizeof( shadermath::LensFlareSprite ) },
             // ComputeData(Content/common sample_compute.hlsl): 읽는 C++ 형식이 없는 예제 셰이더라 sizeof 로 채울 형식이 없어 숫자로 둔다
-            {                                                        "g_OutputBuffer",                                       32},
+            { "g_OutputBuffer", 32 },
             // MaterialData — 머티리얼 패커가 리플렉션 오프셋으로 채운다
-            {         kEngineStructuredBufferNames[EngineStructuredBuffer::Materials],     GPUStructSize::kLayoutFromReflection},
+            { kEngineStructuredBufferNames[EngineStructuredBuffer::Materials], GPUStructSize::kLayoutFromReflection },
             // 상수 버퍼 — PassCB 는 필드 이름으로 따로 대조한다(validatePassConstants), MaterialCB 는 리플렉션 오프셋으로 채운다
-            {                                                           cbname::kPass,     GPUStructSize::kLayoutFromReflection},
-            {                                                       cbname::kMaterial,     GPUStructSize::kLayoutFromReflection},
+            { cbname::kPass, GPUStructSize::kLayoutFromReflection },
+            { cbname::kMaterial, GPUStructSize::kLayoutFromReflection },
             // 컴퓨트 상수 버퍼(scene_compute_params.hlsli, 두 언어 공유 선언)
-            {                                                           cbname::kCull,      sizeof( shadermath::GPUCullParams )},
-            {                                                      cbname::kAnimation, sizeof( shadermath::GPUAnimationParams )},
-            {                                                           cbname::kSort,      sizeof( shadermath::GPUSortParams )},
-            {                                                           "MorphParams",     sizeof( shadermath::GPUMorphParams )},
-            {                                                            "SkinParams",      sizeof( shadermath::GPUSkinParams )},
+            { cbname::kCull, sizeof( shadermath::GPUCullParams ) },
+            { cbname::kAnimation, sizeof( shadermath::GPUAnimationParams ) },
+            { cbname::kSort, sizeof( shadermath::GPUSortParams ) },
+            { "MorphParams", sizeof( shadermath::GPUMorphParams ) },
+            { "SkinParams", sizeof( shadermath::GPUSkinParams ) },
+            // 루트 상수 블록(셰이더마다 SW_ROOT_CONSTANTS_BEGIN 의 마지막 멤버 끝) — 같은 셰이더를 그리는 C++ 구조체가 static_assert 로 이 줄을 본다
+            { cbname::kRootConstants, 36, "engine/shaders/fsr1.hlsl" }, // FrameUpscale
+            { cbname::kRootConstants, 36, "engine/shaders/auto_exposure.hlsl" }, // FrameAutoExposure
+            { cbname::kRootConstants, 24, "engine/shaders/hzb_build.hlsl" }, // HZBOcclusion
+            { cbname::kRootConstants, 20, "engine/shaders/display_encode.hlsl" }, // FrameDisplayEncode
+            { cbname::kRootConstants, 20, "engine/shaders/deferred_tile_classify.hlsl" }, // FrameRecorder::executeTiledLighting
+            { cbname::kRootConstants, 12, "engine/shaders/instance_sort.hlsl" }, // FramePassRecorder::dispatchMultiPassSort
+            { cbname::kRootConstants, 4, "engine/shaders/depth_history.hlsl" }, // FramePassRecorder::drawDepthCopy
+            { cbname::kRootConstants, 44, "engine/shaders/layer_bake.hlsl" }, // TextureLayerBakeConstants
+            { cbname::kRootConstants, 40, "engine/shaders/canvas.hlsl" }, // CanvasRenderer
+            { cbname::kRootConstants, 4, "engine/shaders/canvas_marker.hlsl" }, // CanvasMarkerProjection
+            { cbname::kRootConstants, 64, "engine/shaders/particle.hlsl" }, // VFXParticleRenderer
+            { cbname::kRootConstants, 8, "engine/shaders/vfx_simulate.hlsl" }, // VFXGPUSimulation::recordEmitterPasses
+            { cbname::kRootConstants, 4, "engine/shaders/vfx_particle_sort.hlsl" }, // VFXGPUSimulation::recordSort
+            { cbname::kRootConstants, 4, "engine/shaders/vfx_mesh_instance.hlsl" }, // VFXGPUSimulation::recordMeshInstances
+            { cbname::kRootConstants, 16, "engine/shaders/gpu_nan_check.hlsl" }, // GPUNanCheck
+            { cbname::kRootConstants, 16, "engine/shaders/rhi_contract.hlsl" }, // RHIContractCheck
+            { cbname::kRootConstants, 36, "editor/shaders/imgui.hlsl" }, // ImGuiRenderer
         };
 
-        constexpr const GPUStructSize* GPUStructSize::find( const utf8* pName )
+        constexpr const GPUStructSize* GPUStructSize::find( const utf8* pShader, const utf8* pName )
         {
             for ( const GPUStructSize& row : kGPUStructSizes )
             {
-                const utf8* pLhs = row._pName;
-                const utf8* pRhs = pName;
-                while ( *pLhs != '\0' && *pLhs == *pRhs )
-                {
-                    ++pLhs;
-                    ++pRhs;
-                }
-                if ( *pLhs == *pRhs )
+                if ( isSameText( row._pShader, pShader ) && isSameText( row._pName, pName ) )
                     return &row;
             }
             return nullptr;

@@ -125,6 +125,8 @@ namespace sw
             return;
         // 루트 상수 하나(canvas_marker.hlsl g_MarkerDebugMode) — 1 이면 앵커의 네 번째 값에 인스턴스 칸 유무 코드를 쓴다(보기 모드 MarkerSlots).
         const uint32 debugMode = bShowInstanceSlots ? 1u : 0u;
+        static_assert( sizeof( debugMode ) == shaderslot::GPUStructSize::findBytes( "engine/shaders/canvas_marker.hlsl", shaderslot::cbname::kRootConstants ),
+                       "canvas_marker.hlsl 의 루트 상수와 크기가 같아야 한다(shaderslot::kGPUStructSizes)" );
         cmd.setComputeRootConstants( 1, &debugMode );
         cmd.dispatchThreads( _markerCount, 1, 1 );
     }
