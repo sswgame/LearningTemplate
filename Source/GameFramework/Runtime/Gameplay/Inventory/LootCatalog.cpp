@@ -48,6 +48,12 @@ namespace sw
             outEntry._maxCount = bHasMax ? row._max : row._min;
             return true;
         }
+
+        /** @brief 뽑기 줄의 가중치입니다. 음수는 고르기 · 확률 계산이 0 으로 친다(`GameRandom::sumWeights`). */
+        float32 getEntryWeight( const LootEntry& entry )
+        {
+            return entry._weight > 0.0f ? entry._weight : 0.0f;
+        }
     } // namespace
 } // namespace sw
 
@@ -151,27 +157,14 @@ namespace sw
             if ( random.nextChance( MathUtil::saturate( entry._chance * luck ) ) )
                 giveEntry( entry, random, outItems, pOutWallet, luck, depth );
         }
-        float32 totalWeight = table._noneWeight / luck;
-        for ( const LootEntry& entry : table._listEntry )
-        {
-            totalWeight += entry._weight;
-        }
-        if ( totalWeight <= 0.0f )
-            return;
+        if ( GameRandom::sumWeights( table._listEntry, getEntryWeight ) <= 0.0f )
+            return; // 줄 것이 없다 — 굴림 수도 굴리지 않는다
         const int32 rollCount = random.nextInt( table._minRolls, table._maxRolls );
         for ( int32 rollIndex = 0; rollIndex < rollCount; ++rollIndex )
         {
-            float32 pick = random.nextFloat() * totalWeight;
-            for ( const LootEntry& entry : table._listEntry )
-            {
-                if ( pick < entry._weight )
-                {
-                    giveEntry( entry, random, outItems, pOutWallet, luck, depth );
-                    break;
-                }
-                pick -= entry._weight;
-            }
-            // 남은 pick 은 "없음" 에 해당한다.
+            const optional<int32> index = random.pickWeightedIndex( table._listEntry, getEntryWeight, table._noneWeight / luck );
+            if ( index.has_value() ) // 비면 "없음" 몫이다
+                giveEntry( table._listEntry[static_cast<size_t>( *index )], random, outItems, pOutWallet, luck, depth );
         }
     }
 
@@ -192,17 +185,14 @@ namespace sw
         {
             missChance *= 1.0f - entry._chance * computeEntryChance( entry, itemID, depth );
         }
-        float32 totalWeight = table._noneWeight;
-        for ( const LootEntry& entry : table._listEntry )
+        const float32 entryWeight = GameRandom::sumWeights( table._listEntry, getEntryWeight );
+        if ( entryWeight > 0.0f )
         {
-            totalWeight += entry._weight;
-        }
-        if ( totalWeight > 0.0f )
-        {
-            float32 pickChance = 0.0f;
+            const float32 totalWeight = entryWeight + table._noneWeight;
+            float32       pickChance  = 0.0f;
             for ( const LootEntry& entry : table._listEntry )
             {
-                pickChance += entry._weight / totalWeight * computeEntryChance( entry, itemID, depth );
+                pickChance += getEntryWeight( entry ) / totalWeight * computeEntryChance( entry, itemID, depth );
             }
             const float32 rolls = 0.5f * static_cast<float32>( table._minRolls + table._maxRolls );
             missChance *= MathUtil::pow( 1.0f - MathUtil::saturate( pickChance ), rolls );

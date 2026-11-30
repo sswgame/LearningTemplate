@@ -749,7 +749,7 @@ namespace sw
         if ( _counter.roll( rule, &_random ) == false )
             return nullptr;
 
-        const optional<int32> groupIndex = _random.pickWeightedIndexInt( pArea->_listGroup, []( const JRPGEncounterGroup& group )
+        const optional<int32> groupIndex = _random.pickWeightedIndex( pArea->_listGroup, []( const JRPGEncounterGroup& group )
         { return group._weight; } );
         if ( groupIndex.has_value() == false )
             return nullptr;

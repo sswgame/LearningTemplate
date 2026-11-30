@@ -4,8 +4,8 @@
 
 #include "GameFramework/Runtime/Foundation/Random/GameRandom.h"
 
-// GameRandomTest — 게임 규칙 난수의 도우미: 정수 · 실수 가중치 고르기(0 · 음수 가중치는 고르지 않음, 합 0 은 -1, 비율, 난수를 한 번만 씀),
-// Fisher-Yates 섞기(결정성 · 순열 · 난수 n - 1 번). 좌표 해시 · 값 노이즈는 Core(`Core/Math/Tests/TestValueNoise.cpp`). nogpu.
+// GameRandomTest — 게임 규칙 난수의 도우미: 가중치 고르기(가중치 형식이 정수 · 실수 계산을 고름, 0 · 음수 가중치는 고르지 않음, 합 0 은 비어 있음, 비율,
+// 난수를 한 번만 씀, "없음" 몫, 값으로 찾기의 경계), Fisher-Yates 섞기(결정성 · 순열 · 난수 n - 1 번). 좌표 해시 · 값 노이즈는 Core(`Core/Math/Tests/TestValueNoise.cpp`). nogpu.
 
 namespace
 {
@@ -18,10 +18,15 @@ namespace
     {
         return item._weight;
     }
+
+    float32 getFloatWeight( const WeightedItem& item )
+    {
+        return static_cast<float32>( item._weight );
+    }
 } // namespace
 
 /**
- * @brief [GameRandomTest] 정수 가중치: 0 · 음수는 고르지 않고, 합이 0 이하이거나 비었으면 -1 이며, 고른 비율이 가중치를 따른다
+ * @brief [GameRandomTest] 정수 가중치: 0 · 음수는 고르지 않고, 합이 0 이하이거나 비었으면 비어 있으며, 고른 비율이 가중치를 따른다
  */
 SW_TEST_CASE( GameRandomTest, IntWeightsSkipNonPositiveAndFollowRatio )
 {
@@ -31,7 +36,7 @@ SW_TEST_CASE( GameRandomTest, IntWeightsSkipNonPositiveAndFollowRatio )
     constexpr int32                kDrawCount = 4000;
     for ( int32 draw = 0; draw < kDrawCount; ++draw )
     {
-        const sw::optional<int32> index = random.pickWeightedIndexInt( listItem, getWeight );
+        const sw::optional<int32> index = random.pickWeightedIndex( listItem, getWeight );
         SW_REQUIRE_TRUE( index == 0 || index == 3 );
         ++arrHit[*index];
     }
@@ -40,14 +45,14 @@ SW_TEST_CASE( GameRandomTest, IntWeightsSkipNonPositiveAndFollowRatio )
     SW_EXPECT_NEAR( 0.25, static_cast<float64>( arrHit[0] ) / kDrawCount, 0.03 );
 
     const sw::vector<WeightedItem> listZero = { { 0 }, { -1 } };
-    SW_EXPECT_FALSE( random.pickWeightedIndexInt( listZero, getWeight ).has_value() );
-    SW_EXPECT_FALSE( random.pickWeightedIndexInt( sw::vector<WeightedItem>{}, getWeight ).has_value() );
+    SW_EXPECT_FALSE( random.pickWeightedIndex( listZero, getWeight ).has_value() );
+    SW_EXPECT_FALSE( random.pickWeightedIndex( sw::vector<WeightedItem>{}, getWeight ).has_value() );
     const sw::vector<WeightedItem> listOne = { { 0 }, { 7 }, { 0 } };
-    SW_EXPECT_TRUE( random.pickWeightedIndexInt( listOne, getWeight ) == 1 );
+    SW_EXPECT_TRUE( random.pickWeightedIndex( listOne, getWeight ) == 1 );
 }
 
 /**
- * @brief [GameRandomTest] 가중치 고르기는 난수를 정확히 한 번 쓴다(정수는 `nextInt( 0, 합 - 1 )`, 실수는 `nextFloat`) — 고르기가 끼어도 뒤 수열이 같다. 합 0 이면 쓰지 않는다
+ * @brief [GameRandomTest] 가중치 고르기는 난수를 정확히 한 번 쓴다(정수 가중치는 `nextInt( 0, 합 - 1 )`, 실수는 `nextFloat`) — 고르기가 끼어도 뒤 수열이 같다. 합 0 이면 쓰지 않는다
  */
 SW_TEST_CASE( GameRandomTest, WeightedPickConsumesExactlyOneDraw )
 {
@@ -55,18 +60,17 @@ SW_TEST_CASE( GameRandomTest, WeightedPickConsumesExactlyOneDraw )
 
     sw::GameRandom picked( 99u );
     sw::GameRandom manual( 99u );
-    (void)picked.pickWeightedIndexInt( listItem, getWeight );
-    (void)manual.nextInt( 0, 7 );
+    SW_EXPECT_TRUE( picked.pickWeightedIndex( listItem, getWeight ) == sw::GameRandom::findWeightedIndex( listItem, getWeight, manual.nextInt( 0, 7 ) ) );
     SW_EXPECT_EQUAL( manual.getState(), picked.getState() );
 
-    (void)picked.pickWeightedIndex( listItem, getWeight );
-    (void)manual.nextFloat();
+    SW_EXPECT_TRUE( picked.pickWeightedIndex( listItem, getFloatWeight ) == sw::GameRandom::findWeightedIndex( listItem, getFloatWeight, manual.nextFloat() * 8.0f ) );
     SW_EXPECT_EQUAL( manual.getState(), picked.getState() );
 
     const uint32                   stateBefore = picked.getState();
     const sw::vector<WeightedItem> listZero    = { { 0 } };
+    SW_EXPECT_FALSE( picked.pickWeightedIndex( listZero, getFloatWeight ).has_value() );
     SW_EXPECT_FALSE( picked.pickWeightedIndex( listZero, getWeight ).has_value() );
-    SW_EXPECT_FALSE( picked.pickWeightedIndexInt( listZero, getWeight ).has_value() );
+    SW_EXPECT_FALSE( picked.pickWeightedIndex( listZero, getWeight, 5 ).has_value() ); // "없음" 몫만 있으면 고를 것이 없다
     SW_EXPECT_EQUAL( stateBefore, picked.getState() );
 }
 
@@ -80,7 +84,7 @@ SW_TEST_CASE( GameRandomTest, FloatWeightsNeverPickNonPositive )
     int32                          arrHit[4] = {};
     for ( int32 draw = 0; draw < 2000; ++draw )
     {
-        const sw::optional<int32> index = random.pickWeightedIndex( listItem, getWeight );
+        const sw::optional<int32> index = random.pickWeightedIndex( listItem, getFloatWeight );
         SW_REQUIRE_TRUE( index.has_value() && 0 <= *index && *index < 4 );
         ++arrHit[*index];
     }
@@ -91,8 +95,41 @@ SW_TEST_CASE( GameRandomTest, FloatWeightsNeverPickNonPositive )
     const sw::vector<WeightedItem> listLast = { { 0 }, { 0 }, { 3 } };
     for ( int32 draw = 0; draw < 50; ++draw )
     {
-        SW_EXPECT_TRUE( random.pickWeightedIndex( listLast, getWeight ) == 2 );
+        SW_EXPECT_TRUE( random.pickWeightedIndex( listLast, getFloatWeight ) == 2 );
     }
+}
+
+/**
+ * @brief [GameRandomTest] "없음" 몫은 목록 뒤에 붙는다 — 그 몫에 떨어지면 비어 있고 비율이 몫을 따른다. 음수 몫은 0 이다
+ */
+SW_TEST_CASE( GameRandomTest, NoneWeightLeavesTheTailEmpty )
+{
+    sw::GameRandom                 random( 77u );
+    const sw::vector<WeightedItem> listItem  = { { 1 }, { 1 } };
+    int32                          noneCount = 0;
+    for ( int32 draw = 0; draw < 4000; ++draw )
+    {
+        noneCount += random.pickWeightedIndex( listItem, getFloatWeight, 2.0f ).has_value() ? 0 : 1;
+    }
+    SW_EXPECT_NEAR( 0.5, static_cast<float64>( noneCount ) / 4000.0, 0.03 );
+    for ( int32 draw = 0; draw < 50; ++draw )
+    {
+        SW_EXPECT_TRUE( random.pickWeightedIndex( listItem, getWeight, -3 ).has_value() );
+    }
+}
+
+/**
+ * @brief [GameRandomTest] 값으로 찾기: 누적 구간의 왼쪽 끝은 그 원소, 오른쪽 끝은 다음 원소이고, 합 이상은 비어 있다. 0 가중치는 구간이 없다
+ */
+SW_TEST_CASE( GameRandomTest, FindWeightedIndexUsesHalfOpenRanges )
+{
+    const sw::vector<WeightedItem> listItem = { { 3 }, { 0 }, { 2 } };
+    SW_EXPECT_TRUE( sw::GameRandom::findWeightedIndex( listItem, getWeight, 0 ) == 0 );
+    SW_EXPECT_TRUE( sw::GameRandom::findWeightedIndex( listItem, getWeight, 2 ) == 0 );
+    SW_EXPECT_TRUE( sw::GameRandom::findWeightedIndex( listItem, getWeight, 3 ) == 2 );
+    SW_EXPECT_TRUE( sw::GameRandom::findWeightedIndex( listItem, getWeight, 4 ) == 2 );
+    SW_EXPECT_FALSE( sw::GameRandom::findWeightedIndex( listItem, getWeight, 5 ).has_value() );
+    SW_EXPECT_EQUAL( 5, sw::GameRandom::sumWeights( listItem, getWeight ) );
 }
 
 /**

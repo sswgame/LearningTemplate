@@ -112,7 +112,7 @@ namespace sw
         int32   _modelIndex{ 0 };
 
         // 배치 계산입니다. 같은 입력이면 같은 배치가 나옵니다.
-        // 난수는 `DeterministicRandom32`(xorshift32)이며 시드 0 은 거절한다(단언 오류).
+        // 난수는 `GameRandom`(xorshift32)이고 모델은 그 가중치 고르기로 고른다. 시드 0 은 거절한다(단언 오류).
         /** @brief 배치를 계산합니다. 규칙 모드는 평평한 표면(높이는 영역의 최소 y)을 씁니다. 지형 위 배치는 `computeRulePlacements` 가 합니다. */
         static void computePlacements( const PropScatterParams& params, vector<PropScatterPlacement>& outListPlacement );
         /**
@@ -121,8 +121,6 @@ namespace sw
          *          오브젝트 회전이 요뿐이라서 노멀 맞춤은 쓰지 않는다.
          */
         static void computeRulePlacements( const PropScatterParams& params, const IPlacementSurface* pSurface, vector<PropScatterPlacement>& outListPlacement );
-        /** @brief 비중대로 고른 모델 번호를 반환합니다. @p unit 은 [0, 1] 입니다. 모델이 없거나 비중 합이 0 이면 비어 있습니다. */
-        static optional<int32> pickModel( const vector<PropScatterModel>& listModel, float32 unit );
         /**
          * @brief 모델 목록이 그릴 수 있는 모양인지 봅니다. 문제가 있으면 첫 문제가 오류입니다.
          * @details 메시가 비면 안 된다. 구간을 적은 모델은 구간마다 이름 · 머티리얼이 있어야 하고 이름이 겹치면 안 되며, 컴포넌트 머티리얼(@p componentMaterial)과
