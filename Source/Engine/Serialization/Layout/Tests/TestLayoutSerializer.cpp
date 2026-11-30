@@ -129,6 +129,16 @@ namespace
     };
 } // namespace
 
+/**
+ * @brief [LayoutSerializerTest] 스키마 해시 식의 값을 고정한다. 세이브 머리와 마이그레이션 표(`SW_LAYOUT_SCHEMA_MIGRATION`)가 이 값을 기록한다
+ * @details 판(8 바이트), 정규 글(길이 없이), 중첩 해시(8 바이트)를 FNV-1a 64 로 차례로 접은 값이다. 해시 빌더를 고쳐 값이 움직이면 옛 세이브가 모두 `SchemaMismatch` 가 된다.
+ */
+SW_TEST_CASE( LayoutSerializerTest, SchemaHashFormulaIsPinned )
+{
+    SW_EXPECT_EQUAL( uint64{ 0x74A50B27993356BFull }, LayoutSerializer::computeSchemaHash( 0, "R=a:u8;", {} ) );
+    SW_EXPECT_EQUAL( uint64{ 0x8C24AB7F5C5D31BFull }, LayoutSerializer::computeSchemaHash( 0, "R=a:u8;", { 0x0123456789abcdefull } ) );
+}
+
 /** @brief [LayoutSerializerTest] 해석기가 쓴 바이트가 예전 생성 본문의 호출 차례로 손 인코딩한 바이트와 한 비트도 다르지 않다 */
 SW_TEST_CASE( LayoutSerializerTest, DescriptorCodecMatchesHandEncodedBytes )
 {

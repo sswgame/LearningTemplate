@@ -29,9 +29,12 @@ namespace sw
             /** @brief 서술 에셋 id(`a/b.png.meta`)의 원본 에셋 id(`a/b.png`)입니다. */
             static string_view toSourceID( string_view sidecarID ) { return sidecarID.substr( 0, sidecarID.size() - AssetMeta::kExtension.size() ); }
 
-            /** @brief @p guid 를 @p assetID 로 올립니다. 이미 있으면 겹침을 결함으로 남기고 올리지 않습니다. */
+            /**
+             * @brief @p guid 를 @p assetID 로 올립니다. GUID 가 이미 있으면 겹침을, 에셋 id 에 이미 다른 정체성이 있으면 @p pathTaken 을 결함으로 남기고 올리지 않습니다.
+             * @details 한 에셋 id 에 GUID 가 둘이면 색인 층에 같은 id 가 두 번 들어 엔진 기동이 멈춘다(`AssetRegistry::merge`). 먼저 오른 쪽이 이긴다.
+             */
             static void registerGUID( unordered_map<AssetGUID, string>& inoutMapGUIDToPath, unordered_map<AssetIDKey, AssetGUID>& inoutMapPathToGUID, const AssetGUID& guid,
-                                      string_view assetID, vector<AssetIdentityIssue>& outListIssue )
+                                      string_view assetID, const AssetIdentityIssue& pathTaken, vector<AssetIdentityIssue>& outListIssue )
             {
                 const auto found = inoutMapGUIDToPath.find( guid );
                 if ( found != inoutMapGUIDToPath.end() )
@@ -39,8 +42,20 @@ namespace sw
                     outListIssue.push_back( AssetIdentityIssue{ AssetIdentityIssueKind::DuplicateGUID, string( assetID ), found->second } );
                     return;
                 }
+                if ( inoutMapPathToGUID.emplace( AssetIDKey( assetID ), guid ).second == false )
+                {
+                    outListIssue.push_back( pathTaken );
+                    return;
+                }
                 inoutMapGUIDToPath.emplace( guid, string( assetID ) );
-                inoutMapPathToGUID.emplace( AssetIDKey( assetID ), guid );
+            }
+
+            /** @brief @p assetID 가 임포트 산출물 자리(산출물 폴더 아래, 원본에서 나오는 접미사)면 true 입니다. 그 정체성은 원본 `.meta` 의 산출물 표 줄이다. */
+            [[nodiscard]] static bool isImportOutput( const AssetIdentityRules& rules, string_view assetID )
+            {
+                vector<AssetImportedSource> listSource;
+                rules.collectImportedSources( assetID, listSource );
+                return listSource.empty() == false;
             }
 
             /** @brief 정체성을 드는 파일의 글 @p text 에서 `AssetDatabase::build` 가 보는 것만 남긴 글입니다(훑기 캐시에 둔다). 결함이 있는 글은 없음입니다 — 다음 훑기가 다시 읽는다. */
@@ -443,10 +458,14 @@ namespace sw
             SW_LOG_ERROR_ID( "AssetIdentity.WriteSourceNotRead", "'%#' could not be read - not written, its asset guid would be lost", absPath.str() );
             return false;
         }
-        const bool                 bHeader    = assetID.empty() == false && classify( assetID ) == AssetIdentityKind::Header;
-        const string               existingLF = AssetDatabaseInternal::removeCarriageReturns( existing );
-        string                     desired    = read == ReadResult::Read ? AssetGUIDHeader::carryOver( existingLF, text ) : string( text );
-        const AssetGUIDHeaderState state      = AssetGUIDHeader::read( desired )._state;
+        // 임포트 산출물(`VisemeTrack::saveToFile` 같은 저장 입구를 지나는 것)에는 머리를 쓰지 않고 있던 머리도 옮기지 않는다. 정체성은 원본 `.meta` 의 산출물 표 줄이라,
+        // 머리 GUID 를 주면 한 에셋 id 에 GUID 가 둘이 된다(`ImportedAssetStore::writeResultText` 와 같은 규칙).
+        const bool                 bHeaderKind = assetID.empty() == false && classify( assetID ) == AssetIdentityKind::Header;
+        const bool                 bOutput     = bHeaderKind && AssetDatabaseInternal::isImportOutput( *this, assetID );
+        const bool                 bHeader     = bHeaderKind && bOutput == false;
+        const string               existingLF  = AssetDatabaseInternal::removeCarriageReturns( existing );
+        string                     desired     = read == ReadResult::Read && bOutput == false ? AssetGUIDHeader::carryOver( existingLF, text ) : string( text );
+        const AssetGUIDHeaderState state       = AssetGUIDHeader::read( desired )._state;
         // 있던 머리를 읽지 못하면 옮겨 쓰지 못한다 — 새 GUID 로 덮으면 그 에셋을 가리키던 참조가 끊긴다.
         if ( bHeader && ( state == AssetGUIDHeaderState::Invalid || AssetGUIDHeader::read( existingLF )._state == AssetGUIDHeaderState::Invalid ) )
         {
@@ -589,6 +608,15 @@ namespace sw
         AssetDatabase                        database;
         vector<const string*>                listOutputID;  // 임포트 산출물 — 원본이 모두 오른 뒤에 줄을 적는다
         unordered_map<AssetIDKey, AssetMeta> mapSourceMeta; // 원본 에셋 id(접은 열쇠) → 그 `.meta`(산출물 표를 본다)
+        // 산출물 폴더의 머리 글은 `.meta` 산출물 표가 모두 오른 뒤에 올린다. 표 줄이 그 자리를 가졌으면 머리가 진다(정체성은 표 줄이다 — `readIdentity` 의 산출물 규칙).
+        struct DerivedHeader
+        {
+            const string* _pAssetID;
+            AssetGUID     _guid;
+        };
+        vector<DerivedHeader> listDerivedHeader;
+        const auto            headerTaken = []( const string& assetID )
+        { return AssetIdentityIssue{ AssetIdentityIssueKind::InvalidHeader, assetID, {} }; };
         for ( const AssetIdentityFile* pFile : listSorted )
         {
             const string& assetID = pFile->_assetID;
@@ -607,8 +635,10 @@ namespace sw
                             outListIssue.push_back( AssetIdentityIssue{ AssetIdentityIssueKind::InvalidRedirect, assetID, {} } );
                     }
                     const AssetGUIDHeader header = AssetGUIDHeader::read( pFile->_text );
-                    if ( header._state == AssetGUIDHeaderState::Found )
-                        Internal::registerGUID( database._mapGUIDToPath, database._mapPathToGUID, *header._guid, assetID, outListIssue );
+                    if ( header._state == AssetGUIDHeaderState::Found && rules.isUnderDerivedFolder( assetID ) )
+                        listDerivedHeader.push_back( DerivedHeader{ &assetID, *header._guid } );
+                    else if ( header._state == AssetGUIDHeaderState::Found )
+                        Internal::registerGUID( database._mapGUIDToPath, database._mapPathToGUID, *header._guid, assetID, headerTaken( assetID ), outListIssue );
                     else if ( header._state == AssetGUIDHeaderState::Missing && rules.isUnderDerivedFolder( assetID ) )
                         listOutputID.push_back( &assetID );
                     else
@@ -662,9 +692,10 @@ namespace sw
                         outListIssue.push_back( AssetIdentityIssue{ AssetIdentityIssueKind::InvalidMeta, assetID, {} } );
                         break;
                     }
-                    Internal::registerGUID( database._mapGUIDToPath, database._mapPathToGUID, *guid, sourceID, outListIssue );
+                    const AssetIdentityIssue metaTaken{ AssetIdentityIssueKind::InvalidMeta, assetID, {} };
+                    Internal::registerGUID( database._mapGUIDToPath, database._mapPathToGUID, *guid, sourceID, metaTaken, outListIssue );
                     for ( size_t rowIndex = 0; rowIndex < listRowID.size(); ++rowIndex )
-                        Internal::registerGUID( database._mapGUIDToPath, database._mapPathToGUID, *AssetGUID::tryParse( meta._listOutput[rowIndex]._guid ), listRowID[rowIndex], outListIssue );
+                        Internal::registerGUID( database._mapGUIDToPath, database._mapPathToGUID, *AssetGUID::tryParse( meta._listOutput[rowIndex]._guid ), listRowID[rowIndex], metaTaken, outListIssue );
                     mapSourceMeta.insert_or_assign( AssetIDKey( sourceID ), std::move( meta ) );
                     break;
                 }
@@ -678,6 +709,8 @@ namespace sw
                     break;
             }
         }
+        for ( const DerivedHeader& derived : listDerivedHeader )
+            Internal::registerGUID( database._mapGUIDToPath, database._mapPathToGUID, derived._guid, *derived._pAssetID, headerTaken( *derived._pAssetID ), outListIssue );
         vector<AssetImportedSource> listSource;
         for ( const string* pOutputID : listOutputID )
         {

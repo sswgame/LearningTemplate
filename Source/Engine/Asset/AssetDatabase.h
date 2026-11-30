@@ -177,7 +177,7 @@ namespace sw
         /**
          * @brief 통째로 다시 만든 글 @p text 를 @p absPath(에셋 id @p assetID)에 씁니다. 생성기 · 문서를 다시 쓰는 저장이 지나는 입구다.
          * @details 있던 파일의 머리(GUID)는 옮겨 쓰고, 머리 자리의 파일(`classify` 가 `Header`)인데 머리가 없으면(새 파일) 새 GUID 를 주고 `AssetRegistry` 에 적는다.
-         *          머리 자리가 아니거나 콘텐츠 밖(@p assetID 가 빔)이면 글 그대로 쓴다. 줄 끝(`\r`)만 다른 같은 내용이면 쓰지 않는다(파일 시간이 바뀌면 핫 리로드 · 빌드 스탬프가 헛돈다).
+         *          머리 자리가 아니거나 콘텐츠 밖(@p assetID 가 빔)이거나 임포트 산출물 자리(`collectImportedSources` 가 원본을 내는 자리 — 정체성은 원본 `.meta` 의 표 줄)면 글 그대로 쓴다. 줄 끝(`\r`)만 다른 같은 내용이면 쓰지 않는다(파일 시간이 바뀌면 핫 리로드 · 빌드 스탬프가 헛돈다).
          * @param pOutbWritten 디스크에 썼으면 true 를 받는다(nullptr 이면 받지 않는다).
          * @return 있던 파일을 읽지 못했거나 머리 꼴이 틀렸으면(정체성을 잃는다) · 쓰지 못하면 오류를 남기고 false 입니다.
          */

@@ -8,6 +8,7 @@
 #include "Core/TestFramework/TestCaseRegistration.h"
 
 #include "Engine/Asset/AssetDatabase.h"
+#include "Engine/Content/AssetRegistry.h"
 #include "Engine/Content/AssetScanCache.h"
 #include "Engine/Serialization/Inherit/AssetRedirect.h"
 #include "Engine/Serialization/JSON/JSONDocument.h"
@@ -349,6 +350,62 @@ SW_TEST_CASE( AssetDatabaseTest, WriteHeaderTextGivesNewFileIdentityAndKeepsIt )
     SW_REQUIRE_TRUE( FileUtil::writeFile( materialAbs, AssetGUIDHeader::write( secondTextCRLF, *first._guid ) ).has_value() );
     SW_REQUIRE_TRUE( rules.writeHeaderText( materialAbs, "a/written.material", secondText, &bWritten ) );
     SW_EXPECT_FALSE( bWritten );
+}
+
+/**
+ * @brief [AssetDatabaseTest] 임포트 산출물 자리에 쓰는 글은 머리를 받지 않고, 앞선 저장이 남긴 머리도 지운다. 정체성은 원본 `.meta` 의 산출물 표 줄이다
+ * @details 음성 대조: 저장 입구가 새 파일에 GUID 를 주던 때 립싱크 임포트의 `.visemes.xml` 이 머리를 받아, 표 줄과 함께 한 에셋 id 에 GUID 가 둘이 됐다.
+ */
+SW_TEST_CASE( AssetDatabaseTest, WriteHeaderTextLeavesImportOutputsWithoutIdentity )
+{
+    const AssetIdentityRules rules     = AssetDatabaseTestUtil::makeRules();
+    const string_view        outputID  = "common/models/tree.skeleton.xml";
+    const AbsolutePath       outputAbs = sw::test::makeScratchPath( outputID );
+    (void)FileUtil::tryRemoveFile( outputAbs );
+    bool bWritten = false;
+    SW_REQUIRE_TRUE( rules.writeHeaderText( outputAbs, outputID, "<Skeleton/>\n", &bWritten ) );
+    SW_EXPECT_TRUE( bWritten );
+    string text;
+    SW_REQUIRE_TRUE( FileUtil::readTextFile( outputAbs, text ).has_value() );
+    SW_EXPECT_TRUE( AssetGUIDHeader::read( text )._state == AssetGUIDHeaderState::Missing );
+
+    SW_REQUIRE_TRUE( FileUtil::writeFile( outputAbs, AssetGUIDHeader::write( "<Skeleton/>\n", AssetGUID::create() ) ).has_value() );
+    SW_REQUIRE_TRUE( rules.writeHeaderText( outputAbs, outputID, "<Skeleton/>\n", &bWritten ) );
+    SW_EXPECT_TRUE( bWritten );
+    SW_REQUIRE_TRUE( FileUtil::readTextFile( outputAbs, text ).has_value() );
+    SW_EXPECT_TRUE( AssetGUIDHeader::read( text )._state == AssetGUIDHeaderState::Missing );
+}
+
+/**
+ * @brief [AssetDatabaseTest] 디스크의 산출물 파일 머리와 원본 `.meta` 의 산출물 표 줄이 한 에셋 id 를 색인 층에 두 번 넣지 않는다. 표 줄이 이기고 머리는 결함이다
+ * @details 음성 대조: 두 길을 모두 올리던 색인은 층에 같은 id 를 두 번 넣어 `AssetRegistry::merge` 가 지고 엔진 기동이 멈췄다(`testline.visemes.xml` 머리 + `testline.wav.meta` 표 줄).
+ *          산출물 파일이 에셋 id 순서로 원본 `.meta` 보다 앞이라, 순서대로 올리면 머리가 먼저 자리를 잡는다.
+ */
+SW_TEST_CASE( AssetDatabaseTest, OutputHeaderDoesNotRepeatTheTableRowInTheLayer )
+{
+    const AssetIdentityRules        rules  = AssetDatabaseTestUtil::makeRules();
+    const AssetGUID                 source = AssetGUID::create();
+    const AssetGUID                 row    = AssetGUID::create();
+    const AssetGUID                 header = AssetGUID::create();
+    const vector<AssetImportOutput> listOutput{
+        { ".skeleton.xml", row.toString() }
+    };
+    const vector<AssetIdentityFile> listFile{
+        { "common/models/tree.skeleton.xml", AssetGUIDHeader::write( "<Skeleton/>\n", header ) },
+        { "common/models_raw/tree.glb", {} },
+        { "common/models_raw/tree.glb.meta", AssetMeta::makeText( "common/models_raw/tree.glb", source, {}, listOutput ) },
+    };
+    vector<AssetIdentityIssue> listIssue;
+    const AssetDatabase        database = AssetDatabase::build( listFile, rules, listIssue );
+    SW_EXPECT_TRUE( AssetDatabaseTestUtil::hasIssue( listIssue, AssetIdentityIssueKind::InvalidHeader, "common/models/tree.skeleton.xml" ) );
+    SW_EXPECT_EQUAL( size_t{ 1 }, listIssue.size() );
+    const optional<AssetGUID> guid = database.findGUID( "common/models/tree.skeleton.xml" );
+    SW_REQUIRE_TRUE( guid.has_value() );
+    SW_EXPECT_TRUE( *guid == row );
+    SW_EXPECT_FALSE( database.findPath( header ).has_value() );
+    vector<AssetRegistryLayer> listLayer;
+    listLayer.push_back( database.makeRegistryLayer( "test" ) );
+    SW_EXPECT_TRUE( AssetRegistry::merge( listLayer ).has_value() );
 }
 
 SW_TEST_CASE( AssetDatabaseTest, MetaTextRoundTripsAndRejectsOtherShapes )

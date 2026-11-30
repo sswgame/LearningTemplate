@@ -78,6 +78,7 @@ class IdentityPart(RulePart):
 
         rules = load_rules(self.root)
         assert make_output_guid("0123456789abcdef0011223344556677", ".MESH") == "28016f06802dfbf1a257d90c3347b2fb"   # C++ AssetGUIDTest.OutputIdentityComesFromSourceAndOutputName 과 같은 글
+        assert make_output_guid("d9ed600a167bad934702f36c3592934b", ".dds") == "0aca38b81bc717fbf1700db82f217064"   # 커밋한 14e2857fcdbad500.png.meta 의 줄, 같은 C++ 테스트
         assert next(iterate_imported_sources("common/models/a/b/c.mesh", rules.list_imported)) == ("common/models_raw/a/b/c.glb", ".mesh")
         assert make_output_id("common/models_raw/a.glb", "/b/c.mesh", rules.list_imported) == "common/models/a/b/c.mesh"
         assert make_output_id("common/models_raw/A.glb", ".mesh", rules.list_imported) == "common/models/a.mesh"

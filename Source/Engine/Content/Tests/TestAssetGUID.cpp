@@ -53,6 +53,9 @@ SW_TEST_CASE( AssetGUIDTest, OutputIdentityComesFromSourceAndOutputName )
     SW_EXPECT_TRUE( mesh != AssetGUID::fromName( AssetGUID::create(), ".mesh" ) );
     SW_EXPECT_TRUE( mesh == AssetGUID::fromName( "0123456789abcdef0011223344556677.mesh" ) );
     SW_EXPECT_EQUAL( string( "28016f06802dfbf1a257d90c3347b2fb" ), mesh.toString() );
+    // 커밋한 `vrm_character_textures/14e2857fcdbad500.png.meta` 산출물 표의 줄이다. 식이 바뀌면 커밋한 표의 GUID 1674 줄과 어긋난다
+    const AssetGUID committedSource = *AssetGUID::tryParse( "d9ed600a167bad934702f36c3592934b" );
+    SW_EXPECT_EQUAL( string( "0aca38b81bc717fbf1700db82f217064" ), AssetGUID::fromName( committedSource, ".dds" ).toString() );
 }
 
 SW_TEST_CASE( AssetGUIDTest, RejectsOtherSpellingsAndTheZeroValue )
