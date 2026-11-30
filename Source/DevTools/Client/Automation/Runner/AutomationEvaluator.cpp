@@ -137,7 +137,8 @@ namespace sw
         bool                                     bOk       = true;
         string                                   rule;
         StringBuilder<constant::buffer::kMax256> text;
-        const bool                               bNumberRule = step.findAttribute( "is" ) == nullptr && step.findAttribute( "isOneOf" ) == nullptr && step.findAttribute( "sameAs" ) == nullptr && step.findAttribute( "differsFrom" ) == nullptr;
+        const bool                               bNumberRule = step.findAttribute( "is" ) == nullptr && step.findAttribute( "isAsset" ) == nullptr && step.findAttribute( "isOneOf" ) == nullptr &&
+                                 step.findAttribute( "sameAs" ) == nullptr && step.findAttribute( "differsFrom" ) == nullptr;
         if ( bNumberRule && value._bText )
         {
             text.appendFormat( "%# is text ('%#') - compare it with is=\"…\"", subject, value._text );
@@ -221,6 +222,25 @@ namespace sw
             bOk = valueText == *step.findAttribute( "is" );
             StringBuilder<constant::buffer::kMax256> ruleText;
             ruleText.appendFormat( "is '%#'", *step.findAttribute( "is" ) );
+            rule = string( ruleText.view() );
+        }
+        else if ( step.findAttribute( "isAsset" ) != nullptr )
+        {
+            // 경로 칸(`DataPath`)으로 읽어 GUID 를 지금 경로로 푼다. `WaitUntil` 은 같은 칸을 물려받은 제 스키마로 읽는다(시한 칸이 모르는 속성이 되지 않게).
+            AutomationWaitUntilParams waitParams;
+            AutomationExpectParams    expectParams;
+            const bool                bWait = string_view{ step._kind } == "WaitUntil";
+            const expected<void>      read  = bWait ? step.readProperties( waitParams, { "equals", "near", "atLeast", "atMost", "increaseBy" } )
+                                                    : step.readProperties( expectParams, { "equals", "near", "atLeast", "atMost", "increaseBy" } );
+            if ( read.has_value() == false )
+            {
+                outMessage = AutomationStep::describeReason( read.error() ); // 검사 뒤 단계가 바뀌었다(핫 리로드)
+                return false;
+            }
+            const string& asset = bWait ? waitParams._isAsset.get() : expectParams._isAsset.get();
+            bOk                 = valueText == asset;
+            StringBuilder<constant::buffer::kMax256> ruleText;
+            ruleText.appendFormat( "is asset '%#'", asset );
             rule = string( ruleText.view() );
         }
         else if ( const string* pIsOneOf = step.findAttribute( "isOneOf" ); pIsOneOf != nullptr )

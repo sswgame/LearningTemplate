@@ -113,8 +113,8 @@ namespace sw
             return AutomationStepDependency::Watch;
         }
 
-        // `Variable` · `ExpectVariable` 의 검사 함수가 `name` 을 전역 변수 관리자에 묻는다. 엔진 서비스가 묶이지 않았으면 묻지 못하므로 모르는 것으로 센다.
-        const bool    bNeedsVariable = step._kind == "Variable" || step._kind == "ExpectVariable";
+        // `Variable` 의 검사 함수가 `name` 을 전역 변수 관리자에 묻는다. 엔진 서비스가 묶이지 않았으면 묻지 못하므로 모르는 것으로 센다.
+        const bool    bNeedsVariable = step._kind == "Variable";
         const string* pVariable      = bNeedsVariable ? step.findAttribute( "name" ) : nullptr;
         const bool    bUnknownVariable =
             pVariable != nullptr && ( engine::areEngineSubsystemsBound() == false || engine::getSubsystem<GlobalVariableManager>().findVariable( *pVariable ) == nullptr );
