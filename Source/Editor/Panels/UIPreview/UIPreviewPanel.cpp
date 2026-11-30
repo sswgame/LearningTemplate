@@ -102,7 +102,7 @@ namespace sw::editor
         /** @brief 문서를 읽었고(기반) 미리보기 트리가 문서 값 그대로일 때만(모델) 저장합니다. */
         [[nodiscard]] bool canSaveDocument() const override;
         /** @brief 받아들인 문서(없으면 처음 문서)를 미리볼 문서로 정하고 미리보기를 닫습니다 — 다음 그리기의 `syncPreview` 가 디스크에서 다시 짓는다. 고친 값은 버린다. */
-        ToolAssetLoadResult loadDocument() override;
+        ToolAssetLoadResult loadDocument( string_view path ) override;
         /** @brief 문서 기반의 구간에 더해, 활성 위젯이 풀렸으면 모델이 쥔 프로퍼티 편집 구간을 되돌리기 항목 하나로 맺습니다(감사 P0-1). */
         void flushDocumentInteraction() override;
 
@@ -467,10 +467,10 @@ namespace sw::editor
         return _model.saveDocument( writer );
     }
 
-    ToolAssetLoadResult UIPreviewPanel::loadDocument()
+    ToolAssetLoadResult UIPreviewPanel::loadDocument( string_view path )
     {
         // 짓기는 다음 그리기의 `syncPreview` 가 한다 — 짓지 못하면 미리보기가 오류를 보이고 저장은 모델이 막는다(`UIPreviewViewModel::canSaveDocument`).
-        _model.openDocument( acceptDocumentToLoad() );
+        _model.openDocument( path );
         return ToolAssetLoadResult::Loaded;
     }
 

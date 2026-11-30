@@ -9,7 +9,7 @@
 #include "Core/Foundation/TypeAliases.h"
 #include "Core/Math/VectorMath.h"
 
-#include "Editor/Common/Workspace/Asset/EditorAssetTypeRegistry.h"
+#include "Editor/Common/Workspace/Asset/EditorDocumentModel.h"
 #include "Editor/Common/Workspace/Selection/ListSelection.h"
 
 #include "Engine/Asset/Cache/SharedAssetRef.h"
@@ -36,13 +36,12 @@ namespace sw::editor
      * @class CameraPresetViewModel
      * @brief 카메라 프리셋 창의 상태와 명령입니다. 파일 머리말 참고.
      */
-    class CameraPresetViewModel
+    class CameraPresetViewModel : public EditorDocumentModel<SharedAssetRef<CameraPresetCatalog>>
     {
     public:
         CameraPresetViewModel();
 
-        /** @brief 프리셋 파일 @p assetPath 를 읽고 첫 프리셋을 고릅니다. 다음 `takeViewportPose` 가 카메라를 다시 놓는다. */
-        ToolAssetLoadResult loadAsset( string_view assetPath );
+        // 문서 읽기는 기반의 `loadDocument` 다(프리셋 파일을 읽고 첫 프리셋을 고른다. 다음 `takeViewportPose` 가 카메라를 다시 놓는다).
         /** @brief 새 미리보기 씬 @p scene 에 대상(캡슐) 하나를 바닥에 세웁니다. 새 씬의 카메라를 프리셋 자리에 다시 놓게 한다. */
         void populateScene( Scene& scene );
 
@@ -57,8 +56,7 @@ namespace sw::editor
         /** @brief 대상 요의 기본값(도)입니다 — 대상이 +Z 를 본다. */
         static constexpr float32 kDefaultTargetYawDegrees = 0.0f;
         /** @brief 다음 `takeViewportPose` 가 카메라를 다시 놓게 합니다. */
-        void          markViewportDirty() { _bViewportDirty = SW_TRUE; }
-        const string& getStatus() const { return _status; }
+        void markViewportDirty() { _bViewportDirty = SW_TRUE; }
 
         /**
          * @brief 카메라를 놓아야 하면(프리셋 · 대상 요 · 씬이 바뀌었다) 고른 프리셋을 미리보기 대상에 대해 풀어 뷰포트 자리를 냅니다. 낸 뒤에는 다시 바뀔 때까지 내지 않는다.
@@ -68,10 +66,14 @@ namespace sw::editor
         [[nodiscard]] bool takeViewportPose( const float2& imageSize, CameraPresetViewportPose& outPose );
 
     private:
+        /** @brief 미리 보기는 고치지 않으므로 공유 캐시의 한 벌을 읽는다. 파일을 고치면 다시 읽은 판이 이 참조에도 닿는다. */
+        ToolAssetLoadResult readDocument( string_view path, SharedAssetRef<CameraPresetCatalog>& outStaged, string& outStatus ) const override;
+        void                applyDocument( string_view path, SharedAssetRef<CameraPresetCatalog>&& staged, ToolAssetLoadResult result ) noexcept override;
+
+    private:
         SharedAssetRef<CameraPresetCatalog> _pCatalog; ///< 공유 캐시의 한 벌(읽기 전에는 빈 표)
         ListSelection                       _selectedIndex;
         float32                             _targetYawDegrees;   ///< Follow · FirstPerson · ThirdPerson 이 따르는 대상 요(도)
         uint8                               _bViewportDirty : 1; ///< 다음 `takeViewportPose` 가 뷰포트 카메라를 프리셋 자리에 놓는다
-        string                              _status;
     };
 } // namespace sw::editor

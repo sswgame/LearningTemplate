@@ -116,12 +116,12 @@ namespace sw::editor
         return EditorContentScan::isDataXMLPath( assetPath ); // Data 종류 가운데 XML 문서만(JSON 데이터는 표로 열지 않는다)
     }
 
-    ToolAssetLoadResult DataTablePanel::loadDocument()
+    ToolAssetLoadResult DataTablePanel::loadDocument( string_view path )
     {
-        if ( acceptDocumentToLoad().empty() )
+        if ( path.empty() )
             return ToolAssetLoadResult::Missing; // 아직 연 표가 없다 — 저장은 현지화 표만 본다
-        const optional<DiskPath> diskPath = getDocumentDiskPath();
-        // 읽지 못하면 모델이 아무 표도 열지 않고 저장을 막는다 — 앞 표의 글을 이 파일에 쓰지 않는다.
+        const optional<DiskPath> diskPath = toDocumentDiskPath( path );
+        // 읽지 못하면 모델은 앞 표를 그대로 들고, 기반이 앞 문서의 경로로 되돌린다(`reloadDocument`).
         if ( diskPath.has_value() == false || _model.openGameDataFile( *diskPath ) == false )
             return ToolAssetLoadResult::Malformed;
         return ToolAssetLoadResult::Loaded;

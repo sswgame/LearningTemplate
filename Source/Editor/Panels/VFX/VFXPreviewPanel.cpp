@@ -66,7 +66,7 @@ namespace sw::editor
 
     private:
         bool                canAcceptDocumentPath( string_view assetPath ) const override;
-        ToolAssetLoadResult loadDocument() override;
+        ToolAssetLoadResult loadDocument( string_view path ) override;
         string              captureDocumentText() const override { return _model.captureText(); }
         void                applyDocumentText( string_view text ) override { _model.applyText( text ); }
         /** @brief 방출기 편집 칸(고른 방출기의 프로퍼티 · 복사 · 빼기)을 그립니다. 고칠 수 없는 효과면 까닭을 보인다. */
@@ -394,12 +394,11 @@ namespace sw::editor
         return StringUtil::endsWith( assetPath, VFXEffectDef::kExtension );
     }
 
-    ToolAssetLoadResult VFXPreviewPanel::loadDocument()
+    ToolAssetLoadResult VFXPreviewPanel::loadDocument( string_view path )
     {
-        const string path = acceptDocumentToLoad();
         if ( path.empty() )
             return ToolAssetLoadResult::Missing;
-        return _model.loadAsset( path );
+        return _model.loadDocument( path );
     }
 
     void VFXPreviewPanel::populatePreviewScene( Scene& scene )

@@ -15,6 +15,7 @@
 #include "DevTools/Material/MaterialGraphNodeLibrary.h"
 
 #include "Editor/Common/Widgets/Model/EditorNodeGraphRules.h"
+#include "Editor/Common/Workspace/Asset/EditorDocumentModel.h"
 #include "Editor/Common/Workspace/Selection/ListSelection.h"
 #include "Editor/Panels/Material/Model/MaterialViewModel.h"
 
@@ -35,11 +36,18 @@ namespace sw::editor
         const utf8* _pLabel{ nullptr }; ///< 되돌리기 이름. nullptr 이면 고친 것이 없다(끌기 한 번은 문서 패널의 상호작용 구간이 한 단계로 묶는다)
     };
 
+    /** @brief 파일에서 읽은 그래프 하나입니다(`MaterialGraphViewModel::readDocument` 가 채우고 넘겨받기가 사본으로 옮긴다). */
+    struct MaterialGraphDocument
+    {
+        MaterialGraphDef _graph{};
+        string           _basePath{}; ///< 파일의 `_base`
+    };
+
     /**
      * @class MaterialGraphViewModel
      * @brief 머티리얼 그래프 창의 상태와 명령입니다. 파일 머리말 참고.
      */
-    class MaterialGraphViewModel
+    class MaterialGraphViewModel : public EditorDocumentModel<MaterialGraphDocument>
     {
     public:
         /** @brief 편집 알림 창구를 겁니다 — 문서 패널이 만들 때 한 번 건다(`EditorDocumentPanel::getDocumentEditRecorder`). 창구는 패널이 쥐어 이 모델보다 먼저 사라지지 않는다. */
@@ -58,8 +66,7 @@ namespace sw::editor
         // ------------------------------------------------------------------------------
         // 1) 읽기 · 쓰기 · 되돌리기
         // ------------------------------------------------------------------------------
-        /** @brief @p path 의 파일을 사본으로 읽습니다(`_base` 를 펼친다). 읽지 못하면 false 이고 사본을 비웁니다. */
-        [[nodiscard]] bool load( string_view path );
+        // 문서 읽기는 기반의 `loadDocument` 다(`_base` 를 펼쳐 사본으로 읽는다. 없는 파일도 `Malformed` 다).
         /** @brief 팩의 노드 종류(`*.matnodes.xml`)를 다시 읽어 이 창이 있는 동안 등록표에 올려 둡니다. 틀린 선언은 오류로 남고 그 종류는 빠진다. */
         void reloadPackKinds();
         /** @brief 사본을 되돌리기 글로 바꿉니다. */
@@ -138,8 +145,14 @@ namespace sw::editor
             vector<MaterialGraphPinInfo> _listOutput;
         };
 
+        ToolAssetLoadResult readDocument( string_view path, MaterialGraphDocument& outStaged, string& outStatus ) const override;
+        /** @brief 읽은 그래프를 사본으로 받고 고름 · 쌓인 편집 · 미리보기를 새 문서에 맞춥니다. */
+        void applyDocument( string_view path, MaterialGraphDocument&& staged, ToolAssetLoadResult result ) noexcept override;
+
         void recordEdit( const utf8* pLabel, bool bChangesShader );
         void rebuildPins();
+        /** @brief 캔버스 고름 · 놓는 중인 노드를 풉니다(새 문서 · 되돌리기 · 지우기 뒤). */
+        void resetCanvasState();
         /** @brief 노드 @p fromIndex 의 입력을 거슬러 @p targetIndex 에 닿으면 true 입니다(고리 검사). */
         [[nodiscard]] bool usesNode( uint32 fromIndex, uint32 targetIndex, vector<uint8>& inoutListSeen ) const;
 

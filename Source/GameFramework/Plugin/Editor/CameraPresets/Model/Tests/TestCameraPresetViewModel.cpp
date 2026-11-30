@@ -44,7 +44,7 @@ SW_TEST_CASE( CameraPresetViewModelTest, PoseIsTakenOncePerChange )
 {
     using Util = CameraPresetViewModelTestUtil;
     CameraPresetViewModel model;
-    SW_REQUIRE_TRUE( model.loadAsset( Util::kPresetAsset ) == ToolAssetLoadResult::Loaded );
+    SW_REQUIRE_TRUE( model.loadDocument( Util::kPresetAsset ) == ToolAssetLoadResult::Loaded );
     SW_REQUIRE_TRUE( model.getCatalog().getCount() >= 2 );
     SW_EXPECT_EQUAL( 0, model.getSelectedIndex() );
     const float2             imageSize{ 1280.0f, 720.0f };
@@ -67,7 +67,7 @@ SW_TEST_CASE( CameraPresetViewModelTest, TargetYawTurnsTheFollowPose )
 {
     using Util = CameraPresetViewModelTestUtil;
     CameraPresetViewModel model;
-    SW_REQUIRE_TRUE( model.loadAsset( Util::kPresetAsset ) == ToolAssetLoadResult::Loaded );
+    SW_REQUIRE_TRUE( model.loadDocument( Util::kPresetAsset ) == ToolAssetLoadResult::Loaded );
     const size_t follow = Util::findPreset( model, "follow" );
     SW_REQUIRE_TRUE( follow < model.getCatalog().getCount() );
     const float2             imageSize{ 1280.0f, 720.0f };

@@ -2,12 +2,16 @@
 // 그 스택으로 되돌리면 글과 dirty 가 돌아오며, 문서를 다시 읽으면 앞 글의 기록을 비운다.
 #include "pch.h"
 
+#include "Core/String/StringUtil.h"
 #include "Core/TestFramework/TestCaseRegistration.h"
 
 #include "Editor/Common/GUI/Panel/EditorDocumentPanel.h"
 #include "Editor/Common/Workspace/EditorSubsystems.h"
+#include "Editor/Common/Workspace/EditorWorkspaceSubsystem.h"
 #include "Editor/Common/Workspace/Undo/CommandStack.h"
 #include "Editor/Common/Workspace/Undo/DocumentEditRecorder.h"
+
+#include "Engine/Animation/Sprite/SpriteClipAsset.h"
 
 using namespace sw;
 using namespace sw::editor;
@@ -45,7 +49,7 @@ namespace
 
     protected:
         void                drawDocumentContent() override {}
-        ToolAssetLoadResult loadDocument() override
+        ToolAssetLoadResult loadDocument( string_view /*path*/ ) override
         {
             _text = _diskText;
             return ToolAssetLoadResult::Loaded;
@@ -110,4 +114,73 @@ SW_TEST_CASE( EditorDocumentPanelStackTest, UndoRoundTripCatchesLossyApply )
 
     panel.makeApplyLossy();
     SW_EXPECT_FALSE( panel.validateUndoRoundTrip().has_value() );
+}
+
+namespace
+{
+    /** @brief 작업 공간 포커스로 문서를 바꾸는 시험용 패널입니다. 이름이 `broken` 으로 끝나는 문서는 읽지 못한다. */
+    class FocusProbePanel final : public EditorDocumentPanel
+    {
+    public:
+        FocusProbePanel()
+            : EditorDocumentPanel{ EditorAssetType{ SpriteClipAsset::kAssetType }, EditorDocumentLoadPolicy::OnFocus }
+        {
+        }
+
+        using EditorDocumentPanel::canSaveDocument;
+        using EditorDocumentPanel::ensureDocumentLoaded;
+        using EditorDocumentPanel::getLoadedAssetPath;
+        using EditorDocumentPanel::getRecentDocumentPaths;
+        using EditorDocumentPanel::isDocumentLoadFailed;
+        using EditorDocumentPanel::reloadDocument;
+        using EditorDocumentPanel::updateFocusedDocument;
+        const string& getText() const { return _text; }
+
+    protected:
+        void                drawDocumentContent() override {}
+        ToolAssetLoadResult loadDocument( string_view path ) override
+        {
+            if ( StringUtil::endsWith( path, "broken.png" ) )
+                return ToolAssetLoadResult::Malformed;
+            _text = string{ path };
+            return ToolAssetLoadResult::Loaded;
+        }
+        [[nodiscard]] bool saveDocument( AssetWriter& /*writer*/ ) override { return true; }
+        string             captureDocumentText() const override { return _text; }
+        void               applyDocumentText( string_view text ) override { _text = string{ text }; }
+
+    private:
+        string _text;
+    };
+} // namespace
+
+/** @brief [EditorDocumentPanelStackTest] 읽지 못한 문서로 바꾸면 열린 경로 · 글 · 포커스 · 최근 목록이 앞 문서 그대로이고 저장만 막힌다. 다시 읽기로 앞 문서가 풀린다 */
+SW_TEST_CASE( EditorDocumentPanelStackTest, AFailedSwitchKeepsTheOpenPath )
+{
+    EditorWorkspaceSubsystem& workspace   = editor::getSubsystem<EditorWorkspaceSubsystem>();
+    const string              focusBefore = workspace.getFocusedAssetPath();
+    const string              good        = "common/textures_raw/good.png";
+    FocusProbePanel           panel;
+
+    workspace.setFocusedAssetPath( good.c_str() );
+    panel.updateFocusedDocument();
+    panel.ensureDocumentLoaded();
+    SW_REQUIRE_TRUE( panel.getLoadedAssetPath() == good );
+
+    SW_EXPECT_LOG( "EditorDocumentPanel.CouldNotLoadSaving" );
+    workspace.setFocusedAssetPath( "common/textures_raw/broken.png" );
+    panel.updateFocusedDocument();
+    SW_EXPECT_TRUE( panel.getLoadedAssetPath() == good ); // 받아들이기는 경로를 바꾸지 않는다
+    panel.ensureDocumentLoaded();
+    SW_EXPECT_TRUE( panel.isDocumentLoadFailed() );
+    SW_EXPECT_FALSE( panel.canSaveDocument() );
+    SW_EXPECT_TRUE( panel.getLoadedAssetPath() == good );
+    SW_EXPECT_TRUE( panel.getText() == good );
+    SW_EXPECT_TRUE( workspace.getFocusedAssetPath() == good ); // 다음 그리기가 같은 파일을 다시 읽지 않는다
+    SW_EXPECT_EQUAL( size_t{ 1 }, panel.getRecentDocumentPaths().size() );
+
+    panel.reloadDocument();
+    SW_EXPECT_FALSE( panel.isDocumentLoadFailed() );
+    SW_EXPECT_TRUE( panel.getLoadedAssetPath() == good );
+    workspace.setFocusedAssetPath( focusBefore.c_str() );
 }

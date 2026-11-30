@@ -147,8 +147,8 @@ SW_TEST_CASE( DataTableViewModelTest, TableEditUpdatesTheRawText )
     SW_EXPECT_TRUE( model.getGameDataRawText() == "<First a=\"3\"/>" );
 }
 
-// 읽지 못한 파일은 열지 않는다. 앞 파일의 글을 든 채 열면 저장이 앞 파일의 내용을 이 파일에 쓴다.
-SW_TEST_CASE( DataTableViewModelTest, UnreadableFileIsNotOpened )
+// 읽지 못한 파일은 열지 않고 앞 파일의 경로 · 글이 그대로다. 저장은 앞 파일에 쓰고 못 읽은 자리에는 파일을 만들지 않는다.
+SW_TEST_CASE( DataTableViewModelTest, UnreadableFileKeepsTheOpenFile )
 {
     AssetWriter writer;
     SW_EXPECT_LOG( "File.NotFound" );
@@ -159,12 +159,14 @@ SW_TEST_CASE( DataTableViewModelTest, UnreadableFileIsNotOpened )
     CommandStack               stack{ EditorUndoHistorySubsystem::readConfiguredLimit( getEditorToolDefaults() ) };
     DataTableViewModel         model{ recorder, stack };
     SW_REQUIRE_TRUE( model.openGameDataFile( files._first._absolutePath ) );
+    model.replaceGameDataRawText( "<First a=\"4\"/>" );
     SW_EXPECT_FALSE( model.openGameDataFile( missingPath ) );
-    SW_EXPECT_TRUE( model.getGameDataPath().empty() );
-    SW_EXPECT_TRUE( model.getGameDataRawText().empty() );
-    SW_EXPECT_FALSE( model.saveGameDataFile( writer ) ); // 쓸 곳이 없다
+    SW_EXPECT_TRUE( model.getGameDataPath() == files._first._absolutePath.str() );
+    SW_EXPECT_TRUE( model.getGameDataRawText() == "<First a=\"4\"/>" );
+    SW_EXPECT_TRUE( model.isGameDataDirty() );
+    SW_EXPECT_TRUE( model.saveGameDataFile( writer ) );
     SW_EXPECT_FALSE( FileUtil::exists( missingPath ) );
-    SW_EXPECT_TRUE( DataTableTestFiles::read( files._first ) == "<First a=\"1\"/>" );
+    SW_EXPECT_TRUE( DataTableTestFiles::read( files._first ) == "<First a=\"4\"/>" );
 }
 
 // ---------------------------------------------------------------------- 현지화 표

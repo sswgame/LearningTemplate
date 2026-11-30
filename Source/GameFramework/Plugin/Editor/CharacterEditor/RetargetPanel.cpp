@@ -81,7 +81,7 @@ namespace sw::editor
         };
 
         bool                canAcceptDocumentPath( string_view assetPath ) const override;
-        ToolAssetLoadResult loadDocument() override;
+        ToolAssetLoadResult loadDocument( string_view path ) override;
         string              captureDocumentText() const override { return _model.getProfile().toXML(); }
         void                applyDocumentText( string_view text ) override;
         /** @brief 맞춤(F)이 담을 구입니다. 처음 열 때의 카메라와 같은 값입니다. */
@@ -315,9 +315,8 @@ namespace sw::editor
         return StringUtil::endsWith( assetPath, RetargetProfile::kExtension );
     }
 
-    ToolAssetLoadResult RetargetPanel::loadDocument()
+    ToolAssetLoadResult RetargetPanel::loadDocument( string_view path )
     {
-        const string path = acceptDocumentToLoad();
         if ( path.empty() )
             return ToolAssetLoadResult::Missing;
         if ( AssetIO::hasAsset( AssetID{ path } ) == false )

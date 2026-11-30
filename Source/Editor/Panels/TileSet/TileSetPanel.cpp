@@ -51,7 +51,7 @@ namespace sw::editor
         uint32 getIssueCount() const { return _model.getIssueCount(); }
 
     private:
-        ToolAssetLoadResult loadDocument() override;
+        ToolAssetLoadResult loadDocument( string_view path ) override;
         string              captureDocumentText() const override { return _model.captureText(); }
         void                applyDocumentText( string_view text ) override { _model.applyText( text ); }
 
@@ -163,10 +163,10 @@ namespace sw::editor
         _model.bindDocumentEditRecorder( getDocumentEditRecorder() ); // 문서 편집 알림은 모델이 낸다(감사 E-16)
     }
 
-    ToolAssetLoadResult TileSetPanel::loadDocument()
+    ToolAssetLoadResult TileSetPanel::loadDocument( string_view path )
     {
         _nameBrush = -1;
-        return _model.loadDocument( getLoadedAssetPath() );
+        return _model.loadDocument( path );
     }
 
     bool TileSetPanel::saveDocument( AssetWriter& writer )

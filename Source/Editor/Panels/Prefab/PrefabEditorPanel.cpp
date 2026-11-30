@@ -69,9 +69,8 @@ namespace sw::editor
         _viewModel.resetForNewScene();
     }
 
-    ToolAssetLoadResult PrefabEditorPanel::loadDocument()
+    ToolAssetLoadResult PrefabEditorPanel::loadDocument( string_view path )
     {
-        const string path = acceptDocumentToLoad();
         if ( path.empty() )
             return ToolAssetLoadResult::Missing;
         _viewModel.requestRebuild(); // 다시 읽으면 루트도 다시 스폰한다(`syncDocumentRoot`)

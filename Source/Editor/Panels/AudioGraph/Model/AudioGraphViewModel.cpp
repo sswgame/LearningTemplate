@@ -37,18 +37,20 @@ namespace sw::editor
         _placingNode       = -1;
     }
 
-    bool AudioGraphViewModel::load( string_view path )
+    ToolAssetLoadResult AudioGraphViewModel::readDocument( string_view path, AudioGraphDef& outStaged, string& /*outStatus*/ ) const
     {
+        if ( outStaged.loadFromAsset( AssetID{ path } ) == false )
+            return ToolAssetLoadResult::Malformed; // 읽기가 오류를 남긴다
+        // 손으로 쓴 파일은 위치가 없어 처리 깊이로 한 번 놓는다. 놓기는 고침이 아니다(저장할 것이 생기지 않는다).
+        (void)AudioGraphViewModel::layoutIfUnplaced( outStaged ); // 이미 놓인 파일이면 아무것도 하지 않는다
+        return ToolAssetLoadResult::Loaded;
+    }
+
+    void AudioGraphViewModel::applyDocument( string_view /*path*/, AudioGraphDef&& staged, ToolAssetLoadResult /*result*/ ) noexcept
+    {
+        _editGraph = std::move( staged );
         clearNodeRefs();
         _pendingEdit = AudioGraphEdit{};
-        if ( _editGraph.loadFromAsset( AssetID{ path } ) == false )
-        {
-            _editGraph = AudioGraphDef{};
-            return false;
-        }
-        // 손으로 쓴 파일은 위치가 없다 — 처리 깊이로 한 번 놓는다. 놓기는 고침이 아니다(저장할 것이 생기지 않는다).
-        (void)AudioGraphViewModel::layoutIfUnplaced( _editGraph ); // 이미 놓인 파일이면 아무것도 하지 않는다
-        return true;
     }
 
     void AudioGraphViewModel::restore( string_view xmlText )

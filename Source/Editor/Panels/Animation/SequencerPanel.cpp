@@ -1066,24 +1066,21 @@ namespace sw::editor
         _viewModel.releasePreview( captureAsset(), getLoadedAssetPath() );
     }
 
-    ToolAssetLoadResult SequencerPanel::loadDocument()
+    ToolAssetLoadResult SequencerPanel::loadDocument( string_view path )
     {
-        const string path = acceptDocumentToLoad();
         if ( path.empty() )
             return ToolAssetLoadResult::Missing;
 
         // 읽지 못하면 그대로 둔다 — 결과를 돌려주므로 기반이 표시하고 저장을 막는다(표시 없이 돌아가면 프레임마다 다시 읽는다).
         SequenceAsset             asset;
         const ToolAssetLoadResult result = SequencerViewModel::loadSequence( asset, path );
-        if ( getLoadedAssetPath().empty() )
-            acceptFocusedDocument();
         if ( result == ToolAssetLoadResult::Loaded )
         {
-            releasePreview(); // 앞 문서의 구간 번호를 새 문서에 쓰지 않는다
+            releasePreview(); // 앞 문서(아직 열린 경로)의 구간을 풀어, 그 구간 번호를 새 문서에 쓰지 않는다
             applyAsset( asset );
             _document.resetSelection();
             _currentFrame = asset._frameMin;
-            _viewModel.resetContext( getLoadedAssetPath() );
+            _viewModel.resetContext( path );
         }
         return result;
     }

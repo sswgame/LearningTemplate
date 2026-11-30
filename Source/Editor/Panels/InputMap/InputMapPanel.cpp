@@ -980,13 +980,17 @@ namespace sw::editor
         return InputMapViewModel::isDocumentPath( assetPath );
     }
 
-    ToolAssetLoadResult InputMapPanel::loadDocument()
+    ToolAssetLoadResult InputMapPanel::loadDocument( string_view path )
     {
-        const string assetPath = acceptDocumentToLoad();
+        const string assetPath{ path };
+        const string previousPath{ _document.editInputMapPath().c_str() };
         if ( assetPath.empty() == false )
             (void)_document.editInputMapPath().commit( assetPath ); // 같은 경로면 false — 확정 경로는 이미 그것이다
-        // 실패는 문서가 알리고 편집 중인 바인딩은 그대로다 — 저장을 막아 읽지 못한 파일을 그 바인딩으로 덮어쓰지 않는다.
-        return _document.reload() ? ToolAssetLoadResult::Loaded : ToolAssetLoadResult::Malformed;
+        if ( _document.reload() )
+            return ToolAssetLoadResult::Loaded;
+        // 실패는 문서가 알리고 편집 중인 바인딩은 그대로다. 경로도 앞 문서로 돌려 바인딩과 맞춘다 — 저장은 기반이 막는다.
+        (void)_document.editInputMapPath().commit( previousPath );
+        return ToolAssetLoadResult::Malformed;
     }
 
     string InputMapPanel::captureDocumentText() const

@@ -148,13 +148,12 @@ namespace sw::editor
         return StringUtil::endsWith( assetPath, PairedAnimationDef::kExtension );
     }
 
-    ToolAssetLoadResult PairedAnimationPanel::loadDocument()
+    ToolAssetLoadResult PairedAnimationPanel::loadDocument( string_view path )
     {
-        const string path = acceptDocumentToLoad();
         if ( path.empty() )
             return ToolAssetLoadResult::Missing;
 
-        const auto readPath = getDocumentDiskPath();
+        const auto readPath = toDocumentDiskPath( path );
         if ( readPath.has_value() == false )
         {
             StringBuilder<constant::buffer::kMax512> status;

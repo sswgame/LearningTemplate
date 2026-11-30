@@ -67,7 +67,6 @@ namespace sw::editor
         , _selectedEmitter{}
         , _listEmitterRow{}
         , _previewEffectPath{}
-        , _status{}
         , _loadedDiskPath{}
         , _targetPrefabPath{}
         , _activeTargetPath{}
@@ -294,36 +293,43 @@ namespace sw::editor
         SW_LOG_INFO_ID( "VFXPreview.TargetAttached", "VFX Preview attached the effect to target '%#'", _activeTargetPath );
     }
 
-    ToolAssetLoadResult VFXPreviewViewModel::loadAsset( string_view assetPath )
+    ToolAssetLoadResult VFXPreviewViewModel::readDocument( string_view path, VFXPreviewDocument& outStaged, string& outStatus ) const
     {
-        // 자동 갱신이 볼 내용 해시 — 에셋 id 면 디스크 경로로 푼다(시나리오의 임시 문서는 이미 디스크 경로다).
-        const optional<DiskPath> diskPath = AbsolutePath::isStrictAbsolute( assetPath ) ? optional<DiskPath>{ FileUtil::toDiskPath( assetPath ) }
-                                                                                        : editor::getSubsystem<AssetPaths>().toDiskPath( assetPath );
-        _loadedDiskPath                   = diskPath.has_value() ? *diskPath : DiskPath{};
-        _loadedContentHash                = 0;
-        _seenContentSerial                = editor::getSubsystem<AssetHotReloadSubsystem>().getContentChangeSerial();
-        if ( _loadedDiskPath.empty() == false )
-            (void)updateContentHash( _loadedDiskPath, _loadedContentHash );
-        // 미리 보기의 표는 씬의 효과와 같은 한 벌을 읽는다(공유 캐시 — 핫 리로드가 떼어 낸 새 객체도 다시 열면 받는다).
-        const shared_ptr<const VFXEffectDef> pEffect = SharedAssetCache<VFXEffectDef>::acquire( assetPath ).snapshot();
-        if ( pEffect == nullptr )
+        // 자동 갱신이 볼 내용 해시다. 에셋 id 면 디스크 경로로 푼다(시나리오의 임시 문서는 이미 디스크 경로다).
+        const optional<DiskPath> diskPath = AbsolutePath::isStrictAbsolute( path ) ? optional<DiskPath>{ FileUtil::toDiskPath( path ) }
+                                                                                   : editor::getSubsystem<AssetPaths>().toDiskPath( path );
+        outStaged._diskPath               = diskPath.has_value() ? *diskPath : DiskPath{};
+        outStaged._contentSerial          = editor::getSubsystem<AssetHotReloadSubsystem>().getContentChangeSerial();
+        if ( outStaged._diskPath.empty() == false )
+            (void)updateContentHash( outStaged._diskPath, outStaged._contentHash );
+        outStaged._pEffect = SharedAssetCache<VFXEffectDef>::acquire( path ).snapshot();
+        if ( outStaged._pEffect == nullptr )
         {
-            _status = "The effect could not be read - see the log";
-            return ToolAssetLoadResult::Malformed; // 표 · 미리보기 효과는 앞 효과 그대로다(언리얼 재가져오기 실패처럼 쓰던 것을 비우지 않는다)
+            outStatus = "The effect could not be read - see the log";
+            return ToolAssetLoadResult::Malformed;
         }
-        VFXPreviewViewModelInternal::fillRows( *pEffect, _listEmitterRow );
+        outStaged._bTextRead = outStaged._diskPath.empty() == false && FileUtil::readTextFile( outStaged._diskPath, outStaged._text ).has_value() ? SW_TRUE : SW_FALSE;
+        return ToolAssetLoadResult::Loaded;
+    }
+
+    void VFXPreviewViewModel::applyDocument( string_view path, VFXPreviewDocument&& staged, ToolAssetLoadResult /*result*/ ) noexcept
+    {
+        _loadedDiskPath    = std::move( staged._diskPath );
+        _loadedContentHash = staged._contentHash;
+        _seenContentSerial = staged._contentSerial;
+        VFXPreviewViewModelInternal::fillRows( *staged._pEffect, _listEmitterRow );
         _previewEffectPath.clear(); // 다음 `syncEffect` 가 새 효과를 건다
-        // 편집 사본 — 읽지 못하면 공유 캐시가 이미 거절했다.
-        string text;
-        _pDocument->clear();
-        if ( _loadedDiskPath.empty() == false && FileUtil::readTextFile( _loadedDiskPath, text ).has_value() )
+        // 편집 사본은 원문을 못 읽거나 열지 못하면 비운다. 앞 효과의 사본이 새 경로에 저장되지 않게 한다.
+        if ( staged._bTextRead == SW_FALSE )
         {
-            const expected<void> opened = _pDocument->load( *VFXEffectDef::StaticType(), text, assetPath );
-            if ( opened.has_value() == false )
-                SW_LOG_WARNING_ID( "VFXPreview.EditCopyNotRead", "VFX Preview cannot edit '%#': %# (%#)", assetPath, opened.error().message(), opened.error().detail() );
+            _pDocument->clear();
+        }
+        else if ( const expected<void> opened = _pDocument->load( *VFXEffectDef::StaticType(), staged._text, path ); opened.has_value() == false )
+        {
+            _pDocument->clear();
+            SW_LOG_WARNING_ID( "VFXPreview.EditCopyNotRead", "VFX Preview cannot edit '%#': %# (%#)", path, opened.error().message(), opened.error().detail() );
         }
         _status = "Loaded";
-        return ToolAssetLoadResult::Loaded;
     }
 
     bool VFXPreviewViewModel::pollFileChanged()

@@ -30,23 +30,28 @@ namespace sw::editor
         : _material{ Material::create() }
         , _name{}
         , _shaderPath{}
-        , _status{}
         , _previewMaterialPath{}
         , _previewRedMinusBlue{ 0.0f }
         , _bPreviewDrawn{ SW_FALSE }
     {
     }
 
-    ToolAssetLoadResult MaterialViewModel::loadDocument( string_view path )
+    ToolAssetLoadResult MaterialViewModel::readDocument( string_view path, shared_ptr<Material>& outStaged, string& outStatus ) const
     {
-        if ( _material->loadFromAsset( AssetID{ path } ) == false )
+        outStaged = Material::create();
+        if ( outStaged->loadFromAsset( AssetID{ path } ) == false )
         {
-            _status = SW_LOCKEY( "EditorMaterial", "LoadFailedStatus" );
+            outStatus = SW_LOCKEY( "EditorMaterial", "LoadFailedStatus" );
             return ToolAssetLoadResult::Malformed;
         }
+        return ToolAssetLoadResult::Loaded;
+    }
+
+    void MaterialViewModel::applyDocument( string_view /*path*/, shared_ptr<Material>&& staged, ToolAssetLoadResult /*result*/ ) noexcept
+    {
+        _material = std::move( staged );
         syncNameBuffers();
         _status = SW_LOCKEY( "EditorMaterial", "LoadedStatus" );
-        return ToolAssetLoadResult::Loaded;
     }
 
     bool MaterialViewModel::saveDocument( AssetWriter& writer, string_view path )

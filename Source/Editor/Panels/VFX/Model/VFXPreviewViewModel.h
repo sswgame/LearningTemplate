@@ -13,7 +13,7 @@
 #include "Core/Path/AbsolutePath.h"
 #include "Core/String/Name/hashed_string.h"
 
-#include "Editor/Common/Workspace/Asset/EditorAssetTypeRegistry.h"
+#include "Editor/Common/Workspace/Asset/EditorDocumentModel.h"
 #include "Editor/Common/Workspace/Undo/EditInteraction.h"
 
 #include "Engine/Foundation/GameObjectHandle.h"
@@ -23,6 +23,7 @@ namespace sw
 {
     struct PropertyInfo;
     struct TypeInfo;
+    struct VFXEffectDef;
 
     class Scene;
     class VFXComponent;
@@ -53,11 +54,22 @@ namespace sw::editor
         uint32 _enabledEmitterCount{ 0 }; ///< 켜진 방출기 수(격리 반영)
     };
 
+    /** @brief 읽은 효과 파일 하나입니다(`VFXPreviewViewModel::readDocument` 가 채운다). */
+    struct VFXPreviewDocument
+    {
+        shared_ptr<const VFXEffectDef> _pEffect{};             ///< 공유 캐시의 한 벌(표가 읽는다)
+        DiskPath                       _diskPath{};            ///< 효과의 디스크 자리. 풀지 못했으면 비어 있다
+        string                         _text{};                ///< 편집 사본으로 열 원문
+        uint64                         _contentHash{ 0 };      ///< 읽기 앞에 잰 내용 해시(그 사이 바뀐 파일은 다음 갱신이 본다)
+        uint64                         _contentSerial{ 0 };    ///< 해시를 잰 때의 감시 변경 번호
+        uint8                          _bTextRead{ SW_FALSE }; ///< 원문을 읽었다(못 읽으면 편집 사본을 비운다)
+    };
+
     /**
      * @class VFXPreviewViewModel
      * @brief VFX 미리보기 창의 상태와 명령입니다. 파일 머리말 참고.
      */
-    class VFXPreviewViewModel
+    class VFXPreviewViewModel : public EditorDocumentModel<VFXPreviewDocument>
     {
     public:
         /** @brief 격리한 방출기가 없음을 뜻하는 번호입니다(모든 방출기가 보인다). */
@@ -74,8 +86,7 @@ namespace sw::editor
         VFXPreviewViewModel( const VFXPreviewViewModel& )            = delete;
         VFXPreviewViewModel& operator=( const VFXPreviewViewModel& ) = delete;
 
-        /** @brief 효과 파일 @p assetPath 를 읽어 방출기 표를 다시 채우고, 다음 `syncEffect` 가 효과를 다시 걸게 합니다. */
-        ToolAssetLoadResult loadAsset( string_view assetPath );
+        // 문서 읽기는 기반의 `loadDocument` 다(방출기 표를 다시 채우고, 다음 `syncEffect` 가 효과를 다시 걸게 한다).
         /** @brief 새 미리보기 씬 @p scene 에 효과 오브젝트 하나(`PreviewSubject`)를 스폰합니다. 효과 파일은 `syncEffect` 가 건다. */
         void populateScene( Scene& scene );
         /** @brief 다음 `syncEffect` 가 효과를 다시 걸게 합니다(Reload). */
@@ -141,7 +152,6 @@ namespace sw::editor
         void removeSelectedEmitter();
 
         const vector<VFXPreviewEmitterRow>& getEmitterRows() const { return _listEmitterRow; }
-        const string&                       getStatus() const { return _status; }
 
         // 방출기 격리(언리얼 Niagara 에디터의 Isolate). 멈춤 · 한 프레임 걸음 · 속도는 미리보기 공통 재생 막대(`EditorPreviewPanel` — 씬 시간 배율)가 맡는다.
         /** @brief 방출기 @p emitterIndex 만 보이게 합니다. 이미 그 방출기만 보이면 격리를 풉니다(토글). 음수면 격리를 풉니다. 저장되는 효과는 바뀌지 않는다(보기 상태). */
@@ -167,6 +177,9 @@ namespace sw::editor
         [[nodiscard]] static float3 computeOrbitPosition( float32 angle );
 
     private:
+        /** @brief 미리 보기의 표는 씬의 효과와 같은 한 벌을 읽는다(공유 캐시 — 핫 리로드가 떼어 낸 새 객체도 다시 열면 받는다). */
+        ToolAssetLoadResult readDocument( string_view path, VFXPreviewDocument& outStaged, string& outStatus ) const override;
+        void                applyDocument( string_view path, VFXPreviewDocument&& staged, ToolAssetLoadResult result ) noexcept override;
         /** @brief @p pScene 의 효과입니다. 씬이 없으면 nullptr 입니다(이 호출 안에서만 씁니다). */
         [[nodiscard]] static VFXComponent* findSubject( Scene* pScene );
         /** @brief 편집 중인 인스턴스에서 방출기 표를 다시 채웁니다(고칠 수 없는 효과는 공유 캐시의 표 그대로다). */
@@ -178,8 +191,7 @@ namespace sw::editor
         unique_ptr<ReflectedXMLDocument> _pDocument;       ///< 편집 사본(원문이 정본)
         optional<uint32>                 _selectedEmitter; ///< 고른 방출기(`getSelectedEmitter` 가 범위를 본다)
         vector<VFXPreviewEmitterRow>     _listEmitterRow;
-        string                           _previewEffectPath; ///< 미리보기 효과에 건 효과 경로(비면 다음 `syncEffect` 가 다시 건다)
-        string                           _status;
+        string                           _previewEffectPath;   ///< 미리보기 효과에 건 효과 경로(비면 다음 `syncEffect` 가 다시 건다)
         DiskPath                         _loadedDiskPath;      ///< 읽은 효과의 디스크 경로(자동 갱신이 내용 해시를 본다). 풀지 못했으면 비어 있다
         string                           _targetPrefabPath;    ///< 입력란의 타깃 프리팹 경로(Spawn 을 눌러야 적용한다)
         string                           _activeTargetPath;    ///< Spawn 으로 확정한 타깃 경로(비면 타깃 없음)

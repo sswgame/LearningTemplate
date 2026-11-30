@@ -113,31 +113,30 @@ namespace sw::editor
         return StringUtil::endsWith( assetPath, BehaviorTreeAsset::kExtension );
     }
 
-    ToolAssetLoadResult BehaviorTreePanel::loadDocument()
+    ToolAssetLoadResult BehaviorTreePanel::loadDocument( string_view path )
     {
-        const string path = acceptDocumentToLoad();
         if ( path.empty() )
             return ToolAssetLoadResult::Missing;
 
-        _model.clear();
-        _selectedID     = BehaviorTreeEditModel::kNoNode;
-        _bLayoutPending = SW_TRUE;
-        _nodeGraph.requestContentFit();
-        const auto diskPath = getDocumentDiskPath();
+        // 읽지 못하면 열린 트리 · 고름이 그대로다. `parse` 는 새 값에 읽고 다 읽었을 때만 넘겨받는다.
+        const auto diskPath = toDocumentDiskPath( path );
         string     text;
         if ( diskPath.has_value() == false || FileUtil::readTextFile( *diskPath, text ).has_value() == false )
         {
             _statusText = "The file could not be read";
-            SW_LOG_ERROR_ID( "BehaviorTreePanel.BehaviorTreeFileCould", "Behavior tree file '%#' could not be read", path.c_str() );
+            SW_LOG_ERROR_ID( "BehaviorTreePanel.BehaviorTreeFileCould", "Behavior tree file '%#' could not be read", path );
             return ToolAssetLoadResult::Malformed;
         }
         if ( const expected<void> parsed = _model.parse( text ); parsed.has_value() == false )
         {
             // 읽지 못한 파일은 덮어쓰지 않도록 저장을 막는다(Malformed).
             _statusText = EditorDisplayNameUtil::makeStatusText( parsed.error() );
-            SW_LOG_ERROR_ID( "BehaviorTreePanel.BehaviorTreeFileCould2", "Behavior tree file '%#' could not be opened: %# (%#)", path.c_str(), parsed.error().message(), parsed.error().detail() );
+            SW_LOG_ERROR_ID( "BehaviorTreePanel.BehaviorTreeFileCould2", "Behavior tree file '%#' could not be opened: %# (%#)", path, parsed.error().message(), parsed.error().detail() );
             return ToolAssetLoadResult::Malformed;
         }
+        _selectedID     = BehaviorTreeEditModel::kNoNode;
+        _bLayoutPending = SW_TRUE;
+        _nodeGraph.requestContentFit();
         _statusText = "Loaded";
         return ToolAssetLoadResult::Loaded;
     }

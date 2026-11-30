@@ -312,9 +312,9 @@ namespace sw::editor
         return listKind.size() == 1;
     }
 
-    ToolAssetLoadResult CatalogPanel::loadDocument()
+    ToolAssetLoadResult CatalogPanel::loadDocument( string_view path )
     {
-        const string assetID = acceptDocumentToLoad();
+        const string assetID{ path };
         if ( assetID.empty() )
         {
             // 아직 고른 파일이 없다 — 세션도 비어 있어 저장할 것이 없다

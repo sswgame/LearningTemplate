@@ -44,7 +44,7 @@ namespace sw::editor
         const CollisionResponseEditModel& getModel() const { return _model; }
 
     private:
-        ToolAssetLoadResult loadDocument() override;
+        ToolAssetLoadResult loadDocument( string_view path ) override;
         string              captureDocumentText() const override { return _model.captureText(); }
         void                applyDocumentText( string_view text ) override { _model.applyText( text ); }
 
@@ -85,11 +85,11 @@ namespace sw::editor
         return StringUtil::endsWith( assetPath, "physicssettings.xml", TextCase::IgnoreCase );
     }
 
-    ToolAssetLoadResult CollisionResponsePanel::loadDocument()
+    ToolAssetLoadResult CollisionResponsePanel::loadDocument( string_view path )
     {
-        if ( acceptDocumentToLoad().empty() )
+        if ( path.empty() )
             return ToolAssetLoadResult::Missing; // 아직 고르지 않았다
-        const optional<DiskPath> diskPath = getDocumentDiskPath();
+        const optional<DiskPath> diskPath = toDocumentDiskPath( path );
         return diskPath.has_value() ? _model.loadDocument( *diskPath ) : ToolAssetLoadResult::Missing;
     }
 

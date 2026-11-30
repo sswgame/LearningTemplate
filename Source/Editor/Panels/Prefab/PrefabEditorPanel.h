@@ -60,7 +60,7 @@ namespace sw::editor
         bool rebuildDocumentRoot();
 
     private:
-        ToolAssetLoadResult loadDocument() override;
+        ToolAssetLoadResult loadDocument( string_view path ) override;
         void                populatePreviewScene( Scene& scene ) override;
         /** @brief 중첩 단계의 저장 자리는 격리 스택에 있다 — 옮긴 프리팹의 단계를 새 자리로 고친다. */
         void onAssetMoved( string_view oldPath, string_view newPath ) override { _viewModel.remapPath( oldPath, newPath ); }

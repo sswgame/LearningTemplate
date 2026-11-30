@@ -38,26 +38,26 @@ namespace sw::editor
         , _selectedIndex{}
         , _targetYawDegrees{ kDefaultTargetYawDegrees }
         , _bViewportDirty{ SW_FALSE }
-        , _status{}
     {
     }
 
-    ToolAssetLoadResult CameraPresetViewModel::loadAsset( string_view assetPath )
+    ToolAssetLoadResult CameraPresetViewModel::readDocument( string_view path, SharedAssetRef<CameraPresetCatalog>& outStaged, string& outStatus ) const
     {
-        _selectedIndex.clear();
-        // 미리 보기는 고치지 않으므로 공유 캐시의 한 벌을 읽는다 — 파일을 고치면 다시 읽은 판이 이 참조에도 닿는다.
-        SharedAssetRef<CameraPresetCatalog> pLoaded = SharedAssetCache<CameraPresetCatalog>::acquire( assetPath );
-        if ( pLoaded == nullptr )
+        outStaged = SharedAssetCache<CameraPresetCatalog>::acquire( path );
+        if ( outStaged == nullptr )
         {
-            _status = "The preset file could not be read - see the log";
+            outStatus = "The preset file could not be read - see the log";
             return ToolAssetLoadResult::Malformed;
         }
-        _pCatalog = std::move( pLoaded );
-        if ( _pCatalog->isEmpty() == false )
-            _selectedIndex.select( 0 );
+        return ToolAssetLoadResult::Loaded;
+    }
+
+    void CameraPresetViewModel::applyDocument( string_view /*path*/, SharedAssetRef<CameraPresetCatalog>&& staged, ToolAssetLoadResult /*result*/ ) noexcept
+    {
+        _pCatalog = std::move( staged );
+        _selectedIndex.select( _pCatalog->isEmpty() ? ListSelection::kNone : 0 );
         _bViewportDirty = SW_TRUE;
         _status         = "Loaded";
-        return ToolAssetLoadResult::Loaded;
     }
 
     void CameraPresetViewModel::populateScene( Scene& scene )

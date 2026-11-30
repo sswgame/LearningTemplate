@@ -48,7 +48,7 @@ namespace
 
     protected:
         void                drawDocumentContent() override {}
-        ToolAssetLoadResult loadDocument() override { return FileUtil::readTextFile( _file, _text ).has_value() ? ToolAssetLoadResult::Loaded : ToolAssetLoadResult::Malformed; }
+        ToolAssetLoadResult loadDocument( string_view /*path*/ ) override { return FileUtil::readTextFile( _file, _text ).has_value() ? ToolAssetLoadResult::Loaded : ToolAssetLoadResult::Malformed; }
         [[nodiscard]] bool  saveDocument( AssetWriter& writer ) override
         {
             return writer.save( _file, [this]( const AbsolutePath& writable )

@@ -79,8 +79,8 @@ namespace sw::editor
 
         string captureDocumentText() const override { return _document.captureText(); }
         void   applyDocumentText( string_view text ) override { _document.applyText( text ); }
-        /** @brief 문서를 읽어 내용을 채웁니다. 읽음 표시는 기반 클래스가 결과를 보고 합니다(`EditorDocumentPanel::reloadDocument`). */
-        ToolAssetLoadResult loadDocument() override { return _document.loadDocument(); }
+        /** @brief 문서 @p path 를 읽어 내용과 경로 칸을 채웁니다. 읽음 표시는 기반 클래스가 결과를 보고 합니다(`EditorDocumentPanel::reloadDocument`). */
+        ToolAssetLoadResult loadDocument( string_view path ) override { return _document.loadDocument( path ); }
         /** @brief 저장 자리는 모델의 경로 칸이다 — 연 문서를 가리키던 칸을 새 자리로 고친다. */
         void onAssetMoved( string_view oldPath, string_view newPath ) override;
         /** @brief 데이터 레이어 값 · 새 데이터 레이어 만들기 컨트롤을 그립니다. */
@@ -187,8 +187,6 @@ namespace sw::editor
     void TileMapPanel::drawDocumentContent()
     {
         updateFocusedDocument();
-        if ( isDocumentLoaded() == false )
-            _document.editPath() = getLoadedAssetPath().c_str();
         ensureDocumentLoaded();
         drawDocumentOpenBar( "tileMap" );
         _atlasThumbnail.update();

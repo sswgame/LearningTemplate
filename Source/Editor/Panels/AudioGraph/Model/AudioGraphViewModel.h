@@ -17,6 +17,7 @@
 #include "Core/String/Name/hashed_string.h"
 
 #include "Editor/Common/Widgets/Model/EditorNodeGraphRules.h"
+#include "Editor/Common/Workspace/Asset/EditorDocumentModel.h"
 #include "Editor/Common/Workspace/Selection/ListSelection.h"
 
 #include "Engine/Audio/AudioMath.h"
@@ -45,7 +46,7 @@ namespace sw::editor
      * @class AudioGraphViewModel
      * @brief 소리 그래프 창의 상태와 명령입니다. 파일 머리말 참고.
      */
-    class AudioGraphViewModel
+    class AudioGraphViewModel : public EditorDocumentModel<AudioGraphDef>
     {
     public:
         /** @brief 편집 알림 창구를 겁니다 — 문서 패널이 만들 때 한 번 건다(`EditorDocumentPanel::getDocumentEditRecorder`). 창구는 패널이 쥐어 이 모델보다 먼저 사라지지 않는다. */
@@ -58,11 +59,7 @@ namespace sw::editor
         // ------------------------------------------------------------------------------
         // 1) 읽기 · 쓰기 · 되돌리기 · 미리 듣기
         // ------------------------------------------------------------------------------
-        /**
-         * @brief @p path(에셋 id)의 파일을 사본으로 읽습니다. 고른 노드 · 놓을 노드 · 쌓인 편집을 함께 비운다. 위치가 없는 파일은 처음 배치를 합니다.
-         * @return 읽었으면 true 입니다. 읽지 못하면 사본을 비웁니다(읽기가 오류를 남긴다).
-         */
-        [[nodiscard]] bool load( string_view path );
+        // 문서 읽기는 기반의 `loadDocument` 다. 에셋 id 를 사본으로 읽고, 위치가 없는 파일은 처음 배치를 한다. 없는 파일도 `Malformed` 다(새 그래프를 만드는 길이 없다).
         /** @brief 사본을 되돌리기 글(`captureText`)로 바꿉니다. 고른 노드 · 놓을 노드를 풉니다. 읽지 못하면 오류를 남기고 빈 그래프로 둡니다(이 모델이 쓴 글이라 결함이다). */
         void restore( string_view xmlText );
         /** @brief 되돌리기 · dirty 판정에 쓰는 사본의 글입니다. */
@@ -166,6 +163,9 @@ namespace sw::editor
         static vector<hashed_string> duplicateNodes( AudioGraphDef& inoutDef, const vector<hashed_string>& listName, const float2& offset );
 
     private:
+        ToolAssetLoadResult readDocument( string_view path, AudioGraphDef& outStaged, string& outStatus ) const override;
+        /** @brief 읽은 그래프를 사본으로 받고 고른 노드 · 놓을 노드 · 쌓인 편집을 비웁니다. */
+        void applyDocument( string_view path, AudioGraphDef&& staged, ToolAssetLoadResult result ) noexcept override;
         /**
          * @brief 편집 알림 창구입니다 — 알리면 되돌리기 한 단계와 미저장이 된다(위젯이 활성인 동안은 상호작용 구간 하나). 창구를 걸지 않았으면 멈춘다.
          * @details 이 모델의 편집 연산만 쓴다(감사 E-16) — 무엇을 고쳤는지와 되돌리기 이름은 모델이 정하고, View 는 연산만 부른다.

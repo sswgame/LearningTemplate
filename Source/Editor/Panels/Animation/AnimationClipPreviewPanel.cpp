@@ -51,7 +51,7 @@ namespace sw::editor
 
     private:
         bool                canAcceptDocumentPath( string_view assetPath ) const override;
-        ToolAssetLoadResult loadDocument() override;
+        ToolAssetLoadResult loadDocument( string_view path ) override;
         /** @brief 미리보기 씬은 조명과 바닥뿐이다 — 몸은 "Spawn" 을 누르면 놓는다. */
         void populatePreviewScene( Scene& scene ) override;
         /** @brief 맞춤(F)과 창을 처음 열 때의 카메라가 담을 구입니다. */
@@ -187,9 +187,8 @@ namespace sw::editor
         return StringUtil::endsWith( assetPath, AnimationClip::kExtension );
     }
 
-    ToolAssetLoadResult AnimationClipPreviewPanel::loadDocument()
+    ToolAssetLoadResult AnimationClipPreviewPanel::loadDocument( string_view path )
     {
-        const string path = acceptDocumentToLoad();
         if ( path.empty() )
             return ToolAssetLoadResult::Missing;
         _model.resetForDocument();
