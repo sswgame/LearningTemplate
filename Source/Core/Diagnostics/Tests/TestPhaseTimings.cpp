@@ -15,15 +15,15 @@ SW_TEST_CASE( PhaseTimingsTest, SameNameMerges )
 {
     PhaseTimings table;
     table.begin();
-    table.add( "load", 10 );
-    table.add( "load", 5 );
+    table.add( "load", Duration::fromMicroseconds( 10 ) );
+    table.add( "load", Duration::fromMicroseconds( 5 ) );
     {
         ScopedPhaseTiming scope{ table, "scoped" };
     }
     table.mark( "marked" );
-    SW_EXPECT_EQUAL( int64( 15 ), table.findMicroseconds( "load" ) );
-    SW_EXPECT_TRUE( table.findMicroseconds( "scoped" ) >= 0 );
-    SW_EXPECT_EQUAL( int64( 0 ), table.findMicroseconds( "missing" ) );
+    SW_EXPECT_TRUE( table.findDuration( "load" ) == Duration::fromMicroseconds( 15 ) );
+    SW_EXPECT_TRUE( table.findDuration( "scoped" ) >= Duration::zero() );
+    SW_EXPECT_TRUE( table.findDuration( "missing" ) == Duration::zero() );
     const string text = table.describe();
     SW_EXPECT_TRUE( text.find( "load" ) < text.find( "scoped" ) && text.find( "scoped" ) < text.find( "marked" ) );
 }

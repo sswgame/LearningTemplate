@@ -52,7 +52,7 @@ namespace sw::editor
             /** @brief 경로 키로 디코드한 이미지를 담는 캐시입니다. 표본기 인스턴스가 잠금과 함께 소유한다(`MeshModifierTextureSampler::State`). */
             using TextureCache = unordered_map<string, shared_ptr<DecodedTexture>>;
 
-            static int64 getNowMilliseconds() { return MonotonicClock::nowMicroseconds() / constant::time::kMicrosecondsPerMillisecond; }
+            static int64 getNowMilliseconds() { return MonotonicClock::now().count() / constant::time::kNanosecondsPerMillisecond; } // 원자 칸에 담는 정수 밀리초
 
             /**
              * @brief 텍스처 에셋 id 를 디스크의 낱개 파일로 풉니다(다시 읽기가 파일 내용을 본다 - 원본 트리에서 도는 에디터 도구다). 못 찾으면 빈 문자열입니다.

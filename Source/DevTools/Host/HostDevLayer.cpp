@@ -74,7 +74,7 @@ namespace sw
         {
         public:
             HostDevLayer()
-                : _startMicro{ MonotonicClock::nowMicroseconds() }
+                : _start{ MonotonicClock::now() }
             {
                 _startupPhases.begin();
             }
@@ -193,9 +193,9 @@ namespace sw
             void onMainLoopEntered() override
             {
                 // 시작 시간은 개발 계층을 만든 때(호스트 `initialize` 첫 줄)부터 여기까지다. 표준 출력 로그는 에러가 아니면 버퍼에 머물러 있어 밖에서는 시각을 잴 수 없다.
-                _mainLoopStartMicro = MonotonicClock::nowMicroseconds();
+                _mainLoopStart = MonotonicClock::now();
                 SW_LOG_INFO_ID( "App.EnteringAppMainLoop", "Entering App Main Loop (Thin Launcher)... startup %# ms, %# file opens",
-                                ( _mainLoopStartMicro - _startMicro ) / constant::time::kMicrosecondsPerMillisecond, PlatformFileUtil::getFileOpenCount() );
+                                ( _mainLoopStart - _start ).toMilliseconds(), PlatformFileUtil::getFileOpenCount() );
             }
             void onFrameEnded() override
             {
@@ -214,7 +214,7 @@ namespace sw
             /** @brief 로그로 찍는 첫 프레임 수입니다. */
             static constexpr uint32 kStartupFramesLogged = 3;
 
-            int64 getMainLoopElapsedMilliseconds() const { return ( MonotonicClock::nowMicroseconds() - _mainLoopStartMicro ) / constant::time::kMicrosecondsPerMillisecond; }
+            int64 getMainLoopElapsedMilliseconds() const { return ( MonotonicClock::now() - _mainLoopStart ).toMilliseconds(); }
 
         private:
             FileWatchService    _fileWatch; ///< 프로세스의 파일 감시 창구 — 아래 둘이 빌려 써 맨 앞에 둔다(마지막에 사라진다)
@@ -222,13 +222,13 @@ namespace sw
 #if SW_WITH_DYNAMIC_MODULES
             ModuleReloadDriver _moduleReload;
 #endif
-            SubsystemCollection* _pHost       = nullptr;  ///< 호스트 범위(`addToHostScope` — 호스트의 부팅 열 소유)
-            Engine*              _pEngine     = nullptr;  ///< 호스트의 엔진(`addToHostScope` — 호스트의 부팅 열 소유)
-            IAutomationRuntime*  _pAutomation = nullptr;  ///< 자동화 실행기(엔진 범위의 서브시스템 — 빌려 쓴다). 실행기를 짓지 않은 구성은 nullptr
-            PhaseTimings         _startupPhases;          ///< 기동 단계표(만든 때부터)
-            int64                _startMicro;             ///< 이 계층을 만든 시각(호스트 `initialize` 첫 줄 — 시작 시간의 기준)
-            int64                _mainLoopStartMicro = 0; ///< 메인 루프에 들어간 시각 — 첫 그림까지 걸린 시간의 기준
-            uint32               _startupFrameCount  = 0; ///< 로그로 찍은 첫 프레임 수
+            SubsystemCollection* _pHost       = nullptr; ///< 호스트 범위(`addToHostScope` — 호스트의 부팅 열 소유)
+            Engine*              _pEngine     = nullptr; ///< 호스트의 엔진(`addToHostScope` — 호스트의 부팅 열 소유)
+            IAutomationRuntime*  _pAutomation = nullptr; ///< 자동화 실행기(엔진 범위의 서브시스템 — 빌려 쓴다). 실행기를 짓지 않은 구성은 nullptr
+            PhaseTimings         _startupPhases;         ///< 기동 단계표(만든 때부터)
+            MonotonicNanoseconds _start;                 ///< 이 계층을 만든 시각(호스트 `initialize` 첫 줄 — 시작 시간의 기준)
+            MonotonicNanoseconds _mainLoopStart{};       ///< 메인 루프에 들어간 시각 — 첫 그림까지 걸린 시간의 기준
+            uint32               _startupFrameCount = 0; ///< 로그로 찍은 첫 프레임 수
         };
     } // namespace
 
