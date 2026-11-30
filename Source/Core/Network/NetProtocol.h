@@ -74,6 +74,13 @@ namespace sw
         Unreliable,          ///< 잃어도 되고 순서도 상관없다(소리, 이펙트).
         Count
     };
+
+    /** @brief 메시지가 이쪽에서 나갔는지 들어왔는지입니다(`NetFlowLog` 의 흐름 사건). */
+    enum class NetFlowDirection : uint8
+    {
+        Send = 0, ///< 보낸 곳(트레이스 흐름 `s`)
+        Receive   ///< 받은 곳(트레이스 흐름 `f`)
+    };
 } // namespace sw
 
 namespace sw

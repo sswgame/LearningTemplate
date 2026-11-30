@@ -181,9 +181,9 @@ namespace sw
             ListenerTransport* _pOwner{ nullptr };
             uint32             _listener{ 0 };
 
-            void onStreamOpened( StreamConnectionHandle handle, const NetAddress& remote, bool bAccepted ) override
+            void onStreamOpened( StreamConnectionHandle handle, const NetAddress& remote, StreamOpenOrigin origin ) override
             {
-                _pOwner->_pHandler->onStreamOpened( _pOwner->makeOuterHandle( _listener, handle ), remote, bAccepted );
+                _pOwner->_pHandler->onStreamOpened( _pOwner->makeOuterHandle( _listener, handle ), remote, origin );
             }
             void onStreamReceived( StreamConnectionHandle handle, const uint8* pData, int32 size ) override
             {
@@ -554,9 +554,9 @@ namespace sw
         return _listenerTransport != nullptr ? _listenerTransport->getAdminListenPort() : 0;
     }
 
-    void OnlineServiceHost::onEndpointOpened( StreamConnectionHandle handle, const NetAddress& remote, bool bAccepted )
+    void OnlineServiceHost::onEndpointOpened( StreamConnectionHandle handle, const NetAddress& remote, StreamOpenOrigin origin )
     {
-        (void)bAccepted;
+        (void)origin;
         ConnectionState& connection = _mapConnection[handle.packed()];
         connection                  = ConnectionState{};
         connection._remoteKey       = OnlineServiceHostInternal::makeRemoteKey( remote );

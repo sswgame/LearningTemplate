@@ -182,6 +182,20 @@ namespace sw
             Later    ///< 아직 이쪽에 서지 않은 월드의 것
         };
 
+        /** @brief 메시지를 보류한 까닭입니다. */
+        enum class HoldReason : uint8
+        {
+            HoldKey = 0,   ///< 처리기가 보류를 선언했다(같은 열쇠의 앞 메시지만 앞지르지 않는다)
+            MissingHandler ///< 처리기가 없어 기다린다(열쇠를 모르므로 같은 영역의 뒤 메시지가 모두 뒤에 선다)
+        };
+
+        /** @brief 처리기가 없는 신뢰 메시지를 어떻게 할지입니다. */
+        enum class MissingHandlerAction : uint8
+        {
+            Hold = 0, ///< 보류 줄에 세운다
+            Return    ///< NotMine 으로 돌려준다(부르는 쪽이 처리하지 못한 목록을 받는다)
+        };
+
         /** @brief 보류 중인 메시지 하나입니다. */
         struct HeldMessage
         {
@@ -190,7 +204,7 @@ namespace sw
             int64          _deadline{ 0 };
             int32          _connectionID{ 0 };
             NetChannelKind _channel{ NetChannelKind::ReliableOrdered };
-            uint8          _bMissingHandler{ SW_FALSE }; ///< 처리기가 없어 기다린다(열쇠를 모른다 — 같은 영역의 뒤 메시지가 모두 뒤에 선다)
+            HoldReason     _reason{ HoldReason::HoldKey };
             uint8          _rangeBase{ 0 };
         };
 
@@ -199,9 +213,9 @@ namespace sw
         /** @brief 연결 @p connectionIndex 의 줄에서 떼어 낸 @p listRetry 를 다시 줍니다. 아직이면 그 연결 줄에 다시 세웁니다. */
         void retryConnectionHeldMessages( INetPeers& peers, NetPeerRole role, int64 now, size_t connectionIndex, vector<HeldMessage>& listRetry );
         /** @brief 메시지 하나를 처리기에 주거나 보류합니다. NotMine 이면 처리기도 보류도 아닙니다. */
-        NetHandleResult deliverOrHold( INetPeers& peers, NetPeerRole role, const NetInboundMessage& message, const uint8* pData, bool bHoldMissingHandler );
+        NetHandleResult deliverOrHold( INetPeers& peers, NetPeerRole role, const NetInboundMessage& message, const uint8* pData, MissingHandlerAction missingHandler );
         /** @brief 보류 줄에 세웁니다. 줄이 찼으면 전하지 못한 것으로 끝냅니다. */
-        void holdMessage( INetPeers& peers, const NetInboundMessage& message, const uint8* pData, uint64 key, int64 holdMilliseconds, bool bMissingHandler );
+        void holdMessage( INetPeers& peers, const NetInboundMessage& message, const uint8* pData, uint64 key, int64 holdMilliseconds, HoldReason reason );
         /** @brief 같은 연결 · 영역에 처리기를 기다리는 앞 메시지가 있으면 true 입니다. */
         bool isBlockedByMissingHandler( int32 connectionID, uint8 rangeBase ) const;
         bool isBlockedByHeld( int32 connectionID, uint8 rangeBase, uint64 key ) const;
@@ -248,9 +262,9 @@ namespace sw
         void refuseWrongDirection( INetPeers& peers, int32 connectionID, uint8 kind, NetPeerRole role );
         /**
          * @brief 서버 — 이번 `poll` 에 연결 @p connectionID 가 보낸 종류 @p kind 를 하나 세고, 상한을 넘었으면 true 입니다.
-         * @details 처리기가 없는 종류의 신뢰 메시지(@p bReliable)는 보류되므로 `kMissingHandlerMaxPerPoll` 칸에 센다. 처리기가 없는 비신뢰 · 엔진 영역은 버려질 뿐이라 세지 않는다.
+         * @details 처리기가 없는 종류의 신뢰 채널(@p channel) 메시지는 보류되므로 `kMissingHandlerMaxPerPoll` 칸에 센다. 처리기가 없는 비신뢰 · 엔진 영역은 버려질 뿐이라 세지 않는다.
          */
-        bool countOverLimit( int32 connectionID, uint8 kind, bool bReliable );
+        bool countOverLimit( int32 connectionID, uint8 kind, NetChannelKind channel );
         /** @brief 상한을 넘은 메시지를 버립니다 — 비신뢰는 세고, 신뢰는 연결을 끊습니다. */
         void refuseOverLimit( INetPeers& peers, int32 connectionID, uint8 kind, NetChannelKind channel );
         /** @brief 들고 있는 상대 판과 이 쪽 판을 견주어 다른 연결을 끊습니다. 다르면 true 입니다. */

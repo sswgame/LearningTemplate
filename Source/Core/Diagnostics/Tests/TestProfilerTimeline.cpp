@@ -213,7 +213,7 @@ SW_TEST_CASE( ProfilerTimelineTest, NetFlowsAreKeptOnlyWhileATimelineRecords )
     sw::vector<sw::NetFlowEvent> listFlow;
     {
         sw::ProfilerTimeline timeline; // 꺼진 채로 — 흐름도 남지 않는다
-        sw::NetFlowLog::record( 0xAAAAull, 0x81, false );
+        sw::NetFlowLog::record( 0xAAAAull, 0x81, sw::NetFlowDirection::Send );
         sw::NetFlowLog::collect( 0, ~0ull, listFlow );
         for ( const sw::NetFlowEvent& flow : listFlow )
         {
@@ -225,10 +225,10 @@ SW_TEST_CASE( ProfilerTimelineTest, NetFlowsAreKeptOnlyWhileATimelineRecords )
     const uint64         beginNanos = static_cast<uint64>( sw::MonotonicClock::nowNanoseconds() );
     sw::ProfilerTimeline timeline;
     timeline.setRecording( true );
-    sw::NetFlowLog::record( 0xBBBBull, 0x81, false );
-    sw::NetFlowLog::record( 0xBBBBull, 0x81, true );
+    sw::NetFlowLog::record( 0xBBBBull, 0x81, sw::NetFlowDirection::Send );
+    sw::NetFlowLog::record( 0xBBBBull, 0x81, sw::NetFlowDirection::Receive );
     timeline.setRecording( false );
-    sw::NetFlowLog::record( 0xCCCCull, 0x82, false ); // 꺼진 뒤 — 남지 않는다
+    sw::NetFlowLog::record( 0xCCCCull, 0x82, sw::NetFlowDirection::Send ); // 꺼진 뒤 — 남지 않는다
 
     sw::NetFlowLog::collect( beginNanos, ~0ull, listFlow );
     uint32 sentCount     = 0;
@@ -242,7 +242,7 @@ SW_TEST_CASE( ProfilerTimelineTest, NetFlowsAreKeptOnlyWhileATimelineRecords )
         if ( flow._id != 0xBBBBull )
             continue;
         SW_EXPECT_EQUAL( static_cast<uint8>( 0x81 ), flow._kind );
-        ++( flow._bReceive ? receivedCount : sentCount );
+        ++( flow._direction == sw::NetFlowDirection::Receive ? receivedCount : sentCount );
     }
     SW_EXPECT_EQUAL( 1u, sentCount );
     SW_EXPECT_EQUAL( 1u, receivedCount );

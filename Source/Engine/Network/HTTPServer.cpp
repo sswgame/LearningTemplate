@@ -122,10 +122,10 @@ namespace sw
         return _transport.get() != nullptr ? _transport->getListenPort() : 0;
     }
 
-    void HTTPServer::onStreamOpened( StreamConnectionHandle handle, const NetAddress& remote, bool bAccepted )
+    void HTTPServer::onStreamOpened( StreamConnectionHandle handle, const NetAddress& remote, StreamOpenOrigin origin )
     {
         (void)remote;
-        if ( bAccepted == false )
+        if ( origin != StreamOpenOrigin::Accepted )
             return;
         ScopedLock<mutex> lock{ _mutex };
         unique_ptr<Peer>  peer = make_unique<Peer>();

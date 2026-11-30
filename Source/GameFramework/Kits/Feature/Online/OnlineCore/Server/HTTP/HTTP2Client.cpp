@@ -435,10 +435,10 @@ namespace sw
         return static_cast<int32>( _mapSession.size() );
     }
 
-    void HTTP2Client::onStreamOpened( StreamConnectionHandle handle, const NetAddress& remote, bool bAccepted )
+    void HTTP2Client::onStreamOpened( StreamConnectionHandle handle, const NetAddress& remote, StreamOpenOrigin origin )
     {
         (void)remote;
-        (void)bAccepted;
+        (void)origin;
         ScopedLock<mutex> lock{ _mutex };
         Session*          pSession = findByHandleLocked( handle );
         if ( pSession == nullptr )

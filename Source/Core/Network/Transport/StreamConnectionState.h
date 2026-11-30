@@ -52,7 +52,6 @@ namespace sw
             , _generation{ 1 }
             , _closeReason{ StreamCloseReason::None }
             , _phase{ StreamConnectionPhase::Free }
-            , _bAccepted{ SW_FALSE }
             , _bReceivePaused{ SW_FALSE }
             , _bShutdownSent{ SW_FALSE }
             , _bRemoteFinished{ SW_FALSE }
@@ -217,7 +216,7 @@ namespace sw
 
     protected:
         /** @brief 빈 슬롯을 새 연결로 엽니다. 플랫폼은 그 앞뒤에 소켓 칸을 채운다. */
-        void openStateLocked( const NetAddress& remote, bool bAccepted, StreamConnectionPhase phase, const StreamTransportConfig& settings )
+        void openStateLocked( const NetAddress& remote, StreamConnectionPhase phase, const StreamTransportConfig& settings )
         {
             _sendQueue.clear();
             _sendQueue.configure( settings._sendHighWatermarkBytes, settings._sendLowWatermarkBytes, settings._maxQueuedSendBytes );
@@ -226,7 +225,6 @@ namespace sw
             _deadlineNanoseconds    = _lastReceiveNanoseconds + IClock::secondsToNanoseconds( settings._connectTimeoutSeconds );
             _closeReason            = StreamCloseReason::None;
             _phase                  = phase;
-            _bAccepted              = bAccepted ? SW_TRUE : SW_FALSE;
             _bReceivePaused         = SW_FALSE;
             _bShutdownSent          = SW_FALSE;
             _bRemoteFinished        = SW_FALSE;
@@ -261,7 +259,6 @@ namespace sw
         uint32                _generation;
         StreamCloseReason     _closeReason;
         StreamConnectionPhase _phase;
-        uint8                 _bAccepted       : 1;
         uint8                 _bReceivePaused  : 1;
         uint8                 _bShutdownSent   : 1;
         uint8                 _bRemoteFinished : 1;

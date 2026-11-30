@@ -18,13 +18,13 @@
 
 namespace sw
 {
-    /** @brief 메시지 흐름 사건 하나 — 보낸 곳(`_bReceive` 거짓)과 받은 곳이 같은 `_id` 를 가집니다. */
+    /** @brief 메시지 흐름 사건 하나 — 보낸 곳과 받은 곳이 같은 `_id` 를 가집니다. */
     struct NetFlowEvent
     {
-        uint64 _nanos{ 0 }; ///< 단조 시계 나노초
-        uint64 _id{ 0 };
-        uint8  _kind{ 0 };         ///< 메시지 종류(첫 바이트)
-        bool   _bReceive{ false }; ///< 참이면 받은 곳(`f`), 거짓이면 보낸 곳(`s`)
+        uint64           _nanos{ 0 }; ///< 단조 시계 나노초
+        uint64           _id{ 0 };
+        uint8            _kind{ 0 }; ///< 메시지 종류(첫 바이트)
+        NetFlowDirection _direction{ NetFlowDirection::Send };
     };
 } // namespace sw
 
@@ -48,7 +48,7 @@ namespace sw
         static uint64 makeFlowID( uint64 connectionToken, bool bFromServer, NetChannelKind channel, uint64 wireIndex );
 
         /** @brief 사건 하나를 남깁니다(`NetEndpoint` 가 신뢰 순서 메시지를 큐에 넣을 때와 꺼낼 때). 기록하는 쪽이 없으면 원자 하나 읽고 돌아옵니다. */
-        static void record( uint64 id, uint8 kind, bool bReceive );
+        static void record( uint64 id, uint8 kind, NetFlowDirection direction );
 
         /** @brief [@p beginNanos, @p endNanos] 안의 사건을 시각 순으로 담습니다. 복사하는 동안 덮인 칸은 버립니다. */
         static void collect( uint64 beginNanos, uint64 endNanos, vector<NetFlowEvent>& outListFlow );

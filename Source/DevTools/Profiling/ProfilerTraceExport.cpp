@@ -597,7 +597,7 @@ namespace sw
                     writer.beginObject();
                     writer.key( "name" );
                     fixed_string<constant::buffer::kMax64> flowName;
-                    formatstring( flowName.data(), flowName.capacity(), "%#%#", flow._bReceive ? "recv " : "send ", makeHexText( flow._kind, 2 ) );
+                    formatstring( flowName.data(), flowName.capacity(), "%#%#", flow._direction == NetFlowDirection::Receive ? "recv " : "send ", makeHexText( flow._kind, 2 ) );
                     writer.valueString( flowName.view() );
                     writer.key( "cat" );
                     writer.valueString( "net" );
@@ -619,8 +619,8 @@ namespace sw
                     writer.key( "cat" );
                     writer.valueString( "net" );
                     writer.key( "ph" );
-                    writer.valueString( flow._bReceive ? "f" : "s" );
-                    if ( flow._bReceive )
+                    writer.valueString( flow._direction == NetFlowDirection::Receive ? "f" : "s" );
+                    if ( flow._direction == NetFlowDirection::Receive )
                     {
                         writer.key( "bp" );
                         writer.valueString( "e" );

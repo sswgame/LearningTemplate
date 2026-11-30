@@ -73,7 +73,7 @@ namespace sw
         atomic<int64>           _roundTripNanoseconds{ constant::invalid_index::kInt64 };
         atomic<int32>           _pendingBytes{ 0 };                      ///< 큐에 쌓였지만 아직 poll 가 넘기지 않은 본문 바이트.
         StreamCloseReason       _errorReason{ StreamCloseReason::None }; ///< 엔드포인트가 연결을 끊은 이유(ProtocolError, SendQueueOverflow, SecurityFailure). 전송이 알려 주는 이유보다 우선한다.
-        uint8                   _bAccepted{ SW_FALSE };
+        StreamOpenOrigin        _origin{ StreamOpenOrigin::Connected };
         atomic<bool>            _bOpenAnnounced{ false };      ///< 쓰기는 연결 잠금 안 — poll 의 핸드셰이크 시한이 잠금 없이 먼저 걸러 본다
         int64                   _streamOpenedNanoseconds{ 0 }; ///< 전송이 연 시각 — 이때부터 `_handshakeTimeoutSeconds` 안에 열림이 알려져야 한다
         uint8                   _bReceivePaused{ SW_FALSE };
@@ -103,7 +103,7 @@ namespace sw
         StreamCloseReason      _reason{ StreamCloseReason::None };
         StreamFrameKind        _frameKind{ StreamFrameKind::Message };
         EndpointEventKind      _kind{ EndpointEventKind::Opened };
-        uint8                  _bAccepted{ SW_FALSE };
+        StreamOpenOrigin       _origin{ StreamOpenOrigin::Connected };
     };
 } // namespace sw
 
@@ -202,13 +202,13 @@ namespace sw
 
     // ---- I/O 스레드 ----
 
-    void StreamMessageEndpoint::onStreamOpened( StreamConnectionHandle handle, const NetAddress& remote, bool bAccepted )
+    void StreamMessageEndpoint::onStreamOpened( StreamConnectionHandle handle, const NetAddress& remote, StreamOpenOrigin origin )
     {
         shared_ptr<Connection> connection    = make_shared<Connection>( _settings->_maxFrameBodySize );
         connection->_streamOpenedNanoseconds = MonotonicClock::nowNanoseconds();
         connection->_handle                  = handle;
         connection->_remote                  = remote;
-        connection->_bAccepted               = bAccepted ? SW_TRUE : SW_FALSE;
+        connection->_origin                  = origin;
         // 세션은 테이블에 넣기 전에 만든다. 테이블에서 찾은 다른 스레드의 보내기가 세션 없이 평문을 내보내지 않게 하기 위해서다.
         if ( _settings->_security._pTLSContext != nullptr )
             connection->_tlsSession = _settings->_security._pTLSContext->createSession();
@@ -236,7 +236,7 @@ namespace sw
     void StreamMessageEndpoint::announceOpenLocked( Connection& connection )
     {
         connection._bOpenAnnounced.store( true, std::memory_order_release );
-        pushEvent( Event{ connection._remote, connection._handle, 0, 0, StreamCloseReason::None, StreamFrameKind::Message, EndpointEventKind::Opened, connection._bAccepted },
+        pushEvent( Event{ connection._remote, connection._handle, 0, 0, StreamCloseReason::None, StreamFrameKind::Message, EndpointEventKind::Opened, connection._origin },
                    nullptr, 0 );
     }
 
@@ -348,7 +348,7 @@ namespace sw
                         frameBodySize = static_cast<int32>( connection._decompressScratch.size() );
                     }
                     connection._pendingBytes.fetch_add( frameBodySize, std::memory_order_relaxed );
-                    pushEvent( Event{ {}, connection._handle, 0, 0, StreamCloseReason::None, frame._kind, EndpointEventKind::Frame, SW_FALSE }, pFrameBody, frameBodySize );
+                    pushEvent( Event{ {}, connection._handle, 0, 0, StreamCloseReason::None, frame._kind, EndpointEventKind::Frame }, pFrameBody, frameBodySize );
                     connection._decompressScratch.wipe(); // 사건이 몸을 옮겼다(빈 버퍼면 할 일이 없다)
                     break;
                 }
@@ -378,7 +378,7 @@ namespace sw
             }
         }
         const StreamCloseReason finalReason = connection != nullptr && connection->_errorReason != StreamCloseReason::None ? connection->_errorReason : reason;
-        pushEvent( Event{ {}, handle, 0, 0, finalReason, StreamFrameKind::Message, EndpointEventKind::Closed, SW_FALSE }, nullptr, 0 );
+        pushEvent( Event{ {}, handle, 0, 0, finalReason, StreamFrameKind::Message, EndpointEventKind::Closed }, nullptr, 0 );
     }
 
     // ---- 아무 스레드 ----
@@ -499,7 +499,7 @@ namespace sw
                 case EndpointEventKind::Opened:
                 {
                     _mapLastPingTime[event._handle.packed()] = MonotonicClock::nowNanoseconds();
-                    listener.onEndpointOpened( event._handle, event._remote, event._bAccepted == SW_TRUE );
+                    listener.onEndpointOpened( event._handle, event._remote, event._origin );
                     break;
                 }
                 case EndpointEventKind::Frame:

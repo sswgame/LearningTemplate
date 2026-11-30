@@ -252,7 +252,7 @@ namespace sw
         }
         if ( channel == NetChannelKind::ReliableOrdered )
         {
-            recordFlow( channel, _orderedSentCount, pData, static_cast<size_t>( size ), false );
+            recordFlow( channel, _orderedSentCount, pData, static_cast<size_t>( size ), NetFlowDirection::Send );
             ++_orderedSentCount;
         }
         return true;
@@ -265,21 +265,21 @@ namespace sw
         _bFlowLocalServer = bLocalIsServer ? SW_TRUE : SW_FALSE;
     }
 
-    void NetConnection::recordFlow( NetChannelKind channel, uint64 wireIndex, const uint8* pData, size_t size, bool bReceive ) const
+    void NetConnection::recordFlow( NetChannelKind channel, uint64 wireIndex, const uint8* pData, size_t size, NetFlowDirection direction ) const
     {
 #if !defined( SW_SHIPPING )
         if ( _bFlowIdentity == SW_FALSE )
             return;
         // 보낸 쪽이 서버인가 — 보낼 때는 이쪽, 받을 때는 상대다.
-        const bool  bFromServer = ( _bFlowLocalServer != SW_FALSE ) != bReceive;
+        const bool  bFromServer = ( _bFlowLocalServer != SW_FALSE ) != ( direction == NetFlowDirection::Receive );
         const uint8 kind        = ( pData != nullptr && size > 0 ) ? pData[0] : static_cast<uint8>( 0 );
-        NetFlowLog::record( NetFlowLog::makeFlowID( _flowToken, bFromServer, channel, wireIndex ), kind, bReceive );
+        NetFlowLog::record( NetFlowLog::makeFlowID( _flowToken, bFromServer, channel, wireIndex ), kind, direction );
 #else
         (void)channel;
         (void)wireIndex;
         (void)pData;
         (void)size;
-        (void)bReceive;
+        (void)direction;
 #endif
     }
 
@@ -297,7 +297,7 @@ namespace sw
         queue._listMessage.pop_front();
         if ( channel == NetChannelKind::ReliableOrdered )
         {
-            recordFlow( channel, _orderedReceivedCount, outBuffer.data(), outBuffer.size(), true );
+            recordFlow( channel, _orderedReceivedCount, outBuffer.data(), outBuffer.size(), NetFlowDirection::Receive );
             ++_orderedReceivedCount;
         }
         return true;
@@ -314,7 +314,7 @@ namespace sw
         inoutBytes.insert( inoutBytes.end(), message.begin(), message.end() );
         if ( channel == NetChannelKind::ReliableOrdered )
         {
-            recordFlow( channel, _orderedReceivedCount, message.data(), message.size(), true );
+            recordFlow( channel, _orderedReceivedCount, message.data(), message.size(), NetFlowDirection::Receive );
             ++_orderedReceivedCount;
         }
         popIncoming( queue );
@@ -474,7 +474,7 @@ namespace sw
                     ++pMessage->_backoffShift;
             }
             else if ( pMessage->_channel == NetChannelKind::ReliableUnordered )
-                recordFlow( pMessage->_channel, messageID, pMessage->_buffer.data(), pMessage->_buffer.size(), false ); // 재전송은 같은 메시지라 처음만 찍는다
+                recordFlow( pMessage->_channel, messageID, pMessage->_buffer.data(), pMessage->_buffer.size(), NetFlowDirection::Send ); // 재전송은 같은 메시지라 처음만 찍는다
             pMessage->_lastSentTime                    = body._time;
             pMessage->_bResendNow                      = SW_FALSE;
             sent._arrReliableID[sent._reliableCount++] = messageID;
@@ -502,7 +502,7 @@ namespace sw
             const uint16         id      = static_cast<uint16>( stream._lastID + 1 );
             if ( body.tryWriteMessage( NetChannelKind::UnreliableSequenced, id, pending, false ) == false )
                 break;
-            recordFlow( NetChannelKind::UnreliableSequenced, NetConnectionInternal::makeWirePosition( body._sequence, body._written - 1 ), pending.data(), pending.size(), false );
+            recordFlow( NetChannelKind::UnreliableSequenced, NetConnectionInternal::makeWirePosition( body._sequence, body._written - 1 ), pending.data(), pending.size(), NetFlowDirection::Send );
             stream._lastID = id;
             ++sequencedWritten;
         }
@@ -521,7 +521,7 @@ namespace sw
             if ( body.tryWriteMessage( NetChannelKind::Unreliable, 0, front._buffer, false ) == false )
                 break;
             recordFlow( NetChannelKind::Unreliable, NetConnectionInternal::makeWirePosition( body._sequence, body._written - 1 ), front._buffer.data(), front._buffer.size(),
-                        false );
+                        NetFlowDirection::Send );
             if ( front._bNotified == SW_TRUE )
             {
                 sent._arrNotifiedTag[sent._notifiedCount]  = front._notificationTag;
@@ -632,7 +632,7 @@ namespace sw
                     return;
                 if ( message._channel == NetChannelKind::ReliableUnordered )
                 {
-                    recordFlow( message._channel, message._id, message._buffer.data(), message._buffer.size(), true );
+                    recordFlow( message._channel, message._id, message._buffer.data(), message._buffer.size(), NetFlowDirection::Receive );
                     pIncoming->_bDelivered = SW_TRUE;
                     pushIncoming( NetChannelKind::ReliableUnordered, message._buffer );
                     return;
@@ -659,13 +659,13 @@ namespace sw
                     pStream = &_listSequencedReceive.back();
                 }
                 pStream->_lastID = message._id;
-                recordFlow( message._channel, NetConnectionInternal::makeWirePosition( sequence, static_cast<int32>( position ) ), message._buffer.data(), message._buffer.size(), true );
+                recordFlow( message._channel, NetConnectionInternal::makeWirePosition( sequence, static_cast<int32>( position ) ), message._buffer.data(), message._buffer.size(), NetFlowDirection::Receive );
                 pushIncoming( NetChannelKind::UnreliableSequenced, message._buffer );
                 return;
             }
             case NetChannelKind::Unreliable:
             {
-                recordFlow( message._channel, NetConnectionInternal::makeWirePosition( sequence, static_cast<int32>( position ) ), message._buffer.data(), message._buffer.size(), true );
+                recordFlow( message._channel, NetConnectionInternal::makeWirePosition( sequence, static_cast<int32>( position ) ), message._buffer.data(), message._buffer.size(), NetFlowDirection::Receive );
                 pushIncoming( NetChannelKind::Unreliable, message._buffer );
                 return;
             }

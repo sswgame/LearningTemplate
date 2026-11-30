@@ -52,11 +52,11 @@ namespace
         vector<StreamCloseReason> _listClosedReason{};
         int32                     _openedCount{ 0 };
 
-        void onEndpointOpened( StreamConnectionHandle handle, const NetAddress& remote, bool bAccepted ) override
+        void onEndpointOpened( StreamConnectionHandle handle, const NetAddress& remote, StreamOpenOrigin origin ) override
         {
             (void)handle;
             (void)remote;
-            (void)bAccepted;
+            (void)origin;
             ++_openedCount;
         }
         void onEndpointFrame( StreamConnectionHandle handle, StreamFrameKind kind, const uint8* pBody, int32 bodySize ) override

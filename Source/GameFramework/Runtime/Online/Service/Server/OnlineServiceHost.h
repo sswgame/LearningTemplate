@@ -277,7 +277,7 @@ namespace sw
         int32  getConnectionCount() const { return static_cast<int32>( _mapConnection.size() ); }
 
         // IStreamEndpointListener 구현과 요청 처리 함수(`NetRequestFunction`)다. 호스트 `tick` 안에서 불린다.
-        void onEndpointOpened( StreamConnectionHandle handle, const NetAddress& remote, bool bAccepted ) override;
+        void onEndpointOpened( StreamConnectionHandle handle, const NetAddress& remote, StreamOpenOrigin origin ) override;
         void onEndpointFrame( StreamConnectionHandle handle, StreamFrameKind kind, const uint8* pBody, int32 bodySize ) override;
         void onEndpointClosed( StreamConnectionHandle handle, StreamCloseReason reason ) override;
         void onNetRequest( NetRequestServer& server, const NetRequestContext& context );

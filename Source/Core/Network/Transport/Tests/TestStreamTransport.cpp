@@ -23,12 +23,12 @@ namespace
     class StreamRecorder final : public IStreamHandler
     {
     public:
-        void onStreamOpened( StreamConnectionHandle handle, const NetAddress& remote, bool bAccepted ) override
+        void onStreamOpened( StreamConnectionHandle handle, const NetAddress& remote, StreamOpenOrigin origin ) override
         {
             ScopedLock<mutex> lock{ _mutex };
             (void)remote;
+            (void)origin;
             _listOpened.push_back( handle );
-            _bLastAccepted = bAccepted ? SW_TRUE : SW_FALSE;
         }
         void onStreamReceived( StreamConnectionHandle handle, const uint8* pData, int32 size ) override
         {
@@ -91,7 +91,6 @@ namespace
         vector<StreamCloseReason>      _listClosedReason;
         vector<uint8>                  _receivedBytes;
         int32                          _writableCount{ 0 };
-        uint8                          _bLastAccepted{ SW_FALSE };
     };
 
     /** @brief 서버 · 클라이언트 전송 한 쌍과 "조건이 설 때까지 돌리기" 입니다. */

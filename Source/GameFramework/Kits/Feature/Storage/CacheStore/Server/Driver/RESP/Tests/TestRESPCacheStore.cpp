@@ -65,10 +65,10 @@ namespace
 
         void send( StreamConnectionHandle handle, string_view text ) const { (void)_transport->send( handle, reinterpret_cast<const uint8*>( text.data() ), static_cast<int32>( text.size() ) ); }
 
-        void onStreamOpened( StreamConnectionHandle handle, const NetAddress& remote, bool bAccepted ) override
+        void onStreamOpened( StreamConnectionHandle handle, const NetAddress& remote, StreamOpenOrigin origin ) override
         {
             (void)remote;
-            (void)bAccepted;
+            (void)origin;
             unique_ptr<Peer> peer = make_unique<Peer>();
             peer->_handle         = handle;
             _listPeer.push_back( std::move( peer ) );
@@ -543,7 +543,7 @@ namespace
         {
         }
 
-        void onStreamOpened( StreamConnectionHandle handle, const NetAddress& /*remote*/, bool /*bAccepted*/ ) override { (void)_connection.handleOpened( *_transport, handle ); }
+        void onStreamOpened( StreamConnectionHandle handle, const NetAddress& /*remote*/, StreamOpenOrigin /*origin*/ ) override { (void)_connection.handleOpened( *_transport, handle ); }
         void onStreamReceived( StreamConnectionHandle handle, const uint8* pData, int32 size ) override { (void)_connection.handleReceived( *_transport, handle, pData, size ); }
         void onStreamClosed( StreamConnectionHandle handle, StreamCloseReason reason ) override { (void)_connection.handleClosed( handle, reason ); }
     };

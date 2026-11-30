@@ -82,10 +82,10 @@ namespace
             return _listUnknown;
         }
 
-        void onStreamOpened( StreamConnectionHandle handle, const NetAddress& remote, bool bAccepted ) override
+        void onStreamOpened( StreamConnectionHandle handle, const NetAddress& remote, StreamOpenOrigin origin ) override
         {
             (void)remote;
-            (void)bAccepted;
+            (void)origin;
             ScopedLock<mutex> lock{ _mutex };
             _mapPeer[handle.packed()] = make_unique<Peer>();
         }

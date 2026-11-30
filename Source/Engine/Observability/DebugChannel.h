@@ -62,7 +62,7 @@ namespace sw
         uint32 poll();
 
         // IStreamHandler — I/O 스레드
-        void onStreamOpened( StreamConnectionHandle handle, const NetAddress& remote, bool bAccepted ) override;
+        void onStreamOpened( StreamConnectionHandle handle, const NetAddress& remote, StreamOpenOrigin origin ) override;
         void onStreamReceived( StreamConnectionHandle handle, const uint8* pData, int32 size ) override;
         void onStreamClosed( StreamConnectionHandle handle, StreamCloseReason reason ) override;
 
@@ -115,7 +115,7 @@ namespace sw
         [[nodiscard]] bool request( string_view commandLine, int32 timeoutMilli, string& outBody );
 
         // IStreamHandler — I/O 스레드
-        void onStreamOpened( StreamConnectionHandle handle, const NetAddress& remote, bool bAccepted ) override;
+        void onStreamOpened( StreamConnectionHandle handle, const NetAddress& remote, StreamOpenOrigin origin ) override;
         void onStreamReceived( StreamConnectionHandle handle, const uint8* pData, int32 size ) override;
         void onStreamClosed( StreamConnectionHandle handle, StreamCloseReason reason ) override;
 

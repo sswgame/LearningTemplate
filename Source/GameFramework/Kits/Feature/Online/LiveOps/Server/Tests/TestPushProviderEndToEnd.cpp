@@ -90,10 +90,10 @@ namespace
         uint16        getPort() const { return _transport->getListenPort(); }
         const string& getTrustFile() const { return _trustFile; }
 
-        void onStreamOpened( StreamConnectionHandle handle, const NetAddress& remote, bool bAccepted ) override
+        void onStreamOpened( StreamConnectionHandle handle, const NetAddress& remote, StreamOpenOrigin origin ) override
         {
             (void)remote;
-            (void)bAccepted;
+            (void)origin;
             unique_ptr<Peer> peer = make_unique<Peer>();
             peer->_link           = StreamPeer::open( handle, _tlsContext.get() );
             SW_REQUIRE_TRUE( peer->_link != nullptr );
