@@ -2,7 +2,7 @@
 
 #include "GameFramework/Runtime/Gameplay/Gimmick/Loot/ItemBoxComponent.h"
 
-#include "Core/Hash/HashUtil.h"
+#include "Core/Hash/RandomMix.h"
 
 #include "Engine/Object/GameObject/GameObject.h"
 #include "Engine/Object/GameObject/Tick/TickContext.h"
@@ -74,7 +74,7 @@ namespace sw
         if ( bCannotOpen )
             return hashed_string{};
         // 시드와 연 횟수로 뽑는다. 같은 순서로 열면 같은 것이 나온다.
-        GameRandom            random( HashUtil::hashCoord( _openCount, 0, _seed ) );
+        GameRandom            random( RandomMix::hashCoord( _openCount, 0, _seed ) );
         const optional<int32> index = random.pickWeightedIndex( _listChoice, ItemBoxComponentInternal::ChoiceWeight{} );
         if ( index.has_value() == false )
         {

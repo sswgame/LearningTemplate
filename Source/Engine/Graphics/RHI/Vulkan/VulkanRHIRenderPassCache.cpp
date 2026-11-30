@@ -3,7 +3,7 @@
 #include "Engine/Graphics/RHI/Vulkan/VulkanRHIRenderPassCache.h"
 
 #include "Core/Foundation/PlatformOSHeaders.h"
-#include "Core/Hash/HashUtil.h"
+#include "Core/Hash/RandomMix.h"
 
 #include "Engine/Graphics/RHI/Vulkan/VulkanRHIUtil.h"
 
@@ -50,16 +50,16 @@ namespace sw
     size_t VulkanRHIRenderPassCache::CompositeKeyHash::operator()( const CompositeKey& key ) const
     {
         size_t hash = static_cast<size_t>( key._depth.getPacked() ) * 1315423911u;
-        hash ^= static_cast<size_t>( key._colorCount ) + HashUtil::kGoldenRatio32;
-        hash ^= static_cast<size_t>( key._depthLoadOp ) + HashUtil::kGoldenRatio32;
-        hash ^= ( static_cast<size_t>( key._depthStoreOp ) << 3 ) + HashUtil::kGoldenRatio32;
+        hash ^= static_cast<size_t>( key._colorCount ) + RandomMix::kGoldenRatio32;
+        hash ^= static_cast<size_t>( key._depthLoadOp ) + RandomMix::kGoldenRatio32;
+        hash ^= ( static_cast<size_t>( key._depthStoreOp ) << 3 ) + RandomMix::kGoldenRatio32;
         hash ^= static_cast<size_t>( key._depthSlice ) * 2654435761u;
-        hash ^= static_cast<size_t>( key._depthMip ) + HashUtil::kGoldenRatio32; // 밉은 같음 비교가 가른다 — 해시는 퍼뜨리기만 한다
+        hash ^= static_cast<size_t>( key._depthMip ) + RandomMix::kGoldenRatio32; // 밉은 같음 비교가 가른다 — 해시는 퍼뜨리기만 한다
         for ( uint32 colorIndex = 0; colorIndex < key._colorCount; ++colorIndex )
         {
-            hash ^= static_cast<size_t>( key._arrColor[colorIndex].getPacked() ) + HashUtil::kGoldenRatio32 + ( hash << 6 ) + ( hash >> 2 );
-            hash ^= static_cast<size_t>( key._arrColorLoadOp[colorIndex] ) + HashUtil::kGoldenRatio32;
-            hash ^= ( static_cast<size_t>( key._arrColorStoreOp[colorIndex] ) << 3 ) + HashUtil::kGoldenRatio32;
+            hash ^= static_cast<size_t>( key._arrColor[colorIndex].getPacked() ) + RandomMix::kGoldenRatio32 + ( hash << 6 ) + ( hash >> 2 );
+            hash ^= static_cast<size_t>( key._arrColorLoadOp[colorIndex] ) + RandomMix::kGoldenRatio32;
+            hash ^= ( static_cast<size_t>( key._arrColorStoreOp[colorIndex] ) << 3 ) + RandomMix::kGoldenRatio32;
             hash ^= static_cast<size_t>( key._arrColorSlice[colorIndex] ) * 2246822519u;
         }
         return hash;
@@ -80,10 +80,10 @@ namespace sw
     size_t VulkanRHIRenderPassCache::PipelineKeyHash::operator()( const PipelineKey& key ) const
     {
         size_t hash = static_cast<size_t>( key._depthFormat ) * 1315423911u;
-        hash ^= static_cast<size_t>( key._colorCount ) + HashUtil::kGoldenRatio32;
+        hash ^= static_cast<size_t>( key._colorCount ) + RandomMix::kGoldenRatio32;
         for ( uint32 colorIndex = 0; colorIndex < key._colorCount; ++colorIndex )
         {
-            hash ^= static_cast<size_t>( key._arrColorFormat[colorIndex] ) + HashUtil::kGoldenRatio32 + ( hash << 6 ) + ( hash >> 2 );
+            hash ^= static_cast<size_t>( key._arrColorFormat[colorIndex] ) + RandomMix::kGoldenRatio32 + ( hash << 6 ) + ( hash >> 2 );
         }
         return hash;
     }

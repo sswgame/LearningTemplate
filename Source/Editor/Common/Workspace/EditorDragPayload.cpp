@@ -5,7 +5,7 @@
 #include "Core/Container/EnumArray.h"
 #include "Core/Container/unordered_map.h"
 #include "Core/File/PathText.h"
-#include "Core/Hash/HashUtil.h"
+#include "Core/Hash/StableHash.h"
 
 #include "Editor/Common/Workspace/Layout/EditorStateSubsystem.h"
 

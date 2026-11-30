@@ -5,7 +5,7 @@
 #include "Core/Diagnostics/CallStackCapture.h"
 #include "Core/File/FileUtil.h"
 #include "Core/File/ProcessRoots.h"
-#include "Core/Hash/HashUtil.h"
+#include "Core/Hash/RandomMix.h"
 #include "Core/Module/DynamicLibrary.h"
 #include "Core/String/StringBuilder.h"
 #include "Core/String/StringUtil.h"
@@ -109,7 +109,7 @@ namespace sw
         uint64 hash{ 0 };
         for ( uint32 frameIndex = 0; frameIndex < outStack._frameCount; ++frameIndex )
         {
-            hash ^= reinterpret_cast<uint64>( outStack._arrFrame[frameIndex] ) + HashUtil::kGoldenRatio32 + ( hash << 6 ) + ( hash >> 2 );
+            hash ^= reinterpret_cast<uint64>( outStack._arrFrame[frameIndex] ) + RandomMix::kGoldenRatio32 + ( hash << 6 ) + ( hash >> 2 );
         }
         outStack._hash = hash;
     }

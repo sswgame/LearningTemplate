@@ -3,12 +3,11 @@
 #include "GameFramework/Kits/Feature/Network/NetLockstep/RollbackSession.h"
 
 #include "Core/Foundation/Constants.h"
+#include "Core/Hash/StableHasher.h"
 #include "Core/Math/MathUtil.h"
 #include "Core/Network/Connection/NetEndpoint.h"
 #include "Core/Network/Message/NetSendBudget.h"
 #include "Core/Serialization/BitWriter.h"
-
-#include "Engine/Foundation/StateHashBuilder.h"
 
 #include "GameFramework/Kits/Feature/Network/NetLockstep/LockstepSession.h"
 #include "GameFramework/Runtime/Foundation/GameData/ConfigRangeUtil.h"
@@ -104,7 +103,7 @@ namespace sw
         const FrameRecord* pRecord = _pGame != nullptr && frame >= 0 && frame < _frame ? _listRecord.find( static_cast<uint32>( frame ) ) : nullptr;
         if ( pRecord == nullptr || pRecord->_listState.empty() )
             return false;
-        StateHashBuilder builder;
+        StableHasher builder;
         builder.addBytes( pRecord->_listState.data(), pRecord->_listState.size() );
         outSample = StateHashSample{ static_cast<uint64>( frame ), builder.getHash() };
         return true;

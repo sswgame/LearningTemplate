@@ -24,7 +24,7 @@
 #include "Core/Event/EventBuffer.h"
 #include "Core/Foundation/Macros.h"
 #include "Core/Foundation/TypeAliases.h"
-#include "Core/Hash/HashUtil.h"
+#include "Core/Hash/LocalHash.h"
 #include "Core/Registry/RegistrationList.h"
 #include "Core/String/Name/hashed_string.h"
 #include "Core/Time/TimePoint.h"
@@ -223,7 +223,7 @@ namespace sw
             uint64                        _requestID{ 0 };
 
             bool   operator==( const ProviderRequestKey& other ) const { return _pProvider == other._pProvider && _requestID == other._requestID; }
-            uint64 computeHash() const { return HashUtil::makeHash( _pProvider, _requestID ); }
+            uint64 computeHash() const { return LocalHash::make( _pProvider, _requestID ); }
         };
 
         /**

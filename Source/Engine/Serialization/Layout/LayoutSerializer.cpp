@@ -4,7 +4,7 @@
 
 #include "Core/Algorithm/VectorUtil.h"
 #include "Core/Container/DynamicBitset.h"
-#include "Core/Hash/HashUtil.h"
+#include "Core/Hash/StableHash.h"
 #include "Core/Log/Logger.h"
 #include "Core/Math/BitUtil.h"
 #include "Core/Math/MathUtil.h"
@@ -840,7 +840,7 @@ namespace sw
 
     uint64 LayoutSerializer::computeSchemaHash( const uint32 version, const string_view canonical, const std::initializer_list<uint64> listNestedHash )
     {
-        uint64 hash = HashUtil::kFNVOffset64;
+        uint64 hash = StableHash::kSeed64;
         hash        = LayoutSerializerInternal::appendHashInteger( hash, version );
         hash        = HashUtil::appendBytes64( hash, canonical.data(), canonical.size() );
         for ( const uint64 nestedHash : listNestedHash )

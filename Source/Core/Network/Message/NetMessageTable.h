@@ -16,7 +16,7 @@
  */
 #pragma once
 #include "Core/Foundation/TypeAliases.h"
-#include "Core/Hash/HashUtil.h"
+#include "Core/Hash/StableHash.h"
 #include "Core/Network/Message/INetMessageHandler.h"
 #include "Core/Network/Message/NetMessageWriter.h"
 #include "Core/Network/NetConnectionState.h"
@@ -209,9 +209,11 @@ namespace sw
         static uint32 computeWireVersion()
         {
             static_assert( hasUniqueOffsets(), "two messages of a table share a kind" );
-            uint32 hash = HashUtil::fnvStepUint32( HashUtil::kFNVOffset32, RangeBase );
-            ( ( hash = HashUtil::fnvStepUint32( HashUtil::fnvStepUint32( HashUtil::fnvStepUint32( HashUtil::fnvStepUint32( hash, TMessage::kOffset ), static_cast<uint32>( TMessage::kDirection ) ), static_cast<uint32>( TMessage::kChannel ) ),
-                                                TMessage::getBodyRevision() ) ),
+            uint32 hash = StableHash::value<uint32>( static_cast<uint32>( RangeBase ) );
+            ( ( hash = StableHash::value<uint32>(
+                    TMessage::getBodyRevision(),
+                    StableHash::value<uint32>( static_cast<uint32>( TMessage::kChannel ),
+                                               StableHash::value<uint32>( static_cast<uint32>( TMessage::kDirection ), StableHash::value<uint32>( static_cast<uint32>( TMessage::kOffset ), hash ) ) ) ) ),
               ... );
             return hash;
         }
@@ -250,7 +252,7 @@ namespace sw
         static constexpr bool kWorldScoped = true;
 
         /** @brief 세대 바이트가 있는 선 형식이라 같은 메시지의 보통 표와 판이 다르다. */
-        static uint32 computeWireVersion() { return HashUtil::fnvStep32( NetMessageTable<RangeBase, TMessage...>::computeWireVersion(), 1u ); }
+        static uint32 computeWireVersion() { return StableHash::value<uint32>( uint8{ 1 }, NetMessageTable<RangeBase, TMessage...>::computeWireVersion() ); }
     };
 
     /**

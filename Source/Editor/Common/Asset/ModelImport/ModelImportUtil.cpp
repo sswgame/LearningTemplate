@@ -7,7 +7,7 @@
 #include "Editor/Common/Asset/ModelImport/ModelImportUtil.h"
 
 #include "Core/File/FileUtil.h"
-#include "Core/Hash/HashUtil.h"
+#include "Core/Hash/StableHash.h"
 #include "Core/Log/Logger.h"
 #include "Core/Memory/Memory.h"
 #include "Core/String/StringBuilder.h"

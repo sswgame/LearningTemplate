@@ -4,7 +4,7 @@
 
 #include "Core/Algorithm/VectorUtil.h"
 #include "Core/Container/unordered_map.h"
-#include "Core/Hash/HashUtil.h"
+#include "Core/Hash/StableHash.h"
 
 #include "Engine/Object/GameObject/GameObject.h"
 #include "Engine/Object/GameObject/GameObjectManager.h"

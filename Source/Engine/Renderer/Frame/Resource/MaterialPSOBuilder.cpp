@@ -3,7 +3,8 @@
 #include "Engine/Renderer/Frame/Resource/MaterialPSOBuilder.h"
 
 #include "Core/Concurrency/ScopedLock.h"
-#include "Core/Hash/HashUtil.h"
+#include "Core/Hash/LocalHash.h"
+#include "Core/Hash/RandomMix.h"
 
 #include "Engine/Foundation/EngineThreadAccess.h"
 #include "Engine/Foundation/FrameTimeBudget.h"
@@ -14,7 +15,7 @@ namespace sw
     size_t MaterialPSOKeyHash::operator()( const MaterialPSOKey& key ) const noexcept
     {
         const uint64 axes = ( static_cast<uint64>( key._viewMode ) << 16 ) | ( static_cast<uint64>( key._vertexFormat ) << 8 ) | key._bReverseCulling;
-        return static_cast<size_t>( HashUtil::combine( HashUtil::combine( key._passPSO.getPacked() * HashUtil::kGoldenRatio64, key._permutationHash ), axes ) );
+        return static_cast<size_t>( LocalHash::combine( LocalHash::combine( key._passPSO.getPacked() * RandomMix::kGoldenRatio64, key._permutationHash ), axes ) );
     }
 
     MaterialPSOBuilder::~MaterialPSOBuilder()

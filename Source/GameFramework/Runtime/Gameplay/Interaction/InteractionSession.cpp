@@ -2,7 +2,7 @@
 
 #include "GameFramework/Runtime/Gameplay/Interaction/InteractionSession.h"
 
-#include "Core/Hash/HashUtil.h"
+#include "Core/Hash/RandomMix.h"
 #include "Core/Math/MathUtil.h"
 
 #include "GameFramework/Runtime/Foundation/GameData/DepletingValue.h"
@@ -72,7 +72,7 @@ namespace sw
             }
             case InteractionInputMode::Reaction:
             {
-                GameRandom random( HashUtil::hashCoord( static_cast<int32>( _beginCount ), _stepIndex, _actorID ) );
+                GameRandom random( RandomMix::hashCoord( static_cast<int32>( _beginCount ), _stepIndex, _actorID ) );
                 _reactionTime     = 0.0f;
                 _reactionOpenTime = random.nextRange( step._delayMin, step._delayMax );
                 break;

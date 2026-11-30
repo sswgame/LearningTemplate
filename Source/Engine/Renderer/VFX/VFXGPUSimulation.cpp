@@ -2,7 +2,7 @@
 
 #include "Engine/Renderer/VFX/VFXGPUSimulation.h"
 
-#include "Core/Hash/HashUtil.h"
+#include "Core/Hash/RandomMix.h"
 #include "Core/Log/LogOnce.h"
 #include "Core/Log/Logger.h"
 #include "Core/Math/BitUtil.h"
@@ -585,7 +585,7 @@ namespace sw
         state._doneStepCount += state._clock.skipExpiredSteps( state._doneStepCount, request._stepCount, stepTime );
         const uint64 behind         = request._stepCount > state._doneStepCount ? request._stepCount - state._doneStepCount : 0u;
         const uint32 steps          = behind < SW_VFX_MAX_STEPS_PER_DISPATCH ? static_cast<uint32>( behind ) : SW_VFX_MAX_STEPS_PER_DISPATCH;
-        const uint64 baseSeed       = HashUtil::mix64( request._seed );
+        const uint64 baseSeed       = RandomMix::mix64( request._seed );
         const uint32 collisionFlags = Internal::computeCollisionFlags( def._collision );
         const bool   bDepthReady    = collisionFlags != 0u && depth._texture != nullptr && depth._uav != kInvalidDescriptorIndex;
         const uint32 flags          = ( state._bNeedsReset ? SW_VFX_FLAG_RESET : 0u ) | ( bRibbon ? SW_VFX_FLAG_RIBBON : 0u ) | collisionFlags |
@@ -595,10 +595,10 @@ namespace sw
         // 머리 행(0 ~ 첫 단계 앞)은 셰이더가 읽는 행 번호로 쓴다. 비워 둔 커브 행 셋은 키를 붙인 뒤 채운다.
         _listParamWord.resize( first + static_cast<size_t>( SW_VFX_PARAM_ROW_FIRST_STEP ) * Internal::kWordsPerRow, 0u );
         Internal::setRow( _listParamWord, first, SW_VFX_PARAM_ROW_HEADER, def._maxParticles, steps, flags, SW_VFX_PARTICLE_VERTEX_COUNT );
-        Internal::setRow( _listParamWord, first, SW_VFX_PARAM_ROW_SEED, Internal::lowWord( baseSeed ), Internal::highWord( baseSeed ), Internal::lowWord( HashUtil::kGoldenRatio64 ),
-                          Internal::highWord( HashUtil::kGoldenRatio64 ) );
-        Internal::setRow( _listParamWord, first, SW_VFX_PARAM_ROW_MIXER, Internal::lowWord( HashUtil::kSplitMixMultiplier0 ), Internal::highWord( HashUtil::kSplitMixMultiplier0 ),
-                          Internal::lowWord( HashUtil::kSplitMixMultiplier1 ), Internal::highWord( HashUtil::kSplitMixMultiplier1 ) );
+        Internal::setRow( _listParamWord, first, SW_VFX_PARAM_ROW_SEED, Internal::lowWord( baseSeed ), Internal::highWord( baseSeed ), Internal::lowWord( RandomMix::kGoldenRatio64 ),
+                          Internal::highWord( RandomMix::kGoldenRatio64 ) );
+        Internal::setRow( _listParamWord, first, SW_VFX_PARAM_ROW_MIXER, Internal::lowWord( RandomMix::kSplitMixMultiplier0 ), Internal::highWord( RandomMix::kSplitMixMultiplier0 ),
+                          Internal::lowWord( RandomMix::kSplitMixMultiplier1 ), Internal::highWord( RandomMix::kSplitMixMultiplier1 ) );
         Internal::setRow( _listParamWord, first, SW_VFX_PARAM_ROW_VELOCITY_MIN, BitUtil::floatToBits( def._velocityMin._x ), BitUtil::floatToBits( def._velocityMin._y ),
                           BitUtil::floatToBits( def._velocityMin._z ), BitUtil::floatToBits( def._lifetimeMin ) );
         Internal::setRow( _listParamWord, first, SW_VFX_PARAM_ROW_VELOCITY_MAX, BitUtil::floatToBits( def._velocityMax._x ), BitUtil::floatToBits( def._velocityMax._y ),

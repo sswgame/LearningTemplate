@@ -2,7 +2,7 @@
 
 #include "Engine/Localization/LocalizationBinaryTable.h"
 
-#include "Core/Hash/HashUtil.h"
+#include "Core/Hash/StableHash.h"
 #include "Core/Serialization/ByteOrderCodec.h"
 #include "Core/Serialization/ByteReader.h"
 #include "Core/String/StringUtil.h"

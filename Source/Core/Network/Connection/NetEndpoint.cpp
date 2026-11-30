@@ -5,7 +5,7 @@
 #include "Core/Algorithm/VectorUtil.h"
 #include "Core/Concurrency/thread.h"
 #include "Core/Foundation/Constants.h"
-#include "Core/Hash/HashUtil.h"
+#include "Core/Hash/StableHash.h"
 #include "Core/Log/ScopedDeferredLog.h"
 #include "Core/Math/MathUtil.h"
 #include "Core/Network/Connection/NetConnection.h"
@@ -252,7 +252,7 @@ namespace sw
     uint32 NetEndpoint::computePacketChecksum( uint32 headerID, const uint8* pBody, int32 size )
     {
         // FNV-1a 32비트. 헤더 값(프로토콜 ID)을 먼저 섞으므로, 다른 게임이나 버전의 패킷은 체크섬부터 맞지 않는다.
-        const uint32 hash = HashUtil::fnvStepUint32( HashUtil::kFNVOffset32, headerID );
+        const uint32 hash = HashUtil::fnvStepUint32( StableHash::kSeed32, headerID );
         return HashUtil::appendBytes32( hash, pBody, size > 0 ? static_cast<size_t>( size ) : 0 );
     }
 

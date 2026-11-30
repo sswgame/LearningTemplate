@@ -10,7 +10,7 @@
 #include "Core/File/FileUtil.h"
 #include "Core/File/FileWritePolicy.h"
 #include "Core/File/ProcessRoots.h"
-#include "Core/Hash/HashUtil.h"
+#include "Core/Hash/LocalHash.h"
 #include "Core/Log/Logger.h"
 #include "Core/Memory/Memory.h"
 #include "Core/String/StringUtil.h"

@@ -3,7 +3,7 @@
 #include "Engine/Navigation/NavMeshGeometry.h"
 
 #include "Core/Algorithm/VectorUtil.h"
-#include "Core/Hash/HashUtil.h"
+#include "Core/Hash/StableHash.h"
 #include "Core/Math/MathUtil.h"
 #include "Core/String/StringUtil.h"
 
@@ -408,7 +408,7 @@ namespace sw
     {
         const auto overlapsRegionXZ = [&region]( const float3& boxMin, const float3& boxMax )
         { return boxMin._x <= region._max._x && boxMax._x >= region._min._x && boxMin._z <= region._max._z && boxMax._z >= region._min._z; };
-        uint64         hash = HashUtil::kFNVOffset64;
+        uint64         hash = StableHash::kSeed64;
         vector<uint32> listTriangle;
         collectTriangles( float2{ region._min._x, region._min._z }, float2{ region._max._x, region._max._z }, listTriangle );
         for ( const uint32 triangleIndex : listTriangle )
@@ -420,7 +420,7 @@ namespace sw
             const float3  boxMax{ MathUtil::max( point0._x, MathUtil::max( point1._x, point2._x ) ), 0.0f, MathUtil::max( point0._z, MathUtil::max( point1._z, point2._z ) ) };
             if ( overlapsRegionXZ( boxMin, boxMax ) == false )
                 continue;
-            uint64 triangleHash = HashUtil::kFNVOffset64;
+            uint64 triangleHash = StableHash::kSeed64;
             triangleHash        = NavMeshGeometryInternal::appendPoints( triangleHash, &point0, 1 );
             triangleHash        = NavMeshGeometryInternal::appendPoints( triangleHash, &point1, 1 );
             triangleHash        = NavMeshGeometryInternal::appendPoints( triangleHash, &point2, 1 );
@@ -432,7 +432,7 @@ namespace sw
             const AABB bounds = volume.computeBounds();
             if ( overlapsRegionXZ( bounds._min, bounds._max ) == false )
                 continue;
-            uint64 volumeHash = HashUtil::kFNVOffset64;
+            uint64 volumeHash = StableHash::kSeed64;
             volumeHash        = NavMeshGeometryInternal::appendPoints( volumeHash, volume._listPoint.data(), volume._listPoint.size() );
             volumeHash        = HashUtil::appendValue64( volumeHash, volume._minY );
             volumeHash        = HashUtil::appendValue64( volumeHash, volume._maxY );
@@ -444,7 +444,7 @@ namespace sw
             const AABB bounds = link.computeBounds();
             if ( overlapsRegionXZ( bounds._min, bounds._max ) == false )
                 continue;
-            uint64 linkHash = HashUtil::kFNVOffset64;
+            uint64 linkHash = StableHash::kSeed64;
             linkHash        = NavMeshGeometryInternal::appendPoints( linkHash, &link._start, 1 );
             linkHash        = NavMeshGeometryInternal::appendPoints( linkHash, &link._end, 1 );
             linkHash        = HashUtil::appendValue64( linkHash, link._radius );
@@ -453,12 +453,12 @@ namespace sw
             linkHash        = HashUtil::appendValue64( linkHash, link._bBidirectional );
             hash += linkHash;
         }
-        return hash != 0 ? hash : HashUtil::kFNVOffset64;
+        return hash != 0 ? hash : StableHash::kSeed64;
     }
 
     uint64 NavMeshGeometry::computeHash() const
     {
-        uint64 hash = HashUtil::kFNVOffset64;
+        uint64 hash = StableHash::kSeed64;
         hash        = NavMeshGeometryInternal::appendPoints( hash, _listVertex.data(), _listVertex.size() );
         hash        = HashUtil::appendBytes64( hash, _listIndex.data(), _listIndex.size() * sizeof( uint32 ) );
         hash        = HashUtil::appendBytes64( hash, _listTriangleArea.data(), _listTriangleArea.size() );

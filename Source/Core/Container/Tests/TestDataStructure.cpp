@@ -19,7 +19,8 @@
 #include "Core/Container/unordered_map.h"
 #include "Core/Container/unordered_set.h"
 #include "Core/Container/vector.h"
-#include "Core/Hash/HashUtil.h"
+#include "Core/Hash/LocalHash.h"
+#include "Core/Hash/RandomMix.h"
 #include "Core/TestFramework/ScopedAllocationCount.h"
 #include "Core/TestFramework/ScopedAssertCapture.h"
 #include "Core/TestFramework/TestCaseRegistration.h"
@@ -1172,7 +1173,7 @@ SW_TEST_CASE( DataStructureTest, DynamicBitsetBlockOperationsMatchBitModel )
             sw::DynamicBitset bitsetB( bitCount );
             for ( uint32 bitIndex = 0; bitIndex < bitCount; ++bitIndex )
             {
-                seed            = sw::HashUtil::mix64( seed + sw::HashUtil::kGoldenRatio64 );
+                seed            = sw::RandomMix::mix64( seed + sw::RandomMix::kGoldenRatio64 );
                 listA[bitIndex] = static_cast<uint8>( seed & 1 );
                 listB[bitIndex] = static_cast<uint8>( ( seed >> 1 ) & 1 );
                 bitsetA.set( bitIndex, listA[bitIndex] != 0 );
@@ -1392,8 +1393,8 @@ SW_TEST_CASE( DataStructureTest, HashMapOddReserveGrowAndEraseStaysConsistent )
 {
     auto mixKey = []( uint64 value )
     {
-        value += sw::HashUtil::kGoldenRatio64;
-        return sw::HashUtil::mix64( value );
+        value += sw::RandomMix::kGoldenRatio64;
+        return sw::RandomMix::mix64( value );
     };
     constexpr uint64 kCount = 5000;
 
@@ -1453,8 +1454,8 @@ SW_TEST_CASE( DataStructureTest, HashMapShrinkToFitKeepsKeysAndReleasesWhenEmpty
 {
     auto mixKey = []( uint64 value )
     {
-        value += sw::HashUtil::kGoldenRatio64;
-        return sw::HashUtil::mix64( value );
+        value += sw::RandomMix::kGoldenRatio64;
+        return sw::RandomMix::mix64( value );
     };
     constexpr uint64 kCount = 3000;
 

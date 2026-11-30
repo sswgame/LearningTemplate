@@ -2,13 +2,13 @@
 #include "pch.h"
 
 #include "Core/Algorithm/VectorUtil.h"
+#include "Core/Hash/StableHasher.h"
 #include "Core/Math/BitUtil.h"
 #include "Core/Math/VectorMath.h"
 #include "Core/TestFramework/TestCaseRegistration.h"
 
 #include "Engine/Foundation/EngineSubsystems.h"
 #include "Engine/Foundation/GameObjectHandle.h"
-#include "Engine/Foundation/StateHashBuilder.h"
 #include "Engine/Object/Component/SceneComponent.h"
 #include "Engine/Object/Component/Tests/StateHashTestComponent.h"
 #include "Engine/Object/GameObject/GameObject.h"
@@ -43,32 +43,32 @@ namespace
  */
 SW_TEST_CASE( SceneStateHashTest, BuilderNormalizesSignedZeroAndNan )
 {
-    StateHashBuilder positiveZero;
-    positiveZero.addFloat( 0.0f );
-    StateHashBuilder negativeZero;
-    negativeZero.addFloat( -0.0f );
+    StableHasher positiveZero;
+    positiveZero.addValue( 0.0f );
+    StableHasher negativeZero;
+    negativeZero.addValue( -0.0f );
     SW_EXPECT_EQUAL( positiveZero.getHash(), negativeZero.getHash() );
 
-    StateHashBuilder quietNan;
-    quietNan.addFloat( std::numeric_limits<float32>::quiet_NaN() );
-    StateHashBuilder payloadNan;
-    payloadNan.addFloat( BitUtil::bitsToFloat( 0xFFC12345u ) );
+    StableHasher quietNan;
+    quietNan.addValue( std::numeric_limits<float32>::quiet_NaN() );
+    StableHasher payloadNan;
+    payloadNan.addValue( BitUtil::bitsToFloat( 0xFFC12345u ) );
     SW_EXPECT_EQUAL( quietNan.getHash(), payloadNan.getHash() );
 
-    StateHashBuilder one;
-    one.addFloat( 1.0f );
+    StableHasher one;
+    one.addValue( 1.0f );
     SW_EXPECT_TRUE( one.getHash() != positiveZero.getHash() );
 }
 
 /**
- * @brief [SceneStateHashTest] 값 하나를 접는 길(`addValue` · `HashUtil::appendValue64`)은 float32 · float64 모두 -0.0 · NaN 을 맞추고, 보통 실수는 비트 그대로 접는다
+ * @brief [SceneStateHashTest] 값 하나를 접는 길(`StableHasher::addValue`)은 float32 · float64 모두 -0.0 · NaN 을 맞추고, 보통 실수는 비트 그대로 접는다
  * @details 컴포넌트 밖 시뮬레이션(AI 감독 · 일정 · 파괴)도 이 길로 접으므로 비트째 접던 자리에도 같은 규칙이 걸린다.
  */
 SW_TEST_CASE( SceneStateHashTest, EveryValueFoldNormalizesSignedZeroAndNan )
 {
     const auto foldOne = []( auto value )
     {
-        StateHashBuilder builder;
+        StableHasher builder;
         builder.addValue( value );
         return builder.getHash();
     };
@@ -80,16 +80,15 @@ SW_TEST_CASE( SceneStateHashTest, EveryValueFoldNormalizesSignedZeroAndNan )
 
     // 보통 실수는 비트를 바꾸지 않는다 — 바이트로 접던 옛 해시와 같은 값이라 -0 · NaN 이 없는 기록은 그대로 맞는다
     const float32 value = 1.5f;
-    SW_EXPECT_EQUAL( foldOne( value ), HashUtil::appendBytes64( HashUtil::kFNVOffset64, reinterpret_cast<const uint8*>( &value ), sizeof( value ) ) );
-    SW_EXPECT_EQUAL( HashUtil::appendValue64( HashUtil::kFNVOffset64, -0.0f ), HashUtil::appendValue64( HashUtil::kFNVOffset64, 0.0f ) );
+    SW_EXPECT_EQUAL( foldOne( value ), StableHash::bytes( reinterpret_cast<const uint8*>( &value ), sizeof( value ) ) );
 }
 
 // 바이트 길(`addBytes`)은 바이트 배열만 받는다. `builder.addBytes( &floatValue, sizeof( floatValue ) )` 는 const float* 가 const uint8* 로 바뀌지 않아
 // 컴파일 오류다. 실수는 정규화하는 `addValue` 로만 들어간다.
-static_assert( std::is_invocable_v<decltype( &StateHashBuilder::addBytes ), StateHashBuilder&, const uint8*, size_t>, "바이트 배열은 받는다" );
-static_assert( std::is_invocable_v<decltype( &StateHashBuilder::addBytes ), StateHashBuilder&, const float32*, size_t> == false, "실수 주소는 바이트 길로 못 들어간다" );
-static_assert( std::is_invocable_v<decltype( &StateHashBuilder::addBytes ), StateHashBuilder&, const float3*, size_t> == false, "실수가 든 구조체 주소도 못 들어간다" );
-static_assert( std::is_invocable_v<decltype( &StateHashBuilder::addBytes ), StateHashBuilder&, const void*, size_t> == false, "형식을 지운 주소도 못 들어간다" );
+static_assert( std::is_invocable_v<decltype( &StableHasher::addBytes ), StableHasher&, const uint8*, size_t>, "바이트 배열은 받는다" );
+static_assert( std::is_invocable_v<decltype( &StableHasher::addBytes ), StableHasher&, const float32*, size_t> == false, "실수 주소는 바이트 길로 못 들어간다" );
+static_assert( std::is_invocable_v<decltype( &StableHasher::addBytes ), StableHasher&, const float3*, size_t> == false, "실수가 든 구조체 주소도 못 들어간다" );
+static_assert( std::is_invocable_v<decltype( &StableHasher::addBytes ), StableHasher&, const void*, size_t> == false, "형식을 지운 주소도 못 들어간다" );
 
 /**
  * @brief [SceneStateHashTest] 이름은 소문자로 맞춘 글자로 접혀 철자의 대소문자와 무관하고, 다른 이름과는 갈린다
@@ -98,16 +97,16 @@ SW_TEST_CASE( SceneStateHashTest, NameFoldIgnoresCase )
 {
     const auto foldName = []( const utf8* pText )
     {
-        StateHashBuilder builder;
+        StableHasher builder;
         builder.addName( hashed_string( pText ) );
         return builder.getHash();
     };
     SW_EXPECT_EQUAL( foldName( "StateHashHero" ), foldName( "statehashhero" ) );
     SW_EXPECT_TRUE( foldName( "StateHashHero" ) != foldName( "StateHashVillain" ) );
-    StateHashBuilder fromText;
-    fromText.addNameText( "STATEHASHHERO" ); // intern 하지 않은 글에서도 같은 값이다(`SceneObjectHash::compute`)
+    StableHasher fromText;
+    fromText.addText( "STATEHASHHERO", TextCase::IgnoreCase ); // intern 하지 않은 글에서도 같은 값이다(`SceneObjectHash::compute`)
     SW_EXPECT_EQUAL( foldName( "StateHashHero" ), fromText.getHash() );
-    StateHashBuilder lowerBytes; // 정본 글자는 소문자 철자의 바이트다 — 이름 찾기용 해시(`getHash`)를 섞지 않는다
+    StableHasher lowerBytes; // 정본 글자는 소문자 철자의 바이트다 — 이름 찾기용 해시(`getHash`)를 섞지 않는다
     lowerBytes.addValue( static_cast<uint32>( 13 ) );
     lowerBytes.addBytes( reinterpret_cast<const uint8*>( "statehashhero" ), 13 );
     SW_EXPECT_EQUAL( foldName( "StateHashHero" ), lowerBytes.getHash() );
@@ -256,7 +255,7 @@ namespace
 
     uint64 foldComponentState( const Component& component )
     {
-        StateHashBuilder builder;
+        StableHasher builder;
         component.foldStateHash( builder );
         return builder.getHash();
     }

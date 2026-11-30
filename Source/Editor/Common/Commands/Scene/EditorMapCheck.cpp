@@ -3,7 +3,7 @@
 #include "Editor/Common/Commands/Scene/EditorMapCheck.h"
 
 #include "Core/File/FileUtil.h"
-#include "Core/Hash/HashUtil.h"
+#include "Core/Hash/StableHash.h"
 #include "Core/Log/Logger.h"
 #include "Core/Time/MonotonicClock.h"
 

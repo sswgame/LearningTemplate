@@ -3,7 +3,7 @@
 #include "Engine/Graphics/Debug/GPUBreadcrumbs.h"
 
 #include "Core/Diagnostics/CrashHandler.h"
-#include "Core/Hash/HashUtil.h"
+#include "Core/Hash/StableHash.h"
 #include "Core/Log/LogOnce.h"
 #include "Core/Log/ScopedDeferredLog.h"
 #include "Core/Memory/Memory.h"

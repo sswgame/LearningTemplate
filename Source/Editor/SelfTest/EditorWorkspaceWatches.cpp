@@ -10,7 +10,8 @@
 #include "Core/Container/pair.h"
 #include "Core/Encoding/HexUtil.h"
 #include "Core/GlobalVariable/GlobalVariableManager.h"
-#include "Core/Hash/HashUtil.h"
+#include "Core/Hash/LocalHash.h"
+#include "Core/Hash/StableHash.h"
 #include "Core/String/StringBuilder.h"
 
 #include "DevTools/Client/DebugHUD/DebugHUDSubsystem.h"
@@ -283,9 +284,9 @@ namespace sw::editor
                 outValue.setText( "no editor state" );
                 return false;
             }
-            uint64 hash = HashUtil::combine( sceneHash, HashUtil::computeStringHash64( selected, false ) );
-            hash        = HashUtil::combine( hash, HashUtil::computeStringHash64( undoState, false ) );
-            hash        = HashUtil::combine( hash, editor::getSubsystem<EditorWorkspaceSubsystem>().isSceneDirty() ? 1u : 0u );
+            uint64 hash = LocalHash::combine( sceneHash, HashUtil::computeStringHash64( selected, false ) );
+            hash        = LocalHash::combine( hash, HashUtil::computeStringHash64( undoState, false ) );
+            hash        = LocalHash::combine( hash, editor::getSubsystem<EditorWorkspaceSubsystem>().isSceneDirty() ? 1u : 0u );
             outValue.setText( formatHash( hash ) );
             return true;
         }
@@ -393,11 +394,11 @@ namespace sw::editor
         VectorUtil::sort( listEntry );
         const GlobalVariableInfo* pDump = editor::getSubsystem<GlobalVariableManager>().findVariable( "gv_automationHashDump" );
         const bool                bDump = pDump != nullptr && pDump->getValueAsInt() != 0;
-        uint64                    hash  = HashUtil::kFNVOffset64;
+        uint64                    hash  = StableHash::kSeed64;
         for ( const pair<string, uint64>& entry : listEntry )
         {
-            hash = HashUtil::combine( hash, HashUtil::computeStringHash64( entry.first, false ) );
-            hash = HashUtil::combine( hash, entry.second );
+            hash = LocalHash::combine( hash, HashUtil::computeStringHash64( entry.first, false ) );
+            hash = LocalHash::combine( hash, entry.second );
             if ( bDump )
                 SW_LOG_INFO_ID( "EditorWorkspaceWatches.SceneHashItem", "[Scenario] scene hash item %# %#", entry.first.c_str(), formatHash( entry.second ).c_str() );
         }

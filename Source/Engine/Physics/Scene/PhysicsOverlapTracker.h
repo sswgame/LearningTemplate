@@ -14,7 +14,7 @@
 #include "Core/Container/vector.h"
 #include "Core/Foundation/StdHeaders.h"
 #include "Core/Foundation/TypeAliases.h"
-#include "Core/Hash/HashUtil.h"
+#include "Core/Hash/LocalHash.h"
 
 #include "Engine/Physics/PhysicsBodyType.h"
 
@@ -174,8 +174,8 @@ namespace sw
             size_t operator()( const PairKey& key ) const noexcept
             {
                 size_t hash = std::hash<uint64>{}( key._first );
-                hash        = HashUtil::combine( hash, std::hash<uint64>{}( key._second ) );
-                hash        = HashUtil::combine( hash, std::hash<uint8>{}( key._flags ) );
+                hash        = LocalHash::combine( hash, std::hash<uint64>{}( key._second ) );
+                hash        = LocalHash::combine( hash, std::hash<uint8>{}( key._flags ) );
                 return hash;
             }
         };

@@ -4,13 +4,13 @@
  */
 #include "pch.h"
 
+#include "Core/Hash/StableHasher.h"
 #include "Core/Log/Logger.h"
 #include "Core/Math/MathUtil.h"
 
 #include "Engine/Asset/AssetManager.h"
 #include "Engine/Automation/Watch/AutomationWatchRegistry.h"
 #include "Engine/Config/IGameAutoplayQuery.h"
-#include "Engine/Foundation/StateHashBuilder.h"
 #include "Engine/Object/GameObject/GameObject.h"
 #include "Engine/Object/GameObject/GameObjectManagerResolve.inl"
 #include "Engine/Object/GameObject/Registry/ComponentRegistry.h"

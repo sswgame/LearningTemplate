@@ -2,7 +2,7 @@
 
 #include "GameFramework/Kits/Feature/Online/Account/Server/CacheAccountPresence.h"
 
-#include "Core/Hash/HashUtil.h"
+#include "Core/Hash/StableHash.h"
 #include "Core/Serialization/BitWriter.h"
 #include "Core/String/StringUtil.h"
 

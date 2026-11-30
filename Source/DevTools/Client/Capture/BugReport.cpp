@@ -8,7 +8,7 @@
 #include "Core/File/ProcessRoots.h"
 #include "Core/Foundation/BuildConfig.h"
 #include "Core/Foundation/Constants.h"
-#include "Core/Hash/HashUtil.h"
+#include "Core/Hash/StableHash.h"
 #include "Core/Log/Logger.h"
 #include "Core/Math/MathUtil.h"
 #include "Core/String/StringBuilder.h"
@@ -83,7 +83,7 @@ namespace sw
                 const bool    bRead = PathText::isAbsolutePath( scenePath ) ? AssetIO::readBinaryFile( FileUtil::toDiskPath( scenePath ), bytes ) : AssetIO::readBinaryAsset( AssetID( scenePath ), bytes );
                 if ( bRead == false )
                     return string{};
-                return BugReport::formatHash( HashUtil::appendBytes64( HashUtil::kFNVOffset64, bytes.data(), bytes.size() ) );
+                return BugReport::formatHash( HashUtil::appendBytes64( StableHash::kSeed64, bytes.data(), bytes.size() ) );
             }
 
             /** @brief 호스트 설정 폴더의 해시입니다. 못 읽으면 빈 값. */
@@ -358,7 +358,7 @@ namespace sw
         if ( FileUtil::collectFiles( directory, {}, listFile, true ) == false )
             return false;
         VectorUtil::sort( listFile );
-        uint64        hash = HashUtil::kFNVOffset64;
+        uint64        hash = StableHash::kSeed64;
         vector<uint8> bytes;
         for ( const AbsolutePath& filePath : listFile )
         {

@@ -7,7 +7,7 @@
 #include "Core/Foundation/CharUtil.h"
 #include "Core/Foundation/Constants.h"
 #include "Core/Foundation/PlatformOSHeaders.h"
-#include "Core/Hash/HashUtil.h"
+#include "Core/Hash/StableHash.h"
 #include "Core/Module/DynamicLibrary.h"
 #include "Core/Serialization/ByteOrderCodec.h"
 #include "Core/String/StringBuilder.h"
@@ -194,7 +194,7 @@ namespace sw
         listKey.erase( std::unique( listKey.begin(), listKey.end() ), listKey.end() );
         if ( listKey.front().empty() )
             return nullopt;
-        uint64 hash = HashUtil::kFNVOffset64;
+        uint64 hash = StableHash::kSeed64;
         for ( const string& key : listKey )
         {
             hash = HashUtil::computeStringHash64( key, false, hash );

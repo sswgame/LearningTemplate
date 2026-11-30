@@ -13,7 +13,7 @@
 #include "Core/Container/unordered_map.h"
 #include "Core/Container/unordered_set.h"
 #include "Core/File/FileUtil.h"
-#include "Core/Hash/HashUtil.h"
+#include "Core/Hash/StableHash.h"
 #include "Core/Log/Logger.h"
 #include "Core/Math/MathUtil.h"
 #include "Core/Math/VectorMath.h"
@@ -101,7 +101,7 @@ namespace sw::editor
                 if ( profile.loadCopyFromAsset( AssetID{ entry._retargetProfile } ) == false )
                     return nullopt;
                 const string profileText = profile.toXML();
-                uint64       hash        = HashUtil::computeStringHash64( profileText.c_str(), profileText.size(), false, HashUtil::kFNVOffset64 );
+                uint64       hash        = HashUtil::computeStringHash64( profileText.c_str(), profileText.size(), false, StableHash::kSeed64 );
                 for ( const string* pInput : { &profile.getSourceSkeletonPath(), &profile.getTargetSkeletonPath(), &entry._retargetSourceClip } )
                 {
                     vector<uint8> bytes;
@@ -968,7 +968,7 @@ namespace sw::editor
                     return false;
                 }
                 const string                             body = skeleton.toXML();
-                const uint64                             hash = HashUtil::appendBytes64( HashUtil::kFNVOffset64, body.data(), body.size() );
+                const uint64                             hash = HashUtil::appendBytes64( StableHash::kSeed64, body.data(), body.size() );
                 StringBuilder<constant::buffer::kMax256> sharedPathBuilder;
                 sharedPathBuilder.appendFormat( "%#%#/skeleton_%#%#", string_view( normalized ).substr( 0, folderEnd + marker.size() ), ModelImportUtil::kSharedSkeletonFolder, hash, Skeleton::kExtension );
                 outSharedPath = FileUtil::toDiskPath( sharedPathBuilder.view() ); // 폴더 이름 조각 앞까지의 글에 이었다

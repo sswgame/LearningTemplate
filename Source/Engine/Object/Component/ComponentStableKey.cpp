@@ -6,7 +6,7 @@
 #include "Core/Container/unordered_map.h"
 #include "Core/Container/unordered_set.h"
 #include "Core/Encoding/HexUtil.h"
-#include "Core/Hash/HashUtil.h"
+#include "Core/Hash/StableHash.h"
 #include "Core/Math/SecureRandom.h"
 #include "Core/String/StringBuilder.h"
 

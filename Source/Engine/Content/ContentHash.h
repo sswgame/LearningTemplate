@@ -18,7 +18,7 @@
 #include "Core/Foundation/Macros.h"
 #include "Core/Foundation/TypeAliases.h"
 #include "Core/Foundation/expected.h"
-#include "Core/Hash/HashUtil.h"
+#include "Core/Hash/StableHash.h"
 #include "Core/Path/AbsolutePath.h"
 #include "Core/Subsystem/Subsystem.h"
 #include "Core/Subsystem/SubsystemSlot.h"
@@ -41,7 +41,7 @@ namespace sw
          */
         static uint64 computeBytes( const uint8* pData, size_t size );
         /** @brief 조각으로 세는 내용 해시의 첫 상태입니다. `appendBytes( kInitialState, …)` 를 이어 부른 값이 이어 붙인 바이트의 `computeBytes` 와 같다(팩 스트림 쓰기). */
-        static constexpr uint64 kInitialState = HashUtil::kFNVOffset64;
+        static constexpr uint64 kInitialState = StableHash::kSeed64;
         /** @brief 상태 @p state 에 @p size 바이트를 더한 내용 해시 상태입니다. */
         static uint64 appendBytes( uint64 state, const uint8* pData, size_t size );
         /**

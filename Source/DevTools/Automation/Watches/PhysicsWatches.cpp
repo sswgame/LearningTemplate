@@ -8,6 +8,7 @@
 
 #include "Core/Concurrency/atomic.h"
 #include "Core/GlobalVariable/GlobalVariableManager.h"
+#include "Core/Hash/StableHasher.h"
 #include "Core/Math/MathUtil.h"
 #include "Core/String/StringBuilder.h"
 #include "Core/String/StringUtil.h"
@@ -22,7 +23,6 @@
 #include "Engine/Environment/Wind/WindComponent.h"
 #include "Engine/Foundation/EngineSubsystemRegistration.h"
 #include "Engine/Foundation/EngineSubsystems.h"
-#include "Engine/Foundation/StateHashBuilder.h"
 #include "Engine/Graphics/Mesh/Mesh.h"
 #include "Engine/Object/Component/SceneComponent.h"
 #include "Engine/Object/GameObject/GameObject.h"

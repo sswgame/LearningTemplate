@@ -2,7 +2,7 @@
 
 #include "Engine/Graphics/2D/SlicedSpriteDef.h"
 
-#include "Core/Hash/HashUtil.h"
+#include "Core/Hash/StableHash.h"
 #include "Core/Math/MathUtil.h"
 #include "Core/Math/PackedValues.h"
 #include "Core/Memory/Memory.h"
@@ -127,7 +127,7 @@ namespace sw
                     Memory::copy( &arrWord[0], &desc._size, sizeof( float32 ) * 2 );
                     Memory::copy( &arrWord[2], &desc._border, sizeof( float32 ) * 4 );
                     arrWord[6]  = desc._bTiled;
-                    uint64 hash = HashUtil::kFNVOffset64;
+                    uint64 hash = StableHash::kSeed64;
                     for ( const uint32 word : arrWord )
                     {
                         hash = HashUtil::fnvStep64( hash, word );

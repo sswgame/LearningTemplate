@@ -8,7 +8,7 @@
 
 #include "Core/Container/unordered_map.h"
 #include "Core/Container/vector.h"
-#include "Core/Hash/HashUtil.h"
+#include "Core/Hash/LocalHash.h"
 #include "Core/Log/Logger.h"
 #include "Core/TestFramework/TestCaseRegistration.h"
 #include "Core/Time/MonotonicClock.h"

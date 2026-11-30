@@ -2,7 +2,7 @@
 
 #include "Engine/Object/GameObject/Subsystem/SceneNetLinkSubsystem.h"
 
-#include "Core/Hash/HashUtil.h"
+#include "Core/Hash/StableHash.h"
 #include "Core/Math/MathUtil.h"
 #include "Core/Network/Connection/NetConnection.h"
 #include "Core/Network/Connection/NetEndpoint.h"

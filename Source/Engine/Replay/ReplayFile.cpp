@@ -2,7 +2,7 @@
 
 #include "Engine/Replay/ReplayFile.h"
 
-#include "Core/Hash/HashUtil.h"
+#include "Core/Hash/Checksum.h"
 #include "Core/Log/Logger.h"
 #include "Core/Serialization/ByteOrderCodec.h"
 #include "Core/Serialization/ByteReader.h"
@@ -18,14 +18,14 @@ namespace sw
             /** @brief @p recordStart 부터 지금 끝까지의 CRC 를 붙입니다. */
             static void appendCRC( vector<uint8>& inoutBytes, size_t recordStart )
             {
-                ByteOrderCodec::appendUint32( inoutBytes, HashUtil::computeCRC32( inoutBytes.data() + recordStart, inoutBytes.size() - recordStart ) );
+                ByteOrderCodec::appendUint32( inoutBytes, Checksum::crc32( inoutBytes.data() + recordStart, inoutBytes.size() - recordStart ) );
             }
             /** @brief CRC 칸을 읽어 @p recordStart 부터 그 칸 앞까지의 CRC 와 견줍니다. */
             static bool readCRC( ByteReader& reader, const uint8* pData, size_t recordStart )
             {
                 const size_t recordEnd = reader.getOffset();
                 const uint32 crc       = reader.readUint32();
-                return reader.hasOverflowed() == false && crc == HashUtil::computeCRC32( pData + recordStart, recordEnd - recordStart );
+                return reader.hasOverflowed() == false && crc == Checksum::crc32( pData + recordStart, recordEnd - recordStart );
             }
             static bool refuseTruncated( string_view sourceName, const utf8* pReason )
             {

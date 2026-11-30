@@ -6,7 +6,7 @@
 #include "Core/Container/unordered_map.h"
 #include "Core/Container/unordered_set.h"
 #include "Core/File/FileUtil.h"
-#include "Core/Hash/HashUtil.h"
+#include "Core/Hash/LocalHash.h"
 #include "Core/String/StringBuilder.h"
 #include "Core/String/StringUtil.h"
 #include "Core/Time/MonotonicClock.h"
@@ -649,8 +649,8 @@ namespace sw
         if ( _listGap.empty() )
             return settingsHash; // 자리가 없으면(늘 그래야 한다) 키가 대조 전과 같다
         for ( const SceneRenderFeatureGap& gap : _listGap )
-            settingsHash = HashUtil::combine( settingsHash, static_cast<uint64>( gap._feature ) + 1u );
-        return HashUtil::combine( settingsHash, shouldCheck( assetID ) ? uint64{ 1 } : uint64{ 2 } );
+            settingsHash = LocalHash::combine( settingsHash, static_cast<uint64>( gap._feature ) + 1u );
+        return LocalHash::combine( settingsHash, shouldCheck( assetID ) ? uint64{ 1 } : uint64{ 2 } );
     }
 
     bool ShippedRenderFeatureCheck::validate( string_view sourcePath, const vector<RenderPipelineFeature>& listFeature ) const

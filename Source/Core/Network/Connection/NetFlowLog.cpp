@@ -3,13 +3,13 @@
 #include "Core/Network/Connection/NetFlowLog.h"
 
 #include "Core/Algorithm/VectorUtil.h"
+#include "Core/Hash/RandomMix.h"
 
 #if !defined( SW_SHIPPING )
 
     #include "Core/Algorithm/CompareUtil.h"
     #include "Core/Container/RingBuffer.h"
     #include "Core/Diagnostics/ProfilerTimeline.h"
-    #include "Core/Hash/HashUtil.h"
     #include "Core/Time/MonotonicClock.h"
 
 namespace sw
@@ -31,8 +31,8 @@ namespace sw
         static_assert( kIndexBits + kChannelBits + kConnectionBits == 53, "the flow id must fit a double's mantissa" );
         static_assert( static_cast<uint64>( NetChannelKind::Count ) <= ( 1ull << kChannelBits ), "the channel field must hold every channel" );
         // 방향은 토큰에 황금비를 섞어 가른다 — 같은 연결의 두 방향이 같은 번호를 쓴다.
-        const uint64 direction  = bFromServer ? HashUtil::kGoldenRatio64 : 0ull;
-        const uint64 connection = HashUtil::mix64( connectionToken ^ direction ) & ( ( 1ull << kConnectionBits ) - 1ull );
+        const uint64 direction  = bFromServer ? RandomMix::kGoldenRatio64 : 0ull;
+        const uint64 connection = RandomMix::mix64( connectionToken ^ direction ) & ( ( 1ull << kConnectionBits ) - 1ull );
         const uint64 channelBit = static_cast<uint64>( channel ) & ( ( 1ull << kChannelBits ) - 1ull );
         return ( connection << ( kIndexBits + kChannelBits ) ) | ( channelBit << kIndexBits ) | ( wireIndex & ( ( 1ull << kIndexBits ) - 1ull ) );
     }

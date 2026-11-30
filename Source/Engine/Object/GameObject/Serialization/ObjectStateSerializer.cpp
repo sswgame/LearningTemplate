@@ -2,7 +2,7 @@
 
 #include "Engine/Object/GameObject/Serialization/ObjectStateSerializer.h"
 
-#include "Core/Hash/HashUtil.h"
+#include "Core/Hash/StableHash.h"
 #include "Core/Math/MathUtil.h"
 #include "Core/Math/SecureRandom.h"
 #include "Core/Serialization/ByteReader.h"

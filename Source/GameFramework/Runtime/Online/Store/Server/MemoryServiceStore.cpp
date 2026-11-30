@@ -3,7 +3,7 @@
 #include "GameFramework/Runtime/Online/Store/Server/MemoryServiceStore.h"
 
 #include "Core/Algorithm/VectorUtil.h"
-#include "Core/Hash/HashUtil.h"
+#include "Core/Hash/StableHash.h"
 #include "Core/Log/LogContext.h"
 #include "Core/Math/MathUtil.h"
 #include "Core/String/StringUtil.h"
@@ -228,7 +228,7 @@ namespace sw
                 listTable.push_back( table );
         }
         VectorUtil::sort( listTable, HashedStringLexicalLess{} );
-        uint64 hash = HashUtil::kFNVOffset64;
+        uint64 hash = StableHash::kSeed64;
         for ( const hashed_string& table : listTable )
         {
             hash = MemoryServiceStoreInternal::mixHash( hash, table.c_str(), table.size() );

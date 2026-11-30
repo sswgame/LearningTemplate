@@ -2,7 +2,7 @@
 
 #include "Engine/Animation/Component/FacialAnimationComponent.h"
 
-#include "Core/Hash/HashUtil.h"
+#include "Core/Hash/StableHash.h"
 #include "Core/Log/Logger.h"
 #include "Core/Math/MathUtil.h"
 #include "Core/Memory/Memory.h"

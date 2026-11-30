@@ -6,7 +6,8 @@
 #include "Core/Compression/CompressionStream.h"
 #include "Core/Compression/ICompressionCodec.h"
 #include "Core/Delegate/Delegate.h"
-#include "Core/Hash/HashUtil.h"
+#include "Core/Hash/Checksum.h"
+#include "Core/Hash/StableHash.h"
 #include "Core/Log/Logger.h"
 #include "Core/Math/MathUtil.h"
 #include "Core/Memory/Memory.h"
@@ -72,7 +73,7 @@ namespace sw
         void operator()( uint32, BlockSlot& inoutSlot ) const
         {
             const Stopwatch stopwatch;
-            inoutSlot._crc32          = HashUtil::computeCRC32( inoutSlot._pSource, inoutSlot._rawSize );
+            inoutSlot._crc32          = Checksum::crc32( inoutSlot._pSource, inoutSlot._rawSize );
             ICompressionCodec* pCodec = inoutSlot._pCodec;
             if ( pCodec != nullptr )
             {
@@ -82,7 +83,7 @@ namespace sw
                 const bool bCompressed = bound != 0 && pCodec->compress( inoutSlot._pSource, inoutSlot._rawSize, inoutSlot._listPayload.data(), bound, compressedSize, _compressionLevel );
                 inoutSlot._listPayload.resize( bCompressed ? compressedSize : 0 );
             }
-            inoutSlot._storedHash = HashUtil::appendBytes64( HashUtil::kFNVOffset64, inoutSlot.getStoredData(), inoutSlot.getStoredSize() );
+            inoutSlot._storedHash = HashUtil::appendBytes64( StableHash::kSeed64, inoutSlot.getStoredData(), inoutSlot.getStoredSize() );
             inoutSlot._nanos      = stopwatch.getElapsedNanoseconds();
         }
     };
@@ -291,7 +292,7 @@ namespace sw
         {
             const size_t blockCount = ( entry._bytes.size() + _desc._blockSize - 1 ) / _desc._blockSize;
             uint64       storedSize = 0;
-            uint64       storedHash = HashUtil::kFNVOffset64;
+            uint64       storedHash = StableHash::kSeed64;
             for ( size_t index = slotIndex; index < slotIndex + blockCount; ++index )
             {
                 const BlockSlot& slot = listSlot[index];

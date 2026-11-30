@@ -2,7 +2,7 @@
 
 #include "Core/Network/Connection/NetChallenge.h"
 
-#include "Core/Hash/HashUtil.h"
+#include "Core/Hash/RandomMix.h"
 #include "Core/Hash/SecureUtil.h"
 #include "Core/Math/MathUtil.h"
 #include "Core/Math/SecureRandom.h"
@@ -24,9 +24,9 @@ namespace sw
     {
         // 솔트와 챌린지 값은 각자의 키를 쓰는 PRF(SipHash) 다. 솔트는 선에 실리므로 splitmix 같은 되돌릴 수 있는 수열이면 엿본 솔트로 상태를 되찾아
         // 남의 연결 솔트(평문 방식의 연결 토큰)와 키를 맞힌다. 고정 시드(테스트 · 결정적 시뮬레이션)는 시드에서 키를 만든다 — 그때는 맞힐 수 있으므로 운영에서는 0 으로 둔다.
-        _saltKey   = saltSeed != 0 ? SipHashKey{ HashUtil::mix64( saltSeed ), HashUtil::mix64( saltSeed + HashUtil::kGoldenRatio64 ) }
+        _saltKey   = saltSeed != 0 ? SipHashKey{ RandomMix::mix64( saltSeed ), RandomMix::mix64( saltSeed + RandomMix::kGoldenRatio64 ) }
                                    : SipHashKey{ SecureRandom::nextUint64(), SecureRandom::nextUint64() };
-        _key       = saltSeed != 0 ? SipHashKey{ HashUtil::mix64( saltSeed ^ HashUtil::kGoldenRatio64 ), HashUtil::mix64( ~saltSeed ) }
+        _key       = saltSeed != 0 ? SipHashKey{ RandomMix::mix64( saltSeed ^ RandomMix::kGoldenRatio64 ), RandomMix::mix64( ~saltSeed ) }
                                    : SipHashKey{ SecureRandom::nextUint64(), SecureRandom::nextUint64() };
         _saltCount = 0;
     }

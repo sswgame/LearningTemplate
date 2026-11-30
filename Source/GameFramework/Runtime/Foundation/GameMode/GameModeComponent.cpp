@@ -2,12 +2,12 @@
 
 #include "GameFramework/Runtime/Foundation/GameMode/GameModeComponent.h"
 
+#include "Core/Hash/StableHasher.h"
 #include "Core/Log/Logger.h"
 #include "Core/Math/MathUtil.h"
 
 #include "Engine/Asset/AssetManager.h"
 #include "Engine/Config/IGameAutoplayQuery.h"
-#include "Engine/Foundation/StateHashBuilder.h"
 #include "Engine/Foundation/WorldOrigin.h"
 #include "Engine/Object/GameObject/GameObject.h"
 #include "Engine/Object/GameObject/GameObjectManagerResolve.inl"
@@ -211,7 +211,7 @@ namespace sw
         runRules( frameTime );
     }
 
-    void GameModeComponent::foldStateHash( StateHashBuilder& inoutBuilder ) const
+    void GameModeComponent::foldStateHash( StableHasher& inoutBuilder ) const
     {
         Component::foldStateHash( inoutBuilder );
         if ( _bStarted == SW_FALSE || SceneNetLinkSubsystem::findBoundFor( *this ) != nullptr )

@@ -7,7 +7,8 @@
 #include "Core/Diagnostics/CrashHandler.h"
 #include "Core/File/ProcessRoots.h"
 #include "Core/Foundation/BuildConfig.h"
-#include "Core/Hash/HashUtil.h"
+#include "Core/Hash/LocalHash.h"
+#include "Core/Hash/StableHash.h"
 #include "Core/Log/LogOnce.h"
 #include "Core/Log/ScopedDeferredLog.h"
 
@@ -1102,7 +1103,7 @@ namespace sw
 
             static uint64 appendShader( uint64 hash, const D3D12_SHADER_BYTECODE& code )
             {
-                hash = HashUtil::combine( hash, static_cast<uint64>( code.BytecodeLength ) );
+                hash = LocalHash::combine( hash, static_cast<uint64>( code.BytecodeLength ) );
                 return code.BytecodeLength > 0 ? HashUtil::appendBytes64( hash, code.pShaderBytecode, code.BytecodeLength ) : hash;
             }
 
@@ -2515,7 +2516,7 @@ namespace sw
             SW_LOG_ERROR_ID( "D3D12.CreateRootSignatureFailed", "CreateRootSignature failed." );
             return false;
         }
-        _rootSignatureHash      = HashUtil::appendBytes64( HashUtil::kFNVOffset64, signatureBlob->GetBufferPointer(), signatureBlob->GetBufferSize() );
+        _rootSignatureHash      = HashUtil::appendBytes64( StableHash::kSeed64, signatureBlob->GetBufferPointer(), signatureBlob->GetBufferSize() );
         _bBindlessRootSignature = SW_TRUE;
 
         D3D12_INDIRECT_ARGUMENT_DESC drawArg{};

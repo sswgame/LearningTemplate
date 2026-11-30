@@ -10,7 +10,7 @@
 #include "Core/Concurrency/mutex.h"
 #include "Core/Diagnostics/MemoryProfiler.h"
 #include "Core/Foundation/StdHeaders.h"
-#include "Core/Hash/HashUtil.h"
+#include "Core/Hash/StableHash.h"
 #include "Core/Log/Logger.h"
 #include "Core/Memory/Memory.h"
 #include "Core/String/StringUtil.h"

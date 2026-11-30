@@ -3,7 +3,7 @@
 #include "GameFramework/Plugin/Editor/GameplayTools/Gimmick/Model/GimmickGraphEditModel.h"
 
 #include "Core/Algorithm/VectorUtil.h"
-#include "Core/Hash/HashUtil.h"
+#include "Core/Hash/StableHash.h"
 #include "Core/String/StringBuilder.h"
 #include "Core/String/StringUtil.h"
 

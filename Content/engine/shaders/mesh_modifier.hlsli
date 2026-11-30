@@ -1447,7 +1447,7 @@ static float3 MeshDeform::hitDeform( float3 location, ModifierContext context )
     return location + offset * context.param( 0u );
 }
 
-/** HashUtil::toUnitFloatExclusive( HashUtil::mix32 ) — 정수 하나를 [0, 1) 로 섞는다(정점 위상 · 1 차원 노이즈) */
+/** RandomMix::toUnitFloatExclusive( RandomMix::mix32 ) — 정수 하나를 [0, 1) 로 섞는다(정점 위상 · 1 차원 노이즈) */
 static float MeshDeform::hashToUnit( uint value )
 {
     uint mixed = value;

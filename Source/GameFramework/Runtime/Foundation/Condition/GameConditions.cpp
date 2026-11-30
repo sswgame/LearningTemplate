@@ -3,7 +3,7 @@
 #include "GameFramework/Runtime/Foundation/Condition/GameConditions.h"
 
 #include "Core/Algorithm/VectorUtil.h"
-#include "Core/Hash/HashUtil.h"
+#include "Core/Hash/RandomMix.h"
 
 #include "Engine/Behavior/ActionRegistry.h"
 #include "Engine/Behavior/ConditionRegistry.h"
@@ -37,7 +37,7 @@ namespace sw
 
             static bool rollChance( const GameplayContext& context, const ConditionNumberArg& args )
             {
-                return HashUtil::toUnitFloat( context.getSeed() ) < args._value; // 식이 호출 자리 번호를 섞은 씨앗을 넘긴다 — 한 식의 chance 둘은 독립 굴림이다
+                return RandomMix::toUnitFloat( context.getSeed() ) < args._value; // 식이 호출 자리 번호를 섞은 씨앗을 넘긴다 — 한 식의 chance 둘은 독립 굴림이다
             }
 
             static bool hasBodyShape( const GameplayContext& context, const ConditionNameListArgs& args )
@@ -107,7 +107,7 @@ namespace sw
 
     uint32 GameConditions::makeSeed( int32 first, int32 second )
     {
-        return HashUtil::hashCoord( first, second, GameConditionsInternal::kChanceSalt );
+        return RandomMix::hashCoord( first, second, GameConditionsInternal::kChanceSalt );
     }
 
     SW_CONDITION( flag, ConditionNameArg, &GameConditionsInternal::readFlag );

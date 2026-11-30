@@ -12,7 +12,7 @@
 #include "Core/Container/string.h"
 #include "Core/Foundation/PassKey.h"
 #include "Core/Foundation/TypeAliases.h"
-#include "Core/Hash/HashUtil.h"
+#include "Core/Hash/StableHash.h"
 
 #include <type_traits>
 
@@ -78,8 +78,8 @@ namespace sw
         {
             if ( ruleText.empty() )
                 return hash;
-            hash = HashUtil::computeStringHash64( ruleText.data(), ruleText.size(), false, hash );
-            return HashUtil::computeStringHash64( reinterpret_cast<const utf8*>( &bakeVersion ), sizeof( bakeVersion ), false, hash );
+            hash = StableHash::text( ruleText, TextCase::Exact, hash );
+            return StableHash::bytes( &bakeVersion, sizeof( bakeVersion ), hash );
         }
 
     private:

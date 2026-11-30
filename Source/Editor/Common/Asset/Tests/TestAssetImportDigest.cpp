@@ -3,7 +3,8 @@
 
 #include "Core/Concurrency/atomic.h"
 #include "Core/File/FileUtil.h"
-#include "Core/Hash/HashUtil.h"
+#include "Core/Hash/LocalHash.h"
+#include "Core/Hash/StableHash.h"
 #include "Core/String/StringBuilder.h"
 #include "Core/String/StringUtil.h"
 #include "Core/TestFramework/TestCaseRegistration.h"
@@ -45,8 +46,8 @@ namespace
         {
             const AbsolutePath extraPath = sourcePath.removeExtension().appendSuffix( ".extra" );
             outInput._listFile.push_back( extraPath );
-            const uint64 hash = HashUtil::combine( AssetImportDigestUtil::computeFileHash( sourcePath ), HashUtil::computeStringHash64( _options.c_str(), _options.size(), false ) );
-            return HashUtil::combine( hash, AssetImportDigestUtil::computeFileHash( extraPath ) );
+            const uint64 hash = LocalHash::combine( AssetImportDigestUtil::computeFileHash( sourcePath ), HashUtil::computeStringHash64( _options.c_str(), _options.size(), false ) );
+            return LocalHash::combine( hash, AssetImportDigestUtil::computeFileHash( extraPath ) );
         }
         uint64 findCodeDigest() const override { return 1; }
         void   collectImportedFiles( const AbsolutePath& importedPath, vector<AbsolutePath>& outListPath ) const override

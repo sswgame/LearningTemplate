@@ -1,7 +1,7 @@
 #include "pch.h"
 
 #include "Core/Container/PagedArray.h"
-#include "Core/Hash/HashUtil.h"
+#include "Core/Hash/StableHash.h"
 #include "Core/Network/Connection/NetEndpoint.h"
 #include "Core/Network/Tests/LoopbackCluster.h"
 #include "Core/Serialization/BitWriter.h"
@@ -101,7 +101,7 @@ namespace
             vector<int32> listConnection;
             cluster.getServer().collectConnected( listConnection );
 
-            vector<uint64> listHash( kClientCount, HashUtil::kFNVOffset64 );
+            vector<uint64> listHash( kClientCount, StableHash::kSeed64 );
             vector<uint8>  buffer;
             for ( uint32 tick = 0; tick < kTickCount; ++tick )
             {

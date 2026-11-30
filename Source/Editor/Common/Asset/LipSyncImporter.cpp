@@ -2,7 +2,8 @@
 
 #include "Editor/Common/Asset/LipSyncImporter.h"
 
-#include "Core/Hash/HashUtil.h"
+#include "Core/Hash/LocalHash.h"
+#include "Core/Hash/StableHash.h"
 #include "Core/Log/Logger.h"
 #include "Core/String/StringBuilder.h"
 #include "Core/Task/TaskSubsystem.h"
@@ -63,7 +64,7 @@ namespace sw::editor
                 if ( sourceHash == 0 )
                     return 0;
                 outInput.addAsset( _tablePath ); // 표를 고치면 모든 트랙을 다시 굽는다
-                return HashUtil::combine( HashUtil::combine( sourceHash, _tableHash ), static_cast<uint64>( LipSyncImporterInternal::kAnalyzerVersion ) );
+                return LocalHash::combine( LocalHash::combine( sourceHash, _tableHash ), static_cast<uint64>( LipSyncImporterInternal::kAnalyzerVersion ) );
             }
             const utf8* findUnsupportedReason( const AbsolutePath& sourcePath ) const override
             {

@@ -3,9 +3,9 @@
 #include "GameFramework/Runtime/Gameplay/Gimmick/Element/ElementGrid.h"
 
 #include "Core/Foundation/Constants.h"
+#include "Core/Hash/StableHasher.h"
 #include "Core/Math/MathUtil.h"
 
-#include "Engine/Foundation/StateHashBuilder.h"
 #include "Engine/Serialization/Serializer/Archive.h"
 #include "Engine/Serialization/Serializer/StateIO.h"
 
@@ -380,7 +380,7 @@ namespace sw
 
     uint64 ElementGrid::computeStateHash() const
     {
-        StateHashBuilder builder;
+        StableHasher builder;
         for ( const Cell& cell : _listCell )
         {
             builder.addValue( cell._material );

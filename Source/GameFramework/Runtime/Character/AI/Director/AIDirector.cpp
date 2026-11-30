@@ -3,11 +3,11 @@
 #include "GameFramework/Runtime/Character/AI/Director/AIDirector.h"
 
 #include "Core/Algorithm/VectorUtil.h"
-#include "Core/Hash/HashUtil.h"
+#include "Core/Hash/RandomMix.h"
+#include "Core/Hash/StableHasher.h"
 #include "Core/Math/MathUtil.h"
 #include "Core/String/StringUtil.h"
 
-#include "Engine/Foundation/StateHashBuilder.h"
 #include "Engine/Reflection/TypeFqn.h"
 #include "Engine/Serialization/Format/FormatDesc.h"
 #include "Engine/Serialization/Serializer/Archive.h"
@@ -341,8 +341,8 @@ namespace sw
 
     uint32 AIDirector::computeChanceKey( int32 poolIndex, int32 encounterIndex ) const
     {
-        const uint32 poolKey = HashUtil::mix32( _seed ^ static_cast<uint32>( poolIndex ) * 0x9e3779b1u );
-        return HashUtil::mix32( poolKey ^ static_cast<uint32>( encounterIndex ) * 0x85ebca77u ^ _pickSerial * 0xc2b2ae35u );
+        const uint32 poolKey = RandomMix::mix32( _seed ^ static_cast<uint32>( poolIndex ) * 0x9e3779b1u );
+        return RandomMix::mix32( poolKey ^ static_cast<uint32>( encounterIndex ) * 0x85ebca77u ^ _pickSerial * 0xc2b2ae35u );
     }
 
     uint32 AIDirector::computeBlockMask( int32 poolIndex, int32 encounterIndex ) const
@@ -442,7 +442,7 @@ namespace sw
 
     uint64 AIDirector::computeStateHash() const
     {
-        StateHashBuilder builder;
+        StableHasher builder;
         builder.addValue( _time );
         builder.addValue( _phaseTime );
         builder.addValue( _intensity );

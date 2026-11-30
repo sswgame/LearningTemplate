@@ -1,6 +1,6 @@
 /**
  * @file GameRandom.h
- * @brief 게임 규칙의 결정적 난수(Core `DeterministicRandom32`)에 가중치 고르기 · 섞기 도우미를 더한 것을 정의합니다. 서버가 숨기는 씨앗(`WorldSeed`)도 둡니다. 좌표 해시는 `HashUtil::hashCoord`(Core) 입니다.
+ * @brief 게임 규칙의 결정적 난수(Core `DeterministicRandom32`)에 가중치 고르기 · 섞기 도우미를 더한 것을 정의합니다. 서버가 숨기는 씨앗(`WorldSeed`)도 둡니다. 좌표 해시는 `RandomMix::hashCoord`(Core) 입니다.
  * @details 테스트, 리플레이, 절차 생성이 같은 결과를 되풀이하게 한다. 수열 · 씨앗 규칙(0 거절)은 `DeterministicRandom32` 하나다.
  */
 #pragma once
@@ -9,6 +9,7 @@
 #include "Core/Foundation/Macros.h"
 #include "Core/Foundation/TypeAliases.h"
 #include "Core/Foundation/expected.h"
+#include "Core/Hash/RandomMix.h"
 #include "Core/Math/DeterministicRandom32.h"
 
 #include "GameFramework/GameFrameworkExports.h"

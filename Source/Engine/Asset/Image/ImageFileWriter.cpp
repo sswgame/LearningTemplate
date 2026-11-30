@@ -3,7 +3,7 @@
 #include "Engine/Asset/Image/ImageFileWriter.h"
 
 #include "Core/File/FileUtil.h"
-#include "Core/Hash/HashUtil.h"
+#include "Core/Hash/Checksum.h"
 #include "Core/Serialization/ByteOrderCodec.h"
 #include "Core/String/StringUtil.h"
 
@@ -38,7 +38,7 @@ namespace sw
                 const size_t typeOffset = inoutBytes.size();
                 inoutBytes.insert( inoutBytes.end(), pType, pType + 4 );
                 inoutBytes.insert( inoutBytes.end(), dataBytes.begin(), dataBytes.end() );
-                appendUint32Be( inoutBytes, HashUtil::computeCRC32( inoutBytes.data() + typeOffset, inoutBytes.size() - typeOffset ) );
+                appendUint32Be( inoutBytes, Checksum::crc32( inoutBytes.data() + typeOffset, inoutBytes.size() - typeOffset ) );
             }
 
             static bool isSizeValid( const vector<uint8>& rgbaBytes, uint32 width, uint32 height )

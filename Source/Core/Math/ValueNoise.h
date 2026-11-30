@@ -5,6 +5,7 @@
 #pragma once
 #include "Core/Foundation/Macros.h"
 #include "Core/Foundation/TypeAliases.h"
+#include "Core/Hash/RandomMix.h"
 
 namespace sw
 {
@@ -19,7 +20,7 @@ namespace sw
      */
     struct SW_API ValueNoise
     {
-        /** @brief 정수 격자점의 값(0..1)입니다. `HashUtil::hashCoord` 를 씁니다. */
+        /** @brief 정수 격자점의 값(0..1)입니다. `RandomMix::hashCoord` 를 씁니다. */
         static float32 hashLattice( int32 x, int32 z, uint32 seed );
         /** @brief 한 옥타브(0..1)입니다. */
         static float32 sampleValue( float32 x, float32 z, uint32 seed );

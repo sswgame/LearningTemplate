@@ -5,6 +5,7 @@
 #include "Core/Algorithm/VectorUtil.h"
 #include "Core/Encoding/HexUtil.h"
 #include "Core/Encoding/PercentUtil.h"
+#include "Core/Hash/StableHasher.h"
 #include "Core/Log/DebugReplyLine.h"
 #include "Core/Log/Logger.h"
 #include "Core/String/StringBuilder.h"
@@ -13,7 +14,6 @@
 #include "Engine/Foundation/EngineSubsystemRegistration.h"
 #include "Engine/Foundation/EngineSubsystems.h"
 #include "Engine/Foundation/SceneIterationKey.h"
-#include "Engine/Foundation/StateHashBuilder.h"
 #include "Engine/Object/Component/Component.h"
 #include "Engine/Object/Component/SceneComponent.h"
 #include "Engine/Object/GameObject/GameObject.h"
@@ -37,9 +37,9 @@ namespace sw
             /** @brief 오브젝트 하나의 해시입니다 — 이름 · 활성, 그리고 컴포넌트마다(소유 순서, 파생 컴포넌트 빼고) `Component::foldStateHash` 가 접은 상태. */
             static uint64 hashObject( const GameObject& object )
             {
-                StateHashBuilder builder;
+                StableHasher builder;
                 builder.addName( object.getName() );
-                builder.addUint8( object.isActive() ? 1 : 0 );
+                builder.addValue( static_cast<uint8>( object.isActive() ? 1 : 0 ) );
                 object.forEachComponent( [&builder]( const Component* pComponent )
                 {
                     if ( pComponent->isTransient() == false ) // 붙인 쪽이 다시 붙이는 파생 컴포넌트는 상태가 아니다
@@ -74,10 +74,10 @@ namespace sw
         // 오브젝트 해시를 (이름, 해시) 정수 순으로 접는다 — 실수 비교로 정렬하면 NaN 에서 순서가 깨진다(std::sort 미정의 동작).
         vector<SceneObjectHash> listObject;
         collectObjects( key, manager, listObject );
-        StateHashBuilder builder;
+        StableHasher builder;
         for ( const SceneObjectHash& object : listObject )
         {
-            builder.addNameText( object._name ); // `addName` 과 같은 값 — 오브젝트 이름은 글로 들었다
+            builder.addText( object._name, TextCase::IgnoreCase ); // `addName` 과 같은 값 — 오브젝트 이름은 글로 들었다
             builder.addValue( object._hash );
         }
         return builder.getHash();

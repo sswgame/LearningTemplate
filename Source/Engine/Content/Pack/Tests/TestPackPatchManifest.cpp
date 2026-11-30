@@ -1,7 +1,8 @@
 #include "pch.h"
 
 #include "Core/File/FileUtil.h"
-#include "Core/Hash/HashUtil.h"
+#include "Core/Hash/Checksum.h"
+#include "Core/Hash/StableHash.h"
 #include "Core/Memory/Memory.h"
 #include "Core/Network/Security/Tests/FakeNetSecurityProvider.h"
 #include "Core/TestFramework/TestCaseRegistration.h"
@@ -172,7 +173,7 @@ SW_TEST_CASE( PackPatchTest, PatchOverTwoGiBIsAccepted )
     fileEntry._uncompressedSize = payloadSize;
     fileEntry._firstBlock       = 0;
     fileEntry._stringPoolOffset = 1; // 풀 맨 앞은 빈 마운트 도메인(NUL 하나)
-    const PackBlockEntryOnDisk block{ payloadSize, HashUtil::computeCRC32( pPayload, payloadSize ) };
+    const PackBlockEntryOnDisk block{ payloadSize, Checksum::crc32( pPayload, payloadSize ) };
     PackDigest                 blockDigest;
     test::FakeNetSecurityProvider::computeFakeDigest( pPayload, static_cast<int32>( payloadSize ), blockDigest._arrByte );
     string pool( 1, '\0' );

@@ -4,7 +4,7 @@
 
 #include "Core/Compression/CompressionCodecRegistrySubsystem.h"
 #include "Core/Compression/ICompressionCodec.h"
-#include "Core/Hash/HashUtil.h"
+#include "Core/Hash/Checksum.h"
 #include "Core/Memory/Memory.h"
 #include "Core/Network/Security/INetSecurityProvider.h"
 #include "Core/Serialization/ByteReader.h"
@@ -164,7 +164,7 @@ namespace sw
         {
             outEnvelopeBytes.insert( outEnvelopeBytes.end(), storedBody.begin(), storedBody.end() );
             uint8 arrCRC[Internal::kCRCSize] = {};
-            ByteOrderCodec::writeUint32( arrCRC, HashUtil::computeCRC32( outEnvelopeBytes.data(), outEnvelopeBytes.size() ) );
+            ByteOrderCodec::writeUint32( arrCRC, Checksum::crc32( outEnvelopeBytes.data(), outEnvelopeBytes.size() ) );
             outEnvelopeBytes.insert( outEnvelopeBytes.end(), arrCRC, arrCRC + Internal::kCRCSize );
             return LocalStoreResult::Ok;
         }
@@ -228,7 +228,7 @@ namespace sw
                 if ( envelopeByteCount != kHeaderSize + bodySize + Internal::kCRCSize )
                     return LocalStoreResult::Corrupt;
                 const uint32 storedCRC = ByteReader( pEnvelopeBytes + kHeaderSize + bodySize, Internal::kCRCSize ).readUint32();
-                if ( HashUtil::computeCRC32( pEnvelopeBytes, kHeaderSize + bodySize ) != storedCRC )
+                if ( Checksum::crc32( pEnvelopeBytes, kHeaderSize + bodySize ) != storedCRC )
                     return LocalStoreResult::Corrupt;
                 pBody = pEnvelopeBytes + kHeaderSize;
                 break;

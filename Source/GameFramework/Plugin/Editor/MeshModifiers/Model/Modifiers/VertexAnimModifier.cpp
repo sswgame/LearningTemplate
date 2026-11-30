@@ -7,7 +7,7 @@
  */
 #include "pch.h"
 
-#include "Core/Hash/HashUtil.h"
+#include "Core/Hash/RandomMix.h"
 #include "Core/Math/MathUtil.h"
 #include "Core/Math/ValueNoise.h"
 
@@ -43,7 +43,7 @@ namespace sw::editor
             if ( amplitude.getLengthSquared() < MathUtil::kEpsilon * MathUtil::kEpsilon )
                 return point._position;
             const uint32  seed     = static_cast<uint32>( getInt( _seedParam ) ) * 7919u + point._vertexIndex;
-            const float32 phase    = HashUtil::toUnitFloatExclusive( HashUtil::mix32( seed ) ) * getFloat( _phaseVariationParam );
+            const float32 phase    = RandomMix::toUnitFloatExclusive( RandomMix::mix32( seed ) ) * getFloat( _phaseVariationParam );
             const float32 cycle    = context.getTime() * getFloat( _speedParam ) + phase;
             const float32 noiseMix = getFloat( _noiseParam );
             float3        offset{ 0.0f, 0.0f, 0.0f };

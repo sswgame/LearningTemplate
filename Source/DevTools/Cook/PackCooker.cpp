@@ -8,7 +8,8 @@
 #include "Core/Container/unordered_set.h"
 #include "Core/File/FileUtil.h"
 #include "Core/File/ProcessRoots.h"
-#include "Core/Hash/HashUtil.h"
+#include "Core/Hash/LocalHash.h"
+#include "Core/Hash/StableHash.h"
 #include "Core/Log/Logger.h"
 #include "Core/String/StringBuilder.h"
 #include "Core/String/StringUtil.h"
@@ -619,11 +620,11 @@ namespace sw
                 for ( const vector<string>& listRoot : selection._listGameLayerRoot ) // 층 파일은 다르게 담는다(`readSourceFile`)
                 {
                     for ( const string& root : listRoot )
-                        hash = HashUtil::combine( hash, HashUtil::computeStringHash64( root.c_str(), root.size(), false ) );
+                        hash = LocalHash::combine( hash, HashUtil::computeStringHash64( root.c_str(), root.size(), false ) );
                 }
                 for ( const string& assetID : listID )
                 {
-                    hash = HashUtil::combine( hash, HashUtil::computeStringHash64( assetID.c_str(), assetID.size(), false ) );
+                    hash = LocalHash::combine( hash, HashUtil::computeStringHash64( assetID.c_str(), assetID.size(), false ) );
                 }
                 return hash;
             }

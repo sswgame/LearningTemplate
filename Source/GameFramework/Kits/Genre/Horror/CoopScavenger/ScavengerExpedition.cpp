@@ -3,7 +3,7 @@
 #include "GameFramework/Kits/Genre/Horror/CoopScavenger/ScavengerExpedition.h"
 
 #include "Core/Foundation/Constants.h"
-#include "Core/Hash/HashUtil.h"
+#include "Core/Hash/RandomMix.h"
 #include "Core/Math/MathUtil.h"
 
 #include "Engine/Reflection/TypeFqn.h"
@@ -22,7 +22,7 @@ namespace sw
     {
         uint32 makeDaySeed( uint32 seed, int32 dayIndex, uint32 salt )
         {
-            return HashUtil::hashCoord( dayIndex, static_cast<int32>( salt ), seed );
+            return RandomMix::hashCoord( dayIndex, static_cast<int32>( salt ), seed );
         }
     } // namespace
 } // namespace sw

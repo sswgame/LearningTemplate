@@ -2,7 +2,8 @@
 
 #include "Engine/Navigation/Component/NavMeshLinkComponent.h"
 
-#include "Core/Hash/HashUtil.h"
+#include "Core/Hash/LocalHash.h"
+#include "Core/Hash/StableHash.h"
 #include "Core/Math/MathUtil.h"
 
 #include "Engine/Foundation/WorldOrigin.h"
@@ -107,12 +108,12 @@ namespace sw
     uint32 NavMeshLinkComponent::computeLinkID( const float3& start, const float3& end, const hashed_string& linkType )
     {
         using Internal = NavMeshLinkComponentInternal;
-        uint64 hash    = HashUtil::kFNVOffset64;
+        uint64 hash    = StableHash::kSeed64;
         for ( const float32 value : { start._x, start._y, start._z, end._x, end._y, end._z } )
         {
-            hash = HashUtil::combine( hash, Internal::quantize( value ) );
+            hash = LocalHash::combine( hash, Internal::quantize( value ) );
         }
-        hash              = HashUtil::combine( hash, static_cast<uint64>( linkType.getHash() ) );
+        hash              = LocalHash::combine( hash, static_cast<uint64>( linkType.getHash() ) );
         const uint32 fold = static_cast<uint32>( hash ^ ( hash >> 32 ) );
         // 0 은 번호 없는 링크다.
         return fold != 0 ? fold : 1u;

@@ -4,7 +4,7 @@
 
 #include "Core/Algorithm/VectorUtil.h"
 #include "Core/File/FileUtil.h"
-#include "Core/Hash/HashUtil.h"
+#include "Core/Hash/StableHash.h"
 #include "Core/Log/Logger.h"
 #include "Core/String/StringBuilder.h"
 #include "Core/String/StringUtil.h"
@@ -414,7 +414,7 @@ namespace sw::editor
                     OutfitAtlasDef def;
                     if ( readDefFile( sourcePath, assetPath, defText, def ) == false )
                         return 0;
-                    uint64 hash = HashUtil::kFNVOffset64;
+                    uint64 hash = StableHash::kSeed64;
                     for ( const OutfitAtlasPartDef& part : def._listPart )
                     {
                         vector<uint8> bytes;

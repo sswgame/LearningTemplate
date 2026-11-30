@@ -3,7 +3,7 @@
 #include "Engine/Navigation/NavMeshSettings.h"
 
 #include "Core/Algorithm/VectorUtil.h"
-#include "Core/Hash/HashUtil.h"
+#include "Core/Hash/StableHash.h"
 #include "Core/Math/MathUtil.h"
 #include "Core/String/StringUtil.h"
 

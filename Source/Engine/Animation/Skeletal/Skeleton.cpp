@@ -6,7 +6,7 @@
 #include "Core/File/FileUtil.h"
 #include "Core/Foundation/Constants.h"
 #include "Core/Foundation/StagedRead.h"
-#include "Core/Hash/HashUtil.h"
+#include "Core/Hash/StableHash.h"
 #include "Core/Log/Logger.h"
 #include "Core/Math/MathUtil.h"
 #include "Core/Memory/Memory.h"
@@ -105,7 +105,7 @@ namespace sw
         _listBone.push_back( bone );
         _listParentIndex.push_back( parentIndex );
         const string_view nameText = name.c_str();
-        const uint64      nameHash = HashUtil::appendBytes64( _listHierarchyHash.empty() ? HashUtil::kFNVOffset64 : _listHierarchyHash.back(), nameText.data(), nameText.size() );
+        const uint64      nameHash = HashUtil::appendBytes64( _listHierarchyHash.empty() ? StableHash::kSeed64 : _listHierarchyHash.back(), nameText.data(), nameText.size() );
         _listHierarchyHash.push_back( HashUtil::appendBytes64( nameHash, &parentIndex, sizeof( parentIndex ) ) );
         return boneCount;
     }

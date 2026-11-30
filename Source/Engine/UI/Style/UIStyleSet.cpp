@@ -2,7 +2,8 @@
 
 #include "Engine/UI/Style/UIStyleSet.h"
 
-#include "Core/Hash/HashUtil.h"
+#include "Core/Hash/LocalHash.h"
+#include "Core/Hash/RandomMix.h"
 
 #include "Engine/UI/Style/UIStyleSheetAsset.h"
 #include "Engine/UI/WidgetTree/Widget.h"
@@ -23,10 +24,10 @@ namespace sw
 
             static uint64 hashEntry( const vector<uint32>& listRuleIndex, const UIComputedStyle* pParent )
             {
-                uint64 hash = HashUtil::mix64( reinterpret_cast<uintptr_t>( pParent ) );
+                uint64 hash = RandomMix::mix64( reinterpret_cast<uintptr_t>( pParent ) );
                 for ( const uint32 ruleIndex : listRuleIndex )
                 {
-                    hash = HashUtil::combine( hash, ruleIndex );
+                    hash = LocalHash::combine( hash, ruleIndex );
                 }
                 return hash;
             }
@@ -90,7 +91,7 @@ namespace sw
             for ( uint32 partIndex = 0; partIndex + 1 < static_cast<uint32>( selector._listPart.size() ); ++partIndex )
             {
                 if ( UIStyleSelector::matchesPart( selector._listPart[partIndex], widget, bNavigationMode ) )
-                    ancestorKey = HashUtil::combine( ancestorKey, ( static_cast<uint64>( ruleIndex ) << 32 ) | partIndex );
+                    ancestorKey = LocalHash::combine( ancestorKey, ( static_cast<uint64>( ruleIndex ) << 32 ) | partIndex );
             }
         }
         outAncestorKey = ancestorKey;

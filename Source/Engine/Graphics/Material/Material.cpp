@@ -3,7 +3,8 @@
 #include "Engine/Graphics/Material/Material.h"
 
 #include "Core/Algorithm/VectorUtil.h"
-#include "Core/Hash/HashUtil.h"
+#include "Core/Hash/LocalHash.h"
+#include "Core/Hash/StableHash.h"
 
 #include "Engine/Asset/AssetCookPath.h"
 #include "Engine/Asset/AssetLoadProfilerSubsystem.h"
@@ -1055,7 +1056,7 @@ namespace sw
     {
         const uint64 defineHash           = MaterialPermutation::hashDefines( listDefine );
         const uint64 renderPropertiesHash = getRenderPropertiesHash();
-        return renderPropertiesHash != 0 ? HashUtil::combine( defineHash, renderPropertiesHash ) : defineHash;
+        return renderPropertiesHash != 0 ? LocalHash::combine( defineHash, renderPropertiesHash ) : defineHash;
     }
 
     void Material::computeShaderDefines( const MaterialDef& desc, const vector<MaterialProperty>& listProperty, const MaterialPermutationDef& permutationDesc, MaterialQualityLevel qualityLevel,
@@ -1151,7 +1152,7 @@ namespace sw
     uint64 Material::getRenderPropertiesHash() const
     {
         const bool bNoProperties = _desc._renderQueue == 0 && _desc._renderStateOverride.hasAny() == false;
-        return bNoProperties ? 0u : HashUtil::combine( _desc._renderStateOverride.computeHash(), static_cast<uint64>( static_cast<uint32>( _desc._renderQueue ) ) + 1u );
+        return bNoProperties ? 0u : LocalHash::combine( _desc._renderStateOverride.computeHash(), static_cast<uint64>( static_cast<uint32>( _desc._renderQueue ) ) + 1u );
     }
 
     void Material::setShaderPath( string_view shaderPath )
@@ -1173,7 +1174,7 @@ namespace sw
     {
         if ( _bShaderPathHashDirty != SW_FALSE )
         {
-            _cachedShaderPathHash = HashUtil::computeStringHash64( _desc._shaderPath, false, HashUtil::kFNVOffset64 );
+            _cachedShaderPathHash = HashUtil::computeStringHash64( _desc._shaderPath, false, StableHash::kSeed64 );
             _bShaderPathHashDirty = SW_FALSE;
         }
         return _cachedShaderPathHash;

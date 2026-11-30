@@ -15,7 +15,7 @@
  */
 #include "pch.h"
 
-#include "Core/Hash/HashUtil.h"
+#include "Core/Hash/StableHash.h"
 #include "Core/String/StringBuilder.h"
 #include "Core/String/StringUtil.h"
 #include "Core/String/fixed_string.h"
@@ -62,7 +62,7 @@ namespace sw::editor
             static uint64 computeLayoutHash()
             {
                 const ImGuiContext* pContext = ImGui::GetCurrentContext();
-                uint64              hash     = HashUtil::kFNVOffset64;
+                uint64              hash     = StableHash::kSeed64;
                 if ( pContext == nullptr )
                     return hash;
                 for ( const ImGuiWindow* pWindow : pContext->Windows )

@@ -5,13 +5,13 @@
 #include "Core/Algorithm/VectorUtil.h"
 #include "Core/Container/unordered_set.h"
 #include "Core/Foundation/Constants.h"
+#include "Core/Hash/StableHasher.h"
 #include "Core/Math/MathUtil.h"
 #include "Core/Math/PackedValues.h"
 #include "Core/Serialization/ByteOrderCodec.h"
 #include "Core/String/formatString.h"
 
 #include "Engine/Behavior/ConditionRegistry.h"
-#include "Engine/Foundation/StateHashBuilder.h"
 #include "Engine/Reflection/EnumNameCache.h"
 
 #include "GameFramework/Runtime/Foundation/Condition/GameConditions.h"
@@ -102,16 +102,16 @@ namespace sw
                 static constexpr uint32 kSlotID = ByteOrderCodec::makeFourCC( "APRE" );
             };
 
-            /** @brief 해석 결과의 해시입니다. 접는 규칙(이름은 소문자 글자, 실수는 -0 · NaN 정규화)은 상태 해시(`StateHashBuilder`) 하나를 따른다. 프로세스나 기계가 달라도 같은 값이다. */
+            /** @brief 해석 결과의 해시입니다. 접는 규칙(이름은 소문자 글자, 실수는 -0 · NaN 정규화)은 상태 해시(`StableHasher`) 하나를 따른다. 프로세스나 기계가 달라도 같은 값이다. */
             struct HashBuilder
             {
-                StateHashBuilder _builder;
+                StableHasher _builder;
 
                 void addUint64( uint64 value ) { _builder.addValue( value ); }
                 void addName( const hashed_string& name ) { _builder.addName( name ); }
                 void addInt( int32 value ) { _builder.addValue( value ); }
-                void addFloat( float32 value ) { _builder.addFloat( value ); }
-                void addFloat3( const float3& value ) { _builder.addFloat3( value ); }
+                void addFloat( float32 value ) { _builder.addValue( value ); }
+                void addFloat3( const float3& value ) { _builder.addValue( value ); }
                 void addFloat4( const float4& value )
                 {
                     addFloat( value._x );

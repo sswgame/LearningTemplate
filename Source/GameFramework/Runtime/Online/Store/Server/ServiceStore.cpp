@@ -2,7 +2,7 @@
 
 #include "GameFramework/Runtime/Online/Store/Server/ServiceStore.h"
 
-#include "Core/Hash/HashUtil.h"
+#include "Core/Hash/StableHash.h"
 #include "Core/String/StringUtil.h"
 
 #include "GameFramework/Runtime/Online/Service/OnlineLimit.h"
@@ -119,7 +119,7 @@ namespace sw
     uint64 ServiceTransaction::computeRangeDigest( const vector<ServiceRecord>& listRecord, size_t first )
     {
         const uint64 count = first < listRecord.size() ? static_cast<uint64>( listRecord.size() - first ) : 0;
-        uint64       hash  = HashUtil::appendBytes64( HashUtil::kFNVOffset64, &count, sizeof( count ) );
+        uint64       hash  = HashUtil::appendBytes64( StableHash::kSeed64, &count, sizeof( count ) );
         for ( size_t index = first; index < listRecord.size(); ++index )
         {
             const ServiceRecord& record = listRecord[index];

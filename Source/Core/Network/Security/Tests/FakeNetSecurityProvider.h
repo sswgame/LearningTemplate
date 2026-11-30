@@ -4,7 +4,7 @@
  */
 #pragma once
 #include "Core/Container/vector.h"
-#include "Core/Hash/HashUtil.h"
+#include "Core/Hash/StableHash.h"
 #include "Core/Memory/Memory.h"
 #include "Core/Network/Security/INetSecurityProvider.h"
 
@@ -59,7 +59,7 @@ namespace sw::test
     private:
         void computeTag( const uint8* pNonce, const uint8* pAad, int32 aadSize, const uint8* pCipher, int32 cipherSize, uint8* pOutTag ) const
         {
-            uint64 hash = HashUtil::kFNVOffset64;
+            uint64 hash = StableHash::kSeed64;
             mix( hash, _arrKey, static_cast<int32>( sizeof( _arrKey ) ) );
             mix( hash, pNonce, NetSecurityConstant::kAEADNonceSize );
             mix( hash, pAad, aadSize );
@@ -148,7 +148,7 @@ namespace sw::test
         static void deriveFakeKey( const uint8* pSecret, int32 secretSize, const uint8* pSalt, int32 saltSize, const uint8* pInfo, int32 infoSize, uint8* pOut,
                                    int32 outSize )
         {
-            uint64 hash = HashUtil::kFNVOffset64;
+            uint64 hash = StableHash::kSeed64;
             FakeAEAD::mix( hash, pSecret, secretSize );
             FakeAEAD::mix( hash, pSalt, saltSize );
             FakeAEAD::mix( hash, pInfo, infoSize );
@@ -206,7 +206,7 @@ namespace sw::test
         /** @brief 가짜 SHA-256(`_bHashOk` 일 때 `computeSHA256` 이 쓰는 값) — 입력을 FNV-1a 로 섞어 32 바이트로 편다. 테스트가 기대값을 같은 식으로 만든다. */
         static void computeFakeDigest( const uint8* pData, int32 dataSize, uint8* pOutDigest )
         {
-            uint64 hash = HashUtil::kFNVOffset64;
+            uint64 hash = StableHash::kSeed64;
             for ( int32 index = 0; index < dataSize; ++index )
             {
                 hash = HashUtil::fnvStep64( hash, pData[index] );

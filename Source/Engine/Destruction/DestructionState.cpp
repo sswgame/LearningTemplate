@@ -7,6 +7,7 @@
 #include "Core/Container/unordered_set.h"
 #include "Core/Foundation/Constants.h"
 #include "Core/Foundation/expected.h"
+#include "Core/Hash/StableHasher.h"
 #include "Core/Math/MathUtil.h"
 #include "Core/Memory/Memory.h"
 #include "Core/Serialization/BitWriter.h"
@@ -15,7 +16,6 @@
 #include "Engine/Destruction/Fracture/FractureGraph.h"
 #include "Engine/Destruction/UnionFind.h"
 #include "Engine/Foundation/EngineConstants.h"
-#include "Engine/Foundation/StateHashBuilder.h"
 #include "Engine/Physics/PhysicsSubsystem.h"
 #include "Engine/Serialization/Format/FormatDesc.h"
 
@@ -584,7 +584,7 @@ namespace sw
 
     uint64 DestructionState::computeStateHash() const
     {
-        StateHashBuilder builder;
+        StableHasher builder;
         for ( size_t node = 0; node < _listNodeStrain.size(); ++node )
         {
             builder.addValue( _listNodeStrain[node] );

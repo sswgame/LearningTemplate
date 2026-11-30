@@ -3,7 +3,7 @@
 #include "GameFramework/Runtime/Gameplay/Interaction/InteractorComponent.h"
 
 #include "Core/Foundation/Constants.h"
-#include "Core/Hash/HashUtil.h"
+#include "Core/Hash/StableHash.h"
 #include "Core/Log/Logger.h"
 
 #include "Engine/Animation/Component/MotionWarpingComponent.h"

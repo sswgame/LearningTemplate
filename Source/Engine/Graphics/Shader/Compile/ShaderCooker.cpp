@@ -8,7 +8,7 @@
 #include "Core/File/FileUtil.h"
 #include "Core/Foundation/StdHeaders.h"
 #include "Core/Foundation/TypeAliases.h"
-#include "Core/Hash/HashUtil.h"
+#include "Core/Hash/StableHash.h"
 #include "Core/Log/Logger.h"
 #include "Core/Memory/Memory.h"
 #include "Core/String/StringBuilder.h"
@@ -90,7 +90,7 @@ namespace sw
         if ( listSorted.empty() )
             return 0;
 
-        uint64 hash{ HashUtil::kFNVOffset64 }; // FNV-1a 64비트 오프셋 기저값
+        uint64 hash{ StableHash::kSeed64 }; // FNV-1a 64비트 오프셋 기저값
         for ( const string& define : listSorted )
         {
             hash = HashUtil::computeStringHash64( define, false, hash );

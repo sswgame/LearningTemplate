@@ -3,7 +3,7 @@
 #include "Engine/Destruction/Fracture/FractureLeafShapeTableSubsystem.h"
 
 #include "Core/Algorithm/VectorUtil.h"
-#include "Core/Hash/HashUtil.h"
+#include "Core/Hash/LocalHash.h"
 #include "Core/Math/BitUtil.h"
 #include "Core/Math/MathUtil.h"
 
@@ -173,10 +173,10 @@ namespace sw
 
     size_t FractureLeafShapeTableSubsystem::KeyHash::operator()( const Key& key ) const
     {
-        uint64 hash = HashUtil::combine( reinterpret_cast<uintptr_t>( key._pScene ), reinterpret_cast<uintptr_t>( key._pAsset ) );
-        hash        = HashUtil::combine( hash, static_cast<uint64>( key._material.getHash() ) );
-        hash        = HashUtil::combine( hash, static_cast<uint64>( BitUtil::floatToBits( key._scale ) ) );
-        hash        = HashUtil::combine( hash, static_cast<uint64>( BitUtil::floatToBits( key._shrink ) ) );
+        uint64 hash = LocalHash::combine( reinterpret_cast<uintptr_t>( key._pScene ), reinterpret_cast<uintptr_t>( key._pAsset ) );
+        hash        = LocalHash::combine( hash, static_cast<uint64>( key._material.getHash() ) );
+        hash        = LocalHash::combine( hash, static_cast<uint64>( BitUtil::floatToBits( key._scale ) ) );
+        hash        = LocalHash::combine( hash, static_cast<uint64>( BitUtil::floatToBits( key._shrink ) ) );
         return static_cast<size_t>( hash );
     }
 

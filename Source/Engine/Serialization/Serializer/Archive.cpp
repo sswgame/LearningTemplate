@@ -4,7 +4,7 @@
 
 #include "Core/Compression/CompressionStream.h"
 #include "Core/File/FileUtil.h"
-#include "Core/Hash/HashUtil.h"
+#include "Core/Hash/Checksum.h"
 #include "Core/Math/MathUtil.h"
 #include "Core/Math/MatrixMath.h"
 #include "Core/Math/VectorMath.h"
@@ -247,7 +247,7 @@ namespace sw
         if ( _pData == nullptr || _dataSize == 0 )
             return 0;
 
-        return HashUtil::computeCRC32( _pData, _dataSize );
+        return Checksum::crc32( _pData, _dataSize );
     }
 
     void Archive::writeChecksum()
@@ -263,7 +263,7 @@ namespace sw
 
         uint32 storedChecksum = 0;
         Memory::copy( &storedChecksum, _pData + _dataSize - sizeof( uint32 ), sizeof( uint32 ) );
-        const uint32 computed = HashUtil::computeCRC32( _pData, _dataSize - sizeof( uint32 ) );
+        const uint32 computed = Checksum::crc32( _pData, _dataSize - sizeof( uint32 ) );
         return storedChecksum == computed;
     }
 

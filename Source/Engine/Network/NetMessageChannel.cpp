@@ -3,7 +3,7 @@
 #include "Engine/Network/NetMessageChannel.h"
 
 #include "Core/Algorithm/VectorUtil.h"
-#include "Core/Hash/HashUtil.h"
+#include "Core/Hash/StableHash.h"
 #include "Core/Registry/RegistrationList.h"
 #include "Core/String/StringBuilder.h"
 
@@ -58,7 +58,7 @@ namespace sw
         vector<Entry> listSorted = _listEntry;
         VectorUtil::sort( listSorted, []( const Entry& left, const Entry& right )
         { return left._role != right._role ? left._role < right._role : left._kind < right._kind; } );
-        uint64 hash = HashUtil::kFNVOffset64;
+        uint64 hash = StableHash::kSeed64;
         for ( const Entry& entry : listSorted )
         {
             const uint8 arrHead[] = { static_cast<uint8>( entry._role ), entry._kind };
@@ -79,7 +79,7 @@ namespace sw
         // 등록 순서가 아니라 종류 순이다 — 두 빌드가 같은 메시지를 다른 순서로 등록해도 같은 버전이 된다.
         VectorUtil::sort( _listEntry, []( const Entry& left, const Entry& right )
         { return left._role != right._role ? left._role < right._role : left._kind < right._kind; } );
-        uint32 version = HashUtil::fnvStepUint32( HashUtil::kFNVOffset32, baseSettings._wireVersion );
+        uint32 version = HashUtil::fnvStepUint32( StableHash::kSeed32, baseSettings._wireVersion );
         for ( const Entry& entry : _listEntry )
         {
             // 복제 타입만 역할을 더 섞는다 — 메시지만 든 채널의 버전은 예전과 같다.

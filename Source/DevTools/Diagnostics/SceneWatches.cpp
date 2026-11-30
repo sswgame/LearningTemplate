@@ -6,7 +6,8 @@
 #include "pch.h"
 
 #include "Core/GlobalVariable/GlobalVariableManager.h"
-#include "Core/Hash/HashUtil.h"
+#include "Core/Hash/LocalHash.h"
+#include "Core/Hash/RandomMix.h"
 #include "Core/Log/Logger.h"
 #include "Core/Math/MathUtil.h"
 
@@ -171,10 +172,10 @@ namespace sw
                 const SceneComponent* pScene   = pObject->getPrimarySceneComponent();
                 const float3          position = pScene != nullptr ? pScene->getWorldPosition() : float3{};
                 uint64                hash     = static_cast<uint64>( pObject->getName().getHash() );
-                hash                           = HashUtil::combine( hash, static_cast<uint64>( static_cast<int64>( MathUtil::round( position._x * kHashUnitsPerMeter ) ) ) );
-                hash                           = HashUtil::combine( hash, static_cast<uint64>( static_cast<int64>( MathUtil::round( position._y * kHashUnitsPerMeter ) ) ) );
-                hash                           = HashUtil::combine( hash, static_cast<uint64>( static_cast<int64>( MathUtil::round( position._z * kHashUnitsPerMeter ) ) ) );
-                sum += static_cast<uint32>( HashUtil::mix64( hash ) );
+                hash                           = LocalHash::combine( hash, static_cast<uint64>( static_cast<int64>( MathUtil::round( position._x * kHashUnitsPerMeter ) ) ) );
+                hash                           = LocalHash::combine( hash, static_cast<uint64>( static_cast<int64>( MathUtil::round( position._y * kHashUnitsPerMeter ) ) ) );
+                hash                           = LocalHash::combine( hash, static_cast<uint64>( static_cast<int64>( MathUtil::round( position._z * kHashUnitsPerMeter ) ) ) );
+                sum += static_cast<uint32>( RandomMix::mix64( hash ) );
                 if ( gv_automationHashDump != 0 )
                     SW_LOG_INFO_ID( "Automation.HashItem", "[Scenario] hash item %# %# %# %#", pObject->getName().c_str(), position._x, position._y, position._z );
             } );

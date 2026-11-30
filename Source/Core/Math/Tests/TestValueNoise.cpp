@@ -1,29 +1,29 @@
 #include "pch.h"
 
-#include "Core/Hash/HashUtil.h"
+#include "Core/Hash/RandomMix.h"
 #include "Core/Math/MathUtil.h"
 #include "Core/Math/ValueNoise.h"
 #include "Core/Math/VectorMath.h"
 #include "Core/TestFramework/TestCaseRegistration.h"
 
-// ValueNoiseTest: 좌표 해시(`HashUtil::hashCoord`. 상태 없음, 좌표 · 씨앗에 민감, constexpr)와 값 노이즈(격자점 = 해시, 0..1, 연속, 옥타브 1 미만은 1), 1D · 3D 값 노이즈와 1D 펄린(-1..1, 연속). nogpu.
+// ValueNoiseTest: 좌표 해시(`sw::RandomMix::hashCoord`. 상태 없음, 좌표 · 씨앗에 민감, constexpr)와 값 노이즈(격자점 = 해시, 0..1, 연속, 옥타브 1 미만은 1), 1D · 3D 값 노이즈와 1D 펄린(-1..1, 연속). nogpu.
 
 /**
  * @brief [ValueNoiseTest] 좌표 해시는 상태 없이 같은 입력에 같은 값이고, 좌표 · 씨앗 · 차원이 바뀌면 다른 값이며, 단위 실수는 [0, 1] 이다
  */
 SW_TEST_CASE( ValueNoiseTest, CoordHashIsStatelessAndSensitive )
 {
-    SW_EXPECT_EQUAL( sw::HashUtil::hashCoord( 3, -7, 11u ), sw::HashUtil::hashCoord( 3, -7, 11u ) );
-    SW_EXPECT_NOT_EQUAL( sw::HashUtil::hashCoord( 3, -7, 11u ), sw::HashUtil::hashCoord( -7, 3, 11u ) ); // 축을 맞바꾸면 다르다
-    SW_EXPECT_NOT_EQUAL( sw::HashUtil::hashCoord( 3, -7, 11u ), sw::HashUtil::hashCoord( 3, -7, 12u ) );
-    SW_EXPECT_NOT_EQUAL( sw::HashUtil::hashCoord( 3, 0, -7, 11u ), sw::HashUtil::hashCoord( 3, 1, -7, 11u ) );
+    SW_EXPECT_EQUAL( sw::RandomMix::hashCoord( 3, -7, 11u ), sw::RandomMix::hashCoord( 3, -7, 11u ) );
+    SW_EXPECT_NOT_EQUAL( sw::RandomMix::hashCoord( 3, -7, 11u ), sw::RandomMix::hashCoord( -7, 3, 11u ) ); // 축을 맞바꾸면 다르다
+    SW_EXPECT_NOT_EQUAL( sw::RandomMix::hashCoord( 3, -7, 11u ), sw::RandomMix::hashCoord( 3, -7, 12u ) );
+    SW_EXPECT_NOT_EQUAL( sw::RandomMix::hashCoord( 3, 0, -7, 11u ), sw::RandomMix::hashCoord( 3, 1, -7, 11u ) );
 
-    static_assert( sw::HashUtil::hashCoord( 1, 2, 3u ) == sw::HashUtil::hashCoord( 1, 2, 3u ), "the coordinate hash is constexpr" );
-    SW_EXPECT_EQUAL( 0.0f, sw::HashUtil::toUnitFloat( 0xff000000u ) ); // 아래 24 비트만 본다
-    SW_EXPECT_EQUAL( 1.0f, sw::HashUtil::toUnitFloat( 0x00ffffffu ) );
+    static_assert( sw::RandomMix::hashCoord( 1, 2, 3u ) == sw::RandomMix::hashCoord( 1, 2, 3u ), "the coordinate hash is constexpr" );
+    SW_EXPECT_EQUAL( 0.0f, sw::RandomMix::toUnitFloat( 0xff000000u ) ); // 아래 24 비트만 본다
+    SW_EXPECT_EQUAL( 1.0f, sw::RandomMix::toUnitFloat( 0x00ffffffu ) );
     for ( int32 x = -50; x < 50; ++x )
     {
-        const float32 unit = sw::HashUtil::toUnitFloat( sw::HashUtil::hashCoord( x, x * 3, 7u ) );
+        const float32 unit = sw::RandomMix::toUnitFloat( sw::RandomMix::hashCoord( x, x * 3, 7u ) );
         SW_REQUIRE_TRUE( 0.0f <= unit && unit <= 1.0f );
     }
 }
@@ -92,8 +92,8 @@ SW_TEST_CASE( ValueNoiseTest, SignedNoiseStaysInRangeAndContinuous )
  */
 SW_TEST_CASE( ValueNoiseTest, SignedNoiseClampsHugeInputAndRepeats )
 {
-    SW_EXPECT_EQUAL( 0.0f, sw::HashUtil::toUnitFloatExclusive( 0xff000000u ) );
-    SW_EXPECT_TRUE( sw::HashUtil::toUnitFloatExclusive( 0x00ffffffu ) < 1.0f );
+    SW_EXPECT_EQUAL( 0.0f, sw::RandomMix::toUnitFloatExclusive( 0xff000000u ) );
+    SW_EXPECT_TRUE( sw::RandomMix::toUnitFloatExclusive( 0x00ffffffu ) < 1.0f );
     SW_EXPECT_EQUAL( sw::ValueNoise::sampleValue1D( 1.0e6f, 5u ), sw::ValueNoise::sampleValue1D( 2.0e7f, 5u ) );
     SW_EXPECT_EQUAL( sw::ValueNoise::sampleValue1D( -1.0e6f, 5u ), sw::ValueNoise::sampleValue1D( -2.0e7f, 5u ) );
 

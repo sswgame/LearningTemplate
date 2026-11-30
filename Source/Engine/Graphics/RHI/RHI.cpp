@@ -5,7 +5,8 @@
 #include "Core/CommandLine/CommandLine.h"
 #include "Core/Concurrency/atomic.h"
 #include "Core/GlobalVariable/GlobalVariableManager.h"
-#include "Core/Hash/HashUtil.h"
+#include "Core/Hash/LocalHash.h"
+#include "Core/Hash/StableHash.h"
 #include "Core/Math/MathUtil.h"
 
 #include "Engine/Foundation/EngineSubsystems.h"
@@ -74,16 +75,16 @@ namespace sw
 
     uint64 RHIPipelineStateDesc::computeHash() const noexcept
     {
-        uint64 hash = HashUtil::makeHash( _vertexShaderPath, _vertexEntryPoint, _pixelShaderPath, _pixelEntryPoint, _computeShaderPath, _computeEntryPoint, _geometryEntryPoint,
-                                          _hullEntryPoint, _domainEntryPoint );
+        uint64 hash = LocalHash::make( _vertexShaderPath, _vertexEntryPoint, _pixelShaderPath, _pixelEntryPoint, _computeShaderPath, _computeEntryPoint, _geometryEntryPoint,
+                                       _hullEntryPoint, _domainEntryPoint );
         for ( const string& define : _listShaderDefine )
         {
-            hash = HashUtil::combine( hash, HashUtil::computeStringHash64( define, false ) );
+            hash = LocalHash::combine( hash, HashUtil::computeStringHash64( define, false ) );
         }
-        hash = HashUtil::combine( hash, HashUtil::makeHash( _topology, _numRenderTargets, _depthStencilFormat, _renderState.computeHash(), _meshVertexFormat ) );
+        hash = LocalHash::combine( hash, LocalHash::make( _topology, _numRenderTargets, _depthStencilFormat, _renderState.computeHash(), _meshVertexFormat ) );
         for ( uint32 targetIndex = 0; targetIndex < _numRenderTargets && targetIndex < kMaxColorAttachments; ++targetIndex )
         {
-            hash = HashUtil::combine( hash, static_cast<uint64>( _arrRTVFormat[targetIndex] ) );
+            hash = LocalHash::combine( hash, static_cast<uint64>( _arrRTVFormat[targetIndex] ) );
         }
         return hash;
     }

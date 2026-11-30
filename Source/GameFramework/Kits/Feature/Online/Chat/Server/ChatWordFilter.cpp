@@ -5,7 +5,7 @@
 #include "Core/Algorithm/VectorUtil.h"
 #include "Core/File/FileUtil.h"
 #include "Core/Foundation/Constants.h"
-#include "Core/Hash/HashUtil.h"
+#include "Core/Hash/StableHash.h"
 #include "Core/Math/MathUtil.h"
 #include "Core/String/StringUtil.h"
 
@@ -72,7 +72,7 @@ namespace sw
 
     uint64 ChatTextNormalizer::computeTextHash( string_view text ) const
     {
-        uint64 hash   = HashUtil::kFNVOffset64;
+        uint64 hash   = StableHash::kSeed64;
         size_t offset = 0;
         while ( offset < text.size() )
         {

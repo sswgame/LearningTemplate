@@ -2,7 +2,7 @@
 
 #include "GameFramework/Kits/Feature/Online/OnlineCore/Server/OnlinePushRelay.h"
 
-#include "Core/Hash/HashUtil.h"
+#include "Core/Hash/StableHash.h"
 #include "Core/Log/LogOnce.h"
 #include "Core/String/StringUtil.h"
 

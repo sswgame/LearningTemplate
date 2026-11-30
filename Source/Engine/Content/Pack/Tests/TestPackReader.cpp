@@ -3,7 +3,8 @@
 #include "Core/Algorithm/VectorUtil.h"
 #include "Core/File/AsyncFileIOSubsystem.h"
 #include "Core/File/FileUtil.h"
-#include "Core/Hash/HashUtil.h"
+#include "Core/Hash/Checksum.h"
+#include "Core/Hash/StableHash.h"
 #include "Core/TestFramework/TestCaseRegistration.h"
 
 #include "Engine/Content/Pack/PackReader.h"
@@ -56,7 +57,7 @@ namespace
                 for ( size_t offset = 0; offset < added.second.size(); offset += kPackMinBlockSize )
                 {
                     const size_t size = added.second.size() - offset < kPackMinBlockSize ? added.second.size() - offset : kPackMinBlockSize;
-                    _listBlock.push_back( { static_cast<uint32>( offset + size ), HashUtil::computeCRC32( added.second.data() + offset, size ) } );
+                    _listBlock.push_back( { static_cast<uint32>( offset + size ), Checksum::crc32( added.second.data() + offset, size ) } );
                 }
                 _listEntry.push_back( entry );
                 _pool.append( added.first );

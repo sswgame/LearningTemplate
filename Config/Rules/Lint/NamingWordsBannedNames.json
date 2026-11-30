@@ -1,6 +1,12 @@
 {
   "_comment": "전수 개명한 옛 이름 → 새 이름 · 까닭(Scripts/lint/rules/naming_words.py 의 naming-words 규칙이 되살린 옛 이름을 막는다). 언리얼 CoreRedirects 의 옛 이름 → 새 이름 자리이되 고쳐 주지 않고 막는다. 개명 도구(py -3 -m Scripts rename-symbol)가 줄을 더한다 — 키(옛 이름)는 개명 도구가 바꾸지 않는다.",
   "_bannedNames": {
+    "computeCRC32": "Checksum::crc32 — 깨짐 검사 체크섬은 Checksum 하나다(2026-11-30)",
+    "kFNVOffset64": "StableHash::kSeed64 — FNV 상수는 StableHash 안에 둔다(2026-11-30)",
+    "kFNVOffset32": "StableHash::kSeed32 — FNV 상수는 StableHash 안에 둔다(2026-11-30)",
+    "kFNVPrime64": "StableHash::text · bytes · value — FNV 소수는 StableHash 의 비공개다(2026-11-30)",
+    "kFNVPrime32": "StableHash::text<uint32> · bytes<uint32> — FNV 소수는 StableHash 의 비공개다(2026-11-30)",
+    "addNameText": "StableHasher::addText( text, TextCase::IgnoreCase ) — 글 접기는 TextCase 를 고르는 함수 하나다(2026-11-30)",
     "SortedTable": "sw::map — 정렬 표는 sw::map + 겹침 검사(초기화 리스트의 겹친 키는 단언)로 합쳤다. 표는 함수 안 static const 지역이다(2026-11-28)",
     "SortedTableRow": "sw::pair — 정렬 표는 sw::map + 겹침 검사로 합쳤다(2026-11-28)",
     "makeSortedTable": "static const sw::map<K, V> s_map{ … } — 정렬 표는 sw::map + 겹침 검사로 합쳤다(2026-11-28)",
@@ -102,8 +108,8 @@
     "ILockObserver": "LockObserver — 구현이 하나뿐인 관찰자는 함수 표 + _pUser 다(검사 구성 전용, 2026-11-28)",
     "IFileReadObserver": "FileReadObserver — 구현이 하나뿐인 관찰자는 함수 표 + _pUser 다(배포에는 없다, 2026-11-28)",
     "IFileWriteObserver": "FileWriteObserver — 구현이 하나뿐인 관찰자는 함수 표 + _pUser 다(2026-11-28)",
-    "foldNetChannelWord": "HashUtil::fnvStepUint32 — 32 비트 값을 바이트씩 FNV-1a 로 섞는 식은 하나(2026-11-28)",
-    "foldWord": "HashUtil::fnvStepUint32 — NetMessageTable 와이어 버전(2026-11-28)",
+    "foldNetChannelWord": "StableHash::value<uint32> — 32 비트 값을 바이트씩 FNV-1a 로 섞는 식은 하나(2026-11-28)",
+    "foldWord": "StableHash::value<uint32> — NetMessageTable 와이어 버전(2026-11-28)",
     "SpscQueue": "ConcurrentQueue<T, N, QueueMode::SingleProducerSingleConsumer> — 스레드 사이 큐는 한 형식이고 넣고 꺼내는 스레드 수는 인자다(push · pop → enqueue · dequeue)(2026-11-28)",
     "OverflowConcurrentQueue": "ConcurrentQueue<T, N, QueueMode::MultiProducerMultiConsumer, QueueFullPolicy::Overflow> — 가득 찼을 때 하는 일은 인자다(getQueuedCount → size, getRingCapacity → capacity)(2026-11-28)",
     "OverflowConcurrentQueueTestAccess": "ConcurrentQueueTestAccess(2026-11-28)",
@@ -134,7 +140,7 @@
     "isValidSettingKey": "ServiceKeyUtil::isTokenText( key, PartyLobbyLimit::kMaxSettingKeySize, \"_.\" ) — 온라인 키 허용 목록은 정책 함수 하나(2026-11-28)",
     "kBOM": "StringUtil::skipUTF8Bom — BOM 바이트를 손으로 적지 않는다(2026-11-28)",
     "kRHIFormatCount": "RHIFormat::Count · kEnumCount<RHIFormat> — 끝 열거자에서 센다(2026-11-27)",
-    "kValueBitCount": "HashUtil::fnvStepUint32 — NetWireVersion::combine 이 바이트씩 섞던 잔재(2026-11-28)",
+    "kValueBitCount": "StableHash::value<uint32> — NetWireVersion::combine 이 바이트씩 섞던 잔재(2026-11-28)",
     "lerpFloat": "MathUtil::lerpDelta — 차이 꼴 보간 x + ( y - x ) * a(2026-11-28)",
     "LittleEndianUtil": "ByteOrderCodec — 바이트 순서는 형식 인자(ByteOrder::Little 기본 · Big)(2026-11-28)",
     "makeEnumTable": "makeKeyedEnumTable — 줄마다 열거자를 적는다. 줄 수만 세던 표는 줄이 밀려도 컴파일됐다(2026-11-27)",
@@ -242,7 +248,7 @@
     "describeResult": "LocalizedText::findEnum( EditorTracyLaunchResult ) — 열거값의 글은 ENUMERATOR( DisplayName ) 이다(2026-11-26)",
     "getSurfaceName": "LocalizedText::findEnum( EditorPlacementSurface ) — 열거값의 글은 ENUMERATOR( DisplayName ) 이다(2026-11-26)",
     "getSwapChainFormat": "RHISwapChainDesc::getFormatFor — 스왑체인 서술의 정적 함수(2026-11-28)",
-    "MeshModifierNoise": "ValueNoise::sampleValue1D · sampleValue3D, HashUtil::toUnitFloatExclusive — 노이즈 식은 Core 결정성 TU 하나에 둔다(2026-11-26)",
+    "MeshModifierNoise": "ValueNoise::sampleValue1D · sampleValue3D, RandomMix::toUnitFloatExclusive — 노이즈 식은 Core 결정성 TU 하나에 둔다(2026-11-26)",
     "computePerlinNoise1d": "ValueNoise::samplePerlin1D(2026-11-26)",
     "computeRangeFingerprint": "computeRangeDigest — 읽은 레코드의 키 · 버전 순서열 해시(2026-11-27)",
     "_executionBoundRole": "RenderPassKindInfo::_defaultHistoryRole — 기록 칸은 패스 서술 _historyRole 이 덮는 표 기본값이다(2026-11-26)",
@@ -4528,6 +4534,7 @@
     "WebGPURHIResourceFactory": "WebGPURHIDevice — 자원 몸은 WebGPURHIDeviceResources.cpp(2026-11-30)",
     "FakeRHIBufferFactory": "test::FakeRHIDevice — 가짜 장치가 자원 몸도 흉내 낸다(2026-11-30)",
     "RHIResourceFactoryInternal": "IRHIDeviceResourcesInternal(2026-11-30)",
+    "StateHashBuilder": "StableHasher — Core/Hash/StableHasher.h 의 빌더 하나로 합쳤다(상태 해시 · 다이제스트가 같은 FNV-1a 64 빌더를 쓴다)(2026-11-30)",
     "~": "끝 표지 — 이 줄은 늘 맨 끝에 둔다. 새 줄은 이 위에 쉼표와 함께 더한다(갈래 둘이 끝 줄을 따로 더하면 병합이 쉼표 없이 이어 붙여 표가 깨졌다, 2026-11-28)"
   }
 }

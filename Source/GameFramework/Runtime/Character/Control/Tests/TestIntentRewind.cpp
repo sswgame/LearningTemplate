@@ -4,7 +4,7 @@
 
 #include "Core/Container/vector.h"
 #include "Core/File/FileUtil.h"
-#include "Core/Hash/HashUtil.h"
+#include "Core/Hash/RandomMix.h"
 #include "Core/Log/Logger.h"
 #include "Core/Serialization/ByteOrderCodec.h"
 #include "Core/Serialization/ByteReader.h"
@@ -70,7 +70,7 @@ namespace
         }
         void stepTick() override
         {
-            _state = sw::HashUtil::mix64( _state ^ ( static_cast<uint64>( _tick ) + 1 ) );
+            _state = sw::RandomMix::mix64( _state ^ ( static_cast<uint64>( _tick ) + 1 ) );
             ++_tick;
         }
         uint64 stepReplayTick( float32 ) override

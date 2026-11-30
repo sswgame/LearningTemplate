@@ -1,7 +1,7 @@
 #include "pch.h"
 
 #include "Core/Container/map.h"
-#include "Core/Hash/HashUtil.h"
+#include "Core/Hash/StableHash.h"
 #include "Core/Network/Connection/NetEndpoint.h"
 #include "Core/Network/Message/INetMessageHandler.h"
 #include "Core/Network/Message/NetMessageRouter.h"
@@ -161,7 +161,7 @@ SW_TEST_CASE( NetLockstepTest, LockstepPlayersAdvanceIdenticallyAndDetectDesyncs
     SW_REQUIRE_TRUE( cluster.areClientsConnected() );
 
     vector<LockstepSession>     listSession( 3 );
-    vector<uint32>              listHash( 3, HashUtil::kFNVOffset32 );
+    vector<uint32>              listHash( 3, StableHash::kSeed32 );
     vector<map<uint32, uint32>> listHashByTick( 3 );
     for ( int32 index = 0; index < 3; ++index )
     {

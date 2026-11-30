@@ -2,7 +2,7 @@
 // 이름 겹침(대소문자 무시) · 이름 형식 · 세션 이어 받기 · 로그아웃 뒤 토큰 · 게스트에 이름 붙이기 · 마지막 로그인 수단 · 탈퇴 유예와 취소. 온라인 키트라 `UnitTests.OnlineKits` 가 돌린다(nogpu).
 #include "pch.h"
 
-#include "Core/Hash/HashUtil.h"
+#include "Core/Hash/StableHash.h"
 #include "Core/TestFramework/TestCaseRegistration.h"
 
 #include "GameFramework/Kits/Feature/Online/Account/Server/LoginStoreLogic.h"
@@ -55,7 +55,7 @@ namespace
 
         static bool fill( const uint8* pA, int32 aSize, const uint8* pB, int32 bSize, uint8* pOut, int32 outSize )
         {
-            uint64 hash = HashUtil::kFNVOffset64;
+            uint64 hash = StableHash::kSeed64;
             for ( int32 index = 0; index < outSize; ++index )
             {
                 for ( int32 a = 0; a < aSize; ++a )

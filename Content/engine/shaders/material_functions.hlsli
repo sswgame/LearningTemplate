@@ -170,7 +170,7 @@ struct SurfaceFunction
 // 해시 · 노이즈
 // ------------------------------------------------------------------------------
 
-/** @brief 32 비트 섞기(lowbias32) — C++ `HashUtil::mix32` 와 같은 식. */
+/** @brief 32 비트 섞기(lowbias32) — C++ `RandomMix::mix32` 와 같은 식. */
 static uint SurfaceFunction::mixHash( uint value )
 {
     value = ( value ^ ( value >> 16 ) ) * 0x7feb352du;

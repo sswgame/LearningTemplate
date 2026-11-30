@@ -22,7 +22,7 @@
 - voice 를 바꿔도 에디터 핫 리로드가 입모양 트랙을 다시 굽지 않는다(`--import-models` 만 굽는다).
 - 새 산출물 종류를 더할 때 기존 에셋 `.meta` 에 산출물 GUID 를 적어 다시 커밋하는 단계가 없다. 테스트가 `.meta` 를 고쳐 저장소를 더럽히지 않게 임포트 · 쿠킹 단계에 넣는다.
 - 결정성: passvisibility · serializepasses(단계 둘짜리 프로세스에서만 4 화소), shooter3d_hitdecals, hitdecalbody · skycloudshadow, 같은 입력의 넷 교전 결과 차이. 후보: GPUTransparentSorter 동률 처리, 포인터 키 `unordered_map` 을 도는 렌더 경로. GPUSceneBuilder 정렬 단위 테스트를 더한다.
-- 상태 해시 남은 틈: 실수 성분 구조체(float3 · quaternion · `PlacementInstance` · `RenderState`)의 주소는 `HashUtil::appendBytes64` 를 지난다. 형식으로 가려낼 표지(벡터 형식의 성분 형식 별칭)를 세우거나 쓰는 곳(Foliage · RenderState)을 칸마다 섞는다.
+- 상태 해시 남은 틈: 실수 성분 구조체(float3 · quaternion · `PlacementInstance` · `RenderState`)의 주소는 `StableHash::bytes` 를 지난다. 형식으로 가려낼 표지(벡터 형식의 성분 형식 별칭)를 세우거나 쓰는 곳(Foliage · RenderState)을 칸마다 섞는다.
 - 등록 겹침 남은 틈: `CharacterAppearanceCatalog::loadPresetFromNode` 는 같은 id 를 말없이 바꾼다(다시 내보낸 같은 파일과 다른 파일의 같은 id 를 가리려면 프리셋에 출처를 둔다). `NetMessageRouter.cpp` 704 줄이 raw 포인터 `_listHandler` 를 범위 for 로 돌며 알린다(알림 중 등록 · 해제를 본다).
 - 쓰기 남은 틈: 사용자 설정 · 장치 키 · 텔레메트리 스풀의 `FileUtil::write*` 를 로컬 저장 슬롯으로. 쿠커 밖 `normalizePath(joinPath(...))` 꼴(PackManager 등)을 형식 경로로.
 - RHIFormat 전수 switch 24~31 누락 가능, `RHICheckedTextureBlit::isChannelSwizzlePair` 를 UNORM 짝만으로, `ReplayFile::saveToFile` · `ReplayRawInputTrack::saveToFile` 을 테스트 전용으로.

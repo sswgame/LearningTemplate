@@ -3,7 +3,7 @@
 #include "pch.h"
 
 #include "Core/Foundation/Constants.h"
-#include "Core/Hash/HashUtil.h"
+#include "Core/Hash/RandomMix.h"
 #include "Core/Math/BitUtil.h"
 #include "Core/Serialization/ByteOrderCodec.h"
 #include "Core/Serialization/ByteReader.h"
@@ -69,7 +69,7 @@ namespace
         /** @brief dt 의 비트까지 상태에 섞는다(다른 dt 로 돌면 갈라진다). */
         void advance( float32 deltaSeconds )
         {
-            _state = HashUtil::mix64( _state ^ ( static_cast<uint64>( _tick ) + 1 ) ^ ( static_cast<uint64>( BitUtil::floatToBits( deltaSeconds ) ) << 32 ) );
+            _state = RandomMix::mix64( _state ^ ( static_cast<uint64>( _tick ) + 1 ) ^ ( static_cast<uint64>( BitUtil::floatToBits( deltaSeconds ) ) << 32 ) );
             if ( _tick == _corruptTick )
                 _state ^= 1;
             ++_tick;

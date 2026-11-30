@@ -6,7 +6,7 @@
 #include "Core/Container/span.h"
 #include "Core/Container/unordered_map.h"
 #include "Core/Diagnostics/ScopedProgressReport.h"
-#include "Core/Hash/HashUtil.h"
+#include "Core/Hash/StableHash.h"
 #include "Core/Serialization/ByteReader.h"
 #include "Core/String/StringUtil.h"
 #include "Core/Time/MonotonicClock.h"
@@ -955,7 +955,7 @@ namespace sw
 
     uint64 ShaderWarningPolicy::computeHash() const
     {
-        uint64 hash = HashUtil::kFNVOffset64;
+        uint64 hash = StableHash::kSeed64;
         for ( const ShaderAllowedWarning& allowed : _listAllowed )
         {
             hash = HashUtil::computeStringHash64( allowed._pattern, false, hash );

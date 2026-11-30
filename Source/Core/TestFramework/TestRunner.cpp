@@ -13,7 +13,7 @@
 #include "Core/File/ProcessRoots.h"
 #include "Core/Foundation/CharUtil.h"
 #include "Core/Foundation/Constants.h"
-#include "Core/Hash/HashUtil.h"
+#include "Core/Hash/StableHash.h"
 #include "Core/Log/LogOnce.h"
 #include "Core/Log/Logger.h"
 #include "Core/Math/DeterministicRandom32.h"
@@ -875,7 +875,7 @@ namespace sw::test
 
     uint32 TestRunner::getShardOf( string_view name, uint32 shardCount )
     {
-        uint32 hash = HashUtil::kFNVOffset32;
+        uint32 hash = StableHash::kSeed32;
         for ( const char ch : name )
         {
             hash = HashUtil::fnvStep32( hash, static_cast<uint8>( ch ) );

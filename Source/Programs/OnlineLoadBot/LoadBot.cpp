@@ -3,7 +3,7 @@
 #include "Programs/OnlineLoadBot/LoadBot.h"
 
 #include "Core/Foundation/Constants.h"
-#include "Core/Hash/HashUtil.h"
+#include "Core/Hash/RandomMix.h"
 #include "Core/Memory/Memory.h"
 #include "Core/String/StringBuilder.h"
 #include "Core/String/StringUtil.h"
@@ -105,7 +105,7 @@ namespace sw
             static constexpr int32       kPurchaseCount       = 1;
 
             /** @brief 봇마다 다른 씨앗 — 시나리오 씨앗과 봇 번호를 섞는다(같은 씨앗 → 같은 난수열). */
-            static uint64 makeBotKey( uint32 seed, int32 botIndex ) { return HashUtil::mix64( ( static_cast<uint64>( seed ) << 32 ) | static_cast<uint32>( botIndex ) ); }
+            static uint64 makeBotKey( uint32 seed, int32 botIndex ) { return RandomMix::mix64( ( static_cast<uint64>( seed ) << 32 ) | static_cast<uint32>( botIndex ) ); }
 
             static SocialPresenceStatus findStatus( string_view name )
             {
@@ -474,7 +474,7 @@ namespace sw
         const uint64 botKey = LoadBotInternal::makeBotKey( _pRunner->getScenario()._seed, _botIndex );
         for ( int32 wordIndex = 0; wordIndex < LoadBotInternal::kSecretWordCount; ++wordIndex )
         {
-            const uint64 word = HashUtil::mix64( botKey + HashUtil::kGoldenRatio64 * static_cast<uint64>( wordIndex + 1 ) );
+            const uint64 word = RandomMix::mix64( botKey + RandomMix::kGoldenRatio64 * static_cast<uint64>( wordIndex + 1 ) );
             Memory::copy( arrSecret + wordIndex * static_cast<int32>( sizeof( uint64 ) ), &word, sizeof( uint64 ) );
         }
         _pendingAccountOperation = AccountMethodName::GuestLogin;

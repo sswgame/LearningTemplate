@@ -3,7 +3,7 @@
 #include "Engine/Graphics/Material/MaterialPermutation.h"
 
 #include "Core/Algorithm/VectorUtil.h"
-#include "Core/Hash/HashUtil.h"
+#include "Core/Hash/StableHash.h"
 #include "Core/Math/BitUtil.h"
 
 #include "Engine/Config/MaterialQualityLevel.h"
@@ -181,7 +181,7 @@ namespace sw
 
     uint64 MaterialPermutation::hashDefines( const vector<string>& listDefine )
     {
-        uint64 hash = HashUtil::kFNVOffset64;
+        uint64 hash = StableHash::kSeed64;
         for ( const string& defineStr : listDefine )
         {
             hash = HashUtil::computeStringHash64( defineStr, false, hash );

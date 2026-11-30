@@ -1,6 +1,6 @@
 #include "pch.h"
 
-#include "Core/Hash/HashUtil.h"
+#include "Core/Hash/StableHash.h"
 #include "Core/Network/Connection/NetEndpoint.h"
 #include "Core/Network/Tests/LoopbackCluster.h"
 #include "Core/Task/TaskSubsystem.h"
@@ -84,7 +84,7 @@ namespace
                 server.setObserver( index, 1000u + static_cast<uint32>( index ) );
             }
 
-            vector<uint64> listHash( static_cast<size_t>( kClientCount + 1 ), HashUtil::kFNVOffset64 );
+            vector<uint64> listHash( static_cast<size_t>( kClientCount + 1 ), StableHash::kSeed64 );
             vector<uint8>  buffer;
             for ( uint32 tick = 0; tick < 60; ++tick )
             {

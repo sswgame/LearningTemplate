@@ -2,7 +2,8 @@
 
 #include "GameFramework/Runtime/Online/Config/Server/RemoteConfig.h"
 
-#include "Core/Hash/HashUtil.h"
+#include "Core/Hash/RandomMix.h"
+#include "Core/Hash/StableHash.h"
 #include "Core/Math/BitUtil.h"
 #include "Core/Serialization/BitWriter.h"
 #include "Core/String/StringUtil.h"
@@ -360,7 +361,7 @@ namespace sw
         }
         uint64 hash = HashUtil::computeStringHash64( flag.data(), flag.size(), false );
         hash        = HashUtil::computeStringHash64( reinterpret_cast<const utf8*>( arrAccountByte ), sizeof( arrAccountByte ), false, hash );
-        return static_cast<int32>( HashUtil::mix64( hash ) % static_cast<uint64>( RemoteConfigValue::kFullRolloutPoints ) );
+        return static_cast<int32>( RandomMix::mix64( hash ) % static_cast<uint64>( RemoteConfigValue::kFullRolloutPoints ) );
     }
 
     const RemoteConfig::Entry* RemoteConfig::findEntry( string_view key, RemoteConfigValueKind type ) const

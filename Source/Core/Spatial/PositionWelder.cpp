@@ -2,7 +2,8 @@
 
 #include "Core/Spatial/PositionWelder.h"
 
-#include "Core/Hash/HashUtil.h"
+#include "Core/Hash/LocalHash.h"
+#include "Core/Hash/RandomMix.h"
 #include "Core/Math/MathUtil.h"
 
 namespace sw
@@ -42,9 +43,9 @@ namespace sw
             /** @brief 셀 좌표 셋을 차례로 섞은 키입니다. 충돌해도 결과는 같다(거리 판정이 최종이고, 키는 후보를 모을 뿐이다). */
             static uint64 makeCellKey( int64 cellX, int64 cellY, int64 cellZ )
             {
-                uint64 hash = HashUtil::mix64( static_cast<uint64>( cellX ) + HashUtil::kGoldenRatio64 );
-                hash        = HashUtil::combine( hash, static_cast<uint64>( cellY ) );
-                return HashUtil::combine( hash, static_cast<uint64>( cellZ ) );
+                uint64 hash = RandomMix::mix64( static_cast<uint64>( cellX ) + RandomMix::kGoldenRatio64 );
+                hash        = LocalHash::combine( hash, static_cast<uint64>( cellY ) );
+                return LocalHash::combine( hash, static_cast<uint64>( cellZ ) );
             }
         };
     } // namespace

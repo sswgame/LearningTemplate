@@ -11,7 +11,7 @@
 #include "Core/Container/vector.h"
 #include "Core/Foundation/Macros.h"
 #include "Core/Foundation/TypeAliases.h"
-#include "Core/Hash/HashUtil.h"
+#include "Core/Hash/RandomMix.h"
 
 #include "Engine/Config/RHIBackend.h"
 #include "Engine/Foundation/EnginePlatformHeaders.h"
@@ -324,11 +324,11 @@ namespace sw
             size_t operator()( const CompositeFboKey& key ) const
             {
                 size_t hash = static_cast<size_t>( key._depth.getPacked() ) * 1315423911u;
-                hash ^= static_cast<size_t>( key._colorCount ) + HashUtil::kGoldenRatio32;
+                hash ^= static_cast<size_t>( key._colorCount ) + RandomMix::kGoldenRatio32;
                 hash ^= static_cast<size_t>( key._depthSlice ) * 2654435761u;
                 for ( uint32 colorIndex = 0; colorIndex < key._colorCount; ++colorIndex )
                 {
-                    hash ^= static_cast<size_t>( key._arrColor[colorIndex].getPacked() ) + HashUtil::kGoldenRatio32 + ( hash << 6 ) + ( hash >> 2 );
+                    hash ^= static_cast<size_t>( key._arrColor[colorIndex].getPacked() ) + RandomMix::kGoldenRatio32 + ( hash << 6 ) + ( hash >> 2 );
                     hash ^= static_cast<size_t>( key._arrColorSlice[colorIndex] ) * 2246822519u;
                 }
                 return hash;

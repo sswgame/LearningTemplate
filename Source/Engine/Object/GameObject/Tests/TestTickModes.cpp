@@ -3,10 +3,10 @@
 // 갈리는지 본다.
 #include "pch.h"
 
+#include "Core/Hash/StableHasher.h"
 #include "Core/TestFramework/ScopedAssertCapture.h"
 #include "Core/TestFramework/TestCaseRegistration.h"
 
-#include "Engine/Foundation/StateHashBuilder.h"
 #include "Engine/Object/GameObject/GameObjectManager.inl"
 #include "Engine/Object/GameObject/GameObjectManagerResolve.inl"
 #include "Engine/Object/GameObject/Subsystem/SceneEngineSubsystems.h"
@@ -78,15 +78,15 @@ namespace
         /** @brief 트랜스폼(씬 해시)과 컴포넌트가 접은 값입니다. */
         uint64 computeHash() const
         {
-            StateHashBuilder builder;
+            StableHasher builder;
             builder.addValue( SceneObjectHash::compute( SceneIterationTestAccess::getKey(), _manager ) );
             for ( const TickModeMoverTestComponent* pMover : _listMover )
             {
-                builder.addFloat( pMover->_value );
+                builder.addValue( static_cast<float32>( pMover->_value ) );
             }
             for ( const TickModeFollowerTestComponent* pFollower : _listFollower )
             {
-                builder.addFloat( pFollower->_value );
+                builder.addValue( static_cast<float32>( pFollower->_value ) );
             }
             return builder.getHash();
         }

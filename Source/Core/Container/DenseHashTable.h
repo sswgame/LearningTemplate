@@ -24,7 +24,8 @@
 #include "Core/Foundation/Macros.h"
 #include "Core/Foundation/StdHeaders.h"
 #include "Core/Foundation/TypeAliases.h"
-#include "Core/Hash/HashUtil.h"
+#include "Core/Hash/LocalHash.h"
+#include "Core/Hash/RandomMix.h"
 #include "Core/Math/MathUtil.h"
 
 #if defined( SW_ENABLE_STL_CONTAINER )
@@ -156,7 +157,7 @@ namespace sw::internal
          */
         static size_t computeBucketIndex( uint32 tag, size_t bucketCount ) noexcept
         {
-            const uint64 product = static_cast<uint64>( tag ) * HashUtil::kGoldenRatio64;
+            const uint64 product = static_cast<uint64>( tag ) * RandomMix::kGoldenRatio64;
             return static_cast<size_t>( product ^ ( product >> 32 ) ) & ( bucketCount - 1 );
         }
 
