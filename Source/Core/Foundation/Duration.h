@@ -54,7 +54,7 @@ namespace sw
 
         /**
          * @brief Config JSON 같은 바깥 글의 숫자 @p value 를 키 이름 @p keyName 의 단위 접미로 읽습니다. 바깥 글에서 시간 길이를 읽는 경계는 이것 하나입니다.
-         * @details 접미는 `Nanoseconds` · `Ns`, `Microseconds`, `Milliseconds` · `Ms`, `Seconds` 이고 대소문자를 본다(키는 정본 철자로 쓴다). 키 이름은 바꾸지 않는다.
+         * @details 접미는 `Nanoseconds` · `Ns`, `Microseconds`, `Milliseconds` · `Ms`, `Seconds` 이고 철자 그대로 견준다. @p keyName 은 글의 철자가 아니라 칸의 정본 이름(리플렉션 칸 이름)을 넘긴다(JSON 키는 대소문자를 무시해 찾으므로 글의 철자는 다를 수 있다). 키 이름은 바꾸지 않는다.
          * @return 접미가 없거나 값이 유한하지 않거나 int64 나노초 범위를 넘으면 false(@p outDuration 은 그대로). 단위를 짐작해 채우지 않는다.
          */
         [[nodiscard]] static constexpr bool parseKeyUnit( string_view keyName, float64 value, Duration& outDuration ) noexcept

@@ -9,6 +9,7 @@
  *          게임 스레드 · 렌더 스레드 어느 쪽이든 예산 하나는 한 스레드가 쓴다.
  */
 #pragma once
+#include "Core/Foundation/Duration.h"
 #include "Core/Foundation/Macros.h"
 #include "Core/Foundation/TypeAliases.h"
 
@@ -25,12 +26,10 @@ namespace sw
         FrameTimeBudget() noexcept;
 
         /**
-         * @brief 예산 @p budgetNanoseconds 를 정합니다. 0 이하이거나 결정적 실행이면 무제한입니다.
+         * @brief 예산 @p budget 을 정합니다. 0 이하이거나 결정적 실행이면 무제한입니다.
          * @details 재기는 시작하지 않는다. 일을 할 때 `start` 를 부른다.
          */
-        [[nodiscard]] static FrameTimeBudget fromNanoseconds( int64 budgetNanoseconds ) noexcept;
-        /** @brief `fromNanoseconds` 의 마이크로초 판입니다(설정 값이 µs 인 곳). */
-        [[nodiscard]] static FrameTimeBudget fromMicroseconds( int64 budgetMicroseconds ) noexcept;
+        [[nodiscard]] static FrameTimeBudget fromDuration( Duration budget ) noexcept;
 
         /** @brief 예산이 없으면(0 이하 · 결정적 실행) true 입니다. */
         [[nodiscard]] bool isUnlimited() const noexcept { return _budgetNanoseconds <= 0; }

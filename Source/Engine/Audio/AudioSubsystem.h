@@ -334,7 +334,7 @@ namespace sw
         float64                        _offlineFrameDebt;      /**< 장치가 없을 때 아직 렌더하지 않은 프레임(소수)입니다. */
         float64                        _reopenSecondsLeft;     /**< 장치를 다시 열어 볼 때까지 남은 시간(초)입니다(`retryOpenOutput`). */
         ExponentialBackoff             _reopenBackoff;         /**< 장치 다시 열기의 간격입니다 — 성공하면 처음부터. `initialize` 가 설정의 첫 간격으로 만든다. */
-        int64                          _reopenMaxDelayMs;      /**< 장치 다시 열기 간격의 상한(ms)입니다(`EngineConfig::_audio`). */
+        Duration                       _reopenMaxDelay;        /**< 장치 다시 열기 간격의 상한입니다(`EngineConfig::_audio._reopenMaxDelayMs`). */
         float32                        _musicCrossfadeSeconds; /**< 곡을 바꿀 때의 크로스페이드 길이(초)입니다(`EngineConfig::_audio._musicCrossfadeSeconds`). */
         atomic<bool>                   _bOutputLost;           /**< 장치 출력이 죽었다는 알림입니다(`notifyOutputLost` — 아무 스레드). */
         AudioOutputDevice              _device;                /**< 열린 장치의 형식입니다(장치가 없으면 채널 수 0). */

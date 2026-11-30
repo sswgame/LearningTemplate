@@ -283,7 +283,7 @@ namespace sw
             if ( _pollFrameNumber != pDevice->getFrameNumber() )
             {
                 _pollFrameNumber = pDevice->getFrameNumber();
-                _buildBudget     = FrameTimeBudget::fromMicroseconds( static_cast<int64>( budgetMicroseconds ) );
+                _buildBudget     = FrameTimeBudget::fromDuration( Duration::fromMicroseconds( static_cast<int64>( budgetMicroseconds ) ) );
                 SW_PROFILE_COUNT( "RT.PSO.pendingBuilds", getPendingMaterialPSOBuilds() ); // 카운터는 프레임 합이라 프레임에 한 번 낸다(앞 프레임까지 밀린 수)
             }
             if ( bAsync == false && _buildBudget.isExhausted() == false )

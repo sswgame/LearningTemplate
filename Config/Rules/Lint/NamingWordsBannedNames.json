@@ -1,6 +1,9 @@
 {
   "_comment": "전수 개명한 옛 이름 → 새 이름 · 까닭(Scripts/lint/rules/naming_words.py 의 naming-words 규칙이 되살린 옛 이름을 막는다). 언리얼 CoreRedirects 의 옛 이름 → 새 이름 자리이되 고쳐 주지 않고 막는다. 개명 도구(py -3 -m Scripts rename-symbol)가 줄을 더한다 — 키(옛 이름)는 개명 도구가 바꾸지 않는다.",
   "_bannedNames": {
+    "takeDelayMs": "ExponentialBackoff::takeDelay( Duration maxDelay ) → Duration — 대기 길이는 단위를 형식이 든다(2026-12-01)",
+    "getNextDelayMs": "ExponentialBackoff::getNextDelay() → Duration — 대기 길이는 단위를 형식이 든다(2026-12-01)",
+    "getFirstDelayMs": "ExponentialBackoff::getFirstDelay() → Duration — 대기 길이는 단위를 형식이 든다(2026-12-01)",
     "afterMilliseconds": "Deadline::after( clock, Duration::fromMilliseconds( n ) ) — 시간 길이는 단위를 형식(Core/Foundation/Duration.h)이 든다(2026-12-01)",
     "afterSeconds": "Deadline::after( clock, Duration::fromSeconds( n ) ) — 시간 길이는 단위를 형식(Core/Foundation/Duration.h)이 든다(2026-12-01)",
     "getRemainingMilliseconds": "Deadline::getRemaining() → Duration — 시간 길이는 단위를 형식이 든다(2026-12-01)",

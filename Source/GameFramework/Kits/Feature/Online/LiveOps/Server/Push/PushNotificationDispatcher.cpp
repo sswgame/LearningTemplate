@@ -460,8 +460,9 @@ namespace sw
                             break;
                         }
                         if ( delivery._attempt == 1 )
-                            delivery._retryBackoff = ExponentialBackoff::createWithRandomSeed( _settings._pushFirstBackoffMs );                                                                                  // 배달마다 지터가 달라 한 장애의 배달이 한꺼번에 다시 가지 않는다
-                        delivery._nextAttemptMs = nowMs.count() + MathUtil::max( result._retryAfterMs, delivery._retryBackoff.takeDelayMs( _settings._pushFirstBackoffMs << ( _settings._pushMaxRetry - 1 ) ) ); // 상한은 마지막 시도의 대기다
+                            delivery._retryBackoff = ExponentialBackoff::createWithRandomSeed( Duration::fromMilliseconds( _settings._pushFirstBackoffMs ) ); // 배달마다 지터가 달라 한 장애의 배달이 한꺼번에 다시 가지 않는다
+                        const Duration maxDelay = Duration::fromMilliseconds( _settings._pushFirstBackoffMs << ( _settings._pushMaxRetry - 1 ) );             // 상한은 마지막 시도의 대기다
+                        delivery._nextAttemptMs = nowMs.count() + MathUtil::max( result._retryAfterMs, delivery._retryBackoff.takeDelay( maxDelay ).toMilliseconds() );
                         break;
                     }
                     case PushDeliveryStatus::Rejected:

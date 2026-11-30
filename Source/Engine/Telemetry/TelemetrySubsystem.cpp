@@ -204,7 +204,7 @@ namespace sw
         , _nullUploader{}
         , _pUploader{ &_nullUploader }
         , _pUploadingWith{ nullptr }
-        , _uploadBackoff{ ExponentialBackoff::createWithRandomSeed( 0 ) } // 이 값은 쓰이지 않는다 — 실패가 시작될 때 그 일의 설정 값으로 다시 만든다
+        , _uploadBackoff{ ExponentialBackoff::createWithRandomSeed( Duration::zero() ) } // 이 값은 쓰이지 않는다 — 실패가 시작될 때 그 일의 설정 값으로 다시 만든다
         , _uploadRetryAtSeconds{ 0.0 }
         , _currentFileBytes{ 0 }
         , _completedJob{ 0 }
@@ -909,11 +909,9 @@ namespace sw
                 else if ( result == TelemetryUploadResult::Failed )
                 {
                     // 실패가 이어지는 동안 두 배씩 물러선다(지터) — 끝점이 죽었을 때 flush 마다 시한만큼 매달리지 않고, 복구 직후 클라이언트가 한꺼번에 몰리지 않는다.
-                    const float64 msPerSecond = static_cast<float64>( constant::time::kMillisecondsPerSecond );
-                    if ( _uploadBackoff.getNextDelayMs() == 0 )
-                        _uploadBackoff = ExponentialBackoff::createWithRandomSeed( static_cast<int64>( static_cast<float64>( job._settings._uploadRetrySeconds ) * msPerSecond ) );
-                    const int64 delayMs   = _uploadBackoff.takeDelayMs( static_cast<int64>( static_cast<float64>( job._settings._uploadRetryMaxSeconds ) * msPerSecond ) );
-                    _uploadRetryAtSeconds = job._nowSeconds + static_cast<float64>( delayMs ) / msPerSecond;
+                    if ( _uploadBackoff.getNextDelay() == Duration::zero() )
+                        _uploadBackoff = ExponentialBackoff::createWithRandomSeed( Duration::fromSeconds( job._settings._uploadRetrySeconds ) );
+                    _uploadRetryAtSeconds = job._nowSeconds + _uploadBackoff.takeDelay( Duration::fromSeconds( job._settings._uploadRetryMaxSeconds ) ).toSeconds();
                 }
                 // Kept(기본 업로더) — 보내지 않고 둔다. 순서를 지켜 다음 일에 이 파일부터.
             }

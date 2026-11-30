@@ -287,8 +287,8 @@ namespace sw
             OnlineResponseDelegate _onResponse{};
             uint64                 _requestID{ 0 };
             MonotonicMilliseconds  _deadlineMs{ 0 };
-            MonotonicMilliseconds  _retryAtMs{ 0 };       ///< 재시도 대기열(`_listRetryCall`)에서 다시 보낼 시각이다
-            ExponentialBackoff     _retryBackoff{ 0, 1 }; ///< 첫 재시도에 씨앗을 운영체제 난수로 바꾼다
+            MonotonicMilliseconds  _retryAtMs{ 0 };                      ///< 재시도 대기열(`_listRetryCall`)에서 다시 보낼 시각이다
+            ExponentialBackoff     _retryBackoff{ Duration::zero(), 1 }; ///< 첫 재시도에 씨앗을 운영체제 난수로 바꾼다
             int32                  _retryCount{ 0 };
             uint16                 _method{ 0 };
             OnlineRequestKind      _kind{ OnlineRequestKind::Session };

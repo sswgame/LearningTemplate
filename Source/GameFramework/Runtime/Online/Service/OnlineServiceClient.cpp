@@ -19,8 +19,8 @@ namespace sw
     {
         struct OnlineServiceClientInternal
         {
-            static constexpr int64 kFirstBackoffMs    = 250;
-            static constexpr int64 kFirstRetryDelayMs = 100; ///< 요청 재시도의 첫 대기 상한(첫 재시도는 [0, 100] ms)이다
+            static constexpr Duration kFirstBackoff    = Duration::fromMilliseconds( 250 );
+            static constexpr Duration kFirstRetryDelay = Duration::fromMilliseconds( 100 ); ///< 요청 재시도의 첫 대기 상한(첫 재시도는 [0, 100] ms)이다
         };
     } // namespace
 } // namespace sw
@@ -43,7 +43,7 @@ namespace sw
         , _connection{}
         , _nowMs{ 0 }
         , _nextConnectMs{ 0 }
-        , _backoff{ ExponentialBackoff::createWithRandomSeed( OnlineServiceClientInternal::kFirstBackoffMs ) }
+        , _backoff{ ExponentialBackoff::createWithRandomSeed( OnlineServiceClientInternal::kFirstBackoff ) }
         , _serverTimeMs{ 0 }
         , _remoteConfigHash{ 0 }
         , _schemaHash{ 0 }
@@ -362,7 +362,7 @@ namespace sw
             return; // 다시 연결하지 않는다
         notifyServices( &OnlineClientService::onClientDisconnected );
         _state         = OnlineClientState::Disconnected;
-        _nextConnectMs = _nowMs + _backoff.takeDelayMs( _settings._maxBackoffMs );
+        _nextConnectMs = _nowMs + _backoff.takeDelay( Duration::fromMilliseconds( _settings._maxBackoffMs ) );
     }
 
     void OnlineServiceClient::sendHello()
@@ -446,7 +446,7 @@ namespace sw
         _connection = _pEndpoint->connect( _settings._serverAddress );
         _state      = _connection.isValid() ? OnlineClientState::Connecting : OnlineClientState::Disconnected;
         if ( _connection.isValid() == false )
-            _nextConnectMs = _nowMs + MathUtil::max( _backoff.getNextDelayMs(), _backoff.getFirstDelayMs() );
+            _nextConnectMs = _nowMs + MathUtil::max( _backoff.getNextDelay(), _backoff.getFirstDelay() );
     }
 
     void OnlineServiceClient::onHelloResponse( const NetResponse& response )
@@ -524,8 +524,8 @@ namespace sw
         if ( bNotApplied == false && bKeyed == false )
             return false;
         if ( inoutCall._retryCount == 0 )
-            inoutCall._retryBackoff = ExponentialBackoff::createWithRandomSeed( OnlineServiceClientInternal::kFirstRetryDelayMs ); // 클라이언트마다 지터 수열이 다르다
-        const MonotonicMilliseconds retryAtMs = _nowMs + inoutCall._retryBackoff.takeDelayMs( _settings._maxBackoffMs );
+            inoutCall._retryBackoff = ExponentialBackoff::createWithRandomSeed( OnlineServiceClientInternal::kFirstRetryDelay ); // 클라이언트마다 지터 수열이 다르다
+        const MonotonicMilliseconds retryAtMs = _nowMs + inoutCall._retryBackoff.takeDelay( Duration::fromMilliseconds( _settings._maxBackoffMs ) );
         if ( retryAtMs >= inoutCall._deadlineMs )
             return false; // 시한 안에 다시 할 수 없다 — 받은 답으로 끝낸다
         ++inoutCall._retryCount;

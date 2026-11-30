@@ -98,8 +98,8 @@ namespace sw
         , _musicPlayingID{ 0 }
         , _offlineFrameDebt{ 0.0 }
         , _reopenSecondsLeft{ 0.0 }
-        , _reopenBackoff{ ExponentialBackoff::createWithRandomSeed( 0 ) } // `initialize` 가 설정의 첫 간격으로 바꾼다 — 그 전에는 `update` 가 돌지 않는다
-        , _reopenMaxDelayMs{ 0 }
+        , _reopenBackoff{ ExponentialBackoff::createWithRandomSeed( Duration::zero() ) } // `initialize` 가 설정의 첫 간격으로 바꾼다 — 그 전에는 `update` 가 돌지 않는다
+        , _reopenMaxDelay{}
         , _musicCrossfadeSeconds{ 0.0f }
         , _bOutputLost{ false }
         , _device{}
@@ -145,8 +145,8 @@ namespace sw
             return false;
         }
         _pEngine->getClipStore().setBudgetBytes( static_cast<uint64>( config._clipCacheMegabytes ) * constant::memory::kBytesPerMegabyte );
-        _reopenBackoff         = ExponentialBackoff::createWithRandomSeed( static_cast<int64>( config._reopenFirstDelayMs ) );
-        _reopenMaxDelayMs      = static_cast<int64>( config._reopenMaxDelayMs );
+        _reopenBackoff         = ExponentialBackoff::createWithRandomSeed( Duration::fromMilliseconds( config._reopenFirstDelayMs ) );
+        _reopenMaxDelay        = Duration::fromMilliseconds( config._reopenMaxDelayMs );
         _musicCrossfadeSeconds = config._musicCrossfadeSeconds;
         _reopenSecondsLeft     = 0.0; // 장치 없이 시작하면 첫 update 가 바로 다시 열어 본다
 
@@ -360,7 +360,7 @@ namespace sw
     {
         _bOutputLost.store( false, std::memory_order_release );
         closeOutput();
-        _reopenSecondsLeft = static_cast<float64>( _reopenBackoff.takeDelayMs( _reopenMaxDelayMs ) ) / static_cast<float64>( constant::time::kMillisecondsPerSecond );
+        _reopenSecondsLeft = _reopenBackoff.takeDelay( _reopenMaxDelay ).toSeconds();
         SW_LOG_WARNING_ID( "AudioSubsystem.OutputLost", "The audio output device was lost - rendering offline and reopening the default device" );
     }
 
@@ -387,7 +387,7 @@ namespace sw
         _reopenSecondsLeft -= static_cast<float64>( deltaSeconds );
         if ( _reopenSecondsLeft > 0.0 )
             return;
-        _reopenSecondsLeft = static_cast<float64>( _reopenBackoff.takeDelayMs( _reopenMaxDelayMs ) ) / static_cast<float64>( constant::time::kMillisecondsPerSecond );
+        _reopenSecondsLeft = _reopenBackoff.takeDelay( _reopenMaxDelay ).toSeconds();
         AudioOutputDevice device{};
         if ( openDevice( device ) == false )
             return;
