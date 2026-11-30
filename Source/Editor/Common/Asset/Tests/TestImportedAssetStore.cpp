@@ -14,6 +14,7 @@
 
 #include "Engine/Asset/AssetDatabase.h"
 #include "Engine/Content/AssetGUID.h"
+#include "Engine/Content/AssetIO.h"
 #include "Engine/Graphics/Material/Material.h"
 #include "Engine/Graphics/Material/MaterialDef.h"
 #include "Engine/Graphics/Material/MaterialInstance.h"
@@ -86,6 +87,11 @@ SW_TEST_CASE( ImportedAssetStoreTest, KeyWithoutSettingsIsTheCommittedContentNam
 {
     const string bytes = "embedded png";
     SW_EXPECT_EQUAL( string( "6f4606d1812e98a4" ), ImportedAssetStore::makeKey( bytes.data(), bytes.size(), string_view{} ) );
+
+    // 커밋한 원본 하나의 바이트가 제 파일 이름을 다시 낸다
+    vector<uint8> committed;
+    SW_REQUIRE_TRUE( AssetIO::readBinaryAsset( AssetID{ "game/playground/textures_raw/_shared/vrm_character_textures/14e2857fcdbad500.png" }, committed ) );
+    SW_EXPECT_EQUAL( string( "14e2857fcdbad500" ), ImportedAssetStore::makeKey( committed.data(), committed.size(), string_view{} ) );
 }
 
 /**
