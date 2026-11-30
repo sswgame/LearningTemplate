@@ -125,33 +125,43 @@ namespace sw::editor
         }
     }
 
-    bool TileSetEditModel::applySetAtlasPath( string_view path )
+    // 편집 연산 — 본체가 바꿨으면 모델이 정한 되돌리기 이름으로 알린다(`DocumentEditRecorder::edit`, 감사 E-16). View 는 연산만 부른다.
+    bool TileSetEditModel::setAtlasPath( string_view path )
     {
-        // 파일의 칸이 쿠킹본만 받는다 — 원본 이미지는 쿠킹본으로 풀고, 종류가 다른 글은 넣지 않는다(칸이 이유를 남긴다). 넣으면 저장한 파일이 다시 읽히지 않는다.
-        AssetRef<Texture2D> atlas;
-        if ( atlas.assign( TextureImporter::resolveTextureAsset( path ) ) == false || atlas == _content._atlasPath )
-            return false;
-        _content._atlasPath = atlas.path();
-        return true;
+        return getEditRecorder().edit( "Edit Tile Set Atlas", [&]()
+        {
+            // 파일의 칸이 쿠킹본만 받는다 — 원본 이미지는 쿠킹본으로 풀고, 종류가 다른 글은 넣지 않는다(칸이 이유를 남긴다). 넣으면 저장한 파일이 다시 읽히지 않는다.
+            AssetRef<Texture2D> atlas;
+            if ( atlas.assign( TextureImporter::resolveTextureAsset( path ) ) == false || atlas == _content._atlasPath )
+                return false;
+            _content._atlasPath = atlas.path();
+            return true;
+        } );
     }
 
-    bool TileSetEditModel::applySetAtlasGrid( int32 columnCount, int32 rowCount )
+    bool TileSetEditModel::setAtlasGrid( int32 columnCount, int32 rowCount )
     {
-        const int32 columns = MathUtil::max( columnCount, 1 );
-        const int32 rows    = MathUtil::max( rowCount, 1 );
-        if ( columns == _content._columnCount && rows == _content._rowCount )
-            return false;
-        _content._columnCount = columns;
-        _content._rowCount    = rows;
-        return true;
+        return getEditRecorder().edit( "Edit Tile Set Grid", [&]()
+        {
+            const int32 columns = MathUtil::max( columnCount, 1 );
+            const int32 rows    = MathUtil::max( rowCount, 1 );
+            if ( columns == _content._columnCount && rows == _content._rowCount )
+                return false;
+            _content._columnCount = columns;
+            _content._rowCount    = rows;
+            return true;
+        } );
     }
 
-    bool TileSetEditModel::applySetTileSize( float32 tileSize )
+    bool TileSetEditModel::setTileSize( float32 tileSize )
     {
-        if ( tileSize <= 0.0f || tileSize == _content._tileSize )
-            return false;
-        _content._tileSize = tileSize;
-        return true;
+        return getEditRecorder().edit( "Edit Tile Set Tile Size", [&]()
+        {
+            if ( tileSize <= 0.0f || tileSize == _content._tileSize )
+                return false;
+            _content._tileSize = tileSize;
+            return true;
+        } );
     }
 
     void TileSetEditModel::selectBrush( int32 brushIndex )
@@ -195,66 +205,81 @@ namespace sw::editor
         _content._listBrush.push_back( brush );
         _selectedBrush = static_cast<int32>( _content._listBrush.size() ) - 1;
         _selectedRule  = nullopt;
-        recordDocumentEdit( bRuleTile ? "Add Rule Tile Brush" : "Add Tile Brush" );
+        getEditRecorder().notifyEdited( bRuleTile ? "Add Rule Tile Brush" : "Add Tile Brush" );
     }
 
-    bool TileSetEditModel::applyRemoveSelectedBrush()
+    bool TileSetEditModel::removeSelectedBrush()
     {
-        if ( findSelectedBrush() == nullptr )
-            return false;
-        _content._listBrush.erase( _content._listBrush.begin() + _selectedBrush );
-        clampSelection();
-        return true;
-    }
-
-    bool TileSetEditModel::applyRenameSelectedBrush( string_view name )
-    {
-        TileBrush* pBrush = editSelectedBrush();
-        if ( pBrush == nullptr )
-            return false;
-        const hashed_string newName( name );
-        if ( name.empty() || ( newName != pBrush->_name && _content.findBrush( newName ).has_value() ) )
+        return getEditRecorder().edit( "Remove Tile Brush", [&]()
         {
-            StringBuilder<constant::buffer::kMax256> statusBuilder;
-            statusBuilder.appendFormat( "Brush name '%#' is empty or already used - the name stays '%#'", name, pBrush->_name.view() );
-            _status = string( statusBuilder.view() );
-            return false;
-        }
-        if ( newName == pBrush->_name )
-            return false;
-        pBrush->_name = newName;
-        return true;
+            if ( findSelectedBrush() == nullptr )
+                return false;
+            _content._listBrush.erase( _content._listBrush.begin() + _selectedBrush );
+            clampSelection();
+            return true;
+        } );
     }
 
-    bool TileSetEditModel::applySetSelectedSolid( bool bSolid )
+    bool TileSetEditModel::renameSelectedBrush( string_view name )
     {
-        TileBrush*  pBrush = editSelectedBrush();
-        const uint8 value  = bSolid ? SW_TRUE : SW_FALSE;
-        if ( pBrush == nullptr || pBrush->_bSolid == value )
-            return false;
-        pBrush->_bSolid = value;
-        return true;
+        return getEditRecorder().edit( "Rename Tile Brush", [&]()
+        {
+            TileBrush* pBrush = editSelectedBrush();
+            if ( pBrush == nullptr )
+                return false;
+            const hashed_string newName( name );
+            if ( name.empty() || ( newName != pBrush->_name && _content.findBrush( newName ).has_value() ) )
+            {
+                StringBuilder<constant::buffer::kMax256> statusBuilder;
+                statusBuilder.appendFormat( "Brush name '%#' is empty or already used - the name stays '%#'", name, pBrush->_name.view() );
+                _status = string( statusBuilder.view() );
+                return false;
+            }
+            if ( newName == pBrush->_name )
+                return false;
+            pBrush->_name = newName;
+            return true;
+        } );
     }
 
-    bool TileSetEditModel::applySetSelectedNavCost( int32 navCost )
+    bool TileSetEditModel::setSelectedSolid( bool bSolid )
     {
-        using Internal     = TileSetEditModelInternal;
-        TileBrush*  pBrush = editSelectedBrush();
-        const uint8 value  = static_cast<uint8>( MathUtil::clamp( navCost, Internal::kMinNavCost, Internal::kMaxNavCost ) );
-        if ( pBrush == nullptr || pBrush->_navCost == value )
-            return false;
-        pBrush->_navCost = value;
-        return true;
+        return getEditRecorder().edit( "Edit Tile Brush", [&]()
+        {
+            TileBrush*  pBrush = editSelectedBrush();
+            const uint8 value  = bSolid ? SW_TRUE : SW_FALSE;
+            if ( pBrush == nullptr || pBrush->_bSolid == value )
+                return false;
+            pBrush->_bSolid = value;
+            return true;
+        } );
     }
 
-    bool TileSetEditModel::applySetSelectedOutsideSame( bool bOutsideIsSame )
+    bool TileSetEditModel::setSelectedNavCost( int32 navCost )
     {
-        TileBrush*  pBrush = editSelectedBrush();
-        const uint8 value  = bOutsideIsSame ? SW_TRUE : SW_FALSE;
-        if ( pBrush == nullptr || pBrush->_bOutsideIsSame == value )
-            return false;
-        pBrush->_bOutsideIsSame = value;
-        return true;
+        return getEditRecorder().edit( "Edit Tile Brush", [&]()
+        {
+            using Internal     = TileSetEditModelInternal;
+            TileBrush*  pBrush = editSelectedBrush();
+            const uint8 value  = static_cast<uint8>( MathUtil::clamp( navCost, Internal::kMinNavCost, Internal::kMaxNavCost ) );
+            if ( pBrush == nullptr || pBrush->_navCost == value )
+                return false;
+            pBrush->_navCost = value;
+            return true;
+        } );
+    }
+
+    bool TileSetEditModel::setSelectedOutsideSame( bool bOutsideIsSame )
+    {
+        return getEditRecorder().edit( "Edit Tile Brush", [&]()
+        {
+            TileBrush*  pBrush = editSelectedBrush();
+            const uint8 value  = bOutsideIsSame ? SW_TRUE : SW_FALSE;
+            if ( pBrush == nullptr || pBrush->_bOutsideIsSame == value )
+                return false;
+            pBrush->_bOutsideIsSame = value;
+            return true;
+        } );
     }
 
     void TileSetEditModel::selectRule( optional<int32> ruleIndex )
@@ -263,72 +288,84 @@ namespace sw::editor
         clampSelection();
     }
 
-    bool TileSetEditModel::applyAddRule()
+    bool TileSetEditModel::addRule()
     {
-        TileBrush* pBrush = editSelectedBrush();
-        if ( pBrush == nullptr )
-            return false;
-        TileRule rule{};
-        rule._visual = pBrush->_defaultVisual;
-        pBrush->_listRule.push_back( rule );
-        _selectedRule = static_cast<int32>( pBrush->_listRule.size() ) - 1;
-        return true;
-    }
-
-    bool TileSetEditModel::applyRemoveSelectedRule()
-    {
-        TileBrush* pBrush = editSelectedBrush();
-        if ( pBrush == nullptr || _selectedRule.has_value() == false || *_selectedRule < 0 || *_selectedRule >= static_cast<int32>( pBrush->_listRule.size() ) )
-            return false;
-        if ( pBrush->_listRule.size() <= 1 )
+        return getEditRecorder().edit( "Add Tile Rule", [&]()
         {
-            _status = "A rule tile keeps at least one rule";
-            return false;
-        }
-        pBrush->_listRule.erase( pBrush->_listRule.begin() + *_selectedRule );
-        clampSelection();
-        return true;
+            TileBrush* pBrush = editSelectedBrush();
+            if ( pBrush == nullptr )
+                return false;
+            TileRule rule{};
+            rule._visual = pBrush->_defaultVisual;
+            pBrush->_listRule.push_back( rule );
+            _selectedRule = static_cast<int32>( pBrush->_listRule.size() ) - 1;
+            return true;
+        } );
     }
 
-    bool TileSetEditModel::applyMoveSelectedRule( int32 delta )
+    bool TileSetEditModel::removeSelectedRule()
     {
-        TileBrush* pBrush = editSelectedBrush();
-        if ( pBrush == nullptr || _selectedRule.has_value() == false || *_selectedRule < 0 )
-            return false;
-        const int32 target = *_selectedRule + delta;
-        if ( target < 0 || target >= static_cast<int32>( pBrush->_listRule.size() ) )
-            return false;
-        std::swap( pBrush->_listRule[static_cast<size_t>( *_selectedRule )], pBrush->_listRule[static_cast<size_t>( target )] );
-        _selectedRule = target;
-        return true;
-    }
-
-    bool TileSetEditModel::applyCycleNeighbor( int32 neighbor )
-    {
-        TileBrush* pBrush       = editSelectedBrush();
-        const bool bRuleInRange = _selectedRule.has_value() && *_selectedRule >= 0 && *_selectedRule < static_cast<int32>( pBrush != nullptr ? pBrush->_listRule.size() : 0 );
-        if ( pBrush == nullptr || bRuleInRange == false || neighbor < 0 || neighbor >= 8 )
-            return false;
-        TileNeighborRule& condition = pBrush->_listRule[static_cast<size_t>( *_selectedRule )]._arrNeighbor[neighbor];
-        switch ( condition )
+        return getEditRecorder().edit( "Remove Tile Rule", [&]()
         {
-            case TileNeighborRule::Any:
+            TileBrush* pBrush = editSelectedBrush();
+            if ( pBrush == nullptr || _selectedRule.has_value() == false || *_selectedRule < 0 || *_selectedRule >= static_cast<int32>( pBrush->_listRule.size() ) )
+                return false;
+            if ( pBrush->_listRule.size() <= 1 )
             {
-                condition = TileNeighborRule::Same;
-                break;
+                _status = "A rule tile keeps at least one rule";
+                return false;
             }
-            case TileNeighborRule::Same:
+            pBrush->_listRule.erase( pBrush->_listRule.begin() + *_selectedRule );
+            clampSelection();
+            return true;
+        } );
+    }
+
+    bool TileSetEditModel::moveSelectedRule( int32 delta )
+    {
+        return getEditRecorder().edit( "Reorder Tile Rules", [&]()
+        {
+            TileBrush* pBrush = editSelectedBrush();
+            if ( pBrush == nullptr || _selectedRule.has_value() == false || *_selectedRule < 0 )
+                return false;
+            const int32 target = *_selectedRule + delta;
+            if ( target < 0 || target >= static_cast<int32>( pBrush->_listRule.size() ) )
+                return false;
+            std::swap( pBrush->_listRule[static_cast<size_t>( *_selectedRule )], pBrush->_listRule[static_cast<size_t>( target )] );
+            _selectedRule = target;
+            return true;
+        } );
+    }
+
+    bool TileSetEditModel::cycleNeighbor( int32 neighbor )
+    {
+        return getEditRecorder().edit( "Edit Tile Rule Pattern", [&]()
+        {
+            TileBrush* pBrush       = editSelectedBrush();
+            const bool bRuleInRange = _selectedRule.has_value() && *_selectedRule >= 0 && *_selectedRule < static_cast<int32>( pBrush != nullptr ? pBrush->_listRule.size() : 0 );
+            if ( pBrush == nullptr || bRuleInRange == false || neighbor < 0 || neighbor >= 8 )
+                return false;
+            TileNeighborRule& condition = pBrush->_listRule[static_cast<size_t>( *_selectedRule )]._arrNeighbor[neighbor];
+            switch ( condition )
             {
-                condition = TileNeighborRule::Other;
-                break;
+                case TileNeighborRule::Any:
+                {
+                    condition = TileNeighborRule::Same;
+                    break;
+                }
+                case TileNeighborRule::Same:
+                {
+                    condition = TileNeighborRule::Other;
+                    break;
+                }
+                case TileNeighborRule::Other:
+                {
+                    condition = TileNeighborRule::Any;
+                    break;
+                }
             }
-            case TileNeighborRule::Other:
-            {
-                condition = TileNeighborRule::Any;
-                break;
-            }
-        }
-        return true;
+            return true;
+        } );
     }
 
     const TileVisual* TileSetEditModel::findSelectedVisual() const
@@ -346,43 +383,52 @@ namespace sw::editor
         return const_cast<TileVisual*>( findSelectedVisual() );
     }
 
-    bool TileSetEditModel::applyPickCell( int32 cell, bool bAppendFrame )
+    bool TileSetEditModel::pickCell( int32 cell, bool bAppendFrame )
     {
-        TileVisual* pVisual = editSelectedVisual();
-        if ( pVisual == nullptr || cell < 0 || cell >= _content.getCellCount() )
-            return false;
-        if ( bAppendFrame )
+        return getEditRecorder().edit( bAppendFrame ? "Add Tile Frame" : "Pick Tile Cell", [&]()
         {
-            pVisual->_listFrameCell.push_back( cell );
-            if ( pVisual->_framesPerSecond <= 0.0f )
-                pVisual->_framesPerSecond = TileSetEditModelInternal::kDefaultFramesPerSecond;
+            TileVisual* pVisual = editSelectedVisual();
+            if ( pVisual == nullptr || cell < 0 || cell >= _content.getCellCount() )
+                return false;
+            if ( bAppendFrame )
+            {
+                pVisual->_listFrameCell.push_back( cell );
+                if ( pVisual->_framesPerSecond <= 0.0f )
+                    pVisual->_framesPerSecond = TileSetEditModelInternal::kDefaultFramesPerSecond;
+                return true;
+            }
+            const bool bSame = pVisual->_listFrameCell.size() == 1 && pVisual->_listFrameCell[0] == cell;
+            if ( bSame )
+                return false;
+            pVisual->_listFrameCell.assign( 1, cell );
+            pVisual->_framesPerSecond = 0.0f;
             return true;
-        }
-        const bool bSame = pVisual->_listFrameCell.size() == 1 && pVisual->_listFrameCell[0] == cell;
-        if ( bSame )
-            return false;
-        pVisual->_listFrameCell.assign( 1, cell );
-        pVisual->_framesPerSecond = 0.0f;
-        return true;
+        } );
     }
 
-    bool TileSetEditModel::applyRemoveLastFrame()
+    bool TileSetEditModel::removeLastFrame()
     {
-        TileVisual* pVisual = editSelectedVisual();
-        if ( pVisual == nullptr || pVisual->_listFrameCell.size() <= 1 )
-            return false;
-        pVisual->_listFrameCell.pop_back();
-        return true;
+        return getEditRecorder().edit( "Remove Tile Frame", [&]()
+        {
+            TileVisual* pVisual = editSelectedVisual();
+            if ( pVisual == nullptr || pVisual->_listFrameCell.size() <= 1 )
+                return false;
+            pVisual->_listFrameCell.pop_back();
+            return true;
+        } );
     }
 
-    bool TileSetEditModel::applySetFramesPerSecond( float32 framesPerSecond )
+    bool TileSetEditModel::setFramesPerSecond( float32 framesPerSecond )
     {
-        TileVisual*   pVisual = editSelectedVisual();
-        const float32 value   = MathUtil::max( framesPerSecond, 0.0f );
-        if ( pVisual == nullptr || pVisual->_framesPerSecond == value )
-            return false;
-        pVisual->_framesPerSecond = value;
-        return true;
+        return getEditRecorder().edit( "Edit Tile Frames", [&]()
+        {
+            TileVisual*   pVisual = editSelectedVisual();
+            const float32 value   = MathUtil::max( framesPerSecond, 0.0f );
+            if ( pVisual == nullptr || pVisual->_framesPerSecond == value )
+                return false;
+            pVisual->_framesPerSecond = value;
+            return true;
+        } );
     }
 
     void TileSetEditModel::clampSelection()
@@ -400,130 +446,9 @@ namespace sw::editor
             _selectedRule = nullopt;
     }
 
-    void TileSetEditModel::recordDocumentEdit( string_view label ) const
+    const DocumentEditRecorder& TileSetEditModel::getEditRecorder() const
     {
         SW_ASSERT( _pEditRecorder != nullptr ); // 문서 패널이 만들 때 건다(`bindDocumentEditRecorder`)
-        _pEditRecorder->notifyEdited( label );
-    }
-
-    // 편집 연산 — 본문이 바꿨으면 모델이 정한 되돌리기 이름으로 알린다(감사 E-16). View 는 연산만 부른다.
-    bool TileSetEditModel::setAtlasPath( string_view path )
-    {
-        if ( applySetAtlasPath( path ) == false )
-            return false;
-        recordDocumentEdit( "Edit Tile Set Atlas" );
-        return true;
-    }
-
-    bool TileSetEditModel::setAtlasGrid( int32 columnCount, int32 rowCount )
-    {
-        if ( applySetAtlasGrid( columnCount, rowCount ) == false )
-            return false;
-        recordDocumentEdit( "Edit Tile Set Grid" );
-        return true;
-    }
-
-    bool TileSetEditModel::setTileSize( float32 tileSize )
-    {
-        if ( applySetTileSize( tileSize ) == false )
-            return false;
-        recordDocumentEdit( "Edit Tile Set Tile Size" );
-        return true;
-    }
-
-    bool TileSetEditModel::removeSelectedBrush()
-    {
-        if ( applyRemoveSelectedBrush() == false )
-            return false;
-        recordDocumentEdit( "Remove Tile Brush" );
-        return true;
-    }
-
-    bool TileSetEditModel::renameSelectedBrush( string_view name )
-    {
-        if ( applyRenameSelectedBrush( name ) == false )
-            return false;
-        recordDocumentEdit( "Rename Tile Brush" );
-        return true;
-    }
-
-    bool TileSetEditModel::setSelectedSolid( bool bSolid )
-    {
-        if ( applySetSelectedSolid( bSolid ) == false )
-            return false;
-        recordDocumentEdit( "Edit Tile Brush" );
-        return true;
-    }
-
-    bool TileSetEditModel::setSelectedNavCost( int32 navCost )
-    {
-        if ( applySetSelectedNavCost( navCost ) == false )
-            return false;
-        recordDocumentEdit( "Edit Tile Brush" );
-        return true;
-    }
-
-    bool TileSetEditModel::setSelectedOutsideSame( bool bOutsideIsSame )
-    {
-        if ( applySetSelectedOutsideSame( bOutsideIsSame ) == false )
-            return false;
-        recordDocumentEdit( "Edit Tile Brush" );
-        return true;
-    }
-
-    bool TileSetEditModel::addRule()
-    {
-        if ( applyAddRule() == false )
-            return false;
-        recordDocumentEdit( "Add Tile Rule" );
-        return true;
-    }
-
-    bool TileSetEditModel::removeSelectedRule()
-    {
-        if ( applyRemoveSelectedRule() == false )
-            return false;
-        recordDocumentEdit( "Remove Tile Rule" );
-        return true;
-    }
-
-    bool TileSetEditModel::moveSelectedRule( int32 delta )
-    {
-        if ( applyMoveSelectedRule( delta ) == false )
-            return false;
-        recordDocumentEdit( "Reorder Tile Rules" );
-        return true;
-    }
-
-    bool TileSetEditModel::cycleNeighbor( int32 neighbor )
-    {
-        if ( applyCycleNeighbor( neighbor ) == false )
-            return false;
-        recordDocumentEdit( "Edit Tile Rule Pattern" );
-        return true;
-    }
-
-    bool TileSetEditModel::removeLastFrame()
-    {
-        if ( applyRemoveLastFrame() == false )
-            return false;
-        recordDocumentEdit( "Remove Tile Frame" );
-        return true;
-    }
-
-    bool TileSetEditModel::setFramesPerSecond( float32 framesPerSecond )
-    {
-        if ( applySetFramesPerSecond( framesPerSecond ) == false )
-            return false;
-        recordDocumentEdit( "Edit Tile Frames" );
-        return true;
-    }
-
-    bool TileSetEditModel::pickCell( int32 cell, bool bAppendFrame )
-    {
-        if ( applyPickCell( cell, bAppendFrame ) == false )
-            return false;
-        recordDocumentEdit( bAppendFrame ? "Add Tile Frame" : "Pick Tile Cell" );
-        return true;
+        return *_pEditRecorder;
     }
 } // namespace sw::editor

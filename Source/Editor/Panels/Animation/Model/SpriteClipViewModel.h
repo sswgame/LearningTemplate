@@ -149,11 +149,11 @@ namespace sw::editor
          */
         AtlasPickResult setFrameRegion( const float2& uvFrom, const float2& uvTo, bool bAddFrame );
         /** @brief 위젯이 아틀라스 경로 칸(`editAtlasPath`)을 다 고쳤습니다 — "Edit Sprite Clip" 으로 알립니다. */
-        void commitAtlasPath() const { recordDocumentEdit( "Edit Sprite Clip" ); }
+        void commitAtlasPath() const;
         /** @brief 위젯이 고른 프레임의 칸(uv · 시간 · 가장자리 끌기)을 다 고쳤습니다 — "Edit Sprite Frame" 으로 알립니다. */
-        void commitFrameEdit() const { recordDocumentEdit( "Edit Sprite Frame" ); }
+        void commitFrameEdit() const;
         /** @brief 위젯이 고른 키의 칸(시간 · 위치 · 각도)을 다 고쳤습니다 — "Edit Sprite Key" 로 알립니다. */
-        void commitKeyEdit() const { recordDocumentEdit( "Edit Sprite Key" ); }
+        void commitKeyEdit() const;
         /** @brief 고른 애니메이션의 반복을 정하고 "Edit Sprite Animation" 으로 알립니다. 고른 애니메이션이 없으면 false 입니다. */
         bool setSelectedAnimationLoop( bool bLoop );
         /**
@@ -181,28 +181,13 @@ namespace sw::editor
 
     private:
         /**
-         * @brief 문서를 고쳤음을 알립니다 — 되돌리기 한 단계와 미저장이 된다(위젯이 활성인 동안은 상호작용 구간 하나). 창구를 걸지 않았으면 멈춘다.
-         * @details 이 모델의 편집 연산만 부른다(감사 E-16) — 무엇을 고쳤는지와 되돌리기 이름은 모델이 정하고, View 는 연산만 부른다.
+         * @brief 편집 알림 창구입니다. 창구를 걸지 않았으면 멈춘다.
+         * @details 편집 연산은 `edit( 이름, 본체 )` 로 고치고, 바뀌었으면 되돌리기 한 단계와 미저장이 된다(위젯이 활성인 동안은 상호작용 구간 하나).
+         *          무엇을 고쳤는지와 되돌리기 이름은 모델이 정하고 View 는 연산만 부른다(감사 E-16).
          */
-        void recordDocumentEdit( string_view label ) const;
-        /** @brief 편집 연산의 본문입니다 — 알리지 않는다(공개 연산이 성공하면 알린다). */
-        void            appendFrame();
-        void            applyAddKey();
-        void            applyAddFramesFromGrid();
-        AtlasPickResult applyPickAtlasCell( float32 u, float32 v, bool bAddFrame );
-        AtlasPickResult applySetFrameRegion( const float2& uvFrom, const float2& uvTo, bool bAddFrame );
-        /** @brief 아틀라스 고르기 결과대로 알립니다(프레임을 더했으면 "Add Sprite Frame", 고쳤으면 "Edit Sprite Frame"). */
-        void               recordPickResult( AtlasPickResult result ) const;
-        [[nodiscard]] bool applyRemoveSelectedFrame();
-        [[nodiscard]] bool applyDuplicateSelectedFrame();
-        [[nodiscard]] bool applyMoveSelectedFrame( int32 delta );
-        [[nodiscard]] bool applyCommitSelectedFrameBorder();
-        [[nodiscard]] bool applyRemoveSelectedKey();
-        [[nodiscard]] bool applyAddAnimation();
-        [[nodiscard]] bool applyRemoveSelectedAnimation();
-        [[nodiscard]] bool applyCommitAnimationName();
-        [[nodiscard]] bool applyCommitAnimationRange();
-        [[nodiscard]] bool applyCommitAtlasPixelSize();
+        const DocumentEditRecorder& getEditRecorder() const;
+        /** @brief 빈 프레임을 끝에 더하고 고릅니다(알리지 않는다 — 프레임을 더하는 연산들이 함께 쓴다). */
+        void appendFrame();
         /** @brief 파일과 같은 내용의 새 클립입니다. 아틀라스는 @p atlasPath, 빈 프레임 하나입니다. */
         static SpriteClipAsset makeNewClip( string_view atlasPath );
         SpriteClipAsset        captureClipData() const;
