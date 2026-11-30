@@ -226,11 +226,11 @@ SW_TEST_CASE( NetSnapshotRevisionTest, ChunkDeltaNeedsItsBaseline )
 {
     const auto writeChunkMessage = []( BitWriter& writer, uint32 entityID, bool bTruncated )
     {
-        writer.writeVarUint( 6 );  // 틱
-        writer.writeVarUint( 6 );  // 기준 틱 5
+        writer.writeVarUint( 6u ); // 틱
+        writer.writeVarUint( 6u ); // 기준 틱 5
         writer.writeBool( false ); // 소유자 상태 없음
-        writer.writeVarUint( 0 );  // 입력 틱
-        writer.writeVarUint( 0 );  // 사라진 엔티티 없음
+        writer.writeVarUint( 0u ); // 입력 틱
+        writer.writeVarUint( 0u ); // 사라진 엔티티 없음
         writer.writeBool( true );
         writer.writeVarUint( entityID );
         writer.writeBool( true ); // 조각

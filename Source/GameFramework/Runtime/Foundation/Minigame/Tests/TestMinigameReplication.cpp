@@ -43,7 +43,7 @@ namespace
         static NetHandleResult receiveState( MinigameReplicationClient& client, string_view name, uint32 entryID, float32 x )
         {
             BitWriter writer;
-            writer.writeVarUint( 1 );
+            writer.writeVarUint( 1u );
             writer.writeVarUint( entryID );
             writer.writeBool( true );
             writer.writeBlob( reinterpret_cast<const uint8*>( name.data() ), static_cast<int32>( name.size() ) );

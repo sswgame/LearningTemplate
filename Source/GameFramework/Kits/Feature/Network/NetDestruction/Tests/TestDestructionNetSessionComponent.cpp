@@ -148,12 +148,12 @@ SW_TEST_CASE( DestructionReplicationTest, PoseMessagesRejectTrailingBytesAndNonF
     BitWriter                    writer;
     DestructionExactPoseNetState pose; // 회전 기본값 — 단위 사원수
     writer.writeBits( NetDestructionMessage::kPose, 8 );
-    writer.writeBits( 0, 8 );  // 월드 세대(라우터 없는 직접 전달)
-    writer.writeBool( true );  // 멈춤 — 정확한 자세
-    writer.writeVarUint( 42 ); // 오브젝트(등록 없음 — 소비하고 버린다)
-    writer.writeVarUint( 3 );  // 틱
-    writer.writeBool( true );  // 자세가 이어진다
-    writer.writeVarUint( 5 );  // 덩어리
+    writer.writeBits( 0, 8 );   // 월드 세대(라우터 없는 직접 전달)
+    writer.writeBool( true );   // 멈춤 — 정확한 자세
+    writer.writeVarUint( 42u ); // 오브젝트(등록 없음 — 소비하고 버린다)
+    writer.writeVarUint( 3u );  // 틱
+    writer.writeBool( true );   // 자세가 이어진다
+    writer.writeVarUint( 5u );  // 덩어리
     SW_REQUIRE_TRUE( ReplicatedLayout::writeFull( pose, writer ) );
     writer.writeBool( false ); // 끝
     SW_EXPECT_TRUE( NetHandleResult::Handled == client.handleMessage( 0, writer.getBytes() ) );
@@ -168,10 +168,10 @@ SW_TEST_CASE( DestructionReplicationTest, PoseMessagesRejectTrailingBytesAndNonF
     writer.writeBits( NetDestructionMessage::kPose, 8 );
     writer.writeBits( 0, 8 ); // 월드 세대(라우터 없는 직접 전달)
     writer.writeBool( true );
-    writer.writeVarUint( 42 );
-    writer.writeVarUint( 3 );
+    writer.writeVarUint( 42u );
+    writer.writeVarUint( 3u );
     writer.writeBool( true );
-    writer.writeVarUint( 5 );
+    writer.writeVarUint( 5u );
     writer.writeFloat( std::numeric_limits<float32>::quiet_NaN() );
     for ( int32 index = 0; index < 6; ++index )
         writer.writeFloat( index == 5 ? 1.0f : 0.0f ); // 나머지 자리 · 회전(w = 1)

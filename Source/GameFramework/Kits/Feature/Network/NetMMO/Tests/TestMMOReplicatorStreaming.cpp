@@ -76,7 +76,7 @@ namespace
             header._staticID         = staticID;
             const bool bWritten      = ReplicatedLayout::writeFull( header, writer );
             SW_EXPECT_TRUE( bWritten );
-            writer.writeVarUint( 0 ); // 상태 길이
+            writer.writeVarUint( 0u ); // 상태 길이
             writer.writeBool( false );
             return writer.getBytes();
         }
@@ -94,7 +94,7 @@ namespace
             header._position    = position;
             const bool bWritten = ReplicatedLayout::writeFull( header, writer );
             SW_EXPECT_TRUE( bWritten );
-            writer.writeVarUint( 0 ); // 상태 길이
+            writer.writeVarUint( 0u ); // 상태 길이
             writer.writeBool( false );
             return writer.getBytes();
         }
@@ -104,7 +104,7 @@ namespace
             BitWriter writer;
             writer.writeBits( NetMMOMessage::kLeave, 8 );
             writer.writeBits( 0, 8 ); // 월드 세대
-            writer.writeVarUint( 1 );
+            writer.writeVarUint( 1u );
             writer.writeVarUint( entityID );
             return writer.getBytes();
         }

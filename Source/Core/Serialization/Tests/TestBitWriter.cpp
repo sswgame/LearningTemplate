@@ -33,7 +33,7 @@ SW_TEST_CASE( BitStreamTest, BitStreamPacksRangesFloatsVarIntsAndDetectsOverflow
     SW_REQUIRE_TRUE( writer.writeInt( -5, -10, 10 ) ); // 5 비트
     SW_REQUIRE_TRUE( writer.writeQuantizedFloat( 12.345f, -100.0f, 100.0f, 0.01f ) );
     writer.writeFloat( 3.25f );
-    writer.writeVarUint( 300 );
+    writer.writeVarUint( 300u );
     writer.writeVarInt( -70000 );
     writer.alignToByte();
     const uint8 arrRaw[3] = { 1, 2, 250 };
@@ -198,10 +198,10 @@ SW_TEST_CASE( BitStreamTest, BitStreamRangedValuesFailInsteadOfClamping )
 SW_TEST_CASE( BitStreamTest, SkippedBytesLeaveTheFollowingPropertiesInPlace )
 {
     BitWriter writer;
-    writer.writeVarUint( 3 );
+    writer.writeVarUint( 3u );
     const uint8 arrPayload[3] = { 9, 8, 7 };
     writer.writeBytes( arrPayload, 3 );
-    writer.writeVarUint( 4242 );
+    writer.writeVarUint( 4242u );
 
     BitReader   reader( writer.getBytes().data(), writer.getByteCount() );
     const int32 byteCount = static_cast<int32>( reader.readVarUint() );
@@ -231,7 +231,7 @@ SW_TEST_CASE( BitStreamTest, BlobRoundTripsAndRejectsOversize )
     writer.writeBlob( smallBlob.data(), static_cast<int32>( smallBlob.size() ) );
     writer.writeBlob( largeBlob.data(), static_cast<int32>( largeBlob.size() ) );
     writer.writeBlob( nullptr, 0 );
-    writer.writeVarUint( 4242 );
+    writer.writeVarUint( 4242u );
     SW_EXPECT_EQUAL( 1 + BitMath::computeBlobBits( 5 ) + BitMath::computeBlobBits( 300 ) + BitMath::computeBlobBits( 0 ) + BitMath::computeVarUintBits( 4242 ),
                      writer.getBitCount() );
 
@@ -285,7 +285,7 @@ SW_TEST_CASE( BitStreamTest, WriterReusesTheGivenBufferAndReleasesItWithoutCopyi
 
     BitWriter writer{ std::move( slot ) };
     SW_EXPECT_EQUAL( 0, writer.getByteCount() ); // 이어받은 내용은 버린다
-    writer.writeVarUint( 77 );
+    writer.writeVarUint( 77u );
     writer.writeUint32( 0xA5A5A5A5u );
     slot = writer.releaseBytes();
     SW_EXPECT_TRUE( slot.data() == pStorage ); // 같은 저장소 — 새로 잡지 않았다
@@ -325,8 +325,8 @@ SW_TEST_CASE( BitStreamTest, SecretWriterWritesTheSameBytesAndStaysSecret )
     const int32 mark = secret.getBitCount() - 13;
     plain.truncate( mark );
     secret.truncate( mark );
-    plain.writeVarUint( 300 );
-    secret.writeVarUint( 300 );
+    plain.writeVarUint( 300u );
+    secret.writeVarUint( 300u );
     SW_EXPECT_TRUE( plain.getBytes() == secret.getBytes() );
 
     const BitWriter copied{ secret };
@@ -367,7 +367,7 @@ SW_TEST_CASE( BitStreamTest, TruncateRewindsToAMeasuredBitCount )
 {
     BitWriter expected;
     expected.writeBits( 0x5u, 3 );
-    expected.writeVarUint( 300 );
+    expected.writeVarUint( 300u );
 
     BitWriter writer;
     writer.writeBits( 0x5u, 3 );
@@ -378,7 +378,7 @@ SW_TEST_CASE( BitStreamTest, TruncateRewindsToAMeasuredBitCount )
     SW_EXPECT_EQUAL( mark, writer.getBitCount() );
     SW_EXPECT_EQUAL( 1, writer.getByteCount() );
     SW_EXPECT_EQUAL( uint8{ 0x5 }, writer.getBytes()[0] );
-    writer.writeVarUint( 300 );
+    writer.writeVarUint( 300u );
     SW_EXPECT_TRUE( writer.getBytes() == expected.getBytes() );
 
     writer.truncate( 0 );
@@ -396,7 +396,7 @@ SW_TEST_CASE( BitStreamTest, BitStreamKeepsWireLayoutAndRoundTripsRandomProperti
     SW_REQUIRE_TRUE( writer.writeInt( -7, -100, 100 ) );
     writer.writeFloat( 3.25f );
     SW_REQUIRE_TRUE( writer.writeQuantizedFloat( 1.5f, -10.0f, 10.0f, 0.01f ) );
-    writer.writeVarUint( 300 );
+    writer.writeVarUint( 300u );
     writer.writeVarInt( -12345 );
     writer.writeBytes( arrRaw, 5 ); // 바이트 경계가 아닌 곳
     writer.writeBits( 0xFFFFFFFFu, 32 );
@@ -486,8 +486,8 @@ SW_TEST_CASE( BitStreamTest, HandBodyReadHelpersRejectOutOfRangeAndTrailingBits 
     SW_EXPECT_TRUE( enumReader.hasOverflowed() );
 
     writer.clear();
-    writer.writeVarUint( 8 );
-    writer.writeVarUint( 9 );
+    writer.writeVarUint( 8u );
+    writer.writeVarUint( 9u );
     BitReader countReader( writer.getBytes().data(), writer.getByteCount() );
     uint32    count = 0;
     count           = countReader.readCount( 8 );
@@ -498,7 +498,7 @@ SW_TEST_CASE( BitStreamTest, HandBodyReadHelpersRejectOutOfRangeAndTrailingBits 
 
     // 다 읽었으면 참, 한 바이트가 남거나 채움 비트가 0 이 아니면 거짓이다.
     writer.clear();
-    writer.writeVarUint( 5 );
+    writer.writeVarUint( 5u );
     BitReader exactReader( writer.getBytes().data(), writer.getByteCount() );
     (void)exactReader.readVarUint();
     SW_EXPECT_TRUE( exactReader.readEnd() );

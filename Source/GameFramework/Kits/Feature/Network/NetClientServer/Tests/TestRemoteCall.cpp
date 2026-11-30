@@ -279,7 +279,7 @@ namespace
         {
             NetMessageWriter messageWriter;
             BitWriter&       writer = messageWriter.begin( NetRemoteCallMessage::kCall );
-            writer.writeVarUint( 1 );
+            writer.writeVarUint( 1u );
             writer.writeVarUint( targetID );
             if ( targetID != RemoteCallTargets::kSessionTargetID )
                 writer.writeBits( _serverRouter.getWorldGeneration(), 8 );
@@ -345,7 +345,7 @@ SW_TEST_CASE( RemoteCallTest, ArgumentsTravelAsTypedBinary )
             writer.writeVarUint( bigID );
             writer.writeUint32( static_cast<uint32>( bits ) );
             writer.writeUint32( static_cast<uint32>( bits >> 32 ) );
-            writer.writeVarUint( 0 ); // 빈 글의 길이
+            writer.writeVarUint( 0u ); // 빈 글의 길이
             writer.writeBool( false );
             writer.writeVarInt( mode );
         };
@@ -614,11 +614,11 @@ SW_TEST_CASE( RemoteCallTest, ReliableCallWaitsForItsTarget )
     const auto        writeCall = [&messageWriter]( uint8 worldGeneration )
     {
         BitWriter& writer = messageWriter.begin( NetRemoteCallMessage::kCall );
-        writer.writeVarUint( 0 );
+        writer.writeVarUint( 0u );
         writer.writeVarUint( kAvatarID );
         writer.writeBits( worldGeneration, 8 );
         writer.writeUint32( hashed_string::computeHash( "receiveHealth" ) );
-        writer.writeVarUint( 1 );
+        writer.writeVarUint( 1u );
         writer.writeVarInt( 42 );
     };
     writeCall( 0 );
@@ -642,7 +642,7 @@ SW_TEST_CASE( RemoteCallTest, RejectedBodyRefusesOldLayoutAndTruncation )
     RemoteCallClient client;
     NetMessageWriter writer;
     BitWriter&       oldLayout = writer.begin( NetRemoteCallMessage::kRejected );
-    oldLayout.writeVarUint( 3 );
+    oldLayout.writeVarUint( 3u );
     oldLayout.writeBits( 0xFFu, 8 ); // 까닭은 열거자 범위 비트(4 개 — 2 비트)다. 남는 6 비트가 0 이 아니다
     SW_EXPECT_TRUE( NetHandleResult::Malformed == client.handleMessage( 0, writer.getBytes() ) );
     const uint8 arrTruncated[] = { NetRemoteCallMessage::kRejected };
@@ -697,16 +697,16 @@ SW_TEST_CASE( RemoteCallTest, CallBodyRejectsTrailingBytesAndHugeArgumentCounts 
     SW_REQUIRE_TRUE( rig.hold( rig._server.registerTarget( kAvatarID, *RemoteCallTestAvatar::StaticType(), &rig._serverAvatar, rig._connectionID ) ) );
     NetMessageWriter messageWriter;
     BitWriter&       writer = messageWriter.begin( NetRemoteCallMessage::kCall );
-    writer.writeVarUint( 1 );
+    writer.writeVarUint( 1u );
     writer.writeVarUint( kAvatarID );
     writer.writeBits( 0, 8 ); // 월드 세대
     writer.writeUint32( 0 );  // 함수 번호
-    writer.writeVarUint( 0 );
+    writer.writeVarUint( 0u );
     writer.writeBits( 0xFFu, 8 ); // 남는 바이트
     SW_EXPECT_TRUE( NetHandleResult::Malformed == rig._server.handleMessage( rig._connectionID, messageWriter.getBytes() ) );
 
     BitWriter& hugeCount = messageWriter.begin( NetRemoteCallMessage::kCall );
-    hugeCount.writeVarUint( 2 );
+    hugeCount.writeVarUint( 2u );
     hugeCount.writeVarUint( kAvatarID );
     hugeCount.writeBits( 0, 8 ); // 월드 세대
     hugeCount.writeUint32( 0 );  // 함수 번호

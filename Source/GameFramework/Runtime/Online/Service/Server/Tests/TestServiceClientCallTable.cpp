@@ -213,9 +213,9 @@ SW_TEST_CASE( ServiceClientCallTableTest, ResponsesFindTheirOwnDelegateOverLoopb
     DoneRecorder goodRecorder;
     DoneRecorder badRecorder;
     BitWriter    goodBody;
-    goodBody.writeVarUint( 42 );
+    goodBody.writeVarUint( 42u );
     BitWriter badBody;
-    badBody.writeVarUint( 0 ); // 계정 0 — 테스트 로그인이 거절한다
+    badBody.writeVarUint( 0u ); // 계정 0 — 테스트 로그인이 거절한다
     (void)tableClient.send( test::TestLoginLogic::kLoginMethod, badBody, SW_DELEGATE_METHOD( DoneDelegate, &DoneRecorder::onDone, &badRecorder ) );
     (void)tableClient.send( test::TestLoginLogic::kLoginMethod, goodBody, SW_DELEGATE_METHOD( DoneDelegate, &DoneRecorder::onDone, &goodRecorder ) );
     SW_EXPECT_EQUAL( tableClient._callTable.getCount(), size_t( 2 ) );
@@ -261,7 +261,7 @@ SW_TEST_CASE( ServiceClientCallTableTest, CancelledRequestsDropTheirAnswersWitho
     tableClient->_pClient                   = &rig._clients.getClient( clientIndex );
     DoneRecorder recorder;
     BitWriter    body;
-    body.writeVarUint( 42 );
+    body.writeVarUint( 42u );
     (void)tableClient->send( test::TestLoginLogic::kLoginMethod, body, SW_DELEGATE_METHOD( DoneDelegate, &DoneRecorder::onDone, &recorder ) );
     rig._clients.getClient( clientIndex ).cancelRequests( OnlineMethodRange::kGame );
     tableClient.reset();

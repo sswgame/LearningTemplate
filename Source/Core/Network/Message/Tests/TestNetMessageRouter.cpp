@@ -128,7 +128,7 @@ namespace
             }
             // 판 맞춤이 끝난 뒤 클라이언트가 그 영역 메시지를 보낸다 — 판이 같으면 서버 처리기가 받는다.
             NetMessageWriter messageWriter;
-            messageWriter.begin( static_cast<uint8>( kRange + 1 ) ).writeVarUint( 5 );
+            messageWriter.begin( static_cast<uint8>( kRange + 1 ) ).writeVarUint( 5u );
             (void)messageWriter.send( pair.getClient( 0 ), 0, NetChannelKind::ReliableOrdered ); // 끊겼으면 보내지 못한다 — 아래 상태가 본다
             for ( int32 round = 0; round < 6; ++round )
             {
@@ -209,7 +209,7 @@ SW_TEST_CASE( NetMessageRouterTest, MessageRouterDispatchesByRangeAndKeepsUnhand
 
     // 뺀 처리기는 더 묻지 않는다. 빈 메시지는 누구에게도 가지 않는다.
     gameFirstSubscription.reset();
-    messageWriter.begin( NetMessageRouterTestInternal::kGameKind1 ).writeVarUint( 1 );
+    messageWriter.begin( NetMessageRouterTestInternal::kGameKind1 ).writeVarUint( 1u );
     SW_EXPECT_TRUE( NetHandleResult::NotMine == router.dispatch( NetPeerRole::Server, NetMessageContext{}, messageWriter.getBytes().data(), messageWriter.getByteCount() ) );
     SW_EXPECT_TRUE( NetHandleResult::NotMine == router.dispatch( NetPeerRole::Server, NetMessageContext{}, nullptr, 0 ) );
     SW_EXPECT_EQUAL( 1, gameFirst.getHandledCount() );
@@ -303,7 +303,7 @@ SW_TEST_CASE( NetMessageRouterTest, MalformedMessageIsCountedNotForwarded )
     NetMessageWriter                              messageWriter;
     (void)messageWriter.begin( NetMessageRouterTestInternal::kGameKind1 ); // 몸(가변 정수)이 없다
     SW_REQUIRE_TRUE( messageWriter.send( pair.getClient( 0 ), 0, NetChannelKind::ReliableOrdered ) );
-    messageWriter.begin( NetMessageRouterTestInternal::kGameKind1 ).writeVarUint( 5 );
+    messageWriter.begin( NetMessageRouterTestInternal::kGameKind1 ).writeVarUint( 5u );
     SW_REQUIRE_TRUE( messageWriter.send( pair.getClient( 0 ), 0, NetChannelKind::ReliableOrdered ) );
     pair.run( 0.2 );
     vector<NetReceivedMessage> listUnhandled;
@@ -359,7 +359,7 @@ SW_TEST_CASE( NetMessageRouterTest, RouterTellsHandlersAboutConnectionsBeforeThe
     const sw::Subscription subscription = router.registerHandler( &tracker );
     pair.run( 0.3 );
     NetMessageWriter messageWriter;
-    messageWriter.begin( NetMessageRouterTestInternal::kGameKind0 ).writeVarUint( 1 );
+    messageWriter.begin( NetMessageRouterTestInternal::kGameKind0 ).writeVarUint( 1u );
     SW_REQUIRE_TRUE( messageWriter.send( pair.getClient( 0 ), 0, NetChannelKind::ReliableOrdered ) );
     pair.run( 0.2 );
     (void)router.poll( pair.getServer() );
@@ -402,7 +402,7 @@ SW_TEST_CASE( NetMessageRouterTest, SendToPeersAndRelayReachEveryOtherPeer )
 
     // 클라이언트 0 → 서버만.
     NetMessageWriter writer;
-    writer.begin( NetMessageRange::kGame ).writeVarUint( 7 );
+    writer.begin( NetMessageRange::kGame ).writeVarUint( 7u );
     SW_EXPECT_EQUAL( 1, writer.sendToPeers( arrClient[0], NetChannelKind::Unreliable ) );
     runAll( 0.2 );
     int32          connectionID = -1;
@@ -426,7 +426,7 @@ SW_TEST_CASE( NetMessageRouterTest, SendToPeersAndRelayReachEveryOtherPeer )
     SW_EXPECT_TRUE( channel == NetChannelKind::Unreliable );
 
     // 서버 → 모두.
-    writer.begin( NetMessageRange::kGame ).writeVarUint( 9 );
+    writer.begin( NetMessageRange::kGame ).writeVarUint( 9u );
     SW_EXPECT_EQUAL( 2, writer.sendToPeers( server, NetChannelKind::ReliableOrdered ) );
     runAll( 0.2 );
     for ( NetEndpoint& client : arrClient )
@@ -659,9 +659,9 @@ SW_TEST_CASE( NetMessageRouterTest, WrongDirectionMessageIsMalformedAndDisconnec
     const sw::Subscription                        downSubscription = serverRouter.registerHandler( &down );
     const sw::Subscription                        upSubscription   = serverRouter.registerHandler( &up );
     NetMessageWriter                              messageWriter;
-    messageWriter.begin( NetMessageRouterTestInternal::kGameKind1 ).writeVarUint( 1 );
+    messageWriter.begin( NetMessageRouterTestInternal::kGameKind1 ).writeVarUint( 1u );
     SW_REQUIRE_TRUE( messageWriter.send( pair.getClient( 0 ), 0, NetChannelKind::ReliableOrdered ) );
-    messageWriter.begin( NetMessageRouterTestInternal::kGameKind2 ).writeVarUint( 2 );
+    messageWriter.begin( NetMessageRouterTestInternal::kGameKind2 ).writeVarUint( 2u );
     SW_REQUIRE_TRUE( messageWriter.send( pair.getClient( 0 ), 0, NetChannelKind::ReliableOrdered ) );
     pair.run( 0.2 );
     SW_EXPECT_LOG( "Net.RouterWrongDirection" );
@@ -717,7 +717,7 @@ SW_TEST_CASE( NetMessageRouterTest, WriterSendsTypedMessagesOnlyOnTheirDescripto
     SW_REQUIRE_TRUE( pair.getClient( 0 ).getConnectionState( 0 ) == NetConnectionState::Connected );
 
     NetMessageWriter writer;
-    writer.begin( NetMessageRouterTestInternal::kGameKind0 ).writeVarUint( 1 );
+    writer.begin( NetMessageRouterTestInternal::kGameKind0 ).writeVarUint( 1u );
     SW_EXPECT_FALSE( writer.getMessageChannel().has_value() );
     SW_EXPECT_LOG( "Net.MessageNotTyped" );
     SW_EXPECT_FALSE( writer.sendMessage( pair.getClient( 0 ), 0 ) );
@@ -747,11 +747,11 @@ SW_TEST_CASE( NetMessageRouterTest, HandWrittenTableMessagesTakeTheirChannelFrom
     SW_REQUIRE_TRUE( pair.getClient( 0 ).getConnectionState( 0 ) == NetConnectionState::Connected );
 
     NetMessageWriter writer;
-    writer.beginMessage<Table, Fixed>().writeVarUint( 1 );
+    writer.beginMessage<Table, Fixed>().writeVarUint( 1u );
     SW_EXPECT_LOG( "Net.MessageChannelChosenByCaller" );
     SW_EXPECT_FALSE( writer.send( pair.getClient( 0 ), 0, NetChannelKind::Unreliable ) ); // 서술자와 다른 채널을 고를 수 없다
     SW_EXPECT_TRUE( writer.sendMessage( pair.getClient( 0 ), 0 ) );
-    writer.beginMessage<Table, SenderChannel>( NetChannelKind::ReliableUnordered ).writeVarUint( 2 );
+    writer.beginMessage<Table, SenderChannel>( NetChannelKind::ReliableUnordered ).writeVarUint( 2u );
     SW_EXPECT_TRUE( writer.sendMessage( pair.getClient( 0 ), 0 ) );
     pair.run( 0.2 );
 

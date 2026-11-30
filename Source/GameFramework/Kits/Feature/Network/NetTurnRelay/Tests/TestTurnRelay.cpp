@@ -558,8 +558,8 @@ SW_TEST_CASE_F( TurnRelayTest, UnknownRejectReasonIsMalformed )
     client._relay.join( 7 );
     BitWriter writer;
     writer.writeBits( NetTurnRelayMessage::kRejected, 8 );
-    writer.writeVarUint( 7 );     // 방
-    writer.writeVarUint( 1 );     // 세대
+    writer.writeVarUint( 7u );    // 방
+    writer.writeVarUint( 1u );    // 세대
     writer.writeVarInt( 0 );      // 행동 번호
     writer.writeBits( 0xFFu, 8 ); // 열거자 범위(10 개) 밖
     SW_EXPECT_TRUE( client._relay.handleMessage( 0, writer.getBytes().data(), writer.getByteCount(), NetChannelKind::ReliableOrdered ) == NetHandleResult::Malformed );

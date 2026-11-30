@@ -129,7 +129,7 @@ namespace
             writer.writeVarUint( graph._listNode.size() );
             writer.writeVarUint( graph._listLink.size() );
             writer.writeVarUint( graph._leafCount );
-            writer.writeVarUint( 0 );
+            writer.writeVarUint( 0u );
             writer.writeVarUint( nextGroupID );
             for ( size_t bit = 0; bit < graph._listNode.size() + graph._listLink.size() + graph._leafCount; ++bit )
             {
@@ -138,15 +138,15 @@ namespace
             writer.writeVarUint( nodeStrain != 0.0f ? 1u : 0u );
             if ( nodeStrain != 0.0f )
             {
-                writer.writeVarUint( 0 );
+                writer.writeVarUint( 0u );
                 writer.writeFloat( nodeStrain );
             }
-            writer.writeVarUint( 0 );
+            writer.writeVarUint( 0u );
             writer.writeVarUint( listGroup.size() );
             for ( const CraftedGroup& group : listGroup )
             {
                 writer.writeVarUint( group._id );
-                writer.writeVarUint( 0 );
+                writer.writeVarUint( 0u );
                 writer.writeBits( 0u, 1 );
                 writer.writeVarUint( group._listNodeStep.size() );
                 for ( const uint64 step : group._listNodeStep )

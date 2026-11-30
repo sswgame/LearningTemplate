@@ -193,11 +193,11 @@ SW_TEST_CASE( RespawnRemoteCallTest, MalformedAndFloodedCallsNeverReachTheFlow )
     // 손으로 짠 호출 — 정책 자리에 없는 열거자(조작한 클라이언트의 흉내)
     NetMessageWriter messageWriter;
     BitWriter&       writer = messageWriter.begin( NetRemoteCallMessage::kCall );
-    writer.writeVarUint( 1 );
+    writer.writeVarUint( 1u );
     writer.writeVarUint( kPlayerID );
     writer.writeBits( 0, 8 ); // 월드 세대
     writer.writeUint32( hashed_string::computeHash( "requestRespawn" ) );
-    writer.writeVarUint( 2 );
+    writer.writeVarUint( 2u );
     writer.writeVarInt( 99 ); // 등록되지 않은 `RespawnPolicyKind`
     writer.writeVarInt( 0 );
     const vector<uint8>& bytes = messageWriter.getBytes();

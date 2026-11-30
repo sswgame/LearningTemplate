@@ -195,7 +195,7 @@ SW_TEST_CASE( ByteStreamTest, VarIntsStringsPodsRoundTripAndTruncationFails )
     sw::vector<uint8> bytes;
     sw::ByteWriter    writer{ bytes };
     writer.writeUint32( 0 ); // 뒤에 덮어쓸 자리
-    writer.writeVarUint( 300 );
+    writer.writeVarUint( 300u );
     writer.writeVarInt( -5 );
     writer.writeString( "hello" );
     writer.writeByteVector( { 1, 2, 3 } );

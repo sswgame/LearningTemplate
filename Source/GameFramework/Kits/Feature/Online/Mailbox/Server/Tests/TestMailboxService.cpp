@@ -174,7 +174,7 @@ SW_TEST_CASE( MailboxServiceTest, EntryRules )
     SW_EXPECT_EQUAL( int64( 0 ), rig.getBalanceOf( kPlayer ) );
 
     BitWriter brokenBody;
-    brokenBody.writeVarUint( 7 );
+    brokenBody.writeVarUint( 7u );
     SW_EXPECT_EQUAL( OnlineError::kInvalidRequest, rig.sendRaw( MailboxMethod::List::kID, brokenBody ) );
     SW_EXPECT_EQUAL( OnlineError::kInvalidRequest, rig.sendRaw( static_cast<uint16>( OnlineMethodRange::kMailbox + 0x7F ), BitWriter{} ) );
 }

@@ -410,13 +410,13 @@ SW_TEST_CASE_F( AppearanceSelectionTest, CodecRejectsBadInput )
     }
 
     BitWriter huge;
-    huge.writeUint32( 0 );     // 기준 프리셋
-    huge.writeVarUint( 0 );    // 시드
-    huge.writeUint32( 0 );     // 스키마
-    huge.writeUint32( 0 );     // 몸 종류
-    huge.writeUint32( 0 );     // 체형
-    huge.writeUint32( 0 );     // 얼굴
-    huge.writeVarUint( 1025 ); // 카테고리 수 - 상한을 넘는다
+    huge.writeUint32( 0 );      // 기준 프리셋
+    huge.writeVarUint( 0u );    // 시드
+    huge.writeUint32( 0 );      // 스키마
+    huge.writeUint32( 0 );      // 몸 종류
+    huge.writeUint32( 0 );      // 체형
+    huge.writeUint32( 0 );      // 얼굴
+    huge.writeVarUint( 1025u ); // 카테고리 수 - 상한을 넘는다
     const vector<uint8> hugeBytes = huge.releaseBytes();
     BitReader           hugeReader( hugeBytes.data(), static_cast<int32>( hugeBytes.size() ) );
     SW_EXPECT_FALSE( AppearanceSelection::readSelection( hugeReader, _database, decoded ) );

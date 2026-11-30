@@ -318,7 +318,7 @@ SW_TEST_CASE( HousingReplicationTest, ServerChecksReachRateAndRawValues )
         NetMessageWriter writer;
         BitWriter&       body = writer.begin( NetHousingMessage::kEdit );
         body.writeBits( 0, 8 ); // 월드 세대
-        body.writeVarUint( 1 );
+        body.writeVarUint( 1u );
         body.writeVarUint( static_cast<uint64>( hashed_string( "home" ).getHash() ) );
         body.writeBits( static_cast<uint32>( HousingEditOp::Place ), 3 );
         body.writeVarUint( static_cast<uint64>( hashed_string( "floor" ).getHash() ) );
@@ -330,7 +330,7 @@ SW_TEST_CASE( HousingReplicationTest, ServerChecksReachRateAndRawValues )
         SW_EXPECT_TRUE( rig._server.handleMessage( 0, writer.getBytes().data(), writer.getByteCount(), NetChannelKind::ReliableOrdered ) == NetHandleResult::Malformed );
         BitWriter& badOp = writer.begin( NetHousingMessage::kEdit );
         badOp.writeBits( 0, 8 ); // 월드 세대
-        badOp.writeVarUint( 2 );
+        badOp.writeVarUint( 2u );
         badOp.writeVarUint( static_cast<uint64>( hashed_string( "home" ).getHash() ) );
         badOp.writeBits( 7u, 3 );
         SW_EXPECT_TRUE( rig._server.handleMessage( 0, writer.getBytes().data(), writer.getByteCount(), NetChannelKind::ReliableOrdered ) == NetHandleResult::Malformed );
@@ -550,10 +550,10 @@ SW_TEST_CASE( HousingReplicationTest, BodyMessagesRejectUnknownValuesAndTruncati
     // 판정 — 결과 열거자 자리에 등록 밖 값을 꾸민다(요청 번호 · 부지 해시 뒤 8 비트 0xFF).
     BitWriter& badReply = writer.begin( NetHousingMessage::kReply );
     badReply.writeBits( 0, 8 ); // 월드 세대
-    badReply.writeVarUint( 1 );
-    badReply.writeVarUint( 7 );
+    badReply.writeVarUint( 1u );
+    badReply.writeVarUint( 7u );
     badReply.writeBits( 0xFFu, 8 );
-    badReply.writeVarUint( 0 );
+    badReply.writeVarUint( 0u );
     SW_EXPECT_TRUE( client.handleMessage( 0, writer.getBytes().data(), writer.getByteCount(), NetChannelKind::ReliableOrdered ) == NetHandleResult::Malformed );
 
     HousingPlotSnapshotBody chunk;
@@ -581,10 +581,10 @@ SW_TEST_CASE( HousingReplicationTest, HandBodiesRejectTrailingTailsAndUnknownOwn
         NetMessageWriter writer;
         BitWriter&       claim = writer.begin( NetHousingMessage::kEdit );
         claim.writeBits( 0, 8 ); // 월드 세대
-        claim.writeVarUint( 1 );
+        claim.writeVarUint( 1u );
         claim.writeVarUint( static_cast<uint64>( hashed_string( "home" ).getHash() ) );
         claim.writeBits( static_cast<uint32>( HousingEditOp::Claim ), 3 );
-        claim.writeVarUint( 99 ); // 차지에는 꼬리가 없다
+        claim.writeVarUint( 99u ); // 차지에는 꼬리가 없다
         SW_EXPECT_TRUE( rig._server.handleMessage( 0, writer.getBytes().data(), writer.getByteCount(), NetChannelKind::ReliableOrdered ) == NetHandleResult::Malformed );
         SW_EXPECT_EQUAL( uint64{ 0 }, rig._server.getStats()._editCount );
     }
@@ -595,19 +595,19 @@ SW_TEST_CASE( HousingReplicationTest, HandBodiesRejectTrailingTailsAndUnknownOwn
     {
         BitWriter& delta = writer.begin( NetHousingMessage::kPlotDelta );
         delta.writeBits( 0, 8 );     // 월드 세대
-        delta.writeVarUint( 7 );     // 부지
+        delta.writeVarUint( 7u );    // 부지
         delta.writeBits( owner, 2 ); // 주인
         delta.writeVarInt( 0 );      // 잔액
-        delta.writeVarUint( 1 );     // 다음 배치 id
+        delta.writeVarUint( 1u );    // 다음 배치 id
         delta.writeVarUint( removedCount );
         return delta;
     };
-    (void)writeDeltaHead( static_cast<uint32>( HousingPlotOwner::Count ), 0 ).writeVarUint( 0 );
+    (void)writeDeltaHead( static_cast<uint32>( HousingPlotOwner::Count ), 0 ).writeVarUint( 0u );
     SW_EXPECT_TRUE( client.handleMessage( 0, writer.getBytes().data(), writer.getByteCount(), NetChannelKind::ReliableOrdered ) == NetHandleResult::Malformed );
     (void)writeDeltaHead( static_cast<uint32>( HousingPlotOwner::Self ), uint64{ 1 } << 30 );
     SW_EXPECT_TRUE( client.handleMessage( 0, writer.getBytes().data(), writer.getByteCount(), NetChannelKind::ReliableOrdered ) == NetHandleResult::Malformed );
     BitWriter& trailing = writeDeltaHead( static_cast<uint32>( HousingPlotOwner::Self ), 0 );
-    trailing.writeVarUint( 0 );     // 새로 · 바뀐 배치 수
+    trailing.writeVarUint( 0u );    // 새로 · 바뀐 배치 수
     trailing.writeBits( 0xFFu, 8 ); // 남는 바이트
     SW_EXPECT_TRUE( client.handleMessage( 0, writer.getBytes().data(), writer.getByteCount(), NetChannelKind::ReliableOrdered ) == NetHandleResult::Malformed );
 }

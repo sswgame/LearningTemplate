@@ -530,7 +530,7 @@ SW_TEST_CASE( OnlineServiceHostTest, RequestsBeforeHelloAreRefusedAndSchemaHashI
         rig.step( 1 );
     }
     BitWriter echo;
-    echo.writeVarUint( 5 );
+    echo.writeVarUint( 5u );
     raw.send( Internal::kRangeA + Internal::kEcho, echo );
     raw.waitAnswer( rig );
     SW_REQUIRE_TRUE( raw._bAnswered );
@@ -882,7 +882,7 @@ SW_TEST_CASE( OnlineServiceHostTest, PushReachesOnlyTheBoundAccountAndPushToAllE
     SW_EXPECT_FALSE( rig.call( anonymous, Internal::kRangeA + Internal::kLogin, 1 )._status == NetRequestStatus::Ok ); // 붙은 계정
 
     BitWriter body;
-    body.writeVarUint( 3 );
+    body.writeVarUint( 3u );
     SW_EXPECT_TRUE( rig._host.sendPush( 1, Internal::kRangeA + 0x80, body ) );
     SW_EXPECT_FALSE( rig._host.sendPush( 3, Internal::kRangeA + 0x80, body ) );
     rig.step( 6 );
@@ -1069,7 +1069,7 @@ SW_TEST_CASE( OnlineServiceHostTest, TraceIDReachesTheServiceLogContextWithTheAc
     {
         ScopedLogContext scope( caller ); // 클라이언트 쪽 문맥 — 요청 머리에 실린다
         BitWriter        body;
-        body.writeVarUint( 0 );
+        body.writeVarUint( 0u );
         (void)client._client.sendRequest( Internal::kRangeA + Internal::kSecure, body, NetRequestOptions{}, SW_DELEGATE_METHOD( OnlineResponseDelegate, &ResponseRecord::onResponse, &record ) );
     }
     for ( int32 attempt = 0; attempt < 50 && record._bAnswered == false; ++attempt )

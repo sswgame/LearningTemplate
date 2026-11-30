@@ -12,6 +12,8 @@
 
 #include "Engine/Serialization/Serializer/StringPool.h"
 
+#include <type_traits>
+
 namespace sw
 {
 
@@ -348,6 +350,11 @@ namespace sw
         void writeVarUint( uint64 value );
         /** @brief 64비트 부호 있는 정수를 ZigZag + LEB128 가변 길이 정수로 기록합니다. */
         void writeVarInt( int64 value );
+        // 부호가 다른 형식은 받지 않는다(`BitWriter::writeVarUint` 와 같은 규칙).
+        template <typename T, std::enable_if_t<std::is_signed_v<T> || std::is_same_v<T, bool>, int> = 0>
+        void writeVarUint( T value ) = delete;
+        template <typename T, std::enable_if_t<std::is_unsigned_v<T>, int> = 0>
+        void writeVarInt( T value ) = delete;
 
         /**
          * @brief LEB128 인코딩된 부호 없는 정수를 @p T(uint64 · uint32)로 읽습니다. 실패면 0 이고 `isError()` 가 섭니다(`readVarInt` 도 같다).
