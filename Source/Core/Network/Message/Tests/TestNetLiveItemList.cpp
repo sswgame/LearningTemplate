@@ -141,3 +141,27 @@ SW_TEST_CASE( NetLiveItemListTest, LeftPeerAndExcludedItemGetNothing )
     SW_REQUIRE_EQUAL( size_t{ 1 }, listReceived.size() );
     SW_EXPECT_TRUE( listReceived[0]._bStart == SW_TRUE && listReceived[0]._item == 6 );
 }
+
+/** @brief [NetLiveItemListTest] 연결 상태 표는 켤 때 한 번만 처음 값을 채우고, 끈 칸 · 범위 밖 · 음수 번호는 없는 칸이다. */
+SW_TEST_CASE( NetLiveItemListTest, ConnectionTableActivatesOnceAndForgetsReset )
+{
+    struct Slot
+    {
+        int32 _initCount{ 0 };
+        uint8 _bActive{ SW_FALSE };
+    };
+    NetConnectionTable<Slot> table;
+    auto                     activate = []( Slot& slot )
+    { ++slot._initCount; };
+    SW_EXPECT_TRUE( table.acquire( -1, activate ) == nullptr );
+    SW_EXPECT_TRUE( table.find( 3 ) == nullptr );
+    SW_REQUIRE_TRUE( table.acquire( 3, activate ) != nullptr );
+    SW_EXPECT_EQUAL( 1, table.acquire( 3, activate )->_initCount ); // 이미 켜진 칸은 다시 채우지 않는다
+    SW_EXPECT_EQUAL( size_t{ 4 }, table.getSlots().size() );
+    SW_EXPECT_TRUE( table.find( 1 ) == nullptr ); // 늘리며 생긴 칸은 꺼져 있다
+
+    table.reset( 3 );
+    table.reset( 99 );
+    SW_EXPECT_TRUE( table.find( 3 ) == nullptr );
+    SW_EXPECT_EQUAL( 1, table.acquire( 3, activate )->_initCount ); // 다시 켜면 기본값에서 한 번 채운다
+}

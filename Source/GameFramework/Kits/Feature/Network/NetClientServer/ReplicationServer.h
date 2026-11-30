@@ -16,6 +16,7 @@
 #include "Core/Foundation/expected.h"
 #include "Core/Network/Connection/NetConnection.h"
 #include "Core/Network/Message/INetMessageHandler.h"
+#include "Core/Network/Message/NetLiveItemList.h"
 #include "Core/Network/Message/NetMessageWriter.h"
 #include "Core/Network/Replication/NetInputReceiveBuffer.h"
 #include "Core/Network/Replication/NetParallelFor.h"
@@ -269,14 +270,13 @@ namespace sw
         /** @brief 이 클라이언트가 확인을 기다리는 전송을 판정합니다. 확인한 틱이 보낸 틱을 지났는데 확인된 스냅샷에 그때 보낸 상태가 없으면 잃은 것으로 보고 우선도를 되돌립니다. */
         void               resolveUnconfirmedSends( ClientState& client, const vector<uint32>& listRelevantIndex ) const;
         [[nodiscard]] bool handleInput( ClientState& client, BitReader& reader );
-        void               resetClient( int32 connectionID );
         /** @brief 지금 틱에 휴면인가입니다 — 깨어난 틱에서 `_dormancyTicks` 가 지났다. 틱이 뒤로 갔으면 깨어 있다고 본다. */
         bool isEntityDormant( const NetEntityState& entity ) const;
         /** @brief 정책이 알린 엔티티를 깨우고 이번 틱의 후보 목록(깨어 있는 것 · 전부)을 세웁니다(게임 스레드, 나눠 돌기 전). */
         void prepareCandidates( bool bNeedsAllIndex );
 
     private:
-        vector<ClientState>                 _listClient;
+        NetConnectionTable<ClientState>     _clientTable;
         NetSnapshot                         _world;             ///< 확정한 월드(id 순, 판 번호 포함)
         vector<NetEntityState>              _listPendingEntity; ///< 이번 틱에 `setEntity` 로 받는 엔티티. `endTick` 이 지난 월드와 비교해 판을 정한 뒤 `_world` 와 맞바꾼다(버퍼 용량은 두 목록이 돌려 쓴다)
         ReplicationServerConfig             _settings;

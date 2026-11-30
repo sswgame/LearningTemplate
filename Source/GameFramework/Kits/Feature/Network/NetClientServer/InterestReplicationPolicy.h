@@ -17,6 +17,7 @@
 #include "Core/Foundation/Macros.h"
 #include "Core/Foundation/TypeAliases.h"
 #include "Core/Math/VectorMath.h"
+#include "Core/Network/Message/NetLiveItemList.h"
 #include "Core/Network/Replication/NetInterestGrid.h"
 
 #include "Engine/Foundation/WorldOrigin.h"
@@ -80,7 +81,7 @@ namespace sw
     private:
         NetInterestGrid               _interest;
         unordered_map<uint32, float3> _mapPosition; ///< 자리를 알린 엔티티
-        vector<Observer>              _listObserver;
+        NetConnectionTable<Observer>  _observerTable;
         vector<SlotHandle>            _listKeyScratch;
         vector<uint32>                _listEnterScratch;
         vector<uint32>                _listMergeScratch;
