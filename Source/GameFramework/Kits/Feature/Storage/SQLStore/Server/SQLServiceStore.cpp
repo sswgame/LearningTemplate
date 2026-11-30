@@ -90,14 +90,13 @@ namespace sw
                     return ServiceStoreResult::Ok;
                 }
 
-                ServiceStoreResult listRecords( const hashed_string& table, string_view keyPrefix, string_view cursorKey, int32 maxCount, bool bDescending,
-                                                vector<ServiceRecord>& outListRecord ) override
+                ServiceStoreResult listRecords( const hashed_string& table, const ServiceListQuery& query, vector<ServiceRecord>& outListRecord ) override
                 {
                     if ( _mode == ConnectionMode::Unusable )
                         return ServiceStoreResult::Unavailable;
-                    if ( table.empty() || maxCount <= 0 )
+                    if ( table.empty() || query._maxCount <= 0 )
                         return ServiceStoreResult::Invalid;
-                    if ( executeList( table, keyPrefix, cursorKey, maxCount, bDescending, outListRecord ) != SQLResult::Ok )
+                    if ( executeList( table, query, outListRecord ) != SQLResult::Ok )
                         return ServiceStoreResult::Unavailable; // 읽기에 Conflict 는 없다(`readRecord` 와 같다)
                     return ServiceStoreResult::Ok;
                 }
@@ -142,13 +141,16 @@ namespace sw
 
             private:
                 /** @brief 목록 읽기 문장을 돌려 @p outListRecord 뒤에 붙입니다. 결과는 SQL 그대로다 — 목록 읽기는 Unavailable 로, 커밋 안의 범위 재검증은 Conflict 로 옮긴다. */
-                SQLResult executeList( const hashed_string& table, string_view keyPrefix, string_view cursorKey, int32 maxCount, bool bDescending, vector<ServiceRecord>& outListRecord )
+                SQLResult executeList( const hashed_string& table, const ServiceListQuery& query, vector<ServiceRecord>& outListRecord )
                 {
+                    const string_view keyPrefix = query._keyPrefix;
+                    const string_view cursorKey = query._cursorKey;
+                    const int32       maxCount  = query._maxCount;
                     // 키는 ASCII(키 규칙)이므로 접두어 + 0x7F 가 범위의 끝이다.
                     string upperKey{ keyPrefix };
                     upperKey.push_back( static_cast<utf8>( 0x7F ) );
                     SQLResult result = SQLResult::Ok;
-                    if ( bDescending == false )
+                    if ( query._order == SortOrder::Ascending )
                     {
                         const SQLValue arrParam[] = { makeTableValue( table ), SQLValue::makeText( keyPrefix ), SQLValue::makeText( upperKey ), SQLValue::makeText( cursorKey ),
                                                       SQLValue::makeInt64( maxCount ) };
@@ -187,7 +189,7 @@ namespace sw
                             continue;
                         vector<ServiceRecord> listRecord;
                         const SQLResult       result =
-                            executeList( write._table, write._key, write._range._cursorKey, write._range._maxCount, write._range._bDescending == SW_TRUE, listRecord );
+                            executeList( write._table, ServiceListQuery{ write._key, write._range._cursorKey, write._range._maxCount, write._range._order }, listRecord );
                         if ( result != SQLResult::Ok )
                         {
                             if ( result == SQLResult::Constraint || result == SQLResult::SerializationFailure )

@@ -815,7 +815,7 @@ SW_TEST_CASE( PostgresEndToEndTest, ConfigSelectsPostgresAndReachesTheEndpoint )
         readResult = connection.readRecord( table, "a/1", record );
         ServiceRecord missing;
         missResult = connection.readRecord( table, "a/none", missing );
-        (void)ServiceRecordReader::readPage( connection, table, "a/", "", 10, false, listRecord )._result;
+        (void)ServiceRecordReader::readPage( connection, table, "a/", "", 10, SortOrder::Ascending, listRecord )._result;
         ServiceTransaction erase;
         erase.erase( table, "a/1", firstVersion );
         eraseResult = ServiceCommitRunner::commitOnce( connection, erase );

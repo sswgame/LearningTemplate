@@ -258,13 +258,13 @@ namespace
                 ServiceStoreTestAccess::putBytes( seed, kTable, pKey, SQLServiceStoreTestUtil::makeBytes( pKey ) );
                 recordCommit( listLine, connection, pKey, seed, info );
             }
-            noteList( listLine, connection, "first page", "k/", "", 2, false );
-            noteList( listLine, connection, "second page", "k/", "k/2", 2, false );
-            noteList( listLine, connection, "last two", "k/", "", 2, true );
-            noteList( listLine, connection, "before cursor", "k/", "k/2", 5, true );
-            noteList( listLine, connection, "no match", "zzz/", "", 5, false );
-            noteList( listLine, connection, "no match down", "zzz/", "", 5, true );
-            noteList( listLine, connection, "other table", "", "", 5, false, hashed_string{ "paritytwo" } );
+            noteList( listLine, connection, "first page", "k/", "", 2, SortOrder::Ascending );
+            noteList( listLine, connection, "second page", "k/", "k/2", 2, SortOrder::Ascending );
+            noteList( listLine, connection, "last two", "k/", "", 2, SortOrder::Descending );
+            noteList( listLine, connection, "before cursor", "k/", "k/2", 5, SortOrder::Descending );
+            noteList( listLine, connection, "no match", "zzz/", "", 5, SortOrder::Ascending );
+            noteList( listLine, connection, "no match down", "zzz/", "", 5, SortOrder::Descending );
+            noteList( listLine, connection, "other table", "", "", 5, SortOrder::Ascending, hashed_string{ "paritytwo" } );
 
             // 키 규칙은 DB 에 닿기 전에 거른다.
             recordRead( listLine, connection, "bad key read", kTable, "Bad Key'; DROP TABLE sw_record; --", record );
@@ -278,16 +278,16 @@ namespace
             recordCommit( listLine, connection, "same key twice", twice, info );
             recordCommit( listLine, connection, "empty transaction", ServiceTransaction{}, info );
             vector<ServiceRecord> listRecord;
-            addLine( listLine, "list zero", ServiceRecordReader::readPage( connection, kTable, "", "", 0, false, listRecord )._result );
+            addLine( listLine, "list zero", ServiceRecordReader::readPage( connection, kTable, "", "", 0, SortOrder::Ascending, listRecord )._result );
             return listLine;
         }
 
     private:
-        static void noteList( vector<string>& inoutListLine, IServiceStoreConnection& connection, string_view step, string_view prefix, string_view cursor, int32 maxCount, bool bDescending,
+        static void noteList( vector<string>& inoutListLine, IServiceStoreConnection& connection, string_view step, string_view prefix, string_view cursor, int32 maxCount, SortOrder order,
                               const hashed_string& table = kTable )
         {
             vector<ServiceRecord>                    listRecord;
-            const ServiceStoreResult                 result = ServiceRecordReader::readPage( connection, table, prefix, cursor, maxCount, bDescending, listRecord )._result;
+            const ServiceStoreResult                 result = ServiceRecordReader::readPage( connection, table, prefix, cursor, maxCount, order, listRecord )._result;
             StringBuilder<constant::buffer::kMax256> lineBuilder;
             lineBuilder.appendFormat( "%#: %#", step, static_cast<int32>( result ) );
             for ( const ServiceRecord& record : listRecord )
@@ -366,10 +366,10 @@ namespace
     /** @brief 범위 조건(`requireRange`)의 약속을 글 줄로 적습니다. 메모리와 SQL 이 같은 줄을 내야 합니다. 저장소 일 안(읽기 집합 연결)에서 돈다. */
     struct ServiceRangeParity
     {
-        static uint64 listDigest( IServiceStoreConnection& connection, string_view cursor, int32 maxCount, bool bDescending )
+        static uint64 listDigest( IServiceStoreConnection& connection, string_view cursor, int32 maxCount, SortOrder order )
         {
             vector<ServiceRecord> listRecord;
-            SW_EXPECT_TRUE( ServiceRecordReader::readPage( connection, kRangeTable, "q/", cursor, maxCount, bDescending, listRecord )._result == ServiceStoreResult::Ok );
+            SW_EXPECT_TRUE( ServiceRecordReader::readPage( connection, kRangeTable, "q/", cursor, maxCount, order, listRecord )._result == ServiceStoreResult::Ok );
             return ServiceTransaction::computeRangeDigest( listRecord, 0 );
         }
 
@@ -381,11 +381,11 @@ namespace
         }
 
         /** @brief "q/" 범위를 @p digest 로 걸고 범위 밖 키 @p otherKey 를 쓰는(비면 조건만) 커밋의 결과 줄입니다. */
-        static void recordGuardedCommit( vector<string>& inoutListLine, IServiceStoreConnection& connection, string_view step, string_view cursor, int32 maxCount, bool bDescending,
+        static void recordGuardedCommit( vector<string>& inoutListLine, IServiceStoreConnection& connection, string_view step, string_view cursor, int32 maxCount, SortOrder order,
                                          uint64 digest, string_view writeKey )
         {
             ServiceTransaction transaction;
-            transaction.requireRange( kRangeTable, "q/", cursor, maxCount, bDescending, digest );
+            transaction.requireRange( kRangeTable, ServiceListQuery{ "q/", cursor, maxCount, order }, digest );
             if ( writeKey.empty() == false )
                 ServiceStoreTestAccess::putBytes( transaction, kRangeTable, writeKey, SQLServiceStoreTestUtil::makeBytes( "w" ) );
             ServiceCommitInfo        info;
@@ -399,43 +399,43 @@ namespace
             put( connection, "q/1", "1" );
             put( connection, "q/2", "2" );
 
-            uint64 digest = listDigest( connection, "", 10, false );
-            recordGuardedCommit( listLine, connection, "unchanged", "", 10, false, digest, "z/a" );
+            uint64 digest = listDigest( connection, "", 10, SortOrder::Ascending );
+            recordGuardedCommit( listLine, connection, "unchanged", "", 10, SortOrder::Ascending, digest, "z/a" );
 
-            digest = listDigest( connection, "", 10, false );
+            digest = listDigest( connection, "", 10, SortOrder::Ascending );
             put( connection, "q/3", "3" ); // 범위에 끼어든 삽입(팬텀)
-            recordGuardedCommit( listLine, connection, "inserted", "", 10, false, digest, "z/b" );
+            recordGuardedCommit( listLine, connection, "inserted", "", 10, SortOrder::Ascending, digest, "z/b" );
 
-            digest = listDigest( connection, "", 10, false );
+            digest = listDigest( connection, "", 10, SortOrder::Ascending );
             put( connection, "z/c", "c" ); // 범위 밖
-            recordGuardedCommit( listLine, connection, "outside", "", 10, false, digest, "z/d" );
+            recordGuardedCommit( listLine, connection, "outside", "", 10, SortOrder::Ascending, digest, "z/d" );
 
-            digest = listDigest( connection, "", 10, false );
-            recordGuardedCommit( listLine, connection, "own write", "", 10, false, digest, "q/4" ); // 이 트랜잭션의 쓰기는 견줄 대상이 아니다
+            digest = listDigest( connection, "", 10, SortOrder::Ascending );
+            recordGuardedCommit( listLine, connection, "own write", "", 10, SortOrder::Ascending, digest, "q/4" ); // 이 트랜잭션의 쓰기는 견줄 대상이 아니다
 
-            digest = listDigest( connection, "", 1, false );
+            digest = listDigest( connection, "", 1, SortOrder::Ascending );
             put( connection, "q/9", "9" ); // 본 쪽(첫 줄) 밖
-            recordGuardedCommit( listLine, connection, "past the page", "", 1, false, digest, "z/e" );
+            recordGuardedCommit( listLine, connection, "past the page", "", 1, SortOrder::Ascending, digest, "z/e" );
 
-            digest = listDigest( connection, "", 10, false );
+            digest = listDigest( connection, "", 10, SortOrder::Ascending );
             put( connection, "q/1", "one" ); // 범위 안 레코드가 바뀌었다
-            recordGuardedCommit( listLine, connection, "updated", "", 10, false, digest, "" );
+            recordGuardedCommit( listLine, connection, "updated", "", 10, SortOrder::Ascending, digest, "" );
 
-            digest = listDigest( connection, "", 10, false );
+            digest = listDigest( connection, "", 10, SortOrder::Ascending );
             {
                 ServiceTransaction erase;
                 erase.erase( kRangeTable, "q/2" );
                 SW_EXPECT_TRUE( ServiceCommitRunner::commitOnce( connection, erase ) == ServiceStoreResult::Ok );
             }
-            recordGuardedCommit( listLine, connection, "erased", "", 10, false, digest, "" );
+            recordGuardedCommit( listLine, connection, "erased", "", 10, SortOrder::Ascending, digest, "" );
 
-            digest = listDigest( connection, "q/4", 10, true ); // 커서 앞(작은 키)을 거꾸로
+            digest = listDigest( connection, "q/4", 10, SortOrder::Descending ); // 커서 앞(작은 키)을 거꾸로
             put( connection, "q/0", "0" );
-            recordGuardedCommit( listLine, connection, "inserted before cursor", "q/4", 10, true, digest, "" );
+            recordGuardedCommit( listLine, connection, "inserted before cursor", "q/4", 10, SortOrder::Descending, digest, "" );
 
-            digest = listDigest( connection, "q/4", 10, true );
+            digest = listDigest( connection, "q/4", 10, SortOrder::Descending );
             put( connection, "q/5", "5" ); // 커서 뒤
-            recordGuardedCommit( listLine, connection, "inserted after cursor", "q/4", 10, true, digest, "" );
+            recordGuardedCommit( listLine, connection, "inserted after cursor", "q/4", 10, SortOrder::Descending, digest, "" );
             return listLine;
         }
     };
@@ -477,7 +477,7 @@ SW_TEST_CASE( ServiceStoreParityTest, ReadSetConditionsTheListedRange )
     ServiceRangeParity::put( database, "q/1", "1" );
     ServiceReadSetConnection readSet( database );
     vector<ServiceRecord>    listRecord;
-    SW_REQUIRE_TRUE( ServiceRecordReader::readPage( readSet, kRangeTable, "q/", "", 10, false, listRecord )._result == ServiceStoreResult::Ok );
+    SW_REQUIRE_TRUE( ServiceRecordReader::readPage( readSet, kRangeTable, "q/", "", 10, SortOrder::Ascending, listRecord )._result == ServiceStoreResult::Ok );
     ServiceRangeParity::put( database, "q/2", "2" ); // 다른 서버의 삽입
     ServiceTransaction transaction;
     ServiceStoreTestAccess::putBytes( transaction, kRangeTable, "z/a", SQLServiceStoreTestUtil::makeBytes( "a" ) );
@@ -520,8 +520,8 @@ SW_TEST_CASE( SQLServiceStoreTest, ValuesTravelAsParameters )
     SW_REQUIRE_TRUE( SQLServiceStoreTestUtil::run( fixture._store, [&]( IServiceStoreConnection& connection )
     {
         vector<ServiceRecord> listRecord;
-        (void)ServiceRecordReader::readPage( connection, kTable, hostile, hostile, 3, false, listRecord )._result; // 문장만 본다
-        (void)ServiceRecordReader::readPage( connection, kTable, hostile, hostile, 3, true, listRecord )._result;
+        (void)ServiceRecordReader::readPage( connection, kTable, hostile, hostile, 3, SortOrder::Ascending, listRecord )._result; // 문장만 본다
+        (void)ServiceRecordReader::readPage( connection, kTable, hostile, hostile, 3, SortOrder::Descending, listRecord )._result;
     } ) );
     const vector<test::FakeSQLDriver::Statement> listStatement = fixture._driver.getStatements();
     SW_REQUIRE_EQUAL( size_t( 2 ), listStatement.size() );
@@ -681,7 +681,7 @@ SW_TEST_CASE( SQLServiceStoreTest, ReadFailuresAreUnavailable )
         SW_REQUIRE_TRUE( SQLServiceStoreTestUtil::run( fixture._store, [&]( IServiceStoreConnection& connection )
         {
             vector<ServiceRecord> listRecord;
-            listResult = ServiceRecordReader::readPage( connection, kTable, "", "", 1, false, listRecord )._result;
+            listResult = ServiceRecordReader::readPage( connection, kTable, "", "", 1, SortOrder::Ascending, listRecord )._result;
         } ) );
         SW_EXPECT_TRUE( listResult == ServiceStoreResult::Unavailable );
     }

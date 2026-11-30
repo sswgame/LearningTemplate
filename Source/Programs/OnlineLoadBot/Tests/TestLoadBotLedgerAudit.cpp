@@ -47,7 +47,7 @@ namespace
         }
 
         ServiceStoreResult readRecord( const hashed_string& table, string_view key, ServiceRecord& outRecord ) override { return _inner.readRecord( table, key, outRecord ); }
-        ServiceStoreResult listRecords( const hashed_string& table, string_view keyPrefix, string_view cursorKey, int32 maxCount, bool bDescending, vector<ServiceRecord>& outListRecord ) override
+        ServiceStoreResult listRecords( const hashed_string& table, const ServiceListQuery& query, vector<ServiceRecord>& outListRecord ) override
         {
             if ( _bInterleaved == false && table == Ledger::getBalanceTable().getName() )
             {
@@ -55,7 +55,7 @@ namespace
                 LedgerTransferResult moved;
                 SW_EXPECT_TRUE( Ledger::executeTransfer( _database, makeGrant( 50, _journalKey ), moved ) == LedgerResult::Ok );
             }
-            return ServiceRecordReader::readPage( _inner, table, keyPrefix, cursorKey, maxCount, bDescending, outListRecord )._result;
+            return ServiceRecordReader::readPage( _inner, table, query._keyPrefix, query._cursorKey, query._maxCount, query._order, outListRecord )._result;
         }
         ServiceStoreResult commit( const ServiceTransaction& transaction, ServiceCommitInfo* pOutInfo = nullptr ) override { return ServiceCommitRunner::commitOnce( _inner, transaction, pOutInfo ); }
 
@@ -143,7 +143,7 @@ SW_TEST_CASE( LoadBotLedgerAuditTest, AuditCatchesAnImbalance )
 
     // 원장 밖에서 분개를 지운다 — 발행 합에서 100 이 빠지고 계정 잔액 100 은 남는다(재화가 생긴 것과 같다)
     vector<ServiceRecord> listJournal;
-    SW_REQUIRE_TRUE( database.listRecords( Ledger::getJournalTable(), "", "", 10, false, listJournal ) == ServiceStoreResult::Ok );
+    SW_REQUIRE_TRUE( database.listRecords( Ledger::getJournalTable(), { "", "", 10 }, listJournal ) == ServiceStoreResult::Ok );
     SW_REQUIRE_EQUAL( size_t( 1 ), listJournal.size() );
     ServiceTransaction lostJournal;
     lostJournal.erase( Ledger::getJournalTable(), listJournal[0]._key, listJournal[0]._version );

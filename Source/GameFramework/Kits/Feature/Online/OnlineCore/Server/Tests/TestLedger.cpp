@@ -160,7 +160,7 @@ SW_TEST_CASE( LedgerTest, AuditStaysBalancedAfterJournalSweep )
     SW_REQUIRE_TRUE( sw::ServiceTTLRule::sweep( database, rule, grant._timeMs + kRetentionMs, 100, 100, sweepReport ) == sw::ServiceStoreResult::Ok );
     SW_EXPECT_EQUAL( 2, sweepReport._deletedCount );
     sw::vector<sw::ServiceRecord> listJournal;
-    SW_REQUIRE_TRUE( database.listRecords( sw::Ledger::getJournalTable(), "", "", 100, false, listJournal ) == sw::ServiceStoreResult::Ok );
+    SW_REQUIRE_TRUE( database.listRecords( sw::Ledger::getJournalTable(), { "", "", 100 }, listJournal ) == sw::ServiceStoreResult::Ok );
     SW_EXPECT_TRUE( listJournal.empty() );
     SW_EXPECT_EQUAL( 0, database.countRecords( sw::Ledger::getHistoryTable() ) ); // 내역은 분개의 색인이라 같은 트랜잭션에서 지웠다
 
@@ -230,7 +230,7 @@ SW_TEST_CASE( LedgerTest, DeletedAccountIsBurnedAndStaysBalanced )
     SW_REQUIRE_TRUE( sw::Ledger::listBalances( database, sw::LedgerHolder::makeAccount( kAlice ), listBalance ) == sw::ServiceStoreResult::Ok );
     SW_EXPECT_TRUE( listBalance.empty() );
     sw::vector<sw::ServiceRecord> listQueued;
-    SW_REQUIRE_TRUE( database.listRecords( sw::Ledger::getDeletionQueueTable(), "", "", 10, false, listQueued ) == sw::ServiceStoreResult::Ok );
+    SW_REQUIRE_TRUE( database.listRecords( sw::Ledger::getDeletionQueueTable(), { "", "", 10 }, listQueued ) == sw::ServiceStoreResult::Ok );
     SW_EXPECT_TRUE( listQueued.empty() );
     SW_EXPECT_EQUAL( int64( 5 ), readGold( database, kBob ) );
     expectAuditBalanced( database );

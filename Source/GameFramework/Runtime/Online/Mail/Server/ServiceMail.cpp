@@ -226,7 +226,7 @@ namespace sw
         outListNotification.clear();
         const int32              batchCount = maxCount < ServiceTransaction::kMaxWriteCount ? maxCount : ServiceTransaction::kMaxWriteCount;
         vector<ServiceRecord>    listRecord;
-        const ServiceStoreResult listed = ServiceRecordReader::readPage( connection, getNotificationTable(), string_view{}, string_view{}, batchCount, false, listRecord )._result;
+        const ServiceStoreResult listed = ServiceRecordReader::readPage( connection, getNotificationTable(), string_view{}, string_view{}, batchCount, SortOrder::Ascending, listRecord )._result;
         if ( listed != ServiceStoreResult::Ok || listRecord.empty() )
             return listed;
         ServiceTransaction              transaction;

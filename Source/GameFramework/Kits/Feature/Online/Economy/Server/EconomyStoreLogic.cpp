@@ -637,7 +637,7 @@ namespace sw
     ServiceStoreResult EconomyStoreLogic::listDeliveries( IServiceStoreConnection& connection, int32 maxCount, vector<ReceiptDeliveryTask>& outListTask )
     {
         vector<ServiceRecord>    listRecord;
-        const ServiceStoreResult read = ServiceRecordReader::readPage( connection, getDeliveryTable(), "", "", maxCount, false, listRecord )._result;
+        const ServiceStoreResult read = ServiceRecordReader::readPage( connection, getDeliveryTable(), "", "", maxCount, SortOrder::Ascending, listRecord )._result;
         if ( read != ServiceStoreResult::Ok )
             return read;
         for ( const ServiceRecord& record : listRecord )

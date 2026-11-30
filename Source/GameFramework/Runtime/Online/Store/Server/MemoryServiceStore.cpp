@@ -33,14 +33,10 @@ namespace sw
                     return ServiceStoreResult::Unavailable;
                 }
 
-                ServiceStoreResult listRecords( const hashed_string& table, string_view keyPrefix, string_view cursorKey, int32 maxCount, bool bDescending,
-                                                vector<ServiceRecord>& outListRecord ) override
+                ServiceStoreResult listRecords( const hashed_string& table, const ServiceListQuery& query, vector<ServiceRecord>& outListRecord ) override
                 {
                     (void)table;
-                    (void)keyPrefix;
-                    (void)cursorKey;
-                    (void)maxCount;
-                    (void)bDescending;
+                    (void)query;
                     (void)outListRecord;
                     return ServiceStoreResult::Unavailable;
                 }
@@ -86,27 +82,28 @@ namespace sw
         return ServiceStoreResult::Ok;
     }
 
-    ServiceStoreResult MemoryServiceDatabase::listRecords( const hashed_string& table, string_view keyPrefix, string_view cursorKey, int32 maxCount, bool bDescending,
-                                                           vector<ServiceRecord>& outListRecord )
+    ServiceStoreResult MemoryServiceDatabase::listRecords( const hashed_string& table, const ServiceListQuery& query, vector<ServiceRecord>& outListRecord )
     {
-        if ( table.empty() || maxCount <= 0 )
+        if ( table.empty() || query._maxCount <= 0 )
             return ServiceStoreResult::Invalid;
         ScopedLock<mutex> lock{ _mutex };
         if ( consumeFault( ServiceStoreFault::RejectRead ) )
             return ServiceStoreResult::Unavailable;
-        listLocked( table, keyPrefix, cursorKey, maxCount, bDescending, outListRecord );
+        listLocked( table, query, outListRecord );
         return ServiceStoreResult::Ok;
     }
 
-    void MemoryServiceDatabase::listLocked( const hashed_string& table, string_view keyPrefix, string_view cursorKey, int32 maxCount, bool bDescending,
-                                            vector<ServiceRecord>& outListRecord ) const
+    void MemoryServiceDatabase::listLocked( const hashed_string& table, const ServiceListQuery& query, vector<ServiceRecord>& outListRecord ) const
     {
         const auto tableIt = _mapTable.find( table );
         if ( tableIt == _mapTable.end() )
             return;
-        const Table& entries    = tableIt->second;
-        int32        addedCount = 0;
-        if ( bDescending == false )
+        const string_view keyPrefix  = query._keyPrefix;
+        const string_view cursorKey  = query._cursorKey;
+        const int32       maxCount   = query._maxCount;
+        const Table&      entries    = tableIt->second;
+        int32             addedCount = 0;
+        if ( query._order == SortOrder::Ascending )
         {
             auto it = cursorKey.empty() ? entries.lower_bound( keyPrefix ) : entries.upper_bound( cursorKey );
             for ( ; it != entries.end() && addedCount < maxCount; ++it )
@@ -272,7 +269,7 @@ namespace sw
             {
                 // 쓰기를 적용하기 전에 잠금 안에서 범위를 다시 읽는다 — 이 트랜잭션의 쓰기는 견줄 대상이 아니다
                 vector<ServiceRecord> listRecord;
-                listLocked( write._table, write._key, write._range._cursorKey, write._range._maxCount, write._range._bDescending == SW_TRUE, listRecord );
+                listLocked( write._table, ServiceListQuery{ write._key, write._range._cursorKey, write._range._maxCount, write._range._order }, listRecord );
                 if ( ServiceTransaction::computeRangeDigest( listRecord, 0 ) != write._range._digest )
                 {
                     outInfo._conflictIndex = static_cast<int32>( writeIndex );
@@ -308,10 +305,9 @@ namespace sw
         return _copy.readRecord( table, key, outRecord );
     }
 
-    ServiceStoreResult MemoryServiceSnapshot::listRecords( const hashed_string& table, string_view keyPrefix, string_view cursorKey, int32 maxCount, bool bDescending,
-                                                           vector<ServiceRecord>& outListRecord )
+    ServiceStoreResult MemoryServiceSnapshot::listRecords( const hashed_string& table, const ServiceListQuery& query, vector<ServiceRecord>& outListRecord )
     {
-        return _copy.listRecords( table, keyPrefix, cursorKey, maxCount, bDescending, outListRecord );
+        return _copy.listRecords( table, query, outListRecord );
     }
 
     ServiceStoreResult MemoryServiceSnapshot::commit( const ServiceTransaction& transaction, ServiceCommitInfo* pOutInfo )

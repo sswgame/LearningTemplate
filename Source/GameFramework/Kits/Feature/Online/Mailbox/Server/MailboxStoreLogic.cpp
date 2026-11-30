@@ -289,7 +289,7 @@ namespace sw
         }
         vector<ServiceRecord>    listRecord;
         const ServiceStoreResult listed = ServiceRecordReader::readPage( connection, ServiceMail::getMailTable(), MailboxStoreLogicInternal::makeAccountPrefix( accountID ), request._cursor,
-                                                                         request._maxCount, true, listRecord )
+                                                                         request._maxCount, SortOrder::Descending, listRecord )
                                               ._result;
         if ( listed != ServiceStoreResult::Ok )
             return MailboxServiceResult::fail( OnlineError::kUnavailable );
@@ -423,7 +423,7 @@ namespace sw
         for ( ;; )
         {
             listRecord.clear();
-            const ServiceRecordPage page = ServiceRecordReader::readPage( connection, ServiceMail::getMailTable(), prefix, cursorKey, MailboxProtocol::kMaxListCount, true, listRecord );
+            const ServiceRecordPage page = ServiceRecordReader::readPage( connection, ServiceMail::getMailTable(), prefix, cursorKey, MailboxProtocol::kMaxListCount, SortOrder::Descending, listRecord );
             if ( page.isOk() == false )
                 return outReply._claimedCount > 0 ? MailboxServiceResult{ MailboxResult::Ok } : MailboxServiceResult::fail( OnlineError::kUnavailable ); // 이미 받은 것은 커밋됐다
             for ( const ServiceRecord& record : listRecord )
@@ -495,7 +495,7 @@ namespace sw
         while ( true )
         {
             vector<ServiceRecord>    listMail;
-            const ServiceStoreResult listed = ServiceRecordReader::readPage( connection, ServiceMail::getMailTable(), prefix, "", Internal::kErasePageSize, false, listMail )._result;
+            const ServiceStoreResult listed = ServiceRecordReader::readPage( connection, ServiceMail::getMailTable(), prefix, "", Internal::kErasePageSize, SortOrder::Ascending, listMail )._result;
             if ( listed != ServiceStoreResult::Ok )
                 return listed;
             if ( listMail.empty() )
@@ -532,7 +532,7 @@ namespace sw
     {
         outStats = MailboxSweepStats{};
         vector<ServiceRecord> listIndex;
-        if ( ServiceRecordReader::readPage( connection, ServiceMail::getExpiryTable(), "", "", maxCount, false, listIndex )._result != ServiceStoreResult::Ok )
+        if ( ServiceRecordReader::readPage( connection, ServiceMail::getExpiryTable(), "", "", maxCount, SortOrder::Ascending, listIndex )._result != ServiceStoreResult::Ok )
         {
             ++outStats._failedCount;
             return;

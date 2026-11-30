@@ -522,7 +522,7 @@ SW_TEST_CASE( ChatLogicTest, LegacyWhisperHistoryIsBackfilledAndExpires )
     const hashed_string   historyTable{ "chat_history" };
     const hashed_string   expiryTable{ "chat_history_expiry" };
     vector<ServiceRecord> listIndex; // 색인보다 먼저 쓴 기록으로 만든다
-    SW_REQUIRE_TRUE( database.listRecords( expiryTable, "", "", 100, false, listIndex ) == ServiceStoreResult::Ok );
+    SW_REQUIRE_TRUE( database.listRecords( expiryTable, { "", "", 100 }, listIndex ) == ServiceStoreResult::Ok );
     ServiceTransaction dropIndex;
     for ( const ServiceRecord& entry : listIndex )
     {
@@ -855,7 +855,7 @@ SW_TEST_CASE( ChatLogicTest, AccountDeletionErasesSentHistory )
     vector<ServiceRecord>                   listSender;
     StringBuilder<constant::buffer::kMax32> senderPrefix;
     senderPrefix.appendFormat( "%#/", ServiceKeyUtil::makeHex64( kAlice ) );
-    SW_REQUIRE_TRUE( ServiceRecordReader::readPage( database, senderTable, senderPrefix.view(), "", 100, false, listSender ).isOk() );
+    SW_REQUIRE_TRUE( ServiceRecordReader::readPage( database, senderTable, senderPrefix.view(), "", 100, SortOrder::Ascending, listSender ).isOk() );
     SW_EXPECT_TRUE( listSender.empty() );
     SW_EXPECT_EQUAL( 1, database.countRecords( senderExpiryTable ) );                                // Bob 의 줄만 남는다
     SW_EXPECT_TRUE( ChatLogic::eraseAccount( database, kAlice, kNowMs ) == ServiceStoreResult::Ok ); // 멱등

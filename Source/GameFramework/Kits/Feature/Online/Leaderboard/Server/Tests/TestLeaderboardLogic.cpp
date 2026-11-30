@@ -293,7 +293,7 @@ SW_TEST_CASE( LeaderboardLogicTest, LegacyScoresAreBackfilledFromTheBoardCatalog
     for ( const utf8* pTable : { "lb_score_expiry", "lb_season_result_expiry" } ) // 색인보다 먼저 쓴 레코드로 만든다
     {
         vector<ServiceRecord> listIndex;
-        SW_REQUIRE_TRUE( world._database.listRecords( hashed_string( pTable ), "", "", 100, false, listIndex ) == ServiceStoreResult::Ok );
+        SW_REQUIRE_TRUE( world._database.listRecords( hashed_string( pTable ), { "", "", 100 }, listIndex ) == ServiceStoreResult::Ok );
         ServiceTransaction dropIndex;
         for ( const ServiceRecord& entry : listIndex )
         {
@@ -975,7 +975,7 @@ namespace
     int32 countAccountKeys( MemoryServiceDatabase& database, const utf8* pTable, AccountID accountID )
     {
         vector<ServiceRecord> listRecord;
-        SW_EXPECT_TRUE( database.listRecords( hashed_string( pTable ), "", "", 1000, false, listRecord ) == ServiceStoreResult::Ok );
+        SW_EXPECT_TRUE( database.listRecords( hashed_string( pTable ), { "", "", 1000 }, listRecord ) == ServiceStoreResult::Ok );
         const string accountHex = ServiceKeyUtil::makeHex64( accountID );
         int32        count      = 0;
         for ( const ServiceRecord& record : listRecord )

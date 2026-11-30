@@ -311,7 +311,7 @@ namespace sw
                 while ( true )
                 {
                     vector<ServiceRecord> listRecord;
-                    if ( ServiceRecordReader::readPage( connection, getScoreTable(), prefix, cursor, kRebuildBatch, false, listRecord )._result != ServiceStoreResult::Ok )
+                    if ( ServiceRecordReader::readPage( connection, getScoreTable(), prefix, cursor, kRebuildBatch, SortOrder::Ascending, listRecord )._result != ServiceStoreResult::Ok )
                         return false;
                     for ( const ServiceRecord& record : listRecord )
                     {
@@ -542,7 +542,7 @@ namespace sw
                 if ( cursor.empty() == false )
                     cursorBuilder.appendFormat( "%#%#", prefix, cursor );
                 const string            cursorKey( cursorBuilder.view() );
-                const ServiceRecordPage page = ServiceRecordReader::readPage( connection, table, prefix, cursorKey, maxCount, false, listRecord );
+                const ServiceRecordPage page = ServiceRecordReader::readPage( connection, table, prefix, cursorKey, maxCount, SortOrder::Ascending, listRecord );
                 if ( page.isOk() == false )
                     return false;
                 for ( const ServiceRecord& record : listRecord )

@@ -822,7 +822,7 @@ namespace
     int32 countAccountField( MemoryServiceDatabase& database, const utf8* pTable, AccountID accountID, int32 fieldIndex )
     {
         vector<ServiceRecord> listRecord;
-        SW_EXPECT_TRUE( database.listRecords( hashed_string( pTable ), "", "", 1000, false, listRecord ) == ServiceStoreResult::Ok );
+        SW_EXPECT_TRUE( database.listRecords( hashed_string( pTable ), { "", "", 1000 }, listRecord ) == ServiceStoreResult::Ok );
         const string     accountHex = ServiceKeyUtil::makeHex64( accountID );
         constexpr size_t kWidth     = static_cast<size_t>( ServiceKeyUtil::kHexWidth );
         int32            count      = 0;
@@ -953,9 +953,9 @@ namespace
         {
             return _otherServer._database.readRecord( table, key, outRecord );
         }
-        ServiceStoreResult listRecords( const hashed_string& table, string_view keyPrefix, string_view cursorKey, int32 maxCount, bool bDescending, vector<ServiceRecord>& outListRecord ) override
+        ServiceStoreResult listRecords( const hashed_string& table, const ServiceListQuery& query, vector<ServiceRecord>& outListRecord ) override
         {
-            return _otherServer._database.listRecords( table, keyPrefix, cursorKey, maxCount, bDescending, outListRecord );
+            return _otherServer._database.listRecords( table, query, outListRecord );
         }
         ServiceStoreResult commit( const ServiceTransaction& transaction, ServiceCommitInfo* pOutInfo = nullptr ) override
         {

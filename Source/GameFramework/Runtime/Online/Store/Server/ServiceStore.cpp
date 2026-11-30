@@ -68,16 +68,16 @@ namespace sw
         write._kind            = ServiceWrite::Kind::Require;
     }
 
-    void ServiceTransaction::requireRange( const hashed_string& table, string_view keyPrefix, string_view cursorKey, int32 maxCount, bool bDescending, uint64 digest )
+    void ServiceTransaction::requireRange( const hashed_string& table, const ServiceListQuery& query, uint64 digest )
     {
-        ServiceWrite& write       = _listWrite.emplace_back();
-        write._key                = string{ keyPrefix };
-        write._table              = table;
-        write._range._cursorKey   = string{ cursorKey };
-        write._range._digest      = digest;
-        write._range._maxCount    = maxCount;
-        write._range._bDescending = bDescending ? SW_TRUE : SW_FALSE;
-        write._kind               = ServiceWrite::Kind::RequireRange;
+        ServiceWrite& write     = _listWrite.emplace_back();
+        write._key              = string{ query._keyPrefix };
+        write._table            = table;
+        write._range._cursorKey = string{ query._cursorKey };
+        write._range._digest    = digest;
+        write._range._maxCount  = query._maxCount;
+        write._range._order     = query._order;
+        write._kind             = ServiceWrite::Kind::RequireRange;
     }
 
     bool ServiceTransaction::isWellFormed() const

@@ -115,7 +115,7 @@ namespace sw
             vector<ServiceRecord>                   listRecord;
             // 점검은 막는 규칙이라 다 읽는다 — 첫 쪽만 읽으면 그 뒤 범위의 점검이 조용히 빠져 열렸다(감사 O-18 의 fail-open)
             const ServiceRecordRead maintenance =
-                ServiceRecordReader::readAll( connection, Internal::getMaintenanceTable(), "", Internal::kMaxMaintenanceRow, Internal::kMaxMaintenanceRowRead, false, listRecord );
+                ServiceRecordReader::readAll( connection, Internal::getMaintenanceTable(), "", Internal::kMaxMaintenanceRow, Internal::kMaxMaintenanceRowRead, SortOrder::Ascending, listRecord );
             read._result = maintenance._result;
             if ( read._result != ServiceStoreResult::Ok )
                 return read;

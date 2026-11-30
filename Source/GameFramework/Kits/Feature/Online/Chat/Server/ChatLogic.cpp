@@ -206,7 +206,7 @@ namespace sw
                 vector<ServiceRecord>                    listRecord;
                 StringBuilder<constant::buffer::kMax256> channelPrefix;
                 channelPrefix.appendFormat( "%#/", channelID );
-                if ( ServiceRecordReader::readPage( connection, ChatLogicInternal::getHistoryTable(), channelPrefix.view(), cursor, maxCount, true, listRecord )._result != ServiceStoreResult::Ok )
+                if ( ServiceRecordReader::readPage( connection, ChatLogicInternal::getHistoryTable(), channelPrefix.view(), cursor, maxCount, SortOrder::Descending, listRecord )._result != ServiceStoreResult::Ok )
                     return read;
                 for ( const ServiceRecord& record : listRecord )
                 {
@@ -238,7 +238,7 @@ namespace sw
                 vector<ServiceRecord>                    listRecord;
                 StringBuilder<constant::buffer::kMax256> channelPrefix;
                 channelPrefix.appendFormat( "%#/", request._channelID );
-                if ( ServiceRecordReader::readPage( connection, Internal::getHistoryTable(), channelPrefix.view(), cursorKey, contextCount, true, listRecord )._result != ServiceStoreResult::Ok )
+                if ( ServiceRecordReader::readPage( connection, Internal::getHistoryTable(), channelPrefix.view(), cursorKey, contextCount, SortOrder::Descending, listRecord )._result != ServiceStoreResult::Ok )
                     return ChatServiceResult::fail( OnlineError::kUnavailable );
                 if ( listRecord.empty() || listRecord.front()._key != messageKey )
                     return ChatResult::NotFound;
@@ -873,7 +873,7 @@ namespace sw
         while ( true )
         {
             vector<ServiceRecord>    listSender;
-            const ServiceStoreResult listed = ServiceRecordReader::readPage( connection, Internal::getSenderTable(), prefix, "", kPage, false, listSender )._result;
+            const ServiceStoreResult listed = ServiceRecordReader::readPage( connection, Internal::getSenderTable(), prefix, "", kPage, SortOrder::Ascending, listSender )._result;
             if ( listed != ServiceStoreResult::Ok )
                 return listed;
             if ( listSender.empty() )

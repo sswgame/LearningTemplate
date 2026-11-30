@@ -383,7 +383,7 @@ namespace sw
         while ( true )
         {
             vector<ServiceRecord>   listOwned;
-            const ServiceRecordPage page = ServiceRecordReader::readPage( _connection, getOwnerTable(), prefix, cursorKey, Internal::kRecoverPageSize, false, listOwned );
+            const ServiceRecordPage page = ServiceRecordReader::readPage( _connection, getOwnerTable(), prefix, cursorKey, Internal::kRecoverPageSize, SortOrder::Ascending, listOwned );
             if ( page.isOk() == false )
                 return TradeServiceResult::fail( OnlineError::kUnavailable );
             for ( const ServiceRecord& owned : listOwned )
