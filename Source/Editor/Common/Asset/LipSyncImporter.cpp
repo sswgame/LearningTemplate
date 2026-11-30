@@ -81,7 +81,11 @@ namespace sw::editor
                 }
                 VisemeTrack track;
                 VisemeTrack::analyze( listSample, sampleRate, _table, track );
-                return track.saveToFile( importedPath );
+                // 산출물은 문서 저장 입구(`saveToFile`)가 아니라 산출물 쓰기 입구로 쓴다(머리 없음 · DDC 풀기와 같은 길).
+                if ( AssetIdentityRules::writeImportOutput( importedPath, track.toXML() ) )
+                    return true;
+                SW_LOG_ERROR_ID( "LipSyncImporter.WriteFailed", "Lip sync import could not write '%#'", importedPath.c_str() );
+                return false;
             }
 
         private:

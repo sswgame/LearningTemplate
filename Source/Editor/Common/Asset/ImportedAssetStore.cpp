@@ -56,7 +56,7 @@ namespace sw::editor
 
     bool ImportedAssetStore::writeResultText( const AbsolutePath& diskPath, string_view text )
     {
-        return FileUtil::writeFile( diskPath, text ).has_value();
+        return AssetIdentityRules::writeImportOutput( diskPath, text );
     }
 
     AbsolutePath ImportedAssetStore::findDomainFolder( const AbsolutePath& sourcePath )
