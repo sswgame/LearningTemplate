@@ -140,7 +140,7 @@ namespace sw
             }
             listRecord.clear();
             const ServiceRecordRead announcementRead = ServiceRecordReader::readAll( connection, Internal::getAnnouncementTable(), "", ServerDirectoryLimit::kMaxAnnouncementCount,
-                                                                                     ServerDirectoryLimit::kMaxAnnouncementCount * 4, false, listRecord );
+                                                                                     ServerDirectoryLimit::kMaxAnnouncementCount * 4, SortOrder::Ascending, listRecord );
             read._result                             = announcementRead._result;
             if ( read._result != ServiceStoreResult::Ok )
                 return read;
