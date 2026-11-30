@@ -88,9 +88,13 @@ namespace sw
 
         /** @brief 효과음 클립(에셋 경로, `GameSound::play`)을 쌓습니다. 빈 이름은 단언으로 막습니다. */
         void queueClip( const hashed_string& path );
-        /** @brief 이벤트(2D, `GameSound::postEvent`)를 쌓습니다. 빈 이름은 단언으로 막으므로, 사건별 소리 표의 빈 칸(소리 없음)은 부르는 쪽이 `empty()` 로 거릅니다. */
+        /**
+         * @brief 이벤트(2D, `GameSound::postEvent`)를 쌓습니다. 빈 이름은 소리 없음이라 쌓지 않습니다.
+         * @details 소리 칸의 빈 값은 데이터가 정한 소리 없음이다(사건별 소리 표 `EnumArray<사건 종류, hashed_string>` 의 빈 칸). 거르기를 이 한 곳에 두어 부르는 쪽은 칸을 그대로 넘긴다
+         *          (언리얼 `PlaySound2D` 가 빈 소리를 말없이 건너뛰는 계약과 같다).
+         */
         void queueEvent( const hashed_string& eventName );
-        /** @brief 이벤트를 월드 위치 하나에서 내도록(`GameSound::postEventAt`) 쌓습니다. 빈 이름은 단언으로 막습니다. */
+        /** @brief 이벤트를 월드 위치 하나에서 내도록(`GameSound::postEventAt`) 쌓습니다. 빈 이름은 `queueEvent` 처럼 쌓지 않습니다. */
         void queueEventAt( const hashed_string& eventName, const float3& position );
         // 이벤트 이름은 데이터 칸에서만 받는다(`GameSound::postEvent` 와 같은 까닭). 테스트는 `hashed_string( "..." )` 으로 넘긴다.
         void queueEvent( const utf8* pEventName )                            = delete;

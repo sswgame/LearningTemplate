@@ -661,9 +661,8 @@ namespace sw
         bool bEnded = false;
         for ( const BattleRoyaleEvent& event : _listEvent )
         {
-            const hashed_string& eventSound = _arrEventSound[event._kind];
-            if ( eventSound.empty() == false && event._player.has_value() )
-                queuePersonSound( eventSound, *event._player );
+            if ( event._player.has_value() )
+                queuePersonSound( _arrEventSound[event._kind], *event._player );
             if ( event._kind == BattleRoyaleEvent::Kind::PlayerDowned )
                 SW_LOG_INFO_ID( "BattleRoyale.Downed", "[BattleRoyale] person %# is down", event._player.value() );
             else if ( event._kind == BattleRoyaleEvent::Kind::PlayerRevived )

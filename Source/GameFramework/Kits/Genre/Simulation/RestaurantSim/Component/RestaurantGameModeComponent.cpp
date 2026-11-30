@@ -247,8 +247,7 @@ namespace sw
         _simulation.pollEvents( _listEvent );
         for ( const RestaurantEvent& event : _listEvent )
         {
-            if ( const hashed_string& eventSound = _arrEventSound[event._kind]; eventSound.empty() == false )
-                getSoundQueue().queueEvent( eventSound );
+            getSoundQueue().queueEvent( _arrEventSound[event._kind] );
             if ( event._kind == RestaurantEvent::Kind::StaffLevelUp )
                 SW_LOG_INFO_ID( "Restaurant.StaffLevelUp", "[Restaurant] a '%#' reached level %#", event._id.c_str(), event._value );
             else if ( event._kind == RestaurantEvent::Kind::IngredientSpoiled )

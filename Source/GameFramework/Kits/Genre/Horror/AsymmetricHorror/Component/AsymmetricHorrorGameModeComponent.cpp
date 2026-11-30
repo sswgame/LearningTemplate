@@ -208,7 +208,7 @@ namespace sw
             const hashed_string* pSound  = bOthers ? nullptr : &_arrEventSound[event._kind];
             if ( bResult && bOthers == false )
                 pSound = event._value > 0.0f ? &_checkPassedSound : &_checkFailedSound;
-            if ( pSound != nullptr && pSound->empty() == false )
+            if ( pSound != nullptr )
                 getSoundQueue().queueEvent( *pSound );
             if ( event._kind == AsymmetricHorrorEvent::Kind::GeneratorCompleted )
                 SW_LOG_INFO_ID( "AsymmetricHorror.GeneratorCompleted", "[AsymmetricHorror] a generator runs (%# done)", _match.getCompletedGeneratorCount() );

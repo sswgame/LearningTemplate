@@ -426,8 +426,7 @@ namespace sw
         _expedition.pollEvents( _listEvent );
         for ( const ScavengerEvent& event : _listEvent )
         {
-            if ( const hashed_string& eventSound = _arrEventSound[event._kind]; eventSound.empty() == false )
-                getSoundQueue().queueEvent( eventSound );
+            getSoundQueue().queueEvent( _arrEventSound[event._kind] );
             switch ( event._kind )
             {
                 case Kind::ThreatSpawned:

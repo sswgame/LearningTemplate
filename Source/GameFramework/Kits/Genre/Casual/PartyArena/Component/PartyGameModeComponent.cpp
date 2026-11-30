@@ -136,9 +136,8 @@ namespace sw
         const GameObjectManager* const pManager = getObjectManager();
         for ( const TrampolineEvent& event : _listArenaEvent )
         {
-            const hashed_string& eventSound = _arrEventSound[event._kind];
-            if ( eventSound.empty() == false && pManager != nullptr )
-                getSoundQueue().queueEventAt( eventSound, pManager->getWorldOrigin().toLocal( getPlayerPosition( event._player ) ) );
+            if ( pManager != nullptr )
+                getSoundQueue().queueEventAt( _arrEventSound[event._kind], pManager->getWorldOrigin().toLocal( getPlayerPosition( event._player ) ) );
             if ( event._kind != TrampolineEvent::Kind::RingOut )
                 continue;
             _playerRingOutCount += event._player == kLocalPlayer ? 1 : 0;

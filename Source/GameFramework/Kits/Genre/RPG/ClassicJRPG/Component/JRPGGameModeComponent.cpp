@@ -445,8 +445,7 @@ namespace sw
 
     void JRPGGameModeComponent::queueBattleSound( const JRPGBattleEvent& event )
     {
-        if ( const hashed_string& eventSound = event._kind == JRPGBattleEvent::Kind::Damage && event._bEnemyActor ? _hurtSound : _arrEventSound[event._kind]; eventSound.empty() == false )
-            getSoundQueue().queueEvent( eventSound );
+        getSoundQueue().queueEvent( event._kind == JRPGBattleEvent::Kind::Damage && event._bEnemyActor ? _hurtSound : _arrEventSound[event._kind] );
         hashed_string techniqueSound;
         if ( event._kind == JRPGBattleEvent::Kind::Attack && event._bEnemyActor == false && event._actor.has_value() )
         {
@@ -458,8 +457,7 @@ namespace sw
             const JRPGSpellDef* const pSpell = _pCatalog->findSpell( event._id );
             techniqueSound                   = pSpell != nullptr ? pSpell->_castSound : hashed_string{};
         }
-        if ( techniqueSound.empty() == false )
-            getSoundQueue().queueEvent( techniqueSound );
+        getSoundQueue().queueEvent( techniqueSound );
     }
 
     void JRPGGameModeComponent::reportPartyEvents()

@@ -279,8 +279,7 @@ namespace sw
         _campaign.pollHealthEvents( _listHealthEvent );
         for ( const HealthEvent& event : _listHealthEvent )
         {
-            if ( const hashed_string& eventSound = _arrEventSound[event._type]; eventSound.empty() == false )
-                getSoundQueue().queueEvent( eventSound );
+            getSoundQueue().queueEvent( _arrEventSound[event._type] );
         }
     }
 
