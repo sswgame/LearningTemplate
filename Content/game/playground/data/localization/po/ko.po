@@ -630,6 +630,12 @@ msgctxt "Karts"
 msgid "Karts"
 msgstr "달리는 차"
 
+#. Context: Item name
+#: common/data/items.xml
+msgctxt "Keen Edge"
+msgid "Keen Edge"
+msgstr "예리한 칼날"
+
 #. Context: TextWidget._text
 #: game/playground/ghosthunt/ui/hud.ui.xml
 msgctxt "Keys"

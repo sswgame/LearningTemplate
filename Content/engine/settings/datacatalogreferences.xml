@@ -291,7 +291,7 @@
 	<Element type="PartyItemSpawnEntry" catalog="PartyItems" path="Spawn"/>
 	<Field owner="PartyItemSpawnEntry" field="item" tag="ItemDef"/>
 	<Element type="MetroidvaniaPickupDef" catalog="Metroidvania" path="Pickup"/>
-	<Field owner="MetroidvaniaPickupDef" field="charm" tag="ItemDef"/>
+	<Field owner="MetroidvaniaPickupDef" field="_charm" tag="ItemDef"/>
 	<Element type="BattleRoyaleLootSpotDef" catalog="BattleRoyaleCatalog" path="LootSpot"/>
 	<Field owner="BattleRoyaleLootSpotDef" field="table" tag="LootTableDef"/>
 	<Element type="BattleRoyaleSupplyDropDef" catalog="BattleRoyaleCatalog" path="SupplyDrop"/>
