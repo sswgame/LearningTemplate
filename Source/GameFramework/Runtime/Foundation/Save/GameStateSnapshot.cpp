@@ -219,7 +219,7 @@ namespace sw
              * @details 파일 id 표는 셀 · 레이어 상태를 뜬 뒤에 모은다. 뜨기(`Scene::captureCellNodes`)가 id 없는 셀 오브젝트에 파일 id 를 주므로 먼저 모으면 그 오브젝트가 빠진다.
              *          씬 섹션 밖 오브젝트(셀 · 레이어)도 실어 두면, 되돌릴 때 다시 지은 셀 오브젝트의 새 id 를 파일 id 로 찾아 리플레이 키의 물리 상태를 짝짓는다.
              */
-            static void write( const Scene* pScene, vector<uint8>& outBytes )
+            static void write( SceneIterationKey key, const Scene* pScene, vector<uint8>& outBytes )
             {
                 outBytes.clear();
                 GameObjectManager* const pManager = pScene != nullptr ? pScene->getObjectManager() : nullptr;
@@ -233,7 +233,7 @@ namespace sw
                 pManager->getSubsystem<SceneSubLevelSubsystem>().writeSaveState( bytesSubLevels );
 
                 vector<Scene::SavedFileID> listFileID;
-                pManager->forEachGameObject( GameFrameworkSceneIterationAccess::getKey(), [pScene, &listFileID]( const GameObject* pObject )
+                pManager->forEachGameObject( key, [pScene, &listFileID]( const GameObject* pObject )
                 {
                     const uint64 fileID = pScene->findFileID( pObject->getObjectID() );
                     if ( fileID != 0 )
@@ -532,7 +532,7 @@ namespace sw
         // 3) 씬 몫 — 살아 있는 오브젝트의 파일 id(다른 실행에서 새 id 를 받아도 셀 · 물리 상태가 파일 id 로 찾는다)와 스트리밍 셀 상태(셀에 든 오브젝트는 씬 섹션 대신 여기).
         vector<uint8> bytesScenePart;
         if ( bytesScene.empty() == false )
-            ScenePartInternal::write( GameStateSnapshotInternal::findActiveScene(), bytesScenePart );
+            ScenePartInternal::write( GameFrameworkSceneIterationAccess::getKey(), GameStateSnapshotInternal::findActiveScene(), bytesScenePart );
         arch.writeSection( bytesScenePart.data(), static_cast<uint32>( bytesScenePart.size() ) );
 
         // 봉투는 한 번 써서 그대로 넘긴다.

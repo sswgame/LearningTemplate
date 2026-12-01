@@ -312,7 +312,7 @@ namespace sw::editor
         timeline._viewEnd          = _model.getContent()._duration.toSeconds();
         timeline._rangeEnd         = _model.getContent()._duration.toSeconds();
         timeline._time             = static_cast<float64>( now );
-        timeline._labelWidth       = EditorChrome::measureColumns( PairedAnimationPanelInternal::kTrackLabelColumns );
+        timeline._labelWidth       = EditorWidth::columns( PairedAnimationPanelInternal::kTrackLabelColumns );
         timeline._pValueFormat     = "%.2f";
         timeline._pTimeLabelFormat = "%.2f s";
         timeline._pMark            = "pairedanim.timeline";

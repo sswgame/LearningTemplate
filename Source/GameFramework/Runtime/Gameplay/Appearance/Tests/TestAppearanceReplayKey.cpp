@@ -118,7 +118,7 @@ SW_TEST_CASE( AppearanceReplayKeyTest, ArmedCharacterKeyReplaysExactly )
     SubsystemCollection scope;
     SceneSubsystem&     sceneManager = scope.emplaceSubsystem<SceneSubsystem>();
     SW_REQUIRE_TRUE( sceneManager.initializeSubsystem() == SubsystemInitResult::Succeeded );
-    SW_REQUIRE_TRUE( scope.bind( &database ) );
+    SW_REQUIRE_TRUE( scope.registerBorrowed( &database ) );
     const game::ScopedGameScope scoped{ scope };
     Scene* const                pScene = sceneManager.createEmptyActiveScene( "scenes/appearancekey.scene" );
     SW_REQUIRE_NOT_NULL( pScene );
@@ -209,7 +209,7 @@ SW_TEST_CASE( AppearanceReplayKeyTest, FallenPartKeyReplaysExactly )
     SubsystemCollection scope;
     SceneSubsystem&     sceneManager = scope.emplaceSubsystem<SceneSubsystem>();
     SW_REQUIRE_TRUE( sceneManager.initializeSubsystem() == SubsystemInitResult::Succeeded );
-    SW_REQUIRE_TRUE( scope.bind( &database ) );
+    SW_REQUIRE_TRUE( scope.registerBorrowed( &database ) );
     const game::ScopedGameScope scoped{ scope };
     Scene* const                pScene = sceneManager.createEmptyActiveScene( "scenes/appearancefallen.scene" );
     SW_REQUIRE_NOT_NULL( pScene );

@@ -346,7 +346,7 @@ SW_TEST_CASE( ReceiptKitAssemblyTest, KitParamsSelectTheProviders )
     const string providersFile =
         test::writeScratchText( "kit-receipts.json", string( textBuilder.view() ) );
 
-    constexpr const utf8* kServerJSON    = R"({ "_listStore": [ { "_name": "local", "_driver": "memory" } ], "_listCache": [ { "_name": "local", "_driver": "memory" } ] })";
+    constexpr const utf8* kServerJSON    = R"({ "_mapStore": { "local": { "_driver": "memory" } }, "_mapCache": { "local": { "_driver": "memory" } } })";
     const auto            makeOnlineJSON = [&providersFile]( string_view trustOption )
     {
         StringBuilder<constant::buffer::kMax1024> resultBuilder;
@@ -394,12 +394,12 @@ SW_TEST_CASE( ReceiptKitAssemblyTest, ExternalSampleConfigReads )
     OnlineServerConfig onlineConfig;
     SW_REQUIRE_TRUE( ConfigSubsystem::readConfigFile( serverConfig, ConfigSubsystem::resolveConfigPath( "Config/Server/Online/Playground.external.json" ) ) == ReadResult::Read );
     SW_REQUIRE_TRUE( ConfigSubsystem::readConfigFile( onlineConfig, ConfigSubsystem::resolveConfigPath( "Config/Server/Online/Playground.external.online.json" ) ) == ReadResult::Read );
-    SW_REQUIRE_EQUAL( size_t( 1 ), serverConfig._listStore.size() );
-    SW_EXPECT_EQUAL( string( "postgres" ), serverConfig._listStore[0]._driver );
-    SW_REQUIRE_EQUAL( size_t( 1 ), serverConfig._listCache.size() );
-    SW_EXPECT_EQUAL( string( "resp" ), serverConfig._listCache[0]._driver );
-    SW_EXPECT_EQUAL( serverConfig._listStore[0]._name, onlineConfig._storeName );
-    SW_EXPECT_EQUAL( serverConfig._listCache[0]._name, onlineConfig._cacheName );
+    const auto iterStore = serverConfig._mapStore.find( onlineConfig._storeName );
+    const auto iterCache = serverConfig._mapCache.find( onlineConfig._cacheName );
+    SW_REQUIRE_TRUE( iterStore != serverConfig._mapStore.end() );
+    SW_REQUIRE_TRUE( iterCache != serverConfig._mapCache.end() );
+    SW_EXPECT_EQUAL( string( "postgres" ), iterStore->second._driver );
+    SW_EXPECT_EQUAL( string( "resp" ), iterCache->second._driver );
 
     const optional<AbsolutePath> providersFile = AbsolutePath::tryResolve( "Config/Server/Online/Providers/Playground.receipts.json", ProcessRoots::get()._project );
     SW_REQUIRE_TRUE( providersFile.has_value() );

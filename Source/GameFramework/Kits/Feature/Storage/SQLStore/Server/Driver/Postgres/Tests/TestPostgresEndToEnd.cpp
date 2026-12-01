@@ -757,7 +757,7 @@ namespace
         static string makeServerJSON( uint16 port )
         {
             StringBuilder<constant::buffer::kMax256> resultBuilder;
-            resultBuilder.appendFormat( R"({ "_listStore": [ { "_name": "main", "_driver": "postgres", "_connection": "host=127.0.0.1 port=%# dbname=game user=game sslmode=disable gssencmode=disable", "_secretEnvironment": "%#" } ], "_listCache": [ { "_name": "local", "_driver": "memory" } ] })",
+            resultBuilder.appendFormat( R"({ "_mapStore": { "main": { "_driver": "postgres", "_connection": "host=127.0.0.1 port=%# dbname=game user=game sslmode=disable gssencmode=disable", "_secretEnvironment": "%#" } }, "_mapCache": { "local": { "_driver": "memory" } } })",
                                         port, kSecretEnv );
             return string( resultBuilder.view() );
         }
