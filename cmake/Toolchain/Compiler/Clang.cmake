@@ -30,7 +30,7 @@ endif()
 # if(MSVC) 로 가르면 각 블록이 그냥 플래그 목록이 된다.
 # ------------------------------------------------------------------------------
 # clang-cl 은 GNU 철자 `-Wall` 을 `-Weverything` 으로 받는다(`clang-cl -### -Wall` 의 출력, LLVM 20.1.8 에서 확인). 두 플랫폼이 같은
-# 경고 집합(`-Wall -Wextra`, GCC.cmake 와 같다)을 쓰도록 clang-cl 에는 `-clang:` 으로 clang 드라이버의 철자를 그대로 넘긴다.
+# 경고 집합(`-Wall -Wextra`)을 쓰도록 clang-cl 에는 `-clang:` 으로 clang 드라이버의 철자를 그대로 넘긴다.
 if(MSVC)
 	set(warning_base -clang:-Wall -clang:-Wextra -clang:-Werror=undef)
 else()
