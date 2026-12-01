@@ -13,6 +13,7 @@
 #include "Core/Memory/Memory.h"
 #include "Core/Process/Process.h"
 
+#include "Editor/Common/EditorExports.h"
 #include "Editor/Common/Job/EditorBackgroundJob.h"
 
 namespace sw::editor
@@ -58,7 +59,7 @@ namespace sw::editor
      *          종료가 시간 제한까지 늘어진다. 소멸자가 자식을 끝내고 조인하므로 주인(서브시스템 · 패널)이 범위와 함께 사라질 때 합류가 끝난다.
      *          스레드 본문은 에디터 범위를 찾지 않고 값으로 받은 상태(`shared_ptr<State>`)만 쓴다.
      */
-    class EditorExternalToolJob final : public EditorBackgroundJob<EditorExternalToolInput, EditorExternalToolResult>
+    class SW_EDITOR_API EditorExternalToolJob final : public EditorBackgroundJob<EditorExternalToolInput, EditorExternalToolResult>
     {
     public:
         EditorExternalToolJob();

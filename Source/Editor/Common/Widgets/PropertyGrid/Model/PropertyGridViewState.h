@@ -11,6 +11,7 @@
 #include "Core/String/Name/hashed_string.h"
 #include "Core/Task/TaskArgs.h"
 
+#include "Editor/Common/EditorExports.h"
 #include "Editor/Common/Widgets/PropertyGrid/Model/PropertyGridBuiltinValue.h"
 #include "Editor/Common/Widgets/PropertyGrid/Model/PropertyGridComponentChoice.h"
 #include "Editor/Common/Widgets/PropertyGrid/Model/PropertyGridLayout.h"
@@ -58,7 +59,7 @@ namespace sw::editor
      * @brief 프로퍼티 하나(또는 카테고리 머리 · 자식 원소)의 값 행입니다. 값만 든다 — 위젯은 이것을 그리고 편집을 `_rowID` 로 모델 명령에 돌려준다.
      * @details 행은 그리드가 프레임마다 다시 쓴다(`PropertyGridViewState::_listRow` 의 저장 공간을 다시 쓴다). `_rowID` 는 그 프레임의 모델 행 표 자리다.
      */
-    struct PropertyValueRow
+    struct SW_EDITOR_API PropertyValueRow
     {
         string                     _label{};                ///< 표시 이름(카테고리 머리는 카테고리 이름, 시퀀스 원소는 `[i]`, 맵 항목은 키 글)
         string                     _tooltip{};              ///< 이름 · 위젯의 툴팁
@@ -113,7 +114,7 @@ namespace sw::editor
     };
 
     /** @brief 그리드가 gather 에 넘기는 그리기 영역입니다(이번 프레임의 스크롤 — 값을 채울 행을 정한다). 화면 좌표입니다. */
-    struct PropertyGridRowWindow
+    struct SW_EDITOR_API PropertyGridRowWindow
     {
         float32 _originY{ 0.0f };      ///< 그리드가 그리기 시작하는 높이(커서)
         float32 _clipMinY{ 0.0f };     ///< 보이는 영역의 위
@@ -135,7 +136,7 @@ namespace sw::editor
     };
 
     /** @brief gather 한 번의 입력입니다. */
-    struct PropertyGridGatherParams
+    struct SW_EDITOR_API PropertyGridGatherParams
     {
         PropertyGridRowWindow        _window{};
         string_view                  _filterText{};                           ///< 검색 글
@@ -148,7 +149,7 @@ namespace sw::editor
     };
 
     /** @brief 그리드가 한 대상을 그릴 값입니다. 패널(그리드)이 멤버로 들어 행의 저장 공간을 다시 쓴다. */
-    struct PropertyGridViewState
+    struct SW_EDITOR_API PropertyGridViewState
     {
         vector<PropertyValueRow> _listRow{};        ///< 앞 `_rowCount` 개가 이번 프레임의 행(위에서 아래 순서, 자식은 부모 바로 뒤)
         uint32                   _rowCount{ 0 };    ///< 이번 프레임의 행 수

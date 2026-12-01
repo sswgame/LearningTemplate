@@ -155,7 +155,7 @@ namespace sw::editor
      * @details 예전에는 막기와 풀기가 짝 맞춘 두 함수라 아무 데서나(UI 프레임에서도) 부를 수 있었고 풀기를 빠뜨릴 수 있었다. 이제 막기는 게임 스레드 열쇠를 받아서만 생기고,
      *          풀기는 이 객체만 한다 — 짝이 형식으로 맞는다(언리얼 `FScopedTransaction` 처럼 쥔 동안만 효력).
      */
-    class EditorSceneEditHold final
+    class SW_EDITOR_API EditorSceneEditHold final
     {
     public:
         EditorSceneEditHold() = default;

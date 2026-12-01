@@ -17,12 +17,12 @@
 #include "DevTools/RenderDoc/RenderDocCapture.h"
 
 #include "Editor/Common/EditorSceneIterationAccess.h"
+#include "Editor/Common/GUI/Panel/Model/EditorWatchState.h"
 #include "Editor/Common/Workspace/EditorSubsystems.h"
 #include "Editor/Common/Workspace/EditorWorkspaceSubsystem.h"
 #include "Editor/Common/Workspace/Play/EditorPlaySessionSubsystem.h"
 #include "Editor/Common/Workspace/Selection/EditorSelectionSubsystem.h"
 #include "Editor/Common/Workspace/Undo/CommandStack.h"
-#include "Editor/SelfTest/EditorWatchState.h"
 
 #include "Engine/Automation/Watch/AutomationWatchRegistry.h"
 #include "Engine/Object/Component/CameraComponent.h"

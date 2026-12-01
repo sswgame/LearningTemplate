@@ -9,8 +9,8 @@
 #include "DevTools/Client/Automation/Scenario/AutomationEnvironmentSteps.h"
 
 #include "Editor/Common/GUI/Panel/EditorDockLayout.h"
+#include "Editor/Common/Input/EditorSelfTestInput.h"
 #include "Editor/Common/Workspace/EditorSubsystems.h"
-#include "Editor/SelfTest/EditorSelfTestInput.h"
 
 #include "Engine/Automation/Scenario/AutomationStepRegistry.h"
 #include "Engine/Renderer/Capture/CaptureReadiness.h"

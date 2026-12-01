@@ -19,7 +19,6 @@
 #include "Editor/Common/Workspace/Notification/EditorNotificationSubsystem.h"
 #include "Editor/Common/Workspace/Play/EditorPlaySessionSubsystem.h"
 #include "Editor/Common/Workspace/View/EditorFrameStepRegistration.h"
-#include "Editor/SelfTest/EditorSelfTest.h"
 
 #include "Engine/Automation/Scenario/AutomationStepRegistry.h"
 #include "Engine/Config/GameTimeScaleSubsystem.h"
@@ -168,13 +167,6 @@ namespace sw::editor
                 EditorNotificationView::draw( notificationManager.getNotifications() );
             }
 
-            /** @brief 4) 자체 테스트(시나리오 `<EditorSelfTest>`, Test Runner 창)에서 실행기가 맡긴 케이스 본문 하나를 돌립니다. 실행이 없으면 아무것도 하지 않는다. */
-            static void runSelfTest()
-            {
-                SW_EDITOR_PROFILE_SCOPE( "GT.Editor.step.selfTest" );
-                EditorSelfTestRunner::runFrame();
-            }
-
             /** @brief 5) 창 제목에 게임, 씬, 미저장, 플레이 상태를 반영합니다. 여기서는 평소 제목만 정하고(`MainWindowSubsystem::setBaseTitle`), 창에 거는 것은 엔진이 프레임 끝에 한다. */
             static void runWindowTitle()
             {
@@ -200,7 +192,6 @@ namespace sw::editor
     SW_EDITOR_FRAME_STEP( SourceControl, "sourceControl", EditorFrameStepOrder::kAssetReload, &EditorFrameStepsInternal::runSourceControl );
     SW_EDITOR_GAME_STEP( AssetReload, "assetReload", EditorGameStepOrder::kAssetReload, &EditorFrameStepsInternal::runAssetReload );
     SW_EDITOR_FRAME_STEP( Panels, "panels", EditorFrameStepOrder::kPanels, &EditorFrameStepsInternal::runPanels );
-    SW_EDITOR_FRAME_STEP( SelfTest, "selfTest", EditorFrameStepOrder::kSelfTest, &EditorFrameStepsInternal::runSelfTest );
     SW_EDITOR_FRAME_STEP( WindowTitle, "windowTitle", EditorFrameStepOrder::kWindowTitle, &EditorFrameStepsInternal::runWindowTitle );
     SW_EDITOR_FRAME_STEP( Screenshot, "screenshot", EditorFrameStepOrder::kScreenshot, &EditorFrameStepsInternal::runScreenshot );
 } // namespace sw::editor

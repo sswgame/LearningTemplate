@@ -9,10 +9,12 @@
 #include "Core/TestFramework/TestResultLine.h"
 #include "Core/TestFramework/TestRunner.h"
 
+#include "Editor/Common/EditorProfileScope.h"
 #include "Editor/Common/EditorSubsystem.h"
+#include "Editor/Common/Input/EditorSelfTestInput.h"
 #include "Editor/Common/Workspace/EditorExtensionHostSubsystem.h"
 #include "Editor/Common/Workspace/EditorSubsystems.h"
-#include "Editor/SelfTest/EditorSelfTestInput.h"
+#include "Editor/Common/Workspace/View/EditorFrameStepRegistration.h"
 #include "Editor/SelfTest/EditorStabilityWait.h"
 
 namespace sw::editor
@@ -237,8 +239,12 @@ namespace sw::editor
 
     void EditorSelfTestRunner::runFrame()
     {
+        SW_EDITOR_PROFILE_SCOPE( "GT.Editor.step.selfTest" );
         EditorSelfTestSessionSubsystem* pSession = EditorSelfTestSessionSubsystem::find();
         if ( pSession != nullptr ) // 에디터 범위가 없으면 돌릴 실행도 없다
             pSession->advanceFrame();
     }
+
+    // 셸(EditorFrameSteps.cpp)이 자체 테스트를 모르게 이 단계는 자체 테스트 쪽이 등록한다(언리얼 Automation 이 Developer 모듈에서 틱을 거는 자리).
+    SW_EDITOR_FRAME_STEP( SelfTest, "selfTest", EditorFrameStepOrder::kSelfTest, &EditorSelfTestRunner::runFrame );
 } // namespace sw::editor

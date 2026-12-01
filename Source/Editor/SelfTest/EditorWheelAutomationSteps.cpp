@@ -9,7 +9,7 @@
 
 #include "Core/String/StringUtil.h"
 
-#include "Editor/SelfTest/EditorSelfTestInput.h"
+#include "Editor/Common/Input/EditorSelfTestInput.h"
 
 #include "Engine/Automation/Scenario/AutomationScenario.h"
 #include "Engine/Automation/Scenario/AutomationStepRegistry.h"

@@ -81,7 +81,7 @@ namespace sw::editor
      * @brief 게임 스레드가 가진 뷰 렌더 타깃 하나를 UI 가 읽는 값입니다 — 그릴 ImGui 텍스처 id, 렌더 타깃 핸들, 지금 크기와 마지막으로 요청한 크기.
      * @details 게임 → UI 방향의 스냅샷이다(`EditorRenderViewSubsystem::publishTargetStates`). UI 는 이 값만 읽고, 타깃을 만들거나 바꾸려면 명령을 보낸다(`EditorUICommandKind::FitViewTarget` · `FitPreviewTarget`).
      */
-    struct EditorViewTargetState
+    struct SW_EDITOR_API EditorViewTargetState
     {
         void*            _pTextureID{ nullptr };
         RHITextureHandle _renderTarget{};
@@ -105,7 +105,7 @@ namespace sw::editor
     };
 
     /** @brief 미리보기 타깃 하나의 UI 쪽 값입니다(`EditorViewTargetState` 와 id). */
-    struct EditorPreviewTargetState
+    struct SW_EDITOR_API EditorPreviewTargetState
     {
         EditorViewTargetState _state{};
         uint32                _id{ 0 };
@@ -125,7 +125,7 @@ namespace sw::editor
      * @brief 툴 창(미리보기 씬)이 가지는 뷰 렌더 타깃 하나입니다. id 로 찾습니다(`EditorRenderViewSubsystem::allocatePreviewTarget`).
      * @details 호스트에는 `FrameViewports::_arrPreviewView` 로 간다 — 보인 프레임(`submitPreviewView` 가 UI 프레임 값 묶음에 적은 눈)에만 간다.
      */
-    struct EditorPreviewViewTarget
+    struct SW_EDITOR_API EditorPreviewViewTarget
     {
         EditorViewTarget _target{};
         uint32           _id{ 0 };
@@ -139,7 +139,7 @@ namespace sw::editor
      *          게임 → UI 방향은 View 가 받는 ViewState 스냅샷이고, UI → 게임의 의도는 명령(`EditorUICommandQueueSubsystem`)이다. 세 길 모두 값만 건너간다(언리얼 Slate 가 게임 스레드와 주고받는 모양).
      *          포인터 · 핸들 없이 고정 크기 값만 들어 복사가 할당하지 않는다.
      */
-    struct EditorUIFrameOutput
+    struct SW_EDITOR_API EditorUIFrameOutput
     {
         /** @brief 뷰 하나를 이번 UI 프레임에 그렸는지와 그 자리입니다. */
         struct ViewMark

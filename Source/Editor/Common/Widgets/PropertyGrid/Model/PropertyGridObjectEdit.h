@@ -8,6 +8,7 @@
 #include "Core/Foundation/StdHeaders.h"
 
 #include "Editor/Common/Commands/Scene/EditorSceneCommands.h"
+#include "Editor/Common/EditorExports.h"
 #include "Editor/Common/Workspace/Play/EditorPlaySessionSubsystem.h"
 #include "Editor/Common/Workspace/Undo/EditorTransaction.h"
 
@@ -17,7 +18,7 @@ namespace sw::editor
      * @struct PropertyGridObjectEdit
      * @brief 인스펙터에서 오브젝트 하나를 바꾸는 편집을 되돌리기 규칙에 맞춰 적용하는 도우미입니다.
      */
-    struct PropertyGridObjectEdit
+    struct SW_EDITOR_API PropertyGridObjectEdit
     {
         /**
          * @brief 오브젝트 하나를 바꾸는 인스펙터 편집입니다. 정지 상태이면 되돌리기 기록과 씬 dirty 를 남기고, 플레이 중이면 바로 바꿉니다.

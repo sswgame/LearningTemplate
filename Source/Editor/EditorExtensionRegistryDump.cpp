@@ -1,6 +1,6 @@
 #include "pch.h"
 
-#include "Editor/SelfTest/EditorExtensionRegistryDump.h"
+#include "Editor/EditorExtensionRegistryDump.h"
 
 #include "Core/GlobalVariable/GlobalVariableManager.h"
 #include "Core/Log/Logger.h"

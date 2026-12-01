@@ -46,8 +46,6 @@ SelfTest = 7
 "Editor/Common/Workspace/Layout/EditorStateSubsystem.h" = "에디터 범위 상태 저장소(getEditorState<T>) — Core · EditorSubsystem · EditorSubsystems 만 include 하는 잎 헤더라 토대 층(ImGui 백엔드)의 정적 칸 소유자가 쓴다"
 "Editor/Common/Widgets/Model/EditorDisplayNameUtil.h" = "프로퍼티 표시 이름 규칙(makeDisplayName · chooseLabel) — Core 만 include 하는 잎 헤더라 프리팹 오버라이드 목록(커맨드 층)도 쓴다"
 "Editor/Viewport/Model/EditorOrbitMath.h" = "궤도 카메라 수식(dolly · panWorldPerPixel) — Core 만 include 하는 순수 수학 잎 헤더라 미리보기 뷰포트(4층)와 씬 뷰가 함께 쓴다"
-"Editor/SelfTest/EditorWatchState.h" = "감시 값 대상 전역 변수와 읽기 보조 함수의 선언 — Core 만 include 하는 잎 헤더라 기능 폴더의 *Probes.cpp 가 층을 가리지 않고 쓴다"
-"Editor/SelfTest/EditorSelfTestInput.h" = "입력 흉내 표식(EditorSelfTestMarks::note) — 위젯이 그린 자리를 남기는 잎 헤더(Core 만 include)"
 
 # MVVM View 가 include 하지 못하는 모델 · 씬 헤더(Source 기준 경로의 정규식). docs/agents/EditorUI.md 'MVVM' 절.
 # View 는 뷰 층(모델 층 · `<root>` 밖)에서 `Model` 폴더 밖에 있는 모든 파일이고, 아래 `[panelViewExempt]` 만 빠진다(새 View 파일은 표에 오르지 않아도 가드를 받는다).
@@ -101,6 +99,7 @@ SelfTest = "자체 테스트 · 시나리오 단계라 모든 층과 씬을 내�
 "Common/Input/EditorFileDrop.cpp" = "OS 파일 끌어 놓기를 가져오기 대기열에 넣는다"
 "Common/Input/EditorInputActionSubsystem.cpp" = "입력 액션 · 단축키 표의 소유자(언리얼 FInputBindingManager)라 입력 서브시스템을 쥔다"
 "Common/Input/EditorInputGUI.cpp" = "입력 어댑터(SW_EDITOR_INPUT_ADAPTER)라 입력 서브시스템을 쥔다"
+"Common/Input/EditorSelfTestInput.cpp" = "자동화 입력을 ImGuiIO 에 넣는 어댑터(EditorInputGUI 와 같은 자리)라 표식 · 대기 입력을 에디터 범위 상태 저장소에 둔다"
 "Common/Input/EditorSearchItem.cpp" = "검색 항목 값. 아직 ViewModel 로 나누지 않았다"
 "Common/Input/Tests" = "입력 단위 테스트"
 "Common/Widgets/EditorComponentMenu.cpp" = "컴포넌트 추가 메뉴라 리플렉션 형식 표와 씬을 쥔다"

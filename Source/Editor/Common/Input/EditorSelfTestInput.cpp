@@ -1,6 +1,6 @@
 #include "pch.h"
 
-#include "Editor/SelfTest/EditorSelfTestInput.h"
+#include "Editor/Common/Input/EditorSelfTestInput.h"
 
 #include "Core/Algorithm/VectorUtil.h"
 #include "Core/Container/vector.h"

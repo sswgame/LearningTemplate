@@ -4,7 +4,7 @@
  */
 #include "pch.h"
 
-#include "Editor/SelfTest/EditorWatchState.h"
+#include "Editor/Common/GUI/Panel/Model/EditorWatchState.h"
 
 #include "Core/String/Name/hashed_string.h"
 
