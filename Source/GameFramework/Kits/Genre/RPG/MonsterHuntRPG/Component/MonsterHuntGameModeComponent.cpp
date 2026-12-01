@@ -543,7 +543,7 @@ namespace sw
 
     void MonsterHuntGameModeComponent::finishGame( MatchResult result )
     {
-        endMatch( result );
+        finishMatch( result );
         getSoundQueue().queueEvent( result == MatchResult::Win ? _wonSound : _lostSound );
         if ( result == MatchResult::Win )
             SW_LOG_INFO_ID( "MonsterHunt.Victory", "[MonsterHunt] '%#' is slain - the reward is %#", _monster.c_str(), _haggle.getFinalReward() );

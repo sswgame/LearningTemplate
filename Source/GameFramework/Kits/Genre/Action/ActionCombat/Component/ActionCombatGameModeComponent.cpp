@@ -133,7 +133,7 @@ namespace sw
         if ( DepletingValue::take( _playerHP, result._damageToPlayer )._bDepleted == SW_TRUE )
         {
             _room.onPlayerDefeated();
-            endMatch( MatchResult::Lose );
+            finishMatch( MatchResult::Lose );
             SW_LOG_INFO_ID( "ActionCombat.Defeat", "[ActionCombat] the player fell" );
             return;
         }
@@ -146,7 +146,7 @@ namespace sw
             SW_LOG_INFO_ID( "ActionCombat.HallCleared", "[ActionCombat] hall cleared, boss in %# s", _bossDelaySeconds.toSeconds() );
             return;
         }
-        endMatch( MatchResult::Win );
+        finishMatch( MatchResult::Win );
         SW_LOG_INFO_ID( "ActionCombat.Victory", "[ActionCombat] boss defeated (%#) with %# HP left", result._bBossDefeated == SW_TRUE ? "boss" : "room", _playerHP );
     }
 

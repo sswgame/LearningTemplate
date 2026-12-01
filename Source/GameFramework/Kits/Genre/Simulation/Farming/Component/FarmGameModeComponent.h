@@ -161,7 +161,7 @@ namespace sw
         /** @brief 가게 옆이면 고른 씨앗을 하나 삽니다. */
         bool buySelectedSeed();
         /** @brief 하루를 끝냅니다. 정산, 다음 날, 날씨, 밭, 체력 순서로 처리하며, @p bPassedOut 이면 체력을 반만 채웁니다. */
-        void endDay( bool bPassedOut );
+        void finishDay( bool bPassedOut );
         void selectSeed( int32 offset );
         void logFarmStatus( bool bForce );
 

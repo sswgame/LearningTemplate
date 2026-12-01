@@ -82,7 +82,7 @@ namespace sw
         if ( openField( _field ) == false )
             return false;
         _ai.setSettings( _aiSettings );
-        _field.beginBattle();
+        _field.startBattle();
         if ( _eventLease.isHeld() == false && _field.claimEvents( _eventLease ) == false )
             return false; // 이 디렉터의 표뿐이라 일어날 수 없다 — 둘째 소비자가 생기면 게이트가 어서션을 남긴다
         _listEvent.clear();
@@ -206,13 +206,13 @@ namespace sw
             return;
         if ( _field.countAlive( kSRPGEnemyTeam ) == 0 )
         {
-            endMatch( MatchResult::Win );
+            finishMatch( MatchResult::Win );
             SW_LOG_INFO_ID( "SRPG.Victory", "[SRPG] victory on turn %#", _field.getTurn() );
             return;
         }
         if ( _field.countAlive( kSRPGPlayerTeam ) == 0 )
         {
-            endMatch( MatchResult::Lose );
+            finishMatch( MatchResult::Lose );
             SW_LOG_INFO_ID( "SRPG.Defeat", "[SRPG] defeat on turn %#", _field.getTurn() );
         }
     }

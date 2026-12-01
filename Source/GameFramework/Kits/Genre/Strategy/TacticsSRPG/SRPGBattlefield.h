@@ -137,7 +137,7 @@ namespace sw
         [[nodiscard]] expected<int32> addUnit( const hashed_string& unitID, const hashed_string& pilotID, int32 team, const int2& cell, int32 pilotLevel = 1 );
         void                          setCommander( int32 unitIndex, bool bCommander );
         /** @brief 1턴을 시작합니다(유닛을 모두 놓은 뒤에 호출). */
-        void beginBattle();
+        void startBattle();
         /**
          * @brief 전투 동안 공유 땅을 빌립니다. 전장 전체(막힘 아님)를 한 번에 얻으며, 전장 셀 (0, 0) 이 땅 셀 @p origin 에 해당합니다. 전투가 끝나면 `releaseLand` 로 반납합니다.
          * @return 그 위치에 남의 땅이 있으면 false 이며 땅을 묶지 않는다(전장은 단독으로 동작한다). `initialize` 뒤에 호출해야 한다.

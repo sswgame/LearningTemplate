@@ -59,7 +59,7 @@ namespace sw
 
         SW_TRANSIENT HousingReplicationServer _server;
         SW_TRANSIENT HousingReplicationClient _client;
-        HousingCallerLocator                  _locateCaller;
+        HousingCallerLocator                  _callerLocator;
         SW_TRANSIENT vector<HousingNetPlotRef> _listPlot;              ///< 틱 뒤 한 번 동안만 쓰는 부지(빌린 것)
         SW_TRANSIENT vector<HousingPlotComponent*> _listPlotComponent; ///< `_listPlot` 과 같은 자리의 부지 컴포넌트
         SW_TRANSIENT vector<HousingEditRequest> _listRequest;

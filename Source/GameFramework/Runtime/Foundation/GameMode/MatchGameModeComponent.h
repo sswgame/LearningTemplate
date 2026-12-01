@@ -20,7 +20,7 @@ namespace sw
     /**
      * @class MatchGameModeComponent
      * @brief 판의 끝 흐름(결과 → 결과를 보이는 시간 → 미니게임 끝내기)을 쥔 디렉터입니다.
-     * @details 파생은 걸음(`updateMatch`)과 끝을 알리는 한 줄(`endMatch`)만 적는다. 끝난 판에서는 걸음이 불리지 않고, 결과를 보이는 시간이 다 되면 베이스가 미니게임을 한 번 끝낸다.
+     * @details 파생은 걸음(`updateMatch`)과 끝을 알리는 한 줄(`finishMatch`)만 적는다. 끝난 판에서는 걸음이 불리지 않고, 결과를 보이는 시간이 다 되면 베이스가 미니게임을 한 번 끝낸다.
      *          끝내기(`finishMinigame`)는 이 클래스 안에만 있다 — 파생이 유지 시간을 건너뛰거나 두 번 끝낼 수 없다.
      */
     REFLECT( Abstract, Category = "Framework", DisplayName = "Match Game Mode", Tooltip = "Base of the game modes whose match ends with a result and finishes the minigame" )
@@ -37,7 +37,7 @@ namespace sw
         MatchGameModeComponent();
         ~MatchGameModeComponent() override;
 
-        /** @brief 판이 끝났으면(`endMatch`) true 입니다. 다시 연 판(`openGame`)은 false 입니다. */
+        /** @brief 판이 끝났으면(`finishMatch`) true 입니다. 다시 연 판(`openGame`)은 false 입니다. */
         bool isMatchEnded() const { return _matchResult != MatchResult::Ongoing; }
         /** @brief 판이 열렸고 아직 끝나지 않았으면 true 입니다. 키트 Phase 에는 끝 단계가 없어 명령 입구는 이것으로 끝난 판을 거절한다. */
         bool isMatchInProgress() const { return isStarted() && isMatchEnded() == false; }
@@ -57,7 +57,7 @@ namespace sw
          * @details 판마다 한 번이다. 넘길 값은 미니게임을 끝낼 때 `collectMinigameResult` 가 모은다.
          *          결과는 열거 하나다 — 키트가 Phase 열거에 Victory/Defeat 를 섞거나 승패 불 둘을 들지 않는다(언리얼 `AGameModeBase::HasMatchEnded` 처럼 베이스가 쥔다).
          */
-        void endMatch( MatchResult result );
+        void finishMatch( MatchResult result );
 
         /** @brief 도는 판이면 `updateMatch` 를, 끝난 판이면 결과를 보이는 시간을 흘립니다. */
         void updateGame( GameSeconds frameTime ) override;

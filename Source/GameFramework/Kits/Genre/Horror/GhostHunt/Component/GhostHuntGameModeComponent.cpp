@@ -322,7 +322,7 @@ namespace sw
         const bool bLost = _health <= 0.0f;
         if ( bLost == false && countLitRooms() != countRooms() )
             return;
-        endMatch( bLost ? MatchResult::Lose : MatchResult::Win );
+        finishMatch( bLost ? MatchResult::Lose : MatchResult::Win );
         getSoundQueue().queueEvent( bLost ? _lostSound : _wonSound );
         SW_LOG_INFO_ID( "GhostHunt.Ended", "[GhostHunt] %# - %# coins", bLost ? "the hunter fell" : "every room is lit", getCoins() );
     }

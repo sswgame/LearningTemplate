@@ -469,7 +469,7 @@ namespace sw
             pushEvent( ScavengerEvent::Kind::FinePaid, nullopt, static_cast<int32>( fine ) );
 
         int32                         overtimeBonus = 0;
-        const ScavengerDeadlineResult deadline      = _quota.endDay( _random, overtimeBonus );
+        const ScavengerDeadlineResult deadline      = _quota.finishDay( _random, overtimeBonus );
         if ( deadline == ScavengerDeadlineResult::QuotaMet )
         {
             if ( overtimeBonus > 0 )

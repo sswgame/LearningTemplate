@@ -65,7 +65,7 @@ SW_TEST_CASE( MatchStateTest, DrawHasNoWinningTeam )
         state.addTeam( sw::hashed_string( "A" ) );
         state.addTeam( sw::hashed_string( "B" ) );
         state.start();
-        state.endMatch( winner );
+        state.finishMatch( winner );
         SW_EXPECT_FALSE( state.getWinningTeam().has_value() );
         int32 endedCount = 0;
         for ( const sw::MatchEvent& event : state.takeEvents() )
@@ -89,7 +89,7 @@ SW_TEST_CASE( MatchStateTest, DrawHasNoWinningTeam )
     state.addTeam( sw::hashed_string( "A" ) );
     state.addTeam( sw::hashed_string( "B" ) );
     state.start();
-    state.endMatch( 1 );
+    state.finishMatch( 1 );
     SW_EXPECT_TRUE( state.getWinningTeam() == 1 );
     SW_EXPECT_EQUAL( 1, state.findTeam( 1 )->_placement );
 }

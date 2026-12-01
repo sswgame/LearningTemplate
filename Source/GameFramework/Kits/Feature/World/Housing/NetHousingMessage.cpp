@@ -541,7 +541,7 @@ namespace sw
         const float32 maxReach = plot._pLayout->getSettings()._maxReach;
         if ( maxReach <= 0.0f || listLocal.empty() )
             return true;
-        if ( _config._locateCaller.isBound() == false )
+        if ( _config._callerLocator.isBound() == false )
         {
             if ( entry._bReachErrorLogged == SW_FALSE )
                 SW_LOG_ERROR_ID( "HousingReplication.NoCallerLocator", "Housing server: plot '%#' limits reach to %# m but the game gave no caller locator - every edit is refused",
@@ -550,7 +550,7 @@ namespace sw
             return false;
         }
         AbsolutePosition caller{};
-        if ( _config._locateCaller( connectionID, caller ) == false )
+        if ( _config._callerLocator( connectionID, caller ) == false )
             return false; // 서버가 이 연결의 자리를 모른다 — 클라이언트 값으로 대신하지 않는다
         for ( const float3& local : listLocal )
         {

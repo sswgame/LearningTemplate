@@ -228,7 +228,7 @@ namespace sw
         target._score += amount;
         pushEvent( MatchEvent::Kind::ScoreChanged, nullopt, nullopt, team, target._score );
         if ( _settings._scoreLimit > 0 && target._score >= _settings._scoreLimit )
-            endMatch( team );
+            finishMatch( team );
     }
 
     void MatchState::resolveEndConditions()
@@ -253,9 +253,9 @@ namespace sw
         }
         const bool bLastTeamStanding = standingCount == 1 && ( _settings._bLastTeamStandingWins || bAnyCostLoss ) && _listTeam.size() > 1;
         if ( standingCount == 0 )
-            endMatch( nullopt );
+            finishMatch( nullopt );
         else if ( bLastTeamStanding )
-            endMatch( standingTeam );
+            finishMatch( standingTeam );
     }
 
     void MatchState::finishByScore()
@@ -281,10 +281,10 @@ namespace sw
                 bTie = true;
             }
         }
-        endMatch( bTie ? nullopt : bestTeam );
+        finishMatch( bTie ? nullopt : bestTeam );
     }
 
-    void MatchState::endMatch( optional<int32> winningTeam )
+    void MatchState::finishMatch( optional<int32> winningTeam )
     {
         if ( _phase == MatchPhase::Ended )
             return;

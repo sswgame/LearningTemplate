@@ -217,7 +217,7 @@ namespace sw
                 result = MatchResult::Win;
             else if ( event._value == kOpponent )
                 result = MatchResult::Lose;
-            endMatch( result );
+            finishMatch( result );
             getSoundQueue().queueEvent( event._value == kPlayer ? _wonSound : _lostSound );
             SW_LOG_INFO_ID( "Fighting.MatchEnd", "[Fighting] the match ends - winner %# (2 = draw), rounds %# to %#", event._value, getPlayerRounds(), getOpponentRounds() );
         }

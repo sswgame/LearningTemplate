@@ -95,7 +95,7 @@ namespace
             _pServerPlot          = make_unique<HousingNetTestPlotState>( _settings, _catalog, serverFunds );
             HousingServerConfig config;
             config._maxRequestsPerTick = maxRequestsPerTick;
-            config._locateCaller       = locator;
+            config._callerLocator      = locator;
             SW_REQUIRE_TRUE( _server.initialize( &_serverPeers, config ) );
         }
 

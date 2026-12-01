@@ -84,7 +84,7 @@ namespace sw
         void               onStateRestored( bool bRestored ) override;
         /** @brief 지난 걸음의 알림을 비우고 베이스 흐름(도는 판이면 `updateMatch`)을 탑니다. 시간이 멈춘 걸음 · 끝난 판도 비워 클라이언트가 같은 알림을 두 번 받지 않는다. */
         void updateGame( GameSeconds frameTime ) override;
-        /** @brief 판을 한 걸음 진행하고, 이긴 팀이 나오면 이 화면의 플레이어 쪽에서 본 결과로 `endMatch` 를 부릅니다. */
+        /** @brief 판을 한 걸음 진행하고, 이긴 팀이 나오면 이 화면의 플레이어 쪽에서 본 결과로 `finishMatch` 를 부릅니다. */
         void updateMatch( GameSeconds frameTime ) override;
 
         /**

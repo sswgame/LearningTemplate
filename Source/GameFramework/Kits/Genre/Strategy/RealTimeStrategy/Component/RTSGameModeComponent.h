@@ -4,7 +4,7 @@
  * @details 키트 세 갈래의 가운데다: 규칙(키트 루트, 엔진 시계 · 렌더를 모른다)을 들고 씬과 잇는다. 모습과 입력은 클라이언트 모듈(`GF_Client_RealTimeStrategy`)이
  *          이 바탕의 읽기 API 와 파생 디렉터의 명령으로만 다룬다 — 전용 서버는 그 모듈을 짓지 않는다.
  *          파생은 둘이다: 1 대 1 한 판(`SkirmishGameModeComponent`, 자기 맵 · 지갑)과, 도시 건설 미니게임이 공유 땅 · 지갑 위에 얹는 디렉터(게임 몫 — 두 키트를 섞는다).
- *          바탕을 `MatchGameModeComponent` 로 둔 것은 교전 판의 끝(`endMatch`) 때문이다. 공유 땅 디렉터는 판을 끝내지 않고 걸음(`updateMatch`)만 쓴다.
+ *          바탕을 `MatchGameModeComponent` 로 둔 것은 교전 판의 끝(`finishMatch`) 때문이다. 공유 땅 디렉터는 판을 끝내지 않고 걸음(`updateMatch`)만 쓴다.
  */
 #pragma once
 #include "Core/Foundation/TypeAliases.h"

@@ -226,7 +226,7 @@ namespace sw
             getSoundQueue().queueEvent( _closeSound );
             return;
         }
-        endMatch( _targetProfit <= _totalProfit ? MatchResult::Win : MatchResult::Lose );
+        finishMatch( _targetProfit <= _totalProfit ? MatchResult::Win : MatchResult::Lose );
         if ( _targetProfit <= _totalProfit )
         {
             getSoundQueue().queueEvent( _wonSound );

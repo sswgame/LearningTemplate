@@ -43,11 +43,11 @@ namespace sw
             return false;
         _listTotal.assign( static_cast<size_t>( participantCount ), 0 );
         _winner = kNoWinner;
-        openRound( 0 );
+        startRound( 0 );
         return true;
     }
 
-    void RoundSeries::openRound( int32 roundIndex )
+    void RoundSeries::startRound( int32 roundIndex )
     {
         _roundIndex                 = roundIndex;
         _roundTicksRemaining        = _settings._roundTicks;
@@ -62,7 +62,7 @@ namespace sw
             --_intermissionTicksRemaining;
             if ( _intermissionTicksRemaining > 0 )
                 return RoundSeriesTick::None;
-            openRound( _roundIndex + 1 );
+            startRound( _roundIndex + 1 );
             return RoundSeriesTick::RoundStarted;
         }
         if ( _phase != RoundSeriesPhase::RoundActive || _settings._roundTicks <= 0 )
@@ -135,7 +135,7 @@ namespace sw
             _intermissionTicksRemaining = _settings._intermissionTicks;
             return RoundSeriesResult::Intermission;
         }
-        openRound( _roundIndex + 1 );
+        startRound( _roundIndex + 1 );
         return RoundSeriesResult::NextRound;
     }
 

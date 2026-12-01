@@ -217,7 +217,7 @@ namespace sw
         MatchResult           result = winner.has_value() ? MatchResult::Lose : MatchResult::Draw;
         if ( winner == _match.getSurvivorTeam() )
             result = MatchResult::Win;
-        endMatch( result );
+        finishMatch( result );
         getSoundQueue().queueEvent( result == MatchResult::Win ? _wonSound : _lostSound );
         SW_LOG_INFO_ID( "AsymmetricHorror.Ended", "[AsymmetricHorror] %# - %# escaped, %# sacrificed", findResultName( result ), countEscaped(), countSacrificed() );
     }

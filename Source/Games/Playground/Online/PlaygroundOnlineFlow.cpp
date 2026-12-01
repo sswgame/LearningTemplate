@@ -233,11 +233,11 @@ namespace sw
             if ( _matchState != PlaygroundMatchState::Queued )
                 continue; // 이 흐름이 서지 않은 줄(다시 연결 뒤 늦게 온 배정)이다 — 옮기지 않는다
             _assignment = assignment;
-            beginMatch( session );
+            startMatch( session );
         }
     }
 
-    void PlaygroundOnlineFlow::beginMatch( OnlineSessionSubsystem& session )
+    void PlaygroundOnlineFlow::startMatch( OnlineSessionSubsystem& session )
     {
         const GameNetSessionSubsystem& netSession = game::getSubsystem<GameNetSessionSubsystem>();
         const bool                     bInHub     = netSession.getRole() == GameNetRole::Client;

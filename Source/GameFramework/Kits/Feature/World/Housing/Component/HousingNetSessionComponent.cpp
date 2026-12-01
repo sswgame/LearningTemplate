@@ -20,7 +20,7 @@ namespace sw
         : _maxRequestsPerTick{ 8 }
         , _server{}
         , _client{}
-        , _locateCaller{}
+        , _callerLocator{}
         , _listPlot{}
         , _listPlotComponent{}
         , _listRequest{}
@@ -37,7 +37,7 @@ namespace sw
 
     void HousingNetSessionComponent::setCallerLocator( const HousingCallerLocator& locator )
     {
-        _locateCaller = locator;
+        _callerLocator = locator;
         _server.setCallerLocator( locator );
     }
 
@@ -56,7 +56,7 @@ namespace sw
         {
             HousingServerConfig config;
             config._maxRequestsPerTick = _maxRequestsPerTick;
-            config._locateCaller       = _locateCaller;
+            config._callerLocator      = _callerLocator;
             if ( _server.initialize( link._pPeers, config ) == false )
                 return; // 오류는 남겼다 - 처리기를 달지 않아 세션이 멈춘 채다(`isActive` false)
             _routerSubscription = link._pRouter->registerHandler( &_server );

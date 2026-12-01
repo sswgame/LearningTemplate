@@ -36,7 +36,7 @@ namespace sw
             _fulfilled += value;
     }
 
-    ScavengerDeadlineResult ScavengerQuota::endDay( GameRandom& random, int32& outOvertimeBonus )
+    ScavengerDeadlineResult ScavengerQuota::finishDay( GameRandom& random, int32& outOvertimeBonus )
     {
         outOvertimeBonus = 0;
         if ( _result != MatchResult::Ongoing )

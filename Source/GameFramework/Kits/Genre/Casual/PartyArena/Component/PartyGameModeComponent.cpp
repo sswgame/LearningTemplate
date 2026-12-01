@@ -62,7 +62,7 @@ namespace sw
         return false;
     }
 
-    bool PartyGameModeComponent::openRound( const PartyRoundSeries& series, TrampolineArena& outArena ) const
+    bool PartyGameModeComponent::startRound( const PartyRoundSeries& series, TrampolineArena& outArena ) const
     {
         const PartyRoundDef& round = *series.getCurrentRound(); // 연 시리즈는 라운드가 있다(`openSeries`)
         if ( _pItems != nullptr )
@@ -79,7 +79,7 @@ namespace sw
             return false;
         PartyRoundSeries series;
         TrampolineArena  arena;
-        if ( openSeries( series ) == false || openRound( series, arena ) == false )
+        if ( openSeries( series ) == false || startRound( series, arena ) == false )
             return false;
         _series = std::move( series );
         _arena  = std::move( arena );
@@ -187,7 +187,7 @@ namespace sw
     {
         _winner = winner;
         _phase  = PartyGamePhase::Finished;
-        endMatch( _winner == kLocalPlayer ? MatchResult::Win : MatchResult::Lose );
+        finishMatch( _winner == kLocalPlayer ? MatchResult::Win : MatchResult::Lose );
         getSoundQueue().queueEvent( _winner == kLocalPlayer ? _wonSound : _lostSound );
         SW_LOG_INFO_ID( "PartyArena.Finished", "[PartyArena] the series is over - winner %#", _winner );
     }
@@ -238,7 +238,7 @@ namespace sw
                 if ( _phaseTimer.update( frameTime ) == false )
                     return;
                 TrampolineArena arena;
-                if ( openRound( _series, arena ) == false ) // 첫 라운드를 같은 설정으로 열었으므로 라운드 데이터가 틀린 것이다 — 까닭은 무대가 남겼다
+                if ( startRound( _series, arena ) == false ) // 첫 라운드를 같은 설정으로 열었으므로 라운드 데이터가 틀린 것이다 — 까닭은 무대가 남겼다
                 {
                     finishSeries( kNoWinner );
                     return;
@@ -251,7 +251,7 @@ namespace sw
             }
             case PartyGamePhase::Finished:
             {
-                return; // 끝난 판에는 걸음이 오지 않는다(`endMatch`)
+                return; // 끝난 판에는 걸음이 오지 않는다(`finishMatch`)
             }
         }
     }
@@ -271,7 +271,7 @@ namespace sw
         const bool bRead = io.valueOpened( _series, [this]( PartyRoundSeries& series )
         { return _pCatalog != nullptr && openSeries( series ); } ) &&
                            io.valueOpened( _arena, [this]( TrampolineArena& arena )
-        { return openRound( _series, arena ); } );
+        { return startRound( _series, arena ); } );
         if ( bRead == false )
             return;
         io.value( _phaseTimer );

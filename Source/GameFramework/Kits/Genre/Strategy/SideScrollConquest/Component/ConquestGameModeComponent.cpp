@@ -161,7 +161,7 @@ namespace sw
         _world.update( frameTime );
         reportEvents();
         if ( _world.getResult() != MatchResult::Ongoing )
-            endMatch( _world.getResult() );
+            finishMatch( _world.getResult() );
     }
 
     void ConquestGameModeComponent::collectMinigameResult( vector<MinigameResultValue>& outListValue ) const

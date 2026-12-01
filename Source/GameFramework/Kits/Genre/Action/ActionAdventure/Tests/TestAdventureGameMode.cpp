@@ -19,7 +19,7 @@ SW_TEST_CASE( AdventureGameModeTest, CommandsBeforeTheGameOpensChangeNothing )
     SW_EXPECT_FALSE( pGameMode->submitPlayerInput( float2{ 1.0f, 0.0f }, true ) );
     SW_EXPECT_TRUE( pGameMode->openEncounter() == nullptr );
     pGameMode->announceBoss();
-    pGameMode->completeEncounter();
+    pGameMode->finishEncounter();
     SW_EXPECT_FALSE( pGameMode->applyPlayerDamage( 1 ) );
     SW_EXPECT_TRUE( pGameMode->getPendingEncounter().empty() );
     SW_EXPECT_TRUE( pGameMode->getEncounterRegion().empty() );

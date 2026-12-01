@@ -1083,7 +1083,7 @@ namespace sw
         // 희생이 많으면 살인마, 탈출이 많으면 생존자가 이기고, 같으면 무승부이다.
         const optional<int32> winner = sacrificed > escaped ? optional<int32>( _killerTeam ) : ( escaped > sacrificed ? optional<int32>( _survivorTeam ) : nullopt );
         _bEndReported                = SW_TRUE;
-        _match.endMatch( winner );
+        _match.finishMatch( winner );
     }
 
     void AsymmetricHorrorMatch::syncHealthState( AsymmetricHorrorSurvivor& survivor )
