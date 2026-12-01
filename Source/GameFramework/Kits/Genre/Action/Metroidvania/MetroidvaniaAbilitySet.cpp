@@ -71,7 +71,6 @@ namespace sw
     MetroidvaniaAbilitySet::MetroidvaniaAbilitySet()
         : _pCatalog{ nullptr }
         , _baseSettings{}
-        , _listAbility{}
     {
     }
 

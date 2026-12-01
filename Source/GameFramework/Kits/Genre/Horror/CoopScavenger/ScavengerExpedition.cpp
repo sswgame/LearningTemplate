@@ -31,7 +31,6 @@ namespace sw
 {
     ScavengerExpedition::ScavengerExpedition()
         : _listCrew{}
-        , _listShipScrap{}
         , _eventBuffer{}
         , _pCatalog{ nullptr }
         , _pWeatherCatalog{ nullptr }
@@ -47,10 +46,6 @@ namespace sw
         , _pClock{ nullptr }
         , _pWeather{ nullptr }
         , _pMoon{ nullptr }
-        , _seed{ 1u }
-        , _hoursOnMoon{ 0.0f }
-        , _phase{ ScavengerPhase::InOrbit }
-        , _bDuskAnnounced{ SW_FALSE }
     {
     }
 

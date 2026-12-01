@@ -120,41 +120,41 @@ namespace sw
 
     private:
         PROPERTY( Category = "Market", DisplayName = "Shops", Tooltip = "Shop catalog the ingredients are bought from (required)" )
-        AssetRef<ShopCatalog> _shops;
+        AssetRef<ShopCatalog> _shops{};
         PROPERTY( Category = "Market", DisplayName = "Shop", Tooltip = "Shop id in the shop catalog" )
-        hashed_string _shop;
+        hashed_string _shop{};
         PROPERTY( Category = "Market", DisplayName = "Ingredients", Tooltip = "Item ids the player can buy, in the order they are chosen" )
-        vector<CatalogKey<ItemDef>> _listIngredient;
+        vector<CatalogKey<ItemDef>> _listIngredient{};
         PROPERTY( Category = "Market", DisplayName = "Buy Count", Tooltip = "Items bought per purchase", Min = 1 )
-        int32 _buyCount;
+        int32 _buyCount{ 5 };
         PROPERTY( Category = "Market", DisplayName = "Pantry Slots", Min = 1 )
-        int32 _pantrySlotCount;
+        int32 _pantrySlotCount{ 40 };
         PROPERTY( Category = "Market", DisplayName = "Start Gold", Min = 0 )
-        int32 _startGold;
+        int32 _startGold{ 200 };
         PROPERTY( Category = "Kitchen", DisplayName = "Stations", Tooltip = "Cooking stations of the kitchen, one entry per station (list a kind twice for two)" )
-        vector<hashed_string> _listStation;
+        vector<hashed_string> _listStation{};
         PROPERTY( Category = "Kitchen", DisplayName = "Station Price", Tooltip = "Gold for one more station of a kind", Min = 0 )
-        int32 _stationPrice;
+        int32 _stationPrice{ 0 };
         PROPERTY( Category = "Business", DisplayName = "Reputation", Tooltip = "Faction catalog of the guests' reputation; empty = reputation without tiers" )
-        AssetRef<ReputationCatalog> _reputationCatalog;
+        AssetRef<ReputationCatalog> _reputationCatalog{};
         PROPERTY( Category = "Staff", DisplayName = "Cooks", Min = 1 )
-        int32 _cookCount;
+        int32 _cookCount{ 1 };
         PROPERTY( Category = "Staff", DisplayName = "Servers", Min = 1 )
-        int32 _serverCount;
+        int32 _serverCount{ 1 };
         PROPERTY( Category = "Staff", DisplayName = "Daily Wage", Min = 0 )
-        int32 _dailyWage;
+        int32 _dailyWage{ 15 };
         PROPERTY( Category = "Business", DisplayName = "Settings" )
-        RestaurantSettings _settings;
+        RestaurantSettings _settings{};
         PROPERTY( Category = "Business", DisplayName = "Weather", Tooltip = "Weather id (catalog) of every day; empty = plain" )
-        hashed_string _weather;
+        hashed_string _weather{};
         PROPERTY( Category = "Business", DisplayName = "Price Step", Min = 1 )
-        int32 _priceStep;
+        int32 _priceStep{ 5 };
         PROPERTY( Category = "Business", DisplayName = "Minutes Per Second", Tooltip = "Game minutes that pass per second while open", Min = 0.1 )
-        float32 _minutesPerSecond;
+        float32 _minutesPerSecond{ 10.0f };
         PROPERTY( Category = "Business", DisplayName = "Days", Min = 1 )
-        int32 _dayCount;
+        int32 _dayCount{ 2 };
         PROPERTY( Category = "Business", DisplayName = "Target Profit", Min = 0 )
-        int32 _targetProfit;
+        int32 _targetProfit{ 100 };
         PROPERTY( Required, Category = "Sound", DisplayName = "RestaurantEventKind Sounds", Tooltip = "Sound event per RestaurantEventKind; an empty value is silent (every key must be written)" )
         EnumArray<RestaurantEventKind, hashed_string> _arrEventSound;
         PROPERTY( Required, Category = "Sound", DisplayName = "Buy Sound" )
@@ -182,10 +182,10 @@ namespace sw
         SW_CODEC_STATE RestaurantSimulation _simulation;
         SW_TRANSIENT vector<RestaurantEvent> _listEvent;
         PROPERTY( RuntimeState )
-        int64 _totalProfit;
+        int64 _totalProfit{ 0 };
         PROPERTY( RuntimeState, Min = 1 )
-        int32 _day;
+        int32 _day{ 1 };
         PROPERTY( RuntimeState )
-        RestaurantPhase _phase;
+        RestaurantPhase _phase{ RestaurantPhase::Prepare };
     };
 } // namespace sw

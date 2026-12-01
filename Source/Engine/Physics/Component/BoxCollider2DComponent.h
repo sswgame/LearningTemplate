@@ -174,16 +174,16 @@ namespace sw
          *          씬 뷰 모양 · 손잡이는 반 크기의 선언(`Shape=Box`)이 그린다 — 다른 2D 셰이프와 같은 규칙(Physics2D 배율, 오너 회전)이다.
          */
         PROPERTY( Category = "Collider", DisplayName = "Offset Position", Tooltip = "Collider center offset from the owner" )
-        float2 _offsetPos;
+        float2 _offsetPos{ 0.0f, 0.0f };
         PROPERTY( Category = "Collider", DisplayName = "Half Extents", Tooltip = "Collider box half size (local; follows the owner rotation and scale)", Units = m,
                   Meta = "Shape=Box, ShapeCenter=_offsetPos, ShapeScale=Physics2D" )
-        float2 _halfExtents;
+        float2 _halfExtents{ 0.0f, 0.0f };
         PROPERTY( Category = "Collider", DisplayName = "Collision Profile", Tooltip = "Collision profile name from the physics settings (object channel and responses)", NameSource = CollisionProfile )
-        hashed_string _layer;
+        hashed_string _layer{};
         PROPERTY( Category = "Collider", DisplayName = "Continuous", Tooltip = "Sweep the box from its last physics frame so a fast mover cannot pass through a thin collider" )
-        bool _bContinuous;
+        bool _bContinuous{ false };
         PROPERTY( Category = "Collider", DisplayName = "Is Trigger", Tooltip = "Reports overlaps but does not block - projectiles and attacks ignore it" )
-        bool _bTrigger;
+        bool _bTrigger{ false };
 
         SW_TRANSIENT PhysicsBodyHandle _body;              ///< 2D 씬의 센서 바디(시작 전 · 꺼짐이면 무효)
         SW_TRANSIENT float2            _bodyCenter;        ///< 바디에 준 마지막 중심(이번 프레임의 도착점)

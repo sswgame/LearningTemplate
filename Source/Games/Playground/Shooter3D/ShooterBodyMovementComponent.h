@@ -168,19 +168,19 @@ namespace sw
 
     private:
         PROPERTY( Category = "Movement", DisplayName = "Sprint Button", Tooltip = "Intent button that sprints while held (empty: no sprint)" )
-        hashed_string _sprintButton;
+        hashed_string _sprintButton{};
         PROPERTY( Category = "Movement", DisplayName = "Jump Button", Tooltip = "Intent button that jumps when triggered on the ground (empty: no jump)" )
-        hashed_string _jumpButton;
+        hashed_string _jumpButton{};
         PROPERTY( Category = "Movement", DisplayName = "Walk Speed", Min = 0.0, Units = "m/s" )
-        float32 _walkSpeed;
+        float32 _walkSpeed{ 5.5f };
         PROPERTY( Category = "Movement", DisplayName = "Sprint Speed", Min = 0.0, Units = "m/s" )
-        float32 _sprintSpeed;
+        float32 _sprintSpeed{ 8.5f };
         PROPERTY( Category = "Movement", DisplayName = "Jump Speed", Min = 0.0, Units = "m/s" )
-        float32 _jumpSpeed;
+        float32 _jumpSpeed{ 6.0f };
         PROPERTY( Category = "Movement", DisplayName = "Gravity", Min = 0.0, Units = "m/s2" )
-        float32 _gravity;
+        float32 _gravity{ 18.0f };
         PROPERTY( Category = "Movement", DisplayName = "Radius", Tooltip = "Body radius against the blockers", Min = 0.0, Units = m )
-        float32 _radius;
+        float32 _radius{ 0.35f };
 
         SW_TRANSIENT float3    _position;      ///< 발(절대)
         SW_TRANSIENT float3    _moveVelocity;  ///< 지난 걸음의 수평 속도

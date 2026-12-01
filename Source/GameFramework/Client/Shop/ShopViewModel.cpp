@@ -6,8 +6,6 @@ namespace sw
 {
     ShopViewModel::ShopViewModel()
         : UIViewModel{}
-        , _balance{}
-        , _status{}
     {
     }
 

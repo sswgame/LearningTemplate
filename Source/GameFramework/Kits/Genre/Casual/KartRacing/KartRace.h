@@ -412,15 +412,15 @@ namespace sw
         const ProjectileCatalog*      _pProjectileCatalog;
         KartGhost*                    _pGhost;
         PROPERTY( RuntimeState, Min = 0 )
-        float32                  _raceTime;
+        float32                  _raceTime{ 0.0f };
         SW_CODEC_STATE Countdown _countdown;
         PROPERTY( RuntimeState, Min = 0 )
-        float32 _bestLapTime;
+        float32 _bestLapTime{ 0.0f };
         PROPERTY( RuntimeState )
-        float32            _firstFinishTime; ///< 0 보다 작으면 아직 아무도 들어오지 않은 것이다
+        float32            _firstFinishTime{ -1.0f }; ///< 0 보다 작으면 아직 아무도 들어오지 않은 것이다
         SW_TRANSIENT int32 _ghostRacer;
         PROPERTY( RuntimeState, Min = 0 )
-        int32                     _finishedCount;
+        int32                     _finishedCount{ 0 };
         SW_CODEC_STATE MatchPhase _phase;
     };
 } // namespace sw

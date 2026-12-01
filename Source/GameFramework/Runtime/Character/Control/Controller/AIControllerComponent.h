@@ -136,13 +136,13 @@ namespace sw
 
     private:
         PROPERTY( Category = "AI", DisplayName = "Turn Rate", Min = 0.0, Tooltip = "How fast the control rotation turns to the focus or the move direction", Units = "rad/s" )
-        float32 _turnRate;
+        float32 _turnRate{ 6.0f };
         PROPERTY( Category = "AI", DisplayName = "Arrive Distance", Min = 0.0, Tooltip = "Stops inside this distance of the destination when there is no navmesh agent", Units = m )
-        float32 _arriveDistance;
+        float32 _arriveDistance{ 0.3f };
         PROPERTY( Category = "AI", DisplayName = "Behavior Tree", Tooltip = "Behavior tree (.bt.xml) that decides every think; its leaves are the ai.* actions and its conditions read the blackboard the controller fills" )
-        AssetRef<BehaviorTreeAsset> _behaviorTree;
+        AssetRef<BehaviorTreeAsset> _behaviorTree{};
         PROPERTY( Category = "AI", DisplayName = "Think Interval", Min = 1, Tooltip = "Control frames between thinks (senses + behavior tree); the frames in between are summed into the next think. Use 1 where the match must be deterministic" )
-        uint32 _thinkInterval;
+        uint32 _thinkInterval{ 1 };
 
         SharedAssetRef<BehaviorTreeAsset> _pBehaviorTree; ///< 읽은 트리(공유 캐시의 한 벌). 실행기가 그 트리를 가리킨다
         SW_TRANSIENT BehaviorTreeRunner   _runner;

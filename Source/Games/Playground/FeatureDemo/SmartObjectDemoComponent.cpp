@@ -28,13 +28,7 @@ namespace sw
     } // namespace
 
     SmartObjectDemoComponent::SmartObjectDemoComponent()
-        : _scheduleDataPath{}
-        , _startMinute{ 0 }
-        , _minute{ 0 }
-        , _claimCount{ 0 }
-        , _refusedCount{ 0 }
-        , _releaseCount{ 0 }
-        , _pCatalog{}
+        : _pCatalog{}
         , _locator{}
         , _schedule{}
         , _listClaim{}

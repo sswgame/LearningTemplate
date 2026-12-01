@@ -242,7 +242,7 @@ namespace sw
         SW_CODEC_STATE AIDirectorIntensityModel _builtinModel;
         SW_CODEC_STATE SpawnDirector            _spawnDirector;
         PROPERTY( RuntimeState )
-        vector<PoolState> _listPoolState;
+        vector<PoolState> _listPoolState{};
         SW_TRANSIENT NotificationBuffer<AIDirectorEvent> _eventBuffer;
         SW_TRANSIENT deque<AIDirectorEvent> _listTrace; ///< 최근 사건(오래된 것부터, 최대 `kMaxTraceEvent`). 배포는 쌓지 않아 비어 있다(`kTraceEnabled`) — 배치는 모든 구성에서 같고 저장소만 개발 구성에서 찬다. `StateIO::readAtomic` 이 감독을 복사하므로 복사되는 컨테이너다
         SW_TRANSIENT vector<float32> _listScratchWeight;
@@ -251,17 +251,17 @@ namespace sw
         IAIDirectorIntensityModel*   _pCustomModel;
         SW_CODEC_STATE GameRandom    _random;
         PROPERTY( RuntimeState, Min = 0 )
-        float32 _time;
+        float32 _time{ 0.0f };
         PROPERTY( RuntimeState, Min = 0 )
-        float32 _phaseTime;
+        float32 _phaseTime{ 0.0f };
         PROPERTY( RuntimeState, Min = 0 )
-        float32             _intensity;
+        float32             _intensity{ 0.0f };
         SW_TRANSIENT uint32 _seed;
         PROPERTY( RuntimeState )
-        uint32 _pickSerial; ///< 고른 횟수. 확률 절의 해시 키로 쓴다
+        uint32 _pickSerial{ 0 }; ///< 고른 횟수. 확률 절의 해시 키로 쓴다
         PROPERTY( RuntimeState, Min = 0 )
-        int32 _phaseIndex;
+        int32 _phaseIndex{ constant::invalid_index::kInt32 };
         PROPERTY( RuntimeState, Min = 0 )
-        int32 _cycle;
+        int32 _cycle{ 0 };
     };
 } // namespace sw

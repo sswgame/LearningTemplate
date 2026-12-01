@@ -46,18 +46,18 @@ namespace sw
 
     private:
         PROPERTY( DisplayName = "Dark Rooms" )
-        int32 _darkRooms;
+        int32 _darkRooms{ 0 };
         PROPERTY( DisplayName = "Coins" )
-        int32 _coins;
+        int32 _coins{ 0 };
         PROPERTY( DisplayName = "Keys" )
-        int32 _keys;
+        int32 _keys{ 0 };
         PROPERTY( DisplayName = "Health Ratio", Min = 0.0, Max = 1.0, Units = ratio )
-        float32 _healthRatio;
+        float32 _healthRatio{ 0.0f };
         PROPERTY( DisplayName = "Surge Ratio", Min = 0.0, Max = 1.0, Units = ratio )
-        float32 _surgeRatio;
+        float32 _surgeRatio{ 0.0f };
         PROPERTY( DisplayName = "Win Visibility" )
-        WidgetVisibility _winVisibility;
+        WidgetVisibility _winVisibility{ WidgetVisibility::Collapsed };
         PROPERTY( DisplayName = "Lose Visibility" )
-        WidgetVisibility _loseVisibility;
+        WidgetVisibility _loseVisibility{ WidgetVisibility::Collapsed };
     };
 } // namespace sw

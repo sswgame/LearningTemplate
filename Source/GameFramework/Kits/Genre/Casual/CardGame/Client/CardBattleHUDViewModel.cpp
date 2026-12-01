@@ -6,16 +6,6 @@ namespace sw
 {
     CardBattleHUDViewModel::CardBattleHUDViewModel()
         : UIViewModel{}
-        , _playerHP{ 0 }
-        , _playerBlock{ 0 }
-        , _enemyHP{ 0 }
-        , _enemyIntent{ 0 }
-        , _energy{ 0 }
-        , _turn{ 0 }
-        , _cost{ 0 }
-        , _drawCount{ 0 }
-        , _wonVisibility{ WidgetVisibility::Collapsed }
-        , _lostVisibility{ WidgetVisibility::Collapsed }
     {
     }
 

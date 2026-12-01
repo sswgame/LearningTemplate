@@ -17,9 +17,6 @@ namespace sw
     MetroidvaniaMapState::MetroidvaniaMapState()
         : _pCatalog{ nullptr }
         , _pGraph{ nullptr }
-        , _listRegionMap{}
-        , _listSite{}
-        , _listPickup{}
     {
     }
 

@@ -20,13 +20,6 @@ namespace sw
         , _pStage{ nullptr }
         , _listSecretCommitted{}
         , _listSecretPending{}
-        , _elapsed{ 0.0f }
-        , _lives{ 0 }
-        , _checkpoints{}
-        , _hitCount{ 0 }
-        , _deathCount{ 0 }
-        , _state{ ActionStageState::NotStarted }
-        , _result{ MatchResult::Ongoing }
     {
         _checkpoints.setForwardOnly( true ); // 지난 체크포인트로 되돌아가지 않는다(건너뛴 것은 인정한다)
     }

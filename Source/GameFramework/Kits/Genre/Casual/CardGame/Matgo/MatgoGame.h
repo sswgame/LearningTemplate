@@ -314,10 +314,10 @@ namespace sw
         SW_CODEC_STATE CardPile      _drawPile;
         SW_CODEC_STATE MatgoSettings _settings;
         PROPERTY( RuntimeState, Min = 0 )
-        int32 _currentPlayer;
+        int32 _currentPlayer{ 0 };
         PROPERTY( RuntimeState, Min = -1 )
-        int32 _winner;
+        int32 _winner{ constant::invalid_index::kInt32 };
         PROPERTY( RuntimeState )
-        MatgoPhase _phase;
+        MatgoPhase _phase{ MatgoPhase::Finished };
     };
 } // namespace sw

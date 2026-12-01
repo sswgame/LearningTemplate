@@ -107,17 +107,17 @@ namespace sw
         REFLECT_BODY();
 
         PROPERTY( Name = "source_skeleton" )
-        AssetRef<Skeleton> _sourceSkeleton;
+        AssetRef<Skeleton> _sourceSkeleton{};
         PROPERTY( Name = "target_skeleton" )
-        AssetRef<Skeleton> _targetSkeleton;
+        AssetRef<Skeleton> _targetSkeleton{};
         PROPERTY( Name = "translation" )
-        RetargetTranslationMode _translation;
+        RetargetTranslationMode _translation{ RetargetTranslationMode::ScaleByPelvisHeight };
         PROPERTY( Name = "map_same_names" )
-        bool _bMapSameNames;
+        bool _bMapSameNames{ false };
         PROPERTY( Name = "height_ratio", Min = 0.0001, Units = ratio ) ///< 적지 않으면 0(골반 높이 비를 계산한다) — 적으면 양수여야 한다
-        float32 _heightRatio;
+        float32 _heightRatio{ 0.0f };
 
-        RetargetProfileRootParams(); // `Skeleton` 이 완전한 자리에서 짓는다(그 헤더가 이 헤더를 읽는다)
+        RetargetProfileRootParams() = default; // `Skeleton` 이 완전한 자리에서 짓는다(그 헤더가 이 헤더를 읽는다)
     };
 } // namespace sw
 

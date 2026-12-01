@@ -34,7 +34,6 @@ namespace sw
     ReflectionProbeComponent::ReflectionProbeComponent()
         : _extent{ ReflectionProbeComponentInternal::kDefaultExtent }
         , _blendDistance{ ReflectionProbeComponentInternal::kDefaultBlendDistance }
-        , _probeDataPath{}
         , _resolution{ ReflectionProbeComponentInternal::kDefaultResolution }
         , _captureResolution{ ReflectionProbeComponentInternal::kDefaultCaptureResolution }
         , _bakeSampleCount{ ReflectionProbeComponentInternal::kDefaultBakeSampleCount }

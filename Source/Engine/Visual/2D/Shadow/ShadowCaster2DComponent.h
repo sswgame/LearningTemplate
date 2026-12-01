@@ -29,7 +29,7 @@ namespace sw
     public:
         REFLECT_BODY();
         SW_REGISTERED_COMPONENT( ShadowCaster2DComponent );
-        ShadowCaster2DComponent();
+        ShadowCaster2DComponent()           = default;
         ~ShadowCaster2DComponent() override = default;
 
         /** @brief 월드의 가림막 토막 (x0, y0, x1, y1) 과 바깥쪽 방향을 모읍니다. */
@@ -42,8 +42,8 @@ namespace sw
 
     private:
         PROPERTY( Category = "Shadow", DisplayName = "Box Size", Min = 0.0, Tooltip = "Width and height of the box shape centered on the object", Units = m )
-        float2 _size;
+        float2 _size{ 1.0f, 1.0f };
         PROPERTY( Category = "Shadow", DisplayName = "Use Tile Map", Tooltip = "Use the outline of the tile map on this object instead of the box" )
-        bool _bUseTileMap;
+        bool _bUseTileMap{ true };
     };
 } // namespace sw

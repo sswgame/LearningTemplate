@@ -35,9 +35,7 @@ namespace sw
     LightComponent::LightComponent( uint32 lightType, const SRGBColor& defaultColor, float32 defaultIntensity )
         : _color{ defaultColor }
         , _intensity{ defaultIntensity }
-        , _lensFlarePath{}
         , _lightingChannels{ shaderslot::kLightingChannelDefaultMask }
-        , _iesProfile{}
         , _temperature{ LightComponentInternal::kDefaultTemperature }
         , _intensityScale{ 1.0f }
         , _lightType{ lightType }

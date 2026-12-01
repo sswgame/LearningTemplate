@@ -81,13 +81,13 @@ namespace sw
 
     private:
         PROPERTY( Category = "Start", DisplayName = "Start Building", Required, Tooltip = "Building placed at the start site; it trains the soldiers" )
-        CatalogKey<ConquestBuildingDef> _startBuilding;
+        CatalogKey<ConquestBuildingDef> _startBuilding{};
         PROPERTY( Category = "Start", DisplayName = "Start Site", Required, Tooltip = "Player site the start building stands on" )
-        CatalogKey<ConquestSiteDef> _startSite;
+        CatalogKey<ConquestSiteDef> _startSite{};
         PROPERTY( Category = "Start", DisplayName = "Trained Unit", Required, Tooltip = "Unit the training command trains" )
-        CatalogKey<ConquestUnitDef> _trainUnit;
+        CatalogKey<ConquestUnitDef> _trainUnit{};
         PROPERTY( Category = "Match", DisplayName = "Win Reward", Tooltip = "Money for taking every site", Min = 0 )
-        int32 _winReward;
+        int32 _winReward{ 0 };
         PROPERTY( Required, Category = "Sound", DisplayName = "ConquestEventKind Sounds", Tooltip = "Sound event per ConquestEventKind; an empty value is silent (every key must be written)" )
         EnumArray<ConquestEventKind, hashed_string> _arrEventSound;
         PROPERTY( Required, Category = "Sound", DisplayName = "Order Sound" )

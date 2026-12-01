@@ -57,11 +57,7 @@ namespace sw
 namespace sw
 {
     WesternHorseComponent::WesternHorseComponent()
-        : _gameMode{}
-        , _breed{}
-        , _seed{ 1 }
-        , _gameHoursPerSecond{ 0.0f }
-        , _horse{}
+        : _horse{}
         , _pendingStateBytes{}
         , _bOpened{ SW_FALSE }
         , _bFailed{ SW_FALSE }

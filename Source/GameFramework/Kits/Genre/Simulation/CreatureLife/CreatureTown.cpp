@@ -71,9 +71,6 @@ namespace sw
     CreatureTown::CreatureTown()
         : _listObject{}
         , _listHabitat{}
-        , _listCreature{}
-        , _listHouse{}
-        , _listOpenRequest{}
         , _eventBuffer{}
         , _settings{}
         , _pCatalog{ nullptr }
@@ -82,8 +79,6 @@ namespace sw
         , _pClock{ nullptr }
         , _topology{}
         , _land{}
-        , _nextHabitatID{ 1 }
-        , _lastAttractKey{ constant::invalid_index::kInt32 }
         , _appealTier{ constant::invalid_index::kInt32 }
     {
     }

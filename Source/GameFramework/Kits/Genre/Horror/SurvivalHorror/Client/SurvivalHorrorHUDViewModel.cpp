@@ -8,15 +8,6 @@ namespace sw
 {
     SurvivalHorrorHUDViewModel::SurvivalHorrorHUDViewModel()
         : UIViewModel{}
-        , _items{ 0 }
-        , _healthRatio{ 0.0f }
-        , _sanityRatio{ 0.0f }
-        , _batteryRatio{ 0.0f }
-        , _darkVisibility{ WidgetVisibility::Collapsed }
-        , _hallucinationVisibility{ WidgetVisibility::Collapsed }
-        , _fightVisibility{ WidgetVisibility::Collapsed }
-        , _winVisibility{ WidgetVisibility::Collapsed }
-        , _loseVisibility{ WidgetVisibility::Collapsed }
     {
     }
 

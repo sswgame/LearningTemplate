@@ -25,11 +25,7 @@ namespace sw
     } // namespace
 
     ElementStatusComponent::ElementStatusComponent()
-        : _tablePath{}
-        , _elementMaterial{}
-        , _signalStatus{}
-        , _startStimulus{}
-        , _grid{}
+        : _grid{}
         , _restore{}
         , _pTable{}
         , _tableReload{}

@@ -121,11 +121,11 @@ namespace sw
         bool matchesStep( const InputCommandStep& step, int32 framesAgo, int32 facing ) const;
 
         PROPERTY( MaxCount = kMaxFrameCount )
-        vector<InputFrame> _listFrame; ///< 고리 버퍼. 길이는 늘 용량이다
+        vector<InputFrame> _listFrame{}; ///< 고리 버퍼. 길이는 늘 용량이다
         int32              _capacity;
         PROPERTY( Min = 0 )
-        int32 _head; ///< 다음에 쓸 위치
+        int32 _head{ 0 }; ///< 다음에 쓸 위치
         PROPERTY( Min = 0 )
-        int32 _count;
+        int32 _count{ 0 };
     };
 } // namespace sw

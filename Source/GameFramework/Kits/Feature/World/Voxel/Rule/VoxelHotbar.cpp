@@ -12,7 +12,6 @@ namespace sw
     VoxelHotbar::VoxelHotbar()
         : _arrSlot{}
         , _pCatalog{ nullptr }
-        , _selectedIndex{ 0 }
     {
     }
 

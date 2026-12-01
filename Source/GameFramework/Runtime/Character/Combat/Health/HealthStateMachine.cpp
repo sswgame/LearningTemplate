@@ -34,21 +34,9 @@ namespace sw
     HealthStateMachine::HealthStateMachine()
         : _settings{}
         , _eventBuffer{}
-        , _health{ 0.0f }
-        , _shield{ 0.0f }
-        , _downedHealth{ 0.0f }
-        , _poise{ 0.0f }
-        , _timeSinceDamage{ 0.0f }
-        , _timeSincePoiseDamage{ 0.0f }
         , _poiseBreak{}
         , _invulnerable{}
-        , _reviveElapsed{ 0.0f }
-        , _reviveSpeedScale{ 1.0f }
-        , _reviverID{ constant::invalid_index::kInt32 }
         , _lastInstigatorID{}
-        , _downCount{ 0 }
-        , _state{ LifeState::Alive }
-        , _bReviving{ SW_FALSE }
         , _bDamageImmune{ SW_FALSE }
     {
         // 기본 설정은 선언된 범위 안이다(테스트 `VitalityDefaultSettingsAreInRange` 가 지킨다) — 검사하지 않고 바로 쓴다.

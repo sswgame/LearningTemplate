@@ -20,10 +20,7 @@ namespace sw
 namespace sw
 {
     CityBuilderGameModeComponent::CityBuilderGameModeComponent()
-        : _cityDataPath{}
-        , _startingMoney{ 0 }
-        , _speedRange{}
-        , _pCatalog{}
+        : _pCatalog{}
         , _city{}
         , _cityEventLease{}
         , _listStepEvent{}

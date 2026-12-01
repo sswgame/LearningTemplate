@@ -73,6 +73,6 @@ namespace sw
         SW_CODEC_STATE VoxelHotbarSlot _arrSlot[kSlotCount];
         const VoxelBlockCatalog*       _pCatalog;
         PROPERTY( RuntimeState, Min = 0 )
-        int32 _selectedIndex; ///< 위 끝(칸 수)은 열린 경계라 손 본문이 본다
+        int32 _selectedIndex{ 0 }; ///< 위 끝(칸 수)은 열린 경계라 손 본문이 본다
     };
 } // namespace sw

@@ -77,9 +77,9 @@ namespace sw
         [[nodiscard]] bool appendRoleComponentBindings( GameObjectManager& manager, vector<PairedAnimationBinding>& inoutListBinding ) const;
 
         PROPERTY( Category = "Animation", DisplayName = "Paired Animation", Tooltip = "Roles, clips, alignment and shared notifies (*.pairedanim.xml)" )
-        AssetRef<PairedAnimationDef> _pairedAnimationPath;
+        AssetRef<PairedAnimationDef> _pairedAnimationPath{};
         PROPERTY( Category = "Animation", DisplayName = "Role", Tooltip = "Role this object's skeletal animator plays in the paired animation" )
-        string _role;
+        string _role{};
 
         shared_ptr<const PairedAnimationDef> _def;
         SW_TRANSIENT uint32                  _sessionID;

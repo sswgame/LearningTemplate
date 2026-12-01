@@ -245,17 +245,7 @@ namespace sw
     }
 
     SkeletalAnimatorComponent::SkeletalAnimatorComponent()
-        : _animationGraphPath{}
-        , _animationSetPath{}
-        , _listLinkedLayer{}
-        , _initialState{}
-        , _currentState{}
-        , _stateTime{ 0.0f }
-        , _playRate{ 1.0f }
-        , _blendSeconds{ Duration::fromMilliseconds( 200 ) }
-        , _syncGroup{}
-        , _syncWeight{ 1.0f }
-        , _clipSource{ *this }
+        : _clipSource{ *this }
         , _graph{}
         , _graphPlayer{}
         , _parameters{}

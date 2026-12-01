@@ -39,8 +39,8 @@ namespace sw
 
     private:
         PROPERTY( Required, Category = "Weather", DisplayName = "Weather Value", Tooltip = "Weather value (WeatherCatalog <Values>) read as storm strength, 0 calm .. 1 storm" )
-        hashed_string _weatherValue;
+        hashed_string _weatherValue{};
         PROPERTY( Category = "Weather", DisplayName = "Storm Scale", Min = 0.0, Tooltip = "Wave amplitude scale at weather value 1 (calm is 1)" )
-        float32 _stormScale;
+        float32 _stormScale{ 4.0f };
     };
 } // namespace sw

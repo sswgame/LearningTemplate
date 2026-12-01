@@ -59,13 +59,13 @@ namespace sw
 
     private:
         PROPERTY( Category = "Spline", DisplayName = "Control Points", Tooltip = "Owner-local points; Bezier uses [anchor, handle, handle, anchor, ...]", Units = m, Meta = "Shape=Points,ShapeScale=Transform" )
-        vector<float3> _listControlPoint;
+        vector<float3> _listControlPoint{};
         PROPERTY( Category = "Spline", DisplayName = "Samples Per Segment", Min = 1, Tooltip = "Arc-length table density" )
-        int32 _samplesPerSegment;
+        int32 _samplesPerSegment{ 16 };
         PROPERTY( Category = "Spline", DisplayName = "Type" )
-        SplineKind _type;
+        SplineKind _type{ SplineKind::CatmullRom };
         PROPERTY( Category = "Spline", DisplayName = "Closed", Tooltip = "Loop back from the last point to the first" )
-        bool _bClosed;
+        bool _bClosed{ false };
 
         SW_TRANSIENT SplinePath _localPath;
         SW_TRANSIENT SplinePath _worldPath;

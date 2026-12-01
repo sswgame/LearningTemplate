@@ -17,9 +17,6 @@ namespace sw
     MetroidvaniaTrinketLoadout::MetroidvaniaTrinketLoadout()
         : _pCatalog{ nullptr }
         , _pItemCatalog{ nullptr }
-        , _listOwned{}
-        , _listEquipped{}
-        , _notchCount{ 0 }
     {
     }
 

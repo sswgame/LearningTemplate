@@ -106,18 +106,18 @@ namespace sw
         float32       _dragStartOffset; ///< 막대 드래그를 시작할 때 그 축의 오프셋입니다.
         UIOrientation _dragAxis;        ///< 드래그 중인 막대의 축입니다.
         PROPERTY( DisplayName = "Navigation Margin", Tooltip = "Gap kept between a focused child and the viewport edge", Meta = "Units=ui" )
-        float32 _navigationMargin;
+        float32 _navigationMargin{ 8.0f };
         PROPERTY( DisplayName = "Wheel Step", Tooltip = "Scroll distance per mouse wheel notch", Min = 0.0, Meta = "Units=ui" )
-        float32 _wheelStep;
+        float32 _wheelStep{ 48.0f };
         PROPERTY( DisplayName = "Stick Speed", Tooltip = "Scroll speed at full right stick tilt (UI.Scroll), per second", Min = 0.0, Meta = "Units=ui" )
-        float32 _stickSpeed;
+        float32 _stickSpeed{ 1200.0f };
         PROPERTY( DisplayName = "Scroll Bar Thickness", Min = 0.0, Meta = "Units=ui" )
-        float32 _scrollBarThickness;
+        float32 _scrollBarThickness{ 6.0f };
         PROPERTY( DisplayName = "Min Thumb Length", Min = 0.0, Meta = "Units=ui" )
-        float32 _minThumbLength;
+        float32 _minThumbLength{ 24.0f };
         PROPERTY( DisplayName = "Scroll Horizontal" )
-        bool _bScrollHorizontal;
+        bool _bScrollHorizontal{ false };
         PROPERTY( DisplayName = "Scroll Vertical" )
-        bool _bScrollVertical;
+        bool _bScrollVertical{ true };
     };
 } // namespace sw

@@ -30,10 +30,7 @@ namespace sw
     } // namespace
 
     ParallaxLayerComponent::ParallaxLayerComponent()
-        : _scrollFactor{ 0.5f, 0.5f }
-        , _repeatSize{ 0.0f, 0.0f }
-        , _referencePoint{ 0.0f, 0.0f }
-        , _origin{ 0.0f, 0.0f, 0.0f }
+        : _origin{ 0.0f, 0.0f, 0.0f }
         , _bHasOrigin{ SW_FALSE }
     {
     }

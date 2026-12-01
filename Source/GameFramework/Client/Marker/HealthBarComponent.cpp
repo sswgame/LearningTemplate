@@ -30,17 +30,7 @@ namespace sw
 namespace sw
 {
     HealthBarComponent::HealthBarComponent()
-        : _hpRatio{ 0.0f }
-        , _remainRatio{ 0.0f }
-        , _targetRatio{ 0.0f }
-        , _lerpSpeed{ 5.0f }
-        , _fillColor{ 0.0f, 0.0f, 0.0f, 0.0f }
-        , _trailColor{ 0.0f, 0.0f, 0.0f, 0.0f }
-        , _backgroundColor{ 0.0f, 0.0f, 0.0f, 0.0f }
-        , _bVisible{ false }
-        , _bShowWhenHurt{ false }
-        , _bHideWhenDead{ false }
-        , _bWarnedNoWidgetComponent{ false }
+        : _bWarnedNoWidgetComponent{ false }
         , _spawnRatio{ 0.0f }
         , _bSpawnVisible{ false }
         , _bRatioResyncPending{ false }

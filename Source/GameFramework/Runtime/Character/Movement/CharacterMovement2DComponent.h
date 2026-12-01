@@ -56,23 +56,23 @@ namespace sw
 
     private:
         PROPERTY( Category = "Movement", DisplayName = "Jump Button", Tooltip = "Intent button that jumps when triggered (empty: no jump)" )
-        hashed_string _jumpButton;
+        hashed_string _jumpButton{};
         PROPERTY( Category = "Movement", DisplayName = "Walk Speed", Min = 0.0, Units = "m/s" )
-        float32 _walkSpeed;
+        float32 _walkSpeed{ 5.0f };
         PROPERTY( Category = "Movement", DisplayName = "Acceleration", Min = 0.0, Tooltip = "How fast the speed rises toward the intent", Units = "m/s2" )
-        float32 _acceleration;
+        float32 _acceleration{ 40.0f };
         PROPERTY( Category = "Movement", DisplayName = "Deceleration", Min = 0.0, Tooltip = "How fast the speed falls when the intent stops", Units = "m/s2" )
-        float32 _deceleration;
+        float32 _deceleration{ 50.0f };
         PROPERTY( Category = "Movement", DisplayName = "Jump Speed", Min = 0.0, Units = "m/s" )
-        float32 _jumpSpeed;
+        float32 _jumpSpeed{ 7.0f };
         PROPERTY( Category = "Movement", DisplayName = "Climb Release Time", Min = 0.0, Tooltip = "Time after a jump off before it can grab a climb zone again" )
-        Duration _climbReleaseSeconds;
+        Duration _climbReleaseSeconds{ Duration::fromSeconds( 0.3 ) };
         PROPERTY( RuntimeState, Category = "Movement", DisplayName = "Velocity", Tooltip = "Runtime: horizontal velocity" )
-        float32 _velocity; ///< 지금 수평 속도
+        float32 _velocity{ 0.0f }; ///< 지금 수평 속도
         PROPERTY( RuntimeState, Category = "Movement", DisplayName = "Climb Release Left", Tooltip = "Runtime" )
-        float32 _climbReleaseLeft;
+        float32 _climbReleaseLeft{ 0.0f };
         PROPERTY( RuntimeState, Category = "Movement", DisplayName = "Climbing", Tooltip = "Runtime" )
-        bool _bClimbing;
+        bool _bClimbing{ false };
 
         SW_TRANSIENT optional<int32> _jumpIndex;
     };

@@ -13,8 +13,7 @@
 namespace sw
 {
     ArenaDeathSquashComponent::ArenaDeathSquashComponent()
-        : _minSquashRatio{ 0.05f }
-        , _spawnScale{}
+        : _spawnScale{}
     {
         setCanEverTick( true );
     }

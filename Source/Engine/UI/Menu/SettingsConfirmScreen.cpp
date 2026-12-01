@@ -9,7 +9,6 @@ namespace sw
 {
     SettingsConfirmViewModel::SettingsConfirmViewModel()
         : UIViewModel{}
-        , _secondsLeft{ 0.0f }
     {
     }
 

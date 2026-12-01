@@ -92,7 +92,6 @@ namespace sw
 {
     TerrainColliderComponent::TerrainColliderComponent()
         : PhysicsComponent{ PhysicsComponentPhase::Body }
-        , _material{}
         , _listBody{}
         , _listBuiltGeneration{}
         , _listTriangleCount{}

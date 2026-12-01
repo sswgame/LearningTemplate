@@ -6,7 +6,6 @@ namespace sw
 {
     UIStatusViewModel::UIStatusViewModel()
         : UIViewModel{}
-        , _status{}
     {
     }
 

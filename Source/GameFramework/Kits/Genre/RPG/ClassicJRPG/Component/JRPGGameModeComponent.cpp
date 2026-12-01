@@ -25,31 +25,7 @@ namespace sw
     } // namespace
 
     JRPGGameModeComponent::JRPGGameModeComponent()
-        : _listHero{}
-        , _area{}
-        , _listBoss{}
-        , _startPosition{ 0.0f, 0.0f }
-        , _goalPosition{ 12.0f, 0.0f }
-        , _restPosition{ 0.0f, 2.0f }
-        , _trailMin{ -2.0f, -3.0f }
-        , _trailMax{ 14.0f, 3.0f }
-        , _useRadius{ 1.0f }
-        , _moveSpeed{ 4.0f }
-        , _bodyRadius{ 0.3f }
-        , _stepLength{ 1.0f }
-        , _battleSettings{}
-        , _listTimingWindow{}
-        , _timingTargetSeconds{ Duration::fromMilliseconds( 400 ) }
-        , _timingDurationSeconds{ Duration::fromMilliseconds( 700 ) }
-        , _seed{ 7 }
-        , _startGold{ 0 }
-        , _innPrice{ 4 }
-        , _revivePrice{ 10 }
-        , _listStartItem{}
-        , _bagSlotCount{ 8 }
-        , _restClass{}
-        , _classChangeLevel{ JRPGParty::kClassChangeMinLevel }
-        , _pCatalog{}
+        : _pCatalog{}
         , _pItemCatalog{}
         , _bag{}
         , _judge{}
@@ -59,18 +35,7 @@ namespace sw
         , _battle{}
         , _listBattleEvent{}
         , _listPartyEvent{}
-        , _playerPosition{ 0.0f, 0.0f }
         , _commandMove{ 0.0f, 0.0f }
-        , _strideProgress{ 0.0f }
-        , _commandMember{ 0 }
-        , _battleCount{ 0 }
-        , _listTimingOffset{}
-        , _listTimingPressed{}
-        , _timingElapsed{ 0.0f }
-        , _timingStep{ 0 }
-        , _timedCount{ 0 }
-        , _classChangeCount{ 0 }
-        , _phase{ JRPGGamePhase::Explore }
         , _bBossBattle{ SW_FALSE }
     {
     }

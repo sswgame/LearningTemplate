@@ -352,9 +352,9 @@ namespace sw
     private:
         Subscription _collisionSubscription; ///< 막는 접촉 시작 구독(`handleCollisionBegin`)
         PROPERTY( Category = "Fracture", DisplayName = "Profile", Tooltip = "Destruction profile (*.destruction.xml); empty uses the engine default" )
-        AssetRef<DestructionProfile> _profilePath;
+        AssetRef<DestructionProfile> _profilePath{};
         PROPERTY( Category = "Fracture", DisplayName = "Interior Material", Tooltip = "Material of the cut faces; empty uses the outer one" )
-        AssetRef<Material> _interiorMaterialPath;
+        AssetRef<Material> _interiorMaterialPath{};
         PROPERTY( DefaultName, Category = "Fracture", DisplayName = "Static Layer", Tooltip = "Physics layer of pieces still attached to the anchors", NameSource = CollisionProfile )
         hashed_string _staticLayer{ "Static" };
         PROPERTY( DefaultName, Category = "Fracture", DisplayName = "Chunk Layer", Tooltip = "Physics layer of falling chunks that keep collision", NameSource = CollisionProfile )
@@ -362,15 +362,15 @@ namespace sw
         PROPERTY( DefaultName, Category = "Fracture", DisplayName = "Debris Layer", Tooltip = "Physics layer of small debris", NameSource = CollisionProfile )
         hashed_string _debrisLayer{ "Debris" };
         PROPERTY( Category = "Fracture", DisplayName = "Anchor Volumes", Tooltip = "Object-space boxes; pieces whose centre is inside are anchored" )
-        vector<FractureAnchorVolume> _listAnchorVolume;
+        vector<FractureAnchorVolume> _listAnchorVolume{};
         PROPERTY( Category = "Fracture", DisplayName = "Seed", Tooltip = "Scatter seed (send it with the damage events to sync)" )
-        uint32 _seed;
+        uint32 _seed{ 1 };
         PROPERTY( Category = "Fracture", DisplayName = "Anchor Tolerance", Min = 0.0, Tooltip = "Bottom mode: distance above the lowest face that still counts", Units = m )
-        float32 _anchorTolerance;
+        float32 _anchorTolerance{ 0.05f };
         PROPERTY( Category = "Fracture", DisplayName = "Anchor Mode", Tooltip = "Which pieces hold the rest up" )
-        FractureAnchorMode _anchorMode;
+        FractureAnchorMode _anchorMode{ FractureAnchorMode::None };
         PROPERTY( Category = "Fracture", DisplayName = "Authority", Tooltip = "Physics impacts create damage events (turn off on network clients)" )
-        bool _bAuthority;
+        bool _bAuthority{ true };
 
         shared_ptr<const FractureAsset> _asset;
         SW_TRANSIENT unique_ptr<IFracturePhysics> _physics;

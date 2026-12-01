@@ -291,6 +291,6 @@ namespace sw
         SW_CODEC_STATE MatchState                        _match;
         SW_CODEC_STATE FixedStepTimer                    _timer;
         PROPERTY( RuntimeState, Min = 0 )
-        float32 _time;
+        float32 _time{ 0.0f };
     };
 } // namespace sw

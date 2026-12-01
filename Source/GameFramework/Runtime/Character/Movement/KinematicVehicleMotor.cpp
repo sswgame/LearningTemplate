@@ -61,16 +61,7 @@ namespace sw
         , _timer{ constant::time::kDefaultFixedStepSeconds, 0.25f }
         , _pGround{ nullptr }
         , _pRail{ nullptr }
-        , _position{}
-        , _velocity{}
-        , _yaw{ 0.0f }
-        , _driftCharge{ 0.0f }
         , _boost{}
-        , _nitroGauge{ 0.0f }
-        , _railDistance{ 0.0f }
-        , _nitroCount{ 0 }
-        , _driftDirection{ 0 }
-        , _bAirborne{ SW_FALSE }
         , _bBoostQueued{ SW_FALSE }
         , _bJumpQueued{ SW_FALSE }
         , _reserved{ 0 }

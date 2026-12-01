@@ -8,11 +8,6 @@
 
 namespace sw
 {
-    NPCScheduleComponent::NPCScheduleComponent()
-        : _npcID{}
-    {
-    }
-
     optional<int32> NPCScheduleComponent::findNPCIndex( const ScheduleSimulation& schedule, const GameObject& object )
     {
         const NPCScheduleComponent* const pNPC = object.getComponent<NPCScheduleComponent>();

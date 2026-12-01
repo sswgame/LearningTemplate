@@ -63,19 +63,8 @@ namespace sw
     }
 
     DecalComponent::DecalComponent()
-        : _albedoTexture{}
-        , _normalTexture{}
-        , _color{ 1.0f, 1.0f, 1.0f, 1.0f }
-        , _roughness{ DecalComponentInternal::kDefaultRoughness }
-        , _metallic{ 0.0f }
-        , _normalStrength{ 1.0f }
+        : _roughness{ DecalComponentInternal::kDefaultRoughness }
         , _fadeStartCosine{ DecalComponentInternal::kDefaultFadeStartCosine }
-        , _sortOrder{ 0 }
-        , _channels{ DecalChannels::All }
-        , _renderLayerMask{ 1u }
-        , _lifetimeSeconds{}
-        , _fadeOutSeconds{}
-        , _rainWashPerSecond{ 0.0f }
         , _ageSeconds{ 0.0f }
         , _washedRatio{ 0.0f }
     {

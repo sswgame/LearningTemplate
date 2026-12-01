@@ -56,26 +56,7 @@ namespace sw
 namespace sw
 {
     WeaponDef::WeaponDef()
-        : _id{}
-        , _ammoID{}
-        , _itemID{}
-        , _projectileID{}
-        , _accepts{}
-        , _name{}
-        , _fireSound{}
-        , _reloadSound{}
-        , _emptySound{}
-        , _fireIntervalSeconds{ Duration::fromSeconds( 0.1 ) }
-        , _reloadTimeSeconds{ Duration::fromSeconds( 1.8 ) }
-        , _minSpread{ Radians::fromDegrees( 0.5f ) }
-        , _maxSpread{ Radians::fromDegrees( 4.0f ) }
-        , _spreadPerShot{ Radians::fromDegrees( 0.6f ) }
-        , _spreadRecovery{ Radians::fromDegrees( 6.0f ) }
-        , _recoilPitch{ Radians::fromDegrees( 0.6f ) }
-        , _magazineSize{ 30 }
-        , _maxReserveAmmo{ 180 }
-        , _pelletCount{ 1 }
-        , _bAutomatic{ SW_TRUE }
+        : _bAutomatic{ SW_TRUE }
         , _bTwoHanded{ SW_FALSE }
         , _acceptsExpr{}
         , _listModifier{}
@@ -165,8 +146,6 @@ namespace sw
         , _cooldown{}
         , _reload{}
         , _currentSpread{}
-        , _magazineAmmo{ 0 }
-        , _reserveAmmo{ 0 }
         , _bFireSound{ SW_FALSE }
         , _bReloadSound{ SW_FALSE }
         , _bEmptySound{ SW_FALSE }

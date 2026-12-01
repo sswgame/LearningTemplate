@@ -55,14 +55,14 @@ namespace sw
 
     private:
         PROPERTY( DisplayName = "Background" )
-        UIBrush _background;
+        UIBrush _background{};
         PROPERTY( DisplayName = "Content Padding", Tooltip = "Left, top, right, bottom", Meta = "Units=ui" )
-        float4 _contentPadding;
+        float4 _contentPadding{};
         PROPERTY( DisplayName = "Shadow Color" )
-        float4 _shadowColor;
+        float4 _shadowColor{};
         PROPERTY( DisplayName = "Shadow Offset", Meta = "Units=ui" )
-        float2 _shadowOffset;
+        float2 _shadowOffset{};
         PROPERTY( DisplayName = "Shadow Blur", Min = 0.0, Meta = "Units=ui" )
-        float32 _shadowBlur;
+        float32 _shadowBlur{ 0.0f };
     };
 } // namespace sw

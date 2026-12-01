@@ -301,9 +301,7 @@ namespace sw
     }
 
     MonsterStorage::MonsterStorage()
-        : _listParty{}
-        , _listBox{}
-        , _pCatalog{ nullptr }
+        : _pCatalog{ nullptr }
         , _boxCapacity{ 30 }
     {
     }

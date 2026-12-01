@@ -362,15 +362,15 @@ namespace sw
 
     private:
         PROPERTY( Category = "Game Mode", DisplayName = "Auto Play", Tooltip = "The game drives itself (the game's -gv_<game>AutoPlay=1 also turns it on)" )
-        bool _bAutoPlay;
+        bool _bAutoPlay{ false };
 
         PROPERTY( Category = "Game Mode", DisplayName = "Tick After",
                   Tooltip = "Run this game mode's rules after the game mode on that object (cross-object order; same-object order is the component order)" )
-        GameObjectHandle _tickAfter;
+        GameObjectHandle _tickAfter{};
 
         PROPERTY( Category = "Game Mode", DisplayName = "Player State",
                   Tooltip = "Object that holds the player's wallet, inventory, reputation and quest log (the player controller object); game modes that open one of them do not start without it" )
-        GameObjectHandle _playerState;
+        GameObjectHandle _playerState{};
 
         SW_TRANSIENT vector<GameObjectHandle> _listSpawned;
         SW_TRANSIENT vector<PrefabPool> _listPool;                      ///< 풀 정책으로 꺼낸 프리팹의 풀(경로마다 하나). 꺼낸 것은 `_listSpawned` 밖이라 `despawnViews` 가 풀째 지운다

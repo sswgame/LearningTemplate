@@ -28,7 +28,6 @@ namespace sw
         , _inventory{}
         , _restore{}
         , _itemReceiverPort{}
-        , _openSlotCount{ 0 }
         , _slotCount{ 0 }
     {
         setCanEverTick( build::kShipping == false );

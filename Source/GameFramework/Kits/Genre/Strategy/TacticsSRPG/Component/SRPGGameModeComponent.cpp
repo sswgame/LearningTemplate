@@ -25,17 +25,7 @@ namespace sw
     } // namespace
 
     SRPGGameModeComponent::SRPGGameModeComponent()
-        : _width{ 6 }
-        , _height{ 3 }
-        , _defaultTerrain{}
-        , _seed{ 7 }
-        , _listPlayerUnit{}
-        , _listPlayerCell{}
-        , _listEnemyUnit{}
-        , _listEnemyCell{}
-        , _pilot{}
-        , _aiSettings{}
-        , _pCatalog{}
+        : _pCatalog{}
         , _field{}
         , _ai{}
         , _eventLease{}

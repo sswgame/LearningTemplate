@@ -110,37 +110,37 @@ namespace sw
 
     private:
         PROPERTY( Category = "Match", DisplayName = "Rules", Tooltip = "Match rules (seconds, meters)" )
-        MechArenaSettings _rules;
+        MechArenaSettings _rules{};
         PROPERTY( Category = "Match", DisplayName = "Move Data", Tooltip = "Move catalog of the melee weapon slots (required)" )
-        AssetRef<MoveCatalog> _moveDataPath;
+        AssetRef<MoveCatalog> _moveDataPath{};
         PROPERTY( Category = "Player", DisplayName = "Player Deck", Tooltip = "Mech ids (catalog) the player can fly, the first one launches" )
-        vector<CatalogKey<MechDef>> _listPlayerMech;
+        vector<CatalogKey<MechDef>> _listPlayerMech{};
         PROPERTY( Category = "Player", DisplayName = "Player Skills", Tooltip = "Skill ids (catalog) the player equips" )
-        vector<CatalogKey<MechSkillDef>> _listPlayerSkill;
+        vector<CatalogKey<MechSkillDef>> _listPlayerSkill{};
         PROPERTY( Category = "Player", DisplayName = "Player Spawn", Units = m )
-        float3 _playerSpawn;
+        float3 _playerSpawn{ 0.0f, 0.0f, 0.0f };
         PROPERTY( Category = "Teams", DisplayName = "Ally Mechs", Tooltip = "Mech ids (catalog) of the computer pilots on the player's team, one per position" )
-        vector<CatalogKey<MechDef>> _listAllyMech;
+        vector<CatalogKey<MechDef>> _listAllyMech{};
         PROPERTY( Category = "Teams", DisplayName = "Ally Spawns", Units = m )
-        vector<float3> _listAllySpawn;
+        vector<float3> _listAllySpawn{};
         PROPERTY( Category = "Teams", DisplayName = "Enemy Mechs", Tooltip = "Mech ids (catalog) of the enemy pilots, one per position" )
-        vector<CatalogKey<MechDef>> _listEnemyMech;
+        vector<CatalogKey<MechDef>> _listEnemyMech{};
         PROPERTY( Category = "Teams", DisplayName = "Enemy Spawns", Units = m )
-        vector<float3> _listEnemySpawn;
+        vector<float3> _listEnemySpawn{};
         PROPERTY( Category = "Computer", DisplayName = "Think Interval", Tooltip = "Seconds between two decisions of a computer pilot", Min = 0.05 )
-        Duration _botThinkSeconds;
+        Duration _botThinkSeconds{ Duration::fromMilliseconds( 600 ) };
         PROPERTY( Category = "Computer", DisplayName = "Keep Distance", Tooltip = "A computer pilot walks in until this close, then circles", Min = 0.1, Units = m )
-        float32 _botKeepDistance;
+        float32 _botKeepDistance{ 12.0f };
         PROPERTY( Category = "Computer", DisplayName = "Fire Range", Min = 0.1, Units = m )
-        float32 _botFireRange;
+        float32 _botFireRange{ 30.0f };
         PROPERTY( Category = "Computer", DisplayName = "Melee Range", Min = 0.1, Units = m )
-        float32 _botMeleeRange;
+        float32 _botMeleeRange{ 4.0f };
         PROPERTY( Category = "Computer", DisplayName = "Dash Chance", Tooltip = "Chance to dash at a decision", Min = 0.0, Max = 1.0 )
-        float32 _botDashChance;
+        float32 _botDashChance{ 0.25f };
         PROPERTY( Category = "Computer", DisplayName = "Special Chance", Tooltip = "Chance to use the special weapon at a decision", Min = 0.0, Max = 1.0 )
-        float32 _botSpecialChance;
+        float32 _botSpecialChance{ 0.3f };
         PROPERTY( Category = "Result", DisplayName = "Victory Money", Tooltip = "Result value 'money' reported on victory", Min = 0 )
-        int32 _victoryMoney;
+        int32 _victoryMoney{ 50 };
         PROPERTY( Required, Category = "Sound", DisplayName = "MechArenaEventKind Sounds", Tooltip = "Sound event per MechArenaEventKind; an empty value is silent (every key must be written)" )
         EnumArray<MechArenaEventKind, hashed_string> _arrEventSound;
         PROPERTY( Required, Category = "Sound", DisplayName = "Won Sound" )

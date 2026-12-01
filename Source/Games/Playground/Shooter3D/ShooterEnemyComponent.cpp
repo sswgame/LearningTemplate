@@ -46,22 +46,7 @@ namespace sw
 namespace sw
 {
     ShooterEnemyComponent::ShooterEnemyComponent()
-        : _gameMode{}
-        , _radius{ 0.45f }
-        , _height{ 2.0f }
-        , _reach{ 1.7f }
-        , _stopFraction{ 0.85f }
-        , _damage{ 9.0f }
-        , _attackIntervalSeconds{ Duration::fromMilliseconds( 1500 ) }
-        , _attackHitEvent{}
-        , _attackLengthSeconds{ Duration::fromSeconds( 1 ) }
-        , _riseSeconds{ Duration::fromMilliseconds( 1600 ) }
-        , _staggerSeconds{ Duration::fromMilliseconds( 400 ) }
-        , _corpseSeconds{ Duration::fromSeconds( 3 ) }
-        , _runSpeed{ 3.2f }
-        , _turnRate{ 6.0f }
-        , _walkClipSpeed{ 0.3f }
-        , _position{ 0.0f, 0.0f, 0.0f }
+        : _position{ 0.0f, 0.0f, 0.0f }
         , _yaw{ 0.0f }
         , _replicaVelocity{ 0.0f, 0.0f, 0.0f }
         , _healthMachine{}

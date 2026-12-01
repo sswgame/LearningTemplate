@@ -13,7 +13,6 @@ namespace sw
 {
     HLODMeshComponent::HLODMeshComponent()
         : InstancedMeshComponent{}
-        , _listPart{}
         , _listPartLoad{}
     {
     }

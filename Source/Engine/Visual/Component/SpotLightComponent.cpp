@@ -35,8 +35,6 @@ namespace sw
         , _radius{ SpotLightComponentInternal::kDefaultRadius }
         , _innerConeAngle{ Radians::fromRadians( SpotLightComponentInternal::kDefaultInnerCone ) }
         , _outerConeAngle{ Radians::fromRadians( SpotLightComponentInternal::kDefaultOuterCone ) }
-        , _shadowSettings{}
-        , _cookieTexturePath{}
         , _bCastShadow{ SW_FALSE }
         , _reservedSpotLight{ 0 }
     {

@@ -66,11 +66,11 @@ namespace sw
 
     private:
         PROPERTY( Required, Category = "Reaction", DisplayName = "Attribute", Tooltip = "Ability attribute read as the sink depth" )
-        hashed_string _attribute;
+        hashed_string _attribute{};
         PROPERTY( Category = "Reaction", DisplayName = "Scale", Min = 0.0, Units = m, Tooltip = "Metres lowered per attribute unit" )
-        float32 _scale;
+        float32 _scale{ 1.0f };
         PROPERTY( Category = "Reaction", DisplayName = "Capsule Step", Min = 0.01, Units = m, Tooltip = "The character capsule shortens by the sink depth in steps of this size (hits follow the sunk body)" )
-        float32 _capsuleStep;
+        float32 _capsuleStep{ 0.1f };
 
         SW_TRANSIENT vector<SunkVisual> _listVisual;
         SW_TRANSIENT float32            _appliedDepth;

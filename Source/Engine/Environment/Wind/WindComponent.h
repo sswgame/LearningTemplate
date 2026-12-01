@@ -78,7 +78,7 @@ namespace sw
 
     private:
         PROPERTY( Category = "Wind", DisplayName = "Direction", Tooltip = "Blowing towards, from +x towards +z" )
-        Radians _direction;
+        Radians _direction{ Radians::fromRadians( 0.6f ) };
         PROPERTY( Category = "Wind", DisplayName = "Wind", Tooltip = "Sway, gust and wind speed values" )
         WindSettings _settings;
 

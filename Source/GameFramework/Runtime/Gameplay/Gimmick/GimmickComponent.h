@@ -215,20 +215,20 @@ namespace sw
 
     private:
         PROPERTY( Category = "Circuit", DisplayName = "Nodes" )
-        vector<GimmickNodeDesc> _listNode;
+        vector<GimmickNodeDesc> _listNode{};
         PROPERTY( Category = "Circuit", DisplayName = "Node Targets", Tooltip = "Object each node reads or drives, by node index; empty is this object" )
-        vector<GameObjectHandle> _listNodeTarget;
+        vector<GameObjectHandle> _listNodeTarget{};
         PROPERTY( Category = "Circuit", DisplayName = "Wires" )
-        vector<GimmickWireDesc> _listWire;
+        vector<GimmickWireDesc> _listWire{};
         /** @brief 기믹 그래프 창의 주석 상자입니다(회로는 읽지 않는다 — `GraphCommentBox`). */
         PROPERTY( Category = "Circuit", HideInInspector, Tooltip = "Comment boxes of the gimmick graph editor; the circuit does not read them" )
-        vector<GraphCommentBox> _listComment;
+        vector<GraphCommentBox> _listComment{};
         PROPERTY( RuntimeState, Category = "Circuit", DisplayName = "Rest Poses", Tooltip = "Actuator rest poses captured at first play (runtime)" )
-        vector<GimmickRestPose> _listRestPose;
+        vector<GimmickRestPose> _listRestPose{};
         PROPERTY( RuntimeState, HideInInspector )
-        GimmickState _state;
+        GimmickState _state{};
         PROPERTY( Category = "Circuit", DisplayName = "Step Time", Min = 0.001, Tooltip = "Fixed simulation step", Units = s )
-        float32 _stepTime;
+        float32 _stepTime{ constant::time::kDefaultFixedStepSeconds };
 
         SW_TRANSIENT Gimmick _circuit;
         SW_TRANSIENT vector<Binding> _listBinding;

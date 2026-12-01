@@ -20,20 +20,9 @@
 namespace sw
 {
     SpriteComponent::SpriteComponent()
-        : _textureName{}
-        , _normalMapName{}
-        , _appliedTexture{}
+        : _appliedTexture{}
         , _appliedNormalMap{}
-        , _clipPath{}
-        , _spriteLibraryPath{}
-        , _clipFrame{ 0 }
-        , _uvRect{ 0.0f, 0.0f, 1.0f, 1.0f }
-        , _tint{ 1.0f, 1.0f, 1.0f, 1.0f }
-        , _drawMode{ SpriteDrawMode::Simple }
-        , _size{ 1.0f, 1.0f }
-        , _sliceBorder{ 0.0f, 0.0f, 0.0f, 0.0f }
         , _bSliceMeshApplied{ SW_FALSE }
-        , _orderInLayer{ 0 }
         , _clip{}
         , _loadedClipPath{}
         , _library{}

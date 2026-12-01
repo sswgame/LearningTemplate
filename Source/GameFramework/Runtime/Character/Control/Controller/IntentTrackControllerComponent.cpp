@@ -12,10 +12,7 @@
 namespace sw
 {
     IntentTrackControllerComponent::IntentTrackControllerComponent()
-        : _trackFile{}
-        , _trackName{}
-        , _bReleaseWhenDone{ false }
-        , _listIntent{}
+        : _listIntent{}
         , _returnController{}
         , _cursor{ 0 }
         , _bReturnPending{ false }

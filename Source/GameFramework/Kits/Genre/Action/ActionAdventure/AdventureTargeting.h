@@ -107,11 +107,11 @@ namespace sw
         SW_TRANSIENT AdventureTargetingSettings _settings;
         SW_CODEC_STATE LockOnSelector           _selector;
         PROPERTY( RuntimeState )
-        float3                   _targetPosition;
+        float3                   _targetPosition{};
         SW_CODEC_STATE Countdown _evade;
         SW_CODEC_STATE Countdown _invulnerable;
         PROPERTY( RuntimeState )
-        AdventureTargetingState _state;
+        AdventureTargetingState _state{ AdventureTargetingState::Free };
         PROPERTY( RuntimeState, Min = 0, Max = 1 )
         uint8 _bHeld;
     };

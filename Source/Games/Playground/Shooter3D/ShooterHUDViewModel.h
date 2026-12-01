@@ -54,20 +54,20 @@ namespace sw
 
     private:
         PROPERTY( DisplayName = "Health" )
-        int32 _health;
+        int32 _health{ 0 };
         PROPERTY( DisplayName = "Health Ratio", Min = 0.0, Max = 1.0, Units = ratio )
-        float32 _healthRatio;
+        float32 _healthRatio{ 0.0f };
         PROPERTY( DisplayName = "Magazine Ammo" )
-        int32 _magazineAmmo;
+        int32 _magazineAmmo{ 0 };
         PROPERTY( DisplayName = "Reserve Ammo" )
-        int32 _reserveAmmo;
+        int32 _reserveAmmo{ 0 };
         PROPERTY( DisplayName = "Weapon Name", Tooltip = "Localization key (the source text when the table has no entry)" )
-        string _weaponName;
+        string _weaponName{};
         PROPERTY( DisplayName = "Item Name", Tooltip = "Localization key of the held item (the source text when the table has no entry)" )
-        string _itemName;
+        string _itemName{};
         PROPERTY( DisplayName = "Crosshair Visibility" )
-        WidgetVisibility _crosshairVisibility;
+        WidgetVisibility _crosshairVisibility{ WidgetVisibility::Collapsed };
         PROPERTY( DisplayName = "Hit Marker Visibility" )
-        WidgetVisibility _hitMarkerVisibility;
+        WidgetVisibility _hitMarkerVisibility{ WidgetVisibility::Collapsed };
     };
 } // namespace sw

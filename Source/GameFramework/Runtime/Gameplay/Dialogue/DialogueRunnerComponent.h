@@ -86,12 +86,12 @@ namespace sw
         SW_REGISTERED_COMPONENT( DialogueRunnerComponent );
 
         PROPERTY( Category = "Dialogue", DisplayName = "Graph", Tooltip = "Dialogue graph asset" )
-        AssetRef<DialogueGraphAsset> _graphPath;
+        AssetRef<DialogueGraphAsset> _graphPath{};
         PROPERTY( Category = "Dialogue", DisplayName = "Post Subtitles", Tooltip = "Also show each line as a subtitle (leave off when a dialogue UI already shows the text)" )
-        bool _bPostSubtitles;
+        bool _bPostSubtitles{ false };
         /** @brief 그래프의 화자 id 마다 이 씬의 오브젝트입니다. 같은 그래프를 다른 씬 · 다른 캐릭터에 다시 쓴다. */
         PROPERTY( Category = "Dialogue", DisplayName = "Speakers", Tooltip = "Scene object for each speaker id of the graph" )
-        vector<DialogueSpeakerSlot> _listSpeakerSlot;
+        vector<DialogueSpeakerSlot> _listSpeakerSlot{};
 
         static constexpr int32 kMaxChainedNodes = 64; ///< 사람을 기다리지 않고 한 번에 지나가는 노드 수의 상한
 

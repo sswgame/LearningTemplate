@@ -44,12 +44,12 @@ namespace sw
 
     private:
         PROPERTY( DisplayName = "Ride Status", Tooltip = "One line about the ride: on foot, or the horse, its gait and speed" )
-        string _rideStatus;
+        string _rideStatus{};
         PROPERTY( DisplayName = "Outlaw Status", Tooltip = "One line about honor, the law, pelts, money and hunger; empty while nothing happened" )
-        string _outlawStatus;
+        string _outlawStatus{};
         PROPERTY( DisplayName = "Stamina" )
-        int32 _stamina;
+        int32 _stamina{ 0 };
         PROPERTY( DisplayName = "Stamina Ratio", Min = 0.0, Max = 1.0, Units = ratio )
-        float32 _staminaRatio;
+        float32 _staminaRatio{ 0.0f };
     };
 } // namespace sw

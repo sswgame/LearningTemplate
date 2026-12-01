@@ -29,11 +29,8 @@ namespace sw
         : _pCatalog{ nullptr }
         , _healthMachine{}
         , _stamina{}
-        , _time{ 0.0f }
         , _parryPressTime{ MetroidvaniaDuelistInternal::kNeverPressed }
         , _riposteWindow{}
-        , _damageTakenScale{ 1.0f }
-        , _bGuarding{ SW_FALSE }
     {
     }
 

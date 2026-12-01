@@ -102,15 +102,8 @@ namespace sw
 {
     ScavengerFacility::ScavengerFacility()
         : _graph{}
-        , _listGroundScrap{}
-        , _listUnlockedFlag{}
-        , _layoutMoonID{}
         , _pFlags{ nullptr }
         , _pCatalog{ nullptr }
-        , _layoutSeed{ 0u }
-        , _nextUid{ 1u }
-        , _roomCount{ 0 }
-        , _lockedDoorCount{ 0 }
     {
     }
 

@@ -474,15 +474,15 @@ namespace sw
 
     private:
         PROPERTY( Category = "Appearance", DisplayName = "Preset", Tooltip = "CharacterAppearance preset id (data/appearance/presets.xml)" )
-        CatalogKey<CharacterAppearanceDef> _presetID;
+        CatalogKey<CharacterAppearanceDef> _presetID{};
         PROPERTY( Category = "Appearance", DisplayName = "Seed", Tooltip = "Seed for the preset's random choices (lists, ranges, colour lists)" )
-        int32 _seed;
+        int32 _seed{ 0 };
         PROPERTY( Category = "Appearance", DisplayName = "Surface Channels",
                   Tooltip = "Surface channel table (*.surfacechannels.xml): wetness, dirt, blood, tears... Empty keeps the body surface state off" )
-        AssetRef<SurfaceChannelTable> _surfaceChannelsPath;
+        AssetRef<SurfaceChannelTable> _surfaceChannelsPath{};
         PROPERTY( Category = "Appearance", DisplayName = "Skin Bake Resolution", Min = 16, Max = 4096,
                   Tooltip = "Side (px) of the per-character skin layer bake (makeup, tattoos, smear) the body material reads instead of its albedo map" )
-        uint32 _skinBakeResolution;
+        uint32 _skinBakeResolution{ 512 };
         PROPERTY( Category = "Appearance", DisplayName = "Merge Parts",
                   Tooltip = "Merge the body and the skinned parts that follow it into one sectioned mesh: one skinning unit and one pose, each part still drawn with its own material" )
         uint8                  _bMergeParts      : 1;

@@ -10,11 +10,7 @@
 namespace sw
 {
     SplineComponent::SplineComponent()
-        : _listControlPoint{}
-        , _samplesPerSegment{ 16 }
-        , _type{ SplineKind::CatmullRom }
-        , _bClosed{ false }
-        , _localPath{}
+        : _localPath{}
         , _worldPath{}
         , _pathRevision{ 0 }
     {

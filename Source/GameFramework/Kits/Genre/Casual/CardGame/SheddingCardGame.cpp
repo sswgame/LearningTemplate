@@ -69,14 +69,6 @@ namespace sw
         , _settings{}
         , _random{}
         , _shuffleKey{}
-        , _dealID{ 0 }
-        , _shuffleCount{ 0 }
-        , _currentPlayer{ 0 }
-        , _direction{ 1 }
-        , _pendingDraw{ 0 }
-        , _lastCardTarget{ constant::invalid_index::kInt32 }
-        , _winner{ constant::invalid_index::kInt32 }
-        , _color{ SheddingCardColor::Red }
     {
     }
 

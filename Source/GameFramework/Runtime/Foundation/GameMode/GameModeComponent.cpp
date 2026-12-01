@@ -40,10 +40,7 @@ namespace sw
 namespace sw
 {
     GameModeComponent::GameModeComponent()
-        : _bAutoPlay{ false }
-        , _tickAfter{}
-        , _playerState{}
-        , _listSpawned{}
+        : _listSpawned{}
         , _listPool{}
         , _listFollowedAsset{}
         , _pendingStateBytes{}

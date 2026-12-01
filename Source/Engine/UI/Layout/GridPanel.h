@@ -84,11 +84,11 @@ namespace sw
     private:
         friend struct GridPanelTestAccess; ///< 테스트만 안을 본다 — 배포 공개 API 에 진단 조회를 두지 않는다
         PROPERTY( DisplayName = "Columns" )
-        vector<UIGridTrack> _listColumn;
+        vector<UIGridTrack> _listColumn{};
         PROPERTY( DisplayName = "Rows" )
-        vector<UIGridTrack> _listRow;
+        vector<UIGridTrack> _listRow{};
         PROPERTY( DisplayName = "Cell Spacing", Meta = "Units=ui" )
-        float2 _cellSpacing;
+        float2 _cellSpacing{};
 
         vector<float32> _listArrangedColumnSize; ///< 마지막 arrange 의 열 너비입니다.
         vector<float32> _listArrangedRowSize;    ///< 마지막 arrange 의 행 높이입니다.

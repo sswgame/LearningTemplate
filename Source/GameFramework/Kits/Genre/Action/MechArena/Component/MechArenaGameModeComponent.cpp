@@ -45,23 +45,7 @@ namespace sw
     } // namespace
 
     MechArenaGameModeComponent::MechArenaGameModeComponent()
-        : _rules{}
-        , _moveDataPath{}
-        , _listPlayerMech{}
-        , _listPlayerSkill{}
-        , _playerSpawn{ 0.0f, 0.0f, 0.0f }
-        , _listAllyMech{}
-        , _listAllySpawn{}
-        , _listEnemyMech{}
-        , _listEnemySpawn{}
-        , _botThinkSeconds{ Duration::fromMilliseconds( 600 ) }
-        , _botKeepDistance{ 12.0f }
-        , _botFireRange{ 30.0f }
-        , _botMeleeRange{ 4.0f }
-        , _botDashChance{ 0.25f }
-        , _botSpecialChance{ 0.3f }
-        , _victoryMoney{ 50 }
-        , _pMechs{}
+        : _pMechs{}
         , _pWeapons{}
         , _pProjectiles{}
         , _pMoves{}

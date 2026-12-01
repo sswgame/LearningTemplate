@@ -96,20 +96,7 @@ namespace sw
     }
 
     TurretComponent::TurretComponent()
-        : _targetTags{}
-        , _range{ 15.0f }
-        , _viewAngle{}
-        , _turnSpeed{ MathUtil::kPi }
-        , _aimTolerance{ Radians::fromDegrees( 5.0f ) }
-        , _fireIntervalSeconds{ Duration::fromMilliseconds( 500 ) }
-        , _damage{ 10.0f }
-        , _projectileSpeed{ 0.0f }
-        , _projectileGravityScale{ 0.0f }
-        , _hitRadius{ 0.6f }
-        , _target{}
-        , _cooldownSteps{ 0 }
-        , _shotCount{ 0 }
-        , _hitCount{ 0 }
+        : _turnSpeed{ MathUtil::kPi }
         , _listCandidate{}
         , _listTagged{}
         , _listShotTarget{}

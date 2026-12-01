@@ -28,7 +28,7 @@ namespace sw
         /** @brief 한 프레임에 셰이더가 보는 구의 수입니다(머티리얼 슬롯 수와 같습니다). */
         static constexpr uint32 kMaxInfluencerCount = 4;
 
-        FoliageInfluencerComponent();
+        FoliageInfluencerComponent()           = default;
         ~FoliageInfluencerComponent() override = default;
 
         float32 getRadius() const { return _radius; }
@@ -42,6 +42,6 @@ namespace sw
 
     private:
         PROPERTY( Category = "Foliage", DisplayName = "Radius", Min = 0.0, Units = m, Meta = "Shape=Sphere" )
-        float32 _radius;
+        float32 _radius{ 1.0f };
     };
 } // namespace sw

@@ -52,11 +52,11 @@ namespace sw
 
     private:
         PROPERTY( Category = "Chunk", DisplayName = "Chunk X", Min = 0 )
-        int32 _chunkX;
+        int32 _chunkX{ 0 };
         PROPERTY( Category = "Chunk", DisplayName = "Chunk Z", Min = 0 )
-        int32 _chunkZ;
+        int32 _chunkZ{ 0 };
         PROPERTY( Required, Category = "Chunk", DisplayName = "Water Mesh", Tooltip = "Component name of the translucent water mesh" )
-        hashed_string _waterMeshName;
+        hashed_string _waterMeshName{};
 
         SW_TRANSIENT VoxelChunkMesh _scratchMesh;
         SW_TRANSIENT uint8          _bRebuildRequested : 1;

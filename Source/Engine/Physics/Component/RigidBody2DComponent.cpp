@@ -37,18 +37,6 @@ namespace sw
 {
     RigidBody2DComponent::RigidBody2DComponent()
         : PhysicsComponent{ PhysicsComponentPhase::Body }
-        , _bodyType{ PhysicsBodyType::Dynamic }
-        , _listShape{ PhysicsShapeDesc2D{} }
-        , _material{}
-        , _hitZone{}
-        , _mass{ 0.0f }
-        , _linearDamping{ 0.0f }
-        , _angularDamping{ 0.0f }
-        , _gravityFactor{ 1.0f }
-        , _bTrigger{ false }
-        , _bContinuous{ false }
-        , _bLockRotation{ false }
-        , _bInterpolate{ true }
         , _pPosePage{ nullptr }
         , _poseSlot{ PhysicsPoseStorageSubsystem::kInvalidSlot }
         , _kinematicStartPosition{}

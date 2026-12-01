@@ -14,8 +14,6 @@
 namespace sw
 {
     WeatherWaveComponent::WeatherWaveComponent()
-        : _weatherValue{}
-        , _stormScale{ 4.0f }
     {
         setCanEverTick( true );
     }

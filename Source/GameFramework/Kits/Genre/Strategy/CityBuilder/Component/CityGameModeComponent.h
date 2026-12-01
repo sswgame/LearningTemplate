@@ -65,27 +65,27 @@ namespace sw
 
     private:
         PROPERTY( Category = "World", DisplayName = "Land Size", Tooltip = "Cells on one side of the square shared land (1 cell = 1 m); required", Min = 1 )
-        int32 _landSize;
+        int32 _landSize{ 0 };
         PROPERTY( Category = "World", DisplayName = "Seconds Per Day", Tooltip = "Real seconds in one day of the shared clock (one city month) at normal speed; required", Min = 1, Units = s )
-        Duration _dayLengthSeconds;
+        Duration _dayLengthSeconds{};
         PROPERTY( Category = "World", DisplayName = "Start Hour", Tooltip = "Hour of the shared clock when a fresh game opens", Min = 0, Max = 23.99 )
-        float32 _startHour;
+        float32 _startHour{ 0.0f };
         PROPERTY( Required, Category = "Layout", DisplayName = "Landmark Building", Tooltip = "City catalog id of the building laid out on the first tick" )
-        CatalogKey<CityBuildingDef> _landmarkBuilding;
+        CatalogKey<CityBuildingDef> _landmarkBuilding{};
         PROPERTY( Category = "Layout", DisplayName = "Landmark X", Min = 0 )
-        int32 _landmarkX;
+        int32 _landmarkX{ 0 };
         PROPERTY( Category = "Layout", DisplayName = "Landmark Y", Min = 0 )
-        int32 _landmarkY;
+        int32 _landmarkY{ 0 };
         PROPERTY( Category = "Layout", DisplayName = "Road Start X", Min = 0 )
-        int32 _roadFromX;
+        int32 _roadFromX{ 0 };
         PROPERTY( Category = "Layout", DisplayName = "Road Start Y", Min = 0 )
-        int32 _roadFromY;
+        int32 _roadFromY{ 0 };
         PROPERTY( Category = "Layout", DisplayName = "Road End X", Min = 0 )
-        int32 _roadToX;
+        int32 _roadToX{ 0 };
         PROPERTY( Category = "Layout", DisplayName = "Road End Y", Min = 0 )
-        int32 _roadToY;
+        int32 _roadToY{ 0 };
         PROPERTY( Category = "Time", DisplayName = "Fast Time Scale", Tooltip = "Clock speed while fast forward is held (up to the game speed limit)", Min = 1.0 )
-        float32 _fastTimeScale;
+        float32 _fastTimeScale{ 1.0f };
 
         PROPERTY( RuntimeState )
         uint8                  _bLaidOut     : 1;

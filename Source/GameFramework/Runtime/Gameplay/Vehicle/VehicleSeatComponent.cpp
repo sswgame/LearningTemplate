@@ -57,15 +57,7 @@ namespace sw
     }
 
     VehicleSeatComponent::VehicleSeatComponent()
-        : _socketName{}
-        , _riderPoseParameter{}
-        , _seatOffset{ 0.0f, 1.0f, 0.0f }
-        , _exitOffset{ -1.5f, 0.0f, 0.0f }
-        , _enterDistance{ 3.0f }
-        , _bDriverSeat{ true }
-        , _rideFeel{}
-        , _occupant{}
-        , _occupantController{}
+        : _occupantController{}
         , _previousVehicleController{}
         , _unloadSubscription{}
         , _riderUnloadSubscription{}

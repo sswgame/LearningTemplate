@@ -76,7 +76,7 @@ namespace sw
         void populateBasePose( SkeletalMeshComponent& skeletalMesh );
 
         PROPERTY( Category = "Retarget", DisplayName = "Profile", Tooltip = "Retarget profile (*.retarget.xml)" )
-        AssetRef<RetargetProfile> _profilePath;
+        AssetRef<RetargetProfile> _profilePath{};
 
         Subscription                    _phaseTaskRegistration; ///< 유닛 단계 작업 등록 구독(놓으면 유닛에서 빠진다)
         SharedAssetRef<RetargetProfile> _pProfile;              ///< 쥔 프로필(경로로 받았으면 공유 캐시의 한 벌)

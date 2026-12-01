@@ -119,33 +119,33 @@ namespace sw
 
     private:
         PROPERTY( Category = "Player", DisplayName = "Reach", Tooltip = "Blocks within this distance can be broken or built on", Min = 0.0, Units = m )
-        float32 _reachDistance;
+        float32 _reachDistance{ 6.0f };
         PROPERTY( Category = "Player", DisplayName = "Place Interval", Tooltip = "Seconds between placements while the button is held", Min = 0.0 )
-        Duration _placeIntervalSeconds;
+        Duration _placeIntervalSeconds{ Duration::fromSeconds( 0.25 ) };
         PROPERTY( Category = "Player", DisplayName = "Start Yaw" )
-        Radians _startYaw;
+        Radians _startYaw{ Radians::fromRadians( 0.6f ) };
         PROPERTY( Category = "Player", DisplayName = "Start Pitch" )
-        Radians _startPitch;
+        Radians _startPitch{ Radians::fromRadians( -0.2f ) };
         PROPERTY( Required, Category = "Player", DisplayName = "Body", Tooltip = "Size and movement of the body; every value is required" )
-        VoxelBodySettings _bodySettings;
+        VoxelBodySettings _bodySettings{};
         // ---- 폰 의도 이름입니다. 같은 오브젝트의 PawnComponent 스키마(_listButton, _listAnalog)에 있어야 합니다 ----
         PROPERTY( Category = "Intent", DisplayName = "Jump Button" )
-        hashed_string _jumpButton;
+        hashed_string _jumpButton{};
         PROPERTY( Category = "Intent", DisplayName = "Sprint Button" )
-        hashed_string _sprintButton;
+        hashed_string _sprintButton{};
         PROPERTY( Category = "Intent", DisplayName = "Break Button" )
-        hashed_string _breakButton;
+        hashed_string _breakButton{};
         PROPERTY( Category = "Intent", DisplayName = "Place Button" )
-        hashed_string _placeButton;
+        hashed_string _placeButton{};
         PROPERTY( Category = "Intent", DisplayName = "Hotbar Scroll Analog" )
-        hashed_string _hotbarScrollAnalog;
+        hashed_string _hotbarScrollAnalog{};
         PROPERTY( Category = "Intent", DisplayName = "Slot Buttons", Tooltip = "One button per hotbar slot" )
-        vector<hashed_string> _listSlotButton;
+        vector<hashed_string> _listSlotButton{};
         // ---- 블록 이름입니다. 블록 카탈로그(data/blocks.xml)의 id 입니다 ----
         PROPERTY( Category = "Blocks", DisplayName = "Water Block", Tooltip = "Block the body swims in" )
-        CatalogKey<VoxelBlockDef> _waterBlock;
+        CatalogKey<VoxelBlockDef> _waterBlock{};
         PROPERTY( Category = "Blocks", DisplayName = "Start Blocks", Tooltip = "Blocks in the first hotbar (64 each)" )
-        vector<CatalogKey<VoxelBlockDef>> _listStartBlock;
+        vector<CatalogKey<VoxelBlockDef>> _listStartBlock{};
         PROPERTY( Required, Category = "Sound", DisplayName = "Land Sound" )
         hashed_string _landSound;
         PROPERTY( Required, Category = "Sound", DisplayName = "Break Sound" )
@@ -164,9 +164,9 @@ namespace sw
         SW_TRANSIENT float32          _breakProgress;
         SW_TRANSIENT Countdown        _placeCooldown; ///< 버튼을 누르고 있을 때의 놓기 간격입니다(늦은 만큼 이어서 셉니다).
         PROPERTY( RuntimeState )
-        uint32 _brokenCount;
+        uint32 _brokenCount{ 0 };
         PROPERTY( RuntimeState )
-        uint32                 _placedCount;
+        uint32                 _placedCount{ 0 };
         SW_TRANSIENT uint8     _bHasTarget      : 1;
         SW_CODEC_STATE uint8   _bBodyPlaced     : 1; ///< 월드가 생성된 뒤 첫 땅에 몸을 놓았는지입니다.
         SW_TRANSIENT uint8     _bFlushScheduled : 1;

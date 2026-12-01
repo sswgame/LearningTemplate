@@ -63,9 +63,9 @@ namespace sw
 
     private:
         PROPERTY( Category = "Killcam", DisplayName = "Settings", Tooltip = "Follow speed, distances, hold and the longest killcam" )
-        KillcamSettings _settings;
+        KillcamSettings _settings{};
         PROPERTY( Category = "Killcam", DisplayName = "Shot Capacity", Min = 1, Max = 64, Tooltip = "Recent shots kept; older shots are overwritten" )
-        uint32 _shotCapacity;
+        uint32 _shotCapacity{ 8 };
 
         SW_TRANSIENT vector<KillcamShot> _listShot;  ///< 기록(가장 오래된 것이 앞)
         SW_TRANSIENT KillcamShot         _playing;   ///< 재생 중인 발(사본 — 기록이 덮여도 끝까지 간다)

@@ -126,19 +126,19 @@ namespace sw
 
     private:
         PROPERTY( Category = "Data", DisplayName = "Park Layout", Tooltip = "Gate, cash and ride placement XML" )
-        DataPath _parkDataPath;
+        DataPath _parkDataPath{};
         PROPERTY( Category = "Scene", DisplayName = "Gate", Tooltip = "Object whose position is the park gate; empty uses the park layout" )
-        GameObjectHandle _gate;
+        GameObjectHandle _gate{};
         PROPERTY( Category = "Park", DisplayName = "Walk Blockers", Tooltip = "Scene objects with a static body (stalls, benches, bins) that guests and paths go around" )
-        vector<GameObjectHandle> _listWalkBlocker;
+        vector<GameObjectHandle> _listWalkBlocker{};
         PROPERTY( Category = "Park", DisplayName = "Walk Cell Size", Tooltip = "Edge of one cell of the guest walk grid", Min = 0.1, Units = m )
-        float32 _walkCellSize;
+        float32 _walkCellSize{ 1.0f };
         PROPERTY( Category = "Park", DisplayName = "Walk Clearance", Tooltip = "Guests keep this far from blockers and ride lots (half the path width)", Min = 0.0, Units = m )
-        float32 _walkClearance;
+        float32 _walkClearance{ 1.2f };
         PROPERTY( Category = "Build", DisplayName = "Auto Build Interval", Tooltip = "Time between automatic builds when auto play is on", Min = 1.0 )
-        Duration _autoBuildIntervalSeconds;
+        Duration _autoBuildIntervalSeconds{ Duration::fromSeconds( 20 ) };
         PROPERTY( Category = "Debug", DisplayName = "Status Log Interval", Tooltip = "Time between status log lines", Min = 0.1 )
-        Duration _statusLogIntervalSeconds;
+        Duration _statusLogIntervalSeconds{ Duration::fromSeconds( 10 ) };
         PROPERTY( Required, Category = "Sound", DisplayName = "Blocked Sound" )
         hashed_string _blockedSound;
         PROPERTY( Required, Category = "Sound", DisplayName = "Built Sound" )
@@ -153,7 +153,7 @@ namespace sw
         SW_CODEC_STATE vector<RidePlacement> _listPlacement;
         SW_CODEC_STATE vector<unique_ptr<CoasterRuntime>> _listCoaster;
         PROPERTY( RuntimeState )
-        float32               _autoBuildTimer;
+        float32               _autoBuildTimer{ 0.0f };
         SW_TRANSIENT float32  _parkYaw;      ///< `getParkYaw`
         SW_CODEC_STATE uint32 _parkRevision; ///< `getParkRevision`
     };

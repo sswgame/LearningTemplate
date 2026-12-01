@@ -53,9 +53,9 @@ namespace sw
     private:
         // 색 둘은 sRGB 로 적어 여기 둔다. `FogSettings` 의 색은 선형이라 `makeSettings` 가 풀어 채운다.
         PROPERTY( Category = "Fog", DisplayName = "Color", Tooltip = "Fog color (alpha unused)" )
-        SRGBColor _color;
+        SRGBColor _color{ 0.50f, 0.60f, 0.70f };
         PROPERTY( Category = "Directional Inscattering", DisplayName = "Color", Tooltip = "Color added toward the directional light (alpha unused)" )
-        SRGBColor _inscatterColor;
+        SRGBColor _inscatterColor{ 1.0f, 0.9f, 0.7f };
         PROPERTY( Category = "Fog", DisplayName = "Fog", Tooltip = "Density, height falloff, directional inscattering and volumetric values" )
         FogSettings _settings;
 

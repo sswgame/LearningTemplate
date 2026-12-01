@@ -157,18 +157,18 @@ namespace sw
         SW_TRANSIENT PlatformerSettings  _motorSettings;
         SW_TRANSIENT ActionBodyDef       _settings;
         PROPERTY( RuntimeState )
-        float2 _position; ///< 갈고리와 드릴 모드의 위치
+        float2 _position{}; ///< 갈고리와 드릴 모드의 위치
         PROPERTY( RuntimeState )
-        float2 _velocity; ///< 갈고리와 드릴 모드의 속도
+        float2 _velocity{}; ///< 갈고리와 드릴 모드의 속도
         PROPERTY( RuntimeState )
-        float2 _anchor;
+        float2 _anchor{};
         PROPERTY( RuntimeState, Min = 0 )
-        float32                  _ropeLength;
+        float32                  _ropeLength{ 0.0f };
         SW_CODEC_STATE Countdown _drillSearchTimer;
         SW_TRANSIENT uint32      _events;
         PROPERTY( RuntimeState )
-        ActionMoveMode _mode;
+        ActionMoveMode _mode{ ActionMoveMode::Normal };
         PROPERTY( RuntimeState, Min = 0, Max = 1 )
-        uint8 _bInsideDirt;
+        uint8 _bInsideDirt{ SW_FALSE };
     };
 } // namespace sw

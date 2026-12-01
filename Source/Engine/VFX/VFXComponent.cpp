@@ -130,8 +130,7 @@ namespace sw
 namespace sw
 {
     VFXComponent::VFXComponent()
-        : _effectPath{}
-        , _listSimulation{}
+        : _listSimulation{}
         , _listPublished{}
         , _listParticlePool{}
         , _listEmitterTexturePath{}
@@ -139,13 +138,9 @@ namespace sw
         , _listMeshLoad{}
         , _listEmitterEnabled{}
         , _pEffect{}
-        , _listUserParameter{}
         , _worldSpaceFrame{}
         , _pPrimitiveRegistry{ nullptr }
-        , _seed{ 0 }
-        , _renderFlags{}
         , _spawnScale{ 1.0f }
-        , _bPlayOnBegin{ true }
         , _bPlaying{ SW_FALSE }
     {
         setCanEverTick( true );

@@ -276,30 +276,30 @@ namespace sw
         SW_TRANSIENT uint8                  _gpuState;      ///< GPU 투영의 위젯 쪽 상태입니다(0 꺼짐 · 1 접힘 · 2 보임). 상태가 바뀔 때만 위젯을 만진다.
         SW_TRANSIENT uint8                  _bGPUSlotDirty; ///< GPU 투영 마커의 슬롯을 다시 정해야 합니다(그리기 크기 · 피벗이 바뀌었거나 처음).
         PROPERTY( DisplayName = "Document", Tooltip = "UI document to show; empty = the component's own default (or content set by code)" )
-        AssetRef<UIDocumentAsset> _documentPath;
+        AssetRef<UIDocumentAsset> _documentPath{};
         PROPERTY( DisplayName = "Space" )
-        WidgetSpace _space;
+        WidgetSpace _space{ WidgetSpace::Screen };
         PROPERTY( DisplayName = "Draw Size", Tooltip = "Screen: fixed marker size (0 = desired size). World: render texture size", Meta = "Units=ui" )
-        float2 _drawSize;
+        float2 _drawSize{};
         PROPERTY( DisplayName = "Pivot", Tooltip = "Point of the widget placed on the anchor (0..1)" )
-        float2 _pivot;
+        float2 _pivot{ 0.5f, 1.0f };
         PROPERTY( DisplayName = "World Size", Tooltip = "World quad size (World space)", Units = m )
-        float2 _worldSize;
+        float2 _worldSize{ 1.0f, 0.5f };
         PROPERTY( DisplayName = "Screen Offset", Meta = "Units=ui" )
-        float2 _screenOffset;
+        float2 _screenOffset{};
         PROPERTY( DisplayName = "World Offset", Tooltip = "Screen: offset of the anchor from the object position, on the world axes", Units = m )
-        float3 _worldOffset;
+        float3 _worldOffset{};
         PROPERTY( DisplayName = "Max Distance", Tooltip = "Hide beyond this distance from the camera; 0 = no limit", Min = 0.0, Units = m )
-        float32 _maxDistance;
+        float32 _maxDistance{ 0.0f };
         PROPERTY( DisplayName = "Reference Distance", Tooltip = "Distance at which a distance-scaled marker has scale 1", Min = 0.01, Units = m )
-        float32 _referenceDistance;
+        float32 _referenceDistance{ 10.0f };
         PROPERTY( DisplayName = "Clamp To Screen Edge", Tooltip = "Keep off-screen markers on the screen edge instead of hiding them" )
-        bool _bClampToScreenEdge;
+        bool _bClampToScreenEdge{ false };
         PROPERTY( DisplayName = "Scale With Distance" )
-        bool _bScaleWithDistance;
+        bool _bScaleWithDistance{ false };
         PROPERTY( DisplayName = "Accepts Input", Tooltip = "World: pointer rays (mouse, or code through UISubsystem) reach the widgets; they are not drawn differently" )
-        bool _bAcceptsInput;
+        bool _bAcceptsInput{ false };
         PROPERTY( DisplayName = "Occluded By Physics", Tooltip = "World input: a physics body in front of the quad blocks the ray. Screen: hide the marker while a body is between the camera and the marker point" )
-        bool _bOccludedByPhysics;
+        bool _bOccludedByPhysics{ false };
     };
 } // namespace sw

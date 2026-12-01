@@ -89,21 +89,6 @@ namespace sw
 
     RagdollComponent::RagdollComponent()
         : PhysicsComponent{ PhysicsComponentPhase::Body }
-        , _physicsAssetPath{}
-        , _getUpClipFaceUp{}
-        , _getUpClipFaceDown{}
-        , _getUpExitState{}
-        , _flinchClip{}
-        , _blendBackSeconds{ Duration::fromMilliseconds( 500 ) }
-        , _sleepSpeed{ 0.15f }
-        , _sleepSeconds{ Duration::fromMilliseconds( 500 ) }
-        , _hitReactionSeconds{ Duration::fromMilliseconds( 350 ) }
-        , _hitReactionWeight{ 0.6f }
-        , _flinchSeconds{ Duration::fromMilliseconds( 400 ) }
-        , _poweredMaxTorque{ 0.0f }
-        , _state{ RagdollState::Animated }
-        , _bRagdollOnFatalHit{ true }
-        , _bAutoGetUp{ false }
         , _asset{}
         , _ragdoll{}
         , _listBoneName{}

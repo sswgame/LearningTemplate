@@ -10,8 +10,6 @@ namespace sw
 {
     BoxPanel::BoxPanel()
         : PanelWidget{}
-        , _spacing{ 0.0f }
-        , _orientation{ UIOrientation::Horizontal }
     {
     }
 

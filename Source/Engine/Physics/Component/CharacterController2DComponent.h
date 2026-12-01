@@ -97,26 +97,26 @@ namespace sw
 
     private:
         PROPERTY( Category = "Character", Min = 0.01, Tooltip = "Capsule radius", Units = m, Meta = "Shape=Capsule, ShapeRange=_halfHeight, ShapeOrigin=Base, ShapeAxes=World, ShapeScale=Physics2D" )
-        float32 _radius;
+        float32 _radius{ 0.3f };
         PROPERTY( Category = "Character", Min = 0.0, Tooltip = "Half the cylinder part; height = 2 * (half height + radius)", Units = m )
-        float32 _halfHeight;
+        float32 _halfHeight{ 0.4f };
         PROPERTY( Category = "Character", Min = 0.0, Max = 89.95, Tooltip = "Steepest walkable floor" )
         Radians _maxSlopeAngle;
         PROPERTY( Category = "Character", Tooltip = "Multiplier on scene gravity (0 floats)" )
-        float32 _gravityScale;
+        float32 _gravityScale{ 1.0f };
         PROPERTY( DefaultName, Category = "Character", DisplayName = "Collision Profile", Tooltip = "Collision profile name from the physics settings (object channel and responses)", NameSource = CollisionProfile )
         hashed_string _layer{ "Character" };
         PROPERTY( Category = "Character", DisplayName = "Inner Body", Tooltip = "Keep an overlap-only capsule body on the character so triggers feel it (it neither blocks nor pushes)" )
-        bool _bInnerBody;
+        bool _bInnerBody{ true };
         // 이어받는 운동 상태 — 상태 칸이라 스냅샷 복원 · 상태 해시가 싣는다(3D 컨트롤러와 같다).
         PROPERTY( RuntimeState, Category = "Character", Tooltip = "Runtime: vertical speed" )
-        float32 _verticalSpeed;
+        float32 _verticalSpeed{ 0.0f };
         PROPERTY( RuntimeState, Category = "Character", Tooltip = "Runtime: horizontal velocity kept in the air" )
-        float32 _airVelocity; ///< 발사 · 떠난 바닥이 실어 나르던 수평 속도 — 땅에 다시 닿으면 0
+        float32 _airVelocity{ 0.0f }; ///< 발사 · 떠난 바닥이 실어 나르던 수평 속도 — 땅에 다시 닿으면 0
         PROPERTY( RuntimeState, Category = "Character", Tooltip = "Runtime: movement mode of the last step" )
-        CharacterMovementMode _movementMode;
+        CharacterMovementMode _movementMode{ CharacterMovementMode::Walking };
         PROPERTY( RuntimeState, Category = "Character", Tooltip = "Runtime: stood on a floor after the last step" )
-        bool _bGrounded;
+        bool _bGrounded{ false };
 
         SW_TRANSIENT PhysicsCharacterHandle     _character;
         SW_TRANSIENT PhysicsCharacterState2D    _state;

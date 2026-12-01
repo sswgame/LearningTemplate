@@ -164,10 +164,7 @@ namespace sw
     // InputCommandBuffer
     // ------------------------------------------------------------------------------
     InputCommandBuffer::InputCommandBuffer( int32 capacity )
-        : _listFrame{}
-        , _capacity{ MathUtil::max( 4, capacity ) }
-        , _head{ 0 }
-        , _count{ 0 }
+        : _capacity{ MathUtil::max( 4, capacity ) }
     {
         _listFrame.assign( static_cast<size_t>( _capacity ), InputFrame{} );
     }

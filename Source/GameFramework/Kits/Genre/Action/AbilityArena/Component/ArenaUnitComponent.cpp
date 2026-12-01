@@ -20,13 +20,7 @@
 namespace sw
 {
     ArenaUnitComponent::ArenaUnitComponent()
-        : _kind{ ArenaUnitKind::Grunt }
-        , _facingMode{ PawnFacingMode::ControlYaw }
-        , _unitRadius{ 0.5f }
-        , _listAbilityButton{}
-        , _facing{ 0.0f, 0.0f, 1.0f }
-        , _deathRemainRatio{ 1.0f }
-        , _listButtonIndex{}
+        : _listButtonIndex{}
         , _previousButtonDown{ 0 }
         , _bButtonsResolved{ SW_FALSE }
         , _reserved{ 0 }

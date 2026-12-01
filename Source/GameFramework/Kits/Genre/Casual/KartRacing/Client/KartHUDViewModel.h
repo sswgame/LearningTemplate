@@ -63,24 +63,24 @@ namespace sw
 
     private:
         PROPERTY( DisplayName = "Place" )
-        int32 _place;
+        int32 _place{ 0 };
         PROPERTY( DisplayName = "Racer Count" )
-        int32 _racerCount;
+        int32 _racerCount{ 0 };
         PROPERTY( DisplayName = "Lap" )
-        int32 _lap;
+        int32 _lap{ 0 };
         PROPERTY( DisplayName = "Lap Count" )
-        int32 _lapCount;
+        int32 _lapCount{ 0 };
         PROPERTY( DisplayName = "Speed" )
-        int32 _speed;
+        int32 _speed{ 0 };
         PROPERTY( DisplayName = "Countdown" )
-        int32 _countdown;
+        int32 _countdown{ 0 };
         PROPERTY( DisplayName = "Countdown Visibility" )
-        WidgetVisibility _countdownVisibility;
+        WidgetVisibility _countdownVisibility{ WidgetVisibility::Collapsed };
         PROPERTY( DisplayName = "Item Visibility" )
-        WidgetVisibility _itemVisibility;
+        WidgetVisibility _itemVisibility{ WidgetVisibility::Collapsed };
         PROPERTY( DisplayName = "Wrong Way Visibility" )
-        WidgetVisibility _wrongWayVisibility;
+        WidgetVisibility _wrongWayVisibility{ WidgetVisibility::Collapsed };
         PROPERTY( DisplayName = "Finish Visibility" )
-        WidgetVisibility _finishVisibility;
+        WidgetVisibility _finishVisibility{ WidgetVisibility::Collapsed };
     };
 } // namespace sw

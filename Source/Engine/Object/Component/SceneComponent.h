@@ -373,16 +373,16 @@ namespace sw
 
         /** @brief 부모 오브젝트의 이름입니다. 같은 오브젝트이면 비어 있습니다. 사람이 읽는 값이고, 다른 오브젝트는 `_attachOwnerID` 로 찾습니다. */
         PROPERTY( HideInInspector )
-        mutable hashed_string _attachOwner;
+        mutable hashed_string _attachOwner{};
         /**
          * @brief 다른 오브젝트인 부모의 id 입니다. 씬 파일에서는 파일 id, 스냅샷에서는 런타임 id 입니다(`ObjectIDSpace`). 0 이면 같은 오브젝트이거나 id 가 없는 데이터입니다.
          * @details 이름만으로 찾으면 안 된다. 매니저는 이름을 유일하게 바꾸므로(`X` → `X_2`) 복제본, 두 번 놓은 프리팹, 되돌린 오브젝트가
          *          같은 이름의 다른 오브젝트(원본이나 자동으로 생긴 카메라)에 붙는다.
          */
         PROPERTY( HideInInspector )
-        mutable uint64 _attachOwnerID;
+        mutable uint64 _attachOwnerID{ 0 };
         PROPERTY( HideInInspector )
-        mutable hashed_string _attachComponent;
+        mutable hashed_string _attachComponent{};
         /**
          * @brief 트랜스폼 슬롯이 들어 있는 페이지입니다. 페이지는 옮기지 않으므로 테이블을 거치지 않고 찾습니다.
          * @details 이 셋(페이지, 슬롯 번호, 매니저)은 세터가 매번 읽는다. 한 캐시 라인(Component 뒤 첫 라인)에 붙여 둔다.

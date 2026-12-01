@@ -9,8 +9,4 @@
 #include "Engine/Object/GameObject/GameObjectManager.h"
 namespace sw
 {
-    AudioReverbZoneComponent::AudioReverbZoneComponent()
-        : _snapshot{}
-    {
-    }
 } // namespace sw

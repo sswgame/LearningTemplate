@@ -396,16 +396,16 @@ namespace sw
 
     private:
         PROPERTY( RuntimeState )
-        vector<StaffMember> _listStaff;
+        vector<StaffMember> _listStaff{};
         PROPERTY( RuntimeState )
-        vector<RestaurantCustomer> _listCustomer;
+        vector<RestaurantCustomer> _listCustomer{};
         PROPERTY( RuntimeState )
-        deque<KitchenOrder> _listOrder;
+        deque<KitchenOrder> _listOrder{};
         SW_CODEC_STATE vector<MenuEntry> _listMenu; ///< 카탈로그 요리마다 하나 — 저장한 항목을 요리 id 로 짝짓는 손 본문이 싣는다
         PROPERTY( RuntimeState )
-        vector<StationSlot> _listStation;
+        vector<StationSlot> _listStation{};
         PROPERTY( RuntimeState, Min = 0, Max = 1 )
-        vector<float32> _listSatisfaction; ///< 최근 N 손님이며 오래된 것이 앞이다
+        vector<float32> _listSatisfaction{}; ///< 최근 N 손님이며 오래된 것이 앞이다
         SW_TRANSIENT NotificationBuffer<RestaurantEvent> _eventBuffer;
         SW_TRANSIENT vector<IngredientSpoilage> _listSpoilageScratch;
         SW_CODEC_STATE IngredientStock          _stock;
@@ -413,11 +413,11 @@ namespace sw
         SW_CODEC_STATE ShopManager              _market;
         SW_CODEC_STATE RestaurantSettings       _settings;
         PROPERTY( RuntimeState )
-        RestaurantDaySummary          _today;
+        RestaurantDaySummary          _today{};
         SW_CODEC_STATE FixedStepTimer _stepTimer;
         SW_CODEC_STATE GameRandom     _random;
         PROPERTY( RuntimeState )
-        hashed_string            _weatherID;
+        hashed_string            _weatherID{};
         const RestaurantCatalog* _pCatalog;    ///< 빌린 카탈로그(`initialize` 뒤 늘 있다 — 아래 빌림도 같다)
         Inventory*               _pPantry;     ///< 주방 창고(빌림)
         Wallet*                  _pWallet;     ///< 빌린 지갑
@@ -428,13 +428,13 @@ namespace sw
         const ShopCatalog*       _pShopCatalog;
         const ExperienceCurve*   _pStaffCurve; ///< 카탈로그의 직원 곡선(적지 않은 식당이면 nullptr)
         PROPERTY( RuntimeState, Min = 0 )
-        float32                        _minutes; ///< 문을 연 뒤 지난 분
-        SW_CODEC_STATE RateAccumulator _arrival; ///< 손님 도착(명)
+        float32                        _minutes{ 0.0f }; ///< 문을 연 뒤 지난 분
+        SW_CODEC_STATE RateAccumulator _arrival;         ///< 손님 도착(명)
         PROPERTY( RuntimeState, Min = 0 )
-        int64 _pendingSpoilageCost;
+        int64 _pendingSpoilageCost{ 0 };
         PROPERTY( RuntimeState, Min = 1 )
-        uint32 _nextCustomerID; ///< 저장 칸이라 `IDAllocator` 대신 값으로 든다
+        uint32 _nextCustomerID{ 1 }; ///< 저장 칸이라 `IDAllocator` 대신 값으로 든다
         PROPERTY( RuntimeState, Min = 0, Max = 1 )
-        uint8 _bOpen;
+        uint8 _bOpen{ SW_FALSE };
     };
 } // namespace sw

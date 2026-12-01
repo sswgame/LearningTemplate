@@ -314,51 +314,51 @@ namespace sw
 
     private:
         PROPERTY( Category = "Player", DisplayName = "Spawn Position", Tooltip = "Feet position at the start and after being overrun", Units = m )
-        float3 _spawnPosition;
+        float3 _spawnPosition{ 0.0f, 0.0f, -16.0f };
         PROPERTY( Category = "Player", DisplayName = "Body Prefab", Tooltip = "Visible body (skeletal mesh, animator, appearance, ShooterAvatarComponent)" )
-        AssetRef<PrefabAsset> _bodyPrefab;
+        AssetRef<PrefabAsset> _bodyPrefab{};
         PROPERTY( Category = "Player", DisplayName = "Weapon IDs", Tooltip = "Weapon catalog id of each slot (keys Weapon1..Weapon3) - every id must be in weapons.xml" )
-        vector<CatalogKey<WeaponDef>> _listWeaponID;
+        vector<CatalogKey<WeaponDef>> _listWeaponID{};
         PROPERTY( Category = "View", DisplayName = "Eye Height", Tooltip = "Used until the body's Eyes socket is known", Min = 0.0, Units = m )
-        float32 _eyeHeight;
+        float32 _eyeHeight{ 1.6f };
         PROPERTY( Category = "Health", DisplayName = "Max Health", Min = 1.0 )
-        float32 _maxHealth;
+        float32 _maxHealth{ 100.0f };
         PROPERTY( Category = "Health", DisplayName = "Regen Delay", Tooltip = "Seconds without a hit before health refills", Min = 0.0 )
-        Duration _regenDelaySeconds;
+        Duration _regenDelaySeconds{ Duration::fromSeconds( 4 ) };
         PROPERTY( Category = "Health", DisplayName = "Regen Per Second", Min = 0.0 )
-        float32 _regenPerSecond;
+        float32 _regenPerSecond{ 6.0f };
         PROPERTY( Category = "Health", DisplayName = "Down Time", Tooltip = "Seconds the death clip plays before the round starts over", Min = 0.0 )
-        Duration _downSeconds;
+        Duration _downSeconds{ Duration::fromMilliseconds( 2500 ) };
         PROPERTY( DefaultName, Category = "Weapons", DisplayName = "Hitbox Layer", Tooltip = "Physics layer of the enemy hitboxes the shots query (the ragdoll bodies)" )
         hashed_string _hitboxLayer{ "Ragdoll" };
         PROPERTY( Category = "Weapons", DisplayName = "Shot Impulse", Tooltip = "Impulse a bullet gives the body it hits (hit reaction, ragdoll push)", Min = 0.0, Units = "N*s" )
-        float32 _shotImpulse;
+        float32 _shotImpulse{ 30.0f };
         PROPERTY( Category = "Melee", DisplayName = "Melee Damage", Tooltip = "Base damage of a melee hit (the hit zone multiplies it)", Min = 0.0 )
-        float32 _meleeDamage;
+        float32 _meleeDamage{ 25.0f };
         PROPERTY( Category = "Melee", DisplayName = "Melee Impulse", Tooltip = "Impulse a melee hit gives the body it hits", Min = 0.0, Units = "N*s" )
-        float32 _meleeImpulse;
+        float32 _meleeImpulse{ 40.0f };
         PROPERTY( Category = "Melee", DisplayName = "Melee Reach", Tooltip = "Blade length from the eye", Min = 0.0, Units = m )
-        float32 _meleeReach;
+        float32 _meleeReach{ 2.2f };
         PROPERTY( Category = "Melee", DisplayName = "Melee Radius", Tooltip = "Blade thickness", Min = 0.0, Units = m )
-        float32 _meleeRadius;
+        float32 _meleeRadius{ 0.15f };
         PROPERTY( Category = "Melee", DisplayName = "Melee Arc", Tooltip = "Yaw the blade sweeps across the look direction", Min = 0.0 )
-        Radians _meleeArc;
+        Radians _meleeArc{ Radians::fromRadians( 1.4f ) };
         PROPERTY( Category = "Melee", DisplayName = "Melee Duration", Tooltip = "Seconds of one swing", Min = 0.001 )
-        Duration _meleeDurationSeconds;
+        Duration _meleeDurationSeconds{ Duration::fromMilliseconds( 250 ) };
         PROPERTY( Category = "Effects", DisplayName = "Hit Effect Lifetime", Tooltip = "Seconds a hit or muzzle flash sphere stays", Min = 0.0 )
-        Duration _hitEffectLifetimeSeconds;
+        Duration _hitEffectLifetimeSeconds{ Duration::fromMilliseconds( 120 ) };
         PROPERTY( Category = "Effects", DisplayName = "Body Decal Reach", Tooltip = "How far behind (then below) a body hit the decal of the body's surface kind is splashed onto a static surface", Min = 0.0, Units = m )
-        float32 _bodyDecalReach;
+        float32 _bodyDecalReach{ 2.5f };
         PROPERTY( Category = "Effects", DisplayName = "Tracer Lifetime", Tooltip = "Seconds a tracer stays", Min = 0.0 )
         Duration _tracerLifetimeSeconds;
         PROPERTY( ColorHDR, Category = "Effects", DisplayName = "Muzzle Flash Color", Tooltip = "Muzzle flash colour, HDR linear (above 1 glows)" )
         float4 _muzzleFlashColor;
         PROPERTY( Required, Category = "Sound", DisplayName = "Land Sound" )
-        hashed_string _landSound;
+        hashed_string _landSound{};
         PROPERTY( Required, Category = "Sound", DisplayName = "Hit Enemy Sound" )
-        hashed_string _hitEnemySound;
+        hashed_string _hitEnemySound{};
         PROPERTY( Required, Category = "Sound", DisplayName = "Hit Cover Sound" )
-        hashed_string _hitCoverSound;
+        hashed_string _hitCoverSound{};
 
         SW_TRANSIENT WeaponState              _arrWeapon[kWeaponCount];
         SW_TRANSIENT HealthStateMachine       _healthMachine;

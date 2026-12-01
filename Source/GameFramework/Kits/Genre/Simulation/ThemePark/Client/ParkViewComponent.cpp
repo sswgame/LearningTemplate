@@ -63,43 +63,6 @@ namespace sw
 {
     ParkViewComponent::ParkViewComponent()
         : GameModeViewComponent( GameModeViewBinding::of<&ParkViewComponent::updateView, &ParkViewComponent::updateInput>() )
-        , _guestPrefab{}
-        , _carFrontPrefab{}
-        , _carPrefab{}
-        , _railPrefab{}
-        , _supportPrefab{}
-        , _stationPrefab{}
-        , _rideEntrancePrefab{}
-        , _pathPrefab{}
-        , _flatRidePrefab{}
-        , _happyColor{}
-        , _contentColor{}
-        , _unhappyColor{}
-        , _cameraRig{}
-        , _nextRideAction{}
-        , _toggleOpenAction{}
-        , _priceDownAction{}
-        , _priceUpAction{}
-        , _feeDownAction{}
-        , _feeUpAction{}
-        , _buildAction{}
-        , _rideAction{}
-        , _thoughtsAction{}
-        , _statusAction{}
-        , _priceStep{ 1 }
-        , _entryFeeStep{ 5 }
-        , _carCount{ 4 }
-        , _modelScale{ 2.0f }
-        , _rideEyeHeight{ 1.6f }
-        , _rideFieldOfView{ Radians::fromDegrees( 85.0f ) }
-        , _rideFarPlane{ 600.0f }
-        , _railSpacing{ 2.0f }
-        , _supportSpacing{ 8.0f }
-        , _railPieceLength{ 4.0f }
-        , _railTopDepth{ 0.7f }
-        , _railBottomDepth{ 1.0f }
-        , _selectedPlacement{ 0 }
-        , _selectSound{}
         , _listViewObject{}
         , _listRideShown{}
         , _tintCache{}

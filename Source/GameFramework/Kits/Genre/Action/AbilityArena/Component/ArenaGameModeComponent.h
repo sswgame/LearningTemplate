@@ -216,45 +216,45 @@ namespace sw
 
     private:
         PROPERTY( Required, Category = "Abilities", DisplayName = "Ability Sets", Tooltip = "Ability set id in abilities.xml granted to each unit kind (every key must be written)" )
-        EnumArray<ArenaUnitKind, CatalogKey<AbilitySetDef>> _arrAbilitySet;
+        EnumArray<ArenaUnitKind, CatalogKey<AbilitySetDef>> _arrAbilitySet{};
         PROPERTY( Category = "Prefabs" )
-        AssetRef<PrefabAsset> _playerPrefab;
+        AssetRef<PrefabAsset> _playerPrefab{};
         PROPERTY( Category = "Prefabs" )
-        AssetRef<PrefabAsset> _gruntPrefab;
+        AssetRef<PrefabAsset> _gruntPrefab{};
         PROPERTY( Category = "Prefabs" )
-        AssetRef<PrefabAsset> _casterPrefab;
+        AssetRef<PrefabAsset> _casterPrefab{};
         PROPERTY( Category = "Prefabs", DisplayName = "Grunt AI Prefab", Tooltip = "AI controller spawned to possess each grunt" )
-        AssetRef<PrefabAsset> _gruntAIPrefab;
+        AssetRef<PrefabAsset> _gruntAIPrefab{};
         PROPERTY( Category = "Prefabs", DisplayName = "Caster AI Prefab", Tooltip = "AI controller spawned to possess each caster" )
-        AssetRef<PrefabAsset> _casterAIPrefab;
+        AssetRef<PrefabAsset> _casterAIPrefab{};
         PROPERTY( Category = "Prefabs", DisplayName = "Auto Battle AI Prefab", Tooltip = "AI controller that possesses the player while auto play is on" )
-        AssetRef<PrefabAsset> _autoBattleAIPrefab;
+        AssetRef<PrefabAsset> _autoBattleAIPrefab{};
         PROPERTY( Category = "Prefabs", DisplayName = "Enemy Pool", Tooltip = "Pool of the grunt and caster bodies, reused across waves (0 spawns every time)" )
-        PrefabPoolPolicy _enemyPool;
+        PrefabPoolPolicy _enemyPool{};
         PROPERTY( Category = "Prefabs", DisplayName = "Enemy AI Pool", Tooltip = "Pool of the grunt and caster AI controllers (0 spawns every time)" )
-        PrefabPoolPolicy _enemyAIPool;
+        PrefabPoolPolicy _enemyAIPool{};
         PROPERTY( Category = "Arena", DisplayName = "Arena Half Size", Tooltip = "Units are kept inside this square", Min = 1.0, Units = m )
-        float32 _arenaHalfSize;
+        float32 _arenaHalfSize{ 14.0f };
         PROPERTY( Category = "Arena", DisplayName = "Wave Radius", Tooltip = "Radius of the circle the enemies spawn on", Min = 0.0, Units = m )
-        float32 _waveRadius;
+        float32 _waveRadius{ 11.0f };
         PROPERTY( Category = "Arena", DisplayName = "Base Grunt Count", Tooltip = "Grunts in a wave on top of the wave number (wave N has this + N grunts)" )
-        uint32 _baseGruntCount;
+        uint32 _baseGruntCount{ 2u };
         PROPERTY( Category = "Arena", DisplayName = "Waves Per Caster", Tooltip = "One caster joins every this many waves", Min = 1 )
-        uint32 _wavesPerCaster;
+        uint32 _wavesPerCaster{ 2u };
         PROPERTY( Category = "Arena", DisplayName = "Waves Per Level", Tooltip = "Enemy level rises by one every this many waves", Min = 1 )
-        uint32 _wavesPerLevel;
+        uint32 _wavesPerLevel{ 2u };
         PROPERTY( Category = "Arena", DisplayName = "Stat Scale Per Level", Tooltip = "Enemy max health and attack power grow by this much of their base per level above 1", Min = 0.0 )
-        float32 _statScalePerLevel;
+        float32 _statScalePerLevel{ 0.15f };
         PROPERTY( Category = "Arena", DisplayName = "Hostile Search Radius", Tooltip = "Units look for a hostile within this distance; required (the round does not open at 0)", Min = 0.0, Units = m )
-        float32 _hostileSearchRadius;
+        float32 _hostileSearchRadius{ 0.0f };
         PROPERTY( Category = "Arena", DisplayName = "Death Linger", Tooltip = "Seconds a fallen unit stays (squashing) before it is removed", Min = 0.01 )
-        Duration _deathLifeSpanSeconds;
+        Duration _deathLifeSpanSeconds{ Duration::fromSeconds( 0.8 ) };
         PROPERTY( Category = "Arena", DisplayName = "Player Respawn Delay", Tooltip = "Seconds before a fallen player stands up again", Min = 0.0 )
-        Duration _playerRespawnDelaySeconds;
+        Duration _playerRespawnDelaySeconds{ Duration::fromSeconds( 2.5 ) };
         PROPERTY( Category = "Debug", DisplayName = "Status Log Interval", Tooltip = "Seconds between status log lines", Min = 0.1 )
-        Duration _statusLogIntervalSeconds;
+        Duration _statusLogIntervalSeconds{ Duration::fromSeconds( 5.0 ) };
         PROPERTY( Category = "Combat", DisplayName = "Unit Radius", Tooltip = "Body radius of a unit: projectiles start outside it and hit within it plus their own radius", Min = 0.0, Units = m )
-        float32 _unitRadius;
+        float32 _unitRadius{ 0.5f };
         PROPERTY( Required, Category = "Sound", DisplayName = "Wave Sound" )
         hashed_string _waveSound;
         PROPERTY( Required, Category = "Sound", DisplayName = "Player Fell Sound" )
@@ -272,9 +272,9 @@ namespace sw
         SW_TRANSIENT GameObjectHandle     _autoBattleObject; ///< 자동 전투 AI 조종자의 오브젝트(처음 켤 때 스폰한다).
         SW_TRANSIENT optional<Countdown> _playerRespawn;     ///< 플레이어가 없으면 다시 등장하기까지 남은 시간
         PROPERTY( RuntimeState )
-        uint32 _wave;
+        uint32 _wave{ 0 };
         PROPERTY( RuntimeState )
-        uint32              _killCount;
+        uint32              _killCount{ 0 };
         SW_TRANSIENT uint32 _playerShotCount;
         SW_TRANSIENT IDAllocator<uint32> _unitIDs;              ///< 유닛 번호. 정리해도 되돌리지 않는다(정리 전에 쏜 탄이 새 유닛을 이미 맞힌 것으로 보지 않게)
         SW_TRANSIENT uint8               _bUnitsRequested  : 1; ///< 플레이어와 웨이브를 스폰하라고 요청했다(정리하면 다음 틱이 다시 요청한다).

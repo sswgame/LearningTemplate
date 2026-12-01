@@ -62,32 +62,32 @@ namespace sw
 
     private:
         PROPERTY( Category = "Sky", DisplayName = "Zenith Color", Tooltip = "Color straight up (alpha unused)" )
-        SRGBColor _zenithColor;
+        SRGBColor _zenithColor{ 0.25f, 0.45f, 0.85f };
         PROPERTY( Category = "Sky", DisplayName = "Horizon Color", Tooltip = "Color at the horizon (alpha unused)" )
-        SRGBColor _horizonColor;
+        SRGBColor _horizonColor{ 0.75f, 0.82f, 0.90f };
         PROPERTY( Category = "Sky", DisplayName = "Ground Color", Tooltip = "Color straight down, below the horizon (alpha unused)" )
-        SRGBColor _groundColor;
+        SRGBColor _groundColor{ 0.30f, 0.27f, 0.24f };
         PROPERTY( Category = "Sky", DisplayName = "Intensity", Min = 0.0, Tooltip = "Multiplies the three colors" )
-        float32 _intensity;
+        float32 _intensity{ 1.0f };
         PROPERTY( Category = "Sky", DisplayName = "Horizon Exponent", Min = 0.1, Tooltip = "Higher keeps the horizon color in a narrower band" )
-        float32 _horizonExponent;
+        float32 _horizonExponent{ 4.0f };
         PROPERTY( Category = "Sky", DisplayName = "Mode", Tooltip = "Gradient: three colors. Atmosphere: Rayleigh + Mie scattering, the sun is the directional light (Ground Color is the ground albedo). Hdri: an equirectangular HDR texture" )
-        SkyMode _mode;
+        SkyMode _mode{ SkyMode::Gradient };
         PROPERTY( Category = "HDRI", DisplayName = "Texture", EditCondition = "_mode == Hdri", Tooltip = "Equirectangular HDR texture drawn as the sky" )
-        AssetRef<Texture2D> _hdriTexture;
+        AssetRef<Texture2D> _hdriTexture{};
         PROPERTY( Category = "HDRI", DisplayName = "Rotation", EditCondition = "_mode == Hdri", Tooltip = "Turns the sky around the vertical axis" )
-        Radians _hdriRotation;
+        Radians _hdriRotation{};
         PROPERTY( Category = "HDRI", DisplayName = "Radiance Map", EditCondition = "_mode == Hdri", Tooltip = "Octahedral .radiancemap of the source image the sky light filters for reflections (roughness to level); written by Scripts/content/make_sky_hdri_prefabs.py" )
-        AssetRef<OctahedralRadianceMap> _hdriRadianceMap;
+        AssetRef<OctahedralRadianceMap> _hdriRadianceMap{};
         PROPERTY( Category = "HDRI", DisplayName = "Ambient SH", EditCondition = "_mode == Hdri", Tooltip = "27 SH9 coefficients of the source image (basis * 3 + channel) lighting the probes; written by Scripts/content/make_sky_hdri_prefabs.py" )
-        vector<float32> _listHdriAmbient;
+        vector<float32> _listHdriAmbient{};
         PROPERTY( Category = "Atmosphere", DisplayName = "Atmosphere", EditCondition = "_mode == Atmosphere", Tooltip = "Rayleigh and Mie scattering, planet and sun disc values" )
-        SkyAtmosphere _atmosphere;
+        SkyAtmosphere _atmosphere{};
         PROPERTY( Category = "Clouds", DisplayName = "Clouds", Tooltip = "Cloud layer drawn over the sky in any mode" )
-        SkyClouds _clouds;
+        SkyClouds _clouds{};
         // 구름 색은 sRGB 로 적어 여기 둔다. `SkyClouds::_color` 는 선형이라 `makeGradient` 가 풀어 채운다.
         PROPERTY( Category = "Clouds", DisplayName = "Cloud Color", Tooltip = "Color multiplied onto the lit cloud (alpha unused)" )
-        SRGBColor _cloudColor;
+        SRGBColor _cloudColor{ 1.0f, 1.0f, 1.0f };
 
         SW_TRANSIENT float32 _intensityScale; ///< 날씨 같은 실행 중 배율(저장하지 않는다)
         /// 지난번 `makeGradient` 가 구운 대기 LUT — 매질 · 땅 색이 같으면 다시 굽지 않는다(게임 스레드만 부른다). 캐시라 const 함수가 바꾼다.

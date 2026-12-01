@@ -20,14 +20,6 @@ namespace sw
 {
     BoatComponent::BoatComponent()
         : PhysicsComponent{ PhysicsComponentPhase::Joint }
-        , _maxRudderAngle{ Radians::fromRadians( 0.6f ) }
-        , _rudderForce{ 150.0f }
-        , _rudderPosition{ 0.0f, -0.3f, -2.8f }
-        , _engineThrust{ 0.0f }
-        , _sailArea{ 0.0f }
-        , _sailEfficiency{}
-        , _waterDrag{ 3000.0f, 3000.0f, 150.0f }
-        , _yawDrag{ 2000.0f }
         , _input{}
         , _state{}
         , _arrRollPeak{ 0.0f, 0.0f }

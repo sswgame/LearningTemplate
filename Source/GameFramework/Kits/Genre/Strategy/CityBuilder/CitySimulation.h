@@ -275,22 +275,22 @@ namespace sw
         SW_CODEC_STATE FixedStepTimer              _stepTimer;
         SW_CODEC_STATE GameRandom                  _random;
         PROPERTY( RuntimeState, Min = 0 )
-        float32 _time;
+        float32 _time{ 0.0f };
         PROPERTY( RuntimeState, Min = 0, Max = 1 )
-        float32 _floodFertility;
+        float32 _floodFertility{ 0.0f };
         PROPERTY( RuntimeState, Min = 0 )
-        float32                     _wageDebt;
+        float32                     _wageDebt{ 0.0f };
         SW_CODEC_STATE GridTopology _topology;
         SW_TRANSIENT LandBinding    _land; ///< 빌린 공유 땅(없으면 단독 동작)
         PROPERTY( RuntimeState )
-        int32 _monthIncome;
+        int32 _monthIncome{ 0 };
         PROPERTY( RuntimeState, Min = 0 )
-        int32 _workforce;
+        int32 _workforce{ 0 };
         PROPERTY( RuntimeState, Min = 0, Max = "_workforce" )
-        int32 _employed; ///< 일할 수 있는 사람에서 나눠 준다(`assignLabor`)
+        int32 _employed{ 0 }; ///< 일할 수 있는 사람에서 나눠 준다(`assignLabor`)
         PROPERTY( RuntimeState, Min = 0, Max = 1 )
-        uint8 _bRoadsDirty;
+        uint8 _bRoadsDirty{ SW_FALSE };
         PROPERTY( RuntimeState, Min = 0, Max = 1 )
-        uint8 _bDesirabilityDirty;
+        uint8 _bDesirabilityDirty{ SW_FALSE };
     };
 } // namespace sw

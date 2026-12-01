@@ -17,16 +17,7 @@
 namespace sw
 {
     CharacterMovement2DComponent::CharacterMovement2DComponent()
-        : _jumpButton{}
-        , _walkSpeed{ 5.0f }
-        , _acceleration{ 40.0f }
-        , _deceleration{ 50.0f }
-        , _jumpSpeed{ 7.0f }
-        , _climbReleaseSeconds{ Duration::fromSeconds( 0.3 ) }
-        , _velocity{ 0.0f }
-        , _climbReleaseLeft{ 0.0f }
-        , _bClimbing{ false }
-        , _jumpIndex{}
+        : _jumpIndex{}
     {
         setCanEverTick( true );
     }

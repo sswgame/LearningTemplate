@@ -56,14 +56,7 @@ namespace sw
     } // namespace
 
     BlendTargetState::BlendTargetState() noexcept
-        : _srcColor{ BlendFactor::One }
-        , _dstColor{ BlendFactor::Zero }
-        , _colorOp{ BlendOp::Add }
-        , _srcAlpha{ BlendFactor::One }
-        , _dstAlpha{ BlendFactor::Zero }
-        , _alphaOp{ BlendOp::Add }
-        , _colorWriteMask{ ColorWriteMask::RGBA }
-        , _bEnableBlend{ SW_FALSE }
+        : _bEnableBlend{ SW_FALSE }
         , _reservedFlags{ 0 }
     {
     }
@@ -103,28 +96,11 @@ namespace sw
     }
 
     FixedRenderState::FixedRenderState() noexcept
-        : _depthBias{ 0 }
-        , _slopeScaledDepthBias{ 0.0f }
-        , _cullMode{ CullMode::Back }
-        , _fillMode{ FillMode::Solid }
-        , _frontFace{ FrontFace::Clockwise }
-        , _depthCompare{ CompareOp::LessEqual }
-        , _bEnableDepthTest{ SW_TRUE }
+        : _bEnableDepthTest{ SW_TRUE }
         , _bEnableDepthWrite{ SW_TRUE }
         , _bEnableDepthClip{ SW_TRUE }
         , _bEnableStencil{ SW_FALSE }
         , _reservedFlags{ 0 }
-        , _stencilRef{ 0 }
-        , _stencilReadMask{ 0xFF }
-        , _stencilWriteMask{ 0xFF }
-        , _stencilFrontFail{ StencilOp::Keep }
-        , _stencilFrontDepthFail{ StencilOp::Keep }
-        , _stencilFrontPass{ StencilOp::Keep }
-        , _stencilFrontCompare{ CompareOp::Always }
-        , _stencilBackFail{ StencilOp::Keep }
-        , _stencilBackDepthFail{ StencilOp::Keep }
-        , _stencilBackPass{ StencilOp::Keep }
-        , _stencilBackCompare{ CompareOp::Always }
     {
     }
 

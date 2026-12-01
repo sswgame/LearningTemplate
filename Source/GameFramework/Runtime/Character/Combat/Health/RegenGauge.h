@@ -139,15 +139,15 @@ namespace sw
     private:
         SW_TRANSIENT RegenGaugeSettings _settings;
         PROPERTY( RuntimeState, Min = 0 )
-        float32 _value;
+        float32 _value{ 0.0f };
         PROPERTY( RuntimeState )
-        float32 _maxBonus;
+        float32 _maxBonus{ 0.0f };
         PROPERTY( RuntimeState )
-        float32 _regenScale;
+        float32 _regenScale{ 1.0f };
         PROPERTY( RuntimeState )
-        float32                  _timeSinceUse; ///< 마지막으로 쓴 뒤 지난 시간
+        float32                  _timeSinceUse{ 0.0f }; ///< 마지막으로 쓴 뒤 지난 시간
         SW_CODEC_STATE Countdown _overheatPenalty;
         PROPERTY( RuntimeState, Min = 0, Max = 1 )
-        uint8 _bLocked; ///< 탈진 · 과열 잠금
+        uint8 _bLocked{ SW_FALSE }; ///< 탈진 · 과열 잠금
     };
 } // namespace sw

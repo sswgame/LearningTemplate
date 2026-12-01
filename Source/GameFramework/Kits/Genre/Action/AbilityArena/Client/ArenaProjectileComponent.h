@@ -48,7 +48,7 @@ namespace sw
 
     private:
         PROPERTY( Category = "Projectile", DisplayName = "Visual Lift", Tooltip = "Drawn this high above the hit point (chest height)", Units = m )
-        float32 _visualLift;
+        float32 _visualLift{ 0.9f };
 
         SW_TRANSIENT uint32    _projectileID; ///< 디렉터 시뮬레이션의 탄 id(0 = 아직 없다)
         SW_TRANSIENT uint8     _bFinished : 1;

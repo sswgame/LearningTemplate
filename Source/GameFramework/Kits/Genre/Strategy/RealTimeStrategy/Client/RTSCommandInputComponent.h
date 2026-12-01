@@ -155,62 +155,62 @@ namespace sw
 
     private:
         PROPERTY( Category = "Scene", DisplayName = "Camera Rig", Tooltip = "Object with the CameraDirectorComponent the mouse is picked through" )
-        GameObjectHandle _cameraRig;
+        GameObjectHandle _cameraRig{};
         PROPERTY( Category = "Scene", DisplayName = "Watch Focus", Tooltip = "Camera focus when both players are AI (the whole map); the height is the Watch Camera Preset", Units = m )
-        float3 _watchFocus;
+        float3 _watchFocus{ 32.0f, 0.0f, 30.0f };
         PROPERTY( Category = "Scene", DisplayName = "Watch Camera Preset", Tooltip = "Camera preset id (camera rig catalog) the match starts with when both players are AI; required" )
-        CatalogKey<CameraPresetDef> _watchCameraPreset;
+        CatalogKey<CameraPresetDef> _watchCameraPreset{};
         PROPERTY( Category = "Input", DisplayName = "Click Slop", Tooltip = "A drag shorter than this counts as a click", Min = 0.0, Units = m )
-        float32 _clickDragThreshold;
+        float32 _clickDragThreshold{ 0.6f };
         PROPERTY( Category = "Input", DisplayName = "Max Selection", Tooltip = "Most units one selection holds", Min = 1 )
-        int32 _maxSelectionCount;
+        int32 _maxSelectionCount{ 12 };
         // ---- 입력 액션 — 이름은 입력 맵(팩의 묶음)의 액션이다. 판이 열리면 모두 있는지 본다(hasValidNames) ----
         PROPERTY( Category = "Input Actions", DisplayName = "Select", Tooltip = "Picks a unit or starts a drag box" )
-        hashed_string _selectAction;
+        hashed_string _selectAction{};
         PROPERTY( Category = "Input Actions", DisplayName = "Order", Tooltip = "Context order at the cursor (move, attack, gather, rally)" )
-        hashed_string _orderAction;
+        hashed_string _orderAction{};
         PROPERTY( Category = "Input Actions", DisplayName = "Add To Selection", Tooltip = "Held: select adds, order queues, group number adds" )
-        hashed_string _addToSelectionAction;
+        hashed_string _addToSelectionAction{};
         PROPERTY( Category = "Input Actions", DisplayName = "Group Modifier", Tooltip = "Held: a group number assigns the selection" )
-        hashed_string _groupModifierAction;
+        hashed_string _groupModifierAction{};
         PROPERTY( Category = "Input Actions", DisplayName = "Attack Move" )
-        hashed_string _attackMoveAction;
+        hashed_string _attackMoveAction{};
         PROPERTY( Category = "Input Actions", DisplayName = "Hold" )
-        hashed_string _holdAction;
+        hashed_string _holdAction{};
         PROPERTY( Category = "Input Actions", DisplayName = "Stop" )
-        hashed_string _stopAction;
+        hashed_string _stopAction{};
         PROPERTY( Category = "Input Actions", DisplayName = "Jump To Selection", Tooltip = "Moves the camera to the primary selected unit" )
-        hashed_string _jumpToSelectionAction;
+        hashed_string _jumpToSelectionAction{};
         PROPERTY( Category = "Input Actions", DisplayName = "Faster" )
-        hashed_string _fasterAction;
+        hashed_string _fasterAction{};
         PROPERTY( Category = "Input Actions", DisplayName = "Slower" )
-        hashed_string _slowerAction;
+        hashed_string _slowerAction{};
         PROPERTY( Category = "Input Actions", DisplayName = "Pause" )
-        hashed_string _pauseAction;
+        hashed_string _pauseAction{};
         PROPERTY( Category = "Input Actions", DisplayName = "Status", Tooltip = "Logs the match status" )
-        hashed_string _statusAction;
+        hashed_string _statusAction{};
         PROPERTY( Category = "Input Actions", DisplayName = "Player Pan", Tooltip = "Camera pan while a human plays (letter keys are commands)" )
-        hashed_string _playerPanAction;
+        hashed_string _playerPanAction{};
         PROPERTY( Category = "Input Actions", DisplayName = "Spectator Pan", Tooltip = "Camera pan while both players are AI" )
-        hashed_string _spectatorPanAction;
+        hashed_string _spectatorPanAction{};
         PROPERTY( Category = "Input Actions", DisplayName = "Train Actions", Tooltip = "One action per product of the primary selected building, in catalog order" )
-        vector<hashed_string> _listTrainAction;
+        vector<hashed_string> _listTrainAction{};
         PROPERTY( Category = "Input Actions", DisplayName = "Group Actions", Tooltip = "One action per control group (0..9)" )
-        vector<hashed_string> _listGroupAction;
+        vector<hashed_string> _listGroupAction{};
         PROPERTY( Category = "Input Actions", DisplayName = "Build Actions", Tooltip = "Build hotkey actions; Build Units holds the building each one places" )
-        vector<hashed_string> _listBuildAction;
+        vector<hashed_string> _listBuildAction{};
         PROPERTY( Category = "Input Actions", DisplayName = "Build Units", Tooltip = "Unit catalog id placed by the build action at the same index" )
-        vector<CatalogKey<RTSUnitDef>> _listBuildUnitID;
+        vector<CatalogKey<RTSUnitDef>> _listBuildUnitID{};
 
         SW_CODEC_STATE RTSSelection _selection;
         PROPERTY( Required, Category = "Sound", DisplayName = "Select Sound" )
-        hashed_string _selectSound;
+        hashed_string _selectSound{};
         PROPERTY( Required, Category = "Sound", DisplayName = "Built Sound" )
-        hashed_string _builtSound;
+        hashed_string _builtSound{};
         PROPERTY( Required, Category = "Sound", DisplayName = "Blocked Sound" )
-        hashed_string _blockedSound;
+        hashed_string _blockedSound{};
         PROPERTY( Required, Category = "Sound", DisplayName = "Unit Died Sound" )
-        hashed_string          _unitDiedSound;
+        hashed_string          _unitDiedSound{};
         SW_TRANSIENT float3    _dragStart;
         SW_TRANSIENT float3    _dragPoint;
         SW_TRANSIENT uint64    _appliedMatchID;   ///< 맞춘 판(`SkirmishGameModeComponent::getMatchID`, 0 이면 아직)

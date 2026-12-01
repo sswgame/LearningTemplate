@@ -6,22 +6,6 @@ namespace sw
 {
     MonsterHuntHUDViewModel::MonsterHuntHUDViewModel()
         : UIViewModel{}
-        , _reward{ 0 }
-        , _hunterHP{ 0 }
-        , _stamina{ 0 }
-        , _monsterHP{ 0 }
-        , _oilHits{ 0 }
-        , _toxicity{ 0 }
-        , _skillPoints{ 0 }
-        , _signIntensity{ 0 }
-        , _foundClueCount{ 0 }
-        , _haggleVisibility{ WidgetVisibility::Collapsed }
-        , _investigateVisibility{ WidgetVisibility::Collapsed }
-        , _senseVisibility{ WidgetVisibility::Collapsed }
-        , _huntVisibility{ WidgetVisibility::Collapsed }
-        , _weaknessVisibility{ WidgetVisibility::Collapsed }
-        , _victoryVisibility{ WidgetVisibility::Collapsed }
-        , _defeatVisibility{ WidgetVisibility::Collapsed }
     {
     }
 

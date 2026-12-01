@@ -33,31 +33,7 @@ namespace sw
     } // namespace
 
     MetroidvaniaGameModeComponent::MetroidvaniaGameModeComponent()
-        : _areaDataPath{}
-        , _listTerrainRow{}
-        , _startPosition{ 2.5f, 1.5f }
-        , _fallY{ -3.0f }
-        , _markerReach{ 1.0f }
-        , _listEnemyKind{}
-        , _listEnemyPosition{}
-        , _listPickup{}
-        , _listPickupPosition{}
-        , _listSite{}
-        , _listSitePosition{}
-        , _goalFlag{}
-        , _playerDamage{ 50.0f }
-        , _playerPoiseDamage{ 10.0f }
-        , _playerReach{ 2.0f }
-        , _playerAttackIntervalSeconds{ Duration::fromMilliseconds( 350 ) }
-        , _enemyDamage{ 10.0f }
-        , _bossDamage{ 15.0f }
-        , _bossDamageTakenScale{ 0.4f }
-        , _enemyReach{ 1.8f }
-        , _enemyStartupSeconds{ Duration::fromMilliseconds( 500 ) }
-        , _enemyIntervalSeconds{ Duration::fromSeconds( 1 ) }
-        , _respawnDelaySeconds{ Duration::fromSeconds( 1 ) }
-        , _seed{ 7 }
-        , _pCatalog{}
+        : _pCatalog{}
         , _pItemCatalog{}
         , _pAreas{}
         , _graph{}
@@ -77,8 +53,6 @@ namespace sw
         , _listEnemy{}
         , _listEvent{}
         , _command{}
-        , _area{}
-        , _phase{ MetroidvaniaPhase::Explore }
     {
     }
 

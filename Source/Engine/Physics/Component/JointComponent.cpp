@@ -22,19 +22,6 @@ namespace sw
 
     JointComponent::JointComponent()
         : PhysicsComponent{ PhysicsComponentPhase::Joint }
-        , _jointType{ PhysicsJointType::Hinge }
-        , _axis{ 0.0f, 1.0f, 0.0f }
-        , _normalAxis{ 1.0f, 0.0f, 0.0f }
-        , _minLimit{ 0.0f }
-        , _maxLimit{ 0.0f }
-        , _swingLimitNormal{ Radians::fromRadians( 0.5f ) }
-        , _swingLimitPlane{ Radians::fromRadians( 0.5f ) }
-        , _motorMode{ PhysicsMotorMode::Off }
-        , _motorTarget{ 0.0f }
-        , _motorMaxForce{ 0.0f }
-        , _bLimitsEnabled{ false }
-        , _bCollideConnectedBodies{ false }
-        , _bConnectToWorld{ false }
         , _joint{}
         , _jointBodyA{}
         , _jointBodyB{}

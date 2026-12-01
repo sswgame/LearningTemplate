@@ -94,10 +94,10 @@ namespace sw
 
     private:
         PROPERTY( RuntimeState )
-        vector<float32>               _listSignalValue; ///< 신호마다(Impulse 는 마지막에 넣은 양)
+        vector<float32>               _listSignalValue{}; ///< 신호마다(Impulse 는 마지막에 넣은 양)
         const AIDirectorIntensityDef* _pDef;
         PROPERTY( RuntimeState, Min = 0 )
-        float32 _stress;
+        float32 _stress{ 0.0f };
         PROPERTY( RuntimeState, Min = 0 )
         float32 _calmElapsed; ///< 마지막 전투 뒤 흐른 시간(s) — 걸음마다 deltaTime 을 쌓는 누적이라 float 다
     };

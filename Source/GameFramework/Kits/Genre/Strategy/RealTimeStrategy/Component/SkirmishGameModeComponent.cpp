@@ -34,11 +34,7 @@ namespace sw
 namespace sw
 {
     SkirmishGameModeComponent::SkirmishGameModeComponent()
-        : _commanderTreePath{}
-        , _map{}
-        , _matchSettings{}
-        , _speedRange{}
-        , _pCommanderTree{}
+        : _pCommanderTree{}
         , _commanderDebugSource{ *this }
         , _match{}
         , _listStepEvent{}

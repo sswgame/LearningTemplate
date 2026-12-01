@@ -60,18 +60,6 @@ namespace sw
 
     RigidBodyComponent::RigidBodyComponent()
         : PhysicsComponent{ PhysicsComponentPhase::Body }
-        , _bodyType{ PhysicsBodyType::Dynamic }
-        , _listShape{ PhysicsShapeDesc3D{} }
-        , _material{}
-        , _hitZone{}
-        , _mass{ 0.0f }
-        , _linearDamping{ 0.05f }
-        , _angularDamping{ 0.05f }
-        , _gravityFactor{ 1.0f }
-        , _bTrigger{ false }
-        , _bContinuous{ false }
-        , _bLockRotation{ false }
-        , _bInterpolate{ true }
         , _socketPhysics{ *this }
         , _pPosePage{ nullptr }
         , _poseSlot{ PhysicsPoseStorageSubsystem::kInvalidSlot }

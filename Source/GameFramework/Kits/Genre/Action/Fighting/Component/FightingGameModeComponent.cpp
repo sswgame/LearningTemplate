@@ -59,15 +59,7 @@ namespace sw
     } // namespace
 
     FightingGameModeComponent::FightingGameModeComponent()
-        : _playerFighter{}
-        , _opponentFighter{}
-        , _rules{}
-        , _cpuThinkFrames{ 18 }
-        , _cpuAttackRange{ 1.1f }
-        , _cpuAttackChance{ 0.6f }
-        , _seed{ 7 }
-        , _victoryMoney{ 30 }
-        , _pCatalog{}
+        : _pCatalog{}
         , _match{}
         , _timer{}
         , _random{}

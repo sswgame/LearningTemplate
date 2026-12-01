@@ -22,8 +22,7 @@
 namespace sw
 {
     QuestLog::QuestLog()
-        : _listProgress{}
-        , _eventBuffer{}
+        : _eventBuffer{}
         , _pCatalog{ nullptr }
         , _actionWorld{}
     {

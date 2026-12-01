@@ -189,7 +189,7 @@ namespace sw
     private:
         SW_CODEC_STATE vector<BattleRoyalePlayer> _listPlayer;
         PROPERTY( RuntimeState )
-        vector<BattleRoyaleSupplyDrop> _listSupplyDrop;
+        vector<BattleRoyaleSupplyDrop> _listSupplyDrop{};
         SW_TRANSIENT NotificationBuffer<BattleRoyaleEvent> _eventBuffer;
         SW_CODEC_STATE MatchState                          _matchState;
         SW_CODEC_STATE BattleRoyaleZone                    _zone;
@@ -199,8 +199,8 @@ namespace sw
         const ItemCatalog*                                 _pItemCatalog;
         const LootCatalog*                                 _pLootCatalog;
         PROPERTY( RuntimeState, Min = 0 )
-        float32 _time;
+        float32 _time{ 0.0f };
         PROPERTY( RuntimeState, Min = 0 )
-        int32 _nextSupplyDrop; ///< 다음에 떨어질 보급 상자 시각의 인덱스
+        int32 _nextSupplyDrop{ 0 }; ///< 다음에 떨어질 보급 상자 시각의 인덱스
     };
 } // namespace sw

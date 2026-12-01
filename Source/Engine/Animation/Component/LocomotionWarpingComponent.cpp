@@ -52,14 +52,7 @@ namespace sw
     }
 
     LocomotionWarpingComponent::LocomotionWarpingComponent()
-        : _bStrideWarping{ true }
-        , _speedCurve{}
-        , _minPlayRate{ 0.6f }
-        , _maxPlayRate{ 1.6f }
-        , _bOrientationWarping{ true }
-        , _maxOrientationAngle{ Radians::fromRadians( 1.0f ) }
-        , _listOrientationBone{}
-        , _pSkeletalMesh{ nullptr }
+        : _pSkeletalMesh{ nullptr }
         , _previousPosition{}
         , _teleport{}
         , _measuredVelocity{}

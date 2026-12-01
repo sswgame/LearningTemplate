@@ -123,7 +123,6 @@ namespace sw
         , _pItemCatalog{ nullptr }
         , _match{}
         , _timer{}
-        , _time{ 0.0f }
     {
     }
 

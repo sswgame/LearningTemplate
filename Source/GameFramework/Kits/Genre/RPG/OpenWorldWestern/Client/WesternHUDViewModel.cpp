@@ -8,10 +8,6 @@ namespace sw
 {
     WesternHUDViewModel::WesternHUDViewModel()
         : UIViewModel{}
-        , _rideStatus{}
-        , _outlawStatus{}
-        , _stamina{ 0 }
-        , _staminaRatio{ 0.0f }
     {
     }
 

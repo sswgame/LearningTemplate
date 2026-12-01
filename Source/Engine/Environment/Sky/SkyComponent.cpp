@@ -17,20 +17,7 @@
 namespace sw
 {
     SkyComponent::SkyComponent()
-        : _zenithColor{ 0.25f, 0.45f, 0.85f }
-        , _horizonColor{ 0.75f, 0.82f, 0.90f }
-        , _groundColor{ 0.30f, 0.27f, 0.24f }
-        , _intensity{ 1.0f }
-        , _horizonExponent{ 4.0f }
-        , _mode{ SkyMode::Gradient }
-        , _hdriTexture{}
-        , _hdriRotation{}
-        , _hdriRadianceMap{}
-        , _listHdriAmbient{}
-        , _atmosphere{}
-        , _clouds{}
-        , _cloudColor{ 1.0f, 1.0f, 1.0f }
-        , _intensityScale{ 1.0f }
+        : _intensityScale{ 1.0f }
         , _pAtmosphereTables{}
     {
     }

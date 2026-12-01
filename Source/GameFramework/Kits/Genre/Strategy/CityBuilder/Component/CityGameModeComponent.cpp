@@ -13,18 +13,7 @@
 namespace sw
 {
     CityGameModeComponent::CityGameModeComponent()
-        : _landSize{ 0 }
-        , _dayLengthSeconds{}
-        , _startHour{ 0.0f }
-        , _landmarkBuilding{}
-        , _landmarkX{ 0 }
-        , _landmarkY{ 0 }
-        , _roadFromX{ 0 }
-        , _roadFromY{ 0 }
-        , _roadToX{ 0 }
-        , _roadToY{ 0 }
-        , _fastTimeScale{ 1.0f }
-        , _bLaidOut{ SW_FALSE }
+        : _bLaidOut{ SW_FALSE }
         , _bFastForward{ SW_FALSE }
         , _reserved{ 0 }
     {

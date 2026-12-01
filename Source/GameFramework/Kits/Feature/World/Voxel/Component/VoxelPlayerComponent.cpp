@@ -74,20 +74,7 @@ namespace sw
 namespace sw
 {
     VoxelPlayerComponent::VoxelPlayerComponent()
-        : _reachDistance{ 6.0f }
-        , _placeIntervalSeconds{ Duration::fromSeconds( 0.25 ) }
-        , _startYaw{ Radians::fromRadians( 0.6f ) }
-        , _startPitch{ Radians::fromRadians( -0.2f ) }
-        , _bodySettings{}
-        , _jumpButton{}
-        , _sprintButton{}
-        , _breakButton{}
-        , _placeButton{}
-        , _hotbarScrollAnalog{}
-        , _listSlotButton{}
-        , _waterBlock{}
-        , _listStartBlock{}
-        , _body{}
+        : _body{}
         , _hotbar{}
         , _target{}
         , _listPendingEdit{}
@@ -97,8 +84,6 @@ namespace sw
         , _startPosition{}
         , _breakProgress{ 0.0f }
         , _placeCooldown{}
-        , _brokenCount{ 0 }
-        , _placedCount{ 0 }
         , _bHasTarget{ SW_FALSE }
         , _bBodyPlaced{ SW_FALSE }
         , _bFlushScheduled{ SW_FALSE }

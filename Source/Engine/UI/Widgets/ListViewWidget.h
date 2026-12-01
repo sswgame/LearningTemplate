@@ -85,8 +85,8 @@ namespace sw
         float32            _viewportHeight; ///< 지난 배치의 보이는 높이
         uint32             _itemCount;
         PROPERTY( DisplayName = "Row Height", Min = 1.0, Meta = "Units=ui" )
-        float32 _rowHeight;
+        float32 _rowHeight{ 32.0f };
         PROPERTY( DisplayName = "Wheel Step", Min = 0.0, Meta = "Units=ui" )
-        float32 _wheelStep;
+        float32 _wheelStep{ 96.0f };
     };
 } // namespace sw

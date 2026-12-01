@@ -360,7 +360,7 @@ namespace sw
         SW_CODEC_STATE vector<MechPilot>    _listPilot;
         SW_CODEC_STATE ProjectileSimulation _projectiles;
         PROPERTY( RuntimeState )
-        vector<hashed_string> _listTeamName;
+        vector<hashed_string> _listTeamName{};
         SW_TRANSIENT NotificationBuffer<MechArenaEvent> _eventBuffer;
         SW_TRANSIENT vector<LockOnCandidate> _listCandidateScratch;
         SW_CODEC_STATE MatchState            _match;
@@ -370,10 +370,10 @@ namespace sw
         const ProjectileCatalog*             _pProjectileCatalog;
         const MoveCatalog*                   _pMoveCatalog;
         PROPERTY( RuntimeState )
-        uint32 _tick;
+        uint32 _tick{ 0 };
         PROPERTY( RuntimeState, Min = 0, Max = 1 )
-        uint8 _bStarted;
+        uint8 _bStarted{ SW_FALSE };
         PROPERTY( RuntimeState, Min = 0, Max = 1 )
-        uint8 _bEndReported;
+        uint8 _bEndReported{ SW_FALSE };
     };
 } // namespace sw

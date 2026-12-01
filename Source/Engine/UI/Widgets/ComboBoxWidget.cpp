@@ -98,8 +98,6 @@ namespace sw
         , _onSelectionChanged{}
         , _pLabel{ nullptr }
         , _popupScreen{ kInvalidUIScreenHandle }
-        , _listOption{}
-        , _selectedIndex{ constant::invalid_index::kUint32 }
         , _popupBackground{ UIWidgetSkin::get()._comboBox._popup }
         , _popupPadding{ UIWidgetSkin::get()._comboBox._popupPadding }
         , _popupShadowColor{ UIWidgetSkin::get()._comboBox._popupShadowColor }

@@ -72,22 +72,22 @@ namespace sw
 
     private:
         PROPERTY( Category = "Path", DisplayName = "Waypoints", Tooltip = "Offsets from the start position, visited in order", Units = m, Meta = "Shape=Points,ShapeAxes=World" )
-        vector<float3> _listWaypoint;
+        vector<float3> _listWaypoint{};
         PROPERTY( Category = "Path", DisplayName = "Segment Time", Min = 0.01, Tooltip = "Seconds between two waypoints" )
-        Duration _segmentSeconds;
+        Duration _segmentSeconds{ Duration::fromSeconds( 2 ) };
         PROPERTY( Category = "Path", DisplayName = "Tick Length", Min = 0.001, Tooltip = "Seconds per network tick (the fixed step)" )
-        Duration _tickSeconds;
+        Duration _tickSeconds{ Duration::fromSeconds( constant::time::kDefaultFixedStepSeconds ) };
         PROPERTY( Category = "Path", DisplayName = "Loop Mode", Tooltip = "Once stops at the last waypoint, Loop returns to the start, PingPong goes back along the path" )
-        LoopMode _loopMode;
+        LoopMode _loopMode{ LoopMode::PingPong };
         PROPERTY( Category = "Path", DisplayName = "Turn Rate", Tooltip = "Yaw speed of a turntable (per second), a function of the tick like the path" )
-        Radians _turnRate;
+        Radians _turnRate{ Radians::fromRadians( 0.0f ) };
 
         PROPERTY( RuntimeState, Category = "Path", DisplayName = "Start Position", Tooltip = "Runtime: absolute position the path starts from", Units = m )
-        float3 _startPosition; ///< 절대 자리 — 지나던 중에 내렸다 올린 바닥(스트리밍 셀 · 세이브)도 처음 자리에서 잰다
+        float3 _startPosition{}; ///< 절대 자리 — 지나던 중에 내렸다 올린 바닥(스트리밍 셀 · 세이브)도 처음 자리에서 잰다
         PROPERTY( RuntimeState, Category = "Path", DisplayName = "Start Rotation", Tooltip = "Runtime: local rotation the turn starts from", Units = rad )
-        float3 _startRotation;
+        float3 _startRotation{};
         PROPERTY( RuntimeState, Category = "Path", DisplayName = "Started", Tooltip = "Runtime" )
-        bool _bStarted;
+        bool _bStarted{ false };
 
         SW_TRANSIENT SubTickHandle _boundTickSource; ///< 지금 선행 조건으로 건 서버 틱 알림 틱(없으면 빈 핸들)
         SW_TRANSIENT bool          _bWarnedNoTick;

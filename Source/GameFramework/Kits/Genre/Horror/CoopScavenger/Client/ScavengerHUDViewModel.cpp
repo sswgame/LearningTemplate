@@ -8,20 +8,6 @@ namespace sw
 {
     ScavengerHUDViewModel::ScavengerHUDViewModel()
         : UIViewModel{}
-        , _quotaLeft{ 0 }
-        , _daysLeft{ 0 }
-        , _shipValue{ 0 }
-        , _credits{ 0 }
-        , _healthRatio{ 0.0f }
-        , _dayRatio{ 0.0f }
-        , _terminalName{}
-        , _terminalPrice{ 0 }
-        , _hour{ 0 }
-        , _scrapPercent{ 0 }
-        , _threatPercent{ 0 }
-        , _orbitVisibility{ WidgetVisibility::Collapsed }
-        , _winVisibility{ WidgetVisibility::Collapsed }
-        , _loseVisibility{ WidgetVisibility::Collapsed }
     {
     }
 

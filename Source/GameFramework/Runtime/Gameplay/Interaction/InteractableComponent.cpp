@@ -22,13 +22,7 @@
 namespace sw
 {
     InteractableComponent::InteractableComponent()
-        : _interactionID{}
-        , _catalogPath{}
-        , _lastInteractor{}
-        , _cooldownRemaining{ 0.0f }
-        , _priority{ 0 }
-        , _bEnabled{ SW_TRUE }
-        , _pOverrideDef{}
+        : _pOverrideDef{}
         , _pCatalog{}
         , _pDef{ nullptr }
         , _catalogReload{}

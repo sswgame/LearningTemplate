@@ -23,7 +23,6 @@ namespace sw
 namespace sw
 {
     FollowOwnerAIControllerComponent::FollowOwnerAIControllerComponent()
-        : _ownerObject{}
     {
         requireBehaviorTree();
     }

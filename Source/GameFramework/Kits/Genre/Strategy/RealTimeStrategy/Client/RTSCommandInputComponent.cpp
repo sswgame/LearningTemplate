@@ -42,34 +42,7 @@ namespace sw
 {
     RTSCommandInputComponent::RTSCommandInputComponent()
         : GameModeViewComponent( GameModeViewBinding::of<&RTSCommandInputComponent::updateInput, &RTSCommandInputComponent::submitInput>() )
-        , _cameraRig{}
-        , _watchFocus{ 32.0f, 0.0f, 30.0f }
-        , _watchCameraPreset{}
-        , _clickDragThreshold{ 0.6f }
-        , _maxSelectionCount{ 12 }
-        , _selectAction{}
-        , _orderAction{}
-        , _addToSelectionAction{}
-        , _groupModifierAction{}
-        , _attackMoveAction{}
-        , _holdAction{}
-        , _stopAction{}
-        , _jumpToSelectionAction{}
-        , _fasterAction{}
-        , _slowerAction{}
-        , _pauseAction{}
-        , _statusAction{}
-        , _playerPanAction{}
-        , _spectatorPanAction{}
-        , _listTrainAction{}
-        , _listGroupAction{}
-        , _listBuildAction{}
-        , _listBuildUnitID{}
         , _selection{}
-        , _selectSound{}
-        , _builtSound{}
-        , _blockedSound{}
-        , _unitDiedSound{}
         , _dragStart{}
         , _dragPoint{}
         , _appliedMatchID{ 0 }

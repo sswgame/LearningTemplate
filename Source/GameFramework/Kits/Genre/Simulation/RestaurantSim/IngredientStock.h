@@ -97,7 +97,7 @@ namespace sw
 
     private:
         PROPERTY( RuntimeState )
-        vector<IngredientBatch> _listBatch; ///< 남은 날이 적은 것부터 정렬한다(상하지 않는 것은 뒤)
+        vector<IngredientBatch> _listBatch{}; ///< 남은 날이 적은 것부터 정렬한다(상하지 않는 것은 뒤)
         Inventory*              _pInventory;
     };
 } // namespace sw

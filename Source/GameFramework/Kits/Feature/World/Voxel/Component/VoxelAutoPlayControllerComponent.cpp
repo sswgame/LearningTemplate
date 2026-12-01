@@ -15,17 +15,7 @@
 namespace sw
 {
     VoxelAutoPlayControllerComponent::VoxelAutoPlayControllerComponent()
-        : _cycleSeconds{ Duration::fromSeconds( 12 ) }
-        , _turnRightRate{ 0.25f }
-        , _turnLeftRate{ -0.15f }
-        , _lookDownPitch{ Radians::fromRadians( -0.35f ) }
-        , _breakStart{ 3.0f }
-        , _breakEnd{ 6.5f }
-        , _placeAt{ 9.0f }
-        , _focusDistance{ 10.0f }
-        , _walkLookAhead{ 4.0f }
-        , _blockLookAhead{ 0.6f }
-        , _timer{ 0.0f }
+        : _timer{ 0.0f }
     {
         requireBehaviorTree();
     }

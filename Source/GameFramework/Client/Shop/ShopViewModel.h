@@ -28,8 +28,8 @@ namespace sw
 
     private:
         PROPERTY( DisplayName = "Balance" )
-        string _balance;
+        string _balance{};
         PROPERTY( DisplayName = "Status" )
-        string _status;
+        string _status{};
     };
 } // namespace sw

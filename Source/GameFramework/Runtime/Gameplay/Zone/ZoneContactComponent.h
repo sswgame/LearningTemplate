@@ -92,11 +92,11 @@ namespace sw
 
     private:
         PROPERTY( Category = "Contact", DisplayName = "Probe Length", Min = 0.05, Units = m, Tooltip = "How far below the feet the ground is looked for (when there is no GroundSurfaceComponent)" )
-        float32 _probeLength;
+        float32 _probeLength{ 0.6f };
         PROPERTY( Category = "Contact", DisplayName = "Body Height", Min = 0.05, Units = m, Tooltip = "Height that turns water depth into immersion for a body without a character capsule" )
-        float32 _bodyHeight;
+        float32 _bodyHeight{ 1.0f };
         PROPERTY( Category = "Contact", DisplayName = "Touch Distance", Min = 0.0, Units = m, Tooltip = "How far past a character's capsule a wall counts as touched (thorns, electric fences)" )
-        float32 _touchDistance;
+        float32 _touchDistance{ 0.15f };
 
         SW_TRANSIENT vector<unique_ptr<SurfaceZone>> _listSurfaceZone; ///< 종류마다(처음 닿을 때 만든다). 기록이 처리기 기억을 가리키므로 자리가 움직이지 않게 힙에 둔다
         SW_TRANSIENT vector<ContactRecord> _listCollision;             ///< 지난 갱신 뒤 강체 접촉 사건이 적은 것

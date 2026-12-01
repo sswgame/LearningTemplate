@@ -47,10 +47,10 @@ namespace sw
 
     private:
         PROPERTY( DisplayName = "Item Spacing", Meta = "Units=ui" )
-        float32 _itemSpacing;
+        float32 _itemSpacing{ 0.0f };
         PROPERTY( DisplayName = "Line Spacing", Meta = "Units=ui" )
-        float32 _lineSpacing;
+        float32 _lineSpacing{ 0.0f };
         PROPERTY( DisplayName = "Orientation" )
-        UIOrientation _orientation;
+        UIOrientation _orientation{ UIOrientation::Horizontal };
     };
 } // namespace sw

@@ -76,8 +76,7 @@ namespace sw
     }
 
     JRPGParty::JRPGParty()
-        : _listMember{}
-        , _eventBuffer{}
+        : _eventBuffer{}
         , _equipLayout{}
         , _pCatalog{ nullptr }
         , _pItemCatalog{ nullptr }

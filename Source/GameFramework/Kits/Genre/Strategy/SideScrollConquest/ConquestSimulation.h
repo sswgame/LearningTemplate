@@ -271,14 +271,14 @@ namespace sw
         SW_CODEC_STATE FixedStepTimer                  _timer;
         const ConquestCatalog*                         _pCatalog;
         PROPERTY( RuntimeState )
-        float32 _elapsed;
+        float32 _elapsed{ 0.0f };
         PROPERTY( RuntimeState )
-        float32 _incomeTimer;
+        float32 _incomeTimer{ 0.0f };
         PROPERTY( RuntimeState )
-        float32 _waveTimer;
+        float32 _waveTimer{ 0.0f };
         PROPERTY( RuntimeState )
-        uint32 _nextUnitID; ///< 리플렉션 상태 칸이라 `IDAllocator` 대신 값으로 둔다(GridInventory 와 같다)
+        uint32 _nextUnitID{ 1 }; ///< 리플렉션 상태 칸이라 `IDAllocator` 대신 값으로 둔다(GridInventory 와 같다)
         PROPERTY( RuntimeState )
-        MatchResult _result;
+        MatchResult _result{ MatchResult::Ongoing };
     };
 } // namespace sw

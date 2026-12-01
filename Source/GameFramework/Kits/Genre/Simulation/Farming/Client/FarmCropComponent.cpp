@@ -15,11 +15,7 @@
 namespace sw
 {
     FarmCropComponent::FarmCropComponent()
-        : _tileIndex{ constant::invalid_index::kInt32 }
-        , _modelScale{ 1.6f }
-        , _modelFloor{ 0.05f }
-        , _soilTop{ 0.08f }
-        , _cropState{ -1 }
+        : _cropState{ -1 }
     {
         setCanEverTick( true );
     }

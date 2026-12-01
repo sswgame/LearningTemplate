@@ -34,25 +34,7 @@ namespace sw
     } // namespace
 
     RestaurantGameModeComponent::RestaurantGameModeComponent()
-        : _shops{}
-        , _shop{}
-        , _listIngredient{}
-        , _buyCount{ 5 }
-        , _pantrySlotCount{ 40 }
-        , _startGold{ 200 }
-        , _listStation{}
-        , _stationPrice{ 0 }
-        , _reputationCatalog{}
-        , _cookCount{ 1 }
-        , _serverCount{ 1 }
-        , _dailyWage{ 15 }
-        , _settings{}
-        , _weather{}
-        , _priceStep{ 5 }
-        , _minutesPerSecond{ 10.0f }
-        , _dayCount{ 2 }
-        , _targetProfit{ 100 }
-        , _pCatalog{}
+        : _pCatalog{}
         , _pRecipes{}
         , _pShops{}
         , _pItemCatalog{}
@@ -63,9 +45,6 @@ namespace sw
         , _pantry{}
         , _simulation{}
         , _listEvent{}
-        , _totalProfit{ 0 }
-        , _day{ 1 }
-        , _phase{ RestaurantPhase::Prepare }
     {
     }
 

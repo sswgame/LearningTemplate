@@ -8,15 +8,6 @@ namespace sw
 {
     ConquestHUDViewModel::ConquestHUDViewModel()
         : UIViewModel{}
-        , _territory{ 0 }
-        , _siteCount{ 0 }
-        , _squad{ 0 }
-        , _population{ 0 }
-        , _populationCap{ 0 }
-        , _resource{ 0 }
-        , _healthRatio{ 0.0f }
-        , _wonVisibility{ WidgetVisibility::Collapsed }
-        , _lostVisibility{ WidgetVisibility::Collapsed }
     {
     }
 

@@ -54,9 +54,9 @@ namespace sw
 
     private:
         PROPERTY( Meta = "Color", Tooltip = "Silhouette color (rgb, sRGB) and opacity (a)" )
-        float4 _color;
+        float4 _color{ 0.25f, 0.6f, 1.0f, 0.6f };
         PROPERTY( Tooltip = "Fill covers the hidden part; Outline draws only its edge" )
-        OcclusionSilhouetteMode _mode;
+        OcclusionSilhouetteMode _mode{ OcclusionSilhouetteMode::Fill };
         PROPERTY( Tooltip = "Show the hidden part of the meshes through walls" )
         uint8                  _bEnabled : 1;
         [[maybe_unused]] uint8 _reserved : 7;

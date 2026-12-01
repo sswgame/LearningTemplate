@@ -378,38 +378,38 @@ namespace sw
 
     private:
         PROPERTY( Category = "Terrain", DisplayName = "Heightfield", Tooltip = "Imported .heightfield asset" )
-        AssetRef<HeightfieldAsset> _heightfieldPath;
+        AssetRef<HeightfieldAsset> _heightfieldPath{};
         PROPERTY( Category = "Terrain", DisplayName = "Material", Tooltip = "Terrain material (terrain.hlsl). Empty uses the engine default terrain material" )
-        AssetRef<Material> _materialPath; ///< 비면 엔진 기본 에셋 표의 `_terrainMaterial` 이다
+        AssetRef<Material> _materialPath{}; ///< 비면 엔진 기본 에셋 표의 `_terrainMaterial` 이다
         PROPERTY( Category = "Terrain", DisplayName = "Layer Weights", Tooltip = "Layer weights asset (.layerweights, layers 0..7); read by client and dedicated server" )
-        AssetRef<LayerWeightsAsset> _layerWeightsPath;
+        AssetRef<LayerWeightsAsset> _layerWeightsPath{};
         PROPERTY( Category = "Terrain", DisplayName = "Detail Map", Tooltip = "Tileable detail, one channel per layer" )
-        AssetRef<Texture2D> _detailTexturePath;
+        AssetRef<Texture2D> _detailTexturePath{};
         PROPERTY( Category = "Terrain", DisplayName = "Layers", Tooltip = "Up to eight layers, one per splat channel (two RGBA splat maps)" )
-        vector<TerrainLayer> _listLayer;
+        vector<TerrainLayer> _listLayer{};
         PROPERTY( Category = "Terrain", DisplayName = "Size", Units = m, Tooltip = "World extent along x and z (the terrain uses only its world position: rotation and scale are not applied)" )
-        float2 _size;
+        float2 _size{ 256.0f, 256.0f };
         PROPERTY( Category = "Terrain", DisplayName = "Height Min", Units = m )
-        float32 _heightMin;
+        float32 _heightMin{ 0.0f };
         PROPERTY( Category = "Terrain", DisplayName = "Height Max", Units = m )
-        float32 _heightMax;
+        float32 _heightMax{ 32.0f };
         PROPERTY( Category = "Terrain", DisplayName = "Detail Tiling", Min = 0.0, Tooltip = "Detail texture repeats per meter" )
-        float32 _detailTiling;
+        float32 _detailTiling{ 0.25f };
         PROPERTY( Category = "Terrain", DisplayName = "Height Blend Depth", Min = 0.0, Max = 1.0,
                   Tooltip = "Layers with a higher detail channel show first at borders (0 = plain blend, small = sharp, large = soft)" )
-        float32 _heightBlendDepth;
+        float32 _heightBlendDepth{ 0.0f };
         PROPERTY( Category = "Terrain", DisplayName = "Puddle Scale", Min = 0.1, Units = m, Tooltip = "Size of the noise that decides where puddles form first" )
-        float32 _puddleScale;
+        float32 _puddleScale{ 6.0f };
         PROPERTY( Category = "Terrain", DisplayName = "Sparkle Density", Min = 1.0, Tooltip = "Glint cells per metre (layer sparkle and weather snow)" )
-        float32 _sparkleDensity;
+        float32 _sparkleDensity{ 40.0f };
         PROPERTY( Category = "Terrain", DisplayName = "Snow Sparkle", Min = 0.0, Max = 1.0, Tooltip = "Fraction of glint cells in weather snow" )
-        float32 _snowSparkle;
+        float32 _snowSparkle{ 0.04f };
         PROPERTY( Category = "LOD", DisplayName = "Chunk Cells", Min = 2, Tooltip = "Cells per chunk side (power of two dividing resolution - 1)" )
-        uint32 _chunkCells;
+        uint32 _chunkCells{ 32 };
         PROPERTY( Category = "LOD", DisplayName = "LOD Distance", Min = 0.0, Units = m, Tooltip = "Distance of the first LOD step; each next step doubles it" )
-        float32 _lodDistance;
+        float32 _lodDistance{ 40.0f };
         PROPERTY( Category = "LOD", DisplayName = "Geomorph", Tooltip = "Blend vertices to the next coarser LOD height near the LOD switch distance so the switch does not pop (uses the geomorph terrain material - the terrain then leaves the depth prepass)" )
-        uint8 _bGeomorph;
+        uint8 _bGeomorph{ SW_FALSE };
         PROPERTY( Category = "Rendering", DisplayName = "Render Flags", Tooltip = "Shadow, main pass and capture visibility, render layers and lighting channels of the terrain" )
         PrimitiveRenderFlags _renderFlags;
 

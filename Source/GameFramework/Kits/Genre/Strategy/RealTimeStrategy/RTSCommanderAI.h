@@ -153,6 +153,6 @@ namespace sw
         SW_CODEC_STATE Countdown            _thinkTimer;
         SW_TRANSIENT int32                  _player;
         PROPERTY( RuntimeState, Min = 0 )
-        int32 _attackWaveCount;
+        int32 _attackWaveCount{ 0 };
     };
 } // namespace sw

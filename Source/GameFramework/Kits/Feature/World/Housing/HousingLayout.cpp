@@ -72,11 +72,9 @@ namespace sw
         , _pCatalog{ nullptr }
         , _pWallet{ nullptr }
         , _land{}
-        , _listPlacement{}
         , _listCellOwner{}
         , _listEdit{}
         , _editCursor{ 0 }
-        , _placementIDAllocator{}
         , _revision{ 0 }
     {
     }

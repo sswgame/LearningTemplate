@@ -37,6 +37,6 @@ namespace sw
 
     private:
         PROPERTY( Category = "Tile", DisplayName = "Tile Index", Tooltip = "Row-major tile of the game mode's field" )
-        int32 _tileIndex;
+        int32 _tileIndex{ constant::invalid_index::kInt32 };
     };
 } // namespace sw

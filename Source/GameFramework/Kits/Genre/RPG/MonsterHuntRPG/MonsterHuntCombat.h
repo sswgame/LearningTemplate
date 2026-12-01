@@ -105,6 +105,6 @@ namespace sw
         SW_CODEC_STATE GameRandom _random;
         const MonsterHuntCatalog* _pCatalog;
         PROPERTY( RuntimeState, Min = 0 )
-        float32 _adrenaline;
+        float32 _adrenaline{ 0.0f };
     };
 } // namespace sw

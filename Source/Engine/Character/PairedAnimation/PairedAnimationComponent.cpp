@@ -23,9 +23,7 @@ namespace sw
     } // namespace
 
     PairedAnimationComponent::PairedAnimationComponent()
-        : _pairedAnimationPath{}
-        , _role{}
-        , _def{}
+        : _def{}
         , _sessionID{ 0 }
         , _defReload{}
         , _startRetryFrames{ 0 }

@@ -30,15 +30,9 @@ namespace sw
     } // namespace
 
     AdventureGameModeComponent::AdventureGameModeComponent()
-        : _startRegion{}
-        , _flagPrefix{}
-        , _moveSpeed{ 6.0f }
-        , _useRadius{ 1.5f }
-        , _vitalsSettings{}
-        , _pRegions{}
+        : _pRegions{}
         , _pQuests{}
         , _campaign{}
-        , _playerPosition{ 0.0f, 0.0f }
         , _commandMove{ 0.0f, 0.0f }
         , _facing{ FacingDirection::Right }
         , _currentRegion{}
@@ -50,7 +44,6 @@ namespace sw
         , _listQuestEvent{}
         , _listWalletEvent{}
         , _listHealthEvent{}
-        , _fallCount{ 0 }
         , _bUseQueued{ SW_FALSE }
         , _reserved{ 0 }
     {

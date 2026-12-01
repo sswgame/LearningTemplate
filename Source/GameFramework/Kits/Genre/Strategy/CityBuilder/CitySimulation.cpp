@@ -169,16 +169,8 @@ namespace sw
         , _settings{}
         , _stepTimer{}
         , _random{}
-        , _time{ 0.0f }
-        , _floodFertility{ 0.0f }
-        , _wageDebt{ 0.0f }
         , _topology{}
         , _land{}
-        , _monthIncome{ 0 }
-        , _workforce{ 0 }
-        , _employed{ 0 }
-        , _bRoadsDirty{ SW_FALSE }
-        , _bDesirabilityDirty{ SW_FALSE }
     {
     }
 

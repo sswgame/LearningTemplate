@@ -237,9 +237,9 @@ namespace sw
     private:
         SW_TRANSIENT PlatformerSettings _settings;
         PROPERTY( RuntimeState )
-        float2 _position;
+        float2 _position{};
         PROPERTY( RuntimeState )
-        float2                   _velocity;
+        float2                   _velocity{};
         SW_CODEC_STATE Countdown _coyote;
         SW_CODEC_STATE Countdown _jumpBuffer;
         SW_CODEC_STATE Countdown _wallLock;
@@ -247,19 +247,19 @@ namespace sw
         SW_CODEC_STATE Countdown _dashCooldown;
         SW_CODEC_STATE Countdown _dropThrough;
         PROPERTY( RuntimeState )
-        int32 _extraJumpsLeft;
+        int32 _extraJumpsLeft{ 0 };
         PROPERTY( RuntimeState )
-        int32 _airDashesLeft;
+        int32 _airDashesLeft{ 0 };
         PROPERTY( RuntimeState )
-        int32 _wallSide;
+        int32 _wallSide{ 0 };
         PROPERTY( RuntimeState )
-        int32               _facing;
+        int32               _facing{ 1 };
         SW_TRANSIENT uint32 _events;
         PROPERTY( RuntimeState, Min = 0, Max = 1 )
-        uint8 _bGrounded;
+        uint8 _bGrounded{ SW_FALSE };
         PROPERTY( RuntimeState, Min = 0, Max = 1 )
-        uint8 _bClimbing;
+        uint8 _bClimbing{ SW_FALSE };
         PROPERTY( RuntimeState, Min = 0, Max = 1 )
-        uint8 _bRising; ///< 점프로 오르는 중(짧은 점프 판정)
+        uint8 _bRising{ SW_FALSE }; ///< 점프로 오르는 중(짧은 점프 판정)
     };
 } // namespace sw

@@ -8,13 +8,6 @@ namespace sw
 {
     GhostHuntHUDViewModel::GhostHuntHUDViewModel()
         : UIViewModel{}
-        , _darkRooms{ 0 }
-        , _coins{ 0 }
-        , _keys{ 0 }
-        , _healthRatio{ 0.0f }
-        , _surgeRatio{ 0.0f }
-        , _winVisibility{ WidgetVisibility::Collapsed }
-        , _loseVisibility{ WidgetVisibility::Collapsed }
     {
     }
 

@@ -27,15 +27,7 @@ namespace sw
     } // namespace
 
     KartGameModeComponent::KartGameModeComponent()
-        : _trackID{}
-        , _bSceneSpline{ false }
-        , _itemCatalog{}
-        , _vehicleSettings{}
-        , _botCount{ 3 }
-        , _raceSettings{}
-        , _firstReward{ 0 }
-        , _rewardStep{ 0 }
-        , _pTrackCatalog{}
+        : _pTrackCatalog{}
         , _pItemCatalog{}
         , _pRankTableCatalog{}
         , _pProjectileCatalog{}

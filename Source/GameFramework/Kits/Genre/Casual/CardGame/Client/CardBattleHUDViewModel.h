@@ -62,24 +62,24 @@ namespace sw
 
     private:
         PROPERTY( DisplayName = "Player HP" )
-        int32 _playerHP;
+        int32 _playerHP{ 0 };
         PROPERTY( DisplayName = "Player Block" )
-        int32 _playerBlock;
+        int32 _playerBlock{ 0 };
         PROPERTY( DisplayName = "Enemy HP" )
-        int32 _enemyHP;
+        int32 _enemyHP{ 0 };
         PROPERTY( DisplayName = "Enemy Intent" )
-        int32 _enemyIntent;
+        int32 _enemyIntent{ 0 };
         PROPERTY( DisplayName = "Energy" )
-        int32 _energy;
+        int32 _energy{ 0 };
         PROPERTY( DisplayName = "Turn" )
-        int32 _turn;
+        int32 _turn{ 0 };
         PROPERTY( DisplayName = "Cost" )
-        int32 _cost;
+        int32 _cost{ 0 };
         PROPERTY( DisplayName = "Draw Count" )
-        int32 _drawCount;
+        int32 _drawCount{ 0 };
         PROPERTY( DisplayName = "Won Visibility" )
-        WidgetVisibility _wonVisibility;
+        WidgetVisibility _wonVisibility{ WidgetVisibility::Collapsed };
         PROPERTY( DisplayName = "Lost Visibility" )
-        WidgetVisibility _lostVisibility;
+        WidgetVisibility _lostVisibility{ WidgetVisibility::Collapsed };
     };
 } // namespace sw

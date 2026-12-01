@@ -15,10 +15,7 @@
 namespace sw
 {
     EmoteComponent::EmoteComponent()
-        : _listEmote{}
-        , _activeState{}
-        , _resumeState{}
-        , _listButtonIndex{}
+        : _listButtonIndex{}
     {
     }
 

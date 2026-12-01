@@ -122,16 +122,16 @@ namespace sw
     private:
         SW_CODEC_STATE Crafter _crafter;
         PROPERTY( RuntimeState )
-        vector<ChargeEntry> _listCharge;
+        vector<ChargeEntry> _listCharge{};
         SW_CODEC_STATE vector<MonsterHuntActiveEffect> _listEffect;
         const MonsterHuntCatalog*                      _pCatalog;
         const RecipeCatalog*                           _pRecipeCatalog;
         const ItemCatalog*                             _pItemCatalog;
         PROPERTY( RuntimeState )
-        hashed_string _oilID;
+        hashed_string _oilID{};
         PROPERTY( RuntimeState, Min = 0 )
-        float32 _floatingToxicity; ///< 묶이지 않은 독성(서서히 줄어든다)
+        float32 _floatingToxicity{ 0.0f }; ///< 묶이지 않은 독성(서서히 줄어든다)
         PROPERTY( RuntimeState, Min = 0 )
-        int32 _oilHits;
+        int32 _oilHits{ 0 };
     };
 } // namespace sw

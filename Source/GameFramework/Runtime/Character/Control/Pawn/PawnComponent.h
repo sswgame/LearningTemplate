@@ -160,28 +160,28 @@ namespace sw
 
     private:
         PROPERTY( Category = "Control", DisplayName = "Buttons", Tooltip = "Intent button names in bit order (an InputMap action of the same name drives each for a player)" )
-        vector<hashed_string> _listButton;
+        vector<hashed_string> _listButton{};
         PROPERTY( Category = "Control", DisplayName = "Analogs", Tooltip = "Intent analog names (an InputMap 1D action of the same name drives each for a player)" )
-        vector<hashed_string> _listAnalog;
+        vector<hashed_string> _listAnalog{};
         PROPERTY( Category = "Control", DisplayName = "Move Action", Tooltip = "InputMap 2D action a player controller reads as the move axes (empty: none)" )
         hashed_string _moveAction;
         PROPERTY( Category = "Control", DisplayName = "Look Action", Tooltip = "InputMap 2D action a player controller adds to the control rotation (empty: none)" )
         hashed_string _lookAction;
         PROPERTY( Category = "Control", DisplayName = "Up Action", Tooltip = "InputMap 1D action for up and down (swim, fly); empty = none" )
-        hashed_string _upAction;
+        hashed_string _upAction{};
         /// 스택에 무엇이 있으면 스택 밖 레이어는 꺼진다 — 그래서 레이어 하나가 아니라 이 폰이 쓰는 레이어 전부를 적는다(미니게임 정의의 `inputContexts` 와 같은 뜻).
         PROPERTY( Category = "Control", DisplayName = "Input Layers", Tooltip = "InputMap layers pushed while a player possesses this pawn - only stacked layers stay live, so list every layer its actions use; empty = none" )
-        vector<hashed_string> _listInputLayer;
+        vector<hashed_string> _listInputLayer{};
         PROPERTY( Category = "Control", DisplayName = "Trigger Look Button", Tooltip = "Intent button whose press instant carries the control rotation at that moment (a shot fires along the look at the click, not at the frame end); empty = none" )
-        hashed_string _triggerLookButton;
+        hashed_string _triggerLookButton{};
         PROPERTY( Category = "Control", DisplayName = "AI Controller Prefab", Tooltip = "Spawned to possess this pawn when Auto Possess is AI (empty: a plain AI controller)" )
-        AssetRef<PrefabAsset> _aiControllerPrefab;
+        AssetRef<PrefabAsset> _aiControllerPrefab{};
         PROPERTY( Category = "Control", DisplayName = "Max Pitch", Min = 0.0, Max = 90.0, Tooltip = "Largest look up or down angle of the control rotation" )
-        Radians _maxPitch;
+        Radians _maxPitch{ Radians::fromRadians( 1.4f ) };
         PROPERTY( Category = "Control", DisplayName = "Auto Possess", Tooltip = "Who takes this pawn when play starts without a controller" )
-        PawnAutoPossess _autoPossess;
+        PawnAutoPossess _autoPossess{ PawnAutoPossess::None };
         PROPERTY( Category = "Control", DisplayName = "Lock Mouse", Tooltip = "Lock and hide the cursor while a player possesses this pawn (first person); the player's mouse lock action toggles it" )
-        bool _bLockMouse;
+        bool _bLockMouse{ false };
 
         SW_CODEC_STATE ControlIntent _intent;
         SW_TRANSIENT TComponentHandle<ControllerComponent> _controller;       ///< 쥔 조종자 컴포넌트

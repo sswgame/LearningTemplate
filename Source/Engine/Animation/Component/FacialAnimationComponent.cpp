@@ -114,8 +114,7 @@ namespace sw
     }
 
     FacialAnimationComponent::FacialAnimationComponent()
-        : _facialRigPath{}
-        , _pRig{}
+        : _pRig{}
         , _pLipSync{}
         , _speechTrack{}
         , _listSpeechSample{}

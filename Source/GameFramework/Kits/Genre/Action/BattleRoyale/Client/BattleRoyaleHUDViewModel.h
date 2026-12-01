@@ -46,24 +46,24 @@ namespace sw
 
     private:
         PROPERTY( DisplayName = "Health Ratio", Min = 0.0, Max = 1.0, Units = ratio )
-        float32 _healthRatio;
+        float32 _healthRatio{ 1.0f };
         PROPERTY( DisplayName = "Weapon Name" )
-        string _weaponName;
+        string _weaponName{};
         PROPERTY( DisplayName = "Magazine" )
-        int32 _magazine;
+        int32 _magazine{ 0 };
         PROPERTY( DisplayName = "Spare Ammo" )
-        int32 _spareAmmo;
+        int32 _spareAmmo{ 0 };
         PROPERTY( DisplayName = "Remaining People" )
-        int32 _remaining;
+        int32 _remaining{ 0 };
         PROPERTY( DisplayName = "Zone Seconds" )
-        int32 _zoneSeconds;
+        int32 _zoneSeconds{ 0 };
         PROPERTY( DisplayName = "Drop Hint Visibility" )
-        WidgetVisibility _dropHintVisibility;
+        WidgetVisibility _dropHintVisibility{ WidgetVisibility::Collapsed };
         PROPERTY( DisplayName = "Downed Visibility" )
-        WidgetVisibility _downedVisibility;
+        WidgetVisibility _downedVisibility{ WidgetVisibility::Collapsed };
         PROPERTY( DisplayName = "Win Visibility" )
-        WidgetVisibility _winVisibility;
+        WidgetVisibility _winVisibility{ WidgetVisibility::Collapsed };
         PROPERTY( DisplayName = "Lose Visibility" )
-        WidgetVisibility _loseVisibility;
+        WidgetVisibility _loseVisibility{ WidgetVisibility::Collapsed };
     };
 } // namespace sw

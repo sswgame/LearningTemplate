@@ -236,11 +236,11 @@ namespace sw
         void evaluateFrame( SkeletalMeshComponent& skeletalMesh );
 
         PROPERTY( Category = "Rig", DisplayName = "Rig", Tooltip = "Post-process rig asset (*.rig.xml): ordered IK / constraint / spring nodes" )
-        AssetRef<RigAsset> _rigPath;
+        AssetRef<RigAsset> _rigPath{};
         PROPERTY( Category = "Rig", DisplayName = "Sockets", Tooltip = "This skeletalMesh's socket asset (*.sockets.xml) for socket targets" )
-        AssetRef<SocketSet> _socketSetPath;
+        AssetRef<SocketSet> _socketSetPath{};
         PROPERTY( Category = "Rig", DisplayName = "Physics Asset", Tooltip = "Sphere / capsule bodies used as spring bone colliders" )
-        AssetRef<PhysicsAsset> _physicsAssetPath;
+        AssetRef<PhysicsAsset> _physicsAssetPath{};
 
         SW_TRANSIENT PoseModifierCurveSource    _curveSource;           ///< 리그의 커브 출처다(`_instance` 가 빌린다)
         SW_TRANSIENT PoseModifierSocketResolver _socketResolver;        ///< 리그의 자기 유닛 소켓 해석이다(`_instance` 가 빌린다)

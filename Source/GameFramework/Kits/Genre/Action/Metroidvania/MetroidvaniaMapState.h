@@ -94,10 +94,10 @@ namespace sw
         const MetroidvaniaCatalog* _pCatalog;
         AreaGraph*                 _pGraph;
         PROPERTY( RuntimeState )
-        vector<hashed_string> _listRegionMap; ///< 산 지역 지도
+        vector<hashed_string> _listRegionMap{}; ///< 산 지역 지도
         PROPERTY( RuntimeState )
-        vector<hashed_string> _listSite; ///< 연 지점
+        vector<hashed_string> _listSite{}; ///< 연 지점
         PROPERTY( RuntimeState )
-        vector<hashed_string> _listPickup; ///< 주운 것
+        vector<hashed_string> _listPickup{}; ///< 주운 것
     };
 } // namespace sw

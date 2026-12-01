@@ -136,14 +136,7 @@ namespace sw
 namespace sw
 {
     GimmickComponent::GimmickComponent()
-        : _listNode{}
-        , _listNodeTarget{}
-        , _listWire{}
-        , _listComment{}
-        , _listRestPose{}
-        , _state{}
-        , _stepTime{ constant::time::kDefaultFixedStepSeconds }
-        , _circuit{}
+        : _circuit{}
         , _listBinding{}
         , _listBoundParam{}
         , _listNodeTag{}

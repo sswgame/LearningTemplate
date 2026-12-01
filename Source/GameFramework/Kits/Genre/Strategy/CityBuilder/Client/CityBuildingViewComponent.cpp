@@ -17,9 +17,7 @@
 namespace sw
 {
     CityBuildingViewComponent::CityBuildingViewComponent()
-        : _buildingIndex{ constant::invalid_index::kInt32 }
-        , _blockInset{ 0.15f }
-        , _shownKey{ -1 }
+        : _shownKey{ -1 }
     {
         setCanEverTick( true );
     }

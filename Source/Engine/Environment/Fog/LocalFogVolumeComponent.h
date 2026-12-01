@@ -40,7 +40,7 @@ namespace sw
         REFLECT_BODY();
         SW_REGISTERED_COMPONENT( LocalFogVolumeComponent );
 
-        LocalFogVolumeComponent();
+        LocalFogVolumeComponent()           = default;
         ~LocalFogVolumeComponent() override = default;
 
         /** @brief 그리기 값을 채웁니다(게임 스레드 — 패킷 수집). */
@@ -48,10 +48,10 @@ namespace sw
 
     private:
         PROPERTY( Category = "Fog", DisplayName = "Color", Tooltip = "Color the fog scatters (alpha unused)" )
-        SRGBColor _color;
+        SRGBColor _color{ 0.8f, 0.85f, 0.9f };
         PROPERTY( Category = "Fog", DisplayName = "Density", Min = 0.0, Units = m, Tooltip = "Fog density at the bottom of the box (per metre)" )
-        float32 _density;
+        float32 _density{ 0.2f };
         PROPERTY( Category = "Fog", DisplayName = "Height Falloff", Min = 0.0, Tooltip = "How fast the density drops above the bottom of the box (per metre); 0 is uniform" )
-        float32 _heightFalloff;
+        float32 _heightFalloff{ 0.0f };
     };
 } // namespace sw

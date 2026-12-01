@@ -80,17 +80,17 @@ namespace sw
 
     private:
         PROPERTY( Category = "Battle", DisplayName = "Deck", Required, Tooltip = "Deck id in the catalog" )
-        CatalogKey<CardBattleDeckDef> _deckID;
+        CatalogKey<CardBattleDeckDef> _deckID{};
         PROPERTY( Category = "Battle", DisplayName = "Enemy", Required, Tooltip = "Enemy id in the catalog" )
-        CatalogKey<CardBattleEnemyDef> _enemyID;
+        CatalogKey<CardBattleEnemyDef> _enemyID{};
         PROPERTY( Required, Category = "Battle", DisplayName = "Rules", Tooltip = "Player HP, energy, draw and hand limit; every value is required" )
-        CardBattleSettings _battleSettings;
+        CardBattleSettings _battleSettings{};
         PROPERTY( Category = "Battle", DisplayName = "Seed" )
         uint32 _seed;
         PROPERTY( Category = "Match", DisplayName = "Auto Play Interval", Tooltip = "Time between two auto play moves", Min = 0.01 )
-        Duration _autoPlayIntervalSeconds;
+        Duration _autoPlayIntervalSeconds{ Duration::fromMilliseconds( 500 ) };
         PROPERTY( Category = "Match", DisplayName = "Win Reward", Tooltip = "Money for winning the battle", Min = 0 )
-        int32 _winReward;
+        int32 _winReward{ 0 };
         PROPERTY( Required, Category = "Sound", DisplayName = "Play Sound" )
         hashed_string _playSound;
         PROPERTY( Required, Category = "Sound", DisplayName = "Hit Sound" )

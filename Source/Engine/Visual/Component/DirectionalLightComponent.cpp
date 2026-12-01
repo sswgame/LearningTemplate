@@ -327,11 +327,7 @@ namespace sw
         , _shadowExtent{ DirectionalLightComponentInternal::kDefaultShadowExtent }
         , _shadowDistance{ DirectionalLightComponentInternal::kDefaultShadowDistance }
         , _shadowViewDistance{ DirectionalLightComponentInternal::kDefaultShadowViewDistance }
-        , _shadowReceiverMinHeight{ 0.0f }
-        , _shadowReceiverMaxHeight{ 0.0f }
         , _shadowCascadeCount{ DirectionalLightComponentInternal::kDefaultShadowCascadeCount }
-        , _shadowFadeFraction{ 0.0f }
-        , _shadowSettings{}
         , _bCastShadow{ SW_TRUE }
         , _reservedLight{ 0 }
     {

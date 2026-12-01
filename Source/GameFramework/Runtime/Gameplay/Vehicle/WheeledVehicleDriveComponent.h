@@ -58,9 +58,9 @@ namespace sw
 
     private:
         PROPERTY( Required, Category = "Vehicle", DisplayName = "Hand Brake Button", Tooltip = "Intent button held for the hand brake" )
-        hashed_string _handBrakeButton;
+        hashed_string _handBrakeButton{};
         PROPERTY( Category = "Vehicle", DisplayName = "Reverse Speed", Min = 0.0, Tooltip = "Backward intent brakes above this forward speed and reverses below it", Units = "m/s" )
-        float32 _reverseSpeed;
+        float32 _reverseSpeed{ 0.5f };
 
         SW_TRANSIENT optional<int32> _handBrakeIndex;
     };

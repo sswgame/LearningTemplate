@@ -13,10 +13,7 @@
 namespace sw
 {
     RemoveStacksOnJumpComponent::RemoveStacksOnJumpComponent()
-        : _effect{}
-        , _stacksPerJump{ 1 }
-        , _blockedTag{}
-        , _escapeCount{ 0 }
+        : _escapeCount{ 0 }
         , _bWasGrounded{ SW_FALSE }
         , _reserved{ 0 }
     {

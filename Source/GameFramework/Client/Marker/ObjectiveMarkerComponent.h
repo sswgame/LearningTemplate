@@ -47,13 +47,13 @@ namespace sw
 
     private:
         PROPERTY( Category = "Objective", DisplayName = "Label", Meta = "Localizable", Tooltip = "Objective name or localization key shown above the distance" )
-        string _label;
+        string _label{};
         PROPERTY( Required, Category = "Style", DisplayName = "Arrow Color", Tooltip = "Color of the arrow under the label" )
-        SRGBColor _arrowColor;
+        SRGBColor _arrowColor{ 0.0f, 0.0f, 0.0f, 0.0f };
         PROPERTY( Category = "Style", DisplayName = "Arrow Size", Tooltip = "Width and length of the arrow in UI units", Min = 0.0 )
-        float2 _arrowSize;
+        float2 _arrowSize{ 6.0f, 20.0f };
         PROPERTY( Category = "Style", DisplayName = "Font Size", Tooltip = "Font size of the label and the distance", Min = 1.0 )
-        float32            _fontSize;
+        float32            _fontSize{ 16.0f };
         WidgetID           _arrowWidget;    ///< 방향 막대(`onDocumentCreated` 가 찾는다)
         WidgetID           _distanceWidget; ///< 거리 글
         SW_TRANSIENT int32 _shownMeters;    ///< 마지막으로 쓴 거리(m). 같으면 글을 다시 쓰지 않는다

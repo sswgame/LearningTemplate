@@ -68,11 +68,11 @@ namespace sw
 
     private:
         PROPERTY( Category = "Light", DisplayName = "Radius", Min = 0.0, Tooltip = "Distance at which the light reaches zero", Units = m, Meta = "Shape=Sphere" )
-        float32 _radius;
+        float32 _radius{ kDefaultRadius };
         PROPERTY( Category = "Shadow", DisplayName = "Shadow Shape", Tooltip = "Light source size for soft shadows and contact shadow length" )
-        LightShadowSettings _shadowSettings;
+        LightShadowSettings _shadowSettings{};
         PROPERTY( Category = "Light", DisplayName = "Cookie Texture", Tooltip = "Octahedral texture multiplied into the light color; its center faces the light's local +Z" )
-        AssetRef<Texture2D> _cookieTexturePath;
+        AssetRef<Texture2D> _cookieTexturePath{};
         PROPERTY( Category = "Shadow", DisplayName = "Cast Shadow", Tooltip = "Render this light into six cells of the shadow atlas" )
         uint8                  _bCastShadow        : 1;
         [[maybe_unused]] uint8 _reservedPointLight : 7;

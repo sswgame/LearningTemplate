@@ -28,9 +28,7 @@ namespace sw
 namespace sw
 {
     AIDirectorIntensityModel::AIDirectorIntensityModel()
-        : _listSignalValue{}
-        , _pDef{ nullptr }
-        , _stress{ 0.0f }
+        : _pDef{ nullptr }
         , _calmElapsed{ AIDirectorIntensityInternal::kNeverFought }
     {
     }

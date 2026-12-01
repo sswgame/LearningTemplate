@@ -281,11 +281,7 @@ namespace sw
     }
 
     CharacterAppearanceComponent::CharacterAppearanceComponent()
-        : _presetID{}
-        , _seed{ 0 }
-        , _surfaceChannelsPath{}
-        , _skinBakeResolution{ 512 }
-        , _bMergeParts{ SW_FALSE }
+        : _bMergeParts{ SW_FALSE }
         , _reservedProperty{ 0 }
         , _bodyProportion{}
         , _listShapeMorph{}

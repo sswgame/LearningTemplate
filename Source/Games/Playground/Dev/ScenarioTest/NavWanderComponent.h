@@ -54,15 +54,15 @@ namespace sw
 
     private:
         PROPERTY( Category = "Wander", Tooltip = "Centre of the box the agent wanders in", Units = m )
-        float3 _homeCenter;
+        float3 _homeCenter{};
         PROPERTY( Category = "Wander", Min = 0.0, Tooltip = "Half size of the box the agent wanders in", Units = m )
-        float32 _homeHalfExtent;
+        float32 _homeHalfExtent{ 10.0f };
         PROPERTY( Category = "Wander", Min = 0.0, Tooltip = "Farthest a new destination lies from the agent", Units = m )
-        float32 _wanderRadius;
+        float32 _wanderRadius{ 6.0f };
         PROPERTY( Category = "Wander", Tooltip = "Seed of the destination sequence (same seed, same walk)" )
-        uint32 _seed;
+        uint32 _seed{ 1 };
         PROPERTY( Category = "Wander", Tooltip = "Every Nth new destination also asks an async path query (0 = never)" )
-        uint32 _probeInterval;
+        uint32 _probeInterval{ 4 };
 
         SW_TRANSIENT DeterministicRandom32 _random;
         SceneNavigationSubsystem*          _pSceneNavigation; ///< 등록한 씬의 내비게이션(등록 동안)

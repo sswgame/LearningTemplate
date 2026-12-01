@@ -116,26 +116,26 @@ namespace sw
 
         PROPERTY( Category = "Health", DisplayName = "HP Ratio", Tooltip = "Displayed fill ratio (0..1); drops at once, refills at the lerp speed", Min = 0.0, Max = 1.0,
                   Units = ratio, Meta = "Slider" )
-        float32 _hpRatio;
+        float32 _hpRatio{ 0.0f };
         PROPERTY( Category = "Health", DisplayName = "Remain Ratio", Tooltip = "Delayed damage trail ratio (0..1)", Min = 0.0, Max = 1.0, Units = ratio, Meta = "Slider" )
-        float32 _remainRatio;
+        float32 _remainRatio{ 0.0f };
         PROPERTY( Category = "Health", DisplayName = "Target Ratio", Tooltip = "True HP ratio (0..1) set by the health system", Min = 0.0, Max = 1.0,
                   Units = ratio, Meta = "Slider" )
-        float32 _targetRatio;
+        float32 _targetRatio{ 0.0f };
         PROPERTY( Category = "Animation", DisplayName = "Lerp Speed", Tooltip = "How fast the trail shrinks and the fill refills (per second)", Min = 0.1, Max = 20.0 )
-        float32 _lerpSpeed;
+        float32 _lerpSpeed{ 5.0f };
         PROPERTY( Required, Category = "Style", DisplayName = "Fill Color", Tooltip = "Color of the current HP" )
-        SRGBColor _fillColor;
+        SRGBColor _fillColor{ 0.0f, 0.0f, 0.0f, 0.0f };
         PROPERTY( Required, Category = "Style", DisplayName = "Trail Color", Tooltip = "Color of the HP just lost" )
-        SRGBColor _trailColor;
+        SRGBColor _trailColor{ 0.0f, 0.0f, 0.0f, 0.0f };
         PROPERTY( Required, Category = "Style", DisplayName = "Background Color", Tooltip = "Color of the missing HP" )
-        SRGBColor _backgroundColor;
+        SRGBColor _backgroundColor{ 0.0f, 0.0f, 0.0f, 0.0f };
         PROPERTY( Category = "Layout", DisplayName = "Visible", Tooltip = "Toggle HP bar visibility" )
-        bool _bVisible;
+        bool _bVisible{ false };
         PROPERTY( Category = "Layout", DisplayName = "Show When Hurt", Tooltip = "Show the bar the first time health drops" )
-        bool _bShowWhenHurt;
+        bool _bShowWhenHurt{ false };
         PROPERTY( Category = "Layout", DisplayName = "Hide When Dead", Tooltip = "Hide the bar when the owner dies" )
-        bool                 _bHideWhenDead;
+        bool                 _bHideWhenDead{ false };
         SW_TRANSIENT bool    _bWarnedNoWidgetComponent; ///< 같은 오브젝트에 WidgetComponent 가 없다고 한 번 알렸다
         SW_TRANSIENT float32 _spawnRatio;               ///< 체력 원천이 없을 때 시작한 비율(저장된 칸)
         SW_TRANSIENT bool    _bSpawnVisible;            ///< 시작할 때의 보임(풀 반환이 되돌린다)

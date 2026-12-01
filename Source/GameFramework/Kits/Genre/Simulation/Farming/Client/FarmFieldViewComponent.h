@@ -109,26 +109,26 @@ namespace sw
 
     private:
         PROPERTY( Category = "Prefabs" )
-        AssetRef<PrefabAsset> _soilPrefab;
+        AssetRef<PrefabAsset> _soilPrefab{};
         PROPERTY( Category = "Prefabs" )
-        AssetRef<PrefabAsset> _cropPrefab;
+        AssetRef<PrefabAsset> _cropPrefab{};
         PROPERTY( Required, Category = "Look", DisplayName = "Grass Soil", Tooltip = "Tile colour before tilling" )
-        SRGBColor _grassSoilColor;
+        SRGBColor _grassSoilColor{};
         PROPERTY( Required, Category = "Look", DisplayName = "Tilled Soil", Tooltip = "Tile colour once tilled" )
-        SRGBColor _tilledSoilColor;
+        SRGBColor _tilledSoilColor{};
         PROPERTY( Required, Category = "Look", DisplayName = "Watered Soil", Tooltip = "Tile colour once watered today" )
-        SRGBColor _wateredSoilColor;
+        SRGBColor _wateredSoilColor{};
         PROPERTY( Required, Category = "Look", DisplayName = "Withered Crop", Tooltip = "Crop colour once withered" )
-        SRGBColor _witheredCropColor;
+        SRGBColor _witheredCropColor{};
         PROPERTY( Category = "Camera", DisplayName = "Camera Rig", Tooltip = "Object with the CameraDirectorComponent that follows the farmer" )
-        GameObjectHandle _cameraRig;
+        GameObjectHandle _cameraRig{};
         PROPERTY( Category = "Camera", DisplayName = "Camera Follow", Tooltip = "How far the camera focus moves from the field centre towards the farmer", Min = 0.0, Max = 1.0, Units = ratio )
-        float32 _cameraFollow;
+        float32 _cameraFollow{ 0.4f };
         PROPERTY( Category = "Crop Models", DisplayName = "Crop Models", Tooltip = "Ready and growing models per crop id" )
-        vector<FarmCropModel> _listCropModel;
+        vector<FarmCropModel> _listCropModel{};
         PROPERTY( Category = "Crop Models", DisplayName = "Default Growing Models",
                   Tooltip = "Growing models of crops without their own (the first for stages 0 and 1, then one per stage); required" )
-        vector<AssetRef<MeshAssetFormat>> _listDefaultGrowingModel;
+        vector<AssetRef<MeshAssetFormat>> _listDefaultGrowingModel{};
 
         SW_TRANSIENT vector<GameObjectHandle> _listTileObject; ///< 세운 칸 오브젝트(흙 · 작물)
         SW_TRANSIENT MaterialTintCache        _tintCache;      ///< 흙과 작물 색(같은 색은 나눠 쓴다).

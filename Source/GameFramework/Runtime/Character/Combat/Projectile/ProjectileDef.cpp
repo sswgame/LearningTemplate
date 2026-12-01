@@ -110,27 +110,7 @@ namespace sw
 namespace sw
 {
     ProjectileDef::ProjectileDef()
-        : _id{}
-        , _listTag{}
-        , _damage{ 10.0f }
-        , _speed{ 0.0f }
-        , _gravityScale{ 1.0f }
-        , _drag{ 0.0f }
-        , _range{ 80.0f }
-        , _lifetimeSeconds{}
-        , _radius{ 0.0f }
-        , _homingRate{ 0.0f }
-        , _pierceCount{ 0 }
-        , _bounceCount{ 0 }
-        , _restitution{ 1.0f }
-        , _blastRadius{ 0.0f }
-        , _falloffStart{ 0.0f }
-        , _falloffEnd{ 0.0f }
-        , _falloffMinScale{ 1.0f }
-        , _headshotMultiplier{ 2.0f }
-        , _tracerColor{ 1.0f, 1.0f, 1.0f, 1.0f }
-        , _tracerWidth{ 0.0f }
-        , _tags{}
+        : _tags{}
         , _listHitAction{}
     {
     }

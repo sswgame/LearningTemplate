@@ -20,14 +20,7 @@ namespace sw
     } // namespace
 
     TurnOrderDemoComponent::TurnOrderDemoComponent()
-        : _mode{ TurnOrderMode::Rounds }
-        , _listSpeed{}
-        , _previewCount{ 6 }
-        , _seed{ 1 }
-        , _currentCombatant{ constant::invalid_index::kInt32 }
-        , _round{ 0 }
-        , _orderText{}
-        , _order{}
+        : _order{}
     {
     }
 

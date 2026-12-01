@@ -251,12 +251,7 @@ namespace sw
 {
 
     FoliageComponent::FoliageComponent()
-        : _listLayer{}
-        , _listExclusion{}
-        , _regionSize{ 0.0f, 0.0f }
-        , _cellSize{ 32.0f }
-        , _regrowSeconds{}
-        , _listCutArea{}
+        : _listCutArea{}
         , _listCell{}
         , _listLayerMaterial{}
         , _listLayerCandidate{}

@@ -111,19 +111,19 @@ namespace sw
         const vector<BodyRegionDef>& getRegions() const;
 
         PROPERTY( Category = "Dismemberment", DisplayName = "Region Table", Tooltip = "Body regions (*.fit.xml <Region> rows, bone weights)" )
-        AssetRef<FitTables> _regionTablePath;
+        AssetRef<FitTables> _regionTablePath{};
         PROPERTY( Category = "Dismemberment", DisplayName = "Severable Regions", Tooltip = "Regions a fatal hit may cut off" )
-        vector<hashed_string> _listSeverableRegion;
+        vector<hashed_string> _listSeverableRegion{};
         PROPERTY( DefaultName, Category = "Dismemberment", DisplayName = "Piece Layer", Tooltip = "Collision layer of the severed piece", NameSource = CollisionProfile )
         hashed_string _pieceLayer{ "Debris" };
         PROPERTY( DefaultName, Category = "Dismemberment", DisplayName = "Piece Material", Tooltip = "Physics material of the severed piece", NameSource = PhysicsMaterial )
         hashed_string _pieceMaterial{ "Flesh" };
         PROPERTY( Required, Category = "Dismemberment", DisplayName = "Severed Surface Channel", Tooltip = "Surface channel raised on the severed region" )
-        hashed_string _severedSurfaceChannel;
+        hashed_string _severedSurfaceChannel{};
         PROPERTY( Category = "Dismemberment", DisplayName = "Piece Mass", Min = 0.1, Units = kg )
-        float32 _pieceMass;
+        float32 _pieceMass{ 4.0f };
         PROPERTY( RuntimeState, Category = "Dismemberment", DisplayName = "Severed Regions", Tooltip = "Runtime: regions already cut off, in order" )
-        vector<hashed_string> _listSeveredRegion;
+        vector<hashed_string> _listSeveredRegion{};
 
         SharedAssetRef<FitTables> _pRegionTable; ///< 영역 표(공유 캐시의 한 벌). 받지 못했으면 nullptr
         SW_TRANSIENT vector<GameObjectHandle> _listPiece;

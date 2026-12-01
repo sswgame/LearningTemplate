@@ -135,35 +135,35 @@ namespace sw
         Subscription _notifySubscription; ///< 애니메이션 알림 사건 구독(`handleAnimationNotify`)
         Subscription _bodySuspension;     ///< 쫓지 않는 동안의 몸 멈춤(`ShooterBodyMovementComponent::suspend`)
         PROPERTY( Category = "Enemy", DisplayName = "Game Mode", Tooltip = "Object with the ShooterGameModeComponent" )
-        GameObjectHandle _gameMode;
+        GameObjectHandle _gameMode{};
         PROPERTY( Category = "Enemy", DisplayName = "Radius", Tooltip = "Capsule radius of the hit box and the body", Min = 0.0, Units = m )
-        float32 _radius;
+        float32 _radius{ 0.45f };
         PROPERTY( Category = "Enemy", DisplayName = "Height", Tooltip = "Top of the hit capsule above the feet", Min = 0.0, Units = m )
-        float32 _height;
+        float32 _height{ 2.0f };
         PROPERTY( Category = "Enemy", DisplayName = "Reach", Tooltip = "Starts a swing inside this distance", Min = 0.0, Units = m )
-        float32 _reach;
+        float32 _reach{ 1.7f };
         PROPERTY( Category = "Enemy", DisplayName = "Stop Fraction", Tooltip = "Fraction of the reach at which the enemy stops walking (navmesh stopping distance and AI stop)", Min = 0.0, Max = 1.0, Units = ratio )
-        float32 _stopFraction;
+        float32 _stopFraction{ 0.85f };
         PROPERTY( Category = "Enemy", DisplayName = "Damage", Tooltip = "Damage per swing that lands", Min = 0.0 )
-        float32 _damage;
+        float32 _damage{ 9.0f };
         PROPERTY( Category = "Enemy", DisplayName = "Attack Interval", Tooltip = "Seconds between swings", Min = 0.0 )
-        Duration _attackIntervalSeconds;
+        Duration _attackIntervalSeconds{ Duration::fromMilliseconds( 1500 ) };
         PROPERTY( Category = "Enemy", DisplayName = "Attack Hit Event", Tooltip = "Gameplay event (notify table) the swing clip sends when the blade lands" )
-        hashed_string _attackHitEvent;
+        hashed_string _attackHitEvent{};
         PROPERTY( Category = "Enemy", DisplayName = "Attack Length", Tooltip = "Seconds the swing locks movement", Min = 0.0 )
-        Duration _attackLengthSeconds;
+        Duration _attackLengthSeconds{ Duration::fromSeconds( 1 ) };
         PROPERTY( Category = "Enemy", DisplayName = "Rise Time", Tooltip = "Seconds spent rising from the ground before chasing", Min = 0.0 )
-        Duration _riseSeconds;
+        Duration _riseSeconds{ Duration::fromMilliseconds( 1600 ) };
         PROPERTY( Category = "Enemy", DisplayName = "Stagger Time", Tooltip = "Seconds a hit stops the enemy", Min = 0.0 )
-        Duration _staggerSeconds;
+        Duration _staggerSeconds{ Duration::fromMilliseconds( 400 ) };
         PROPERTY( Category = "Enemy", DisplayName = "Corpse Time", Tooltip = "Seconds the body stays after collapsing", Min = 0.0 )
-        Duration _corpseSeconds;
+        Duration _corpseSeconds{ Duration::fromSeconds( 3 ) };
         PROPERTY( Category = "Enemy", DisplayName = "Run Speed", Tooltip = "At or above this chase speed the run clip plays instead of the walk", Min = 0.0, Units = "m/s" )
-        float32 _runSpeed;
+        float32 _runSpeed{ 3.2f };
         PROPERTY( Category = "Enemy", DisplayName = "Turn Rate", Tooltip = "How fast the body turns to the control yaw", Min = 0.0, Units = "rad/s" )
-        float32 _turnRate;
+        float32 _turnRate{ 6.0f };
         PROPERTY( Category = "Enemy", DisplayName = "Walk Clip Speed", Tooltip = "Below this speed the standing clip plays", Min = 0.0, Units = "m/s" )
-        float32 _walkClipSpeed;
+        float32 _walkClipSpeed{ 0.3f };
 
         SW_TRANSIENT float3             _position; ///< 발(절대)
         SW_TRANSIENT float32            _yaw;

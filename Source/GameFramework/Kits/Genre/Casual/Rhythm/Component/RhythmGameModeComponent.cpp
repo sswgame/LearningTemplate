@@ -20,15 +20,10 @@ namespace sw
     } // namespace
 
     RhythmGameModeComponent::RhythmGameModeComponent()
-        : _chart{}
-        , _clock{ RhythmClock::Music }
-        , _playSettings{}
-        , _clearReward{ 0 }
-        , _pChart{}
+        : _pChart{}
         , _judge{}
         , _session{}
         , _listEvent{}
-        , _musicTime{ 0.0f }
     {
     }
 

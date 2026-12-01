@@ -70,12 +70,12 @@ namespace sw
         friend class SceneNavigationSubsystem;
 
         PROPERTY( Category = "Obstacle", Tooltip = "Footprint shape" )
-        NavObstacleShape _shape;
+        NavObstacleShape _shape{ NavObstacleShape::Box };
         PROPERTY( Category = "Obstacle", DisplayName = "Half Extents", Tooltip = "Box half size; cylinder uses x as radius and y as half height", Units = m,
                   Meta = "Shape=Box|Cylinder, ShapeSelector=_shape, ShapeCenter=_center, ShapeAxes=Yaw, ShapeScale=Physics" )
-        float3 _halfExtents;
+        float3 _halfExtents{ 0.5f, 0.5f, 0.5f };
         PROPERTY( Category = "Obstacle", Tooltip = "Offset from the object origin", Units = m )
-        float3 _center;
+        float3 _center{ 0.0f, 0.5f, 0.0f };
 
         /**
          * @brief 따르는 트랜스폼(칸의 변경 번호)이나 모양이 바뀌었으면 `_volume` 을 지금 자세로 다시 만들고 true 입니다.

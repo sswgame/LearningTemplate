@@ -82,25 +82,25 @@ namespace sw
 
     private:
         PROPERTY( Category = "Data", DisplayName = "Western Data", Tooltip = "WesternCatalog XML (horse breeds, bond levels, survival)" )
-        AssetRef<WesternCatalog> _westernDataPath;
+        AssetRef<WesternCatalog> _westernDataPath{};
         PROPERTY( Category = "Scene", DisplayName = "Player", Tooltip = "Rider object (pawn with Mount Interaction)" )
-        GameObjectHandle _player;
+        GameObjectHandle _player{};
         PROPERTY( Category = "Control", DisplayName = "Whistle Button", Tooltip = "Intent button on the rider pawn that calls the horses" )
-        hashed_string _whistleButton;
+        hashed_string _whistleButton{};
         PROPERTY( Category = "Control", DisplayName = "Use Button", Tooltip = "Intent button on the rider pawn that does the deed at the nearest spot" )
-        hashed_string _useButton;
+        hashed_string _useButton{};
         PROPERTY( Category = "Data", DisplayName = "Weather Data", Tooltip = "Weather catalog; the weather's temperature value moves the air temperature" )
-        AssetRef<WeatherCatalog> _weatherDataPath;
+        AssetRef<WeatherCatalog> _weatherDataPath{};
         PROPERTY( Category = "Outlaw", DisplayName = "Region", Tooltip = "<Region id> in the western catalog this map belongs to" )
-        CatalogKey<WesternRegionDef> _regionID;
+        CatalogKey<WesternRegionDef> _regionID{};
         PROPERTY( Category = "Outlaw", DisplayName = "Base Temperature", Tooltip = "Air temperature of the region before the weather" )
-        float32 _regionBaseTemperature;
+        float32 _regionBaseTemperature{ 20.0f };
         PROPERTY( Category = "Outlaw", DisplayName = "Seconds Per Day", Min = 1.0, Tooltip = "Real seconds of one game day", Units = s )
-        Duration _dayLengthSeconds;
+        Duration _dayLengthSeconds{ Duration::fromSeconds( 1440 ) };
         PROPERTY( Category = "Outlaw", DisplayName = "Witness Sight Range", Min = 0.0, Tooltip = "How far witnesses see a crime or the player", Units = m )
-        float32 _witnessSightRange;
+        float32 _witnessSightRange{ 12.0f };
         PROPERTY( Category = "Outlaw", DisplayName = "Starting Money", Min = 0, Tooltip = "Money of a new game, in the catalog currency" )
-        int32 _startingMoney;
+        int32 _startingMoney{ 0 };
         PROPERTY( Required, Category = "Sound", DisplayName = "WesternLawEventKind Sounds", Tooltip = "Sound event per WesternLawEventKind; an empty value is silent (every key must be written)" )
         EnumArray<WesternLawEventKind, hashed_string> _arrEventSound;
         PROPERTY( Required, Category = "Sound", DisplayName = "Honor Tier Sound" )

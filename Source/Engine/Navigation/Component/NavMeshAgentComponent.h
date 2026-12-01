@@ -166,25 +166,25 @@ namespace sw
         void shiftOrigin( const float3& delta );
 
         PROPERTY( Category = "Agent", DisplayName = "Agent Type", Tooltip = "Navmesh agent kind from the navigation settings (empty = default)" )
-        hashed_string _agentType;
+        hashed_string _agentType{};
         PROPERTY( Category = "Agent", Min = 0.0, Tooltip = "Top speed", Units = "m/s" )
-        float32 _maxSpeed;
+        float32 _maxSpeed{ 3.5f };
         PROPERTY( Category = "Agent", Min = 0.0, Tooltip = "How fast the speed changes", Units = "m/s2" )
-        float32 _maxAcceleration;
+        float32 _maxAcceleration{ 10.0f };
         PROPERTY( Category = "Agent", Min = 0.0, Tooltip = "Arrives and stops inside this distance of the destination", Units = m )
-        float32 _stoppingDistance;
+        float32 _stoppingDistance{ 0.3f };
         PROPERTY( Category = "Agent", Min = 0.0, Tooltip = "Body radius used for avoidance (0 = the agent type's)", Units = m )
-        float32 _radius;
+        float32 _radius{ 0.0f };
         PROPERTY( Category = "Avoidance", Min = 0.0, Tooltip = "How hard agents push apart" )
-        float32 _separationWeight;
+        float32 _separationWeight{ 2.0f };
         PROPERTY( Category = "Avoidance", Tooltip = "Sampling effort of the velocity obstacle avoidance" )
-        NavAvoidanceQuality _avoidanceQuality;
+        NavAvoidanceQuality _avoidanceQuality{ NavAvoidanceQuality::Medium };
         PROPERTY( Category = "Movement", Min = 0.0, Tooltip = "How fast the body turns to face its velocity", Units = "rad/s" )
-        float32 _turnRate;
+        float32 _turnRate{ 8.0f };
         PROPERTY( Category = "Movement", DisplayName = "Drive Mode", Tooltip = "Who uses the crowd velocity: this agent moves the transform, the character controller, or nothing (steer only - a controller turns it into intent)" )
-        NavAgentDriveMode _driveMode;
+        NavAgentDriveMode _driveMode{ NavAgentDriveMode::Transform };
         PROPERTY( Category = "Movement", Tooltip = "Turns the object to face its velocity" )
-        bool _bUpdateRotation;
+        bool _bUpdateRotation{ true };
 
         SW_TRANSIENT NavMeshAgentMover _mover;
         SceneNavigationSubsystem*      _pSceneNavigation; ///< 등록한 씬의 내비게이션(등록 동안)

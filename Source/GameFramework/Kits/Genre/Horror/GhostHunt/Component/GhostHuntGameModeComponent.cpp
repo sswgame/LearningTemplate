@@ -32,18 +32,7 @@ namespace sw
     } // namespace
 
     GhostHuntGameModeComponent::GhostHuntGameModeComponent()
-        : _areaGraph{}
-        , _lootCatalog{}
-        , _startRoom{}
-        , _seed{ 5 }
-        , _bagSlotCount{ 4 }
-        , _moveSpeed{ 4.0f }
-        , _maxHealth{ 100.0f }
-        , _useRadius{ 2.0f }
-        , _ghostSpeed{ 0.6f }
-        , _ghostReach{ 1.5f }
-        , _ghostSpacing{ 1.5f }
-        , _pCatalog{}
+        : _pCatalog{}
         , _pGraphAsset{}
         , _pLoot{}
         , _pItemCatalog{}
@@ -55,10 +44,6 @@ namespace sw
         , _command{}
         , _listGhostEvent{}
         , _listMansionEvent{}
-        , _playerPosition{ 0.0f, 0.0f }
-        , _facing{ 0.0f, 1.0f }
-        , _health{ 0.0f }
-        , _bStrobeHeld{ SW_FALSE }
     {
     }
 
