@@ -62,7 +62,7 @@ namespace sw
                     return true;
                 WeatherState&       weather   = pState->getWeather();
                 const hashed_string weatherID = hashed_string( listArgument[0] );
-                weather.forceWeather( weatherID, duration, true );
+                weather.forceWeather( weatherID, Duration::fromSeconds( duration ), true );
                 StringBuilder<constant::buffer::kMax256> replyBuilder;
                 if ( weather.getCurrent() == weatherID )
                     replyBuilder.appendFormat( "cheat.weather %#", listArgument[0] );

@@ -535,7 +535,7 @@ namespace sw
             /** @brief FFT 크기(조각 둘)입니다. */
             static constexpr uint32 kFFTSize = kPartitionFrames * 2;
             /** @brief 받는 가장 긴 임펄스 응답(초)입니다. 3 초면 조각 563 개, 블록마다 젖은 채널당 복소 곱 약 29 만 번입니다. */
-            static constexpr float32 kMaxImpulseSeconds = 3.0f;
+            static constexpr Duration kMaxImpulseSeconds = Duration::fromSeconds( 3 );
 
             AudioConvolutionEffect( const AudioEffectTypeInfo& typeInfo, AudioChannelLayout layout )
                 : AudioEffect{ typeInfo, layout }
@@ -575,9 +575,9 @@ namespace sw
                 const uint32  channelCount = clip._channelCount;
                 const float64 ratio        = static_cast<float64>( clip._sampleRate ) / static_cast<float64>( AudioBlockView::kSampleRate );
                 const uint32  frameCount   = static_cast<uint32>( static_cast<float64>( clip._frameCount ) / ratio );
-                if ( static_cast<float32>( frameCount ) > kMaxImpulseSeconds * static_cast<float32>( AudioBlockView::kSampleRate ) )
+                if ( static_cast<float32>( frameCount ) > kMaxImpulseSeconds.toSecondsFloat32() * static_cast<float32>( AudioBlockView::kSampleRate ) )
                 {
-                    SW_LOG_ERROR_ID( "AudioEffect.ConvolutionReverbImpulseResponseLonger", "ConvolutionReverb impulse response '%#' is longer than %# s", path.get(), kMaxImpulseSeconds );
+                    SW_LOG_ERROR_ID( "AudioEffect.ConvolutionReverbImpulseResponseLonger", "ConvolutionReverb impulse response '%#' is longer than %# s", path.get(), kMaxImpulseSeconds.toSecondsFloat32() );
                     return false;
                 }
                 if ( _fft.initialize( kFFTSize ) == false )

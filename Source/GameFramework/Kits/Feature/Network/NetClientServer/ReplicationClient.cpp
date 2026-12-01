@@ -41,7 +41,7 @@ namespace sw
         const optional<uint32> stride              = NetClock::computeStride( settings._tickIntervalSeconds );
         if ( stride.has_value() == false )
         {
-            SW_LOG_ERROR_ID( "ReplicationClient.ReplicationClientTickInterval", "ReplicationClient: refused to start - tick interval %# s is not a multiple of the server tick (%# s)", tickIntervalSeconds, NetClock::kTickSeconds );
+            SW_LOG_ERROR_ID( "ReplicationClient.ReplicationClientTickInterval", "ReplicationClient: refused to start - tick interval %# s is not a multiple of the server tick (%# s)", tickIntervalSeconds, NetClock::kTickStep );
             return false;
         }
         _pHost       = pHost;

@@ -1105,18 +1105,20 @@ namespace sw::editor
     {
         return ImGui::DragFloat( id.c_str(), pValue, speed, minValue, maxValue, pFormat, flags );
     }
-    bool EditorWidgets::dragDuration( EditorWidgetID id, Duration& value, const float64 minSeconds, const float64 maxSeconds, const utf8* pFormat )
+    bool EditorWidgets::dragDuration( EditorWidgetID id, Duration& value, Duration minDuration, Duration maxDuration, const utf8* pFormat )
     {
-        constexpr float32 kDragSpeedSeconds = 0.01f;
-        const bool        bRange            = maxSeconds > minSeconds;
-        float64           seconds           = value.toSeconds();
-        if ( ImGui::DragScalar( id.c_str(), ImGuiDataType_Double, &seconds, kDragSpeedSeconds, bRange ? &minSeconds : nullptr, bRange ? &maxSeconds : nullptr, pFormat,
+        constexpr float32 kDragSpeed = 0.01f;
+        const float64     minSeconds = minDuration.toSeconds();
+        const float64     maxSeconds = maxDuration.toSeconds();
+        const bool        bRange     = maxSeconds > minSeconds;
+        float64           seconds    = value.toSeconds();
+        if ( ImGui::DragScalar( id.c_str(), ImGuiDataType_Double, &seconds, kDragSpeed, bRange ? &minSeconds : nullptr, bRange ? &maxSeconds : nullptr, pFormat,
                                 bRange ? ImGuiSliderFlags_AlwaysClamp : ImGuiSliderFlags_None ) == false )
             return false;
         value = Duration::fromSeconds( seconds );
         return true;
     }
-    bool EditorWidgets::dragOptionalDuration( EditorWidgetID id, optional<Duration>& value, const float64 minSeconds, const float64 maxSeconds, const utf8* pUnsetText )
+    bool EditorWidgets::dragOptionalDuration( EditorWidgetID id, optional<Duration>& value, Duration minDuration, Duration maxDuration, const utf8* pUnsetText )
     {
         const EditorIDScope idScope( id.c_str() );
         bool                bSet     = value.has_value();
@@ -1124,7 +1126,7 @@ namespace sw::editor
         if ( bChanged )
         {
             if ( bSet )
-                value = Duration::fromSeconds( minSeconds );
+                value = minDuration;
             else
                 value.reset();
         }
@@ -1136,7 +1138,7 @@ namespace sw::editor
             return bChanged;
         }
         ImGui::SetNextItemWidth( -FLT_MIN );
-        return dragDuration( SW_WIDGET_ID( "##value" ), *value, minSeconds, maxSeconds, "%.2f s" ) || bChanged;
+        return dragDuration( SW_WIDGET_ID( "##value" ), *value, minDuration, maxDuration, "%.2f s" ) || bChanged;
     }
     bool EditorWidgets::dragFloat2( EditorWidgetID id, float32* arrValue, float32 speed, float32 minValue, float32 maxValue, const utf8* pFormat, int32 flags )
     {

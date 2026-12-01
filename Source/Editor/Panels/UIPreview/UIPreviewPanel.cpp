@@ -675,7 +675,7 @@ namespace sw::editor
             _model.scrubAnimation( player, scrubSeconds );
         EditorSelfTestMarks::record( "uipreview.animationtime" );
         ImGui::SameLine();
-        ImGui::TextDisabled( "%s", UIPreviewLogic::makeTimeLabel( bActive ? time : scrubSeconds, duration ).c_str() );
+        ImGui::TextDisabled( "%s", UIPreviewLogic::makeTimeLabel( bActive ? time : scrubSeconds, Duration::fromSeconds( duration ) ).c_str() );
     }
 
     void UIPreviewPanel::acceptPaletteDrop( UIScreen& screen, Widget* pTarget )

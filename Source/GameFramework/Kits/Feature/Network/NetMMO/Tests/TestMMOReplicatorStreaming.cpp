@@ -26,8 +26,8 @@ namespace
 {
     struct NetMMOStreamingTestInternal
     {
-        static constexpr float32 kTimeoutSeconds = 5.0f;
-        static constexpr float32 kTickSeconds    = 1.0f / 20.0f;
+        static constexpr Duration kTimeoutSeconds = Duration::fromSeconds( 5 );
+        static constexpr float32  kTickStep       = 1.0f / 20.0f;
 
         /** @brief 셀 상태와 셀 오브젝트를 테스트가 정하는 클라이언트 월드입니다. */
         class FakeClientWorld final : public INetClientWorld
@@ -57,7 +57,7 @@ namespace
         static MMOClientViewConfig makeViewConfig()
         {
             MMOClientViewConfig settings;
-            settings._cellHoldTimeoutSeconds = Duration::fromSeconds( kTimeoutSeconds );
+            settings._cellHoldTimeoutSeconds = kTimeoutSeconds;
             return settings;
         }
 
@@ -157,13 +157,13 @@ SW_TEST_CASE( NetMMOStreamingTest, ClientHoldsEnterUntilCellStreamed )
     (void)view.handleMessage( 0, Internal::writeUpdate( 9, 42, float3{ 3.0f, 0.0f, 3.0f } ) );
     (void)view.handleMessage( 0, Internal::writeUpdate( 8, 42, float3{ 2.0f, 0.0f, 2.0f } ) );
     SW_EXPECT_EQUAL( static_cast<uint64>( 1 ), view.getStaleUpdateCount().get() );
-    view.update( Internal::kTickSeconds );
+    view.update( Internal::kTickStep );
     vector<MMOClientEvent> listEvent;
     view.pollEvents( listEvent );
     SW_EXPECT_TRUE( listEvent.empty() );
 
     world._bStreamed = SW_TRUE;
-    view.update( Internal::kTickSeconds );
+    view.update( Internal::kTickStep );
     view.pollEvents( listEvent );
     SW_REQUIRE_EQUAL( static_cast<size_t>( 1 ), listEvent.size() );
     SW_EXPECT_TRUE( listEvent[0]._kind == MMOClientEvent::Kind::Entered && listEvent[0]._entityID == 42u );
@@ -196,10 +196,10 @@ SW_TEST_CASE( NetMMOStreamingTest, ClientHoldTimesOutWithWarning )
     SW_REQUIRE_TRUE( view.setWorld( world, Internal::makeViewConfig() ) );
     (void)view.handleMessage( 0, Internal::writeEnter( 1, 50, 0, float3{} ) );
     (void)view.handleMessage( 0, Internal::writeEnter( 1, 51, 9, float3{} ) );
-    view.update( Internal::kTimeoutSeconds * 0.5f );
+    view.update( Internal::kTimeoutSeconds.toSecondsFloat32() * 0.5f );
     SW_EXPECT_EQUAL( 2, view.getHeldNetObjectCount() );
-    view.update( Internal::kTimeoutSeconds * 0.5f );
-    view.update( Internal::kTimeoutSeconds ); // 시한을 이미 넘겼다 — 경고를 되풀이하지 않는다
+    view.update( Internal::kTimeoutSeconds.toSecondsFloat32() * 0.5f );
+    view.update( Internal::kTimeoutSeconds.toSecondsFloat32() ); // 시한을 이미 넘겼다 — 경고를 되풀이하지 않는다
     SW_EXPECT_EQUAL( 1, view.getHeldNetObjectCount() );
     SW_EXPECT_TRUE( view.findNetObject( 50 ) != nullptr );
     SW_EXPECT_TRUE( view.findNetObject( 51 ) == nullptr );
@@ -225,7 +225,7 @@ SW_TEST_CASE( NetMMOStreamingTest, StaticEntityBindsToCellObjectWithoutSpawn )
     (void)view.handleMessage( 0, Internal::writeEnter( 1, 60, kFileID, float3{} ) );
     SW_EXPECT_EQUAL( 1, view.getHeldNetObjectCount() );
     world._mapStaticObject[kFileID] = kObjectID;
-    view.update( Internal::kTickSeconds );
+    view.update( Internal::kTickStep );
     (void)view.handleMessage( 0, Internal::writeUpdate( 2, 60, float3{ 1.0f, 0.0f, 0.0f } ) );
     (void)view.handleMessage( 0, Internal::writeLeave( 60 ) );
 
@@ -271,7 +271,7 @@ SW_TEST_CASE( NetMMOStreamingTest, ReenterOfVisibleEntityNeverSplitsOrDoublesEve
     SW_REQUIRE_TRUE( view.setWorld( world, Internal::makeViewConfig() ) );
     (void)view.handleMessage( 0, Internal::writeEnter( 1, 80, 0, float3{} ) );
     world._bStreamed = SW_TRUE;
-    view.update( Internal::kTickSeconds );
+    view.update( Internal::kTickStep );
     SW_REQUIRE_TRUE( view.findNetObject( 80 ) != nullptr );
 
     world._bStreamed = SW_FALSE; // 다시 온 새로 보임의 자리 셀은 오르지 않았다
@@ -281,7 +281,7 @@ SW_TEST_CASE( NetMMOStreamingTest, ReenterOfVisibleEntityNeverSplitsOrDoublesEve
     SW_EXPECT_EQUAL( 4.0f, view.findNetObject( 80 )->_position._value._x );
     (void)view.handleMessage( 0, Internal::writeLeave( 80 ) );
     world._bStreamed = SW_TRUE;
-    view.update( Internal::kTickSeconds ); // 남은 보류가 없어 다시 보이지 않는다
+    view.update( Internal::kTickStep ); // 남은 보류가 없어 다시 보이지 않는다
     SW_EXPECT_EQUAL( 0, view.getEntityCount() );
     SW_EXPECT_EQUAL( 0, view.getHeldNetObjectCount() );
 
@@ -305,11 +305,11 @@ SW_TEST_CASE( NetMMOStreamingTest, SecondBindToSameCellObjectIsRefused )
     (void)view.handleMessage( 0, Internal::writeEnter( 1, 91, kFileID, float3{} ) );
     SW_EXPECT_TRUE( view.findNetObject( 90 ) != nullptr );
     SW_EXPECT_EQUAL( 1, view.getHeldNetObjectCount() );
-    view.update( Internal::kTimeoutSeconds );
+    view.update( Internal::kTimeoutSeconds.toSecondsFloat32() );
     SW_EXPECT_TRUE( view.findNetObject( 91 ) == nullptr );
 
     (void)view.handleMessage( 0, Internal::writeLeave( 90 ) );
-    view.update( Internal::kTickSeconds );
+    view.update( Internal::kTickStep );
     SW_EXPECT_TRUE( view.findNetObject( 91 ) != nullptr );
     vector<MMOClientEvent> listEvent;
     view.pollEvents( listEvent );
@@ -525,9 +525,9 @@ namespace
                     _server.setNetObject( avatar );
                 }
                 syncStaticEntities();
-                _server.updateAndFeedStreaming( NetMMOStreamingTestInternal::kTickSeconds, getStreaming( _serverScene ) );
+                _server.updateAndFeedStreaming( NetMMOStreamingTestInternal::kTickStep, getStreaming( _serverScene ) );
                 getStreaming( _serverScene ).update( 0.0f );
-                _cluster.step( NetMMOStreamingTestInternal::kTickSeconds );
+                _cluster.step( NetMMOStreamingTestInternal::kTickStep );
                 for ( int32 index = 0; index < kClientCount; ++index )
                 {
                     while ( _cluster.getClient( index ).receiveMessage( connectionID, channel, buffer ) )
@@ -542,7 +542,7 @@ namespace
                         SW_EXPECT_TRUE( clientStreaming.setExternalSources( span<const StreamingSource>( &clientSource, 1 ) ) );
                         clientStreaming.update( 0.0f );
                     }
-                    _arrView[index].update( NetMMOStreamingTestInternal::kTickSeconds );
+                    _arrView[index].update( NetMMOStreamingTestInternal::kTickStep );
                     _arrView[index].pollEvents( _arrListEvent[index] );
                 }
             }

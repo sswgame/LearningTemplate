@@ -180,7 +180,7 @@ namespace sw
         const optional<uint32> stride = NetClock::computeStride( _tickIntervalSeconds );
         if ( stride.has_value() == false )
         {
-            SW_LOG_ERROR_ID( "Hub.PawnTickIntervalNotMultiple", "[Hub] pawn replication tick interval %# s is not a multiple of the server tick (%# s) - pawns stay local", getTickSeconds(), NetClock::kTickSeconds );
+            SW_LOG_ERROR_ID( "Hub.PawnTickIntervalNotMultiple", "[Hub] pawn replication tick interval %# s is not a multiple of the server tick (%# s) - pawns stay local", getTickSeconds(), NetClock::kTickStep );
             return;
         }
         _stride = *stride;

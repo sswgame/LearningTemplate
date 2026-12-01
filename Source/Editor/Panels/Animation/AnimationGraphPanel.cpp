@@ -885,7 +885,7 @@ namespace sw::editor
         ImGui::SameLine();
         // 체크를 끄면 링크가 길이를 적지 않는다(플레이어 기본값). 체크는 누르는 즉시, 끌기는 놓을 때 한 번 커밋한다.
         const bool bBlendSetBefore = pLink->_blendSeconds.has_value();
-        (void)EditorWidgets::dragOptionalDuration( SW_WIDGET_ID( "##transitionBlend" ), pLink->_blendSeconds, 0.0, 10.0, "(player default)" );
+        (void)EditorWidgets::dragOptionalDuration( SW_WIDGET_ID( "##transitionBlend" ), pLink->_blendSeconds, Duration::zero(), Duration::fromSeconds( 10.0 ), "(player default)" );
         EditorSelfTestMarks::record( "animationGraph.condition.blend" );
         EditorWidgets::drawTooltip( SW_LOCKEY( "EditorAnimationGraph", "TransitionBlendTip" ) );
         bEdited = pLink->_blendSeconds.has_value() != bBlendSetBefore || ImGui::IsItemDeactivatedAfterEdit() || bEdited;

@@ -274,7 +274,7 @@ namespace sw::editor
             pInoutEdit           = "Edit Animation Layer";
         }
         AnimationGraphLayerEditorInternal::drawRowLabel( SW_LOCKEY( "EdWidget", "HalfLife" ) );
-        (void)EditorWidgets::dragDuration( SW_WIDGET_ID( "##layerHalfLife" ), inoutLayer._halfLifeSeconds, 0.0, 2.0, inoutLayer._halfLifeSeconds > Duration::zero() ? "%.2f s" : "(immediate)" );
+        (void)EditorWidgets::dragDuration( SW_WIDGET_ID( "##layerHalfLife" ), inoutLayer._halfLifeSeconds, Duration::zero(), Duration::fromSeconds( 2 ), inoutLayer._halfLifeSeconds > Duration::zero() ? "%.2f s" : "(immediate)" );
         if ( ImGui::IsItemDeactivatedAfterEdit() )
             pInoutEdit = "Edit Animation Layer";
         EditorWidgets::drawTooltip( SW_LOCKEY( "EditorAnimationGraph", "LayerHalfLifeTip" ) );

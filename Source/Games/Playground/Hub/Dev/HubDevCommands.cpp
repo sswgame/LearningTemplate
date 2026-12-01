@@ -214,7 +214,7 @@ namespace sw
                     return false;
                 const HubAvatarAgent& agent     = hub.getClient().getAgent();
                 const NetClock&       clock     = pLink->_pRouter->getWorldClock();
-                const float64         leadTicks = NetClock::kMaxLeadSeconds.toSeconds() / static_cast<float64>( NetClock::kTickSeconds );
+                const float64         leadTicks = NetClock::kMaxLeadSeconds.toSeconds() / static_cast<float64>( NetClock::kTickStep );
                 const bool            bReady    = agent._resultCount == 0 || clock.getServerTick() - leadTicks >= static_cast<float64>( agent._attackReadyTick );
                 outValue                        = bReady ? 1.0 : 0.0;
                 return true;

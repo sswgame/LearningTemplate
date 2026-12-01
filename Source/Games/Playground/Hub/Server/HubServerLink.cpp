@@ -239,7 +239,7 @@ namespace sw
         // 대기와 월드 시계는 같은 게임 시간으로 흐른다. 올린 뒤 한 틱을 더해 실수 반올림으로 이른 쪽에 서지 않게 한다.
         const HubAvatar* const pAvatar      = _world.findAvatar( avatarID );
         const float32          cooldown     = pAvatar != nullptr ? pAvatar->_attackCooldown.getRemaining() : 0.0f;
-        const uint32           cooldownTick = cooldown > 0.0f ? static_cast<uint32>( MathUtil::ceil( cooldown / NetClock::kTickSeconds ) ) + 1 : 0;
+        const uint32           cooldownTick = cooldown > 0.0f ? static_cast<uint32>( MathUtil::ceil( cooldown / NetClock::kTickStep ) ) + 1 : 0;
         return _pRouter->getWorldClock().getWholeTick() + cooldownTick;
     }
 

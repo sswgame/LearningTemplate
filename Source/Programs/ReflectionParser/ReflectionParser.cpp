@@ -107,7 +107,7 @@ int32 main( int32 argc, utf8* argv[] )
         return 1;
 
     sw::ReflectionPipeline pipeline( options, session );
-    const int32            errorCount = pipeline.run( timer.getElapsed().toSecondsFloat32() );
+    const int32            errorCount = pipeline.run( timer.getElapsed() );
 
     [[maybe_unused]] const float32 elapsedMs = timer.getElapsed().toSecondsFloat32() * 1000.0f;
     if ( errorCount == 0 )

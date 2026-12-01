@@ -1059,7 +1059,7 @@ namespace sw
         {
             _listBufferedAction.popFront();
         }
-        while ( _listCommandHistory.empty() == false && ( _elapsedSeconds - _listCommandHistory.front()._timestamp ) > kHistorySeconds )
+        while ( _listCommandHistory.empty() == false && ( _elapsedSeconds - _listCommandHistory.front()._timestamp ) > kHistorySeconds.toSecondsFloat32() )
         {
             _listCommandHistory.popFront();
         }

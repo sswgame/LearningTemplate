@@ -233,7 +233,7 @@ namespace sw
         if ( _pHost == nullptr )
             return;
         // 간격은 흐른 서버 틱으로 잰다 — 서버의 프레임 길이가 자세 · 해시의 주기를 바꾸지 않는다.
-        const float32 elapsedSeconds = serverTick > _lastTick ? static_cast<float32>( serverTick - _lastTick ) * NetClock::kTickSeconds : 0.0f;
+        const float32 elapsedSeconds = serverTick > _lastTick ? static_cast<float32>( serverTick - _lastTick ) * NetClock::kTickStep : 0.0f;
         _lastTick                    = serverTick;
         for ( Entry& entry : _listEntry )
         {

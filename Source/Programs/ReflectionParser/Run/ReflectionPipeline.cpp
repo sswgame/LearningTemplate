@@ -234,11 +234,11 @@ namespace sw
         }
     }
 
-    int32 ReflectionPipeline::run( const float32 setupSeconds )
+    int32 ReflectionPipeline::run( const Duration setupSeconds )
     {
         Stopwatch runTimer;
         Stopwatch phaseTimer;
-        addPhaseTime( ParsePhase::Setup, setupSeconds );
+        addPhaseTime( ParsePhase::Setup, setupSeconds.toSecondsFloat32() );
         int32                   errorCount = 0;
         [[maybe_unused]] uint32 upToDate   = 0;
         [[maybe_unused]] uint32 noReflect  = 0;
@@ -341,7 +341,7 @@ namespace sw
         if ( writeDepfile( listInput ) == false )
             ++errorCount;
         addPhaseTime( ParsePhase::Lists, phaseTimer.lap().toSecondsFloat32() );
-        logPhaseTimes( listPending.size() + listPendingSource.size(), static_cast<float64>( setupSeconds ) + runTimer.getElapsed().toSeconds() );
+        logPhaseTimes( listPending.size() + listPendingSource.size(), setupSeconds.toSeconds() + runTimer.getElapsed().toSeconds() );
         return errorCount;
     }
 
