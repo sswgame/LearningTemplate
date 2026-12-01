@@ -168,6 +168,7 @@ SW_TEST_CASE( ReplayPlayerTest, PlaysRecordedTicksPerFrameWithMatchingHashes )
     SW_EXPECT_EQUAL( 1u, world.getRestoreCount() ); // 첫 키로 되돌린 자리에서 시작한다
     SW_EXPECT_EQUAL( kRecordedTicks, player.getEndTick() );
     player.setTicksPerFrame( 4 );
+    SW_EXPECT_EQUAL( 4u, player.getTicksPerFrame() );
     player.update();
     SW_EXPECT_EQUAL( 4u, world.getTick() );
     SW_REQUIRE_EQUAL( size_t{ 4 }, world.getDeltas().size() );
@@ -282,6 +283,59 @@ SW_TEST_CASE( ReplayPlayerTest, FindsTheTickAtARecordedTime )
     SW_EXPECT_EQUAL( 7u, player.findTickAtTime( Duration::fromMilliseconds( 90 ) ) );
     SW_EXPECT_EQUAL( 8u, player.findTickAtTime( Duration::fromMilliseconds( 101 ) ) );
     SW_EXPECT_EQUAL( 23u, player.findTickAtTime( Duration::fromSeconds( 60 ) ) );
+}
+
+/** @brief [ReplayPlayerTest] 틱이 시작하는 기록 시간은 앞 틱들의 기록 dt 합이고, 그 시간을 다시 틱으로 바꾸면 같은 틱이다(재생 막대의 시각 글 · 1 초 되감기) */
+SW_TEST_CASE( ReplayPlayerTest, TimeAtTickRoundTripsThroughTickAtTime )
+{
+    const ReplayFile   file = recordCounter( 20, 3 );
+    CounterReplayWorld world;
+    ReplayPlayer       player;
+    SW_REQUIRE_TRUE( player.open( file, &world, 8 ) );
+    SW_EXPECT_EQUAL( 3u, player.getFirstTick() );
+    SW_EXPECT_EQUAL( 3u, player.getTick() );
+    SW_EXPECT_TRUE( Duration::zero() == player.findTimeAtTick( 0 ) );
+    SW_EXPECT_TRUE( Duration::zero() == player.findTimeAtTick( 3 ) );
+    Duration fourTicks = Duration::zero();
+    for ( uint32 tick = 3; tick < 7; ++tick )
+    {
+        fourTicks += Duration::fromSeconds( makeRecordedDelta( tick ) );
+    }
+    SW_EXPECT_TRUE( fourTicks == player.findTimeAtTick( 7 ) );
+    for ( uint32 tick = 3; tick < 23; ++tick )
+    {
+        SW_EXPECT_EQUAL( tick, player.findTickAtTime( player.findTimeAtTick( tick ) ) );
+    }
+    SW_EXPECT_TRUE( player.findTimeAtTick( 23 ) == player.findTimeAtTick( 100 ) ); // 끝 뒤는 기록 길이
+}
+
+/**
+ * @brief [ReplayPlayerTest] 킬캠 구간은 기록 끝에서 기록 시간 N 만큼 앞의 틱부터다. 그 시간을 덮는 틱에서 시작하고, 0 이면 끝 틱, 기록보다 길면 첫 틱이다.
+ * @details 틱 3 ~ 22 의 기록에서 끝 앞 틱 22 는 1/60 초, 틱 21 은 1/30 초다. 20 ms 앞은 틱 21 안이다.
+ */
+SW_TEST_CASE( ReplayPlayerTest, KillcamRangeStartsTheRecordedLengthBeforeTheEnd )
+{
+    const ReplayFile   file = recordCounter( 20, 3 );
+    CounterReplayWorld world;
+    ReplayPlayer       player;
+    SW_REQUIRE_TRUE( player.open( file, &world, 8 ) );
+    SW_EXPECT_EQUAL( 23u, player.findTickBeforeEnd( Duration::zero() ) );
+    SW_EXPECT_EQUAL( 22u, player.findTickBeforeEnd( Duration::fromMilliseconds( 10 ) ) );
+    SW_EXPECT_EQUAL( 21u, player.findTickBeforeEnd( Duration::fromMilliseconds( 20 ) ) );
+    SW_EXPECT_EQUAL( 3u, player.findTickBeforeEnd( Duration::fromSeconds( 60 ) ) );
+    // 구간을 틀면 끝 틱에 닿는다(킬캠이 끝나고 죽은 자리의 키로 돌아가는 자리)
+    player.setTicksPerFrame( 0 );
+    SW_REQUIRE_TRUE( player.seek( player.findTickBeforeEnd( Duration::fromMilliseconds( 20 ) ) ) );
+    while ( player.isSeeking() )
+    {
+        player.update();
+    }
+    SW_EXPECT_EQUAL( 21u, world.getTick() );
+    player.setTicksPerFrame( 1 );
+    player.update();
+    player.update();
+    SW_EXPECT_TRUE( player.isFinished() );
+    SW_EXPECT_FALSE( player.hasDiverged() );
 }
 
 /** @brief [ReplayPlayerTest] 같은 세계의 두 기록은 갈라진 틱이 없고, 틱 37 을 돌 때 상태가 흐트러진 기록과는 그다음 틱(38)의 해시부터 다르다(`replay.diff` 의 길) */

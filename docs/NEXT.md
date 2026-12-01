@@ -45,8 +45,8 @@
 
 ## 4. 리플레이
 
-- P5 ReplayBar(배속 · 자유 시점 · 불러오기).
-- P6 로컬 킬캠(같은 기록의 마지막 N 초 + Restore 표시).
+- 명령줄 재생(`-replay`) 중에 `ReplayBar` 를 열고, 재생 카메라에 포토 모드 조작 맵을 붙인다.
+- P6 로컬 킬캠 세션: 죽은 자리 키 · Restore 표시 · 기록기 다시 붙이기 · 복원 뒤 해시 대조(구간 계산 `ReplayPlayer` 킬캠 범위는 있다).
 - P8 시나리오를 리플레이 위로 옮긴다(ScenarioPlayback · 시퀀서 Scenario · ScenarioAsset 삭제, `<ReplayRecord>` · `<ReplayPlay>` · `<ExpectReplayHashes>`).
 - P9 결정성: Jolt 상태를 키에 넣고(키 복원 뒤 물리 웜스타트), 복원 순서 고정 · 워커 MXCSR · DeterministicMathUtil · 벽시계 · 난수를 고정한다. 서버 쪽 틱 인자를 세션 `finishServerTick` 으로 모은다.
 - 테스트: Jolt · Box2D 헤드리스 300 틱 기록 → 재생 틱마다 SceneObjectHash 같음(워커 수 바꿔 두 번, 키 파일 → 새 프로세스 복원), shooter3d 녹화 → 재생 everyTick, D3D12 기록 → Vulkan · GL 재생 해시 같음, 자유 시점 유무 해시 같음, 킬캠 복귀 뒤 전체 해시. GameStateSnapshot 의 프로세스 의존 값, FixedStepTimer 누산기가 키에 드는지, 병렬 틱 순서, 다른 CPU 의 CRT 수학을 확인한다.

@@ -14,6 +14,7 @@
 #include "Core/Foundation/Macros.h"
 #include "Core/Foundation/TypeAliases.h"
 #include "Core/Foundation/expected.h"
+#include "Core/Math/VectorMath.h"
 #include "Core/Memory/Memory.h"
 #include "Core/Path/AbsolutePath.h"
 
@@ -25,6 +26,7 @@
 
 namespace sw
 {
+    class AbsolutePath;
     class GameInstance;
     class ReplayPlayer;
 
@@ -77,11 +79,33 @@ namespace sw
         [[nodiscard]] expected<void> startPlayback( ReplayFile file );
         /** @brief 트는 기록의 틱 @p tick 으로 탐색합니다(`ReplayPlayer::seek`). 프레임마다 정한 틱 수만큼 나눠 돈다. 틀고 있지 않거나 탐색하지 못하면 실패입니다. */
         [[nodiscard]] expected<void> seekPlayback( uint32 tick );
+        /**
+         * @brief 배속입니다. 렌더 프레임 하나에 돌 기록 틱 수이고 0 이면 일시정지다(`ReplayPlayer::setTicksPerFrame`). 시간 배율은 쓰지 않는다(고정 틱이 그대로여야 같은 궤적이다).
+         * @return 틀고 있지 않으면 실패입니다.
+         */
+        [[nodiscard]] expected<void> setPlaybackTicksPerFrame( uint32 ticksPerFrame );
+        /**
+         * @brief 자유 시점을 켜거나 끕니다. 켜면 지금 화면 카메라의 자리 · 시선 · 시야각에서 재생 카메라를 세우고 컷 자리를 쥔다(언리얼 리플레이 관전자의 자유 카메라).
+         * @details 재생 카메라는 파생 오브젝트(`GameObject::setTransient`)라 상태 해시 · 키 스냅샷이 건너뛴다. 기록과 견주는 상태에 끼면 재생이 거짓으로 갈라진다.
+         *          키 복원(탐색)이 장면을 다시 지어 카메라가 사라지면 다음 프레임에 같은 자리로 다시 세운다.
+         *          shortcut: 카메라를 움직이는 입력이 없다(`setFreeCameraPose` 만). 포토 모드 조작 맵(`CameraDirectorComponent::enterPhotoMode`)을 재생 카메라에 붙일 때 고친다.
+         * @return 틀고 있지 않거나, 켤 때 시작할 화면 카메라가 없거나 재생 카메라를 세우지 못하면 실패입니다.
+         */
+        [[nodiscard]] expected<void> setFreeCamera( bool bFreeCamera );
+        /** @brief 재생 카메라를 씬 자리 @p position · 회전(라디안, 피치 · 요 · 롤) @p rotation 으로 옮깁니다. 자유 시점이 꺼져 있으면 실패입니다. */
+        [[nodiscard]] expected<void> setFreeCameraPose( const float3& position, const float3& rotation );
+        bool                         isFreeCamera() const;
         /** @brief 재생을 멈추고 게임 시간 정지를 풉니다. 틀고 있지 않으면 할 일이 없습니다. */
         void stopPlayback();
         bool isPlaying() const { return _pPlayback != nullptr; }
         /** @brief 트는 재생기입니다. 틀고 있지 않으면 nullptr 입니다. */
         const ReplayPlayer* findPlayer() const;
+
+        /**
+         * @brief 디스크의 `.swreplay` 를 이 빌드의 리플레이로 읽습니다(빌드 id 대조, `ReplayFile::read`). 재생 막대의 불러오기와 개발 명령 `replay.play` 가 쓴다.
+         * @return 파일을 못 읽었거나, 이 빌드에 빌드 id 가 없거나, 파일이 거절되면(까닭은 로그) 실패입니다.
+         */
+        [[nodiscard]] static expected<ReplayFile> readFile( const AbsolutePath& path );
 
         /** @brief 서버 씨앗을 받는 칸입니다. 게임 범위에 `WorldSeedSink` 로 드러낸다(`GameInstance` 생성자). 받은 씨앗은 지금 틱에 적는다. */
         WorldSeedSink& getWorldSeedSink() { return _seedSink; }
@@ -108,6 +132,10 @@ namespace sw
         void startLaunchRequest();
         /** @brief 명령줄 재생(`-replayExit`)이면 끝내 달라고 요청합니다. 끝까지 같았으면(@p bReachedEnd) `Passed`, 아니면 `Failed` 다. */
         void finishLaunchPlayback( bool bReachedEnd );
+        /** @brief 자유 시점이 켜져 있고 재생 카메라가 없으면(처음 · 키 복원 뒤) 기억한 자리에 세웁니다. 세우지 못하면 자유 시점을 끕니다. */
+        void spawnFreeCamera();
+        /** @brief 재생 카메라를 없애고 컷 자리를 놓습니다. 장면이 바뀌었으면 사라진 장면을 만지지 않습니다. */
+        void destroyFreeCamera();
 
     private:
         GameInstance&         _instance;
