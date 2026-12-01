@@ -2,7 +2,9 @@
 
 #include "GameFramework/Kits/Feature/Storage/CacheStore/Server/CacheEndpoint.h"
 
+#include "Core/Foundation/BuildConfig.h"
 #include "Core/Network/Security/INetSecurityProvider.h"
+#include "Core/Network/Transport/DelayedStreamTransport.h"
 #include "Core/Network/Transport/IStreamTransport.h"
 #include "Core/Network/Transport/PlatformSocketUtil.h"
 #include "Core/String/StringUtil.h"
@@ -107,7 +109,7 @@ namespace sw
          * @brief 저장소를 만들고 초기화합니다. 실패하면 그 이유입니다(대상에 비밀을 담지 않는다).
          * @param secret AUTH 비밀(`ServerSecret::read` 로 읽은 것)입니다. 쓰고 나면 호출한 쪽이 비웁니다.
          */
-        expected<unique_ptr<ICacheStore>> createCacheStore( string_view driverName, string_view endpoint, string_view secret );
+        expected<unique_ptr<ICacheStore>> createCacheStore( string_view driverName, string_view endpoint, string_view secret, Duration linkDelay );
 
         /** @brief 공개할 캐시 드라이버입니다(`ModuleSubsystemRegistration` 이 `ICacheStoreDriver` 로 공개한다). 이 서브시스템과 수명이 같습니다. */
         ICacheStoreDriver& getPublishedPart() { return _driver; }
@@ -122,9 +124,9 @@ namespace sw
             {
             }
 
-            expected<unique_ptr<ICacheStore>> createCacheStore( string_view driverName, string_view endpoint, string_view secret ) override
+            expected<unique_ptr<ICacheStore>> createCacheStore( string_view driverName, string_view endpoint, string_view secret, Duration linkDelay ) override
             {
-                return _owner.createCacheStore( driverName, endpoint, secret );
+                return _owner.createCacheStore( driverName, endpoint, secret, linkDelay );
             }
 
         private:
@@ -138,8 +140,11 @@ namespace sw
 
     SW_MODULE_SUBSYSTEM( Engine, Process, CacheStoreSubsystem, ICacheStoreDriver );
 
-    expected<unique_ptr<ICacheStore>> CacheStoreSubsystem::createCacheStore( string_view driverName, string_view endpoint, string_view secret )
+    expected<unique_ptr<ICacheStore>> CacheStoreSubsystem::createCacheStore( string_view driverName, string_view endpoint, string_view secret, Duration linkDelay )
     {
+        const bool bDelayLink = linkDelay > Duration::zero();
+        if ( bDelayLink && build::kShipping )
+            return unexpected( Error{ ErrorKind::InvalidArgument, "_linkDelayMs is a development setting; shipping builds need 0", driverName } );
         if ( driverName == OnlineServerStoreConfig::kMemoryDriverName )
             return unique_ptr<ICacheStore>( make_unique<MemoryCacheStore>( &_memoryDatabase ) );
         if ( driverName != CacheEndpoint::kRESPDriverName )
@@ -162,6 +167,8 @@ namespace sw
         unique_ptr<IStreamTransport> transport = StreamTransportFactory::createPlatformTransport();
         if ( transport == nullptr )
             return unexpected( Error{ ErrorKind::Unsupported, "cache driver resp: this platform has no stream transport" } );
+        if ( bDelayLink )
+            transport = make_unique<DelayedStreamTransport>( std::move( transport ), linkDelay, CacheStoreFactoryInternal::getRESPClock() ); // 서버 버스(`CacheServerBus`)도 이 링크를 지난다
         const size_t colon = secret.find( ':' );
         if ( colon == string_view::npos )
         {

@@ -337,12 +337,12 @@ SW_TEST_CASE( StreamTransportTest, SendQueueTracksWatermarksAcrossChunks )
 
 namespace
 {
-    /** @brief 클라이언트만 지연 장식자(`DelayedStreamTransport`)로 감싼 루프백 한 쌍을 세우고 연결을 엽니다. 연결 핸들을 돌려줍니다. */
-    StreamConnectionHandle openDelayedClient( StreamFixture& rig, float64 sendDelaySeconds )
+    /** @brief 양쪽을 지연 장식자(`DelayedStreamTransport`, 시계 @p clock)로 감싼 루프백 한 쌍을 세우고 연결을 엽니다. 연결 핸들을 돌려줍니다. */
+    StreamConnectionHandle openDelayedLink( StreamFixture& rig, const IClock& clock, Duration clientDelay, Duration serverDelay )
     {
         rig._network = make_unique<LoopbackStreamNetwork>( 7u );
-        rig._server  = rig._network->createTransport();
-        rig._client  = make_unique<DelayedStreamTransport>( rig._network->createTransport(), sendDelaySeconds );
+        rig._server  = make_unique<DelayedStreamTransport>( rig._network->createTransport(), serverDelay, clock );
+        rig._client  = make_unique<DelayedStreamTransport>( rig._network->createTransport(), clientDelay, clock );
         StreamTransportConfig settings;
         settings._ioThreadCount = 0; // 수동 판 — `pollIO` 가 때가 된 보내기를 안쪽에 넘긴다
         if ( rig._server->initialize( &rig._serverRecorder, settings ) == false || rig._client->initialize( &rig._clientRecorder, settings ) == false )
@@ -356,11 +356,12 @@ namespace
     }
 } // namespace
 
-/** @brief [StreamTransportTest] 지연 장식자는 지연이 지나기 전에는 바이트도 닫기도 안쪽에 넘기지 않는다(지연을 한 시간으로 잡아 시각과 무관하다). */
+/** @brief [StreamTransportTest] 지연 장식자는 지연이 지나기 전에는 바이트도 닫기도 안쪽에 넘기지 않는다(시계를 밀지 않는다). */
 SW_TEST_CASE( StreamTransportTest, DelayedSendHoldsBytesAndCloseUntilDue )
 {
+    ManualClock                  clock{ MonotonicMilliseconds{ 1000 } };
     StreamFixture                rig;
-    const StreamConnectionHandle handle = openDelayedClient( rig, 3600.0 );
+    const StreamConnectionHandle handle = openDelayedLink( rig, clock, Duration::fromMilliseconds( 50 ), Duration::zero() );
     SW_REQUIRE_TRUE( handle.isValid() );
     const vector<uint8> payload = makePattern( 300, 5u );
     SW_EXPECT_TRUE( rig._client->send( handle, payload.data(), 300 ) == StreamSendResult::Queued );
@@ -378,8 +379,9 @@ SW_TEST_CASE( StreamTransportTest, DelayedSendHoldsBytesAndCloseUntilDue )
 /** @brief [StreamTransportTest] 지연 0 이면 다음 `pollIO` 에 보낸 순서대로 넘기고, 닫기는 앞서 보낸 바이트를 앞지르지 않는다. */
 SW_TEST_CASE( StreamTransportTest, DelayedSendKeepsOrderAndClosesAfterBytes )
 {
+    ManualClock                  clock{ MonotonicMilliseconds{ 1000 } };
     StreamFixture                rig;
-    const StreamConnectionHandle handle = openDelayedClient( rig, 0.0 );
+    const StreamConnectionHandle handle = openDelayedLink( rig, clock, Duration::zero(), Duration::zero() );
     SW_REQUIRE_TRUE( handle.isValid() );
     const vector<uint8> payload = makePattern( 5000, 9u );
     SW_EXPECT_TRUE( rig._client->send( handle, payload.data(), 1000 ) == StreamSendResult::Queued );
@@ -388,5 +390,46 @@ SW_TEST_CASE( StreamTransportTest, DelayedSendKeepsOrderAndClosesAfterBytes )
     SW_REQUIRE_TRUE( rig.runUntil( [&]()
     { return rig._serverRecorder.getClosedCount() == 1; } ) );
     SW_EXPECT_TRUE( rig._serverRecorder.copyReceived() == payload );
+    rig.shutdown();
+}
+
+/**
+ * @brief [StreamTransportTest] 양쪽에 지연 D 를 건 링크의 왕복(보내기 → 상대가 되돌려 보내기 → 받기)은 2D 다(서버 링크 지연 `ServerCacheEntry::_linkDelayMs` 의 계약).
+ * @details 가짜 시계를 틱마다 밀고 그 틱 안에서 두 전송을 몇 번 돌린다. 틱 크기만큼의 오차까지 받는다.
+ */
+SW_TEST_CASE( StreamTransportTest, DelayedLinkRoundTripIsTwiceTheDelay )
+{
+    const Duration               delay = Duration::fromMilliseconds( 40 );
+    const Duration               tick  = Duration::fromMilliseconds( 5 );
+    ManualClock                  clock{ MonotonicMilliseconds{ 1000 } };
+    StreamFixture                rig;
+    const StreamConnectionHandle clientHandle = openDelayedLink( rig, clock, delay, delay );
+    SW_REQUIRE_TRUE( clientHandle.isValid() );
+    const StreamConnectionHandle serverHandle = rig._serverRecorder.getOpened( 0 );
+
+    const vector<uint8>        ping   = makePattern( 64, 3u );
+    const MonotonicNanoseconds sentAt = clock.now();
+    SW_REQUIRE_TRUE( rig._client->send( clientHandle, ping.data(), 64 ) == StreamSendResult::Queued );
+    bool                 bReplied = false;
+    MonotonicNanoseconds receivedAt{};
+    for ( int32 tickIndex = 0; tickIndex < 200 && rig._clientRecorder.getReceivedCount() < 64; ++tickIndex )
+    {
+        clock.advance( tick );
+        for ( int32 round = 0; round < 8; ++round )
+        {
+            (void)rig._server->pollIO( 0 );
+            (void)rig._client->pollIO( 0 );
+            if ( bReplied == false && rig._serverRecorder.getReceivedCount() == 64 )
+            {
+                const vector<uint8> received = rig._serverRecorder.copyReceived();
+                bReplied                     = rig._server->send( serverHandle, received.data(), 64 ) == StreamSendResult::Queued;
+            }
+        }
+        receivedAt = clock.now();
+    }
+    SW_REQUIRE_TRUE( rig._clientRecorder.copyReceived() == ping );
+    const Duration roundTrip = receivedAt - sentAt;
+    SW_EXPECT_TRUE( roundTrip >= delay + delay );
+    SW_EXPECT_TRUE( roundTrip <= delay + delay + tick );
     rig.shutdown();
 }
