@@ -7,7 +7,7 @@
  *            봉인 뒤의 등록과 등록하지 않은 종류 · 타입의 쓰기는 오류다(거절 · 오류 로그). 머리 없는 바이트를 만드는 길은 이 클래스와 게임 넷 메시지 본문(`NetMessageBodyCodec` — 라우터가 표 판을 맞춘 뒤에만 넘긴다)뿐이다(`LayoutSerializer` 의 friend).
  *          - 연결 하나에 쓰는 채널 하나다. 같은 호스트에 그 설정으로 붙은 상대끼리만 본문을 주고받는다.
  *          - 복제 타입(`registerReplicatedType<T>( kind )`)은 `PROPERTY( Replicated )` 칸의 복제 스키마 해시(`ReplicatedLayout`)를 같은 목록에 싣는다 —
- *            칸 순서 · 범위가 다른 빌드는 핸드셰이크에서 `VersionMismatch` 다(Iris 프로토콜 해시 · 유니티 고스트 모음 해시 자리). 메시지 종류와 엔티티 타입은 다른 이름공간이라
+ *            칸 순서 · 범위가 다른 빌드는 핸드셰이크에서 `VersionMismatch` 다(Iris 프로토콜 해시 · 유니티 고스트 모음 해시 자리). 메시지 종류와 씬 오브젝트 타입은 다른 이름공간이라
  *            같은 번호여도 겹치지 않는다. 전역 세션은 봉인 대신 `computeSchemaHash` 를 `GameNetSessionSubsystem::combineWireContent` 에 넘긴다(섞는 함수는 그 하나다).
  * @code
  *     NetMessageChannel channel;
@@ -55,7 +55,7 @@ namespace sw
         }
 
         /**
-         * @brief 엔티티 타입 @p kind 에 타입 @p T 의 복제 스키마(`Replicated` 칸)를 등록합니다. 스키마가 없거나(이유를 로그에), 이미 봉인했거나, 같은 타입 번호가 이미 있으면 false 입니다.
+         * @brief 씬 오브젝트 타입 @p kind 에 타입 @p T 의 복제 스키마(`Replicated` 칸)를 등록합니다. 스키마가 없거나(이유를 로그에), 이미 봉인했거나, 같은 타입 번호가 이미 있으면 false 입니다.
          */
         template <typename T>
         [[nodiscard]] bool registerReplicatedType( NetObjectTypeID kind )
@@ -102,7 +102,7 @@ namespace sw
             return LayoutSerializer::readBody( body, inoutValue );
         }
 
-        /** @brief 엔티티 타입 @p kind 의 복제 상태(`Replicated` 칸)를 씁니다. 봉인 전이거나, 그 번호에 @p T 를 등록하지 않았거나, 범위 밖 값이면 false 입니다. */
+        /** @brief 씬 오브젝트 타입 @p kind 의 복제 상태(`Replicated` 칸)를 씁니다. 봉인 전이거나, 그 번호에 @p T 를 등록하지 않았거나, 범위 밖 값이면 false 입니다. */
         template <typename T>
         [[nodiscard]] bool writeReplicated( NetObjectTypeID kind, const T& value, BitWriter& outWriter ) const
         {
@@ -121,7 +121,7 @@ namespace sw
         }
 
     private:
-        /** @brief 등록 한 줄의 역할입니다. 번호는 역할마다 따로다(메시지 종류 · 엔티티 타입). */
+        /** @brief 등록 한 줄의 역할입니다. 번호는 역할마다 따로다(메시지 종류 · 씬 오브젝트 타입). */
         enum class EntryRole : uint8
         {
             Message,

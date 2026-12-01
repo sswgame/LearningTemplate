@@ -140,13 +140,13 @@ namespace sw
         return pObserver != nullptr ? static_cast<int32>( pObserver->_listVisible.size() ) : 0;
     }
 
-    void InterestReplicationPolicy::prepareSnapshots( const vector<NetObjectState>& listWorldEntity )
+    void InterestReplicationPolicy::prepareSnapshots( const vector<NetObjectState>& listWorldNetObject )
     {
         _listUnpositionedIndex.clear();
-        for ( size_t worldIndex = 0; worldIndex < listWorldEntity.size(); ++worldIndex )
+        for ( size_t worldIndex = 0; worldIndex < listWorldNetObject.size(); ++worldIndex )
         {
-            SW_ASSERT( worldIndex == 0 || listWorldEntity[worldIndex - 1]._netObjectID < listWorldEntity[worldIndex]._netObjectID ); // 합치기가 기대는 차례(endTick 이 정렬한다)
-            if ( _mapPosition.find( listWorldEntity[worldIndex]._netObjectID ) == _mapPosition.end() )
+            SW_ASSERT( worldIndex == 0 || listWorldNetObject[worldIndex - 1]._netObjectID < listWorldNetObject[worldIndex]._netObjectID ); // 합치기가 기대는 차례(endTick 이 정렬한다)
+            if ( _mapPosition.find( listWorldNetObject[worldIndex]._netObjectID ) == _mapPosition.end() )
                 _listUnpositionedIndex.push_back( static_cast<uint32>( worldIndex ) );
         }
     }
@@ -157,7 +157,7 @@ namespace sw
         _listRelevancyChanged.clear();
     }
 
-    void InterestReplicationPolicy::collectRelevantNetObjects( int32 connectionID, const vector<NetObjectState>& listWorldEntity, const vector<uint32>& listCandidate,
+    void InterestReplicationPolicy::collectRelevantNetObjects( int32 connectionID, const vector<NetObjectState>& listWorldNetObject, const vector<uint32>& listCandidate,
                                                                vector<NetRelevantObject>& outList ) const
     {
         outList.clear();
@@ -184,24 +184,24 @@ namespace sw
         if ( pObserver != nullptr )
         {
             // 보이는 id 와 월드 목록이 둘 다 id 오름차순이다 — 월드 쪽 자리는 앞으로만 간다.
-            auto worldIt = listWorldEntity.begin();
+            auto worldIt = listWorldNetObject.begin();
             for ( const uint32 netObjectID : pObserver->_listVisible )
             {
-                worldIt = std::lower_bound( worldIt, listWorldEntity.end(), netObjectID, []( const NetObjectState& netObject, uint32 id )
+                worldIt = std::lower_bound( worldIt, listWorldNetObject.end(), netObjectID, []( const NetObjectState& netObject, uint32 id )
                 { return netObject._netObjectID < id; } );
-                if ( worldIt == listWorldEntity.end() )
+                if ( worldIt == listWorldNetObject.end() )
                     break;
                 if ( worldIt->_netObjectID != netObjectID )
                     continue; // 이번 틱 월드에 없는 복제 객체
                 const auto positionIt = _mapPosition.find( netObjectID );
                 if ( positionIt == _mapPosition.end() )
                     continue; // 자리를 지운 복제 객체는 자리 없는 복제 객체로 든다(`prepareSnapshots`)
-                const uint32 worldIndex = static_cast<uint32>( worldIt - listWorldEntity.begin() );
+                const uint32 worldIndex = static_cast<uint32>( worldIt - listWorldNetObject.begin() );
                 flushUnpositionedBefore( worldIndex );
                 if ( isCandidate( worldIndex ) )
                     outList.push_back( NetRelevantObject{ worldIndex, 1.0f / ( 1.0f + float3::getHorizontalDistance( pObserver->_center, positionIt->second ) * 0.1f ) } );
             }
         }
-        flushUnpositionedBefore( static_cast<uint32>( listWorldEntity.size() ) );
+        flushUnpositionedBefore( static_cast<uint32>( listWorldNetObject.size() ) );
     }
 } // namespace sw

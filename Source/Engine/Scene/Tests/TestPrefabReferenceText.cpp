@@ -1,4 +1,4 @@
-// PrefabReferenceTextTest — 씬 엔티티(`<entity prefab>`)와 중첩 프리팹(`<PrefabInstance prefab>`)의 프리팹 칸은 타입 있는 참조(`AssetRef<PrefabAsset>`)다:
+// PrefabReferenceTextTest — 씬 씬 오브젝트(`<sceneObject prefab>`)와 중첩 프리팹(`<PrefabInstance prefab>`)의 프리팹 칸은 타입 있는 참조(`AssetRef<PrefabAsset>`)다:
 // GUID 참조를 색인으로 풀어 읽고, 옮기는 동안의 경로 글도 읽으며, 다시 쓰면 GUID 참조로 적는다(GUID 2 단계 — 같은 이름의 칸이 모두 같은 저장 꼴이라 이전 도구가 이름으로 가른다).
 #include "pch.h"
 
@@ -44,15 +44,15 @@ namespace
     };
 } // namespace
 
-/** @brief [PrefabReferenceTextTest] 씬 엔티티: GUID 참조도 경로 글도 같은 프리팹으로 읽고, 다시 쓰면 GUID 참조다 */
-SW_TEST_CASE( PrefabReferenceTextTest, SceneEntityReadsBothAndWritesTheGUID )
+/** @brief [PrefabReferenceTextTest] 씬 씬 오브젝트: GUID 참조도 경로 글도 같은 프리팹으로 읽고, 다시 쓰면 GUID 참조다 */
+SW_TEST_CASE( PrefabReferenceTextTest, SceneObjectReadsBothAndWritesTheGUID )
 {
     using Util          = PrefabReferenceTextTestUtil;
     AssetIndex previous = Util::installCrate();
 
-    SceneEntityParams fromGUID;
+    SceneObjectParams fromGUID;
     SW_EXPECT_EQUAL( string( Util::kGUIDText ), Util::readAndWrite( "<entity id=\"1\" prefab=\"guid:0000000000000000000000000000b0a1\"/>", fromGUID ) );
-    SceneEntityParams fromPath;
+    SceneObjectParams fromPath;
     SW_EXPECT_EQUAL( string( Util::kGUIDText ), Util::readAndWrite( "<entity id=\"1\" prefab=\"game/x/prefabs/crate.prefab.xml\"/>", fromPath ) );
 
     (void)AssetIndex::install( std::move( previous ) );

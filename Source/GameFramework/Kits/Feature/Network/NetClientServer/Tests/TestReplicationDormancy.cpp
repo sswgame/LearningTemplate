@@ -112,7 +112,7 @@ SW_TEST_CASE( ReplicationDormancyTest, QuietNetObjectsLeaveEvaluationButStayOnCl
 }
 
 /** @brief [ReplicationDormancyTest] 휴면 복제 객체는 상태를 쓰는 창구(`setNetObject` → `endTick` 의 판 오름)만으로 깨어 그 틱 스냅샷에 실린다. */
-SW_TEST_CASE( ReplicationDormancyTest, ChangedEntityWakesAndIsSentNextSnapshot )
+SW_TEST_CASE( ReplicationDormancyTest, ChangedNetObjectWakesAndIsSentNextSnapshot )
 {
     ReplicationDormancyTestRig rig;
     using Rig = ReplicationDormancyTestRig;

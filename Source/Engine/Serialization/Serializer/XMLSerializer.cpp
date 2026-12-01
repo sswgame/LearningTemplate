@@ -617,7 +617,7 @@ namespace sw
 
             /**
              * @brief 백엔드가 가리키는 요소(문서 루트 또는 부르는 쪽이 고른 요소)를 소프트로 읽습니다. 버전 속성 · 값 · orphan 자식을 노드 하나로 다 합니다.
-             * @details 씬 · 프리팹 로드가 엔티티마다 이 길로 간다 — 같은 글을 두 번 파싱하지 않는다(형제 `JSONSerializer::deserialize` 도 문서 하나만 쓴다).
+             * @details 씬 · 프리팹 로드가 씬 오브젝트마다 이 길로 간다 — 같은 글을 두 번 파싱하지 않는다(형제 `JSONSerializer::deserialize` 도 문서 하나만 쓴다).
              */
             [[nodiscard]] static SerializeReadResult readCurrentElementSoft( XMLDocumentBackend& backend, void* pInstance, const TypeInfo& typeInfo,
                                                                              vector<SchemaOrphanValue>* pOutListOrphan, uint32* pOutVersion, const SerializeContext& context )

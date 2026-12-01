@@ -216,7 +216,7 @@ namespace sw::editor
             const auto itScene = mapOldToNew.find( pScene->getSourcePath() );
             if ( itScene != mapOldToNew.end() )
                 pScene->setSourcePath( itScene->second ); // 다음 저장(Ctrl+S)이 새 자리에 쓴다 — 옛 자리에 파일을 다시 만들지 않는다
-            // 씬이 든 참조(컴포넌트 칸 · 엔티티 프리팹 · 중첩 부품)를 새 id 로 바꿔 끼운다 — 다시 읽지 않아 되돌리기 · 선택이 그대로이고, 디스크 글은 이미 고쳤으니 dirty 로 만들지 않는다.
+            // 씬이 든 참조(컴포넌트 칸 · 씬 오브젝트 프리팹 · 중첩 부품)를 새 id 로 바꿔 끼운다 — 다시 읽지 않아 되돌리기 · 선택이 그대로이고, 디스크 글은 이미 고쳤으니 dirty 로 만들지 않는다.
             (void)EditorWorkspaceSubsystem::remapSceneAssetPaths( *pScene, mapOldToNew );
             // 옮긴 씬 파일 · 글을 고친 참조 씬의 디스크는 편집기가 바꾼 것이다(미저장 참조 씬은 계획이 거절했다).
             if ( itScene != mapOldToNew.end() || VectorUtil::contains( event._listRewrittenID, pScene->getSourcePath() ) )
@@ -318,7 +318,7 @@ namespace sw::editor
             SW_LOG_ERROR_ID( "EditorWorkspaceSubsystem.PrefabPathNotRecorded", "Prefab path of '%#' is not recorded: its scene is neither the active scene nor an open preview scene", object.getName().c_str() );
             return;
         }
-        pScene->setEntityPrefabPath( object.getObjectID(), prefabPath );
+        pScene->setSceneObjectPrefabPath( object.getObjectID(), prefabPath );
     }
 
     string_view EditorWorkspaceSubsystem::getPlacedPrefabPath( const GameObject& object ) const
@@ -326,7 +326,7 @@ namespace sw::editor
         const Scene* pScene = editor::findSceneOf( object.getMutableManager() );
         if ( pScene == nullptr )
             return {};
-        return pScene->getEntityPrefabPath( object.getObjectID() );
+        return pScene->getSceneObjectPrefabPath( object.getObjectID() );
     }
 
     string_view EditorWorkspaceSubsystem::findPrefabPath( const GameObject* pObject ) const
@@ -432,7 +432,7 @@ namespace sw::editor
         if ( pObjects == nullptr || mapOldToNew.empty() )
             return 0;
         PrefabInstanceRegistrySubsystem& prefabs      = pObjects->getSubsystem<PrefabInstanceRegistrySubsystem>();
-        uint32                           changedCount = scene.remapAssetPaths( mapOldToNew ); // 조립 기록(부모 씬 · 인스턴스 씬 · 엔티티 프리팹) — 다음 저장이 새 id 를 쓴다
+        uint32                           changedCount = scene.remapAssetPaths( mapOldToNew ); // 조립 기록(부모 씬 · 인스턴스 씬 · 씬 오브젝트 프리팹) — 다음 저장이 새 id 를 쓴다
         pObjects->forEachGameObject( editor::EditorSceneIterationAccess::getKey(), [&mapOldToNew, &prefabs, &changedCount]( GameObject* pObject )
         {
             const uint64                  objectID = pObject->getObjectID();

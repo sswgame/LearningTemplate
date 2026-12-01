@@ -239,7 +239,7 @@ namespace sw
         ObjectStateBatch& operator=( const ObjectStateBatch& ) = delete;
 
         /**
-         * @brief 이 배치가 상태를 읽지 않은 오브젝트를 가리킴 대상으로만 기록합니다(상태 없는 엔티티). 이미 올라 있는 오브젝트는 기록하지 않고 해석기(`setExternalResolver`)로 찾는다.
+         * @brief 이 배치가 상태를 읽지 않은 오브젝트를 가리킴 대상으로만 기록합니다(상태 없는 씬 오브젝트). 이미 올라 있는 오브젝트는 기록하지 않고 해석기(`setExternalResolver`)로 찾는다.
          * @details `finish` 는 이름만 되찾고 부착 · 핸들은 다시 풀지 않는다 — 그 연결은 그 오브젝트를 읽은 배치가 이미 풀었다(다시 풀면 씬 인스턴스 멤버의 부모를 잃는다).
          * @param savedID 같은 배치의 다른 상태가 이 오브젝트를 가리킬 때 쓰는 id 입니다. 0 이면 id 로는 찾을 수 없습니다(id 가 없는 데이터).
          * @param savedName 상태에 적힌 이름입니다. 매니저가 유일하게 바꾸기 전의 이름입니다.

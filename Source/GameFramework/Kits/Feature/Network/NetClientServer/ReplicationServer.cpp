@@ -38,20 +38,20 @@ namespace sw
         , _listClientScratch{}
         , _pendingNetObjectCount{ 0 }
         , _lastRevision{ 0 }
-        , _oversizedEntityCount{ 0 }
+        , _oversizedNetObjectCount{ 0 }
         , _pRangeConnection{ nullptr }
         , _ppRangeClient{ nullptr }
     {
     }
 
-    void IReplicationPolicy::collectRelevantNetObjects( int32 connectionID, const vector<NetObjectState>& listWorldEntity, const vector<uint32>& listCandidate,
+    void IReplicationPolicy::collectRelevantNetObjects( int32 connectionID, const vector<NetObjectState>& listWorldNetObject, const vector<uint32>& listCandidate,
                                                         vector<NetRelevantObject>& outList ) const
     {
         outList.clear();
         for ( const uint32 worldIndex : listCandidate )
         {
             float32 priority{ 0.0f };
-            if ( evaluateNetObject( connectionID, listWorldEntity[worldIndex], priority ) )
+            if ( evaluateNetObject( connectionID, listWorldNetObject[worldIndex], priority ) )
                 outList.push_back( NetRelevantObject{ worldIndex, priority } );
         }
     }
@@ -109,10 +109,10 @@ namespace sw
         if ( static_cast<int32>( buffer.size() ) > NetSnapshot::kMaxNetObjectBytes )
         {
             // 월드에는 넣는다. 빼면 클라이언트에서 복제 객체가 사라지기 때문이다. 델타가 싣지 않으므로 클라이언트는 마지막으로 받은 상태를 유지한다.
-            if ( _oversizedEntityCount == 0 )
+            if ( _oversizedNetObjectCount == 0 )
                 SW_LOG_ERROR_ID( "ReplicationServer.ReplicationServerEntityStateBytes", "ReplicationServer: entity %# has %# state bytes, more than the snapshot limit %# - it is not replicated (a state schema defect: shrink or quantize the state; further ones are only counted)",
                                  netObjectID, static_cast<int32>( buffer.size() ), NetSnapshot::kMaxNetObjectBytes );
-            ++_oversizedEntityCount;
+            ++_oversizedNetObjectCount;
         }
         if ( _pendingNetObjectCount == _listPendingNetObject.size() )
             _listPendingNetObject.emplace_back();
@@ -463,7 +463,7 @@ namespace sw
 
     uint64 ReplicationServer::getOversizedNetObjectCount() const
     {
-        return _oversizedEntityCount;
+        return _oversizedNetObjectCount;
     }
 
     bool ReplicationServer::isNetObjectDormant( const NetObjectState& netObject ) const

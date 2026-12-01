@@ -285,7 +285,7 @@ namespace sw
         int32  getVisibleCount( int32 connectionID ) const;
         uint64 getSentUpdateCount() const { return _sentUpdateCount; }
         /** @brief 상한을 넘어서 받지 않은 `setNetObject` 호출 수를 반환합니다. */
-        uint64 getOversizedNetObjectCount() const { return _oversizedEntityCount; }
+        uint64 getOversizedNetObjectCount() const { return _oversizedNetObjectCount; }
         /** @brief 머리(`MMONetObjectEnterHeader`)가 선언 범위 밖이라(자리 NaN · 무한대 · 범위 밖) 받지 않은 `setNetObject` 호출 수를 반환합니다. */
         uint64 getOutOfRangeNetObjectCount() const { return _outOfRangeNetObjectCount; }
 
@@ -351,7 +351,7 @@ namespace sw
         INetPeers*                          _pHost;
         const IInterestPolicy*              _pPolicy;
         uint64                              _sentUpdateCount;
-        uint64                              _oversizedEntityCount;
+        uint64                              _oversizedNetObjectCount;
         uint64                              _outOfRangeNetObjectCount;
         BitWriter                           _headerScratch; ///< `setNetObject` 가 머리를 써 보는 자리(틱마다 다시 쓴다)
         NetParallelFor                      _parallel;

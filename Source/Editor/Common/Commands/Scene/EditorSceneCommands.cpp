@@ -106,7 +106,7 @@ namespace sw::editor
         if ( pManager == nullptr || pSrc == nullptr )
             return nullptr;
 
-        // 서브트리 전체를 복제한다(유니티 Ctrl+D, 언리얼 Duplicate). 씬은 자식을 별도 엔티티로 저장하므로, 선택한 것만 복제하면
+        // 서브트리 전체를 복제한다(유니티 Ctrl+D, 언리얼 Duplicate). 씬은 자식을 별도 씬 오브젝트로 저장하므로, 선택한 것만 복제하면
         // 자식은 원본 밑에 남는다. 부모부터 모은다. 되돌리기 배치의 다시 하기가 부모를 먼저 복원하기 때문이다.
         vector<GameObject*> listSource;
         EditorSceneCommandsInternal::collectSubtreeChildFirst( pSrc, listSource );

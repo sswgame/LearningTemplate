@@ -327,7 +327,7 @@ namespace sw
             _profiles.requestSave( pAvatar->_accountID, pAvatar->_profile );
             _profiles.releaseAccount( pAvatar->_accountID );
         }
-        removePublishedEntity( iter->second->_avatarID );
+        removePublishedNetObject( iter->second->_avatarID );
         _world.removeAvatar( iter->second->_avatarID );
         _mapAgent.erase( iter );
     }
@@ -357,21 +357,21 @@ namespace sw
         // 매 틱 모두를 다시 싣지 않는다 — 위치 · 상태 값이 지난번 올린 것과 다른 복제 객체만 올린다(가만히 있는 아바타 · 짐승 · 버섯은 건너뛴다).
         _world.forEachAvatar( [this]( const HubAvatar& avatar )
         {
-            publishNetObject( avatar._avatarID, HubPublishedEntity{ makeInterestPosition( avatar._profile._position ), avatar._profile._level, HubNetObjectType::kAvatar }, 2.0f ); // 다른 플레이어는 짐승보다 먼저 보인다
+            publishNetObject( avatar._avatarID, HubPublishedNetObject{ makeInterestPosition( avatar._profile._position ), avatar._profile._level, HubNetObjectType::kAvatar }, 2.0f ); // 다른 플레이어는 짐승보다 먼저 보인다
         } );
         for ( const HubPlacementState& spawn : _world.getPlacements() )
         {
             if ( spawn._bPresent == SW_FALSE )
             {
-                removePublishedEntity( spawn._placementID );
+                removePublishedNetObject( spawn._placementID );
                 continue;
             }
             const NetObjectTypeID typeID = spawn._def._kind == HubPlacementKind::Creature ? HubNetObjectType::kCreature : HubNetObjectType::kHerb;
-            publishNetObject( spawn._placementID, HubPublishedEntity{ AbsolutePosition{ spawn._def._position }, spawn._health, typeID }, 1.0f );
+            publishNetObject( spawn._placementID, HubPublishedNetObject{ AbsolutePosition{ spawn._def._position }, spawn._health, typeID }, 1.0f );
         }
     }
 
-    void HubServerLink::publishNetObject( uint32 netObjectID, const HubPublishedEntity& value, float32 importance )
+    void HubServerLink::publishNetObject( uint32 netObjectID, const HubPublishedNetObject& value, float32 importance )
     {
         const auto iter = _mapPublished.find( netObjectID );
         if ( iter != _mapPublished.end() && iter->second == value )
@@ -399,7 +399,7 @@ namespace sw
         ++_stats._publishCount;
     }
 
-    void HubServerLink::removePublishedEntity( uint32 netObjectID )
+    void HubServerLink::removePublishedNetObject( uint32 netObjectID )
     {
         if ( _mapPublished.erase( netObjectID ) != 0 )
             _replicator.removeNetObject( netObjectID );

@@ -329,7 +329,7 @@ namespace sw
 
     void SceneSubLevelSubsystem::beginBuild( SubLevel& subLevel )
     {
-        // 떠 둔 상태(세이브)에는 앵커가 엔티티로 들어 있다 — 그때는 짓기가 앵커를 함께 세운다.
+        // 떠 둔 상태(세이브)에는 앵커가 씬 오브젝트로 들어 있다 — 그때는 짓기가 앵커를 함께 세운다.
         _pScene->recordWideFileID( subLevel._anchorFileID ); // 떠 둔 상태의 앵커는 인스턴스 멤버가 아니라 짓기가 넓은 id 인 줄 모른다
         bool bAnchorInNodes{ false };
         for ( const SceneDocument::SceneObjectNode& node : subLevel._listNode )
@@ -473,7 +473,7 @@ namespace sw
             vector<uint8> bytes;
             SceneDocument::writeSavedNodes( bLoaded ? listCaptured : pSubLevel->_listNode, bytes );
             arch.writeSection( bytes.data(), static_cast<uint32>( bytes.size() ) );
-            arch << static_cast<uint8>( pSubLevel->_state != SubLevelState::Loading ? 1u : 0u ); // 읽는 중이면 지을 엔티티가 아직 없다 — 복원이 문서를 다시 읽는다
+            arch << static_cast<uint8>( pSubLevel->_state != SubLevelState::Loading ? 1u : 0u ); // 읽는 중이면 지을 씬 오브젝트가 아직 없다 — 복원이 문서를 다시 읽는다
         }
         outBytes.assign( arch.getData(), arch.getData() + arch.getSize() );
     }

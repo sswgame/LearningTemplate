@@ -1,5 +1,5 @@
-// StreamingHLODCookTest — 씬 스트리밍 (라) HLOD 굽기: 셀을 나눌 때 조각마다 정적 메시를 인스턴스 메시로 모은 대리 엔티티(늘 올라 있음)를 굽고 조각에 그 파일 id 를 적는다.
-// 움직이는 메시 · 숨긴 메시 · 늘 올라 있는 엔티티는 대리에 들지 않고, 인스턴스 자리는 원본의 월드 자리다.
+// StreamingHLODCookTest — 씬 스트리밍 (라) HLOD 굽기: 셀을 나눌 때 조각마다 정적 메시를 인스턴스 메시로 모은 대리 씬 오브젝트(늘 올라 있음)를 굽고 조각에 그 파일 id 를 적는다.
+// 움직이는 메시 · 숨긴 메시 · 늘 올라 있는 씬 오브젝트는 대리에 들지 않고, 인스턴스 자리는 원본의 월드 자리다.
 #include "pch.h"
 
 #include "Core/File/FileUtil.h"
@@ -43,12 +43,12 @@ namespace
         {
             StringBuilder<constant::buffer::kMax4096> scene;
             scene.append( "<entities>" );
-            for ( const string& entity : { makeMesh( "1", "Rock1", "Cube", "2,0,2", "1,1,1", "true" ), makeMesh( "2", "Rock2", "Cube", "5,0,5", "1,1,1", "true" ),
-                                           makeMesh( "3", "Lamp", "Cube", "15,0,5", "1,1,1", "false" ), makeMesh( "4", "Ghost", "Cube", "16,0,5", "1,1,1", "true", "false" ),
-                                           makeMesh( "5", "Barrel", "Sphere", "25,0,5", "2,2,2", "true" ),
-                                           makeMesh( "6", "Ground", "Cube", "1,0,1", "1,1,1", "true", "true", " _bAlwaysLoaded=\"true\"" ) } )
+            for ( const string& sceneObject : { makeMesh( "1", "Rock1", "Cube", "2,0,2", "1,1,1", "true" ), makeMesh( "2", "Rock2", "Cube", "5,0,5", "1,1,1", "true" ),
+                                                makeMesh( "3", "Lamp", "Cube", "15,0,5", "1,1,1", "false" ), makeMesh( "4", "Ghost", "Cube", "16,0,5", "1,1,1", "true", "false" ),
+                                                makeMesh( "5", "Barrel", "Sphere", "25,0,5", "2,2,2", "true" ),
+                                                makeMesh( "6", "Ground", "Cube", "1,0,1", "1,1,1", "true", "true", " _bAlwaysLoaded=\"true\"" ) } )
             {
-                scene.append( entity );
+                scene.append( sceneObject );
             }
             scene.append( "</entities>" );
             StringBuilder<constant::buffer::kMax64> mergeAttribute;
@@ -76,7 +76,7 @@ namespace
     using Util = StreamingHLODCookTestUtil;
 } // namespace
 
-/** @brief [StreamingHLODCookTest] 정적 메시가 있는 조각만 대리를 받고, 대리는 늘 올라 있는 기본 엔티티이며 조각이 그 파일 id 를 가리킨다 */
+/** @brief [StreamingHLODCookTest] 정적 메시가 있는 조각만 대리를 받고, 대리는 늘 올라 있는 기본 씬 오브젝트이며 조각이 그 파일 id 를 가리킨다 */
 SW_TEST_CASE( StreamingHLODCookTest, SplitBuildsProxyPerFragmentWithStaticMeshes )
 {
     const test::ScopedScratchDomain domain;
@@ -93,13 +93,13 @@ SW_TEST_CASE( StreamingHLODCookTest, SplitBuildsProxyPerFragmentWithStaticMeshes
     SW_EXPECT_TRUE( pFirst->_hlodFileID != 0 );
     SW_EXPECT_EQUAL( uint64{ 0 }, pMovingCell->_hlodFileID ); // 움직이는 메시와 숨긴 메시뿐이다
     SW_EXPECT_TRUE( pScaled->_hlodFileID != 0 );
-    // 조각의 경계는 엔티티의 월드 크기다(스케일 2 인 통은 24 ~ 26) — 움직이는 메시도 몸이라 잰다.
+    // 조각의 경계는 씬 오브젝트의 월드 크기다(스케일 2 인 통은 24 ~ 26) — 움직이는 메시도 몸이라 잰다.
     SW_EXPECT_NEAR( 24.0f, pScaled->_contentBounds._minX, 0.1f );
     SW_EXPECT_NEAR( 26.0f, pScaled->_contentBounds._maxX, 0.1f );
     SW_EXPECT_TRUE( pMovingCell->_contentBounds.isValid() );
     SW_EXPECT_TRUE( pFirst->_hlodFileID != pScaled->_hlodFileID );
 
-    // 기본 목록: Ground + 대리 둘. 대리의 파일 id 는 엔티티와 겹치지 않는다.
+    // 기본 목록: Ground + 대리 둘. 대리의 파일 id 는 씬 오브젝트와 겹치지 않는다.
     uint32 proxyCount = 0;
     for ( const SceneDocument::SceneObjectNode& node : doc._listSceneObjectNode )
     {

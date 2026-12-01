@@ -37,14 +37,14 @@ namespace sw
     };
 
     /** @brief 복제기에 마지막으로 올린 복제 객체 값입니다. 같으면 다시 올리지 않습니다(언리얼 Push Model · Iris 의 더티 표시 자리). */
-    struct HubPublishedEntity
+    struct HubPublishedNetObject
     {
         AbsolutePosition _position{};
         int32            _stateValue{ 0 };
         NetObjectTypeID  _typeID; ///< 기본값이 없다 — 집합체 초기화의 셋째 값으로 받는다
 
-        bool operator==( const HubPublishedEntity& other ) const { return _position._value == other._position._value && _stateValue == other._stateValue && _typeID == other._typeID; }
-        bool operator!=( const HubPublishedEntity& other ) const { return ( *this == other ) == false; }
+        bool operator==( const HubPublishedNetObject& other ) const { return _position._value == other._position._value && _stateValue == other._stateValue && _typeID == other._typeID; }
+        bool operator!=( const HubPublishedNetObject& other ) const { return ( *this == other ) == false; }
     };
 
     /**
@@ -135,9 +135,9 @@ namespace sw
         /** @brief 복제 객체(아바타 · 놓인 것) 가운데 지난번 올린 값과 다른 것만 이번 틱 상태로 올립니다. */
         void publishNetObjects();
         /** @brief 복제 객체 하나를 올립니다. 지난번 올린 값과 같으면 아무것도 하지 않습니다. */
-        void publishNetObject( uint32 netObjectID, const HubPublishedEntity& value, float32 importance );
+        void publishNetObject( uint32 netObjectID, const HubPublishedNetObject& value, float32 importance );
         /** @brief 복제 객체를 복제기에서 내립니다. 올린 적이 없으면 아무것도 하지 않습니다. */
-        void removePublishedEntity( uint32 netObjectID );
+        void removePublishedNetObject( uint32 netObjectID );
 
     private:
         HubSimulation                                    _world;
@@ -151,7 +151,7 @@ namespace sw
         unordered_map<int32, uint64>                     _mapPendingAccount; ///< 진행을 읽는 중인 연결 → 계정
         vector<HubProfileLoad>                           _listLoadScratch;
         vector<uint8>                                    _listStateScratch;
-        unordered_map<uint32, HubPublishedEntity>        _mapPublished;     ///< 복제 객체 id → 복제기에 마지막으로 올린 값
+        unordered_map<uint32, HubPublishedNetObject>     _mapPublished;     ///< 복제 객체 id → 복제기에 마지막으로 올린 값
         vector<Subscription>                             _listSubscription; ///< 라우터 등록. 처리기들보다 뒤에 선언한다 — 먼저 풀린다
         HubServerStats                                   _stats;
         Subscription                                     _beforeWithdraw; ///< 저장소가 내려가기 직전의 알림(`flushProfiles`)

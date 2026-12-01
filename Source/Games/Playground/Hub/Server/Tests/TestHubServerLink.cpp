@@ -195,7 +195,7 @@ SW_TEST_CASE( HubNetSessionTest, ServerAuthorityLoopReachesTheClient )
 }
 
 /** @brief [HubNetSessionTest] 가만히 있는 허브는 복제기에 다시 올리지 않고, 쓰러뜨린 짐승만 바뀐 것으로 올린다(감사 K-13). */
-SW_TEST_CASE( HubNetSessionTest, OnlyChangedEntitiesArePublished )
+SW_TEST_CASE( HubNetSessionTest, OnlyChangedNetObjectsArePublished )
 {
     HubLinkTestRig rig( 1 );
     SW_REQUIRE_TRUE( rig.startServer( rig._server ) );

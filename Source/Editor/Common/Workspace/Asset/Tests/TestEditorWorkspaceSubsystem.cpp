@@ -1,4 +1,4 @@
-// EditorWorkspaceSubsystemAssetRemapTest — 에셋을 옮기면 메모리의 씬이 든 참조를 다시 읽지 않고 새 id 로 바꿔 끼운다(감사 P0-4): 컴포넌트의 에셋 경로 칸 · 엔티티의 프리팹 경로.
+// EditorWorkspaceSubsystemAssetRemapTest — 에셋을 옮기면 메모리의 씬이 든 참조를 다시 읽지 않고 새 id 로 바꿔 끼운다(감사 P0-4): 컴포넌트의 에셋 경로 칸 · 씬 오브젝트의 프리팹 경로.
 #include "pch.h"
 
 #include "Core/TestFramework/TestCaseRegistration.h"
@@ -62,18 +62,18 @@ SW_TEST_CASE( EditorWorkspaceSubsystemAssetRemapTest, ComponentAssetRefFollowsTh
     SW_EXPECT_TRUE( listChanged[0] == hashed_string( "_notifyTablePath" ) );
 }
 
-/** @brief [EditorWorkspaceSubsystemAssetRemapTest] 엔티티의 프리팹 경로도 새 id 로 바뀐다 — 씬을 다시 읽지 않으므로 오브젝트(되돌리기 · 선택이 가리키는 id)는 그대로다 */
-SW_TEST_CASE( EditorWorkspaceSubsystemAssetRemapTest, EntityPrefabPathFollowsTheMove )
+/** @brief [EditorWorkspaceSubsystemAssetRemapTest] 씬 오브젝트의 프리팹 경로도 새 id 로 바뀐다 — 씬을 다시 읽지 않으므로 오브젝트(되돌리기 · 선택이 가리키는 id)는 그대로다 */
+SW_TEST_CASE( EditorWorkspaceSubsystemAssetRemapTest, SceneObjectPrefabPathFollowsTheMove )
 {
     Scene             scene( "ReferencePrefabProbe" );
     GameObject* const pObject = scene.getObjectManager()->createGameObject( hashed_string( "ReferencePrefabProbe" ) );
     (void)pObject->addComponent<SceneComponent>();
     const uint64 objectID = pObject->getObjectID();
-    scene.setEntityPrefabPath( objectID, "scratch/p04/old.prefab.xml" );
+    scene.setSceneObjectPrefabPath( objectID, "scratch/p04/old.prefab.xml" );
 
     unordered_map<string, string> mapMove;
     mapMove.insert_or_assign( string( "scratch/p04/old.prefab.xml" ), string( "scratch/p04/new.prefab.xml" ) );
     SW_EXPECT_EQUAL( 1u, EditorWorkspaceSubsystem::remapSceneAssetPaths( scene, mapMove ) );
-    SW_EXPECT_TRUE( scene.getEntityPrefabPath( objectID ) == "scratch/p04/new.prefab.xml" );
+    SW_EXPECT_TRUE( scene.getSceneObjectPrefabPath( objectID ) == "scratch/p04/new.prefab.xml" );
     SW_EXPECT_TRUE( scene.getObjectManager()->resolveGameObject( pObject->getHandle() ) == pObject );
 }

@@ -82,11 +82,11 @@ namespace sw
                 return stored.empty() ? nullptr : &stored;
             }
 
-            /** @brief 로드에서 만든 프리팹 엔티티와 그 프리팹 경로 · 덮어쓴 것(문서의 것을 빌린다)입니다 — 엔티티를 모두 만든 뒤 중첩 인스턴스를 스폰한다. */
-            struct PrefabEntity
+            /** @brief 로드에서 만든 프리팹 씬 오브젝트와 그 프리팹 경로 · 덮어쓴 것(문서의 것을 빌린다)입니다 — 씬 오브젝트를 모두 만든 뒤 중첩 인스턴스를 스폰한다. */
+            struct PrefabSceneObject
             {
                 GameObject*                           _pObject;
-                const SceneDocument::SceneObjectNode* _pEntity; ///< 프리팹 경로 · 부품에 덮어쓴 것(`<Part>`)을 여기서 읽는다
+                const SceneDocument::SceneObjectNode* _pSceneObject; ///< 프리팹 경로 · 부품에 덮어쓴 것(`<Part>`)을 여기서 읽는다
             };
 
             /**
@@ -107,8 +107,8 @@ namespace sw
 
             /**
              * @brief 중첩 프리팹 부품(`PrefabInstanceRegistrySubsystem`)을 저장 방법으로 나눕니다.
-             * @details 바깥 인스턴스가 로드할 때 다시 스폰하는 부품은 @p outUniqueRespawned 에 담고 적지 않는다. 바깥 인스턴스는 씬의 프리팹 엔티티이거나
-             *          그 자신이 부품이다(부품은 다시 스폰되거나 자기 프리팹의 엔티티로 적히므로 어느 쪽이든 자기 부품을 다시 스폰한다). 인스턴스 밖으로 옮긴 부품과
+             * @details 바깥 인스턴스가 로드할 때 다시 스폰하는 부품은 @p outUniqueRespawned 에 담고 적지 않는다. 바깥 인스턴스는 씬의 프리팹 씬 오브젝트이거나
+             *          그 자신이 부품이다(부품은 다시 스폰되거나 자기 프리팹의 씬 오브젝트로 적히므로 어느 쪽이든 자기 부품을 다시 스폰한다). 인스턴스 밖으로 옮긴 부품과
              *          다시 스폰할 인스턴스가 없는 부품(연결을 끊은 인스턴스의 부품)은 @p outMapDetachedPrefab 에 원본 경로와 함께 담고, 그 프리팹의 인스턴스로 적는다.
              */
             static void classifyNestedParts( const SceneIterationKey& key, const GameObjectManager& objects, const unordered_map<uint64, string>& mapPrefabSource,
@@ -178,127 +178,127 @@ namespace sw
             }
 
             /**
-             * @brief 엔티티 하나의 오브젝트를 만듭니다. 프리팹 엔티티는 원형에 덮어쓴 것을 얹은 상태로 한 번에 만든다(@p outPrefabInstanceState). 프리팹을 고치면 놓인 인스턴스에 퍼진다(언리얼과 유니티의
-             *        프리팹 인스턴스). 전체 상태가 실린 엔티티는 그 상태가 기준이라 원형을 만들지 않는다(원형은 버려지고, 만드는 동안 컴포넌트가 한 벌 더 생긴다) — 프리팹이 있는지만 본다.
+             * @brief 씬 오브젝트 하나의 오브젝트를 만듭니다. 프리팹 씬 오브젝트는 원형에 덮어쓴 것을 얹은 상태로 한 번에 만든다(@p outPrefabInstanceState). 프리팹을 고치면 놓인 인스턴스에 퍼진다(언리얼과 유니티의
+             *        프리팹 인스턴스). 전체 상태가 실린 씬 오브젝트는 그 상태가 기준이라 원형을 만들지 않는다(원형은 버려지고, 만드는 동안 컴포넌트가 한 벌 더 생긴다) — 프리팹이 있는지만 본다.
              * @return 만든 오브젝트입니다. 프리팹을 찾지 못하면 nullptr 이고, 버리지 않는다 — 버리면 다음 저장이 파일에서 지운다(덮어쓴 값과 프리팹 경로까지).
-             *         문서 그대로 @p inoutListUnresolved 에 보관했다가 저장할 때 다시 써 넣는다(유니티의 "Missing Prefab" 과 같다). 스트리밍 셀의 엔티티는 보관하지 않는다.
+             *         문서 그대로 @p inoutListUnresolved 에 보관했다가 저장할 때 다시 써 넣는다(유니티의 "Missing Prefab" 과 같다). 스트리밍 셀의 씬 오브젝트는 보관하지 않는다.
              *         인스턴스 멤버의 글 상태도 여기서 덮어쓰기를 얹어 @p outPrefabInstanceState 에 담는다 — 이름이 상태에 적혀 있어 앵커가 붙은 이름으로 바꿔야 한다. 쿠킹된 바이너리 상태는 이미 얹힌 값이다.
              */
-            static GameObject* createEntityObject( GameObjectManager& objects, AssetManager* pAssetManager, unordered_map<string, string>& inoutMapBaseState,
-                                                   const SceneDocument::SceneObjectNode& entity, bool bHoldUnresolved, vector<SceneDocument::SceneObjectNode>& inoutListUnresolved,
-                                                   string& outPrefabInstanceState )
+            static GameObject* createSceneObject( GameObjectManager& objects, AssetManager* pAssetManager, unordered_map<string, string>& inoutMapBaseState,
+                                                  const SceneDocument::SceneObjectNode& sceneObject, bool bHoldUnresolved, vector<SceneDocument::SceneObjectNode>& inoutListUnresolved,
+                                                  string& outPrefabInstanceState )
             {
-                if ( entity._prefab.empty() )
+                if ( sceneObject._prefab.empty() )
                 {
-                    const bool bComposeState = entity._embeddedStateBytes.empty() && entity._embeddedXML.empty() == false && ( entity._instanceAnchorFileID != 0 || entity._listInstanceOverrideXML.empty() == false );
+                    const bool bComposeState = sceneObject._embeddedStateBytes.empty() && sceneObject._embeddedXML.empty() == false && ( sceneObject._instanceAnchorFileID != 0 || sceneObject._listInstanceOverrideXML.empty() == false );
                     if ( bComposeState )
                     {
                         // 이름을 바꾸는 일이므로 덮어쓰기가 없어도 한 번은 지난다.
-                        const bool bComposed = PrefabOverrides::makeInstanceState( entity._embeddedXML, {}, entity._name, outPrefabInstanceState ) &&
-                                               applyInstanceOverrides( entity._listInstanceOverrideXML, entity._name, outPrefabInstanceState );
+                        const bool bComposed = PrefabOverrides::makeInstanceState( sceneObject._embeddedXML, {}, sceneObject._name, outPrefabInstanceState ) &&
+                                               applyInstanceOverrides( sceneObject._listInstanceOverrideXML, sceneObject._name, outPrefabInstanceState );
                         if ( bComposed == false )
                         {
-                            SW_LOG_WARNING_ID( "Scene.InstanceOverridesNotApplied", "Scene instance overrides of '%#' could not be applied - it keeps the state of its scene", entity._name );
+                            SW_LOG_WARNING_ID( "Scene.InstanceOverridesNotApplied", "Scene instance overrides of '%#' could not be applied - it keeps the state of its scene", sceneObject._name );
                             outPrefabInstanceState.clear();
                         }
                     }
-                    return objects.createGameObject( hashed_string( entity._name.c_str() ) );
+                    return objects.createGameObject( hashed_string( sceneObject._name.c_str() ) );
                 }
 
-                const bool bHasSavedState = entity._embeddedStateBytes.empty() == false || entity._embeddedXML.empty() == false;
+                const bool bHasSavedState = sceneObject._embeddedStateBytes.empty() == false || sceneObject._embeddedXML.empty() == false;
                 // 에셋 매니저가 없으면 프리팹을 찾을 곳이 없다 — 둘 다 건너뛰어 아래의 "Missing Prefab" 으로 보관한다.
                 const bool bHasPrefabCache = pAssetManager != nullptr;
                 bool       bStateMade      = false;
                 if ( bHasPrefabCache && bHasSavedState )
                 {
-                    bStateMade = pAssetManager->getAssetCache<PrefabCache>().loadPrefab( entity._prefab ) != nullptr;
+                    bStateMade = pAssetManager->getAssetCache<PrefabCache>().loadPrefab( sceneObject._prefab ) != nullptr;
                 }
                 else if ( bHasPrefabCache )
                 {
-                    const string* pBaseState = findPrefabBaseState( *pAssetManager, inoutMapBaseState, entity._prefab );
-                    bStateMade               = pBaseState != nullptr && PrefabOverrides::makeInstanceState( *pBaseState, entity._prefabOverrideXML, entity._name, outPrefabInstanceState ) &&
-                                 applyInstanceOverrides( entity._listInstanceOverrideXML, entity._name, outPrefabInstanceState );
+                    const string* pBaseState = findPrefabBaseState( *pAssetManager, inoutMapBaseState, sceneObject._prefab );
+                    bStateMade               = pBaseState != nullptr && PrefabOverrides::makeInstanceState( *pBaseState, sceneObject._prefabOverrideXML, sceneObject._name, outPrefabInstanceState ) &&
+                                 applyInstanceOverrides( sceneObject._listInstanceOverrideXML, sceneObject._name, outPrefabInstanceState );
                 }
-                GameObject* pGo = bStateMade ? objects.createGameObject( hashed_string( entity._name.c_str() ) ) : nullptr;
+                GameObject* pGo = bStateMade ? objects.createGameObject( hashed_string( sceneObject._name.c_str() ) ) : nullptr;
                 if ( pGo == nullptr )
                 {
-                    SW_LOG_WARNING_ID( "Scene.PrefabSpawnFailedEntity", "Prefab spawn failed for entity '%#' (%#) - kept as-is and written back on save", entity._name, entity._prefab );
+                    SW_LOG_WARNING_ID( "Scene.PrefabSpawnFailedEntity", "Prefab spawn failed for entity '%#' (%#) - kept as-is and written back on save", sceneObject._name, sceneObject._prefab );
                     bool bHeld = false;
                     for ( const SceneDocument::SceneObjectNode& held : inoutListUnresolved )
                     {
-                        bHeld = bHeld || held._fileID == entity._fileID; // 레이어 묶음은 다시 지어질 때마다 여기로 온다
+                        bHeld = bHeld || held._fileID == sceneObject._fileID; // 레이어 묶음은 다시 지어질 때마다 여기로 온다
                     }
                     if ( bHoldUnresolved && bHeld == false )
-                        inoutListUnresolved.push_back( entity );
+                        inoutListUnresolved.push_back( sceneObject );
                 }
                 return pGo;
             }
 
             /**
-             * @brief 엔티티의 상태를 오브젝트에 얹습니다. 쿠킹된 바이너리 상태가 있으면 그것이 기준이다. 쿠커가 왕복 검증에 성공한 엔티티만 이쪽에 담고 XML 을 비우므로, 둘 다 차 있는 문서는 없다.
-             *        상태가 없으면 빈 엔티티라 다른 엔티티가 파일 id 로 가리킬 수 있게 배치에 기록만 한다.
+             * @brief 씬 오브젝트의 상태를 오브젝트에 얹습니다. 쿠킹된 바이너리 상태가 있으면 그것이 기준이다. 쿠커가 왕복 검증에 성공한 씬 오브젝트만 이쪽에 담고 XML 을 비우므로, 둘 다 차 있는 문서는 없다.
+             *        상태가 없으면 빈 씬 오브젝트라 다른 씬 오브젝트가 파일 id 로 가리킬 수 있게 배치에 기록만 한다.
              * @return 바이너리 상태를 읽지 못하면(쿠킹본의 배치가 이 빌드와 다름 · 깨짐) false 입니다. 글 상태의 실패는 경고하고 이어 간다(저작 파일을 에디터에서 고칠 수 있게).
              */
-            [[nodiscard]] static bool applyEntityState( GameObject* pGo, const SceneDocument::SceneObjectNode& entity, const string& prefabInstanceState, ObjectStateBatch& batch )
+            [[nodiscard]] static bool applySceneObjectState( GameObject* pGo, const SceneDocument::SceneObjectNode& sceneObject, const string& prefabInstanceState, ObjectStateBatch& batch )
             {
-                ObjectLoadContext context{ entity._statePurpose }; // 파일의 엔티티는 저작, 스트리밍이 떠 둔 엔티티는 스냅숏(런타임 칸이 실렸다)
+                ObjectLoadContext context{ sceneObject._statePurpose }; // 파일의 씬 오브젝트는 저작, 스트리밍이 떠 둔 씬 오브젝트는 스냅숏(런타임 칸이 실렸다)
                 context._pBatch  = &batch;
-                context._savedID = entity._fileID;
-                if ( entity._embeddedStateBytes.empty() == false )
+                context._savedID = sceneObject._fileID;
+                if ( sceneObject._embeddedStateBytes.empty() == false )
                 {
                     // 쿠킹된 상태의 참조는 이미 평평한 파일 id 다(`SceneObjectNode::_idScope`). 런타임 하위 레벨만 자기 범위로 한 번 더 옮긴다.
-                    context._savedIDScope = entity._cookedStateIDScope;
-                    if ( ObjectStateSerializer::load( pGo, entity._embeddedStateBytes.data(), entity._embeddedStateBytes.size(), context ) != 0 )
+                    context._savedIDScope = sceneObject._cookedStateIDScope;
+                    if ( ObjectStateSerializer::load( pGo, sceneObject._embeddedStateBytes.data(), sceneObject._embeddedStateBytes.size(), context ) != 0 )
                         return true;
-                    SW_LOG_ERROR_ID( "Scene.EmbeddedBinaryStateApply", "Embedded binary state apply failed for '%#' - the load fails", entity._name );
+                    SW_LOG_ERROR_ID( "Scene.EmbeddedBinaryStateApply", "Embedded binary state apply failed for '%#' - the load fails", sceneObject._name );
                     return false;
                 }
-                context._savedIDScope = entity._idScope;
-                // 스트리밍이 떠 둔 엔티티(스냅숏)는 실행 중인 상태라 복원 길로 읽어 필수 칸을 다시 보지 않는다. 파일의 엔티티(저작)는 에셋 읽기다.
+                context._savedIDScope = sceneObject._idScope;
+                // 스트리밍이 떠 둔 씬 오브젝트(스냅숏)는 실행 중인 상태라 복원 길로 읽어 필수 칸을 다시 보지 않는다. 파일의 씬 오브젝트(저작)는 에셋 읽기다.
                 const auto readXML = [&]( string_view state )
                 {
-                    return entity._statePurpose == SerializePurpose::Snapshot ? ObjectStateSerializer::restore( pGo, state, SerializeFormat::XML, context )
-                                                                              : ObjectStateSerializer::load( pGo, state, SerializeFormat::XML, context );
+                    return sceneObject._statePurpose == SerializePurpose::Snapshot ? ObjectStateSerializer::restore( pGo, state, SerializeFormat::XML, context )
+                                                                                   : ObjectStateSerializer::load( pGo, state, SerializeFormat::XML, context );
                 };
                 if ( prefabInstanceState.empty() == false )
                 {
-                    // 원형은 다른 오브젝트로의 부착과 핸들을 싣지 않는다(`PrefabAsset::makeBaseState`). 다른 엔티티에 붙은 인스턴스의 부착은
+                    // 원형은 다른 오브젝트로의 부착과 핸들을 싣지 않는다(`PrefabAsset::makeBaseState`). 다른 씬 오브젝트에 붙은 인스턴스의 부착은
                     // 덮어쓴 값이라 파일 id 로 들어 있고, 배치가 모두 읽은 뒤 연결한다. 덮어쓰기를 얹은 인스턴스 멤버의 글 상태도 여기다.
                     if ( readXML( prefabInstanceState ) == false )
-                        SW_LOG_WARNING_ID( "Scene.PrefabInstanceStateApply", "Prefab instance state apply failed for '%#' (%#)", entity._name, entity._prefab );
+                        SW_LOG_WARNING_ID( "Scene.PrefabInstanceStateApply", "Prefab instance state apply failed for '%#' (%#)", sceneObject._name, sceneObject._prefab );
                 }
-                else if ( entity._embeddedXML.empty() == false )
+                else if ( sceneObject._embeddedXML.empty() == false )
                 {
-                    if ( readXML( entity._embeddedXML ) == false )
-                        SW_LOG_WARNING_ID( "Scene.EmbeddedStateApplyFailed", "Embedded state apply failed for '%#'", entity._name );
+                    if ( readXML( sceneObject._embeddedXML ) == false )
+                        SW_LOG_WARNING_ID( "Scene.EmbeddedStateApplyFailed", "Embedded state apply failed for '%#'", sceneObject._name );
                 }
                 else
                 {
-                    batch.addReferenceTarget( pGo, entity._fileID, hashed_string( entity._name.c_str() ) );
+                    batch.addReferenceTarget( pGo, sceneObject._fileID, hashed_string( sceneObject._name.c_str() ) );
                 }
                 return true;
             }
 
             /**
              * @brief 프리팹의 중첩 인스턴스를 부품으로 다시 스폰합니다. 중첩 인스턴스는 씬 파일에 없다 — 원본에서 부품으로 다시 스폰한다(원본을 고치면 퍼진다).
-             * @details 엔티티를 모두 만든 뒤에 스폰한다. 부품이 먼저 이름을 가져가면 같은 이름의 엔티티가 로드마다 번호 붙은 이름으로 바뀐다. 프리팹은 앞에서 이미 읽어 캐시에 있다.
-             *          씬에서 부품을 고친 것은 엔티티의 덮어쓴 것 안 `<Part>` 로 실려 스폰하는 부품에 얹는다(유니티 nested override).
+             * @details 씬 오브젝트를 모두 만든 뒤에 스폰한다. 부품이 먼저 이름을 가져가면 같은 이름의 씬 오브젝트가 로드마다 번호 붙은 이름으로 바뀐다. 프리팹은 앞에서 이미 읽어 캐시에 있다.
+             *          씬에서 부품을 고친 것은 씬 오브젝트의 덮어쓴 것 안 `<Part>` 로 실려 스폰하는 부품에 얹는다(유니티 nested override).
              */
-            static void spawnNestedInstances( AssetManager& assetManager, const ObjectStateBatch& batch, const vector<PrefabEntity>& listPrefabEntity )
+            static void spawnNestedInstances( AssetManager& assetManager, const ObjectStateBatch& batch, const vector<PrefabSceneObject>& listPrefabSceneObject )
             {
                 PrefabCache&               prefabs = assetManager.getAssetCache<PrefabCache>();
                 vector<PrefabPartOverride> listPartOverride;
                 vector<PrefabPartOverride> listLayerPart;
-                for ( const PrefabEntity& prefabEntity : listPrefabEntity )
+                for ( const PrefabSceneObject& prefabSceneObject : listPrefabSceneObject )
                 {
-                    const SceneDocument::SceneObjectNode& entity  = *prefabEntity._pEntity;
-                    const shared_ptr<const PrefabAsset>   pPrefab = prefabs.loadPrefab( entity._prefab );
+                    const SceneDocument::SceneObjectNode& sceneObject = *prefabSceneObject._pSceneObject;
+                    const shared_ptr<const PrefabAsset>   pPrefab     = prefabs.loadPrefab( sceneObject._prefab );
                     if ( pPrefab == nullptr )
                         continue;
-                    if ( PrefabOverrides::collectPartOverrides( entity._prefabOverrideXML, listPartOverride ) == false )
-                        SW_LOG_ERROR_ID( "Scene.NestedPartOverridesCould2", "Nested part overrides of '%#' could not be read - its parts are spawned as the prefab has them", prefabEntity._pObject->getName().c_str() );
+                    if ( PrefabOverrides::collectPartOverrides( sceneObject._prefabOverrideXML, listPartOverride ) == false )
+                        SW_LOG_ERROR_ID( "Scene.NestedPartOverridesCould2", "Nested part overrides of '%#' could not be read - its parts are spawned as the prefab has them", prefabSceneObject._pObject->getName().c_str() );
                     // 인스턴스 덮어쓰기의 부품 항목은 뒤에 얹은 것이 이긴다(저장은 프리팹과의 차이 전체를 적는다).
-                    for ( const string& overrideXML : entity._listInstanceOverrideXML )
+                    for ( const string& overrideXML : sceneObject._listInstanceOverrideXML )
                     {
                         if ( PrefabOverrides::collectPartOverrides( overrideXML, listLayerPart ) == false )
                             continue;
@@ -317,7 +317,7 @@ namespace sw
                                 listPartOverride.push_back( std::move( part ) );
                         }
                     }
-                    (void)prefabs.spawnNestedInstances( prefabEntity._pObject, *pPrefab, listPartOverride, &batch, entity._idScope ); // 건너뛴 노드는 노드마다 경고했다
+                    (void)prefabs.spawnNestedInstances( prefabSceneObject._pObject, *pPrefab, listPartOverride, &batch, sceneObject._idScope ); // 건너뛴 노드는 노드마다 경고했다
                 }
             }
 
@@ -358,11 +358,11 @@ namespace sw
             }
 
             /**
-             * @brief 오브젝트 하나를 문서의 엔티티로 씁니다. 프리팹 인스턴스는 원형과 다른 것만 적고, 프리팹을 읽지 못했으면 전체 상태를 적습니다(다음 로드가 그 상태로 만든다).
-             * @return 문서에 넣을 엔티티가 만들어졌으면 true 입니다(적을 상태도 프리팹도 없으면 false).
+             * @brief 오브젝트 하나를 문서의 씬 오브젝트로 씁니다. 프리팹 인스턴스는 원형과 다른 것만 적고, 프리팹을 읽지 못했으면 전체 상태를 적습니다(다음 로드가 그 상태로 만든다).
+             * @return 문서에 넣을 씬 오브젝트가 만들어졌으면 true 입니다(적을 상태도 프리팹도 없으면 false).
              */
-            [[nodiscard]] static bool writeEntityNode( GameObject* pGo, const unordered_map<uint64, string>& mapPrefabSource, const SaveInputs& inputs,
-                                                       const ObjectSaveOptions& saveOptions, SceneDocument::SceneObjectNode& outNode )
+            [[nodiscard]] static bool writeSceneObjectNode( GameObject* pGo, const unordered_map<uint64, string>& mapPrefabSource, const SaveInputs& inputs,
+                                                            const ObjectSaveOptions& saveOptions, SceneDocument::SceneObjectNode& outNode )
             {
                 // 씬 인스턴스 앵커와 레이어는 부르는 쪽이 채운다(`Scene::serializeToDocument`) — 씬의 표를 보아야 한다.
                 outNode._name        = pGo->getName().c_str();
@@ -471,7 +471,7 @@ namespace sw
         // 서비스가 쿠킹본(내비메시 `<씬>.navmesh` 등)을 찾는 이름이다.
         _objectManager->notifySceneLoading( doc._sourcePath.empty() ? string_view{ _sourcePath } : string_view{ doc._sourcePath } );
 
-        // 레이어가 붙은 엔티티는 묶음으로 나눠 레이어 서비스에 넘긴다. 레이어를 쓰지 않는 씬은 사본을 만들지 않고 지금까지와 같은 길이다.
+        // 레이어가 붙은 씬 오브젝트는 묶음으로 나눠 레이어 서비스에 넘긴다. 레이어를 쓰지 않는 씬은 사본을 만들지 않고 지금까지와 같은 길이다.
         SceneDataLayerSubsystem&               dataLayers = _objectManager->getSubsystem<SceneDataLayerSubsystem>();
         vector<SceneDocument::SceneObjectNode> listAlways;
         vector<SceneDocument::SceneObjectNode> listLayered;
@@ -492,16 +492,16 @@ namespace sw
         return _objectManager->getSubsystem<SceneStreamingSubsystem>().beginWorld( *this, _sceneSettings, doc._listStreamingCell, doc._sourcePath, doc._maxCellFileID );
     }
 
-    /** @brief 짓는 배치 하나 — 엔티티를 모두 하나의 배치로 읽고 끝에서 잇는다(`instantiateNodes` · `continueCellBuild`). */
+    /** @brief 짓는 배치 하나 — 씬 오브젝트를 모두 하나의 배치로 읽고 끝에서 잇는다(`instantiateNodes` · `continueCellBuild`). */
     struct Scene::NodeBuildContext
     {
-        // 오브젝트 사이의 부착은 모든 엔티티가 생긴 뒤라야 해석할 수 있다. 부착은 부모를 그 엔티티의 파일 id 로 가리킨다(파일 안에서만 의미가 있는 값이라 배치 안에서만 해석한다).
-        // 이름으로 찾으면 이름이 겹친 엔티티(병합)에서 자식이 앞의 것에 붙는다.
+        // 오브젝트 사이의 부착은 모든 씬 오브젝트가 생긴 뒤라야 해석할 수 있다. 부착은 부모를 그 씬 오브젝트의 파일 id 로 가리킨다(파일 안에서만 의미가 있는 값이라 배치 안에서만 해석한다).
+        // 이름으로 찾으면 이름이 겹친 씬 오브젝트(병합)에서 자식이 앞의 것에 붙는다.
         ObjectStateBatch                              _batch{ ObjectIDSpace::Saved };
         unordered_map<string, string>                 _mapPrefabBaseState;    ///< 프리팹마다 원형 상태를 한 번만 만든다(같은 프리팹을 여럿 놓은 씬)
-        vector<GameObject*>                           _listPrefabObject;      ///< 프리팹 엔티티의 오브젝트 — 다 지은 뒤 중첩 부품을 스폰한다
-        vector<const SceneDocument::SceneObjectNode*> _listPrefabNode;        ///< 그 엔티티(`_listPrefabObject` 와 같은 순서)
-        bool                                          _bStateFailed{ false }; ///< 상태를 읽지 못한 엔티티가 있다 — 빈 오브젝트로 이어 가지 않고 끝에서 로드가 실패한다.
+        vector<GameObject*>                           _listPrefabObject;      ///< 프리팹 씬 오브젝트의 오브젝트 — 다 지은 뒤 중첩 부품을 스폰한다
+        vector<const SceneDocument::SceneObjectNode*> _listPrefabNode;        ///< 그 씬 오브젝트(`_listPrefabObject` 와 같은 순서)
+        bool                                          _bStateFailed{ false }; ///< 상태를 읽지 못한 씬 오브젝트가 있다 — 빈 오브젝트로 이어 가지 않고 끝에서 로드가 실패한다.
     };
 
     /** @brief 여러 프레임에 나눠 짓는 셀 하나의 진행입니다. 버리면(다 짓지 않고) 배치를 잇지 않고 놓는다. */
@@ -509,7 +509,7 @@ namespace sw
     {
         NodeBuildContext                              _context;
         const vector<SceneDocument::SceneObjectNode>* _pListNode{ nullptr };
-        size_t                                        _cursor{ 0 };    ///< 다음에 지을 엔티티
+        size_t                                        _cursor{ 0 };    ///< 다음에 지을 씬 오브젝트
         vector<ComponentHandle>                       _listRegister;   ///< 이 셀이 따로 든 미룬 등록 — 다 지어 드러낼 때 부른다
         vector<ComponentHandle>                       _listPostLoad;   ///< 이 셀이 따로 든 미룬 로드 뒤 처리
         bool                                          _bDone{ false }; ///< NOLINT(sw-bool-flag): 집합체다(중괄호 · 지정 초기화로 만든다) — C++17 비트필드는 기본값을 둘 수 없어 `T x;` 가 값을 남기지 않는다
@@ -548,7 +548,7 @@ namespace sw
             const bool bOverBudget = budget.isExhausted();
             if ( bOverBudget && ( bProgressed || bForceProgress == false ) )
                 break;
-            buildEntityNode( listNode[build._cursor], NodeBuild::Cell, build._context, &inoutListObjectID );
+            buildSceneObjectNode( listNode[build._cursor], NodeBuild::Cell, build._context, &inoutListObjectID );
             build._cursor += 1;
             bProgressed = true;
         }
@@ -579,11 +579,11 @@ namespace sw
 
     void Scene::restoreComponentStates( const vector<SceneDocument::SceneObjectNode>& listNode, const NodeBuildContext& context ) const
     {
-        for ( const SceneDocument::SceneObjectNode& entity : listNode )
+        for ( const SceneDocument::SceneObjectNode& sceneObject : listNode )
         {
-            GameObject* pObject = entity._componentStateBytes.empty() ? nullptr : context._batch.findBySavedID( entity._fileID );
+            GameObject* pObject = sceneObject._componentStateBytes.empty() ? nullptr : context._batch.findBySavedID( sceneObject._fileID );
             if ( pObject != nullptr )
-                ComponentStateCodec::restoreObject( *pObject, entity._componentStateBytes );
+                ComponentStateCodec::restoreObject( *pObject, sceneObject._componentStateBytes );
         }
     }
 
@@ -646,7 +646,7 @@ namespace sw
             streaming.releaseObject( objectID );
             dataLayers.releaseObject( objectID );
             subLevels.releaseObject( objectID );
-            _mapObjectDataLayer.erase( objectID ); // 저장이 레이어 엔티티로 적지 않는다
+            _mapObjectDataLayer.erase( objectID ); // 저장이 레이어 씬 오브젝트로 적지 않는다
             pObject->getChildren( listChild );
             for ( GameObject* pChild : listChild )
             {
@@ -679,7 +679,7 @@ namespace sw
         outListNode.clear();
         if ( _objectManager == nullptr )
             return;
-        // 함께 내려가는 것을 모두 엔티티로 뜬다(중첩 프리팹 부품 · 플레이 중 붙인 것) — 파일 id 가 없으면 준다. 다시 지을 때 부착 · 핸들이 그 id 로 이어진다.
+        // 함께 내려가는 것을 모두 씬 오브젝트로 뜬다(중첩 프리팹 부품 · 플레이 중 붙인 것) — 파일 id 가 없으면 준다. 다시 지을 때 부착 · 핸들이 그 id 로 이어진다.
         vector<uint64> listGroup;
         collectCellGroup( listObjectID, listGroup );
         for ( const uint64 objectID : listGroup )
@@ -688,7 +688,7 @@ namespace sw
                 _fileIDTable.set( objectID, computeNextFileID() );
         }
 
-        // 셀 몫만 준비한다 — 원형 상태를 씬 전체가 아니라 이 셀의 프리팹 엔티티로 만든다. 참조는 씬의 파일 id 표 전체로 적는다(늘 올라 있는 오브젝트를 가리킨다).
+        // 셀 몫만 준비한다 — 원형 상태를 씬 전체가 아니라 이 셀의 프리팹 씬 오브젝트로 만든다. 참조는 씬의 파일 id 표 전체로 적는다(늘 올라 있는 오브젝트를 가리킨다).
         SceneInternal::SaveInputs inputs;
         for ( const uint64 objectID : listGroup )
         {
@@ -713,7 +713,7 @@ namespace sw
             SceneDocument::SceneObjectNode node{};
             node._statePurpose = SerializePurpose::Snapshot;
             node._worldOrigin  = getWorldOrigin(); // 상태의 자리는 지금 원점 기준이다 — 원점이 옮겨진 뒤 다시 지으면 그 차이만큼 옮긴다
-            if ( SceneInternal::writeEntityNode( pGo, _mapPrefabSource, inputs, saveOptions, node ) == false )
+            if ( SceneInternal::writeSceneObjectNode( pGo, _mapPrefabSource, inputs, saveOptions, node ) == false )
                 continue;
             // PROPERTY 밖 상태도 함께 뜬다 — 내렸다 올린 셀 · 세이브가 지형 편집 · 시뮬레이션을 잃지 않게.
             ComponentStateCodec::captureObject( *pGo, node._componentStateBytes );
@@ -798,11 +798,11 @@ namespace sw
                 DeferredRegistrationScope( const DeferredRegistrationScope& )            = delete;
                 DeferredRegistrationScope& operator=( const DeferredRegistrationScope& ) = delete;
             } deferScope{ *_objectManager };
-            // 레이어 묶음은 이미 지은 늘 올라 있는 엔티티를 파일 id 로 가리킨다 — 배치에 없는 id 는 씬에 묻는다.
+            // 레이어 묶음은 이미 지은 늘 올라 있는 씬 오브젝트를 파일 id 로 가리킨다 — 배치에 없는 id 는 씬에 묻는다.
             if ( build != NodeBuild::Document )
                 bindReferenceResolver( context );
 
-            for ( const SceneDocument::SceneObjectNode& entity : listNode )
+            for ( const SceneDocument::SceneObjectNode& sceneObject : listNode )
             {
                 // 종료 신호(`SceneSubsystem::requestAsyncLoadStop`) — 중간에 멈추면 false 다. 이미 지은 오브젝트는 부른 쪽이 씬을 버리며 정리한다(비동기 로드 잡이 신호를 다시 읽고 씬을 소멸시킨다).
                 if ( stopToken.isStopRequested() )
@@ -810,12 +810,12 @@ namespace sw
                     context._batch.abandon();
                     return false;
                 }
-                buildEntityNode( entity, build, context, pOutListObjectID );
+                buildSceneObjectNode( sceneObject, build, context, pOutListObjectID );
             }
             if ( finishNodeBuild( listNode, context ) == false )
                 return false;
         }
-        restoreComponentStates( listNode, context ); // 등록을 마친 뒤 — 문서의 엔티티에는 떠 둔 상태가 없다(레이어 묶음만)
+        restoreComponentStates( listNode, context ); // 등록을 마친 뒤 — 문서의 씬 오브젝트에는 떠 둔 상태가 없다(레이어 묶음만)
         return true;
     }
 
@@ -833,39 +833,39 @@ namespace sw
         return pObject;
     }
 
-    void Scene::buildEntityNode( const SceneDocument::SceneObjectNode& entity, const NodeBuild build, NodeBuildContext& context, vector<uint64>* pOutListObjectID )
+    void Scene::buildSceneObjectNode( const SceneDocument::SceneObjectNode& sceneObject, const NodeBuild build, NodeBuildContext& context, vector<uint64>* pOutListObjectID )
     {
-        SW_LOG_TRACE_ID( "Scene.SpawningEntityPrefab", "Spawning entity '%#' prefab '%#'", entity._name, entity._prefab );
-        // 짓지 못해 문서로 남는 엔티티도 파일 id 를 쓴다 — 짓기 앞에서 알린다. 인스턴스 멤버의 평평한 id 는 앵커 범위에서 온 넓은 값이다.
-        if ( entity._instanceAnchorFileID != 0 )
-            _fileIDTable.recordWide( entity._fileID );
+        SW_LOG_TRACE_ID( "Scene.SpawningEntityPrefab", "Spawning entity '%#' prefab '%#'", sceneObject._name, sceneObject._prefab );
+        // 짓지 못해 문서로 남는 씬 오브젝트도 파일 id 를 쓴다 — 짓기 앞에서 알린다. 인스턴스 멤버의 평평한 id 는 앵커 범위에서 온 넓은 값이다.
+        if ( sceneObject._instanceAnchorFileID != 0 )
+            _fileIDTable.recordWide( sceneObject._fileID );
         else
-            _fileIDTable.recordUsed( entity._fileID );
-        string      prefabInstanceState; // 프리팹 원형에 덮어쓴 값을 얹어 만든 상태(프리팹 엔티티만)
-        GameObject* pGo = SceneInternal::createEntityObject( *_objectManager, _services._pAssetManager, context._mapPrefabBaseState, entity, build != NodeBuild::Cell, _listUnresolvedEntity,
-                                                             prefabInstanceState );
+            _fileIDTable.recordUsed( sceneObject._fileID );
+        string      prefabInstanceState; // 프리팹 원형에 덮어쓴 값을 얹어 만든 상태(프리팹 씬 오브젝트만)
+        GameObject* pGo = SceneInternal::createSceneObject( *_objectManager, _services._pAssetManager, context._mapPrefabBaseState, sceneObject, build != NodeBuild::Cell, _listUnresolvedSceneObject,
+                                                            prefabInstanceState );
         if ( pGo == nullptr )
             return;
 
         if ( pOutListObjectID != nullptr )
             pOutListObjectID->push_back( pGo->getObjectID() );
-        if ( entity._prefab.empty() == false )
-            _mapPrefabSource[pGo->getObjectID()] = entity._prefab;
-        if ( entity._fileID != 0 )
-            _fileIDTable.set( pGo->getObjectID(), entity._fileID );
-        if ( entity._sceneInstance.empty() == false )
-            _mapSceneInstancePath[pGo->getObjectID()] = entity._sceneInstance;
-        if ( entity._instanceAnchorFileID != 0 )
-            _mapInstanceMember[pGo->getObjectID()] = InstanceMember{ entity._instanceAnchorFileID, entity._idScope, entity._instancePartPath };
-        if ( entity._listDataLayer.empty() == false )
-            _mapObjectDataLayer[pGo->getObjectID()] = entity._listDataLayer;
-        if ( SceneInternal::applyEntityState( pGo, entity, prefabInstanceState, context._batch ) == false )
+        if ( sceneObject._prefab.empty() == false )
+            _mapPrefabSource[pGo->getObjectID()] = sceneObject._prefab;
+        if ( sceneObject._fileID != 0 )
+            _fileIDTable.set( pGo->getObjectID(), sceneObject._fileID );
+        if ( sceneObject._sceneInstance.empty() == false )
+            _mapSceneInstancePath[pGo->getObjectID()] = sceneObject._sceneInstance;
+        if ( sceneObject._instanceAnchorFileID != 0 )
+            _mapInstanceMember[pGo->getObjectID()] = InstanceMember{ sceneObject._instanceAnchorFileID, sceneObject._idScope, sceneObject._instancePartPath };
+        if ( sceneObject._listDataLayer.empty() == false )
+            _mapObjectDataLayer[pGo->getObjectID()] = sceneObject._listDataLayer;
+        if ( SceneInternal::applySceneObjectState( pGo, sceneObject, prefabInstanceState, context._batch ) == false )
             context._bStateFailed = true;
-        // 떠 둔 프리팹 엔티티는 부품을 다시 스폰하지 않는다 — 부품도 엔티티로 떠 두었다(`captureCellNodes`).
-        if ( entity._prefab.empty() == false && entity._statePurpose == SerializePurpose::Authoring )
+        // 떠 둔 프리팹 씬 오브젝트는 부품을 다시 스폰하지 않는다 — 부품도 씬 오브젝트로 떠 두었다(`captureCellNodes`).
+        if ( sceneObject._prefab.empty() == false && sceneObject._statePurpose == SerializePurpose::Authoring )
         {
             context._listPrefabObject.push_back( pGo );
-            context._listPrefabNode.push_back( &entity );
+            context._listPrefabNode.push_back( &sceneObject );
         }
     }
 
@@ -874,7 +874,7 @@ namespace sw
         ObjectStateBatch& batch = context._batch;
         if ( context._bStateFailed )
         {
-            batch.abandon(); // 엔티티마다의 까닭은 읽을 때 남겼다. 지은 오브젝트는 부른 쪽이 내린다
+            batch.abandon(); // 씬 오브젝트마다의 까닭은 읽을 때 남겼다. 지은 오브젝트는 부른 쪽이 내린다
             return false;
         }
         // 옮기지 못한 핸들 PROPERTY 가 있으면 로드 오류다(배치가 필드를 적어 오류를 남겼다). 비우고 이어 가면 값이 조용히 사라진다.
@@ -885,18 +885,18 @@ namespace sw
         }
 
         // 씬 인스턴스: 부모가 없는 멤버를 앵커에 붙인다. 내부 씬의 상태에는 앵커가 없다 — 앵커의 자리가 곧 인스턴스의 자리다(언리얼 Level Instance 의 액터 변환).
-        for ( const SceneDocument::SceneObjectNode& entity : listNode )
+        for ( const SceneDocument::SceneObjectNode& sceneObject : listNode )
         {
-            if ( entity._instanceAnchorFileID == 0 )
+            if ( sceneObject._instanceAnchorFileID == 0 )
                 continue;
-            GameObject* pMember = batch.findBySavedID( entity._fileID );
+            GameObject* pMember = batch.findBySavedID( sceneObject._fileID );
             if ( pMember == nullptr || pMember->getParent() != nullptr || pMember->getPrimarySceneComponent() == nullptr )
                 continue;
-            const GameObject* pAnchor      = batch.findBySavedID( entity._instanceAnchorFileID );
+            const GameObject* pAnchor      = batch.findBySavedID( sceneObject._instanceAnchorFileID );
             SceneComponent*   pAnchorScene = pAnchor != nullptr ? pAnchor->getPrimarySceneComponent() : nullptr;
             if ( pAnchorScene == nullptr || pMember->getPrimarySceneComponent()->attachToComponent( pAnchorScene ) == false )
             {
-                SW_LOG_ERROR_ID( "Scene.InstanceAnchorNotPlaced", "Scene instance member '%#' could not attach to its anchor (id %#, it needs a scene component) - the load fails", entity._name, entity._instanceAnchorFileID );
+                SW_LOG_ERROR_ID( "Scene.InstanceAnchorNotPlaced", "Scene instance member '%#' could not attach to its anchor (id %#, it needs a scene component) - the load fails", sceneObject._name, sceneObject._instanceAnchorFileID );
                 return false;
             }
         }
@@ -904,11 +904,11 @@ namespace sw
         // 월드 원점: 상태의 자리는 적힌 때의 원점 기준이다(파일 · 쿠킹본은 0, 떠 둔 상태는 뜬 때의 원점). 루트 오브젝트만 지금 원점으로 옮긴다 — 붙은 것은 부모를 따른다.
         // 등록(물리 바디 · 내비 · 셀 소속) 앞이라 처음부터 맞는 자리에 선다.
         const double3& origin = getWorldOrigin();
-        for ( const SceneDocument::SceneObjectNode& entity : listNode )
+        for ( const SceneDocument::SceneObjectNode& sceneObject : listNode )
         {
-            const float3    shift{ static_cast<float32>( entity._worldOrigin._x - origin._x ), static_cast<float32>( entity._worldOrigin._y - origin._y ),
-                                static_cast<float32>( entity._worldOrigin._z - origin._z ) };
-            GameObject*     pObject = shift == float3{} || entity._fileID == 0 ? nullptr : batch.findBySavedID( entity._fileID );
+            const float3    shift{ static_cast<float32>( sceneObject._worldOrigin._x - origin._x ), static_cast<float32>( sceneObject._worldOrigin._y - origin._y ),
+                                static_cast<float32>( sceneObject._worldOrigin._z - origin._z ) };
+            GameObject*     pObject = shift == float3{} || sceneObject._fileID == 0 ? nullptr : batch.findBySavedID( sceneObject._fileID );
             SceneComponent* pRoot   = pObject != nullptr && pObject->getParent() == nullptr ? pObject->getPrimarySceneComponent() : nullptr;
             if ( pRoot != nullptr )
                 pRoot->setLocalPosition( pRoot->getLocalPosition() + shift );
@@ -916,22 +916,22 @@ namespace sw
 
         if ( _services._pAssetManager != nullptr )
         {
-            vector<SceneInternal::PrefabEntity> listPrefabEntity;
-            listPrefabEntity.reserve( context._listPrefabObject.size() );
+            vector<SceneInternal::PrefabSceneObject> listPrefabSceneObject;
+            listPrefabSceneObject.reserve( context._listPrefabObject.size() );
             for ( size_t prefabIndex = 0; prefabIndex < context._listPrefabObject.size(); ++prefabIndex )
             {
-                listPrefabEntity.push_back( SceneInternal::PrefabEntity{ context._listPrefabObject[prefabIndex], context._listPrefabNode[prefabIndex] } );
+                listPrefabSceneObject.push_back( SceneInternal::PrefabSceneObject{ context._listPrefabObject[prefabIndex], context._listPrefabNode[prefabIndex] } );
             }
-            SceneInternal::spawnNestedInstances( *_services._pAssetManager, batch, listPrefabEntity );
+            SceneInternal::spawnNestedInstances( *_services._pAssetManager, batch, listPrefabSceneObject );
         }
-        // 떠 둔 부품의 기록을 다시 세운다 — 인스턴스가 사라진 부품은 제 엔티티로 남는다.
+        // 떠 둔 부품의 기록을 다시 세운다 — 인스턴스가 사라진 부품은 제 씬 오브젝트로 남는다.
         PrefabInstanceRegistrySubsystem& nestedParts = _objectManager->getSubsystem<PrefabInstanceRegistrySubsystem>();
-        for ( const SceneDocument::SceneObjectNode& entity : listNode )
+        for ( const SceneDocument::SceneObjectNode& sceneObject : listNode )
         {
-            const GameObject* pOwner = entity._nestedOwnerFileID != 0 ? batch.findBySavedID( entity._nestedOwnerFileID ) : nullptr;
-            const GameObject* pPart  = pOwner != nullptr ? batch.findBySavedID( entity._fileID ) : nullptr;
+            const GameObject* pOwner = sceneObject._nestedOwnerFileID != 0 ? batch.findBySavedID( sceneObject._nestedOwnerFileID ) : nullptr;
+            const GameObject* pPart  = pOwner != nullptr ? batch.findBySavedID( sceneObject._fileID ) : nullptr;
             if ( pPart != nullptr )
-                nestedParts.registerNestedPart( pPart->getObjectID(), pOwner->getObjectID(), entity._nestedPrefab, entity._nestedPartKey );
+                nestedParts.registerNestedPart( pPart->getObjectID(), pOwner->getObjectID(), sceneObject._nestedPrefab, sceneObject._nestedPartKey );
         }
 
         _objectManager->mergePendingAdds();
@@ -943,7 +943,7 @@ namespace sw
     {
         if ( _objectManager == nullptr )
             return false;
-        // 셀을 스트리밍하는 씬(쿠킹본)은 내려가 있는 셀의 엔티티를 들고 있지 않다 — 쓰면 그 엔티티가 파일에서 사라진다.
+        // 셀을 스트리밍하는 씬(쿠킹본)은 내려가 있는 셀의 씬 오브젝트를 들고 있지 않다 — 쓰면 그 씬 오브젝트가 파일에서 사라진다.
         if ( _objectManager->getSubsystem<SceneStreamingSubsystem>().isStreaming() )
         {
             SW_LOG_ERROR_ID( "Scene.SceneStreamsCellsCooked", "Scene '%#' streams cells from a cooked scene - it cannot be written as a document", _name.c_str() );
@@ -972,7 +972,7 @@ namespace sw
         collectSceneInstanceParts( inputs._mapPartOverride, inputs._mapAnchorPart );
         const SceneSubLevelSubsystem& subLevels = _objectManager->getSubsystem<SceneSubLevelSubsystem>();
 
-        // 자식 오브젝트도 자기 엔티티로 적는다. 오브젝트 상태에는 자식 목록이 없고, 자식은 자기 씬 컴포넌트의 부착 필드(부모의 파일 id)로
+        // 자식 오브젝트도 자기 씬 오브젝트로 적는다. 오브젝트 상태에는 자식 목록이 없고, 자식은 자기 씬 컴포넌트의 부착 필드(부모의 파일 id)로
         // 읽은 뒤 다시 붙는다(`instantiate` 의 배치이므로 순서는 상관없다). 부모가 있는 오브젝트를 건너뛰면 계층 아래의 오브젝트가
         // 저장할 때마다 파일에서 사라진다.
         _objectManager->forEachGameObject( SceneIterationKey{}, [&]( GameObject* pGo )
@@ -989,7 +989,7 @@ namespace sw
             if ( subLevels.isSubLevelObject( pGo->getObjectID() ) )
                 return; // 실행 중에 더한 하위 레벨은 이 씬 파일의 것이 아니다(세이브가 따로 싣는다)
             SceneDocument::SceneObjectNode node{};
-            if ( SceneInternal::writeEntityNode( pGo, _mapPrefabSource, inputs, saveOptions, node ) )
+            if ( SceneInternal::writeSceneObjectNode( pGo, _mapPrefabSource, inputs, saveOptions, node ) )
             {
                 const auto layerIt = _mapObjectDataLayer.find( pGo->getObjectID() );
                 if ( layerIt != _mapObjectDataLayer.end() )
@@ -1005,8 +1005,8 @@ namespace sw
                 outDoc._listSceneObjectNode.push_back( std::move( node ) );
             }
         } );
-        // 짓지 않은 레이어 묶음과 프리팹을 찾지 못한 엔티티는 읽은 그대로 다시 쓴다(`instantiate` 설명). 파일 id 도 그대로다. 그 자식들이 그 id 로 가리킨다.
-        // 인스턴스 멤버는 쓰지 않는다 — 앵커가 다시 펼친다. 한 엔티티가 양쪽에 있으면(레이어 묶음의 프리팹을 못 찾았다) 한 번만 쓴다.
+        // 짓지 않은 레이어 묶음과 프리팹을 찾지 못한 씬 오브젝트는 읽은 그대로 다시 쓴다(`instantiate` 설명). 파일 id 도 그대로다. 그 자식들이 그 id 로 가리킨다.
+        // 인스턴스 멤버는 쓰지 않는다 — 앵커가 다시 펼친다. 한 씬 오브젝트가 양쪽에 있으면(레이어 묶음의 프리팹을 못 찾았다) 한 번만 쓴다.
         unordered_set<uint64> uniqueWritten;
         const auto            writeHeldNode = [&outDoc, &uniqueWritten]( const SceneDocument::SceneObjectNode& node )
         {
@@ -1022,7 +1022,7 @@ namespace sw
                 writeHeldNode( node );
             }
         }
-        for ( const SceneDocument::SceneObjectNode& unresolved : _listUnresolvedEntity )
+        for ( const SceneDocument::SceneObjectNode& unresolved : _listUnresolvedSceneObject )
         {
             writeHeldNode( unresolved );
         }
@@ -1055,7 +1055,7 @@ namespace sw
                 addHeldNode( node );
             }
         }
-        for ( const SceneDocument::SceneObjectNode& unresolved : _listUnresolvedEntity )
+        for ( const SceneDocument::SceneObjectNode& unresolved : _listUnresolvedSceneObject )
         {
             addHeldNode( unresolved );
         }
@@ -1225,7 +1225,7 @@ namespace sw
                 outMap.emplace( pGo->getObjectID(), knownFileID );
                 continue;
             }
-            // 인스턴스가 다시 스폰하는 중첩 부품은 파일에 엔티티가 없다(`classifyNestedParts`) — id 를 주면 파일에 없는 것을 가리키는 참조가 적히고, 셀 나누기가 부품을 제 엔티티로 여겨 경계 · HLOD 에서 빠뜨린다.
+            // 인스턴스가 다시 스폰하는 중첩 부품은 파일에 씬 오브젝트가 없다(`classifyNestedParts`) — id 를 주면 파일에 없는 것을 가리키는 참조가 적히고, 셀 나누기가 부품을 제 씬 오브젝트로 여겨 경계 · HLOD 에서 빠뜨린다.
             const PrefabNestedPart* pPart = nestedParts.findNestedPart( pGo->getObjectID() );
             const bool              bOwnerRespawns =
                 pPart != nullptr && ( _mapPrefabSource.find( pPart->_ownerObjectID ) != _mapPrefabSource.end() || nestedParts.findNestedPart( pPart->_ownerObjectID ) != nullptr );
@@ -1242,7 +1242,7 @@ namespace sw
         const GameObject* pObject = _objectManager != nullptr ? _objectManager->findGameObjectByID( objectID ) : nullptr;
         if ( pObject == nullptr )
             return 0;
-        // 인스턴스가 다시 스폰하는 중첩 부품은 씬이 엔티티로 저장하지 않는다(`classifyNestedParts`) — 파일 id 를 줘도 다음 로드에 대상이 없다.
+        // 인스턴스가 다시 스폰하는 중첩 부품은 씬이 씬 오브젝트로 저장하지 않는다(`classifyNestedParts`) — 파일 id 를 줘도 다음 로드에 대상이 없다.
         // 프리팹 쪽에서 오브젝트가 씬 파일 밖으로 옮겨진 모양이라 참조를 만들 수 없게 막는다.
         if ( _objectManager->getSubsystem<PrefabInstanceRegistrySubsystem>().isAttachedNestedPart( pObject ) )
             return 0;
@@ -1383,7 +1383,7 @@ namespace sw
         _mapInstanceMember.clear();
         _mapObjectDataLayer.clear();
         _fileIDTable.clear();
-        _listUnresolvedEntity.clear();
+        _listUnresolvedSceneObject.clear();
         if ( _objectManager != nullptr )
         {
             for ( GameObject* pObj : _objectManager->getAllGameObjects( SceneIterationKey{} ) )
@@ -1556,7 +1556,7 @@ namespace sw
         outHandle = TComponentHandle<CameraComponent>{ pCamera };
     }
 
-    void Scene::setEntityPrefabPath( uint64 objectID, string_view prefabPath )
+    void Scene::setSceneObjectPrefabPath( uint64 objectID, string_view prefabPath )
     {
         if ( objectID == 0 )
             return;
@@ -1566,7 +1566,7 @@ namespace sw
             _mapPrefabSource[objectID] = string{ prefabPath };
     }
 
-    bool Scene::setEntityDataLayers( const uint64 objectID, vector<string> listLayer )
+    bool Scene::setSceneObjectDataLayers( const uint64 objectID, vector<string> listLayer )
     {
         if ( _mapInstanceMember.find( objectID ) != _mapInstanceMember.end() )
             return false;
@@ -1590,7 +1590,7 @@ namespace sw
         return it != _mapInstanceMember.end() ? findObjectIDByFileID( it->second._anchorFileID ) : 0;
     }
 
-    const vector<string>* Scene::findEntityDataLayers( const uint64 objectID ) const
+    const vector<string>* Scene::findSceneObjectDataLayers( const uint64 objectID ) const
     {
         const auto it = _mapObjectDataLayer.find( objectID );
         return it != _mapObjectDataLayer.end() ? &it->second : nullptr;
@@ -1612,13 +1612,13 @@ namespace sw
     Scene::AssemblySnapshot Scene::captureAssembly() const
     {
         AssemblySnapshot snapshot{};
-        snapshot._sceneSettings        = _sceneSettings;
-        snapshot._baseScenePath        = _baseScenePath;
-        snapshot._mapSceneInstancePath = _mapSceneInstancePath;
-        snapshot._mapInstanceMember    = _mapInstanceMember;
-        snapshot._mapObjectDataLayer   = _mapObjectDataLayer;
-        snapshot._fileIDTable          = _fileIDTable;
-        snapshot._listUnresolvedEntity = _listUnresolvedEntity;
+        snapshot._sceneSettings             = _sceneSettings;
+        snapshot._baseScenePath             = _baseScenePath;
+        snapshot._mapSceneInstancePath      = _mapSceneInstancePath;
+        snapshot._mapInstanceMember         = _mapInstanceMember;
+        snapshot._mapObjectDataLayer        = _mapObjectDataLayer;
+        snapshot._fileIDTable               = _fileIDTable;
+        snapshot._listUnresolvedSceneObject = _listUnresolvedSceneObject;
         if ( _objectManager != nullptr )
         {
             snapshot._dataLayers = _objectManager->getSubsystem<SceneDataLayerSubsystem>().captureState();
@@ -1630,13 +1630,13 @@ namespace sw
 
     void Scene::restoreAssembly( AssemblySnapshot snapshot )
     {
-        _sceneSettings        = std::move( snapshot._sceneSettings );
-        _baseScenePath        = std::move( snapshot._baseScenePath );
-        _mapSceneInstancePath = std::move( snapshot._mapSceneInstancePath );
-        _mapInstanceMember    = std::move( snapshot._mapInstanceMember );
-        _mapObjectDataLayer   = std::move( snapshot._mapObjectDataLayer );
-        _fileIDTable          = std::move( snapshot._fileIDTable );
-        _listUnresolvedEntity = std::move( snapshot._listUnresolvedEntity );
+        _sceneSettings             = std::move( snapshot._sceneSettings );
+        _baseScenePath             = std::move( snapshot._baseScenePath );
+        _mapSceneInstancePath      = std::move( snapshot._mapSceneInstancePath );
+        _mapInstanceMember         = std::move( snapshot._mapInstanceMember );
+        _mapObjectDataLayer        = std::move( snapshot._mapObjectDataLayer );
+        _fileIDTable               = std::move( snapshot._fileIDTable );
+        _listUnresolvedSceneObject = std::move( snapshot._listUnresolvedSceneObject );
         restoreWorldOrigin( snapshot._worldOrigin ); // 오브젝트는 찍은 때의 자리(그 원점 기준)로 돌아온다
         if ( _objectManager != nullptr )
         {
@@ -1663,7 +1663,7 @@ namespace sw
             remapPath( prefabPath );
         for ( auto& [objectID, scenePath] : _mapSceneInstancePath )
             remapPath( scenePath );
-        for ( SceneDocument::SceneObjectNode& node : _listUnresolvedEntity )
+        for ( SceneDocument::SceneObjectNode& node : _listUnresolvedSceneObject )
         {
             remapPath( node._prefab );
             remapPath( node._sceneInstance );
@@ -1671,7 +1671,7 @@ namespace sw
         return changedCount;
     }
 
-    string_view Scene::getEntityPrefabPath( uint64 objectID ) const
+    string_view Scene::getSceneObjectPrefabPath( uint64 objectID ) const
     {
         const auto it = _mapPrefabSource.find( objectID );
         if ( it != _mapPrefabSource.end() )

@@ -15,9 +15,9 @@ using namespace sw;
 
 namespace
 {
-    constexpr uint32 kConnectTickLimit = 600;
-    constexpr uint32 kFirstNetObjectID = 1; ///< 첫 연결(0)의 아바타(복제 객체 id = 연결 id + 1)
-    constexpr uint32 kSecondEntityID   = 2;
+    constexpr uint32 kConnectTickLimit  = 600;
+    constexpr uint32 kFirstNetObjectID  = 1; ///< 첫 연결(0)의 아바타(복제 객체 id = 연결 id + 1)
+    constexpr uint32 kSecondNetObjectID = 2;
 
     struct NetSimSampleGameTestUtil
     {
@@ -80,11 +80,11 @@ SW_TEST_CASE( NetSimSampleGameTest, EveryConnectionGetsAnAvatarInEveryWorld, ._t
 
     float32 x = 0.0f;
     SW_EXPECT_TRUE( NetSimSampleGameTestUtil::findAvatarX( fixture._harness.getServer(), kFirstNetObjectID, x ) );
-    SW_EXPECT_TRUE( NetSimSampleGameTestUtil::findAvatarX( fixture._harness.getServer(), kSecondEntityID, x ) );
+    SW_EXPECT_TRUE( NetSimSampleGameTestUtil::findAvatarX( fixture._harness.getServer(), kSecondNetObjectID, x ) );
     for ( NetSimWorld* pClient : listClient )
     {
         SW_EXPECT_TRUE( NetSimSampleGameTestUtil::findAvatarX( *pClient, kFirstNetObjectID, x ) );
-        SW_EXPECT_TRUE( NetSimSampleGameTestUtil::findAvatarX( *pClient, kSecondEntityID, x ) );
+        SW_EXPECT_TRUE( NetSimSampleGameTestUtil::findAvatarX( *pClient, kSecondNetObjectID, x ) );
     }
     SW_EXPECT_NULL( NetSimSampleGame::findAvatar( fixture._harness.getServer(), 3 ) ); // 서버 자신의 아바타는 없다
 }
@@ -97,28 +97,28 @@ SW_TEST_CASE( NetSimSampleGameTest, OnlyTheFocusedClientMovesAndStopsAtTheWall, 
     float32              firstStart  = 0.0f;
     float32              secondStart = 0.0f;
     SW_REQUIRE_TRUE( NetSimSampleGameTestUtil::findAvatarX( server, kFirstNetObjectID, firstStart ) );
-    SW_REQUIRE_TRUE( NetSimSampleGameTestUtil::findAvatarX( server, kSecondEntityID, secondStart ) );
+    SW_REQUIRE_TRUE( NetSimSampleGameTestUtil::findAvatarX( server, kSecondNetObjectID, secondStart ) );
 
     fixture._harness.stepTicks( 60 ); // 초점 없음
     float32 firstX  = 0.0f;
     float32 secondX = 0.0f;
     SW_REQUIRE_TRUE( NetSimSampleGameTestUtil::findAvatarX( server, kFirstNetObjectID, firstX ) );
-    SW_REQUIRE_TRUE( NetSimSampleGameTestUtil::findAvatarX( server, kSecondEntityID, secondX ) );
+    SW_REQUIRE_TRUE( NetSimSampleGameTestUtil::findAvatarX( server, kSecondNetObjectID, secondX ) );
     SW_EXPECT_EQUAL( firstStart, firstX );
     SW_EXPECT_EQUAL( secondStart, secondX );
 
     SW_REQUIRE_TRUE( fixture._harness.setInputFocus( fixture._firstClient ) );
     fixture._harness.stepTicks( 60 );
     SW_REQUIRE_TRUE( NetSimSampleGameTestUtil::findAvatarX( server, kFirstNetObjectID, firstX ) );
-    SW_REQUIRE_TRUE( NetSimSampleGameTestUtil::findAvatarX( server, kSecondEntityID, secondX ) );
+    SW_REQUIRE_TRUE( NetSimSampleGameTestUtil::findAvatarX( server, kSecondNetObjectID, secondX ) );
     const bool bFirstMoved  = firstX != firstStart;
     const bool bSecondMoved = secondX != secondStart;
     SW_EXPECT_TRUE( bFirstMoved != bSecondMoved ); // 어느 쪽이 첫 연결인지는 도착 순서다 — 하나만 움직인다
 
     fixture._harness.stepTicks( 600 ); // 5 m/s 로 10 초 — 벽(8 − 아바타 절반 0.5)을 넘길 시간이다
-    const uint32 movedEntityID = bFirstMoved ? kFirstNetObjectID : kSecondEntityID;
-    float32      wallX         = 0.0f;
-    SW_REQUIRE_TRUE( NetSimSampleGameTestUtil::findAvatarX( server, movedEntityID, wallX ) );
+    const uint32 movedNetObjectID = bFirstMoved ? kFirstNetObjectID : kSecondNetObjectID;
+    float32      wallX            = 0.0f;
+    SW_REQUIRE_TRUE( NetSimSampleGameTestUtil::findAvatarX( server, movedNetObjectID, wallX ) );
     SW_EXPECT_NEAR( 7.5f, wallX, 0.001f );
 
     SW_REQUIRE_TRUE( fixture._harness.setInputFocus( -1 ) );
@@ -129,7 +129,7 @@ SW_TEST_CASE( NetSimSampleGameTest, OnlyTheFocusedClientMovesAndStopsAtTheWall, 
     for ( NetSimWorld* pClient : listClient )
     {
         float32 shownX = 0.0f;
-        SW_REQUIRE_TRUE( NetSimSampleGameTestUtil::findAvatarX( *pClient, movedEntityID, shownX ) );
+        SW_REQUIRE_TRUE( NetSimSampleGameTestUtil::findAvatarX( *pClient, movedNetObjectID, shownX ) );
         SW_EXPECT_NEAR( wallX, shownX, 0.001f );
     }
 }
@@ -140,7 +140,7 @@ SW_TEST_CASE( NetSimSampleGameTest, LeavingClientsAvatarIsRemoved, ._timeout = D
     SampleHarnessFixture fixture;
     NetSimWorld&         server         = fixture._harness.getServer();
     float32              x              = 0.0f;
-    const uint32         arrNetObject[] = { kFirstNetObjectID, kSecondEntityID };
+    const uint32         arrNetObject[] = { kFirstNetObjectID, kSecondNetObjectID };
     fixture._harness.removeClient( fixture._firstClient );
     fixture._harness.stepTicks( 30 );
     SW_EXPECT_EQUAL( 1, fixture._harness.getClientCount() );

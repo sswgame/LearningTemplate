@@ -1984,7 +1984,7 @@
 				<item>Source/Editor/Panels/Animation/AnimationClipPreviewPanel.cpp</item>
 			</origins>
 		</entry>
-		<entry key="EdFormat.EntitiesCells"
+		<entry key="EdFormat.SceneObjectsCells"
 		       source="{alwaysLoadedIDCount, plural, one {# entity} other {# entities}}, {cellCount, plural, one {# cell} other {# cells}}">
 			<origins>
 				<item>Source/Editor/Panels/Scene/StreamingCellsPanel.cpp</item>

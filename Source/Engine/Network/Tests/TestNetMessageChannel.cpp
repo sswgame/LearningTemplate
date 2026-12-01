@@ -134,7 +134,7 @@ SW_TEST_CASE( NetMessageChannelTest, MessageKindFromTableRoundTrips )
 }
 
 /**
- * @brief [NetMessageChannelTest] 같은 엔티티 타입 번호에 복제 스키마가 다른 빌드는 핸드셰이크에서 VersionMismatch 로 거절되고, 같은 스키마는 붙는다
+ * @brief [NetMessageChannelTest] 같은 복제 객체 타입 번호에 복제 스키마가 다른 빌드는 핸드셰이크에서 VersionMismatch 로 거절되고, 같은 스키마는 붙는다
  * @details 칸 순서 · 범위가 다른 빌드가 조용히 어긋난 바이트를 읽던 자리다(Godot `SceneReplicationConfig` 처럼 해시가 없으면 그렇다). 전역 세션 길(`computeSchemaHash` →
  *          `GameNetSessionSubsystem::combineWireContent`)도 같은 값을 가른다.
  */

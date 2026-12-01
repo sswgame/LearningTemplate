@@ -124,7 +124,7 @@ namespace sw
         , _pHost{ nullptr }
         , _pPolicy{ nullptr }
         , _sentUpdateCount{ 0 }
-        , _oversizedEntityCount{ 0 }
+        , _oversizedNetObjectCount{ 0 }
         , _outOfRangeNetObjectCount{ 0 }
         , _headerScratch{}
         , _parallel{}
@@ -180,10 +180,10 @@ namespace sw
     {
         if ( static_cast<int32>( netObject._listState.size() ) > NetMMOMessage::kMaxStateBytes )
         {
-            if ( _oversizedEntityCount == 0 )
+            if ( _oversizedNetObjectCount == 0 )
                 SW_LOG_ERROR_ID( "MMOReplicator.MMOReplicatorEntityStateBytes", "MMOReplicator: entity %# has %# state bytes, more than the limit %# - ignored (a state schema defect: shrink or quantize the state; further ones are only counted)", netObject._netObjectID,
                                  static_cast<int32>( netObject._listState.size() ), NetMMOMessage::kMaxStateBytes );
-            ++_oversizedEntityCount;
+            ++_oversizedNetObjectCount;
             return;
         }
         // 머리는 보낼 때 다시 쓴다 — 여기서 받아 두면 보내는 쪽(여러 스레드)이 범위 밖 머리를 만나지 않는다.

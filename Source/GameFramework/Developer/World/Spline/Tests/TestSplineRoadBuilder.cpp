@@ -70,21 +70,21 @@ namespace
         }
 
         /** @brief 길 엔티티 하나입니다(`makeRoadObject` 를 씬 엔티티로 감싼다). @p pExtra 는 엔티티 원소에 더할 속성입니다. */
-        static string makeRoadEntity( const utf8* pID, const utf8* pName, float32 radius, float32 width, const utf8* pExtra = "" )
+        static string makeRoadSceneObject( const utf8* pID, const utf8* pName, float32 radius, float32 width, const utf8* pExtra = "" )
         {
             StringBuilder<constant::buffer::kMax2048> builder;
             builder.appendFormat( "<entity id=\"%#\" name=\"%#\" %#>%#</entity>", pID, pName, pExtra, makeRoadObject( pName, radius, width ) );
             return string( builder.view() );
         }
 
-        /** @brief 엔티티 글 @p listEntity 를 담은 씬 글입니다. 월드 설정은 씬 읽기가 요구한다(`SceneDocument.SceneNoSceneNot`). */
-        static string makeScene( const utf8* pName, std::initializer_list<string_view> listEntity )
+        /** @brief 엔티티 글 @p listSceneObject 를 담은 씬 글입니다. 월드 설정은 씬 읽기가 요구한다(`SceneDocument.SceneNoSceneNot`). */
+        static string makeScene( const utf8* pName, std::initializer_list<string_view> listSceneObject )
         {
             StringBuilder<constant::buffer::kMax4096> builder;
             builder.append( "<entities>" );
-            for ( const string_view entity : listEntity )
+            for ( const string_view sceneObject : listSceneObject )
             {
-                builder.append( entity );
+                builder.append( sceneObject );
             }
             builder.append( "</entities>" );
             return test::makeMinimalSceneXML( pName, builder.view() );
@@ -288,10 +288,10 @@ SW_TEST_CASE( SplineRoadTest, FlattenTerrainToRoadHeight )
 SW_TEST_CASE( SplineRoadCookTest, TransformBakesRoadMeshAndCollision )
 {
     const test::ScopedScratchDomain domain;
-    const string                    otherEntity = "<entity id=\"5\" name=\"Other\"><GameObject _schemaVersion=\"0\" _name=\"Other\" _bActive=\"true\"><_listComponent><MeshComponent _localPosition=\"0,0,0\" "
-                                                  "_localRotation=\"0,0,0\" _localScale=\"1,1,1\" _attachOwner=\"None\" _attachComponent=\"None\" _bVisible=\"true\" /></_listComponent></GameObject></entity>";
-    const AbsolutePath              scenePath   = domain.makeDiskPath( "road.scene.xml" );
-    SW_REQUIRE_TRUE( FileUtil::writeFile( scenePath, Util::makeScene( "RoadCook", { Util::makeRoadEntity( "3", "RoadA", 40.0f, 8.0f ), Util::makeRoadEntity( "4", "RoadB", 20.0f, 4.0f ), otherEntity } ) ).has_value() );
+    const string                    otherSceneObject = "<entity id=\"5\" name=\"Other\"><GameObject _schemaVersion=\"0\" _name=\"Other\" _bActive=\"true\"><_listComponent><MeshComponent _localPosition=\"0,0,0\" "
+                                                       "_localRotation=\"0,0,0\" _localScale=\"1,1,1\" _attachOwner=\"None\" _attachComponent=\"None\" _bVisible=\"true\" /></_listComponent></GameObject></entity>";
+    const AbsolutePath              scenePath        = domain.makeDiskPath( "road.scene.xml" );
+    SW_REQUIRE_TRUE( FileUtil::writeFile( scenePath, Util::makeScene( "RoadCook", { Util::makeRoadSceneObject( "3", "RoadA", 40.0f, 8.0f ), Util::makeRoadSceneObject( "4", "RoadB", 20.0f, 4.0f ), otherSceneObject } ) ).has_value() );
 
     const SceneCookTransform* const pTransform = SceneCookTransformRegistry::find( SplineRoadBuilder::kCookTransformName );
     SW_REQUIRE_NOT_NULL( pTransform );
@@ -370,7 +370,7 @@ SW_TEST_CASE( SplineRoadCookTest, TerrainLayersBakeIntoTheCookedHeightfield )
                           "_localRotation=\"0,0,0\" _localScale=\"1,1,1\" _attachOwner=\"None\" _attachComponent=\"None\" _heightfieldPath=\"%#\" _size=\"128,128\" _heightMin=\"%#\" _heightMax=\"10\" "
                           "_chunkCells=\"32\" /></_listComponent></GameObject></entity>",
                           test::ScopedScratchDomain::makeID( "flat.heightfield" ).str(), kHeightMin );
-    string            road     = Util::makeRoadEntity( "2", "Road", 40.0f, 6.0f );
+    string            road     = Util::makeRoadSceneObject( "2", "Road", 40.0f, 6.0f );
     const string_view roadHead = "<SplineRoadComponent _bActive=\"true\"";
     const size_t      headAt   = road.find( roadHead.data(), 0, roadHead.size() );
     SW_REQUIRE_TRUE( headAt != string::npos );
@@ -473,7 +473,7 @@ SW_TEST_CASE( SplineRoadCookTest, CircuitCookMatchesThePreview )
 SW_TEST_CASE( SplineRoadCookTest, NestedSceneMembersAreTransformed )
 {
     const test::ScopedScratchDomain domain;
-    SW_REQUIRE_TRUE( FileUtil::writeFile( domain.makeDiskPath( "inner.scene.xml" ), Util::makeScene( "Inner", { Util::makeRoadEntity( "1", "Road", 30.0f, 6.0f ) } ) ).has_value() );
+    SW_REQUIRE_TRUE( FileUtil::writeFile( domain.makeDiskPath( "inner.scene.xml" ), Util::makeScene( "Inner", { Util::makeRoadSceneObject( "1", "Road", 30.0f, 6.0f ) } ) ).has_value() );
     StringBuilder<constant::buffer::kMax512> anchorAttribute;
     anchorAttribute.appendFormat( "scene=\"%#\"", test::ScopedScratchDomain::makeID( "inner.scene.xml" ).str() );
     StringBuilder<constant::buffer::kMax1024> leftAnchor;

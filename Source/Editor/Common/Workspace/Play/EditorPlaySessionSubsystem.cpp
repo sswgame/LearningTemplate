@@ -81,7 +81,7 @@ namespace sw::editor
                     ScenePlaySnapshot::ObjectSnapshot entry;
                     entry._identity               = ObjectStateSerializer::captureIdentity( pObj );
                     entry._name                   = pObj->getName().c_str();
-                    entry._prefabPath             = pScene->getEntityPrefabPath( entry._identity._objectID );
+                    entry._prefabPath             = pScene->getSceneObjectPrefabPath( entry._identity._objectID );
                     const PrefabNestedPart* pPart = pObj->getMutableManager()->getSubsystem<PrefabInstanceRegistrySubsystem>().findNestedPart( entry._identity._objectID );
                     if ( pPart != nullptr )
                     {
@@ -157,7 +157,7 @@ namespace sw::editor
                     }
 
                     if ( snap._prefabPath.empty() == false && pScene != nullptr )
-                        pScene->setEntityPrefabPath( pObj->getObjectID(), snap._prefabPath );
+                        pScene->setSceneObjectPrefabPath( pObj->getObjectID(), snap._prefabPath );
                     if ( snap._bNestedPart )
                         objects.getSubsystem<PrefabInstanceRegistrySubsystem>().restoreNestedPart( pObj->getObjectID(), snap._nestedPart );
 
