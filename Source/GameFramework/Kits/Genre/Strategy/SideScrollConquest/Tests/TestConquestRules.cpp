@@ -4,7 +4,9 @@
 #include "Core/Event/ConsumerLock.h"
 #include "Core/TestFramework/TestCaseRegistration.h"
 
+#include "Engine/Reflection/PropertyInfo.h"
 #include "Engine/Reflection/TypeFqn.h"
+#include "Engine/Reflection/TypeInfo.h"
 #include "Engine/Serialization/Serializer/Archive.h"
 #include "Engine/Serialization/Serializer/StateIO.h"
 #include "Engine/Serialization/Serializer/Tests/StateBytesTestUtil.h"
@@ -122,7 +124,7 @@ namespace
         uint8             _alive{ 1 };
         uint8             _planted{ 0 };
         uint8             _commanderAlive{ 1 };
-        uint8             _result{ static_cast<uint8>( sw::MatchResult::Ongoing ) };
+        sw::MatchResult   _result{ sw::MatchResult::Ongoing };
 
         void write( sw::Archive& written, const sw::ConquestCatalog& catalog ) const
         {
@@ -190,12 +192,16 @@ namespace
             written << _facing;
             written << _commanderAlive;
             sw::StateIO::writeStepTimer( written, timer );
-            sw::StateIO::writeReflectedHeader<sw::ConquestSimulation>( written ); // 판 수 칸은 리플렉션 상태 칸이다(머리 + 선언 순서)
-            written << _elapsed;
-            written << _incomeTimer;
-            written << _waveTimer;
-            written << _nextUnitID;
-            written << _result;
+            // 판 수 칸은 리플렉션 상태 칸이다. 머리 · 칸 순서 · 열거 폭을 베끼지 않게 판 하나의 칸을 바꿔 리플렉션 코덱으로 쓴다
+            sw::ConquestSimulation    reflected;
+            const sw::TypeInfo* const pType                                               = sw::ConquestSimulation::StaticType();
+            *pType->findProperty( "_elapsed" )->getValuePtr<float32>( &reflected )        = _elapsed;
+            *pType->findProperty( "_incomeTimer" )->getValuePtr<float32>( &reflected )    = _incomeTimer;
+            *pType->findProperty( "_waveTimer" )->getValuePtr<float32>( &reflected )      = _waveTimer;
+            *pType->findProperty( "_nextUnitID" )->getValuePtr<uint32>( &reflected )      = _nextUnitID;
+            *pType->findProperty( "_result" )->getValuePtr<sw::MatchResult>( &reflected ) = _result;
+            sw::StateIO io( written );
+            io.reflected( reflected );
         }
     };
 
@@ -926,9 +932,9 @@ SW_TEST_CASE_F( ConquestRulesTest, StateRefusals )
     SW_EXPECT_TRUE( refuses( []( ConquestFixtureWorld& fixture )
     { fixture._nextUnitID = 0; } ) );
     SW_EXPECT_TRUE( refuses( []( ConquestFixtureWorld& fixture )
-    { fixture._result = 9; } ) ); // 열거 밖
+    { fixture._result = static_cast<sw::MatchResult>( 9 ); } ) ); // 열거 밖
     SW_EXPECT_TRUE( refuses( []( ConquestFixtureWorld& fixture )
-    { fixture._result = static_cast<uint8>( sw::MatchResult::Draw ); } ) ); // 정복은 비기지 않는다
+    { fixture._result = sw::MatchResult::Draw; } ) ); // 정복은 비기지 않는다
 
     // 맞는 상태는 읽힌다: 걸친 사다리, 훈련 건물의 대기열.
     ConquestFixtureWorld valid;
