@@ -855,7 +855,8 @@ namespace sw::editor
             const float32             tableHeight  = ImGui::GetTextLineHeightWithSpacing() * static_cast<float32>( visibleCount + 2 );
             if ( const EditorTableScope table = EditorWidgets::beginHeaderTable( "##cb_references", {
                                                                                                         { "Asset", ImGuiTableColumnFlags_WidthStretch },
-                                                                                                        { "Line", ImGuiTableColumnFlags_WidthFixed, 48.0f }
+                                                                                                        EditorTableColumn::fixed( "Line", EditorWidth::px( EditorPx{ 48.0f }
+                                                                                                        ) )
             },
                                                                                  kTableFlags, EditorSize{ EditorWidth::columns( 75.0f ), EditorHeight::measured( tableHeight ) } ) )
             {
@@ -1385,7 +1386,8 @@ namespace sw::editor
         if ( const EditorTableScope table = EditorWidgets::beginHeaderTable( "##cb_list",
                                                                              {
                                                                                  { "Name", ImGuiTableColumnFlags_WidthStretch },
-                                                                                 { "Type", ImGuiTableColumnFlags_WidthFixed, 90.0f },
+                                                                                 EditorTableColumn::fixed( "Type", EditorWidth::px( EditorPx{ 90.0f }
+                                                                                 ) ),
                                                                                  { "Path", ImGuiTableColumnFlags_WidthStretch }
         },
                                                                              flags, EditorSize::fill() ) )

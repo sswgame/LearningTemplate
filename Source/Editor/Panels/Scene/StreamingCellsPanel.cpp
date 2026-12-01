@@ -110,11 +110,7 @@ namespace sw::editor
         ImGui::TextColored( EditorColorUtil::toImVec4( SW_THEME_COLOR( "Signal", "Error" ) ), "%s %u", SW_LOCKEY( "EditorStreamingCells", "ViolationHeader" ),
                             static_cast<uint32>( _viewState._listViolation.size() ) );
         constexpr ImGuiTableFlags kTableFlags = ImGuiTableFlags_Borders | ImGuiTableFlags_NoBordersInBody | ImGuiTableFlags_RowBg | ImGuiTableFlags_Resizable | ImGuiTableFlags_ScrollY; // 줄 전체가 고르기다 — 몸의 칸 경계가 누름을 먹지 않게 칸 폭은 머리에서만 끈다
-        constexpr int32           kStretch    = ImGuiTableColumnFlags_WidthStretch;
-        const EditorTableScope    table       = EditorWidgets::beginHeaderTable( "##world_cell_violations", {
-                                                                                                       {                  "Object", kStretch, 1.0f},
-                                                                                                       {"Refers to (another cell)", kStretch, 1.0f}
-        },
+        const EditorTableScope    table       = EditorWidgets::beginHeaderTable( "##world_cell_violations", { EditorTableColumn::stretch( "Object", 1.0f ), EditorTableColumn::stretch( "Refers to (another cell)", 1.0f ) },
                                                                                  kTableFlags, EditorSize::fill() );
         if ( table.isOpen() == false )
             return;
@@ -144,13 +140,8 @@ namespace sw::editor
 
         constexpr ImGuiTableFlags kTableFlags =
             ImGuiTableFlags_Borders | ImGuiTableFlags_NoBordersInBody | ImGuiTableFlags_RowBg | ImGuiTableFlags_Resizable | ImGuiTableFlags_ScrollY | ImGuiTableFlags_SizingStretchProp; // 줄 전체가 고르기다 — 몸의 칸 경계가 누름을 먹지 않게 칸 폭은 머리에서만 끈다
-        constexpr int32        kStretch = ImGuiTableColumnFlags_WidthStretch;
-        const EditorTableScope table    = EditorWidgets::beginHeaderTable( "##world_cells", {
-                                                                                             {     "Cell (x, z)", kStretch, 1.0f},
-                                                                                             {        "Entities", kStretch, 0.6f},
-                                                                                             {"From game camera", kStretch, 0.8f}
-        },
-                                                                           kTableFlags, EditorSize::fill() );
+        const EditorTableScope table = EditorWidgets::beginHeaderTable( "##world_cells", { EditorTableColumn::stretch( "Cell (x, z)", 1.0f ), EditorTableColumn::stretch( "Entities", 0.6f ), EditorTableColumn::stretch( "From game camera", 0.8f ) },
+                                                                        kTableFlags, EditorSize::fill() );
         if ( table.isOpen() == false )
             return;
         for ( uint32 rowIndex = 0; rowIndex < static_cast<uint32>( _viewState._listCell.size() ); ++rowIndex )

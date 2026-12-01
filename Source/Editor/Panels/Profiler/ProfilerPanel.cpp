@@ -730,16 +730,13 @@ namespace sw::editor
         formatstring( p99Header.data(), p99Header.capacity(), "p99%#", pUnit );
         formatstring( maxHeader.data(), maxHeader.capacity(), "Max%#", pUnit );
         const EditorTableScope table = EditorWidgets::beginHeaderTable( "##profilerScopes",
-                                                                        {
-                                                                            { "Scope", ImGuiTableColumnFlags_WidthStretch, 3.0f, static_cast<uint32>( ProfilerSortColumn::Name ) },
-                                                                            { lastHeader.c_str(), 0, 1.0f, static_cast<uint32>( ProfilerSortColumn::Last ) },
-                                                                            { averageHeader.c_str(), 0, 1.0f, static_cast<uint32>( ProfilerSortColumn::Average ) },
-                                                                            { p50Header.c_str(), 0, 1.0f, static_cast<uint32>( ProfilerSortColumn::P50 ) },
-                                                                            { p99Header.c_str(), ImGuiTableColumnFlags_DefaultSort | ImGuiTableColumnFlags_PreferSortDescending, 1.0f,
-                                                                             static_cast<uint32>( ProfilerSortColumn::P99 ) },
-                                                                            { maxHeader.c_str(), 0, 1.0f, static_cast<uint32>( ProfilerSortColumn::Max ) },
-                                                                            { "Frames", ImGuiTableColumnFlags_NoSort, 0.8f }
-        },
+                                                                        { EditorTableColumn::stretch( "Scope", 3.0f ).withUserID( static_cast<uint32>( ProfilerSortColumn::Name ) ),
+                                                                          EditorTableColumn::stretch( lastHeader.c_str(), 1.0f ).withUserID( static_cast<uint32>( ProfilerSortColumn::Last ) ),
+                                                                          EditorTableColumn::stretch( averageHeader.c_str(), 1.0f ).withUserID( static_cast<uint32>( ProfilerSortColumn::Average ) ),
+                                                                          EditorTableColumn::stretch( p50Header.c_str(), 1.0f ).withUserID( static_cast<uint32>( ProfilerSortColumn::P50 ) ),
+                                                                          EditorTableColumn::stretch( p99Header.c_str(), 1.0f, ImGuiTableColumnFlags_DefaultSort | ImGuiTableColumnFlags_PreferSortDescending ).withUserID( static_cast<uint32>( ProfilerSortColumn::P99 ) ),
+                                                                          EditorTableColumn::stretch( maxHeader.c_str(), 1.0f ).withUserID( static_cast<uint32>( ProfilerSortColumn::Max ) ),
+                                                                          EditorTableColumn::stretch( "Frames", 0.8f, ImGuiTableColumnFlags_NoSort ) },
                                                                         flags, EditorSize::fill() );
         if ( table.isOpen() == false )
             return;
@@ -989,12 +986,10 @@ namespace sw::editor
 
         const ImGuiTableFlags  flags = ImGuiTableFlags_Resizable | ImGuiTableFlags_RowBg | ImGuiTableFlags_ScrollY | ImGuiTableFlags_BordersInnerV | ImGuiTableFlags_SizingStretchProp;
         const EditorTableScope table = EditorWidgets::beginHeaderTable( "##profilerCallTree",
-                                                                        {
-                                                                            {     "Scope", ImGuiTableColumnFlags_WidthStretch, 4.0f},
-                                                                            {"Total (ms)",                                  0, 1.0f},
-                                                                            { "Self (ms)",                                  0, 1.0f},
-                                                                            {     "Calls",                                  0, 0.8f}
-        },
+                                                                        { EditorTableColumn::stretch( "Scope", 4.0f ),
+                                                                          EditorTableColumn::stretch( "Total (ms)", 1.0f ),
+                                                                          EditorTableColumn::stretch( "Self (ms)", 1.0f ),
+                                                                          EditorTableColumn::stretch( "Calls", 0.8f ) },
                                                                         flags,
                                                                         EditorSize::fill() );
         if ( table.isOpen() == false )

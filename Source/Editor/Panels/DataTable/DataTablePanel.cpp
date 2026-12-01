@@ -414,13 +414,13 @@ namespace sw::editor
         }
         vector<EditorTableColumn> listColumn;
         listColumn.reserve( cultureCount + 3 );
-        listColumn.push_back( EditorTableColumn{ "Key", ImGuiTableColumnFlags_WidthStretch, 0.22f } );
-        listColumn.push_back( EditorTableColumn{ sourceHeader.c_str(), ImGuiTableColumnFlags_WidthStretch, 0.28f } );
+        listColumn.push_back( EditorTableColumn::stretch( "Key", 0.22f ) );
+        listColumn.push_back( EditorTableColumn::stretch( sourceHeader.c_str(), 0.28f ) );
         for ( const string& cultureHeader : listCultureHeader )
         {
-            listColumn.push_back( EditorTableColumn{ cultureHeader.c_str(), ImGuiTableColumnFlags_WidthStretch, 0.5f / static_cast<float32>( cultureCount ) } );
+            listColumn.push_back( EditorTableColumn::stretch( cultureHeader.c_str(), 0.5f / static_cast<float32>( cultureCount ) ) );
         }
-        listColumn.push_back( EditorTableColumn{ "Action", ImGuiTableColumnFlags_WidthFixed, 50.0f } );
+        listColumn.push_back( EditorTableColumn::fixed( "Action", EditorWidth::px( EditorPx{ 50.0f } ) ) );
         if ( const EditorTableScope table = EditorWidgets::beginHeaderTable( "##locTable", listColumn, flags, EditorSize::fill() ) )
         {
 

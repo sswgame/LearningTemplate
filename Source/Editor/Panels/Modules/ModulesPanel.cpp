@@ -90,12 +90,10 @@ namespace sw::editor
                 if ( section.isOpen() == false )
                     continue;
                 const EditorTableScope table = EditorWidgets::beginTable( LocalizedText::findEnum( kind ),
-                                                                          {
-                                                                              { "On", ImGuiTableColumnFlags_WidthFixed, 32.0f },
-                                                                              { "Module" },
-                                                                              { "Version", ImGuiTableColumnFlags_WidthFixed, 64.0f },
-                                                                              { "Status" }
-                },
+                                                                          { EditorTableColumn::fixed( "On", EditorWidth::px( EditorPx{ 32.0f } ) ),
+                                                                            { "Module" },
+                                                                            EditorTableColumn::fixed( "Version", EditorWidth::px( EditorPx{ 64.0f } ) ),
+                                                                            { "Status" } },
                                                                           ImGuiTableFlags_RowBg | ImGuiTableFlags_BordersInnerV );
                 if ( table.isOpen() == false )
                     continue;

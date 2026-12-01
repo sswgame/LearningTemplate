@@ -206,10 +206,7 @@ namespace sw::editor
             return;
         }
         constexpr ImGuiTableFlags kSplitFlags = ImGuiTableFlags_Resizable | ImGuiTableFlags_BordersInnerV;
-        if ( const EditorTableScope table = EditorWidgets::beginTable( "##AbilityCatalogSplit", {
-                                                                                                    {"##Entries", ImGuiTableColumnFlags_WidthStretch, 0.35f},
-                                                                                                    { "##Detail", ImGuiTableColumnFlags_WidthStretch, 0.65f}
-        },
+        if ( const EditorTableScope table = EditorWidgets::beginTable( "##AbilityCatalogSplit", { EditorTableColumn::stretch( "##Entries", 0.35f ), EditorTableColumn::stretch( "##Detail", 0.65f ) },
                                                                        kSplitFlags, EditorSize{ EditorWidth::inherit(), EditorHeight::fillLeaving( ImGui::GetFrameHeightWithSpacing() ) } ) )
         {
             ImGui::TableNextColumn();

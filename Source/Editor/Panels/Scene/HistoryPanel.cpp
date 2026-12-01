@@ -75,8 +75,10 @@ namespace sw::editor
                 // 줄무늬 바탕은 두지 않는다(앱 화면 규칙 — 행은 간격으로 가른다).
                 if ( const EditorTableScope table = EditorWidgets::beginHeaderTable( "HistoryTable",
                                                                                      {
-                                                                                         { "Step", ImGuiTableColumnFlags_WidthFixed, 50.0f },
-                                                                                         { "Status", ImGuiTableColumnFlags_WidthFixed, 30.0f },
+                                                                                         EditorTableColumn::fixed( "Step", EditorWidth::px( EditorPx{ 50.0f }
+                                                                                            ) ),
+                                                                                         EditorTableColumn::fixed( "Status", EditorWidth::px( EditorPx{ 30.0f }
+                                                                                            ) ),
                                                                                          { "Action", ImGuiTableColumnFlags_WidthStretch }
                 },
                                                                                      ImGuiTableFlags_BordersInnerV | ImGuiTableFlags_ScrollY ) )

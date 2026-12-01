@@ -50,11 +50,15 @@ namespace sw::editor
             {
                 return EditorWidgets::beginHeaderTable( pID,
                                                         {
-                                                            { "Pin", ImGuiTableColumnFlags_WidthFixed, 30.0f },
-                                                            { "Name", ImGuiTableColumnFlags_WidthFixed, 180.0f },
-                                                            { "Type", ImGuiTableColumnFlags_WidthFixed, 60.0f },
+                                                            EditorTableColumn::fixed( "Pin", EditorWidth::px( EditorPx{ 30.0f }
+                                                               ) ),
+                                                            EditorTableColumn::fixed( "Name", EditorWidth::px( EditorPx{ 180.0f }
+                                                               ) ),
+                                                            EditorTableColumn::fixed( "Type", EditorWidth::px( EditorPx{ 60.0f }
+                                                               ) ),
                                                             { "Value", ImGuiTableColumnFlags_WidthStretch },
-                                                            { "Reset", ImGuiTableColumnFlags_WidthFixed, 50.0f }
+                                                            EditorTableColumn::fixed( "Reset", EditorWidth::px( EditorPx{ 50.0f }
+                                                               ) )
                 },
                                                         flags, EditorSize{ EditorWidth::inherit(), EditorHeight::measured( outerHeight ) } );
             }

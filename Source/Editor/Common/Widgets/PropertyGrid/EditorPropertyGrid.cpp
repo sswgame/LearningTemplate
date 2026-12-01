@@ -380,7 +380,8 @@ namespace sw::editor
         // 줄무늬 바탕은 두지 않는다(앱 화면 규칙 — 행은 간격으로 가른다)
         EditorTableScope table = bOpen ? EditorWidgets::beginTable( row._label.c_str(),
                                                                     {
-                                                                        { "Name", ImGuiTableColumnFlags_WidthFixed, 150.0f },
+                                                                        EditorTableColumn::fixed( "Name", EditorWidth::px( EditorPx{ 150.0f }
+                                                                           ) ),
                                                                         { "Value", ImGuiTableColumnFlags_WidthStretch }
         },
                                                                     ImGuiTableFlags_BordersInnerV | ImGuiTableFlags_Resizable )

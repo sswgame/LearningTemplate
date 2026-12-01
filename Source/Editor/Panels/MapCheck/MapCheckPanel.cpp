@@ -179,14 +179,12 @@ namespace sw::editor
         uint32 fixRowIndex = MathUtil::kMaxUInt32;                                                                                                                                       // 이번 그리기에 누른 고침 줄 — 그린 뒤에 적용한다(적용이 줄 목록을 바꾼다)
         {
             const EditorTableScope table = EditorWidgets::beginHeaderTable( "##mapcheck_rows",
-                                                                            {
-                                                                                {        "",   ImGuiTableColumnFlags_WidthFixed, 24.0f},
-                                                                                {  "Object", ImGuiTableColumnFlags_WidthStretch,  1.0f},
-                                                                                {    "Type", ImGuiTableColumnFlags_WidthStretch,  1.0f},
-                                                                                {"Property", ImGuiTableColumnFlags_WidthStretch,  0.8f},
-                                                                                { "Message", ImGuiTableColumnFlags_WidthStretch,  2.4f},
-                                                                                {     "Fix",   ImGuiTableColumnFlags_WidthFixed, 48.0f}
-            },
+                                                                            { EditorTableColumn::fixed( "", EditorWidth::px( EditorPx{ 24.0f } ) ),
+                                                                              EditorTableColumn::stretch( "Object", 1.0f ),
+                                                                              EditorTableColumn::stretch( "Type", 1.0f ),
+                                                                              EditorTableColumn::stretch( "Property", 0.8f ),
+                                                                              EditorTableColumn::stretch( "Message", 2.4f ),
+                                                                              EditorTableColumn::fixed( "Fix", EditorWidth::px( EditorPx{ 48.0f } ) ) },
                                                                             kTableFlags, EditorSize::fill() );
             if ( table.isOpen() == false )
                 return;

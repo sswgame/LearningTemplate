@@ -91,15 +91,36 @@ namespace sw::editor
 
     /**
      * @brief 머리 줄 있는 표의 열 하나입니다(`EditorWidgets::beginHeaderTable`). 이름만 주면(`{ "Name" }`) 폭은 표의 크기 정하기(`ImGuiTableFlags_Sizing*`)를 따른다.
-     * @details @p _width 는 늘어남 열이면 가중치, 고정 열이면 96 DPI 기준 폭이다. 고정 폭의 DPI 배율은 표가 곱한다(부르는 쪽마다 곱하면 빠뜨리는 곳이 생긴다).
+     * @details 폭은 `fixed`(`EditorWidth`)와 `stretch`(가중치)로만 정한다. 맨 float 하나가 가중치 · 96 DPI 폭 · 잰 화면 px 를 함께 뜻하면
+     *          부르는 곳마다 배율을 곱하거나 빠뜨린다. 가중치와 폭을 다른 칸에 두고 폭은 `EditorWidth` 로만 받는다(언리얼 `SHeaderRow::Column` 의 `FillWidth` · `FixedWidth` 자리).
      */
-    struct EditorTableColumn
+    struct SW_EDITOR_API EditorTableColumn
     {
-        const utf8* _pLabel        = nullptr;
-        int32       _flags         = 0;    ///< `ImGuiTableColumnFlags_` 값
-        float32     _width         = 0.0f; ///< 가중치 또는 96 DPI 기준 고정 폭. 0 이면 ImGui 기본
-        uint32      _userID        = 0;    ///< 정렬 명세(`TableGetSortSpecs`)가 돌려주는 열 id(`ColumnUserID`)
-        float32     _measuredWidth = 0.0f; ///< 글 · 단추 너비로 이미 화면 픽셀로 잰 고정 폭. 0 이 아니면 `_width` 대신 배율 없이 쓴다
+        const utf8* _pLabel;
+        int32       _flags;                                  ///< `ImGuiTableColumnFlags_` 값
+        EditorWidth _width         = EditorWidth::inherit(); ///< 고정 열의 폭. `inherit` 면 ImGui 기본(내용에 맞춤)
+        float32     _stretchWeight = 0.0f;                   ///< 늘어남 열의 가중치. 0 이면 ImGui 기본(1)
+        uint32      _userID        = 0;                      ///< 정렬 명세가 돌려주는 열 id
+
+        /** @brief 이름과 `ImGuiTableColumnFlags_` 값 @p flags 만 정한 열입니다. 폭은 표의 크기 정하기나 내용을 따른다. */
+        EditorTableColumn( const utf8* pLabel, int32 flags = 0 )
+            : _pLabel( pLabel )
+            , _flags( flags )
+        {
+        }
+
+        /** @brief 남은 폭을 가중치 @p weight 의 비율로 나눠 갖는 열입니다. @p flags 는 폭 밖의 `ImGuiTableColumnFlags_` 값입니다. */
+        static EditorTableColumn stretch( const utf8* pLabel, float32 weight, int32 flags = 0 );
+        /** @brief 폭 @p width 로 고정한 열입니다. @p flags 는 폭 밖의 `ImGuiTableColumnFlags_` 값입니다. */
+        static EditorTableColumn fixed( const utf8* pLabel, const EditorWidth& width, int32 flags = 0 );
+
+        /** @brief 정렬 명세(`TableGetSortSpecs`)가 돌려줄 열 id(`ColumnUserID`)를 @p userID 로 정한 열입니다. */
+        [[nodiscard]] EditorTableColumn withUserID( uint32 userID ) const
+        {
+            EditorTableColumn column{ *this };
+            column._userID = userID;
+            return column;
+        }
     };
 
     /**

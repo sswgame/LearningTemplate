@@ -25,13 +25,13 @@ namespace sw::editor
     {
         struct CatalogTableEditorInternal
         {
-            static constexpr float32 kColumnWidth            = 130.0f; ///< 96 DPI 기준입니다
-            static constexpr float32 kCurveKeyFieldColumns   = 16.0f;  ///< 곡선 키 줄의 칸 폭(글자 칸 수)
-            static constexpr float32 kChildColumnWidth       = 120.0f; ///< 수와 Children · Curves 단추
-            static constexpr float32 kChildActionColumnWidth = 210.0f; ///< 자식 창의 Up · Down · Reset · Remove 단추
-            static constexpr int32   kExtraColumnCount       = 2;      ///< 자식 수 · 행 동작
-            static constexpr int32   kMaxVisibleRows         = 12;     ///< 넘으면 테이블 안에서 세로로 스크롤한다
-            static constexpr float32 kCurveGraphLines        = 12.0f;  ///< 곡선 창 그래프의 높이(글자 줄 수 — 시퀀서 곡선 편집기와 같다)
+            static constexpr EditorPx kColumnWidth{ 130.0f };            ///< 96 DPI 기준입니다
+            static constexpr float32  kCurveKeyFieldColumns = 16.0f;     ///< 곡선 키 줄의 칸 폭(글자 칸 수)
+            static constexpr EditorPx kChildColumnWidth{ 120.0f };       ///< 수와 Children · Curves 단추
+            static constexpr EditorPx kChildActionColumnWidth{ 210.0f }; ///< 자식 창의 Up · Down · Reset · Remove 단추
+            static constexpr int32    kExtraColumnCount = 2;             ///< 자식 수 · 행 동작
+            static constexpr int32    kMaxVisibleRows   = 12;            ///< 넘으면 테이블 안에서 세로로 스크롤한다
+            static constexpr float32  kCurveGraphLines  = 12.0f;         ///< 곡선 창 그래프의 높이(글자 줄 수 — 시퀀서 곡선 편집기와 같다)
 
             /**
              * @brief 그룹 테이블의 바깥 높이입니다 — 행 수만큼(최대 `kMaxVisibleRows`)만 차지합니다.
@@ -143,12 +143,12 @@ namespace sw::editor
                                     EditorChrome::measureSmallButton( SW_LOCKEY( "EdLabel", "CreateVariant" ) ) + EditorChrome::measureSmallButton( SW_LOCKEY( "EditorCatalog", "Children" ) ) + spacing * 3.0f;
         vector<EditorTableColumn> listTableColumn;
         listTableColumn.reserve( group._listColumn.size() + static_cast<size_t>( CatalogTableEditorInternal::kExtraColumnCount ) );
-        listTableColumn.push_back( EditorTableColumn{ "##actions", ImGuiTableColumnFlags_WidthFixed, 0.0f, 0, actionWidth } );
+        listTableColumn.push_back( EditorTableColumn::fixed( "##actions", EditorWidth::measured( actionWidth ) ) );
         for ( const string& column : group._listColumn )
         {
-            listTableColumn.push_back( EditorTableColumn{ column.c_str(), ImGuiTableColumnFlags_WidthFixed, CatalogTableEditorInternal::kColumnWidth } );
+            listTableColumn.push_back( EditorTableColumn::fixed( column.c_str(), EditorWidth::px( CatalogTableEditorInternal::kColumnWidth ) ) );
         }
-        listTableColumn.push_back( EditorTableColumn{ "children", ImGuiTableColumnFlags_WidthFixed, CatalogTableEditorInternal::kChildColumnWidth } );
+        listTableColumn.push_back( EditorTableColumn::fixed( "children", EditorWidth::px( CatalogTableEditorInternal::kChildColumnWidth ) ) );
         if ( const EditorTableScope table = EditorWidgets::beginTable( "##CatalogRows", listTableColumn, kTableFlags, outerSize ) )
         {
             ImGui::TableSetupScrollFreeze( 1, 1 );
@@ -423,10 +423,10 @@ namespace sw::editor
             vector<EditorTableColumn> listTableColumn;
             listTableColumn.reserve( section._listColumn.size() + 1 );
             if ( bActions )
-                listTableColumn.push_back( EditorTableColumn{ "##actions", ImGuiTableColumnFlags_WidthFixed, CatalogTableEditorInternal::kChildActionColumnWidth } );
+                listTableColumn.push_back( EditorTableColumn::fixed( "##actions", EditorWidth::px( CatalogTableEditorInternal::kChildActionColumnWidth ) ) );
             for ( const string& column : section._listColumn )
             {
-                listTableColumn.push_back( EditorTableColumn{ column.c_str(), ImGuiTableColumnFlags_WidthFixed, CatalogTableEditorInternal::kColumnWidth } );
+                listTableColumn.push_back( EditorTableColumn::fixed( column.c_str(), EditorWidth::px( CatalogTableEditorInternal::kColumnWidth ) ) );
             }
             if ( const EditorTableScope table = EditorWidgets::beginTable( "##ChildRows", listTableColumn, kTableFlags, EditorSize{ EditorWidth::inherit(), EditorHeight::measured( CatalogTableEditorInternal::computeOuterHeight( section._listNode.size() ) ) } ) )
             {

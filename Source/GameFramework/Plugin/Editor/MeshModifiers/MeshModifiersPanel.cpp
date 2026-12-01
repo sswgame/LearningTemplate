@@ -954,7 +954,7 @@ namespace sw::editor
         {
             const utf8* pColumnName = bHasColumns ? def._pColumn[column]._pName : Internal::getGenericColumnName( column );
             const bool  bWide       = bHasColumns && def._pColumn[column]._kind == MeshModifierListColumnKind::Vector3;
-            listTableColumn.push_back( EditorTableColumn{ pColumnName != nullptr ? pColumnName : "", ImGuiTableColumnFlags_WidthStretch, bWide ? 3.0f : 1.0f } );
+            listTableColumn.push_back( EditorTableColumn::stretch( pColumnName != nullptr ? pColumnName : "", bWide ? 3.0f : 1.0f ) );
         }
         listTableColumn.push_back( EditorTableColumn{ "##Actions", ImGuiTableColumnFlags_WidthFixed } );
         if ( rowCount > 0 )

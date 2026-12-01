@@ -52,6 +52,9 @@ namespace sw::editor
             static constexpr float32 kNameFieldColumns    = 28.0f;
             static constexpr float32 kPatternFieldColumns = 21.0f;
             static constexpr float32 kReplayFileColumns   = 37.0f;
+            /** @brief 레이어 표의 Active · Priority 열과 Stack Status 열 폭입니다. */
+            static constexpr EditorPx kLayerFlagColumnWidth{ 60.0f };
+            static constexpr EditorPx kLayerStatusColumnWidth{ 110.0f };
 
             /** @brief 마우스 버튼 상태 문구의 색입니다. 눌림과 뗌에 따라 다릅니다. */
             static constexpr Color kButtonDownText{ 0.2f, 1.0f, 0.2f, 1.0f };
@@ -463,13 +466,14 @@ namespace sw::editor
 
         if ( const EditorTreeNodeScope section = EditorWidgets::drawTreeNode( { EditorTreeNodeShape::Header, SW_LOCKEY( "EdSection", "InputLayers" ) } ) )
         {
-            static constexpr EditorTableColumn kArrLayerColumn[] = {
-                { "Layer Name", ImGuiTableColumnFlags_WidthStretch },
-                { "Active", ImGuiTableColumnFlags_WidthFixed, 60.0f },
-                { "Priority", ImGuiTableColumnFlags_WidthFixed, 60.0f },
-                { "Stack Status", ImGuiTableColumnFlags_WidthFixed, 110.0f },
-            };
-            if ( const EditorTableScope table = EditorWidgets::beginHeaderTable( "LayerTable", kArrLayerColumn, ImGuiTableFlags_Borders | ImGuiTableFlags_RowBg, EditorSize::inherit() ) )
+            if ( const EditorTableScope table = EditorWidgets::beginHeaderTable( "LayerTable",
+                                                                                 {
+                                                                                     { "Layer Name", ImGuiTableColumnFlags_WidthStretch },
+                                                                                     EditorTableColumn::fixed( "Active", EditorWidth::px( InputMapPanelInternal::kLayerFlagColumnWidth ) ),
+                                                                                     EditorTableColumn::fixed( "Priority", EditorWidth::px( InputMapPanelInternal::kLayerFlagColumnWidth ) ),
+                                                                                     EditorTableColumn::fixed( "Stack Status", EditorWidth::px( InputMapPanelInternal::kLayerStatusColumnWidth ) ),
+            },
+                                                                                 ImGuiTableFlags_Borders | ImGuiTableFlags_RowBg ) )
             {
                 for ( const hashed_string& layerName : listLayer )
                 {

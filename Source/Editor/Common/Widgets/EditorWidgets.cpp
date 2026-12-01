@@ -262,17 +262,15 @@ namespace sw::editor
                 return ImGui::IsItemHovered( ImGuiHoveredFlags_AllowWhenDisabled | ImGuiHoveredFlags_DelayShort );
             }
 
-            /** @brief 표를 열고 열 목록대로 열을 세웁니다. 고정 폭 열에는 DPI 배율을 곱한다. 열렸으면 true 입니다. */
+            /** @brief 표를 열고 열 목록대로 열을 세웁니다. 늘어남 열은 가중치를, 고정 열은 화면 px 폭을 넘긴다. 열렸으면 true 입니다. */
             static bool openTable( const utf8* pID, span<const EditorTableColumn> listColumn, int32 flags, const ImVec2& outerSize )
             {
                 if ( ImGui::BeginTable( pID, static_cast<int32>( listColumn.size() ), static_cast<ImGuiTableFlags>( flags ), outerSize ) == false )
                     return false;
-                const float32 dpiScale = EditorThemeUtil::getDPIScale();
                 for ( const EditorTableColumn& column : listColumn )
                 {
-                    const bool    bFixed = ( column._flags & ImGuiTableColumnFlags_WidthFixed ) != 0;
-                    const float32 width  = column._measuredWidth > 0.0f ? column._measuredWidth : ( bFixed ? column._width * dpiScale : column._width );
-                    ImGui::TableSetupColumn( column._pLabel, static_cast<ImGuiTableColumnFlags>( column._flags ), width, static_cast<ImGuiID>( column._userID ) );
+                    const float32 widthOrWeight = column._stretchWeight > 0.0f ? column._stretchWeight : column._width.toImGui();
+                    ImGui::TableSetupColumn( column._pLabel, static_cast<ImGuiTableColumnFlags>( column._flags ), widthOrWeight, static_cast<ImGuiID>( column._userID ) );
                 }
                 return true;
             }
@@ -768,6 +766,20 @@ namespace sw::editor
     {
         if ( _bOpen != 0 )
             ImGui::EndTable();
+    }
+
+    EditorTableColumn EditorTableColumn::stretch( const utf8* pLabel, float32 weight, int32 flags )
+    {
+        EditorTableColumn column{ pLabel, flags | ImGuiTableColumnFlags_WidthStretch };
+        column._stretchWeight = weight;
+        return column;
+    }
+
+    EditorTableColumn EditorTableColumn::fixed( const utf8* pLabel, const EditorWidth& width, int32 flags )
+    {
+        EditorTableColumn column{ pLabel, flags | ImGuiTableColumnFlags_WidthFixed };
+        column._width = width;
+        return column;
     }
 
     EditorTableScope EditorWidgets::beginHeaderTable( const utf8* pID, std::initializer_list<EditorTableColumn> listColumn, int32 flags )

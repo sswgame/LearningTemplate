@@ -197,11 +197,9 @@ namespace sw::editor
             return;
         constexpr ImGuiTableFlags kFlags = ImGuiTableFlags_SizingStretchProp | ImGuiTableFlags_NoSavedSettings;
         const EditorTableScope    table  = EditorWidgets::beginTable( "##memoryTagBars",
-                                                                      {
-                                                                      {  "Tag", ImGuiTableColumnFlags_WidthStretch, MemoryPanelInternal::kValueWeight},
-                                                                      {"Share", ImGuiTableColumnFlags_WidthStretch,   MemoryPanelInternal::kBarWeight},
-                                                                      { "Live", ImGuiTableColumnFlags_WidthStretch, MemoryPanelInternal::kValueWeight}
-        },
+                                                                      { EditorTableColumn::stretch( "Tag", MemoryPanelInternal::kValueWeight ),
+                                                                        EditorTableColumn::stretch( "Share", MemoryPanelInternal::kBarWeight ),
+                                                                        EditorTableColumn::stretch( "Live", MemoryPanelInternal::kValueWeight ) },
                                                                       kFlags );
         if ( table.isOpen() == false )
             return;
@@ -231,14 +229,12 @@ namespace sw::editor
         }
         constexpr ImGuiTableFlags kFlags = ImGuiTableFlags_SizingStretchProp | ImGuiTableFlags_BordersInnerH | ImGuiTableFlags_NoSavedSettings;
         const EditorTableScope    table  = EditorWidgets::beginHeaderTable( "##memoryHeaps",
-                                                                            {
-                                                                            {              "Heap", ImGuiTableColumnFlags_WidthStretch, MemoryPanelInternal::kNameColumnWeight},
-                                                                            {         "Allocated", ImGuiTableColumnFlags_WidthStretch,      MemoryPanelInternal::kValueWeight},
-                                                                            {          "Reserved", ImGuiTableColumnFlags_WidthStretch,      MemoryPanelInternal::kValueWeight},
-                                                                            {            "Budget", ImGuiTableColumnFlags_WidthStretch,      MemoryPanelInternal::kValueWeight},
-                                                                            {"Largest free range", ImGuiTableColumnFlags_WidthStretch,      MemoryPanelInternal::kValueWeight},
-                                                                            {     "Fragmentation", ImGuiTableColumnFlags_WidthStretch,      MemoryPanelInternal::kValueWeight}
-        },
+                                                                            { EditorTableColumn::stretch( "Heap", MemoryPanelInternal::kNameColumnWeight ),
+                                                                              EditorTableColumn::stretch( "Allocated", MemoryPanelInternal::kValueWeight ),
+                                                                              EditorTableColumn::stretch( "Reserved", MemoryPanelInternal::kValueWeight ),
+                                                                              EditorTableColumn::stretch( "Budget", MemoryPanelInternal::kValueWeight ),
+                                                                              EditorTableColumn::stretch( "Largest free range", MemoryPanelInternal::kValueWeight ),
+                                                                              EditorTableColumn::stretch( "Fragmentation", MemoryPanelInternal::kValueWeight ) },
                                                                             kFlags );
         if ( table.isOpen() == false )
             return;
@@ -344,7 +340,7 @@ namespace sw::editor
             if ( column == _viewState._sortColumn )
                 flags |= ImGuiTableColumnFlags_DefaultSort;
             // 이름 칸(첫 칸)이 가장 넓다 — 경로 · 콜스택 글이 잘리지 않게.
-            listTableColumn.push_back( EditorTableColumn{ listColumn[column]._name.c_str(), flags, column == 0 ? MemoryPanelInternal::kNameColumnWeight : MemoryPanelInternal::kValueWeight, column } );
+            listTableColumn.push_back( EditorTableColumn::stretch( listColumn[column]._name.c_str(), column == 0 ? MemoryPanelInternal::kNameColumnWeight : MemoryPanelInternal::kValueWeight, flags ).withUserID( column ) );
         }
         const EditorTableScope table = EditorWidgets::beginHeaderTable( "##memoryTable", listTableColumn, kFlags, EditorSize::fill() );
         if ( table.isOpen() == false )

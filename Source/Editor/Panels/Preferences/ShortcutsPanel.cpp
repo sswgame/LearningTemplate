@@ -99,12 +99,10 @@ namespace sw::editor
         const float32 actionsWidth = EditorChrome::measureSmallButton( SW_LOCKEY( "EdText", "Set" ) ) + ImGui::GetStyle().ItemSpacing.x +
                                      EditorChrome::measureSmallButton( SW_LOCKEY( "EdVerb", "Reset" ) );
         const EditorTableScope table = EditorWidgets::beginHeaderTable( "##Shortcuts",
-                                                                        {
-                                                                            { "Command", ImGuiTableColumnFlags_WidthStretch, 2.0f },
-                                                                            { "Category", ImGuiTableColumnFlags_WidthStretch, 1.0f },
-                                                                            { "Shortcut", ImGuiTableColumnFlags_WidthStretch, 1.5f },
-                                                                            { "##Actions", ImGuiTableColumnFlags_WidthFixed, 0.0f, 0, actionsWidth }
-        },
+                                                                        { EditorTableColumn::stretch( "Command", 2.0f ),
+                                                                          EditorTableColumn::stretch( "Category", 1.0f ),
+                                                                          EditorTableColumn::stretch( "Shortcut", 1.5f ),
+                                                                          EditorTableColumn::fixed( "##Actions", EditorWidth::measured( actionsWidth ) ) },
                                                                         ImGuiTableFlags_RowBg | ImGuiTableFlags_Borders | ImGuiTableFlags_ScrollY );
         if ( table.isOpen() == false )
             return;

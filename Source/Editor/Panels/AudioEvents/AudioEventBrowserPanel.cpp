@@ -403,7 +403,8 @@ namespace sw::editor
         AudioEventEditModel::makeEventFieldRows( eventDesc, attenuation, _listFieldRow );
         if ( const EditorTableScope table = EditorWidgets::beginTable( "##AudioEventParams",
                                                                        {
-                                                                           { SW_LOCKEY( "EditorAudioEvents", "ColumnField" ), ImGuiTableColumnFlags_WidthFixed, 140.0f },
+                                                                           EditorTableColumn::fixed( SW_LOCKEY( "EditorAudioEvents", "ColumnField" ), EditorWidth::px( EditorPx{ 140.0f }
+                                                                                 ) ),
                                                                            { SW_LOCKEY( "EditorAudioEvents", "ColumnValue" ), ImGuiTableColumnFlags_WidthStretch }
         },
                                                                        ImGuiTableFlags_RowBg | ImGuiTableFlags_BordersInnerV ) )

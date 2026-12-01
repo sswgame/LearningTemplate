@@ -147,13 +147,16 @@ namespace sw::editor
 
         // 맨 아래 상태 줄 자리를 남긴다. 처음 정렬은 파일 순서다(SortTristate — 없으면 첫 칸으로 정렬된 채 시작한다).
         constexpr ImGuiTableFlags kTableFlags = ImGuiTableFlags_RowBg | ImGuiTableFlags_Borders | ImGuiTableFlags_ScrollY | ImGuiTableFlags_Sortable | ImGuiTableFlags_SortTristate;
+        // 정렬 명세가 돌려줄 열 id 가 곧 정렬 기준이다
+        const auto sortColumn = []( const utf8* pLabel, ParkRideSortColumn column )
+        { return EditorTableColumn{ pLabel }.withUserID( static_cast<uint32>( column ) ); };
         if ( const EditorTableScope table = EditorWidgets::beginHeaderTable( "##ParkRides",
                                                                              {
-                                                                                 { SW_LOCKEY( "EdPluginParkLayout", "ColumnRide" ), ImGuiTableColumnFlags_None, 0.0f, static_cast<uint32>( ParkRideSortColumn::Name ) },
-                                                                                 { SW_LOCKEY( "EdPluginParkLayout", "ColumnCost" ), ImGuiTableColumnFlags_None, 0.0f, static_cast<uint32>( ParkRideSortColumn::BuildCost ) },
-                                                                                 { SW_LOCKEY( "EdPluginParkLayout", "ColumnCapacity" ), ImGuiTableColumnFlags_None, 0.0f, static_cast<uint32>( ParkRideSortColumn::Capacity ) },
-                                                                                 { SW_LOCKEY( "EdPluginParkLayout", "ColumnTime" ), ImGuiTableColumnFlags_None, 0.0f, static_cast<uint32>( ParkRideSortColumn::Time ) },
-                                                                                 { SW_LOCKEY( "EdPluginParkLayout", "ColumnPrice" ), ImGuiTableColumnFlags_None, 0.0f, static_cast<uint32>( ParkRideSortColumn::Price ) },
+                                                                                 sortColumn( SW_LOCKEY( "EdPluginParkLayout", "ColumnRide" ), ParkRideSortColumn::Name ),
+                                                                                 sortColumn( SW_LOCKEY( "EdPluginParkLayout", "ColumnCost" ), ParkRideSortColumn::BuildCost ),
+                                                                                 sortColumn( SW_LOCKEY( "EdPluginParkLayout", "ColumnCapacity" ), ParkRideSortColumn::Capacity ),
+                                                                                 sortColumn( SW_LOCKEY( "EdPluginParkLayout", "ColumnTime" ), ParkRideSortColumn::Time ),
+                                                                                 sortColumn( SW_LOCKEY( "EdPluginParkLayout", "ColumnPrice" ), ParkRideSortColumn::Price ),
                                                                                  { SW_LOCKEY( "EdPluginParkLayout", "ColumnCheck" ), ImGuiTableColumnFlags_NoSort }
         },
                                                                              kTableFlags, EditorSize{ EditorWidth::inherit(), EditorHeight::fillLeaving( ImGui::GetFrameHeightWithSpacing() ) } ) )

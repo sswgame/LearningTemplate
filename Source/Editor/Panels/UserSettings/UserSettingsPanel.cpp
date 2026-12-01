@@ -91,7 +91,8 @@ namespace sw::editor
             _selectedCategory.select( static_cast<int32>( categoryIndex ) );
             userSettings.collectSettings( category._id, listDef );
             if ( const EditorTableScope table = EditorWidgets::beginTable( "##UserSettingsTable", {
-                                                                                                      { "Setting", ImGuiTableColumnFlags_WidthFixed, 240.0f },
+                                                                                                      EditorTableColumn::fixed( "Setting", EditorWidth::px( EditorPx{ 240.0f }
+                                                                                                         ) ),
                                                                                                       { "Value", ImGuiTableColumnFlags_WidthStretch }
             },
                                                                            ImGuiTableFlags_RowBg | ImGuiTableFlags_ScrollY ) )

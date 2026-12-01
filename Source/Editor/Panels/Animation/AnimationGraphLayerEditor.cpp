@@ -390,10 +390,10 @@ namespace sw::editor
             size_t                  removeIndex = inoutMask._listEntry.size();
             if ( const EditorTableScope table = EditorWidgets::beginHeaderTable( "##maskEntries",
                                                                                  {
-                                                                                     { "Bone", ImGuiTableColumnFlags_WidthStretch, 3.0f },
-                                                                                     { "Weight", ImGuiTableColumnFlags_WidthStretch, 2.0f },
-                                                                                     { "Children", ImGuiTableColumnFlags_WidthFixed },
-                                                                                     { "##remove", ImGuiTableColumnFlags_WidthFixed }
+                                                                                     EditorTableColumn::stretch( "Bone", 3.0f ),
+                                                                                     EditorTableColumn::stretch( "Weight", 2.0f ),
+                                                                                     {"Children", ImGuiTableColumnFlags_WidthFixed},
+                                                                                     {"##remove", ImGuiTableColumnFlags_WidthFixed}
             },
                                                                                  ImGuiTableFlags_SizingStretchProp | ImGuiTableFlags_RowBg ) )
             {
