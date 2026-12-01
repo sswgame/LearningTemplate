@@ -26,14 +26,6 @@ namespace sw
 {
     class Blackboard;
 
-    /** @brief 노드가 반환하는 상태입니다. */
-    enum class BehaviorStatus : uint8
-    {
-        Success = 0,
-        Failure,
-        Running
-    };
-
     /** @brief 노드 종류입니다. 이름이 데이터 파일의 노드 원소 이름이다(`BehaviorTreeXML`). */
     ENUM()
     enum class BehaviorNodeKind : uint8
@@ -76,7 +68,7 @@ namespace sw
      * @brief 코드로 짓는 트리의 작업과 조건 함수입니다. 작업은 끝날 때까지 `Running` 을 반환하고, 중단되면 `_bAborted` 로 한 번 더 불려 뒷정리합니다.
      * @details 데이터 트리의 잎은 공통 조건 · 동작(`GameActionCall` · `ConditionExpr`)를 쓴다. 이 함수 형식은 코드로 트리를 짓는 쪽(언리얼 C++ `UBTTask`)을 위해 남긴다 — 이름이 필요 없다.
      */
-    using BehaviorTaskFunction = BehaviorStatus ( * )( BehaviorContext& context );
+    using BehaviorTaskFunction = ActionResult ( * )( BehaviorContext& context );
 
     /** @brief 작업 함수가 받는 인자입니다. */
     struct BehaviorContext
@@ -210,7 +202,7 @@ namespace sw
          */
         void setSlotTree( const hashed_string& slot, const BehaviorTree* pTree );
         /** @brief 한 틱 돌리고 루트의 상태를 반환합니다. */
-        BehaviorStatus tick( Blackboard& blackboard, void* pOwner, float32 deltaTime );
+        ActionResult tick( Blackboard& blackboard, void* pOwner, float32 deltaTime );
         /** @brief 도는 작업을 모두 중단하고 처음 상태로 돌립니다. */
         void reset();
         /** @brief 월드 원점이 옮겨졌습니다 — 이동 노드가 요청해 둔 목적지를 @p delta 만큼 옮깁니다(블랙보드와 함께 옮겨야 다시 길을 잡지 않는다). */
@@ -228,24 +220,24 @@ namespace sw
 
     private:
         /** @brief 노드 하나를 한 틱 돌립니다. 노드 종류마다 짧은 분기이고, 자식을 여럿 도는 합성 노드는 아래 함수로 나눴습니다. */
-        BehaviorStatus tickNode( int32 index );
+        ActionResult tickNode( int32 index );
         /** @brief 시퀀스 한 틱입니다. @p inoutCursor 번째 자식부터 성공하는 동안 다음 자식으로 갑니다. */
-        BehaviorStatus tickSequence( const BehaviorNode& node, int32& inoutCursor );
+        ActionResult tickSequence( const BehaviorNode& node, int32& inoutCursor );
         /**
          * @brief 셀렉터 한 틱입니다. 실패하지 않은 첫 자식의 상태를 돌려줍니다.
          * @details 반응형이면 매 틱 앞 자식부터 봅니다. 앞 자식이 실패하지 않으면 돌던 뒤 자식을 중단하고 그쪽으로 커서를 옮깁니다.
          */
-        BehaviorStatus tickSelector( const BehaviorNode& node, int32& inoutCursor );
+        ActionResult tickSelector( const BehaviorNode& node, int32& inoutCursor );
         /** @brief @p node 의 @p order 번째 자식 노드 번호입니다. 자식이 모자라면 비어 있습니다. */
         optional<int32> findChild( const BehaviorNode& node, int32 order ) const;
         /** @brief 작업 잎 하나를 부릅니다(코드 함수 또는 등록된 동작). */
-        BehaviorStatus runAction( const BehaviorNode& node, int32 index, bool bJustStarted );
+        ActionResult runAction( const BehaviorNode& node, int32 index, bool bJustStarted );
         /** @brief 작업 함수 @p function 을 노드 @p index 의 문맥으로 부릅니다. 부를 때마다 문맥을 새로 채운다(노드 번호 · 시작 · 중단). */
-        BehaviorStatus invokeTask( BehaviorTaskFunction function, int32 index, bool bJustStarted, bool bAborted );
+        ActionResult invokeTask( BehaviorTaskFunction function, int32 index, bool bJustStarted, bool bAborted );
         /** @brief 슬롯 @p slot 의 러너입니다. 비어 있으면 nullptr 입니다. */
         BehaviorTreeRunner* findSlotRunner( const hashed_string& slot );
         /** @brief 이동 노드 한 틱입니다(목적지를 요청하거나 다시 요청하고, 이동 인터페이스의 상태를 노드 상태로 옮긴다). */
-        BehaviorStatus tickMoveTo( int32 index, bool bFirst );
+        ActionResult tickMoveTo( int32 index, bool bFirst );
         /** @brief 이동 노드 @p index 의 요청이 마지막 요청일 때만 이동을 멈춥니다. 반응 셀렉터는 앞 가지가 새 이동을 낸 뒤에 옛 가지를 중단한다. */
         void stopOwnMove( int32 index );
         /** @brief 노드를 끝난 상태로 돌립니다. 커서, 타이머, 횟수를 비우되 쿨다운은 남깁니다. */

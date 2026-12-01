@@ -555,10 +555,10 @@ namespace sw::editor
         return editor::getSubsystem<InspectorComponentSubsystem>().getInspectorsForType( *pType );
     }
 
-    SceneEditRequestResult InspectorViewModel::addComponent( const hashed_string& typeName )
+    bool InspectorViewModel::addComponent( const hashed_string& typeName )
     {
         if ( PropertyGridViewModel::findSceneObject( _shownScope, _shownObjectID ) == nullptr )
-            return SceneEditRequestResult::Rejected;
+            return false;
         // 더하기는 게임 스레드가 한다 — 여기서는 요청만 남긴다. 더하지 못한 이유는 그때 명령이 알린다.
         const EditorPropertyGridScope scope    = _shownScope;
         const uint64                  objectID = _shownObjectID;
@@ -568,6 +568,6 @@ namespace sw::editor
             if ( pObj != nullptr )
                 (void)EditorSceneCommands::addComponent( transaction, pObj, typeName );
         } );
-        return SceneEditRequestResult::Requested;
+        return true;
     }
 } // namespace sw::editor

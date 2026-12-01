@@ -15,32 +15,32 @@
 	<Variable name="gv_playgroundAutoPlay" value="0"/>
 	<!-- 1인칭 카메라가 첫 틱에 잠금을 켠다 — 전경이면 바로 잡는다 -->
 	<WaitUntil watch="Input.MouseLockActive" equals="1" timeoutFrames="30"/>
-	<ExpectCursorClip state="Locked"/>
+	<ExpectCursorClip locked="true"/>
 	<!-- 포커스 잃음(알트탭과 같은 메시지) → 풀린다 -->
 	<PostWindowMessage message="ActivateInactive"/>
 	<PostWindowMessage message="KillFocus"/>
 	<WaitUntil watch="Input.WindowFocused" equals="0" timeoutFrames="30"/>
 	<WaitUntil watch="Input.MouseLockActive" equals="0" timeoutFrames="30"/>
-	<ExpectCursorClip state="Free"/>
+	<ExpectCursorClip locked="false"/>
 	<!-- 다시 활성화만으로는 잡지 않는다(제목 표시줄 X 를 누를 수 있게) — 포커스 메시지가 처리된 뒤에도 풀린 채다 -->
 	<PostWindowMessage message="ActivateActive"/>
 	<PostWindowMessage message="SetFocus"/>
 	<WaitUntil watch="Input.WindowFocused" equals="1" timeoutFrames="30"/>
 	<Expect watch="Input.MouseLockActive" equals="0"/>
-	<ExpectCursorClip state="Free"/>
+	<ExpectCursorClip locked="false"/>
 	<!-- 클라이언트 클릭이 다시 잡는다 -->
 	<PostWindowMessage message="LeftButtonDownClient"/>
 	<PostWindowMessage message="LeftButtonUpClient"/>
 	<WaitUntil watch="Input.MouseLockActive" equals="1" timeoutFrames="30"/>
-	<ExpectCursorClip state="Locked"/>
+	<ExpectCursorClip locked="true"/>
 	<!-- Esc(가상 키보드 — 입력 층)가 푼다 -->
 	<Tap slot="Key.Escape" hold="1"/>
 	<WaitUntil watch="Input.MouseLockActive" equals="0" timeoutFrames="30"/>
-	<ExpectCursorClip state="Free"/>
+	<ExpectCursorClip locked="false"/>
 	<!-- Esc 다시 → 잠근다 -->
 	<Tap slot="Key.Escape" hold="1"/>
 	<WaitUntil watch="Input.MouseLockActive" equals="1" timeoutFrames="30"/>
-	<ExpectCursorClip state="Locked"/>
+	<ExpectCursorClip locked="true"/>
 	<!-- 창의 X 와 같은 WM_CLOSE → 10 초 안에 종료 코드 0 -->
 	<PostWindowMessage message="Close"/>
 	<ExpectExitWithin withinSeconds="10"/>

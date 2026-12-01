@@ -191,7 +191,7 @@ namespace
     void pushBlockingFrame( MinigameStack& stack, SaveLock& saveLock, string_view name, string_view scenePath )
     {
         MinigameDefinition definition = makeMinigame( name, MinigameEntry::SceneSwitch );
-        definition._savePolicy        = MinigameSavePolicy::Blocked;
+        definition._bSaveAllowed      = false;
         stack.push( MinigameFrame{ std::move( definition ), makeSuspendedScene( scenePath, false ) } );
         stack.findTop()->updateSaveBlock( saveLock );
     }
@@ -234,13 +234,13 @@ SW_TEST_CASE( MinigameTest, MatchSettingsComeTogether )
 
     MinigameDefinition match;
     SW_REQUIRE_TRUE( MinigameDefinition::loadFromDetachedText(
-        R"(<Minigame name="match" map="testproject/minigame/arena.scene.xml" entry="SceneSwitch" save="Blocked" matchMode="solo" matchBoard="kills" matchScore="kills"/>)", "match.minigame.xml", match ) );
+        R"(<Minigame name="match" map="testproject/minigame/arena.scene.xml" entry="SceneSwitch" saveAllowed="false" matchMode="solo" matchBoard="kills" matchScore="kills"/>)", "match.minigame.xml", match ) );
     SW_EXPECT_TRUE( match.isMatch() );
     SW_EXPECT_TRUE( match.validate( features, "match.minigame.xml" ) );
 
     SW_EXPECT_LOG( "MinigameDefinition.MatchIncomplete" );
     MinigameDefinition partial;
-    SW_REQUIRE_TRUE( MinigameDefinition::loadFromDetachedText( R"(<Minigame name="match" map="testproject/minigame/arena.scene.xml" entry="SceneSwitch" save="Blocked" matchMode="solo"/>)", "match.minigame.xml", partial ) );
+    SW_REQUIRE_TRUE( MinigameDefinition::loadFromDetachedText( R"(<Minigame name="match" map="testproject/minigame/arena.scene.xml" entry="SceneSwitch" saveAllowed="false" matchMode="solo"/>)", "match.minigame.xml", partial ) );
     SW_EXPECT_FALSE( partial.validate( features, "match.minigame.xml" ) );
 }
 

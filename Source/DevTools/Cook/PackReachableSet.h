@@ -40,13 +40,6 @@ namespace sw
 
 namespace sw
 {
-    /** @brief 이 쿠킹이 자동화 콘텐츠(시나리오 — `PackAlwaysCookRule::_bAutomationOnly`)를 담는가입니다. 쿠킹하는 구성에 실행기(`IAutomationRuntime`)가 있는지로 정한다. */
-    enum class PackAutomationContent : uint8
-    {
-        Excluded, ///< 실행기가 없는 구성(Shipping · 전용 서버) — 시나리오를 담지 않는다
-        Included, ///< 실행기가 있는 구성 — 시나리오를 뿌리로 담는다
-    };
-
     /** @brief 고르기가 글 에셋을 읽는 입구입니다. */
     class IPackReachSource
     {
@@ -59,12 +52,12 @@ namespace sw
     /** @struct PackReachFiles @brief 고르기의 파일 목록입니다. id 는 모두 정규화한 에셋 id(`PathText::normalizePath`)다. */
     struct PackReachFiles
     {
-        unordered_set<string> _setPackable;                                   ///< 담을 수 있는 파일(굽는 도메인의 파일 중 제외 규칙을 지난 것)
-        unordered_set<string> _setExisting;                                   ///< 있는 모든 파일(제외 규칙이 뺀 것 포함) — 빠진 참조와 뺀 원본을 가른다
-        vector<string>        _listGameDomain;                                ///< 굽는 게임 팩 도메인(`game/playground`) — 그 게임 설정이 필수 데이터 뿌리를 더한다
-        PackAutomationContent _automation{ PackAutomationContent::Excluded }; ///< 자동화 전용 묶음을 뿌리로 쓰는가
-        vector<string>        _listCodeRoot;                                  ///< 코드가 상수로 읽는 에셋(`AssetCookRoot` — 쿠커가 채운다). 어디에도 없으면 빠진 참조와 같은 오류다
-        vector<string>        _listConfigRoot;                                ///< 배포 엔진 설정 층이 읽는 에셋(`collectConfigRoots`). 어디에도 없으면 빠진 참조와 같은 오류다
+        unordered_set<string> _setPackable;                 ///< 담을 수 있는 파일(굽는 도메인의 파일 중 제외 규칙을 지난 것)
+        unordered_set<string> _setExisting;                 ///< 있는 모든 파일(제외 규칙이 뺀 것 포함) — 빠진 참조와 뺀 원본을 가른다
+        vector<string>        _listGameDomain;              ///< 굽는 게임 팩 도메인(`game/playground`) — 그 게임 설정이 필수 데이터 뿌리를 더한다
+        bool                  _bIncludeAutomation{ false }; ///< 자동화 전용 묶음(`PackAlwaysCookRule::_bAutomationOnly`)을 뿌리로 쓰는가. 실행기(`IAutomationRuntime`)가 있는 구성만 참이다(Shipping · 전용 서버는 거짓)
+        vector<string>        _listCodeRoot;                ///< 코드가 상수로 읽는 에셋(`AssetCookRoot` — 쿠커가 채운다). 어디에도 없으면 빠진 참조와 같은 오류다
+        vector<string>        _listConfigRoot;              ///< 배포 엔진 설정 층이 읽는 에셋(`collectConfigRoots`). 어디에도 없으면 빠진 참조와 같은 오류다
         /**
          * @brief 굽는 게임마다의 덮어쓰기 층 뿌리 폴더(`PackEngineSettings::_listAssetLayer` — 정규화, 아래 층이 먼저. 쿠커가 채운다).
          * @details 층 파일은 아무도 경로로 가리키지 않는다(런타임이 원본을 읽을 때 `<층 뿌리>/<원본 id>` 를 찾는다). 그래서 뿌리 아래 전부가 고르기의 뿌리다. 없는 폴더는 빠진 참조와 같은 오류다.

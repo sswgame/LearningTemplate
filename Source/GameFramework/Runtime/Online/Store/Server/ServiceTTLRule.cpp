@@ -139,7 +139,7 @@ namespace sw
             if ( read != ServiceStoreResult::Ok && read != ServiceStoreResult::NotFound && read != ServiceStoreResult::Corrupt )
                 return read;
             const bool bKnown = read == ServiceStoreResult::Ok; // 깨진 진행(표가 오류 로그를 남긴다)은 처음부터 다시 훑는다 — 겹쳐 넣어도 같은 줄이다
-            if ( bKnown && progress._version >= *rule._backfillVersion && progress._state == ServiceTTLBackfillState::Done )
+            if ( bKnown && progress._version >= *rule._backfillVersion && progress._bDone )
                 return ServiceStoreResult::Ok; // 이 판은 끝났다
             if ( bKnown == false || progress._version < *rule._backfillVersion )
             {
@@ -175,7 +175,7 @@ namespace sw
             if ( bPassEnded == false )
                 progress._cursor = listRecord.back()._key;
             else if ( progress._passStart >= progress._activated + rule._backfillRollout )
-                progress._state = ServiceTTLBackfillState::Done; // 배포 창이 지난 뒤 시작한 바퀴다 - 옛 판 서버가 쓴 레코드까지 주웠다
+                progress._bDone = true; // 배포 창이 지난 뒤 시작한 바퀴다 - 옛 판 서버가 쓴 레코드까지 주웠다
             else
             {
                 progress._cursor.clear(); // 창 안에 끝난 바퀴다. 아직 옛 판으로 쓰는 서버가 있을 수 있어 처음부터 다시 돈다

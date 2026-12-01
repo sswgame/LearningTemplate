@@ -79,10 +79,10 @@ namespace sw
         }
         // 매치형 칸은 한 벌이다 — 배정만 있고 결과를 낼 곳이 없거나, 결과만 있고 배정이 없는 정의는 어느 쪽도 돌지 않는다. 매치는 서버의 판이라 세이브로 되살리지 않는다.
         const bool bMatchAny = isMatch() || _matchBoard.empty() == false || _matchScore.empty() == false;
-        const bool bMatchAll = isMatch() && _matchBoard.empty() == false && _matchScore.empty() == false && _entry == MinigameEntry::SceneSwitch && _savePolicy == MinigameSavePolicy::Blocked;
+        const bool bMatchAll = isMatch() && _matchBoard.empty() == false && _matchScore.empty() == false && _entry == MinigameEntry::SceneSwitch && _bSaveAllowed == false;
         if ( bMatchAny && bMatchAll == false )
         {
-            SW_LOG_ERROR_ID( "MinigameDefinition.MatchIncomplete", "%#: a match minigame needs matchMode, matchBoard and matchScore together, entry=\"SceneSwitch\" and save=\"Blocked\"", sourceName );
+            SW_LOG_ERROR_ID( "MinigameDefinition.MatchIncomplete", "%#: a match minigame needs matchMode, matchBoard and matchScore together, entry=\"SceneSwitch\" and saveAllowed=\"false\"", sourceName );
             bValid = false;
         }
         if ( _map.isSet() == false || AssetIO::hasAsset( AssetID{ _map.get() } ) == false )

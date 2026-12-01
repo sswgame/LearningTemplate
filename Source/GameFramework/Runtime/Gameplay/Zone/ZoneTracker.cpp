@@ -67,7 +67,7 @@ namespace sw
         , _arrLog{}
         , _logCount{ 0 }
         , _generation{ 0 }
-        , _spawnInside{ TriggerSpawnInside::Activate }
+        , _bIgnoreSpawnInside{ SW_FALSE }
     {
     }
 
@@ -97,7 +97,7 @@ namespace sw
 
     void ZoneTracker::touch( const GameObject& target, const ZoneSample& sample )
     {
-        if ( _spawnInside == TriggerSpawnInside::Ignore && holdSpawnedInside( target ) )
+        if ( _bIgnoreSpawnInside && holdSpawnedInside( target ) )
             return;
         const GameObjectHandle handle = target.getHandle();
         for ( OccupantRecord& occupancy : _listOccupancy )
@@ -123,7 +123,7 @@ namespace sw
         // 나타남으로 빠진 대상 중 이번에 알리지 않은 것(나갔다)은 풀린다 — 다시 들어오면 진입이다.
         _listSpawnHeld.swap( _listSpawnHeldNext );
         _listSpawnHeldNext.clear();
-        if ( _spawnInside == TriggerSpawnInside::Ignore )
+        if ( _bIgnoreSpawnInside )
             _spawnWindow.advance( manager );
         // 알리지 않은 대상은 나갔다. 사라진 대상(파괴 · 씬 전환)도 나간 것으로 친다 — 대상이 없으면 처리기는 부르지 않고 기록만 버린다.
         for ( size_t index = _listOccupancy.size(); index > 0; --index )

@@ -77,14 +77,11 @@ namespace sw::editor
                 return result;
             }
 
-            enum class MarkupSkip : uint8
-            {
-                NotMarkup, ///< 건너뛸 마크업이 아니다
-                Skipped,   ///< 주석 · CDATA · 처리 지시문 · 선언을 건너뛰었다(끝나지 않은 마크업은 오류다)
-            };
-
-            /** @brief @p lessThan 의 `<` 가 주석 · CDATA · 처리 지시문 · 선언이면 끝까지 건너뛰어 @p outPosition 을 그 다음으로 둡니다. 순서가 곧 의미입니다(`<!--` · `<![CDATA[` 가 `<!` 보다 앞). */
-            static expected<MarkupSkip> skipNonElementMarkup( string_view text, size_t lessThan, size_t& outPosition )
+            /**
+             * @brief @p lessThan 의 `<` 가 주석 · CDATA · 처리 지시문 · 선언이면 끝까지 건너뛰어 @p outPosition 을 그 다음으로 두고 true 입니다. 그런 마크업이 아니면 false, 끝나지 않았으면 오류입니다.
+             * @details 순서가 곧 의미입니다(`<!--` · `<![CDATA[` 가 `<!` 보다 앞).
+             */
+            static expected<bool> skipNonElementMarkup( string_view text, size_t lessThan, size_t& outPosition )
             {
                 struct Rule
                 {
@@ -106,9 +103,9 @@ namespace sw::editor
                     if ( endPosition == string_view::npos )
                         return unexpected( fail( text, lessThan, rule._pError ) );
                     outPosition = endPosition + rule._terminator.size();
-                    return MarkupSkip::Skipped;
+                    return true;
                 }
-                return MarkupSkip::NotMarkup;
+                return false;
             }
 
             /** @brief `</이름>` 을 읽어 열려 있는 요소를 닫습니다. @p lessThan 은 `</` 의 `<` 위치이고, 성공하면 @p outPosition 이 `>` 다음입니다. */
@@ -262,10 +259,10 @@ namespace sw::editor
             if ( lessThan == string_view::npos )
                 break;
 
-            const expected<Internal::MarkupSkip> skip = Internal::skipNonElementMarkup( text, lessThan, position );
-            if ( skip.has_value() == false )
-                return unexpected( skip.error() );
-            if ( *skip == Internal::MarkupSkip::Skipped )
+            const expected<bool> bSkipped = Internal::skipNonElementMarkup( text, lessThan, position );
+            if ( bSkipped.has_value() == false )
+                return unexpected( bSkipped.error() );
+            if ( *bSkipped )
                 continue;
             if ( Internal::startsWithAt( text, lessThan, "</" ) )
             {

@@ -492,12 +492,12 @@ SW_TEST_CASE( PackReachabilityTest, AutomationRulesNeedTheAutomationRuntime )
     scenarios._bAutomationOnly = SW_TRUE;
 
     PackReachableSet result;
-    files._automation = PackAutomationContent::Excluded;
+    files._bIncludeAutomation = false;
     SW_REQUIRE_TRUE( Util::collect( params, rules, files, source, result ) );
     SW_EXPECT_FALSE( ContainerUtil::contains( result._setIncluded, string( "game/x/automation/a.scenario.xml" ) ) );
     SW_EXPECT_FALSE( ContainerUtil::contains( result._setIncluded, string( "game/x/maps/test.scene.xml" ) ) );
 
-    files._automation = PackAutomationContent::Included;
+    files._bIncludeAutomation = true;
     SW_REQUIRE_TRUE( Util::collect( params, rules, files, source, result ) );
     SW_EXPECT_TRUE( ContainerUtil::contains( result._setIncluded, string( "game/x/automation/a.scenario.xml" ) ) );
     SW_EXPECT_TRUE( ContainerUtil::contains( result._setIncluded, string( "game/x/maps/test.scene.xml" ) ) );
@@ -522,7 +522,7 @@ SW_TEST_CASE( PackReachabilityTest, AlwaysCookExcludePatternSkipsEditorScenarios
     scenarios._bAutomationOnly = SW_TRUE;
 
     PackReachableSet result;
-    files._automation = PackAutomationContent::Included;
+    files._bIncludeAutomation = true;
     SW_REQUIRE_TRUE( Util::collect( params, rules, files, source, result ) );
     SW_EXPECT_TRUE( ContainerUtil::contains( result._setIncluded, string( "game/x/automation/a.scenario.xml" ) ) );
     SW_EXPECT_FALSE( ContainerUtil::contains( result._setIncluded, string( "game/x/automation/editor/b.scenario.xml" ) ) );

@@ -15,7 +15,7 @@
 #include "GameFramework/Runtime/Gameplay/GameState/GameStateComponent.h"
 #include "GameFramework/Runtime/Gameplay/Interaction/SequenceTriggerComponent.h"
 
-// SequenceTriggerProgressTest: 지역 진입 컷씬의 진행 플래그(판 상태 플래그, 세이브 · 같은 플래그의 볼륨끼리)와 이미 안에 나타난 활성자의 규칙(_spawnInside)을 본다.
+// SequenceTriggerProgressTest: 지역 진입 컷씬의 진행 플래그(판 상태 플래그, 세이브 · 같은 플래그의 볼륨끼리)와 이미 안에 나타난 활성자의 규칙(_bIgnoreSpawnInside)을 본다.
 // 판 상태(게임플레이 층)를 열어야 해서 시퀀스 트리거(캐릭터 층) 테스트와 나눠 이 층에 둔다(nogpu, 에셋 없음).
 
 using namespace sw;
@@ -152,7 +152,7 @@ SW_TEST_CASE( SequenceTriggerProgressTest, SpawnInsideActivatePlaysOnTheFirstLoo
 SW_TEST_CASE( SequenceTriggerProgressTest, SpawnInsideIgnoreWaitsForTheWalkIn )
 {
     SequenceTriggerRig rig( 1.0f );
-    rig._pTrigger->setSpawnInside( TriggerSpawnInside::Ignore );
+    rig._pTrigger->setIgnoreSpawnInside( true );
     rig._manager.beginPlay();
     rig.tickFrames( 20 ); // 볼륨이 나타난 창(8 프레임)을 지나도록 안에 머문다
     SW_EXPECT_FALSE( rig._pTrigger->hasFired() );
@@ -169,7 +169,7 @@ SW_TEST_CASE( SequenceTriggerProgressTest, SpawnInsideIgnoreWaitsForTheWalkIn )
 SW_TEST_CASE( SequenceTriggerProgressTest, SpawnInsideIgnoreSkipsAnActivatorBornInside )
 {
     SequenceTriggerRig rig( 100.0f );
-    rig._pTrigger->setSpawnInside( TriggerSpawnInside::Ignore );
+    rig._pTrigger->setIgnoreSpawnInside( true );
     rig._manager.beginPlay();
     rig.tickFrames( 20 ); // 볼륨의 나타남 창은 지났다
 
@@ -218,7 +218,7 @@ SW_TEST_CASE( SequenceTriggerProgressTest, SpawnInsideIgnoreSkipsABodyBornInside
     SequenceTriggerComponent* pTrigger = pVolumeObject->addComponent<SequenceTriggerComponent>();
     SW_REQUIRE_NOT_NULL( pTrigger );
     pTrigger->setSequence( pDirector->getHandle() );
-    pTrigger->setSpawnInside( TriggerSpawnInside::Ignore );
+    pTrigger->setIgnoreSpawnInside( true );
     manager.beginPlay();
     for ( uint32 frame = 0; frame < 3; ++frame )
     {

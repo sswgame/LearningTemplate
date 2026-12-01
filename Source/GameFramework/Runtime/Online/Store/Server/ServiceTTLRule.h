@@ -52,14 +52,6 @@ namespace sw
     template <typename TRecord>
     class ServiceRecordTable;
 
-    /** @brief 색인 백필의 상태입니다. */
-    ENUM()
-    enum class ServiceTTLBackfillState : uint8
-    {
-        Running = 0, ///< 이 바퀴가 도는 중이다
-        Done         ///< 이 판은 끝났다 — 판이 오르기 전에는 다시 훑지 않는다
-    };
-
     /** @brief 백필 진행 한 줄입니다(`ServiceTTLRule::getBackfillTable` — 키 `<표>/<접두어>`). */
     REFLECT()
     struct ServiceTTLBackfillRecord
@@ -74,7 +66,7 @@ namespace sw
         PROPERTY()
         uint32 _version{ 0 }; ///< 색인 줄 모양의 판(`ServiceTTLRule::_backfillVersion`)
         PROPERTY()
-        ServiceTTLBackfillState _state{ ServiceTTLBackfillState::Running };
+        bool _bDone{ false }; ///< 이 판은 끝났다(판이 오르기 전에는 다시 훑지 않는다). 거짓이면 이 바퀴가 도는 중이다
 
         ServiceRecordUnknownFields _unknownProperties{};
     };

@@ -686,7 +686,7 @@ SW_TEST_CASE( ZoneTest, SpawnInsideIgnoreWaitsForTheWalkIn )
     SW_REQUIRE_TRUE( compiled.compile( profile, "test", &fixture._catalog ) );
 
     ZoneTracker tracker;
-    tracker.setSpawnInside( TriggerSpawnInside::Ignore );
+    tracker.setIgnoreSpawnInside( true );
     tracker.markAppeared( fixture._manager ); // 볼륨이 막 섰다(시작 · 셀 올라옴 · 다시 켜짐) — 대상은 이미 안이다
     for ( uint32 frame = 0; frame < 2 * static_cast<uint32>( TriggerSpawnWindow::kFrames ); ++frame )
     {
@@ -713,7 +713,7 @@ SW_TEST_CASE( ZoneTest, SpawnInsideIgnoreSkipsABodyBornInside )
     ZoneCompiledProfile compiled; // 빈 프로필 — 대상 기록만 본다
     ZoneTracker         ignoreTracker;
     ZoneTracker         activateTracker;
-    ignoreTracker.setSpawnInside( TriggerSpawnInside::Ignore );
+    ignoreTracker.setIgnoreSpawnInside( true );
     ignoreTracker.markAppeared( fixture._manager );
     activateTracker.markAppeared( fixture._manager );
     for ( uint32 frame = 0; frame <= static_cast<uint32>( TriggerSpawnWindow::kFrames ) + 1; ++frame )

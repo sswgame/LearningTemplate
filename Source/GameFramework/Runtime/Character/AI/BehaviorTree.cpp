@@ -386,11 +386,11 @@ namespace sw
         return _pTree != nullptr && leaf.has_value() ? _pTree->getNode( *leaf )._name.c_str() : "";
     }
 
-    BehaviorStatus BehaviorTreeRunner::tick( Blackboard& blackboard, void* pOwner, float32 deltaTime )
+    ActionResult BehaviorTreeRunner::tick( Blackboard& blackboard, void* pOwner, float32 deltaTime )
     {
         const bool bInvalidTreeState = _pTree == nullptr || _pTree->getNodeCount() == 0 || static_cast<int32>( _listActive.size() ) != _pTree->getNodeCount();
         if ( bInvalidTreeState )
-            return BehaviorStatus::Failure;
+            return ActionResult::Failed;
         _elapsedTime += deltaTime;
         _context._pBlackboard = &blackboard;
         _context._pOwner      = pOwner;
@@ -487,26 +487,26 @@ namespace sw
         return child;
     }
 
-    BehaviorStatus BehaviorTreeRunner::tickSequence( const BehaviorNode& node, int32& inoutCursor )
+    ActionResult BehaviorTreeRunner::tickSequence( const BehaviorNode& node, int32& inoutCursor )
     {
         for ( optional<int32> child = findChild( node, inoutCursor ); child.has_value(); child = _pTree->getNode( *child )._nextSibling )
         {
-            const BehaviorStatus childStatus = tickNode( *child );
-            if ( childStatus != BehaviorStatus::Success )
+            const ActionResult childStatus = tickNode( *child );
+            if ( childStatus != ActionResult::Succeeded )
                 return childStatus;
             ++inoutCursor;
         }
-        return BehaviorStatus::Success;
+        return ActionResult::Succeeded;
     }
 
-    BehaviorStatus BehaviorTreeRunner::tickSelector( const BehaviorNode& node, int32& inoutCursor )
+    ActionResult BehaviorTreeRunner::tickSelector( const BehaviorNode& node, int32& inoutCursor )
     {
         const int32     start = ( node._bReactive != SW_FALSE ) ? 0 : inoutCursor;
         optional<int32> child = findChild( node, start );
         for ( int32 order = start; child.has_value(); ++order, child = _pTree->getNode( *child )._nextSibling )
         {
-            const BehaviorStatus childStatus = tickNode( *child );
-            if ( childStatus == BehaviorStatus::Failure )
+            const ActionResult childStatus = tickNode( *child );
+            if ( childStatus == ActionResult::Failed )
                 continue;
             if ( order != inoutCursor )
             {
@@ -517,18 +517,18 @@ namespace sw
             }
             return childStatus;
         }
-        return BehaviorStatus::Failure;
+        return ActionResult::Failed;
     }
 
     // 노드 종류마다 짧은 분기인 switch 디스패처라 더 나누지 않는다. 여러 자식을 도는 합성 노드는 tickSequence 와 tickSelector 로 나눴다.
-    BehaviorStatus BehaviorTreeRunner::tickNode( int32 index )
+    ActionResult BehaviorTreeRunner::tickNode( int32 index )
     {
         const BehaviorNode& node                  = _pTree->getNode( index );
         const bool          bFirst                = _listActive[static_cast<size_t>( index )] == SW_FALSE;
         _listActive[static_cast<size_t>( index )] = SW_TRUE;
-        int32&         cursor                     = _listCursor[static_cast<size_t>( index )];
-        float32&       timer                      = _listTimer[static_cast<size_t>( index )];
-        BehaviorStatus status                     = BehaviorStatus::Failure;
+        int32&       cursor                       = _listCursor[static_cast<size_t>( index )];
+        float32&     timer                        = _listTimer[static_cast<size_t>( index )];
+        ActionResult status                       = ActionResult::Failed;
 
         switch ( node._type )
         {
@@ -544,20 +544,20 @@ namespace sw
             }
             case BehaviorNodeKind::Inverter:
             {
-                const BehaviorStatus childStatus = tickNode( node._firstChild.value() );
-                status                           = childStatus == BehaviorStatus::Running ? BehaviorStatus::Running
-                                                                                          : ( childStatus == BehaviorStatus::Success ? BehaviorStatus::Failure : BehaviorStatus::Success );
+                const ActionResult childStatus = tickNode( node._firstChild.value() );
+                status                         = childStatus == ActionResult::Running ? ActionResult::Running
+                                                                                      : ( childStatus == ActionResult::Succeeded ? ActionResult::Failed : ActionResult::Succeeded );
                 break;
             }
             case BehaviorNodeKind::ForceSuccess:
             {
-                status = tickNode( node._firstChild.value() ) == BehaviorStatus::Running ? BehaviorStatus::Running : BehaviorStatus::Success;
+                status = tickNode( node._firstChild.value() ) == ActionResult::Running ? ActionResult::Running : ActionResult::Succeeded;
                 break;
             }
             case BehaviorNodeKind::Repeat:
             {
-                const BehaviorStatus childStatus = tickNode( node._firstChild.value() );
-                if ( childStatus != BehaviorStatus::Success )
+                const ActionResult childStatus = tickNode( node._firstChild.value() );
+                if ( childStatus != ActionResult::Succeeded )
                 {
                     status = childStatus;
                     break;
@@ -565,7 +565,7 @@ namespace sw
                 int32& counter = _listCounter[static_cast<size_t>( index )];
                 ++counter;
                 // 한 틱에 한 번만 — 바로 끝나는 자식이 한 틱 안에서 끝없이 돌지 않게.
-                status = ( node._count > 0 && counter >= node._count ) ? BehaviorStatus::Success : BehaviorStatus::Running;
+                status = ( node._count > 0 && counter >= node._count ) ? ActionResult::Succeeded : ActionResult::Running;
                 break;
             }
             case BehaviorNodeKind::Cooldown:
@@ -573,11 +573,11 @@ namespace sw
                 float32& cooldownUntil = _listCooldownUntil[static_cast<size_t>( index )];
                 if ( bFirst && _elapsedTime < cooldownUntil )
                 {
-                    status = BehaviorStatus::Failure;
+                    status = ActionResult::Failed;
                     break;
                 }
                 status = tickNode( node._firstChild.value() );
-                if ( status != BehaviorStatus::Running )
+                if ( status != ActionResult::Running )
                     cooldownUntil = _elapsedTime + node._durationSeconds.toSecondsFloat32();
                 break;
             }
@@ -587,7 +587,7 @@ namespace sw
                 if ( timer > node._durationSeconds.toSecondsFloat32() )
                 {
                     abortNode( node._firstChild.value() );
-                    status = BehaviorStatus::Failure;
+                    status = ActionResult::Failed;
                     break;
                 }
                 status = tickNode( node._firstChild.value() );
@@ -600,7 +600,7 @@ namespace sw
                 {
                     if ( bFirst == false )
                         abortNode( node._firstChild.value() ); // 관찰 중단 Self — 조건이 깨졌다
-                    status = BehaviorStatus::Failure;
+                    status = ActionResult::Failed;
                     break;
                 }
                 status = tickNode( node._firstChild.value() );
@@ -610,35 +610,35 @@ namespace sw
             {
                 if ( node._function != nullptr )
                 {
-                    status = invokeTask( node._function, index, true, false ) == BehaviorStatus::Success ? BehaviorStatus::Success : BehaviorStatus::Failure;
+                    status = invokeTask( node._function, index, true, false ) == ActionResult::Succeeded ? ActionResult::Succeeded : ActionResult::Failed;
                 }
                 else
                 {
-                    status = node._condition.evaluate( _actionContext._world ) ? BehaviorStatus::Success : BehaviorStatus::Failure;
+                    status = node._condition.evaluate( _actionContext._world ) ? ActionResult::Succeeded : ActionResult::Failed;
                 }
                 break;
             }
             case BehaviorNodeKind::Action:
             {
                 status = runAction( node, index, bFirst );
-                if ( status == BehaviorStatus::Running )
+                if ( status == ActionResult::Running )
                     _activeLeaf = index;
-                else if ( status == BehaviorStatus::Success )
+                else if ( status == ActionResult::Succeeded )
                     _lastSucceededLeaf = index;
                 break;
             }
             case BehaviorNodeKind::Wait:
             {
                 timer += _context._deltaTime;
-                status = timer >= node._durationSeconds.toSecondsFloat32() ? BehaviorStatus::Success : BehaviorStatus::Running;
-                if ( status == BehaviorStatus::Running )
+                status = timer >= node._durationSeconds.toSecondsFloat32() ? ActionResult::Succeeded : ActionResult::Running;
+                if ( status == ActionResult::Running )
                     _activeLeaf = index;
                 break;
             }
             case BehaviorNodeKind::MoveTo:
             {
                 status = tickMoveTo( index, bFirst );
-                if ( status == BehaviorStatus::Running )
+                if ( status == ActionResult::Running )
                     _activeLeaf = index;
                 break;
             }
@@ -651,41 +651,32 @@ namespace sw
                     if ( _listLastCondition[static_cast<size_t>( index )] == SW_FALSE )
                         SW_LOG_WARNING_ID( "BehaviorTree.SlotEmpty", "Behavior tree slot '%#' has no tree (BehaviorTreeRunner::setSlotTree)", node._key.c_str() );
                     _listLastCondition[static_cast<size_t>( index )] = SW_TRUE;
-                    status                                           = BehaviorStatus::Failure;
+                    status                                           = ActionResult::Failed;
                     break;
                 }
                 pSlotRunner->_world           = _world;
                 pSlotRunner->_context._pMover = _context._pMover;
                 pSlotRunner->_pMoveSerial     = _pMoveSerial;
                 status                        = pSlotRunner->tick( *_context._pBlackboard, _context._pOwner, _context._deltaTime );
-                if ( status == BehaviorStatus::Running )
+                if ( status == ActionResult::Running )
                     _activeLeaf = index;
                 break;
             }
         }
 
-        if ( status != BehaviorStatus::Running )
+        if ( status != ActionResult::Running )
             finishNode( index );
         return status;
     }
 
-    BehaviorStatus BehaviorTreeRunner::runAction( const BehaviorNode& node, int32 index, bool bJustStarted )
+    ActionResult BehaviorTreeRunner::runAction( const BehaviorNode& node, int32 index, bool bJustStarted )
     {
         if ( node._function != nullptr )
         {
             return invokeTask( node._function, index, bJustStarted, false );
         }
         _actionContext._bJustStarted = bJustStarted ? SW_TRUE : SW_FALSE;
-        switch ( node._action.invoke( _actionContext ) )
-        {
-            case ActionResult::Succeeded:
-                return BehaviorStatus::Success;
-            case ActionResult::Failed:
-                return BehaviorStatus::Failure;
-            case ActionResult::Running:
-                return BehaviorStatus::Running;
-        }
-        return BehaviorStatus::Failure;
+        return node._action.invoke( _actionContext );
     }
 
     BehaviorTreeRunner* BehaviorTreeRunner::findSlotRunner( const hashed_string& slot )
@@ -720,7 +711,7 @@ namespace sw
         _listSlot.push_back( std::move( binding ) );
     }
 
-    BehaviorStatus BehaviorTreeRunner::invokeTask( BehaviorTaskFunction function, int32 index, bool bJustStarted, bool bAborted )
+    ActionResult BehaviorTreeRunner::invokeTask( BehaviorTaskFunction function, int32 index, bool bJustStarted, bool bAborted )
     {
         BehaviorContext context = _context;
         context._nodeIndex      = index;
@@ -735,19 +726,19 @@ namespace sw
             _context._pMover->stopMoving();
     }
 
-    BehaviorStatus BehaviorTreeRunner::tickMoveTo( int32 index, bool bFirst )
+    ActionResult BehaviorTreeRunner::tickMoveTo( int32 index, bool bFirst )
     {
         const BehaviorNode&    node   = _pTree->getNode( index );
         INavMover*             pMover = _context._pMover;
         const optional<float3> target = _context._pBlackboard->getVector( node._key );
         if ( pMover == nullptr )
-            return BehaviorStatus::Failure;
+            return ActionResult::Failed;
         if ( target.has_value() == false )
         {
             // 도는 중에 목적지가 사라졌다. 트리만 실패로 넘어가면 몸은 옛 목적지로 계속 간다.
             if ( bFirst == false )
                 stopOwnMove( index );
-            return BehaviorStatus::Failure;
+            return ActionResult::Failed;
         }
         const float3 destination = *target;
         float3&      issued      = _listMoveTarget[static_cast<size_t>( index )];
@@ -757,20 +748,20 @@ namespace sw
             issued                                        = destination;
             _listMoveSerial[static_cast<size_t>( index )] = ++*_pMoveSerial;
             if ( pMover->moveTo( destination ) == false )
-                return BehaviorStatus::Failure;
+                return ActionResult::Failed;
             // 요청이 다음 갱신에 풀리는 구현(내비메시 에이전트)이 있다 — 이번 틱의 상태는 옛 요청의 것이라 읽지 않는다.
-            return BehaviorStatus::Running;
+            return ActionResult::Running;
         }
         switch ( pMover->getMoveStatus() )
         {
             case NavMoveStatus::Moving:
-                return BehaviorStatus::Running;
+                return ActionResult::Running;
             case NavMoveStatus::Arrived:
-                return BehaviorStatus::Success;
+                return ActionResult::Succeeded;
             case NavMoveStatus::Idle:   // 다른 것이 멈췄다
             case NavMoveStatus::Failed: // 길이 없다
-                return BehaviorStatus::Failure;
+                return ActionResult::Failed;
         }
-        return BehaviorStatus::Failure;
+        return ActionResult::Failed;
     }
 } // namespace sw

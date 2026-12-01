@@ -1,7 +1,7 @@
 <?asset guid="48d9122f05cf4e408c5693aee28c27ea"?>
 <!-- 허브의 미니게임 입구 — MinigamePortalSpawnerComponent(maps/hub 의 MinigamePortals)가 portalSlot 을 적은 미니게임 정의마다 하나씩 세우고 _minigame 을 채운다.
      원점은 바닥이다 — 하위 레벨 미니게임의 맵을 이 자리(+ 정의의 portalOffset)에 얹는다.
-     Player 태그만 받고 다시 들어갈 수 있으며(_bOnce false), 안에서 나타난 플레이어(돌아와 복원된 자리)는 세지 않는다(_spawnInside Ignore). -->
+     Player 태그만 받고 다시 들어갈 수 있으며(_bOnce false), 안에서 나타난 플레이어(돌아와 복원된 자리)는 세지 않는다(_bIgnoreSpawnInside true). -->
 <Prefab formatVersion="0" name="MinigamePortal">
 	<GameObject _schemaVersion="0" _name="MinigamePortal" _bActive="true" _bAlwaysLoaded="true">
 		<_listComponent>
@@ -14,7 +14,7 @@
 				</_listShape>
 			</RigidBodyComponent>
 			<MeshComponent _localID="163493842152903304" _localPosition="0,0.05,0" _localRotation="0,0,0" _localScale="3,0.1,3" _attachOwner="None" _attachComponent="#63e709ac676dd304" _meshID="Cube" _materialPath="guid:386a9fa40afcc411ebf30ea39c8adf0b" _boundsRadius="0.866" />
-			<MinigameTriggerComponent _localID="8526823632005175649" _activatorTag="Player" _bOnce="false" _spawnInside="Ignore" _minigame="" />
+			<MinigameTriggerComponent _localID="8526823632005175649" _activatorTag="Player" _bOnce="false" _bIgnoreSpawnInside="true" _minigame="" />
 		</_listComponent>
 	</GameObject>
 </Prefab>

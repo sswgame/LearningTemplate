@@ -73,7 +73,7 @@ namespace sw
         , _spawnWindow{}
         , _authority{ authority }
         , _bOnce{ true }
-        , _spawnInside{ TriggerSpawnInside::Activate }
+        , _bIgnoreSpawnInside{ false }
         , _bActivatorInside{ false }
         , _bEnterActionsBroken{ false }
     {
@@ -115,7 +115,7 @@ namespace sw
             return;
         }
         const GameObjectManager& manager = context.getManager();
-        if ( _spawnInside == TriggerSpawnInside::Ignore )
+        if ( _bIgnoreSpawnInside )
             _spawnWindow.advance( manager );                                              // 거리 판정의 나타남 창(`isSampledSpawnEntry`)
         const bool bSpentHere        = _bOnce && _progressFlag.empty() && _fireCount > 0; // 플래그로 적는 볼륨은 활성자마다 다를 수 있어(플레이어별 기록) 계속 잰다
         const bool bNothingToMeasure = _radius <= 0.0f || bSpentHere;
@@ -134,7 +134,7 @@ namespace sw
         const bool bEntered = bInside && _bActivatorInside == false;
         _bActivatorInside   = bInside;
         // 나타남의 진입을 받지 않는 볼륨은 안에 있는 것으로만 적는다 — 나갔다 다시 들어올 때 들어온 것이다.
-        const bool bSpawnIgnored = bEntered && _spawnInside == TriggerSpawnInside::Ignore && _spawnWindow.isSampledSpawnEntry( manager, *pActivator );
+        const bool bSpawnIgnored = bEntered && _bIgnoreSpawnInside && _spawnWindow.isSampledSpawnEntry( manager, *pActivator );
         if ( bEntered == false || bSpawnIgnored )
             return;
         context.deferPostTickOnComponent( *this, []( TriggerComponent& volume, GameObjectManager& deferredManager )
@@ -225,7 +225,7 @@ namespace sw
             return;
         // 나타남의 진입을 받지 않는 볼륨 — 이 쌍의 다음 진입은 이탈 뒤에만 오므로(트리거 계약) 따로 기억할 것이 없다.
         const GameObjectManager* pManager = getOwner() != nullptr ? getOwner()->getManager() : nullptr;
-        if ( _spawnInside == TriggerSpawnInside::Ignore && pManager != nullptr && _spawnWindow.isOverlapSpawnEntry( *pManager, overlap ) )
+        if ( _bIgnoreSpawnInside && pManager != nullptr && _spawnWindow.isOverlapSpawnEntry( *pManager, overlap ) )
             return;
         (void)activate( overlap._pOther );
     }
