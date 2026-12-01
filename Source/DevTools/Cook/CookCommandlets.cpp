@@ -23,7 +23,6 @@
 
 #include "Engine/Animation/Scene/AnimationCrowd.h"
 #include "Engine/Asset/AssetDatabase.h"
-#include "Engine/Automation/IAutomationRuntime.h"
 #include "Engine/Config/ConfigSubsystem.h"
 #include "Engine/Config/EngineConfig.h"
 #include "Engine/Config/EngineDefaultAssets.h"
@@ -44,6 +43,8 @@
 #include "Engine/Reflection/TypeRegistry.h"
 #include "Engine/Scene/SceneSubsystem.h"
 #include "Engine/Serialization/Compose/AssetTags.h"
+
+#include "EngineDev/Automation/IAutomationRuntime.h"
 
 namespace sw
 {

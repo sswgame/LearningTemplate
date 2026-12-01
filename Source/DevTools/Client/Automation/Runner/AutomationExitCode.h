@@ -7,10 +7,11 @@
 #include "Core/Foundation/TypeAliases.h"
 #include "Core/Log/Logger.h"
 
-#include "Engine/Automation/AutomationResult.h"
 #include "Engine/EngineFrameHooks.h"
 
 #include "sw/config/ProcessExitCodes.gen.h"
+
+#include "EngineDev/Automation/AutomationResult.h"
 
 namespace sw
 {

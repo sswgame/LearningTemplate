@@ -26,7 +26,6 @@
 #include "Editor/SelfTest/EditorSelfTest.h"
 #include "Editor/SelfTest/EditorStabilityWait.h"
 
-#include "Engine/Automation/AutomationResult.h"
 #include "Engine/Automation/Scenario/AutomationScenario.h"
 #include "Engine/Automation/Scenario/AutomationStepRegistry.h"
 #include "Engine/Automation/Scenario/IAutomationStepContext.h"
@@ -36,6 +35,8 @@
 #include "Engine/Reflection/TypeRegistry.h"
 #include "Engine/Window/GenericWindow.h"
 #include "Engine/Window/MainWindowSubsystem.h"
+
+#include "EngineDev/Automation/AutomationResult.h"
 
 #include <imgui.h>
 #include <imgui_internal.h>

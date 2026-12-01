@@ -25,7 +25,6 @@
 #include "Core/Time/FrameClock.h"
 
 #include "Engine/Audio/AudioSubsystem.h"
-#include "Engine/Automation/IAutomationRuntime.h"
 #include "Engine/Config/ConfigSubsystem.h"
 #include "Engine/Config/EngineConfig.h"
 #include "Engine/Config/GameTimeScaleSubsystem.h"
