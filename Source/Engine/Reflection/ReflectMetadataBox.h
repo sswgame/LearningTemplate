@@ -17,7 +17,7 @@ namespace sw
 
     class ValidationContext;
 
-    /** @brief `PROPERTY( Validate = fn )` 과 `REFLECT( Validate = fn )` 의 검증 함수 타입입니다. 생성 코드가 이 함수를 만듭니다. */
+    /** @brief 검증 함수 타입입니다. 데이터 검증 등록(`DataValidator`)과 `REFLECT( ReadValidate = fn )` 의 생성 코드가 쓴다. */
     using ReflectValidateFunction = void ( * )( const void* pInstance, ValidationContext& context );
     /** @brief 필드 이름 꼴 범위 경계(`PROPERTY( Min = "-_halfSize" )`)를 인스턴스에서 읽는 함수 타입입니다. 생성 코드가 이 함수를 만듭니다(`PropertyMetadata::_pReadMinRange`). */
     using PropertyRangeReadFunction = float64 ( * )( const void* pInstance );

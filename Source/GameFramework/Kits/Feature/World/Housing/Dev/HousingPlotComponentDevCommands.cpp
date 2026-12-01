@@ -1,6 +1,6 @@
 /**
  * @file HousingPlotComponentDevCommands.cpp
- * @brief `HousingPlotComponent` 의 개발 명령 · 자동화 감시 값 · 맵 검사(`REFLECT( Validate )`)입니다. `Dev/` 라 배포 구성은 짓지 않는다.
+ * @brief `HousingPlotComponent` 의 개발 명령 · 자동화 감시 값 · 맵 검사(데이터 검증 등록 `DataValidator`)입니다. `Dev/` 라 배포 구성은 짓지 않는다.
  */
 #include "pch.h"
 
@@ -20,7 +20,9 @@
 #include "Engine/Object/GameObject/GameObjectManager.inl"
 #include "Engine/Object/GameObject/Subsystem/SceneNetLinkSubsystem.h"
 #include "Engine/Object/Prefab/PrefabAsset.h"
+#include "Engine/Reflection/DataValidator.h"
 #include "Engine/Reflection/EnumNameCache.h"
+#include "Engine/Reflection/HasStaticType.h"
 #include "Engine/Reflection/ReflectionValidation.h"
 #include "Engine/Scene/SceneSubsystem.h"
 #include "Engine/Serialization/Serializer/Archive.h"
@@ -345,6 +347,9 @@ namespace sw
                 outValue.setText( textBuilder.view() );
                 return true;
             }
+
+            /** @brief 맵 검사 등록 줄의 검증 함수입니다. 본문은 비공개 칸을 읽어 멤버(`validatePlot`)로 둔다. 같은 키트 DLL 이라 그대로 부른다. */
+            static void validatePlot( const void* pInstance, ValidationContext& context ) { static_cast<const HousingPlotComponent*>( pInstance )->validatePlot( context ); }
         };
     } // namespace
 
@@ -363,6 +368,8 @@ namespace sw
     SW_AUTOMATION_QUERY_WATCH( housingGhostPlaceable, "Housing.GhostPlaceable", "1 when the target housing plot's ghost stands where the part can go", &HousingPlotComponentDevCommandsInternal::readGhostPlaceable, true, false, Simulation );
     SW_AUTOMATION_QUERY_WATCH( housingLandBound, "Housing.LandBound", "1 when the target housing plot claimed its cells on the shared land", &HousingPlotComponentDevCommandsInternal::readLandBound, true, false, Simulation );
     SW_AUTOMATION_QUERY_WATCH( housingPlacement, "Housing.Placement", "\"xCm zCm level yawDegrees\" of placement id key on the target housing plot", &HousingPlotComponentDevCommandsInternal::readPlacement, true, true, Simulation );
+    SW_STATIC_REGISTRATION( dataValidator, DataValidator, DataValidatorRegistrar, HousingPlot, "HousingPlotComponent", &findStaticType<HousingPlotComponent>, nullptr,
+                            &HousingPlotComponentDevCommandsInternal::validatePlot );
 
     // ------------------------------------------------------------------------------
     // 개발 명령의 파일 저장 · 읽기(`housing.save` · `housing.load`). 플레이어의 부지는 게임 상태 세이브(로컬 저장 슬롯)로 간다

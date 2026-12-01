@@ -91,7 +91,6 @@ namespace sw
         , _nestedContainer{ nullptr }
         , _pValueAccessor{ nullptr }
         , _pRepNotify{ nullptr }
-        , _pValidate{ nullptr }
         , _pStateValue{ nullptr }
         , _name{}
         , _typeName{}
@@ -248,7 +247,6 @@ namespace sw
         , _nestedContainer{ nullptr }
         , _pValueAccessor{ nullptr }
         , _pRepNotify{ nullptr }
-        , _pValidate{ nullptr }
         , _pStateValue{ nullptr }
         , _name{ name }
         , _typeName{ typeName }
@@ -296,7 +294,6 @@ namespace sw
         const PropertyBindingDesc& binding = *desc._pBinding;
         _pValueAccessor                    = binding._pValueAccessor;
         _pRepNotify                        = binding._pRepNotify;
-        _pValidate                         = binding._pValidate;
         _pStateValue                       = binding._pStateValue;
         if ( _pStateValue != nullptr && _pValueBindings != nullptr ) // 생성기는 시퀀스면 원소 형식의 코덱을 낸다
             ( _bIsContainer == SW_TRUE ? _pValueBindings->_element : _pValueBindings->_value ).bindStateValue( _pStateValue );

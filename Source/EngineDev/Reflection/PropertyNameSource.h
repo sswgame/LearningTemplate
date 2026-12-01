@@ -3,7 +3,7 @@
  * @brief 이름 칸(`PROPERTY( NameSource = <출처> )` 인 `hashed_string` 칸과 그 `vector`)이 가리키는 이름 표의 등록 줄입니다. 리플렉션 검증과 인스펙터 고르기 목록이 같은 줄을 읽습니다.
  * @details 출처는 데이터 표의 이름 목록이다(충돌 프로필 · 충돌 채널 · 물리 재질 · 2D 정렬 레이어 · 내비 영역). 표를 가진 기능이 자기 개발 전용 소스에 줄 하나를 올리고
  *          (`SW_STATIC_REGISTRATION( propertyNameSource, ::sw::PropertyNameSource, ::sw::PropertyNameSourceRegistrar, … )`), 리플렉션 검증(`ReflectionValidation::validateObject`)이
- *          칸 값이 목록에 있는지 본다. 칸마다 손으로 쓰던 검증 함수(`Validate = validateLayer`)와 칸 이름 글을 이 한 곳이 대신한다.
+ *          칸 값이 목록에 있는지 본다. 칸마다 손으로 쓰는 검증 함수와 칸 이름 글을 이 한 곳이 대신한다.
  *          언리얼 `UPROPERTY( meta = ( GetOptions = Fn ) )` 은 고르기 목록만 주고 검증은 `IsDataValid` 에 따로 쓴다. 여기는 줄 하나가 둘을 맡아 목록과 검증이 어긋나지 않는다.
  *          런타임은 모르는 이름을 기본값으로 대신하고 로그만 남기므로, 검증은 생성자 기본값까지 본다(데이터에 적힌 값만 보는 에셋 검증 규칙 `component_reference` 가 못 보는 자리).
  *          빈 이름은 "기본" 이라 보지 않는다. 줄 목록과 검증은 개발 전용 소스(`EngineDev/Reflection/PropertyNameSource.cpp`)라 배포 구성은 짓지 않는다.

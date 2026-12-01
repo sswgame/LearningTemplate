@@ -74,7 +74,7 @@ namespace sw
 
         /**
          * @brief 컨테이너 래퍼입니다. 생성 코드의 정적 `const` 객체(`ContainerWrapperOf`)를 가리킨다 — 상태가 없어 프로퍼티마다 힙에 짓지 않는다.
-         * @details 함수 포인터(`_pValidate` 등)와 같이 그 타입을 등록한 모듈의 수명이다. 모듈을 내리면 타입 등록이 먼저 지워진다.
+         * @details 함수 포인터(`_pRepNotify` 등)와 같이 그 타입을 등록한 모듈의 수명이다. 모듈을 내리면 타입 등록이 먼저 지워진다.
          */
         const IContainerWrapper*   _containerWrapper;
         const NestedContainerInfo* _nestedContainer; ///< 컨테이너일 때 중첩 구조 전체다(`_pNestedLevels` 의 맨 바깥 단계)
@@ -83,8 +83,6 @@ namespace sw
         ValueAccessor _pValueAccessor;
         /** @brief `RepNotify` 를 부르는 함수입니다. 없으면 nullptr 입니다(`PropertyRoleUtil::callRepNotify`). */
         RepNotifyFunction _pRepNotify;
-        /** @brief `Validate = fn` 을 부르는 함수입니다. 없으면 nullptr 입니다(`ReflectionValidation::validateObject`). */
-        ReflectValidateFunction _pValidate;
         /** @brief 상태 칸의 값을 싣는 함수입니다. 값 형식이 자기 코덱을 낼 때만 있다(`StateIO::findStateValue`) — 내장 · 열거 · 반사 구조체는 nullptr 이다. */
         using StateValueFunction = void ( * )( StateIO& io, void* pValue );
         StateValueFunction _pStateValue;

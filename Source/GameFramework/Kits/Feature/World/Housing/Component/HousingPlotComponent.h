@@ -5,7 +5,7 @@
  *          세운 프리팹은 상태에서 다시 세우는 뷰라 저장 전에 걷는다(`StatefulComponentRegistrar` — 게임마다 등록하지 않는다).
  *          인게임 건축 모드(입력 · 카메라)는 게임이 이 API(`previewPlacement` · `place` · `undo` …)를 부르는 쪽이다.
  *          네트워크 월드(씬 넷 링크가 올라 있다)에서는 같은 씬의 `HousingNetSessionComponent` 가 필요하다 — 클라이언트의 편집은 요청으로 줄에 쌓이고(`Pending`)
- *          세션이 서버에 보내 판정을 받으며, 레이아웃 · 지갑은 서버가 방송한 상태로만 바뀐다(`NetHousingMessage.h`). 서버 월드의 편집은 그대로 적용되고 방송된다. 에디터 저작은 맵 검사(`REFLECT( Validate )`)로 부지 경계와
+ *          세션이 서버에 보내 판정을 받으며, 레이아웃 · 지갑은 서버가 방송한 상태로만 바뀐다(`NetHousingMessage.h`). 서버 월드의 편집은 그대로 적용되고 방송된다. 에디터 저작은 맵 검사(데이터 검증 등록 `DataValidator`)로 부지 경계와
  *          카탈로그의 스냅 지점을 본다 — 언리얼 Map Check · 유니티 `OnValidate` 자리.
  */
 #pragma once
@@ -48,8 +48,7 @@ namespace sw
      * @class HousingPlotComponent
      * @brief 파일 머리말 참고.
      */
-    REFLECT( Category = "Housing", DisplayName = "Housing Plot", Tooltip = "A buildable plot: places catalog parts with ghost preview, snap, cost, refund and undo, and saves the layout",
-             Validate = validatePlot )
+    REFLECT( Category = "Housing", DisplayName = "Housing Plot", Tooltip = "A buildable plot: places catalog parts with ghost preview, snap, cost, refund and undo, and saves the layout" )
     class SW_KIT_API HousingPlotComponent : public GameModeComponent
     {
     public:
@@ -109,7 +108,7 @@ namespace sw
          * @details 연 부지는 들고 있는 카탈로그, 열지 않은 부지는 카탈로그 에셋을 얻어 칸 크기를 읽는다. 루트 장면 컴포넌트나 카탈로그가 없으면 false 다(맵 검사가 까닭을 알린다).
          */
         [[nodiscard]] bool tryGetPlotGrid( float3& outOrigin, float32& outCellSize ) const;
-        /** @brief 맵 검사: 카탈로그를 읽을 수 있는지, 부품마다 스냅 지점이 맞고 부지에 들어가는지, 같은 씬의 다른 부지와 겹치지 않는지 봅니다(`REFLECT( Validate )`, 개발 전용 — 본문은 `Housing/Dev/HousingPlotComponentDevTools.cpp`). */
+        /** @brief 맵 검사: 카탈로그를 읽을 수 있는지, 부품마다 스냅 지점이 맞고 부지에 들어가는지, 같은 씬의 다른 부지와 겹치지 않는지 봅니다. 개발 전용이고 본문과 데이터 검증 등록은 `Housing/Dev/HousingPlotComponentDevCommands.cpp` 에 있다. */
         void validatePlot( ValidationContext& context ) const;
 
         void serializeGameState( StateIO& io ) override;

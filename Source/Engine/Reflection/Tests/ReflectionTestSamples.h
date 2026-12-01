@@ -380,19 +380,19 @@ namespace sw
 
 namespace sw
 {
-    /** @brief 검증 샘플 — 값으로 들리는 구조체입니다(`ReflectionValidationTest`). */
+    /** @brief 검증 샘플 — 값으로 들리는 구조체입니다(`ReflectionValidationTest`). 검증은 테스트가 데이터 검증 목록(`DataValidator`)에 올린다. */
     REFLECT()
     struct ValidatedPart
     {
         REFLECT_BODY();
 
-        PROPERTY( Validate = validateWeight )
+        PROPERTY()
         float32 _weight = 1.0f;
 
         /** @brief 무게는 음수가 아니다. */
-        void validateWeight( ValidationContext& context ) const
+        static void validateWeight( const void* pInstance, ValidationContext& context )
         {
-            if ( _weight < 0.0f )
+            if ( static_cast<const ValidatedPart*>( pInstance )->_weight < 0.0f )
                 context.addError( "weight is negative" );
         }
     };
@@ -406,13 +406,13 @@ namespace sw
     {
         REFLECT_BODY();
 
-        PROPERTY( Validate = validateName )
+        PROPERTY()
         string _name = "ok";
 
         PROPERTY()
         int32 _min = 0;
 
-        PROPERTY( Validate = validateRange )
+        PROPERTY()
         int32 _max = 10;
 
         PROPERTY()
@@ -422,18 +422,32 @@ namespace sw
         vector<ValidatedPart> _listPart;
 
         /** @brief 이름은 비지 않는다(경고). */
-        void validateName( ValidationContext& context ) const
+        static void validateName( const void* pInstance, ValidationContext& context )
         {
-            if ( _name.empty() )
+            if ( static_cast<const ValidatedActor*>( pInstance )->_name.empty() )
                 context.addWarning( "name is empty" );
         }
 
-        /** @brief 아래 경계가 위 경계를 넘지 않는다. const 가 아니어도 된다. */
-        void validateRange( ValidationContext& context ) const
+        /** @brief 아래 경계가 위 경계를 넘지 않는다. */
+        static void validateRange( const void* pInstance, ValidationContext& context )
         {
-            if ( _max < _min )
+            const ValidatedActor& actor = *static_cast<const ValidatedActor*>( pInstance );
+            if ( actor._max < actor._min )
                 context.addError( "min is greater than max" );
         }
+    };
+} // namespace sw
+
+namespace sw
+{
+    /** @brief 검증 샘플 — 자기 검증 없이 값 구조체(`ValidatedPart`)만 든다. 값 멤버에만 올라온 검증도 돌아야 한다(`ReflectionValidationTest`). */
+    REFLECT()
+    struct ValidatedPartHolder
+    {
+        REFLECT_BODY();
+
+        PROPERTY()
+        ValidatedPart _part;
     };
 } // namespace sw
 

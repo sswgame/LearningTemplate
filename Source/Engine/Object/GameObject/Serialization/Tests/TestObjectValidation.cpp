@@ -7,13 +7,15 @@
 #include "Engine/Object/GameObject/GameObjectManager.h"
 #include "Engine/Object/GameObject/Serialization/ObjectStateSerializer.h"
 #include "Engine/Object/GameObject/Serialization/ObjectValidation.h"
+#include "Engine/Reflection/DataValidator.h"
+#include "Engine/Reflection/HasStaticType.h"
 #include "Engine/Reflection/ReflectionMacros.h"
 #include "Engine/Reflection/ReflectionValidation.h"
 
 namespace sw
 {
-    /** @brief 검증 함수가 있는 컴포넌트입니다 — 오브젝트 로드 · 저장 · 인스펙터 편집 길을 본다. */
-    REFLECT( HideInMenu, Validate = validateSpeed )
+    /** @brief 데이터 검증이 올라온 컴포넌트입니다 — 오브젝트 로드 · 저장 · 인스펙터 편집 길을 본다. */
+    REFLECT( HideInMenu )
     struct ValidatedTestComponent : public Component
     {
         REFLECT_BODY();
@@ -22,12 +24,15 @@ namespace sw
         float32 _speed = 1.0f;
 
         /** @brief 속도는 0 보다 크다. */
-        void validateSpeed( ValidationContext& context ) const
+        static void validateSpeed( const void* pInstance, ValidationContext& context )
         {
-            if ( _speed <= 0.0f )
+            if ( static_cast<const ValidatedTestComponent*>( pInstance )->_speed <= 0.0f )
                 context.addError( "speed must be positive" );
         }
     };
+
+    SW_STATIC_REGISTRATION( dataValidator, DataValidator, DataValidatorRegistrar, ValidatedTestComponent, "ValidatedTestComponent", &findStaticType<ValidatedTestComponent>, nullptr,
+                            &ValidatedTestComponent::validateSpeed );
 } // namespace sw
 
 // ObjectValidationTest — 오브젝트 로드 · 저장 · 인스펙터 편집이 엔진 입구(`ObjectValidation`)로 컴포넌트 검증 함수를 돌리는 길. 월드의 결과 표는 EngineDev 테스트(`SceneValidationIssuesTest`)가 본다.

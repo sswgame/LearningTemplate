@@ -222,7 +222,7 @@ SW_TEST_CASE( ReflectionTypeInfoTest, PropertyMetadataDescFillsItsColumns )
     SW_EXPECT_EQUAL( sw::string( "7" ), metadata._defaultValue );
     SW_EXPECT_EQUAL( sw::string( "Atlas" ), metadata._assetType );
     SW_EXPECT_TRUE( metadata._repNotify == sw::hashed_string( "onRep" ) );
-    SW_EXPECT_TRUE( metadata._validate.empty() );
+    SW_EXPECT_TRUE( metadata._nameSource.empty() );
     SW_EXPECT_TRUE( metadata._pEditCondition == nullptr );
 }
 
