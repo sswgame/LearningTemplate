@@ -30,8 +30,6 @@ namespace sw
     public:
         REFLECT_BODY();
 
-        static constexpr Duration kTickInterval = kFixedStepTickInterval;
-
         DestructibleComponent();
         ~DestructibleComponent() override = default;
 

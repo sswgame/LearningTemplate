@@ -58,8 +58,6 @@ namespace sw
     public:
         REFLECT_BODY();
 
-        static constexpr Duration kTickInterval = kFixedStepTickInterval;
-
         ItemBoxComponent();
         ~ItemBoxComponent() override = default;
 
