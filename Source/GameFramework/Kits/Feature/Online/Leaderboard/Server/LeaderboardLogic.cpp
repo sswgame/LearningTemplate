@@ -40,8 +40,8 @@ namespace sw
         REFLECT_BODY();
         PROPERTY()
         int64 _value{ 0 };
-        PROPERTY()
-        int64 _updatedMs{ 0 };
+        PROPERTY( Name = "_updatedMs" )
+        UnixMilliseconds _updated{};
         PROPERTY( MaxCount = OnlineLimit::kMaxDisplayNameSize )
         string _displayName{}; ///< 점수만 싣는다(계정 목록 조회)
 
@@ -147,7 +147,7 @@ namespace sw
                 LeaderboardValueRecord value;
                 if ( getScoreTable().decode( record, value ) == false )
                     return false;
-                outTimeMs = value._updatedMs;
+                outTimeMs = value._updated.count();
                 return true;
             }
 
@@ -246,11 +246,11 @@ namespace sw
                 return bParsed;
             }
 
-            static LeaderboardValueRecord encodeScore( int64 score, int64 updatedMs, string_view displayName )
+            static LeaderboardValueRecord encodeScore( int64 score, UnixMilliseconds updated, string_view displayName )
             {
                 LeaderboardValueRecord record;
                 record._value       = score;
-                record._updatedMs   = updatedMs;
+                record._updated     = updated;
                 record._displayName = string( displayName );
                 return record;
             }
@@ -503,7 +503,7 @@ namespace sw
                         return LeaderboardServiceResult{ LeaderboardResult::Ok }; // 더 좋지 않으므로 쓰지 않는다
                     }
                     ServiceTransaction transaction;
-                    transaction.put( *input._pTable, input._key, Internal::encodeScore( write._finalValue, input._nowMs.count(), input._displayName ), record._version );
+                    transaction.put( *input._pTable, input._key, Internal::encodeScore( write._finalValue, input._nowMs, input._displayName ), record._version );
                     if ( readResult == ServiceStoreResult::NotFound && input._expiryBaseMs > 0 ) // 계정 · 기간마다 한 번이다(같은 줄을 여럿이 쓰지 않는다)
                         transaction.put( Internal::getScoreExpiryTable(), ServiceTTLRule::makeTTLIndexKey( input._expiryBaseMs, input._key ),
                                                 ServiceRecord::kAnyVersion );
@@ -614,7 +614,7 @@ namespace sw
                 if ( connection.readRecord( Internal::getAchievementTable(), key, existing ) != ServiceStoreResult::NotFound )
                     return false; // 이미 달성했거나 저장소가 실패했다. 다음 통계 변화 때 다시 확인한다
                 ServiceTransaction transaction;
-                transaction.put( Internal::getAchievementTable(), key, Internal::encodeScore( nowMs.count(), nowMs.count(), string_view{} ), ServiceRecord::kAbsentVersion ); // 값은 달성 시각이다
+                transaction.put( Internal::getAchievementTable(), key, Internal::encodeScore( nowMs.count(), nowMs, string_view{} ), ServiceRecord::kAbsentVersion ); // 값은 달성 시각이다
                 if ( definition._rewardAssetID.empty() == false )
                 {
                     StringBuilder<constant::buffer::kMax128> keyBuilder;

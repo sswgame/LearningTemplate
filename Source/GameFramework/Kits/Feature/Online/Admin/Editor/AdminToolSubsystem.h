@@ -35,7 +35,7 @@ namespace sw::editor
         static constexpr int32 kAuditRequestCount = 20;
 
         /** @brief 끝 시각이 없는 값입니다(제재 없음 · 끝 없는 기간). */
-        static constexpr int64 kNoEndMs = 0;
+        static constexpr UnixMilliseconds kNoEnd{};
 
         /** @brief 계정 id 칸의 진법과 자릿수입니다(64 비트 id 의 16 진 글). */
         static constexpr int32 kHexBase            = 16;
@@ -145,8 +145,8 @@ namespace sw::editor
         static string             formatBalance( const LedgerBalance& balance );
         /** @brief 유닉스 밀리초의 UTC 시각(`HH:MM:SS`)입니다. */
         static string formatClock( UnixMilliseconds time );
-        /** @brief 제재 하나의 상태 글입니다(none, permanent, expired, `N s left`). @p nowMs 는 부르는 쪽의 시계입니다. */
-        static string formatSanction( int64 untilMs, int64 nowMs );
+        /** @brief 제재 하나의 상태 글입니다(none, permanent, expired, `N s left`). @p now 는 부르는 쪽의 시계입니다. */
+        static string formatSanction( UnixMilliseconds until, UnixMilliseconds now );
 
         /** @brief 지급 · 회수 칸의 양입니다. 칸은 크기만 받습니다(방향은 누른 단추가 정한다). 0 이하면 false 입니다. */
         [[nodiscard]] static bool isAdjustAmountValid( int64 amount ) { return amount > 0; }

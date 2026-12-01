@@ -199,7 +199,7 @@ namespace sw
         PROPERTY()
         int64 _retryAfterMs{ 0 }; ///< AccountLocked 나 RateLimited 일 때 이만큼 뒤에 다시 시도한다
         PROPERTY( Name = "_sanctionUntilMs" )
-        UnixMilliseconds _sanctionUntil{}; ///< AccountSuspended 일 때의 종료 시각이다. 영구 정지는 `ServiceSanctionState::kPermanentMs` 이다
+        UnixMilliseconds _sanctionUntil{}; ///< AccountSuspended 일 때의 종료 시각이다. 영구 정지는 `ServiceSanctionState::kPermanent` 이다
         PROPERTY( Name = "_deletionDueMs" )
         UnixMilliseconds _deletionDue{}; ///< 탈퇴 예약 시각이다. 기준점(0)이 아니면 이때 계정을 지우며 취소할 수 있다
         PROPERTY()

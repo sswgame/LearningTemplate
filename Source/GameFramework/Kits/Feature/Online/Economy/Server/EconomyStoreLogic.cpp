@@ -526,7 +526,7 @@ namespace sw
         const bool bInvalidPurchase = bCountOk == false || input._accountID == 0 || LedgerJournalKey::isValid( input._journalKey ) == false;
         if ( bInvalidPurchase )
             return EconomyStoreLogicInternal::finish( outReply, EconomyServiceResult::fail( OnlineError::kInvalidRequest ) );
-        if ( pOffer->isOnSale( input._now.count() ) == false )
+        if ( pOffer->isOnSale( input._now ) == false )
             return EconomyStoreLogicInternal::finish( outReply, EconomyResult::NotOnSale );
 
         // 재시도는 잔액과 한도 판정보다 먼저 지난 결과를 확인한다. 가상 화폐 분개 항목은 지금 잔액으로 짜므로 다시 짜면 처음과 다를 수 있다.

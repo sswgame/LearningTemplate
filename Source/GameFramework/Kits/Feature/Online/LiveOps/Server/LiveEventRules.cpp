@@ -29,21 +29,25 @@ namespace sw
 
 namespace sw
 {
-    bool LiveEventRules::findOpenWindow( const LiveEventDef& definition, int64 nowMs, int64& outWindowStartMs, int64& outWindowEndMs )
+    bool LiveEventRules::findOpenWindow( const LiveEventDef& definition, UnixMilliseconds now, UnixMilliseconds& outWindowStart, UnixMilliseconds& outWindowEnd )
     {
-        if ( nowMs < definition._start.count() || nowMs >= definition._end.count() )
+        if ( now < definition._start || now >= definition._end )
             return false;
         if ( definition._recurrence == LiveEventRecurrence::Once )
         {
-            outWindowStartMs = definition._start.count();
-            outWindowEndMs   = definition._end.count();
+            outWindowStart = definition._start;
+            outWindowEnd   = definition._end;
             return true;
         }
-        const optional<int64> occurrenceMs = ServiceScheduler::computeLatestOccurrence( makeSchedule( definition ), nowMs );
-        if ( occurrenceMs.has_value() == false || nowMs >= *occurrenceMs + definition._activeDurationMs )
+        const optional<int64> occurrenceMs = ServiceScheduler::computeLatestOccurrence( makeSchedule( definition ), now.count() );
+        if ( occurrenceMs.has_value() == false )
             return false;
-        outWindowStartMs = MathUtil::max( *occurrenceMs, definition._start.count() );
-        outWindowEndMs   = MathUtil::min( *occurrenceMs + definition._activeDurationMs, definition._end.count() );
+        const UnixMilliseconds occurrence{ *occurrenceMs };
+        const UnixMilliseconds occurrenceEnd = occurrence + definition._activeDurationMs;
+        if ( now >= occurrenceEnd )
+            return false;
+        outWindowStart = occurrence < definition._start ? definition._start : occurrence;
+        outWindowEnd   = occurrenceEnd < definition._end ? occurrenceEnd : definition._end;
         return true;
     }
 

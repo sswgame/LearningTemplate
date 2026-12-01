@@ -1376,10 +1376,10 @@ namespace sw
         ServiceSanctionState state;
         if ( ServiceSanction::readState( _connection, accountID, state ) != ServiceStoreResult::Ok )
             return LoginServiceResult::fail( OnlineError::kUnavailable );
-        const int64 blockedUntilMs = ServiceSanction::getLoginBlockedUntilMs( state, nowMs.count() );
-        if ( blockedUntilMs == 0 )
+        const UnixMilliseconds blockedUntil = ServiceSanction::getLoginBlockedUntil( state, nowMs );
+        if ( blockedUntil == UnixMilliseconds{} )
             return LoginResult::Ok;
-        outGrant._sanctionUntil      = UnixMilliseconds{ blockedUntilMs };
+        outGrant._sanctionUntil      = blockedUntil;
         outGrant._sanctionReasonCode = state._reasonCode;
         return LoginResult::AccountSuspended;
     }

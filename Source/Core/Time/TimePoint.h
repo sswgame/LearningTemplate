@@ -80,4 +80,6 @@ namespace sw
     static_assert( sizeof( UnixMilliseconds ) == sizeof( int64 ) && std::is_trivially_copyable_v<UnixMilliseconds>, "a time point is one int64 tick count" );
     static_assert( std::is_convertible_v<UnixMilliseconds, MonotonicMilliseconds> == false && std::is_convertible_v<MonotonicMilliseconds, UnixMilliseconds> == false,
                    "유닉스 시각과 단조 시각은 서로 바뀌지 않는다" );
+    static_assert( std::is_convertible_v<FileTimeMilliseconds, UnixMilliseconds> == false && std::is_convertible_v<UnixMilliseconds, FileTimeMilliseconds> == false,
+                   "파일 시각(1601 기원)과 유닉스 시각은 서로 바뀌지 않는다" );
 } // namespace sw

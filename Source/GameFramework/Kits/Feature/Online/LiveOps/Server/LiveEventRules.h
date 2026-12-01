@@ -22,7 +22,7 @@ namespace sw
          * @brief 계정과 무관한 열림(기간과 회차)을 판정합니다. 열렸으면 이번 창의 시작(정의의 시작보다 앞서지 않는다)과 끝을 채웁니다.
          *        시작은 시작 푸시가 "방금 열렸나" 를 가릴 때 쓴다.
          */
-        [[nodiscard]] static bool findOpenWindow( const LiveEventDef& definition, int64 nowMs, int64& outWindowStartMs, int64& outWindowEndMs );
+        [[nodiscard]] static bool findOpenWindow( const LiveEventDef& definition, UnixMilliseconds now, UnixMilliseconds& outWindowStart, UnixMilliseconds& outWindowEnd );
         /** @brief 이 계정, 지역, 빌드에 보이는지 판정합니다. 창은 따로 확인합니다. */
         static bool isAudienceMatch( const LiveEventDef& definition, AccountID accountID, string_view region, uint32 buildVersion );
         static bool isValid( const LiveEventDef& definition );

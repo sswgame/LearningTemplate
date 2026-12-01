@@ -39,9 +39,9 @@ namespace sw
 
         // 고르기입니다.
         /** @brief 고른 서버의 번호(@p listStatus 안)입니다. 후보가 없으면 false 이고 @p outIndex 는 -1. */
-        [[nodiscard]] static bool pickServer( const vector<ServerStatus>& listStatus, const ServerSelectionQuery& query, int64 nowMs, int32& outIndex );
+        [[nodiscard]] static bool pickServer( const vector<ServerStatus>& listStatus, const ServerSelectionQuery& query, UnixMilliseconds now, int32& outIndex );
         /** @brief @p status 가 질의의 후보인가입니다(지역은 보지 않는다). */
-        static bool isCandidate( const ServerStatus& status, const ServerSelectionQuery& query, int64 nowMs );
+        static bool isCandidate( const ServerStatus& status, const ServerSelectionQuery& query, UnixMilliseconds now );
     };
 } // namespace sw
 
@@ -100,7 +100,7 @@ namespace sw
         Subscription                 _replyOwner; ///< 라우터 답의 주인 몫(`openReplyOwner`). 놓으면 기다리던 답이 지워진다
         int64                        _refreshPeriodMs;
         int64                        _seatReservationTTLMs;
-        UnixMilliseconds             _lastRefreshStartMs;
+        UnixMilliseconds             _lastRefreshStart;
         DevCounter                   _refreshCount;
         int32                        _outstandingCount;
         uint8                        _bRefreshRequested;

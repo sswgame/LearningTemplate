@@ -267,7 +267,7 @@ namespace
         {
             ServiceSanctionState state;
             SW_EXPECT_TRUE( ServiceSanction::readState( database, accountID, state ) == ServiceStoreResult::Ok );
-            state._arrUntilMs[ServiceSanctionKind::ChatMute] = untilMs;
+            state._arrUntil[ServiceSanctionKind::ChatMute] = UnixMilliseconds{ untilMs };
             ServiceTransaction transaction;
             ServiceSanction::stageWrite( transaction, accountID, state );
             SW_EXPECT_TRUE( database.commit( transaction ) == ServiceStoreResult::Ok );

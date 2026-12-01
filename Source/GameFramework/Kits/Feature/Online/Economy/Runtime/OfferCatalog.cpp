@@ -50,7 +50,8 @@ namespace sw
     bool OfferCatalog::addOffer( const OfferDef& def )
     {
         const bool bPriceXorProduct = def._listPrice.empty() != def._listProduct.empty();
-        const bool bShapeOk         = def._listGrant.empty() == false && bPriceXorProduct && def._maxCountPerPurchase >= 1 && def._limitPerAccount >= 0;
+        const bool bWindowOk        = def._start >= UnixMilliseconds{} && def._end >= UnixMilliseconds{};
+        const bool bShapeOk         = def._listGrant.empty() == false && bPriceXorProduct && def._maxCountPerPurchase >= 1 && def._limitPerAccount >= 0 && bWindowOk;
         const bool bInvalidOffer    = bShapeOk == false || LedgerAssetID::isValid( def._id ) == false || findOffer( def._id ) != nullptr;
         if ( bInvalidOffer )
             return false;
@@ -113,7 +114,7 @@ namespace sw
             return false;
         if ( addOffer( def ) == false )
         {
-            context.addError( "OfferCatalog.OfferMalformedNeedsGrants", "offer '%#' is malformed (needs grants and either prices or products, amounts 1..1e15, lowercase ids, a unique id) - skipped", def._id );
+            context.addError( "OfferCatalog.OfferMalformedNeedsGrants", "offer '%#' is malformed (needs grants and either prices or products, amounts 1..1e15, lowercase ids, a unique id, a sale window not before 1970) - skipped", def._id );
             return false;
         }
         return true;

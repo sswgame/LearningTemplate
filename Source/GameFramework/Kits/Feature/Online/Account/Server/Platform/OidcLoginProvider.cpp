@@ -60,7 +60,7 @@ namespace sw
         {
             if ( response._requestID != _jwksRequestID )
                 continue;
-            const bool bReplaced = response.isSuccess() && _keyCache.replaceFromJWKS( response.getBodyText(), nowMs.count() );
+            const bool bReplaced = response.isSuccess() && _keyCache.replaceFromJWKS( response.getBodyText(), nowMs );
             if ( bReplaced == false )
                 SW_LOG_WARNING_ID( "OidcLoginProvider.JWKSFetchFailed", "JWKS fetch for '%#' failed: %#", _settings._name.c_str(), response.getKind() == HTTPResponseKind::TransportFailed ? response.getFailureText().c_str() : "bad response" );
             _bLastFetchFailed = bReplaced ? SW_FALSE : SW_TRUE;

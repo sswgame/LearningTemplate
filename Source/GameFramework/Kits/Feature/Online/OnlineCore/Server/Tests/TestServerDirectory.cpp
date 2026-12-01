@@ -17,8 +17,9 @@
 
 namespace
 {
-    constexpr int64 kNowMs             = 1700000000000ll;
-    constexpr int64 kSeatReservationMs = 30000; ///< 서버 사이 좌석 예약 창(서버 설정 값)
+    constexpr int64                kNowMs = 1700000000000ll;
+    constexpr sw::UnixMilliseconds kNow{ kNowMs };
+    constexpr int64                kSeatReservationMs = 30000; ///< 서버 사이 좌석 예약 창(서버 설정 값)
 
     sw::ServerStatus makeStatus( uint64 serverID, sw::string_view region, int32 load, int32 capacity )
     {
@@ -178,40 +179,40 @@ SW_TEST_CASE( ServerDirectoryTest, PortShardIsStablePerAccountAndInRange )
 SW_TEST_CASE( ServerDirectoryTest, CandidateRequiresOpenKindBuildFreshAndSeats )
 {
     const sw::ServerSelectionQuery query = makeQuery( "kr" );
-    SW_EXPECT_TRUE( sw::ServerSelectionQuery::isCandidate( makeStatus( 1, "kr", 0, 10 ), query, kNowMs ) );
+    SW_EXPECT_TRUE( sw::ServerSelectionQuery::isCandidate( makeStatus( 1, "kr", 0, 10 ), query, kNow ) );
 
     sw::ServerStatus draining = makeStatus( 1, "kr", 0, 10 );
     draining._state           = sw::ServerState::Draining;
-    SW_EXPECT_FALSE( sw::ServerSelectionQuery::isCandidate( draining, query, kNowMs ) );
+    SW_EXPECT_FALSE( sw::ServerSelectionQuery::isCandidate( draining, query, kNow ) );
     sw::ServerStatus starting = makeStatus( 1, "kr", 0, 10 );
     starting._state           = sw::ServerState::Starting;
-    SW_EXPECT_FALSE( sw::ServerSelectionQuery::isCandidate( starting, query, kNowMs ) );
+    SW_EXPECT_FALSE( sw::ServerSelectionQuery::isCandidate( starting, query, kNow ) );
 
     sw::ServerStatus maintenance = makeStatus( 1, "kr", 0, 10 );
     maintenance._state           = sw::ServerState::Maintenance;
-    SW_EXPECT_FALSE( sw::ServerSelectionQuery::isCandidate( maintenance, query, kNowMs ) );
+    SW_EXPECT_FALSE( sw::ServerSelectionQuery::isCandidate( maintenance, query, kNow ) );
     sw::ServerSelectionQuery allowedQuery = query;
     allowedQuery._bIncludeMaintenance     = SW_TRUE;
-    SW_EXPECT_TRUE( sw::ServerSelectionQuery::isCandidate( maintenance, allowedQuery, kNowMs ) );
+    SW_EXPECT_TRUE( sw::ServerSelectionQuery::isCandidate( maintenance, allowedQuery, kNow ) );
 
     sw::ServerStatus chat  = makeStatus( 1, "kr", 0, 10 );
     chat._descriptor._kind = "chat";
-    SW_EXPECT_FALSE( sw::ServerSelectionQuery::isCandidate( chat, query, kNowMs ) );
+    SW_EXPECT_FALSE( sw::ServerSelectionQuery::isCandidate( chat, query, kNow ) );
 
     sw::ServerSelectionQuery buildQuery = query;
     buildQuery._buildVersion            = 8;
-    SW_EXPECT_FALSE( sw::ServerSelectionQuery::isCandidate( makeStatus( 1, "kr", 0, 10 ), buildQuery, kNowMs ) );
+    SW_EXPECT_FALSE( sw::ServerSelectionQuery::isCandidate( makeStatus( 1, "kr", 0, 10 ), buildQuery, kNow ) );
     buildQuery._buildVersion = 7;
-    SW_EXPECT_TRUE( sw::ServerSelectionQuery::isCandidate( makeStatus( 1, "kr", 0, 10 ), buildQuery, kNowMs ) );
+    SW_EXPECT_TRUE( sw::ServerSelectionQuery::isCandidate( makeStatus( 1, "kr", 0, 10 ), buildQuery, kNow ) );
 
-    SW_EXPECT_TRUE( sw::ServerSelectionQuery::isCandidate( makeStatus( 1, "kr", 0, 10 ), query, kNowMs + query._staleMs ) );
-    SW_EXPECT_FALSE( sw::ServerSelectionQuery::isCandidate( makeStatus( 1, "kr", 0, 10 ), query, kNowMs + query._staleMs + 1 ) );
+    SW_EXPECT_TRUE( sw::ServerSelectionQuery::isCandidate( makeStatus( 1, "kr", 0, 10 ), query, kNow + query._staleMs ) );
+    SW_EXPECT_FALSE( sw::ServerSelectionQuery::isCandidate( makeStatus( 1, "kr", 0, 10 ), query, kNow + query._staleMs + 1 ) );
 
     sw::ServerSelectionQuery partyQuery = query;
     partyQuery._seatCount               = 3;
-    SW_EXPECT_TRUE( sw::ServerSelectionQuery::isCandidate( makeStatus( 1, "kr", 7, 10 ), partyQuery, kNowMs ) );
-    SW_EXPECT_FALSE( sw::ServerSelectionQuery::isCandidate( makeStatus( 1, "kr", 8, 10 ), partyQuery, kNowMs ) );
-    SW_EXPECT_FALSE( sw::ServerSelectionQuery::isCandidate( makeStatus( 1, "kr", 0, 0 ), query, kNowMs ) ); // 정원 0 은 받지 않는다(나눗셈도 하지 않는다)
+    SW_EXPECT_TRUE( sw::ServerSelectionQuery::isCandidate( makeStatus( 1, "kr", 7, 10 ), partyQuery, kNow ) );
+    SW_EXPECT_FALSE( sw::ServerSelectionQuery::isCandidate( makeStatus( 1, "kr", 8, 10 ), partyQuery, kNow ) );
+    SW_EXPECT_FALSE( sw::ServerSelectionQuery::isCandidate( makeStatus( 1, "kr", 0, 0 ), query, kNow ) ); // 정원 0 은 받지 않는다(나눗셈도 하지 않는다)
 }
 
 /**
@@ -226,22 +227,22 @@ SW_TEST_CASE( ServerDirectoryTest, PickPrefersSameRegionThenFillThenServerID )
     listStatus.push_back( makeStatus( 40, "kr", 90, 100 ) ); // 3: 같은 지역, 거의 찼다
 
     int32 index = -1;
-    SW_REQUIRE_TRUE( sw::ServerSelectionQuery::pickServer( listStatus, makeQuery( "kr" ), kNowMs, index ) );
+    SW_REQUIRE_TRUE( sw::ServerSelectionQuery::pickServer( listStatus, makeQuery( "kr" ), kNow, index ) );
     SW_EXPECT_EQUAL( 2, index );
 
     listStatus[2]._load = 26; // 이제 2 가 조금 더 찼다
-    SW_REQUIRE_TRUE( sw::ServerSelectionQuery::pickServer( listStatus, makeQuery( "kr" ), kNowMs, index ) );
+    SW_REQUIRE_TRUE( sw::ServerSelectionQuery::pickServer( listStatus, makeQuery( "kr" ), kNow, index ) );
     SW_EXPECT_EQUAL( 1, index );
 
-    SW_REQUIRE_TRUE( sw::ServerSelectionQuery::pickServer( listStatus, makeQuery( "us" ), kNowMs, index ) );
+    SW_REQUIRE_TRUE( sw::ServerSelectionQuery::pickServer( listStatus, makeQuery( "us" ), kNow, index ) );
     SW_EXPECT_EQUAL( 0, index ); // 같은 지역이 없다 — 전체에서 가장 빈 것
 
     sw::ServerSelectionQuery localOnly = makeQuery( "us" );
     localOnly._bAllowOtherRegion       = SW_FALSE;
-    SW_EXPECT_FALSE( sw::ServerSelectionQuery::pickServer( listStatus, localOnly, kNowMs, index ) );
+    SW_EXPECT_FALSE( sw::ServerSelectionQuery::pickServer( listStatus, localOnly, kNow, index ) );
     SW_EXPECT_EQUAL( -1, index );
 
-    SW_EXPECT_FALSE( sw::ServerSelectionQuery::pickServer( {}, makeQuery( "kr" ), kNowMs, index ) );
+    SW_EXPECT_FALSE( sw::ServerSelectionQuery::pickServer( {}, makeQuery( "kr" ), kNow, index ) );
     SW_EXPECT_EQUAL( -1, index );
 }
 

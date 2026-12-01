@@ -158,15 +158,15 @@ namespace sw
         {
             for ( const LiveEventDef& definition : _listEvent )
             {
-                int64 windowStartMs = 0;
-                int64 windowEndMs   = 0;
-                if ( LiveEventRules::findOpenWindow( definition, nowMs.count(), windowStartMs, windowEndMs ) == false )
+                UnixMilliseconds windowStart{};
+                UnixMilliseconds windowEnd{};
+                if ( LiveEventRules::findOpenWindow( definition, nowMs, windowStart, windowEnd ) == false )
                     continue;
-                listOpen.push_back( OpenWindow{ definition._eventID, UnixMilliseconds{ windowEndMs } } );
-                const auto isSameWindow = [&definition, windowEndMs]( const OpenWindow& window )
-                { return window._eventID == definition._eventID && window._windowEnd.count() == windowEndMs; };
+                listOpen.push_back( OpenWindow{ definition._eventID, windowEnd } );
+                const auto isSameWindow = [&definition, windowEnd]( const OpenWindow& window )
+                { return window._eventID == definition._eventID && window._windowEnd == windowEnd; };
                 const bool bKnown      = VectorUtil::containsIf( _listOpenWindow, isSameWindow );
-                const bool bJustOpened = nowMs.count() - windowStartMs <= LiveOpsPush::kStartGraceMs;
+                const bool bJustOpened = ( nowMs - windowStart ).toMilliseconds() <= LiveOpsPush::kStartGraceMs;
                 if ( bKnown || bJustOpened == false )
                     continue;
                 PushNotificationMessage message;
@@ -180,7 +180,7 @@ namespace sw
                 start._message        = std::move( message );
                 start._listRegion     = definition._listRegion;
                 start._eventID        = definition._eventID;
-                start._windowEnd      = UnixMilliseconds{ windowEndMs };
+                start._windowEnd      = windowEnd;
             }
         }
         _listOpenWindow = std::move( listOpen );
@@ -206,12 +206,12 @@ namespace sw
             hasher.add( _dependencies._pRemoteConfig->getSnapshotHash() ); // '@' 값이 바뀌어도 클라이언트가 다시 받게 한다
         for ( const LiveEventDef& definition : _listEvent )
         {
-            int64 windowStartMs = 0;
-            int64 windowEndMs   = 0;
-            if ( LiveEventRules::findOpenWindow( definition, nowMs.count(), windowStartMs, windowEndMs ) == false )
+            UnixMilliseconds windowStart{};
+            UnixMilliseconds windowEnd{};
+            if ( LiveEventRules::findOpenWindow( definition, nowMs, windowStart, windowEnd ) == false )
                 continue;
             Internal::addText( hasher, definition._eventID );
-            hasher.add( static_cast<uint64>( windowEndMs ) ); // 반복 회차가 바뀌어도 해시가 바뀐다
+            hasher.add( static_cast<uint64>( windowEnd.count() ) ); // 반복 회차가 바뀌어도 해시가 바뀐다
             for ( const LiveEventParameter& parameter : definition._listParameter )
             {
                 Internal::addText( hasher, parameter._key );
@@ -262,17 +262,17 @@ namespace sw
             return;
         for ( const LiveEventDef& definition : _listEvent )
         {
-            int64 windowStartMs = 0;
-            int64 windowEndMs   = 0;
+            UnixMilliseconds windowStart{};
+            UnixMilliseconds windowEnd{};
             if ( bClientOnly && definition._bClientVisible == SW_FALSE )
                 continue;
-            if ( LiveEventRules::findOpenWindow( definition, nowMs.count(), windowStartMs, windowEndMs ) == false ||
+            if ( LiveEventRules::findOpenWindow( definition, nowMs, windowStart, windowEnd ) == false ||
                  LiveEventRules::isAudienceMatch( definition, accountID, region, buildVersion ) == false )
                 continue;
             LiveEventState& state = outListEvent.emplace_back();
             state._eventID        = definition._eventID;
             state._kind           = definition._kind;
-            state._windowEnd      = UnixMilliseconds{ windowEndMs };
+            state._windowEnd      = windowEnd;
             for ( const LiveEventParameter& parameter : definition._listParameter )
             {
                 state._listParameter.push_back( LiveEventParameter{ parameter._key, resolveValue( parameter._value ) } );
@@ -282,10 +282,10 @@ namespace sw
 
     bool LiveOpsLogic::isEventActive( string_view eventID, AccountID accountID, string_view region, uint32 buildVersion, UnixMilliseconds nowMs ) const
     {
-        const LiveEventDef* pDefinition   = findEvent( eventID );
-        int64               windowStartMs = 0;
-        int64               windowEndMs   = 0;
-        return pDefinition != nullptr && isKillSwitchOff() == false && LiveEventRules::findOpenWindow( *pDefinition, nowMs.count(), windowStartMs, windowEndMs ) &&
+        const LiveEventDef* pDefinition = findEvent( eventID );
+        UnixMilliseconds    windowStart{};
+        UnixMilliseconds    windowEnd{};
+        return pDefinition != nullptr && isKillSwitchOff() == false && LiveEventRules::findOpenWindow( *pDefinition, nowMs, windowStart, windowEnd ) &&
                LiveEventRules::isAudienceMatch( *pDefinition, accountID, region, buildVersion );
     }
 

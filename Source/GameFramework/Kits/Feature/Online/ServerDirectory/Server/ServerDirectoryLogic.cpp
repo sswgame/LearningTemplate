@@ -196,8 +196,8 @@ namespace sw
 
     bool MaintenanceConnectAdmission::isAccepted( AccountID accountID ) const
     {
-        const int64       nowMs = _now.load( std::memory_order_relaxed ).count(); // 점검 창의 시각은 저장 레코드의 밀리초 정수다
-        ScopedLock<mutex> lock{ _mutex };
+        const UnixMilliseconds nowMs = _now.load( std::memory_order_relaxed );
+        ScopedLock<mutex>      lock{ _mutex };
         if ( _bLoaded == SW_FALSE )
             return false;
         for ( const MaintenanceWindow& window : _listWindow )
@@ -328,7 +328,7 @@ namespace sw
         Hasher hasher;
         for ( const MaintenanceWindow& window : _listMaintenance )
         {
-            if ( window.isActive( nowMs.count() ) == false )
+            if ( window.isActive( nowMs ) == false )
                 continue;
             Internal::addText( hasher, window._scope );
             Internal::addText( hasher, window._messageKey );
@@ -337,7 +337,7 @@ namespace sw
         }
         for ( const ServiceAnnouncement& announcement : _listAnnouncement )
         {
-            if ( announcement.isActive( nowMs.count() ) == false )
+            if ( announcement.isActive( nowMs ) == false )
                 continue;
             hasher.add( announcement._announcementID );
             Internal::addText( hasher, announcement._text );
@@ -364,13 +364,13 @@ namespace sw
         ServerDirectoryStatus status;
         for ( const MaintenanceWindow& window : _listMaintenance )
         {
-            if ( window.isActive( nowMs.count() ) == false || static_cast<int32>( status._listMaintenance.size() ) >= ServerDirectoryLimit::kMaxWindowCount )
+            if ( window.isActive( nowMs ) == false || static_cast<int32>( status._listMaintenance.size() ) >= ServerDirectoryLimit::kMaxWindowCount )
                 continue;
             status._listMaintenance.push_back( window.makeView() ); // 보이는 타입에는 허용 목록이 없다
         }
         for ( const ServiceAnnouncement& announcement : _listAnnouncement )
         {
-            if ( announcement.isActive( nowMs.count() ) && static_cast<int32>( status._listAnnouncement.size() ) < ServerDirectoryLimit::kMaxAnnouncementCount )
+            if ( announcement.isActive( nowMs ) && static_cast<int32>( status._listAnnouncement.size() ) < ServerDirectoryLimit::kMaxAnnouncementCount )
                 status._listAnnouncement.push_back( announcement );
         }
         return status;
@@ -380,7 +380,7 @@ namespace sw
     {
         for ( const MaintenanceWindow& window : _listMaintenance )
         {
-            const bool bBlocks = window.isActive( nowMs.count() ) && window.isApplicableTo( kind ) && window.allowsAccount( accountID ) == false;
+            const bool bBlocks = window.isActive( nowMs ) && window.isApplicableTo( kind ) && window.allowsAccount( accountID ) == false;
             if ( bBlocks == false )
                 continue;
             if ( pOutWindow != nullptr )
@@ -415,7 +415,7 @@ namespace sw
         bool bAllowedDuringMaintenance = false;
         for ( const MaintenanceWindow& active : _listMaintenance )
         {
-            bAllowedDuringMaintenance = bAllowedDuringMaintenance || ( active.isActive( nowMs.count() ) && active.isApplicableTo( request._kind ) );
+            bAllowedDuringMaintenance = bAllowedDuringMaintenance || ( active.isActive( nowMs ) && active.isApplicableTo( request._kind ) );
         }
 
         ServerSelectionQuery query;

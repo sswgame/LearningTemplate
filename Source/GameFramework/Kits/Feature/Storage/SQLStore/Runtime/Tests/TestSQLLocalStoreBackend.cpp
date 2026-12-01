@@ -101,7 +101,7 @@ SW_TEST_CASE( SQLLocalStoreBackendTest, ListIsARangeInNameOrder )
     SW_EXPECT_EQUAL( string( "save/a" ), listInfo[0]._slot );
     SW_EXPECT_EQUAL( string( "save/b" ), listInfo[1]._slot );
     SW_EXPECT_EQUAL( int64( 3 ), listInfo[1]._byteCount );
-    SW_EXPECT_TRUE( listInfo[1]._writtenAtMs > 0 );
+    SW_EXPECT_TRUE( listInfo[1]._writtenAt > FileTimeMilliseconds{} );
 
     listInfo.clear();
     SW_REQUIRE_TRUE( storage->listSlots( "", listInfo ) == LocalStoreResult::Ok );

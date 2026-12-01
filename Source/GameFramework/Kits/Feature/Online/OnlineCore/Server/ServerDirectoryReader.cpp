@@ -19,7 +19,7 @@ namespace sw
         , _pRouter{ nullptr }
         , _refreshPeriodMs{ 2000 }
         , _seatReservationTTLMs{ 0 }
-        , _lastRefreshStartMs{ 0 }
+        , _lastRefreshStart{}
         , _refreshCount{}
         , _outstandingCount{ 0 }
         , _bRefreshRequested{ SW_TRUE }
@@ -56,7 +56,7 @@ namespace sw
     {
         if ( _pRouter == nullptr || _outstandingCount > 0 )
             return;
-        if ( _bRefreshRequested == SW_FALSE && ( nowMs - _lastRefreshStartMs ).toMilliseconds() < _refreshPeriodMs )
+        if ( _bRefreshRequested == SW_FALSE && ( nowMs - _lastRefreshStart ).toMilliseconds() < _refreshPeriodMs )
             return;
         startRefresh( nowMs );
     }
@@ -68,8 +68,8 @@ namespace sw
 
     void ServerDirectoryReader::startRefresh( UnixMilliseconds nowMs )
     {
-        _bRefreshRequested  = SW_FALSE;
-        _lastRefreshStartMs = nowMs;
+        _bRefreshRequested = SW_FALSE;
+        _lastRefreshStart  = nowMs;
         _listBuilding.clear();
         _mapServerToReserved.clear();
         _outstandingCount = 1;
@@ -154,7 +154,7 @@ namespace sw
     bool ServerDirectoryReader::pickServer( const ServerSelectionQuery& query, UnixMilliseconds nowMs, ServerStatus& outStatus )
     {
         int32 index = constant::invalid_index::kInt32;
-        if ( ServerSelectionQuery::pickServer( _listSnapshot, query, nowMs.count(), index ) == false )
+        if ( ServerSelectionQuery::pickServer( _listSnapshot, query, nowMs, index ) == false )
             return false;
         ServerStatus& picked = _listSnapshot[static_cast<size_t>( index )];
         picked._load += query._seatCount;
@@ -178,7 +178,7 @@ namespace sw
 
 namespace sw
 {
-    bool ServerSelectionQuery::isCandidate( const ServerStatus& status, const ServerSelectionQuery& query, int64 nowMs )
+    bool ServerSelectionQuery::isCandidate( const ServerStatus& status, const ServerSelectionQuery& query, UnixMilliseconds now )
     {
         const ServerDescriptor& descriptor  = status._descriptor;
         const bool              bMaintained = query._bIncludeMaintenance == SW_TRUE && status._state == ServerState::Maintenance;
@@ -187,12 +187,12 @@ namespace sw
             return false;
         if ( query._buildVersion != 0 && descriptor._buildVersion != query._buildVersion )
             return false;
-        if ( nowMs - status._heartbeat.count() > query._staleMs )
+        if ( ( now - status._heartbeat ).toMilliseconds() > query._staleMs )
             return false;
         return descriptor._capacity > 0 && status._load + query._seatCount <= descriptor._capacity;
     }
 
-    bool ServerSelectionQuery::pickServer( const vector<ServerStatus>& listStatus, const ServerSelectionQuery& query, int64 nowMs, int32& outIndex )
+    bool ServerSelectionQuery::pickServer( const vector<ServerStatus>& listStatus, const ServerSelectionQuery& query, UnixMilliseconds now, int32& outIndex )
     {
         int32 bestIndex       = constant::invalid_index::kInt32;
         bool  bBestSameRegion = false;
@@ -200,7 +200,7 @@ namespace sw
         for ( int32 index = 0; index < static_cast<int32>( listStatus.size() ); ++index )
         {
             const ServerStatus& status = listStatus[static_cast<size_t>( index )];
-            if ( isCandidate( status, query, nowMs ) == false )
+            if ( isCandidate( status, query, now ) == false )
                 continue;
             const bool bSameRegion = status._descriptor._region == query._region;
             if ( bSameRegion == false && query._bAllowOtherRegion == SW_FALSE )

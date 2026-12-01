@@ -298,7 +298,7 @@ namespace sw
     {
     }
 
-    bool JWKSKeyCache::replaceFromJWKS( string_view jwksJSON, int64 nowMs )
+    bool JWKSKeyCache::replaceFromJWKS( string_view jwksJSON, UnixMilliseconds now )
     {
         using Internal = JSONWebTokenInternal;
         JSONDocument document{ TextCase::Exact };
@@ -338,7 +338,7 @@ namespace sw
         if ( listEntry.empty() )
             return false;
         _listEntry = std::move( listEntry );
-        _fetchedAt = UnixMilliseconds{ nowMs };
+        _fetchedAt = now;
         return true;
     }
 

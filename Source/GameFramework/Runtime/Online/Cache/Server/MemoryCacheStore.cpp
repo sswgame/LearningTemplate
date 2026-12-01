@@ -18,9 +18,9 @@ namespace sw
         struct MemoryCacheStoreInternal
         {
 
-            static bool isExpired( int64 expiresAtMs, int64 nowMs ) { return expiresAtMs != 0 && nowMs >= expiresAtMs; }
+            static bool isExpired( MonotonicMilliseconds expiresAt, MonotonicMilliseconds now ) { return expiresAt != MonotonicMilliseconds{} && now >= expiresAt; }
 
-            static int64 makeExpiresAt( int64 ttlMs, int64 nowMs ) { return ttlMs > 0 ? nowMs + ttlMs : 0; }
+            static MonotonicMilliseconds makeExpiresAt( int64 ttlMs, MonotonicMilliseconds now ) { return ttlMs > 0 ? now + ttlMs : MonotonicMilliseconds{}; }
 
             /** @brief 부호 있는 10 진 정수 글을 읽습니다(RESP `INCRBY` 와 같은 엄격함 — 공백 · `+` · 빈 글은 아니다). */
             [[nodiscard]] static bool parseInteger( const vector<uint8>& bytes, int64& outValue )
@@ -75,8 +75,8 @@ namespace sw
     {
         CacheReply reply;
         reply._operation = request._operation;
-        ScopedLock<mutex> lock{ _mutex };
-        const int64       nowMs = _clock.nowMilliseconds().count(); // 만료는 같은 시계 안의 차이로만 잰다
+        ScopedLock<mutex>           lock{ _mutex };
+        const MonotonicMilliseconds now = _clock.nowMilliseconds(); // 만료는 같은 시계 안의 차이로만 잰다
         switch ( request._operation )
         {
             case CacheOperation::Get:
@@ -87,7 +87,7 @@ namespace sw
             case CacheOperation::Increment:
             case CacheOperation::Expire:
             {
-                executeValue( request, nowMs, reply );
+                executeValue( request, now, reply );
                 break;
             }
             case CacheOperation::ScoreSet:
@@ -96,7 +96,7 @@ namespace sw
             case CacheOperation::ScoreRank:
             case CacheOperation::ScoreRange:
             {
-                executeScore( request, nowMs, reply );
+                executeScore( request, now, reply );
                 break;
             }
             case CacheOperation::Publish:
@@ -168,12 +168,12 @@ namespace sw
         _mapScoreSet.clear();
     }
 
-    MemoryCacheDatabase::ValueEntry* MemoryCacheDatabase::findValue( const string& key, int64 nowMs )
+    MemoryCacheDatabase::ValueEntry* MemoryCacheDatabase::findValue( const string& key, MonotonicMilliseconds now )
     {
         const auto valueIt = _mapValue.find( key );
         if ( valueIt == _mapValue.end() )
             return nullptr;
-        if ( MemoryCacheStoreInternal::isExpired( valueIt->second._expiresAt.count(), nowMs ) )
+        if ( MemoryCacheStoreInternal::isExpired( valueIt->second._expiresAt, now ) )
         {
             _mapValue.erase( valueIt );
             return nullptr;
@@ -181,12 +181,12 @@ namespace sw
         return &valueIt->second;
     }
 
-    MemoryCacheDatabase::ScoreSetEntry* MemoryCacheDatabase::findScoreSet( const string& key, int64 nowMs )
+    MemoryCacheDatabase::ScoreSetEntry* MemoryCacheDatabase::findScoreSet( const string& key, MonotonicMilliseconds now )
     {
         const auto setIt = _mapScoreSet.find( key );
         if ( setIt == _mapScoreSet.end() )
             return nullptr;
-        const bool bGone = MemoryCacheStoreInternal::isExpired( setIt->second._expiresAt.count(), nowMs ) || setIt->second._mapMemberToScore.empty();
+        const bool bGone = MemoryCacheStoreInternal::isExpired( setIt->second._expiresAt, now ) || setIt->second._mapMemberToScore.empty();
         if ( bGone )
         {
             _mapScoreSet.erase( setIt );
@@ -210,9 +210,9 @@ namespace sw
     }
 
     // 연산마다 짧은 분기인 switch 디스패처라 나누지 않는다. 연산 하나의 규칙(RESP 와 같은 동작)을 한곳에서 읽는다.
-    void MemoryCacheDatabase::executeValue( const CacheRequest& request, int64 nowMs, CacheReply& outReply )
+    void MemoryCacheDatabase::executeValue( const CacheRequest& request, MonotonicMilliseconds now, CacheReply& outReply )
     {
-        ValueEntry* pValue = findValue( request._key, nowMs );
+        ValueEntry* pValue = findValue( request._key, now );
         switch ( request._operation )
         {
             case CacheOperation::Get:
@@ -237,13 +237,13 @@ namespace sw
                 _mapScoreSet.erase( request._key ); // 같은 키의 다른 종류는 덮어쓴다(RESP `SET` 과 같다)
                 ValueEntry& entry = _mapValue[request._key];
                 entry._bytes      = request._value;
-                entry._expiresAt  = MonotonicMilliseconds{ MemoryCacheStoreInternal::makeExpiresAt( request._ttlMs, nowMs ) };
+                entry._expiresAt  = MemoryCacheStoreInternal::makeExpiresAt( request._ttlMs, now );
                 break;
             }
             case CacheOperation::Erase:
             {
                 const bool bHadValue = pValue != nullptr;
-                const bool bHadSet   = findScoreSet( request._key, nowMs ) != nullptr;
+                const bool bHadSet   = findScoreSet( request._key, now ) != nullptr;
                 _mapValue.erase( request._key );
                 _mapScoreSet.erase( request._key );
                 if ( bHadValue == false && bHadSet == false )
@@ -258,7 +258,7 @@ namespace sw
                     break;
                 }
                 pValue->_bytes     = request._value;
-                pValue->_expiresAt = MonotonicMilliseconds{ MemoryCacheStoreInternal::makeExpiresAt( request._ttlMs, nowMs ) };
+                pValue->_expiresAt = MemoryCacheStoreInternal::makeExpiresAt( request._ttlMs, now );
                 break;
             }
             case CacheOperation::CompareAndErase:
@@ -273,7 +273,7 @@ namespace sw
             }
             case CacheOperation::Increment:
             {
-                if ( pValue == nullptr && findScoreSet( request._key, nowMs ) != nullptr )
+                if ( pValue == nullptr && findScoreSet( request._key, now ) != nullptr )
                 {
                     outReply._result = CacheResult::Invalid; // 정렬 집합 키의 증감(RESP `INCRBY` 의 WRONGTYPE 과 같다) — 값을 만들면 집합이 가려진다
                     break;
@@ -293,7 +293,7 @@ namespace sw
                 if ( pValue == nullptr )
                 {
                     ValueEntry& entry = _mapValue[request._key];
-                    entry._expiresAt  = MonotonicMilliseconds{ MemoryCacheStoreInternal::makeExpiresAt( request._ttlMs, nowMs ) }; // 새 창만 만료를 건다
+                    entry._expiresAt  = MemoryCacheStoreInternal::makeExpiresAt( request._ttlMs, now ); // 새 창만 만료를 건다
                     pValue            = &entry;
                 }
                 pValue->_bytes    = MemoryCacheStoreInternal::makeIntegerText( next );
@@ -302,7 +302,7 @@ namespace sw
             }
             case CacheOperation::Expire:
             {
-                ScoreSetEntry* pScoreSet = findScoreSet( request._key, nowMs );
+                ScoreSetEntry* pScoreSet = findScoreSet( request._key, now );
                 if ( pValue == nullptr && pScoreSet == nullptr )
                 {
                     outReply._result = CacheResult::NotFound;
@@ -314,7 +314,7 @@ namespace sw
                     _mapScoreSet.erase( request._key );
                     break;
                 }
-                const MonotonicMilliseconds expiresAt{ nowMs + request._ttlMs };
+                const MonotonicMilliseconds expiresAt = now + request._ttlMs;
                 if ( pValue != nullptr )
                     pValue->_expiresAt = expiresAt;
                 if ( pScoreSet != nullptr )
@@ -329,14 +329,14 @@ namespace sw
         }
     }
 
-    void MemoryCacheDatabase::executeScore( const CacheRequest& request, int64 nowMs, CacheReply& outReply )
+    void MemoryCacheDatabase::executeScore( const CacheRequest& request, MonotonicMilliseconds now, CacheReply& outReply )
     {
-        if ( findValue( request._key, nowMs ) != nullptr )
+        if ( findValue( request._key, now ) != nullptr )
         {
             outReply._result = CacheResult::Invalid; // 값 키에 정렬 집합 연산(RESP `WRONGTYPE`)
             return;
         }
-        ScoreSetEntry* pScoreSet = findScoreSet( request._key, nowMs );
+        ScoreSetEntry* pScoreSet = findScoreSet( request._key, now );
         switch ( request._operation )
         {
             case CacheOperation::ScoreSet:

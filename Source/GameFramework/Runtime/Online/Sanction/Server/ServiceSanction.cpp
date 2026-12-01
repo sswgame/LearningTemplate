@@ -17,9 +17,9 @@ namespace sw
 
             static bool isEmpty( const ServiceSanctionState& state )
             {
-                for ( const int64 untilMs : state._arrUntilMs )
+                for ( const UnixMilliseconds until : state._arrUntil )
                 {
-                    if ( untilMs != 0 )
+                    if ( until != UnixMilliseconds{} )
                         return false;
                 }
                 return true;
@@ -51,22 +51,22 @@ namespace sw
         return ServiceStoreResult::Ok;
     }
 
-    bool ServiceSanction::isActive( const ServiceSanctionState& state, ServiceSanctionKind kind, int64 nowMs )
+    bool ServiceSanction::isActive( const ServiceSanctionState& state, ServiceSanctionKind kind, UnixMilliseconds nowMs )
     {
         const int32 kindIndex = static_cast<int32>( kind );
         if ( kindIndex < 0 || kindIndex >= ServiceSanctionInternal::kKindCount )
             return false;
-        return state._arrUntilMs[kind] > nowMs;
+        return state._arrUntil[kind] > nowMs;
     }
 
-    int64 ServiceSanction::getLoginBlockedUntilMs( const ServiceSanctionState& state, int64 nowMs )
+    UnixMilliseconds ServiceSanction::getLoginBlockedUntil( const ServiceSanctionState& state, UnixMilliseconds nowMs )
     {
-        int64 untilMs = 0;
+        UnixMilliseconds until{};
         if ( isActive( state, ServiceSanctionKind::Suspend, nowMs ) )
-            untilMs = state._arrUntilMs[ServiceSanctionKind::Suspend];
+            until = state._arrUntil[ServiceSanctionKind::Suspend];
         if ( isActive( state, ServiceSanctionKind::Ban, nowMs ) )
-            untilMs = ServiceSanctionState::kPermanentMs;
-        return untilMs;
+            until = ServiceSanctionState::kPermanent;
+        return until;
     }
 
     void ServiceSanction::stageWrite( ServiceTransaction& inoutTransaction, uint64 accountID, const ServiceSanctionState& state )

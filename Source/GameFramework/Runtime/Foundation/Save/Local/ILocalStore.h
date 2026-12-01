@@ -15,6 +15,7 @@
 #include "Core/Container/vector.h"
 #include "Core/Foundation/Constants.h"
 #include "Core/Foundation/TypeAliases.h"
+#include "Core/Time/TimePoint.h"
 
 #include "GameFramework/GameFrameworkExports.h"
 
@@ -69,9 +70,9 @@ namespace sw
 {
     struct LocalSlotInfo
     {
-        string _slot{};
-        int64  _byteCount{ 0 };   ///< 봉투 크기
-        int64  _writtenAtMs{ 0 }; ///< 이 기계의 파일 시계(밀리초). 같은 기계 안에서만 비교한다
+        string               _slot{};
+        int64                _byteCount{ 0 }; ///< 봉투 크기
+        FileTimeMilliseconds _writtenAt{};    ///< 이 기계의 파일 시계. 같은 기계 안에서만 비교한다
     };
 } // namespace sw
 

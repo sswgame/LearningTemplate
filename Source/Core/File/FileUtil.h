@@ -17,6 +17,7 @@
 #include "Core/Math/MathUtil.h"
 #include "Core/Path/AbsolutePath.h"
 #include "Core/Path/PathKey.h"
+#include "Core/Time/TimePointFwd.h"
 
 namespace sw
 {
@@ -230,6 +231,8 @@ namespace sw
          *          와 비교하면 틀립니다. "이 시각 이후 바뀐 파일" 을 고를 때는 이 함수를 쓰십시오.
          */
         static int64 getCurrentFileWriteTime();
+        /** @brief 파일 시계 눈금 @p ticks(`FileStat::_writeTime` · `getCurrentFileWriteTime`)를 밀리초 파일 시각으로 내림합니다. 기원은 그대로 1601 년입니다. */
+        static FileTimeMilliseconds toFileTimeMilliseconds( int64 ticks );
         /**
          * @brief 파일의 크기와 마지막 쓰기 시각을 한 번의 조회로 얻습니다(크기 · 시각을 묻는 입구는 이것 하나). 없거나 읽을 수 없거나 @p target 이 받지 않는 종류면 false 입니다.
          * @details 실패를 0 크기 · 0 시각으로 돌려주지 않는다(빈 파일과 구별된다). 시각은 같은 기계 · 같은 플랫폼 안에서만 비교합니다. 파일을 여는 것보다

@@ -104,7 +104,7 @@ SW_TEST_CASE( AdminToolSubsystemTest, RefreshReadsTheAccountActedOn )
 
     session.requestSanction( AdminToolSubsystemTestUtil::kPlayer, ServiceSanctionKind::ChatMute, 600, "gm.notice", "ticket" );
     SW_EXPECT_EQUAL( AccountID( AdminToolSubsystemTestUtil::kPlayer ), session.getLookupAccountID() );
-    SW_EXPECT_TRUE( session.getLookup()._sanction._arrUntilMs[ServiceSanctionKind::ChatMute] != 0 );
+    SW_EXPECT_TRUE( session.getLookup()._sanction._arrUntil[ServiceSanctionKind::ChatMute] != UnixMilliseconds{} );
 }
 
 /** @brief 메모리 제공자도 서버처럼 답에 대상 계정을 담는다. */
@@ -134,8 +134,8 @@ SW_TEST_CASE( AdminToolSubsystemTest, BadDurationsAreRefusedBeforeSending )
 {
     AdminToolSubsystem session;
     session.requestSanction( AdminToolSubsystemTestUtil::kPlayer, ServiceSanctionKind::ChatMute, 600, "gm.notice", "ticket" );
-    const int64 untilMs = session.getLookup()._sanction._arrUntilMs[ServiceSanctionKind::ChatMute];
-    SW_REQUIRE_TRUE( untilMs != 0 );
+    const UnixMilliseconds until = session.getLookup()._sanction._arrUntil[ServiceSanctionKind::ChatMute];
+    SW_REQUIRE_TRUE( until != UnixMilliseconds{} );
     const int32 completedBefore = session.getCompletedCount();
 
     session.requestSanction( AdminToolSubsystemTestUtil::kPlayer, ServiceSanctionKind::ChatMute, -1, "gm.notice", "ticket" );
@@ -145,7 +145,7 @@ SW_TEST_CASE( AdminToolSubsystemTest, BadDurationsAreRefusedBeforeSending )
     SW_EXPECT_TRUE( session.getLastResult().hasError( OnlineError::kInvalidRequest ) );
     SW_EXPECT_EQUAL( completedBefore, session.getCompletedCount() ); // 제공자에 닿지 않았다
     SW_EXPECT_EQUAL( 0, session.getPendingCount() );
-    SW_EXPECT_EQUAL( untilMs, session.getLookup()._sanction._arrUntilMs[ServiceSanctionKind::ChatMute] );
+    SW_EXPECT_TRUE( until == session.getLookup()._sanction._arrUntil[ServiceSanctionKind::ChatMute] );
 
     session.requestSetMaintenance( "all", "maintenance.default", -5, "ticket" );
     SW_EXPECT_EQUAL( AdminMethod::SetMaintenance::kID, session.getLastMethod() );
@@ -162,7 +162,7 @@ SW_TEST_CASE( AdminToolSubsystemTest, ZeroDurationLiftsASanction )
     session.requestSanction( AdminToolSubsystemTestUtil::kPlayer, ServiceSanctionKind::ChatMute, 600, "gm.notice", "ticket" );
     session.requestSanction( AdminToolSubsystemTestUtil::kPlayer, ServiceSanctionKind::ChatMute, 0, "gm.notice", "ticket" );
     SW_EXPECT_TRUE( session.getLastResult() == AdminResult::Ok );
-    SW_EXPECT_EQUAL( int64( 0 ), session.getLookup()._sanction._arrUntilMs[ServiceSanctionKind::ChatMute] );
+    SW_EXPECT_TRUE( session.getLookup()._sanction._arrUntil[ServiceSanctionKind::ChatMute] == UnixMilliseconds{} );
 }
 
 SW_TEST_CASE( AdminToolSubsystemTest, AuditRowsComeFromTheLastListing )
@@ -305,12 +305,12 @@ SW_TEST_CASE( AdminToolSubsystemTest, ClockIsZeroPaddedUTC )
 
 SW_TEST_CASE( AdminToolSubsystemTest, SanctionStates )
 {
-    constexpr int64 kNowMs = 1000000;
-    SW_EXPECT_EQUAL( string( "none" ), AdminToolSubsystem::formatSanction( 0, kNowMs ) );
-    SW_EXPECT_EQUAL( string( "permanent" ), AdminToolSubsystem::formatSanction( ServiceSanctionState::kPermanentMs, kNowMs ) );
-    SW_EXPECT_EQUAL( string( "expired" ), AdminToolSubsystem::formatSanction( kNowMs - 1, kNowMs ) );
-    SW_EXPECT_EQUAL( string( "expired" ), AdminToolSubsystem::formatSanction( kNowMs + 999, kNowMs ) ); // 1 초가 안 남으면 끝난 것으로 보인다
-    SW_EXPECT_EQUAL( string( "60 s left" ), AdminToolSubsystem::formatSanction( kNowMs + 60000, kNowMs ) );
+    constexpr UnixMilliseconds kNow{ 1000000 };
+    SW_EXPECT_EQUAL( string( "none" ), AdminToolSubsystem::formatSanction( UnixMilliseconds{}, kNow ) );
+    SW_EXPECT_EQUAL( string( "permanent" ), AdminToolSubsystem::formatSanction( ServiceSanctionState::kPermanent, kNow ) );
+    SW_EXPECT_EQUAL( string( "expired" ), AdminToolSubsystem::formatSanction( kNow - 1, kNow ) );
+    SW_EXPECT_EQUAL( string( "expired" ), AdminToolSubsystem::formatSanction( kNow + 999, kNow ) ); // 1 초가 안 남으면 끝난 것으로 보인다
+    SW_EXPECT_EQUAL( string( "60 s left" ), AdminToolSubsystem::formatSanction( kNow + 60000, kNow ) );
 }
 
 /** @brief 결함: 칸의 음수를 그대로 보내 Grant 가 회수하고 Revoke 가 지급했다(`-INT64_MIN` 은 정의되지 않은 동작이었다). */

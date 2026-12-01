@@ -11,6 +11,7 @@
 #include "Core/Container/string.h"
 #include "Core/Container/vector.h"
 #include "Core/Foundation/TypeAliases.h"
+#include "Core/Time/TimePoint.h"
 
 #include "Engine/Asset/Cache/SharedAssetCache.h"
 #include "Engine/Content/AssetTypeRegistry.h"
@@ -78,17 +79,17 @@ namespace sw
         vector<OfferProduct> _listProduct{}; ///< `<Product>` 자식에서 읽는다
         PROPERTY( Required )
         string _id{};
-        PROPERTY( Min = 0 )
-        int64 _startMs{ 0 };
-        PROPERTY( Min = 0 )
-        int64 _endMs{ 0 };
+        PROPERTY( Name = "startMs" )
+        UnixMilliseconds _start{}; ///< 음수는 `OfferCatalog::addOffer` 가 거절한다(`Min` 은 숫자 칸만 본다)
+        PROPERTY( Name = "endMs" )
+        UnixMilliseconds _end{};
         PROPERTY( Name = "limit", Min = 0 )
         int32 _limitPerAccount{ 0 };
         PROPERTY( Name = "maxCount", Min = 1 )
         int32 _maxCountPerPurchase{ 1 };
 
         bool isRealMoney() const { return _listProduct.empty() == false; }
-        bool isOnSale( int64 nowMs ) const { return ( _startMs == 0 || _startMs <= nowMs ) && ( _endMs == 0 || nowMs < _endMs ); }
+        bool isOnSale( UnixMilliseconds now ) const { return ( _start == UnixMilliseconds{} || _start <= now ) && ( _end == UnixMilliseconds{} || now < _end ); }
     };
 } // namespace sw
 
