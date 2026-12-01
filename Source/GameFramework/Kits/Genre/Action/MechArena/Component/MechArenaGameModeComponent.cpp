@@ -308,7 +308,7 @@ namespace sw
                     result = MatchResult::Win;
                 else if ( _world.getMatch().getWinningTeam() == kEnemyTeam )
                     result = MatchResult::Lose;
-                endMatch( result );
+                finishMatch( result );
                 getSoundQueue().queueEvent( result == MatchResult::Win ? _wonSound : _lostSound );
                 SW_LOG_INFO_ID( "MechArena.MatchEnd", "[MechArena] the match ends - winning team %# (-1 = draw)", _world.getMatch().getWinningTeam().value_or( constant::invalid_index::kInt32 ) );
             }

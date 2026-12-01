@@ -477,7 +477,7 @@ namespace sw
         }
         if ( result == MatchResult::Ongoing )
             return;
-        endMatch( result );
+        finishMatch( result );
         getSoundQueue().queueEvent( result == MatchResult::Win ? _wonSound : _lostSound );
         SW_LOG_INFO_ID( "Scavenger.Ended", "[Scavenger] %# - credits %#", result == MatchResult::Win ? "quota met" : "quota missed", getCredits() );
     }

@@ -333,7 +333,7 @@ namespace sw
         if ( bServer || pActive == nullptr || pActive->isMatch() == false || pFlow->isObserving() )
             return false;
         setResultKillCount( killCount );
-        endMatch( MatchResult::Lose );
+        finishMatch( MatchResult::Lose );
         return true;
     }
 

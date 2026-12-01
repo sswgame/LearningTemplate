@@ -9,6 +9,11 @@
     "pump": "poll(끝난 것을 꺼내 처리한다 — 위 drain 안내와 같다)",
     "judge": "evaluate · check(판정은 Result 를 돌려준다)",
     "stamp": "mark · touch · fill(무엇을 표시 · 갱신하는지 말한다)",
+    "fetch": "get · find(찾기), request(답을 받는 요청). 원자 연산 fetch_add 류와 낱말 하나 fetch 는 표준 이름이라 걸리지 않는다",
+    "retrieve": "get · find",
+    "obtain": "get · find · acquire",
+    "lookup": "get · find(낱말 lookup 은 명사로만 — 표 이름 _lookupTable)",
+    "locate": "find(없을 수 있음) · get(있음)",
     "check": "validate(오류를 남기고 bool · expected 를 돌려주는 검사 — 언리얼 Validate) · is · has(술어) · assert(멈춤) · expect(테스트 기대) — check 는 무엇을 돌려주는지 말하지 않는다"
   },
   "_bannedTerms": {
@@ -89,7 +94,6 @@
     "create",
     "resolve",
     "count",
-    "lookup",
     "build",
     "pick",
     "choose",
@@ -157,6 +161,7 @@
     "ISceneFrameSystem": "System 판정의 뿌리 — …System 이 잇는 인터페이스 자신",
     "PlatformFileSystem": "파일 시스템은 업계 용어(언리얼 IPlatformFile, std::filesystem) — 프레임 시스템이 아니다",
     "_settings": "넷 플레이 프리셋(EditorNetPlayPreset)의 리플렉션 칸 — 직렬화 키 settings 가 사용자 프리셋 파일(Saved/Editor)에 들어 있어 이름을 바꾸면 옛 파일을 못 읽는다(settings 범위 예외)",
+    "SealThenOpenRoundTrips": "봉인 금고의 seal/open(복호) 왕복 테스트 — open 은 봉인 풀기이고 round trip 은 왕복이다(금지 구절 OpenRound 의 게임 라운드가 아니다)",
     "pSortSpecs": "ImGui::TableGetSortSpecs 가 돌려주는 ImGuiTableSortSpecs — 바깥 API 의 낱말(spec 범위 예외)"
   },
   "_words": {
@@ -8281,7 +8286,19 @@
   "_bannedPhrases": {
     "LiveReload": "HotReload — 실행 중 바꿔 끼우기(언리얼 Hot Reload). Live 는 LiveOps 만",
     "FixedCodec": "Layout…Codec — 위치 기반 이진(같은 빌드)은 스키마 결합형, 접두 Layout(언리얼 FRepLayout)",
-    "FixedLayout": "Layout — 위치 기반 이진 배치 표(언리얼 FRepLayout)"
+    "FixedLayout": "Layout — 위치 기반 이진 배치 표(언리얼 FRepLayout)",
+    "BeginEncounter": "startEncounter — 게임 흐름 시작은 start, begin/end 는 짝 범위(프레임 · 패스)",
+    "BeginMatch": "startMatch — 게임 흐름 시작은 start, begin/end 는 짝 범위(프레임 · 패스)",
+    "BeginMission": "startMission — 게임 흐름 시작은 start, begin/end 는 짝 범위(프레임 · 패스)",
+    "BeginBattle": "startBattle — 게임 흐름 시작은 start, begin/end 는 짝 범위(프레임 · 패스)",
+    "OpenRound": "startRound — 게임 흐름 시작은 start, open/close 는 자원",
+    "CompleteEncounter": "finishEncounter — 게임 흐름 정상 끝은 finish, complete 는 비동기 응답",
+    "CompleteMission": "finishMission — 게임 흐름 정상 끝은 finish, complete 는 비동기 응답",
+    "CompleteLap": "finishLap — 게임 흐름 정상 끝은 finish, complete 는 비동기 응답",
+    "EndMatch": "finishMatch(정상 끝) · stopMatch(중도) — end 는 짝 범위",
+    "EndGame": "finishGame(정상 끝) · stopGame(중도) — end 는 짝 범위",
+    "EndDay": "finishDay — 게임 흐름 정상 끝은 finish, end 는 짝 범위",
+    "CloseEncounter": "stopEncounter(중도) · finishEncounter(정상 끝) — close 는 자원"
   },
   "_suffixRules": {
     "Subsystem": {
@@ -8434,6 +8451,38 @@
       "word": "flush · poll · take",
       "synonyms": [
         "drain"
+      ]
+    },
+    "게임 흐름 시작(판 · 세션 · 라운드 · 대화)": {
+      "word": "start",
+      "synonyms": [
+        "BeginEncounter",
+        "BeginMatch",
+        "BeginMission",
+        "BeginBattle",
+        "OpenRound"
+      ]
+    },
+    "게임 흐름 끝(정상 finish · 중도 stop)": {
+      "word": "finish · stop",
+      "synonyms": [
+        "CompleteEncounter",
+        "CompleteMission",
+        "CompleteLap",
+        "EndMatch",
+        "EndGame",
+        "EndDay",
+        "CloseEncounter"
+      ]
+    },
+    "찾기": {
+      "word": "get · find",
+      "synonyms": [
+        "fetch",
+        "retrieve",
+        "obtain",
+        "lookup",
+        "locate"
       ]
     }
   }

@@ -373,7 +373,7 @@ namespace sw
         const bool bLost = _session.isDead();
         if ( bLost == false && _session.getCurrentArea() != _stage._goalArea )
             return;
-        endMatch( bLost ? MatchResult::Lose : MatchResult::Win );
+        finishMatch( bLost ? MatchResult::Lose : MatchResult::Win );
         getSoundQueue().queueEvent( bLost ? _lostSound : _wonSound );
         SW_LOG_INFO_ID( "SurvivalHorror.Ended", "[SurvivalHorror] %# - health %#, sanity %#", bLost ? "died" : "got out", getHealth(), getSanity() );
     }

@@ -53,7 +53,7 @@ def make_cmake(path: str, brief: str, call: str) -> str:
 def make_game_mode_files(name: str, include: str) -> dict[str, str]:
     """
     판을 돌리는 디렉터 틀. 이웃 키트를 베껴 시작하면 팀 · 결과 · 체력을 저마다 다시 짜게 되므로, 틀이 정본을 이미 쓴다:
-    결과는 베이스의 `MatchResult`(`endMatch` · `getMatchResult`), 팀은 번호 + `isHostileTeam`, 체력은 칸 + `DepletingValue`(실드 · 기절이 필요하면 `HealthStateMachine`).
+    결과는 베이스의 `MatchResult`(`finishMatch` · `getMatchResult`), 팀은 번호 + `isHostileTeam`, 체력은 칸 + `DepletingValue`(실드 · 기절이 필요하면 `HealthStateMachine`).
     """
     format_tag = (name.upper() + "GMGM")[:4]
     files: dict[str, str] = {}
@@ -145,7 +145,7 @@ namespace sw
 
     void {name}GameModeComponent::updateMatch( GameSeconds frameTime )
     {{
-        (void)frameTime; // 키트 규칙의 걸음 — 이기는 조건이 서면 `endMatch( MatchResult::Win )`
+        (void)frameTime; // 키트 규칙의 걸음 — 이기는 조건이 서면 `finishMatch( MatchResult::Win )`
     }}
 
     void {name}GameModeComponent::applyPlayerDamage( int32 attackerTeam, float32 amount )
@@ -153,7 +153,7 @@ namespace sw
         if ( isAcceptingInput() == false || isHostileTeam( attackerTeam, _playerTeam ) == false )
             return;
         if ( DepletingValue::take( _playerHealth, amount )._bDepleted == SW_TRUE )
-            endMatch( MatchResult::Lose );
+            finishMatch( MatchResult::Lose );
     }}
 
     float32 {name}GameModeComponent::getPlayerHealthRatio() const

@@ -323,11 +323,11 @@ SW_TEST_CASE( ScavengerQuotaTest, DeadlineCycle )
     SW_EXPECT_EQUAL( 100, quota.getFulfilled() );
     SW_EXPECT_TRUE( quota.isMet() );
 
-    SW_EXPECT_EQUAL( sw::ScavengerDeadlineResult::NotDue, quota.endDay( random, bonus ) );
+    SW_EXPECT_EQUAL( sw::ScavengerDeadlineResult::NotDue, quota.finishDay( random, bonus ) );
     SW_EXPECT_EQUAL( 0, quota.getDaysLeft() );
     SW_EXPECT_EQUAL( 0, bonus );
 
-    SW_EXPECT_EQUAL( sw::ScavengerDeadlineResult::QuotaMet, quota.endDay( random, bonus ) );
+    SW_EXPECT_EQUAL( sw::ScavengerDeadlineResult::QuotaMet, quota.finishDay( random, bonus ) );
     SW_EXPECT_EQUAL( 0, bonus ); // 딱 채웠다
     SW_EXPECT_EQUAL( 1, quota.getCycle() );
     SW_EXPECT_EQUAL( 0, quota.getFulfilled() );
@@ -336,21 +336,21 @@ SW_TEST_CASE( ScavengerQuotaTest, DeadlineCycle )
     SW_EXPECT_TRUE( raised >= 180 && raised <= 233 ); // 100 + 106 × 0.75..1.25
 
     quota.addFulfilled( raised + 12 );
-    SW_EXPECT_EQUAL( sw::ScavengerDeadlineResult::NotDue, quota.endDay( random, bonus ) );
-    SW_EXPECT_EQUAL( sw::ScavengerDeadlineResult::QuotaMet, quota.endDay( random, bonus ) );
+    SW_EXPECT_EQUAL( sw::ScavengerDeadlineResult::NotDue, quota.finishDay( random, bonus ) );
+    SW_EXPECT_EQUAL( sw::ScavengerDeadlineResult::QuotaMet, quota.finishDay( random, bonus ) );
     SW_EXPECT_EQUAL( 2, bonus ); // 12 / 5
 
-    SW_EXPECT_EQUAL( sw::ScavengerDeadlineResult::NotDue, quota.endDay( random, bonus ) );
-    SW_EXPECT_EQUAL( sw::ScavengerDeadlineResult::QuotaMissed, quota.endDay( random, bonus ) );
+    SW_EXPECT_EQUAL( sw::ScavengerDeadlineResult::NotDue, quota.finishDay( random, bonus ) );
+    SW_EXPECT_EQUAL( sw::ScavengerDeadlineResult::QuotaMissed, quota.finishDay( random, bonus ) );
     SW_EXPECT_EQUAL( sw::MatchResult::Lose, quota.getResult() );
     quota.addFulfilled( 999999 );
     SW_EXPECT_EQUAL( 0, quota.getFulfilled() );
-    SW_EXPECT_EQUAL( sw::ScavengerDeadlineResult::QuotaMissed, quota.endDay( random, bonus ) );
+    SW_EXPECT_EQUAL( sw::ScavengerDeadlineResult::QuotaMissed, quota.finishDay( random, bonus ) );
 
     sw::ScavengerQuota noBonus;
     noBonus.initialize( ScavengerTestUtil::makeQuota( 10, 0, 0.0f ) ); // 나누는 값 0 은 보너스 없음, 날 0 은 첫날이 마감
     noBonus.addFulfilled( 50 );
-    SW_EXPECT_EQUAL( sw::ScavengerDeadlineResult::QuotaMet, noBonus.endDay( random, bonus ) );
+    SW_EXPECT_EQUAL( sw::ScavengerDeadlineResult::QuotaMet, noBonus.finishDay( random, bonus ) );
     SW_EXPECT_EQUAL( 0, bonus );
 }
 

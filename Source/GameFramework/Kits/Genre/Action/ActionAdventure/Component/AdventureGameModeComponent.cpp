@@ -173,7 +173,7 @@ namespace sw
         return true;
     }
 
-    void AdventureGameModeComponent::completeEncounter()
+    void AdventureGameModeComponent::finishEncounter()
     {
         const AdventureRegionCatalog* const pRegions  = findRegions();
         GameStateComponent* const           pState    = GameStateComponent::findOnOwner( *this );

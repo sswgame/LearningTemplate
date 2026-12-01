@@ -163,7 +163,7 @@ namespace sw
             if ( bPassedOut )
             {
                 SW_LOG_INFO_ID( "FarmGameMode.AMFarmerPassedOut", "[Farm] it is 2 AM - the farmer passed out" );
-                endDay( true );
+                finishDay( true );
             }
         }
         logFarmStatus( false );
@@ -392,7 +392,7 @@ namespace sw
         if ( wasTriggered( FarmButton::Buy ) )
             (void)buySelectedSeed();
         if ( wasTriggered( FarmButton::Sleep ) )
-            endDay( false );
+            finishDay( false );
         if ( wasTriggered( FarmButton::Status ) )
             logFarmStatus( true );
     }
@@ -542,7 +542,7 @@ namespace sw
         return true;
     }
 
-    void FarmGameModeComponent::endDay( bool bPassedOut )
+    void FarmGameModeComponent::finishDay( bool bPassedOut )
     {
         GameStateComponent* pState  = GameStateComponent::findOnOwner( *this );
         WalletComponent*    pWallet = findOnPlayerState<WalletComponent>();

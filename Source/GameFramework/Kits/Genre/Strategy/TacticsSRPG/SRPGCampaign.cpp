@@ -119,10 +119,10 @@ namespace sw
         return static_cast<int32>( _listRoster.size() ) - 1;
     }
 
-    bool SRPGCampaign::beginMission( int32 nodeIndex )
+    bool SRPGCampaign::startMission( int32 nodeIndex )
     {
-        const bool bCannotBeginMission = _result != MatchResult::Ongoing || _bInMission == SW_TRUE || _runMap.moveTo( nodeIndex ) == false;
-        if ( bCannotBeginMission )
+        const bool bCannotStartMission = _result != MatchResult::Ongoing || _bInMission == SW_TRUE || _runMap.moveTo( nodeIndex ) == false;
+        if ( bCannotStartMission )
             return false;
         _bInMission = SW_TRUE;
         return true;
@@ -152,7 +152,7 @@ namespace sw
         return placedCount;
     }
 
-    void SRPGCampaign::completeMission( const SRPGBattlefield& field, MatchResult result )
+    void SRPGCampaign::finishMission( const SRPGBattlefield& field, MatchResult result )
     {
         if ( _bInMission == SW_FALSE || result == MatchResult::Ongoing )
             return;

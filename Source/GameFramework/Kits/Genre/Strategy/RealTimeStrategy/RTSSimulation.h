@@ -241,7 +241,7 @@ namespace sw
             ResourcesDeposited, ///< _value 가 양이다
             SupplyBlocked,
             UnderAttack,
-            PlayerDefeated ///< 한 플레이어의 탈락이다. 판의 끝은 알림이 아니라 상태(`RTSSimulation::isMatchOver` · `getWinningTeam`)이고, 디렉터가 그것을 보고 `endMatch` 한다
+            PlayerDefeated ///< 한 플레이어의 탈락이다. 판의 끝은 알림이 아니라 상태(`RTSSimulation::isMatchOver` · `getWinningTeam`)이고, 디렉터가 그것을 보고 `finishMatch` 한다
         };
         hashed_string   _defID{};
         float3          _position{};

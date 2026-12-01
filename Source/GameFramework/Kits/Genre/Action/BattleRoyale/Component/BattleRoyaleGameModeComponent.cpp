@@ -631,13 +631,13 @@ namespace sw
         _match.update( step );
     }
 
-    void BattleRoyaleGameModeComponent::endGame()
+    void BattleRoyaleGameModeComponent::finishGame()
     {
         if ( _phase == BattleRoyalePhase::Ended )
             return;
         _phase          = BattleRoyalePhase::Ended;
         const bool bWon = _match.getMatchState().getWinningTeam() == kPlayerSquad;
-        endMatch( bWon ? MatchResult::Win : MatchResult::Lose );
+        finishMatch( bWon ? MatchResult::Win : MatchResult::Lose );
         getSoundQueue().queueEvent( bWon ? _wonSound : _lostSound );
         SW_LOG_INFO_ID( "BattleRoyale.Ended", "[BattleRoyale] the match ends for squad %# - winning team %# (-1 = still fought or draw), %# people left", kPlayerSquad,
                         _match.getMatchState().getWinningTeam().value_or( constant::invalid_index::kInt32 ), _match.countRemainingPlayers() );
@@ -709,7 +709,7 @@ namespace sw
             }
         }
         if ( bEnded )
-            endGame();
+            finishGame();
     }
 
     void BattleRoyaleGameModeComponent::updateMatch( GameSeconds frameTime )

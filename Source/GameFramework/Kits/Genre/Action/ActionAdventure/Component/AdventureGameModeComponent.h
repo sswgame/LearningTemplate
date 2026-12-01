@@ -5,7 +5,7 @@
  * @details 키트 세 갈래의 가운데다: 규칙(키트 루트의 `AdventureCampaign` · `AdventureRegionCatalog`)을 들고 씬과 잇는다. 입력 읽기 · 모습은 클라이언트 모듈
  *          (`GF_Client_ActionAdventure` 의 `AdventureAvatarComponent`)이 이 디렉터의 명령 · 읽기 API 로만 다룬다 — 전용 서버는 그 모듈을 짓지 않는다.
  *          지역 전투는 이 디렉터가 돌리지 않는다. 전투 키트를 섞는 것은 게임이다. 전투를 도는 쪽은 같은 오브젝트의 뒤에 붙어 기다리는 전투(`getPendingEncounter`)를 열고(`openEncounter` —
- *          게이트가 닫힌다) 피해(`applyPlayerDamage`) · 보스 앞(`announceBoss`) · 클리어(`completeEncounter`)를 알린다. 도는 쪽이 없으면 게이트는 닫히지 않는다(탐험만 한다).
+ *          게이트가 닫힌다) 피해(`applyPlayerDamage`) · 보스 앞(`announceBoss`) · 클리어(`finishEncounter`)를 알린다. 도는 쪽이 없으면 게이트는 닫히지 않는다(탐험만 한다).
  */
 #pragma once
 #include "Core/Container/EnumArray.h"
@@ -84,7 +84,7 @@ namespace sw
         /** @brief 4분의 1 하트 단위 피해입니다. 이번에 쓰러졌으면 true 이고, 전투를 닫고 일어설 지역의 자리에서 일어서 있습니다. */
         [[nodiscard]] bool applyPlayerDamage( int32 quarters );
         /** @brief 열린 전투를 깼습니다. 클리어 깃발 · 퀘스트(`Clear` · `Defeat`)를 알리고 그 보상까지 준 뒤 게이트를 엽니다. 열린 전투가 없으면 아무것도 하지 않습니다. */
-        void completeEncounter();
+        void finishEncounter();
         /** @brief 깨지 않고 열린 전투를 닫습니다(전투 지역이 다시 읽은 표에서 빠진 때). 다시 들어서면 다시 기다린다. */
         void cancelEncounter() { _encounterRegion = hashed_string{}; }
 

@@ -186,7 +186,7 @@ namespace sw
         /** @brief 사람 @p person 의 총에서 이번 걸음에 난 소리(무기 표)를 그 자리에서 쌓습니다. */
         void queueWeaponSound( int32 person );
         void settle();
-        void endGame();
+        void finishGame();
 
     private:
         PROPERTY( Category = "Squads", DisplayName = "Squad Count", Min = 2 )

@@ -44,7 +44,7 @@ namespace
         }
 
         void        collectMinigameResult( vector<MinigameResultValue>& outListValue ) const override { outListValue.push_back( MinigameResultValue{ hashed_string( "gold" ), _roundMoney } ); }
-        void        endMatchForTest() { endMatch( MatchResult::Win ); }
+        void        finishMatchForTest() { finishMatch( MatchResult::Win ); }
         static void addMoneyResultForTest( vector<MinigameResultValue>& outListValue, int64 profit ) { addMoneyResult( outListValue, profit ); }
 
     protected:
@@ -475,7 +475,7 @@ SW_TEST_CASE( MinigameTest, FinishWithoutActiveMinigameIsRefused )
 {
     MinigameDirectorTestComponent director;
     SW_EXPECT_LOG( "GameMode.FinishWithoutMinigame" );
-    director.endMatchForTest();
+    director.finishMatchForTest();
     SW_EXPECT_TRUE( director.isMatchEnded() );
 }
 

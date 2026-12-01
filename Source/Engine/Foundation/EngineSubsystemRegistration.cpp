@@ -26,7 +26,7 @@ namespace sw::engine
             }
 
             /** @brief @p pScope 부터 상위로 올라가며 @p typeHash 를 처음 찾은 범위의 소유 서브시스템입니다(`locate` 와 같은 범위 — 빌려 건 칸이면 nullptr). */
-            static const Subsystem* locateOwner( const ISubsystemLocator* pScope, uint64 typeHash )
+            static const Subsystem* findOwner( const ISubsystemLocator* pScope, uint64 typeHash )
             {
                 for ( ; pScope != nullptr; pScope = pScope->getParentScope() )
                 {
@@ -144,7 +144,7 @@ namespace sw::engine
         for ( const EngineSubsystemSlotRegistration* pRecord = _pSlotHead; pRecord != nullptr; pRecord = pRecord->_pNext )
         {
             pRecord->_pSlot->_pBound = EngineRegistrationListInternal::locate( &subsystems, pRecord->_typeHash );
-            pRecord->_pSlot->_pOwner = EngineRegistrationListInternal::locateOwner( &subsystems, pRecord->_typeHash );
+            pRecord->_pSlot->_pOwner = EngineRegistrationListInternal::findOwner( &subsystems, pRecord->_typeHash );
         }
         _pBoundScope               = &subsystems;
         const utf8* const pMissing = findMissingRequiredSubsystem();

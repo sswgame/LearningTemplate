@@ -103,7 +103,7 @@ Use a banned verb only when it is the domain's own term (`SurfaceBVH::build`).
 | Hand out / take back memory or a slot | `allocate` / `free` | `alloc`, `dealloc`, `dispose` |
 | Build and return a new value | `create` (owning) · `make` (plain value) | `build`, `construct`, `generate` |
 | Refill existing state | `rebuild` · `populate` | `build` |
-| Look up | `get` (always there) · `find` (may miss) · `tryGet` (`bool` + out, only when "none" cannot be returned) | `fetch`, `retrieve`, `lookup`, `obtain` |
+| Look up | `get` (always there) · `find` (may miss) · `tryGet` (`bool` + out, only when "none" cannot be returned) | `fetch`, `retrieve`, `lookup`, `obtain`, `locate` |
 | Get, loading on a miss, shared | `acquire( path )` | `getOrLoad` |
 | Get, creating on a miss | `getOrCreate` | `findOrAdd`, `ensure` that returns something |
 | Make sure it exists, return nothing | `ensure*` | |

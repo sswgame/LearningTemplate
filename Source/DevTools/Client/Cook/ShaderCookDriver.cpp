@@ -351,7 +351,7 @@ namespace sw
              *        (WebGPU 의 헐 · 도메인 · 지오메트리, GL · WebGPU 의 변위 머티리얼 — `RHIBackendInfoTable::canCreatePipeline`).
              * @details 굽기(`planRequest`), 팩 쿠커에 넘기는 요청 바이너리 목록(`collectRequestedBinaries`), shader-syntax 의 컴파일 계획(`writeCompilePlan`)이 이 규칙 하나를 쓴다.
              */
-            static optional<BinarySlot> locateBinary( const ShaderCookRequest& request, RHIBackend format )
+            static optional<BinarySlot> findBinarySlot( const ShaderCookRequest& request, RHIBackend format )
             {
                 if ( RHIBackendInfoTable::canCreatePipeline( format, ShaderStageInfo::toFlag( request._stage ) | request._pipelineStages, request._bMaterialTessellation != SW_FALSE ) == false )
                     return nullopt;
@@ -378,7 +378,7 @@ namespace sw
                 }
                 for ( RHIBackend fmt : listTargetFormat )
                 {
-                    const optional<BinarySlot> slot = locateBinary( request, fmt );
+                    const optional<BinarySlot> slot = findBinarySlot( request, fmt );
                     if ( slot.has_value() == false )
                         continue; // 이 형식의 백엔드는 이 바이너리를 쓰는 PSO 를 만들지 않는다
                     FormatTask task;
@@ -640,7 +640,7 @@ namespace sw
                     unordered_map<string, unordered_map<string, const ShaderCookRequest*>> mapFolder;
                     for ( const ShaderCookRequest& request : listRequest )
                     {
-                        optional<BinarySlot> slot = locateBinary( request, targetFormat );
+                        optional<BinarySlot> slot = findBinarySlot( request, targetFormat );
                         if ( slot.has_value() )
                             mapFolder[slot->_binDirectory].emplace( std::move( slot->_fileName ), &request );
                     }
@@ -676,7 +676,7 @@ namespace sw
                 outMapBinaryOrigin.clear();
                 for ( const ShaderCookRequest& request : listRequest )
                 {
-                    const optional<BinarySlot> slot = locateBinary( request, targetFormat );
+                    const optional<BinarySlot> slot = findBinarySlot( request, targetFormat );
                     if ( slot.has_value() == false )
                         continue;
                     // 바이너리 이름에 경로 · 진입점 · 스테이지 · 퍼뮤테이션이 다 들어 요청 하나가 바이너리 하나다. 그래도 출처는 합쳐 둔다(같은 이름이면 같은 바이너리).
@@ -945,7 +945,7 @@ namespace sw
             writer.valueString( argument );
         writer.endArray();
         // define 은 쿠커가 컴파일에 넣는 것 그대로다(`ShaderCooker::makeCompileDesc`, 엔진 define · 스테이지 매크로 · 형식 define 은 위 칸).
-        // 요청의 `formats` 는 쿠커가 그 요청을 굽는 형식 폴더다(`locateBinary`). shader-syntax 는 거기 없는 형식으로 컴파일하지 않는다.
+        // 요청의 `formats` 는 쿠커가 그 요청을 굽는 형식 폴더다(`findBinarySlot`). shader-syntax 는 거기 없는 형식으로 컴파일하지 않는다.
         writer.key( "requests" );
         writer.beginArray();
         for ( const ShaderCookRequest& request : listRequest )
@@ -972,7 +972,7 @@ namespace sw
             writer.beginArray();
             for ( const RHIBackend format : listFormat )
             {
-                if ( ShaderCookDriverInternal::locateBinary( request, format ).has_value() )
+                if ( ShaderCookDriverInternal::findBinarySlot( request, format ).has_value() )
                     writer.valueString( ShaderCooker::getSubfolderForFormat( format ) );
             }
             writer.endArray();

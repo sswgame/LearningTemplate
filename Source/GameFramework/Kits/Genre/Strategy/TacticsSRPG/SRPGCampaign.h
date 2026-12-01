@@ -89,11 +89,11 @@ namespace sw
 
         void collectChoices( vector<int32>& outListNode ) const { _runMap.collectChoices( outListNode ); }
         /** @brief 지도의 노드로 가서 작전을 엽니다. 갈 수 없거나 판이 끝났으면 false 를 반환합니다. */
-        [[nodiscard]] bool beginMission( int32 nodeIndex );
+        [[nodiscard]] bool startMission( int32 nodeIndex );
         /** @brief 남은 명단을 @p listCell 순서대로 아군으로 배치하고, 배치한 수를 반환합니다. */
         int32 deployRoster( SRPGBattlefield& field, const vector<int2>& listCell ) const;
         /** @brief 작전 결과를 받습니다. 레벨과 개발 결과를 명단으로 되돌리고, 격파된 유닛은 잃으며, 패배하면 판이 끝납니다. */
-        void completeMission( const SRPGBattlefield& field, MatchResult result );
+        void finishMission( const SRPGBattlefield& field, MatchResult result );
 
         hashed_string                  getMissionKind() const;
         uint32                         getMissionSeed() const;

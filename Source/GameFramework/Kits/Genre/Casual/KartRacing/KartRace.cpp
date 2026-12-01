@@ -464,7 +464,7 @@ namespace sw
         {
             if ( kart._nextCheckpoint >= checkpointCount )
             {
-                completeLap( racer );
+                finishLap( racer );
                 passCheckpoints(); // 결승선 바로 뒤의 문도 같은 걸음에 지난다
             }
             else
@@ -518,7 +518,7 @@ namespace sw
         kart._progress = computeProgress( kart );
     }
 
-    void KartRace::completeLap( int32 racer )
+    void KartRace::finishLap( int32 racer )
     {
         KartRacer& kart = _listRacer[static_cast<size_t>( racer )];
         if ( kart._bFinished == SW_TRUE )

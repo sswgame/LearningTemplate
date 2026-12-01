@@ -83,7 +83,7 @@ namespace sw
         if ( pRegions == nullptr || validateRegionMonsters( *pRegions ) == false )
             return false; // 지역 표는 디렉터가 열린 것으로 이미 있다, 빠진 종은 위에서 알렸다
         pDirector->cancelEncounter();
-        closeEncounter();
+        stopEncounter();
         return true;
     }
 
@@ -98,7 +98,7 @@ namespace sw
         return true;
     }
 
-    void VelmoraEncounterGameModeComponent::closeEncounter()
+    void VelmoraEncounterGameModeComponent::stopEncounter()
     {
         _room.clear();
         _bossDelay.clear();
@@ -114,7 +114,7 @@ namespace sw
         director.announceBoss();
     }
 
-    void VelmoraEncounterGameModeComponent::beginEncounter( const AdventureRegionDef& region, AdventureGameModeComponent& director )
+    void VelmoraEncounterGameModeComponent::startEncounter( const AdventureRegionDef& region, AdventureGameModeComponent& director )
     {
         ActionCombatRoomLayout layout;
         layout._listHallSpawn = VelmoraEncounterGameModeComponentInternal::makeRoomSpawns( region._listHallSpawn );
@@ -151,14 +151,14 @@ namespace sw
             if ( pDirector->getPendingEncounter().empty() )
                 return;
             if ( const AdventureRegionDef* const pRegion = pDirector->openEncounter() )
-                beginEncounter( *pRegion, *pDirector );
+                startEncounter( *pRegion, *pDirector );
         }
         // 디렉터가 전투를 닫았거나(복원) 다시 읽은 표가 그 지역을 잃었으면 싸움을 닫는다.
         const AdventureRegionDef* const pArena = pRegions->find( pDirector->getEncounterRegion() );
         if ( pArena == nullptr )
         {
             pDirector->cancelEncounter();
-            closeEncounter();
+            stopEncounter();
             return;
         }
         if ( _phase == VelmoraPhase::BossWait )
@@ -178,7 +178,7 @@ namespace sw
         if ( result._damageToPlayer > 0 && pDirector->applyPlayerDamage( result._damageToPlayer ) )
         {
             _room.onPlayerDefeated();
-            closeEncounter();
+            stopEncounter();
             return;
         }
         if ( result._bClearedThisFrame == SW_FALSE )
@@ -189,7 +189,7 @@ namespace sw
             SW_LOG_INFO_ID( "Velmora.HallCleared", "[Velmora] '%#': hall cleared, the boss comes in %# s", pArena->_name, _bossDelaySeconds.toSeconds() );
             return;
         }
-        pDirector->completeEncounter();
+        pDirector->finishEncounter();
         _phase = VelmoraPhase::Explore;
         SW_LOG_INFO_ID( "Velmora.RegionCleared", "[Velmora] '%#' cleared%#", pArena->_name, result._bBossDefeated == SW_TRUE ? " - the boss fell" : "" );
     }
@@ -201,6 +201,6 @@ namespace sw
         io.end();
         if ( io.isWriting() || io.isOk() == false )
             return;
-        closeEncounter();
+        stopEncounter();
     }
 } // namespace sw

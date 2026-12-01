@@ -205,7 +205,7 @@ namespace sw::editor
         _sourceText       = string( text );
         (void)appendNode( document.getRoot(), {} ); // 첫 노드가 루트(`kRootNode`)다
         size_t sourcePos = 0;
-        if ( locateSourceSpans( kRootNode, sourcePos ) == false || Internal::skipSpace( text, sourcePos ) != text.size() )
+        if ( recordSourceSpans( kRootNode, sourcePos ) == false || Internal::skipSpace( text, sourcePos ) != text.size() )
         {
             for ( ProjectSettingsJSONNode& node : _listNode )
                 node._source = ProjectSettingsJSONSpan{}; // 범위 없이 쓴다 — 아래에서 그 글이 원문과 같은지 본다
@@ -428,7 +428,7 @@ namespace sw::editor
         return node;
     }
 
-    bool ProjectSettingsJSONDocument::locateSourceSpans( uint32 node, size_t& inoutPos )
+    bool ProjectSettingsJSONDocument::recordSourceSpans( uint32 node, size_t& inoutPos )
     {
         using Internal         = ProjectSettingsJSONDocumentInternal;
         const string_view text = _sourceText;
@@ -468,7 +468,7 @@ namespace sw::editor
                         return false;
                     ++pos;
                 }
-                if ( locateSourceSpans( value._listChild[index], pos ) == false )
+                if ( recordSourceSpans( value._listChild[index], pos ) == false )
                     return false;
                 pos = Internal::skipSpace( text, pos );
             }

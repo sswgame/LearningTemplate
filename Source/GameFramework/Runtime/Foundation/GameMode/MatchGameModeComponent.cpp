@@ -72,7 +72,7 @@ namespace sw
             finishMinigame();
     }
 
-    void MatchGameModeComponent::endMatch( MatchResult result )
+    void MatchGameModeComponent::finishMatch( MatchResult result )
     {
         SW_ASSERT( result != MatchResult::Ongoing && isMatchEnded() == false );
         _matchResult    = result;

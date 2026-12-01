@@ -446,7 +446,7 @@ namespace sw
             interactWithSite();
         if ( _flags.hasFlag( _goalFlag ) == false )
             return;
-        endMatch( MatchResult::Win );
+        finishMatch( MatchResult::Win );
         getSoundQueue().queueEvent( _wonSound );
         SW_LOG_INFO_ID( "Metroidvania.Won", "[Metroidvania] '%#' is set - won with %# currency, completion %# percent", _goalFlag.c_str(), getCurrency(), _mapState.computeCompletionPercent() );
     }

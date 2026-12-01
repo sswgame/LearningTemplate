@@ -45,7 +45,7 @@ namespace sw
 
     protected:
         [[nodiscard]] bool startGame() override;
-        /** @brief 공유 땅 위의 끝이 없는 시연이라 `endMatch` 를 부르지 않는다. */
+        /** @brief 공유 땅 위의 끝이 없는 시연이라 `finishMatch` 를 부르지 않는다. */
         void updateMatch( GameSeconds frameTime ) override;
 
     private:

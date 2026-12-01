@@ -556,7 +556,7 @@ namespace sw
 
     void JRPGGameModeComponent::finishGame( MatchResult result )
     {
-        endMatch( result );
+        finishMatch( result );
         getSoundQueue().queueEvent( result == MatchResult::Win ? _wonSound : _lostSound );
         if ( result == MatchResult::Win )
             SW_LOG_INFO_ID( "JRPG.Victory", "[JRPG] the boss fell in %# rounds", _battle.getRound() );
