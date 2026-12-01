@@ -35,7 +35,7 @@ namespace sw
     {
     }
 
-    void RTSCommanderAI::initialize( RTSSimulation* pWorld, int32 player, const RTSCommanderAISettings& settings, const RTSCommanderUnits& units, const BehaviorTree& tree )
+    void RTSCommanderAI::initialize( RTSSimulation* pWorld, int32 player, const RTSCommanderAIRules& settings, const RTSCommanderUnits& units, const BehaviorTree& tree )
     {
         SW_ASSERT( tree.isValid() && "the commander behavior tree must be read from data (BehaviorTreeAsset) before the AI starts" );
         _pWorld   = pWorld;

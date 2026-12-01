@@ -86,7 +86,7 @@ namespace sw
 
     bool ParkLayout::loadRules( const XMLNode& node, ValidationContext& context )
     {
-        ThemeParkSettings rules;
+        ThemeParkRules rules;
         if ( XMLFields::readProperties( node, rules, context ) == false )
         {
             context.addError( "ParkLayout.RulesInvalid", "<Rules> has missing or out-of-range values" );

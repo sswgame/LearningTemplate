@@ -229,7 +229,7 @@ namespace sw
      * @details 범위는 필드의 `PROPERTY( Min · Max )` 이고, 벗어난 값은 `AsymmetricHorrorMatch::initialize` 가 오류로 거절한다(`ConfigRangeUtil`). 값을 조용히 맞추지 않는다(폴백 금지 원칙).
      */
     REFLECT()
-    struct SW_KIT_API AsymmetricHorrorMatchSettings
+    struct SW_KIT_API AsymmetricHorrorMatchRules
     {
         REFLECT_BODY();
         PROPERTY()
@@ -258,7 +258,7 @@ namespace sw
         AsymmetricHorrorMatch();
 
         /** @brief 규칙과 살인마를 정합니다. 살인마 id 를 모르면 false 를 반환합니다. */
-        [[nodiscard]] bool initialize( const AsymmetricHorrorMatchSettings& settings, const AsymmetricHorrorRulesCatalog& catalog );
+        [[nodiscard]] bool initialize( const AsymmetricHorrorMatchRules& settings, const AsymmetricHorrorRulesCatalog& catalog );
         /** @brief 생존자를 세웁니다(`start` 전). 카탈로그가 없거나 시작했거나 체력 · 치료 규칙이 범위 밖이면 이유를 돌려줍니다. */
         [[nodiscard]] expected<int32> addSurvivor( const float3& position );
         void                          setKillerPosition( const float3& position );
@@ -395,7 +395,7 @@ namespace sw
         /** @brief 발전기의 수리 규칙을 카탈로그에서 다시 잡습니다(진행량은 남긴다). 규칙이 범위 밖이라 거절되면 false 이고 발전기는 그대로입니다. */
         [[nodiscard]] bool configureGenerator( int32 generator, bool bRegressing );
         /** @brief `start` 가 판에 주는 설정입니다. 복원할 때 같은 설정으로 판을 다시 엽니다. */
-        MatchSettings makeMatchSettings() const;
+        MatchRules makeMatchRules() const;
         /** @brief 생존자 하나의 상태를 놓습니다(규칙과 치료 설정은 `addSurvivor` 가 만든 것을 씁니다). */
         void serializeSurvivor( StateIO& io, AsymmetricHorrorSurvivor& survivor ) const;
         /** @brief 무대(갈고리, 판자, 사물함, 창문, 발전기, 탈출문)를 놓습니다. 읽을 때는 위치로 다시 만들고 그 위에 상태를 덮습니다. 판자 수를 @p inoutPalletCount 에 적습니다. */
@@ -411,8 +411,8 @@ namespace sw
         void               pushEvent( AsymmetricHorrorEvent::Kind kind, optional<int32> subject, optional<int32> target, float32 value, const float3& position );
 
     private:
-        SW_CODEC_STATE AsymmetricHorrorMatchSettings _settings;
-        SW_CODEC_STATE AsymmetricHorrorKiller        _killer;
+        SW_CODEC_STATE AsymmetricHorrorMatchRules _settings;
+        SW_CODEC_STATE AsymmetricHorrorKiller     _killer;
         SW_CODEC_STATE vector<AsymmetricHorrorSurvivor> _listSurvivor;
         SW_CODEC_STATE vector<AsymmetricHorrorGenerator> _listGenerator;
         SW_CODEC_STATE vector<AsymmetricHorrorGate> _listGate;

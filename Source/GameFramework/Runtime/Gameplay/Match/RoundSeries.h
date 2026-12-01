@@ -62,7 +62,7 @@ namespace sw
      * @details 범위는 필드의 `PROPERTY( Min )` 이고, 벗어난 값은 `RoundSeries::initialize` 가 오류로 거절한다(`ConfigRangeUtil`). 값을 조용히 고치지 않는다(폴백 금지 원칙).
      */
     REFLECT()
-    struct SW_GF_API RoundSeriesSettings
+    struct SW_GF_API RoundSeriesRules
     {
         REFLECT_BODY();
         PROPERTY()
@@ -101,7 +101,7 @@ namespace sw
         RoundSeries();
 
         /** @brief 설정을 받고 `Waiting` 상태로 초기화합니다. 설정이 선언된 범위 밖이면 오류를 남기고 false 를 반환하며, 상태는 그대로입니다. */
-        [[nodiscard]] bool initialize( const RoundSeriesSettings& settings );
+        [[nodiscard]] bool initialize( const RoundSeriesRules& settings );
         /** @brief @p participantCount 명으로 총점을 비우고 첫 라운드(0)를 엽니다. 1 명보다 적으면 false 입니다. */
         [[nodiscard]] bool start( int32 participantCount );
         /** @brief 한 스텝 진행합니다. 라운드 중이면 라운드 시간을, 대기 중이면 대기 시간을 셉니다. */
@@ -116,8 +116,8 @@ namespace sw
         /** @brief 순위 @p rank 가 받는 점수입니다. */
         int32 getPlacementPoint( int32 rank ) const;
 
-        const RoundSeriesSettings& getSettings() const { return _settings; }
-        RoundSeriesPhase           getPhase() const { return _phase; }
+        const RoundSeriesRules& getSettings() const { return _settings; }
+        RoundSeriesPhase        getPhase() const { return _phase; }
         /** @brief 라운드 중이거나 대기 중이면 true 입니다. `start` 뒤이고 끝나기 전입니다. */
         bool  isRunning() const { return _phase == RoundSeriesPhase::RoundActive || _phase == RoundSeriesPhase::Intermission; }
         bool  isFinished() const { return _phase == RoundSeriesPhase::Finished; }
@@ -137,7 +137,7 @@ namespace sw
         RoundSeriesResult finishRound();
 
     private:
-        RoundSeriesSettings _settings;
+        RoundSeriesRules _settings;
         PROPERTY( MaxCount = kMaxParticipantCount )
         vector<int32> _listTotal{}; ///< 참가자마다 총점
         PROPERTY( Min = 0 )

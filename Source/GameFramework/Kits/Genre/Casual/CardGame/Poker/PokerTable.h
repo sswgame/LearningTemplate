@@ -92,7 +92,7 @@ namespace sw
      * @details 범위는 필드의 `PROPERTY( Min )` 이고, 벗어난 값은 `PokerTable::initialize` 가 오류로 거절한다(`ConfigRangeUtil`). 값을 조용히 맞추지 않는다(폴백 금지 원칙).
      */
     REFLECT()
-    struct SW_KIT_API PokerSettings
+    struct SW_KIT_API PokerRules
     {
         REFLECT_BODY();
         PROPERTY( Min = 1 )
@@ -209,7 +209,7 @@ namespace sw
          * @brief 자리 수는 @p listStack 의 길이입니다. 버튼은 마지막 자리에서 시작하므로 첫 판에는 0번이 됩니다.
          * @return 설정이 선언된 범위 안이고 칩이 모두 0 이상이면 true 입니다. 밖이면 오류를 남기고 false 이며 상태를 바꾸지 않습니다.
          */
-        [[nodiscard]] bool initialize( const PokerSettings& settings, const vector<int32>& listStack );
+        [[nodiscard]] bool initialize( const PokerRules& settings, const vector<int32>& listStack );
         /** @brief 덱을 섞어 판을 엽니다. 판이 진행 중이거나 칩이 있는 자리가 둘 미만이면 false 를 반환하고 칩은 그대로입니다. */
         [[nodiscard]] bool startHand( GameRandom& random );
         /** @brief 주어진 덱(맨 위부터 나눕니다)으로 판을 엽니다. 테스트와 리플레이용입니다. 홀과 보드를 다 깔 장수가 없는 덱도 거절합니다. */
@@ -263,7 +263,7 @@ namespace sw
         SW_TRANSIENT NotificationBuffer<PokerEvent> _eventBuffer;
         SW_CODEC_STATE CardPile                     _deck;
         SW_CODEC_STATE CardPile                     _board;
-        SW_CODEC_STATE PokerSettings                _settings;
+        SW_CODEC_STATE PokerRules                   _settings;
         PROPERTY( RuntimeState, Min = -1 )
         int32 _button{ constant::invalid_index::kInt32 };
         PROPERTY( RuntimeState, Min = -1 )

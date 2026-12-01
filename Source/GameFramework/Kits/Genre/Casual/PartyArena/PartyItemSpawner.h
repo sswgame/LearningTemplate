@@ -68,7 +68,7 @@ namespace sw
 {
     /** @brief 아이템이 나오는 규칙입니다. 간격 · 상한은 `initialize` 가 스폰 표(`SpawnTable` 간격 방식)에 옮긴다. */
     REFLECT()
-    struct PartyItemSpawnSettings
+    struct PartyItemSpawnRules
     {
         REFLECT_BODY();
 
@@ -143,7 +143,7 @@ namespace sw
          * @details 감독은 시드를, 위치 난수는 시드에서 가른 씨앗(`deriveSeed`)을 쓴다. 나오는 아이템은 이 앞에 다 채운다(감독이 여기서 항목 수를 센다).
          * @return 설정이 `PROPERTY( Min )` 범위 안이면 true 입니다. 밖이면 오류를 남기고 false 이며 상태를 바꾸지 않습니다(값을 조용히 맞추지 않는다).
          */
-        [[nodiscard]] bool initialize( const PartyItemSpawnSettings& settings, uint32 seed );
+        [[nodiscard]] bool initialize( const PartyItemSpawnRules& settings, uint32 seed );
         /** @brief 나오는 아이템을 더합니다. 이미 있는 아이템이면 가중치를 바꿉니다. `initialize` 앞에 부릅니다. */
         void addEntry( const hashed_string& itemID, float32 weight );
 
@@ -162,7 +162,7 @@ namespace sw
         bool                             hasItem( const hashed_string& itemID ) const { return _spawn._table.findEntry( itemID ) != nullptr; }
         const vector<SpawnEntryDef>&     getEntries() const { return _spawn._table.getEntries(); }
         const vector<PartyItemInstance>& getInstances() const { return _listInstance; }
-        const PartyItemSpawnSettings&    getSettings() const { return _settings; }
+        const PartyItemSpawnRules&       getSettings() const { return _settings; }
         float32                          getSpawnTimer() const { return _spawn._director.getIntervalRemaining(); }
 
     private:
@@ -215,7 +215,7 @@ namespace sw
         OwnedSpawnDirector                 _spawn;
         vector<PartyItemInstance>          _listInstance;
         NotificationBuffer<PartyItemEvent> _eventBuffer;
-        PartyItemSpawnSettings             _settings;
+        PartyItemSpawnRules                _settings;
         GameRandom                         _placementRandom; ///< 위치만 굴린다(종류 · 간격은 감독의 난수)
     };
 

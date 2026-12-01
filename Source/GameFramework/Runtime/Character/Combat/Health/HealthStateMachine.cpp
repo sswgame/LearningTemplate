@@ -40,10 +40,10 @@ namespace sw
         , _bDamageImmune{ SW_FALSE }
     {
         // 기본 설정은 선언된 범위 안이다(테스트 `VitalityDefaultSettingsAreInRange` 가 지킨다) — 검사하지 않고 바로 쓴다.
-        applySettings( HealthSettings{} );
+        applySettings( HealthRules{} );
     }
 
-    bool HealthStateMachine::initialize( const HealthSettings& settings )
+    bool HealthStateMachine::initialize( const HealthRules& settings )
     {
         const string rangeError = ConfigRangeUtil::describeRangeErrors( settings );
         if ( rangeError.empty() == false )
@@ -57,10 +57,10 @@ namespace sw
 
     void HealthStateMachine::reset()
     {
-        applySettings( HealthSettings( _settings ) );
+        applySettings( HealthRules( _settings ) );
     }
 
-    void HealthStateMachine::applySettings( const HealthSettings& settings )
+    void HealthStateMachine::applySettings( const HealthRules& settings )
     {
         _settings = settings;
         _eventBuffer.clear();

@@ -21,7 +21,7 @@
 
 namespace sw
 {
-    bool RunMap::loadSettings( string_view xmlText, string_view sourceName, RunMapSettings& outSettings )
+    bool RunMap::loadSettings( string_view xmlText, string_view sourceName, RunMapRules& outSettings )
     {
         XMLDocument       doc;
         XMLNode           root;
@@ -32,8 +32,8 @@ namespace sw
             return false;
         }
         // 칸의 기본값은 Def 의 초기값, 범위는 `PROPERTY( Min · Max )` 다. 틀린 원소가 하나라도 있으면 설정 전체를 읽지 못한 것으로 본다(반쪽 지도를 만들지 않는다).
-        RunMapSettings settings;
-        bool           bValid = XMLFields::readProperties( root, settings, context );
+        RunMapRules settings;
+        bool        bValid = XMLFields::readProperties( root, settings, context );
         if ( bValid == false )
         {
             (void)context.report();
@@ -43,7 +43,7 @@ namespace sw
         /** 설정은 끝까지 읽혀야 바깥으로 나가므로 지역 값을 든 읽는 쪽을 둔다. */
         struct RunMapElementReader
         {
-            RunMapSettings& _settings;
+            RunMapRules& _settings;
 
             bool loadNode( const XMLNode& node, ValidationContext& context ) { return GameDataXML::readInto( node, context, _settings._listRule ); }
             bool loadFloor( const XMLNode& node, ValidationContext& context )
@@ -109,7 +109,7 @@ namespace sw
         return VectorUtil::contains( listNext, targetIndex );
     }
 
-    hashed_string RunMap::pickKind( const RunMapSettings& settings, int32 floor, const hashed_string& previousKind, GameRandom& random ) const
+    hashed_string RunMap::pickKind( const RunMapRules& settings, int32 floor, const hashed_string& previousKind, GameRandom& random ) const
     {
         if ( floor < static_cast<int32>( settings._listForcedFloor.size() ) && settings._listForcedFloor[static_cast<size_t>( floor )].empty() == false )
             return settings._listForcedFloor[static_cast<size_t>( floor )];
@@ -134,7 +134,7 @@ namespace sw
         return settings._listRule.back()._kind;
     }
 
-    bool RunMap::generate( const RunMapSettings& settings, uint32 seed )
+    bool RunMap::generate( const RunMapRules& settings, uint32 seed )
     {
         const string rangeError = ConfigRangeUtil::describeRangeErrors( settings );
         if ( rangeError.empty() == false )

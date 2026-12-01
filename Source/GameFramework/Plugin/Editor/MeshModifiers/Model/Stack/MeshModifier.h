@@ -513,7 +513,7 @@ namespace sw::editor
          * @brief 삼각형 목록(정점 3 개씩)의 면 법선으로 법선을 다시 만듭니다. 넓이가 0 인 삼각형은 옛 법선을 둡니다.
          * @details `.mesh` 는 인덱스 없는 삼각형 목록이라 정점마다 한 삼각형에만 속한다 — 그래서 각진 법선이 된다.
          */
-        static void recomputeFaceNormals( const vector<float3>& listPosition, vector<float3>& inoutListNormal );
+        static void computeFaceNormals( const vector<float3>& listPosition, vector<float3>& inoutListNormal );
 
     protected:
         /** @brief 매개변수 하나를 선언하고 기본값을 넣은 뒤 그 번호를 반환합니다. 생성자에서만 부릅니다. */

@@ -155,7 +155,7 @@ namespace
         sw::JRPGBattle                  _battle{};
         sw::TimingJudge                 _judge{};
         JRPGTestTiming                  _timing{};
-        sw::JRPGBattleSettings          _settings{};
+        sw::JRPGBattleRules             _settings{};
         sw::vector<sw::JRPGBattleEvent> _listBattleEvent{};
         sw::vector<sw::JRPGPartyEvent>  _listPartyEvent{};
 
@@ -241,9 +241,9 @@ SW_TEST_CASE_F( JRPGRulesTest, PhysicalDamageFormula )
     random.setSeed( 11 );
     for ( int32 roll = 0; roll < 64; ++roll )
     {
-        const int32 normal = sw::JRPGBattle::computePhysicalDamage( sw::JRPGBattleSettings{}, 40, 0, random );
+        const int32 normal = sw::JRPGBattle::computePhysicalDamage( sw::JRPGBattleRules{}, 40, 0, random );
         SW_EXPECT_TRUE( 17 <= normal && normal <= 22 );
-        const int32 weak = sw::JRPGBattle::computePhysicalDamage( sw::JRPGBattleSettings{}, 1, 100, random );
+        const int32 weak = sw::JRPGBattle::computePhysicalDamage( sw::JRPGBattleRules{}, 1, 100, random );
         SW_EXPECT_TRUE( 0 <= weak && weak <= 1 );
     }
 }
@@ -1376,6 +1376,6 @@ SW_TEST_CASE( JRPGTest, SurvivesSeedEqualToMixConstant )
     const sw::JRPGCatalog catalog{};
     const sw::TimingJudge judge{};
     sw::JRPGBattle        battle;
-    battle.initialize( catalog, judge, sw::JRPGBattleSettings{}, 0x27d4eb2fu );
+    battle.initialize( catalog, judge, sw::JRPGBattleRules{}, 0x27d4eb2fu );
     SW_EXPECT_TRUE( battle.getResult() == sw::MatchResult::Ongoing );
 }

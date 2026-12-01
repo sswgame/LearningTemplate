@@ -14,7 +14,8 @@
     "obtain": "get · find · acquire",
     "lookup": "get · find(낱말 lookup 은 명사로만 — 표 이름 _lookupTable)",
     "locate": "find(없을 수 있음) · get(있음)",
-    "check": "validate(오류를 남기고 bool · expected 를 돌려주는 검사 — 언리얼 Validate) · is · has(술어) · assert(멈춤) · expect(테스트 기대) — check 는 무엇을 돌려주는지 말하지 않는다"
+    "check": "validate(오류를 남기고 bool · expected 를 돌려주는 검사 — 언리얼 Validate) · is · has(술어) · assert(멈춤) · expect(테스트 기대) — check 는 무엇을 돌려주는지 말하지 않는다",
+    "recompute": "compute(값 산출은 다시 셀 때도 compute — 원본에서 다시 읽기는 refresh, 파생 데이터를 처음부터는 rebuild, 조사 D5)"
   },
   "_bannedTerms": {
     "Verdict": "Result",
@@ -31,7 +32,8 @@
     "Options": "Params(형식 · 인자 · 변수에 묶음 접미 Options 를 쓰지 않는다 — 언리얼 FXxxParams · 유니티 XxxParams · Godot 의 Params). 선택지 목록은 Choices, 사용자에게 보이는 옵션 메뉴만 _keepTerms",
     "Actor": "뜻 이름으로(전투원 Combatant · 턴 참가자 Participant · 행위자 Instigator · 대상 Subject, NamingCpp.md 객체 줄 — 엔진 객체는 GameObject)",
     "Entity": "NetObject · GameObject(씬은 SceneObject)",
-    "Entities": "NetObject · GameObject(씬은 SceneObject)"
+    "Entities": "NetObject · GameObject(씬은 SceneObject)",
+    "Cfg": "Config(설정 파일 뿌리 · 배포 구성만 — 만들기 인자는 Desc, 설정 섹션은 Settings, 규칙 값은 Rules). Conf 는 OpenSSL API(X509V3_EXT_conf_nid)와 겹쳐 막지 않는다"
   },
   "_keepTerms": [
     "WorkGroup",
@@ -8829,7 +8831,9 @@
     "EndGame": "finishGame(정상 끝) · stopGame(중도) — end 는 짝 범위",
     "EndDay": "finishDay — 게임 흐름 정상 끝은 finish, end 는 짝 범위",
     "CloseEncounter": "stopEncounter(중도) · finishEncounter(정상 끝) — close 는 자원",
-    "DevOptions": "DevExtension — DevOnline 단위가 올리는 개발 대체물 값(`SW_DEFINE_DEV_ONLINE_EXTENSION`)이다. 설정 묶음 접미(Options · Config)를 쓰지 않는다"
+    "DevOptions": "DevExtension — DevOnline 단위가 올리는 개발 대체물 값(`SW_DEFINE_DEV_ONLINE_EXTENSION`)이다. 설정 묶음 접미(Options · Config)를 쓰지 않는다",
+    "AddObserver": "registerObserver — 나중에 불리는 것을 넘기는 등록은 register / unregister(언리얼 Register, 조사 D6). add / remove 는 소유 컨테이너만. AddListener 는 Wayland C API(wl_*_add_listener)와 겹쳐 구절로 막지 않는다",
+    "AddHandler": "registerHandler — 나중에 불리는 것을 넘기는 등록은 register / unregister(조사 D6)"
   },
   "_suffixRules": {
     "Subsystem": {
@@ -9147,6 +9151,25 @@
       "word": "Previous",
       "synonyms": [
         "Prev"
+      ]
+    },
+    "갱신 · 산출": {
+      "word": "update(프레임 진행) · refresh(원본에서 다시 읽기) · rebuild(파생 데이터 처음부터) · sync(두 사본 맞추기) · compute(값 산출)",
+      "synonyms": [
+        "recompute"
+      ]
+    },
+    "나중에 불리는 것 등록": {
+      "word": "register / unregister",
+      "synonyms": [
+        "AddObserver",
+        "AddHandler"
+      ]
+    },
+    "설정 파일 뿌리 · 배포 구성": {
+      "word": "Config",
+      "synonyms": [
+        "Cfg"
       ]
     }
   }

@@ -35,7 +35,7 @@ namespace sw
 
     InventoryComponent::~InventoryComponent() = default;
 
-    GameStateInitResult InventoryComponent::initialize( const ItemCatalog& itemCatalog, const InventorySettings& settings )
+    GameStateInitResult InventoryComponent::initialize( const ItemCatalog& itemCatalog, const InventoryDesc& settings )
     {
         if ( _restore.isOpen() )
             return GameStateInitResult::AlreadyInitialized; // 앞 디렉터가 연 가방을 다시 비우지 않는다
@@ -81,7 +81,7 @@ namespace sw
         if ( _openSlotCount <= 0 )
             return;
         const ItemCatalog* const pItemCatalog = game::findSubsystem<const ItemCatalog>();
-        InventorySettings        settings;
+        InventoryDesc            settings;
         settings._slotCount = _openSlotCount;
         if ( pItemCatalog == nullptr )
         {

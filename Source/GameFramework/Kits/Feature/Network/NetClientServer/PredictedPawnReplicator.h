@@ -40,7 +40,7 @@ namespace sw
         }
 
         /** @brief 고정 틱 간격과 보정 녹이기 설정을 받고 상태를 비웁니다. 간격이 0 이하거나 녹이기 설정이 쓸 수 없으면 false 입니다(다른 값으로 대신 돌지 않는다). */
-        [[nodiscard]] bool initialize( Duration tickInterval, const PredictionSmootherSettings& smoothing )
+        [[nodiscard]] bool initialize( Duration tickInterval, const PredictionSmootherDesc& smoothing )
         {
             if ( tickInterval <= Duration::zero() || _smoother.initialize( smoothing ) == false )
                 return false;

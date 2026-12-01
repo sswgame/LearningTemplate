@@ -164,7 +164,7 @@ namespace sw
         CitySimulation();
 
         /**
-         * @brief 빈 도시를 엽니다. 돈은 빌린 지갑(@p wallet — 필수, 통화는 `CitySettings::_currency`)에서 나가고 들어옵니다.
+         * @brief 빈 도시를 엽니다. 돈은 빌린 지갑(@p wallet — 필수, 통화는 `CityRules::_currency`)에서 나가고 들어옵니다.
          * @details 지갑이 없으면 알리고, 건설과 도로 놓기는 모두 돈 부족으로 거절된다. 달 결산에서 돈이 모자라면 지갑이 빚(`Wallet::charge`)을 진다.
          * @return 규칙은 카탈로그의 `<Rules>`(`CityCatalog::getRules`)이다 — 게임이 C++ 값으로 주는 길은 없다(감사 K-4). 카탈로그가 있고 크기가 1 이상이고 규칙이 범위 안이면 true 입니다. 밖이면 오류를 남기고 false 이며 상태를 바꾸지 않습니다(값을 조용히 맞추지 않는다).
          */
@@ -243,8 +243,8 @@ namespace sw
         void updateBuildings( float32 deltaTime );
         void updateWalkers( float32 deltaTime );
         void updateHouses( float32 deltaTime );
-        void recomputeRoadComponents();
-        void recomputeDesirability();
+        void computeRoadComponents();
+        void computeDesirability();
         void refreshAccess( CityBuilding& building ) const;
 
         void spawnRoamer( int32 buildingIndex, CityWalkerKind kind );
@@ -271,7 +271,7 @@ namespace sw
         SW_TRANSIENT mutable GridSearchScratch     _roadSearch; ///< 일꾼 길 찾기(`findRoadPath`)가 호출마다 재사용하는 스크래치이다
         const CityCatalog*                         _pCatalog;
         Wallet*                                    _pWallet; ///< 빌린 지갑
-        SW_TRANSIENT CitySettings                  _settings;
+        SW_TRANSIENT CityRules                     _settings;
         SW_CODEC_STATE FixedStepTimer              _stepTimer;
         SW_CODEC_STATE GameRandom                  _random;
         PROPERTY( RuntimeState, Min = 0 )

@@ -164,7 +164,7 @@ namespace sw
         };
 
         const Entry* findEntry( string_view key, RemoteConfigValueKind type ) const;
-        void         recomputeSnapshotHash();
+        void         computeSnapshotHash();
         void         onReloadCompleted( ServiceStoreResult result, bool bCancelled, map<string, Entry>& inoutMapEntry );
         void         onSetCompleted( ServiceStoreResult result, const string& key, const RemoteConfigValue& value, uint64 version );
         /** @brief 테이블 전체를 읽습니다(저장소 스레드). */

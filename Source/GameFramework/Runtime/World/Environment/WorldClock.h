@@ -30,7 +30,7 @@ namespace sw
      *          예전에는 하루 길이와 계절 날 수를 조용히 1 로 올렸다(폴백 금지 원칙).
      */
     REFLECT()
-    struct SW_GF_API WorldClockSettings
+    struct SW_GF_API WorldClockRules
     {
         REFLECT_BODY();
         PROPERTY()
@@ -98,7 +98,7 @@ namespace sw
         WorldClock();
 
         /** @brief 설정을 받고 시작 시각으로 옮깁니다. 설정이 선언된 범위 밖이면 오류를 남기고 false 를 반환하며, 시계는 그대로입니다. */
-        [[nodiscard]] bool initialize( const WorldClockSettings& settings );
+        [[nodiscard]] bool initialize( const WorldClockRules& settings );
         /** @brief 설정을 받았는지입니다. `initialize` 만 계절 목록을 하나 이상으로 채운다. */
         bool isInitialized() const { return _settings._listSeason.empty() == false; }
         void update( float32 deltaTime );
@@ -125,11 +125,11 @@ namespace sw
         /** @brief 햇빛 세기를 반환합니다. 0 이 밤이고 1 이 한낮이며, 새벽과 해질녘에 부드럽게 바뀝니다. 조명과 하늘색에 씁니다. */
         float32 computeDaylight() const;
         /** @brief 해의 각도(도)를 반환합니다. 6 시가 0°, 12 시가 90°, 18 시가 180° 입니다. */
-        float32                   computeSunAngle() const;
-        float32                   getTimeScale() const { return _timeScale; }
-        const WorldClockSettings& getSettings() const { return _settings; }
-        bool                      isPaused() const { return _bPaused != SW_FALSE; }
-        void                      pollEvents( vector<WorldClockEvent>& outListEvent );
+        float32                computeSunAngle() const;
+        float32                getTimeScale() const { return _timeScale; }
+        const WorldClockRules& getSettings() const { return _settings; }
+        bool                   isPaused() const { return _bPaused != SW_FALSE; }
+        void                   pollEvents( vector<WorldClockEvent>& outListEvent );
         /**
          * @brief 날, 하루 안의 초, 배율, 멈춤을 씁니다(리플렉션 상태 칸 — 판 2 손 본문과 같은 순서 · 폭이라 칸 선언 순서를 바꾸지 않는다). 설정(하루 길이와 계절)은 `initialize` 의 것이라 싣지 않습니다.
          *        `writeState` 의 바이트로 상태를 바꿉니다. 알림은 없습니다. 날이 음수이거나 시각이 지금 설정의 하루 밖이면 false 를 반환하고 상태는 그대로입니다.
@@ -137,7 +137,7 @@ namespace sw
         SW_DECLARE_STATE_IO();
 
         /** @brief @p settings 의 시계에서 @p hour 시의 때를 반환합니다. 시계가 그 시각에 있을 때의 `getDayPhase` 와 같으며, 일정이 미래 시각을 판정할 때 씁니다. */
-        static DayPhase computePhaseAt( const WorldClockSettings& settings, float32 hour );
+        static DayPhase computePhaseAt( const WorldClockRules& settings, float32 hour );
 
     private:
         DayPhase computePhase( float32 hour ) const { return computePhaseAt( _settings, hour ); }
@@ -146,7 +146,7 @@ namespace sw
         bool validateInitialized( const utf8* pAction ) const;
 
     private:
-        SW_CODEC_STATE WorldClockSettings _settings;
+        SW_CODEC_STATE WorldClockRules _settings;
         SW_TRANSIENT NotificationBuffer<WorldClockEvent> _eventBuffer;
         PROPERTY( RuntimeState, Min = 0 )
         int32 _day{ 0 };

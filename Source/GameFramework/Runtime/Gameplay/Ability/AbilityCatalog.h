@@ -44,17 +44,6 @@ namespace sw
     using AttributeSetFactoryFunc = unique_ptr<AttributeSet> ( * )();
     /** @brief XML `<Execution class="...">` 노드로 실행 계산을 만드는 함수입니다(`AbilityCatalog::registerExecutionClass`). */
     using ExecutionFactoryFunc = shared_ptr<const IGameplayEffectExecution> ( * )( const XMLNode& node );
-
-    // ------------------------------------------------------------------------------
-    // 1) 정의. 카탈로그가 보관하는 데이터
-    // ------------------------------------------------------------------------------
-    /** @brief 어빌리티 하나의 정의입니다. 어느 클래스로 만들고 어떤 설정을 줄지 담습니다. */
-    struct AbilityDef
-    {
-        hashed_string _id{};
-        hashed_string _className{}; ///< `AbilityClassRegistry::registerAbilityClass` 로 등록한 이름
-        AbilityConfig _config{};
-    };
 } // namespace sw
 
 namespace sw

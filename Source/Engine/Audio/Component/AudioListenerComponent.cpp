@@ -19,7 +19,7 @@ namespace sw
     void AudioListenerComponent::onRegister( GameObjectManager& manager )
     {
         SceneComponent::onRegister( manager );
-        _sceneAudioSubscription = manager.getSubsystem<sw::SceneAudioSubsystem>().addListener( this );
+        _sceneAudioSubscription = manager.getSubsystem<sw::SceneAudioSubsystem>().registerListenerComponent( this );
     }
 
     void AudioListenerComponent::onUnregister( GameObjectManager& manager )

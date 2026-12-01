@@ -687,7 +687,7 @@ namespace sw::editor
         return ( getComponent( point, context._axisIndex ) - lower ) / getAxisLength( context );
     }
 
-    void MeshModifier::recomputeFaceNormals( const vector<float3>& listPosition, vector<float3>& inoutListNormal )
+    void MeshModifier::computeFaceNormals( const vector<float3>& listPosition, vector<float3>& inoutListNormal )
     {
         if ( inoutListNormal.size() != listPosition.size() )
             inoutListNormal.assign( listPosition.size(), float3::UnitY );

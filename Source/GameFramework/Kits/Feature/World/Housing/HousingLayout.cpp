@@ -79,7 +79,7 @@ namespace sw
     {
     }
 
-    void HousingLayout::initialize( const HousingPlotSettings& settings, const HousingPartCatalog& catalog, Wallet& wallet )
+    void HousingLayout::initialize( const HousingPlotDesc& settings, const HousingPartCatalog& catalog, Wallet& wallet )
     {
         _settings = settings;
         _pCatalog = &catalog;

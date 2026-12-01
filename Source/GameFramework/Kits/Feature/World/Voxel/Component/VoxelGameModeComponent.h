@@ -27,7 +27,7 @@
 #include "Engine/Serialization/Reference/CatalogKey.h"
 
 #include "GameFramework/GameFrameworkExports.h"
-#include "GameFramework/Kits/Feature/World/Voxel/Rule/VoxelTerrainSettings.h"
+#include "GameFramework/Kits/Feature/World/Voxel/Rule/VoxelTerrainRules.h"
 #include "GameFramework/Kits/Feature/World/Voxel/Rule/VoxelWorld.h"
 #include "GameFramework/Runtime/Foundation/GameData/BoundAssetRef.h"
 #include "GameFramework/Runtime/Foundation/GameMode/GameModeComponent.h"
@@ -98,7 +98,7 @@ namespace sw
         PROPERTY( Category = "Scene", DisplayName = "Player", Tooltip = "Object with the VoxelPlayerComponent" )
         GameObjectHandle _player{};
         PROPERTY( Required, Category = "World", DisplayName = "Terrain", Tooltip = "Seed, heights, blocks and ores of the generated terrain; every value is required" )
-        VoxelTerrainSettings _terrain{};
+        VoxelTerrainRules _terrain{};
         PROPERTY( Required, Category = "World", DisplayName = "Chunk Count X", Tooltip = "World width in chunks (each chunk is 16 blocks wide)", Min = 1 )
         int32 _chunkCountX{ 0 };
         PROPERTY( Required, Category = "World", DisplayName = "Chunk Count Z", Tooltip = "World depth in chunks (each chunk is 16 blocks wide)", Min = 1 )

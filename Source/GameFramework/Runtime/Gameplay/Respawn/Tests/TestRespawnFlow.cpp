@@ -505,7 +505,7 @@ SW_TEST_CASE( RespawnFlowTest, PlayerChoiceTimesOutToTheNextPolicy )
  */
 SW_TEST_CASE( RespawnFlowTest, DownedAllyReviveDoesNotStartTheFlow )
 {
-    sw::HealthSettings settings;
+    sw::HealthRules settings;
     settings._bDownedEnabled    = SW_TRUE;
     settings._reviveTimeSeconds = sw::Duration::fromSeconds( 1 );
     sw::HealthStateMachine health;

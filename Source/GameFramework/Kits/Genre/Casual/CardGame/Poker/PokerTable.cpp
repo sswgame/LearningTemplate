@@ -145,7 +145,7 @@ namespace sw
     {
     }
 
-    bool PokerTable::initialize( const PokerSettings& settings, const vector<int32>& listStack )
+    bool PokerTable::initialize( const PokerRules& settings, const vector<int32>& listStack )
     {
         const string rangeError = ConfigRangeUtil::describeRangeErrors( settings );
         if ( rangeError.empty() == false )

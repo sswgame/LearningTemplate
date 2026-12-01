@@ -45,7 +45,7 @@ namespace sw
      * @details 범위는 필드의 `PROPERTY( Min · Max )` 이고, 벗어난 값은 `AdventureElementGrid::initialize` 가 오류로 거절한다(`ConfigRangeUtil`). 값을 조용히 맞추지 않는다(폴백 금지 원칙).
      */
     REFLECT()
-    struct SW_KIT_API AdventureElementSettings
+    struct SW_KIT_API AdventureElementRules
     {
         REFLECT_BODY();
         PROPERTY( Min = 0.001 )
@@ -101,7 +101,7 @@ namespace sw
         AdventureElementGrid& operator=( const AdventureElementGrid& other );
 
         /** @brief 격자 크기와 설정으로 처음 상태를 엽니다. 크기가 1 보다 작거나 설정이 범위 밖이면 오류를 남기고 false 를 반환하며 상태는 그대로입니다(1 로 올려 받지 않는다). */
-        [[nodiscard]] bool initialize( int32 width, int32 height, const AdventureElementSettings& settings );
+        [[nodiscard]] bool initialize( int32 width, int32 height, const AdventureElementRules& settings );
 
         void              setMaterial( const int2& cell, AdventureMaterial material );
         AdventureMaterial getMaterial( const int2& cell ) const;
@@ -148,7 +148,7 @@ namespace sw
         void populateRuleTable();
 
     private:
-        AdventureElementSettings                  _settings;
+        AdventureElementRules                     _settings;
         ElementRuleCatalog                        _table;
         ElementGrid                               _grid;
         vector<ElementEvent>                      _listGridEvent; ///< 격자 알림을 옮겨 담는 버퍼(재사용한다)

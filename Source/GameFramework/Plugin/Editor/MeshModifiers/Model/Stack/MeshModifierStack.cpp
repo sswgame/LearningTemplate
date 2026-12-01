@@ -442,7 +442,7 @@ namespace sw::editor
     void MeshModifierStack::finishApply( MeshModifierMesh& inoutMesh ) const
     {
         if ( _bRecomputeNormals )
-            MeshModifier::recomputeFaceNormals( inoutMesh._listPosition, inoutMesh._listNormal );
+            MeshModifier::computeFaceNormals( inoutMesh._listPosition, inoutMesh._listNormal );
     }
 
     expected<string> MeshModifierStack::makeJSONText( int32 indent ) const

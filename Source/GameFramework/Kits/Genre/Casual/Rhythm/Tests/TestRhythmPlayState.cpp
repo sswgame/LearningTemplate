@@ -76,9 +76,9 @@ namespace
 
     /** @brief 채보, 판정기, 시작한 판입니다. */
     /** @brief 씬 데이터(`stage.scene.xml` 의 `_listRank`)와 같은 등급 표를 든 설정입니다 — 등급 표가 없으면 판이 열리지 않는다. */
-    sw::RhythmPlaySettings makeSettings()
+    sw::RhythmPlayRules makeSettings()
     {
-        sw::RhythmPlaySettings settings;
+        sw::RhythmPlayRules settings;
         settings._failedRank         = sw::hashed_string( "F" );
         settings._missLifeDelta      = -10.0f;
         settings._maxLife            = 100.0f;
@@ -329,7 +329,7 @@ SW_TEST_CASE( RhythmPlayStateTest, RefusesAJudgeWithoutWindows )
 SW_TEST_CASE_F( RhythmPlayStateTest, RanksComeFromTheSettings )
 {
     SW_EXPECT_LOG( "RhythmPlaySession.NoRankThresholds" );
-    sw::RhythmPlaySettings settings = makeSettings();
+    sw::RhythmPlayRules settings = makeSettings();
     settings._listRank.clear();
     sw::RhythmPlaySession refused;
     SW_EXPECT_FALSE( refused.initialize( _chart, _judge, settings, false ) );

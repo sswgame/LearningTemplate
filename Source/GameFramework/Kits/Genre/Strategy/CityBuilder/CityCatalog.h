@@ -194,11 +194,11 @@ namespace sw
     /**
      * @brief 도시 규칙의 수치입니다. 시간 단위는 게임 초입니다.
      * @details 규칙 자산이다 — 도시 카탈로그의 `<Rules …/>` 한 줄이 모든 칸을 적는다(`Required`, 없으면 카탈로그 로드가 실패한다). 도시는 카탈로그에서만 받으므로
-     *          게임이 C++ 기본값(`CitySettings{}`)으로 도시를 열 길이 없다(감사 K-4, Lyra `ULyraExperienceDefinition` 자리).
+     *          게임이 C++ 기본값(`CityRules{}`)으로 도시를 열 길이 없다(감사 K-4, Lyra `ULyraExperienceDefinition` 자리).
      *          범위는 필드의 `PROPERTY( Min · Max )` 이고, 벗어난 값은 읽기가 그 줄을 넣지 않는 오류로 거절한다. 값을 조용히 맞추지 않는다(폴백 금지 원칙).
      */
     REFLECT()
-    struct SW_KIT_API CitySettings
+    struct SW_KIT_API CityRules
     {
         REFLECT_BODY();
         PROPERTY( Required, Min = 0.0 )
@@ -285,7 +285,7 @@ namespace sw
         const vector<CityHouseLevelDef>& getHouseLevels() const { return _listHouseLevel; }
         int32                            getRoadCost() const { return _roadCost; }
         /** @brief 규칙(`<Rules>`)입니다. 로드에 성공한 카탈로그는 반드시 한 줄을 가진다. */
-        const CitySettings& getRules() const { return _rules; }
+        const CityRules& getRules() const { return _rules; }
 
     private:
         static constexpr size_t      kMaxTerrainCount = 256;           ///< 도시의 칸이 땅을 uint8 번호로 든다
@@ -303,7 +303,7 @@ namespace sw
         GameCatalog<CityGoodDef>     _goodCatalog;
         vector<CityHouseLevelDef>    _listHouseLevel;
         int32                        _roadCost;
-        CitySettings                 _rules;
+        CityRules                    _rules;
         int32                        _rulesCount; ///< 읽은 `<Rules>` 줄 수(0 이면 로드 실패)
     };
 

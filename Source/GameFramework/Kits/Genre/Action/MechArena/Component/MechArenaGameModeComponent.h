@@ -110,7 +110,7 @@ namespace sw
 
     private:
         PROPERTY( Category = "Match", DisplayName = "Rules", Tooltip = "Match rules (seconds, meters)" )
-        MechArenaSettings _rules{};
+        MechArenaRules _rules{};
         PROPERTY( Category = "Match", DisplayName = "Move Data", Tooltip = "Move catalog of the melee weapon slots (required)" )
         AssetRef<MoveCatalog> _moveDataPath{};
         PROPERTY( Category = "Player", DisplayName = "Player Deck", Tooltip = "Mech ids (catalog) the player can fly, the first one launches" )

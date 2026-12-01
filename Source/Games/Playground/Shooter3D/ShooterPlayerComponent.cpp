@@ -264,7 +264,7 @@ namespace sw
             setCanEverTick( false ); // 무기 데이터가 틀리면 플레이어가 서지 않는다 — 이유는 equipWeapons 가 남겼다
             return;
         }
-        HealthSettings settings;
+        HealthRules settings;
         settings._maxHealth               = _maxHealth;
         settings._healthRegenDelaySeconds = _regenDelaySeconds;
         settings._healthRegenRate         = _regenPerSecond;

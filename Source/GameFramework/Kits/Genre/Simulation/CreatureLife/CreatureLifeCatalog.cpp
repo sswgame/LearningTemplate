@@ -257,7 +257,7 @@ namespace sw
 
     bool CreatureLifeCatalog::loadRules( const XMLNode& node, ValidationContext& context )
     {
-        CreatureTownSettings rules;
+        CreatureTownRules rules;
         if ( XMLFields::readProperties( node, rules, context ) == false )
         {
             context.addError( "CreatureLifeCatalog.RulesInvalid", "<Rules> has missing or out-of-range values" );

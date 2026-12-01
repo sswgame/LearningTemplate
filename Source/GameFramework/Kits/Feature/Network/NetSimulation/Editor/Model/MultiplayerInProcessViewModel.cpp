@@ -56,7 +56,7 @@ namespace sw::editor
         if ( gameIndex < 0 || static_cast<size_t>( gameIndex ) >= listGame.size() )
             return;
         NetSimEditorSubsystem& session = MultiplayerInProcessViewModelInternal::getSession();
-        EditorNetSimSettings   settings;
+        EditorNetSimDesc       settings;
         settings._gameName    = listGame[static_cast<size_t>( gameIndex )]->_name;
         settings._clientCount = clientCount;
         _lastError.clear();

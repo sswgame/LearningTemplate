@@ -178,9 +178,9 @@ namespace sw
                     for ( const AbilitySpecHandle& handle : listHandle )
                     {
                         const Ability* pAbility = pComponent->findAbility( handle );
-                        if ( pAbility == nullptr || pAbility->getConfig()._pCooldownEffect == nullptr )
+                        if ( pAbility == nullptr || pAbility->getDef()._pCooldownEffect == nullptr )
                             continue;
-                        for ( const TagID tag : pAbility->getConfig()._pCooldownEffect->_grantedTags.getTags() )
+                        for ( const TagID tag : pAbility->getDef()._pCooldownEffect->_grantedTags.getTags() )
                         {
                             cooldownTags.addTag( tag );
                         }

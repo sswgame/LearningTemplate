@@ -145,7 +145,7 @@ namespace sw::editor
                 int32 clientCount = 0;
                 if ( listArgument.size() < 2 || StringUtil::parseInt( listArgument.front(), clientCount ) == false )
                     return DevCommandFailure::invalidArguments();
-                EditorNetSimSettings settings;
+                EditorNetSimDesc settings;
                 settings._clientCount = clientCount;
                 StringBuilder<constant::buffer::kMax256> gameName;
                 gameName.append( listArgument[1] );

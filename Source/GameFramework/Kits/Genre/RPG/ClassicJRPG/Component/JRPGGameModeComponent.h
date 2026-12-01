@@ -196,7 +196,7 @@ namespace sw
         PROPERTY( Category = "Trail", DisplayName = "Step Length", Tooltip = "Distance walked per encounter step", Min = 0.1, Units = m )
         float32 _stepLength{ 1.0f };
         PROPERTY( Category = "Battle", DisplayName = "Battle Settings" )
-        JRPGBattleSettings _battleSettings{};
+        JRPGBattleRules _battleSettings{};
         PROPERTY( Category = "Timing", DisplayName = "Timing Windows", Tooltip = "Windows that count as a timed hit or block; empty = rounds run without timing" )
         vector<TimingWindow> _listTimingWindow{};
         PROPERTY( Category = "Timing", DisplayName = "Timing Target", Tooltip = "Time after a swing starts at which to press", Min = 0.0 )

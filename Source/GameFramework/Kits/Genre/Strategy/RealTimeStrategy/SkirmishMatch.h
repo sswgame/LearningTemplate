@@ -106,7 +106,7 @@ namespace sw
 {
     /** @brief 한 판의 규칙 수치입니다. 값은 데이터(디렉터의 `_matchSettings`)에 있고 코드에는 기본값이 없다 — 디렉터가 그대로 넘긴다. */
     REFLECT()
-    struct SW_KIT_API SkirmishMatchSettings
+    struct SW_KIT_API SkirmishMatchRules
     {
         REFLECT_BODY();
         PROPERTY( Required, DisplayName = "Hunt Interval", Tooltip = "Time between sending idle army at the enemy start to the nearest enemy building", Min = 0.1 )
@@ -119,11 +119,11 @@ namespace sw
         RTSCommanderUnits _units{};
         // 컴퓨터 상대의 성향 — 모두 AI 면 시작 지점이 적은 성향(러시 · 운영), 사람과 붙으면 상대 성향이다.
         PROPERTY( Required, DisplayName = "Rush AI", Tooltip = "Player 0 when both players are AI: few workers, early small attacks" )
-        RTSCommanderAISettings _rushAI{};
+        RTSCommanderAIRules _rushAI{};
         PROPERTY( Required, DisplayName = "Macro AI", Tooltip = "Player 1 when both players are AI: more workers and production, later big attacks" )
-        RTSCommanderAISettings _macroAI{};
+        RTSCommanderAIRules _macroAI{};
         PROPERTY( Required, DisplayName = "Opponent AI", Tooltip = "The computer player against a human" )
-        RTSCommanderAISettings _opponentAI{};
+        RTSCommanderAIRules _opponentAI{};
     };
 } // namespace sw
 
@@ -158,7 +158,7 @@ namespace sw
          * @param pCommanderTree 컴퓨터 상대의 행동 트리입니다. AI 마다 트리를 복사해 쥐어 판은 받은 때의 트리로 끝까지 돈다. 모두 사람이면 nullptr 입니다.
          * @return 지도가 틀렸거나(절벽 레이어 없음 · 플레이어 수 · 맵 밖 시작 지점 · 놓을 수 없는 배치) 월드(`RTSSimulation::initialize`)가 거절하면 까닭을 남기고 false 입니다. 그러면 판을 시작하지 않는다.
          */
-        [[nodiscard]] bool initialize( const RTSCatalog* pCatalog, const SkirmishMap& map, const TileMapXMLData& tileMap, uint8 humanMask, const SkirmishMatchSettings& matchSettings,
+        [[nodiscard]] bool initialize( const RTSCatalog* pCatalog, const SkirmishMap& map, const TileMapXMLData& tileMap, uint8 humanMask, const SkirmishMatchRules& matchSettings,
                                        int32 startMinerals, const BehaviorTreeAsset* pCommanderTree );
         /** @brief 월드를 배속 @p timeScale 로 돌리고 AI 는 월드가 진행한 시간만큼 돌려 알림을 넘깁니다. 상태는 30 초마다, 승패는 한 번 로그로 남깁니다. */
         void update( GameSeconds frameTime, float32 timeScale );
@@ -214,8 +214,8 @@ namespace sw
         ConsumerLease                _eventLease;  ///< 월드의 이벤트를 꺼내는 표(이 매치 하나만 꺼낸다)
         SW_CODEC_STATE vector<Player> _listPlayer; ///< 판을 열 때 크기를 정한다 — 월드가 지갑의 주소를 쥔다
         SW_TRANSIENT vector<RTSEvent> _listEvent;  ///< 화면이 꺼내 갈 사본
-        SW_TRANSIENT vector<RTSEvent>      _listFrameEvent;
-        SW_TRANSIENT SkirmishMatchSettings _settings;
+        SW_TRANSIENT vector<RTSEvent>   _listFrameEvent;
+        SW_TRANSIENT SkirmishMatchRules _settings;
         PROPERTY( RuntimeState, Min = 0 )
         float32 _statusTimer{ 0.0f };
         PROPERTY( RuntimeState, Min = 0 )

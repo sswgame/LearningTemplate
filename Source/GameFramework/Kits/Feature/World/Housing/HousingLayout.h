@@ -113,7 +113,7 @@ namespace sw
 
     /** @brief 부지 하나의 설정입니다(씬 데이터 — 부지 컴포넌트의 PROPERTY). 칸 크기 · 층 높이는 카탈로그가 정본입니다. */
     REFLECT()
-    struct HousingPlotSettings
+    struct HousingPlotDesc
     {
         REFLECT_BODY();
 
@@ -157,7 +157,7 @@ namespace sw
         HousingLayout();
 
         /** @brief 부지를 엽니다. 배치 · 이력을 비우고 다음 id 를 1 로 둡니다. 카탈로그(공유 캐시의 한 벌)와 값을 내고 받는 지갑(카탈로그 통화)은 레이아웃보다 오래 살아야 합니다. */
-        void initialize( const HousingPlotSettings& settings, const HousingPartCatalog& catalog, Wallet& wallet );
+        void initialize( const HousingPlotDesc& settings, const HousingPartCatalog& catalog, Wallet& wallet );
         /** @brief 빌린 카탈로그만 @p catalog 로 바꿉니다(배치 · 땅 · 지갑은 그대로). 배치가 새 판에 맞는지는 이어 읽는 `readState` 가 본다 — 디렉터의 읽기 길만 부른다. */
         void rebindCatalog( const HousingPartCatalog& catalog ) { _pCatalog = &catalog; }
         /**
@@ -198,7 +198,7 @@ namespace sw
         bool                            canRedo() const { return _editCursor < _listEdit.size(); }
         const HousingPlacement*         findPlacement( uint32 placementID ) const;
         const vector<HousingPlacement>& getPlacements() const { return _listPlacement; }
-        const HousingPlotSettings&      getSettings() const { return _settings; }
+        const HousingPlotDesc&          getSettings() const { return _settings; }
         const HousingPartCatalog*       getCatalog() const { return _pCatalog; }
         uint32                          getNextPlacementID() const { return _placementIDAllocator.getNextValue(); }
         /** @brief 배치가 바뀔 때마다 오릅니다. 뷰가 다시 맞출 때를 압니다. */
@@ -258,10 +258,10 @@ namespace sw
         [[nodiscard]] bool validatePlacements();
 
     private:
-        SW_CODEC_STATE HousingPlotSettings _settings;
-        const HousingPartCatalog*          _pCatalog;
-        Wallet*                            _pWallet;
-        SW_TRANSIENT LandBinding           _land; ///< 빌린 공유 땅(없으면 단독 부지) — 상태에 싣지 않는다(땅은 판 상태가 싣는다)
+        SW_CODEC_STATE HousingPlotDesc _settings;
+        const HousingPartCatalog*      _pCatalog;
+        Wallet*                        _pWallet;
+        SW_TRANSIENT LandBinding       _land; ///< 빌린 공유 땅(없으면 단독 부지) — 상태에 싣지 않는다(땅은 판 상태가 싣는다)
         PROPERTY( RuntimeState )
         vector<HousingPlacement> _listPlacement{};  ///< id 오름차순
         SW_TRANSIENT vector<uint32> _listCellOwner; ///< [층(바닥 · 구조물 · 가구)][층수][z][x] 의 배치 id(0 은 빈 칸)

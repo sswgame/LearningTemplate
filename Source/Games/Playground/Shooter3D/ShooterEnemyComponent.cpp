@@ -33,9 +33,9 @@ namespace sw
             static constexpr const utf8* kAttackButton = "Attack"; ///< 폰 스키마의 휘두르기 버튼(AI 조종자가 누른다)
 
             /** @brief 최대 체력만 정한 체력 설정을 만듭니다. 실드 · 회복 · 기절은 기본값(꺼짐)입니다. */
-            static HealthSettings makeHealthSettings( float32 maxHealth )
+            static HealthRules makeHealthRules( float32 maxHealth )
             {
-                HealthSettings settings;
+                HealthRules settings;
                 settings._maxHealth = maxHealth;
                 return settings;
             }
@@ -70,7 +70,7 @@ namespace sw
 
     bool ShooterEnemyComponent::launch( GameObjectHandle gameMode, const AbsolutePosition& position, float32 yaw, float32 health, float32 speed )
     {
-        if ( _healthMachine.initialize( ShooterEnemyComponentInternal::makeHealthSettings( health ) ) == false )
+        if ( _healthMachine.initialize( ShooterEnemyComponentInternal::makeHealthRules( health ) ) == false )
             return false;
         _gameMode = gameMode;
         _position = position._value;
@@ -113,7 +113,7 @@ namespace sw
 
     void ShooterEnemyComponent::launchReplica( GameObjectHandle gameMode, const AbsolutePosition& position, float32 yaw )
     {
-        (void)_healthMachine.initialize( ShooterEnemyComponentInternal::makeHealthSettings( 1.0f ) ); // 1 은 범위 안이다 — 체력은 서버 몫이고 살아 있음만 뜻한다
+        (void)_healthMachine.initialize( ShooterEnemyComponentInternal::makeHealthRules( 1.0f ) ); // 1 은 범위 안이다 — 체력은 서버 몫이고 살아 있음만 뜻한다
         _gameMode        = gameMode;
         _position        = position._value;
         _replicaVelocity = float3{ 0.0f, 0.0f, 0.0f };
@@ -149,7 +149,7 @@ namespace sw
             if ( pOwner != nullptr )
                 pOwner->setTransient( false );
         }
-        (void)_healthMachine.initialize( HealthSettings{} ); // 기본 설정은 범위 안이다 — 생성자의 가득 찬 상태와 같다
+        (void)_healthMachine.initialize( HealthRules{} ); // 기본 설정은 범위 안이다 — 생성자의 가득 찬 상태와 같다
         _healthMachine.discardEvents();
         _phaseTime                = 0.0f;
         _attackCooldown           = Countdown{};

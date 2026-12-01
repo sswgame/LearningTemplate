@@ -34,7 +34,7 @@ namespace sw
 namespace sw
 {
     /** @brief 록온 설정입니다. 각도는 도입니다. */
-    struct LockOnSettings
+    struct LockOnRules
     {
         float32  _maxDistance{ 25.0f };                                ///< 눈에서 대상까지의 3D 거리. 공중 대상을 위해 높이 차도 넣는다
         float32  _breakDistance{ 32.0f };                              ///< 잡은 뒤에는 이만큼까지 유지
@@ -56,7 +56,7 @@ namespace sw
     public:
         REFLECT_BODY();
 
-        void setSettings( const LockOnSettings& settings ) { _settings = settings; }
+        void setSettings( const LockOnRules& settings ) { _settings = settings; }
 
         /** @brief 가장 좋은 후보를 잡습니다. 없으면 0 이고 풀립니다. */
         uint64 pickBest( const float3& eye, const float3& forward, const vector<LockOnCandidate>& listCandidate );
@@ -79,7 +79,7 @@ namespace sw
         /** @brief 앞 방향 기준 가로 각(도, 오른쪽 +)입니다. */
         static float32 computeYawOffset( const float3& eye, const float3& forward, const float3& position );
 
-        SW_TRANSIENT LockOnSettings _settings{};
+        SW_TRANSIENT LockOnRules _settings{};
         PROPERTY( RuntimeState )
         uint64 _target{ 0 };
         PROPERTY( RuntimeState, Min = 0 )

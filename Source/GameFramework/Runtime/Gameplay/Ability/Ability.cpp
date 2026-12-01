@@ -21,7 +21,7 @@
 namespace sw
 {
     Ability::Ability()
-        : _config{}
+        : _def{}
         , _triggerEventData{}
         , _listTask{}
         , _pAbilitySystem{ nullptr }
@@ -92,33 +92,33 @@ namespace sw
         if ( isOnCooldown() || canAffordCost() == false )
             return false;
 
-        if ( _config._pCostEffect != nullptr )
-            (void)_pAbilitySystem->applyGameplayEffectSpecToSelf( _pAbilitySystem->makeOutgoingSpec( _config._pCostEffect, _level ) ); // 막혀도 커밋은 성립한다
-        if ( _config._pCooldownEffect != nullptr )
+        if ( _def._pCostEffect != nullptr )
+            (void)_pAbilitySystem->applyGameplayEffectSpecToSelf( _pAbilitySystem->makeOutgoingSpec( _def._pCostEffect, _level ) ); // 막혀도 커밋은 성립한다
+        if ( _def._pCooldownEffect != nullptr )
             // 막혀도 커밋은 성립한다. 쿨다운 이펙트가 면역으로 막히면 쿨다운 없이 진행한다
-            (void)_pAbilitySystem->applyGameplayEffectSpecToSelf( _pAbilitySystem->makeOutgoingSpec( _config._pCooldownEffect, _level ) );
+            (void)_pAbilitySystem->applyGameplayEffectSpecToSelf( _pAbilitySystem->makeOutgoingSpec( _def._pCooldownEffect, _level ) );
         return true;
     }
 
     bool Ability::canAffordCost() const
     {
-        if ( _pAbilitySystem == nullptr || _config._pCostEffect == nullptr )
+        if ( _pAbilitySystem == nullptr || _def._pCostEffect == nullptr )
             return true;
-        return _pAbilitySystem->canApplyAttributeModifiers( _pAbilitySystem->makeOutgoingSpec( _config._pCostEffect, _level ) );
+        return _pAbilitySystem->canApplyAttributeModifiers( _pAbilitySystem->makeOutgoingSpec( _def._pCostEffect, _level ) );
     }
 
     bool Ability::isOnCooldown() const
     {
-        if ( _pAbilitySystem == nullptr || _config._pCooldownEffect == nullptr )
+        if ( _pAbilitySystem == nullptr || _def._pCooldownEffect == nullptr )
             return false;
-        return _pAbilitySystem->getOwnedTagCounts().hasAnyMatchingTags( _config._pCooldownEffect->_grantedTags );
+        return _pAbilitySystem->getOwnedTagCounts().hasAnyMatchingTags( _def._pCooldownEffect->_grantedTags );
     }
 
     float32 Ability::getCooldownRemaining() const
     {
-        if ( _pAbilitySystem == nullptr || _config._pCooldownEffect == nullptr )
+        if ( _pAbilitySystem == nullptr || _def._pCooldownEffect == nullptr )
             return 0.0f;
-        return _pAbilitySystem->findLongestRemainingTimeWithGrantedTags( _config._pCooldownEffect->_grantedTags );
+        return _pAbilitySystem->findLongestRemainingTimeWithGrantedTags( _def._pCooldownEffect->_grantedTags );
     }
 
     void Ability::endAbility()
@@ -133,16 +133,16 @@ namespace sw
 
     optional<float32> Ability::getParameter( const hashed_string& name ) const
     {
-        const auto mapIter = _config._mapParameter.find( name );
-        if ( mapIter == _config._mapParameter.end() )
+        const auto mapIter = _def._mapParameter.find( name );
+        if ( mapIter == _def._mapParameter.end() )
             return nullopt;
         return mapIter->second;
     }
 
     hashed_string Ability::getNameParameter( const hashed_string& name ) const
     {
-        const auto mapIter = _config._mapNameParameter.find( name );
-        return mapIter != _config._mapNameParameter.end() ? mapIter->second : hashed_string{};
+        const auto mapIter = _def._mapNameParameter.find( name );
+        return mapIter != _def._mapNameParameter.end() ? mapIter->second : hashed_string{};
     }
 
     GameObject* Ability::getAvatar() const
@@ -342,7 +342,7 @@ namespace sw
             if ( pManager != nullptr && targetHandle.isValid() )
                 applyEffectSpecToTarget( makeOutgoingSpec( targetEffect ), targetHandle );
             else
-                SW_LOG_TRACE_ID( "Ability.ApplyEffectsTriggerEventNo", "ApplyEffects '%#': the trigger event has no target with an AbilitySystemComponent", getConfig()._id.c_str() );
+                SW_LOG_TRACE_ID( "Ability.ApplyEffectsTriggerEventNo", "ApplyEffects '%#': the trigger event has no target with an AbilitySystemComponent", getDef()._id.c_str() );
         }
         endAbility();
     }

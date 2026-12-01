@@ -65,7 +65,7 @@ namespace sw
                              _pCatalog->getDishes().size(), _shop.c_str() );
             return false;
         }
-        WorldClockSettings clockSettings;
+        WorldClockRules clockSettings;
         clockSettings._startHour = static_cast<float32>( _pCatalog->getOpenHour() );
         if ( _pantry.initialize( *_pItemCatalog, _pantrySlotCount ) == false || _clock.initialize( clockSettings ) == false )
             return false;

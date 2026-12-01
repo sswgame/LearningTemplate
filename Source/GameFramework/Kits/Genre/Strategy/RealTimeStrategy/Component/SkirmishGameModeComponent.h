@@ -119,7 +119,7 @@ namespace sw
         PROPERTY( Category = "Map", DisplayName = "Map", Tooltip = "Ground, player starts and first units of the match; required" )
         SkirmishMap _map{};
         PROPERTY( Required, Category = "Rules", DisplayName = "Match", Tooltip = "Rules, AI units and AI styles of the match; every value is required" )
-        SkirmishMatchSettings _matchSettings{};
+        SkirmishMatchRules _matchSettings{};
         PROPERTY( Category = "Time", DisplayName = "Speed Range", Tooltip = "Slowest and fastest time scale and the factor of one step; required" )
         GameSpeedRange _speedRange{};
 

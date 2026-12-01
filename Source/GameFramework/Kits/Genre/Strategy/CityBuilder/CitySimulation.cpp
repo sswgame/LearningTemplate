@@ -176,7 +176,7 @@ namespace sw
 
     bool CitySimulation::initialize( const CityCatalog& catalog, int32 width, int32 height, Wallet& wallet )
     {
-        const CitySettings& settings = catalog.getRules();
+        const CityRules& settings = catalog.getRules();
         if ( width < 1 || height < 1 )
         {
             SW_LOG_ERROR_ID( "CitySimulation.CitySimulationRefusedMapSize", "CitySimulation: refused map size %#x%# (needs >= 1 in both)", width, height );
@@ -430,7 +430,7 @@ namespace sw
         }
     }
 
-    void CitySimulation::recomputeRoadComponents()
+    void CitySimulation::computeRoadComponents()
     {
         for ( CityTile& tile : _listTile )
         {
@@ -481,7 +481,7 @@ namespace sw
         _bRoadsDirty = SW_FALSE;
     }
 
-    void CitySimulation::recomputeDesirability()
+    void CitySimulation::computeDesirability()
     {
         for ( CityTile& tile : _listTile )
         {
@@ -544,9 +544,9 @@ namespace sw
             }
         }
         if ( _bRoadsDirty != SW_FALSE )
-            recomputeRoadComponents();
+            computeRoadComponents();
         if ( _bDesirabilityDirty != SW_FALSE )
-            recomputeDesirability();
+            computeDesirability();
         assignLabor();
         updateBuildings( deltaTime );
         updateWalkers( deltaTime );

@@ -85,7 +85,7 @@ namespace sw
         _pWallet->setBalance( catalog.getCurrency(), catalog.getQuotaSettings()._startCredits );
         if ( catalog.getMoons().empty() == false )
             _pMoon = &catalog.getMoons().front();
-        HealthSettings crewHealthMachine;
+        HealthRules crewHealthMachine;
         crewHealthMachine._maxHealth = catalog.getCrewHealth();
         for ( ScavengerCrewMember& member : _listCrew )
         {

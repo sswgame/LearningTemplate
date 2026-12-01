@@ -128,7 +128,7 @@ namespace sw
 {
     /** @brief 전투 규칙의 수치입니다. 디렉터가 씬 데이터로 정합니다(`JRPGGameModeComponent::_battleSettings`). */
     REFLECT()
-    struct SW_KIT_API JRPGBattleSettings
+    struct SW_KIT_API JRPGBattleRules
     {
         REFLECT_BODY();
 
@@ -266,7 +266,7 @@ namespace sw
         JRPGBattle();
 
         /** @brief 카탈로그와 판정 창을 빌립니다(전투보다 오래 살아야 합니다). 타이밍을 쓰지 않는 판은 창이 없는 판정을 줍니다 — 타이밍은 항상 실패합니다. */
-        void initialize( const JRPGCatalog& catalog, const TimingJudge& judge, const JRPGBattleSettings& settings, uint32 seed );
+        void initialize( const JRPGCatalog& catalog, const TimingJudge& judge, const JRPGBattleRules& settings, uint32 seed );
         /** @brief 타이밍 누름을 답할 곳을 빌립니다. nullptr 은 이 라운드에 누르지 않았다는 뜻입니다. */
         void setTimingInput( const IJRPGTimingInput* pTimingInput ) { _pTimingInput = pTimingInput; }
         /** @brief 파티와 적 목록으로 전투를 시작합니다. 모르는 적이 있거나 적이 없거나 싸울 멤버가 없으면 시작하지 않고 false 를 반환합니다(그 전투의 명령과 라운드는 거절됩니다). */
@@ -290,7 +290,7 @@ namespace sw
         void bindParty( JRPGParty& party ) { _pParty = &party; }
 
         /** @brief DQ 식 물리 피해를 계산합니다. */
-        static int32 computePhysicalDamage( const JRPGBattleSettings& settings, int32 attack, int32 defense, GameRandom& random );
+        static int32 computePhysicalDamage( const JRPGBattleRules& settings, int32 attack, int32 defense, GameRandom& random );
         /** @brief 지금 도망칠 확률을 반환합니다(0.05..0.95이며, 보스가 있으면 0입니다). */
         float32 computeFleeChance() const;
 
@@ -337,7 +337,7 @@ namespace sw
         SW_TRANSIENT NotificationBuffer<JRPGBattleEvent> _eventBuffer;
         SW_CODEC_STATE TurnOrder                         _turnOrder;
         SW_CODEC_STATE GameRandom                        _random;
-        SW_CODEC_STATE JRPGBattleSettings                _settings;
+        SW_CODEC_STATE JRPGBattleRules                   _settings;
         const JRPGCatalog*                               _pCatalog;
         const TimingJudge*                               _pJudge;
         const IJRPGTimingInput*                          _pTimingInput;

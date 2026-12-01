@@ -29,7 +29,7 @@ namespace sw
     {
     }
 
-    bool WorldClock::initialize( const WorldClockSettings& settings )
+    bool WorldClock::initialize( const WorldClockRules& settings )
     {
         const string rangeError = ConfigRangeUtil::describeRangeErrors( settings );
         if ( rangeError.empty() == false )
@@ -118,7 +118,7 @@ namespace sw
         return _day / ( _settings._daysPerSeason * static_cast<int32>( _settings._listSeason.size() ) ) + 1;
     }
 
-    DayPhase WorldClock::computePhaseAt( const WorldClockSettings& settings, float32 hour )
+    DayPhase WorldClock::computePhaseAt( const WorldClockRules& settings, float32 hour )
     {
         if ( hour >= settings._nightHour || hour < settings._dawnHour )
             return DayPhase::Night;

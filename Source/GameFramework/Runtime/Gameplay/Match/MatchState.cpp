@@ -22,7 +22,7 @@ namespace sw
     {
     }
 
-    void MatchState::initialize( const MatchSettings& settings )
+    void MatchState::initialize( const MatchRules& settings )
     {
         _settings = settings;
         _listTeam.clear();

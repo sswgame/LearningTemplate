@@ -28,10 +28,11 @@ namespace sw
     class GameObject;
 
     // ------------------------------------------------------------------------------
-    // 1) 설정. 어빌리티 클래스의 기본값입니다(언리얼 `UGameplayAbility` 의 CDO 프로퍼티에 해당)
+    // 1) 정의. 어빌리티 클래스의 기본값입니다(언리얼 `UGameplayAbility` 의 CDO 프로퍼티에 해당)
     // ------------------------------------------------------------------------------
     /**
-     * @brief 어빌리티 하나의 설정입니다. 카탈로그 XML 의 `<Ability>` 가 채우거나, 코드가 생성자에서 채웁니다.
+     * @brief 어빌리티 하나의 정의입니다. 카탈로그 XML 의 `<Ability>` 가 채우거나, 코드가 생성자에서 채웁니다.
+     *        카탈로그가 한 벌을 들고, 어빌리티는 만들 때 사본을 받는다(`setDef`). 부여된 기록은 `AbilitySystemComponent::AbilitySpec` 이다.
      * @details 태그 여섯 개는 언리얼과 뜻이 같다.
      *          - `_abilityTags`: 이 어빌리티를 설명한다("Ability.Skill.Fireball"). 다른 어빌리티의 취소, 막기, `tryActivateAbilitiesByTag` 가 이 태그로 대상을 고른다.
      *          - `_cancelAbilitiesWithTags`: 발동하는 순간 이 태그를 가진 다른 활성 어빌리티를 취소한다.
@@ -41,9 +42,10 @@ namespace sw
      *          - `_activationBlockedTags`: 주인이 이 태그를 하나라도 가지면 발동하지 못한다("State.Dead", "State.Stunned").
      *          `_triggerEventTags` 의 게임플레이 이벤트가 오면 스스로 발동한다. 피격 반응과 콤보에 쓴다.
      */
-    struct SW_GF_API AbilityConfig
+    struct SW_GF_API AbilityDef
     {
-        hashed_string                               _id{}; ///< 카탈로그 id("GA_Fireball"). 로그와 UI 가 쓴다
+        hashed_string                               _id{};        ///< 카탈로그 id("GA_Fireball"). 로그와 UI 가 쓴다
+        hashed_string                               _className{}; ///< `AbilityClassRegistry::registerAbilityClass` 로 등록한 이름(카탈로그가 이 클래스로 만든다)
         TagContainer                                _abilityTags{};
         TagContainer                                _cancelAbilitiesWithTags{};
         TagContainer                                _blockAbilitiesWithTags{};
@@ -137,11 +139,11 @@ namespace sw
         /** @brief 어빌리티를 취소로 끝냅니다(`onEndAbility( true )` 를 부름). */
         void cancelAbility();
 
-        /** @brief 설정입니다. 부여한 뒤에 바꾸면 다음 발동부터 적용됩니다. */
-        const AbilityConfig& getConfig() const { return _config; }
-        AbilityConfig&       getConfig() { return _config; }
-        /** @brief 설정을 통째로 바꿉니다. 카탈로그가 어빌리티를 만들 때 씁니다. */
-        void setConfig( const AbilityConfig& config ) { _config = config; }
+        /** @brief 이 어빌리티가 받은 정의의 사본입니다. 부여한 뒤에 바꾸면 다음 발동부터 적용됩니다. */
+        const AbilityDef& getDef() const { return _def; }
+        AbilityDef&       getDef() { return _def; }
+        /** @brief 정의를 통째로 바꿉니다. 카탈로그가 어빌리티를 만들 때 씁니다. */
+        void setDef( const AbilityDef& def ) { _def = def; }
         /** @brief 데이터 매개변수(`<Param name value>`) 값입니다. 데이터에 없으면 비어 있습니다 — 어빌리티가 없음을 오류로 다룬다(코드가 기본값을 정하지 않는다). */
         [[nodiscard]] optional<float32> getParameter( const hashed_string& name ) const;
         /** @brief 데이터 이름 매개변수 값입니다. 없으면 빈 이름입니다. */
@@ -208,7 +210,7 @@ namespace sw
         void endAllTasks();
 
     private:
-        AbilityConfig                   _config;
+        AbilityDef                      _def;
         AbilityEventData                _triggerEventData;
         vector<unique_ptr<AbilityTask>> _listTask;
         AbilitySystemComponent*         _pAbilitySystem;

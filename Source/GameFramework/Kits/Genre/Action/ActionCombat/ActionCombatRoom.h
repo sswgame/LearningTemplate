@@ -153,7 +153,7 @@ namespace sw
      * @details 대시 쿨다운은 `update` 가 넣는 값이자 `getDashFill` 의 분모라 이 칸 하나만 둔다(둘로 두면 게이지가 쿨다운과 어긋난다).
      */
     REFLECT()
-    struct SW_KIT_API ActionCombatRoomSettings
+    struct SW_KIT_API ActionCombatRoomRules
     {
         REFLECT_BODY();
         PROPERTY( Required, Min = 0.0 )
@@ -223,8 +223,8 @@ namespace sw
         /** @brief 이 룸이 어디에 있는지 반환합니다. */
         const ActionCombatRoomSite& getSite() const { return _site; }
         /** @brief 플레이어 조절 값을 정합니다. `clear` 로 지워지지 않습니다. */
-        void                            setSettings( const ActionCombatRoomSettings& settings ) { _settings = settings; }
-        const ActionCombatRoomSettings& getSettings() const { return _settings; }
+        void                         setSettings( const ActionCombatRoomRules& settings ) { _settings = settings; }
+        const ActionCombatRoomRules& getSettings() const { return _settings; }
         /** @brief 룸 종류마다의 적 배치를 정합니다. `clear` 로 지워지지 않습니다. */
         void                          setLayout( const ActionCombatRoomLayout& layout ) { _layout = layout; }
         const ActionCombatRoomLayout& getLayout() const { return _layout; }
@@ -344,9 +344,9 @@ namespace sw
         AABB playerAttackBox( float32 x, float32 y, FacingDirection facing ) const;
 
     private:
-        SW_TRANSIENT ActionCombatRoomSite     _site;
-        SW_TRANSIENT ActionCombatRoomSettings _settings;
-        SW_TRANSIENT ActionCombatRoomLayout   _layout;
+        SW_TRANSIENT ActionCombatRoomSite   _site;
+        SW_TRANSIENT ActionCombatRoomRules  _settings;
+        SW_TRANSIENT ActionCombatRoomLayout _layout;
         PROPERTY( RuntimeState )
         ActionCombatRoomKind         _kind{ ActionCombatRoomKind::None };
         SW_TRANSIENT CollisionLayers _layers;

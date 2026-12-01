@@ -46,7 +46,7 @@ namespace sw
          * @brief 몸을 설정으로 새로 세우고 일어설 지역을 @p startRegion 으로, 깃발 이름의 접두를 @p flagPrefix 로 둡니다.
          * @return 설정이 범위 밖이거나(`AdventureVitals::initialize`) 접두가 비었으면 오류를 남기고 false 입니다.
          */
-        [[nodiscard]] bool initialize( const AdventureVitalsSettings& settings, const hashed_string& startRegion, const hashed_string& flagPrefix );
+        [[nodiscard]] bool initialize( const AdventureVitalsRules& settings, const hashed_string& startRegion, const hashed_string& flagPrefix );
 
         /**
          * @brief 지역에 들어섰습니다. 퀘스트에 `Enter` 를 알리고 지역의 받을 퀘스트를 받아 봅니다(조건이 안 맞으면 다음 진입에 다시 본다).

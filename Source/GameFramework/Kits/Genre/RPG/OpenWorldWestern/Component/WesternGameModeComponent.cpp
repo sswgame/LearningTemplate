@@ -84,7 +84,7 @@ namespace sw
         shared_ptr<const WeatherCatalog> pWeatherCatalog; // 판 상태가 연 때의 판을 쥔다 — 디렉터가 따라가지 않는다
         if ( acquireRequiredSnapshot( _weatherDataPath, pWeatherCatalog ) == false )
             return false;
-        GameStateSettings settings{};
+        GameStateDesc settings{};
         settings._clock._dayLengthSeconds = _dayLengthSeconds;
         settings._pWeatherCatalog         = std::move( pWeatherCatalog );
         GameStateComponent* pState        = GameStateComponent::openOnOwner( *this, settings );

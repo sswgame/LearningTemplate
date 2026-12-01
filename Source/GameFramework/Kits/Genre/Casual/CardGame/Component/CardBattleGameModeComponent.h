@@ -85,7 +85,7 @@ namespace sw
         PROPERTY( Category = "Battle", DisplayName = "Enemy", Required, Tooltip = "Enemy id in the catalog" )
         CatalogKey<CardBattleEnemyDef> _enemyID{};
         PROPERTY( Required, Category = "Battle", DisplayName = "Rules", Tooltip = "Player HP, energy, draw and hand limit; every value is required" )
-        CardBattleSettings _battleSettings{};
+        CardBattleRules _battleSettings{};
         PROPERTY( Category = "Battle", DisplayName = "Seed" )
         uint32 _seed{ GameRandom::kDefaultSeed };
         PROPERTY( Category = "Match", DisplayName = "Auto Play Interval", Tooltip = "Time between two auto play moves", Min = 0.01 )

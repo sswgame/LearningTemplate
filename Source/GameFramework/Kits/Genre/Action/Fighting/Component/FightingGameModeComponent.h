@@ -107,7 +107,7 @@ namespace sw
         PROPERTY( Category = "Match", DisplayName = "Opponent Fighter", Tooltip = "Fighter id (catalog) of player 1" )
         CatalogKey<FighterDef> _opponentFighter{};
         PROPERTY( Category = "Match", DisplayName = "Rules", Tooltip = "Match rules (frames are 1/60 s)" )
-        FightingSettings _rules{};
+        FightingRules _rules{};
         PROPERTY( Category = "Computer", DisplayName = "Think Frames", Tooltip = "Frames between two decisions of a computer fighter", Min = 1 )
         int32 _cpuThinkFrames{ 18 };
         PROPERTY( Category = "Computer", DisplayName = "Attack Range", Tooltip = "Floor distance inside which a computer fighter attacks instead of walking in", Min = 0.1, Units = m )

@@ -150,11 +150,11 @@ namespace sw
 
     /** @brief 경기 설정입니다. 값은 데이터(디렉터의 `_raceSettings`)에 있고 코드에는 기본값이 없다 — 디렉터가 그대로 넘긴다. */
     REFLECT()
-    struct SW_KIT_API KartRaceSettings
+    struct SW_KIT_API KartRaceRules
     {
         REFLECT_BODY();
         PROPERTY( Required )
-        KartAISettings _ai{}; ///< AI 가 모는 차의 운전 수치. 비면 `KartRace::initialize` 가 거절한다
+        KartAIRules _ai{}; ///< AI 가 모는 차의 운전 수치. 비면 `KartRace::initialize` 가 거절한다
         PROPERTY( Required, Min = 0.001, Units = s )
         float32 _step{ 0.0f }; ///< 고정 걸음
         PROPERTY( Required, Min = 0.0 )
@@ -310,17 +310,17 @@ namespace sw
         KartRace();
 
         /**
-         * @brief 경기를 엽니다. 아이템은 설정(`KartRaceSettings::_bItems`)으로만 끕니다. 꺼진 경기만 세 카탈로그가 nullptr 이어도 됩니다.
+         * @brief 경기를 엽니다. 아이템은 설정(`KartRaceRules::_bItems`)으로만 끕니다. 꺼진 경기만 세 카탈로그가 nullptr 이어도 됩니다.
          * @param pItemCatalog 공통 아이템 카탈로그(아이템의 `KartItem` 조각)
          * @param pRankTableCatalog 순위별 뽑기 표(`.kartitems.xml`)
          * @return 아이템을 켠 채 카탈로그를 주지 않으면 오류를 남기고 false 이며 경기는 그대로입니다. 뽑기 표의 아이템에 `KartItem` 조각이 없거나,
          *         날거나 놓이는 아이템의 탄(`KartItemFragment::_projectileID`)이 탄 카탈로그에 없어도 오류와 false 이고, 그 아이템은 써도 나가지 않습니다.
          */
-        [[nodiscard]] bool initialize( const KartRaceSettings& settings, const KartTrack& track, const ItemCatalog* pItemCatalog, const KartItemCatalog* pRankTableCatalog,
+        [[nodiscard]] bool initialize( const KartRaceRules& settings, const KartTrack& track, const ItemCatalog* pItemCatalog, const KartItemCatalog* pRankTableCatalog,
                                        const ProjectileCatalog* pProjectileCatalog );
         /** @brief 차를 추가하고 차 번호를 반환합니다(`Waiting` 단계에서만 가능합니다). 대기 단계가 아니거나 트랙이 없으면 이유를 돌려줍니다. 반환한 `KartRacer` 포인터는 다음 `addRacer` 까지만 유효합니다. */
         [[nodiscard]] expected<int32> addRacer( const KinematicVehicleSettings& vehicleSettings, bool bAI );
-        void                          setRacerAI( int32 racer, const KartAISettings& settings );
+        void                          setRacerAI( int32 racer, const KartAIRules& settings );
         /** @brief 차를 출발 격자에 세우고 카운트다운을 시작합니다. 차가 없으면 아무것도 하지 않습니다. */
         void start();
 
@@ -403,7 +403,7 @@ namespace sw
         SW_TRANSIENT vector<KinematicVehicleEvent> _listVehicleEvent; ///< `pushVehicleEvents` 의 임시 목록(용량만 넘긴다)
         SW_CODEC_STATE vector<Countdown> _listItemBoxTimer;           ///< 끝나 있으면 상자가 놓여 있는 것이다
         SW_CODEC_STATE vector<int32>  _listPlaceOrder;                ///< 순위 순서로 나열한 차 번호
-        SW_TRANSIENT KartRaceSettings _settings;
+        SW_TRANSIENT KartRaceRules    _settings;
         SW_CODEC_STATE GameRandom     _random;
         SW_CODEC_STATE FixedStepTimer _timer;
         const KartTrack*              _pTrack;

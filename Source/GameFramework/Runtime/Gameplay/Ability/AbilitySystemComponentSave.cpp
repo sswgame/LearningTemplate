@@ -172,7 +172,7 @@ namespace sw
         for ( const unique_ptr<AbilitySpec>& pSpec : _abilitySpecs )
         {
             if ( pSpec->_bPendingRemove == SW_FALSE && pSpec->_pAbility->isActive() )
-                AbilityComponentSaveInternal::subtractTags( listTagCount, pSpec->_pAbility->getConfig()._activationOwnedTags );
+                AbilityComponentSaveInternal::subtractTags( listTagCount, pSpec->_pAbility->getDef()._activationOwnedTags );
         }
         for ( const AbilityComponentSaveInternal::TagCount& entry : listTagCount )
         {

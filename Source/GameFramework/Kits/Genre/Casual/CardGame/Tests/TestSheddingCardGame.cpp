@@ -50,7 +50,7 @@ SW_TEST_CASE( SheddingCardGameTest, WholeDeckScoresTheKnownTotal )
 /** @brief [SheddingCardGameTest] 결정성: 차례인 사람이 걸음 번호로 고른 낼 패를 내거나 뽑고, 선언 누락을 잡으며 다시 섞기까지 가면 두 판의 상태 바이트가 같고, 중간 세이브를 읽어 이어 돌려도 같다. */
 SW_TEST_CASE( SheddingCardGameTest, GameDeterminism )
 {
-    sw::SheddingCardSettings settings;
+    sw::SheddingCardRules settings;
     settings._bStackDrawTwo  = SW_TRUE;
     settings._bStackDrawFour = SW_TRUE;
     const auto setup         = [&settings]( sw::SheddingCardGame& game )

@@ -35,7 +35,7 @@ namespace sw
      * @details 범위는 필드의 `PROPERTY( Min · Max )` 이고, 벗어난 값은 `FightingMatch::initialize` 가 오류로 거절한다(`ConfigRangeUtil`). 값을 조용히 맞추지 않는다(폴백 금지 원칙).
      */
     REFLECT()
-    struct SW_KIT_API FightingSettings
+    struct SW_KIT_API FightingRules
     {
         REFLECT_BODY();
         PROPERTY( Min = 1 )
@@ -281,8 +281,8 @@ namespace sw
 
         FightingMatch();
 
-        /** @brief 두 캐릭터로 대전을 새로 시작합니다(1라운드부터). 설정이 `FightingSettings` 의 범위 밖이면(이길 라운드 수 0, 라운드 시간 0 등) 오류를 남기고 false 입니다. */
-        [[nodiscard]] bool initialize( const FighterDef& fighter0, const FighterDef& fighter1, const FightingSettings& settings = FightingSettings{} );
+        /** @brief 두 캐릭터로 대전을 새로 시작합니다(1라운드부터). 설정이 `FightingRules` 의 범위 밖이면(이길 라운드 수 0, 라운드 시간 0 등) 오류를 남기고 false 입니다. */
+        [[nodiscard]] bool initialize( const FighterDef& fighter0, const FighterDef& fighter1, const FightingRules& settings = FightingRules{} );
         /** @brief 한 프레임 진행합니다. 입력 방향은 화면 기준입니다. */
         void advanceFrame( const InputFrame& input0, const InputFrame& input1 );
         /** @brief 롤백 어댑터용 `advanceFrame` 입니다. 플레이어 순서대로 1바이트 입력(`encodeInput`)을 받고, 모자란 플레이어는 중립으로 처리합니다. */
@@ -310,8 +310,8 @@ namespace sw
         /** @brief 연습 모드와 테스트에서 체력을 정합니다. 레이지 판정은 다음 프레임에 반영됩니다. 0 부터 정의의 최대를 벗어나면 오류를 남기고 false 이며 그대로입니다(그런 체력은 저장해도 읽히지 않는다). */
         [[nodiscard]] bool setFighterHealth( int32 player, int32 health );
 
-        const FighterRuntime&   getFighter( int32 player ) const { return _arrFighter[player]; }
-        const FightingSettings& getSettings() const { return _settings; }
+        const FighterRuntime& getFighter( int32 player ) const { return _arrFighter[player]; }
+        const FightingRules&  getSettings() const { return _settings; }
         /** @brief 라운드 진행 상태(단계, 라운드 번호, 남은 시간, 대기, 라운드 승)입니다. */
         const RoundSeries& getSeries() const { return _series; }
         RoundSeriesPhase   getPhase() const { return _series.getPhase(); }
@@ -385,8 +385,8 @@ namespace sw
 
     private:
         PROPERTY()
-        FighterRuntime   _arrFighter[kPlayerCount]{};
-        FightingSettings _settings;
+        FighterRuntime _arrFighter[kPlayerCount]{};
+        FightingRules  _settings;
         PROPERTY()
         RoundSeries                       _series{}; ///< 라운드 번호, 시간, 대기, 라운드 승, 대전 결과
         NotificationBuffer<FightingEvent> _eventBuffer;

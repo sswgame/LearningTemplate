@@ -91,7 +91,7 @@ SW_TEST_CASE( NetSimEditorSubsystemTest, IdleSessionAnswersEmpty )
 SW_TEST_CASE( NetSimEditorSubsystemTest, StartRefusesWhatCannotRunAndLeavesNothing )
 {
     NetSimEditorSubsystem session;
-    EditorNetSimSettings  settings;
+    EditorNetSimDesc      settings;
     settings._gameName           = "no such game";
     const expected<void> unknown = session.start( settings );
     SW_REQUIRE_FALSE( unknown.has_value() );

@@ -128,7 +128,7 @@ namespace sw
         return &_pAudioSubsystem->getEngine();
     }
 
-    Subscription SceneAudioSubsystem::addListener( AudioListenerComponent* pListener )
+    Subscription SceneAudioSubsystem::registerListenerComponent( AudioListenerComponent* pListener )
     {
         const ScopedDeferredLog deferredLog;
         ScopedLock<mutex>       lock{ _mutex };

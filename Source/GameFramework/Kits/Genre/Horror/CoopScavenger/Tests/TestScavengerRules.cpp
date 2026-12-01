@@ -153,7 +153,7 @@ namespace
 
         bool open( sw::ScavengerExpedition& expedition, const sw::ScavengerCatalog& catalog, uint32 seed )
         {
-            return _clock.initialize( sw::WorldClockSettings{} ) && expedition.initialize( _bare.make( catalog ), _wallet, _clock, _weather, _flags, _storage, seed, 2 );
+            return _clock.initialize( sw::WorldClockRules{} ) && expedition.initialize( _bare.make( catalog ), _wallet, _clock, _weather, _flags, _storage, seed, 2 );
         }
 
         /** @brief 쌓인 알림을 `_listEvent` 뒤로 모으고 @p kind 의 수를 셉니다. */
@@ -1064,7 +1064,7 @@ SW_TEST_CASE_F( ScavengerExpeditionTest, ExpeditionDeterminism )
 {
     const auto setup = [this]( ScavengerDeterminismRun& run ) -> bool
     {
-        return run._clock.initialize( sw::WorldClockSettings{} ) && run._expedition.initialize( _bare.make( _catalog ), run._wallet, run._clock, run._weather, run._flags, run._storage, 11, 2 );
+        return run._clock.initialize( sw::WorldClockRules{} ) && run._expedition.initialize( _bare.make( _catalog ), run._wallet, run._clock, run._weather, run._flags, run._storage, 11, 2 );
     };
     const auto step = []( ScavengerDeterminismRun& run, int32 stepIndex )
     {

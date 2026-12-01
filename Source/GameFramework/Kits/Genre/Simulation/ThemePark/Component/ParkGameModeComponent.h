@@ -149,7 +149,7 @@ namespace sw
         SW_CODEC_STATE Wallet                  _wallet;         ///< 공원 금고. 한 판 임시 상태라 디렉터가 보관하고 빌려 준다(디렉터 계약 ③).
         SW_TRANSIENT int32                     _startingCash;   ///< 이 판을 연 돈(배치 데이터) — 나갈 때 번 돈을 센다
         shared_ptr<const CoasterLayoutCatalog> _pLayoutCatalog; ///< 연 배치가 쥔 판 그대로(다시 읽힌 판은 다음 판이 쓴다)
-        SW_CODEC_STATE ThemeParkSettings       _settings;
+        SW_CODEC_STATE ThemeParkRules          _settings;
         SW_CODEC_STATE vector<RidePlacement> _listPlacement;
         SW_CODEC_STATE vector<unique_ptr<CoasterRuntime>> _listCoaster;
         PROPERTY( RuntimeState )

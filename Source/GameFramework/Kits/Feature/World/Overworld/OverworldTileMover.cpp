@@ -13,7 +13,7 @@
 
 namespace sw
 {
-    StepEncounterRule OverworldTileMover::makeEncounterRule( const OverworldTileMoverSettings& settings )
+    StepEncounterRule OverworldTileMover::makeEncounterRule( const OverworldTileMoverRules& settings )
     {
         StepEncounterRule rule;
         rule._mode       = StepEncounterMode::Period;

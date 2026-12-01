@@ -19,7 +19,7 @@ namespace sw
 
     /** @brief 컴퓨터 지휘관의 점수 가중치입니다. 값은 데이터(디렉터의 `_aiSettings`)에 있고 코드에는 기본값이 없다. */
     REFLECT()
-    struct SW_KIT_API SRPGCommanderAISettings
+    struct SW_KIT_API SRPGCommanderAIRules
     {
         REFLECT_BODY();
         PROPERTY( Required, Min = 0 )
@@ -62,8 +62,8 @@ namespace sw
     public:
         SRPGCommanderAI();
 
-        void                           setSettings( const SRPGCommanderAISettings& settings ) { _settings = settings; }
-        const SRPGCommanderAISettings& getSettings() const { return _settings; }
+        void                        setSettings( const SRPGCommanderAIRules& settings ) { _settings = settings; }
+        const SRPGCommanderAIRules& getSettings() const { return _settings; }
 
         /** @brief 계획을 세웁니다. 움직일 수 없는 유닛이면 false 를 반환합니다. */
         [[nodiscard]] bool makePlan( const SRPGBattlefield& field, int32 unitIndex, SRPGCommanderAIPlan& outPlan ) const;
@@ -73,6 +73,6 @@ namespace sw
         int32 runPhase( SRPGBattlefield& field, int32 team ) const;
 
     private:
-        SRPGCommanderAISettings _settings;
+        SRPGCommanderAIRules _settings;
     };
 } // namespace sw

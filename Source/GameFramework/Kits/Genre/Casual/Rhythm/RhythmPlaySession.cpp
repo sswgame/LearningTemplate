@@ -42,7 +42,7 @@ namespace sw
     {
     }
 
-    bool RhythmPlaySession::initialize( const RhythmChart& chart, const TimingJudge& judge, const RhythmPlaySettings& settings, bool bAutoPlay )
+    bool RhythmPlaySession::initialize( const RhythmChart& chart, const TimingJudge& judge, const RhythmPlayRules& settings, bool bAutoPlay )
     {
         // 목록 필드가 있어 리플렉션 범위(`PROPERTY`)로 선언하지 못한 수치만 손으로 본다. 맞추지 않고 거절한다.
         const bool bLifeValid = settings._maxLife >= 1.0f && 0.0f <= settings._initialLife && settings._initialLife <= settings._maxLife && 0 <= settings._comboBonusCap;

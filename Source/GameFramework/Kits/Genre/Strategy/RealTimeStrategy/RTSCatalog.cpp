@@ -55,7 +55,7 @@ namespace sw
 
     bool RTSCatalog::loadRules( const XMLNode& node, ValidationContext& context )
     {
-        RTSSettings rules;
+        RTSRules rules;
         if ( XMLFields::readProperties( node, rules, context ) == false )
         {
             context.addError( "RTSCatalog.RulesInvalid", "<Rules> has missing or out-of-range values" );

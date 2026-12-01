@@ -22,12 +22,12 @@
 namespace sw
 {
     /**
-     * @struct RTSCommanderAISettings
+     * @struct RTSCommanderAIRules
      * @brief 컴퓨터 상대 하나의 성향(경제 · 병력 목표, 생각 주기, 짓는 자리)입니다.
      * @details 값은 데이터(디렉터의 PROPERTY)에 있고 코드에는 기본 성향이 없다. 적지 않은 칸은 0 이라 판을 열 때 거절한다(`isSet`).
      */
     REFLECT()
-    struct SW_KIT_API RTSCommanderAISettings
+    struct SW_KIT_API RTSCommanderAIRules
     {
         REFLECT_BODY();
         PROPERTY( Min = 0.0, Tooltip = "Time between two decisions" )
@@ -109,7 +109,7 @@ namespace sw
          * @brief 월드 · 플레이어 · 설정으로 AI 를 시작합니다. 행동 트리는 데이터에서 읽은 것(`BehaviorTreeAsset::getTree`)을 복사해 쥔다 - 트리가 올바르지 않으면 어설트합니다(데이터 읽기가 이미 걸렀어야 한다).
          * @param tree 지휘관 트리입니다. 잎의 `task` 는 이 클래스가 등록한 `rts.*` 이름이어야 한다.
          */
-        void initialize( RTSSimulation* pWorld, int32 player, const RTSCommanderAISettings& settings, const RTSCommanderUnits& units, const BehaviorTree& tree );
+        void initialize( RTSSimulation* pWorld, int32 player, const RTSCommanderAIRules& settings, const RTSCommanderUnits& units, const BehaviorTree& tree );
         /** @brief `_thinkIntervalSeconds` 마다 행동 트리를 한 번 실행합니다. */
         void update( GameSeconds frameTime );
         /** @brief 월드의 알림(공격받음)을 받습니다. */
@@ -144,14 +144,14 @@ namespace sw
         void      collectArmy( vector<RTSUnitID>& outListUnit ) const;
 
     private:
-        SW_TRANSIENT BehaviorTree           _tree;
-        SW_TRANSIENT BehaviorTreeRunner     _runner;
-        SW_TRANSIENT Blackboard             _blackboard;
-        SW_TRANSIENT RTSCommanderAISettings _settings;
-        SW_TRANSIENT RTSCommanderUnits      _units;
-        RTSSimulation*                      _pWorld;
-        SW_CODEC_STATE Countdown            _thinkTimer;
-        SW_TRANSIENT int32                  _player;
+        SW_TRANSIENT BehaviorTree        _tree;
+        SW_TRANSIENT BehaviorTreeRunner  _runner;
+        SW_TRANSIENT Blackboard          _blackboard;
+        SW_TRANSIENT RTSCommanderAIRules _settings;
+        SW_TRANSIENT RTSCommanderUnits   _units;
+        RTSSimulation*                   _pWorld;
+        SW_CODEC_STATE Countdown         _thinkTimer;
+        SW_TRANSIENT int32               _player;
         PROPERTY( RuntimeState, Min = 0 )
         int32 _attackWaveCount{ 0 };
     };

@@ -99,7 +99,7 @@ namespace sw
     {
     }
 
-    bool ThemeParkSimulation::initialize( const ThemeParkSettings& settings, Wallet& wallet, const NavGrid& walkGrid )
+    bool ThemeParkSimulation::initialize( const ThemeParkRules& settings, Wallet& wallet, const NavGrid& walkGrid )
     {
         const string rangeError = ConfigRangeUtil::describeRangeErrors( settings );
         const bool   bPairsOk   = settings._guestCashMin <= settings._guestCashMax && settings._guestMaxIntensityMin <= settings._guestMaxIntensityMax &&

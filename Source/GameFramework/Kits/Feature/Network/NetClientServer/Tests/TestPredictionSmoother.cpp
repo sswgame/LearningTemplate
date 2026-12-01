@@ -12,8 +12,8 @@ using namespace sw;
 SW_TEST_CASE( PredictionSmootherTest, CorrectionsFadeByHalfLifeAndLargeOnesSnap )
 {
     PredictionSmoother smoother;
-    SW_EXPECT_FALSE( smoother.initialize( PredictionSmootherSettings{ Duration::zero(), 2.0f } ) );
-    SW_REQUIRE_TRUE( smoother.initialize( PredictionSmootherSettings{ Duration::fromSeconds( 0.1 ), 2.0f } ) );
+    SW_EXPECT_FALSE( smoother.initialize( PredictionSmootherDesc{ Duration::zero(), 2.0f } ) );
+    SW_REQUIRE_TRUE( smoother.initialize( PredictionSmootherDesc{ Duration::fromSeconds( 0.1 ), 2.0f } ) );
 
     smoother.addCorrection( float3{ 1.0f, 0.0f, 0.0f }, float3{ 0.0f, 0.0f, 0.0f } ); // 보정 전에 1 앞에 그렸다
     SW_EXPECT_NEAR( 1.0f, smoother.getOffset()._x, 0.0001f );

@@ -99,11 +99,11 @@ namespace
 
         ActiveEffectHandle apply( const shared_ptr<AbilityEffectDef>& pDef, int32 level = 1 ) const { return _pAbilities->applyGameplayEffectSpecToSelf( _pAbilities->makeOutgoingSpec( pDef, level ) ); }
 
-        ProbeAbility& give( const AbilityConfig& config = {}, int32 inputID = AbilitySystemComponent::kNoInputID ) const
+        ProbeAbility& give( const AbilityDef& config = {}, int32 inputID = AbilitySystemComponent::kNoInputID ) const
         {
             unique_ptr<ProbeAbility> pAbility = make_unique<ProbeAbility>();
             ProbeAbility&            ability  = *pAbility;
-            ability.setConfig( config );
+            ability.setDef( config );
             (void)_pAbilities->giveAbility( std::move( pAbility ), 1, inputID );
             return ability;
         }
@@ -651,8 +651,8 @@ SW_TEST_CASE( AbilityTest, ClearingARunningAbilityCancelsIt )
 
 SW_TEST_CASE( AbilityTest, RetriggerRestartsARunningAbility )
 {
-    Rig           rig;
-    AbilityConfig config;
+    Rig        rig;
+    AbilityDef config;
     config._bRetriggerInstancedAbility = SW_TRUE;
     ProbeAbility&           ability    = rig.give( config );
     const AbilitySpecHandle handle     = ability.getSpecHandle();
@@ -664,18 +664,18 @@ SW_TEST_CASE( AbilityTest, RetriggerRestartsARunningAbility )
 
 SW_TEST_CASE( AbilityTest, PassiveActivatesWhenGranted )
 {
-    Rig           rig;
-    AbilityConfig config;
+    Rig        rig;
+    AbilityDef config;
     config._bActivateOnGranted = SW_TRUE;
     SW_EXPECT_EQUAL( 1u, rig.give( config )._activatedCount );
 }
 
 SW_TEST_CASE( AbilityTest, TagConditionsDecideActivation )
 {
-    Rig           rig;
-    const TagID   stunned = "Test.State.Stunned"_tag;
-    const TagID   armed   = "Test.State.Armed"_tag;
-    AbilityConfig config;
+    Rig         rig;
+    const TagID stunned = "Test.State.Stunned"_tag;
+    const TagID armed   = "Test.State.Armed"_tag;
+    AbilityDef  config;
     config._activationRequiredTags  = Util::makeTags( { armed } );
     config._activationBlockedTags   = Util::makeTags( { stunned } );
     ProbeAbility&           ability = rig.give( config );
@@ -692,14 +692,14 @@ SW_TEST_CASE( AbilityTest, TagConditionsDecideActivation )
 
 SW_TEST_CASE( AbilityTest, RunningAbilityOwnsTagsBlocksAndCancelsOthers )
 {
-    Rig           rig;
-    const TagID   melee   = "Test.Ability.Melee"_tag;
-    const TagID   casting = "Test.State.Casting"_tag;
-    AbilityConfig meleeConfig;
+    Rig         rig;
+    const TagID melee   = "Test.Ability.Melee"_tag;
+    const TagID casting = "Test.State.Casting"_tag;
+    AbilityDef  meleeConfig;
     meleeConfig._abilityTags = Util::makeTags( { melee } );
     ProbeAbility& swing      = rig.give( meleeConfig );
 
-    AbilityConfig spellConfig;
+    AbilityDef spellConfig;
     spellConfig._activationOwnedTags     = Util::makeTags( { casting } );
     spellConfig._blockAbilitiesWithTags  = Util::makeTags( { melee } );
     spellConfig._cancelAbilitiesWithTags = Util::makeTags( { melee } );
@@ -723,7 +723,7 @@ SW_TEST_CASE( AbilityTest, CostAndCooldownApplyOnCommit )
     Rig::addModifier( *pCost, Rig::kMana, AttributeModOp::Add, -30.0f );
     auto pCooldown          = Rig::makeEffect( EffectDurationPolicy::HasDuration, Duration::fromSeconds( 1.0f ) );
     pCooldown->_grantedTags = Util::makeTags( { "Test.Cooldown.Fire"_tag } );
-    AbilityConfig config;
+    AbilityDef config;
     config._pCostEffect            = pCost;
     config._pCooldownEffect        = pCooldown;
     ProbeAbility& ability          = rig.give( config );
@@ -745,7 +745,7 @@ SW_TEST_CASE( AbilityTest, CostAndCooldownApplyOnCommit )
 SW_TEST_CASE( AbilityTest, InputPressActivatesAndReleaseIsDelivered )
 {
     Rig           rig;
-    ProbeAbility& ability = rig.give( AbilityConfig{}, 3 );
+    ProbeAbility& ability = rig.give( AbilityDef{}, 3 );
     rig._pAbilities->abilityInputPressed( 9 );
     SW_EXPECT_EQUAL( 0u, ability._activatedCount );
     rig._pAbilities->abilityInputPressed( AbilitySystemComponent::kNoInputID );
@@ -761,8 +761,8 @@ SW_TEST_CASE( AbilityTest, InputPressActivatesAndReleaseIsDelivered )
 
 SW_TEST_CASE( AbilityTest, EventsTriggerByTagHierarchy )
 {
-    Rig           rig;
-    AbilityConfig config;
+    Rig        rig;
+    AbilityDef config;
     config._triggerEventTags = Util::makeTags( { "Test.Event.Hit"_tag } );
     ProbeAbility& ability    = rig.give( config );
     ability._bEndAtOnce      = SW_TRUE;
@@ -790,9 +790,9 @@ SW_TEST_CASE( AbilityTest, EventSubscribersHearDescendants )
 
 SW_TEST_CASE( AbilityTest, OwnedTagTriggersOnlyWhenItAppears )
 {
-    Rig           rig;
-    const TagID   burning = "Test.State.Burning"_tag;
-    AbilityConfig config;
+    Rig         rig;
+    const TagID burning = "Test.State.Burning"_tag;
+    AbilityDef  config;
     config._ownedTagTriggerTags = Util::makeTags( { burning } );
     ProbeAbility& ability       = rig.give( config );
     ability._bEndAtOnce         = SW_TRUE;
@@ -804,9 +804,9 @@ SW_TEST_CASE( AbilityTest, OwnedTagTriggersOnlyWhenItAppears )
 
 SW_TEST_CASE( AbilityTest, ActivateByTagAndCancelAll )
 {
-    Rig           rig;
-    const TagID   melee = "Test.Ability.Melee"_tag;
-    AbilityConfig config;
+    Rig         rig;
+    const TagID melee = "Test.Ability.Melee"_tag;
+    AbilityDef  config;
     config._abilityTags   = Util::makeTags( { "Test.Ability.Melee.Swing"_tag } );
     ProbeAbility& ability = rig.give( config );
     SW_EXPECT_TRUE( rig._pAbilities->tryActivateAbilitiesByTag( Util::makeTags( { melee } ) ) );

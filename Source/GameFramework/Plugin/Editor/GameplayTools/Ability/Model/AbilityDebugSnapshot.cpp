@@ -71,7 +71,7 @@ namespace sw::editor
             if ( pAbility == nullptr )
                 continue;
             AbilityDebugAbilityRow row;
-            const hashed_string&   id = pAbility->getConfig()._id;
+            const hashed_string&   id = pAbility->getDef()._id;
             row._name                 = id.size() > 0 ? id.c_str() : "(unnamed)";
             row._bActive              = pAbility->isActive();
             row._cooldownRemaining    = pAbility->getCooldownRemaining();

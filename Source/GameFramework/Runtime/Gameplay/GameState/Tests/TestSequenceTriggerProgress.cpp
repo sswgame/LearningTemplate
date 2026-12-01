@@ -38,7 +38,7 @@ namespace
             SW_REQUIRE_NOT_NULL( pSessionObject );
             _pSession = pSessionObject->addComponent<GameStateComponent>();
             SW_REQUIRE_NOT_NULL( _pSession );
-            SW_REQUIRE_TRUE( _pSession->initialize( GameStateSettings{} ) == GameStateInitResult::Fresh );
+            SW_REQUIRE_TRUE( _pSession->initialize( GameStateDesc{} ) == GameStateInitResult::Fresh );
 
             GameObject* pDirector = _manager.createGameObject( hashed_string( "Director" ) );
             SW_REQUIRE_NOT_NULL( pDirector );

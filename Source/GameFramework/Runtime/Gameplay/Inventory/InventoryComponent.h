@@ -28,7 +28,7 @@ namespace sw
      * @details 슬롯 수의 범위는 `PROPERTY( Min )` 이고, 벗어나면 `InventoryComponent::initialize` 가 오류로 거절한다(`ConfigRangeUtil`). 가방이 없는 게임은 컴포넌트를 붙이지 않는다.
      */
     REFLECT()
-    struct SW_GF_API InventorySettings
+    struct SW_GF_API InventoryDesc
     {
         REFLECT_BODY();
         PROPERTY( Min = 1 )
@@ -58,7 +58,7 @@ namespace sw
          * @brief 가방을 엽니다. 첫 호출만 설정을 쓰고, 들고 있던 복원 바이트가 있으면 그것으로 복원합니다. 디렉터의 `startGame` 이 부릅니다(`PlayerComponentUtil::openOnOwner`).
          * @return 새 판, 복원, 이미 열림, 거절(설정이 범위 밖 — 오류를 남겼다) 중 하나입니다.
          */
-        [[nodiscard]] GameStateInitResult initialize( const ItemCatalog& itemCatalog, const InventorySettings& settings );
+        [[nodiscard]] GameStateInitResult initialize( const ItemCatalog& itemCatalog, const InventoryDesc& settings );
 
         /** @brief `_openSlotCount` 가 있으면 게임의 아이템 카탈로그로 그 슬롯 수의 가방을 엽니다. */
         void onBeginPlay() override;

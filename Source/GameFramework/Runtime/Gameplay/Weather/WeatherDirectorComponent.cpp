@@ -72,7 +72,7 @@ namespace sw
             SW_LOG_ERROR_ID( "WeatherDirector.CatalogMissing", "'%#': weather catalog '%#' could not be read - the scene has no weather", pOwnerName, _weatherDataPath.path().c_str() );
             return;
         }
-        GameStateSettings settings{};
+        GameStateDesc settings{};
         settings._pWeatherCatalog  = _pCatalog.snapshot();
         settings._weatherSeed      = _seed;
         GameStateComponent* pState = GameStateComponent::openOnOwner( *this, settings );

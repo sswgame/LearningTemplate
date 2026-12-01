@@ -46,9 +46,9 @@ SW_TEST_CASE( GameStateOpenTest, MissingStateIsRefused )
     GameStateComponent  loose;
     GameStateInitResult result = GameStateInitResult::Fresh;
 
-    SW_EXPECT_TRUE( GameStateComponent::openOnOwner( loose, GameStateSettings{}, result ) == nullptr );
+    SW_EXPECT_TRUE( GameStateComponent::openOnOwner( loose, GameStateDesc{}, result ) == nullptr );
     SW_EXPECT_TRUE( result == GameStateInitResult::Refused );
-    SW_EXPECT_TRUE( GameStateComponent::openOnOwner( loose, GameStateSettings{} ) == nullptr );
+    SW_EXPECT_TRUE( GameStateComponent::openOnOwner( loose, GameStateDesc{} ) == nullptr );
 }
 
 /**
@@ -63,8 +63,8 @@ SW_TEST_CASE( GameStateOpenTest, SecondStateInSceneIsRefused )
     GameStateComponent* const pSecond = manager.createGameObject( hashed_string( "CardTable" ) )->addComponent<GameStateComponent>();
     SW_REQUIRE_NOT_NULL( pFirst );
     SW_REQUIRE_NOT_NULL( pSecond );
-    SW_REQUIRE_TRUE( pFirst->initialize( GameStateSettings{} ) == GameStateInitResult::Fresh );
-    SW_EXPECT_TRUE( pSecond->initialize( GameStateSettings{} ) == GameStateInitResult::Refused );
+    SW_REQUIRE_TRUE( pFirst->initialize( GameStateDesc{} ) == GameStateInitResult::Fresh );
+    SW_EXPECT_TRUE( pSecond->initialize( GameStateDesc{} ) == GameStateInitResult::Refused );
     SW_EXPECT_FALSE( pSecond->isInitialized() );
     SW_EXPECT_TRUE( GameStateComponent::findOpen( &manager ) == pFirst );
     SW_EXPECT_FALSE( GameStateComponent::findOpen( &manager ) == pSecond ); // 목록에는 둘 다 있어도 열린 것은 첫 판뿐이다
@@ -80,7 +80,7 @@ SW_TEST_CASE( GameStateOpenTest, SecondOpenFlagsOwnerIsAnError )
     GameObjectManager         manager;
     GameStateComponent* const pScene = manager.createGameObject( hashed_string( "Town" ) )->addComponent<GameStateComponent>();
     SW_REQUIRE_NOT_NULL( pScene );
-    SW_REQUIRE_TRUE( pScene->initialize( GameStateSettings{} ) == GameStateInitResult::Fresh );
+    SW_REQUIRE_TRUE( pScene->initialize( GameStateDesc{} ) == GameStateInitResult::Fresh );
     SW_EXPECT_TRUE( IGameFlagsOwner::findOpen( &manager ) == &pScene->getFlags() );
 
     GameObject* const              pLevel = manager.createGameObject( hashed_string( "SubLevel" ) );

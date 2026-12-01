@@ -90,15 +90,15 @@ namespace
             _map._listPlacement.push_back( placement );
         }
 
-        [[nodiscard]] bool open( SkirmishMatch& match, const RTSCatalog& catalog, uint8 humanMask, const SkirmishMatchSettings& settings ) const
+        [[nodiscard]] bool open( SkirmishMatch& match, const RTSCatalog& catalog, uint8 humanMask, const SkirmishMatchRules& settings ) const
         {
             return match.initialize( &catalog, _map, _tileMap, humanMask, settings, kStartMinerals, nullptr );
         }
     };
 
-    SkirmishMatchSettings makeSettings()
+    SkirmishMatchRules makeSettings()
     {
-        SkirmishMatchSettings settings;
+        SkirmishMatchRules settings;
         settings._huntIntervalSeconds   = Duration::fromSeconds( 4 );
         settings._arrivedRadius         = 10.0f;
         settings._statusIntervalSeconds = Duration::fromSeconds( 30 );

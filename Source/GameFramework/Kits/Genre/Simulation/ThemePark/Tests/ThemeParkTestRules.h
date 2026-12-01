@@ -34,7 +34,7 @@ namespace sw
     /** @brief 규칙 줄을 읽은 설정입니다. 테스트가 C++ 기본값 대신 데이터 길로 공원을 연다. */
     struct ThemeParkTestRules
     {
-        static ThemeParkSettings make()
+        static ThemeParkRules make()
         {
             ParkLayout                                layout;
             CoasterLayoutCatalog                      layouts;

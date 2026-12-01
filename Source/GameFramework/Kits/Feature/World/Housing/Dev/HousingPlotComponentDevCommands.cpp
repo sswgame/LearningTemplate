@@ -148,9 +148,9 @@ namespace sw
                 {
                     return DevCommandFailure::make( makeNoPlotReply( listArgument[0] ) );
                 }
-                const HousingPlotSettings& settings = pPlot->getLayout().getSettings();
-                const HousingPartCatalog&  catalog  = *pPlot->getLayout().getCatalog(); // 열린 부지는 카탈로그가 있다(findPlot 이 본다)
-                const HousingPartDef*      pPart    = catalog.findPart( hashed_string( listArgument[1] ) );
+                const HousingPlotDesc&    settings = pPlot->getLayout().getSettings();
+                const HousingPartCatalog& catalog  = *pPlot->getLayout().getCatalog(); // 열린 부지는 카탈로그가 있다(findPlot 이 본다)
+                const HousingPartDef*     pPart    = catalog.findPart( hashed_string( listArgument[1] ) );
                 if ( pPart == nullptr )
                 {
                     StringBuilder<constant::buffer::kMax256> replyBuilder;

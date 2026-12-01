@@ -32,7 +32,7 @@ namespace sw
     // ------------------------------------------------------------------------------
     /** @brief 이동 축 데드존, 걸음 시간, 조우율입니다. 값은 데이터(디렉터의 `_moverSettings`)에 있고 코드에는 기본값이 없다. 버튼과 이동 액션 이름은 폰의 스키마(`PawnComponent`)가 정합니다. */
     REFLECT()
-    struct SW_KIT_API OverworldTileMoverSettings
+    struct SW_KIT_API OverworldTileMoverRules
     {
         REFLECT_BODY();
         PROPERTY( Required, Min = 0.0, Max = 1.0 )
@@ -68,14 +68,14 @@ namespace sw
          * @brief 조우 타일에서 전투가 날 확률을 설정합니다. 0 이면 나지 않습니다.
          * @details 0 ~ 1 로 읽습니다. 0.33 이면 세 걸음마다 한 번꼴이고, 1 이상이면 매 걸음입니다.
          */
-        void                              setEncounterRate( float32 rate ) { _settings._encounterRate = rate; }
-        void                              setSettings( const OverworldTileMoverSettings& settings ) { _settings = settings; }
-        const OverworldTileMoverSettings& getSettings() const { return _settings; }
+        void                           setEncounterRate( float32 rate ) { _settings._encounterRate = rate; }
+        void                           setSettings( const OverworldTileMoverRules& settings ) { _settings = settings; }
+        const OverworldTileMoverRules& getSettings() const { return _settings; }
         /**
          * @brief 이동 설정이 정하는 조우 규칙입니다(기반 `StepEncounterRule`). 오버월드는 난수 없는 주기 판정, 유예 0 입니다.
          * @details 확률 + 유예 판정(클래식 JRPG · 몬스터 수집)은 장르 키트가 지역 표와 자기 난수로 같은 `StepEncounterCounter` 를 돌린다.
          */
-        static StepEncounterRule makeEncounterRule( const OverworldTileMoverSettings& settings );
+        static StepEncounterRule makeEncounterRule( const OverworldTileMoverRules& settings );
         /** @brief 타일 좌표를 설정합니다. */
         void setPosition( int32 x, int32 y );
         /** @brief 입력 허용 여부를 설정합니다. */
@@ -119,12 +119,12 @@ namespace sw
     private:
         TileMap* _pTileMap;
         PROPERTY( RuntimeState )
-        string                                  _pendingWarpMap{};
-        SW_CODEC_STATE TileStepLocomotion       _loco;
-        SW_CODEC_STATE int2                     _tile;             ///< 현재 타일 좌표
-        SW_CODEC_STATE int2                     _pendingWarpSpawn; ///< 워프 후 배치될 타일 좌표
-        SW_TRANSIENT OverworldTileMoverSettings _settings;
-        SW_CODEC_STATE StepEncounterCounter     _encounterSteps; ///< 조우 칸 걸음만 센다
+        string                               _pendingWarpMap{};
+        SW_CODEC_STATE TileStepLocomotion    _loco;
+        SW_CODEC_STATE int2                  _tile;             ///< 현재 타일 좌표
+        SW_CODEC_STATE int2                  _pendingWarpSpawn; ///< 워프 후 배치될 타일 좌표
+        SW_TRANSIENT OverworldTileMoverRules _settings;
+        SW_CODEC_STATE StepEncounterCounter  _encounterSteps; ///< 조우 칸 걸음만 센다
         PROPERTY( RuntimeState )
         uint8 _bMoved : 1;
         PROPERTY( RuntimeState )

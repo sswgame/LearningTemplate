@@ -30,7 +30,7 @@ namespace sw
     {
     }
 
-    bool PartyItemSpawner::initialize( const PartyItemSpawnSettings& settings, uint32 seed )
+    bool PartyItemSpawner::initialize( const PartyItemSpawnRules& settings, uint32 seed )
     {
         const string rangeError = ConfigRangeUtil::describeRangeErrors( settings );
         if ( rangeError.empty() == false )
@@ -167,9 +167,9 @@ namespace sw
 
     uint32 PartyItemSpawner::loadRoot( const XMLCatalogRoot& root, ValidationContext& context )
     {
-        // 루트 속성은 `PartyItemSpawnSettings` 스키마다(기본값 = 초기값, 범위 = PROPERTY). 가운데(`_center`)는 게임이 정한다.
+        // 루트 속성은 `PartyItemSpawnRules` 스키마다(기본값 = 초기값, 범위 = PROPERTY). 가운데(`_center`)는 게임이 정한다.
         // 틀리면 파일을 읽지 않는다 — 규칙은 기본값인 채 아이템만 읽혀 성공으로 보이지 않게 한다.
-        PartyItemSpawnSettings settings;
+        PartyItemSpawnRules settings;
         if ( root.readProperties( settings, context ) == false )
             return 0;
         settings._center                       = _settings._center;

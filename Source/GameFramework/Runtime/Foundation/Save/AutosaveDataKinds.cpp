@@ -13,5 +13,5 @@
 
 namespace sw
 {
-    SW_ASSET_TYPE( AutosaveSettings, AssetTypeDef::makeDataFile( "autosave", AssetPathRule::game( "/data/autosave.xml" ), AssetTypeLoader::of<AutosaveSettings>() ) );
+    SW_ASSET_TYPE( AutosaveRules, AssetTypeDef::makeDataFile( "autosave", AssetPathRule::game( "/data/autosave.xml" ), AssetTypeLoader::of<AutosaveRules>() ) );
 } // namespace sw

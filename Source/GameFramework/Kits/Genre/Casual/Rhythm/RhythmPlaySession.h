@@ -44,7 +44,7 @@ namespace sw
 {
     /** @brief 한 판의 규칙 수치입니다. 값은 데이터(디렉터의 `_playSettings`)에 있고 코드에는 기본값이 없다 — 디렉터가 그대로 넘긴다. */
     REFLECT()
-    struct SW_KIT_API RhythmPlaySettings
+    struct SW_KIT_API RhythmPlayRules
     {
         REFLECT_BODY();
 
@@ -135,7 +135,7 @@ namespace sw
          * @brief 판을 처음부터 시작합니다. 채보의 레인 수만큼 대기열을 만듭니다.
          * @return 판정 창이 없거나, 최대 라이프가 1 보다 작거나, 처음 라이프가 0..최대 밖이거나, 콤보 보너스 상한이 음수이면 오류를 남기고 false 입니다(맞춰 받지 않는다). 그러면 판은 그대로입니다.
          */
-        [[nodiscard]] bool initialize( const RhythmChart& chart, const TimingJudge& judge, const RhythmPlaySettings& settings, bool bAutoPlay );
+        [[nodiscard]] bool initialize( const RhythmChart& chart, const TimingJudge& judge, const RhythmPlayRules& settings, bool bAutoPlay );
 
         /** @brief @p now 까지 지난 일(놓침, 롱노트를 끝까지 누름, 오토플레이 누름)을 시각 순으로 처리합니다. */
         void update( float32 now );
@@ -193,7 +193,7 @@ namespace sw
         void                     finishIfDone();
 
     private:
-        SW_CODEC_STATE RhythmPlaySettings _settings;
+        SW_CODEC_STATE RhythmPlayRules _settings;
         SW_CODEC_STATE vector<LaneQueue> _listLane;
         PROPERTY( RuntimeState, Min = 0 )
         vector<int32> _listGradeCount{}; ///< 판정기의 창 순서(좁은 것부터)를 따른다

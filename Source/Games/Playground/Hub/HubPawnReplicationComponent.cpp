@@ -173,7 +173,7 @@ namespace sw
             return;
         }
         _stride = *stride;
-        PredictionSmootherSettings smoothing;
+        PredictionSmootherDesc smoothing;
         smoothing._halfLifeSeconds = _smoothingHalfLifeSeconds;
         smoothing._snapDistance    = _smoothingSnapDistance;
         if ( _listMount.size() > kMaxMount || _listFloor.size() > kMaxFloor || _predictedPawn.initialize( _tickIntervalSeconds, smoothing ) == false )

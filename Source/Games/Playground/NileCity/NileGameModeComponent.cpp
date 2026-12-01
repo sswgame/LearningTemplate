@@ -97,9 +97,9 @@ namespace sw
         return beginCity();
     }
 
-    WorldClockSettings NileGameModeComponent::makeClockSettings() const
+    WorldClockRules NileGameModeComponent::makeClockSettings() const
     {
-        WorldClockSettings settings;
+        WorldClockRules settings;
         for ( const utf8* pMonth : { "Akhet1", "Akhet2", "Akhet3", "Akhet4", "Peret1", "Peret2", "Peret3", "Peret4", "Shemu1", "Shemu2", "Shemu3", "Shemu4" } )
         {
             settings._listSeason.push_back( hashed_string( pMonth ) );

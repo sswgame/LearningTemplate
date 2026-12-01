@@ -46,10 +46,10 @@ namespace
     /** @brief 6 x 6 칸 · 2 층 부지 "home" 과 1000 골드 지갑입니다. */
     struct HousingFixture
     {
-        HousingPartCatalog  _catalog;
-        Wallet              _wallet;
-        HousingLayout       _layout;
-        HousingPlotSettings _settings;
+        HousingPartCatalog _catalog;
+        Wallet             _wallet;
+        HousingLayout      _layout;
+        HousingPlotDesc    _settings;
 
         explicit HousingFixture( bool bFreePlacement = false, const string& catalogText = HousingCatalogText::make( true, 2, 1, false ) )
         {

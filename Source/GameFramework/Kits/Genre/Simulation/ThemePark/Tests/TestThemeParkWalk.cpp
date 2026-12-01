@@ -23,7 +23,7 @@ namespace
     {
         NavGrid             _grid{};
         Wallet              _wallet{};
-        ThemeParkSettings   _settings{ ThemeParkTestRules::make() };
+        ThemeParkRules      _settings{ ThemeParkTestRules::make() };
         ThemeParkSimulation _park{};
 
         ThemeParkWalkPark()
@@ -96,7 +96,7 @@ SW_TEST_CASE( ThemeParkWalkTest, LongQueueFollowsTheWalkRoute )
 {
     constexpr int32   kGuestCount = 60; // 간격 0.6 m — 길(약 23 m)보다 길다
     ThemeParkWalkPark test;
-    ThemeParkSettings settings = test._settings;
+    ThemeParkRules    settings = test._settings;
     settings._queuePatience    = 100000.0f;
     SW_REQUIRE_TRUE( test._park.initialize( settings, test._wallet, test._grid ) );
     ParkRide ride;

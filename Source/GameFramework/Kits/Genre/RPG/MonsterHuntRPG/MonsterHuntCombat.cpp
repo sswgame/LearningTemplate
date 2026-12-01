@@ -25,7 +25,7 @@ namespace sw
     bool MonsterHuntCombat::initialize( const MonsterHuntCatalog& catalog, uint32 seed )
     {
         const MonsterHuntCombatDef& combat = catalog.getCombat();
-        RegenGaugeSettings          staminaSettings;
+        RegenGaugeRules             staminaSettings;
         staminaSettings._max               = combat._stamina;
         staminaSettings._regenRate         = combat._staminaRegen;
         staminaSettings._regenDelaySeconds = combat._staminaDelaySeconds;

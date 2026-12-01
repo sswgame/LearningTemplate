@@ -49,7 +49,7 @@ namespace sw
     class Scene;
     struct SceneHandle;
     class SubsystemCollection;
-    struct GamePackConfig;
+    struct GamePack;
     enum class SceneLoadKind : uint8; // Engine/Scene/SceneSubsystem.h
 
     /**
@@ -75,7 +75,7 @@ namespace sw
         using FinishedDelegate = MulticastDelegate<void( const MinigameResult& result )>;
 
         /** @brief @p gameScope 는 기능이 서비스를 거는 게임 범위, @p packConfig 는 미니게임 · 카탈로그 경로의 팩 설정, @p owner 는 돌아올 씬을 찍고 복원하는 인스턴스입니다. 셋 다 이 서브시스템보다 오래 산다. */
-        MinigameSubsystem( SubsystemCollection& gameScope, const GamePackConfig& packConfig, GameInstance& owner );
+        MinigameSubsystem( SubsystemCollection& gameScope, const GamePack& packConfig, GameInstance& owner );
         ~MinigameSubsystem() override;
 
         MinigameSubsystem( const MinigameSubsystem& )            = delete;
@@ -190,9 +190,9 @@ namespace sw
         const MinigameResult& getLastResult() const { return _lastResult; }
 
         /** @brief 이름 @p name 의 미니게임 파일 에셋 id 입니다(`<팩>/minigames/<이름>.minigame.xml`). */
-        static string makeAssetPath( const GamePackConfig& packConfig, string_view name );
+        static string makeAssetPath( const GamePack& packConfig, string_view name );
         /** @brief 팩 @p packConfig 의 미니게임 @p name 의 정의를 읽고 이름이 파일 이름과 같은지 봅니다(참조는 보지 않는다). 실패하면 이유를 알리고 false 입니다 — 인스턴스 없이도 쓴다(넷 시뮬레이션). */
-        [[nodiscard]] static bool loadDefinitionFile( const GamePackConfig& packConfig, string_view name, MinigameDefinition& outDefinition );
+        [[nodiscard]] static bool loadDefinitionFile( const GamePack& packConfig, string_view name, MinigameDefinition& outDefinition );
         /**
          * @brief 팩의 미니게임 정의 가운데 허브 입구 자리(`portalSlot`)를 적은 것을 자리 순으로 @p outListPortal 에 모읍니다(먼저 비운다) — `MinigamePortalSpawnerComponent` 가 부른다.
          * @details 파일마다 들어갈 때와 같은 읽기 · 검사를 한다. 못 읽은 정의와 자리가 겹친 뒤의 정의는 오류를 남기고 빼며, 나머지 입구는 그대로 선다.
@@ -306,7 +306,7 @@ namespace sw
 
     private:
         SubsystemCollection&         _gameScope;            ///< 기능이 서비스를 거는 게임 범위
-        const GamePackConfig&        _packConfig;           ///< 미니게임 · 카탈로그 경로의 팩 설정
+        const GamePack&              _gamePack;             ///< 미니게임 · 카탈로그 경로의 팩 설정
         GameInstance&                _owner;                ///< 돌아올 씬을 찍고 복원하는 인스턴스
         MinigameStack                _stack;                ///< 칸 스택 — 맨 위만 켜져 있다
         unique_ptr<GameFeatureScope> _pActive;              ///< 맨 위 칸의 범위(없으면 nullptr)

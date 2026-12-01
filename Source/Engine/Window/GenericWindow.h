@@ -444,13 +444,13 @@ namespace sw
         [[nodiscard]] Subscription bindModalLoopUpdateCallback( WindowModalLoopUpdateDelegate callback ) { return _onModalLoopUpdate.bind( std::move( callback ) ); }
         /** @brief 모달 루프 틱 콜백이 도는 중인지입니다. 그 안에서는 창을 다시 만들면 안 된다(그 창의 모달 루프가 아직 돈다). */
         [[nodiscard]] bool isInModalLoopUpdate() const { return _bInModalLoopUpdate == SW_TRUE; }
-        /** @brief 렌더러의 수명 이벤트 처리기를 겁니다(`notifyLifecycleEvent`). 표면을 놓고 다시 짓는 쪽이라 구독자(`addLifecycleListener`) 뒤에 마지막으로 불린다. */
+        /** @brief 렌더러의 수명 이벤트 처리기를 겁니다(`notifyLifecycleEvent`). 표면을 놓고 다시 짓는 쪽이라 구독자(`registerLifecycleListener`) 뒤에 마지막으로 불린다. */
         [[nodiscard]] Subscription bindLifecycleCallback( WindowLifecycleDelegate callback ) { return _onLifecycle.bind( std::move( callback ) ); }
         /**
          * @brief 수명 이벤트 구독자를 더합니다 — 앱이 멈추면 입력 리셋 · 진동 정지 · 오디오 멈춤을 거는 자리다(감사 P-6).
          * @details 언리얼 `ApplicationWillEnterBackgroundDelegate`(멀티캐스트) · 유니티 `OnApplicationPause` 자리다. 렌더러 처리기(`bindLifecycleCallback`)보다 먼저, 더한 차례로 불린다.
          */
-        [[nodiscard]] Subscription addLifecycleListener( const WindowLifecycleDelegate& listener ) { return _lifecycleListeners.add( listener ); }
+        [[nodiscard]] Subscription registerLifecycleListener( const WindowLifecycleDelegate& listener ) { return _lifecycleListeners.add( listener ); }
 
         /** @brief 닫기 전에 불리는 처리기를 겁니다. false 를 반환하면 닫기를 보류합니다. */
         [[nodiscard]] Subscription bindCloseQueryHandler( WindowCloseQueryDelegate handler ) { return _closeQuery.bind( std::move( handler ) ); }
@@ -544,7 +544,7 @@ namespace sw
         DelegateSlot<WindowMessageHandlerDelegate>      _customHandler;
         DelegateSlot<WindowAccessibilityQueryDelegate>  _accessibilityQuery;
         DelegateSlot<WindowLifecycleDelegate>           _onLifecycle;
-        MulticastDelegate<void( WindowLifecycleEvent )> _lifecycleListeners; ///< `addLifecycleListener` — 렌더러 처리기보다 먼저 불린다
+        MulticastDelegate<void( WindowLifecycleEvent )> _lifecycleListeners; ///< `registerLifecycleListener` — 렌더러 처리기보다 먼저 불린다
         DelegateSlot<WindowCloseQueryDelegate>          _closeQuery;
         DelegateSlot<WindowFileDropDelegate>            _onFileDrop; ///< `bindFileDropHandler`
         uint32                                          _width;

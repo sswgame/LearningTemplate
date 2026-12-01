@@ -38,11 +38,11 @@ namespace sw
      *          땅 크기를 조용히 고치지 않는다(폴백 금지 원칙). 날씨 카탈로그는 리플렉션 필드가 아니다.
      */
     REFLECT()
-    struct SW_GF_API GameStateSettings
+    struct SW_GF_API GameStateDesc
     {
         REFLECT_BODY();
         PROPERTY()
-        WorldClockSettings               _clock{};
+        WorldClockRules                  _clock{};
         shared_ptr<const WeatherCatalog> _pWeatherCatalog; ///< 없으면 날씨가 없고 `findWeather` 가 nullptr 이다. 받은 때의 판(스냅숏) — 날씨 상태가 그 판의 항목을 가리키므로 판 상태가 쥔다
         PROPERTY()
         uint32 _weatherSeed{ DeterministicRandom32::kDefaultSeed }; ///< 날씨 수열의 씨앗(0 은 거절된다 — 씨앗을 주지 않으면 기본 씨앗)
@@ -92,7 +92,7 @@ namespace sw
          *         설정이 범위 밖이면 오류를 남기고, 등록에서 거절된 둘째 월드 상태(`onRegister`)면 `Refused` 이며, 열리지 않은 채로 남습니다.
          * @details 월드 상태(시계 · 날씨 · 플래그 · 땅)는 씬에 하나다 — 하위 레벨 미니게임이 바탕 씬에 둘째 판 상태를 열면 어느 시계 · 날씨를 읽을지가 등록 순서에 달린다(`findOpen`).
          */
-        [[nodiscard]] GameStateInitResult initialize( const GameStateSettings& settings );
+        [[nodiscard]] GameStateInitResult initialize( const GameStateDesc& settings );
 
         /**
          * @brief 씬의 컴포넌트 레지스트리에 오릅니다 — 판 상태를 찾는 틱(날씨 파도 · 표면 노출 · 지역)이 씬을 훑지 않는다(`findOpen`).
@@ -144,9 +144,9 @@ namespace sw
          * @brief @p component 와 같은 오브젝트의 판 상태를 찾아 엽니다. 디렉터의 `startGame` 이 부릅니다. 판 상태가 없거나 설정이 거절되면 오류를 남기고 nullptr 입니다.
          * @param outResult 새 판의 시작값을 넣을 첫 디렉터인지 볼 때 쓰며(`Fresh`), 실패하면 `Refused` 입니다.
          */
-        [[nodiscard]] static GameStateComponent* openOnOwner( const Component& component, const GameStateSettings& settings, GameStateInitResult& outResult );
+        [[nodiscard]] static GameStateComponent* openOnOwner( const Component& component, const GameStateDesc& settings, GameStateInitResult& outResult );
         /** @brief `openOnOwner` 의 결과를 보지 않는 버전입니다. 시작값은 `isFreshGame` 으로 봅니다. */
-        [[nodiscard]] static GameStateComponent* openOnOwner( const Component& component, const GameStateSettings& settings );
+        [[nodiscard]] static GameStateComponent* openOnOwner( const Component& component, const GameStateDesc& settings );
         /**
          * @brief 씬 @p pManager 의 열린 판 상태(씬에 하나 — `onRegister` 가 둘째를 거절한다)입니다. 없으면 nullptr 입니다. 자동화 단계 · 감시 값 · 지역 · 날씨가 읽는다.
          * @details 씬을 훑지 않고 컴포넌트 레지스트리를 읽는다 — 잠금 없는 읽기라 병렬 틱에서도 부를 수 있고, 틱마다 불려도 할당하지 않는다.

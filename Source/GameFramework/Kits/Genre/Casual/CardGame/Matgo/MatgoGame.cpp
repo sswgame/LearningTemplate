@@ -54,7 +54,7 @@ namespace sw
              * @brief 설정이 선언된 범위 안이고 나눌 패가 덱에 있는지 봅니다. 밖이면 오류를 남기고 false 입니다(맞추지 않는다).
              * @details 인원 × 손패 + 바닥이 덱을 넘거나 뒤집을 더미가 남지 않으면 나누기가 모자라 손패가 조용히 짧아지거나 첫 차례부터 뒤집을 패가 없다.
              */
-            [[nodiscard]] static bool acceptSettings( const MatgoSettings& settings )
+            [[nodiscard]] static bool acceptSettings( const MatgoRules& settings )
             {
                 const string rangeError = ConfigRangeUtil::describeRangeErrors( settings );
                 if ( rangeError.empty() == false )
@@ -87,7 +87,7 @@ namespace sw
     {
     }
 
-    bool MatgoGame::initialize( const MatgoSettings& settings, uint32 seed )
+    bool MatgoGame::initialize( const MatgoRules& settings, uint32 seed )
     {
         if ( MatgoGameInternal::acceptSettings( settings ) == false )
             return false;
@@ -110,7 +110,7 @@ namespace sw
         return initializeFromLayout( settings, layout );
     }
 
-    bool MatgoGame::initializeFromLayout( const MatgoSettings& settings, const MatgoLayout& layout )
+    bool MatgoGame::initializeFromLayout( const MatgoRules& settings, const MatgoLayout& layout )
     {
         if ( MatgoGameInternal::acceptSettings( settings ) == false )
             return false;
@@ -381,7 +381,7 @@ namespace sw
         return false;
     }
 
-    HwatuScore MatgoGame::computeScore( const CardPile& captured, const MatgoSettings& settings )
+    HwatuScore MatgoGame::computeScore( const CardPile& captured, const MatgoRules& settings )
     {
         HwatuScore score;
         bool       bRainGwang  = false;
@@ -440,7 +440,7 @@ namespace sw
         return score;
     }
 
-    MatgoPayout MatgoGame::computePayout( const HwatuScore& winner, const HwatuScore& loser, int32 goCount, const MatgoSettings& settings )
+    MatgoPayout MatgoGame::computePayout( const HwatuScore& winner, const HwatuScore& loser, int32 goCount, const MatgoRules& settings )
     {
         MatgoPayout payout;
         payout._baseScore    = winner._total + MathUtil::max( 0, goCount );

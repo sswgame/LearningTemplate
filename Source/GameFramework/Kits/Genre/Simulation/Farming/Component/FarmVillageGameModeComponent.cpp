@@ -97,7 +97,7 @@ namespace sw
 
     bool FarmVillageGameModeComponent::initializeSchedule( const WorldClock& clock )
     {
-        ScheduleSimulationSettings settings;
+        ScheduleSimulationRules settings;
         settings._clock = clock.getSettings();
         // 계획은 곧은 선(기본), 화면 안 걸음은 격자 길 — 도착 시각은 계획이 정하므로 격자를 바꿔도 일정이 갈리지 않는다.
         _schedule.setPathing( nullptr, &_finePathing );
