@@ -13,6 +13,8 @@ clang-tidy 를 병렬로 돌리고 진단을 검사 이름별로 모아 센다. 
 컴파일 DB 는 본 트리 `build/<프리셋>/compile_commands.json` 을 읽기만 한다 — 빌드하지 않고 빌드 폴더에 쓰지도 않는다.
 워크트리에서 돌리면 DB 의 본 트리 경로(build · Tools 밖)를 이 트리로 바꾼 사본을 임시 폴더에 두고 그것을 쓴다(헤더도 이 트리 것을 본다).
 PCH 사용 플래그(/Yu · /Fp)는 뺀다 — clang-tidy 가 남이 짓는 중인 .pch 를 읽지 않게. 강제 포함(/FI)은 둔다(TU 가 그 헤더에 기댄다).
+tidy 전용 PCH(임시 폴더에 clang-cl /Yc)는 2026-12-02 재 보고 넣지 않았다. 헤더 파싱이 TU 당 CPU 1~3 초로 전체(17~68 초)의 2~4% 라 잡음 안이었다.
+TU 시간의 대부분은 검사 자체이고, 큰 TU 는 clang-analyzer 가 60~70% 다.
 
 헤더 하나가 바뀌면 그 헤더를 포함하는 TU 를 모두 돌지 않고 하나만 돈다(같은 폴더 · 같은 이름 .cpp, 없으면 가장 가까운 포함 TU — `select_entries`).
 바뀐 줄만 보는 진단 필터(clang-tidy-diff 의 -line-filter)는 두지 않는다 — 분석은 TU 전체를 그대로 해 시간이 줄지 않고, 판정은 진단이 아니라 실패한 TU 수다.
@@ -151,6 +153,14 @@ class IncludeClosure:
         self._map_dirs_id: dict[tuple[str, ...], int] = {}
         self._map_children: dict[tuple[str, int], list[str] | None] = {}
         self._map_root_closure: dict[tuple[str, int], frozenset[str] | None] = {}
+        self._map_is_file: dict[tuple[str, str], bool] = {}
+
+    def _is_file(self, directory: str, spec: str) -> bool:
+        """포함 폴더 @p directory 에 @p spec 이 있나. 헤더 · 포함 폴더 목록마다 같은 (폴더, 글) 을 다시 물어, 키 계산 시간의 절반 가까이가 파일 존재 확인이었다(TU 221 개에 72 만 번)."""
+        key = (directory, spec)
+        if key not in self._map_is_file:
+            self._map_is_file[key] = os.path.isfile(os.path.join(directory, spec))
+        return self._map_is_file[key]
 
     def _children(self, path: str, include_dirs: tuple[str, ...], dirs_id: int) -> list[str] | None:
         """@p path 가 포함하는 파일 중 포함 폴더에서 찾은 것. 매크로 포함이 있으면 None. 찾지 못한 것은 시스템 헤더(/imsvc · MSVC)로 본다."""
@@ -168,7 +178,7 @@ class IncludeClosure:
                     list_child = None
                     break
                 candidates = ([includer_dir] if quoted else []) + list(include_dirs)
-                resolved = next((normalize(os.path.join(d, spec)) for d in candidates if os.path.isfile(os.path.join(d, spec))), None)
+                resolved = next((normalize(os.path.join(d, spec)) for d in candidates if self._is_file(d, spec)), None)
                 if resolved is not None:
                     list_child.append(resolved)
             self._map_children[key] = list_child
@@ -298,7 +308,7 @@ class TidyCommand(Command):
         # `--` 뒤 인자(--fix 등)는 부작용이 있어 캐시를 쓰지 않는다.
         use_cache = not list_extra
 
-        lower_priority()
+        lower_priority(idle=True)
         started = time.monotonic()
         cache = ResultCache(main_root / CACHE_DIR, tree_root, main_root)
         base_digest = make_base_digest(clang_tidy, compiler, tree_root, main_root, list_extra) if use_cache else ""
