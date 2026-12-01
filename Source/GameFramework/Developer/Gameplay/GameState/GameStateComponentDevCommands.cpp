@@ -34,41 +34,39 @@ namespace sw
     {
         struct GameStateDevCommandsInternalDev
         {
-            /** @brief 활성 씬에서 열린 월드 상태(씬에 하나)입니다. 없으면 답을 채우고 nullptr 입니다. */
-            static GameStateComponent* findGameState( string& outReply )
+            /** @brief 활성 씬에서 열린 월드 상태(씬에 하나)입니다. 없으면 까닭을 담은 실패입니다. */
+            static expected<GameStateComponent*, DevCommandFailure> findGameState()
             {
                 SceneSubsystem* const    pSceneManager = game::findSubsystem<SceneSubsystem>();
                 const GameObjectManager* pManager      = pSceneManager != nullptr ? pSceneManager->findActiveObjectManager() : nullptr;
                 if ( pManager == nullptr )
-                {
-                    outReply = "cheat: no active scene";
-                    return nullptr;
-                }
+                    return DevCommandFailure::make( "cheat: no active scene" );
                 GameStateComponent* const pFound = GameStateComponent::findOpen( pManager );
                 if ( pFound == nullptr )
-                    outReply = "cheat: no initialized GameStateComponent in the active scene";
+                    return DevCommandFailure::make( "cheat: no initialized GameStateComponent in the active scene" );
                 return pFound;
             }
 
             /** @brief `cheat.weather <weatherID> [duration]` — 판 상태의 날씨를 곧바로 바꿉니다(전환 없이). 기간을 빼면 정의의 범위에서 고른다. 표면 젖음 · 강수 시나리오가 쓴다. */
             static DevCommandResult runWeather( const vector<string>& listArgument )
             {
-                string     reply;
                 float32    duration                 = 0.0f;
                 const bool bInvalidWeatherArguments = listArgument.empty() || listArgument.size() > 2 || ( listArgument.size() == 2 && ( StringUtil::parseFloat( listArgument[1], duration ) == false || duration < 0.0f ) );
                 if ( bInvalidWeatherArguments )
                     return DevCommandFailure::invalidArguments();
-                GameStateComponent* pState = findGameState( reply );
-                if ( pState == nullptr )
-                    return reply;
-                WeatherState&       weather   = pState->getWeather();
+                const expected<GameStateComponent*, DevCommandFailure> state = findGameState();
+                if ( state.has_value() == false )
+                    return unexpected<DevCommandFailure>( state.error() );
+                WeatherState&       weather   = ( *state )->getWeather();
                 const hashed_string weatherID = hashed_string( listArgument[0] );
                 weather.forceWeather( weatherID, Duration::fromSeconds( duration ), true );
                 StringBuilder<constant::buffer::kMax256> replyBuilder;
-                if ( weather.getCurrent() == weatherID )
-                    replyBuilder.appendFormat( "cheat.weather %#", listArgument[0] );
-                else
+                if ( weather.getCurrent() != weatherID )
+                {
                     replyBuilder.appendFormat( "cheat.weather: the session state has no weather '%#' (no weather catalog or unknown id)", listArgument[0] );
+                    return DevCommandFailure::make( replyBuilder.view() );
+                }
+                replyBuilder.appendFormat( "cheat.weather %#", listArgument[0] );
                 return string( replyBuilder.view() );
             }
         };

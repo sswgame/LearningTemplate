@@ -107,7 +107,7 @@
 	<DevCommand line="equipment.give Player boots_low"/>
 	<DevCommand line="equipment.give Player boots_low"/>
 	<Expect watch="Equipment.BagUsedSlots" target="Player" equals="4"/>
-	<DevCommand line="item.pickup Player CapeDrop"/>
+	<DevCommand line="item.pickup Player CapeDrop" expect="Failed"/>
 	<ExpectLog id="Pickup.PickUpRefused" count="1"/>
 	<Expect watch="Object.Exists" target="CapeDrop" equals="1"/>
 	<Expect watch="Equipment.ItemCount" target="Player" key="cape_rogue" equals="0"/>

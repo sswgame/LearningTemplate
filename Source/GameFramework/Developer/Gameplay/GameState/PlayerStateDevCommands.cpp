@@ -32,23 +32,20 @@ namespace sw
     {
         struct PlayerStateDevCommandsInternal
         {
-            /** @brief 활성 씬의 열린 @p T(씬에 하나)입니다. 없으면 답을 채우고 nullptr 입니다. */
+            /** @brief 활성 씬의 열린 @p T(씬에 하나)입니다. 없으면 까닭을 담은 실패입니다. */
             template <typename T>
-            static T* findInActiveScene( string& outReply )
+            static expected<T*, DevCommandFailure> findInActiveScene()
             {
                 SceneSubsystem* const    pSceneManager = game::findSubsystem<SceneSubsystem>();
                 const GameObjectManager* pManager      = pSceneManager != nullptr ? pSceneManager->findActiveObjectManager() : nullptr;
                 if ( pManager == nullptr )
-                {
-                    outReply = "cheat: no active scene";
-                    return nullptr;
-                }
+                    return DevCommandFailure::make( "cheat: no active scene" );
                 T* const pFound = PlayerComponentUtil::findOpen<T>( pManager );
                 if ( pFound == nullptr )
                 {
                     StringBuilder<constant::buffer::kMax256> replyBuilder;
                     replyBuilder.appendFormat( "cheat: no single open %# in the active scene", T::StaticType()->_name.c_str() );
-                    outReply = string( replyBuilder.view() );
+                    return DevCommandFailure::make( replyBuilder.view() );
                 }
                 return pFound;
             }
@@ -56,15 +53,14 @@ namespace sw
             /** @brief `cheat.give <itemID> [count]` — 플레이어 가방에 아이템을 넣습니다(슬롯 · 무게가 모자라면 일부만). */
             static DevCommandResult runGive( const vector<string>& listArgument )
             {
-                string     reply;
                 int32      count                  = 1;
                 const bool bInvalidCountArguments = listArgument.empty() || listArgument.size() > 2 || ( listArgument.size() == 2 && StringUtil::parseInt( listArgument[1], count ) == false ) || count < 1;
                 if ( bInvalidCountArguments )
                     return DevCommandFailure::invalidArguments();
-                InventoryComponent* const pBag = findInActiveScene<InventoryComponent>( reply );
-                if ( pBag == nullptr )
-                    return reply;
-                const int32                              addedCount = pBag->getInventory().addItem( hashed_string( listArgument[0] ), count );
+                const expected<InventoryComponent*, DevCommandFailure> bag = findInActiveScene<InventoryComponent>();
+                if ( bag.has_value() == false )
+                    return unexpected<DevCommandFailure>( bag.error() );
+                const int32                              addedCount = ( *bag )->getInventory().addItem( hashed_string( listArgument[0] ), count );
                 StringBuilder<constant::buffer::kMax256> replyBuilder;
                 replyBuilder.appendFormat( "cheat.give added %# of %# '%#'", addedCount, count, listArgument[0] );
                 return string( replyBuilder.view() );
@@ -73,16 +69,15 @@ namespace sw
             /** @brief `cheat.money <amount> [currency]` — 플레이어 지갑에 돈을 더합니다(양수만). 통화를 적지 않으면 기본 통화입니다. */
             static DevCommandResult runMoney( const vector<string>& listArgument )
             {
-                string     reply;
                 int64      amount                  = 0;
                 const bool bInvalidAmountArguments = listArgument.empty() || listArgument.size() > 2 || StringUtil::parseInt64( listArgument[0], amount ) == false || amount <= 0;
                 if ( bInvalidAmountArguments )
                     return DevCommandFailure::invalidArguments();
-                WalletComponent* const pWallet = findInActiveScene<WalletComponent>( reply );
-                if ( pWallet == nullptr )
-                    return reply;
+                const expected<WalletComponent*, DevCommandFailure> walletComponent = findInActiveScene<WalletComponent>();
+                if ( walletComponent.has_value() == false )
+                    return unexpected<DevCommandFailure>( walletComponent.error() );
                 const hashed_string currency = listArgument.size() == 2 ? hashed_string( listArgument[1] ) : Wallet::getDefaultCurrency();
-                Wallet&             wallet   = pWallet->getWallet();
+                Wallet&             wallet   = ( *walletComponent )->getWallet();
                 wallet.add( currency, amount );
                 StringBuilder<constant::buffer::kMax256> replyBuilder;
                 if ( listArgument.size() == 2 )
