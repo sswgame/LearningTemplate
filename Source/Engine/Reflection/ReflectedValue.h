@@ -7,7 +7,7 @@
  */
 #pragma once
 #include "Core/Foundation/expected.h"
-#include "Core/Math/PackedTypesFwd.h"
+#include "Core/Math/PackedValues.h"
 #include "Core/Task/TaskArgs.h"
 #include "Core/Time/TimePointFwd.h"
 

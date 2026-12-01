@@ -7,7 +7,7 @@
 #include "Core/Container/SlotHandle.h"
 #include "Core/Foundation/Duration.h"
 #include "Core/Math/MatrixMath.h"
-#include "Core/Math/PackedValueTraits.h"
+#include "Core/Math/PackedValues.h"
 #include "Core/Math/VectorMath.h"
 #include "Core/Serialization/ByteReader.h"
 #include "Core/String/Name/TagID.h"
@@ -440,7 +440,7 @@ namespace sw
             /**
              * @brief 압축 타입(`ReflectBuiltins.xxx` 의 `packed` 줄)의 글 처리기를 둡니다. 형식은 성분 실수의 쉼표 목록(`0.5,1,0.25`)입니다.
              * @details 쓸 때는 `toFloats` 로 푼 값이 왕복에 안전한 자릿수로 나가고, 읽을 때는 범위를 넘는 성분을 거절합니다(정수 필드가 범위를 넘는 글을 거절하는 것과
-             *          같다 — `unorm8` 에 "5" 가 말없이 1 이 되지 않는다). 거절하면 값은 그대로입니다. 한 번 푼 값은 다시 같은 비트가 됩니다(`PackedValueTraits.h` 의 예외 둘 제외).
+             *          같다 — `unorm8` 에 "5" 가 말없이 1 이 되지 않는다). 거절하면 값은 그대로입니다. 한 번 푼 값은 다시 같은 비트가 됩니다(`PackedValueTraits` 의 예외 둘 제외).
              *          무한대 · NaN 글은 실수 읽기(`StringUtil::parseFloat`)가 유한한 값만 받으므로 `half` 의 무한대는 글로 왕복하지 못합니다(이진은 비트 그대로).
              */
             template <typename T>
