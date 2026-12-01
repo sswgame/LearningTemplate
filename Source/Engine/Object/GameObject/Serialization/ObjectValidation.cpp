@@ -19,7 +19,7 @@ namespace sw
 
     const IObjectValidator* IObjectValidator::find()
     {
-        return ObjectValidationInternal::getValidatorSlot().get();
+        return ObjectValidationInternal::getValidatorSlot().getDevRequired();
     }
 
     bool IObjectValidator::attach( const IObjectValidator* pValidator )
@@ -32,27 +32,26 @@ namespace sw
         (void)ObjectValidationInternal::getValidatorSlot().reset( pValidator );
     }
 
+    // 입구(`ObjectValidation`)는 개발 구성에서만 여기로 온다 — `find` 가 창구 없이 돌아오지 않는다.
     uint32 ObjectValidation::validateGameObjectInternal( const GameObject& object, ValidationContext& context )
     {
-        const IObjectValidator* pValidator = IObjectValidator::find();
-        return pValidator != nullptr ? pValidator->validateGameObject( object, context ) : 0;
+        return IObjectValidator::find()->validateGameObject( object, context );
     }
 
     uint32 ObjectValidation::reportGameObjectInternal( const GameObject& object, const bool bLog )
     {
-        const IObjectValidator* pValidator = IObjectValidator::find();
-        return pValidator != nullptr ? pValidator->reportGameObject( object, bLog ) : 0;
+        return IObjectValidator::find()->reportGameObject( object, bLog );
     }
 
     uint32 ObjectValidation::reportEmptyRequiredInternal( const Component& component )
     {
-        const IObjectValidator* pValidator = IObjectValidator::find();
-        return pValidator != nullptr ? pValidator->reportEmptyRequired( component ) : 0;
+        return IObjectValidator::find()->reportEmptyRequired( component );
     }
 
     void ObjectValidation::removeGameObjectIssuesInternal( GameObjectManager* const pManager, const uint64 objectID )
     {
-        const IObjectValidator* pValidator = IObjectValidator::find();
+        // 지우기는 창구가 없어도 멈추지 않는다. 결과 표가 EngineDev 안에 있어 창구가 떨어졌으면(종료 중 이미지 내림) 지울 표도 없다.
+        const IObjectValidator* pValidator = ObjectValidationInternal::getValidatorSlot().get();
         if ( pValidator != nullptr )
             pValidator->removeGameObjectIssues( pManager, objectID );
     }

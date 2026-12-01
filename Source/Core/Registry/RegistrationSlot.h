@@ -95,6 +95,19 @@ namespace sw
 
         /** @brief 걸린 항목입니다. 없으면 nullptr 입니다. 어느 스레드에서도 부를 수 있습니다. */
         T* get() const { return _pItem.load( std::memory_order_acquire ); }
+        /**
+         * @brief 개발 구성이면 반드시 걸려 있어야 하는 창구의 항목입니다. 배포 구성은 그 개발 모듈을 짓지 않아 nullptr 이다.
+         * @details 개발 구성에서 비었으면 멈춘다. 개발 모듈(EngineDev 등)을 링크하지 않은 호스트가 검사를 조용히 건너뛰지 않게 한다.
+         */
+        T* getDevRequired() const
+        {
+            T* const pItem = get();
+#if !defined( SW_SHIPPING )
+            if ( pItem == nullptr )
+                reportDevRegistrationMissing( getListName() );
+#endif
+            return pItem;
+        }
         /** @brief 걸기 · 떼기 · 리로드 대체마다 오르는 번호입니다. */
         uint32 getGeneration() const { return _generation.load( std::memory_order_acquire ); }
 
