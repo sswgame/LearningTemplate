@@ -15,6 +15,8 @@ Common = 0
 "Common/Backend" = 0
 "Common/Config" = 0
 "Common/Job" = 0
+# Common/Job 은 잡 뼈대(EditorBackgroundJob)와 코어 파일 함수만 쓰는 잡만 둔다. 명령 · 핫 리로드를 부르는 잡(EditorAssetIndexJob · EditorDocumentAutosaveWriteJob · EditorAssetImportJob)과
+# 그 결과 값 형식은 부르는 쪽 층에 둔다. 0 층으로 내리면 아래 층이 위 층을 include 하게 된다(언리얼도 비동기 작업을 그 소유 모듈에 둔다).
 # UI 없는 도구 — 임포터 · 에셋 검증 · 로컬라이즈 · 버전 관리. 헤드리스 진입점(`App --import-*`)이 에디터 인스턴스 없이 부른다.
 "Common/Asset" = 1
 "Common/Localization" = 1
