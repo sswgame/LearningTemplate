@@ -31,9 +31,10 @@ namespace sw
     {
         REFLECT_BODY();
 
-        PROPERTY( Tooltip = "Key time (seconds or any input unit)" )
+        // 필수 판정은 글을 읽을 때만 걸린다 — 코드가 `FloatCurveKey{}` 로 만든 키는 그대로 쓴다(`BlendCurveKey` 와 같다).
+        PROPERTY( Required, Tooltip = "Key time (seconds or any input unit)" )
         float32 _time{ 0.0f };
-        PROPERTY( Tooltip = "Key value" )
+        PROPERTY( Required, Tooltip = "Key value" )
         float32 _value{ 0.0f };
         PROPERTY( Tooltip = "Incoming slope (value per time unit)" )
         float32 _arriveTangent{ 0.0f };

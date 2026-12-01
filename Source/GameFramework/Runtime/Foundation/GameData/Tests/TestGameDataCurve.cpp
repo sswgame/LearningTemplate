@@ -29,7 +29,7 @@ SW_TEST_CASE( GameDataCurveTest, KeyAttributesComeFromFloatCurveKey )
     ValidationContext brokenContext;
     SW_EXPECT_FALSE( GameDataXML::readFloatCurveElement( broken.getRoot( "Curve" ), 0.0f, curve, brokenContext ) );
     SW_EXPECT_TRUE( curve._listKey.empty() );
-    SW_EXPECT_EQUAL( brokenContext.countWithLogID( "GameData.CurveKeyIncomplete" ), uint32{ 1 } );
+    SW_EXPECT_EQUAL( brokenContext.countWithLogID( "XMLFields.RequiredFieldMissing" ), uint32{ 1 } );
     SW_EXPECT_EQUAL( brokenContext.countWithLogID( "GameData.CurveKeyBelowMinimum" ), uint32{ 1 } );
     SW_EXPECT_EQUAL( brokenContext.countWithLogID( "XMLFields.UnknownField" ), uint32{ 1 } );
 }
