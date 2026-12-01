@@ -51,9 +51,9 @@ namespace
             (void)_catalog.addEffect( heal );
 
             AbilityEffectDef haste;
-            haste._id                  = hashed_string( "GE_RewardHaste" );
-            haste._durationPolicy      = EffectDurationPolicy::HasDuration;
-            haste._duration._baseValue = 60.0f;
+            haste._id                         = hashed_string( "GE_RewardHaste" );
+            haste._durationPolicy             = EffectDurationPolicy::HasDuration;
+            haste._durationSeconds._baseValue = 60.0f;
             haste._grantedTags.addTag( "State.Hasted"_tag );
             (void)_catalog.addEffect( haste );
 

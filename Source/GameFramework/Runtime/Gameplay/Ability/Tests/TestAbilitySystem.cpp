@@ -111,7 +111,7 @@ namespace
         {
             shared_ptr<AbilityEffectDef> pDef = make_shared<AbilityEffectDef>();
             pDef->_durationPolicy             = policy;
-            pDef->_duration._baseValue        = duration;
+            pDef->_durationSeconds._baseValue = duration;
             return pDef;
         }
 
