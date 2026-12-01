@@ -635,10 +635,10 @@ namespace sw
         for ( uint32 slot = 0; slot < kTransparentMaterialCount && _glassMaterial != nullptr; ++slot )
         {
             shared_ptr<MaterialInstance> instance = MaterialInstance::create( _glassMaterial.get() );
-            const float4                 tint     = makeBenchColor( slot * 977u + 13u );
+            const SRGBColor              tint     = makeBenchColor( slot * 977u + 13u );
             // 알파를 눈에 띄게 낮춥니다. 1.0 에 가까우면 블렌딩이 적용됐는지 이미지로 구분할 수 없습니다.
             const float32 alpha = _settings._transparentAlphaBase + _settings._transparentAlphaStep * static_cast<float32>( slot );
-            instance->setVectorParameter( hashed_string( kMaterialColorParameter ), float4{ tint._x, tint._y, tint._z, alpha } );
+            instance->setLinearColorParameter( hashed_string( kMaterialColorParameter ), SRGBColor{ tint._r, tint._g, tint._b, alpha }.toLinear() );
             _listChurnInstance.push_back( instance );
             outList[slot] = std::move( instance );
         }
@@ -700,7 +700,7 @@ namespace sw
                 if ( gv_stressTestMaterialTextures != 0 && listTexture.empty() == false )
                     instance->setTextureParameter( hashed_string( kBenchAlbedoParameter ), listTexture[index % listTexture.size()].path() );
                 else
-                    instance->setVectorParameter( hashed_string( kMaterialColorParameter ), makeBenchColor( index ) );
+                    instance->setLinearColorParameter( hashed_string( kMaterialColorParameter ), makeBenchColor( index ).toLinear() );
                 _listChurnInstance.push_back( instance );
                 pMesh->setMaterialInstance( std::move( instance ) );
             }
@@ -1277,7 +1277,7 @@ namespace sw
         }
     }
 
-    float4 StressTestScene::makeBenchColor( uint32 index )
+    SRGBColor StressTestScene::makeBenchColor( uint32 index )
     {
         // 결정적 해시를 씁니다. 실행마다 같은 이미지가 나와야 스크린샷 비교가 의미를 갖습니다.
         uint32 hash = index * 2654435761u;
@@ -1286,7 +1286,7 @@ namespace sw
         const float32 g = unorm8::fromRaw( static_cast<uint8>( ( hash >> 8 ) & 0xFFu ) ).toFloat();
         const float32 b = unorm8::fromRaw( static_cast<uint8>( ( hash >> 16 ) & 0xFFu ) ).toFloat();
         // 너무 어두우면 조명을 확인하기 어려우므로 아래쪽 값을 끌어올립니다.
-        return float4{ 0.35f + r * 0.65f, 0.35f + g * 0.65f, 0.35f + b * 0.65f, 1.0f };
+        return SRGBColor{ 0.35f + r * 0.65f, 0.35f + g * 0.65f, 0.35f + b * 0.65f, 1.0f };
     }
 
     bool StressTestScene::isBenchTransparent( uint32 index, uint32 percent )
@@ -1724,10 +1724,10 @@ namespace sw
         {
             // 알파는 부모를 따라갑니다. 유리 머티리얼의 알파를 1 로 올리면 투명 경로가 이미지에서
             // 사라져서, 값을 흔든다는 사실 자체가 검증을 망가뜨립니다.
-            const float4  tint   = makeBenchColor( _churnRandom.nextUint() );
-            const bool    bGlass = ( pInstance->getParent() != nullptr ) && ( pInstance->getParent() == _glassMaterial.get() );
-            const float32 alpha  = bGlass ? ( 0.25f + 0.35f * static_cast<float32>( _churnRandom.nextUint() & 0xFFu ) / 255.0f ) : 1.0f;
-            pInstance->setVectorParameter( hashed_string( kMaterialColorParameter ), float4{ tint._x, tint._y, tint._z, alpha } );
+            const SRGBColor tint   = makeBenchColor( _churnRandom.nextUint() );
+            const bool      bGlass = ( pInstance->getParent() != nullptr ) && ( pInstance->getParent() == _glassMaterial.get() );
+            const float32   alpha  = bGlass ? ( 0.25f + 0.35f * static_cast<float32>( _churnRandom.nextUint() & 0xFFu ) / 255.0f ) : 1.0f;
+            pInstance->setLinearColorParameter( hashed_string( kMaterialColorParameter ), SRGBColor{ tint._r, tint._g, tint._b, alpha }.toLinear() );
         }
         else
         {

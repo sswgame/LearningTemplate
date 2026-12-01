@@ -145,7 +145,7 @@ namespace sw
         float32 _falloffMinScale;
         PROPERTY( Min = 0.0 )
         float32 _headshotMultiplier;
-        PROPERTY( Tooltip = "Tracer colour, HDR linear (above 1 glows)" )
+        PROPERTY( ColorHDR, Tooltip = "Tracer colour, HDR linear (above 1 glows)" )
         float4 _tracerColor; ///< 궤적(탄도선) 색. 1 을 넘으면 빛난다
         PROPERTY( Min = 0.0, Units = m )
         float32 _tracerWidth; ///< 궤적 두께(0 = 그리지 않음)

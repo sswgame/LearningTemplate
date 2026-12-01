@@ -61,9 +61,9 @@ namespace sw
         PROPERTY( Category = "Highlight", DisplayName = "Player", Tooltip = "Object with the VoxelPlayerComponent" )
         GameObjectHandle _player;
         PROPERTY( Category = "Highlight", DisplayName = "Color", Tooltip = "Box color before the block starts to break" )
-        float4 _color;
-        PROPERTY( Category = "Highlight", DisplayName = "Color Per Level", Tooltip = "Added to the color each break level" )
-        float4 _colorPerLevel;
+        SRGBColor _color;
+        PROPERTY( Category = "Highlight", DisplayName = "Color Per Level", Tooltip = "Added to the written (sRGB) color each break level" )
+        float4 _colorPerLevel; ///< 적은 sRGB 값에 더하는 차이라 음수도 있다(색이 아니어서 SRGBColor 가 아니다)
         PROPERTY( Category = "Highlight", DisplayName = "Outline Prefab", Required, Tooltip = "1 m cube stretched into the outline edges" )
         AssetRef<PrefabAsset> _outlinePrefab;
         PROPERTY( Required, Category = "Highlight", DisplayName = "Outline Color" )
@@ -111,10 +111,11 @@ namespace sw
         // 단계마다 하나씩 만듭니다. 블록을 부수는 동안 단계가 올라가며 색이 진해집니다. 플레이 시작은 틱 밖이라서 여기서 만듭니다.
         for ( int32 level = 0; level < kLevelCount && pMesh->getMaterial() != nullptr; ++level )
         {
-            const float32 step   = static_cast<float32>( level );
-            _arrLevelLook[level] = MaterialInstance::create( pMesh->getMaterial() );
+            const float32 step      = static_cast<float32>( level );
+            _arrLevelLook[level]    = MaterialInstance::create( pMesh->getMaterial() );
+            const float4 levelColor = _color.toEncoded() + _colorPerLevel * step; // 적은 sRGB 끼리 더한 뒤 한 번 푼다
             if ( _arrLevelLook[level] != nullptr )
-                _arrLevelLook[level]->setVectorParameter( hashed_string( kMaterialColorParameter ), _color + _colorPerLevel * step );
+                _arrLevelLook[level]->setLinearColorParameter( hashed_string( kMaterialColorParameter ), SRGBColor{ levelColor._x, levelColor._y, levelColor._z, levelColor._w }.toLinear() );
         }
         _level = -1;
         pMesh->setVisible( false );
