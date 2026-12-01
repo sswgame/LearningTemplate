@@ -121,14 +121,14 @@ namespace sw::internal
         }
 
         /**
-         * @brief [pos, pos + removeCount) 를 @p insertCount 칸의 빈자리로 바꾸고 그 자리를 돌려줍니다 — 모든 변경이 지나는 한 길이다(뒤쪽은 많아야 한 번 옮긴다).
+         * @brief [position, position + removeCount) 를 @p insertCount 칸의 빈자리로 바꾸고 그 자리를 돌려줍니다 — 모든 변경이 지나는 한 길이다(뒤쪽은 많아야 한 번 옮긴다).
          * @details 자리의 글자는 정해지지 않았다(부르는 쪽이 채운다). 글자 수 · 널 문자는 맞춰 둔다.
          */
-        CharT* openGap( size_t pos, size_t removeCount, size_t insertCount )
+        CharT* openGap( size_t position, size_t removeCount, size_t insertCount )
         {
             const size_t oldSize   = size();
             const size_t kept      = oldSize - removeCount;
-            const size_t tailCount = kept - pos;
+            const size_t tailCount = kept - position;
             if ( insertCount > max_size() - kept )
                 throw std::bad_alloc();
             const size_t newSize = kept + insertCount;
@@ -137,13 +137,13 @@ namespace sw::internal
                 const size_t newCapacity = computeGrowth( newSize );
                 CharT* const pNew        = allocate( newCapacity );
                 const CharT* pOld        = data();
-                copyChars( pNew, pOld, pos );
-                copyChars( pNew + pos + insertCount, pOld + pos + removeCount, tailCount );
+                copyChars( pNew, pOld, position );
+                copyChars( pNew + position + insertCount, pOld + position + removeCount, tailCount );
                 release();
                 setHeap( pNew, newSize, newCapacity );
-                return pNew + pos;
+                return pNew + position;
             }
-            CharT* const pGap = data() + pos;
+            CharT* const pGap = data() + position;
             if ( tailCount > 0 && removeCount != insertCount )
                 Traits::move( pGap + insertCount, pGap + removeCount, tailCount );
             setSize( newSize );
@@ -314,17 +314,17 @@ namespace sw
             fillGap( 0, 0, count, ch );
         }
 
-        basic_string( const basic_string& other, size_type pos, [[maybe_unused]] const Allocator& alloc = Allocator() )
+        basic_string( const basic_string& other, size_type position, [[maybe_unused]] const Allocator& alloc = Allocator() )
         {
             SW_SCOPED_RACE_READ_OTHER( other );
-            const View source = slice( other.viewInternal(), pos, npos );
+            const View source = slice( other.viewInternal(), position, npos );
             _storage.initialize( source.data(), source.size() );
         }
 
-        basic_string( const basic_string& other, size_type pos, size_type count, [[maybe_unused]] const Allocator& alloc = Allocator() )
+        basic_string( const basic_string& other, size_type position, size_type count, [[maybe_unused]] const Allocator& alloc = Allocator() )
         {
             SW_SCOPED_RACE_READ_OTHER( other );
-            const View source = slice( other.viewInternal(), pos, count );
+            const View source = slice( other.viewInternal(), position, count );
             _storage.initialize( source.data(), source.size() );
         }
 
@@ -343,9 +343,9 @@ namespace sw
         }
 
         template <typename T, EnableIfViewLike<T> = 0>
-        basic_string( const T& text, size_type pos, size_type count, [[maybe_unused]] const Allocator& alloc = Allocator() )
+        basic_string( const T& text, size_type position, size_type count, [[maybe_unused]] const Allocator& alloc = Allocator() )
         {
-            const View source = slice( View( text ), pos, count );
+            const View source = slice( View( text ), position, count );
             _storage.initialize( source.data(), source.size() );
         }
 
@@ -433,9 +433,9 @@ namespace sw
 
         basic_string& assign( const CharT* pS ) { return assign( pS, Traits::length( pS ) ); }
         basic_string& assign( std::initializer_list<CharT> ilist ) { return assign( ilist.begin(), ilist.size() ); }
-        basic_string& assign( const basic_string& str, size_type pos, size_type count = npos )
+        basic_string& assign( const basic_string& str, size_type position, size_type count = npos )
         {
-            const View source = slice( View( str ), pos, count );
+            const View source = slice( View( str ), position, count );
             return assign( source.data(), source.size() );
         }
 
@@ -447,9 +447,9 @@ namespace sw
         }
 
         template <typename T, EnableIfViewLike<T> = 0>
-        basic_string& assign( const T& text, size_type pos, size_type count = npos )
+        basic_string& assign( const T& text, size_type position, size_type count = npos )
         {
-            const View source = slice( View( text ), pos, count );
+            const View source = slice( View( text ), position, count );
             return assign( source.data(), source.size() );
         }
 
@@ -466,36 +466,36 @@ namespace sw
         // ------------------------------------------------------------------------------
         // 2) 조회 — 문자 · 이터레이터 · 크기. const 가 아닌 접근은 참조가 밖으로 나가므로 쓰기 가드를 잡는다
         // ------------------------------------------------------------------------------
-        /** @brief pos 위치의 문자를 반환합니다(범위는 개발 구성에서만 확인 — `vector::at` 과 같다). */
-        reference at( size_type pos )
+        /** @brief position 위치의 문자를 반환합니다(범위는 개발 구성에서만 확인 — `vector::at` 과 같다). */
+        reference at( size_type position )
         {
             SW_SCOPED_RACE_WRITE();
-            SW_CHECK_INDEX( pos, sizeInternal() );
-            return dataInternal()[pos];
+            SW_CHECK_INDEX( position, sizeInternal() );
+            return dataInternal()[position];
         }
 
-        /** @brief pos 위치의 문자를 반환합니다(범위는 개발 구성에서만 확인 — `vector::at` 과 같다). */
-        const_reference at( size_type pos ) const
+        /** @brief position 위치의 문자를 반환합니다(범위는 개발 구성에서만 확인 — `vector::at` 과 같다). */
+        const_reference at( size_type position ) const
         {
             SW_SCOPED_RACE_READ();
-            SW_CHECK_INDEX( pos, sizeInternal() );
-            return dataInternal()[pos];
+            SW_CHECK_INDEX( position, sizeInternal() );
+            return dataInternal()[position];
         }
 
-        /** @brief pos 위치의 문자를 반환합니다(범위는 개발 구성에서만 확인). */
-        reference operator[]( size_type pos )
+        /** @brief position 위치의 문자를 반환합니다(범위는 개발 구성에서만 확인). */
+        reference operator[]( size_type position )
         {
             SW_SCOPED_RACE_WRITE();
-            SW_CHECK_INDEX_OR_END( pos, sizeInternal() ); // 끝 자리(널 문자)까지 읽을 수 있다(std 와 같다)
-            return dataInternal()[pos];
+            SW_CHECK_INDEX_OR_END( position, sizeInternal() ); // 끝 자리(널 문자)까지 읽을 수 있다(std 와 같다)
+            return dataInternal()[position];
         }
 
-        /** @brief pos 위치의 문자를 반환합니다(범위는 개발 구성에서만 확인). */
-        const_reference operator[]( size_type pos ) const
+        /** @brief position 위치의 문자를 반환합니다(범위는 개발 구성에서만 확인). */
+        const_reference operator[]( size_type position ) const
         {
             SW_SCOPED_RACE_READ();
-            SW_CHECK_INDEX_OR_END( pos, sizeInternal() ); // 끝 자리(널 문자)까지 읽을 수 있다(std 와 같다)
-            return dataInternal()[pos];
+            SW_CHECK_INDEX_OR_END( position, sizeInternal() ); // 끝 자리(널 문자)까지 읽을 수 있다(std 와 같다)
+            return dataInternal()[position];
         }
 
         reference front()
@@ -707,50 +707,50 @@ namespace sw
         }
 
         template <typename It, EnableIfOwnIterator<It> = 0>
-        iterator insert( It pos, CharT ch )
+        iterator insert( It position, CharT ch )
         {
-            return insert( pos, 1, ch );
+            return insert( position, 1, ch );
         }
 
         template <typename It, EnableIfOwnIterator<It> = 0>
-        iterator insert( It pos, size_type count, CharT ch )
+        iterator insert( It position, size_type count, CharT ch )
         {
             SW_SCOPED_RACE_WRITE();
-            const size_type index = clampPosition( static_cast<size_type>( pos - dataInternal() ) );
+            const size_type index = clampPosition( static_cast<size_type>( position - dataInternal() ) );
             fillGap( index, 0, count, ch );
             return dataInternal() + index;
         }
 
         template <typename It, typename InputIt, EnableIfOwnIterator<It> = 0, EnableIfIterator<InputIt> = 0>
-        iterator insert( It pos, InputIt first, InputIt last )
+        iterator insert( It position, InputIt first, InputIt last )
         {
             SW_SCOPED_RACE_WRITE();
-            const size_type index = clampPosition( static_cast<size_type>( pos - dataInternal() ) );
+            const size_type index = clampPosition( static_cast<size_type>( position - dataInternal() ) );
             replaceRange( index, 0, first, last );
             return dataInternal() + index;
         }
 
         template <typename It, EnableIfOwnIterator<It> = 0>
-        iterator insert( It pos, std::initializer_list<CharT> ilist )
+        iterator insert( It position, std::initializer_list<CharT> ilist )
         {
-            return insert( pos, ilist.begin(), ilist.end() );
+            return insert( position, ilist.begin(), ilist.end() );
         }
 
         /** @brief @p index 부터 @p count 글자를 지웁니다(한 번 민다). */
         basic_string& erase( size_type index = 0, size_type count = npos )
         {
             SW_SCOPED_RACE_WRITE();
-            const size_type pos = clampPosition( index );
-            (void)_storage.openGap( pos, clampCount( pos, count ), 0 );
+            const size_type position = clampPosition( index );
+            (void)_storage.openGap( position, clampCount( position, count ), 0 );
             return *this;
         }
 
         template <typename It, EnableIfOwnIterator<It> = 0>
-        iterator erase( It pos )
+        iterator erase( It position )
         {
             SW_SCOPED_RACE_WRITE();
-            SW_CHECK_INDEX( pos - dataInternal(), sizeInternal() );
-            return _storage.openGap( static_cast<size_type>( pos - dataInternal() ), 1, 0 );
+            SW_CHECK_INDEX( position - dataInternal(), sizeInternal() );
+            return _storage.openGap( static_cast<size_type>( position - dataInternal() ), 1, 0 );
         }
 
         template <typename ItFirst, typename ItLast, EnableIfOwnIterator<ItFirst> = 0, EnableIfOwnIterator<ItLast> = 0>
@@ -791,9 +791,9 @@ namespace sw
 
         basic_string& append( const CharT* pS ) { return append( pS, Traits::length( pS ) ); }
         basic_string& append( const basic_string& str ) { return append( str.data(), str.size() ); }
-        basic_string& append( const basic_string& str, size_type pos, size_type count = npos )
+        basic_string& append( const basic_string& str, size_type position, size_type count = npos )
         {
-            const View source = slice( View( str ), pos, count );
+            const View source = slice( View( str ), position, count );
             return append( source.data(), source.size() );
         }
 
@@ -808,9 +808,9 @@ namespace sw
         }
 
         template <typename T, EnableIfViewLike<T> = 0>
-        basic_string& append( const T& text, size_type pos, size_type count = npos )
+        basic_string& append( const T& text, size_type position, size_type count = npos )
         {
-            const View source = slice( View( text ), pos, count );
+            const View source = slice( View( text ), position, count );
             return append( source.data(), source.size() );
         }
 
@@ -837,48 +837,48 @@ namespace sw
             return append( text );
         }
 
-        basic_string& replace( size_type pos, size_type count, const CharT* pS, size_type countS )
+        basic_string& replace( size_type position, size_type count, const CharT* pS, size_type countS )
         {
             SW_SCOPED_RACE_WRITE();
-            const size_type index = clampPosition( pos );
+            const size_type index = clampPosition( position );
             replaceGap( index, clampCount( index, count ), pS, countS );
             return *this;
         }
 
-        basic_string& replace( size_type pos, size_type count, const CharT* pS ) { return replace( pos, count, pS, Traits::length( pS ) ); }
-        basic_string& replace( size_type pos, size_type count, const basic_string& str ) { return replace( pos, count, str.data(), str.size() ); }
-        basic_string& replace( size_type pos, size_type count, const basic_string& str, size_type positionString, size_type countString = npos )
+        basic_string& replace( size_type position, size_type count, const CharT* pS ) { return replace( position, count, pS, Traits::length( pS ) ); }
+        basic_string& replace( size_type position, size_type count, const basic_string& str ) { return replace( position, count, str.data(), str.size() ); }
+        basic_string& replace( size_type position, size_type count, const basic_string& str, size_type positionString, size_type countString = npos )
         {
             const View source = slice( View( str ), positionString, countString );
-            return replace( pos, count, source.data(), source.size() );
+            return replace( position, count, source.data(), source.size() );
         }
 
-        basic_string& replace( size_type pos, size_type count, size_type countCh, CharT ch )
+        basic_string& replace( size_type position, size_type count, size_type countCh, CharT ch )
         {
             SW_SCOPED_RACE_WRITE();
-            const size_type index = clampPosition( pos );
+            const size_type index = clampPosition( position );
             fillGap( index, clampCount( index, count ), countCh, ch );
             return *this;
         }
 
         template <typename T, EnableIfViewLike<T> = 0>
-        basic_string& replace( size_type pos, size_type count, const T& text )
+        basic_string& replace( size_type position, size_type count, const T& text )
         {
             const View source = text;
-            return replace( pos, count, source.data(), source.size() );
+            return replace( position, count, source.data(), source.size() );
         }
 
         template <typename T, EnableIfViewLike<T> = 0>
-        basic_string& replace( size_type pos, size_type count, const T& text, size_type positionText, size_type countText = npos )
+        basic_string& replace( size_type position, size_type count, const T& text, size_type positionText, size_type countText = npos )
         {
             const View source = slice( View( text ), positionText, countText );
-            return replace( pos, count, source.data(), source.size() );
+            return replace( position, count, source.data(), source.size() );
         }
 
-        /** @brief [pos, pos + count) 를 @p pDest 에 복사하고 복사한 글자 수를 돌려줍니다(널 문자를 붙이지 않는다 — std 와 같다). */
-        size_type copy( CharT* pDest, size_type count, size_type pos = 0 ) const
+        /** @brief [position, position + count) 를 @p pDest 에 복사하고 복사한 글자 수를 돌려줍니다(널 문자를 붙이지 않는다 — std 와 같다). */
+        size_type copy( CharT* pDest, size_type count, size_type position = 0 ) const
         {
-            const View source = slice( View( *this ), pos, count );
+            const View source = slice( View( *this ), position, count );
             copyChars( pDest, source.data(), source.size() );
             return source.size();
         }
@@ -888,12 +888,12 @@ namespace sw
         // ------------------------------------------------------------------------------
         int32 compare( const basic_string& str ) const noexcept { return View( *this ).compare( View( str ) ); }
         int32 compare( const CharT* pS ) const { return View( *this ).compare( View( pS ) ); }
-        int32 compare( size_type pos, size_type count, const basic_string& str ) const { return slice( View( *this ), pos, count ).compare( View( str ) ); }
-        int32 compare( size_type pos, size_type count, const CharT* pS ) const { return slice( View( *this ), pos, count ).compare( View( pS ) ); }
-        int32 compare( size_type pos, size_type count, const CharT* pS, size_type countS ) const { return slice( View( *this ), pos, count ).compare( View( pS, countS ) ); }
-        int32 compare( size_type pos, size_type count, const basic_string& str, size_type positionString, size_type countString = npos ) const
+        int32 compare( size_type position, size_type count, const basic_string& str ) const { return slice( View( *this ), position, count ).compare( View( str ) ); }
+        int32 compare( size_type position, size_type count, const CharT* pS ) const { return slice( View( *this ), position, count ).compare( View( pS ) ); }
+        int32 compare( size_type position, size_type count, const CharT* pS, size_type countS ) const { return slice( View( *this ), position, count ).compare( View( pS, countS ) ); }
+        int32 compare( size_type position, size_type count, const basic_string& str, size_type positionString, size_type countString = npos ) const
         {
-            return slice( View( *this ), pos, count ).compare( slice( View( str ), positionString, countString ) );
+            return slice( View( *this ), position, count ).compare( slice( View( str ), positionString, countString ) );
         }
 
         template <typename T, EnableIfViewLike<T> = 0>
@@ -903,9 +903,9 @@ namespace sw
         }
 
         template <typename T, EnableIfViewLike<T> = 0>
-        int32 compare( size_type pos, size_type count, const T& text ) const
+        int32 compare( size_type position, size_type count, const T& text ) const
         {
-            return slice( View( *this ), pos, count ).compare( View( text ) );
+            return slice( View( *this ), position, count ).compare( View( text ) );
         }
 
         bool operator==( const basic_string& rhs ) const noexcept { return View( *this ) == View( rhs ); }
@@ -922,45 +922,45 @@ namespace sw
         bool operator>( const CharT* pRhs ) const noexcept { return compare( pRhs ) > 0; }
         bool operator>=( const CharT* pRhs ) const noexcept { return compare( pRhs ) >= 0; }
 
-        /** @brief pos 부터 찾습니다. 없으면 npos 입니다(아래 검색 함수 모두). */
-        size_type find( const basic_string& str, size_type pos = 0 ) const noexcept { return View( *this ).find( View( str ), pos ); }
-        size_type find( View text, size_type pos = 0 ) const noexcept { return View( *this ).find( text, pos ); }
-        size_type find( const CharT* pS, size_type pos, size_type count ) const { return View( *this ).find( pS, pos, count ); }
-        size_type find( const CharT* pS, size_type pos = 0 ) const { return View( *this ).find( pS, pos ); }
-        size_type find( CharT ch, size_type pos = 0 ) const noexcept { return View( *this ).find( ch, pos ); }
+        /** @brief position 부터 찾습니다. 없으면 npos 입니다(아래 검색 함수 모두). */
+        size_type find( const basic_string& str, size_type position = 0 ) const noexcept { return View( *this ).find( View( str ), position ); }
+        size_type find( View text, size_type position = 0 ) const noexcept { return View( *this ).find( text, position ); }
+        size_type find( const CharT* pS, size_type position, size_type count ) const { return View( *this ).find( pS, position, count ); }
+        size_type find( const CharT* pS, size_type position = 0 ) const { return View( *this ).find( pS, position ); }
+        size_type find( CharT ch, size_type position = 0 ) const noexcept { return View( *this ).find( ch, position ); }
 
-        size_type rfind( const basic_string& str, size_type pos = npos ) const noexcept { return View( *this ).rfind( View( str ), pos ); }
-        size_type rfind( View text, size_type pos = npos ) const noexcept { return View( *this ).rfind( text, pos ); }
-        size_type rfind( const CharT* pS, size_type pos, size_type count ) const { return View( *this ).rfind( pS, pos, count ); }
-        size_type rfind( const CharT* pS, size_type pos = npos ) const { return View( *this ).rfind( pS, pos ); }
-        size_type rfind( CharT ch, size_type pos = npos ) const noexcept { return View( *this ).rfind( ch, pos ); }
+        size_type rfind( const basic_string& str, size_type position = npos ) const noexcept { return View( *this ).rfind( View( str ), position ); }
+        size_type rfind( View text, size_type position = npos ) const noexcept { return View( *this ).rfind( text, position ); }
+        size_type rfind( const CharT* pS, size_type position, size_type count ) const { return View( *this ).rfind( pS, position, count ); }
+        size_type rfind( const CharT* pS, size_type position = npos ) const { return View( *this ).rfind( pS, position ); }
+        size_type rfind( CharT ch, size_type position = npos ) const noexcept { return View( *this ).rfind( ch, position ); }
 
-        size_type find_first_of( const basic_string& str, size_type pos = 0 ) const noexcept { return View( *this ).find_first_of( View( str ), pos ); }
-        size_type find_first_of( View text, size_type pos = 0 ) const noexcept { return View( *this ).find_first_of( text, pos ); }
-        size_type find_first_of( const CharT* pS, size_type pos, size_type count ) const { return View( *this ).find_first_of( pS, pos, count ); }
-        size_type find_first_of( const CharT* pS, size_type pos = 0 ) const { return View( *this ).find_first_of( pS, pos ); }
-        size_type find_first_of( CharT ch, size_type pos = 0 ) const noexcept { return View( *this ).find_first_of( ch, pos ); }
+        size_type find_first_of( const basic_string& str, size_type position = 0 ) const noexcept { return View( *this ).find_first_of( View( str ), position ); }
+        size_type find_first_of( View text, size_type position = 0 ) const noexcept { return View( *this ).find_first_of( text, position ); }
+        size_type find_first_of( const CharT* pS, size_type position, size_type count ) const { return View( *this ).find_first_of( pS, position, count ); }
+        size_type find_first_of( const CharT* pS, size_type position = 0 ) const { return View( *this ).find_first_of( pS, position ); }
+        size_type find_first_of( CharT ch, size_type position = 0 ) const noexcept { return View( *this ).find_first_of( ch, position ); }
 
-        size_type find_last_of( const basic_string& str, size_type pos = npos ) const noexcept { return View( *this ).find_last_of( View( str ), pos ); }
-        size_type find_last_of( View text, size_type pos = npos ) const noexcept { return View( *this ).find_last_of( text, pos ); }
-        size_type find_last_of( const CharT* pS, size_type pos, size_type count ) const { return View( *this ).find_last_of( pS, pos, count ); }
-        size_type find_last_of( const CharT* pS, size_type pos = npos ) const { return View( *this ).find_last_of( pS, pos ); }
-        size_type find_last_of( CharT ch, size_type pos = npos ) const noexcept { return View( *this ).find_last_of( ch, pos ); }
+        size_type find_last_of( const basic_string& str, size_type position = npos ) const noexcept { return View( *this ).find_last_of( View( str ), position ); }
+        size_type find_last_of( View text, size_type position = npos ) const noexcept { return View( *this ).find_last_of( text, position ); }
+        size_type find_last_of( const CharT* pS, size_type position, size_type count ) const { return View( *this ).find_last_of( pS, position, count ); }
+        size_type find_last_of( const CharT* pS, size_type position = npos ) const { return View( *this ).find_last_of( pS, position ); }
+        size_type find_last_of( CharT ch, size_type position = npos ) const noexcept { return View( *this ).find_last_of( ch, position ); }
 
-        size_type find_first_not_of( const basic_string& str, size_type pos = 0 ) const noexcept { return View( *this ).find_first_not_of( View( str ), pos ); }
-        size_type find_first_not_of( View text, size_type pos = 0 ) const noexcept { return View( *this ).find_first_not_of( text, pos ); }
-        size_type find_first_not_of( const CharT* pS, size_type pos, size_type count ) const { return View( *this ).find_first_not_of( pS, pos, count ); }
-        size_type find_first_not_of( const CharT* pS, size_type pos = 0 ) const { return View( *this ).find_first_not_of( pS, pos ); }
-        size_type find_first_not_of( CharT ch, size_type pos = 0 ) const noexcept { return View( *this ).find_first_not_of( ch, pos ); }
+        size_type find_first_not_of( const basic_string& str, size_type position = 0 ) const noexcept { return View( *this ).find_first_not_of( View( str ), position ); }
+        size_type find_first_not_of( View text, size_type position = 0 ) const noexcept { return View( *this ).find_first_not_of( text, position ); }
+        size_type find_first_not_of( const CharT* pS, size_type position, size_type count ) const { return View( *this ).find_first_not_of( pS, position, count ); }
+        size_type find_first_not_of( const CharT* pS, size_type position = 0 ) const { return View( *this ).find_first_not_of( pS, position ); }
+        size_type find_first_not_of( CharT ch, size_type position = 0 ) const noexcept { return View( *this ).find_first_not_of( ch, position ); }
 
-        size_type find_last_not_of( const basic_string& str, size_type pos = npos ) const noexcept { return View( *this ).find_last_not_of( View( str ), pos ); }
-        size_type find_last_not_of( View text, size_type pos = npos ) const noexcept { return View( *this ).find_last_not_of( text, pos ); }
-        size_type find_last_not_of( const CharT* pS, size_type pos, size_type count ) const { return View( *this ).find_last_not_of( pS, pos, count ); }
-        size_type find_last_not_of( const CharT* pS, size_type pos = npos ) const { return View( *this ).find_last_not_of( pS, pos ); }
-        size_type find_last_not_of( CharT ch, size_type pos = npos ) const noexcept { return View( *this ).find_last_not_of( ch, pos ); }
+        size_type find_last_not_of( const basic_string& str, size_type position = npos ) const noexcept { return View( *this ).find_last_not_of( View( str ), position ); }
+        size_type find_last_not_of( View text, size_type position = npos ) const noexcept { return View( *this ).find_last_not_of( text, position ); }
+        size_type find_last_not_of( const CharT* pS, size_type position, size_type count ) const { return View( *this ).find_last_not_of( pS, position, count ); }
+        size_type find_last_not_of( const CharT* pS, size_type position = npos ) const { return View( *this ).find_last_not_of( pS, position ); }
+        size_type find_last_not_of( CharT ch, size_type position = npos ) const noexcept { return View( *this ).find_last_not_of( ch, position ); }
 
-        /** @brief pos 부터 count 문자를 새 문자열로 돌려줍니다. */
-        basic_string substr( size_type pos = 0, size_type count = npos ) const { return basic_string( *this, pos, count ); }
+        /** @brief position 부터 count 문자를 새 문자열로 돌려줍니다. */
+        basic_string substr( size_type position = 0, size_type count = npos ) const { return basic_string( *this, position, count ); }
 
     private:
         const CharT* dataInternal() const noexcept { return _storage.data(); }
@@ -975,24 +975,24 @@ namespace sw
                 Traits::copy( pDest, pSource, count );
         }
 
-        size_type clampPosition( size_type pos ) const noexcept
+        size_type clampPosition( size_type position ) const noexcept
         {
             const size_type size = sizeInternal();
-            SW_CHECK_INDEX_OR_END( pos, size );
-            return pos < size ? pos : size;
+            SW_CHECK_INDEX_OR_END( position, size );
+            return position < size ? position : size;
         }
 
-        size_type clampCount( size_type pos, size_type count ) const noexcept
+        size_type clampCount( size_type position, size_type count ) const noexcept
         {
-            const size_type remaining = sizeInternal() - pos;
+            const size_type remaining = sizeInternal() - position;
             return count < remaining ? count : remaining;
         }
 
-        /** @brief 뷰의 [pos, pos + count) 입니다(`count` 는 끝에서 잘린다). 예외를 던지지 않는 `string_view::substr` 다. */
-        static View slice( View text, size_type pos, size_type count ) noexcept
+        /** @brief 뷰의 [position, position + count) 입니다(`count` 는 끝에서 잘린다). 예외를 던지지 않는 `string_view::substr` 다. */
+        static View slice( View text, size_type position, size_type count ) noexcept
         {
-            SW_CHECK_INDEX_OR_END( pos, text.size() );
-            const size_type first = pos < text.size() ? pos : text.size();
+            SW_CHECK_INDEX_OR_END( position, text.size() );
+            const size_type first = position < text.size() ? position : text.size();
             return View( text.data() + first, count < text.size() - first ? count : text.size() - first );
         }
 
@@ -1003,37 +1003,37 @@ namespace sw
             return std::less_equal<const CharT*>{}( pData, pChars ) && std::less_equal<const CharT*>{}( pChars, pData + sizeInternal() );
         }
 
-        void replaceGap( size_type pos, size_type removeCount, const CharT* pSource, size_type sourceCount )
+        void replaceGap( size_type position, size_type removeCount, const CharT* pSource, size_type sourceCount )
         {
             if ( sourceCount > 0 && isOwnText( pSource ) )
             {
                 const basic_string copied( pSource, sourceCount );
-                copyChars( _storage.openGap( pos, removeCount, sourceCount ), copied.dataInternal(), sourceCount );
+                copyChars( _storage.openGap( position, removeCount, sourceCount ), copied.dataInternal(), sourceCount );
                 return;
             }
-            copyChars( _storage.openGap( pos, removeCount, sourceCount ), pSource, sourceCount );
+            copyChars( _storage.openGap( position, removeCount, sourceCount ), pSource, sourceCount );
         }
 
-        void fillGap( size_type pos, size_type removeCount, size_type fillCount, CharT ch )
+        void fillGap( size_type position, size_type removeCount, size_type fillCount, CharT ch )
         {
-            CharT* const pGap = _storage.openGap( pos, removeCount, fillCount );
+            CharT* const pGap = _storage.openGap( position, removeCount, fillCount );
             if ( fillCount > 0 )
                 Traits::assign( pGap, fillCount, ch );
         }
 
         /** @brief 반복자 구간으로 바꿉니다. 글자 포인터 구간은 그대로, 나머지는 한 번 모은 뒤 한 번에 넣는다(글자마다 밀지 않는다). */
         template <typename InputIt>
-        void replaceRange( size_type pos, size_type removeCount, InputIt first, InputIt last )
+        void replaceRange( size_type position, size_type removeCount, InputIt first, InputIt last )
         {
             if constexpr ( std::is_same_v<InputIt, CharT*> || std::is_same_v<InputIt, const CharT*> )
             {
-                replaceGap( pos, removeCount, first, static_cast<size_type>( last - first ) );
+                replaceGap( position, removeCount, first, static_cast<size_type>( last - first ) );
             }
             else
             {
                 basic_string gathered;
                 gathered.appendRange( first, last );
-                replaceGap( pos, removeCount, gathered.dataInternal(), gathered.sizeInternal() );
+                replaceGap( position, removeCount, gathered.dataInternal(), gathered.sizeInternal() );
             }
         }
 

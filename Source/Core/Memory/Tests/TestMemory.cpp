@@ -72,8 +72,8 @@ SW_TEST_CASE( MemoryTest, PoolAllocatorAndTypedPool )
     {
         int32 _val{ 0 };
         bool* _pDestructFlag{ nullptr };
-        TestPoolObject( int32 val, bool* pFlag )
-            : _val{ val }
+        TestPoolObject( int32 value, bool* pFlag )
+            : _val{ value }
             , _pDestructFlag{ pFlag }
         {
         }

@@ -328,12 +328,12 @@ namespace sw
             return x + ( y - x ) * a;
         }
 
-        /** @brief `pos` 가 두 값 사이의 어디쯤인지(t, 0.0 ~ 1.0)를 거꾸로 구합니다. 두 값이 거의 같으면 0 입니다. */
+        /** @brief `position` 가 두 값 사이의 어디쯤인지(t, 0.0 ~ 1.0)를 거꾸로 구합니다. 두 값이 거의 같으면 0 입니다. */
         template <typename T>
-        static SW_INLINE constexpr T inverseLerp( T value1, T value2, T pos, const float32 epsilon = kEpsilon )
+        static SW_INLINE constexpr T inverseLerp( T value1, T value2, T position, const float32 epsilon = kEpsilon )
         {
             static_assert( std::is_arithmetic_v<T>, "T should be arithmetic" );
-            return ( MathUtil::abs( value2 - value1 ) < epsilon ) ? T( 0 ) : ( ( pos - value1 ) / ( value2 - value1 ) );
+            return ( MathUtil::abs( value2 - value1 ) < epsilon ) ? T( 0 ) : ( ( position - value1 ) / ( value2 - value1 ) );
         }
 
         /**

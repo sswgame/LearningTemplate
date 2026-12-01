@@ -340,10 +340,10 @@ namespace sw::editor
             if ( getActive() != nullptr )
                 getActive()->updateWindow( pViewport );
         }
-        static void setWindowPositionThunk( ImGuiViewport* pViewport, ImVec2 pos )
+        static void setWindowPositionThunk( ImGuiViewport* pViewport, ImVec2 position )
         {
             if ( getActive() != nullptr )
-                getActive()->setWindowPosition( pViewport, pos );
+                getActive()->setWindowPosition( pViewport, position );
         }
         static ImVec2 getWindowPositionThunk( ImGuiViewport* pViewport )
         {
@@ -644,12 +644,12 @@ namespace sw::editor
             }
         }
 
-        void setWindowPosition( ImGuiViewport* pViewport, ImVec2 pos )
+        void setWindowPosition( ImGuiViewport* pViewport, ImVec2 position )
         {
             ViewportData* pData            = static_cast<ViewportData*>( pViewport->PlatformUserData );
             const bool    bWindowAvailable = pData != nullptr && _pDisplay != nullptr && pData->_windowHandle != 0;
             if ( bWindowAvailable )
-                XMoveWindow( _pDisplay, pData->_windowHandle, static_cast<int32>( pos.x ), static_cast<int32>( pos.y ) );
+                XMoveWindow( _pDisplay, pData->_windowHandle, static_cast<int32>( position.x ), static_cast<int32>( position.y ) );
         }
 
         ImVec2 getWindowPosition( ImGuiViewport* pViewport )

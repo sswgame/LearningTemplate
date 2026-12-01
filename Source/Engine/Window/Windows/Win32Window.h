@@ -124,7 +124,7 @@ namespace sw
         void applyTextInputArea( const WindowTextInputArea& area ) override;
 
     private:
-        static LRESULT CALLBACK wndProc( HWND hWnd, UINT msg, WPARAM wParam, LPARAM lParam );
+        static LRESULT CALLBACK wndProc( HWND hWnd, UINT message, WPARAM wParam, LPARAM lParam );
         /** @brief `WM_DROPFILES` 의 셸 핸들(`HDROP`)에서 경로 · 놓은 자리를 읽어 처리기에 넘기고 핸들을 놓습니다(`DragFinish`). 헤더가 `shellapi.h` 를 끌지 않게 `void*` 로 받는다. */
         void dispatchDroppedFiles( void* pDropHandle );
         /** @brief `WM_SIZE` 를 처리합니다. 최소화(0x0)는 창 크기로 기억하지 않고, 그 밖은 크기만 적습니다(`notifyResized` — 콜백은 프레임 시작). */
@@ -133,7 +133,7 @@ namespace sw
          * @brief `WM_SIZE` · `WM_ACTIVATEAPP` 로 최소화 · 포커스 상태를 적습니다.
          * @details 외부 처리기(ImGui)보다 먼저 부른다 — 처리기가 메시지를 먹어도 상태는 놓치지 않는다.
          */
-        void trackActivityMessage( UINT msg, WPARAM wParam );
+        void trackActivityMessage( UINT message, WPARAM wParam );
         /** @brief `WM_GETMINMAXINFO` 의 최소 추적 크기를 `setMinimumClientSize` 로 채웁니다. 창 모드가 아니거나 하한이 없으면 false 입니다(기본 처리로 간다). */
         bool fillMinimumTrackSize( LPARAM lParam ) const;
 

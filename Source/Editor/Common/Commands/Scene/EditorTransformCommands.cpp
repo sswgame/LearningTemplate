@@ -34,23 +34,23 @@ namespace sw::editor
             /** @brief 컴포넌트 프리셋 파일의 접미사입니다. */
             static constexpr string_view kPresetSuffix = ".preset.xml";
 
-            static float32 getAxisValue( const float3& pos, CoordinateAxis axis )
+            static float32 getAxisValue( const float3& position, CoordinateAxis axis )
             {
                 if ( axis == CoordinateAxis::X )
-                    return pos._x;
+                    return position._x;
                 if ( axis == CoordinateAxis::Y )
-                    return pos._y;
-                return pos._z;
+                    return position._y;
+                return position._z;
             }
 
-            static void setAxisValue( float3& pos, CoordinateAxis axis, float32 value )
+            static void setAxisValue( float3& position, CoordinateAxis axis, float32 value )
             {
                 if ( axis == CoordinateAxis::X )
-                    pos._x = value;
+                    position._x = value;
                 else if ( axis == CoordinateAxis::Y )
-                    pos._y = value;
+                    position._y = value;
                 else
-                    pos._z = value;
+                    position._z = value;
             }
 
             struct AlignSortLess
@@ -274,14 +274,14 @@ namespace sw::editor
 
             // 월드로 읽고 월드로 쓴다. 크기는 오브젝트의 월드 상자 하나로 측정한다(`GameObject::getWorldBox`). 종류마다 따로 계산하면("메시면 월드
             // 스케일 × 단위 상자") 단위 상자가 아닌 메시(구, 캡슐, 평면)와 키운 콜라이더가 떠 있거나 파묻힌다.
-            float3  pos          = pSc->getWorldPosition();
+            float3  position     = pSc->getWorldPosition();
             float32 bottomOffset = 0.0f;
             AABB    box{};
             if ( pGo->getWorldBox( box ) )
-                bottomOffset = pos._y - box._min._y;
+                bottomOffset = position._y - box._min._y;
 
-            pos._y = bottomOffset;
-            pSc->setWorldPosition( pos );
+            position._y = bottomOffset;
+            pSc->setWorldPosition( position );
 
             const ObjectSnapshot afterSnapshot = EditorTransaction::captureSnapshot( pGo );
             transaction.recordModify( pGo, beforeSnapshot, afterSnapshot, "Snap to Ground" );
@@ -380,10 +380,10 @@ namespace sw::editor
         const float32 step     = ( maxVal - minValue ) / static_cast<float32>( listSel.size() - 1 );
 
         EditorTransaction::beginTransaction( "Distribute Objects" );
-        for ( size_t idx = 0; idx < listSel.size(); ++idx )
+        for ( size_t index = 0; index < listSel.size(); ++index )
         {
-            const float32 targetValue = minValue + step * static_cast<float32>( idx );
-            EditorTransformCommandsInternal::moveAlongWorldAxis( listSel[idx], axis, targetValue, "Distribute Objects" );
+            const float32 targetValue = minValue + step * static_cast<float32>( index );
+            EditorTransformCommandsInternal::moveAlongWorldAxis( listSel[index], axis, targetValue, "Distribute Objects" );
         }
         EditorTransaction::endTransaction();
     }

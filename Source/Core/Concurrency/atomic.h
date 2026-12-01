@@ -82,9 +82,9 @@ namespace sw
             return _value.compare_exchange_strong( expected, desired, success, failure );
         }
 
-        T fetch_add( T arg, std::memory_order order = std::memory_order_seq_cst ) noexcept
+        T fetch_add( T argument, std::memory_order order = std::memory_order_seq_cst ) noexcept
         {
-            return _value.fetch_add( arg, order );
+            return _value.fetch_add( argument, order );
         }
 
         /**
@@ -100,24 +100,24 @@ namespace sw
             return current;
         }
 
-        T fetch_sub( T arg, std::memory_order order = std::memory_order_seq_cst ) noexcept
+        T fetch_sub( T argument, std::memory_order order = std::memory_order_seq_cst ) noexcept
         {
-            return _value.fetch_sub( arg, order );
+            return _value.fetch_sub( argument, order );
         }
 
-        T fetch_or( T arg, std::memory_order order = std::memory_order_seq_cst ) noexcept
+        T fetch_or( T argument, std::memory_order order = std::memory_order_seq_cst ) noexcept
         {
-            return _value.fetch_or( arg, order );
+            return _value.fetch_or( argument, order );
         }
 
-        T fetch_and( T arg, std::memory_order order = std::memory_order_seq_cst ) noexcept
+        T fetch_and( T argument, std::memory_order order = std::memory_order_seq_cst ) noexcept
         {
-            return _value.fetch_and( arg, order );
+            return _value.fetch_and( argument, order );
         }
 
-        T fetch_xor( T arg, std::memory_order order = std::memory_order_seq_cst ) noexcept
+        T fetch_xor( T argument, std::memory_order order = std::memory_order_seq_cst ) noexcept
         {
-            return _value.fetch_xor( arg, order );
+            return _value.fetch_xor( argument, order );
         }
 
         T operator++() noexcept { return fetch_add( 1 ) + 1; }

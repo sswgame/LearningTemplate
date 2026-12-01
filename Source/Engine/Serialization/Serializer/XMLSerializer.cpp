@@ -30,9 +30,9 @@ namespace sw
             static string sanitizeTag( const utf8* pName )
             {
                 string s( pName != nullptr ? pName : "" );
-                for ( size_t pos = 0; ( pos = s.find( "::", pos ) ) != string::npos; pos += 2 )
+                for ( size_t position = 0; ( position = s.find( "::", position ) ) != string::npos; position += 2 )
                 {
-                    s.replace( pos, 2, "__" );
+                    s.replace( position, 2, "__" );
                 }
                 return s;
             }

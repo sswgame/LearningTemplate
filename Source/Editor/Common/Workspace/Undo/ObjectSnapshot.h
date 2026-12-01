@@ -34,8 +34,8 @@ namespace sw
         /** @brief 지금 상태(런타임 id 포함)를 찍습니다. nullptr 이면 빈 스냅샷입니다. */
         static ObjectSnapshot captureSnapshot( const GameObject* pObj );
 
-        /** @brief 오브젝트 @p obj 의 수정 전후 상태를 오가는 명령을 만듭니다. undo 는 @p before, redo 는 @p after 를 다시 읽습니다. */
-        static CommandStack::Command makeModify( SceneSubsystem& sceneManager, const GameObject& obj, const ObjectSnapshot& before, const ObjectSnapshot& after,
+        /** @brief 오브젝트 @p object 의 수정 전후 상태를 오가는 명령을 만듭니다. undo 는 @p before, redo 는 @p after 를 다시 읽습니다. */
+        static CommandStack::Command makeModify( SceneSubsystem& sceneManager, const GameObject& object, const ObjectSnapshot& before, const ObjectSnapshot& after,
                                                  string_view label );
 
         /**
@@ -45,10 +45,10 @@ namespace sw
         static CommandStack::Command makeLifetime( SceneSubsystem& sceneManager, const GameObject* pObj, ObjectLifetimeEdit edit, string_view label );
 
         /**
-         * @brief 오브젝트 @p obj 의 형제 순서 키를 @p beforeKey ↔ @p afterKey 로 오가는 명령을 만듭니다. 스냅샷 없이 키 하나를 적은 데이터 단계 한 쌍이다(설계 E-6 —
+         * @brief 오브젝트 @p object 의 형제 순서 키를 @p beforeKey ↔ @p afterKey 로 오가는 명령을 만듭니다. 스냅샷 없이 키 하나를 적은 데이터 단계 한 쌍이다(설계 E-6 —
          *        8000 형제에서 한 줄 옮기기가 전체 XML 16000 개였다).
          */
-        static CommandStack::Command makeSiblingOrder( SceneSubsystem& sceneManager, const GameObject& obj, uint32 beforeKey, uint32 afterKey, string_view label );
+        static CommandStack::Command makeSiblingOrder( SceneSubsystem& sceneManager, const GameObject& object, uint32 beforeKey, uint32 afterKey, string_view label );
     };
 } // namespace sw
 

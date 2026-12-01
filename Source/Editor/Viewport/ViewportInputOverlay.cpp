@@ -58,10 +58,10 @@ namespace sw::editor
                 const float32 btnRadius  = 7.0f * _scale;
                 for ( const FaceButton& face : kArrFaceButton )
                 {
-                    const bool   bDown = state.isFaceButtonDown( face._button );
-                    const ImVec2 pos   = ImVec2( faceCenter.x + face._offsetX * btnDist, faceCenter.y + face._offsetY * btnDist );
-                    _pDrawList->AddCircleFilled( pos, btnRadius, color( EditorThemeUtil::findColor( bDown ? face._downColorKey : face._upColorKey ) ) );
-                    _pDrawList->AddText( ImVec2( pos.x - 3.0f, pos.y - 6.0f ), color( SW_THEME_COLOR( "InputOverlay", "ButtonLabel" ) ), face._pLabel );
+                    const bool   bDown    = state.isFaceButtonDown( face._button );
+                    const ImVec2 position = ImVec2( faceCenter.x + face._offsetX * btnDist, faceCenter.y + face._offsetY * btnDist );
+                    _pDrawList->AddCircleFilled( position, btnRadius, color( EditorThemeUtil::findColor( bDown ? face._downColorKey : face._upColorKey ) ) );
+                    _pDrawList->AddText( ImVec2( position.x - 3.0f, position.y - 6.0f ), color( SW_THEME_COLOR( "InputOverlay", "ButtonLabel" ) ), face._pLabel );
                 }
             }
 

@@ -91,32 +91,32 @@ namespace sw::editor
                 return false;
             }
 
-            static size_t skipSpace( string_view text, size_t pos )
+            static size_t skipSpace( string_view text, size_t position )
             {
-                while ( pos < text.size() && CharUtil::isSpace( text[pos] ) )
-                    ++pos;
-                return pos;
+                while ( position < text.size() && CharUtil::isSpace( text[position] ) )
+                    ++position;
+                return position;
             }
 
-            /** @brief 여는 따옴표 @p pos 의 글 끝(닫는 따옴표 다음)입니다. 닫히지 않으면 npos 입니다. */
-            static size_t skipString( string_view text, size_t pos )
+            /** @brief 여는 따옴표 @p position 의 글 끝(닫는 따옴표 다음)입니다. 닫히지 않으면 npos 입니다. */
+            static size_t skipString( string_view text, size_t position )
             {
-                for ( ++pos; pos < text.size(); ++pos )
+                for ( ++position; position < text.size(); ++position )
                 {
-                    if ( text[pos] == '\\' )
-                        ++pos;
-                    else if ( text[pos] == '"' )
-                        return pos + 1;
+                    if ( text[position] == '\\' )
+                        ++position;
+                    else if ( text[position] == '"' )
+                        return position + 1;
                 }
                 return string_view::npos;
             }
 
             /** @brief 수 · 참거짓 · null 글의 끝입니다. */
-            static size_t skipScalar( string_view text, size_t pos )
+            static size_t skipScalar( string_view text, size_t position )
             {
-                while ( pos < text.size() && CharUtil::isSpace( text[pos] ) == false && text[pos] != ',' && text[pos] != ']' && text[pos] != '}' )
-                    ++pos;
-                return pos;
+                while ( position < text.size() && CharUtil::isSpace( text[position] ) == false && text[position] != ',' && text[position] != ']' && text[position] != '}' )
+                    ++position;
+                return position;
             }
 
             /** @brief 마지막 줄바꿈 뒤의 공백(@p text 안에 줄바꿈이 없으면 빈 글)입니다 — 그 줄의 들여쓰기다. */
@@ -129,13 +129,13 @@ namespace sw::editor
                 return rest.substr( 0, skipSpace( rest, 0 ) );
             }
 
-            /** @brief @p pos 가 든 줄의 들여쓰기입니다. */
-            static string_view getLineIndent( string_view text, size_t pos )
+            /** @brief @p position 가 든 줄의 들여쓰기입니다. */
+            static string_view getLineIndent( string_view text, size_t position )
             {
-                const size_t lineStart = pos == 0 ? string_view::npos : text.rfind( '\n', pos - 1 );
+                const size_t lineStart = position == 0 ? string_view::npos : text.rfind( '\n', position - 1 );
                 const size_t begin     = lineStart == string_view::npos ? 0 : lineStart + 1;
                 size_t       end       = begin;
-                while ( end < pos && ( text[end] == ' ' || text[end] == '\t' ) )
+                while ( end < position && ( text[end] == ' ' || text[end] == '\t' ) )
                     ++end;
                 return text.substr( begin, end - begin );
             }
@@ -430,67 +430,67 @@ namespace sw::editor
 
     bool ProjectSettingsJSONDocument::locateSourceSpans( uint32 node, size_t& inoutPosition )
     {
-        using Internal         = ProjectSettingsJSONDocumentInternal;
-        const string_view text = _sourceText;
-        size_t            pos  = Internal::skipSpace( text, inoutPosition );
-        if ( pos >= text.size() )
+        using Internal             = ProjectSettingsJSONDocumentInternal;
+        const string_view text     = _sourceText;
+        size_t            position = Internal::skipSpace( text, inoutPosition );
+        if ( position >= text.size() )
             return false;
         // 아래 재귀는 노드 배열을 늘리지 않으므로 참조가 그대로다
         ProjectSettingsJSONNode& value   = _listNode[node];
         const bool               bObject = value._type == JSONType::Object;
-        value._source._valueBegin        = static_cast<uint32>( pos );
+        value._source._valueBegin        = static_cast<uint32>( position );
         if ( bObject || value._type == JSONType::Array )
         {
-            if ( text[pos] != ( bObject ? '{' : '[' ) )
+            if ( text[position] != ( bObject ? '{' : '[' ) )
                 return false;
-            pos = Internal::skipSpace( text, pos + 1 );
+            position = Internal::skipSpace( text, position + 1 );
             for ( size_t index = 0; index < value._listChild.size(); ++index )
             {
                 if ( index > 0 )
                 {
-                    if ( pos >= text.size() || text[pos] != ',' )
+                    if ( position >= text.size() || text[position] != ',' )
                         return false;
-                    pos = Internal::skipSpace( text, pos + 1 );
+                    position = Internal::skipSpace( text, position + 1 );
                 }
                 ProjectSettingsJSONNode& child = _listNode[value._listChild[index]];
-                child._source._memberBegin     = static_cast<uint32>( pos );
+                child._source._memberBegin     = static_cast<uint32>( position );
                 if ( bObject )
                 {
-                    const size_t keyEnd = pos < text.size() && text[pos] == '"' ? Internal::skipString( text, pos ) : string_view::npos;
+                    const size_t keyEnd = position < text.size() && text[position] == '"' ? Internal::skipString( text, position ) : string_view::npos;
                     if ( keyEnd == string_view::npos )
                         return false;
-                    const string_view rawKey = text.substr( pos + 1, keyEnd - pos - 2 );
+                    const string_view rawKey = text.substr( position + 1, keyEnd - position - 2 );
                     if ( rawKey.find( '\\' ) == string_view::npos && rawKey != child._key ) // 겹친 키는 트리에 하나만 남아 차례가 어긋난다
                         return false;
                     child._source._keyEnd = static_cast<uint32>( keyEnd );
-                    pos                   = Internal::skipSpace( text, keyEnd );
-                    if ( pos >= text.size() || text[pos] != ':' )
+                    position              = Internal::skipSpace( text, keyEnd );
+                    if ( position >= text.size() || text[position] != ':' )
                         return false;
-                    ++pos;
+                    ++position;
                 }
-                if ( locateSourceSpans( value._listChild[index], pos ) == false )
+                if ( locateSourceSpans( value._listChild[index], position ) == false )
                     return false;
-                pos = Internal::skipSpace( text, pos );
+                position = Internal::skipSpace( text, position );
             }
-            if ( pos >= text.size() || text[pos] != ( bObject ? '}' : ']' ) )
+            if ( position >= text.size() || text[position] != ( bObject ? '}' : ']' ) )
                 return false;
-            ++pos;
+            ++position;
         }
         else if ( value._type == JSONType::String )
         {
-            pos = text[pos] == '"' ? Internal::skipString( text, pos ) : string_view::npos;
-            if ( pos == string_view::npos )
+            position = text[position] == '"' ? Internal::skipString( text, position ) : string_view::npos;
+            if ( position == string_view::npos )
                 return false;
         }
         else
         {
-            const size_t end = Internal::skipScalar( text, pos );
-            if ( end == pos )
+            const size_t end = Internal::skipScalar( text, position );
+            if ( end == position )
                 return false;
-            pos = end;
+            position = end;
         }
-        value._source._valueEnd = static_cast<uint32>( pos );
-        inoutPosition           = pos;
+        value._source._valueEnd = static_cast<uint32>( position );
+        inoutPosition           = position;
         return true;
     }
 

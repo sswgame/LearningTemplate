@@ -757,12 +757,12 @@ namespace sw::editor
                         const size_t count = loop.size();
                         for ( size_t index = 0; index < count; ++index )
                         {
-                            const float3& prev   = inoutState._mapPoint[loop[( index + count - 1 ) % count]];
-                            const float3& cur    = inoutState._mapPoint[loop[index]];
-                            const float3& next   = inoutState._mapPoint[loop[( index + 1 ) % count]];
-                            const float32 span   = ( next - prev ).getLength();
-                            const float32 offset = span > 0.0f ? ( cur - prev ).cross( next - prev ).getLength() / span : 1.0f;
-                            const bool    bLine  = offset <= 1.0e-5f && ( cur - prev ).dot( next - cur ) > 0.0f;
+                            const float3& previous = inoutState._mapPoint[loop[( index + count - 1 ) % count]];
+                            const float3& cur      = inoutState._mapPoint[loop[index]];
+                            const float3& next     = inoutState._mapPoint[loop[( index + 1 ) % count]];
+                            const float32 span     = ( next - previous ).getLength();
+                            const float32 offset   = span > 0.0f ? ( cur - previous ).cross( next - previous ).getLength() / span : 1.0f;
+                            const bool    bLine    = offset <= 1.0e-5f && ( cur - previous ).dot( next - cur ) > 0.0f;
                             if ( bLine == false )
                                 inoutState._mapKeep[loop[index]] = SW_TRUE;
                         }

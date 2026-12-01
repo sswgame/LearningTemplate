@@ -45,10 +45,10 @@ namespace sw
 
             constexpr EmptyElementTag()
                 : _value{} {}
-            constexpr EmptyElementTag( const Type& val )
-                : _value{ val } {}
-            constexpr EmptyElementTag( Type&& val ) noexcept( std::is_nothrow_move_constructible_v<Type> )
-                : _value{ std::move( val ) } {}
+            constexpr EmptyElementTag( const Type& value )
+                : _value{ value } {}
+            constexpr EmptyElementTag( Type&& value ) noexcept( std::is_nothrow_move_constructible_v<Type> )
+                : _value{ std::move( value ) } {}
 
             template <typename... Args>
             constexpr EmptyElementTag( std::in_place_t, Args&&... args )

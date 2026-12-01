@@ -42,13 +42,13 @@ namespace sw::editor
             /** @brief @p text 의 @p index 글자(구분자 아님, 앞 글자도 구분자 아님)에서 새 단어가 시작하는지 봅니다. */
             static bool startsWord( string_view text, size_t index )
             {
-                const utf8 prev     = text[index - 1];
+                const utf8 previous = text[index - 1];
                 const utf8 ch       = text[index];
                 const bool bNextLow = index + 1 < text.size() && CharUtil::isLower( text[index + 1] );
                 if ( CharUtil::isUpper( ch ) )
-                    return CharUtil::isLower( prev ) || ( ( CharUtil::isUpper( prev ) || CharUtil::isDigit( prev ) ) && bNextLow );
+                    return CharUtil::isLower( previous ) || ( ( CharUtil::isUpper( previous ) || CharUtil::isDigit( previous ) ) && bNextLow );
                 if ( CharUtil::isDigit( ch ) )
-                    return CharUtil::isDigit( prev ) == false;
+                    return CharUtil::isDigit( previous ) == false;
                 return false;
             }
 

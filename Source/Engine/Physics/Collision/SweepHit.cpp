@@ -131,11 +131,11 @@ namespace sw
         const float32 distSqInitial   = toCenterInitial.getLengthSquared();
         if ( distSqInitial <= radius * radius )
         {
-            outHit._bHit        = true;
-            outHit._hitFraction = 0.0f;
-            outHit._hitPoint    = initialClosest;
-            const float32 len   = MathUtil::sqrt( distSqInitial );
-            outHit._hitNormal   = len > MathUtil::kEpsilon ? float3{ toCenterInitial._x / len, toCenterInitial._y / len, toCenterInitial._z / len } : float3{ 0.0f, 1.0f, 0.0f };
+            outHit._bHit         = true;
+            outHit._hitFraction  = 0.0f;
+            outHit._hitPoint     = initialClosest;
+            const float32 length = MathUtil::sqrt( distSqInitial );
+            outHit._hitNormal    = length > MathUtil::kEpsilon ? float3{ toCenterInitial._x / length, toCenterInitial._y / length, toCenterInitial._z / length } : float3{ 0.0f, 1.0f, 0.0f };
             return true;
         }
 
@@ -163,11 +163,11 @@ namespace sw
 
         if ( distSqHit <= ( radius * radius + 0.01f ) )
         {
-            outHit._bHit        = true;
-            outHit._hitFraction = tNear;
-            outHit._hitPoint    = closestOnBox;
-            const float32 len   = MathUtil::sqrt( distSqHit );
-            outHit._hitNormal   = len > MathUtil::kEpsilon ? float3{ toCenter._x / len, toCenter._y / len, toCenter._z / len } : nearNormal;
+            outHit._bHit         = true;
+            outHit._hitFraction  = tNear;
+            outHit._hitPoint     = closestOnBox;
+            const float32 length = MathUtil::sqrt( distSqHit );
+            outHit._hitNormal    = length > MathUtil::kEpsilon ? float3{ toCenter._x / length, toCenter._y / length, toCenter._z / length } : nearNormal;
             return true;
         }
 
@@ -182,11 +182,11 @@ namespace sw
         const float32 edgeDistSq = diff.getLengthSquared();
         if ( edgeDistSq <= radius * radius && clampedProj <= 1.0f )
         {
-            outHit._bHit        = true;
-            outHit._hitFraction = clampedProj;
-            outHit._hitPoint    = closestOnBox;
-            const float32 len   = MathUtil::sqrt( edgeDistSq );
-            outHit._hitNormal   = len > MathUtil::kEpsilon ? float3{ diff._x / len, diff._y / len, diff._z / len } : nearNormal;
+            outHit._bHit         = true;
+            outHit._hitFraction  = clampedProj;
+            outHit._hitPoint     = closestOnBox;
+            const float32 length = MathUtil::sqrt( edgeDistSq );
+            outHit._hitNormal    = length > MathUtil::kEpsilon ? float3{ diff._x / length, diff._y / length, diff._z / length } : nearNormal;
             return true;
         }
 

@@ -119,8 +119,8 @@ namespace sw
         /** @brief 이름이 일치하는 자식의 텍스트를 반환합니다. */
         const utf8* findChildText( const utf8* pName ) const;
 
-        /** @brief 비어 있지 않은 자식 텍스트를 dst 에 복사합니다. 복사했으면 true 입니다. */
-        bool tryCopyChildText( const utf8* pName, string& dst ) const;
+        /** @brief 비어 있지 않은 자식 텍스트를 destination 에 복사합니다. 복사했으면 true 입니다. */
+        bool tryCopyChildText( const utf8* pName, string& destination ) const;
 
         // ------------------------------------------------------------------------------
         // 1-0) 모르는 이름 검사 — 원소가 받는 속성 · 자식 원소 표에 없는 이름을 찾고 알립니다.
@@ -282,7 +282,7 @@ namespace sw
         /** @brief 이 서브트리를 XML 문자열로 직렬화합니다(Prefab 이나 임베드용). */
         string toString() const;
         /** @brief 다른 문서의 서브트리를 이 노드의 자식으로 복사합니다. */
-        XMLNode appendClone( XMLNode src ) const;
+        XMLNode appendClone( XMLNode source ) const;
         /** @brief 이 노드의 자식 @p child 를 서브트리째 지웁니다. 이 노드의 자식이 아니면 false 이고 아무것도 바꾸지 않습니다(판 올림이 옛 래퍼 원소를 걷어 낼 때). */
         bool removeChild( XMLNode child ) const;
 

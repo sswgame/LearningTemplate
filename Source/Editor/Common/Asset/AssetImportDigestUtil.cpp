@@ -83,10 +83,10 @@ namespace sw::editor
             {
                 const string      normalized = PathText::normalizeSeparators( path );
                 const string_view normalizedView{ normalized };
-                for ( size_t pos = normalizedView.find( rawFolderName ); pos != string_view::npos; pos = normalizedView.find( rawFolderName, pos + 1 ) )
+                for ( size_t position = normalizedView.find( rawFolderName ); position != string_view::npos; position = normalizedView.find( rawFolderName, position + 1 ) )
                 {
-                    const size_t endPos         = pos + rawFolderName.size();
-                    const bool   bStartsSegment = pos == 0 || normalized[pos - 1] == '/';
+                    const size_t endPos         = position + rawFolderName.size();
+                    const bool   bStartsSegment = position == 0 || normalized[position - 1] == '/';
                     const bool   bEndsSegment   = endPos + 1 < normalized.size() && normalized[endPos] == '/';
                     if ( bStartsSegment && bEndsSegment )
                     {

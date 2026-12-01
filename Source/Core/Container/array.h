@@ -81,32 +81,32 @@ namespace sw
         // ------------------------------------------------------------------------------
         // 2) 원소 접근
         // ------------------------------------------------------------------------------
-        [[nodiscard]] reference at( size_type pos )
+        [[nodiscard]] reference at( size_type position )
         {
             SW_SCOPED_RACE_WRITE();
-            if ( pos >= N )
+            if ( position >= N )
                 throw std::out_of_range( "array::at: index out of range" );
-            return _elems[pos];
+            return _elems[position];
         }
 
-        [[nodiscard]] const_reference at( size_type pos ) const
+        [[nodiscard]] const_reference at( size_type position ) const
         {
             SW_SCOPED_RACE_READ();
-            if ( pos >= N )
+            if ( position >= N )
                 throw std::out_of_range( "array::at: index out of range" );
-            return _elems[pos];
+            return _elems[position];
         }
 
-        [[nodiscard]] constexpr reference operator[]( size_type pos ) noexcept
+        [[nodiscard]] constexpr reference operator[]( size_type position ) noexcept
         {
-            SW_CHECK_INDEX( pos, N );
-            return _elems[pos];
+            SW_CHECK_INDEX( position, N );
+            return _elems[position];
         }
 
-        [[nodiscard]] constexpr const_reference operator[]( size_type pos ) const noexcept
+        [[nodiscard]] constexpr const_reference operator[]( size_type position ) const noexcept
         {
-            SW_CHECK_INDEX( pos, N );
-            return _elems[pos];
+            SW_CHECK_INDEX( position, N );
+            return _elems[position];
         }
 
         [[nodiscard]] constexpr reference front() noexcept

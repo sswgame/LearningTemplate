@@ -97,10 +97,10 @@ namespace sw
                 return target;
             }
 
-            /** @brief @p obj 가 사는 씬의 키입니다(활성 · 로드된 씬이면 0). */
-            static uint32 computeSceneKey( const SceneSubsystem& sceneManager, const GameObject& obj )
+            /** @brief @p object 가 사는 씬의 키입니다(활성 · 로드된 씬이면 0). */
+            static uint32 computeSceneKey( const SceneSubsystem& sceneManager, const GameObject& object )
             {
-                return sceneManager.getPreviewSceneKeyOf( obj.getMutableManager() );
+                return sceneManager.getPreviewSceneKeyOf( object.getMutableManager() );
             }
 
             /**
@@ -217,11 +217,11 @@ namespace sw
         return snapshot;
     }
 
-    CommandStack::Command ObjectSnapshot::makeModify( SceneSubsystem& sceneManager, const GameObject& obj, const ObjectSnapshot& before, const ObjectSnapshot& after,
+    CommandStack::Command ObjectSnapshot::makeModify( SceneSubsystem& sceneManager, const GameObject& object, const ObjectSnapshot& before, const ObjectSnapshot& after,
                                                       string_view label )
     {
-        const uint32          sceneKey = ObjectSnapshotInternal::computeSceneKey( sceneManager, obj );
-        const uint64          objectID = obj.getObjectID();
+        const uint32          sceneKey = ObjectSnapshotInternal::computeSceneKey( sceneManager, object );
+        const uint64          objectID = object.getObjectID();
         CommandStack::Command cmd{};
         cmd._label = string{ label };
         cmd._undo  = SW_UNDO_STEP( ObjectSnapshotInternal::restore, sceneKey, objectID, before );
@@ -229,10 +229,10 @@ namespace sw
         return cmd;
     }
 
-    CommandStack::Command ObjectSnapshot::makeSiblingOrder( SceneSubsystem& sceneManager, const GameObject& obj, uint32 beforeKey, uint32 afterKey, string_view label )
+    CommandStack::Command ObjectSnapshot::makeSiblingOrder( SceneSubsystem& sceneManager, const GameObject& object, uint32 beforeKey, uint32 afterKey, string_view label )
     {
-        const uint32          sceneKey = ObjectSnapshotInternal::computeSceneKey( sceneManager, obj );
-        const uint64          objectID = obj.getObjectID();
+        const uint32          sceneKey = ObjectSnapshotInternal::computeSceneKey( sceneManager, object );
+        const uint64          objectID = object.getObjectID();
         CommandStack::Command cmd{};
         cmd._label = string{ label };
         cmd._undo  = SW_UNDO_STEP( ObjectSnapshotInternal::applySiblingOrder, sceneKey, objectID, beforeKey );

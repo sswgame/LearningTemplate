@@ -175,68 +175,68 @@ namespace sw
         /**
          * @brief 32비트 정수를 버퍼에 할당 없이 포맷해 이어 붙입니다.
          */
-        SW_INLINE StringBuilder& append( const int32 val )
+        SW_INLINE StringBuilder& append( const int32 value )
         {
             if ( ensureCapacity( constant::buffer::kMax16 ) == false )
                 return *this;
 
-            _length += StringUtil::formatNumber( _pBuffer + _length, _capacity - _length, val );
+            _length += StringUtil::formatNumber( _pBuffer + _length, _capacity - _length, value );
             return *this;
         }
 
         /**
          * @brief 32비트 부호 없는 정수를 버퍼에 할당 없이 포맷해 이어 붙입니다.
          */
-        SW_INLINE StringBuilder& append( const uint32 val )
+        SW_INLINE StringBuilder& append( const uint32 value )
         {
             if ( ensureCapacity( constant::buffer::kMax16 ) == false )
                 return *this;
 
-            _length += StringUtil::formatNumber( _pBuffer + _length, _capacity - _length, val );
+            _length += StringUtil::formatNumber( _pBuffer + _length, _capacity - _length, value );
             return *this;
         }
 
         /**
          * @brief 64비트 정수를 버퍼에 할당 없이 포맷해 이어 붙입니다.
          */
-        SW_INLINE StringBuilder& append( const int64 val )
+        SW_INLINE StringBuilder& append( const int64 value )
         {
             if ( ensureCapacity( constant::buffer::kMax32 ) == false )
                 return *this;
 
-            _length += StringUtil::formatNumber( _pBuffer + _length, _capacity - _length, val );
+            _length += StringUtil::formatNumber( _pBuffer + _length, _capacity - _length, value );
             return *this;
         }
 
         /**
          * @brief 64비트 부호 없는 정수를 버퍼에 할당 없이 포맷해 이어 붙입니다.
          */
-        SW_INLINE StringBuilder& append( const uint64 val )
+        SW_INLINE StringBuilder& append( const uint64 value )
         {
             if ( ensureCapacity( constant::buffer::kMax32 ) == false )
                 return *this;
 
-            _length += StringUtil::formatNumber( _pBuffer + _length, _capacity - _length, val );
+            _length += StringUtil::formatNumber( _pBuffer + _length, _capacity - _length, value );
             return *this;
         }
 
         /** @brief 32비트 실수를 버퍼에 할당 없이 포맷해 이어 붙입니다. */
-        SW_INLINE StringBuilder& append( const float32 val )
+        SW_INLINE StringBuilder& append( const float32 value )
         {
             if ( ensureCapacity( constant::buffer::kMax32 ) == false )
                 return *this;
 
-            _length += StringUtil::formatNumber( _pBuffer + _length, _capacity - _length, val );
+            _length += StringUtil::formatNumber( _pBuffer + _length, _capacity - _length, value );
             return *this;
         }
 
         /** @brief 64비트 실수를 버퍼에 할당 없이 포맷해 이어 붙입니다. */
-        SW_INLINE StringBuilder& append( const float64 val )
+        SW_INLINE StringBuilder& append( const float64 value )
         {
             if ( ensureCapacity( constant::buffer::kMax64 ) == false )
                 return *this;
 
-            _length += StringUtil::formatNumber( _pBuffer + _length, _capacity - _length, val );
+            _length += StringUtil::formatNumber( _pBuffer + _length, _capacity - _length, value );
             return *this;
         }
 

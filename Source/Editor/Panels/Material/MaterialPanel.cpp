@@ -410,11 +410,11 @@ namespace sw::editor
         uint32                          shownCount{ 0 };
         for ( uint32 propIndex = 0; propIndex < static_cast<uint32>( listProp.size() ); ++propIndex )
         {
-            const MaterialProperty& src = listProp[propIndex];
-            if ( src._bHidden == SW_TRUE || filter.matchesAny( { src._name, src._displayName } ) == false )
+            const MaterialProperty& source = listProp[propIndex];
+            if ( source._bHidden == SW_TRUE || filter.matchesAny( { source._name, source._displayName } ) == false )
                 continue;
             // 위젯은 프로퍼티 사본을 고친다 — 사본에 쓰는 것은 모델 연산이다(되돌리기 이름 · 알림도 모델이 정한다, 감사 E-16)
-            MaterialProperty        edited = src;
+            MaterialProperty        edited = source;
             MaterialProperty* const pProp  = &edited;
             ++shownCount;
             const EditorIDScope idScope( static_cast<int32>( propIndex ) );

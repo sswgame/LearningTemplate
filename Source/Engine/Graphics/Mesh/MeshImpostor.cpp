@@ -138,16 +138,16 @@ namespace sw
                             const float32 depth = arrZ[0] * w0 + arrZ[1] * w1 + arrZ[2] * w2;
                             if ( texel._bCovered == SW_TRUE && depth <= texel._depth )
                                 continue;
-                            const MeshVertex& v0    = *arrVertex[0];
-                            const MeshVertex& v1    = *arrVertex[1];
-                            const MeshVertex& v2    = *arrVertex[2];
-                            const float32     u     = v0._arrUV[0] * w0 + v1._arrUV[0] * w1 + v2._arrUV[0] * w2;
-                            const float32     v     = v0._arrUV[1] * w0 + v1._arrUV[1] * w1 + v2._arrUV[1] * w2;
-                            const float4      tex   = sampleSurface( surface, u, v );
-                            float4            color = float4{ v0._arrColor[0] * w0 + v1._arrColor[0] * w1 + v2._arrColor[0] * w2, v0._arrColor[1] * w0 + v1._arrColor[1] * w1 + v2._arrColor[1] * w2,
+                            const MeshVertex& v0      = *arrVertex[0];
+                            const MeshVertex& v1      = *arrVertex[1];
+                            const MeshVertex& v2      = *arrVertex[2];
+                            const float32     u       = v0._arrUV[0] * w0 + v1._arrUV[0] * w1 + v2._arrUV[0] * w2;
+                            const float32     v       = v0._arrUV[1] * w0 + v1._arrUV[1] * w1 + v2._arrUV[1] * w2;
+                            const float4      texture = sampleSurface( surface, u, v );
+                            float4            color   = float4{ v0._arrColor[0] * w0 + v1._arrColor[0] * w1 + v2._arrColor[0] * w2, v0._arrColor[1] * w0 + v1._arrColor[1] * w1 + v2._arrColor[1] * w2,
                                                    v0._arrColor[2] * w0 + v1._arrColor[2] * w1 + v2._arrColor[2] * w2, v0._arrColor[3] * w0 + v1._arrColor[3] * w1 + v2._arrColor[3] * w2 };
-                            color                   = float4{ color._x * tex._x * surface._baseColor._x, color._y * tex._y * surface._baseColor._y, color._z * tex._z * surface._baseColor._z,
-                                            color._w * tex._w * surface._baseColor._w };
+                            color                     = float4{ color._x * texture._x * surface._baseColor._x, color._y * texture._y * surface._baseColor._y, color._z * texture._z * surface._baseColor._z,
+                                            color._w * texture._w * surface._baseColor._w };
                             if ( surface._alphaCutoff > 0.0f && color._w < surface._alphaCutoff )
                                 continue;
                             float3 normal = ( getNormal( v0 ) * w0 + getNormal( v1 ) * w1 + getNormal( v2 ) * w2 ).normalizeOr( direction, kNormalizeEpsilon );

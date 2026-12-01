@@ -92,30 +92,30 @@ namespace sw
             using DxcComPointer = Microsoft::WRL::ComPtr<T>;
 
             template <typename T>
-            static T** getDxcAddressOf( DxcComPointer<T>& ptr )
+            static T** getDxcAddressOf( DxcComPointer<T>& pointer )
             {
-                return ptr.GetAddressOf();
+                return pointer.GetAddressOf();
             }
 
             template <typename T>
-            static T* dxcGet( const DxcComPointer<T>& ptr )
+            static T* dxcGet( const DxcComPointer<T>& pointer )
             {
-                return ptr.Get();
+                return pointer.Get();
             }
     #elif defined( SW_PLATFORM_POSIX )
             template <typename T>
             using DxcComPointer = CComPtr<T>;
 
             template <typename T>
-            static T** getDxcAddressOf( DxcComPointer<T>& ptr )
+            static T** getDxcAddressOf( DxcComPointer<T>& pointer )
             {
-                return &ptr;
+                return &pointer;
             }
 
             template <typename T>
-            static T* dxcGet( const DxcComPointer<T>& ptr )
+            static T* dxcGet( const DxcComPointer<T>& pointer )
             {
-                return ptr;
+                return pointer;
             }
     #else
         #error "Unsupported platform"

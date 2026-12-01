@@ -182,14 +182,14 @@ SW_TEST_CASE( LockFreeObjectPoolTest, Concurrent )
         {
             for ( int32 iter = 0; iter < kIterations; ++iter )
             {
-                int32* ptr = pool.acquire( threadIndex * 1000 + iter );
-                if ( ptr != nullptr )
+                int32* pointer = pool.acquire( threadIndex * 1000 + iter );
+                if ( pointer != nullptr )
                 {
-                    SW_EXPECT_EQUAL( threadIndex * 1000 + iter, *ptr );
+                    SW_EXPECT_EQUAL( threadIndex * 1000 + iter, *pointer );
                     successfulAcquires.fetch_add( 1, std::memory_order_relaxed );
                     std::this_thread::yield();
-                    pool.release( ptr );
-                    SW_EXPECT_NULL( ptr );
+                    pool.release( pointer );
+                    SW_EXPECT_NULL( pointer );
                 }
                 else
                 {

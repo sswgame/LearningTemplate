@@ -404,11 +404,11 @@ namespace sw
             // 길이 접두 문자열 blob 은 맨 앞의 제 타입 읽기가 이미 다뤘다. 여기서는 길이가 맞으면 접두 뒤 바이트를 텍스트로 읽어 본다
             if ( payloadSize >= sizeof( uint32 ) )
             {
-                uint32 len{ 0 };
-                Memory::copy( &len, pPayload, sizeof( uint32 ) );
-                if ( sizeof( uint32 ) + len == payloadSize )
+                uint32 length{ 0 };
+                Memory::copy( &length, pPayload, sizeof( uint32 ) );
+                if ( sizeof( uint32 ) + length == payloadSize )
                 {
-                    const string_view textValue{ reinterpret_cast<const utf8*>( pPayload + sizeof( uint32 ) ), len };
+                    const string_view textValue{ reinterpret_cast<const utf8*>( pPayload + sizeof( uint32 ) ), length };
                     return ContainerVisitor::makeFieldResult( parseTextValueCoerced( value, targetTypeName, textValue, context ) );
                 }
             }
@@ -417,11 +417,11 @@ namespace sw
         // 문자열 blob → 숫자
         if ( SchemaMigrateInternal::isNumericTypeName( targetTypeName ) && payloadSize >= sizeof( uint32 ) )
         {
-            uint32 len{ 0 };
-            Memory::copy( &len, pPayload, sizeof( uint32 ) );
-            if ( sizeof( uint32 ) + len == payloadSize )
+            uint32 length{ 0 };
+            Memory::copy( &length, pPayload, sizeof( uint32 ) );
+            if ( sizeof( uint32 ) + length == payloadSize )
             {
-                const string_view textValue{ reinterpret_cast<const utf8*>( pPayload + sizeof( uint32 ) ), len };
+                const string_view textValue{ reinterpret_cast<const utf8*>( pPayload + sizeof( uint32 ) ), length };
                 return ContainerVisitor::makeFieldResult( parseTextValueCoerced( value, targetTypeName, textValue, context ) );
             }
         }

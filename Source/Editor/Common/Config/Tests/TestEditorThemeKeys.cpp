@@ -36,7 +36,7 @@ namespace
         string                _allText;      ///< 소스 전체 — 매크로 밖에서 키 글자(`"Typography.FontSize"`)로 쓰는 곳을 찾는다
     };
 
-    /** @brief @p text 의 @p pos 에서 공백을 건너뛰고 문자열 리터럴 하나를 읽습니다. 리터럴이 아니면 false 입니다. */
+    /** @brief @p text 의 @p position 에서 공백을 건너뛰고 문자열 리터럴 하나를 읽습니다. 리터럴이 아니면 false 입니다. */
     bool readLiteral( string_view text, size_t& inoutPosition, string& outValue )
     {
         while ( inoutPosition < text.size() && ( text[inoutPosition] == ' ' || text[inoutPosition] == '\t' || text[inoutPosition] == '\r' || text[inoutPosition] == '\n' ) )
@@ -54,9 +54,9 @@ namespace
     /** @brief @p text 에서 매크로 호출(리터럴 둘)의 키를 모읍니다. 매크로 정의 · 주석처럼 리터럴 둘이 오지 않는 자리는 건너뛴다. */
     void collectMacroKeys( string_view text, string_view macro, unordered_set<string>& outSetKey )
     {
-        for ( size_t pos = text.find( macro ); pos != string_view::npos; pos = text.find( macro, pos + 1 ) )
+        for ( size_t position = text.find( macro ); position != string_view::npos; position = text.find( macro, position + 1 ) )
         {
-            size_t cursor = pos + macro.size();
+            size_t cursor = position + macro.size();
             while ( cursor < text.size() && text[cursor] == ' ' )
                 ++cursor;
             if ( cursor >= text.size() || text[cursor] != '(' )

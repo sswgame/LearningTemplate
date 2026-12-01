@@ -796,12 +796,12 @@ namespace sw
         return childNode.getText();
     }
 
-    bool XMLNode::tryCopyChildText( const utf8* pName, string& dst ) const
+    bool XMLNode::tryCopyChildText( const utf8* pName, string& destination ) const
     {
         const utf8* pValue = findChildText( pName );
         if ( StringUtil::isNullOrEmpty( pValue ) )
             return false;
-        dst = pValue;
+        destination = pValue;
         return true;
     }
 

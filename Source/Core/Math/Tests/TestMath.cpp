@@ -428,8 +428,8 @@ SW_TEST_CASE( MathTest, MathUtilAlignZeroAndRandomRangeEdgeCases )
     // 2) from > to 역구간 전달 시 자동 스왑 안전성
     for ( int32 iter = 0; iter < 10; ++iter )
     {
-        int32 val = sw::MathUtil::getRandomRange( 20, 10 );
-        SW_EXPECT_TRUE( 10 <= val && val <= 20 );
+        int32 value = sw::MathUtil::getRandomRange( 20, 10 );
+        SW_EXPECT_TRUE( 10 <= value && value <= 20 );
     }
 
     // 3) int8 / uint8 8비트 정수 타입 전달 시 승격 및 안전한 범위 추출

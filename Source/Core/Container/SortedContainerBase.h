@@ -145,10 +145,10 @@ namespace sw::internal
             mergeAppendedRange( _data, oldSize, _less );
         }
 
-        iterator erase( const_iterator pos )
+        iterator erase( const_iterator position )
         {
-            SW_CHECK_INDEX( pos - _data.cbegin(), _data.size() );
-            return _data.erase( pos );
+            SW_CHECK_INDEX( position - _data.cbegin(), _data.size() );
+            return _data.erase( position );
         }
         iterator erase( const_iterator first, const_iterator last )
         {
@@ -627,14 +627,14 @@ namespace sw::internal
         template <class... Args>
         iterator emplace_hint( [[maybe_unused]] const_iterator hint, Args&&... args ) { return emplace( std::forward<Args>( args )... ).first; }
 
-        iterator erase( iterator pos ) { return erase( const_iterator( pos ) ); }
+        iterator erase( iterator position ) { return erase( const_iterator( position ) ); }
 
-        iterator erase( const_iterator pos )
+        iterator erase( const_iterator position )
         {
             SW_SCOPED_RACE_WRITE();
-            pos.assertGeneration();
+            position.assertGeneration();
             bumpIteratorGeneration();
-            return iterator( this, _storage.erase( pos._it ) );
+            return iterator( this, _storage.erase( position._it ) );
         }
 
         iterator erase( const_iterator first, const_iterator last )
