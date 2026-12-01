@@ -1,6 +1,6 @@
 /**
- * @file GameObjectStore.h
- * @brief `GameObjectManager` 가 쓰는 오브젝트 저장소입니다. 오브젝트 생성, 이름 부여(번호 재사용), id 테이블, 조회, 순회, 지연 파괴, 컴포넌트 풀, 플레이 수명(beginPlay 대기열)을 맡습니다.
+ * @file GameObjectRegistry.h
+ * @brief `GameObjectManager` 가 쓰는 오브젝트 레지스트리입니다. 오브젝트 생성, 이름 부여(번호 재사용), id 테이블, 조회, 순회, 지연 파괴, 컴포넌트 풀을 맡고, 플레이 수명은 `ComponentBeginPlayQueue` 가 든다.
  * @details 언리얼의 `ULevel::Actors` 와 `FUObjectArray`, 유니티 DOTS 의 `EntityManager` 에 해당한다. `GameObjectManager` 가 소유하고, 게임이 부르는
  *          API(`createGameObject`, `resolveComponent`, `destroyGameObject` 등)는 매니저가 같은 이름으로 전달한다. 프레임 순서와 틱 중 규칙은 모르고,
  *          틱 중인지는 `StructuralChangeBuffer::isFrozen` 으로만 읽는다.
@@ -9,7 +9,7 @@
  *          함께 다시 빌드해야 한다. 스레드별 상태와 정적 상태(`IterationScope` 의 깊이, id 발급 카운터)는 Engine 의 TU 에 있다. 헤더의
  *          `inline thread_local` 로 옮기면 모듈마다 별도 변수가 생겨 모듈의 순회를 세지 못한다.
  *
- *          잠금 순서: `_mutex` → `_beginPlayMutex`(선언의 `SW_ACQUIRED_AFTER`) → `TickRegistry` 의 잠금(가장 안쪽).
+ *          잠금 순서: `_mutex` → `ComponentBeginPlayQueue` 의 잠금 · `TickRegistry` 의 잠금(둘 다 가장 안쪽).
  */
 #pragma once
 #include "Core/Concurrency/atomic.h"
@@ -69,8 +69,45 @@ namespace sw
 
 namespace sw
 {
-    /** @class GameObjectStore @brief 씬 하나의 오브젝트 저장소입니다. 자세한 내용은 파일 머리말을 참고하십시오. */
-    class SW_API GameObjectStore
+    class GameObjectRegistry;
+
+    /**
+     * @class ComponentBeginPlayQueue
+     * @brief "플레이 중" 표시와, 플레이 중에 붙어 onBeginPlay 를 기다리는 컴포넌트 대기열입니다. `GameObjectRegistry` 가 하나 가진다.
+     * @details 비동기 씬 로드는 워커에서 컴포넌트를 붙이므로 대기열은 자기 잠금으로 지킨다. 핸들로 보관해 기다리는 사이에 해체돼도 안전하다.
+     *          이 잠금을 쥔 채 바깥 코드를 부르지 않으므로 늘 가장 안쪽 잠금이다(레지스트리 `_mutex` 를 쥔 채 `clear` 를 불러도 순서가 뒤집히지 않는다).
+     */
+    class SW_API ComponentBeginPlayQueue
+    {
+    public:
+        /** @brief 플레이 중(`start` 뒤, `stop` 전)이면 true 입니다. */
+        bool hasBegunPlay() const { return _bHasBegunPlay.load( std::memory_order_acquire ); }
+        /** @brief 플레이 중으로 표시합니다. 이 뒤에 붙는 컴포넌트는 대기열에 든다. */
+        void start() { _bHasBegunPlay.store( true, std::memory_order_release ); }
+        /** @brief 플레이를 끝내고 대기열을 비웁니다. */
+        void stop();
+        /** @brief 컴포넌트 하나를 대기열에 넣습니다. 어느 스레드에서나 됩니다. */
+        void push( ComponentHandle handle );
+        /** @brief 대기열을 비웁니다(플레이 표시는 그대로). */
+        void clear();
+        /**
+         * @brief 대기열의 컴포넌트를 @p store 에서 핸들로 다시 찾아 onBeginPlay 를 부릅니다(게임 스레드, 틱 밖). 도는 동안 들어온 것은 다음 번에 부릅니다.
+         * @details 대기열에 선 뒤 분리되었거나 오브젝트째 지워졌으면 건너뛴다. 나눠 짓는 셀의 컴포넌트(`isStaged`)는 다 지어 드러날 때까지 대기열에 남긴다.
+         */
+        void dispatch( const GameObjectRegistry& store );
+
+    private:
+        atomic<bool>                         _bHasBegunPlay{ false };
+        mutex                                _mutex;
+        vector<ComponentHandle> _listPending SW_GUARDED_BY( _mutex );
+        vector<ComponentHandle>              _listProcessing; ///< `dispatch` 가 도는 목록이다(게임 스레드만, 할당 재사용)
+    };
+} // namespace sw
+
+namespace sw
+{
+    /** @class GameObjectRegistry @brief 씬 하나의 오브젝트 레지스트리입니다. 자세한 내용은 파일 머리말을 참고하십시오. */
+    class SW_API GameObjectRegistry
     {
     public:
         /**
@@ -101,12 +138,12 @@ namespace sw
          * @param tickScheduler 지운 컴포넌트와 오브젝트를 알릴 틱 레지스트리의 주인(이미 만들어져 있어야 한다)
          * @param idSpace 오브젝트 id 를 내는 번호 공간(엔진 범위 또는 엔진 없는 매니저의 것 — 매니저가 이 저장소보다 먼저 만든다)
          */
-        GameObjectStore( GameObjectManager& manager, SceneTickScheduler& tickScheduler, const StructuralChangeBuffer& structuralChangeBuffer, ObjectIDAllocatorSubsystem& idSpace );
+        GameObjectRegistry( GameObjectManager& manager, SceneTickScheduler& tickScheduler, const StructuralChangeBuffer& structuralChangeBuffer, ObjectIDAllocatorSubsystem& idSpace );
         /** @brief 남은 오브젝트는 매니저의 `clear` 가 이미 지웠으므로 여기서는 아무것도 하지 않습니다. */
-        ~GameObjectStore() = default;
+        ~GameObjectRegistry() = default;
 
-        GameObjectStore( const GameObjectStore& )            = delete;
-        GameObjectStore& operator=( const GameObjectStore& ) = delete;
+        GameObjectRegistry( const GameObjectRegistry& )            = delete;
+        GameObjectRegistry& operator=( const GameObjectRegistry& ) = delete;
 
         /** @brief 새 GameObject 를 만들고 등록합니다(`GameObjectManager::createGameObject`). */
         GameObject* createGameObject( hashed_string name );
@@ -191,11 +228,11 @@ namespace sw
         /** @brief 플레이를 끝냅니다(`GameObjectManager::endPlay`). */
         void endPlay();
         /** @brief 플레이 중(`beginPlay` 뒤, `endPlay` 전)이면 true 입니다. */
-        bool hasBegunPlay() const { return _bHasBegunPlay.load( std::memory_order_acquire ); }
-        /** @brief 플레이 중에 붙은 컴포넌트를 시작 대기열에 넣습니다(`GameObject::attachCreatedComponent`). 핸들로 보관하므로 그 사이에 해체돼도 안전합니다. */
-        void queueBeginPlay( ComponentHandle handle );
-        /** @brief 시작 대기열의 컴포넌트에 onBeginPlay 를 부릅니다(게임 스레드, 틱 밖). 실행 중에 대기열에 들어온 것은 다음 번에 실행합니다. */
-        void dispatchPendingBeginPlay();
+        bool hasBegunPlay() const { return _beginPlayQueue.hasBegunPlay(); }
+        /** @brief 플레이 중에 붙은 컴포넌트를 시작 대기열에 넣습니다(`GameObject::attachCreatedComponent`). */
+        void queueBeginPlay( ComponentHandle handle ) { _beginPlayQueue.push( handle ); }
+        /** @brief 시작 대기열의 컴포넌트에 onBeginPlay 를 부릅니다(`ComponentBeginPlayQueue::dispatch`). */
+        void dispatchPendingBeginPlay() { _beginPlayQueue.dispatch( *this ); }
 
         /** @brief GameObject 를 지연 삭제 큐에 넣습니다(`GameObjectManager::destroyGameObject`). */
         void destroyGameObject( GameObject* pObj );
@@ -384,12 +421,9 @@ namespace sw
 
         mutable shared_mutex _mutex;
 
-        uint8                                         _bProcessingDestruction : 1;      ///< 지연 파괴를 처리하는 중이다. 소멸자에서 다시 들어오면 단언한다
-        vector<GameObject*>                           _listPlayIteration;               ///< beginPlay 와 endPlay 가 잠금 없이 순회할 오브젝트 목록이다(할당 재사용)
-        atomic<bool>                                  _bHasBegunPlay;                   ///< 플레이 중(`hasBegunPlay`)
-        mutex _beginPlayMutex                         SW_ACQUIRED_AFTER( _mutex );      ///< 시작 대기열을 보호한다(비동기 씬 로드는 워커에서 컴포넌트를 붙인다)
-        vector<ComponentHandle> _listPendingBeginPlay SW_GUARDED_BY( _beginPlayMutex ); ///< 플레이 중에 붙어 onBeginPlay 를 기다리는 컴포넌트
-        vector<ComponentHandle>                       _listProcessingBeginPlay;         ///< 처리 중인 시작 대기열이다(할당 재사용)
-        atomic<uint64>                                _structureGeneration;             ///< 구조 세대(`getStructureGeneration`)
+        uint8                   _bProcessingDestruction : 1; ///< 지연 파괴를 처리하는 중이다. 소멸자에서 다시 들어오면 단언한다
+        vector<GameObject*>     _listPlayIteration;          ///< beginPlay 와 endPlay 가 잠금 없이 순회할 오브젝트 목록이다(할당 재사용)
+        ComponentBeginPlayQueue _beginPlayQueue;
+        atomic<uint64>          _structureGeneration; ///< 구조 세대(`getStructureGeneration`)
     };
 } // namespace sw
