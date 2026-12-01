@@ -96,7 +96,10 @@ Checks: >
   -misc-no-recursion,
   -modernize-return-braced-init-list,
   -modernize-raw-string-literal,
-  -modernize-concat-nested-namespaces
+  -modernize-concat-nested-namespaces,
+  -readability-implicit-bool-conversion,
+  -readability-static-accessed-through-instance,
+  -misc-misplaced-const
 
 # 2026-11-12 검사 확대. cppcoreguidelines · modernize · readability · misc · concurrency · portability 는 군째로 켜고,
 # cert · google · hicpp 는 **별칭이 아닌 것만** 이름으로 켠다(나머지는 위 군의 별칭이라 같은 진단을 두 번 돈다 — 예:
@@ -154,6 +157,16 @@ Checks: >
 # -misc-no-recursion                                27  (취향) 트리 · 그래프 순회는 재귀가 맞다.
 # -modernize-return-braced-init-list · raw-string-literal · concat-nested-namespaces  25+24+12
 #                                                       (취향) 문체 제안이다.
+#
+# 정책 검사 넷(2026-12-01, 건수는 Saved/TidyCache 전체에서 파일 · 줄 중복을 뺀 값):
+# -readability-implicit-bool-conversion           1728  (규약) 깃발은 `uint8 _bX : 1` 이라 읽고 쓸 때마다 uint8 ↔ bool 변환이다(CppStyle "Booleans" · "Bit packing").
+#                                                       SDK 의 BOOL · GLboolean · WGPUBool 도 같다. 고침은 static_cast · `!= 0` 을 흩뿌린다.
+# -readability-static-accessed-through-instance   2934  (규약) `buf.data(), buf.capacity()` 가 fixed_string 을 쓰는 꼴이다(정적 capacity, 호출 518 곳).
+#                                                       고침이 형식 이름을 박아 넣어 버퍼 형식을 바꾸면 깨지고, std 형식과 같은 멤버 호출 꼴도 잃는다.
+# -misc-misplaced-const                            768  (규약) `const VkDevice device` · `const HWND hWnd` 는 핸들 자체를 const 로 둔 것이다(CppStyle "`const` wherever free").
+#                                                       가리키는 쪽 const 로 읽힐 수 있다는 경고라 고칠 것이 없다.
+# google-default-arguments 는 켜 둔다(554, 거의 RHI 명령 인터페이스). 가상 함수의 기본 인자는 정적 형식으로 묶여 재정의 쪽 값이 무시되는
+# 결함이고, 저장소 규칙과 부딪히지 않는다. 자동 고침이 없어 STL 구성을 깨는 수정도 내지 않는다. 정리는 결함 검사 줄에서 한다.
 #
 # 켜 두고 남은 경고는 묶음 검증을 막지 않는다 — 바뀐 파일 실행(`--changed`)이 손대는 사람에게 보여 주고 그때 고친다.
 # 오류로 올리는 검사(WarningsAsErrors)는 전체 TU 에서 0 건인 결함 검사만 둔다 — 남은 것이 있는 검사를 올리면 그 파일을 건드린 묶음이 남의 빚으로 진다.
