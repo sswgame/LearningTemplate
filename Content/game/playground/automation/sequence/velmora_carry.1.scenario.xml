@@ -10,16 +10,16 @@
 	<Launch variable="gv_firstMinigame" value="velmora"/>
 	<WaitUntil watch="Adventure.Region" is="hearth" timeoutFrames="120"/>
 	<Expect watch="Mods.ActiveCount" equals="0"/>
-	<ActionAxis name="Move" x="1" seconds="3.3333"/>
+	<ActionAxis name="Move" x="1" holdSeconds="3.3333"/>
 	<WaitUntil watch="Adventure.PlayerX" near="20" tolerance="0.05" timeoutSeconds="4.5"/> <!-- 누른 이동이 끝나 그 자리에 섰다 -->
-	<ActionAxis name="Move" y="1" seconds="0.6667"/>
+	<ActionAxis name="Move" y="1" holdSeconds="0.6667"/>
 	<WaitUntil watch="Adventure.PlayerZ" near="4" tolerance="0.05" timeoutSeconds="1.5"/> <!-- 누른 이동이 끝나 그 자리에 섰다 -->
 	<Action name="Velmora.Use"/>
 	<WaitUntil watch="Session.Flag" key="velmora.beacon.fernwood" atLeast="1" timeoutFrames="10"/> <!-- 봉화가 켜졌다 -->
 	<ExpectLog id="Adventure.BeaconLit" count="1"/>
-	<ActionAxis name="Move" y="-1" seconds="0.6667"/>
+	<ActionAxis name="Move" y="-1" holdSeconds="0.6667"/>
 	<WaitUntil watch="Adventure.PlayerZ" near="0" tolerance="0.05" timeoutSeconds="1.5"/> <!-- 누른 이동이 끝나 그 자리에 섰다 -->
-	<ActionAxis name="Move" x="1" seconds="1.75"/>
+	<ActionAxis name="Move" x="1" holdSeconds="1.75"/>
 	<WaitUntil watch="Adventure.PlayerX" near="30.5" tolerance="0.05" timeoutSeconds="3"/> <!-- 누른 이동이 끝나 그 자리에 섰다 -->
 	<Expect watch="Velmora.Phase" is="Hall"/>
 	<Expect watch="Adventure.PlayerX" near="30.5" tolerance="0.2"/>

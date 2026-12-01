@@ -55,18 +55,18 @@ namespace sw
             }
 
             /** @brief 프레임과 초를 함께 적었으면 두 속성 이름이 대상인 오류입니다. */
-            [[nodiscard]] static expected<void> validateDurationChoice( uint32 frames, float32 seconds, const utf8* pFramesName, const utf8* pSecondsName )
+            [[nodiscard]] static expected<void> validateDurationChoice( uint32 frames, Duration gameTime, const utf8* pFramesName, const utf8* pSecondsName )
             {
-                if ( frames == kAutomationNoFrames || seconds == kAutomationNoSeconds )
+                if ( frames == kAutomationNoFrames || gameTime == kAutomationNoDuration )
                     return {};
                 return unexpected( Error{ ErrorKind::InvalidArgument, "give the frames or the seconds, not both", pFramesName }.appendDetail( " / " ).appendDetail( pSecondsName ) );
             }
 
             /** @brief 길이를 프레임으로 냅니다 — 적은 쪽(초는 시나리오 고정 프레임 시간으로 바꾼다), 둘 다 없으면 @p defaultFrames 입니다. */
-            static uint32 resolveDuration( const IAutomationStepContext& runner, uint32 frames, float32 seconds, uint32 defaultFrames )
+            static uint32 resolveDuration( const IAutomationStepContext& runner, uint32 frames, Duration gameTime, uint32 defaultFrames )
             {
-                if ( seconds != kAutomationNoSeconds )
-                    return runner.convertToFrames( Duration::fromSeconds( seconds ) );
+                if ( gameTime != kAutomationNoDuration )
+                    return runner.convertToFrames( gameTime );
                 return frames != kAutomationNoFrames ? frames : defaultFrames;
             }
 
@@ -75,7 +75,7 @@ namespace sw
                 AutomationActionParams params;
                 return step.readProperties( params )
                     .and_then( [&]()
-                { return validateDurationChoice( params._hold, params._seconds, "hold", "seconds" ); } )
+                { return validateDurationChoice( params._hold, params._holdSeconds, "hold", "holdSeconds" ); } )
                     .and_then( [&]()
                 { return validateDurationChoice( params._interval, params._intervalSeconds, "interval", "intervalSeconds" ); } );
             }
@@ -84,7 +84,7 @@ namespace sw
             {
                 AutomationActionAxisParams params;
                 return step.readProperties( params ).and_then( [&]()
-                { return validateDurationChoice( params._frames, params._seconds, "frames", "seconds" ); } );
+                { return validateDurationChoice( params._frames, params._holdSeconds, "frames", "holdSeconds" ); } );
             }
 
             /**
@@ -134,7 +134,7 @@ namespace sw
                 if ( binding.has_value() == false )
                     return unexpected( binding.error() );
                 const ActionBinding* pBinding       = *binding;
-                const uint32         holdFrames     = resolveDuration( runner, params._hold, params._seconds, kDefaultHoldFrames );
+                const uint32         holdFrames     = resolveDuration( runner, params._hold, params._holdSeconds, kDefaultHoldFrames );
                 const uint32         intervalFrames = resolveDuration( runner, params._interval, params._intervalSeconds, holdFrames + 1 ); // 적지 않으면 떼고 한 프레임 뒤 다시 누른다
                 if ( params._count > 1 && intervalFrames <= holdFrames )
                 {
@@ -190,7 +190,7 @@ namespace sw
                 const ActionBinding* pBinding = *binding;
                 const float32        valueX   = params._x;
                 const float32        valueY   = params._y;
-                const uint32         frames   = resolveDuration( runner, params._frames, params._seconds, kDefaultHoldFrames );
+                const uint32         frames   = resolveDuration( runner, params._frames, params._holdSeconds, kDefaultHoldFrames );
                 VirtualInputScript&  script   = runner.getInputScript();
                 const uint32         first    = step._frameIndex;
                 bool                 bOk      = true;

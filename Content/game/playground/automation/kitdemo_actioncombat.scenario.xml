@@ -25,7 +25,7 @@
 	<Action name="KitDemo.Attack"/>
 	<WaitUntil watch="ActionCombat.Alive" equals="1" timeoutFrames="60"/>
 	<!-- 왼쪽으로 0.1 초(0.4 m) 걸어 돌아서고 왼쪽 졸개를 두 번 친다 -->
-	<ActionAxis name="Move" x="-1" seconds="0.1"/>
+	<ActionAxis name="Move" x="-1" holdSeconds="0.1"/>
 	<AdvanceSimulation frames="24"/> <!-- 이동 축은 기다리지 않는다 — 앞 공격에서 쿨다운(0.28 초)이 지나야 다음 공격이 든다(0.2 초면 첫 공격이 먹혔다) -->
 	<Expect watch="ActionCombat.PlayerX" near="-0.4" tolerance="0.1"/>
 	<Action name="KitDemo.Attack"/>
@@ -38,7 +38,7 @@
 	<WaitUntil watch="ActionCombat.Phase" is="Boss" timeoutFrames="120"/>
 	<Expect watch="ActionCombat.Alive" equals="1"/>
 	<!-- 오른쪽으로 돌아서 보스를 네 번 친다 -->
-	<ActionAxis name="Move" x="1" seconds="0.1"/>
+	<ActionAxis name="Move" x="1" holdSeconds="0.1"/>
 	<AdvanceSimulation frames="12"/> <!-- 돌아서는 0.2 초 -->
 	<Action name="KitDemo.Attack"/>
 	<AdvanceSimulation frames="24"/>

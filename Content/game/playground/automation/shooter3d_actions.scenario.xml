@@ -15,7 +15,7 @@
 	<Action name="Jump"/>
 	<WaitUntil watch="Object.Y" target="Player" atLeast="1.9" timeoutSeconds="0.1"/>
 	<AdvanceSimulation frames="6"/> <!-- 뜬 뒤 0.1 초에 달리기 시작 — 시간이 내용 -->
-	<ActionAxis name="Move" y="1" seconds="0.5"/>
+	<ActionAxis name="Move" y="1" holdSeconds="0.5"/>
 	<WaitUntil watch="Object.Z" target="Player" atLeast="-14.5" timeoutSeconds="0.4"/>
 	<!-- 내려앉을 때까지 기다린다(1 초 안). -->
 	<WaitUntil watch="Object.Y" target="Player" atMost="1.70" timeoutSeconds="1"/>

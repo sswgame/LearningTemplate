@@ -23,7 +23,7 @@
 	<Expect watch="Session.Money" equals="50"/>
 	<Expect watch="Adventure.Hearts" equals="4"/>
 	<!-- 서쪽 확장 지역으로 — 들어서면 확장 퀘스트를 받고 보스가 나온다 -->
-	<ActionAxis name="Move" x="-1" seconds="7"/>
+	<ActionAxis name="Move" x="-1" holdSeconds="7"/>
 	<WaitUntil watch="Adventure.PlayerX" near="-11.5" tolerance="0.05" timeoutSeconds="8"/> <!-- 누른 이동이 끝나 그 자리에 섰다 -->
 	<Expect watch="Adventure.Region" is="tidecaves"/>
 	<Expect watch="Adventure.PlayerX" near="-11.5" tolerance="0.25"/>

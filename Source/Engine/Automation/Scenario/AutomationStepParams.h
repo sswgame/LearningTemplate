@@ -5,6 +5,7 @@
  */
 #pragma once
 #include "Core/Container/string.h"
+#include "Core/Foundation/Duration.h"
 #include "Core/Foundation/Macros.h"
 #include "Core/Foundation/TypeAliases.h"
 
@@ -228,8 +229,8 @@ namespace sw
         AutomationActionDevice _device{ AutomationActionDevice::Any };
     };
 
-    /** @brief 초 칸의 "적지 않음" 입니다 — `PROPERTY( Min = 0 )` 는 적힌 값만 보므로 음수 초기값이 곧 적지 않음입니다. */
-    inline constexpr float32 kAutomationNoSeconds = -1.0f;
+    /** @brief 길이 칸의 "적지 않음" 입니다. `PROPERTY( Min = 0 )` 는 적힌 값만 보므로 음수 초기값이 곧 적지 않음입니다. */
+    inline constexpr Duration kAutomationNoDuration = Duration::fromSeconds( -1 );
     /** @brief 프레임 칸의 "적지 않음" 입니다. */
     inline constexpr uint32 kAutomationNoFrames = 0xFFFFFFFFu;
 
@@ -244,13 +245,13 @@ namespace sw
         PROPERTY()
         uint32 _hold{ kAutomationNoFrames };
         PROPERTY( Min = 0 )
-        float32 _seconds{ kAutomationNoSeconds };
+        Duration _holdSeconds{ kAutomationNoDuration };
         PROPERTY()
         uint32 _count{ 1 };
         PROPERTY()
         uint32 _interval{ kAutomationNoFrames };
         PROPERTY( Min = 0 )
-        float32 _intervalSeconds{ kAutomationNoSeconds };
+        Duration _intervalSeconds{ kAutomationNoDuration };
         PROPERTY()
         AutomationActionDevice _device{ AutomationActionDevice::Any };
     };
@@ -270,7 +271,7 @@ namespace sw
         PROPERTY()
         uint32 _frames{ kAutomationNoFrames };
         PROPERTY( Min = 0 )
-        float32 _seconds{ kAutomationNoSeconds };
+        Duration _holdSeconds{ kAutomationNoDuration };
         PROPERTY()
         AutomationActionDevice _device{ AutomationActionDevice::Any };
     };

@@ -18,14 +18,14 @@
 	<Expect watch="Adventure.Health" equals="12"/>
 	<Expect watch="Session.Money" equals="0"/>
 	<!-- 동쪽 고사리숲으로 — 진입이 퀘스트 첫 단계(Enter fernwood)를 센다 -->
-	<ActionAxis name="Move" x="1" seconds="2"/>
+	<ActionAxis name="Move" x="1" holdSeconds="2"/>
 	<WaitUntil watch="Adventure.PlayerX" near="12" tolerance="0.05" timeoutSeconds="3"/> <!-- 누른 이동이 끝나 그 자리에 섰다 -->
 	<Expect watch="Adventure.Region" is="fernwood"/>
 	<Expect watch="Adventure.PlayerX" near="12" tolerance="0.2"/>
 	<!-- 봉화(20,4)에서 불을 켠다 -->
-	<ActionAxis name="Move" x="1" seconds="1.3333"/>
+	<ActionAxis name="Move" x="1" holdSeconds="1.3333"/>
 	<WaitUntil watch="Adventure.PlayerX" near="20" tolerance="0.05" timeoutSeconds="2.5"/> <!-- 누른 이동이 끝나 그 자리에 섰다 -->
-	<ActionAxis name="Move" y="1" seconds="0.6667"/>
+	<ActionAxis name="Move" y="1" holdSeconds="0.6667"/>
 	<WaitUntil watch="Adventure.PlayerZ" near="4" tolerance="0.05" timeoutSeconds="1.5"/> <!-- 누른 이동이 끝나 그 자리에 섰다 -->
 	<Expect watch="Adventure.PlayerX" near="20" tolerance="0.2"/>
 	<Expect watch="Adventure.PlayerZ" near="4" tolerance="0.2"/>
@@ -33,7 +33,7 @@
 	<WaitUntil watch="Session.Flag" key="velmora.beacon.fernwood" atLeast="1" timeoutFrames="10"/> <!-- 봉화가 켜졌다 -->
 	<ExpectLog id="Adventure.BeaconLit" count="1"/>
 	<!-- 야영지(20,-4)에서 쉰다 — 일어설 지역이 고사리숲이 되고 자동 저장 체크포인트가 된다 -->
-	<ActionAxis name="Move" y="-1" seconds="1.3333"/>
+	<ActionAxis name="Move" y="-1" holdSeconds="1.3333"/>
 	<WaitUntil watch="Adventure.PlayerZ" near="-4" tolerance="0.05" timeoutSeconds="2.5"/> <!-- 누른 이동이 끝나 그 자리에 섰다 -->
 	<Expect watch="Adventure.PlayerZ" near="-4" tolerance="0.2"/>
 	<Action name="Velmora.Use"/>
@@ -42,9 +42,9 @@
 	<Expect watch="Adventure.Respawn" is="fernwood"/>
 	<WaitUntil watch="Autosave.LastCheckpoint" is="fernwood_camp" timeoutFrames="30"/>
 	<!-- 재의 요새로 — 들어서면 게이트가 닫히고 홀이 열린다 -->
-	<ActionAxis name="Move" y="1" seconds="0.6667"/>
+	<ActionAxis name="Move" y="1" holdSeconds="0.6667"/>
 	<WaitUntil watch="Adventure.PlayerZ" near="0" tolerance="0.05" timeoutSeconds="1.5"/> <!-- 누른 이동이 끝나 그 자리에 섰다 -->
-	<ActionAxis name="Move" x="1" seconds="1.75"/>
+	<ActionAxis name="Move" x="1" holdSeconds="1.75"/>
 	<WaitUntil watch="Adventure.PlayerX" near="30.5" tolerance="0.05" timeoutSeconds="3"/> <!-- 누른 이동이 끝나 그 자리에 섰다 -->
 	<Expect watch="Adventure.Region" is="cinderhold"/>
 	<Expect watch="Velmora.Phase" is="Hall"/>
@@ -76,7 +76,7 @@
 	<!-- 저장하고 서쪽으로 걸은 뒤 불러온다 — 자리 · 진행 · 지갑 · 몸 · 일어설 지역이 저장한 때로 돌아온다 -->
 	<DevCommand line="game.save velmora/vale"/>
 	<WaitUntil watch="Save.Written" atLeast="1" timeoutWallSeconds="10"/>
-	<ActionAxis name="Move" x="-1" seconds="1"/>
+	<ActionAxis name="Move" x="-1" holdSeconds="1"/>
 	<WaitUntil watch="Adventure.PlayerX" near="24.5" tolerance="0.05" timeoutSeconds="2"/> <!-- 누른 이동이 끝나 그 자리에 섰다 -->
 	<Expect watch="Adventure.Region" is="fernwood"/>
 	<DevCommand line="game.load velmora/vale"/>

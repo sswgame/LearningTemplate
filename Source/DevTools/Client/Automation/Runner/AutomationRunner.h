@@ -48,14 +48,14 @@ namespace sw
         string                          _currentStepKind;       ///< 마지막으로 시작한 실행 단계(입력 단계는 제외)
         string                          _clockHolderName;       ///< 시계를 붙잡은 조건의 이름(로그)
         string                          _waitingFor;            ///< 지금 붙잡은 단계가 기다리는 것(`holdUntilReady` 의 까닭). 놓이면 비운다
-        float64                         _exitDeadlineSeconds;   ///< `ExpectExitWithin` 이 정한 벽시계 시한입니다(단조 시계 초). 0 이면 기다리지 않습니다.
+        optional<MonotonicNanoseconds>  _exitDeadline;          ///< `ExpectExitWithin` 이 정한 벽시계 시한(단조 시각)입니다. 비어 있으면 기다리지 않습니다.
         int32                           _expectedExitCode;      ///< `ExpectExitWithin exitCode` — 엔진이 끝낼 때 요청했어야 할 종료 코드입니다(`QuitRequestSubsystem`, 창 닫기는 0)
-        float64                         _wallStartSeconds;      ///< 시나리오를 읽기 시작한 단조 시계 초(벽시계 감시의 기준)
+        MonotonicNanoseconds            _wallStart;             ///< 시나리오를 읽기 시작한 단조 시각(벽시계 감시의 기준)
         const BusyTimeAccumulator*      _pCompileBusy;          ///< 셰이더 공급자의 바쁜 시간(`ShaderCacheSubsystem::getCompileBusyTimeAccumulator`: 셰이더 로드 · PSO 생성). 그 시간은 벽시계 시한에 세지 않는다. 셰이더 캐시가 없는 호스트는 nullptr
         Duration                        _compileBusyAtStart;    ///< 시작 때 `_pCompileBusy` 의 값
-        float64                         _wallEndSeconds;        ///< 끝맺은 단조 시계 초(끝나기 전에는 0)
-        float64                         _lastFrameEndSeconds;   ///< 앞 프레임의 `onFrameEnd` 가 닿은 단조 시계 초(프레임 시간을 더하는 기준 — 처음엔 `_wallStartSeconds`)
-        float64                         _clockHoldStartSeconds; ///< 시계 잡기가 시작된 컴파일을 뺀 시계 초(`readNowSecondsWithoutCompile`)
+        optional<MonotonicNanoseconds>  _wallEnd;               ///< 끝맺은 단조 시각(끝나기 전에는 비어 있다)
+        MonotonicNanoseconds            _lastFrameEnd;          ///< 앞 프레임의 `onFrameEnd` 가 닿은 단조 시각(프레임 시간을 더하는 기준, 처음엔 `_wallStart`)
+        MonotonicNanoseconds            _clockHoldStart;        ///< 시계 잡기가 시작된 컴파일을 뺀 시각(`readNowWithoutCompile`)
         size_t                          _nextStepIndex;         ///< 다음에 돌 단계의 순번
         uint32                          _frameIndex;            ///< 지금 시나리오 프레임(시작 전이면 0) — 단계 시점과 시한(`timeoutFrames`)의 축. 단계가 시계를 붙잡는 동안은 서 있다
         uint32                          _currentStepNumber;     ///< `_currentStepKind` 의 파일 순번
@@ -78,11 +78,11 @@ namespace sw
         unique_ptr<IAutomationStepState> _pHeldStepState;       ///< 붙잡은 단계가 맡긴 상태(`setHeldStepState`). 그 단계가 놓이면 지운다
         const AutomationStep*            _pHeldStateStep;       ///< `_pHeldStepState` 를 맡긴 단계(없으면 nullptr)
         uint32                           _holdFrameCount;       ///< 지금 단계(`<WaitUntil>` · 마크를 기다리는 에디터 입력)가 시나리오 시계를 붙잡은 프레임(그동안 `_frameIndex` 는 그대로다)
-        float64                          _holdStartSeconds;     ///< 지금 단계가 붙잡기 시작한 컴파일을 뺀 시계 초(`readNowSecondsWithoutCompile`, `<WaitUntil timeoutWallSeconds>` 의 시한 기준)
+        MonotonicNanoseconds             _holdStart;            ///< 지금 단계가 붙잡기 시작한 컴파일을 뺀 시각(`readNowWithoutCompile`, `<WaitUntil timeoutWallSeconds>` 의 시한 기준)
         AutomationWallStallClock         _wallStallClock;       ///< `<WaitUntil timeoutWallSeconds>` 가 기다리는 벽시계 감시 값의 활동 수가 그대로인 초(`Config/Dev/DevConfig.json:_scenarioRun` 의 `_stallWallSeconds` 와 견준다)
         uint32                           _clockHoldFrameCount;  ///< 시계 잡기 조건이 이어서 붙잡은 프레임
         uint32                           _seenFrameCount;       ///< `onFrameEnd` 가 불린 횟수(붙잡힌 프레임도 센다 — 크래시 자리를 갱신하는 박자)
-        float64                          _waitReportedSeconds;  ///< 지금 대기를 마지막으로 로그에 찍은 단조 시계 초(아직 찍지 않았으면 0 — `reportOngoingWait`)
+        optional<MonotonicNanoseconds>   _waitReported;         ///< 지금 대기를 마지막으로 로그에 찍은 시각(아직 찍지 않았으면 비어 있다, `reportOngoingWait`)
         string                           _drawnProbeValue;      ///< 그려 보기 전 감시 값의 글(`startDrawnProbe`)
         uint32                           _drawnProbeHeldFrames; ///< 그려 보기 전까지 붙잡은 프레임 수(실패 줄에 적는다)
         /** @brief `_stableHoldFrame` 의 "아직 서지 않았다" 입니다. */
@@ -400,10 +400,10 @@ namespace sw
          *          이 감시는 프레임이 도는 동안만 본다 — 프레임 자체가 멈춘 행은 행 감시 스레드(`AutomationHangWatchdog`)가 상한 + 유예 뒤에 잡는다.
          */
         void finishIfWallClockExceeded();
-        /** @brief 시작부터 지난 벽시계 초에서 셰이더 컴파일로 바빴던 초를 뺀 값입니다 — 벽시계 감시가 재는 시간(행 감시 스레드도 같은 규칙). */
-        [[nodiscard]] float64 readElapsedSecondsWithoutCompile() const;
-        /** @brief 단조 시계 초에서 프로세스 동안 컴파일로 바빴던 초를 뺀 시계입니다 — 붙잡기 시한(`WaitUntil timeoutWallSeconds` · 시계 잡기)과 대기 보고가 읽는다(차이만 쓴다). */
-        [[nodiscard]] float64 readNowSecondsWithoutCompile() const;
+        /** @brief 시작부터 지난 벽시계 시간에서 셰이더 컴파일로 바빴던 시간을 뺀 값입니다. 벽시계 감시가 재는 시간이다(행 감시 스레드도 같은 규칙). */
+        [[nodiscard]] Duration readElapsedWithoutCompile() const;
+        /** @brief 단조 시각에서 프로세스 동안 컴파일로 바빴던 시간을 뺀 시각입니다. 붙잡기 시한(`WaitUntil timeoutWallSeconds` · 시계 잡기)과 대기 보고가 읽는다(차이만 쓴다). */
+        [[nodiscard]] MonotonicNanoseconds readNowWithoutCompile() const;
         /** @brief 지금 자리 한 줄(`시나리오 · 백엔드 · step N 단계 · f프레임` — 창 제목과 같은 글)입니다. */
         string describeRunPosition() const;
         /** @brief 크래시 보고에 싣는 자리(`Scenario` 키 — 시나리오 · 백엔드 · 단계 · 프레임)를 갱신합니다. 크래시 · 행 뒤 덤프가 어느 시나리오의 어느 단계였는지 알려 준다. */

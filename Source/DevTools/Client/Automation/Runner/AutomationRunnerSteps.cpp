@@ -8,7 +8,7 @@
 #include "Core/String/StringUtil.h"
 #include "Core/String/fixed_string.h"
 #include "Core/String/formatString.h"
-#include "Core/Time/MonotonicClock.h"
+#include "Core/Time/IClock.h"
 #include "Core/Time/WallClock.h"
 
 #include "DevTools/Client/Automation/Runner/AutomationExitCode.h"
@@ -537,7 +537,7 @@ namespace sw
             string         error;
             const Duration within = bClose ? step.readValidatedProperties<AutomationCloseWindowParams>()._withinSeconds : step.readValidatedProperties<AutomationExpectExitWithinParams>()._withinSeconds;
             // 종료 시한도 멈춘 루프를 잡는 그물이다(통과는 창이 닫힌 사건) — 다른 벽시계 시한처럼 기계 배율로 늘린다.
-            runner._run._exitDeadlineSeconds = MonotonicClock::nowSeconds() + AutomationRunner::scaleWall( within ).toSeconds();
+            runner._run._exitDeadline = SystemMonotonicClock::get().now() + AutomationRunner::scaleWall( within );
             if ( bClose == false )
             {
                 runner._run._expectedExitCode = step.readValidatedProperties<AutomationExpectExitWithinParams>()._exitCode;

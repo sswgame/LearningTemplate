@@ -19,7 +19,7 @@
 	<WaitUntil watch="AsymmetricHorror.GatesPowered" equals="1" timeoutSeconds="14"/>
 	<Expect watch="AsymmetricHorror.Generators" equals="2"/>
 	<!-- 탈출구로 가서 연다(봇이 먼저 열고 있으면 봇이 연다) -->
-	<ActionAxis name="Move" x="-1" seconds="1.25"/>
+	<ActionAxis name="Move" x="-1" holdSeconds="1.25"/>
 	<WaitUntil watch="AsymmetricHorror.PlayerX" near="-21" tolerance="0.1" timeoutSeconds="3"/>
 	<AdvanceSimulation frames="6"/> <!-- 축이 놓인 뒤에 누른다(걸음이 하던 일을 그만두게 한다 — 프레임 경계) -->
 	<Action name="AsymmetricHorror.Use"/>

@@ -57,20 +57,22 @@ namespace
  */
 SW_TEST_CASE( AutomationReadinessTest, WallStallClockFollowsWatchActivity )
 {
-    static constexpr const utf8*          kPackaging        = "Editor.PackagingState";
-    static constexpr const utf8*          kAssets           = "Assets.Pending";
-    static constexpr float64              kStallWallSeconds = 60.0;
+    static constexpr const utf8*          kPackaging = "Editor.PackagingState";
+    static constexpr const utf8*          kAssets    = "Assets.Pending";
+    static constexpr Duration             kStallWall = Duration::fromSeconds( 60 );
     const AutomationWatchRegistration     registration{ kPackaging, "test", nullptr, nullptr, false, false, true, nullptr, &readTestActivity, false, AutomationReadSource::Simulation };
     AutomationWallStallClock              clock;
     const AutomationWatchActivityFunction pActivity = registration._pActivityFunction;
-    g_testActivity                                  = 10;
-    SW_EXPECT_NEAR( 0.0, clock.advance( kPackaging, pActivity( nullptr ), 100.0 ), 1.0e-9 );
-    SW_EXPECT_NEAR( 30.0, clock.advance( kPackaging, pActivity( nullptr ), 130.0 ), 1.0e-9 );
-    SW_EXPECT_TRUE( clock.advance( kPackaging, pActivity( nullptr ), 160.0 ) >= kStallWallSeconds ); // 출력 줄이 60 초 동안 그대로 — 정지
+    const auto                            at        = []( int64 seconds )
+    { return MonotonicNanoseconds{} + Duration::fromSeconds( seconds ); };
+    g_testActivity = 10;
+    SW_EXPECT_TRUE( clock.advance( kPackaging, pActivity( nullptr ), at( 100 ) ) == Duration::zero() );
+    SW_EXPECT_TRUE( clock.advance( kPackaging, pActivity( nullptr ), at( 130 ) ) == Duration::fromSeconds( 30 ) );
+    SW_EXPECT_TRUE( clock.advance( kPackaging, pActivity( nullptr ), at( 160 ) ) >= kStallWall ); // 출력 줄이 60 초 동안 그대로 — 정지
     g_testActivity = 11;
-    SW_EXPECT_NEAR( 0.0, clock.advance( kPackaging, pActivity( nullptr ), 161.0 ), 1.0e-9 ); // 나아갔다 — 정지 아님
-    SW_EXPECT_TRUE( clock.advance( kPackaging, pActivity( nullptr ), 200.0 ) < kStallWallSeconds );
-    SW_EXPECT_NEAR( 0.0, clock.advance( kAssets, pActivity( nullptr ), 210.0 ), 1.0e-9 ); // 다른 감시 값을 기다린다
-    SW_EXPECT_NEAR( 0.0, clock.advance( nullptr, 0, 300.0 ), 1.0e-9 );                    // 기다릴 것이 없다
-    SW_EXPECT_NEAR( 0.0, clock.advance( kAssets, pActivity( nullptr ), 400.0 ), 1.0e-9 ); // 되돌린 뒤 처음 본 것은 0 부터
+    SW_EXPECT_TRUE( clock.advance( kPackaging, pActivity( nullptr ), at( 161 ) ) == Duration::zero() ); // 나아갔다 — 정지 아님
+    SW_EXPECT_TRUE( clock.advance( kPackaging, pActivity( nullptr ), at( 200 ) ) < kStallWall );
+    SW_EXPECT_TRUE( clock.advance( kAssets, pActivity( nullptr ), at( 210 ) ) == Duration::zero() ); // 다른 감시 값을 기다린다
+    SW_EXPECT_TRUE( clock.advance( nullptr, 0, at( 300 ) ) == Duration::zero() );                    // 기다릴 것이 없다
+    SW_EXPECT_TRUE( clock.advance( kAssets, pActivity( nullptr ), at( 400 ) ) == Duration::zero() ); // 되돌린 뒤 처음 본 것은 0 부터
 }

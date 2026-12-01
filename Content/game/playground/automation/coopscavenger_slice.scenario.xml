@@ -29,10 +29,10 @@
 	<WaitUntil watch="Scavenger.Phase" is="Landed" timeoutFrames="10"/>
 	<Expect watch="Scavenger.GroundScrap" atLeast="1"/>
 	<Expect watch="Scavenger.PlayerInShip" equals="1"/>
-	<ActionAxis name="Move" x="1" seconds="0.05"/>
+	<ActionAxis name="Move" x="1" holdSeconds="0.05"/>
 	<WaitUntil watch="Scavenger.PlayerInShip" equals="0" timeoutFrames="30"/>
 	<AdvanceSimulation frames="40"/> <!-- 걸음 하나(0.5 초)가 끝나야 다음 걸음이 든다(시간이 내용) -->
-	<ActionAxis name="Move" x="-1" seconds="0.05"/>
+	<ActionAxis name="Move" x="-1" holdSeconds="0.05"/>
 	<WaitUntil watch="Scavenger.PlayerInShip" equals="1" timeoutFrames="30"/>
 	<!-- 봇이 고철을 모두 싣는다 -->
 	<WaitUntil watch="Scavenger.GroundScrap" equals="0" timeoutSeconds="55"/>

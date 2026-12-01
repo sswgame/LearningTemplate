@@ -9,9 +9,9 @@
 #include "Core/Concurrency/atomic.h"
 #include "Core/Concurrency/thread.h"
 #include "Core/Container/string.h"
-#include "Core/Foundation/Duration.h"
 #include "Core/Foundation/Macros.h"
 #include "Core/Foundation/TypeAliases.h"
+#include "Core/Time/TimePoint.h"
 
 #include "DevTools/DevToolsAPI.h"
 
@@ -112,7 +112,7 @@ namespace sw
         /** @struct Settings @brief 감시 한 번의 조건입니다. */
         struct Settings
         {
-            float64                    _startSeconds{ 0.0 };      ///< 단조 시계 초 — 실행기가 시작한 때
+            MonotonicNanoseconds       _start{};                  ///< 실행기가 시작한 단조 시각(`SystemMonotonicClock`)
             const BusyTimeAccumulator* _pExcludedBusy{ nullptr }; ///< 이 시계가 바빴던 시간은 세지 않는다(셰이더 컴파일 — 실행기의 벽시계 감시와 같은 규칙). nullptr 이면 빼지 않는다
             Duration                   _excludedBusyAtStart{};    ///< 시작 때 `_pExcludedBusy` 의 값
             Duration                   _limit{};                  ///< 시나리오의 벽시계 상한
