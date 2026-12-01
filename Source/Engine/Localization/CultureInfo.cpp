@@ -406,7 +406,7 @@ namespace sw
 
     string CultureInfo::formatPercent( float64 ratio ) const
     {
-        const string number = formatDecimal( ratio * 100.0, 0, 0 );
+        const string number = formatDecimal( ratio * constant::ratio::kPercent<float64>, 0, 0 );
         string       text;
         for ( const utf8 character : _percentPattern )
         {

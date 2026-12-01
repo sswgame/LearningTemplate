@@ -1,6 +1,6 @@
 /**
  * @file Constants.h
- * @brief Core 의 컴파일 상수 한 곳입니다. 모든 상수는 `sw::constant::<분류>` 아래 둔다(버퍼 · 파일 · 시간 · 메모리 · 로그 · 네트워크 · 경로 · 무효 인덱스).
+ * @brief Core 의 컴파일 상수 한 곳입니다. 모든 상수는 `sw::constant::<분류>` 아래 둔다(버퍼 · 파일 · 시간 · 메모리 · 비율 · 로그 · 네트워크 · 경로 · 무효 인덱스).
  * @details 여러 파일이 같은 뜻으로 쓰는 값만 여기 둔다. 한 형식 · 한 시스템만 쓰는 값(파일 형식의 표 · 판 `FormatDesc`, 한 알고리즘의 허용 오차)은 그 자리에 둔다 —
  *          모으면 따로 바뀌어야 할 값이 한 값에 묶인다(형식 A 의 버전을 올리면 형식 B 도 올라간다).
  *          위층의 분류는 그 층의 한 파일에 같은 `sw::constant::<분류>` 로 둔다:
@@ -96,6 +96,16 @@ namespace sw::constant::memory
     /** @brief 작업 훔치기(work stealing) 덱의 기본 용량(1024)입니다. */
     inline constexpr size_t kDefaultDequeCapacity = 1024;
 } // namespace sw::constant::memory
+
+namespace sw::constant::ratio
+{
+    /** @brief 비율 1 의 백분율 값(100)입니다. 비율 ↔ 백분율 환산과 정수 백분율 곱셈(`x * percent / kPercent<int32>`)에 쓴다. 형식은 쓰는 자리의 산술 형식이다. */
+    template <typename T>
+    inline constexpr T kPercent = static_cast<T>( 100 );
+    /** @brief 비율 1 의 천분율 값(1000)입니다(`kPercent` 와 같이 쓴다). */
+    template <typename T>
+    inline constexpr T kPermille = static_cast<T>( 1000 );
+} // namespace sw::constant::ratio
 
 namespace sw::constant::log
 {

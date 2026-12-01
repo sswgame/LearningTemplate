@@ -124,7 +124,7 @@ namespace sw::editor
                     ImGui::TableNextColumn();
                     ImGui::Text( "%s", arrBytesBuf.c_str() );
                     ImGui::TableNextColumn();
-                    ImGui::Text( "%.1f%%", liveBytes == 0 ? 0.0 : static_cast<float64>( currentBytes ) * 100.0 / static_cast<float64>( liveBytes ) );
+                    ImGui::Text( "%.1f%%", liveBytes == 0 ? 0.0 : static_cast<float64>( currentBytes ) * constant::ratio::kPercent<float64> / static_cast<float64>( liveBytes ) );
                     ImGui::TableNextColumn();
                     ImGui::Text( "%u", static_cast<uint32>( stats._currentAllocationCount ) );
                     ImGui::TableNextColumn();
@@ -880,7 +880,7 @@ namespace sw::editor
                     ImGui::TextUnformatted( arrBytesBuf.c_str() );
                     ImGui::TableNextColumn();
                     ImGui::Text( "%.1f%%", summary._trackedBytes == 0 ? 0.0
-                                                                      : static_cast<float64>( stats._liveBytes ) * 100.0 / static_cast<float64>( summary._trackedBytes ) );
+                                                                      : static_cast<float64>( stats._liveBytes ) * constant::ratio::kPercent<float64> / static_cast<float64>( summary._trackedBytes ) );
                     ImGui::TableNextColumn();
                     ImGui::Text( "%u", stats._liveCount );
                     ImGui::TableNextColumn();

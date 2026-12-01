@@ -103,7 +103,7 @@ namespace sw
         const int32 core         = ( 2 * baseStat + MathUtil::clamp( iv, 0, kMaxIv ) + MathUtil::clamp( ev, 0, kMaxEvPerStat ) / 4 ) * clampedLevel / 100;
         if ( stat == MonsterStat::HP )
             return core + clampedLevel + 10;
-        return ( core + 5 ) * naturePercent / 100;
+        return ( core + 5 ) * naturePercent / constant::ratio::kPercent<int32>;
     }
 
     void MonsterInstance::recomputeStats( const MonsterCollectorCatalog& catalog, MonsterInstance& inoutMonster )

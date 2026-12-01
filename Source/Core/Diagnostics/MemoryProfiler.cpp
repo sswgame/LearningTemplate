@@ -606,7 +606,7 @@ namespace sw
                 SW_LOG_WARNING_ID( "MemoryProfiler.OverBudget", "[MemoryBudget] %# is over budget: %# KB live (peak %# KB) > %# KB budget", kArrMemoryTagName[tagIndex],
                                    liveBytes / 1024, summary._peakAllocatedBytes.load( std::memory_order_relaxed ) / 1024, budget / 1024 );
             }
-            else if ( bWasOver && liveBytes * 100 < budget * MemoryProfilerInternal::kBudgetRearmPercent )
+            else if ( bWasOver && liveBytes * constant::ratio::kPercent<uint64> < budget * MemoryProfilerInternal::kBudgetRearmPercent )
             {
                 summary._bOverBudget.store( false, std::memory_order_relaxed );
             }

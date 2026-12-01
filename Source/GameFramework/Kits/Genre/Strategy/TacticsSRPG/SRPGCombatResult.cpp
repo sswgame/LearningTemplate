@@ -185,28 +185,29 @@ namespace sw
         const SRPGTerrainDef* pTerrain = findTerrainAt( defenderCell );
         const int32           aptitude = computeAptitude( attacker, attackerCell );
 
+        using constant::ratio::kPercent; // 공식이 모두 정수 백분율이다
         const int32 stat        = attacker.computeStat( SRPGCombatInternal::findWeaponStat( pWeapon->_kind ) );
-        int32       attackPower = pWeapon->_power * ( 100 + stat ) / 100;
-        attackPower             = attackPower * aptitude / 100;
-        attackPower             = attackPower * attacker._morale / 100;
+        int32       attackPower = pWeapon->_power * ( kPercent<int32> + stat ) / kPercent<int32>;
+        attackPower             = attackPower * aptitude / kPercent<int32>;
+        attackPower             = attackPower * attacker._morale / kPercent<int32>;
         const int32 defensePower =
-            ( defender._pDef->_armor + defender.computeStat( SRPGPilotStat::Defense ) ) * ( 100 + ( pTerrain != nullptr ? pTerrain->_defenseBonus : 0 ) ) / 100;
-        const int32 damage = MathUtil::max( settings._minimumDamage, attackPower - defensePower ) * MathUtil::max( 0, damagePercent ) / 100;
+            ( defender._pDef->_armor + defender.computeStat( SRPGPilotStat::Defense ) ) * ( kPercent<int32> + ( pTerrain != nullptr ? pTerrain->_defenseBonus : 0 ) ) / kPercent<int32>;
+        const int32 damage = MathUtil::max( settings._minimumDamage, attackPower - defensePower ) * MathUtil::max( 0, damagePercent ) / kPercent<int32>;
 
         int32 hit = settings._baseHit + pWeapon->_hitBonus + attacker.computeStat( SRPGPilotStat::Reaction ) - defender.computeStat( SRPGPilotStat::Reaction ) +
                     ( static_cast<int32>( defender._pDef->_size ) - static_cast<int32>( attacker._pDef->_size ) ) * settings._sizeHitStep - ( pTerrain != nullptr ? pTerrain->_evasionBonus : 0 ) -
                     defender._pDef->_mobility - defender._dodge;
-        hit = hit * aptitude / 100;
+        hit = hit * aptitude / kPercent<int32>;
         const int32 crit =
             settings._baseCrit + pWeapon->_critBonus + MathUtil::max( 0, attacker.computeStat( SRPGPilotStat::Awaken ) - defender.computeStat( SRPGPilotStat::Awaken ) ) / 2;
 
         preview._attacker   = attackerIndex;
         preview._weapon     = weaponIndex;
         preview._defender   = defenderIndex;
-        preview._hit        = MathUtil::clamp( hit, 0, 100 );
-        preview._crit       = MathUtil::clamp( crit, 0, 100 );
+        preview._hit        = MathUtil::clamp( hit, 0, kPercent<int32> );
+        preview._crit       = MathUtil::clamp( crit, 0, kPercent<int32> );
         preview._damage     = damage;
-        preview._critDamage = damage * settings._critPercent / 100;
+        preview._critDamage = damage * settings._critPercent / kPercent<int32>;
         return preview;
     }
 

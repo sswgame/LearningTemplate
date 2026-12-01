@@ -143,9 +143,9 @@ namespace sw
             return 0.0f;
         const size_t total = _pGraph->getAreas().size() + _pCatalog->getPickups().size();
         if ( total == 0 )
-            return 100.0f;
+            return constant::ratio::kPercent<float32>;
         const size_t done = static_cast<size_t>( _pGraph->getVisitedCount() ) + _listPickup.size();
-        return 100.0f * static_cast<float32>( done ) / static_cast<float32>( total );
+        return constant::ratio::kPercent<float32> * static_cast<float32>( done ) / static_cast<float32>( total );
     }
 
     void MetroidvaniaMapState::fillSaveState( vector<hashed_string>& outListRegionMap, vector<hashed_string>& outListSite, vector<hashed_string>& outListPickup ) const

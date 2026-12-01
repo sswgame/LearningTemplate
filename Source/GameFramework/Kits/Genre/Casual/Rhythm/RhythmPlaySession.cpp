@@ -291,8 +291,8 @@ namespace sw
     float32 RhythmPlaySession::computeAccuracy() const
     {
         if ( _judgedCount == 0 )
-            return 100.0f;
-        return static_cast<float32>( _accuracyWeightSum / static_cast<float64>( _judgedCount ) * 100.0 );
+            return constant::ratio::kPercent<float32>;
+        return static_cast<float32>( _accuracyWeightSum / static_cast<float64>( _judgedCount ) * constant::ratio::kPercent<float64> );
     }
 
     hashed_string RhythmPlaySession::computeRank() const

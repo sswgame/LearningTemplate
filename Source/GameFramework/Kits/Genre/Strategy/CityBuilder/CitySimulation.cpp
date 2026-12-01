@@ -1075,7 +1075,7 @@ namespace sw
         {
             // 범람: 해마다 다르다(40 % ... 100 %). 범람원 농장의 다음 한 해 생산량을 정한다.
             _floodFertility = _random.nextRange( _settings._floodFertilityMin, _settings._floodFertilityMax );
-            _eventBuffer.push( CityEvent{ static_cast<int32>( _floodFertility * 100.0f ), nullopt, CityEvent::Kind::Flood } );
+            _eventBuffer.push( CityEvent{ static_cast<int32>( _floodFertility * constant::ratio::kPercent<float32> ), nullopt, CityEvent::Kind::Flood } );
         }
     }
 

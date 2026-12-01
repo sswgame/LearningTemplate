@@ -23,7 +23,7 @@ namespace sw
         {
             static int32 applyVariance( int32 value, int32 minPermille, int32 maxPermille, GameRandom& random )
             {
-                return static_cast<int32>( static_cast<int64>( value ) * random.nextInt( minPermille, maxPermille ) / 1000 );
+                return static_cast<int32>( static_cast<int64>( value ) * random.nextInt( minPermille, maxPermille ) / constant::ratio::kPermille<int64> );
             }
 
             static int32 applyReduction( int32 damage, float32 reduction )
@@ -382,7 +382,7 @@ namespace sw
             // 주문은 지능으로, 초식(비급)은 힘으로 위력이 커진다.
             const bool            bTechnique = pSpell->_manualID.empty() == false;
             const int32           scale      = bTechnique ? _pParty->computeAttack( memberIndex ) : member.getStat( JRPGStat::Intellect );
-            const int32           base       = pSpell->_power * ( 100 + scale ) / 100;
+            const int32           base       = pSpell->_power * ( constant::ratio::kPercent<int32> + scale ) / constant::ratio::kPercent<int32>;
             vector<hashed_string> listType;
             if ( pSpell->_damageType.empty() == false )
                 listType.push_back( pSpell->_damageType );
@@ -489,7 +489,7 @@ namespace sw
             const int32         power     = basePower * ( remaining + 1 ) / ( enemy._lockTotal + 1 );
             enemy._listLock.clear();
             pushEvent( JRPGBattleEvent::Kind::CastReleased, kJRPGEnemyTeam, enemyIndex, nullopt, power, pEnemy->_castSpellID );
-            const int32 scaled = power * ( 100 + pEnemy->_arrStat[static_cast<size_t>( JRPGStat::Intellect )] ) / 100;
+            const int32 scaled = power * ( constant::ratio::kPercent<int32> + pEnemy->_arrStat[static_cast<size_t>( JRPGStat::Intellect )] ) / constant::ratio::kPercent<int32>;
             for ( int32 memberIndex = 0; memberIndex < _pParty->getMemberCount(); ++memberIndex )
             {
                 if ( _pParty->getMember( memberIndex ).isAlive() )
