@@ -274,7 +274,7 @@ namespace sw
         , _failureStatus{ 0 }
         , _method{ HTTPMethod::Get }
         , _kind{ HTTPMessageKind::Response }
-        , _state{ HTTPParseState::NeedMore }
+        , _state{ StreamParseResult::NeedMore }
         , _phase{ Phase::Head }
     {
     }
@@ -295,26 +295,26 @@ namespace sw
         _failureStatus  = 0;
         _method         = HTTPMethod::Get;
         _kind           = kind;
-        _state          = HTTPParseState::NeedMore;
+        _state          = StreamParseResult::NeedMore;
         _phase          = Phase::Head;
     }
 
-    HTTPParseState HTTPMessageParser::append( const uint8* pData, size_t size )
+    StreamParseResult HTTPMessageParser::append( const uint8* pData, size_t size )
     {
-        if ( _state != HTTPParseState::NeedMore )
+        if ( _state != StreamParseResult::NeedMore )
             return _state;
         _rawBytes += static_cast<int64>( size );
         _buffer.append( pData, size );
-        const HTTPParseState state = advance();
+        const StreamParseResult state = advance();
         // 머리 상한(431)을 먼저 보고, 끝난 메시지도 원시 상한을 넘었으면 거절한다 — 청크 틀 · 확장으로 몸보다 훨씬 많이 보내 메모리를 채우지 못하게.
-        if ( state != HTTPParseState::Failed && _rawBytes > _maxHeadBytes + _maxBodyBytes * 2 )
+        if ( state != StreamParseResult::Failed && _rawBytes > _maxHeadBytes + _maxBodyBytes * 2 )
             return fail( "message exceeds the raw size limit", HTTPConstant::kStatusContentTooLarge );
         return state;
     }
 
     bool HTTPMessageParser::takeRequest( HTTPServerRequest& outRequest )
     {
-        SW_ASSERT( _kind == HTTPMessageKind::Request && _state == HTTPParseState::Complete );
+        SW_ASSERT( _kind == HTTPMessageKind::Request && _state == StreamParseResult::Complete );
         const size_t question  = _target.find( '?' );
         outRequest._method     = _method;
         outRequest._path       = _target.substr( 0, question );
@@ -323,24 +323,24 @@ namespace sw
         return question == string::npos || HTTPHeader::decodeForm( string_view( _target ).substr( question + 1 ), outRequest._listQuery );
     }
 
-    HTTPParseState HTTPMessageParser::finishOnClose()
+    StreamParseResult HTTPMessageParser::finishOnClose()
     {
-        if ( _state != HTTPParseState::NeedMore )
+        if ( _state != StreamParseResult::NeedMore )
             return _state;
         if ( _phase == Phase::UntilClose )
         {
             _phase = Phase::Done;
-            _state = HTTPParseState::Complete;
+            _state = StreamParseResult::Complete;
             return _state;
         }
         return fail( "connection closed before the message ended" );
     }
 
-    HTTPParseState HTTPMessageParser::fail( const utf8* pReason, int32 failureStatus )
+    StreamParseResult HTTPMessageParser::fail( const utf8* pReason, int32 failureStatus )
     {
         _failureText   = pReason;
         _failureStatus = failureStatus;
-        _state         = HTTPParseState::Failed;
+        _state         = StreamParseResult::Failed;
         _buffer.wipe();
         return _state;
     }
@@ -471,10 +471,10 @@ namespace sw
         return true;
     }
 
-    HTTPParseState HTTPMessageParser::advance()
+    StreamParseResult HTTPMessageParser::advance()
     {
         bool bProgress = true;
-        while ( _state == HTTPParseState::NeedMore && bProgress )
+        while ( _state == StreamParseResult::NeedMore && bProgress )
         {
             switch ( _phase )
             {
@@ -541,7 +541,7 @@ namespace sw
                 case Phase::Done:
                 {
                     _buffer.wipe();
-                    _state = HTTPParseState::Complete;
+                    _state = StreamParseResult::Complete;
                     break;
                 }
             }

@@ -84,7 +84,7 @@ namespace
                     continue;
                 peer->_parser.append( pData, static_cast<size_t>( size ) );
                 RESPValue value;
-                while ( peer->_parser.next( value ) == RESPParseResult::Complete )
+                while ( peer->_parser.next( value ) == StreamParseResult::Complete )
                 {
                     vector<string>& listArgument = _listCommand.emplace_back();
                     for ( const RESPValue& element : value._listElement )

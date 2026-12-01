@@ -156,12 +156,12 @@ namespace sw
         HTTPMessageParser      parser;
         parser.reset( HTTPMessageKind::Request, serverSettings._maxRequestBodyBytes, serverSettings._maxRequestHeadBytes );
         (void)parser.append( reinterpret_cast<const uint8*>( requestHead.data() ), requestHead.size() );
-        const HTTPParseState state = parser.append( reinterpret_cast<const uint8*>( HTTP1MessageHead::kHeadEnd.data() ), HTTP1MessageHead::kHeadEnd.size() );
-        HTTPServerResponse   response;
-        HTTPServerRequest    request;
-        if ( state == HTTPParseState::Failed )
+        const StreamParseResult state = parser.append( reinterpret_cast<const uint8*>( HTTP1MessageHead::kHeadEnd.data() ), HTTP1MessageHead::kHeadEnd.size() );
+        HTTPServerResponse      response;
+        HTTPServerRequest       request;
+        if ( state == StreamParseResult::Failed )
             response._statusCode = parser.getFailureStatus();
-        else if ( state != HTTPParseState::Complete || parser.takeRequest( request ) == false )
+        else if ( state != StreamParseResult::Complete || parser.takeRequest( request ) == false )
             response._statusCode = HTTPConstant::kStatusBadRequest;
         else
             answer( request, pMetricRegistry, pHealthRegistry, now, bearerToken, response );

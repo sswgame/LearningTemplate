@@ -150,8 +150,8 @@ namespace sw
                 return;
             Peer& peer = *peerIt->second;
             // 조금씩 흘리는 연결은 바이트가 올 때마다 idle 시한을 되살리므로 받을 때도 마감을 본다(조용한 연결은 `update` 가 본다)
-            const bool     bExpired = _pClock->now() >= peer._deadline;
-            HTTPParseState state    = HTTPParseState::Failed;
+            const bool        bExpired = _pClock->now() >= peer._deadline;
+            StreamParseResult state    = StreamParseResult::Failed;
             if ( bExpired == false )
             {
                 peer._plainBytes.wipe();
@@ -162,14 +162,14 @@ namespace sw
                 }
                 state = peer._parser.append( peer._plainBytes.data(), peer._plainBytes.size() );
                 peer._plainBytes.wipe();
-                if ( state == HTTPParseState::NeedMore )
+                if ( state == StreamParseResult::NeedMore )
                     return;
             }
             peer._bComplete = SW_TRUE;
             ready._handle   = handle;
             if ( bExpired )
                 ready._failureStatus = HTTPConstant::kStatusRequestTimeout;
-            else if ( state == HTTPParseState::Failed )
+            else if ( state == StreamParseResult::Failed )
                 ready._failureStatus = peer._parser.getFailureStatus();
             else if ( peer._parser.takeRequest( ready._request ) == false )
                 ready._failureStatus = HTTPConstant::kStatusBadRequest;

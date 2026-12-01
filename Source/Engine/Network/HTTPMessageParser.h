@@ -23,6 +23,7 @@
 
 #include "Engine/Network/HTTP1MessageHead.h"
 #include "Engine/Network/SecureURL.h"
+#include "Engine/Network/StreamParseResult.h"
 
 namespace sw
 {
@@ -205,18 +206,6 @@ namespace sw
 
 namespace sw
 {
-    /** @brief 파서 상태입니다. */
-    enum class HTTPParseState : uint8
-    {
-        NeedMore = 0,
-        Complete,
-        Failed
-    };
-
-} // namespace sw
-
-namespace sw
-{
     /**
      * @class HTTPMessageParser
      * @brief 증분 HTTP/1.1 메시지 파서입니다.
@@ -234,14 +223,14 @@ namespace sw
          */
         void reset( HTTPMessageKind kind, int64 maxBodyBytes, int64 maxHeadBytes = HTTPConstant::kMaxHeaderBytes );
         /** @brief 받은 바이트를 넣습니다. 완료나 실패 뒤의 바이트는 버립니다. */
-        HTTPParseState append( const uint8* pData, size_t size );
+        StreamParseResult append( const uint8* pData, size_t size );
         /** @brief 연결이 닫혔음을 알립니다. 길이가 없는 응답 몸이면 여기서 끝납니다. */
-        HTTPParseState finishOnClose();
+        StreamParseResult finishOnClose();
         /** @brief 끝난 요청을 @p outRequest 로 옮깁니다(대상은 경로 · 쿼리로 나눈다). 쿼리의 퍼센트 인코딩이 틀리면 false 입니다. */
         [[nodiscard]] bool takeRequest( HTTPServerRequest& outRequest );
 
-        HTTPParseState getState() const { return _state; }
-        const string&  getFailureText() const { return _failureText; }
+        StreamParseResult getState() const { return _state; }
+        const string&     getFailureText() const { return _failureText; }
         /** @brief 실패한 요청에 서버가 돌려줄 상태 코드입니다(431 머리 · 트레일러 상한, 413 몸 · 원시 바이트 상한, 405 받지 않는 방법, 그 밖 400). */
         int32                     getFailureStatus() const { return _failureStatus; }
         int32                     getStatusCode() const { return _statusCode; }
@@ -263,11 +252,11 @@ namespace sw
             Done
         };
 
-        HTTPParseState fail( const utf8* pReason, int32 failureStatus = HTTPConstant::kStatusBadRequest );
+        StreamParseResult fail( const utf8* pReason, int32 failureStatus = HTTPConstant::kStatusBadRequest );
         /** @brief 공용 파서가 읽은 머리를 이 파서의 칸으로 옮기고 몸 단계를 정합니다. 받지 않는 방법 · 긴 대상 · 상한 넘는 길이는 실패를 남기고 false 다. */
         [[nodiscard]] bool takeHead( const HTTP1MessageHead& head );
         /** @brief 버퍼에서 읽을 수 있는 데까지 단계를 넘깁니다. 단계마다 짧은 분기이고, 긴 단계는 아래 함수로 나눴습니다. */
-        HTTPParseState advance();
+        StreamParseResult advance();
         /**
          * @brief 머리를 끝까지 받았으면 읽고 몸을 읽는 방식(청크, 길이, 닫힐 때까지)을 정합니다.
          * @details 아래 단계 함수는 모두 같은 계약입니다. 다음 단계로 넘어갔으면 true, 데이터가 더 필요하거나 실패했으면 false 입니다.
@@ -294,7 +283,7 @@ namespace sw
         int32              _failureStatus;
         HTTPMethod         _method;
         HTTPMessageKind    _kind;
-        HTTPParseState     _state;
+        StreamParseResult  _state;
         Phase              _phase;
     };
 } // namespace sw

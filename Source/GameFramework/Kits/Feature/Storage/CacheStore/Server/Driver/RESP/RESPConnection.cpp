@@ -162,10 +162,10 @@ namespace sw
         RESPValue value;
         for ( ;; )
         {
-            const RESPParseResult result = _parser.next( value );
-            if ( result == RESPParseResult::NeedMore )
+            const StreamParseResult result = _parser.next( value );
+            if ( result == StreamParseResult::NeedMore )
                 return true;
-            if ( result == RESPParseResult::Error )
+            if ( result == StreamParseResult::Failed )
                 return false;
             // AUTH 답은 두 모드 모두 첫 태그이다.
             const bool bAuthReply = _listAwaitTag.empty() == false && _listAwaitTag.front()._step == kAuthStep;
