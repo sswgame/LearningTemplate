@@ -385,7 +385,7 @@ SW_TEST_CASE( ReflectionPropertyInfoTest, GetValuePtr )
         return;
 
     const int32* hpPtr = hpProp->getValuePtr<int32>( &subject );
-    SW_EXPECT_TRUE( hpPtr != nullptr );
+    SW_REQUIRE_NOT_NULL( hpPtr );
     SW_EXPECT_EQUAL( 42, *hpPtr );
 }
 

@@ -207,7 +207,7 @@ SW_TEST_CASE( DialogueGraphTest, FollowsChoiceAndDefaultPins )
     const DialogueGraphAsset asset = makeChoiceGraph();
 
     const DialogueAssetNode* pStart = asset.findStartNode();
-    SW_EXPECT_NOT_NULL( pStart );
+    SW_REQUIRE_NOT_NULL( pStart );
     SW_EXPECT_EQUAL( 1, pStart->_id );
 
     SW_EXPECT_TRUE( asset.findDefaultNextNodeID( 1 ) == 2 );

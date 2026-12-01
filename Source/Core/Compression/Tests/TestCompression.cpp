@@ -140,7 +140,7 @@ SW_TEST_CASE( CompressionTest, CodecRegistryAndDynamicLookup )
     registry.initialize();
 
     sw::ICompressionCodec* pRLE = registry.getCodec( sw::CompressionCodecKind::RLE );
-    SW_EXPECT_TRUE( pRLE != nullptr );
+    SW_REQUIRE_NOT_NULL( pRLE );
     SW_EXPECT_EQUAL( sw::string( "RLE" ), sw::string( pRLE->getCodecName() ) );
 
     sw::ICompressionCodec* pNull = registry.getCodec( "Null" );

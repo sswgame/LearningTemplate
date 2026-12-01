@@ -217,15 +217,6 @@ namespace sw
         return true;
     }
 
-    bool StateIO::check( bool bCondition )
-    {
-        if ( isReading() && bCondition == false )
-        {
-            _pArchive->setError();
-        }
-        return isOk();
-    }
-
     void StateIO::count( uint32 minBytesPerElement, uint32& inoutCount )
     {
         if ( isReading() )
