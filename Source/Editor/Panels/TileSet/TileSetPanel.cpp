@@ -165,8 +165,10 @@ namespace sw::editor
 
     ToolAssetLoadResult TileSetPanel::loadDocument( string_view path )
     {
-        _nameBrush = -1;
-        return _model.loadDocument( path );
+        const ToolAssetLoadResult result = _model.loadDocument( path );
+        if ( result != ToolAssetLoadResult::Malformed )
+            _nameBrush = -1; // 이름 칸은 앞 문서의 브러시를 가리켰다. 읽지 못하면 앞 문서 그대로라 둔다
+        return result;
     }
 
     bool TileSetPanel::saveDocument( AssetWriter& writer )

@@ -87,8 +87,6 @@ namespace sw::editor
 
         /** @brief 창이 다루는 문서 종류(시퀀스)입니다. */
         [[nodiscard]] static EditorAssetType getDocumentType();
-        /** @brief 시퀀스 파일 @p path 를 @p outAsset 에 읽습니다. */
-        [[nodiscard]] static ToolAssetLoadResult loadSequence( SequenceAsset& outAsset, string_view path );
         /** @brief @p asset 을 시퀀스 파일 @p path 에 씁니다. 썼으면 true 입니다(실패는 로그). */
         [[nodiscard]] static bool saveSequence( AssetWriter& writer, const SequenceAsset& asset, string_view path );
 

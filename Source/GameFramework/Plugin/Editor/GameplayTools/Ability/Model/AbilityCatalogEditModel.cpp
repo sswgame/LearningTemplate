@@ -3,7 +3,13 @@
 #include "GameFramework/Plugin/Editor/GameplayTools/Ability/Model/AbilityCatalogEditModel.h"
 
 #include "Core/Container/EnumArray.h"
+#include "Core/File/FileUtil.h"
+#include "Core/String/StringBuilder.h"
 #include "Core/String/formatString.h"
+
+#include "Editor/Common/Workspace/EditorSubsystems.h"
+
+#include "Engine/Content/AssetPaths.h"
 
 #include "GameFramework/Runtime/Gameplay/Ability/AbilityCatalog.h"
 
@@ -75,6 +81,32 @@ namespace sw::editor
         const bool bLoaded = _document.load( text );
         rebuild();
         return bLoaded;
+    }
+
+    ToolAssetLoadResult AbilityCatalogEditModel::readDocument( string_view path, string& outStaged, string& outStatus ) const
+    {
+        const optional<DiskPath> diskPath = editor::getSubsystem<AssetPaths>().toDiskPath( path );
+        if ( diskPath.has_value() == false || FileUtil::readTextFile( *diskPath, outStaged ).has_value() == false )
+        {
+            StringBuilder<constant::buffer::kMax256> status;
+            status.appendFormat( "Could not read '%#'", path );
+            outStatus = string( status.view() );
+            return ToolAssetLoadResult::Malformed;
+        }
+        return ToolAssetLoadResult::Loaded;
+    }
+
+    void AbilityCatalogEditModel::applyDocument( string_view path, string&& staged, ToolAssetLoadResult /*result*/ ) noexcept
+    {
+        // 잘 짜이지 않은 글도 열린 문서다 — 원문 오류를 보이고 저장은 패널이 막는다. 상속 해석은 앞서 건 곳 그대로다.
+        const bool                               bParsed = _document.load( staged );
+        StringBuilder<constant::buffer::kMax256> status;
+        if ( bParsed )
+            status.appendFormat( "Opened %#", path );
+        else
+            status.appendFormat( "'%#' is not well-formed XML: %#", path, _document.getError() );
+        _status = string( status.view() );
+        rebuild();
     }
 
     const utf8* AbilityCatalogEditModel::getElementName( AbilityEntryKind kind )

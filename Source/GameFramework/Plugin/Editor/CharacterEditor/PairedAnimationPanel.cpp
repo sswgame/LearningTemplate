@@ -153,30 +153,19 @@ namespace sw::editor
         if ( path.empty() )
             return ToolAssetLoadResult::Missing;
 
-        const auto readPath = toDocumentDiskPath( path );
-        if ( readPath.has_value() == false )
-        {
-            StringBuilder<constant::buffer::kMax512> status;
-            status.appendFormat( "The paired animation '%#' has no file on disk to read", path );
-            _status = string( status.view() );
-            return ToolAssetLoadResult::Malformed;
-        }
-        if ( _model.loadFromFile( *readPath ) == false )
-        {
-            StringBuilder<constant::buffer::kMax512> status;
-            status.appendFormat( "The paired animation '%#' could not be read - see the log", readPath->str() );
-            _status = string( status.view() );
-            return ToolAssetLoadResult::Malformed;
-        }
+        // 읽지 못하면 모델 · 미리보기 · 기록은 앞 문서 그대로다. 상태 줄만 까닭으로 바꾼다.
+        const ToolAssetLoadResult result = _model.loadDocument( path );
+        _status                          = _model.getStatus();
+        if ( result == ToolAssetLoadResult::Malformed )
+            return result;
         // 역할 수가 바뀌었을 수 있다 — 미리보기 오브젝트를 새로 놓는다(프리팹 경로는 같은 인덱스면 남긴다).
         _previewDriver.destroySpawned( getPreviewScene() );
         _previewDriver.editSlots().resize( _model.getContent()._listRole.size() );
         _listFiredNotify.clear();
         _previousScrubTime = 0.0f;
         resetDocumentHistory();
-        _status = "Loaded";
         _editError.clear();
-        return ToolAssetLoadResult::Loaded;
+        return result;
     }
 
     void PairedAnimationPanel::populatePreviewScene( Scene& scene )

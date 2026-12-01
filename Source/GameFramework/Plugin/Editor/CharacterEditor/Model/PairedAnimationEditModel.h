@@ -17,6 +17,7 @@
 #include "Core/Path/AbsolutePath.h"
 #include "Core/String/Name/hashed_string.h"
 
+#include "Editor/Common/Workspace/Asset/EditorDocumentModel.h"
 #include "Editor/Common/Workspace/Undo/EditInteraction.h"
 #include "Editor/Common/Workspace/Undo/EditorDocumentState.h"
 
@@ -50,8 +51,10 @@ namespace sw::editor
     /**
      * @class PairedAnimationEditModel
      * @brief 페어드 애니메이션 파일 하나와 그 편집 기록 · 미리보기 시각입니다. 파일 머리말 참고.
+     * @details 문서 읽기는 기반의 `loadDocument( 에셋 id )` 다. 파일이 없거나 규칙에 어긋나면 `Malformed` 이고 현재 내용 · 기록 · 시각은 그대로다(이유는 로그 · 상태 줄).
+     *          읽으면 기록을 지우고 "저장된 상태" 로 맞춘다.
      */
-    class PairedAnimationEditModel
+    class PairedAnimationEditModel : public EditorDocumentModel<PairedAnimationContentDef>
     {
     public:
         /** @brief 되돌리기를 @p stack(짝 애니메이션 창의 문서 스택)에 올립니다. 스택은 이 모델보다 오래 산다. */
@@ -59,10 +62,6 @@ namespace sw::editor
 
         // --- 읽기 · 쓰기 ---------------------------------------------------------------------------------------------
 
-        /** @brief XML 텍스트에서 읽어 현재 내용을 바꿉니다. 규칙에 어긋나면 현재 내용을 그대로 두고 false 입니다(이유는 로그). 성공하면 기록을 지우고 "저장된 상태" 로 맞춥니다. */
-        [[nodiscard]] bool loadFromDetachedText( string_view xmlText, string_view sourceName );
-        /** @brief 파일을 읽습니다. 파일이 없거나 읽지 못하면 false 입니다. */
-        [[nodiscard]] bool loadFromFile( const DiskPath& absolutePath );
         /** @brief 현재 내용을 파일 형식으로 씁니다. */
         string saveToXMLText() const { return PairedAnimationDef::makeXMLText( _content, AssetFieldWrite::OmitDefaults ); }
         /** @brief 규칙을 본 뒤 파일에 씁니다. 규칙에 어긋나거나 쓰지 못하면 쓰지 않고 이유(`Error`)를 돌려줍니다. 성공하면 "저장된 상태" 로 맞춥니다. */
@@ -119,6 +118,8 @@ namespace sw::editor
         void computeRoleTarget( uint32 roleIndex, const float3& anchorPosition, float32 anchorYaw, float3& outPosition, float32& outYaw ) const;
 
     private:
+        ToolAssetLoadResult readDocument( string_view path, PairedAnimationContentDef& outStaged, string& outStatus ) const override;
+        void                applyDocument( string_view path, PairedAnimationContentDef&& staged, ToolAssetLoadResult result ) noexcept override;
         /** @brief 편집 직전에 부릅니다. */
         void recordUndo( string_view coalesceKey );
         /** @brief 역할 인덱스가 범위 밖이면 오류입니다. */

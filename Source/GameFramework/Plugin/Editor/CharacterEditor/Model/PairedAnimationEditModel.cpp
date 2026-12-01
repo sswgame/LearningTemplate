@@ -4,9 +4,12 @@
 
 #include "Core/File/FileUtil.h"
 #include "Core/Math/MathUtil.h"
+#include "Core/String/StringBuilder.h"
 
 #include "Editor/Common/Asset/AssetWriter.h"
+#include "Editor/Common/Workspace/EditorSubsystems.h"
 
+#include "Engine/Content/AssetPaths.h"
 #include "Engine/Serialization/Compose/AssetComposer.h"
 
 namespace sw::editor
@@ -47,26 +50,35 @@ namespace sw::editor
         { _content = snapshot; } ) );
     }
 
-    bool PairedAnimationEditModel::loadFromDetachedText( string_view xmlText, string_view sourceName )
+    ToolAssetLoadResult PairedAnimationEditModel::readDocument( string_view path, PairedAnimationContentDef& outStaged, string& outStatus ) const
     {
+        StringBuilder<constant::buffer::kMax512> status;
+        const optional<DiskPath>                 diskPath = editor::getSubsystem<AssetPaths>().toDiskPath( path );
+        if ( diskPath.has_value() == false )
+        {
+            status.appendFormat( "The paired animation '%#' has no file on disk to read", path );
+            outStatus = string( status.view() );
+            return ToolAssetLoadResult::Malformed;
+        }
+        string             text;
         PairedAnimationDef loaded;
-        if ( loaded.loadFromDetachedText( xmlText, sourceName ) == false )
-            return false;
-        _content = loaded.getContent();
-        _state.reset( saveToXMLText() );
-        _scrubTime = 0.0f;
-        return true;
+        if ( FileUtil::readTextFile( *diskPath, text ).has_value() == false || loaded.loadFromDetachedText( text, diskPath->str() ) == false )
+        {
+            SW_LOG_WARNING_ID( "PairedAnimationEditModel.PairedAnimationFileCould", "Paired animation file could not be read: %#", string( diskPath->str() ).c_str() );
+            status.appendFormat( "The paired animation '%#' could not be read - see the log", diskPath->str() );
+            outStatus = string( status.view() );
+            return ToolAssetLoadResult::Malformed;
+        }
+        outStaged = loaded.getContent();
+        outStatus = "Loaded";
+        return ToolAssetLoadResult::Loaded;
     }
 
-    bool PairedAnimationEditModel::loadFromFile( const DiskPath& absolutePath )
+    void PairedAnimationEditModel::applyDocument( string_view /*path*/, PairedAnimationContentDef&& staged, ToolAssetLoadResult /*result*/ ) noexcept
     {
-        string text;
-        if ( FileUtil::readTextFile( absolutePath, text ).has_value() == false )
-        {
-            SW_LOG_WARNING_ID( "PairedAnimationEditModel.PairedAnimationFileCould", "Paired animation file could not be read: %#", string( absolutePath.str() ).c_str() );
-            return false;
-        }
-        return loadFromDetachedText( text, absolutePath.str() );
+        _content = std::move( staged );
+        _state.reset( saveToXMLText() );
+        _scrubTime = 0.0f;
     }
 
     expected<void> PairedAnimationEditModel::saveDocument( AssetWriter& writer, const DiskPath& path )

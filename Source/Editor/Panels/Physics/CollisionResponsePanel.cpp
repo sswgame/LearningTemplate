@@ -89,8 +89,7 @@ namespace sw::editor
     {
         if ( path.empty() )
             return ToolAssetLoadResult::Missing; // 아직 고르지 않았다
-        const optional<DiskPath> diskPath = toDocumentDiskPath( path );
-        return diskPath.has_value() ? _model.loadDocument( *diskPath ) : ToolAssetLoadResult::Missing;
+        return _model.loadDocument( path );
     }
 
     bool CollisionResponsePanel::saveDocument( AssetWriter& writer )

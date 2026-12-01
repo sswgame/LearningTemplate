@@ -39,22 +39,24 @@ namespace sw::editor
 
     TileSetEditModel::TileSetEditModel()
         : _content{}
-        , _status{}
         , _brushSelection{}
         , _ruleSelection{}
     {
     }
 
-    ToolAssetLoadResult TileSetEditModel::loadDocument( string_view path )
+    ToolAssetLoadResult TileSetEditModel::readDocument( string_view path, TileSetContent& outStaged, string& outStatus ) const
     {
-        TileSetContent            loaded;
-        const ToolAssetLoadResult result = EditorToolAssetCommands::loadToolDocument( loaded, path, &_status );
-        if ( result == ToolAssetLoadResult::Malformed )
-            return result; // 저장은 기반이 막는다
-        _content = result == ToolAssetLoadResult::Loaded ? std::move( loaded ) : TileSetContent{};
+        const ToolAssetLoadResult result = EditorToolAssetCommands::loadToolDocument( outStaged, path, &outStatus );
+        if ( result == ToolAssetLoadResult::Missing )
+            outStaged = TileSetContent{}; // 새 타일셋
+        return result;
+    }
+
+    void TileSetEditModel::applyDocument( string_view /*path*/, TileSetContent&& staged, ToolAssetLoadResult /*result*/ ) noexcept
+    {
+        _content = std::move( staged );
         _brushSelection.select( _content._listBrush.empty() ? ListSelection::kNone : 0 );
         _ruleSelection.clear();
-        return result;
     }
 
     bool TileSetEditModel::saveDocument( AssetWriter& writer, string_view path )

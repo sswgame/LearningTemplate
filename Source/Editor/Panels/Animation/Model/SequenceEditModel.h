@@ -10,6 +10,7 @@
 #include "Core/Foundation/TypeAliases.h"
 #include "Core/Foundation/expected.h"
 
+#include "Editor/Common/Workspace/Asset/EditorDocumentModel.h"
 #include "Editor/Common/Workspace/Selection/ListSelection.h"
 
 #include "Engine/Input/SelectionMode.h"
@@ -64,8 +65,9 @@ namespace sw::editor
      * @details 칸을 패널로 하나씩 옮겨 두면 옮기지 않은 칸(카메라 블렌드 · 프리롤)이 저장 때 기본값으로 돌아갑니다.
      *          설계: `_asset` 에는 필수 칸이 빈 항목이 들어가지 않는다 — 칸은 사본(`_itemEdit`)을 고치고 값이 찬 뒤에만 적용한다(언리얼 Sequencer 가 고른 대상으로 스폰 트랙을 만드는 것과 같다). 스냅숏이 편집 중 상태를 받게 하면 저장 · 재생과 읽기 규칙이 갈라진다.
      *          새 항목 · 키 트랙 · 컷의 대상은 고른 바인딩(`_selectedBinding`)이다 — 이름을 적는 칸은 없다.
+     *          문서 읽기는 기반의 `loadDocument( path )` 다. 없는 파일은 빈 시퀀스(새 문서)이고, 읽지 못하면 애셋 · 메모 · 고름이 그대로다.
      */
-    class SequenceEditModel
+    class SequenceEditModel : public EditorDocumentModel<SequenceAsset>
     {
     public:
         /** @brief 보이는 폭의 하한(프레임)입니다. 키 띠에서 이웃 키가 겹치지 않을 만큼이다. */
@@ -275,6 +277,9 @@ namespace sw::editor
         [[nodiscard]] static bool setChannelDisplayValue( SequenceKeyTrack& track, uint32 channelIndex, float32 frame, float32 displayValue );
 
     private:
+        ToolAssetLoadResult readDocument( string_view path, SequenceAsset& outStaged, string& outStatus ) const override;
+        void                applyDocument( string_view path, SequenceAsset&& staged, ToolAssetLoadResult result ) noexcept override;
+
         /**
          * @brief 편집 알림 창구입니다. 창구를 걸지 않았으면 멈춘다.
          * @details 편집 연산은 `edit( 이름, 본체 )` 로 고치고, 바뀌었으면 되돌리기 한 단계와 미저장이 된다(위젯이 활성인 동안은 상호작용 구간 하나).

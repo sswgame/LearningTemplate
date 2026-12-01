@@ -231,8 +231,7 @@ namespace sw::editor
     {
         if ( path.empty() )
             return ToolAssetLoadResult::Missing;
-        _model.resetForDocument();
-        return ToolAssetLoadResult::Loaded;
+        return _model.loadDocument( path );
     }
 
     EditorPreviewEnvironment MeshPreviewPanel::getPreviewEnvironment() const

@@ -9,7 +9,10 @@
 #include "Core/Foundation/Macros.h"
 #include "Core/Foundation/TypeAliases.h"
 
+#include "Editor/Common/Workspace/Asset/EditorDocumentModel.h"
+
 #include "Engine/Foundation/GameObjectHandle.h"
+#include "Engine/Foundation/LoopMode.h"
 
 namespace sw
 {
@@ -34,14 +37,14 @@ namespace sw::editor
     /**
      * @class AnimationClipPreviewViewModel
      * @brief 클립 미리보기 창의 상태와 명령입니다. 파일 머리말 참고.
+     * @details 문서 읽기는 기반의 `loadDocument( path )` 다. 클립은 몸의 애니메이터가 읽으므로 읽기 단계는 늘 넘겨받고(새 값은 쓰지 않는다),
+     *          다음 `syncBody` 가 몸에 다시 건다. 읽기 실패는 상태 줄이 알린다.
      */
-    class AnimationClipPreviewViewModel
+    class AnimationClipPreviewViewModel : public EditorDocumentModel<string>
     {
     public:
         AnimationClipPreviewViewModel();
 
-        /** @brief 다른 클립을 열었다 — 다음 `syncBody` 가 몸에 다시 건다. 클립은 몸의 애니메이터가 읽고, 읽기 실패는 상태 줄이 알린다. */
-        void resetForDocument();
         /** @brief 새 미리보기 씬에는 몸이 없다 — 놓은 몸과 재생한 클립을 잊습니다. */
         void resetForNewScene();
         /** @brief 입력란의 몸 경로를 확정하고 다음 `syncBody` 가 몸을 다시 놓게 합니다(Spawn 단추). */
@@ -67,14 +70,18 @@ namespace sw::editor
         void seek( Scene* pScene, float32 seconds ) const;
 
         /** @brief 몸이 재생하는 클립의 길이(초)입니다. 재생을 걸지 못했으면 0 입니다. */
-        float32       getClipSeconds() const { return _clipSeconds; }
-        const string& getStatus() const { return _status; }
+        float32 getClipSeconds() const { return _clipSeconds; }
         /** @brief 입력란이 직접 고치는 몸 프리팹 경로입니다(Spawn 을 눌러야 적용한다). */
         string& editBodyPrefabPath() { return _bodyPrefabPath; }
-        /** @brief 반복 체크 상자가 직접 고치는 값입니다. 바꿨으면 `requestReplay` 를 부릅니다(재생할 때 건다). */
-        bool& editLoop() { return _bLoop; }
+        /** @brief 미리보기 재생의 반복 방식입니다(반복 체크 상자). */
+        LoopMode getLoopMode() const { return _loopMode; }
+        /** @brief 반복 방식을 바꾸고, 바뀌었으면 다음 `syncBody` 가 처음부터 다시 재생하게 합니다(재생할 때 건다). */
+        void setLoopMode( LoopMode loopMode );
 
     private:
+        ToolAssetLoadResult readDocument( string_view path, string& outStaged, string& outStatus ) const override;
+        void                applyDocument( string_view path, string&& staged, ToolAssetLoadResult result ) noexcept override;
+
         /** @brief 몸 루트의 애니메이터에 클립 @p clipPath 를 읽혀 재생합니다. 읽지 못하면 상태 줄이 알린다. */
         void playClip( SkeletalAnimatorComponent& animator, string_view clipPath );
 
@@ -83,9 +90,8 @@ namespace sw::editor
         string           _activePrefabPath;  ///< Spawn 으로 확정한 몸 프리팹 경로
         string           _spawnedPrefabPath; ///< 미리보기 씬에 놓은 몸의 프리팹 경로(비면 아직 놓지 않았다)
         string           _playedClipPath;    ///< 몸이 재생하게 한 클립 경로(비면 다음 `syncBody` 가 다시 건다)
-        string           _status;
         GameObjectHandle _body;
         float32          _clipSeconds;
-        bool             _bLoop; ///< NOLINT(sw-bool-flag): 참조(`bool&`)로 넘긴다
+        LoopMode         _loopMode;
     };
 } // namespace sw::editor

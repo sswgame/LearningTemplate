@@ -14,6 +14,7 @@
 
 #include "Editor/Common/Commands/Asset/EditorAssetIndexJob.h"
 #include "Editor/Common/Commands/Asset/LocalizationSheet.h"
+#include "Editor/Common/Workspace/Asset/EditorDocumentModel.h"
 #include "Editor/Common/Workspace/Selection/ListSelection.h"
 #include "Editor/Common/Workspace/Undo/EditInteraction.h"
 #include "Editor/Panels/Catalog/Model/CatalogDocument.h"
@@ -51,13 +52,20 @@ namespace sw::editor
         uint32 _missingCount{ 0 };
     };
 
+    /** @brief 읽은 게임 데이터 파일 하나입니다(`DataTableViewModel::readDocument` 가 채운다). */
+    struct DataTableGameDataFile
+    {
+        DiskPath _diskPath{}; ///< 읽은 파일의 디스크 자리(저장이 쓰는 자리)
+        string   _text{};
+    };
+
     /**
      * @class DataTableViewModel
      * @brief 데이터 테이블 창의 상태와 명령입니다. 파일 머리말 참고.
      * @details 두 문서(로컬라이즈 · 게임 데이터)를 한 창이 들기 때문에 dirty 비트가 둘이다. 어느 게임 데이터 파일을 여는지는 패널의 문서 기반(`EditorDocumentPanel`)이 정하고,
-     *          모델은 받은 디스크 경로의 글만 든다(`openGameDataFile`) — 예전에는 목록 번호로 고른 파일을 모델이 따로 들어 콘텐츠 브라우저 · 시나리오가 표를 열 수 없었다.
+     *          모델은 받은 경로의 글만 든다(기반의 `loadDocument`). 콘텐츠 브라우저 · 시나리오가 표를 여는 길도 이 하나다.
      */
-    class DataTableViewModel
+    class DataTableViewModel : public EditorDocumentModel<DataTableGameDataFile>
     {
     public:
         /**
@@ -79,7 +87,7 @@ namespace sw::editor
         [[nodiscard]] bool saveDocument( AssetWriter& writer );
         /** @brief `saveDocument` 가 쓸 파일입니다 — 고친 현지화 프로젝트의 표들과 열린 게임 데이터 파일(디스크 경로). */
         void collectFilesToSave( vector<DiskPath>& outListPath ) const;
-        /** @brief 고친 현지화 표를 디스크의 내용으로 되돌립니다. 게임 데이터 파일은 패널이 다시 엽니다(`openGameDataFile`). */
+        /** @brief 고친 현지화 표를 디스크의 내용으로 되돌립니다. 게임 데이터 파일은 패널이 다시 엽니다(`loadDocument`). */
         void revertLocalization();
         bool isLocalizationDirty() const { return _bLocalizationDirty; }
         bool isGameDataDirty() const { return _bGameDataDirty; }
@@ -163,11 +171,8 @@ namespace sw::editor
         const vector<GameDataFileEntry>& getGameDataFiles() const { return _listGameDataFile; }
         /** @brief 파일 목록을 바꿉니다. 열린 파일과 고친 글은 그대로입니다(경로로 연 파일이라 목록 순서와 무관하다). */
         void setGameDataFiles( vector<GameDataFileEntry> listFile );
-        /**
-         * @brief 디스크 파일 @p absolutePath 를 읽어 엽니다(고친 글은 버린다 — 바꾸기 전 확인은 문서 패널이 한다). 다시 읽기도 이 길입니다.
-         * @return 읽었으면 true 입니다. 못 읽으면 아무 파일도 열지 않습니다 — 앞 파일의 글을 든 채 열면 저장이 앞 파일의 내용을 이 파일에 쓴다.
-         */
-        [[nodiscard]] bool openGameDataFile( const DiskPath& absolutePath );
+        // 게임 데이터 파일 열기 · 다시 읽기는 기반의 `loadDocument( 에셋 id 또는 절대 경로 )` 다. 고친 글은 버린다(바꾸기 전 확인은 문서 패널이 한다).
+        // 읽지 못하면 `Malformed` 이고 열린 파일의 경로 · 글이 그대로다. 앞 파일의 글을 새 경로로 옮겨 들면 저장이 앞 내용을 그 파일에 쓴다.
         /** @brief 목록 항목의 디스크 경로 @p absolutePath 를 문서 열기(워크스페이스 포커스)가 받는 에셋 id 로 바꿉니다. 콘텐츠 트리 밖이면 빈 문자열입니다. */
         static string makeGameDataAssetID( const DiskPath& absolutePath );
         /** @brief 열린 게임 데이터 파일의 디스크 경로입니다. 비면 열린 파일이 없다. */
@@ -199,6 +204,8 @@ namespace sw::editor
         uint32 getGameDataLoadCount() const { return _gameDataLoadCount; }
 
     private:
+        ToolAssetLoadResult readDocument( string_view path, DataTableGameDataFile& outStaged, string& outStatus ) const override;
+        void                applyDocument( string_view path, DataTableGameDataFile&& staged, ToolAssetLoadResult result ) noexcept override;
         /** @brief 원문 @p text 를 열린 파일의 저장된 내용으로 두고 문서를 다시 엽니다(깨진 원문도 글 상자로 고치게 열린다). */
         void openGameDataText( string&& text );
 

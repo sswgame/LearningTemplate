@@ -6,6 +6,7 @@
 #include "Core/Math/MathUtil.h"
 #include "Core/String/StringBuilder.h"
 
+#include "Editor/Common/Commands/Asset/EditorToolAssetCommands.h"
 #include "Editor/Common/Workspace/Undo/DocumentEditRecorder.h"
 
 #include <algorithm>
@@ -143,6 +144,18 @@ namespace sw::editor
         _bItemDraft      = SW_FALSE;
         _listSelectedKey.clear();
         fitView(); // 새 문서는 전체를 본다
+    }
+
+    ToolAssetLoadResult SequenceEditModel::readDocument( string_view path, SequenceAsset& outStaged, string& outStatus ) const
+    {
+        return EditorToolAssetCommands::loadToolDocument( outStaged, path, &outStatus ); // 없는 파일은 빈 시퀀스(새 문서)다
+    }
+
+    void SequenceEditModel::applyDocument( string_view /*path*/, SequenceAsset&& staged, ToolAssetLoadResult /*result*/ ) noexcept
+    {
+        _note  = std::move( staged._note );
+        _asset = std::move( staged );
+        resetSelection();
     }
 
     // 편집 연산 — 본체가 바꿨으면(참 · 0 이 아닌 수 · 값) 모델이 정한 되돌리기 이름으로 알린다(`DocumentEditRecorder::edit`, 감사 E-16). View 는 연산만 부른다.
