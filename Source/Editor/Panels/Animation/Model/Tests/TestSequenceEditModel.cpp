@@ -87,13 +87,13 @@ namespace
 SW_TEST_CASE( SequenceEditModelTest, RestoreKeepsEveryAssetField )
 {
     SequenceAsset asset;
-    asset._cameraBlendInSeconds  = 0.5f;
-    asset._cameraBlendOutSeconds = 0.25f;
+    asset._cameraBlendInSeconds  = Duration::fromMilliseconds( 500 );
+    asset._cameraBlendOutSeconds = Duration::fromMilliseconds( 250 );
     asset._cameraPrerollFrames   = 7;
     SequenceEditModel document   = SequenceEditModelTestUtil::makeDocument();
     document.restoreAsset( asset );
-    SW_EXPECT_NEAR( 0.5f, document._asset._cameraBlendInSeconds, 1e-5f );
-    SW_EXPECT_NEAR( 0.25f, document._asset._cameraBlendOutSeconds, 1e-5f );
+    SW_EXPECT_TRUE( document._asset._cameraBlendInSeconds == Duration::fromMilliseconds( 500 ) );
+    SW_EXPECT_TRUE( document._asset._cameraBlendOutSeconds == Duration::fromMilliseconds( 250 ) );
     SW_EXPECT_EQUAL( 7, document._asset._cameraPrerollFrames );
     SW_EXPECT_TRUE( document._asset.toXML() == asset.toXML() );
 }
