@@ -149,7 +149,7 @@ SW_TEST_CASE( AutomationPerBackendTest, EachChildStartsWithItsOwnFirstScenario )
     const sw::vector<sw::string> listFirst = sw::AutomationPerBackend::makeLaunchArguments(
         "engine/automation/render/hdroutput.scenario.xml,engine/automation/runner.scenario.xml", listNone );
     SW_REQUIRE_EQUAL( size_t{ 2 }, listFirst.size() );
-    SW_EXPECT_EQUAL( sw::string( "-gv_displayOutput=HDR10" ), listFirst[1] );
+    SW_EXPECT_EQUAL( sw::string( "-gv_displayOutput=HDR10ST2084" ), listFirst[1] );
     const sw::vector<sw::string> listSecond = sw::AutomationPerBackend::makeLaunchArguments( "engine/automation/runner.scenario.xml", listNone );
     SW_REQUIRE_EQUAL( size_t{ 1 }, listSecond.size() );
     SW_EXPECT_TRUE( listSecond[0].find( "-gv_firstScene=" ) == 0 );

@@ -1,6 +1,7 @@
 {
   "_comment": "전수 개명한 옛 이름 → 새 이름 · 까닭(Scripts/lint/rules/naming_words.py 의 naming-words 규칙이 되살린 옛 이름을 막는다). 언리얼 CoreRedirects 의 옛 이름 → 새 이름 자리이되 고쳐 주지 않고 막는다. 개명 도구(py -3 -m Scripts rename-symbol)가 줄을 더한다 — 키(옛 이름)는 개명 도구가 바꾸지 않는다.",
   "_bannedNames": {
+    "DisplayOutputKind": "RHIColorSpace — 화면 출력 종류는 스왑체인 색 공간과 1:1 이라 하나로 합쳤다(DisplayOutputDesc::_colorSpace, 2026-12-01)",
     "kDefaultBufferSeconds": "InputActionBuffer::kDefaultBuffer. 길이 상수는 Duration 이다(2026-12-01)",
     "kDefaultSequenceWindowSeconds": "InputActionBuffer::kDefaultSequenceWindow. 길이 상수는 Duration 이다(2026-12-01)",
     "kDefaultPatternWindowSeconds": "InputActionBuffer::kDefaultPatternWindow. 길이 상수는 Duration 이다(2026-12-01)",
@@ -4381,7 +4382,7 @@
     "_importSettings": "_importOptions — 임포트 선택은 Options(Godot import options · 언리얼 Import Options) — 에디터에서 settings 는 ProjectSettings · UserSettings 만(2026-11-28)",
     "makeClipSettingsText": "makeClipOptionsText — 임포트 선택은 Options(Godot import options · 언리얼 Import Options) — 에디터에서 settings 는 ProjectSettings · UserSettings 만(2026-11-28)",
     "makeDeviceFeatureBit": "RHIDeviceFeatureTable::makeBit — 기능 표 형식의 정적 함수(2026-11-28)",
-    "makeDisplayOutputBit": "DisplayOutputDesc::makeKindBit — 출력 서술의 정적 함수(2026-11-28)",
+    "makeDisplayOutputBit": "makeColorSpaceBit — 출력 종류는 RHI 색 공간 그대로다(2026-12-01)",
     "RenderTargetViewSettings": "RenderTargetViewOptions — 렌더 타깃 보기 선택(채널 · 깊이 범위)은 Options — 에디터에서 settings 는 ProjectSettings · UserSettings 만(2026-11-28)",
     "RenderTargetViewSettingsInternal": "RenderTargetViewOptionsInternal — 렌더 타깃 보기 선택(채널 · 깊이 범위)은 Options — 에디터에서 settings 는 ProjectSettings · UserSettings 만(2026-11-28)",
     "TerrainBrushSettings": "TerrainBrushOptions — 지형 브러시 도구 선택(반지름 · 세기 · 감쇠)은 Options — 에디터에서 settings 는 ProjectSettings · UserSettings 만(2026-11-28)",

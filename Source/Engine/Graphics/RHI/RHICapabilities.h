@@ -185,7 +185,7 @@ namespace sw
          */
         uint8 _bPlacedTextures{ SW_FALSE };
         /**
-         * @brief 주 스왑체인이 낼 수 있는 출력 종류의 비트입니다(`makeColorSpaceBit( RHIColorSpace )` 들의 합 — `DisplayOutputKind` 비트와 같은 값). SDR 비트(bit 0)는 늘 있다.
+         * @brief 주 스왑체인이 낼 수 있는 색 공간의 비트입니다(`makeColorSpaceBit( RHIColorSpace )` 들의 합). SDR 비트(bit 0)는 늘 있다.
          * @details 백엔드와 창이 놓인 모니터가 함께 정한다 — DX12 · DX11 은 `IDXGIOutput6::GetDesc1`(OS 의 HDR 켬) + `IDXGISwapChain3::CheckColorSpaceSupport`,
          *          Vulkan 은 `VK_EXT_swapchain_colorspace` 의 표면 포맷 목록이다. GL · WebGPU · Android 는 SDR 만이다(능력 표가 정한 길 — 실패의 대체가 아니다).
          *          언리얼 `GRHISupportsHDROutput` · 유니티 `HDROutputSettings.available` 자리다. 렌더러는 `DisplayOutputDesc::resolve` 로 요청을 이 비트에 맞춘다.
