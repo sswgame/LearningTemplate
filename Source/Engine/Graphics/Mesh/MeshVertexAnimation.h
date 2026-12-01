@@ -11,6 +11,7 @@
 #include "Core/Foundation/Macros.h"
 #include "Core/Foundation/TypeAliases.h"
 #include "Core/Math/VectorMath.h"
+#include "Core/Memory/IdentityToken.h"
 #include "Core/Path/AbsolutePath.h"
 #include "Core/String/Name/hashed_string.h"
 
@@ -67,6 +68,9 @@ namespace sw
         float32                            _duration{ 0.0f };
         LoopMode                           _loopMode{ LoopMode::Loop };    ///< 쿠킹본이 반복 여부 한 비트만 담으므로 읽으면 `Once` 또는 `Loop` 다(`PingPong` 은 없다)
         uint8                              _bAnchorRootMotion{ SW_FALSE }; ///< 베이크할 때 루트 모션 본을 시작 위치에 고정했습니다(같은 조건의 유닛만 씁니다)
+        /// @brief 표 내용의 정체성입니다. 만들 때와 내용을 쓰는 함수(`quantize` · `readFromBytes`)가 새로 받는다. GPU 풀이 주소 대신 이 값을 키로 들어,
+        ///        지운 표의 주소에 새로 생긴 표를 옛 표로 보지 않는다. 메시는 표를 const 로 들어 넘긴 뒤에는 바뀌지 않는다(`Mesh::setVertexAnimation`).
+        IdentityToken _contentID{ IdentityToken::make() };
 
         /** @brief 테이블이 비었으면 true 입니다. */
         bool isEmpty() const { return _frameCount == 0 || _vertexCount == 0; }
