@@ -194,12 +194,21 @@ namespace sw
         _bitCount = newBitCount;
     }
 
-    bool BitWriter::writeInt( int32 value, int32 minValue, int32 maxValue )
+    void BitWriter::writeBits64( uint64 value, int32 bitCount )
+    {
+        const int32 lowBits = MathUtil::min( bitCount, BitMath::kMaxBitsPerCall );
+        writeBits( static_cast<uint32>( value ), lowBits );
+        if ( bitCount > lowBits )
+            writeBits( static_cast<uint32>( value >> BitMath::kMaxBitsPerCall ), bitCount - lowBits );
+    }
+
+    bool BitWriter::writeInt( int64 value, int64 minValue, int64 maxValue )
     {
         const bool bInRange = minValue <= value && value <= maxValue;
         if ( bInRange == false )
             return false;
-        writeBits( static_cast<uint32>( static_cast<int64>( value ) - minValue ), BitMath::computeBitsRequired( minValue, maxValue ) );
+        // 부호 없는 뺄셈이라 폭이 64 비트여도 넘치지 않는다. 32 비트 이하 범위는 writeBits 한 번이라 바이트가 그대로다.
+        writeBits64( static_cast<uint64>( value ) - static_cast<uint64>( minValue ), BitMath::computeBitsRequired( minValue, maxValue ) );
         return true;
     }
 
@@ -377,18 +386,31 @@ namespace sw
         return static_cast<uint32>( ( word >> bitOffset ) & mask );
     }
 
-    int32 BitReader::readInt( int32 minValue, int32 maxValue )
+    uint64 BitReader::readBits64( int32 bitCount )
     {
-        const uint32 raw = readBits( BitMath::computeBitsRequired( minValue, maxValue ) );
+        const int32 lowBits = MathUtil::min( bitCount, BitMath::kMaxBitsPerCall );
+        uint64      value   = readBits( lowBits );
+        if ( bitCount > lowBits )
+            value |= static_cast<uint64>( readBits( bitCount - lowBits ) ) << BitMath::kMaxBitsPerCall;
+        return value;
+    }
+
+    int64 BitReader::readRangedInt64( int64 minValue, int64 maxValue )
+    {
+        if ( minValue > maxValue )
+        {
+            _bOverflow = SW_TRUE; // 쓰는 쪽은 뒤집힌 범위로 쓰지 않으므로 읽을 비트 수를 정할 수 없다
+            return minValue;
+        }
+        const uint64 offset = readBits64( BitMath::computeBitsRequired( minValue, maxValue ) );
         if ( hasOverflowed() )
             return minValue;
-        const int64 value = static_cast<int64>( minValue ) + raw;
-        if ( value > maxValue )
+        if ( offset > static_cast<uint64>( maxValue ) - static_cast<uint64>( minValue ) )
         {
             _bOverflow = SW_TRUE; // 쓰는 쪽은 범위 밖을 쓰지 않으므로 깨진 데이터다
             return minValue;
         }
-        return static_cast<int32>( value );
+        return static_cast<int64>( static_cast<uint64>( minValue ) + offset );
     }
 
     float32 BitReader::readFiniteFloat()

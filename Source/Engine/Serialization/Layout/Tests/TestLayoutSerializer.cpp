@@ -68,7 +68,7 @@ namespace
             constexpr int64   kNoLower      = LayoutFieldCodec::kNoLowerBound;
             constexpr int64   kNoUpper      = LayoutFieldCodec::kNoUpperBound;
             constexpr float64 kNoUpperFloat = LayoutFieldCodec::kNoUpperFloatBound;
-            LayoutFieldCodec::writeRawBits( writer, LayoutSerializer::getSchemaHash<LayoutSample>(), 64 );
+            writer.writeBits64( LayoutSerializer::getSchemaHash<LayoutSample>(), 64 );
             // 기반 클래스
             SW_EXPECT_TRUE( LayoutFieldCodec::writeVarInteger( writer, sample._id, kNoLower, kNoUpper ) );
             writer.writeBool( sample._bEnabled );
@@ -93,7 +93,7 @@ namespace
             else
                 SW_EXPECT_TRUE( LayoutFieldCodec::writeRangedInteger( writer, static_cast<int64>( sample._mode ), 0, 2 ) );
             const uint8 flags = fault == LayoutSampleFault::UnknownFlagBit ? uint8{ 0x02 } : static_cast<uint8>( sample._flags );
-            LayoutFieldCodec::writeRawBits( writer, flags, 8 );
+            writer.writeBits( flags, 8 );
             if ( fault == LayoutSampleFault::NameTooLong )
                 SW_EXPECT_TRUE( LayoutFieldCodec::writeString( writer, "seventeen-letters", 31 ) ); // [0, 16] 과 같은 5 비트
             else
@@ -394,7 +394,7 @@ namespace sw
         /** @brief 옛 배치: 체력을 16 비트 그대로 실었다. */
         LayoutReadResult readLayoutSampleStatOld( BitReader& reader, void* pObject )
         {
-            static_cast<LayoutSampleStat*>( pObject )->_health = static_cast<int32>( LayoutFieldCodec::readRawBits( reader, 16 ) );
+            static_cast<LayoutSampleStat*>( pObject )->_health = static_cast<int32>( reader.readBits( 16 ) );
             return LayoutReadResult::Ok;
         }
     } // namespace
@@ -410,8 +410,8 @@ SW_TEST_CASE( LayoutSerializerTest, OtherSchemaHashReadsThroughRegisteredConvers
     const auto readWithHash = []( uint64 schemaHash, LayoutSampleStat& inoutStat )
     {
         BitWriter writer;
-        LayoutFieldCodec::writeRawBits( writer, schemaHash, 64 );
-        LayoutFieldCodec::writeRawBits( writer, 250, 16 );
+        writer.writeBits64( schemaHash, 64 );
+        writer.writeBits( 250, 16 );
         const vector<uint8> bytes = writer.getBytes();
         return LayoutSerializer::read( bytes.data(), static_cast<int32>( bytes.size() ), inoutStat );
     };

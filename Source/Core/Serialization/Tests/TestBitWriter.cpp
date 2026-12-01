@@ -191,6 +191,54 @@ SW_TEST_CASE( BitStreamTest, BitStreamRangedValuesFailInsteadOfClamping )
 }
 
 /**
+ * @brief [BitStreamTest] 범위 정수는 64 비트 폭까지 잘리지 않고 왕복하고, 32 비트 이하 범위는 `writeBits` 한 번과 바이트가 같다
+ * @details int64 나노초 시간 길이는 몇 초 범위만 돼도 32 비트를 넘는다. 32 비트 안의 범위는 기존 와이어 · 저장 데이터와 같은 바이트여야 한다.
+ */
+SW_TEST_CASE( BitStreamTest, BitStreamRangedIntRoundTripsInt64Width )
+{
+    constexpr int64 kMin      = std::numeric_limits<int64>::min();
+    constexpr int64 kMax      = std::numeric_limits<int64>::max();
+    constexpr int64 kAbove32  = int64{ 1 } << 32; // 33 비트 범위의 맨 위
+    constexpr int64 kBelowNeg = -kAbove32 - 1;
+    BitWriter       writer;
+    SW_REQUIRE_TRUE( writer.writeInt( kMin, kMin, kMax ) ); // 64 비트
+    SW_REQUIRE_TRUE( writer.writeInt( kMax, kMin, kMax ) );
+    SW_REQUIRE_TRUE( writer.writeInt( int64{ 0 }, kMin, kMax ) );
+    SW_REQUIRE_TRUE( writer.writeInt( kAbove32, int64{ 0 }, kAbove32 ) ); // 33 비트
+    SW_REQUIRE_TRUE( writer.writeInt( kAbove32 - 1, int64{ 0 }, kAbove32 ) );
+    SW_REQUIRE_TRUE( writer.writeInt( kBelowNeg, kBelowNeg, int64{ 0 } ) );
+    SW_EXPECT_FALSE( writer.writeInt( kAbove32 + 1, int64{ 0 }, kAbove32 ) );
+    SW_EXPECT_FALSE( writer.writeInt( int64{ 0 }, int64{ 1 }, int64{ 0 } ) ); // 뒤집힌 범위
+    SW_EXPECT_EQUAL( 64 * 3 + 33 * 3, writer.getBitCount() );
+    SW_EXPECT_FALSE( writer.hasFailed() );
+
+    BitReader reader( writer.getBytes().data(), writer.getByteCount() );
+    SW_EXPECT_EQUAL( kMin, reader.readInt( kMin, kMax ) );
+    SW_EXPECT_EQUAL( kMax, reader.readInt( kMin, kMax ) );
+    SW_EXPECT_EQUAL( int64{ 0 }, reader.readInt( kMin, kMax ) );
+    SW_EXPECT_EQUAL( kAbove32, reader.readInt( int64{ 0 }, kAbove32 ) );
+    SW_EXPECT_EQUAL( kAbove32 - 1, reader.readInt( int64{ 0 }, kAbove32 ) );
+    SW_EXPECT_EQUAL( kBelowNeg, reader.readInt( kBelowNeg, int64{ 0 } ) );
+    SW_EXPECT_FALSE( reader.hasOverflowed() );
+
+    // 32 비트 이하 범위는 예전 `writeBits` 한 번과 같은 바이트다.
+    BitWriter widened;
+    SW_REQUIRE_TRUE( widened.writeInt( -5, -10, 10 ) );
+    SW_REQUIRE_TRUE( widened.writeInt( int64{ 0xFFFFFFFE }, int64{ 0 }, int64{ 0xFFFFFFFF } ) );
+    BitWriter narrow;
+    narrow.writeBits( 5u, 5 );
+    narrow.writeBits( 0xFFFFFFFEu, 32 );
+    SW_EXPECT_TRUE( widened.getBytes() == narrow.getBytes() );
+
+    // 33 비트 범위에서 범위 밖 칸은 깨진 데이터다.
+    BitWriter rawWriter;
+    rawWriter.writeBits64( ( uint64{ 1 } << 33 ) - 1u, 33 );
+    BitReader corruptReader( rawWriter.getBytes().data(), rawWriter.getByteCount() );
+    SW_EXPECT_EQUAL( int64{ 0 }, corruptReader.readInt( int64{ 0 }, kAbove32 ) );
+    SW_EXPECT_TRUE( corruptReader.hasOverflowed() );
+}
+
+/**
  * @brief [BitStreamTest] 필요 없는 페이로드는 읽지 않고 넘긴다 — 그 뒤 필드가 제자리에서 읽히고, 모자라면 움직이지 않는다
  * @details 서버는 여러 패킷에 겹쳐 실려 오는 입력(최대 32 개) 가운데 이미 가진 틱을 버린다. 버릴 것까지 버퍼를 잡아 읽으면 입력 패킷마다
  *          할당이 수십 번이다(`ReplicationServer::handleInput`).
