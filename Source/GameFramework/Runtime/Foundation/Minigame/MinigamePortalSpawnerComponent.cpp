@@ -62,7 +62,10 @@ namespace sw
     template <typename TTrigger>
     TTrigger* MinigamePortalSpawnerComponent::spawnVolume( GameObjectManager& manager, const AssetRef<PrefabAsset>& prefab, const utf8* pName, const MinigameDefinition& definition )
     {
-        GameObject* const     pVolume  = game::getSubsystem<AssetManager>().getAssetCache<PrefabCache>().spawnDerived( &manager, prefab.path(), *this, pName ); // 트리거 바디라 (이 컴포넌트, 차례)로 정체를 받는다
+        // 트리거 바디라 (이 컴포넌트, 열쇠)로 정체를 받는다. 열쇠는 미니게임 정의의 자리 번호와 볼륨 종류다(정의 목록 차례는 등록 이력마다 다를 수 있다).
+        const uint32          kind     = std::is_same_v<TTrigger, MinigamePreloadTriggerComponent> ? 1u : 0u;
+        const uint64          orderKey = DerivedSpawnRecord::makeOrderKey( kind, static_cast<uint32>( definition._portalSlot ) );
+        GameObject* const     pVolume  = game::getSubsystem<AssetManager>().getAssetCache<PrefabCache>().spawnDerived( &manager, prefab.path(), *this, orderKey, pName );
         TTrigger* const       pTrigger = pVolume != nullptr ? pVolume->getComponent<TTrigger>() : nullptr;
         SceneComponent* const pRoot    = pVolume != nullptr ? pVolume->getPrimarySceneComponent() : nullptr;
         if ( pTrigger == nullptr || pRoot == nullptr )

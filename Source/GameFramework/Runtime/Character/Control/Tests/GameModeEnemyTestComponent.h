@@ -1,6 +1,6 @@
 /**
  * @file GameModeEnemyTestComponent.h
- * @brief 디렉터 리플레이 키 테스트(`TestGameModeReplayKey.cpp`)가 다는 디렉터입니다. 상태의 적 수만큼 바디 있는 적을 `spawnPrefab` 으로 세운다(개발 구성만 코드젠).
+ * @brief 디렉터 리플레이 키 테스트(`TestGameModeReplayKey.cpp`)가 다는 디렉터입니다. 상태의 적 목록대로 바디 있는 적을 `spawnPrefab` 으로 세운다(개발 구성만 코드젠).
  */
 #pragma once
 #include "Core/Container/string.h"
@@ -12,6 +12,7 @@
 #include "Engine/Foundation/GameObjectHandle.h"
 #include "Engine/Object/Component/SceneComponent.h"
 #include "Engine/Object/GameObject/GameObject.h"
+#include "Engine/Object/GameObject/GameObjectManager.h"
 #include "Engine/Reflection/ReflectionMacros.h"
 #include "Engine/Serialization/Format/FormatDesc.h"
 #include "Engine/Serialization/Serializer/StateIO.h"
@@ -21,42 +22,60 @@
 namespace sw
 {
     /**
-     * @brief 판을 열면 적 하나를 세우고, `addEnemy` 마다 하나씩 더 세우는 디렉터입니다. 적은 상태(`_enemyCount`)에서 다시 세우는 모습이다.
-     * @details `spawnEffect` 는 바디 없는 효과를 세운다. 복원은 효과를 다시 세우지 않으므로, 효과가 적 사이에 서도 적의 (디렉터, 차례)가 밀리지 않아야 한다.
+     * @brief 판을 열면 적 하나를 세우고, `addEnemy` 마다 하나씩 더 세우는 디렉터입니다. 적은 상태(`_listEnemyNumber`)에서 다시 세우는 모습이다.
+     * @details 적마다 단조 스폰 번호를 상태에 싣고 그 번호를 짝 열쇠로 준다. `removeEnemy` 는 지운 칸을 맨 끝 원소로 메워(swap-and-pop) 상태 차례가 세운 차례와 달라진다.
+     *          `spawnEffect` 는 바디 없는 효과를 세운다. 복원은 효과를 다시 세우지 않으므로, 효과가 적 사이에 서도 적의 짝이 밀리지 않아야 한다.
      */
     REFLECT( HideInMenu )
     struct GameModeEnemyTestComponent : public GameModeComponent
     {
         REFLECT_BODY();
 
+        static constexpr uint32 kEnemySpawnKind  = 0;
+        static constexpr uint32 kEffectSpawnKind = 1;
+
         GameModeEnemyTestComponent()
-            : _enemyCount{ 0 }
+            : _listEnemyNumber{}
+            , _nextEnemyNumber{ 1 }
             , _enemyPrefab{}
             , _effectPrefab{}
             , _listEnemy{}
-            , _pendingEnemyCount{ 0 }
             , _bEffectPending{ SW_FALSE }
             , _reserved{ 0 }
         {
         }
 
         PROPERTY( RuntimeState )
-        uint32 _enemyCount;
+        vector<uint32> _listEnemyNumber; ///< 살아 있는 적의 스폰 번호(상태 차례, 지우면 맨 끝 원소가 그 칸을 메운다)
+        PROPERTY( RuntimeState )
+        uint32 _nextEnemyNumber; ///< 다음 적의 스폰 번호(늘기만 한다)
         PROPERTY()
         string _enemyPrefab; ///< 바디 있는 적 프리팹(씬에 실려 복원한 디렉터도 같은 것을 세운다)
         PROPERTY()
         string                   _effectPrefab; ///< 바디 없는 효과 프리팹
-        vector<GameObjectHandle> _listEnemy;    ///< 세운 적(세운 차례)
-        uint32                   _pendingEnemyCount;
+        vector<GameObjectHandle> _listEnemy;    ///< 세운 적(`_listEnemyNumber` 와 같은 칸)
         uint8                    _bEffectPending : 1;
         [[maybe_unused]] uint8   _reserved       : 7;
 
         /** @brief 적을 하나 더합니다. 틱 밖이면 그 자리에서 세운다. */
         void addEnemy()
         {
-            ++_enemyCount;
-            ++_pendingEnemyCount;
+            _listEnemyNumber.push_back( _nextEnemyNumber++ );
             scheduleFlush();
+        }
+        /** @brief @p index 칸의 적을 지우고 그 칸을 맨 끝 적으로 메웁니다(swap-and-pop). */
+        void removeEnemy( size_t index )
+        {
+            GameObjectManager* const pManager = getObjectManager();
+            if ( pManager != nullptr && index < _listEnemy.size() )
+                destroySpawned( *pManager, _listEnemy[index] );
+            _listEnemyNumber[index] = _listEnemyNumber.back();
+            _listEnemyNumber.pop_back();
+            if ( index < _listEnemy.size() )
+            {
+                _listEnemy[index] = _listEnemy.back();
+                _listEnemy.pop_back();
+            }
         }
         /** @brief 바디 없는 효과를 하나 세웁니다. 상태가 아니라 복원이 다시 세우지 않는다. */
         void spawnEffect()
@@ -68,7 +87,9 @@ namespace sw
     protected:
         bool startGame() override
         {
-            _enemyCount = 1;
+            _listEnemyNumber.clear();
+            _listEnemyNumber.push_back( 1 );
+            _nextEnemyNumber = 2;
             return true;
         }
         void serializeGameState( StateIO& io ) override
@@ -79,19 +100,19 @@ namespace sw
         void updateGame( GameSeconds frameTime ) override { (void)frameTime; }
         void onFlush( GameObjectManager& manager, bool bRespawnViews ) override
         {
-            const uint32 spawnCount = bRespawnViews ? _enemyCount : _pendingEnemyCount;
-            _pendingEnemyCount      = 0;
-            for ( uint32 count = 0; count < spawnCount; ++count )
+            (void)bRespawnViews; // 걷은 뒤면 `_listEnemy` 가 비어 상태의 적을 모두 세운다
+            while ( _listEnemy.size() < _listEnemyNumber.size() )
             {
-                const float32     index  = static_cast<float32>( _listEnemy.size() );
-                GameObject* const pEnemy = spawnPrefab( manager, _enemyPrefab, "Enemy" );
+                const uint32      number = _listEnemyNumber[_listEnemy.size()];
+                const float32     height = static_cast<float32>( number );
+                GameObject* const pEnemy = spawnPrefab( manager, _enemyPrefab, DerivedSpawnRecord::makeOrderKey( kEnemySpawnKind, number ), "Enemy" );
                 SceneComponent*   pRoot  = pEnemy != nullptr ? pEnemy->getPrimarySceneComponent() : nullptr;
                 if ( pRoot != nullptr )
-                    pRoot->setWorldPosition( float3{ 0.3f * index, 1.0f + 1.2f * index, 0.0f } ); // 서로 부딪히게 쌓는다
+                    pRoot->setWorldPosition( float3{ 0.3f * height, 1.0f + 1.2f * height, 0.0f } ); // 서로 부딪히게 쌓는다
                 _listEnemy.push_back( pEnemy != nullptr ? pEnemy->getHandle() : GameObjectHandle{} );
             }
             if ( _bEffectPending == SW_TRUE )
-                (void)spawnPrefab( manager, _effectPrefab, "Effect" );
+                (void)spawnPrefab( manager, _effectPrefab, DerivedSpawnRecord::makeOrderKey( kEffectSpawnKind, 0 ), "Effect" );
             _bEffectPending = SW_FALSE;
         }
         void onViewsDespawned() override { _listEnemy.clear(); }

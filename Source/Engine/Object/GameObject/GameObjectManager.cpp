@@ -240,7 +240,6 @@ namespace sw
         static constexpr size_t     kMinDerivedSpawnCompactThreshold = 64; ///< 덜어 내기를 이보다 자주 돌지 않는다
         /** @brief 파생 오브젝트 id → 세운 주인 · 차례(`recordDerivedSpawn`)입니다. 오브젝트마다 칸을 두면 풀 블록이 커져 파생만 따로 든다. 지워진 것은 다음 기록이 덜어 낸다. */
         unordered_map<uint64, DerivedSpawnRecord> _mapDerivedSpawn;
-        uint64                                    _derivedSpawnSerial{ 0 };                                          ///< 열쇠 없이 적은 파생의 세운 차례
         size_t                                    _derivedSpawnCompactThreshold{ kMinDerivedSpawnCompactThreshold }; ///< 표가 이 수를 넘으면 지워진 것을 덜어 낸다
         mutable mutex                             _derivedSpawnMutex;                                                ///< 틱 중 스폰(구조 변경 큐)도 적는다
 
@@ -562,16 +561,6 @@ namespace sw
     bool GameObjectManager::dispatchPendingBeginPlay()
     {
         return _pState->_store.dispatchPendingBeginPlay();
-    }
-
-    void GameObjectManager::recordDerivedSpawn( GameObject& derived, const Component& spawner )
-    {
-        uint64 orderKey = 0;
-        {
-            ScopedLock<mutex> lock{ _pState->_derivedSpawnMutex };
-            orderKey = ++_pState->_derivedSpawnSerial;
-        }
-        recordDerivedSpawn( derived, spawner, orderKey );
     }
 
     void GameObjectManager::recordDerivedSpawn( GameObject& derived, const Component& spawner, uint64 orderKey )

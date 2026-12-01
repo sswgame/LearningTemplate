@@ -33,6 +33,10 @@ namespace sw
         struct ArenaGameModeComponentInternal
         {
             static constexpr FormatDesc kStateFormat{ "ARNA" };
+            // 디렉터가 세우는 종류마다 짝 열쇠의 위 32 비트를 나눈다(`DerivedSpawnRecord::makeOrderKey`).
+            static constexpr uint32 kUnitSpawnKind       = 0; ///< 유닛 몸(아래는 유닛 번호)
+            static constexpr uint32 kControllerSpawnKind = 1; ///< 적 AI 조종자(아래는 그 유닛 번호)
+            static constexpr uint32 kAutoBattleSpawnKind = 2; ///< 자동 플레이 조종자(한 번에 하나)
 
             /**
              * @brief 맞은 유닛 @p target 에 짐의 스펙을 틱 뒤(게임 스레드)에 겁니다. 대상은 다른 워커가 틱하고 있을 수 있다. 무적이면 이펙트의 BlockedTag 가 막는다.
@@ -366,7 +370,9 @@ namespace sw
         const bool              bPlayer             = request._kind == ArenaUnitKind::Player;
         const string&           prefabPath          = findUnitPrefabPath( request._kind );
         const utf8*             pName               = bPlayer ? "ArenaPlayer" : ( request._kind == ArenaUnitKind::Caster ? "ArenaCaster" : "ArenaGrunt" );
-        GameObject*             pObject             = spawnPrefab( manager, prefabPath, pName, bPlayer ? PrefabPoolPolicy{} : _enemyPool ); // 플레이어 몸은 다시 등장할 때만 스폰한다
+        const uint32            unitID              = _unitIDs.allocate(); // 늘기만 해서 리플레이 키의 짝 열쇠로 쓴다. 세우지 못하면 번호 하나를 버린다
+        const uint64            orderKey            = DerivedSpawnRecord::makeOrderKey( ArenaGameModeComponentInternal::kUnitSpawnKind, unitID );
+        GameObject*             pObject             = spawnPrefab( manager, prefabPath, orderKey, pName, bPlayer ? PrefabPoolPolicy{} : _enemyPool ); // 플레이어 몸은 다시 등장할 때만 스폰한다
         GameObjectHandle        handle              = pObject != nullptr ? pObject->getHandle() : GameObjectHandle{};
         MeshComponent*          pMesh               = pObject != nullptr ? pObject->getComponent<MeshComponent>() : nullptr;
         AbilitySystemComponent* pAbilitySystem      = pObject != nullptr ? pObject->getComponent<AbilitySystemComponent>() : nullptr;
@@ -411,18 +417,19 @@ namespace sw
 
         ArenaUnit unit;
         unit._object = pObject->getHandle();
-        unit._unitID = _unitIDs.allocate();
+        unit._unitID = unitID;
         unit._kind   = request._kind;
         if ( bPlayer == false )
-            unit._controller = spawnEnemyController( manager, request._kind, *pPawn );
+            unit._controller = spawnEnemyController( manager, request._kind, unitID, *pPawn );
         _listUnit.push_back( unit );
         return true;
     }
 
-    GameObjectHandle ArenaGameModeComponent::spawnEnemyController( GameObjectManager& manager, ArenaUnitKind kind, PawnComponent& pawn )
+    GameObjectHandle ArenaGameModeComponent::spawnEnemyController( GameObjectManager& manager, ArenaUnitKind kind, uint32 unitID, PawnComponent& pawn )
     {
         const string&          prefabPath = findEnemyAIPrefabPath( kind );
-        GameObject*            pObject    = spawnPrefab( manager, prefabPath, kind == ArenaUnitKind::Caster ? "ArenaCasterAI" : "ArenaGruntAI", _enemyAIPool );
+        const uint64           orderKey   = DerivedSpawnRecord::makeOrderKey( ArenaGameModeComponentInternal::kControllerSpawnKind, unitID );
+        GameObject*            pObject    = spawnPrefab( manager, prefabPath, orderKey, kind == ArenaUnitKind::Caster ? "ArenaCasterAI" : "ArenaGruntAI", _enemyAIPool );
         AIControllerComponent* pAI        = pObject != nullptr ? pObject->getComponent<AIControllerComponent>() : nullptr;
         if ( pAI == nullptr )
         {
@@ -467,7 +474,7 @@ namespace sw
             AIControllerComponent* pAI     = pObject != nullptr ? pObject->getComponent<AIControllerComponent>() : nullptr;
             if ( pAI == nullptr )
             {
-                pObject           = spawnPrefab( manager, _autoBattleAIPrefab, "ArenaAutoBattleAI" );
+                pObject           = spawnPrefab( manager, _autoBattleAIPrefab, DerivedSpawnRecord::makeOrderKey( ArenaGameModeComponentInternal::kAutoBattleSpawnKind, 0 ), "ArenaAutoBattleAI" );
                 pAI               = pObject != nullptr ? pObject->getComponent<AIControllerComponent>() : nullptr;
                 _autoBattleObject = pObject != nullptr ? pObject->getHandle() : GameObjectHandle{};
             }

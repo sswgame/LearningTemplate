@@ -254,6 +254,10 @@ namespace sw
         void collectMinigameResult( vector<MinigameResultValue>& outListValue ) const override;
 
     private:
+        // 디렉터가 세우는 종류마다 짝 열쇠의 위 32 비트를 나눈다(`DerivedSpawnRecord::makeOrderKey`).
+        static constexpr uint32 kAutoPlaySpawnKind = 0; ///< 자동 플레이 조종자(한 번에 하나)
+        static constexpr uint32 kEnemySpawnKind    = 1; ///< 적(아래는 복제 엔티티 번호, 늘기만 한다)
+
         /** @brief 스폰할 적 하나입니다. 틱이 끝난 뒤 프리팹으로 스폰하며, 위치는 그때 스폰 위치 순번(`_slot`)으로 정합니다. */
         struct EnemyRequest
         {

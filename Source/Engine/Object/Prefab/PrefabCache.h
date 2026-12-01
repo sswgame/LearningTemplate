@@ -99,9 +99,10 @@ namespace sw
         GameObject* spawn( GameObjectManager* pGameObjectManager, string_view assetRelativePath, SpawnLifetime lifetime, const utf8* pInstanceName = nullptr );
         /**
          * @brief 파생으로 스폰하고 @p spawner 가 세운 것으로 적습니다(`GameObjectManager::recordDerivedSpawn`). 상태에서 다시 세우는 것 가운데 바디가 있는 것(적 · 무기 · 트리거)은 이 길로 세운다.
-         * @details 리플레이 키 · 세이브가 (주인, 차례)로 복원이 다시 세운 것과 짝짓는다. 바디 없는 모습(메시 · 효과)은 짝이 필요 없어 `spawn( …, SpawnLifetime::Derived )` 로 둔다.
+         * @details 리플레이 키 · 세이브가 (주인, @p orderKey)로 복원이 다시 세운 것과 짝짓는다. 열쇠는 주인 상태의 안정 정체다(`GameObjectManager::recordDerivedSpawn`).
+         *          바디 없는 모습(메시 · 효과)은 짝이 필요 없어 `spawn( …, SpawnLifetime::Derived )` 로 둔다.
          */
-        GameObject* spawnDerived( GameObjectManager* pGameObjectManager, string_view assetRelativePath, const Component& spawner, const utf8* pInstanceName = nullptr );
+        GameObject* spawnDerived( GameObjectManager* pGameObjectManager, string_view assetRelativePath, const Component& spawner, uint64 orderKey, const utf8* pInstanceName = nullptr );
         /**
          * @brief @p asset 의 중첩 인스턴스를 @p pRoot(그 프리팹의 인스턴스 루트) 아래에 스폰합니다. 원본의 중첩 인스턴스까지 재귀로 스폰합니다.
          * @details `spawn` 과 씬 로드(`Scene::instantiate`)가 루트 상태를 읽은 뒤 부른다. 노드마다 원본 프리팹에 오버라이드를 얹은 상태로 오브젝트를 만들고
