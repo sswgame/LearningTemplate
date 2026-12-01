@@ -6,6 +6,7 @@
 #include "Core/Container/set.h"
 #include "Core/File/FileUtil.h"
 #include "Core/File/ProcessRoots.h"
+#include "Core/Foundation/DevSourcePath.h"
 #include "Core/Log/Logger.h"
 #include "Core/Path/AbsolutePath.h"
 #include "Core/String/MarkupToken.h"
@@ -447,8 +448,8 @@ namespace sw
                     VectorUtil::sort( listFile );
                     for ( const DiskPath& filePath : listFile )
                     {
-                        // 테스트 소스는 배포 문구가 아니다(빌드도 `/Tests/` 를 개발 전용으로 뺀다 — SW_DEV_ONLY_SOURCE_PATTERNS). 테스트가 쓰는 키가 엔진 표에 오르지 않게 한다.
-                        if ( StringUtil::contains( PathText::normalizeSeparators( filePath.str() ), "/Tests/" ) )
+                        // 테스트 소스는 배포 문구가 아니다(배포 빌드도 짓지 않는다). 테스트가 쓰는 키가 엔진 표에 오르지 않게 한다.
+                        if ( isTestSourcePath( filePath.str().c_str() ) )
                             continue;
                         string relative;
                         if ( FileUtil::makeRelativePath( repositoryRoot, filePath, relative ) == false )

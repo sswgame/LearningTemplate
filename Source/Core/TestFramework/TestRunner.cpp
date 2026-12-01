@@ -13,6 +13,7 @@
 #include "Core/File/ProcessRoots.h"
 #include "Core/Foundation/CharUtil.h"
 #include "Core/Foundation/Constants.h"
+#include "Core/Foundation/DevSourcePath.h"
 #include "Core/Hash/Hash.h"
 #include "Core/Log/LogOnce.h"
 #include "Core/Log/Logger.h"
@@ -51,18 +52,48 @@ namespace sw::test
     {
         struct TestRunnerInternal
         {
-            /** @brief @p pFile(정의한 파일)에 @p folder 가 들었으면 true 입니다. 구분자는 `/` 로 맞춰 비교한다. 폴더가 비면 늘 true 입니다. */
+            /**
+             * @brief 거르개가 보는 케이스 파일 경로입니다. 소스 뿌리 아래면 `/` + 모듈 경로(`/Editor/Panels/Tests/TestX.cpp` · `/Editor/Panels/TestX.cpp`), 밖이면 전체 경로다. 구분자는 `/` 다.
+             * @details 테스트가 `Source/<경로>/Tests/` 에 있든 `Test/Unit/<경로>/` 에 있든 같은 폴더 글(`/Editor/` · `Source/GameFramework/Kits/X/`)로 고른다(판정은 `findModuleRelativePath`).
+             */
+            static string toFilterPath( const utf8* pFile )
+            {
+                string path{ pFile };
+                std::replace( path.begin(), path.end(), '\\', '/' );
+                const char* pModule = findModuleRelativePath( path.c_str() );
+                if ( pModule == nullptr )
+                    return path;
+                string modulePath{ "/" };
+                modulePath.append( pModule );
+                return modulePath;
+            }
+
+            /** @brief 거르개의 폴더 글입니다. 앞의 `Source/` · `Test/Unit/` 는 `/` 로 바꿔 모듈 경로 앞에 맞춘다(`toFilterPath` 와 같은 꼴). */
+            static string toFilterFolder( string_view folder )
+            {
+                for ( const string_view root : { string_view( "Source/" ), string_view( "Test/Unit/" ) } )
+                {
+                    if ( folder.compare( 0, root.size(), root ) == 0 )
+                    {
+                        string moduleFolder{ "/" };
+                        moduleFolder.append( folder.substr( root.size() ) );
+                        return moduleFolder;
+                    }
+                }
+                return string( folder );
+            }
+
+            /** @brief @p pFile(정의한 파일)이 @p folder(쉼표로 여럿) 가운데 하나에 들었으면 true 입니다. 폴더가 비면 늘 true 입니다. */
             static bool isInSourceFolder( const utf8* pFile, const string& folder )
             {
                 if ( folder.empty() )
                     return true;
                 if ( pFile == nullptr )
                     return false;
-                string path{ pFile };
-                std::replace( path.begin(), path.end(), '\\', '/' );
+                const string path = toFilterPath( pFile );
                 for ( const string_view one : StringUtil::split( folder, ",", { ._bTrim = true, ._bDropEmpty = true } ) )
                 {
-                    if ( path.find( one.data(), 0, one.size() ) != string::npos )
+                    if ( path.find( toFilterFolder( one ) ) != string::npos )
                         return true;
                 }
                 return false;
@@ -971,10 +1002,9 @@ namespace sw::test
             ScopedLock<mutex> lock{ registry._mutex };
             for ( const TestCaseRegistration* pCase : registry._registration.getItems() )
             {
-                string file( pCase->_pFile );
-                std::replace( file.begin(), file.end(), '\\', '/' );
-                const bool bExcluded = std::any_of( listFolder.begin(), listFolder.end(), [&file]( string_view folder )
-                { return string_view( file ).find( folder ) != string_view::npos; } );
+                const string file      = TestRunnerInternal::toFilterPath( pCase->_pFile );
+                const bool   bExcluded = std::any_of( listFolder.begin(), listFolder.end(), [&file]( string_view folder )
+                  { return file.find( TestRunnerInternal::toFilterFolder( folder ) ) != string::npos; } );
                 if ( pCase->_bChildRole == false && bExcluded == false )
                     listName.emplace_back( pCase->_pName );
             }

@@ -51,7 +51,7 @@ GameFramework 런타임(`GameFrameworkLayers.toml`): `Foundation`(0) 게임 서�
 
 CMake(`cmake/` — 폴더 하나에 파일 종류 하나): `Modules/<Build·Environment·Config>/` 는 `include()` 만 하는 모듈, `Toolchain/` 플래그 · 툴체인, `Scripts/` 는 `cmake -P` 전용, `Templates/` 는 `configure_file` 입력, 빌드 정책 데이터는 `Config/Build/`, 테스트 전용 `cmake -P` 드라이버는 `IntegrationTests/<영역>/Run*.cmake`.
 
-테스트 폴더는 역할마다 이름 하나: 테스트 틀 `Source/Core/TestFramework/`, 모듈 옆 단위 테스트 `Tests/`(C++ · VS Code 확장 JS), 실행 파일을 띄워 보는 CTest 항목의 등록 · 드라이버 · 픽스처 `IntegrationTests/<영역>/`, 어느 테스트를 돌리고 빼는지의 표 `Config/Rules/TestSelection/`, 파이썬은 관례대로 `Scripts/<묶음>/tests/`. `Test` · `Testing` 폴더는 만들지 않는다(`Testing/` 은 CTest 빌드 출력 이름).
+C++ 테스트는 `Source/` 밖 맨 위 `Test/` 에 둔다. `Source/` 안에 테스트가 있으면 배포에 들 여지가 있고 든 것처럼 보이기 때문이다. 단위 테스트는 `Test/Unit/<Source 와 같은 경로>/`(개발 구성에서 그 경로의 모듈 타깃이 함께 짓는다), 테스트 틀은 `Test/Framework/`(include 는 `Framework/X.h`), 실행 파일을 띄워 보는 CTest 항목의 등록 · 드라이버 · 픽스처는 `Test/Integration/<영역>/` 이다. 배포 구성은 `Test/` 를 글롭하지도 include 경로에 두지도 않는다. 테스트 경로 판정은 셋뿐이고 서로 같은 자리를 본다: CMake `SW_TEST_SOURCE_REGEX`(SourceTree.cmake), C++ `isTestSourcePath`(Core/Foundation/DevSourcePath.h), 파이썬 `is_test_path`(Scripts/common/paths.py). 어느 테스트를 돌리고 빼는지의 표는 `Config/Rules/TestSelection/`, VS Code 확장 JS 테스트는 확장 옆 `Tests/`, 파이썬은 관례대로 `Scripts/<묶음>/tests/`. `Testing/` 은 CTest 빌드 출력 이름이라 폴더로 만들지 않는다.
 
 ## 4 그 밖의 규칙
 

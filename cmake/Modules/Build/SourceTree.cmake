@@ -1,6 +1,6 @@
 # ==============================================================================
 # @file cmake/Modules/Build/SourceTree.cmake
-# @brief 뿌리(`Source/` · `IntegrationTests/` · 시나리오 폴더)를 구성마다 한 번 훑은 파일 목록과, 거기서 `file(GLOB)` 과 같은 결과를 걸러 내는 `sw_glob_source_tree`
+# @brief 뿌리(`Source/` · `IntegrationTests/` · 개발 구성의 `Test/` · 시나리오 폴더)를 구성마다 한 번 훑은 파일 목록과, 거기서 `file(GLOB)` 과 같은 결과를 걸러 내는 `sw_glob_source_tree`
 # ==============================================================================
 
 # ------------------------------------------------------------------------------
@@ -22,6 +22,14 @@ set(SW_SOURCE_TREE_ROOT "${CMAKE_SOURCE_DIR}/Source")
 file(GLOB_RECURSE SW_SOURCE_TREE_FILES CONFIGURE_DEPENDS "${SW_SOURCE_TREE_ROOT}/*")
 set_property(GLOBAL PROPERTY SW_SOURCE_TREE_ROOTS "${SW_SOURCE_TREE_ROOT}" "${CMAKE_SOURCE_DIR}/IntegrationTests")
 set_property(GLOBAL PROPERTY "SW_SOURCE_TREE_FILES:${SW_SOURCE_TREE_ROOT}" "${SW_SOURCE_TREE_FILES}")
+
+# 테스트 뿌리 `Test/`: 단위 테스트(`Test/Unit/<Source 상대 경로>/`)와 테스트 틀(`Test/Framework/`). 개발 구성만 뿌리로 둔다.
+# 배포 구성은 이 뿌리가 없어서 그 아래를 고르는 글롭이 구성을 세운다. 글자 패턴으로 빼지 않고 아예 훑지 않는다(언리얼이 테스트 모듈을 배포 대상에 올리지 않는 자리).
+set(SW_TEST_ROOT "${CMAKE_SOURCE_DIR}/Test")
+set(SW_UNIT_TEST_ROOT "${SW_TEST_ROOT}/Unit")
+if(NOT SW_SHIPPING_BUILD)
+	set_property(GLOBAL APPEND PROPERTY SW_SOURCE_TREE_ROOTS "${SW_TEST_ROOT}")
+endif()
 
 # 훑을 뿌리를 더한다(절대 경로). 이미 있는 뿌리 안이나 위면 구성이 선다 — 같은 파일을 두 뿌리가 훑지 않게.
 function(sw_add_source_tree_root DIRECTORY)
@@ -68,20 +76,65 @@ function(sw_escape_regex OUT_VAR TEXT)
 	set(${OUT_VAR} "${TEXT}" PARENT_SCOPE)
 endfunction()
 
+# 테스트 소스 판정 하나(절대 경로 정규식). `Test/` 아래 전부와, 옮기기 전 자리인 `Source/` 아래 `Tests/` 폴더다.
+# 파이썬 판정은 Scripts/common/paths.py 의 `is_test_path`, C++ 판정은 Core/Foundation/DevSourcePath.h 의 `isTestSourcePath` 이고 셋이 같은 자리를 본다.
+sw_escape_regex(_sw_repository_regex "${CMAKE_SOURCE_DIR}")
+set(SW_TEST_SOURCE_REGEX "^${_sw_repository_regex}/(Test/|Source/(.*/)?Tests/)")
+
+# 폴더 DIRECTORY(절대 경로)에 묶는 정규식 앞머리(OUT_VAR, `^` 로 시작). `Source/` 아래 폴더면 그 단위 테스트를 비춘 `Test/Unit/` 짝도 맞는다.
+# 모듈 폴더에 묶어 하위 모듈 · 층을 가르는 자리가 짝 폴더의 테스트도 같은 쪽으로 보내게 한다(sw_glob_source_tree 의 RECURSE 가 짝을 함께 고른다).
+function(sw_get_module_folder_regex OUT_VAR DIRECTORY)
+	sw_escape_regex(directory_regex "${DIRECTORY}")
+	string(FIND "${DIRECTORY}/" "${SW_SOURCE_TREE_ROOT}/" source_position)
+	if(source_position EQUAL 0)
+		string(LENGTH "${SW_SOURCE_TREE_ROOT}" root_length)
+		string(SUBSTRING "${DIRECTORY}" ${root_length} -1 relative_directory)
+		sw_escape_regex(mirror_regex "${SW_UNIT_TEST_ROOT}${relative_directory}")
+		set(directory_regex "(${directory_regex}|${mirror_regex})")
+	endif()
+	set(${OUT_VAR} "^${directory_regex}" PARENT_SCOPE)
+endfunction()
+
+# PATH(절대 경로)의 모듈 폴더 DIRECTORY(`Source/` 아래) 기준 상대 경로(OUT_VAR). PATH 가 짝 `Test/Unit/<같은 경로>` 아래면 그 짝 기준이다.
+function(sw_get_module_relative_path OUT_VAR DIRECTORY PATH)
+	string(LENGTH "${SW_SOURCE_TREE_ROOT}" root_length)
+	string(SUBSTRING "${DIRECTORY}" ${root_length} -1 relative_directory)
+	set(mirror_directory "${SW_UNIT_TEST_ROOT}${relative_directory}")
+	string(FIND "${PATH}" "${mirror_directory}/" mirror_position)
+	if(mirror_position EQUAL 0)
+		file(RELATIVE_PATH relative_path "${mirror_directory}" "${PATH}")
+	else()
+		file(RELATIVE_PATH relative_path "${DIRECTORY}" "${PATH}")
+	endif()
+	set(${OUT_VAR} "${relative_path}" PARENT_SCOPE)
+endfunction()
+
 # sw_glob_source_tree(<OUT_VAR> [RECURSE] [RELATIVE <폴더>] <패턴>...)
 #   `file(GLOB` · `GLOB_RECURSE <OUT_VAR> [RELATIVE <폴더>] <패턴>...)` 과 같은 결과(패턴을 모두 합쳐 정렬, 중복 없음)를 훑기 없이 낸다.
 #   패턴은 `<폴더>/<파일 이름 글롭>` 이다 — 폴더에는 와일드카드가 없고(`CMAKE_CURRENT_SOURCE_DIR` 기준 상대 또는 절대) 뿌리 아래여야 하며,
 #   파일 이름 글롭은 `*` · `?` 만 쓴다. RECURSE 면 폴더 아래 모든 깊이, 아니면 바로 아래 파일만이다. 다른 모양은 구성을 세운다.
+#   개발 구성에서 RECURSE 로 `Source/<경로>` 를 고르면 단위 테스트 짝 `Test/Unit/<경로>` 도 함께 고른다. 모듈 타깃이 제 테스트를 같은 이미지에 짓는 길이고,
+#   테스트가 모듈 폴더 안 `Tests/` 에 있던 때와 목록이 같다. RELATIVE 를 주면 짝을 고르지 않는다(결과가 한 폴더 기준이라).
 function(sw_glob_source_tree OUT_VAR)
 	cmake_parse_arguments(ARG "RECURSE" "RELATIVE" "" ${ARGN})
 	if(NOT ARG_UNPARSED_ARGUMENTS)
 		message(FATAL_ERROR "[SourceTree] sw_glob_source_tree(${OUT_VAR}): no pattern")
 	endif()
-	set(list_result "")
+	set(list_pattern "")
 	foreach(pattern IN LISTS ARG_UNPARSED_ARGUMENTS)
 		if(NOT IS_ABSOLUTE "${pattern}")
 			set(pattern "${CMAKE_CURRENT_SOURCE_DIR}/${pattern}")
 		endif()
+		list(APPEND list_pattern "${pattern}")
+		string(FIND "${pattern}" "${SW_SOURCE_TREE_ROOT}/" source_position)
+		if(ARG_RECURSE AND NOT DEFINED ARG_RELATIVE AND NOT SW_SHIPPING_BUILD AND source_position EQUAL 0)
+			string(LENGTH "${SW_SOURCE_TREE_ROOT}" root_length)
+			string(SUBSTRING "${pattern}" ${root_length} -1 relative_pattern)
+			list(APPEND list_pattern "${SW_UNIT_TEST_ROOT}${relative_pattern}")
+		endif()
+	endforeach()
+	set(list_result "")
+	foreach(pattern IN LISTS list_pattern)
 		get_filename_component(directory "${pattern}" DIRECTORY)
 		get_filename_component(name_glob "${pattern}" NAME)
 		if(directory MATCHES "[][*?]" OR name_glob MATCHES "[][]")
@@ -110,11 +163,10 @@ function(sw_glob_source_tree OUT_VAR)
 	set(${OUT_VAR} ${list_result} PARENT_SCOPE)
 endfunction()
 
-# 폴더 DIRECTORY 의 단위 테스트 소스 — `<폴더>/Tests/` 와 `<폴더>/<한 단계>/Tests/` 아래 모든 깊이의 .cpp(예전 글롭 `<폴더>/*/Tests/*.cpp` · `<폴더>/Tests/*.cpp` 와 같다).
+# 폴더 DIRECTORY 의 단위 테스트 .cpp 전부(폴더 안 `Tests/` 와 짝 `Test/Unit/<경로>/`, 판정은 SW_TEST_SOURCE_REGEX).
 function(sw_glob_tests_under OUT_VAR DIRECTORY)
 	sw_glob_source_tree(list_source RECURSE "${DIRECTORY}/*.cpp")
-	sw_escape_regex(directory_regex "${DIRECTORY}")
-	list(FILTER list_source INCLUDE REGEX "^${directory_regex}/([^/]+/)?Tests/")
+	list(FILTER list_source INCLUDE REGEX "${SW_TEST_SOURCE_REGEX}")
 	set(${OUT_VAR} ${list_source} PARENT_SCOPE)
 endfunction()
 

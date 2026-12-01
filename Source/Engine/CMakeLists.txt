@@ -41,7 +41,7 @@ list(REMOVE_ITEM ENGINE_SOURCES ${list_rhi_backend_source})
 foreach(rhi_backend_name IN LISTS SW_RHI_BACKEND_NAMES)
 	get_property(rhi_backend_active GLOBAL PROPERTY SW_MODULE_${SW_RHI_BACKEND_${rhi_backend_name}_MODULE}_ACTIVE)
 	if(NOT rhi_backend_active)
-		sw_remove_excluded_sources(ENGINE_SOURCES "/Source/Engine/Graphics/RHI/Tests/${SW_RHI_BACKEND_${rhi_backend_name}_SOURCE_FOLDER}/")
+		sw_remove_excluded_sources(ENGINE_SOURCES "/(Source/Engine/Graphics/RHI/Tests|Test/Unit/Engine/Graphics/RHI)/${SW_RHI_BACKEND_${rhi_backend_name}_SOURCE_FOLDER}/")
 	endif()
 endforeach()
 

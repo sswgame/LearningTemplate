@@ -73,7 +73,7 @@ foreach(layer_number IN LISTS SW_EDITOR_LAYER_LIST)
 			# 뷰 층 안의 `Model` 폴더(`Panels/<패널>/Model` · `Viewport/Model`)는 ImGui 를 모르는 헤드리스 파일이라 같은 층의 모델 부분이 짓는다.
 			set(layer_model_source ${editor_layer_${layer_key}Source})
 			set(layer_view_source ${editor_layer_${layer_key}Source})
-			set(layer_model_regex "/Source/Editor/${layer}/([^/]+/)*Model/")
+			set(layer_model_regex "/(Source|Test/Unit)/Editor/${layer}/([^/]+/)*Model/") # 짝 `Test/Unit/` 의 테스트도 같은 부분으로
 			if(NOT layer STREQUAL "Common")   # Common 은 바로 아래 파일만 가져(하위 폴더는 SW_EDITOR_MODEL_LAYERS 가 코어로 담는다) 여기 Model 폴더가 없다
 				list(APPEND list_editor_view_model_regex "${layer_model_regex}")
 			endif()
@@ -82,7 +82,7 @@ foreach(layer_number IN LISTS SW_EDITOR_LAYER_LIST)
 			list(APPEND editor_part_model_source_${layer_number} ${layer_model_source})
 			# `Model` 밖 파일은 모두 MVVM View 부분이 짓는다(2-2). 같은 층 가드와 모델 · 씬 헤더 가드를 함께 받는다. 빠짐 표(`[panelViewExempt]`)의 층 · 경로만 `EditorLayer<N>View` 로 간다.
 			foreach(view_source IN LISTS layer_view_source)
-				file(RELATIVE_PATH view_relative "${CMAKE_CURRENT_SOURCE_DIR}" "${view_source}")
+				sw_get_module_relative_path(view_relative "${CMAKE_CURRENT_SOURCE_DIR}" "${view_source}")
 				set(is_mvvm_view TRUE)
 				if(layer IN_LIST SW_EDITOR_MVVM_VIEW_EXEMPT_LAYERS)
 					set(is_mvvm_view FALSE)
@@ -158,7 +158,7 @@ set_property(GLOBAL PROPERTY SW_EDITOR_MODEL_IMGUI_BLOCK "${editor_model_imgui_b
 # EditorCore 에 속한 폴더의 정규식(후보 헤더의 절대 경로에 맞춘다). `SW_EDITOR_MODEL_LAYERS` 의 폴더만 만든다(층 표의 나머지는 코어 밖이다).
 set(list_editor_core_regex "")
 foreach(layer IN LISTS SW_EDITOR_MODEL_LAYERS)
-	list(APPEND list_editor_core_regex "/Source/Editor/${layer}/")
+	list(APPEND list_editor_core_regex "/(Source|Test/Unit)/Editor/${layer}/")
 endforeach()
 list(JOIN list_editor_core_regex "|" editor_core_regex)
 list(JOIN list_editor_view_model_regex "|" editor_view_model_regex)

@@ -38,7 +38,7 @@ from common.exit_code import ExitCode
 from common.time_limits import read_script_time_limit
 from common.log_lines import read_last_result_line, read_result_value
 from common.git import list_tracked_files, read_head_commit, run_git, run_git_or_raise
-from common.paths import get_build_dir
+from common.paths import UNIT_TEST_ROOT, find_module_path, get_build_dir, is_test_path
 from common.run_process import ProcessResult, run_process
 from common.cmake_build import build_preset_or_exit
 from common.verify_config import read_verify_number
@@ -138,9 +138,17 @@ def describe_change(list_file: Sequence[ChangedFile]) -> str:
     return "새것" if any(changed.status == "A" for changed in list_file) else "바뀐 것"
 
 
+def to_source_form(path: str) -> str:
+    """단위 테스트 짝 경로(`Test/Unit/<모듈 경로>`)를 모듈 폴더 꼴(`Source/<모듈 경로>`)로 바꾼다. 나머지는 그대로다.
+    기능 폴더 글은 `--test-source` 로 넘어가고 실행기(TestRunner)가 두 꼴을 같게 읽는다."""
+    module_path = find_module_path(path)
+    return f"Source/{module_path}" if module_path is not None and path.startswith(UNIT_TEST_ROOT) else path
+
+
 def find_feature_folder(path: str, list_test_file: Sequence[str]) -> str | None:
-    """바뀐 파일의 기능 폴더(`/` 로 끝남) — `…/Tests/…` 는 `Tests` 앞, 아니면 그 파일의 폴더. 그 아래 테스트가 없으면 한 단계 위, 그래도 없으면 없음."""
-    parts = path.split("/")
+    """바뀐 파일의 기능 폴더(`/` 로 끝남) — `…/Tests/…` 는 `Tests` 앞, 아니면 그 파일의 폴더. 그 아래 테스트가 없으면 한 단계 위, 그래도 없으면 없음.
+    `Test/Unit/<모듈 경로>` 의 테스트는 `Source/<모듈 경로>` 로 읽는다(`list_test_file` 도 같은 꼴, `to_source_form`)."""
+    parts = to_source_form(path).split("/")
     parts = parts[:parts.index("Tests")] if "Tests" in parts else parts[:-1]
     # 한 단계 위까지만, `Source/<층>/<기능>/` 보다 넓게는 올라가지 않는다(층 전체는 전체 실행과 같다) — 먼 테스트는 cpu · gpu-release 에서 처음 돈다(D4 남는 위험).
     for depth in (len(parts), len(parts) - 1):
@@ -673,7 +681,8 @@ def run_changed(project_root: Path, preset: str, base: str) -> int:
         return ExitCode.USAGE_ERROR
     sha = read_head_commit(project_root)
     list_changed = parse_name_status(run_git_or_raise(["diff", "--name-status", "--no-renames", f"{base}...HEAD"], cwd=project_root))
-    list_test_file = [path for path in list_tracked_files(project_root, "Source") if "/Tests/" in path and path.endswith(".cpp")]
+    list_test_file = [to_source_form(path) for path in [*list_tracked_files(project_root, "Source"), *list_tracked_files(project_root, UNIT_TEST_ROOT.rstrip("/"))]
+                      if is_test_path(path) and path.endswith(".cpp")]
     list_content_file = list_tracked_files(project_root, "Content")
     list_scenario_file = [path for path in list_content_file if path.endswith(SCENARIO_SUFFIX)]
     map_folder = select_unit_folders(list_changed, list_test_file)

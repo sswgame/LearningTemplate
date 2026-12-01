@@ -33,23 +33,25 @@ function(sw_set_unity_build TARGET_NAME)
 endfunction()
 
 # ------------------------------------------------------------------------------
-# 1-0) sw_skip_unity_for_test_sources — 테스트 .cpp(`/Tests/` 아래)를 Unity 배치에서 뺀다
+# 1-0) sw_skip_unity_for_test_sources — 테스트 .cpp(판정 SW_TEST_SOURCE_REGEX, SourceTree.cmake)를 Unity 배치에서 뺀다
 #
 # 테스트 파일은 파일마다 익명 이름공간에 짧은 이름(`kNowMs` · `Util` · 가짜 서비스)을 둔다 — 한 묶음에 들면 서로 부딪힌다.
 # 묶음 크기 · 파일 추가로 묶음 경계가 바뀔 때마다 다른 쌍이 깨지므로 이름을 고치지 않고 묶음에서 뺀다(엔진 소스만 묶는다 —
 # 언리얼도 테스트 모듈을 따로 짓는다).
 # ------------------------------------------------------------------------------
 function(sw_skip_unity_for_test_sources TARGET_NAME)
+	if(NOT SW_TEST_SOURCE_REGEX) # 빈 정규식은 모든 파일에 맞는다
+		message(FATAL_ERROR "[UnityBuild] SW_TEST_SOURCE_REGEX is not set — include SourceTree.cmake first")
+	endif()
 	get_target_property(list_source ${TARGET_NAME} SOURCES)
 	get_target_property(source_dir ${TARGET_NAME} SOURCE_DIR)
 	foreach(src IN LISTS list_source)
-		if(NOT src MATCHES "\\.(c|cc|cpp|cxx)$" OR src MATCHES "^\\$<" OR NOT src MATCHES "(^|/)Tests/")
+		if(NOT src MATCHES "\\.(c|cc|cpp|cxx)$" OR src MATCHES "^\\$<")
 			continue()
 		endif()
-		if(IS_ABSOLUTE "${src}")
-			set(src_path "${src}")
-		else()
-			set(src_path "${source_dir}/${src}")
+		cmake_path(ABSOLUTE_PATH src BASE_DIRECTORY "${source_dir}" NORMALIZE OUTPUT_VARIABLE src_path)
+		if(NOT src_path MATCHES "${SW_TEST_SOURCE_REGEX}")
+			continue()
 		endif()
 		set_source_files_properties("${src_path}" TARGET_DIRECTORY ${TARGET_NAME} PROPERTIES SKIP_UNITY_BUILD_INCLUSION ON)
 	endforeach()

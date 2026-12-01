@@ -67,6 +67,10 @@ target_include_directories(sw_public_source_includes INTERFACE
 	"${CMAKE_CURRENT_SOURCE_DIR}/Content"
 	"${CMAKE_BINARY_DIR}/generated"
 )
+# 테스트 틀 헤더는 `Test/` 기준 경로(`Framework/TestRunner.h`)로 쓴다. 배포 구성은 이 뿌리를 include 경로에도 두지 않는다.
+if(NOT SW_SHIPPING_BUILD)
+	target_include_directories(sw_public_source_includes INTERFACE "${SW_TEST_ROOT}")
+endif()
 
 if(EXISTS "${CMAKE_CURRENT_SOURCE_DIR}/ThirdParty")
 	add_subdirectory(ThirdParty)
