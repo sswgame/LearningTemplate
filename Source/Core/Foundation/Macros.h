@@ -35,6 +35,26 @@
 #endif
 
 // ------------------------------------------------------------------------------
+// 2-1) 정적 분석기 표지. clang 정적 분석기(clang-tidy 의 clang-analyzer-*)는 단언 실패 분기도 이어진다고 보고 그 뒤의 널 역참조를 경고한다.
+//      실패 분기 끝에 `markAssertFailed()` 를 두면 분석기는 그 길을 끊고 단언한 식이 참이라고 본다(LLVM `assert` 의 `__assert_fail` 자리).
+//      런타임 동작은 그대로다. 가로채기를 건 테스트에서는 실제로 이어 가므로 [[noreturn]] 은 붙일 수 없다.
+// ------------------------------------------------------------------------------
+#if defined( SW_COMPILER_CLANG )
+    /** @brief 분석기에만 돌아오지 않는 함수로 알립니다(`analyzer_noreturn`). 코드 생성은 그대로이고, MSVC 에는 이 속성이 없어 비운다. */
+    #define SW_ANALYZER_NO_RETURN __attribute__( ( analyzer_noreturn ) )
+#else
+    #define SW_ANALYZER_NO_RETURN
+#endif
+
+namespace sw::internal
+{
+    /** @brief 단언 실패 분기의 끝 표지입니다. 하는 일은 없고 분석기가 여기서 길을 끊는다. 실패 뒤를 코드가 다루는 `SW_ENSURE` 에는 두지 않는다. */
+    SW_ANALYZER_NO_RETURN inline void markAssertFailed() noexcept
+    {
+    }
+} // namespace sw::internal
+
+// ------------------------------------------------------------------------------
 // 3) 함수 시그니처 — 컴파일러별 pretty name
 // ------------------------------------------------------------------------------
 #if defined( SW_PLATFORM_WINDOWS )
@@ -135,6 +155,7 @@ namespace sw::internal
                 if ( ::sw::internal::tryCaptureAssert() == false &&                                                           \
                      ::sw::internal::shouldBreakOnAssert( #expr, nullptr, __FILE__, static_cast<int32>( __LINE__ ) ) )        \
                     SW_DEBUG_BREAK();                                                                                         \
+                ::sw::internal::markAssertFailed();                                                                           \
             }                                                                                                                 \
         } while ( false )
 #else
@@ -172,7 +193,7 @@ namespace sw::internal
      */
     #define SW_DLL_EXPORT_EXTERN_TEMPLATE
 #elif defined( SW_PLATFORM_POSIX )
-    // ELF · Mach-O 는 넷 모두 기본 visibility 다. 명시적 인스턴스화 선언도 숨기면 다른 이미지에서 그 참조가 풀리지 않는다.
+  // ELF · Mach-O 는 넷 모두 기본 visibility 다. 명시적 인스턴스화 선언도 숨기면 다른 이미지에서 그 참조가 풀리지 않는다.
     #define SW_DLL_EXPORT                 __attribute__( ( visibility( "default" ) ) )
     #define SW_DLL_IMPORT                 __attribute__( ( visibility( "default" ) ) )
     #define SW_DLL_DEFAULT                __attribute__( ( visibility( "default" ) ) )
@@ -328,7 +349,7 @@ namespace sw::internal
      *          검사 구성에서 테스트가 단언 가로채기(`test::ScopedAssertCapture`)를 걸었을 때만 멈추지 않고 개수를 세고 반환한다 — 가로채기는 검사 구성(SW_DO_CHECKS)에만 있으므로
      *          멈춤을 프로세스 안에서 확인하는 테스트는 `ScopedAssertCapture::kAssertsAreActive` 인 구성에서만 부른다. 반환 뒤의 결과는 읽지 않는다.
      */
-    SW_API void reportMissingRequiredSubsystem( const utf8* pLookup ) noexcept;
+    SW_ANALYZER_NO_RETURN SW_API void reportMissingRequiredSubsystem( const utf8* pLookup ) noexcept;
     /**
      * @brief 치명 오류 한 줄을 남기고 프로세스를 멈춥니다. 엔진에서 `std::abort` 를 부르는 유일한 자리입니다(`reportFatalError` · `SW_LOW_LEVEL_FATAL` 이 부른다).
      * @details stderr 에 먼저 동기로 쓰고(로거 이전 · 정적 초기화 중에도 남는다) 로그 보고자에게 넘긴다. 보고자는 줄을 쓰고 비동기 백엔드를 비운다
@@ -389,6 +410,7 @@ namespace sw::internal
                 if ( ::sw::internal::tryCaptureAssert() == false &&                                                                 \
                      ::sw::internal::shouldBreakOnAssert( #expr, arrLowLevelMessage, __FILE__, static_cast<int32>( __LINE__ ) ) )   \
                     SW_DEBUG_BREAK();                                                                                               \
+                ::sw::internal::markAssertFailed();                                                                                 \
             }                                                                                                                       \
         } while ( false )
 #else
@@ -401,6 +423,7 @@ namespace sw::internal
                 utf8 arrLowLevelMessage[::sw::internal::kLowLevelMessageCapacity];                                                  \
                 ::sw::internal::formatLowLevelMessage( arrLowLevelMessage, ::sw::internal::kLowLevelMessageCapacity, __VA_ARGS__ ); \
                 ::sw::internal::reportLowLevelAssert( #expr, arrLowLevelMessage, __FILE__, static_cast<int32>( __LINE__ ) );        \
+                ::sw::internal::markAssertFailed();                                                                                 \
             }                                                                                                                       \
         } while ( false )
 #endif
@@ -435,6 +458,7 @@ namespace sw::internal
                 if ( ::sw::internal::reportIndexOutOfRange( #index " " #compare " " #size, swCheckedIndex, swCheckedSize, __FILE__, \
                                                             static_cast<int32>( __LINE__ ) ) )                                      \
                     SW_DEBUG_BREAK();                                                                                               \
+                ::sw::internal::markAssertFailed();                                                                                 \
             }                                                                                                                       \
         } while ( false )
 #else

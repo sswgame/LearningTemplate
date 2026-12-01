@@ -29,9 +29,11 @@ namespace sw
 {
     bool GroundSurfaceComponent::sampleUnder( GameObject& object, float32 probeLength, SurfaceSample& outSample )
     {
-        GameObjectManager*                       pManager = object.getMutableManager();
-        const SceneComponent*                    pScene   = object.getPrimarySceneComponent();
-        const shared_ptr<const SurfaceKindTable> pTable   = pManager != nullptr && pScene != nullptr ? SurfaceKindTable::findDefault() : nullptr;
+        GameObjectManager*    pManager = object.getMutableManager();
+        const SceneComponent* pScene   = object.getPrimarySceneComponent();
+        if ( pManager == nullptr || pScene == nullptr )
+            return false;
+        const shared_ptr<const SurfaceKindTable> pTable = SurfaceKindTable::findDefault();
         if ( pTable == nullptr )
             return false;
         const float3 feet = pScene->getWorldPosition();

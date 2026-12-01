@@ -405,6 +405,7 @@ namespace sw
             if ( ::sw::internal::reportFormattedAssert( SW_LOG_TAG, #expr, __FILE__, static_cast<int32>( __LINE__ ), SW_ASSERT_FUNCTION_SIGNATURE, \
                                                         __VA_ARGS__ ) )                                                                            \
                 SW_DEBUG_BREAK();                                                                                                                  \
+            ::sw::internal::markAssertFailed();                                                                                                    \
         }                                                                                                                                          \
     } while ( false )
 

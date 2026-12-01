@@ -351,8 +351,16 @@ namespace sw
          */
         void header( const FormatDesc& format );
 
-        /** @brief 읽는 중이고 @p bCondition 이 거짓이면 거절합니다. 지금까지 맞으면 true 입니다. 쓰는 중에는 늘 true 입니다. */
-        bool check( bool bCondition );
+        /**
+         * @brief 읽는 중이고 @p bCondition 이 거짓이면 거절합니다. 지금까지 맞으면 true 입니다. 쓰는 중에는 늘 true 입니다.
+         * @details 헤더에 둔다. 정적 분석기가 "읽는 중 거짓이면 false" 를 보아야 `io.check( p != nullptr )` 뒤의 역참조를 널로 보지 않는다.
+         */
+        bool check( bool bCondition )
+        {
+            if ( isReading() && bCondition == false )
+                _pArchive->setError();
+            return isOk();
+        }
         /** @brief 읽을 때 남은 바이트가 없어야 합니다. 상태 하나가 아카이브 하나를 차지하는 최상위 형식이 끝에 부릅니다. */
         void end() { check( _pArchive->getRemainingBytes() == 0 ); }
         /** @brief 지금 읽기 · 쓰기를 실패로 남깁니다. */

@@ -427,23 +427,30 @@ namespace sw::test
 #define SW_EXPECT_FALSE_MSG( condition, message ) \
     (void)::sw::test::checkConditionWithMessage( !static_cast<bool>( condition ), "!(" #condition ")", ( message ), __FILE__, __LINE__ )
 
-/** @brief 조건이 참이어야 하고, 아니면 이 케이스를 바로 끝냅니다(케이스 함수 본문에서만). */
-#define SW_REQUIRE_TRUE( condition )                                                                                 \
-    do                                                                                                               \
-    {                                                                                                                \
-        if ( ::sw::test::checkCondition( static_cast<bool>( condition ), #condition, __FILE__, __LINE__ ) == false ) \
-            return;                                                                                                  \
+/**
+ * @brief 조건이 참이어야 하고, 아니면 이 케이스를 바로 끝냅니다(케이스 함수 본문에서만).
+ * @details 돌아갈지는 조건 값으로 가른다. 다른 TU 에 있는 `checkCondition` 의 반환으로 가르면 정적 분석기가 둘이 같은 값인 줄 몰라 뒤의 역참조를 널로 본다.
+ */
+#define SW_REQUIRE_TRUE( condition )                                                         \
+    do                                                                                       \
+    {                                                                                        \
+        const bool swRequirePassed = static_cast<bool>( condition );                         \
+        (void)::sw::test::checkCondition( swRequirePassed, #condition, __FILE__, __LINE__ ); \
+        if ( swRequirePassed == false )                                                      \
+            return;                                                                          \
     } while ( false )
 /** @brief 조건이 거짓이어야 하고, 아니면 이 케이스를 바로 끝냅니다(케이스 함수 본문에서만). */
 #define SW_REQUIRE_FALSE( condition ) SW_REQUIRE_TRUE( !( condition ) )
 /** @brief 포인터가 nullptr 이 아니어야 하고, 아니면 이 케이스를 바로 끝냅니다(케이스 함수 본문에서만). */
 #define SW_REQUIRE_NOT_NULL( pointer ) SW_REQUIRE_TRUE( ( pointer ) != nullptr )
 /** @brief 조건이 참이어야 하고, 아니면 @p message 를 적고 이 케이스를 바로 끝냅니다(케이스 함수 본문에서만). */
-#define SW_REQUIRE_TRUE_MSG( condition, message )                                                                                            \
-    do                                                                                                                                       \
-    {                                                                                                                                        \
-        if ( ::sw::test::checkConditionWithMessage( static_cast<bool>( condition ), #condition, ( message ), __FILE__, __LINE__ ) == false ) \
-            return;                                                                                                                          \
+#define SW_REQUIRE_TRUE_MSG( condition, message )                                                                    \
+    do                                                                                                               \
+    {                                                                                                                \
+        const bool swRequirePassed = static_cast<bool>( condition );                                                 \
+        (void)::sw::test::checkConditionWithMessage( swRequirePassed, #condition, ( message ), __FILE__, __LINE__ ); \
+        if ( swRequirePassed == false )                                                                              \
+            return;                                                                                                  \
     } while ( false )
 /** @brief 두 값이 같아야 하고, 아니면 이 케이스를 바로 끝냅니다(케이스 함수 본문에서만). */
 #define SW_REQUIRE_EQUAL( expected, actual )                                                                             \
