@@ -71,7 +71,7 @@ namespace sw
 namespace sw
 {
     ServiceScheduler::ClaimReport ServiceScheduler::claimOccurrence( IServiceStoreConnection& connection, const string& jobID, int64 occurrenceMs, uint64 serverID, UnixMilliseconds now,
-                                                                     int64 leaseMs )
+                                                                     Duration lease )
     {
         ClaimReport              attempt;
         const string             key = ServiceSchedulerInternal::makeKey( jobID, occurrenceMs );
@@ -90,7 +90,7 @@ namespace sw
                 attempt._result = ClaimResult::Finished;
                 return attempt;
             }
-            const UnixMilliseconds leaseEnd = existing._start + leaseMs;
+            const UnixMilliseconds leaseEnd = existing._start + lease;
             if ( now < leaseEnd )
             {
                 attempt._result  = ClaimResult::Busy;
@@ -115,7 +115,7 @@ namespace sw
         if ( commitResult == ServiceStoreResult::Conflict )
         {
             attempt._result  = ClaimResult::Busy; // 같은 순간 다른 서버가 차지했다
-            attempt._retryAt = now + leaseMs;
+            attempt._retryAt = now + lease;
         }
         return attempt;
     }
@@ -139,7 +139,7 @@ namespace sw
         : _listJob{}
         , _serverID{ 0 }
         , _lastTickMs{ 0 }
-        , _runTTLMs{ 0 }
+        , _runTTL{}
         , _store{}
     {
     }
@@ -162,12 +162,12 @@ namespace sw
         _store.bindStore( nullptr );
     }
 
-    ServiceTTLRule ServiceScheduler::makeRunTTLRule( int64 expireAfterMs )
+    ServiceTTLRule ServiceScheduler::makeRunTTLRule( Duration expireAfter )
     {
         ServiceTTLRule rule;
         rule._table           = getTable();
         rule._ttlIndexTable   = ServiceSchedulerInternal::getExpiryTable();
-        rule._expireAfterMs   = expireAfterMs;
+        rule._expireAfter     = expireAfter;
         rule._pfnReadTime     = &ServiceSchedulerInternal::readRunTimeMs;
         rule._pBackfillSource = ServiceTTLRule::makeRecordBackfillSource<&ServiceSchedulerInternal::readRunTimeMs>();
         rule._backfillVersion = 0;
@@ -181,11 +181,11 @@ namespace sw
             SW_LOG_WARNING_ID( "ServiceScheduler.IgnoredScheduledJobInvalid", "Ignored scheduled job '%#' — invalid schedule or no handler", definition._jobID );
             return false;
         }
-        const bool bWindowOutlivesRecord = definition._kind == ScheduleKind::Window && _runTTLMs > 0 && definition._windowEnd.count() - definition._windowStart.count() >= _runTTLMs;
+        const bool bWindowOutlivesRecord = definition._kind == ScheduleKind::Window && _runTTL > Duration::zero() && definition._windowEnd - definition._windowStart >= _runTTL;
         if ( bWindowOutlivesRecord )
         {
             // 구간이 열린 채 차지 레코드가 TTL 로 지워지면 같은 구간을 다시 돈다 - 구간은 레코드 수명보다 짧아야 한다
-            SW_LOG_ERROR_ID( "ServiceScheduler.WindowOutlivesRunRecord", "Scheduled job '%#' has a window longer than the run record TTL (%# ms) - raise _scheduleRunTTL", definition._jobID, _runTTLMs );
+            SW_LOG_ERROR_ID( "ServiceScheduler.WindowOutlivesRunRecord", "Scheduled job '%#' has a window longer than the run record TTL (%# ms) - raise _scheduleRunTTL", definition._jobID, _runTTL.toMilliseconds() );
             return false;
         }
         Job& job        = _listJob.emplace_back();
@@ -212,8 +212,8 @@ namespace sw
             if ( bWaitingRetry )
                 continue;
             job._bClaimPending = SW_TRUE;
-            _store.submit( [jobID = job._definition._jobID, occurrenceMs, serverID = _serverID, now = nowMs, leaseMs = job._definition._leaseMs]( IServiceStoreConnection& connection )
-            { return claimOccurrence( connection, jobID, occurrenceMs, serverID, now, leaseMs ); },
+            _store.submit( [jobID = job._definition._jobID, occurrenceMs, serverID = _serverID, now = nowMs, lease = job._definition._lease]( IServiceStoreConnection& connection )
+            { return claimOccurrence( connection, jobID, occurrenceMs, serverID, now, lease ); },
                            [this, jobIndex, occurrenceMs]( const ClaimReport& attempt )
             { onClaimCompleted( jobIndex, occurrenceMs, attempt._result, attempt._runToken, attempt._retryAt ); } );
         }
@@ -267,7 +267,8 @@ namespace sw
             }
             case ScheduleKind::Interval:
             {
-                occurrenceMs = CalendarDate::floorDivide( nowMs, definition._intervalMs ) * definition._intervalMs;
+                const int64 intervalMs = definition._interval.toMilliseconds(); // 회차 시각이 정수 밀리초라 그 단위로 나눈다
+                occurrenceMs           = CalendarDate::floorDivide( nowMs, intervalMs ) * intervalMs;
                 break;
             }
         }
@@ -278,7 +279,7 @@ namespace sw
 
     bool ServiceScheduler::isValidDefinition( const ScheduleDef& definition )
     {
-        const bool bInvalidJobDefinition = StringUtil::isTokenText( definition._jobID, ServiceSchedulerInternal::kMaxJobIDSize, "_." ) == false || definition._leaseMs <= 0;
+        const bool bInvalidJobDefinition = StringUtil::isTokenText( definition._jobID, ServiceSchedulerInternal::kMaxJobIDSize, "_." ) == false || definition._lease <= Duration::zero();
         if ( bInvalidJobDefinition )
             return false;
         switch ( definition._kind )
@@ -290,7 +291,7 @@ namespace sw
             case ScheduleKind::Window:
                 return 0 <= definition._windowStart.count() && definition._windowStart < definition._windowEnd;
             case ScheduleKind::Interval:
-                return definition._intervalMs >= ServiceSchedulerInternal::kMinuteMs;
+                return definition._interval >= Duration::fromMilliseconds( ServiceSchedulerInternal::kMinuteMs );
         }
         return false;
     }

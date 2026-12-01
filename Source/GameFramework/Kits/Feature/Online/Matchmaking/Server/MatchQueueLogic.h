@@ -48,19 +48,19 @@ namespace sw
         REFLECT_BODY();
         /** @brief 모드 권한 임대의 수명(밀리초)입니다. 권한 서버가 이만큼 연장하지 못하면 다른 서버가 잡습니다. */
         PROPERTY( Required, Min = 1000 )
-        int64 _leaseTTLMs{ 0 };
+        Duration _leaseTTLMs{};
         /** @brief 임대를 연장하거나 잡아 보는 주기(밀리초)입니다. 임대 수명보다 짧아야 합니다(`MatchQueueLogic::initialize` 가 거절한다). */
         PROPERTY( Required, Min = 100 )
-        int64 _leaseRenewMs{ 0 };
+        Duration _leaseRenewMs{};
         /** @brief 짜인 경기를 받을 게임 서버를 찾지 못했을 때 포기하기까지(밀리초)입니다. */
         PROPERTY( Required, Min = 0 )
-        int64 _noServerGiveUpMs{ 0 };
+        Duration _noServerGiveUpMs{};
         /** @brief 티켓 시한에 더하는 결과 전달 여유(밀리초)입니다. */
         PROPERTY( Required, Min = 0 )
-        int64 _resultGraceMs{ 0 };
+        Duration _resultGraceMs{};
         /** @brief 줄 서는 사람의 통계 읽기를 기다리는 시간(밀리초)입니다. 넘으면 RatingUnavailable 입니다. */
         PROPERTY( Required, Min = 1 )
-        int64 _ratingWaitMs{ 0 };
+        Duration _ratingWaitMs{};
     };
 } // namespace sw
 
@@ -85,10 +85,10 @@ namespace sw
         PartyLobbyLogic*    _pPartyLobby{ nullptr }; ///< 파티 티켓과 로비 다시 열기에 쓴다. 없으면 혼자 티켓만 다룬다
         IAccountStatSource* _pStatSource{ nullptr }; ///< 실력 모드(`_ratingStat` 이 있는 모드)가 있으면 필수이다. 클라이언트는 실력을 보내지 않는다
         uint64              _serverID{ 1 };          ///< 32비트 안의 값이다. 티켓과 경기 id 의 위쪽 32비트가 된다
-        int64               _registryRefreshPeriodMs{ 2000 };
-        int64               _cancelConfirmWaitMs{ 0 };  ///< 필수 — 빠지기가 권한 서버의 확인 답을 기다리는 시간(키트 설정 `_cancelConfirmWaitMs`). 넘으면 권한이 없는 것으로 보고 끝낸다
-        MatchQueuePolicy    _policy{};                  ///< 필수 — 임대 · 포기 · 통계 대기 시한(키트 설정 `_queue`)
-        int64               _seatReservationTTLMs{ 0 }; ///< 필수 — 서버 사이의 좌석 예약 창(서버 설정 `_seatReservationSeconds`). 0 이면 `initialize` 가 거절한다
+        Duration            _registryRefreshPeriod{ Duration::fromMilliseconds( 2000 ) };
+        Duration            _cancelConfirmWait{};  ///< 필수 — 빠지기가 권한 서버의 확인 답을 기다리는 시간(키트 설정 `_cancelConfirmWaitMs`). 넘으면 권한이 없는 것으로 보고 끝낸다
+        MatchQueuePolicy    _policy{};             ///< 필수 — 임대 · 포기 · 통계 대기 시한(키트 설정 `_queue`)
+        Duration            _seatReservationTTL{}; ///< 필수 — 서버 사이의 좌석 예약 창(서버 설정 `_seatReservationSeconds`). 0 이면 `initialize` 가 거절한다
     };
 } // namespace sw
 

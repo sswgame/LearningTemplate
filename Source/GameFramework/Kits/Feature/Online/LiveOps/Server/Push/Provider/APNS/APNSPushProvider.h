@@ -42,7 +42,7 @@ namespace sw
         string     _teamID{};                                               ///< 팀 id(JWT `iss`)
         string     _topic{};                                                ///< 번들 id(`apns-topic`)
         SecureURL  _baseURL{ SecureURL::parse( kDefaultBaseURL ).value() }; ///< https 만이다(HTTP/2 는 ALPN 이 있어야 한다)
-        int64      _requestTimeoutMs{ HTTPConstant::kDefaultTimeoutMs };
+        Duration   _requestTimeout{ Duration::fromMilliseconds( HTTPConstant::kDefaultTimeoutMs ) };
         int64      _tokenRefreshMinMs{ 0 }; ///< 필수 — 403 뒤 다시 서명하기까지의 최소 간격(제공자 파일 `tokenRefreshMinSeconds`). 0 이면 생성자가 멈춘다
     };
 } // namespace sw

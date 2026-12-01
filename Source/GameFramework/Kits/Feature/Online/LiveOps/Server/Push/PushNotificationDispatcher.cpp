@@ -243,17 +243,17 @@ namespace sw
         SW_ASSERT( pStore != nullptr );
         // 운영 값은 서버 설정에서 온다 — 없는 값으로 서면 기기를 하나도 못 올리거나 재시도 없이 버린다.
         const bool bDeviceOk = 0 < settings._pushMaxDevicePerAccount && settings._pushMaxDevicePerAccount <= PushLimit::kMaxDevicePerAccount;
-        const bool bRateOk   = settings._pushAccountBurst > 0 && settings._pushAccountRefillIntervalMs > 0;
-        if ( bDeviceOk == false || bRateOk == false || settings._pushMaxRetry <= 0 || settings._pushFirstBackoffMs <= 0 || settings._pushMaxTrackedAccountCount <= 0 )
+        const bool bRateOk   = settings._pushAccountBurst > 0 && settings._pushAccountRefillIntervalMs > Duration::zero();
+        if ( bDeviceOk == false || bRateOk == false || settings._pushMaxRetry <= 0 || settings._pushFirstBackoffMs <= Duration::zero() || settings._pushMaxTrackedAccountCount <= 0 )
         {
             SW_LOG_ERROR_ID( "PushNotificationDispatcher.PushDispatcherNoLimits", "PushDispatcher needs _pushMaxDevicePerAccount in 1..%# (%#), and _pushMaxRetry (%#), _pushFirstBackoffMs (%#), _pushAccountBurst (%#), _pushAccountRefillIntervalMs (%#) above zero",
-                             static_cast<int32>( PushLimit::kMaxDevicePerAccount ), settings._pushMaxDevicePerAccount, settings._pushMaxRetry, settings._pushFirstBackoffMs, settings._pushAccountBurst,
-                             settings._pushAccountRefillIntervalMs );
+                             static_cast<int32>( PushLimit::kMaxDevicePerAccount ), settings._pushMaxDevicePerAccount, settings._pushMaxRetry, settings._pushFirstBackoffMs.toMilliseconds(), settings._pushAccountBurst,
+                             settings._pushAccountRefillIntervalMs.toMilliseconds() );
             return false;
         }
         _settings = settings;
         _store.bindStore( pStore );
-        _accountBucketMap.initialize( settings._pushAccountBurst, Duration::fromMilliseconds( settings._pushAccountRefillIntervalMs ), static_cast<size_t>( settings._pushMaxTrackedAccountCount ) );
+        _accountBucketMap.initialize( settings._pushAccountBurst, settings._pushAccountRefillIntervalMs, static_cast<size_t>( settings._pushMaxTrackedAccountCount ) );
         return true;
     }
 
@@ -274,12 +274,12 @@ namespace sw
         return true;
     }
 
-    ServiceTTLRule PushNotificationDispatcher::makeTopicClaimTTLRule( int64 expireAfterMs )
+    ServiceTTLRule PushNotificationDispatcher::makeTopicClaimTTLRule( Duration expireAfter )
     {
         ServiceTTLRule rule;
-        rule._table         = PushNotificationDispatcherInternal::getTopicClaimTable();
-        rule._expireAfterMs = expireAfterMs;
-        rule._pfnReadTime   = &PushNotificationDispatcherInternal::readClaimWindowEndMs;
+        rule._table       = PushNotificationDispatcherInternal::getTopicClaimTable();
+        rule._expireAfter = expireAfter;
+        rule._pfnReadTime = &PushNotificationDispatcherInternal::readClaimWindowEndMs;
         return rule;
     }
 
@@ -460,8 +460,8 @@ namespace sw
                             break;
                         }
                         if ( delivery._attempt == 1 )
-                            delivery._retryBackoff = ExponentialBackoff::createWithRandomSeed( Duration::fromMilliseconds( _settings._pushFirstBackoffMs ) ); // 배달마다 지터가 달라 한 장애의 배달이 한꺼번에 다시 가지 않는다
-                        const Duration maxDelay = Duration::fromMilliseconds( _settings._pushFirstBackoffMs << ( _settings._pushMaxRetry - 1 ) );             // 상한은 마지막 시도의 대기다
+                            delivery._retryBackoff = ExponentialBackoff::createWithRandomSeed( _settings._pushFirstBackoffMs );      // 배달마다 지터가 달라 한 장애의 배달이 한꺼번에 다시 가지 않는다
+                        const Duration maxDelay = _settings._pushFirstBackoffMs * ( int64{ 1 } << ( _settings._pushMaxRetry - 1 ) ); // 상한은 마지막 시도의 대기다
                         delivery._nextAttemptMs = nowMs.count() + MathUtil::max( result._retryAfterMs, delivery._retryBackoff.takeDelay( maxDelay ).toMilliseconds() );
                         break;
                     }

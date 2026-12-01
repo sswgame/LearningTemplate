@@ -22,20 +22,20 @@
 #include "GameFramework/Runtime/Online/Directory/ServerRecord.h"
 
 // 접속 분배입니다. 서버 목록에서 손님 하나(또는 파티나 경기 인원)를 받을 서버를 고르는 순수 함수입니다. 클라이언트 배정(서버 디렉터리)과 매칭의 전용 서버 배정이 같이 쓴다.
-// 후보 조건은 Open(점검 허용이면 Maintenance 도), 같은 종류, 빌드 버전 일치(질의가 0 이면 무관), `_staleMs` 안의 하트비트, 부하 + 좌석 ≤ 정원이다.
+// 후보 조건은 Open(점검 허용이면 Maintenance 도), 같은 종류, 빌드 버전 일치(질의가 0 이면 무관), `_stale` 안의 하트비트, 부하 + 좌석 ≤ 정원이다.
 // 같은 지역 후보가 있으면 그중에서, 없고 `_bAllowOtherRegion` 이면 전체에서. 찬 비율(부하 × 1024 / 정원)이 낮은 것, 같으면 서버 id 가 작은 것(결정적).
 namespace sw
 {
     /** @brief 고르기 질의입니다. */
     struct SW_ONLINE_CORE_SERVER_API ServerSelectionQuery
     {
-        string _kind{};
-        string _region{};
-        int64  _staleMs{ 15000 }; ///< 하트비트가 이보다 오래되면 죽은 것으로 본다
-        uint32 _buildVersion{ 0 };
-        int32  _seatCount{ 1 }; ///< 한 번에 들어갈 좌석 수(파티나 경기 인원)
-        uint8  _bAllowOtherRegion{ SW_TRUE };
-        uint8  _bIncludeMaintenance{ SW_FALSE }; ///< 점검 중 허용 계정이다. Maintenance 상태 서버도 후보로 본다
+        string   _kind{};
+        string   _region{};
+        Duration _stale{ Duration::fromMilliseconds( 15000 ) }; ///< 하트비트가 이보다 오래되면 죽은 것으로 본다
+        uint32   _buildVersion{ 0 };
+        int32    _seatCount{ 1 }; ///< 한 번에 들어갈 좌석 수(파티나 경기 인원)
+        uint8    _bAllowOtherRegion{ SW_TRUE };
+        uint8    _bIncludeMaintenance{ SW_FALSE }; ///< 점검 중 허용 계정이다. Maintenance 상태 서버도 후보로 본다
 
         // 고르기입니다.
         /** @brief 고른 서버의 번호(@p listStatus 안)입니다. 후보가 없으면 false 이고 @p outIndex 는 -1. */
@@ -66,8 +66,8 @@ namespace sw
         ServerDirectoryReader( const ServerDirectoryReader& )            = delete;
         ServerDirectoryReader& operator=( const ServerDirectoryReader& ) = delete;
 
-        /** @brief @p pRouter 는 빌려 쓴다. 첫 읽기는 다음 `tick` 에. @p seatReservationTTLMs 는 좌석 예약 창이다(서버 설정 `_seatReservationSeconds`, 필수 — 1 이상). */
-        void initialize( CacheStoreRouter* pRouter, string_view kind, int64 refreshPeriodMs, int64 seatReservationTTLMs );
+        /** @brief @p pRouter 는 빌려 쓴다. 첫 읽기는 다음 `tick` 에. @p seatReservationTTL 은 좌석 예약 창이다(서버 설정 `_seatReservationSeconds`, 필수 — 0 보다 길다). */
+        void initialize( CacheStoreRouter* pRouter, string_view kind, Duration refreshPeriod, Duration seatReservationTTL );
         /** @brief 기다리던 캐시 요청을 취소하고 스냅숏을 비웁니다. 두 번 불러도 됩니다. */
         void shutdown();
 
@@ -98,8 +98,8 @@ namespace sw
         string                       _kind;
         CacheStoreRouter*            _pRouter;
         Subscription                 _replyOwner; ///< 라우터 답의 주인 몫(`openReplyOwner`). 놓으면 기다리던 답이 지워진다
-        int64                        _refreshPeriodMs;
-        int64                        _seatReservationTTLMs;
+        Duration                     _refreshPeriod;
+        Duration                     _seatReservationTTL;
         UnixMilliseconds             _lastRefreshStart;
         DevCounter                   _refreshCount;
         int32                        _outstandingCount;

@@ -19,7 +19,8 @@ namespace
 {
     constexpr int64                kNowMs = 1700000000000ll;
     constexpr sw::UnixMilliseconds kNow{ kNowMs };
-    constexpr int64                kSeatReservationMs = 30000; ///< 서버 사이 좌석 예약 창(서버 설정 값)
+    constexpr sw::Duration         kSeatReservation = sw::Duration::fromMilliseconds( 30000 ); ///< 서버 사이 좌석 예약 창(서버 설정 값)
+    constexpr sw::Duration         kRefreshPeriod   = sw::Duration::fromMilliseconds( 2000 );
 
     sw::ServerStatus makeStatus( uint64 serverID, sw::string_view region, int32 load, int32 capacity )
     {
@@ -205,8 +206,8 @@ SW_TEST_CASE( ServerDirectoryTest, CandidateRequiresOpenKindBuildFreshAndSeats )
     buildQuery._buildVersion = 7;
     SW_EXPECT_TRUE( sw::ServerSelectionQuery::isCandidate( makeStatus( 1, "kr", 0, 10 ), buildQuery, kNow ) );
 
-    SW_EXPECT_TRUE( sw::ServerSelectionQuery::isCandidate( makeStatus( 1, "kr", 0, 10 ), query, kNow + query._staleMs ) );
-    SW_EXPECT_FALSE( sw::ServerSelectionQuery::isCandidate( makeStatus( 1, "kr", 0, 10 ), query, kNow + query._staleMs + 1 ) );
+    SW_EXPECT_TRUE( sw::ServerSelectionQuery::isCandidate( makeStatus( 1, "kr", 0, 10 ), query, kNow + query._stale ) );
+    SW_EXPECT_FALSE( sw::ServerSelectionQuery::isCandidate( makeStatus( 1, "kr", 0, 10 ), query, kNow + query._stale + 1 ) );
 
     sw::ServerSelectionQuery partyQuery = query;
     partyQuery._seatCount               = 3;
@@ -314,10 +315,10 @@ SW_TEST_CASE( ServerDirectoryTest, RegistrationWritesOnChangeAndHeartbeatOnly )
     registration.update( start + 400 );
     SW_EXPECT_EQUAL( kNowMs + 400, registration.getStatus()._heartbeat.count() );
 
-    registration.update( start + 400 + sw::ServerRegistration::kHeartbeatPeriodMs - 1 );
+    registration.update( start + 400 + sw::ServerRegistration::kHeartbeatPeriod - 1 );
     SW_EXPECT_EQUAL( kNowMs + 400, registration.getStatus()._heartbeat.count() );
-    registration.update( start + 400 + sw::ServerRegistration::kHeartbeatPeriodMs );
-    SW_EXPECT_EQUAL( kNowMs + 400 + sw::ServerRegistration::kHeartbeatPeriodMs, registration.getStatus()._heartbeat.count() );
+    registration.update( start + 400 + sw::ServerRegistration::kHeartbeatPeriod );
+    SW_EXPECT_EQUAL( ( start + 400 + sw::ServerRegistration::kHeartbeatPeriod ).count(), registration.getStatus()._heartbeat.count() );
 
     // 캐시에 쓴 기록은 마지막 상태다(쓰기 답을 라우터가 먼저 비운 뒤 앞에서 직접 읽는다)
     rig.pollAll();
@@ -350,7 +351,7 @@ SW_TEST_CASE( ServerDirectoryTest, ReaderSnapshotsRegisteredServersAndCountsPick
     rig.pollAll();
 
     sw::ServerDirectoryReader reader;
-    reader.initialize( &rig._router, "game", 2000, kSeatReservationMs );
+    reader.initialize( &rig._router, "game", kRefreshPeriod, kSeatReservation );
     reader.update( now );
     SW_EXPECT_TRUE( reader.isRefreshing() );
     rig.pollAll();
@@ -396,13 +397,13 @@ SW_TEST_CASE( ServerDirectoryTest, ReaderDropsExpiredServerAndCleansIndex )
     dead.update( now );
     rig.pollAll();
 
-    rig._clock.advance( sw::Duration::fromMilliseconds( sw::ServerRegistration::kRecordTTLMs ) );
-    alive.update( now + sw::ServerRegistration::kRecordTTLMs ); // 살아 있는 쪽만 하트비트를 썼다
+    rig._clock.advance( sw::ServerRegistration::kRecordTTL );
+    alive.update( now + sw::ServerRegistration::kRecordTTL ); // 살아 있는 쪽만 하트비트를 썼다
     rig.pollAll();
 
     sw::ServerDirectoryReader reader;
-    reader.initialize( &rig._router, "game", 2000, kSeatReservationMs );
-    reader.update( now + sw::ServerRegistration::kRecordTTLMs );
+    reader.initialize( &rig._router, "game", kRefreshPeriod, kSeatReservation );
+    reader.update( now + sw::ServerRegistration::kRecordTTL );
     rig.pollAll();
     SW_REQUIRE_EQUAL( size_t( 1 ), reader.getSnapshot().size() );
     SW_EXPECT_EQUAL( uint64( 1 ), reader.getSnapshot()[0]._descriptor._serverID );
@@ -430,7 +431,7 @@ SW_TEST_CASE( ServerDirectoryTest, ReaderShutdownCancelsPendingReads )
 
     {
         sw::ServerDirectoryReader reader;
-        reader.initialize( &rig._router, "game", 2000, kSeatReservationMs );
+        reader.initialize( &rig._router, "game", kRefreshPeriod, kSeatReservation );
         reader.update( now );
         SW_EXPECT_EQUAL( 1, rig._router.getPendingCount() );
         reader.shutdown();
@@ -459,8 +460,8 @@ SW_TEST_CASE( ServerDirectoryTest, SeatReservationsAreSharedConfirmedAndExpire )
 
     sw::ServerDirectoryReader readerA; // 배정하는 서버 둘
     sw::ServerDirectoryReader readerB;
-    readerA.initialize( &rig._router, "game", 2000, kSeatReservationMs );
-    readerB.initialize( &rig._router, "game", 2000, kSeatReservationMs );
+    readerA.initialize( &rig._router, "game", kRefreshPeriod, kSeatReservation );
+    readerB.initialize( &rig._router, "game", kRefreshPeriod, kSeatReservation );
     readerA.update( now );
     rig.pollAll();
     sw::ServerSelectionQuery query = makeQuery( "kr" );
@@ -475,7 +476,7 @@ SW_TEST_CASE( ServerDirectoryTest, SeatReservationsAreSharedConfirmedAndExpire )
 
     game.setLoad( 2 ); // 들어와 부하로 잡혔다
     game.update( now );
-    game.confirmSeats( 2, kSeatReservationMs );
+    game.confirmSeats( 2, kSeatReservation );
     rig.pollAll();
     readerB.requestRefresh();
     readerB.update( now );
@@ -495,8 +496,8 @@ SW_TEST_CASE( ServerDirectoryTest, SeatReservationsAreSharedConfirmedAndExpire )
     readerA.update( now );
     rig.pollAll();
     SW_EXPECT_FALSE( readerA.pickServer( query, now, picked ) );
-    rig._clock.advance( sw::Duration::fromMilliseconds( kSeatReservationMs ) ); // 예약 창이 끝났다 — 확정하지 않은 좌석이 풀린다
-    const sw::UnixMilliseconds later{ kNowMs + kSeatReservationMs };            // 저장소 시계와 읽는 쪽에 넘기는 시각이 같이 간다
+    rig._clock.advance( kSeatReservation );                                               // 예약 창이 끝났다 — 확정하지 않은 좌석이 풀린다
+    const sw::UnixMilliseconds later = sw::UnixMilliseconds{ kNowMs } + kSeatReservation; // 저장소 시계와 읽는 쪽에 넘기는 시각이 같이 간다
     game.update( later );
     rig.pollAll();
     readerA.requestRefresh();

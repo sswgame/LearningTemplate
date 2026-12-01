@@ -91,7 +91,7 @@ namespace sw
                 message._actorID            = command._adminID;
                 message._actorKind          = LedgerActorKind::Admin;
                 message._created            = command._nowMs;
-                message._expires            = command._nowMs + ServiceMailConstant::kDefaultRetentionMs;
+                message._expires            = command._nowMs + ServiceMailConstant::kDefaultRetention;
                 message._expiryAction       = ServiceMail::getDefaultExpiryAction( message._fundingHolder );
                 message._idempotencyKey     = std::move( idempotencyKey );
                 return message;

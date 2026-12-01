@@ -46,13 +46,13 @@ namespace sw
 namespace sw
 {
     FCMPushProvider::FCMPushProvider( FCMPushSettings settings, INetSecurityProvider* pSecurity, HTTPClient* pHTTPClient )
-        : _tokenSource{ std::move( settings._credentials ), FCMPushSettings::kScope, pSecurity, pHTTPClient, settings._requestTimeoutMs }
+        : _tokenSource{ std::move( settings._credentials ), FCMPushSettings::kScope, pSecurity, pHTTPClient, settings._requestTimeout }
         , _sendURL{}
         , _listWaiting{}
         , _resultBuffer{}
         , _mapRequestToDelivery{}
         , _pHTTPClient{ pHTTPClient }
-        , _requestTimeoutMs{ settings._requestTimeoutMs }
+        , _requestTimeout{ settings._requestTimeout }
     {
         expected<SecureURL> sendURL = makeSendURL( settings._sendBaseURL, _tokenSource.getProjectID() ); // 자격은 위에서 토큰 소스로 옮겼다
         if ( sendURL.has_value() )
@@ -188,7 +188,7 @@ namespace sw
         HTTPClientRequest request;
         request._method    = HTTPMethod::Post;
         request._url       = _sendURL;
-        request._timeoutMs = _requestTimeoutMs;
+        request._timeoutMs = _requestTimeout.toMilliseconds();
         request._bodyBytes.assign( bodyBytes.data(), bodyBytes.size() );
         request._listHeader.push_back( HTTPHeader::makeBearerAuthorization( _tokenSource.getToken() ) );
         request._listHeader.push_back( HTTPHeader{ "Content-Type", "application/json" } );

@@ -20,7 +20,7 @@ namespace sw
     {
         struct MatchmakingServiceInternal
         {
-            static constexpr int64 kDefaultReconnectGraceMs = 60000; ///< 60초이다. 모바일 앱 전환과 짧은 끊김을 넘길 만큼이다
+            static constexpr Duration kDefaultReconnectGrace = Duration::fromSeconds( 60 ); ///< 모바일 앱 전환과 짧은 끊김을 넘길 만큼이다
         };
     } // namespace
 } // namespace sw
@@ -44,7 +44,7 @@ namespace sw
         , _pGroupChannels{ nullptr }
         , _pHost{ nullptr }
         , _nowMs{ 0 }
-        , _reconnectGraceMs{ MatchmakingServiceInternal::kDefaultReconnectGraceMs }
+        , _reconnectGrace{ MatchmakingServiceInternal::kDefaultReconnectGrace }
     {
         setReady( false );
     }
@@ -246,12 +246,12 @@ namespace sw
             _pQueue->removeAccount( accountID ); // 떠난 사람과 경기를 만들 수 없으므로 대기열에서는 바로 뺀다
         if ( _pPartyLobby == nullptr )
             return;
-        if ( _reconnectGraceMs <= 0 )
+        if ( _reconnectGrace <= Duration::zero() )
         {
             _pPartyLobby->removeAccount( accountID );
             return;
         }
-        _mapAccountToGraceEnd[accountID] = _nowMs + _reconnectGraceMs;
+        _mapAccountToGraceEnd[accountID] = _nowMs + _reconnectGrace;
     }
 
     void MatchmakingService::expireGrace( UnixMilliseconds nowMs )

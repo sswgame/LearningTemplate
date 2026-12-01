@@ -350,7 +350,7 @@ namespace sw
         _settings = settings;
         _revocationScanJob.setPeriod( settings._revocationScanMs );
         _ticketAuthority.initialize( &crypto, arrTicketMasterKey );
-        _mapClientToAttemptBucket.initialize( settings._attemptBurst, Duration::fromMilliseconds( settings._attemptRefillMs ), kMaxTrackedClientCount );
+        _mapClientToAttemptBucket.initialize( settings._attemptBurst, settings._attemptRefillMs, kMaxTrackedClientCount );
         return {};
     }
 
@@ -501,7 +501,7 @@ namespace sw
         }
         StringBuilder<constant::buffer::kMax64> key;
         key.appendFormat( "%#%#", LoginLogicInternal::kAttemptKeyPrefix, ServiceKeyUtil::makeHex64( clientKey ) );
-        _pRouter->submit( CacheRequest::makeIncrement( key.view(), 1, _settings._sharedAttemptWindowMs ), _cacheReplyOwner, [this, operation, requestTag, grant, onAllowed = std::forward<TContinue>( onAllowed )]( const CacheReply& reply ) mutable
+        _pRouter->submit( CacheRequest::makeIncrement( key.view(), 1, _settings._sharedAttemptWindow.toMilliseconds() ), _cacheReplyOwner, [this, operation, requestTag, grant, onAllowed = std::forward<TContinue>( onAllowed )]( const CacheReply& reply ) mutable
         {
             const bool bOverLimit = reply._result == CacheResult::Ok && reply._integer > _settings._sharedAttemptLimit;
             if ( bOverLimit == false )
@@ -510,7 +510,7 @@ namespace sw
                 return;
             }
             LoginGrant limited    = grant;
-            limited._retryAfterMs = _settings._sharedAttemptWindowMs; // 창이 끝날 때까지 — 위 끝이다
+            limited._retryAfterMs = _settings._sharedAttemptWindow.toMilliseconds(); // 창이 끝날 때까지 — 위 끝이다
             pushImmediate( operation, requestTag, LoginServiceResult::fail( OnlineError::kRateLimited ), limited );
         } );
     }
@@ -524,7 +524,7 @@ namespace sw
             return;
         }
         uint8      arrNonce[LoginConstant::kLoginNonceSize]{};
-        const bool bReady = _pRouter != nullptr && _settings._loginNonceLifetimeMs > 0 && _pCrypto != nullptr &&
+        const bool bReady = _pRouter != nullptr && _settings._loginNonceLifetime > Duration::zero() && _pCrypto != nullptr &&
                             _pCrypto->fillRandom( arrNonce, LoginConstant::kLoginNonceSize );
         if ( bReady == false )
         {
@@ -541,7 +541,7 @@ namespace sw
         Memory::wipe( arrNonce, sizeof( arrNonce ) );
         StringBuilder<constant::buffer::kMax128> nonceKey;
         nonceKey.appendFormat( "%#%#", LoginLogicInternal::kNonceKeyPrefix, nonce );
-        _pRouter->submit( CacheRequest::makeSet( nonceKey.view(), CacheValue::makeMarker(), _settings._loginNonceLifetimeMs, CacheCondition::IfAbsent ), _cacheReplyOwner, [this, requestTag, nonce = std::move( nonce )]( const CacheReply& reply )
+        _pRouter->submit( CacheRequest::makeSet( nonceKey.view(), CacheValue::makeMarker(), _settings._loginNonceLifetime.toMilliseconds(), CacheCondition::IfAbsent ), _cacheReplyOwner, [this, requestTag, nonce = std::move( nonce )]( const CacheReply& reply )
         {
             LoginCompletion completion;
             completion._operation  = LoginOperation::IssueLoginNonce;

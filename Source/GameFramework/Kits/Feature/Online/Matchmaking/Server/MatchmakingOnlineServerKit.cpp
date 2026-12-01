@@ -45,8 +45,8 @@ namespace sw
                 , _partyLobbyPolicy{}
                 , _queuePolicy{}
                 , _maxPartySize{ 0 }
-                , _reconnectGraceMs{ 0 }
-                , _cancelConfirmWaitMs{ 0 }
+                , _reconnectGrace{}
+                , _cancelConfirmWait{}
                 , _bGameServer{ SW_FALSE }
             {
             }
@@ -56,12 +56,12 @@ namespace sw
                 MatchmakingKitConfig kitConfig;
                 if ( expected<void> result = entry.readSettings( kitConfig ); result.has_value() == false )
                     return result;
-                _maxPartySize        = kitConfig._maxPartySize;
-                _reconnectGraceMs    = kitConfig._reconnectGraceMs;
-                _cancelConfirmWaitMs = kitConfig._cancelConfirmWaitMs;
-                _partyLobbyPolicy    = kitConfig._partyLobby;
-                _queuePolicy         = kitConfig._queue;
-                _bGameServer         = kitConfig._bGameServer ? SW_TRUE : SW_FALSE;
+                _maxPartySize      = kitConfig._maxPartySize;
+                _reconnectGrace    = kitConfig._reconnectGraceMs;
+                _cancelConfirmWait = kitConfig._cancelConfirmWaitMs;
+                _partyLobbyPolicy  = kitConfig._partyLobby;
+                _queuePolicy       = kitConfig._queue;
+                _bGameServer       = kitConfig._bGameServer ? SW_TRUE : SW_FALSE;
                 if ( kitConfig._catalog.empty() == false )
                 {
                     _pCatalog = kitConfig._catalog.acquire();
@@ -90,14 +90,14 @@ namespace sw
                 if ( _partyLobby.initialize( context._pRouter, context._serverID, _partyLobbyPolicy, _maxPartySize ) == false )
                     return unexpected( Error{ ErrorKind::InvalidArgument, "matchmaking setting _maxPartySize is out of range (the party lobby service logged the range)" } );
                 MatchQueueDependencies dependencies;
-                dependencies._pRouter              = context._pRouter;
-                dependencies._pBus                 = context._pBus;
-                dependencies._pPartyLobby          = &_partyLobby;
-                dependencies._serverID             = context._serverID;
-                dependencies._cancelConfirmWaitMs  = _cancelConfirmWaitMs;
-                dependencies._policy               = _queuePolicy;
-                dependencies._seatReservationTTLMs = static_cast<int64>( context._pConfig->_seatReservationSeconds ) * constant::time::kMillisecondsPerSecond;
-                dependencies._pStatSource          = interfaces.find<IAccountStatSource>(); // 실력 모드의 통계이다. 순위표 키트가 없으면 실력 모드는 기동 오류다
+                dependencies._pRouter            = context._pRouter;
+                dependencies._pBus               = context._pBus;
+                dependencies._pPartyLobby        = &_partyLobby;
+                dependencies._serverID           = context._serverID;
+                dependencies._cancelConfirmWait  = _cancelConfirmWait;
+                dependencies._policy             = _queuePolicy;
+                dependencies._seatReservationTTL = Duration::fromSeconds( context._pConfig->_seatReservationSeconds );
+                dependencies._pStatSource        = interfaces.find<IAccountStatSource>(); // 실력 모드의 통계이다. 순위표 키트가 없으면 실력 모드는 기동 오류다
                 if ( _queue.initialize( dependencies, _listMode ) == false )
                 {
                     _partyLobby.shutdown(); // 실패한 start 는 `stop` 이 보지 않으므로 세운 파티 · 로비를 여기서 내린다
@@ -106,7 +106,7 @@ namespace sw
                 if ( _bGameServer == SW_TRUE )
                     _agent.startReading( context._pRouter );                                                                                                            // 대기열이 남긴 명단 기록을 읽는다(버스 배정은 잃을 수 있다)
                 _server.initialize( &_partyLobby, &_queue, _bGameServer == SW_TRUE ? &_agent : nullptr, interfaces.find<AccountPresence>(), context._pMetricRegistry ); // 배정 구독 · 시한은 서버가 돈다
-                _server.setReconnectGrace( _reconnectGraceMs );
+                _server.setReconnectGrace( _reconnectGrace );
                 _server.setGroupChannels( interfaces.find<IGroupChannelMembership>() );
                 return {};
             }
@@ -142,8 +142,8 @@ namespace sw
             MatchServerAgent                 _agent;    ///< `gameServer` 일 때만 쓴다 — 배정받은 계정 목록(접속 인증기가 네트워크 스레드에서 묻는다)
             MatchBackfillSender              _backfill; ///< `gameServer` 일 때만 건다 — 경기 중 빈 슬롯을 맡기는 입구
             int32                            _maxPartySize;
-            int32                            _reconnectGraceMs;
-            int32                            _cancelConfirmWaitMs;
+            Duration                         _reconnectGrace;
+            Duration                         _cancelConfirmWait;
             PartyLobbyPolicy                 _partyLobbyPolicy; ///< `initialize` 가 설정에서 읽어 `start` 가 서비스에 넘긴다
             MatchQueuePolicy                 _queuePolicy;      ///< 같다
             uint8                            _bGameServer : 1;

@@ -103,7 +103,7 @@ namespace sw
         SW_ASSERT( dependencies._pStore != nullptr );
         _dependencies = dependencies;
         _store.bindStore( dependencies._pStore );
-        _reloadJob.setPeriod( LiveOpsBus::kReloadPeriodMs );      // 첫 틱에 한 번 읽는다
+        _reloadJob.setPeriod( LiveOpsBus::kReloadPeriod );        // 첫 틱에 한 번 읽는다
         _lastOpenHash = computeOpenHash( UnixMilliseconds{ 0 } ); // 빈 상태는 알리지 않는다
     }
 

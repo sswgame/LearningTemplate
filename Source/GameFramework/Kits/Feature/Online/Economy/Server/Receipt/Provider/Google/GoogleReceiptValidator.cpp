@@ -52,7 +52,7 @@ namespace sw
               pHTTPClient
     },
         _settings{ std::move( settings ) },
-        _tokenSource{ std::move( _settings._credentials ), GoogleReceiptSettings::kScope, pSecurity, pHTTPClient, _settings._requestTimeoutMs }
+        _tokenSource{ std::move( _settings._credentials ), GoogleReceiptSettings::kScope, pSecurity, pHTTPClient, Duration::fromMilliseconds( _settings._requestTimeoutMs ) }
     {
     }
 

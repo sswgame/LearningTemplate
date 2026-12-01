@@ -85,7 +85,7 @@ namespace
         sw::JWTUnverified                   token;
         if ( token.parse( compact ) == false )
             return sw::nullopt;
-        return std::move( token ).verify( provider, publicKey, sw::JWTClaimRule::makeIDToken( kIssuer, s_listAudience, sw::UnixMilliseconds{ kNowMs }, 60000 ) );
+        return std::move( token ).verify( provider, publicKey, sw::JWTClaimRule::makeIDToken( kIssuer, s_listAudience, sw::UnixMilliseconds{ kNowMs }, sw::Duration::fromMilliseconds( 60000 ) ) );
     }
 } // namespace
 

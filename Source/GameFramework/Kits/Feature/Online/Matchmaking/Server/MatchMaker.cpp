@@ -137,7 +137,7 @@ namespace sw
                 const MatchTicket& ticket       = _listTicket[ticketIndex];
                 const int32        memberCount  = static_cast<int32>( ticket._listMember.size() );
                 const int32        ratingGap    = std::abs( ticket.computeAverageRating() - request._averageRating );
-                const bool         bRegionRelax = ( nowMs - ticket._enqueued ).toMilliseconds() >= _definition._regionRelaxMs;
+                const bool         bRegionRelax = nowMs - ticket._enqueued >= _definition._regionRelaxMs;
                 const bool         bRegionOk    = bRegionRelax || ticket._region == request._region;
                 int32              team         = constant::invalid_index::kInt32;
                 for ( size_t teamIndex = 0; teamIndex < request._listOpenSlot.size() && team < 0; ++teamIndex )
@@ -160,7 +160,7 @@ namespace sw
             {
                 bFull = bFull && openSlot == 0;
             }
-            const bool bExpired = ( nowMs - request._requested ).toMilliseconds() >= _definition._maxWaitMs;
+            const bool bExpired = nowMs - request._requested >= _definition._maxWaitMs;
             if ( bFull || bExpired )
                 _listBackfill.erase( _listBackfill.begin() + static_cast<ptrdiff_t>( backfillIndex ) );
             else
@@ -203,7 +203,7 @@ namespace sw
         listWaiting.reserve( _listTicket.size() );
         for ( MatchTicket& ticket : _listTicket )
         {
-            if ( ( nowMs - ticket._enqueued ).toMilliseconds() > _definition._maxWaitMs )
+            if ( nowMs - ticket._enqueued > _definition._maxWaitMs )
                 outListTimedOut.push_back( std::move( ticket ) );
             else
                 listWaiting.push_back( std::move( ticket ) );
@@ -239,7 +239,7 @@ namespace sw
         const MatchTicket& anchor       = _listTicket[static_cast<size_t>( anchorIndex )];
         const int32        anchorRating = anchor.computeAverageRating();
         const int32        anchorWindow = computeRatingWindow( anchor, nowMs );
-        const bool         bAnchorRelax = ( nowMs - anchor._enqueued ).toMilliseconds() >= _definition._regionRelaxMs;
+        const bool         bAnchorRelax = nowMs - anchor._enqueued >= _definition._regionRelaxMs;
         const int32        totalSlots   = _definition._teamCount * _definition._teamSize;
 
         vector<MatchMakerInternal::Candidate> listCandidate;
@@ -251,7 +251,7 @@ namespace sw
             const int32        distance = std::abs( ticket.computeAverageRating() - anchorRating );
             if ( distance > MathUtil::max( anchorWindow, computeRatingWindow( ticket, nowMs ) ) )
                 continue;
-            const bool bRelax = bAnchorRelax || ( nowMs - ticket._enqueued ).toMilliseconds() >= _definition._regionRelaxMs;
+            const bool bRelax = bAnchorRelax || nowMs - ticket._enqueued >= _definition._regionRelaxMs;
             if ( bRelax == false && ticket._region != anchor._region )
                 continue;
             listCandidate.push_back( MatchMakerInternal::Candidate{ index, distance } );

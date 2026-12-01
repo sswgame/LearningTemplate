@@ -16,7 +16,7 @@ namespace
 {
     struct PasswordHashQueueTestInternal
     {
-        static constexpr int64 kWaitMs = 10000; ///< 해시를 기다리는 상한(실패해도 멈추지 않게)
+        static constexpr Duration kWait = Duration::fromSeconds( 10 ); ///< 해시를 기다리는 상한(실패해도 멈추지 않게)
 
         /** @brief 비밀번호 글자 수를 해시 첫 바이트에 적는 가짜 해시입니다. 부른 수를 셉니다(워커가 부른다). */
         class CountingHasher final : public IPasswordHasher
@@ -83,7 +83,7 @@ SW_TEST_CASE( PasswordHashQueueTest, TicketBoundsInFlightAndQueued )
     vector<PasswordHashCompletion> listCompletion;
     for ( int32 round = 0; round < 4 && listCompletion.size() < 2; ++round )
     {
-        SW_EXPECT_TRUE( queue.waitForRunning( Internal::kWaitMs ) );
+        SW_EXPECT_TRUE( queue.waitForRunning( Internal::kWait ) );
         (void)queue.pollCompletions( listCompletion ); // 끝난 것을 거두고 기다리던 것을 올린다
     }
     SW_REQUIRE_EQUAL( size_t( 2 ), listCompletion.size() );

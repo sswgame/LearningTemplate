@@ -247,7 +247,7 @@ namespace sw
         for ( const string& kind : settings._listServerKind )
         {
             unique_ptr<ServerDirectoryReader>& reader = _listReader.emplace_back( make_unique<ServerDirectoryReader>() );
-            reader->initialize( dependencies._pRouter, kind, settings._registryRefreshPeriodMs, settings._seatReservationTTLMs );
+            reader->initialize( dependencies._pRouter, kind, settings._registryRefreshPeriodMs, settings._seatReservationTTL );
         }
         _store.bindStore( dependencies._pStore );
         _reloadJob.setPeriod( settings._reloadPeriodMs );               // 첫 틱에 한 번 읽는다
@@ -423,7 +423,7 @@ namespace sw
         query._region              = request._region;
         query._buildVersion        = request._buildVersion;
         query._seatCount           = request._seatCount;
-        query._staleMs             = _settings._staleMs;
+        query._stale               = _settings._staleMs;
         query._bIncludeMaintenance = bAllowedDuringMaintenance ? SW_TRUE : SW_FALSE;
         ServerStatus picked;
         if ( pReader->pickServer( query, nowMs, picked ) == false )
@@ -445,7 +445,7 @@ namespace sw
             return ServerDirectoryServiceResult::fail( ServerDirectoryError::kUnknownKind );
         for ( const ServerStatus& status : pReader->getSnapshot() )
         {
-            const bool bStale      = nowMs.count() - status._heartbeat.count() > _settings._staleMs;
+            const bool bStale      = Duration::fromMilliseconds( nowMs.count() - status._heartbeat.count() ) > _settings._staleMs;
             const bool bSkipServer = bStale || status._state == ServerState::Starting || static_cast<int32>( outListEntry.size() ) >= ServerDirectoryLimit::kMaxServerListCount;
             if ( bSkipServer )
                 continue;
@@ -532,22 +532,22 @@ namespace sw
         submitWrite( std::move( pendingJob ), requestTag );
     }
 
-    ServiceTTLRule ServerDirectoryLogic::makeAnnouncementTTLRule( int64 expireAfterMs )
+    ServiceTTLRule ServerDirectoryLogic::makeAnnouncementTTLRule( Duration expireAfter )
     {
         // 표가 작아 색인 없이 커서로 훑는다(liveops_push 와 같다). 읽기가 앞 128 줄만 보므로, 끝난 공지가 쌓이면 새 공지가 목록에서 빠졌다
         ServiceTTLRule rule;
-        rule._table         = ServerDirectoryLogicInternal::getAnnouncementTable();
-        rule._expireAfterMs = expireAfterMs;
-        rule._pfnReadTime   = &ServerDirectoryLogicInternal::readAnnouncementEndMs;
+        rule._table       = ServerDirectoryLogicInternal::getAnnouncementTable();
+        rule._expireAfter = expireAfter;
+        rule._pfnReadTime = &ServerDirectoryLogicInternal::readAnnouncementEndMs;
         return rule;
     }
 
-    ServiceTTLRule ServerDirectoryLogic::makeMaintenanceTTLRule( int64 expireAfterMs )
+    ServiceTTLRule ServerDirectoryLogic::makeMaintenanceTTLRule( Duration expireAfter )
     {
         ServiceTTLRule rule; // 읽기가 앞 kMaxMaintenanceRow 줄만 본다 - 끝난 점검이 쌓이면 새 점검이 빠진다
-        rule._table         = ServerDirectoryLogicInternal::getMaintenanceTable();
-        rule._expireAfterMs = expireAfterMs;
-        rule._pfnReadTime   = &ServerDirectoryLogicInternal::readMaintenanceEndMs;
+        rule._table       = ServerDirectoryLogicInternal::getMaintenanceTable();
+        rule._expireAfter = expireAfter;
+        rule._pfnReadTime = &ServerDirectoryLogicInternal::readMaintenanceEndMs;
         return rule;
     }
 

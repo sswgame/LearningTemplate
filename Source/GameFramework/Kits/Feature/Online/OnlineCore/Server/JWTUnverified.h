@@ -42,19 +42,19 @@ namespace sw
     {
         /**
          * @brief ID 토큰 규칙 — `iss` 가 @p issuer 와 같고, `aud` 가 @p listAudience 중 하나를 담고, `exp` 가 있어 아직 지나지 않았고, `iat` 가 있으면 미래가 아니다.
-         * @details @p clockSkewMs 는 exp · iat 양쪽의 허용 오차(밀리초)다. @p issuer 와 @p listAudience 는 `verify` 가 끝날 때까지 살아 있어야 한다.
+         * @details @p clockSkew 는 exp · iat 양쪽의 허용 오차다. @p issuer 와 @p listAudience 는 `verify` 가 끝날 때까지 살아 있어야 한다.
          */
-        static JWTClaimRule makeIDToken( string_view issuer, const vector<string>& listAudience, UnixMilliseconds now, int64 clockSkewMs )
+        static JWTClaimRule makeIDToken( string_view issuer, const vector<string>& listAudience, UnixMilliseconds now, Duration clockSkew )
         {
-            return JWTClaimRule{ issuer, &listAudience, now, clockSkewMs, SW_TRUE };
+            return JWTClaimRule{ issuer, &listAudience, now, clockSkew, SW_TRUE };
         }
         /** @brief 서명만 확인합니다. 신뢰가 서명 키 자체에서 오고 시각 · 발급자 클레임이 없는 JWS(애플 x5c 서명 거래, 테스트의 가짜 상대가 받는 단언)에만 쓴다. */
-        static JWTClaimRule makeSignatureOnly() { return JWTClaimRule{ string_view{}, nullptr, UnixMilliseconds{}, 0, SW_FALSE }; }
+        static JWTClaimRule makeSignatureOnly() { return JWTClaimRule{ string_view{}, nullptr, UnixMilliseconds{}, Duration::zero(), SW_FALSE }; }
 
         string_view           _issuer;
         const vector<string>* _pListAudience;
         UnixMilliseconds      _now;
-        int64                 _clockSkewMs;
+        Duration              _clockSkew;
         uint8                 _bCheckClaims;
     };
 } // namespace sw

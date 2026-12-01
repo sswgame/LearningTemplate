@@ -46,7 +46,7 @@ namespace sw
         [[nodiscard]] static bool       readTimeMs( const ServiceRecord& record, UnixMilliseconds& outTime );
         static const ServiceIndexTable& getExpiryTable(); ///< "service_audit_expiry" — TTL 색인
         /** @brief 감사 표의 TTL 규칙입니다(TTL 색인 + 색인 없는 옛 줄의 백필). 기간은 운영 설정 `_auditRetention` 이 정한다. */
-        static ServiceTTLRule makeTTLRule( int64 expireAfterMs );
+        static ServiceTTLRule makeTTLRule( Duration expireAfter );
         /** @brief 상한, 키 규칙, 동작 코드 문자를 지키는지입니다. */
         static bool isValidEntry( const ServiceAuditEntry& entry );
         /** @brief @p inoutTransaction 에 줄을 넣습니다("없어야 한다" 조건). 줄이 틀리면 트랜잭션이 Invalid 가 되게 넣는다(효과도 커밋되지 않는다). */

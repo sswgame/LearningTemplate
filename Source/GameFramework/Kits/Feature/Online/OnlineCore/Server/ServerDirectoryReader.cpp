@@ -17,8 +17,8 @@ namespace sw
         , _mapServerToReserved{}
         , _kind{}
         , _pRouter{ nullptr }
-        , _refreshPeriodMs{ 2000 }
-        , _seatReservationTTLMs{ 0 }
+        , _refreshPeriod{ Duration::fromMilliseconds( 2000 ) }
+        , _seatReservationTTL{}
         , _lastRefreshStart{}
         , _refreshCount{}
         , _outstandingCount{ 0 }
@@ -31,15 +31,15 @@ namespace sw
         shutdown();
     }
 
-    void ServerDirectoryReader::initialize( CacheStoreRouter* pRouter, string_view kind, int64 refreshPeriodMs, int64 seatReservationTTLMs )
+    void ServerDirectoryReader::initialize( CacheStoreRouter* pRouter, string_view kind, Duration refreshPeriod, Duration seatReservationTTL )
     {
-        SW_ASSERT( seatReservationTTLMs > 0 ); // 서버 설정의 필수 칸이다 — 0 이면 예약이 바로 사라져 서버 사이에서 넘친다
-        _seatReservationTTLMs = seatReservationTTLMs;
-        _pRouter              = pRouter;
-        _replyOwner           = pRouter != nullptr ? pRouter->openReplyOwner() : Subscription{};
-        _kind                 = string( kind );
-        _refreshPeriodMs      = refreshPeriodMs;
-        _bRefreshRequested    = SW_TRUE;
+        SW_ASSERT( seatReservationTTL > Duration::zero() ); // 서버 설정의 필수 칸이다 — 0 이면 예약이 바로 사라져 서버 사이에서 넘친다
+        _seatReservationTTL = seatReservationTTL;
+        _pRouter            = pRouter;
+        _replyOwner         = pRouter != nullptr ? pRouter->openReplyOwner() : Subscription{};
+        _kind               = string( kind );
+        _refreshPeriod      = refreshPeriod;
+        _bRefreshRequested  = SW_TRUE;
     }
 
     void ServerDirectoryReader::shutdown()
@@ -56,7 +56,7 @@ namespace sw
     {
         if ( _pRouter == nullptr || _outstandingCount > 0 )
             return;
-        if ( _bRefreshRequested == SW_FALSE && ( nowMs - _lastRefreshStart ).toMilliseconds() < _refreshPeriodMs )
+        if ( _bRefreshRequested == SW_FALSE && nowMs - _lastRefreshStart < _refreshPeriod )
             return;
         startRefresh( nowMs );
     }
@@ -159,7 +159,7 @@ namespace sw
         ServerStatus& picked = _listSnapshot[static_cast<size_t>( index )];
         picked._load += query._seatCount;
         if ( _pRouter != nullptr && query._seatCount > 0 ) // 다른 배정 서버가 다음 읽기에서 본다
-            _pRouter->submit( CacheRequest::makeIncrement( ServerRecord::makeSeatKey( picked._descriptor._serverID ), query._seatCount, _seatReservationTTLMs ) );
+            _pRouter->submit( CacheRequest::makeIncrement( ServerRecord::makeSeatKey( picked._descriptor._serverID ), query._seatCount, _seatReservationTTL.toMilliseconds() ) );
         outStatus = picked;
         return true;
     }
@@ -187,7 +187,7 @@ namespace sw
             return false;
         if ( query._buildVersion != 0 && descriptor._buildVersion != query._buildVersion )
             return false;
-        if ( ( now - status._heartbeat ).toMilliseconds() > query._staleMs )
+        if ( now - status._heartbeat > query._stale )
             return false;
         return descriptor._capacity > 0 && status._load + query._seatCount <= descriptor._capacity;
     }

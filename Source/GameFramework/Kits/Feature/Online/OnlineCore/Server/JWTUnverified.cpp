@@ -149,8 +149,8 @@ namespace sw
             bAudience = bAudience || verified.hasAudience( audience );
         }
         // 시각은 범위를 확인한 밀리초로만 비교한다. iat 는 없어도 되지만, 있는데 범위 밖이면 토큰을 거절한다.
-        const bool bExpiresOk = verified.findNumericDateMs( "exp", expiresAt ) && rule._now < expiresAt + rule._clockSkewMs;
-        const bool bIssuedOk  = verified.hasClaim( "iat" ) == false || ( verified.findNumericDateMs( "iat", issuedAt ) && issuedAt <= rule._now + rule._clockSkewMs );
+        const bool bExpiresOk = verified.findNumericDateMs( "exp", expiresAt ) && rule._now < expiresAt + rule._clockSkew;
+        const bool bIssuedOk  = verified.hasClaim( "iat" ) == false || ( verified.findNumericDateMs( "iat", issuedAt ) && issuedAt <= rule._now + rule._clockSkew );
         const bool bClaimsOk  = bIssuerOk && bAudience && bExpiresOk && bIssuedOk;
         if ( bClaimsOk == false )
             return nullopt;

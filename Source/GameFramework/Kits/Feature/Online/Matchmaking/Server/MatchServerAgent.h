@@ -34,10 +34,10 @@ namespace sw
         REFLECT_BODY();
         /** @brief 버스로만 받은 명단의 수명(밀리초)입니다. 기록을 읽으면 경기 시한까지 늘어납니다. */
         PROPERTY( Required, Min = 1000 )
-        int64 _expectTTLMs{ 0 };
+        Duration _expectTTLMs{};
         /** @brief 명단 기록 목록을 다시 읽는 주기(밀리초)입니다. */
         PROPERTY( Required, Min = 100 )
-        int64 _recordRefreshMs{ 0 };
+        Duration _recordRefreshMs{};
         /** @brief 한 번에 읽는 목록 멤버 수입니다. 끝나는 시각이 늦은(새) 기록부터 나옵니다. */
         PROPERTY( Required, Min = 1, Max = 4096 )
         int32 _maxRecordCount{ 0 };

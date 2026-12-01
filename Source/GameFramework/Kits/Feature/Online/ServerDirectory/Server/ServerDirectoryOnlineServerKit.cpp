@@ -47,9 +47,9 @@ namespace sw
                     .and_then( [&]
                 { return exposeInterface<IConnectAdmission>( context, entry, _service.getConnectAdmission() ); } )
                     .and_then( [&]
-                { return addTTLRule( context, entry, ServerDirectoryLogic::makeAnnouncementTTLRule( announcementTTL.getExpireAfterMs() ), announcementTTL ); } )
+                { return addTTLRule( context, entry, ServerDirectoryLogic::makeAnnouncementTTLRule( announcementTTL.getExpireAfter() ), announcementTTL ); } )
                     .and_then( [&]
-                { return addTTLRule( context, entry, ServerDirectoryLogic::makeMaintenanceTTLRule( announcementTTL.getExpireAfterMs() ), announcementTTL ); } );
+                { return addTTLRule( context, entry, ServerDirectoryLogic::makeMaintenanceTTLRule( announcementTTL.getExpireAfter() ), announcementTTL ); } );
             }
 
             expected<void> start( OnlineServerKitContext& context, const Dependencies&, const UnorderedDependencies& ) override
@@ -57,14 +57,14 @@ namespace sw
                 if ( context._pRouter == nullptr )
                     return unexpected( Error{ ErrorKind::InvalidArgument, "the server directory needs a cache" } );
                 ServerDirectoryDependencies dependencies;
-                dependencies._pStore            = context._pStore;
-                dependencies._pRouter           = context._pRouter;
-                dependencies._pBus              = context._pBus;
-                _settings._seatReservationTTLMs = static_cast<int64>( context._pConfig->_seatReservationSeconds ) * constant::time::kMillisecondsPerSecond;
-                _settings._connectKind          = context._serverDescriptor._kind;
+                dependencies._pStore          = context._pStore;
+                dependencies._pRouter         = context._pRouter;
+                dependencies._pBus            = context._pBus;
+                _settings._seatReservationTTL = Duration::fromSeconds( context._pConfig->_seatReservationSeconds );
+                _settings._connectKind        = context._serverDescriptor._kind;
                 _service.initialize( dependencies, _settings );
                 // 게임 포트의 점검 정책은 표를 읽은 뒤에만 선다. 못 읽으면 모르는 채로 받거나 모두 거절하는 서버가 되므로 기동을 멈춘다(폴백 없음)
-                if ( _service.loadNow( context._nowMs, Deadline::after( SystemMonotonicClock::get(), Duration::fromMilliseconds( ServiceStore::kStopDrainMilliseconds ) ) ) == false )
+                if ( _service.loadNow( context._nowMs, Deadline::after( SystemMonotonicClock::get(), ServiceStore::kStopDrain ) ) == false )
                 {
                     _service.shutdown();
                     return unexpected( Error{ ErrorKind::ExternalFailure, "the server directory could not read its maintenance and notice tables at startup" } );

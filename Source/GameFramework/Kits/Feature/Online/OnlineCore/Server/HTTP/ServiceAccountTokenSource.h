@@ -67,14 +67,14 @@ namespace sw
         };
 
         /** @brief @p scope 는 토큰이 쓰일 권한 범위입니다. @p pSecurity · @p pHTTPClient 는 빌려 씁니다. */
-        ServiceAccountTokenSource( ServiceAccountCredentials credentials, string scope, INetSecurityProvider* pSecurity, HTTPClient* pHTTPClient, int64 requestTimeoutMs );
+        ServiceAccountTokenSource( ServiceAccountCredentials credentials, string scope, INetSecurityProvider* pSecurity, HTTPClient* pHTTPClient, Duration requestTimeout );
         ~ServiceAccountTokenSource();
 
         ServiceAccountTokenSource( const ServiceAccountTokenSource& )            = delete;
         ServiceAccountTokenSource& operator=( const ServiceAccountTokenSource& ) = delete;
 
         /** @brief 쓸 수 있는 토큰이 있고 만료 1분 전이 아니면 true 입니다. */
-        bool          hasValidToken( UnixMilliseconds now ) const { return _accessToken.empty() == false && now + kRefreshMarginMs < _expires; }
+        bool          hasValidToken( UnixMilliseconds now ) const { return _accessToken.empty() == false && now + kRefreshMargin < _expires; }
         string_view   getToken() const { return _accessToken.reveal(); }
         bool          isRequesting() const { return _requestID != 0; }
         const string& getProjectID() const { return _credentials._projectID; }
@@ -90,15 +90,15 @@ namespace sw
         void invalidate();
 
     private:
-        static constexpr int64 kRefreshMarginMs = 60000;
-        static constexpr int64 kJWTLifetimeMs   = 3600000; ///< 구글 상한 1시간
+        static constexpr Duration kRefreshMargin = Duration::fromSeconds( 60 );
+        static constexpr Duration kJWTLifetime   = Duration::fromSeconds( 3600 ); ///< 구글 상한 1시간
 
         ServiceAccountCredentials _credentials;
         string                    _scope;
         SecretText                _accessToken; ///< 한 시간 쓰는 액세스 토큰. 덮이거나 사라질 때 지운다
         INetSecurityProvider*     _pSecurity;
         HTTPClient*               _pHTTPClient;
-        int64                     _requestTimeoutMs;
+        Duration                  _requestTimeout;
         UnixMilliseconds          _expires;
         uint64                    _requestID; ///< 0 이면 토큰 요청이 없다
     };

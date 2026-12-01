@@ -227,20 +227,20 @@ namespace sw
         {
             // 새로 접속했으므로 다른 서버의 이전 기록을 덮는다. 새 로그인이 이긴다.
             CacheStoreRouter* pRouter = _pHost->getCacheRouter();
-            pRouter->submit( CacheRequest::makeSet( accountKey, serverBytes, _settings._ttlMs ) );
-            pRouter->submit( CacheRequest::makeSet( nameKey, nameBytes, _settings._ttlMs ) );
+            pRouter->submit( CacheRequest::makeSet( accountKey, serverBytes, _settings._ttlMs.toMilliseconds() ) );
+            pRouter->submit( CacheRequest::makeSet( nameKey, nameBytes, _settings._ttlMs.toMilliseconds() ) );
             return;
         }
         // 비교가 어긋나면(키가 없거나 다른 서버의 값이다) "없을 때만" 다시 기록해서 다른 서버의 값은 덮지 않는다.
-        submitCache( CacheRequest::makeCompareAndSet( accountKey, serverBytes, serverBytes, _settings._ttlMs ), [this, accountID = identity._accountID]( const CacheReply& reply )
+        submitCache( CacheRequest::makeCompareAndSet( accountKey, serverBytes, serverBytes, _settings._ttlMs.toMilliseconds() ), [this, accountID = identity._accountID]( const CacheReply& reply )
         {
             if ( const AccountIdentity* pIdentity = findLostEntry( accountID, reply ); pIdentity != nullptr )
-                _pHost->getCacheRouter()->submit( CacheRequest::makeSet( makeAccountKey( pIdentity->_accountID ), makeServerValue(), _settings._ttlMs, CacheCondition::IfAbsent ) );
+                _pHost->getCacheRouter()->submit( CacheRequest::makeSet( makeAccountKey( pIdentity->_accountID ), makeServerValue(), _settings._ttlMs.toMilliseconds(), CacheCondition::IfAbsent ) );
         } );
-        submitCache( CacheRequest::makeCompareAndSet( nameKey, nameBytes, nameBytes, _settings._ttlMs ), [this, accountID = identity._accountID]( const CacheReply& reply )
+        submitCache( CacheRequest::makeCompareAndSet( nameKey, nameBytes, nameBytes, _settings._ttlMs.toMilliseconds() ), [this, accountID = identity._accountID]( const CacheReply& reply )
         {
             if ( const AccountIdentity* pIdentity = findLostEntry( accountID, reply ); pIdentity != nullptr )
-                _pHost->getCacheRouter()->submit( CacheRequest::makeSet( makeNameKey( pIdentity->_displayName ), makeNameValue( *pIdentity ), _settings._ttlMs, CacheCondition::IfAbsent ) );
+                _pHost->getCacheRouter()->submit( CacheRequest::makeSet( makeNameKey( pIdentity->_displayName ), makeNameValue( *pIdentity ), _settings._ttlMs.toMilliseconds(), CacheCondition::IfAbsent ) );
         } );
     }
 
