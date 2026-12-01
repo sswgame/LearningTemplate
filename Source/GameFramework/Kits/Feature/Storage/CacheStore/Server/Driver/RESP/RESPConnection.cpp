@@ -23,7 +23,7 @@ namespace sw
         , _peer{}
         , _backoff{ ExponentialBackoff::createWithRandomSeed( kRESPFirstBackoff ) }
         , _nextConnectTime{ 0 }
-        , _maxBackoffMs{ 0 }
+        , _maxBackoff{}
         , _state{ RESPConnectionState::Closed }
         , _bAnswered{ SW_FALSE }
         , _bPushMode{ static_cast<uint8>( bPushMode ? SW_TRUE : SW_FALSE ) }
@@ -33,10 +33,10 @@ namespace sw
 
     RESPConnection::~RESPConnection() = default;
 
-    bool RESPConnection::beginConnect( IStreamTransport& transport, const NetAddress& address, ITLSContext* pTLSContext, const RESPCommand* pAuthCommand, int64 maxBackoffMs )
+    bool RESPConnection::beginConnect( IStreamTransport& transport, const NetAddress& address, ITLSContext* pTLSContext, const RESPCommand* pAuthCommand, Duration maxBackoff )
     {
-        _maxBackoffMs = maxBackoffMs;
-        _bAnswered    = SW_FALSE;
+        _maxBackoff = maxBackoff;
+        _bAnswered  = SW_FALSE;
         _parser.reset();
         _listAwaitTag.clear();
         _pendingSendBytes.wipe();
@@ -211,7 +211,7 @@ namespace sw
     {
         if ( _bAnswered == SW_TRUE )
             _backoff.reset();
-        _nextConnectTime = _clock.now() + _backoff.takeDelay( Duration::fromMilliseconds( _maxBackoffMs ) );
+        _nextConnectTime = _clock.now() + _backoff.takeDelay( _maxBackoff );
     }
 
     void RESPConnection::failAwaitingTags()

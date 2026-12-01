@@ -15,7 +15,7 @@ namespace sw
     {
         struct RESPCacheStoreInternal
         {
-            static constexpr int64 kSubscribePingPeriodMs = 15000; ///< 구독 연결이 이만큼 말이 없으면 PING 을 보낸다(방화벽 · NAT 의 유휴 시한보다 짧게)
+            static constexpr Duration kSubscribePingPeriod = Duration::fromMilliseconds( 15000 ); ///< 구독 연결이 이만큼 말이 없으면 PING 을 보낸다(방화벽 · NAT 의 유휴 시한보다 짧게)
 
             // 단계 번호다. 한 요청의 몇 번째 명령인지를 나타내며, 답 순서는 연결이 지킨다.
             static constexpr uint32 kStepFirst          = 0;
@@ -653,7 +653,7 @@ namespace sw
             return false;
         const RESPCommand authCommand = makeAuthCommand();
         const bool        bAuth       = _settings->_password.empty() == false;
-        return _commandConnection.beginConnect( *_transport.get(), _settings->_address, _tlsContext.get().get(), bAuth ? &authCommand : nullptr, _settings->_maxBackoffMs );
+        return _commandConnection.beginConnect( *_transport.get(), _settings->_address, _tlsContext.get().get(), bAuth ? &authCommand : nullptr, _settings->_maxBackoff );
     }
 
     bool RESPCacheStore::ensureSubscribeConnection()
@@ -664,7 +664,7 @@ namespace sw
             return false;
         const RESPCommand authCommand = makeAuthCommand();
         const bool        bAuth       = _settings->_password.empty() == false;
-        if ( _subscribeConnection.beginConnect( *_transport.get(), _settings->_address, _tlsContext.get().get(), bAuth ? &authCommand : nullptr, _settings->_maxBackoffMs ) == false )
+        if ( _subscribeConnection.beginConnect( *_transport.get(), _settings->_address, _tlsContext.get().get(), bAuth ? &authCommand : nullptr, _settings->_maxBackoff ) == false )
             return false;
         _subscribeActivityTime = _clock.now();
         // 새 연결에는 구독이 없으므로 채널을 모두 다시 구독한다. 끊긴 동안의 메시지는 받지 못하며, 배달은 최대 한 번이다.
@@ -679,13 +679,13 @@ namespace sw
     {
         if ( _subscribeConnection.getState() != RESPConnectionState::Closed )
         {
-            const int64 silentMs = ( _clock.now() - _subscribeActivityTime ).toMilliseconds();
+            const Duration silent = _clock.now() - _subscribeActivityTime;
             if ( _subscribeConnection.getAwaitingCount() == 0 )
             {
-                if ( silentMs >= RESPCacheStoreInternal::kSubscribePingPeriodMs )
+                if ( silent >= RESPCacheStoreInternal::kSubscribePingPeriod )
                     sendSubscribeCommand( RESPCommand{ "PING" } ); // 구독 중에도 받는 명령이다(RESP2 의 답은 `pong` 배열)
             }
-            else if ( silentMs > _settings->_timeoutMs )
+            else if ( silent > _settings->_timeout )
             {
                 _subscribeConnection.abort( *_transport.get(), "subscription commands timed out" );
             }
@@ -702,7 +702,7 @@ namespace sw
 
     void RESPCacheStore::abortTimedOutRequests()
     {
-        const Duration             timeout  = Duration::fromMilliseconds( _settings->_timeoutMs );
+        const Duration             timeout  = _settings->_timeout;
         const MonotonicNanoseconds now      = _clock.now();
         bool                       bExpired = false;
         for ( const Operation& operation : _listOperation )
@@ -746,7 +746,7 @@ namespace sw
     void RESPCacheStore::waitForSubscriptionAck()
     {
         // 실제 소켓의 답을 잠들며 기다린다. 주입 시계(`_clock`, 테스트는 ManualClock)로 재면 답이 오지 않을 때 끝나지 않는다.
-        const Deadline deadline = Deadline::after( SystemMonotonicClock::get(), Duration::fromMilliseconds( _settings->_timeoutMs ) );
+        const Deadline deadline = Deadline::after( SystemMonotonicClock::get(), _settings->_timeout );
         for ( ;; )
         {
             pollTransport();
@@ -760,7 +760,7 @@ namespace sw
                 break;
             RESPCacheStoreInternal::sleepOneMillisecond();
         }
-        SW_LOG_WARNING_ID( "RespCacheStore.RESPSubscriptionNotConfirmed", "RESP subscription was not confirmed within %# ms", _settings->_timeoutMs );
+        SW_LOG_WARNING_ID( "RespCacheStore.RESPSubscriptionNotConfirmed", "RESP subscription was not confirmed within %# ms", _settings->_timeout.toMilliseconds() );
     }
 
     string RESPCacheStore::makeKey( string_view key ) const

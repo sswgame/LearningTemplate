@@ -68,7 +68,7 @@ namespace sw
                     int64 timeoutMs = 0;
                     if ( StringUtil::parseInt64( value, timeoutMs ) == false || timeoutMs <= 0 )
                         return unexpected( Error{ ErrorKind::InvalidArgument, "cache endpoint: timeoutMs must be a positive integer" } );
-                    outEndpoint._timeoutMs = timeoutMs;
+                    outEndpoint._timeout = Duration::fromMilliseconds( timeoutMs );
                     return {};
                 }
                 return unexpected( Error{ ErrorKind::InvalidArgument, "cache endpoint: unknown argument", name } );
@@ -158,7 +158,7 @@ namespace sw
         RESPStoreConfig settings;
         settings._address                      = parsed._address;
         settings._keyPrefix                    = parsed._keyPrefix;
-        settings._timeoutMs                    = parsed._timeoutMs;
+        settings._timeout                      = parsed._timeout;
         unique_ptr<IStreamTransport> transport = StreamTransportFactory::createPlatformTransport();
         if ( transport == nullptr )
             return unexpected( Error{ ErrorKind::Unsupported, "cache driver resp: this platform has no stream transport" } );

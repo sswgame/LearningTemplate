@@ -4,7 +4,7 @@
  * @details - 연결은 두 개이다. 명령 연결은 파이프라인으로 쓰며 답이 보낸 순서대로 온다. 구독 연결은 SUBSCRIBE 모드로 쓴다.
  *            비교 후 쓰기(WATCH, GET, MULTI/EXEC)는 명령 연결에서 하며, 그 GET 답을 받을 때까지 뒤 요청을 내보내지 않는다.
  *            WATCH 는 연결 상태이므로 그 사이에 다른 명령이 끼면 안 되기 때문이다. 임대는 드물어서 이 제약의 비용이 작다.
- *          - 답은 요청을 맡긴 순서대로 회수한다(계약). 연결이 끊기거나 시한(`_timeoutMs`)을 넘기면 기다리던 요청은 모두 정확히 한 번 `Unavailable` 로 끝난다.
+ *          - 답은 요청을 맡긴 순서대로 회수한다(계약). 연결이 끊기거나 시한(`_timeout`)을 넘기면 기다리던 요청은 모두 정확히 한 번 `Unavailable` 로 끝난다.
  *            다음 요청이 다시 연결하며, 다시 연결할 때는 백오프를 둔다.
  *          - 구독 연결은 요청이 없어 요청 시한이 지켜 주지 않는다. 구독 확인(과 연결 · 핸드셰이크)이 시한 안에 오지 않으면 끊고 다시 연결하고, 말이 없으면 PING 으로 살아 있는지 묻는다 —
  *            반쯤 끊긴 연결(NAT · 방화벽이 흘린 연결)은 쓰지 않는 쪽에 닫힘이 오지 않아, 묻지 않으면 메시지를 영영 잃는다.
@@ -42,8 +42,8 @@ namespace sw
         string     _userName{};  ///< 비면 `AUTH <비밀번호>` 형식으로 보낸다
         SecretText _password{};  ///< 비면 AUTH 를 보내지 않는다. 다시 이을 때마다 쓰므로 저장소가 사는 동안 든다
         NetAddress _address{};
-        int64      _timeoutMs{ 2000 };    ///< 요청 하나의 시한이다. 넘으면 그 연결을 끊고 다시 연다. 답 순서에 기대므로 하나가 늦으면 뒤의 요청도 모두 늦어진다
-        int64      _maxBackoffMs{ 5000 }; ///< 다시 연결할 때 백오프의 상한이다. 100 ms 부터 두 배씩 늘어난다
+        Duration   _timeout{ Duration::fromMilliseconds( 2000 ) };    ///< 요청 하나의 시한이다. 넘으면 그 연결을 끊고 다시 연다. 답 순서에 기대므로 하나가 늦으면 뒤의 요청도 모두 늦어진다
+        Duration   _maxBackoff{ Duration::fromMilliseconds( 5000 ) }; ///< 다시 연결할 때 백오프의 상한이다. 100 ms 부터 두 배씩 늘어난다
     };
 } // namespace sw
 
@@ -75,7 +75,7 @@ namespace sw
         uint64 submit( const CacheRequest& request ) override;
         int32  pollReplies( vector<CacheReply>& outListReply ) override;
 
-        /** @brief 구독합니다. 서버가 확인할 때까지 최대 `_timeoutMs` 동안 기다리므로, 이 함수가 돌아온 뒤에는 다른 인스턴스의 발행이 이 저장소에 도착합니다. */
+        /** @brief 구독합니다. 서버가 확인할 때까지 최대 `_timeout` 동안 기다리므로, 이 함수가 돌아온 뒤에는 다른 인스턴스의 발행이 이 저장소에 도착합니다. */
         void  subscribe( string_view channel ) override;
         void  unsubscribe( string_view channel ) override;
         int32 pollMessages( vector<CacheMessage>& outListMessage ) override;
