@@ -37,7 +37,6 @@
 - 상수를 하나로: C++ 열거와 셰이더 상수 짝 넷(데칼 채널 · 렌즈 플레어 모양 · 캔버스 사각형 플래그 · 입자 정렬)을 binding_slots.hlsli 12 절로. 이어서 허용 오차 계층 약 40, 에디터 레이아웃 px 약 1,150, MeshModifier 파라미터 323, 별칭 상수 308 · 지역 "없음" 표지 56. PROPERTY 기본값을 선언과 생성자 중 하나로 정한다.
 - Online JSON 쌍: `Config/Server/Online/Playground.online.json` 과 `Playground.external.online.json` 이 잎 168/170 을 같이 적는다. 바깥 판이 바탕 파일 위에 다른 칸만 덮게 한다(언리얼 ini 계층). `PlatformConfigOverride` 가 `_listKit` 배열을 통째로 바꾸니 키트 목록을 이름 → 설정 객체로 바꾸거나 배열을 `_name` 으로 맞춰 합친다. `PlaygroundOnlineDevCommands` 의 `kArrDevLoginName` 도 같은 JSON 에서 읽는다.
 - enum 을 정리한다: 온라인 키트 결과 열거의 NotFound · CapExceeded · InsufficientFunds 를 `OnlineError` 범주와 하나로 맞추고, 부분집합 쌍 12 를 하나로 합쳐 범위 판정을 두고, 남은 손 이름 표(`TerrainBrushMode` 콤보 · 명령 이름, 애니메이션 상태 반복 콤보 등)를 ENUM 이름과 `EditorWidgets::comboEnum` 으로 옮기고, 둘짜리 enum 중 뜻이 둘뿐인 것 10 개 안팎을 bool 로 바꾼다. 공통 enum 은 Engine/Foundation 에.
-- GameDataXML 곡선 키의 `findFieldAttribute`(`time` · `value`) 손 확인을 지운다. `FloatCurveKey` 를 다른 형식이 기본값으로 쓰므로 `Required` 를 둘 수 없다.
 - GameObjectRegistry 에서 컴포넌트 풀(ComponentPoolEntry 맵 · 목록)과 id 표(ObjectSlotTable · 넘침 맵 → SlotHandleTable)를 뗀다.
 - Actor 이름 35 곳을 뜻대로 바꾸고(전투 참가자 · 턴 참가자 · 감사 행위자는 Instigator, 테스트 표본) `Actor` 를 `_bannedTerms` 에 올린다.
 - 낱말 통일 물결: 낱말 표 `_concepts` 를 개념마다 한 낱말로 넓혀(D19) 허용 낱말끼리의 겹침을 막고, NamingCpp "용어" 표 · 조사 D2~D16 대로 바꾼다(흐름 동사 · 지우기 · 찾기 · 감시 값 `read…` 536 · 갱신 · 등록 · set/apply · `are` → is · 설정 접미 · folder 대 directory · 줄임말 약 680).

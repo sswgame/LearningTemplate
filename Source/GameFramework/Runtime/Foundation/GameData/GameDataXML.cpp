@@ -46,19 +46,11 @@ namespace sw
         bool bValid = curveNode.reportUnknownChildren( GameDataXMLInternal::kArrCurveChild, context );
         for ( XMLNode keyNode = curveNode.findChild( "Key" ); keyNode; keyNode = keyNode.findNextSibling( "Key" ) )
         {
-            // 키의 칸은 `FloatCurveKey` 의 PROPERTY 다. 이 형식은 보간을 적지 않으면 직선이다(코드 초기값은 Cubic).
+            // 키의 칸은 `FloatCurveKey` 의 PROPERTY 다(시간 · 값은 Required). 이 형식은 보간을 적지 않으면 직선이다(코드 초기값은 Cubic).
             FloatCurveKey key{};
             key._interpolation = CurveInterpolation::Linear;
             if ( XMLFields::readProperties( keyNode, key, context ) == false )
             {
-                bValid = false;
-                continue;
-            }
-            // 시간과 값은 필수다. 곡선 키 구조체는 다른 형식(시퀀서 · 인스펙터)에서 기본값을 쓰므로 PROPERTY 를 Required 로 두지 않는다.
-            if ( XMLFields::findFieldAttribute( keyNode, key, key._time ) == nullptr || XMLFields::findFieldAttribute( keyNode, key, key._value ) == nullptr )
-            {
-                context.addError( "GameData.CurveKeyIncomplete", "<Key> needs both %# and %#", XMLFields::getFieldAttributeName( key, key._time ).c_str(),
-                                  XMLFields::getFieldAttributeName( key, key._value ).c_str() );
                 bValid = false;
                 continue;
             }
