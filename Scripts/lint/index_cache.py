@@ -9,10 +9,13 @@ Scripts/lint/index_cache.py
 
 저장은 메인 작업 폴더의 `Saved/Lint/<이름>/<판>/` 한 폴더이고 워크트리들이 함께 쓴다(`get_cache_root`). 워크트리마다 따로 두면 새 워크트리의 첫 커밋이
 저장소 전체를 다시 뽑아 층 규칙 하나가 수백 초를 썼다. 커밋 훅이 스테이지 파일 수에 비례해 읽게 나눈다:
-- `manifest.json`: 조각마다 (경로, 내용 키) 목록의 해시 · 요약(`contribute` 토큰의 수). 늘 읽는다 — 지금 키로 낸 조각 해시와 다른 조각만 연다.
-  마지막에 쓴 트리의 것이다. 다른 워크트리의 트리라도 다른 파일만큼만 다시 뽑는다.
+- `manifest-<작업 폴더 해시>.json`(`get_manifest_name`): 조각마다 (경로, 내용 키) 목록의 해시 · 요약(`contribute` 토큰의 수). 늘 읽는다. 지금 키로 낸
+  조각 해시와 다른 조각만 연다. 작업 폴더마다 하나라 다른 워크트리의 커밋 훅이 내 manifest 를 제 트리로 덮지 않는다(하나를 함께 쓰면 데운 뒤에도
+  트리가 다른 파일 수천 개를 다시 뽑아 커밋 훅의 모양 검사 `lint-shape` 가 졌다). 제 manifest 가 없는 새 워크트리는 가장 최근의 다른 manifest 에서
+  시작해 다른 파일만큼만 다시 뽑는다.
 - `shard-<xx>-<조각 해시>.json`: 사실 조각(`shard_of(경로)` 의 sha1 앞 두 자리). 내용 주소라 쓴 뒤 바뀌지 않아 커밋 훅 여럿이 겹쳐도 manifest 와
-  어긋나지 않는다. 바뀐 파일 · 지운 파일 · 물은 파일(`want`)의 조각만 읽는다. 아무 manifest 도 가리키지 않고 한 시간 지난 조각은 쓸 때 지운다.
+  어긋나지 않는다. 바뀐 파일 · 지운 파일 · 물은 파일(`want`)의 조각만 읽는다. 어느 manifest 도 가리키지 않고 한 시간 지난 조각은 쓸 때 지우고,
+  하루 동안 쓰지 않은 남의 manifest(지운 워크트리의 것)도 그때 지운다.
 - 요약: 판정에 저장소 전체 합이 필요한 규칙은 사실 대신 파일마다의 토큰(`contribute`)을 접은 수를 읽는다. 사실이 바뀐 파일만큼 옛 토큰을 빼고 새 토큰을
   더한다(옛 사실은 그 파일의 조각에 있다). 사실 전체를 한 번에 읽는 길은 없다 — 호출 그래프처럼 접기 어려운 판정도 요약 + 증분 판정으로 한다(shaders 의 killOrder).
 
@@ -55,6 +58,16 @@ STALE_VERSION_SECONDS = 24 * 3600  # 쓰지 않은 판 폴더를 지우기까지
 def get_cache_root(project_root: Path) -> Path:
     """사실 캐시 뿌리 — 메인 작업 폴더의 `Saved/Lint`. 워크트리들이 함께 쓴다(조각이 내용 주소라 겹쳐 써도 어긋나지 않는다)."""
     return get_main_working_tree(project_root) / CACHE_FOLDER
+
+
+@functools.cache
+def get_manifest_name(project_root: Path) -> str:
+    """이 작업 폴더의 manifest 파일 이름. 워크트리마다 다르다(Windows 경로라 대소문자를 접는다)."""
+    return f"manifest-{hashlib.sha1(str(project_root.resolve()).lower().encode('utf-8')).hexdigest()[:12]}.json"
+
+
+def is_manifest_file(file_name: str) -> bool:
+    return file_name.startswith("manifest") and file_name.endswith(".json")
 
 
 def get_index_keys(project_root: Path) -> dict[str, str]:
@@ -189,13 +202,54 @@ def write_json(path: Path, value: Any) -> bool:
     return True
 
 
-def remove_stale_files(folder: Path, set_keep: set[str]) -> None:
-    """판 폴더에서 @p set_keep 밖이고 오래된 조각 · 남은 임시 파일을 지운다. 다른 프로세스가 지금 여는 파일은 건너뛴다."""
-    limit = time.time() - STALE_SHARD_SECONDS
+def list_manifests(folder: Path) -> list[os.DirEntry]:
+    """판 폴더의 manifest 들, 최근에 쓴 것부터. 훑는 사이 지워진 파일은 빠진다."""
+    list_entry: list[tuple[float, os.DirEntry]] = []
     for entry in os.scandir(folder):
-        if entry.name not in set_keep and entry.name.endswith((".json", ".tmp")) and entry.name != "manifest.json" and entry.stat().st_mtime < limit:
+        if is_manifest_file(entry.name):
             try:
+                list_entry.append((entry.stat().st_mtime, entry))
+            except OSError:
+                pass
+    return [entry for _, entry in sorted(list_entry, key=lambda pair: pair[0], reverse=True)]
+
+
+def read_manifest(folder: Path, own_name: str) -> tuple[dict[str, str], collections.Counter[str]] | None:
+    """제 manifest 의 (조각 해시, 요약). 없거나 깨졌으면 가장 최근의 다른 manifest(새 워크트리), 그것도 없으면 None."""
+    list_path = [folder / own_name]
+    if not (folder / own_name).is_file() and folder.is_dir():
+        list_path += [Path(entry.path) for entry in list_manifests(folder) if entry.name != own_name]
+    for path in list_path:
+        try:
+            document = read_json(path)
+            return document["shards"], collections.Counter(document["summary"])
+        except (OSError, ValueError, KeyError):
+            continue
+    return None
+
+
+def remove_stale_files(folder: Path, own_name: str, set_own: set[str]) -> None:
+    """
+    판 폴더에서 어느 manifest 도 가리키지 않고 오래된 조각 · 남은 임시 파일과, 오래 쓰지 않은 남의 manifest 를 지운다. @p set_own 은 제 manifest 의 조각 파일이다.
+    읽지 못한 manifest 가 있으면 그것이 가리키는 조각을 모르므로 조각은 지우지 않는다. 다른 프로세스가 지금 여는 파일은 건너뛴다.
+    """
+    now = time.time()
+    set_keep = set(set_own)
+    for entry in list_manifests(folder):
+        if entry.name == own_name:
+            continue
+        try:
+            if entry.stat().st_mtime < now - STALE_VERSION_SECONDS:
                 os.unlink(entry.path)
+                continue
+            set_keep.update(get_shard_file(shard_name, digest) for shard_name, digest in read_json(Path(entry.path))["shards"].items())
+        except (OSError, ValueError, KeyError):
+            return
+    for entry in os.scandir(folder):
+        if entry.name not in set_keep and entry.name.endswith((".json", ".tmp")) and not is_manifest_file(entry.name):
+            try:
+                if entry.stat().st_mtime < now - STALE_SHARD_SECONDS:
+                    os.unlink(entry.path)
             except OSError:
                 pass
 
@@ -205,8 +259,8 @@ def remove_stale_versions(store: Path, current: str) -> None:
     limit = time.time() - STALE_VERSION_SECONDS
     for entry in os.scandir(store):
         if entry.is_dir() and entry.name != current:
-            manifest = Path(entry.path) / "manifest.json"
-            if (manifest.stat().st_mtime if manifest.is_file() else entry.stat().st_mtime) < limit:   # manifest 가 없으면 지금 짓는 중일 수 있다
+            list_manifest = list_manifests(Path(entry.path))
+            if (list_manifest[0].stat().st_mtime if list_manifest else entry.stat().st_mtime) < limit:   # manifest 가 없으면 지금 짓는 중일 수 있다
                 shutil.rmtree(entry.path, ignore_errors=True)
         elif entry.is_file() and (entry.name == "manifest.json" or entry.name.startswith("shard-")):
             try:
@@ -252,16 +306,12 @@ def _open_facts(project_root: Path, name: str, list_version_file: Sequence[str],
     read = read_texts if read_texts is not None else functools.partial(read_working_tree, project_root, errors=errors)
     version = compute_version(list_version_file)
     folder = get_cache_root(project_root) / name / version
-    manifest_path = folder / "manifest.json"
+    manifest_name = get_manifest_name(project_root)
     map_old_digest: dict[str, str] = {}
     summary: collections.Counter[str] = collections.Counter()
     fresh = True   # 쓸 수 있는 manifest 가 없다(처음 · 판이 바뀜 · 깨짐) — 모두 다시 뽑는다
-    if not reset:
-        try:
-            document = read_json(manifest_path)
-            map_old_digest, summary, fresh = document["shards"], collections.Counter(document["summary"]), False
-        except (OSError, ValueError, KeyError):
-            pass
+    if not reset and (manifest := read_manifest(folder, manifest_name)) is not None:
+        (map_old_digest, summary), fresh = manifest, False
 
     # 지금 조각마다의 경로 — 키를 모르는 파일(git 밖)이 든 조각은 늘 바뀐 것으로 본다(매번 다시 뽑는다).
     map_current_path: dict[str, list[str]] = {}
@@ -328,8 +378,8 @@ def _open_facts(project_root: Path, name: str, list_version_file: Sequence[str],
                     write_json(shard_path, shard)
                     has_new_file = True
                 map_new_digest[shard_name] = digest
-        if write_json(manifest_path, {"shards": dict(sorted(map_new_digest.items())), "summary": dict(summary)}) and has_new_file:
-            remove_stale_files(folder, {get_shard_file(shard_name, digest) for shard_name, digest in map_new_digest.items()})
+        if write_json(folder / manifest_name, {"shards": dict(sorted(map_new_digest.items())), "summary": dict(summary)}) and has_new_file:
+            remove_stale_files(folder, manifest_name, {get_shard_file(shard_name, digest) for shard_name, digest in map_new_digest.items()})
         if fresh:
             remove_stale_versions(folder.parent, version)
     return Facts(map_fact, summary)
