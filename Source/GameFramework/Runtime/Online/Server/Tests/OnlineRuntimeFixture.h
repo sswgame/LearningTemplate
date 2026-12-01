@@ -61,7 +61,7 @@ namespace sw::test
         }
 
         /** @brief @p serverJSON(`ServerConfig`)과 @p onlineJSON(`OnlineServerConfig`)으로 조립을 세웁니다. 실패하면 그 까닭입니다. */
-        [[nodiscard]] SW_GF_API expected<void> fromConfig( string_view serverJSON, string_view onlineJSON, int64 nowMs );
+        [[nodiscard]] expected<void> fromConfig( string_view serverJSON, string_view onlineJSON, int64 nowMs );
 
         void updateAll( int64 nowMs, int32 roundCount = 6 )
         {
