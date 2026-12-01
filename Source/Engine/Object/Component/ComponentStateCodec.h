@@ -17,7 +17,7 @@
 #include "Core/Container/vector.h"
 #include "Core/Foundation/Macros.h"
 #include "Core/Foundation/TypeAliases.h"
-#include "Core/Registry/RegistrationList.h"
+#include "Core/Registry/NamedEntryRegistry.h"
 
 #include "Engine/Serialization/Serializer/Archive.h"
 #include "Engine/Serialization/Serializer/StateIO.h"
@@ -84,6 +84,16 @@ namespace sw
         /** @brief 세이브 상태를 뜬 뒤 이 형식이 세운 런타임 오브젝트를 걷는 일입니다. 세운 것은 상태에서 다시 나오므로 씬 섹션에 실으면 복원 뒤 겹친다. 없으면 nullptr 입니다. */
         DespawnViewsFunction _pDespawnViews{ nullptr };
 
+        // ---- 정적 등록(`ComponentStateCodecRegistrar`)이 쓰는 이름 → 항목 표 면(`NamedEntryRegistry`) ----
+        // 정적 등록은 형식 이름으로 올라 같은 이름이 두 번 오면 거절 로그를 남긴다. 게임 인스턴스의 등록(`add`)은 이름 없이 올라 인스턴스가 둘인 테스트도 겹치지 않는다.
+
+        static constexpr const utf8* kEntryKind = "Component state codec";
+        const utf8*                  getEntryName() const { return _pTypeName; }
+        /** @brief 형식을 묻는 함수가 있고, 뜨기 · 되돌리기가 함께 차거나 둘 다 비고 걷기만 찼으면 true 입니다. */
+        bool isEntryValid() const;
+        /** @brief 코덱 표입니다(등록 순서). 정적 등록 · 게임 인스턴스 등록이 함께 오른다. */
+        static RegistrationList<const ComponentStateCodec>& getEntries();
+
         /** @brief @p TComponent(`serializeState( StateIO& )` 와 `readState( Archive& )` 또는 `restoreState( vector<uint8>&& )`)의 코덱을 만듭니다. */
         template <typename TComponent>
         static ComponentStateCodec make( const utf8* pTypeName )
@@ -111,7 +121,7 @@ namespace sw
             }
         }
 
-        /** @brief 코덱을 더합니다. 같은 코덱을 두 번 등록하면 무시합니다(true). 같은 형식의 다른 코덱(인스턴스가 둘인 테스트)은 먼저 것을 쓴다. */
+        /** @brief 게임 인스턴스의 코덱을 이름 없이 더합니다. 같은 코덱을 두 번 등록하면 무시합니다(true). 같은 형식의 다른 코덱(인스턴스가 둘인 테스트)은 먼저 것을 쓴다. */
         [[nodiscard]] static bool add( const ComponentStateCodec* pCodec );
         /** @brief 코덱을 뺍니다. 올라 있지 않으면 할 일이 없다. */
         static void remove( const ComponentStateCodec* pCodec );
@@ -157,8 +167,8 @@ namespace sw
         static void warnUnreadableState( const Component& component );
     };
 
-    /** @brief `SW_COMPONENT_STATE_CODEC` 이 두는 정적 등록자입니다(공통 틀 `StaticRegistrar` — 모듈이 내려가면 뺀다). */
-    SW_DEFINE_STATIC_REGISTRAR( ComponentStateCodecRegistrar, const ComponentStateCodec*, &ComponentStateCodec::add, &ComponentStateCodec::remove );
+    /** @brief `SW_COMPONENT_STATE_CODEC` · `StatefulComponentRegistrar` 가 두는 정적 등록자입니다. 형식 이름으로 올라 겹치면 거절하고, 모듈이 내려가면 뺀다. */
+    SW_DEFINE_NAMED_ENTRY_REGISTRAR( ComponentStateCodecRegistrar, ComponentStateCodec );
 } // namespace sw
 
 /** @brief 엔진 컴포넌트 @p Type 의 상태 코덱을 등록합니다(그 컴포넌트의 .cpp, 파일 범위, `namespace sw` 안). */

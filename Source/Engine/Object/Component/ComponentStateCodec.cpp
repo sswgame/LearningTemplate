@@ -17,11 +17,8 @@ namespace sw
     {
         struct ComponentStateCodecInternal
         {
-            /** @brief 코덱 목록. 함수 정적이라 다른 .cpp 의 정적 초기화가 먼저 와도 비어 있는 채로 만들어진다. */
-            static SW_DEFINE_REGISTRATION_LIST( getCodecs, const ComponentStateCodec, "ComponentStateCodec" )
-
-                /** @brief @p pComponent 가 @p codec 의 형식(또는 파생)이면 true 입니다. */
-                static bool matchesCodec( const Component* pComponent, const ComponentStateCodec& codec )
+            /** @brief @p pComponent 가 @p codec 의 형식(또는 파생)이면 true 입니다. */
+            static bool matchesCodec( const Component* pComponent, const ComponentStateCodec& codec )
             {
                 if ( codec._pWrite == nullptr )
                     return false; // 세운 것 걷기만 가진 줄 — 뜰 상태가 없다
@@ -34,23 +31,31 @@ namespace sw
 
 namespace sw
 {
+    // 함수 정적이라 다른 .cpp 의 정적 초기화가 먼저 와도 비어 있는 채로 만들어진다.
+    SW_DEFINE_REGISTRATION_LIST( ComponentStateCodec::getEntries, const ComponentStateCodec, "ComponentStateCodec" )
+
+    bool ComponentStateCodec::isEntryValid() const
+    {
+        const bool bCodec       = _pWrite != nullptr && _pRestore != nullptr;
+        const bool bDespawnOnly = _pWrite == nullptr && _pRestore == nullptr && _pDespawnViews != nullptr;
+        return _pTypeName != nullptr && _pGetType != nullptr && ( bCodec || bDespawnOnly );
+    }
+
     bool ComponentStateCodec::add( const ComponentStateCodec* pCodec )
     {
-        SW_ASSERT( pCodec == nullptr ||
-                   ( pCodec->_pTypeName != nullptr && pCodec->_pGetType != nullptr &&
-                     ( ( pCodec->_pWrite != nullptr && pCodec->_pRestore != nullptr ) || ( pCodec->_pWrite == nullptr && pCodec->_pRestore == nullptr && pCodec->_pDespawnViews != nullptr ) ) ) );
-        const RegistrationResult result = ComponentStateCodecInternal::getCodecs().addLogged( pCodec, "Component state codec" );
+        SW_ASSERT( pCodec == nullptr || pCodec->isEntryValid() );
+        const RegistrationResult result = getEntries().addLogged( pCodec, kEntryKind );
         return result == RegistrationResult::Added || result == RegistrationResult::AlreadyPresent;
     }
 
     void ComponentStateCodec::remove( const ComponentStateCodec* pCodec )
     {
-        (void)ComponentStateCodecInternal::getCodecs().remove( pCodec );
+        (void)getEntries().remove( pCodec );
     }
 
     bool ComponentStateCodec::hasCodecFor( const TypeInfo& type )
     {
-        for ( const ComponentStateCodec* pCodec : ComponentStateCodecInternal::getCodecs().getItems() )
+        for ( const ComponentStateCodec* pCodec : getEntries().getItems() )
         {
             if ( pCodec->_pWrite != nullptr && type.isDerivedFrom( pCodec->_pGetType() ) )
                 return true;
@@ -69,7 +74,7 @@ namespace sw
             if ( pComponent != nullptr && pComponent->isTransient() )
                 continue; // 파생 컴포넌트는 상태가 아니다
             vector<string_view> listTakenType;
-            for ( const ComponentStateCodec* pCodec : ComponentStateCodecInternal::getCodecs().getItems() )
+            for ( const ComponentStateCodec* pCodec : getEntries().getItems() )
             {
                 const string_view typeName{ pCodec->_pTypeName };
                 if ( ComponentStateCodecInternal::matchesCodec( pComponent, *pCodec ) == false || VectorUtil::contains( listTakenType, typeName ) )
@@ -109,7 +114,7 @@ namespace sw
                 return;
             }
             const ComponentStateCodec* pFound = nullptr;
-            for ( const ComponentStateCodec* pCodec : ComponentStateCodecInternal::getCodecs().getItems() )
+            for ( const ComponentStateCodec* pCodec : getEntries().getItems() )
             {
                 if ( pFound == nullptr && pCodec->_pRestore != nullptr && typeName == pCodec->_pTypeName )
                     pFound = pCodec;
@@ -132,7 +137,7 @@ namespace sw
 
     void ComponentStateCodec::despawnViews( const SceneIterationKey& key, GameObjectManager& manager )
     {
-        for ( const ComponentStateCodec* pCodec : ComponentStateCodecInternal::getCodecs().getItems() )
+        for ( const ComponentStateCodec* pCodec : getEntries().getItems() )
         {
             if ( pCodec->_pDespawnViews != nullptr )
                 pCodec->_pDespawnViews( key, manager );
