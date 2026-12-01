@@ -47,7 +47,7 @@ namespace sw
 
     SRPGGameModeComponent::~SRPGGameModeComponent() = default;
 
-    bool SRPGGameModeComponent::openField( SRPGBattlefield& outField ) const
+    bool SRPGGameModeComponent::initializeField( SRPGBattlefield& outField ) const
     {
         const bool bPlayersMatch = _listPlayerUnit.size() == _listPlayerCell.size();
         const bool bEnemiesMatch = _listEnemyUnit.size() == _listEnemyCell.size();
@@ -79,7 +79,7 @@ namespace sw
     {
         if ( acquireBoundCatalog( _pCatalog ) == false )
             return false;
-        if ( openField( _field ) == false )
+        if ( initializeField( _field ) == false )
             return false;
         _ai.setSettings( _aiSettings );
         _field.startBattle();
@@ -233,7 +233,7 @@ namespace sw
         if ( io.isOk() == false )
             return;
         // 전장은 같은 카탈로그 · 같은 크기로 `initialize` 한 뒤에 읽는다(키트 계약). 꺼내기 표는 대입이 옮기지 않아 이 디렉터의 표가 그대로다. 고른 유닛 · 결과는 상태 칸이다(`GameModeComponent::serializeState`).
-        if ( io.valueOpened( _field, [this]( SRPGBattlefield& field )
+        if ( io.valueInitialized( _field, [this]( SRPGBattlefield& field )
         {
             if ( _pCatalog == nullptr )
             {

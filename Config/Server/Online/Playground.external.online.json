@@ -28,7 +28,7 @@
             "_name": "account",
             "_settings": {
                 "_login": { "_sessionLifetimeMs": 43200000, "_reconnectGraceMs": 120000, "_tombstoneLifetimeMs": 600000, "_ticketLifetimeMs": 60000, "_lockoutMs": 300000, "_attemptRefillMs": 2000, "_deletionGraceMs": 2592000000, "_revocationScanMs": 60000, "_revocationBatchSize": 16, "_maxFailedCount": 5 },
-                "_server": { "_purgeIntervalMs": 60000, "_refreshIntervalMs": 10000, "_refreshCount": 64, "_purgeCount": 32, "_presence": { "_ttlMs": 60000, "_refreshIntervalMs": 30000 } },
+                "_server": { "_deleteIntervalMs": 60000, "_refreshIntervalMs": 10000, "_refreshCount": 64, "_deleteCount": 32, "_presence": { "_ttlMs": 60000, "_refreshIntervalMs": 30000 } },
                 "_attemptBurst": 10,
                 "_expiredSessionTTL": { "_expireAfterDays": 30, "_maxScanPerSweep": 20000, "_maxDeletePerSweep": 5000 },
                 "_maxConcurrentPasswordHashes": 2,

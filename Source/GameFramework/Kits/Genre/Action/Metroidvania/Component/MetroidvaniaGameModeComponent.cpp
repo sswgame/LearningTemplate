@@ -510,19 +510,19 @@ namespace sw
             _graph.fillDiscoveredAreas( listDiscovered );
         }
         io.value( _motor );
-        const bool bRead = io.valueOpened( _abilities, [this]( MetroidvaniaAbilitySet& abilities )
+        const bool bRead = io.valueInitialized( _abilities, [this]( MetroidvaniaAbilitySet& abilities )
         {
             abilities.initialize( *_pCatalog );
             return true;
-        } ) && io.valueOpened( _mapState, [this]( MetroidvaniaMapState& mapState )
+        } ) && io.valueInitialized( _mapState, [this]( MetroidvaniaMapState& mapState )
         {
             mapState.initialize( *_pCatalog, _graph );
             return true;
-        } ) && io.valueOpened( _deathRest, [this]( MetroidvaniaDeathRestState& deathRest )
+        } ) && io.valueInitialized( _deathRest, [this]( MetroidvaniaDeathRestState& deathRest )
         { return deathRest.initialize( *_pCatalog, _wallet, nullptr ); } ) &&
-                           io.valueOpened( _loadout, [this]( MetroidvaniaTrinketLoadout& loadout )
+                           io.valueInitialized( _loadout, [this]( MetroidvaniaTrinketLoadout& loadout )
         { return loadout.initialize( *_pCatalog, *_pItemCatalog ); } ) &&
-                           io.valueOpened( _player, [this]( MetroidvaniaDuelist& player )
+                           io.valueInitialized( _player, [this]( MetroidvaniaDuelist& player )
         { return player.initialize( *_pCatalog ); } );
         if ( bRead == false || ( io.isReading() && io.check( populateEnemies( _listEnemy ) ) == false ) )
             return;

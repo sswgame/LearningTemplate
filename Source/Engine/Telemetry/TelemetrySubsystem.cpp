@@ -401,7 +401,7 @@ namespace sw
             _listPendingLine.clear();
             _frames.reset();
             _currentScene.clear();
-            (void)submitSpoolJobLocked( TelemetrySpoolJobKind::Purge ); // 앞서 넘긴 쓰기 뒤에 온다 — 그것들이 남긴 파일까지 지운다
+            (void)submitSpoolJobLocked( TelemetrySpoolJobKind::RemoveAll ); // 앞서 넘긴 쓰기 뒤에 온다 — 그것들이 남긴 파일까지 지운다
             if ( bWasEnabled )
                 SW_LOG_INFO_ID( "Telemetry.TelemetryConsentWithdrawnPending", "Telemetry consent withdrawn - pending events and spool files deleted" );
             return;
@@ -633,7 +633,7 @@ namespace sw
         stats._rotatedFiles  = _spoolStats._rotatedFiles;
         stats._droppedFiles  = _spoolStats._droppedFiles;
         stats._uploadedFiles = _spoolStats._uploadedFiles;
-        stats._purgedFiles   = _spoolStats._purgedFiles;
+        stats._removedFiles  = _spoolStats._removedFiles;
         return stats;
     }
 
@@ -734,7 +734,7 @@ namespace sw
             // 디스크 쓰기는 스풀 잠금 아래다 — 이 잠금은 워커와 조회만 잡고 게임 루프(`record` · `update`)는 잡지 않는다.
             const ScopedDeferredLog deferredLog;
             ScopedLock<mutex>       spoolLock{ _spoolMutex };
-            if ( job._kind == TelemetrySpoolJobKind::Purge )
+            if ( job._kind == TelemetrySpoolJobKind::RemoveAll )
             {
                 removeSpoolFilesLocked();
             }
@@ -746,7 +746,7 @@ namespace sw
                 enforceLimitsSpoolLocked( job._settings );
             }
         }
-        if ( job._kind != TelemetrySpoolJobKind::Purge )
+        if ( job._kind != TelemetrySpoolJobKind::RemoveAll )
             uploadClosedFiles( job );
         {
             ScopedLock<mutex> spoolLock{ _spoolMutex };
@@ -930,7 +930,7 @@ namespace sw
         for ( const AbsolutePath& path : listFile )
         {
             if ( FileUtil::exists( path ) && FileUtil::removeFile( path ).has_value() )
-                ++_spoolStats._purgedFiles;
+                ++_spoolStats._removedFiles;
         }
         _listClosedFile.clear();
         if ( _currentFile.empty() == false )

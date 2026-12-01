@@ -135,7 +135,7 @@ namespace sw
         };
 
         /** @brief 씬 데이터의 분대로 판을 엽니다. 카탈로그 · 분대 구성이 틀리면 오류를 남기고 false 입니다. */
-        [[nodiscard]] bool openMatch( BattleRoyaleMatch& outMatch ) const;
+        [[nodiscard]] bool initializeMatch( BattleRoyaleMatch& outMatch ) const;
         /** @brief `_listWeaponID` 의 총마다 기본 탄 · 장비 아이템 · 탄 아이템이 표에 있는지 봅니다. 아니면 오류를 남기고 false 입니다. */
         [[nodiscard]] bool validateWeapons() const;
         /** @brief 비행 경로와 뛰어내릴 시각 · 첫 총을 정하고 바닥 전리품을 놓습니다. */

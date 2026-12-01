@@ -175,7 +175,7 @@ namespace sw
         if ( io.isOk() == false )
             return;
         io.section( FarmField::kStateFormat, [this]( StateIO& bodyIO )
-        { (void)bodyIO.valueOpened( _field, [this]( FarmField& field )
+        { (void)bodyIO.valueInitialized( _field, [this]( FarmField& field )
           {
               if ( _pCropCatalog == nullptr )
                   return false;

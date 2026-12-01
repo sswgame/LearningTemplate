@@ -14,8 +14,7 @@
     "obtain": "get · find · acquire",
     "lookup": "get · find(낱말 lookup 은 명사로만 — 표 이름 _lookupTable)",
     "locate": "find(없을 수 있음) · get(있음)",
-    "check": "validate(오류를 남기고 bool · expected 를 돌려주는 검사 — 언리얼 Validate) · is · has(술어) · assert(멈춤) · expect(테스트 기대) — check 는 무엇을 돌려주는지 말하지 않는다(2026-11-19 전수 개명 105 개 뒤 새로 들어오지 않게)",
-    "purge": "지우기는 remove(하나 빼기) · clear(모두 비우기) · delete(계정 · 에셋 등 사용자 삭제) · evict(캐시 축출)"
+    "check": "validate(오류를 남기고 bool · expected 를 돌려주는 검사 — 언리얼 Validate) · is · has(술어) · assert(멈춤) · expect(테스트 기대) — check 는 무엇을 돌려주는지 말하지 않는다(2026-11-19 전수 개명 105 개 뒤 새로 들어오지 않게)"
   },
   "_bannedTerms": {
     "Verdict": "Result",
@@ -28,6 +27,7 @@
     "Fingerprint": "Digest(내용 해시 — 한 개념에 낱말 하나, 2026-11-27 N10)",
     "Bundle": "내용 이름으로(원본 파일 차례 SourceList, 함께 묶인 것 Bundled — 2026-12-01)",
     "Ephemeral": "Cache(캐시 낱말은 하나). IANA 임시 포트만 _keepTerms",
+    "Purge": "지우기는 remove(하나 빼기) · clear(모두 비우기) · delete(계정 · 에셋 등 사용자 삭제) · evict(캐시 축출). 함수 · 설정 키 · 열거 값 모두",
     "Actor": "뜻 이름으로(전투원 Combatant · 턴 참가자 Participant · 행위자 Instigator · 대상 Subject, NamingCpp.md 객체 줄 — 엔진 객체는 GameObject)"
   },
   "_keepTerms": [

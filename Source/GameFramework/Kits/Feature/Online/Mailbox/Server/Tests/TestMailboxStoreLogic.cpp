@@ -146,12 +146,12 @@ SW_TEST_CASE( MailboxStoreLogicTest, SweepRemovesClaimedMailAfterRetention )
     SW_EXPECT_TRUE( claim( database, kRecipient, forever, policy ) == MailboxResult::Ok );
     SW_EXPECT_EQUAL( database.countRecords( ServiceMail::getExpiryTable() ), 2 ); // 둘 다 "받은 뒤 보관 기간" 색인 하나씩이다
 
-    const UnixMilliseconds purge = kNow + Duration::fromMilliseconds( 1000 ) + kClaimed;
+    const UnixMilliseconds claimedExpiry = kNow + Duration::fromMilliseconds( 1000 ) + kClaimed;
     MailboxSweepStats      stats;
-    MailboxStoreLogic::sweepExpired( database, purge - Duration::fromMilliseconds( 1 ), 16, stats );
+    MailboxStoreLogic::sweepExpired( database, claimedExpiry - Duration::fromMilliseconds( 1 ), 16, stats );
     SW_EXPECT_EQUAL( database.countRecords( ServiceMail::getMailTable() ), 2 ); // 원래 만료(+100 초)가 지났어도 받은 우편은 보관 기간까지 남는다
 
-    MailboxStoreLogic::sweepExpired( database, purge, 16, stats );
+    MailboxStoreLogic::sweepExpired( database, claimedExpiry, 16, stats );
     SW_EXPECT_EQUAL( stats._removedCount, 2 );
     SW_EXPECT_EQUAL( stats._failedCount, 0 );
     SW_EXPECT_EQUAL( database.countRecords( ServiceMail::getMailTable() ), 0 );

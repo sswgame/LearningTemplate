@@ -378,15 +378,15 @@ namespace sw
                     return MailboxResult::AlreadyClaimed; // 분개와 상태는 한 트랜잭션이라 여기에 올 수 없다. 방어 코드이다
             }
             // 만료를 "받은 뒤 보관 기간" 으로 다시 건다. 만료 정리가 그때 받은 우편을 지우고, 목록은 그때부터 보이지 않는다
-            const UnixMilliseconds purge = input._now + input._claimedRetention;
-            if ( mail._message._expires != purge )
+            const UnixMilliseconds claimedExpiry = input._now + input._claimedRetention;
+            if ( mail._message._expires != claimedExpiry )
             {
                 if ( mail._message._expires.count() > 0 )
                     transaction.erase( ServiceMail::getExpiryTable(), ServiceMail::makeExpiryKey( mail._message._expires, mailKey ) );
-                transaction.put( ServiceMail::getExpiryTable(), ServiceMail::makeExpiryKey( purge, mailKey ), ServiceRecord::kAbsentVersion );
+                transaction.put( ServiceMail::getExpiryTable(), ServiceMail::makeExpiryKey( claimedExpiry, mailKey ), ServiceRecord::kAbsentVersion );
             }
             mail._state            = ServiceMailState::Claimed;
-            mail._message._expires = purge;
+            mail._message._expires = claimedExpiry;
             transaction.put( ServiceMail::getMailTable(), mail._mailKey, ServiceMail::encodeRecord( mail ), mail._version );
             if ( bHasAttachment )
             {

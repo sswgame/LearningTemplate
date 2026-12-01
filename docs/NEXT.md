@@ -40,7 +40,7 @@
 - GameDataXML 곡선 키의 `findFieldAttribute`(`time` · `value`) 손 확인을 지운다. `FloatCurveKey` 를 다른 형식이 기본값으로 쓰므로 `Required` 를 둘 수 없다.
 - GameObjectRegistry 에서 컴포넌트 풀(ComponentPoolEntry 맵 · 목록)과 id 표(ObjectSlotTable · 넘침 맵 → SlotHandleTable)를 뗀다.
 - Actor 이름 35 곳을 뜻대로 바꾸고(전투 참가자 · 턴 참가자 · 감사 행위자는 Instigator, 테스트 표본) `Actor` 를 `_bannedTerms` 에 올린다.
-- 낱말 통일 물결: 낱말 표 `_concepts` 를 개념마다 한 낱말로 넓혀(D19) 허용 낱말끼리의 겹침을 막고, NamingCpp "용어" 표 · 조사 D2~D16 대로 바꾼다(감시 값 `read…` 536 · 갱신 · 등록 · set/apply · `are` → is · 설정 접미 · folder 대 directory · 줄임말 약 680). 흐름 동사 · 찾기 · 지우기는 개념표에 올렸고, 남은 것: 설정 · 카탈로그로 규칙 객체를 새로 세우는 키트 `open…`(openMatch · openRace · openSession · openWorld · openField · openSeries 등, `StateIO::valueOpened` 가 읽기 전에 부른다 — 흐름 시작도 자원 열기도 아니다)에 낱말 하나를 정해 `valueOpened` 와 함께 바꾸기, 함수가 아닌 purge 이름(`_purgeCount` · `_purgeIntervalMs` 설정 키 · `TelemetrySpoolJobKind::Purge`)을 설정 데이터와 함께 delete · remove 로 바꾼 뒤 purge 를 `_bannedTerms` 로 옮기기.
+- 낱말 통일 물결: 낱말 표 `_concepts` 를 개념마다 한 낱말로 넓혀(D19) 허용 낱말끼리의 겹침을 막고, NamingCpp "용어" 표 · 조사 D2~D16 대로 바꾼다(감시 값 `read…` 536 · 갱신 · 등록 · set/apply · `are` → is · 설정 접미 · folder 대 directory · 줄임말 약 680). 흐름 동사 · 찾기 · 지우기는 개념표에 올렸다.
 
 ## 4. 리플레이
 

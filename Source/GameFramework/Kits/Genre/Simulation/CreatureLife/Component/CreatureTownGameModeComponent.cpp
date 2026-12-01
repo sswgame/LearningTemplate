@@ -47,7 +47,7 @@ namespace sw
             return;
         io.section( CreatureTown::kStateFormat, [&]( StateIO& bodyIO )
         {
-            (void)bodyIO.valueOpened( _town, [&]( CreatureTown& town )
+            (void)bodyIO.valueInitialized( _town, [&]( CreatureTown& town )
             { return initializeTown( town, *pState, *pReputation, *pQuestLog ); } ); // 실패는 아카이브에 남는다
         } );
         io.end();

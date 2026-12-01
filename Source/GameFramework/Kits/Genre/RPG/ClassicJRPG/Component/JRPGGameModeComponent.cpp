@@ -121,7 +121,7 @@ namespace sw
         return true;
     }
 
-    bool JRPGGameModeComponent::openParty()
+    bool JRPGGameModeComponent::initializeParty()
     {
         if ( _bag.initialize( *_pItemCatalog, _bagSlotCount ) == false )
             return false; // 까닭은 가방이 남겼다
@@ -150,7 +150,7 @@ namespace sw
     {
         if ( acquireBoundCatalog( _pCatalog ) == false || acquireBoundCatalog( _pItemCatalog ) == false )
             return false;
-        if ( validateSetup() == false || openParty() == false )
+        if ( validateSetup() == false || initializeParty() == false )
             return false;
         _judge.setWindows( _listTimingWindow );
         _wallet.clear();
@@ -632,13 +632,13 @@ namespace sw
             return;
         }
         io.value( _wallet );
-        const bool bRead = io.valueOpened( _bag, [this]( Inventory& bag )
+        const bool bRead = io.valueInitialized( _bag, [this]( Inventory& bag )
         { return bag.initialize( *_pItemCatalog, _bagSlotCount ); } ) &&
-                           io.valueOpened( _party, [this]( JRPGParty& party )
+                           io.valueInitialized( _party, [this]( JRPGParty& party )
         {
             party.initialize( *_pCatalog, *_pItemCatalog, _bag, _wallet );
             return true;
-        } ) && io.valueOpened( _walker, [this]( JRPGEncounterWalker& walker )
+        } ) && io.valueInitialized( _walker, [this]( JRPGEncounterWalker& walker )
         {
             walker.initialize( *_pCatalog, _seed );
             return true;
@@ -654,7 +654,7 @@ namespace sw
         };
         if ( bInBattle )
         {
-            if ( io.valueOpened( _battle, startBattle ) == false )
+            if ( io.valueInitialized( _battle, startBattle ) == false )
                 return;
         }
         else if ( io.isReading() )

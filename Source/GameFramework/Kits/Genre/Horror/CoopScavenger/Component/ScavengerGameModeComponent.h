@@ -159,7 +159,7 @@ namespace sw
         /** @brief 씬 데이터가 가리키는 위성 · 가게 · 아이템이 카탈로그에 있는지 봅니다. 없으면 오류를 남기고 false 입니다. */
         [[nodiscard]] bool validateKeys() const;
         /** @brief 지갑 · 깃발 · 창고를 비우고 월드 상태의 시계 · 날씨로 원정을 새로 엽니다(판을 열 때 · 상태를 읽기 전). 원정이 거절하면 이유를 남기고 false 입니다. */
-        [[nodiscard]] bool openExpedition();
+        [[nodiscard]] bool initializeExpedition();
         /** @brief 내려 있는 동안만 월드 상태의 시계(와 날씨)를 흘립니다. */
         void updateClock();
         /** @brief 승무원 하나의 명령을 적용합니다. */

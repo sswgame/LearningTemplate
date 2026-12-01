@@ -1123,7 +1123,7 @@ namespace sw
         vector<ServiceRecord> listDue;
         if ( ServiceRecordReader::readPage( _connection, Internal::getDeletionTable(), "", "", maxCount, SortOrder::Ascending, listDue )._result != ServiceStoreResult::Ok )
             return 0;
-        int32 purgedCount = 0;
+        int32 deletedCount = 0;
         for ( const ServiceRecord& due : listDue )
         {
             uint64       dueMs     = 0;
@@ -1138,16 +1138,16 @@ namespace sw
             }
             if ( static_cast<int64>( dueMs ) > now.count() )
                 break; // 키 순서가 예약 시각 순서이므로 뒤의 항목은 모두 아직 지울 때가 아니다
-            const LoginServiceResult purged = deleteAccount( accountID, due._key, now );
-            if ( purged.hasError( OnlineError::kUnavailable ) )
+            const LoginServiceResult deleted = deleteAccount( accountID, due._key, now );
+            if ( deleted.hasError( OnlineError::kUnavailable ) )
                 break;
-            purgedCount += purged == LoginResult::Ok ? 1 : 0;
+            deletedCount += deleted == LoginResult::Ok ? 1 : 0;
         }
         runAfterDeleteAccount( now, maxCount, listAfterDeleteAccount );
         // 지운 계정의 잔액을 소각한다. 이번 회차에 지운 계정과 지난 회차에 다 태우지 못한 계정을 함께 본다
         int32 burnedCount = 0;
         (void)Ledger::burnDeletedAccounts( _connection, now.count(), maxCount, burnedCount ); // 저장소 문제면 소각 대기에 남아 다음 회차에 다시 본다
-        return purgedCount;
+        return deletedCount;
     }
 
     void LoginStoreLogic::runAfterDeleteAccount( UnixMilliseconds now, int32 maxCount, const vector<const IAfterDeleteAccount*>& listAfterDeleteAccount )

@@ -74,7 +74,7 @@ namespace sw
         vector<LoginSessionRef>            _listOnline{};
         uint64                             _disconnectedSessionID{ 0 };
         UnixMilliseconds                   _now{ 0 };
-        int32                              _purgeCount{ 0 };
+        int32                              _deleteCount{ 0 };
         vector<const IAfterDeleteAccount*> _listAfterDeleteAccount{}; ///< 탈퇴 정리가 부를 키트 훅(정리 일에만 싣는다)
     };
 
@@ -238,8 +238,8 @@ namespace sw
                     logic.markDisconnected( input._disconnectedSessionID, input._now );
                 if ( input._listOnline.empty() == false )
                     logic.refreshSessions( input._listOnline, input._now );
-                if ( input._purgeCount > 0 )
-                    (void)logic.deleteDueAccounts( input._now, input._purgeCount, input._listAfterDeleteAccount );
+                if ( input._deleteCount > 0 )
+                    (void)logic.deleteDueAccounts( input._now, input._deleteCount, input._listAfterDeleteAccount );
                 return serviceResult;
             }
 
@@ -754,7 +754,7 @@ namespace sw
             return;
         LoginMaintenanceInput input;
         input._now                    = now;
-        input._purgeCount             = maxCount;
+        input._deleteCount            = maxCount;
         input._listAfterDeleteAccount = _listAfterDeleteAccount;
         submitMaintenance( std::move( input ) );
     }

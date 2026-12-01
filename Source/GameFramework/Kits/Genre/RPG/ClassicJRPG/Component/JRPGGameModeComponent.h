@@ -144,7 +144,7 @@ namespace sw
         /** @brief 씬 데이터(영웅 · 지역 · 보스)를 카탈로그로 봅니다. 모르는 id 가 있거나 비었으면 오류를 남기고 false 입니다. */
         [[nodiscard]] bool validateSetup() const;
         /** @brief 씬 데이터의 영웅으로 파티를 엽니다. */
-        [[nodiscard]] bool openParty();
+        [[nodiscard]] bool initializeParty();
         bool               isNear( const float2& target ) const;
         void               updateExplore( float32 deltaTime );
         /** @brief 자동 플레이 — 장비를 끼고, 쉼터를 지나며 쉬고, 길 끝으로 걷고, 첫 산 적을 공격하고, 누를 때에 누릅니다. */

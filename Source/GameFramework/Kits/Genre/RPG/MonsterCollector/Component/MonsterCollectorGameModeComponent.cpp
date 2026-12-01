@@ -64,7 +64,7 @@ namespace sw
 
     MonsterCollectorGameModeComponent::~MonsterCollectorGameModeComponent() = default;
 
-    bool MonsterCollectorGameModeComponent::openStorage()
+    bool MonsterCollectorGameModeComponent::initializeStorage()
     {
         if ( _storage.initialize( *_pCatalog, _boxCapacity ) == false )
             return false;
@@ -93,7 +93,7 @@ namespace sw
                              _listStarter.size(), _area.c_str(), _timeOfDay.c_str() );
             return false;
         }
-        if ( openStorage() == false )
+        if ( initializeStorage() == false )
             return false;
         _battle = MonsterBattle{};
         _encounterCounter.reset();
@@ -349,7 +349,7 @@ namespace sw
             return;
         // 자리 · 볼 · 잡은 수 · 단계는 상태 칸이다(`GameModeComponent::serializeState`). 규칙 객체는 같은 카탈로그로 연 뒤에 읽는다(키트 계약).
         // 전투는 전투 중일 때만 싣는다 — 다음 전투는 시작할 때 새로 열고 시드는 연 전투 수가 정한다.
-        const bool bStorage = io.valueOpened( _storage, [this]( MonsterStorage& storage )
+        const bool bStorage = io.valueInitialized( _storage, [this]( MonsterStorage& storage )
         {
             if ( _pCatalog != nullptr && _pChart != nullptr && storage.initialize( *_pCatalog, _boxCapacity ) )
                 return true;
@@ -366,7 +366,7 @@ namespace sw
         };
         if ( bInBattle )
         {
-            if ( io.valueOpened( _battle, startBattle ) == false )
+            if ( io.valueInitialized( _battle, startBattle ) == false )
                 return;
         }
         else if ( io.isReading() )

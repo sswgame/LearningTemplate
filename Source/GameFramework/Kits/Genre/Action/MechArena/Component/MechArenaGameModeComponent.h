@@ -96,7 +96,7 @@ namespace sw
         };
 
         /** @brief 씬 데이터의 두 팀으로 판을 엽니다(출격은 `startGame`). 목록 길이가 다르거나 기체를 놓을 수 없으면 오류를 남기고 false 입니다. */
-        [[nodiscard]] bool openWorld( MechArenaSimulation& outWorld ) const;
+        [[nodiscard]] bool initializeWorld( MechArenaSimulation& outWorld ) const;
         /** @brief 조종사 하나를 판에 더합니다. 거절되면 오류를 남기고 false 입니다. */
         [[nodiscard]] static bool addPilot( MechArenaSimulation& inoutWorld, const MechPilotConfig& config );
         /** @brief 받아 둔 입력 명령으로 한 걸음의 입력을 만듭니다. 모은 누름은 여기서 비운다. */

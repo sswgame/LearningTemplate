@@ -48,7 +48,7 @@ namespace sw
 
     PartyGameModeComponent::~PartyGameModeComponent() = default;
 
-    bool PartyGameModeComponent::openSeries( PartyRoundSeries& outSeries ) const
+    bool PartyGameModeComponent::initializeSeries( PartyRoundSeries& outSeries ) const
     {
         // 공유 카탈로그는 읽기 전용이라 진행 상태를 가진 시리즈를 카탈로그 값으로 새로 세운다.
         for ( const PartyRoundDef& round : _pCatalog->getRounds() )
@@ -64,7 +64,7 @@ namespace sw
 
     bool PartyGameModeComponent::startRound( const PartyRoundSeries& series, TrampolineArena& outArena ) const
     {
-        const PartyRoundDef& round = *series.getCurrentRound(); // 연 시리즈는 라운드가 있다(`openSeries`)
+        const PartyRoundDef& round = *series.getCurrentRound(); // 연 시리즈는 라운드가 있다(`initializeSeries`)
         if ( _pItems != nullptr )
             outArena.getItemSpawner() = *_pItems;
         // 라운드마다 다른 아이템 순서가 나오게 씨앗을 라운드 번호만큼 민다.
@@ -79,7 +79,7 @@ namespace sw
             return false;
         PartyRoundSeries series;
         TrampolineArena  arena;
-        if ( openSeries( series ) == false || startRound( series, arena ) == false )
+        if ( initializeSeries( series ) == false || startRound( series, arena ) == false )
             return false;
         _series = std::move( series );
         _arena  = std::move( arena );
@@ -268,9 +268,9 @@ namespace sw
         if ( io.isOk() == false )
             return;
         // 시리즈는 같은 카탈로그 · 같은 사람 수로, 무대는 읽은 시리즈의 라운드로 연 뒤에 읽는다(키트 계약).
-        const bool bRead = io.valueOpened( _series, [this]( PartyRoundSeries& series )
-        { return _pCatalog != nullptr && openSeries( series ); } ) &&
-                           io.valueOpened( _arena, [this]( TrampolineArena& arena )
+        const bool bRead = io.valueInitialized( _series, [this]( PartyRoundSeries& series )
+        { return _pCatalog != nullptr && initializeSeries( series ); } ) &&
+                           io.valueInitialized( _arena, [this]( TrampolineArena& arena )
         { return startRound( _series, arena ); } );
         if ( bRead == false )
             return;

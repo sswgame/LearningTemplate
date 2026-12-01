@@ -32,7 +32,7 @@ namespace sw
 
     CardBattleGameModeComponent::~CardBattleGameModeComponent() = default;
 
-    bool CardBattleGameModeComponent::openBattle( CardBattle& outBattle ) const
+    bool CardBattleGameModeComponent::initializeBattle( CardBattle& outBattle ) const
     {
         const CardBattleDeckDef* const  pDeck  = _pCatalog->findDeck( _deckID );
         const CardBattleEnemyDef* const pEnemy = _pCatalog->findEnemy( _enemyID );
@@ -55,7 +55,7 @@ namespace sw
         if ( acquireBoundCatalog( _pCatalog ) == false )
             return false;
         CardBattle battle;
-        if ( openBattle( battle ) == false )
+        if ( initializeBattle( battle ) == false )
             return false;
         _battle = std::move( battle );
         _autoPlayTimer.start( _autoPlayIntervalSeconds );
@@ -175,8 +175,8 @@ namespace sw
         if ( io.isOk() == false )
             return;
         // 전투는 같은 카탈로그 · 같은 덱으로 연 뒤에 읽는다(키트 계약).
-        if ( io.valueOpened( _battle, [this]( CardBattle& battle )
-        { return _pCatalog != nullptr && openBattle( battle ); } ) == false )
+        if ( io.valueInitialized( _battle, [this]( CardBattle& battle )
+        { return _pCatalog != nullptr && initializeBattle( battle ); } ) == false )
             return;
         io.value( _autoPlayTimer );
         io.end();

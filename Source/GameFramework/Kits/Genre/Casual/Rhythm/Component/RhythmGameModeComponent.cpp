@@ -34,7 +34,7 @@ namespace sw
 
     RhythmGameModeComponent::~RhythmGameModeComponent() = default;
 
-    bool RhythmGameModeComponent::openSession( RhythmPlaySession& outSession ) const
+    bool RhythmGameModeComponent::initializeSession( RhythmPlaySession& outSession ) const
     {
         return outSession.initialize( *_pChart, _judge, _playSettings, isAutoPlayOn() ); // 거절하면 판이 까닭을 남긴다
     }
@@ -50,7 +50,7 @@ namespace sw
         }
         _judge.setWindows( listWindow );
         RhythmPlaySession session;
-        if ( openSession( session ) == false )
+        if ( initializeSession( session ) == false )
             return false;
         _session = std::move( session );
         return true;
@@ -132,8 +132,8 @@ namespace sw
         if ( io.isOk() == false )
             return;
         // 판은 같은 채보 · 같은 판정 창으로 연 뒤에 읽는다(키트 계약).
-        if ( io.valueOpened( _session, [this]( RhythmPlaySession& session )
-        { return _pChart != nullptr && openSession( session ); } ) )
+        if ( io.valueInitialized( _session, [this]( RhythmPlaySession& session )
+        { return _pChart != nullptr && initializeSession( session ); } ) )
             io.end();
     }
 } // namespace sw

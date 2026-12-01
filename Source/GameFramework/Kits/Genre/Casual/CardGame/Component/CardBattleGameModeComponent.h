@@ -68,7 +68,7 @@ namespace sw
 
     private:
         /** @brief 카탈로그의 덱 · 상대로 @p outBattle 을 엽니다. 없는 덱 · 상대이거나 덱이 비면 오류를 남기고 false 입니다. */
-        [[nodiscard]] bool openBattle( CardBattle& outBattle ) const;
+        [[nodiscard]] bool initializeBattle( CardBattle& outBattle ) const;
         /** @brief 자동 플레이의 한 수 — 낼 수 있는 앞 패를 내거나, 없으면 턴을 마칩니다. */
         void stepAutoPlay();
         /** @brief 패를 내고 그 결과의 소리를 쌓습니다(규칙이 알림을 내지 않아 앞뒤의 값을 견준다). 낼 수 없으면 false 입니다. */

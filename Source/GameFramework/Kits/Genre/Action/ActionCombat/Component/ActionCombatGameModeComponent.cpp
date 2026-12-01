@@ -179,7 +179,7 @@ namespace sw
         io.header( ActionCombatGameModeComponentInternal::kStateFormat );
         if ( io.isOk() == false )
             return;
-        const bool bRoom = io.valueOpened( _room, [this]( ActionCombatRoom& room )
+        const bool bRoom = io.valueInitialized( _room, [this]( ActionCombatRoom& room )
         {
             ActionCombatRoomLayout layout;
             if ( makeLayout( layout ) == false )

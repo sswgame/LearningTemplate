@@ -91,7 +91,7 @@ namespace sw
         };
 
         /** @brief 씬 데이터의 두 캐릭터를 카탈로그에서 찾아 대전을 엽니다. 없거나 규칙이 범위 밖이면 오류를 남기고 false 입니다. */
-        [[nodiscard]] bool openMatch( FightingMatch& outMatch ) const;
+        [[nodiscard]] bool initializeMatch( FightingMatch& outMatch ) const;
         /** @brief 받아 둔 입력 명령으로 한 걸음의 입력을 만듭니다. 모은 누름은 여기서 비운다. */
         InputFrame consumePlayerInput();
         /** @brief 컴퓨터가 쥔 @p player 의 한 걸음 입력입니다 — 멀면 다가가고, 닿으면 때리거나 물러선다. */

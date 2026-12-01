@@ -80,9 +80,9 @@ namespace sw
 
     private:
         /** @brief 지금 카탈로그로 트랙을 풀고 @p outRace 를 열어 차를 모두 세웁니다(출발은 하지 않는다). 열지 못하면 오류를 남기고 false 입니다. */
-        [[nodiscard]] bool openRace( KartRace& outRace );
+        [[nodiscard]] bool initializeRace( KartRace& outRace );
         /** @brief 정의 @p def 로 트랙을 풉니다. 스플라인 중심선을 켰으면 같은 오브젝트의 스플라인을 절대 자리로 옮겨 씁니다. 풀지 못하면 false 입니다. */
-        [[nodiscard]] bool openTrack( const KartTrackDef& def );
+        [[nodiscard]] bool initializeTrack( const KartTrackDef& def );
         /** @brief 경기 이벤트를 로그로 냅니다. */
         void reportEvents();
         /** @brief 플레이어 차의 알림에 맞는 소리를 쌓습니다. */

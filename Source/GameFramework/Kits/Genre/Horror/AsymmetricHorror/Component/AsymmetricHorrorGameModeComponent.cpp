@@ -283,7 +283,7 @@ namespace sw
         if ( io.isOk() == false )
             return;
         // 판은 같은 카탈로그 · 설정으로 `initialize` 한 뒤에 읽는다(키트 계약). 무대와 생존자는 바이트가 정한다. 사람 비트 · 결과는 상태 칸이다(`GameModeComponent::serializeState`).
-        const bool bMatch = io.valueOpened( _match, [this]( AsymmetricHorrorMatch& match )
+        const bool bMatch = io.valueInitialized( _match, [this]( AsymmetricHorrorMatch& match )
         {
             if ( _pCatalog != nullptr && match.initialize( makeSettings(), *_pCatalog ) )
                 return true;

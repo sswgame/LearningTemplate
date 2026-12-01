@@ -38,7 +38,7 @@ namespace sw
         , _pLoginLogic{ nullptr }
         , _pHost{ nullptr }
         , _now{ 0 }
-        , _nextPurge{ 0 }
+        , _nextDelete{ 0 }
         , _nextRefresh{ 0 }
         , _bHostAttached{ SW_FALSE }
     {
@@ -233,10 +233,10 @@ namespace sw
         }
         publishRemoteRevocations( host );
         _presence.update( now );
-        if ( now >= _nextPurge )
+        if ( now >= _nextDelete )
         {
-            _nextPurge = now + _settings._purgeIntervalMs;
-            _pLoginLogic->deleteDueAccounts( now, _settings._purgeCount );
+            _nextDelete = now + _settings._deleteIntervalMs;
+            _pLoginLogic->deleteDueAccounts( now, _settings._deleteCount );
         }
         if ( now >= _nextRefresh )
         {

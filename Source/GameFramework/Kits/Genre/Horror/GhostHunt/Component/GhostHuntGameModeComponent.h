@@ -125,7 +125,7 @@ namespace sw
 
     private:
         /** @brief 지갑 · 깃발 · 가방 · 방 그래프를 비우고 저택을 새로 엽니다(판을 열 때 · 상태를 읽기 전). 저택이 거절하면 이유를 남기고 false 입니다. */
-        [[nodiscard]] bool openMansion();
+        [[nodiscard]] bool initializeMansion();
         /** @brief 방 @p roomID 에 들어가 그 방의 유령을 자리에 놓습니다. */
         void enterRoom( const hashed_string& roomID );
         /** @brief 걷고, 이어진 방으로 넘어가고, 잠긴 길이면 열쇠 문을 열어 봅니다. */

@@ -54,7 +54,7 @@ namespace sw
         return _bSceneSpline && pOwner != nullptr && pOwner->getComponent<SplineRoadComponent>() != nullptr;
     }
 
-    bool KartGameModeComponent::openTrack( const KartTrackDef& def )
+    bool KartGameModeComponent::initializeTrack( const KartTrackDef& def )
     {
         const GameObject* const          pOwner      = getOwner();
         const SplineRoadComponent* const pRoad       = _bSceneSpline && pOwner != nullptr ? pOwner->getComponent<SplineRoadComponent>() : nullptr;
@@ -84,10 +84,10 @@ namespace sw
         return _track.initialize( resolvedDef, absolutePath );
     }
 
-    bool KartGameModeComponent::openRace( KartRace& outRace )
+    bool KartGameModeComponent::initializeRace( KartRace& outRace )
     {
         const KartTrackDef* const pDef = _pTrackCatalog->find( _trackID );
-        if ( pDef == nullptr || openTrack( *pDef ) == false )
+        if ( pDef == nullptr || initializeTrack( *pDef ) == false )
         {
             SW_LOG_ERROR_ID( "KartRacing.TrackUnusable", "Kart race game mode: track '%#' is not in the catalog or has no usable centre line - the race does not open", _trackID.c_str() );
             return false;
@@ -114,7 +114,7 @@ namespace sw
         if ( _raceSettings._bItems &&
              ( acquireRequired( _itemCatalog, _pRankTableCatalog ) == false || acquireBoundCatalog( _pItemCatalog ) == false || acquireBoundCatalog( _pProjectileCatalog ) == false ) )
             return false;
-        if ( openRace( _race ) == false )
+        if ( initializeRace( _race ) == false )
             return false;
         _race.start();
         return true;
@@ -235,8 +235,8 @@ namespace sw
         if ( io.isOk() == false )
             return;
         // 경기는 같은 트랙 · 같은 차 수로 연 뒤에 읽는다(키트 계약).
-        if ( io.valueOpened( _race, [this]( KartRace& race )
-        { return _pTrackCatalog != nullptr && _pVehicle != nullptr && openRace( race ); } ) )
+        if ( io.valueInitialized( _race, [this]( KartRace& race )
+        { return _pTrackCatalog != nullptr && _pVehicle != nullptr && initializeRace( race ); } ) )
             io.end();
     }
 } // namespace sw

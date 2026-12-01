@@ -363,7 +363,7 @@ namespace sw
         io.header( ParkGameModeComponentInternal::kStateFormat );
         if ( io.isOk() == false )
             return;
-        if ( io.valueOpened( _simulation, [this]( ThemeParkSimulation& simulation )
+        if ( io.valueInitialized( _simulation, [this]( ThemeParkSimulation& simulation )
         { return simulation.initialize( _settings, _wallet, _walkGrid ); } ) == false )
             return;
         uint32 placementCount = static_cast<uint32>( _listPlacement.size() );

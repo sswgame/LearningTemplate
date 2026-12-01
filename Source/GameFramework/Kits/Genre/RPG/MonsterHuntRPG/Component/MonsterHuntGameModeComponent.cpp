@@ -118,7 +118,7 @@ namespace sw
         return _pCatalog->validateItems( *_pItemCatalog );
     }
 
-    bool MonsterHuntGameModeComponent::openBag()
+    bool MonsterHuntGameModeComponent::initializeBag()
     {
         if ( _bag.initialize( *_pItemCatalog, _bagSlotCount ) == false )
             return false;
@@ -166,7 +166,7 @@ namespace sw
         return pContract != nullptr && pContract->_questID.empty() == false && _questLog.getStatus( pContract->_questID ) == QuestStatus::Completed ? 1 : 0;
     }
 
-    bool MonsterHuntGameModeComponent::openSkills()
+    bool MonsterHuntGameModeComponent::initializeSkills()
     {
         _listLearnedSkill.clear();
         _mutagens.initialize( *_pCatalog, _hunterLevel );
@@ -264,7 +264,7 @@ namespace sw
         if ( acquireBoundCatalog( _pCatalog ) == false || acquireBoundCatalog( _pRecipes ) == false || acquireBoundCatalog( _pItemCatalog ) == false || acquireRequired( _elementChart.path(), _pChart ) == false || validateSetup() == false || startQuest() == false )
             return false;
         const bool bOpened = _haggle.initialize( *_pCatalog, _contract.key() ) && _investigation.initialize( *_pCatalog, _contract.key(), _questLog ) &&
-                             _combat.initialize( *_pCatalog, _seed ) && openBag() && openSkills();
+                             _combat.initialize( *_pCatalog, _seed ) && initializeBag() && initializeSkills();
         if ( bOpened == false )
             return false;
         _bestiary.initialize( *_pCatalog, *_pChart );
@@ -581,28 +581,28 @@ namespace sw
             io.fail();
             return;
         }
-        const bool bRead = io.valueOpened( _haggle, [this]( MonsterHuntHaggle& haggle )
+        const bool bRead = io.valueInitialized( _haggle, [this]( MonsterHuntHaggle& haggle )
         { return haggle.initialize( *_pCatalog, _contract.key() ); } ) &&
-                           io.valueOpened( _investigation, [this]( MonsterHuntInvestigation& investigation )
+                           io.valueInitialized( _investigation, [this]( MonsterHuntInvestigation& investigation )
         { return investigation.initialize( *_pCatalog, _contract.key(), _questLog ); } ) &&
-                           io.valueOpened( _questLog, [this]( QuestLog& questLog )
+                           io.valueInitialized( _questLog, [this]( QuestLog& questLog )
         {
             if ( _pQuests != nullptr )
                 questLog.initialize( *_pQuests );
             return true;
-        } ) && io.valueOpened( _bestiary, [this]( MonsterHuntBestiary& bestiary )
+        } ) && io.valueInitialized( _bestiary, [this]( MonsterHuntBestiary& bestiary )
         {
             bestiary.initialize( *_pCatalog, *_pChart );
             return true;
-        } ) && io.valueOpened( _combat, [this]( MonsterHuntCombat& combat )
+        } ) && io.valueInitialized( _combat, [this]( MonsterHuntCombat& combat )
         { return combat.initialize( *_pCatalog, _seed ); } ) &&
-                           io.valueOpened( _alchemy, [this]( MonsterHuntAlchemy& alchemy )
+                           io.valueInitialized( _alchemy, [this]( MonsterHuntAlchemy& alchemy )
         {
             alchemy.initialize( *_pCatalog, *_pRecipes, *_pItemCatalog );
             return true;
-        } ) && io.valueOpened( _bag, [this]( Inventory& bag )
+        } ) && io.valueInitialized( _bag, [this]( Inventory& bag )
         { return bag.initialize( *_pItemCatalog, _bagSlotCount ); } ) &&
-                           io.valueOpened( _mutagens, [this]( MonsterHuntMutagens& mutagens )
+                           io.valueInitialized( _mutagens, [this]( MonsterHuntMutagens& mutagens )
         {
             mutagens.initialize( *_pCatalog, _hunterLevel );
             return true;

@@ -93,7 +93,7 @@ namespace sw
 
     BattleRoyaleGameModeComponent::~BattleRoyaleGameModeComponent() = default;
 
-    bool BattleRoyaleGameModeComponent::openMatch( BattleRoyaleMatch& outMatch ) const
+    bool BattleRoyaleGameModeComponent::initializeMatch( BattleRoyaleMatch& outMatch ) const
     {
         if ( outMatch.initialize( *_pCatalog, *_pItemCatalog, _pLootCatalog.get(), _matchSeed, _terrain ) == false )
         {
@@ -170,7 +170,7 @@ namespace sw
         const GameObjectManager* const pManager = getObjectManager();
         SW_ASSERT( pManager != nullptr && "a game mode starts inside a scene" );
         _terrain.initialize( *pManager, BattleRoyaleBodySettings{ _groundHeight, _bodyRadius, _eyeHeight } );
-        if ( openMatch( _match ) == false || prepareDrop() == false )
+        if ( initializeMatch( _match ) == false || prepareDrop() == false )
             return false;
         _timer.reset();
         _commandMove = float2{ 0.0f, 0.0f };
@@ -741,8 +741,8 @@ namespace sw
         io.value( _matchSeed );
         if ( io.isReading() && io.check( makeFlightPath() ) == false )
             return;
-        if ( io.valueOpened( _match, [this]( BattleRoyaleMatch& match )
-        { return _pCatalog != nullptr && openMatch( match ); } ) == false )
+        if ( io.valueInitialized( _match, [this]( BattleRoyaleMatch& match )
+        { return _pCatalog != nullptr && initializeMatch( match ); } ) == false )
             return;
         io.value( _timer );
         io.value( _random );
