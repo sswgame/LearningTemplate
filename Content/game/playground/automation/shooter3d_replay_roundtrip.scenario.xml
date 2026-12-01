@@ -1,0 +1,25 @@
+<?xml version="1.0" encoding="utf-8"?>
+<?asset guid="6321a873efe74a3ebc4b8a7d0ae55b1c"?>
+<!--
+  사격장 리플레이 왕복(P9) — 자동 플레이가 적을 쓰러뜨릴 때까지 기록하고(키 60 틱마다), 같은 장면에 그 기록을 튼다.
+  재생은 틱마다 기록한 상태 해시와 견주며 돌고 갈라지면 `Replay.Diverged` 를 남기고 멈춘다. 끝까지 돌아 `ReplaySubsystem.PlaybackFinished` 가 한 번 나와야 한다.
+  기다림은 모두 조건이다(기록 시작 · 적 처치 · 재생 끝). 시간은 고정 dt 로 시뮬레이션 프레임을 센다.
+  실행: App -scenario=game/playground/automation/shooter3d_replay_roundtrip.scenario.xml -unattended (체인: ctest -R Scenario.playground.shooter3d)
+-->
+<Scenario name="game.playground.shooter3d_replay_roundtrip" fixedDelta="0.0166667" timeoutFrames="7200" startAfter="ScenePlaying" startTimeoutFrames="900" input="exclusive">
+	<Launch variable="gv_firstMinigame" value="shooter3d"/>
+	<Variable name="gv_playgroundAutoPlay" value="1"/>
+	<WaitUntil watch="Shooter.PlayerControllerKind" is="AI" timeoutFrames="30"/>
+	<DevCommand line="replay.record 60"/>
+	<WaitUntil watch="Replay.Recording" equals="1" timeoutFrames="2"/>
+	<WaitUntil watch="Killcam.ShotCount" atLeast="1" timeoutSeconds="30"/> <!-- 사격 · 명중 · 쓰러짐이 기록에 든다 -->
+	<DevCommand line="replay.save {out}/roundtrip.swreplay"/>
+	<ExpectLog id="DevCommand.Reply" contains="recording stopped" count="1"/>
+	<Expect watch="Replay.Recording" equals="0"/>
+	<DevCommand line="replay.play {out}/roundtrip.swreplay"/>
+	<WaitUntil watch="Replay.Playing" equals="1" timeoutFrames="2"/>
+	<WaitUntil watch="Replay.Playing" equals="0" timeoutSeconds="60"/>
+	<ExpectLog id="ReplaySubsystem.PlaybackFinished" count="1"/>
+	<ExpectLog id="Replay.Diverged" count="0"/>
+	<Pass/>
+</Scenario>
