@@ -96,21 +96,18 @@ namespace sw
 {
     bool LayoutFieldCodec::isRangeEncodable( const int64 minValue, const int64 maxValue ) noexcept
     {
-        if ( minValue > maxValue )
-            return false;
-        // 차이는 부호 없는 수로 셉니다. 양 끝이 int64 끝에 가까우면 부호 있는 뺄셈이 넘칩니다.
-        const uint64 width = static_cast<uint64>( maxValue ) - static_cast<uint64>( minValue );
-        return width <= static_cast<uint64>( std::numeric_limits<uint32>::max() );
+        // 폭은 64 비트까지 받는다. 시간 길이 칸은 int64 나노초라 몇 초 범위만 돼도 32 비트를 넘는다(60 초는 36 비트).
+        return minValue <= maxValue;
     }
 
     void LayoutFieldCodec::writeRangedOffset( BitWriter& writer, const uint64 offset, const int64 minValue, const int64 maxValue )
     {
-        writer.writeBits( static_cast<uint32>( offset ), BitMath::computeBitsRequired( minValue, maxValue ) );
+        writeRawBits( writer, offset, BitMath::computeBitsRequired( minValue, maxValue ) ); // 32 비트 이하는 writeBits 한 번이라 바이트가 그대로다
     }
 
     uint64 LayoutFieldCodec::readRangedOffset( BitReader& reader, const int64 minValue, const int64 maxValue )
     {
-        return reader.readBits( BitMath::computeBitsRequired( minValue, maxValue ) );
+        return readRawBits( reader, BitMath::computeBitsRequired( minValue, maxValue ) );
     }
 
     bool LayoutFieldCodec::writeBoundedFloat32( BitWriter& writer, const float32 value, const float64 minValue, const float64 maxValue )

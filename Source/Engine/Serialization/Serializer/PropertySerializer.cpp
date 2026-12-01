@@ -308,6 +308,8 @@ namespace sw
             return {};
         if ( prop._bIsBitField == SW_TRUE )
             return prop.getValue<bool>( pInstance ) ? "true" : "false";
+        if ( isKeyUnitDuration( prop ) )
+            return formatKeyUnitDuration( prop, instance ); // 짝인 applyPropertyText 가 칸 이름의 단위로 읽는다
         const void* pValue = prop.getRawPtr( pInstance );
         if ( pValue == nullptr )
             return {};
