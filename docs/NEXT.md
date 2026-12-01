@@ -18,7 +18,7 @@
 - 허브 nilecity 입구 자리(z=60)가 허브 땅 안인지 본다.
 - 모듈 관리를 본다: configure 의 `[Module] N of M modules active` · `Bin/Modules` · configure 시간, Linux-Fuzz 빌드와 `Fuzz.SaveHeader.Smoke`, 서버 Dev 기동(개발 콘솔 · `-gv_serverStartPaused`), 게임 모듈 핫 리로드 뒤 `SceneObjectStateRestored`.
 - XML · JSON 값 읽기 오버로드 26 개와 서버 표 getter 약 40 개를 합치고, DLL 너머 멤버 템플릿 명시적 인스턴스화 · hashed_string intern 초기화 순서를 빌드로 확인한다.
-- 지연 로드 여섯(AssetIdentityRules · AssetReferenceFields · ClientOnlyTypeTable · RenderBlendPreset · 셰이더 DDC · AudioBusNameSources · PhysicsNameSources)을 빌드하며 옮기고, mutable_statics 가 클래스 정적 멤버 바깥 정의 · inline static const 도 보게 한다.
+- 지연 로드 여섯(AssetIdentityRules · AssetReferenceFields · ClientOnlyTypeTable · RenderBlendPreset · 셰이더 DDC · AudioBusNameSources · PhysicsNameSources)을 빌드하며 옮긴다. 막는 것은 엔진 서브시스템 없이 부르는 곳이다. `AssetIdentityRules::getProjectRules` 는 에디터 임포터 · 쿠커 · 테스트 20 곳, `RenderBlendPresetTable::find` 는 MaterialXML 파싱(쿠커) · 테스트, 이름 출처 둘은 서비스 없는 리플렉션 검증, `ClientOnlyTypeTable` 은 서버 구성에서 엔진 없이도 부른다. 그래서 `EngineDefaultSettings` 등록 줄(0425ee0cc3)로는 못 옮긴다. 도구 · 테스트 호스트도 도는 초기화 단계(`ProcessRoots` 다음)에 등록 사슬을 두고 거기서 읽어 칸에 건다. 옮긴 것은 `_statics` 의 "남은 몫" 줄을 지운다.
 - 렌더러 밖 큰 switch 표에 `-Wimplicit-fallthrough` 오류를 걸고, 쿠킹 요청에서 그림자 · 깊이 프리패스 표 단계 PS 가 빠졌는지 cook 테스트로 본다(R1).
 - 웹 · Android configure 를 돌린다(R5).
 - `preflight --rerun-failed` 가 cpu(ASan nogpu) · linux 단계에서 진 것만 다시 돌게 고친다.
