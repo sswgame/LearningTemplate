@@ -12,7 +12,7 @@
 #include "Editor/Common/EditorSelfTestCase.h"
 #include "Editor/Common/GUI/EditorMenuBar.h"
 #include "Editor/Common/GUI/Panel/EditorPanelRegistrySubsystem.h"
-#include "Editor/Common/GUI/Panel/EditorPanelTitles.h"
+#include "Editor/Common/GUI/Panel/Model/EditorPanelTitles.h"
 #include "Editor/Common/GUI/Theme/EditorThemeUtil.h"
 #include "Editor/Common/Input/EditorAutomationInput.h"
 #include "Editor/Common/Widgets/EditorWidgets.h"

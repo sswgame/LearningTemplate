@@ -10,7 +10,7 @@
 
 #include "Editor/Common/Commands/Asset/EditorAssetIndexJob.h"
 #include "Editor/Common/GUI/EditorPopup.h"
-#include "Editor/Common/Input/EditorSearchItem.h"
+#include "Editor/Common/Input/Model/EditorSearchItem.h"
 #include "Editor/Common/Workspace/Selection/ListSelection.h"
 
 namespace sw::editor

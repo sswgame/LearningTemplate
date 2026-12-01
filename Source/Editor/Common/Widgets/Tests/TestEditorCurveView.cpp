@@ -2,7 +2,7 @@
 
 #include "Core/TestFramework/TestCaseRegistration.h"
 
-#include "Editor/Common/Widgets/EditorCurveView.h"
+#include "Editor/Common/Widgets/Model/EditorCurveView.h"
 
 #include "Engine/Curve/FloatCurve.h"
 
