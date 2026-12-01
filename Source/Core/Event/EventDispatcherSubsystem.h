@@ -196,7 +196,7 @@ namespace sw
          *          우연이지만, 프레임마다 큐를 꺼내 브로드캐스트하는 쪽은 설계상 하나로 정해져 있습니다(`Engine::update`).
          *          언리얼의 게임 스레드와 같은 역할입니다.
          */
-        void bindBusThread();
+        void attachBusThread();
 
         /**
          * @brief 버스 함수가 주인 스레드에서 불렸는지 확인합니다.

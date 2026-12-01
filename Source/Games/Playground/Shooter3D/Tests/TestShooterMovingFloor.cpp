@@ -282,7 +282,7 @@ namespace
             ShooterPlayerComponent* pShooter   = side._pPlayer->addComponent<ShooterPlayerComponent>();
             constexpr const utf8*   kPlayerXML = "<ShooterPlayerComponent _spawnPosition=\"0,0.25,0\" _hitboxLayer=\"Default\" _landSound=\"ShooterLand\" _hitEnemySound=\"ShooterHitEnemy\" _hitCoverSound=\"ShooterHitCover\"><_listWeaponID><item>rifle</item><item>rifle</item><item>rifle</item></_listWeaponID></ShooterPlayerComponent>";
             SW_REQUIRE_TRUE( XMLSerializer::deserialize( pShooter, *ShooterPlayerComponent::StaticType(), kPlayerXML ).isRead() );
-            pShooter->bindGameMode( pGameMode->getHandle() );
+            pShooter->linkGameMode( pGameMode->getHandle() );
             side._pNetPawn = side._pPlayer->addComponent<ShooterNetPawnComponent>();
             SW_REQUIRE_TRUE( XMLSerializer::deserialize( side._pNetPawn, *ShooterNetPawnComponent::StaticType(), "<ShooterNetPawnComponent><_listGuestSpawn><item>0,0.25,1.5</item></_listGuestSpawn></ShooterNetPawnComponent>" ).isRead() );
         }

@@ -21,7 +21,7 @@ namespace sw
 
     void ParkGuestComponent::assignGuest( GameObjectHandle gameMode, int32 guestIndex )
     {
-        bindGameMode( gameMode );
+        linkGameMode( gameMode );
         _guestIndex = guestIndex;
     }
 

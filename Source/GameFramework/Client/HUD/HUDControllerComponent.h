@@ -52,7 +52,7 @@ namespace sw
         void onEndPlay() override;
 
         /** @brief 쓸 UI 시스템을 바꿉니다. 이전 UI 시스템의 화면을 닫고 새 쪽에 열며, nullptr 이면 닫기만 합니다. 테스트는 자기 것을 넘깁니다. */
-        void         bindUISystem( UISubsystem* pUISystem );
+        void         linkUISystem( UISubsystem* pUISystem );
         UISubsystem* getUISystem() const { return _pUISystem; }
 
         const string& getDocumentPath() const { return _documentPath.path(); }

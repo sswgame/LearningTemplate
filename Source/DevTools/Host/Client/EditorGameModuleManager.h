@@ -74,7 +74,7 @@ namespace sw
         void onEditorReloadFault( uint32 faultCode );
 
         /** @brief 에디터 DLL 에서 API 테이블을 받아 바인딩합니다. ABI 버전이나 스탬프가 다르면 실패합니다. */
-        [[nodiscard]] bool bindEditorAPI( DynamicLibraryView library );
+        [[nodiscard]] bool linkEditorAPI( DynamicLibraryView library );
 
         // 렌더 스레드 훅은 이 관리자가 사는 동안만 걸린다(`startHostModule` 이 걸고 소멸자가 `shutdown` 뒤에 뗀다. 떼는 세터가 렌더 스레드를 먼저 비운다).
         /** @brief 에디터 렌더 훅 셋(준비 · 그리기 · Present 뒤)을 렌더 스레드에 걸거나(@p bBind) 뗍니다. 렌더 스레드가 없는 호스트는 할 일이 없다. */
@@ -136,7 +136,7 @@ namespace sw
         void sampleViewTargets();
 
         /** @brief 호스트 서브시스템 범위를 다시 만들어 에디터 모듈에 넘깁니다. 개발 도구 서비스는 스스로 호스트 모듈에 보인다고 선언해 부모 창구로 찾힌다(`SubsystemModuleVisibility`). */
-        void rebindEditorSubsystems() { rebindModuleSubsystems( _editorAPI.bindService, _editorServices, false ); }
+        void relinkEditorSubsystems() { relinkModuleSubsystems( _editorAPI.registerService, _editorServices, false ); }
         /**
          * @brief 에디터 인스턴스를 shutdown, destroy 하고 핸들을 비웁니다.
          * @param bReleaseAPITable true 면 API 테이블과 타입 등록까지 해제합니다(모듈 언로드 직전). RHI 핫스왑처럼 **같은 모듈로 다시
@@ -176,7 +176,7 @@ namespace sw
         EditorReloadClient              _editorReloadClient{ *this };
         EditorAPI                       _editorAPI;
         EditorHandle                    _editor;
-        unique_ptr<SubsystemCollection> _editorServices;      ///< 에디터 모듈에 넘긴 호스트 서비스 범위(`rebindModuleSubsystems` 가 새로 만든다)
+        unique_ptr<SubsystemCollection> _editorServices;      ///< 에디터 모듈에 넘긴 호스트 서비스 범위(`relinkModuleSubsystems` 가 새로 만든다)
         vector<EditorExtensionModule>   _listEditorExtension; ///< 켜진 확장 모듈(로드 순서이며, `loadModuleLibraries` 가 모은다).
 
         uint8                  _bEditorModuleActive  : 1; ///< 매니페스트가 에디터 모듈을 켰는가(`loadModuleLibraries` 가 정한다).

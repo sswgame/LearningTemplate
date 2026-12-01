@@ -269,7 +269,7 @@ namespace sw
      *          5. 전투: 피해는 max(최소 피해, 공격 - 방어)이다. 맞은 쪽 주인에게는 "공격받고 있다" 를 간격을 두고 알린다.
      *          6. 안개: 팀마다 시야를 칠한다(본 셀은 Explored 로 남는다). 건물이 남지 않은 플레이어는 진다.
      *
-     *          카탈로그는 빌려 쓴다. 월드보다 오래 살아야 하고, 다시 읽힌 판으로는 `rebindCatalog` 뒤에 상태를 다시 읽어 옮긴다.
+     *          카탈로그는 빌려 쓴다. 월드보다 오래 살아야 하고, 다시 읽힌 판으로는 `relinkCatalog` 뒤에 상태를 다시 읽어 옮긴다.
      */
     class SW_KIT_API RTSSimulation
     {
@@ -284,7 +284,7 @@ namespace sw
          */
         [[nodiscard]] bool initialize( const RTSCatalog& catalog, int32 width, int32 height );
         /** @brief 빌린 카탈로그만 @p catalog 로 바꿉니다. 유닛 · 명령의 정의는 이어 읽는 `readState` 가 id 로 다시 찾는다 — 읽기 앞에서만 부른다. 규칙 수치(고정 걸음)는 연 판의 것이다. */
-        void rebindCatalog( const RTSCatalog& catalog ) { _pCatalog = &catalog; }
+        void relinkCatalog( const RTSCatalog& catalog ) { _pCatalog = &catalog; }
         /** @brief 지형이 막힌 곳(절벽, 물)을 지정합니다. 유닛을 놓기 전에 칠합니다. */
         void setTerrainBlocked( int32 x, int32 y, bool bBlocked );
         /** @brief 지형이 막힌 칸(절벽 · 물)이면 true 입니다 — 건물 · 남의 땅은 세지 않는다. 격자 밖은 false 입니다(뷰가 절벽을 놓는 자리). */
@@ -294,7 +294,7 @@ namespace sw
          * @details 다른 키트가 막아 둔 땅은 땅 격자에서 막힌 곳이다. 땅 리비전이 바뀌면 `update` 머리에서 땅 격자를 다시 칠한다(하늘 격자는 그대로 둔다).
          *          막히지 않은 남의 땅(도로)에도 건물을 짓지 못한다. 이미 놓인 건물은 땅을 얻지 않으므로 건물을 놓기 전에 호출해야 한다.
          */
-        void bindLand( LandRegistry& land, const int2& origin );
+        void claimLand( LandRegistry& land, const int2& origin );
         /** @brief 플레이어를 추가하고 플레이어 번호를 반환합니다. 자원은 빌린 지갑 @p pWallet 에서 쓰며, 지갑은 월드보다 오래 살아야 합니다. nullptr 이면 아무것도 살 수 없습니다. */
         int32 addPlayer( int32 team, Wallet& wallet, const float3& startPosition );
         /** @brief 유닛, 건물(건설이 끝난 상태), 자원을 놓습니다. 건물과 자원은 @p position 이 속한 셀이 왼쪽 아래가 됩니다. 놓을 수 없으면 무효 id 를 반환합니다. */

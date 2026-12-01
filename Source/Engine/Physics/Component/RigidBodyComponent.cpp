@@ -379,7 +379,7 @@ namespace sw
         _kinematicTargetRotation = rotation;
         _bRestPoseWritten        = false;
         markShapeScale( scale );
-        physics.bindBodyOwner( *this );
+        physics.registerBodyOwner( *this );
     }
 
     PhysicsBodyHandle RigidBodyComponent::applyScaledShape( ScenePhysicsSubsystem& physics, IPhysicsScene3D& scene )
@@ -621,7 +621,7 @@ namespace sw
         PhysicsBodyHandle& body = _pPosePage->_arrBody[getPoseIndex()];
         if ( body.isValid() == false )
             return;
-        physics.unbindBodyOwner( *this );
+        physics.unregisterBodyOwner( *this );
         IPhysicsScene3D* pScene = physics.findScene3D();
         if ( pScene != nullptr )
             pScene->destroyBody( body );

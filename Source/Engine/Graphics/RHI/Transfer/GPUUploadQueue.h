@@ -59,7 +59,7 @@ namespace sw
          * @details 디바이스가 바뀌면 쌓여 있던 요청은 옛 디바이스의 것이므로 버립니다. 새 디바이스에 필요한
          *          메시는 다음 프레임의 GT 가 다시 요청합니다(상주 판단이 세대 기반이라 자동으로 걸립니다).
          */
-        void bindDevice( IRHIDevice* pDevice, TaskSubsystem* pTaskManager );
+        void linkDevice( IRHIDevice* pDevice, TaskSubsystem* pTaskManager );
 
         /** @brief 메시를 업로드 대상으로 등록합니다. 이미 업로드되어 있으면 아무 일도 하지 않습니다. */
         void requestMesh( const shared_ptr<Mesh>& mesh );

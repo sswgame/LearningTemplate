@@ -102,10 +102,10 @@ namespace sw
     void SocketBindingComponent::onBeginPlay()
     {
         Component::onBeginPlay();
-        bindOwnerRigidBody();
+        linkOwnerRigidBody();
     }
 
-    void SocketBindingComponent::bindOwnerRigidBody()
+    void SocketBindingComponent::linkOwnerRigidBody()
     {
         // 같은 오브젝트의 강체가 물리 바디다. 코드가 따로 정했으면 그것을 둔다.
         GameObject*         pOwner = getOwner();
@@ -118,7 +118,7 @@ namespace sw
     {
         SceneComponent* pScene = findOwnerScene();
         // 시작 전에도 부른다(상태 복원이 막 스폰한 부품). 시작을 기다리면 바디가 키네마틱으로 먼저 서고 다음 프레임에야 동적으로 바뀐다.
-        bindOwnerRigidBody();
+        linkOwnerRigidBody();
         ISocketPhysicsBody* pBody = resolvePhysicsBody();
         if ( pScene == nullptr || pBody == nullptr )
             return false;

@@ -135,10 +135,10 @@ namespace sw::editor
         }
         // 인스턴스가 없는 헤드리스 호출이라 서비스 범위를 이 호출 동안만 묶는다(작업 시스템 · 로거 같은 엔진 서비스).
         if ( pService != nullptr )
-            bindEditorSubsystems( *pService );
+            linkEditorSubsystems( *pService );
         const int32 result = AssetImportEntryInternal::importAssets( static_cast<EditorImportKind>( kind ), static_cast<WriteMode>( writeMode ) );
         if ( pService != nullptr )
-            unbindEditorSubsystems();
+            unlinkEditorSubsystems();
         return result;
     }
 } // namespace sw::editor

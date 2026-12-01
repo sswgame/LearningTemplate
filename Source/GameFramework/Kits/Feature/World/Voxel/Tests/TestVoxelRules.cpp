@@ -499,7 +499,7 @@ SW_TEST_CASE( VoxelWorldTest, RebindingTheCatalogKeepsTheBlocksByID )
         block._name = pID;
         SW_REQUIRE_TRUE( reordered.addBlock( block ).has_value() );
     }
-    rig._world.rebindCatalog( reordered );
+    rig._world.relinkCatalog( reordered );
     Archive reading( listSaved.data(), listSaved.size() );
     SW_REQUIRE_TRUE( rig._world.readState( reading ) );
     SW_EXPECT_TRUE( rig._world.getBlock( 20, 9, 20 ) == reordered.findBlockIndex( hashed_string( "glass" ) ).value() );

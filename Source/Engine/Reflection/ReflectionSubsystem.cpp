@@ -19,12 +19,12 @@ namespace sw
     SubsystemInitResult ReflectionSubsystem::initializeSubsystem()
     {
         engine::registerHostLibraryTypes();
-        return bindEnumNames();
+        return registerEnumNames();
     }
 
     void ReflectionSubsystem::shutdownSubsystem()
     {
-        engine::unbindGlobalVariableEnumNames();
+        engine::unregisterGlobalVariableEnumNames();
     }
 
     span<const utf8* const> ReflectionSubsystem::getSubsystemDependents() const
@@ -33,11 +33,11 @@ namespace sw
         return kArrDependent;
     }
 
-    SubsystemInitResult ReflectionSubsystem::bindEnumNames()
+    SubsystemInitResult ReflectionSubsystem::registerEnumNames()
     {
-        if ( engine::bindGlobalVariableEnumNames() )
+        if ( engine::registerGlobalVariableEnumNames() )
             return SubsystemInitResult::Succeeded;
-        engine::unbindGlobalVariableEnumNames();
+        engine::unregisterGlobalVariableEnumNames();
         return SubsystemInitResult::Failed;
     }
 } // namespace sw

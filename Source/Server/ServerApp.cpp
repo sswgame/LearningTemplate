@@ -325,7 +325,7 @@ namespace sw
             server._serverServiceContext._pHealthRegistry  = server._observability.getHealthRegistry();
             server._serverServiceContext._pKitDirectory    = &server._kitFolder;
             // 게임 쪽(네트워크 세션)에는 공유 형식인 설정과 지표 레지스트리만 건다 — 서버 서비스 문맥은 `Engine/Server/` 형식이라 클라이언트와 함께 짓는 코드가 알면 안 된다.
-            engine::getSubsystem<GameNetSessionSubsystem>().bindMetricRegistry( server._observability.getMetricRegistry() ); // 게임 포트 지표(감사 N-7) — 게임이 포트를 열 때 샤드마다 올린다
+            engine::getSubsystem<GameNetSessionSubsystem>().linkMetricRegistry( server._observability.getMetricRegistry() ); // 게임 포트 지표(감사 N-7) — 게임이 포트를 열 때 샤드마다 올린다
             // 키트 창구는 게임 모듈 범위에도 걸린다(`GameModuleManager::fillModuleSubsystemScope`) — 게임 서버 코드가 백필 같은 키트 인터페이스를 찾는다.
             // 설정은 `engine::findSubsystem<const ServerConfig>()` 로 찾는다.
             return ( server._launch.getHostScope().bind( server._pServerConfig ) && server._launch.getHostScope().bind<IServerKitLocator>( &server._kitLocator ) ) ? SubsystemInitResult::Succeeded : SubsystemInitResult::Failed;
@@ -335,7 +335,7 @@ namespace sw
             _server._launch.getHostScope().unbind<const ServerConfig>(); // 게임과 모듈이 내려간 뒤 — 레지스트리를 지우기 전
             _server._launch.getHostScope().unbind<IServerKitLocator>();
             // 세션은 엔진 종료에 닫힌다(관측보다 늦다) — 지운 레지스트리에 쓰지 않게 여기서 푼다.
-            engine::getSubsystem<GameNetSessionSubsystem>().bindMetricRegistry( nullptr );
+            engine::getSubsystem<GameNetSessionSubsystem>().linkMetricRegistry( nullptr );
         }
         const utf8*             getSubsystemName() const override { return kSubsystemName; }
         span<const utf8* const> getSubsystemDependencies() const override

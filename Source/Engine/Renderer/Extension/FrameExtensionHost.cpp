@@ -189,7 +189,7 @@ namespace sw
         if ( _listPass.empty() == false )
             _frameSignature = signature != 0 ? signature : 1ull; // 0 은 "모듈 패스 없음" 이다
 
-        // 3) 선언이 그래프에 묶인 것과 다르면(처음 · 확장 등록 · 해제 · 선언 변경) 다음 `bindPassCallbacks` 가 모듈 노드를 새로 넣는다.
+        // 3) 선언이 그래프에 묶인 것과 다르면(처음 · 확장 등록 · 해제 · 선언 변경) 다음 `registerPassCallbacks` 가 모듈 노드를 새로 넣는다.
         return _frameSignature != _boundSignature;
     }
 

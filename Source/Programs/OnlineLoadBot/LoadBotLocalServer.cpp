@@ -42,7 +42,7 @@ namespace sw
             static void runStoreJob( ServiceStore& store, ServiceStoreJobKind kind, TRun&& run, TComplete&& complete )
             {
                 ServiceStoreTracker tracker;
-                tracker.bindStore( &store );
+                tracker.linkStore( &store );
                 if ( kind == ServiceStoreJobKind::SnapshotRead )
                     tracker.submitSnapshotRead( std::forward<TRun>( run ), std::forward<TComplete>( complete ) );
                 else

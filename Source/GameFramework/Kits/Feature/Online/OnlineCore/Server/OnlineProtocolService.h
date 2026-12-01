@@ -473,7 +473,7 @@ namespace sw
 
     protected:
         OnlineServerCallTable _calls{};
-        ServiceStoreTracker   _store{}; ///< 저장소에 맡긴 일의 앞이다. 파생의 `initialize` 가 `bindStore` 로 잇고, 종료가 `flushUntilIdle` 로 기다린다
+        ServiceStoreTracker   _store{}; ///< 저장소에 맡긴 일의 앞이다. 파생의 `initialize` 가 `linkStore` 로 잇고, 종료가 `flushUntilIdle` 로 기다린다
 
     private:
         OnlineServiceHost* _pRequestHost{ nullptr };

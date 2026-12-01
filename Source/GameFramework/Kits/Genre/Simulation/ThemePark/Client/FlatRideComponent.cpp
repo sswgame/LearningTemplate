@@ -19,7 +19,7 @@ namespace sw
 
     void FlatRideComponent::assignRide( GameObjectHandle gameMode, int32 rideIndex, float32 spin, float32 startAngle )
     {
-        bindGameMode( gameMode );
+        linkGameMode( gameMode );
         _rideIndex = rideIndex;
         _spin      = spin;
         _angle     = startAngle;

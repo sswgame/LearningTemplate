@@ -236,7 +236,7 @@ namespace sw
             return true;
         } ) && io.valueInitialized( _run, [this]( ActionStageRun& run )
         {
-            run.bindCatalog( *_pCatalog );
+            run.linkCatalog( *_pCatalog );
             return true;
         } ) && io.valueInitialized( _respawn, [this]( RespawnFlow& respawn )
         { return _run.getStage() != nullptr && respawn.initialize( _run.getStage()->_respawn ); } ); // 점프 키 깃발 · 부활 셈은 상태 칸이다(`GameModeComponent::serializeState`)

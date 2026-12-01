@@ -82,9 +82,9 @@ SW_TEST_CASE( NetObjectTableTest, SpawnedIDsAreSmallOddNumbersAndBindOnTheClient
     SW_REQUIRE_NOT_NULL( pLocalShot );
     {
         SW_EXPECT_LOG( "NetObjectTableSubsystem.NetObjectCannotBound" );
-        SW_EXPECT_FALSE( clientTable.bindSpawned( NetObjectTableSubsystem::kSpawnedBit, *pLocalShot ) );
-        SW_EXPECT_FALSE( clientTable.bindSpawned( NetObjectTableSubsystem::computeSceneID( *pLocalShot ), *pLocalShot ) );
+        SW_EXPECT_FALSE( clientTable.registerSpawnedWithID( NetObjectTableSubsystem::kSpawnedBit, *pLocalShot ) );
+        SW_EXPECT_FALSE( clientTable.registerSpawnedWithID( NetObjectTableSubsystem::computeSceneID( *pLocalShot ), *pLocalShot ) );
     }
-    SW_EXPECT_TRUE( clientTable.bindSpawned( shotID, *pLocalShot ) );
+    SW_EXPECT_TRUE( clientTable.registerSpawnedWithID( shotID, *pLocalShot ) );
     SW_EXPECT_EQUAL( clientTable.findID( *pLocalShot ), shotID );
 }

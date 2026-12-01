@@ -21,7 +21,7 @@ namespace sw
 
     void CityWalkerViewComponent::assignWalker( GameObjectHandle gameMode, int32 walkerIndex )
     {
-        bindGameMode( gameMode );
+        linkGameMode( gameMode );
         _walkerIndex = walkerIndex;
     }
 

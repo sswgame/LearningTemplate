@@ -252,7 +252,7 @@ namespace sw
             return false;
         }
         _settings = settings;
-        _store.bindStore( pStore );
+        _store.linkStore( pStore );
         _accountBucketMap.initialize( settings._pushAccountBurst, settings._pushAccountRefillIntervalMs, static_cast<size_t>( settings._pushMaxTrackedAccountCount ) );
         return true;
     }

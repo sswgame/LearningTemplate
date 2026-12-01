@@ -126,7 +126,7 @@ namespace sw::engine
     EngineRegistrationList::EngineRegistrationList()
         : _pSlotHead{ nullptr }
         , _pSubsystemHead{ nullptr }
-        , _pBoundScope{ nullptr }
+        , _pLinkedScope{ nullptr }
     {
     }
 
@@ -136,33 +136,33 @@ namespace sw::engine
         return s_list;
     }
 
-    EngineSubsystemBindResult EngineRegistrationList::bindSubsystemSlots( const ISubsystemLocator& subsystems )
+    EngineSubsystemLinkResult EngineRegistrationList::linkSubsystemSlots( const ISubsystemLocator& subsystems )
     {
         // 칸은 타입마다 프로세스에 하나다 — 두 번째 범위가 덮으면 앞 엔진의 조회가 소리 없이 다른 객체로 간다. 덮지 않고 알린다.
-        if ( _pBoundScope != nullptr )
-            return EngineSubsystemBindResult{ EngineSubsystemBindKind::AlreadyBound, nullptr };
+        if ( _pLinkedScope != nullptr )
+            return EngineSubsystemLinkResult{ EngineSubsystemLinkKind::AlreadyLinked, nullptr };
         for ( const EngineSubsystemSlotRegistration* pRecord = _pSlotHead; pRecord != nullptr; pRecord = pRecord->_pNext )
         {
             pRecord->_pSlot->_pBound = EngineRegistrationListInternal::locate( &subsystems, pRecord->_typeHash );
             pRecord->_pSlot->_pOwner = EngineRegistrationListInternal::findOwner( &subsystems, pRecord->_typeHash );
         }
-        _pBoundScope               = &subsystems;
+        _pLinkedScope              = &subsystems;
         const utf8* const pMissing = findMissingRequiredSubsystem();
         if ( pMissing != nullptr )
-            return EngineSubsystemBindResult{ EngineSubsystemBindKind::MissingRequired, pMissing };
-        return EngineSubsystemBindResult{ EngineSubsystemBindKind::Bound, nullptr };
+            return EngineSubsystemLinkResult{ EngineSubsystemLinkKind::MissingRequired, pMissing };
+        return EngineSubsystemLinkResult{ EngineSubsystemLinkKind::Linked, nullptr };
     }
 
-    void EngineRegistrationList::unbindSubsystemSlots( const ISubsystemLocator& subsystems )
+    void EngineRegistrationList::unlinkSubsystemSlots( const ISubsystemLocator& subsystems )
     {
-        if ( _pBoundScope != &subsystems )
+        if ( _pLinkedScope != &subsystems )
             return; // 묶지 못한 범위(두 번째 엔진)는 앞 엔진의 칸을 비우지 않는다
         for ( const EngineSubsystemSlotRegistration* pRecord = _pSlotHead; pRecord != nullptr; pRecord = pRecord->_pNext )
         {
             pRecord->_pSlot->_pBound = nullptr;
             pRecord->_pSlot->_pOwner = nullptr;
         }
-        _pBoundScope = nullptr;
+        _pLinkedScope = nullptr;
     }
 
     bool EngineRegistrationList::isHostOnlySubsystem( uint64 typeHash ) const
@@ -187,7 +187,7 @@ namespace sw::engine
         return pMissing;
     }
 
-    void EngineRegistrationList::bindModuleSubsystems( SubsystemCollection& outScope, bool bGameModuleOnly, bool bSkipAlreadyBound ) const
+    void EngineRegistrationList::linkModuleSubsystems( SubsystemCollection& outScope, bool bGameModuleOnly, bool bSkipAlreadyBound ) const
     {
         for ( const EngineSubsystemSlotRegistration* pRecord = _pSlotHead; pRecord != nullptr; pRecord = pRecord->_pNext )
         {

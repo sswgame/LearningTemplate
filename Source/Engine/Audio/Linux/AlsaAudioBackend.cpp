@@ -146,7 +146,7 @@ namespace sw
         }
 
         /** @brief 라이브러리에서 함수를 찾습니다. 하나라도 없으면 false 입니다. */
-        bool bindFunctions()
+        bool loadFunctions()
         {
             _pfnOpen                   = reinterpret_cast<AlsaAudioBackendInternal::PFN_snd_pcm_open>( _library.findSymbol( "snd_pcm_open" ) );
             _pfnClose                  = reinterpret_cast<AlsaAudioBackendInternal::PFN_snd_pcm_close>( _library.findSymbol( "snd_pcm_close" ) );
@@ -188,7 +188,7 @@ namespace sw
             SW_LOG_INFO_ID( "AlsaAudioBackend.ALSALibasoundNotAvailable", "ALSA (libasound.so.2) is not available. Rendering offline." );
             return false;
         }
-        if ( _impl->bindFunctions() == false )
+        if ( _impl->loadFunctions() == false )
         {
             SW_LOG_WARNING_ID( "AlsaAudioBackend.LibasoundLacksPCMFunctions", "libasound.so.2 lacks the PCM functions. Rendering offline." );
             closeDevice();

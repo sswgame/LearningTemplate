@@ -131,10 +131,10 @@ namespace sw::editor
     {
         // 인스턴스가 없는 헤드리스 호출이라 서비스 범위를 이 호출 동안만 묶는다(`importAssets` 와 같은 길).
         if ( pService != nullptr )
-            bindEditorSubsystems( *pService );
+            linkEditorSubsystems( *pService );
         const optional<uint32> problemCount = AssetReferenceCheckEntryInternal::validateAssetReferences();
         if ( pService != nullptr )
-            unbindEditorSubsystems();
+            unlinkEditorSubsystems();
         // 모듈 표는 C 꼴 함수 포인터라 "읽지 못함" 을 음수 하나로 나른다(`EditorAPI::validateAssetReferences`).
         return problemCount.has_value() ? static_cast<int32>( *problemCount ) : -1;
     }

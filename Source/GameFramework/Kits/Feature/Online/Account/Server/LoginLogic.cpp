@@ -347,7 +347,7 @@ namespace sw
         expected<void> queued                     = _hashQueue.initialize( taskManager, hasher, hashSettings );
         if ( queued.has_value() == false )
             return queued;
-        _store.bindStore( &store );
+        _store.linkStore( &store );
         _pCrypto  = &crypto;
         _settings = settings;
         _revocationScanJob.setPeriod( settings._revocationScanMs );
@@ -380,7 +380,7 @@ namespace sw
         _registeredPlatformProvider.clear();
         _eventBuffer.clear();
         _remoteRevokeBuffer.clear();
-        _store.bindStore( nullptr );
+        _store.linkStore( nullptr );
         _pCrypto       = nullptr;
         _pRemoteConfig = nullptr;
         _pSecretVault  = nullptr;

@@ -23,7 +23,7 @@ namespace sw
 
     void FarmVillagerComponent::assignVillager( GameObjectHandle gameMode, int32 npcIndex )
     {
-        bindGameMode( gameMode );
+        linkGameMode( gameMode );
         _npcIndex = npcIndex;
         _bPlaced  = false;
     }

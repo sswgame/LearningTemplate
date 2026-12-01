@@ -109,7 +109,7 @@ namespace sw
         ServiceStoreTracker& operator=( const ServiceStoreTracker& ) = delete;
 
         /** @brief 맡길 저장소를 정합니다. 내릴 때는 null 을 줍니다. */
-        void          bindStore( ServiceStore* pStore ) { _pStore = pStore; }
+        void          linkStore( ServiceStore* pStore ) { _pStore = pStore; }
         ServiceStore* getStore() const { return _pStore; }
         bool          hasStore() const { return _pStore != nullptr; }
 

@@ -39,7 +39,7 @@ SW_TEST_CASE( GPUUploadQueueTest, BackendWithoutWorkerCreationTakesNothing )
     const shared_ptr<Mesh> mesh = GPUUploadQueueTestUtil::makeTriangle();
     TaskSubsystem          taskManager; // 시작하지 않았다 — 병렬 본문은 이 스레드에서 돈다
     GPUUploadQueue         queue;
-    queue.bindDevice( &device, &taskManager );
+    queue.linkDevice( &device, &taskManager );
     SW_EXPECT_FALSE( queue.shouldCreateMeshes() );
     queue.requestMesh( mesh );
     SW_EXPECT_EQUAL( 0u, queue.getPendingCount() );
@@ -57,7 +57,7 @@ SW_TEST_CASE( GPUUploadQueueTest, FlushCreatesEachRequestedMeshOnce )
     const shared_ptr<Mesh> empty      = Mesh::create( MeshCPUAccess::Keep );
     TaskSubsystem          taskManager;
     GPUUploadQueue         queue;
-    queue.bindDevice( &device, &taskManager );
+    queue.linkDevice( &device, &taskManager );
     SW_EXPECT_TRUE( queue.shouldCreateMeshes() );
     queue.requestMesh( first );
     queue.requestMesh( first );
@@ -83,15 +83,15 @@ SW_TEST_CASE( GPUUploadQueueTest, RebindingDropsOldRequests )
     const shared_ptr<Mesh> mesh       = GPUUploadQueueTestUtil::makeTriangle();
     TaskSubsystem          taskManager;
     GPUUploadQueue         queue;
-    queue.bindDevice( &device, &taskManager );
+    queue.linkDevice( &device, &taskManager );
     queue.requestMesh( mesh );
     SW_EXPECT_EQUAL( 1u, queue.getPendingCount() );
-    queue.bindDevice( &device, &taskManager );
+    queue.linkDevice( &device, &taskManager );
     SW_EXPECT_EQUAL( 0u, queue.getPendingCount() );
     queue.requestMesh( mesh ); // 거르는 표도 비었다
     SW_EXPECT_EQUAL( 1u, queue.getPendingCount() );
 
-    queue.bindDevice( nullptr, nullptr );
+    queue.linkDevice( nullptr, nullptr );
     SW_EXPECT_FALSE( queue.shouldCreateMeshes() );
     queue.requestMesh( mesh );
     SW_EXPECT_EQUAL( 0u, queue.getPendingCount() );
@@ -115,7 +115,7 @@ SW_TEST_CASE( GPUUploadQueueTest, OpenGLCapabilitiesEnableWorkerMeshCreation )
     const shared_ptr<Mesh> mesh         = GPUUploadQueueTestUtil::makeTriangle();
     TaskSubsystem          taskManager;
     GPUUploadQueue         queue;
-    queue.bindDevice( &device, &taskManager );
+    queue.linkDevice( &device, &taskManager );
     SW_EXPECT_TRUE( queue.shouldCreateMeshes() );
     queue.requestMesh( mesh );
     SW_EXPECT_EQUAL( 1u, queue.flush() );

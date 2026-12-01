@@ -178,7 +178,7 @@ namespace sw
          * @brief 공유 땅을 빌립니다. 도시 셀 (0, 0) 이 땅 셀 @p origin 에 해당합니다. 이후 도로와 건물은 놓기 전에 땅을 얻고(건물은 막힘, 도로는 막히지 않음) 허물면 반납합니다.
          * @details 지형(`setTerrain`)은 땅 테이블과 무관하다. 이미 놓인 도로와 건물은 땅을 얻지 않으므로 건설하기 전에 호출해야 한다.
          */
-        void bindLand( LandRegistry& land, const int2& origin );
+        void claimLand( LandRegistry& land, const int2& origin );
 
         /**
          * @brief 한 달을 결산합니다. 물자를 먹고, 세리가 다녀간 집이 세금을 내고, 일꾼 임금을 냅니다. 돈이 모자라면 지갑이 빚을 집니다. @p bNewYear 가 true 이면 범람이 다음 해의 비옥함을 정합니다.

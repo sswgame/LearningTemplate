@@ -110,7 +110,7 @@ namespace sw
         return true;
     }
 
-    bool CreatureTown::bindLand( LandRegistry& land, const int2& origin )
+    bool CreatureTown::claimLand( LandRegistry& land, const int2& origin )
     {
         LandBinding binding;
         binding.bind( land, origin, hashed_string( "CreatureLife" ) );

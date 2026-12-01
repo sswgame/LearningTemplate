@@ -254,7 +254,7 @@ namespace sw
         {
             if ( pScene->initialize() == false )
                 SW_LOG_WARNING_ID( "SceneSubsystem.SceneCouldNotAcquire", "Scene '%#' could not acquire its default material", pScene->getName() );
-            _pRenderBinding->bindSceneDefaults( *pScene );
+            _pRenderBinding->applySceneDefaults( *pScene );
         }
         if ( role == SceneRole::Preview )
         {

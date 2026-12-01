@@ -74,7 +74,7 @@ namespace sw
         if ( io.isOk() == false )
             return;
         if ( io.isReading() && findCatalog() != nullptr )
-            _match.getWorld().rebindCatalog( *findCatalog() ); // 다시 읽힌 카탈로그면 새 판으로 읽는다
+            _match.getWorld().relinkCatalog( *findCatalog() ); // 다시 읽힌 카탈로그면 새 판으로 읽는다
         uint64 matchID = _matchID;
         io.value( matchID );
         io.value( _match );

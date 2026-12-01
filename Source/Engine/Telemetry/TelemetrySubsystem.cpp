@@ -346,7 +346,7 @@ namespace sw
         }
         initialize( folder, context );
         // 동의는 플레이어 옵션(기본 꺼짐)이다. 꺼져 있으면 지난 실행이 남긴 스풀까지 지운다.
-        bindConsentSetting( userSettings );
+        linkConsentSetting( userSettings );
 
         // 지난 실행의 크래시를 묶는다(덤프 · 로그 폴더 옆의 Saved/CrashReports). 기본 동의(local)는 묶기만 하고, 보낼 것이 있을 때만 보고 프로세스를 띄운다.
         const AbsolutePath crashFolder = engine::getSubsystem<CrashHandler>().getReportFolder();
@@ -356,7 +356,7 @@ namespace sw
             const AbsolutePath    reportsFolder =
                 crashFolder.getParent().join( CrashReportSubsystem::kReportsFolderName );
             crashReports.initialize( crashFolder, reportsFolder, Process::getSessionID() );
-            crashReports.bindConsentSetting( userSettings );
+            crashReports.linkConsentSetting( userSettings );
             crashReports.setReporterExecutable( FileUtil::getExecutablePath() ); // App 이 -crash-reporter 를 알아듣는다(App::initialize 헤드리스 분기)
             (void)crashReports.collectNewCrashes();                              // 모은 수는 쓰지 않는다 — 보고 프로세스가 폴더를 다시 본다
             (void)crashReports.launchReporterProcess();
@@ -420,7 +420,7 @@ namespace sw
         return _bConsent == SW_TRUE;
     }
 
-    void TelemetrySubsystem::bindConsentSetting( UserSettingsSubsystem& settings )
+    void TelemetrySubsystem::linkConsentSetting( UserSettingsSubsystem& settings )
     {
         _pSettings           = &settings;
         _settingSubscription = settings.registerEventListener( SW_DELEGATE_METHOD( UserSettingEventListener, &TelemetrySubsystem::onSettingEvent, this ) ); // 앞 구독은 대입이 푼다

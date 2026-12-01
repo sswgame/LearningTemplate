@@ -1265,12 +1265,12 @@ namespace sw
     {
         SW_ASSERT( pStore != nullptr );
         _policy = policy;
-        _store.bindStore( pStore );
+        _store.linkStore( pStore );
     }
 
     void GuildLogic::shutdown()
     {
-        _store.bindStore( nullptr ); // 남은 일은 조립이 저장소 드레인으로 거둔다(예전과 같이 여기서 기다리지 않는다)
+        _store.linkStore( nullptr ); // 남은 일은 조립이 저장소 드레인으로 거둔다(예전과 같이 여기서 기다리지 않는다)
         _pLedgerPolicy = nullptr;    // 이벤트 칸은 건 쪽이 구독을 놓아 비운다
     }
 

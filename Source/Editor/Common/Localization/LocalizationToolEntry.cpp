@@ -44,10 +44,10 @@ namespace sw::editor
     {
         // 인스턴스가 없는 헤드리스 호출이라 서비스 범위를 이 호출 동안만 묶는다(`importAssets` 와 같은 길).
         if ( pService != nullptr )
-            bindEditorSubsystems( *pService );
+            linkEditorSubsystems( *pService );
         const bool bSucceeded = runTask( static_cast<EditorLocalizationTask>( task ), pPoPath != nullptr ? FileUtil::toDiskPath( pPoPath ) : AbsolutePath{}, pProjectArgument != nullptr ? pProjectArgument : "" );
         if ( pService != nullptr )
-            unbindEditorSubsystems();
+            unlinkEditorSubsystems();
         return bSucceeded ? 0 : 1;
     }
 } // namespace sw::editor

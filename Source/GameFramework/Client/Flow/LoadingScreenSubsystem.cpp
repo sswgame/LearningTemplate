@@ -123,7 +123,7 @@ namespace sw
             setSettings( settings );
         }
         UISubsystem* pUISystem = game::findSubsystem<UISubsystem>();
-        bindUISystem( pUISystem != nullptr && pUISystem->isInitialized() ? pUISystem : nullptr );
+        linkUISystem( pUISystem != nullptr && pUISystem->isInitialized() ? pUISystem : nullptr );
         // 버스가 없는 범위(도구 · 테스트)는 받을 이벤트도 없다.
         EventDispatcherSubsystem* const pDispatcher = game::findSubsystem<EventDispatcherSubsystem>();
         if ( pDispatcher == nullptr )
@@ -139,7 +139,7 @@ namespace sw
         _sceneLoadSubscription.reset();
         _saveSavedSubscription.reset();
         _saveLoadedSubscription.reset();
-        bindUISystem( nullptr );
+        linkUISystem( nullptr );
     }
 
     void LoadingScreenSubsystem::onSceneLoadCompleted( const SceneLoadCompletedEvent& event )
@@ -215,7 +215,7 @@ namespace sw
 
     LoadingScreenSubsystem::~LoadingScreenSubsystem() = default;
 
-    void LoadingScreenSubsystem::bindUISystem( UISubsystem* pUISystem )
+    void LoadingScreenSubsystem::linkUISystem( UISubsystem* pUISystem )
     {
         if ( _pUISystem == pUISystem )
             return;

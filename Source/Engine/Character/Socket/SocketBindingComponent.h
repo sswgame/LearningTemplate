@@ -129,7 +129,7 @@ namespace sw
         SceneComponent*     findOwnerScene() const;
         const GameObject*   resolveHolder() const;
         ISocketPhysicsBody* resolvePhysicsBody() const;
-        void                bindOwnerRigidBody();
+        void                linkOwnerRigidBody();
         bool                computeSocketWorld( float4x4& outWorldTransform ) const;
         [[nodiscard]] bool  attachToHolder();
         void                endPhysicsIfRunning();

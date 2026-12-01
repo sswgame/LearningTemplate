@@ -83,11 +83,11 @@ namespace
             switch ( _step )
             {
                 case LifecycleTestStep::Succeed:
-                    return bindScopedSubsystem( &_service );
+                    return registerScopedSubsystem( &_service );
                 case LifecycleTestStep::FailDerived:
                     return false;
                 case LifecycleTestStep::BindTwice:
-                    return bindScopedSubsystem( &_service ) && bindScopedSubsystem( &_otherService );
+                    return registerScopedSubsystem( &_service ) && registerScopedSubsystem( &_otherService );
                 case LifecycleTestStep::FailSettings:
                     return true; // 여기까지 오지 않는다
             }

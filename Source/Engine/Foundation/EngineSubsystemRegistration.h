@@ -10,7 +10,7 @@
  *          | `SW_ENGINE_SUBSYSTEM( Type, 수명, 단계, ( 먼저 만들 타입… ), 공장 )` | 서브시스템을 만들기만 한다(서브시스템 칸이 없다 — 범위로만 찾는다) |
  *          | `SW_ENGINE_SUBSYSTEM_SLOT( Type, 노출 )` | 다른 서브시스템이 범위에 건 객체(값 묶음 · 안의 객체)를 서브시스템 칸에 묶는다 |
  *          - 필수 여부 · const 는 타입 헤더의 칸 선언(`SW_SUBSYSTEM_SLOT`, `Core/Subsystem/SubsystemSlot.h`)이 말한다 — 부르는 TU 가 컴파일 때 알아야 한다.
- *          - 노출: `GameVisible` 이면 게임 모듈(SWGame)의 범위에도 건다(`engine::bindModuleSubsystems`), `HostOnly` 면 호스트 · 에디터 전용.
+ *          - 노출: `GameVisible` 이면 게임 모듈(SWGame)의 범위에도 건다(`engine::linkModuleSubsystems`), `HostOnly` 면 호스트 · 에디터 전용.
  *          - 수명: `Process`(게임을 다시 시작해도 남는다) · `GameInstance`(게임 인스턴스와 함께 상태를 비운다 — 두 함수를 재정의해야 컴파일된다, `SubsystemLifetime`).
  *          - 단계: `Shared`(초기화 · 종료할 것이 없고 수명만 있는 공용 서브시스템 — 엔진 범위의 어느 것보다 먼저 서고 나중에 사라진다) · `Startup`(기동 단계).
  *          - 만드는 순서: 공장이 범위에서 다른 서브시스템을 찾으면(`scope.get<T>()`) 그 타입을 괄호 안에 적는다(언리얼 `Collection.InitializeDependency<T>()`).
@@ -20,7 +20,7 @@
  *            어긋나지 않게 맞춘다: 먼저 만든 서브시스템을 받아 만든 서브시스템은 그것에 수명으로도 (간접으로라도) 기대야 한다(먼저 서고 늦게 내린다) —
  *            아니면 기동이 두 이름을 대며 멈춘다(`buildSubsystems`).
  *          서브시스템을 더하려면 헤더에 칸 선언 한 줄, 범위에 넣는 .cpp 에 등록 한 줄이다. 줄이 빠지면 그 칸을 읽는 쪽이 링크 오류이고, 필수 칸이 비면 엔진이
- *          그 이름을 대며 서지 않는다(`engine::bindEngineSubsystems`). 클라이언트 전용 폴더(Renderer)는 Server 타깃이 짓지 않으므로 그 등록도 없다.
+ *          그 이름을 대며 서지 않는다(`engine::linkEngineSubsystems`). 클라이언트 전용 폴더(Renderer)는 Server 타깃이 짓지 않으므로 그 등록도 없다.
  *
  *          이 헤더는 엔진 바닥 층(0)이다 — 위 층의 형식은 앞으로 선언만 한다. 공장이 읽는 호스트 값(`StartupSetup`)도 여기 둔다.
  */
@@ -79,24 +79,24 @@ namespace sw::engine
         Startup,
     };
 
-    /** @brief 서브시스템 칸 바인딩의 결과 갈래입니다(`EngineRegistrationList::bindSubsystemSlots`). */
-    enum class EngineSubsystemBindKind : uint8
+    /** @brief 서브시스템 칸 바인딩의 결과 갈래입니다(`EngineRegistrationList::linkSubsystemSlots`). */
+    enum class EngineSubsystemLinkKind : uint8
     {
-        Bound,           ///< 모든 필수 칸을 찾았다
+        Linked,          ///< 모든 필수 칸을 찾았다
         MissingRequired, ///< 필수 칸이 비었다(`_pTypeName` 이 그 타입) — 칸은 찾은 만큼 묶였고 호스트는 서지 않고 끊는다
-        AlreadyBound,    ///< 다른 범위가 이미 묶여 있다 — 프로세스당 엔진 하나라 칸을 건드리지 않았다
+        AlreadyLinked,   ///< 다른 범위가 이미 묶여 있다 — 프로세스당 엔진 하나라 칸을 건드리지 않았다
     };
 
     /**
-     * @struct EngineSubsystemBindResult
+     * @struct EngineSubsystemLinkResult
      * @brief 서브시스템 칸 바인딩의 결과입니다. `_kind` 가 `Bound` 가 아니면 호스트는 서지 않는다.
      */
-    struct EngineSubsystemBindResult
+    struct EngineSubsystemLinkResult
     {
-        EngineSubsystemBindKind _kind;      ///< 결과 갈래
+        EngineSubsystemLinkKind _kind;      ///< 결과 갈래
         const utf8*             _pTypeName; ///< `MissingRequired` 면 비어 있는 필수 칸의 타입 이름(이름 순으로 첫 것), 그 밖에는 nullptr
 
-        [[nodiscard]] bool isBound() const { return _kind == EngineSubsystemBindKind::Bound; }
+        [[nodiscard]] bool isLinked() const { return _kind == EngineSubsystemLinkKind::Linked; }
     };
 
     class EngineRegistrationList;
@@ -232,14 +232,14 @@ namespace sw::engine
         /**
          * @brief @p subsystems(부모 범위까지)에서 칸마다 그 타입을 한 번 찾아 둡니다.
          * @details 칸은 타입마다 프로세스에 하나라 묶는 범위도 하나다(프로세스당 엔진 하나 — 언리얼 `GEngine` 하나와 같은 계약). 이미 다른 범위가 묶여 있으면
-         *          칸을 덮지 않고 `AlreadyBound` 다 — 뒤의 엔진이 앞 엔진의 조회 대상을 소리 없이 바꾸지 않는다. 동시에 엔진 둘이 필요해지면(에디터 다중 미리보기 ·
+         *          칸을 덮지 않고 `AlreadyLinked` 다 — 뒤의 엔진이 앞 엔진의 조회 대상을 소리 없이 바꾸지 않는다. 동시에 엔진 둘이 필요해지면(에디터 다중 미리보기 ·
          *          인프로세스 서버) 칸을 컨텍스트로 옮긴다.
          */
-        [[nodiscard]] EngineSubsystemBindResult bindSubsystemSlots( const ISubsystemLocator& subsystems );
+        [[nodiscard]] EngineSubsystemLinkResult linkSubsystemSlots( const ISubsystemLocator& subsystems );
         /** @brief @p subsystems 가 묶은 범위면 칸을 모두 비웁니다. 다른 범위(묶지 못한 두 번째 엔진)는 아무것도 하지 않는다 — 앞 엔진의 칸을 비우지 않는다. */
-        void unbindSubsystemSlots( const ISubsystemLocator& subsystems );
+        void unlinkSubsystemSlots( const ISubsystemLocator& subsystems );
         /** @brief 지금 묶인 범위입니다. 묶지 않았으면 nullptr 입니다. */
-        [[nodiscard]] const ISubsystemLocator* findBoundScope() const { return _pBoundScope; }
+        [[nodiscard]] const ISubsystemLocator* findLinkedScope() const { return _pLinkedScope; }
         /** @brief 지금 칸에서 비어 있는 필수 칸의 타입 이름(이름 순으로 첫 것)입니다. 모두 있으면 nullptr 입니다. */
         [[nodiscard]] const utf8* findMissingRequiredSubsystem() const;
         /** @brief @p typeHash 가 `HostOnly` 로 등록한 서브시스템 칸이면 true 입니다(등록이 없는 타입은 false). */
@@ -249,7 +249,7 @@ namespace sw::engine
          * @param bGameModuleOnly true 면 `GameVisible` 칸만 건다.
          * @param bSkipAlreadyBound true 면 @p outScope 에 이미 걸린 타입은 건너뛴다. false 면 겹침은 결함이라 멈춘다.
          */
-        void bindModuleSubsystems( SubsystemCollection& outScope, bool bGameModuleOnly, bool bSkipAlreadyBound ) const;
+        void linkModuleSubsystems( SubsystemCollection& outScope, bool bGameModuleOnly, bool bSkipAlreadyBound ) const;
 
         /**
          * @brief @p stage 의 공장을 만드는 순서로 늘어놓습니다(선언한 먼저 만들 타입으로 위상 정렬, 동점은 이름 순).
@@ -275,7 +275,7 @@ namespace sw::engine
 
         const EngineSubsystemSlotRegistration* _pSlotHead;      ///< 서브시스템 칸 등록(나중에 단 것이 앞). 칸은 등록이 가리키는 곳에 있어 등록은 읽기만 한다
         const EngineSubsystemRegistration*     _pSubsystemHead; ///< 공장 등록(나중에 단 것이 앞)
-        const ISubsystemLocator*               _pBoundScope;    ///< 칸을 묶은 범위(묶지 않았으면 nullptr) — 프로세스당 하나
+        const ISubsystemLocator*               _pLinkedScope;   ///< 칸을 묶은 범위(묶지 않았으면 nullptr) — 프로세스당 하나
     };
 
     /** @brief 등록 줄이 쓰는 타입별 함수입니다. */

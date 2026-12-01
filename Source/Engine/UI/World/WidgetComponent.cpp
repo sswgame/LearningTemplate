@@ -106,7 +106,7 @@ namespace sw
 
     WidgetComponent::~WidgetComponent()
     {
-        bindUIService( nullptr );
+        linkUIService( nullptr );
     }
 
     void WidgetComponent::onBeginPlay()
@@ -117,7 +117,7 @@ namespace sw
         UIWidgetComponentSubsystem* pService = WidgetComponentInternal::findUIService( pOwner );
         if ( pService != nullptr && getContent() == nullptr )
             createDocumentContent( *pService );
-        bindUIService( pService );
+        linkUIService( pService );
         if ( pService != nullptr && _space == WidgetSpace::World )
             createWorldQuad();
     }
@@ -150,11 +150,11 @@ namespace sw
     void WidgetComponent::onEndPlay()
     {
         destroyWorldQuad();
-        bindUIService( nullptr );
+        linkUIService( nullptr );
         SceneComponent::onEndPlay();
     }
 
-    void WidgetComponent::bindUIService( UIWidgetComponentSubsystem* pService )
+    void WidgetComponent::linkUIService( UIWidgetComponentSubsystem* pService )
     {
         if ( _pUIService == pService )
             return;

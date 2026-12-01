@@ -24,7 +24,7 @@ namespace sw
     /**
      * @class FrontierSkirmishGameModeComponent
      * @brief RTS 한 판입니다. 앞에 붙은 도시 디렉터(`CityGameModeComponent`)가 연 공유 상태를 빌리고, 새 판이면 시작 광물 · 일꾼 · 해병을 놓습니다.
-     * @details RTS 는 공유 땅을 빌린다(`RTSSimulation::bindLand`, 원점 (0, 0)) — 도시가 지은 칸은 막혀 짓지 못하고 경로가 돌아간다. 돈은 공유 지갑(플레이어 0)이다.
+     * @details RTS 는 공유 땅을 빌린다(`RTSSimulation::claimLand`, 원점 (0, 0)) — 도시가 지은 칸은 막혀 짓지 못하고 경로가 돌아간다. 돈은 공유 지갑(플레이어 0)이다.
      *          둘째 틱에 일꾼에게 `_barracksX`, `_barracksY` 에 병영 짓기를, 해병에게 두 지점(`_patrol*`) 사이 이동을 준다. 해병은 도착할 때마다 반대쪽으로 다시 간다.
      *          이 디렉터는 입력과 시계를 만지지 않는다(도시 디렉터가 민다). 모습은 키트 클라이언트 뷰가 세운다.
      */
@@ -133,7 +133,7 @@ namespace sw
         }
         if ( findCatalog() == nullptr || outWorld.initialize( *findCatalog(), land._width, land._height ) == false )
             return false;
-        outWorld.bindLand( state.getLand(), int2{ 0, 0 } );
+        outWorld.claimLand( state.getLand(), int2{ 0, 0 } );
         (void)outWorld.addPlayer( 0, wallet.getWallet(), _playerStart ); // 플레이어 0 이 플레이어 지갑을 쓴다
         return true;
     }

@@ -217,7 +217,7 @@ namespace sw
             _gameScope.setParentScope( game::findGameScope() );
         game::setGameScope( &_gameScope );
         // 자신도 건다 — 도는 인스턴스(`findRunningInstance`)는 지금 게임 범위에서 찾는다.
-        if ( bindScopedSubsystem( this ) == false || bindScopedSubsystem( &_gamePack._data ) == false || bindScopedSubsystem( &_saveLock ) == false || applyPackConfig() == false )
+        if ( registerScopedSubsystem( this ) == false || registerScopedSubsystem( &_gamePack._data ) == false || registerScopedSubsystem( &_saveLock ) == false || applyPackConfig() == false )
             return false;
         // 인스턴스 서브시스템을 onInitialize 앞에 세운다(의존 순서: 화면 전환 · 로딩 화면 → 씬 흐름) — 씬 흐름이 씬 로드 받아들임 알림을 걸어 첫 씬 요청(`startFirstScene`)이
         // 로딩 화면을 띄우고, 파생이 네트워크 역할을 보고 키트 처리기를 단다. 하나라도 서지 않으면(로딩 팁 파일을 못 읽었다) 게임을 띄우지 않는다 — 파생 초기화도 부르지 않는다.
@@ -419,12 +419,12 @@ namespace sw
                                      SW_DELEGATE_LAMBDA( AutosaveController::LoadDelegate, [this]( const string& slot, const AutosaveController::RestoreCompletedFunction& onCompleted )
         { return getSubsystem<SaveGameSubsystem>().load( slot, onCompleted ); } ) ) == false ) // 슬롯 불러오기와 같은 길 — 찍은 씬으로 옮긴 뒤 적용한다(감사 G-7)
             return false;                                                                      // 까닭은 관리자가 남겼다
-        return bindScopedSubsystem( _pAutosave.get() );
+        return registerScopedSubsystem( _pAutosave.get() );
     }
 
     bool GameInstance::activateGameFeatures()
     {
-        // 게임 모듈의 기능(`SW_GAME_FEATURE`)은 인스턴스를 만들기 전에 붙는다(`GameModuleManager::bindGameAPI` → `registerModuleTypes` → 등록자 붙이기 → `createGameInstance`).
+        // 게임 모듈의 기능(`SW_GAME_FEATURE`)은 인스턴스를 만들기 전에 붙는다(`GameModuleManager::linkGameAPI` → `registerModuleTypes` → 등록자 붙이기 → `createGameInstance`).
         // 그래도 없으면 `activateFeatures` 가 모르는 기능으로 알리고 여기서 진다 — 게임을 띄우지 않는다(기능 없이 켜지 않는다).
         InputSubsystem* const pInput = game::findSubsystem<InputSubsystem>(); // 입력 서비스가 없는 호스트(전용 서버)는 입력 레이어를 걸지 않는다
         _pGameFeatureScope           = make_unique<GameFeatureScope>( _gameScope, game::getSubsystem<GlobalVariableManager>(), _gamePack, pInput != nullptr ? &pInput->getInputMap() : nullptr,
@@ -466,7 +466,7 @@ namespace sw
         } );
         if ( bLoaded == false )
             return false;
-        return bindScopedSubsystem( _pAppearanceDatabase.get() );
+        return registerScopedSubsystem( _pAppearanceDatabase.get() );
     }
 
     bool GameInstance::makeRequiredDataPath( string_view kindLabel, string& outPath ) const

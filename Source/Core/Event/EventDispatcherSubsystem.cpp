@@ -36,7 +36,7 @@ namespace sw
         removeQueuedEvents();
     }
 
-    void EventDispatcherSubsystem::bindBusThread()
+    void EventDispatcherSubsystem::attachBusThread()
     {
         // 이미 주인이 있으면 그대로다 — 큐를 비우는 스레드는 하나로 정해져 있다.
         std::thread::id unbound{};
@@ -79,7 +79,7 @@ namespace sw
 
     void EventDispatcherSubsystem::processEvents()
     {
-        bindBusThread();
+        attachBusThread();
         assertBusThread();
         vector<pair<hashed_string, EventBase*>> activeChannels;
         BLOCK( "Swap Event Queues" )

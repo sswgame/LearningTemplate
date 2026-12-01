@@ -50,7 +50,7 @@ namespace sw
          * @brief 소스를 바꾸고 이전 것을 돌려줍니다. nullptr 이면 플랫폼 기본으로 돌아갑니다. 읽기 스레드가 돌기 전(기동)이나 테스트에서만 부릅니다.
          * @param pSource 호출자가 소유한다. 다시 바꿀 때까지 살아 있어야 한다.
          */
-        SW_API static const IContentFileSource* bindCurrent( const IContentFileSource* pSource );
+        SW_API static const IContentFileSource* exchangeCurrent( const IContentFileSource* pSource );
     };
 } // namespace sw
 

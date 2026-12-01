@@ -20,7 +20,7 @@ namespace sw
     {
         for ( GameFeatureReceiverComponent* pReceiver : _listReceiver )
         {
-            pReceiver->bindComponents( nullptr );
+            pReceiver->linkComponents( nullptr );
         }
     }
 
@@ -55,7 +55,7 @@ namespace sw
         if ( VectorUtil::contains( _listReceiver, &receiver ) )
             return;
         _listReceiver.push_back( &receiver );
-        receiver.bindComponents( this );
+        receiver.linkComponents( this );
         for ( const GameFeatureComponentRule& rule : _listRule )
         {
             if ( receiver.getReceiver() == rule._receiver )

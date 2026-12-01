@@ -247,7 +247,7 @@ namespace sw
             applyConsentToExisting();
     }
 
-    void CrashReportSubsystem::bindConsentSetting( UserSettingsSubsystem& settings )
+    void CrashReportSubsystem::linkConsentSetting( UserSettingsSubsystem& settings )
     {
         _pSettings           = &settings;
         _settingSubscription = settings.registerEventListener( SW_DELEGATE_METHOD( UserSettingEventListener, &CrashReportSubsystem::onSettingEvent, this ) ); // 앞 구독은 대입이 푼다

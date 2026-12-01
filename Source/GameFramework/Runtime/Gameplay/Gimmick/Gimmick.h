@@ -143,7 +143,7 @@ namespace sw
         int32   getIntState( int32 node, int32 slot ) const;
         /**
          * @brief 노드 @p node 의 매개변수 @p name 의 칸입니다. 종류가 선언하지 않은 이름이면 비어 있습니다.
-         * @details 읽는 쪽은 회로를 묶을 때 이름마다 한 번 찾고, 못 찾으면 오류로 멈춘다(`GimmickComponent::bindNodes`). 그 뒤에는 칸으로만 읽으므로 이름 오타가 기본값에 가려지지 않는다.
+         * @details 읽는 쪽은 회로를 묶을 때 이름마다 한 번 찾고, 못 찾으면 오류로 멈춘다(`GimmickComponent::resolveNodeBindings`). 그 뒤에는 칸으로만 읽으므로 이름 오타가 기본값에 가려지지 않는다.
          *          칸은 이 회로를 다시 만들기(`populate` · `clear`) 전까지만 쓸 수 있다.
          */
         [[nodiscard]] optional<GimmickParamSlot> resolveParam( int32 node, const hashed_string& name ) const;

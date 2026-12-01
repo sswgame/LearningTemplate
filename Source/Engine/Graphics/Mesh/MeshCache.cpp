@@ -54,7 +54,7 @@ namespace sw
     {
         AssetLoadTable<MeshLoadPolicy> _table{};
         OnceKeySet                     _warned{};                ///< 읽지 못해 경고한 경로(캐시를 비우면 잊는다)
-        atomic<IRHIDevice*>            _pBoundDevice{ nullptr }; ///< 엔진이 붙인 디바이스(`bindDevice`) — 다시 읽기 전 대기
+        atomic<IRHIDevice*>            _pBoundDevice{ nullptr }; ///< 엔진이 붙인 디바이스(`linkDevice`) — 다시 읽기 전 대기
     };
 
     namespace
@@ -252,7 +252,7 @@ namespace sw
         return bGeometry && live->setSections( std::move( data._listSection ) ) && live->setLODs( std::move( data._listLOD ) );
     }
 
-    void MeshCache::bindDevice( IRHIDevice* pDevice )
+    void MeshCache::linkDevice( IRHIDevice* pDevice )
     {
         _pState->_pBoundDevice.store( pDevice, std::memory_order_release );
     }

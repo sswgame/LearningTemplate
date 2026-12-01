@@ -479,7 +479,7 @@ namespace sw
         virtual void complete() = 0;
 
         /** @brief 맡긴 스레드의 로그 문맥입니다. 저장소 구현이 `submit` 에서 잡습니다. */
-        void              bindLogContext( const LogContext& context ) { _logContext = context; }
+        void              setLogContext( const LogContext& context ) { _logContext = context; }
         const LogContext& getLogContext() const { return _logContext; }
 
         /**

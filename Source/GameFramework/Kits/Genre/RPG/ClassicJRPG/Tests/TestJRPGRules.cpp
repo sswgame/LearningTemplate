@@ -1020,7 +1020,7 @@ SW_TEST_CASE_F( JRPGRulesTest, BattleStateRoundTrip )
     sw::JRPGBattle restored;
     restored.initialize( _catalog, _judge, _settings, 99 );
     restored.setTimingInput( &_timing );
-    restored.bindParty( restoredParty );
+    restored.linkParty( restoredParty );
     SW_REQUIRE_TRUE( restored.readState( readingBattle ) );
     SW_EXPECT_TRUE( JRPGTestUtil::isSameState( _battle, restored ) );
 

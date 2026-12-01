@@ -170,7 +170,7 @@ namespace sw
             Binding                                   _binding{ Binding::None };
         };
 
-        void bindNodes();
+        void resolveNodeBindings();
         /** @brief 트리거 노드에 대상 트리거 값을 넣습니다 — 읽기만 한다. 충격(피해 · 사용)은 @p bFirstStep 에서만 읽고 `_listTriggerRead` 에 적는다. */
         void pullTriggers( const GameObjectManager& manager, bool bFirstStep );
         /**
@@ -210,7 +210,7 @@ namespace sw
          * @brief 노드마다 바인딩이 읽는 매개변수를 칸으로 바꿔 `_listBoundParam` 에 둡니다. 종류가 선언하지 않은 이름이 있으면 `_issues` 에 오류를 적고 false 입니다.
          * @details `rebuild` 가 회로를 만든 직후 부른다. 이름은 여기서 한 번만 대조하고, 그 뒤에는 칸으로만 읽으므로 오타가 기본값으로 바뀌지 않는다.
          */
-        [[nodiscard]] bool      bindParams();
+        [[nodiscard]] bool      linkParams();
         const GimmickParamSlot& getBoundParam( int32 node, uint32 index ) const { return _listBoundParam[static_cast<size_t>( node )]._arrSlot[index]; }
 
     private:
@@ -232,14 +232,14 @@ namespace sw
 
         SW_TRANSIENT Gimmick _circuit;
         SW_TRANSIENT vector<Binding> _listBinding;
-        SW_TRANSIENT vector<BoundParams> _listBoundParam;         ///< 노드마다 바인딩이 읽는 매개변수 칸(`bindParams`)
-        SW_TRANSIENT vector<TagContainer> _listNodeTag;           ///< 노드마다 근접 트리거의 태그(`bindNodes` 가 `tag` 매개변수에서 한 번 만든다). 근접 노드가 아니거나 태그가 없으면 비어 있다
+        SW_TRANSIENT vector<BoundParams> _listBoundParam;         ///< 노드마다 바인딩이 읽는 매개변수 칸(`linkParams`)
+        SW_TRANSIENT vector<TagContainer> _listNodeTag;           ///< 노드마다 근접 트리거의 태그(`resolveNodeBindings` 가 `tag` 매개변수에서 한 번 만든다). 근접 노드가 아니거나 태그가 없으면 비어 있다
         SW_TRANSIENT vector<GameObject*> _listTagged;             ///< 근접 노드가 태그 색인의 답을 받는 버퍼(용량 재사용, `TagIndex::findObjectsWithTags`)
         SW_TRANSIENT vector<hashed_string> _listPulsePort;        ///< 노드마다 펄스 작동기의 출력 이름(피해 틱 · 스폰 · 재생). 상태 작동기 · 트리거는 비어 있다
         SW_TRANSIENT vector<int32> _listPendingPulse;             ///< 이번 틱 스텝들이 켠 펄스 노드((스텝, 노드) 순서). 틱 뒤 `applyPendingActuators` 가 돌리고 비운다
         SW_TRANSIENT vector<TriggerRead> _listTriggerRead;        ///< 이번 틱에 읽은 충격 트리거 몫. 틱 뒤에 그만큼 비운다
         SW_TRANSIENT vector<float32> _listPlateWeight;            ///< 노드마다 압력판의 겹친 무게 사본(`refreshPlateWeights`, 틱 밖 · 틱 뒤에 받는다). 압력판이 아니면 0
-        SW_TRANSIENT vector<GimmickFlagBinding> _listFlagBinding; ///< `Flag` 노드와 그 월드 플래그(`bindNodes` 가 모은다)
+        SW_TRANSIENT vector<GimmickFlagBinding> _listFlagBinding; ///< `Flag` 노드와 그 월드 플래그(`resolveNodeBindings` 가 모은다)
         SW_TRANSIENT ValidationContext          _issues;
         SW_TRANSIENT GimmickState               _checkpoint;                    ///< 비어 있으면 잡은 체크포인트가 없다
         SW_TRANSIENT uint8                      _bFlagOwnerMissingReported : 1; ///< 플래그 주인이 없다는 오류를 이미 남겼다(`rebuild` 가 내린다)

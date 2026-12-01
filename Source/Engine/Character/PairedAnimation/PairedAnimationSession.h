@@ -166,9 +166,9 @@ namespace sw
          * @brief 바인딩을 역할에 묶고 모두 검사합니다(바인딩, 참가자, 스켈레톤, 클립과 길이, 워핑, 공유 알림 대상). 아무것도 바꾸지 않습니다. 통과하면 `Started` 입니다.
          * @details 통과한 역할은 `Waiting` 이고 클립 포인터와 길이를 읽어 두었습니다. `start` 와 `restore` 가 함께 씁니다.
          */
-        [[nodiscard]] PairedAnimationStartResult bindParticipants( GameObjectManager& manager, const vector<PairedAnimationBinding>& listBinding );
+        [[nodiscard]] PairedAnimationStartResult assignParticipants( GameObjectManager& manager, const vector<PairedAnimationBinding>& listBinding );
         /** @brief 바인딩을 역할에 묶습니다. 모르는 역할, 같은 역할 두 번, 같은 애니메이터 두 번은 부르는 쪽의 결함이라 `InvalidBinding` 입니다. */
-        [[nodiscard]] PairedAnimationStartResult bindRoles( const vector<PairedAnimationBinding>& listBinding );
+        [[nodiscard]] PairedAnimationStartResult assignRoles( const vector<PairedAnimationBinding>& listBinding );
         /** @brief 묶인 역할 하나를 검사합니다(해석, 스켈레톤, 클립과 길이, 워핑). 통과하면 클립을 읽어 두고 `Waiting` 으로 둡니다. */
         [[nodiscard]] PairedAnimationStartResult validateParticipant( GameObjectManager& manager, uint32 roleIndex );
         /** @brief 공유 알림을 받을 역할이 묶였으면 그 오브젝트의 알림 표에 항목이 있는지 봅니다(조용히 건너뛰지 않는다). */

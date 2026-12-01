@@ -96,7 +96,7 @@ namespace sw
         LoadingScreenSubsystem& operator=( const LoadingScreenSubsystem& ) = delete;
 
         /** @brief 쓸 UI 시스템을 정합니다. 이전 UI 시스템의 화면은 닫으며, nullptr 이면 아무것도 띄우지 않습니다. 테스트는 자기 것을 넘깁니다. */
-        void         bindUISystem( UISubsystem* pUISystem );
+        void         linkUISystem( UISubsystem* pUISystem );
         UISubsystem* getUISystem() const { return _pUISystem; }
 
         /** @brief 설정을 바꿉니다. 팁 시드를 다시 겁니다. */

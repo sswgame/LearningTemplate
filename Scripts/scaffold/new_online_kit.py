@@ -249,7 +249,7 @@ namespace sw
             SW_LOG_ERROR_ID( "{name}Service.NeedsStore", "{name}Service needs a store" );
             return false;
         }}
-        _store.bindStore( pStore );
+        _store.linkStore( pStore );
         initializeCalls( pMetricRegistry, "{make_snake(name)}" );
         return true;
     }}
@@ -259,7 +259,7 @@ namespace sw
         _store.flushUntilIdle( [this]()
         {{ return isIdle(); }} );
         _calls.abandonAll();
-        _store.bindStore( nullptr );
+        _store.linkStore( nullptr );
     }}
 
     void {name}Service::handleCall( OnlineServerCall<{name}Method::Echo> call, const OnlineCallContext& context, const {name}EchoRequest& request )

@@ -44,7 +44,7 @@ namespace sw
 
     void ArenaUnitComponent::assignGameMode( GameObjectHandle gameMode, const float3& facing )
     {
-        bindGameMode( gameMode );
+        linkGameMode( gameMode );
         _facing = facing;
     }
 

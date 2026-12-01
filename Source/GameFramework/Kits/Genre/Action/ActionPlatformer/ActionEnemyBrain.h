@@ -69,7 +69,7 @@ namespace sw
          */
         SW_DECLARE_STATE_IO();
         /** @brief 패턴을 찾을 카탈로그를 빌립니다. `readState` 하기 전에 연결해야 합니다(카탈로그는 이 객체보다 오래 삽니다). */
-        void bindCatalog( const ActionPlatformerCatalog& catalog ) { _pCatalog = &catalog; }
+        void linkCatalog( const ActionPlatformerCatalog& catalog ) { _pCatalog = &catalog; }
 
     private:
         void                         enterState( int32 stateIndex );

@@ -8,7 +8,7 @@
  *
  *          프레임 하나: 누적기가 스텝 수 n 을 정한다 → 고정 스텝 그룹 `FrameBegin`(컴포넌트 `onPhysicsFrameBegin`, 틱 스케줄러 `tickFixedStepGroup`) → 연속 콜라이더 쓸기(`sweepContinuousColliders2D`: 모든 콜라이더가
  *          이번 자리로 옮겨진 뒤라 상대의 이동을 안다) → n 번(`onPrePhysicsStep` → 3D · 2D 씬 step → 그 스텝에 깨어 있던 바디의 주인 강체만
- *          자세를 읽는다(`getMovedBodies` · `bindBodyOwner` — 백엔드 일괄 읽기 `readBodyStates` 를 워커 구간으로 나눠 부른다) → `onPostPhysicsStep`,
+ *          자세를 읽는다(`getMovedBodies` · `registerBodyOwner` — 백엔드 일괄 읽기 `readBodyStates` 를 워커 구간으로 나눠 부른다) → `onPostPhysicsStep`,
  *          이벤트를 모은다) → `onPhysicsFrameEnd`(보간 비 `FixedStepContext::getAlpha` 로 보간한 자세. 루트 바디는 `queuePoseWrite` 로 모아 `applyTransformBatch` 한 번에 쓴다).
  *          모은 이벤트는 이 단계에서 나눠 주지 않는다 — `FlushPostPhysics` 단계의 `ScenePhysicsEventsSubsystem` 가 트랜스폼을 펼친 뒤 두 오브젝트의 켜진 컴포넌트에
  *          나눠 준다(막는 접촉은 바디 쌍마다 `onCollision*`, 트리거나 겹침 전용 바디가 낀 겹침은 `PhysicsOverlapTracker` 가 오브젝트 쌍으로 모은 진입 · 이탈만 `onOverlap*` — 이탈 먼저; 언리얼 Chaos 의
@@ -285,11 +285,11 @@ namespace sw
          * @details 스텝마다 백엔드가 깨어 있던 바디 목록(`getMovedBodies`)을 주면 그 바디의 강체 칸(`PhysicsPoseStorageSubsystem`)에만 자세를 쓴다 — 정적 · 잠든 바디는
          *          스텝마다 건드리지 않는다. 표는 바디 칸 번호 → 강체 칸 번호이고, 강체 칸의 바디 핸들과 세대까지 같을 때만 쓴다.
          */
-        void bindBodyOwner( RigidBodyComponent& owner );
-        void bindBodyOwner( RigidBody2DComponent& owner );
+        void registerBodyOwner( RigidBodyComponent& owner );
+        void registerBodyOwner( RigidBody2DComponent& owner );
         /** @brief 바디를 놓기 전에 주인 표에서 뺍니다. 그 칸의 주인이 @p owner 가 아니면 아무것도 하지 않습니다. */
-        void unbindBodyOwner( const RigidBodyComponent& owner );
-        void unbindBodyOwner( const RigidBody2DComponent& owner );
+        void unregisterBodyOwner( const RigidBodyComponent& owner );
+        void unregisterBodyOwner( const RigidBody2DComponent& owner );
 
         /**
          * @brief 물리 컴포넌트 @p writer 가 이번 프레임 끝 월드 자세를 트랜스폼에 쓰겠다고 넣습니다(`onPhysicsFrameEnd` 안에서만).
@@ -429,7 +429,7 @@ namespace sw
         unique_ptr<IPhysicsScene2D>                             _pScene2D;
         FixedStepTimer                                          _stepTimer;
         vector<PhysicsComponent*>                               _arrListComponent[3]; ///< 단계(`PhysicsComponentPhase`)마다 하나. 컴포넌트가 자기 자리(`_physicsIndex`)를 든다
-        vector<uint32>                                          _listBodyPoseSlot3D;  ///< 3D 바디 핸들의 칸 번호 → 강체 칸 번호(없으면 `PhysicsPoseStorageSubsystem::kInvalidSlot`, `bindBodyOwner`)
+        vector<uint32>                                          _listBodyPoseSlot3D;  ///< 3D 바디 핸들의 칸 번호 → 강체 칸 번호(없으면 `PhysicsPoseStorageSubsystem::kInvalidSlot`, `registerBodyOwner`)
         vector<uint32>                                          _listBodyPoseSlot2D;  ///< 2D 바디 핸들의 칸 번호 → 강체 칸 번호
         vector<PhysicsContactEvent3D>                           _listFrameEvent3D;
         vector<PhysicsContactEvent2D>                           _listFrameEvent2D;

@@ -24,7 +24,7 @@ namespace sw
 
     void CityBuildingViewComponent::assignBuilding( GameObjectHandle gameMode, int32 buildingIndex )
     {
-        bindGameMode( gameMode );
+        linkGameMode( gameMode );
         _buildingIndex = buildingIndex;
         _shownKey      = -1;
     }

@@ -47,7 +47,7 @@ namespace sw
     void NetEndpointThread::run( const StopToken& stopToken )
     {
         ThreadName::setCurrentThreadName( "Net" );
-        _pHost->bindUpdateThread();
+        _pHost->attachUpdateThread();
         const Duration maxWait = _settings._maxWait > Duration::zero() ? _settings._maxWait : Duration::zero();
         while ( stopToken.isStopRequested() == false )
         {
@@ -56,6 +56,6 @@ namespace sw
             // 받을 것이 오거나(UDP poll) 다음 기한(재전송 · 타임아웃 · 유지)이 되거나 다른 스레드가 보낼 것을 넣어 깨울 때까지 잔다.
             (void)_pHost->waitForReceive( MonotonicClock::now(), maxWait );
         }
-        _pHost->releaseUpdateThread();
+        _pHost->detachUpdateThread();
     }
 } // namespace sw

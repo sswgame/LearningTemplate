@@ -139,14 +139,14 @@ namespace sw
          *          자리 텍스처(엔진 기본 에셋의 로드 중 텍스처 · 누락 체커)는 처음 비동기 요청이 동기로 올려 둔다. 엔진 서비스가 없으면(도구 · 테스트) 예약하지 않는다.
          *          같은 경로를 읽는 중인 로드를 받으면 그 로드가 올릴 디바이스를 @p pDevice 로 바꾼다 — 앞서 요청한 디바이스는 이미 내려갔을 수 있다.
          * @param placement 새 로드의 로드 단계(디스크 읽기)를 어디서 시작하는가입니다. `CallingThread` 여도 업로드는 `wait()` 나 펌프가 한다.
-         * @details 디바이스는 받지 않는다 — 엔진이 붙인 디바이스(`bindDevice`)에 올린다. 게임 스레드 · 에디터는 RHI 를 모른다(언리얼 `UTexture` 게임 스레드 API 와 같다).
+         * @details 디바이스는 받지 않는다 — 엔진이 붙인 디바이스(`linkDevice`)에 올린다. 게임 스레드 · 에디터는 RHI 를 모른다(언리얼 `UTexture` 게임 스레드 API 와 같다).
          *          예전에는 디바이스를 인자로 받아 에디터 패널 · 인스펙터 · 게임 인터페이스까지 디바이스가 관통했다.
          */
         /// @param group 밉 스트리밍을 받는가(`TextureStreamingGroup`) — 메시 머티리얼만 `Streamable` 이다. 같은 텍스처를 `NeverStream` 으로 요청하면 그것이 이긴다.
         TextureHandle request( string_view relativePath, ExecutionPlacement placement, TextureStreamingGroup group );
         /** @brief 올릴 디바이스를 붙이거나(엔진이 RHI 를 세울 때) 뗍니다(nullptr, 내릴 때). 붙은 디바이스가 없으면 `request` 는 실패 핸들을 돌려준다. */
-        void bindDevice( IRHIDevice* pDevice );
-        /** @brief 붙은 디바이스입니다(`bindDevice`). 없으면 nullptr 입니다. */
+        void linkDevice( IRHIDevice* pDevice );
+        /** @brief 붙은 디바이스입니다(`linkDevice`). 없으면 nullptr 입니다. */
         IRHIDevice* getBoundDevice() const;
         /** @brief 캐시가 쥔 자리 텍스처 참조를 놓고 자리를 비웁니다(붙은 디바이스에서). 다음 `ensureStandInTextures` 가 다시 올린다. 그 디바이스를 떼기 전에 부른다. */
         void releaseStandInTextures();
@@ -157,7 +157,7 @@ namespace sw
          */
         void ensureStandInTextures();
         /**
-         * @brief 붙은 장치가 지원하는 첫 형식 묶음의 파일 접미사입니다(`TextureFormatFamily`, `bindDevice` 가 정한다). BC(데스크톱)는 빈 글이고 임포트한 DDS 를 그대로 읽습니다. 어느 스레드에서든 부릅니다.
+         * @brief 붙은 장치가 지원하는 첫 형식 묶음의 파일 접미사입니다(`TextureFormatFamily`, `linkDevice` 가 정한다). BC(데스크톱)는 빈 글이고 임포트한 DDS 를 그대로 읽습니다. 어느 스레드에서든 부릅니다.
          */
         string getFormatVariantSuffix() const;
         /**

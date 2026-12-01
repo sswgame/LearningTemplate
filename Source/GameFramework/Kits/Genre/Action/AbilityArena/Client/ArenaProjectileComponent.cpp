@@ -23,7 +23,7 @@ namespace sw
 
     void ArenaProjectileComponent::bind( GameObjectHandle gameMode, uint32 projectileID, const float3& position )
     {
-        bindGameMode( gameMode );
+        linkGameMode( gameMode );
         _projectileID = projectileID;
         _bFinished    = SW_FALSE;
         placeMesh( position );

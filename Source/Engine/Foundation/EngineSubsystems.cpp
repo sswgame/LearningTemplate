@@ -25,21 +25,21 @@ namespace sw
 
     namespace engine
     {
-        EngineSubsystemBindResult bindEngineSubsystems( const ISubsystemLocator& subsystems )
+        EngineSubsystemLinkResult linkEngineSubsystems( const ISubsystemLocator& subsystems )
         {
-            const EngineSubsystemBindResult result = EngineRegistrationList::getGlobal().bindSubsystemSlots( subsystems );
-            if ( result._kind == EngineSubsystemBindKind::AlreadyBound )
+            const EngineSubsystemLinkResult result = EngineRegistrationList::getGlobal().linkSubsystemSlots( subsystems );
+            if ( result._kind == EngineSubsystemLinkKind::AlreadyLinked )
                 return result; // 앞 엔진의 범위 · 플래그를 그대로 둔다
             s_pSubsystems = &subsystems;
-            s_bServicesBound.store( result.isBound(), std::memory_order_release );
+            s_bServicesBound.store( result.isLinked(), std::memory_order_release );
             return result;
         }
 
-        void unbindEngineSubsystems( const ISubsystemLocator& subsystems )
+        void unlinkEngineSubsystems( const ISubsystemLocator& subsystems )
         {
             if ( s_pSubsystems != &subsystems )
                 return; // 묶지 못한 엔진의 종료가 앞 엔진의 칸을 비우지 않는다
-            EngineRegistrationList::getGlobal().unbindSubsystemSlots( subsystems );
+            EngineRegistrationList::getGlobal().unlinkSubsystemSlots( subsystems );
             s_pSubsystems = nullptr;
             s_bServicesBound.store( false, std::memory_order_release );
         }
@@ -84,9 +84,9 @@ namespace sw
             }
         }
 
-        void bindModuleSubsystems( SubsystemCollection& outScope, bool bGameModuleOnly, bool bSkipAlreadyBound )
+        void linkModuleSubsystems( SubsystemCollection& outScope, bool bGameModuleOnly, bool bSkipAlreadyBound )
         {
-            EngineRegistrationList::getGlobal().bindModuleSubsystems( outScope, bGameModuleOnly, bSkipAlreadyBound );
+            EngineRegistrationList::getGlobal().linkModuleSubsystems( outScope, bGameModuleOnly, bSkipAlreadyBound );
         }
     } // namespace engine
 } // namespace sw

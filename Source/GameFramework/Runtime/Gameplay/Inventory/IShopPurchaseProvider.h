@@ -114,11 +114,11 @@ namespace sw
 
         /**
          * @brief 이 공급자를 쓰는 화면을 겁니다. 공급자가 먼저 사라지면 @p onReleased 가 불린다. 화면은 하나 — 다시 걸면 앞 화면의 묶기를 갈아 끼운다.
-         * @details 공급자를 소유한 쪽(게임 인스턴스의 서비스)은 화면 시스템보다 먼저 내려갈 수 있다(인스턴스 재시작 · 레벨 이동). 화면은 닫힐 때 `unbindScreen` 을 부른다.
+         * @details 공급자를 소유한 쪽(게임 인스턴스의 서비스)은 화면 시스템보다 먼저 내려갈 수 있다(인스턴스 재시작 · 레벨 이동). 화면은 닫힐 때 `unregisterScreen` 을 부른다.
          */
-        void bindScreen( Delegate<void()> onReleased ) { _onReleased = std::move( onReleased ); }
+        void registerScreen( Delegate<void()> onReleased ) { _onReleased = std::move( onReleased ); }
         /** @brief 화면 묶기를 풉니다(화면이 먼저 닫힐 때). */
-        void unbindScreen() { _onReleased = Delegate<void()>{}; }
+        void unregisterScreen() { _onReleased = Delegate<void()>{}; }
 
     private:
         Delegate<void()> _onReleased{}; ///< 묶인 화면에 공급자가 사라짐을 알린다

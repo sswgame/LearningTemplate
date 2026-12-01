@@ -25,7 +25,7 @@ namespace sw
     /**
      * @class CityGameModeComponent
      * @brief 도시 한 판입니다. 같은 오브젝트의 맨 앞 `GameStateComponent` 를 열고 플레이어 지갑(조종자의 `WalletComponent`)에 새 판이면 시작 돈을 넣고, 첫 틱에 기념 건물(막힌 땅)과 도로(막히지 않은 땅)를 놓습니다.
-     * @details 도시는 공유 땅을 빌린다(`CitySimulation::bindLand`, 원점 (0, 0)) — 같은 땅을 다른 디렉터가 빌리면 도시가 지은 칸에 그쪽은 짓지 못하고 유닛은 돌아간다.
+     * @details 도시는 공유 땅을 빌린다(`CitySimulation::claimLand`, 원점 (0, 0)) — 같은 땅을 다른 디렉터가 빌리면 도시가 지은 칸에 그쪽은 짓지 못하고 유닛은 돌아간다.
      *          공유 시계의 날 넘김이 도시의 달 결산이다(`settleMonth`). 빨리 감기 명령(`submitFastForward`)을 받은 동안, 또는 자동 플레이면 시계와 도시가 `_fastTimeScale` 배로 흐른다.
      *          시계를 미는 것은 이 디렉터 하나다. 상태는 도시 하나(구간 'CITY')와 배치를 마쳤는지이고, 돈 · 시계 · 땅은 공유 상태에 있다.
      */

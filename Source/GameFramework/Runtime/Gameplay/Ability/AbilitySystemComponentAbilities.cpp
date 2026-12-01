@@ -34,7 +34,7 @@ namespace sw
 
         Ability*                pRaw   = pSpec->_pAbility.get();
         const AbilitySpecHandle handle = pSpec->_handle;
-        pRaw->bindToAbilitySystem( this, handle, level );
+        pRaw->linkToAbilitySystem( this, handle, level );
         _abilitySpecs.add( std::move( pSpec ) );
 
         const ScopedListLock lock{ *this };

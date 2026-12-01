@@ -77,7 +77,7 @@ namespace sw
         ShaderCompileResult _result;
     };
 
-    /** @brief 이전 성공 판이 없는 컴파일 실패에 사람이 고른 일입니다(`ShaderCacheSubsystem::bindCompileRetryDialog`). */
+    /** @brief 이전 성공 판이 없는 컴파일 실패에 사람이 고른 일입니다(`ShaderCacheSubsystem::registerCompileRetryDialog`). */
     enum class ShaderCompileRetryAction : uint8
     {
         Retry, ///< 소스를 다시 읽어 같은 요청을 다시 컴파일한다
@@ -203,7 +203,7 @@ namespace sw
          * @details 개발 도구가 사람이 지켜보는 에디터 실행에서만 건다. 무인 실행 · 테스트는 걸지 않아 실패를 그대로 받는다. 마지막 성공 판이 있는 실패(핫 리로드 · 편집하다 깨진 소스)는
          *          묻지 않고 그 판으로 그린다. 창은 한 번에 하나만 뜬다. 언리얼 `r.ShaderDevelopmentMode` 의 글로벌 셰이더 컴파일 오류 "Retry" 창 자리다.
          */
-        [[nodiscard]] ShaderCompileRetrySubscription bindCompileRetryDialog( ShaderCompileRetryDialog* pfnDialog ) { return _compileRetryDialog.bind( pfnDialog ); }
+        [[nodiscard]] ShaderCompileRetrySubscription registerCompileRetryDialog( ShaderCompileRetryDialog* pfnDialog ) { return _compileRetryDialog.bind( pfnDialog ); }
 
     private:
         friend class ShaderLoadOperation;
@@ -248,7 +248,7 @@ namespace sw
         DevCounter                                                       _memoryHitCount;                    ///< `getMemoryHitCount` — 로드 워커가 함께 센다
         DevCounter                                                       _providerLoadCount;                 ///< `getProviderLoadCount` — 로드 워커가 함께 센다
         BusyTimeAccumulator                                              _compileBusy;                       ///< `getCompileBusyTimeAccumulator` — 로드 워커 · PSO 워커가 함께 센다
-        ObserverSlot<ShaderCompileRetryDialog>                           _compileRetryDialog;                ///< `bindCompileRetryDialog` 의 칸. 로드 워커가 잠금 없이 읽는다
+        ObserverSlot<ShaderCompileRetryDialog>                           _compileRetryDialog;                ///< `registerCompileRetryDialog` 의 칸. 로드 워커가 잠금 없이 읽는다
         mutex                                                            _mutexRetryDialog;                  ///< 창을 한 번에 하나만 띄운다(데우기 워커 여럿이 함께 질 수 있다)
         vector<string> _listSkippedRetryKey                              SW_GUARDED_BY( _mutexRetryDialog ); ///< 건너뛴 요청의 캐시 키 — 데우기 뒤 PSO 생성이 같은 요청을 다시 내도 또 묻지 않는다
         unique_ptr<LoadThread>                                           _pLoadThread;                       ///< `runOnLoadThread` 의 스레드 — 처음 쓸 때 띄우고 `shutdown` 이 합류한다

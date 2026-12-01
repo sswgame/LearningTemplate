@@ -7287,7 +7287,8 @@
       "zoomed",
       "zstd",
       "zw",
-      "zz"
+      "zz",
+      "associate"
     ],
     "b": [
       "aggro",
@@ -8597,7 +8598,22 @@
     "BindListener": "registerListener — 관찰자 · 콜백을 거는 것은 register, 거두는 것은 unregister. bind 는 GPU 자원 · 입력 키 묶기만",
     "BindHook": "registerHook — 관찰자 · 콜백을 거는 것은 register, 거두는 것은 unregister. bind 는 GPU 자원 · 입력 키 묶기만",
     "UnbindCallback": "unregisterCallback — register 로 건 것은 unregister 로 거둔다(unbind · remove · detach 와 섞지 않는다)",
-    "RemoveHandler": "unregisterHandler — register 로 건 것은 unregister 로 거둔다(remove 는 add 로 넣은 소유 컨테이너만)"
+    "RemoveHandler": "unregisterHandler — register 로 건 것은 unregister 로 거둔다(remove 는 add 로 넣은 소유 컨테이너만)",
+    "BindSubsystem": "linkSubsystem · registerSubsystem — 서브시스템 칸 · 범위를 잇는 일은 link, 조회 범위에 거는 일은 register. bind 는 GPU 자원 · 입력 키 · UI 데이터 바인딩 · SQLite 만",
+    "BindSubsystems": "linkSubsystems — 서브시스템 칸 · 범위를 잇는 일은 link/unlink. bind 는 GPU 자원 · 입력 키 · UI 데이터 바인딩 · SQLite 만",
+    "BindService": "registerService · linkService — 조회 범위에 거는 일은 register, 서비스 포인터를 드는 일은 link. bind 는 GPU 자원 · 입력 키 · UI 데이터 바인딩 · SQLite 만",
+    "BindThread": "attachThread — 스레드 역할의 소유자를 정하는 일은 attach/detach(언리얼 AttachToThread)",
+    "BindCatalog": "linkCatalog — 빌린 카탈로그 포인터를 드는 일은 link, 다시 읽힌 판은 relink",
+    "BindGameMode": "linkGameMode — 게임 모드 핸들을 드는 일은 link",
+    "BindStore": "linkStore — 맡길 저장소 포인터를 드는 일은 link",
+    "BindRig": "linkRig — 리그를 스켈레톤 · 유닛에 잇는 일은 link(리그 노드 내부의 bind 단계는 RigNode::bind)",
+    "BindUnit": "linkUnit — 리그 유닛을 잇는 일은 link",
+    "BindLand": "claimLand — 공유 땅의 칸을 얻는 일은 claim(LandBinding::claimRect)",
+    "BindSpawned": "registerSpawned — 넷 표에 스폰한 오브젝트를 올리는 일은 register",
+    "BindOwner": "registerOwner — 칸 표에 주인을 적는 일은 register/unregister",
+    "BindProfiler": "linkProfiler — 프로파일러 포인터를 드는 일은 link",
+    "BindHost": "linkHost — 호스트 묶음을 드는 일은 link",
+    "BindDevice": "linkDevice — 캐시 · 큐가 쓸 디바이스 포인터를 드는 일은 link(파이프라인 슬롯에 GPU 자원을 거는 bind 와 다르다)"
   },
   "_suffixRules": {
     "Subsystem": {
@@ -8934,7 +8950,22 @@
         "BindListener",
         "BindHook",
         "UnbindCallback",
-        "RemoveHandler"
+        "RemoveHandler",
+        "BindSubsystem",
+        "BindSubsystems",
+        "BindService",
+        "BindThread",
+        "BindCatalog",
+        "BindGameMode",
+        "BindStore",
+        "BindRig",
+        "BindUnit",
+        "BindLand",
+        "BindSpawned",
+        "BindOwner",
+        "BindProfiler",
+        "BindHost",
+        "BindDevice"
       ]
     },
     "설정 파일 뿌리 · 배포 구성": {

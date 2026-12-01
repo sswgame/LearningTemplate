@@ -119,7 +119,7 @@ namespace sw::editor
     EditorPreviewPanel::~EditorPreviewPanel()
     {
         applyWindowFocus( false );
-        _pSelection->unbindPreviewScope();
+        _pSelection->unlinkPreviewScope();
         _viewport.shutdown();
     }
 
@@ -132,7 +132,7 @@ namespace sw::editor
     {
         applyWindowFocus( false );
         resetDocumentHistory(); // 창 스택의 명령은 이 씬의 키를 가리킨다 — 씬과 함께 버린다(되돌리기 어려운 결정 4)
-        _pSelection->unbindPreviewScope();
+        _pSelection->unlinkPreviewScope();
         _moduleUnloadingSubscription.reset();
         _pModuleState.reset();
         _viewport.shutdown();
@@ -225,7 +225,7 @@ namespace sw::editor
         Scene* pScene = _viewport.getScene();
         if ( pScene == nullptr )
             return;
-        _pSelection->bindPreviewScope( *pScene, getDocumentCommandStack() );
+        _pSelection->linkPreviewScope( *pScene, getDocumentCommandStack() );
         _moduleUnloadingSubscription = editor::getSubsystem<TypeRegistry>().subscribeModuleUnloading( SW_DELEGATE_METHOD( TypeRegistry::ModuleUnloadingDelegate, &EditorPreviewPanel::onModuleUnloading, this ) );
         populatePreviewScene( *pScene );
         framePreviewSubject(); // 처음 카메라 = 맞춤(F) — 창마다 따로 두던 frameSphere 를 한 곳으로

@@ -287,7 +287,7 @@ SW_TEST_CASE( WesternOutlawTest, RebindingTheCatalogAppliesTheNewNumbers )
     text.replace( text.find( oldBounty ), oldBounty.size(), R"(bounty="40")" );
     WesternCatalog reloaded;
     SW_REQUIRE_TRUE( reloaded.loadFromDetachedText( text, "WesternOutlawTestReloaded" ) );
-    rig._outlaw.rebindCatalog( reloaded, rig._items );
+    rig._outlaw.relinkCatalog( reloaded, rig._items );
     Archive reader( written.getData(), written.getSize() );
     SW_REQUIRE_TRUE( rig._outlaw.readState( reader ) );
     SW_EXPECT_EQUAL( 25, rig._outlaw.getBounty() );

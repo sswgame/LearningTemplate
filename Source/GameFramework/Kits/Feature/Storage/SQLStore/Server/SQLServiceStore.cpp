@@ -287,7 +287,7 @@ namespace sw
                     : _job{ std::move( job ) }
                     , _pStats{ &inoutStats }
                 {
-                    _job->bindLogContext( LogContext::getCurrent() );
+                    _job->setLogContext( LogContext::getCurrent() );
                 }
 
                 void run( ISQLConnection& connection ) override

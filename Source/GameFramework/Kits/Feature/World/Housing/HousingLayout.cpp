@@ -92,7 +92,7 @@ namespace sw
         ++_revision;
     }
 
-    bool HousingLayout::bindLand( LandRegistry& land, const int2& origin )
+    bool HousingLayout::claimLand( LandRegistry& land, const int2& origin )
     {
         releaseLand();
         LandBinding                             binding;

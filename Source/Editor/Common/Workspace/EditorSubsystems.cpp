@@ -109,12 +109,12 @@ namespace sw::editor
         }
     } // namespace
 
-    void bindEditorSubsystems( const ISubsystemLocator& hostServices )
+    void linkEditorSubsystems( const ISubsystemLocator& hostServices )
     {
         s_pHostSubsystems = &hostServices;
     }
 
-    void unbindEditorSubsystems()
+    void unlinkEditorSubsystems()
     {
         s_pHostSubsystems = nullptr;
     }

@@ -41,7 +41,7 @@ namespace sw
     {
         setViewModel( nullptr );
         if ( _pProvider != nullptr )
-            _pProvider->unbindScreen();
+            _pProvider->unregisterScreen();
     }
 
     void ShopScreen::onProviderReleased()
@@ -58,7 +58,7 @@ namespace sw
             return kInvalidUIScreenHandle;
         ShopScreen& screen = static_cast<ShopScreen&>( *pScreen );
         screen._pProvider  = &provider;
-        provider.bindScreen( SW_DELEGATE_LAMBDA( Delegate<void()>, [pScreen = &screen]()
+        provider.registerScreen( SW_DELEGATE_LAMBDA( Delegate<void()>, [pScreen = &screen]()
         { pScreen->onProviderReleased(); } ) );
         screen.rebuild();
         return handle;

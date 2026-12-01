@@ -102,14 +102,14 @@ namespace sw
     {
         SW_ASSERT( dependencies._pStore != nullptr );
         _dependencies = dependencies;
-        _store.bindStore( dependencies._pStore );
+        _store.linkStore( dependencies._pStore );
         _reloadJob.setPeriod( LiveOpsBus::kReloadPeriod );        // 첫 틱에 한 번 읽는다
         _lastOpenHash = computeOpenHash( UnixMilliseconds{ 0 } ); // 빈 상태는 알리지 않는다
     }
 
     void LiveOpsLogic::shutdown()
     {
-        _store.bindStore( nullptr ); // 남은 일은 조립이 저장소 드레인으로 거둔다(예전과 같이 여기서 기다리지 않는다)
+        _store.linkStore( nullptr ); // 남은 일은 조립이 저장소 드레인으로 거둔다(예전과 같이 여기서 기다리지 않는다)
         _dependencies._pBus = nullptr;
     }
 

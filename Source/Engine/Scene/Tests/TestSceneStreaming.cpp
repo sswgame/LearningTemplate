@@ -208,10 +208,10 @@ namespace
     {
     public:
         explicit ScopedContentFileSource( const IContentFileSource& source )
-            : _pPrevious{ IContentFileSource::bindCurrent( &source ) }
+            : _pPrevious{ IContentFileSource::exchangeCurrent( &source ) }
         {
         }
-        ~ScopedContentFileSource() { (void)IContentFileSource::bindCurrent( _pPrevious ); }
+        ~ScopedContentFileSource() { (void)IContentFileSource::exchangeCurrent( _pPrevious ); }
         ScopedContentFileSource( const ScopedContentFileSource& )            = delete;
         ScopedContentFileSource& operator=( const ScopedContentFileSource& ) = delete;
 

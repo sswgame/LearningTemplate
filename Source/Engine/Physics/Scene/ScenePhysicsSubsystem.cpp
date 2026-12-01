@@ -107,7 +107,7 @@ namespace sw
 
             /** @brief @p owner 의 바디 칸에 그 강체 칸 번호를 적습니다(바디가 없으면 아무것도 하지 않는다). */
             template <typename TOwner>
-            static void bindOwner( vector<uint32>& listPoseSlot, const TOwner& owner )
+            static void registerOwner( vector<uint32>& listPoseSlot, const TOwner& owner )
             {
                 const PhysicsBodyHandle body = owner.getBodyHandle();
                 if ( body.isValid() == false )
@@ -120,7 +120,7 @@ namespace sw
 
             /** @brief @p owner 가 자기 바디 칸의 주인이면 지웁니다. */
             template <typename TOwner>
-            static void unbindOwner( vector<uint32>& listPoseSlot, const TOwner& owner )
+            static void unregisterOwner( vector<uint32>& listPoseSlot, const TOwner& owner )
             {
                 const uint32 index = owner.getBodyHandle().getSlot().index();
                 if ( index < listPoseSlot.size() && listPoseSlot[index] == owner.getPoseSlot() )
@@ -654,24 +654,24 @@ namespace sw
         _pFloor->_moves.untrack( pComponent->getTransformSlot(), pComponent );
     }
 
-    void ScenePhysicsSubsystem::bindBodyOwner( RigidBodyComponent& owner )
+    void ScenePhysicsSubsystem::registerBodyOwner( RigidBodyComponent& owner )
     {
-        ScenePhysicsInternal::bindOwner( _listBodyPoseSlot3D, owner );
+        ScenePhysicsInternal::registerOwner( _listBodyPoseSlot3D, owner );
     }
 
-    void ScenePhysicsSubsystem::bindBodyOwner( RigidBody2DComponent& owner )
+    void ScenePhysicsSubsystem::registerBodyOwner( RigidBody2DComponent& owner )
     {
-        ScenePhysicsInternal::bindOwner( _listBodyPoseSlot2D, owner );
+        ScenePhysicsInternal::registerOwner( _listBodyPoseSlot2D, owner );
     }
 
-    void ScenePhysicsSubsystem::unbindBodyOwner( const RigidBodyComponent& owner )
+    void ScenePhysicsSubsystem::unregisterBodyOwner( const RigidBodyComponent& owner )
     {
-        ScenePhysicsInternal::unbindOwner( _listBodyPoseSlot3D, owner );
+        ScenePhysicsInternal::unregisterOwner( _listBodyPoseSlot3D, owner );
     }
 
-    void ScenePhysicsSubsystem::unbindBodyOwner( const RigidBody2DComponent& owner )
+    void ScenePhysicsSubsystem::unregisterBodyOwner( const RigidBody2DComponent& owner )
     {
-        ScenePhysicsInternal::unbindOwner( _listBodyPoseSlot2D, owner );
+        ScenePhysicsInternal::unregisterOwner( _listBodyPoseSlot2D, owner );
     }
 
     template <typename TDimension>

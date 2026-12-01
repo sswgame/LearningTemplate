@@ -151,7 +151,7 @@ namespace sw
         const GPUPixelInspectorSubsystem* _pPixelInspector{ nullptr };
         /**
          * @brief 뷰 그래프의 트랜지언트 앨리어싱 계획입니다(레벨 수명이 겹치지 않고 서술이 같은 첨부가 텍스처 하나를 나눈다 — `RenderGraphAliasPlan::make`).
-         * @details 콜백을 묶을 때(`FrameRecorder::bindPassCallbacks`) 세우고 세대를 올린다. 뷰 풀은 세대가 다르면 다시 만든다(`FrameViewResources::updateViewTransients`).
+         * @details 콜백을 묶을 때(`FrameRecorder::registerPassCallbacks`) 세우고 세대를 올린다. 뷰 풀은 세대가 다르면 다시 만든다(`FrameViewResources::updateViewTransients`).
          *          파이프라인을 다시 읽으면 비우고 세대를 올린다 — 새 파이프라인의 첫 프레임은 앨리어싱 없이 만든다.
          */
         RenderGraphAliasPlan _transientAliasPlan{};

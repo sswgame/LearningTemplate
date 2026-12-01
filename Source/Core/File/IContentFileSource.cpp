@@ -163,7 +163,7 @@ namespace sw
 #endif
     }
 
-    const IContentFileSource* IContentFileSource::bindCurrent( const IContentFileSource* pSource )
+    const IContentFileSource* IContentFileSource::exchangeCurrent( const IContentFileSource* pSource )
     {
         const IContentFileSource* const pPrevious = s_pContentFileSource;
         s_pContentFileSource                      = pSource;

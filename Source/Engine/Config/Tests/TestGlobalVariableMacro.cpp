@@ -117,7 +117,7 @@ namespace
 
 /**
  * @brief [GlobalVariableMacroTest] 엔진의 enum 전역 변수는 리플렉션 열거자 이름을 받는다
- * @details 기동이 리플렉션 enum 표를 파서로 건다(`engine::bindGlobalVariableEnumNames`). 걸리지 않으면 `-gv_rhiBackend=Vulkan` ·
+ * @details 기동이 리플렉션 enum 표를 파서로 건다(`engine::registerGlobalVariableEnumNames`). 걸리지 않으면 `-gv_rhiBackend=Vulkan` ·
  *          콘솔의 `gv_rhiBackend Vulkan` 이 숫자만 받아 거절된다. 같은 enum 형식(`RHIBackend`)의 케이스 전용 변수로 본다.
  */
 SW_TEST_CASE( GlobalVariableMacroTest, EngineEnumVariableTakesEnumeratorNames )

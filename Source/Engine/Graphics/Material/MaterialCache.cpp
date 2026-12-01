@@ -56,7 +56,7 @@ namespace sw
 
         EntryTable                   _entryTable;
         vector<string>               _listPendingKey;          ///< `requestInitialize` 가 등록한, GPU 자원을 초기화할 경로(`_mutex` 아래)
-        atomic<IRHIDevice*>          _pBoundDevice{ nullptr }; ///< 엔진이 붙인 디바이스(`bindDevice`) — 다시 로드가 쓴다
+        atomic<IRHIDevice*>          _pBoundDevice{ nullptr }; ///< 엔진이 붙인 디바이스(`linkDevice`) — 다시 로드가 쓴다
         unordered_set<string>        _uniquePSOWarmKey;        ///< 고정(`pinAsset`)이 넣은, 초기화를 기다리는 PSO 미리 만들기 경로(`_mutex` 아래)
         vector<MaterialPSOWarmEntry> _listPSOWarmEntry;        ///< 초기화를 마쳐 렌더 스레드가 꺼내 갈 PSO 미리 만들기 값(`_mutex` 아래)
         atomic<uint32>               _pendingCount;            ///< `_listPendingKey` 의 크기. 0 이면 `initializePending` 이 잠그지 않는다(매 프레임 불린다)
@@ -476,7 +476,7 @@ namespace sw
     SW_BUILT_IN_ASSET_CACHE( MaterialCache, MaterialCache );
     SW_ASSET_TYPE( Material, Material::kAssetType );
 
-    void MaterialCache::bindDevice( IRHIDevice* pDevice )
+    void MaterialCache::linkDevice( IRHIDevice* pDevice )
     {
         _impl->_pBoundDevice.store( pDevice, std::memory_order_release );
     }

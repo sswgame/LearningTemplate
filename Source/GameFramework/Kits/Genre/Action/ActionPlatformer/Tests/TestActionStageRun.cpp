@@ -300,7 +300,7 @@ SW_TEST_CASE( ActionStageRunTest, StateRoundTripKeepsTheRun )
     SW_EXPECT_FALSE( noCatalog.readState( withoutCatalog ) );
 
     sw::ActionStageRun restored;
-    restored.bindCatalog( catalog );
+    restored.linkCatalog( catalog );
     sw::Archive reading( written.getData(), written.getSize() );
     SW_REQUIRE_TRUE( restored.readState( reading ) );
     SW_EXPECT_TRUE( restored.getState() == sw::ActionStageState::Playing );
@@ -314,7 +314,7 @@ SW_TEST_CASE( ActionStageRunTest, StateRoundTripKeepsTheRun )
     SW_EXPECT_FALSE( restored.isSecretFound( kSecret2 ) );
 
     sw::ActionStageRun truncatedTarget;
-    truncatedTarget.bindCatalog( catalog );
+    truncatedTarget.linkCatalog( catalog );
     sw::Archive truncated( written.getData(), written.getSize() - 1 );
     SW_EXPECT_FALSE( truncatedTarget.readState( truncated ) );
     SW_EXPECT_TRUE( truncatedTarget.getState() == sw::ActionStageState::NotStarted );
@@ -342,7 +342,7 @@ SW_TEST_CASE( ActionStageRunTest, ReadRejectsARunningStateWithoutStage )
         sw::Archive written;
         ActionStageRunTestUtil::writeRunBytes( written, sw::hashed_string{}, pair._state, pair._result, -1, {}, {} );
         sw::ActionStageRun target;
-        target.bindCatalog( catalog );
+        target.linkCatalog( catalog );
         sw::Archive reading( written.getData(), written.getSize() );
         SW_EXPECT_FALSE( target.readState( reading ) );
         SW_EXPECT_TRUE( target.getState() == sw::ActionStageState::NotStarted );
@@ -351,7 +351,7 @@ SW_TEST_CASE( ActionStageRunTest, ReadRejectsARunningStateWithoutStage )
     sw::Archive written;
     ActionStageRunTestUtil::writeRunBytes( written, sw::hashed_string{}, sw::ActionStageState::NotStarted, sw::MatchResult::Ongoing, -1, {}, {} );
     sw::ActionStageRun target;
-    target.bindCatalog( catalog );
+    target.linkCatalog( catalog );
     sw::Archive reading( written.getData(), written.getSize() );
     SW_EXPECT_TRUE( target.readState( reading ) );
 }
@@ -379,7 +379,7 @@ SW_TEST_CASE( ActionStageRunTest, ReadRejectsInconsistentBytes )
     sw::Archive consistent;
     ActionStageRunTestUtil::writeRunBytes( consistent, kStage1, sw::ActionStageState::Playing, sw::MatchResult::Ongoing, -1, { kSecret1 }, { kSecret2 } );
     sw::ActionStageRun consistentTarget;
-    consistentTarget.bindCatalog( catalog );
+    consistentTarget.linkCatalog( catalog );
     sw::Archive consistentReading( consistent.getData(), consistent.getSize() );
     SW_EXPECT_TRUE( consistentTarget.readState( consistentReading ) );
 
@@ -425,7 +425,7 @@ SW_TEST_CASE( ActionStageRunTest, ReadRejectsResultThatDisagreesWithState )
         sw::Archive written;
         ActionStageRunTestUtil::writeRunBytes( written, kStage1, state, result, -1, {}, {} );
         sw::ActionStageRun target;
-        target.bindCatalog( catalog );
+        target.linkCatalog( catalog );
         sw::Archive reading( written.getData(), written.getSize() );
         return target.readState( reading );
     };

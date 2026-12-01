@@ -85,7 +85,7 @@ namespace sw
          * @return 같은 타입(const 든 아니든)이 게임 범위나 그 위(엔진)에 이미 있으면 알리고 false 입니다 — 기능 둘이 같은 서비스를 걸어 뒤의 것이 앞의 것을 소리 없이 가리지 않게.
          */
         template <class T>
-        [[nodiscard]] bool bindService( T* pService )
+        [[nodiscard]] bool registerService( T* pService )
         {
             using TPlain = std::remove_const_t<T>;
             if ( pService == nullptr || findSubsystemFrom<const TPlain>( &_gameScope ) != nullptr || _gameScope.bind( pService ) == false )
@@ -119,7 +119,7 @@ namespace sw
                 reportCatalogFailure( TCatalog::kDataKind, path );
                 return false;
             }
-            if ( bindService( pCatalog ) == false ) // const 칸이다 — 찾는 쪽은 `game::findSubsystem<const TCatalog>()`
+            if ( registerService( pCatalog ) == false ) // const 칸이다 — 찾는 쪽은 `game::findSubsystem<const TCatalog>()`
                 return false;
             const SharedAssetRef<TCatalog>* const pFollowed = pRef.get();
             _listHeldObject.push_back( pFollowed->snapshot() );
@@ -130,7 +130,7 @@ namespace sw
                     return;
                 _listHeldObject.push_back( pFollowed->snapshot() ); // 앞 판도 끌 때까지 쥔다 — 칸에서 찾은 날 포인터를 든 쪽이 끊기지 않게
                 _gameScope.unbind<const TCatalog>();
-                (void)_gameScope.bind( pLatest ); // 방금 푼 칸이라 겹치지 않는다 — 끌 때의 풀기(위 `bindService` 의 되돌릴 일)는 타입으로 푼다
+                (void)_gameScope.bind( pLatest ); // 방금 푼 칸이라 겹치지 않는다 — 끌 때의 풀기(위 `registerService` 의 되돌릴 일)는 타입으로 푼다
             } ) );
             _listHeldObject.push_back( std::move( pRef ) ); // 풀기(되돌릴 일)는 위에 이미 적혔다 — 놓기는 `deactivate` 끝이다
             _listLoadedCatalog.push_back( hashed_string( TCatalog::kDataKind ) );
@@ -143,13 +143,13 @@ namespace sw
         /**
          * @brief 서비스 @p T 를 기본 생성해 이 범위가 쥐고 게임 범위에 겁니다(`game::findSubsystem<T>()`). 끌 때 풀고 지운다.
          * @details 게임 코드가 멤버로 쥐던 레지스트리(어빌리티 클래스 등)를 기능 수명으로 옮기는 자리다 — 언리얼 Game Feature 액션 `AddComponents` 가 켤 때 만들고 끌 때 지우는 것과 같다.
-         * @return 같은 타입이 이미 걸려 있으면 알리고 false 입니다(`bindService`).
+         * @return 같은 타입이 이미 걸려 있으면 알리고 false 입니다(`registerService`).
          */
         template <class T>
         [[nodiscard]] bool emplaceService()
         {
             shared_ptr<T> pService = make_shared<T>();
-            if ( bindService( pService.get() ) == false )
+            if ( registerService( pService.get() ) == false )
                 return false;
             _listHeldObject.push_back( std::move( pService ) ); // 풀기는 위에 적혔다 — 지우기는 `deactivate` 끝이다
             return true;

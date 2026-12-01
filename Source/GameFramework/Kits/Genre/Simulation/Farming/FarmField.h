@@ -114,7 +114,7 @@ namespace sw
          * @brief 공유 땅을 빌립니다. 밭은 위치가 정해진 땅이라 밭 전체(막힘 아님)를 한 번에 얻으며, 밭 타일 (0, 0) 이 땅 셀 @p origin 에 해당합니다.
          * @return 땅의 그 위치에 남의 셀이 있으면 false 이며 땅을 묶지 않는다(밭은 단독으로 동작한다). `initialize` 뒤에 호출해야 한다.
          */
-        [[nodiscard]] bool bindLand( LandRegistry& land, const int2& origin );
+        [[nodiscard]] bool claimLand( LandRegistry& land, const int2& origin );
 
         FarmActionResult till( int32 x, int32 y );
         FarmActionResult water( int32 x, int32 y );

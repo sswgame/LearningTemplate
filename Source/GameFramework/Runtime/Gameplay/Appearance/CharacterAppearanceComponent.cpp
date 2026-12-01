@@ -747,7 +747,7 @@ namespace sw
 
     void CharacterAppearanceComponent::removeParts( bool bPool )
     {
-        unbindRigUnits();
+        unlinkRigUnits();
         GameObjectManager* pManager = findManager();
         if ( pManager != nullptr )
         {
@@ -1090,8 +1090,8 @@ namespace sw
             _dynamicsBodyMesh       = string( pBody->getMeshID() );
             _listDynamicsProportion = _bodyProportion.getEntries();
         }
-        bindSocketParts( *pManager );
-        bindRigUnits( *pManager );
+        attachSocketParts( *pManager );
+        linkRigUnits( *pManager );
         applyMaterialValues( *pManager, *pBody );
         applyVisibility( *pManager );
         rebuildSurfaceState( _surfaceRegionCount ); // 영역 수는 피팅 표를 읽은 뒤 `applyMeshAssembly` 가 맞춘다
@@ -1257,7 +1257,7 @@ namespace sw
         {
             PoseModifierComponent* pRig = pObject->addComponent<PoseModifierComponent>();
             pRig->setRigPath( part._rig.view() );
-            pRig->bindUnit( hashed_string( kBodyRigUnit ), manager.resolveComponent( bodyHandle ) );
+            pRig->linkUnit( hashed_string( kBodyRigUnit ), manager.resolveComponent( bodyHandle ) );
             // 소켓을 적었으면 부품을 몸 바인드 포즈의 그 소켓 자리에 둔다 — 리그가 돌지 않는 곳(플레이 없는 미리보기)에서도 제자리에 보인다.
             // 회전은 두지 않는다(리그가 뼈를 그 자리로 끈다).
             float4x4   restInUnit;
@@ -1275,7 +1275,7 @@ namespace sw
 
     GameObject* CharacterAppearanceComponent::spawnRigidPart( GameObjectManager& manager, const ResolvedPart& part, vector<TComponentHandle<MeshSectionComponent>>& outListSection )
     {
-        // 스키닝하지 않는 메시 조각이다(견갑판 · 투구 장식). 몸 뼈 대신 소켓 하나를 따르므로 소켓 부품과 같은 길로 붙인다(`bindSocketParts`).
+        // 스키닝하지 않는 메시 조각이다(견갑판 · 투구 장식). 몸 뼈 대신 소켓 하나를 따르므로 소켓 부품과 같은 길로 붙인다(`attachSocketParts`).
         GameObject*    pObject = manager.createGameObject( part._partName );
         MeshComponent* pMesh   = pObject != nullptr ? pObject->addComponent<MeshComponent>() : nullptr;
         if ( pMesh == nullptr )
@@ -1437,7 +1437,7 @@ namespace sw
         recordDerivedOrder( manager );
     }
 
-    void CharacterAppearanceComponent::bindSocketParts( GameObjectManager& manager )
+    void CharacterAppearanceComponent::attachSocketParts( GameObjectManager& manager )
     {
         for ( SpawnedPart& spawned : _listSpawnedPart )
         {
@@ -1468,7 +1468,7 @@ namespace sw
         }
     }
 
-    void CharacterAppearanceComponent::bindRigUnits( GameObjectManager& manager )
+    void CharacterAppearanceComponent::linkRigUnits( GameObjectManager& manager )
     {
         PoseModifierComponent* pModifier = getOwner() != nullptr ? getOwner()->getComponent<PoseModifierComponent>() : nullptr;
         if ( pModifier == nullptr )
@@ -1485,26 +1485,26 @@ namespace sw
             const shared_ptr<const SocketSet> sockets = _socketCache.findSharedSocketSet( part._socketSet );
             if ( pObject == nullptr || sockets == nullptr )
                 continue; // 소켓 에셋을 읽지 못한 것은 소켓 테이블을 다시 만들 때 이미 알렸다
-            pModifier->bindRigidUnit( part._owner, pObject, sockets );
+            pModifier->linkRigidUnit( part._owner, pObject, sockets );
             uniqueSetBound.insert( part._owner );
             listBound.push_back( part._owner );
         }
         for ( const hashed_string& slot : _listRigUnit )
         {
             if ( ContainerUtil::contains( uniqueSetBound, slot ) == false )
-                pModifier->bindRigidUnit( slot, nullptr, nullptr );
+                pModifier->linkRigidUnit( slot, nullptr, nullptr );
         }
         _listRigUnit = std::move( listBound );
     }
 
-    void CharacterAppearanceComponent::unbindRigUnits()
+    void CharacterAppearanceComponent::unlinkRigUnits()
     {
         PoseModifierComponent* pModifier = getOwner() != nullptr ? getOwner()->getComponent<PoseModifierComponent>() : nullptr;
         if ( pModifier != nullptr )
         {
             for ( const hashed_string& slot : _listRigUnit )
             {
-                pModifier->bindRigidUnit( slot, nullptr, nullptr );
+                pModifier->linkRigidUnit( slot, nullptr, nullptr );
             }
         }
         _listRigUnit.clear();

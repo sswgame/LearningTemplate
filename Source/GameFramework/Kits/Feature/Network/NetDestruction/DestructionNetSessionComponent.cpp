@@ -208,7 +208,7 @@ namespace sw
     {
         if ( _routerSubscription.isActive() == false )
             return;
-        // 플레이 중에 번호를 받은 파괴 오브젝트(서버의 registerSpawned · 클라이언트의 bindSpawned)를 등록한다.
+        // 플레이 중에 번호를 받은 파괴 오브젝트(서버의 registerSpawned · 클라이언트의 registerSpawnedWithID)를 등록한다.
         const uint32 spawnedRevision = _pManager->getSubsystem<NetObjectTableSubsystem>().getSpawnedRevision();
         if ( spawnedRevision != _seenSpawnedRevision )
         {

@@ -69,13 +69,13 @@ namespace
                 : _textures{ textures }
                 , _pPreviousDevice{ textures.getBoundDevice() }
             {
-                _textures.bindDevice( &device );
+                _textures.linkDevice( &device );
             }
             ~ScopedCacheDevice()
             {
                 _textures.removeRenderTargetDeclaration( kTargetPath );
                 _textures.releaseStandInTextures();
-                _textures.bindDevice( _pPreviousDevice );
+                _textures.linkDevice( _pPreviousDevice );
             }
             ScopedCacheDevice( const ScopedCacheDevice& )            = delete;
             ScopedCacheDevice& operator=( const ScopedCacheDevice& ) = delete;

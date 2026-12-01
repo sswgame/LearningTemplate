@@ -206,7 +206,7 @@ namespace sw
                 _pQueue->finish( pRequest, AsyncIOStatus::Succeeded );
                 return;
             }
-            if ( bindToPort( *pRequest->_pFile ) == false )
+            if ( associateWithPort( *pRequest->_pFile ) == false )
             {
                 // 다른 매니저의 포트에 묶인 핸들이다 — 이 스레드에서 동기로 읽는다(결과는 같고 겹치지만 않는다).
                 size_t     readBytes{ 0 };
@@ -275,7 +275,7 @@ namespace sw
          * @brief 파일 핸들을 이 포트에 묶습니다(핸들마다 처음 한 번).
          * @return 이 포트로 완료를 받을 수 있으면 true. 다른 포트에 묶였거나 묶을 수 없는 핸들이면 false 입니다.
          */
-        bool bindToPort( AsyncOpenFile& file ) const
+        bool associateWithPort( AsyncOpenFile& file ) const
         {
             void* pExpected{ nullptr };
             if ( file._pBoundPort.compare_exchange_strong( pExpected, _hPort, std::memory_order_acq_rel ) )

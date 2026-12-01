@@ -198,7 +198,7 @@ namespace sw
          * @brief 공유 땅을 빌립니다. 마을 셀 (0, 0) 이 땅 셀 @p origin 에 해당합니다. 이미 놓인 오브젝트의 셀을 얻고, 그 뒤로는 오브젝트를 놓을 때 얻고 비우면 반납합니다.
          * @return 이미 놓인 셀 하나라도 남의 땅이면 false 이며 땅을 묶지 않는다.
          */
-        [[nodiscard]] bool bindLand( LandRegistry& land, const int2& origin );
+        [[nodiscard]] bool claimLand( LandRegistry& land, const int2& origin );
         /** @brief 셀에 오브젝트를 놓고(빈 id 는 비우기) 서식지를 다시 맞춥니다. 밖이거나 그 셀의 공유 땅이 남의 것이면 false 를 반환하고 상태는 그대로입니다. */
         bool setObject( int32 x, int32 y, const hashed_string& object );
         /** @brief 시계와 날씨로 이번 시의 방문을 굴리고, 찾아온 수를 반환합니다. */

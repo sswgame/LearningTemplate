@@ -205,7 +205,7 @@ namespace sw
         {
             if ( VectorUtil::contains( _before._listServiceType, typeHash ) || VectorUtil::contains( after._listServiceType, typeHash ) == false )
                 continue;
-            SW_LOG_ERROR_ID( "GameFeatureScope.LeakedService", "Game feature scope '%#': a service of type hash %# is still bound in the game scope after leaving - it was bound outside GameFeatureScope::bindService",
+            SW_LOG_ERROR_ID( "GameFeatureScope.LeakedService", "Game feature scope '%#': a service of type hash %# is still bound in the game scope after leaving - it was bound outside GameFeatureScope::registerService",
                              _name.c_str(), typeHash );
             ++leakCount;
         }

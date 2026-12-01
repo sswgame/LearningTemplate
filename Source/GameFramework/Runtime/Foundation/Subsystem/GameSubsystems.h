@@ -2,7 +2,7 @@
  * @file GameSubsystems.h
  * @brief GameFramework 가 제공하고 게임 모듈과 키트가 쓰는 서브시스템 찾기입니다. 게임 범위(`SubsystemCollection`)에서 찾고, 없으면 호스트(엔진) 서브시스템 표를 봅니다.
  * @details 게임 범위는 게임 인스턴스(`GameInstance`)가 소유하고 기동 때 "지금 범위" 로 설정한다. 언리얼에서 게임 인스턴스가 `UGameInstanceSubsystem` 을 소유하는 것에 해당한다.
- *          게임이 쓰는 카탈로그와 설정은 그 범위에 등록한다(`GameInstance::bindScopedSubsystem`). 범위는 인스턴스와 함께 사라지므로 게임 모듈을 언로드할 때
+ *          게임이 쓰는 카탈로그와 설정은 그 범위에 등록한다(`GameInstance::registerScopedSubsystem`). 범위는 인스턴스와 함께 사라지므로 게임 모듈을 언로드할 때
  *          남는 항목이 없다. 테스트는 자기 범위를 만들어 `ScopedGameScope` 로 잠시 "지금 범위" 로 설정한다.
  */
 #pragma once
@@ -16,11 +16,11 @@ namespace sw
     {
         namespace internal
         {
-            /** @brief App 이 넘긴 호스트 서브시스템 범위입니다(`bindGameSubsystems`). 묶이지 않았으면 엔진 범위를 `HostOnly` 칸을 거른 창구로 보이고, 엔진도 없으면 nullptr 입니다. */
+            /** @brief App 이 넘긴 호스트 서브시스템 범위입니다(`linkGameSubsystems`). 묶이지 않았으면 엔진 범위를 `HostOnly` 칸을 거른 창구로 보이고, 엔진도 없으면 nullptr 입니다. */
             SW_GAMESERVICE_API const ISubsystemLocator* findHostSubsystems();
         } // namespace internal
 
-        // bindGameSubsystems · unbindGameSubsystems 는 ModuleAPI/Service/GameSubsystemBinding.h 가 선언한다(진입점 매크로가 ModuleAPI 안에서 부른다).
+        // linkGameSubsystems · unlinkGameSubsystems 는 ModuleAPI/Service/GameSubsystemBinding.h 가 선언한다(진입점 매크로가 ModuleAPI 안에서 부른다).
 
         /** @brief 지금 게임 범위입니다. 게임 인스턴스가 서기 전이나 내려간 뒤에는 nullptr 입니다. */
         SW_GAMESERVICE_API SubsystemCollection* findGameScope();

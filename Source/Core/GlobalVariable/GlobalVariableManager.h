@@ -340,7 +340,7 @@ namespace sw
 
         /**
          * @brief enum 변수의 문자열 값(열거자 이름)을 정수로 바꾸는 파서를 등록합니다. 빈 델리게이트를 주면 해제합니다.
-         * @details Core 는 리플렉션을 모르므로 enum 테이블을 가진 쪽(Engine 의 `engine::bindGlobalVariableEnumNames`)이 등록한다. 등록하기 전에는 enum
+         * @details Core 는 리플렉션을 모르므로 enum 테이블을 가진 쪽(Engine 의 `engine::registerGlobalVariableEnumNames`)이 등록한다. 등록하기 전에는 enum
          *          변수가 숫자만 받는다. 이 매니저의 변수에만 닿고(변수가 `_pEnumTextParser` 로 가리킨다), 기동과 종료 단계에서만 바꾼다.
          */
         void setEnumTextParser( const GlobalVariableEnumTextParser& parser );

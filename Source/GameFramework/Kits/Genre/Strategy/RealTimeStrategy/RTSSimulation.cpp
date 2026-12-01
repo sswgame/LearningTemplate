@@ -265,7 +265,7 @@ namespace sw
         return _grid.isInside( x, y ) && _listTerrainBlocked[static_cast<size_t>( _grid.computeIndex( int2{ x, y } ) )] != SW_FALSE;
     }
 
-    void RTSSimulation::bindLand( LandRegistry& land, const int2& origin )
+    void RTSSimulation::claimLand( LandRegistry& land, const int2& origin )
     {
         _land.bind( land, origin, hashed_string( "RealTimeStrategy" ) );
         repaintGrid();

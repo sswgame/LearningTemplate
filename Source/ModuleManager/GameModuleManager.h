@@ -203,7 +203,7 @@ namespace sw
 
         // 4) 모듈 바인딩
         /** @brief 게임 API 테이블을 바인딩합니다. 배포 구성은 정적 `exportGameAPI` 를, 개발 구성은 DLL 심볼을 씁니다. */
-        [[nodiscard]] bool bindGameAPI( DynamicLibraryView library );
+        [[nodiscard]] bool linkGameAPI( DynamicLibraryView library );
 
         // 5) 장치 교체 · 다시 만들기
         /**
@@ -229,7 +229,7 @@ namespace sw
          */
         [[nodiscard]] virtual bool startHostModule() { return true; }
         /**
-         * @brief 모듈 @p moduleName 의 타입 · 전역 변수 · 모듈 서브시스템 · 등록 줄을 올립니다. API 표를 받은 뒤 인스턴스를 만들기 전에 부릅니다(`bindGameAPI` · 에디터 바인딩).
+         * @brief 모듈 @p moduleName 의 타입 · 전역 변수 · 모듈 서브시스템 · 등록 줄을 올립니다. API 표를 받은 뒤 인스턴스를 만들기 전에 부릅니다(`linkGameAPI` · 에디터 바인딩).
          * @details 이 클래스(정적 링크)는 할 일이 없다. 리플렉션 단계가 링크된 모든 등록자를 이미 올렸다(`engine::registerHostLibraryTypes`). 동적 구성은 리로드 매니저가 든
          *          라이브러리로 올린다(`ModuleLibrary::registerTypes`). 걷은 뒤 같은 이미지로 다시 세울 때도 서브시스템 · 등록 줄까지 다시 붙는다.
          * @return 올리지 못했으면(동적 구성에서 그 모듈을 들고 있지 않다) false 입니다.
@@ -261,10 +261,10 @@ namespace sw
          */
         [[nodiscard]] bool suspendGameForReload();
         /**
-         * @brief 호스트 서브시스템 범위를 새로 채워 모듈의 @p bindService 에 넘기고 @p inoutServices 를 그것으로 바꿉니다. @p bindService 가 비었으면(API 표가 없다) 아무것도 하지 않습니다.
+         * @brief 호스트 서브시스템 범위를 새로 채워 모듈의 @p registerService 에 넘기고 @p inoutServices 를 그것으로 바꿉니다. @p registerService 가 비었으면(API 표가 없다) 아무것도 하지 않습니다.
          * @details 새 범위를 넘긴 뒤에 앞 범위를 놓는다 — 모듈이 앞 범위를 들고 있는 동안 사라지지 않게. 게임 · 에디터 모듈이 같은 길을 쓴다(@p bGameModule 은 `fillModuleSubsystemScope` 와 같다).
          */
-        void rebindModuleSubsystems( void ( *bindService )( const ISubsystemLocator* pService ), unique_ptr<SubsystemCollection>& inoutServices, bool bGameModule ) const;
+        void relinkModuleSubsystems( void ( *registerService )( const ISubsystemLocator* pService ), unique_ptr<SubsystemCollection>& inoutServices, bool bGameModule ) const;
 
         /** @brief 이번 프레임 상태를 호스트 모듈이 채웁니다(뷰 RT, 씬 틱 여부). */
         ModuleFrameState& getMutableFrameState() { return _frameState; }
@@ -314,7 +314,7 @@ namespace sw
         /** @brief 장치를 다시 만든 뒤 게임을 다시 만듭니다. 테이블이 비었으면 모듈에서 다시 바인딩합니다. */
         [[nodiscard]] bool recreateGameInstance();
         /** @brief 호스트 서브시스템 범위를 다시 만들어 게임 모듈에 넘깁니다(게임에 허용된 것만 겁니다). */
-        void rebindGameSubsystems() { rebindModuleSubsystems( _gameAPI.bindService, _gameServices, true ); }
+        void relinkGameSubsystems() { relinkModuleSubsystems( _gameAPI.registerService, _gameServices, true ); }
         /** @brief 게임 인스턴스를 shutdown, destroy 하고 핸들을 비웁니다. @p bReleaseAPITable 은 `suspendModules` 와 같습니다. */
         void destroyGameInstance( bool bReleaseAPITable );
         /**
@@ -342,7 +342,7 @@ namespace sw
     private:
         GameAPI    _gameAPI;
         GameHandle _game;
-        /** @brief 게임 모듈에 넘긴 호스트 서브시스템 범위입니다(`rebindModuleSubsystems` 가 새로 만든다 — 모듈이 들고 있는 동안 산다). */
+        /** @brief 게임 모듈에 넘긴 호스트 서브시스템 범위입니다(`relinkModuleSubsystems` 가 새로 만든다 — 모듈이 들고 있는 동안 산다). */
         unique_ptr<SubsystemCollection> _gameServices;
 
         RHI*                 _pRHI;          // 소유하지 않는다.

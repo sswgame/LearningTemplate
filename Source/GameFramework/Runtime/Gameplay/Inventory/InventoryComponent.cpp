@@ -58,10 +58,10 @@ namespace sw
         Component::onTick( context );
         if ( _catalog.get() != _pBoundCatalog.get() )
             context.deferPostTickOnComponent( *this, []( InventoryComponent& bag )
-            { bag.rebindCatalog(); } );
+            { bag.relinkCatalog(); } );
     }
 
-    void InventoryComponent::rebindCatalog()
+    void InventoryComponent::relinkCatalog()
     {
         shared_ptr<const ItemCatalog> pLatest = _catalog.snapshot();
         if ( pLatest == nullptr || pLatest == _pBoundCatalog )

@@ -45,7 +45,7 @@ namespace sw
         _views.initialize();
         // 미리보기 씬도 주 화면과 같은 디바이스 규칙(배치 합치기)으로 채운다.
         _previews.initialize( device );
-        _gpuUploadQueue->bindDevice( &device, pTaskManager );
+        _gpuUploadQueue->linkDevice( &device, pTaskManager );
     }
 
     void RenderPacketBuilder::shutdown()

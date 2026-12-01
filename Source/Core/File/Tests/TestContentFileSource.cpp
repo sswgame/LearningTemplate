@@ -135,9 +135,9 @@ SW_TEST_CASE( ContentFileSourceTest, BindReplacesTheCurrentSource )
 {
     const IContentFileSource&     platformSource = IContentFileSource::getCurrent();
     const MemoryContentFileSource source         = Util::makeSource();
-    const IContentFileSource*     pPrevious      = IContentFileSource::bindCurrent( &source );
+    const IContentFileSource*     pPrevious      = IContentFileSource::exchangeCurrent( &source );
     SW_EXPECT_TRUE( IContentFileSource::getCurrent().isFile( makeRootedPath( "packs/a.pack" ) ) );
-    (void)IContentFileSource::bindCurrent( pPrevious );
+    (void)IContentFileSource::exchangeCurrent( pPrevious );
     SW_EXPECT_TRUE( &IContentFileSource::getCurrent() == &platformSource );
 }
 

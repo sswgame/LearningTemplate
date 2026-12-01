@@ -1403,7 +1403,7 @@ namespace sw
             return nullptr;
 
         unique_ptr<D3D12RHISwapChain> pSwapChain = make_unique<D3D12RHISwapChain>();
-        pSwapChain->bindRenderThread( _renderThreadID.load( std::memory_order_acquire ) );
+        pSwapChain->attachRenderThread( _renderThreadID.load( std::memory_order_acquire ) );
         ScopedThreadRoleBorrow borrow{ pSwapChain->getRenderThreadRole() };
         pSwapChain->setBarrierWatcher( this );
         const bool bCreated = pSwapChain->initialize( factory.Get(), _commandQueue.Get(), windowDesc ) && pSwapChain->isValid() && pSwapChain->createOwnedRTVHeap( _device.Get() );
@@ -1500,10 +1500,10 @@ namespace sw
 
     void D3D12RHIDevice::onRenderThreadRoleChanged( std::thread::id owner )
     {
-        _swapChain.bindRenderThread( owner );
+        _swapChain.attachRenderThread( owner );
         for ( const unique_ptr<D3D12RHISwapChain>& pWindow : _windowSwapChains.getOwnedList() )
         {
-            pWindow->bindRenderThread( owner );
+            pWindow->attachRenderThread( owner );
         }
     }
 

@@ -88,7 +88,7 @@ namespace sw
         return true;
     }
 
-    bool VoxelWorld::bindLand( LandRegistry& land, const int2& origin )
+    bool VoxelWorld::claimLand( LandRegistry& land, const int2& origin )
     {
         LandBinding binding;
         binding.bind( land, origin, hashed_string( "Voxel" ) );

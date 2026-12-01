@@ -55,7 +55,7 @@ namespace sw
         HubProfileStore();
 
         /** @brief 저장소를 찾는 곳을 겁니다. 빈 것을 걸면 새 일을 맡기지 않습니다(맡긴 일은 저장소가 끝낸다). */
-        void bindSource( HubServiceStoreSource source ) { _source = std::move( source ); }
+        void linkStoreSource( HubServiceStoreSource source ) { _source = std::move( source ); }
         bool isBound() const { return _source.isBound(); }
 
         /** @brief 계정의 진행 읽기를 맡깁니다. 그 계정의 쓰기가 남았으면 끝난 뒤에 맡깁니다. 저장소가 없으면 받지 않는 읽기 결과가 다음 `poll` 에 나온다. */

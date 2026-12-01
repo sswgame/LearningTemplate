@@ -151,10 +151,10 @@ namespace sw
 
     void GameModuleManager::onAfterGameReload( DynamicLibraryView library )
     {
-        const ScopedMemoryTag moduleMemoryTag{ kGameModuleMemoryTag }; // 다시 올린 모듈의 서비스 묶기(표의 `bindService`)가 모듈 코드다
-        // 핸들을 받지 못했으면(기동 · RHI 교체) 리로드 매니저가 든 것을 쓴다. 배포는 정적 링크라 핸들이 없고 `bindGameAPI` 가 정적 테이블을 읽는다.
+        const ScopedMemoryTag moduleMemoryTag{ kGameModuleMemoryTag }; // 다시 올린 모듈의 서비스 묶기(표의 `registerService`)가 모듈 코드다
+        // 핸들을 받지 못했으면(기동 · RHI 교체) 리로드 매니저가 든 것을 쓴다. 배포는 정적 링크라 핸들이 없고 `linkGameAPI` 가 정적 테이블을 읽는다.
         const DynamicLibraryView gameLibrary = library.isValid() ? library : getLoadedModuleHandle( sw::config::kTargetGameModule );
-        if ( bindGameAPI( gameLibrary ) == false )
+        if ( linkGameAPI( gameLibrary ) == false )
         {
             markReloadGraphBroken( "GameAPI bind failed after reload" );
             return;
@@ -243,13 +243,13 @@ namespace sw
         return kGameSymbols;
     }
 
-    bool GameModuleManager::bindGameAPI( DynamicLibraryView library )
+    bool GameModuleManager::linkGameAPI( DynamicLibraryView library )
     {
         _gameAPI = {};
         if ( exportGameAPITable( library ) == false )
             return false;
 
-        rebindGameSubsystems();
+        relinkGameSubsystems();
 
         if ( registerModuleTypes( sw::config::kTargetGameModule ) == false )
             return false;
@@ -410,7 +410,7 @@ namespace sw
             return _game != nullptr;
         }
 
-        rebindGameSubsystems();
+        relinkGameSubsystems();
         if ( createGameInstance() == false )
             return false;
 
@@ -424,7 +424,7 @@ namespace sw
 
     void GameModuleManager::fillModuleSubsystemScope( SubsystemCollection& outScope, bool bGameModule ) const
     {
-        engine::bindModuleSubsystems( outScope, bGameModule );
+        engine::linkModuleSubsystems( outScope, bGameModule );
         // 모듈이 공개한 서브시스템(`SW_MODULE_SUBSYSTEM` — GameFramework 의 암호 제공자 …)은 목록의 행이 아니다. 모듈 범위의 부모를 그 창구로 두어 타입으로 찾게 한다 —
         // 호스트 범위 자체를 부모로 두면 게임 모듈이 호스트 전용 서비스까지 본다. 에디터 모듈의 창구는 호스트 모듈에 보인다고 스스로 선언한 서브시스템
         // (`SubsystemModuleVisibility::HostModules`: 설정 테이블, 개발 도구의 HUD · 리로드 집계 …)도 보므로 손 목록이 없다.
@@ -451,15 +451,15 @@ namespace sw
         }
     }
 
-    void GameModuleManager::rebindModuleSubsystems( void ( *bindService )( const ISubsystemLocator* pService ), unique_ptr<SubsystemCollection>& inoutServices, bool bGameModule ) const
+    void GameModuleManager::relinkModuleSubsystems( void ( *registerService )( const ISubsystemLocator* pService ), unique_ptr<SubsystemCollection>& inoutServices, bool bGameModule ) const
     {
-        if ( bindService == nullptr )
+        if ( registerService == nullptr )
             return;
 
         // 새 범위를 채워 넘긴 뒤에 앞 범위를 놓는다 — 모듈이 앞 범위를 들고 있는 동안 사라지지 않게.
         unique_ptr<SubsystemCollection> services = make_unique<SubsystemCollection>();
         fillModuleSubsystemScope( *services, bGameModule );
-        bindService( services.get() );
+        registerService( services.get() );
         inoutServices = std::move( services );
     }
 

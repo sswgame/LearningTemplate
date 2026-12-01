@@ -234,7 +234,7 @@ SW_TEST_CASE( ActionEnemyBrainTest, StateRoundTripResumesIdentically )
     SW_EXPECT_FALSE( noCatalog.readState( withoutCatalog ) );
 
     sw::ActionEnemyBrain restored;
-    restored.bindCatalog( catalog );
+    restored.linkCatalog( catalog );
     sw::Archive reading( written.getData(), written.getSize() );
     SW_REQUIRE_TRUE( restored.readState( reading ) );
     SW_EXPECT_EQUAL( kStagger, restored.getStateID() );
@@ -259,7 +259,7 @@ SW_TEST_CASE( ActionEnemyBrainTest, ReadRejectsBadBytesAndKeepsState )
     sw::ActionPlatformerCatalog catalog;
     SW_REQUIRE_TRUE( catalog.loadFromDetachedText( kBrainXML, "ActionEnemyBrainTest" ) );
     sw::ActionEnemyBrain target;
-    target.bindCatalog( catalog );
+    target.linkCatalog( catalog );
     SW_REQUIRE_TRUE( target.initialize( *catalog.findPattern( sw::hashed_string( "gunner" ) ) ) );
 
     const sw::hashed_string gunner{ "gunner" };

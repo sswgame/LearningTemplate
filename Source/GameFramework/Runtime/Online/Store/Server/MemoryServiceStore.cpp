@@ -339,7 +339,7 @@ namespace sw
             ScopedLock<mutex> lock{ _mutex };
             bShutdown = _bShutdown == SW_TRUE;
         }
-        job->bindLogContext( LogContext::getCurrent() );
+        job->setLogContext( LogContext::getCurrent() );
         {
             ScopedLogContext scope( job->getLogContext() );
             if ( bShutdown )

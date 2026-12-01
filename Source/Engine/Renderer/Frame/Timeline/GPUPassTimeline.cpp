@@ -26,7 +26,7 @@ namespace sw
     {
     }
 
-    void GPUPassTimeline::bindProfiler( FrameProfilerSubsystem* pProfiler )
+    void GPUPassTimeline::linkProfiler( FrameProfilerSubsystem* pProfiler )
     {
         if ( pProfiler == _pProfiler )
             return;

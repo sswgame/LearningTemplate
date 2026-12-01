@@ -20,7 +20,7 @@
 #include "GameFramework/Runtime/Gameplay/Progression/RunMap.h"
 
 // 택틱스 SRPG 키트의 규칙: 전투 공식(명중 · 피해 · 크리티컬), 공격 순서(반격 · 지원 · 동기 · MAP), 전장(지형 · 이동 · ZOC · 차례 · 개발), AI 계획, 승패, 로그라이트 지도와 캠페인, 카탈로그 오류, 상태 바이트의 범위 검사.
-// 숫자가 정확히 떨어지도록 능력치 0 인 파일럿과 명중 100 · 크리티컬 0 인 무기(sure)를 쓴다. 땅 빌리기(`bindLand`)는 기반 쪽이라 보지 않는다. 키트 GF_TacticsSRPG(nogpu).
+// 숫자가 정확히 떨어지도록 능력치 0 인 파일럿과 명중 100 · 크리티컬 0 인 무기(sure)를 쓴다. 땅 빌리기(`claimLand`)는 기반 쪽이라 보지 않는다. 키트 GF_TacticsSRPG(nogpu).
 
 namespace
 {

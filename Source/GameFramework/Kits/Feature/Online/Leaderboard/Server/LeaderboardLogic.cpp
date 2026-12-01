@@ -880,7 +880,7 @@ namespace sw
         SW_ASSERT( dependencies._pStore != nullptr && dependencies._pRouter != nullptr );
         _dependencies = dependencies;
         _replyOwner   = dependencies._pRouter->openReplyOwner();
-        _store.bindStore( dependencies._pStore );
+        _store.linkStore( dependencies._pStore );
     }
 
     void LeaderboardLogic::shutdown()
@@ -895,7 +895,7 @@ namespace sw
         _uniqueExpiringRankKeys.clear();
         _dependencies = LeaderboardLogicDependencies{};
         _pScheduler   = nullptr;
-        _store.bindStore( nullptr );
+        _store.linkStore( nullptr );
     }
 
     bool LeaderboardLogic::registerBoard( const LeaderboardDef& definition )

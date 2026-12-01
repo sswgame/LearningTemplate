@@ -690,7 +690,7 @@ namespace sw
         if ( host.has_value() == false )
             return host;
         parts._context._pRouter                  = parts._host.getCacheRouter();
-        [[maybe_unused]] const bool bRouterBound = parts._bus->bindRouter( parts._context._pRouter );
+        [[maybe_unused]] const bool bRouterBound = parts._bus->linkRouter( parts._context._pRouter );
         SW_ASSERT( bRouterBound ); // 호스트를 띄우기 전에는 아무도 버스를 구독하지 않았다
         return {};
     }
