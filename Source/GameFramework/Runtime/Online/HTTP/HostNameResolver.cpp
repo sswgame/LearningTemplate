@@ -28,7 +28,7 @@ namespace sw
         job._host   = string( host );
         job._ticket = ticket;
         job._port   = port;
-        return _worker.submit( std::move( job ) );
+        return _worker.submit( job );
     }
 
     void HostNameResolver::stop()

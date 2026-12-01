@@ -93,9 +93,9 @@ namespace sw
             request._requestID = requestID;
             ++_pendingCount;
         }
-        if ( _worker.submit( std::move( request ) ) == false )
+        if ( _worker.submit( request ) == false )
         {
-            // 종료한 뒤에 들어온 요청이다 — 실행하지 않고 실패로 끝낸다(submit 이 거절하면 request 는 옮겨지지 않았다).
+            // 종료한 뒤에 들어온 요청이다. 실행하지 않고 실패로 끝낸다(거절된 request 는 그대로 남는다).
             ScopedLock<mutex> lock{ _mutex };
             _listCompletion.push_back( LocalStoreRequest::makeCompletion( request, LocalStoreResult::IOError ) );
         }

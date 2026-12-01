@@ -246,7 +246,8 @@ namespace sw
             ScopedLock<mutex> lock{ _pLoadThread->_mutex };
             if ( _pLoadThread->_worker.isRunning() == false )
                 _pLoadThread->_worker.start( EngineThreadAccess::getKey(), "ShaderLoad", SW_DELEGATE_METHOD( DedicatedWorker<LoadThread::Job>::ProcessDelegate, &LoadThread::process, _pLoadThread.get() ) );
-            [[maybe_unused]] const bool bAccepted = _pLoadThread->_worker.submit( LoadThread::Job{ &body, &done } );
+            LoadThread::Job             job{ &body, &done };
+            [[maybe_unused]] const bool bAccepted = _pLoadThread->_worker.submit( job );
             SW_ASSERT( bAccepted ); // 방금 띄웠거나 돌고 있다 — 멈추기는 렌더 스레드가 멈춘 뒤(`shutdown`)다
         }
         while ( done.load( std::memory_order_acquire ) == 0 )
