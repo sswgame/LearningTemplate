@@ -353,22 +353,13 @@ namespace sw
         }
     }
 
-    void LiveOpsLogic::takeControlCompletions( vector<LiveEventControlCompletion>& outListCompletion )
+    void LiveOpsLogic::takeControlCompletions( vector<ServiceControlCompletion>& outListCompletion )
     {
         vector<LiveOpsCompletion> listCompletion;
         _completionBuffer.moveAllTo( listCompletion );
         for ( const LiveOpsCompletion& completion : listCompletion )
         {
-            LiveEventControlResult result = LiveEventControlResult::Unavailable;
-            if ( completion._result == LiveOpsResult::Ok )
-                result = LiveEventControlResult::Ok;
-            else if ( completion._result.hasError( OnlineError::kInvalidRequest ) )
-                result = LiveEventControlResult::Invalid;
-            else if ( completion._result.hasError( OnlineError::kForbidden ) )
-                result = LiveEventControlResult::Forbidden;
-            else if ( completion._result == LiveOpsResult::NotFound )
-                result = LiveEventControlResult::NotFound;
-            outListCompletion.push_back( LiveEventControlCompletion{ completion._requestTag, result } );
+            outListCompletion.push_back( ServiceControlCompletion{ completion._requestTag, completion._result._errorCode } ); // LiveOpsResult 는 Ok 하나라 범주 코드만으로 결과가 정해진다
         }
     }
 
@@ -394,7 +385,7 @@ namespace sw
                        [this, requestTag]( ServiceAuditedWriteResult result )
         {
             const LiveOpsServiceResult serviceResult = result == ServiceAuditedWriteResult::Ok        ? LiveOpsServiceResult{ LiveOpsResult::Ok }
-                                                     : result == ServiceAuditedWriteResult::NotFound  ? LiveOpsServiceResult{ LiveOpsResult::NotFound }
+                                                     : result == ServiceAuditedWriteResult::NotFound  ? LiveOpsServiceResult::fail( OnlineError::kNotFound )
                                                      : result == ServiceAuditedWriteResult::Forbidden ? LiveOpsServiceResult::fail( OnlineError::kForbidden )
                                                      : result == ServiceAuditedWriteResult::Busy      ? LiveOpsServiceResult::fail( OnlineError::kBusy )
                                                                                                       : LiveOpsServiceResult::fail( OnlineError::kUnavailable );

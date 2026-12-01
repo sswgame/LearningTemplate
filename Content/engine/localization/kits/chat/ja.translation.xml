@@ -4,6 +4,7 @@
 		<entry key="Chat.InvalidMessage"
 		       text="メッセージが空か正しくありません"
 		       sourceHash="90852f96d275f811" />
+		<entry key="Chat.MessageNotFound" text="メッセージが見つかりません" sourceHash="9e5e30bbb5ad2ca9" />
 		<entry key="Chat.SignIn"
 		       text="チャットするにはサインインしてください"
 		       sourceHash="3e1a44cdd263dd1e" />
@@ -15,7 +16,6 @@
 		<entry key="Enum.ChatResult.Muted"
 		       text="チャットが禁止されています(残り{seconds}秒)"
 		       sourceHash="d44ad231e1dc9e57" />
-		<entry key="Enum.ChatResult.NotFound" text="メッセージが見つかりません" sourceHash="9e5e30bbb5ad2ca9" />
 		<entry key="Enum.ChatResult.NotJoinable"
 		       text="このチャンネルには参加できません"
 		       sourceHash="46a0dd5bcc062ecf" />

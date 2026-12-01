@@ -318,9 +318,9 @@ SW_TEST_CASE( ServerDirectoryLogicTest, RemoveAndAudit )
 {
     DirectoryServiceFixture rig;
     rig._service.removeAnnouncement( 9, makeGM(), kNow, 1 );
-    SW_EXPECT_TRUE( rig.finishOne() == ServerDirectoryResult::NotFound );
+    SW_EXPECT_TRUE( rig.finishOne().hasError( OnlineError::kNotFound ) );
     rig._service.clearMaintenance( "game", makeGM(), "memo", kNow, 2 );
-    SW_EXPECT_TRUE( rig.finishOne() == ServerDirectoryResult::NotFound );
+    SW_EXPECT_TRUE( rig.finishOne().hasError( OnlineError::kNotFound ) );
 
     SW_REQUIRE_TRUE( rig.postAnnouncement( makeAnnouncement( 9 ) ) == ServerDirectoryResult::Ok );
     rig._service.removeAnnouncement( 9, makeGM(), kNow, 3 );
@@ -350,12 +350,12 @@ SW_TEST_CASE( ServerDirectoryLogicTest, OperatorGuardRefusesNonOperators )
     control.clearMaintenance( "game", stranger, "memo", now, 3 );
     control.removeAnnouncement( 4, stranger, now, 4 );
     rig.poll();
-    vector<ServerDirectoryControlCompletion> listCompletion;
+    vector<ServiceControlCompletion> listCompletion;
     control.takeControlCompletions( listCompletion );
     SW_REQUIRE_EQUAL( size_t( 2 ), listCompletion.size() );
-    for ( const ServerDirectoryControlCompletion& completion : listCompletion )
+    for ( const ServiceControlCompletion& completion : listCompletion )
     {
-        SW_EXPECT_TRUE( completion._result == ServerDirectoryControlResult::Forbidden );
+        SW_EXPECT_EQUAL( OnlineError::kForbidden, completion._errorCode );
     }
 
     ServiceRecord record;
@@ -604,23 +604,23 @@ SW_TEST_CASE( ServerDirectoryLogicTest, ControlInterfaceMapsResults )
     control.clearMaintenance( "game", makeGM(), "memo", now, 15 );
     rig.poll();
 
-    vector<ServerDirectoryControlCompletion> listCompletion;
+    vector<ServiceControlCompletion> listCompletion;
     control.takeControlCompletions( listCompletion );
     SW_REQUIRE_EQUAL( size_t( 5 ), listCompletion.size() );
-    const auto getResultOf = [&listCompletion]( uint64 requestTag )
+    const auto getErrorOf = [&listCompletion]( uint64 requestTag ) -> uint16
     {
-        for ( const ServerDirectoryControlCompletion& completion : listCompletion )
+        for ( const ServiceControlCompletion& completion : listCompletion )
         {
             if ( completion._requestTag == requestTag )
-                return completion._result;
+                return completion._errorCode;
         }
-        return ServerDirectoryControlResult::Unavailable;
+        return OnlineError::kInternal; // 완료가 없으면 어느 기대와도 맞지 않는 값이다
     };
-    SW_EXPECT_TRUE( getResultOf( 11 ) == ServerDirectoryControlResult::Ok );
-    SW_EXPECT_TRUE( getResultOf( 12 ) == ServerDirectoryControlResult::Invalid );
-    SW_EXPECT_TRUE( getResultOf( 13 ) == ServerDirectoryControlResult::NotFound );
-    SW_EXPECT_TRUE( getResultOf( 14 ) == ServerDirectoryControlResult::Ok );
-    SW_EXPECT_TRUE( getResultOf( 15 ) == ServerDirectoryControlResult::Unavailable );
+    SW_EXPECT_EQUAL( OnlineError::kOk, getErrorOf( 11 ) );
+    SW_EXPECT_EQUAL( OnlineError::kInvalidRequest, getErrorOf( 12 ) );
+    SW_EXPECT_EQUAL( OnlineError::kNotFound, getErrorOf( 13 ) );
+    SW_EXPECT_EQUAL( OnlineError::kOk, getErrorOf( 14 ) );
+    SW_EXPECT_EQUAL( OnlineError::kUnavailable, getErrorOf( 15 ) );
 
     rig.update( kNow );
     const ServerDirectoryStatus status = rig._service.makeStatus( now );

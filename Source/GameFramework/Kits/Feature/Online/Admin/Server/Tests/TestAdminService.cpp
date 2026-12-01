@@ -84,12 +84,12 @@ namespace
     class FakeDirectoryControl final : public IServerDirectoryControl
     {
     public:
-        vector<ServerDirectoryControlCompletion> _listCompletion{};
-        vector<uint64>                           _listTag{};
-        ServerDirectoryMaintenanceChange         _maintenance{};
-        ServerDirectoryAnnouncementChange        _announcement{};
-        string                                   _clearedScope{};
-        uint64                                   _removedAnnouncementID{ 0 };
+        vector<ServiceControlCompletion>  _listCompletion{};
+        vector<uint64>                    _listTag{};
+        ServerDirectoryMaintenanceChange  _maintenance{};
+        ServerDirectoryAnnouncementChange _announcement{};
+        string                            _clearedScope{};
+        uint64                            _removedAnnouncementID{ 0 };
 
         void setMaintenance( const ServerDirectoryMaintenanceChange& change, const ServiceOperator& /*instigator*/, string_view /*memo*/, UnixMilliseconds /*now*/, uint64 requestTag ) override
         {
@@ -115,27 +115,27 @@ namespace
             _listTag.push_back( requestTag );
         }
 
-        void takeControlCompletions( vector<ServerDirectoryControlCompletion>& outListCompletion ) override
+        void takeControlCompletions( vector<ServiceControlCompletion>& outListCompletion ) override
         {
-            for ( const ServerDirectoryControlCompletion& completion : _listCompletion )
+            for ( const ServiceControlCompletion& completion : _listCompletion )
             {
                 outListCompletion.push_back( completion );
             }
             _listCompletion.clear();
         }
 
-        void finishLast( ServerDirectoryControlResult result ) { _listCompletion.push_back( ServerDirectoryControlCompletion{ _listTag.back(), result } ); }
+        void finishLast( uint16 errorCode ) { _listCompletion.push_back( ServiceControlCompletion{ _listTag.back(), errorCode } ); }
     };
 
     /** @brief 라이브 이벤트 명령을 적어 두고, 테스트가 정한 결과로 끝냅니다. */
     class FakeLiveEventControl final : public ILiveEventControl
     {
     public:
-        vector<LiveEventControlCompletion> _listCompletion{};
-        vector<uint64>                     _listTag{};
-        vector<string>                     _listEventJSON{};
-        string                             _putJSON{};
-        string                             _removedEventID{};
+        vector<ServiceControlCompletion> _listCompletion{};
+        vector<uint64>                   _listTag{};
+        vector<string>                   _listEventJSON{};
+        string                           _putJSON{};
+        string                           _removedEventID{};
 
         void putEventJSON( string_view definitionJSON, const ServiceOperator& /*instigator*/, string_view /*memo*/, UnixMilliseconds /*now*/, uint64 requestTag ) override
         {
@@ -151,16 +151,16 @@ namespace
 
         void collectEventJSON( vector<string>& outListJSON ) const override { outListJSON = _listEventJSON; }
 
-        void takeControlCompletions( vector<LiveEventControlCompletion>& outListCompletion ) override
+        void takeControlCompletions( vector<ServiceControlCompletion>& outListCompletion ) override
         {
-            for ( const LiveEventControlCompletion& completion : _listCompletion )
+            for ( const ServiceControlCompletion& completion : _listCompletion )
             {
                 outListCompletion.push_back( completion );
             }
             _listCompletion.clear();
         }
 
-        void finishLast( LiveEventControlResult result ) { _listCompletion.push_back( LiveEventControlCompletion{ _listTag.back(), result } ); }
+        void finishLast( uint16 errorCode ) { _listCompletion.push_back( ServiceControlCompletion{ _listTag.back(), errorCode } ); }
     };
 
     struct AdminReplySink
@@ -392,7 +392,7 @@ SW_TEST_CASE( AdminServiceTest, DirectoryCommandsForwardAndFinishOnCompletion )
     SW_EXPECT_EQUAL( string( "game" ), rig._directoryControl._maintenance._scope );
     SW_EXPECT_EQUAL( string( "maint.key" ), rig._directoryControl._maintenance._messageKey );
     SW_REQUIRE_EQUAL( size_t( 1 ), rig._directoryControl._maintenance._listAllowedAccount.size() );
-    rig._directoryControl.finishLast( ServerDirectoryControlResult::Ok );
+    rig._directoryControl.finishLast( OnlineError::kOk );
     rig.update();
     SW_EXPECT_TRUE( rig.take()._serviceResult == AdminResult::Ok );
 
@@ -405,24 +405,24 @@ SW_TEST_CASE( AdminServiceTest, DirectoryCommandsForwardAndFinishOnCompletion )
     SW_EXPECT_EQUAL( string( "hello" ), rig._directoryControl._announcement._text );
     SW_EXPECT_EQUAL( 3, rig._directoryControl._announcement._priority );
     SW_EXPECT_EQUAL( SW_TRUE, rig._directoryControl._announcement._bLiteralText );
-    rig._directoryControl.finishLast( ServerDirectoryControlResult::Invalid );
+    rig._directoryControl.finishLast( OnlineError::kInvalidRequest );
     rig.update();
     SW_EXPECT_TRUE( rig.take()._serviceResult.hasError( OnlineError::kInvalidRequest ) );
 
     rig.send( kOperator, AdminMethod::RemoveAnnouncement::kID, announcement );
     SW_EXPECT_EQUAL( uint64( 5 ), rig._directoryControl._removedAnnouncementID );
-    rig._directoryControl.finishLast( ServerDirectoryControlResult::NotFound );
+    rig._directoryControl.finishLast( OnlineError::kNotFound );
     rig.update();
     SW_EXPECT_TRUE( rig.take()._serviceResult.hasError( OnlineError::kNotFound ) );
 
     rig.send( kOperator, AdminMethod::ClearMaintenance::kID, maintenance );
     SW_EXPECT_EQUAL( string( "game" ), rig._directoryControl._clearedScope );
-    rig._directoryControl.finishLast( ServerDirectoryControlResult::Unavailable );
+    rig._directoryControl.finishLast( OnlineError::kUnavailable );
     rig.update();
     SW_EXPECT_TRUE( rig.take()._serviceResult.hasError( OnlineError::kUnavailable ) );
 
     rig.send( kOperator, AdminMethod::ClearMaintenance::kID, maintenance );
-    rig._directoryControl.finishLast( ServerDirectoryControlResult::Forbidden ); // 쓰는 일 안의 등급 가드가 거절했다(그사이 강등)
+    rig._directoryControl.finishLast( OnlineError::kForbidden ); // 쓰는 일 안의 등급 가드가 거절했다(그사이 강등)
     rig.update();
     SW_EXPECT_TRUE( rig.take()._serviceResult.hasError( OnlineError::kForbidden ) );
 }
@@ -442,7 +442,7 @@ SW_TEST_CASE( AdminServiceTest, LiveEventCommandsForward )
     rig.send( kOperator, AdminMethod::PutLiveEvent::kID, put );
     SW_EXPECT_TRUE( rig._sink._listReply.empty() );
     SW_EXPECT_EQUAL( put._eventJSON, rig._liveControl._putJSON );
-    rig._liveControl.finishLast( LiveEventControlResult::Invalid );
+    rig._liveControl.finishLast( OnlineError::kInvalidRequest );
     rig.update();
     SW_EXPECT_TRUE( rig.take()._serviceResult.hasError( OnlineError::kInvalidRequest ) );
 
@@ -450,7 +450,7 @@ SW_TEST_CASE( AdminServiceTest, LiveEventCommandsForward )
     removal._eventID     = "b";
     rig.send( kOperator, AdminMethod::RemoveLiveEvent::kID, removal );
     SW_EXPECT_EQUAL( string( "b" ), rig._liveControl._removedEventID );
-    rig._liveControl.finishLast( LiveEventControlResult::NotFound );
+    rig._liveControl.finishLast( OnlineError::kNotFound );
     rig.update();
     SW_EXPECT_TRUE( rig.take()._serviceResult.hasError( OnlineError::kNotFound ) );
 }
@@ -476,7 +476,7 @@ SW_TEST_CASE( AdminServiceTest, UnknownForwardedCompletionWarns )
 {
     SW_EXPECT_LOG( "ServiceServerCallTable.UnknownCall" );
     AdminFixture rig;
-    rig._directoryControl._listCompletion.push_back( ServerDirectoryControlCompletion{ 12345, ServerDirectoryControlResult::Ok } );
+    rig._directoryControl._listCompletion.push_back( ServiceControlCompletion{ 12345, OnlineError::kOk } );
     rig.update();
     SW_EXPECT_TRUE( rig._sink._listReply.empty() );
 }
@@ -518,7 +518,7 @@ SW_TEST_CASE( AdminServiceTest, ShutdownDrainsForwardedCalls )
     maintenance._scope       = "game";
     rig.send( kOperator, AdminMethod::SetMaintenance::kID, maintenance );
     SW_REQUIRE_EQUAL( 1, rig._service.getPendingCallCount() );
-    rig._directoryControl.finishLast( ServerDirectoryControlResult::Ok );
+    rig._directoryControl.finishLast( OnlineError::kOk );
     rig._service.shutdown();
     SW_EXPECT_TRUE( rig.take()._serviceResult == AdminResult::Ok );
     SW_EXPECT_EQUAL( 0, rig._service.getPendingCallCount() );

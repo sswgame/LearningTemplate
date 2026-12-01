@@ -231,7 +231,7 @@ namespace sw
             /**
              * @brief 신고한 메시지와 그 앞 기록을 읽어 신고 레코드(`ServiceReportStore`)로 남깁니다.
              * @details 기록 키는 고정 폭 16진이라 순번을 하나 올린 키가 신고한 메시지 바로 다음 키입니다. 그 키를 커서로 내림차순으로 읽으면 첫 레코드가 신고한 메시지입니다.
-             *          첫 레코드가 그 메시지가 아니면 기록에 아직 없거나 지워진 것이므로 NotFound 입니다. 문맥 줄은 오래된 것부터 담아 마지막 줄이 신고 대상입니다.
+             *          첫 레코드가 그 메시지가 아니면 기록에 아직 없거나 지워진 것이므로 `kNotFound` 입니다. 문맥 줄은 오래된 것부터 담아 마지막 줄이 신고 대상입니다.
              */
             static ChatServiceResult writeReport( IServiceStoreConnection& connection, const ChatReportRequest& request, AccountID reporterID, uint64 uniqueID, UnixMilliseconds now,
                                                   int32 contextCount )
@@ -245,7 +245,7 @@ namespace sw
                 if ( ServiceRecordReader::readPage( connection, Internal::getHistoryTable(), channelPrefix.view(), cursorKey, contextCount, SortOrder::Descending, listRecord )._result != ServiceStoreResult::Ok )
                     return ChatServiceResult::fail( OnlineError::kUnavailable );
                 if ( listRecord.empty() || listRecord.front()._key != messageKey )
-                    return ChatResult::NotFound;
+                    return ChatServiceResult::fail( OnlineError::kNotFound );
                 ServiceReport report;
                 for ( auto recordIt = listRecord.rbegin(); recordIt != listRecord.rend(); ++recordIt )
                 {

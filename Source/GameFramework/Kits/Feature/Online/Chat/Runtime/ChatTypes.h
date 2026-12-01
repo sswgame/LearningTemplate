@@ -38,13 +38,12 @@ namespace sw
         Rejected        ENUMERATOR( DisplayName = "Message was blocked by the word filter" ), ///< 금칙어이다. 거절 방식일 때 나온다
         TargetOffline   ENUMERATOR( DisplayName = "That player is offline" ),                 ///< 귓속말 상대가 없다
         TooManyChannels ENUMERATOR( DisplayName = "Too many channels" ),
-        NotFound        ENUMERATOR( DisplayName = "Message not found" ), ///< 신고한 메시지가 기록에 없다(아직 쓰이지 않았거나 보존 기간이 지났다)
         Count
     };
 
     /**
      * @brief 채팅 결과입니다. 업무 결과(`ChatResult`) 또는 공통 범주(`OnlineError`)입니다.
-     * @details 빈 글 · 상한 초과 · 잘못된 UTF-8 · 규칙 밖 채널 id 는 `kInvalidRequest`, 저장소 · 캐시 · 전송 장애는 `kUnavailable`, 로그인 없음은 `kUnauthenticated` 이다.
+     * @details 빈 글 · 상한 초과 · 잘못된 UTF-8 · 규칙 밖 채널 id 는 `kInvalidRequest`, 저장소 · 캐시 · 전송 장애는 `kUnavailable`, 로그인 없음은 `kUnauthenticated`, 신고한 메시지가 기록에 없으면 `kNotFound` 이다.
      *          서버 로직 · 클라이언트 모델(`ChatLog`)이 같은 형식을 쓴다.
      */
     using ChatServiceResult = OnlineServiceResult<ChatResult>;

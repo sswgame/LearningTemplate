@@ -273,40 +273,14 @@ namespace sw
 
     void AdminService::pollForwardedCompletions()
     {
+        vector<ServiceControlCompletion> listCompletion;
         if ( _settings._pLiveEventControl != nullptr )
+            _settings._pLiveEventControl->takeControlCompletions( listCompletion );
+        if ( _settings._pDirectoryControl != nullptr )
+            _settings._pDirectoryControl->takeControlCompletions( listCompletion );
+        for ( const ServiceControlCompletion& completion : listCompletion )
         {
-            vector<LiveEventControlCompletion> listLiveCompletion;
-            _settings._pLiveEventControl->takeControlCompletions( listLiveCompletion );
-            for ( const LiveEventControlCompletion& completion : listLiveCompletion )
-            {
-                AdminServiceResult result = AdminServiceResult::fail( OnlineError::kUnavailable );
-                if ( completion._result == LiveEventControlResult::Ok )
-                    result = AdminResult::Ok;
-                else if ( completion._result == LiveEventControlResult::Invalid )
-                    result = AdminServiceResult::fail( OnlineError::kInvalidRequest );
-                else if ( completion._result == LiveEventControlResult::Forbidden )
-                    result = AdminServiceResult::fail( OnlineError::kForbidden );
-                else if ( completion._result == LiveEventControlResult::NotFound )
-                    result = AdminServiceResult::fail( OnlineError::kNotFound );
-                finishForwardedCall( completion._requestTag, result );
-            }
-        }
-        if ( _settings._pDirectoryControl == nullptr )
-            return;
-        vector<ServerDirectoryControlCompletion> listCompletion;
-        _settings._pDirectoryControl->takeControlCompletions( listCompletion );
-        for ( const ServerDirectoryControlCompletion& completion : listCompletion )
-        {
-            AdminServiceResult result = AdminServiceResult::fail( OnlineError::kUnavailable );
-            if ( completion._result == ServerDirectoryControlResult::Ok )
-                result = AdminResult::Ok;
-            else if ( completion._result == ServerDirectoryControlResult::Invalid )
-                result = AdminServiceResult::fail( OnlineError::kInvalidRequest );
-            else if ( completion._result == ServerDirectoryControlResult::Forbidden )
-                result = AdminServiceResult::fail( OnlineError::kForbidden );
-            else if ( completion._result == ServerDirectoryControlResult::NotFound )
-                result = AdminServiceResult::fail( OnlineError::kNotFound );
-            finishForwardedCall( completion._requestTag, result );
+            finishForwardedCall( completion._requestTag, completion._errorCode == OnlineError::kOk ? AdminServiceResult{ AdminResult::Ok } : AdminServiceResult::fail( completion._errorCode ) );
         }
     }
 

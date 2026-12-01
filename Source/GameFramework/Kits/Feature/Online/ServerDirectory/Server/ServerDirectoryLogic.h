@@ -185,7 +185,7 @@ namespace sw
         // IServerDirectoryControl — GM 키트가 서버 조립 문맥으로 부른다
         void setMaintenance( const ServerDirectoryMaintenanceChange& change, const ServiceOperator& instigator, string_view memo, UnixMilliseconds now, uint64 requestTag ) override;
         void postAnnouncement( const ServerDirectoryAnnouncementChange& change, const ServiceOperator& instigator, UnixMilliseconds now, uint64 requestTag ) override;
-        void takeControlCompletions( vector<ServerDirectoryControlCompletion>& outListCompletion ) override;
+        void takeControlCompletions( vector<ServiceControlCompletion>& outListCompletion ) override;
 
         uint64 getStatusRevision() const { return _statusRevision; }
         int32  getPendingCount() const { return _store.getOpenCount(); }

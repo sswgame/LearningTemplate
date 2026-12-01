@@ -4,7 +4,8 @@
 		<entry key="Chat.InvalidMessage"
 		       text="메시지가 비었거나 올바르지 않습니다"
 		       sourceHash="90852f96d275f811" />
-		<entry key="Chat.SignIn" text="채팅하려면 로그인하세요" sourceHash="3e1a44cdd263dd1e" />
+		<entry key="Chat.MessageNotFound" text="메시지를 찾을 수 없습니다" sourceHash="9e5e30bbb5ad2ca9" />
+		<entry key="Chat.SignIn"text="채팅하려면 로그인하세요" sourceHash="3e1a44cdd263dd1e" />
 		<entry key="Chat.TooFast"
 		       text="너무 빠릅니다. 잠시 뒤에 다시 시도하세요"
 		       sourceHash="51ec7c4fa8414af5" />
@@ -13,7 +14,6 @@
 		<entry key="Enum.ChatResult.Muted"
 		       text="채팅이 금지되어 있습니다({seconds}초 남음)"
 		       sourceHash="d44ad231e1dc9e57" />
-		<entry key="Enum.ChatResult.NotFound" text="메시지를 찾을 수 없습니다" sourceHash="9e5e30bbb5ad2ca9" />
 		<entry key="Enum.ChatResult.NotJoinable" text="참여할 수 없는 채널입니다" sourceHash="46a0dd5bcc062ecf" />
 		<entry key="Enum.ChatResult.NotMember" text="참여하지 않은 채널입니다" sourceHash="3e5bfdfd4245bf3b" />
 		<entry key="Enum.ChatResult.RateLimited"

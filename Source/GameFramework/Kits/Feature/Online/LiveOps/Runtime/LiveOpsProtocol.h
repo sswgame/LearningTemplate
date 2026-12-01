@@ -85,7 +85,7 @@ namespace sw
     {
         REFLECT_BODY();
         PROPERTY()
-        LiveOpsResult _result{ LiveOpsResult::Ok }; ///< 해제할 기기가 없으면 `NotFound`
+        LiveOpsResult _result{ LiveOpsResult::Ok }; ///< 해제할 기기가 없으면 공통 범주 `OnlineError::kNotFound` 로 온다
     };
 } // namespace sw
 
