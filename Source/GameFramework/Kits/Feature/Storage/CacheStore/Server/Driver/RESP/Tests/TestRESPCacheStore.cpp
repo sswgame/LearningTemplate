@@ -414,8 +414,8 @@ SW_TEST_CASE_F( RESPStoreTest, AuthGoesFirst )
 SW_TEST_CASE_F( RESPStoreTest, RejectedAuthBacksOffBeforeReconnecting )
 {
     RESPStoreConfig config;
-    config._password  = "wrong";
-    config._timeoutMs = 1;
+    config._password = "wrong";
+    config._timeout  = Duration::fromMilliseconds( 1 );
     start( config );
     SW_EXPECT_LOG( "RespConnection.RESPAUTHRejected" );
     SW_EXPECT_LOG( "RespConnection.RESPConnectionAborted" );
@@ -480,7 +480,7 @@ SW_TEST_CASE_F( RESPStoreTest, ErrorRepliesDoNotResetTheBackoff )
 SW_TEST_CASE_F( RESPStoreTest, SubscribeDeliversMessagesWithoutPrefix )
 {
     RESPStoreConfig config;
-    config._timeoutMs = 1; // 같은 스레드라 구독 확인을 기다릴 수 없다 - 바로 넘어가게 한다
+    config._timeout = Duration::fromMilliseconds( 1 ); // 같은 스레드라 구독 확인을 기다릴 수 없다 - 바로 넘어가게 한다
     start( config );
     SW_EXPECT_LOG( "RespCacheStore.RESPSubscriptionNotConfirmed" );
     _store.subscribe( "chan" );
@@ -512,7 +512,7 @@ SW_TEST_CASE_F( RESPStoreTest, SubscribeDeliversMessagesWithoutPrefix )
 SW_TEST_CASE_F( RESPStoreTest, ReconnectResubscribes )
 {
     RESPStoreConfig config;
-    config._timeoutMs = 200; // 첫 물러섬의 위 끝(100 ms)보다 길다 — 물러섬의 지터가 0 이어서 곧바로 다시 접속해도 확인 시한에 걸리지 않는다
+    config._timeout = Duration::fromMilliseconds( 200 ); // 첫 물러섬의 위 끝(100 ms)보다 길다 — 물러섬의 지터가 0 이어서 곧바로 다시 접속해도 확인 시한에 걸리지 않는다
     start( config );
     SW_EXPECT_LOG( "RespCacheStore.RESPSubscriptionNotConfirmed" );
     SW_EXPECT_LOG( "RespConnection.RESPConnectionClosed" );
@@ -571,7 +571,7 @@ SW_TEST_CASE( RESPConnectionTest, SubscribeConnectionHoldsItsUnconfirmedCommands
         }
     };
 
-    SW_REQUIRE_TRUE( peer._connection.beginConnect( *peer._transport, NetAddress::makeLoopback( FakeRESPServer::kPort ), nullptr, nullptr, 5000 ) );
+    SW_REQUIRE_TRUE( peer._connection.beginConnect( *peer._transport, NetAddress::makeLoopback( FakeRESPServer::kPort ), nullptr, nullptr, Duration::fromMilliseconds( 5000 ) ) );
     SW_EXPECT_TRUE( peer._connection.sendCommand( *peer._transport, RESPCommand{ "SUBSCRIBE" }.addText( "a" ), RESPCommandTag{} ) );
     SW_EXPECT_TRUE( peer._connection.sendCommand( *peer._transport, RESPCommand{ "SUBSCRIBE" }.addText( "b" ), RESPCommandTag{} ) );
     poll();
@@ -599,7 +599,7 @@ SW_TEST_CASE( RESPConnectionTest, SubscribeConnectionHoldsItsUnconfirmedCommands
 SW_TEST_CASE_F( RESPStoreTest, UnconfirmedSubscriptionReconnects )
 {
     RESPStoreConfig config;
-    config._timeoutMs = 200; // 첫 물러섬의 위 끝(100 ms)보다 길다 — 물러섬의 지터가 0 이어서 곧바로 다시 접속해도 확인 시한에 걸리지 않는다
+    config._timeout = Duration::fromMilliseconds( 200 ); // 첫 물러섬의 위 끝(100 ms)보다 길다 — 물러섬의 지터가 0 이어서 곧바로 다시 접속해도 확인 시한에 걸리지 않는다
     start( config );
     SW_EXPECT_LOG( "RespCacheStore.RESPSubscriptionNotConfirmed" );
     SW_EXPECT_LOG( "RespConnection.RESPConnectionAborted" );
@@ -620,7 +620,7 @@ SW_TEST_CASE_F( RESPStoreTest, UnconfirmedSubscriptionReconnects )
 SW_TEST_CASE_F( RESPStoreTest, SilentSubscriptionIsPingedAndReplaced )
 {
     RESPStoreConfig config;
-    config._timeoutMs = 200; // 첫 물러섬의 위 끝(100 ms)보다 길다 — 물러섬의 지터가 0 이어서 곧바로 다시 접속해도 확인 시한에 걸리지 않는다
+    config._timeout = Duration::fromMilliseconds( 200 ); // 첫 물러섬의 위 끝(100 ms)보다 길다 — 물러섬의 지터가 0 이어서 곧바로 다시 접속해도 확인 시한에 걸리지 않는다
     start( config );
     SW_EXPECT_LOG( "RespCacheStore.RESPSubscriptionNotConfirmed" );
     SW_EXPECT_LOG( "RespConnection.RESPConnectionAborted" );

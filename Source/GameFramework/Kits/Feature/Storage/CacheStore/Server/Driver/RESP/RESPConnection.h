@@ -77,9 +77,9 @@ namespace sw
         /**
          * @brief 연결을 시작합니다. @p pAuthCommand 가 있으면 열리자마자 가장 먼저 보냅니다. 시작하지 못하면 false 를 반환하고 바로 닫힌 상태가 됩니다.
          * @param pTLSContext  있으면 피어가 세션을 만들고 모든 바이트가 그 세션을 거칩니다. 세션을 만들지 못하면 연결을 끊습니다(평문으로 물러서지 않는다). 빌려 쓰는 포인터입니다.
-         * @param maxBackoffMs 이 연결이 닫힌 뒤 물러섬의 상한입니다.
+         * @param maxBackoff   이 연결이 닫힌 뒤 물러섬의 상한입니다.
          */
-        [[nodiscard]] bool beginConnect( IStreamTransport& transport, const NetAddress& address, ITLSContext* pTLSContext, const RESPCommand* pAuthCommand, int64 maxBackoffMs );
+        [[nodiscard]] bool beginConnect( IStreamTransport& transport, const NetAddress& address, ITLSContext* pTLSContext, const RESPCommand* pAuthCommand, Duration maxBackoff );
         /** @brief 닫혀 있고 물러섬이 지났으면 true 입니다. */
         [[nodiscard]] bool canConnect() const { return _state == RESPConnectionState::Closed && _clock.now() >= _nextConnectTime; }
         /** @brief 명령 하나를 보내고 답 태그를 큐에 넣습니다. 열리기 전이면 모아 둡니다. 닫힌 연결이면 false 를 반환합니다. */
@@ -123,7 +123,7 @@ namespace sw
         unique_ptr<StreamPeer>       _peer;               ///< 연결을 건 자리에서 연다(`beginConnect`). 닫힌 연결이면 비어 있고, 연결 핸들은 피어만 든다
         ExponentialBackoff           _backoff;
         MonotonicNanoseconds         _nextConnectTime;
-        int64                        _maxBackoffMs;
+        Duration                     _maxBackoff;
         RESPConnectionState          _state;
         uint8                        _bAnswered; ///< 이 연결에서 보낸 명령의 답(오류가 아닌 것)이나 메시지를 온전히 받았다. 다시 잇기의 물러섬을 푼다
         uint8                        _bPushMode;

@@ -15,7 +15,7 @@ SW_TEST_CASE( CacheEndpointTest, AddressOnlyUsesDefaults )
     SW_EXPECT_TRUE( endpoint._address == NetAddress::make( 10, 0, 0, 7, CacheEndpoint::kDefaultRESPPort ) );
     SW_EXPECT_EQUAL( string( "10.0.0.7" ), endpoint._host );
     SW_EXPECT_TRUE( endpoint._bTLS == SW_FALSE );
-    SW_EXPECT_EQUAL( CacheEndpoint{}._timeoutMs, endpoint._timeoutMs );
+    SW_EXPECT_TRUE( CacheEndpoint{}._timeout == endpoint._timeout );
 }
 
 /** @brief [CacheEndpointTest] 적은 인자가 모두 읽힌다. 다시 해석하면 앞의 값이 남지 않는다 */
@@ -25,7 +25,7 @@ SW_TEST_CASE( CacheEndpointTest, ReadsEveryArgumentAndStartsClean )
     SW_REQUIRE_TRUE( CacheEndpoint::parseEndpoint( "10.0.0.7:7000?prefix=game1:&timeoutMs=500&tls=1&ca=Certificates/cache.pem", endpoint ).has_value() );
     SW_EXPECT_TRUE( endpoint._address == NetAddress::make( 10, 0, 0, 7, 7000 ) );
     SW_EXPECT_EQUAL( string( "game1:" ), endpoint._keyPrefix );
-    SW_EXPECT_EQUAL( int64{ 500 }, endpoint._timeoutMs );
+    SW_EXPECT_TRUE( endpoint._timeout == Duration::fromMilliseconds( 500 ) );
     SW_EXPECT_TRUE( endpoint._bTLS == SW_TRUE );
     SW_EXPECT_EQUAL( string( "Certificates/cache.pem" ), endpoint._trustFile );
     SW_REQUIRE_TRUE( CacheEndpoint::parseEndpoint( "10.0.0.8:7001", endpoint ).has_value() );
