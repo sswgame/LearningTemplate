@@ -15,12 +15,12 @@ namespace sw::editor
             static constexpr float32 kMinAxisPixels = 0.01f;  ///< 월드 1 m 축이 화면에서 이보다 짧으면 축이 화면을 바로 본다고 본다
 
             /** @brief clip 좌표를 w 로 나눠 캔버스 좌표로 옮깁니다. */
-            static float2 toScreen( const float4& clip, const float2& canvasPos, const float2& canvasSize )
+            static float2 toScreen( const float4& clip, const float2& canvasPosition, const float2& canvasSize )
             {
                 const float32 invW = 1.0f / clip._w;
                 const float32 x    = clip._x * invW;
                 const float32 y    = clip._y * invW;
-                return float2{ canvasPos._x + ( x * 0.5f + 0.5f ) * canvasSize._x, canvasPos._y + ( 1.0f - ( y * 0.5f + 0.5f ) ) * canvasSize._y };
+                return float2{ canvasPosition._x + ( x * 0.5f + 0.5f ) * canvasSize._x, canvasPosition._y + ( 1.0f - ( y * 0.5f + 0.5f ) ) * canvasSize._y };
             }
         };
     } // namespace
@@ -47,24 +47,24 @@ namespace sw::editor
         outViewProjection = viewMat * projMat;
     }
 
-    bool EditorViewportProjection::projectPoint( const float4x4& viewProj, const float3& worldPt, const float2& canvasPos, const float2& canvasSize, float2& outScreenPt )
+    bool EditorViewportProjection::projectPoint( const float4x4& viewProj, const float3& worldPt, const float2& canvasPosition, const float2& canvasSize, float2& outScreenPt )
     {
         const float4 clip = float4::transform( float4{ worldPt, 1.0f }, viewProj );
         if ( clip._w <= EditorViewportProjectionInternal::kNearW )
             return false;
-        outScreenPt = EditorViewportProjectionInternal::toScreen( clip, canvasPos, canvasSize );
+        outScreenPt = EditorViewportProjectionInternal::toScreen( clip, canvasPosition, canvasSize );
         return true;
     }
 
-    bool EditorViewportProjection::projectHandle( const float4x4& viewProj, const float3& center, const float3& direction, const float3& position, const float2& canvasPos,
+    bool EditorViewportProjection::projectHandle( const float4x4& viewProj, const float3& center, const float3& direction, const float3& position, const float2& canvasPosition,
                                                   const float2& canvasSize, float32 minPixels, float2& outScreenPt )
     {
-        if ( projectPoint( viewProj, position, canvasPos, canvasSize, outScreenPt ) == false )
+        if ( projectPoint( viewProj, position, canvasPosition, canvasSize, outScreenPt ) == false )
             return false;
         float2 screenCenter{};
         float2 screenAxisEnd{};
-        if ( projectPoint( viewProj, center, canvasPos, canvasSize, screenCenter ) == false || ( outScreenPt - screenCenter ).getLength() >= minPixels ||
-             projectPoint( viewProj, center + direction, canvasPos, canvasSize, screenAxisEnd ) == false )
+        if ( projectPoint( viewProj, center, canvasPosition, canvasSize, screenCenter ) == false || ( outScreenPt - screenCenter ).getLength() >= minPixels ||
+             projectPoint( viewProj, center + direction, canvasPosition, canvasSize, screenAxisEnd ) == false )
             return true;
         const float2  screenAxis   = screenAxisEnd - screenCenter;
         const float32 screenLength = screenAxis.getLength();
@@ -74,8 +74,8 @@ namespace sw::editor
         return true;
     }
 
-    bool EditorViewportProjection::isInsideCanvas( const float2& point, const float2& canvasPos, const float2& canvasSize )
+    bool EditorViewportProjection::isInsideCanvas( const float2& point, const float2& canvasPosition, const float2& canvasSize )
     {
-        return point._x >= canvasPos._x && point._y >= canvasPos._y && point._x <= canvasPos._x + canvasSize._x && point._y <= canvasPos._y + canvasSize._y;
+        return point._x >= canvasPosition._x && point._y >= canvasPosition._y && point._x <= canvasPosition._x + canvasSize._x && point._y <= canvasPosition._y + canvasSize._y;
     }
 } // namespace sw::editor

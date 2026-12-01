@@ -79,7 +79,7 @@ namespace sw::editor
             struct Band
             {
                 const DirectX::Image* _pSource{ nullptr };
-                const DirectX::Image* _pDest{ nullptr };
+                const DirectX::Image* _pDestination{ nullptr };
                 uint32                _firstRow{ 0 };
                 uint32                _rowCount{ 0 };
                 HRESULT               _result{ S_OK };
@@ -104,13 +104,13 @@ namespace sw::editor
 
                 // 폭이 같으므로 블록 행의 바이트 수(rowPitch)가 같다. 띠의 블록 행을 결과의 해당 위치(firstRow / 4)에 그대로 놓는다.
                 const DirectX::Image& packed = *compressed.GetImage( 0, 0, 0 );
-                if ( packed.rowPitch != band._pDest->rowPitch )
+                if ( packed.rowPitch != band._pDestination->rowPitch )
                 {
                     band._result = E_UNEXPECTED;
                     return;
                 }
                 const size_t blockRowCount = ( static_cast<size_t>( band._rowCount ) + 3 ) / 4;
-                std::memcpy( band._pDest->pixels + band._pDest->rowPitch * ( band._firstRow / 4 ), packed.pixels, packed.rowPitch * blockRowCount );
+                std::memcpy( band._pDestination->pixels + band._pDestination->rowPitch * ( band._firstRow / 4 ), packed.pixels, packed.rowPitch * blockRowCount );
             }
 
             /**
@@ -135,18 +135,18 @@ namespace sw::editor
                 vector<Band> listBand;
                 for ( size_t mipLevel = 0; mipLevel < metadata.mipLevels; ++mipLevel )
                 {
-                    const DirectX::Image* pSource = mipChain.GetImage( mipLevel, 0, 0 );
-                    const DirectX::Image* pDest   = outImage.GetImage( mipLevel, 0, 0 );
-                    if ( pSource == nullptr || pDest == nullptr )
+                    const DirectX::Image* pSource      = mipChain.GetImage( mipLevel, 0, 0 );
+                    const DirectX::Image* pDestination = outImage.GetImage( mipLevel, 0, 0 );
+                    if ( pSource == nullptr || pDestination == nullptr )
                         return E_POINTER;
                     const uint32 height = static_cast<uint32>( pSource->height );
                     for ( uint32 firstRow = 0; firstRow < height; firstRow += kBandRows )
                     {
                         Band band;
-                        band._pSource  = pSource;
-                        band._pDest    = pDest;
-                        band._firstRow = firstRow;
-                        band._rowCount = MathUtil::min( kBandRows, height - firstRow );
+                        band._pSource      = pSource;
+                        band._pDestination = pDestination;
+                        band._firstRow     = firstRow;
+                        band._rowCount     = MathUtil::min( kBandRows, height - firstRow );
                         listBand.push_back( band );
                     }
                 }

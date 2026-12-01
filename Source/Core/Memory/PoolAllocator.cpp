@@ -131,12 +131,12 @@ namespace sw
         if ( _bThreadSafe )
             lock.lock();
 
-        Chunk* pCurr = _pChunkList;
-        while ( pCurr != nullptr )
+        Chunk* pCurrent = _pChunkList;
+        while ( pCurrent != nullptr )
         {
-            Chunk* pNext = pCurr->_pNext;
-            sw::Memory::free( pCurr );
-            pCurr = pNext;
+            Chunk* pNext = pCurrent->_pNext;
+            sw::Memory::free( pCurrent );
+            pCurrent = pNext;
         }
 
         _pChunkList = nullptr;

@@ -204,7 +204,7 @@ namespace sw::editor
         if ( ImGui::IsWindowFocused( ImGuiFocusedFlags_RootAndChildWindows ) )
             EditorViewportClientScene::focusMainSelection();
 
-        const float2        canvasPos{ imagePosition.x, imagePosition.y };
+        const float2        canvasPosition{ imagePosition.x, imagePosition.y };
         const float32       aspect = canvasSize._x / ( canvasSize._y > 0.0f ? canvasSize._y : 1.0f );
         EditorViewportFrame frame{};
         if ( EditorViewportClientScene::gatherFrame( aspect, frame ) )
@@ -222,14 +222,14 @@ namespace sw::editor
             const ImVec2 canvasMax{ imagePosition.x + canvasSize._x, imagePosition.y + canvasSize._y };
             pCanvasDrawList->PushClipRect( imagePosition, canvasMax, true );
             if ( _overlayBars._bShowGrid )
-                _canvasOverlay.drawAdaptiveGrid( ImGui::GetWindowDrawList(), canvasPos, canvasSize, arrView, arrProj, _camera.getPosition(), _overlayBars._viewDimension );
+                _canvasOverlay.drawAdaptiveGrid( ImGui::GetWindowDrawList(), canvasPosition, canvasSize, arrView, arrProj, _camera.getPosition(), _overlayBars._viewDimension );
 
             // 시각화는 씬 전체를 복사하지 않고 매니저의 레지스트리(카메라 · 물리)를 읽는다 — 씬 쪽 입력은 Model 이 채운다.
             EditorViewportVisualizerArgs visualizerArgs{};
             EditorViewportClientScene::fillVisualizerScene( visualizerArgs );
             visualizerArgs._pDrawList       = ImGui::GetWindowDrawList();
             visualizerArgs._pViewProj       = &viewProj;
-            visualizerArgs._canvasPosition  = canvasPos;
+            visualizerArgs._canvasPosition  = canvasPosition;
             visualizerArgs._canvasSize      = canvasSize;
             visualizerArgs._bGizmoDragging  = _gizmo.isDragging();
             visualizerArgs._cameraDimension = frame._cameraDimension;
@@ -240,14 +240,14 @@ namespace sw::editor
             _visualizerDrawList.gatherAll( visualizerArgs, _overlayBars._visualizerToggles );
             EditorViewportVisualizer::drawAll( visualizerArgs, _overlayBars._visualizerToggles, _visualizerDrawList, _listScreenBillboard );
 
-            _canvasOverlay.processRulerTool( ImGui::GetWindowDrawList(), canvasPos, canvasSize, arrView, arrProj, _overlayBars._bShowRuler );
+            _canvasOverlay.processRulerTool( ImGui::GetWindowDrawList(), canvasPosition, canvasSize, arrView, arrProj, _overlayBars._bShowRuler );
             pCanvasDrawList->PopClipRect();
 
             // 피킹과 호버는 기즈모보다 먼저 본다. ImGuizmo::IsOver · IsUsing 은 지난 프레임에 그린 기즈모의 상태다.
             const bool              bGizmoBusy = _gizmo.isMouseOverDrawnGizmo();
             EditorViewportPickInput pickInput{};
             pickInput._viewProj             = viewProj;
-            pickInput._canvasPosition       = canvasPos;
+            pickInput._canvasPosition       = canvasPosition;
             pickInput._canvasSize           = canvasSize;
             pickInput._skipObjectID         = frame._cameraObjectID;
             pickInput._pListScreenBillboard = &_listScreenBillboard;
@@ -268,7 +268,7 @@ namespace sw::editor
                 {
                     // 모으기(Model) → 기즈모(View, 스냅샷만 읽고 명령을 낸다) → 적용 · 되돌리기(Model). 메인 뷰포트는 메인 선택이다.
                     EditorViewportClientScene::gatherGizmo( _gizmoState );
-                    _gizmo.draw( _gizmoState, arrView, arrProj, canvasPos, canvasSize, _overlayBars, "sceneView.gizmoCenter" );
+                    _gizmo.draw( _gizmoState, arrView, arrProj, canvasPosition, canvasSize, _overlayBars, "sceneView.gizmoCenter" );
                     EditorViewportClientScene::applyGizmo( _gizmoViewModel, _gizmo.getCommands() );
                 }
             }
@@ -278,15 +278,15 @@ namespace sw::editor
             const float2 topRightInset = _overlays.computeTopRightInset();
             if ( _overlayBars._bShowHUD )
                 _hudModel.update( ImGui::GetIO().DeltaTime );
-            const float32 hudBoxHeight = _overlayBars._bShowHUD ? _hudView.draw( ImGui::GetWindowDrawList(), canvasPos, canvasSize, topRightInset, _hudModel ) : topRightInset._y;
+            const float32 hudBoxHeight = _overlayBars._bShowHUD ? _hudView.draw( ImGui::GetWindowDrawList(), canvasPosition, canvasSize, topRightInset, _hudModel ) : topRightInset._y;
 
             if ( _overlayBars._bShowOrientationCube )
-                EditorViewportGuides::drawOrientationCube( ImGui::GetWindowDrawList(), canvasPos, canvasSize, hudBoxHeight, _camera );
+                EditorViewportGuides::drawOrientationCube( ImGui::GetWindowDrawList(), canvasPosition, canvasSize, hudBoxHeight, _camera );
             pCanvasDrawList->PopClipRect();
 
             // 배치 고스트도 캔버스 안에만 그린다
             pCanvasDrawList->PushClipRect( imagePosition, canvasMax, true );
-            _assetPlacement.process( pCanvasDrawList, canvasPos, canvasSize, viewProj, _overlayBars );
+            _assetPlacement.process( pCanvasDrawList, canvasPosition, canvasSize, viewProj, _overlayBars );
             pCanvasDrawList->PopClipRect();
         }
     }

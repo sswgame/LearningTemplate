@@ -156,8 +156,8 @@ namespace sw
         const size_t texelBytes = getBytesPerTexel();
         for ( uint32 row = 0; row < rect._height; ++row )
         {
-            uint8* pDest = page._bytes.data() + ( ( static_cast<size_t>( rect._y ) + row ) * _layout._pageSize + rect._x ) * texelBytes;
-            Memory::copy( pDest, pBytes + static_cast<size_t>( row ) * rect._width * texelBytes, static_cast<size_t>( rect._width ) * texelBytes );
+            uint8* pDestination = page._bytes.data() + ( ( static_cast<size_t>( rect._y ) + row ) * _layout._pageSize + rect._x ) * texelBytes;
+            Memory::copy( pDestination, pBytes + static_cast<size_t>( row ) * rect._width * texelBytes, static_cast<size_t>( rect._width ) * texelBytes );
         }
         if ( page._bWholePageDirty == SW_FALSE )
             page._listDirty.push_back( rect );

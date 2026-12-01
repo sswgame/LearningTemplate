@@ -200,12 +200,12 @@ namespace sw::editor
 
     vector<ReflectedValue> PropertyGridBuiltinValue::makeMethodArgs( const vector<PropertyGridMethodArgumentSlot>& listSlot )
     {
-        vector<ReflectedValue> listArg;
-        listArg.reserve( listSlot.size() );
+        vector<ReflectedValue> listArgument;
+        listArgument.reserve( listSlot.size() );
         for ( const PropertyGridMethodArgumentSlot& slot : listSlot )
         {
-            listArg.emplace_back( hashed_string( getBuiltin( slot._builtinIndex )._pTypeName ), slot._value );
+            listArgument.emplace_back( hashed_string( getBuiltin( slot._builtinIndex )._pTypeName ), slot._value );
         }
-        return listArg;
+        return listArgument;
     }
 } // namespace sw::editor

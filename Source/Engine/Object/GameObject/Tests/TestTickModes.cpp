@@ -430,12 +430,12 @@ namespace
             {
                 TickModeChainTestComponent* pLink = _manager.createGameObject( hashed_string( "Link" ) )->addComponent<TickModeChainTestComponent>();
                 pLink->_gain                      = 1.0f + static_cast<float32>( index ) * 0.25f;
-                pLink->_pPrev                     = index > 0 ? _listLink[index - 1] : nullptr;
+                pLink->_pPrevious                 = index > 0 ? _listLink[index - 1] : nullptr;
                 _listLink.push_back( pLink );
             }
-            _pSecond         = _listLink[2]->getOwner()->addComponent<TickModeChainTestComponent>();
-            _pSecond->_gain  = 7.0f;
-            _pSecond->_pPrev = _listLink[3];
+            _pSecond             = _listLink[2]->getOwner()->addComponent<TickModeChainTestComponent>();
+            _pSecond->_gain      = 7.0f;
+            _pSecond->_pPrevious = _listLink[3];
             _manager.beginPlay();
             // 선행 조건은 고리마다 서브틱 핸들이 생긴 뒤(beginPlay) 건다.
             for ( uint32 index = 1; index < kLinkCount; ++index )

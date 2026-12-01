@@ -37,17 +37,17 @@ namespace sw::editor
     {
         struct EditorSceneCommandsInternal
         {
-            /** @brief 서브트리를 자식부터(후위 순서) 모읍니다. 마지막이 pObj 입니다. */
-            static void collectSubtreeChildFirst( GameObject* pObj, vector<GameObject*>& outListObject )
+            /** @brief 서브트리를 자식부터(후위 순서) 모읍니다. 마지막이 pObject 입니다. */
+            static void collectSubtreeChildFirst( GameObject* pObject, vector<GameObject*>& outListObject )
             {
                 vector<GameObject*> listChild;
-                pObj->getChildren( listChild );
+                pObject->getChildren( listChild );
                 for ( GameObject* pChild : listChild )
                 {
                     if ( pChild != nullptr )
                         collectSubtreeChildFirst( pChild, outListObject );
                 }
-                outListObject.push_back( pObj );
+                outListObject.push_back( pObject );
             }
 
             /** @brief 지울 오브젝트를 그 씬의 선택에서 한 번에 뺍니다. 미리보기 창의 오브젝트면 창의 선택에서 뺍니다(`findSelectionOf`). */
@@ -199,18 +199,18 @@ namespace sw::editor
         return true;
     }
 
-    bool EditorSceneCommands::unparent( EditorTransaction& transaction, GameObject* pObj, string_view undoLabel )
+    bool EditorSceneCommands::unparent( EditorTransaction& transaction, GameObject* pObject, string_view undoLabel )
     {
         if ( EditorPlaySessionSubsystem::refuseSceneEdit( "Unparent GameObject" ) )
             return false;
-        if ( pObj == nullptr || pObj->getParent() == nullptr )
+        if ( pObject == nullptr || pObject->getParent() == nullptr )
             return false;
 
-        const ObjectSnapshot beforeSnapshot = EditorTransaction::captureSnapshot( pObj );
-        pObj->detachFromParent( AttachRule::KeepWorld );
-        const ObjectSnapshot afterSnapshot = EditorTransaction::captureSnapshot( pObj );
-        transaction.recordModify( pObj, beforeSnapshot, afterSnapshot, undoLabel );
-        select( pObj, SelectionMode::Replace );
+        const ObjectSnapshot beforeSnapshot = EditorTransaction::captureSnapshot( pObject );
+        pObject->detachFromParent( AttachRule::KeepWorld );
+        const ObjectSnapshot afterSnapshot = EditorTransaction::captureSnapshot( pObject );
+        transaction.recordModify( pObject, beforeSnapshot, afterSnapshot, undoLabel );
+        select( pObject, SelectionMode::Replace );
         return true;
     }
 
@@ -227,9 +227,9 @@ namespace sw::editor
         vector<GameObject*> listPendingDestroy;
         vector<size_t>      listSubtreeEnd;
         listSubtreeEnd.reserve( listRoot.size() );
-        for ( GameObject* pObj : listRoot )
+        for ( GameObject* pObject : listRoot )
         {
-            EditorSceneCommandsInternal::collectSubtreeChildFirst( pObj, listPendingDestroy );
+            EditorSceneCommandsInternal::collectSubtreeChildFirst( pObject, listPendingDestroy );
             listSubtreeEnd.push_back( listPendingDestroy.size() );
         }
         EditorSceneCommandsInternal::removeFromSelection( *pManager, listPendingDestroy );
@@ -253,11 +253,11 @@ namespace sw::editor
     void EditorSceneCommands::collectRootsInOrder( GameObjectManager& manager, vector<GameObject*>& outListRoot )
     {
         outListRoot.clear();
-        manager.forEachGameObject( editor::EditorSceneIterationAccess::getKey(), [&outListRoot]( GameObject* pObj )
+        manager.forEachGameObject( editor::EditorSceneIterationAccess::getKey(), [&outListRoot]( GameObject* pObject )
         {
-            const bool bRootObject = pObj != nullptr && pObj->getParent() == nullptr && pObj->isPendingDestroy() == false;
+            const bool bRootObject = pObject != nullptr && pObject->getParent() == nullptr && pObject->isPendingDestroy() == false;
             if ( bRootObject )
-                outListRoot.push_back( pObj );
+                outListRoot.push_back( pObject );
         } );
         EditorSiblingOrder::sortSiblings( outListRoot );
     }
@@ -285,73 +285,73 @@ namespace sw::editor
         EditorTransaction::endTransaction();
     }
 
-    bool EditorSceneCommands::destroy( EditorTransaction& transaction, GameObjectManager* pManager, GameObject* pObj )
+    bool EditorSceneCommands::destroy( EditorTransaction& transaction, GameObjectManager* pManager, GameObject* pObject )
     {
         if ( EditorPlaySessionSubsystem::refuseSceneEdit( "Destroy GameObject" ) )
             return false;
-        if ( pManager == nullptr || pObj == nullptr )
+        if ( pManager == nullptr || pObject == nullptr )
             return false;
 
         vector<GameObject*> listSubtree;
-        EditorSceneCommandsInternal::collectSubtreeChildFirst( pObj, listSubtree );
+        EditorSceneCommandsInternal::collectSubtreeChildFirst( pObject, listSubtree );
         EditorSceneCommandsInternal::removeFromSelection( *pManager, listSubtree );
         EditorSceneCommandsInternal::recordAndDestroySubtree( transaction, *pManager, listSubtree, 0, listSubtree.size() );
         return true;
     }
 
-    bool EditorSceneCommands::rename( EditorTransaction& transaction, GameObject* pObj, const utf8* pNewName )
+    bool EditorSceneCommands::rename( EditorTransaction& transaction, GameObject* pObject, const utf8* pNewName )
     {
         if ( EditorPlaySessionSubsystem::refuseSceneEdit( "Rename GameObject" ) )
             return false;
-        if ( pObj == nullptr || StringUtil::isNullOrEmpty( pNewName ) )
+        if ( pObject == nullptr || StringUtil::isNullOrEmpty( pNewName ) )
             return false;
 
-        const ObjectSnapshot beforeSnapshot = EditorTransaction::captureSnapshot( pObj );
-        pObj->setName( hashed_string( pNewName ) );
-        const ObjectSnapshot afterSnapshot = EditorTransaction::captureSnapshot( pObj );
-        transaction.recordModify( pObj, beforeSnapshot, afterSnapshot, "Rename GameObject" );
+        const ObjectSnapshot beforeSnapshot = EditorTransaction::captureSnapshot( pObject );
+        pObject->setName( hashed_string( pNewName ) );
+        const ObjectSnapshot afterSnapshot = EditorTransaction::captureSnapshot( pObject );
+        transaction.recordModify( pObject, beforeSnapshot, afterSnapshot, "Rename GameObject" );
         return true;
     }
 
-    void EditorSceneCommands::setActive( EditorTransaction& transaction, GameObject* pObj, bool bActive )
+    void EditorSceneCommands::setActive( EditorTransaction& transaction, GameObject* pObject, bool bActive )
     {
-        if ( pObj == nullptr || pObj->isActive() == bActive )
+        if ( pObject == nullptr || pObject->isActive() == bActive )
             return;
         if ( EditorPlaySessionSubsystem::allowsSceneEdits() == false )
         {
             // 의도한 우회다: 플레이 중에는 기록 없이 켜고 끈다(실행 중 객체 확인용). 거절이 아니므로 로그를 남기지 않는다.
-            pObj->setActive( bActive );
+            pObject->setActive( bActive );
             return;
         }
-        const ObjectSnapshot beforeSnapshot = EditorTransaction::captureSnapshot( pObj );
-        pObj->setActive( bActive );
-        commitModify( transaction, pObj, beforeSnapshot, bActive ? "Activate GameObject" : "Deactivate GameObject" );
+        const ObjectSnapshot beforeSnapshot = EditorTransaction::captureSnapshot( pObject );
+        pObject->setActive( bActive );
+        commitModify( transaction, pObject, beforeSnapshot, bActive ? "Activate GameObject" : "Deactivate GameObject" );
     }
 
-    Component* EditorSceneCommands::addComponent( EditorTransaction& transaction, GameObject* pObj, const hashed_string& typeName )
+    Component* EditorSceneCommands::addComponent( EditorTransaction& transaction, GameObject* pObject, const hashed_string& typeName )
     {
         if ( EditorPlaySessionSubsystem::refuseSceneEdit( "Add component" ) )
             return nullptr;
-        const bool bInvalidComponentTarget = pObj == nullptr || pObj->getMutableManager() == nullptr || typeName.empty();
+        const bool bInvalidComponentTarget = pObject == nullptr || pObject->getMutableManager() == nullptr || typeName.empty();
         if ( bInvalidComponentTarget )
             return nullptr;
 
-        const ObjectSnapshot beforeSnapshot = EditorTransaction::captureSnapshot( pObj );
-        Component*           pComp          = pObj->getMutableManager()->addComponentByName( pObj, typeName );
+        const ObjectSnapshot beforeSnapshot = EditorTransaction::captureSnapshot( pObject );
+        Component*           pComp          = pObject->getMutableManager()->addComponentByName( pObject, typeName );
         if ( pComp == nullptr )
             return nullptr;
         // 저작으로 더한 컴포넌트는 새 고정 지역 id 를 받는다(이름으로 만드는 길은 직렬화와 같이 주지 않는다 — `GameObject::addComponentTo`).
         ComponentStableKey::assignFreshLocalID( pComp );
         pComp->onPostLoad();
-        commitModify( transaction, pObj, beforeSnapshot, "Add Component" );
+        commitModify( transaction, pObject, beforeSnapshot, "Add Component" );
         return pComp;
     }
 
-    bool EditorSceneCommands::destroyComponent( EditorTransaction& transaction, GameObjectManager* pManager, GameObject* pObj, Component* pComp )
+    bool EditorSceneCommands::destroyComponent( EditorTransaction& transaction, GameObjectManager* pManager, GameObject* pObject, Component* pComp )
     {
         if ( EditorPlaySessionSubsystem::refuseSceneEdit( "Remove component" ) )
             return false;
-        const bool bInvalidRemoveArguments = pManager == nullptr || pObj == nullptr || pComp == nullptr;
+        const bool bInvalidRemoveArguments = pManager == nullptr || pObject == nullptr || pComp == nullptr;
         if ( bInvalidRemoveArguments )
             return false;
 
@@ -359,7 +359,7 @@ namespace sw::editor
         if ( bEditorActive )
         {
             EditorWorkspaceSubsystem& ws = editor::getSubsystem<EditorWorkspaceSubsystem>();
-            if ( ws.getSelectedObjectID() == pObj->getObjectID() &&
+            if ( ws.getSelectedObjectID() == pObject->getObjectID() &&
                  ws.getSelectedComponentID() == pComp->getComponentID() )
             {
                 ws.setSelectedComponentID( 0 );
@@ -369,15 +369,15 @@ namespace sw::editor
 
         // 기록을 남긴다. 기록도 dirty 도 없으면 되돌릴 수 없고, 그대로 다른 씬을 열면 묻지도 않고 사라진다. 삭제 대기 컴포넌트는
         // 스냅샷에 들어가지 않으므로 지우기 전과 후의 스냅샷이 다르다. 그래서 되돌리면 그 컴포넌트가 원래 id 로 돌아온다.
-        const ObjectSnapshot beforeSnapshot = EditorTransaction::captureSnapshot( pObj );
+        const ObjectSnapshot beforeSnapshot = EditorTransaction::captureSnapshot( pObject );
         pManager->destroyComponent( pComp );
-        commitModify( transaction, pObj, beforeSnapshot, "Remove Component" );
+        commitModify( transaction, pObject, beforeSnapshot, "Remove Component" );
         return true;
     }
 
-    void EditorSceneCommands::select( GameObject* pObj, SelectionMode mode )
+    void EditorSceneCommands::select( GameObject* pObject, SelectionMode mode )
     {
-        if ( pObj == nullptr )
+        if ( pObject == nullptr )
             return;
 
         // 컨텍스트 없이 도는 명령(테스트 · 헤드리스 복제)은 고를 창이 없다 — 선택은 편집 창이 있을 때의 덧붙임이다.
@@ -385,7 +385,7 @@ namespace sw::editor
         if ( bEditorActive == false )
             return;
 
-        editor::getSubsystem<EditorWorkspaceSubsystem>().selectGameObject( pObj, mode );
+        editor::getSubsystem<EditorWorkspaceSubsystem>().selectGameObject( pObject, mode );
     }
 
     void EditorSceneCommands::collectObjectsWithComponent( GameObjectManager& manager, const TypeInfo* pComponentType, vector<GameObject*>& outListObject )
@@ -393,16 +393,16 @@ namespace sw::editor
         outListObject.clear();
         if ( pComponentType == nullptr )
             return;
-        manager.forEachGameObject( editor::EditorSceneIterationAccess::getKey(), [pComponentType, &outListObject]( GameObject* pObj )
+        manager.forEachGameObject( editor::EditorSceneIterationAccess::getKey(), [pComponentType, &outListObject]( GameObject* pObject )
         {
-            if ( pObj == nullptr || pObj->isPendingDestroy() )
+            if ( pObject == nullptr || pObject->isPendingDestroy() )
                 return;
-            for ( const Component* pComponent : pObj->getComponents() )
+            for ( const Component* pComponent : pObject->getComponents() )
             {
                 const TypeInfo* pType = pComponent != nullptr && pComponent->isPendingDestroy() == false ? pComponent->getTypeInfo() : nullptr;
                 if ( pType != nullptr && pType->isDerivedFrom( pComponentType ) )
                 {
-                    outListObject.push_back( pObj );
+                    outListObject.push_back( pObject );
                     return;
                 }
             }
@@ -414,11 +414,11 @@ namespace sw::editor
         outListObject.clear();
         if ( tag.isValid() == false )
             return;
-        manager.forEachGameObject( editor::EditorSceneIterationAccess::getKey(), [tag, &outListObject]( GameObject* pObj )
+        manager.forEachGameObject( editor::EditorSceneIterationAccess::getKey(), [tag, &outListObject]( GameObject* pObject )
         {
-            const bool bMatchingLiveObject = pObj != nullptr && pObj->isPendingDestroy() == false && pObj->hasTag( tag );
+            const bool bMatchingLiveObject = pObject != nullptr && pObject->isPendingDestroy() == false && pObject->hasTag( tag );
             if ( bMatchingLiveObject )
-                outListObject.push_back( pObj );
+                outListObject.push_back( pObject );
         } );
     }
 
@@ -442,15 +442,15 @@ namespace sw::editor
         return pNewParent->isDescendantOf( pChild );
     }
 
-    void EditorSceneCommands::applyLocalTransform( GameObject* pObj, const float3& translation, const float3& rotationRad,
+    void EditorSceneCommands::applyLocalTransform( GameObject* pObject, const float3& translation, const float3& rotationRad,
                                                    const float3& scale )
     {
         if ( EditorPlaySessionSubsystem::refuseSceneEdit( "Apply local transform" ) )
             return;
-        if ( pObj == nullptr )
+        if ( pObject == nullptr )
             return;
 
-        SceneComponent* pSceneComp = pObj->getPrimarySceneComponent();
+        SceneComponent* pSceneComp = pObject->getPrimarySceneComponent();
         if ( pSceneComp == nullptr )
             return;
 
@@ -459,28 +459,28 @@ namespace sw::editor
         pSceneComp->setLocalScale( scale );
     }
 
-    void EditorSceneCommands::applyWorldTransform( GameObject* pObj, const float4x4& worldMatrix )
+    void EditorSceneCommands::applyWorldTransform( GameObject* pObject, const float4x4& worldMatrix )
     {
         if ( EditorPlaySessionSubsystem::refuseSceneEdit( "Apply world transform" ) )
             return;
-        if ( pObj == nullptr )
+        if ( pObject == nullptr )
             return;
 
-        SceneComponent* pSceneComp = pObj->getPrimarySceneComponent();
+        SceneComponent* pSceneComp = pObject->getPrimarySceneComponent();
         if ( pSceneComp != nullptr )
             pSceneComp->setWorldTransform( worldMatrix );
     }
 
-    void EditorSceneCommands::snapTranslationToSurface( GameObject* pObj, float3& translation )
+    void EditorSceneCommands::snapTranslationToSurface( GameObject* pObject, float3& translation )
     {
-        if ( pObj == nullptr )
+        if ( pObject == nullptr )
             return;
 
         // 크기는 월드 상자 하나로 측정한다(`GameObject::getWorldBox`). 기준점(primary 의 월드 위치)에서 바닥까지의 거리를 지금 상자에서 얻는다.
         float32               bottomOffset = 0.0f;
-        const SceneComponent* pMyScene     = pObj->getPrimarySceneComponent();
+        const SceneComponent* pMyScene     = pObject->getPrimarySceneComponent();
         AABB                  myBox{};
-        if ( pMyScene != nullptr && pObj->getWorldBox( myBox ) )
+        if ( pMyScene != nullptr && pObject->getWorldBox( myBox ) )
             bottomOffset = pMyScene->getWorldPosition()._y - myBox._min._y;
 
         Scene* pScene = editor::getActiveScene();
@@ -501,7 +501,7 @@ namespace sw::editor
         pManager->getAllGameObjects( editor::EditorSceneIterationAccess::getKey(), listAll );
         for ( const GameObject* pOther : listAll )
         {
-            if ( pOther == nullptr || pOther == pObj )
+            if ( pOther == nullptr || pOther == pObject )
                 continue;
 
             // 다른 오브젝트의 윗면과 바닥 면적도 월드 상자로 본다. 메시의 로컬 스케일에 단위 상자를 곱해 계산하면, 부모가 키운 바닥이나
@@ -523,15 +523,15 @@ namespace sw::editor
         translation._y = ( bHit ? hitY : 0.0f ) + bottomOffset;
     }
 
-    void EditorSceneCommands::commitModify( EditorTransaction& transaction, GameObject* pObj, const ObjectSnapshot& before, string_view undoLabel )
+    void EditorSceneCommands::commitModify( EditorTransaction& transaction, GameObject* pObject, const ObjectSnapshot& before, string_view undoLabel )
     {
         if ( EditorPlaySessionSubsystem::refuseSceneEdit( "Commit modify" ) )
             return;
-        if ( pObj == nullptr || before._xml.empty() )
+        if ( pObject == nullptr || before._xml.empty() )
             return;
 
-        const ObjectSnapshot afterSnapshot = EditorTransaction::captureSnapshot( pObj );
-        transaction.recordModify( pObj, before, afterSnapshot, undoLabel );
+        const ObjectSnapshot afterSnapshot = EditorTransaction::captureSnapshot( pObject );
+        transaction.recordModify( pObject, before, afterSnapshot, undoLabel );
     }
 
     EditorSceneCommands::SceneStatistics EditorSceneCommands::collectSceneStatistics( GameObjectManager* pManager )
@@ -543,16 +543,16 @@ namespace sw::editor
         // 타입 이름에서 인스턴스 수로의 대응이다. 이름으로 묶으므로 게임과 키트의 것을 포함해 등록된 모든 컴포넌트가 잡힌다.
         map<string, uint32> mapTypeToCount;
 
-        pManager->forEachGameObject( editor::EditorSceneIterationAccess::getKey(), [&]( GameObject* pObj )
+        pManager->forEachGameObject( editor::EditorSceneIterationAccess::getKey(), [&]( GameObject* pObject )
         {
-            if ( pObj == nullptr )
+            if ( pObject == nullptr )
                 return;
 
             ++stats._objectCount;
-            if ( pObj->getParent() == nullptr )
+            if ( pObject->getParent() == nullptr )
                 ++stats._rootCount;
 
-            pObj->forEachComponent( [&]( Component* pComp )
+            pObject->forEachComponent( [&]( Component* pComp )
             {
                 if ( pComp == nullptr )
                     return;
@@ -585,18 +585,18 @@ namespace sw::editor
         return stats;
     }
 
-    void EditorSceneCommands::setHiddenInEditor( GameObject* pObj, bool bHidden )
+    void EditorSceneCommands::setHiddenInEditor( GameObject* pObject, bool bHidden )
     {
-        if ( pObj == nullptr )
+        if ( pObject == nullptr )
             return;
-        pObj->setRenderHidden( bHidden );
-        for ( Component* pComponent : pObj->getComponents() )
+        pObject->setRenderHidden( bHidden );
+        for ( Component* pComponent : pObject->getComponents() )
         {
             if ( pComponent != nullptr && isA<MeshComponent>( pComponent ) )
                 static_cast<MeshComponent*>( pComponent )->markRenderStateDirty();
         }
         vector<GameObject*> listChild;
-        pObj->getChildren( listChild );
+        pObject->getChildren( listChild );
         for ( GameObject* pChild : listChild )
         {
             setHiddenInEditor( pChild, bHidden );
@@ -613,16 +613,16 @@ namespace sw::editor
             vector<GameObject*> listSubtree;
             EditorSceneCommandsInternal::collectSubtreeChildFirst( pRoot, listSubtree );
             VectorUtil::reverse( listSubtree ); // 부모부터 둔다. 붙여 넣을 때 자식이 먼저 만든 부모에 붙는다
-            for ( GameObject* pObj : listSubtree )
+            for ( GameObject* pObject : listSubtree )
             {
                 ObjectClipboardEntry copied{};
-                copied._name    = pObj->getName();
-                copied._savedID = pObj->getObjectID();
-                copied._bRoot   = pObj == pRoot;
-                if ( ObjectStateSerializer::save( pObj, copied._stateBytes, ObjectSaveParams{ SerializePurpose::Authoring } ) == false )
+                copied._name    = pObject->getName();
+                copied._savedID = pObject->getObjectID();
+                copied._bRoot   = pObject == pRoot;
+                if ( ObjectStateSerializer::save( pObject, copied._stateBytes, ObjectSaveParams{ SerializePurpose::Authoring } ) == false )
                     return 0;
                 if ( bEditorActive )
-                    copied._prefabPath = editor::getSubsystem<EditorWorkspaceSubsystem>().getPlacedPrefabPath( *pObj );
+                    copied._prefabPath = editor::getSubsystem<EditorWorkspaceSubsystem>().getPlacedPrefabPath( *pObject );
                 listCopied.push_back( std::move( copied ) );
             }
             ++rootCount;

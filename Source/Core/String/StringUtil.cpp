@@ -661,17 +661,17 @@ namespace sw
 
         string result;
         result.reserve( input.size() );
-        size_t startPos     = 0;
-        size_t findPosition = input.find( from, startPos );
+        size_t startPosition = 0;
+        size_t findPosition  = input.find( from, startPosition );
         while ( findPosition != string_view::npos )
         {
-            const string_view prefix = input.substr( startPos, findPosition - startPos );
+            const string_view prefix = input.substr( startPosition, findPosition - startPosition );
             result.append( prefix.data(), prefix.size() );
             result.append( to.data(), to.size() );
-            startPos     = findPosition + from.size();
-            findPosition = input.find( from, startPos );
+            startPosition = findPosition + from.size();
+            findPosition  = input.find( from, startPosition );
         }
-        const string_view suffix = input.substr( startPos );
+        const string_view suffix = input.substr( startPosition );
         result.append( suffix.data(), suffix.size() );
         return result;
     }

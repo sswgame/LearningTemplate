@@ -543,20 +543,20 @@ namespace sw
 
     vector<string> ParserConfig::makeArgs( const vector<string>& listIncludePath ) const
     {
-        vector<string> listArg = _listBaseArgument;
-        listArg.reserve( listArg.size() + listIncludePath.size() + _listForceInclude.size() * 2 );
+        vector<string> listArgument = _listBaseArgument;
+        listArgument.reserve( listArgument.size() + listIncludePath.size() + _listForceInclude.size() * 2 );
         for ( const string& includePath : listIncludePath )
         {
             StringBuilder<constant::buffer::kMax1024> argument;
             argument.appendFormat( "%#%#", _flagIncludePrefix, includePath );
-            listArg.emplace_back( argument.view() );
+            listArgument.emplace_back( argument.view() );
         }
         for ( const string& forceInclude : _listForceInclude )
         {
-            listArg.push_back( _flagForceInclude );
-            listArg.push_back( forceInclude );
+            listArgument.push_back( _flagForceInclude );
+            listArgument.push_back( forceInclude );
         }
-        return listArg;
+        return listArgument;
     }
 
     bool ParserConfig::isNameFieldCheckSkipped( const string_view headerPath ) const

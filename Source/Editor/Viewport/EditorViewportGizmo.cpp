@@ -90,7 +90,7 @@ namespace sw::editor
         return isDragging() || ( bDrawnLastFrame && ( ImGuizmo::IsOver() || ImGuizmo::IsUsing() ) );
     }
 
-    void EditorViewportGizmo::draw( const EditorGizmoViewState& state, const float32* pView, const float32* pProj, const float2& canvasPos, const float2& canvasSize,
+    void EditorViewportGizmo::draw( const EditorGizmoViewState& state, const float32* pView, const float32* pProj, const float2& canvasPosition, const float2& canvasSize,
                                     const EditorViewportOverlayBars& overlayBars, const utf8* pCenterMark )
     {
         _listCommand.clear();
@@ -104,9 +104,9 @@ namespace sw::editor
         _lastDrawFrame   = ImGui::GetFrameCount();
         _lastObjectCount = static_cast<uint32>( state._listTarget.size() );
         if ( pCenterMark != nullptr && EditorAutomationMarks::isEnabled() )
-            recordCenterMark( pCenterMark, state._listTarget, pView, pProj, canvasPos, canvasSize );
+            recordCenterMark( pCenterMark, state._listTarget, pView, pProj, canvasPosition, canvasSize );
         ImGuizmo::SetDrawlist();
-        ImGuizmo::SetRect( canvasPos._x, canvasPos._y, canvasSize._x, canvasSize._y );
+        ImGuizmo::SetRect( canvasPosition._x, canvasPosition._y, canvasSize._x, canvasSize._y );
         // beginFrame 이 프레임마다 끈다. 캔버스가 이번 프레임에 그려졌고 편집이 허용될 때(위에서 걸렀다)만 켠다. 꺼 둔 상태이면 그리기만 하고 조작을 받지 않는다.
         ImGuizmo::Enable( true );
 
@@ -180,14 +180,14 @@ namespace sw::editor
         _listDragTarget.clear();
     }
 
-    void EditorViewportGizmo::recordCenterMark( const utf8* pMark, const vector<EditorGizmoTarget>& listTarget, const float32* pView, const float32* pProj, const float2& canvasPos,
+    void EditorViewportGizmo::recordCenterMark( const utf8* pMark, const vector<EditorGizmoTarget>& listTarget, const float32* pView, const float32* pProj, const float2& canvasPosition,
                                                 const float2& canvasSize )
     {
         const float3 center = EditorViewportGizmoInternal::computeCentroid( listTarget );
         float4x4     viewProjection{};
         EditorViewportProjection::loadViewProjection( pView, pProj, viewProjection );
         ImVec2 screen{};
-        if ( EditorViewportProjectionUtil::projectPoint( viewProjection, center, canvasPos, canvasSize, screen ) == false )
+        if ( EditorViewportProjectionUtil::projectPoint( viewProjection, center, canvasPosition, canvasSize, screen ) == false )
             return;
         const float32 half = ImGui::GetFontSize() * EditorViewportGizmoInternal::kCenterMarkHalfFontRatio;
         EditorAutomationMarks::recordRect( pMark, float2{ screen.x - half, screen.y - half }, float2{ screen.x + half, screen.y + half } );

@@ -59,7 +59,7 @@ namespace sw::editor
         // ------------------------------------------------------------------------------
         // 멤버 메서드
         // ------------------------------------------------------------------------------
-        void selectObject( GameObject* pObj, SelectionMode mode = SelectionMode::Replace );
+        void selectObject( GameObject* pObject, SelectionMode mode = SelectionMode::Replace );
         /**
          * @brief 여러 오브젝트를 한 번에 고르고 알림은 한 번만 보냅니다. 여러 개를 고르는 길(전체 선택 · Shift 범위 · 삭제 · 붙여 넣기 · 사각 선택)은 이것만 씁니다.
          * @details 목록 길이 + 선택 수에 비례한다. `selectObject` 를 행마다 부르면 부를 때마다 선택 전체를 풀고(`pruneInvalid`) 알리므로 제곱이 된다
@@ -67,7 +67,7 @@ namespace sw::editor
          */
         void selectObjects( const vector<GameObject*>& listObj, SelectionMode mode = SelectionMode::Replace );
         /** @brief 선택 여부입니다. 해시 집합 조회라 행마다 불러도 된다(계층 · 프리팹 행 그리기). */
-        bool hasObject( const GameObject* pObj ) const;
+        bool hasObject( const GameObject* pObject ) const;
         /** @brief 처음 선택한 오브젝트입니다. 선택이 없거나 사라졌으면 nullptr 입니다. */
         GameObject* getPrimaryObject() const;
         uint64      getPrimaryObjectID() const;

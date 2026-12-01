@@ -21,11 +21,11 @@ namespace sw
         // 있는지는 여기서 보지 않는다 — 글 처리기는 칸 주소만 받아 어느 카탈로그 한 벌인지 모른다. 대조는 쿠커(표)와 쓰는 쪽의 형식 있는 조회가 한다.
         context.registerTextHandler(
             hashed_string( kTypeName ),
-            []( const void* pPtr )
-        { return static_cast<const CatalogKeyBase*>( pPtr )->toText(); },
-            []( void* pPtr, string_view stringView )
+            []( const void* pPointer )
+        { return static_cast<const CatalogKeyBase*>( pPointer )->toText(); },
+            []( void* pPointer, string_view stringView )
         {
-            static_cast<CatalogKeyBase*>( pPtr )->assignText( stringView );
+            static_cast<CatalogKeyBase*>( pPointer )->assignText( stringView );
             return true;
         } );
     }

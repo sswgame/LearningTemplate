@@ -142,10 +142,10 @@ namespace sw::editor
         _selectedComponentKey.clear();
     }
 
-    void EditorWorkspaceSubsystem::selectGameObjects( const vector<GameObject*>& listObj, SelectionMode mode )
+    void EditorWorkspaceSubsystem::selectGameObjects( const vector<GameObject*>& listObject, SelectionMode mode )
     {
         if ( _pEditorSelection != nullptr )
-            _pEditorSelection->selectObjects( listObj, mode );
+            _pEditorSelection->selectObjects( listObject, mode );
         _selectedComponentID = 0;
         _selectedComponentKey.clear();
     }

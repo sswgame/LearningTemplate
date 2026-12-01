@@ -229,8 +229,8 @@ namespace sw
                     return static_cast<T>( bVal ? 1 : 0 );
             }
 
-            const T* pPtr = static_cast<const T*>( getRawPointer( static_cast<const void*>( pInstance ) ) );
-            return *pPtr;
+            const T* pPointer = static_cast<const T*>( getRawPointer( static_cast<const void*>( pInstance ) ) );
+            return *pPointer;
         }
 
         /** @brief 인스턴스의 프로퍼티 값을 쓰고 옵저버와 바인딩에 알립니다(비트필드 지원). */
@@ -264,16 +264,16 @@ namespace sw
                 return;
             }
 
-            T* pPtr = static_cast<T*>( getRawPointer( static_cast<void*>( pInstance ) ) );
+            T* pPointer = static_cast<T*>( getRawPointer( static_cast<void*>( pInstance ) ) );
             if constexpr ( std::is_same_v<T, float32> || std::is_same_v<T, float64> )
             {
-                if ( MathUtil::nearEqual( *pPtr, newValue ) )
+                if ( MathUtil::nearEqual( *pPointer, newValue ) )
                     return;
             }
-            else if ( *pPtr == newValue )
+            else if ( *pPointer == newValue )
                 return;
 
-            *pPtr = newValue;
+            *pPointer = newValue;
             if constexpr ( std::is_base_of_v<IPropertyObserver, ObjectType> )
                 pInstance->onPropertyChanged( _name );
         }

@@ -87,12 +87,12 @@ SW_TEST_CASE( MemoryTest, PoolAllocatorAndTypedPool )
     bool                                   bDestroyed = false;
     sw::TypedPoolAllocator<TestPoolObject> typedPool( 8, false );
 
-    TestPoolObject* pObj = typedPool.create( 999, &bDestroyed );
-    SW_REQUIRE_NOT_NULL( pObj );
-    SW_EXPECT_EQUAL( 999, pObj->_val );
+    TestPoolObject* pObject = typedPool.create( 999, &bDestroyed );
+    SW_REQUIRE_NOT_NULL( pObject );
+    SW_EXPECT_EQUAL( 999, pObject->_val );
     SW_EXPECT_FALSE( bDestroyed );
 
-    typedPool.destroy( pObj );
+    typedPool.destroy( pObject );
     SW_EXPECT_TRUE( bDestroyed );
 
     typedPool.clear();
@@ -448,17 +448,17 @@ namespace
         static sw::atomic<uint32>      s_freeCount;
         static sw::atomic<const void*> s_pWatchedFree; ///< 이 주소의 해제만 센다
 
-        static void onAllocate( const void* pPtr, size_t size, sw::MemoryTag )
+        static void onAllocate( const void* pPointer, size_t size, sw::MemoryTag )
         {
             if ( size != kProbeSize )
                 return;
-            s_pLastAllocated.store( pPtr );
+            s_pLastAllocated.store( pPointer );
             s_allocateCount.fetch_add( 1 );
         }
 
-        static void onFree( const void* pPtr, sw::MemoryTag )
+        static void onFree( const void* pPointer, sw::MemoryTag )
         {
-            if ( pPtr != nullptr && pPtr == s_pWatchedFree.load() )
+            if ( pPointer != nullptr && pPointer == s_pWatchedFree.load() )
                 s_freeCount.fetch_add( 1 );
         }
     };

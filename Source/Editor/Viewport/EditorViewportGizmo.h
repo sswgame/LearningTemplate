@@ -30,7 +30,7 @@ namespace sw::editor
          * @param pCenterMark 기즈모 가운데(화면 평면 이동 손잡이)를 적을 셀프테스트 마크 이름입니다. nullptr 이면 적지 않는다 — 한 프레임에 기즈모가 여럿(씬 뷰 · 미리보기 창)이라
          *        이름은 부르는 쪽이 정한다(시나리오가 `EditorDrag` 로 끈다).
          */
-        void draw( const EditorGizmoViewState& state, const float32* pView, const float32* pProj, const float2& canvasPos, const float2& canvasSize,
+        void draw( const EditorGizmoViewState& state, const float32* pView, const float32* pProj, const float2& canvasPosition, const float2& canvasSize,
                    const EditorViewportOverlayBars& overlayBars, const utf8* pCenterMark );
         /** @brief 지난 `draw` 가 낸 명령입니다(Model 이 적용한다). */
         const vector<EditorGizmoCommand>& getCommands() const { return _listCommand; }
@@ -58,7 +58,7 @@ namespace sw::editor
         /** @brief 진행 중인 드래그를 끝내는 명령을 내고 중간 값을 비웁니다. */
         void endDrag();
         /** @brief 기즈모 가운데(대상 하나면 그 위치, 여럿이면 무게중심 — `manipulateGroup` 과 같은 점)의 화면 자리를 마크 @p pMark 로 적습니다. 카메라 뒤면 적지 않는다. */
-        static void recordCenterMark( const utf8* pMark, const vector<EditorGizmoTarget>& listTarget, const float32* pView, const float32* pProj, const float2& canvasPos,
+        static void recordCenterMark( const utf8* pMark, const vector<EditorGizmoTarget>& listTarget, const float32* pView, const float32* pProj, const float2& canvasPosition,
                                       const float2& canvasSize );
 
     private:

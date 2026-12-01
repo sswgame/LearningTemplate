@@ -20,15 +20,15 @@
 
 namespace sw::editor
 {
-    void EditorSelectionSubsystem::selectObject( GameObject* pObj, SelectionMode mode )
+    void EditorSelectionSubsystem::selectObject( GameObject* pObject, SelectionMode mode )
     {
         if ( mode == SelectionMode::Replace )
         {
             pruneInvalid();
-            if ( pObj != nullptr && _listSelectedObject.size() == 1 && _listSelectedObject.front() == pObj->getHandle() )
+            if ( pObject != nullptr && _listSelectedObject.size() == 1 && _listSelectedObject.front() == pObject->getHandle() )
                 return;
         }
-        selectObjects( vector<GameObject*>{ pObj }, mode );
+        selectObjects( vector<GameObject*>{ pObject }, mode );
     }
 
     void EditorSelectionSubsystem::selectObjects( const vector<GameObject*>& listObj, SelectionMode mode )
@@ -47,11 +47,11 @@ namespace sw::editor
 
         // 뺀 핸들은 색인에서 바로 지우고 목록은 끝에 한 번만 접는다(빼기마다 목록을 훑으면 제곱이다). 같은 호출에서 다시 넣으면 목록의 원래 칸을 살린다.
         unordered_set<GameObjectHandle> uniqueRemoved;
-        for ( const GameObject* pObj : listObj )
+        for ( const GameObject* pObject : listObj )
         {
-            if ( pObj == nullptr )
+            if ( pObject == nullptr )
                 continue;
-            const GameObjectHandle handle = pObj->getHandle();
+            const GameObjectHandle handle = pObject->getHandle();
             if ( handle.isValid() == false )
                 continue;
 
@@ -81,11 +81,11 @@ namespace sw::editor
         notifyChanged();
     }
 
-    bool EditorSelectionSubsystem::hasObject( const GameObject* pObj ) const
+    bool EditorSelectionSubsystem::hasObject( const GameObject* pObject ) const
     {
-        if ( pObj == nullptr )
+        if ( pObject == nullptr )
             return false;
-        return ContainerUtil::contains( _uniqueSelectedObject, pObj->getHandle() );
+        return ContainerUtil::contains( _uniqueSelectedObject, pObject->getHandle() );
     }
 
     GameObject* EditorSelectionSubsystem::getPrimaryObject() const
@@ -107,9 +107,9 @@ namespace sw::editor
         outListObject.reserve( _listSelectedObject.size() );
         for ( const GameObjectHandle handle : _listSelectedObject )
         {
-            GameObject* pObj = findObject( handle );
-            if ( pObj != nullptr )
-                outListObject.push_back( pObj );
+            GameObject* pObject = findObject( handle );
+            if ( pObject != nullptr )
+                outListObject.push_back( pObject );
         }
     }
 
@@ -125,24 +125,24 @@ namespace sw::editor
         // 조상 확인을 해시 집합으로 한다. 오브젝트 × 깊이이며, 목록 전체를 조상마다 훑지 않는다(8000 개 선택이면 그쪽이 제곱이다).
         unordered_set<const GameObject*> uniquePicked;
         uniquePicked.reserve( listObject.size() );
-        for ( const GameObject* pObj : listObject )
+        for ( const GameObject* pObject : listObject )
         {
-            if ( pObj != nullptr )
-                uniquePicked.insert( pObj );
+            if ( pObject != nullptr )
+                uniquePicked.insert( pObject );
         }
         vector<GameObject*> listRoot;
         listRoot.reserve( listObject.size() );
-        for ( GameObject* pObj : listObject )
+        for ( GameObject* pObject : listObject )
         {
-            if ( pObj == nullptr )
+            if ( pObject == nullptr )
                 continue;
             bool bAncestorPicked = false;
-            for ( const GameObject* pParent = pObj->getParent(); pParent != nullptr && bAncestorPicked == false; pParent = pParent->getParent() )
+            for ( const GameObject* pParent = pObject->getParent(); pParent != nullptr && bAncestorPicked == false; pParent = pParent->getParent() )
             {
                 bAncestorPicked = ContainerUtil::contains( uniquePicked, pParent );
             }
             if ( bAncestorPicked == false )
-                listRoot.push_back( pObj );
+                listRoot.push_back( pObject );
         }
         return listRoot;
     }

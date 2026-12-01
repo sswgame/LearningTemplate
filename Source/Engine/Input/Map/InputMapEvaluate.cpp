@@ -51,11 +51,11 @@ namespace sw
         float32 relative = 0.0f;
         for ( const ActionBinding& binding : pEntry->_definition._listBinding )
         {
-            float2 bVal{ 0.0f, 0.0f };
-            if ( isBindingLayerActive( binding ) == false || evaluateBindingDown( binding, bVal ) == false )
+            float2 bValue{ 0.0f, 0.0f };
+            if ( isBindingLayerActive( binding ) == false || evaluateBindingDown( binding, bValue ) == false )
                 continue;
             float32& accumulator = BindingKinds::isRelative( binding ) ? relative : bounded;
-            accumulator += binding._bNegate ? -bVal._x : bVal._x; // 프레임 평가(InputMapEvaluate)와 같은 부호 뒤집기
+            accumulator += binding._bNegate ? -bValue._x : bValue._x; // 프레임 평가(InputMapEvaluate)와 같은 부호 뒤집기
         }
         if ( getAccessibilitySettings()._bInvertX )
             bounded = -bounded;
@@ -423,10 +423,10 @@ namespace sw
             value._y = -value._y;
         if ( getAccessibilitySettings()._digitalNormalization == DigitalNormalization::Circular )
         {
-            const float32 lenSq = value._x * value._x + value._y * value._y;
-            if ( lenSq > 1.0f )
+            const float32 lengthSq = value._x * value._x + value._y * value._y;
+            if ( lengthSq > 1.0f )
             {
-                const float32 invLength = 1.0f / MathUtil::sqrt( lenSq );
+                const float32 invLength = 1.0f / MathUtil::sqrt( lengthSq );
                 value._x *= invLength;
                 value._y *= invLength;
             }
@@ -730,10 +730,10 @@ namespace sw
                 if ( isSlotHeldThisFrame( binding._arrSlot[3], read ) )
                     kbdVector._x += 1.0f;
 
-                const float32 lenSq = kbdVector._x * kbdVector._x + kbdVector._y * kbdVector._y;
-                if ( getAccessibilitySettings()._digitalNormalization == DigitalNormalization::Circular && lenSq > 1.0f )
+                const float32 lengthSq = kbdVector._x * kbdVector._x + kbdVector._y * kbdVector._y;
+                if ( getAccessibilitySettings()._digitalNormalization == DigitalNormalization::Circular && lengthSq > 1.0f )
                 {
-                    const float32 invLength = 1.0f / MathUtil::sqrt( lenSq );
+                    const float32 invLength = 1.0f / MathUtil::sqrt( lengthSq );
                     kbdVector._x *= invLength;
                     kbdVector._y *= invLength;
                 }

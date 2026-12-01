@@ -32,7 +32,7 @@ namespace sw
 
         // 오브젝트 편집을 `CommandStack` 의 데이터 명령으로 만듭니다(UE `FTransaction` 의 오브젝트 레코드 자리).
         /** @brief 지금 상태(런타임 id 포함)를 찍습니다. nullptr 이면 빈 스냅샷입니다. */
-        static ObjectSnapshot captureSnapshot( const GameObject* pObj );
+        static ObjectSnapshot captureSnapshot( const GameObject* pObject );
 
         /** @brief 오브젝트 @p object 의 수정 전후 상태를 오가는 명령을 만듭니다. undo 는 @p before, redo 는 @p after 를 다시 읽습니다. */
         static CommandStack::Command makeModify( SceneSubsystem& sceneManager, const GameObject& object, const ObjectSnapshot& before, const ObjectSnapshot& after,
@@ -40,9 +40,9 @@ namespace sw
 
         /**
          * @brief 생성 · 삭제 명령을 만듭니다. 같은 두 절차(없애기 · 원래 id 로 복원하기)를 @p edit 이 정한 순서로 잇습니다.
-         * @param pObj 방금 만든 · 곧 지울 오브젝트. 지금 상태 · 이름 · 프리팹 경로를 여기서 찍습니다.
+         * @param pObject 방금 만든 · 곧 지울 오브젝트. 지금 상태 · 이름 · 프리팹 경로를 여기서 찍습니다.
          */
-        static CommandStack::Command makeLifetime( SceneSubsystem& sceneManager, const GameObject* pObj, ObjectLifetimeEdit edit, string_view label );
+        static CommandStack::Command makeLifetime( SceneSubsystem& sceneManager, const GameObject* pObject, ObjectLifetimeEdit edit, string_view label );
 
         /**
          * @brief 오브젝트 @p object 의 형제 순서 키를 @p beforeKey ↔ @p afterKey 로 오가는 명령을 만듭니다. 스냅샷 없이 키 하나를 적은 데이터 단계 한 쌍이다(설계 E-6 —

@@ -101,7 +101,7 @@ namespace sw
      * @details REFLECT 형식은 모두 REFLECT_BODY 가 필수라(파서가 강제) `StaticType()` 하나로 닿는다. 예전의 `ReflectTypeTraits<T>` 특수화는
      *          .gen.cpp 안에만 있어 다른 번역 단위에서 답이 달랐다(ODR).
      * @details `castTo` 가 To 쪽을 이것으로 풉니다. 컴포넌트 목록을 도는 조회 루프는 이것을 루프 밖에서 한 번 구해
-     *          `castTo( pSrc, pToType )` 에 넘깁니다. 캐시 조회 하나(인라인 `StaticType()`, 1 ns 안쪽)를 컴포넌트마다 치르지 않습니다.
+     *          `castTo( pSource, pToType )` 에 넘깁니다. 캐시 조회 하나(인라인 `StaticType()`, 1 ns 안쪽)를 컴포넌트마다 치르지 않습니다.
      */
     template <typename T>
     const TypeInfo* findStaticType()
@@ -121,32 +121,32 @@ namespace sw
      *          그보다 위인 정적 타입도 자손일 리 없기 때문입니다.
      */
     template <typename To, typename From>
-    To* castTo( From* pSrc, const TypeInfo* pToType )
+    To* castTo( From* pSource, const TypeInfo* pToType )
     {
         if constexpr ( std::is_same_v<To, From> || std::is_base_of_v<To, From> )
         {
             (void)pToType;
-            return pSrc;
+            return pSource;
         }
         else if constexpr ( HasStaticType_v<To> == false )
         {
             (void)pToType;
             if constexpr ( std::is_base_of_v<From, To> )
-                return static_cast<To*>( pSrc );
+                return static_cast<To*>( pSource );
             else
                 return nullptr;
         }
         else
         {
-            if ( pSrc == nullptr || pToType == nullptr )
+            if ( pSource == nullptr || pToType == nullptr )
                 return nullptr;
 
             // 동적 타입. 이름 캐시가 있으면 가상 호출 없이(Component), 없으면 가상 getTypeInfo() 로 얻는다.
             const TypeInfo* pSourceType = nullptr;
             if constexpr ( HasFindCachedTypeInfo_v<From> )
-                pSourceType = pSrc->findCachedTypeInfo();
+                pSourceType = pSource->findCachedTypeInfo();
             else if constexpr ( HasGetTypeInfo_v<From> )
-                pSourceType = pSrc->getTypeInfo();
+                pSourceType = pSource->getTypeInfo();
             if ( pSourceType == nullptr )
                 pSourceType = findStaticType<From>();
 
@@ -156,34 +156,34 @@ namespace sw
             if ( isTypeDerivedFrom( pSourceType, pToType ) == false )
                 return nullptr;
             if constexpr ( std::is_base_of_v<From, To> )
-                return static_cast<To*>( pSrc );
+                return static_cast<To*>( pSource );
             else
-                return reinterpret_cast<To*>( pSrc );
+                return reinterpret_cast<To*>( pSource );
         }
     }
 
     /** @brief TypeInfo 상속 체인을 보고 To* 로 캐스트합니다. 실패하면 nullptr 입니다. 규칙은 위의 버전과 같습니다. */
     template <typename To, typename From>
-    To* castTo( From* pSrc )
+    To* castTo( From* pSource )
     {
         if constexpr ( std::is_same_v<To, From> || std::is_base_of_v<To, From> )
-            return pSrc;
+            return pSource;
         else
-            return castTo<To>( pSrc, findStaticType<To>() );
+            return castTo<To>( pSource, findStaticType<To>() );
     }
 
     /** @brief TypeInfo 상속 체인을 보고 const To* 로 캐스트합니다. 실패하면 nullptr 입니다. */
     template <typename To, typename From>
-    const To* castTo( const From* pSrc )
+    const To* castTo( const From* pSource )
     {
-        return castTo<To>( const_cast<From*>( pSrc ) );
+        return castTo<To>( const_cast<From*>( pSource ) );
     }
 
-    /** @brief pSrc가 To 타입이거나 To로부터 파생되었는지 검사합니다. */
+    /** @brief pSource가 To 타입이거나 To로부터 파생되었는지 검사합니다. */
     template <typename To, typename From>
-    bool isA( const From* pSrc )
+    bool isA( const From* pSource )
     {
-        return castTo<To>( pSrc ) != nullptr;
+        return castTo<To>( pSource ) != nullptr;
     }
 
 } // namespace sw

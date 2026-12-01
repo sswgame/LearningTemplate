@@ -124,17 +124,17 @@ namespace sw
             ScopedLock<SpinLock> lock{ _queueSpinLock };
             const int32          allocIndex = _activeAllocatorIndex.load( std::memory_order_relaxed );
 
-            void* pMem = _arrFrameAllocator[allocIndex].allocate( sizeof( T ), alignof( T ) );
-            if ( pMem == nullptr )
+            void* pMemory = _arrFrameAllocator[allocIndex].allocate( sizeof( T ), alignof( T ) );
+            if ( pMemory == nullptr )
             {
                 MemoryBlock overflowBlock = MemoryBlock::allocate( sizeof( T ) );
                 if ( overflowBlock.isValid() == false )
                     return;
-                pMem = overflowBlock.get();
+                pMemory = overflowBlock.get();
                 _arrListOverflowAllocation[allocIndex].push_back( std::move( overflowBlock ) );
             }
 
-            T* pQueuedEvent = sw_placement_new( pMem ) T( std::move( eventCopy ) );
+            T* pQueuedEvent = sw_placement_new( pMemory ) T( std::move( eventCopy ) );
 
             auto iter = _mapChannelQueue.find( channel );
             if ( iter == _mapChannelQueue.end() )
@@ -176,11 +176,11 @@ namespace sw
             size_t               count = 0;
             for ( const auto& [channel, list] : _mapChannelQueue )
             {
-                EventBase* pCurr = list->_pHead.load( std::memory_order_relaxed );
-                while ( pCurr != nullptr )
+                EventBase* pCurrent = list->_pHead.load( std::memory_order_relaxed );
+                while ( pCurrent != nullptr )
                 {
                     count++;
-                    pCurr = pCurr->_next.load( std::memory_order_relaxed );
+                    pCurrent = pCurrent->_next.load( std::memory_order_relaxed );
                 }
             }
             return count;

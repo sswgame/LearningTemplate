@@ -108,18 +108,18 @@ namespace sw
         template <typename... Args>
         T* create( Args&&... args )
         {
-            void* pMem = _pool.allocate();
-            if ( pMem == nullptr )
+            void* pMemory = _pool.allocate();
+            if ( pMemory == nullptr )
                 return nullptr;
-            return sw_placement_new( pMem ) T( std::forward<Args>( args )... );
+            return sw_placement_new( pMemory ) T( std::forward<Args>( args )... );
         }
 
-        void destroy( T* pObj )
+        void destroy( T* pObject )
         {
-            if ( pObj )
+            if ( pObject )
             {
-                pObj->~T();
-                _pool.free( pObj );
+                pObject->~T();
+                _pool.free( pObject );
             }
         }
 

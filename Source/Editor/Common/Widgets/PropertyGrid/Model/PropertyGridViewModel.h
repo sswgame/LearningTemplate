@@ -272,14 +272,14 @@ namespace sw::editor
         /** @brief 원소가 곧 키인 시퀀스 행 @p rowID 에 글 @p text 의 원소를 더합니다. */
         void addKeyedElement( uint32 rowID, string_view text );
         /**
-         * @brief 묶은 대상의 FUNCTION @p method 를 인자 @p listArg 로 부르고 결과(갈래 · 반환값 글)를 `getLastInvokeResult` 에 둡니다. 인자 없는 Run 단추와 Invoke 단추가 같은 길을 씁니다.
+         * @brief 묶은 대상의 FUNCTION @p method 를 인자 @p listArgument 로 부르고 결과(갈래 · 반환값 글)를 `getLastInvokeResult` 에 둡니다. 인자 없는 Run 단추와 Invoke 단추가 같은 길을 씁니다.
          *        부르기는 이름으로 그때 다시 찾는다(`ReflectionInvoke::callByName`) — 모듈을 다시 올려 함수가 사라졌으면 `NotBound`, 인자를 못 바꾸면 `ArgumentMismatch` 다.
          *        다중 선택(`_collectEditTargets`)이면 같은 타입 컴포넌트 전부에 같은 인자로 부르고 되돌리기는 한 단계다(언리얼 Details 의 CallInEditor 와 같다).
          * @details 주인 오브젝트가 있으면 호출을 오브젝트 편집 하나로 감싼다 — 바뀐 것이 있으면 되돌리기 한 단계와 씬 dirty, 없으면 아무것도 남기지 않는다.
          *          Play 중에는 기록 없이 호출한다(`PropertyGridObjectEdit::applyObjectEdit` 와 같은 규칙). 씬 대상의 호출은 게임 단계가 한다(쓰기 명령과 같은 줄 — 결과 글은
          *          같은 프레임의 게임 단계 뒤에 오른다). 씬 밖 대상은 바로 부른다.
          */
-        void invokeMethod( const FunctionInfo& method, const vector<ReflectedValue>& listArg );
+        void invokeMethod( const FunctionInfo& method, const vector<ReflectedValue>& listArgument );
         /** @brief 마지막으로 부른 메서드의 결과입니다. 부른 적이 없으면 메서드 이름이 비어 있습니다. */
         const PropertyGridInvokeResult& getLastInvokeResult() const { return *_pLastInvokeResult; }
         /** @brief 묶은 대상의 이벤트 @p event 에 받는 쪽이 걸려 있으면 true 입니다. */

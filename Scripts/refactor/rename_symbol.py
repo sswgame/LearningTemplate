@@ -14,7 +14,8 @@
 - 셰이더(.hlsl · .hlsli)의 주석 밖 코드에 옛 이름이 있으면 셰이더가 따로 가진 이름이라 파일 · 줄을 알리고 멈춘다. 셰이더 주석 속 이름과
   공유 선언(`shader_shared.hlsli` 를 include 해 C++ 와 함께 컴파일하는 헤더)은 바꾼다(`--include-shader-code`, 쌍 표는 `"shaders": true`).
 - 옛 이름이 바깥 헤더(ThirdParty/ · vcpkg 설치 include · Windows SDK)의 식별자와 같은 철자면 저장소 전체 개명은 그 헤더를 적고 거절한다. `paths` 범위와
-  `--reapply` 는 멤버 접근(`.x` · `->x`) 자리를 두고 바꾼다(쌍 표 `"externalName": true` 면 우리 이름으로 보고 다 바꾼다). 색인은 `build/rename-symbol/` 에 캐시한다.
+  `--reapply` 는 멤버 접근(`.x` · `->x`) 자리를 두고 바꾼다(쌍 표 `"externalName": true` 면 우리 이름으로 보고 다 바꾼다). 그런 옛 이름은 금지 이름 표에 올리지 않는다.
+  색인은 `build/rename-symbol/` 에 캐시하고 헤더 내용 해시가 바뀌면 다시 만든다.
 - 짧거나 흔한 이름(낱말 하나 · 6 글자 미만, 멤버는 4 글자 미만)은 거절한다 — 낱말 치환이 엉뚱한 식별자를 바꾼다(`--allow-common-name`).
 - 새 이름이 코드에 이미 있으면 겹친 파일을 알리고 멈춘다(`--force`, 쌍 표는 `"allowExisting": true`). `--reapply` 는 병합 뒤 다시 돌리기라 겹침을 보지 않는다.
 - 리플렉션 프로퍼티(`PROPERTY` 가 붙은 `_` 멤버)는 데이터의 직렬화 이름(`_bFooBar` → `fooBar`)도 함께 바꾸고, 그 이름을 다른 멤버도 쓰거나 흔한 낱말이면 멈춘다
@@ -34,6 +35,8 @@ from __future__ import annotations
 
 import argparse
 import bisect
+import datetime
+import hashlib
 import io
 import json
 import os
@@ -188,27 +191,35 @@ def list_external_include_roots(main_root: Path) -> list[tuple[Path, Path]]:
     return [(include, base) for include, base in list_root if include.is_dir()]
 
 
-def build_external_index(list_root: Sequence[tuple[Path, Path]]) -> dict[str, str]:
+def list_external_headers(list_root: Sequence[tuple[Path, Path]]) -> list[tuple[Path, str]]:
+    """바깥 헤더 파일과 알림에 적을 경로(기준 폴더에서 본 경로)."""
+    return [(path, path.relative_to(base).as_posix()) for include, base in list_root for path in sorted(include.rglob("*"))
+            if path.suffix.lower() in EXTERNAL_HEADER_SUFFIX and path.is_file()]
+
+
+def hash_external_headers(list_header: Sequence[tuple[Path, str]]) -> str:
+    """헤더 경로와 내용의 해시. 폴더 시각은 바로 아래 항목이 바뀔 때만 움직여서 깊은 폴더의 헤더 변경을 놓친다(헤더 4 천여 개 · 190MB 에 1 초 남짓)."""
+    digest = hashlib.blake2b(digest_size=16)
+    for path, header in list_header:
+        digest.update(header.encode("utf-8") + b"\0" + path.read_bytes() + b"\0")
+    return digest.hexdigest()
+
+
+def build_external_index(list_header: Sequence[tuple[Path, str]]) -> dict[str, str]:
     """바깥 헤더의 주석 · 문자열 밖 식별자 → 처음 나온 헤더(기준 폴더에서 본 경로)."""
     index: dict[str, str] = {}
-    for include, base in list_root:
-        for path in sorted(include.rglob("*")):
-            if path.suffix.lower() not in EXTERNAL_HEADER_SUFFIX or not path.is_file():
-                continue
-            text = C_LITERAL_OR_COMMENT.sub(" ", path.read_text(encoding="utf-8", errors="replace"))
-            header = path.relative_to(base).as_posix()
-            for word in set(IDENTIFIER.findall(text)):
-                index.setdefault(word, header)
+    for path, header in list_header:
+        text = C_LITERAL_OR_COMMENT.sub(" ", path.read_text(encoding="utf-8", errors="replace"))
+        for word in set(IDENTIFIER.findall(text)):
+            index.setdefault(word, header)
     return index
 
 
 def load_external_index(main_root: Path) -> dict[str, str]:
-    """
-    바깥 식별자 색인. 메인 작업 폴더의 build/ 에 캐시하고, 헤더 폴더 목록이나 폴더 시각이 바뀌면 다시 만든다.
-    shortcut: 폴더 시각은 바로 아래 항목이 바뀔 때만 움직인다 — vcpkg 가 깊은 폴더의 헤더만 바꾸면 캐시가 낡는다, 그때는 캐시 파일을 지운다.
-    """
+    """바깥 식별자 색인. 메인 작업 폴더의 build/ 에 캐시하고, 헤더 폴더 목록이나 헤더 내용이 바뀌면 다시 만든다."""
     list_root = list_external_include_roots(main_root)
-    key = [[include.as_posix(), include.stat().st_mtime_ns] for include, _ in list_root]
+    list_header = list_external_headers(list_root)
+    key = [[include.as_posix() for include, _ in list_root], hash_external_headers(list_header)]
     cache = main_root / EXTERNAL_INDEX_PATH
     try:
         saved = json.loads(cache.read_text(encoding="utf-8"))
@@ -217,7 +228,7 @@ def load_external_index(main_root: Path) -> dict[str, str]:
     except (OSError, ValueError, AttributeError):
         pass
     print(f"{TAG} 바깥 헤더 식별자 색인을 만든다: " + (", ".join(include.as_posix() for include, _ in list_root) or "바깥 헤더 폴더 없음"))
-    index = build_external_index(list_root)
+    index = build_external_index(list_header)
     cache.parent.mkdir(parents=True, exist_ok=True)
     cache.write_text(json.dumps({"key": key, "index": index}), encoding="utf-8")
     return index
@@ -434,6 +445,9 @@ def rename_all(root: Path, list_pair: Sequence[dict], options: argparse.Namespac
             set_changed.add(target)
             print(f"    파일 {path.relative_to(root).as_posix()} → {target.name}")
         if pair.get("ban", not pair.get("paths")) is False or options.no_ban:   # paths 범위의 옛 이름은 다른 곳에서 다른 뜻으로 쓰인다
+            continue
+        if header is not None:   # 바깥 철자를 막으면 naming-words 가 바깥 형식의 필드 · 함수를 쓰는 자리까지 잡는다
+            print(f"    {old} 는 바깥 헤더 {header} 와 같은 철자라 금지 이름 표에 올리지 않는다")
             continue
         try:
             table = json.loads(map_text[naming_path]) if naming_path in map_text else require_table(naming_path)

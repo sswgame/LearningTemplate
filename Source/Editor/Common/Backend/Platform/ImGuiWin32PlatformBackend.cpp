@@ -71,10 +71,10 @@ namespace sw::editor
             HWND hWnd = static_cast<HWND>( event.tryGetWin32Window() );
             if ( hWnd == nullptr )
                 return false;
-            UINT   uMsg = event._message;
-            WPARAM wp   = event._wParam;
-            LPARAM lp   = event._lParam;
-            return ImGui_ImplWin32_WndProcHandler( hWnd, uMsg, wp, lp ) != 0;
+            UINT   uMessage = event._message;
+            WPARAM wp       = event._wParam;
+            LPARAM lp       = event._lParam;
+            return ImGui_ImplWin32_WndProcHandler( hWnd, uMessage, wp, lp ) != 0;
         }
 
     private:

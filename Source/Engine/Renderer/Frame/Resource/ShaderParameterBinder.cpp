@@ -187,11 +187,11 @@ namespace sw
                     uint32       autoIndex = kInvalidDescriptorIndex;
                     if ( ( pValue == nullptr || valueSize == 0 ) && member._autoIndexKey.empty() == false )
                     {
-                        const RegisteredTexture* pTex = registry.findTexture( member._autoIndexKey );
-                        if ( pTex != nullptr )
+                        const RegisteredTexture* pTexture = registry.findTexture( member._autoIndexKey );
+                        if ( pTexture != nullptr )
                         {
-                            validateIndex( pIndexCheck, bCheckIndex, pTex->_srv, member._valueKey );
-                            autoIndex = pTex->_srv;
+                            validateIndex( pIndexCheck, bCheckIndex, pTexture->_srv, member._valueKey );
+                            autoIndex = pTexture->_srv;
                         }
                         else
                         {

@@ -162,14 +162,14 @@ namespace sw::editor
     {
     }
 
-    void EditorViewportGuides::drawOrientationCube( ImDrawList* pDrawList, const float2& canvasPos, const float2& canvasSize, float32 topInset,
+    void EditorViewportGuides::drawOrientationCube( ImDrawList* pDrawList, const float2& canvasPosition, const float2& canvasSize, float32 topInset,
                                                     EditorViewportCamera& camera )
     {
         if ( pDrawList == nullptr )
             return;
 
-        const float32     cubeCenterX = canvasPos._x + canvasSize._x - 45.0f;
-        const float32     cubeCenterY = canvasPos._y + topInset + 45.0f; // HUD 박스 아래
+        const float32     cubeCenterX = canvasPosition._x + canvasSize._x - 45.0f;
+        const float32     cubeCenterY = canvasPosition._y + topInset + 45.0f; // HUD 박스 아래
         constexpr float32 cubeRadius  = 26.0f;
 
         // 원형 배경
@@ -254,7 +254,7 @@ namespace sw::editor
         }
     }
 
-    void EditorViewportGuides::drawAdaptiveGrid( ImDrawList* pDrawList, const float2& canvasPos, const float2& canvasSize, const float32* pView,
+    void EditorViewportGuides::drawAdaptiveGrid( ImDrawList* pDrawList, const float2& canvasPosition, const float2& canvasSize, const float32* pView,
                                                  const float32* pProj, const float3& cameraPosition, ViewDimension dimension )
     {
         const bool bInvalidOverlayInputs = pDrawList == nullptr || pView == nullptr || pProj == nullptr;
@@ -280,12 +280,12 @@ namespace sw::editor
         stats._misplacedMajorCount = 0;
         stats._frame               = ImGui::GetFrameCount();
 
-        const EditorViewportGuidesInternal::GridDrawContext context{ pDrawList, viewProj, canvasPos, canvasSize, level, stats, centerU, centerV, b2D };
+        const EditorViewportGuidesInternal::GridDrawContext context{ pDrawList, viewProj, canvasPosition, canvasSize, level, stats, centerU, centerV, b2D };
         EditorViewportGuidesInternal::drawGridFamily( context, true );
         EditorViewportGuidesInternal::drawGridFamily( context, false );
     }
 
-    void EditorViewportGuides::processRulerTool( ImDrawList* pDrawList, const float2& canvasPos, const float2& canvasSize, const float32* pView,
+    void EditorViewportGuides::processRulerTool( ImDrawList* pDrawList, const float2& canvasPosition, const float2& canvasSize, const float32* pView,
                                                  const float32* pProj, bool bShowRuler )
     {
         const bool bInvalidRulerInputs = pDrawList == nullptr || pView == nullptr || pProj == nullptr;
@@ -304,7 +304,7 @@ namespace sw::editor
         // 마우스 아래 바닥(Y = 0)의 점이 자의 엔드포인트다.
         Ray    mouseRay{};
         float3 groundPt{};
-        if ( EditorViewportProjectionUtil::makeMouseRay( viewProj.invert(), canvasPos, canvasSize, mouseRay ) &&
+        if ( EditorViewportProjectionUtil::makeMouseRay( viewProj.invert(), canvasPosition, canvasSize, mouseRay ) &&
              EditorViewportRayPick::rayHitsAxisPlane( mouseRay, 1, groundPt ) )
         {
             if ( EditorInputGUI::readPointer().wasPressed( EditorMouseButton::Left ) )
@@ -322,8 +322,8 @@ namespace sw::editor
         if ( _bRulerActive == SW_TRUE )
         {
             ImVec2 sStart, sEnd;
-            if ( EditorViewportProjectionUtil::projectPoint( viewProj, _rulerStartWorld, canvasPos, canvasSize, sStart ) &&
-                 EditorViewportProjectionUtil::projectPoint( viewProj, _rulerEndWorld, canvasPos, canvasSize, sEnd ) )
+            if ( EditorViewportProjectionUtil::projectPoint( viewProj, _rulerStartWorld, canvasPosition, canvasSize, sStart ) &&
+                 EditorViewportProjectionUtil::projectPoint( viewProj, _rulerEndWorld, canvasPosition, canvasSize, sEnd ) )
             {
                 // 측정선
                 pDrawList->AddLine( sStart, sEnd, EditorColorUtil::toImU32( EditorViewportGuidesInternal::kRulerLine ), 2.5f );

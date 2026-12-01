@@ -137,26 +137,26 @@ namespace sw
             if ( pStr == nullptr )
                 return *this;
 
-            const uint32 strLen = StringUtil::strlen( pStr );
-            return append( pStr, strLen );
+            const uint32 strLength = StringUtil::strlen( pStr );
+            return append( pStr, strLength );
         }
 
         /** @brief 길이가 정해진 C 문자열을 뒤에 이어 붙입니다(strlen 비용을 아낍니다). */
-        SW_INLINE StringBuilder& append( const utf8* pStr, const uint32 strLen )
+        SW_INLINE StringBuilder& append( const utf8* pStr, const uint32 strLength )
         {
-            if ( pStr == nullptr || strLen == 0 )
+            if ( pStr == nullptr || strLength == 0 )
                 return *this;
 
             // `append( string_view )` 와 같은 이유로 자기 버퍼를 가리키면 늘린 뒤 다시 가리킨다.
             const bool   bInside      = ( _pBuffer <= pStr ) && ( pStr < _pBuffer + _capacity );
             const size_t sourceOffset = bInside ? static_cast<size_t>( pStr - _pBuffer ) : 0;
-            if ( ensureCapacity( strLen ) == false )
+            if ( ensureCapacity( strLength ) == false )
                 return *this;
             if ( bInside )
                 pStr = _pBuffer + sourceOffset;
 
-            Memory::copy( _pBuffer + _length, pStr, strLen );
-            _length += strLen;
+            Memory::copy( _pBuffer + _length, pStr, strLength );
+            _length += strLength;
             _pBuffer[_length] = '\0';
             return *this;
         }

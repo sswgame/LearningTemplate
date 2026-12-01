@@ -664,14 +664,14 @@ namespace sw
 #endif
     }
 
-    bool PlatformFileUtil::readNativeFileAt( NativeFileHandle handle, uint64 offset, void* pDst, size_t size, size_t& outReadBytes )
+    bool PlatformFileUtil::readNativeFileAt( NativeFileHandle handle, uint64 offset, void* pDestination, size_t size, size_t& outReadBytes )
     {
         outReadBytes = 0;
-        if ( handle == kInvalidNativeFileHandle || ( pDst == nullptr && size > 0 ) )
+        if ( handle == kInvalidNativeFileHandle || ( pDestination == nullptr && size > 0 ) )
             return false;
         recordDeviceRead( size );
 
-        uint8* pCursor = static_cast<uint8*>( pDst );
+        uint8* pCursor = static_cast<uint8*>( pDestination );
         while ( outReadBytes < size )
         {
             const size_t remaining  = size - outReadBytes;

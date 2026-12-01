@@ -27,8 +27,8 @@ namespace sw::editor
      */
     struct HierarchyFilter
     {
-        /** @brief @p pObj 가 검색어 @p pFilter 에 맞으면 true 입니다. 검색어가 비면 모두 맞습니다. */
-        static bool matches( const GameObject* pObj, const utf8* pFilter );
+        /** @brief @p pObject 가 검색어 @p pFilter 에 맞으면 true 입니다. 검색어가 비면 모두 맞습니다. */
+        static bool matches( const GameObject* pObject, const utf8* pFilter );
         /**
          * @brief 씬에 있는 컴포넌트 종류 이름을 이름순 · 겹침 없이 모읍니다. 형식 필터 목록(`t:<종류>`)이 씁니다.
          * @details 고를 종류를 표로 두지 않고 씬에서 모은다 — 유니티 계층 창의 형식 검색처럼 지금 씬에 있는 것만 보이고, 게임이 더한 컴포넌트도 바로 든다.
@@ -93,7 +93,7 @@ namespace sw::editor
          */
         void refresh( GameObjectManager& manager, string_view filterText, uint64 hiddenRootID );
         /** @brief 필터가 꺼져 있거나, 이 오브젝트나 후손이 필터에 걸렸으면 true 입니다. */
-        bool isRowVisible( const GameObject* pObj ) const;
+        bool isRowVisible( const GameObject* pObject ) const;
         /** @brief 편 행입니다(위에서 아래 순서). */
         const vector<HierarchyTreeRow>& getRows() const { return _listRow; }
         /** @brief 필터를 지난 루트 수입니다(숨길 루트 제외). */
@@ -133,9 +133,9 @@ namespace sw::editor
         /** @brief 루트부터 행을 다시 폅니다. */
         void rebuildRows();
         /** @brief 오브젝트 행과, 펼쳤으면 그 자식 오브젝트 · 컴포넌트 행을 더합니다. */
-        void appendObjectRows( GameObject* pObj, uint32 parentRow, uint16 depth );
+        void appendObjectRows( GameObject* pObject, uint32 parentRow, uint16 depth );
         /** @brief 씬 컴포넌트 행과, 펼쳤으면 같은 오브젝트의 자식 씬 컴포넌트 행을 더합니다. */
-        void appendSceneComponentRows( GameObject* pObj, Component* pSceneComponent, uint32 parentRow, uint16 depth );
+        void appendSceneComponentRows( GameObject* pObject, Component* pSceneComponent, uint32 parentRow, uint16 depth );
         /** @brief 행 하나를 더하고 그 번호를 돌려줍니다. */
         uint32 pushRow( HierarchyTreeRow row );
 

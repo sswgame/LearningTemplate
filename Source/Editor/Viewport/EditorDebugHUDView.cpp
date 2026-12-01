@@ -38,7 +38,7 @@ namespace sw::editor
         };
     } // namespace
 
-    float32 EditorDebugHUDView::draw( ImDrawList* pDrawList, const float2& canvasPos, const float2& canvasSize, const float2& topRightInset, const EditorDebugHUDViewModel& model )
+    float32 EditorDebugHUDView::draw( ImDrawList* pDrawList, const float2& canvasPosition, const float2& canvasSize, const float2& topRightInset, const EditorDebugHUDViewModel& model )
     {
         using SectionSlot  = EditorDebugHUDViewModel::SectionSlot;
         _drawnSectionCount = 0;
@@ -75,8 +75,8 @@ namespace sw::editor
         if ( skippedProfilerSectionCount > 0 )
             height += lineHeight;
         const float32 width = padding * 2.0f + labelWidth + EditorDebugHUDViewInternal::kColumnGap.toScreen() + valueWidth;
-        const float32 x0    = canvasPos._x + canvasSize._x - topRightInset._x - width - EditorDebugHUDViewInternal::kMargin.toScreen();
-        const float32 y0    = canvasPos._y + topRightInset._y + EditorDebugHUDViewInternal::kMargin.toScreen();
+        const float32 x0    = canvasPosition._x + canvasSize._x - topRightInset._x - width - EditorDebugHUDViewInternal::kMargin.toScreen();
+        const float32 y0    = canvasPosition._y + topRightInset._y + EditorDebugHUDViewInternal::kMargin.toScreen();
         const float32 boxH  = height + padding * 2.0f;
         pDrawList->AddRectFilled( ImVec2{ x0, y0 }, ImVec2{ x0 + width, y0 + boxH }, EditorColorUtil::toImU32( EditorDebugHUDViewInternal::kBackground ), 6.0f );
         pDrawList->AddRect( ImVec2{ x0, y0 }, ImVec2{ x0 + width, y0 + boxH }, EditorColorUtil::toImU32( EditorDebugHUDViewInternal::kBorder ), 6.0f );

@@ -140,12 +140,12 @@ namespace sw
 
         RegisterClassExW( &wc );
 
-        const int32 screenW = GetSystemMetrics( SM_CXSCREEN );
-        const int32 screenH = GetSystemMetrics( SM_CYSCREEN );
-        const int32 posX    = ( screenW - static_cast<int32>( _width ) ) / 2;
-        const int32 posY    = ( screenH - static_cast<int32>( _height ) ) / 2;
+        const int32 screenW   = GetSystemMetrics( SM_CXSCREEN );
+        const int32 screenH   = GetSystemMetrics( SM_CYSCREEN );
+        const int32 positionX = ( screenW - static_cast<int32>( _width ) ) / 2;
+        const int32 positionY = ( screenH - static_cast<int32>( _height ) ) / 2;
 
-        HWND hWnd = CreateWindowExW( WS_EX_TOPMOST | WS_EX_TOOLWINDOW, Win32SplashWindowInternal::kSplashClassName, title.c_str(), WS_POPUP, posX, posY, static_cast<int32>( _width ),
+        HWND hWnd = CreateWindowExW( WS_EX_TOPMOST | WS_EX_TOOLWINDOW, Win32SplashWindowInternal::kSplashClassName, title.c_str(), WS_POPUP, positionX, positionY, static_cast<int32>( _width ),
                                      static_cast<int32>( _height ), nullptr, nullptr, hInstance, nullptr );
         if ( hWnd != nullptr )
         {

@@ -114,7 +114,7 @@ namespace sw::editor
 
         void selectGameObject( GameObject* pObj, SelectionMode mode = SelectionMode::Replace );
         /** @brief 여러 오브젝트를 한 번에 고릅니다(`EditorSelectionSubsystem::selectObjects` — 알림 한 번). 행마다 `selectGameObject` 를 부르면 제곱이다. */
-        void selectGameObjects( const vector<GameObject*>& listObj, SelectionMode mode = SelectionMode::Replace );
+        void selectGameObjects( const vector<GameObject*>& listObject, SelectionMode mode = SelectionMode::Replace );
         void selectComponent( GameObject* pObj, Component* pComp );
         /** @brief 활성 씬의 원본 파일 내용을 지금 디스크로 적습니다(씬을 연 · 저장한 · 옮긴 직후). 원본이 없으면 아무것도 하지 않습니다. */
         void captureSceneDiskBaseline();

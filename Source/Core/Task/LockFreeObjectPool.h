@@ -64,8 +64,8 @@ namespace sw
         {
             for ( uint32 poolIndex = 0; poolIndex < Capacity; ++poolIndex )
             {
-                T* pPtr = reinterpret_cast<T*>( &_arrStorage[poolIndex * sizeof( T )] );
-                _freeQueue.enqueue( pPtr );
+                T* pPointer = reinterpret_cast<T*>( &_arrStorage[poolIndex * sizeof( T )] );
+                _freeQueue.enqueue( pPointer );
             }
         }
 
@@ -94,13 +94,13 @@ namespace sw
         template <typename... Args>
         SW_INLINE T* acquire( Args&&... args )
         {
-            T* pPtr{ nullptr };
-            if ( _freeQueue.dequeue( pPtr ) && pPtr != nullptr )
+            T* pPointer{ nullptr };
+            if ( _freeQueue.dequeue( pPointer ) && pPointer != nullptr )
             {
-                _arrSlotInUse[getSlotIndex( pPtr )].store( 1, std::memory_order_release );
-                sw_placement_new( pPtr ) T( std::forward<Args>( args )... );
+                _arrSlotInUse[getSlotIndex( pPointer )].store( 1, std::memory_order_release );
+                sw_placement_new( pPointer ) T( std::forward<Args>( args )... );
                 _activeCount.fetch_add( 1, std::memory_order_relaxed );
-                return pPtr;
+                return pPointer;
             }
             return nullptr;
         }
@@ -111,12 +111,12 @@ namespace sw
          *          구별되지 않으므로 그것으로 알아내지 않습니다).
          * @note 이미 반납된 포인터는 여기서 가려내지 못합니다(범위 안에 있기 때문입니다). 그쪽은 슬롯마다 있는 "쓰는 중" 표시가 가려냅니다.
          */
-        SW_INLINE bool isOwnerOf( const T* pPtr ) const
+        SW_INLINE bool isOwnerOf( const T* pPointer ) const
         {
-            if ( pPtr == nullptr )
+            if ( pPointer == nullptr )
                 return false;
             const uintptr_t base  = reinterpret_cast<uintptr_t>( _arrStorage.data() );
-            const uintptr_t value = reinterpret_cast<uintptr_t>( pPtr );
+            const uintptr_t value = reinterpret_cast<uintptr_t>( pPointer );
             if ( value < base || value >= base + static_cast<uintptr_t>( Capacity ) * sizeof( T ) )
                 return false;
             // 슬롯 경계에 정확히 맞아야 한다. 블록 중간을 가리키는 포인터는 이 풀의 것이 아니다.
@@ -125,33 +125,33 @@ namespace sw
 
         /**
          * @brief 객체의 소멸자를 부르고 메모리를 풀에 돌려준 뒤, 포인터를 nullptr 로 만듭니다.
-         * @param pPtr 반납할 객체 포인터(참조로 받아 반납 뒤 nullptr 로 만듭니다)
-         * @note release 뒤 pPtr 은 반드시 nullptr 입니다. 해제한 객체를 다시 쓰는 실수를 막습니다.
+         * @param pPointer 반납할 객체 포인터(참조로 받아 반납 뒤 nullptr 로 만듭니다)
+         * @note release 뒤 pPointer 은 반드시 nullptr 입니다. 해제한 객체를 다시 쓰는 실수를 막습니다.
          */
-        SW_INLINE void release( T*& pPtr )
+        SW_INLINE void release( T*& pPointer )
         {
-            if ( pPtr == nullptr )
+            if ( pPointer == nullptr )
                 return;
 
             // 다른 풀의 포인터라면 기다릴 이유가 없다. 바로, 정확하게 걸러 낸다.
-            if ( isOwnerOf( pPtr ) == false )
+            if ( isOwnerOf( pPointer ) == false )
             {
                 SW_LOG_ASSERT( false, "LockFreeObjectPool::release: the pointer is not from this pool's storage." );
-                pPtr = nullptr;
+                pPointer = nullptr;
                 return;
             }
 
             // 이중 반납은 슬롯의 "쓰는 중" 표시로 가려낸다. 소멸자를 부르기 전에 해야 한다. 자유 큐가 가득 찼는지로는 다른 블록이 나가 있을 때
             // 알아채지 못한다. 그러면 같은 블록이 자유 목록에 두 번 들어가고 소멸자도 두 번 돌며, 두 `acquire` 가 같은 메모리를 받아
             // 서로의 객체를 덮어쓴다(`ParallelGroupPool` 이 이 풀을 쓴다).
-            if ( _arrSlotInUse[getSlotIndex( pPtr )].exchange( 0, std::memory_order_acq_rel ) == 0 )
+            if ( _arrSlotInUse[getSlotIndex( pPointer )].exchange( 0, std::memory_order_acq_rel ) == 0 )
             {
-                SW_LOG_ASSERT( false, "LockFreeObjectPool::release: slot %# was already released (double release).", getSlotIndex( pPtr ) );
-                pPtr = nullptr;
+                SW_LOG_ASSERT( false, "LockFreeObjectPool::release: slot %# was already released (double release).", getSlotIndex( pPointer ) );
+                pPointer = nullptr;
                 return;
             }
 
-            pPtr->~T();
+            pPointer->~T();
 
             // "가득 찼다"는 응답이 곧 이중 반납을 뜻하지는 않는다. 내부 MPMC 큐(Vyukov)는 소비자가 슬롯을 가져간 뒤 그 슬롯의 순번을
             // 아직 공개하지 않은 짧은 순간에도 생산자에게 가득 찼다고 응답한다. 큐 칸이 블록 수의 두 배라(`_freeQueue`) 그 소비자가 `Capacity` 연산
@@ -162,7 +162,7 @@ namespace sw
             // 시간(kReleaseWait)이다.
             const Deadline deadline     = Deadline::after( SystemMonotonicClock::get(), kReleaseWait );
             uint32         attemptCount = 0;
-            while ( _freeQueue.enqueue( pPtr ) == false )
+            while ( _freeQueue.enqueue( pPointer ) == false )
             {
                 ++attemptCount;
                 if ( attemptCount <= kReleaseYieldAttempt )
@@ -176,18 +176,18 @@ namespace sw
                 // 이중 반납은 위에서 걸러냈으므로 여기는 일어나면 안 되는 경로다. 카운트는 줄이지 않는다(`_activeCount` 를 줄이면 0 에서
                 // 언더플로가 나 40억이 되고, 소멸자의 "모두 반납됐는가" 단언이 엉뚱한 결과를 낸다).
                 SW_LOG_ASSERT( false, "LockFreeObjectPool::release: free queue stayed full for the whole wait." );
-                pPtr = nullptr;
+                pPointer = nullptr;
                 return;
             }
 
             _activeCount.fetch_sub( 1, std::memory_order_relaxed );
-            pPtr = nullptr; // 호출한 쪽이 실수로 다시 쓰지 못하게 바로 무효화한다
+            pPointer = nullptr; // 호출한 쪽이 실수로 다시 쓰지 못하게 바로 무효화한다
         }
 
         /** @brief 이 풀의 블록 포인터가 몇 번째 슬롯인지입니다(`owns` 를 먼저 거친 포인터만). */
-        SW_INLINE uint32 getSlotIndex( const T* pPtr ) const
+        SW_INLINE uint32 getSlotIndex( const T* pPointer ) const
         {
-            return static_cast<uint32>( ( reinterpret_cast<uintptr_t>( pPtr ) - reinterpret_cast<uintptr_t>( _arrStorage.data() ) ) / sizeof( T ) );
+            return static_cast<uint32>( ( reinterpret_cast<uintptr_t>( pPointer ) - reinterpret_cast<uintptr_t>( _arrStorage.data() ) ) / sizeof( T ) );
         }
 
         /** @brief 지금 acquire 된 객체 수를 반환합니다. */

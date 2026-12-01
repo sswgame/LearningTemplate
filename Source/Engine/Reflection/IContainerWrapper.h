@@ -118,9 +118,9 @@ namespace sw
 
 namespace sw
 {
-    using MapForEachDelegate = Delegate<void( const void* pKey, const void* pVal )>;
+    using MapForEachDelegate = Delegate<void( const void* pKey, const void* pValue )>;
     /** @brief 맵 항목마다 부르는 콜백입니다. 키는 정렬 키나 해시 키이므로 const 이고, 값은 고쳐 써도 됩니다. */
-    using MapForEachMutableDelegate = Delegate<void( const void* pKey, void* pVal )>;
+    using MapForEachMutableDelegate = Delegate<void( const void* pKey, void* pValue )>;
 
     /// @brief 키-값 맵 컨테이너 래퍼입니다.
     struct IMapContainerWrapper : IContainerWrapper
@@ -135,7 +135,7 @@ namespace sw
         /** @brief 순회 순서로 @p ordinal 번째 항목을 지웁니다. 범위 밖이면 false 입니다. */
         virtual bool eraseAt( void* pContainer, size_t ordinal ) const = 0;
         /** @brief 키-값을 삽입합니다. */
-        virtual void insertKeyValue( void* pContainer, const void* pKey, const void* pVal ) const = 0;
+        virtual void insertKeyValue( void* pContainer, const void* pKey, const void* pValue ) const = 0;
         /** @brief 키 집합이 타입으로 정해진 맵(`EnumArray` — 열거자마다 한 칸)이면 true 입니다. 인스펙터가 항목 추가 · 지우기를 그리지 않습니다. */
         virtual bool isFixedSize() const = 0;
 
@@ -144,21 +144,21 @@ namespace sw
         /** @brief 값 타입의 바이트 크기입니다. */
         virtual size_t getValueSize() const = 0;
         /** @brief 키를 기본 생성합니다. */
-        virtual void defaultConstructKey( void* pPtr ) const = 0;
+        virtual void defaultConstructKey( void* pPointer ) const = 0;
         /** @brief 값을 기본 생성합니다. */
-        virtual void defaultConstructValue( void* pPtr ) const = 0;
+        virtual void defaultConstructValue( void* pPointer ) const = 0;
         /** @brief 키를 파괴합니다. */
-        virtual void destroyKey( void* pPtr ) const = 0;
+        virtual void destroyKey( void* pPointer ) const = 0;
         /** @brief 값을 파괴합니다. */
-        virtual void destroyValue( void* pPtr ) const = 0;
+        virtual void destroyValue( void* pPointer ) const = 0;
         /**
-         * @brief @p pSrc 의 값을 @p pDst(만들어 둔 값)에 복사합니다. 복사할 수 없는 래퍼이면 false 를 반환합니다.
+         * @brief @p pSource 의 값을 @p pDestination(만들어 둔 값)에 복사합니다. 복사할 수 없는 래퍼이면 false 를 반환합니다.
          * @details 키를 바꿔 다시 넣어야 할 때(로드 배치가 맵 키의 저장 id 를 이번 실행의 id 로 바꾸는 경우) 값을 잠시 밖에 보관하는 데 쓴다.
          */
-        [[nodiscard]] virtual bool copyValue( void* pDst, const void* pSrc ) const
+        [[nodiscard]] virtual bool copyValue( void* pDestination, const void* pSource ) const
         {
-            (void)pDst;
-            (void)pSrc;
+            (void)pDestination;
+            (void)pSource;
             return false;
         }
     };
@@ -518,11 +518,11 @@ namespace sw
         }
 
         /** @brief 키-값을 삽입하거나 덮어씁니다. */
-        void insertKeyValue( void* pContainer, const void* pKey, const void* pVal ) const override
+        void insertKeyValue( void* pContainer, const void* pKey, const void* pValue ) const override
         {
             TContainer* pContainerTyped = static_cast<TContainer*>( pContainer );
             ( *pContainerTyped )[*static_cast<const KeyType*>( pKey )] =
-                *static_cast<const ValueType*>( pVal );
+                *static_cast<const ValueType*>( pValue );
         }
 
         /** @brief 키 타입의 바이트 크기를 반환합니다. */
@@ -530,14 +530,14 @@ namespace sw
         /** @brief 값 타입의 바이트 크기를 반환합니다. */
         size_t getValueSize() const override { return sizeof( ValueType ); }
         /** @brief 키를 기본 생성합니다. */
-        void defaultConstructKey( void* pPtr ) const override { sw_placement_new( pPtr ) KeyType{}; }
-        void defaultConstructValue( void* pPtr ) const override { sw_placement_new( pPtr ) ValueType{}; }
-        void destroyKey( void* pPtr ) const override { static_cast<KeyType*>( pPtr )->~KeyType(); }
+        void defaultConstructKey( void* pPointer ) const override { sw_placement_new( pPointer ) KeyType{}; }
+        void defaultConstructValue( void* pPointer ) const override { sw_placement_new( pPointer ) ValueType{}; }
+        void destroyKey( void* pPointer ) const override { static_cast<KeyType*>( pPointer )->~KeyType(); }
         /** @brief 값을 파괴합니다. */
-        void               destroyValue( void* pPtr ) const override { static_cast<ValueType*>( pPtr )->~ValueType(); }
-        [[nodiscard]] bool copyValue( void* pDst, const void* pSrc ) const override
+        void               destroyValue( void* pPointer ) const override { static_cast<ValueType*>( pPointer )->~ValueType(); }
+        [[nodiscard]] bool copyValue( void* pDestination, const void* pSource ) const override
         {
-            *static_cast<ValueType*>( pDst ) = *static_cast<const ValueType*>( pSrc );
+            *static_cast<ValueType*>( pDestination ) = *static_cast<const ValueType*>( pSource );
             return true;
         }
     };
@@ -587,25 +587,25 @@ namespace sw
         bool eraseAt( void*, size_t ) const override { return false; }
 
         /** @brief 열거자 칸에 값을 씁니다. 표식(`Count`) 이상 · 음수 같은 범위 밖 키는 버립니다(파일의 모르는 값이 남의 메모리를 쓰지 않게). */
-        void insertKeyValue( void* pContainer, const void* pKey, const void* pVal ) const override
+        void insertKeyValue( void* pContainer, const void* pKey, const void* pValue ) const override
         {
             const KeyType key = *static_cast<const KeyType*>( pKey );
             using Index       = std::make_unsigned_t<std::underlying_type_t<KeyType>>;
             const Index index = static_cast<Index>( key );
             if ( static_cast<size_t>( index ) >= TContainer::kSize )
                 return;
-            ( *static_cast<TContainer*>( pContainer ) )[key] = *static_cast<const ValueType*>( pVal );
+            ( *static_cast<TContainer*>( pContainer ) )[key] = *static_cast<const ValueType*>( pValue );
         }
 
         size_t             getKeySize() const override { return sizeof( KeyType ); }
         size_t             getValueSize() const override { return sizeof( ValueType ); }
-        void               defaultConstructKey( void* pPtr ) const override { sw_placement_new( pPtr ) KeyType{}; }
-        void               defaultConstructValue( void* pPtr ) const override { sw_placement_new( pPtr ) ValueType{}; }
+        void               defaultConstructKey( void* pPointer ) const override { sw_placement_new( pPointer ) KeyType{}; }
+        void               defaultConstructValue( void* pPointer ) const override { sw_placement_new( pPointer ) ValueType{}; }
         void               destroyKey( void* ) const override {}
-        void               destroyValue( void* pPtr ) const override { static_cast<ValueType*>( pPtr )->~ValueType(); }
-        [[nodiscard]] bool copyValue( void* pDst, const void* pSrc ) const override
+        void               destroyValue( void* pPointer ) const override { static_cast<ValueType*>( pPointer )->~ValueType(); }
+        [[nodiscard]] bool copyValue( void* pDestination, const void* pSource ) const override
         {
-            *static_cast<ValueType*>( pDst ) = *static_cast<const ValueType*>( pSrc );
+            *static_cast<ValueType*>( pDestination ) = *static_cast<const ValueType*>( pSource );
             return true;
         }
     };

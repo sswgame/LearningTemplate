@@ -65,10 +65,10 @@ namespace sw
             size_t oldOffset = pCurrentBlock->_offset.load( std::memory_order_acquire );
             while ( true )
             {
-                const uintptr_t dataPtr        = reinterpret_cast<uintptr_t>( pCurrentBlock->_data.get() );
-                const uintptr_t basePointer    = dataPtr + oldOffset;
+                const uintptr_t dataPointer    = reinterpret_cast<uintptr_t>( pCurrentBlock->_data.get() );
+                const uintptr_t basePointer    = dataPointer + oldOffset;
                 const uintptr_t alignedPointer = MathUtil::align( basePointer, static_cast<uintptr_t>( alignment ) );
-                const size_t    alignedOffset  = static_cast<size_t>( alignedPointer - dataPtr );
+                const size_t    alignedOffset  = static_cast<size_t>( alignedPointer - dataPointer );
                 // 뺄셈으로 비교한다. `alignedOffset + size` 로 쓰면 큰 size 에서 합이 오버플로해 검사를 통과하고, 블록 밖을
                 // 가리키는 주소가 정상 할당인 것처럼 반환된다. 정렬 때문에 alignedOffset 이 capacity 를 넘을 수도 있어서 그것도 함께 본다.
                 if ( alignedOffset > pCurrentBlock->_capacity || size > pCurrentBlock->_capacity - alignedOffset )

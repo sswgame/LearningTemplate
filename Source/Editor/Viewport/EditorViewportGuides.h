@@ -28,18 +28,18 @@ namespace sw::editor
         EditorViewportGuides();
 
         /** @brief 자 도구입니다. M 키를 누르고 있거나 툴바의 자가 켜져 있으면 바닥(Y = 0)을 끌어 거리를 측정합니다. */
-        void processRulerTool( ImDrawList* pDrawList, const float2& canvasPos, const float2& canvasSize, const float32* pView, const float32* pProj, bool bShowRuler );
+        void processRulerTool( ImDrawList* pDrawList, const float2& canvasPosition, const float2& canvasSize, const float32* pView, const float32* pProj, bool bShowRuler );
 
         /**
          * @brief 카메라 높이에 맞춰 간격을 고르는 격자를 그립니다. 2D 는 XY 평면, 3D 는 XZ 바닥입니다.
          * @details 선 모양은 월드 인덱스로만 정한다(`EditorGridLevel`). 그린 결과는 이 오버레이가 값으로 든 `EditorGridStats` 에 남아 자체 테스트가 읽는다(`getGridStats`).
          */
-        void drawAdaptiveGrid( ImDrawList* pDrawList, const float2& canvasPos, const float2& canvasSize, const float32* pView, const float32* pProj,
+        void drawAdaptiveGrid( ImDrawList* pDrawList, const float2& canvasPosition, const float2& canvasSize, const float32* pView, const float32* pProj,
                                const float3& cameraPosition, ViewDimension dimension );
         /** @brief 격자가 마지막으로 그린 결과입니다. 에디터 시나리오 감시 값(`Editor.Grid*`)와 자체 테스트가 읽습니다. */
         const EditorGridStats& getGridStats() const { return _gridStats; }
         /** @brief 오른쪽 위의 방향 큐브를 @p topInset 아래에 그립니다. 축 손잡이를 누르면 @p camera 를 그 축에서 보게 돌립니다. */
-        static void drawOrientationCube( ImDrawList* pDrawList, const float2& canvasPos, const float2& canvasSize, float32 topInset, EditorViewportCamera& camera );
+        static void drawOrientationCube( ImDrawList* pDrawList, const float2& canvasPosition, const float2& canvasSize, float32 topInset, EditorViewportCamera& camera );
 
     private:
         EditorGridStats        _gridStats; ///< 격자가 마지막으로 그린 결과(뷰포트마다 하나)

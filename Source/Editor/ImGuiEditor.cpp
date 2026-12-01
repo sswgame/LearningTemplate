@@ -246,7 +246,7 @@ namespace sw::editor
             /** @brief ImGui 할당을 sw 할당자로 보냅니다. 할당 헤더에 태그가 기록되어 메모리 프로파일러의 Editor 항목으로 집계됩니다. */
             static void* allocateForImGui( size_t size, void* /*pUserData*/ ) { return Memory::allocate( size ); }
             /** @brief `allocateForImGui` 로 할당한 메모리를 해제합니다. */
-            static void freeForImGui( void* pPtr, void* /*pUserData*/ ) { Memory::free( pPtr ); }
+            static void freeForImGui( void* pPointer, void* /*pUserData*/ ) { Memory::free( pPointer ); }
 
             /** @brief 맡김 칸(`IModuleStateTable`)에 둘 세션 상태의 키와 형식 판입니다. */
             static constexpr string_view kSessionStoreKey = "editor.session";

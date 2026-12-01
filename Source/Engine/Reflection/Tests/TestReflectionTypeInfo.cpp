@@ -368,7 +368,7 @@ SW_TEST_CASE( ReflectionPropertyInfoTest, OffsetCorrectness )
 /**
  * @brief [ReflectionPropertyInfoTest] getValuePointer
  */
-SW_TEST_CASE( ReflectionPropertyInfoTest, GetValuePtr )
+SW_TEST_CASE( ReflectionPropertyInfoTest, GetValuePointer )
 {
     const sw::TypeInfo* info =
         sw::engine::getSubsystem<sw::TypeRegistry>().findType( sw::hashed_string( "sw::DummySubject" ) );
@@ -384,9 +384,9 @@ SW_TEST_CASE( ReflectionPropertyInfoTest, GetValuePtr )
     if ( hpProp == nullptr )
         return;
 
-    const int32* hpPtr = hpProp->getValuePointer<int32>( &subject );
-    SW_REQUIRE_NOT_NULL( hpPtr );
-    SW_EXPECT_EQUAL( 42, *hpPtr );
+    const int32* hpPointer = hpProp->getValuePointer<int32>( &subject );
+    SW_REQUIRE_NOT_NULL( hpPointer );
+    SW_EXPECT_EQUAL( 42, *hpPointer );
 }
 
 /**
@@ -576,9 +576,9 @@ SW_TEST_CASE( ReflectionTypeInfoTest, DynamicMethodInvoke )
     static_assert( sw::ReflectTypeOpsOf<int32>::kOps._builtinIndex == sw::ReflectBuiltinIndex::kint32 && sw::ReflectTypeOpsOf<int32>::kOps._bEnum == SW_FALSE );
     static_assert( sw::ReflectTypeOpsOf<sw::ReflectBuiltinClass>::kOps._builtinIndex == sw::ReflectBuiltinIndex::kNone && sw::ReflectTypeOpsOf<sw::ReflectBuiltinClass>::kOps._bEnum == SW_TRUE );
     funcInfo._listParameter.push_back( sw::FunctionParameterInfo( "delta", "int32", {}, &sw::ReflectTypeOpsOf<int32>::kOps ) );
-    funcInfo._invoker = SW_DELEGATE_LAMBDA( sw::Delegate<sw::TaskValue( void*, const sw::TaskArgs& )>, []( void* pObjPtr, const sw::TaskArgs& args ) -> sw::TaskValue
+    funcInfo._invoker = SW_DELEGATE_LAMBDA( sw::Delegate<sw::TaskValue( void*, const sw::TaskArgs& )>, []( void* pInvokeTarget, const sw::TaskArgs& args ) -> sw::TaskValue
     {
-        static_cast<InvokableTestSubject*>( pObjPtr )->addScore( args.get<int32>( 0 ) );
+        static_cast<InvokableTestSubject*>( pInvokeTarget )->addScore( args.get<int32>( 0 ) );
         return sw::TaskValue{};
     } );
 

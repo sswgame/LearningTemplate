@@ -78,55 +78,55 @@ namespace sw
          * @details 기반 타입의 부호에 따라 확장한다. 이름 맵(`_mapValueToName`)의 값도 같은 규칙으로 만든다(생성 코드의 `static_cast<int64>( 열거자 )`).
          *          둘이 어긋나면 `uint8` 의 0x80 이나 `int8` 의 -1 같은 값이 이름을 잃는다.
          */
-        int64 readValueFromMemory( const void* pPtr ) const noexcept
+        int64 readValueFromMemory( const void* pPointer ) const noexcept
         {
-            if ( pPtr == nullptr )
+            if ( pPointer == nullptr )
                 return 0;
             const bool bSigned = _bIsSigned != SW_FALSE;
             switch ( _size )
             {
                 case 1:
-                    return bSigned ? static_cast<int64>( *static_cast<const int8*>( pPtr ) ) : static_cast<int64>( *static_cast<const uint8*>( pPtr ) );
+                    return bSigned ? static_cast<int64>( *static_cast<const int8*>( pPointer ) ) : static_cast<int64>( *static_cast<const uint8*>( pPointer ) );
                 case 2:
-                    return bSigned ? static_cast<int64>( *static_cast<const int16*>( pPtr ) ) : static_cast<int64>( *static_cast<const uint16*>( pPtr ) );
+                    return bSigned ? static_cast<int64>( *static_cast<const int16*>( pPointer ) ) : static_cast<int64>( *static_cast<const uint16*>( pPointer ) );
                 case 8:
-                    return *static_cast<const int64*>( pPtr );
+                    return *static_cast<const int64*>( pPointer );
                 case 4:
                 default:
-                    return bSigned ? static_cast<int64>( *static_cast<const int32*>( pPtr ) ) : static_cast<int64>( *static_cast<const uint32*>( pPtr ) );
+                    return bSigned ? static_cast<int64>( *static_cast<const int32*>( pPointer ) ) : static_cast<int64>( *static_cast<const uint32*>( pPointer ) );
             }
         }
 
         /** @brief int64 값을 실제 enum 크기만큼만 메모리에 안전하게 씁니다. */
-        void writeValueToMemory( void* pPtr, int64 val ) const noexcept
+        void writeValueToMemory( void* pPointer, int64 val ) const noexcept
         {
-            if ( pPtr == nullptr )
+            if ( pPointer == nullptr )
                 return;
             switch ( _size )
             {
                 case 1:
                 {
-                    *static_cast<uint8*>( pPtr ) = static_cast<uint8>( val );
+                    *static_cast<uint8*>( pPointer ) = static_cast<uint8>( val );
                     break;
                 }
                 case 2:
                 {
-                    *static_cast<uint16*>( pPtr ) = static_cast<uint16>( val );
+                    *static_cast<uint16*>( pPointer ) = static_cast<uint16>( val );
                     break;
                 }
                 case 4:
                 {
-                    *static_cast<int32*>( pPtr ) = static_cast<int32>( val );
+                    *static_cast<int32*>( pPointer ) = static_cast<int32>( val );
                     break;
                 }
                 case 8:
                 {
-                    *static_cast<int64*>( pPtr ) = val;
+                    *static_cast<int64*>( pPointer ) = val;
                     break;
                 }
                 default:
                 {
-                    *static_cast<int32*>( pPtr ) = static_cast<int32>( val );
+                    *static_cast<int32*>( pPointer ) = static_cast<int32>( val );
                     break;
                 }
             }

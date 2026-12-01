@@ -295,8 +295,8 @@ namespace sw
 
                     if ( prop._bIsBitField == SW_TRUE )
                     {
-                        const bool bVal = prop.getValue<bool>( pInstance );
-                        backend.writeAttribute( prop._name.c_str(), bVal ? "true" : "false" );
+                        const bool bValue = prop.getValue<bool>( pInstance );
+                        backend.writeAttribute( prop._name.c_str(), bValue ? "true" : "false" );
                         return ReflectVisitFlow::Continue;
                     }
 
@@ -799,12 +799,12 @@ namespace sw
         if ( _impl->_currentParent.isValid() == false )
             return false;
 
-        string      sName = XMLSerializerInternal::sanitizeTag( pAttributeName );
-        const utf8* pVal  = _impl->_currentParent.findAttribute( sName.c_str() );
-        if ( pVal == nullptr )
+        string      sName  = XMLSerializerInternal::sanitizeTag( pAttributeName );
+        const utf8* pValue = _impl->_currentParent.findAttribute( sName.c_str() );
+        if ( pValue == nullptr )
             return false;
 
-        outValue = pVal;
+        outValue = pValue;
         return true;
     }
 

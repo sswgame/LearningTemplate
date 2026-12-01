@@ -61,11 +61,11 @@ namespace sw::editor
                 {
                     if ( pLeft == nullptr || pRight == nullptr )
                         return false;
-                    const SceneComponent* pLeftSc  = pLeft->getPrimarySceneComponent();
-                    const SceneComponent* pRightSc = pRight->getPrimarySceneComponent();
-                    const float3          posA     = pLeftSc != nullptr ? pLeftSc->getWorldPosition() : float3{};
-                    const float3          posB     = pRightSc != nullptr ? pRightSc->getWorldPosition() : float3{};
-                    return getAxisValue( posA, _axis ) < getAxisValue( posB, _axis );
+                    const SceneComponent* pLeftSc   = pLeft->getPrimarySceneComponent();
+                    const SceneComponent* pRightSc  = pRight->getPrimarySceneComponent();
+                    const float3          positionA = pLeftSc != nullptr ? pLeftSc->getWorldPosition() : float3{};
+                    const float3          positionB = pRightSc != nullptr ? pRightSc->getWorldPosition() : float3{};
+                    return getAxisValue( positionA, _axis ) < getAxisValue( positionB, _axis );
                 }
             };
 
@@ -376,8 +376,8 @@ namespace sw::editor
         const float3 lastPosition  = listSel.back()->getPrimarySceneComponent()->getWorldPosition();
 
         const float32 minValue = EditorTransformCommandsInternal::getAxisValue( firstPosition, axis );
-        const float32 maxVal   = EditorTransformCommandsInternal::getAxisValue( lastPosition, axis );
-        const float32 step     = ( maxVal - minValue ) / static_cast<float32>( listSel.size() - 1 );
+        const float32 maxValue = EditorTransformCommandsInternal::getAxisValue( lastPosition, axis );
+        const float32 step     = ( maxValue - minValue ) / static_cast<float32>( listSel.size() - 1 );
 
         EditorTransaction::beginTransaction( "Distribute Objects" );
         for ( size_t index = 0; index < listSel.size(); ++index )

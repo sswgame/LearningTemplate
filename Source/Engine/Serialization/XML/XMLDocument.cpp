@@ -348,21 +348,21 @@ namespace sw
 
             /** @brief 쿠킹본 레코드의 핸들이면 그 레코드, 아니면 nullptr 입니다. */
             template <typename TRecord>
-            static const TRecord* findCooked( void* pPtr )
+            static const TRecord* findCooked( void* pPointer )
             {
-                const uintptr_t value = reinterpret_cast<uintptr_t>( pPtr );
+                const uintptr_t value = reinterpret_cast<uintptr_t>( pPointer );
                 return ( value & kCookedBit ) != 0 ? reinterpret_cast<const TRecord*>( value & ~kCookedBit ) : nullptr;
             }
 
             /** @brief 글 문서의 노드입니다. 쿠킹본의 핸들이면 빈 노드라 쓰기 함수가 아무것도 하지 않는다. */
-            static pugi::xml_node asNode( void* pPtr )
+            static pugi::xml_node asNode( void* pPointer )
             {
-                return findCooked<XMLBinaryNode>( pPtr ) != nullptr ? pugi::xml_node{} : pugi::xml_node{ static_cast<pugi::xml_node_struct*>( pPtr ) };
+                return findCooked<XMLBinaryNode>( pPointer ) != nullptr ? pugi::xml_node{} : pugi::xml_node{ static_cast<pugi::xml_node_struct*>( pPointer ) };
             }
 
-            static pugi::xml_attribute asAttribute( void* pPtr )
+            static pugi::xml_attribute asAttribute( void* pPointer )
             {
-                return findCooked<XMLBinaryAttribute>( pPtr ) != nullptr ? pugi::xml_attribute{} : pugi::xml_attribute{ static_cast<pugi::xml_attribute_struct*>( pPtr ) };
+                return findCooked<XMLBinaryAttribute>( pPointer ) != nullptr ? pugi::xml_attribute{} : pugi::xml_attribute{ static_cast<pugi::xml_attribute_struct*>( pPointer ) };
             }
 
             /** @brief 쿠킹본의 원소 @p pNode 부터 이름 @p pName 인 첫 형제입니다(nullptr 이름이면 그대로). 없으면 nullptr 입니다. */
@@ -949,8 +949,8 @@ namespace sw
 
     XMLNode XMLNode::appendClone( XMLNode src ) const
     {
-        pugi::xml_node pNode = XMLDocumentInternal::asNode( _pNode );
-        pugi::xml_node pSrc  = XMLDocumentInternal::asNode( src._pNode );
+        pugi::xml_node pNode   = XMLDocumentInternal::asNode( _pNode );
+        pugi::xml_node pSource = XMLDocumentInternal::asNode( src._pNode );
         if ( const XMLBinaryNode* pCooked = XMLDocumentInternal::findCooked<XMLBinaryNode>( src._pNode ) )
         {
             if ( pNode.empty() )
@@ -959,9 +959,9 @@ namespace sw
             XMLDocumentInternal::copyCooked( *pCooked, copied );
             return XMLNode{ copied.internal_object() };
         }
-        if ( pNode.empty() || pSrc.empty() )
+        if ( pNode.empty() || pSource.empty() )
             return {};
-        pugi::xml_node cloned = pNode.append_copy( pSrc );
+        pugi::xml_node cloned = pNode.append_copy( pSource );
         return XMLNode{ cloned.internal_object() };
     }
 

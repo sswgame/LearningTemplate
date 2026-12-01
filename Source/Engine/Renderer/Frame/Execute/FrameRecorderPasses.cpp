@@ -1321,19 +1321,19 @@ namespace sw
 
     void FrameRecorder::executePresentPass( const PassExecuteInput& input )
     {
-        FramePassContext&          context  = input._context;
-        const RenderGraphPassDesc& passDesc = input._passDesc;
-        const hashed_string        srcName  = resolvePresentSource();
-        const RHITextureHandle     src      = srcName.empty() ? nullptr : findTransient( srcName );
+        FramePassContext&          context    = input._context;
+        const RenderGraphPassDesc& passDesc   = input._passDesc;
+        const hashed_string        sourceName = resolvePresentSource();
+        const RHITextureHandle     src        = sourceName.empty() ? nullptr : findTransient( sourceName );
         // 출력은 뷰가 정한다(resolvePresentTarget. Canvas 와 같은 판단). 스크린샷 실행이면 백버퍼 대신 캡처 텍스처에 그리고,
         // Swapchain 을 쓰는 마지막 패스(보통 Canvas) 끝에서 백버퍼로 복사한다. 여기서 복사하면 뒤의 UI 가 캡처에 없다.
-        const FrameViewTarget& activeView     = *_pActiveView;
-        const PresentTarget    target         = resolvePresentTarget( true );
-        const bool             bOwnOutput     = target._bOwnOutput == SW_TRUE;
-        const bool             bCaptureToBack = target._bCaptureToBack == SW_TRUE && isLastSwapchainWriter( passDesc );
-        const RHITextureHandle dstTarget      = target._texture;
-        const uint32           outputWidth    = target._width;
-        const uint32           outputHeight   = target._height;
+        const FrameViewTarget& activeView        = *_pActiveView;
+        const PresentTarget    target            = resolvePresentTarget( true );
+        const bool             bOwnOutput        = target._bOwnOutput == SW_TRUE;
+        const bool             bCaptureToBack    = target._bCaptureToBack == SW_TRUE && isLastSwapchainWriter( passDesc );
+        const RHITextureHandle destinationTarget = target._texture;
+        const uint32           outputWidth       = target._width;
+        const uint32           outputHeight      = target._height;
         // 정수 업스케일(픽셀 퍼펙트)은 주 출력에만 있다 — 원본(사각형 픽셀 / 배율)을 배율만큼 키워 사각형 가운데에 놓으므로 사각형 전체가 아니다.
         const uint32 upscaleZoom = bOwnOutput ? 0u : static_cast<uint32>( activeView._settings._upscaleZoom );
         const bool   bFullRect   = ( bOwnOutput || activeView._settings.isFullRect() ) && upscaleZoom == 0;
@@ -1344,7 +1344,7 @@ namespace sw
         const float4&             outputClear = upscaleZoom > 0 ? FrameRendererUtil::kBlackClear : _state._clearColor;
         if ( src != nullptr )
         {
-            registerPassTexture( context, attachmentNames().getEngineTexture( EngineTextureRole::SourceColor ), srcName );
+            registerPassTexture( context, attachmentNames().getEngineTexture( EngineTextureRole::SourceColor ), sourceName );
             // 선언한 입력을 모두 바인딩한다. Present 가 후처리 체인을 겸하면 깊이(외곽선)와 AO 가 필요하고,
             // 그냥 블릿이면 선언이 컬러 하나뿐이라 위 등록을 덮어쓸 뿐이다.
             registerDeclaredInputs( context, passDesc );
@@ -1353,7 +1353,7 @@ namespace sw
             // 후처리 체인이 톤맵까지 하면 자동 노출을 이 그리기 앞에서 측정한다(Tonemap 패스와 같은 자리).
             _autoExposure.recordAutoExposure( context, *_pActiveView, passDesc );
             // FSR 1 로 키우는 뷰는 렌더 패스를 열기 전에 EASU 를 중간 RT 에 그리고, 아래에서 블릿 대신 RCAS 로 그린다(prepareUpscale 이 셋업에서 정했다).
-            const bool bUpscale = _upscale.recordUpscaleEasu( context, *_pActiveView, srcName );
+            const bool bUpscale = _upscale.recordUpscaleEasu( context, *_pActiveView, sourceName );
             // 사각형이면 뷰포트로 그 안에만 그린다. 전체 화면 삼각형이 사각형을 채우고 원본 전체를 그 안에 늘인다.
             // 정수 업스케일이면 원본 크기 × 배율을 사각형 가운데에 놓는다 — 셰이더가 점 샘플(SW_PASS_FLAG_POINT_UPSCALE)이라 원본 픽셀이 배율 × 배율 칸이다.
             RHILogicalViewport viewport{};
@@ -1395,7 +1395,7 @@ namespace sw
             if ( shouldDrawCaptureOnScreen( target ) )
                 drawTo( resolveScreenTarget( target ) );
             else if ( bCaptureToBack )
-                context._pCmd->blitTexture( dstTarget, getScreenTarget() );
+                context._pCmd->blitTexture( destinationTarget, getScreenTarget() );
         }
         else
         {

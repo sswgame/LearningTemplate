@@ -54,14 +54,14 @@ namespace sw
             }
 
             template <typename T>
-            static void writeBuiltinBinary( const void* pPtr, vector<uint8>& listBuffer )
+            static void writeBuiltinBinary( const void* pPointer, vector<uint8>& listBuffer )
             {
-                const uint8* pByte = reinterpret_cast<const uint8*>( pPtr );
+                const uint8* pByte = reinterpret_cast<const uint8*>( pPointer );
                 listBuffer.insert( listBuffer.end(), pByte, pByte + sizeof( T ) );
             }
 
             template <typename T>
-            [[nodiscard]] static bool readBuiltinBinary( void* pPtr, const uint8* pData, size_t size, size_t& offset )
+            [[nodiscard]] static bool readBuiltinBinary( void* pPointer, const uint8* pData, size_t size, size_t& offset )
             {
                 if ( offset > size || sizeof( T ) > size - offset )
                     return false;
@@ -69,7 +69,7 @@ namespace sw
                 // 컴파일러는 그것을 2 로 쓰거나 `b` 와 `b == true` 를 다르게 본다.
                 if constexpr ( std::is_same_v<T, bool> )
                 {
-                    *static_cast<bool*>( pPtr ) = pData[offset] != 0;
+                    *static_cast<bool*>( pPointer ) = pData[offset] != 0;
                 }
                 else if constexpr ( std::is_floating_point_v<T> )
                 {
@@ -78,23 +78,23 @@ namespace sw
                     Memory::copy( &value, pData + offset, sizeof( T ) );
                     if ( std::isfinite( value ) == false )
                         return false;
-                    *static_cast<T*>( pPtr ) = value;
+                    *static_cast<T*>( pPointer ) = value;
                 }
                 else
                 {
-                    Memory::copy( pPtr, pData + offset, sizeof( T ) );
+                    Memory::copy( pPointer, pData + offset, sizeof( T ) );
                 }
                 offset += sizeof( T );
                 return true;
             }
 
-            static void writeStringBinary( const void* pPtr, vector<uint8>& listBuffer )
+            static void writeStringBinary( const void* pPointer, vector<uint8>& listBuffer )
             {
                 ByteWriter writer{ listBuffer };
-                writer.writeString( *static_cast<const string*>( pPtr ) );
+                writer.writeString( *static_cast<const string*>( pPointer ) );
             }
 
-            [[nodiscard]] static bool readStringBinary( void* pPtr, const uint8* pData, size_t size, size_t& offset )
+            [[nodiscard]] static bool readStringBinary( void* pPointer, const uint8* pData, size_t size, size_t& offset )
             {
                 ByteReader reader{ pData, size };
                 if ( reader.skipBytes( offset ) == false )
@@ -102,18 +102,18 @@ namespace sw
                 string text = reader.readString(); // 실패하면 칸을 건드리지 않는다 — 읽은 뒤에만 옮긴다
                 if ( reader.hasOverflowed() )
                     return false;
-                *static_cast<string*>( pPtr ) = std::move( text );
-                offset                        = reader.getOffset();
+                *static_cast<string*>( pPointer ) = std::move( text );
+                offset                            = reader.getOffset();
                 return true;
             }
 
-            static void writeHashedStringBinary( const void* pPtr, vector<uint8>& listBuffer )
+            static void writeHashedStringBinary( const void* pPointer, vector<uint8>& listBuffer )
             {
                 ByteWriter writer{ listBuffer };
-                writer.writeString( static_cast<const hashed_string*>( pPtr )->c_str() );
+                writer.writeString( static_cast<const hashed_string*>( pPointer )->c_str() );
             }
 
-            [[nodiscard]] static bool readHashedStringBinary( void* pPtr, const uint8* pData, size_t size, size_t& offset )
+            [[nodiscard]] static bool readHashedStringBinary( void* pPointer, const uint8* pData, size_t size, size_t& offset )
             {
                 ByteReader reader{ pData, size };
                 if ( reader.skipBytes( offset ) == false )
@@ -122,35 +122,35 @@ namespace sw
                 text = reader.readStringView();
                 if ( reader.hasOverflowed() )
                     return false;
-                *static_cast<hashed_string*>( pPtr ) = hashed_string( text.data(), static_cast<uint32>( text.size() ) );
-                offset                               = reader.getOffset();
+                *static_cast<hashed_string*>( pPointer ) = hashed_string( text.data(), static_cast<uint32>( text.size() ) );
+                offset                                   = reader.getOffset();
                 return true;
             }
 
-            static void writeAtomicBoolBinary( const void* pPtr, vector<uint8>& listBuffer )
+            static void writeAtomicBoolBinary( const void* pPointer, vector<uint8>& listBuffer )
             {
-                const uint8 flag = static_cast<const reflected_atomic<bool>*>( pPtr )->load() ? 1 : 0;
+                const uint8 flag = static_cast<const reflected_atomic<bool>*>( pPointer )->load() ? 1 : 0;
                 listBuffer.push_back( flag );
             }
 
-            [[nodiscard]] static bool readAtomicBoolBinary( void* pPtr, const uint8* pData, size_t size, size_t& offset )
+            [[nodiscard]] static bool readAtomicBoolBinary( void* pPointer, const uint8* pData, size_t size, size_t& offset )
             {
                 if ( offset >= size )
                     return false;
-                static_cast<reflected_atomic<bool>*>( pPtr )->store( pData[offset] != 0 );
+                static_cast<reflected_atomic<bool>*>( pPointer )->store( pData[offset] != 0 );
                 offset += sizeof( uint8 );
                 return true;
             }
 
-            static void writeTagIDBinary( const void* pPtr, vector<uint8>& listBuffer )
+            static void writeTagIDBinary( const void* pPointer, vector<uint8>& listBuffer )
             {
-                const TagID& tag  = *static_cast<const TagID*>( pPtr );
+                const TagID& tag  = *static_cast<const TagID*>( pPointer );
                 const utf8*  pStr = tag._pString != nullptr ? tag._pString : "";
                 ByteWriter   writer{ listBuffer };
                 writer.writeString( pStr );
             }
 
-            [[nodiscard]] static bool readTagIDBinary( void* pPtr, const uint8* pData, size_t size, size_t& offset )
+            [[nodiscard]] static bool readTagIDBinary( void* pPointer, const uint8* pData, size_t size, size_t& offset )
             {
                 ByteReader reader{ pData, size };
                 if ( reader.skipBytes( offset ) == false )
@@ -160,26 +160,26 @@ namespace sw
                 if ( reader.hasOverflowed() )
                     return false;
                 if ( text.empty() )
-                    *static_cast<TagID*>( pPtr ) = TagID{};
+                    *static_cast<TagID*>( pPointer ) = TagID{};
                 else
-                    *static_cast<TagID*>( pPtr ) = TagID::request( text );
+                    *static_cast<TagID*>( pPointer ) = TagID::request( text );
                 offset = reader.getOffset();
                 return true;
             }
 
-            static string writeBoolText( const void* pPtr ) { return *static_cast<const bool*>( pPtr ) ? "true" : "false"; }
+            static string writeBoolText( const void* pPointer ) { return *static_cast<const bool*>( pPointer ) ? "true" : "false"; }
 
             // 불리언 글이 아니면 실패다(값은 그대로) — "ture" 가 조용히 false 가 되지 않게. 읽는 쪽이 고아 · 실패로 알린다.
-            [[nodiscard]] static bool readBoolText( void* pPtr, string_view stringView ) { return StringUtil::tryParseBool( stringView, *static_cast<bool*>( pPtr ) ); }
+            [[nodiscard]] static bool readBoolText( void* pPointer, string_view stringView ) { return StringUtil::tryParseBool( stringView, *static_cast<bool*>( pPointer ) ); }
 
-            static string writeAtomicBoolText( const void* pPtr ) { return static_cast<const reflected_atomic<bool>*>( pPtr )->load() ? "true" : "false"; }
+            static string writeAtomicBoolText( const void* pPointer ) { return static_cast<const reflected_atomic<bool>*>( pPointer )->load() ? "true" : "false"; }
 
-            [[nodiscard]] static bool readAtomicBoolText( void* pPtr, string_view stringView )
+            [[nodiscard]] static bool readAtomicBoolText( void* pPointer, string_view stringView )
             {
                 bool bValue = false;
                 if ( StringUtil::tryParseBool( stringView, bValue ) == false )
                     return false;
-                static_cast<reflected_atomic<bool>*>( pPtr )->store( bValue );
+                static_cast<reflected_atomic<bool>*>( pPointer )->store( bValue );
                 return true;
             }
 
@@ -187,14 +187,14 @@ namespace sw
              * @brief 칸 이름이 없는 시간 길이 글은 단위를 붙인 정수 나노초(`1500000ns`)입니다. 단위 없는 수는 거절한다 — 몇 단위인지 짐작하지 않는다.
              * @details JSON · XML 의 칸은 이 처리기 대신 칸 이름의 단위로 읽고 쓴다(`PropertySerializer::readKeyUnitDuration`).
              */
-            static string writeDurationText( const void* pPtr )
+            static string writeDurationText( const void* pPointer )
             {
                 StringBuilder<constant::buffer::kMax64> text;
-                text.appendFormat( "%#ns", static_cast<const Duration*>( pPtr )->toNanoseconds() );
+                text.appendFormat( "%#ns", static_cast<const Duration*>( pPointer )->toNanoseconds() );
                 return string( text.view() );
             }
 
-            [[nodiscard]] static bool readDurationText( void* pPtr, string_view stringView )
+            [[nodiscard]] static bool readDurationText( void* pPointer, string_view stringView )
             {
                 string_view text = stripQuotes( StringUtil::trim( stringView ) );
                 if ( StringUtil::endsWith( text, "ns" ) == false )
@@ -203,7 +203,7 @@ namespace sw
                 int64 nanoseconds{ 0 };
                 if ( StringUtil::parseInt64( text, nanoseconds ) == false )
                     return false;
-                *static_cast<Duration*>( pPtr ) = Duration::fromNanoseconds( nanoseconds );
+                *static_cast<Duration*>( pPointer ) = Duration::fromNanoseconds( nanoseconds );
                 return true;
             }
 
@@ -212,18 +212,18 @@ namespace sw
              * @details 단위는 형식(`UnixMilliseconds` · `MonotonicNanoseconds`)이 든다 — 칸 이름 접미로 고르는 길이(`readKeyUnitDuration`)는 시간 길이에만 있다.
              */
             template <typename T>
-            static string writeTimePointText( const void* pPtr )
+            static string writeTimePointText( const void* pPointer )
             {
-                return sw::to_string( static_cast<const T*>( pPtr )->count() );
+                return sw::to_string( static_cast<const T*>( pPointer )->count() );
             }
 
             template <typename T>
-            [[nodiscard]] static bool readTimePointText( void* pPtr, string_view stringView )
+            [[nodiscard]] static bool readTimePointText( void* pPointer, string_view stringView )
             {
                 int64 count{ 0 };
                 if ( parseScalarValue<int64>( stringView, count ) == false )
                     return false;
-                *static_cast<T*>( pPtr ) = T{ count };
+                *static_cast<T*>( pPointer ) = T{ count };
                 return true;
             }
 
@@ -234,32 +234,32 @@ namespace sw
                                              SW_DELEGATE_FUNCTION( SerializeContext::TextReadFn, &readTimePointText<T> ) );
             }
 
-            static string writeTagIDText( const void* pPtr )
+            static string writeTagIDText( const void* pPointer )
             {
-                const TagID& tag = *static_cast<const TagID*>( pPtr );
+                const TagID& tag = *static_cast<const TagID*>( pPointer );
                 return tag._pString != nullptr ? string( tag._pString ) : string{};
             }
 
-            [[nodiscard]] static bool readTagIDText( void* pPtr, string_view stringView )
+            [[nodiscard]] static bool readTagIDText( void* pPointer, string_view stringView )
             {
                 string_view text = StringUtil::trim( stringView );
                 if ( StringUtil::startsWith( text, "str:" ) )
                     text.remove_prefix( 4 );
                 if ( text.empty() )
                 {
-                    *static_cast<TagID*>( pPtr ) = TagID{};
+                    *static_cast<TagID*>( pPointer ) = TagID{};
                     return true;
                 }
-                *static_cast<TagID*>( pPtr ) = TagID::request( text );
+                *static_cast<TagID*>( pPointer ) = TagID::request( text );
                 return true;
             }
 
             /**
              * @brief 글 칸을 씁니다. 읽기가 양끝 큰따옴표 한 쌍을 벗기므로, 값 자체가 큰따옴표로 감싸여 있으면(JSON 글 값 `"BC1"` 등) 한 쌍을 더 씌워 왕복이 고정점이 되게 한다.
              */
-            static string writeStringText( const void* pPtr )
+            static string writeStringText( const void* pPointer )
             {
-                const string& text = *static_cast<const string*>( pPtr );
+                const string& text = *static_cast<const string*>( pPointer );
                 if ( stripQuotes( text ).size() != text.size() )
                 {
                     StringBuilder<constant::buffer::kMax256> quoted;
@@ -269,37 +269,37 @@ namespace sw
                 return string( text.c_str() );
             }
 
-            [[nodiscard]] static bool readStringText( void* pPtr, string_view stringView )
+            [[nodiscard]] static bool readStringText( void* pPointer, string_view stringView )
             {
-                *static_cast<string*>( pPtr ) = string( stripQuotes( stringView ) );
+                *static_cast<string*>( pPointer ) = string( stripQuotes( stringView ) );
                 return true;
             }
 
             // 빈 이름은 빈 글이다(`view()`) — 표시 글 "None"(`toString`)을 쓰면 글을 직접 읽는 쪽(`_base` · `_parentEvent`)이 그것을 이름으로 본다.
-            static string writeHashedStringText( const void* pPtr )
+            static string writeHashedStringText( const void* pPointer )
             {
-                return string( static_cast<const hashed_string*>( pPtr )->view() );
+                return string( static_cast<const hashed_string*>( pPointer )->view() );
             }
 
-            [[nodiscard]] static bool readHashedStringText( void* pPtr, string_view stringView )
+            [[nodiscard]] static bool readHashedStringText( void* pPointer, string_view stringView )
             {
-                const string_view sv                 = unquote( stringView );
-                *static_cast<hashed_string*>( pPtr ) = hashed_string( sv.data(), static_cast<uint32>( sv.size() ) );
+                const string_view sv                     = unquote( stringView );
+                *static_cast<hashed_string*>( pPointer ) = hashed_string( sv.data(), static_cast<uint32>( sv.size() ) );
                 return true;
             }
 
-            static string writeSlotHandleText( const void* pPtr )
+            static string writeSlotHandleText( const void* pPointer )
             {
-                const uint64 packed = static_cast<const SlotHandle*>( pPtr )->packed();
+                const uint64 packed = static_cast<const SlotHandle*>( pPointer )->packed();
                 return sw::to_string( packed );
             }
 
-            [[nodiscard]] static bool readSlotHandleText( void* pPtr, string_view stringView )
+            [[nodiscard]] static bool readSlotHandleText( void* pPointer, string_view stringView )
             {
                 uint64 packed{ 0 };
                 if ( StringUtil::parseUint64( StringUtil::trim( stringView ), packed, 10 ) == false )
                     return false;
-                *static_cast<SlotHandle*>( pPtr ) = SlotHandle::fromPacked( packed );
+                *static_cast<SlotHandle*>( pPointer ) = SlotHandle::fromPacked( packed );
                 return true;
             }
 
@@ -376,11 +376,11 @@ namespace sw
             {
                 context.registerTextHandler(
                     typeName,
-                    []( const void* pPtr )
-                { return sw::to_string( *static_cast<const T*>( pPtr ) ); },
-                    []( void* pPtr, string_view stringView ) -> bool
+                    []( const void* pPointer )
+                { return sw::to_string( *static_cast<const T*>( pPointer ) ); },
+                    []( void* pPointer, string_view stringView ) -> bool
                 {
-                    return parseScalarValue<T>( stringView, *static_cast<T*>( pPtr ) );
+                    return parseScalarValue<T>( stringView, *static_cast<T*>( pPointer ) );
                 } );
             }
 
@@ -388,15 +388,15 @@ namespace sw
              * @brief 원소 @p kCount 개를 쉼표로 이은 글로 씁니다(`1,0.5,0`). 벡터 · 행렬 · 압축 타입의 글 처리기가 한 형식을 씁니다.
              * @details 행렬(16 칸)은 64 바이트에 담기지 않는다 — 칸 수에 맞는 버퍼를 고른다.
              */
-            template <typename TElem, int32 kCount>
-            static string writeNumberList( const TElem* pElem )
+            template <typename TElement, int32 kCount>
+            static string writeNumberList( const TElement* pElement )
             {
                 StringBuilder<( kCount > 4 ) ? constant::buffer::kMax512 : constant::buffer::kMax64> sb;
                 for ( int32 axisIndex = 0; axisIndex < kCount; ++axisIndex )
                 {
                     if ( axisIndex > 0 )
                         sb.append( ',' );
-                    sb.append( pElem[axisIndex] );
+                    sb.append( pElement[axisIndex] );
                 }
                 return string{ sb.c_str(), sb.size() };
             }
@@ -405,8 +405,8 @@ namespace sw
              * @brief 쉼표나 공백으로 가른 글에서 원소 정확히 @p kCount 개를 읽습니다. 모자라거나 남거나 숫자가 아니면 false 이고 @p pOut 은 그대로입니다(다 읽은 뒤에만 씁니다).
              * @details 쓰기는 쉼표다(`writeNumberList`). 손으로 쓰는 데이터는 공백(`axis="0 0 1"`)도 흔해 읽기는 둘 다 받는다 — 벡터 글 문법이 엔진에 하나다(캐릭터 데이터 읽기와 같다).
              */
-            template <typename TElem, int32 kCount>
-            [[nodiscard]] static bool readNumberList( string_view stringView, TElem* pOut )
+            template <typename TElement, int32 kCount>
+            [[nodiscard]] static bool readNumberList( string_view stringView, TElement* pOut )
             {
                 // 칸 수가 정확히 kCount 가 아니면(남거나 모자라면) 거절한다.
                 // 쉼표가 있으면 쉼표로만 가른다 — 빈 칸(`1,2,3,`)은 칸 수 오류다. 쉼표가 없으면 공백으로 가른다.
@@ -414,10 +414,10 @@ namespace sw
                 const vector<string_view> listToken = bComma ? StringUtil::split( stringView, "," ) : StringUtil::split( stringView, " ", { ._bTrim = true, ._bDropEmpty = true } );
                 if ( listToken.size() != static_cast<size_t>( kCount ) )
                     return false;
-                TElem arrParsed[kCount]{};
+                TElement arrParsed[kCount]{};
                 for ( int32 axisIndex = 0; axisIndex < kCount; ++axisIndex )
                 {
-                    if ( parseScalarValue<TElem>( StringUtil::trim( listToken[axisIndex] ), arrParsed[axisIndex] ) == false )
+                    if ( parseScalarValue<TElement>( StringUtil::trim( listToken[axisIndex] ), arrParsed[axisIndex] ) == false )
                         return false;
                 }
                 for ( int32 axisIndex = 0; axisIndex < kCount; ++axisIndex )
@@ -427,15 +427,15 @@ namespace sw
                 return true;
             }
 
-            template <typename TVec, typename TElem, int32 kCount>
+            template <typename TVec, typename TElement, int32 kCount>
             static void registerVectorTextHandler( SerializeContext& context, const hashed_string& typeName )
             {
                 context.registerTextHandler(
                     typeName,
-                    []( const void* pPtr )
-                { return writeNumberList<TElem, kCount>( reinterpret_cast<const TElem*>( pPtr ) ); },
-                    []( void* pPtr, string_view stringView )
-                { return readNumberList<TElem, kCount>( stringView, reinterpret_cast<TElem*>( pPtr ) ); } );
+                    []( const void* pPointer )
+                { return writeNumberList<TElement, kCount>( reinterpret_cast<const TElement*>( pPointer ) ); },
+                    []( void* pPointer, string_view stringView )
+                { return readNumberList<TElement, kCount>( stringView, reinterpret_cast<TElement*>( pPointer ) ); } );
             }
 
             /**
@@ -449,12 +449,12 @@ namespace sw
             {
                 context.registerTextHandler(
                     hashed_string( pTypeName ),
-                    []( const void* pPtr )
+                    []( const void* pPointer )
                 {
-                    const PackedFloats floats = PackedValueTraits<T>::toFloats( *static_cast<const T*>( pPtr ) );
+                    const PackedFloats floats = PackedValueTraits<T>::toFloats( *static_cast<const T*>( pPointer ) );
                     return writeNumberList<float32, static_cast<int32>( PackedValueTraits<T>::kComponentCount )>( floats._arrValue );
                 },
-                    []( void* pPtr, string_view stringView )
+                    []( void* pPointer, string_view stringView )
                 {
                     constexpr int32 kCount = static_cast<int32>( PackedValueTraits<T>::kComponentCount );
                     PackedFloats    floats{};
@@ -465,7 +465,7 @@ namespace sw
                         SW_LOG_WARNING_ID( "Serialization.PackedValueOutOfRange", "'%#' is out of range for a packed value - the field keeps its current value", StringUtil::trim( stringView ) );
                         return false;
                     }
-                    *static_cast<T*>( pPtr ) = PackedValueTraits<T>::fromFloats( floats );
+                    *static_cast<T*>( pPointer ) = PackedValueTraits<T>::fromFloats( floats );
                     return true;
                 } );
             }
@@ -486,14 +486,14 @@ namespace sw
             {
                 context.registerTextHandler(
                     hashed_string( "ComponentHandle" ),
-                    []( const void* pPtr )
+                    []( const void* pPointer )
                 {
-                    const auto&                             handle = *static_cast<const ComponentHandle*>( pPtr );
+                    const auto&                             handle = *static_cast<const ComponentHandle*>( pPointer );
                     StringBuilder<constant::buffer::kMax64> sb;
                     sb.append( handle.objectID() ).append( ':' ).append( handle.componentID() );
                     return string{ sb.c_str(), sb.size() };
                 },
-                    []( void* pPtr, string_view stringView )
+                    []( void* pPointer, string_view stringView )
                 {
                     const string_view trimmed = StringUtil::trim( stringView );
                     const size_t      sep     = trimmed.find( ':' );
@@ -504,21 +504,21 @@ namespace sw
                     if ( StringUtil::parseUint64( trimmed.substr( 0, sep ), objectID, 10 ) == false ||
                          StringUtil::parseUint64( trimmed.substr( sep + 1 ), componentID, 10 ) == false )
                         return false;
-                    *static_cast<ComponentHandle*>( pPtr ) =
+                    *static_cast<ComponentHandle*>( pPointer ) =
                         ComponentHandle::makeOwned( objectID, componentID );
                     return true;
                 } );
 
                 context.registerTextHandler(
                     hashed_string( "GameObjectHandle" ),
-                    []( const void* pPtr )
-                { return sw::to_string( static_cast<const GameObjectHandle*>( pPtr )->value() ); },
-                    []( void* pPtr, string_view stringView )
+                    []( const void* pPointer )
+                { return sw::to_string( static_cast<const GameObjectHandle*>( pPointer )->value() ); },
+                    []( void* pPointer, string_view stringView )
                 {
                     uint64 value{ 0 };
                     if ( StringUtil::parseUint64( StringUtil::trim( stringView ), value, 10 ) == false )
                         return false;
-                    *static_cast<GameObjectHandle*>( pPtr ) = GameObjectHandle::fromValue( value );
+                    *static_cast<GameObjectHandle*>( pPointer ) = GameObjectHandle::fromValue( value );
                     return true;
                 } );
 
@@ -526,10 +526,10 @@ namespace sw
                 // 다른 글자가 섞이면 실패다(값은 그대로, `DynamicBitset::parse`).
                 context.registerTextHandler(
                     hashed_string( "DynamicBitset" ),
-                    []( const void* pPtr )
-                { return static_cast<const DynamicBitset*>( pPtr )->to_string(); },
-                    []( void* pPtr, string_view stringView )
-                { return DynamicBitset::parse( SerializeContextInternal::stripQuotes( StringUtil::trim( stringView ) ), *static_cast<DynamicBitset*>( pPtr ) ); } );
+                    []( const void* pPointer )
+                { return static_cast<const DynamicBitset*>( pPointer )->to_string(); },
+                    []( void* pPointer, string_view stringView )
+                { return DynamicBitset::parse( SerializeContextInternal::stripQuotes( StringUtil::trim( stringView ) ), *static_cast<DynamicBitset*>( pPointer ) ); } );
             }
         };
     } // namespace

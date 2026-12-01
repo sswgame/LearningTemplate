@@ -14,14 +14,14 @@ namespace sw
         // 쓰기는 색인의 정체성이다(에셋이 아닌 경로면 경로 글). 빈 글은 칸을 비운다 — 필수 칸이면 그 구조체의 읽기가 오류로 알린다.
         context.registerTextHandler(
             hashed_string( "DataPath" ),
-            []( const void* pPtr )
+            []( const void* pPointer )
         {
-            const string& path = static_cast<const DataPath*>( pPtr )->_path;
+            const string& path = static_cast<const DataPath*>( pPointer )->_path;
             return AssetIndex::makeIndexedReferenceText( path );
         },
-            []( void* pPtr, string_view stringView )
+            []( void* pPointer, string_view stringView )
         {
-            DataPath&                      value  = *static_cast<DataPath*>( pPtr );
+            DataPath&                      value  = *static_cast<DataPath*>( pPointer );
             expected<AssetReferenceTarget> target = AssetIndex::readReferenceText( stringView );
             if ( target.has_value() == false )
             {

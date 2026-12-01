@@ -185,5 +185,5 @@ namespace sw
  * @details 예: `SW_GPU_MESSAGE_FORMAT( presentPixel, SW_GPU_MESSAGE_ID_PRESENT_PIXEL, LogLevel::Info, "present pixel color %# %# %#",
  *          GPUMessageArgument::Float, GPUMessageArgument::Float, GPUMessageArgument::Float, GPUMessageArgument::None, "present_output.hlsli" );`
  */
-#define SW_GPU_MESSAGE_FORMAT( tag, id, severity, pFormat, arg0, arg1, arg2, arg3, pSource ) \
-    SW_STATIC_REGISTRATION( gpuMessageFormat, ::sw::GPUMessageFormat, ::sw::GPUMessageFormatRegistrar, tag, id, severity, pFormat, { arg0, arg1, arg2, arg3 }, pSource )
+#define SW_GPU_MESSAGE_FORMAT( tag, id, severity, pFormat, argument0, argument1, argument2, arg3, pSource ) \
+    SW_STATIC_REGISTRATION( gpuMessageFormat, ::sw::GPUMessageFormat, ::sw::GPUMessageFormatRegistrar, tag, id, severity, pFormat, { argument0, argument1, argument2, arg3 }, pSource )

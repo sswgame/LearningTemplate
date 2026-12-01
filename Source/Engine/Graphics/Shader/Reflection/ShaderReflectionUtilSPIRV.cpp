@@ -564,9 +564,9 @@ namespace sw
                 else if ( opcode == SPIRVOp::TypeArray && wordCount >= 4 )
                 {
                     // 결과, 원소 타입, 길이 상수 id.
-                    const auto   lenIt  = module._mapConstantValue.find( pInst[3] );
-                    const uint32 length = ( lenIt != module._mapConstantValue.end() ) ? lenIt->second : 0;
-                    mapType[pInst[1]]   = SPIRVType{ Kind::Array, 0, length, pInst[2], SPIRVStorageClass::UniformConstant, {}, 0 };
+                    const auto   lengthIt = module._mapConstantValue.find( pInst[3] );
+                    const uint32 length   = ( lengthIt != module._mapConstantValue.end() ) ? lengthIt->second : 0;
+                    mapType[pInst[1]]     = SPIRVType{ Kind::Array, 0, length, pInst[2], SPIRVStorageClass::UniformConstant, {}, 0 };
                 }
                 else if ( opcode == SPIRVOp::TypeRuntimeArray && wordCount >= 3 )
                 {

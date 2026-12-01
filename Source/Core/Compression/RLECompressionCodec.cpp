@@ -36,33 +36,33 @@ namespace sw
         return ( compressedSize / kRunRecordBytes ) * kMaxRunLength;
     }
 
-    bool RLECompressionCodec::compress( const void* pSrc,
-                                        size_t      srcSize,
-                                        void*       pDst,
-                                        size_t      dstCapacity,
+    bool RLECompressionCodec::compress( const void* pSource,
+                                        size_t      sourceSize,
+                                        void*       pDestination,
+                                        size_t      destinationCapacity,
                                         size_t&     outCompressedSize,
                                         int32 /*compressionLevel*/ )
     {
         outCompressedSize = 0;
-        if ( srcSize == 0 )
+        if ( sourceSize == 0 )
             return true;
 
-        if ( pSrc == nullptr || pDst == nullptr )
+        if ( pSource == nullptr || pDestination == nullptr )
             return false;
 
-        const uint8* const pInput  = static_cast<const uint8*>( pSrc );
-        uint8* const       pOutput = static_cast<uint8*>( pDst );
+        const uint8* const pInput  = static_cast<const uint8*>( pSource );
+        uint8* const       pOutput = static_cast<uint8*>( pDestination );
 
         size_t readPosition  = 0;
         size_t writePosition = 0;
 
-        while ( readPosition < srcSize )
+        while ( readPosition < sourceSize )
         {
             // 1) 같은 바이트가 이어지는 런을 찾는다
             size_t runLength = 1;
             while ( true )
             {
-                const bool bRunContinues = readPosition + runLength < srcSize && runLength < kMaxRunLength && pInput[readPosition + runLength] == pInput[readPosition];
+                const bool bRunContinues = readPosition + runLength < sourceSize && runLength < kMaxRunLength && pInput[readPosition + runLength] == pInput[readPosition];
                 if ( bRunContinues == false )
                     break;
                 ++runLength;
@@ -71,7 +71,7 @@ namespace sw
             if ( runLength >= 3 )
             {
                 // 반복 런 기록: MSB = 1, (count - 3) [0..127]
-                if ( writePosition + 2 > dstCapacity )
+                if ( writePosition + 2 > destinationCapacity )
                     return false;
 
                 pOutput[writePosition++] = static_cast<uint8>( 0x80 | ( runLength - 3 ) );
@@ -82,10 +82,10 @@ namespace sw
             {
                 // 2) 리터럴 런(반복되지 않는 바이트 열)을 찾는다
                 size_t literalLength = 0;
-                while ( readPosition + literalLength < srcSize && literalLength < kMaxLiteralLength )
+                while ( readPosition + literalLength < sourceSize && literalLength < kMaxLiteralLength )
                 {
                     // 여기서부터 같은 바이트가 3개 이상 이어지면 리터럴을 끊고 반복 런으로 넘긴다
-                    const bool bRepeatRunStarts = readPosition + literalLength + 2 < srcSize &&
+                    const bool bRepeatRunStarts = readPosition + literalLength + 2 < sourceSize &&
                                                   pInput[readPosition + literalLength] == pInput[readPosition + literalLength + 1] &&
                                                   pInput[readPosition + literalLength] == pInput[readPosition + literalLength + 2];
                     if ( bRepeatRunStarts )
@@ -97,7 +97,7 @@ namespace sw
                     literalLength = 1;
 
                 // 리터럴 런 기록: MSB = 0, (count - 1) [0..127]
-                if ( writePosition + 1 + literalLength > dstCapacity )
+                if ( writePosition + 1 + literalLength > destinationCapacity )
                     return false;
 
                 pOutput[writePosition++] = static_cast<uint8>( literalLength - 1 );
@@ -111,26 +111,26 @@ namespace sw
         return true;
     }
 
-    bool RLECompressionCodec::decompress( const void* pSrc,
-                                          size_t      srcSize,
-                                          void*       pDst,
-                                          size_t      dstCapacity,
+    bool RLECompressionCodec::decompress( const void* pSource,
+                                          size_t      sourceSize,
+                                          void*       pDestination,
+                                          size_t      destinationCapacity,
                                           size_t&     outUncompressedSize )
     {
         outUncompressedSize = 0;
-        if ( srcSize == 0 )
+        if ( sourceSize == 0 )
             return true;
 
-        if ( pSrc == nullptr || pDst == nullptr )
+        if ( pSource == nullptr || pDestination == nullptr )
             return false;
 
-        const uint8* const pInput  = static_cast<const uint8*>( pSrc );
-        uint8* const       pOutput = static_cast<uint8*>( pDst );
+        const uint8* const pInput  = static_cast<const uint8*>( pSource );
+        uint8* const       pOutput = static_cast<uint8*>( pDestination );
 
         size_t readPosition  = 0;
         size_t writePosition = 0;
 
-        while ( readPosition < srcSize )
+        while ( readPosition < sourceSize )
         {
             const uint8 control = pInput[readPosition++];
 
@@ -138,11 +138,11 @@ namespace sw
             {
                 // 반복 런
                 const size_t runLength = static_cast<size_t>( control & 0x7F ) + 3;
-                if ( readPosition >= srcSize )
+                if ( readPosition >= sourceSize )
                     return false;
 
                 const uint8 value = pInput[readPosition++];
-                if ( writePosition + runLength > dstCapacity )
+                if ( writePosition + runLength > destinationCapacity )
                     return false;
 
                 Memory::set( &pOutput[writePosition], value, runLength );
@@ -152,7 +152,7 @@ namespace sw
             {
                 // 리터럴 런
                 const size_t literalLength = static_cast<size_t>( control ) + 1;
-                if ( readPosition + literalLength > srcSize || writePosition + literalLength > dstCapacity )
+                if ( readPosition + literalLength > sourceSize || writePosition + literalLength > destinationCapacity )
                     return false;
 
                 Memory::copy( &pOutput[writePosition], &pInput[readPosition], literalLength );

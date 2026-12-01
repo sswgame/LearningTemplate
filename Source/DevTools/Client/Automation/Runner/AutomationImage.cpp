@@ -69,12 +69,12 @@ namespace sw
         size_t     cursor       = 2;
         uint32     width        = 0;
         uint32     height       = 0;
-        uint32     maxVal       = 0;
+        uint32     maxValue     = 0;
         const bool bNotPpmMagic = pData == nullptr || size < 2 || pData[0] != 'P' || pData[1] != '6';
         if ( bNotPpmMagic )
             return unexpected( Error{ ErrorKind::InvalidArgument, "not a binary PPM (P6)" } );
         const bool bBrokenPpmHeader = Internal::readHeaderNumber( pData, size, cursor, width ) == false || Internal::readHeaderNumber( pData, size, cursor, height ) == false ||
-                                      Internal::readHeaderNumber( pData, size, cursor, maxVal ) == false || width == 0 || height == 0 || maxVal != 255 || cursor >= size;
+                                      Internal::readHeaderNumber( pData, size, cursor, maxValue ) == false || width == 0 || height == 0 || maxValue != 255 || cursor >= size;
         if ( bBrokenPpmHeader )
             return unexpected( Error{ ErrorKind::InvalidArgument, "the PPM header is broken (needs width height 255)" } );
         // 헤더 끝의 공백 하나 — 공백이 아니면(`255X`) 그 바이트를 화소로 읽어야 할지 알 수 없다.

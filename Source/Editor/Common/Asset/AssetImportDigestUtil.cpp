@@ -85,13 +85,13 @@ namespace sw::editor
                 const string_view normalizedView{ normalized };
                 for ( size_t position = normalizedView.find( rawFolderName ); position != string_view::npos; position = normalizedView.find( rawFolderName, position + 1 ) )
                 {
-                    const size_t endPos         = position + rawFolderName.size();
+                    const size_t endPosition    = position + rawFolderName.size();
                     const bool   bStartsSegment = position == 0 || normalized[position - 1] == '/';
-                    const bool   bEndsSegment   = endPos + 1 < normalized.size() && normalized[endPos] == '/';
+                    const bool   bEndsSegment   = endPosition + 1 < normalized.size() && normalized[endPosition] == '/';
                     if ( bStartsSegment && bEndsSegment )
                     {
-                        outRawFolder    = normalized.substr( 0, endPos );
-                        outRelativePath = normalized.substr( endPos + 1 );
+                        outRawFolder    = normalized.substr( 0, endPosition );
+                        outRelativePath = normalized.substr( endPosition + 1 );
                         return true;
                     }
                 }

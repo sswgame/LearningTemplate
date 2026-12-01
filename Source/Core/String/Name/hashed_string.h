@@ -580,11 +580,11 @@ namespace sw
                 _arenaOffset = 0;
             }
 
-            value_type* pDest = _pCurrentArenaBlock + _arenaOffset;
-            std::char_traits<value_type>::copy( pDest, pStr, length );
-            pDest[length] = static_cast<value_type>( 0 );
+            value_type* pDestination = _pCurrentArenaBlock + _arenaOffset;
+            std::char_traits<value_type>::copy( pDestination, pStr, length );
+            pDestination[length] = static_cast<value_type>( 0 );
             _arenaOffset += requiredChars;
-            return pDest;
+            return pDestination;
         }
 
     private:

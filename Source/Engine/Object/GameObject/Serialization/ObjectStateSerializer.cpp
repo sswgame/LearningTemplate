@@ -284,8 +284,8 @@ namespace sw
                 serializeContext.setAllowUnknownProperties( true );
                 // 컴포넌트 핸들 텍스트는 두 형태를 읽는다(숫자 런타임 id, 파일 형태의 키). 바이너리는 같은 16 바이트다.
                 serializeContext.registerTextHandler( getComponentHandleTypeName(), componentTextWriter,
-                                                      SW_DELEGATE_LAMBDA( SerializeContext::TextReadFn, [pOutKeyTexts]( void* pPtr, string_view text )
-                { return readComponentHandleText( pPtr, text, pOutKeyTexts ); } ) );
+                                                      SW_DELEGATE_LAMBDA( SerializeContext::TextReadFn, [pOutKeyTexts]( void* pPointer, string_view text )
+                { return readComponentHandleText( pPointer, text, pOutKeyTexts ); } ) );
                 return serializeContext;
             }
 
@@ -379,7 +379,7 @@ namespace sw
              *          키 글은 @p pOutKeyTexts 에 해시와 함께 남긴다. 핸들은 해시만 들어, 대상이 모르는 타입(`MissingComponent`)이라 풀지 못한 참조를
              *          다시 글로 저장하려면 원래 글이 있어야 한다(유니티 Missing Script 처럼 참조 글을 그대로 되쓴다).
              */
-            [[nodiscard]] static bool readComponentHandleText( void* pPtr, string_view text, ObjectStateBatch::ComponentKeyTextMap* pOutKeyTexts )
+            [[nodiscard]] static bool readComponentHandleText( void* pPointer, string_view text, ObjectStateBatch::ComponentKeyTextMap* pOutKeyTexts )
             {
                 const string_view trimmed = StringUtil::trim( text );
                 const size_t      sep     = trimmed.find( ':' );
@@ -398,7 +398,7 @@ namespace sw
                     if ( pOutKeyTexts != nullptr && pOutKeyTexts->find( componentID ) == pOutKeyTexts->end() )
                         pOutKeyTexts->emplace( componentID, string( second ) );
                 }
-                *static_cast<ComponentHandle*>( pPtr ) = ComponentHandle::makeOwned( objectID, componentID );
+                *static_cast<ComponentHandle*>( pPointer ) = ComponentHandle::makeOwned( objectID, componentID );
                 return true;
             }
 

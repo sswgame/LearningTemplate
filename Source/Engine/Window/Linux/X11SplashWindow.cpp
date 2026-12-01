@@ -60,13 +60,13 @@ namespace sw
         vector<WindowMonitor> listMonitor;
         monitors.read( 1.0f, listMonitor );
         monitors.shutdown();
-        const WindowMonitor* const pPrimary = WindowMonitor::findPrimary( listMonitor );
-        const WindowMonitorRect    area     = pPrimary != nullptr ? pPrimary->_area : WindowMonitorRect{
+        const WindowMonitor* const pPrimary  = WindowMonitor::findPrimary( listMonitor );
+        const WindowMonitorRect    area      = pPrimary != nullptr ? pPrimary->_area : WindowMonitorRect{
                                                                                    int2{ 0, 0 },
                                                                                    int2{ DisplayWidth( pDisplay, screen ), DisplayHeight( pDisplay, screen ) }
         };
-        const int32                posX     = area._position._x + ( area._size._x - static_cast<int32>( _width ) ) / 2;
-        const int32                posY     = area._position._y + ( area._size._y - static_cast<int32>( _height ) ) / 2;
+        const int32                positionX = area._position._x + ( area._size._x - static_cast<int32>( _width ) ) / 2;
+        const int32                positionY = area._position._y + ( area._size._y - static_cast<int32>( _height ) ) / 2;
 
         // `override_redirect` 를 쓰지 않는다. 그 플래그는 "창 관리자는 이 창에 손대지 말라" 는
         // 뜻이고, 메뉴나 툴팁처럼 이미 떠 있는 창에 딸린 것을 위한 것이다. 스플래시는 그 앱의
@@ -81,7 +81,7 @@ namespace sw
 
         Window win = XCreateWindow(
             pDisplay, root,
-            posX, posY, _width, _height,
+            positionX, positionY, _width, _height,
             0, CopyFromParent, InputOutput, CopyFromParent,
             CWBackPixel, &attrs );
 
@@ -101,8 +101,8 @@ namespace sw
         // 창 관리자가 존중해야 한다. 매핑 뒤에 한 번 더 옮겨 확실히 한다.
         XSizeHints sizeHints{};
         sizeHints.flags      = USPosition | USSize | PMinSize | PMaxSize;
-        sizeHints.x          = posX;
-        sizeHints.y          = posY;
+        sizeHints.x          = positionX;
+        sizeHints.y          = positionY;
         sizeHints.width      = static_cast<int32>( _width );
         sizeHints.height     = static_cast<int32>( _height );
         sizeHints.min_width  = static_cast<int32>( _width );
@@ -115,7 +115,7 @@ namespace sw
         XMapRaised( pDisplay, win );
 
         // 매핑하면서 창 관리자가 다시 놓을 수 있으므로 그 뒤에 한 번 더 옮긴다.
-        XMoveWindow( pDisplay, win, posX, posY );
+        XMoveWindow( pDisplay, win, positionX, positionY );
 
         // `XFlush` 가 아니라 `XSync` 다. 매핑은 요청일 뿐이라, 서버가 처리하기 전에 그리면 그
         // 그리기는 버려진다. 한 번 왕복해 두면 이후의 그리기가 확실히 창에 닿는다.

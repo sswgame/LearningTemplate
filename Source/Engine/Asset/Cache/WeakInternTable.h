@@ -63,10 +63,10 @@ namespace sw
     template <typename ValueType>
     struct WeakInternFollower
     {
-        atomic<const WeakInternVersion<ValueType>*> _pVersion{ nullptr }; ///< 쥔 판(머리). 정리가 최신 판으로 옮긴다
-        shared_ptr<ValueType>                       _pHeld;               ///< 쥔 판의 소유
-        WeakInternFollower*                         _pPrev{ nullptr };    ///< 목록의 앞(목록의 잠금 안에서만)
-        WeakInternFollower*                         _pNext{ nullptr };    ///< 목록의 뒤(목록의 잠금 안에서만)
+        atomic<const WeakInternVersion<ValueType>*> _pVersion{ nullptr };  ///< 쥔 판(머리). 정리가 최신 판으로 옮긴다
+        shared_ptr<ValueType>                       _pHeld;                ///< 쥔 판의 소유
+        WeakInternFollower*                         _pPrevious{ nullptr }; ///< 목록의 앞(목록의 잠금 안에서만)
+        WeakInternFollower*                         _pNext{ nullptr };     ///< 목록의 뒤(목록의 잠금 안에서만)
     };
 
     /**
@@ -85,24 +85,24 @@ namespace sw
         void add( WeakInternFollower<ValueType>& follower )
         {
             ScopedLock<mutex> lock{ _mutex };
-            follower._pPrev = nullptr;
-            follower._pNext = _pHead;
+            follower._pPrevious = nullptr;
+            follower._pNext     = _pHead;
             if ( _pHead != nullptr )
-                _pHead->_pPrev = &follower;
+                _pHead->_pPrevious = &follower;
             _pHead = &follower;
         }
 
         void remove( WeakInternFollower<ValueType>& follower )
         {
             ScopedLock<mutex> lock{ _mutex };
-            if ( follower._pPrev != nullptr )
-                follower._pPrev->_pNext = follower._pNext;
+            if ( follower._pPrevious != nullptr )
+                follower._pPrevious->_pNext = follower._pNext;
             else
                 _pHead = follower._pNext;
             if ( follower._pNext != nullptr )
-                follower._pNext->_pPrev = follower._pPrev;
-            follower._pPrev = nullptr;
-            follower._pNext = nullptr;
+                follower._pNext->_pPrevious = follower._pPrevious;
+            follower._pPrevious = nullptr;
+            follower._pNext     = nullptr;
         }
 
         /**

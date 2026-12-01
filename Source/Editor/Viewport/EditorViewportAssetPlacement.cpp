@@ -51,7 +51,7 @@ namespace sw::editor
     {
     }
 
-    void EditorViewportAssetPlacement::process( ImDrawList* pDrawList, const float2& canvasPos, const float2& canvasSize, const float4x4& viewProj, const EditorViewportOverlayBars& overlayBars )
+    void EditorViewportAssetPlacement::process( ImDrawList* pDrawList, const float2& canvasPosition, const float2& canvasSize, const float4x4& viewProj, const EditorViewportOverlayBars& overlayBars )
     {
         if ( EditorInputGUI::isPayloadInFlight( EditorPayloadKindSet{ EditorPayloadKind::Asset } ) == false )
         {
@@ -64,8 +64,8 @@ namespace sw::editor
         EditorDropTargetDesc desc{ EditorPayloadKindSet{ EditorPayloadKind::Asset } };
         desc._phase   = EditorDropPhase::Hover;
         desc._pRectID = "##ViewportAssetDrop";
-        desc._rectMin = canvasPos;
-        desc._rectMax = float2{ canvasPos._x + canvasSize._x, canvasPos._y + canvasSize._y };
+        desc._rectMin = canvasPosition;
+        desc._rectMax = float2{ canvasPosition._x + canvasSize._x, canvasPosition._y + canvasSize._y };
         EditorDropResult drop{};
         if ( EditorInputGUI::acceptDrop( desc, drop ) == false )
             return;
@@ -74,7 +74,7 @@ namespace sw::editor
 
         // 판정 · 놓기(Model) — 커서 레이와 스냅 간격만 넘긴다.
         Ray                  mouseRay{};
-        const bool           bRay = EditorViewportProjectionUtil::makeMouseRay( viewProj.invert(), canvasPos, canvasSize, mouseRay );
+        const bool           bRay = EditorViewportProjectionUtil::makeMouseRay( viewProj.invert(), canvasPosition, canvasSize, mouseRay );
         EditorPlacementGhost ghost{};
         if ( _drag.query( assetPath, bRay ? &mouseRay : nullptr, overlayBars._viewDimension, overlayBars._bGridSnap ? overlayBars._gridSnapValue : 0.0f, ghost ) == false )
             return;
@@ -83,7 +83,7 @@ namespace sw::editor
 
         if ( bDelivered == false )
         {
-            drawGhost( pDrawList, canvasPos, canvasSize, viewProj, assetPath, ghost );
+            drawGhost( pDrawList, canvasPosition, canvasSize, viewProj, assetPath, ghost );
             _stats._ghostFrame = ImGui::GetFrameCount();
             _stats._surface    = ghost._hit._surface;
             return;
@@ -100,7 +100,7 @@ namespace sw::editor
             _stats._yaw = EditorPlacementDrag::stepYaw( _stats._yaw, step, -1 );
     }
 
-    void EditorViewportAssetPlacement::drawGhost( ImDrawList* pDrawList, const float2& canvasPos, const float2& canvasSize, const float4x4& viewProj, const string& assetPath,
+    void EditorViewportAssetPlacement::drawGhost( ImDrawList* pDrawList, const float2& canvasPosition, const float2& canvasSize, const float4x4& viewProj, const string& assetPath,
                                                   const EditorPlacementGhost& ghost ) const
     {
         const EditorPlacementHit& hit    = ghost._hit;
@@ -139,14 +139,14 @@ namespace sw::editor
         {
             const float32 angle = MathUtil::kTwoPi * static_cast<float32>( index ) / static_cast<float32>( Internal::kGhostRingSegments );
             const float3  point = hit._position + ( tangent * MathUtil::cos( angle ) + bitangent * MathUtil::sin( angle ) ) * Internal::kGhostRingRadius;
-            if ( EditorViewportProjectionUtil::projectPoint( viewProj, point, canvasPos, canvasSize, arrRing[ringCount] ) )
+            if ( EditorViewportProjectionUtil::projectPoint( viewProj, point, canvasPosition, canvasSize, arrRing[ringCount] ) )
                 ++ringCount;
         }
         if ( ringCount == Internal::kGhostRingSegments )
             pDrawList->AddPolyline( arrRing, static_cast<int32>( ringCount ), markerColor, ImDrawFlags_Closed, lineWidth );
         ImVec2 base{};
         ImVec2 tip{};
-        if ( EditorViewportProjectionUtil::projectSegment( viewProj, hit._position, hit._position + hit._normal * Internal::kGhostNormalLength, canvasPos, canvasSize, base, tip ) )
+        if ( EditorViewportProjectionUtil::projectSegment( viewProj, hit._position, hit._position + hit._normal * Internal::kGhostNormalLength, canvasPosition, canvasSize, base, tip ) )
         {
             pDrawList->AddLine( base, tip, markerColor, lineWidth );
             constexpr EditorPx kMarkerRadius{ 3.0f };
@@ -156,7 +156,7 @@ namespace sw::editor
         // 앞쪽 화살표: 놓기 전에 고른 회전(요)이 어디를 보게 하는지 — 고리 면 위에서 회전만큼 돈 접선 방향이다.
         const float3 facing = tangent * MathUtil::cos( _stats._yaw ) + bitangent * MathUtil::sin( _stats._yaw );
         ImVec2       facingTip{};
-        if ( EditorViewportProjectionUtil::projectSegment( viewProj, hit._position, hit._position + facing * Internal::kGhostRingRadius, canvasPos, canvasSize, base, facingTip ) )
+        if ( EditorViewportProjectionUtil::projectSegment( viewProj, hit._position, hit._position + facing * Internal::kGhostRingRadius, canvasPosition, canvasSize, base, facingTip ) )
             pDrawList->AddLine( base, facingTip, markerColor, lineWidth );
 
         const string text       = SW_LOCKEYFORMAT( "EdFormat", "PlacementOnSurface",

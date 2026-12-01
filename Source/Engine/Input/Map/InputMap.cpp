@@ -543,15 +543,15 @@ namespace sw
             if ( actName == action )
                 continue;
             const ActionEntry& entry = _def._listActionEntry[actIndex];
-            for ( uint32 bIdx = 0; bIdx < entry._definition._listBinding.size(); ++bIdx )
+            for ( uint32 bIndex = 0; bIndex < entry._definition._listBinding.size(); ++bIndex )
             {
-                if ( entry._definition._listBinding[bIdx]._layer != targetLayer )
+                if ( entry._definition._listBinding[bIndex]._layer != targetLayer )
                     continue;
-                conflictingSlot = findConflictingSlot( entry._definition._listBinding[bIdx], newSlot );
+                conflictingSlot = findConflictingSlot( entry._definition._listBinding[bIndex], newSlot );
                 if ( conflictingSlot.has_value() )
                 {
                     conflictingAction    = actName;
-                    conflictingBindIndex = bIdx;
+                    conflictingBindIndex = bIndex;
                     break;
                 }
             }

@@ -18,8 +18,8 @@ namespace sw
      */
     struct MemoryAllocationObserver
     {
-        void ( *_pOnAllocate )( const void* pPtr, size_t size, MemoryTag tag ); ///< 사용자 블록 주소 · 요청 크기 · 용도 태그
-        void ( *_pOnFree )( const void* pPtr, MemoryTag tag );                  ///< 관찰 중에 할당된 블록이 풀릴 때만
+        void ( *_pOnAllocate )( const void* pPointer, size_t size, MemoryTag tag ); ///< 사용자 블록 주소 · 요청 크기 · 용도 태그
+        void ( *_pOnFree )( const void* pPointer, MemoryTag tag );                  ///< 관찰 중에 할당된 블록이 풀릴 때만
     };
 } // namespace sw
 
@@ -68,9 +68,9 @@ namespace sw
          * @brief 할당 하나를 기록합니다. 할당한 스레드에서 바로 불립니다.
          * @return 센 여부와 할당 헤더에 적어 둘 콜 스택 해시(해제 때 그대로 돌려받는다)
          */
-        [[nodiscard]] virtual AllocationRecord recordAllocation( void* pPtr, size_t size, MemoryTag tag ) = 0;
+        [[nodiscard]] virtual AllocationRecord recordAllocation( void* pPointer, size_t size, MemoryTag tag ) = 0;
         /** @brief 해제 하나를 기록합니다. 이 기록기가 센(`_bCounted`) 블록만 옵니다. @p born 은 할당 때 돌려준 값 그대로입니다(콜 스택 해시 · 스탬프). */
-        virtual void recordFree( void* pPtr, size_t size, MemoryTag tag, const AllocationRecord& born ) = 0;
+        virtual void recordFree( void* pPointer, size_t size, MemoryTag tag, const AllocationRecord& born ) = 0;
 
         /** @brief 이 기록기의 번호입니다. 같은 주소에 새로 만든 기록기도 번호가 다릅니다. */
         uint64 getTrackerID() const { return _trackerID; }
@@ -96,14 +96,14 @@ namespace sw
          */
         static void* allocateAligned( size_t size, size_t alignment );
 
-        /** @brief pSrc 에서 pDest 로 size 바이트를 복사합니다. */
-        static void* copy( void* pDest, const void* pSrc, size_t size );
-        /** @brief 겹칠 수 있는 영역 pSrc 에서 pDest 로 size 바이트를 옮깁니다(memmove). */
-        static void* move( void* pDest, const void* pSrc, size_t size );
-        /** @brief pDest 의 size 바이트를 value 로 채웁니다. */
-        static void* set( void* pDest, uint8 value, size_t size );
+        /** @brief pSource 에서 pDestination 로 size 바이트를 복사합니다. */
+        static void* copy( void* pDestination, const void* pSource, size_t size );
+        /** @brief 겹칠 수 있는 영역 pSource 에서 pDestination 로 size 바이트를 옮깁니다(memmove). */
+        static void* move( void* pDestination, const void* pSource, size_t size );
+        /** @brief pDestination 의 size 바이트를 value 로 채웁니다. */
+        static void* set( void* pDestination, uint8 value, size_t size );
         /** @brief 비밀(키 · 비밀번호)을 0 으로 덮습니다. `set` 과 달리 곧 버릴 메모리여도 컴파일러가 이 쓰기를 지우지 못합니다. */
-        static void wipe( void* pDest, size_t size );
+        static void wipe( void* pDestination, size_t size );
         /** @brief 두 버퍼의 size 바이트를 비교합니다. 같으면 0 입니다. */
         static int32 compare( const void* pLhs, const void* pRhs, size_t size );
 
@@ -114,7 +114,7 @@ namespace sw
          * @details 해제 길은 하나다. 정렬 블록을 따로 푸는 함수가 있으면 부르는 쪽이 짝을 골라야 하고, 틀리면 백엔드에 따라 힙이 깨졌다(CRT 의 Windows 정렬 블록) —
          *          그래서 CRT 백엔드는 Windows 에서 모든 블록을 정렬 힙(`_aligned_malloc`)에서 잡는다(언리얼 `FMalloc::Free` 도 하나다).
          */
-        static void free( void* pPtr );
+        static void free( void* pPointer );
 
         /**
          * @brief 용도 태그를 그 자리에서 정해 할당합니다(스레드의 태그 스코프를 보지 않는다). 해제는 보통의 `free` 입니다.
@@ -243,12 +243,12 @@ namespace sw
 } // namespace sw
 
 template <typename T>
-void sw_delete( T* pPtr )
+void sw_delete( T* pPointer )
 {
-    if ( pPtr != nullptr )
+    if ( pPointer != nullptr )
     {
-        pPtr->~T();
-        sw::Memory::free( const_cast<void*>( static_cast<const void*>( pPtr ) ) );
+        pPointer->~T();
+        sw::Memory::free( const_cast<void*>( static_cast<const void*>( pPointer ) ) );
     }
 }
 
@@ -258,17 +258,17 @@ void sw_delete( T* pPtr )
  *          개수를 컴파일 때 아는 청크는 `FixedCountArray<T, N>`(`makeFixedCountArray`)를 쓰십시오(`PagedArray` 가 후자입니다. 임의의 T 를 담기 때문입니다).
  */
 template <typename T>
-void sw_delete_array_func( T* pPtr )
+void sw_delete_array_func( T* pPointer )
 {
     static_assert( std::is_trivially_destructible_v<T>,
                    "sw_delete_array_func 는 원소 소멸자를 부르지 않습니다. vector<T> 또는 FixedCountArray<T, N> 을 쓰세요." );
-    if ( pPtr != nullptr )
-        sw::Memory::free( const_cast<void*>( static_cast<const void*>( pPtr ) ) );
+    if ( pPointer != nullptr )
+        sw::Memory::free( const_cast<void*>( static_cast<const void*>( pPointer ) ) );
 }
 
 // `static_cast<void*>` 를 끼운다. T 가 포인터일 때(`vector<char*>` 등) `char**` → `void*` 가 암시적 다단 포인터
 // 변환이 되어, 의도한 것인지 읽는 사람이 알 수 없기 때문이다.
-#define sw_placement_new( pPtr ) new ( static_cast<void*>( pPtr ) )
+#define sw_placement_new( pPointer ) new ( static_cast<void*>( pPointer ) )
 
 /**
  * @brief 원소 @p count 개를 값 초기화(`T{}`)한 배열을 sw 할당자로 잡습니다. 맨 포인터를 돌려주므로 `make_unique<T[]>` · `makeFixedCountArray` 안에서만 부릅니다.
@@ -326,13 +326,13 @@ namespace sw
         {
         }
 
-        void operator()( T* pPtr ) const
+        void operator()( T* pPointer ) const
         {
             // 불완전 타입의 삭제를 막는 표준 관용구다. sizeof 는 0 이 될 수 없으니 비교가 무의미해 보이지만, **T 가 불완전하면
             // sizeof 자체가 컴파일되지 않는다.** 그것이 목적이다.
             // NOLINTNEXTLINE(bugprone-sizeof-expression)
             static_assert( sizeof( T ) > 0, "can't delete an incomplete type" );
-            sw_delete( pPtr );
+            sw_delete( pPointer );
         }
     };
 } // namespace sw

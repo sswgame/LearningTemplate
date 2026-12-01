@@ -154,9 +154,9 @@ namespace sw
             utf8 arrArgumentText[GPUMessageInternal::kArgumentTextCapacity];
             GPUMessageInternal::formatArgument( _arrArgument[argumentSlot], record._arrArgument[argumentSlot], arrArgumentText, sizeof( arrArgumentText ) );
             ++argumentSlot;
-            for ( const utf8* pArg = arrArgumentText; pArg[0] != '\0' && written + 1 < capacity; ++pArg )
+            for ( const utf8* pArgument = arrArgumentText; pArgument[0] != '\0' && written + 1 < capacity; ++pArgument )
             {
-                pOut[written++] = pArg[0];
+                pOut[written++] = pArgument[0];
             }
         }
         pOut[written] = '\0';
@@ -216,9 +216,9 @@ namespace sw
             record._id = pRecord[SW_GPU_MESSAGE_RECORD_ID];
             record._x  = pRecord[SW_GPU_MESSAGE_RECORD_X];
             record._y  = pRecord[SW_GPU_MESSAGE_RECORD_Y];
-            for ( uint32 argIndex = 0; argIndex < SW_GPU_MESSAGE_ARG_COUNT; ++argIndex )
+            for ( uint32 argumentIndex = 0; argumentIndex < SW_GPU_MESSAGE_ARG_COUNT; ++argumentIndex )
             {
-                record._arrArgument[argIndex] = pRecord[SW_GPU_MESSAGE_RECORD_ARG0 + argIndex];
+                record._arrArgument[argumentIndex] = pRecord[SW_GPU_MESSAGE_RECORD_ARG0 + argumentIndex];
             }
             result._listRecord.push_back( record );
         }

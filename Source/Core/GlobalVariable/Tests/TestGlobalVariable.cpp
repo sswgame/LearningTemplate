@@ -172,10 +172,10 @@ SW_TEST_CASE( GlobalVariableTest, CommandLineIntegration )
     cmd.addArgument<int32>( { "gv_testInt" }, int32{ 60 } );
     cmd.addArgument<sw::string>( { "gv_testString" }, sw::string( "InitialValue" ) );
 
-    utf8  arg0[] = "CoreUtilityTest";
-    utf8  arg1[] = "gv_testInt=777";
-    utf8  arg2[] = "gv_testString=FromCLI";
-    utf8* argv[] = { reinterpret_cast<utf8*>( arg0 ), reinterpret_cast<utf8*>( arg1 ), reinterpret_cast<utf8*>( arg2 ) };
+    utf8  argument0[] = "CoreUtilityTest";
+    utf8  argument1[] = "gv_testInt=777";
+    utf8  argument2[] = "gv_testString=FromCLI";
+    utf8* argv[]      = { reinterpret_cast<utf8*>( argument0 ), reinterpret_cast<utf8*>( argument1 ), reinterpret_cast<utf8*>( argument2 ) };
     cmd.parse( 3, argv, makeGlobalVariableTestBaseFolder() );
 
     int32 parsedInt{ 0 };
@@ -210,10 +210,10 @@ SW_TEST_CASE( GlobalVariableTest, EnumTakesEnumeratorNamesFromTheCommandLine )
     sw::CommandLine cmd;
     cmd.initialize();
     manager.registerToCommandLine( &cmd );
-    utf8  arg0[] = "CoreTest";
-    utf8  arg1[] = "gv_testEnumByName=Second";
-    utf8  arg2[] = "gv_testEnumUnknown=Bogus";
-    utf8* argv[] = { arg0, arg1, arg2 };
+    utf8  argument0[] = "CoreTest";
+    utf8  argument1[] = "gv_testEnumByName=Second";
+    utf8  argument2[] = "gv_testEnumUnknown=Bogus";
+    utf8* argv[]      = { argument0, argument1, argument2 };
     cmd.parse( 3, argv, makeGlobalVariableTestBaseFolder() );
     manager.updateFromCommandLine( &cmd );
     SW_EXPECT_EQUAL( 0, namedValue ); // 파서가 걸리기 전에는 이름을 적용하지 않는다
@@ -255,9 +255,9 @@ SW_TEST_CASE( GlobalVariableTest, EnumRejectsNumbersOnTheCommandLine )
     sw::CommandLine cmd;
     cmd.initialize();
     manager.registerToCommandLine( &cmd );
-    utf8  arg0[] = "CoreTest";
-    utf8  arg1[] = "gv_testEnumNumber=2";
-    utf8* argv[] = { arg0, arg1 };
+    utf8  argument0[] = "CoreTest";
+    utf8  argument1[] = "gv_testEnumNumber=2";
+    utf8* argv[]      = { argument0, argument1 };
     cmd.parse( 2, argv, makeGlobalVariableTestBaseFolder() );
     manager.updateFromCommandLine( &cmd );
     SW_EXPECT_EQUAL( 0, numberValue ); // 숫자는 파서가 없어도 있어도 바로 적용하지 않는다

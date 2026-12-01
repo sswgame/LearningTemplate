@@ -26,25 +26,25 @@ namespace
         size_t                   compressBound( size_t uncompressedSize ) const override { return uncompressedSize; }
         size_t                   decompressBound( size_t compressedSize ) const override { return compressedSize; }
 
-        bool compress( const void* pSrc, size_t srcSize, void* pDst, size_t dstCapacity,
+        bool compress( const void* pSource, size_t sourceSize, void* pDestination, size_t destinationCapacity,
                        size_t& outCompressedSize, int32 ) override
         {
-            if ( dstCapacity < srcSize )
+            if ( destinationCapacity < sourceSize )
                 return false;
-            const uint8* pIn  = static_cast<const uint8*>( pSrc );
-            uint8*       pOut = static_cast<uint8*>( pDst );
-            for ( size_t index = 0; index < srcSize; ++index )
+            const uint8* pIn  = static_cast<const uint8*>( pSource );
+            uint8*       pOut = static_cast<uint8*>( pDestination );
+            for ( size_t index = 0; index < sourceSize; ++index )
             {
                 pOut[index] = static_cast<uint8>( pIn[index] ^ kMask );
             }
-            outCompressedSize = srcSize;
+            outCompressedSize = sourceSize;
             return true;
         }
 
-        bool decompress( const void* pSrc, size_t srcSize, void* pDst, size_t dstCapacity,
+        bool decompress( const void* pSource, size_t sourceSize, void* pDestination, size_t destinationCapacity,
                          size_t& outUncompressedSize ) override
         {
-            return compress( pSrc, srcSize, pDst, dstCapacity, outUncompressedSize, 0 );
+            return compress( pSource, sourceSize, pDestination, destinationCapacity, outUncompressedSize, 0 );
         }
     };
 
@@ -279,7 +279,7 @@ SW_TEST_CASE( CompressionTest, StreamWithUnknownCodecFailsToDecompress )
 /**
  * @brief [CompressionTest] 헤더가 적어 낸 크기가 넘쳐도 버퍼 밖을 읽지 않는다
  * @details 검사를 `_compressedSize + sizeof(헤더) > dataSize` 라는 덧셈으로 하면 `_compressedSize`
- *          가 UINT64_MAX 일 때 `+28` 이 27 로 돌아 검사를 통과하고, 그 값이 그대로 코덱의 srcSize 가
+ *          가 UINT64_MAX 일 때 `+28` 이 27 로 돌아 검사를 통과하고, 그 값이 그대로 코덱의 sourceSize 가
  *          되어 `decompress` 가 SIZE_MAX 바이트를 읽으려 든다 — 28바이트짜리 파일 하나로 버퍼 밖을
  *          읽게 만들 수 있다. 그래서 뺄셈으로 비교한다.
  */

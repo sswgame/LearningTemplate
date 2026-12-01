@@ -52,20 +52,20 @@ namespace sw
             if ( Memory::compare( pChunkID, "fmt ", 4 ) == 0 && chunkSize >= 16 )
             {
                 // 형식 태그 · 채널 수 · 표본율 · 초당 바이트 · 블록 정렬 · 표본 비트(16 바이트), 확장형이면 그 뒤에 크기 · 유효 비트 · 채널 마스크 · 하위 형식이다.
-                const uint8* pFmt = pBytes + offset;
-                ByteReader   format( pFmt, chunkSize );
+                const uint8* pFormat = pBytes + offset;
+                ByteReader   format( pFormat, chunkSize );
                 baseFormatTag      = format.readUint16();
                 pcm._channelCount  = format.readUint16();
                 pcm._sampleRate    = format.readUint32();
-                pcm._bitsPerSample = ByteReader( pFmt + 14, chunkSize - 14 ).readUint16();
+                pcm._bitsPerSample = ByteReader( pFormat + 14, chunkSize - 14 ).readUint16();
                 // 확장형이면 유효 비트, 채널 마스크, 하위 형식 GUID 가 뒤에 온다. 하위 형식이 PCM 이나 IEEE float 일 때만 받는다.
                 if ( baseFormatTag == Internal::kWaveFormatExtensible )
                 {
                     baseFormatTag = 0;
-                    if ( chunkSize >= 40 && Memory::compare( pFmt + 28, Internal::kArrSubFormatTail, sizeof( Internal::kArrSubFormatTail ) ) == 0 )
+                    if ( chunkSize >= 40 && Memory::compare( pFormat + 28, Internal::kArrSubFormatTail, sizeof( Internal::kArrSubFormatTail ) ) == 0 )
                     {
                         pcm._bExtensible = SW_TRUE;
-                        ByteReader extension( pFmt + 18, chunkSize - 18 );
+                        ByteReader extension( pFormat + 18, chunkSize - 18 );
                         pcm._validBitsPerSample = extension.readUint16();
                         pcm._channelMask        = extension.readUint32();
                         baseFormatTag           = static_cast<uint16>( extension.readUint32() );

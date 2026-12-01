@@ -330,14 +330,14 @@ SW_TEST_CASE( DataStructureTest, ConcurrentQueueSingleProducerBasicAndConcurrent
     SW_EXPECT_TRUE( push2 );
     SW_EXPECT_EQUAL( 2u, queue.size() );
 
-    int32 val1{ 0 };
-    int32 val2{ 0 };
-    bool  pop1 = queue.dequeue( val1 );
-    bool  pop2 = queue.dequeue( val2 );
+    int32 value1{ 0 };
+    int32 value2{ 0 };
+    bool  pop1 = queue.dequeue( value1 );
+    bool  pop2 = queue.dequeue( value2 );
     SW_EXPECT_TRUE( pop1 );
     SW_EXPECT_TRUE( pop2 );
-    SW_EXPECT_EQUAL( 100, val1 );
-    SW_EXPECT_EQUAL( 200, val2 );
+    SW_EXPECT_EQUAL( 100, value1 );
+    SW_EXPECT_EQUAL( 200, value2 );
     SW_EXPECT_TRUE( queue.empty() );
 
     sw::thread producer( ThreadTestAccess::getKey(), [&queue]()

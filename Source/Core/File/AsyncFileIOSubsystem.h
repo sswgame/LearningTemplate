@@ -114,10 +114,10 @@ namespace sw
         string_view getPath() const;
 
         /**
-         * @brief @p offset 에서 @p size 바이트를 @p pDst 로 읽습니다(동기, 위치 지정).
+         * @brief @p offset 에서 @p size 바이트를 @p pDestination 로 읽습니다(동기, 위치 지정).
          * @return 정확히 @p size 바이트를 읽었으면 true. 파일 끝을 넘거나 OS 가 실패하면 false 입니다.
          */
-        [[nodiscard]] bool readAt( uint64 offset, void* pDst, size_t size ) const;
+        [[nodiscard]] bool readAt( uint64 offset, void* pDestination, size_t size ) const;
 
         /** @brief 이 사본을 놓습니다. 다른 사본(진행 중인 읽기)이 있으면 파일은 그것이 놓을 때 닫힙니다. */
         void close();

@@ -200,20 +200,20 @@ namespace sw
 
 namespace sw
 {
-    ObjectSnapshot ObjectSnapshot::captureSnapshot( const GameObject* pObj )
+    ObjectSnapshot ObjectSnapshot::captureSnapshot( const GameObject* pObject )
     {
         ObjectSnapshot snapshot;
-        if ( pObj == nullptr )
+        if ( pObject == nullptr )
             return snapshot;
-        const expected<string> state = ObjectStateSerializer::save( pObj, SerializeFormat::XML, ObjectSaveParams{ SerializePurpose::Authoring } );
+        const expected<string> state = ObjectStateSerializer::save( pObject, SerializeFormat::XML, ObjectSaveParams{ SerializePurpose::Authoring } );
         if ( state.has_value() == false )
         {
             // 되돌리기가 이 스냅샷으로 복원하면 읽기가 거절한다(빈 상태) — 왜 되돌릴 수 없는지 여기서 남긴다.
-            SW_LOG_ERROR_ID( "ObjectSnapshot.StateNotSaved", "Undo snapshot of '%#' could not be saved: %# (%#)", pObj->getName().c_str(), state.error().message(), state.error().detail() );
+            SW_LOG_ERROR_ID( "ObjectSnapshot.StateNotSaved", "Undo snapshot of '%#' could not be saved: %# (%#)", pObject->getName().c_str(), state.error().message(), state.error().detail() );
             return snapshot;
         }
         snapshot._xml      = *state;
-        snapshot._identity = ObjectStateSerializer::captureIdentity( pObj );
+        snapshot._identity = ObjectStateSerializer::captureIdentity( pObject );
         return snapshot;
     }
 
@@ -240,20 +240,20 @@ namespace sw
         return cmd;
     }
 
-    CommandStack::Command ObjectSnapshot::makeLifetime( SceneSubsystem& sceneManager, const GameObject* pObj, ObjectLifetimeEdit edit, string_view label )
+    CommandStack::Command ObjectSnapshot::makeLifetime( SceneSubsystem& sceneManager, const GameObject* pObject, ObjectLifetimeEdit edit, string_view label )
     {
         CommandStack::Command cmd{};
-        if ( pObj == nullptr )
+        if ( pObject == nullptr )
             return cmd;
 
-        const uint32               sceneKey = ObjectSnapshotInternal::computeSceneKey( sceneManager, *pObj );
-        const uint64               objectID = pObj->getObjectID();
-        const string               name{ pObj->getName().c_str() };
-        const ObjectSnapshot       snapshot = captureSnapshot( pObj );
+        const uint32               sceneKey = ObjectSnapshotInternal::computeSceneKey( sceneManager, *pObject );
+        const uint64               objectID = pObject->getObjectID();
+        const string               name{ pObject->getName().c_str() };
+        const ObjectSnapshot       snapshot = captureSnapshot( pObject );
         const Scene*               pScene   = ObjectSnapshotInternal::findActiveTarget( &sceneManager, sceneKey )._pScene;
         const editor::UndoAssetRef prefab   = editor::UndoAssetRef::capture( ( pScene != nullptr ) ? pScene->getSceneObjectPrefabPath( objectID ) : string_view{} );
         // 중첩 프리팹 부품 표시는 값으로 든다 — 레지스트리는 놓인 오브젝트의 표시를 거둔다.
-        const PrefabNestedPart*    pFoundPart   = ( pObj->getMutableManager() != nullptr ) ? pObj->getMutableManager()->getSubsystem<PrefabInstanceRegistrySubsystem>().findNestedPart( objectID ) : nullptr;
+        const PrefabNestedPart*    pFoundPart   = ( pObject->getMutableManager() != nullptr ) ? pObject->getMutableManager()->getSubsystem<PrefabInstanceRegistrySubsystem>().findNestedPart( objectID ) : nullptr;
         const bool                 bNestedPart  = pFoundPart != nullptr;
         const PrefabNestedPart     nestedPart   = bNestedPart ? *pFoundPart : PrefabNestedPart{};
         const editor::UndoAssetRef nestedPrefab = editor::UndoAssetRef::capture( nestedPart._prefabPath );

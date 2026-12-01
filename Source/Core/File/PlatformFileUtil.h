@@ -161,13 +161,13 @@ namespace sw
         /** @brief 열린 핸들의 파일 크기입니다. 실패하면 `kInvalidOffset` 입니다. */
         static int64 getNativeFileSize( NativeFileHandle handle );
         /**
-         * @brief @p offset 에서 최대 @p size 바이트를 @p pDst 로 읽습니다(동기, 위치 지정 — 공유 파일 위치를 쓰지 않는다).
+         * @brief @p offset 에서 최대 @p size 바이트를 @p pDestination 로 읽습니다(동기, 위치 지정 — 공유 파일 위치를 쓰지 않는다).
          * @details 여러 스레드가 같은 핸들로 동시에 불러도 됩니다. Windows 는 스레드마다 이벤트 하나를 두고 그 낮은 비트를 세워, 핸들이 완료 포트에
          *          묶여 있어도 이 읽기의 완료가 포트로 가지 않게 합니다.
          * @param outReadBytes 실제로 읽은 바이트. 파일 끝에서 멈추면 @p size 보다 작습니다.
          * @return OS 가 실패하면 false 입니다(파일 끝은 실패가 아니다).
          */
-        [[nodiscard]] static bool readNativeFileAt( NativeFileHandle handle, uint64 offset, void* pDst, size_t size, size_t& outReadBytes );
+        [[nodiscard]] static bool readNativeFileAt( NativeFileHandle handle, uint64 offset, void* pDestination, size_t size, size_t& outReadBytes );
 
         /**
          * @brief 장치에서 @p byteCount 를 읽기 직전에 부릅니다 — 걸린 읽기 관찰자(`FileReadObserver::_pRecordDeviceRead`)에 알린다.

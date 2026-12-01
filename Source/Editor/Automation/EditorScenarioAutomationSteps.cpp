@@ -594,13 +594,13 @@ namespace sw::editor
 
                 uint32 foundCount = 0;
                 uint32 pickCount  = 0;
-                for ( const GameObject* pObj : listObject )
+                for ( const GameObject* pObject : listObject )
                 {
-                    const bool bNameMismatch = pObj == nullptr || pObj->isPendingDestroy() || pObj->getName().isEqual( name, TextCase::Exact ) == false;
+                    const bool bNameMismatch = pObject == nullptr || pObject->isPendingDestroy() || pObject->getName().isEqual( name, TextCase::Exact ) == false;
                     if ( bNameMismatch )
                         continue;
                     ++foundCount;
-                    if ( editor::getMainSceneSelection().hasObject( pObj ) )
+                    if ( editor::getMainSceneSelection().hasObject( pObject ) )
                         ++pickCount;
                 }
                 if ( foundCount != expectedCount )

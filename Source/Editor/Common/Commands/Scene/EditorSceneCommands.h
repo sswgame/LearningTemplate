@@ -37,13 +37,13 @@ namespace sw::editor
         /** @brief 빈 GameObject 를 만들고 SceneComponent 를 붙인 뒤 선택합니다. */
         static GameObject* create( EditorTransaction& transaction, GameObjectManager* pManager, GameObject* pParent = nullptr );
         /** @brief XML 스냅샷으로 복제해 같은 부모 아래에 붙입니다. */
-        static GameObject* duplicate( EditorTransaction& transaction, GameObjectManager* pManager, GameObject* pSrc );
+        static GameObject* duplicate( EditorTransaction& transaction, GameObjectManager* pManager, GameObject* pSource );
         /** @brief pChild 를 pNewParent 아래로 옮깁니다. 순환이 생기면 false 입니다. */
         static bool reparent( EditorTransaction& transaction, GameObject* pChild, GameObject* pNewParent, string_view undoLabel = "Reparent GameObject" );
         /** @brief 부모에서 분리해 루트로 만듭니다. */
-        static bool unparent( EditorTransaction& transaction, GameObject* pObj, string_view undoLabel = "Unparent GameObject" );
+        static bool unparent( EditorTransaction& transaction, GameObject* pObject, string_view undoLabel = "Unparent GameObject" );
         /** @brief 삭제를 Undo 에 기록하고 매니저에서 제거합니다. */
-        static bool destroy( EditorTransaction& transaction, GameObjectManager* pManager, GameObject* pObj );
+        static bool destroy( EditorTransaction& transaction, GameObjectManager* pManager, GameObject* pObject );
         /**
          * @brief 선택한 오브젝트들을 되돌리기 한 단계로 지웁니다. 선택한 조상이 있는 오브젝트는 그 조상과 함께 지워지므로 건너뜁니다. 지운 수를 반환합니다.
          */
@@ -67,29 +67,29 @@ namespace sw::editor
         /** @brief 붙여 넣을 오브젝트가 있으면 true 입니다. */
         static bool hasCopiedObjects();
         /** @brief 이름을 바꾸고 Undo 에 기록합니다. 씬을 바꾸므로 부른 쪽이 연 거래 구간 안에서만 부른다(이름 칸 확정 — `scene.object.rename` 명령은 칸만 연다). */
-        [[nodiscard]] static bool rename( EditorTransaction& transaction, GameObject* pObj, const utf8* pNewName );
+        [[nodiscard]] static bool rename( EditorTransaction& transaction, GameObject* pObject, const utf8* pNewName );
         /**
          * @brief 오브젝트의 활성 비트를 바꿉니다. 정지 상태이면 되돌리기와 씬 dirty 에 기록하고, 플레이 중이면 바로 바꿉니다(Stop 이 되돌린다).
          * @details 계층 창의 눈 아이콘 버튼과 인스펙터의 Active 항목이 함께 쓴다. 같은 값이면 아무것도 하지 않는다.
          */
-        static void setActive( EditorTransaction& transaction, GameObject* pObj, bool bActive );
+        static void setActive( EditorTransaction& transaction, GameObject* pObject, bool bActive );
         /**
          * @brief 타입 이름으로 컴포넌트를 붙이고 Undo 에 기록합니다. 붙이지 못하면 nullptr 입니다.
          * @details 새 컴포넌트에 `onPostLoad` 를 호출한다. 기본값이 그 상태이고, 값을 에셋으로 바꾸는 곳이 거기다(메시, 머티리얼).
          *          에디터에서 컴포넌트를 만드는 경로는 모두 이 함수(또는 `onPostLoad` 를 호출하는 붙여넣기)를 지난다. 매니저에 바로 붙이면
          *          기록도 dirty 도 남지 않아 되돌릴 수 없고 저장을 묻지 않고 사라지며, 붙인 메시는 플레이 전까지 그려지지 않는다.
          */
-        static Component* addComponent( EditorTransaction& transaction, GameObject* pObj, const hashed_string& typeName );
+        static Component* addComponent( EditorTransaction& transaction, GameObject* pObject, const hashed_string& typeName );
         /**
          * @brief 오브젝트를 에디터에서만 숨기거나 보입니다. 자식 오브젝트도 함께 처리합니다.
          * @details 저장, 되돌리기, 씬 dirty 에는 남지 않는다. 언리얼과 유니티의 눈 아이콘에 해당한다.
          *          그 오브젝트들의 메시 렌더 상태를 dirty 로 표시해 다음 프레임 수집에 반영한다.
          */
-        static void setHiddenInEditor( GameObject* pObj, bool bHidden );
+        static void setHiddenInEditor( GameObject* pObject, bool bHidden );
         /** @brief 소유 오브젝트에서 컴포넌트를 제거합니다. */
-        static bool destroyComponent( EditorTransaction& transaction, GameObjectManager* pManager, GameObject* pObj, Component* pComp );
+        static bool destroyComponent( EditorTransaction& transaction, GameObjectManager* pManager, GameObject* pObject, Component* pComp );
         /** @brief 워크스페이스 선택을 바꿉니다. */
-        static void select( GameObject* pObj, SelectionMode mode = SelectionMode::Replace );
+        static void select( GameObject* pObject, SelectionMode mode = SelectionMode::Replace );
         /**
          * @brief @p pComponentType(또는 그 파생) 컴포넌트를 가진 오브젝트를 모읍니다. 삭제 표시가 된 오브젝트는 뺍니다. 순서는 매니저의 순서입니다.
          * @details "같은 종류 모두 선택" 의 판정이다(유니티의 Select All of Type). 파생 타입을 포함하는 규칙은 `forEachComponentOfType` 과 같다.
@@ -102,18 +102,18 @@ namespace sw::editor
         /** @brief pNewParent 가 pChild 의 자손이면 true 입니다. */
         static bool wouldCreateParentCycle( GameObject* pChild, GameObject* pNewParent );
         /** @brief 로컬 트랜스폼을 적용합니다. */
-        static void applyLocalTransform( GameObject* pObj, const float3& translation, const float3& rotationRad,
+        static void applyLocalTransform( GameObject* pObject, const float3& translation, const float3& rotationRad,
                                          const float3& scale );
         /**
          * @brief 월드 트랜스폼을 적용합니다. `SceneComponent::setWorldTransform` 이 부모 기준으로 분해하고 엔진의 오일러 규칙으로 기록합니다.
          * @details 기즈모가 쓴다. ImGuizmo 의 XYZ 오일러로 분해한 값을 로컬 회전에 넣으면 엔진의 요, 피치, 롤 순서와 달라서
          *          두 축 이상이 섞인 회전이 다른 회전으로 들어간다.
          */
-        static void applyWorldTransform( GameObject* pObj, const float4x4& worldMatrix );
+        static void applyWorldTransform( GameObject* pObject, const float4x4& worldMatrix );
         /** @brief 아래에 있는 콜라이더나 메시의 윗면에 월드 Y 를 맞춥니다. @p translation 은 월드 위치, @p scaleY 는 월드 Y 스케일입니다. */
-        static void snapTranslationToSurface( GameObject* pObj, float3& translation );
+        static void snapTranslationToSurface( GameObject* pObject, float3& translation );
         /** @brief @p before 와 현재 상태로 Undo 를 기록합니다. */
-        static void commitModify( EditorTransaction& transaction, GameObject* pObj, const ObjectSnapshot& before, string_view undoLabel );
+        static void commitModify( EditorTransaction& transaction, GameObject* pObject, const ObjectSnapshot& before, string_view undoLabel );
 
         /** @brief 씬 통계의 한 행입니다. 컴포넌트 타입 이름과 그 인스턴스 수를 담습니다. */
         struct ComponentDistributionRow

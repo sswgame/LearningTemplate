@@ -16,13 +16,13 @@ namespace
     struct GPUMessageTestUtil
     {
         /** @brief 링 사본에서 순번 @p sequence 의 칸에 기록 하나를 셰이더처럼 적습니다(gpu_message.hlsli `GPUMessage::write`). */
-        static void writeRecord( vector<uint32>& words, uint32 sequence, uint32 id, uint32 x, uint32 y, uint32 arg0 )
+        static void writeRecord( vector<uint32>& words, uint32 sequence, uint32 id, uint32 x, uint32 y, uint32 argument0 )
         {
             const uint32 base                            = GPUMessageRingRead::kRecordBase + ( sequence % SW_GPU_MESSAGE_RING_CAPACITY ) * SW_GPU_MESSAGE_RECORD_UINTS;
             words[base + SW_GPU_MESSAGE_RECORD_ID]       = id;
             words[base + SW_GPU_MESSAGE_RECORD_X]        = x;
             words[base + SW_GPU_MESSAGE_RECORD_Y]        = y;
-            words[base + SW_GPU_MESSAGE_RECORD_ARG0]     = arg0;
+            words[base + SW_GPU_MESSAGE_RECORD_ARG0]     = argument0;
             words[base + SW_GPU_MESSAGE_RECORD_SEQUENCE] = sequence + 1u;
         }
     };

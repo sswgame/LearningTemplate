@@ -164,16 +164,16 @@ namespace sw
         };
 
         /** @brief 텍스처 GL 이름과 복사용 FBO 이름을 지웁니다. 0 인 이름은 건너뜁니다. 해제 큐에서 GL 컨텍스트가 있는 쪽에서 부릅니다. */
-        void deleteTextureNames( GLuint fboName, GLuint texName )
+        void deleteTextureNames( GLuint fboName, GLuint textureName )
         {
             if ( fboName != 0 )
             {
                 GLuint name = fboName;
                 glDeleteFramebuffers( 1, &name );
             }
-            if ( texName != 0 )
+            if ( textureName != 0 )
             {
-                GLuint name = texName;
+                GLuint name = textureName;
                 glDeleteTextures( 1, &name );
             }
         }
@@ -710,8 +710,8 @@ namespace sw
                 ++compIt;
         }
 
-        const GLuint fboName = owned._fbo;
-        const GLuint texName = owned._texture;
+        const GLuint fboName     = owned._fbo;
+        const GLuint textureName = owned._texture;
 
         {
             UniqueLock<RHIBindlessMutex> lock{ _bindlessMutex };
@@ -720,8 +720,8 @@ namespace sw
             _uavRegistry.releaseTexture( RHIBindlessReuse::Immediately, texture, ignore );
         }
 
-        auto releaseCb = [fboName, texName]()
-        { deleteTextureNames( fboName, texName ); };
+        auto releaseCb = [fboName, textureName]()
+        { deleteTextureNames( fboName, textureName ); };
         outReleased._release = SW_DELEGATE_LAMBDA( RHIResourceReleaseDelegate, releaseCb );
         return true;
     }

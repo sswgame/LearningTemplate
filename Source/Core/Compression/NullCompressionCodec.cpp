@@ -25,42 +25,42 @@ namespace sw
         return compressedSize;
     }
 
-    bool NullCompressionCodec::compress( const void* pSrc,
-                                         size_t      srcSize,
-                                         void*       pDst,
-                                         size_t      dstCapacity,
+    bool NullCompressionCodec::compress( const void* pSource,
+                                         size_t      sourceSize,
+                                         void*       pDestination,
+                                         size_t      destinationCapacity,
                                          size_t&     outCompressedSize,
                                          int32 /*compressionLevel*/ )
     {
         outCompressedSize = 0;
-        if ( srcSize == 0 )
+        if ( sourceSize == 0 )
             return true;
 
-        const bool bInvalidBuffers = pSrc == nullptr || pDst == nullptr || dstCapacity < srcSize;
+        const bool bInvalidBuffers = pSource == nullptr || pDestination == nullptr || destinationCapacity < sourceSize;
         if ( bInvalidBuffers )
             return false;
 
-        Memory::copy( pDst, pSrc, srcSize );
-        outCompressedSize = srcSize;
+        Memory::copy( pDestination, pSource, sourceSize );
+        outCompressedSize = sourceSize;
         return true;
     }
 
-    bool NullCompressionCodec::decompress( const void* pSrc,
-                                           size_t      srcSize,
-                                           void*       pDst,
-                                           size_t      dstCapacity,
+    bool NullCompressionCodec::decompress( const void* pSource,
+                                           size_t      sourceSize,
+                                           void*       pDestination,
+                                           size_t      destinationCapacity,
                                            size_t&     outUncompressedSize )
     {
         outUncompressedSize = 0;
-        if ( srcSize == 0 )
+        if ( sourceSize == 0 )
             return true;
 
-        const bool bInvalidBuffers = pSrc == nullptr || pDst == nullptr || dstCapacity < srcSize;
+        const bool bInvalidBuffers = pSource == nullptr || pDestination == nullptr || destinationCapacity < sourceSize;
         if ( bInvalidBuffers )
             return false;
 
-        Memory::copy( pDst, pSrc, srcSize );
-        outUncompressedSize = srcSize;
+        Memory::copy( pDestination, pSource, sourceSize );
+        outUncompressedSize = sourceSize;
         return true;
     }
 } // namespace sw

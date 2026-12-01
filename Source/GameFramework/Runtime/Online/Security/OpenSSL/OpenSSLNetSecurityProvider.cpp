@@ -603,10 +603,10 @@ namespace sw
 
         private:
             /** @brief 서버의 ALPN 선택 — 클라이언트가 제시한 목록에 설정한 이름이 있으면 고르고 없으면 ALPN 없이 진행한다(거절은 부르는 쪽이 협상 결과를 보고 정한다). */
-            static int32 selectALPN( SSL* pSSL, const uint8** ppOut, uint8* pOutLength, const uint8* pIn, uint32 inLength, void* pArg )
+            static int32 selectALPN( SSL* pSSL, const uint8** ppOut, uint8* pOutLength, const uint8* pIn, uint32 inLength, void* pArgument )
             {
                 (void)pSSL;
-                const string* pWire   = static_cast<const string*>( pArg );
+                const string* pWire   = static_cast<const string*>( pArgument );
                 uint8*        pPicked = nullptr;
                 const int32   result  = SSL_select_next_proto( &pPicked, pOutLength, reinterpret_cast<const uint8*>( pWire->data() ),
                                                                static_cast<uint32>( pWire->size() ), pIn, inLength );

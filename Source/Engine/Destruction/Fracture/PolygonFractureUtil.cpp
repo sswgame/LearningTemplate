@@ -34,10 +34,10 @@ namespace sw
             {
                 bool         bInside = false;
                 const size_t count   = listBorder.size();
-                for ( size_t index = 0, prev = count - 1; index < count; prev = index++ )
+                for ( size_t index = 0, previous = count - 1; index < count; previous = index++ )
                 {
                     const float2& from = listBorder[index];
-                    const float2& to   = listBorder[prev];
+                    const float2& to   = listBorder[previous];
                     if ( ( from._y > point._y ) != ( to._y > point._y ) && point._x < ( to._x - from._x ) * ( point._y - from._y ) / ( to._y - from._y ) + from._x )
                         bInside = bInside == false;
                 }

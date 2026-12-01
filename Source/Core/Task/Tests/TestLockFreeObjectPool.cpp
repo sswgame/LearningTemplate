@@ -95,25 +95,25 @@ SW_TEST_CASE( LockFreeObjectPoolTest, Lifecycle )
     SW_EXPECT_EQUAL( 0u, pool.getActiveCount() );
     SW_EXPECT_EQUAL( 16u, pool.getAvailableCount() );
 
-    PooledTestStruct* obj1 = pool.acquire( 42, sw::string( "Hello Pool" ) );
-    SW_REQUIRE_NOT_NULL( obj1 );
-    SW_EXPECT_EQUAL( 42, obj1->_id );
-    SW_EXPECT_EQUAL( sw::string( "Hello Pool" ), obj1->_message );
+    PooledTestStruct* object1 = pool.acquire( 42, sw::string( "Hello Pool" ) );
+    SW_REQUIRE_NOT_NULL( object1 );
+    SW_EXPECT_EQUAL( 42, object1->_id );
+    SW_EXPECT_EQUAL( sw::string( "Hello Pool" ), object1->_message );
     SW_EXPECT_EQUAL( 1u, pool.getActiveCount() );
     SW_EXPECT_EQUAL( 15u, pool.getAvailableCount() );
 
-    PooledTestStruct* obj2 = pool.acquire( 100, sw::string( "Second Object" ) );
-    SW_REQUIRE_NOT_NULL( obj2 );
+    PooledTestStruct* object2 = pool.acquire( 100, sw::string( "Second Object" ) );
+    SW_REQUIRE_NOT_NULL( object2 );
     SW_EXPECT_EQUAL( 2u, pool.getActiveCount() );
     SW_EXPECT_EQUAL( 14u, pool.getAvailableCount() );
 
-    pool.release( obj1 );
-    SW_EXPECT_NULL( obj1 );
+    pool.release( object1 );
+    SW_EXPECT_NULL( object1 );
     SW_EXPECT_EQUAL( 1u, pool.getActiveCount() );
     SW_EXPECT_EQUAL( 15u, pool.getAvailableCount() );
 
-    pool.release( obj2 );
-    SW_EXPECT_NULL( obj2 );
+    pool.release( object2 );
+    SW_EXPECT_NULL( object2 );
     SW_EXPECT_EQUAL( 0u, pool.getActiveCount() );
     SW_EXPECT_EQUAL( 16u, pool.getAvailableCount() );
 }
