@@ -211,7 +211,7 @@ namespace sw
     {
         if ( timeConstant <= Duration::zero() || deltaTime <= 0.0f )
             return timeConstant <= Duration::zero() ? 1.0f : 0.0f;
-        return 1.0f - ::expf( -deltaTime / static_cast<float32>( timeConstant.toSeconds() ) );
+        return 1.0f - ::expf( -deltaTime / timeConstant.toSecondsFloat32() );
     }
 
     CameraPose CameraPose::damp( const CameraPose& current, const CameraPose& target, const CameraDampingDef& damping, float32 deltaTime )

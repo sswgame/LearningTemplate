@@ -131,7 +131,7 @@ namespace sw::editor
             io.DisplaySize = ImVec2( static_cast<float32>( _pWindow->getWidth() ), static_cast<float32>( _pWindow->getHeight() ) );
             updateMonitor();
 
-            io.DeltaTime = static_cast<float32>( _timer.lap().toSeconds() );
+            io.DeltaTime = _timer.lap().toSecondsFloat32();
             if ( io.DeltaTime <= 0.0f )
                 io.DeltaTime = 0.00001f;
 

@@ -120,7 +120,7 @@ namespace sw
     {
         SW_ASSERT( stepSeconds > 0.0f );
         // 올림에 한 단계를 더 둔다 — 실수 나눗셈이 경계에서 한 단계 모자라도 산 입자를 건너뛰지 않게.
-        return static_cast<uint64>( MathUtil::ceil( static_cast<float32>( def._lifetimeMaxSeconds.toSeconds() ) / stepSeconds ) ) + 1u;
+        return static_cast<uint64>( MathUtil::ceil( def._lifetimeMaxSeconds.toSecondsFloat32() / stepSeconds ) ) + 1u;
     }
 
     uint64 VFXEmitterClock::skipExpiredSteps( uint64 doneStepCount, uint64 targetStepCount, float32 stepSeconds )

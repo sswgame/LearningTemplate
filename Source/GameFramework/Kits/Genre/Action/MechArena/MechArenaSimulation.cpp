@@ -975,7 +975,7 @@ namespace sw
         pilot._listSkillRemaining[index].start( pSkill->_durationSeconds );
         pilot._listSkillCooldown[index].start( pSkill->_cooldownSeconds );
         pilot._listSkillSpent[index] = SW_TRUE;
-        pushEvent( MechArenaEvent::Kind::SkillStarted, pilotIndex, nullopt, static_cast<float32>( pSkill->_durationSeconds.toSeconds() ), pSkill->_id );
+        pushEvent( MechArenaEvent::Kind::SkillStarted, pilotIndex, nullopt, pSkill->_durationSeconds.toSecondsFloat32(), pSkill->_id );
     }
 
     void MechArenaSimulation::triggerSkills( int32 pilotIndex, MechSkillTrigger trigger )
@@ -1229,7 +1229,7 @@ namespace sw
             // 기상: 다운치는 가득 찬 채로 일어나고 잠시 무적이다.
             pilot._state = MechPilotState::Active;
             pilot._healthMachine.setInvulnerable( pMech->_wakeInvulnerableSeconds );
-            pushEvent( MechArenaEvent::Kind::WokeUp, pilotIndex, nullopt, static_cast<float32>( pMech->_wakeInvulnerableSeconds.toSeconds() ), hashed_string{} );
+            pushEvent( MechArenaEvent::Kind::WokeUp, pilotIndex, nullopt, pMech->_wakeInvulnerableSeconds.toSecondsFloat32(), hashed_string{} );
         }
         pilot._staggerRemaining.update( step );
         pilot._transformCooldown.update( step );

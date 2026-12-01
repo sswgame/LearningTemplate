@@ -116,7 +116,7 @@ namespace sw
             _listTranslationVelocity[boneIndex] = velocity;
             _listRotationVelocity[boneIndex]    = angularVelocity;
         }
-        _halfLifeSeconds = static_cast<float32>( halfLifeSeconds.toSeconds() );
+        _halfLifeSeconds = halfLifeSeconds.toSecondsFloat32();
         _elapsedSeconds  = 0.0f;
         _bActive         = SW_TRUE;
         return true;

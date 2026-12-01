@@ -166,11 +166,11 @@ SW_TEST_CASE( DestructionProfileTest, ReadsEveryElementAndKeepsDefaultsForTheRes
     SW_EXPECT_NEAR( profile._impulseToStrain, 6.0f, 1.0e-5f );
     SW_EXPECT_NEAR( profile._minImpulse, 7.0f, 1.0e-5f );
     SW_EXPECT_NEAR( profile._impactRadius, 8.0f, 1.0e-5f );
-    SW_EXPECT_NEAR( static_cast<float32>( profile._debrisLifetime.toSeconds() ), 9.0f, 1.0e-5f );
+    SW_EXPECT_NEAR( profile._debrisLifetime.toSecondsFloat32(), 9.0f, 1.0e-5f );
     SW_EXPECT_EQUAL( profile._maxDebrisBody, 10u );
     SW_EXPECT_NEAR( profile._smallDebrisVolume, 11.0f, 1.0e-5f );
-    SW_EXPECT_NEAR( static_cast<float32>( profile._fadeTime.toSeconds() ), 12.0f, 1.0e-5f );
-    SW_EXPECT_NEAR( static_cast<float32>( profile._sleepRemoveTime.toSeconds() ), 13.0f, 1.0e-5f );
+    SW_EXPECT_NEAR( profile._fadeTime.toSecondsFloat32(), 12.0f, 1.0e-5f );
+    SW_EXPECT_NEAR( profile._sleepRemoveTime.toSecondsFloat32(), 13.0f, 1.0e-5f );
     SW_EXPECT_NEAR( profile._keepCollisionVolume, 14.0f, 1.0e-5f );
     SW_EXPECT_NEAR( profile._hullShrink, 15.0f, 1.0e-5f );
     SW_EXPECT_NEAR( profile._networkPoseRate, 16.0f, 1.0e-5f );

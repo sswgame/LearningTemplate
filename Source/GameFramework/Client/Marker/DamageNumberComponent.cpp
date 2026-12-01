@@ -60,7 +60,7 @@ namespace sw
     {
         Component::onTick( context );
 
-        const bool bExpired = LifeSpanUtil::advance( _currentLife, static_cast<float32>( _lifeTimeSeconds.toSeconds() ), context.getDeltaTime().count() );
+        const bool bExpired = LifeSpanUtil::advance( _currentLife, _lifeTimeSeconds.toSecondsFloat32(), context.getDeltaTime().count() );
         if ( _lifeTimeSeconds > Duration::zero() )
         {
             _alpha             = computeAlpha();
@@ -151,7 +151,7 @@ namespace sw
 
     float32 DamageNumberComponent::computeAlpha() const
     {
-        return LifeSpanUtil::computeFade( _currentLife, static_cast<float32>( _lifeTimeSeconds.toSeconds() ) );
+        return LifeSpanUtil::computeFade( _currentLife, _lifeTimeSeconds.toSecondsFloat32() );
     }
 
     void DamageNumberComponent::scheduleRefresh()

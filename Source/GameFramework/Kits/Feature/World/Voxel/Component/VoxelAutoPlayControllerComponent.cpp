@@ -43,7 +43,7 @@ namespace sw
         if ( bPlaying == false )
             return; // 트리가 아무것도 바꾸지 않는다 — 시계도 서 있다
         const float32 deltaTime     = MathUtil::min( context._deltaTime.count(), 0.1f );
-        const float32 cycleSeconds  = static_cast<float32>( _cycleSeconds.toSeconds() ); // `_timer` 누적기와 같은 float 로 나눈다
+        const float32 cycleSeconds  = _cycleSeconds.toSecondsFloat32(); // `_timer` 누적기와 같은 float 로 나눈다
         const float32 previousCycle = MathUtil::fmod( _timer, cycleSeconds );
         _timer += deltaTime;
         const float32 cycle = MathUtil::fmod( _timer, cycleSeconds );

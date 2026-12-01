@@ -79,7 +79,7 @@ namespace sw
     {
         shared_ptr<HapticEffectDef> pEffect = make_shared<HapticEffectDef>();
         pEffect->_listKey.push_back( HapticKeyDef{ 0.0f, lowFrequency, highFrequency } );
-        pEffect->_listKey.push_back( HapticKeyDef{ static_cast<float32>( length.toSeconds() ), lowFrequency, highFrequency } );
+        pEffect->_listKey.push_back( HapticKeyDef{ length.toSecondsFloat32(), lowFrequency, highFrequency } );
         return pEffect;
     }
 

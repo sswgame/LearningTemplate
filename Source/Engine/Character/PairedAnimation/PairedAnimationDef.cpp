@@ -138,9 +138,9 @@ namespace sw
             }
             if ( role._bAnchor == false && role._align == PairedAnimationAlign::Warp )
                 node.appendAttribute( "warpEnd", CharacterDataReader::formatFloat( role._warpEndSeconds ).c_str() );
-            node.appendAttribute( "enterBlendSeconds", CharacterDataReader::formatFloat( static_cast<float32>( role._enterBlendSeconds.toSeconds() ) ).c_str() );
+            node.appendAttribute( "enterBlendSeconds", CharacterDataReader::formatFloat( role._enterBlendSeconds.toSecondsFloat32() ).c_str() );
             node.appendAttribute( "exitState", role._exitState.view() );
-            node.appendAttribute( "exitBlendSeconds", CharacterDataReader::formatFloat( static_cast<float32>( role._exitBlendSeconds.toSeconds() ) ).c_str() );
+            node.appendAttribute( "exitBlendSeconds", CharacterDataReader::formatFloat( role._exitBlendSeconds.toSecondsFloat32() ).c_str() );
         }
         for ( const PairedAnimationNotifyDef& notify : content._listNotify )
         {
@@ -311,7 +311,7 @@ namespace sw
             role._warpEndSeconds = params._warpEnd;
             PairedAnimationDefInternal::requireFinite( reader, node, "warpEnd", role._warpEndSeconds );
             // 크로스페이드가 끝나야 루트 모션 프레임의 클립이 이 역할의 클립이 된다 — 그 전에 창이 끝나면 한 번도 휘지 않는다.
-            if ( role._warpEndSeconds <= static_cast<float32>( role._enterBlendSeconds.toSeconds() ) ) // warpEnd 는 클립 타임라인 시각(float)이다
+            if ( role._warpEndSeconds <= role._enterBlendSeconds.toSecondsFloat32() ) // warpEnd 는 클립 타임라인 시각(float)이다
                 reader.addError( "Character.PairedWarpEndOrder", node, "attribute 'warpEnd' must be after 'enterBlendSeconds'" );
         }
         else if ( node.hasAttribute( "warpEnd" ) )

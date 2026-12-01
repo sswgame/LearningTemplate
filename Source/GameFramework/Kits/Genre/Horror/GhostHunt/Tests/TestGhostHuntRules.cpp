@@ -252,7 +252,7 @@ SW_TEST_CASE_F( GhostHuntTest, CatalogReadsEveryElement )
 {
     SW_EXPECT_TRUE( _catalog.getCurrency() == hashed_string( "Souls" ) );
     SW_EXPECT_NEAR( 8.0f, _catalog.getFlashlight()._range, kGhostTolerance );
-    SW_EXPECT_NEAR( 1.0f, static_cast<float32>( _catalog.getFlashlight()._strobeChargeTime.toSeconds() ), kGhostTolerance );
+    SW_EXPECT_NEAR( 1.0f, _catalog.getFlashlight()._strobeChargeTime.toSecondsFloat32(), kGhostTolerance );
     SW_REQUIRE_EQUAL( size_t{ 2 }, _catalog.getVacuum()._listStagePower.size() );
     SW_EXPECT_NEAR( 20.0f, _catalog.getVacuum()._listStagePower[1], kGhostTolerance );
 

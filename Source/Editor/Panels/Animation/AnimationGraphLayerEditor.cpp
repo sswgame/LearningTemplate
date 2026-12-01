@@ -274,7 +274,7 @@ namespace sw::editor
             pInoutEdit           = "Edit Animation Layer";
         }
         AnimationGraphLayerEditorInternal::drawRowLabel( SW_LOCKEY( "EdWidget", "HalfLife" ) );
-        float32 halfLifeSeconds = static_cast<float32>( inoutLayer._halfLifeSeconds.toSeconds() );
+        float32 halfLifeSeconds = inoutLayer._halfLifeSeconds.toSecondsFloat32();
         if ( EditorWidgets::dragFloat( SW_WIDGET_ID( "##layerHalfLife" ), &halfLifeSeconds, 0.01f, 0.0f, 2.0f, halfLifeSeconds > 0.0f ? "%.2f s" : "(immediate)", ImGuiSliderFlags_AlwaysClamp ) )
             inoutLayer._halfLifeSeconds = Duration::fromSeconds( halfLifeSeconds );
         if ( ImGui::IsItemDeactivatedAfterEdit() )

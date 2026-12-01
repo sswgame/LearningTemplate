@@ -139,7 +139,7 @@ namespace sw
         HealthSettings healthMachine;
         healthMachine._maxHealth                      = 2.0f;
         healthMachine._bDownedEnabled                 = SW_TRUE;
-        healthMachine._downedHealth                   = static_cast<float32>( rules._bleedoutTimeSeconds.toSeconds() );
+        healthMachine._downedHealth                   = rules._bleedoutTimeSeconds.toSecondsFloat32();
         healthMachine._bleedoutRate                   = 1.0f;
         healthMachine._reviveTimeSeconds              = AsymmetricHorrorMatchInternal::kNeverReviveTime;
         healthMachine._invulnerableAfterReviveSeconds = Duration::zero();
@@ -573,8 +573,8 @@ namespace sw
             if ( frame._chaseVaultCount >= rules._window._blockCount )
             {
                 frame._chaseVaultCount  = 0;
-                frame._blockedRemaining = static_cast<float32>( rules._window._blockTimeSeconds.toSeconds() );
-                pushEvent( AsymmetricHorrorEvent::Kind::WindowBlocked, survivor, window, static_cast<float32>( rules._window._blockTimeSeconds.toSeconds() ), frame._position );
+                frame._blockedRemaining = rules._window._blockTimeSeconds.toSecondsFloat32();
+                pushEvent( AsymmetricHorrorEvent::Kind::WindowBlocked, survivor, window, rules._window._blockTimeSeconds.toSecondsFloat32(), frame._position );
             }
         }
         return true;
@@ -874,7 +874,7 @@ namespace sw
             return false;
         _killer._abilityCooldown.start( _killer._pDef->_abilityCooldownSeconds );
         _killer._abilityRemaining.start( _killer._pDef->_abilityDurationSeconds );
-        pushEvent( AsymmetricHorrorEvent::Kind::KillerAbilityUsed, nullopt, nullopt, static_cast<float32>( _killer._pDef->_abilityDurationSeconds.toSeconds() ), _killer._position );
+        pushEvent( AsymmetricHorrorEvent::Kind::KillerAbilityUsed, nullopt, nullopt, _killer._pDef->_abilityDurationSeconds.toSecondsFloat32(), _killer._position );
         return true;
     }
 
@@ -1057,7 +1057,7 @@ namespace sw
             _killer._position  = _killer._busyExit;
             _killer._bVaulting = SW_FALSE;
         }
-        pushEvent( AsymmetricHorrorEvent::Kind::KillerStunned, nullopt, nullopt, static_cast<float32>( stun.toSeconds() ), _killer._position );
+        pushEvent( AsymmetricHorrorEvent::Kind::KillerStunned, nullopt, nullopt, stun.toSecondsFloat32(), _killer._position );
     }
 
     void AsymmetricHorrorMatch::startCollapse()
@@ -1664,7 +1664,7 @@ namespace sw
             case SurvivorState::Carried:
             {
                 if ( survivor._bWiggling == SW_TRUE )
-                    survivor._wiggleProgress += deltaTime / static_cast<float32>( rules._hook._wiggleTimeSeconds.toSeconds() );
+                    survivor._wiggleProgress += deltaTime / rules._hook._wiggleTimeSeconds.toSecondsFloat32();
                 if ( survivor._wiggleProgress >= 1.0f )
                 {
                     pushEvent( AsymmetricHorrorEvent::Kind::WiggledFree, survivorIndex, nullopt, 0.0f, survivor._position );
@@ -1685,7 +1685,7 @@ namespace sw
                         return;
                     }
                 }
-                if ( survivor._hookTimer >= static_cast<float32>( rules._hook._stageTimeSeconds.toSeconds() ) )
+                if ( survivor._hookTimer >= rules._hook._stageTimeSeconds.toSecondsFloat32() )
                 {
                     survivor._hookTimer = 0.0f;
                     survivor._hookStage += 1;

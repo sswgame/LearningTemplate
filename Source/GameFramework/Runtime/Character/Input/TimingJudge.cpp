@@ -57,7 +57,7 @@ namespace sw
         result._offset = pressTime - _offset - targetTime;
         for ( const TimingWindow& window : _listWindow )
         {
-            const bool bInside = result._offset < 0.0f ? -result._offset <= static_cast<float32>( window._earlyWidthSeconds.toSeconds() ) * _scale : result._offset <= static_cast<float32>( window._lateWidthSeconds.toSeconds() ) * _scale;
+            const bool bInside = result._offset < 0.0f ? -result._offset <= window._earlyWidthSeconds.toSecondsFloat32() * _scale : result._offset <= window._lateWidthSeconds.toSecondsFloat32() * _scale;
             if ( bInside )
             {
                 result._pWindow = &window;
@@ -71,11 +71,11 @@ namespace sw
     {
         if ( _listWindow.empty() )
             return now - _offset > targetTime;
-        return now - _offset - targetTime > static_cast<float32>( _listWindow.back()._lateWidthSeconds.toSeconds() ) * _scale;
+        return now - _offset - targetTime > _listWindow.back()._lateWidthSeconds.toSecondsFloat32() * _scale;
     }
 
     float32 TimingJudge::getEarliestWidth() const
     {
-        return _listWindow.empty() ? 0.0f : static_cast<float32>( _listWindow.back()._earlyWidthSeconds.toSeconds() ) * _scale;
+        return _listWindow.empty() ? 0.0f : _listWindow.back()._earlyWidthSeconds.toSecondsFloat32() * _scale;
     }
 } // namespace sw

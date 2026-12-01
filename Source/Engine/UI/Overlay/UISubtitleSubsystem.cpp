@@ -214,7 +214,7 @@ namespace sw
             (void)StringUtil::decodeUTF8( text, offset );
             ++characterCount;
         }
-        return MathUtil::max( static_cast<float32>( _config._minDisplaySeconds.toSeconds() ), static_cast<float32>( characterCount ) * static_cast<float32>( _config._readingPerCharacterSeconds.toSeconds() ) );
+        return MathUtil::max( _config._minDisplaySeconds.toSecondsFloat32(), static_cast<float32>( characterCount ) * _config._readingPerCharacterSeconds.toSecondsFloat32() );
     }
 
     float32 UISubtitleSubsystem::computeSizeScale( int32 sizeSetting ) const

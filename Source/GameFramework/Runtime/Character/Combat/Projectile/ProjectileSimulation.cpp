@@ -80,7 +80,7 @@ namespace sw
                 projectile._previousPosition = projectile._position;
                 projectile._age += deltaTime;
                 // float32 누적기와 견주는 자리는 여기 하나다(같은 바이트면 같은 걸음에 끝난다).
-                if ( projectile._lifetimeSeconds > Duration::zero() && projectile._age >= static_cast<float32>( projectile._lifetimeSeconds.toSeconds() ) )
+                if ( projectile._lifetimeSeconds > Duration::zero() && projectile._age >= projectile._lifetimeSeconds.toSecondsFloat32() )
                 {
                     projectile._bAlive = SW_FALSE;
                     ProjectileHit none;

@@ -67,9 +67,9 @@ namespace sw
 
     bool KartAIDriver::shouldUseItem( const KartAIContext& context ) const
     {
-        if ( context._bHasItem == SW_FALSE || context._itemHeldTime < static_cast<float32>( _settings._itemUseDelaySeconds.toSeconds() ) )
+        if ( context._bHasItem == SW_FALSE || context._itemHeldTime < _settings._itemUseDelaySeconds.toSecondsFloat32() )
             return false;
-        if ( context._itemHeldTime >= static_cast<float32>( _settings._itemMaxHoldSeconds.toSeconds() ) )
+        if ( context._itemHeldTime >= _settings._itemMaxHoldSeconds.toSecondsFloat32() )
             return true;
         switch ( context._itemKind )
         {

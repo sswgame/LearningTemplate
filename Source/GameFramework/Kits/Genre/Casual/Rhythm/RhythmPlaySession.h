@@ -185,8 +185,8 @@ namespace sw
             int32         _holdingNote{ constant::invalid_index::kInt32 };
         };
 
-        float32                  computeTargetTime( const RhythmNote& note ) const { return note._time + static_cast<float32>( _settings._globalOffsetSeconds.toSeconds() ); }
-        float32                  computeTargetEndTime( const RhythmNote& note ) const { return note._endTime + static_cast<float32>( _settings._globalOffsetSeconds.toSeconds() ); }
+        float32                  computeTargetTime( const RhythmNote& note ) const { return note._time + _settings._globalOffsetSeconds.toSecondsFloat32(); }
+        float32                  computeTargetEndTime( const RhythmNote& note ) const { return note._endTime + _settings._globalOffsetSeconds.toSecondsFloat32(); }
         void                     pressInternal( int32 lane, float32 time );
         void                     applyJudgment( int32 noteIndex, const TimingWindow* pWindow, float32 offset, bool bTail );
         const RhythmJudgeWindow* findWindow( const hashed_string& grade ) const;

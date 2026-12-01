@@ -684,7 +684,7 @@ namespace sw
 
     bool InputMap::setDoubleClickTime( Duration time )
     {
-        const float32 seconds = static_cast<float32>( time.toSeconds() );
+        const float32 seconds = time.toSecondsFloat32();
         const bool    bValid  = time >= InputMapDefaults::kDoubleClickMinSeconds && time <= InputMapDefaults::kDoubleClickMaxSeconds;
         if ( bValid == false )
         {
@@ -721,7 +721,7 @@ namespace sw
 
     bool InputMap::setHoldThreshold( Duration threshold )
     {
-        const float32 seconds = static_cast<float32>( threshold.toSeconds() );
+        const float32 seconds = threshold.toSecondsFloat32();
         const bool    bValid  = threshold >= InputMapDefaults::kHoldThresholdMinSeconds && threshold <= InputMapDefaults::kHoldThresholdMaxSeconds;
         if ( bValid == false )
         {
@@ -1080,7 +1080,7 @@ namespace sw
 
         BufferedActionItem item;
         item._action        = action;
-        item._remainingTime = static_cast<float32>( expiration.toSeconds() );
+        item._remainingTime = expiration.toSecondsFloat32();
         _listBufferedAction.push( item );
     }
 
@@ -1102,7 +1102,7 @@ namespace sw
         if ( listSequence.empty() || _listCommandHistory.size() < listSequence.size() )
             return false;
 
-        const float32 maxWindowSeconds = static_cast<float32>( maxWindow.toSeconds() ); // 이력 시각은 누적기와 같은 float
+        const float32 maxWindowSeconds = maxWindow.toSecondsFloat32(); // 이력 시각은 누적기와 같은 float
 
         const size_t seqCount = listSequence.size();
         size_t       matchIdx = seqCount;

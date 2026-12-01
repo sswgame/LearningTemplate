@@ -141,7 +141,7 @@ namespace sw
         _pPrevious         = nullptr;
         _pCurrent          = pickWeather( season, _random, nullptr );
         _remaining         = _pCurrent != nullptr ? pickDuration( *_pCurrent, _random ) : 0.0f;
-        _transitionElapsed = _pCatalog != nullptr ? static_cast<float32>( _pCatalog->getTransitionSeconds().toSeconds() ) : 0.0f; // 누적기 _transitionElapsed 가 float 다
+        _transitionElapsed = _pCatalog != nullptr ? _pCatalog->getTransitionSeconds().toSecondsFloat32() : 0.0f; // 누적기 _transitionElapsed 가 float 다
     }
 
     const WeatherDef* WeatherState::pickWeather( const hashed_string& season, GameRandom& random, const WeatherDef* pExclude ) const
@@ -168,7 +168,7 @@ namespace sw
 
     float32 WeatherState::pickDuration( const WeatherDef& weather, GameRandom& random ) const
     {
-        return random.nextRange( static_cast<float32>( weather._minDurationSeconds.toSeconds() ), static_cast<float32>( weather._maxDurationSeconds.toSeconds() ) + 1.0e-3f );
+        return random.nextRange( weather._minDurationSeconds.toSecondsFloat32(), weather._maxDurationSeconds.toSecondsFloat32() + 1.0e-3f );
     }
 
     bool WeatherState::update( float32 gameSeconds, const hashed_string& season )
@@ -209,7 +209,7 @@ namespace sw
         {
             _pPrevious         = _pCurrent;
             _pCurrent          = pWeather;
-            _transitionElapsed = bImmediate ? static_cast<float32>( _pCatalog->getTransitionSeconds().toSeconds() ) : 0.0f;
+            _transitionElapsed = bImmediate ? _pCatalog->getTransitionSeconds().toSecondsFloat32() : 0.0f;
         }
         _remaining = duration > 0.0f ? duration : pickDuration( *pWeather, _random );
     }
@@ -229,7 +229,7 @@ namespace sw
 
     float32 WeatherState::getBlend() const
     {
-        const float32 transition = _pCatalog != nullptr ? static_cast<float32>( _pCatalog->getTransitionSeconds().toSeconds() ) : 0.0f;
+        const float32 transition = _pCatalog != nullptr ? _pCatalog->getTransitionSeconds().toSecondsFloat32() : 0.0f;
         if ( _pPrevious == nullptr || transition <= 0.0f )
             return 1.0f;
         return MathUtil::saturate( _transitionElapsed / transition );

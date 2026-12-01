@@ -12,6 +12,7 @@ static_assert( sw::Duration::fromSeconds( 2 ) == sw::Duration::fromMilliseconds(
 static_assert( sw::Duration::fromSeconds( 0.3 ).toNanoseconds() == 300'000'000, "fractional seconds round to the nearest nanosecond" );
 static_assert( sw::Duration::fromMilliseconds( 0.5 ).toNanoseconds() == 500'000, "a fractional millisecond is not truncated to zero" );
 static_assert( sw::Duration::fromMilliseconds( 1999 ).toMilliseconds() == 1999 && sw::Duration::fromMilliseconds( 1999 ).toSeconds() == 1.999, "conversions" );
+static_assert( sw::Duration::fromMilliseconds( 1500 ).toSecondsFloat32() == 1.5f, "float32 seconds" );
 static_assert( sw::Duration::fromMilliseconds( 5 ) - sw::Duration::fromMilliseconds( 7 ) < sw::Duration::zero(), "a duration is signed" );
 
 /**

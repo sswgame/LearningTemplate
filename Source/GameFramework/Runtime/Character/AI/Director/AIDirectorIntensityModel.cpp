@@ -105,10 +105,10 @@ namespace sw
             bCombatNow = bCombatNow || signal._bCombat;
         }
         _calmSeconds = bCombatNow ? 0.0f : _calmSeconds + deltaTime;
-        if ( _calmSeconds > static_cast<float32>( _pDef->_decayDelaySeconds.toSeconds() ) )
+        if ( _calmSeconds > _pDef->_decayDelaySeconds.toSecondsFloat32() )
         {
             // 식기는 지연이 끝난 순간부터 센다 — 이번 프레임에 지연을 넘었으면 넘은 만큼만 식는다.
-            const float32 decayTime = MathUtil::min( deltaTime, _calmSeconds - static_cast<float32>( _pDef->_decayDelaySeconds.toSeconds() ) );
+            const float32 decayTime = MathUtil::min( deltaTime, _calmSeconds - _pDef->_decayDelaySeconds.toSecondsFloat32() );
             _stress -= _pDef->_decayPerSecond * decayTime;
         }
         _stress = MathUtil::clamp( _stress, 0.0f, _pDef->_max );

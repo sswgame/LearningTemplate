@@ -1085,7 +1085,7 @@ SW_TEST_CASE( MechArenaTest, CatalogRefusesDuplicateIDs )
     SW_REQUIRE_EQUAL( size_t( 1 ), catalog.getMechs().size() );
     SW_EXPECT_EQUAL( 100, catalog.findMech( hashed_string( "a" ) )->_cost );
     SW_REQUIRE_EQUAL( size_t( 1 ), catalog.getSkills().size() );
-    SW_EXPECT_NEAR( 1.0f, static_cast<float32>( catalog.findSkill( hashed_string( "s" ) )->_durationSeconds.toSeconds() ), kMechTolerance );
+    SW_EXPECT_NEAR( 1.0f, catalog.findSkill( hashed_string( "s" ) )->_durationSeconds.toSecondsFloat32(), kMechTolerance );
 }
 
 /**

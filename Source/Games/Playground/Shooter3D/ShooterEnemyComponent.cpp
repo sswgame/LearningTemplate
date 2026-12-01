@@ -319,7 +319,7 @@ namespace sw
         {
             case ShooterEnemyPhase::Rising:
             {
-                if ( _phaseTime >= static_cast<float32>( _riseSeconds.toSeconds() ) )
+                if ( _phaseTime >= _riseSeconds.toSecondsFloat32() )
                     enterPhase( ShooterEnemyPhase::Chasing );
                 break;
             }
@@ -338,7 +338,7 @@ namespace sw
                     if ( pTarget != nullptr && distance < _reach * 1.25f )
                         requestPlayerDamage( pTarget->_object );
                 }
-                if ( _phaseTime >= static_cast<float32>( _attackLengthSeconds.toSeconds() ) )
+                if ( _phaseTime >= _attackLengthSeconds.toSecondsFloat32() )
                 {
                     // 맞는 알림 없이 휘두름이 끝났다 — 클립에 알림이 없거나 알림 표 · 이벤트 이름이 어긋난 데이터 오류다(조용히 시각으로 대신하지 않는다).
                     if ( _bAttackLanded == SW_FALSE && _bHitEventMissingReported == SW_FALSE )
@@ -353,7 +353,7 @@ namespace sw
             }
             case ShooterEnemyPhase::Staggered:
             {
-                if ( _phaseTime >= static_cast<float32>( _staggerSeconds.toSeconds() ) )
+                if ( _phaseTime >= _staggerSeconds.toSecondsFloat32() )
                     enterPhase( ShooterEnemyPhase::Chasing );
                 break;
             }

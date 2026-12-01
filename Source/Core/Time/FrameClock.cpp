@@ -52,7 +52,7 @@ namespace sw
     {
         const MonotonicNanoseconds now         = _pClock->now();
         const Duration             elapsed     = now - _prevTime;
-        const float32              realSeconds = elapsed > Duration::zero() ? static_cast<float32>( elapsed.toSeconds() ) : 0.0f;
+        const float32              realSeconds = elapsed > Duration::zero() ? elapsed.toSecondsFloat32() : 0.0f;
         _prevTime                              = now;
         const float32 elapsedSeconds           = overrideFrameSeconds > 0.0f ? overrideFrameSeconds : realSeconds;
 

@@ -672,7 +672,7 @@ namespace sw
 
         if ( confirmDuration > Duration::zero() )
         {
-            _confirmSecondsLeft      = static_cast<float32>( confirmDuration.toSeconds() ); // 매 프레임 줄이는 누적기라 float
+            _confirmSecondsLeft      = confirmDuration.toSecondsFloat32(); // 매 프레임 줄이는 누적기라 float
             result._bAwaitingConfirm = true;
             broadcast( {}, UserSettingEventKind::ConfirmStarted );
         }

@@ -274,7 +274,7 @@ namespace sw
         // 같은 프레임의 둘을 가르는 점유(언리얼 SmartObject 의 Claim → Use → Release)는 남은 몫 — 쿨다운 0 인 대상은 아직 둘 다 끝낸다.
         if ( findBlockReason( interactor ) != InteractionBlockReason::None )
             return;
-        _cooldownRemaining = static_cast<float32>( pDef->_cooldownSeconds.toSeconds() );
+        _cooldownRemaining = pDef->_cooldownSeconds.toSecondsFloat32();
         _lastInteractor    = interactor.getHandle(); // 완료 수보다 먼저 — 수가 늘어난 것을 본 장치(채집 · 밀기 · 숨기)이 끝낸 쪽을 읽는다
         _completedCount.fetch_add( 1, std::memory_order_relaxed );
         InteractionCompletedEvent event;

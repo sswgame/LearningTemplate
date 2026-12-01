@@ -330,7 +330,7 @@ namespace sw
 
         if ( SubTickInfo* pInfo = VectorUtil::findBy<&SubTickInfo::_subTickID>( _listSubTick, subTickID ) )
         {
-            pInfo->_interval = static_cast<float32>( interval.toSeconds() ); // 틱 차례 계산(`TickTurn`)이 게임 시간 float 초로 센다
+            pInfo->_interval = interval.toSecondsFloat32(); // 틱 차례 계산(`TickTurn`)이 게임 시간 float 초로 센다
             pInfo->_group    = group;
             pInfo->_phase    = phase;
             pInfo->_priority = priority;
@@ -343,7 +343,7 @@ namespace sw
 
         SubTickInfo newInfo{};
         newInfo._subTickID = subTickID;
-        newInfo._interval  = static_cast<float32>( interval.toSeconds() );
+        newInfo._interval  = interval.toSecondsFloat32();
         newInfo._group     = group;
         newInfo._phase     = phase;
         newInfo._priority  = priority;

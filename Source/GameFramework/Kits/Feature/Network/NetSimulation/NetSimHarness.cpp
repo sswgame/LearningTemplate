@@ -443,7 +443,7 @@ namespace sw
         _bStepping = SW_TRUE;
         ++_tick;
         _time                   = MonotonicNanoseconds{} + _settings._tickInterval * static_cast<int64>( _tick ); // 틱 수에서 셈해 흘림이 쌓이지 않는다
-        const float32 deltaTime = static_cast<float32>( _settings._tickInterval.toSeconds() );
+        const float32 deltaTime = _settings._tickInterval.toSecondsFloat32();
         _pServer->update( deltaTime );
         for ( unique_ptr<NetSimWorld>& pWorld : _listClient )
         {

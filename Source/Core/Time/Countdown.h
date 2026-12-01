@@ -84,7 +84,7 @@ namespace sw
 
     private:
         /** @brief 시한 길이를 남은 시간 칸의 float 초로 바꿉니다. */
-        static constexpr float32 toRemaining( Duration duration ) { return static_cast<float32>( duration.toSeconds() ); }
+        static constexpr float32 toRemaining( Duration duration ) { return duration.toSecondsFloat32(); }
 
         /** @brief `restart` 의 몸통입니다. */
         constexpr void restartSeconds( float32 interval )

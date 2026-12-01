@@ -647,7 +647,7 @@ namespace sw
         if ( _bConsent == SW_FALSE )
             return;
         _flushTimer += deltaSeconds;
-        if ( _flushTimer < static_cast<float32>( _schema.getSettings()._flushSeconds.toSeconds() ) )
+        if ( _flushTimer < _schema.getSettings()._flushSeconds.toSecondsFloat32() )
             return;
         _flushTimer = 0.0f;
         (void)submitSpoolJobLocked( TelemetrySpoolJobKind::Write ); // 줄이 없어도 넘긴다 — 실패했던 올리기를 물러서기가 끝나면 다시 한다

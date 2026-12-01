@@ -277,7 +277,7 @@ namespace sw
         if ( onVolumeActivated( *pActivator ) == false || runEnterActions( *pActivator ) == false )
             return false;
         ++_fireCount;
-        _cooldownLeft = static_cast<float32>( _cooldownSeconds.toSeconds() );
+        _cooldownLeft = _cooldownSeconds.toSecondsFloat32();
         if ( pFlags != nullptr )
             (void)pFlags->addFlag( _progressFlag, 1 );
         return true;

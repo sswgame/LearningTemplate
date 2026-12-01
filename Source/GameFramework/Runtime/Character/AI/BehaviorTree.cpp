@@ -578,13 +578,13 @@ namespace sw
                 }
                 status = tickNode( node._firstChild.value() );
                 if ( status != BehaviorStatus::Running )
-                    cooldownUntil = _elapsedTime + static_cast<float32>( node._durationSeconds.toSeconds() );
+                    cooldownUntil = _elapsedTime + node._durationSeconds.toSecondsFloat32();
                 break;
             }
             case BehaviorNodeKind::TimeLimit:
             {
                 timer += _context._deltaTime;
-                if ( timer > static_cast<float32>( node._durationSeconds.toSeconds() ) )
+                if ( timer > node._durationSeconds.toSecondsFloat32() )
                 {
                     abortNode( node._firstChild.value() );
                     status = BehaviorStatus::Failure;
@@ -630,7 +630,7 @@ namespace sw
             case BehaviorNodeKind::Wait:
             {
                 timer += _context._deltaTime;
-                status = timer >= static_cast<float32>( node._durationSeconds.toSeconds() ) ? BehaviorStatus::Success : BehaviorStatus::Running;
+                status = timer >= node._durationSeconds.toSecondsFloat32() ? BehaviorStatus::Success : BehaviorStatus::Running;
                 if ( status == BehaviorStatus::Running )
                     _activeLeaf = index;
                 break;

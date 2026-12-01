@@ -87,7 +87,7 @@ namespace sw
             return;
         }
         _endedSeconds += context.getDeltaTime().count();
-        if ( _endedSeconds < static_cast<float32>( _restartDelaySeconds.toSeconds() ) )
+        if ( _endedSeconds < _restartDelaySeconds.toSecondsFloat32() )
             return;
         // 세션은 다른 오브젝트의 애니메이터를 바꾼다 — 틱 뒤에 시작한다.
         context.deferPostTickOnComponent( *this, []( PairedAnimationNetStarterComponent& component, GameObjectManager& manager )

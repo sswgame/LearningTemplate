@@ -278,7 +278,7 @@ namespace sw
         for ( const VFXBurstDef& burst : _listBurst )
         {
             Check::expect( burst._count >= 1, context, _name, "a burst needs _count of 1 or more" );
-            Check::expect( burst._time <= static_cast<float32>( _durationSeconds.toSeconds() ), context, _name, "a burst _time must be inside _durationSeconds" );
+            Check::expect( burst._time <= _durationSeconds.toSecondsFloat32(), context, _name, "a burst _time must be inside _durationSeconds" );
         }
 
         Check::validateRequiredCurve( _sizeOverLife, context, _name, "_sizeOverLife" );
@@ -331,7 +331,7 @@ namespace sw
                 SW_LOG_INFO_ID( "VFXEffectDef.VFXEmitterUsesSimulates2", "VFX '%#': emitter '%#' uses %# - it simulates on the GPU in every build", sourceLabel, emitter._name, emitter.findModuleExcluding( ProcessorKind::CPU ) );
             // 풀이 찰 수 있는 데이터는 읽을 때 알린다 — 일정만으로 정해지는 상한(생성률 × 가장 긴 수명 + 버스트 전부)이다. CPU 는 차는 순간에도 경고하고,
             // GPU 는 버린 수를 간접 인자 버퍼에 센다(SW_VFX_ARGS_WORD_DROPPED — 읽어 오는 길은 아직 없다).
-            float32 worstAlive = emitter._spawnRate * static_cast<float32>( emitter._lifetimeMaxSeconds.toSeconds() );
+            float32 worstAlive = emitter._spawnRate * emitter._lifetimeMaxSeconds.toSecondsFloat32();
             for ( const VFXBurstDef& burst : emitter._listBurst )
             {
                 worstAlive += static_cast<float32>( burst._count );

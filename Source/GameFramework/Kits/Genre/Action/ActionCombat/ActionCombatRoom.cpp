@@ -160,7 +160,7 @@ namespace sw
     {
         if ( _dashCooldown.isActive() == false )
             return 1.0f;
-        return MathUtil::saturate( 1.0f - ( _dashCooldown.getRemaining() / static_cast<float32>( _settings._dashCooldownSeconds.toSeconds() ) ) );
+        return MathUtil::saturate( 1.0f - ( _dashCooldown.getRemaining() / _settings._dashCooldownSeconds.toSecondsFloat32() ) );
     }
 
     float32 ActionCombatRoom::getBossHPFill() const

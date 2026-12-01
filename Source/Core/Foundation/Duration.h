@@ -127,6 +127,8 @@ namespace sw
         [[nodiscard]] constexpr int64 toMilliseconds() const noexcept { return _nanoseconds / constant::time::kNanosecondsPerMillisecond; }
         /** @brief 초(실수)입니다. 경과 · 지연을 초로 내는 곳(히스토그램 · 프로파일)이 씁니다. */
         [[nodiscard]] constexpr float64 toSeconds() const noexcept { return static_cast<float64>( _nanoseconds ) / static_cast<float64>( constant::time::kNanosecondsPerSecond ); }
+        /** @brief 초를 float32 로 낸 값입니다. 매 프레임 float 계산과 견주는 자리용이고 긴 길이는 `toSeconds` 를 쓴다. */
+        [[nodiscard]] constexpr float32 toSecondsFloat32() const noexcept { return static_cast<float32>( toSeconds() ); }
 
         /** @brief 실수 배율을 곱한 길이입니다(가장 가까운 나노초로 반올림). 정수 `operator*` 와 겹치지 않게 이름을 따로 둔다(`d * 2` 가 모호해진다). */
         [[nodiscard]] constexpr Duration scaledBy( float64 factor ) const noexcept { return fromUnits( static_cast<float64>( _nanoseconds ) * factor, 1 ); }

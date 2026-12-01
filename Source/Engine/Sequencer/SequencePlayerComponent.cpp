@@ -389,7 +389,7 @@ namespace sw
         {
             SequenceCameraSignal signal;
             signal._item         = *pCoveringCut;
-            signal._blendSeconds = static_cast<float32>( asset._cameraBlendOutSeconds.toSeconds() );
+            signal._blendSeconds = asset._cameraBlendOutSeconds.toSecondsFloat32();
             signal._kind         = SequenceCameraSignalKind::CinematicEnd;
             listSignal.push_back( signal );
         }

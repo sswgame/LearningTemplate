@@ -107,7 +107,7 @@ namespace sw
                 const int32              racer         = static_cast<int32>( racerIndex );
                 const ProjectileTargetID racerID       = ProjectileTargetID::fromIndex( racer );
                 const KartRacer&         kart          = _race._listRacer[racerIndex];
-                const bool               bOwnerGrace   = racerID == projectile._owner && projectile._age < static_cast<float32>( _race._settings._ownerGraceSeconds.toSeconds() );
+                const bool               bOwnerGrace   = racerID == projectile._owner && projectile._age < _race._settings._ownerGraceSeconds.toSecondsFloat32();
                 const bool               bNotTarget    = pItem->_kind == KartItemKind::LeaderShell && racerID != projectile._target;
                 const bool               bSkipHitCheck = kart._bFinished == SW_TRUE || bOwnerGrace || bNotTarget || projectile.hasHit( racerID );
                 if ( bSkipHitCheck )
@@ -500,7 +500,7 @@ namespace sw
         if ( alongSpeed < -_settings._wrongWaySpeed && kart._spinTime.isActive() == false )
         {
             kart._wrongWayTime += _settings._step;
-            if ( kart._bWrongWay == SW_FALSE && kart._wrongWayTime >= static_cast<float32>( _settings._wrongWayDelaySeconds.toSeconds() ) )
+            if ( kart._bWrongWay == SW_FALSE && kart._wrongWayTime >= _settings._wrongWayDelaySeconds.toSecondsFloat32() )
             {
                 kart._bWrongWay = SW_TRUE;
                 pushEvent( KartRaceEvent::Kind::WrongWay, racer, nullopt, 1, _raceTime );
@@ -880,7 +880,7 @@ namespace sw
         if ( _phase != MatchPhase::InProgress )
             return;
         const bool bAllFinished = _finishedCount >= static_cast<int32>( _listRacer.size() );
-        const bool bTimedOut    = _firstFinishTime >= 0.0f && _raceTime - _firstFinishTime >= static_cast<float32>( _settings._finishTimeoutSeconds.toSeconds() );
+        const bool bTimedOut    = _firstFinishTime >= 0.0f && _raceTime - _firstFinishTime >= _settings._finishTimeoutSeconds.toSecondsFloat32();
         if ( bAllFinished == false && bTimedOut == false )
             return;
         // 남은 차는 지금 순위대로 확정한다(기록 없음).

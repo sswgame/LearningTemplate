@@ -885,7 +885,7 @@ namespace sw::editor
         ImGui::SameLine();
         ImGui::SetNextItemWidth( -FLT_MIN );
         // 슬라이더는 초 수 하나라 왼쪽 끝(음수)을 "적지 않음" 자리로 쓴다. 표지는 이 위젯 안에만 있고 링크는 빈 값으로 받는다.
-        float32 blendSeconds = pLink->_blendSeconds.has_value() ? static_cast<float32>( pLink->_blendSeconds->toSeconds() ) : -1.0f;
+        float32 blendSeconds = pLink->_blendSeconds.has_value() ? pLink->_blendSeconds->toSecondsFloat32() : -1.0f;
         if ( EditorWidgets::dragFloat( SW_WIDGET_ID( "##transitionBlend" ), &blendSeconds, 0.01f, -1.0f, 10.0f, blendSeconds < 0.0f ? "(player default)" : "%.2f s" ) )
             pLink->_blendSeconds = blendSeconds < 0.0f ? optional<Duration>{} : optional<Duration>{ Duration::fromSeconds( blendSeconds ) };
         EditorSelfTestMarks::record( "animationGraph.condition.blend" );

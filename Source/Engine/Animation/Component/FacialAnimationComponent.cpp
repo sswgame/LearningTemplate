@@ -413,7 +413,7 @@ namespace sw
     {
         // 깜빡임: 타이머가 다 되면 길이만큼 감았다 뜨고, 다음 간격을 뽑는다.
         const FacialBlinkDef& blink         = getFacialRig().getBlink();
-        const float32         blinkDuration = static_cast<float32>( blink._durationSeconds.toSeconds() );
+        const float32         blinkDuration = blink._durationSeconds.toSecondsFloat32();
         if ( _bBlink == SW_TRUE && blink._listTarget.empty() == false )
         {
             if ( _blinkElapsed >= 0.0f )

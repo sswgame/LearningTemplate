@@ -108,7 +108,7 @@ SW_TEST_CASE( VFXMeshSlotsTest, ParticleKeepsItsSlotAndDeadSlotsAreReused )
     shared_ptr<const VFXEmitterDef> pDef = make_shared<const VFXEmitterDef>( Util::makeMeshEmitter() );
     VFXCPUSimulation                simulation{ pDef, 11u, 1.0f };
     constexpr float32               kStep     = 0.1f;
-    const float32                   lifeDelta = kStep / static_cast<float32>( pDef->_lifetimeMinSeconds.toSeconds() );
+    const float32                   lifeDelta = kStep / pDef->_lifetimeMinSeconds.toSecondsFloat32();
     struct SlotState
     {
         float32 _life{ 0.0f };

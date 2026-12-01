@@ -285,7 +285,7 @@ namespace sw
             const int32            currentIndex = static_cast<int32>( pCurrent - _listSite.data() );
             const ConquestSiteDef& def          = *pCurrent->_pDef;
             if ( io.check( VectorUtil::contains( listSiteMap, currentIndex ) == false && 0.0f <= site._gateHealth && site._gateHealth <= def._gateHealth && 0.0f <= site._wallHealth && site._wallHealth <= def._wallHealth &&
-                           0.0f <= site._captureProgress && site._captureProgress <= static_cast<float32>( _pCatalog->getRules()._captureTimeSeconds.toSeconds() ) ) == false )
+                           0.0f <= site._captureProgress && site._captureProgress <= _pCatalog->getRules()._captureTimeSeconds.toSecondsFloat32() ) == false )
                 return;
             site._pDef = &def;
             *pCurrent  = site;
@@ -705,7 +705,7 @@ namespace sw
                 site._captureProgress = 0.0f;
             }
             site._captureProgress += deltaTime;
-            if ( site._captureProgress < static_cast<float32>( rules._captureTimeSeconds.toSeconds() ) )
+            if ( site._captureProgress < rules._captureTimeSeconds.toSecondsFloat32() )
                 continue;
             const int32 previousOwner = site._owner;
             site._owner               = contender;
@@ -740,7 +740,7 @@ namespace sw
             if ( def._produces.empty() == false && building._workers > 0 )
             {
                 building._cycleProgress += deltaTime;
-                const float32 cycleTime = static_cast<float32>( def._cycleTimeSeconds.toSeconds() );
+                const float32 cycleTime = def._cycleTimeSeconds.toSecondsFloat32();
                 while ( building._cycleProgress >= cycleTime )
                 {
                     building._cycleProgress -= cycleTime;
@@ -753,7 +753,7 @@ namespace sw
             {
                 const ConquestUnitDef* pUnit = _pCatalog->findUnit( building._listQueue.front() );
                 building._trainProgress += deltaTime;
-                if ( pUnit != nullptr && building._trainProgress >= static_cast<float32>( pUnit->_trainSeconds.toSeconds() ) )
+                if ( pUnit != nullptr && building._trainProgress >= pUnit->_trainSeconds.toSecondsFloat32() )
                 {
                     building._trainProgress    = 0.0f;
                     const hashed_string unitID = building._listQueue.front();
@@ -766,7 +766,7 @@ namespace sw
         }
 
         _incomeTimer += deltaTime;
-        const float32 incomeInterval = static_cast<float32>( rules._incomeIntervalSeconds.toSeconds() );
+        const float32 incomeInterval = rules._incomeIntervalSeconds.toSecondsFloat32();
         if ( _incomeTimer < incomeInterval )
             return;
         _incomeTimer -= incomeInterval;
@@ -787,7 +787,7 @@ namespace sw
         const ConquestRules& rules = _pCatalog->getRules();
         if ( rules._waveIntervalSeconds <= Duration{} || _pCatalog->findUnit( rules._waveUnit ) == nullptr )
             return;
-        const float32 waveInterval = static_cast<float32>( rules._waveIntervalSeconds.toSeconds() );
+        const float32 waveInterval = rules._waveIntervalSeconds.toSecondsFloat32();
         _waveTimer += deltaTime;
         if ( _waveTimer < waveInterval )
             return;

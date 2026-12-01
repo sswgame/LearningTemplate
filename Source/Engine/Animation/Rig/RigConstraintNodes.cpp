@@ -195,7 +195,7 @@ namespace sw
                 RigConstraintNodesInternal::RigidTransform relative = _offset;
                 if ( _params._settleSeconds > Duration::zero() )
                 {
-                    const float32 settleSeconds = static_cast<float32>( _params._settleSeconds.toSeconds() ); // 누적기가 float 라 분모만 초로 바꾼다
+                    const float32 settleSeconds = _params._settleSeconds.toSecondsFloat32(); // 누적기가 float 라 분모만 초로 바꾼다
                     _settleElapsed              = MathUtil::min( _settleElapsed + context._deltaSeconds, settleSeconds );
                     const float32 ratio         = _settleElapsed / settleSeconds;
                     const float32 eased         = ratio * ratio * ( 3.0f - 2.0f * ratio );

@@ -154,7 +154,7 @@ namespace sw
             if ( pRegion == nullptr )
                 continue;
             const float32 scale    = _bDisguised != SW_FALSE ? pRegion->_disguiseScale : 1.0f;
-            const float32 cooldown = static_cast<float32>( pRegion->_wantedCooldownSeconds.toSeconds() ); // 누적기 _unseenTime 이 float 라 이 한 자리에서만 되돌린다
+            const float32 cooldown = pRegion->_wantedCooldownSeconds.toSecondsFloat32(); // 누적기 _unseenTime 이 float 라 이 한 자리에서만 되돌린다
             record._unseenTime += deltaTime * scale;
             while ( record._wantedLevel > 0 && record._unseenTime >= cooldown )
             {

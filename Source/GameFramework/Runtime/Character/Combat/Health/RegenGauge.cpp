@@ -152,7 +152,7 @@ namespace sw
         }
         _timeSinceUse += deltaTime;
         // 이번 걸음 중 지연이 끝난 뒤의 몫만 찬다(걸음 크기가 달라도 같은 결과).
-        const float32 regenTime = MathUtil::clamp( _timeSinceUse - static_cast<float32>( _settings._regenDelaySeconds.toSeconds() ), 0.0f, deltaTime );
+        const float32 regenTime = MathUtil::clamp( _timeSinceUse - _settings._regenDelaySeconds.toSecondsFloat32(), 0.0f, deltaTime );
         if ( regenTime <= 0.0f || _settings._regenRate <= 0.0f )
             return;
         const float32 amount = _settings._regenRate * _regenScale * regenTime;
@@ -177,7 +177,7 @@ namespace sw
     void RegenGauge::refill()
     {
         _value        = _settings._bOverheatMode == SW_TRUE ? 0.0f : getMax();
-        _timeSinceUse = static_cast<float32>( _settings._regenDelaySeconds.toSeconds() );
+        _timeSinceUse = _settings._regenDelaySeconds.toSecondsFloat32();
         _overheatPenalty.clear();
         _bLocked = SW_FALSE;
     }

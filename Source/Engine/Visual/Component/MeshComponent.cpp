@@ -234,7 +234,7 @@ namespace sw
         }
         if ( direction > 0.0f && _appearance >= 1.0f )
             _appearance = 0.0f; // 다 보이던 것을 다시 나타나게 한다(텔레포트)
-        _appearanceRate = direction / static_cast<float32>( _appearSeconds.toSeconds() );
+        _appearanceRate = direction / _appearSeconds.toSecondsFloat32();
         markRenderStateDirty();
         if ( _pPrimitiveRegistry != nullptr )
             _pPrimitiveRegistry->addAssetWaiter( this, &MeshComponent::updateArrival );

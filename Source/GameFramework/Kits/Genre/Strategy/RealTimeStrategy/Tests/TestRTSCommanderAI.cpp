@@ -106,7 +106,7 @@ namespace
         }
 
         /** @brief 생각 간격 하나를 흘립니다. 한 번 생각합니다(첫 번째는 시작하자마자, 그 뒤는 간격이 찰 때). */
-        void think() { _ai.update( GameSeconds{ static_cast<float32>( _settings._thinkIntervalSeconds.toSeconds() ) } ); }
+        void think() { _ai.update( GameSeconds{ _settings._thinkIntervalSeconds.toSecondsFloat32() } ); }
 
         RTSUnitID spawnDepot( int32 owner = 0 ) { return _world.spawnUnit( kDepot, owner, float3{ 4.5f, 0.0f, 4.5f } ); }
         RTSUnitID spawnMinerals() { return _world.spawnUnit( kMinerals, RTSSimulation::kNoOwner, float3{ 14.5f, 0.0f, 4.5f } ); }

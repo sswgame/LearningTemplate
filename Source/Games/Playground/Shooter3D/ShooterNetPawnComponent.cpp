@@ -207,7 +207,7 @@ namespace sw
         smoothing._snapDistance    = _smoothingSnapDistance;
         if ( _predictedPawn.initialize( getTickSeconds(), smoothing ) == false )
         {
-            SW_LOG_ERROR_ID( "ShooterNetPawn.ShooterNetPawnSmoothing", "Shooter net pawn: smoothing half life %# s is not usable - the networked movement stays off", static_cast<float32>( _smoothingHalfLifeSeconds.toSeconds() ) );
+            SW_LOG_ERROR_ID( "ShooterNetPawn.ShooterNetPawnSmoothing", "Shooter net pawn: smoothing half life %# s is not usable - the networked movement stays off", _smoothingHalfLifeSeconds.toSecondsFloat32() );
             return;
         }
         if ( link._role == NetPeerRole::Server )

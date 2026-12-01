@@ -105,7 +105,7 @@ namespace sw
 
             Particle particle{};
             particle._particleIndex = particleIndex;
-            particle._lifetime      = MathUtil::lerpDelta( static_cast<float32>( def._lifetimeMinSeconds.toSeconds() ), static_cast<float32>( def._lifetimeMaxSeconds.toSeconds() ), VFXCPUSimulationInternal::nextUnitFloat( state ) );
+            particle._lifetime      = MathUtil::lerpDelta( def._lifetimeMinSeconds.toSecondsFloat32(), def._lifetimeMaxSeconds.toSecondsFloat32(), VFXCPUSimulationInternal::nextUnitFloat( state ) );
             particle._velocity._x   = MathUtil::lerpDelta( def._velocityMin._x, def._velocityMax._x, VFXCPUSimulationInternal::nextUnitFloat( state ) );
             particle._velocity._y   = MathUtil::lerpDelta( def._velocityMin._y, def._velocityMax._y, VFXCPUSimulationInternal::nextUnitFloat( state ) );
             particle._velocity._z   = MathUtil::lerpDelta( def._velocityMin._z, def._velocityMax._z, VFXCPUSimulationInternal::nextUnitFloat( state ) );

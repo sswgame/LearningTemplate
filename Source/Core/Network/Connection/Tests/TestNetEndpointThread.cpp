@@ -367,7 +367,7 @@ SW_TEST_CASE( NetEndpointThreadTest, ConnectionsSurviveStalledGameThread )
     SW_REQUIRE_TRUE( cluster.getClient( 0 ).getConnectionStats( 0, stats ) );
     // 확인이 게임 프레임을 기다리지 않는다 — 기다렸다면 왕복 시간이 멈춘 길이(1 초)에 닿는다. 상한은 절대 지연이 아니라 멈춤과 가르는 선이라
     // 부하 아래의 루프백 지연(수십 ms)에 넉넉하게 연결 타임아웃(0.5 초)으로 둔다.
-    SW_EXPECT_TRUE( stats._rtt > 0.0f && stats._rtt < static_cast<float32>( settings._timeout.toSeconds() ) );
+    SW_EXPECT_TRUE( stats._rtt > 0.0f && stats._rtt < settings._timeout.toSecondsFloat32() );
     int32          received     = 0;
     int32          connectionID = -1;
     NetChannelKind channel      = NetChannelKind::Unreliable;
