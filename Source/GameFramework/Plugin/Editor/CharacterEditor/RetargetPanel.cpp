@@ -601,18 +601,20 @@ namespace sw::editor
 
     void RetargetPanel::drawTargetPoseRows()
     {
-        using Internal                       = RetargetPanelInternal;
-        vector<RetargetPoseBone> listPose    = _model.getProfile().getTargetPose(); // 사본을 고쳐 바뀌었을 때 넣는다
-        uint32                   removeIndex = constant::invalid_index::kUint32;
-        bool                     bChanged    = false;
-        bool                     bDragged    = false;
-        const float32            fieldWidth  = 220.0f * EditorThemeUtil::getDPIScale();
+        using Internal                         = RetargetPanelInternal;
+        vector<RetargetPoseBone> listPose      = _model.getProfile().getTargetPose(); // 사본을 고쳐 바뀌었을 때 넣는다
+        uint32                   removeIndex   = constant::invalid_index::kUint32;
+        bool                     bChanged      = false;
+        bool                     bDragged      = false;
+        constexpr float32        kFieldWidthPx = 220.0f; ///< 기준 배율(DPI 1)의 px
+        const float32            fieldWidth    = kFieldWidthPx * EditorThemeUtil::getDPIScale();
         for ( uint32 poseIndex = 0; poseIndex < static_cast<uint32>( listPose.size() ); ++poseIndex )
         {
             RetargetPoseBone&   poseBone = listPose[poseIndex];
             const EditorIDScope idScope( static_cast<int32>( poseIndex ) );
             ImGui::Text( "%s", poseBone._bone.c_str() );
-            ImGui::SameLine( 200.0f * EditorThemeUtil::getDPIScale() );
+            constexpr float32 kLabelOffsetPx = 200.0f; ///< 기준 배율(DPI 1)의 px
+            ImGui::SameLine( kLabelOffsetPx * EditorThemeUtil::getDPIScale() );
             const float3 degrees      = poseBone._rotation.degrees();
             float32      arrDegree[3] = { degrees._x, degrees._y, degrees._z };
             ImGui::SetNextItemWidth( fieldWidth );

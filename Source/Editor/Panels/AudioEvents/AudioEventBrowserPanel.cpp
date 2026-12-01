@@ -122,7 +122,8 @@ namespace sw::editor
             static void drawUsageBar( const utf8* pLabel, uint32 count, uint32 limit, float32 usage, bool bLimitReached )
             {
                 ImGui::TextUnformatted( pLabel );
-                ImGui::SameLine( 160.0f * EditorThemeUtil::getDPIScale() );
+                constexpr float32 kColumnOffsetPx = 160.0f; ///< 기준 배율(DPI 1)의 px
+                ImGui::SameLine( kColumnOffsetPx * EditorThemeUtil::getDPIScale() );
                 fixed_string<constant::buffer::kMax64> overlay;
                 if ( limit == 0 )
                     formatstring( overlay.data(), overlay.capacity(), "%# / -", count );

@@ -486,7 +486,8 @@ namespace sw::editor
             EditorWidgets::drawTooltip( SW_LOCKEY( "EditorProfiler", "UnloadTrace" ) );
         }
         ImGui::SameLine();
-        EditorWidgets::drawSearchField( "##traceSearch", _timeline.editTraceSearch(), constant::buffer::kMax128, SW_LOCKEY( "EditorProfiler", "FindScopeHint" ), 140.0f * EditorThemeUtil::getDPIScale(), false, "profiler.timeline.traceSearch" );
+        constexpr float32 kTraceSearchWidthPx = 140.0f; ///< 기준 배율(DPI 1)의 px
+        EditorWidgets::drawSearchField( "##traceSearch", _timeline.editTraceSearch(), constant::buffer::kMax128, SW_LOCKEY( "EditorProfiler", "FindScopeHint" ), kTraceSearchWidthPx * EditorThemeUtil::getDPIScale(), false, "profiler.timeline.traceSearch" );
         if ( _timeline.getTraceStatus().empty() == false )
             ImGui::TextDisabled( "%s", _timeline.getTraceStatus().c_str() );
     }

@@ -720,17 +720,19 @@ namespace sw::editor
         {
             const EditorChromeScope groupScope = EditorChrome::beginGroup();
             ImGui::Text( "%s", pLabel );
-            const ImVec2  pos    = ImGui::GetCursorScreenPos();
-            const float32 radius = 50.0f * EditorThemeUtil::getDPIScale();
-            const ImVec2  center = ImVec2( pos.x + radius, pos.y + radius );
+            const ImVec2      pos            = ImGui::GetCursorScreenPos();
+            constexpr float32 kStickRadiusPx = 50.0f; ///< 기준 배율(DPI 1)의 px
+            const float32     radius         = kStickRadiusPx * EditorThemeUtil::getDPIScale();
+            const ImVec2      center         = ImVec2( pos.x + radius, pos.y + radius );
 
             ImDrawList* pDraw = ImGui::GetWindowDrawList();
             pDraw->AddCircleFilled( center, radius, EditorColorUtil::toImU32( InputMapPanelInternal::kStickBg ) );
             pDraw->AddCircle( center, radius, EditorColorUtil::toImU32( InputMapPanelInternal::kStickRing ) );
             pDraw->AddCircle( center, radius * deadzone, EditorColorUtil::toImU32( InputMapPanelInternal::kStickDeadzone ) );
 
-            const ImVec2 dotPos = ImVec2( center.x + stickX * radius, center.y - stickY * radius );
-            pDraw->AddCircleFilled( dotPos, 6.0f * EditorThemeUtil::getDPIScale(), EditorColorUtil::toImU32( InputMapPanelInternal::kStickDot ) );
+            const ImVec2      dotPos            = ImVec2( center.x + stickX * radius, center.y - stickY * radius );
+            constexpr float32 kStickDotRadiusPx = 6.0f; ///< 기준 배율(DPI 1)의 px
+            pDraw->AddCircleFilled( dotPos, kStickDotRadiusPx * EditorThemeUtil::getDPIScale(), EditorColorUtil::toImU32( InputMapPanelInternal::kStickDot ) );
 
             ImGui::Dummy( ImVec2( radius * 2.0f, radius * 2.0f ) );
             ImGui::Text( "X: %+.2f  Y: %+.2f", static_cast<float64>( stickX ), static_cast<float64>( stickY ) );
