@@ -355,6 +355,7 @@ function(sw_add_game_framework_kit KIT_NAME)
 	# 그 폴더 자체가 모듈인 키트의 소스는 빼지 않는다.
 	sw_get_module_folder_regex(kit_directory_regex "${CMAKE_CURRENT_SOURCE_DIR}") # 짝 `Test/Unit/` 의 하위 모듈 테스트도 함께 뺀다
 	list(FILTER list_kit_source EXCLUDE REGEX "${kit_directory_regex}/(Client|Server)/") # 더 깊은 `Client/` · `Server/`(예: `Dev/Client/`)는 sw_add_module_library 가 대상 종류로 거른다
+	sw_allow_dev_headers(kit ${list_kit_source}) # 키트 런타임은 `Dev/` 헤더를 보지 못하고 `Dev/` · `Tests/` 소스만 본다
 	sw_add_module_library(${KIT_NAME}
 		DEV_TYPE SHARED
 		EXPORTS GF
@@ -408,7 +409,7 @@ function(sw_add_game_module MODULE_NAME)
 	# 게임의 에디터 확장(Editor/)은 따로 짓는 모듈이다(SWGameEditor).
 	list(FILTER list_game_source EXCLUDE REGEX "/Editor/")
 	# 게임의 클라이언트 전용 소스(Client/ — 그리는 벤치 · UI 시연)는 전용 서버가, 서버 전용 소스(Server/)는 클라이언트 구성이 짓지 않는다(sw_add_module_library 가 구성의 표로 거른다).
-	sw_allow_dev_headers(game ${list_game_source}) # 디버그 그리기는 게임의 개발 전용 소스(Dev/)만 본다
+	sw_allow_dev_headers(game ${list_game_source}) # 디버그 그리기는 게임의 개발 전용 소스(Dev/ · Tests/)만 본다
 	sw_add_module_library(${target_name}
 		DEV_TYPE MODULE
 		EXPORTS MODULE
