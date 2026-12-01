@@ -438,6 +438,7 @@ namespace sw::editor
         /**
          * @brief 컴포넌트용 접이식 카드 UI 를 그립니다(패널 형태). 범위가 열린 카드의 `TreePop` 과 카드 id 를 닫습니다.
          * @details 쓰는 꼴: `if ( const EditorTreeNodeScope card = EditorWidgets::beginComponentCard( … ) )`.
+         *          @p pBActive 가 nullptr 이면 활성 칸을, @p pBRemoveRequested 가 nullptr 이면 옵션 단추(제거 메뉴)를 그리지 않는다(다중 선택의 공통 컴포넌트 카드).
          */
         [[nodiscard]] static EditorTreeNodeScope beginComponentCard( const utf8* pName, uint64 id, bool* pBActive, bool* pBRemoveRequested, bool bAccent = false );
 

@@ -7,6 +7,7 @@
 #pragma once
 #include "Core/Container/string.h"
 #include "Core/Container/vector.h"
+#include "Core/Foundation/Macros.h"
 #include "Core/Foundation/TypeAliases.h"
 #include "Core/Memory/Memory.h"
 #include "Core/Path/AbsolutePath.h"
@@ -54,6 +55,24 @@ namespace sw::editor
         Preview,         ///< 미리보기 창의 선택
         PreviewEmpty,    ///< 미리보기 창이 겨눠졌지만 고른 것이 없다
         ImportOptions,   ///< 오브젝트 대신 고른 에셋이 임포트 원본이다 — 그 임포트 설정(`InspectorImportOptions`)
+    };
+
+    /**
+     * @brief 컴포넌트 카드 목록의 그리기 정책입니다. 카드 틀 하나(`InspectorPanel::drawComponentCards`)가 내용(단일 · 다중 · 미리보기)마다 이 값만 보고 그린다.
+     * @details 언리얼 DetailsView 가 뷰 인자(`FDetailsViewArgs`)만 바꿔 같은 틀을 여러 창에 쓰는 자리다. 오브젝트 하나를 보는 카드(단일 · 미리보기)는 씬만 다르고
+     *          칸 · 타입별 확장(`IComponentInspector`) · 확장 영역의 되돌리기 구간 · 메서드와 이벤트 · 활성 칸 · 제거 · 맥락 메뉴 · Add Component 가 같다.
+     *          다중 선택 카드는 주 선택의 컴포넌트라 편집을 선택 전부에 입히고(혼합 값 표시), 주 선택에만 닿는 것(확장 · 이벤트 · 활성 칸 · 제거 · 맥락 메뉴 · 더하기)은 뺀다.
+     */
+    struct InspectorCardRules
+    {
+        EditorPropertyGridScope _scope;          ///< 카드 오브젝트가 사는 씬. None 이면 카드를 그리지 않는 내용이다
+        uint8                   _bMultiEdit : 1; ///< 편집을 다중 선택 전부에 입히고 오브젝트마다 다른 값을 혼합으로 보인다
+
+        InspectorCardRules();
+        /** @brief 내용 @p content 의 카드 정책입니다. */
+        [[nodiscard]] static InspectorCardRules forContent( InspectorContent content );
+        /** @brief 카드가 오브젝트 하나의 컴포넌트다(단일 · 미리보기). */
+        [[nodiscard]] bool isSingleObject() const { return _scope != EditorPropertyGridScope::None && _bMultiEdit == SW_FALSE; }
     };
 
     /** @brief 컴포넌트 카드 한 장입니다(값만). */
