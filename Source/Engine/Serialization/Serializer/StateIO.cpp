@@ -2,6 +2,7 @@
 
 #include "Engine/Serialization/Serializer/StateIO.h"
 
+#include "Core/Foundation/Duration.h"
 #include "Core/Log/Logger.h"
 #include "Core/Math/DeterministicRandom32.h"
 #include "Core/Math/Math.h"
@@ -49,6 +50,14 @@ namespace sw
         value( radians );
         if ( isReading() )
             inoutValue = Radians::fromRadians( radians );
+    }
+
+    void StateIO::value( Duration& inoutValue )
+    {
+        int64 nanoseconds = inoutValue.toNanoseconds();
+        value( nanoseconds );
+        if ( isReading() )
+            inoutValue = Duration::fromNanoseconds( nanoseconds );
     }
 
     void StateIO::value( Countdown& inoutCountdown )

@@ -9,6 +9,7 @@
 #include "Core/Foundation/expected.h"
 #include "Core/Memory/Memory.h"
 #include "Core/String/Name/hashed_string.h"
+#include "Core/Time/TimePointFwd.h"
 
 #include "Engine/Serialization/Serializer/Archive.h"
 
@@ -17,6 +18,7 @@
 
 namespace sw
 {
+    class Duration;
     struct Countdown;
     struct DeterministicRandom32;
     struct FixedStepTimer;
@@ -170,6 +172,17 @@ namespace sw
         void value( int2& inoutValue );
         /** @brief 각입니다. 라디안 float32 로 놓습니다(실수 칸과 같은 유한 검사). */
         void value( Radians& inoutValue );
+        /** @brief 시간 길이입니다. int64 나노초 한 칸으로 놓고 음수도 싣습니다. 음수를 거절할 칸은 부르는 쪽이 `check` 로 봅니다. */
+        void value( Duration& inoutValue );
+        /** @brief 시각입니다. 그 형식의 틱 수를 int64 한 칸으로 놓습니다. 틱 단위는 형식이 정합니다. */
+        template <typename TClockTag, int64 kTickNanoseconds>
+        void value( TimePoint<TClockTag, kTickNanoseconds>& inoutValue )
+        {
+            int64 tickCount = inoutValue.count();
+            value( tickCount );
+            if ( isReading() )
+                inoutValue = TimePoint<TClockTag, kTickNanoseconds>{ tickCount };
+        }
         /** @brief 남은 시간을 그대로 놓습니다. 음수 늦음까지 있어야 복원한 뒤 같은 발생 시각이 나옵니다. NaN 은 거절합니다. */
         void value( Countdown& inoutCountdown );
         /** @brief 고정 걸음 타이머의 남은 시간만 놓습니다. 걸음과 상한은 설정이 정하므로 @p inoutTimer 는 설정된 타이머여야 합니다. 음수와 한 프레임 상한을 넘는 값을 거절합니다. */

@@ -388,13 +388,8 @@ namespace sw
                     value( *static_cast<hashed_string*>( pValue ) );
                     return;
                 case LeafKind::Duration:
-                {
-                    Duration& duration    = *static_cast<Duration*>( pValue );
-                    int64     nanoseconds = duration.toNanoseconds();
-                    value( nanoseconds );
-                    duration = Duration::fromNanoseconds( nanoseconds );
+                    value( *static_cast<Duration*>( pValue ) );
                     return;
-                }
                 case LeafKind::Enum:
                     Internal::valueEnum( *this, *facts._pEnum, pValue );
                     return;

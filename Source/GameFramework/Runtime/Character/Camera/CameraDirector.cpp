@@ -53,10 +53,8 @@ namespace sw
             static void serializeBlend( StateIO& io, BlendCurveDef& blend )
             {
                 io.enumValue( blend._curve, BlendCurve::Custom );
-                int64 durationNanoseconds = blend._durationSeconds.toNanoseconds();
-                io.value( durationNanoseconds );
-                if ( io.isReading() && io.check( durationNanoseconds >= 0 ) )
-                    blend._durationSeconds = Duration::fromNanoseconds( durationNanoseconds );
+                io.value( blend._durationSeconds );
+                io.check( blend._durationSeconds >= Duration::zero() );
                 io.value( blend._exponent );
                 io.value( blend._springFrequency );
                 io.value( blend._springDamping );
