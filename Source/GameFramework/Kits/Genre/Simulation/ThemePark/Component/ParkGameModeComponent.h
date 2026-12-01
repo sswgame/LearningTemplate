@@ -13,6 +13,7 @@
 #pragma once
 #include "Core/Container/string.h"
 #include "Core/Container/vector.h"
+#include "Core/Foundation/Duration.h"
 #include "Core/Foundation/TypeAliases.h"
 #include "Core/Foundation/expected.h"
 #include "Core/Math/Math.h"
@@ -133,10 +134,10 @@ namespace sw
         float32 _walkCellSize;
         PROPERTY( Category = "Park", DisplayName = "Walk Clearance", Tooltip = "Guests keep this far from blockers and ride lots (half the path width)", Min = 0.0, Units = m )
         float32 _walkClearance;
-        PROPERTY( Category = "Build", DisplayName = "Auto Build Interval", Tooltip = "Seconds between automatic builds when auto play is on", Min = 1.0, Units = s )
-        float32 _autoBuildInterval;
-        PROPERTY( Category = "Debug", DisplayName = "Status Log Interval", Tooltip = "Seconds between status log lines", Min = 0.1, Units = s )
-        float32 _statusLogInterval;
+        PROPERTY( Category = "Build", DisplayName = "Auto Build Interval", Tooltip = "Time between automatic builds when auto play is on", Min = 1.0 )
+        Duration _autoBuildIntervalSeconds;
+        PROPERTY( Category = "Debug", DisplayName = "Status Log Interval", Tooltip = "Time between status log lines", Min = 0.1 )
+        Duration _statusLogIntervalSeconds;
         PROPERTY( Required, Category = "Sound", DisplayName = "Blocked Sound" )
         hashed_string _blockedSound;
         PROPERTY( Required, Category = "Sound", DisplayName = "Built Sound" )

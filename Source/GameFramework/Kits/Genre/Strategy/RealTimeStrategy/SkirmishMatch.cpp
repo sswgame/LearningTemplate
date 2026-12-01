@@ -241,7 +241,7 @@ namespace sw
             return;
         }
         _huntTimer += deltaTime;
-        if ( _huntTimer >= _settings._huntIntervalSeconds )
+        if ( _huntTimer >= static_cast<float32>( _settings._huntIntervalSeconds.toSeconds() ) )
         {
             _huntTimer = 0.0f;
             for ( int32 player = 0; player < getPlayerCount(); ++player )
@@ -256,7 +256,7 @@ namespace sw
             }
         }
         _statusTimer += deltaTime;
-        if ( _statusTimer >= _settings._statusIntervalSeconds )
+        if ( _statusTimer >= static_cast<float32>( _settings._statusIntervalSeconds.toSeconds() ) )
         {
             _statusTimer = 0.0f;
             logStatus();

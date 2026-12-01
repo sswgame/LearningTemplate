@@ -81,7 +81,7 @@ SW_TEST_CASE( ParkGameModeTest, LayoutIsPlacedAtTheDirectorObject )
     const test::ScopedScratchDomain           domain;
     StringBuilder<constant::buffer::kMax4096> layoutText;
     layoutText.appendFormat( "<ParkLayout gateX=\"0\" gateZ=\"10\" startingCash=\"14000\" entryFee=\"0\">%#"
-                             "<FlatRide id=\"cups\" name=\"Cups\" excitement=\"2\" intensity=\"1\" nausea=\"1\" cycleTime=\"40\" capacity=\"16\" price=\"3\" runningCost=\"3\" cost=\"2000\" "
+                             "<FlatRide id=\"cups\" name=\"Cups\" excitement=\"2\" intensity=\"1\" nausea=\"1\" cycleTimeSeconds=\"40\" capacity=\"16\" price=\"3\" runningCost=\"3\" cost=\"2000\" "
                              "x=\"45\" z=\"0\" entranceX=\"45\" entranceZ=\"-10\" shape=\"Cylinder\" sizeX=\"6\" sizeY=\"2\" sizeZ=\"6\" color=\"1,1,1,1\"/></ParkLayout>",
                              kParkRules );
     (void)domain.makeDiskFolder( "park/data" ); // 폴더만 만든다

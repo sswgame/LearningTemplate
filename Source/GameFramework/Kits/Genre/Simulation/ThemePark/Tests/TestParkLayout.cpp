@@ -25,9 +25,9 @@ namespace
         {
             StringBuilder<constant::buffer::kMax4096> text;
             text.appendFormat( "<ParkLayout gateX=\"20\" gateZ=\"-40\" startingCash=\"14000\" entryFee=\"%#\">%#"
-                               "<FlatRide id=\"cups\" name=\"Spinning Cups\" excitement=\"2\" intensity=\"1\" nausea=\"1\" cycleTime=\"40\" capacity=\"16\" price=\"3\" runningCost=\"3\" cost=\"2000\" "
+                               "<FlatRide id=\"cups\" name=\"Spinning Cups\" excitement=\"2\" intensity=\"1\" nausea=\"1\" cycleTimeSeconds=\"40\" capacity=\"16\" price=\"3\" runningCost=\"3\" cost=\"2000\" "
                                "x=\"45\" z=\"0\" entranceX=\"45\" entranceZ=\"-10\" shape=\"Cylinder\" sizeX=\"6\" sizeY=\"2\" sizeZ=\"6\" color=\"1,1,1,1\"/>"
-                               "<Coaster layout=\"family\" x=\"90\" z=\"0\" heading=\"0\" color=\"0.3,0.75,0.4,1\" capacity=\"16\" loadTime=\"15\" cost=\"4000\"/>"
+                               "<Coaster layout=\"family\" x=\"90\" z=\"0\" heading=\"0\" color=\"0.3,0.75,0.4,1\" capacity=\"16\" loadTimeSeconds=\"15\" cost=\"4000\"/>"
                                "</ParkLayout>",
                                pEntryFee, kParkRules );
             return string( text.view() );
@@ -79,6 +79,6 @@ SW_TEST_CASE( ParkLayoutTest, LayoutWithoutRulesIsRefused )
     SW_EXPECT_LOG( "ParkLayout.RulesMissing" );
     sw::CoasterLayoutCatalog layouts;
     sw::ParkLayout           bare;
-    SW_EXPECT_FALSE( bare.loadFromDetachedText( "<ParkLayout gateX=\"0\" gateZ=\"0\" startingCash=\"1000\" entryFee=\"0\"><FlatRide id=\"cups\" name=\"Cups\" excitement=\"2\" intensity=\"1\" nausea=\"1\" cycleTime=\"40\" capacity=\"16\" price=\"3\" runningCost=\"3\" cost=\"2000\" x=\"45\" z=\"0\" entranceX=\"45\" entranceZ=\"-10\" shape=\"Cylinder\" sizeX=\"6\" sizeY=\"2\" sizeZ=\"6\" color=\"1,1,1,1\"/></ParkLayout>", layouts, "ParkLayoutTest" ) );
+    SW_EXPECT_FALSE( bare.loadFromDetachedText( "<ParkLayout gateX=\"0\" gateZ=\"0\" startingCash=\"1000\" entryFee=\"0\"><FlatRide id=\"cups\" name=\"Cups\" excitement=\"2\" intensity=\"1\" nausea=\"1\" cycleTimeSeconds=\"40\" capacity=\"16\" price=\"3\" runningCost=\"3\" cost=\"2000\" x=\"45\" z=\"0\" entranceX=\"45\" entranceZ=\"-10\" shape=\"Cylinder\" sizeX=\"6\" sizeY=\"2\" sizeZ=\"6\" color=\"1,1,1,1\"/></ParkLayout>", layouts, "ParkLayoutTest" ) );
     SW_EXPECT_TRUE( sw::ThemeParkTestRules::make()._currency == sw::hashed_string( "Cash" ) );
 }

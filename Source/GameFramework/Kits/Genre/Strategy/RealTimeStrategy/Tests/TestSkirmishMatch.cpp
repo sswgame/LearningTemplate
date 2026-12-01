@@ -99,9 +99,9 @@ namespace
     SkirmishMatchSettings makeSettings()
     {
         SkirmishMatchSettings settings;
-        settings._huntIntervalSeconds   = 4.0f;
+        settings._huntIntervalSeconds   = Duration::fromSeconds( 4 );
         settings._arrivedRadius         = 10.0f;
-        settings._statusIntervalSeconds = 30.0f;
+        settings._statusIntervalSeconds = Duration::fromSeconds( 30 );
         settings._units._workerID       = CatalogKey<RTSUnitDef>{ hashed_string{ "worker" } };
         settings._units._depotID        = CatalogKey<RTSUnitDef>{ hashed_string{ "command_center" } };
         return settings;

@@ -73,7 +73,7 @@ namespace
             _units._supplyID                = CatalogKey<RTSUnitDef>{ kSupply };
             _units._productionID            = CatalogKey<RTSUnitDef>{ kBarracks };
             _units._armyUnitID              = CatalogKey<RTSUnitDef>{ kMarine };
-            _settings._thinkInterval        = 0.5f;
+            _settings._thinkIntervalSeconds = Duration::fromMilliseconds( 500 );
             _settings._defendRadius         = 14.0f;
             _settings._resourceSearchRadius = 16.0f;
             _settings._workerTarget         = 14;
@@ -106,7 +106,7 @@ namespace
         }
 
         /** @brief 생각 간격 하나를 흘립니다. 한 번 생각합니다(첫 번째는 시작하자마자, 그 뒤는 간격이 찰 때). */
-        void think() { _ai.update( GameSeconds{ _settings._thinkInterval } ); }
+        void think() { _ai.update( GameSeconds{ static_cast<float32>( _settings._thinkIntervalSeconds.toSeconds() ) } ); }
 
         RTSUnitID spawnDepot( int32 owner = 0 ) { return _world.spawnUnit( kDepot, owner, float3{ 4.5f, 0.0f, 4.5f } ); }
         RTSUnitID spawnMinerals() { return _world.spawnUnit( kMinerals, RTSSimulation::kNoOwner, float3{ 14.5f, 0.0f, 4.5f } ); }
@@ -176,7 +176,7 @@ SW_TEST_CASE( RTSCommanderAITest, ThinksAtOnceThenWaitsForTheInterval )
 {
     Rig rig;
     SW_REQUIRE_TRUE( rig.setUp() );
-    rig._settings._thinkInterval = 0.5f;
+    rig._settings._thinkIntervalSeconds = Duration::fromMilliseconds( 500 );
     rig.start( &Rig::taskCountThink );
     rig._ai.update( GameSeconds{ 0.1f } );
     SW_EXPECT_EQUAL( 1, Rig::s_thinkCount );
@@ -194,7 +194,7 @@ SW_TEST_CASE( RTSCommanderAITest, ThinkRateDoesNotDependOnFrameTime )
 {
     Rig rig;
     SW_REQUIRE_TRUE( rig.setUp() );
-    rig._settings._thinkInterval = 0.5f;
+    rig._settings._thinkIntervalSeconds = Duration::fromMilliseconds( 500 );
     rig.start( &Rig::taskCountThink );
     for ( int32 frame = 0; frame < 50; ++frame ) // 10 초
     {
@@ -538,7 +538,7 @@ SW_TEST_CASE( RTSCommanderAITest, ReadStateRefusesCorruptBytes )
 SW_TEST_CASE( RTSCommanderAITest, EveryTargetIntervalAndRadiusIsRequired )
 {
     RTSCommanderAISettings full;
-    full._thinkInterval        = 0.5f;
+    full._thinkIntervalSeconds = Duration::fromMilliseconds( 500 );
     full._defendRadius         = 14.0f;
     full._resourceSearchRadius = 16.0f;
     full._workerTarget         = 14;
@@ -548,10 +548,15 @@ SW_TEST_CASE( RTSCommanderAITest, EveryTargetIntervalAndRadiusIsRequired )
     full._buildSiteMaxRadius   = 12;
     SW_EXPECT_TRUE( full.isSet() );
     SW_EXPECT_FALSE( RTSCommanderAISettings{}.isSet() );
-    for ( float32 RTSCommanderAISettings::* pField : { &RTSCommanderAISettings::_thinkInterval, &RTSCommanderAISettings::_defendRadius, &RTSCommanderAISettings::_resourceSearchRadius } )
+    for ( float32 RTSCommanderAISettings::* pField : { &RTSCommanderAISettings::_defendRadius, &RTSCommanderAISettings::_resourceSearchRadius } )
     {
         RTSCommanderAISettings missing = full;
         missing.*pField                = 0.0f;
+        SW_EXPECT_FALSE( missing.isSet() );
+    }
+    {
+        RTSCommanderAISettings missing = full;
+        missing._thinkIntervalSeconds  = Duration::zero();
         SW_EXPECT_FALSE( missing.isSet() );
     }
     for ( int32 RTSCommanderAISettings::* pField : { &RTSCommanderAISettings::_workerTarget, &RTSCommanderAISettings::_productionTarget, &RTSCommanderAISettings::_attackArmySize,

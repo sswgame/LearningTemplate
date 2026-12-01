@@ -13,6 +13,7 @@
 #pragma once
 #include "Core/Container/EnumArray.h"
 #include "Core/Container/vector.h"
+#include "Core/Foundation/Duration.h"
 #include "Core/Foundation/TypeAliases.h"
 #include "Core/Math/Math.h"
 #include "Core/Time/Countdown.h"
@@ -198,10 +199,10 @@ namespace sw
         JRPGBattleSettings _battleSettings;
         PROPERTY( Category = "Timing", DisplayName = "Timing Windows", Tooltip = "Windows that count as a timed hit or block; empty = rounds run without timing" )
         vector<TimingWindow> _listTimingWindow;
-        PROPERTY( Category = "Timing", DisplayName = "Timing Target", Tooltip = "Seconds after a swing starts at which to press", Min = 0.0, Units = s )
-        float32 _timingTarget;
-        PROPERTY( Category = "Timing", DisplayName = "Timing Duration", Tooltip = "Seconds one swing waits for the press", Min = 0.1, Units = s )
-        float32 _timingDuration;
+        PROPERTY( Category = "Timing", DisplayName = "Timing Target", Tooltip = "Time after a swing starts at which to press", Min = 0.0 )
+        Duration _timingTargetSeconds;
+        PROPERTY( Category = "Timing", DisplayName = "Timing Duration", Tooltip = "Time one swing waits for the press", Min = 0.1 )
+        Duration _timingDurationSeconds;
         PROPERTY( Category = "Battle", DisplayName = "Seed", Min = 1 )
         uint32 _seed;
         PROPERTY( Category = "Economy", DisplayName = "Start Gold", Min = 0 )

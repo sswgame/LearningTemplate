@@ -39,8 +39,8 @@ namespace sw
         , _stepLength{ 1.0f }
         , _battleSettings{}
         , _listTimingWindow{}
-        , _timingTarget{ 0.4f }
-        , _timingDuration{ 0.7f }
+        , _timingTargetSeconds{ Duration::fromMilliseconds( 400 ) }
+        , _timingDurationSeconds{ Duration::fromMilliseconds( 700 ) }
         , _seed{ 7 }
         , _startGold{ 0 }
         , _innPrice{ 4 }
@@ -300,7 +300,7 @@ namespace sw
     {
         if ( isMatchInProgress() == false || _phase != JRPGGamePhase::Timing )
             return false;
-        _listTimingOffset[static_cast<size_t>( _timingStep )]  = _timingElapsed - _timingTarget;
+        _listTimingOffset[static_cast<size_t>( _timingStep )]  = _timingElapsed - static_cast<float32>( _timingTargetSeconds.toSeconds() );
         _listTimingPressed[static_cast<size_t>( _timingStep )] = SW_TRUE;
         advanceTiming( _timingStep + 1 );
         return true;
@@ -309,7 +309,7 @@ namespace sw
     void JRPGGameModeComponent::updateTiming( float32 deltaTime )
     {
         _timingElapsed += deltaTime;
-        if ( _timingDuration <= _timingElapsed )
+        if ( static_cast<float32>( _timingDurationSeconds.toSeconds() ) <= _timingElapsed )
             advanceTiming( _timingStep + 1 ); // 누르지 않았다
     }
 
@@ -320,7 +320,8 @@ namespace sw
 
     float32 JRPGGameModeComponent::computeTimingRatio() const
     {
-        return _timingTarget > 0.0f ? MathUtil::saturate( _timingElapsed / _timingTarget ) : 1.0f;
+        const float32 target = static_cast<float32>( _timingTargetSeconds.toSeconds() );
+        return target > 0.0f ? MathUtil::saturate( _timingElapsed / target ) : 1.0f;
     }
 
     bool JRPGGameModeComponent::findNextGear( int32& outMemberIndex, int32& outBagSlot ) const
@@ -597,7 +598,7 @@ namespace sw
         }
         else if ( _phase == JRPGGamePhase::Timing )
         {
-            if ( _timingTarget <= _timingElapsed )
+            if ( static_cast<float32>( _timingTargetSeconds.toSeconds() ) <= _timingElapsed )
                 (void)submitTiming();
         }
         else if ( _phase == JRPGGamePhase::Battle )

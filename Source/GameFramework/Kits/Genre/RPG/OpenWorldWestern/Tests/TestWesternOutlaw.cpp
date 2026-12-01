@@ -39,7 +39,7 @@ namespace
     <Action id="help" delta="25"/>
     <Action id="saint" delta="300"/>
   </Honor>
-  <Survival comfortMin="-100" comfortMax="100" coreDrain="1.5" temperatureDrain="0" minRegenScale="0.2" healthRegenDelay="4" staminaRegenDelay="1" deadEyeRegenDelay="2" exhaustRatio="0.2"/>
+  <Survival comfortMin="-100" comfortMax="100" coreDrain="1.5" temperatureDrain="0" minRegenScale="0.2" healthRegenDelaySeconds="4" staminaRegenDelaySeconds="1" deadEyeRegenDelaySeconds="2" exhaustRatio="0.2"/>
   <Animal id="deer" size="Medium" quality="3" pelt="30" carcass="10" decayHours="48" loot="venison"/>
   <HitZone id="head" penalty="0"/>
   <PeltGrade scales="0,0.3,0.6,1"/>

@@ -40,8 +40,8 @@ namespace sw
         , _listWalkBlocker{}
         , _walkCellSize{ 1.0f }
         , _walkClearance{ 1.2f }
-        , _autoBuildInterval{ 20.0f }
-        , _statusLogInterval{ 10.0f }
+        , _autoBuildIntervalSeconds{ Duration::fromSeconds( 20 ) }
+        , _statusLogIntervalSeconds{ Duration::fromSeconds( 10 ) }
         , _walkGrid{}
         , _simulation{}
         , _wallet{}
@@ -79,7 +79,7 @@ namespace sw
         if ( isAutoPlayOn() )
         {
             _autoBuildTimer += deltaTime;
-            if ( _autoBuildTimer >= _autoBuildInterval )
+            if ( _autoBuildTimer >= static_cast<float32>( _autoBuildIntervalSeconds.toSeconds() ) )
             {
                 _autoBuildTimer = 0.0f;
                 (void)buildCheapestRemaining(); // 돈이 모자라면 다음 차례에 다시 본다
@@ -278,7 +278,7 @@ namespace sw
         if ( cheapestCoaster >= 0 )
             (void)buildPlacement( cheapestCoaster );
         ++_parkRevision;
-        startStatusLog( _statusLogInterval );
+        startStatusLog( static_cast<float32>( _statusLogIntervalSeconds.toSeconds() ) );
         return true;
     }
 
