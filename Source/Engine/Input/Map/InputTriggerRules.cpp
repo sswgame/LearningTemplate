@@ -9,7 +9,7 @@ namespace sw
     void InputTriggerRules::advance( const ActionBinding& binding, InputBindingState& state, float32 deltaSeconds, const InputBindingSample& sample ) const
     {
         const int2& mousePos = sample._mousePos;
-        // 바인딩마다 시간(`_triggerTime`)이 있으면 홀드 판정과 더블 판정 창도 그 시간을 쓴다. 다른 트리거는 맵 값 그대로다.
+        // 바인딩마다 시간(`_triggerSeconds`)이 있으면 홀드 판정과 더블 판정 창도 그 시간을 쓴다. 다른 트리거는 맵 값 그대로다.
         const bool    bHoldTrigger   = binding._trigger == ActionTrigger::HoldThreshold || binding._trigger == ActionTrigger::HoldAndRelease;
         const uint32  requiredTaps   = getRequiredTapCount( binding );
         const bool    bDoubleTrigger = requiredTaps > 0;
@@ -80,30 +80,30 @@ namespace sw
 
     float32 InputTriggerRules::getEffectiveTriggerTime( const ActionBinding& binding ) const
     {
-        float32 mapTime{ 0.0f };
+        Duration mapTime{};
         switch ( binding._trigger )
         {
             case ActionTrigger::HoldThreshold:
             case ActionTrigger::HoldAndRelease:
             {
-                mapTime = static_cast<float32>( _holdThresholdSeconds.toSeconds() );
+                mapTime = _holdThresholdSeconds;
                 break;
             }
             case ActionTrigger::Tap:
             {
-                mapTime = InputMapDefaults::kTapMaxTime;
+                mapTime = InputMapDefaults::kTapMaxSeconds;
                 break;
             }
             case ActionTrigger::Pulse:
             {
-                mapTime = InputMapDefaults::kPulseInterval;
+                mapTime = InputMapDefaults::kPulseIntervalSeconds;
                 break;
             }
             case ActionTrigger::DoubleClicked:
             case ActionTrigger::DoubleTap:
             case ActionTrigger::MultiTap:
             {
-                mapTime = static_cast<float32>( _doubleClickSeconds.toSeconds() );
+                mapTime = _doubleClickSeconds;
                 break;
             }
             case ActionTrigger::Pressed:
@@ -117,7 +117,8 @@ namespace sw
                 return 0.0f;
             }
         }
-        return ( binding._triggerTime > 0.0f ) ? binding._triggerTime : mapTime;
+        const Duration effective = ( binding._triggerSeconds > Duration{} ) ? binding._triggerSeconds : mapTime;
+        return static_cast<float32>( effective.toSeconds() ); // 누적기(`_holdDuration`)와 견주는 자리라 float 로 돌린다
     }
 
     bool InputTriggerRules::isPointerBinding( const ActionBinding& binding )

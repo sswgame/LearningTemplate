@@ -363,7 +363,7 @@ namespace sw::editor
             bLineStart = false;
             ImGui::SetNextItemWidth( ImGui::GetFontSize() * SW_THEME_METRIC( "Layout", "FieldNumberEm" ) );
             if ( EditorWidgets::dragFloat( SW_WIDGET_ID( "##time" ), &editTime, 0.01f, 0.01f, 10.0f, "%.2f s" ) )
-                (void)_document.setBindingTriggerTime( action, bindIndex, editTime );
+                (void)_document.setBindingTriggerTime( action, bindIndex, Duration::fromSeconds( editTime ) );
         }
         // MultiTap 만 누름 횟수를 고른다(2 이상).
         if ( bUsesTaps )
@@ -440,7 +440,7 @@ namespace sw::editor
         EditorWidgets::drawTextField( EditorThemeUtil::makeStableLabel( SW_LOCKEY( "EdWidget", "PatternNumpadNotation" ), "Pattern (numpad notation)" ), _testComboPattern, 150.0f );
         EditorWidgets::drawTooltip( SW_LOCKEY( "EditorInputMap", "PatternTip" ) );
         ImGui::SameLine();
-        if ( _document.getInputMap().getActionBuffer().wasCommandPatternTriggered( sw::hashed_string( _testComboPattern.c_str() ), 0.8f ) )
+        if ( _document.getInputMap().getActionBuffer().wasCommandPatternTriggered( sw::hashed_string( _testComboPattern.c_str() ), sw::Duration::fromSeconds( 0.8 ) ) )
             EditorThemeUtil::textSuccess( "MATCHED" );
         else
             ImGui::TextDisabled( "%s", SW_LOCKEY( "EditorInputMap", "WaitingForInput" ) );
@@ -701,7 +701,7 @@ namespace sw::editor
                 EditorWidgets::drawTooltip( SW_LOCKEY( "EditorInputMap", "RightMotorTip" ) );
                 EditorChrome::sameLineIfFits( EditorChrome::measureSmallButton( SW_LOCKEY( "EdText", "TestPulse03s" ) ) );
                 if ( EditorWidgets::drawButton( { EditorButtonShape::Text, SW_LOCKEY( "EdText", "TestPulse03s" ) } ) )
-                    InputMapViewModel::playGamepadVibration( _testVibrationLeft, _testVibrationRight, 0.3f );
+                    InputMapViewModel::playGamepadVibration( _testVibrationLeft, _testVibrationRight, Duration::fromSeconds( 0.3 ) );
                 EditorWidgets::drawTooltip( SW_LOCKEY( "EditorInputMap", "TestPulseTip" ) );
                 EditorChrome::sameLineIfFits( EditorChrome::measureSmallButton( SW_LOCKEY( "EdVerb", "Stop" ) ) );
                 if ( EditorWidgets::drawButton( { EditorButtonShape::Text, SW_LOCKEY( "EdVerb", "Stop" ) } ) )

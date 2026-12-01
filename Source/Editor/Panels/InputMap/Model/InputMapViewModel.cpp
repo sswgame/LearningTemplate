@@ -344,9 +344,9 @@ namespace sw::editor
         return canEditTriggerProperties( action, bindIndex ) && recordEdit( _pInputMap->setBindingTrigger( action, bindIndex, trigger ) );
     }
 
-    bool InputMapViewModel::setBindingTriggerTime( const hashed_string& action, uint32 bindIndex, float32 seconds )
+    bool InputMapViewModel::setBindingTriggerTime( const hashed_string& action, uint32 bindIndex, Duration time )
     {
-        return canEditTriggerProperties( action, bindIndex ) && recordEdit( _pInputMap->setBindingTriggerTime( action, bindIndex, seconds ) );
+        return canEditTriggerProperties( action, bindIndex ) && recordEdit( _pInputMap->setBindingTriggerTime( action, bindIndex, time ) );
     }
 
     bool InputMapViewModel::setBindingNegate( const hashed_string& action, uint32 bindIndex, bool bNegate )
@@ -726,11 +726,11 @@ namespace sw::editor
         pGamepad->setAxis( 1, stick._y );
     }
 
-    void InputMapViewModel::playGamepadVibration( float32 leftMotor, float32 rightMotor, float32 seconds )
+    void InputMapViewModel::playGamepadVibration( float32 leftMotor, float32 rightMotor, Duration length )
     {
         GamepadDevice* pGamepad = getInputManager().getGamepad( 0 );
         if ( pGamepad != nullptr )
-            pGamepad->playVibration( leftMotor, rightMotor, seconds );
+            pGamepad->playVibration( leftMotor, rightMotor, length );
     }
 
     void InputMapViewModel::stopGamepadVibration()

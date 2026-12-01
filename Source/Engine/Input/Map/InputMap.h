@@ -16,6 +16,7 @@
 #include "Core/Delegate/Delegate.h"
 #include "Core/Delegate/SubscriptionList.h"
 #include "Core/Foundation/Constants.h"
+#include "Core/Foundation/Duration.h"
 #include "Core/Foundation/Macros.h"
 #include "Core/Foundation/TypeAliases.h"
 #include "Core/Foundation/expected.h"
@@ -107,20 +108,20 @@ namespace sw
         /** @brief 이번 프레임에 트리거된 액션을 이력에 남깁니다(`InputMap::update` 가 부른다). */
         void recordTriggered( const hashed_string& action );
 
-        void bufferAction( const hashed_string& action, float32 expirationSeconds = kDefaultBufferSeconds );
+        void bufferAction( const hashed_string& action, Duration expiration = kDefaultBuffer );
         bool consumeBufferedAction( const hashed_string& action );
 
         /** @brief 지정한 시간 창 안에 커맨드 시퀀스(예: ["Down", "DownRight", "Right", "Attack"])가 이어서 입력됐는지 검사합니다. */
-        bool wasCommandSequenceTriggered( const vector<hashed_string>& listSequence, float32 maxWindowSeconds = kDefaultSequenceWindowSeconds ) const;
-        bool wasCommandPatternTriggered( const hashed_string& pattern, float32 maxWindowSeconds = kDefaultPatternWindowSeconds ) const;
+        bool wasCommandSequenceTriggered( const vector<hashed_string>& listSequence, Duration maxWindow = kDefaultSequenceWindow ) const;
+        bool wasCommandPatternTriggered( const hashed_string& pattern, Duration maxWindow = kDefaultPatternWindow ) const;
 
     private:
-        static constexpr uint32  kMaxBufferedActions           = 16;
-        static constexpr uint32  kMaxCommandHistory            = 32;
-        static constexpr float32 kHistorySeconds               = 2.0f;  ///< 이보다 오래된 커맨드 이력은 판정에 쓰지 않는다
-        static constexpr float32 kDefaultBufferSeconds         = 0.2f;  ///< `bufferAction` 의 기본 선입력 유예(초)
-        static constexpr float32 kDefaultSequenceWindowSeconds = 0.35f; ///< `wasCommandSequenceTriggered` 의 기본 시간 창(초)
-        static constexpr float32 kDefaultPatternWindowSeconds  = 0.8f;  ///< `wasCommandPatternTriggered` 의 기본 시간 창(초)
+        static constexpr uint32   kMaxBufferedActions    = 16;
+        static constexpr uint32   kMaxCommandHistory     = 32;
+        static constexpr float32  kHistorySeconds        = 2.0f;                          ///< 이보다 오래된 커맨드 이력은 판정에 쓰지 않는다
+        static constexpr Duration kDefaultBuffer         = Duration::fromSeconds( 0.2 );  ///< `bufferAction` 의 기본 선입력 유예
+        static constexpr Duration kDefaultSequenceWindow = Duration::fromSeconds( 0.35 ); ///< `wasCommandSequenceTriggered` 의 기본 시간 창
+        static constexpr Duration kDefaultPatternWindow  = Duration::fromSeconds( 0.8 );  ///< `wasCommandPatternTriggered` 의 기본 시간 창
 
         struct BufferedActionItem
         {
@@ -511,10 +512,10 @@ namespace sw
         /** @brief 바인딩 @p bindIndex 의 발화 규칙을 바꿉니다(에디터용). 액션이나 바인딩이 없으면 false 입니다. */
         [[nodiscard]] bool setBindingTrigger( const hashed_string& action, uint32 bindIndex, ActionTrigger trigger );
         /**
-         * @brief 바인딩 @p bindIndex 의 발화 시간(`ActionBinding::_triggerTime`)을 바꿉니다. 0 이하면 맵 전체 값으로 돌아갑니다.
+         * @brief 바인딩 @p bindIndex 의 발화 시간(`ActionBinding::_triggerSeconds`)을 바꿉니다. 0 이하면 맵 전체 값으로 돌아갑니다.
          * @details 맵 정의의 일부라서 기본 바인딩(`resetActionToDefault` 가 되돌리는 대상)에도 같이 적는다. 액션이나 바인딩이 없으면 false 입니다.
          */
-        [[nodiscard]] bool setBindingTriggerTime( const hashed_string& action, uint32 bindIndex, float32 seconds );
+        [[nodiscard]] bool setBindingTriggerTime( const hashed_string& action, uint32 bindIndex, Duration time );
         /** @brief 바인딩 @p bindIndex 의 값 부호 뒤집기(`ActionBinding::_bNegate`)를 바꿉니다. 기본 바인딩에도 같이 적습니다. */
         [[nodiscard]] bool setBindingNegate( const hashed_string& action, uint32 bindIndex, bool bNegate );
         /** @brief 바인딩 @p bindIndex 의 MultiTap 횟수(`ActionBinding::_tapCount`)를 바꿉니다. 2 미만은 2 로 올린다. 기본 바인딩에도 같이 적습니다. */

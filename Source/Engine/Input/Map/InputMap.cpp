@@ -83,10 +83,10 @@ namespace sw
     void InputMap::clear()
     {
         _def                                  = MapDef{}; // 레이어 칸은 남긴다. 넣은 쪽(폰 · 미니게임)이 살아 있고, 다시 읽은 맵의 같은 이름 레이어에 다시 듣는다
-        _triggerRules._doubleClickSeconds     = Duration::fromSeconds( InputMapDefaults::kDoubleClickTime );
+        _triggerRules._doubleClickSeconds     = InputMapDefaults::kDoubleClickSeconds;
         _triggerRules._doubleClickMaxDistance = InputMapDefaults::kDoubleClickMaxDistance;
         _triggerRules._dragThreshold          = InputMapDefaults::kDragThreshold;
-        _triggerRules._holdThresholdSeconds   = Duration::fromSeconds( InputMapDefaults::kHoldThreshold );
+        _triggerRules._holdThresholdSeconds   = InputMapDefaults::kHoldThresholdSeconds;
         resetFrameState();
     }
 
@@ -685,10 +685,10 @@ namespace sw
     bool InputMap::setDoubleClickTime( Duration time )
     {
         const float32 seconds = static_cast<float32>( time.toSeconds() );
-        const bool    bValid  = seconds >= InputMapDefaults::kDoubleClickTimeMin && seconds <= InputMapDefaults::kDoubleClickTimeMax;
+        const bool    bValid  = time >= InputMapDefaults::kDoubleClickMinSeconds && time <= InputMapDefaults::kDoubleClickMaxSeconds;
         if ( bValid == false )
         {
-            SW_LOG_ERROR_ID( "InputMap.InputMapRefusedDoubleClick", "InputMap: refused double click time %# - it must be within [%#, %#]", seconds, InputMapDefaults::kDoubleClickTimeMin, InputMapDefaults::kDoubleClickTimeMax );
+            SW_LOG_ERROR_ID( "InputMap.InputMapRefusedDoubleClick", "InputMap: refused double click time %# - it must be within [%#, %#]", seconds, InputMapDefaults::kDoubleClickMinSeconds.toSeconds(), InputMapDefaults::kDoubleClickMaxSeconds.toSeconds() );
             return false;
         }
         _triggerRules._doubleClickSeconds = time;
@@ -722,10 +722,10 @@ namespace sw
     bool InputMap::setHoldThreshold( Duration threshold )
     {
         const float32 seconds = static_cast<float32>( threshold.toSeconds() );
-        const bool    bValid  = seconds >= InputMapDefaults::kHoldThresholdMin && seconds <= InputMapDefaults::kHoldThresholdMax;
+        const bool    bValid  = threshold >= InputMapDefaults::kHoldThresholdMinSeconds && threshold <= InputMapDefaults::kHoldThresholdMaxSeconds;
         if ( bValid == false )
         {
-            SW_LOG_ERROR_ID( "InputMap.InputMapRefusedHoldThreshold", "InputMap: refused hold threshold %# - it must be within [%#, %#]", seconds, InputMapDefaults::kHoldThresholdMin, InputMapDefaults::kHoldThresholdMax );
+            SW_LOG_ERROR_ID( "InputMap.InputMapRefusedHoldThreshold", "InputMap: refused hold threshold %# - it must be within [%#, %#]", seconds, InputMapDefaults::kHoldThresholdMinSeconds.toSeconds(), InputMapDefaults::kHoldThresholdMaxSeconds.toSeconds() );
             return false;
         }
         _triggerRules._holdThresholdSeconds = threshold;
@@ -854,15 +854,15 @@ namespace sw
         return true;
     }
 
-    bool InputMap::setBindingTriggerTime( const hashed_string& action, uint32 bindIndex, float32 seconds )
+    bool InputMap::setBindingTriggerTime( const hashed_string& action, uint32 bindIndex, Duration time )
     {
         ActionEntry* pEntry = findAction( action );
         if ( pEntry == nullptr || bindIndex >= pEntry->_definition._listBinding.size() )
             return false;
-        const float32 triggerTime                                = ( seconds > 0.0f ) ? seconds : 0.0f;
-        pEntry->_definition._listBinding[bindIndex]._triggerTime = triggerTime;
+        const Duration triggerSeconds                               = ( time > Duration{} ) ? time : Duration{};
+        pEntry->_definition._listBinding[bindIndex]._triggerSeconds = triggerSeconds;
         if ( bindIndex < pEntry->_definition._listDefaultBinding.size() )
-            pEntry->_definition._listDefaultBinding[bindIndex]._triggerTime = triggerTime;
+            pEntry->_definition._listDefaultBinding[bindIndex]._triggerSeconds = triggerSeconds;
         return true;
     }
 
@@ -1073,14 +1073,14 @@ namespace sw
         _listCommandHistory.push( entry );
     }
 
-    void InputActionBuffer::bufferAction( const hashed_string& action, float32 expirationSeconds )
+    void InputActionBuffer::bufferAction( const hashed_string& action, Duration expiration )
     {
         if ( action.empty() )
             return;
 
         BufferedActionItem item;
         item._action        = action;
-        item._remainingTime = expirationSeconds;
+        item._remainingTime = static_cast<float32>( expiration.toSeconds() );
         _listBufferedAction.push( item );
     }
 
@@ -1097,10 +1097,12 @@ namespace sw
         return false;
     }
 
-    bool InputActionBuffer::wasCommandSequenceTriggered( const vector<hashed_string>& listSequence, float32 maxWindowSeconds ) const
+    bool InputActionBuffer::wasCommandSequenceTriggered( const vector<hashed_string>& listSequence, Duration maxWindow ) const
     {
         if ( listSequence.empty() || _listCommandHistory.size() < listSequence.size() )
             return false;
+
+        const float32 maxWindowSeconds = static_cast<float32>( maxWindow.toSeconds() ); // 이력 시각은 누적기와 같은 float
 
         const size_t seqCount = listSequence.size();
         size_t       matchIdx = seqCount;
@@ -1136,7 +1138,7 @@ namespace sw
         return matchIdx == 0;
     }
 
-    bool InputActionBuffer::wasCommandPatternTriggered( const hashed_string& pattern, float32 maxWindowSeconds ) const
+    bool InputActionBuffer::wasCommandPatternTriggered( const hashed_string& pattern, Duration maxWindow ) const
     {
         string_view patternText = pattern.view();
         if ( patternText.empty() || _listCommandHistory.empty() )
@@ -1174,7 +1176,7 @@ namespace sw
         if ( listExpected.empty() )
             return false;
 
-        return wasCommandSequenceTriggered( listExpected, maxWindowSeconds );
+        return wasCommandSequenceTriggered( listExpected, maxWindow );
     }
 } // namespace sw
 
