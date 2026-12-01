@@ -23,6 +23,26 @@ namespace sw
             {
                 return Memory::compare( &lhs, &rhs, sizeof( T ) ) == 0;
             }
+
+            /** @brief 실수 칸(`_slopeScaledDepthBias`)을 뺀 칸을 접습니다. 실수 칸은 값이면 값 `add`, 비트 마스크면 비트로 부르는 쪽이 넣는다. */
+            static void foldFixedExceptFloat( Hasher& hasher, const FixedRenderState& state ) noexcept
+            {
+                hasher.add( state._depthBias ).add( state._cullMode ).add( state._fillMode ).add( state._frontFace ).add( state._depthCompare );
+                hasher.add( static_cast<uint8>( state._bEnableDepthTest ) ).add( static_cast<uint8>( state._bEnableDepthWrite ) );
+                hasher.add( static_cast<uint8>( state._bEnableDepthClip ) ).add( static_cast<uint8>( state._bEnableStencil ) );
+                hasher.add( state._stencilRef ).add( state._stencilReadMask ).add( state._stencilWriteMask );
+                hasher.add( state._stencilFrontFail ).add( state._stencilFrontDepthFail ).add( state._stencilFrontPass ).add( state._stencilFrontCompare );
+                hasher.add( state._stencilBackFail ).add( state._stencilBackDepthFail ).add( state._stencilBackPass ).add( state._stencilBackCompare );
+            }
+
+            static void foldBlendTargets( Hasher& hasher, const BlendTargetState ( &arrTarget )[kMaxColorAttachments] ) noexcept
+            {
+                for ( const BlendTargetState& target : arrTarget )
+                {
+                    hasher.add( target._srcColor ).add( target._dstColor ).add( target._colorOp ).add( target._srcAlpha ).add( target._dstAlpha ).add( target._alphaOp );
+                    hasher.add( target._colorWriteMask ).add( static_cast<uint8>( target._bEnableBlend ) );
+                }
+            }
         };
     } // namespace
 
@@ -123,7 +143,11 @@ namespace sw
 
     uint64 RenderState::computeHash() const noexcept
     {
-        return Hash::compute( this, sizeof( RenderState ) );
+        Hasher hasher;
+        RenderStateInternal::foldFixedExceptFloat( hasher, *this );
+        hasher.add( _slopeScaledDepthBias );
+        RenderStateInternal::foldBlendTargets( hasher, _arrBlendTarget );
+        return hasher.finish();
     }
 
     void RenderState::setAllBlendTargets( const BlendTargetState& target ) noexcept
@@ -257,7 +281,15 @@ namespace sw
 
     uint64 RenderStateOverride::computeHash() const noexcept
     {
-        // 쓰지 않는 블렌드 칸은 기본값이라(읽을 때 그 칸만 채운다) 바이트 그대로 해시해도 같은 값은 같은 해시다.
-        return Hash::compute( this, sizeof( RenderStateOverride ) );
+        // 쓰지 않는 블렌드 칸은 기본값이라(읽을 때 그 칸만 채운다) 모두 접어도 같은 값은 같은 해시다.
+        Hasher hasher;
+        RenderStateInternal::foldFixedExceptFloat( hasher, _values );
+        hasher.add( _values._slopeScaledDepthBias );
+        RenderStateInternal::foldFixedExceptFloat( hasher, _mask );
+        uint32 slopeMaskBits{}; // 마스크의 실수 칸은 비트 마스크라 -0 · NaN 으로 맞추면 다른 마스크가 겹친다
+        Memory::copy( &slopeMaskBits, &_mask._slopeScaledDepthBias, sizeof( slopeMaskBits ) );
+        hasher.add( slopeMaskBits );
+        RenderStateInternal::foldBlendTargets( hasher, _arrBlendTarget );
+        return hasher.add( _blendTargetCount ).finish();
     }
 } // namespace sw

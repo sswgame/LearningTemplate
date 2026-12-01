@@ -234,11 +234,12 @@ namespace sw
             /** @brief 셀 하나의 인스턴스들(@p listIndex 순서)의 내용 해시입니다. 같으면 셀 배치를 다시 만들지 않는다. */
             static uint64 computeCellHash( const vector<PlacementInstance>& listInstance, const vector<uint32>& listIndex )
             {
-                static_assert( sizeof( PlacementInstance ) == sizeof( float32 ) * 9 + sizeof( uint32 ) * 2, "PlacementInstance has padding - hash the fields instead of the bytes" );
                 Hasher hasher;
                 for ( const uint32 instanceIndex : listIndex )
                 {
-                    hasher.add( reinterpret_cast<const uint8*>( &listInstance[instanceIndex] ), sizeof( PlacementInstance ) );
+                    const PlacementInstance& instance = listInstance[instanceIndex];
+                    hasher.add( instance._normal ).add( instance._planePosition ).add( instance._height ).add( instance._scale ).add( instance._yaw ).add( instance._alignToNormal );
+                    hasher.add( instance._hash ).add( instance._entryIndex );
                 }
                 return hasher.finish();
             }

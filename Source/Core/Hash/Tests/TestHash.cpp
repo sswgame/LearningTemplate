@@ -7,6 +7,7 @@
 #include "Core/Encoding/HexUtil.h"
 #include "Core/Hash/Hash.h"
 #include "Core/Hash/RandomMix.h"
+#include "Core/Math/VectorMath.h"
 #include "Core/TestFramework/TestCaseRegistration.h"
 
 using namespace sw;
@@ -94,6 +95,17 @@ namespace
     static_assert( kCanCompute<const uint8*, size_t> && kCanCompute<const uint8*, size_t, uint64> == false, "바이트열 해시에 씨앗을 넘길 수 없다" );
     static_assert( kCanCompute<const char*, size_t, TextCase> && kCanCompute<const char*, size_t, TextCase, uint64> == false, "글 해시에 씨앗을 넘길 수 없다" );
     static_assert( kCanCompute<std::string_view, TextCase> && kCanCompute<std::string_view, TextCase, uint64> == false, "글 해시에 씨앗을 넘길 수 없다" );
+
+    struct PaddedKeyInternal
+    {
+        uint8  _tag;
+        uint32 _value;
+    };
+    // 같은 값이 다른 바이트일 수 있는 형식은 바이트열 FNV 에 넘기지 못한다(칸마다 Hasher::add). CRC32 는 깨짐 검사라 받는다.
+    static_assert( kCanCompute<const float32*, size_t> == false && kCanCompute<const float3*, size_t> == false, "실수 · 실수 성분 구조체는 -0 · NaN 비트가 해시를 가른다" );
+    static_assert( kCanCompute<const PaddedKeyInternal*, size_t> == false, "패딩 바이트가 해시를 가른다" );
+    static_assert( kCanCompute<const uint8* const*, size_t> == false, "포인터 값은 프로세스마다 다르다" );
+    static_assert( Hash::kHasUniqueBytes<uint32> && Hash::kHasUniqueBytes<HashAlgorithm>, "정수 · 열거는 바이트 그대로 받는다" );
 } // namespace
 
 /**
@@ -236,6 +248,9 @@ SW_TEST_CASE( HashTest, HasherMatchesOneShotChain )
     Hasher        plainHasher;
     plainHasher.add( plain );
     SW_EXPECT_EQUAL( Hash::compute( reinterpret_cast<const uint8*>( &plain ), sizeof( plain ) ), plainHasher.finish() );
+
+    // 벡터도 성분마다 맞춘다(-0 성분과 +0 성분이 같은 해시).
+    SW_EXPECT_EQUAL( Hasher{}.add( float3{ 0.0f, 1.0f, 0.0f } ).finish(), Hasher{}.add( float3{ -0.0f, 1.0f, -0.0f } ).finish() );
 }
 
 /**
