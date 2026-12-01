@@ -20,12 +20,12 @@
 #include "DevTools/Client/Automation/Runner/AutomationReportWriter.h"
 #include "DevTools/DevToolsThreadAccess.h"
 
-#include "Engine/Automation/Scenario/AutomationTimeLimits.h"
 #include "Engine/Console/DevCommandRegistrySubsystem.h"
 
 #include "sw/config/AutomationReportKeys.gen.h"
 
 #include "EngineDev/Automation/AutomationResult.h"
+#include "EngineDev/Automation/AutomationTimeLimits.h"
 
 #include <algorithm>
 #include <atomic>

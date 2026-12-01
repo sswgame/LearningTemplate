@@ -27,11 +27,10 @@
 #include "Editor/Common/Workspace/EditorSubsystems.h"
 #include "Editor/Common/Workspace/Layout/EditorStateSubsystem.h"
 
-#include "Engine/Automation/Scenario/AutomationScenario.h"
-#include "Engine/Automation/Scenario/AutomationStepRegistry.h"
-#include "Engine/Automation/Scenario/IAutomationStepContext.h"
-
 #include "EngineDev/Automation/AutomationResult.h"
+#include "EngineDev/Automation/AutomationScenario.h"
+#include "EngineDev/Automation/AutomationStepRegistry.h"
+#include "EngineDev/Automation/IAutomationStepContext.h"
 
 #include <imgui_internal.h>
 

@@ -12,9 +12,10 @@
 #include "DevTools/Client/Automation/Runner/AutomationGoldenUtil.h"
 #include "DevTools/Client/Automation/Runner/AutomationImage.h"
 
-#include "Engine/Automation/Scenario/AutomationScenario.h"
-#include "Engine/Automation/Scenario/AutomationTimeLimits.h"
 #include "Engine/Automation/Watch/AutomationWatchRegistry.h"
+
+#include "EngineDev/Automation/AutomationScenario.h"
+#include "EngineDev/Automation/AutomationTimeLimits.h"
 
 namespace sw
 {

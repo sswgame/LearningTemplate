@@ -3,7 +3,7 @@
 
 #include "Core/TestFramework/TestCaseRegistration.h"
 
-#include "Engine/Automation/Scenario/AutomationScenario.h"
+#include "EngineDev/Automation/AutomationScenario.h"
 
 using namespace sw;
 

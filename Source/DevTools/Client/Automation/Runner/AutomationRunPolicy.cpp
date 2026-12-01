@@ -2,9 +2,10 @@
 
 #include "DevTools/Client/Automation/Runner/AutomationRunPolicy.h"
 
-#include "Engine/Automation/Scenario/AutomationStepRegistry.h"
 #include "Engine/Config/ConfigSubsystem.h"
 #include "Engine/Reflection/TypeInfo.h"
+
+#include "EngineDev/Automation/AutomationStepRegistry.h"
 
 namespace sw
 {

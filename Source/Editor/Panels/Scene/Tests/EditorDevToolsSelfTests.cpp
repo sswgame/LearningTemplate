@@ -42,7 +42,6 @@
 #include "Editor/Viewport/Model/EditorGridLevel.h"
 #include "Editor/Viewport/Model/Visualizers/EditorVisualizerGeometryUtil.h"
 
-#include "Engine/Config/GameAutoplay.h"
 #include "Engine/Config/GameTimeScaleSubsystem.h"
 #include "Engine/Console/DevCommandRegistrySubsystem.h"
 #include "Engine/Input/InputSubsystem.h"
@@ -51,6 +50,8 @@
 #include "Engine/Object/GameObject/GameObject.h"
 #include "Engine/Object/GameObject/GameObjectManager.h"
 #include "Engine/UI/UISubsystem.h"
+
+#include "EngineDev/Config/GameAutoplay.h"
 
 #include <imgui.h>
 #include <ImGuizmo.h>

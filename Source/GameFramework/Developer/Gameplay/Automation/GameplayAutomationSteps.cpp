@@ -14,9 +14,6 @@
 #include "Core/Foundation/TypeAliases.h"
 #include "Core/String/StringUtil.h"
 
-#include "Engine/Automation/Scenario/AutomationScenario.h"
-#include "Engine/Automation/Scenario/AutomationStepRegistry.h"
-#include "Engine/Automation/Scenario/IAutomationStepContext.h"
 #include "Engine/Automation/Watch/AutomationWatchRegistry.h"
 #include "Engine/Object/GameObject/GameObject.h"
 #include "Engine/Object/GameObject/GameObjectManager.inl"
@@ -28,6 +25,10 @@
 #include "GameFramework/Runtime/Gameplay/GameState/GameStateComponent.h"
 #include "GameFramework/Runtime/Gameplay/Vehicle/VehicleSeatComponent.h"
 #include "GameFramework/Runtime/World/Environment/WorldClock.h"
+
+#include "EngineDev/Automation/AutomationScenario.h"
+#include "EngineDev/Automation/AutomationStepRegistry.h"
+#include "EngineDev/Automation/IAutomationStepContext.h"
 
 namespace sw
 {

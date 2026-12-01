@@ -26,9 +26,6 @@
 #include "Editor/Common/Workspace/Selection/EditorSelectionSubsystem.h"
 #include "Editor/SelfTest/EditorSelfTest.h"
 
-#include "Engine/Automation/Scenario/AutomationScenario.h"
-#include "Engine/Automation/Scenario/AutomationStepRegistry.h"
-#include "Engine/Automation/Scenario/IAutomationStepContext.h"
 #include "Engine/Object/GameObject/GameObject.h"
 #include "Engine/Object/GameObject/GameObjectManager.h"
 #include "Engine/Reflection/EnumNameCache.h"
@@ -37,6 +34,9 @@
 #include "Engine/Window/MainWindowSubsystem.h"
 
 #include "EngineDev/Automation/AutomationResult.h"
+#include "EngineDev/Automation/AutomationScenario.h"
+#include "EngineDev/Automation/AutomationStepRegistry.h"
+#include "EngineDev/Automation/IAutomationStepContext.h"
 
 #include <imgui.h>
 #include <imgui_internal.h>

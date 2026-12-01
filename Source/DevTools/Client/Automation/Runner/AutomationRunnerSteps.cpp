@@ -19,8 +19,6 @@
 #include "DevTools/Client/Automation/Scenario/AutomationEnvironmentSteps.h"
 #include "DevTools/Client/Automation/Scenario/AutomationStepValidation.h"
 
-#include "Engine/Automation/Scenario/AutomationStepParams.h"
-#include "Engine/Automation/Scenario/AutomationStepRegistry.h"
 #include "Engine/Automation/Watch/AutomationWatchRegistry.h"
 #include "Engine/Console/DevCommandRegistrySubsystem.h"
 #include "Engine/Foundation/EngineSubsystems.h"
@@ -44,6 +42,8 @@
 
 #include "EngineDev/Automation/AutomationCaptureUtil.h"
 #include "EngineDev/Automation/AutomationRunnerParams.h"
+#include "EngineDev/Automation/AutomationStepParams.h"
+#include "EngineDev/Automation/AutomationStepRegistry.h"
 
 namespace sw
 {

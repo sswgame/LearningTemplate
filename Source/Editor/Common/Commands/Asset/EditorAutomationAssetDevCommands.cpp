@@ -36,8 +36,6 @@
 
 #include "Engine/Asset/AssetDatabase.h"
 #include "Engine/Asset/AssetManager.h"
-#include "Engine/Automation/Scenario/AutomationScenario.h"
-#include "Engine/Automation/Scenario/AutomationScratch.h"
 #include "Engine/Automation/Watch/AutomationWatchRegistry.h"
 #include "Engine/Console/DebugOverlaySubsystem.h"
 #include "Engine/Console/DevCommandRegistrySubsystem.h"
@@ -49,6 +47,9 @@
 #include "Engine/Object/Prefab/PrefabAsset.h"
 #include "Engine/Object/Prefab/PrefabCache.h"
 #include "Engine/Reflection/TypeRegistry.h"
+
+#include "EngineDev/Automation/AutomationScenario.h"
+#include "EngineDev/Automation/AutomationScratch.h"
 
 namespace sw::editor
 {

@@ -16,10 +16,11 @@
 #include "Editor/Common/Widgets/EditorNetModeCombo.h"
 #include "Editor/Common/Widgets/EditorWidgets.h"
 
-#include "Engine/Config/GameAutoplay.h"
 #include "Engine/Config/GameTimeScaleSubsystem.h"
 #include "Engine/Localization/LocalizedText.h"
 #include "Engine/Localization/TextFormatter.h"
+
+#include "EngineDev/Config/GameAutoplay.h"
 
 #include <imgui.h>
 #include <imgui_internal.h>

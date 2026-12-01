@@ -8,7 +8,7 @@
 #include "Editor/Common/Workspace/EditorSubsystems.h"
 #include "Editor/Common/Workspace/Layout/EditorStateSubsystem.h"
 
-#include "Engine/Automation/Scenario/AutomationStepRegistry.h"
+#include "EngineDev/Automation/AutomationStepRegistry.h"
 
 namespace sw::editor
 {

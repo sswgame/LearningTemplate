@@ -7,8 +7,9 @@
 #include "Core/Registry/RegistrationList.h"
 #include "Core/TestFramework/TestCaseRegistration.h"
 
-#include "Engine/Config/GameAutoplay.h"
 #include "Engine/Foundation/EngineSubsystems.h"
+
+#include "EngineDev/Config/GameAutoplay.h"
 
 using namespace sw;
 

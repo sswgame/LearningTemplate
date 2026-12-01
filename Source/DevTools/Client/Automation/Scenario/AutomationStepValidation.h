@@ -15,7 +15,7 @@
 
 #include "DevTools/DevToolsAPI.h"
 
-#include "Engine/Automation/Scenario/AutomationStepRegistry.h"
+#include "EngineDev/Automation/AutomationStepRegistry.h"
 
 namespace sw
 {

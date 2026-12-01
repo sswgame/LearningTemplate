@@ -14,12 +14,13 @@
 #include "Core/Subsystem/Subsystem.h"
 
 #include "Engine/Asset/AssetDatabase.h"
-#include "Engine/Automation/Scenario/AutomationScenario.h"
-#include "Engine/Automation/Scenario/AutomationScratch.h"
 #include "Engine/Content/AssetIndex.h"
 #include "Engine/Content/AssetPaths.h"
 #include "Engine/Foundation/EngineSubsystems.h"
 #include "Engine/Reflection/ReflectionValidation.h"
+
+#include "EngineDev/Automation/AutomationScenario.h"
+#include "EngineDev/Automation/AutomationScratch.h"
 
 namespace sw
 {

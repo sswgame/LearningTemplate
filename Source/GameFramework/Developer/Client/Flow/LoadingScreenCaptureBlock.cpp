@@ -5,11 +5,12 @@
  */
 #include "pch.h"
 
-#include "Engine/Automation/Scenario/AutomationStepRegistry.h"
 #include "Engine/UI/UISubsystem.h"
 
 #include "GameFramework/Client/Flow/LoadingScreenSubsystem.h"
 #include "GameFramework/Runtime/Foundation/Subsystem/GameSubsystems.h"
+
+#include "EngineDev/Automation/AutomationStepRegistry.h"
 
 namespace sw
 {

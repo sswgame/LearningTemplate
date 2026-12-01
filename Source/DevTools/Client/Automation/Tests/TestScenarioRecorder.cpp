@@ -4,8 +4,9 @@
 
 #include "DevTools/Client/Automation/Scenario/ScenarioRecorder.h"
 
-#include "Engine/Automation/Scenario/AutomationScenario.h"
 #include "Engine/Input/RawInputEvent.h"
+
+#include "EngineDev/Automation/AutomationScenario.h"
 
 using namespace sw;
 

@@ -8,7 +8,6 @@
 
 #include "DevTools/ModuleReload/HotReload/ModuleHotReloadManager.h"
 
-#include "Engine/Automation/Scenario/AutomationStepRegistry.h"
 #include "Engine/Automation/Watch/AutomationWatchRegistry.h"
 #include "Engine/Console/DevCommandRegistrySubsystem.h"
 #include "Engine/Foundation/CommandletRegistration.h"
@@ -24,6 +23,8 @@
 #include "ModuleManager/ModuleCatalogLoader.h"
 
 #include "sw/config/ConfigConstants.h"
+
+#include "EngineDev/Automation/AutomationStepRegistry.h"
 
 // 개발 도구(DevTools.dll)에만 있다 — 배포는 DevTools 를 짓지 않는다. 호스트는 개발 계층(`IHostDevLayer`)으로만 닿는다.
 namespace sw
