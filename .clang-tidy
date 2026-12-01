@@ -96,7 +96,9 @@ Checks: >
   -misc-no-recursion,
   -modernize-return-braced-init-list,
   -modernize-raw-string-literal,
-  -modernize-concat-nested-namespaces
+  -modernize-concat-nested-namespaces,
+  -readability-identifier-naming,
+  -readability-non-const-parameter
 
 # 2026-11-12 검사 확대. cppcoreguidelines · modernize · readability · misc · concurrency · portability 는 군째로 켜고,
 # cert · google · hicpp 는 **별칭이 아닌 것만** 이름으로 켠다(나머지는 위 군의 별칭이라 같은 진단을 두 번 돈다 — 예:
@@ -154,6 +156,9 @@ Checks: >
 # -misc-no-recursion                                27  (취향) 트리 · 그래프 순회는 재귀가 맞다.
 # -modernize-return-braced-init-list · raw-string-literal · concat-nested-namespaces  25+24+12
 #                                                       (취향) 문체 제안이다.
+# -readability-identifier-naming                     0  (린트) 스타일 옵션(CheckOptions)이 없어 짚을 것이 없는데 TU 마다 모든 선언을 훑는다.
+#                                                       이름은 NamingWords 린트가 본다. 2026-12-02 대표 TU 5 개 검사 시간의 1.1%.
+# -readability-non-const-parameter                   0  (취향) 캐시된 TU 출력 4 만 개에서 0 건이다. 2026-12-02 대표 TU 5 개 검사 시간의 1.8%.
 #
 # 켜 두고 남은 경고는 묶음 검증을 막지 않는다 — 바뀐 파일 실행(`--changed`)이 손대는 사람에게 보여 주고 그때 고친다.
 # 오류로 올리는 검사(WarningsAsErrors)는 전체 TU 에서 0 건인 결함 검사만 둔다 — 남은 것이 있는 검사를 올리면 그 파일을 건드린 묶음이 남의 빚으로 진다.
