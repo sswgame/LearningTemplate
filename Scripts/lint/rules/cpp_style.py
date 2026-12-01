@@ -64,6 +64,9 @@ C++ 모양 규칙 중 컴파일러가 보지 않는 열을 본다. 규칙 문서
    `Config/Rules/Lint/CppStyle.json` 의 `_facilityOwner`(경로 → 까닭)에 둔다.
 24. Existing facilities 의 Never 목록(`docs/agents/CppStyle.md`): `printf` · `assert` · `rand` · `system` · `dlopen` 류 · `sscanf` · `std::async` · `malloc` 류 · raw `new`.
    규칙 23 과 같은 정규식 · 같은 `_facilityOwner` 를 쓴다(로거 · 공유 라이브러리 · CRT 메모리 백엔드가 시설 자신이다). 주석 · 문자열 · 멤버 호출(`x.rand()`)은 보지 않는다.
+25. `std::` 컨테이너 금지(`docs/agents/CppStyle.md` Existing facilities "Never `std::` containers"): `Core/Container/` 의 sw 형식을 쓴다. std 구성(`SW_ENABLE_STL_CONTAINER`)에서
+   sw 이름이 std 형식 별칭이라 std 이름을 직접 써도 컴파일러가 막지 않는다. 여러 스레드가 동시에 만지는 고정 버퍼는 레이스 탐지기를 피해 C 배열로 둔다.
+   sw 컨테이너 헤더 자신과 STL · 서드파티 상호 운용 자리는 `_facilityOwner` 에 둔다.
 
 `py -3 -m Scripts lint cpp-style` 로 돌리고, 커밋 훅이 staged 파일에 돌린다.
 """
@@ -920,7 +923,8 @@ def find_case_brace_problems(code: str) -> list[tuple[int, str]]:
 # 정규식 하나로 한 번 훑는다(무늬마다 따로 훑으면 저장소 전체에서 1.6 배 느렸다). `std::getenv` · `std::atoi` 는 `::` 뒤 이름 갈래가 잡는다.
 BANNED_CALL = re.compile(r"\bstd::(?:(?P<function>function\b)|(?P<clock>chrono::(?:steady_clock|system_clock|high_resolution_clock)\b)|(?P<abort>abort\s*\()"
                          r"|(?P<lock>(?:mutex|shared_mutex|recursive_mutex|timed_mutex|lock_guard|unique_lock|scoped_lock|shared_lock)\b)"
-                         r"|(?P<async>async\b))"
+                         r"|(?P<async>async\b)"
+                         r"|(?P<container>(?:vector|array|deque|list|forward_list|(?:unordered_)?(?:multi)?(?:map|set)|queue|priority_queue|stack|basic_string|w?string|u(?:8|16|32)string)\b))"
                          r"|(?<![\w.>])(?P<getenv>(?:secure_)?getenv\s*\()|(?<![\w.>])(?P<atoi>ato(?:i|l|ll|f)\s*\()"
                          r"|(?<![\w.>])(?:(?P<printf>(?:f|v|vf|w|fw)?printf\s*\()|(?P<assert>assert\s*\()|(?P<rand>s?rand\s*\()|(?P<system>_?w?system\s*\()"
                          r"|(?P<dlopen>(?:dlopen|dlsym|LoadLibrary\w*)\s*\()|(?P<sscanf>(?:sw|s)scanf(?:_s)?\s*\()|(?P<malloc>(?:malloc|calloc|realloc)\s*\()"
@@ -942,11 +946,13 @@ BANNED_FACILITY = {
     "async": ("std::async", "TaskSubsystem · sw::thread"),
     "malloc": ("malloc 류", "MemoryBlock · LinearAllocator · PoolAllocator"),
     "new": ("raw new", "스마트 포인터 · Core/Container · sw_placement_new"),
+    # 규칙 25
+    "container": ("std:: 컨테이너", "Core/Container 의 sw::vector · sw::array · sw::map · sw::string 류(std 구성에서는 std 형식 별칭)"),
 }
 
 
 def find_facility_ban_problems(code: str, relative: str) -> list[Finding]:
-    """엔진 시설이 있는 표준 · C 함수를 짚는다(규칙 23 · 24). 시설 자신의 구현 파일은 `_facilityOwner` 에 경로 → 까닭으로 둔다."""
+    """엔진 시설이 있는 표준 · C 함수를 짚는다(규칙 23 · 24 · 25). 시설 자신의 구현 파일은 `_facilityOwner` 에 경로 → 까닭으로 둔다."""
     list_finding: list[Finding] = []
     for match in BANNED_CALL.finditer(code):
         name, facility = BANNED_FACILITY[match.lastgroup]

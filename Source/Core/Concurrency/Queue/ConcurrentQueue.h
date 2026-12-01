@@ -66,13 +66,13 @@ namespace sw
         protected:
             Storage() = default;
 
-            Cell<T>*                getCells() { return _arrBuffer.data(); }
+            Cell<T>*                getCells() { return _arrBuffer; }
             static constexpr uint32 getMask() { return Capacity - 1; }
 
         private:
             // 여러 스레드가 이 버퍼를 일부러 동시에 만진다(슬롯마다 원자적 sequence 로 동기화한다).
-            // 그래서 레이스 탐지기가 붙은 sw::array 를 쓰지 않는다. 이유는 Core/Container/array.h 머리말에 있다.
-            std::array<Cell<T>, Capacity> _arrBuffer{};
+            // 그래서 레이스 탐지기가 붙은 sw::array 대신 C 배열로 둔다. 이유는 Core/Container/array.h 머리말에 있다.
+            Cell<T> _arrBuffer[Capacity]{};
         };
 
         /** @brief 만들 때 받은 용량의 버퍼입니다(sw 할당자, 2 의 거듭제곱으로 올림). 레이스 탐지기가 붙은 `vector` 를 쓰지 않는 까닭은 위와 같다. */

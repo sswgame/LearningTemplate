@@ -1,5 +1,5 @@
 {
-    "_comment": "Scripts/lint/rules/cpp_style.py 의 예외. 규칙마다 '경로|클래스' → 까닭이다. stateMutatorMinFunctions 는 규칙 10 의 문턱(.cpp 상태의 공개 칸을 바꾸는 …Internal static 함수 수)이다. durationFloatNames 는 규칙 16 에서 빼는 이름 정규식(대소문자 무시) — 매 프레임 deltaTime · 그 누적 · 남은 시간 · 시간 위치 · 시각 · 잰 값 · 고정 틱 걸음 · 슬라이더 범위는 실수가 맞다. facilityOwner 는 규칙 23 · 24 의 시설 구현 파일(경로 → 까닭)이다.",
+    "_comment": "Scripts/lint/rules/cpp_style.py 의 예외. 규칙마다 '경로|클래스' → 까닭이다. stateMutatorMinFunctions 는 규칙 10 의 문턱(.cpp 상태의 공개 칸을 바꾸는 …Internal static 함수 수)이다. durationFloatNames 는 규칙 16 에서 빼는 이름 정규식(대소문자 무시) — 매 프레임 deltaTime · 그 누적 · 남은 시간 · 시간 위치 · 시각 · 잰 값 · 고정 틱 걸음 · 슬라이더 범위는 실수가 맞다. facilityOwner 는 규칙 23 · 24 · 25 의 시설 구현 파일(경로 → 까닭)이다.",
     "_stateMutatorMinFunctions": 2,
     "_durationFloatNames": ["delta", "elapsed", "remaining", "timer", "pending", "accum", "frame", "step", "phase", "total", "gameSeconds", "cost", "since", "until", "current",
                             "^_?seconds$", "^(?:from|to)Seconds$", "date", "^exp",
@@ -18,7 +18,22 @@
         "Source/Core/Foundation/Macros.h": "SW_ASSERT 자신이다. 로그보다 아래 층이라 실패를 stderr 에 바로 쓴다",
         "Source/Core/Log/Logger.cpp": "로거 자신이다. 로그 단언 · 출력 장치가 없을 때의 마지막 출력을 stderr 에 쓴다",
         "Source/Core/Module/DynamicLibrary.cpp": "DynamicLibrary 자신이다(dlopen · LoadLibrary 를 부르는 곳은 이 파일 하나)",
-        "Source/Core/Memory/MemoryBackendCRT.cpp": "CRT 메모리 백엔드 자신이다(malloc · realloc 을 부르는 곳은 이 파일 하나)"
+        "Source/Core/Memory/MemoryBackendCRT.cpp": "CRT 메모리 백엔드 자신이다(malloc · realloc 을 부르는 곳은 이 파일 하나)",
+        "Source/Core/Container/array.h": "sw::array 자신이다. std 구성(SW_ENABLE_STL_CONTAINER)에서는 std::array 의 형식 별칭이다",
+        "Source/Core/Container/deque.h": "sw::deque 자신이다. std 구성(SW_ENABLE_STL_CONTAINER)에서는 std::deque 의 형식 별칭이다",
+        "Source/Core/Container/map.h": "sw::map 자신이다. std 구성(SW_ENABLE_STL_CONTAINER)에서는 std::map 의 형식 별칭이다",
+        "Source/Core/Container/set.h": "sw::set 자신이다. std 구성(SW_ENABLE_STL_CONTAINER)에서는 std::set 의 형식 별칭이다",
+        "Source/Core/Container/string.h": "sw::basic_string 자신이다. std 구성(SW_ENABLE_STL_CONTAINER)에서는 std::basic_string 의 형식 별칭이다",
+        "Source/Core/Container/unordered_map.h": "sw::unordered_map 자신이다. std 구성(SW_ENABLE_STL_CONTAINER)에서는 std::unordered_map 의 형식 별칭이다",
+        "Source/Core/Container/unordered_set.h": "sw::unordered_set 자신이다. std 구성(SW_ENABLE_STL_CONTAINER)에서는 std::unordered_set 의 형식 별칭이다",
+        "Source/Core/Container/vector.h": "sw::vector 자신이다. std 구성(SW_ENABLE_STL_CONTAINER)에서는 std::vector 의 형식 별칭이다",
+        "Source/Core/Container/Tests/TestDeque.cpp": "sw::deque 를 std::deque 와 무작위 연산으로 대조하는 테스트다. 기준이 표준 구현이어야 한다",
+        "Source/Core/Container/Tests/TestSpan.cpp": "span 이 std::vector · std::array 에서도 만들어지는지 보는 상호 운용 테스트다",
+        "Source/Core/String/Tests/TestString.cpp": "fixed_string · sw::string 을 std::string 과 견주고, std 해시 컨테이너의 키로 쓰이는지 보는 상호 운용 테스트다",
+        "Source/Core/String/fixed_string.h": "std::basic_string 과 오가는 변환 생성자 · 대입 · 변환 연산자다(STL 상호 운용)",
+        "Source/Engine/Serialization/JSON/JSONDocument.cpp": "nlohmann::basic_json 의 형식 인자다. 배열 · 문자열 칸이 std::vector · std::basic_string 틀을 받는다",
+        "Source/Programs/ReflectionParser/Config/ParserConfig.cpp": "nlohmann::json 의 문자열 칸(std::string)을 get_ref · key() 로 바로 읽는다",
+        "Source/Engine/Physics/Jolt/JoltPhysicsScene.cpp": "Jolt StateRecorderImpl::GetData 가 std::string 을 돌려준다(서드파티 상호 운용)"
     },
     "_stateMutator": {
         "Source/Editor/Common/Asset/ModelImport/MeshFractureUtil.cpp|CapState": "규칙 10 전 코드 — 단면 메움 단계(묶기 · 고리 · 표시 · 다시 짓기)가 CapState 를 차례로 바꾼다. CapState 의 멤버로 옮길 때 지운다",

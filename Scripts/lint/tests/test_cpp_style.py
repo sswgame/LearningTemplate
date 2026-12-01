@@ -212,6 +212,16 @@ class FacilityBanTest(unittest.TestCase):
                           "    random.rand();\n    library.dlopen( x );\n    sw_placement_new( pSlot ) Foo();\n    void* operator new( size_t size );\n    const char* t = \"new Foo\";\n}\n")
         self.assertEqual(find_facility_ban_problems(code, "Source/A.cpp"), [])
 
+    def test_std_containers_are_flagged(self) -> None:
+        code = strip_code("void f()\n{\n    std::vector<int32> a;\n    std::array<int32, 2> b;\n    std::unordered_multimap<int32, int32> c;\n"
+                          "    std::queue<size_t> d;\n    const std::string& e = j.key();\n    std::basic_string<utf8> g;\n}\n")
+        self.assertEqual([line for line, *_ in find_facility_ban_problems(code, "Source/A.cpp")], [3, 4, 5, 6, 7, 8])
+
+    def test_engine_containers_and_std_views_pass(self) -> None:
+        code = strip_code("void f()\n{\n    // std::vector 와 같다\n    vector<int32> a;\n    sw::array<int32, 2> b;\n    std::string_view c;\n"
+                          "    std::pair<int32, int32> d;\n    std::vector_like e;\n    const char* t = \"std::map\";\n}\n")
+        self.assertEqual(find_facility_ban_problems(code, "Source/A.cpp"), [])
+
 
 if __name__ == "__main__":
     unittest.main()

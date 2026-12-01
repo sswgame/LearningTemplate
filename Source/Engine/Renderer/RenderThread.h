@@ -254,10 +254,10 @@ namespace sw
         /// @brief 드라이버 GPU 메모리 값(`IRHIDevice::refreshGPUMemoryBudget`)을 묻는 간격입니다. DXGI 질의는 커널을 거치므로 프레임마다 묻지 않습니다.
         static constexpr uint32 _s_kBudgetRefreshFrames{ 30 };
         // 게임 스레드와 렌더 스레드가 이 링을 동시에 만진다. 그래서 레이스 탐지기가 붙은
-        // sw::array 를 쓰지 않는다. 이유는 Core/Container/array.h 머리말에 있다.
-        std::array<RenderFramePacket, _s_kRingCapacity> _arrRingBuffer;
-        atomic<uint32>                                  _head; ///< 생산자(GT)가 쓴다.
-        atomic<uint32>                                  _tail; ///< 소비자(RT)가 쓴다.
+        // sw::array 대신 C 배열로 둔다. 이유는 Core/Container/array.h 머리말에 있다.
+        RenderFramePacket _arrRingBuffer[_s_kRingCapacity];
+        atomic<uint32>    _head; ///< 생산자(GT)가 쓴다.
+        atomic<uint32>    _tail; ///< 소비자(RT)가 쓴다.
 
         mutex                       _mutex;
         std::condition_variable_any _cvProduce;

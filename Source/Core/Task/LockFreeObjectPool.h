@@ -115,7 +115,7 @@ namespace sw
         {
             if ( pPointer == nullptr )
                 return false;
-            const uintptr_t base  = reinterpret_cast<uintptr_t>( _arrStorage.data() );
+            const uintptr_t base  = reinterpret_cast<uintptr_t>( _arrStorage );
             const uintptr_t value = reinterpret_cast<uintptr_t>( pPointer );
             if ( value < base || value >= base + static_cast<uintptr_t>( Capacity ) * sizeof( T ) )
                 return false;
@@ -187,7 +187,7 @@ namespace sw
         /** @brief 이 풀의 블록 포인터가 몇 번째 슬롯인지입니다(`owns` 를 먼저 거친 포인터만). */
         SW_INLINE uint32 getSlotIndex( const T* pPointer ) const
         {
-            return static_cast<uint32>( ( reinterpret_cast<uintptr_t>( pPointer ) - reinterpret_cast<uintptr_t>( _arrStorage.data() ) ) / sizeof( T ) );
+            return static_cast<uint32>( ( reinterpret_cast<uintptr_t>( pPointer ) - reinterpret_cast<uintptr_t>( _arrStorage ) ) / sizeof( T ) );
         }
 
         /** @brief 지금 acquire 된 객체 수를 반환합니다. */
@@ -204,7 +204,7 @@ namespace sw
         constexpr uint32 capacity() const { return Capacity; }
 
     private:
-        alignas( alignof( T ) ) std::array<uint8, Capacity * sizeof( T )> _arrStorage;
+        alignas( alignof( T ) ) uint8 _arrStorage[Capacity * sizeof( T )]; ///< 여러 스레드가 동시에 만지는 블록이라 레이스 탐지기가 붙은 sw::array 대신 C 배열(Core/Container/array.h 머리말)
 
     private:
         /**
@@ -213,8 +213,8 @@ namespace sw
          *          반납이 "가득 찼다" 를 받아 잠들며 기다렸다(Windows 잠듦 단위가 수 ms 라 부하 걸린 기계에서 4000 번 반납이 30 초를 넘었다).
          *          두 배면 반납 자리는 `Capacity` 연산 전의 칸이다 — 소비자가 그만큼 멈춰 있어야만 기다림이 생긴다(아래 `release` 의 대기는 그 드문 경우만 받는다).
          */
-        ConcurrentQueue<T*, Capacity * 2>   _freeQueue;
-        std::array<atomic<uint8>, Capacity> _arrSlotInUse{}; ///< 슬롯마다 "나가 있음" 표시. 이중 반납을 가려낸다(`release`).
-        atomic<uint32>                      _activeCount{ 0 };
+        ConcurrentQueue<T*, Capacity * 2> _freeQueue;
+        atomic<uint8>                     _arrSlotInUse[Capacity]{}; ///< 슬롯마다 "나가 있음" 표시. 이중 반납을 가려낸다(`release`).
+        atomic<uint32>                    _activeCount{ 0 };
     };
 } // namespace sw

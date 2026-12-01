@@ -306,7 +306,7 @@ namespace sw
         const void*      _pInstance{ nullptr };
         stub_function    _stubFunc{ nullptr };
         manager_function _managerFunc{ nullptr };
-        alignas( std::max_align_t ) std::array<uint8, kInlineBufferSize> _inlineBuffer{};
+        alignas( std::max_align_t ) uint8 _inlineBuffer[kInlineBufferSize]{}; ///< 람다 자리라 크기가 계약이다 — 레이스 칸이 붙는 sw::array 대신 C 배열
     };
 } // namespace sw
 

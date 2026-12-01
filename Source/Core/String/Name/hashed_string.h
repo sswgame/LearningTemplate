@@ -25,6 +25,7 @@
 #pragma once
 #include "Core/Concurrency/atomic.h"
 #include "Core/Concurrency/mutex.h"
+#include "Core/Container/array.h"
 #include "Core/Container/unordered_map.h"
 #include "Core/Foundation/StdHeaders.h"
 #include "Core/Foundation/TypeAliases.h"
@@ -130,7 +131,7 @@ namespace sw
 
         /** @brief 배열 버퍼를 intern 하고 그 인덱스를 가집니다. */
         template <size_t U>
-        explicit basic_hashed_string( const std::array<value_type, U>& scopedString ) noexcept
+        explicit basic_hashed_string( const array<value_type, U>& scopedString ) noexcept
             : basic_hashed_string{ helper( scopedString.data() ) } {}
 
         /**

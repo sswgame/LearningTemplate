@@ -77,8 +77,8 @@ namespace
     {
         static constexpr uint32 kCapacity = 256;
 
-        sw::atomic<uint32>                        _count{ 0 };
-        std::array<sw::atomic<uint64>, kCapacity> _arrCall{};
+        sw::atomic<uint32> _count{ 0 };
+        sw::atomic<uint64> _arrCall[kCapacity]{}; ///< 여러 스레드가 쓴다 — 레이스 탐지기가 붙은 sw::array 대신 C 배열(Core/Container/array.h 머리말)
 
         void record( uint32 start, uint32 end )
         {

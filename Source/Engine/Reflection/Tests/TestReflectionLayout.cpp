@@ -177,8 +177,8 @@ SW_TEST_CASE( ReflectionContainersTest, SetElementIsReplacedByEraseAndReinsert )
     } ) );
     SW_EXPECT_TRUE( vectorWrapper.eraseAt( &listValue, 0 ) );
     SW_EXPECT_TRUE( listValue.size() == 2 && listValue[0] == 40 && listValue[1] == 5 );
-    std::array<int32, 2>                   arrValue = { 1, 2 };
-    sw::ArrayWrapper<std::array<int32, 2>> arrayWrapper;
+    sw::array<int32, 2>                   arrValue = { 1, 2 };
+    sw::ArrayWrapper<sw::array<int32, 2>> arrayWrapper;
     SW_EXPECT_FALSE( arrayWrapper.eraseAt( &arrValue, 0 ) );
 }
 
@@ -188,8 +188,8 @@ SW_TEST_CASE( ReflectionContainersTest, SetElementIsReplacedByEraseAndReinsert )
 SW_TEST_CASE( ReflectionContainersTest, AdditionalContainerWrappers )
 {
 
-    std::array<int32, 4>                   arr = { 1, 2, 3, 4 };
-    sw::ArrayWrapper<std::array<int32, 4>> arrWrapper;
+    sw::array<int32, 4>                   arr = { 1, 2, 3, 4 };
+    sw::ArrayWrapper<sw::array<int32, 4>> arrWrapper;
     SW_EXPECT_EQUAL( 4u, arrWrapper.getSize( &arr ) );
     SW_EXPECT_EQUAL( 3, *static_cast<int32*>( arrWrapper.getElement( &arr, 2 ) ) );
 
@@ -613,8 +613,8 @@ SW_TEST_CASE( ReflectionBitfieldTest, WideBitfieldSerializationRoundtrip )
  */
 SW_TEST_CASE( ReflectionContainersTest, FixedArrayFillsTheSlotOfEachElement )
 {
-    std::array<int32, 4>                   arr = { 1, 2, 3, 4 };
-    sw::ArrayWrapper<std::array<int32, 4>> arrWrapper;
+    sw::array<int32, 4>                   arr = { 1, 2, 3, 4 };
+    sw::ArrayWrapper<sw::array<int32, 4>> arrWrapper;
 
     int32 nextValue{ 10 };
     for ( size_t elementIndex = 0; elementIndex < 4; ++elementIndex )
