@@ -2,7 +2,9 @@
 
 #include "Core/TestFramework/TestCaseRegistration.h"
 
+#include "Engine/Reflection/PropertyInfo.h"
 #include "Engine/Reflection/TypeFqn.h"
+#include "Engine/Reflection/TypeInfo.h"
 #include "Engine/Serialization/Serializer/Archive.h"
 #include "Engine/Serialization/Serializer/StateIO.h"
 #include "Engine/Serialization/Serializer/Tests/StateBytesTestUtil.h"
@@ -13,7 +15,7 @@
 #include "GameFramework/Runtime/Gameplay/Inventory/Wallet.h"
 
 // ThemeParkReadStateTest — 놀이공원 상태 바이트의 신뢰 경계: 음수 · 범위 밖 값, 손님과 맞지 않는 줄과 탑승자를 거절하고 공원을 그대로 둔다.
-// 꾸민 바이트는 `writeState` 의 형식을 그대로 손으로 적는다. 칸마다 맞는 값을 기본으로 두고 한 칸씩 망가뜨린다.
+// 꾸민 바이트의 리플렉션 칸은 공원 하나의 칸을 바꿔 코덱으로 쓰고, 입장료 · 운행 시간 · 타이머 손 본문만 `writeState` 형식을 손으로 적는다. 칸마다 맞는 값을 기본으로 두고 한 칸씩 망가뜨린다.
 
 namespace
 {
@@ -54,54 +56,18 @@ namespace
         bool readInto( sw::ThemeParkSimulation& inoutPark ) const
         {
             sw::Archive written;
-            // 리플렉션 상태 칸(머리 + 선언 순서 — 열거는 int64, 남은 운행 시간은 칸이 아니다) 뒤에 손 본문(입장료, 운행 시간, 걸음 타이머, 난수, 누적)이다
-            sw::StateIO::writeReflectedHeader<sw::ThemeParkSimulation>( written );
-            written << static_cast<uint32>( _listRide.size() );
-            for ( const sw::ParkRide& ride : _listRide )
-            {
-                sw::StateIO::writeName( written, ride._id );
-                sw::StateIO::writeName( written, "Wheel" ); // 표시 이름도 길이가 붙은 글자이다
-                written << ride._excitement;
-                written << ride._intensity;
-                written << ride._nausea;
-                written << ride._cycleTime;
-                written << ride._entrance;
-                written << ride._capacity;
-                written << ride._price;
-                written << ride._runningCostPerMinute;
-                written << ride._bOpen;
-                sw::StateIO::writeIDList( written, ride._listQueue );
-                sw::StateIO::writeIDList( written, ride._listRider );
-                written << ride._totalRiders;
-                written << ride._totalIncome;
-            }
-            written << static_cast<uint32>( _listGuest.size() );
-            for ( const sw::ParkGuest& guest : _listGuest )
-            {
-                written << guest._position;
-                written << guest._walkFrom;
-                written << guest._walkTo;
-                written << static_cast<uint32>( guest._listWalkPoint.size() ); // 남은 길의 점 — 여기 손님은 없다
-                written << guest._id;
-                written << guest._cash;
-                written << guest._targetRideIndex;
-                written << guest._rideCount;
-                written << guest._happiness;
-                written << guest._nausea;
-                written << guest._energy;
-                written << guest._minIntensity;
-                written << guest._maxIntensity;
-                written << guest._nauseaTolerance;
-                written << guest._walkTimer;
-                written << guest._walkDuration;
-                written << guest._queueTime;
-                written << static_cast<int64>( guest._state );
-                written << static_cast<int64>( guest._thought );
-            }
-            written << _elapsedTime;
-            written << _parkRating;
-            written << _nextGuestID;
-            written << _totalVisitorCount;
+            // 리플렉션 상태 칸(놀이기구 · 손님 · 경과 · 평가 · 손님 번호 · 방문 수)은 공원 하나의 칸을 바꿔 리플렉션 코덱으로 쓴다(머리 · 칸 순서 · 열거 폭을 베끼지 않는다).
+            // 그 뒤 손 본문(입장료, 남은 운행 시간, 걸음 타이머, 난수, 누적)은 private 이고 리플렉션 밖이라 남긴다
+            sw::ThemeParkSimulation   reflected;
+            const sw::TypeInfo* const pType                                                            = sw::ThemeParkSimulation::StaticType();
+            *pType->findProperty( "_listRide" )->getValuePtr<sw::vector<sw::ParkRide>>( &reflected )   = _listRide;
+            *pType->findProperty( "_listGuest" )->getValuePtr<sw::vector<sw::ParkGuest>>( &reflected ) = _listGuest;
+            *pType->findProperty( "_elapsedTime" )->getValuePtr<float32>( &reflected )                 = _elapsedTime;
+            *pType->findProperty( "_parkRating" )->getValuePtr<int32>( &reflected )                    = _parkRating;
+            pType->findProperty( "_guestIDAllocator" )->getValuePtr<sw::IDAllocator<uint32>>( &reflected )->restore( _nextGuestID );
+            *pType->findProperty( "_totalVisitorCount" )->getValuePtr<uint32>( &reflected ) = _totalVisitorCount;
+            sw::StateIO io( written );
+            io.reflected( reflected );
             written << _entryFee;
             for ( const sw::ParkRide& ride : _listRide )
             {

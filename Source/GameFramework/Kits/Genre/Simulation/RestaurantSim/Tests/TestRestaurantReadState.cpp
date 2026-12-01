@@ -2,7 +2,9 @@
 
 #include "Core/TestFramework/TestCaseRegistration.h"
 
+#include "Engine/Reflection/PropertyInfo.h"
 #include "Engine/Reflection/TypeFqn.h"
+#include "Engine/Reflection/TypeInfo.h"
 #include "Engine/Serialization/Serializer/Archive.h"
 #include "Engine/Serialization/Serializer/StateIO.h"
 #include "Engine/Serialization/Serializer/Tests/StateBytesTestUtil.h"
@@ -19,7 +21,7 @@
 #include "GameFramework/Runtime/World/Environment/WorldClock.h"
 
 // RestaurantReadStateTest — 식당 상태 바이트의 신뢰 경계: 음수 값, 없는 손님 · 요리 · 직원, 겹친 줄과 자리, 규칙으로 나올 수 없는 주문을 거절하고 상태를 그대로 둔다.
-// 꾸민 바이트는 `writeState` 의 형식을 그대로 손으로 적는다. 칸마다 맞는 값을 기본으로 두고 한 칸씩 망가뜨린다. 키트 GF_RestaurantSim(nogpu).
+// 꾸민 바이트의 리플렉션 칸은 식당 하나의 칸을 바꿔 코덱으로 쓰고, 메뉴 · 재고 · 조리 · 시장 · 타이머 손 본문만 `writeState` 형식을 손으로 적는다. 칸마다 맞는 값을 기본으로 두고 한 칸씩 망가뜨린다. 키트 GF_RestaurantSim(nogpu).
 
 namespace
 {
@@ -29,36 +31,20 @@ namespace
   <Customer id="student" patience="30"/>
 </RestaurantCatalog>)";
 
-    /** @brief 스테이션 한 줄입니다(`RestaurantSimulation::StationSlot` 의 칸 순서와 같다). */
-    struct FixtureStation
-    {
-        sw::hashed_string _name{};
-        int32             _count{ 0 };
-    };
-
-    /** @brief 재료 배치 한 줄입니다. */
-    struct FixtureBatch
-    {
-        sw::hashed_string _itemID{ "noodle" };
-        int64             _unitCost{ 1 };
-        int32             _count{ 1 };
-        int32             _daysLeft{ 2 };
-    };
-
     /** @brief 요리사 하나, 앉아 요리를 기다리는 손님 하나, 조리 중인 주문 하나인 식당을 꾸밉니다. */
     struct RestaurantFixture
     {
-        sw::vector<sw::StaffMember>        _listStaff{};
-        sw::vector<sw::RestaurantCustomer> _listCustomer{};
-        sw::vector<sw::KitchenOrder>       _listOrder{};
-        sw::vector<sw::MenuEntry>          _listMenu{};
-        sw::vector<FixtureStation>         _listStation{};
-        sw::vector<float32>                _listSatisfaction{ 0.5f };
-        sw::vector<FixtureBatch>           _listBatch{ FixtureBatch{} };
-        sw::RestaurantDaySummary           _today{};
-        float32                            _minutes{ 5.0f };
-        int64                              _pendingSpoilageCost{ 0 };
-        uint32                             _nextCustomerID{ 2 };
+        sw::vector<sw::StaffMember>                       _listStaff{};
+        sw::vector<sw::RestaurantCustomer>                _listCustomer{};
+        sw::vector<sw::KitchenOrder>                      _listOrder{};
+        sw::vector<sw::MenuEntry>                         _listMenu{};
+        sw::vector<sw::RestaurantSimulation::StationSlot> _listStation{};
+        sw::vector<float32>                               _listSatisfaction{ 0.5f };
+        sw::vector<sw::IngredientBatch>                   _listBatch{};
+        sw::RestaurantDaySummary                          _today{};
+        float32                                           _minutes{ 5.0f };
+        int64                                             _pendingSpoilageCost{ 0 };
+        uint32                                            _nextCustomerID{ 2 };
 
         RestaurantFixture()
         {
@@ -88,81 +74,38 @@ namespace
 
             _listMenu.push_back( sw::MenuEntry{ "ramen", 40, SW_TRUE } );
             _listMenu.push_back( sw::MenuEntry{ "soup", 20, SW_TRUE } );
-            _listStation.push_back( FixtureStation{ "stove", 1 } );
+            sw::RestaurantSimulation::StationSlot station;
+            station._station = "stove";
+            station._count   = 1;
+            _listStation.push_back( station );
+
+            sw::IngredientBatch batch;
+            batch._itemID   = "noodle";
+            batch._unitCost = 1;
+            batch._count    = 1;
+            batch._daysLeft = 2;
+            _listBatch.push_back( batch );
         }
 
         void write( sw::Archive& outArchive, const sw::ShopManager& market ) const
         {
-            // 리플렉션 상태 칸(머리 + 선언 순서 — 열거는 int64, 안쪽 구조체는 머리 없이 칸만) 뒤에 손 본문(메뉴, 재고, 조리, 시장, 걸음 타이머, 난수, 도착 누적)이다
-            sw::StateIO::writeReflectedHeader<sw::RestaurantSimulation>( outArchive );
-            outArchive << static_cast<uint32>( _listStaff.size() );
-            for ( const sw::StaffMember& staff : _listStaff )
-            {
-                sw::StateIO::writeName( outArchive, staff._name );
-                outArchive << staff._level.getXP();
-                outArchive << staff._level.getTotalXP();
-                outArchive << staff._level.getLevel();
-                outArchive << staff._busyMinutes;
-                outArchive << staff._dailyWage;
-                outArchive << staff._taskCustomer;
-                outArchive << static_cast<int64>( staff._role );
-                outArchive << staff._bHired;
-            }
-            outArchive << static_cast<uint32>( _listCustomer.size() );
-            for ( const sw::RestaurantCustomer& customer : _listCustomer )
-            {
-                sw::StateIO::writeName( outArchive, customer._typeID );
-                sw::StateIO::writeName( outArchive, customer._dishID );
-                outArchive << customer._waited;
-                outArchive << customer._patience;
-                outArchive << customer._eatRemaining;
-                outArchive << customer._price;
-                outArchive << customer._id;
-                outArchive << customer._seat;
-                outArchive << customer._quality;
-                outArchive << static_cast<int64>( customer._state );
-                outArchive << customer._bServing;
-                outArchive << customer._bCheckingOut;
-            }
-            outArchive << static_cast<uint32>( _listOrder.size() );
-            for ( const sw::KitchenOrder& order : _listOrder )
-            {
-                sw::StateIO::writeName( outArchive, order._dishID );
-                sw::StateIO::writeName( outArchive, order._station );
-                outArchive << order._remaining;
-                outArchive << order._customerID;
-                outArchive << order._cook;
-                outArchive << order._quality;
-                outArchive << order._bReady;
-            }
-            outArchive << static_cast<uint32>( _listStation.size() );
-            for ( const FixtureStation& station : _listStation )
-            {
-                sw::StateIO::writeName( outArchive, station._name );
-                outArchive << station._count;
-            }
-            outArchive << static_cast<uint32>( _listSatisfaction.size() );
-            for ( const float32 satisfaction : _listSatisfaction )
-            {
-                outArchive << satisfaction;
-            }
-            outArchive << _today._revenue;
-            outArchive << _today._tips;
-            outArchive << _today._ingredientCost;
-            outArchive << _today._wages;
-            outArchive << _today._spoilageCost;
-            outArchive << _today._profit;
-            outArchive << _today._rating;
-            outArchive << _today._arrivals;
-            outArchive << _today._served;
-            outArchive << _today._walkouts;
-            outArchive << _today._noChoice;
-            outArchive << _today._unservedAtClose;
-            sw::StateIO::writeName( outArchive, "rain" );
-            outArchive << _minutes;
-            outArchive << _pendingSpoilageCost;
-            outArchive << _nextCustomerID;
-            outArchive << static_cast<uint8>( SW_TRUE );
+            // 리플렉션 상태 칸(직원 · 손님 · 주문 · 스테이션 · 만족도 · 오늘 결산 · 날씨 · 분 · 폐기비 · 손님 번호 · 영업 중)은 식당 하나의 칸을 바꿔 리플렉션 코덱으로 쓴다.
+            // 머리 · 칸 순서 · 열거 폭을 베끼지 않는다. 그 뒤 손 본문(메뉴, 재고, 조리, 시장, 걸음 타이머, 난수, 도착 누적)은 private 이고 리플렉션 밖이라 남긴다
+            sw::RestaurantSimulation  reflected;
+            const sw::TypeInfo* const pType                                                                                      = sw::RestaurantSimulation::StaticType();
+            *pType->findProperty( "_listStaff" )->getValuePtr<sw::vector<sw::StaffMember>>( &reflected )                         = _listStaff;
+            *pType->findProperty( "_listCustomer" )->getValuePtr<sw::vector<sw::RestaurantCustomer>>( &reflected )               = _listCustomer;
+            *pType->findProperty( "_listOrder" )->getValuePtr<sw::deque<sw::KitchenOrder>>( &reflected )                         = sw::deque<sw::KitchenOrder>( _listOrder.begin(), _listOrder.end() );
+            *pType->findProperty( "_listStation" )->getValuePtr<sw::vector<sw::RestaurantSimulation::StationSlot>>( &reflected ) = _listStation;
+            *pType->findProperty( "_listSatisfaction" )->getValuePtr<sw::vector<float32>>( &reflected )                          = _listSatisfaction;
+            *pType->findProperty( "_today" )->getValuePtr<sw::RestaurantDaySummary>( &reflected )                                = _today;
+            *pType->findProperty( "_weatherID" )->getValuePtr<sw::hashed_string>( &reflected )                                   = sw::hashed_string( "rain" );
+            *pType->findProperty( "_minutes" )->getValuePtr<float32>( &reflected )                                               = _minutes;
+            *pType->findProperty( "_pendingSpoilageCost" )->getValuePtr<int64>( &reflected )                                     = _pendingSpoilageCost;
+            *pType->findProperty( "_nextCustomerID" )->getValuePtr<uint32>( &reflected )                                         = _nextCustomerID;
+            *pType->findProperty( "_bOpen" )->getValuePtr<uint8>( &reflected )                                                   = SW_TRUE;
+            sw::StateIO io( outArchive );
+            io.reflected( reflected );
 
             outArchive << static_cast<uint32>( _listMenu.size() );
             for ( const sw::MenuEntry& entry : _listMenu )
@@ -171,16 +114,11 @@ namespace
                 outArchive << entry._price;
                 outArchive << entry._bOnMenu;
             }
-            // 재고(`IngredientStock`): 리플렉션 머리 + 배치 칸
-            sw::StateIO::writeReflectedHeader<sw::IngredientStock>( outArchive );
-            outArchive << static_cast<uint32>( _listBatch.size() );
-            for ( const FixtureBatch& batch : _listBatch )
-            {
-                sw::StateIO::writeName( outArchive, batch._itemID );
-                outArchive << batch._unitCost;
-                outArchive << batch._count;
-                outArchive << batch._daysLeft;
-            }
+            // 재고(`IngredientStock`)도 배치 칸 하나뿐인 리플렉션 상태라 같은 방식으로 쓴다
+            sw::IngredientStock stock;
+            *sw::IngredientStock::StaticType()->findProperty( "_listBatch" )->getValuePtr<sw::vector<sw::IngredientBatch>>( &stock ) = _listBatch;
+            sw::StateIO stockIO( outArchive );
+            stockIO.reflected( stock );
             // 조리(`Crafter`): 머리표, 배운 레시피 수, 작업 수
             sw::Crafter::kStateFormat.write( outArchive );
             outArchive << static_cast<uint32>( 0 );
@@ -345,7 +283,7 @@ SW_TEST_CASE_F( RestaurantReadStateTest, RefusesNegativeValues )
     SW_EXPECT_FALSE( read( stationCount ) );
 
     RestaurantFixture stationName;
-    stationName._listStation[0]._name = sw::hashed_string{};
+    stationName._listStation[0]._station = sw::hashed_string{};
     SW_EXPECT_FALSE( read( stationName ) );
 
     RestaurantFixture satisfactionOver;
