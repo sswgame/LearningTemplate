@@ -6,6 +6,7 @@
 
 #include "Editor/Common/Workspace/EditorSubsystems.h"
 #include "Editor/Common/Workspace/Undo/CommandStack.h"
+#include "Editor/Common/Workspace/Undo/EditInteraction.h"
 #include "Editor/Common/Workspace/Undo/EditorUndoHistorySubsystem.h"
 #include "Editor/Panels/Catalog/Model/CatalogCurve.h"
 #include "Editor/Panels/Catalog/Model/CatalogDocument.h"
@@ -400,17 +401,22 @@ SW_TEST_CASE( CatalogDocumentTest, RowFilterMatchesCellValues )
     SW_EXPECT_TRUE( listRow.empty() );
 }
 
-// 글 상자 입력은 칸을 떠날 때까지 되돌리기 한 단계다 — 쌓지 않으면 친 글을 되돌릴 수 없었다.
+// 글 상자 입력은 칸을 떠날 때까지(위젯이 활성인 끄는 구간) 되돌리기 한 단계다 — 칸을 떠난 뒤 `flushEdit` 가 올린다.
 SW_TEST_CASE( CatalogDocumentTest, TextBoxEditsAreOneUndoStepPerVisit )
 {
+    EditInteraction interaction = EditInteraction::Commit; // 창의 `EditorWidgets::getEditInteraction` 자리
     CommandStack    documentStack{ kTestLimit };
-    CatalogDocument document{ documentStack };
+    CatalogDocument document{ documentStack, SW_DELEGATE_LAMBDA( CatalogDocument::InteractionDelegate, [&interaction]()
+    { return interaction; } ) };
     SW_REQUIRE_TRUE( document.load( "<a/>" ) );
     document.replaceText( "<a/>" ); // 같은 글은 편집이 아니다
     SW_EXPECT_FALSE( documentStack.canUndo() );
+    interaction = EditInteraction::Continuous; // 글 상자를 치는 중
     document.replaceText( "<a x=\"1\"/>" );
     document.replaceText( "<a x=\"12\"/>" );
-    document.endTextEdit();
+    SW_EXPECT_FALSE( documentStack.canUndo() ); // 구간을 쥐었다
+    interaction = EditInteraction::Commit;      // 칸을 떠났다
+    document.flushEdit();
     document.replaceText( "<a x=\"123\"/>" );
     documentStack.undo();
     SW_EXPECT_TRUE( document.getText() == "<a x=\"12\"/>" );

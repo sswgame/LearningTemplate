@@ -90,8 +90,9 @@ namespace sw::editor
         /**
          * @brief 문서의 되돌리기를 @p stack(카탈로그 창의 문서 스택)에 올립니다.
          * @param pInheritanceSource 항목 상속의 부모 파일을 읽는 곳입니다. 없으면 원문만 봅니다. 소유하지 않습니다.
+         * @param readInteraction 문서의 편집 구간이 읽는 위젯 상호작용입니다(`CatalogDocument::InteractionDelegate`).
          */
-        explicit CatalogFileSession( CommandStack& stack, DataInheritanceSource* pInheritanceSource = nullptr );
+        explicit CatalogFileSession( CommandStack& stack, DataInheritanceSource* pInheritanceSource = nullptr, CatalogDocument::InteractionDelegate readInteraction = {} );
 
         /** @brief 글 @p text 를 종류 @p kindLabel 의 파일로 엽니다. 깨진 원문도 글 상자로 고치게 열립니다(이유는 문서가 안다). 파일 읽기(`loadDocument`)가 넘겨받을 때 부른다. */
         void open( string_view kindLabel, string_view text );

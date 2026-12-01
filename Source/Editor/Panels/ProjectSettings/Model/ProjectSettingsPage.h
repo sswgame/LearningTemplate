@@ -40,12 +40,12 @@ namespace sw::editor
 
         /**
          * @brief 두 문서의 되돌리기를 @p stack(창 문서의 스택)에 올립니다. 창의 페이지는 모두 이 스택 하나를 쓰고, 미저장은 문서마다 편집 단계 번호로 가른다.
-         * @param readInteraction 반사 형식 문서의 편집 구간이 읽는 위젯 상호작용입니다(`ProjectSettingsDocument::InteractionDelegate`).
+         * @param readInteraction 두 문서의 편집 구간이 읽는 위젯 상호작용입니다(`ProjectSettingsDocument::InteractionDelegate`).
          */
         ProjectSettingsPage( CommandStack& stack, const ProjectSettingsDocument::InteractionDelegate& readInteraction )
             : _entry{}
             , _document{ stack, readInteraction }
-            , _tableDocument{ stack }
+            , _tableDocument{ stack, readInteraction }
             , _absolutePath{}
             , _bOpened{ SW_FALSE }
             , _bTypeFound{ SW_FALSE }

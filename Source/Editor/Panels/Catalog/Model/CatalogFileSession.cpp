@@ -15,8 +15,8 @@
 
 namespace sw::editor
 {
-    CatalogFileSession::CatalogFileSession( CommandStack& stack, DataInheritanceSource* pInheritanceSource )
-        : _document{ stack }
+    CatalogFileSession::CatalogFileSession( CommandStack& stack, DataInheritanceSource* pInheritanceSource, CatalogDocument::InteractionDelegate readInteraction )
+        : _document{ stack, std::move( readInteraction ) }
         , _pInheritanceSource{ pInheritanceSource }
         , _listWarning{}
         , _kindLabel{}

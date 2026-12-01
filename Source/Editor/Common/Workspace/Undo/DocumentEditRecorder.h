@@ -5,6 +5,7 @@
 #pragma once
 #include "Core/Container/string.h"
 #include "Core/Delegate/Delegate.h"
+#include "Core/Foundation/Macros.h"
 
 #include "Editor/Common/EditorExports.h"
 
@@ -23,16 +24,29 @@ namespace sw::editor
     {
     public:
         using RecordDelegate = Delegate<void( string_view label )>;
+        using BeginDelegate  = Delegate<void()>;
 
-        explicit DocumentEditRecorder( RecordDelegate record )
+        /**
+         * @param record 바뀐 편집을 알릴 곳입니다.
+         * @param begin `edit` 이 mutate 앞에서 부릅니다 — 스냅숏 문서(`EditorDocumentState`)는 여기서 편집 전 값을 잡는다. 글 문서는 묶지 않는다(전 글은 기록 쪽이 든다).
+         */
+        explicit DocumentEditRecorder( RecordDelegate record, BeginDelegate begin = {} )
             : _record{ std::move( record ) }
+            , _begin{ std::move( begin ) }
         {
         }
         DocumentEditRecorder( const DocumentEditRecorder& )            = delete;
         DocumentEditRecorder& operator=( const DocumentEditRecorder& ) = delete;
 
-        /** @brief 문서가 바뀌었음을 알립니다(@p label 은 되돌리기 이름). 위젯이 활성인 동안은 상호작용 구간으로 쥐어 끝에 한 단계로 기록한다. */
-        void notifyEdited( string_view label ) const { _record( label ); }
+        /**
+         * @brief 문서가 바뀌었음을 알립니다(@p label 은 되돌리기 이름). 위젯이 활성인 동안은 상호작용 구간으로 쥐어 끝에 한 단계로 기록한다.
+         * @details 스냅숏 문서의 창구는 받지 않는다 — 바뀐 뒤에는 전 값을 잡을 수 없어 `edit` 만 쓴다.
+         */
+        void notifyEdited( string_view label ) const
+        {
+            SW_ASSERT( _begin.isBound() == false );
+            _record( label );
+        }
         /**
          * @brief 문서를 @p mutate 로 고치고, 바뀐 것이 있으면(@p mutate 의 답이 참) @p label 로 알립니다. 반환은 @p mutate 의 답 그대로입니다.
          * @details 모델의 공개 편집 함수가 바꾸기 본체와 알림을 한 꼴로 묶는 입구다. 답은 bool · 개수(0 이면 안 바뀜) · optional · expected 를 받는다.
@@ -41,6 +55,8 @@ namespace sw::editor
         template <typename TMutate>
         auto edit( string_view label, TMutate&& mutate ) const -> decltype( mutate() )
         {
+            if ( _begin.isBound() )
+                _begin();
             auto result = mutate();
             if ( static_cast<bool>( result ) )
                 _record( label );
@@ -49,5 +65,6 @@ namespace sw::editor
 
     private:
         RecordDelegate _record;
+        BeginDelegate  _begin;
     };
 } // namespace sw::editor

@@ -7,11 +7,10 @@
 #include "Core/Serialization/JSONWriter.h"
 #include "Core/String/StringBuilder.h"
 #include "Core/String/StringUtil.h"
-#include "Core/String/fixed_string.h"
-#include "Core/String/formatString.h"
 
 #include "Editor/Common/Asset/AssetWriter.h"
 #include "Editor/Common/Workspace/Undo/CommandStack.h"
+#include "Editor/Common/Workspace/Undo/DocumentEditRecorder.h"
 
 namespace sw::editor
 {
@@ -158,7 +157,7 @@ namespace sw::editor
 
 namespace sw::editor
 {
-    ProjectSettingsJSONDocument::ProjectSettingsJSONDocument( CommandStack& stack )
+    ProjectSettingsJSONDocument::ProjectSettingsJSONDocument( CommandStack& stack, InteractionDelegate readInteraction )
         : _listNode{}
         , _absolutePath{}
         , _state{ stack }
@@ -174,7 +173,8 @@ namespace sw::editor
             _listNode = snapshot;
             if ( _onUndoApplied.isBound() )
                 _onUndoApplied();
-        } ) );
+        } ),
+                     std::move( readInteraction ) );
     }
 
     ProjectSettingsJSONDocument::~ProjectSettingsJSONDocument() = default;
@@ -330,32 +330,33 @@ namespace sw::editor
         }
         if ( _listNode[node]._text == text )
             return true; // 같은 값 — 되돌리기 단계를 만들지 않는다
-        // 글 칸을 치는 동안은 칸 하나가 한 단계다(`endTextEdit` 가 끊는다). 수 · 불은 칸을 떠날 때 · 누를 때 한 번 오므로 늘 새 단계다
-        fixed_string<constant::buffer::kMax32> coalesceKey;
-        if ( type == JSONType::String )
-            formatstring( coalesceKey.data(), coalesceKey.capacity(), "text:%#", static_cast<uint64>( node ) );
-        recordEdit( coalesceKey );
-        _listNode[node]._text = string( text );
-        return true;
+        // 글 칸을 치는 동안은 위젯이 활성이라 칸 하나가 한 단계다. 수 · 불은 칸을 떠날 때 · 누를 때 한 번 오므로 늘 새 단계다
+        return _state.getEditRecorder().edit( "Edit Setting", [&]()
+        {
+            _listNode[node]._text = string( text );
+            return true;
+        } );
     }
 
     optional<uint32> ProjectSettingsJSONDocument::addArrayItem( uint32 arrayNode )
     {
         if ( isReadOnly() || arrayNode >= _listNode.size() || _listNode[arrayNode]._type != JSONType::Array )
             return nullopt;
-        recordEdit();
-        uint32 item = 0;
-        if ( _listNode[arrayNode]._listChild.empty() )
+        return _state.getEditRecorder().edit( "Add Item", [&]() -> optional<uint32>
         {
-            item = static_cast<uint32>( _listNode.size() );
-            _listNode.push_back( ProjectSettingsJSONNode::makeAdded( JSONType::String, string{} ) );
-        }
-        else
-        {
-            item = appendEmptyLike( _listNode[arrayNode]._listChild.back(), {} );
-        }
-        _listNode[arrayNode]._listChild.push_back( item );
-        return item;
+            uint32 item = 0;
+            if ( _listNode[arrayNode]._listChild.empty() )
+            {
+                item = static_cast<uint32>( _listNode.size() );
+                _listNode.push_back( ProjectSettingsJSONNode::makeAdded( JSONType::String, string{} ) );
+            }
+            else
+            {
+                item = appendEmptyLike( _listNode[arrayNode]._listChild.back(), {} );
+            }
+            _listNode[arrayNode]._listChild.push_back( item );
+            return item;
+        } );
     }
 
     bool ProjectSettingsJSONDocument::addObjectMember( uint32 objectNode, string_view key )
@@ -367,26 +368,25 @@ namespace sw::editor
             if ( _listNode[child]._key == key )
                 return false;
         }
-        recordEdit();
-        const uint32 member = static_cast<uint32>( _listNode.size() );
-        _listNode.push_back( ProjectSettingsJSONNode::makeAdded( JSONType::String, string( key ) ) );
-        _listNode[objectNode]._listChild.push_back( member );
-        return true;
+        return _state.getEditRecorder().edit( "Add Member", [&]()
+        {
+            const uint32 member = static_cast<uint32>( _listNode.size() );
+            _listNode.push_back( ProjectSettingsJSONNode::makeAdded( JSONType::String, string( key ) ) );
+            _listNode[objectNode]._listChild.push_back( member );
+            return true;
+        } );
     }
 
     bool ProjectSettingsJSONDocument::removeChild( uint32 parentNode, size_t childIndex )
     {
         if ( isReadOnly() || parentNode >= _listNode.size() || childIndex >= _listNode[parentNode]._listChild.size() )
             return false;
-        recordEdit();
-        vector<uint32>& listChild = _listNode[parentNode]._listChild;
-        listChild.erase( listChild.begin() + static_cast<ptrdiff_t>( childIndex ) );
-        return true;
-    }
-
-    void ProjectSettingsJSONDocument::recordEdit( string_view coalesceKey )
-    {
-        (void)_state.record( _listNode, coalesceKey ); // 합쳤는지는 묻지 않는다 — 단계는 창 스택에 바로 오른다
+        return _state.getEditRecorder().edit( "Remove Item", [&]()
+        {
+            vector<uint32>& listChild = _listNode[parentNode]._listChild;
+            listChild.erase( listChild.begin() + static_cast<ptrdiff_t>( childIndex ) );
+            return true;
+        } );
     }
 
     uint32 ProjectSettingsJSONDocument::appendNode( const JSONValue& value, string_view key )

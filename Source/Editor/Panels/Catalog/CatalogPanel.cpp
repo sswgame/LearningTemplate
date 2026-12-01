@@ -90,7 +90,8 @@ namespace sw::editor
         , _listFileGroup{}
         , _indexJob{}
         , _inheritanceSource{}
-        , _session{ getDocumentCommandStack(), &_inheritanceSource } // 기반이 먼저 섰다. 문서의 편집이 이 패널의 문서 스택에 올라 Ctrl+Z · History 창이 닿는다
+        , _session{ getDocumentCommandStack(), &_inheritanceSource, SW_DELEGATE_LAMBDA( CatalogDocument::InteractionDelegate, []()
+    { return EditorWidgets::getEditInteraction(); } ) } // 기반이 먼저 섰다. 문서의 편집이 이 패널의 문서 스택에 올라 Ctrl+Z · History 창이 닿는다
         , _tableEditor{}
         , _bIndexLoaded{ SW_FALSE }
         , _bRawMode{ false }
@@ -249,6 +250,7 @@ namespace sw::editor
         }
 
         CatalogDocument& document = _session.editDocument();
+        document.flushEdit(); // 지난 프레임에 칸 · 글 상자를 떠났으면 친 편집이 되돌리기 한 단계로 오른다
         ImGui::Text( "%s", getLoadedAssetPath().c_str() );
         ImGui::SameLine();
         ImGui::TextDisabled( "[%s]%s", _session.getKindLabel().c_str(), document.isUnsaved() ? " *" : "" );
@@ -264,8 +266,6 @@ namespace sw::editor
             const int32 lineCount = MathUtil::max( static_cast<int32>( ImGui::GetContentRegionAvail().y / ImGui::GetTextLineHeightWithSpacing() ) - 1, 4 );
             if ( EditorWidgets::drawTextFieldMultiline( "##catalogRaw", raw, static_cast<uint32>( lineCount ) ) )
                 document.replaceText( raw );
-            if ( ImGui::IsItemDeactivated() )
-                document.endTextEdit(); // 다음 입력은 새 되돌리기 단계다
             return;
         }
 

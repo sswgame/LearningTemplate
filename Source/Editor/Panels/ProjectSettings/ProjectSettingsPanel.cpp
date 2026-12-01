@@ -428,7 +428,8 @@ namespace sw::editor
         uint32 dirtyCount{ 0 };
         for ( const unique_ptr<Page>& pPage : _listPage )
         {
-            pPage->_document.flushEdit(); // 지난 프레임에 놓은 그리드 편집 구간을 닫는다
+            pPage->_document.flushEdit();      // 지난 프레임에 놓은 그리드 편집 구간을 닫는다
+            pPage->_tableDocument.flushEdit(); // 표 글 칸도 같다 — 칸을 떠난 페이지가 그려지지 않아도 닫힌다
             dirtyCount += pPage->isUnsaved() ? 1u : 0u;
         }
         probe._dirtyPageCount   = dirtyCount;
