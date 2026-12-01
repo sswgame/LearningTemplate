@@ -305,8 +305,8 @@ SW_TEST_CASE( ArchiveTest, ArchiveBoundaryAndErrorHandling )
     sw::Archive emptyArch;
     emptyArch.setReadModeAndResetPosition( true );
 
-    int32      val{ 0 };
-    const bool bReadOk = emptyArch.readBytes( &val, sizeof( int32 ) );
+    int32      value{ 0 };
+    const bool bReadOk = emptyArch.readBytes( &value, sizeof( int32 ) );
     SW_EXPECT_FALSE( bReadOk );
 
     sw::Archive smallArch;
@@ -336,9 +336,9 @@ SW_TEST_CASE( ArchiveTest, ArchiveErrorTrackingAndSafetyHelpers )
     SW_EXPECT_EQUAL( writeArch.getSize(), readArch.getRemainingBytes() );
     SW_EXPECT_TRUE( readArch.hasBytesAvailable( sizeof( int32 ) ) );
 
-    int32 val{ 0 };
-    readArch >> val;
-    SW_EXPECT_EQUAL( 12345, val );
+    int32 value{ 0 };
+    readArch >> value;
+    SW_EXPECT_EQUAL( 12345, value );
     SW_EXPECT_TRUE( readArch.isOk() );
 
     // 남은 크기를 초과하는 데이터 읽기 시도 시 에러 플래그 설정 검증

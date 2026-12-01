@@ -112,7 +112,7 @@ namespace ImGui
     [[deprecated( SW_EDITOR_WIDGET_GUARD_MESSAGE )]] IMGUI_API void EndCombo(); // 짝은 `EditorWidgets::beginCombo` 가 돌려준 범위(`EditorMenuScope`)가 부른다
     [[deprecated( SW_EDITOR_WIDGET_GUARD_MESSAGE )]] IMGUI_API bool Combo( const utf8* label, int* current_item, const utf8* const items[], int items_count, int popup_max_height_in_items );
     [[deprecated( SW_EDITOR_WIDGET_GUARD_MESSAGE )]] IMGUI_API bool Combo( const utf8* label, int* current_item, const utf8* items_separated_by_zeros, int popup_max_height_in_items );
-    [[deprecated( SW_EDITOR_WIDGET_GUARD_MESSAGE )]] IMGUI_API bool Combo( const utf8* label, int* current_item, const utf8* ( *getter )( void* user_data, int idx ), void* user_data, int items_count, int popup_max_height_in_items );
+    [[deprecated( SW_EDITOR_WIDGET_GUARD_MESSAGE )]] IMGUI_API bool Combo( const utf8* label, int* current_item, const utf8* ( *getter )( void* user_data, int index ), void* user_data, int items_count, int popup_max_height_in_items );
     [[deprecated( SW_EDITOR_WIDGET_GUARD_MESSAGE )]] IMGUI_API bool DragFloat( const utf8* label, float* v, float v_speed, float v_min, float v_max, const utf8* format, ImGuiSliderFlags flags );
     [[deprecated( SW_EDITOR_WIDGET_GUARD_MESSAGE )]] IMGUI_API bool DragFloat2( const utf8* label, float v[2], float v_speed, float v_min, float v_max, const utf8* format, ImGuiSliderFlags flags );
     [[deprecated( SW_EDITOR_WIDGET_GUARD_MESSAGE )]] IMGUI_API bool DragFloat3( const utf8* label, float v[3], float v_speed, float v_min, float v_max, const utf8* format, ImGuiSliderFlags flags );
@@ -139,9 +139,9 @@ namespace ImGui
     [[deprecated( SW_EDITOR_WIDGET_GUARD_MESSAGE )]] IMGUI_API bool VSliderFloat( const utf8* label, const ImVec2& size, float* v, float v_min, float v_max, const utf8* format, ImGuiSliderFlags flags );
     [[deprecated( SW_EDITOR_WIDGET_GUARD_MESSAGE )]] IMGUI_API bool VSliderInt( const utf8* label, const ImVec2& size, int* v, int v_min, int v_max, const utf8* format, ImGuiSliderFlags flags );
     [[deprecated( SW_EDITOR_WIDGET_GUARD_MESSAGE )]] IMGUI_API bool VSliderScalar( const utf8* label, const ImVec2& size, ImGuiDataType data_type, void* p_data, const void* p_min, const void* p_max, const utf8* format, ImGuiSliderFlags flags );
-    [[deprecated( SW_EDITOR_WIDGET_GUARD_MESSAGE )]] IMGUI_API bool InputText( const utf8* label, utf8* buf, size_t buf_size, ImGuiInputTextFlags flags, ImGuiInputTextCallback callback, void* user_data );
-    [[deprecated( SW_EDITOR_WIDGET_GUARD_MESSAGE )]] IMGUI_API bool InputTextMultiline( const utf8* label, utf8* buf, size_t buf_size, const ImVec2& size, ImGuiInputTextFlags flags, ImGuiInputTextCallback callback, void* user_data );
-    [[deprecated( SW_EDITOR_WIDGET_GUARD_MESSAGE )]] IMGUI_API bool InputTextWithHint( const utf8* label, const utf8* hint, utf8* buf, size_t buf_size, ImGuiInputTextFlags flags, ImGuiInputTextCallback callback, void* user_data );
+    [[deprecated( SW_EDITOR_WIDGET_GUARD_MESSAGE )]] IMGUI_API bool InputText( const utf8* label, utf8* buffer, size_t buf_size, ImGuiInputTextFlags flags, ImGuiInputTextCallback callback, void* user_data );
+    [[deprecated( SW_EDITOR_WIDGET_GUARD_MESSAGE )]] IMGUI_API bool InputTextMultiline( const utf8* label, utf8* buffer, size_t buf_size, const ImVec2& size, ImGuiInputTextFlags flags, ImGuiInputTextCallback callback, void* user_data );
+    [[deprecated( SW_EDITOR_WIDGET_GUARD_MESSAGE )]] IMGUI_API bool InputTextWithHint( const utf8* label, const utf8* hint, utf8* buffer, size_t buf_size, ImGuiInputTextFlags flags, ImGuiInputTextCallback callback, void* user_data );
     [[deprecated( SW_EDITOR_WIDGET_GUARD_MESSAGE )]] IMGUI_API bool InputFloat( const utf8* label, float* v, float step, float step_fast, const utf8* format, ImGuiInputTextFlags flags );
     [[deprecated( SW_EDITOR_WIDGET_GUARD_MESSAGE )]] IMGUI_API bool InputFloat2( const utf8* label, float v[2], const utf8* format, ImGuiInputTextFlags flags );
     [[deprecated( SW_EDITOR_WIDGET_GUARD_MESSAGE )]] IMGUI_API bool InputFloat3( const utf8* label, float v[3], const utf8* format, ImGuiInputTextFlags flags );
@@ -160,11 +160,11 @@ namespace ImGui
     [[deprecated( SW_EDITOR_WIDGET_GUARD_MESSAGE )]] IMGUI_API bool BeginListBox( const utf8* label, const ImVec2& size );
     [[deprecated( SW_EDITOR_WIDGET_GUARD_MESSAGE )]] IMGUI_API void EndListBox(); // 짝은 `EditorWidgets::beginListBox` 의 범위(`EditorMenuScope`)가 부른다
     [[deprecated( SW_EDITOR_WIDGET_GUARD_MESSAGE )]] IMGUI_API bool ListBox( const utf8* label, int* current_item, const utf8* const items[], int items_count, int height_in_items );
-    [[deprecated( SW_EDITOR_WIDGET_GUARD_MESSAGE )]] IMGUI_API bool ListBox( const utf8* label, int* current_item, const utf8* ( *getter )( void* user_data, int idx ), void* user_data, int items_count, int height_in_items );
+    [[deprecated( SW_EDITOR_WIDGET_GUARD_MESSAGE )]] IMGUI_API bool ListBox( const utf8* label, int* current_item, const utf8* ( *getter )( void* user_data, int index ), void* user_data, int items_count, int height_in_items );
 
     // imgui_internal.h 의 이름표 받는 입력 겹 — 공개 위젯을 막아도 이 길로 같은 칸을 그릴 수 있다.
-    [[deprecated( SW_EDITOR_WIDGET_GUARD_MESSAGE )]] IMGUI_API bool InputTextEx( const utf8* label, const utf8* hint, utf8* buf, int buf_size, const ImVec2& size_arg, ImGuiInputTextFlags flags, ImGuiInputTextCallback callback, void* user_data );
-    [[deprecated( SW_EDITOR_WIDGET_GUARD_MESSAGE )]] IMGUI_API bool TempInputText( const ImRect& bb, ImGuiID id, const utf8* label, utf8* buf, size_t buf_size, ImGuiInputTextFlags flags, ImGuiInputTextCallback callback, void* user_data );
+    [[deprecated( SW_EDITOR_WIDGET_GUARD_MESSAGE )]] IMGUI_API bool InputTextEx( const utf8* label, const utf8* hint, utf8* buffer, int buf_size, const ImVec2& size_arg, ImGuiInputTextFlags flags, ImGuiInputTextCallback callback, void* user_data );
+    [[deprecated( SW_EDITOR_WIDGET_GUARD_MESSAGE )]] IMGUI_API bool TempInputText( const ImRect& bb, ImGuiID id, const utf8* label, utf8* buffer, size_t buf_size, ImGuiInputTextFlags flags, ImGuiInputTextCallback callback, void* user_data );
     [[deprecated( SW_EDITOR_WIDGET_GUARD_MESSAGE )]] IMGUI_API bool TempInputScalar( const ImRect& bb, ImGuiID id, const utf8* label, ImGuiDataType data_type, void* p_data, const utf8* format, const void* p_clamp_min, const void* p_clamp_max );
 
     // 표 열기 · 열 설정 — 열 수와 `TableSetupColumn` 줄 수가 갈리면 ImGui 가 단언으로 멈추고, 고정 폭에 DPI 배율을 곱하는 일이 부르는 쪽마다 갈렸다.
@@ -241,13 +241,13 @@ namespace ImGui
 
     // 스타일 색 · 값 — Pop 개수를 손으로 세면 넣은 수와 어긋나 단언으로 멈추거나 다른 위젯 색이 샜다. 개수를 범위가 드는 `EditorStyleScope` 만 연다.
     #define SW_EDITOR_STYLE_GUARD_MESSAGE "editor code does not push or pop ImGui style colors, vars, fonts, text wrap or item widths directly - use EditorStyleScope{ { ImGuiCol_X, color }, ... } / EditorStyleScope( EditorFontSetup::getMonoFont() ) / EditorStyleScope( EditorStyleTextWrap{ x } ) (split begin/end: EditorStyleScope::pushDetached / popDetached)"
-    [[deprecated( SW_EDITOR_STYLE_GUARD_MESSAGE )]] IMGUI_API void PushStyleColor( ImGuiCol idx, ImU32 col );
-    [[deprecated( SW_EDITOR_STYLE_GUARD_MESSAGE )]] IMGUI_API void PushStyleColor( ImGuiCol idx, const ImVec4& col );
+    [[deprecated( SW_EDITOR_STYLE_GUARD_MESSAGE )]] IMGUI_API void PushStyleColor( ImGuiCol index, ImU32 col );
+    [[deprecated( SW_EDITOR_STYLE_GUARD_MESSAGE )]] IMGUI_API void PushStyleColor( ImGuiCol index, const ImVec4& col );
     [[deprecated( SW_EDITOR_STYLE_GUARD_MESSAGE )]] IMGUI_API void PopStyleColor( int count );
-    [[deprecated( SW_EDITOR_STYLE_GUARD_MESSAGE )]] IMGUI_API void PushStyleVar( ImGuiStyleVar idx, float val );
-    [[deprecated( SW_EDITOR_STYLE_GUARD_MESSAGE )]] IMGUI_API void PushStyleVar( ImGuiStyleVar idx, const ImVec2& val );
-    [[deprecated( SW_EDITOR_STYLE_GUARD_MESSAGE )]] IMGUI_API void PushStyleVarX( ImGuiStyleVar idx, float val_x );
-    [[deprecated( SW_EDITOR_STYLE_GUARD_MESSAGE )]] IMGUI_API void PushStyleVarY( ImGuiStyleVar idx, float val_y );
+    [[deprecated( SW_EDITOR_STYLE_GUARD_MESSAGE )]] IMGUI_API void PushStyleVar( ImGuiStyleVar index, float value );
+    [[deprecated( SW_EDITOR_STYLE_GUARD_MESSAGE )]] IMGUI_API void PushStyleVar( ImGuiStyleVar index, const ImVec2& value );
+    [[deprecated( SW_EDITOR_STYLE_GUARD_MESSAGE )]] IMGUI_API void PushStyleVarX( ImGuiStyleVar index, float val_x );
+    [[deprecated( SW_EDITOR_STYLE_GUARD_MESSAGE )]] IMGUI_API void PushStyleVarY( ImGuiStyleVar index, float val_y );
     [[deprecated( SW_EDITOR_STYLE_GUARD_MESSAGE )]] IMGUI_API void PopStyleVar( int count );
 
     // 자식 창 — `BeginChild` 의 반환값과 상관없이 `EndChild` 를 불러야 한다. 짝을 범위 형식이 부르는 `EditorWidgets::beginChild` · `EditorChrome::beginSection`(`EditorChildScope`)만 연다.

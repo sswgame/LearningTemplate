@@ -58,7 +58,7 @@ namespace sw
 #endif
 
     private:
-        static LRESULT CALLBACK splashWndProc( HWND hWnd, UINT msg, WPARAM wParam, LPARAM lParam );
+        static LRESULT CALLBACK splashWndProc( HWND hWnd, UINT message, WPARAM wParam, LPARAM lParam );
         /** @brief 스플래시 스레드 본문입니다 — 창을 만들고 준비를 알린 뒤 `WM_QUIT` 까지 메시지를 처리한다. */
         void runMessageLoop( const wstring& title );
         /** @brief 스플래시 스레드가 그릴 상태 · 진행률을 적습니다(기동 스레드). */

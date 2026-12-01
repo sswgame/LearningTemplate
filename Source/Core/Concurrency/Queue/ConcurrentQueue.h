@@ -305,44 +305,44 @@ namespace sw
         template <typename TItem>
         SW_INLINE bool enqueueToRing( TItem&& item )
         {
-            uint32 pos{ 0 };
-            Cell*  pCell = reserveEnqueueCell( pos );
+            uint32 position{ 0 };
+            Cell*  pCell = reserveEnqueueCell( position );
             if ( pCell == nullptr )
                 return false;
             pCell->_data = std::forward<TItem>( item );
-            pCell->_sequence.store( pos + 1, std::memory_order_release );
+            pCell->_sequence.store( position + 1, std::memory_order_release );
             return true;
         }
 
         SW_INLINE bool dequeueFromRing( T& outItem )
         {
             Cell*  pCell{ nullptr };
-            uint32 pos = _dequeuePosition.load( std::memory_order_relaxed );
+            uint32 position = _dequeuePosition.load( std::memory_order_relaxed );
 
             for ( ;; )
             {
-                pCell            = &this->getCells()[pos & this->getMask()];
+                pCell            = &this->getCells()[position & this->getMask()];
                 uint32      seq  = pCell->_sequence.load( std::memory_order_acquire );
-                const int32 diff = static_cast<int32>( seq - ( pos + 1 ) );
+                const int32 diff = static_cast<int32>( seq - ( position + 1 ) );
 
                 if ( diff == 0 )
                 {
                     if constexpr ( kSingleProducerSingleConsumer )
                     {
-                        _dequeuePosition.store( pos + 1, std::memory_order_relaxed );
+                        _dequeuePosition.store( position + 1, std::memory_order_relaxed );
                         break;
                     }
-                    else if ( _dequeuePosition.compare_exchange_weak( pos, pos + 1, std::memory_order_relaxed ) )
+                    else if ( _dequeuePosition.compare_exchange_weak( position, position + 1, std::memory_order_relaxed ) )
                         break;
                 }
                 else if ( diff < 0 )
                     return false;
                 else
-                    pos = _dequeuePosition.load( std::memory_order_relaxed );
+                    position = _dequeuePosition.load( std::memory_order_relaxed );
             }
 
             outItem = std::move( pCell->_data );
-            pCell->_sequence.store( pos + this->getMask() + 1, std::memory_order_release );
+            pCell->_sequence.store( position + this->getMask() + 1, std::memory_order_release );
             return true;
         }
 
@@ -365,31 +365,31 @@ namespace sw
          */
         SW_INLINE Cell* reserveEnqueueCell( uint32& outPosition )
         {
-            uint32 pos = _enqueuePosition.load( std::memory_order_relaxed );
+            uint32 position = _enqueuePosition.load( std::memory_order_relaxed );
             for ( ;; )
             {
-                Cell*        pCell = &this->getCells()[pos & this->getMask()];
+                Cell*        pCell = &this->getCells()[position & this->getMask()];
                 const uint32 seq   = pCell->_sequence.load( std::memory_order_acquire );
-                const int32  diff  = static_cast<int32>( seq - pos );
+                const int32  diff  = static_cast<int32>( seq - position );
 
                 if ( diff == 0 )
                 {
                     if constexpr ( kSingleProducerSingleConsumer )
                     {
-                        _enqueuePosition.store( pos + 1, std::memory_order_relaxed );
-                        outPosition = pos;
+                        _enqueuePosition.store( position + 1, std::memory_order_relaxed );
+                        outPosition = position;
                         return pCell;
                     }
-                    else if ( _enqueuePosition.compare_exchange_weak( pos, pos + 1, std::memory_order_relaxed ) )
+                    else if ( _enqueuePosition.compare_exchange_weak( position, position + 1, std::memory_order_relaxed ) )
                     {
-                        outPosition = pos;
+                        outPosition = position;
                         return pCell;
                     }
                 }
                 else if ( diff < 0 )
                     return nullptr;
                 else
-                    pos = _enqueuePosition.load( std::memory_order_relaxed );
+                    position = _enqueuePosition.load( std::memory_order_relaxed );
             }
         }
 

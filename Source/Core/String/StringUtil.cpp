@@ -92,36 +92,36 @@ namespace sw
              */
             static bool isValidUTF8( const uint8* pData, const size_t length ) noexcept
             {
-                size_t pos{ 0 };
+                size_t position{ 0 };
 
                 // 8바이트 단위 SWAR 로 ASCII 인지 빠르게 검사한다(한 번에 8글자)
-                while ( pos + 8 <= length )
+                while ( position + 8 <= length )
                 {
                     uint64 chunk{ 0 };
-                    Memory::copy( &chunk, pData + pos, 8 );
+                    Memory::copy( &chunk, pData + position, 8 );
                     if ( ( chunk & 0x8080808080808080ULL ) == 0 )
                     {
-                        pos += 8;
+                        position += 8;
                         continue;
                     }
                     break;
                 }
 
-                while ( pos < length )
+                while ( position < length )
                 {
-                    const uint8 byte0 = pData[pos];
+                    const uint8 byte0 = pData[position];
                     // 1바이트 ASCII 문자(0x00 ~ 0x7F)
                     if ( ( byte0 & 0x80 ) == 0 )
                     {
-                        ++pos;
+                        ++position;
                         // 다시 8바이트 SWAR 빠른 검사를 시도한다
-                        while ( pos + 8 <= length )
+                        while ( position + 8 <= length )
                         {
                             uint64 chunk{ 0 };
-                            Memory::copy( &chunk, pData + pos, 8 );
+                            Memory::copy( &chunk, pData + position, 8 );
                             if ( ( chunk & 0x8080808080808080ULL ) == 0 )
                             {
-                                pos += 8;
+                                position += 8;
                                 continue;
                             }
                             break;
@@ -130,10 +130,10 @@ namespace sw
                     }
 
                     // 2 ~ 4바이트 멀티바이트 시퀀스는 디코더와 같은 한 해석(`decodeUTF8Sequence`)으로 검증한다 - 검증기와 디코더가 다르게 판정하지 않는다.
-                    const DecodedCodepoint decoded = decodeUTF8Sequence( reinterpret_cast<const utf8*>( pData ) + pos, length - pos );
+                    const DecodedCodepoint decoded = decodeUTF8Sequence( reinterpret_cast<const utf8*>( pData ) + position, length - position );
                     if ( decoded._bValid == false )
                         return false;
-                    pos += decoded._byteCount;
+                    position += decoded._byteCount;
                 }
                 return true;
             }
@@ -512,20 +512,20 @@ namespace sw
 
         // 잘못된 입력은 어서트가 아니라 대체 문자다. 이 입력은 파일 이름 · 사용자 글자처럼 밖에서 온다.
         bool   bHadInvalidSequence{ false };
-        size_t pos{ 0 };
-        while ( pos < length )
+        size_t position{ 0 };
+        while ( position < length )
         {
-            const uint8 byte0 = static_cast<uint8>( pInput[pos] );
+            const uint8 byte0 = static_cast<uint8>( pInput[position] );
             if ( byte0 <= 0x7F )
             {
                 result.push_back( static_cast<utf16>( byte0 ) );
-                ++pos;
+                ++position;
                 continue;
             }
 
-            const StringUtilInternal::DecodedCodepoint decoded = StringUtilInternal::decodeUTF8Sequence( pInput + pos, length - pos );
+            const StringUtilInternal::DecodedCodepoint decoded = StringUtilInternal::decodeUTF8Sequence( pInput + position, length - position );
             StringUtilInternal::appendWideChar( result, decoded._codepoint );
-            pos += decoded._byteCount;
+            position += decoded._byteCount;
             if ( decoded._bValid == false )
                 bHadInvalidSequence = true;
         }
@@ -553,25 +553,25 @@ namespace sw
         string       result{};
         result.reserve( length );
 
-        size_t pos{ 0 };
-        while ( pos < length )
+        size_t position{ 0 };
+        while ( position < length )
         {
-            uint32 codepoint = pInput[pos];
+            uint32 codepoint = pInput[position];
             if ( codepoint <= 0x7F )
             {
                 result.push_back( static_cast<utf8>( codepoint ) );
-                ++pos;
+                ++position;
                 continue;
             }
 
             if constexpr ( sizeof( utf16 ) == 2 )
             {
-                StringUtilInternal::appendUTF8( result, StringUtilInternal::decodeUTF16Unit( pInput, length, pos ) );
+                StringUtilInternal::appendUTF8( result, StringUtilInternal::decodeUTF16Unit( pInput, length, position ) );
                 continue;
             }
 
             StringUtilInternal::appendUTF8( result, codepoint );
-            ++pos;
+            ++position;
         }
 
         SW_LOW_LEVEL_ASSERT( isValidUTF8( result.c_str() ), "Not a UTF-8 string" );
@@ -1383,23 +1383,23 @@ namespace sw
     {
         string result;
         result.reserve( text.size() + 16 );
-        size_t pos = 0;
-        while ( pos < text.size() )
+        size_t position = 0;
+        while ( position < text.size() )
         {
-            const StringUtilInternal::DecodedCodepoint decoded = StringUtilInternal::decodeUTF8Sequence( text.data() + pos, text.size() - pos );
+            const StringUtilInternal::DecodedCodepoint decoded = StringUtilInternal::decodeUTF8Sequence( text.data() + position, text.size() - position );
             if ( decoded._bValid )
             {
-                result.append( text.data() + pos, decoded._byteCount );
-                pos += decoded._byteCount;
+                result.append( text.data() + position, decoded._byteCount );
+                position += decoded._byteCount;
                 continue;
             }
             // 잘못된 바이트 하나를 `\xNN` 으로. 디코더가 몇 바이트를 묶었든 첫 바이트만 적고 한 바이트 간다 — 뒤 바이트가 올바른 글자의 시작일 수 있다.
-            const uint8 byte = static_cast<uint8>( text[pos] );
+            const uint8 byte = static_cast<uint8>( text[position] );
             utf8        arrDigit[2]{};
             CharUtil::writeHexDigits( arrDigit, byte, 2, HexCase::Upper );
             result.append( "\\x" );
             result.append( arrDigit, 2 );
-            ++pos;
+            ++position;
         }
         return result;
     }

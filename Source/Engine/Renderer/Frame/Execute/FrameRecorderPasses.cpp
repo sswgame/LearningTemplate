@@ -896,11 +896,11 @@ namespace sw
             const bool bSeparateSource = sourceInput._role == EngineTextureRole::SourceColor && sourceInput._attachment != colorTarget;
             if ( bSeparateSource == false )
                 continue;
-            const RHITextureHandle src = findTransient( sourceInput._attachment );
-            const RHITextureHandle dst = findTransient( colorTarget );
-            if ( src != nullptr && dst != nullptr )
+            const RHITextureHandle src         = findTransient( sourceInput._attachment );
+            const RHITextureHandle destination = findTransient( colorTarget );
+            if ( src != nullptr && destination != nullptr )
             {
-                context._pCmd->blitTexture( src, dst );
+                context._pCmd->blitTexture( src, destination );
                 (void)markAttachmentCleared( colorTarget );
             }
             break;
@@ -937,11 +937,11 @@ namespace sw
         SW_ASSERT( pSourceInput != nullptr );
         if ( pSourceInput == nullptr )
             return;
-        const RHITextureHandle src = findTransient( pSourceInput->_attachment );
-        const RHITextureHandle dst = findTransient( copyTarget );
-        if ( src == nullptr || dst == nullptr )
+        const RHITextureHandle src         = findTransient( pSourceInput->_attachment );
+        const RHITextureHandle destination = findTransient( copyTarget );
+        if ( src == nullptr || destination == nullptr )
             return;
-        input._context._pCmd->blitTexture( src, dst );
+        input._context._pCmd->blitTexture( src, destination );
         (void)markAttachmentCleared( copyTarget );
     }
 
@@ -1162,11 +1162,11 @@ namespace sw
         if ( bReplaces == false )
         {
             // 출력을 원본으로 채운다 — 머티리얼은 그 위에 무게만큼 섞는다(무게 0.5 면 반만 바뀐다). 둘은 형식 · 크기가 같다(검증 3-6).
-            const RHITextureHandle src = findTransient( pSourceInput->_attachment );
-            const RHITextureHandle dst = findTransient( target );
-            if ( src == nullptr || dst == nullptr )
+            const RHITextureHandle src         = findTransient( pSourceInput->_attachment );
+            const RHITextureHandle destination = findTransient( target );
+            if ( src == nullptr || destination == nullptr )
                 return;
-            context._pCmd->blitTexture( src, dst );
+            context._pCmd->blitTexture( src, destination );
             (void)markAttachmentCleared( target );
         }
         registerDeclaredInputs( context, input._passDesc );

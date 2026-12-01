@@ -312,20 +312,20 @@ namespace sw
         // ------------------------------------------------------------------------------
         // 2) 조회 — const 가 아닌 접근은 참조가 밖으로 나가므로 쓰기 가드를 잡는다
         // ------------------------------------------------------------------------------
-        /** @brief pos 위치의 원소를 반환합니다(범위는 개발 구성에서만 확인). */
-        reference operator[]( size_type pos )
+        /** @brief position 위치의 원소를 반환합니다(범위는 개발 구성에서만 확인). */
+        reference operator[]( size_type position )
         {
             SW_SCOPED_RACE_WRITE();
-            SW_CHECK_INDEX( pos, _size );
-            return *slotAt( pos );
+            SW_CHECK_INDEX( position, _size );
+            return *slotAt( position );
         }
 
-        /** @brief pos 위치의 원소를 반환합니다(범위는 개발 구성에서만 확인). */
-        const_reference operator[]( size_type pos ) const
+        /** @brief position 위치의 원소를 반환합니다(범위는 개발 구성에서만 확인). */
+        const_reference operator[]( size_type position ) const
         {
             SW_SCOPED_RACE_READ();
-            SW_CHECK_INDEX( pos, _size );
-            return *slotAt( pos );
+            SW_CHECK_INDEX( position, _size );
+            return *slotAt( position );
         }
 
         reference       front() { return ( *this )[0]; }

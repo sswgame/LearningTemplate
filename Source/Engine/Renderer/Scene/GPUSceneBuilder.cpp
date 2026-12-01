@@ -1379,19 +1379,19 @@ namespace sw
                 const uint32 previousIndex = ( _pPreviousMap != nullptr ) ? _pPreviousMap[index] : kInvalidCandidateIndex;
                 if ( previousIndex >= _previousCount )
                     return kCollectIncluded | kCollectNeedsHashRecord;
-                const DrawCandidate& prev = _pPreviousCandidate[previousIndex];
+                const DrawCandidate& previous = _pPreviousCandidate[previousIndex];
                 // 해시는 (머티리얼, 인스턴스, 퍼뮤테이션 세대)의 함수다. 셋이 같으면 지난 값이 그대로 맞고,
                 // 그래야 키와 내용 비교도 의미가 있다(해시가 키에 들어 있다).
-                const bool bSameShader = _bPermutationSame && prev._material == candidate._material && prev._instance == candidate._instance &&
-                                         prev.usesAppearanceDither() == candidate.usesAppearanceDither();
+                const bool bSameShader = _bPermutationSame && previous._material == candidate._material && previous._instance == candidate._instance &&
+                                         previous.usesAppearanceDither() == candidate.usesAppearanceDither();
                 if ( bSameShader == false )
                     return kCollectIncluded | kCollectNeedsHashRecord;
-                candidate._permutationHash = prev._permutationHash;
+                candidate._permutationHash = previous._permutationHash;
                 uint8 flag                 = kCollectIncluded;
-                if ( candidate.hasSameBatchKey( prev ) )
+                if ( candidate.hasSameBatchKey( previous ) )
                 {
                     flag |= kCollectKeySame;
-                    if ( candidate == prev )
+                    if ( candidate == previous )
                         flag |= kCollectContentSame;
                 }
                 return flag;
@@ -2226,16 +2226,16 @@ namespace sw
 
             // 배치 구성이 같으므로 _meshBatchIndex 와 _materialIndex 는 그대로다. 바뀐 것은
             // 트랜스폼과 바운드, 회전 시드, 스프라이트 프레임과 색뿐이다. 판정과 복사는 청크 갱신과 같은 헬퍼다.
-            const GPUInstance& prev = listPublishedInstance[slot];
-            if ( prev._meshBatchIndex == GPUSceneSlotBuffer::kHoleBatchIndex )
+            const GPUInstance& previous = listPublishedInstance[slot];
+            if ( previous._meshBatchIndex == GPUSceneSlotBuffer::kHoleBatchIndex )
                 return false; // 배치에 실렸다는 표와 발행본이 어긋났다 — 다시 나눈다
             GPUInstance&       instance         = pendingJob[slot];
             const GPUInstance& raw              = _listScratchRaw[slot];
-            const bool         bChanged         = GPUSceneBuilderInternal::isPayloadChanged( prev, raw );
-            const uint32       previousSpinSeed = prev._spinSeed;
-            instance                            = prev;
+            const bool         bChanged         = GPUSceneBuilderInternal::isPayloadChanged( previous, raw );
+            const uint32       previousSpinSeed = previous._spinSeed;
+            instance                            = previous;
             GPUSceneBuilderInternal::copyPayload( raw, instance );
-            if ( instance._highlight != prev._highlight )
+            if ( instance._highlight != previous._highlight )
                 _bBatchHighlightStale = SW_TRUE;
             const bool bSpinSeedRemoved = previousSpinSeed != 0 && instance._spinSeed == 0 && _snapshot._spinInstanceCount > 0;
             if ( bSpinSeedRemoved )
@@ -2264,14 +2264,14 @@ namespace sw
         for ( uint32 slot = chunk._start; slot < chunk._end; ++slot )
         {
             // 칸 순이다. 구멍(실리지 않은 칸)은 그대로 두고, 꼬리를 다시 만드는 프레임의 투명 칸은 꼬리 재방출이 쓴다(배치 키가 같아 두 집합이 지난 발행과 같다).
-            const GPUInstance& prev     = pPrevious[slot];
+            const GPUInstance& previous = pPrevious[slot];
             GPUInstance&       instance = pInstance[slot];
-            if ( prev._meshBatchIndex == GPUSceneSlotBuffer::kHoleBatchIndex )
+            if ( previous._meshBatchIndex == GPUSceneSlotBuffer::kHoleBatchIndex )
             {
-                instance = prev;
+                instance = previous;
                 continue;
             }
-            if ( prev._meshBatchIndex >= skipBatchFrom )
+            if ( previous._meshBatchIndex >= skipBatchFrom )
                 continue;
             if ( slot >= rawCount )
             {
@@ -2282,12 +2282,12 @@ namespace sw
             // 배치 구성이 같으므로 _meshBatchIndex 와 _materialIndex 는 그대로다. 바뀐 것은
             // 트랜스폼과 바운드, 회전 시드, 스프라이트 프레임과 색뿐이다. 판정과 복사는 직렬 루프와 같은 헬퍼다.
             const GPUInstance& raw      = pRaw[slot];
-            const bool         bChanged = GPUSceneBuilderInternal::isPayloadChanged( prev, raw );
-            instance                    = prev;
+            const bool         bChanged = GPUSceneBuilderInternal::isPayloadChanged( previous, raw );
+            instance                    = previous;
             GPUSceneBuilderInternal::copyPayload( raw, instance );
             if ( instance._spinSeed != 0 )
                 ++chunk._spinCount;
-            if ( instance._highlight != prev._highlight )
+            if ( instance._highlight != previous._highlight )
                 chunk._bHighlightChanged = SW_TRUE;
 
             if ( bChanged == false || chunk._bTooManyRun != SW_FALSE )

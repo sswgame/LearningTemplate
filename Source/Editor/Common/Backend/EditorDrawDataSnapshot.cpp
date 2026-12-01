@@ -18,25 +18,25 @@ namespace sw::editor
     {
         struct EditorDrawDataSnapshotInternal
         {
-            /** @brief @p src 의 원소를 @p outDestination 에 옮겨 담습니다. 담을 공간이 있으면 버퍼를 다시 잡지 않는다(`ImVector::operator=` 는 먼저 해제한다). */
+            /** @brief @p source 의 원소를 @p outDestination 에 옮겨 담습니다. 담을 공간이 있으면 버퍼를 다시 잡지 않는다(`ImVector::operator=` 는 먼저 해제한다). */
             template <typename T>
-            static void copyVector( const ImVector<T>& src, ImVector<T>& outDestination )
+            static void copyVector( const ImVector<T>& source, ImVector<T>& outDestination )
             {
-                outDestination.resize( src.Size );
-                if ( src.Size > 0 )
-                    std::memcpy( outDestination.Data, src.Data, static_cast<size_t>( src.Size ) * sizeof( T ) );
+                outDestination.resize( source.Size );
+                if ( source.Size > 0 )
+                    std::memcpy( outDestination.Data, source.Data, static_cast<size_t>( source.Size ) * sizeof( T ) );
             }
 
             /**
-             * @brief @p src 의 그리기 목록을 복사해 @p outDrawData 뒤에 붙입니다. 목록 객체와 버퍼는 프레임마다 다시 쓴다(풀 `outListOwned`, 앞 `inoutUsedCount` 개는 이미 쓰였다).
+             * @brief @p source 의 그리기 목록을 복사해 @p outDrawData 뒤에 붙입니다. 목록 객체와 버퍼는 프레임마다 다시 쓴다(풀 `outListOwned`, 앞 `inoutUsedCount` 개는 이미 쓰였다).
              * @details `ImDrawList::CloneOutput` 으로 매 프레임 새로 만들면 목록 수 × 버퍼 넷을 프레임마다 잡고 놓아 에디터 할당의 대부분을 차지한다
              *          (프레임당 ~260 KB, 6 분에 20 GB). 버퍼 크기는 거의 그대로라 한 번 자란 뒤로는 할당이 없다.
              */
-            static void appendClonedLists( const ImDrawData& src, ImDrawData& outDrawData, vector<ImDrawList*>& outListOwned, size_t& inoutUsedCount )
+            static void appendClonedLists( const ImDrawData& source, ImDrawData& outDrawData, vector<ImDrawList*>& outListOwned, size_t& inoutUsedCount )
             {
-                for ( int32 listIndex = 0; listIndex < src.CmdLists.Size; ++listIndex )
+                for ( int32 listIndex = 0; listIndex < source.CmdLists.Size; ++listIndex )
                 {
-                    ImDrawList* pSourceList = src.CmdLists[listIndex];
+                    ImDrawList* pSourceList = source.CmdLists[listIndex];
                     if ( pSourceList == nullptr )
                         continue;
                     if ( inoutUsedCount == outListOwned.size() )

@@ -13,6 +13,8 @@
 - C 계열(C++ · HLSL) · 파이썬 소스의 문자열 리터럴 안은 건너뛰고 그 파일을 알린다 — 파일 매직("OggS") · JSON 키 · 내보내기 기호처럼 바깥이 정한 철자다(`--include-strings`).
 - 셰이더(.hlsl · .hlsli)의 주석 밖 코드에 옛 이름이 있으면 셰이더가 따로 가진 이름이라 파일 · 줄을 알리고 멈춘다. 셰이더 주석 속 이름과
   공유 선언(`shader_shared.hlsli` 를 include 해 C++ 와 함께 컴파일하는 헤더)은 바꾼다(`--include-shader-code`, 쌍 표는 `"shaders": true`).
+- 옛 이름이 바깥 헤더(ThirdParty/ · vcpkg 설치 include · Windows SDK)의 식별자와 같은 철자면 저장소 전체 개명은 그 헤더를 적고 거절한다. `paths` 범위와
+  `--reapply` 는 멤버 접근(`.x` · `->x`) 자리를 두고 바꾼다(쌍 표 `"externalName": true` 면 우리 이름으로 보고 다 바꾼다). 색인은 `build/rename-symbol/` 에 캐시한다.
 - 짧거나 흔한 이름(낱말 하나 · 6 글자 미만, 멤버는 4 글자 미만)은 거절한다 — 낱말 치환이 엉뚱한 식별자를 바꾼다(`--allow-common-name`).
 - 새 이름이 코드에 이미 있으면 겹친 파일을 알리고 멈춘다(`--force`, 쌍 표는 `"allowExisting": true`). `--reapply` 는 병합 뒤 다시 돌리기라 겹침을 보지 않는다.
 - 리플렉션 프로퍼티(`PROPERTY` 가 붙은 `_` 멤버)는 데이터의 직렬화 이름(`_bFooBar` → `fooBar`)도 함께 바꾸고, 그 이름을 다른 멤버도 쓰거나 흔한 낱말이면 멈춘다
@@ -67,6 +69,10 @@ ANGLE_INCLUDE = re.compile(r"#[ \t]*include[ \t]*<[^>\n]*>")   # <…> include �
 EXTERNAL_NAMESPACES = ("JPH", "std", "ImGui", "Microsoft", "WRL", "nlohmann", "wgpu")
 EXTERNAL_QUALIFIER = re.compile(r"(?<![\w:])(?:" + "|".join(EXTERNAL_NAMESPACES) + r")::(?:\w+::)*$")
 THIRD_PARTY_ROOT = "ThirdParty/"   # 감싸기 CMake 만 우리 것이다 — 그 밖의 파일은 남의 코드다
+#: 바깥 헤더 식별자 색인. 앞 개명(0b6c27f0b7)이 ImGui · Vulkan · WebGPU 필드(io.MousePos · srcImage · SrcAlpha 따위) 35 개를 우리 이름으로 알고 바꿨다.
+EXTERNAL_HEADER_SUFFIX = {".h", ".hpp", ".hh", ".hxx", ".inl"}
+EXTERNAL_INDEX_PATH = "build/rename-symbol/external-identifiers.json"
+MEMBER_ACCESS = re.compile(r"(?:\.|->)$")   # 띄어 쓰지 않는다(clang-format) — 띄우면 주석 속 문장 끝 `. ` 까지 멤버 접근으로 읽는다
 SHADER_SUFFIX = {".hlsl", ".hlsli"}
 SHADER_SHARED_HEADER = "shader_shared.hlsli"   # 이것을 include 하는 헤더는 셰이더와 C++ 가 같은 글을 컴파일한다
 SHADER_SHARED_INCLUDE = re.compile(r'^[ \t]*#[ \t]*include[ \t]*"(?:[^"\n]*/)?shader_shared\.hlsli"', re.M)
@@ -165,9 +171,62 @@ def is_inside(list_span: Sequence[tuple[int, int]], position: int) -> bool:
     return index >= 0 and list_span[index][0] <= position < list_span[index][1]
 
 
-def rename_in_text(path: Path, relative: str, text: str, old: str, new: str, include_strings: bool) -> tuple[str, int]:
+def list_external_include_roots(main_root: Path) -> list[tuple[Path, Path]]:
+    """
+    바깥 헤더 폴더와 알림에 적을 경로의 기준 폴더 쌍 — ThirdParty/ · vcpkg 설치 include · Windows SDK(um · shared · ucrt).
+    SDK 는 clang-cl 이 찾는 자리와 같은 레지스트리 · 개발자 셸 변수로 찾는다(컴파일 DB 에는 없다). ThirdParty/ 도 메인 작업 폴더 것을 본다 — 워크트리마다
+    경로가 달라 캐시 열쇠가 갈리면 갈래마다 색인을 다시 만든다(3 분).
+    """
+    from setup.toolchain_detect import find_windows_sdk_path
+
+    installed = main_root / "build" / "vcpkg_installed"
+    list_root = [(main_root / "ThirdParty", main_root)] + [(include, installed) for include in sorted(installed.glob("*/include"))]
+    sdk_dir, sdk_version = find_windows_sdk_path()
+    if sdk_dir:
+        sdk_include = Path(sdk_dir) / "Include" / sdk_version
+        list_root += [(sdk_include / part, sdk_include) for part in ("um", "shared", "ucrt")]
+    return [(include, base) for include, base in list_root if include.is_dir()]
+
+
+def build_external_index(list_root: Sequence[tuple[Path, Path]]) -> dict[str, str]:
+    """바깥 헤더의 주석 · 문자열 밖 식별자 → 처음 나온 헤더(기준 폴더에서 본 경로)."""
+    index: dict[str, str] = {}
+    for include, base in list_root:
+        for path in sorted(include.rglob("*")):
+            if path.suffix.lower() not in EXTERNAL_HEADER_SUFFIX or not path.is_file():
+                continue
+            text = C_LITERAL_OR_COMMENT.sub(" ", path.read_text(encoding="utf-8", errors="replace"))
+            header = path.relative_to(base).as_posix()
+            for word in set(IDENTIFIER.findall(text)):
+                index.setdefault(word, header)
+    return index
+
+
+def load_external_index(main_root: Path) -> dict[str, str]:
+    """
+    바깥 식별자 색인. 메인 작업 폴더의 build/ 에 캐시하고, 헤더 폴더 목록이나 폴더 시각이 바뀌면 다시 만든다.
+    shortcut: 폴더 시각은 바로 아래 항목이 바뀔 때만 움직인다 — vcpkg 가 깊은 폴더의 헤더만 바꾸면 캐시가 낡는다, 그때는 캐시 파일을 지운다.
+    """
+    list_root = list_external_include_roots(main_root)
+    key = [[include.as_posix(), include.stat().st_mtime_ns] for include, _ in list_root]
+    cache = main_root / EXTERNAL_INDEX_PATH
+    try:
+        saved = json.loads(cache.read_text(encoding="utf-8"))
+        if saved.get("key") == key:
+            return saved["index"]
+    except (OSError, ValueError, AttributeError):
+        pass
+    print(f"{TAG} 바깥 헤더 식별자 색인을 만든다: " + (", ".join(include.as_posix() for include, _ in list_root) or "바깥 헤더 폴더 없음"))
+    index = build_external_index(list_root)
+    cache.parent.mkdir(parents=True, exist_ok=True)
+    cache.write_text(json.dumps({"key": key, "index": index}), encoding="utf-8")
+    return index
+
+
+def rename_in_text(path: Path, relative: str, text: str, old: str, new: str, include_strings: bool, keep_member_access: bool = False) -> tuple[str, int]:
     """
     @p text 의 @p old 를 낱말 경계로 @p new 로 바꾼다. 표지 줄은 지키고, C 계열 · 파이썬은 문자열 안을 건너뛴다(@p include_strings 면 바꾼다).
+    @p keep_member_access 면(옛 이름이 바깥 헤더 철자) 멤버 접근 자리(`.x` · `->x`)는 바깥 형식의 필드라 둔다.
     반환은 (바꾼 글, 문자열 안이라 건너뛴 수). 금지 이름 표 · 이름 기준선 · 쌍 표는 `rewrite_rename_target` 이 따로 다룬다.
     """
     if old not in text:
@@ -181,6 +240,8 @@ def rename_in_text(path: Path, relative: str, text: str, old: str, new: str, inc
     def replace(match: re.Match[str]) -> str:
         nonlocal skipped
         if is_inside(list_marked, match.start()) or EXTERNAL_QUALIFIER.search(text, max(0, match.start() - 80), match.start()):
+            return match.group(0)
+        if keep_member_access and MEMBER_ACCESS.search(text, max(0, match.start() - 8), match.start()):
             return match.group(0)
         if is_inside(list_literal, match.start()):
             skipped += 1
@@ -218,9 +279,17 @@ def format_changed(root: Path, list_path: list[Path]) -> int:
     return run_clang_format_batch(list_cpp, cwd=root) if list_cpp else ExitCode.PASSED
 
 
-def validate_pairs(root: Path, list_pair: Sequence[dict], map_text: dict[Path, str], options: argparse.Namespace) -> tuple[int, dict[str, tuple[str, str]]]:
+def validate_pairs(root: Path, list_pair: Sequence[dict], map_text: dict[Path, str], options: argparse.Namespace,
+                   external: dict[str, str]) -> tuple[int, dict[str, tuple[str, str]]]:
     """쌍마다 안전 규칙을 본다. (문제 수, 옛 멤버 이름 → 함께 바꿀 직렬화 이름 쌍)."""
     problems = 0
+    for pair in list_pair:
+        # 저장소 전체 개명은 바깥 필드 · 함수를 부르는 자리까지 바꾼다. paths 범위(지역 이름)와 --reapply 는 멤버 접근 자리만 두고 바꾼다.
+        header = external.get(pair.get("old", ""))
+        if header is not None and not pair.get("paths") and pair.get("scope") is None and not options.reapply and pair.get("externalName") is not True:
+            print(f"{TAG} 거절 {pair['old']} → {pair.get('new')}: 바깥 헤더 {header} 에 같은 철자의 식별자가 있다 — 바깥 형식의 필드 · 함수를 쓰는 자리까지 바뀐다. "
+                  "paths 로 좁히면 멤버 접근(.x · ->x) 자리는 두고 바꾸고, 우리 이름뿐임을 확인했으면 쌍 표에 \"externalName\": true", file=sys.stderr)
+            problems += 1
     map_relative = {path.relative_to(root).as_posix(): text for path, text in map_text.items()}
     # 리플렉션 입력(헤더 · .cpp — 생성 단계와 같은 판정)만 본다. 헤더만 보면 .cpp 안 형식의 칸을 바꿀 때 데이터의 직렬화 이름이 남는다.
     properties = collect_reflected_properties({relative: text for relative, text in map_relative.items() if relative.startswith("Source/") and is_reflection_input(relative, text)})
@@ -301,14 +370,17 @@ def apply_plan(root: Path, list_move: Sequence[tuple[Path, Path]], map_write: di
     return ExitCode.PASSED
 
 
-def rename_all(root: Path, list_pair: Sequence[dict], options: argparse.Namespace) -> int:
-    """두 단계로 바꾼다. 계획(메모리에서 글을 바꾸고 옮길 자리 · 금지 이름 표 · 쓰기 권한을 모두 본다)이 하나라도 어긋나면 아무 파일도 건드리지 않는다."""
+def rename_all(root: Path, list_pair: Sequence[dict], options: argparse.Namespace, external: dict[str, str]) -> int:
+    """
+    두 단계로 바꾼다. 계획(메모리에서 글을 바꾸고 옮길 자리 · 금지 이름 표 · 쓰기 권한을 모두 본다)이 하나라도 어긋나면 아무 파일도 건드리지 않는다.
+    @p external 은 바깥 헤더 식별자 → 헤더(`load_external_index`)다.
+    """
     if (shape_problem := find_pair_shape_problem(list_pair)) is not None:
         print(f"{TAG} 거절: {shape_problem}", file=sys.stderr)
         return ExitCode.FAILURE
     list_file = list_tracked_text(root, RENAME_TEXT_SUFFIX)
     map_text = {path: read_text(path) for path in list_file}
-    problems, serialized_pairs = validate_pairs(root, list_pair, map_text, options)
+    problems, serialized_pairs = validate_pairs(root, list_pair, map_text, options, external)
     if problems:
         return ExitCode.FAILURE
 
@@ -323,11 +395,16 @@ def rename_all(root: Path, list_pair: Sequence[dict], options: argparse.Namespac
     for pair in list_pair:
         old, new = pair["old"], pair["new"]
         touched: list[Path] = []
+        header = external.get(old)
+        list_kept: list[str] = []
         for path in list_file:
             relative = path.relative_to(root).as_posix()
             if not is_in_scope(path, relative, pair):
                 continue
-            changed, skipped = rename_in_text(path, relative, map_text[path], old, new, options.include_strings)
+            keep_member_access = header is not None and pair.get("externalName") is not True and path.suffix.lower() in C_LIKE_SUFFIX
+            changed, skipped = rename_in_text(path, relative, map_text[path], old, new, options.include_strings, keep_member_access)
+            if keep_member_access and (kept := replace_word(changed, old, old)[1]):
+                list_kept.append(f"{relative}({kept})")
             if old in serialized_pairs:   # 직렬화 이름은 문자열 · 데이터 안에 산다 — 문자열 건너뛰기와 따로 건다
                 changed = rewrite_rename_target(relative, changed, lambda part, relative=relative: replace_serialized_name(part, *serialized_pairs[old], relative)[0])
             if skipped:
@@ -338,6 +415,8 @@ def rename_all(root: Path, list_pair: Sequence[dict], options: argparse.Namespac
         data = [path for path in touched if path.relative_to(root).as_posix().startswith("Content/")]
         print(f"{TAG} {old} → {new}: 파일 {len(touched)}" + (f" · 데이터 {len(data)}" if data else "")
               + (" · 직렬화 이름 {} → {}".format(*serialized_pairs[old]) if old in serialized_pairs else "") + (" (dry-run)" if options.dry_run else ""))
+        if list_kept:
+            print(f"    바깥 헤더 {header} 와 같은 철자라 멤버 접근 · 문자열 · 바깥 이름공간 자리는 두었다(우리 형식 필드면 손으로): " + ", ".join(list_kept[:10]))
         set_changed.update(touched)
         for path in find_files_named(list_file, root, old) if pair.get("scope") is None and not pair.get("paths") else []:
             target = path.with_name(path.name.replace(old, new, 1))
@@ -413,7 +492,7 @@ class RenameSymbolCommand(Command):
                 return ExitCode.PASSED
         if not list_pair:
             self.parser.error("Old=New 쌍이나 --pairs 표(저장소 밖)를 주거나, 금지 이름 표로 다시 돌릴 때는 --reapply 만 준다")
-        return rename_all(context.root, list_pair, args)
+        return rename_all(context.root, list_pair, args, load_external_index(context.main_root))
 
 
 def read_pair_table(path: Path, list_repository: Sequence[Path]) -> list[dict]:

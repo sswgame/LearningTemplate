@@ -55,9 +55,9 @@ namespace sw
         listArgumentString.insert( listArgumentString.end(), listExtraArgument.begin(), listExtraArgument.end() );
         vector<const utf8*> listArgumentPointer;
         listArgumentPointer.reserve( listArgumentString.size() );
-        for ( const string& arg : listArgumentString )
+        for ( const string& argument : listArgumentString )
         {
-            listArgumentPointer.push_back( arg.c_str() );
+            listArgumentPointer.push_back( argument.c_str() );
         }
 
         vector<CXUnsavedFile> listCxUnsaved;

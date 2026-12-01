@@ -96,7 +96,7 @@ namespace sw
         template <class InputIt, typename std::enable_if_t<kIsInputIterator<InputIt>, int32> = 0>
         void assign( InputIt first, InputIt last );
         template <class InputIt, typename std::enable_if_t<kIsInputIterator<InputIt>, int32> = 0>
-        iterator insert( const_iterator pos, InputIt first, InputIt last );
+        iterator insert( const_iterator position, InputIt first, InputIt last );
 
         // ------------------------------------------------------------------------------
         // 1) 생성 · 소멸
@@ -120,10 +120,10 @@ namespace sw
         // 2) 조회
         // ------------------------------------------------------------------------------
         allocator_type         get_allocator() const noexcept;
-        reference              at( size_type pos );
-        const_reference        at( size_type pos ) const;
-        reference              operator[]( size_type pos );
-        const_reference        operator[]( size_type pos ) const;
+        reference              at( size_type position );
+        const_reference        at( size_type position ) const;
+        reference              operator[]( size_type position );
+        const_reference        operator[]( size_type position ) const;
         reference              front();
         const_reference        front() const;
         reference              back();
@@ -153,13 +153,13 @@ namespace sw
         // 3) 변경
         // ------------------------------------------------------------------------------
         void     clear() noexcept;
-        iterator insert( const_iterator pos, const T& value );
-        iterator insert( const_iterator pos, T&& value );
-        iterator insert( const_iterator pos, size_type count, const T& value );
-        iterator insert( const_iterator pos, std::initializer_list<T> ilist );
+        iterator insert( const_iterator position, const T& value );
+        iterator insert( const_iterator position, T&& value );
+        iterator insert( const_iterator position, size_type count, const T& value );
+        iterator insert( const_iterator position, std::initializer_list<T> ilist );
         template <class... Args>
-        iterator emplace( const_iterator pos, Args&&... args );
-        iterator erase( const_iterator pos );
+        iterator emplace( const_iterator position, Args&&... args );
+        iterator erase( const_iterator position );
         iterator erase( const_iterator first, const_iterator last );
         void     push_back( const T& value );
         void     push_back( T&& value );
@@ -681,35 +681,35 @@ namespace sw
     }
 
     template <typename T, typename Allocator>
-    inline typename vector<T, Allocator>::reference vector<T, Allocator>::at( size_type pos )
+    inline typename vector<T, Allocator>::reference vector<T, Allocator>::at( size_type position )
     {
         SW_SCOPED_RACE_WRITE();
-        SW_CHECK_INDEX( pos, _size );
-        return _pData[pos];
+        SW_CHECK_INDEX( position, _size );
+        return _pData[position];
     }
 
     template <typename T, typename Allocator>
-    inline typename vector<T, Allocator>::const_reference vector<T, Allocator>::at( size_type pos ) const
+    inline typename vector<T, Allocator>::const_reference vector<T, Allocator>::at( size_type position ) const
     {
         SW_SCOPED_RACE_READ();
-        SW_CHECK_INDEX( pos, _size );
-        return _pData[pos];
+        SW_CHECK_INDEX( position, _size );
+        return _pData[position];
     }
 
     template <typename T, typename Allocator>
-    inline typename vector<T, Allocator>::reference vector<T, Allocator>::operator[]( size_type pos )
+    inline typename vector<T, Allocator>::reference vector<T, Allocator>::operator[]( size_type position )
     {
         SW_SCOPED_RACE_WRITE();
-        SW_CHECK_INDEX( pos, _size );
-        return _pData[pos];
+        SW_CHECK_INDEX( position, _size );
+        return _pData[position];
     }
 
     template <typename T, typename Allocator>
-    inline typename vector<T, Allocator>::const_reference vector<T, Allocator>::operator[]( size_type pos ) const
+    inline typename vector<T, Allocator>::const_reference vector<T, Allocator>::operator[]( size_type position ) const
     {
         SW_SCOPED_RACE_READ();
-        SW_CHECK_INDEX( pos, _size );
-        return _pData[pos];
+        SW_CHECK_INDEX( position, _size );
+        return _pData[position];
     }
 
     template <typename T, typename Allocator>
@@ -916,22 +916,22 @@ namespace sw
     }
 
     template <typename T, typename Allocator>
-    inline typename vector<T, Allocator>::iterator vector<T, Allocator>::insert( const_iterator pos, const T& value )
+    inline typename vector<T, Allocator>::iterator vector<T, Allocator>::insert( const_iterator position, const T& value )
     {
-        return insert( pos, 1, value );
+        return insert( position, 1, value );
     }
 
     template <typename T, typename Allocator>
-    inline typename vector<T, Allocator>::iterator vector<T, Allocator>::insert( const_iterator pos, T&& value )
+    inline typename vector<T, Allocator>::iterator vector<T, Allocator>::insert( const_iterator position, T&& value )
     {
         SW_SCOPED_RACE_WRITE();
-        const size_t offset = static_cast<size_t>( pos - _pData );
+        const size_t offset = static_cast<size_t>( position - _pData );
         SW_CHECK_INDEX_OR_END( offset, _size );
         // `SW_CHECK_INDEX*` 는 배포(Shipping)에서 통째로 사라진다. `erase` 가 같은 이유로 실제 가드를 따로 두고 있다.
         if ( offset > _size )
             return _pData + _size;
 
-        // `value` 가 이 벡터 안의 원소일 수 있다. 형제 함수들(`push_back` 두 개 · `emplace_back` · `insert( pos, count, value )`)처럼
+        // `value` 가 이 벡터 안의 원소일 수 있다. 형제 함수들(`push_back` 두 개 · `emplace_back` · `insert( position, count, value )`)처럼
         // 손대기 전에 값을 떠 둔다. 여기서는 재할당이 없어도 위험하다. 아래 밀기 루프가
         // `value` 가 가리키는 슬롯을 먼저 덮어쓰므로(`v.insert( v.begin(), std::move( v[2] ) )`) 엉뚱한 값이 들어간다.
         // 재할당까지 겹치면 옛 버퍼가 해제된 뒤라 이미 해제된 메모리를 읽는다.
@@ -963,10 +963,10 @@ namespace sw
     }
 
     template <typename T, typename Allocator>
-    inline typename vector<T, Allocator>::iterator vector<T, Allocator>::insert( const_iterator pos, size_type count, const T& value )
+    inline typename vector<T, Allocator>::iterator vector<T, Allocator>::insert( const_iterator position, size_type count, const T& value )
     {
         SW_SCOPED_RACE_WRITE();
-        const size_t offset = static_cast<size_t>( pos - _pData );
+        const size_t offset = static_cast<size_t>( position - _pData );
         SW_CHECK_INDEX_OR_END( offset, _size );
         // `erase` 와 같은 이유다. 배포에서는 위 검사가 없으므로 아래 `_size - offset` 이 언더플로한다.
         if ( offset > _size )
@@ -1031,10 +1031,10 @@ namespace sw
 
     template <typename T, typename Allocator>
     template <class InputIt, typename std::enable_if_t<kIsInputIterator<InputIt>, int32>>
-    inline typename vector<T, Allocator>::iterator vector<T, Allocator>::insert( const_iterator pos, InputIt first, InputIt last )
+    inline typename vector<T, Allocator>::iterator vector<T, Allocator>::insert( const_iterator position, InputIt first, InputIt last )
     {
         using Category      = typename std::iterator_traits<InputIt>::iterator_category;
-        const size_t offset = static_cast<size_t>( pos - _pData );
+        const size_t offset = static_cast<size_t>( position - _pData );
         SW_CHECK_INDEX_OR_END( offset, _size );
         if ( offset > _size )
             return _pData + _size;
@@ -1045,7 +1045,7 @@ namespace sw
             vector<T> listGathered;
             for ( ; first != last; ++first )
                 listGathered.emplace_back( *first );
-            return insert( pos, std::make_move_iterator( listGathered.begin() ), std::make_move_iterator( listGathered.end() ) );
+            return insert( position, std::make_move_iterator( listGathered.begin() ), std::make_move_iterator( listGathered.end() ) );
         }
         else
         {
@@ -1081,7 +1081,7 @@ namespace sw
             else
             {
                 const size_t tailCount = _size - offset;
-                // `insert( pos, count, value )` 와 같은 규칙: 뒤에서부터 옮기고, 살아 있는 슬롯은 대입 · 빈 슬롯은 생성한다.
+                // `insert( position, count, value )` 와 같은 규칙: 뒤에서부터 옮기고, 살아 있는 슬롯은 대입 · 빈 슬롯은 생성한다.
                 for ( size_t movedCount = 0; movedCount < tailCount; ++movedCount )
                 {
                     const size_t fromIndex = _size - 1 - movedCount;
@@ -1105,23 +1105,23 @@ namespace sw
     }
 
     template <typename T, typename Allocator>
-    inline typename vector<T, Allocator>::iterator vector<T, Allocator>::insert( const_iterator pos, std::initializer_list<T> ilist )
+    inline typename vector<T, Allocator>::iterator vector<T, Allocator>::insert( const_iterator position, std::initializer_list<T> ilist )
     {
-        return insert( pos, ilist.begin(), ilist.end() );
+        return insert( position, ilist.begin(), ilist.end() );
     }
 
     template <typename T, typename Allocator>
     template <class... Args>
-    inline typename vector<T, Allocator>::iterator vector<T, Allocator>::emplace( const_iterator pos, Args&&... args )
+    inline typename vector<T, Allocator>::iterator vector<T, Allocator>::emplace( const_iterator position, Args&&... args )
     {
-        return insert( pos, T( std::forward<Args>( args )... ) );
+        return insert( position, T( std::forward<Args>( args )... ) );
     }
 
     template <typename T, typename Allocator>
-    inline typename vector<T, Allocator>::iterator vector<T, Allocator>::erase( const_iterator pos )
+    inline typename vector<T, Allocator>::iterator vector<T, Allocator>::erase( const_iterator position )
     {
         SW_SCOPED_RACE_WRITE();
-        size_t offset = static_cast<size_t>( pos - _pData );
+        size_t offset = static_cast<size_t>( position - _pData );
         SW_CHECK_INDEX( offset, _size );
         // `SW_CHECK_INDEX*` 는 배포(Shipping)에서 통째로 사라진다. 그 뒤의 `_size - 1` 은 빈 벡터에서 언더플로하므로,
         // 배포본에서만 범위 밖을 훑게 된다.

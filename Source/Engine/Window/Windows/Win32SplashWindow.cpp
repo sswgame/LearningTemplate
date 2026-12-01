@@ -25,9 +25,9 @@ namespace sw
             /** @brief 0xRRGGBB 를 GDI COLORREF(0x00BBGGRR)로 바꿉니다. */
             static COLORREF toColorRef( const uint32 rgb ) { return RGB( ( rgb >> 16 ) & 0xFFu, ( rgb >> 8 ) & 0xFFu, rgb & 0xFFu ); }
 
-            static LRESULT CALLBACK splashWndProcInternal( HWND hWnd, UINT msg, WPARAM wParam, LPARAM lParam )
+            static LRESULT CALLBACK splashWndProcInternal( HWND hWnd, UINT message, WPARAM wParam, LPARAM lParam )
             {
-                switch ( msg )
+                switch ( message )
                 {
                     case WM_ERASEBKGND:
                     {
@@ -66,7 +66,7 @@ namespace sw
                     }
                 }
 
-                return DefWindowProcW( hWnd, msg, wParam, lParam );
+                return DefWindowProcW( hWnd, message, wParam, lParam );
             }
         };
     } // namespace
@@ -92,9 +92,9 @@ namespace sw
         Win32SplashWindow::dismiss();
     }
 
-    LRESULT CALLBACK Win32SplashWindow::splashWndProc( HWND hWnd, UINT msg, WPARAM wParam, LPARAM lParam )
+    LRESULT CALLBACK Win32SplashWindow::splashWndProc( HWND hWnd, UINT message, WPARAM wParam, LPARAM lParam )
     {
-        return Win32SplashWindowInternal::splashWndProcInternal( hWnd, msg, wParam, lParam );
+        return Win32SplashWindowInternal::splashWndProcInternal( hWnd, message, wParam, lParam );
     }
 
     bool Win32SplashWindow::initialize( const utf8* pTitle, const utf8* pInitialStatus, uint32 width, uint32 height )
@@ -164,11 +164,11 @@ namespace sw
             return;
 
         // 기동 스레드가 무엇을 하든 이 루프가 답한다 — 상태 띠는 기동 스레드의 `InvalidateRect` 가 낸 `WM_PAINT` 로 다시 그린다.
-        MSG msg;
-        while ( GetMessageW( &msg, nullptr, 0, 0 ) > 0 )
+        MSG message;
+        while ( GetMessageW( &message, nullptr, 0, 0 ) > 0 )
         {
-            TranslateMessage( &msg );
-            DispatchMessageW( &msg );
+            TranslateMessage( &message );
+            DispatchMessageW( &message );
         }
     }
 

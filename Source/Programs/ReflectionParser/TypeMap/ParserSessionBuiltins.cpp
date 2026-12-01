@@ -80,10 +80,10 @@ namespace sw
             /** @brief 매크로 호출 한 줄에서 인자 목록을 추출합니다. */
             [[nodiscard]] static bool parseMacroLine( const string_view line, const utf8* pMacroName, vector<string>& outListMacroArgument )
             {
-                const size_t pos = line.find( pMacroName );
-                if ( pos == string_view::npos )
+                const size_t position = line.find( pMacroName );
+                if ( position == string_view::npos )
                     return false;
-                const size_t open                = line.find( '(', pos );
+                const size_t open                = line.find( '(', position );
                 const size_t close               = line.rfind( ')' );
                 const bool   bInvalidMacroParens = open == string_view::npos || close == string_view::npos || close <= open;
                 if ( bInvalidMacroParens )

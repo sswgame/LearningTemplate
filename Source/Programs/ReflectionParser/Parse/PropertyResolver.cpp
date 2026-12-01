@@ -86,9 +86,9 @@ namespace sw
             /** @brief @p text 안의 @p from 을 모두 @p to 로 바꿉니다. */
             static void replaceAllText( string& text, const string& from, const string& to )
             {
-                for ( size_t pos = text.find( from ); pos != string::npos; pos = text.find( from, pos + to.size() ) )
+                for ( size_t position = text.find( from ); position != string::npos; position = text.find( from, position + to.size() ) )
                 {
-                    text.replace( pos, from.size(), to );
+                    text.replace( position, from.size(), to );
                 }
             }
 

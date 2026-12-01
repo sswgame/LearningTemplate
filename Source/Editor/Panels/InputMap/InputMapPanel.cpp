@@ -721,9 +721,9 @@ namespace sw::editor
         {
             const EditorChromeScope groupScope = EditorChrome::beginGroup();
             ImGui::Text( "%s", pLabel );
-            const ImVec2  pos    = ImGui::GetCursorScreenPos();
-            const float32 radius = 50.0f * EditorThemeUtil::getDPIScale();
-            const ImVec2  center = ImVec2( pos.x + radius, pos.y + radius );
+            const ImVec2  position = ImGui::GetCursorScreenPos();
+            const float32 radius   = 50.0f * EditorThemeUtil::getDPIScale();
+            const ImVec2  center   = ImVec2( position.x + radius, position.y + radius );
 
             ImDrawList* pDraw = ImGui::GetWindowDrawList();
             pDraw->AddCircleFilled( center, radius, EditorColorUtil::toImU32( InputMapPanelInternal::kStickBg ) );

@@ -268,9 +268,9 @@ namespace sw
             arrSource[slot]     = ( pSlots[slot].ptr != 0 ) ? pSlots[slot] : nullView;
             arrSourceSize[slot] = 1;
         }
-        const D3D12_CPU_DESCRIPTOR_HANDLE dst     = _pDevice->shaderVisibleCPUAt( base );
-        const UINT                        dstSize = count;
-        _pDevice->_device->CopyDescriptors( 1, &dst, &dstSize, count, arrSource, arrSourceSize, D3D12_DESCRIPTOR_HEAP_TYPE_CBV_SRV_UAV );
+        const D3D12_CPU_DESCRIPTOR_HANDLE destination = _pDevice->shaderVisibleCPUAt( base );
+        const UINT                        dstSize     = count;
+        _pDevice->_device->CopyDescriptors( 1, &destination, &dstSize, count, arrSource, arrSourceSize, D3D12_DESCRIPTOR_HEAP_TYPE_CBV_SRV_UAV );
         outTable = _pDevice->shaderVisibleGPUAt( base );
         return true;
     }
@@ -558,12 +558,12 @@ namespace sw
     {
         if ( _pCommandList == nullptr )
             return;
-        const RHITextureHandle src              = blit.getSource();
-        const RHITextureHandle dst              = blit.getDestination();
-        const bool             bSourceBack      = src == kRHIBackBufferTexture;
-        const bool             bDestinationBack = dst == kRHIBackBufferTexture;
-        ID3D12Resource* const  pSrc             = bSourceBack ? _pDevice->_swapChain.getCurrentBackBuffer() : _pDevice->resolveTexture( src );
-        ID3D12Resource* const  pDst             = bDestinationBack ? _pDevice->_swapChain.getCurrentBackBuffer() : _pDevice->resolveTexture( dst );
+        const RHITextureHandle source           = blit.getSource();
+        const RHITextureHandle destination      = blit.getDestination();
+        const bool             bSourceBack      = source == kRHIBackBufferTexture;
+        const bool             bDestinationBack = destination == kRHIBackBufferTexture;
+        ID3D12Resource* const  pSrc             = bSourceBack ? _pDevice->_swapChain.getCurrentBackBuffer() : _pDevice->resolveTexture( source );
+        ID3D12Resource* const  pDst             = bDestinationBack ? _pDevice->_swapChain.getCurrentBackBuffer() : _pDevice->resolveTexture( destination );
         if ( pSrc == nullptr || pDst == nullptr )
             return;
 
@@ -573,11 +573,11 @@ namespace sw
         if ( bSourceBack )
             _pDevice->_swapChain.transitionTo( commandListForRecord(), D3D12_RESOURCE_STATE_COPY_SOURCE );
         else
-            transitionTexture( src, D3D12_RESOURCE_STATE_COPY_SOURCE );
+            transitionTexture( source, D3D12_RESOURCE_STATE_COPY_SOURCE );
         if ( bDestinationBack )
             _pDevice->_swapChain.transitionTo( commandListForRecord(), D3D12_RESOURCE_STATE_COPY_DEST );
         else
-            transitionTexture( dst, D3D12_RESOURCE_STATE_COPY_DEST );
+            transitionTexture( destination, D3D12_RESOURCE_STATE_COPY_DEST );
 
         // 밉 0 · 면 0 만 옮긴다(형식 · 크기는 공용 입구가 맞췄다). CopyResource 는 밉 수까지 같아야 하고 나머지 밉도 옮겨 다른 백엔드와 결과가 갈린다.
         // https://learn.microsoft.com/en-us/windows/win32/api/d3d12/nf-d3d12-id3d12graphicscommandlist-copytextureregion
@@ -595,11 +595,11 @@ namespace sw
         if ( bSourceBack )
             _pDevice->_swapChain.transitionTo( commandListForRecord(), backStateBefore );
         else
-            transitionTexture( src, D3D12_RESOURCE_STATE_NON_PIXEL_SHADER_RESOURCE | D3D12_RESOURCE_STATE_PIXEL_SHADER_RESOURCE );
+            transitionTexture( source, D3D12_RESOURCE_STATE_NON_PIXEL_SHADER_RESOURCE | D3D12_RESOURCE_STATE_PIXEL_SHADER_RESOURCE );
         if ( bDestinationBack )
             _pDevice->_swapChain.transitionTo( commandListForRecord(), D3D12_RESOURCE_STATE_PRESENT );
         else
-            transitionTexture( dst, D3D12_RESOURCE_STATE_RENDER_TARGET );
+            transitionTexture( destination, D3D12_RESOURCE_STATE_RENDER_TARGET );
     }
 
     // 단일 전이도 묶음과 같은 길(원소 하나)을 지난다 — 상태 표 · 건너뛰기 규칙이 한 벌이다(버퍼의 `transitionBufferNative` 와 같다).

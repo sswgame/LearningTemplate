@@ -662,8 +662,8 @@ namespace sw
         context._passValues.setMatrix( passConstantNames().get( PassConstant::PreviousViewProj ), view._bHistoryReset == SW_TRUE ? viewProj : view._previousViewProj );
         view._previousViewProj = viewProj;
         const float3& eye      = view._cullInput._position;
-        const float3& prev     = view._bHistoryReset == SW_TRUE ? eye : view._previousViewPosition;
-        context._passValues.setFloat4( passConstantNames().get( PassConstant::PreviousViewPosition ), float4{ prev._x, prev._y, prev._z, 0.0f } );
+        const float3& previous = view._bHistoryReset == SW_TRUE ? eye : view._previousViewPosition;
+        context._passValues.setFloat4( passConstantNames().get( PassConstant::PreviousViewPosition ), float4{ previous._x, previous._y, previous._z, 0.0f } );
         context._passValues.setFloat4( passConstantNames().get( PassConstant::ViewPosition ), float4{ eye._x, eye._y, eye._z, 0.0f } );
         view._previousViewPosition = eye;
     }

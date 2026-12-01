@@ -233,12 +233,12 @@ function(sw_apply_runtime_copies TARGET_NAME)
 	set(names "")
 	set(commands "")
 
-	foreach(src IN LISTS files)
-		get_filename_component(name "${src}" NAME)
+	foreach(source IN LISTS files)
+		get_filename_component(name "${source}" NAME)
 		list(APPEND names "${name}")
 		list(APPEND commands
 			COMMAND ${CMAKE_COMMAND} -E copy_if_different
-			"${src}"
+			"${source}"
 			"$<TARGET_FILE_DIR:${TARGET_NAME}>/${name}"
 		)
 	endforeach()

@@ -103,9 +103,9 @@ namespace sw
             }
 
             // 주소는 값 자체다(프로퍼티 오프셋을 더한 뒤). 객체 주소는 `writeProperty` 가 받는다.
-            static void writeJSONValue( JSONValue dst, const ValueAddress value, const hashed_string& typeName, const ReflectValueBinding* pBinding, const SerializeContext& context )
+            static void writeJSONValue( JSONValue destination, const ValueAddress value, const hashed_string& typeName, const ReflectValueBinding* pBinding, const SerializeContext& context )
             {
-                if ( dst.isValid() == false )
+                if ( destination.isValid() == false )
                     return;
 
                 // 묶음(`pBinding`)이 있으면 처리기 · 열거형 · 구조체를 이름 조회 없이 고른다 — 바이너리와 같은 길(`ValueSerializer::findValueCodecs`).
@@ -120,7 +120,7 @@ namespace sw
                 {
                     StringBuilder<constant::buffer::kMax8192> text;
                     ValueSerializer::valueToText( text, value, typeName, pBinding, context );
-                    dst.setString( text.view() );
+                    destination.setString( text.view() );
                     return;
                 }
 
@@ -130,9 +130,9 @@ namespace sw
                     ValueSerializer::valueToText( text, value, typeName, pBinding, context );
                     bool bValue{ false };
                     if ( StringUtil::tryParseBool( text.view(), bValue ) )
-                        dst.setBool( bValue );
+                        destination.setBool( bValue );
                     else
-                        dst.setString( text.view() ); // 읽지 못한 글을 false 로 바꿔 쓰지 않는다 — 읽기가 거절하고 알린다
+                        destination.setString( text.view() ); // 읽지 못한 글을 false 로 바꿔 쓰지 않는다 — 읽기가 거절하고 알린다
                     return;
                 }
 
@@ -144,22 +144,22 @@ namespace sw
                     const bool   bParsedScalar = parsed.tryParse( text.view() ) && parsed.getRoot().isObject() == false && parsed.getRoot().isArray() == false;
                     if ( bParsedScalar )
                     {
-                        dst.assignFrom( parsed.getRoot() );
+                        destination.assignFrom( parsed.getRoot() );
                         return;
                     }
-                    dst.setString( text.view() );
+                    destination.setString( text.view() );
                     return;
                 }
 
                 if ( const TypeInfo* pStructInfo = codecs.findStructType( context ) )
                 {
-                    JSONSerializer::writeObject( dst, value.get(), *pStructInfo, context );
+                    JSONSerializer::writeObject( destination, value.get(), *pStructInfo, context );
                     return;
                 }
 
                 StringBuilder<constant::buffer::kMax8192> text;
                 ValueSerializer::valueToText( text, value, typeName, pBinding, context );
-                dst.setString( text.view() );
+                destination.setString( text.view() );
             }
 
             /** @brief 컨테이너를 자연스러운 JSON 으로 적습니다 — 시퀀스는 배열, 맵은 오브젝트, 소유 포인터 원소만 `{ "TypeName": {...} }` 로 감쌉니다. */
@@ -224,9 +224,9 @@ namespace sw
                     const TypeInfo* pRuntimeType = _context.getRuntimeTypeInfo( pObject );
                     if ( pRuntimeType == nullptr )
                         return; // 쓰지 않는 원소는 XML 처럼 자리도 남기지 않는다
-                    const JSONValue dst = _listSlot.back().pushBack();
-                    dst.setObject();
-                    const JSONValue body = dst.set( pRuntimeType->_name.c_str() );
+                    const JSONValue destination = _listSlot.back().pushBack();
+                    destination.setObject();
+                    const JSONValue body = destination.set( pRuntimeType->_name.c_str() );
                     JSONSerializer::writeObject( body, pObject, *pRuntimeType, _context );
                     body.set( kSchemaVersionKey ).setUint( 0 );
                 }
@@ -399,21 +399,21 @@ namespace sw
                 return bRead ? FieldReadResult::Read : FieldReadResult::FieldFailed;
             }
 
-            /** @brief @p src 를 @p typeName 값 하나로 읽습니다. 구조체이면 그 객체의 결과(금지된 필드면 ObjectRejected)를 그대로 돌려줍니다. */
-            [[nodiscard]] static FieldReadResult readJSONValue( const MutableValueAddress value, const hashed_string& typeName, const ReflectValueBinding* pBinding, const JSONValue& src,
+            /** @brief @p source 를 @p typeName 값 하나로 읽습니다. 구조체이면 그 객체의 결과(금지된 필드면 ObjectRejected)를 그대로 돌려줍니다. */
+            [[nodiscard]] static FieldReadResult readJSONValue( const MutableValueAddress value, const hashed_string& typeName, const ReflectValueBinding* pBinding, const JSONValue& source,
                                                                 const SerializeContext& context )
             {
                 void* const pValuePointer = value.get();
-                if ( pValuePointer == nullptr || src.isValid() == false )
+                if ( pValuePointer == nullptr || source.isValid() == false )
                     return FieldReadResult::FieldFailed;
 
                 const ValueSerializer::ValueCodecs  codecs      = ValueSerializer::findValueCodecs( typeName, pBinding, context );
                 const SerializeContext::TextReadFn* pTextReader = codecs.findTextReader( context );
                 if ( pTextReader != nullptr )
                 {
-                    if ( src.isString() )
-                        return makeFieldResult( ( *pTextReader )( pValuePointer, src.asString() ) );
-                    const expected<string> text = src.dump();
+                    if ( source.isString() )
+                        return makeFieldResult( ( *pTextReader )( pValuePointer, source.asString() ) );
+                    const expected<string> text = source.dump();
                     return makeFieldResult( text.has_value() && ( *pTextReader )( pValuePointer, *text ) );
                 }
 
@@ -422,10 +422,10 @@ namespace sw
                 {
                     // 모르는 이름 · 값이면 쓰지 않고 실패한다(XML 과 같다 — `EnumInfo::tryParseText`).
                     int64                 parsedValue{ 0 };
-                    const optional<int64> number = src.isNumber() ? src.read<int64>() : nullopt;
-                    const string          text   = src.isString() ? string( src.asString() ) : number.has_value() ? sw::to_string( *number )
-                                                                                                                  : src.describe(); // 아래 경고에만 쓰인다
-                    if ( ( src.isString() || number.has_value() ) && pEnumInfo->tryParseText( text, parsedValue ) )
+                    const optional<int64> number = source.isNumber() ? source.read<int64>() : nullopt;
+                    const string          text   = source.isString() ? string( source.asString() ) : number.has_value() ? sw::to_string( *number )
+                                                                                                                        : source.describe(); // 아래 경고에만 쓰인다
+                    if ( ( source.isString() || number.has_value() ) && pEnumInfo->tryParseText( text, parsedValue ) )
                     {
                         pEnumInfo->writeValueToMemory( pValuePointer, parsedValue );
                         return FieldReadResult::Read;
@@ -436,25 +436,25 @@ namespace sw
 
                 if ( const TypeInfo* pStructInfo = codecs.findStructType( context ) )
                 {
-                    if ( src.isObject() )
-                        return JSONSerializer::readObject( src, pValuePointer, *pStructInfo, nullptr, nullptr, context );
-                    const expected<string> text = src.dump();
+                    if ( source.isObject() )
+                        return JSONSerializer::readObject( source, pValuePointer, *pStructInfo, nullptr, nullptr, context );
+                    const expected<string> text = source.dump();
                     return makeFieldResult( text.has_value() && JSONSerializer::deserialize( pValuePointer, *pStructInfo, *text, {}, context ).isRead() );
                 }
 
-                if ( src.isString() )
-                    return makeFieldResult( parseTextValueCoerced( value, typeName, pBinding, src.asString(), context ) );
-                const expected<string> text = src.dump();
+                if ( source.isString() )
+                    return makeFieldResult( parseTextValueCoerced( value, typeName, pBinding, source.asString(), context ) );
+                const expected<string> text = source.dump();
                 return makeFieldResult( text.has_value() && parseTextValueCoerced( value, typeName, pBinding, *text, context ) );
             }
-            /** @brief 이 목적이 쓰는 칸을 모두 @p dst(객체)에 씁니다. 차례(기반부터)는 걷기 한 곳(`ReflectPropertyVisitor`)이 정한다 — XML · 바이너리 쓰기와 같은 차례다. */
-            static void writeProperties( JSONValue dst, const void* pInstance, const TypeInfo& typeInfo, const SerializeContext& context )
+            /** @brief 이 목적이 쓰는 칸을 모두 @p destination(객체)에 씁니다. 차례(기반부터)는 걷기 한 곳(`ReflectPropertyVisitor`)이 정한다 — XML · 바이너리 쓰기와 같은 차례다. */
+            static void writeProperties( JSONValue destination, const void* pInstance, const TypeInfo& typeInfo, const SerializeContext& context )
             {
                 const ReflectPropertyVisitor propertyVisitor{ ReflectVisitParams{} };
                 (void)propertyVisitor.visitProperties( typeInfo, pInstance, [&]( const ReflectVisitConstField& field )
                 {
                     if ( PropertySerializer::shouldSerializeProperty( typeInfo, field._property, context ) )
-                        writeProperty( dst, field._property, ObjectAddress{ pInstance }, context );
+                        writeProperty( destination, field._property, ObjectAddress{ pInstance }, context );
                     return ReflectVisitFlow::Continue;
                 } );
             }
@@ -675,20 +675,20 @@ namespace sw
         return doc.saveToFile( absPath, JSONSerializerInternal::toDumpIndent( params ) );
     }
 
-    void JSONSerializer::writeObject( JSONValue dst, const void* pInstance, const TypeInfo& typeInfo,
+    void JSONSerializer::writeObject( JSONValue destination, const void* pInstance, const TypeInfo& typeInfo,
                                       const SerializeContext& context )
     {
-        if ( dst.isValid() == false || pInstance == nullptr )
+        if ( destination.isValid() == false || pInstance == nullptr )
             return;
-        dst.setObject();
-        JSONSerializerInternal::writeProperties( dst, pInstance, typeInfo, context );
+        destination.setObject();
+        JSONSerializerInternal::writeProperties( destination, pInstance, typeInfo, context );
     }
 
-    FieldReadResult JSONSerializer::readObject( JSONValue src, void* pInstance, const TypeInfo& typeInfo,
+    FieldReadResult JSONSerializer::readObject( JSONValue source, void* pInstance, const TypeInfo& typeInfo,
                                                 vector<SchemaOrphanValue>* pOutListOrphan, uint32* pOutVersion,
                                                 const SerializeContext& context )
     {
-        if ( pInstance == nullptr || src.isObject() == false )
+        if ( pInstance == nullptr || source.isObject() == false )
             return FieldReadResult::FieldFailed;
 
         const PropertyListView listProp = typeInfo.getPropertiesWithBase();
@@ -698,9 +698,9 @@ namespace sw
         if ( pOutVersion != nullptr )
             *pOutVersion = 0;
 
-        for ( const string& keyRaw : src.getMemberNames() )
+        for ( const string& keyRaw : source.getMemberNames() )
         {
-            const JSONValue field = src.get( keyRaw );
+            const JSONValue field = source.get( keyRaw );
             if ( hashed_string::matchesWrittenName( keyRaw, kSchemaVersionKey ) )
             {
                 if ( pOutVersion == nullptr )

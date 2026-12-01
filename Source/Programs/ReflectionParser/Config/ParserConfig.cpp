@@ -97,12 +97,12 @@ namespace sw
                 }
             }
 
-            /** @brief JSON 객체에서 pKey의 문자열 값을 dst에 덮어씁니다 (키 없으면 그대로). */
-            static void assignIfPresent( string& dst, const nlohmann::json& obj, const utf8* pKey )
+            /** @brief JSON 객체에서 pKey의 문자열 값을 destination에 덮어씁니다 (키 없으면 그대로). */
+            static void assignIfPresent( string& destination, const nlohmann::json& obj, const utf8* pKey )
             {
                 const auto it = obj.find( pKey );
                 if ( it != obj.end() && it->is_string() )
-                    dst = it->get_ref<const std::string&>().c_str();
+                    destination = it->get_ref<const std::string&>().c_str();
             }
 
             /** @brief JSON 객체에서 pKey의 uint 값을 읽습니다 (키 없으면 defaultValue). */
@@ -353,8 +353,8 @@ namespace sw
                             SW_LOG_ERROR_ID( "ParserConfig.BadTargetOptionRow", "ERROR: %#: '%#.%#' must be an array of clang arguments", defaultsPath, jsonkey::kTargetOptionMap, targetOption );
                             return false;
                         }
-                        for ( const string& arg : collectStringArray( *rowIt ) )
-                            outListArgument.push_back( arg );
+                        for ( const string& argument : collectStringArray( *rowIt ) )
+                            outListArgument.push_back( argument );
                         continue;
                     }
                     if ( startsWithAnyPrefix( targetOption, *passIt ) )
@@ -384,11 +384,11 @@ namespace sw
             }
 
 #if defined( SW_PLATFORM_POSIX )
-            static bool isMsvcCompatArgument( const string& arg, const ParserConfig& config )
+            static bool isMsvcCompatArgument( const string& argument, const ParserConfig& config )
             {
-                if ( arg == config._flagFmsCompatibility || arg == config._flagFmsExtensions )
+                if ( argument == config._flagFmsCompatibility || argument == config._flagFmsExtensions )
                     return true;
-                return StringUtil::startsWith( arg, config._flagFmsCompatVersionPrefix );
+                return StringUtil::startsWith( argument, config._flagFmsCompatVersionPrefix );
             }
 
             static void eraseMsvcCompatArgs( vector<string>& inoutListArgument, const ParserConfig& config )
@@ -500,7 +500,7 @@ namespace sw
         BLOCK( "Target Macros" )
         {
             // 헤더는 CMake 가 정의하는 타깃 매크로만 읽고 `Core/Foundation/TargetMacroCheck.h` 가 그것을 실제 컴파일러와 대조한다.
-            // libclang 은 CMake 를 거치지 않으므로 대상 빌드의 매크로 · 트리플 · 시스템 헤더를 CMake 가 `--target-arg` 로 넘긴다(ReflectionCodeGen.cmake).
+            // libclang 은 CMake 를 거치지 않으므로 대상 빌드의 매크로 · 트리플 · 시스템 헤더를 CMake 가 `--target-argument` 로 넘긴다(ReflectionCodeGen.cmake).
             // 파서 자신의 매크로를 쓰지 않는다 — 교차 빌드(웹 · Android)는 호스트에서 지은 파서가 다른 대상을 읽는다. libclang 은 언제나 clang 이다.
             for ( const string& targetArgument : listTargetArgument )
                 _listBaseArgument.push_back( targetArgument );
@@ -543,9 +543,9 @@ namespace sw
         listArg.reserve( listArg.size() + listIncludePath.size() + _listForceInclude.size() * 2 );
         for ( const string& includePath : listIncludePath )
         {
-            StringBuilder<constant::buffer::kMax1024> arg;
-            arg.appendFormat( "%#%#", _flagIncludePrefix, includePath );
-            listArg.emplace_back( arg.view() );
+            StringBuilder<constant::buffer::kMax1024> argument;
+            argument.appendFormat( "%#%#", _flagIncludePrefix, includePath );
+            listArg.emplace_back( argument.view() );
         }
         for ( const string& forceInclude : _listForceInclude )
         {

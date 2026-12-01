@@ -46,15 +46,15 @@ SW_TEST_CASE( SerializationTextTest, MalformedOwnedPointerElementDropsOnlyThatEl
 
     const sw::expected<sw::string> saved = sw::ObjectStateSerializer::save( pObject, sw::SerializeFormat::JSON, sw::ObjectSaveParams{ sw::SerializePurpose::Authoring } );
     SW_REQUIRE_TRUE( saved.has_value() );
-    sw::string state = *saved;
-    size_t     pos   = state.find( "\"SceneComponent\"" );
-    SW_REQUIRE_TRUE( pos != sw::string::npos );
-    while ( pos > 0 && ( state[pos - 1] == ' ' || state[pos - 1] == '\n' || state[pos - 1] == '\r' || state[pos - 1] == '\t' ) )
+    sw::string state    = *saved;
+    size_t     position = state.find( "\"SceneComponent\"" );
+    SW_REQUIRE_TRUE( position != sw::string::npos );
+    while ( position > 0 && ( state[position - 1] == ' ' || state[position - 1] == '\n' || state[position - 1] == '\r' || state[position - 1] == '\t' ) )
     {
-        --pos;
+        --position;
     }
-    SW_REQUIRE_TRUE( pos > 0 && state[pos - 1] == '{' );
-    state.insert( pos - 1, "42," );
+    SW_REQUIRE_TRUE( position > 0 && state[position - 1] == '{' );
+    state.insert( position - 1, "42," );
 
     SW_EXPECT_LOG( "Serialization.MalformedOwnedPointerElement" );
     SW_EXPECT_LOG( "Schema.OrphansRejected" );

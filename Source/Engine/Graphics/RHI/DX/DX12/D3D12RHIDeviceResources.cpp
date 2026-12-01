@@ -491,16 +491,16 @@ namespace sw
 
             for ( uint32 mip = 0; mip < mipCount; ++mip )
             {
-                D3D12_TEXTURE_COPY_LOCATION dst{};
-                dst.pResource        = pTexture;
-                dst.Type             = D3D12_TEXTURE_COPY_TYPE_SUBRESOURCE_INDEX;
-                dst.SubresourceIndex = firstSubresource + upload.getMip( mip )._mip;
+                D3D12_TEXTURE_COPY_LOCATION destination{};
+                destination.pResource        = pTexture;
+                destination.Type             = D3D12_TEXTURE_COPY_TYPE_SUBRESOURCE_INDEX;
+                destination.SubresourceIndex = firstSubresource + upload.getMip( mip )._mip;
 
                 D3D12_TEXTURE_COPY_LOCATION src{};
                 src.pResource       = ring.getSpanBuffer( span )._resource.Get();
                 src.Type            = D3D12_TEXTURE_COPY_TYPE_PLACED_FOOTPRINT;
                 src.PlacedFootprint = arrFootprint[mip];
-                pList->CopyTextureRegion( &dst, 0, 0, 0, &src, nullptr );
+                pList->CopyTextureRegion( &destination, 0, 0, 0, &src, nullptr );
             }
 
             recordTextureStateDetour( pList, texture, pTexture, D3D12_RESOURCE_STATE_COPY_DEST, false );
@@ -554,10 +554,10 @@ namespace sw
             // 추적 상태에서 출발해 같은 상태로 돌아간다(전체 업로드와 같다).
             recordTextureStateDetour( pList, texture, pTexture, D3D12_RESOURCE_STATE_COPY_DEST, true );
 
-            D3D12_TEXTURE_COPY_LOCATION dst{};
-            dst.pResource        = pTexture;
-            dst.Type             = D3D12_TEXTURE_COPY_TYPE_SUBRESOURCE_INDEX;
-            dst.SubresourceIndex = desc._mip + desc._arraySlice * resourceDesc.MipLevels; // D3D12CalcSubresource 와 같은 순서
+            D3D12_TEXTURE_COPY_LOCATION destination{};
+            destination.pResource        = pTexture;
+            destination.Type             = D3D12_TEXTURE_COPY_TYPE_SUBRESOURCE_INDEX;
+            destination.SubresourceIndex = desc._mip + desc._arraySlice * resourceDesc.MipLevels; // D3D12CalcSubresource 와 같은 순서
 
             D3D12_TEXTURE_COPY_LOCATION src{};
             src.pResource                          = ring.getSpanBuffer( span )._resource.Get();
@@ -568,7 +568,7 @@ namespace sw
             src.PlacedFootprint.Footprint.Height   = desc._height;
             src.PlacedFootprint.Footprint.Depth    = 1;
             src.PlacedFootprint.Footprint.RowPitch = rowPitch;
-            pList->CopyTextureRegion( &dst, desc._x, desc._y, 0, &src, nullptr );
+            pList->CopyTextureRegion( &destination, desc._x, desc._y, 0, &src, nullptr );
 
             recordTextureStateDetour( pList, texture, pTexture, D3D12_RESOURCE_STATE_COPY_DEST, false );
         },
@@ -701,11 +701,11 @@ namespace sw
             src.pResource        = pTexture;
             src.Type             = D3D12_TEXTURE_COPY_TYPE_SUBRESOURCE_INDEX;
             src.SubresourceIndex = subresource;
-            D3D12_TEXTURE_COPY_LOCATION dst{};
-            dst.pResource       = ring.getSpanBuffer( span )._resource.Get();
-            dst.Type            = D3D12_TEXTURE_COPY_TYPE_PLACED_FOOTPRINT;
-            dst.PlacedFootprint = footprint;
-            pList->CopyTextureRegion( &dst, 0, 0, 0, &src, nullptr );
+            D3D12_TEXTURE_COPY_LOCATION destination{};
+            destination.pResource       = ring.getSpanBuffer( span )._resource.Get();
+            destination.Type            = D3D12_TEXTURE_COPY_TYPE_PLACED_FOOTPRINT;
+            destination.PlacedFootprint = footprint;
+            pList->CopyTextureRegion( &destination, 0, 0, 0, &src, nullptr );
 
             recordTextureStateDetour( pList, texture, pTexture, D3D12_RESOURCE_STATE_COPY_SOURCE, false );
         }, [this]( D3D12RHIDevice::D3D12TransferJob& job )

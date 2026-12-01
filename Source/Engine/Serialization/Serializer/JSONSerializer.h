@@ -61,15 +61,15 @@ namespace sw
                                               const SerializeContext&     context = SerializeContext::getDefault( SerializePurpose::Authoring ) );
         // 에셋 id 로 읽는 입구는 두지 않는다(`XMLSerializer` 와 같다). 데이터 에셋은 `ReflectedXMLFile` 한 길로 읽혀야 검사 · 실패 뒤 되돌리기를 건너뛰지 않는다.
 
-        /** @brief JSONValue 객체에 리플렉션 필드를 씁니다. dst 는 객체여야 합니다. */
-        static void writeObject( JSONValue dst, const void* pInstance, const TypeInfo& typeInfo,
+        /** @brief JSONValue 객체에 리플렉션 필드를 씁니다. destination 은 객체여야 합니다. */
+        static void writeObject( JSONValue destination, const void* pInstance, const TypeInfo& typeInfo,
                                  const SerializeContext& context = SerializeContext::getDefault( SerializePurpose::Authoring ) );
         /**
          * @brief JSONValue 객체에서 리플렉션 필드를 읽습니다.
          * @return 금지된 필드가 있거나 읽지 못한 필드를 되돌리지 못하면(안쪽 구조체 · 컨테이너 원소 포함) `ObjectRejected` 입니다.
          *         객체가 아니거나, 엄격 읽기(@p pOutListOrphan 없음)에서 읽지 못한 필드가 있거나, 선언된 범위 밖이면 `FieldFailed` 입니다(`FieldReadResult`).
          */
-        [[nodiscard]] static FieldReadResult readObject( JSONValue src, void* pInstance, const TypeInfo& typeInfo,
+        [[nodiscard]] static FieldReadResult readObject( JSONValue source, void* pInstance, const TypeInfo& typeInfo,
                                                          vector<SchemaOrphanValue>* pOutListOrphan = nullptr, uint32* pOutVersion = nullptr,
                                                          const SerializeContext& context = SerializeContext::getDefault( SerializePurpose::Authoring ) );
 

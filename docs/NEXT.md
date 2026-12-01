@@ -37,7 +37,7 @@
 - GameObjectRegistry 에서 컴포넌트 풀(ComponentPoolEntry 맵 · 목록)과 id 표(ObjectSlotTable · 넘침 맵 → SlotHandleTable)를 뗀다.
 - Actor 이름 35 곳을 뜻대로 바꾸고(전투 참가자 · 턴 참가자 · 감사 행위자는 Instigator, 테스트 표본) `Actor` 를 `_bannedTerms` 에 올린다.
 - 등록 짝 맞추기(조사 D6): `register*` 와 짝인 해제가 `remove*` 인 명사 16 개(Observer · Extension · Component · Entry · Obstacle · Override …)를 `unregister*` 로, `bind` 175 개 가운데 GPU 자원 · 입력 키 밖의 것(델리게이트 · 계정 · 캐릭터 소켓)을 `register` · `attach` · `link` 로 바꾼다.
-- 줄임말 남은 몫: 낱말 하나인 지역 이름(pos · src · dst · val · arg · obj …)과 표준 · 바깥 이름이 든 파일 약 330 곳이 낱말 표 `_scopedWords` 의 줄임말 경로에 있다 — 지역 이름을 풀며 그 경로를 줄인다.
+- 줄임말 남은 몫: `_scopedWords` 줄임말 경로 300 곳 — 우리 합성 이름(pSrc · srcSize · pDst · dstCapacity · _pPrev · _dstOffset · arg0 · val64 따위)은 rename-symbol 로 풀고, 같은 함수에 새 이름이 이미 있어 못 푼 지역 이름은 다른 이름으로, 바깥 헤더 철자(srcAccessMask · SrcAlpha · MSG)와 매크로는 둔다.
 - 개발 명령 결과 형식(`DevCommandResult`) 남은 몫: 시나리오 20 개 파일의 `DevCommand.Reply` 대조 약 50 곳(킬캠 `cheat.shooter.down` 포함)을 감시 값 · `<DevCommand expect="Failed">` 로 옮기고, 성공 답에 까닭을 싣는 남은 명령(`face.expression` 꼴의 빌더 답, `netplay.wait` 시한 초과, `asset.*` 사본 거절)을 찾아 실패로 낸다. 답 글 칸과 bool 을 함께 돌리는 기능 도우미(`readDiskPathArgument` · `BugReport::goTo` · `ProfilerTraceExport::*` · `ExecFunctionCommand::run`)도 결과 형식으로 바꿔 `makeResult` 를 지운다.
 
 ## 4. 리플레이

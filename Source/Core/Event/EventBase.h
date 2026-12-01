@@ -27,12 +27,12 @@ namespace sw
     /** @brief 컴파일 타임 FNV-1a 32비트 해시로 게임플레이 이벤트 ID 를 만듭니다. StringUtil 과 같은 상수 · 알고리즘입니다. */
     constexpr EventTypeID eventTypeIDFromString( const utf8* pStr ) noexcept
     {
-        size_t len{ 0 };
+        size_t length{ 0 };
         for ( const utf8* pCurrent = pStr; pCurrent != nullptr && *pCurrent != '\0'; ++pCurrent )
         {
-            ++len;
+            ++length;
         }
-        uint32 hash = Hash::compute<HashAlgorithm::FNV1a32>( pStr, len, TextCase::Exact );
+        uint32 hash = Hash::compute<HashAlgorithm::FNV1a32>( pStr, length, TextCase::Exact );
         // 엔진 예약 ID 구간(0..255)과 겹치지 않게 한다.
         if ( hash < 256u )
             hash += 256u;

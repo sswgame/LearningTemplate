@@ -29,12 +29,12 @@ namespace sw
 
     namespace
     {
-        void setVkClearColor( VkClearValue& dst, const float4& clear )
+        void setVkClearColor( VkClearValue& destination, const float4& clear )
         {
-            dst.color.float32[0] = clear._x;
-            dst.color.float32[1] = clear._y;
-            dst.color.float32[2] = clear._z;
-            dst.color.float32[3] = clear._w;
+            destination.color.float32[0] = clear._x;
+            destination.color.float32[1] = clear._y;
+            destination.color.float32[2] = clear._z;
+            destination.color.float32[3] = clear._w;
         }
     } // namespace
 

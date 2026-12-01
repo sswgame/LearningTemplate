@@ -70,10 +70,10 @@ namespace sw::editor
         const EditorSelectionSubsystem& getPreviewSelection() const { return *_pSelection; }
 
         /**
-         * @brief 미리보기 씬 오브젝트 @p obj 의 수정 전후 상태를 창의 스택에 남깁니다. 명령은 그 씬의 키를 기억하므로 활성 씬이 바뀌어도 이 씬에서 되돌린다.
+         * @brief 미리보기 씬 오브젝트 @p object 의 수정 전후 상태를 창의 스택에 남깁니다. 명령은 그 씬의 키를 기억하므로 활성 씬이 바뀌어도 이 씬에서 되돌린다.
          * @return 남겼으면 true 입니다(씬 매니저가 없으면 false).
          */
-        bool recordPreviewModify( GameObject& obj, const ObjectSnapshot& before, const ObjectSnapshot& after, string_view label );
+        bool recordPreviewModify( GameObject& object, const ObjectSnapshot& before, const ObjectSnapshot& after, string_view label );
 
         /** @brief 지금 연 문서가 @p assetPath(에셋 id)이고 읽기에 성공했으면 true 입니다. 읽지 못했으면 편집 사본은 앞 문서의 값이다. */
         bool hasDocument( string_view assetPath ) const { return getLoadedAssetPath() == assetPath && isDocumentLoaded() && isDocumentLoadFailed() == false; }

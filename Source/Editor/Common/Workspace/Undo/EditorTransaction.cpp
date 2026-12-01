@@ -153,13 +153,13 @@ namespace sw::editor
             }
 
             /**
-             * @brief @p obj 가 미리보기 씬에 살면 그 씬에 묶인 선택(창의 범위)입니다. 메인 씬 오브젝트면 nullptr 입니다.
+             * @brief @p object 가 미리보기 씬에 살면 그 씬에 묶인 선택(창의 범위)입니다. 메인 씬 오브젝트면 nullptr 입니다.
              * @details 기록이 갈 스택은 부른 쪽의 포커스가 아니라 오브젝트가 사는 씬이 정한다 — 명령이 창 선택의 오브젝트를 고쳐도 전역 스택 ·
              *          메인 씬 dirty 로 새지 않는다(창을 닫으면 그 기록도 함께 사라진다, 계획의 되돌리기 어려운 결정 4).
              */
-            static EditorSelectionSubsystem* findPreviewScopeOf( const GameObject& obj )
+            static EditorSelectionSubsystem* findPreviewScopeOf( const GameObject& object )
             {
-                const GameObjectManager* pManager = obj.getManager();
+                const GameObjectManager* pManager = object.getManager();
                 if ( pManager == nullptr )
                     return nullptr;
                 for ( EditorSelectionSubsystem* pSelection : editor::getPreviewSelections() )

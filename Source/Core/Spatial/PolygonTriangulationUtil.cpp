@@ -61,12 +61,12 @@ namespace sw
             static bool isLocallyInside( vector_reference<const float2> listPoint, const vector<uint32>& listPolygon, size_t index, const float2& target, float32 sign )
             {
                 const size_t  count    = listPolygon.size();
-                const float2& prev     = listPoint[listPolygon[( index + count - 1 ) % count]];
-                const float2& cur      = listPoint[listPolygon[index]];
+                const float2& previous = listPoint[listPolygon[( index + count - 1 ) % count]];
+                const float2& current  = listPoint[listPolygon[index]];
                 const float2& next     = listPoint[listPolygon[( index + 1 ) % count]];
-                const bool    bLeftIn  = cross2( prev, cur, target ) * sign >= 0.0f; // 안쪽은 들어오는 변의 왼쪽(sign 이 + 일 때)
-                const bool    bLeftOut = cross2( cur, next, target ) * sign >= 0.0f; // 나가는 변의 왼쪽
-                const bool    bConvex  = cross2( prev, cur, next ) * sign >= 0.0f;
+                const bool    bLeftIn  = cross2( previous, current, target ) * sign >= 0.0f; // 안쪽은 들어오는 변의 왼쪽(sign 이 + 일 때)
+                const bool    bLeftOut = cross2( current, next, target ) * sign >= 0.0f;     // 나가는 변의 왼쪽
+                const bool    bConvex  = cross2( previous, current, next ) * sign >= 0.0f;
                 return bConvex ? ( bLeftIn && bLeftOut ) : ( bLeftIn || bLeftOut );
             }
 
@@ -149,32 +149,32 @@ namespace sw
                     // 평면에 투영해 같은 위치가 된 서로 다른 점(셋이 만나는 꼭짓점 둘레의 아주 짧은 변)은 넓이 0 인 삼각형으로 빼서 이음을 지킨다.
                     for ( size_t index = 0; index < count; ++index )
                     {
-                        const uint32 cur  = listPolygon[index];
-                        const uint32 next = listPolygon[( index + 1 ) % count];
-                        if ( cur == next || isSamePoint( listPoint[cur], listPoint[next] ) )
+                        const uint32 current = listPolygon[index];
+                        const uint32 next    = listPolygon[( index + 1 ) % count];
+                        if ( current == next || isSamePoint( listPoint[current], listPoint[next] ) )
                         {
                             earAt = index;
-                            bEmit = cur != next;
+                            bEmit = current != next;
                             bClip = true;
                             break;
                         }
                     }
                     for ( size_t index = 0; bClip == false && index < count; ++index )
                     {
-                        const float2& prev = listPoint[listPolygon[( index + count - 1 ) % count]];
-                        const float2& cur  = listPoint[listPolygon[index]];
-                        const float2& next = listPoint[listPolygon[( index + 1 ) % count]];
-                        const float32 turn = cross2( prev, cur, next ) * sign;
+                        const float2& previous = listPoint[listPolygon[( index + count - 1 ) % count]];
+                        const float2& current  = listPoint[listPolygon[index]];
+                        const float2& next     = listPoint[listPolygon[( index + 1 ) % count]];
+                        const float32 turn     = cross2( previous, current, next ) * sign;
                         if ( turn <= 0.0f )
                             continue;
                         bool bContainsOther = false;
                         for ( size_t other = 0; other < count; ++other )
                         {
                             const float2& point                 = listPoint[listPolygon[other]];
-                            const bool    bSharesTriangleVertex = isSamePoint( point, prev ) || isSamePoint( point, cur ) || isSamePoint( point, next );
+                            const bool    bSharesTriangleVertex = isSamePoint( point, previous ) || isSamePoint( point, current ) || isSamePoint( point, next );
                             if ( bSharesTriangleVertex )
                                 continue;
-                            if ( isPointInTriangle( point, prev, cur, next, sign ) )
+                            if ( isPointInTriangle( point, previous, current, next, sign ) )
                             {
                                 bContainsOther = true;
                                 break;

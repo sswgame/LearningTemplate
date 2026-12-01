@@ -33,11 +33,13 @@ from lint.rules.naming_words import BANNED_NAMES_END_TEXT, find_banned_names_end
 from refactor.rename_files import BANNED_NAMES_PATH, dump_naming_table, rewrite_rename_target, rewrite_unmarked_lines  # noqa: E402
 from refactor.serialized_rename import collect_reflected_properties, make_serialized_name, plan_serialized_rename, replace_serialized_name  # noqa: E402
 from refactor import rename_symbol  # noqa: E402
+from setup import toolchain_detect  # noqa: E402
 
 
 def run_rename(root: Path, list_argument: list[str]) -> int:
-    """도구를 @p root 저장소에서 돌린다. 이름 기준선 낮추기 · clang-format 은 이 저장소의 린트라 건너뛴다."""
-    with mock.patch.object(command, "get_project_root", return_value=root), mock.patch.object(rename_symbol, "format_changed", return_value=0):
+    """도구를 @p root 저장소에서 돌린다. 이름 기준선 낮추기 · clang-format 은 이 저장소의 린트라 건너뛰고, 바깥 헤더는 임시 저장소의 ThirdParty/ 만 본다."""
+    with mock.patch.object(command, "get_project_root", return_value=root), mock.patch.object(rename_symbol, "format_changed", return_value=0), \
+            mock.patch.object(toolchain_detect, "find_windows_sdk_path", return_value=("", "")):
         return int(rename_symbol.RenameSymbolCommand.main(list_argument))
 
 
@@ -204,6 +206,24 @@ class RenameSymbolTest(unittest.TestCase):
                          "#include <Jolt/Physics/OldWidgetPanel.h>\nJPH::OldWidgetPanel a; JPH::Body::OldWidgetPanel b; sw::NewWidgetPanel c;\n")   # 바깥 이름공간 · <…> include 는 그대로
         self.assertEqual(self.read("ThirdParty/lib/src/OldWidgetPanel.cpp"), "int OldWidgetPanel;\n")   # 서드파티 소스는 남의 코드
 
+    def test_external_header_spelling_is_refused(self) -> None:
+        """실제 사례(0b6c27f0b7): ImGuiIO 필드 MousePos 를 우리 이름으로 알고 io.MousePos 까지 바꿨다."""
+        self.write("ThirdParty/imgui/include/imgui.h", "struct ImGuiIO { ImVec2 MousePos; }; // OtherCursorPos 는 주석이다\nint pos;\n")
+        self.write("Source/Editor/Input.cpp", "struct Cursor { float _mousePos; };\nvoid f( ImGuiIO& io, Cursor& c ) { c._mousePos = io.MousePos.x; float MousePos = 0; }\n")
+        self.write("Source/Editor/Local.cpp", "void g( ImGuiIO* io ) { int pos = io->pos + 1; return pos; }\n")
+        run_git_or_raise(["add", "-A"], cwd=self.root)
+        self.assertNotEqual(run_rename(self.root, ["MousePos=MousePosition"]), 0)
+        self.assertIn("io.MousePos", self.read("Source/Editor/Input.cpp"))
+        # 주석 속 낱말은 바깥 이름이 아니고, 우리 형식 멤버는 바꾼다
+        self.assertEqual(run_rename(self.root, ["OtherCursorPos=OtherCursorPosition", "_mousePos=_mousePosition"]), 0)
+        self.assertIn("c._mousePosition = io.MousePos.x", self.read("Source/Editor/Input.cpp"))
+        # paths 범위의 지역 이름은 바꾸되 바깥 형식의 멤버 접근 자리는 둔다
+        pairs = self.write_pairs([{"old": "pos", "new": "position", "why": "t", "paths": ["Source/Editor/Local.cpp"]}])
+        self.assertEqual(run_rename(self.root, ["--pairs", pairs]), 0)
+        self.assertEqual(self.read("Source/Editor/Local.cpp"), "void g( ImGuiIO* io ) { int position = io->pos + 1; return position; }\n")
+        self.assertIn('"MousePos": "ThirdParty/imgui/include/imgui.h"',
+                      (self.root / rename_symbol.EXTERNAL_INDEX_PATH).read_text(encoding="utf-8"), "색인은 캐시에 남는다")
+
     def test_old_name_is_banned_with_reason(self) -> None:
         self.assertEqual(run_rename(self.root, ["--pairs", self.write_pairs([{"old": "OldWidgetPanel", "new": "NewWidgetPanel", "why": "패널 이름"}])]), 0)
         banned = json.loads(self.read(BANNED_NAMES_PATH))["_bannedNames"]
@@ -235,16 +255,16 @@ class RenameSymbolTest(unittest.TestCase):
     def test_occupied_move_target_changes_nothing(self) -> None:
         self.write("Source/Engine/NewWidgetPanel.h", "struct Unrelated {};\n")   # 옮길 자리에 다른 파일이 있다(새 이름은 코드에 없다)
         run_git_or_raise(["add", "-A"], cwd=self.root)
-        before = {path: path.read_bytes() for path in self.root.rglob("*") if path.is_file() and ".git" not in path.parts}
+        before = {path: path.read_bytes() for path in self.root.rglob("*") if path.is_file() and path.relative_to(self.root).parts[0] not in (".git", "build")}
         self.assertNotEqual(run_rename(self.root, ["OldWidgetPanel=NewWidgetPanel"]), 0)
-        after = {path: path.read_bytes() for path in self.root.rglob("*") if path.is_file() and ".git" not in path.parts}
+        after = {path: path.read_bytes() for path in self.root.rglob("*") if path.is_file() and path.relative_to(self.root).parts[0] not in (".git", "build")}
         self.assertEqual(before, after, "계획에서 멈추면 내용 · 금지 이름 표 · 파일 위치 모두 그대로다")
 
     def test_failed_apply_rolls_back(self) -> None:
-        before = {path: path.read_bytes() for path in self.root.rglob("*") if path.is_file() and ".git" not in path.parts}
+        before = {path: path.read_bytes() for path in self.root.rglob("*") if path.is_file() and path.relative_to(self.root).parts[0] not in (".git", "build")}
         with mock.patch.object(rename_symbol, "write_naming_table", side_effect=ValueError("깨진 표")):
             self.assertNotEqual(run_rename(self.root, ["OldWidgetPanel=NewWidgetPanel"]), 0)
-        after = {path: path.read_bytes() for path in self.root.rglob("*") if path.is_file() and ".git" not in path.parts}
+        after = {path: path.read_bytes() for path in self.root.rglob("*") if path.is_file() and path.relative_to(self.root).parts[0] not in (".git", "build")}
         self.assertEqual(before, after, "적용 중 실패하면 옮긴 파일 · 바꾼 글을 되돌린다")
 
     def test_paths_scope_renames_only_under_the_prefix(self) -> None:
@@ -288,13 +308,13 @@ class RenameSymbolTest(unittest.TestCase):
         self.write("Content/shaders/note.hlsl", "// readOldWidget 을 C++ 가 부른다\nfloat4 main() : SV_Target { return 0; }\n")
         self.write("Content/shaders/shared.hlsli", '#include "shader_shared.hlsli"\nSW_SHADER_SHARED_DEFINITION void readOldWidget();\n')
         run_git_or_raise(["add", "-A"], cwd=self.root)
-        before = {path: path.read_bytes() for path in self.root.rglob("*") if path.is_file() and ".git" not in path.parts}
+        before = {path: path.read_bytes() for path in self.root.rglob("*") if path.is_file() and path.relative_to(self.root).parts[0] not in (".git", "build")}
         with mock.patch("sys.stderr", new_callable=io.StringIO) as stderr:
             self.assertNotEqual(run_rename(self.root, ["readOldWidget=readNewWidget"]), 0)
         self.assertIn("Content/shaders/probe.hlsli:2", stderr.getvalue())
         self.assertNotIn("note.hlsl", stderr.getvalue(), "셰이더 주석은 멈추지 않는다")
         self.assertNotIn("shared.hlsli", stderr.getvalue(), "공유 선언은 C++ 와 같은 이름이다")
-        after = {path: path.read_bytes() for path in self.root.rglob("*") if path.is_file() and ".git" not in path.parts}
+        after = {path: path.read_bytes() for path in self.root.rglob("*") if path.is_file() and path.relative_to(self.root).parts[0] not in (".git", "build")}
         self.assertEqual(before, after, "멈추면 아무 파일도 바꾸지 않는다")
         # 셰이더 코드를 치우면 주석 · 공유 선언은 C++ 와 함께 바뀐다
         self.write("Content/shaders/probe.hlsli", "// C++ readOldWidget 과 짝\nfloat4 readElement( uint index );\n")

@@ -133,9 +133,9 @@ namespace sw
     void TileMap::rebuildWarpIndex()
     {
         _mapWarpIndex.clear();
-        for ( size_t idx = 0; idx < _data._listWarp.size(); ++idx )
+        for ( size_t index = 0; index < _data._listWarp.size(); ++index )
         {
-            _mapWarpIndex[getWarpKey( _data._listWarp[idx]._tileX, _data._listWarp[idx]._tileY )] = idx;
+            _mapWarpIndex[getWarpKey( _data._listWarp[index]._tileX, _data._listWarp[index]._tileY )] = index;
         }
     }
 

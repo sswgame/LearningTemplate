@@ -660,10 +660,10 @@ namespace sw
 
     string_view AnnotationLookup::annotationArgumentText( string_view spelling, string_view prefix )
     {
-        const size_t pos = spelling.find( prefix );
-        if ( pos == string_view::npos )
+        const size_t position = spelling.find( prefix );
+        if ( position == string_view::npos )
             return {};
-        return spelling.substr( pos + prefix.size() );
+        return spelling.substr( position + prefix.size() );
     }
 
     vector<string> AnnotationLookup::splitAnnotationArgs( string_view args )
