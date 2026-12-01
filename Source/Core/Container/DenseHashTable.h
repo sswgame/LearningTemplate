@@ -3,7 +3,8 @@
  * @brief 밀집 배열 해시 컨테이너(`unordered_map` · `unordered_set`)의 자체 구현 몸통입니다(기본 구성). 밀집 노드 배열 · 찾기 · 삽입 · 지우기를 두고, 태그 → 번호 색인은 같은 파일의 `internal::DenseHashIndex` 가 든다.
  * @details 두 컨테이너는 노드가 값을 드는 모양만 다르다(키 · 값 쌍 / 키). 노드 형식이 `getKey()` 로 키를 내주고 나머지를 여기 한 벌로 둔다
  *          (MSVC `_Hash` · Abseil `raw_hash_set` 이 map · set 을 한 표 위에 두는 것과 같다).
- *          std 구성(`SW_ENABLE_STL_CONTAINER`)에서는 `sw::unordered_map` · `sw::unordered_set` 이 std 형식의 별칭이라 이 헤더를 읽지 않는다(unordered_map.h).
+ *          std 구성(`SW_ENABLE_STL_CONTAINER`)에서는 `sw::unordered_map` · `sw::unordered_set` 이 std 형식의 별칭이라 그쪽은 이 헤더를 읽지 않는다(unordered_map.h).
+ *          std 짝이 없는 `LRUCache` 는 두 구성 모두 이 표 위에 선다. 그래서 이 헤더는 std 구성에서도 컴파일된다(`vector` 가 std::vector 여도 된다).
  *
  * [구조와 메모리 배치]
  * 1. 밀집 저장소: 모든 노드가 연속된 `vector<Node>` 에 들어 있어, 순회할 때 L1/L2 캐시 적중률이 높습니다.
@@ -28,9 +29,6 @@
 #include "Core/Hash/RandomMix.h"
 #include "Core/Math/MathUtil.h"
 
-#if defined( SW_ENABLE_STL_CONTAINER )
-    #error "DenseHashTable is the native hash table: include Core/Container/unordered_map.h or unordered_set.h (std aliases under SW_ENABLE_STL_CONTAINER)"
-#endif
 namespace sw::internal
 {
     /** @brief 해시 태그로 밀집 배열 번호를 찾는 색인입니다. 노드 배열은 표가 들고 호출마다 넘깁니다(체인이 노드 안에 있다). */

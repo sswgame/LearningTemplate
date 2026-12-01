@@ -21,6 +21,20 @@ namespace
         }
         return listKey;
     }
+
+    /** @brief 해시할 때마다 바깥 횟수를 올리는 키입니다. */
+    struct HashCountingKey
+    {
+        int32   _value{ 0 };
+        uint32* _pHashCount{ nullptr };
+
+        size_t computeHash() const noexcept
+        {
+            ++*_pHashCount;
+            return static_cast<size_t>( _value );
+        }
+        bool operator==( const HashCountingKey& other ) const noexcept { return _value == other._value; }
+    };
 } // namespace
 
 /**
@@ -105,6 +119,39 @@ SW_TEST_CASE( LRUMapTest, EraseWhileWalkingVisitsEachEntryOnce )
     SW_EXPECT_EQUAL( size_t( 4 ), map.size() );
     SW_EXPECT_NULL( map.find( 4 ) );
     SW_EXPECT_NOT_NULL( map.find( 7 ) );
+}
+
+/**
+ * @brief [LRUMapTest] 넣기 · 다시 넣기 · 찾기 · touch · 지우기가 키를 한 번만 해시한다. 지운 자리로 옮겨 온 엔트리는 태그로 다시 걸어 해시하지 않는다
+ * @details 변이: 키 → 번호 맵을 따로 들면 지우기가 지운 키와 옮겨 온 키를 한 번씩 더 해시해 지우기 단언이 진다.
+ */
+SW_TEST_CASE( LRUMapTest, EachOperationHashesTheKeyOnce )
+{
+    uint32                           hashCount = 0;
+    LRUCache<HashCountingKey, int32> map;
+    static constexpr int32           kKeyCount = 40; // 최소 버킷 수(16)를 넘겨 버킷 다시 만들기를 두 번 지난다
+    for ( int32 value = 0; value < kKeyCount; ++value )
+        map.insertOrAssign( HashCountingKey{ value, &hashCount }, value );
+    SW_EXPECT_EQUAL( static_cast<uint32>( kKeyCount ), hashCount );
+
+    hashCount = 0;
+    map.insertOrAssign( HashCountingKey{ 7, &hashCount }, 70 );
+    SW_EXPECT_EQUAL( 1u, hashCount );
+
+    hashCount = 0;
+    SW_EXPECT_NOT_NULL( map.find( HashCountingKey{ 7, &hashCount } ) );
+    SW_EXPECT_NOT_NULL( map.touch( HashCountingKey{ 8, &hashCount } ) );
+    SW_EXPECT_EQUAL( 2u, hashCount );
+
+    hashCount = 0;
+    SW_EXPECT_TRUE( map.erase( HashCountingKey{ 0, &hashCount } ) ); // 배열 끝(39)이 0 의 자리로 옮겨 온다
+    SW_EXPECT_EQUAL( 1u, hashCount );
+    SW_EXPECT_EQUAL( 39, *map.find( HashCountingKey{ 39, &hashCount } ) );
+
+    hashCount = 0;
+    (void)map.erase( map.begin() );
+    SW_EXPECT_EQUAL( 0u, hashCount );
+    SW_EXPECT_EQUAL( size_t( kKeyCount - 2 ), map.size() );
 }
 
 /**
