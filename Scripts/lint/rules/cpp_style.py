@@ -62,6 +62,8 @@ C++ 모양 규칙 중 컴파일러가 보지 않는 열을 본다. 규칙 문서
 23. 엔진 시설이 있는 표준 · C 함수(`docs/agents/CppStyle.md` Existing facilities · Locks): `std::function` · `std::chrono` 시계 · `getenv` · `atoi` 류 · `std::abort` · `std::` 잠금.
    std 헤더 include 를 막을 수 없어 형식으로 못 막는다. 시설 자신의 구현 파일(잠금 원시 · 시계 · 환경 읽기 · 치명 보고 · 일부러 죽는 개발 기능)은
    `Config/Rules/Lint/CppStyle.json` 의 `_facilityOwner`(경로 → 까닭)에 둔다.
+24. Existing facilities 의 Never 목록(`docs/agents/CppStyle.md`): `printf` · `assert` · `rand` · `system` · `dlopen` 류 · `sscanf` · `std::async` · `malloc` 류 · raw `new`.
+   규칙 23 과 같은 정규식 · 같은 `_facilityOwner` 를 쓴다(로거 · 공유 라이브러리 · CRT 메모리 백엔드가 시설 자신이다). 주석 · 문자열 · 멤버 호출(`x.rand()`)은 보지 않는다.
 
 `py -3 -m Scripts lint cpp-style` 로 돌리고, 커밋 훅이 staged 파일에 돌린다.
 """
@@ -917,8 +919,12 @@ def find_case_brace_problems(code: str) -> list[tuple[int, str]]:
 
 # 정규식 하나로 한 번 훑는다(무늬마다 따로 훑으면 저장소 전체에서 1.6 배 느렸다). `std::getenv` · `std::atoi` 는 `::` 뒤 이름 갈래가 잡는다.
 BANNED_CALL = re.compile(r"\bstd::(?:(?P<function>function\b)|(?P<clock>chrono::(?:steady_clock|system_clock|high_resolution_clock)\b)|(?P<abort>abort\s*\()"
-                         r"|(?P<lock>(?:mutex|shared_mutex|recursive_mutex|timed_mutex|lock_guard|unique_lock|scoped_lock|shared_lock)\b))"
-                         r"|(?<![\w.>])(?P<getenv>(?:secure_)?getenv\s*\()|(?<![\w.>])(?P<atoi>ato(?:i|l|ll|f)\s*\()")
+                         r"|(?P<lock>(?:mutex|shared_mutex|recursive_mutex|timed_mutex|lock_guard|unique_lock|scoped_lock|shared_lock)\b)"
+                         r"|(?P<async>async\b))"
+                         r"|(?<![\w.>])(?P<getenv>(?:secure_)?getenv\s*\()|(?<![\w.>])(?P<atoi>ato(?:i|l|ll|f)\s*\()"
+                         r"|(?<![\w.>])(?:(?P<printf>(?:f|v|vf|w|fw)?printf\s*\()|(?P<assert>assert\s*\()|(?P<rand>s?rand\s*\()|(?P<system>_?w?system\s*\()"
+                         r"|(?P<dlopen>(?:dlopen|dlsym|LoadLibrary\w*)\s*\()|(?P<sscanf>(?:sw|s)scanf(?:_s)?\s*\()|(?P<malloc>(?:malloc|calloc|realloc)\s*\()"
+                         r"|(?P<new>new\s+(?!\()[A-Za-z_:]))")
 BANNED_FACILITY = {
     "function": ("std::function", "Delegate · MulticastDelegate"),
     "clock": ("std::chrono 시계", "MonotonicClock · Stopwatch · Deadline · WallClock"),
@@ -926,11 +932,21 @@ BANNED_FACILITY = {
     "lock": ("std:: 잠금", "sw::mutex · sw::shared_mutex · SpinLock 과 ScopedLock.h 가드"),
     "getenv": ("getenv", "Process::tryReadEnvironment"),
     "atoi": ("atoi 류", "StringUtil 의 수 읽기"),
+    # 아래는 규칙 24(Never 목록)
+    "printf": ("printf", "SW_LOG_*_ID · Process::writeStandardOutput"),
+    "assert": ("assert", "SW_ASSERT"),
+    "rand": ("rand", "DeterministicRandom32 · GameRandom · SecureRandom"),
+    "system": ("system", "Process::execute"),
+    "dlopen": ("dlopen 류", "DynamicLibrary::loadAt"),
+    "sscanf": ("sscanf", "StringUtil 의 수 읽기 · split"),
+    "async": ("std::async", "TaskSubsystem · sw::thread"),
+    "malloc": ("malloc 류", "MemoryBlock · LinearAllocator · PoolAllocator"),
+    "new": ("raw new", "스마트 포인터 · Core/Container · sw_placement_new"),
 }
 
 
 def find_facility_ban_problems(code: str, relative: str) -> list[Finding]:
-    """엔진 시설이 있는 표준 · C 함수를 짚는다(규칙 23). 시설 자신의 구현 파일은 `_facilityOwner` 에 경로 → 까닭으로 둔다."""
+    """엔진 시설이 있는 표준 · C 함수를 짚는다(규칙 23 · 24). 시설 자신의 구현 파일은 `_facilityOwner` 에 경로 → 까닭으로 둔다."""
     list_finding: list[Finding] = []
     for match in BANNED_CALL.finditer(code):
         name, facility = BANNED_FACILITY[match.lastgroup]

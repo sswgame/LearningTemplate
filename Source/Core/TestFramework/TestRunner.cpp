@@ -459,13 +459,16 @@ namespace sw::test
                         continue;
                     // 할당 · 잠금 없이 바로 쓴다 — 멈춘 케이스가 잠금을 쥐고 있을 수 있다.
                     const utf8* pName = watchdog._pCaseName.load( std::memory_order_acquire );
-                    (void)std::fprintf( stdout, "\n[ TIMEOUT  ] %s did not finish within %lld ms - the run stops here (a stuck case cannot be resumed; raise ._timeout if it is just slow)\n",
-                                        pName != nullptr ? pName : "(unknown)", static_cast<long long>( watchdog._timeoutMilliseconds.load() ) );
+                    utf8        arrTimeoutTail[constant::buffer::kMax256];
+                    (void)std::snprintf( arrTimeoutTail, sizeof( arrTimeoutTail ), " did not finish within %lld ms - the run stops here (a stuck case cannot be resumed; raise ._timeout if it is just slow)",
+                                         static_cast<long long>( watchdog._timeoutMilliseconds.load() ) );
+                    (void)Process::writeStandardOutput( "\n[ TIMEOUT  ] " );
+                    (void)Process::writeStandardOutput( pName != nullptr ? pName : "(unknown)" );
+                    writeLine( arrTimeoutTail );
                     // 끝 줄 — 멈춘 케이스도 돈 것으로 센다.
                     utf8 arrResultLine[constant::buffer::kMax256];
                     formatResultLine( arrResultLine, "TIMEOUT", watchdog._ranCount.load() + 1, watchdog._failedCount.load() + 1, watchdog._skippedCount.load() );
-                    (void)std::fprintf( stdout, "%s\n", arrResultLine );
-                    (void)std::fflush( stdout );
+                    writeLine( arrResultLine );
                     Logger::flushGlobalForCrash();
                     Process::exitImmediately( static_cast<int32>( ProcessExitCode::TimedOut ) );
                 }

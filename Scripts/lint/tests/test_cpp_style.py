@@ -201,6 +201,17 @@ class FacilityBanTest(unittest.TestCase):
                           "    ScopedLock<mutex> lock{ m };\n    const Duration d = std::chrono::milliseconds( 3 );\n}\n")
         self.assertEqual(find_facility_ban_problems(code, "Source/A.cpp"), [])
 
+    def test_never_list_calls_are_flagged(self) -> None:
+        code = strip_code("void f()\n{\n    std::fprintf( stderr, \"x\" );\n    assert( p );\n    int32 r = rand();\n    std::system( \"ls\" );\n"
+                          "    void* h = dlopen( \"a.so\", 0 );\n    sscanf( s, \"%d\", &n );\n    auto f = std::async( g );\n"
+                          "    void* m = ::malloc( 4 );\n    Foo* q = new Foo();\n}\n")
+        self.assertEqual([line for line, *_ in find_facility_ban_problems(code, "Source/A.cpp")], [3, 4, 5, 6, 7, 8, 9, 10, 11])
+
+    def test_never_list_member_calls_and_engine_macros_pass(self) -> None:
+        code = strip_code("void f()\n{\n    // printf( \"x\" ) 는 쓰지 않는다\n    static_assert( kOk );\n    SW_ASSERT( p );\n    (void)std::snprintf( buf, 4, \"x\" );\n"
+                          "    random.rand();\n    library.dlopen( x );\n    sw_placement_new( pSlot ) Foo();\n    void* operator new( size_t size );\n    const char* t = \"new Foo\";\n}\n")
+        self.assertEqual(find_facility_ban_problems(code, "Source/A.cpp"), [])
+
 
 if __name__ == "__main__":
     unittest.main()
