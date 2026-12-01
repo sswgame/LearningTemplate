@@ -75,7 +75,9 @@ namespace sw
                     value.append( " <-> " );
                     appendObject( value, *pManager, it->_objectB );
                     if ( it->_bOverlap == SW_TRUE )
+                    {
                         value.append( " overlap" );
+                    }
                     else
                     {
                         value.appendFormat( " impulse %# n ", it->_impulse );

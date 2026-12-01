@@ -46,8 +46,10 @@ namespace sw
     {
         Component::onBeginPlay();
         if ( _gameMode.isValid() == false )
+        {
             SW_LOG_ERROR_ID( "GameMode.ViewWithoutGameMode", "%# on '%#': its game mode is not in front of it on the same object - it does nothing", getTypeName().c_str(),
                              getOwner() != nullptr ? getOwner()->getName().c_str() : "?" );
+        }
     }
 
     void GameModeViewComponent::onTick( TickContext& context )

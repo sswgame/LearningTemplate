@@ -452,7 +452,9 @@ namespace sw
             ++_toolUseCount;
         }
         else if ( isAutoPlayOn() == false )
+        {
             SW_LOG_INFO_ID( "FarmGameMode.ToolUsed", "[Farm] %# at (%#, %#): %#", getEnumName( _tool ), x, y, getEnumName( result ) );
+        }
     }
 
     int32 FarmGameModeComponent::shipAllProduce()

@@ -32,7 +32,9 @@ namespace
             if ( bWithTable )
                 text.append( R"(<Part id="table" name="Table" prefab="game/playground/prefabs/housing/table.prefab.xml" sizeX="2" sizeZ="1" height="0.8" cost="30" freePlacement="true"/>)" );
             if ( bOldCot )
+            {
                 text.append( R"(<Part id="cot" name="Cot" prefab="game/playground/prefabs/housing/bed.prefab.xml" sizeX="2" sizeZ="2" height="0.6" cost="40"/>)" );
+            }
             else
             {
                 text.appendFormat( R"(<Part id="bed" name="Bed" prefab="game/playground/prefabs/housing/bed.prefab.xml" sizeX="2" sizeZ="2" height="0.6" cost="60" version="%#" minLoadVersion="%#" replaces="cot"/>)",

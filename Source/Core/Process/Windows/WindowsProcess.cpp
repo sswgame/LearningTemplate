@@ -287,10 +287,14 @@ namespace sw
         if ( _pNativeHandle != nullptr && WaitForSingleObject( static_cast<HANDLE>( _pNativeHandle ), 0 ) == WAIT_TIMEOUT )
         {
             if ( _releaseMode == ProcessReleaseMode::Terminate || _bEndWithParent ) // 부모와 함께 끝낼 자식은 기다리지 않고 트리째 끝낸다 — POSIX 와 같은 순서
+            {
                 (void)terminate();
+            }
             else
+            {
                 SW_LOG_WARNING_ID( "Process.WaitingOnRelease", "Releasing a running child (pid %#) - waiting for it to exit; call terminate() first or launch with ProcessReleaseMode::Terminate",
                                    _processID.load() );
+            }
             (void)WaitForSingleObject( static_cast<HANDLE>( _pNativeHandle ), INFINITE );
         }
 

@@ -199,9 +199,7 @@ namespace sw
         backend.endGPUZone( _gpuContext, frameEnd );
         // 5) 컴퓨트 큐 줄. 부모 구간이 없다 — 같은 큐 안의 형제끼리만 자른다.
         if ( _computeQueueContext != IProfilerGPUTimeline::kInvalidGPUContext && _listScratchComputeSpan.empty() == false )
-        {
             exportedCount += exportSiblings( backend, _computeQueueContext, _listScratchComputeSpan, _listScratchComputeSpan.front()._beginNanos, std::numeric_limits<int64>::max() );
-        }
         return exportedCount + 1u;
     }
 } // namespace sw

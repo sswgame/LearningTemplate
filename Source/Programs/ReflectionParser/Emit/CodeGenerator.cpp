@@ -450,8 +450,10 @@ namespace sw
 
         // `StaticType()` 의 놓친 경로는 헤더 인라인이라 컴파일러가 잘라 낸 이름(`swStaticTypeName`)으로 레지스트리를 찾는다. 등록 이름과 어긋나면 여기서 컴파일이 멈춘다.
         if ( typeInfo.requiresTypeAPI() )
+        {
             emit.linef( "static_assert( Self::swStaticTypeName().isSame( %# ), \"REFLECT_BODY type name of %# differs from its registered FQN - StaticType() would not find it\" );",
                         CodeEmit::quoted( typeInfo._fullyQualifiedName ), typeInfo._fullyQualifiedName );
+        }
 
         // 서술자에 이을 조각이며 적은 것만 잇는다(`TypeDesc::withX`). 부모는 리플렉션된 형식일 때만 적는다. 리플렉션 밖 기반(`Subsystem` 같은 Core 인터페이스)은
         // 등록부 사슬에 없어 끊긴 고리가 된다(언리얼 UCLASS 사슬도 UObject 계열 기반만 잇는다).
@@ -509,8 +511,10 @@ namespace sw
         // 컴포넌트 생성 함수는 타입 줄의 칸이다(언리얼 `UClass` 의 생성자 칸과 같은 자리). 이름으로 만드는 길은 이 칸만 본다.
         // 람다로 감싼다 — 내보낸 클래스(`GameObject`)의 함수 주소를 상수 식에 바로 쓰면 가져오는 DLL 에서 상수가 아닐 수 있다.
         if ( typeInfo.requiresComponentFactory() )
+        {
             listPart.push_back( CodeGeneratorInternal::makeCall( "withAddComponent",
                                                                  "[]( void* pOwner ) -> void* { return ::sw::GameObject::addComponentForReflection<Self>( pOwner ); }" ) );
+        }
         // 읽기 검사(`ReadValidate`)는 배포에서도 돌고 고정 배치 코덱이 같은 함수를 부른다. 에디터 데이터 검증은 개발 모듈의 `DataValidator` 등록이라 생성 코드에 없다.
         if ( typeInfo._readValidate.empty() == false )
         {

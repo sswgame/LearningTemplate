@@ -170,7 +170,9 @@ namespace sw
             {
                 float2 cell{};
                 if ( XMLReadUtil::parseFloat2( token, cell ) )
+                {
                     def._listMapOffset.push_back( int2{ static_cast<int32>( cell._x ), static_cast<int32>( cell._y ) } );
+                }
                 else
                 {
                     context.addError( "SRPGCatalog.MAPWeaponBadPattern", "MAP weapon '%#' has a bad pattern cell '%#' (x,y)", def._id.c_str(), token );

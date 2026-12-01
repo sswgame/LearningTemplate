@@ -284,7 +284,9 @@ namespace sw::editor
             {
                 ConditionExpr expr;
                 if ( text.empty() )
+                {
                     BehaviorTreeEditModelInternal::addIssue( context, node._id, "Write a condition" );
+                }
                 else
                 {
                     const expected<void> compiled = ConditionExpr::tryCompile( text, expr );
@@ -296,7 +298,9 @@ namespace sw::editor
             if ( pAction != nullptr )
             {
                 if ( pAction->_task.empty() )
+                {
                     BehaviorTreeEditModelInternal::addIssue( context, node._id, "Pick a task" );
+                }
                 else if ( ActionRegistry::find( pAction->_task ) == nullptr )
                 {
                     StringBuilder<constant::buffer::kMax256> message;

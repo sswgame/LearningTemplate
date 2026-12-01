@@ -260,9 +260,13 @@ namespace sw::editor
         constexpr ImGuiDataType getNumberDataType()
         {
             if constexpr ( std::is_same_v<T, float32> )
+            {
                 return ImGuiDataType_Float;
+            }
             else if constexpr ( std::is_same_v<T, float64> )
+            {
                 return ImGuiDataType_Double;
+            }
             else
             {
                 static_assert( std::is_integral_v<T> && sizeof( T ) <= 8, "Number widget needs an integer or float type" );
@@ -446,11 +450,15 @@ namespace sw::editor
         {
             constexpr PropertyGridValueWidget kWidget = PropertyGridWidgetFor<T>::kWidget;
             if constexpr ( kWidget == PropertyGridValueWidget::Number )
+            {
                 return EditorWidgets::dragScalar( id, getNumberDataType<T>(), &value, std::is_integral_v<T> ? 1.0f : 0.01f, nullptr, nullptr, getNumberFormat<T>() );
+            }
             else if constexpr ( kWidget == PropertyGridValueWidget::Checkbox )
             {
                 if constexpr ( std::is_same_v<T, bool> )
+                {
                     return EditorWidgets::drawToggle( { EditorToggleShape::Checkbox, id.c_str(), &value } );
+                }
                 else
                 {
                     bool bValue = value.load( std::memory_order_relaxed );
@@ -461,29 +469,53 @@ namespace sw::editor
                 }
             }
             else if constexpr ( kWidget == PropertyGridValueWidget::Text )
+            {
                 return EditorWidgets::drawTextField( id.c_str(), value );
+            }
             else if constexpr ( kWidget == PropertyGridValueWidget::Name )
+            {
                 return drawNameInput( id, value );
+            }
             else if constexpr ( kWidget == PropertyGridValueWidget::Vector2 )
+            {
                 return EditorWidgets::dragFloat2( id, &value._x, 0.1f );
+            }
             else if constexpr ( kWidget == PropertyGridValueWidget::Vector3 )
+            {
                 return EditorWidgets::dragFloat3( id, &value._x, 0.1f );
+            }
             else if constexpr ( kWidget == PropertyGridValueWidget::Vector4 )
+            {
                 return EditorWidgets::dragFloat4( id, &value._x, 0.01f );
+            }
             else if constexpr ( kWidget == PropertyGridValueWidget::Matrix )
+            {
                 return drawMatrixWidget( id, value );
+            }
             else if constexpr ( kWidget == PropertyGridValueWidget::Rotation )
+            {
                 return drawRotationWidget( id, value );
+            }
             else if constexpr ( kWidget == PropertyGridValueWidget::Handle )
+            {
                 return drawHandleWidget( id, value );
+            }
             else if constexpr ( kWidget == PropertyGridValueWidget::Packed )
+            {
                 return drawPackedWidget( id, value );
+            }
             else if constexpr ( kWidget == PropertyGridValueWidget::Direction )
+            {
                 return drawDirectionWidget( id, value );
+            }
             else if constexpr ( kWidget == PropertyGridValueWidget::Duration )
+            {
                 return drawDurationWidget( id, value );
+            }
             else if constexpr ( kWidget == PropertyGridValueWidget::TimePoint )
+            {
                 return drawTimePointWidget( id, value );
+            }
             else
             {
                 static_assert( kWidget == PropertyGridValueWidget::Tag, "drawValueWidget: no widget for this PropertyGridValueWidget" );
@@ -728,10 +760,12 @@ namespace sw::editor
                 // 경고 색은 콤보 칸에만 입힌다 — 펼친 목록이 닫히기 전에 색을 빼야 해서 범위가 엇갈린다(떼어 낸 넣기 · 빼기).
                 EditorStyleScope::Pushed textColor{};
                 if ( bColored )
+                {
                     textColor = EditorStyleScope::pushDetached(
                         {
                             EditorStyleColor{ ImGuiCol_Text, state == PropertyGridHandleState::Missing ? SW_THEME_COLOR( "Signal", "Warning" ) : SW_THEME_COLOR( "Signal", "Error" ) }
                     } );
+                }
                 const EditorMenuScope combo = EditorWidgets::beginCombo( pLabel, preview.c_str() );
                 EditorStyleScope::popDetached( textColor );
                 if ( combo.isOpen() == false )
@@ -919,7 +953,9 @@ namespace sw::editor
                 float3 edited   = *pValue;
                 bool   bChanged = false;
                 if ( row._bColor != SW_FALSE )
+                {
                     bChanged = EditorWidgets::colorEdit3( kValueWidgetID, &edited._x, getColorFlags( row ) );
+                }
                 else if ( row._scale != 1.0f )
                 {
                     float3 shown = edited * row._scale;
@@ -928,7 +964,9 @@ namespace sw::editor
                         edited = shown * ( 1.0f / row._scale );
                 }
                 else
+                {
                     bChanged = EditorWidgets::drawVector3Control( _pLabel, edited );
+                }
                 showTooltipIfHovered( row );
                 if ( bChanged )
                     model.setRowValue( row._rowID, TaskValue{ edited } );

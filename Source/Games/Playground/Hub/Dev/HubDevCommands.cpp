@@ -82,9 +82,7 @@ namespace sw
                     return DevCommandFailure::invalidArguments();
                 HubSimulationComponent* const pHub = findHub();
                 if ( pHub == nullptr )
-                {
                     return DevCommandFailure::make( kNoHubReply );
-                }
                 StringBuilder<constant::buffer::kMax256> replyBuilder;
                 replyBuilder.appendFormat( "hub: leaveParty sent (call %#)", pHub->getClient().callServerFunction( "leaveParty", {} ) );
                 return string( replyBuilder.view() );
@@ -96,9 +94,7 @@ namespace sw
                     return DevCommandFailure::invalidArguments();
                 const HubSimulationComponent* const pHub = findHub();
                 if ( pHub == nullptr )
-                {
                     return DevCommandFailure::make( kNoHubReply );
-                }
                 const HubAvatarAgent&                    agent = pHub->getClient().getAgent();
                 StringBuilder<constant::buffer::kMax256> replyBuilder;
                 replyBuilder.appendFormat( "hub: avatar %# level %# experience %# coins %# herbs %# defeats %# party %# visible %#", agent._avatarID, agent._shownLevel, agent._shownExperience,

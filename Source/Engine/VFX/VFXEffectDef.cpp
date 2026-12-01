@@ -300,9 +300,7 @@ namespace sw
         }
         // 시뮬레이션 대상은 모듈 대상의 교집합이다. 비면 어느 곳에서도 돌 수 없다 — 한쪽 모듈을 조용히 끄지 않고 로드를 멈춘다.
         if ( computeSupportedTargets().isEmpty() )
-        {
             context.addError( "VFX.NoSimulationTargetForEmitter", "emitter '%#' uses %# (no CPU simulation) and %# (no GPU simulation) - no simulation target runs both", _name, findModuleExcluding( ProcessorKind::CPU ), findModuleExcluding( ProcessorKind::GPU ) );
-        }
     }
 } // namespace sw
 
@@ -337,8 +335,10 @@ namespace sw
                 worstAlive += static_cast<float32>( burst._count );
             }
             if ( worstAlive > static_cast<float32>( emitter._maxParticles ) )
+            {
                 SW_LOG_WARNING_ID( "VFXEffectDef.VFXEmitterMayNeed", "VFX '%#': emitter '%#' may need %# particles but its pool holds %# - new particles are dropped while it is full", sourceLabel,
                                    emitter._name, worstAlive, emitter._maxParticles );
+            }
         }
         return true;
     }
@@ -356,20 +356,14 @@ namespace sw
             for ( size_t otherIndex = 0; otherIndex < emitterIndex; ++otherIndex )
             {
                 if ( _listEmitter[otherIndex]._name == _listEmitter[emitterIndex]._name )
-                {
                     context.addError( "VFXEffectDef.VFXEmitterNameUsed", "emitter name '%#' is used twice", _listEmitter[emitterIndex]._name );
-                }
             }
             // 묶음이 없는 이름을 가리키면 조용히 1 배로 그리지 않고 로드를 멈춘다 — 변형이 부모의 파라미터를 지워도 여기서 드러난다.
             const VFXEmitterDef& emitter = _listEmitter[emitterIndex];
             if ( emitter._tintParameter.empty() == false && findUserParameter( emitter._tintParameter ) == nullptr )
-            {
                 context.addError( "VFXEffectDef.VFXEmitterUnknownUserParameter", "emitter '%#' binds unknown user parameter '%#'", emitter._name, emitter._tintParameter );
-            }
             if ( emitter._sizeParameter.empty() == false && findUserParameter( emitter._sizeParameter ) == nullptr )
-            {
                 context.addError( "VFXEffectDef.VFXEmitterUnknownUserParameter", "emitter '%#' binds unknown user parameter '%#'", emitter._name, emitter._sizeParameter );
-            }
         }
         for ( size_t parameterIndex = 0; parameterIndex < _listUserParameter.size(); ++parameterIndex )
         {
@@ -380,9 +374,7 @@ namespace sw
                 bRepeated = bRepeated || _listUserParameter[otherIndex]._name == name;
             }
             if ( bRepeated )
-            {
                 context.addError( "VFXEffectDef.VFXUserParameterName", "user parameter %# has an empty or repeated name '%#'", parameterIndex, name );
-            }
         }
     }
 

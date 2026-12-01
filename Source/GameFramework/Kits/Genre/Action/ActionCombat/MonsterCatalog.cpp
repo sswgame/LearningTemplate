@@ -62,9 +62,13 @@ namespace sw
         for ( XMLNode child = node.findChild(); child; child = child.findNextSibling() )
         {
             if ( child.isNamed( "Stats" ) )
+            {
                 bValid = XMLFields::readProperties( child, monsterDef._stats, context ) && bValid;
+            }
             else if ( child.isNamed( "AI" ) )
+            {
                 bValid = XMLFields::readProperties( child, monsterDef._ai, context ) && bValid;
+            }
             else if ( child.isNamed( "Shot" ) )
             {
                 // 사격은 줄마다 한 발이다. 한 번에 쏘는 패턴(겨냥, 옆, 부채)을 코드 없이 적을 수 있다.

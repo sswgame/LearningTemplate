@@ -309,7 +309,9 @@ namespace sw
             const ItemDef*        pDef      = _pCatalog != nullptr ? _pCatalog->find( worn._item._itemID ) : nullptr;
             EquipmentSlot*        pTarget   = foundSlot.has_value() ? &listRestored[static_cast<size_t>( *foundSlot )] : nullptr;
             if ( pTarget == nullptr || pDef == nullptr || pDef->_equipSlot != pTarget->_accept || pTarget->_item.isEmpty() == false )
+            {
                 listRemoved.push_back( worn._item );
+            }
             else
             {
                 pTarget->_item        = worn._item;

@@ -390,7 +390,9 @@ namespace sw
         {
             Component* pComp = store.resolveComponent( handle );
             if ( pComp != nullptr && pComp->isStaged() )
+            {
                 listStillStaged.push_back( handle );
+            }
             else if ( pComp != nullptr )
             {
                 pComp->dispatchBeginPlay();
@@ -807,7 +809,9 @@ namespace sw
                 suffixState._listFreeSuffix.pop_back();
             }
             else
+            {
                 nameSuffix = suffixState._nextSuffix++;
+            }
             sb.clear();
             sb.append( baseView ).append( '_' ).append( nameSuffix );
             const hashed_string candidate( sb.c_str(), sb.size() );

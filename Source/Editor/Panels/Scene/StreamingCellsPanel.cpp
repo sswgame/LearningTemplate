@@ -66,20 +66,28 @@ namespace sw::editor
         switch ( _viewState._content )
         {
             case StreamingCellsContent::NoActiveScene:
+            {
                 EditorWidgets::drawEmptyHint( SW_LOCKEY( "EdCommon", "NoActiveScene" ) );
                 return;
+            }
             case StreamingCellsContent::NotStreaming:
+            {
                 EditorWidgets::drawEmptyHint( SW_LOCKEY( "EditorStreamingCells", "NotStreaming" ) );
                 return;
+            }
             case StreamingCellsContent::CookedScene:
+            {
                 ImGui::TextUnformatted( SW_LOCKEYFORMAT( "EdFormat", "StreamingOfCellsLoaded", TextArgumentList().addInteger( "loadedCellCount", static_cast<int64>( _viewState._loadedCellCount ) ).addInteger( "cellCount", static_cast<int64>( _viewState._cellCount ) ) ).c_str() );
                 EditorWidgets::drawEmptyHint( SW_LOCKEY( "EditorStreamingCells", "CookedScene" ) );
                 return;
+            }
             case StreamingCellsContent::NoPreview:
             case StreamingCellsContent::Violations:
             case StreamingCellsContent::Cells:
             case StreamingCellsContent::GridInvalid:
+            {
                 break;
+            }
         }
 
         if ( EditorWidgets::drawButton( { EditorButtonShape::Text, EditorThemeUtil::makeIconLabel( SW_EDITOR_ICON( "Refresh" ), SW_LOCKEY( "EdButton", "PreviewSplit" ), "Preview Split" ) } ) )

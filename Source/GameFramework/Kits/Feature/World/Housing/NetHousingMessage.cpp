@@ -177,25 +177,33 @@ namespace sw
         switch ( edit._op )
         {
             case HousingEditOp::Place:
+            {
                 edit._partHash = body.readVarUint();
                 if ( Internal::readTransform( body, edit._transform ) == false )
                     return NetHandleResult::Malformed;
                 edit._mode = body.readBool() ? HousingPlacementMode::Free : HousingPlacementMode::Grid;
                 break;
+            }
             case HousingEditOp::Remove:
+            {
                 edit._placementID = body.readVarUint<uint32>();
                 break;
+            }
             case HousingEditOp::Move:
+            {
                 edit._placementID = body.readVarUint<uint32>();
                 if ( Internal::readTransform( body, edit._transform ) == false )
                     return NetHandleResult::Malformed;
                 edit._mode = body.readBool() ? HousingPlacementMode::Free : HousingPlacementMode::Grid;
                 break;
+            }
             case HousingEditOp::Claim:
             case HousingEditOp::Undo:
             case HousingEditOp::Redo:
             case HousingEditOp::Count:
+            {
                 break;
+            }
         }
         if ( body.readEnd() == false )
             return NetHandleResult::Malformed; // 잘림 · 종류에 맞지 않는 꼬리(남는 바이트)
@@ -509,11 +517,15 @@ namespace sw
             }
             case HousingEditOp::Undo:
             case HousingEditOp::Redo:
+            {
                 layout.collectHistoryTargets( edit._op == HousingEditOp::Redo, listTransform );
                 break;
+            }
             case HousingEditOp::Claim:
             case HousingEditOp::Count:
+            {
                 break;
+            }
         }
         for ( const HousingTransform& transform : listTransform )
         {
@@ -548,8 +560,10 @@ namespace sw
         if ( _config._callerLocator.isBound() == false )
         {
             if ( entry._bReachErrorLogged == SW_FALSE )
+            {
                 SW_LOG_ERROR_ID( "HousingReplication.NoCallerLocator", "Housing server: plot '%#' limits reach to %# m but the game gave no caller locator - every edit is refused",
                                  plot._pLayout->getSettings()._plotID.c_str(), maxReach );
+            }
             entry._bReachErrorLogged = SW_TRUE;
             return false;
         }
@@ -639,25 +653,33 @@ namespace sw
         switch ( request._op )
         {
             case HousingEditOp::Place:
+            {
                 writer.writeVarUint( Internal::computeIDHash( request._candidate._partID ) );
                 if ( Internal::writeTransform( writer, request._candidate._transform ) == false )
                     return 0; // 서버가 깨진 메시지로 볼 범위 밖 변환은 보내지 않는다
                 writer.writeBool( request._candidate._mode == HousingPlacementMode::Free );
                 break;
+            }
             case HousingEditOp::Remove:
+            {
                 writer.writeVarUint( request._placementID );
                 break;
+            }
             case HousingEditOp::Move:
+            {
                 writer.writeVarUint( request._placementID );
                 if ( Internal::writeTransform( writer, request._candidate._transform ) == false )
                     return 0; // 서버가 깨진 메시지로 볼 범위 밖 변환은 보내지 않는다
                 writer.writeBool( request._candidate._mode == HousingPlacementMode::Free );
                 break;
+            }
             case HousingEditOp::Claim:
             case HousingEditOp::Undo:
             case HousingEditOp::Redo:
             case HousingEditOp::Count:
+            {
                 break;
+            }
         }
         if ( _writer.send( *_pHost, NetSendTarget::connection( 0 ) ) == 0 )
         {

@@ -1316,9 +1316,7 @@ namespace sw::editor
                     float32 number = pValue != nullptr ? pValue->_number._x : param._default;
                     EditorWidgets::drawPropertyRowLabel( param._name.c_str() ); // 이름표는 칸 앞에(칸에 주면 오른쪽에 붙는다)
                     if ( EditorWidgets::sliderFloat( SW_WIDGET_ID( "##value" ), &number, param._min, param._max ) )
-                    {
                         appearance.setNumberSymmetric( pSchema->_listParameter, param, number );
-                    }
                     bAnyActive = bAnyActive || ImGui::IsItemActive();
                     if ( bFirstSlider )
                         EditorAutomationMarks::record( "charactereditor.slider.first" ); // 첫 슬라이더 — 자동화가 누를 자리(마지막 것은 스키마가 길면 접힌 아래다)

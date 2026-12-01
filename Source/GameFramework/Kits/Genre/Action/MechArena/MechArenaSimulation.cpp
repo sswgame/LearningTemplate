@@ -1070,9 +1070,7 @@ namespace sw
         if ( io.isOk() == false )
             return;
         if ( io.isReading() )
-        {
             _match.initialize( _bStarted == SW_TRUE ? makeMatchRules() : MatchRules{} );
-        }
         io.value( _match );
         if ( io.check( _bStarted != SW_TRUE || _match.getTeamCount() == static_cast<int32>( _listTeamName.size() ) ) == false )
             return;
@@ -1082,9 +1080,7 @@ namespace sw
         if ( io.isOk() == false )
             return;
         if ( io.isReading() )
-        {
             _listPilot.assign( pilotCount, MechPilot{} );
-        }
         for ( uint32 index = 0; index < pilotCount; ++index )
         {
             serializePilot( io, static_cast<int32>( index ), _listPilot[index] );
@@ -1159,9 +1155,7 @@ namespace sw
         if ( io.check( participantCount == ( _bStarted == SW_TRUE ? deckCount : 0u ) ) == false )
             return;
         if ( io.isReading() )
-        {
             pilot._listParticipant.assign( participantCount, constant::invalid_index::kInt32 );
-        }
         for ( int32& participant : pilot._listParticipant )
         {
             io.value( participant );
@@ -1200,9 +1194,7 @@ namespace sw
             io.value( pilot._listSpecialCooldown[index] );
         }
         if ( io.isReading() && io.isOk() )
-        {
             io.check( MechArenaSimulationInternal::isMeleeStateValid( pilot ) && MechArenaSimulationInternal::isHealthMachineFittingState( pilot ) );
-        }
     }
 
     void MechArenaSimulation::stepPilot( int32 pilotIndex, StepSeconds step )
@@ -1375,8 +1367,10 @@ namespace sw
         const optional<int32> shot    = findSlot( pilot, MechWeaponKind::Shot );
         const optional<int32> special = findSlot( pilot, MechWeaponKind::Special );
         if ( shot.has_value() && pilot._input._bFire == SW_TRUE )
+        {
             fireShot( pilotIndex, *shot, pMode->_listWeapon[static_cast<size_t>( *shot - offset )],
                       MechArenaSimulationInternal::isPressed( pilot._input._bFire, pilot._previousInput._bFire ) );
+        }
         if ( special.has_value() && MechArenaSimulationInternal::isPressed( pilot._input._bSpecial, pilot._previousInput._bSpecial ) )
             fireSpecial( pilotIndex, *special, pMode->_listWeapon[static_cast<size_t>( *special - offset )] );
     }

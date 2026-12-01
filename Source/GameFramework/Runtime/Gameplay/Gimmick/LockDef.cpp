@@ -29,7 +29,9 @@ namespace sw
         {
             int32 digit = 0;
             if ( StringUtil::parseInt( token, digit ) )
+            {
                 _listDigit.push_back( digit );
+            }
             else
             {
                 context.addError( "Lock.BadDigit", "lock '%#' has a bad digit '%#' in code", _id.c_str(), token );

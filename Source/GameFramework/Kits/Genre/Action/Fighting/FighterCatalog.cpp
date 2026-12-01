@@ -33,13 +33,21 @@ namespace sw
                 StringUtil::forEachToken( text, XMLReadUtil::kListSeparators, [&]( string_view token )
                 {
                     if ( StringUtil::equals( token, "Standing" ) )
+                    {
                         mask = static_cast<uint8>( mask | ( 1u << static_cast<uint32>( FighterPosture::Standing ) ) );
+                    }
                     else if ( StringUtil::equals( token, "Crouching" ) )
+                    {
                         mask = static_cast<uint8>( mask | ( 1u << static_cast<uint32>( FighterPosture::Crouching ) ) );
+                    }
                     else if ( StringUtil::equals( token, "Airborne" ) )
+                    {
                         mask = static_cast<uint8>( mask | ( 1u << static_cast<uint32>( FighterPosture::Airborne ) ) );
+                    }
                     else if ( StringUtil::equals( token, "Stance" ) )
+                    {
                         mask = static_cast<uint8>( mask | ( 1u << static_cast<uint32>( FighterPosture::Stance ) ) );
+                    }
                     else
                     {
                         context.addError( "FighterCatalog.MoveUnknownPostureStanding", "move '%#' has an unknown posture '%#' (Standing, Crouching, Airborne, Stance)", moveID.c_str(), string( token ) );
@@ -101,7 +109,9 @@ namespace sw
                 {
                     InputCommand breakCommand;
                     if ( parser.parse( breakButtons, breakCommand ) && breakCommand._listStep.size() == 1 )
+                    {
                         move._breakButtons = breakCommand._listStep[0]._buttons;
+                    }
                     else
                     {
                         context.addError( "FighterCatalog.MoveUnreadableBreakButtonsOne", "move '%#' has unreadable breakButtons '%#' (one step such as \"1\" or \"1+2\")", pMoveID, breakButtons );

@@ -386,7 +386,9 @@ namespace sw
 
         const XAudio2AudioBackendInternal::SystemAudioAPI& api = XAudio2AudioBackendInternal::getSystemAudioAPI();
         if ( api.hasMediaFoundation() == false )
+        {
             SW_LOG_WARNING_ID( "XAudio2AudioBackend.MediaFoundationNotAvailable", "Media Foundation is not available (mfplat.dll / mfreadwrite.dll) - clips the built-in decoders cannot read will not play." );
+        }
         else
         {
             const HRESULT mfHr = api._pfnMFStartup( MF_VERSION, MFSTARTUP_FULL );

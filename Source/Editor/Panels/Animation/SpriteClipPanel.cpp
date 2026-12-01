@@ -246,9 +246,7 @@ namespace sw::editor
         ImGui::Separator();
         ImGui::TextUnformatted( SW_LOCKEY( "EdText", "FramesUVWHDurationMs" ) );
         if ( EditorWidgets::drawButton( { EditorButtonShape::Text, SW_LOCKEY( "EdText", "AddFrame" ) } ) )
-        {
             _model.addFrame();
-        }
         EditorAutomationMarks::record( "spriteClip.addFrame" );
         EditorChrome::sameLineIfFits( EditorChrome::measureSmallButton( SW_LOCKEY( "EdText", "RemoveFrame" ) ) );
         if ( EditorWidgets::drawButton( { EditorButtonShape::Text, SW_LOCKEY( "EdText", "RemoveFrame" ) } ) )
@@ -346,9 +344,7 @@ namespace sw::editor
         ImGui::Separator();
         ImGui::TextUnformatted( SW_LOCKEY( "EdText", "TransformAnimationKeysOptional" ) );
         if ( EditorWidgets::drawButton( { EditorButtonShape::Text, SW_LOCKEY( "EdLabel", "AddKey" ) } ) )
-        {
             _model.addKey();
-        }
         EditorChrome::sameLineIfFits( EditorChrome::measureSmallButton( SW_LOCKEY( "EdText", "RemoveKey" ) ) );
         if ( EditorWidgets::drawButton( { EditorButtonShape::Text, SW_LOCKEY( "EdText", "RemoveKey" ) } ) )
             (void)_model.removeSelectedKey(); // 바꿨으면 모델이 되돌리기 이름으로 알린다(감사 E-16)
@@ -402,9 +398,7 @@ namespace sw::editor
         EditorWidgets::drawTooltip( SW_LOCKEY( "EditorSpriteClip", "SliceRowsTip" ) );
         _model.clampSliceGrid();
         if ( EditorWidgets::drawButton( { EditorButtonShape::Text, SW_LOCKEY( "EditorSpriteClip", "AddAllCells" ) } ) )
-        {
             _model.addFramesFromGrid();
-        }
         EditorAutomationMarks::record( "spriteClip.addAllCells" );
         EditorWidgets::drawTooltip( SW_LOCKEY( "EditorSpriteClip", "AddAllCellsTip" ) );
 
@@ -525,17 +519,11 @@ namespace sw::editor
         _bAtlasPress    = SW_FALSE;
         const bool bAdd = pointer.hasModifier( ModifierKey::Shift );
         if ( _dragEdge.has_value() && _bEdgeMoved == SW_TRUE )
-        {
             _model.commitFrameEdit(); // 끄는 동안의 가장자리 이동은 되돌리기 하나다
-        }
         else if ( pointer.wasClickedWithoutDrag( EditorMouseButton::Left ) )
-        {
             (void)_model.pickAtlasCell( _dragStartUV._x, _dragStartUV._y, bAdd ); // 결과대로 모델이 알린다
-        }
         else if ( _dragEdge.has_value() == false )
-        {
             (void)_model.setFrameRegion( _dragStartUV, uv, bAdd ); // 결과대로 모델이 알린다
-        }
         _dragEdge.reset();
     }
 
@@ -585,9 +573,7 @@ namespace sw::editor
         EditorWidgets::drawTooltip( SW_LOCKEY( "EditorSpriteClip", "AnimationFrameCountTip" ) );
         bool bLoop = pAnimation->_loopMode == LoopMode::Loop; // 체크 상자는 Once · Loop 둘만 고른다
         if ( EditorWidgets::drawToggle( { EditorToggleShape::Checkbox, SW_LOCKEY( "EdLabel", "LoopAlt" ), &bLoop } ) )
-        {
             (void)_model.setSelectedAnimationLoopMode( bLoop ? LoopMode::Loop : LoopMode::Once );
-        }
         EditorWidgets::drawTooltip( SW_LOCKEY( "EditorSpriteClip", "AnimationLoopTip" ) );
     }
 

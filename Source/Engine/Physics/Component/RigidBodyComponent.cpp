@@ -306,11 +306,13 @@ namespace sw
                 bounds                  = bounds.unionWith( AABB{ worldPoint, worldPoint } );
             }
             if ( halfExtents._x > 0.0f )
+            {
                 bounds = bounds.unionWith( AABB{
                     float3{ -halfExtents._x, -halfExtents._y, -halfExtents._z },
                     halfExtents
                 }
                                                .transformedBy( shapeWorld ) );
+            }
         }
         if ( bounds.isValid() == false )
             return false;

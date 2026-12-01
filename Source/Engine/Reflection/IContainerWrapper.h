@@ -388,7 +388,9 @@ namespace sw
                 std::uninitialized_value_construct( std::begin( arr ), std::end( arr ) );
             }
             else
+            {
                 sw_placement_new( pContainer ) TContainer{};
+            }
         }
 
         void destroyContainer( void* pContainer ) const override
@@ -399,7 +401,9 @@ namespace sw
                 std::destroy( std::begin( arr ), std::end( arr ) );
             }
             else
+            {
                 static_cast<TContainer*>( pContainer )->~TContainer();
+            }
         }
 
         /** @brief 고정 배열은 자랄 수 없으므로 아무 일도 하지 않습니다. */

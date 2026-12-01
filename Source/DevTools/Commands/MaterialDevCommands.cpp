@@ -55,14 +55,10 @@ namespace sw
                 const bool bKeyword       = bArgumentCount && listArgument[0] == "keyword";
                 const bool bShader        = bArgumentCount && listArgument[0] == "shader";
                 if ( bKeyword == false && bShader == false )
-                {
                     return DevCommandFailure::make( "usage: matfind <keyword|shader> <value> [material]" );
-                }
                 vector<string> listDomain;
                 if ( collectContentDomains( listDomain ) == false )
-                {
                     return DevCommandFailure::make( "the content domains could not be listed" );
-                }
                 const expected<MaterialTagIndex> index = MaterialTagIndex::loadMounted( listDomain );
                 if ( index.has_value() == false )
                 {
@@ -97,9 +93,7 @@ namespace sw
             {
                 const bool bBadValue = listArgument.size() == 3 && listArgument[2] != "0" && listArgument[2] != "1";
                 if ( listArgument.size() != 3 || bBadValue )
-                {
                     return DevCommandFailure::make( "usage: matswitch <material> <switch> <0|1>" );
-                }
                 MaterialCache* const pCache = MaterialCache::findBound();
                 if ( pCache == nullptr || pCache->isCached( listArgument[0] ) == false )
                 {
@@ -124,9 +118,7 @@ namespace sw
             static DevCommandResult runSetValue( const vector<string>& listArgument )
             {
                 if ( listArgument.size() < 3 || listArgument.size() > 6 )
-                {
                     return DevCommandFailure::make( "usage: matparam <collection> <name> <x> [y] [z] [w]" );
-                }
                 float4 value{};
                 for ( size_t index = 2; index < listArgument.size(); ++index )
                 {

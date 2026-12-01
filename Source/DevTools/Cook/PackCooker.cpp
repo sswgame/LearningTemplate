@@ -362,8 +362,10 @@ namespace sw
                 }
                 const bool bValid = check.validate();
                 if ( bValid == false )
+                {
                     SW_LOG_ERROR_ID( "PackCooker.PackCookBrokenCatalogKey", "Pack cook: catalog key fields name entries that no cooked catalog has (rules in %#) - no pack is written",
                                      DataCatalogReferenceRules::kTableAssetID );
+                }
                 return bRead && bValid;
             }
 
@@ -398,8 +400,10 @@ namespace sw
                         if ( bRead && listLoadTag.empty() )
                             continue;
                         if ( bRead )
+                        {
                             SW_LOG_ERROR_ID( "PackCooker.LoadConditionInCookedSource", "Pack cook: '%#' has a condition on '%#' that is decided when it is read - the cooked copy would keep this machine's answer", file._assetID,
                                              listLoadTag.front() );
+                        }
                         bValid = false;
                     }
                 }
@@ -1049,8 +1053,10 @@ namespace sw
                     if ( selection._staged.isSelected( domain, relativePath ) == false )
                     {
                         if ( StringUtil::contains( assetID, "/shaders/bin/" ) )
+                        {
                             ( PackCooker::isRequestedByReachedOrigin( params._mapRequestedShaderBinary, selection._setIncluded, assetID ) ? outListing._droppedRequested : outListing._droppedOther )
                                 .add( relativePath );
+                        }
                         continue;
                     }
                     // 원본 셰이더가 닿아도 그 변형을 낸 파이프라인 · 머티리얼이 팩에 없으면 싣지 않는다(유니티 variant stripping 자리).
@@ -1068,18 +1074,26 @@ namespace sw
             static void logListingNotes( const PackCookParams& params, const string& domain, const DomainListing& listing )
             {
                 if ( listing._listStale.empty() == false )
+                {
                     SW_LOG_WARNING_ID( "PackCooker.PackCookStaleCooked", "Pack cook: %# has %# stale cooked files in the source tree (first: %#) - delete them; they are not packed", domain,
                                        listing._listStale.size(), listing._listStale.front() );
+                }
                 if ( listing._droppedRequested._count > 0 )
+                {
                     SW_LOG_WARNING_ID( "PackCooker.PackCookDroppedRequestedShader",
                                        "Pack cook: %# drops %# requested %# shader binaries whose source shader is not reached from the cook roots - the runtime will not find them (first: %#)",
                                        domain, listing._droppedRequested._count, params._shaderFolder, listing._droppedRequested._names );
+                }
                 if ( listing._droppedOther._count > 0 )
+                {
                     SW_LOG_INFO_ID( "PackCooker.PackCookDroppedShaderBinaries", "Pack cook: %# drops %# %# shader binaries outside the cook requests (first: %#)", domain,
                                     listing._droppedOther._count, params._shaderFolder, listing._droppedOther._names );
+                }
                 if ( listing._strippedVariant._count > 0 )
+                {
                     SW_LOG_INFO_ID( "PackCooker.PackCookStrippedShaderVariants", "Pack cook: %# strips %# %# shader variants whose pipeline or material is not in the pack (first: %#)", domain,
                                     listing._strippedVariant._count, params._shaderFolder, listing._strippedVariant._names );
+                }
             }
 
             /** @brief 팩 몫 작업의 설정 해시입니다 — 도메인의 고르기 해시에 청크 · 번호 · 담을 경로 해시를 섞는다(경계가 옮겨지면 다시 굽는다). */
@@ -1198,7 +1212,9 @@ namespace sw
                         SW_LOG_INFO_ID( "PackCooker.PackCookRemovedSibling", "Pack cook: removed %# - %# is split into fewer packs now", packPath.str(), domain );
                     }
                     else
+                    {
                         bAllGone = false;
+                    }
                 }
                 return bAllGone;
             }
@@ -1757,7 +1773,9 @@ namespace sw
                 const CookResult result = cookCache.cookStreamedFile( partDesc, outputID, packName, outputPath, [&]()
                 { return PackCookerInternal::cookDomainPack( config, params, selection, domain, outputPath, listing, part, timing ); } );
                 if ( result == CookResult::Failed )
+                {
                     ++failedCount;
+                }
                 else if ( result != CookResult::Skipped )
                 {
                     ++outPackCount;

@@ -165,17 +165,25 @@ namespace sw
         switch ( ReflectBuiltinTraitTable::get( builtinIndex )._layout )
         {
             case ReflectBuiltinLayout::Ticks:
+            {
                 return 1;
+            }
             case ReflectBuiltinLayout::Float32:
+            {
                 if ( builtinIndex == ReflectBuiltinIndex::kEulerAngles )
                     return 0;
                 return componentCount <= kMaxRangeComponentCount ? componentCount : 0;
+            }
             case ReflectBuiltinLayout::Int32:
+            {
                 return componentCount <= kMaxRangeComponentCount ? componentCount : 0;
+            }
             case ReflectBuiltinLayout::Number:
             case ReflectBuiltinLayout::Angle:
             case ReflectBuiltinLayout::None:
+            {
                 break;
+            }
         }
         return 0;
     }
@@ -190,25 +198,33 @@ namespace sw
         switch ( ReflectBuiltinTraitTable::get( builtinIndex )._layout )
         {
             case ReflectBuiltinLayout::Ticks:
+            {
                 // ticks 줄은 int64 틱 수 하나인 표준 배치 형식이다(`ReflectedValue.cpp` 가 컴파일 때 본다). 경계는 float32 라 2^53 을 넘는 틱의 정밀도는 상관없다.
                 outArrComponent[0] = static_cast<float64>( *static_cast<const int64*>( pValue ) );
                 return 1;
+            }
             case ReflectBuiltinLayout::Float32:
+            {
                 for ( uint8 index = 0; index < count; ++index )
                 {
                     outArrComponent[index] = static_cast<float64>( static_cast<const float32*>( pValue )[index] ); // f32 는 빈틈 없는 float32 성분이다
                 }
                 return count;
+            }
             case ReflectBuiltinLayout::Int32:
+            {
                 for ( uint8 index = 0; index < count; ++index )
                 {
                     outArrComponent[index] = static_cast<float64>( static_cast<const int32*>( pValue )[index] );
                 }
                 return count;
+            }
             case ReflectBuiltinLayout::Number:
             case ReflectBuiltinLayout::Angle:
             case ReflectBuiltinLayout::None:
+            {
                 break;
+            }
         }
         return 0;
     }
@@ -240,13 +256,19 @@ namespace sw
         switch ( findMaxCountTextKind( _typeName ) )
         {
             case MaxCountTextKind::String:
+            {
                 outLength = static_cast<const string*>( pValue )->size();
                 return true;
+            }
             case MaxCountTextKind::Bitset:
+            {
                 outLength = static_cast<const DynamicBitset*>( pValue )->size();
                 return true;
+            }
             case MaxCountTextKind::None:
+            {
                 break;
+            }
         }
         return false;
     }

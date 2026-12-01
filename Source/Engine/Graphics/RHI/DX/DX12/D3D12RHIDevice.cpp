@@ -591,8 +591,10 @@ namespace sw
         constexpr uint32 kMaxLoggedMessages = 16;
         const uint32     count              = pDevice->_validationMessageCount.fetch_add( 1, std::memory_order_relaxed ) + 1;
         if ( count <= kMaxLoggedMessages )
+        {
             SW_LOG_WARNING_ID( "D3D12.D3D12DebugLayerSeverity", "D3D12 debug layer (severity %#, id %#): %#", static_cast<int32>( severity ), static_cast<int32>( id ),
                                pDescription != nullptr ? pDescription : "" );
+        }
     }
 
     void D3D12RHIDevice::flushDebugMessages( [[maybe_unused]] const utf8* pStage )
@@ -784,7 +786,9 @@ namespace sw
             }
         }
         else if ( deviceDesc._bGPUBasedValidation )
+        {
             SW_LOG_WARNING_ID( "D3D12.GPUBasedValidationWithoutLayer", "EngineConfig _rhi._bGPUBasedValidation is on, but the debug layer is off (_rhi._validationLayer, -rhi-validation) - ignored" );
+        }
     #else
         if ( deviceDesc._bGPUBasedValidation )
             SW_LOG_WARNING_ID( "D3D12.GPUBasedValidationWithoutLayer", "EngineConfig _rhi._bGPUBasedValidation is on, but this build has no D3D12 debug layer - ignored" );
@@ -1963,10 +1967,12 @@ namespace sw
         if ( FAILED( allocHr ) )
         {
             if ( _bDeviceRemovedLogged.load( std::memory_order_relaxed ) == SW_FALSE )
+            {
                 SW_LOG_ERROR_ONCE_ID( "D3D12.AcquireCommandListEntryCreateCommandAllocatorFailedHr", "acquireCommandListEntry: CreateCommandAllocator failed hr=0x%# removed=0x%# pooled=%#",
                                       static_cast<uint32>( allocHr ),
                                       static_cast<uint32>( _device->GetDeviceRemovedReason() ),
                                       static_cast<uint32>( _commandListEntryCreated ) );
+            }
             flushDebugMessages( "acquireCommandListEntry" );
             entry = D3D12CommandListEntry{};
             return entry;
@@ -1976,10 +1982,12 @@ namespace sw
         if ( FAILED( listHr ) )
         {
             if ( _bDeviceRemovedLogged.load( std::memory_order_relaxed ) == SW_FALSE )
+            {
                 SW_LOG_ERROR_ONCE_ID( "D3D12.AcquireCommandListEntryCreateCommandListFailedHr", "acquireCommandListEntry: CreateCommandList failed hr=0x%# removed=0x%# pooled=%#",
                                       static_cast<uint32>( listHr ),
                                       static_cast<uint32>( _device->GetDeviceRemovedReason() ),
                                       static_cast<uint32>( _commandListEntryCreated ) );
+            }
             entry = D3D12CommandListEntry{};
             return entry;
         }
@@ -2345,10 +2353,14 @@ namespace sw
                 const bool bPresentLostDevice = presentHr == DXGI_ERROR_DEVICE_REMOVED || presentHr == DXGI_ERROR_DEVICE_RESET || FAILED( removed );
                 // 장치 손실은 reportDeviceLost 한 입구(RHI.DeviceLost)로만 알린다. 손실을 Present 가 먼저 보든 앞 호출이 먼저 보든 같은 로그가 남는다.
                 if ( bPresentLostDevice )
+                {
                     reportDeviceLost( "Present" );
+                }
                 else // %# 는 10진 출력이다(DXGI_ERROR_DEVICE_REMOVED 0x887A0005 = 2289696773, DEVICE_HUNG 0x887A0006)
+                {
                     SW_LOG_ERROR_ONCE_ID( "D3D12.PresentFailedHr", "Present failed hr=%#, DeviceRemovedReason=%#", static_cast<uint32>( presentHr ),
                                           static_cast<uint32>( removed ) );
+                }
                 flushDebugMessages( "after Present" );
             }
         }

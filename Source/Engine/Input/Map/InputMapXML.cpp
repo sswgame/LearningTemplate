@@ -108,21 +108,29 @@ namespace sw
                 switch ( slot._deviceKind )
                 {
                     case InputDeviceKind::Keyboard:
+                    {
                         outSource = InputBindSource::Key;
                         outName   = getKeyName( static_cast<Key>( slot._controlIndex ) );
                         outPad    = 0;
                         return true;
+                    }
                     case InputDeviceKind::Gamepad:
+                    {
                         outSource = InputBindSource::Gamepad;
                         outName   = getGamepadButtonName( static_cast<GamepadButton>( slot._controlIndex ) );
                         return true;
+                    }
                     case InputDeviceKind::Mouse:
+                    {
                         outSource = InputBindSource::Mouse;
                         outName   = getMouseButtonName( static_cast<MouseButton>( slot._controlIndex ) );
                         outPad    = 0;
                         return true;
+                    }
                     default:
+                    {
                         return false;
+                    }
                 }
             }
 
@@ -213,8 +221,10 @@ namespace sw
                 {
                     InputMapStickParams params;
                     if ( readLeaf( element, params, context ) )
+                    {
                         context._map.bindGamepadStick2D( context._action, params._stick, params._deadzone, context.resolveLayer( params._layer ), static_cast<uint8>( params._pad ), params._outerDeadzone,
                                                          params._responseExponent, float2{ params._scaleX, params._scaleY }, params._bScaleByDelta, params._axis );
+                    }
                     return;
                 }
                 if ( name == "mouseDelta" || name == "mouseWheel" )
@@ -345,7 +355,9 @@ namespace sw
                         return true;
                     }
                     case BindingKind::Count:
+                    {
                         break;
+                    }
                 }
                 SW_LOG_ERROR_ID( "InputMapXML.BindingNotWritable", "Action '%#' has a %# binding the input map format cannot name (two devices or an unnamed device) - not saved", action.c_str(),
                                  BindingKinds::toName( binding._kind ) );
@@ -377,8 +389,10 @@ namespace sw
         // 연속 값 바인딩(2D 합성, 스틱, 마우스 이동량)은 매 프레임 읽는 값이라 Down 으로 고정한다. 다른 trigger 는 조용히 버리지 않고 경고한다.
         const bool bContinuous = actionNode.findChild( "vector2d" ).isValid() || actionNode.findChild( "stick" ).isValid() || actionNode.findChild( "mouseDelta" ).isValid();
         if ( params._trigger != ActionTrigger::Count && params._trigger != ActionTrigger::Down && bContinuous )
+        {
             SW_LOG_WARNING_ID( "Input.ContinuousTriggerIgnored", "Action '%#' sets trigger '%#', but its vector2d/stick/mouseDelta bindings are continuous values read every frame - the trigger is ignored for them",
                                params._name.c_str(), getEnumName( params._trigger ) );
+        }
 
         const Internal::ActionContext action{ map, params._name, actionLayer, params._trigger, context, inoutbValid };
         for ( XMLNode element = actionNode.findChild(); element.isValid(); element = element.findNextSibling() )

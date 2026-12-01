@@ -551,8 +551,10 @@ namespace sw
             ScheduleAppointmentDef appointment = _appointmentCatalog.getAt( appointmentIndex );
             appointment._listAttendee          = listAttendeePerAppointment[appointmentIndex];
             if ( appointment._listAttendee.size() < 2 )
+            {
                 context.addWarning( "ScheduleCatalog.AppointmentReferencedNpcMeeting", "appointment '%#' is referenced by %# npc(s) - a meeting needs two", appointment._id.c_str(),
                                     static_cast<uint32>( appointment._listAttendee.size() ) );
+            }
             (void)_appointmentCatalog.replace( appointment );
         }
     }

@@ -126,7 +126,9 @@ namespace sw
                         ShaderVariableInfo varInfo{};
                         auto               mNameIt = memberNameMap.find( memberIndex );
                         if ( mNameIt != memberNameMap.end() )
+                        {
                             varInfo._name = mNameIt->second;
+                        }
                         else
                         {
                             StringBuilder<constant::buffer::kMax32> nameBuilder;
@@ -215,15 +217,21 @@ namespace sw
                     switch ( type._kind )
                     {
                         case SPIRVType::Kind::Bool:
+                        {
                             return 4;
+                        }
                         case SPIRVType::Kind::Int:
                         case SPIRVType::Kind::Uint:
                         case SPIRVType::Kind::Float:
+                        {
                             return type._width / 8;
+                        }
                         case SPIRVType::Kind::Vector:
                         case SPIRVType::Kind::Matrix:
                         case SPIRVType::Kind::Array:
+                        {
                             return static_cast<uint64>( type._count ) * computeWorkgroupBytes( type._subTypeID, depth + 1 );
+                        }
                         case SPIRVType::Kind::Struct:
                         {
                             uint64 total = 0;
@@ -239,7 +247,9 @@ namespace sw
                         case SPIRVType::Kind::Sampler:
                         case SPIRVType::Kind::SampledImage:
                         case SPIRVType::Kind::RuntimeArray:
+                        {
                             break;
+                        }
                     }
                     return 0;
                 }
@@ -762,15 +772,25 @@ namespace sw
 
             RHIDeviceFeature feature{};
             if ( op == SPIRVOp::Capability && count >= 2 && ShaderReflectionSPIRVInternal::findCapabilityFeature( static_cast<SPIRVCapability>( pInst[1] ), feature ) )
+            {
                 features |= RHIDeviceFeatureTable::makeBit( feature );
+            }
             else if ( op == SPIRVOp::EntryPoint && count >= 3 )
+            {
                 listExecutionModel.push_back( static_cast<SPIRVExecutionModel>( pInst[1] ) );
+            }
             else if ( op == SPIRVOp::Decorate && count >= 3 && static_cast<SPIRVDecoration>( pInst[2] ) == SPIRVDecoration::BufferBlock )
+            {
                 uniqueBufferBlock.insert( pInst[1] );
+            }
             else if ( op == SPIRVOp::TypePointer && count >= 4 && static_cast<SPIRVStorageClass>( pInst[2] ) == SPIRVStorageClass::Uniform )
+            {
                 mapUniformPointee[pInst[1]] = pInst[3];
+            }
             else if ( ( op == SPIRVOp::TypeArray && count >= 4 ) || ( op == SPIRVOp::TypeRuntimeArray && count >= 3 ) )
+            {
                 mapArrayElement[pInst[1]] = pInst[2];
+            }
             else if ( op == SPIRVOp::Variable && count >= 4 )
             {
                 // (결과 타입, 결과, 저장 클래스). Uniform 은 배열(bindless)을 벗긴 블록이 BufferBlock 이면 SSBO 다.
@@ -795,11 +815,17 @@ namespace sw
                     uniqueStoragePointer.insert( pInst[2] );
             }
             else if ( op == SPIRVOp::ImageTexelPointer && count >= 3 )
+            {
                 uniqueStoragePointer.insert( pInst[2] ); // 스토리지 이미지 텍셀 — 원자 연산만 받는다
+            }
             else if ( op == SPIRVOp::ImageWrite )
+            {
                 bStores = true;
+            }
             else if ( ( op == SPIRVOp::Store || op == SPIRVOp::AtomicStore || op == SPIRVOp::AtomicFlagClear ) && count >= 2 )
+            {
                 bStores = bStores || isStorage( pInst[1] ); // (포인터, …)
+            }
             else
             {
                 const bool bAtomic = op == SPIRVOp::AtomicLoad || ( SPIRVOp::AtomicExchange <= op && op <= SPIRVOp::AtomicXor ) || op == SPIRVOp::AtomicFlagTestAndSet ||

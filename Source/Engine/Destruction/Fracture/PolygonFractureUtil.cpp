@@ -338,9 +338,7 @@ namespace sw
         vector<float2> listShape( listBorder.begin(), listBorder.end() );
         float2         centroid{};
         if ( listShape.size() < 3 || computeArea( listShape, centroid ) <= 0.0f )
-        {
             return unexpected( Error{ ErrorKind::InvalidArgument, "the outline needs at least three points and an area" } );
-        }
         vector<uint32> listOrder( listShape.size() );
         for ( uint32 index = 0; index < static_cast<uint32>( listOrder.size() ); ++index )
         {
@@ -371,9 +369,7 @@ namespace sw
         Internal::PieceSet pieces;
         Internal::numberPieces( listCell, pieces );
         if ( pieces._listSiteOfPiece.empty() )
-        {
             return unexpected( Error{ ErrorKind::InvalidArgument, "no piece has area" } );
-        }
         Internal::linkPieces( listCell, pieces );
         vector<uint32> listLeafOrder;
         FractureGraph::populateHierarchy( pieces._graph, settings._listLevelCount, listLeafOrder );

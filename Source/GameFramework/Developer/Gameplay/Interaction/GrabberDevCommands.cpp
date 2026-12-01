@@ -61,9 +61,7 @@ namespace sw
                     return DevCommandFailure::make( replyBuilder.view() );
                 }
                 if ( ( *grabber )->grab( *pTarget ) == false )
-                {
                     return DevCommandFailure::make( "could not grab (already holding, the holder itself, or no scene component)" );
-                }
                 StringBuilder<constant::buffer::kMax256> replyBuilder;
                 replyBuilder.appendFormat( "holding %#", listArgument[1] );
                 return string( replyBuilder.view() );

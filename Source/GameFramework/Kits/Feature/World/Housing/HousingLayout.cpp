@@ -658,15 +658,21 @@ namespace sw
         switch ( edit._kind )
         {
             case EditKind::Place:
+            {
                 outListTarget.push_back( edit._after._transform );
                 break;
+            }
             case EditKind::Remove:
+            {
                 outListTarget.push_back( edit._before._transform );
                 break;
+            }
             case EditKind::Move:
+            {
                 outListTarget.push_back( edit._before._transform );
                 outListTarget.push_back( edit._after._transform );
                 break;
+            }
         }
     }
 

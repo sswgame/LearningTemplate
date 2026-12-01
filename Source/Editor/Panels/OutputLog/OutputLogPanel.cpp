@@ -281,7 +281,9 @@ namespace sw::editor
                 // 새 줄만 덧붙이고 넘친 앞줄을 뺀다. 통째로 다시 담으면 새 로그가 올 때마다 최대 2048 줄(글자열마다 할당)을 복사한다.
                 const uint64 newCount = _entrySerial - _snapshotSerial;
                 if ( newCount >= _listEntry.size() )
+                {
                     _listDrawSnapshot.assign( _listEntry.begin(), _listEntry.end() );
+                }
                 else
                 {
                     _listDrawSnapshot.insert( _listDrawSnapshot.end(), _listEntry.end() - static_cast<ptrdiff_t>( newCount ), _listEntry.end() );
@@ -565,7 +567,9 @@ namespace sw::editor
                 _bSelectDragging = SW_FALSE;
             }
             else if ( _bSelectDragging == SW_TRUE )
+            {
                 _selection.extendTo( rowIndex );
+            }
         }
 
         drawLogRowContextMenu( entry );

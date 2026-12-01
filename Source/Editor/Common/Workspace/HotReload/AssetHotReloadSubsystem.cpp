@@ -565,7 +565,9 @@ namespace sw::editor
         if ( _bFenceSeen == false && bTimedOut == false )
             return true;
         if ( _bFenceSeen == false )
+        {
             SW_LOG_ERROR_ID( "AssetHotReloadSubsystem.FileWatchDidNot", "[ContentWatchFence] the file watch did not report the fence marker within %# ms - the scenario starts anyway", Internal::kFenceTimeout.toMilliseconds() );
+        }
         else if ( isImportBusy() )
         {
             // 표지 앞의 사본 쓰기가 일으킨 원본 임포트가 워커에서 돈다. 임포트가 끝나기 전에 시작하면 시나리오가 낡은 결과(옛 DDS · 메시)를 읽는다.
@@ -760,7 +762,9 @@ namespace sw::editor
         if ( poll == EditorJobPoll::Running )
             return;
         if ( poll == EditorJobPoll::Ready )
+        {
             finishImport( result );
+        }
         else if ( _bImportInFlight )
         {
             SW_LOG_ERROR_ID( "AssetHotReloadSubsystem.AssetImportJobLost", "Asset import job lost its result - dropping the %# running source(s)", _listRunningImport.size() );

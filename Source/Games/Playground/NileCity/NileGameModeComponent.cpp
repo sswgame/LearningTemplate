@@ -171,10 +171,14 @@ namespace sw
     void NileGameModeComponent::onStateRestored( bool bRestored )
     {
         if ( bRestored )
+        {
             SW_LOG_INFO_ID( "NileGameMode.CityStateRestoredMonth", "[Nile] city state restored - month %#, population %#, money %#", _monthCount, getCity().getPopulation(),
                             _wallet.getBalance( getCity().getCurrency() ) );
+        }
         else
+        {
             SW_LOG_WARNING_ID( "NileGameMode.SavedCityStateDoes", "[Nile] the saved city state does not match this build - founding a new city" );
+        }
     }
 
     // ------------------------------------------------------------------------------

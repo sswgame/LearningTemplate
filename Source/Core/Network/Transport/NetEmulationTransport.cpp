@@ -66,17 +66,29 @@ namespace sw
                 return false;
             }
             if ( key == "latencyMs" )
+            {
                 parsed._latency = Duration::fromMilliseconds( static_cast<float64>( value ) );
+            }
             else if ( key == "jitterMs" )
+            {
                 parsed._jitter = Duration::fromMilliseconds( static_cast<float64>( value ) );
+            }
             else if ( key == "lossPercent" )
+            {
                 parsed._lossRate = MathUtil::min( value, 100.0f ) * Internal::kPercent;
+            }
             else if ( key == "duplicatePercent" )
+            {
                 parsed._duplicateRate = MathUtil::min( value, 100.0f ) * Internal::kPercent;
+            }
             else if ( key == "reorderPercent" )
+            {
                 parsed._reorderRate = MathUtil::min( value, 100.0f ) * Internal::kPercent;
+            }
             else if ( key == "bandwidthKBps" )
+            {
                 parsed._bandwidthBytesPerSecond = static_cast<int32>( value ) * static_cast<int32>( constant::memory::kBytesPerKilobyte );
+            }
             else
             {
                 failure.emplace( ErrorKind::InvalidArgument, "unknown key (latencyMs, jitterMs, lossPercent, duplicatePercent, reorderPercent, bandwidthKBps)", key );

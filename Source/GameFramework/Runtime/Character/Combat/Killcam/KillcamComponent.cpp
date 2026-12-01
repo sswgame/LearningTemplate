@@ -109,8 +109,10 @@ namespace sw
         const GameObjectManager* pManager = pOwner != nullptr ? pOwner->getManager() : nullptr;
         // 틱(재생 끝)에서도 부른다 — 씬의 컷 자리는 명령 버퍼로 틱 뒤에 놓는다.
         if ( pManager != nullptr )
+        {
             pManager->executeOrDeferPostTickOnComponent( *this, []( KillcamComponent& self )
             { self._cameraCut.reset(); } );
+        }
     }
 
     uint32 KillcamComponent::getLastHitCount() const

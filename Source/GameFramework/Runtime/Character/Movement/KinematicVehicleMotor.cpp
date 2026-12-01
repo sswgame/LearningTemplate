@@ -39,14 +39,10 @@ namespace sw
         for ( int32 tierIndex = 1; tierIndex < kVehicleMiniTurboTierCount; ++tierIndex )
         {
             if ( _drift._arrMiniTurboTimeSeconds[tierIndex] < _drift._arrMiniTurboTimeSeconds[tierIndex - 1] )
-            {
                 context.addError( "KinematicVehicle.TierTimeOrder", "mini-turbo tier times must not go down (tier %# < tier %#)", tierIndex + 1, tierIndex );
-            }
         }
         if ( _hover._bEnabled && _rail._bEnabled )
-        {
             context.addError( "KinematicVehicle.HoverAndRail", "the hover and rail modules cannot both be on" );
-        }
     }
 
     /** @brief `KinematicVehicleSettings` 의 데이터 파일 종류입니다(`AssetRef<KinematicVehicleSettings>` 가 접미사로 가른다). */
@@ -335,7 +331,9 @@ namespace sw
         else if ( throttle < 0.0f )
         {
             if ( speed > KinematicVehicleMotorInternal::kStopEpsilon )
+            {
                 speed = MathUtil::max( 0.0f, speed + braking * throttle * deltaTime );
+            }
             else
             {
                 const float32 reverseCap = -_settings._reverseMaxSpeed * MathUtil::min( 1.0f, cap / MathUtil::max( _settings._maxSpeed, 1.0e-3f ) );
@@ -473,7 +471,9 @@ namespace sw
 
         float32 distance = _railDistance + speed * deltaTime;
         if ( _pRail->isClosed() )
+        {
             distance = _pRail->wrapDistance( distance );
+        }
         else if ( distance <= 0.0f || distance >= _pRail->getLength() )
         {
             distance = MathUtil::clamp( distance, 0.0f, _pRail->getLength() );

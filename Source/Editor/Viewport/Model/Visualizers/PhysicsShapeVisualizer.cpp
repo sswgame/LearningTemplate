@@ -79,7 +79,9 @@ namespace sw::editor
                         continue;
                     const RigidBodyComponent* pBody3D = castTo<RigidBodyComponent>( pComponent, pBody3DType );
                     if ( pBody3D != nullptr )
+                    {
                         drawBody3D( sink, *pBody3D );
+                    }
                     else
                     {
                         const RigidBody2DComponent* pBody2D = castTo<RigidBody2DComponent>( pComponent, pBody2DType );

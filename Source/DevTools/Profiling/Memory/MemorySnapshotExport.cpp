@@ -28,8 +28,10 @@ namespace sw
                 switch ( column._kind )
                 {
                     case MemoryColumnKind::Text:
+                    {
                         outListField.push_back( cell._text );
                         return;
+                    }
                     case MemoryColumnKind::Count:
                     {
                         string value;

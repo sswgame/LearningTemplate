@@ -283,9 +283,13 @@ namespace sw
         CommandPool<TCommand>& getCommandPool()
         {
             if constexpr ( std::is_same_v<TCommand, CharacterCommand3D> )
+            {
                 return _commandPool3D;
+            }
             else if constexpr ( std::is_same_v<TCommand, CharacterCommand2D> )
+            {
                 return _commandPool2D;
+            }
             else
             {
                 static_assert( std::is_same_v<TCommand, VehicleDriverInput>, "PhysicsPoseStorageSubsystem has no command store for this input type" );

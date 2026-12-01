@@ -342,7 +342,9 @@ namespace sw
                     _serviceResult._result = SocialServiceResult::fail( OnlineError::kBusy );
                 }
                 else if ( _serviceResult._result == SocialResult::Ok )
+                {
                     _serviceResult._result = SocialServiceResult::fail( OnlineError::kUnavailable );
+                }
             }
 
             /** @brief 규칙 실패를 처리합니다. 결과를 적고 Invalid 를 반환하며 다시 시도하지 않습니다. */
@@ -477,7 +479,9 @@ namespace sw
                     UnixMilliseconds expires;
                     const bool       bLive = Internal::decodeApplication( record, applied, expires ) && _request._now < expires;
                     if ( bLive )
+                    {
                         ++liveCount;
+                    }
                     else if ( deadCount < kMaxDeadRemoval )
                     {
                         ++deadCount;

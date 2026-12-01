@@ -1,5 +1,6 @@
 #include "pch.h"
 
+#include "Core/Concurrency/ScopedLock.h"
 #include "Core/Concurrency/mutex.h"
 #include "Core/Container/vector.h"
 #include "Core/Log/Backend/AsyncLogBackend.h"
@@ -27,7 +28,7 @@ namespace
         bool               needsStructuredProperties() const override { return true; }
         void               write( const LogRecord& record ) override
         {
-            std::scoped_lock<mutex> lock{ _mutex };
+            ScopedLock<mutex> lock{ _mutex };
             _listJSON.push_back( record._json );
         }
     };
@@ -42,7 +43,7 @@ namespace
         void               close() override {}
         void               write( const LogRecord& record ) override
         {
-            std::scoped_lock<mutex> lock{ _mutex };
+            ScopedLock<mutex> lock{ _mutex };
             _listJSON.push_back( record._json );
         }
     };

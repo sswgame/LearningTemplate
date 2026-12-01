@@ -273,17 +273,20 @@ namespace sw
             if ( pConverter == nullptr )
                 return unexpected( Error{ ErrorKind::NotFound, "unknown converter", binding._expression._converter.c_str() } );
             if ( UIBindingValue::canConvert( sourceKind, pConverter->_inputKind ) == false )
+            {
                 return unexpected( Error{ ErrorKind::InvalidArgument, "the converter does not take the source kind", pConverter->_name.c_str() }
                                        .appendDetail( " takes " )
                                        .appendDetail( getEnumName( pConverter->_inputKind ) )
                                        .appendDetail( ", the source is " )
                                        .appendDetail( getEnumName( sourceKind ) ) );
+            }
             binding._converter = *pConverter;
             sourceKind         = pConverter->_outputKind;
         }
         if ( binding._expression._format.empty() == false )
             sourceKind = ReflectBuiltinClass::Text;
         if ( UIBindingManagerInternal::canBind( sourceKind, sourceTypeName, binding._target ) == false )
+        {
             return unexpected( Error{ ErrorKind::InvalidArgument, "cannot bind the source to the field without a converter", getEnumName( sourceKind ) }
                                    .appendDetail( " '" )
                                    .appendDetail( sourceTypeName.c_str() )
@@ -292,6 +295,7 @@ namespace sw
                                    .appendDetail( " '" )
                                    .appendDetail( binding._target.getLeafTypeName().c_str() )
                                    .appendDetail( "'" ) );
+        }
         if ( binding._expression._mode == UIBindingMode::TwoWay )
         {
             const bool bTransformed  = binding._converter._pConvert != nullptr || binding._expression._format.empty() == false;
@@ -302,8 +306,10 @@ namespace sw
                 return unexpected( Error{ ErrorKind::InvalidArgument, "a TwoWay binding needs a field the widget value converts back to (no converter or format)" } );
         }
         if ( build::kShipping && binding._expression._source == UIBindingSource::Poll )
+        {
             SW_LOG_WARNING_ID( "UIBindingManager.PollBindingShippedBuild", "[UI] %#:%#: poll binding '%#' in a shipped build - use {bind:} with field notification", _pScreen->getDocumentPath().c_str(),
                                desc._sourceLine, desc._expression.c_str() );
+        }
         _listBinding.push_back( std::move( binding ) );
         return {};
     }
@@ -321,10 +327,14 @@ namespace sw
         {
             const TextArgumentList arguments = UIBindingManagerInternal::makeFormatArguments( inoutValue, context._pLocalization );
             if ( context._pLocalization != nullptr )
+            {
                 inoutValue = UIBindingValue::makeText( context._pLocalization->getFormattedString( binding._expression._format, arguments,
                                                                                                    UIBindingManagerInternal::kFormatFallbackPattern ) );
+            }
             else
+            {
                 inoutValue = UIBindingValue::makeText( inoutValue.toText() );
+            }
         }
         return true;
     }

@@ -67,8 +67,10 @@ namespace sw
         if ( _restore.isOpen() == false )
             return;
         if ( _catalog.get() != _pBoundCatalog.get() )
+        {
             context.deferPostTickOnComponent( *this, []( ReputationComponent& reputation )
             { reputation.relinkCatalog(); } );
+        }
         const GameObject* const         pOwner = getOwner();
         const GameStateComponent* const pWorld = pOwner != nullptr ? GameStateComponent::findOpen( pOwner->getManager() ) : nullptr;
         if ( pWorld == nullptr )

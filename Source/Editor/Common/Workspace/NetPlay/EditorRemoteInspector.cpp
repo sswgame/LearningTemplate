@@ -194,7 +194,9 @@ namespace sw::editor
         string     body;
         const bool bOk = request( trimmed, body );
         if ( bOk )
+        {
             appendConsoleLine( std::move( body ) );
+        }
         else
         {
             StringBuilder<constant::buffer::kMax256> errorLine;

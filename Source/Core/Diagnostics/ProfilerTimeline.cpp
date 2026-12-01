@@ -89,7 +89,9 @@ namespace sw
                     return pCached;
             }
             else if ( _threadCount.load( std::memory_order_acquire ) >= kMaxThread )
+            {
                 return nullptr; // 슬롯이 모자라 이 스레드는 기록하지 않는다
+            }
         }
 
         // 캐시가 다른(또는 지워진 자리에 새로 선) 타임라인을 가리킨다. 이 스레드의 버퍼가 이미 있으면 그것을 쓴다(스레드 하나가 타임라인 둘을 오가도 슬롯이 늘지 않게).
@@ -119,7 +121,9 @@ namespace sw
         pBuffer->_ownerThread = currentThread;
         utf8 arrName[constant::buffer::kMax64]{};
         if ( ThreadName::tryGetCurrentThreadName( arrName, constant::buffer::kMax64 ) )
+        {
             pBuffer->_name = arrName;
+        }
         else
         {
             StringBuilder<constant::buffer::kMax32> nameBuilder;
@@ -190,9 +194,7 @@ namespace sw
                 if ( pBuffer->_listLong.size() < limit )
                     pBuffer->_listLong.push_back( event );
                 else
-                {
                     _bLongTruncated.store( true, std::memory_order_relaxed );
-                }
             }
             pBuffer->_bLongBusy.store( false, std::memory_order_release );
         }

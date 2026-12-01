@@ -79,18 +79,26 @@ namespace sw
         switch ( placement )
         {
             case VulkanBufferMemory::HostWrite:
+            {
                 allocationInfo.flags = VMA_ALLOCATION_CREATE_MAPPED_BIT | VMA_ALLOCATION_CREATE_HOST_ACCESS_SEQUENTIAL_WRITE_BIT;
                 break;
+            }
             case VulkanBufferMemory::HostRead:
+            {
                 allocationInfo.flags = VMA_ALLOCATION_CREATE_MAPPED_BIT | VMA_ALLOCATION_CREATE_HOST_ACCESS_RANDOM_BIT;
                 break;
+            }
             case VulkanBufferMemory::HostCoherent:
+            {
                 allocationInfo.flags         = VMA_ALLOCATION_CREATE_MAPPED_BIT | VMA_ALLOCATION_CREATE_HOST_ACCESS_RANDOM_BIT;
                 allocationInfo.requiredFlags = VK_MEMORY_PROPERTY_HOST_COHERENT_BIT;
                 break;
+            }
             case VulkanBufferMemory::DeviceLocal:
+            {
                 allocationInfo.usage = VMA_MEMORY_USAGE_AUTO_PREFER_DEVICE;
                 break;
+            }
         }
         VmaAllocationInfo allocated{};
         if ( isVkSuccess( vmaCreateBuffer( _allocator, &info, &allocationInfo, &outBuffer, &outAllocation._allocation, &allocated ), "vmaCreateBuffer" ) == false )
@@ -325,8 +333,10 @@ namespace sw
         for ( const Placement& live : _listLive )
         {
             if ( live.overlaps( added ) )
+            {
                 SW_LOG_ERROR_ID( "Vulkan.MemoryOverlap", "The allocation '%#' ([%#, +%#)) overlaps the live allocation '%#' ([%#, +%#), created in frame %#)", pName, added._offset, added._size,
                                  live._pName, live._offset, live._size, live._createdFrame );
+            }
         }
         _listLive.push_back( added );
     }

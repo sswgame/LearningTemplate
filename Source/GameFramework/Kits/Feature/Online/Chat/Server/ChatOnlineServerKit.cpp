@@ -38,8 +38,10 @@ namespace sw
                 const string            channelID = makeChannelID( kind, groupID );
                 const ChatServiceResult result    = _pService->addMember( accountID, channelID, now );
                 if ( result != ChatResult::Ok )
+                {
                     SW_LOG_WARNING_ID( "ChatOnlineServerKit.ChatAccountNotAdded", "Chat: account %# was not added to %# (result %#, error %#)", accountID, channelID.c_str(), static_cast<int32>( result._result ),
                                        static_cast<int32>( result._errorCode ) );
+                }
             }
 
             void removeGroupMember( GroupChannelKind kind, uint64 groupID, AccountID accountID ) override

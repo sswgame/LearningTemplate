@@ -162,9 +162,13 @@ namespace sw
         float32 firstWeight  = ( 1.0f - blend ) * ( 1.0f - a );
         float32 secondWeight = blend * ( 1.0f - a );
         if ( isSameLUT( target, inoutValues._colorGradingLUT ) )
+        {
             firstWeight += a;
+        }
         else if ( bHasBlend && isSameLUT( target, inoutValues._colorGradingLUTBlend ) )
+        {
             secondWeight += a;
+        }
         else if ( bHasBlend == false )
         {
             inoutValues._colorGradingLUTBlend = target;

@@ -298,7 +298,9 @@ namespace sw
                 _overflow.push( std::forward<TItem>( item ) );
             }
             else
+            {
                 return enqueueToRing( std::forward<TItem>( item ) );
+            }
         }
 
         /** @brief 링에 넣습니다. 가득 차 있으면 false 이고 @p item 은 그대로입니다. */
@@ -333,12 +335,18 @@ namespace sw
                         break;
                     }
                     else if ( _dequeuePosition.compare_exchange_weak( position, position + 1, std::memory_order_relaxed ) )
+                    {
                         break;
+                    }
                 }
                 else if ( diff < 0 )
+                {
                     return false;
+                }
                 else
+                {
                     position = _dequeuePosition.load( std::memory_order_relaxed );
+                }
             }
 
             outItem = std::move( pCell->_data );
@@ -387,9 +395,13 @@ namespace sw
                     }
                 }
                 else if ( diff < 0 )
+                {
                     return nullptr;
+                }
                 else
+                {
                     position = _enqueuePosition.load( std::memory_order_relaxed );
+                }
             }
         }
 

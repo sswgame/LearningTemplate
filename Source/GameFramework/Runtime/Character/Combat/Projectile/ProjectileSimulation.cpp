@@ -131,7 +131,9 @@ namespace sw
                     projectile._position = hit._position;
                     const bool bBounce   = hit._kind == ProjectileHitKind::Surface && projectile._bounceLeft > 0;
                     if ( bBounce && hit._normal.getLengthSquared() <= kTiny )
+                    {
                         SW_LOG_ERROR_ID( "Projectile.BounceNormalMissing", "Projectile '%#' hit a surface without a normal - it ends there instead of bouncing", projectile._defID.c_str() );
+                    }
                     else if ( bBounce )
                     {
                         --projectile._bounceLeft;

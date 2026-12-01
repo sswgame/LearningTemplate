@@ -48,7 +48,9 @@ namespace sw
                     const bool       bKind = parseEffectKind( kindName, effect._kind );
                     effect._amount         = amount;
                     if ( bKind && bAmount )
+                    {
                         outListEffect.push_back( effect );
+                    }
                     else
                     {
                         context.addError( "CardBattle.CardUnreadableEffect", "'%#' has an unreadable effect '%#'", id.c_str(), token );

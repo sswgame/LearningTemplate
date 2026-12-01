@@ -170,8 +170,10 @@ namespace sw
             const hashed_string presetID( string_view{ signal._item._preset.c_str(), signal._item._preset.size() } );
             const bool          bActivated = pDirector->activatePreset( presetID );
             if ( bActivated == false )
+            {
                 SW_LOG_WARNING_ID( "CinematicCamera.SequenceCutAsksCamera", "Sequence cut '%#' asks for camera preset '%#' that '%#' does not have", signal._item._name.c_str(), signal._item._preset.c_str(),
                                    pTarget->getName().c_str() );
+            }
             // 다른 카메라에서 넘어오면 그 화면에서 이 프리셋의 블렌드로 섞는다. 같은 카메라면 디렉터가 이미 지금 화면에서 섞는다. 컷이 블렌드 시간을 정했으면 그쪽이 이긴다(아래).
             if ( bActivated && bFromOtherCamera && signal._blendSeconds <= Duration::zero() )
                 pDirector->blendFromPose( CameraPose::makePoseFromCamera( *pPreviousCamera ), pDirector->getCatalog().getBlend( hashed_string{}, presetID ) );

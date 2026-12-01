@@ -254,7 +254,9 @@ namespace sw::editor
                     CatalogChildSection section;
                     section._name = name;
                     if ( ownerTitle.empty() )
+                    {
                         section._title = name;
+                    }
                     else
                     {
                         StringBuilder<constant::buffer::kMax256> titleBuilder;

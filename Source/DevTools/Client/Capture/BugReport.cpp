@@ -143,9 +143,7 @@ namespace sw
                 }
                 AbsolutePath directory;
                 if ( BugReport::capture( BugReport::makeInputs( note.view() ), directory ) == false )
-                {
                     return DevCommandFailure::make( "bugreport failed (see the log)" );
-                }
                 StringBuilder<constant::buffer::kMax1024> reply;
                 reply.appendFormat( "bugreport -> %# (screenshot next frame)", directory.str() );
                 return string( reply.view() );
@@ -165,9 +163,7 @@ namespace sw
                 }
                 DevToolsHostSubsystem* const pHost = engine::isEveryEngineSubsystemBound() ? engine::findSubsystem<DevToolsHostSubsystem>() : nullptr;
                 if ( pHost == nullptr )
-                {
                     return DevCommandFailure::make( "bugreport.input.start: engine services are not bound" );
-                }
                 pHost->startSessionInput( static_cast<uint32>( frameCount ) );
                 StringBuilder<constant::buffer::kMax64> reply;
                 reply.appendFormat( "bugreport.input.start -> recording up to %# frames", frameCount );
@@ -268,23 +264,41 @@ namespace sw
             if ( StringUtil::trySplitKeyValue( line, key, value ) == false )
                 return;
             if ( key == BugReportInternal::kKeyNote )
+            {
                 outReport._note = string( value );
+            }
             else if ( key == BugReportInternal::kKeyScene )
+            {
                 outReport._scenePath = string( value );
+            }
             else if ( key == BugReportInternal::kKeyRHI )
+            {
                 outReport._rhiBackend = string( value );
+            }
             else if ( key == BugReportInternal::kKeyBuild )
+            {
                 outReport._buildConfiguration = string( value );
+            }
             else if ( key == BugReportInternal::kKeyGame )
+            {
                 outReport._game = string( value );
+            }
             else if ( key == BugReportInternal::kKeyPlatform )
+            {
                 outReport._platform = string( value );
+            }
             else if ( key == BugReportInternal::kKeyTarget )
+            {
                 outReport._target = string( value );
+            }
             else if ( key == BugReportInternal::kKeySceneHash )
+            {
                 outReport._sceneHash = string( value );
+            }
             else if ( key == BugReportInternal::kKeyConfigHash )
+            {
                 outReport._configHash = string( value );
+            }
             else if ( key == BugReportInternal::kKeyInputFrames )
             {
                 int32 frameCount = 0;
@@ -292,7 +306,9 @@ namespace sw
                     outReport._inputFrameCount = static_cast<uint32>( frameCount );
             }
             else if ( key == BugReportInternal::kKeyInputSeconds )
+            {
                 (void)StringUtil::parseExactFloats( value, " ", &outReport._inputSeconds, 1 ); // 틀리면 0 — 표시용 길이다
+            }
             else if ( key == BugReportInternal::kKeyPosition || key == BugReportInternal::kKeyRotation )
             {
                 // 틀린 값이면 0 자리 — 폴더의 나머지는 그래도 읽되, 카메라가 원점으로 보이는 이유를 남긴다.

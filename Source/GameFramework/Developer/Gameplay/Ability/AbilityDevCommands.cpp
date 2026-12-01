@@ -52,9 +52,7 @@ namespace sw
                     return DevCommandFailure::invalidArguments();
                 expected<vector<AbilitySystemComponent*>> collected = collectAbilitySystems();
                 if ( collected.has_value() == false )
-                {
                     return DevCommandFailure::make( collected.error().message() );
-                }
                 const vector<AbilitySystemComponent*> listComponent = std::move( *collected );
                 int32                                 healedCount   = 0;
                 for ( AbilitySystemComponent* pComponent : listComponent )
@@ -79,9 +77,7 @@ namespace sw
                     return DevCommandFailure::invalidArguments();
                 expected<vector<AbilitySystemComponent*>> collected = collectAbilitySystems();
                 if ( collected.has_value() == false )
-                {
                     return DevCommandFailure::make( collected.error().message() );
-                }
                 const vector<AbilitySystemComponent*> listComponent = std::move( *collected );
                 const hashed_string                   name( listArgument[0] );
                 int32                                 changedCount = 0;
@@ -126,9 +122,7 @@ namespace sw
                     return DevCommandFailure::invalidArguments();
                 expected<vector<AbilitySystemComponent*>> collected = collectAbilitySystems();
                 if ( collected.has_value() == false )
-                {
                     return DevCommandFailure::make( collected.error().message() );
-                }
                 const vector<AbilitySystemComponent*> listComponent = std::move( *collected );
                 SceneSubsystem* const                 pSceneManager = game::findSubsystem<SceneSubsystem>();
                 const GameObjectManager*              pManager      = pSceneManager != nullptr ? pSceneManager->findActiveObjectManager() : nullptr;
@@ -164,9 +158,7 @@ namespace sw
                     return DevCommandFailure::invalidArguments();
                 expected<vector<AbilitySystemComponent*>> collected = collectAbilitySystems();
                 if ( collected.has_value() == false )
-                {
                     return DevCommandFailure::make( collected.error().message() );
-                }
                 const vector<AbilitySystemComponent*> listComponent = std::move( *collected );
                 int32                                 removedCount  = 0;
                 vector<AbilitySpecHandle>             listHandle;

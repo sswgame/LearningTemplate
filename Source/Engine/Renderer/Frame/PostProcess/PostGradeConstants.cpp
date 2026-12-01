@@ -160,7 +160,9 @@ namespace sw
         PostGradeConstants constants{};
         const bool         bWhiteBalance = values._whiteTemperature != Internal::kNeutralTemperature || values._whiteTint != 0.0f;
         if ( bWhiteBalance )
+        {
             computeWhiteBalance( values._whiteTemperature, values._whiteTint, constants._arrWhiteBalance );
+        }
         else
         {
             // 중립은 계산하지 않고 단위 행렬이다(근사식의 반올림이 그림을 바꾸지 않게).

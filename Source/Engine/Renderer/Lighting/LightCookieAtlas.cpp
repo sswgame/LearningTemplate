@@ -119,8 +119,10 @@ namespace sw
                 if ( cell >= shaderslot::kLightCookieCellCount )
                 {
                     if ( _bOverflowReported == SW_FALSE )
+                    {
                         SW_LOG_ERROR_ID( "LightCookieAtlas.CellsExhausted", "Light cookies need more than %# atlas cells ('%#' has none) - that light draws without its cookie",
                                          shaderslot::kLightCookieCellCount, cookie._texturePath.c_str() );
+                    }
                     _bOverflowReported = SW_TRUE;
                     continue;
                 }

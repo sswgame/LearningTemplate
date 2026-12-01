@@ -133,8 +133,10 @@ namespace sw
         {
             Internal::collectByBaseName( *pManager, target, listObject );
             if ( listObject.size() > 1 )
+            {
                 return Internal::fail( ErrorKind::InvalidArgument, "several objects share the name - pick one with Name[N]", "%# objects are named %# (%#) - %#[0..%#]",
                                        listObject.size(), target, Internal::describeSiblings( listObject ), target, listObject.size() - 1 );
+            }
         }
         return pObject;
     }

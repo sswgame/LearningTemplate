@@ -131,7 +131,9 @@ namespace sw
                         reader.addError( "Destruction.ThresholdInvalid", child, message );
                     }
                     else
+                    {
                         _listStrainThreshold.push_back( value );
+                    }
                 }
             }
             else if ( child.isNamed( "Links" ) )

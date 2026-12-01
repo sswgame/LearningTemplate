@@ -68,9 +68,7 @@ namespace sw
                 OnlineSessionSubsystem* pSession = nullptr;
                 PlaygroundOnlineFlow*   pFlow    = nullptr;
                 if ( findParts( pSession, pFlow ) == false )
-                {
                     return DevCommandFailure::make( kNoGameReply );
-                }
                 string               loginName;
                 string               password;
                 const expected<void> read = readSeedAccount( number, loginName, password );
@@ -91,9 +89,7 @@ namespace sw
                 OnlineSessionSubsystem* pSession = nullptr;
                 PlaygroundOnlineFlow*   pFlow    = nullptr;
                 if ( findParts( pSession, pFlow ) == false )
-                {
                     return DevCommandFailure::make( kNoGameReply );
-                }
                 pFlow->requestMailList( *pSession );
                 return "playground.online: mail list sent";
             }
@@ -105,9 +101,7 @@ namespace sw
                 OnlineSessionSubsystem* pSession = nullptr;
                 PlaygroundOnlineFlow*   pFlow    = nullptr;
                 if ( findParts( pSession, pFlow ) == false )
-                {
                     return DevCommandFailure::make( kNoGameReply );
-                }
                 pFlow->requestClaimAll( *pSession );
                 return "playground.online: claim sent";
             }
@@ -120,9 +114,7 @@ namespace sw
                 OnlineSessionSubsystem* pSession = nullptr;
                 PlaygroundOnlineFlow*   pFlow    = nullptr;
                 if ( findParts( pSession, pFlow ) == false )
-                {
                     return DevCommandFailure::make( kNoGameReply );
-                }
                 pFlow->requestSubmitKills( *pSession, kills );
                 return "playground.online: score sent";
             }
@@ -135,9 +127,7 @@ namespace sw
                 OnlineSessionSubsystem* pSession = nullptr;
                 PlaygroundOnlineFlow*   pFlow    = nullptr;
                 if ( findParts( pSession, pFlow ) == false )
-                {
                     return DevCommandFailure::make( kNoGameReply );
-                }
                 if ( ( pFlow->requestJoinHub( *pSession, address ) ) == false )
                     return DevCommandFailure::make( "playground.online: joining the hub is refused" );
                 return "playground.online: hub ticket sent";
@@ -150,9 +140,7 @@ namespace sw
                 OnlineSessionSubsystem* pSession = nullptr;
                 PlaygroundOnlineFlow*   pFlow    = nullptr;
                 if ( findParts( pSession, pFlow ) == false )
-                {
                     return DevCommandFailure::make( kNoGameReply );
-                }
                 pFlow->requestTopKills( *pSession );
                 return "playground.online: top scores sent";
             }
@@ -164,9 +152,7 @@ namespace sw
                 OnlineSessionSubsystem* pSession = nullptr;
                 PlaygroundOnlineFlow*   pFlow    = nullptr;
                 if ( findParts( pSession, pFlow ) == false )
-                {
                     return DevCommandFailure::make( kNoGameReply );
-                }
                 PlaygroundOnlineFlow::requestLiveEvents( *pSession );
                 return "playground.online: live events sent";
             }
@@ -178,9 +164,7 @@ namespace sw
                 OnlineSessionSubsystem* pSession = nullptr;
                 PlaygroundOnlineFlow*   pFlow    = nullptr;
                 if ( findParts( pSession, pFlow ) == false )
-                {
                     return DevCommandFailure::make( kNoGameReply );
-                }
                 PlaygroundOnlineFlow::requestServiceStatus( *pSession );
                 return "playground.online: service status sent";
             }

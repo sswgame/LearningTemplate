@@ -626,10 +626,12 @@ namespace sw
             const GameObjectManager* pManager = engine::findActiveObjectManager();
             uint64                   behind   = 0;
             if ( pManager != nullptr )
+            {
                 for ( const FoliageComponent* pFoliage : pManager->getComponentRegistry().getAll<FoliageComponent>() )
                 {
                     behind += pFoliage->isBehindTerrainEdits() ? 1u : 0u;
                 }
+            }
             return behind > 0 ? AutomationReadiness::waiting( behind, "foliage still follows a terrain edit" ) : AutomationReadiness::ready();
         }
     } // namespace

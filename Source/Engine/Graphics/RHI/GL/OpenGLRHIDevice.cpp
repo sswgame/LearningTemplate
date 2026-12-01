@@ -179,8 +179,10 @@ namespace sw
             const void* pData = pending._listInitialByte.empty() ? nullptr : pending._listInitialByte.data();
             pRecord->_glName  = createGlBufferName( pending._sizeBytes, pending._usage, pData, static_cast<uint32>( pending._listInitialByte.size() ) );
             if ( pRecord->_glName == 0 )
+            {
                 SW_LOG_ERROR_ID( "OpenGL.DeferredBufferCreateFailed", "glGenBuffers returned no name for deferred buffer %# (%# bytes); draws that use it are dropped", pending._buffer.getPacked(),
                                  pending._sizeBytes );
+            }
         }
     }
 
@@ -282,7 +284,9 @@ namespace sw
             glReadBuffer( GL_NONE );
         }
         else
+        {
             glDrawBuffers( static_cast<GLsizei>( attachedColors ), arrDrawBuffer );
+        }
 
         if ( pDepthRecord != nullptr )
         {
@@ -299,10 +303,14 @@ namespace sw
             // 핫스왑은 Windows 에서 창과 컨텍스트를 통째로 재생성한다). 둘을 같은 문구로 찍으면
             // 첨부 포맷 문제인 줄 알고 엉뚱한 데를 파게 된다.
             if ( status == 0 )
+            {
                 SW_LOG_WARNING_ID( "OpenGL.CompositeFBOCheckFailed", "Composite FBO check failed - there is no current GL context "
                                                                      "(check thread binding, or window/context recreation during a backend hot swap)." );
+            }
             else
+            {
                 SW_LOG_WARNING_ID( "OpenGL.CompositeFBOIncompleteStatus", "Composite FBO incomplete (status=%#).", static_cast<uint32>( status ) );
+            }
             glDeleteFramebuffers( 1, &fbo );
             return 0;
         }
@@ -493,7 +501,9 @@ namespace sw
                 SW_LOG_INFO_ID( "OpenGL.OpenGLKHRDebugOutput", "OpenGL KHR_debug output enabled - GL errors appear as error logs (counted in the smoke error count)." );
             }
             else if ( bDebugOutput )
+            {
                 SW_LOG_WARNING_ID( "OpenGL.GlDebugMessageCallbackUnavailableNeedsGL", "glDebugMessageCallback is unavailable (needs GL 4.3 / KHR_debug) - GL errors will not appear in the log." );
+            }
 
             // 프로보킹 정점은 FIRST 다. GL 기본은 LAST 인데 DirectX · Vulkan 은 FIRST 라, `nointerpolation`
             // 값이 삼각형의 다른 정점에서 온다. 지금 flat 으로 넘기는 값(materialIndex)은 배치 안에서 모두

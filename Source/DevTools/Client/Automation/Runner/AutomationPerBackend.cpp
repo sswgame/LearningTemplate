@@ -480,7 +480,9 @@ namespace sw
             auto it = std::find_if( listFolded.begin(), listFolded.end(), [&runResult]( const FoldedFailure& folded )
             { return folded._pFirst->_stage == runResult._stage && folded._pFirst->_kind == runResult._kind && folded._pFirst->_reason == runResult._reason; } );
             if ( it == listFolded.end() )
+            {
                 listFolded.push_back( FoldedFailure{ &runResult, runResult._backend } );
+            }
             else
             {
                 it->_backends += ',';
@@ -598,9 +600,7 @@ namespace sw
         // 나눌 때 배정의 시작점 — 주지 않았으면 UTC 날짜(일)로 정해 날마다 한 칸씩 돌린다. 백엔드와 무관하다고 본 시나리오도 나흘이면 모든 백엔드를 거친다.
         AutomationPerBackendParams assignParams = params;
         if ( params._split != AutomationBackendSplit::None && assignParams._splitOffset < 0 )
-        {
             assignParams._splitOffset = static_cast<int32>( ( WallClock::nowUnixMilliseconds().toSeconds() / constant::time::kSecondsPerDay ) % static_cast<int64>( MathUtil::max<size_t>( 1, params._listBackend.size() ) ) );
-        }
         if ( params._split != AutomationBackendSplit::None )
             SW_LOG_INFO_ID( "ScenarioPerBackend.PerBackendSplitOffset", "[Scenario] per-backend: split offset %# (rerun the same assignment with -scenario-backend-split-offset=%#)", assignParams._splitOffset, assignParams._splitOffset );
         const vector<string>                listScenarioList = assignScenarios( assignParams );
@@ -737,7 +737,9 @@ namespace sw
                 {
                     const expected<string> dump = child._process.requestDump( child._runRoot.join( Internal::kKillDumpFileName ).str() );
                     if ( dump.has_value() )
+                    {
                         where = *dump;
+                    }
                     else
                     {
                         StringBuilder<constant::buffer::kMax1024> text;
@@ -808,11 +810,15 @@ namespace sw
                 firstFailure = childExitCode;
             const LogLevel level = childExitCode == 0 || bSkipped ? LogLevel::Info : LogLevel::Error;
             if ( level == LogLevel::Error )
+            {
                 SW_LOG_ERROR_ID( "ScenarioPerBackend.PerBackendExit", "[Scenario] per-backend: %# %# (exit %#) - %#", pChild->_backend.c_str(), Internal::describeExitCode( childExitCode ), childExitCode,
                                  pChild->_logPath.c_str() );
+            }
             else
+            {
                 SW_LOG_INFO_ID( "ScenarioPerBackend.PerBackendExit", "[Scenario] per-backend: %# %# (exit %#) - %#", pChild->_backend.c_str(), Internal::describeExitCode( childExitCode ), childExitCode,
                                 pChild->_logPath.c_str() );
+            }
         }
 
         // 백엔드 사이의 기록 대조 — 게임 상태는 CPU 에서만 정해지므로 같은 시나리오의 `<Record>` 는 모든 백엔드에서 같아야 한다.

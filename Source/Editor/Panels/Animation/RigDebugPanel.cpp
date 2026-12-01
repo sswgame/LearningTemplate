@@ -135,6 +135,7 @@ namespace sw::editor
         // 대상 — 자기 유닛 대상(본 · 소켓)을 고르면 뷰포트에 기즈모가 뜬다(시각화 "Rig Target"). 끌기를 놓으면 그 대상의 오프셋을 리그 파일에 되써 넣는다.
         const uint32 targetCount = static_cast<uint32>( _viewState._listTarget.size() );
         if ( targetCount > 0 )
+        {
             if ( const EditorTableScope table = EditorWidgets::beginHeaderTable( "##rig_targets", { { "Target" }, { "Translation" }, { "Gizmo" } }, tableFlags ) )
             {
                 for ( uint32 targetIndex = 0; targetIndex < targetCount; ++targetIndex )
@@ -158,6 +159,7 @@ namespace sw::editor
                         EditorWidgets::drawTooltip( SW_LOCKEY( "EdTip", "TargetsOnOtherUnitsOrObjectsAre" ) );
                 }
             }
+        }
         EditorAutomationMarks::record( "rigdebug.targets" );
         if ( _viewState._targetStatus.empty() == false )
             ImGui::TextDisabled( "%s", SW_LOCKEYFORMAT( "EdFormat", "Target", TextArgumentList().addText( "target", _viewState._targetStatus ) ).c_str() );

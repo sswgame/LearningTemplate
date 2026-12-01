@@ -133,8 +133,10 @@ namespace sw::editor
             vector<AbsolutePath> listLeftFile;
             const bool           bListed = FileUtil::collectFiles( sourceAbs, "", listLeftFile, ScanDepth::Recursive );
             if ( bListed == false || listLeftFile.empty() == false || FileUtil::removeFolder( sourceAbs ).has_value() == false )
+            {
                 SW_LOG_WARNING_ID( "ContentBrowserFileActions.SourceFolderKept", "Moved every file of '%#' but kept the folder (not empty or could not be removed)",
                                    PathText::getFileNamePart( sourceAbs.str() ) );
+            }
         }
         return true;
     }

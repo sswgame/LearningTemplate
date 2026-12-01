@@ -845,9 +845,7 @@ namespace sw
         // 본문이 하나라도 깨졌으면 반쯤 읽은 데이터를 남기지 않는다.
         bool bRead = Internal::readVertices( reader, vertexCount, uvBounds, outData._listVertex );
         if ( bRead && skinBoneCount > 0 )
-        {
             bRead = Internal::readSkinVertices( reader, vertexCount, skinBoneCount, outData._listSkinVertex ) && Internal::readSkinBinding( reader, skinBoneCount, outData._skinBinding );
-        }
         if ( bRead && Internal::readIndices( reader, indexCount, vertexCount, outData._listIndex ) == false )
         {
             SW_LOG_WARNING_ID( "MeshAssetFormat.MeshAssetIndexOutOfRange", "Mesh asset has an index past its %# vertices - re-import the model", vertexCount );

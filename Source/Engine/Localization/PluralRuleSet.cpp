@@ -156,14 +156,22 @@ namespace sw
                 switch ( operand )
                 {
                     case 'i':
+                    {
                         return static_cast<float64>( operands._integerDigits );
+                    }
                     case 'v':
+                    {
                         return static_cast<float64>( operands._visibleFractionCount );
+                    }
                     case 'f':
+                    {
                         return static_cast<float64>( operands._fractionDigits );
+                    }
                     case 'e':
                     case 'c':
+                    {
                         return static_cast<float64>( operands._exponent );
+                    }
                     case 't':
                     {
                         int64 trimmed = operands._fractionDigits;
@@ -174,7 +182,9 @@ namespace sw
                         return static_cast<float64>( trimmed );
                     }
                     default:
+                    {
                         return operands._absoluteValue;
+                    }
                 }
             }
 

@@ -70,8 +70,10 @@ namespace sw
         shutdown();
         _pInput = pInput;
         if ( _pInput != nullptr )
+        {
             _textInputSubscription =
                 _pInput->registerTextInputCallback( SW_DELEGATE_METHOD( InputSubsystem::TextInputDelegate, &DevConsoleController::onTextInput, this ), InputKeyboardFocus::DevConsole );
+        }
         _pWindow = std::move( view );
         return _pWindow != nullptr;
     }

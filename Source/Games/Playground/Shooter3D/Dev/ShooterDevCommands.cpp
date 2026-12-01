@@ -116,9 +116,7 @@ namespace sw
                     return DevCommandFailure::invalidArguments();
                 expected<vector<ShooterPlayerComponent*>> collected = collectPlayers();
                 if ( collected.has_value() == false )
-                {
                     return DevCommandFailure::make( collected.error().message() );
-                }
                 const vector<ShooterPlayerComponent*> listPlayer = std::move( *collected );
                 for ( ShooterPlayerComponent* pPlayer : listPlayer )
                 {
@@ -136,9 +134,7 @@ namespace sw
                     return DevCommandFailure::invalidArguments();
                 expected<vector<ShooterPlayerComponent*>> collected = collectPlayers();
                 if ( collected.has_value() == false )
-                {
                     return DevCommandFailure::make( collected.error().message() );
-                }
                 const vector<ShooterPlayerComponent*> listPlayer  = std::move( *collected );
                 int32                                 healedCount = 0;
                 for ( ShooterPlayerComponent* pPlayer : listPlayer )
@@ -163,9 +159,7 @@ namespace sw
                     return DevCommandFailure::invalidArguments();
                 expected<vector<ShooterPlayerComponent*>> collected = collectPlayers();
                 if ( collected.has_value() == false )
-                {
                     return DevCommandFailure::make( collected.error().message() );
-                }
                 const vector<ShooterPlayerComponent*> listPlayer = std::move( *collected );
                 const bool                            bImmune    = listPlayer.front()->isDamageImmune() == false;
                 for ( ShooterPlayerComponent* pPlayer : listPlayer )
@@ -184,9 +178,7 @@ namespace sw
                     return DevCommandFailure::invalidArguments();
                 expected<vector<ShooterPlayerComponent*>> collected = collectPlayers();
                 if ( collected.has_value() == false )
-                {
                     return DevCommandFailure::make( collected.error().message() );
-                }
                 const vector<ShooterPlayerComponent*> listPlayer = std::move( *collected );
                 int32                                 downCount  = 0;
                 for ( ShooterPlayerComponent* pPlayer : listPlayer )
@@ -209,9 +201,7 @@ namespace sw
                     return DevCommandFailure::invalidArguments();
                 expected<vector<ShooterPlayerComponent*>> collected = collectPlayers();
                 if ( collected.has_value() == false )
-                {
                     return DevCommandFailure::make( collected.error().message() );
-                }
                 for ( ShooterPlayerComponent* pPlayer : *collected )
                 {
                     GameObject*                      pOwner   = pPlayer->getOwner();
@@ -242,9 +232,7 @@ namespace sw
                     return DevCommandFailure::invalidArguments();
                 expected<vector<ShooterPlayerComponent*>> collected = collectPlayers();
                 if ( collected.has_value() == false )
-                {
                     return DevCommandFailure::make( collected.error().message() );
-                }
                 StringBuilder<constant::buffer::kMax256> replyBuilder;
                 const bool                               bEnemy = listArgument.front() == "enemy";
                 for ( ShooterPlayerComponent* pPlayer : *collected )
@@ -298,9 +286,7 @@ namespace sw
                     return DevCommandFailure::invalidArguments();
                 expected<vector<ShooterPlayerComponent*>> collected = collectPlayers();
                 if ( collected.has_value() == false )
-                {
                     return DevCommandFailure::make( collected.error().message() );
-                }
                 const vector<ShooterPlayerComponent*> listPlayer   = std::move( *collected );
                 const hashed_string                   projectileID = listArgument.empty() ? hashed_string{} : hashed_string( listArgument.front() );
                 int32                                 loadedCount  = 0;

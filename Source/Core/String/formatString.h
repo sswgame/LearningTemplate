@@ -670,7 +670,9 @@ namespace sw
                     prefixIndex += 2;
                 }
                 else
+                {
                     pBuffer[position++] = prefix[prefixIndex++];
+                }
             }
             return position;
         }
@@ -739,13 +741,9 @@ namespace sw
             {
                 string_view text{};
                 if constexpr ( std::is_pointer_v<std::decay_t<T>> )
-                {
                     text = ( value == nullptr ) ? string_view{ "(null)" } : string_view{ value };
-                }
                 else
-                {
                     text = string_view{ value };
-                }
                 return pSpecifier != nullptr ? addPadding( pBuffer, position, capacity, text, *pSpecifier ) : write( pBuffer, position, capacity, text );
             }
             else if constexpr ( has_display_text_v<T> )
@@ -814,10 +812,14 @@ namespace sw
                     return integerToString( pOutput, static_cast<std::underlying_type_t<DecayT>>( value ), format );
                 }
                 else
+                {
                     return integerToString( pOutput, value, format );
+                }
             }
             else if constexpr ( std::is_floating_point_v<DecayT> )
+            {
                 return static_cast<uint32>( floatToString( pOutput, value, format ) );
+            }
             else if constexpr ( std::is_pointer_v<DecayT> )
             {
                 if constexpr ( std::is_same_v<std::decay_t<std::remove_pointer_t<DecayT>>, utf8> ||
@@ -870,7 +872,9 @@ namespace sw
             }
 
             if constexpr ( std::is_constructible_v<string_view, T> )
+            {
                 return string{ string_view{ str } };
+            }
             else if constexpr ( std::is_constructible_v<std::wstring_view, T> )
             {
                 const wstring wideTemp{ std::wstring_view{ str } };
@@ -997,7 +1001,9 @@ namespace sw
                 value       = -value;
             }
             else if ( format.isShowSign() )
+            {
                 *pCurrent++ = '+';
+            }
 
             // 자릿수를 정했으면 고정 소수점, 아니면(`%#`) 그 타입의 가장 짧은 왕복 표기다 — `to_string` 과 같은 글이 나온다(실수를 글로 바꾸는 규칙은 하나).
             const std::chars_format style = format.isFloatGeneral() ? std::chars_format::general : format.isFloatScientific() ? std::chars_format::scientific

@@ -107,8 +107,10 @@ namespace sw
         }
         const float4* pValue = _pWetnessCollection != nullptr ? _pWetnessCollection->findValue( _wetnessParameter ) : nullptr;
         if ( _pWetnessCollection != nullptr && pValue == nullptr )
+        {
             SW_LOG_ERROR_ONCE_ID( "Surface.WetnessParameterMissing", "Surface kinds: parameter '%#' is not in '%#' - footsteps treat the ground as dry", _wetnessParameter.c_str(),
                                   _wetnessCollection.c_str() );
+        }
         return pValue != nullptr ? MathUtil::clamp( pValue->_x, 0.0f, 1.0f ) : 0.0f;
     }
 

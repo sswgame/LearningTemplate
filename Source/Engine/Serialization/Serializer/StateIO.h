@@ -72,10 +72,14 @@ namespace sw
         constexpr bool isStateValue()
         {
             if constexpr ( std::is_class_v<T> == false || HasReflectBody<T>::value )
+            {
                 return false;
+            }
             else
+            {
                 return HasSerializeState<T>::value || std::is_same_v<T, Countdown> || std::is_same_v<T, FixedStepTimer> || std::is_same_v<T, RateAccumulator> ||
                        std::is_base_of_v<DeterministicRandom32, T>;
+            }
         }
 
         /**
@@ -149,21 +153,13 @@ namespace sw
         {
             static_assert( std::is_enum_v<T> == false, "열거는 enumValue 또는 valueAs 로 저장 폭을 적는다" );
             if constexpr ( StateIOInternal::HasSerializeState<T>::value )
-            {
                 inoutValue.serializeState( *this );
-            }
             else if constexpr ( std::is_base_of_v<DeterministicRandom32, T> )
-            {
                 valueRandom( inoutValue ); // 파생 형식(`GameRandom`)은 템플릿이 겹지기 전에 기반으로 넘긴다
-            }
             else if ( isReading() )
-            {
                 *_pArchive >> inoutValue;
-            }
             else
-            {
                 *_pArchive << static_cast<const T&>( inoutValue );
-            }
         }
         /** @brief 이름입니다. 길이가 붙은 글자로 놓입니다. */
         void value( hashed_string& inoutName );
@@ -308,9 +304,7 @@ namespace sw
             TStored stored = static_cast<TStored>( inoutValue );
             value( stored );
             if ( isReading() )
-            {
                 inoutValue = static_cast<T>( stored );
-            }
         }
 
         /** @brief 저장 폭이 @p TStored 인 열거입니다. @p last 를 넘는 값을 거절합니다. */
@@ -320,9 +314,7 @@ namespace sw
             TStored stored = static_cast<TStored>( inoutValue );
             value( stored );
             if ( isReading() && check( stored <= static_cast<TStored>( last ) ) )
-            {
                 inoutValue = static_cast<TEnum>( stored );
-            }
         }
 
         /** @brief 0 · 1 깃발 하나입니다. 다른 값을 거절합니다. 비트필드는 `SW_STATE_BITFLAG` 를 씁니다. */
@@ -380,9 +372,7 @@ namespace sw
             uint32 elementCount = static_cast<uint32>( inoutList.size() );
             count( minBytesPerElement, elementCount );
             if ( isOk() == false )
-            {
                 return;
-            }
             if ( isReading() )
                 inoutList.clear();
             for ( uint32 index = 0; index < elementCount && isOk(); ++index )
@@ -408,9 +398,7 @@ namespace sw
             uint32 nameCount = static_cast<uint32>( inoutList.size() );
             count( sizeof( uint32 ), nameCount );
             if ( isOk() == false )
-            {
                 return;
-            }
             if ( isReading() )
             {
                 inoutList.clear();
@@ -423,9 +411,7 @@ namespace sw
                 if ( isReading() )
                 {
                     if ( isOk() == false || check( isValid( id ) ) == false )
-                    {
                         return;
-                    }
                     inoutList.push_back( id );
                 }
             }
@@ -489,9 +475,7 @@ namespace sw
             StateIO io( archive );
             restored.serializeState( io );
             if ( io.isOk() == false )
-            {
                 return false;
-            }
             object = std::move( restored );
             return true;
         }

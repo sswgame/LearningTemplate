@@ -107,8 +107,10 @@ namespace sw
             return pWho == nullptr || hasWalkedAway( *pWho );
         } );
         if ( bGone )
+        {
             context.deferPostTickOnComponent( *this, []( HidingSpotComponent& component )
             { component.releaseGoneOccupants(); } );
+        }
     }
 
     bool HidingSpotComponent::hasWalkedAway( const GameObject& who ) const
@@ -130,10 +132,14 @@ namespace sw
         {
             GameObject* const pWho = pManager != nullptr ? pManager->resolveGameObject( occupant ) : nullptr;
             if ( pWho == nullptr )
+            {
                 VectorUtil::removeIf( _listOccupant, [&occupant]( const GameObjectHandle& other )
                 { return other == occupant; } );
+            }
             else if ( hasWalkedAway( *pWho ) )
+            {
                 (void)exit( *pWho );
+            }
         }
         setCanEverTick( _listOccupant.empty() == false );
     }

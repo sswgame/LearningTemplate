@@ -101,14 +101,10 @@ namespace sw
                 if ( listArgument.empty() == false )
                     return DevCommandFailure::invalidArguments();
                 if ( gv_serverPoseOverlayPort <= 0 )
-                {
                     return DevCommandFailure::make( "authority ghost is off - start with -gv_serverPoseOverlayPort=<server debug channel port> -gv_serverPoseOverlayToken=<token>" );
-                }
                 const ServerPoseOverlaySubsystem* pGhost = engine::findSubsystem<ServerPoseOverlaySubsystem>();
                 if ( pGhost == nullptr )
-                {
                     return DevCommandFailure::make( "authority ghost service is not running in this host" );
-                }
                 if ( pGhost->describe( reply ) == false )
                     return DevCommandFailure::make( "no server poses received yet" );
                 return reply;
@@ -433,9 +429,7 @@ namespace sw
                     return DevCommandFailure::invalidArguments();
                 GameObjectManager* pManager = engine::findActiveObjectManager();
                 if ( pManager == nullptr )
-                {
                     return DevCommandFailure::make( "no active scene" );
-                }
                 vector<AuthorityPose> listPose;
                 ServerPoseOverlaySubsystem::collectPoses( *pManager, listPose );
                 ServerPoseOverlaySubsystem::writePoses( listPose, reply );

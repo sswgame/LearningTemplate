@@ -956,6 +956,7 @@ namespace sw::editor
         }
         listTableColumn.push_back( EditorTableColumn{ "##Actions", ImGuiTableColumnFlags_WidthFixed } );
         if ( rowCount > 0 )
+        {
             if ( const EditorTableScope table = EditorWidgets::beginHeaderTable( "##Rows", listTableColumn, tableFlags, EditorSize::inherit() ) )
             {
 
@@ -981,6 +982,7 @@ namespace sw::editor
                     Internal::drawNumberRowButtons( row, rowAction );
                 }
             }
+        }
         if ( EditorWidgets::drawButton( { EditorButtonShape::SmallText, SW_LOCKEY( "EdMeshModifiers", "AddItem" ) } ) )
         {
             MeshModifierParamEdit::appendRow( listNumber, stride );

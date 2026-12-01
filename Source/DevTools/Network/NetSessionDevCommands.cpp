@@ -37,9 +37,7 @@ namespace sw
                 (void)listArgument;
                 GameNetSessionSubsystem* pSession = findCommandSession();
                 if ( pSession == nullptr )
-                {
                     return DevCommandFailure::make( kNoSessionReply );
-                }
                 pSession->disconnectPeers();
                 return "net session disconnected";
             }
@@ -50,9 +48,7 @@ namespace sw
                 (void)listArgument;
                 GameNetSessionSubsystem* pSession = findCommandSession();
                 if ( pSession == nullptr )
-                {
                     return DevCommandFailure::make( kNoSessionReply );
-                }
                 if ( pSession->reconnect() == false )
                     return DevCommandFailure::make( "net session: only a disconnected client reconnects" );
                 return "net session reconnecting";
@@ -72,9 +68,7 @@ namespace sw
                     return DevCommandFailure::invalidArguments();
                 GameNetSessionSubsystem* pSession = findCommandSession();
                 if ( pSession == nullptr )
-                {
                     return DevCommandFailure::make( kNoSessionReply );
-                }
                 messageCount = MathUtil::min( messageCount, kMaxTrafficMessageCount );
                 // 종류 바이트 뒤를 0 으로 채운 덩어리다. 채널은 서술자(`GameNetSessionMessage::Traffic`)에서 온다.
                 NetMessageWriter trafficWriter;
@@ -105,9 +99,7 @@ namespace sw
                 (void)listArgument;
                 GameNetSessionSubsystem* pSession = findCommandSession();
                 if ( pSession == nullptr )
-                {
                     return DevCommandFailure::make( kNoSessionReply );
-                }
                 return pSession->makeStatsReport().makeLine();
             }
 
@@ -118,9 +110,7 @@ namespace sw
                 (void)listArgument;
                 const GameNetSessionSubsystem* pSession = engine::findSubsystem<GameNetSessionSubsystem>();
                 if ( pSession == nullptr || pSession->isActive() == false )
-                {
                     return "net session: none (start with -gv_netListenPort=<port> or -gv_netConnectAddress=<host:port>)";
-                }
                 StringBuilder<constant::buffer::kMax256> reply;
                 reply.appendFormat( "net session: %#, connected %#", getEnumName( pSession->getRole() ), pSession->getConnectedCount() );
                 if ( pSession->getRole() == GameNetRole::Server )

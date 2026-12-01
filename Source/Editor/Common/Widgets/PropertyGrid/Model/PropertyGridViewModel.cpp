@@ -277,8 +277,10 @@ namespace sw::editor
                         break;
                     }
                     default:
+                    {
                         builtin._pFormatValue( pValue, textBuffer.data(), textBuffer.capacity() );
                         break;
+                    }
                 }
                 outText = textBuffer.c_str();
             }
@@ -834,7 +836,9 @@ namespace sw::editor
         row._scale                         = unit._scale;
         row._dragSpeed                     = unit._dragSpeed;
         if ( builtin._widget == PropertyGridValueWidget::Number )
+        {
             row._range = PropertyGridLayout::getNumericRange( prop, ObjectAddress{ instance } ); // 필드 이름 형태 경계는 이 객체의 그 필드 값이다
+        }
         else if ( builtin._widget == PropertyGridValueWidget::Duration && prop.getDurationKeyUnit() != 0 )
         {
             // 시간 길이는 칸 단위로 센 수로 보이고 고친다(`PropertyInfo::readNumber`). 범위(Min · Max · UIMin · UIMax)도 그 단위로 적힌다.
@@ -1237,22 +1241,30 @@ namespace sw::editor
             switch ( pBinding->_child )
             {
                 case PropertyRowChild::Field:
+                {
                     node._step = PropertyPathStep::Field;
                     node._name = pBinding->_pProp->_name;
                     outPath._listNode.push_back( node );
                     break;
+                }
                 case PropertyRowChild::Element:
+                {
                     node._step    = PropertyPathStep::Element;
                     node._ordinal = pBinding->_ordinal;
                     outPath._listNode.push_back( node );
                     break;
+                }
                 case PropertyRowChild::MapEntry:
+                {
                     node._step    = PropertyPathStep::MapValue;
                     node._ordinal = pBinding->_ordinal;
                     outPath._listNode.push_back( node );
                     break;
+                }
                 case PropertyRowChild::None:
+                {
                     break; // 원소가 곧 키인 시퀀스의 원소 행 — 값 자리가 부모(컨테이너 행)와 같다
+                }
             }
             current = pBinding->_parentRowID;
         }

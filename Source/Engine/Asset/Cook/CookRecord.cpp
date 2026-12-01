@@ -130,22 +130,34 @@ namespace sw
                 switch ( state )
                 {
                     case DerivedDataEntryState::Valid:
+                    {
                         return true;
+                    }
                     case DerivedDataEntryState::Missing:
+                    {
                         return false;
+                    }
                     case DerivedDataEntryState::Unreadable:
+                    {
                         SW_LOG_WARNING_ID( "DDC.EntryUnreadable", "DDC entry '%#' cannot be read - treated as a miss", path.str() );
                         return false;
+                    }
                     case DerivedDataEntryState::InvalidFormat:
+                    {
                         // 옛 형식 항목(형식을 올린 뒤 한 번)이 대부분이라 정보 로그다 — 다시 구우면 새 형식으로 덮인다.
                         SW_LOG_INFO_ID( "DDC.EntryInvalid", "DDC entry '%#' is not a '%#' entry - treated as a miss", path.str(), DerivedDataCache::kEntryHeader );
                         return false;
+                    }
                     case DerivedDataEntryState::KeyCollision:
+                    {
                         SW_LOG_WARNING_ID( "DDC.KeyCollision", "DDC entry '%#' was written for another job with the same key - treated as a miss", path.str() );
                         return false;
+                    }
                     case DerivedDataEntryState::PayloadCorrupt:
+                    {
                         SW_LOG_WARNING_ID( "DDC.PayloadCorrupt", "DDC entry '%#' does not match its payload hash - treated as a miss", path.str() );
                         return false;
+                    }
                 }
                 return false;
             }
@@ -294,9 +306,13 @@ namespace sw
             const bool                    bHasFolder   = extensionEnd != string_view::npos && extensionEnd + 1 < afterHash.size();
             const optional<CookInputKind> kind         = tryParseEnum<CookInputKind>( field ); // 입력 줄의 머리는 종류의 열거자 이름이다(옛 소문자 철자는 모르는 줄 — 다시 굽는다)
             if ( field == "key" )
+            {
                 bParsed = bHasKey = CookRecordInternal::parseHex( rest, outRecord._key );
+            }
             else if ( field == "output" )
+            {
                 bParsed = bHasOutput = CookRecordInternal::parseHex( rest, outRecord._outputHash );
+            }
             else if ( kind.has_value() && *kind != CookInputKind::Listing && bHashed )
             {
                 CookInput input;
@@ -472,8 +488,10 @@ namespace sw
                 ++removed;
             }
             if ( removed > 0 )
+            {
                 SW_LOG_INFO_ID( "DDC.EntriesEvicted", "DDC '%#': removed %# entries (%# MB) unused for %# days or over the %# GB limit - %# MB kept", layer._rootPath.str(), removed,
                                 freedBytes / constant::memory::kBytesPerMegabyte, layer._evictionPolicy->_unusedFileAgeDays, layer._evictionPolicy->_maxSizeBytes / constant::memory::kBytesPerGigabyte, totalBytes / constant::memory::kBytesPerMegabyte );
+            }
             removedTotal += removed;
         }
         return removedTotal;

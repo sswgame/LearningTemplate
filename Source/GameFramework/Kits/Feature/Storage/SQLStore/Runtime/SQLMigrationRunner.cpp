@@ -280,13 +280,9 @@ namespace sw
         // PostgreSQL 의 `CREATE TABLE IF NOT EXISTS` 는 서버 둘이 동시에 돌면 진 쪽이 고유 키 위반(23505)을 받는다 - 다른 서버가 방금 만든 것이므로 있는 것이다(아래 락이 그 다음을 줄 세운다).
         const SQLResult createResult = connection.executeScript( SQLMigrationRunnerInternal::kCreateHistorySQL );
         if ( createResult != SQLResult::Ok && createResult != SQLResult::Constraint )
-        {
             return unexpected( Error{ ErrorKind::ExternalFailure, "cannot create the migration history table", connection.getLastErrorText() } );
-        }
         if ( connection.executeScript( dialect._pBeginWrite ) != SQLResult::Ok )
-        {
             return unexpected( Error{ ErrorKind::ExternalFailure, "cannot begin the migration transaction", connection.getLastErrorText() } );
-        }
         if ( connection.executeScript( dialect._pLockMigrationTable ) != SQLResult::Ok )
         {
             const Error error{ ErrorKind::ExternalFailure, "cannot lock the migration history table", connection.getLastErrorText() }; // 되돌리기가 마지막 오류 글을 바꾸기 전에 복사한다

@@ -245,7 +245,9 @@ namespace sw::editor
         {
             EditorAutomationMarks::record( "abilityDebug.log" );
             if ( _state._snapshot._listLog.empty() )
+            {
                 EditorWidgets::drawEmptyHint( SW_LOCKEY( "EdAbilityDebug", "HintNoLog" ) );
+            }
             else if ( const EditorTableScope table = EditorWidgets::beginHeaderTable( "##EffectLog",
                                                                                       { { SW_LOCKEY( "EdAbilityDebug", "ColumnTime" ) },
                                                                                         { SW_LOCKEY( "EdAbilityDebug", "ColumnEvent" ) },

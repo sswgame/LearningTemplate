@@ -239,7 +239,9 @@ namespace sw
                     return DevCommandFailure::invalidArguments();
             }
             else
+            {
                 return DevCommandFailure::invalidArguments();
+            }
 
             // 연결은 엔진 범위의 모듈 부분이 명령 사이에 유지한다(누른 채로 다음 명령에서 떼는 시험이 있다). 개발 콘솔(게임 스레드)에서만 부른다.
             XTestInputInjectorSubsystem* const pInjector = engine::findSubsystem<XTestInputInjectorSubsystem>();
@@ -256,7 +258,9 @@ namespace sw
 
             bool bOk = true;
             if ( verb == "move" )
+            {
                 bOk = injector.moveTo( x, y );
+            }
             else if ( verb == "button" )
             {
                 if ( bPress )

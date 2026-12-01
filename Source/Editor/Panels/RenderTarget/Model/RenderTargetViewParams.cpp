@@ -71,11 +71,17 @@ namespace sw::editor
                     outValue = viewParams._bLinearizeDepth != SW_FALSE ? linearizeDepth( value._x, viewParams ) : value._x;
                 }
                 else if ( viewParams._channel == RenderTargetChannel::Alpha )
+                {
                     outValue = value._w;
+                }
                 else if ( viewParams._channel == RenderTargetChannel::RGBA )
+                {
                     outValue = computeLuminance( value ) * exposureScale;
+                }
                 else
+                {
                     outValue = selectChannel( value, viewParams._channel ) * exposureScale;
+                }
                 return MathUtil::isFinite( outValue );
             }
 

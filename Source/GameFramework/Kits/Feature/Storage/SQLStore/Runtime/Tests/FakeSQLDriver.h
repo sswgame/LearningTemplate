@@ -221,9 +221,7 @@ namespace sw::test
             ScopedLock<mutex> lock{ _mutex };
             ++_openCount;
             if ( _allowedOpenCount == 0 )
-            {
                 return unexpected( Error{ ErrorKind::InvalidArgument, "fake driver refused the connection" } );
-            }
             if ( _allowedOpenCount > 0 )
                 --_allowedOpenCount;
             generation = _generation;

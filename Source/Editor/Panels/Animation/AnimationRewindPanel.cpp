@@ -156,6 +156,7 @@ namespace sw::editor
             }
         }
         if ( state._listCurveName.empty() == false )
+        {
             if ( const EditorTableScope table = EditorWidgets::beginHeaderTable( "##RewindCurves", { { "Curve" }, { "Value" } }, ImGuiTableFlags_RowBg | ImGuiTableFlags_ScrollY,
                                                                                  EditorSize{ EditorWidth::inherit(), EditorHeight::lines( 8.0f ) } ) )
             {
@@ -168,5 +169,6 @@ namespace sw::editor
                     ImGui::Text( "%.3f", static_cast<float64>( state._listCurveValue[curveIndex] ) );
                 }
             }
+        }
     }
 } // namespace sw::editor

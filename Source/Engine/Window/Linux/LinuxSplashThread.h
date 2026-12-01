@@ -12,10 +12,10 @@
 #include "Core/Concurrency/mutex.h"
 #include "Core/Concurrency/thread.h"
 #include "Core/Container/string.h"
+#include "Core/Delegate/Delegate.h"
 #include "Core/Foundation/TypeAliases.h"
 
 #include <condition_variable>
-#include <functional>
 
 namespace sw
 {
@@ -40,7 +40,7 @@ namespace sw
             float32 _progress{ 0.0f };
         };
         /** @brief 스레드 본문입니다. 창을 만들고 `markReady` · `markFailed` 중 하나를 부른 뒤 `waitForEvents` 로 돈다. 돌아오기 전에 창 시스템 객체를 모두 놓는다. */
-        using RunFunction = std::function<void( LinuxSplashThread& )>;
+        using RunFunction = Delegate<void( LinuxSplashThread& )>;
 
         LinuxSplashThread();
         /** @brief 아직 돌면 `stop` 합니다. */

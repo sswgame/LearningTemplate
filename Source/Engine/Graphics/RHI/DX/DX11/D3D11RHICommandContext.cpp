@@ -211,7 +211,9 @@ namespace sw
                 const RHITextureHandle  colorHandle = beginInfo._arrColorTarget[attachmentIndex];
                 ID3D11RenderTargetView* pRTV{ nullptr };
                 if ( colorHandle == kRHIBackBufferTexture )
+                {
                     pRTV = ( attachmentIndex == 0 ) ? swapChain.getBackBufferRTV() : nullptr;
+                }
                 else
                 {
                     D3D11RHIDevice::TextureRecord* pTexture = _pDevice->resolveTexture( colorHandle );
@@ -382,8 +384,10 @@ namespace sw
         if ( slot < _pState->_boundRenderTargetCount || slot >= D3D11_PS_CS_UAV_REGISTER_COUNT )
         {
             if ( pUAV != nullptr )
+            {
                 SW_LOG_ERROR_ONCE_ID( "D3D11RHICommandContext.GraphicsUAVBehindTargets", "bindGraphicsUAV: u%# is not behind the %# bound render targets - D3D11 pixel shader UAVs share the render target slots, the writes are dropped",
                                       slot, _pState->_boundRenderTargetCount );
+            }
             return;
         }
         // 렌더 타깃 · 깊이는 그대로 두고(KEEP) UAV 하나만 건다. 같은 버퍼가 CS UAV 로 걸려 있으면 런타임이 그쪽을 뗀다.
@@ -670,30 +674,40 @@ namespace sw
         switch ( stage )
         {
             case kVSStage:
+            {
                 if ( bNullFirst )
                     _pContext->VSSetConstantBuffers( slot, 1, &pNull );
                 bWhole ? _pContext->VSSetConstantBuffers( slot, 1, &pCb ) : _context1->VSSetConstantBuffers1( slot, 1, &pCb, &firstConstant, &constantCount );
                 break;
+            }
             case kPSStage:
+            {
                 if ( bNullFirst )
                     _pContext->PSSetConstantBuffers( slot, 1, &pNull );
                 bWhole ? _pContext->PSSetConstantBuffers( slot, 1, &pCb ) : _context1->PSSetConstantBuffers1( slot, 1, &pCb, &firstConstant, &constantCount );
                 break;
+            }
             case kCSStage:
+            {
                 if ( bNullFirst )
                     _pContext->CSSetConstantBuffers( slot, 1, &pNull );
                 bWhole ? _pContext->CSSetConstantBuffers( slot, 1, &pCb ) : _context1->CSSetConstantBuffers1( slot, 1, &pCb, &firstConstant, &constantCount );
                 break;
+            }
             case kHSStage:
+            {
                 if ( bNullFirst )
                     _pContext->HSSetConstantBuffers( slot, 1, &pNull );
                 bWhole ? _pContext->HSSetConstantBuffers( slot, 1, &pCb ) : _context1->HSSetConstantBuffers1( slot, 1, &pCb, &firstConstant, &constantCount );
                 break;
+            }
             default:
+            {
                 if ( bNullFirst )
                     _pContext->DSSetConstantBuffers( slot, 1, &pNull );
                 bWhole ? _pContext->DSSetConstantBuffers( slot, 1, &pCb ) : _context1->DSSetConstantBuffers1( slot, 1, &pCb, &firstConstant, &constantCount );
                 break;
+            }
         }
         if ( bShadowed )
         {

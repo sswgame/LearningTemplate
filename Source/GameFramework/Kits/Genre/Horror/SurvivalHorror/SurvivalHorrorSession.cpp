@@ -58,9 +58,7 @@ namespace sw
                 if ( io.isOk() == false )
                     return;
                 if ( io.isReading() )
-                {
                     uniqueName.clear();
-                }
                 for ( uint32 index = 0; index < nameCount; ++index )
                 {
                     hashed_string name = io.isWriting() ? listName[index] : hashed_string{};
@@ -85,9 +83,7 @@ namespace sw
                 if ( io.isOk() == false )
                     return;
                 if ( io.isReading() )
-                {
                     mapNameToCount.clear();
-                }
                 for ( uint32 index = 0; index < nameCount; ++index )
                 {
                     hashed_string name  = io.isWriting() ? listName[index] : hashed_string{};

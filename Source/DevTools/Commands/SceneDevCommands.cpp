@@ -87,9 +87,7 @@ namespace sw
                 Scene*           pScene   = pManager != nullptr ? pManager->getActiveScene() : nullptr;
                 CameraComponent* pCamera  = pScene != nullptr ? pScene->getActiveGameCamera() : nullptr;
                 if ( pCamera == nullptr )
-                {
                     return DevCommandFailure::make( "camera.cut: the active scene has no game camera" );
-                }
                 pCamera->markCut();
                 return "camera.cut: the next frame discards temporal history";
             }
@@ -99,9 +97,7 @@ namespace sw
                 SceneSubsystem* pManager = engine::findSubsystem<SceneSubsystem>();
                 Scene*          pScene   = pManager != nullptr ? pManager->getActiveScene() : nullptr;
                 if ( pScene == nullptr || pScene->getObjectManager() == nullptr )
-                {
                     return DevCommandFailure::make( "no active scene" );
-                }
                 SceneDataLayerSubsystem& layers = pScene->getObjectManager()->getSubsystem<SceneDataLayerSubsystem>();
                 if ( listArgument.empty() )
                 {
@@ -136,9 +132,7 @@ namespace sw
                 SceneSubsystem* pManager = engine::findSubsystem<SceneSubsystem>();
                 Scene*          pScene   = pManager != nullptr ? pManager->getActiveScene() : nullptr;
                 if ( pScene == nullptr || pScene->getObjectManager() == nullptr )
-                {
                     return DevCommandFailure::make( "no active scene" );
-                }
                 SceneSubLevelSubsystem& subLevels = pScene->getObjectManager()->getSubsystem<SceneSubLevelSubsystem>();
                 if ( listArgument.empty() )
                 {
@@ -189,9 +183,7 @@ namespace sw
                 SceneSubsystem* pManager = engine::findSubsystem<SceneSubsystem>();
                 Scene*          pScene   = pManager != nullptr ? pManager->getActiveScene() : nullptr;
                 if ( pScene == nullptr )
-                {
                     return DevCommandFailure::make( "no active scene" );
-                }
                 float32 x{ 0.0f };
                 float32 z{ 0.0f };
                 if ( listArgument.empty() == false )
@@ -199,9 +191,7 @@ namespace sw
                     if ( listArgument.size() != 2 || StringUtil::parseFloat( listArgument[0], x ) == false || StringUtil::parseFloat( listArgument[1], z ) == false )
                         return DevCommandFailure::invalidArguments();
                     if ( pScene->shiftWorldOrigin( double3{ static_cast<float64>( x ), 0.0, static_cast<float64>( z ) } ) == false )
-                    {
                         return DevCommandFailure::make( "the world origin cannot move now (see the log)" );
-                    }
                 }
                 const double3& origin = pScene->getWorldOrigin();
                 reply                 = "world origin ";
@@ -238,9 +228,7 @@ namespace sw
                 SceneSubsystem* pManager = engine::findSubsystem<SceneSubsystem>();
                 Scene*          pScene   = pManager != nullptr ? pManager->getActiveScene() : nullptr;
                 if ( pScene == nullptr || pScene->getObjectManager() == nullptr )
-                {
                     return DevCommandFailure::make( "no active scene" );
-                }
                 const SceneStreamingSubsystem& streaming = pScene->getObjectManager()->getSubsystem<SceneStreamingSubsystem>();
                 if ( streaming.isStreaming() )
                 {
@@ -249,14 +237,10 @@ namespace sw
                     return string( replyBuilder.view() );
                 }
                 if ( pScene->getSceneSettings()._bStreaming == false )
-                {
                     return "the active scene does not stream";
-                }
                 StreamingCellPreview preview{};
                 if ( StreamingCellPreview::build( *pScene, preview ) == false )
-                {
                     return DevCommandFailure::make( "the active scene could not be split into cells - see the log" );
-                }
                 StringBuilder<constant::buffer::kMax256> textBuilder;
                 if ( preview._listViolation.empty() == false )
                 {
@@ -276,9 +260,7 @@ namespace sw
                     return DevCommandFailure::invalidArguments();
                 SceneSubsystem* pManager = &engine::getSubsystem<SceneSubsystem>();
                 if ( pManager->startLoadLeakCheck( listArgument[0], static_cast<uint32>( measuredRounds ) ) == false )
-                {
                     return DevCommandFailure::make( "could not start (see the log)" );
-                }
                 return "scene leak probe started - the verdict goes to the log when the rounds finish";
             }
 
@@ -325,9 +307,7 @@ namespace sw
                 SceneSubsystem* pManager = engine::findSubsystem<SceneSubsystem>();
                 Scene*          pScene   = pManager != nullptr ? pManager->getActiveScene() : nullptr;
                 if ( pScene == nullptr || pScene->getObjectManager() == nullptr )
-                {
                     return DevCommandFailure::make( "no active scene" );
-                }
                 const SceneStreamingSubsystem&                  streaming = pScene->getObjectManager()->getSubsystem<SceneStreamingSubsystem>();
                 vector<DevSceneStreamingAccess::LoadQueueEntry> listCell;
                 DevSceneStreamingAccess::collectLoadQueue( streaming, listCell );

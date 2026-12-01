@@ -100,7 +100,9 @@ SW_TEST_CASE( ConcurrentQueueTest, OverflowConcurrentProducersAndConsumersLoseNo
                     takenCount.fetch_add( 1, std::memory_order_acq_rel );
                 }
                 else
+                {
                     std::this_thread::yield();
+                }
             }
         } );
     }

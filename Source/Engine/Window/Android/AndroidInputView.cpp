@@ -87,8 +87,10 @@ namespace sw
         }
         const jclass viewC = jni.loadAppClass( kJavaClassName );
         if ( viewC == nullptr )
+        {
             SW_LOG_ERROR_ID( "AndroidInputView.ClassMissing", "Android IME: class %# is not in the APK - package with py -3 -m Scripts package --platform Android (it compiles the Java views into classes.dex)",
                              kJavaClassName );
+        }
         const JNINativeMethod arrMethod[] = {
             {     "nativeSetComposingText", "(JLjava/lang/String;)V",      reinterpret_cast<void*>( &AndroidInputViewInternal::setComposingText )},
             {  "nativeFinishComposingText",                   "(J)V",   reinterpret_cast<void*>( &AndroidInputViewInternal::finishComposingText )},

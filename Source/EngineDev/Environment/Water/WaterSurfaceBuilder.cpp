@@ -267,8 +267,10 @@ namespace sw
                 if ( bFailed || buildSurface( water, origin, pTerrain != nullptr ? &pTerrain->getHeightfield() : nullptr, surface ) == false )
                 {
                     if ( bFailed == false )
+                    {
                         SW_LOG_ERROR_ID( "WaterSurfaceBuilder.WaterNotBaked", "Water surface cook: the water on '%#' for '%#' has no surface (a river needs two points) - not baked", object._pObject->getName().c_str(),
                                          outputPath.str() );
+                    }
                     bFailed = true;
                     return;
                 }

@@ -134,15 +134,19 @@ namespace sw
         if ( _bWeather == SW_TRUE && _clock.isPaused() == false )
             (void)_weather.update( context.getDeltaTime().count() * _clock.getTimeScale() * static_cast<float32>( constant::time::kSecondsPerDay ) / _clock.getSettings()._dayLengthSeconds.toSecondsFloat32(), _clock.getSeasonName() );
         if ( _weatherCatalog.get() != _pWeatherCatalog.get() )
+        {
             context.deferPostTickOnComponent( *this, []( GameStateComponent& state )
             { state.relinkWeatherCatalog(); } );
+        }
         // 묶음 · 다른 컴포넌트의 배율 · 소리는 게임 스레드만 고친다 — 쓰기는 틱 뒤에 한다(씬에 하나인 컴포넌트라 큐에 일 하나다).
         if ( _weatherMaterial.isOpen() || _weatherScene.isOpen() )
+        {
             context.deferPostTickOnComponent( *this, []( GameStateComponent& state, GameObjectManager& manager )
             {
                 state._weatherMaterial.apply( state._weather );
                 state._weatherScene.apply( manager, state._weather );
             } );
+        }
     }
 
     void GameStateComponent::relinkWeatherCatalog()

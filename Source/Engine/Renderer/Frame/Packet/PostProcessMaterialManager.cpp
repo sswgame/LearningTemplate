@@ -67,8 +67,10 @@ namespace sw
             if ( VectorUtil::contains( material.getPermutations()._listAlwaysDefine, string( kMaterialDomainPostProcessDefine ) ) == false )
             {
                 if ( pEntry->_bDomainReported == SW_FALSE )
+                {
                     SW_LOG_ERROR_ID( "PostProcessMaterialManager.NotPostProcessDomain", "Blendable material '%#' is not a PostProcess domain material (no %# in _alwaysDefines) - it is not drawn", pEntry->_path.c_str(),
                                      kMaterialDomainPostProcessDefine );
+                }
                 pEntry->_bDomainReported = SW_TRUE;
                 continue;
             }

@@ -566,7 +566,9 @@ namespace sw::editor
                         _model.commitGameDataRawEdit();
                 }
                 else if ( _gameDataTable.draw( _model.editGameDataDocument() ) )
+                {
                     _model.commitGameDataTableEdit();
+                }
             }
             else
             {

@@ -453,9 +453,7 @@ namespace sw::editor
         const bool bAddDataLayer = EditorWidgets::drawButton( { EditorButtonShape::Text, SW_LOCKEY( "EdText", "AddDataLayer" ) } );
         EditorAutomationMarks::record( "tileMap.dataLayer.add" );
         if ( bAddDataLayer && _document.addDataLayer( _newDataLayerName.c_str(), _newDataLayerDefault ) )
-        {
             _newDataLayerName.clear();
-        }
         EditorWidgets::drawTooltip( SW_LOCKEY( "EditorTileMap", "AddDataLayerTip" ) );
     }
 

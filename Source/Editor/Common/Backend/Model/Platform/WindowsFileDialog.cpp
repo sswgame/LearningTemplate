@@ -96,7 +96,9 @@ namespace sw
         const wstring first( pCurrent );
         pCurrent += first.size() + 1;
         if ( *pCurrent == L'\0' )
+        {
             outListPath.push_back( PathText::normalizePath( StringUtil::utf16ToUTF8( first.c_str() ) ).str() );
+        }
         else
         {
             const AbsolutePath folderPath = FileUtil::toDiskPath( PathText::normalizePath( StringUtil::utf16ToUTF8( first.c_str() ) ).str() );

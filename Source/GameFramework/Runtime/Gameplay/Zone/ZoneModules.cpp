@@ -70,8 +70,10 @@ namespace sw
                 const ZoneCompiledParam* const pFound = module.findParam( hashed_string( pParam ) );
                 bool                           bReads = false;
                 if ( pFound != nullptr )
+                {
                     pFound->_expr.forEachCall( [&bReads]( ConditionFunction, const void* )
                     { bReads = true; } );
+                }
                 return bReads;
             }
         };
@@ -335,8 +337,10 @@ namespace sw
                     bKnown = state.addRegionValue( region, channel, amount ) && bKnown;
                 }
                 if ( bKnown == false )
+                {
                     SW_LOG_ERROR_ONCE_ID( "Zone.SurfaceChannelUnknown", "Zone module '%#': surface channel '%#' is not in '%#' appearance channels", context._pModule->_name.c_str(), channel.c_str(),
                                           context._pTarget->getName().c_str() );
+                }
             }
         };
 

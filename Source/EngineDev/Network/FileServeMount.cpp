@@ -48,8 +48,10 @@ namespace sw
                 if ( bRead == false )
                     reportFatalError( "FileServe: -fileserve needs the baked EngineConfig _fileServe limits (the log above names the key)" );
                 if ( settings._maxResponseBodyBytes < FileServeContentSource::kChunkBytes )
+                {
                     reportFatalError( "FileServe: EngineConfig _fileServe._maxResponseBodyBytes %# is below the Fileserve chunk (%# bytes)", settings._maxResponseBodyBytes,
                                       FileServeContentSource::kChunkBytes );
+                }
                 return settings;
             }
         };

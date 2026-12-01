@@ -232,11 +232,15 @@ namespace sw
         for ( const PropertyInfo& prop : stored._listProperty )
         {
             if ( prop.isDeclaredRangeReadable() == false )
+            {
                 reportFatalError( "%#::%# declares Min/Max but the range check cannot read a %# value - drop the range or use a number, time point or vector field",
                                   stored._fullyQualifiedName.c_str(), prop._name.c_str(), prop._bIsContainer == SW_TRUE ? prop._elementTypeName.c_str() : prop._typeName.c_str() );
+            }
             if ( prop.isDeclaredMaxCountReadable() == false )
+            {
                 reportFatalError( "%#::%# declares MaxCount but a %# value has no length to count - MaxCount applies to string, DynamicBitset and container fields only",
                                   stored._fullyQualifiedName.c_str(), prop._name.c_str(), prop._typeName.c_str() );
+            }
         }
 
         // 타입 하나가 곧 TypeInfo 하나다. 짧은 이름 키는 복사본이 아니라 FQN 을 가리킨다. 복사본을 두면
@@ -318,13 +322,17 @@ namespace sw
         rebuildAffected( listAffected );
         TypeRegistryInternal::reportWireTypeNameClash( wireNameClash );
         if ( shadowedFqn.empty() == false && bReloading )
+        {
             SW_LOG_WARNING_ID( "Reflection.TypeShortNameCollision", "Reflected type name '%#' now means %# and no longer %# - short names must be unique (scenes, prefabs and "
                                                                     "addComponentByName look types up by them)",
                                shortName.c_str(), canonicalKey.c_str(), shadowedFqn.c_str() );
+        }
         else if ( shadowedFqn.empty() == false )
+        {
             SW_LOG_ERROR_ID( "Reflection.TypeShortNameCollision", "Reflected type name '%#' already means %# - %# is reachable only by its full name; short names must be unique "
                                                                   "(scenes, prefabs and addComponentByName look types up by them)",
                              shortName.c_str(), shadowedFqn.c_str(), canonicalKey.c_str() );
+        }
     }
 
     void TypeRegistry::assignWireTypeNameLocked( const hashed_string& name, const hashed_string& wireName, const WireTypeKind kind, string& inoutClash )
@@ -416,15 +424,21 @@ namespace sw
         lock.unlock();
         TypeRegistryInternal::reportWireTypeNameClash( wireNameClash );
         if ( shadowedFqn.empty() == false && bReloading )
+        {
             SW_LOG_WARNING_ID( "Reflection.EnumShortNameCollision", "Reflected enum name '%#' now means %# and no longer %# - short names must be unique",
                                pEnumInfo->_name.c_str(), pEnumInfo->_fullyQualifiedName.c_str(), shadowedFqn.c_str() );
+        }
         else if ( shadowedFqn.empty() == false )
+        {
             SW_LOG_ERROR_ID( "Reflection.EnumShortNameCollision", "Reflected enum name '%#' already means %# - %# is reachable only by its full name; short names must be unique",
                              pEnumInfo->_name.c_str(), shadowedFqn.c_str(), pEnumInfo->_fullyQualifiedName.c_str() );
+        }
         if ( bNameClash )
+        {
             SW_LOG_ERROR_ID( "Reflection.EnumeratorHashClash", "Enum %# has enumerators '%#' (%#) and '%#' (%#) with the same name hash but different values - binary saves and "
                                                                "case-insensitive text cannot tell them apart; rename one",
                              enumName.c_str(), clashFirst.c_str(), clashFirstValue, clashSecond.c_str(), clashSecondValue );
+        }
     }
 
     void TypeRegistry::attachEditorMetadata( TypeInfo& info )
@@ -514,8 +528,10 @@ namespace sw
         }
         rebuildAffected( listAffected );
         if ( classCount + enumCount > 0 )
+        {
             SW_LOG_INFO_ID( "Reflection.RegisterBatchTime", "Registered %# type(s) and %# enum(s) in %# ms (relinked %#).", classCount, enumCount,
                             batchTimer.getElapsed().toSeconds() * constant::time::kMillisecondsPerSecond, static_cast<uint32>( listAffected.size() ) );
+        }
     }
 
     TypeInfo* TypeRegistry::findTypeLocked( const hashed_string& nameOrFqn, const bool bIncludeDead ) const
@@ -650,8 +666,10 @@ namespace sw
                 }
             }
             if ( clash.empty() == false )
+            {
                 SW_LOG_ERROR_ID( "Reflection.FieldNameHashClash", "%#: field names '%#' share a 32-bit name hash - binary saves record fields by that hash and cannot tell them apart; rename one",
                                  pType->_fullyQualifiedName.c_str(), clash.c_str() );
+            }
         }
     }
 
@@ -693,8 +711,10 @@ namespace sw
             out.append( "\n" );
         }
         if ( unresolvedParent.empty() == false )
+        {
             out.appendFormat( "  parent '%#' is not registered (not reflected, or its module is not loaded) - nothing it declares is listed\n",
                               unresolvedParent.c_str() );
+        }
 
         for ( size_t chainIndex = listChain.size(); chainIndex-- > 0; )
         {
@@ -710,8 +730,10 @@ namespace sw
                 else
                     out.appendFormat( "  @offset %#", static_cast<uint64>( prop.getOffset() ) );
                 if ( prop._bIsContainer == SW_TRUE )
+                {
                     out.appendFormat( "  [%# element=%#%#%#]", toString( prop._containerKind ), prop._elementTypeName.c_str(),
                                       prop._keyTypeName.empty() ? "" : " key=", prop._keyTypeName.c_str() );
+                }
                 if ( prop._metadata->_bHasMinRange == SW_TRUE )
                     out.appendFormat( "  Min=%#", prop._metadata->_minRange );
                 if ( prop._metadata->_bHasMaxRange == SW_TRUE )

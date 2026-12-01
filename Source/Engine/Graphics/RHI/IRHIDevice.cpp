@@ -368,7 +368,9 @@ namespace sw
             _releaseQueue.releaseAllCompleted();
         }
         else
+        {
             abandonReleases();
+        }
     }
 
     void IRHIDevice::abandonReleases()
@@ -966,8 +968,10 @@ namespace sw
         // 순서가 계약이다(헤더 참고). 백엔드는 이 순서를 다시 적지 않고 단계 훅만 채운다.
         // 끝난 종료 뒤(백엔드 소멸자가 다시 부른다)에 쌓인 해제는 이번 2 단계가 불러 주지만, 네이티브 자원은 이미 4 단계에서 사라졌다.
         if ( _bShutDown )
+        {
             SW_LOG_ASSERT( getPendingReleaseCount() == 0, "%# GPU releases were queued after %# shut down - they run against destroyed native objects",
                            getPendingReleaseCount(), getBackendName() );
+        }
         // 1 은 자원을 내리기 전에 알린다 — 언리얼 FRenderResource::ReleaseRHI 자리. 든 쪽이 해제 큐에 넘긴 자원은 2 가 GPU 를 기다린 뒤 비운다.
         RHIRenderResource::releaseAllForDevice( this );
         _pConstantBufferPagePool->releaseAllPages( *this ); // 구간을 든 쪽이 모두 놓은 뒤 — 남은 페이지는 없어야 하지만 새지 않게 돌려준다

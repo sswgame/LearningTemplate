@@ -82,7 +82,9 @@ namespace sw
                         arch.writeString( value._subLevelName.view() );
                     }
                     else
+                    {
                         static_assert( std::is_same_v<T, MinigameEntranceReturn>, "every return point kind is written to a save" );
+                    }
                 }, returnPoint );
             }
 

@@ -26,8 +26,10 @@ namespace sw
         }
         _providerRetiring.reset();
         if ( pProvider != nullptr )
+        {
             _providerRetiring = pProvider->subscribeRetiring( SW_DELEGATE_LAMBDA( Delegate<void()>, [this]()
             { setProvider( nullptr ); } ) );
+        }
     }
 
     INetSecurityProvider* GameConnectSecurity::findProvider() const

@@ -153,16 +153,22 @@ namespace sw
             {
                 const T& value = *static_cast<const T*>( pValue );
                 if constexpr ( std::is_same_v<T, bool> )
+                {
                     out.setNumber( value ? 1.0 : 0.0, true, value ? 1 : 0 );
+                }
                 else if constexpr ( std::is_same_v<T, reflected_atomic<bool>> )
                 {
                     const bool bValue = value.load( std::memory_order_relaxed );
                     out.setNumber( bValue ? 1.0 : 0.0, true, bValue ? 1 : 0 );
                 }
                 else if constexpr ( std::is_integral_v<T> )
+                {
                     out.setNumber( static_cast<float64>( value ), true, static_cast<int64>( value ) );
+                }
                 else if constexpr ( std::is_floating_point_v<T> )
+                {
                     out.setFloatNumber( static_cast<float64>( value ) );
+                }
                 else if constexpr ( std::is_same_v<T, string> )
                 {
                     out._text  = value;
@@ -278,7 +284,9 @@ namespace sw
                         floats._arrValue[0] = static_cast<float32>( source._floatValue );
                     }
                     else if ( source._bText == SW_FALSE || StringUtil::parseExactFloats( source._text, kVectorSeparators, floats._arrValue, Traits::kComponentCount ) == false )
+                    {
                         return false;
+                    }
                     if ( floats.isInRange<T>() == false )
                         return false;
                     outValue = TaskValue{ Traits::fromFloats( floats ) };
@@ -295,7 +303,9 @@ namespace sw
                         count = source._intValue;
                     }
                     else if ( source._bText == SW_FALSE || StringUtil::parseInt64( StringUtil::trim( source._text ), count ) == false )
+                    {
                         return false;
+                    }
                     outValue = TaskValue{ T{ count } };
                     return true;
                 }
@@ -339,7 +349,9 @@ namespace sw
                     setNumber( value, value == static_cast<float64>( intValue ), intValue );
                 }
                 else
+                {
                     setNumber( value, false, 0 );
+                }
             }
 
             /** @brief 글을 숫자로도 읽어 둡니다 — 숫자 인자에 글을 넘기는 길(콘솔 · 기본 인자). */
@@ -400,33 +412,61 @@ namespace sw
                 const T&                                value = *static_cast<const T*>( pValue );
                 fixed_string<constant::buffer::kMax512> textBuffer;
                 if constexpr ( std::is_same_v<T, bool> )
+                {
                     return value ? "true" : "false";
+                }
                 else if constexpr ( std::is_same_v<T, reflected_atomic<bool>> )
+                {
                     return value.load( std::memory_order_relaxed ) ? "true" : "false";
+                }
                 else if constexpr ( std::is_arithmetic_v<T> )
+                {
                     formatstring( textBuffer.data(), textBuffer.capacity(), "%#", value );
+                }
                 else if constexpr ( std::is_same_v<T, string> )
+                {
                     return value;
+                }
                 else if constexpr ( std::is_same_v<T, hashed_string> )
+                {
                     return string( value.c_str() );
+                }
                 else if constexpr ( std::is_same_v<T, TagID> )
+                {
                     return value.isValid() ? string( value.getString() ) : string();
+                }
                 else if constexpr ( std::is_same_v<T, float2> )
+                {
                     formatstring( textBuffer.data(), textBuffer.capacity(), "%#, %#", value._x, value._y );
+                }
                 else if constexpr ( std::is_same_v<T, float3> )
+                {
                     formatstring( textBuffer.data(), textBuffer.capacity(), "%#, %#, %#", value._x, value._y, value._z );
+                }
                 else if constexpr ( std::is_same_v<T, float4> || std::is_same_v<T, quaternion> )
+                {
                     formatstring( textBuffer.data(), textBuffer.capacity(), "%#, %#, %#, %#", value._x, value._y, value._z, value._w );
+                }
                 else if constexpr ( std::is_same_v<T, SlotHandle> )
+                {
                     formatstring( textBuffer.data(), textBuffer.capacity(), "%#/%#", value.index(), value.generation() );
+                }
                 else if constexpr ( std::is_same_v<T, ComponentHandle> )
+                {
                     formatstring( textBuffer.data(), textBuffer.capacity(), "%#/%#", value.objectID(), value.componentID() );
+                }
                 else if constexpr ( std::is_same_v<T, GameObjectHandle> )
+                {
                     formatstring( textBuffer.data(), textBuffer.capacity(), "%#", value.objectID() );
+                }
                 else if constexpr ( std::is_same_v<T, Duration> )
+                {
                     formatstring( textBuffer.data(), textBuffer.capacity(), "%#ns", value.toNanoseconds() ); // 칸 이름이 없는 글은 단위를 붙인다(SerializeContext 글 처리기와 같은 꼴)
+                }
                 else if constexpr ( kIsTimePoint<T> )
+                {
                     formatstring( textBuffer.data(), textBuffer.capacity(), "%#", value.count() ); // 틱 수(SerializeContext 글 처리기와 같은 꼴). 단위는 형식이 든다
+                }
                 else if constexpr ( kIsPackedValue<T> )
                 {
                     // 저장된 값을 정확히 나타내는 성분 실수입니다(`PackedValueTraits`). 옥타헤드럴 법선은 방향이 아니라 저장된 좌표 (u, v) 입니다.

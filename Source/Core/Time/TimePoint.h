@@ -105,7 +105,9 @@ namespace sw
         static constexpr int64 toNanosecondsSaturated( int64 ticks ) noexcept
         {
             if constexpr ( kTickNanoseconds == 1 )
+            {
                 return ticks;
+            }
             else
             {
                 if ( ticks > kMaxTicks / kTickNanoseconds )

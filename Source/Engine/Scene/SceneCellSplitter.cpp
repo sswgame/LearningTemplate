@@ -495,8 +495,10 @@ namespace sw
                     ++proxyCount;
                 }
                 if ( proxyCount > 0 )
+                {
                     SW_LOG_INFO_ID( "SceneCellSplitter.SceneCookHLODProxies", "Scene cook: '%#' built %# HLOD proxies for %# cells", scenePath, proxyCount,
                                     static_cast<uint32>( inoutDoc._listStreamingCell.size() ) );
+                }
             }
 
             /**

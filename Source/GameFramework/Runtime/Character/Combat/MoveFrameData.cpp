@@ -290,9 +290,7 @@ namespace sw
         if ( bPlaying == SW_FALSE )
         {
             if ( io.isReading() )
-            {
                 cancel();
-            }
             return;
         }
         hashed_string moveID           = _move._id;

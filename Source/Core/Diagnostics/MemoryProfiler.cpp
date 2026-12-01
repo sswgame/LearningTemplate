@@ -677,13 +677,9 @@ namespace sw
         }
         MemoryProfilerInternal::t_bIsInsideProfiler = false;
         if ( order == TopCallStackOrder::LiveBytes )
-        {
             VectorUtil::sort( listResult, Descending<&CallStackAllocInfo::_currentBytes>{} );
-        }
         else
-        {
             VectorUtil::sort( listResult, Descending<&CallStackAllocInfo::_totalCount>{} );
-        }
         return listResult;
     }
 

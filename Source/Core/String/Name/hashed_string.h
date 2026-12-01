@@ -524,34 +524,39 @@ namespace sw
         }
 
         /** @brief 모든 메모리 블록, 청크, 맵을 한꺼번에 해제합니다. 맵과 목록은 저장소(버킷, 밀집 배열, 용량)까지 돌려줍니다. */
-        void clear() noexcept
+        void clear() noexcept SW_NO_THREAD_SAFETY_ANALYSIS // 샤드 잠금을 모두 잡고 끝에 함께 놓는다. 분석은 배열 원소의 잠금을 따라가지 못한다
         {
-            std::unique_lock<shared_mutex> arrShardLock[kNumShards];
             for ( uint32 shardIndex = 0; shardIndex < kNumShards; ++shardIndex )
             {
-                arrShardLock[shardIndex] = std::unique_lock<shared_mutex>( _arrShard[shardIndex]._mutex );
+                _arrShard[shardIndex]._mutex.lock();
                 // `clear()` 는 버킷과 밀집 배열을 남긴다. 빈 맵을 대입해야 종료 뒤 남는 블록이 없다. `= {}` 는 쓰지 않는다(STL 구성에서 initializer_list 대입이 선택되어 버킷이 남는다).
                 _arrShard[shardIndex]._mapKeyToIndex      = typename Shard::NameIndexMap{};
                 _arrShard[shardIndex]._mapExactKeyToIndex = typename Shard::SpellingIndexMap{};
             }
 
-            ScopedLock<mutex> globalLock{ _globalAppendMutex };
-
-            for ( uint32 chunkIndex = 0; chunkIndex < kMaxChunks; ++chunkIndex )
             {
-                Entry* pChunk = _arrChunk[chunkIndex].exchange( nullptr, std::memory_order_acq_rel );
-                if ( pChunk != nullptr )
-                    Memory::free( pChunk );
+                ScopedLock<mutex> globalLock{ _globalAppendMutex };
+
+                for ( uint32 chunkIndex = 0; chunkIndex < kMaxChunks; ++chunkIndex )
+                {
+                    Entry* pChunk = _arrChunk[chunkIndex].exchange( nullptr, std::memory_order_acq_rel );
+                    if ( pChunk != nullptr )
+                        Memory::free( pChunk );
+                }
+
+                // 블록은 목록이 소유한다. 빈 목록을 대입하면 블록과 목록 저장소가 함께 풀린다.
+                _listArenaBlock     = vector<MemoryBlock>{};
+                _pCurrentArenaBlock = nullptr;
+                _arenaOffset        = 0;
+
+                _listLargeAllocation = vector<MemoryBlock>{};
+
+                _entryCount.store( 0, std::memory_order_release );
             }
-
-            // 블록은 목록이 소유한다. 빈 목록을 대입하면 블록과 목록 저장소가 함께 풀린다.
-            _listArenaBlock     = vector<MemoryBlock>{};
-            _pCurrentArenaBlock = nullptr;
-            _arenaOffset        = 0;
-
-            _listLargeAllocation = vector<MemoryBlock>{};
-
-            _entryCount.store( 0, std::memory_order_release );
+            for ( uint32 shardIndex = kNumShards; shardIndex > 0; --shardIndex )
+            {
+                _arrShard[shardIndex - 1]._mutex.unlock();
+            }
         }
 
         /** @brief 문자열 아레나에서 연속 공간을 받아 문자열을 복사합니다. */

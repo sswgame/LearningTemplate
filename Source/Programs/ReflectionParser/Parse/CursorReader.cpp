@@ -261,26 +261,40 @@ namespace sw
                     switch ( escaped )
                     {
                         case 'a':
+                        {
                             result.push_back( '\a' );
                             break;
+                        }
                         case 'b':
+                        {
                             result.push_back( '\b' );
                             break;
+                        }
                         case 'f':
+                        {
                             result.push_back( '\f' );
                             break;
+                        }
                         case 'n':
+                        {
                             result.push_back( '\n' );
                             break;
+                        }
                         case 'r':
+                        {
                             result.push_back( '\r' );
                             break;
+                        }
                         case 't':
+                        {
                             result.push_back( '\t' );
                             break;
+                        }
                         case 'v':
+                        {
                             result.push_back( '\v' );
                             break;
+                        }
                         default:
                         {
                             const bool bOctal = '0' <= escaped && escaped <= '7';

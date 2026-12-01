@@ -118,27 +118,35 @@ SW_TEST_CASE( DequeTest, EraseAndInsertMatchStdDeque )
             {
                 case 0:
                 case 1:
+                {
                     actual.push_back( LiveCountValue{ value } );
                     expected.push_back( value );
                     break;
+                }
                 case 2:
+                {
                     actual.emplace_front( value );
                     expected.push_front( value );
                     break;
+                }
                 case 3:
+                {
                     if ( expected.empty() == false )
                     {
                         actual.pop_front();
                         expected.pop_front();
                     }
                     break;
+                }
                 case 4:
+                {
                     if ( expected.empty() == false )
                     {
                         actual.pop_back();
                         expected.pop_back();
                     }
                     break;
+                }
                 case 5:
                 {
                     const uint32 at = random.next( static_cast<uint32>( expected.size() ) + 1 );

@@ -201,10 +201,14 @@ namespace sw
                 const utf8* const                pSourceName = call._input._source.c_str();
                 HRESULT                          hr          = S_OK;
                 if ( step == ShaderBackendStep::Preprocess )
+                {
                     hr = D3DPreprocess( inoutText.data(), inoutText.size(), pSourceName, listMacro.data(), &includeHandler, outputBlob.GetAddressOf(), errorBlob.GetAddressOf() );
+                }
                 else // 전처리한 글에는 펼칠 매크로 · include 가 없다
+                {
                     hr = D3DCompile( inoutText.data(), inoutText.size(), pSourceName, bPreprocessed ? nullptr : listMacro.data(), bPreprocessed ? nullptr : &includeHandler,
                                      desc._entryPoint.c_str(), call._profile.c_str(), compileFlags, 0, outputBlob.GetAddressOf(), errorBlob.GetAddressOf() );
+                }
                 if ( FAILED( hr ) )
                 {
                     if ( errorBlob != nullptr )

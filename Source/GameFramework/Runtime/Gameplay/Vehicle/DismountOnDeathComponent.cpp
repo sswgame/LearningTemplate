@@ -25,11 +25,15 @@ namespace sw
         const GameObject*        pOwner   = getOwner();
         const GameObjectManager* pManager = pOwner != nullptr ? pOwner->getManager() : nullptr;
         if ( pManager != nullptr && event._kind == HealthChangeKind::Reset && _bFallen == SW_TRUE )
+        {
             pManager->executeOrDeferPostTickOnComponent( *this, []( DismountOnDeathComponent& component )
             { component.resumeAfterFall(); } );
+        }
         if ( pManager != nullptr && event._kind == HealthChangeKind::Died )
+        {
             pManager->executeOrDeferPostTickOnComponent( *this, []( DismountOnDeathComponent& component )
             { component.forceDismount(); } );
+        }
     }
 
     void DismountOnDeathComponent::onUnregister( GameObjectManager& manager )

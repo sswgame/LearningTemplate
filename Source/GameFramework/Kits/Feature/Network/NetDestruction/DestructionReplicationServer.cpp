@@ -390,9 +390,11 @@ namespace sw
                 {
                     // 이 서버에서 처음 넘는 순간만 알린다. 넘은 덩어리는 틱마다 다시 걸리므로 매번 알리면 로그가 넘친다. 그 뒤는 `_outOfRangePoseCount` 가 센다.
                     if ( _stats._outOfRangePoseCount == 0 )
+                    {
                         SW_LOG_WARNING_ID( "DestructionReplication.DestructionReplicationChunkObjectMoved", "DestructionReplication: chunk %# of object %# moved outside the position range +-%# m - its moving pose is not sent until it rests "
                                                                                                             "(raise DestructionMovingPoseNetState::kPositionRange)",
                                            pose._groupID, entry._netID, DestructionMovingPoseNetState::kPositionRange );
+                    }
                     ++_stats._outOfRangePoseCount;
                 }
             }

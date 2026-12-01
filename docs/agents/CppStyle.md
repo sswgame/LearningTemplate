@@ -8,8 +8,8 @@ C++ 를 쓸 때의 규칙. 린트 · 컴파일이 강제하는 줄은 "강제" �
 
 - `.clang-format` (`py -3 -m Scripts format`). A function body goes on its own lines unless defined inside a class body.
 - **Booleans**: `if ( _bValid == false )`, never negation; compare pointers to `nullptr`. `uint8` flags use `SW_TRUE` / `SW_FALSE`. (린트 cpp-style 이 잡는다)
-- **Braces**: none for a single-line `if` body; if one branch of an `if`/`else` chain needs braces, all take them. Loops always take braces (린트 cpp-style 이 잡는다).
-- `switch` over an enum: all enumerators handled → no `default:` (컴파일 `-Werror=switch` · `covered-switch-default` 강제), otherwise `default:`. A `case` with more than one statement takes braces, and then every case with a body does.
+- **Braces**: none for a single-line `if` body; if one branch of an `if`/`else` chain needs braces, all take them. Loops always take braces. (린트 cpp-style 이 잡는다)
+- `switch` over an enum: all enumerators handled → no `default:` (컴파일 `-Werror=switch` · `covered-switch-default` 강제), otherwise `default:`. A `case` with more than one statement takes braces, and then every case with a body does. (case 중괄호는 린트 cpp-style 이 잡는다)
 - No `if` initializers; name an unclear or three-part condition in a local. Range checks read `kMin <= value && value <= kMax` (린트 cpp-style 이 잡는다).
 
 ### Constructors and fields
@@ -35,7 +35,7 @@ C++ 를 쓸 때의 규칙. 린트 · 컴파일이 강제하는 줄은 "강제" �
 - A name-keyed registry does not check empty or duplicate names with its own `if`: `RegistrationList` (`bRequireName`), `NamedEntryRegistry<T>` (named static entries found across modules) or `NameRegistry`, and the caller reports `add`. Duplicate ids of one kind in XML are errors.
 - Subscriptions go through `RegistrationList::addSubscribed`, `SubscriptionList<T*>` or a `MulticastDelegate`; never turn an id back into an address.
 - 델리게이트는 `SW_DELEGATE_FUNCTION` · `SW_DELEGATE_METHOD` · `SW_DELEGATE_LAMBDA` 로 붙인다(린트 `cpp-style` 강제). 꺾쇠 안 쉼표가 있으면 `SW_DECLARE_DELEGATE` 별칭.
-- Cannot go on: `reportFatalError( "...%#", value )` (below the log layer `SW_LOW_LEVEL_FATAL`), never `std::abort()`.
+- Cannot go on: `reportFatalError( "...%#", value )` (below the log layer `SW_LOW_LEVEL_FATAL`), never `std::abort()`. (린트 cpp-style 이 잡는다)
 - Never discard a graphics device result: `isVkSuccess` / `isHrSuccess`, `requireVk` / `requireHr`, or `FAILED()` with a comment (SDK types cannot be `[[nodiscard]]` — review keeps this).
 
 ## Constants
@@ -107,7 +107,7 @@ C++ 를 쓸 때의 규칙. 린트 · 컴파일이 강제하는 줄은 "강제" �
 
 ### Locks, services, memory
 
-- Locks are `sw::mutex` · `sw::shared_mutex` · `SpinLock` with `ScopedLock.h` guards, never `std::` locks; contracts `SW_GUARDED_BY` · `SW_REQUIRES_LOCK` · `SW_EXCLUDES_LOCK`, "this thread only" is a `ThreadRole`. Leaf locks: never log or call out while holding one.
+- Locks are `sw::mutex` · `sw::shared_mutex` · `SpinLock` with `ScopedLock.h` guards, never `std::` locks (린트 cpp-style 이 잡는다); contracts `SW_GUARDED_BY` · `SW_REQUIRES_LOCK` · `SW_EXCLUDES_LOCK`, "this thread only" is a `ThreadRole`. Leaf locks: never log or call out while holding one.
 - `SpinLock` only for a leaf lock taking no other lock. No new lock-free structures. A fixed-capacity queue never stands in for an unbounded list.
 - Services: `getSubsystem<T>()` / `findSubsystem<T>()` on `engine::` · `game::` · `editor::`; no named accessors or `getInstance()`. One Engine and one GameInstance per process.
 - A new engine service declares `SW_SUBSYSTEM_SLOT` and registers with one `SW_ENGINE_SUBSYSTEM_WITH_SLOT` · `SW_ENGINE_SUBSYSTEM` · `SW_ENGINE_SUBSYSTEM_SLOT` line; a dynamic module uses `SW_MODULE_SUBSYSTEM`. Tests inject through scopes (`game::ScopedGameScope`).
@@ -137,13 +137,13 @@ C++ 를 쓸 때의 규칙. 린트 · 컴파일이 강제하는 줄은 "강제" �
 새로 짜기 전에 이 장치를 쓴다. 없는 기능은 Core · Engine 에 하나 더한다. 목록 밖은 graphify 로 찾는다.
 
 - Log `SW_LOG_*_ID` (`"Area.Event"`, once `*_ONCE_ID`), command-line output `Process::writeStandardOutput`; assert `SW_ASSERT`. Never `printf` · `assert`.
-- Time `MonotonicClock` · `Stopwatch` · `Deadline` · `WallClock`; random: simulation takes a seeded `DeterministicRandom32` · `GameRandom` (seed from `WorldSeed`), unique ids take `SecureRandom`; there is no global random. Simulation transcendentals (sin · cos · acos · atan2) go through `DeterministicMathUtil`. Never `std::chrono` clocks · `rand`.
+- Time `MonotonicClock` · `Stopwatch` · `Deadline` · `WallClock`; random: simulation takes a seeded `DeterministicRandom32` · `GameRandom` (seed from `WorldSeed`), unique ids take `SecureRandom`; there is no global random. Simulation transcendentals (sin · cos · acos · atan2) go through `DeterministicMathUtil`. Never `std::chrono` clocks · `rand`. (`std::chrono` 시계는 린트 cpp-style 이 잡는다)
 - Files only through `FileUtil` (`[[nodiscard]]`, writes pass `isWriteAllowed`) and `AsyncFileIOSubsystem`; disk I/O takes `const AbsolutePath&` (string overloads are private). Path rules: [AssetLoading](AssetLoading.md) "경로 · 리소스 신원".
-- Environment `Process::tryReadEnvironment`, child process `Process::execute`, shared library `DynamicLibrary::loadAt`. Never `getenv` · `system` · `dlopen` · Python `subprocess`.
-- Text `StringUtil` · `HexUtil` · `Base64Util` · `hashed_string`; never `atoi` · `sscanf` · hand split loops.
+- Environment `Process::tryReadEnvironment`, child process `Process::execute`, shared library `DynamicLibrary::loadAt`. Never `getenv` · `system` · `dlopen` · Python `subprocess`. (`getenv` 는 린트 cpp-style 이 잡는다)
+- Text `StringUtil` · `HexUtil` · `Base64Util` · `hashed_string`; never `atoi` · `sscanf` · hand split loops. (`atoi` 류는 린트 cpp-style 이 잡는다)
 - Binary `ByteReader` · `Archive` · `BitReader` return values, no output parameter (the old overloads do not exist); a target outside the function gets a local moved in only after the failure check. Never a hand cursor or `.resize( countFromFile )`.
 - Diagnostics: `SW_PROFILE_*` per frame, `DevCounter` cumulative — never a counter field + getter on a runtime class.
-- Callbacks `Delegate` · `MulticastDelegate`, events `EventDispatcherSubsystem`, background work `TaskSubsystem`, threads `sw::thread`. Never `std::function` · `std::async`.
+- Callbacks `Delegate` · `MulticastDelegate`, events `EventDispatcherSubsystem`, background work `TaskSubsystem`, threads `sw::thread`. Never `std::function` · `std::async`. (`std::function` 은 린트 cpp-style 이 잡는다)
 - Containers `Core/Container/`; handles `SlotHandleTable` · `GameObjectHandle`; identity `IdentityToken::make`; memory `MemoryBlock` · `LinearAllocator` · `PoolAllocator`. Never `std::` containers · `malloc` · raw `new`.
 - Settings `ConfigSubsystem::getConfig<T>`, console variables `SW_GLOBAL_VARIABLE`, user text `LocalizationSubsystem`. Player input through `InputSubsystem` actions.
 - GPU: `SW_GPU_PRINT` · `SW_GPU_ASSERT`, `GPUPassScope`, `dispatchThreads`, `RHIMeshVertexStreams`, `VertexInput`.

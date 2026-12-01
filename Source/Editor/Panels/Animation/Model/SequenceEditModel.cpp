@@ -437,6 +437,7 @@ namespace sw::editor
         switch ( mode )
         {
             case SelectionMode::Replace:
+            {
                 // 고른 키를 다시 누르면 다중 선택을 지킨다(끌기 시작) — 고르지 않은 키를 누르면 그 키만 고른다.
                 if ( bSelected == false )
                 {
@@ -444,22 +445,29 @@ namespace sw::editor
                     _listSelectedKey.push_back( SequenceKeyRef{ trackIndex, frame } );
                 }
                 return;
+            }
             case SelectionMode::Remove:
+            {
                 if ( bSelected )
                     _listSelectedKey.erase( itFound );
                 return;
+            }
             case SelectionMode::Toggle:
+            {
                 if ( bSelected )
                     _listSelectedKey.erase( itFound );
                 else
                     _listSelectedKey.push_back( SequenceKeyRef{ trackIndex, frame } );
                 return;
+            }
             case SelectionMode::Add:
             case SelectionMode::Extend:
             case SelectionMode::ExtendAdd: // 키 선택은 트랙을 건너 순서가 없어 범위가 없다 — 더한다
+            {
                 if ( bSelected == false )
                     _listSelectedKey.push_back( SequenceKeyRef{ trackIndex, frame } );
                 return;
+            }
         }
     }
 

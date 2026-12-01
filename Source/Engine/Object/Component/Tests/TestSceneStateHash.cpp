@@ -214,25 +214,37 @@ namespace
                     return ReflectBuiltinInfo::readNumber( builtinIndex, pValue, number ) && ReflectBuiltinInfo::writeNumber( builtinIndex, pValue, number + 1.0 );
                 }
                 case ReflectBuiltinLayout::Float32:
+                {
                     *static_cast<float32*>( pValue ) += 1.0f; // 첫 성분
                     return true;
+                }
                 case ReflectBuiltinLayout::Int32:
+                {
                     *static_cast<int32*>( pValue ) += 1; // 첫 성분
                     return true;
+                }
                 case ReflectBuiltinLayout::Angle: // State 가 아니다
                 case ReflectBuiltinLayout::Ticks:
+                {
                     return false;
+                }
                 case ReflectBuiltinLayout::None:
+                {
                     break;
+                }
             }
             switch ( builtinIndex ) // 손 처리기 — 목록은 `ReflectBuiltinTraitTable::hasStateHandHandler` 하나다
             {
                 case ReflectBuiltinIndex::kbool:
+                {
                     *static_cast<bool*>( pValue ) = *static_cast<bool*>( pValue ) == false;
                     return true;
+                }
                 case ReflectBuiltinIndex::kstring:
+                {
                     *static_cast<string*>( pValue ) += "x";
                     return true;
+                }
                 case ReflectBuiltinIndex::khashed_string:
                 {
                     hashed_string&                          label = *static_cast<hashed_string*>( pValue );
@@ -248,10 +260,14 @@ namespace
                     return true;
                 }
                 case ReflectBuiltinIndex::kDuration:
+                {
                     *static_cast<Duration*>( pValue ) += Duration::fromNanoseconds( 1 );
                     return true;
+                }
                 default:
+                {
                     return false;
+                }
             }
         }
         if ( const EnumInfo* pEnum = registry.findEnum( typeName ) )

@@ -41,10 +41,14 @@ namespace sw
             else
             {
                 if ( pSource == nullptr )
+                {
                     SW_LOG_ERROR_ID( "Canvas.GlyphAtlasMissedBatchNoSource", "Glyph atlas upload batch %# arrived after %# with no source to ask for a full upload - glyphs drawn since stay blank",
                                      first._sequence, _appliedSequence );
+                }
                 else
+                {
                     pSource->requestFullUpload(); // 청한 전체 묶음이 실린 패킷도 버려질 수 있으므로 버린 묶음마다 다시 청한다
+                }
                 _bAwaitingFullUpload = SW_TRUE;
             }
         }

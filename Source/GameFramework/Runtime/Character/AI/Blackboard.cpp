@@ -33,11 +33,17 @@ namespace sw
         switch ( _type )
         {
             case BlackboardValueKind::Float:
+            {
                 return to_string( _float );
+            }
             case BlackboardValueKind::Int:
+            {
                 return to_string( _int );
+            }
             case BlackboardValueKind::Bool:
+            {
                 return _int != 0 ? string( "true" ) : string( "false" );
+            }
             case BlackboardValueKind::Vector:
             {
                 StringBuilder<constant::buffer::kMax128> text;
@@ -51,7 +57,9 @@ namespace sw
                 return string( text.view() );
             }
             case BlackboardValueKind::None:
+            {
                 return string( "-" );
+            }
         }
         return string( "-" );
     }
@@ -164,14 +172,20 @@ namespace sw
             switch ( value._type )
             {
                 case BlackboardValueKind::None:
+                {
                     break;
+                }
                 case BlackboardValueKind::Float:
+                {
                     io.value( value._float );
                     break;
+                }
                 case BlackboardValueKind::Int:
                 case BlackboardValueKind::Bool:
+                {
                     io.value( value._int );
                     break;
+                }
                 case BlackboardValueKind::Vector:
                 {
                     float3 position = origin.toAbsolute( value._vector );
@@ -181,8 +195,10 @@ namespace sw
                     break;
                 }
                 case BlackboardValueKind::Object:
+                {
                     io.value( value._object );
                     break;
+                }
             }
         } );
         if ( io.isWriting() || io.isOk() == false )

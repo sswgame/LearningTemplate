@@ -67,7 +67,9 @@ namespace sw
             {
                 case GBufferChannelKind::Unused:
                 case GBufferChannelKind::OctahedralV:
+                {
                     break; // v 는 u 와 함께 노멀 하나로 푼다
+                }
                 case GBufferChannelKind::Unorm:
                 case GBufferChannelKind::VelocityU:
                 case GBufferChannelKind::VelocityV:

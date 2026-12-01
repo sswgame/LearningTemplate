@@ -151,10 +151,14 @@ namespace sw
         GameObject*               pOwner  = getOwner();
         FacialAnimationComponent* pFacial = pOwner->getComponent<FacialAnimationComponent>();
         if ( pFacial != nullptr )
+        {
             pFacial->setWrinkleMap( pProfile != nullptr && pProfile->_listWrinkle.empty() == false ? make_shared<const WrinkleMap>( pProfile->_listWrinkle, pProfile->_wrinkleIntensity ) : nullptr );
+        }
         else if ( pProfile != nullptr && pProfile->_listWrinkle.empty() == false )
+        {
             SW_LOG_ERROR_ONCE_ID( "BodyDynamics.WrinkleWithoutFace", "'%#': body profile '%#' maps wrinkles but the object has no FacialAnimationComponent - no wrinkles", pOwner->getName().c_str(),
                                   pProfile->_id.c_str() );
+        }
 
         // 번짐 상태는 해석의 피부 층마다 하나 — 층 목록이 바뀌면 새로 시작한다.
         const vector<ResolvedSkinLayer>& listLayer = appearance.getResolvedAppearance()._listSkinLayer;
@@ -349,8 +353,10 @@ namespace sw
                 distance += def._speed * seconds;
                 const float2 to = def.samplePath( distance );
                 if ( surface.paintHit( partIndex, CharacterGeometryConstant::kNoGroup, def._channel, to, def._radius, def._wetValue ) == false )
+                {
                     SW_LOG_ERROR_ONCE_ID( "BodyDynamics.FluidChannelUnknown", "'%#': fluid '%#' channel '%#' is not in the surface channels - no tears are drawn", getOwner()->getName().c_str(), def._name.c_str(),
                                           def._channel.c_str() );
+                }
                 if ( def._residueChannel.empty() == false )
                     (void)surface.paintHit( partIndex, CharacterGeometryConstant::kNoGroup, def._residueChannel, to, def._radius, def._residueValue );
                 // 화장 번짐 — 눈물 길 아래의 층이 흐름 방향으로 끌리고 묽어진다(층의 번짐 저항만큼 덜).

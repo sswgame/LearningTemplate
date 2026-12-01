@@ -150,18 +150,28 @@ namespace sw
                 switch ( info._kind )
                 {
                     case ZoneParamKind::Number:
+                    {
                         return ConditionExpr::compile( text, sourceName, outParam._expr, kBareCondition );
+                    }
                     case ZoneParamKind::Text:
+                    {
                         return true;
+                    }
                     case ZoneParamKind::Enum:
+                    {
                         return compileEnum( info, text, sourceName, outParam );
+                    }
                     case ZoneParamKind::Vector:
+                    {
                         if ( parseVector( text, outParam._vector ) )
                             return true;
                         SW_LOG_ERROR_ID( "Zone.VectorInvalid", "%#: '%#' is not x,y,z", sourceName, text );
                         return false;
+                    }
                     case ZoneParamKind::Actions:
+                    {
                         return compileActions( text, sourceName, pCatalog, outParam._listCall );
+                    }
                 }
                 return false;
             }

@@ -203,8 +203,10 @@ namespace sw::editor
                 break;
             }
             case PropertyShapeKind::Circle:
+            {
                 Internal::addCircle( origin, axisX, axisY, number, prototype, outDrawList );
                 break;
+            }
             case PropertyShapeKind::Box:
             {
                 if ( _bPlanar != 0 )
@@ -300,11 +302,13 @@ namespace sw::editor
                 break;
             }
             case PropertyShapeKind::Points:
+            {
                 for ( uint32 index = 1; index < static_cast<uint32>( _listPoint.size() ); ++index )
                 {
                     Internal::addSegment( computeWorldPoint( index - 1 ), computeWorldPoint( index ), prototype, outDrawList );
                 }
                 break;
+            }
             case PropertyShapeKind::Rect:
             {
                 const float3 halfWidth    = axisX * ( number * 0.5f );
@@ -337,6 +341,7 @@ namespace sw::editor
         switch ( _kind )
         {
             case PropertyShapeKind::Sphere:
+            {
                 for ( uint32 axis = 0; axis < 3; ++axis )
                 {
                     // 타원체의 손잡이는 각 축 끝이다 — 그 축의 배율로 놓고, 끈 거리도 그 배율로 나눠 저장 값(반지름)으로 되쓴다.
@@ -349,18 +354,23 @@ namespace sw::editor
                     }
                 }
                 break;
+            }
             case PropertyShapeKind::Circle:
+            {
                 for ( uint32 axis = 0; axis < 2; ++axis )
                 {
                     Internal::addAxisPair( *this, componentID, property, PropertyShapeHandleKind::Radius, axis, origin, number, outListHandle );
                 }
                 break;
+            }
             case PropertyShapeKind::Box:
+            {
                 for ( uint32 axis = 0; axis < ( _bPlanar != 0 ? 2u : 3u ); ++axis ) // 평면 상자(float2)는 Z 쪽 손잡이가 없다
                 {
                     Internal::addAxisPair( *this, componentID, property, PropertyShapeHandleKind::BoxExtent, axis, origin, extent.data()[axis], outListHandle );
                 }
                 break;
+            }
             case PropertyShapeKind::Cone:
             {
                 if ( range >= kMinExtent )
@@ -395,6 +405,7 @@ namespace sw::editor
                 break;
             }
             case PropertyShapeKind::Cylinder:
+            {
                 for ( const uint32 axis : { 0u, 2u } )
                 {
                     // 타원 기둥의 반지름 손잡이는 옆 축 끝이다 — 저장 값(float3 의 x)은 어느 쪽이든 하나라 그 축의 배율로 나눠 되쓴다.
@@ -408,10 +419,14 @@ namespace sw::editor
                 }
                 Internal::addAxisPair( *this, componentID, property, PropertyShapeHandleKind::BoxExtent, 1, origin, extent._y, outListHandle ); // 반 높이 — float3 의 y
                 break;
+            }
             case PropertyShapeKind::Arrow:
+            {
                 outListHandle.push_back( Internal::makeHandle( *this, componentID, property, PropertyShapeHandleKind::ArrowTip, 2, 1.0f, origin, computeArrowDirection(), kArrowLength ) );
                 break;
+            }
             case PropertyShapeKind::Points:
+            {
                 for ( uint32 index = 0; index < static_cast<uint32>( _listPoint.size() ); ++index )
                 {
                     // 점 손잡이는 축이 없다(보는 면 위로 끈다). 방향이 0 이라 그리는 쪽이 시작점에서 밀지 않는다(`EditorViewportProjection::projectHandle`).
@@ -421,10 +436,13 @@ namespace sw::editor
                     outListHandle.push_back( handle );
                 }
                 break;
+            }
             case PropertyShapeKind::Rect:
+            {
                 Internal::addAxisPair( *this, componentID, property, PropertyShapeHandleKind::RectWidth, 0, origin, number * 0.5f, outListHandle );
                 Internal::addAxisPair( *this, componentID, rangeProperty, PropertyShapeHandleKind::RectHeight, 1, origin, range * 0.5f, outListHandle );
                 break;
+            }
         }
     }
 } // namespace sw::editor

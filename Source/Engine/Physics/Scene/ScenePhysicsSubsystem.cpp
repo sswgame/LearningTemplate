@@ -1057,8 +1057,10 @@ namespace sw
             deliverEvent( manager, event._objectA, event._objectB, event._bodyA, event._bodyB, zero, zero, hashed_string{}, 0.0f, event._phase, event._bTriggerA,
                           event._bTriggerB, true, event._bIs2D, event._hitFraction, bBegin && isSpawnedInStep( event._objectB, event._step ) );
             if ( event._objectA != event._objectB ) // 자기 몸과 자기 트리거의 겹침은 한 번만 받는다
+            {
                 deliverEvent( manager, event._objectB, event._objectA, event._bodyB, event._bodyA, zero, zero, hashed_string{}, 0.0f, event._phase, event._bTriggerB,
                               event._bTriggerA, true, event._bIs2D, event._hitFraction, bBegin && isSpawnedInStep( event._objectA, event._step ) );
+            }
         };
         for ( const PhysicsOverlapEvent& event : _listOverlapTransition )
         {

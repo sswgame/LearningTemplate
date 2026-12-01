@@ -36,9 +36,7 @@ namespace sw
                     return DevCommandFailure::invalidArguments();
                 GameObjectManager* pManager = engine::findActiveObjectManager();
                 if ( pManager == nullptr )
-                {
                     return DevCommandFailure::make( "no active scene" );
-                }
                 vector<StateHashSample> listSample;
                 listSample.push_back( StateHashSample{ 0, SceneObjectHash::compute( key, *pManager ) } );
                 reply.clear();
@@ -55,9 +53,7 @@ namespace sw
                 vector<SceneObjectHash> listObject;
                 const expected<uint64>  tick = collectTickedObjects( key, listObject );
                 if ( tick.has_value() == false )
-                {
                     return DevCommandFailure::make( string( tick.error().message() ) );
-                }
                 SceneObjectHash::writeTickedObjectReport( *tick, listObject, reply );
                 return reply;
             }
@@ -71,9 +67,7 @@ namespace sw
                 vector<SceneObjectHash> listObject;
                 const expected<uint64>  tick = collectTickedObjects( key, listObject );
                 if ( tick.has_value() == false )
-                {
                     return DevCommandFailure::make( string( tick.error().message() ) );
-                }
                 if ( SceneObjectHash::writeObjectReportLine( *tick, listObject, replyText ) == false )
                 {
                     StringBuilder<constant::buffer::kMax256> reply;
@@ -128,15 +122,11 @@ namespace sw
                     return DevCommandFailure::invalidArguments();
                 const expected<const StateHashHistorySubsystem*> history = findRecordingHistory();
                 if ( history.has_value() == false )
-                {
                     return DevCommandFailure::make( string( history.error().message() ) );
-                }
                 const StateHashHistorySubsystem* pHistory    = *history;
                 const string_view                channelName = readChannelName( listArgument, 2 );
                 if ( pHistory->hasChannel( channelName ) == false )
-                {
                     return DevCommandFailure::make( makeNoChannelReply( channelName ) );
-                }
                 vector<StateHashSample> listSample;
                 pHistory->collectChannel( channelName, fromTick, static_cast<uint32>( count ), listSample );
                 reply.clear();
@@ -152,9 +142,7 @@ namespace sw
                     return DevCommandFailure::invalidArguments();
                 const expected<const StateHashHistorySubsystem*> history = findRecordingHistory();
                 if ( history.has_value() == false )
-                {
                     return DevCommandFailure::make( string( history.error().message() ) );
-                }
                 const StateHashHistorySubsystem* pHistory = *history;
                 vector<string>                   listName;
                 pHistory->collectChannelNames( listName );
@@ -184,15 +172,11 @@ namespace sw
                 }
                 const expected<const StateHashHistorySubsystem*> history = findRecordingHistory();
                 if ( history.has_value() == false )
-                {
                     return DevCommandFailure::make( string( history.error().message() ) );
-                }
                 const StateHashHistorySubsystem* pHistory    = *history;
                 const string_view                channelName = readChannelName( listArgument, 1 );
                 if ( pHistory->hasChannel( channelName ) == false )
-                {
                     return DevCommandFailure::make( makeNoChannelReply( channelName ) );
-                }
                 vector<StateHashSample> listSample;
                 StateHashSample         latest;
                 if ( pHistory->tryGetLatestChannel( channelName, latest ) )

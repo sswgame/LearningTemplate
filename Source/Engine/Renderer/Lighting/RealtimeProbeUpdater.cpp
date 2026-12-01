@@ -139,7 +139,9 @@ namespace sw
                 _framesSinceStart = 0;
             }
             else
+            {
                 _longestInnerGap = MathUtil::max( _longestInnerGap, _framesSinceChange );
+            }
             _framesSinceChange = 0;
         }
         ++_framesSinceReset;
@@ -511,7 +513,9 @@ namespace sw
                 }
             }
             else
+            {
                 SW_LOG_ERROR_ONCE_ID( "RealtimeProbeUpdater.OccluderWithoutGPUBuffer", "A mesh that occludes realtime probes has no GPU vertex buffer - it does not block their light" );
+            }
             bUploaded = _voxelPositionBuffer.upload( phase, _listPositionScratch.data(), byteCount, byteOffset ) == RHISubmitResult::Accepted && bUploaded;
         }
         bUploaded = _voxelIndexBuffer.upload( phase, _listIndexScratch.data(), static_cast<uint32>( _listIndexScratch.size() * sizeof( uint32 ) ) ) == RHISubmitResult::Accepted && bUploaded;

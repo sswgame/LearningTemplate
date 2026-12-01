@@ -289,7 +289,9 @@ namespace sw
                         pKnown = known._group == piece._group ? &known : pKnown;
                     }
                     if ( pKnown == nullptr )
+                    {
                         outListGroup.push_back( piece );
+                    }
                     else if ( pHooks == nullptr )
                     {
                         // 훅이 없으면 조각 이름이 구간 이름이다 — 겹치면 다른 머티리얼의 조각이 한 구간에 섞인다.

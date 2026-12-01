@@ -536,7 +536,9 @@ namespace sw
                 SW_LOG_ERROR_ID( "EconomyService.EconomyServiceLedgerAuditCould", "EconomyService: the ledger audit could not read the store" );
         }
         else if ( report.isBalanced() == false )
+        {
             SW_LOG_ERROR_ID( "EconomyService.EconomyServiceLedgerNotBalanced", "EconomyService: the ledger is not balanced (negative escrows %#, unreadable records %#)", report._negativeEscrowCount, report._unreadableRecordCount );
+        }
         if ( bRead && _pMetricRegistry != nullptr )
         {
             for ( const LedgerAssetAudit& asset : report._listAsset )
@@ -649,7 +651,9 @@ namespace sw
             (void)_localCalls.finish( callID, local );
         }
         else if ( failCall( callID, errorCode ) == false )
+        {
             _calls.warnUnknownCall( callID );
+        }
     }
 } // namespace sw
 

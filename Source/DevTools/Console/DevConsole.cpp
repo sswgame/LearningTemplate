@@ -328,9 +328,13 @@ namespace sw
             addVariables();
         }
         else if ( listToken.size() == 2 && ( StringUtil::equals( listToken[0], "set", TextCase::IgnoreCase ) || StringUtil::equals( listToken[0], "get", TextCase::IgnoreCase ) ) )
+        {
             addVariables();
+        }
         else if ( listToken.size() == 2 && StringUtil::equals( listToken[0], "help", TextCase::IgnoreCase ) )
+        {
             engine::getSubsystem<DevCommandRegistrySubsystem>().collectNames( partial, outListCandidate );
+        }
         VectorUtil::sort( outListCandidate );
     }
 

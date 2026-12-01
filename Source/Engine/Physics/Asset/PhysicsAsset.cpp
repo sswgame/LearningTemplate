@@ -41,32 +41,22 @@ namespace sw
         {
             const PhysicsAssetBodyDef& body = _listBody[bodyIndex];
             if ( body._bone.empty() )
-            {
                 context.addError( "PhysicsAsset.BodyNoBoneName", "body %# has no bone name", bodyIndex );
-            }
             if ( body._listShape.empty() )
-            {
                 context.addError( "PhysicsAsset.BodyNoShape", "body '%#' has no shape", body._bone.c_str() );
-            }
             for ( size_t otherIndex = bodyIndex + 1; otherIndex < _listBody.size(); ++otherIndex )
             {
                 if ( _listBody[otherIndex]._bone == body._bone )
-                {
                     context.addError( "PhysicsAsset.BoneTwoBodies", "bone '%#' has two bodies", body._bone.c_str() );
-                }
             }
         }
         for ( const PhysicsAssetPairDef& pair : _listDisabledPair )
         {
             if ( findBodyIndex( pair._boneA ).has_value() == false || findBodyIndex( pair._boneB ).has_value() == false )
-            {
                 context.addError( "PhysicsAsset.DisabledPairNamesBone", "disabled pair '%#' - '%#' names a bone without a body", pair._boneA.c_str(), pair._boneB.c_str() );
-            }
         }
         if ( _partialRootBone.empty() == false && findBodyIndex( _partialRootBone ).has_value() == false )
-        {
             context.addError( "PhysicsAsset.PartialRootBoneNoBody", "partial root bone '%#' has no body", _partialRootBone.c_str() );
-        }
     }
 
     bool PhysicsAsset::validateAgainstSkeleton( span<const hashed_string> listBoneName, string_view sourceName ) const

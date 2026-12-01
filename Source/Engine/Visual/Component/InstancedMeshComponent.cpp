@@ -174,7 +174,9 @@ namespace sw
                 cache.requestInitialize( materialPath );
             }
             else
+            {
                 SW_LOG_WARNING_ID( "InstancedMeshComponent.MaterialNotAcquired", "Instanced mesh material '%#' could not be acquired - the scene default material is used", materialPath );
+            }
         }
 
         _pBatch = make_unique<MeshInstanceBatch>( mesh, _pMaterial, shared_ptr<MaterialInstance>{}, static_cast<uint32>( _listInstance.size() ), ProcessorKind::CPU );

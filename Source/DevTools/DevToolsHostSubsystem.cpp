@@ -259,8 +259,10 @@ namespace sw
         _frameHitchInjection.consume();
         // 서버 포즈 고스트 — 씬 틱 · 디버그 그리기 뒤(이번 프레임에 넣은 선이 프레임 끝에 확정된다).
         if ( ServerPoseOverlaySubsystem* const pServerPose = engine::findSubsystem<ServerPoseOverlaySubsystem>() )
+        {
             if ( SceneSubsystem* const pSceneManager = engine::findSubsystem<SceneSubsystem>() )
                 pServerPose->update( pSceneManager->getActiveScene(), engine::getSubsystem<DebugDrawQueueSubsystem>() );
+        }
         InputMap* const pShellMap = engine::getSubsystem<DebugKeyActionsSubsystem>().getInputMap(); // 호스트 루프가 처음 돌리기 전에는 nullptr
         if ( IDevToolsClientPart* const pClientPart = IDevToolsClientPart::find() )
             pClientPart->onAfterSceneTick( pShellMap ); // 디버그 HUD(클라이언트 전용)

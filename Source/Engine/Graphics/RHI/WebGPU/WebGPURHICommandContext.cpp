@@ -326,8 +326,10 @@ namespace sw
         }
         // 깊이 텍스처의 샘플 뷰는 R32 사본이다 — 깊이를 쓴 뒤 옮기지 않았으면 낡은 깊이(또는 0)를 읽는다. 부르는 쪽이 `prepareTextureForShaderRead` 를 빠뜨렸다.
         if ( pTexture->_depthSampleTexture != nullptr && pTexture->_depthCopySourceWriteCount != pTexture->_depthWriteCount )
+        {
             SW_LOG_ERROR_ONCE_ID( "WebGPU.DepthSampledWithoutPrepare", "WebGPU: a depth texture (%#x%#) is sampled without prepareTextureForShaderRead after a depth write - its R32 copy is stale",
                                   pTexture->_desc._width, pTexture->_desc._height );
+        }
         return pTexture->_sampleView;
     }
 
@@ -726,14 +728,20 @@ namespace sw
         switch ( target )
         {
             case DebugGroupTarget::PointMarker:
+            {
                 return;
+            }
             case DebugGroupTarget::RenderPass:
+            {
                 // 렌더 패스를 걸쳐 열고 닫은 그룹이면(부르는 쪽의 결함) 패스 인코더가 이미 닫혔다 — 검증 오류로 드러난다.
                 if ( _state._renderPass != nullptr )
                     wgpuRenderPassEncoderPopDebugGroup( _state._renderPass );
                 return;
+            }
             case DebugGroupTarget::CommandEncoder:
+            {
                 break;
+            }
         }
         // 명령 인코더에 연 그룹(패스 하나의 구간)을 그 패스가 열어 둔 패스 인코더가 열린 동안 닫는다 — 패스 인코더를 닫은 뒤 닫는다(`endRenderPassNative`).
         if ( _state._renderPass != nullptr )

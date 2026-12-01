@@ -148,22 +148,30 @@ namespace sw
         switch ( _axis )
         {
             case AnimationMirrorAxis::X:
+            {
                 delta._translation._x = -delta._translation._x;
                 delta._rotation._y    = -delta._rotation._y;
                 delta._rotation._z    = -delta._rotation._z;
                 break;
+            }
             case AnimationMirrorAxis::Y:
+            {
                 delta._translation._y = -delta._translation._y;
                 delta._rotation._x    = -delta._rotation._x;
                 delta._rotation._z    = -delta._rotation._z;
                 break;
+            }
             case AnimationMirrorAxis::Z:
+            {
                 delta._translation._z = -delta._translation._z;
                 delta._rotation._x    = -delta._rotation._x;
                 delta._rotation._y    = -delta._rotation._y;
                 break;
+            }
             case AnimationMirrorAxis::None:
+            {
                 break; // 축 없는 Mirror 는 만들 때 거절된다(`isSatisfiedBy`)
+            }
         }
         return delta;
     }

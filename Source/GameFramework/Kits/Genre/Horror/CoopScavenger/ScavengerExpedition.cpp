@@ -472,7 +472,9 @@ namespace sw
             pushEvent( ScavengerEvent::Kind::QuotaMet, nullopt, _quota.getQuota() );
         }
         else if ( deadline == ScavengerDeadlineResult::QuotaMissed )
+        {
             pushEvent( ScavengerEvent::Kind::QuotaMissed, nullopt, _quota.getFulfilled() );
+        }
         _pClock->advanceToHour( _pCatalog->getDaySettings()._arrivalHour ); // 다음 날 아침이다
         _shop.advanceDay();
         _facility.clear();

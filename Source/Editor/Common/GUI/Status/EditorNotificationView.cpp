@@ -112,9 +112,7 @@ namespace sw::editor
                         dismissKey = item._key;
 
                     if ( item._progress >= 0.0f )
-                    {
                         ImGui::ProgressBar( item._progress, ImVec2{ -1.0f, EditorChrome::measureTextExtent( EditorTextExtent::ofText( 0.0f, 0.25f ) ).y }, "" );
-                    }
                 }
             }
 

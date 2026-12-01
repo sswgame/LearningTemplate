@@ -194,13 +194,9 @@ namespace sw
         {
             expected<ScenarioRecordCheckpoint> checkpoint = ScenarioRecorder::readCheckpoint( checkpointText, pManager );
             if ( checkpoint.has_value() )
-            {
                 settings._listCheckpoint.push_back( std::move( *checkpoint ) );
-            }
             else
-            {
                 SW_LOG_WARNING_ID( "AutomationSessionSubsystem.CheckpointSkipped", "[ScenarioRecord] checkpoint %# skipped: %#: %#", checkpointText.c_str(), checkpoint.error().message(), checkpoint.error().detail() );
-            }
         }
         const ScenarioRecordOutput output   = _recorder.stop( settings );
         const AbsolutePath         diskPath = ScenarioRecorder::makeOutputDiskPath( _recordPath );
@@ -733,17 +729,11 @@ namespace sw
         if ( params._scenarioPath.empty() || listBackend.has_value() == false || split.has_value() == false )
         {
             if ( params._scenarioPath.empty() )
-            {
                 SW_LOG_ERROR_ID( "AutomationSessionSubsystem.BackendsOptionInvalid", "%#", "-scenario-backends needs -scenario=<path>" );
-            }
             else if ( listBackend.has_value() == false )
-            {
                 SW_LOG_ERROR_ID( "AutomationSessionSubsystem.BackendsOptionInvalid", "%#: %#", listBackend.error().message(), listBackend.error().detail() );
-            }
             else
-            {
                 SW_LOG_ERROR_ID( "AutomationSessionSubsystem.BackendsOptionInvalid", "%#: %#", split.error().message(), split.error().detail() );
-            }
             inoutState._bFailed         = SW_TRUE;
             inoutState._failureExitCode = getAutomationExitStatus( AutomationResult::LoadError );
             return;

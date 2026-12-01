@@ -48,19 +48,29 @@ namespace sw::editor
                 switch ( code )
                 {
                     case 'M':
+                    {
                         outKind = EditorFileTransaction::StepKind::Move;
                         return true;
+                    }
                     case 'W':
+                    {
                         outKind = EditorFileTransaction::StepKind::Overwrite;
                         return true;
+                    }
                     case 'D':
+                    {
                         outKind = EditorFileTransaction::StepKind::Remove;
                         return true;
+                    }
                     case 'F':
+                    {
                         outKind = EditorFileTransaction::StepKind::Fill;
                         return true;
+                    }
                     default:
+                    {
                         return false;
+                    }
                 }
             }
 
@@ -104,11 +114,15 @@ namespace sw::editor
                         return true;
                     }
                     case EditorFileTransaction::StepKind::Overwrite:
+                    {
                         if ( step._backup.empty() )
                             return FileUtil::removeFile( step._path ).has_value(); // 없던 파일을 만들었다
                         return restoreBackup( step._backup, step._path );
+                    }
                     case EditorFileTransaction::StepKind::Remove:
+                    {
                         return restoreBackup( step._backup, step._path );
+                    }
                     case EditorFileTransaction::StepKind::Fill:
                     {
                         bool bRemoved = true;
@@ -381,8 +395,10 @@ namespace sw::editor
     EditorFileTransaction::~EditorFileTransaction()
     {
         if ( _bOpen == SW_TRUE )
+        {
             SW_LOG_ERROR_ID( "EditorFileTransaction.LeftOpen", "The file operation '%#' ended without commit or rollback - its journal '%#' is rolled back at the next start", _label,
                              _journalPath.str() );
+        }
     }
 
     bool EditorFileTransaction::begin()

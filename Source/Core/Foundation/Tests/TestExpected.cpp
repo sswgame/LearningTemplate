@@ -12,9 +12,11 @@ namespace
     sw::expected<int32> parseDigit( utf8 character )
     {
         if ( character < '0' || character > '9' )
+        {
             return sw::unexpected( sw::Error{
                 sw::ErrorKind::InvalidArgument, "not a digit", sw::string_view{ &character, 1 }
             } );
+        }
         return character - '0';
     }
 

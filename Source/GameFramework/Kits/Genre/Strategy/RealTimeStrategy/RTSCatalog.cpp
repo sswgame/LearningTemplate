@@ -78,9 +78,13 @@ namespace sw
             StringUtil::forEachToken( targets, XMLReadUtil::kListSeparators, [&]( string_view token )
             {
                 if ( StringUtil::equals( token, string_view( "Ground" ) ) )
+                {
                     def._bTargetsGround = true;
+                }
                 else if ( StringUtil::equals( token, string_view( "Air" ) ) )
+                {
                     def._bTargetsAir = true;
+                }
                 else
                 {
                     context.addError( "RTSCatalog.UnknownTargetGroundAir", "'%#' has an unknown target '%#' (Ground, Air)", def._id.c_str(), token );

@@ -261,8 +261,10 @@ namespace sw
             }
         }
         if ( TextItemizer::isFormatControl( codepoint ) == false && TextItemizer::isLineTerminator( codepoint ) == false && markWarnedOnce( FontSubsystemInternal::makeCodepointWarningKey( codepoint ) ) )
+        {
             SW_LOG_WARNING_ID( "Text.GlyphMissing", "[Text] No font in the fallback chain has a glyph for codepoint %# - it draws as a box (install a system font that covers it)",
                                codepoint );
+        }
         return chain._arrFace[0];
     }
 
@@ -340,10 +342,14 @@ namespace sw
             if ( markWarnedOnce( FontSubsystemInternal::makeFamilyWarningKey( family ) ) )
             {
                 if ( pSystemFamily != nullptr )
+                {
                     SW_LOG_INFO_ID( "FontSubsystem.SystemFontFamilyNot", "[Text] System font family '%#' is not installed on this machine - the next family in the fallback chain is used", string( family ).c_str() );
+                }
                 else
+                {
                     SW_LOG_WARNING_ID( "Text.FontFamilyMissing", "[Text] Font family '%#' is not in the font catalog or could not be opened - the next family in the fallback chain is used",
                                        string( family ).c_str() );
+                }
             }
         }
         _mapOpenedFamilyFace.emplace( familyFaceKey, opened );

@@ -129,7 +129,9 @@ namespace sw::editor
                 ImGui::SetMouseCursor( ImGuiCursorShape::kArrImGuiCursor[cursorShape] );
         }
         else
+        {
             EditorWidgets::dummy( EditorSize::measured( MathUtil::max( imageSize.x, 1.0f ), MathUtil::max( imageSize.y, 1.0f ) ) );
+        }
         if ( bCanDrawGameImage )
             drawDevOverlay( float2{ imagePosition.x, imagePosition.y }, float2{ imageSize.x, imageSize.y } );
         EditorAutomationMarks::record( "gameView.canvas" );

@@ -28,9 +28,7 @@ namespace sw
             {
                 const GameAutoplayRegistration* pActive = GameAutoplay::findActive();
                 if ( pActive == nullptr )
-                {
                     return DevCommandFailure::make( "this game has no autoplay (SW_GAME_AUTOPLAY)" );
-                }
                 if ( listArgument.size() > 1 )
                     return DevCommandFailure::invalidArguments();
                 if ( listArgument.size() == 1 )

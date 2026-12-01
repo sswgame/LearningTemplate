@@ -551,8 +551,10 @@ namespace sw
         _drawnSkinSlot = skinSlot;
         markRenderStateDirty();
         if ( getOwner() != nullptr )
+        {
             getOwner()->forEachComponentOfType<MeshSectionComponent>( []( MeshSectionComponent* pSection )
             { pSection->markRenderStateDirty(); } );
+        }
     }
 
     void SkeletalMeshComponent::resetPoseBuffers()
@@ -591,8 +593,10 @@ namespace sw
         _bPoseDirty           = SW_TRUE;
         // 암묵 스켈레톤은 외형을 입기 전의 자리다 — 본이 하나뿐이라 비교할 것이 없다.
         if ( hasDataSkeleton() && _skeleton->canDrawSkinBinding( mesh->getSkinBinding() ) == false )
+        {
             SW_LOG_ERROR_ID( "SkeletalMeshComponent.SkinnedMeshExpectsBones", "Skinned mesh '%#' (%# bones) does not fit skeleton '%#' (%# bones): a bone is missing or the bone layout differs - re-import the mesh against this skeleton",
                              getMeshID().c_str(), mesh->getSkinBoneCount(), _skeletonPath.c_str(), _skeleton->getBoneCount() );
+        }
     }
 
     bool SkeletalMeshComponent::findBoneModelTransform( const hashed_string& boneName, float4x4& outTransform ) const
@@ -1009,8 +1013,10 @@ namespace sw
             task.runAnimationPhase( phase, *this, _frameContext );
 #if defined( SW_DO_CHECKS )
             if ( bDeclaredReadsOnly )
+            {
                 SW_LOG_ASSERT( before == SkeletalMeshComponentInternal::computePoseDigest( _localPose, _listMorphWeight ),
                                "An animation phase task declared AnimationPoseAccess::ReadsOnly changed the pose or morph weights (phase %#)", static_cast<uint32>( phase ) );
+            }
 #endif
         }
     }
@@ -1028,8 +1034,10 @@ namespace sw
                 // 변형이 뒤에 붙인 본(망토 · 머리카락)과 부품 스켈레톤만 리더에 없어도 된다 — 나머지는 레퍼런스에 얼어 있는 틀린 조합이다.
                 const bool bMissing = _listLeaderBone[boneIndex].has_value() == false && _skeleton->isAddedBone( boneIndex ) == false && _skeleton->isPartial() == false && leaderSkeleton.isPartial() == false;
                 if ( bMissing )
+                {
                     SW_LOG_ERROR_ID( "SkeletalMeshComponent.LeaderLacksBone", "Skeleton '%#' follows a leader without bone '%#' - the bone stays at its reference pose; add it as a variant bone or declare the skeleton partial", _skeletonPath.c_str(),
                                      _skeleton->getBone( boneIndex )._name.c_str() );
+                }
             }
             _pLeaderSkeletonForMap = &leaderSkeleton;
         }
@@ -1102,9 +1110,7 @@ namespace sw
                 applySkippedFrameInterpolation( bPoseNeeded );
                 refreshSkinPalette();
                 if ( bPoseNeeded )
-                {
                     _bPoseDirty = SW_FALSE;
-                }
                 break;
             }
             case AnimationPhase::Count:

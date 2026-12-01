@@ -155,9 +155,7 @@ namespace sw
         uint32 encounterSteps = static_cast<uint32>( _encounterSteps.getTotalSteps() );
         io.value( encounterSteps );
         if ( io.isReading() )
-        {
             io.check( encounterSteps <= static_cast<uint32>( StepEncounterCounter::kNoEncounterYet ) && _encounterSteps.restore( StepEncounterCounter::kNoEncounterYet, static_cast<int32>( encounterSteps ) ) );
-        }
         io.check( _bWarpPending == SW_FALSE || _pendingWarpMap.empty() == false );
     }
 

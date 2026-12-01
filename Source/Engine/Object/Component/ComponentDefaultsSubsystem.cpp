@@ -216,7 +216,9 @@ namespace sw
         // 다른 스레드가 잠금 밖에서 아직 그 패치를 돌고 있을 수 있다. 제자리에 이동 대입하면 그 순회가 풀린 목록을 읽는다.
         auto it = _mapResolved.find( &typeInfo );
         if ( it == _mapResolved.end() )
+        {
             it = _mapResolved.emplace( &typeInfo, std::move( pResolved ) ).first;
+        }
         else if ( it->second->_generation != generation )
         {
             _listReplacedResolved.push_back( std::move( it->second ) );

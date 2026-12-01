@@ -162,9 +162,11 @@ namespace sw
         if ( bAnyStale == false )
         {
             if ( _bAtlasFullWarned == SW_FALSE )
+            {
                 SW_LOG_WARNING_ID( "GlyphCache.GlyphAtlasFullGlyphs",
                                    "[Text] Glyph atlas is full with glyphs used in the last %# frames - new glyphs are deferred. Raise _glyphAtlasMaxPageCount or _glyphAtlasPageSize in the font catalog",
                                    _retainFrameCount );
+            }
             _bAtlasFullWarned = SW_TRUE;
             return;
         }

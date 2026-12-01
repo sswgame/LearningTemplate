@@ -603,9 +603,7 @@ namespace sw
                 if ( io.check( entry._itemID.empty() == false && 0 <= entry._price && 0 < pieceCount ) == false )
                     return;
                 if ( io.isReading() )
-                {
                     entry._listPiece.assign( pieceCount, InventorySlot{} );
-                }
                 for ( InventorySlot& piece : entry._listPiece )
                 {
                     Inventory::serializeSlot( io, piece );

@@ -316,9 +316,7 @@ namespace sw::editor
         EditorAutomationMarks::record( "sceneView.overlays" );
         EditorWidgets::drawTooltip( SW_LOCKEY( "EdCommon", "OverlaysMenu" ) );
         if ( const EditorPopupScope popupScope = EditorInputGUI::beginPopup( "##ViewportOverlaysMenu" ) )
-        {
             drawBarMenuItems();
-        }
     }
 
     void EditorViewportOverlays::draw( const float2& canvasMin, const float2& canvasSize, EditorViewportOverlayBars& overlayBars, const EditorViewportOverlayViewState& toolbarState )
@@ -499,9 +497,7 @@ namespace sw::editor
                                                       EditorViewportOverlaysInternal::kSnapDistance.toScreen() );
         }
         if ( const EditorPopupScope popupScope = EditorInputGUI::beginItemContextMenu( "##overlayMenu" ) )
-        {
             drawBarMenuItems();
-        }
     }
 
     float2 EditorViewportOverlays::computeTopRightInset() const

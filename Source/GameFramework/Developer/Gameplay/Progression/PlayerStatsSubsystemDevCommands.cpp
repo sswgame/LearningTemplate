@@ -42,9 +42,7 @@ namespace sw
                     return DevCommandFailure::invalidArguments();
                 PlayerStatsSubsystem* const pSubsystem = findActive();
                 if ( pSubsystem == nullptr )
-                {
                     return DevCommandFailure::make( kNoStatsReply );
-                }
                 const hashed_string  statID = hashed_string( listArgument[0] );
                 const StatDef* const pDef   = pSubsystem->findCatalog()->findStat( statID );
                 if ( pDef == nullptr )

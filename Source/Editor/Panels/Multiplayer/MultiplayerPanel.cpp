@@ -139,13 +139,9 @@ namespace sw::editor
                 const EditorTabScope tab = EditorWidgets::beginTabItem( entry._pRegistration->_pLabel );
                 EditorAutomationMarks::recordFormat( "multiplayer.tab.%#", entry._pRegistration->_pID ); // 자동화가 탭 제목을 눌러 탭을 고른다
                 if ( tab )
-                {
                     entry._pTab->drawTab( context );
-                }
                 else
-                {
                     entry._pTab->updateWhileHidden( context );
-                }
             }
         }
     }

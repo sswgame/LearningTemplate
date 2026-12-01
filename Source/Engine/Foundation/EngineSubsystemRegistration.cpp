@@ -196,8 +196,10 @@ namespace sw::engine
             const bool  bFresh    = bSkipAlreadyBound == false || outScope.findInScope( pRecord->_typeHash ) == nullptr;
             const bool  bBindable = pService != nullptr && bVisible;
             if ( bBindable && bFresh )
+            {
                 SW_LOW_LEVEL_ASSERT( pRecord->_pfnRegisterBorrowed( outScope, pService ), "Engine service %s is bound twice - each registration is a distinct type and the caller passes a fresh scope",
                                      pRecord->_pTypeName );
+            }
         }
     }
 
@@ -219,13 +221,17 @@ namespace sw::engine
             {
                 const EngineSubsystemRegistration* const pAfter = EngineRegistrationListInternal::findSubsystem( _pSubsystemHead, afterHash );
                 if ( pAfter == nullptr )
+                {
                     return unexpected( Error{ ErrorKind::NotFound, "an engine subsystem is built after a type that has no registration (SW_ENGINE_SUBSYSTEM)", record._pTypeName }
                                            .appendDetail( " after " )
                                            .appendDetail( record._pAfterNames ) );
+                }
                 if ( pAfter->_stage != stage )
+                {
                     return unexpected( Error{ ErrorKind::InvalidArgument, "an engine subsystem is built after a type built in another stage - list only same-stage types", record._pTypeName }
                                            .appendDetail( " after " )
                                            .appendDetail( pAfter->_pTypeName ) );
+                }
                 listDependencyName[recordIndex].push_back( pAfter->_pTypeName );
             }
         }

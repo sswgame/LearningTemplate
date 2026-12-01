@@ -180,9 +180,7 @@ namespace sw
                                          vector<string>* pOutUnsupported )
             {
                 if ( depth > constant::reflection::kMaxParentChainDepth )
-                {
                     reportFatalError( "state type '%#' nests reflected structs deeper than %# - a struct contains itself", type._fullyQualifiedName.c_str(), constant::reflection::kMaxParentChainDepth );
-                }
                 for ( const PropertyInfo& prop : type.getPropertiesWithBase() )
                 {
                     if ( isCarried( prop, bStateRoleOnly ) == false )
@@ -344,8 +342,10 @@ namespace sw
     void StateIO::reflectedDerived( const TypeInfo& dynamicType, const hashed_string& staticFqn, void* pObject )
     {
         if ( dynamicType.isDerivedFrom( staticFqn ) == false )
+        {
             reportFatalError( "StateIO::reflectedAs: '%#' is not '%#' or derived from it - the fields would be read at another type's offsets", dynamicType._fullyQualifiedName.c_str(),
                               staticFqn.c_str() );
+        }
         reflectedObject( dynamicType, pObject, findReflectedLayoutHash( dynamicType ) );
     }
 
@@ -373,34 +373,54 @@ namespace sw
                     return;
                 }
                 case LeafKind::Number:
+                {
                     Internal::findValueNumber( facts._builtinIndex )( *this, pValue );
                     return;
+                }
                 case LeafKind::Float32s:
+                {
                     Internal::valueComponents<float32>( *this, facts._builtinIndex, pValue );
                     return;
+                }
                 case LeafKind::Int32s:
+                {
                     Internal::valueComponents<int32>( *this, facts._builtinIndex, pValue );
                     return;
+                }
                 case LeafKind::String:
+                {
                     value( *static_cast<string*>( pValue ) );
                     return;
+                }
                 case LeafKind::Name:
+                {
                     value( *static_cast<hashed_string*>( pValue ) );
                     return;
+                }
                 case LeafKind::Duration:
+                {
                     value( *static_cast<Duration*>( pValue ) );
                     return;
+                }
                 case LeafKind::Enum:
+                {
                     Internal::valueEnum( *this, *facts._pEnum, pValue );
                     return;
+                }
                 case LeafKind::Struct:
+                {
                     reflectedProperties( *facts._pType, pValue, false, depth + 1 );
                     return;
+                }
                 case LeafKind::Codec:
+                {
                     prop._pStateValue( *this, pValue );
                     return;
+                }
                 case LeafKind::Unsupported:
+                {
                     break;
+                }
             }
             Internal::stopForUnsupportedField( type, prop );
         };

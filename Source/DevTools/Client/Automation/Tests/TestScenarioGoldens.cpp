@@ -68,7 +68,9 @@ namespace
                     {
                         const string goldenID = AutomationGoldenUtil::makeGoldenID( goldenFolder.view(), scenario.getName(), *pGolden, tag, "" );
                         if ( AssetIO::hasAsset( AssetID{ goldenID } ) )
+                        {
                             ++foundCount;
+                        }
                         else
                         {
                             message.appendFormat( " %#", tag );

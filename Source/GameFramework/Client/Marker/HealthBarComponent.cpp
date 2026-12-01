@@ -75,7 +75,9 @@ namespace sw
         WidgetComponent* pWidget            = findWidgetComponent();
         const bool       bWarnMissingWidget = pWidget == nullptr && pOwner != nullptr && _bWarnedNoWidgetComponent == false;
         if ( pWidget != nullptr && pWidget->getContent() == nullptr )
+        {
             pWidget->setContent( createBarWidget() );
+        }
         else if ( bWarnMissingWidget )
         {
             _bWarnedNoWidgetComponent = true;

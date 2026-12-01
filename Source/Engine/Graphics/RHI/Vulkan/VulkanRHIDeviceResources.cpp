@@ -108,8 +108,10 @@ namespace sw
                 return uploadDeviceLocal( handle, desc._pInitialData, desc._sizeBytes );
             }
             case RHIBufferKind::Readback:
+            {
                 // 읽기 버퍼는 CPU 가 맵해 읽는다 — 호스트 보임이다.
                 return createVulkanBuffer( static_cast<uint64>( desc._elementSize ) * desc._elementCount, VK_BUFFER_USAGE_TRANSFER_DST_BIT, 0, VulkanBufferMemory::HostRead, "ReadbackBuffer" );
+            }
         }
         return nullptr;
     }

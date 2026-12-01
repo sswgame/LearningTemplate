@@ -134,8 +134,10 @@ namespace sw
             const bool bRestored = component.readState( archive );
             _heldBytes.clear();
             if ( bRestored == false )
+            {
                 SW_LOG_ERROR_ID( "DeferredStateRestore.SavedStateUnread", "%# on '%#': the saved state could not be read - it starts fresh", component.getTypeName().c_str(),
                                  component.getOwner() != nullptr ? component.getOwner()->getName().c_str() : "?" );
+            }
             return bRestored;
         }
 

@@ -69,9 +69,7 @@ namespace sw
                 treePath.appendFormat( "%#/guard.bt.xml", folder );
                 const shared_ptr<const BehaviorTreeAsset> pTree = SharedAssetCache<BehaviorTreeAsset>::acquire( treePath.view() ).snapshot();
                 if ( pTree == nullptr )
-                {
                     return DevCommandFailure::make( "the behavior tree could not be read (see the log)" );
-                }
                 BehaviorTreeRunner runner;
                 runner.initialize( &pTree->getTree() );
                 runner.setGameplayContext( world );
@@ -83,16 +81,12 @@ namespace sw
                 schedulePath.appendFormat( "%#/watch.schedules.xml", folder );
                 const shared_ptr<const ScheduleCatalog> pCatalog = SharedAssetCache<ScheduleCatalog>::acquire( schedulePath.view() ).snapshot();
                 if ( pCatalog == nullptr )
-                {
                     return DevCommandFailure::make( "the schedule could not be read (see the log)" );
-                }
                 ScheduleSimulation schedules;
                 schedules.setFlags( &flags );
                 schedules.setActionContext( world );
                 if ( schedules.initialize( *pCatalog, ScheduleSimulationRules{}, 7 * kMinutesPerHour ) == false )
-                {
                     return DevCommandFailure::make( "the schedule system did not start" );
-                }
                 schedules.advanceTo( 9 * kMinutesPerHour );
 
                 // 3) 대화: 둘을 모두 봤으면 보고를 남긴다.
@@ -100,9 +94,7 @@ namespace sw
                 StringBuilder<constant::buffer::kMax512> dialoguePath;
                 dialoguePath.appendFormat( "%#/report.dialogue.xml", folder );
                 if ( dialogue.loadGraphFile( AssetID{ dialoguePath.view() } ) == false )
-                {
                     return DevCommandFailure::make( "the dialogue could not be read (see the log)" );
-                }
                 dialogue.setFlags( &flags );
                 (void)dialogue.startDialogue(); // 결과는 플래그로 본다
 

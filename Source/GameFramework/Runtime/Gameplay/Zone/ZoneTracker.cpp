@@ -315,8 +315,10 @@ namespace sw
         {
             case ZoneTargetRole::Inherit:
             case ZoneTargetRole::Occupant:
+            {
                 outListTarget.push_back( &occupant );
                 return;
+            }
             case ZoneTargetRole::Vehicle:
             {
                 // 들어온 것이 탈것이면 그 자신, 탑승자면 그 좌석의 탈것이다.

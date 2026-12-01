@@ -50,14 +50,20 @@ namespace sw::editor
                 switch ( value._type )
                 {
                     case JSONType::Null:
+                    {
                         writer.valueNull();
                         return true;
+                    }
                     case JSONType::Bool:
+                    {
                         writer.valueBool( value._text == "true" );
                         return true;
+                    }
                     case JSONType::String:
+                    {
                         writer.valueString( value._text );
                         return true;
+                    }
                     case JSONType::Number:
                     {
                         // 수는 읽은 글을 다시 파싱해 그 값의 글로 쓴다 — 편집 검사와 같은 함수(`parseNumber`)다.
@@ -325,7 +331,9 @@ namespace sw::editor
         switch ( type )
         {
             case JSONType::String:
+            {
                 break;
+            }
             case JSONType::Number:
             {
                 JSONDocument number;
@@ -334,13 +342,17 @@ namespace sw::editor
                 break;
             }
             case JSONType::Bool:
+            {
                 if ( text != "true" && text != "false" )
                     return false;
                 break;
+            }
             case JSONType::Null:
             case JSONType::Array:
             case JSONType::Object:
+            {
                 return false;
+            }
         }
         if ( _listNode[node]._text == text )
             return true; // 같은 값 — 되돌리기 단계를 만들지 않는다
@@ -410,7 +422,9 @@ namespace sw::editor
         switch ( value.getType() )
         {
             case JSONType::Null:
+            {
                 break;
+            }
             case JSONType::Bool:
             case JSONType::Number:
             {
@@ -420,22 +434,28 @@ namespace sw::editor
                 break;
             }
             case JSONType::String:
+            {
                 _listNode[node]._text = value.asString();
                 break;
+            }
             case JSONType::Array:
+            {
                 for ( size_t index = 0; index < value.size(); ++index )
                 {
                     const uint32 child = appendNode( value.at( index ), {} );
                     _listNode[node]._listChild.push_back( child ); // push_back 이 배열을 옮길 수 있어 자식을 만든 뒤에 다시 찾는다
                 }
                 break;
+            }
             case JSONType::Object:
+            {
                 for ( const string& memberName : value.getMemberNames() )
                 {
                     const uint32 child = appendNode( value.get( memberName ), memberName );
                     _listNode[node]._listChild.push_back( child );
                 }
                 break;
+            }
         }
         _listNode[node]._textAtOpen      = _listNode[node]._text;
         _listNode[node]._listChildAtOpen = _listNode[node]._listChild;

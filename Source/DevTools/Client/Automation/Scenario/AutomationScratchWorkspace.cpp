@@ -158,21 +158,15 @@ namespace sw
         const AbsolutePath sourceDir  = assetPaths.getRootFolderPath().join( folder._sourceID );
         const AbsolutePath scratchDir = AutomationScratchWorkspaceInternal::makeScratchPath( folder );
         if ( FileUtil::isFolder( sourceDir ) == false )
-        {
             return unexpected( Error{ ErrorKind::NotFound, "<Scratch from> is not a folder under Content/", folder._sourceID } );
-        }
         if ( scratchDir.empty() )
             return unexpected( Error{ ErrorKind::InvalidArgument, "<Scratch as> does not resolve to a disk folder", folder._scratchID } );
         // 지난 실행(중단된 것 포함)이 남긴 사본을 통째로 지운다 — 잔여 파일이 다음 실행의 이름을 바꾸지 않게 한다.
         if ( FileUtil::removeFolder( scratchDir ).has_value() == false || FileUtil::ensureFolderExists( scratchDir ).has_value() == false )
-        {
             return unexpected( Error{ ErrorKind::ExternalFailure, "could not reset the scratch folder", scratchDir.str() } );
-        }
         vector<AbsolutePath> listSourceFile;
         if ( FileUtil::collectFiles( sourceDir, "", listSourceFile, ScanDepth::Recursive ) == false )
-        {
             return unexpected( Error{ ErrorKind::ExternalFailure, "could not list the scratch source folder", sourceDir.str() } );
-        }
         AssetIdentityRules identityRules;
         if ( identityRules.load( ProcessRoots::get()._project ) == false )
             return unexpected( Error{ ErrorKind::InvalidArgument, "the asset identity rules could not be read", AssetIdentityRules::kConfigFile } );
@@ -183,32 +177,24 @@ namespace sw
         {
             string relative;
             if ( FileUtil::makeRelativePath( sourceDir, sourceFile, relative ) == false )
-            {
                 return unexpected( Error{ ErrorKind::ExternalFailure, "could not place a source file under the scratch source folder", sourceFile.str() } );
-            }
             const AbsolutePath targetFile = scratchDir.join( relative );
             vector<uint8>      bytes;
             if ( FileUtil::readFile( sourceFile, bytes ).has_value() == false )
-            {
                 return unexpected( Error{ ErrorKind::ExternalFailure, "could not read a scratch source file", sourceFile.str() } );
-            }
             // NUL 이 든 파일은 바이너리다 — 그대로 복사한다. 글 파일은 원본 id 를 사본 id 로, 원본 GUID 를 사본 GUID 로 바꾼다(경로로도 GUID 로도 사본끼리 이어진다).
             const bool bBinary = std::find( bytes.begin(), bytes.end(), uint8{ 0 } ) != bytes.end();
             if ( bBinary )
             {
                 if ( FileUtil::writeFile( targetFile, bytes.data(), bytes.size() ).has_value() == false )
-                {
                     return unexpected( Error{ ErrorKind::ExternalFailure, "could not write a scratch file", targetFile.str() } );
-                }
                 continue;
             }
             const string_view sourceText( reinterpret_cast<const utf8*>( bytes.data() ), bytes.size() );
             // 픽스처가 시나리오의 별칭(`as=` — `scratch/tilesetedit/…`)으로 서로를 가리키면 그 id 는 사본 id 그대로라 바꿀 것이 없다(tilesetedit · uiaudit).
             const string text = rebaseIdentities( AutomationScratch::rebaseText( sourceText, folder._sourceID, folder._scratchID ), mapGUID );
             if ( FileUtil::writeFile( targetFile, text ).has_value() == false )
-            {
                 return unexpected( Error{ ErrorKind::ExternalFailure, "could not write a scratch file", targetFile.str() } );
-            }
         }
         for ( const AutomationScratchWorkspaceInternal::CopiedIdentity& identity : listIdentity )
         {

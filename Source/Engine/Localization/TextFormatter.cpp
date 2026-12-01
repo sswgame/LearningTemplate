@@ -415,9 +415,13 @@ namespace sw
                 if ( kind != TextChoiceKind::Select )
                 {
                     if ( argument._kind == TextArgumentKind::Integer )
+                    {
                         outValue = static_cast<float64>( argument._integer );
+                    }
                     else if ( argument._kind == TextArgumentKind::Decimal )
+                    {
                         outValue = argument._decimal;
+                    }
                     else
                     {
                         fixed_string<constant::buffer::kMax256> message;
@@ -434,7 +438,9 @@ namespace sw
                     wanted = categorySelector( argument, kind == TextChoiceKind::Ordinal, offset, outValue );
                 }
                 else if ( argument._kind == TextArgumentKind::Text || argument._kind == TextArgumentKind::Integer )
+                {
                     wanted = argument._text;
+                }
                 else
                 {
                     fixed_string<constant::buffer::kMax256> message;
@@ -535,15 +541,25 @@ namespace sw
                     }
                     const float64 value = pArgument->_kind == TextArgumentKind::Integer ? static_cast<float64>( pArgument->_integer ) : pArgument->_decimal;
                     if ( style == "percent" )
+                    {
                         outText.append( _pCulture->formatPercent( value ) );
+                    }
                     else if ( style == "integer" )
+                    {
                         outText.append( _pCulture->formatDecimal( value, 0, 0 ) );
+                    }
                     else if ( style == "currency" )
+                    {
                         outText.append( _pCulture->formatCurrency( value, {} ) );
+                    }
                     else if ( StringUtil::startsWith( style, kCurrencySkeleton ) )
+                    {
                         outText.append( _pCulture->formatCurrency( value, style.substr( kCurrencySkeleton.size() ) ) );
+                    }
                     else if ( style.empty() )
+                    {
                         outText.append( pArgument->_kind == TextArgumentKind::Integer ? _pCulture->formatInteger( pArgument->_integer ) : _pCulture->formatDecimal( value, pArgument->_minFraction, pArgument->_maxFraction ) );
+                    }
                     else
                     {
                         fixed_string<constant::buffer::kMax256> message;

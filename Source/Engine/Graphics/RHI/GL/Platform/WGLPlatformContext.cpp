@@ -126,7 +126,9 @@ namespace sw
             }
         }
         else
+        {
             _pRenderContext = dummyContext;
+        }
 
         _pWindowHandle  = hWnd;
         _pDeviceContext = hDC;

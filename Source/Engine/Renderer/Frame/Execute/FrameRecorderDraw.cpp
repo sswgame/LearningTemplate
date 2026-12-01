@@ -108,9 +108,11 @@ namespace sw
             if ( target._texture == nullptr )
             {
                 if ( _bMissingColorTargetLogged.exchange( 1, std::memory_order_relaxed ) == 0 )
+                {
                     SW_LOG_ERROR_ID( "FrameRecorder.ColorTargetDoesNot", "Color target '%#' does not exist this frame - skipping the pass (a missing attachment has handle 0, which is invalid). "
                                                                          "Check _listOutput and _listAttachment of the pipeline.",
                                      pColorNames[colorTargetIndex].c_str() );
+                }
                 return false;
             }
             if ( colorTargetIndex == 0 )

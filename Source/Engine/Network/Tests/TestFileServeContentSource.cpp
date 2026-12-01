@@ -48,7 +48,9 @@ namespace
             {
                 const auto it = _mapFile.find( path );
                 if ( path.empty() )
+                {
                     setBody( response, "folder" );
+                }
                 else if ( it != _mapFile.end() )
                 {
                     string text = "file ";
@@ -58,7 +60,9 @@ namespace
                     setBody( response, text );
                 }
                 else
+                {
                     response._status = 404;
+                }
                 return response;
             }
             if ( endpoint == "/list" )

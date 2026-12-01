@@ -104,9 +104,7 @@ namespace sw::editor
             const ImGuiTabItemFlags mappingsFlags = _bSelectFirstTab ? ImGuiTabItemFlags_SetSelected : ImGuiTabItemFlags_None;
             _bSelectFirstTab                      = SW_FALSE;
             if ( const EditorTabScope tab = EditorWidgets::beginTabItem( SW_LOCKEY( "EdSection", "Mappings" ), mappingsFlags ) )
-            {
                 drawMappingsTab();
-            }
             {
                 const EditorTabScope debugTab = EditorWidgets::beginTabItem( SW_LOCKEY( "EdSection", "Debug" ) );
                 EditorAutomationMarks::record( "inputMap.tab.debug" );
@@ -485,9 +483,7 @@ namespace sw::editor
                         const EditorIDScope idScope( layerName.c_str() );
                         bEnabled = inputMap.isLayerEnabled( layerName );
                         if ( EditorWidgets::drawToggle( { EditorToggleShape::Checkbox, "##Enabled", &bEnabled } ) )
-                        {
                             _document.setLayerEnabled( sw::hashed_string( layerName.view() ), bEnabled );
-                        }
                         EditorWidgets::drawTooltip( SW_LOCKEY( "EditorInputMap", "LayerEnabledTip" ) );
                     }
 
@@ -523,9 +519,7 @@ namespace sw::editor
             {
                 const EditorChromeScope disabledScope = EditorChrome::beginDisabled( _document.canCreateAction( _newActionName ) == false ); // 빈 이름 · 있는 이름은 만들 수 없다 — 눌러도 아무 일이 없는 단추로 두지 않는다
                 if ( EditorWidgets::drawButton( { EditorButtonShape::Text, SW_LOCKEY( "EdText", "CreateAction" ) } ) && _document.createAction( _newActionName, _newActionValueType ) )
-                {
                     _newActionName = "";
-                }
             }
             EditorWidgets::drawTooltip( SW_LOCKEY( "EditorInputMap", "CreateActionTip" ) );
 
@@ -539,9 +533,7 @@ namespace sw::editor
             {
                 const EditorChromeScope disabledScope = EditorChrome::beginDisabled( _document.canCreateLayer( _newLayerName ) == false );
                 if ( EditorWidgets::drawButton( { EditorButtonShape::Text, SW_LOCKEY( "EdText", "CreateLayer" ) } ) && _document.createLayer( _newLayerName, _newLayerPriority ) )
-                {
                     _newLayerName = "";
-                }
             }
             EditorWidgets::drawTooltip( SW_LOCKEY( "EditorInputMap", "CreateLayerTip" ) );
         }

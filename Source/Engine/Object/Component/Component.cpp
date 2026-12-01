@@ -83,29 +83,43 @@ namespace sw
                     switch ( traits._layout )
                     {
                         case ReflectBuiltinLayout::Number:
+                        {
                             findFoldNumber( builtinIndex )( inoutBuilder, pValue );
                             return true;
+                        }
                         case ReflectBuiltinLayout::Float32:
                         case ReflectBuiltinLayout::Int32:
+                        {
                             foldComponents( inoutBuilder, traits._layout, ReflectBuiltinInfo::getBuiltinComponentCount( builtinIndex ), pValue );
                             return true;
+                        }
                         case ReflectBuiltinLayout::Angle: // State 가 아니다(`ReflectBuiltinTraitTable::isStateCarried`)
                         case ReflectBuiltinLayout::Ticks:
+                        {
                             return false;
+                        }
                         case ReflectBuiltinLayout::None:
+                        {
                             break;
+                        }
                     }
                     switch ( builtinIndex ) // 손 처리기 — 목록은 `ReflectBuiltinTraitTable::hasStateHandHandler` 하나다
                     {
                         case ReflectBuiltinIndex::kbool:
+                        {
                             inoutBuilder.add( static_cast<uint8>( *static_cast<const bool*>( pValue ) ? 1 : 0 ) );
                             return true;
+                        }
                         case ReflectBuiltinIndex::kstring:
+                        {
                             inoutBuilder.add( *static_cast<const string*>( pValue ), TextCase::Exact );
                             return true;
+                        }
                         case ReflectBuiltinIndex::khashed_string:
+                        {
                             inoutBuilder.add( *static_cast<const hashed_string*>( pValue ) );
                             return true;
+                        }
                         case ReflectBuiltinIndex::kGameObjectHandle:
                         {
                             // objectID 는 매니저가 만든 순서로 매긴다 — 같은 입력 · 같은 순서의 실행에서 같은 값이라 결정적이다
@@ -113,10 +127,14 @@ namespace sw
                             return true;
                         }
                         case ReflectBuiltinIndex::kDuration:
+                        {
                             inoutBuilder.add( static_cast<const Duration*>( pValue )->toNanoseconds() );
                             return true;
+                        }
                         default:
+                        {
                             return false;
+                        }
                     }
                 }
                 if ( facts._pEnum != nullptr )
@@ -494,8 +512,10 @@ namespace sw
     {
         const TypeInfo* pTypeInfo = getTypeInfo();
         if ( pTypeInfo != nullptr )
+        {
             pTypeInfo->forEachProperty( [this]( const PropertyInfo& prop )
             { onPropertyChanged( prop._name ); }, true );
+        }
         onPostLoad();
     }
 

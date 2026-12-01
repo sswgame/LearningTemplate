@@ -27,17 +27,25 @@ namespace sw
             switch ( point )
             {
                 case FramePoint::FrameBegin:
+                {
                     if ( hooks._onFrameBegin.isBound() )
                         hooks._onFrameBegin( context );
                     return kEngineFrameRunning;
+                }
                 case FramePoint::AfterSceneTick:
+                {
                     if ( hooks._onAfterSceneTick.isBound() )
                         hooks._onAfterSceneTick( context );
                     return kEngineFrameRunning;
+                }
                 case FramePoint::FrameEnd:
+                {
                     return hooks._onFrameEnd.isBound() ? hooks._onFrameEnd( context ) : kEngineFrameRunning;
+                }
                 case FramePoint::WindowClosed:
+                {
                     return hooks._onWindowClosed.isBound() ? hooks._onWindowClosed( context ) : kEngineFrameRunning;
+                }
             }
             return kEngineFrameRunning;
         } ) );

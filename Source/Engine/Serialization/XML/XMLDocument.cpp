@@ -1113,10 +1113,14 @@ namespace sw
             StringUtil::getLineAndColumn( xmlText, static_cast<size_t>( duplicateNode.offset_debug() > 0 ? duplicateNode.offset_debug() : 0 ), line, column );
             StringBuilder<constant::buffer::kMax1024> message;
             if ( bAttribute && firstName == secondName )
+            {
                 message.appendFormat( "%#:%#:%#: <%#> repeats the attribute '%#'", source, line, column, duplicateNode.name(), firstName );
+            }
             else
+            {
                 message.appendFormat( "%#:%#:%#: <%#> has %# '%#' and '%#' that differ only in case (names ignore case, so both name one field)", source, line, column,
                                       duplicateNode.name(), bAttribute ? "attributes" : "child elements", firstName, secondName );
+            }
             _lastError = message.c_str();
             SW_LOG_ERROR_ID( "Xml.ParseError", "XML parse error at %#", _lastError );
             return false;

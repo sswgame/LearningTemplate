@@ -399,20 +399,30 @@ namespace sw::editor
         switch ( command._action )
         {
             case PreviewAction::Hit:
+            {
                 previewHit( pBody );
                 return;
+            }
             case PreviewAction::Fluid:
+            {
                 previewFluid( pBody, command._name );
                 return;
+            }
             case PreviewAction::ClearSmears:
+            {
                 clearSmears( pBody );
                 return;
+            }
             case PreviewAction::ActionTag:
+            {
                 previewActionTag( pBody, command._name, command._bOn == SW_TRUE );
                 return;
+            }
             case PreviewAction::Step:
+            {
                 previewStep( pBody );
                 return;
+            }
         }
     }
 

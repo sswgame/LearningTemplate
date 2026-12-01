@@ -101,7 +101,9 @@ namespace sw
                 if ( it != _mapKeyToLoading.end() )
                     pOperation = it->second.lock();
                 if ( pOperation != nullptr )
+                {
                     TPolicy::joinLoading( *pOperation, args... ); // 로드가 진행 중 표에서 빠질 때 본다(같은 잠금 안)
+                }
                 else
                 {
                     // 진행 중 표를 잡은 채 값 표를 본다. 로드는 값 표에 넣은 뒤 진행 중 표에서 빠지므로, 여기서 둘 다 없으면 정말 아무도 읽지 않았다.
@@ -291,7 +293,9 @@ namespace sw
                         it = _mapKeyToHeld.erase( it );
                     }
                     else
+                    {
                         ++it;
+                    }
                 }
             }
             return listReleased.size();

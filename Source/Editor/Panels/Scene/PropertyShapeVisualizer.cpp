@@ -47,12 +47,18 @@ namespace sw::editor
                 static const utf8* const                 arrAxisName[3] = { "x", "y", "z" };
                 StringBuilder<constant::buffer::kMax256> keyBuilder;
                 if ( handle._listProperty.empty() == false )
+                {
                     keyBuilder.appendFormat( "propertyshape.handle.%#.%#.%#.%#%#", handle._listProperty.c_str(), handle._listIndex, handle._property.c_str(), arrAxisName[handle._axis],
                                              ( handle._sign > 0.0f ? "+" : "-" ) );
+                }
                 else if ( handle._kind == PropertyShapeHandleKind::Point )
+                {
                     keyBuilder.appendFormat( "propertyshape.handle.%#.%#", handle._property.c_str(), handle._elementIndex );
+                }
                 else
+                {
                     keyBuilder.appendFormat( "propertyshape.handle.%#.%#%#", handle._property.c_str(), arrAxisName[handle._axis], ( handle._sign > 0.0f ? "+" : "-" ) );
+                }
                 const string key{ keyBuilder.view() };
                 EditorAutomationMarks::recordRect( key.c_str(), float2{ screen.x - kHandleHalfSize, screen.y - kHandleHalfSize }, float2{ screen.x + kHandleHalfSize, screen.y + kHandleHalfSize } );
             }

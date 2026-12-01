@@ -255,7 +255,9 @@ namespace sw
                 it = _mapComposite.erase( it );
             }
             else
+            {
                 ++it;
+            }
         }
     }
 

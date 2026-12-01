@@ -61,8 +61,10 @@ namespace sw
         for ( const PhysicsContactEvent3D& event : listEvent )
         {
             if ( event.isOverlap() == false )
+            {
                 resolveOne( Internal::makePair( event ), event._phase, Internal::nameSurface( event._surfaceA, unnamedSurface ), Internal::nameSurface( event._surfaceB, unnamedSurface ),
                             event._point, event._normal, event._relativeVelocity, event._relativeLinearVelocity, event._impulse, table, now, outListRequest );
+            }
         }
     }
 
@@ -73,9 +75,11 @@ namespace sw
         for ( const PhysicsContactEvent2D& event : listEvent )
         {
             if ( event.isOverlap() == false )
+            {
                 resolveOne( Internal::makePair( event ), event._phase, Internal::nameSurface( event._surfaceA, unnamedSurface ), Internal::nameSurface( event._surfaceB, unnamedSurface ),
                             Internal::toFloat3( event._point ), Internal::toFloat3( event._normal ), Internal::toFloat3( event._relativeVelocity ),
                             Internal::toFloat3( event._relativeLinearVelocity ), event._impulse, table, now, outListRequest );
+            }
         }
     }
 

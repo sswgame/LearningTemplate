@@ -34,15 +34,11 @@ namespace sw
                     for ( size_t otherIndex = effectIndex + 1; otherIndex < bus._listEffect.size(); ++otherIndex )
                     {
                         if ( bus._listEffect[otherIndex].getEffectName() == effect.getEffectName() )
-                        {
                             context.addError( "AudioMixerDef.BusTwoEffectsNamed", "bus '%#' has two effects named '%#' - give one a _name", bus._name.c_str(), effect.getEffectName().c_str() );
-                        }
                     }
                     // 컨볼루션 리버브의 임펄스 응답은 이 종류에만 필수라 PROPERTY( Required ) 로 못 쓴다(모든 이펙트가 같은 서술 형식). 읽는 단계에서 막는다.
                     if ( effect._type == hashed_string( "ConvolutionReverb" ) && effect._impulse.isSet() == false )
-                    {
                         context.addError( "AudioMixerDef.EffectBusNeedsImpulse", "effect '%#' on bus '%#' needs an impulse response clip (_impulse)", effect.getEffectName().c_str(), bus._name.c_str() );
-                    }
                     for ( const AudioEffectParameterDef& parameter : effect._listParameter )
                     {
                         bool bKnown = false;
@@ -51,9 +47,7 @@ namespace sw
                             bKnown = bKnown || parameter._name == hashed_string( pTypeInfo->_pParameter[parameterIndex]._pName );
                         }
                         if ( bKnown == false )
-                        {
                             context.addError( "AudioMixerDef.EffectBusNoParameter", "effect '%#' on bus '%#' has no parameter '%#'", effect._type.c_str(), bus._name.c_str(), parameter._name.c_str() );
-                        }
                     }
                 }
             }
@@ -64,29 +58,19 @@ namespace sw
                 for ( const AudioDuckDef& duck : bus._listDuck )
                 {
                     if ( mixer.findBusIndex( duck._sourceBus ).has_value() == false )
-                    {
                         context.addError( "AudioMixerDef.BusDuckedUnknownBus", "bus '%#' is ducked by unknown bus '%#'", bus._name.c_str(), duck._sourceBus.c_str() );
-                    }
                     else if ( duck._sourceBus == bus._name )
-                    {
                         context.addError( "AudioMixerDef.BusDucksItself", "bus '%#' ducks itself", bus._name.c_str() );
-                    }
                     const bool bInvalidDuckSettings = 0.0f < duck._depthDb || duck._attackSeconds < Duration::zero() || duck._releaseSeconds < Duration::zero();
                     if ( bInvalidDuckSettings )
-                    {
                         context.addError( "AudioMixerDef.BusDuckPositiveDepth", "bus '%#' has a duck with a positive depth or a negative time", bus._name.c_str() );
-                    }
                 }
                 for ( const AudioSendDef& send : bus._listSend )
                 {
                     if ( mixer.findBusIndex( send._bus ).has_value() == false )
-                    {
                         context.addError( "AudioMixerDef.BusSendsUnknownBus", "bus '%#' sends to unknown bus '%#'", bus._name.c_str(), send._bus.c_str() );
-                    }
                     else if ( send._bus == bus._name )
-                    {
                         context.addError( "AudioMixerDef.BusSendsItself", "bus '%#' sends to itself", bus._name.c_str() );
-                    }
                 }
             }
 
@@ -102,17 +86,13 @@ namespace sw
                 for ( size_t otherIndex = busIndex + 1; otherIndex < mixer._listBus.size(); ++otherIndex )
                 {
                     if ( mixer._listBus[otherIndex]._name == bus._name )
-                    {
                         context.addError( "AudioMixerDef.BusDeclaredTwice", "bus '%#' is declared twice", bus._name.c_str() );
-                    }
                 }
                 if ( bus._parent.empty() )
                 {
                     ++inoutRootCount;
                     if ( bus._name != hashed_string( AudioMixerDef::kBusMaster ) )
-                    {
                         context.addError( "AudioMixerDef.BusNoParentOnly", "bus '%#' has no parent - only '%#' may be the root", bus._name.c_str(), AudioMixerDef::kBusMaster );
-                    }
                 }
                 else if ( mixer.findBusIndex( bus._parent ).has_value() == false )
                 {
@@ -133,29 +113,21 @@ namespace sw
         }
         const optional<uint32> masterIndex = findBusIndex( hashed_string( AudioMixerDef::kBusMaster ) );
         if ( rootCount != 1 || masterIndex.has_value() == false )
-        {
             context.addError( "AudioMixerDef.MixerNeedsExactlyOne", "the mixer needs exactly one root bus named '%#'", AudioMixerDef::kBusMaster );
-        }
         // master 는 장치로 나간다 — 출력 레이아웃이 아니면 장치 버퍼와 채널 수가 어긋난다.
         if ( masterIndex.has_value() && _listBus[*masterIndex]._channels != AudioBusChannels::Output )
-        {
             context.addError( "AudioMixerDef.BusFeedsDeviceMust", "the '%#' bus feeds the device and must use the output channels (_channels=\"Output\")", AudioMixerDef::kBusMaster );
-        }
         validateAttenuations( _listAttenuation, context );
         // 스냅샷은 버스 · 감쇠가 맞을 때만 본다(없는 버스를 가리키는 줄이 겹쳐 나오지 않게).
         if ( context.hasError() == false )
             validateSnapshots( context );
         if ( _maxVoiceCount == 0 || _maxRealVoiceCount == 0 )
-        {
             context.addError( "AudioMixerDef.VoiceLimitsMustLeast", "voice limits must be at least 1" );
-        }
         if ( context.hasError() == false )
         {
             vector<uint32> listOrder;
             if ( makeProcessingOrder( listOrder ) == false )
-            {
                 context.addError( "AudioMixerDef.BusParentsSendsForm", "bus parents and sends form a cycle" );
-            }
         }
     }
 
@@ -170,30 +142,20 @@ namespace sw
         {
             const AudioAttenuationDef& attenuation = listAttenuation[attenuationIndex];
             if ( attenuation._name.empty() )
-            {
                 context.addError( "AudioMixerDef.AttenuationNoName", "attenuation %# has no name", attenuationIndex );
-            }
             for ( size_t otherIndex = attenuationIndex + 1; otherIndex < listAttenuation.size(); ++otherIndex )
             {
                 if ( listAttenuation[otherIndex]._name == attenuation._name )
-                {
                     context.addError( "AudioMixerDef.AttenuationDeclaredTwice", "attenuation '%#' is declared twice", attenuation._name.c_str() );
-                }
             }
             if ( attenuation._maxDistance < attenuation._minDistance )
-            {
                 context.addError( "AudioMixerDef.AttenuationMaxDistanceBelow", "attenuation '%#' has a max distance below its min distance", attenuation._name.c_str() );
-            }
             const bool bCustomSorted  = AudioMixerDef::isCurveSorted( attenuation._listCustomPoint );
             const bool bLowPassSorted = AudioMixerDef::isCurveSorted( attenuation._listLowPassPoint );
             if ( bCustomSorted == false || bLowPassSorted == false )
-            {
                 context.addError( "AudioMixerDef.AttenuationCurvePointsOut", "attenuation '%#' has curve points out of order", attenuation._name.c_str() );
-            }
             if ( attenuation._curve == AudioAttenuationCurve::Custom && attenuation._listCustomPoint.empty() )
-            {
                 context.addError( "AudioMixerDef.AttenuationUsesCustomCurve", "attenuation '%#' uses the Custom curve with no points", attenuation._name.c_str() );
-            }
         }
     }
 
@@ -219,22 +181,16 @@ namespace sw
             const AudioSnapshotDef& snapshot = _listSnapshot[snapshotIndex];
             const utf8*             pName    = snapshot._name.c_str();
             if ( snapshot._name.empty() )
-            {
                 context.addError( "AudioMixerDef.SnapshotNoName", "snapshot %# has no name", snapshotIndex );
-            }
             for ( size_t otherIndex = snapshotIndex + 1; otherIndex < _listSnapshot.size(); ++otherIndex )
             {
                 if ( _listSnapshot[otherIndex]._name == snapshot._name )
-                {
                     context.addError( "AudioMixerDef.SnapshotDeclaredTwice", "snapshot '%#' is declared twice", pName );
-                }
             }
             for ( const AudioSnapshotBusDef& busVolume : snapshot._listBusVolume )
             {
                 if ( findBusIndex( busVolume._bus ).has_value() == false )
-                {
                     context.addError( "AudioMixerDef.SnapshotNamesUnknownBus", "snapshot '%#' names unknown bus '%#'", pName, busVolume._bus.c_str() );
-                }
             }
             for ( const AudioSnapshotSendDef& send : snapshot._listSend )
             {
@@ -248,9 +204,7 @@ namespace sw
                     }
                 }
                 if ( bFound == false )
-                {
                     context.addError( "AudioMixerDef.SnapshotChangesSendGraph", "snapshot '%#' changes send '%#' -> '%#' that the graph does not have", pName, send._bus.c_str(), send._target.c_str() );
-                }
             }
             for ( const AudioSnapshotEffectDef& effect : snapshot._listEffectParameter )
             {
@@ -266,9 +220,7 @@ namespace sw
                     }
                 }
                 if ( bKnown == false )
-                {
                     context.addError( "AudioMixerDef.SnapshotChangesGraphDoes", "snapshot '%#' changes '%#.%#.%#' that the graph does not have", pName, effect._bus.c_str(), effect._effect.c_str(), effect._parameter.c_str() );
-                }
             }
         }
     }

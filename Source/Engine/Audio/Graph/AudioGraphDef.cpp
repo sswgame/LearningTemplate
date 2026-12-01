@@ -36,55 +36,37 @@ namespace sw
             for ( size_t otherIndex = nodeIndex + 1; otherIndex < def._listNode.size(); ++otherIndex )
             {
                 if ( def._listNode[otherIndex]._name == node._name )
-                {
                     context.addError( "AudioGraphDef.NodeDeclaredTwice", "node '%#' is declared twice", pName );
-                }
             }
             // 소스(오실레이터 · 노이즈 · 그래뉼러)는 입력을 받지 않고, 처리 노드는 입력이 하나 이상이어야 한다.
             if ( typeInfo._bSource && node._listInput.empty() == false )
-            {
                 context.addError( "AudioGraphDef.NodeSourceTakesNo", "node '%#' (%#) is a source and takes no inputs", pName, typeInfo._pName );
-            }
             if ( typeInfo._bSource == false && node._listInput.empty() )
-            {
                 context.addError( "AudioGraphDef.NodeNeedsLeastOne", "node '%#' (%#) needs at least one input", pName, typeInfo._pName );
-            }
             for ( const hashed_string& input : node._listInput )
             {
                 if ( input == node._name || def.findNodeIndex( input ).has_value() == false )
-                {
                     context.addError( "AudioGraphDef.NodeReadsWhichNot", "node '%#' reads '%#', which is not another node of the graph", pName, input.c_str() );
-                }
             }
             if ( typeInfo._bNeedsClip != node._clip.isSet() )
-            {
                 context.addError( "AudioGraphDef.Node", "node '%#' (%#) %#", pName, typeInfo._pName, typeInfo._bNeedsClip ? "needs a source clip (_clip)" : "does not take a clip" );
-            }
             for ( size_t parameterIndex = 0; parameterIndex < node._listParameter.size(); ++parameterIndex )
             {
                 const AudioGraphParameterDef& parameter = node._listParameter[parameterIndex];
                 if ( AudioGraphRegistry::findParameterIndex( typeInfo, parameter._name ).has_value() == false )
-                {
                     context.addError( "AudioGraphDef.NodeNoValueNamed", "node '%#' (%#) has no value named '%#'", pName, typeInfo._pName, parameter._name.c_str() );
-                }
                 for ( size_t otherIndex = parameterIndex + 1; otherIndex < node._listParameter.size(); ++otherIndex )
                 {
                     if ( node._listParameter[otherIndex]._name == parameter._name )
-                    {
                         context.addError( "AudioGraphDef.NodeSetsTwice", "node '%#' sets '%#' twice", pName, parameter._name.c_str() );
-                    }
                 }
                 // 게임 파라미터가 움직이는 값은 곡선이 필수다(곡선 없는 연결을 "값 그대로" 로 읽지 않는다).
                 const bool bDriven      = parameter._parameter.empty() == false;
                 const bool bCurveUsable = parameter._listPoint.empty() == false && AudioMixerDef::isCurveSorted( parameter._listPoint );
                 if ( bDriven && bCurveUsable == false )
-                {
                     context.addError( "AudioGraphDef.NodeValueFollowsBut", "node '%#' value '%#' follows '%#' but its curve is empty or out of order", pName, parameter._name.c_str(), parameter._parameter.c_str() );
-                }
                 if ( bDriven == false && parameter._listPoint.empty() == false )
-                {
                     context.addError( "AudioGraphDef.NodeValueCurveBut", "node '%#' value '%#' has a curve but no game parameter (_parameter)", pName, parameter._name.c_str() );
-                }
             }
         }
     } // namespace
@@ -111,14 +93,10 @@ namespace sw
             validateAudioGraphNode( *this, nodeIndex, context );
         }
         if ( findNodeIndex( _output ).has_value() == false )
-        {
             context.addError( "AudioGraphDef.GraphOutputNotNode", "graph output '%#' is not a node of the graph", _output.c_str() );
-        }
         const bool bDurationInRange = Duration::zero() < _durationSeconds && _durationSeconds <= kMaxDurationSeconds;
         if ( bDurationInRange == false )
-        {
             context.addError( "AudioGraphDef.GraphLengthDurationSecondsMust", "graph length (_durationSeconds) must be above 0 and at most %# s", kMaxDurationSeconds.toSeconds() );
-        }
         if ( context.hasError() == false )
         {
             const DependencyOrder order = makeDependencyGraph().sortInDataOrder();

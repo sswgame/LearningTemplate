@@ -374,7 +374,9 @@ namespace sw
                 srv = keptSRV;
         }
         else
+        {
             srv = pResource->registerBindlessTexture( getHandle() );
+        }
         if ( srv == kInvalidDescriptorIndex )
         {
             SW_LOG_ERROR_ID( "Texture.BindlessRegisterFailed", "Texture2D: registerBindlessTexture failed for '%#'", _path.c_str() );
@@ -518,8 +520,10 @@ namespace sw
     {
         const RenderTargetColorSpace colorSpace = getRenderTargetColorSpace();
         if ( isRenderTarget() && colorSpace == RenderTargetColorSpace::Undeclared )
+        {
             SW_LOG_ERROR_ONCE_ID( "Texture.RenderTargetColorSpaceUndeclared", "Render target '%#' is drawn in UI but nobody declared its colour space (TextureCache::declareRenderTarget)",
                                   _path.c_str() );
+        }
         return isSampledLinear( _format, colorSpace );
     }
 

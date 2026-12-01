@@ -148,7 +148,9 @@ SW_TEST_CASE( PushDispatcherTest, TransientRetriesWithBackoffThenDrops )
             rig._now += maximum - ( minimum - kOneTick );
         }
         else
+        {
             rig._now += maximum;
+        }
         rig.poll();
         ++expectedSent;
         SW_EXPECT_EQUAL( expectedSent, rig._provider.getSent().size() );

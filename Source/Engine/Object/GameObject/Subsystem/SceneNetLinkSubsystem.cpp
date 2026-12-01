@@ -40,7 +40,9 @@ namespace sw
         }
         _value = value;
         if ( value._role == NetPeerRole::Server )
+        {
             value._pRouter->openWorld( *value._pPeers, sceneID );
+        }
         else
         {
             value._pRouter->setLocalScene( *value._pPeers, sceneID );

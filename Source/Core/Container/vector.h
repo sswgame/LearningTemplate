@@ -354,7 +354,9 @@ namespace sw
         if ( count == 0 )
             return;
         if constexpr ( is_bitwise_copyable_v<T> )
+        {
             std::memcpy( static_cast<void*>( _pData ), static_cast<const void*>( pSource ), count * sizeof( T ) ); // 개수 0 은 위에서 돌아갔다(`relocateRangeInternal` 의 까닭)
+        }
         else
         {
             for ( size_t index = 0; index < count; ++index )

@@ -57,9 +57,7 @@ namespace sw
                     return DevCommandFailure::invalidArguments();
                 UserSettingsSubsystem* pSettings = engine::findSubsystem<UserSettingsSubsystem>();
                 if ( pSettings == nullptr || pSettings->isAwaitingConfirm() == false )
-                {
                     return DevCommandFailure::make( "settings: nothing awaits confirmation" );
-                }
                 pSettings->confirmChanges();
                 return "settings: confirmed";
             }

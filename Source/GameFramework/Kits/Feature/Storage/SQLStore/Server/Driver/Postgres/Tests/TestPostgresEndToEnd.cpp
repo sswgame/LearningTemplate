@@ -523,33 +523,45 @@ namespace
         static vector<Column> describeColumns( string_view sql )
         {
             if ( sql.find( "nextval" ) != string_view::npos )
+            {
                 return {
                     { "nextval", PostgresCodec::kInt8Oid }
                 };
+            }
             if ( isSelectOf( sql, "version, checksum" ) )
+            {
                 return {
                     { "version", PostgresCodec::kInt4Oid},
                     {"checksum", PostgresCodec::kTextOid}
                 };
+            }
             if ( isSelectOf( sql, "version FROM sw_schema_breaking" ) )
+            {
                 return {
                     { "version", PostgresCodec::kInt4Oid }
                 };
+            }
             if ( isSelectOf( sql, "rkey, bytes, version" ) )
+            {
                 return {
                     {   "rkey",  PostgresCodec::kTextOid},
                     {  "bytes", PostgresCodec::kByteaOid},
                     {"version",  PostgresCodec::kInt8Oid}
                 };
+            }
             if ( isSelectOf( sql, "bytes, version" ) )
+            {
                 return {
                     {  "bytes", PostgresCodec::kByteaOid},
                     {"version",  PostgresCodec::kInt8Oid}
                 };
+            }
             if ( isSelectOf( sql, "version FROM sw_record" ) )
+            {
                 return {
                     { "version", PostgresCodec::kInt8Oid }
                 };
+            }
             return {};
         }
 

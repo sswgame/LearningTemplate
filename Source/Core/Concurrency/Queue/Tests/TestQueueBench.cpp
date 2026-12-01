@@ -71,7 +71,9 @@ namespace sw
                                 poppedCount.fetch_add( 1, std::memory_order_relaxed );
                             }
                             else
+                            {
                                 std::this_thread::yield();
+                            }
                         }
                         checksum.fetch_add( localSum, std::memory_order_relaxed );
                     } );

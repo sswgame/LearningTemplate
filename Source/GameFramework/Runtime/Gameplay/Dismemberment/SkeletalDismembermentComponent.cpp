@@ -301,8 +301,10 @@ namespace sw
         const bool              bMeshReady = _bTableLoaded && pUnit != nullptr && pUnit->getMesh() != nullptr && pUnit->getMesh()->hasSkin();
         const bool              bBodyReady = pRagdoll == nullptr || pRagdoll->getPhysicsAsset() == nullptr || pRagdoll->getRagdoll()._listBody.empty() == false;
         if ( bMeshReady && bBodyReady )
+        {
             context.deferPostTickOnComponent( *this, []( SkeletalDismembermentComponent& severing )
             { severing.restoreSeveredRegions(); } );
+        }
     }
 
     void SkeletalDismembermentComponent::restoreSeveredRegions()
@@ -458,8 +460,10 @@ namespace sw
         for ( const hashed_string& region : _listSeverableRegion )
         {
             if ( findRegionIndex( region ).has_value() == false )
+            {
                 SW_LOG_ERROR_ID( "SkeletalDismemberment.SeverableRegionNot", "'%#': severable region '%#' is not in '%#'", getOwner() != nullptr ? getOwner()->getName().c_str() : "(no owner)", region.c_str(),
                                  _regionTablePath.c_str() );
+            }
         }
         _bTableLoaded = true;
     }
@@ -612,10 +616,14 @@ namespace sw
         CharacterAppearanceComponent* pAppearance = pOwner->getComponent<CharacterAppearanceComponent>();
         CharacterSurfaceState*        pSurface    = pAppearance != nullptr && pAppearance->hasSurfaceState() ? &pAppearance->getSurfaceState() : nullptr;
         if ( pSurface == nullptr || pSurface->getRegionCount() != static_cast<uint32>( getRegions().size() ) )
+        {
             SW_LOG_ERROR_ID( "SkeletalDismemberment.AppearanceSurfaceMissing",
                              "'%#': no appearance surface state with the %# regions of '%#' - give the appearance _surfaceChannelsPath and the body the same fitTables (the blood of '%#' is not shown)",
                              pOwner->getName().c_str(), static_cast<uint32>( getRegions().size() ), _regionTablePath.c_str(), region.c_str() );
+        }
         else
+        {
             (void)pSurface->setRegionValue( regionIndex, _severedSurfaceChannel, 1.0f );
+        }
     }
 } // namespace sw

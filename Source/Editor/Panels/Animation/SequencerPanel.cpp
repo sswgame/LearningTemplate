@@ -353,9 +353,7 @@ namespace sw::editor
         {
             const EditorChromeScope disabledScope = EditorChrome::beginDisabled( _document.hasCopiedItem() == false );
             if ( EditorWidgets::drawButton( { EditorButtonShape::Text, pPasteItem } ) && _document.pasteItem( _currentFrame ).has_value() )
-            {
                 previewCurrentFrame();
-            }
         }
         EditorAutomationMarks::record( "sequencer.pasteItem" );
         EditorWidgets::drawTooltip( SW_LOCKEY( "EditorSequencer", "PasteItemTip" ) );
@@ -474,9 +472,7 @@ namespace sw::editor
         {
             const EditorChromeScope disabledScope = EditorChrome::beginDisabled( _document._asset.findBinding( _document.getSelectedBinding() ) == nullptr );
             if ( EditorWidgets::drawButton( { EditorButtonShape::Text, pAddCut } ) && _document.addCameraCut( _currentFrame ).has_value() )
-            {
                 previewCurrentFrame();
-            }
         }
         EditorAutomationMarks::record( "sequencer.addCut" );
         EditorWidgets::drawTooltip( SW_LOCKEY( "EditorSequencer", "AddCutTip" ) );
@@ -491,9 +487,7 @@ namespace sw::editor
         // 컷 차선이 쇼트 목록이다(언리얼 Camera Cut 트랙 · Shot 트랙의 쇼트 하나 = 컷 하나). 하위 시퀀스(Shot 트랙)는 두지 않는다 — 쇼트를 따로 저작할 요구가 확인되기 전까지 한 시퀀스의 컷으로 짠다.
         const utf8* const pSplit = SW_LOCKEY( "EditorSequencer", "SplitCut" );
         if ( EditorWidgets::drawButton( { EditorButtonShape::Text, pSplit } ) && _document.splitCameraCut( _currentFrame ).has_value() )
-        {
             previewCurrentFrame();
-        }
         EditorAutomationMarks::record( "sequencer.splitCut" );
         EditorWidgets::drawTooltip( SW_LOCKEY( "EditorSequencer", "SplitCutTip" ) );
 
@@ -507,9 +501,7 @@ namespace sw::editor
         {
             const EditorChromeScope disabledScope = EditorChrome::beginDisabled( bCutSelected == false );
             if ( EditorWidgets::drawButton( { EditorButtonShape::Text, pDelete } ) && _document.removeCameraCut( _document.getSelectedItem() ) )
-            {
                 previewCurrentFrame();
-            }
         }
         EditorAutomationMarks::record( "sequencer.deleteCut" );
         EditorWidgets::drawTooltip( SW_LOCKEY( "EditorSequencer", "DeleteCutTip" ) );
@@ -519,9 +511,7 @@ namespace sw::editor
         {
             const EditorChromeScope disabledScope = EditorChrome::beginDisabled( bCutSelected == false || cutBinding == _document.getSelectedBinding() || _document._asset.findBinding( _document.getSelectedBinding() ) == nullptr );
             if ( EditorWidgets::drawButton( { EditorButtonShape::Text, pCamera } ) && _document.setCutCamera( _document.getSelectedItem(), _document.getSelectedBinding() ) )
-            {
                 previewCurrentFrame();
-            }
         }
         EditorAutomationMarks::record( "sequencer.cutCamera" );
         EditorWidgets::drawTooltip( SW_LOCKEY( "EditorSequencer", "CutCameraTip" ) );
@@ -707,9 +697,7 @@ namespace sw::editor
             {
                 // 거절되면 칸이 항목의 값으로 돌아간다. 비운 채 치는 동안에는 아래 안내가 그 사실을 미리 알린다.
                 if ( bEdited && _document.commitItemEdit() )
-                {
                     previewCurrentFrame();
-                }
                 if ( _document.isItemAcceptable( edit ) == false )
                     ImGui::TextColored( EditorColorUtil::toImVec4( SW_THEME_COLOR( "Signal", "Error" ) ), "%s", SW_LOCKEY( "EditorSequencer", "RequiredFieldHint" ) );
             }
@@ -856,9 +844,7 @@ namespace sw::editor
         {
             const EditorChromeScope disabledScope = EditorChrome::beginDisabled( _document.hasCopiedKeys() == false || _document.getSelectedTrack() < 0 );
             if ( EditorWidgets::drawButton( { EditorButtonShape::Text, pPasteKeys } ) && _document.pasteKeys( _currentFrame ) > 0 )
-            {
                 previewCurrentFrame();
-            }
         }
         EditorAutomationMarks::record( "sequencer.pasteKeys" );
         EditorWidgets::drawTooltip( SW_LOCKEY( "EditorSequencer", "PasteKeysTip" ) );
@@ -867,9 +853,7 @@ namespace sw::editor
         {
             const EditorChromeScope disabledScope = EditorChrome::beginDisabled( _document.getSelectedKeys().empty() );
             if ( EditorWidgets::drawButton( { EditorButtonShape::Text, pDeleteKeys } ) && _document.removeSelectedKeys() > 0 )
-            {
                 previewCurrentFrame();
-            }
         }
         EditorAutomationMarks::record( "sequencer.deleteSelectedKeys" );
         EditorWidgets::drawTooltip( SW_LOCKEY( "EditorSequencer", "DeleteSelectedKeysTip" ) );
@@ -931,9 +915,7 @@ namespace sw::editor
         {
             const EditorChromeScope disabledScope = EditorChrome::beginDisabled( bTargetFound == false );
             if ( EditorWidgets::drawButton( { EditorButtonShape::Text, SW_LOCKEY( "EditorSequencer", "KeyButton" ) } ) )
-            {
                 _document.addKey( track, frame, pArrCurrent, kSequenceMaxChannelCount );
-            }
         }
         EditorAutomationMarks::record( "sequencer.addKey" );
         EditorWidgets::drawTooltip( SW_LOCKEY( "EditorSequencer", "AddKeyTip" ) );
@@ -942,9 +924,7 @@ namespace sw::editor
         {
             const EditorChromeScope disabledScope = EditorChrome::beginDisabled( track.hasKeyAt( frame ) == false );
             if ( EditorWidgets::drawButton( { EditorButtonShape::Text, pDeleteKey } ) && _document.removeKeysAt( track, frame ) )
-            {
                 previewCurrentFrame();
-            }
         }
         EditorWidgets::drawTooltip( SW_LOCKEY( "EditorSequencer", "DeleteKeyTip" ) );
         track.collectKeyFrames( _listKeyFrame );

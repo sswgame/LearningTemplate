@@ -56,6 +56,12 @@ C++ 모양 규칙 중 컴파일러가 보지 않는 열을 본다. 규칙 문서
 20. PROPERTY 칸의 상수 기본값은 선언 자리(`docs/agents/CppStyle.md` Constants "Tuning values are data"): 생성자 초기화 목록이 PROPERTY 칸에 상수를 넣으면 짚는다.
    생성자는 비트필드와 인자로 계산한 값만 넣는다. 선언 기본값이 있는 칸은 초기화된 것으로 보고, 그와 다른 상수는 생성자마다 다른 값으로 둔다.
    `.cpp` 는 같은 이름 헤더의 클래스까지 본다(헤더는 `evaluate` 가 `index_cache` 색인으로 읽는다). 어느 칸이 PROPERTY 인지는 리플렉션 매크로라 C++ 형식으로 못 막는다.
+21. if/else 중괄호(`docs/agents/CppStyle.md` Braces): 몸통이 한 줄 문장 하나면 중괄호 없이 쓰고, 사슬의 한 갈래라도 중괄호가 있어야 하면(문장 여럿 · 여러 줄 · 주석 ·
+   전처리 줄 · 안쪽 제어문 · 빈 블록) 모든 갈래가 받는다. clang-format InsertBraces 는 한 줄 if 까지 감싸 규칙 17 과 같은 까닭으로 쓰지 않는다.
+22. case 중괄호(`docs/agents/CppStyle.md` Layout and branches): 문장 둘 이상인 case(끝 `break;` 는 세지 않는다)는 중괄호를 받고, 그러면 같은 switch 의 본문 있는 case 가 모두 받는다.
+23. 엔진 시설이 있는 표준 · C 함수(`docs/agents/CppStyle.md` Existing facilities · Locks): `std::function` · `std::chrono` 시계 · `getenv` · `atoi` 류 · `std::abort` · `std::` 잠금.
+   std 헤더 include 를 막을 수 없어 형식으로 못 막는다. 시설 자신의 구현 파일(잠금 원시 · 시계 · 환경 읽기 · 치명 보고 · 일부러 죽는 개발 기능)은
+   `Config/Rules/Lint/CppStyle.json` 의 `_facilityOwner`(경로 → 까닭)에 둔다.
 
 `py -3 -m Scripts lint cpp-style` 로 돌리고, 커밋 훅이 staged 파일에 돌린다.
 """
@@ -776,6 +782,163 @@ def find_if_init_problems(code: str) -> list[tuple[int, str]]:
             for start, _, _ in find_if_init_statements(code)]
 
 
+ELSE_HEAD = re.compile(r"\s*else\b")
+ELSE_IF_HEAD = re.compile(r"\s*if\s*(?:constexpr\s*)?\(")
+NESTED_CONTROL = re.compile(r"(?:if|for|while|switch|do|try)\b")
+
+
+def count_statements(code: str, start: int, end: int) -> int:
+    """[@p start, @p end) 안 깊이 0 문장 수입니다(블록 · 제어문은 하나). 문장 끝이 앞으로 가지 않으면 멈춘다(짝이 깨진 글 끝에서 돌지 않게)."""
+    count = 0
+    position = start
+    while True:
+        while position < end and code[position].isspace():
+            position += 1
+        if position >= end:
+            return count
+        statement_end = find_statement_end(code, position)
+        if statement_end <= position:
+            return count + 1
+        count += 1
+        position = statement_end
+
+
+def read_branch(code: str, raw: str, start: int) -> tuple[int, int, bool, bool]:
+    """
+    if · else 갈래 몸통의 (시작, 끝, 중괄호인가, 중괄호가 있어야 하는가). 몸통이 한 줄 문장 하나가 아니면(문장 여럿 · 여러 줄 · 주석 · 전처리 줄 · 안쪽 제어문 · 빈 블록)
+    중괄호가 있어야 한다. 줄은 원문(@p raw)으로 센다. 지운 주석 · 전처리 줄도 몸통을 여러 줄로 만들기 때문이다.
+    """
+    body = start
+    while body < len(code) and code[body].isspace():
+        body += 1
+    if body >= len(code):
+        return body, body, False, False
+    if code[body] == "{":
+        close = match_brace(code, body)
+        first = body + 1
+        while first < close and code[first].isspace():
+            first += 1
+        single = count_statements(code, body + 1, close) == 1 and "\n" not in raw[body + 1:close].strip() and NESTED_CONTROL.match(code, first) is None
+        return body, close + 1, True, single is False
+    end = max(find_statement_end(code, body), body + 1)
+    return body, end, False, "\n" in raw[body:end].strip() or NESTED_CONTROL.match(code, body) is not None
+
+
+def find_if_chains(code: str, raw: str) -> list[tuple[int, list[tuple[int, int, bool, bool]]]]:
+    """`if` / `else if` / `else` 사슬마다 (`if` 자리, 갈래 목록)입니다. `else if` 의 `if` 는 앞 사슬에 들어 따로 세지 않는다."""
+    chains = []
+    for match in IF_HEAD.finditer(code):
+        if re.search(r"\belse\s*$", code[max(0, match.start() - 16):match.start()]):
+            continue
+        branches = []
+        position = find_param_list_end(code, match.end()) + 1
+        while True:
+            branch = read_branch(code, raw, position)
+            branches.append(branch)
+            after = ELSE_HEAD.match(code, branch[1])
+            if after is None:
+                break
+            nested = ELSE_IF_HEAD.match(code, after.end())
+            if nested is None:
+                branches.append(read_branch(code, raw, after.end()))
+                break
+            position = find_param_list_end(code, nested.end()) + 1
+        chains.append((match.start(), branches))
+    return chains
+
+
+def find_if_brace_problems(code: str, raw: str) -> list[tuple[int, str]]:
+    """한 줄 if 몸통은 중괄호 없이 쓰고, 사슬의 한 갈래가 중괄호를 받으면 모든 갈래가 받는다(규칙 21)."""
+    problems = []
+    for _, branches in find_if_chains(code, raw):
+        if any(needs for _, _, _, needs in branches):
+            problems += [(get_line_of(code, body), "if/else 사슬의 한 갈래가 중괄호를 받으면 모든 갈래가 받는다(CppStyle.md Braces)")
+                         for body, _, braced, _ in branches if braced is False]
+        else:
+            problems += [(get_line_of(code, body), "한 줄 if 몸통은 중괄호 없이 쓴다(CppStyle.md Braces)") for body, _, braced, _ in branches if braced]
+    return problems
+
+
+CASE_LABEL = re.compile(r"(?:case\b|default\s*:)")
+LABEL_COLON = re.compile(r"(?<!:):(?!:)")
+TRAILING_BREAK = re.compile(r"(?<![\w.])break\s*;\s*\Z")
+SWITCH_HEAD = re.compile(r"(?<![\w.])switch\s*\(")
+
+
+def find_case_bodies(code: str) -> list[list[tuple[int, int, bool, int]]]:
+    """switch 마다 본문 있는 case 의 (라벨 자리, 본문 시작, 중괄호인가, 문장 수) 목록입니다. 안쪽 블록(중첩 switch)의 라벨은 그 switch 가 센다."""
+    switches = []
+    for match in SWITCH_HEAD.finditer(code):
+        opening = BODY_OPEN.match(code, find_param_list_end(code, match.end()) + 1)
+        if opening is None:
+            continue
+        open_brace = opening.end() - 1
+        close = match_brace(code, open_brace)
+        labels: list[tuple[int, int]] = []   # (라벨 자리, 라벨 `:` 바로 뒤)
+        position = open_brace + 1
+        while position < close:
+            if code[position] == "{":
+                position = match_brace(code, position) + 1
+                continue
+            label = CASE_LABEL.match(code, position) if code[position - 1].isspace() or code[position - 1] in ";{}:" else None
+            if label is None:
+                position += 1
+                continue
+            colon = LABEL_COLON.search(code, label.end() - 1 if label.group().endswith(":") else label.end(), close)
+            if colon is None:
+                break
+            labels.append((position, colon.end()))
+            position = colon.end()
+        cases = []
+        for index, (label_start, body_start) in enumerate(labels):
+            body_end = labels[index + 1][0] if index + 1 < len(labels) else close
+            count = count_statements(code, body_start, body_end)
+            if count == 0:
+                continue
+            if count > 1 and TRAILING_BREAK.search(code, body_start, body_end):
+                count -= 1   # 끝 `break;` 는 case 를 닫는 말이라 일로 세지 않는다(`x(); break;` 는 문장 하나 꼴)
+            first = body_start
+            while code[first].isspace():
+                first += 1
+            cases.append((label_start, body_start, code[first] == "{", count))
+        switches.append(cases)
+    return switches
+
+
+def find_case_brace_problems(code: str) -> list[tuple[int, str]]:
+    """문장 둘 이상인 case 는 중괄호를 받고, 그러면 본문 있는 case 가 모두 받는다(규칙 22)."""
+    problems = []
+    for cases in find_case_bodies(code):
+        if any(braced or count > 1 for _, _, braced, count in cases):
+            problems += [(get_line_of(code, label), "case 본문이 문장 둘 이상이면 중괄호를 받고, 그러면 본문 있는 case 가 모두 받는다(CppStyle.md Layout and branches)")
+                         for label, _, braced, _ in cases if braced is False]
+    return problems
+
+
+# 정규식 하나로 한 번 훑는다(무늬마다 따로 훑으면 저장소 전체에서 1.6 배 느렸다). `std::getenv` · `std::atoi` 는 `::` 뒤 이름 갈래가 잡는다.
+BANNED_CALL = re.compile(r"\bstd::(?:(?P<function>function\b)|(?P<clock>chrono::(?:steady_clock|system_clock|high_resolution_clock)\b)|(?P<abort>abort\s*\()"
+                         r"|(?P<lock>(?:mutex|shared_mutex|recursive_mutex|timed_mutex|lock_guard|unique_lock|scoped_lock|shared_lock)\b))"
+                         r"|(?<![\w.>])(?P<getenv>(?:secure_)?getenv\s*\()|(?<![\w.>])(?P<atoi>ato(?:i|l|ll|f)\s*\()")
+BANNED_FACILITY = {
+    "function": ("std::function", "Delegate · MulticastDelegate"),
+    "clock": ("std::chrono 시계", "MonotonicClock · Stopwatch · Deadline · WallClock"),
+    "abort": ("std::abort", "reportFatalError · SW_LOW_LEVEL_FATAL"),
+    "lock": ("std:: 잠금", "sw::mutex · sw::shared_mutex · SpinLock 과 ScopedLock.h 가드"),
+    "getenv": ("getenv", "Process::tryReadEnvironment"),
+    "atoi": ("atoi 류", "StringUtil 의 수 읽기"),
+}
+
+
+def find_facility_ban_problems(code: str, relative: str) -> list[Finding]:
+    """엔진 시설이 있는 표준 · C 함수를 짚는다(규칙 23). 시설 자신의 구현 파일은 `_facilityOwner` 에 경로 → 까닭으로 둔다."""
+    list_finding: list[Finding] = []
+    for match in BANNED_CALL.finditer(code):
+        name, facility = BANNED_FACILITY[match.lastgroup]
+        list_finding.append((get_line_of(code, match.start()), f"{name} 대신 {facility} 를 쓴다(CppStyle.md Existing facilities). 그 시설의 구현이면 {HINT.format('_facilityOwner')} 적는다",
+                             "_facilityOwner", relative))
+    return list_finding
+
+
 RANGE_OPERAND = r"(?:[^&|()?:;{}<>=]|::|->|<[\w:\s,*&]*>|\((?:[^()]|\([^()]*\))*\))+?"
 RANGE_CHECK = re.compile(r"(?:(?<=[(=,?:;{!])|(?<=&&)|(?<=\|\|)|(?<=\breturn))(?P<lead>\s*)(?P<value>[A-Za-z_][\w.\[\]]*(?:->[\w.\[\]]+)*)\s*(?P<op>>=|>)\s*(?P<low>"
                          + RANGE_OPERAND + r")\s*&&\s*(?P=value)\s*(?:<=|<)(?!<)")
@@ -969,7 +1132,7 @@ def find_state_mutator_problems(code: str, relative: str, minimum: int) -> list[
 class CppStyleRule(LintRule):
     id = "cpp-style"
     group = "모양"
-    blocks = "선언 순서 · 깃발 칸 · 익명 네임스페이스 · 주인 우선 · 기반 하나 · 델리게이트 매크로 · 패스키 바탕 · 형식이 보이는 auto · `!` 부정 · 실수 시간 길이 · 반복문 중괄호 · 범위 검사 차례 · if 초기식 · PROPERTY 기본값 자리"
+    blocks = "선언 순서 · 깃발 칸 · 익명 네임스페이스 · 주인 우선 · 기반 하나 · 델리게이트 매크로 · 패스키 바탕 · 형식이 보이는 auto · `!` 부정 · 실수 시간 길이 · 반복문 중괄호 · 범위 검사 차례 · if 초기식 · PROPERTY 기본값 자리 · if/else 중괄호 · case 중괄호 · 시설 대신 쓴 표준 함수"
     why_not_type = "합법 C++ 의 배치 규칙이다"
     tables = ("",)
 
@@ -1017,10 +1180,13 @@ class CppStyleRule(LintRule):
         list_plain += find_loop_brace_problems(code)
         list_plain += find_range_check_problems(code)
         list_plain += find_if_init_problems(code)
+        list_plain += find_if_brace_problems(code, file.text)
+        list_plain += find_case_brace_problems(code)
+        list_finding += find_facility_ban_problems(code, file.path)
         return list_finding + [(line, message, "", "") for line, message in list_plain]
 
     def evaluate(self, scope: LintScope, found: Mapping[str, list[Finding]]) -> list[str]:
-        table = self.load_exceptions("_stateMutator", "_multipleBase", "_staticOwner", "_passKey")
+        table = self.load_exceptions("_stateMutator", "_multipleBase", "_staticOwner", "_passKey", "_facilityOwner")
         list_problem = [f"{path}:{line}: {message}" for path, list_finding in found.items() for line, message in
                         sorted({(line, message) for line, message, section, key in list_finding
                                 if section != PROPERTY_CTOR_PENDING and not (section and table.allows(section, key))})]
