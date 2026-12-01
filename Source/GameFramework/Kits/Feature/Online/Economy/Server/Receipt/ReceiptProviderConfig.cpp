@@ -55,9 +55,9 @@ namespace sw
                 settings._buyerRule          = config._buyerRule;
                 settings._bSandbox           = config._bSandbox;
                 settings._reportPollInterval = config._pollInterval;
-                if ( expected<void> tls = settings._baseURL.overrideFromConfig( config._baseURL ).and_then( [&]
+                expected<void> tls           = settings._baseURL.overrideFromConfig( config._baseURL ).and_then( [&]
                 { return httpClient.registerHostTLS( settings._baseURL, trustFile, ReceiptProviderConfig::kTrustOption ); } );
-                     tls.has_value() == false )
+                if ( tls.has_value() == false )
                     return unexpected( tls.error() );
                 return ValidatorResult( make_unique<SteamReceiptValidator>( std::move( settings ), &httpClient.get() ) );
             }
@@ -83,9 +83,9 @@ namespace sw
                 settings._baseURL             = SecureURL::parse( config._bSandbox == SW_TRUE ? AppleReceiptSettings::kSandboxBaseURL : AppleReceiptSettings::kProductionBaseURL ).value();
                 settings._bSandboxServer      = config._bSandbox;
                 settings._historyPollInterval = config._pollInterval;
-                if ( expected<void> tls = settings._baseURL.overrideFromConfig( config._baseURL ).and_then( [&]
+                expected<void> tls            = settings._baseURL.overrideFromConfig( config._baseURL ).and_then( [&]
                 { return httpClient.registerHostTLS( settings._baseURL, trustFile, ReceiptProviderConfig::kTrustOption ); } );
-                     tls.has_value() == false )
+                if ( tls.has_value() == false )
                     return unexpected( tls.error() );
                 return ValidatorResult( make_unique<AppleReceiptValidator>( std::move( settings ), &game::getSubsystem<INetSecurityProvider>(), &httpClient.get() ) );
             }
@@ -154,9 +154,9 @@ namespace sw
             {
                 outConfig._appID                = OnlineProviderFile::readText( entry, "appId" );
                 outConfig._keySecretEnvironment = OnlineProviderFile::readText( entry, "keySecretEnvironment" );
-                if ( expected<void> read = readSandbox( entry, kKindSteam, outConfig ).and_then( [&]
+                expected<void> read             = readSandbox( entry, kKindSteam, outConfig ).and_then( [&]
                 { return readBuyerRule( entry, ReceiptBuyerBinding::LinkedLogin, outConfig ); } );
-                     read.has_value() == false )
+                if ( read.has_value() == false )
                     return read;
                 if ( SteamReceiptValidator::isOrderID( outConfig._appID ) == false || outConfig._keySecretEnvironment.empty() )
                     return unexpected( Error{ ErrorKind::InvalidArgument, "receipt provider 'steam' needs a numeric appId and keySecretEnvironment" } );
@@ -171,9 +171,9 @@ namespace sw
                 outConfig._bundleID                    = OnlineProviderFile::readText( entry, "bundleId" );
                 outConfig._signingKeySecretEnvironment = OnlineProviderFile::readText( entry, "signingKeySecretEnvironment" );
                 outConfig._rootCertificateFile         = OnlineProviderFile::readText( entry, "rootCertificateFile" );
-                if ( expected<void> read = readSandbox( entry, kKindApple, outConfig ).and_then( [&]
+                expected<void> read                    = readSandbox( entry, kKindApple, outConfig ).and_then( [&]
                 { return readBuyerRule( entry, ReceiptBuyerBinding::AccountToken, outConfig ); } );
-                     read.has_value() == false )
+                if ( read.has_value() == false )
                     return read;
                 const bool bIdentityGiven = outConfig._issuerID.empty() == false && outConfig._keyID.empty() == false && outConfig._bundleID.empty() == false;
                 const bool bFilesGiven    = outConfig._signingKeySecretEnvironment.empty() == false && outConfig._rootCertificateFile.empty() == false;
@@ -188,7 +188,8 @@ namespace sw
                 outConfig._packageName               = OnlineProviderFile::readText( entry, "packageName" );
                 outConfig._serviceAccountEnvironment = OnlineProviderFile::readText( entry, "serviceAccountEnvironment" );
                 outConfig._tokenURL                  = OnlineProviderFile::readText( entry, "tokenUrl" );
-                if ( expected<void> result = readBuyerRule( entry, ReceiptBuyerBinding::AccountToken, outConfig ); result.has_value() == false )
+                expected<void> result                = readBuyerRule( entry, ReceiptBuyerBinding::AccountToken, outConfig );
+                if ( result.has_value() == false )
                     return result;
                 if ( outConfig._packageName.empty() || outConfig._serviceAccountEnvironment.empty() )
                     return unexpected( Error{ ErrorKind::InvalidArgument, "receipt provider 'google' needs packageName and serviceAccountEnvironment" } );

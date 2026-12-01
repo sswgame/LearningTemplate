@@ -421,7 +421,8 @@ namespace sw
         }
         for ( const hashed_string& areaID : listVisited )
         {
-            if ( const optional<int32> areaIndex = _catalog.findIndex( areaID ); areaIndex.has_value() )
+            const optional<int32> areaIndex = _catalog.findIndex( areaID );
+            if ( areaIndex.has_value() )
                 markVisited( *areaIndex );
         }
     }

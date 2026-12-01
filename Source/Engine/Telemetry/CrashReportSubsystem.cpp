@@ -307,8 +307,9 @@ namespace sw
         const JSONValue root = manifest.makeObject();
         root.set( "schema" ).setInt( 1 );
         root.set( "session" ).setString( sessionID );
-        uint64 crashTime = 0; // 초(파일 시계)
-        if ( FileStat contextStat{}; FileUtil::getFileStat( contextPath, contextStat, FileStatTarget::FileOrDirectory ) )
+        uint64   crashTime = 0; // 초(파일 시계)
+        FileStat contextStat{};
+        if ( FileUtil::getFileStat( contextPath, contextStat, FileStatTarget::FileOrDirectory ) )
             crashTime = contextStat._writeTime / static_cast<uint64>( FileUtil::kFileTimeTicksPerSecond );
         else
             SW_LOG_WARNING_ID( "CrashReport.CrashReportCannotRead", "Crash report: cannot read the time of %# - the bundle carries crashTime 0", contextPath.str() );
@@ -361,8 +362,9 @@ namespace sw
             const JSONValue entry = files.pushBack();
             entry.setObject();
             entry.set( "name" ).setString( kind._pReportFileName );
-            uint64 byteCount = 0;
-            if ( FileStat targetStat{}; FileUtil::getFileStat( target, targetStat ) )
+            uint64   byteCount = 0;
+            FileStat targetStat{};
+            if ( FileUtil::getFileStat( target, targetStat ) )
                 byteCount = targetStat._sizeBytes;
             else
                 SW_LOG_WARNING_ID( "CrashReport.CrashReportCannotRead2", "Crash report: cannot read the size of %#", target.str() );

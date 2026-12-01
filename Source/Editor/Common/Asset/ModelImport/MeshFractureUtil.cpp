@@ -1523,7 +1523,8 @@ namespace sw::editor
         asset._seed  = fractureSettings._seed;
         MeshFractureInternal::collectBounds( listWelded, asset._boundsMin, asset._boundsMax );
         cut.fillPieces( pieces, listLeafOrder, fractureSettings, bProxy, asset );
-        if ( const expected<void> valid = ValidationContext::validateToExpected( asset, {} ); valid.has_value() == false )
+        const expected<void> valid = ValidationContext::validateToExpected( asset, {} );
+        if ( valid.has_value() == false )
         {
             return unexpected( Error{ ErrorKind::InvalidArgument, "fracture produced an invalid asset", valid.error().message() } );
         }

@@ -53,9 +53,11 @@ namespace sw
         template <typename T>
         static T* findTargetOrLowestIDComponent( const SceneIterationKey& key, const GameObjectManager& manager )
         {
-            if ( const GameObject* pTarget = findTargetObject( manager ); pTarget != nullptr )
+            const GameObject* pTarget = findTargetObject( manager );
+            if ( pTarget != nullptr )
             {
-                if ( T* pComponent = pTarget->getComponent<T>(); pComponent != nullptr )
+                T* pComponent = pTarget->getComponent<T>();
+                if ( pComponent != nullptr )
                     return pComponent;
             }
             T*     pLowest  = nullptr;

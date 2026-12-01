@@ -75,14 +75,16 @@ namespace sw
             [[nodiscard]] expected<void> initialize( OnlineServerKitContext& context, const OnlineServerKitEntry& entry, const Dependencies& ) override
             {
                 SocialKitConfig kitConfig;
-                if ( expected<void> result = entry.readSettings( kitConfig ); result.has_value() == false )
+                expected<void>  result = entry.readSettings( kitConfig );
+                if ( result.has_value() == false )
                     return result;
                 // 관계 줄 전부가 목록 응답 하나에 담겨야 한다 — 넘는 설정으로 서면 목록이 잘려 클라이언트가 관계를 잃는다.
                 if ( kitConfig._links.isWithinWireLimits() == false )
                     return unexpected( Error{ ErrorKind::InvalidArgument, "the social kit setting _links adds up to more than one link page can carry (SocialLimit::kMaxLinkPage)" } );
-                _linkPolicy  = kitConfig._links;
-                _guildPolicy = kitConfig._guild;
-                if ( expected<void> table = _guildLogic.setLevelTable( kitConfig._listGuildLevelExperience ); table.has_value() == false )
+                _linkPolicy          = kitConfig._links;
+                _guildPolicy         = kitConfig._guild;
+                expected<void> table = _guildLogic.setLevelTable( kitConfig._listGuildLevelExperience );
+                if ( table.has_value() == false )
                 {
                     Error error{ table.error().kind(), table.error().message().data(), "_listGuildLevelExperience: " };
                     error.appendDetail( table.error().detail() );

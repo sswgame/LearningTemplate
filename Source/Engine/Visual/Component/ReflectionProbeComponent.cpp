@@ -115,13 +115,15 @@ namespace sw
         _probeData.clear();
         if ( _probeDataPath.empty() )
             return;
-        if ( const expected<void> loaded = _probeData.loadFromAsset( _probeDataPath.id() ); loaded.has_value() == false )
+        const expected<void> loaded = _probeData.loadFromAsset( _probeDataPath.id() );
+        if ( loaded.has_value() == false )
         {
             SW_LOG_ERROR_ID( "ReflectionProbe.ReflectionProbeDataCould", "Reflection probe data '%#' could not be loaded (%#) - the probe gives no reflection until it is baked again", _probeDataPath.c_str(),
                              loaded.error().message() );
             return;
         }
-        if ( const expected<void> valid = ValidationContext::validateToExpected( _probeData, {} ); valid.has_value() == false )
+        const expected<void> valid = ValidationContext::validateToExpected( _probeData, {} );
+        if ( valid.has_value() == false )
         {
             SW_LOG_ERROR_ID( "ReflectionProbe.ReflectionProbeDataBroken", "Reflection probe data '%#' is broken (%#) - bake the probe again", _probeDataPath.c_str(), valid.error().message() );
             _probeData.clear();

@@ -217,7 +217,8 @@ namespace sw
             {
                 for ( const MeshMergePart& part : listPart )
                 {
-                    if ( expected<void> checked = validateMergePart( part ); checked.has_value() == false )
+                    expected<void> checked = validateMergePart( part );
+                    if ( checked.has_value() == false )
                         return checked;
                 }
                 const Mesh& first    = *listPart[0]._pMesh;
@@ -541,7 +542,8 @@ namespace sw
             return unexpected( Error{ ErrorKind::InvalidArgument, "nothing to merge" } );
 
         // 부품을 검사하고 스킨 유무 · 본 배치 · 역 바인드가 같은지 본다 — 섞이면 한 메시로 스키닝할 수 없다.
-        if ( const expected<void> valid = Internal::validateMergeParts( listPart ); valid.has_value() == false )
+        const expected<void> valid = Internal::validateMergeParts( listPart );
+        if ( valid.has_value() == false )
             return unexpected( valid.error() );
         const Mesh& first    = *listPart[0]._pMesh;
         const bool  bSkinned = first.hasSkin();
@@ -549,7 +551,8 @@ namespace sw
         // 그룹(구간)은 처음 나온 순서이고, 같은 그룹의 조각은 입력 순서로 이어 붙는다.
         vector<Internal::MergePiece> listPiece;
         vector<Internal::MergePiece> listGroup;
-        if ( const expected<void> collected = Internal::collectMergePieces( listPart, pHooks, listPiece, listGroup ); collected.has_value() == false )
+        const expected<void>         collected = Internal::collectMergePieces( listPart, pHooks, listPiece, listGroup );
+        if ( collected.has_value() == false )
             return unexpected( collected.error() );
 
         vector<MeshVertex>      listVertex;

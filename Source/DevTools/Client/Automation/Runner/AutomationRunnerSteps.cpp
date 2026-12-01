@@ -187,7 +187,8 @@ namespace sw
                 if ( ( step.findAttribute( "increaseBy" ) != nullptr ) != ( step.findAttribute( "increaseFrom" ) != nullptr ) )
                     return unexpected( Error{ ErrorKind::InvalidArgument, "increaseBy=\"N\" and increaseFrom=\"<stored name>\" go together" } );
                 // 에셋 경로 글을 `is` 에 적으면 에셋을 옮길 때 낡는다. 읽는 경계에서 막고 `isAsset` 으로 적게 한다.
-                if ( const string* pIs = step.findAttribute( "is" ); pIs != nullptr && isAssetPathText( *pIs ) )
+                const string* pIs = step.findAttribute( "is" );
+                if ( pIs != nullptr && isAssetPathText( *pIs ) )
                     return unexpected( Error{ ErrorKind::InvalidArgument, "is=\"…\" holds an asset path - write it as isAsset=\"guid:…\" so asset moves follow it", *pIs } );
                 const bool bIsRule   = step.findAttribute( "is" ) != nullptr || step.findAttribute( "isAsset" ) != nullptr || step.findAttribute( "isOneOf" ) != nullptr;
                 const bool bTextRule = bIsRule || step.findAttribute( "sameAs" ) != nullptr || step.findAttribute( "differsFrom" ) != nullptr;

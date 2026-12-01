@@ -157,19 +157,22 @@ namespace sw
     void AccountService::handleCall( OnlineServerCall<AccountMethod::Logout> call, const OnlineCallContext& context, const OnlineNoBody& request )
     {
         (void)request;
-        if ( const LoginSessionToken* pToken = beginSessionCall( call, context ); pToken != nullptr )
+        const LoginSessionToken* pToken = beginSessionCall( call, context );
+        if ( pToken != nullptr )
             _pLoginLogic->logout( *pToken, context._now, call._callID );
     }
 
     void AccountService::handleCall( OnlineServerCall<AccountMethod::LinkCredential> call, const OnlineCallContext& context, const AccountCredentialRequest& request )
     {
-        if ( const LoginSessionToken* pToken = beginSessionCall( call, context ); pToken != nullptr )
+        const LoginSessionToken* pToken = beginSessionCall( call, context );
+        if ( pToken != nullptr )
             _pLoginLogic->linkCredential( *pToken, LoginCredential{ request._loginName, request._password }, context._remoteKey, context._now, call._callID );
     }
 
     void AccountService::handleCall( OnlineServerCall<AccountMethod::LinkPlatform> call, const OnlineCallContext& context, const AccountPlatformRequest& request )
     {
-        if ( const LoginSessionToken* pToken = beginSessionCall( call, context ); pToken != nullptr )
+        const LoginSessionToken* pToken = beginSessionCall( call, context );
+        if ( pToken != nullptr )
             _pLoginLogic->linkPlatform( *pToken, request._provider, request._ticketBytes, context._now, call._callID );
     }
 
@@ -180,34 +183,39 @@ namespace sw
             (void)fail( call, OnlineError::kInvalidRequest ); // 서버 id 가 없으면 발급할 곳이 없다
             return;
         }
-        if ( const LoginSessionToken* pToken = beginSessionCall( call, context ); pToken != nullptr )
+        const LoginSessionToken* pToken = beginSessionCall( call, context );
+        if ( pToken != nullptr )
             _pLoginLogic->issueGameTicket( *pToken, hashed_string( request._serverID ), context._now, call._callID );
     }
 
     void AccountService::handleCall( OnlineServerCall<AccountMethod::UnlinkPlatform> call, const OnlineCallContext& context, const AccountProviderRequest& request )
     {
-        if ( const LoginSessionToken* pToken = beginSessionCall( call, context ); pToken != nullptr )
+        const LoginSessionToken* pToken = beginSessionCall( call, context );
+        if ( pToken != nullptr )
             _pLoginLogic->unlinkPlatform( *pToken, request._provider, context._now, call._callID );
     }
 
     void AccountService::handleCall( OnlineServerCall<AccountMethod::ListLinks> call, const OnlineCallContext& context, const OnlineNoBody& request )
     {
         (void)request;
-        if ( const LoginSessionToken* pToken = beginSessionCall( call, context ); pToken != nullptr )
+        const LoginSessionToken* pToken = beginSessionCall( call, context );
+        if ( pToken != nullptr )
             _pLoginLogic->listLinks( *pToken, context._now, call._callID );
     }
 
     void AccountService::handleCall( OnlineServerCall<AccountMethod::RequestDeletion> call, const OnlineCallContext& context, const OnlineNoBody& request )
     {
         (void)request;
-        if ( const LoginSessionToken* pToken = beginSessionCall( call, context ); pToken != nullptr )
+        const LoginSessionToken* pToken = beginSessionCall( call, context );
+        if ( pToken != nullptr )
             _pLoginLogic->requestDeletion( *pToken, context._now, call._callID );
     }
 
     void AccountService::handleCall( OnlineServerCall<AccountMethod::CancelDeletion> call, const OnlineCallContext& context, const OnlineNoBody& request )
     {
         (void)request;
-        if ( const LoginSessionToken* pToken = beginSessionCall( call, context ); pToken != nullptr )
+        const LoginSessionToken* pToken = beginSessionCall( call, context );
+        if ( pToken != nullptr )
             _pLoginLogic->cancelDeletion( *pToken, context._now, call._callID );
     }
 

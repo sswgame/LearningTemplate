@@ -15,7 +15,8 @@ namespace sw
         expected<shared_ptr<const void>> parseDocument( string_view text, string_view path, const AssetComposeContext& context )
         {
             shared_ptr<UIDocumentAsset> document = make_shared<UIDocumentAsset>();
-            if ( expected<void> parsed = UIDocumentAsset::parse( text, path, context, *document ); parsed.has_value() == false )
+            expected<void>              parsed   = UIDocumentAsset::parse( text, path, context, *document );
+            if ( parsed.has_value() == false )
                 return unexpected( parsed.error() );
             return shared_ptr<const void>( std::move( document ) );
         }

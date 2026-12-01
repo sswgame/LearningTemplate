@@ -235,7 +235,8 @@ namespace sw
              */
             [[nodiscard]] static expected<void> appendBytes( const AbsolutePath& fileName, const void* pData, const size_t size, const FileSyncMode durability )
             {
-                if ( const expected<void> allowed = FileWritePolicy::requireWriteAllowed( fileName ); allowed.has_value() == false )
+                const expected<void> allowed = FileWritePolicy::requireWriteAllowed( fileName );
+                if ( allowed.has_value() == false )
                     return allowed;
                 requireDiskIOAllowed( fileName.str() );
                 if ( FileUtil::ensureParentDirectoryExists( fileName ).has_value() == false )
@@ -635,7 +636,8 @@ namespace sw
     {
         for ( const AbsolutePath& path : listPath )
         {
-            if ( const expected<void> allowed = FileUtilInternal::requireChangeAllowed( path ); allowed.has_value() == false )
+            const expected<void> allowed = FileUtilInternal::requireChangeAllowed( path );
+            if ( allowed.has_value() == false )
                 return allowed;
         }
         const bool bMoved = PlatformFileUtil::moveToRecycleBin( listPath );
@@ -842,7 +844,8 @@ namespace sw
 
         const AbsolutePath directory = directoryPath.join( {} );
         // 새 폴더도 새 자리라 이름 규칙(콘텐츠 트리는 소문자)을 지난다. 자동화 쓰기 게이트는 보지 않는다. 이미 있는 폴더에 흔히 부르는 입구다(`FileWritePolicy::bindWriteFilter`).
-        if ( const expected<void> allowed = FileWritePolicy::requireCreateAllowed( directory ); allowed.has_value() == false )
+        const expected<void> allowed = FileWritePolicy::requireCreateAllowed( directory );
+        if ( allowed.has_value() == false )
             return allowed;
         if ( FileUtilInternal::createDirectoryTree( directory ) )
             FileUtilInternal::bumpCreationEpoch(); // 폴더를 만들었다(없는 폴더를 기억한 캐시가 버린다)
@@ -982,7 +985,8 @@ namespace sw
 
     expected<void> FileUtil::copyFile( const DiskPath& source, const AbsolutePath& destination )
     {
-        if ( const expected<void> allowed = FileWritePolicy::requireWriteAllowed( destination ); allowed.has_value() == false )
+        const expected<void> allowed = FileWritePolicy::requireWriteAllowed( destination );
+        if ( allowed.has_value() == false )
             return allowed;
         if ( PlatformFileSystem::copyFileOverwrite( source.str(), destination.str() ) == false )
         {
@@ -1041,7 +1045,8 @@ namespace sw
     {
         if ( path.empty() )
             return {};
-        if ( const expected<void> allowed = FileUtilInternal::requireChangeAllowed( path ); allowed.has_value() == false )
+        const expected<void> allowed = FileUtilInternal::requireChangeAllowed( path );
+        if ( allowed.has_value() == false )
             return allowed;
         // 지우기의 성공은 OS 답으로 판정한다. 지운 뒤 경로를 다시 보면 그 사이에 같은 이름을 새로 만든 다른 스레드 · 프로세스의 파일(`reserveUniquePath` 가 바로 다시 준 이름)을 내 실패로 읽는다.
         if ( PlatformFileSystem::removeEntry( path.str() ) )
@@ -1076,10 +1081,12 @@ namespace sw
     {
         if ( from.empty() || to.empty() || exists( to ) )
             return FileUtilInternal::failIO( "renamePath", from.str() );
-        if ( const expected<void> allowed = FileWritePolicy::requireWriteAllowed( from ); allowed.has_value() == false )
+        const expected<void> allowed = FileWritePolicy::requireWriteAllowed( from );
+        if ( allowed.has_value() == false )
             return allowed;
-        if ( const expected<void> allowed = FileWritePolicy::requireWriteAllowed( to ); allowed.has_value() == false )
-            return allowed;
+        const expected<void> requireWriteAllowedResult = FileWritePolicy::requireWriteAllowed( to );
+        if ( requireWriteAllowedResult.has_value() == false )
+            return requireWriteAllowedResult;
         if ( PlatformFileUtil::replaceFile( from, to ) == false ) // 폴더는 대상이 없을 때 옮겨진다(MoveFileExW · rename)
             return FileUtilInternal::failIO( "renamePath", from.str() );
         FileUtilInternal::bumpRemovalEpoch(); // 옛 경로는 낡았다
@@ -1092,7 +1099,8 @@ namespace sw
     {
         if ( path.empty() )
             return {};
-        if ( const expected<void> allowed = FileUtilInternal::requireChangeAllowed( path ); allowed.has_value() == false )
+        const expected<void> allowed = FileUtilInternal::requireChangeAllowed( path );
+        if ( allowed.has_value() == false )
             return allowed;
 
         // 링크(정션 포함)는 링크만 지운다. 끊어진 링크는 질의가 없는 것으로 답하므로 그때도 항목 하나 지우기를 해 본다(없으면 조용히 실패한다).

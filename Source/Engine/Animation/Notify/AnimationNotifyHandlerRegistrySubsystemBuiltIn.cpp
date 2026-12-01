@@ -310,7 +310,8 @@ namespace sw
                     request._frequency       = context._entry.getFloatParam( s_frequency );
                     request._falloffRadius   = context._entry.getFloatParam( s_radius );
                     // 같은 씬의 카메라만 받는다. 매니저가 없는 오브젝트(씬 밖)는 들을 카메라도 없다.
-                    if ( GameObjectManager* pManager = context._owner.getMutableManager(); pManager != nullptr )
+                    GameObjectManager* pManager = context._owner.getMutableManager();
+                    if ( pManager != nullptr )
                         pManager->getCameraRegistry().getShakeChannel().broadcast( request );
                     record( context, hashed_string{}, request._origin, 0, AnimationNotifyPhase::Instant );
                 }

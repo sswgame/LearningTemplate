@@ -110,7 +110,8 @@ namespace sw::editor
             return;
         _packRoot = packRoot;
         _packDataMessage.clear();
-        if ( const expected<void> path = GamePackDataUtil::tryMakeKindPath( packRoot, CharacterEditorPackData::kDataKind, _packDataPath ); path.has_value() == false )
+        const expected<void> path = GamePackDataUtil::tryMakeKindPath( packRoot, CharacterEditorPackData::kDataKind, _packDataPath );
+        if ( path.has_value() == false )
         {
             _packDataState = PackDataState::Invalid;
             StringBuilder<constant::buffer::kMax512> message;
@@ -569,7 +570,8 @@ namespace sw::editor
 
     void CharacterEditorViewModel::applyPreset( string_view name )
     {
-        if ( const expected<void> loaded = _appearance.loadFromPreset( _presetStore, name, _database ); loaded.has_value() == false )
+        const expected<void> loaded = _appearance.loadFromPreset( _presetStore, name, _database );
+        if ( loaded.has_value() == false )
         {
             StringBuilder<constant::buffer::kMax512> status;
             status.appendFormat( "Preset '%#' could not be opened - %#", name, loaded.error().message() );

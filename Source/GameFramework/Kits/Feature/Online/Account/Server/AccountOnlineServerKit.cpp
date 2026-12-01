@@ -54,7 +54,8 @@ namespace sw
             [[nodiscard]] expected<void> initialize( OnlineServerKitContext& context, const OnlineServerKitEntry& entry, const Dependencies& ) override
             {
                 AccountKitConfig kitConfig;
-                if ( expected<void> settings = entry.readSettings( kitConfig ); settings.has_value() == false )
+                expected<void>   settings = entry.readSettings( kitConfig );
+                if ( settings.has_value() == false )
                     return settings;
                 const expected<optional<AbsolutePath>> providersFile = entry.resolveFile( kitConfig._platformProvidersFile, "_platformProvidersFile" );
                 if ( providersFile.has_value() == false )
@@ -84,10 +85,11 @@ namespace sw
                         _listSeedAccount.push_back( LoginCredential{ seed._loginName, seed._password } );
                     }
                 }
-                const string& ticketKeyEnvironment     = kitConfig._ticketKeySecretEnvironment;
-                const string& linkSecretKeyEnvironment = kitConfig._linkSecretKeySecretEnvironment;
-                uint8         arrTicketKey[LoginTicketAuthority::kMasterKeySize];
-                if ( expected<void> result = LoginTicketAuthority::readMasterKey( ticketKeyEnvironment, arrTicketKey ); result.has_value() == false )
+                const string&  ticketKeyEnvironment     = kitConfig._ticketKeySecretEnvironment;
+                const string&  linkSecretKeyEnvironment = kitConfig._linkSecretKeySecretEnvironment;
+                uint8          arrTicketKey[LoginTicketAuthority::kMasterKeySize];
+                expected<void> result = LoginTicketAuthority::readMasterKey( ticketKeyEnvironment, arrTicketKey );
+                if ( result.has_value() == false )
                     return result;
                 // 비밀번호 해시는 작업 풀 위의 줄에서 돈다 — 이 프로세스(전용 서버 · 프로세스 안 서버 · 부하 봇은 엔진을 세운다)에 작업 풀이 없으면 기동 오류다(감사 O-3).
                 TaskSubsystem* const pTaskManager = game::findSubsystem<TaskSubsystem>();
@@ -175,7 +177,8 @@ namespace sw
             [[nodiscard]] expected<void> createPlatformProviders( const optional<AbsolutePath>& providersFile, const optional<AbsolutePath>& trustFile, const string& linkSecretKeyEnvironment,
                                                                   const IClock& clock )
             {
-                if ( expected<void> result = _platformProviders.initialize( providersFile, trustFile, clock ); result.has_value() == false )
+                expected<void> result = _platformProviders.initialize( providersFile, trustFile, clock );
+                if ( result.has_value() == false )
                     return result;
                 bool bNeedsSecretVault = false;
                 for ( int32 index = 0; index < _platformProviders.getProviderCount(); ++index )
@@ -189,9 +192,10 @@ namespace sw
                 // 탈퇴 때 토큰을 철회하는 제공자가 있다 — 연동 비밀을 암호화할 키가 반드시 있어야 한다(개발용 키로 대신하지 않는다).
                 if ( linkSecretKeyEnvironment.empty() )
                     return unexpected( Error{ ErrorKind::InvalidArgument, "a login provider revokes link secrets on account deletion - set _linkSecretKeySecretEnvironment" } );
-                uint8 arrVaultKey[LoginSecretVault::kKeySize];
-                if ( expected<void> result = LoginTicketAuthority::readMasterKey( linkSecretKeyEnvironment, arrVaultKey ); result.has_value() == false )
-                    return result;
+                uint8          arrVaultKey[LoginSecretVault::kKeySize];
+                expected<void> readMasterKeyResult = LoginTicketAuthority::readMasterKey( linkSecretKeyEnvironment, arrVaultKey );
+                if ( readMasterKeyResult.has_value() == false )
+                    return readMasterKeyResult;
                 _secretVault.initialize( &game::getSubsystem<INetSecurityProvider>(), arrVaultKey );
                 Memory::wipe( arrVaultKey, sizeof( arrVaultKey ) );
                 _loginLogic.setSecretVault( &_secretVault );

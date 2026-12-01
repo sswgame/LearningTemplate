@@ -136,7 +136,8 @@ namespace sw
                 const expected<void> result = _kit->initializeKit( _context, _entry );
                 if ( result.has_value() )
                 {
-                    if ( const IAfterDeleteAccount* pHook = _kit->getAfterDeleteAccount(); pHook != nullptr )
+                    const IAfterDeleteAccount* pHook = _kit->getAfterDeleteAccount();
+                    if ( pHook != nullptr )
                         _context._listAfterDeleteAccount.push_back( pHook );
                     return SubsystemInitResult::Succeeded;
                 }
@@ -375,7 +376,8 @@ namespace sw
 
         SubsystemCollection& collection = parts._kitScope;
         const Subsystem&     baseNode   = collection.add( make_unique<BaseNode>( *this, settings, now ) );
-        if ( expected<void> kits = addKits( settings._bReverseIndependentKitOrder == SW_TRUE ); kits.has_value() == false )
+        expected<void>       kits       = addKits( settings._bReverseIndependentKitOrder == SW_TRUE );
+        if ( kits.has_value() == false )
             return kits;
         if ( collection.initializeAll( SubsystemHostMask::All ) == false )
         {
@@ -406,14 +408,17 @@ namespace sw
             if ( parts._ttlMonitor.initialize( *parts._store, parts._scheduler, std::move( listRule ), parts._config._ttlSweepMinuteOfDay ) == false )
                 return unexpected( Error{ ErrorKind::ExternalFailure, "the TTL sweep job could not be scheduled" } );
         }
-        if ( expected<void> host = startHost( settings ); host.has_value() == false )
+        expected<void> host = startHost( settings );
+        if ( host.has_value() == false )
             return host;
         for ( OnlineServerKitSubsystem* pKit : parts._listKit )
         {
-            if ( expected<void> started = pKit->start(); started.has_value() == false )
+            expected<void> started = pKit->start();
+            if ( started.has_value() == false )
                 return started;
         }
-        if ( expected<void> registered = registerServer( now ); registered.has_value() == false )
+        expected<void> registered = registerServer( now );
+        if ( registered.has_value() == false )
             return registered;
 
         if ( parts._pHealthRegistry != nullptr && parts._healthCheckIndex.has_value() )
@@ -687,7 +692,8 @@ namespace sw
         const bool bAdminTransportMissing = settings._bAdminListener == SW_TRUE && hostSettings._pAdminTransport == nullptr;
         if ( pTransport == nullptr || bAdminTransportMissing )
             return unexpected( Error{ ErrorKind::Unsupported, "online services need a stream transport and this platform has none" } );
-        if ( expected<void> host = parts._host.initialize( pTransport, hostSettings ); host.has_value() == false )
+        expected<void> host = parts._host.initialize( pTransport, hostSettings );
+        if ( host.has_value() == false )
             return host;
         parts._context._pRouter                  = parts._host.getCacheRouter();
         [[maybe_unused]] const bool bRouterBound = parts._bus->bindRouter( parts._context._pRouter );

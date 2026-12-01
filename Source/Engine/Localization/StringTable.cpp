@@ -53,8 +53,9 @@ namespace sw
 
     expected<uint64> LocalizationKeyIndex::add( string_view key )
     {
-        const uint64 keyHash = _pKeyHash( key );
-        if ( expected<void> assigned = _index.assign( key, keyHash ); assigned.has_value() == false )
+        const uint64   keyHash  = _pKeyHash( key );
+        expected<void> assigned = _index.assign( key, keyHash );
+        if ( assigned.has_value() == false )
             return unexpected( assigned.error() );
         return keyHash;
     }

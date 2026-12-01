@@ -224,7 +224,8 @@ namespace sw
                         _setReferencedExcluded.insert( path );
                         return;
                     }
-                    if ( const vector<string>* const pListUnder = _graph.findPackableUnder( path ); pListUnder != nullptr )
+                    const vector<string>* const pListUnder = _graph.findPackableUnder( path );
+                    if ( pListUnder != nullptr )
                     {
                         // 폴더를 가리키는 참조는 런타임이 그 폴더를 훑는다는 뜻이다(외형 데이터 폴더 · 시나리오 사본 원본) — 그 아래 전부가 쓰인다.
                         for ( const string& assetID : *pListUnder )
@@ -552,12 +553,14 @@ namespace sw
         using Internal = PackReachabilityInternal;
         for ( XMLAttribute attribute = node.getFirstAttribute(); attribute.isValid(); attribute = attribute.getNext() )
         {
-            if ( const string* pKind = findIDFieldKind( attribute.getName(), assetID ); pKind != nullptr )
+            const string* pKind = findIDFieldKind( attribute.getName(), assetID );
+            if ( pKind != nullptr )
                 Internal::appendNamedTokens( *pKind, attribute.getValue(), inoutText );
         }
         for ( XMLNode child = node.findChild(); child.isValid(); child = child.findNextSibling() )
         {
-            if ( const string* pKind = findIDFieldKind( child.getName(), assetID ); pKind != nullptr )
+            const string* pKind = findIDFieldKind( child.getName(), assetID );
+            if ( pKind != nullptr )
             {
                 Internal::appendNamedTokens( *pKind, child.getText(), inoutText );
                 for ( XMLNode item = child.findChild( Internal::kItemElement ); item.isValid(); item = item.findNextSibling( Internal::kItemElement ) )
@@ -618,7 +621,8 @@ namespace sw
             outFile._bFailed = SW_TRUE;
             return;
         }
-        if ( const PackEntryCatalog* pRule = findCatalogRule( assetID ); pRule != nullptr )
+        const PackEntryCatalog* pRule = findCatalogRule( assetID );
+        if ( pRule != nullptr )
         {
             loadCatalog( *pRule, assetID, text, outFile );
             return;

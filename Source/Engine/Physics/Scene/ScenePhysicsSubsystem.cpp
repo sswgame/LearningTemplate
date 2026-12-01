@@ -843,7 +843,8 @@ namespace sw
         }
 
         // 파편 예산은 씬 전체에서 한 번 고른다 — 프레임 끝 훅에서 주인마다 자기 몫만 지운다(먼저 틱한 오브젝트가 값을 치르지 않는다, 감사 S-11).
-        if ( const PhysicsSettings* pSettings = findSettings(); pSettings != nullptr )
+        const PhysicsSettings* pSettings = findSettings();
+        if ( pSettings != nullptr )
             _debrisBudget.planRemovals( pSettings->_maxDebrisBodyCount );
         (void)_manager.tickFixedStepGroup( FixedStepGroup::FrameEnd, FixedStepContext{ *this, deltaTime, fixedStep, 0, stepCount, _stepTimer.getAlpha() }, freeze );
         applyPoseWrites( freeze );

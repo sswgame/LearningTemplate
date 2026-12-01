@@ -33,7 +33,8 @@ namespace sw
             SW_LOG_ERROR_ID( "LocalStoreSubsystem.GameLocalStoreNeedsINetSecurityProviderGame", "LocalStoreSubsystem needs the INetSecurityProvider game service (device key and sealed slots) - saves are unavailable and the game does not start" );
             return SubsystemInitResult::Failed;
         }
-        if ( const expected<void> opened = _channel.open( GameSelection::getName(), *LocalStoreLocation::tryUnderUserData( kSaveDirectory ), pSecurityProvider ); opened.has_value() == false ) // 자리는 상수라 늘 풀린다
+        const expected<void> opened = _channel.open( GameSelection::getName(), *LocalStoreLocation::tryUnderUserData( kSaveDirectory ), pSecurityProvider );
+        if ( opened.has_value() == false ) // 자리는 상수라 늘 풀린다
         {
             SW_LOG_ERROR_ID( "LocalStoreSubsystem.GameLocalStoreCouldNotOpen", "LocalStoreSubsystem could not open the local store: %# (%#) - the game does not start", opened.error().message(), opened.error().detail() );
             return SubsystemInitResult::Failed;

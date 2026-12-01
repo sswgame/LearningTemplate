@@ -189,7 +189,8 @@ namespace sw
 
     void ReflectionProbeAsset::validate( ValidationContext& context ) const
     {
-        if ( expected<void> size = ReflectionProbeAssetInternal::validateSizeInRange( _resolution, _levelCount ); size.has_value() == false )
+        expected<void> size = ReflectionProbeAssetInternal::validateSizeInRange( _resolution, _levelCount );
+        if ( size.has_value() == false )
         {
             context.addError( "ReflectionProbeAsset.Invalid", "%#", size.error().message() );
             return;
@@ -213,7 +214,8 @@ namespace sw
     expected<void> ReflectionProbeAsset::allocate( const float3& capturePosition, uint32 resolution, uint32 levelCount )
     {
         clear();
-        if ( expected<void> size = ReflectionProbeAssetInternal::validateSizeInRange( resolution, levelCount ); size.has_value() == false )
+        expected<void> size = ReflectionProbeAssetInternal::validateSizeInRange( resolution, levelCount );
+        if ( size.has_value() == false )
             return size;
         _capturePosition = capturePosition;
         _resolution      = resolution;
@@ -234,7 +236,8 @@ namespace sw
             return unexpected( Error{ ErrorKind::InvalidArgument, "reflection probe filter needs at least one sample" } );
         if ( source._listMip.empty() )
             return unexpected( Error{ ErrorKind::InvalidArgument, "reflection probe filter source is empty" } );
-        if ( expected<void> valid = ValidationContext::validateToExpected( *this, {} ); valid.has_value() == false )
+        expected<void> valid = ValidationContext::validateToExpected( *this, {} );
+        if ( valid.has_value() == false )
             return valid;
         // 단계 0 — 원본이 이 데이터보다 크면 한 변이 맞는 밉을 읽는다(텍셀 하나가 원본 텍셀 여럿의 평균이 된다).
         const float32 baseLOD = MathUtil::max( MathUtil::log2( static_cast<float32>( source.getResolution() ) / static_cast<float32>( _resolution ) ), 0.0f );
@@ -257,13 +260,16 @@ namespace sw
 
     expected<void> ReflectionProbeAsset::filterRoughnessLevels( uint32 sampleCount, uint32 mipCount )
     {
-        if ( expected<void> valid = ValidationContext::validateToExpected( *this, {} ); valid.has_value() == false )
+        expected<void> valid = ValidationContext::validateToExpected( *this, {} );
+        if ( valid.has_value() == false )
             return valid;
         OctahedralRadianceMap source;
         const size_t          baseTexelCount = static_cast<size_t>( _resolution ) * _resolution;
-        if ( expected<void> assigned = source.assignBase( _resolution, vector<float3>( _listTexel.begin(), _listTexel.begin() + baseTexelCount ) ); assigned.has_value() == false )
+        expected<void>        assigned       = source.assignBase( _resolution, vector<float3>( _listTexel.begin(), _listTexel.begin() + baseTexelCount ) );
+        if ( assigned.has_value() == false )
             return assigned;
-        if ( expected<void> built = source.buildMips( mipCount ); built.has_value() == false )
+        expected<void> built = source.buildMips( mipCount );
+        if ( built.has_value() == false )
             return built;
         return filterRoughnessLevels( source, sampleCount );
     }
@@ -301,8 +307,9 @@ namespace sw
         using Internal = ReflectionProbeAssetInternal;
         if ( pData == nullptr || size < Internal::kHeaderBytes )
             return unexpected( Error{ ErrorKind::InvalidArgument, "reflection probe file is shorter than its header" } );
-        ByteReader reader{ pData, size };
-        if ( expected<void> head = Internal::kProbeFormat.check( reader ); head.has_value() == false )
+        ByteReader     reader{ pData, size };
+        expected<void> head = Internal::kProbeFormat.check( reader );
+        if ( head.has_value() == false )
             return unexpected( std::move( head.error() ) );
         float3 capturePosition{};
         capturePosition._x          = reader.readFloat32();
@@ -394,7 +401,8 @@ namespace sw
             if ( bFaceFits == false )
                 return unexpected( Error{ ErrorKind::InvalidArgument, "a captured face is empty or its pixels do not match its size" } );
         }
-        if ( expected<void> allocated = outData.allocate( capturePosition, resolution, levelCount ); allocated.has_value() == false )
+        expected<void> allocated = outData.allocate( capturePosition, resolution, levelCount );
+        if ( allocated.has_value() == false )
             return allocated;
 
         // 단계 0 — 텍셀 중심의 방향으로 면을 읽는다.
@@ -531,8 +539,9 @@ namespace sw
         using Internal = ReflectionProbeAssetInternal;
         if ( pData == nullptr || size < Internal::kRadianceMapHeaderBytes )
             return unexpected( Error{ ErrorKind::InvalidArgument, "radiance map file is shorter than its header" } );
-        ByteReader reader{ pData, size };
-        if ( expected<void> head = Internal::kRadianceMapFormat.check( reader ); head.has_value() == false )
+        ByteReader     reader{ pData, size };
+        expected<void> head = Internal::kRadianceMapFormat.check( reader );
+        if ( head.has_value() == false )
             return unexpected( std::move( head.error() ) );
         const uint32   resolution   = reader.readUint32();
         const bool     bSizeInRange = kMinResolution <= resolution && resolution <= kMaxResolution;

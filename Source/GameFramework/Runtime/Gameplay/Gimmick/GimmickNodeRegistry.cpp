@@ -644,7 +644,8 @@ namespace sw
         const bool bInvalidKind  = bTooManyPorts || bTooManySlots || kind._pStep == nullptr;
         if ( bInvalidKind )
             return false;
-        if ( const expected<void> assigned = _kindHashIndex.assign( kind._name.view(), kind._name.getHash() ); assigned.has_value() == false )
+        const expected<void> assigned = _kindHashIndex.assign( kind._name.view(), kind._name.getHash() );
+        if ( assigned.has_value() == false )
         {
             SW_LOG_ERROR_ID( "Gimmick.NodeKindHashClash", "Logic circuit node kind names '%#' share a 32-bit name hash - circuit states record the kind by that hash; rename one", assigned.error().detail() );
             return false;

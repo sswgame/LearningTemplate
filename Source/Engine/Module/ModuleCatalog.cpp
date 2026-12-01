@@ -436,20 +436,25 @@ namespace sw
         const string where      = sourcePath.empty() ? string( "<module manifest>" ) : string( sourcePath );
 
         ModuleManifestFile file;
-        if ( expected<void> read = Internal::deserializeManifestFile( jsonText, where, file ); read.has_value() == false )
+        expected<void>     read = Internal::deserializeManifestFile( jsonText, where, file );
+        if ( read.has_value() == false )
             return read;
-        if ( expected<void> read = Internal::readName( file, sourcePath, where, outManifest ); read.has_value() == false )
-            return read;
+        expected<void> readNameResult = Internal::readName( file, sourcePath, where, outManifest );
+        if ( readNameResult.has_value() == false )
+            return readNameResult;
 
         StringBuilder<constant::buffer::kMax512> errorContextBuilder;
         errorContextBuilder.appendFormat( "%# (%#)", where, outManifest._name );
-        const string errorContext = string( errorContextBuilder.view() );
-        if ( expected<void> read = Internal::readIdentity( file, errorContext, outManifest ); read.has_value() == false )
-            return read;
-        if ( expected<void> read = Internal::readDependencies( file, errorContext, outManifest ); read.has_value() == false )
-            return read;
-        if ( expected<void> read = Internal::readOverrides( file, errorContext, outManifest ); read.has_value() == false )
-            return read;
+        const string   errorContext       = string( errorContextBuilder.view() );
+        expected<void> readIdentityResult = Internal::readIdentity( file, errorContext, outManifest );
+        if ( readIdentityResult.has_value() == false )
+            return readIdentityResult;
+        expected<void> readDependenciesResult = Internal::readDependencies( file, errorContext, outManifest );
+        if ( readDependenciesResult.has_value() == false )
+            return readDependenciesResult;
+        expected<void> readOverridesResult = Internal::readOverrides( file, errorContext, outManifest );
+        if ( readOverridesResult.has_value() == false )
+            return readOverridesResult;
         return Internal::validateEditorExtension( outManifest, errorContext );
     }
 
@@ -483,9 +488,11 @@ namespace sw
             if ( FileUtil::readTextFile( filePath, text ).has_value() == false )
                 return unexpected( Error{ ErrorKind::ExternalFailure, "a module manifest cannot be read", filePath.str() } );
             ModuleManifest manifest;
-            if ( expected<void> parsed = parseManifest( text, filePath.str(), manifest ); parsed.has_value() == false )
+            expected<void> parsed = parseManifest( text, filePath.str(), manifest );
+            if ( parsed.has_value() == false )
                 return parsed;
-            if ( expected<void> added = addManifest( std::move( manifest ) ); added.has_value() == false )
+            expected<void> added = addManifest( std::move( manifest ) );
+            if ( added.has_value() == false )
                 return added;
         }
         return {};
@@ -521,8 +528,9 @@ namespace sw
         using Internal = ModuleCatalogInternal;
         outResolution  = ModuleResolution{};
 
-        vector<int8> listOverride;
-        if ( expected<void> collected = Internal::collectOverrides( *this, context._projectModule, listOverride ); collected.has_value() == false )
+        vector<int8>   listOverride;
+        expected<void> collected = Internal::collectOverrides( *this, context._projectModule, listOverride );
+        if ( collected.has_value() == false )
             return collected;
 
         vector<uint8>  listActive;
@@ -531,9 +539,11 @@ namespace sw
         Internal::deactivateEditorExtensions( *this, listActive, listReason );
 
         vector<vector<uint32>> listDependency;
-        if ( expected<void> collected = Internal::collectDependencies( *this, listActive, listReason, listDependency ); collected.has_value() == false )
-            return collected;
-        if ( expected<void> sorted = Internal::sortLoadOrder( *this, listActive, listDependency, outResolution._listLoadOrder ); sorted.has_value() == false )
+        expected<void>         collectDependenciesResult = Internal::collectDependencies( *this, listActive, listReason, listDependency );
+        if ( collectDependenciesResult.has_value() == false )
+            return collectDependenciesResult;
+        expected<void> sorted = Internal::sortLoadOrder( *this, listActive, listDependency, outResolution._listLoadOrder );
+        if ( sorted.has_value() == false )
             return sorted;
 
         for ( size_t index = 0; index < _listManifest.size(); ++index )

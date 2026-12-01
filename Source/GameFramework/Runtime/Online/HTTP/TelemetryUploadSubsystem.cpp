@@ -47,7 +47,8 @@ namespace sw
         const string& crashAddress     = _settings._crashUploadEndpoint;
         if ( telemetryAddress.empty() == false )
         {
-            if ( const expected<void> linked = linkTelemetry( telemetryAddress ); linked.has_value() == false )
+            const expected<void> linked = linkTelemetry( telemetryAddress );
+            if ( linked.has_value() == false )
             {
                 SW_LOG_ERROR_ID( "TelemetryUploadSubsystem.TelemetryNotLinked", "[TelemetryUpload] telemetry uploads to '%#' could not be set up - %# (%#)", telemetryAddress.c_str(), linked.error().message(),
                                  linked.error().detail() );
@@ -56,7 +57,8 @@ namespace sw
         }
         if ( crashAddress.empty() == false )
         {
-            if ( const expected<void> linked = linkCrashReports( crashAddress ); linked.has_value() == false )
+            const expected<void> linked = linkCrashReports( crashAddress );
+            if ( linked.has_value() == false )
             {
                 SW_LOG_ERROR_ID( "TelemetryUploadSubsystem.CrashNotLinked", "[TelemetryUpload] crash report uploads to '%#' could not be set up - %# (%#)", crashAddress.c_str(), linked.error().message(),
                                  linked.error().detail() );
@@ -97,7 +99,8 @@ namespace sw
             return unexpected( endpointURL.error() );
         if ( _telemetryClient.initialize() == false )
             return unexpected( Error{ ErrorKind::ExternalFailure, "the HTTP client could not start" } );
-        if ( expected<void> tls = _telemetryClient.registerHostTLS( *endpointURL, _settings._telemetryUploadTrustFile, TelemetryUploadSubsystemInternal::kTrustOption ); tls.has_value() == false )
+        expected<void> tls = _telemetryClient.registerHostTLS( *endpointURL, _settings._telemetryUploadTrustFile, TelemetryUploadSubsystemInternal::kTrustOption );
+        if ( tls.has_value() == false )
             return tls;
         _pTelemetryUploader = make_unique<HTTPTelemetryUploader>( _telemetryClient, *endpointURL, apiKey );
         pTelemetry->setUploader( *_pTelemetryUploader );
@@ -121,7 +124,8 @@ namespace sw
             return unexpected( endpointURL.error() );
         if ( _crashClient.initialize() == false )
             return unexpected( Error{ ErrorKind::ExternalFailure, "the HTTP client could not start" } );
-        if ( expected<void> tls = _crashClient.registerHostTLS( *endpointURL, _settings._telemetryUploadTrustFile, TelemetryUploadSubsystemInternal::kTrustOption ); tls.has_value() == false )
+        expected<void> tls = _crashClient.registerHostTLS( *endpointURL, _settings._telemetryUploadTrustFile, TelemetryUploadSubsystemInternal::kTrustOption );
+        if ( tls.has_value() == false )
             return tls;
         _pCrashUploader = make_unique<HTTPCrashReportUploader>( _crashClient, *endpointURL );
         _crashWorker.start( GameFrameworkThreadAccess::getKey(), "CrashUpload", SW_DELEGATE_METHOD( DedicatedWorker<CrashUploadJob>::ProcessDelegate, &TelemetryUploadSubsystem::uploadCrashReports, this ) );

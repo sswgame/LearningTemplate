@@ -323,7 +323,8 @@ namespace
         {
             const optional<AbsolutePath> providersFile = AbsolutePath::tryMake( writeProvidersFile() );
             const optional<AbsolutePath> trustFile     = AbsolutePath::tryMake( _apns.getTrustFile() );
-            if ( expected<void> providers = _providers.initialize( providersFile, trustFile, _clock ); providers.has_value() == false )
+            expected<void>               providers     = _providers.initialize( providersFile, trustFile, _clock );
+            if ( providers.has_value() == false )
                 return providers;
             LiveOpsKitConfig dispatcherConfig;
             dispatcherConfig._pushMaxDevicePerAccount     = 10;

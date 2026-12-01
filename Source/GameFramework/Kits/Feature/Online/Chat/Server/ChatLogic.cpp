@@ -902,7 +902,8 @@ namespace sw
                 if ( StringUtil::startsWith( channelID, Internal::kWhisperPrefix ) && VectorUtil::contains( listWhisperChannel, channelID ) == false )
                     listWhisperChannel.push_back( channelID );
             }
-            if ( const ServiceStoreResult committed = ServiceCommitRunner::commitOnce( connection, transaction ); committed != ServiceStoreResult::Ok )
+            const ServiceStoreResult committed = ServiceCommitRunner::commitOnce( connection, transaction );
+            if ( committed != ServiceStoreResult::Ok )
                 return committed;
         }
         // 귓속말 채널은 id 에 두 계정이 있다 — 상대가 보낸 기록까지 채널째 지운다. 그 채널의 TTL 색인 줄은 대상이 비어 TTL 쓸기가 지운다
@@ -910,7 +911,8 @@ namespace sw
         {
             StringBuilder<constant::buffer::kMax256> channelPrefix;
             channelPrefix.appendFormat( "%#/", channelID );
-            if ( const ServiceStoreResult erased = ServiceCommitRunner::erasePrefix( connection, Internal::getHistoryTable(), channelPrefix.view() ); erased != ServiceStoreResult::Ok )
+            const ServiceStoreResult erased = ServiceCommitRunner::erasePrefix( connection, Internal::getHistoryTable(), channelPrefix.view() );
+            if ( erased != ServiceStoreResult::Ok )
                 return erased;
         }
         return ServiceStoreResult::Ok;

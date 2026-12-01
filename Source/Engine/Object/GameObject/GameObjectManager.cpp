@@ -698,7 +698,8 @@ namespace sw
     void GameObjectManager::notifyWorldOriginShifted( const float3& delta )
     {
         // 남은 디버그 도형은 옛 원점 기준 자리다 — 세계와 함께 옮긴다.
-        if ( IDebugDrawQueue* const pDebugDraw = engine::findSubsystem<IDebugDrawQueue>(); pDebugDraw != nullptr )
+        IDebugDrawQueue* const pDebugDraw = engine::findSubsystem<IDebugDrawQueue>();
+        if ( pDebugDraw != nullptr )
             pDebugDraw->shiftOrigin( delta );
         for ( SceneSubsystemEntry& entry : _pState->_listSceneSubsystem )
         {

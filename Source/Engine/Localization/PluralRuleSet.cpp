@@ -138,7 +138,8 @@ namespace sw
                     do
                     {
                         PluralRuleSet::Clause clause;
-                        if ( expected<void> read = cursor.readClause( clause ); read.has_value() == false )
+                        expected<void>        read = cursor.readClause( clause );
+                        if ( read.has_value() == false )
                             return read;
                         condition.push_back( std::move( clause ) );
                     } while ( cursor.accept( "and" ) );

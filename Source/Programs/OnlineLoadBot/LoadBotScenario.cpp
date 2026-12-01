@@ -279,7 +279,8 @@ namespace sw
             scenario._pacing = LoadBotPacing::Open;
         else
             return unexpected( Error{ ErrorKind::InvalidArgument, "_pacing must be \"closed\" or \"open\"", pacing } );
-        if ( const expected<void> executor = LoadBotScenarioInternal::readExecutor( root, scenario ); executor.has_value() == false )
+        const expected<void> executor = LoadBotScenarioInternal::readExecutor( root, scenario );
+        if ( executor.has_value() == false )
             return unexpected( executor.error() );
         const expected<void> steps = LoadBotScenarioInternal::readStepList( root.get( "_listStep" ), scenario._listStep, 0, false );
         if ( steps.has_value() == false )

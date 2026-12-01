@@ -473,7 +473,8 @@ namespace sw
             {
                 if ( _testOptions._load._bDeclared )
                     return unexpected( Error{ ErrorKind::AlreadyExists, "only one <Load> may sit under <Scenario>", _sourcePath } );
-                if ( expected<void> loaded = parseLoad( atNode ); loaded.has_value() == false )
+                expected<void> loaded = parseLoad( atNode );
+                if ( loaded.has_value() == false )
                     return loaded;
                 continue;
             }
@@ -484,9 +485,10 @@ namespace sw
                 if ( XMLFields::readPropertiesAndReport( atNode, params, _sourcePath ) == false )
                     return unexpected( Error{ ErrorKind::InvalidArgument, "<Scratch> needs from=\"<source folder>\" and as=\"scratch/<folder>\"", _sourcePath } );
                 AutomationScratchFolder folder;
-                folder._sourceID  = params._from.isSet() ? params._from.get() : string{};
-                folder._scratchID = std::move( params._as );
-                if ( expected<void> valid = ValidationContext::validateToExpected( folder, {} ); valid.has_value() == false )
+                folder._sourceID     = params._from.isSet() ? params._from.get() : string{};
+                folder._scratchID    = std::move( params._as );
+                expected<void> valid = ValidationContext::validateToExpected( folder, {} );
+                if ( valid.has_value() == false )
                     return valid;
                 _testOptions._listScratchFolder.push_back( std::move( folder ) );
                 continue;
@@ -506,7 +508,8 @@ namespace sw
             }
             if ( atNode.isNamed( "Launch" ) )
             {
-                if ( expected<void> launch = Internal::readLaunchVariable( atNode, _testOptions._listLaunchVariable ); launch.has_value() == false )
+                expected<void> launch = Internal::readLaunchVariable( atNode, _testOptions._listLaunchVariable );
+                if ( launch.has_value() == false )
                     return launch;
                 continue;
             }
@@ -548,7 +551,8 @@ namespace sw
                 ++frameCursor;
                 bFrameEndAtCursor = false;
             }
-            if ( expected<void> parsed = parseStepNode( atNode, frameCursor, orderInFile ); parsed.has_value() == false )
+            expected<void> parsed = parseStepNode( atNode, frameCursor, orderInFile );
+            if ( parsed.has_value() == false )
                 return parsed;
             bCursorFrameUsed  = true;
             bFrameEndAtCursor = bFrameEndAtCursor || ( pRegistration != nullptr && bWaitUntil == false && bRunsAtFrameStart == false );
@@ -601,13 +605,15 @@ namespace sw
         // 루트 속성: 모르는 속성은 읽기 오류다(오타가 기본값으로 조용히 바뀌지 않게 한다).
         for ( XMLAttribute attribute = root.getFirstAttribute(); attribute.isValid(); attribute = attribute.getNext() )
         {
-            if ( expected<void> read = parseRootAttribute( attribute.getName(), attribute.getValue() ); read.has_value() == false )
+            expected<void> read = parseRootAttribute( attribute.getName(), attribute.getValue() );
+            if ( read.has_value() == false )
                 return read;
         }
         if ( _name.empty() )
             return unexpected( Error{ ErrorKind::InvalidArgument, "<Scenario> needs a name", _sourcePath } );
 
-        if ( expected<void> children = parseChildren( root ); children.has_value() == false )
+        expected<void> children = parseChildren( root );
+        if ( children.has_value() == false )
             return children;
         // 프레임 순이다(같은 프레임은 파일 순이며 안정 정렬이다).
         VectorUtil::sort<SortStability::Stable>( _listStep, []( const AutomationStep& lhs, const AutomationStep& rhs )

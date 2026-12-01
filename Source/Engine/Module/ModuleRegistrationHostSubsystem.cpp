@@ -32,8 +32,9 @@ namespace sw
 
     optional<uint64> ModuleRegistrationHostSubsystem::findThisBuildID()
     {
-        vector<const void*> listImageAddress;
-        if ( const ModuleRegistrationHostSubsystem* const pHost = engine::findSubsystem<ModuleRegistrationHostSubsystem>(); pHost != nullptr )
+        vector<const void*>                          listImageAddress;
+        const ModuleRegistrationHostSubsystem* const pHost = engine::findSubsystem<ModuleRegistrationHostSubsystem>();
+        if ( pHost != nullptr )
         {
             // 등록자는 그 모듈 이미지의 정적 저장소에 있다. 타입 · 열거형이 없는 모듈은 붙인 등록 줄로 센다(겹친 이미지는 접을 때 한 번만 센다).
             for ( const auto& entry : pHost->_mapHead )

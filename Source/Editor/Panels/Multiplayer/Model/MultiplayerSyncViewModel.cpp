@@ -118,11 +118,12 @@ namespace sw::editor
                 const bool bServer = side == "server";
                 if ( bServer == false && side != "client" )
                     return false;
-                EditorStateHashCompare& compare = getCompare();
-                bool                    bDone   = false;
-                if ( const expected<void> loaded = loadSessionServer( 0 ); loaded.has_value() == false )
+                EditorStateHashCompare& compare                 = getCompare();
+                bool                    bDone                   = false;
+                const expected<void>    loadSessionServerResult = loadSessionServer( 0 );
+                if ( loadSessionServerResult.has_value() == false )
                 {
-                    outReply = makeReply( loaded.error() );
+                    outReply = makeReply( loadSessionServerResult.error() );
                     return true;
                 }
                 if ( bServer )
@@ -204,7 +205,8 @@ namespace sw::editor
                 if ( DevCommandRegistrySubsystem::readDiskPathArgument( listArgument[1], filePath, outReply ) == false )
                     return true;
                 EditorStateHashCompare& compare = getCompare();
-                if ( const expected<void> loaded = loadSessionServer( 0 ); loaded.has_value() == false )
+                const expected<void>    loaded  = loadSessionServer( 0 );
+                if ( loaded.has_value() == false )
                 {
                     outReply = makeReply( loaded.error() );
                     return true;

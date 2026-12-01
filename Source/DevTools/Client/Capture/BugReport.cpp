@@ -406,7 +406,8 @@ namespace sw
 
         // 로거는 비동기다 — 비우지 않으면 bugreport 직전 줄이 사본에 없다.
         Logger::flushGlobalForCrash();
-        if ( ILogBackend* pSink = Logger::getGlobalBackend(); pSink != nullptr )
+        ILogBackend* pSink = Logger::getGlobalBackend();
+        if ( pSink != nullptr )
             inputs._logFilePath = FileUtil::toDiskPath( pSink->getLogFilePath() );
 
         if ( engine::areEngineSubsystemsBound() == false )
@@ -421,7 +422,8 @@ namespace sw
             inputs._backendFlag = pFlag != nullptr ? pFlag : "";
         }
         SceneSubsystem& sceneManager = engine::getSubsystem<SceneSubsystem>();
-        if ( Scene* pScene = sceneManager.getActiveScene(); pScene != nullptr )
+        Scene*          pScene       = sceneManager.getActiveScene();
+        if ( pScene != nullptr )
         {
             inputs._pSceneManager          = &sceneManager;
             inputs._report._scenePath      = pScene->getSourcePath();

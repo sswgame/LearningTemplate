@@ -102,7 +102,8 @@ namespace sw
             SW_LOG_ERROR_ID( "EconomyService.EconomyServiceNeedsCatalogs", "EconomyService needs both catalogs" );
             return false;
         }
-        if ( const string rangeError = ConfigRangeUtil::describeRangeErrors( static_cast<const EconomyPolicy&>( settings ) ); rangeError.empty() == false )
+        const string rangeError = ConfigRangeUtil::describeRangeErrors( static_cast<const EconomyPolicy&>( settings ) );
+        if ( rangeError.empty() == false )
         {
             SW_LOG_ERROR_ID( "EconomyService.PolicyRefused", "EconomyService refused its operating values (economy kit _policy): %#", rangeError.c_str() );
             return false;

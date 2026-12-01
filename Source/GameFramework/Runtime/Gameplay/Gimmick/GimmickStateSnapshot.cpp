@@ -27,8 +27,9 @@ namespace sw
             if ( bSkipCircuit )
                 continue;
             GimmickStateEntry entry;
-            entry._ownerKey = makeOwnerKey( pOwner->getName() );
-            if ( const expected<void> assigned = ownerIndex.assign( pOwner->getName().view(), entry._ownerKey ); assigned.has_value() == false )
+            entry._ownerKey               = makeOwnerKey( pOwner->getName() );
+            const expected<void> assigned = ownerIndex.assign( pOwner->getName().view(), entry._ownerKey );
+            if ( assigned.has_value() == false )
             {
                 SW_LOG_ERROR_ID( "Gimmick.OwnerKeyClash", "Logic circuit circuit owners '%#' share a state key - the later circuit is not collected; rename one", assigned.error().detail() );
                 continue;

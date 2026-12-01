@@ -150,7 +150,8 @@ namespace sw
 
     expected<void> AutomationScratchWorkspace::prepare( const AutomationScratchFolder& folder )
     {
-        if ( expected<void> valid = ValidationContext::validateToExpected( folder, {} ); valid.has_value() == false )
+        expected<void> valid = ValidationContext::validateToExpected( folder, {} );
+        if ( valid.has_value() == false )
             return valid;
         const AssetPaths&  assetPaths = engine::getSubsystem<AssetPaths>();
         const AbsolutePath sourceDir  = assetPaths.getRootFolderPath().join( folder._sourceID );

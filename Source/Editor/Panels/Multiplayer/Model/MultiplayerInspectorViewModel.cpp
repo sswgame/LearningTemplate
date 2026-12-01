@@ -77,7 +77,8 @@ namespace sw::editor
                     outReply = "no editor context";
                     return true;
                 }
-                if ( const expected<void> attached = attachToSession( *pSession ); attached.has_value() == false )
+                const expected<void> attached = attachToSession( *pSession );
+                if ( attached.has_value() == false )
                 {
                     outReply = describeAttachFailure( attached.error() );
                     return true;

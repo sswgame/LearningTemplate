@@ -51,6 +51,8 @@ C++ 모양 규칙 중 컴파일러가 보지 않는 열을 본다. 규칙 문서
    "한 줄 if 는 중괄호 없음" 과 부딪히고, clang-tidy readability-braces-around-statements 도 같은 까닭으로 껐다. `do { } while ( … );` 꼬리는 몸통이 `;` 라 빠진다.
 18. 범위 검사 차례(`docs/agents/CppStyle.md` Layout and branches): `v >= lo && v <= hi` 를 짚는다. 수직선 차례 `lo <= v && v <= hi` 로 읽게 한다.
    왼쪽 값 앞이 연산자(`a + v >= lo`)면 묶음이 달라 보지 않는다.
+19. `if` 초기식 금지(`docs/agents/CppStyle.md` Layout and branches): `if ( init; cond )` 의 머리 괄호 깊이 0 에 `;` 가 있으면 짚는다. 초기식은 앞 줄 지역 변수로 두고,
+   `else if` 는 else 를 중괄호로 감싼다. 합법 C++17 이라 컴파일러가 막지 않는다.
 
 `py -3 -m Scripts lint cpp-style` 로 돌리고, 커밋 훅이 staged 파일에 돌린다.
 """
@@ -589,6 +591,33 @@ def find_loop_brace_problems(code: str) -> list[tuple[int, str]]:
     return [(get_line_of(code, start), "반복문 몸통은 한 줄이어도 중괄호로 감싼다(CppStyle.md Braces)") for start, _ in find_loops_without_braces(code)]
 
 
+IF_HEAD = re.compile(r"(?<![\w.])if\s*(?:constexpr\s*)?\(")
+
+
+def find_if_init_statements(code: str) -> list[tuple[int, int, int]]:
+    """`if ( init; cond )` 의 (`if` 자리, 초기식 끝 `;` 자리, 머리를 닫는 `)` 자리)입니다(규칙 19). 괄호 · 중괄호 안(람다)의 `;` 는 세지 않는다."""
+    found = []
+    for match in IF_HEAD.finditer(code):
+        close = find_param_list_end(code, match.end())
+        depth = 0
+        for position in range(match.end(), close):
+            char = code[position]
+            if char in "([{":
+                depth += 1
+            elif char in ")]}":
+                depth -= 1
+            elif char == ";" and depth == 0:
+                found.append((match.start(), position, close))
+                break
+    return found
+
+
+def find_if_init_problems(code: str) -> list[tuple[int, str]]:
+    """`if` 초기식을 짚는다(규칙 19)."""
+    return [(get_line_of(code, start), "`if` 초기식 대신 앞 줄의 지역 변수로 둔다(`else if` 면 else 를 중괄호로 감싼다, CppStyle.md Layout and branches)")
+            for start, _, _ in find_if_init_statements(code)]
+
+
 RANGE_OPERAND = r"(?:[^&|()?:;{}<>=]|::|->|<[\w:\s,*&]*>|\((?:[^()]|\([^()]*\))*\))+?"
 RANGE_CHECK = re.compile(r"(?:(?<=[(=,?:;{!])|(?<=&&)|(?<=\|\|)|(?<=\breturn))(?P<lead>\s*)(?P<value>[A-Za-z_][\w.\[\]]*(?:->[\w.\[\]]+)*)\s*(?P<op>>=|>)\s*(?P<low>"
                          + RANGE_OPERAND + r")\s*&&\s*(?P=value)\s*(?:<=|<)(?!<)")
@@ -782,7 +811,7 @@ def find_state_mutator_problems(code: str, relative: str, minimum: int) -> list[
 class CppStyleRule(LintRule):
     id = "cpp-style"
     group = "모양"
-    blocks = "선언 순서 · 깃발 칸 · 익명 네임스페이스 · 주인 우선 · 기반 하나 · 델리게이트 매크로 · 패스키 바탕 · 형식이 보이는 auto · `!` 부정 · 실수 시간 길이 · 반복문 중괄호 · 범위 검사 차례"
+    blocks = "선언 순서 · 깃발 칸 · 익명 네임스페이스 · 주인 우선 · 기반 하나 · 델리게이트 매크로 · 패스키 바탕 · 형식이 보이는 auto · `!` 부정 · 실수 시간 길이 · 반복문 중괄호 · 범위 검사 차례 · if 초기식"
     why_not_type = "합법 C++ 의 배치 규칙이다"
     tables = ("",)
 
@@ -825,6 +854,7 @@ class CppStyleRule(LintRule):
         list_finding += find_duration_float_problems(code, file.path, self.duration_float_names)
         list_plain += find_loop_brace_problems(code)
         list_plain += find_range_check_problems(code)
+        list_plain += find_if_init_problems(code)
         return list_finding + [(line, message, "", "") for line, message in list_plain]
 
     def evaluate(self, scope: LintScope, found: Mapping[str, list[Finding]]) -> list[str]:

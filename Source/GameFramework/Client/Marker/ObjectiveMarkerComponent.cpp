@@ -101,8 +101,9 @@ namespace sw
         const int32 meters = static_cast<int32>( MathUtil::round( placement._distance ) );
         if ( meters == _shownMeters )
             return;
-        _shownMeters = meters;
-        if ( TextWidget* pDistance = castTo<TextWidget>( pTree->findWidgetByID( _distanceWidget ) ); pDistance != nullptr )
+        _shownMeters          = meters;
+        TextWidget* pDistance = castTo<TextWidget>( pTree->findWidgetByID( _distanceWidget ) );
+        if ( pDistance != nullptr )
         {
             StringBuilder<constant::buffer::kMax256> textBuilder;
             textBuilder.appendFormat( "%# m", meters );

@@ -91,9 +91,9 @@ namespace sw
             return unexpected( started.error() );
         OwnedHTTPClient& oidcClient = **started;
         // 주소는 설정을 읽을 때 검사했다(`readEntry`). 빈 주소는 그 방식이 쓰지 않는 칸이라 등록이 건너뛴다.
-        if ( const expected<void> tls = oidcClient.registerHostTLS( settings._jwksURL, trustFile, kTrustOption ).and_then( [&]
+        const expected<void> tls = oidcClient.registerHostTLS( settings._jwksURL, trustFile, kTrustOption ).and_then( [&]
         { return oidcClient.registerHostTLS( settings._profileURL, trustFile, kTrustOption ); } );
-             tls.has_value() == false )
+        if ( tls.has_value() == false )
             return unexpected( tls.error() );
         INetSecurityProvider* const pSecurity = &game::getSubsystem<INetSecurityProvider>();
         if ( settings._kind != PlatformLoginProviderKind::AppleSignIn )
@@ -103,11 +103,11 @@ namespace sw
         const expected<OwnedHTTPClient*> exchangeStarted = clients.startHTTPClient();
         if ( exchangeStarted.has_value() == false )
             return unexpected( exchangeStarted.error() );
-        OwnedHTTPClient& exchangeClient = **exchangeStarted;
-        if ( const expected<void> tls = exchangeClient.registerHostTLS( AppleLoginProvider::resolveTokenURL( settings ), trustFile, kTrustOption ).and_then( [&]
+        OwnedHTTPClient&     exchangeClient        = **exchangeStarted;
+        const expected<void> registerHostTLSResult = exchangeClient.registerHostTLS( AppleLoginProvider::resolveTokenURL( settings ), trustFile, kTrustOption ).and_then( [&]
         { return exchangeClient.registerHostTLS( AppleLoginProvider::resolveRevokeURL( settings ), trustFile, kTrustOption ); } );
-             tls.has_value() == false )
-            return unexpected( tls.error() );
+        if ( registerHostTLSResult.has_value() == false )
+            return unexpected( registerHostTLSResult.error() );
         return AppleLoginProvider::create( settings, pSecurity, &oidcClient.get(), &exchangeClient.get() );
     }
 

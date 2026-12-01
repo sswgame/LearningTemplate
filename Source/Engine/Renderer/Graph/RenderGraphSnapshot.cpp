@@ -42,7 +42,8 @@ namespace sw
         {
             if ( imported._viewable == RenderGraphViewableKind::Buffer )
                 context.seedAccess( imported._resource, imported._access );
-            if ( const auto it = mapResourceIndex.find( imported._resource ); it != mapResourceIndex.end() )
+            const auto it = mapResourceIndex.find( imported._resource );
+            if ( it != mapResourceIndex.end() )
                 snapshot._listResource[it->second]._bImported = SW_TRUE;
         }
 
@@ -55,9 +56,10 @@ namespace sw
             if ( pNode == nullptr )
                 continue;
             RenderGraphSnapshotPass pass{};
-            pass._name = pNode->_name.c_str();
-            if ( const auto it = mapPassLevel.find( pNode->_name ); it != mapPassLevel.end() )
-                pass._level = it->second;
+            pass._name             = pNode->_name.c_str();
+            const auto itPassLevel = mapPassLevel.find( pNode->_name );
+            if ( itPassLevel != mapPassLevel.end() )
+                pass._level = itPassLevel->second;
             if ( orderIndex < listQueueStep.size() )
             {
                 pass._queue      = listQueueStep[orderIndex]._queue;

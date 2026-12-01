@@ -201,7 +201,8 @@ namespace sw::editor
     {
         for ( auto it = listLine.rbegin(); it != listLine.rend(); ++it )
         {
-            if ( const string_view line = test::TestResultLine::findLast( *it ); line.empty() == false )
+            const string_view line = test::TestResultLine::findLast( *it );
+            if ( line.empty() == false )
                 return line;
         }
         return {};

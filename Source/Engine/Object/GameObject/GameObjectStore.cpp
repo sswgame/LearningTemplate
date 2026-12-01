@@ -306,7 +306,8 @@ namespace sw
 
     GameObject* GameObjectStore::findRegisteredUnlocked( uint64 objectID ) const
     {
-        if ( GameObject* pSlotObject = _objectSlotTable.load( objectID ); pSlotObject != nullptr )
+        GameObject* pSlotObject = _objectSlotTable.load( objectID );
+        if ( pSlotObject != nullptr )
             return pSlotObject;
         const auto it = _mapIDToObject.find( objectID );
         return ( it != _mapIDToObject.end() ) ? it->second : nullptr;
@@ -316,7 +317,8 @@ namespace sw
     {
         // 빠른 경로: 잠금도 해시도 없다. 핸들 해석이 프레임당 오브젝트 수만큼 도는 곳이라
         // 공유 잠금 하나가 곧 밀리초가 된다(벤치 실측: 호출당 110ns → 프레임당 2.2ms).
-        if ( GameObject* pSlotObject = _objectSlotTable.load( objectID ); pSlotObject != nullptr )
+        GameObject* pSlotObject = _objectSlotTable.load( objectID );
+        if ( pSlotObject != nullptr )
             return ( pSlotObject->isPendingDestroy() == false ) ? pSlotObject : nullptr;
 
         // 슬롯이 막혀 맵에 들어간 오브젝트가 있을 때만 맵을 본다(보통 없다). 없는 id 를 묻는 핸들(파괴된 대상)도 잠그지 않는다.

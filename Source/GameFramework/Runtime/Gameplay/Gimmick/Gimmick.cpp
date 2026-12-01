@@ -168,7 +168,8 @@ namespace sw
                     Internal::addError( context, nodeDef._id, message.view() );
                 }
             }
-            if ( const expected<void> assigned = nodeIDIndex.assign( nodeDef._id.view(), nodeDef._id.getHash() ); assigned.has_value() == false )
+            const expected<void> assigned = nodeIDIndex.assign( nodeDef._id.view(), nodeDef._id.getHash() );
+            if ( assigned.has_value() == false )
             {
                 StringBuilder<constant::buffer::kMax512> message;
                 message.appendFormat( "%#: node ids share a 32-bit name hash (%#) - saved states match nodes by it; rename one", def.describeNode( nodeDef ), assigned.error().detail() );

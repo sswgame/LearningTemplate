@@ -893,26 +893,30 @@ namespace sw::editor
                 _document.seekReplay( 0 );
             EditorWidgets::drawTooltip( SW_LOCKEY( "EditorInputMap", "StopReplayTip" ) );
         }
-        else if ( const InputMapViewModel::ReplayView replay = _document.gatherReplayView(); replay._bRecording == false && replay._frameCount > 0 )
+        else
         {
-            if ( EditorWidgets::drawButton( { EditorButtonShape::Text, "▶ Play Replay" } ) )
-                _document.playReplay();
-            EditorWidgets::drawTooltip( SW_LOCKEY( "EditorInputMap", "PlayReplayTip" ) );
-            EditorChrome::sameLineIfFits( EditorChrome::measureSmallButton( "⏮ Step Back" ) );
-            if ( EditorWidgets::drawButton( { EditorButtonShape::Text, "⏮ Step Back" } ) && currentFrame > 0 )
-                _document.seekReplay( currentFrame - 1 );
-            EditorWidgets::drawTooltip( SW_LOCKEY( "EditorInputMap", "StepBackTip" ) );
-            EditorChrome::sameLineIfFits( EditorChrome::measureSmallButton( "⏭ Step Forward (1 Frame)" ) );
-            if ( EditorWidgets::drawButton( { EditorButtonShape::Text, "⏭ Step Forward (1 Frame)" } ) )
-                _document.seekReplay( currentFrame + 1 );
-            EditorWidgets::drawTooltip( SW_LOCKEY( "EditorInputMap", "StepForwardTip" ) );
+            const InputMapViewModel::ReplayView replay = _document.gatherReplayView();
+            if ( replay._bRecording == false && replay._frameCount > 0 )
+            {
+                if ( EditorWidgets::drawButton( { EditorButtonShape::Text, "▶ Play Replay" } ) )
+                    _document.playReplay();
+                EditorWidgets::drawTooltip( SW_LOCKEY( "EditorInputMap", "PlayReplayTip" ) );
+                EditorChrome::sameLineIfFits( EditorChrome::measureSmallButton( "⏮ Step Back" ) );
+                if ( EditorWidgets::drawButton( { EditorButtonShape::Text, "⏮ Step Back" } ) && currentFrame > 0 )
+                    _document.seekReplay( currentFrame - 1 );
+                EditorWidgets::drawTooltip( SW_LOCKEY( "EditorInputMap", "StepBackTip" ) );
+                EditorChrome::sameLineIfFits( EditorChrome::measureSmallButton( "⏭ Step Forward (1 Frame)" ) );
+                if ( EditorWidgets::drawButton( { EditorButtonShape::Text, "⏭ Step Forward (1 Frame)" } ) )
+                    _document.seekReplay( currentFrame + 1 );
+                EditorWidgets::drawTooltip( SW_LOCKEY( "EditorInputMap", "StepForwardTip" ) );
 
-            int32       frameIdx  = static_cast<int32>( currentFrame );
-            const int32 maxFrames = static_cast<int32>( replay._frameCount );
-            EditorWidgets::drawPropertyRowLabel( SW_LOCKEY( "EdField", "TimelineFrame" ) );
-            if ( EditorWidgets::sliderInt( SW_WIDGET_ID( "##TimelineFrame" ), &frameIdx, 0, maxFrames ) )
-                _document.seekReplay( static_cast<uint32>( frameIdx ) );
-            EditorWidgets::drawTooltip( SW_LOCKEY( "EditorInputMap", "TimelineFrameTip" ) );
+                int32       frameIdx  = static_cast<int32>( currentFrame );
+                const int32 maxFrames = static_cast<int32>( replay._frameCount );
+                EditorWidgets::drawPropertyRowLabel( SW_LOCKEY( "EdField", "TimelineFrame" ) );
+                if ( EditorWidgets::sliderInt( SW_WIDGET_ID( "##TimelineFrame" ), &frameIdx, 0, maxFrames ) )
+                    _document.seekReplay( static_cast<uint32>( frameIdx ) );
+                EditorWidgets::drawTooltip( SW_LOCKEY( "EditorInputMap", "TimelineFrameTip" ) );
+            }
         }
     }
 

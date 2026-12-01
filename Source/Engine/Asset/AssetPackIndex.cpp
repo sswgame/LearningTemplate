@@ -52,7 +52,8 @@ namespace sw
         using Internal                         = AssetPackIndexInternal;
         vector<AssetPackIndexEntry> listSorted = _listEntry;
         Internal::sortByGUID( listSorted );
-        if ( const expected<void> unique = Internal::validateUnique( listSorted ); unique.has_value() == false )
+        const expected<void> unique = Internal::validateUnique( listSorted );
+        if ( unique.has_value() == false )
             return unexpected( unique.error() );
         XMLDocument   document;
         const XMLNode root = document.appendRoot( Internal::kRootName );
@@ -100,7 +101,8 @@ namespace sw
         }
         vector<AssetPackIndexEntry> listSorted = index._listEntry;
         Internal::sortByGUID( listSorted );
-        if ( const expected<void> unique = Internal::validateUnique( listSorted ); unique.has_value() == false )
+        const expected<void> unique = Internal::validateUnique( listSorted );
+        if ( unique.has_value() == false )
             return unexpected( unique.error() );
         return index;
     }

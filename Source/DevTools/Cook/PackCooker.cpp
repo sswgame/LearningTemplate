@@ -1429,7 +1429,8 @@ namespace sw
             }
             if ( chunkIndex == 0 )
             {
-                if ( const auto itAssigned = mapAssignedChunk.find( entry._relativePath ); itAssigned != mapAssignedChunk.end() )
+                const auto itAssigned = mapAssignedChunk.find( entry._relativePath );
+                if ( itAssigned != mapAssignedChunk.end() )
                     chunkIndex = static_cast<size_t>( std::find( listChunkName.begin(), listChunkName.end(), itAssigned->second ) - listChunkName.begin() );
             }
             listChunkPlaced[chunkIndex].push_back( Placed{ PackStreamWriter::makePathHash( entry._relativePath ), estimateEntryPackBytes( entry._relativePath, entry._sizeBytes ) } );

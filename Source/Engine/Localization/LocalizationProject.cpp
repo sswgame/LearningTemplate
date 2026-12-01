@@ -118,7 +118,8 @@ namespace sw
                         return unexpected( Error{ ErrorKind::InvalidArgument, "the document is not well-formed XML", document.getLastError() } );
                     return unexpected( Error{ ErrorKind::InvalidArgument, "the root element is wrong", pRootName } );
                 }
-                if ( const optional<string_view> unknown = findUnknownName( root, { "culture" }, { kEntriesTag } ); unknown.has_value() )
+                const optional<string_view> unknown = findUnknownName( root, { "culture" }, { kEntriesTag } );
+                if ( unknown.has_value() )
                     return unexpected( Error{ ErrorKind::InvalidArgument, "unknown field", *unknown } );
                 outCulture = CultureTable::normalizeCode( root.getAttributeText( "culture" ) );
                 outEntries = root.findChild( "entries" );
@@ -132,7 +133,8 @@ namespace sw
             {
                 if ( entryNode.isNamed( kEntryTag ) == false )
                     return unexpected( Error{ ErrorKind::InvalidArgument, "<entries> holds only <entry> elements", entryNode.getName() } );
-                if ( const optional<string_view> unknown = findUnknownName( entryNode, listAttribute, listChild ); unknown.has_value() )
+                const optional<string_view> unknown = findUnknownName( entryNode, listAttribute, listChild );
+                if ( unknown.has_value() )
                     return unexpected( Error{ ErrorKind::InvalidArgument, "entry has an unknown field", *unknown } );
                 outKey = string{ entryNode.getAttributeText( "key" ) };
                 if ( outKey.empty() )
@@ -190,22 +192,25 @@ namespace sw
     expected<void> SourceStringTable::loadFromDetachedText( string_view xmlText, string_view sourceName )
     {
         using Internal = LocalizationDocumentsInternal;
-        XMLDocument document;
-        string      culture;
-        XMLNode     entries;
-        if ( expected<void> header = Internal::readHeader( document, xmlText, sourceName, "SourceStringTable", culture, entries ); header.has_value() == false )
+        XMLDocument    document;
+        string         culture;
+        XMLNode        entries;
+        expected<void> header = Internal::readHeader( document, xmlText, sourceName, "SourceStringTable", culture, entries );
+        if ( header.has_value() == false )
             return unexpected( Internal::atSource( std::move( header ).error(), sourceName ) );
         map<string, SourceTextEntry> mapEntry;
         for ( XMLNode entryNode = entries.findChild(); entryNode.isValid(); entryNode = entryNode.findNextSibling() )
         {
-            string key;
-            if ( expected<void> keyRead = Internal::readEntryKey( entryNode, { "key", "source", "context", "comment", "maxLength" }, { "origins" }, key ); keyRead.has_value() == false )
+            string         key;
+            expected<void> keyRead = Internal::readEntryKey( entryNode, { "key", "source", "context", "comment", "maxLength" }, { "origins" }, key );
+            if ( keyRead.has_value() == false )
                 return unexpected( Internal::atSource( std::move( keyRead ).error(), sourceName ) );
             if ( mapEntry.find( key ) != mapEntry.end() )
                 return unexpected( Internal::atEntry( sourceName, key, "an entry is written twice" ) );
             // 값은 리플렉션 칸이다 — 빠진 source · 숫자가 아닌 maxLength 는 XMLFields 가 이름과 함께 알린다.
             SourceTextEntryDef def;
-            if ( expected<void> propertiesRead = Internal::readEntryProperties( entryNode, sourceName, key, def ); propertiesRead.has_value() == false )
+            expected<void>     propertiesRead = Internal::readEntryProperties( entryNode, sourceName, key, def );
+            if ( propertiesRead.has_value() == false )
                 return unexpected( std::move( propertiesRead ).error() );
             SourceTextEntry entry;
             entry._source    = std::move( def._source );
@@ -283,22 +288,25 @@ namespace sw
     expected<void> TranslationTable::loadFromDetachedText( string_view xmlText, string_view sourceName )
     {
         using Internal = LocalizationDocumentsInternal;
-        XMLDocument document;
-        string      culture;
-        XMLNode     entries;
-        if ( expected<void> header = Internal::readHeader( document, xmlText, sourceName, "TranslationTable", culture, entries ); header.has_value() == false )
+        XMLDocument    document;
+        string         culture;
+        XMLNode        entries;
+        expected<void> header = Internal::readHeader( document, xmlText, sourceName, "TranslationTable", culture, entries );
+        if ( header.has_value() == false )
             return unexpected( Internal::atSource( std::move( header ).error(), sourceName ) );
         map<string, TranslationEntry> mapEntry;
         for ( XMLNode entryNode = entries.findChild(); entryNode.isValid(); entryNode = entryNode.findNextSibling() )
         {
-            string key;
-            if ( expected<void> keyRead = Internal::readEntryKey( entryNode, { "key", "text", "sourceHash", "review", "translatorComment" }, {}, key ); keyRead.has_value() == false )
+            string         key;
+            expected<void> keyRead = Internal::readEntryKey( entryNode, { "key", "text", "sourceHash", "review", "translatorComment" }, {}, key );
+            if ( keyRead.has_value() == false )
                 return unexpected( Internal::atSource( std::move( keyRead ).error(), sourceName ) );
             if ( mapEntry.find( key ) != mapEntry.end() )
                 return unexpected( Internal::atEntry( sourceName, key, "an entry is written twice" ) );
             // 값은 리플렉션 칸이다 — 빠진 text · true/false 가 아닌 review 는 XMLFields 가 이름과 함께 알린다.
             TranslationEntryDef def;
-            if ( expected<void> propertiesRead = Internal::readEntryProperties( entryNode, sourceName, key, def ); propertiesRead.has_value() == false )
+            expected<void>      propertiesRead = Internal::readEntryProperties( entryNode, sourceName, key, def );
+            if ( propertiesRead.has_value() == false )
                 return unexpected( std::move( propertiesRead ).error() );
             TranslationEntry entry;
             entry._text              = std::move( def._text );
@@ -394,9 +402,9 @@ namespace sw
                 return unexpected( Error{ ErrorKind::InvalidArgument, "the document is not well-formed XML", document.getLastError() } );
             return unexpected( Internal::atSource( Error{ ErrorKind::InvalidArgument, "root must be <LocalizationProject>" }, sourceName ) );
         }
-        if ( const optional<string_view> unknown = Internal::findUnknownName( root, { "name", "sourceCulture" }, { "cultures", "stagedCultures", "stringTables", "codeRoots", "assetRoots", "assetRules", "dependencies" } );
-             unknown.has_value() )
-            return unexpected( Internal::atSource( Error{ ErrorKind::InvalidArgument, "unknown field", *unknown }, sourceName ) );
+        const optional<string_view> findUnknownNameResult = Internal::findUnknownName( root, { "name", "sourceCulture" }, { "cultures", "stagedCultures", "stringTables", "codeRoots", "assetRoots", "assetRules", "dependencies" } );
+        if ( findUnknownNameResult.has_value() )
+            return unexpected( Internal::atSource( Error{ ErrorKind::InvalidArgument, "findUnknownNameResult field", *findUnknownNameResult }, sourceName ) );
 
         LocalizationProject loaded;
         loaded._name          = string{ root.getAttributeText( "name" ) };

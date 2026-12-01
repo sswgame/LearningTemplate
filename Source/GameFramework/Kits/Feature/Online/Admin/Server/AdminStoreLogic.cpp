@@ -284,8 +284,9 @@ namespace sw
 
             static AdminServiceResult stageEffect( IServiceStoreConnection& connection, const AdminCommand& command, ServiceTransaction& inoutTransaction, AdminReply& outReply )
             {
-                const AdminRequest& request = command._request;
-                if ( const AdminServiceResult checked = validateTargets( connection, command ); checked != AdminResult::Ok )
+                const AdminRequest&      request = command._request;
+                const AdminServiceResult checked = validateTargets( connection, command );
+                if ( checked != AdminResult::Ok )
                     return checked;
                 ServiceAuditEntry audit;
                 audit._actor              = ServiceAuditLog::makeOperatorActor( command._adminID );

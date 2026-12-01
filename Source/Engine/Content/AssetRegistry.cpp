@@ -241,8 +241,9 @@ namespace sw
         optional<string> resolved = resolve( *target._guid );
         if ( resolved.has_value() == false )
             return unexpected( Error{ ErrorKind::NotFound, "not in the asset index - the asset was deleted or the index is not installed", trimmed } );
-        target._path = std::move( *resolved );
-        if ( const optional<AssetGUID> current = resolveGUID( target._path ); current.has_value() )
+        target._path                      = std::move( *resolved );
+        const optional<AssetGUID> current = resolveGUID( target._path );
+        if ( current.has_value() )
             target._guid = current; // 정체성 대체로 풀렸으면 남은 쪽의 GUID 다 — 다시 저장하면 그것이 적힌다
         return target;
     }

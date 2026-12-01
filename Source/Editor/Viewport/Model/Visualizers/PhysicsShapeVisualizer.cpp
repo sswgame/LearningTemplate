@@ -77,10 +77,15 @@ namespace sw::editor
                                              pObject->isActiveInHierarchy() == false || pObject->isRenderHidden();
                     if ( bSkipObject )
                         continue;
-                    if ( const RigidBodyComponent* pBody3D = castTo<RigidBodyComponent>( pComponent, pBody3DType ); pBody3D != nullptr )
+                    const RigidBodyComponent* pBody3D = castTo<RigidBodyComponent>( pComponent, pBody3DType );
+                    if ( pBody3D != nullptr )
                         drawBody3D( sink, *pBody3D );
-                    else if ( const RigidBody2DComponent* pBody2D = castTo<RigidBody2DComponent>( pComponent, pBody2DType ); pBody2D != nullptr )
-                        drawBody2D( sink, *pBody2D );
+                    else
+                    {
+                        const RigidBody2DComponent* pBody2D = castTo<RigidBody2DComponent>( pComponent, pBody2DType );
+                        if ( pBody2D != nullptr )
+                            drawBody2D( sink, *pBody2D );
+                    }
                 }
             }
         };

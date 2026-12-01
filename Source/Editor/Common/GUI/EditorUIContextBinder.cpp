@@ -212,10 +212,13 @@ namespace sw::editor
                     outReply = string( replyBuilder.view() );
                     return false;
                 }
-                if ( const expected<void> locked = EditorSaveFileLock::lock( listPath ); locked.has_value() == false )
                 {
-                    outReply = AutomationStep::describeReason( locked.error() );
-                    return false;
+                    const expected<void> locked = EditorSaveFileLock::lock( listPath );
+                    if ( locked.has_value() == false )
+                    {
+                        outReply = AutomationStep::describeReason( locked.error() );
+                        return false;
+                    }
                 }
                 StringBuilder<constant::buffer::kMax256> replyBuilder;
                 replyBuilder.appendFormat( "locked %# file(s) of %#", listPath.size(), listArgument[0] );
@@ -247,12 +250,15 @@ namespace sw::editor
             {
                 if ( listArgument.empty() == false )
                     return false;
-                if ( const optional<AbsolutePath> changedPath = EditorSaveFileLock::unlock(); changedPath.has_value() )
                 {
-                    StringBuilder<constant::buffer::kMax256> replyBuilder;
-                    replyBuilder.appendFormat( "'%#' changed while it was locked", changedPath->str() );
-                    outReply = string( replyBuilder.view() );
-                    return false;
+                    const optional<AbsolutePath> changedPath = EditorSaveFileLock::unlock();
+                    if ( changedPath.has_value() )
+                    {
+                        StringBuilder<constant::buffer::kMax256> replyBuilder;
+                        replyBuilder.appendFormat( "'%#' changed while it was locked", changedPath->str() );
+                        outReply = string( replyBuilder.view() );
+                        return false;
+                    }
                 }
                 outReply = "unlocked and unchanged";
                 return true;

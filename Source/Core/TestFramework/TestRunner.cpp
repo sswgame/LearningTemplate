@@ -508,8 +508,9 @@ namespace sw::test
         SourceLocation                existing{};
         {
             ScopedLock<mutex> lock{ registry._mutex };
-            result = registry._registration.add( pRegistration, pRegistration->_pName );
-            if ( const TestCaseRegistration* pExisting = result == RegistrationResult::DuplicateName ? registry._registration.findByName( pRegistration->_pName ) : nullptr; pExisting != nullptr )
+            result                                = registry._registration.add( pRegistration, pRegistration->_pName );
+            const TestCaseRegistration* pExisting = result == RegistrationResult::DuplicateName ? registry._registration.findByName( pRegistration->_pName ) : nullptr;
+            if ( pExisting != nullptr )
                 existing = SourceLocation{ pExisting->_pFile, pExisting->_line };
         }
         // 케이스는 늘 정적 등록이다 — 겹친 이름은 두 자리를 찍고 시작 단계(`run`)가 로드 오류로 멈춘다.
@@ -1053,7 +1054,8 @@ namespace sw::test
         const bool bChildRun    = options._childRole.empty() == false;
         const bool bIsolatedRun = options._isolatedCase.empty() == false; // 부모가 격리 케이스 하나를 돌리라고 띄운 자식
         // 시작 때 겹친 정적 등록(케이스 · 감시 값 · 단계 …)이 있으면 돌지 않는다 — 뒤의 등록이 조용히 빠진 채 도는 실행은 통과해도 그 등록을 본 적이 없다.
-        if ( const vector<string> listRejected = collectRejectedStaticRegistrations(); listRejected.empty() == false )
+        const vector<string> listRejected = collectRejectedStaticRegistrations();
+        if ( listRejected.empty() == false )
         {
             for ( const string& line : listRejected )
             {
@@ -1066,8 +1068,9 @@ namespace sw::test
             return false;
         }
         // 거르개 문법 — 쉼표 밖의 구분자(`:` · `;` · 공백)는 "맞는 케이스 없음" 과 같은 길로 새지 않고 인자 오류다.
-        const bool bFiltered = bChildRun == false && bIsolatedRun == false;
-        if ( const string filterError = bFiltered ? findFilterError( options._filter ) : string{}; filterError.empty() == false )
+        const bool   bFiltered   = bChildRun == false && bIsolatedRun == false;
+        const string filterError = bFiltered ? findFilterError( options._filter ) : string{};
+        if ( filterError.empty() == false )
         {
             StringBuilder<constant::buffer::kMax512> output;
             output.appendFormat( "[ ARGUMENT ] %#", filterError );

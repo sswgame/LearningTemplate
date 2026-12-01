@@ -73,7 +73,8 @@ namespace sw
                 NetConnectCredentials credentials;
                 // 티켓이 계정 세션에 묶여 있어 로그인 연결을 쥔 도우미는 키트의 모듈 서브시스템이다(엔진 범위 — 명령은 한 번에 하나만 성공한다).
                 AccountTicketSubsystem& connector = game::getSubsystem<AccountTicketSubsystem>();
-                if ( const expected<void> acquired = connector.acquire( std::move( request ), credentials ); acquired.has_value() == false )
+                const expected<void>    acquired  = connector.acquire( std::move( request ), credentials );
+                if ( acquired.has_value() == false )
                 {
                     StringBuilder<constant::buffer::kMax256> reply;
                     reply.appendFormat( "ticketconnect: %# (%#)", acquired.error().message(), acquired.error().detail() );

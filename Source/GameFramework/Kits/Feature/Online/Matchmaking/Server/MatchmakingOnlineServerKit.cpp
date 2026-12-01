@@ -54,7 +54,8 @@ namespace sw
             [[nodiscard]] expected<void> initialize( OnlineServerKitContext& context, const OnlineServerKitEntry& entry, const Dependencies& ) override
             {
                 MatchmakingKitConfig kitConfig;
-                if ( expected<void> result = entry.readSettings( kitConfig ); result.has_value() == false )
+                expected<void>       result = entry.readSettings( kitConfig );
+                if ( result.has_value() == false )
                     return result;
                 _maxPartySize      = kitConfig._maxPartySize;
                 _reconnectGrace    = kitConfig._reconnectGraceMs;
@@ -72,8 +73,9 @@ namespace sw
                 _listMode.insert( _listMode.end(), kitConfig._listMode.begin(), kitConfig._listMode.end() );
                 if ( _listMode.empty() )
                     return unexpected( Error{ ErrorKind::InvalidArgument, "the matchmaking kit needs at least one mode (_catalog or _listMode)" } );
-                if ( expected<void> result = registerServerService( context, entry, &_server ); result.has_value() == false )
-                    return result;
+                expected<void> registerServerServiceResult = registerServerService( context, entry, &_server );
+                if ( registerServerServiceResult.has_value() == false )
+                    return registerServerServiceResult;
                 if ( _bGameServer == SW_FALSE )
                     return {};
                 // 배정받은 계정만 게임 포트에 들이는 정책이다. 계정 키트의 `gameConnect` 가 `start` 에서 찾는다.

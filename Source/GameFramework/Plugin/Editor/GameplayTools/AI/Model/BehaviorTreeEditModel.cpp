@@ -285,10 +285,15 @@ namespace sw::editor
                 ConditionExpr expr;
                 if ( text.empty() )
                     BehaviorTreeEditModelInternal::addIssue( context, node._id, "Write a condition" );
-                else if ( const expected<void> compiled = ConditionExpr::tryCompile( text, expr ); compiled.has_value() == false )
-                    BehaviorTreeEditModelInternal::addIssue( context, node._id, string( compiled.error().detail().data(), compiled.error().detail().size() ) );
+                else
+                {
+                    const expected<void> compiled = ConditionExpr::tryCompile( text, expr );
+                    if ( compiled.has_value() == false )
+                        BehaviorTreeEditModelInternal::addIssue( context, node._id, string( compiled.error().detail().data(), compiled.error().detail().size() ) );
+                }
             };
-            if ( const BehaviorActionParams* pAction = node._params.find<BehaviorActionParams>(); pAction != nullptr )
+            const BehaviorActionParams* pAction = node._params.find<BehaviorActionParams>();
+            if ( pAction != nullptr )
             {
                 if ( pAction->_task.empty() )
                     BehaviorTreeEditModelInternal::addIssue( context, node._id, "Pick a task" );
@@ -299,22 +304,28 @@ namespace sw::editor
                     BehaviorTreeEditModelInternal::addIssue( context, node._id, string( message.view() ) );
                 }
             }
-            if ( const BehaviorConditionParams* pCondition = node._params.find<BehaviorConditionParams>(); pCondition != nullptr )
+            const BehaviorConditionParams* pCondition = node._params.find<BehaviorConditionParams>();
+            if ( pCondition != nullptr )
                 addConditionIssue( pCondition->_test );
-            if ( const BehaviorConditionDecoratorParams* pDecorator = node._params.find<BehaviorConditionDecoratorParams>(); pDecorator != nullptr )
+            const BehaviorConditionDecoratorParams* pDecorator = node._params.find<BehaviorConditionDecoratorParams>();
+            if ( pDecorator != nullptr )
                 addConditionIssue( pDecorator->_test );
-            if ( const BehaviorMoveToParams* pMove = node._params.find<BehaviorMoveToParams>(); pMove != nullptr )
+            const BehaviorMoveToParams* pMove = node._params.find<BehaviorMoveToParams>();
+            if ( pMove != nullptr )
             {
                 if ( pMove->_key.empty() )
                     BehaviorTreeEditModelInternal::addIssue( context, node._id, "Set a blackboard key" );
                 if ( pMove->_repathDistance < 0.0f )
                     BehaviorTreeEditModelInternal::addIssue( context, node._id, "The repath distance must not be negative" );
             }
-            if ( const BehaviorTimedParams* pTimed = node._params.find<BehaviorTimedParams>(); pTimed != nullptr && pTimed->_durationSeconds < Duration::zero() )
+            const BehaviorTimedParams* pTimed = node._params.find<BehaviorTimedParams>();
+            if ( pTimed != nullptr && pTimed->_durationSeconds < Duration::zero() )
                 BehaviorTreeEditModelInternal::addIssue( context, node._id, "Seconds must not be negative" );
-            if ( const BehaviorRepeatParams* pRepeat = node._params.find<BehaviorRepeatParams>(); pRepeat != nullptr && pRepeat->_count < 0 )
+            const BehaviorRepeatParams* pRepeat = node._params.find<BehaviorRepeatParams>();
+            if ( pRepeat != nullptr && pRepeat->_count < 0 )
                 BehaviorTreeEditModelInternal::addIssue( context, node._id, "The repeat count must not be negative" );
-            if ( const BehaviorSubTreeParams* pSubTree = node._params.find<BehaviorSubTreeParams>(); pSubTree != nullptr && pSubTree->_tree.empty() == pSubTree->_slot.empty() )
+            const BehaviorSubTreeParams* pSubTree = node._params.find<BehaviorSubTreeParams>();
+            if ( pSubTree != nullptr && pSubTree->_tree.empty() == pSubTree->_slot.empty() )
                 BehaviorTreeEditModelInternal::addIssue( context, node._id, "A SubTree needs exactly one of tree / slot" );
         }
     }
@@ -372,7 +383,8 @@ namespace sw::editor
         }
         for ( XMLNode child = node.findChild(); child.isValid(); child = child.findNextSibling() )
         {
-            if ( const expected<uint32> loaded = loadNode( child, id, depth + 1 ); loaded.has_value() == false )
+            const expected<uint32> loaded = loadNode( child, id, depth + 1 );
+            if ( loaded.has_value() == false )
                 return loaded;
         }
         return id;
@@ -401,7 +413,8 @@ namespace sw::editor
         {
             if ( first.findNextSibling().isValid() )
                 return unexpected( Error{ ErrorKind::InvalidArgument, "The tree has more than one root node - wrap them in a <Selector> or <Sequence>" } );
-            if ( const expected<uint32> loaded = next.loadNode( first, kNoNode, 0 ); loaded.has_value() == false )
+            const expected<uint32> loaded = next.loadNode( first, kNoNode, 0 );
+            if ( loaded.has_value() == false )
                 return unexpected( loaded.error() );
         }
         next._baseID = DataInheritance::findBasePath( xmlText );
@@ -429,7 +442,8 @@ namespace sw::editor
             SW_LOG_ERROR_ID( "BehaviorTreePanel.BehaviorTreeFileCould", "Behavior tree file '%#' could not be read", path );
             return ToolAssetLoadResult::Malformed;
         }
-        if ( const expected<void> parsed = outStaged.parse( text ); parsed.has_value() == false )
+        const expected<void> parsed = outStaged.parse( text );
+        if ( parsed.has_value() == false )
         {
             // 읽지 못한 파일은 덮어쓰지 않도록 저장을 막는다(Malformed).
             outStatus = EditorDisplayNameUtil::makeStatusText( parsed.error() );
@@ -502,7 +516,8 @@ namespace sw::editor
     expected<uint32> BehaviorTreeEditModel::graftText( uint32 parentID, string_view xmlText, int32 insertIndex )
     {
         BehaviorTreeEditModel pasted;
-        if ( const expected<void> parsed = pasted.parse( xmlText ); parsed.has_value() == false )
+        const expected<void>  parsed = pasted.parse( xmlText );
+        if ( parsed.has_value() == false )
             return unexpected( parsed.error() );
         if ( pasted._rootID == kNoNode )
             return unexpected( Error{ ErrorKind::InvalidArgument, "There is no node to paste" } );

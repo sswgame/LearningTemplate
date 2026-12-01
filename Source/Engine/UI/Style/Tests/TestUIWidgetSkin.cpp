@@ -52,7 +52,8 @@ namespace
         static expected<UIWidgetSkin> build( const string& text )
         {
             UIStyleSheetAsset sheet;
-            if ( expected<void> parsed = UIStyleSheetAsset::parse( text, "skin.uistyle.xml", AssetComposeContext::forDocument(), sheet ); parsed.has_value() == false )
+            expected<void>    parsed = UIStyleSheetAsset::parse( text, "skin.uistyle.xml", AssetComposeContext::forDocument(), sheet );
+            if ( parsed.has_value() == false )
                 return sw::unexpected( parsed.error() );
             return UIWidgetSkin::build( sheet );
         }

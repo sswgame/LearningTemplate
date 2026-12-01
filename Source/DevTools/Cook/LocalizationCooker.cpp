@@ -21,8 +21,9 @@ namespace sw
             const string&       projectID  = source.getAssetID();
 
             // 어느 문화권을 구울지는 작업 밖에서 정한다(디스크 입구 — 세션이 막는 리소스 읽기가 아니다). 목록이 바뀌면 사라진 문화권의 출력은 쿠킹 끝의 정리가 지운다.
-            LocalizationProject project;
-            if ( const expected<void> read = project.loadFromFile( normalized ); read.has_value() == false )
+            LocalizationProject  project;
+            const expected<void> read = project.loadFromFile( normalized );
+            if ( read.has_value() == false )
             {
                 SW_LOG_ERROR_ID( "LocalizationCooker.ProjectNotRead", "Localization cook could not read project '%#': %# (%#)", normalized.str(), read.error().message(), read.error().detail() );
                 inoutPass.addFailure();

@@ -1,5 +1,5 @@
 """
-cpp-style 린트의 반복문 중괄호(규칙 17) · 범위 검사 차례(규칙 18) 판정 — 걸리는 꼴과 걸리지 않는 꼴.
+cpp-style 린트의 반복문 중괄호(규칙 17) · 범위 검사 차례(규칙 18) · if 초기식(규칙 19) 판정 — 걸리는 꼴과 걸리지 않는 꼴.
 
 실행: python -X utf8 Scripts/lint/tests/test_cpp_style.py. 저장소를 읽지 않는다.
 """
@@ -13,7 +13,7 @@ from pathlib import Path
 sys.path.insert(0, str(Path(__file__).resolve().parents[2]))   # Scripts
 
 from lint.cpp_code import strip_code  # noqa: E402
-from lint.rules.cpp_style import find_loop_brace_problems, find_range_check_problems, find_statement_end  # noqa: E402
+from lint.rules.cpp_style import find_if_init_problems, find_loop_brace_problems, find_range_check_problems, find_statement_end  # noqa: E402
 
 
 def lines_of(found: list[tuple[int, str]]) -> list[int]:
@@ -46,6 +46,17 @@ class RangeCheckTest(unittest.TestCase):
         code = strip_code("bool f()\n{\n    if ( 0 <= x && x <= 9 ) {}\n    if ( a + x >= 0 && x <= 9 ) {}\n    if ( x >= 0 && y <= 9 ) {}\n"
                           "    if ( x >= 0 && x << 2 ) {}\n    log( \"x >= 0 && x <= 9\" );\n    return x > 0 && xy < 9;\n}\n")
         self.assertEqual(find_range_check_problems(code), [])
+
+
+class IfInitTest(unittest.TestCase):
+    def test_if_init_statements_are_flagged(self) -> None:
+        code = strip_code("void f()\n{\n    if ( auto it = map.find( k ); it != map.end() ) {}\n    else if ( const int32 n = count(); n > 0 ) {}\n}\n")
+        self.assertEqual(lines_of(find_if_init_problems(code)), [3, 4])
+
+    def test_plain_conditions_and_lambda_bodies_pass(self) -> None:
+        code = strip_code("void f()\n{\n    if ( run( [] { step(); return 1; } ) ) {}\n    if ( a; ) {}\n    log( \"if ( a; b )\" );\n"
+                          "    if ( c == L'\"' && d ) {}\n    for ( int32 i = 0; i < n; ++i ) {}\n}\n")
+        self.assertEqual(lines_of(find_if_init_problems(code)), [4])
 
 
 if __name__ == "__main__":

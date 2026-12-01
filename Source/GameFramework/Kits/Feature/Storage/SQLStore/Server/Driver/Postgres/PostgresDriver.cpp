@@ -136,8 +136,9 @@ namespace sw
                     const PreparedStatement* pStatement    = getOrPrepare( sql, prepareResult );
                     if ( pStatement == nullptr )
                         return prepareResult;
-                    PostgresParameters parameters;
-                    if ( const expected<void> encoded = PostgresCodec::encodeParameters( pParam, paramCount, pStatement->_paramCount, parameters ); encoded.has_value() == false )
+                    PostgresParameters   parameters;
+                    const expected<void> encoded = PostgresCodec::encodeParameters( pParam, paramCount, pStatement->_paramCount, parameters );
+                    if ( encoded.has_value() == false )
                     {
                         StringBuilder<constant::buffer::kMax512> lastError;
                         lastError.appendFormat( "%#: %#", encoded.error().message(), encoded.error().detail() );
@@ -151,7 +152,8 @@ namespace sw
                         return fail( sqlResult, result.get() );
                     if ( pOutRowSet != nullptr )
                     {
-                        if ( const expected<void> read = readRows( result.get(), *pOutRowSet ); read.has_value() == false )
+                        const expected<void> read = readRows( result.get(), *pOutRowSet );
+                        if ( read.has_value() == false )
                         {
                             StringBuilder<constant::buffer::kMax512> lastError;
                             lastError.appendFormat( "%#: %#", read.error().message(), read.error().detail() );
@@ -230,9 +232,10 @@ namespace sw
                             SQLValue& value = listValue.emplace_back();
                             if ( PQgetisnull( pResult, rowIndex, columnIndex ) != 0 )
                                 continue;
-                            const uint8* pData = reinterpret_cast<const uint8*>( PQgetvalue( pResult, rowIndex, columnIndex ) );
-                            const int32  size  = PQgetlength( pResult, rowIndex, columnIndex );
-                            if ( expected<void> decoded = PostgresCodec::decodeColumn( static_cast<uint32>( PQftype( pResult, columnIndex ) ), pData, size, value ); decoded.has_value() == false )
+                            const uint8*   pData   = reinterpret_cast<const uint8*>( PQgetvalue( pResult, rowIndex, columnIndex ) );
+                            const int32    size    = PQgetlength( pResult, rowIndex, columnIndex );
+                            expected<void> decoded = PostgresCodec::decodeColumn( static_cast<uint32>( PQftype( pResult, columnIndex ) ), pData, size, value );
+                            if ( decoded.has_value() == false )
                                 return decoded;
                         }
                     }
@@ -293,8 +296,9 @@ namespace sw
         // 접속 문자열은 dbname 에 펼쳐 넘기고(expand_dbname) 비밀번호는 따로 넘긴다. 그래서 비밀이 접속 문자열이나 로그에 남지 않는다.
         // connect_timeout 은 기본값이고 뒤에 펼치는 접속 문자열이 덮는다 - libpq 기본은 무한 대기라 망이 막히면 워커와 shutdown 의 join 이 멈춘다.
         // statement_timeout 은 여기서 정하지 않는다 - 시작 옵션은 PgBouncer 가 거절할 수 있어, 운영 DB 의 `ALTER ROLE ... SET statement_timeout` 이 정할 자리다.
-        const string connectionText( connection );
-        if ( expected<void> transport = PostgresDriverInternal::validateTransportSecurity( connectionText ); transport.has_value() == false )
+        const string   connectionText( connection );
+        expected<void> transport = PostgresDriverInternal::validateTransportSecurity( connectionText );
+        if ( transport.has_value() == false )
             return unexpected( transport.error() );
         string      secretText( secret );
         const utf8* arrKeyword[] = { "connect_timeout", "dbname", secretText.empty() ? nullptr : "password", nullptr };

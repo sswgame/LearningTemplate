@@ -27,7 +27,8 @@ namespace sw
                 if ( folder.empty() )
                     return false;
                 SQLDriverRegistry::collectNames( outListDriverName );
-                if ( const expected<void> names = SQLMigrationRunner::collectDialectDriverNames( folder, outListDriverName ); names.has_value() == false )
+                const expected<void> names = SQLMigrationRunner::collectDialectDriverNames( folder, outListDriverName );
+                if ( names.has_value() == false )
                 {
                     SW_LOG_ERROR_ID( "SQLMigrationListDataKind.SQLMigrationList", "SQL migration list '%#': %# (%#)", assetID.c_str(), names.error().message(), names.error().detail() );
                     return false;
@@ -35,7 +36,8 @@ namespace sw
                 for ( const string& driverName : outListDriverName )
                 {
                     vector<SQLMigration> listMigration;
-                    if ( const expected<void> loaded = SQLMigrationRunner::loadMigrations( folder, driverName, listMigration ); loaded.has_value() == false )
+                    const expected<void> loaded = SQLMigrationRunner::loadMigrations( folder, driverName, listMigration );
+                    if ( loaded.has_value() == false )
                     {
                         SW_LOG_ERROR_ID( "SQLMigrationListDataKind.SQLMigrationList2", "SQL migration list '%#' (%#): %# (%#)", assetID.c_str(), driverName.c_str(), loaded.error().message(),
                                          loaded.error().detail() );

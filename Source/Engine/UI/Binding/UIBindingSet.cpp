@@ -233,22 +233,25 @@ namespace sw
     expected<void> UIBindingSet::bindOne( const UIBindingDef& desc, const UIBindingContext& context )
     {
         ActiveBinding binding{};
-        binding._widget     = desc._widget;
-        binding._skipSerial = 0;
-        binding._bPollKnown = false;
-        binding._bDirty     = SW_FALSE;
-        if ( expected<void> parsed = UIBindingExpression::parse( desc._expression, binding._expression ); parsed.has_value() == false )
+        binding._widget       = desc._widget;
+        binding._skipSerial   = 0;
+        binding._bPollKnown   = false;
+        binding._bDirty       = SW_FALSE;
+        expected<void> parsed = UIBindingExpression::parse( desc._expression, binding._expression );
+        if ( parsed.has_value() == false )
             return parsed;
         const Widget* pWidget = _pScreen->getTree().findWidgetByID( desc._widget );
         if ( pWidget == nullptr || pWidget->getTypeInfo() == nullptr )
             return unexpected( Error{ ErrorKind::NotFound, "the widget is not in the screen" } );
-        if ( expected<void> resolved = UIBindingValue::resolveWidgetTarget( *pWidget->getTypeInfo(), desc._propertyPath, binding._target ); resolved.has_value() == false )
-            return resolved;
+        expected<void> resolveWidgetTargetResult = UIBindingValue::resolveWidgetTarget( *pWidget->getTypeInfo(), desc._propertyPath, binding._target );
+        if ( resolveWidgetTargetResult.has_value() == false )
+            return resolveWidgetTargetResult;
         ReflectBuiltinClass sourceKind     = ReflectBuiltinClass::None;
         hashed_string       sourceTypeName = {};
         if ( binding._expression._source == UIBindingSource::Setting )
         {
-            if ( expected<void> setting = bindSetting( binding, *pWidget, context, sourceKind ); setting.has_value() == false )
+            expected<void> setting = bindSetting( binding, *pWidget, context, sourceKind );
+            if ( setting.has_value() == false )
                 return setting;
         }
         else
@@ -256,7 +259,8 @@ namespace sw
             // 뷰모델 소스는 뷰모델이 없으면 쉰다(오류가 아니며, `setViewModel` 이 다시 연결한다).
             if ( _pViewModel == nullptr || _pViewModel->getTypeInfo() == nullptr )
                 return {};
-            if ( expected<void> resolved = UIBindingValue::resolvePath( *_pViewModel->getTypeInfo(), binding._expression._path, binding._source ); resolved.has_value() == false )
+            expected<void> resolved = UIBindingValue::resolvePath( *_pViewModel->getTypeInfo(), binding._expression._path, binding._source );
+            if ( resolved.has_value() == false )
                 return resolved;
             binding._sourceField = binding._source.getRootProperty()._name;
             sourceKind           = binding._source._kind;
@@ -628,10 +632,11 @@ namespace sw
             return unexpected( Error{ ErrorKind::InvalidArgument, "binding expression has an empty path", whole } );
         while ( comma != string_view::npos )
         {
-            rest                     = rest.substr( comma + 1 );
-            comma                    = rest.find( ',' );
-            const string_view option = StringUtil::trim( rest.substr( 0, comma ) );
-            if ( expected<void> applied = UIBindingExpressionInternal::applyOption( option, outExpression ); applied.has_value() == false )
+            rest                      = rest.substr( comma + 1 );
+            comma                     = rest.find( ',' );
+            const string_view option  = StringUtil::trim( rest.substr( 0, comma ) );
+            expected<void>    applied = UIBindingExpressionInternal::applyOption( option, outExpression );
+            if ( applied.has_value() == false )
                 return applied;
         }
         return {};

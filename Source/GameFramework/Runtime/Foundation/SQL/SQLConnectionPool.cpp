@@ -87,7 +87,8 @@ namespace sw
         // 연결 수는 설정이 정한다 — 범위 밖 값을 조용히 1로 맞추면 설정을 틀리게 준 쪽이 모른다(폴백 금지).
         if ( settings._workerCount < 1 )
             return unexpected( Error{ ErrorKind::InvalidArgument, "SQL connection pool needs _workerCount >= 1" } );
-        if ( expected<unique_ptr<ISQLConnection>> probe = pDriver->openConnection( settings._connection, settings._secret ); probe.has_value() == false )
+        expected<unique_ptr<ISQLConnection>> probe = pDriver->openConnection( settings._connection, settings._secret );
+        if ( probe.has_value() == false )
             return unexpected( probe.error() );
         _pDriver.set( pDriver );
         _settings.set( settings );
@@ -205,7 +206,8 @@ namespace sw
         unique_ptr<ISQLConnection>                  connection;
         ExponentialBackoff                          backoff = ExponentialBackoff::createWithRandomSeed( SQLConnectionPoolInternal::kFirstRetryDelay );
         Deadline                                    retryAt = Deadline::after( SystemMonotonicClock::get(), Duration::fromMilliseconds( 0 ) );
-        if ( expected<unique_ptr<ISQLConnection>> opened = _pDriver->openConnection( _settings->_connection, _settings->_secret ); opened.has_value() )
+        expected<unique_ptr<ISQLConnection>>        opened  = _pDriver->openConnection( _settings->_connection, _settings->_secret );
+        if ( opened.has_value() )
             connection = std::move( *opened );
         else
             SW_LOG_WARNING_ID( "SQLConnectionPool.SQLWorkerCouldNot", "SQL worker %# could not connect: %# (%#)", workerIndex, opened.error().message(), opened.error().detail() );

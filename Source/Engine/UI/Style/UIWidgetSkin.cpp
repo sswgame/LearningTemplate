@@ -143,7 +143,8 @@ namespace sw
             static expected<shared_ptr<const void>> parseSkin( string_view text, string_view path, const AssetComposeContext& context )
             {
                 UIStyleSheetAsset sheet;
-                if ( expected<void> parsed = UIStyleSheetAsset::parse( text, path, context, sheet ); parsed.has_value() == false )
+                expected<void>    parsed = UIStyleSheetAsset::parse( text, path, context, sheet );
+                if ( parsed.has_value() == false )
                     return unexpected( parsed.error() );
                 expected<UIWidgetSkin> skin = UIWidgetSkin::build( sheet );
                 if ( skin.has_value() == false )

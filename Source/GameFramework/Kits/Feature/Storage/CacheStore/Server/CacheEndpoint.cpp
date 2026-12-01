@@ -149,8 +149,9 @@ namespace sw
             return unique_ptr<ICacheStore>( make_unique<MemoryCacheStore>( &_memoryDatabase ) );
         if ( driverName != CacheEndpoint::kRESPDriverName )
             return unexpected( Error{ ErrorKind::Unsupported, "the cache driver is not in this build (memory, resp)", driverName } );
-        CacheEndpoint parsed;
-        if ( expected<void> endpointRead = CacheEndpoint::parseEndpoint( endpoint, parsed ); endpointRead.has_value() == false )
+        CacheEndpoint  parsed;
+        expected<void> endpointRead = CacheEndpoint::parseEndpoint( endpoint, parsed );
+        if ( endpointRead.has_value() == false )
             return unexpected( endpointRead.error() );
         unique_ptr<ITLSContext> tlsContext;
         if ( parsed._bTLS == SW_TRUE )
@@ -213,7 +214,8 @@ namespace sw
             string_view value;
             if ( StringUtil::trySplitKeyValue( argument, key, value ) == false )
                 return unexpected( Error{ ErrorKind::InvalidArgument, "cache endpoint: an argument is not key=value", argument } );
-            if ( expected<void> result = CacheStoreFactoryInternal::applyQueryArgument( key, value, outEndpoint ); result.has_value() == false )
+            expected<void> result = CacheStoreFactoryInternal::applyQueryArgument( key, value, outEndpoint );
+            if ( result.has_value() == false )
                 return result;
         }
         return {};

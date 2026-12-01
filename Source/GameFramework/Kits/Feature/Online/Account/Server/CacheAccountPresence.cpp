@@ -234,12 +234,14 @@ namespace sw
         // 비교가 어긋나면(키가 없거나 다른 서버의 값이다) "없을 때만" 다시 기록해서 다른 서버의 값은 덮지 않는다.
         submitCache( CacheRequest::makeCompareAndSet( accountKey, serverBytes, serverBytes, _settings._ttlMs ), [this, accountID = identity._accountID]( const CacheReply& reply )
         {
-            if ( const AccountIdentity* pIdentity = findLostEntry( accountID, reply ); pIdentity != nullptr )
+            const AccountIdentity* pIdentity = findLostEntry( accountID, reply );
+            if ( pIdentity != nullptr )
                 _pHost->getCacheRouter()->submit( CacheRequest::makeSet( makeAccountKey( pIdentity->_accountID ), makeServerValue(), _settings._ttlMs, CacheCondition::IfAbsent ) );
         } );
         submitCache( CacheRequest::makeCompareAndSet( nameKey, nameBytes, nameBytes, _settings._ttlMs ), [this, accountID = identity._accountID]( const CacheReply& reply )
         {
-            if ( const AccountIdentity* pIdentity = findLostEntry( accountID, reply ); pIdentity != nullptr )
+            const AccountIdentity* pIdentity = findLostEntry( accountID, reply );
+            if ( pIdentity != nullptr )
                 _pHost->getCacheRouter()->submit( CacheRequest::makeSet( makeNameKey( pIdentity->_displayName ), makeNameValue( *pIdentity ), _settings._ttlMs, CacheCondition::IfAbsent ) );
         } );
     }

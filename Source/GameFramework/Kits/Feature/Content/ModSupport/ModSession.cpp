@@ -197,8 +197,9 @@ namespace sw
             SW_LOG_ERROR_ID( "ModSession.ExportBadID", "mod.pack: '%#' is not a mod id (lowercase letters, digits and _)", string( id ) );
             return false;
         }
-        string settingsPath;
-        if ( const expected<void> path = GamePackDataUtil::tryMakeKindPath( packRoot, ModSupportSettings::kDataKind, settingsPath ); path.has_value() == false )
+        string               settingsPath;
+        const expected<void> path = GamePackDataUtil::tryMakeKindPath( packRoot, ModSupportSettings::kDataKind, settingsPath );
+        if ( path.has_value() == false )
         {
             SW_LOG_ERROR_ID( "ModSession.ExportNoSettings", "mod.pack: the game has no mod support settings path: %# (%#)", path.error().message(), path.error().detail() );
             return false;
@@ -244,8 +245,9 @@ namespace sw
         request._listEnabledID = ModSessionInternal::splitList( gv_modList.get() );
         if ( request._listEnabledID.empty() )
             return true;
-        string settingsPath;
-        if ( const expected<void> path = GamePackDataUtil::tryMakeKindPath( packRoot, ModSupportSettings::kDataKind, settingsPath ); path.has_value() == false )
+        string               settingsPath;
+        const expected<void> path = GamePackDataUtil::tryMakeKindPath( packRoot, ModSupportSettings::kDataKind, settingsPath );
+        if ( path.has_value() == false )
         {
             SW_LOG_ERROR_ID( "ModSession.NoSettingsPath", "Mods were requested (%#) but the game has no mod support settings path: %# (%#)", gv_modList.get(), path.error().message(), path.error().detail() );
             return false;

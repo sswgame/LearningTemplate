@@ -30,8 +30,9 @@ namespace sw::editor
                 bool bAllRead{ true };
                 for ( const DiskPath& tablePath : sheet._listTablePath )
                 {
-                    SourceStringTable& table = outListTable.emplace_back();
-                    if ( const expected<void> read = table.loadFromFile( tablePath ); read.has_value() == false )
+                    SourceStringTable&   table = outListTable.emplace_back();
+                    const expected<void> read  = table.loadFromFile( tablePath );
+                    if ( read.has_value() == false )
                     {
                         SW_LOG_WARNING_ID( "EditorDataTableCommands.StringTableCannotRead", "String table '%#' cannot be read - it is not shown and saving will not overwrite it: %# (%#)", tablePath.c_str(),
                                            read.error().message(), read.error().detail() );
@@ -175,8 +176,9 @@ namespace sw::editor
     {
         const DiskPath projectPath( FileUtil::toDiskPath( projectPathView ) ); // @p outSheet 의 경로를 넘겨받았을 수 있으므로 비우기 전에 복사한다
         outSheet = LocalizationSheet{};
-        LocalizationProject project;
-        if ( const expected<void> read = project.loadFromFile( projectPath ); read.has_value() == false )
+        LocalizationProject  project;
+        const expected<void> read = project.loadFromFile( projectPath );
+        if ( read.has_value() == false )
         {
             SW_LOG_WARNING_ID( "EditorDataTableCommands.LocalizationProjectCannotRead", "Localization project cannot be read: %# (%#)", read.error().message(), read.error().detail() );
             return false;

@@ -447,7 +447,8 @@ namespace sw
 
     expected<void> UIBindingValue::resolveWidgetTarget( const TypeInfo& type, string_view path, UIPropertyPath& outPath )
     {
-        if ( expected<void> resolved = resolvePath( type, path, outPath ); resolved.has_value() == false )
+        expected<void> resolved = resolvePath( type, path, outPath );
+        if ( resolved.has_value() == false )
             return resolved;
         if ( Widget::isIdentityProperty( outPath.getRootProperty() ) )
         {
