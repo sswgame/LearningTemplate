@@ -1271,18 +1271,20 @@ SW_TEST_CASE( SRPGRunMapTest, ReadStateChecksCells )
 
     const auto readFixture = [&restored]( int32 floor, int32 column, int32 cell, int32 current )
     {
+        // 상태는 전부 리플렉션 칸이라 지도 하나의 칸(노드 하나, 칸 하나, 1층 1열, 현재 위치)을 바꿔 writeState 로 쓴다
+        sw::RunNode node;
+        node._kind   = "Battle";
+        node._floor  = floor;
+        node._column = column;
+        sw::RunMap                source;
+        const sw::TypeInfo* const pType = sw::RunMap::StaticType();
+        pType->findProperty( "_listNode" )->getValuePtr<sw::vector<sw::RunNode>>( &source )->push_back( node );
+        pType->findProperty( "_listCell" )->getValuePtr<sw::vector<int32>>( &source )->push_back( cell );
+        *pType->findProperty( "_floorCount" )->getValuePtr<int32>( &source )  = 1;
+        *pType->findProperty( "_columnCount" )->getValuePtr<int32>( &source ) = 1;
+        *pType->findProperty( "_current" )->getValuePtr<int32>( &source )     = current;
         sw::Archive fixture;
-        sw::StateIO::writeReflectedHeader<sw::RunMap>( fixture ); // 노드(이어진 노드, 종류, 층, 열) · 칸 · 층 수 · 열 수 · 현재 위치 — 선언 순서다
-        fixture << static_cast<uint32>( 1 );
-        fixture << static_cast<uint32>( 0 );
-        sw::StateIO::writeName( fixture, "Battle" );
-        fixture << floor;
-        fixture << column;
-        fixture << static_cast<uint32>( 1 ); // 칸 하나
-        fixture << cell;
-        fixture << static_cast<int32>( 1 );
-        fixture << static_cast<int32>( 1 );
-        fixture << current;
+        source.writeState( fixture );
         sw::Archive readingFixture( fixture.getData(), fixture.getSize() );
         return restored.readState( readingFixture );
     };
