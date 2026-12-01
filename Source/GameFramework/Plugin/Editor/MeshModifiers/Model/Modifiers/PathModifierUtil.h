@@ -502,7 +502,7 @@ namespace sw::editor
                 bMoved = bMoved || chunkMoved != 0;
             }
             if ( bMoved && inoutMesh.hasNormal() )
-                MeshModifier::recomputeFaceNormals( inoutMesh._listPosition, inoutMesh._listNormal );
+                MeshModifier::computeFaceNormals( inoutMesh._listPosition, inoutMesh._listNormal );
             return bRebuilt;
         }
     };

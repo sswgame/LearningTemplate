@@ -243,8 +243,8 @@ namespace sw
         void updateBuildings( float32 deltaTime );
         void updateWalkers( float32 deltaTime );
         void updateHouses( float32 deltaTime );
-        void recomputeRoadComponents();
-        void recomputeDesirability();
+        void computeRoadComponents();
+        void computeDesirability();
         void refreshAccess( CityBuilding& building ) const;
 
         void spawnRoamer( int32 buildingIndex, CityWalkerKind kind );

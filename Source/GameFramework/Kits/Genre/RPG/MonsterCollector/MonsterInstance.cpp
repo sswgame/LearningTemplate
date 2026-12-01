@@ -106,7 +106,7 @@ namespace sw
         return ( core + 5 ) * naturePercent / 100;
     }
 
-    void MonsterInstance::recomputeStats( const MonsterCollectorCatalog& catalog, MonsterInstance& inoutMonster )
+    void MonsterInstance::computeStats( const MonsterCollectorCatalog& catalog, MonsterInstance& inoutMonster )
     {
         const MonsterSpeciesDef* pSpecies = catalog.findSpecies( inoutMonster._speciesID );
         if ( pSpecies == nullptr )
@@ -173,7 +173,7 @@ namespace sw
         }
 
         monster._hp = 1;
-        recomputeStats( catalog, monster );
+        computeStats( catalog, monster );
         monster._hp = monster.getMaxHP();
         return monster;
     }
@@ -192,7 +192,7 @@ namespace sw
             inoutMonster._arrEv[index] += gain;
             total += gain;
         }
-        recomputeStats( catalog, inoutMonster );
+        computeStats( catalog, inoutMonster );
     }
 
     int64 MonsterInstance::computeExpYield( const MonsterSpeciesDef& defeated, int32 defeatedLevel, bool bTrainer )
@@ -218,7 +218,7 @@ namespace sw
             ++inoutMonster._level;
             ++gained;
             inoutMonster._friendship = MathUtil::min( kMaxFriendship, inoutMonster._friendship + kFriendshipPerLevel );
-            recomputeStats( catalog, inoutMonster );
+            computeStats( catalog, inoutMonster );
             outListEvent.push_back( MonsterGrowthEvent{ hashed_string{}, inoutMonster._level, MonsterGrowthEvent::Kind::LevelUp } );
             learnLevelMoves( catalog, *pSpecies, inoutMonster, inoutMonster._level, outListEvent );
         }
@@ -285,7 +285,7 @@ namespace sw
         if ( inoutMonster._nickname == pFrom->_name )
             inoutMonster._nickname = pTo->_name;
         inoutMonster._speciesID = targetSpeciesID;
-        recomputeStats( catalog, inoutMonster );
+        computeStats( catalog, inoutMonster );
         return true;
     }
 

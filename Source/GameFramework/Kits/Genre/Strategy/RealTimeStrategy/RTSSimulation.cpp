@@ -523,7 +523,7 @@ namespace sw
             }
         }
         _flowParams.refreshStale( _grid );
-        recomputeSupply();
+        computeSupply();
         rebuildBuckets();
         const size_t unitCount = _listUnit.size(); // 이번 걸음에 생긴 유닛은 다음 걸음부터 처리한다
         for ( size_t index = 0; index < unitCount; ++index )
@@ -1465,7 +1465,7 @@ namespace sw
     // ------------------------------------------------------------------------------
     // 보급과 버킷
     // ------------------------------------------------------------------------------
-    void RTSSimulation::recomputeSupply()
+    void RTSSimulation::computeSupply()
     {
         for ( RTSPlayer& player : _listPlayer )
         {

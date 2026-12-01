@@ -104,7 +104,7 @@ namespace sw
         // 먼저 걸린 지속 이펙트가 이 세트의 어트리뷰트를 바꾸고 있었을 수 있으므로, current 를 지금 다시 집계한다.
         for ( const hashed_string& name : pRaw->getAttributeNames() )
         {
-            recomputeAttribute( name );
+            computeAttribute( name );
         }
         IHealthSource::notifyHealthChanged( _healthSourcePort, getOwner(), true );
         return pRaw;
@@ -154,7 +154,7 @@ namespace sw
         pAttributeSet->preAttributeBaseChange( name, newBase );
         guardHealthBaseChange( name, pData->_baseValue, newBase );
         pData->_baseValue = newBase;
-        recomputeAttribute( name );
+        computeAttribute( name );
         return true;
     }
 
@@ -173,7 +173,7 @@ namespace sw
         float32 newBase = 0.0f;
         pAttributeSet->preAttributeBaseChange( _healthAttribute, newBase );
         pData->_baseValue = newBase;
-        recomputeAttribute( _healthAttribute );
+        computeAttribute( _healthAttribute );
         pAttributeSet->postFatalDamage();
         return true;
     }
@@ -208,7 +208,7 @@ namespace sw
     // ------------------------------------------------------------------------------
     // 8) 내부: 어트리뷰트
     // ------------------------------------------------------------------------------
-    void AbilitySystemComponent::recomputeAttribute( const hashed_string& name )
+    void AbilitySystemComponent::computeAttribute( const hashed_string& name )
     {
         if ( _bRestoringState == SW_TRUE )
             return; // 상태 적용 끝에 모든 어트리뷰트를 한 번에 집계 · 클램프한다(`applySaveState`) — 하나씩 하면 체력이 옛 최대 체력으로 잘린다

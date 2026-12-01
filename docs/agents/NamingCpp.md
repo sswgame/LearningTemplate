@@ -102,12 +102,14 @@ Use a banned verb only when it is the domain's own term (`SurfaceBVH::build`).
 | Bring to life / take down | `initialize` / `shutdown` | `setup`, `startup`, `cleanup`, `teardown` |
 | Hand out / take back memory or a slot | `allocate` / `free` | `alloc`, `dealloc`, `dispose` |
 | Build and return a new value | `create` (owning) · `make` (plain value) | `build`, `construct`, `generate` |
-| Refill existing state | `rebuild` · `populate` | `build` |
+| Refill existing state | `rebuild`(파생 데이터를 처음부터) · `populate` | `build` |
+| Re-read from the source | `refresh`(원본 · 서버에서 다시 읽기, 토큰 갱신) | |
+| Make two copies match | `sync`(복제 · 편집기 선택 · 시각 맞추기) | |
 | Look up | `get` (always there) · `find` (may miss) · `tryGet` (`bool` + out, only when "none" cannot be returned) | `fetch`, `retrieve`, `lookup`, `obtain` |
 | Get, loading on a miss, shared | `acquire( path )` | `getOrLoad` |
 | Get, creating on a miss | `getOrCreate` | `findOrAdd`, `ensure` that returns something |
 | Make sure it exists, return nothing | `ensure*` | |
-| Work out a value | `compute` | `calculate`, `calc` |
+| Work out a value | `compute`(다시 셀 때도) | `calculate`, `calc`, `recompute` |
 | Advance a frame / fixed step / gather input | `update` · `step` · `poll` | `tick` (outside the tick system) |
 | Move a clock by an amount | `advance( seconds )` | |
 | Put into / take out of an owned container | `add` / `remove` | `push` outside a stack or queue |

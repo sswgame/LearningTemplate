@@ -508,7 +508,7 @@ namespace sw
 
         // ---- 어트리뷰트 ----
         /** @brief 어트리뷰트 하나의 current 를 base 와 적용된 이펙트로 다시 집계하고, 바뀌었으면 알립니다. 상태를 적용하는 동안(`_bRestoringState`)에는 미룹니다. */
-        void recomputeAttribute( const hashed_string& name );
+        void computeAttribute( const hashed_string& name );
         /** @brief @p baseValue 에 @p name 을 바꾸는 걸린 이펙트를 모두 집계한 값입니다(훅 전). */
         float32 computeAggregatedValue( const hashed_string& name, float32 baseValue ) const;
         /** @brief 세트 안의 값을 찾습니다. 쓰기용입니다. */

@@ -408,7 +408,7 @@ namespace sw
         float32   computeRectDistance( const float3& position, const int2& cell, int32 footprint ) const;
         RTSUnitID allocateUnit();
         void      stepFixed( StepSeconds step );
-        void      recomputeSupply();
+        void      computeSupply();
         void      rebuildBuckets();
         /** @brief 읽은 뒤 살아 있는 이동 유닛의 길찾기 에이전트를 맞추고, 흐름장을 쓰던 명령(@p listFlowFieldOrder, 유닛 · 명령 순서)에 흐름장을 다시 빌립니다. */
         void restoreAgents( const vector<uint8>& listFlowFieldOrder );

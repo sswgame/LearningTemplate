@@ -63,7 +63,7 @@ namespace
     }
 
     /** @brief @p pObject 에 기록 컴포넌트를 붙이고 번호 · 기록을 겁니다. */
-    EventListenerTestComponent* addListener( GameObject* pObject, uint32 id, vector<uint32>& log )
+    EventListenerTestComponent* addListenerComponent( GameObject* pObject, uint32 id, vector<uint32>& log )
     {
         EventListenerTestComponent* pListener = pObject->addComponent<EventListenerTestComponent>();
         if ( pListener != nullptr )
@@ -86,7 +86,7 @@ SW_TEST_CASE( GameObjectEventsTest, NoListenerMeansNoEventBlock )
     broadcastHit( *pObject ); // 묶음이 없으면 그냥 돌아온다
 
     vector<uint32> log;
-    SW_REQUIRE_NOT_NULL( addListener( pObject, 1, log ) );
+    SW_REQUIRE_NOT_NULL( addListenerComponent( pObject, 1, log ) );
     SW_REQUIRE_NOT_NULL( pObject->findEvents() );
     broadcastHit( *pObject );
     SW_EXPECT_EQUAL( size_t{ 1 }, log.size() );
@@ -100,10 +100,10 @@ SW_TEST_CASE( GameObjectEventsTest, SeveralComponentsReceiveInSubscriptionOrder 
     GameObject*       pOther  = manager.createGameObject( hashed_string( "Other" ) );
     SW_REQUIRE_TRUE( pObject != nullptr && pOther != nullptr );
     vector<uint32>              log;
-    EventListenerTestComponent* pFirst  = addListener( pObject, 1, log );
-    EventListenerTestComponent* pSecond = addListener( pObject, 2, log );
-    EventListenerTestComponent* pThird  = addListener( pObject, 3, log );
-    EventListenerTestComponent* pOthers = addListener( pOther, 9, log );
+    EventListenerTestComponent* pFirst  = addListenerComponent( pObject, 1, log );
+    EventListenerTestComponent* pSecond = addListenerComponent( pObject, 2, log );
+    EventListenerTestComponent* pThird  = addListenerComponent( pObject, 3, log );
+    EventListenerTestComponent* pOthers = addListenerComponent( pOther, 9, log );
     SW_REQUIRE_TRUE( pFirst != nullptr && pSecond != nullptr && pThird != nullptr && pOthers != nullptr );
 
     broadcastHit( *pObject );
@@ -127,8 +127,8 @@ SW_TEST_CASE( GameObjectEventsTest, InactiveComponentIsSkipped )
     GameObject*       pObject = manager.createGameObject( hashed_string( "Target" ) );
     SW_REQUIRE_NOT_NULL( pObject );
     vector<uint32>              log;
-    EventListenerTestComponent* pFirst  = addListener( pObject, 1, log );
-    EventListenerTestComponent* pSecond = addListener( pObject, 2, log );
+    EventListenerTestComponent* pFirst  = addListenerComponent( pObject, 1, log );
+    EventListenerTestComponent* pSecond = addListenerComponent( pObject, 2, log );
     SW_REQUIRE_TRUE( pFirst != nullptr && pSecond != nullptr );
 
     pFirst->setActive( false );
@@ -148,9 +148,9 @@ SW_TEST_CASE( GameObjectEventsTest, ReleaseDuringDispatch )
     GameObject*       pObject = manager.createGameObject( hashed_string( "Target" ) );
     SW_REQUIRE_NOT_NULL( pObject );
     vector<uint32>              log;
-    EventListenerTestComponent* pFirst  = addListener( pObject, 1, log );
-    EventListenerTestComponent* pSecond = addListener( pObject, 2, log );
-    EventListenerTestComponent* pThird  = addListener( pObject, 3, log );
+    EventListenerTestComponent* pFirst  = addListenerComponent( pObject, 1, log );
+    EventListenerTestComponent* pSecond = addListenerComponent( pObject, 2, log );
+    EventListenerTestComponent* pThird  = addListenerComponent( pObject, 3, log );
     SW_REQUIRE_TRUE( pFirst != nullptr && pSecond != nullptr && pThird != nullptr );
 
     pFirst->_pReleaseOnHit = &pSecond->_hitSubscription; // 첫째가 둘째의 구독을 푼다
@@ -181,8 +181,8 @@ SW_TEST_CASE( GameObjectEventsTest, RemovedComponentReleasesItsSubscription )
     GameObject*       pObject = manager.createGameObject( hashed_string( "Target" ) );
     SW_REQUIRE_NOT_NULL( pObject );
     vector<uint32>              log;
-    EventListenerTestComponent* pFirst  = addListener( pObject, 1, log );
-    EventListenerTestComponent* pSecond = addListener( pObject, 2, log );
+    EventListenerTestComponent* pFirst  = addListenerComponent( pObject, 1, log );
+    EventListenerTestComponent* pSecond = addListenerComponent( pObject, 2, log );
     SW_REQUIRE_TRUE( pFirst != nullptr && pSecond != nullptr );
 
     SW_REQUIRE_TRUE( pObject->removeComponent( pFirst ) );

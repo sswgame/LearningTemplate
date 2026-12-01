@@ -90,7 +90,7 @@ namespace sw
 
         // 두 등록은 구독을 돌려준다. 구독이 사라지면 뺀다. 거절(nullptr · 이미 올라 있음)이면 빈 구독이다. 리버브 존은 컴포넌트 레지스트리에서 찾는다(후처리 볼륨과 같은 볼륨 규칙).
         /** @brief 리스너 컴포넌트를 올립니다. */
-        [[nodiscard]] Subscription addListener( AudioListenerComponent* pListener );
+        [[nodiscard]] Subscription registerListenerComponent( AudioListenerComponent* pListener );
         /** @brief 에미터 컴포넌트를 올립니다. 뺄 때 엔진에서 에미터를 지운다 — 소리는 마지막 자리에서 끝까지 간다. */
         [[nodiscard]] Subscription addEmitter( AudioEmitterComponent* pEmitter );
 
