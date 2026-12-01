@@ -668,7 +668,8 @@ namespace sw
                 makeVisible( entityID, entry, staticObjectID );
                 continue;
             }
-            const bool bCrossedTimeout = previousHeld < _settings._cellHoldTimeoutSeconds && entry._heldSeconds >= _settings._cellHoldTimeoutSeconds;
+            const float32 holdTimeoutSeconds = static_cast<float32>( _settings._cellHoldTimeoutSeconds.toSeconds() ); // 누적기(`_heldSeconds`)와 같은 float 로 견준다
+            const bool    bCrossedTimeout    = previousHeld < holdTimeoutSeconds && entry._heldSeconds >= holdTimeoutSeconds;
             if ( bCrossedTimeout == false )
                 continue;
             if ( entry._entity._staticID != 0 && _pWorld->findStaticObject( entry._entity._staticID ) != 0 )
@@ -682,12 +683,12 @@ namespace sw
             {
                 // 묶을 셀 오브젝트가 없다 — 스폰하면 셀이 오를 때 둘이 된다(언리얼도 풀지 못한 정적 NetGUID 는 스폰하지 않는다). 사라짐이 올 때까지 보류한다.
                 SW_LOG_WARNING_ID( "MMOClientView.StaticEntityUnresolved", "MMOClientView: entity %# (static id %#) has no loaded cell object after %# s - still held", entityID,
-                                   entry._entity._staticID, _settings._cellHoldTimeoutSeconds );
+                                   entry._entity._staticID, holdTimeoutSeconds );
                 continue;
             }
             // 셀이 끝내 오르지 않는다 — 서버의 나가는 반경이 이 클라이언트의 로딩 반경보다 큰 설정 결함일 수 있다. 영원히 숨기지 않고 보인다.
             SW_LOG_WARNING_ID( "MMOClientView.CellHoldTimedOut", "MMOClientView: entity %# waited %# s for its cell at (%#, %#) - shown without it", entityID,
-                               _settings._cellHoldTimeoutSeconds, entry._entity._position._value._x, entry._entity._position._value._z );
+                               holdTimeoutSeconds, entry._entity._position._value._x, entry._entity._position._value._z );
             makeVisible( entityID, entry, 0 );
         }
     }

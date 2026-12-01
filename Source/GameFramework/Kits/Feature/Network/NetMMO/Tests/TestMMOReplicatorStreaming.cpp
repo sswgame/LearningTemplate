@@ -57,7 +57,7 @@ namespace
         static MMOClientViewConfig makeViewConfig()
         {
             MMOClientViewConfig settings;
-            settings._cellHoldTimeoutSeconds = kTimeoutSeconds;
+            settings._cellHoldTimeoutSeconds = Duration::fromSeconds( kTimeoutSeconds );
             return settings;
         }
 

@@ -288,7 +288,7 @@ SW_TEST_CASE( ReplicationIntentTest, InputBudgetBoundsTheStepRate )
     SW_EXPECT_FALSE( rig._server.popNextIntent( rig._connectionID, received, pawnEntityID, listClaim ).has_value() ); // 시간이 흐르지 않았다
 
     const ReplicationServerConfig settings;
-    rig._server.accumulateInputBudget( settings._tickInterval * 4.0f ); // 여유 5 % 는 한 틱에 못 미친다
+    rig._server.accumulateInputBudget( static_cast<float32>( settings._tickIntervalSeconds.toSeconds() ) * 4.0f ); // 여유 5 % 는 한 틱에 못 미친다
     int32 popCount = 0;
     while ( rig._server.popNextIntent( rig._connectionID, received, pawnEntityID, listClaim ).has_value() )
     {

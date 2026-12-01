@@ -36,6 +36,7 @@
 #include "Core/Container/unordered_set.h"
 #include "Core/Container/vector.h"
 #include "Core/Event/EventBuffer.h"
+#include "Core/Foundation/Duration.h"
 #include "Core/Foundation/Macros.h"
 #include "Core/Foundation/TypeAliases.h"
 #include "Core/Math/Math.h"
@@ -434,8 +435,8 @@ namespace sw
     struct SW_KIT_API MMOClientViewConfig
     {
         REFLECT_BODY();
-        PROPERTY( Min = 0.001, Units = s )
-        float32 _cellHoldTimeoutSeconds{ 0.0f }; ///< 셀이 오르기를 기다리며 엔티티를 보류하는 최대 시간. 넘으면 경고하고 동적 엔티티는 보이고 정적 엔티티는 사라짐이 올 때까지 계속 보류한다
+        PROPERTY( Min = 0.001 )
+        Duration _cellHoldTimeoutSeconds{}; ///< 셀이 오르기를 기다리며 엔티티를 보류하는 최대 시간. 넘으면 경고하고 동적 엔티티는 보이고 정적 엔티티는 사라짐이 올 때까지 계속 보류한다
     };
 } // namespace sw
 

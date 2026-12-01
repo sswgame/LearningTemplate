@@ -104,7 +104,7 @@
 					                          _bStartOnPlay="false" />
 					<PairedAnimationNetStarterComponent _localID="18135226774077271908" _componentName="PairedAnimationNetStarterComponent"
 					                                    _bActive="true"
-					                                    _restartDelay="0" />
+					                                    _restartDelaySeconds="0" />
 				</_listComponent>
 			</GameObject>
 		</entity>

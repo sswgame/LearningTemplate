@@ -101,7 +101,7 @@ namespace sw
         _mover.setTileMap( &_tileMap );
         _mover.setPosition( _tileMap.getSpawnX(), _tileMap.getSpawnY() );
         _stepFromTile      = int2{ _tileMap.getSpawnX(), _tileMap.getSpawnY() };
-        _stepElapsed       = _moverSettings._stepSeconds;
+        _stepElapsed       = static_cast<float32>( _moverSettings._stepSeconds.toSeconds() );
         _talkTarget        = GameObjectHandle{};
         _pendingTarget     = GameObjectHandle{};
         _pendingTalk       = TalkRequest::None;
@@ -201,7 +201,7 @@ namespace sw
         if ( bRestored == false )
             SW_LOG_WARNING_ID( "OverworldGameMode.SavedTownStateDoes", "[Overworld] the saved town state does not match this build - starting at the spawn tile" );
         _stepFromTile = int2{ _mover.getTileX(), _mover.getTileY() };
-        _stepElapsed  = _moverSettings._stepSeconds;
+        _stepElapsed  = static_cast<float32>( _moverSettings._stepSeconds.toSeconds() );
         updateHeroPosition();
     }
 
@@ -241,7 +241,7 @@ namespace sw
         }
         else
         {
-            _stepElapsed = MathUtil::min( _stepElapsed + deltaTime, _moverSettings._stepSeconds );
+            _stepElapsed = MathUtil::min( _stepElapsed + deltaTime, static_cast<float32>( _moverSettings._stepSeconds.toSeconds() ) );
         }
         if ( _mover.consumeInteractRequest() )
         {
@@ -259,10 +259,11 @@ namespace sw
 
     void OverworldGameModeComponent::updateHeroPosition()
     {
-        const float3  to       = computeTileCenter( _mover.getTileX(), _mover.getTileY() );
-        const float3  from     = computeTileCenter( _stepFromTile._x, _stepFromTile._y );
-        const float32 progress = _moverSettings._stepSeconds > 0.0f ? MathUtil::clamp( _stepElapsed / _moverSettings._stepSeconds, 0.0f, 1.0f ) : 1.0f;
-        _heroPosition          = from + ( to - from ) * progress;
+        const float3  to          = computeTileCenter( _mover.getTileX(), _mover.getTileY() );
+        const float3  from        = computeTileCenter( _stepFromTile._x, _stepFromTile._y );
+        const float32 stepSeconds = static_cast<float32>( _moverSettings._stepSeconds.toSeconds() );
+        const float32 progress    = stepSeconds > 0.0f ? MathUtil::clamp( _stepElapsed / stepSeconds, 0.0f, 1.0f ) : 1.0f;
+        _heroPosition             = from + ( to - from ) * progress;
     }
 
     // ------------------------------------------------------------------------------

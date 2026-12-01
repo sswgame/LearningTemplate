@@ -170,7 +170,7 @@ namespace sw
             return false;
 
         _loco.setFacingFromDelta( deltaX, deltaY );
-        _loco.notifyStepStarted( _settings._stepSeconds );
+        _loco.notifyStepStarted( static_cast<float32>( _settings._stepSeconds.toSeconds() ) );
         _tile._x = nextX;
         _tile._y = nextY;
         _bMoved  = SW_TRUE;

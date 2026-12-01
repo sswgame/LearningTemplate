@@ -30,8 +30,8 @@
 namespace sw
 {
     DestructionNetSessionComponent::DestructionNetSessionComponent()
-        : _hashInterval{ 1.0f }
-        , _interpolationDelay{ 0.1f }
+        : _hashIntervalSeconds{ Duration::fromSeconds( 1.0 ) }
+        , _interpolationDelaySeconds{ Duration::fromSeconds( 0.1 ) }
         , _session{}
         , _hashSubscription{}
     {
@@ -41,8 +41,8 @@ namespace sw
     void DestructionNetSessionComponent::onNetSessionBegin( const NetLinkValue& link, GameObjectManager& manager, const SceneIterationKey& key )
     {
         DestructionReplicationConfig settings;
-        settings._hashInterval       = _hashInterval;
-        settings._interpolationDelay = _interpolationDelay;
+        settings._hashInterval       = static_cast<float32>( _hashIntervalSeconds.toSeconds() );
+        settings._interpolationDelay = static_cast<float32>( _interpolationDelaySeconds.toSeconds() );
         const NetPeerRole side       = link._role;
         _session.initialize( *link._pPeers, *link._pRouter, manager, side, settings, key );
         // 해시 이력(`-gv_stateHashHistory`)이 켜져 있으면 파괴 구조 해시를 `destruction` 줄로 같은 틱에 남긴다 — 씬 해시가 같아도 구조가 갈린 틱을 찾는다.

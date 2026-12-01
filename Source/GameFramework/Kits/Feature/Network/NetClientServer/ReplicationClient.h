@@ -8,6 +8,7 @@
 #include "Core/Container/KeyedRingBuffer.h"
 #include "Core/Container/span.h"
 #include "Core/Container/vector.h"
+#include "Core/Foundation/Duration.h"
 #include "Core/Foundation/Macros.h"
 #include "Core/Foundation/TypeAliases.h"
 #include "Core/Network/Message/INetMessageHandler.h"
@@ -39,10 +40,10 @@ namespace sw
     struct SW_KIT_API ReplicationClientConfig
     {
         REFLECT_BODY();
-        PROPERTY( Min = 0.001, Units = s )
-        float32 _tickInterval{ 1.0f / 30.0f }; ///< 스냅샷의 틱 간격. 월드의 서버 틱(`NetClock::kTickSeconds`)의 정수 배수다
-        PROPERTY( Min = 0, Units = s )
-        float32 _interpolationDelay{ 0.1f }; ///< 렌더 지연의 최솟값. 실제 값은 이 값과 (틱 간격 × `NetRenderClock::kSampleIntervalsBehind`) 중 큰 쪽이며, 스냅샷 하나를 잃어도 끊기지 않게 하려는 것이다
+        PROPERTY( Min = 0.001 )
+        Duration _tickIntervalSeconds{ Duration::fromSeconds( 1.0 / 30.0 ) }; ///< 스냅샷의 틱 간격. 월드의 서버 틱(`NetClock::kTickSeconds`)의 정수 배수다
+        PROPERTY( Min = 0 )
+        Duration _interpolationDelaySeconds{ Duration::fromSeconds( 0.1 ) }; ///< 렌더 지연의 최솟값. 실제 값은 이 값과 (틱 간격 × `NetRenderClock::kSampleIntervalsBehind`) 중 큰 쪽이며, 스냅샷 하나를 잃어도 끊기지 않게 하려는 것이다
         PROPERTY( Min = 4 )
         int32 _historySize{ 64 }; ///< 받아 두는 스냅샷 수. 델타의 기준과 보간 구간을 이 안에서 찾는다
     };

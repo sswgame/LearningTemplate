@@ -15,7 +15,7 @@
 namespace sw
 {
     VoxelAutoPlayControllerComponent::VoxelAutoPlayControllerComponent()
-        : _cycleSeconds{ 12.0f }
+        : _cycleSeconds{ Duration::fromSeconds( 12 ) }
         , _turnRightRate{ 0.25f }
         , _turnLeftRate{ -0.15f }
         , _lookDownPitch{ Radians::fromRadians( -0.35f ) }
@@ -43,12 +43,13 @@ namespace sw
         if ( bPlaying == false )
             return; // 트리가 아무것도 바꾸지 않는다 — 시계도 서 있다
         const float32 deltaTime     = MathUtil::min( context._deltaTime.count(), 0.1f );
-        const float32 previousCycle = MathUtil::fmod( _timer, _cycleSeconds );
+        const float32 cycleSeconds  = static_cast<float32>( _cycleSeconds.toSeconds() ); // `_timer` 누적기와 같은 float 로 나눈다
+        const float32 previousCycle = MathUtil::fmod( _timer, cycleSeconds );
         _timer += deltaTime;
-        const float32 cycle = MathUtil::fmod( _timer, _cycleSeconds );
+        const float32 cycle = MathUtil::fmod( _timer, cycleSeconds );
 
         // 바라보기: 요(yaw)는 천천히 돌고 피치는 아래를 조금 봅니다. 그 방향의 점을 초점으로 두면 베이스 클래스가 조종 회전을 돌립니다.
-        const float32 yaw   = getControlYaw() + deltaTime * ( cycle < _cycleSeconds * 0.5f ? _turnRightRate : _turnLeftRate );
+        const float32 yaw   = getControlYaw() + deltaTime * ( cycle < cycleSeconds * 0.5f ? _turnRightRate : _turnLeftRate );
         const float32 pitch = _lookDownPitch.radians();
         const float3  flat  = float3{ MathUtil::sin( yaw ), 0.0f, MathUtil::cos( yaw ) };
         const float3  look  = float3{ flat._x * MathUtil::cos( pitch ), MathUtil::sin( pitch ), flat._z * MathUtil::cos( pitch ) };

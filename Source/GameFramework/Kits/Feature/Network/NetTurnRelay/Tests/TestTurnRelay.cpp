@@ -666,8 +666,8 @@ namespace
             TurnRelayConfig config;
             config._seatCount            = 2;
             config._maxRoomCount         = 1;
-            config._finishedRoomSeconds  = 10.0f;
-            config._abandonedRoomSeconds = 20.0f;
+            config._finishedRoomSeconds  = Duration::fromSeconds( 10 );
+            config._abandonedRoomSeconds = Duration::fromSeconds( 20 );
             SW_REQUIRE_TRUE( _server.initialize( &_serverPeers, config, &_policy, kTokenSeed ) );
         }
 

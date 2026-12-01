@@ -218,8 +218,8 @@ namespace sw
                 return;
             }
             ReplicationServerConfig settings;
-            settings._tickInterval  = _tickInterval;
-            const bool bInitialized = _interest.initialize( _interestCellSize, _interestEnterRadius, _interestLeaveRadius ) &&
+            settings._tickIntervalSeconds = Duration::fromSeconds( _tickInterval );
+            const bool bInitialized       = _interest.initialize( _interestCellSize, _interestEnterRadius, _interestLeaveRadius ) &&
                                       _server.initialize( link._pPeers, settings, &_interest );
             if ( bInitialized )
                 _routerSubscription = link._pRouter->registerHandler( &_server );
@@ -241,7 +241,7 @@ namespace sw
         else
         {
             ReplicationClientConfig settings;
-            settings._tickInterval = _tickInterval;
+            settings._tickIntervalSeconds = Duration::fromSeconds( _tickInterval );
             if ( _client.initialize( link._pPeers, link._pRouter->getWorldClock(), settings ) )
                 _routerSubscription = link._pRouter->registerHandler( &_client );
             if ( _routerSubscription.isActive() == false )

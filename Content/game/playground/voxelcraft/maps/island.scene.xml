@@ -91,7 +91,7 @@
 					                      _bActive="true"
 					                      _gameMode="5"
 					                      _reachDistance="6"
-					                      _placeInterval="0.25"
+					                      _placeIntervalSeconds="0.25"
 					                      _startYaw="34.37747"
 					                      _startPitch="-11.459156"
 					                      _jumpButton="Voxel.Jump"
@@ -103,7 +103,7 @@
 					                      _placeSound="VoxelBlockPlace"
 					                      _hotbarScrollAnalog="Voxel.HotbarScroll"
 					                      _waterBlock="water">
-						<_bodySettings _halfWidth="0.3" _height="1.8" _eyeHeight="1.62" _gravity="28" _jumpSpeed="8.4" _walkSpeed="4.3" _sprintSpeed="5.6" _maxFallSpeed="50" _groundAcceleration="40" _airAcceleration="10" _swimSpeed="3" _maxStep="0.008333334" />
+						<_bodySettings _halfWidth="0.3" _height="1.8" _eyeHeight="1.62" _gravity="28" _jumpSpeed="8.4" _walkSpeed="4.3" _sprintSpeed="5.6" _maxFallSpeed="50" _groundAcceleration="40" _airAcceleration="10" _swimSpeed="3" _maxStepSeconds="0.008333334" />
 						<_listSlotButton>
 							<item>Voxel.Slot1</item>
 							<item>Voxel.Slot2</item>
