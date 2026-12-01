@@ -10,8 +10,8 @@
 #include "Editor/Common/Config/EditorIconGlyphTable.h"
 #include "Editor/Common/GUI/EditorChrome.h"
 #include "Editor/Common/GUI/Theme/EditorThemeUtil.h"
+#include "Editor/Common/Input/EditorAutomationInput.h"
 #include "Editor/Common/Input/EditorInputGUI.h"
-#include "Editor/Common/Input/EditorSelfTestInput.h"
 #include "Editor/Common/Widgets/EditorWidgets.h"
 #include "Editor/Common/Widgets/Model/EditorListFilter.h"
 #include "Editor/Common/Workspace/Play/EditorSessionPolicy.h"
@@ -54,7 +54,7 @@ namespace sw::editor
             _openFilter.clear();
             EditorInputGUI::openPopup( "##DocumentOpen" );
         }
-        EditorSelfTestMarks::recordFormat( "%#.open", pMarkPrefix );
+        EditorAutomationMarks::recordFormat( "%#.open", pMarkPrefix );
         EditorWidgets::drawTooltip( SW_LOCKEY( "EdCommon", "DocumentOpen" ) );
         drawOpenDocumentPopup( pMarkPrefix );
 
@@ -84,7 +84,7 @@ namespace sw::editor
         const utf8* pLabel = bSave ? SW_LOCKEY( "EdVerb", "Save" ) : SW_LOCKEY( "EdVerb", "Reload" );
         EditorChrome::sameLineIfFits( EditorChrome::measureSmallButton( pLabel ) );
         const bool bPressed = EditorWidgets::drawButton( { EditorButtonShape::Text, pLabel } );
-        EditorSelfTestMarks::recordFormat( bSave ? "%#.save" : "%#.reload", pMarkPrefix );
+        EditorAutomationMarks::recordFormat( bSave ? "%#.save" : "%#.reload", pMarkPrefix );
         if ( pTooltip != nullptr )
             EditorWidgets::drawTooltip( pTooltip );
         if ( bPressed )
@@ -97,7 +97,7 @@ namespace sw::editor
         const bool bSave = action == EditorDocumentFileAction::Save;
         EditorChrome::sameLineIfFits( ImGui::GetFrameHeight() ); // 아이콘 단추는 줄 높이의 정사각형이다(`EditorButtonShape::Icon`)
         const bool bPressed = EditorWidgets::drawButton( { EditorButtonShape::Icon, bSave ? "##documentSave" : "##documentReload", false, bSave ? SW_EDITOR_ICON( "Save" ) : SW_EDITOR_ICON( "Refresh" ), pTooltip } );
-        EditorSelfTestMarks::recordFormat( bSave ? "%#.save" : "%#.reload", pMarkPrefix );
+        EditorAutomationMarks::recordFormat( bSave ? "%#.save" : "%#.reload", pMarkPrefix );
         if ( bPressed )
             applyDocumentFileAction( action );
         return bPressed;
@@ -134,7 +134,7 @@ namespace sw::editor
             ++shownCount;
             if ( EditorWidgets::drawSelectable( { path.c_str(), path == _loadedAssetPath } ) )
                 openPath = path;
-            EditorSelfTestMarks::recordFormat( "%#%#", markPrefix, PathText::getFileNamePart( path ) );
+            EditorAutomationMarks::recordFormat( "%#%#", markPrefix, PathText::getFileNamePart( path ) );
         }
         if ( shownCount == 0 )
         {

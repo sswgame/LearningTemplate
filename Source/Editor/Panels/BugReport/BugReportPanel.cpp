@@ -13,7 +13,7 @@
 #include "Editor/Common/GUI/Panel/EditorPanel.h"
 #include "Editor/Common/GUI/Panel/EditorPanelRegistrySubsystem.h"
 #include "Editor/Common/GUI/Theme/EditorThemeUtil.h"
-#include "Editor/Common/Input/EditorSelfTestInput.h"
+#include "Editor/Common/Input/EditorAutomationInput.h"
 #include "Editor/Common/Widgets/EditorWidgets.h"
 #include "Editor/Panels/BugReport/Model/BugReportViewModel.h"
 
@@ -78,14 +78,14 @@ namespace sw::editor
         gatherViewState( _viewModel, _viewState );
 
         (void)EditorWidgets::drawTextFieldMultiline( "##bugreport_note", _note, 3, SW_LOCKEY( "EditorBugReport", "NoteHint" ) );
-        EditorSelfTestMarks::record( "bugReport.note" );
+        EditorAutomationMarks::record( "bugReport.note" );
 
         if ( EditorWidgets::drawButton( { EditorButtonShape::Text, EditorThemeUtil::makeIconLabel( SW_EDITOR_ICON( "Bug" ), SW_LOCKEY( "EdButton", "CollectNow" ), "Collect Now" ) } ) )
         {
             if ( _viewModel.captureNow( _note ) ) // 결과는 알림으로 알린다
                 _note.clear();                    // 모은 메모는 info.txt 에 남았다
         }
-        EditorSelfTestMarks::record( "bugReport.capture" );
+        EditorAutomationMarks::record( "bugReport.capture" );
         EditorWidgets::drawTooltip( SW_LOCKEY( "EditorBugReport", "Capture" ) );
         EditorChrome::sameLineIfFits( EditorChrome::measureSmallButton( EditorThemeUtil::makeIconLabel( SW_EDITOR_ICON( "Refresh" ), SW_LOCKEY( "EdVerb", "Refresh" ), "Refresh" ) ) );
         if ( EditorWidgets::drawButton( { EditorButtonShape::Text, EditorThemeUtil::makeIconLabel( SW_EDITOR_ICON( "Refresh" ), SW_LOCKEY( "EdVerb", "Refresh" ), "Refresh" ) } ) )

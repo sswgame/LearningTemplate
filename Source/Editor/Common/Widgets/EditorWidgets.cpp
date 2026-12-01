@@ -20,8 +20,8 @@
 #include "Editor/Common/EditorExports.h"
 #include "Editor/Common/GUI/EditorChrome.h"
 #include "Editor/Common/GUI/Theme/EditorThemeUtil.h"
+#include "Editor/Common/Input/EditorAutomationInput.h"
 #include "Editor/Common/Input/EditorInputGUI.h"
-#include "Editor/Common/Input/EditorSelfTestInput.h"
 #include "Editor/Common/Widgets/Model/EditableAssetPath.h"
 #include "Editor/Common/Workspace/EditorDragPayload.h"
 #include "Editor/Common/Workspace/GizmoOperation.h"
@@ -146,7 +146,7 @@ namespace sw::editor
                 const ImVec2  max      = ImGui::GetItemRectMax();
                 const float32 buttons  = bStepButtons ? 2.0f * ( ImGui::GetFrameHeight() + ImGui::GetStyle().ItemInnerSpacing.x ) : 0.0f;
                 const float32 fieldMax = max.x - buttons > min.x ? max.x - buttons : max.x;
-                EditorSelfTestMarks::recordRect( pMark, float2{ min.x, min.y }, float2{ fieldMax, max.y } );
+                EditorAutomationMarks::recordRect( pMark, float2{ min.x, min.y }, float2{ fieldMax, max.y } );
             }
 
             /** @brief ImGui 글꼴로 글자열 너비를 측정합니다(`EditorLabelLayoutUtil::MeasureFunc`). */
@@ -412,7 +412,7 @@ namespace sw::editor
             const GizmoOperation buttonOperation = static_cast<GizmoOperation>( index );
             if ( drawButton( { EditorButtonShape::Icon, button._pID, current._operation == buttonOperation, EditorIconGlyphTable::findGlyphByName( button._pIconName ), arrTooltip[index] } ) )
                 changed = GizmoToolState{ buttonOperation, current._bLocalSpace };
-            EditorSelfTestMarks::recordFormat( "%#%#", pMarkScope, button._pMarkSuffix );
+            EditorAutomationMarks::recordFormat( "%#%#", pMarkScope, button._pMarkSuffix );
             if ( bVertical == false )
                 ImGui::SameLine();
         }
@@ -420,7 +420,7 @@ namespace sw::editor
         if ( drawButton( { EditorButtonShape::StateIcon, "##gizmoSpace", current._bLocalSpace, SW_EDITOR_ICON( "Axes" ), SW_LOCKEY( "EdCommon", "GizmoLocalSpace" ),
                            SW_EDITOR_ICON( "Globe" ), SW_LOCKEY( "EdCommon", "GizmoWorldSpace" ) } ) )
             changed = GizmoToolState{ current._operation, current._bLocalSpace == false };
-        EditorSelfTestMarks::recordFormat( "%#.space", pMarkScope );
+        EditorAutomationMarks::recordFormat( "%#.space", pMarkScope );
         return changed;
     }
 
@@ -597,7 +597,7 @@ namespace sw::editor
         const utf8* pHintText = ( pHint != nullptr ) ? pHint : SW_LOCKEY( "EdCommon", "SearchHint" );
         bool        bChanged  = ImGui::InputTextWithHint( "##search", pHintText, pBuffer, bufferBytes );
         if ( pMark != nullptr )
-            EditorSelfTestMarks::record( pMark );
+            EditorAutomationMarks::record( pMark );
         if ( bShowClear )
         {
             ImGui::SameLine();
@@ -834,7 +834,7 @@ namespace sw::editor
         result._bChanged              = ImGui::IsItemEdited();
         result._bDeactivatedAfterEdit = ImGui::IsItemDeactivatedAfterEdit();
         if ( pMark != nullptr )
-            EditorSelfTestMarks::record( pMark );
+            EditorAutomationMarks::record( pMark );
         return result;
     }
 
@@ -853,7 +853,7 @@ namespace sw::editor
             result._bDeactivatedAfterEdit = true;
         }
         if ( pMark != nullptr )
-            EditorSelfTestMarks::record( pMark );
+            EditorAutomationMarks::record( pMark );
         return result;
     }
 
@@ -993,15 +993,15 @@ namespace sw::editor
         EditorUnsavedChoice choice = EditorUnsavedChoice::None;
         if ( EditorWidgets::drawButton( { EditorButtonShape::Text, SW_LOCKEY( "EdVerb", "Save" ) } ) )
             choice = EditorUnsavedChoice::Save;
-        EditorSelfTestMarks::record( "unsaved.save" );
+        EditorAutomationMarks::record( "unsaved.save" );
         ImGui::SameLine();
         if ( EditorWidgets::drawButton( { EditorButtonShape::Text, SW_LOCKEY( "EdText", "DonTSave" ) } ) )
             choice = EditorUnsavedChoice::Discard;
-        EditorSelfTestMarks::record( "unsaved.discard" );
+        EditorAutomationMarks::record( "unsaved.discard" );
         ImGui::SameLine();
         if ( EditorWidgets::drawButton( { EditorButtonShape::Text, SW_LOCKEY( "EdVerb", "Cancel" ) } ) )
             choice = EditorUnsavedChoice::Cancel;
-        EditorSelfTestMarks::record( "unsaved.cancel" );
+        EditorAutomationMarks::record( "unsaved.cancel" );
         if ( choice != EditorUnsavedChoice::None )
             ImGui::CloseCurrentPopup();
         return choice;

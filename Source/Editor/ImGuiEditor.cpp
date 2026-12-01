@@ -40,10 +40,10 @@
 #include "Editor/Common/GUI/Theme/EditorComponentIconRow.h"
 #include "Editor/Common/GUI/Theme/EditorFontSetup.h"
 #include "Editor/Common/GUI/Theme/EditorThemeUtil.h"
+#include "Editor/Common/Input/EditorAutomationInput.h"
 #include "Editor/Common/Input/EditorCommandGUI.h"
 #include "Editor/Common/Input/EditorFileDrop.h"
 #include "Editor/Common/Input/EditorInputActionSubsystem.h"
-#include "Editor/Common/Input/EditorSelfTestInput.h"
 #include "Editor/Common/Job/EditorBackgroundJob.h"
 #include "Editor/Common/Workspace/EditorExtensionHostSubsystem.h"
 #include "Editor/Common/Workspace/EditorSubsystems.h"
@@ -1219,7 +1219,7 @@ namespace sw::editor
             _platformBackend->newFrame();
         }
         // 자체 테스트가 만든 가상 입력은 플랫폼 백엔드가 넣은 실제 커서보다 뒤에 넣어야 우선한다. ImGui 는 큐를 순서대로 처리하기 때문이다.
-        EditorSelfTestInput::flushIntoImGui();
+        EditorAutomationInput::flushIntoImGui();
 
         // 이름 붙인 레이아웃은 프레임 밖에서 읽어야 이미 있는 창과 도킹 노드에 적용된다.
         _dockLayout.applyPendingNamedLayout();

@@ -21,11 +21,11 @@
 #include "Core/String/fixed_string.h"
 #include "Core/String/formatString.h"
 
+#include "Editor/Automation/EditorScenarioStepValidation.h"
+#include "Editor/Automation/EditorStabilityWait.h"
 #include "Editor/Common/Backend/EditorUICaptureSubsystem.h"
 #include "Editor/Common/Workspace/EditorSubsystems.h"
 #include "Editor/Common/Workspace/Layout/EditorStateSubsystem.h"
-#include "Editor/SelfTest/EditorScenarioStepValidation.h"
-#include "Editor/SelfTest/EditorStabilityWait.h"
 
 #include "Engine/Automation/Scenario/AutomationScenario.h"
 #include "Engine/Automation/Scenario/AutomationStepRegistry.h"

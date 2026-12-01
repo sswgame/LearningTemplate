@@ -13,9 +13,9 @@
 #include "Editor/Common/Config/EditorIconGlyphTable.h"
 #include "Editor/Common/GUI/EditorChrome.h"
 #include "Editor/Common/GUI/Theme/EditorThemeUtil.h"
+#include "Editor/Common/Input/EditorAutomationInput.h"
 #include "Editor/Common/Input/EditorCommandGUI.h"
 #include "Editor/Common/Input/EditorInputGUI.h"
-#include "Editor/Common/Input/EditorSelfTestInput.h"
 #include "Editor/Common/Widgets/EditorDebugHUDControls.h"
 #include "Editor/Common/Widgets/EditorWidgets.h"
 #include "Editor/Viewport/EditorViewportVisualizer.h"
@@ -61,7 +61,7 @@ namespace sw::editor
             {
                 if ( EditorWidgets::drawButton( { EditorButtonShape::Icon, pToggleID, bEnabled, pIcon, pToggleTooltip } ) )
                     bEnabled = ( bEnabled == false );
-                EditorSelfTestMarks::record( pToggleMark );
+                EditorAutomationMarks::record( pToggleMark );
 
                 nextItem( bVertical );
                 // 폭은 가장 긴 값 글자 + 펼침 화살표다 — 고정 픽셀(60 · 65)은 글꼴이 바뀌자 "15 de" 로 잘렸다.
@@ -109,7 +109,7 @@ namespace sw::editor
                         const EditorChromeScope disabledScope = EditorChrome::beginDisabled( bHasRenderer == false );
                         EditorChrome::setNextItemWidthColumns( kViewModeComboColumns );
                         const EditorMenuScope combo = EditorWidgets::beginCombo( "##ViewMode", LocalizedText::findEnum( currentMode ) );
-                        EditorSelfTestMarks::record( "viewport.viewMode" ); // 시나리오가 콤보를 열고 항목(`viewport.viewMode.<이름>`)을 누른다
+                        EditorAutomationMarks::record( "viewport.viewMode" ); // 시나리오가 콤보를 열고 항목(`viewport.viewMode.<이름>`)을 누른다
                         if ( combo.isOpen() )
                         {
                             for ( uint32 modeIndex = 0; modeIndex < static_cast<uint32>( RenderViewMode::Count ); ++modeIndex )
@@ -123,7 +123,7 @@ namespace sw::editor
                                     if ( EditorWidgets::drawSelectable( { EditorThemeUtil::makeStableLabel( LocalizedText::findEnum( mode ), pName ), mode == currentMode } ) && bHasRenderer )
                                         overlayBars._requestedViewMode = mode;
                                 }
-                                EditorSelfTestMarks::recordFormat( "viewport.viewMode.%#", StringUtil::toLower( pName ) );
+                                EditorAutomationMarks::recordFormat( "viewport.viewMode.%#", StringUtil::toLower( pName ) );
                             }
                         }
                     }
@@ -139,7 +139,7 @@ namespace sw::editor
                     if ( EditorWidgets::drawButton( { EditorButtonShape::StateIcon, "##viewDimension", b2D, SW_EDITOR_ICON( "Sprite" ), SW_LOCKEY( "EdCommon", "View2D" ),
                                                       SW_EDITOR_ICON( "Cube" ), SW_LOCKEY( "EdCommon", "View3D" ) } ) )
                         overlayBars._viewDimension = b2D ? ViewDimension::Scene3D : ViewDimension::Flat2D;
-                    EditorSelfTestMarks::record( "viewport.dimension" );
+                    EditorAutomationMarks::record( "viewport.dimension" );
                 }
 
                 nextItem( bVertical );
@@ -153,7 +153,7 @@ namespace sw::editor
                 // 씬 뷰 HUD — 게임 HUD 와 같은 섹션(언리얼 뷰포트 stat 에 해당). 켜고 끄기는 뷰마다, 섹션은 오른쪽 클릭 팝업(게임 HUD 와 같은 설정).
                 if ( EditorWidgets::drawButton( { EditorButtonShape::Icon, "##hud", overlayBars._bShowHUD, SW_EDITOR_ICON( "Chart" ), SW_LOCKEY( "EdCommon", "ViewportHUD" ) } ) )
                     overlayBars._bShowHUD = ( overlayBars._bShowHUD == false );
-                EditorSelfTestMarks::record( "viewport.hud" );
+                EditorAutomationMarks::record( "viewport.hud" );
                 EditorDebugHUDControls::drawSectionPopupOnRightClick( "##sceneHUDSections" );
                 nextItem( bVertical );
                 if ( EditorWidgets::drawButton( { EditorButtonShape::Icon, "##grid", overlayBars._bShowGrid, SW_EDITOR_ICON( "Grid" ), SW_LOCKEY( "EdCommon", "ViewportGrid" ) } ) )
@@ -181,7 +181,7 @@ namespace sw::editor
                             : EditorWidgets::drawButton( { EditorButtonShape::Chip, EditorThemeUtil::makeStableLabel( pLabel, visualizer._pID ), bOn, nullptr, tooltip.c_str() } );
                     if ( bPressed )
                         overlayBars._visualizerToggles.setOn( visualizer, bOn == false );
-                    EditorSelfTestMarks::recordFormat( "viewport.visualizer.%#", visualizer._pID );
+                    EditorAutomationMarks::recordFormat( "viewport.visualizer.%#", visualizer._pID );
                 }
 
                 nextItem( bVertical );
@@ -307,7 +307,7 @@ namespace sw::editor
         EditorViewportOverlaysViewModel::gather( _listBarState ); // 툴바는 바를 그리기 전에 그린다 — 메뉴의 보임 표시가 이번 프레임 값이다
         if ( EditorWidgets::drawButton( { EditorButtonShape::Text, EditorThemeUtil::makeIconLabel( SW_EDITOR_ICON( "Layout" ), SW_LOCKEY( "EdButton", "Overlays" ), "Overlays" ) } ) )
             EditorInputGUI::openPopup( "##ViewportOverlaysMenu" );
-        EditorSelfTestMarks::record( "sceneView.overlays" );
+        EditorAutomationMarks::record( "sceneView.overlays" );
         EditorWidgets::drawTooltip( SW_LOCKEY( "EdCommon", "OverlaysMenu" ) );
         if ( const EditorPopupScope popupScope = EditorInputGUI::beginPopup( "##ViewportOverlaysMenu" ) )
         {
@@ -424,7 +424,7 @@ namespace sw::editor
             }
             if ( bToggle )
                 EditorViewportOverlaysViewModel::setBarCollapsed( state._id, state._bCollapsed == false );
-            EditorSelfTestMarks::recordFormat( "overlay.collapse.%#", state._id );
+            EditorAutomationMarks::recordFormat( "overlay.collapse.%#", state._id );
             EditorWidgets::drawTooltip( state._bCollapsed ? SW_LOCKEY( "EdCommon", "OverlayExpand" ) : SW_LOCKEY( "EdCommon", "OverlayCollapse" ) );
             if ( state._bCollapsed )
             {
@@ -470,7 +470,7 @@ namespace sw::editor
                 }
             }
         }
-        EditorSelfTestMarks::recordFormat( "overlay.grip.%#", state._id );
+        EditorAutomationMarks::recordFormat( "overlay.grip.%#", state._id );
         EditorWidgets::drawTooltip( SW_LOCKEY( "EdCommon", "OverlayGrip" ) );
         if ( ImGui::IsItemActivated() )
         {

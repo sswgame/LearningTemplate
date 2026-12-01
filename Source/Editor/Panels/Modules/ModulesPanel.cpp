@@ -7,8 +7,8 @@
 #include "Editor/Common/GUI/EditorChrome.h"
 #include "Editor/Common/GUI/Panel/EditorPanelRegistrySubsystem.h"
 #include "Editor/Common/GUI/Theme/EditorThemeUtil.h"
+#include "Editor/Common/Input/EditorAutomationInput.h"
 #include "Editor/Common/Input/EditorInputGUI.h"
-#include "Editor/Common/Input/EditorSelfTestInput.h"
 #include "Editor/Common/Widgets/EditorWidgets.h"
 #include "Editor/Common/Widgets/Model/EditorListFilter.h"
 
@@ -114,13 +114,13 @@ namespace sw::editor
                         const EditorChromeScope disabledScope = EditorChrome::beginDisabled( bLocked );
                         if ( EditorWidgets::drawToggle( { EditorToggleShape::Checkbox, "##On", &bOn } ) )
                             requestToggle( manifest._name, bOn );
-                        EditorSelfTestMarks::recordFormat( "modules.toggle.%#", manifest._name.c_str() );
+                        EditorAutomationMarks::recordFormat( "modules.toggle.%#", manifest._name.c_str() );
                     }
                     EditorWidgets::drawTooltip( bLocked ? SW_LOCKEY( "EditorSettings", "ModuleLocked" ) : SW_LOCKEY( "EditorSettings", "ModuleToggle" ) );
                     ImGui::TableSetColumnIndex( 1 );
                     if ( EditorWidgets::drawSelectable( { manifest._name.c_str(), _model.getSelectedModule() == manifest._name } ) )
                         _model.selectModule( manifest._name );
-                    EditorSelfTestMarks::recordFormat( "modules.row.%#", manifest._name.c_str() ); // 시나리오가 행을 골라 상세 절(modules.detail)을 연다
+                    EditorAutomationMarks::recordFormat( "modules.row.%#", manifest._name.c_str() ); // 시나리오가 행을 골라 상세 절(modules.detail)을 연다
                     EditorWidgets::drawTooltip( manifest._description.c_str() );
                     ImGui::TableSetColumnIndex( 2 );
                     ImGui::TextDisabled( "%s", manifest._version.toString().c_str() );
@@ -178,14 +178,14 @@ namespace sw::editor
             _model.applyPending();
             ImGui::CloseCurrentPopup();
         }
-        EditorSelfTestMarks::record( "modules.apply" );
+        EditorAutomationMarks::record( "modules.apply" );
         EditorChrome::sameLineIfFits( EditorChrome::measureSmallButton( SW_LOCKEY( "EdVerb", "Cancel" ) ) );
         if ( EditorWidgets::drawButton( { EditorButtonShape::Text, SW_LOCKEY( "EdVerb", "Cancel" ) } ) )
         {
             _model.cancelPending();
             ImGui::CloseCurrentPopup();
         }
-        EditorSelfTestMarks::record( "modules.cancel" );
+        EditorAutomationMarks::record( "modules.cancel" );
     }
 
     void ModulesPanel::drawFilters()
@@ -227,7 +227,7 @@ namespace sw::editor
         if ( _model.makeSelectedDetail( detail ) == false )
             return; // 고른 것이 없거나 새로 고침으로 사라졌다
         ImGui::SeparatorText( detail._name.c_str() );
-        EditorSelfTestMarks::record( "modules.detail" );
+        EditorAutomationMarks::record( "modules.detail" );
         if ( detail._description.empty() == false )
             ImGui::TextWrapped( "%s", detail._description.c_str() );
         ImGui::Text( "%s: %s", SW_LOCKEY( "EditorSettings", "ModuleVersion" ), detail._version.c_str() );
@@ -243,7 +243,7 @@ namespace sw::editor
             const EditorChromeScope disabledScope = EditorChrome::beginDisabled( detail._bHasOverride == false || bLocked );
             if ( EditorWidgets::drawButton( { EditorButtonShape::SmallText, SW_LOCKEY( "EditorSettings", "ModuleResetOverride" ) } ) )
                 requestToggle( detail._name, detail._bEnabledByDefault ); // 기본과 같아지면 setOverride 가 줄을 지운다
-            EditorSelfTestMarks::record( "modules.reset" );
+            EditorAutomationMarks::record( "modules.reset" );
         }
         EditorWidgets::drawTooltip( SW_LOCKEY( "EditorSettings", "ModuleResetOverrideTip" ) );
 

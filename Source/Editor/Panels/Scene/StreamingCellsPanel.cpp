@@ -16,7 +16,7 @@
 #include "Editor/Common/GUI/Panel/EditorPanel.h"
 #include "Editor/Common/GUI/Panel/EditorPanelRegistrySubsystem.h"
 #include "Editor/Common/GUI/Theme/EditorThemeUtil.h"
-#include "Editor/Common/Input/EditorSelfTestInput.h"
+#include "Editor/Common/Input/EditorAutomationInput.h"
 #include "Editor/Common/Widgets/EditorWidgets.h"
 #include "Editor/Panels/Scene/Model/StreamingCellsViewModel.h"
 
@@ -84,7 +84,7 @@ namespace sw::editor
 
         if ( EditorWidgets::drawButton( { EditorButtonShape::Text, EditorThemeUtil::makeIconLabel( SW_EDITOR_ICON( "Refresh" ), SW_LOCKEY( "EdButton", "PreviewSplit" ), "Preview Split" ) } ) )
             (void)_viewModel.refreshPreview(); // 나누지 못한 이유는 쿠커가 로그에 남긴다 — 결과는 다음 프레임 gather 가 모은다
-        EditorSelfTestMarks::record( "streamingCells.preview" );
+        EditorAutomationMarks::record( "streamingCells.preview" );
         EditorWidgets::drawTooltip( SW_LOCKEY( "EditorStreamingCells", "PreviewTip" ) );
         ImGui::SameLine();
         ImGui::TextDisabled( "%s", SW_LOCKEYFORMAT( "EdFormat", "CellMRadiusM", TextArgumentList().addDecimal( "cellSize", static_cast<float64>( _viewState._cellSize ), 1 ).addDecimal( "loadingRadius", static_cast<float64>( _viewState._loadingRadius ), 1 ).addDecimal( "unloadMargin", static_cast<float64>( _viewState._unloadMargin ), 1 ).addInteger( "maxCellLoadsPerFrame", static_cast<int64>( _viewState._maxCellLoadsPerFrame ) ) ).c_str() );
@@ -163,7 +163,7 @@ namespace sw::editor
             formatstring( label.data(), label.capacity(), "%#, %#", cell._cellX, cell._cellZ );
             if ( EditorWidgets::drawSelectable( { label.c_str(), false, EditorSelectableFlags::SpanAllColumns } ) )
                 _viewModel.selectCellObjects( rowIndex );
-            EditorSelfTestMarks::recordFormat( "streamingCells.cell.%#", rowIndex );
+            EditorAutomationMarks::recordFormat( "streamingCells.cell.%#", rowIndex );
             ImGui::TableSetColumnIndex( 1 );
             ImGui::Text( "%u", cell._objectCount );
             ImGui::TableSetColumnIndex( 2 );

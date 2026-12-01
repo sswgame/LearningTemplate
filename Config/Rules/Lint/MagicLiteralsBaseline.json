@@ -262,7 +262,7 @@
     "Source/Editor/SelfTest/EditorGeneralSelfTests.cpp": {"float": 13, "integer": 4},
     "Source/Editor/SelfTest/EditorPanelSelfTests.cpp": {"minus-one": 1},
     "Source/Editor/SelfTest/EditorSelfTest.cpp": {"integer": 1},
-    "Source/Editor/SelfTest/EditorSelfTestInputCases.cpp": {"float": 4},
+    "Source/Editor/SelfTest/EditorAutomationInputSelfTests.cpp": {"float": 4},
     "Source/Editor/SelfTest/TestRunnerPanel.cpp": {"float": 1, "integer": 1},
     "Source/Editor/Viewport/EditorDebugHUDView.cpp": {"float": 3},
     "Source/Editor/Viewport/EditorPreviewGizmo.cpp": {"integer": 2},

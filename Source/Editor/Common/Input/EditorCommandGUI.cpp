@@ -10,8 +10,8 @@
 
 #include "Editor/Common/Commands/EditorCommandSubsystem.h"
 #include "Editor/Common/Config/EditorIconGlyphTable.h"
+#include "Editor/Common/Input/EditorAutomationInput.h"
 #include "Editor/Common/Input/EditorInputActionSubsystem.h"
-#include "Editor/Common/Input/EditorSelfTestInput.h"
 #include "Editor/Common/Widgets/EditorWidgets.h"
 
 #include "Engine/Localization/LocalizedText.h"
@@ -105,7 +105,7 @@ namespace sw::editor
         if ( pDesc == nullptr )
             reportFatalError( "Menu item names command '%#' which is not registered", string( commandID ).c_str() );
         const bool bPressed = drawCommandMenuItem( *pDesc, EditorCommandSubsystem::isEnabled( *pDesc, target ) );
-        EditorSelfTestMarks::recordFormat( "menu.%#", pDesc->_id.c_str() );
+        EditorAutomationMarks::recordFormat( "menu.%#", pDesc->_id.c_str() );
         if ( bPressed )
             EditorInputActionSubsystem::getInEditorScope().queueCommand( pDesc->_id, target );
         return bPressed;
@@ -155,7 +155,7 @@ namespace sw::editor
             bPressed = EditorWidgets::drawButton( button );
         }
 
-        EditorSelfTestMarks::recordFormat( "toolbar.%#", pDesc->_id.c_str() );
+        EditorAutomationMarks::recordFormat( "toolbar.%#", pDesc->_id.c_str() );
 
         if ( bPressed )
             inputActions.queueCommand( pDesc->_id, EditorCommandTarget::none() );

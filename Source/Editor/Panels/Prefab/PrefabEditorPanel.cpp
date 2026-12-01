@@ -7,7 +7,7 @@
 
 #include "Editor/Common/GUI/EditorChrome.h"
 #include "Editor/Common/GUI/Panel/EditorPanelRegistrySubsystem.h"
-#include "Editor/Common/Input/EditorSelfTestInput.h"
+#include "Editor/Common/Input/EditorAutomationInput.h"
 #include "Editor/Common/Widgets/EditorWidgets.h"
 
 #include "Engine/Localization/LocalizedText.h"
@@ -127,7 +127,7 @@ namespace sw::editor
             const EditorChromeScope indentScope = EditorChrome::beginIndent( indent );
             if ( EditorWidgets::drawSelectable( { row._name.c_str(), row._bSelected != SW_FALSE } ) )
                 _viewModel.selectObject( getPreviewScene(), getPreviewSelection(), row._objectID );
-            EditorSelfTestMarks::recordFormat( "prefabwindow.child.%#", row._name );
+            EditorAutomationMarks::recordFormat( "prefabwindow.child.%#", row._name );
         }
     }
 

@@ -64,7 +64,7 @@ namespace sw::editor
         int32 _count{ 1 }; ///< 누름 수 — 2 면 더블클릭(Playwright clickCount). 더블클릭은 이것으로 적는다(클릭 두 단계를 잇달아 두면 벽시계 간격에 달린다)
     };
 
-    /** @brief `EditorDropFiles` 의 인자입니다 — OS 파일 끌어 놓기 흉내(`EditorSelfTestInput::dropFiles`). */
+    /** @brief `EditorDropFiles` 의 인자입니다 — OS 파일 끌어 놓기 흉내(`EditorAutomationInput::dropFiles`). */
     REFLECT()
     struct SW_EDITOR_API EditorDropFilesParams
     {

@@ -1,6 +1,6 @@
 #include "pch.h"
 
-#include "Editor/SelfTest/Model/EditorTestOutputParser.h"
+#include "DevTools/Client/Automation/Runner/TestRunOutputParser.h"
 
 #include "Core/CommandLine/CommandLine.h"
 #include "Core/Log/ParsedLogLine.h"
@@ -9,11 +9,11 @@
 #include "Core/TestFramework/TestCaseRegistration.h"
 #include "Core/TestFramework/TestResultLine.h"
 
-namespace sw::editor
+namespace sw
 {
     namespace
     {
-        struct EditorTestOutputParserInternal
+        struct TestRunOutputParserInternal
         {
             static constexpr string_view kRunPrefix     = "[ RUN      ] ";
             static constexpr string_view kOkPrefix      = "[       OK ] ";
@@ -53,14 +53,14 @@ namespace sw::editor
             }
 
             /** @brief 같은 반복의 같은 이름 줄을 찾고 없으면 더합니다. */
-            static EditorTestCaseResult& getOrCreateResult( vector<EditorTestCaseResult>& inoutListResult, const string& name, uint32 iteration )
+            static TestRunCaseResult& getOrCreateResult( vector<TestRunCaseResult>& inoutListResult, const string& name, uint32 iteration )
             {
-                for ( EditorTestCaseResult& result : inoutListResult )
+                for ( TestRunCaseResult& result : inoutListResult )
                 {
                     if ( result._name == name && result._iteration == iteration )
                         return result;
                 }
-                EditorTestCaseResult result;
+                TestRunCaseResult result;
                 result._name      = name;
                 result._iteration = iteration;
                 inoutListResult.push_back( result );
@@ -68,36 +68,36 @@ namespace sw::editor
             }
         };
     } // namespace
-} // namespace sw::editor
+} // namespace sw
 
-namespace sw::editor
+namespace sw
 {
-    const utf8* EditorTestCaseResult::getStateText() const
+    const utf8* TestRunCaseResult::getStateText() const
     {
         switch ( _state )
         {
-            case EditorTestCaseState::Passed:
+            case TestRunCaseState::Passed:
                 return "OK";
-            case EditorTestCaseState::Skipped:
+            case TestRunCaseState::Skipped:
                 return "SKIPPED";
-            case EditorTestCaseState::Failed:
+            case TestRunCaseState::Failed:
                 return "FAILED";
-            case EditorTestCaseState::Running:
+            case TestRunCaseState::Running:
                 break;
         }
         return "DID NOT FINISH";
     }
 
-    void EditorTestOutputParser::collectResults( const vector<string>& listLine, vector<EditorTestCaseResult>& outListResult )
+    void TestRunOutputParser::collectResults( const vector<string>& listLine, vector<TestRunCaseResult>& outListResult )
     {
         outListResult.clear();
         uint32 iteration = 1;
         for ( const string& rawLine : listLine )
         {
             const string_view line = StringUtil::trim( rawLine );
-            if ( StringUtil::startsWith( line, EditorTestOutputParserInternal::kRepeatPrefix ) )
+            if ( StringUtil::startsWith( line, TestRunOutputParserInternal::kRepeatPrefix ) )
             {
-                const string_view rest  = line.substr( EditorTestOutputParserInternal::kRepeatPrefix.size() );
+                const string_view rest  = line.substr( TestRunOutputParserInternal::kRepeatPrefix.size() );
                 const size_t      space = rest.find( ' ' );
                 uint64            value{ 0 };
                 if ( space != string_view::npos && StringUtil::parseUint64( rest.substr( 0, space ), value ) )
@@ -105,24 +105,24 @@ namespace sw::editor
                 continue;
             }
 
-            EditorTestCaseState state{ EditorTestCaseState::Running };
-            string_view         rest;
-            if ( StringUtil::startsWith( line, EditorTestOutputParserInternal::kRunPrefix ) )
-                rest = line.substr( EditorTestOutputParserInternal::kRunPrefix.size() );
-            else if ( StringUtil::startsWith( line, EditorTestOutputParserInternal::kOkPrefix ) )
+            TestRunCaseState state{ TestRunCaseState::Running };
+            string_view      rest;
+            if ( StringUtil::startsWith( line, TestRunOutputParserInternal::kRunPrefix ) )
+                rest = line.substr( TestRunOutputParserInternal::kRunPrefix.size() );
+            else if ( StringUtil::startsWith( line, TestRunOutputParserInternal::kOkPrefix ) )
             {
-                state = EditorTestCaseState::Passed;
-                rest  = line.substr( EditorTestOutputParserInternal::kOkPrefix.size() );
+                state = TestRunCaseState::Passed;
+                rest  = line.substr( TestRunOutputParserInternal::kOkPrefix.size() );
             }
-            else if ( StringUtil::startsWith( line, EditorTestOutputParserInternal::kFailedPrefix ) )
+            else if ( StringUtil::startsWith( line, TestRunOutputParserInternal::kFailedPrefix ) )
             {
-                state = EditorTestCaseState::Failed;
-                rest  = line.substr( EditorTestOutputParserInternal::kFailedPrefix.size() );
+                state = TestRunCaseState::Failed;
+                rest  = line.substr( TestRunOutputParserInternal::kFailedPrefix.size() );
             }
-            else if ( StringUtil::startsWith( line, EditorTestOutputParserInternal::kSkippedPrefix ) )
+            else if ( StringUtil::startsWith( line, TestRunOutputParserInternal::kSkippedPrefix ) )
             {
-                state = EditorTestCaseState::Skipped;
-                rest  = line.substr( EditorTestOutputParserInternal::kSkippedPrefix.size() );
+                state = TestRunCaseState::Skipped;
+                rest  = line.substr( TestRunOutputParserInternal::kSkippedPrefix.size() );
             }
             else
             {
@@ -131,26 +131,26 @@ namespace sw::editor
 
             string  name;
             float32 milliseconds{ 0.0f };
-            EditorTestOutputParserInternal::splitNameAndTime( rest, name, milliseconds );
+            TestRunOutputParserInternal::splitNameAndTime( rest, name, milliseconds );
             // 요약 블록의 FAILED 줄("[  FAILED  ] 3 tests, listed below:")은 케이스 이름이 아니다.
-            if ( EditorTestOutputParserInternal::isCaseName( name ) == false )
+            if ( TestRunOutputParserInternal::isCaseName( name ) == false )
                 continue;
-            EditorTestCaseResult& result = EditorTestOutputParserInternal::getOrCreateResult( outListResult, name, iteration );
+            TestRunCaseResult& result = TestRunOutputParserInternal::getOrCreateResult( outListResult, name, iteration );
             // 실패가 한 번 적힌 케이스는 뒤의 요약 줄이 OK 로 덮지 않는다(같은 반복 안에서는 끝 줄이 하나다).
-            if ( result._state != EditorTestCaseState::Failed )
+            if ( result._state != TestRunCaseState::Failed )
                 result._state = state;
             if ( milliseconds > 0.0f )
                 result._milliseconds = milliseconds;
         }
     }
 
-    string_view EditorTestOutputParser::findSuiteName( string_view caseName )
+    string_view TestRunOutputParser::findSuiteName( string_view caseName )
     {
         const size_t dot = caseName.find( '.' );
         return dot == string_view::npos ? caseName : caseName.substr( 0, dot );
     }
 
-    vector<string> EditorTestOutputParser::makeScenarioArguments( string_view scenarioPath, string_view backendFlag )
+    vector<string> TestRunOutputParser::makeScenarioArguments( string_view scenarioPath, string_view backendFlag )
     {
         StringBuilder<constant::buffer::kMax256> argumentBuilder;
         argumentBuilder.appendFormat( "/%#", scenarioPath );
@@ -177,7 +177,7 @@ namespace sw::editor
         return listArgument;
     }
 
-    uint32 EditorTestOutputParser::countUndeclaredErrorLines( const vector<string>& listLine )
+    uint32 TestRunOutputParser::countUndeclaredErrorLines( const vector<string>& listLine )
     {
         uint32        count{ 0 };
         int64         declared{ 0 };
@@ -197,7 +197,7 @@ namespace sw::editor
         return static_cast<int64>( count ) > declared ? count - static_cast<uint32>( declared ) : 0;
     }
 
-    string_view EditorTestOutputParser::findResultLine( const vector<string>& listLine )
+    string_view TestRunOutputParser::findResultLine( const vector<string>& listLine )
     {
         for ( auto it = listLine.rbegin(); it != listLine.rend(); ++it )
         {
@@ -207,7 +207,7 @@ namespace sw::editor
         return {};
     }
 
-    vector<string> EditorTestOutputParser::makeUnitTestArguments( string_view filter )
+    vector<string> TestRunOutputParser::makeUnitTestArguments( string_view filter )
     {
         StringBuilder<constant::buffer::kMax64> testArgument;
         testArgument.appendFormat( "-%#", CommandLine::getArgumentSpelling( CommandLineArgument::TEST ) );
@@ -215,4 +215,4 @@ namespace sw::editor
         filterArgument.appendFormat( "-%#=%#", CommandLine::getArgumentSpelling( CommandLineArgument::TEST_FILTER ), filter );
         return { string( testArgument.view() ), string( filterArgument.view() ) };
     }
-} // namespace sw::editor
+} // namespace sw

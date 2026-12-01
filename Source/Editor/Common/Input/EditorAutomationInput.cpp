@@ -1,6 +1,6 @@
 #include "pch.h"
 
-#include "Editor/Common/Input/EditorSelfTestInput.h"
+#include "Editor/Common/Input/EditorAutomationInput.h"
 
 #include "Core/Algorithm/VectorUtil.h"
 #include "Core/Container/vector.h"
@@ -18,7 +18,7 @@ namespace sw::editor
 {
     namespace
     {
-        struct EditorSelfTestInputInternal
+        struct EditorAutomationInputInternal
         {
             enum class EventKind : uint8
             {
@@ -42,8 +42,8 @@ namespace sw::editor
 
             struct NamedMark
             {
-                string             _key;
-                EditorSelfTestMark _mark;
+                string               _key;
+                EditorAutomationMark _mark;
             };
 
             /** @brief 보이는 창 하나의 자리 해시입니다(위치 · 크기 · 도크 노드 · 뷰포트 · 접힘). */
@@ -53,7 +53,7 @@ namespace sw::editor
                 uint64 _hash{ 0 };
             };
 
-            /** @brief 키 · 글 입력을 받을 곳입니다(`EditorSelfTestInput::isKeyboardTargetStable`). */
+            /** @brief 키 · 글 입력을 받을 곳입니다(`EditorAutomationInput::isKeyboardTargetStable`). */
             struct KeyboardTarget
             {
                 float2 _pos{};
@@ -106,7 +106,7 @@ namespace sw::editor
                 bool                 _bHoldMouse{ false }; ///< 누른 채 두는 동안 프레임마다 커서를 이 위치로 다시 넣는다(플랫폼이 실제 커서를 넣어 호버가 풀리지 않게)
                 bool                 _bEnabled{ SW_FALSE };
 
-                /** @brief 닿는다고 판정한 점을 끌기 기준(`EditorSelfTestInput::moveByOffset`)으로 남깁니다. */
+                /** @brief 닿는다고 판정한 점을 끌기 기준(`EditorAutomationInput::moveByOffset`)으로 남깁니다. */
                 void rememberHover( const float2& point, uint32 viewportID )
                 {
                     _hoverPoint      = point;
@@ -145,7 +145,7 @@ namespace sw::editor
              * @brief 클릭이 닿는 점(사각형 가운데)이 그린 창의 보이는 영역 밖이면 true 입니다.
              * @details `IsItemVisible` 은 한 픽셀만 보여도 참이라, 아래 가장자리에 걸친 단추의 가운데가 잘린 곳에 놓여 클릭이 아무 데도 닿지 않았다.
              */
-            static bool isClickPointClipped( const EditorSelfTestMark& mark )
+            static bool isClickPointClipped( const EditorAutomationMark& mark )
             {
                 const ImGuiWindow* const pWindow = ImGui::GetCurrentWindow();
                 const ImVec2             center{ ( mark._min._x + mark._max._x ) * 0.5f, ( mark._min._y + mark._max._y ) * 0.5f };
@@ -162,9 +162,9 @@ namespace sw::editor
             }
 
             /** @brief 바로 앞에 그린 위젯(ImGui "last item")의 레이블입니다. */
-            static EditorSelfTestMark makeLastItemMark()
+            static EditorAutomationMark makeLastItemMark()
             {
-                EditorSelfTestMark mark;
+                EditorAutomationMark mark;
                 mark._itemID     = ImGui::GetItemID();
                 mark._windowID   = ImGui::GetCurrentWindow()->ID;
                 mark._viewportID = ImGui::GetWindowViewport() != nullptr ? ImGui::GetWindowViewport()->ID : 0u;
@@ -175,7 +175,7 @@ namespace sw::editor
                 return mark;
             }
 
-            static bool isSamePlace( const EditorSelfTestMark& lhs, const EditorSelfTestMark& rhs )
+            static bool isSamePlace( const EditorAutomationMark& lhs, const EditorAutomationMark& rhs )
             {
                 return lhs._min == rhs._min && lhs._max == rhs._max && lhs._viewportID == rhs._viewportID && lhs._bClipped == rhs._bClipped;
             }
@@ -184,7 +184,7 @@ namespace sw::editor
              * @brief @p mark 를 @p pKey 로 남깁니다. 앞 기록이 바로 앞(또는 같은) 프레임의 같은 자리면 자리 잡은 첫 프레임을 이어받고, 아니면 이 프레임부터 다시 센다.
              * @details 같은 프레임에 같은 키를 다시 남기면(목록이 같은 레이블을 둘 그린다) 마지막 것이 이긴다 — 자리가 다르면 자리 잡지 않은 것으로 센다.
              */
-            static void record( State& state, const utf8* pKey, EditorSelfTestMark mark )
+            static void record( State& state, const utf8* pKey, EditorAutomationMark mark )
             {
                 // 목록이 항목마다 같은 이름을 적으면 그 프레임의 첫 항목이 남는다. 뒤 항목이 덮으면 표식이 프레임 안에서 자리를 옮겨
                 // 자리 잡기가 영영 시작되지 않고(isSamePlace 가 늘 거짓) 스크롤도 마지막 항목을 쫓았다(editor.catalogcurvegraph 의 곡선 미리보기).
@@ -280,7 +280,7 @@ namespace sw::editor
              * @brief @p pHit(그 점의 최상위 창)가 @p mark 의 주인이면 true 입니다 — 레이블을 그린 창, 그 조상(제목 표시줄 · 도크 탭 · 열린 메뉴 머리), 레이블 사각형 안에 든 자식 창.
              * @details 자식 창 · 팝업 · 도킹된 창은 `ParentWindow` 로 부모를 잇는다. 레이블을 그린 창의 자손인데 레이블 안에 들지 않은 창(같은 창 위의 오버레이 툴바, 그 창이 연 팝업)은 덮은 것이다.
              */
-            static bool isMarkOwner( const ImGuiWindow& hit, const ImGuiWindow& markWindow, const EditorSelfTestMark& mark )
+            static bool isMarkOwner( const ImGuiWindow& hit, const ImGuiWindow& markWindow, const EditorAutomationMark& mark )
             {
                 for ( const ImGuiWindow* pAncestor = &markWindow; pAncestor != nullptr; pAncestor = pAncestor->ParentWindow )
                 {
@@ -303,7 +303,7 @@ namespace sw::editor
             static constexpr float32 kMouseAwayPosition = -10000.0f;
 
             /** @brief 레이블의 @p anchor 위치(0..1)입니다. */
-            static float2 computeHoverPoint( const EditorSelfTestMark& mark, const float2& anchor )
+            static float2 computeHoverPoint( const EditorAutomationMark& mark, const float2& anchor )
             {
                 return float2{ mark._min._x + ( mark._max._x - mark._min._x ) * anchor._x, mark._min._y + ( mark._max._y - mark._min._y ) * anchor._y };
             }
@@ -316,10 +316,10 @@ namespace sw::editor
             }
 
             /**
-             * @brief 포인터가 @p mark 의 @p anchor 자리에 있던 프레임에 그 점의 최상위 창이 레이블 주인인지 판정합니다(`EditorSelfTestInput::hoverMark` 의 판정).
+             * @brief 포인터가 @p mark 의 @p anchor 자리에 있던 프레임에 그 점의 최상위 창이 레이블 주인인지 판정합니다(`EditorAutomationInput::hoverMark` 의 판정).
              * @details 지금 포인터(이번 프레임)와 표본(바로 앞 프레임이 끝난 뒤) 둘 다 그 점이어야 판정한다 — 표본의 창은 그 포인터로 정한 것이다.
              */
-            static EditorMarkHit evaluateMarkHit( const State& state, const EditorSelfTestMark& mark, const float2& anchor, string& outCoverName )
+            static EditorMarkHit evaluateMarkHit( const State& state, const EditorAutomationMark& mark, const float2& anchor, string& outCoverName )
             {
                 const HitSample& sample    = state._hitSample;
                 const float2     target    = computeHoverPoint( mark, anchor );
@@ -350,54 +350,54 @@ namespace sw::editor
 
 namespace sw::editor
 {
-    void EditorSelfTestMarks::record( const utf8* pKey )
+    void EditorAutomationMarks::record( const utf8* pKey )
     {
-        EditorSelfTestInputInternal::State* pState = EditorSelfTestInputInternal::findRecordingState( pKey );
+        EditorAutomationInputInternal::State* pState = EditorAutomationInputInternal::findRecordingState( pKey );
         if ( pState != nullptr )
-            EditorSelfTestInputInternal::record( *pState, pKey, EditorSelfTestInputInternal::makeLastItemMark() );
+            EditorAutomationInputInternal::record( *pState, pKey, EditorAutomationInputInternal::makeLastItemMark() );
     }
 
-    void EditorSelfTestMarks::recordInputFrame( const utf8* pKey )
+    void EditorAutomationMarks::recordInputFrame( const utf8* pKey )
     {
-        EditorSelfTestInputInternal::State* pState = EditorSelfTestInputInternal::findRecordingState( pKey );
+        EditorAutomationInputInternal::State* pState = EditorAutomationInputInternal::findRecordingState( pKey );
         if ( pState == nullptr )
             return;
         // 레이블 글까지 한 위젯으로 잡힌 사각형에서 입력 칸만 남긴다. 레이블이 창 밖으로 길게 나가도 가운데가 칸 위에 있게 한다.
-        EditorSelfTestMark mark       = EditorSelfTestInputInternal::makeLastItemMark();
-        const float32      frameRight = mark._min._x + ImGui::CalcItemWidth();
+        EditorAutomationMark mark       = EditorAutomationInputInternal::makeLastItemMark();
+        const float32        frameRight = mark._min._x + ImGui::CalcItemWidth();
         if ( frameRight < mark._max._x )
             mark._max._x = frameRight;
-        EditorSelfTestInputInternal::record( *pState, pKey, mark );
+        EditorAutomationInputInternal::record( *pState, pKey, mark );
     }
 
-    void EditorSelfTestMarks::recordRect( const utf8* pKey, const float2& min, const float2& max )
+    void EditorAutomationMarks::recordRect( const utf8* pKey, const float2& min, const float2& max )
     {
-        EditorSelfTestInputInternal::State* pState = EditorSelfTestInputInternal::findRecordingState( pKey );
+        EditorAutomationInputInternal::State* pState = EditorAutomationInputInternal::findRecordingState( pKey );
         if ( pState == nullptr )
             return;
-        EditorSelfTestMark mark;
+        EditorAutomationMark mark;
         mark._windowID   = ImGui::GetCurrentWindow()->ID;
         mark._viewportID = ImGui::GetWindowViewport() != nullptr ? ImGui::GetWindowViewport()->ID : 0u;
         mark._min        = min;
         mark._max        = max;
         mark._frame      = static_cast<uint32>( ImGui::GetFrameCount() );
-        EditorSelfTestInputInternal::record( *pState, pKey, mark );
+        EditorAutomationInputInternal::record( *pState, pKey, mark );
     }
 
-    void EditorSelfTestMarks::requestScrollIntoView( string_view key )
+    void EditorAutomationMarks::requestScrollIntoView( string_view key )
     {
-        EditorSelfTestInputInternal::State* pState = EditorSelfTestInputInternal::findState();
+        EditorAutomationInputInternal::State* pState = EditorAutomationInputInternal::findState();
         if ( pState != nullptr )
             pState->_scrollIntoViewKey = string( key );
     }
 
-    bool EditorSelfTestMarks::find( string_view key, EditorSelfTestMark& outMark )
+    bool EditorAutomationMarks::find( string_view key, EditorAutomationMark& outMark )
     {
-        const EditorSelfTestInputInternal::State* pState = EditorSelfTestInputInternal::findState();
+        const EditorAutomationInputInternal::State* pState = EditorAutomationInputInternal::findState();
         if ( pState == nullptr )
             return false;
         const uint32 frame = static_cast<uint32>( ImGui::GetFrameCount() );
-        for ( const EditorSelfTestInputInternal::NamedMark& named : pState->_listMark )
+        for ( const EditorAutomationInputInternal::NamedMark& named : pState->_listMark )
         {
             if ( named._key == key && named._mark._frame + 1 >= frame )
             {
@@ -408,9 +408,9 @@ namespace sw::editor
         return false;
     }
 
-    bool EditorSelfTestMarks::setEnabled( bool bEnabled )
+    bool EditorAutomationMarks::setEnabled( bool bEnabled )
     {
-        EditorSelfTestInputInternal::State* pState = EditorSelfTestInputInternal::findState();
+        EditorAutomationInputInternal::State* pState = EditorAutomationInputInternal::findState();
         if ( pState == nullptr )
             return false; // 에디터 범위가 없다 — 기록할 곳이 없으니 켠 척하지 않고 알린다
         pState->_bEnabled = bEnabled;
@@ -424,67 +424,67 @@ namespace sw::editor
         return true;
     }
 
-    bool EditorSelfTestMarks::isEnabled()
+    bool EditorAutomationMarks::isEnabled()
     {
-        const EditorSelfTestInputInternal::State* pState = EditorSelfTestInputInternal::findState();
+        const EditorAutomationInputInternal::State* pState = EditorAutomationInputInternal::findState();
         return pState != nullptr && pState->_bEnabled;
     }
 
-    void EditorSelfTestInput::moveMouse( const float2& position, uint32 viewportID )
+    void EditorAutomationInput::moveMouse( const float2& position, uint32 viewportID )
     {
-        EditorSelfTestInputInternal::PendingEvent event;
-        event._kind     = EditorSelfTestInputInternal::EventKind::MousePos;
+        EditorAutomationInputInternal::PendingEvent event;
+        event._kind     = EditorAutomationInputInternal::EventKind::MousePos;
         event._position = position;
         event._code     = static_cast<int32>( viewportID );
-        EditorSelfTestInputInternal::push( std::move( event ) );
+        EditorAutomationInputInternal::push( std::move( event ) );
     }
 
-    void EditorSelfTestInput::setMouseButton( int32 button, bool bDown, bool bFreshClick )
+    void EditorAutomationInput::setMouseButton( int32 button, bool bDown, bool bFreshClick )
     {
-        EditorSelfTestInputInternal::PendingEvent event;
-        event._kind        = EditorSelfTestInputInternal::EventKind::MouseButton;
+        EditorAutomationInputInternal::PendingEvent event;
+        event._kind        = EditorAutomationInputInternal::EventKind::MouseButton;
         event._code        = button;
         event._bDown       = bDown ? SW_TRUE : SW_FALSE;
         event._bFreshClick = bFreshClick ? SW_TRUE : SW_FALSE;
-        EditorSelfTestInputInternal::push( std::move( event ) );
+        EditorAutomationInputInternal::push( std::move( event ) );
     }
 
-    void EditorSelfTestInput::typeText( string_view utf8Text )
+    void EditorAutomationInput::typeText( string_view utf8Text )
     {
-        EditorSelfTestInputInternal::PendingEvent event;
-        event._kind = EditorSelfTestInputInternal::EventKind::Text;
+        EditorAutomationInputInternal::PendingEvent event;
+        event._kind = EditorAutomationInputInternal::EventKind::Text;
         event._text = string( utf8Text );
-        EditorSelfTestInputInternal::push( std::move( event ) );
+        EditorAutomationInputInternal::push( std::move( event ) );
     }
 
-    void EditorSelfTestInput::dropFiles( const vector<string>& listPath, const float2& screenPosition )
+    void EditorAutomationInput::dropFiles( const vector<string>& listPath, const float2& screenPosition )
     {
         EditorFileDrop::postAtScreenPosition( WindowFileDropPhase::Enter, vector<string>{}, screenPosition );
         EditorFileDrop::postAtScreenPosition( WindowFileDropPhase::Drop, listPath, screenPosition );
     }
 
-    void EditorSelfTestInput::scrollMouseWheel( float32 notches )
+    void EditorAutomationInput::scrollMouseWheel( float32 notches )
     {
-        EditorSelfTestInputInternal::PendingEvent event;
-        event._kind     = EditorSelfTestInputInternal::EventKind::MouseWheel;
+        EditorAutomationInputInternal::PendingEvent event;
+        event._kind     = EditorAutomationInputInternal::EventKind::MouseWheel;
         event._position = float2{ 0.0f, notches };
-        EditorSelfTestInputInternal::push( std::move( event ) );
+        EditorAutomationInputInternal::push( std::move( event ) );
     }
 
-    void EditorSelfTestInput::waitNextFrame()
+    void EditorAutomationInput::waitNextFrame()
     {
-        EditorSelfTestInputInternal::PendingEvent event;
-        event._kind = EditorSelfTestInputInternal::EventKind::FrameBreak;
-        EditorSelfTestInputInternal::push( std::move( event ) );
+        EditorAutomationInputInternal::PendingEvent event;
+        event._kind = EditorAutomationInputInternal::EventKind::FrameBreak;
+        EditorAutomationInputInternal::push( std::move( event ) );
     }
 
-    void EditorSelfTestInput::setKey( int32 imguiKey, bool bDown )
+    void EditorAutomationInput::setKey( int32 imguiKey, bool bDown )
     {
-        EditorSelfTestInputInternal::PendingEvent event;
-        event._kind  = EditorSelfTestInputInternal::EventKind::Key;
+        EditorAutomationInputInternal::PendingEvent event;
+        event._kind  = EditorAutomationInputInternal::EventKind::Key;
         event._code  = imguiKey;
         event._bDown = bDown ? SW_TRUE : SW_FALSE;
-        EditorSelfTestInputInternal::push( std::move( event ) );
+        EditorAutomationInputInternal::push( std::move( event ) );
         // 실제 플랫폼 백엔드와 같이 수정 키는 두 이벤트다 — 왼쪽 키(에디터 입력 맵이 읽는다)와 ImGui 의 수정자 비트(`io.KeyCtrl`, 서드파티 노드 에디터가 읽는다).
         int32 modifierBit = 0;
         if ( imguiKey == ImGuiKey_LeftCtrl )
@@ -495,15 +495,15 @@ namespace sw::editor
             modifierBit = ImGuiMod_Alt;
         if ( modifierBit != 0 )
         {
-            EditorSelfTestInputInternal::PendingEvent modifierEvent;
-            modifierEvent._kind  = EditorSelfTestInputInternal::EventKind::Key;
+            EditorAutomationInputInternal::PendingEvent modifierEvent;
+            modifierEvent._kind  = EditorAutomationInputInternal::EventKind::Key;
             modifierEvent._code  = modifierBit;
             modifierEvent._bDown = bDown ? SW_TRUE : SW_FALSE;
-            EditorSelfTestInputInternal::push( std::move( modifierEvent ) );
+            EditorAutomationInputInternal::push( std::move( modifierEvent ) );
         }
     }
 
-    bool EditorSelfTestInput::findKeyByName( string_view name, int32& outImguiKey )
+    bool EditorAutomationInput::findKeyByName( string_view name, int32& outImguiKey )
     {
         struct ModifierName
         {
@@ -534,12 +534,12 @@ namespace sw::editor
         return false;
     }
 
-    EditorMarkHit EditorSelfTestInput::hoverMark( string_view key, const float2& anchor, string& outCoverName )
+    EditorMarkHit EditorAutomationInput::hoverMark( string_view key, const float2& anchor, string& outCoverName )
     {
-        using Internal = EditorSelfTestInputInternal;
-        EditorSelfTestMark mark;
-        Internal::State*   pState = Internal::findState();
-        if ( pState == nullptr || EditorSelfTestMarks::find( key, mark ) == false )
+        using Internal = EditorAutomationInputInternal;
+        EditorAutomationMark mark;
+        Internal::State*     pState = Internal::findState();
+        if ( pState == nullptr || EditorAutomationMarks::find( key, mark ) == false )
             return EditorMarkHit::Missing;
         pState->_heldMousePosition   = Internal::computeHoverPoint( mark, anchor );
         pState->_heldMouseViewportID = mark._viewportID;
@@ -551,12 +551,12 @@ namespace sw::editor
         return hit;
     }
 
-    EditorMarkHit EditorSelfTestInput::pressMark( string_view key, const float2& anchor, int32 button, string& outCoverName, bool bFreshClick )
+    EditorMarkHit EditorAutomationInput::pressMark( string_view key, const float2& anchor, int32 button, string& outCoverName, bool bFreshClick )
     {
-        using Internal = EditorSelfTestInputInternal;
-        EditorSelfTestMark mark;
-        Internal::State*   pState = Internal::findState();
-        if ( pState == nullptr || EditorSelfTestMarks::find( key, mark ) == false )
+        using Internal = EditorAutomationInputInternal;
+        EditorAutomationMark mark;
+        Internal::State*     pState = Internal::findState();
+        if ( pState == nullptr || EditorAutomationMarks::find( key, mark ) == false )
             return EditorMarkHit::Missing;
         const EditorMarkHit hit = Internal::evaluateMarkHit( *pState, mark, anchor, outCoverName );
         if ( hit != EditorMarkHit::Reachable )
@@ -567,43 +567,43 @@ namespace sw::editor
         return hit;
     }
 
-    bool EditorSelfTestInput::releaseMark( string_view key, const float2& anchor, int32 button )
+    bool EditorAutomationInput::releaseMark( string_view key, const float2& anchor, int32 button )
     {
-        EditorSelfTestMark mark;
-        const bool         bDrawn = EditorSelfTestMarks::find( key, mark );
+        EditorAutomationMark mark;
+        const bool           bDrawn = EditorAutomationMarks::find( key, mark );
         if ( bDrawn )
-            moveMouse( EditorSelfTestInputInternal::computeHoverPoint( mark, anchor ), mark._viewportID );
+            moveMouse( EditorAutomationInputInternal::computeHoverPoint( mark, anchor ), mark._viewportID );
         setMouseButton( button, false );
         return bDrawn;
     }
 
-    bool EditorSelfTestInput::moveByOffset( const float2& offset )
+    bool EditorAutomationInput::moveByOffset( const float2& offset )
     {
-        const EditorSelfTestInputInternal::State* pState = EditorSelfTestInputInternal::findState();
+        const EditorAutomationInputInternal::State* pState = EditorAutomationInputInternal::findState();
         if ( pState == nullptr || pState->_bHovered == false )
             return false;
         moveMouse( float2{ pState->_hoverPoint._x + offset._x, pState->_hoverPoint._y + offset._y }, pState->_hoverViewportID );
         return true;
     }
 
-    void EditorSelfTestInput::moveMouseAway()
+    void EditorAutomationInput::moveMouseAway()
     {
-        EditorSelfTestInputInternal::State* pState = EditorSelfTestInputInternal::findState();
+        EditorAutomationInputInternal::State* pState = EditorAutomationInputInternal::findState();
         if ( pState != nullptr )
             pState->_bHovered = false;
         releaseMouseHold();
-        moveMouse( float2{ EditorSelfTestInputInternal::kMouseAwayPosition, EditorSelfTestInputInternal::kMouseAwayPosition } );
+        moveMouse( float2{ EditorAutomationInputInternal::kMouseAwayPosition, EditorAutomationInputInternal::kMouseAwayPosition } );
     }
 
-    bool EditorSelfTestInput::hasPendingEvents()
+    bool EditorAutomationInput::hasPendingEvents()
     {
-        const EditorSelfTestInputInternal::State* pState = EditorSelfTestInputInternal::findState();
+        const EditorAutomationInputInternal::State* pState = EditorAutomationInputInternal::findState();
         return pState != nullptr && pState->_listEvent.empty() == false;
     }
 
-    bool EditorSelfTestInput::isKeyboardTargetStable()
+    bool EditorAutomationInput::isKeyboardTargetStable()
     {
-        const EditorSelfTestInputInternal::State* pState = EditorSelfTestInputInternal::findState();
+        const EditorAutomationInputInternal::State* pState = EditorAutomationInputInternal::findState();
         if ( pState == nullptr )
             return false;
         // 표본이 지난 프레임 것이어야 한다 — 오래된 표본(기록을 다시 켰다)은 지금 초점을 말하지 않는다.
@@ -611,53 +611,53 @@ namespace sw::editor
         return bFresh && pState->_keyboardTargetFrame > pState->_keyboardTargetStableStart;
     }
 
-    uint32 EditorSelfTestInput::beginStabilityWait()
+    uint32 EditorAutomationInput::beginStabilityWait()
     {
-        EditorSelfTestInputInternal::State* pState = EditorSelfTestInputInternal::findState();
+        EditorAutomationInputInternal::State* pState = EditorAutomationInputInternal::findState();
         if ( pState == nullptr )
             return 0;
         return ++pState->_stabilityWaitSerial;
     }
 
-    uint32 EditorSelfTestInput::getStabilityWaitSerial()
+    uint32 EditorAutomationInput::getStabilityWaitSerial()
     {
-        const EditorSelfTestInputInternal::State* pState = EditorSelfTestInputInternal::findState();
+        const EditorAutomationInputInternal::State* pState = EditorAutomationInputInternal::findState();
         return pState != nullptr ? pState->_stabilityWaitSerial : 0;
     }
 
-    bool EditorSelfTestInput::isLayoutStableAfter( uint32 waitSerial )
+    bool EditorAutomationInput::isLayoutStableAfter( uint32 waitSerial )
     {
-        const EditorSelfTestInputInternal::State* pState = EditorSelfTestInputInternal::findState();
+        const EditorAutomationInputInternal::State* pState = EditorAutomationInputInternal::findState();
         // 같은 두 표본 중 앞 것의 번호가 기다림 번호 이상이면 뒤 것도 그렇다(번호는 줄지 않는다).
         return pState != nullptr && waitSerial != 0 && pState->_stablePairTag >= waitSerial;
     }
 
-    string EditorSelfTestInput::describeLastLayoutChange()
+    string EditorAutomationInput::describeLastLayoutChange()
     {
-        const EditorSelfTestInputInternal::State* pState = EditorSelfTestInputInternal::findState();
+        const EditorAutomationInputInternal::State* pState = EditorAutomationInputInternal::findState();
         return pState != nullptr ? pState->_lastLayoutChange : string{};
     }
 
-    void EditorSelfTestInput::releaseMouseHold()
+    void EditorAutomationInput::releaseMouseHold()
     {
-        EditorSelfTestInputInternal::State* pState = EditorSelfTestInputInternal::findState();
+        EditorAutomationInputInternal::State* pState = EditorAutomationInputInternal::findState();
         if ( pState != nullptr )
             pState->_bHoldMouse = false;
     }
 
-    void EditorSelfTestInput::flushIntoImGui()
+    void EditorAutomationInput::flushIntoImGui()
     {
-        EditorSelfTestInputInternal::State* pState = EditorSelfTestInputInternal::findState();
+        EditorAutomationInputInternal::State* pState = EditorAutomationInputInternal::findState();
         if ( pState == nullptr )
             return;
-        EditorSelfTestInputInternal::State&                state     = *pState;
-        vector<EditorSelfTestInputInternal::PendingEvent>& listEvent = state._listEvent;
+        EditorAutomationInputInternal::State&                state     = *pState;
+        vector<EditorAutomationInputInternal::PendingEvent>& listEvent = state._listEvent;
         if ( state._bEnabled )
         {
             // 앞 프레임이 끝난 뒤의 초점이다(이번 프레임의 입력을 넣기 전). 바로 앞 프레임과 같으면 자리 잡은 첫 프레임을 이어받는다.
-            const EditorSelfTestInputInternal::KeyboardTarget target     = EditorSelfTestInputInternal::sampleKeyboardTarget();
-            const uint32                                      frame      = static_cast<uint32>( ImGui::GetFrameCount() );
-            const bool                                        bContinued = state._keyboardTargetFrame + 1 >= frame && state._keyboardTarget == target;
+            const EditorAutomationInputInternal::KeyboardTarget target     = EditorAutomationInputInternal::sampleKeyboardTarget();
+            const uint32                                        frame      = static_cast<uint32>( ImGui::GetFrameCount() );
+            const bool                                          bContinued = state._keyboardTargetFrame + 1 >= frame && state._keyboardTarget == target;
             if ( bContinued == false )
                 state._keyboardTargetStableStart = frame;
             state._keyboardTarget      = target;
@@ -671,18 +671,18 @@ namespace sw::editor
             {
                 bMouseDown = bMouseDown || bDown;
             }
-            state._hitSample = EditorSelfTestInputInternal::HitSample{
+            state._hitSample = EditorAutomationInputInternal::HitSample{
                 float2{ imguiIO.MousePos.x, imguiIO.MousePos.y },
                 imguiContext.HoveredWindow != nullptr ? imguiContext.HoveredWindow->ID : 0u, frame,
                 static_cast<uint8>( bMouseDown ), static_cast<uint8>( ImGui::IsMousePosValid() )
             };
 
             // 바로 앞 프레임의 배치다 — 그 프레임이 열릴 때 찍은 번호를 붙인다. 그다음 이번에 여는 프레임에 지금 번호를 찍는다.
-            vector<EditorSelfTestInputInternal::WindowPlace> listPlace;
-            const uint64                                     signature     = EditorSelfTestInputInternal::sampleLayoutSignature( listPlace );
-            const bool                                       bLayoutStayed = state._layoutFrame + 1 >= frame && state._layoutSignature == signature;
+            vector<EditorAutomationInputInternal::WindowPlace> listPlace;
+            const uint64                                       signature     = EditorAutomationInputInternal::sampleLayoutSignature( listPlace );
+            const bool                                         bLayoutStayed = state._layoutFrame + 1 >= frame && state._layoutSignature == signature;
             if ( state._layoutSignature != signature )
-                state._lastLayoutChange = EditorSelfTestInputInternal::describeLayoutChange( state._listWindowPlace, listPlace );
+                state._lastLayoutChange = EditorAutomationInputInternal::describeLayoutChange( state._listWindowPlace, listPlace );
             state._listWindowPlace = std::move( listPlace );
             state._stablePairTag   = bLayoutStayed ? state._layoutTag : 0;
             state._layoutSignature = signature;
@@ -701,14 +701,14 @@ namespace sw::editor
             return;
         ImGuiIO& io            = ImGui::GetIO();
         size_t   consumedCount = 0;
-        for ( const EditorSelfTestInputInternal::PendingEvent& event : listEvent )
+        for ( const EditorAutomationInputInternal::PendingEvent& event : listEvent )
         {
             ++consumedCount;
-            if ( event._kind == EditorSelfTestInputInternal::EventKind::FrameBreak )
+            if ( event._kind == EditorAutomationInputInternal::EventKind::FrameBreak )
                 break;
             switch ( event._kind )
             {
-                case EditorSelfTestInputInternal::EventKind::MousePos:
+                case EditorAutomationInputInternal::EventKind::MousePos:
                 {
                     io.AddMousePosEvent( event._position._x, event._position._y );
                     // 떠 있는 창(자기 플랫폼 창)은 플랫폼이 실제 커서로 고른 뷰포트로 호버가 갈린다 — 위젯의 뷰포트를 뒤에 넣어 이긴다.
@@ -716,7 +716,7 @@ namespace sw::editor
                         io.AddMouseViewportEvent( static_cast<ImGuiID>( event._code ) );
                     break;
                 }
-                case EditorSelfTestInputInternal::EventKind::MouseButton:
+                case EditorAutomationInputInternal::EventKind::MouseButton:
                 {
                     // 끌기의 누름은 앞 클릭과 잇지 않는다 — 같은 자리를 더블클릭 시간 안에 다시 누르면 ImGui 가 더블클릭으로 보아 끌기 칸이 글 입력으로 바뀌어
                     // 단계 사이 벽시계 간격이 결과를 바꿨다(editor.inspectorundoscale). 더블클릭은 `EditorClick count="2"` 로 적는다(Playwright clickCount).
@@ -725,22 +725,22 @@ namespace sw::editor
                     io.AddMouseButtonEvent( event._code, event._bDown != SW_FALSE );
                     break;
                 }
-                case EditorSelfTestInputInternal::EventKind::Text:
+                case EditorAutomationInputInternal::EventKind::Text:
                 {
                     io.AddInputCharactersUTF8( event._text.c_str() );
                     break;
                 }
-                case EditorSelfTestInputInternal::EventKind::Key:
+                case EditorAutomationInputInternal::EventKind::Key:
                 {
                     io.AddKeyEvent( static_cast<ImGuiKey>( event._code ), event._bDown != SW_FALSE );
                     break;
                 }
-                case EditorSelfTestInputInternal::EventKind::MouseWheel:
+                case EditorAutomationInputInternal::EventKind::MouseWheel:
                 {
                     io.AddMouseWheelEvent( 0.0f, event._position._y );
                     break;
                 }
-                case EditorSelfTestInputInternal::EventKind::FrameBreak:
+                case EditorAutomationInputInternal::EventKind::FrameBreak:
                 {
                     break;
                 }

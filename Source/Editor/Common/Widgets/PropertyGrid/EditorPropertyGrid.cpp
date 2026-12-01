@@ -9,10 +9,10 @@
 #include "Editor/Common/Config/EditorIconGlyphTable.h"
 #include "Editor/Common/GUI/EditorChrome.h"
 #include "Editor/Common/GUI/Theme/EditorThemeUtil.h"
+#include "Editor/Common/Input/EditorAutomationInput.h"
 #include "Editor/Common/Input/EditorCommandGUI.h"
 #include "Editor/Common/Input/EditorInputActionSubsystem.h"
 #include "Editor/Common/Input/EditorInputGUI.h"
-#include "Editor/Common/Input/EditorSelfTestInput.h"
 #include "Editor/Common/Widgets/EditorWidgets.h"
 #include "Editor/Common/Widgets/PropertyGrid/IPropertyDrawer.h"
 #include "Editor/Common/Widgets/PropertyGrid/Model/PropertyGridLayout.h"
@@ -44,7 +44,7 @@ namespace sw::editor
             static void recordMark( const utf8* pHead, const string& tail )
             {
                 if ( tail.empty() == false )
-                    EditorSelfTestMarks::recordFormat( "%#.%#", pHead, tail );
+                    EditorAutomationMarks::recordFormat( "%#.%#", pHead, tail );
             }
 
             /** @brief 화면 밖 행의 자체 테스트 표식을 그 자리 사각형으로 남깁니다 — 시나리오가 요청하면 그 창이 스크롤해 행이 보이게 되고, 다음 프레임에 값이 채워진다. */
@@ -52,7 +52,7 @@ namespace sw::editor
             {
                 fixed_string<constant::buffer::kMax128> mark;
                 formatstring( mark.data(), mark.capacity(), "%#.%#", pHead, tail.c_str() );
-                EditorSelfTestMarks::recordRect( mark.c_str(), float2{ minX, minY }, float2{ maxX, maxY } );
+                EditorAutomationMarks::recordRect( mark.c_str(), float2{ minX, minY }, float2{ maxX, maxY } );
             }
 
             /** @brief 비트 플래그 열거형을 콤보로 그립니다. 전체 선택 · 해제 · 항목 체크는 @p inoutEditedValue 만 바꿉니다. */
@@ -119,10 +119,10 @@ namespace sw::editor
                     if ( EditorWidgets::drawSelectable( { choice._label.c_str(), bSelected } ) )
                         outEditedValue = choice._value;
                     EditorWidgets::drawTooltip( choice._tooltip.c_str() );
-                    if ( EditorSelfTestMarks::isEnabled() )
+                    if ( EditorAutomationMarks::isEnabled() )
                     {
                         // 시나리오가 콤보 항목을 누를 수 있게 한다(`inspector.enum.<프로퍼티>.<열거자>`) — 콤보를 연 프레임에만 그려진다.
-                        EditorSelfTestMarks::recordFormat( "inspector.enum.%#.%#", row._propName.c_str(), choice._name );
+                        EditorAutomationMarks::recordFormat( "inspector.enum.%#.%#", row._propName.c_str(), choice._name );
                     }
                     if ( bSelected )
                         ImGui::SetItemDefaultFocus();
@@ -179,25 +179,25 @@ namespace sw::editor
         // 거르는 중이면 단추가 켜진 바탕으로 그려진다 — 꺼진 줄 모르고 프로퍼티가 사라졌다고 여기지 않게 한다(예전 아이콘 토글은 켜도 모양이 같았다).
         if ( EditorWidgets::drawButton( { EditorButtonShape::Icon, "##InspectorViewOptions", _bShowModifiedOnly == SW_TRUE, SW_EDITOR_ICON( "Filter" ), SW_LOCKEY( "EditorInspector", "ViewOptions" ) } ) )
             EditorInputGUI::openPopup( "##InspectorViewOptions" );
-        EditorSelfTestMarks::record( "inspector.viewOptions" );
+        EditorAutomationMarks::record( "inspector.viewOptions" );
         if ( const EditorPopupScope popupScope = EditorInputGUI::beginPopup( "##InspectorViewOptions" ) )
         {
             if ( EditorWidgets::drawMenuItem( { SW_LOCKEY( "EdLabel", "ShowOnlyModifiedProperties" ), _bShowModifiedOnly == SW_TRUE } ) )
                 _bShowModifiedOnly = _bShowModifiedOnly == SW_TRUE ? SW_FALSE : SW_TRUE;
-            EditorSelfTestMarks::record( "inspector.viewOptions.modifiedOnly" );
+            EditorAutomationMarks::record( "inspector.viewOptions.modifiedOnly" );
             ImGui::Separator();
             if ( EditorWidgets::drawMenuItem( { SW_LOCKEY( "EdLabel", "ExpandAll" ) } ) )
                 _openAllRequest = OpenAllRequest::ExpandAll;
-            EditorSelfTestMarks::record( "inspector.viewOptions.expandAll" );
+            EditorAutomationMarks::record( "inspector.viewOptions.expandAll" );
             if ( EditorWidgets::drawMenuItem( { SW_LOCKEY( "EdLabel", "CollapseAll" ) } ) )
                 _openAllRequest = OpenAllRequest::CollapseAll;
-            EditorSelfTestMarks::record( "inspector.viewOptions.collapseAll" );
+            EditorAutomationMarks::record( "inspector.viewOptions.collapseAll" );
             ImGui::Separator();
             // 진단 보기 — CallInEditor 가 없는 FUNCTION 도 호출할 수 있게 한다. 실행 안전성을 선언하지 않은 함수라 기본 목록에서 뺀다.
             if ( EditorWidgets::drawMenuItem( { SW_LOCKEY( "EdLabel", "ShowAllFunctions" ), _bShowAllMethods == SW_TRUE } ) )
                 _bShowAllMethods = _bShowAllMethods == SW_TRUE ? SW_FALSE : SW_TRUE;
             EditorWidgets::drawTooltip( SW_LOCKEY( "EditorInspector", "ShowAllFunctionsTooltip" ) );
-            EditorSelfTestMarks::record( "inspector.viewOptions.allFunctions" );
+            EditorAutomationMarks::record( "inspector.viewOptions.allFunctions" );
         }
     }
 
@@ -284,7 +284,7 @@ namespace sw::editor
         window._rowHeight        = ImGui::GetFrameHeight() + style.CellPadding.y * 2.0f;
         window._headerHeight     = ImGui::GetFrameHeight() + style.ItemSpacing.y;
         window._bSkipOffscreen   = SW_TRUE;
-        window._bNameSkippedRows = EditorSelfTestMarks::isEnabled() ? SW_TRUE : SW_FALSE;
+        window._bNameSkippedRows = EditorAutomationMarks::isEnabled() ? SW_TRUE : SW_FALSE;
         return window;
     }
 
@@ -422,7 +422,7 @@ namespace sw::editor
         }
         beginTableRow( totalHeight );
         _skippedRowCount += endIndex - firstIndex;
-        if ( EditorSelfTestMarks::isEnabled() )
+        if ( EditorAutomationMarks::isEnabled() )
         {
             // 시나리오가 화면 밖 행의 표식을 찾으면 그 자리로 스크롤해 온다 — 이름 칸 · 값 칸 자리를 행마다 남긴다.
             const float32 nameMinX = ImGui::GetCursorScreenPos().x;
@@ -510,14 +510,14 @@ namespace sw::editor
         const string copyShortcut = findShortcutLabel( kActionCopyValue );
         if ( EditorWidgets::drawMenuItem( { SW_LOCKEY( "EdLabel", "CopyValue" ), false, nullptr, EditorButtonShortcut::ofText( copyShortcut.c_str() ) } ) )
             copyRowValue( row );
-        EditorSelfTestMarks::record( "inspector.menu.copyValue" );
+        EditorAutomationMarks::record( "inspector.menu.copyValue" );
         // 타입 핸들은 선택기만이 입력 길이다. 그 밖은 클립보드 글이 그 칸 타입으로 읽힐 때만 켠다(R13 — 눌러도 아무 일 없는 항목을 켜 두지 않는다).
         const utf8*  pClipboard    = ImGui::GetClipboardText();
         const bool   bPasteAllowed = isPasteAllowed( row, pClipboard );
         const string pasteShortcut = findShortcutLabel( kActionPasteValue );
         if ( EditorWidgets::drawMenuItem( { SW_LOCKEY( "EdLabel", "PasteValue" ), false, bPasteAllowed ? nullptr : "", EditorButtonShortcut::ofText( pasteShortcut.c_str() ) } ) )
             requestPaste( row, pClipboard );
-        EditorSelfTestMarks::record( "inspector.menu.pasteValue" );
+        EditorAutomationMarks::record( "inspector.menu.pasteValue" );
         if ( EditorWidgets::drawMenuItem( { SW_LOCKEY( "EdLabel", "CopyPropertyName" ) } ) )
             ImGui::SetClipboardText( row._propName.c_str() );
         drawAssetRowMenuItems( row );
@@ -920,7 +920,7 @@ namespace sw::editor
         if ( EditorWidgets::drawButton( { EditorButtonShape::RowStateIcon, "##actionFavorite", bFavorite, SW_EDITOR_ICON( "Star" ), SW_LOCKEY( "EditorInspector", "RemoveFromActions" ),
                                           SW_EDITOR_ICON( "Star" ), SW_LOCKEY( "EditorInspector", "AddToActions" ), false } ) )
             _model.toggleActionFavorite( *pTypeInfo, method );
-        EditorSelfTestMarks::recordFormat( "inspector.method.favorite.%#", method._name.c_str() );
+        EditorAutomationMarks::recordFormat( "inspector.method.favorite.%#", method._name.c_str() );
         ImGui::SameLine();
     }
 
@@ -967,7 +967,7 @@ namespace sw::editor
         ImGui::SameLine();
         ImGui::TextWrapped( "%s", SW_LOCKEYFORMAT( "EdFormat", "CallFailed", TextArgumentList().addText( "method", result._methodName ).addInteger( "failureCount", static_cast<int64>( result._failureCount ) ).addInteger( "targetCount", static_cast<int64>( result._targetCount ) ).addText( "reason", pReason ) )
                                       .c_str() );
-        EditorSelfTestMarks::record( "inspector.method.callFailed" );
+        EditorAutomationMarks::record( "inspector.method.callFailed" );
     }
 
     bool EditorPropertyGrid::isMethodListed( const FunctionInfo& method ) const
@@ -1001,7 +1001,7 @@ namespace sw::editor
                 {
                     _model.invokeMethod( method, {} );
                 }
-                EditorSelfTestMarks::recordFormat( "inspector.method.run.%#", method._name.c_str() );
+                EditorAutomationMarks::recordFormat( "inspector.method.run.%#", method._name.c_str() );
                 EditorWidgets::drawTooltip( bNetRole ? SW_LOCKEY( "EditorInspector", "NetRoleMethodRunsLocally" ) : method._metadata->getEditor()._tooltip.c_str() );
             }
             return;
@@ -1046,9 +1046,9 @@ namespace sw::editor
         else
         {
             const bool bInvoke = EditorWidgets::drawButton( { EditorButtonShape::Text, SW_LOCKEY( "EdText", "Invoke" ) } );
-            if ( EditorSelfTestMarks::isEnabled() )
+            if ( EditorAutomationMarks::isEnabled() )
             {
-                EditorSelfTestMarks::recordFormat( "inspector.method.invoke.%#", method._name.c_str() );
+                EditorAutomationMarks::recordFormat( "inspector.method.invoke.%#", method._name.c_str() );
             }
             if ( bInvoke )
                 _model.invokeMethod( method, PropertyGridBuiltinValue::makeMethodArgs( listSlot ) );
@@ -1068,14 +1068,14 @@ namespace sw::editor
             else
                 formatstring( label.data(), label.capacity(), "%# (%#)", parameter._name.c_str(), parameter._typeName.c_str() );
             PropertyDrawerSubsystem::drawMethodArg( label.c_str(), inoutListSlot[paramIndex], parameter, _model, _listMethodArgChoice );
-            if ( EditorSelfTestMarks::isEnabled() )
+            if ( EditorAutomationMarks::isEnabled() )
             {
                 // 시나리오가 인자 입력란을 누른다(핸들 선택기의 콤보가 마지막 항목이다). 인자 레이블 글("mesh (ComponentHandle)")이 오른쪽에 붙어
                 // 좁은 창에서 위젯 사각형의 가운데가 레이블 글 위에 놓이므로 입력 칸만 표식으로 남긴다.
                 StringBuilder<constant::buffer::kMax256> argMarkBuilder;
                 argMarkBuilder.appendFormat( "%#%#.%#", string( "inspector.method.arg." ), method._name.c_str(), paramIndex );
                 const string argMark{ argMarkBuilder.view() };
-                EditorSelfTestMarks::recordInputFrame( argMark.c_str() );
+                EditorAutomationMarks::recordInputFrame( argMark.c_str() );
             }
         }
     }

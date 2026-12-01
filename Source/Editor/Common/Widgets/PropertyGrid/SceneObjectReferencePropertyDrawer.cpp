@@ -8,8 +8,8 @@
 #include "pch.h"
 
 #include "Editor/Common/GUI/Theme/EditorThemeUtil.h"
+#include "Editor/Common/Input/EditorAutomationInput.h"
 #include "Editor/Common/Input/EditorInputGUI.h"
-#include "Editor/Common/Input/EditorSelfTestInput.h"
 #include "Editor/Common/Widgets/EditorWidgets.h"
 #include "Editor/Common/Widgets/PropertyGrid/IPropertyDrawer.h"
 #include "Editor/Common/Widgets/PropertyGrid/Model/PropertyGridViewModel.h"
@@ -50,7 +50,7 @@ namespace sw::editor
                     const bool bSet = _choices._currentText != _choices._noneText;
                     if ( EditorWidgets::drawSelectable( { "(none)", bSet == false } ) && bSet )
                         pPickedText = &_choices._noneText;
-                    EditorSelfTestMarks::record( "inspector.sceneref.none" ); // 시나리오가 누른다 — 콤보를 연 프레임에만 그려진다
+                    EditorAutomationMarks::record( "inspector.sceneref.none" ); // 시나리오가 누른다 — 콤보를 연 프레임에만 그려진다
                     SceneObjectReferencePickerState::gatherScenes( model, row._rowID, _choices );
                     for ( const SceneObjectReferenceScene& scene : _choices._listScene )
                     {
@@ -100,7 +100,7 @@ namespace sw::editor
                         if ( EditorWidgets::drawSelectable( { choice._label.c_str(), bCurrent } ) && bCurrent == false )
                             pPickedText = &choice._valueText;
                     }
-                    EditorSelfTestMarks::recordFormat( "inspector.sceneref.choice.%#", choice._label );
+                    EditorAutomationMarks::recordFormat( "inspector.sceneref.choice.%#", choice._label );
                 }
                 return pPickedText;
             }

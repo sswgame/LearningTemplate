@@ -1,6 +1,6 @@
 #include "pch.h"
 
-#include "Editor/SelfTest/EditorScenarioStepValidation.h"
+#include "Editor/Automation/EditorScenarioStepValidation.h"
 
 #include "Core/String/StringUtil.h"
 

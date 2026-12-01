@@ -10,7 +10,7 @@
 
 #include "Editor/Common/GUI/EditorChrome.h"
 #include "Editor/Common/GUI/Theme/EditorThemeUtil.h"
-#include "Editor/Common/Input/EditorSelfTestInput.h"
+#include "Editor/Common/Input/EditorAutomationInput.h"
 #include "Editor/Common/Widgets/EditorWidgets.h"
 #include "Editor/Panels/ProjectSettings/Model/ProjectSettingsJSONDocument.h"
 
@@ -115,7 +115,7 @@ namespace sw::editor
         using Internal                       = ProjectSettingsTableViewInternal;
         const ProjectSettingsJSONNode& value = document.getNode( node );
         const EditorTreeNodeScope      tree  = EditorWidgets::drawTreeNode( { EditorTreeNodeShape::Node, label.c_str(), EditorTreeNodeFlags::SpanAvailWidth, "##node" } );
-        EditorSelfTestMarks::recordFormat( "projectsettings.table.%#", path );
+        EditorAutomationMarks::recordFormat( "projectsettings.table.%#", path );
         ImGui::SameLine();
         fixed_string<constant::buffer::kMax32> countText;
         formatstring( countText.data(), countText.capacity(), value._type == JSONType::Array ? "%# items" : "%# keys", value._listChild.size() );
@@ -132,7 +132,7 @@ namespace sw::editor
                 _pendingEdit = PendingEdit::AddItem;
                 _pendingNode = node;
             }
-            EditorSelfTestMarks::recordFormat( "projectsettings.table.%#.add", path );
+            EditorAutomationMarks::recordFormat( "projectsettings.table.%#.add", path );
         }
         else
         {
@@ -146,7 +146,7 @@ namespace sw::editor
                 _pendingKey  = newKey.c_str();
                 newKey.clear();
             }
-            EditorSelfTestMarks::recordFormat( "projectsettings.table.%#.add", path );
+            EditorAutomationMarks::recordFormat( "projectsettings.table.%#.add", path );
         }
         for ( size_t index = 0; index < value._listChild.size(); ++index )
         {
@@ -225,7 +225,7 @@ namespace sw::editor
                 EditorThemeUtil::textMuted( "null" );
                 break;
         }
-        EditorSelfTestMarks::record( mark.c_str() );
+        EditorAutomationMarks::record( mark.c_str() );
     }
 
     void ProjectSettingsTableView::drawRemoveButton( const ProjectSettingsJSONDocument& document, uint32 parentNode, size_t childIndex, const string& path )
@@ -238,7 +238,7 @@ namespace sw::editor
             _pendingNode  = parentNode;
             _pendingIndex = childIndex;
         }
-        EditorSelfTestMarks::recordFormat( "projectsettings.table.%#.remove", path );
+        EditorAutomationMarks::recordFormat( "projectsettings.table.%#.remove", path );
         EditorWidgets::drawTooltip( "Remove" );
         ImGui::SameLine();
     }

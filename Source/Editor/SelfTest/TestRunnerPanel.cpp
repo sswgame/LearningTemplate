@@ -13,17 +13,18 @@
 #include "Core/String/formatString.h"
 #include "Core/TestFramework/TestRunner.h"
 
+#include "DevTools/Client/Automation/Runner/TestRunOutputParser.h"
+
 #include "Editor/Common/Asset/EditorContentScan.h"
 #include "Editor/Common/GUI/EditorChrome.h"
 #include "Editor/Common/GUI/Panel/EditorPanel.h"
 #include "Editor/Common/GUI/Panel/EditorPanelRegistrySubsystem.h"
 #include "Editor/Common/GUI/Theme/EditorThemeUtil.h"
-#include "Editor/Common/Input/EditorSelfTestInput.h"
+#include "Editor/Common/Input/EditorAutomationInput.h"
 #include "Editor/Common/Job/EditorExternalToolJob.h"
 #include "Editor/Common/Widgets/EditorWidgets.h"
 #include "Editor/Common/Workspace/EditorSubsystems.h"
 #include "Editor/SelfTest/EditorSelfTest.h"
-#include "Editor/SelfTest/Model/EditorTestOutputParser.h"
 #include "Editor/SelfTest/Model/EditorTestSelection.h"
 
 #include "Engine/Automation/Scenario/AutomationScenario.h"
@@ -82,7 +83,7 @@ namespace sw::editor
         EditorTestSelection               _selfTests;          ///< 자체 테스트 목록 · 체크 · 검색
         EditorTestSelection               _unitTests;          ///< 단위 테스트 목록 · 체크
         EditorScenarioList                _scenarios;          ///< 시나리오 목록 · 고른 것(에셋 id `engine/automation/…`)
-        vector<EditorTestCaseResult>      _listUnitTestResult; ///< 마지막 단위 테스트 실행의 결과
+        vector<TestRunCaseResult>         _listUnitTestResult; ///< 마지막 단위 테스트 실행의 결과
         vector<string>                    _listExternalLine;   ///< 마지막 외부 실행의 출력
         string                            _externalTitle;      ///< 마지막 외부 실행이 무엇이었는지
         utf8                              _arrFilter[constant::buffer::kMax128];
@@ -198,7 +199,7 @@ namespace sw::editor
             const EditorChromeScope disabledScope = EditorChrome::beginDisabled( _selfTests.getSelectedPattern().empty() );
             if ( EditorWidgets::drawButton( { EditorButtonShape::Text, SW_LOCKEY( "EdText", "RunSelected" ) } ) )
                 (void)EditorSelfTestRunner::requestRun( _selfTests.getSelectedPattern() ); // 버튼은 실행 중에 회색이다 — 거절될 일이 없다
-            EditorSelfTestMarks::record( "testRunner.runSelected" );
+            EditorAutomationMarks::record( "testRunner.runSelected" );
         }
         ImGui::SameLine();
         {
@@ -230,7 +231,7 @@ namespace sw::editor
                     if ( EditorWidgets::drawToggle( { EditorToggleShape::Checkbox, label.c_str(), &bSelected } ) )
                         _selfTests.setSelected( id, bSelected );
                     EditorWidgets::drawTooltip( id.c_str() );
-                    EditorSelfTestMarks::recordFormat( "testRunner.select.%#", id );
+                    EditorAutomationMarks::recordFormat( "testRunner.select.%#", id );
                     for ( const EditorSelfTestResult& result : listResult )
                     {
                         if ( result._id != id )
@@ -266,7 +267,7 @@ namespace sw::editor
                 // 에디터 상태 폴더는 주지 않는다 — 시나리오 실행은 자식 프로세스가 제 실행 뿌리 아래 폴더를 쓴다(`EditorPaths::getEditorStateDirectory`).
                 const string         backendArgument = TestRunnerPanelInternal::makeBackendArgument(); // " -dx12" 꼴 — 앞 공백 · 줄표를 뗀다
                 const ProcessCommand command         = ProcessCommand::forEngineChild(
-                    editor::getSubsystem<CommandLine>(), FileUtil::getExecutablePath(), EditorTestOutputParser::makeScenarioArguments( scenarioPath, backendArgument.empty() ? string_view{} : string_view( backendArgument ).substr( 2 ) ) );
+                    editor::getSubsystem<CommandLine>(), FileUtil::getExecutablePath(), TestRunOutputParser::makeScenarioArguments( scenarioPath, backendArgument.empty() ? string_view{} : string_view( backendArgument ).substr( 2 ) ) );
                 if ( _pJob->request( command, TestRunnerPanelInternal::getBinDirectory() ) )
                 {
                     _externalRunKind = ExternalRunKind::Scenario;
@@ -301,7 +302,7 @@ namespace sw::editor
             {
                 // 작업 폴더는 Bin 이다 — 테스트는 거기서 위로 올라가며 Content/ 를 찾는다(CLAUDE.md 의 테스트 실행 규칙).
                 // 자동화 실행이 부른 테스트 자식도 자동화 실행이다(ProcessCommand::forEngineChild)
-                const ProcessCommand command = ProcessCommand::forEngineChild( editor::getSubsystem<CommandLine>(), FileUtil::getExecutablePath(), EditorTestOutputParser::makeUnitTestArguments( filter ) );
+                const ProcessCommand command = ProcessCommand::forEngineChild( editor::getSubsystem<CommandLine>(), FileUtil::getExecutablePath(), TestRunOutputParser::makeUnitTestArguments( filter ) );
                 if ( _pJob->request( command, TestRunnerPanelInternal::getBinDirectory() ) )
                 {
                     _externalRunKind = ExternalRunKind::UnitTestRun;
@@ -328,7 +329,7 @@ namespace sw::editor
                     bool          bSelected = _unitTests.isSelected( name );
                     if ( EditorWidgets::drawToggle( { EditorToggleShape::Checkbox, name.c_str(), &bSelected } ) )
                         _unitTests.setSelected( name, bSelected );
-                    for ( const EditorTestCaseResult& result : _listUnitTestResult )
+                    for ( const TestRunCaseResult& result : _listUnitTestResult )
                     {
                         if ( result._name != name )
                             continue;
@@ -368,9 +369,9 @@ namespace sw::editor
         _listExternalLine   = std::move( result._listLine );
         _externalExitCode   = result._exitCode;
         _bExternalLaunched  = result._bLaunched ? SW_TRUE : SW_FALSE;
-        _externalErrorCount = EditorTestOutputParser::countUndeclaredErrorLines( _listExternalLine );
+        _externalErrorCount = TestRunOutputParser::countUndeclaredErrorLines( _listExternalLine );
         if ( _externalRunKind == ExternalRunKind::UnitTestRun )
-            EditorTestOutputParser::collectResults( _listExternalLine, _listUnitTestResult );
+            TestRunOutputParser::collectResults( _listExternalLine, _listUnitTestResult );
     }
 
     void TestRunnerPanel::drawExternalOutput()
@@ -397,7 +398,7 @@ namespace sw::editor
         const bool bPassed = *_externalExitCode == 0;
         ImGui::TextColored( bPassed ? TestRunnerPanelInternal::kPassColor : TestRunnerPanelInternal::kFailColor, "%s", SW_LOCKEYFORMAT( "EdFormat", "ExitCodeErrorLines", TextArgumentList().addText( "externalTitle", _externalTitle.c_str() ).addInteger( "externalExitCode", static_cast<int64>( *_externalExitCode ) ).addInteger( "externalErrorCount", static_cast<int64>( _externalErrorCount ) ) ).c_str() );
         // 실행기의 끝 줄(판정 값 한 줄) — 종료 코드만으로는 인자 오류 · 로드 오류 · 돈 수가 보이지 않는다. 결과 색은 위 줄이 이미 쓴다.
-        if ( const string_view resultLine = EditorTestOutputParser::findResultLine( _listExternalLine ); resultLine.empty() == false )
+        if ( const string_view resultLine = TestRunOutputParser::findResultLine( _listExternalLine ); resultLine.empty() == false )
             ImGui::TextUnformatted( resultLine.data(), resultLine.data() + resultLine.size() );
         if ( const EditorChildScope childScope = EditorWidgets::beginChild( "##ExternalOutput", ImVec2{ 0.0f, 0.0f }, ImGuiChildFlags_Borders, ImGuiWindowFlags_HorizontalScrollbar ) )
         {
