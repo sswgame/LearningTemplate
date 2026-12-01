@@ -35,7 +35,7 @@ namespace sw
         void onTick( TickContext& context ) override;
 
         /** @brief 디렉터 @p gameMode 의 탄 @p projectileID 를 보여 줍니다. @p position 은 쏜 자리(발 높이)이고 모습은 `_visualLift` 만큼 위에 그린다. */
-        void bind( GameObjectHandle gameMode, uint32 projectileID, const float3& position );
+        void assignProjectile( GameObjectHandle gameMode, uint32 projectileID, const float3& position );
         /** @brief 탄이 끝나 숨었습니다 — 뷰가 풀에 돌려줄 때입니다. */
         bool isFinished() const { return _bFinished == SW_TRUE; }
         /** @brief 풀 반환: 탄 id 를 비우고, 끝나며 숨긴 메시를 프리팹대로 다시 보이게 둡니다(꺼진 오브젝트라 그려지지 않는다). 디렉터 · 자리는 `bind` 가 정합니다. */

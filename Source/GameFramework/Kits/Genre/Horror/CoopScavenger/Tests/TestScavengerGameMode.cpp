@@ -60,8 +60,8 @@ namespace
             return FileUtil::writeFile( _domain.makeDiskPath( "scavenger/data/threats.spawns.xml" ), kScavengerGameModeThreats ).has_value() &&
                    FileUtil::writeFile( _domain.makeDiskPath( "scavenger/data/terminal.shops.xml" ), kScavengerGameModeShops ).has_value() &&
                    FileUtil::writeFile( _domain.makeDiskPath( "scavenger/data/moon.weather.xml" ), kScavengerGameModeWeather ).has_value() &&
-                   _items.loadFromDetachedText( kScavengerGameModeItems, "ScavengerGameModeTest" ) && _scope.bind<ISoundPlayer>( &_soundPlayer ) && _scope.bind<ItemCatalog>( &_items ) &&
-                   _catalog.loadFromDetachedText( kScavengerGameModeXML, "ScavengerGameModeTest" ) && _scope.bind<ScavengerCatalog>( &_catalog );
+                   _items.loadFromDetachedText( kScavengerGameModeItems, "ScavengerGameModeTest" ) && _scope.registerBorrowed<ISoundPlayer>( &_soundPlayer ) && _scope.registerBorrowed<ItemCatalog>( &_items ) &&
+                   _catalog.loadFromDetachedText( kScavengerGameModeXML, "ScavengerGameModeTest" ) && _scope.registerBorrowed<ScavengerCatalog>( &_catalog );
         }
 
         static bool setProperty( ScavengerGameModeComponent& director, const utf8* pName, const string& text )

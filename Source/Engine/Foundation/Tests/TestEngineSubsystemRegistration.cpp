@@ -140,7 +140,7 @@ namespace
                                                        SubsystemSlotOf<T>::kTypeName,
                                                        getSubsystemTypeHash<T>(),
                                                        SubsystemSlotOf<T>::getSlot(),
-                                                       &engine::EngineRegistrationOps<T>::bind,
+                                                       &engine::EngineRegistrationOps<T>::registerBorrowed,
                                                        SubsystemSlotOf<T>::kRequirement,
                                                        visibility }
         {
@@ -216,8 +216,8 @@ SW_TEST_CASE( EngineRegistrationTest, BindFillsSlotAndAccessReadsIt )
     OptionalValue                                      optional{ 9 };
     SubsystemCollection                                parentScope;
     SubsystemCollection                                scope{ &parentScope };
-    SW_REQUIRE_TRUE( parentScope.bind( &required ) ); // 부모 범위까지 찾는다
-    SW_REQUIRE_TRUE( scope.bind( &optional ) );
+    SW_REQUIRE_TRUE( parentScope.registerBorrowed( &required ) ); // 부모 범위까지 찾는다
+    SW_REQUIRE_TRUE( scope.registerBorrowed( &optional ) );
 
     SW_EXPECT_TRUE( list.linkSubsystemSlots( scope ).isLinked() );
     SW_EXPECT_TRUE( &engine::getSubsystem<RequiredValue>() == &required );
@@ -281,7 +281,7 @@ SW_TEST_CASE( EngineRegistrationTest, MissingRequiredSlotIsReportedByName )
 
     RequiredValue       required{ 1 };
     SubsystemCollection scope;
-    SW_REQUIRE_TRUE( scope.bind( &required ) );
+    SW_REQUIRE_TRUE( scope.registerBorrowed( &required ) );
     SW_EXPECT_TRUE( list.linkSubsystemSlots( scope ).isLinked() ); // 선택 칸(OptionalValue)은 비었다
     SW_EXPECT_NULL( list.findMissingRequiredSubsystem() );
     list.unlinkSubsystemSlots( scope );
@@ -297,8 +297,8 @@ SW_TEST_CASE( EngineRegistrationTest, ModuleScopeFiltersByVisibility )
     RequiredValue                                      required{ 1 };
     OptionalValue                                      optional{ 2 };
     SubsystemCollection                                scope;
-    SW_REQUIRE_TRUE( scope.bind( &required ) );
-    SW_REQUIRE_TRUE( scope.bind( &optional ) );
+    SW_REQUIRE_TRUE( scope.registerBorrowed( &required ) );
+    SW_REQUIRE_TRUE( scope.registerBorrowed( &optional ) );
     SW_REQUIRE_TRUE( list.linkSubsystemSlots( scope ).isLinked() );
 
     SubsystemCollection gameScope;
@@ -314,7 +314,7 @@ SW_TEST_CASE( EngineRegistrationTest, ModuleScopeFiltersByVisibility )
     // 이미 걸린 타입을 건너뛰는 채우기 — 테스트가 자기 값을 먼저 걸고 나머지를 채운다.
     RequiredValue       own{ 3 };
     SubsystemCollection prefilledScope;
-    SW_REQUIRE_TRUE( prefilledScope.bind( &own ) );
+    SW_REQUIRE_TRUE( prefilledScope.registerBorrowed( &own ) );
     list.linkModuleSubsystems( prefilledScope, false, true );
     SW_EXPECT_TRUE( prefilledScope.find<RequiredValue>() == &own );
     SW_EXPECT_TRUE( prefilledScope.find<OptionalValue>() == &optional );
@@ -392,8 +392,8 @@ SW_TEST_CASE( EngineRegistrationTest, SecondBindIsRejectedAndKeepsTheFirst )
     RequiredValue                                      second{ 2 };
     SubsystemCollection                                firstScope;
     SubsystemCollection                                secondScope;
-    SW_REQUIRE_TRUE( firstScope.bind( &first ) );
-    SW_REQUIRE_TRUE( secondScope.bind( &second ) );
+    SW_REQUIRE_TRUE( firstScope.registerBorrowed( &first ) );
+    SW_REQUIRE_TRUE( secondScope.registerBorrowed( &second ) );
 
     SW_REQUIRE_TRUE( list.linkSubsystemSlots( firstScope ).isLinked() );
     const engine::EngineSubsystemLinkResult again = list.linkSubsystemSlots( secondScope );

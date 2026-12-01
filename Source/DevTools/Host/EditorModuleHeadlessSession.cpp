@@ -176,7 +176,7 @@ namespace sw
         if ( const ModuleRegistrationHostSubsystem* const pRegistrationHost = engine::findSubsystem<ModuleRegistrationHostSubsystem>() )
             services.setParentScope( &pRegistrationHost->getHostModuleLocator() );
         if ( IModuleStateTable* const pStateStore = engine::findSubsystem<IModuleStateTable>() )
-            (void)services.bind( pStateStore ); // 새 범위라 겹치지 않는다
+            (void)services.registerBorrowed( pStateStore ); // 새 범위라 겹치지 않는다
         api.registerService( &services );
         const auto initializeHeadless = [&api]( EditorHandle editor )
         { return api.initializeHeadless( editor ); };

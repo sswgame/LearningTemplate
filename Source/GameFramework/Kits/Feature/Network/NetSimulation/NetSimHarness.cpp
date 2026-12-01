@@ -142,7 +142,7 @@ namespace sw
         link._pPeers  = &_host;
         link._pRouter = &_router;
         link._role    = isServer() ? NetPeerRole::Server : NetPeerRole::Client;
-        if ( getObjectManager().getSubsystem<SceneNetLinkSubsystem>().bind( link, 0 ) == false )
+        if ( getObjectManager().getSubsystem<SceneNetLinkSubsystem>().link( link, 0 ) == false )
             SW_LOG_ERROR_ID( "NetSimHarness.NetSimWorldCould", "Net sim world %# could not bind its net link", _worldIndex );
         if ( pGame != nullptr )
             _pSession = pGame->createSession( *this );
@@ -182,7 +182,7 @@ namespace sw
             manager.update( 0.0f ); // 끝난 플레이의 물리 바디를 해제한다
         }
         _pSession.reset();
-        manager.getSubsystem<SceneNetLinkSubsystem>().unbind();
+        manager.getSubsystem<SceneNetLinkSubsystem>().unlink();
         if ( _pSceneSource != nullptr )
             _pSceneSource->releaseScene( *_pScene );
         _pOwnedScene.reset();

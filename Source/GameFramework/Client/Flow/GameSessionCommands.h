@@ -15,6 +15,6 @@ namespace sw
     struct SW_GF_API GameSessionCommands
     {
         /** @brief 타이틀 씬이 있으면 @p commands 에 `ReturnToTitle` 을 걸고 그 구독을 @p flow 에 맡깁니다(`GameSceneSubsystem::unregisterSessionCommands` 가 거둔다). */
-        static void bind( GameSceneSubsystem& flow, UIGlobalCommandRegistrySubsystem& commands );
+        static void registerCommands( GameSceneSubsystem& flow, UIGlobalCommandRegistrySubsystem& commands );
     };
 } // namespace sw

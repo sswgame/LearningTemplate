@@ -46,7 +46,7 @@ SW_TEST_CASE( WorldSeedTest, SinkReceivesOnlyDrawnServerSeeds )
             { listReceived.push_back( seed ); } ) };
     SubsystemCollection         scope;
     const game::ScopedGameScope scoped{ scope };
-    SW_REQUIRE_TRUE( scope.bind( &sink ) );
+    SW_REQUIRE_TRUE( scope.registerBorrowed( &sink ) );
 
     GameObjectManager     manager;
     const SceneComponent& component = *manager.createGameObject( hashed_string( "Seed" ) )->addComponent<SceneComponent>();

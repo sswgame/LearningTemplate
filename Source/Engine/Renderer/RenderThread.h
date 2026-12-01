@@ -2,7 +2,7 @@
  * @file RenderThread.h
  * @brief 패킷을 전용 렌더 스레드에서, 또는 부르는 스레드에서 바로(inline) 실행합니다.
  * @details start() 로 띄우면 워커가 그래픽스 컨텍스트를 가지고 GT 는 submit() 만 합니다.
- *          bind() 만 하면(start 없음) submit() 이 부르는 스레드에서 executeInline 합니다.
+ *          linkInline() 만 하면(start 없음) submit() 이 부르는 스레드에서 executeInline 합니다.
  */
 #pragma once
 #include "Core/Concurrency/StopToken.h"
@@ -68,7 +68,7 @@ namespace sw
          * @details submit() 이 부르는 스레드에서 executePacket 합니다. 렌더 쪽 객체 셋(디바이스 · 주 렌더러 · 화면 밖 씬 렌더러)은 붙는 동안 바뀌지 않는다 —
          *          스레드가 도는 중에 따로 바꾸는 세터를 두지 않는다(렌더 스레드가 읽는 포인터를 다른 스레드가 덮는 모양을 쓸 수 없게).
          */
-        [[nodiscard]] bool bind( IRHIDevice* pDevice, FrameRenderer* pFrameRenderer, OffscreenSceneRenderers* pOffscreenRenderers );
+        [[nodiscard]] bool linkInline( IRHIDevice* pDevice, FrameRenderer* pFrameRenderer, OffscreenSceneRenderers* pOffscreenRenderers );
         /**
          * @brief 전용 워커를 띄웁니다. bindGraphicsContext 는 그 스레드에서 실행됩니다.
          */

@@ -267,7 +267,7 @@ namespace sw
 
     void RTSSimulation::claimLand( LandRegistry& land, const int2& origin )
     {
-        _land.bind( land, origin, hashed_string( "RealTimeStrategy" ) );
+        _land.link( land, origin, hashed_string( "RealTimeStrategy" ) );
         repaintGrid();
         _landRevision = _land.getRevision();
     }

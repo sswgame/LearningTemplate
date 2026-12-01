@@ -21,7 +21,7 @@ namespace sw
         setCanEverTick( true );
     }
 
-    void ArenaProjectileComponent::bind( GameObjectHandle gameMode, uint32 projectileID, const float3& position )
+    void ArenaProjectileComponent::assignProjectile( GameObjectHandle gameMode, uint32 projectileID, const float3& position )
     {
         linkGameMode( gameMode );
         _projectileID = projectileID;

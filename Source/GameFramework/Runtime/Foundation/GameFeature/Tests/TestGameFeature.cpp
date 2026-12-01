@@ -178,7 +178,7 @@ SW_TEST_CASE( GameFeatureTest, LeakCheckCatchesBindingsOutsideScope )
     // 범위로 건 것 — 끌 때 거둔다
     SW_REQUIRE_TRUE( pScope->registerService( &tracked ) );
     // 범위 밖으로 건 것 — 되돌릴 일이 없다
-    SW_REQUIRE_TRUE( fixture._gameScope.bind( &leaked ) );
+    SW_REQUIRE_TRUE( fixture._gameScope.registerBorrowed( &leaked ) );
     const Subscription leakedLayer = fixture._inputMap.pushLayer( hashed_string( "leakyLayer" ) );
     SW_REQUIRE_TRUE( fixture._variables.findVariable( "gv_testGameFeatureVolume" )->setValueFromString( "4" ) );
     pScope->finishActivation();
@@ -187,7 +187,7 @@ SW_TEST_CASE( GameFeatureTest, LeakCheckCatchesBindingsOutsideScope )
     SW_EXPECT_NULL( fixture._gameScope.find<TestKitService>() );
     SW_EXPECT_TRUE( fixture._gameScope.find<TestOtherService>() == &leaked );
     SW_EXPECT_EQUAL( 0u, pScope->deactivate() ); // 검사는 한 번
-    fixture._gameScope.unbind<TestOtherService>();
+    fixture._gameScope.unregisterBorrowed<TestOtherService>();
 }
 
 /** @brief [GameFeatureTest] 해제 검사(음성 대조): 스택에는 없는데 켜진 레이어(push 없이 켜고 되돌릴 일을 걸지 않았다)도 끈 뒤 남으면 알린다 — 빈 스택이 그 레이어를 살린다 */
@@ -215,7 +215,7 @@ SW_TEST_CASE( GameFeatureTest, LeakCheckIgnoresScopedAndPriorState )
 {
     GameFeatureScopeFixture fixture;
     TestOtherService        prior;
-    SW_REQUIRE_TRUE( fixture._gameScope.bind( &prior ) );
+    SW_REQUIRE_TRUE( fixture._gameScope.registerBorrowed( &prior ) );
     const Subscription townLayer = fixture._inputMap.pushLayer( hashed_string( "town" ) );
     {
         const unique_ptr<GameFeatureScope> pScope   = fixture.makeScope( "clean" );
@@ -229,7 +229,7 @@ SW_TEST_CASE( GameFeatureTest, LeakCheckIgnoresScopedAndPriorState )
     SW_REQUIRE_TRUE( listStack.size() == 1 );
     SW_EXPECT_TRUE( listStack[0] == hashed_string( "town" ) );
     SW_EXPECT_TRUE( fixture._gameScope.find<TestOtherService>() == &prior );
-    fixture._gameScope.unbind<TestOtherService>();
+    fixture._gameScope.unregisterBorrowed<TestOtherService>();
 }
 
 /** @brief [GameFeatureTest] 게임 범위 위에 미니게임 범위를 켜고 끄면 미니게임이 쥔 서비스만 풀리고 지워지며, 게임 범위의 것은 남고 해제 검사에 걸리지 않는다(`emplaceService`) */

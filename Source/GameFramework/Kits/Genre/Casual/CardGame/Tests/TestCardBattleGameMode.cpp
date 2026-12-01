@@ -45,7 +45,7 @@ namespace
         CardBattleGameModeTest()
         {
             SW_REQUIRE_TRUE( _catalog.loadFromDetachedText( kCardCatalogXML, "CardBattleGameModeTest" ) );
-            SW_REQUIRE_TRUE( _scope.bind<ISoundPlayer>( &_soundPlayer ) && _scope.bind<const CardBattleCatalog>( &_catalog ) );
+            SW_REQUIRE_TRUE( _scope.registerBorrowed<ISoundPlayer>( &_soundPlayer ) && _scope.registerBorrowed<const CardBattleCatalog>( &_catalog ) );
             _pScopeBinding = make_unique<game::ScopedGameScope>( _scope );
             _pGameMode     = _manager.createGameObject( hashed_string( "Director" ) )->addComponent<CardBattleGameModeComponent>();
             SW_REQUIRE_NOT_NULL( _pGameMode );

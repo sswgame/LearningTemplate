@@ -408,7 +408,7 @@ SW_TEST_CASE( IntentRewindTest, ReplaySessionPlaysSeeksAndReleasesThePause )
     SubsystemCollection    scope;
     SceneSubsystem&        sceneManager = scope.emplaceSubsystem<SceneSubsystem>();
     SW_REQUIRE_TRUE( sceneManager.initializeSubsystem() == SubsystemInitResult::Succeeded );
-    SW_REQUIRE_TRUE( scope.bind( &timeScale ) );
+    SW_REQUIRE_TRUE( scope.registerBorrowed( &timeScale ) );
     const game::ScopedGameScope scoped{ scope };
     GameObjectManager* const    pManager = openRewindScene( sceneManager, 8 );
     SW_REQUIRE_NOT_NULL( pManager );
@@ -471,7 +471,7 @@ SW_TEST_CASE( IntentRewindTest, KillcamReturnsToTheDeathTickAndTheRecordReplays 
     SubsystemCollection    scope;
     SceneSubsystem&        sceneManager = scope.emplaceSubsystem<SceneSubsystem>();
     SW_REQUIRE_TRUE( sceneManager.initializeSubsystem() == SubsystemInitResult::Succeeded );
-    SW_REQUIRE_TRUE( scope.bind( &timeScale ) );
+    SW_REQUIRE_TRUE( scope.registerBorrowed( &timeScale ) );
     const game::ScopedGameScope scoped{ scope };
     GameObjectManager* const    pManager = openRewindScene( sceneManager, 8 );
     SW_REQUIRE_NOT_NULL( pManager );

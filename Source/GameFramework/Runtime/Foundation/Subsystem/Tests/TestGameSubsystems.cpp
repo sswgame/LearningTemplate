@@ -35,9 +35,9 @@ SW_TEST_CASE( GameServiceTest, NestedScopesShadowAndRestore )
     ScopeTestService           innerService{ 3 };
     SubsystemCollection        outerScope;
     SubsystemCollection        innerScope;
-    SW_REQUIRE_TRUE( outerScope.bind( &outerService ) );
-    SW_REQUIRE_TRUE( outerScope.bind( &outerOnly ) );
-    SW_REQUIRE_TRUE( innerScope.bind( &innerService ) );
+    SW_REQUIRE_TRUE( outerScope.registerBorrowed( &outerService ) );
+    SW_REQUIRE_TRUE( outerScope.registerBorrowed( &outerOnly ) );
+    SW_REQUIRE_TRUE( innerScope.registerBorrowed( &innerService ) );
     {
         const game::ScopedGameScope outer{ outerScope };
         SW_EXPECT_TRUE( game::findGameScope() == &outerScope );

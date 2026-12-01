@@ -29,7 +29,7 @@ namespace sw
     {
         _pTradeLogic = pTradeLogic;
         _pDirectory  = pDirectory;
-        _presenceFinds.bind( pPresence );
+        _presenceFinds.link( pPresence );
         initializeCalls( pMetricRegistry, "trade" );
         setReady( pTradeLogic != nullptr );
     }
@@ -37,7 +37,7 @@ namespace sw
     void TradeService::shutdown()
     {
         _calls.clear();
-        _presenceFinds.unbind(); // 맡긴 이름 찾기를 회수한다(호출 표를 비운 뒤라 취소 완료의 실패 답은 버려진다). 접속 상태 관리자가 이 객체보다 오래 살아도 이 객체를 부르지 않게 하려는 것이다
+        _presenceFinds.unlink(); // 맡긴 이름 찾기를 회수한다(호출 표를 비운 뒤라 취소 완료의 실패 답은 버려진다). 접속 상태 관리자가 이 객체보다 오래 살아도 이 객체를 부르지 않게 하려는 것이다
         _mapCallToAccount.clear();
         _listFound.clear();
         _pTradeLogic = nullptr;

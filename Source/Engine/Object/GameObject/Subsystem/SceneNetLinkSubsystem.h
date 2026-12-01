@@ -63,11 +63,11 @@ namespace sw
          * @details 서버 역할이면 라우터에 새 월드 세대를 열고(`NetMessageRouter::openWorld`), 클라이언트면 이쪽에 선 씬을 알린다(`setLocalScene`) — 씬을 받아들일 때마다 한 번 올리므로 월드가 곧 세대다.
          * @param sceneID 씬의 번호입니다(`computeSceneID` — 씬 문서의 경로). 서버와 클라이언트가 같은 씬이면 같다. 문서 없는 월드(하니스 · 테스트)는 0 이다.
          */
-        [[nodiscard]] bool bind( const NetLinkValue& value, uint64 sceneID );
+        [[nodiscard]] bool link( const NetLinkValue& value, uint64 sceneID );
         /** @brief 씬 문서의 경로에서 씬 번호를 냅니다. 빈 경로는 0 입니다. */
         static uint64 computeSceneID( string_view scenePath );
         /** @brief 링크를 비웁니다(월드가 혼자 도는 월드로 돌아간다). */
-        void unbind() { _value = NetLinkValue{}; }
+        void unlink() { _value = NetLinkValue{}; }
 
         /**
          * @brief @p component 가 사는 월드에 올라 있는 넷 링크 값입니다. 소유자 · 월드가 없거나 링크가 비어 있으면 nullptr 이고 혼자 하는 게임입니다(전역 세션을 찾지 않는다. 링크는 월드의 성질이다).
@@ -108,7 +108,7 @@ namespace sw
 
     private:
         NetLinkValue _value;
-        uint32       _bindSerial;   ///< 올린 때의 라우터 번호(`NetMessageRouter::getBindSerial`). 달라졌으면 같은 라우터에 다른 씬이 나중에 올랐다
-        uint8        _bServerWorld; ///< 클라이언트 링크가 오른 적이 있다(`isServerWorld`)
+        uint32       _worldLinkSerial; ///< 올린 때의 라우터 번호(`NetMessageRouter::getWorldLinkSerial`). 달라졌으면 같은 라우터에 다른 씬이 나중에 올랐다
+        uint8        _bServerWorld;    ///< 클라이언트 링크가 오른 적이 있다(`isServerWorld`)
     };
 } // namespace sw

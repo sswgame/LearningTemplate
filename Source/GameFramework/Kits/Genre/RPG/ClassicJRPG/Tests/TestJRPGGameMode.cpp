@@ -109,9 +109,9 @@ namespace
 
         [[nodiscard]] bool initialize( const utf8* pSceneXML = kJRPGSceneXML )
         {
-            if ( _catalog.loadFromDetachedText( kJRPGGameModeXML, "JRPGGameModeTest" ) == false || _scope.bind<ISoundPlayer>( &_soundPlayer ) == false || _scope.bind<const JRPGCatalog>( &_catalog ) == false )
+            if ( _catalog.loadFromDetachedText( kJRPGGameModeXML, "JRPGGameModeTest" ) == false || _scope.registerBorrowed<ISoundPlayer>( &_soundPlayer ) == false || _scope.registerBorrowed<const JRPGCatalog>( &_catalog ) == false )
                 return false;
-            if ( _itemCatalog.loadFromDetachedText( kJRPGItemXML, "JRPGGameModeTest" ) == false || _scope.bind<const ItemCatalog>( &_itemCatalog ) == false )
+            if ( _itemCatalog.loadFromDetachedText( kJRPGItemXML, "JRPGGameModeTest" ) == false || _scope.registerBorrowed<const ItemCatalog>( &_itemCatalog ) == false )
                 return false;
             _pGameMode = _manager.createGameObject( hashed_string( "Director" ) )->addComponent<JRPGGameModeComponent>();
             return _pGameMode != nullptr && XMLSerializer::deserialize( _pGameMode, *JRPGGameModeComponent::StaticType(), pSceneXML ).isRead();
@@ -164,7 +164,7 @@ SW_TEST_CASE( JRPGGameModeTest, TrailWithoutSceneDataDoesNotOpen )
     ItemCatalog         items;
     SubsystemCollection scope;
     SW_REQUIRE_TRUE( catalog.loadFromDetachedText( kJRPGGameModeXML, "JRPGGameModeTest" ) );
-    SW_REQUIRE_TRUE( scope.bind<const JRPGCatalog>( &catalog ) && scope.bind<const ItemCatalog>( &items ) );
+    SW_REQUIRE_TRUE( scope.registerBorrowed<const JRPGCatalog>( &catalog ) && scope.registerBorrowed<const ItemCatalog>( &items ) );
     game::ScopedGameScope  scopedScope( scope );
     GameObjectManager      manager;
     JRPGGameModeComponent* pGameMode = manager.createGameObject( hashed_string( "Director" ) )->addComponent<JRPGGameModeComponent>();

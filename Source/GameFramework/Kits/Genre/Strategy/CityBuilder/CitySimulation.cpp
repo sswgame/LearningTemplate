@@ -268,7 +268,7 @@ namespace sw
     // ------------------------------------------------------------------------------
     void CitySimulation::claimLand( LandRegistry& land, const int2& origin )
     {
-        _land.bind( land, origin, hashed_string( "CityBuilder" ) );
+        _land.link( land, origin, hashed_string( "CityBuilder" ) );
     }
 
     CityPlaceResult CitySimulation::placeRoad( int32 x, int32 y )

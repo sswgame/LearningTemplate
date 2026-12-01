@@ -187,15 +187,15 @@ SW_TEST_CASE( GameNetSessionTicketLinkTest, ServerWorldOutlivesTheSession )
 
     GameObjectManager serverWorld;
     GameObjectManager clientWorld;
-    SW_REQUIRE_TRUE( serverWorld.getSubsystem<SceneNetLinkSubsystem>().bind( server.makeNetLink(), 0 ) );
-    SW_REQUIRE_TRUE( clientWorld.getSubsystem<SceneNetLinkSubsystem>().bind( client.makeNetLink(), 0 ) );
+    SW_REQUIRE_TRUE( serverWorld.getSubsystem<SceneNetLinkSubsystem>().link( server.makeNetLink(), 0 ) );
+    SW_REQUIRE_TRUE( clientWorld.getSubsystem<SceneNetLinkSubsystem>().link( client.makeNetLink(), 0 ) );
     SW_EXPECT_FALSE( serverWorld.getSubsystem<SceneNetLinkSubsystem>().isServerWorld() ); // 서버 자신의 월드다
     SW_EXPECT_TRUE( clientWorld.getSubsystem<SceneNetLinkSubsystem>().isServerWorld() );
-    clientWorld.getSubsystem<SceneNetLinkSubsystem>().unbind();
+    clientWorld.getSubsystem<SceneNetLinkSubsystem>().unlink();
     client.shutdown();
     SW_EXPECT_FALSE( clientWorld.getSubsystem<SceneNetLinkSubsystem>().isBound() );
     SW_EXPECT_TRUE( clientWorld.getSubsystem<SceneNetLinkSubsystem>().isServerWorld() );
-    serverWorld.getSubsystem<SceneNetLinkSubsystem>().unbind();
+    serverWorld.getSubsystem<SceneNetLinkSubsystem>().unlink();
     server.shutdown();
 }
 

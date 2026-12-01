@@ -130,7 +130,7 @@ namespace sw
         _settings = settings;
         _refundCursorJob.setPeriod( settings._refundCursorRetryMs ); // 첫 틱에 읽고, 못 읽었으면 이 간격 뒤에 다시 읽는다
         _deliveryJob.setPeriod( settings._deliveryScanIntervalMs );  // 기동 직후 한 번 읽는다
-        _presenceFinds.bind( settings._pPresence );
+        _presenceFinds.link( settings._pPresence );
         _pMetricRegistry = settings._pMetricRegistry;
         if ( settings._pScheduler != nullptr )
         {
@@ -159,7 +159,7 @@ namespace sw
         _localCalls.clear();
         _mapTicketToCall.clear();
         setReady( false );
-        _presenceFinds.unbind(); // 잔액 알림 찾기가 이 객체를 부르지 않게 한다(저장 작업을 회수한 뒤 — 그 완료가 찾기를 낼 수 있다). 기다리던 알림은 버린다
+        _presenceFinds.unlink(); // 잔액 알림 찾기가 이 객체를 부르지 않게 한다(저장 작업을 회수한 뒤 — 그 완료가 찾기를 낼 수 있다). 기다리던 알림은 버린다
         _store.linkStore( nullptr );
     }
 
@@ -567,7 +567,7 @@ namespace sw
     {
         (void)host;
         _pHost = nullptr;
-        _presenceFinds.unbind(); // 접속 상태 답은 호스트가 이미 회수했다 — 기다리던 알림은 버린다
+        _presenceFinds.unlink(); // 접속 상태 답은 호스트가 이미 회수했다 — 기다리던 알림은 버린다
     }
 
     void EconomyService::notifyBalancesChanged( AccountID accountID, const vector<LedgerBalance>& listBalance )

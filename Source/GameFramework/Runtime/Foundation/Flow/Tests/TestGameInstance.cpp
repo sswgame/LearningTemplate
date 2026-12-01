@@ -32,10 +32,10 @@ namespace
     /** @brief 파생 훅이 무엇을 하는지입니다. */
     enum class LifecycleTestStep : uint8
     {
-        Succeed,      ///< `onInitialize` 가 통과한다
-        FailDerived,  ///< `onInitialize` 가 false 다(파생 초기화 실패)
-        BindTwice,    ///< `onInitialize` 가 같은 타입을 두 번 건다(게임 범위 서비스 충돌)
-        FailSettings, ///< gamesettings 를 못 읽는다(아무것도 걸기 전 실패)
+        Succeed,       ///< `onInitialize` 가 통과한다
+        FailDerived,   ///< `onInitialize` 가 false 다(파생 초기화 실패)
+        RegisterTwice, ///< `onInitialize` 가 같은 타입을 두 번 건다(게임 범위 서비스 충돌)
+        FailSettings,  ///< gamesettings 를 못 읽는다(아무것도 걸기 전 실패)
     };
 
     /** @brief 수명 훅을 세는 시험용 게임 인스턴스입니다. 팩 파일 대신 글로 gamesettings 를 읽고, 세이브 슬롯은 메모리 저장소다. */
@@ -73,7 +73,7 @@ namespace
         {
             (void)token; // 구성을 바꾸는 입구(`ModSession::applyForGame`)는 이 증표 없이는 부를 수 없다
             _prepareOrder = ++_hookCounter;
-            return getGameScope().bind<sw::IContentConfiguration>( &_contentConfig );
+            return getGameScope().registerBorrowed<sw::IContentConfiguration>( &_contentConfig );
         }
         bool onInitialize() override
         {
@@ -86,7 +86,7 @@ namespace
                     return registerScopedSubsystem( &_service );
                 case LifecycleTestStep::FailDerived:
                     return false;
-                case LifecycleTestStep::BindTwice:
+                case LifecycleTestStep::RegisterTwice:
                     return registerScopedSubsystem( &_service ) && registerScopedSubsystem( &_otherService );
                 case LifecycleTestStep::FailSettings:
                     return true; // 여기까지 오지 않는다
@@ -233,7 +233,7 @@ SW_TEST_CASE( GameInstanceTest, ScopedSubsystemConflictFailsInitialize )
     SW_EXPECT_LOG( "GameInstance.GameInstanceRolledBack" );
     const ProcessGameState  before = ProcessGameState::capture();
     MemoryLocalStoreBackend database;
-    LifecycleTestGame       game{ database, LifecycleTestStep::BindTwice };
+    LifecycleTestGame       game{ database, LifecycleTestStep::RegisterTwice };
     SW_EXPECT_FALSE( game.initialize( nullptr ) );
     SW_EXPECT_TRUE( ProcessGameState::capture().equals( before ) );
 }
@@ -264,7 +264,7 @@ SW_TEST_CASE( GameInstanceTest, InstanceChainsOntoTheCurrentScopeAndRestoresIt )
 {
     LifecycleTestService outerService{ 3 };
     SubsystemCollection  testScope;
-    SW_REQUIRE_TRUE( testScope.bind( &outerService ) );
+    SW_REQUIRE_TRUE( testScope.registerBorrowed( &outerService ) );
     const game::ScopedGameScope scoped{ testScope };
     MemoryLocalStoreBackend     database;
     LifecycleTestGame           game{ database, LifecycleTestStep::FailSettings }; // 범위를 걸기 전에 멈추는 길 — 테스트 범위가 그대로여야 한다
@@ -315,8 +315,8 @@ SW_TEST_CASE( GameInstanceTest, NetSessionRefusesLocalRestoreAndClientSaves )
     SW_EXPECT_FALSE( server.initialize( serverParams ) ); // 와이어 내용을 정하기 전에는 열리지 않는다
     server.setRunWireContent( GameNetWireContent{} );
     SubsystemCollection testScope;
-    SW_REQUIRE_TRUE( testScope.bind( &timeScale ) );
-    SW_REQUIRE_TRUE( testScope.bind( &session ) );
+    SW_REQUIRE_TRUE( testScope.registerBorrowed( &timeScale ) );
+    SW_REQUIRE_TRUE( testScope.registerBorrowed( &session ) );
     const game::ScopedGameScope scoped{ testScope };
     MemoryLocalStoreBackend     database;
     LifecycleTestGame           game{ database, LifecycleTestStep::Succeed };
@@ -355,8 +355,8 @@ SW_TEST_CASE( GameInstanceTest, UpdateOrder )
     GameTimeScaleSubsystem  timeScale; // 프레임의 실제 경과는 엔진이 적는다 — 프레임 없이 부르는 테스트는 제 것을 적는다
     timeScale.setUnscaledDeltaTime( RealSeconds{ 1.0f / 60.0f } );
     SubsystemCollection testScope;
-    SW_REQUIRE_TRUE( testScope.bind<IGameDevPartFactory>( &devFactory ) );
-    SW_REQUIRE_TRUE( testScope.bind( &timeScale ) );
+    SW_REQUIRE_TRUE( testScope.registerBorrowed<IGameDevPartFactory>( &devFactory ) );
+    SW_REQUIRE_TRUE( testScope.registerBorrowed( &timeScale ) );
     const game::ScopedGameScope scoped{ testScope };
     MemoryLocalStoreBackend     database;
     LifecycleTestGame           game{ database, LifecycleTestStep::Succeed };

@@ -75,17 +75,17 @@ namespace sw
         return true;
     }
 
-    void EditorGameModuleManager::registerRenderHooks( bool bBind )
+    void EditorGameModuleManager::registerRenderHooks( bool bRegister )
     {
         RenderThread* const pRenderThread = _engine.getRenderThread();
         // 헤드리스 호스트는 그릴 렌더 스레드가 없다. 이미 그 상태면 다시 걸거나 떼지 않는다.
-        if ( pRenderThread == nullptr || ( _bRenderHooksBound == SW_TRUE ) == bBind )
+        if ( pRenderThread == nullptr || ( _bRenderHooksBound == SW_TRUE ) == bRegister )
             return;
         // 세터가 렌더 스레드를 비운 뒤 바꾼다 — 렌더 스레드가 훅을 부르는 중에 덮이거나, 뗀 뒤에 이 관리자를 부르는 일이 없다.
-        pRenderThread->setPrepareHook( bBind ? SW_DELEGATE_METHOD( PrepareHookDelegate, &EditorGameModuleManager::onPrepareRender, this ) : PrepareHookDelegate{} );
-        pRenderThread->setPresentHook( bBind ? SW_DELEGATE_METHOD( PresentHookDelegate, &EditorGameModuleManager::onRender, this ) : PresentHookDelegate{} );
-        pRenderThread->setPostPresentHook( bBind ? SW_DELEGATE_METHOD( PresentHookDelegate, &EditorGameModuleManager::onPostPresent, this ) : PresentHookDelegate{} );
-        _bRenderHooksBound = bBind ? SW_TRUE : SW_FALSE;
+        pRenderThread->setPrepareHook( bRegister ? SW_DELEGATE_METHOD( PrepareHookDelegate, &EditorGameModuleManager::onPrepareRender, this ) : PrepareHookDelegate{} );
+        pRenderThread->setPresentHook( bRegister ? SW_DELEGATE_METHOD( PresentHookDelegate, &EditorGameModuleManager::onRender, this ) : PresentHookDelegate{} );
+        pRenderThread->setPostPresentHook( bRegister ? SW_DELEGATE_METHOD( PresentHookDelegate, &EditorGameModuleManager::onPostPresent, this ) : PresentHookDelegate{} );
+        _bRenderHooksBound = bRegister ? SW_TRUE : SW_FALSE;
     }
 
     bool EditorGameModuleManager::isEditorReloadHeld() const

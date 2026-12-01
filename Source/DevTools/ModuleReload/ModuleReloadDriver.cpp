@@ -170,14 +170,14 @@ namespace sw
         const ModuleOpenMode openMode    = CommandletRegistration::isAnyRequested( commandLine ) ? ModuleOpenMode::Direct : ModuleOpenMode::ShadowCopy;
         _pState->_moduleHotReloadManager = make_unique<ModuleHotReloadManager>( fileWatch, openMode );
         _pState->_pHostScope             = &hostScope;
-        const bool bBound                = hostScope.bind( this ); // 개발 명령 `module.reload` · 감시 값 `Module.*` 가 엔진 범위에서 올라가 찾는다
+        const bool bBound                = hostScope.registerBorrowed( this ); // 개발 명령 `module.reload` · 감시 값 `Module.*` 가 엔진 범위에서 올라가 찾는다
         SW_ASSERT( bBound );
         (void)bBound;
         // 모듈 DLL 을 언로드할 수 있는 곳은 "씬은 사라졌고 서비스는 아직 있는" 좁은 구간뿐이다. 호스트 범위의 모듈 라이브러리 창구가 엔진 종료 안에서 그 자리를 부른다.
         _pState->_scenesReleasedHook = moduleLibraryHost.registerScenesReleasedHook( SW_DELEGATE_LAMBDA( Delegate<void()>, [this]()
         {
             if ( _pState->_pHostScope != nullptr )
-                _pState->_pHostScope->unbind<ModuleReloadDriver>();
+                _pState->_pHostScope->unregisterBorrowed<ModuleReloadDriver>();
             _pState->_pHostScope = nullptr;
             _pState->_rebuildCompiler.reset(); // 매니저에 빌드 끝을 알리는 컴파일러를 매니저보다 먼저 내린다
             if ( _pState->_moduleHotReloadManager != nullptr )

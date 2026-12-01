@@ -96,7 +96,7 @@ namespace
         {
             const bool bLoaded = _mechs.loadFromDetachedText( kMechDirectorCatalogXML, "MechArenaGameModeTest" ) && _weapons.loadFromDetachedText( kMechDirectorWeaponXML, "MechArenaGameModeTest" ) &&
                                  _projectiles.loadFromDetachedText( kMechDirectorProjectileXML, "MechArenaGameModeTest" );
-            const bool bBound = bLoaded && _scope.bind<const MechCatalog>( &_mechs ) && _scope.bind<const WeaponCatalog>( &_weapons ) && _scope.bind<const ProjectileCatalog>( &_projectiles ) && _scope.bind<ISoundPlayer>( &_soundPlayer );
+            const bool bBound = bLoaded && _scope.registerBorrowed<const MechCatalog>( &_mechs ) && _scope.registerBorrowed<const WeaponCatalog>( &_weapons ) && _scope.registerBorrowed<const ProjectileCatalog>( &_projectiles ) && _scope.registerBorrowed<ISoundPlayer>( &_soundPlayer );
             if ( bBound == false )
                 return false;
             _pGameMode = _manager.createGameObject( hashed_string( "Director" ) )->addComponent<MechArenaGameModeComponent>();

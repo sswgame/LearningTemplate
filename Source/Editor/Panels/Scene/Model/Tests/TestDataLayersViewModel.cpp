@@ -53,7 +53,7 @@ SW_TEST_CASE( DataLayersViewModelTest, InitiallyActiveIsOneUndoStep, ._tags = "e
         sw::UndoBufferLimit{ 128u, 1ull << 20 }
     };
     sw::SubsystemCollection scope;
-    SW_REQUIRE_TRUE( scope.bind( &stack ) );
+    SW_REQUIRE_TRUE( scope.registerBorrowed( &stack ) );
     {
         const sw::editor::ScopedEditorScope scopedEditor( scope );
         sw::editor::DataLayersViewModel     viewModel;

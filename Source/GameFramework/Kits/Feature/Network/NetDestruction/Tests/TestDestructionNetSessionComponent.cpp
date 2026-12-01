@@ -78,7 +78,7 @@ SW_TEST_CASE( DestructionNetSessionComponentTest, ServerSessionUpdatesOncePerFra
     link._pPeers  = &peers;
     link._pRouter = &router;
     link._role    = NetPeerRole::Server;
-    SW_REQUIRE_TRUE( manager.getSubsystem<SceneNetLinkSubsystem>().bind( link, 0 ) );
+    SW_REQUIRE_TRUE( manager.getSubsystem<SceneNetLinkSubsystem>().link( link, 0 ) );
     DestructionNetSessionComponent*     pComponent = manager.createGameObject( hashed_string( "DestructionNet" ) )->addComponent<DestructionNetSessionComponent>();
     DestructionTickReaderTestComponent* pReader    = manager.createGameObject( hashed_string( "Reader" ) )->addComponent<DestructionTickReaderTestComponent>();
     pReader->_pSession                             = pComponent;

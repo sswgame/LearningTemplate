@@ -208,7 +208,7 @@ SW_TEST_CASE( GameStateSnapshotTest, HeaderCarriesTheContentConfiguration )
     FakeContentConfiguration modded;
     modded._text = "lantern@1.0.0#000000000000abcd";
     SubsystemCollection moddedScope;
-    SW_REQUIRE_TRUE( moddedScope.bind<IContentConfiguration>( &modded ) );
+    SW_REQUIRE_TRUE( moddedScope.registerBorrowed<IContentConfiguration>( &modded ) );
     GameStateSnapshot snapshot;
     vector<uint8>     moddedSave;
     {
@@ -221,7 +221,7 @@ SW_TEST_CASE( GameStateSnapshotTest, HeaderCarriesTheContentConfiguration )
     FakeContentConfiguration other;
     other._text = "lantern@2.0.0#000000000000abcd";
     SubsystemCollection otherScope;
-    SW_REQUIRE_TRUE( otherScope.bind<IContentConfiguration>( &other ) );
+    SW_REQUIRE_TRUE( otherScope.registerBorrowed<IContentConfiguration>( &other ) );
     {
         const game::ScopedGameScope scoped{ otherScope };
         SW_EXPECT_LOG( "GameStateSnapshotTest.ContentMismatch" );

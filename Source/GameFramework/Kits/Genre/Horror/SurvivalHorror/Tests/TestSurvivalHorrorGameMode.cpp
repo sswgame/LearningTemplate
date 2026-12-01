@@ -54,7 +54,7 @@ namespace
             (void)_domain.makeDiskFolder( "survival/data" ); // 폴더만 만든다
             return FileUtil::writeFile( _domain.makeDiskPath( "survival/data/house.areas.xml" ), kSurvivalGameModeAreas ).has_value() &&
                    _catalog.loadFromDetachedText( kSurvivalGameModeXML, "SurvivalHorrorGameModeTest" ) &&
-                   _items.loadFromDetachedText( kSurvivalGameModeItemsXML, "SurvivalHorrorGameModeTest" ) && _scope.bind<ISoundPlayer>( &_soundPlayer ) && _scope.bind<SurvivalHorrorCatalog>( &_catalog ) && _scope.bind<const ItemCatalog>( &_items );
+                   _items.loadFromDetachedText( kSurvivalGameModeItemsXML, "SurvivalHorrorGameModeTest" ) && _scope.registerBorrowed<ISoundPlayer>( &_soundPlayer ) && _scope.registerBorrowed<SurvivalHorrorCatalog>( &_catalog ) && _scope.registerBorrowed<const ItemCatalog>( &_items );
         }
 
         /** @brief 홀 가운데(4,4)에서 시작해 열쇠 · 지하실의 괴물을 지나 출구로 가는 집입니다. */

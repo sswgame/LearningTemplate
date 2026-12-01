@@ -42,7 +42,7 @@ SW_TEST_CASE( QuestLogComponentTest, CountsOnlyWhatItsOwnPawnDid )
     SW_EXPECT_LOG( "Control.AxisActionNotInInputMap" ); // 기본 폰의 Look 축이 빈 입력 맵에 없다 — 이 테스트는 퀘스트 세기만 본다
     EventDispatcherSubsystem dispatcher;
     SubsystemCollection      scope;
-    SW_REQUIRE_TRUE( scope.bind<EventDispatcherSubsystem>( &dispatcher ) );
+    SW_REQUIRE_TRUE( scope.registerBorrowed<EventDispatcherSubsystem>( &dispatcher ) );
     game::ScopedGameScope scopedScope( scope );
 
     QuestCatalog catalog;
@@ -114,7 +114,7 @@ SW_TEST_CASE( QuestLogComponentTest, ReloadedCatalogKeepsTheProgress )
 
     EventDispatcherSubsystem dispatcher;
     SubsystemCollection      scope;
-    SW_REQUIRE_TRUE( scope.bind<EventDispatcherSubsystem>( &dispatcher ) );
+    SW_REQUIRE_TRUE( scope.registerBorrowed<EventDispatcherSubsystem>( &dispatcher ) );
     game::ScopedGameScope scopedScope( scope );
     GameObjectManager     manager;
     QuestLogComponent*    pQuests = manager.createGameObject( hashed_string( "Controller" ) )->addComponent<QuestLogComponent>();

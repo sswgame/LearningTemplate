@@ -28,7 +28,7 @@ namespace sw
     /**
      * @class ModuleReloadDriver
      * @brief 호스트가 값 멤버로 들고 직접 부릅니다. Shipping 에는 리로드할 모듈이 없어 매니저가 없고 모든 함수가 아무것도 하지 않습니다.
-     * @details `initialize` 가 자신을 호스트 범위에 겁니다(`SubsystemCollection::bind`). 개발 명령 `module.reload` 와 감시 값 `Module.*` 는 `engine::findSubsystem<ModuleReloadDriver>()`
+     * @details `initialize` 가 자신을 호스트 범위에 겁니다(`SubsystemCollection::registerBorrowed`). 개발 명령 `module.reload` 와 감시 값 `Module.*` 는 `engine::findSubsystem<ModuleReloadDriver>()`
      *          로 엔진 범위에서 호스트 범위까지 올라가 찾습니다 — 정적 포인터 창구를 두지 않습니다. 모듈 DLL 을 언로드할 수 있는 곳은 "씬은 사라졌고 서비스는 아직 있는" 좁은 구간뿐이라
      *          매니저 종료와 범위에서 풀기는 호스트 범위의 모듈 라이브러리 창구(`ModuleLoaderSubsystem`)의 씬 뒤 훅에 겁니다.
      *          등록 매크로(개발 명령 · 감시 값)는 이 클래스의 `.cpp` 에 있습니다. 호스트가 이 클래스를 부르므로 정적 라이브러리에서도 그 오브젝트가 링크에서 빠지지 않습니다.

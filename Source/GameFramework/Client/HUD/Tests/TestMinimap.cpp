@@ -52,7 +52,7 @@ SW_TEST_CASE( MinimapTest, FollowsThePossessedPawn )
 {
     EventDispatcherSubsystem dispatcher;
     SubsystemCollection      scope;
-    SW_REQUIRE_TRUE( scope.bind<EventDispatcherSubsystem>( &dispatcher ) );
+    SW_REQUIRE_TRUE( scope.registerBorrowed<EventDispatcherSubsystem>( &dispatcher ) );
     game::ScopedGameScope scopedScope( scope );
     GameObjectManager     manager;
 

@@ -113,14 +113,14 @@ namespace sw
          */
         void openWorld( INetPeers& peers, uint64 sceneID );
         /**
-         * @brief 클라이언트가 씬 @p sceneID 를 세웠습니다(`SceneNetLinkSubsystem::bind`). 서버가 알린 월드의 씬이면 그 세대가 이쪽 월드의 세대가 되고 서버에 들어왔다고 알립니다.
+         * @brief 클라이언트가 씬 @p sceneID 를 세웠습니다(`SceneNetLinkSubsystem::link`). 서버가 알린 월드의 씬이면 그 세대가 이쪽 월드의 세대가 되고 서버에 들어왔다고 알립니다.
          * @details 부르기 전에는 어느 월드에도 들지 않는다 — 서버의 월드가 문서 없는 월드(0)여도 같다.
          *          서버가 먼저 새 씬을 열면 그 메시지는 앞 씬의 오브젝트에 닿으면 안 된다 — 이쪽 씬이 다르면 세대는 0 이고, 서버는 들어온 연결에만 월드 범위 메시지를 보낸다.
          *          같은 씬을 다시 여는 것(재대결)은 씬 번호로 가를 수 없어 알림이 온 때 바뀐다.
          */
         void setLocalScene( INetPeers& peers, uint64 sceneID );
         /** @brief 월드를 올린 횟수입니다(`openWorld` · `setLocalScene`). 같은 라우터에 나중에 올라온 씬이 있는지 가른다. */
-        uint32 getBindSerial() const { return _bindSerial; }
+        uint32 getWorldLinkSerial() const { return _worldLinkSerial; }
         /** @brief 이쪽 월드의 세대입니다. 서버는 자기가 연 것, 클라이언트는 서버에게 받았고 이쪽 씬이 그 씬인 것이다. 아직 없거나 씬이 다르면 0. */
         uint8 getWorldGeneration() const { return _worldGeneration; }
         /** @brief 세대 @p generation 이 이쪽 월드보다 뒤(아직 서지 않은 월드)면 true 입니다. 월드를 손으로 싣는 원격 호출만 묻는다(월드 범위 표의 메시지는 같은 월드에만 나간다). */
@@ -314,7 +314,7 @@ namespace sw
         ClockFunction                                 _pClock;                ///< 보류 시한의 시계
         uint32                                        _sessionSerial;         ///< 지금 세션의 번호(`closeSession` 이 올린다)
         NetClock                                      _worldClock;            ///< 이쪽 월드의 서버 시계(세대가 바뀌면 처음부터)
-        uint32                                        _bindSerial;            ///< 월드를 올린 횟수(`getBindSerial`)
+        uint32                                        _worldLinkSerial;       ///< 월드를 올린 횟수(`getWorldLinkSerial`)
         uint32                                        _sentClock;             ///< 서버 — 마지막으로 알린 시계(`kClockSendTicks` 단위)
         uint64                                        _worldSceneID;          ///< 서버가 연 월드의 씬(서버는 연 것, 클라이언트는 알림)
         optional<uint64>                              _localSceneID;          ///< 클라이언트: 이쪽에 선 씬(`setLocalScene`). 아직 없으면 비어 있어 문서 없는 월드의 씬 번호(0)와 가른다

@@ -57,7 +57,7 @@ namespace
 
         RhythmGameModeTest()
         {
-            SW_REQUIRE_TRUE( _scope.bind<ISoundPlayer>( &_soundPlayer ) );
+            SW_REQUIRE_TRUE( _scope.registerBorrowed<ISoundPlayer>( &_soundPlayer ) );
             _pScopeBinding = make_unique<game::ScopedGameScope>( _scope );
             SW_REQUIRE_TRUE( FileUtil::writeFile( _domain.makeDiskPath( "song.chart.xml" ), kRhythmChartXML ).has_value() );
             _pGameMode = _manager.createGameObject( hashed_string( "Director" ) )->addComponent<RhythmGameModeComponent>();

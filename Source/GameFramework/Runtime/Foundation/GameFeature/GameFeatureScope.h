@@ -88,13 +88,13 @@ namespace sw
         [[nodiscard]] bool registerService( T* pService )
         {
             using TPlain = std::remove_const_t<T>;
-            if ( pService == nullptr || findSubsystemFrom<const TPlain>( &_gameScope ) != nullptr || _gameScope.bind( pService ) == false )
+            if ( pService == nullptr || findSubsystemFrom<const TPlain>( &_gameScope ) != nullptr || _gameScope.registerBorrowed( pService ) == false )
             {
                 reportServiceConflict( getSubsystemTypeHash<T>() );
                 return false;
             }
             addCleanup( SW_DELEGATE_LAMBDA( Delegate<void()>, [this]()
-            { _gameScope.unbind<T>(); } ) );
+            { _gameScope.unregisterBorrowed<T>(); } ) );
             return true;
         }
 
@@ -129,8 +129,8 @@ namespace sw
                 if ( pLatest == nullptr || _gameScope.find<const TCatalog>() == pLatest )
                     return;
                 _listHeldObject.push_back( pFollowed->snapshot() ); // 앞 판도 끌 때까지 쥔다 — 칸에서 찾은 날 포인터를 든 쪽이 끊기지 않게
-                _gameScope.unbind<const TCatalog>();
-                (void)_gameScope.bind( pLatest ); // 방금 푼 칸이라 겹치지 않는다 — 끌 때의 풀기(위 `registerService` 의 되돌릴 일)는 타입으로 푼다
+                _gameScope.unregisterBorrowed<const TCatalog>();
+                (void)_gameScope.registerBorrowed( pLatest ); // 방금 푼 칸이라 겹치지 않는다 — 끌 때의 풀기(위 `registerService` 의 되돌릴 일)는 타입으로 푼다
             } ) );
             _listHeldObject.push_back( std::move( pRef ) ); // 풀기(되돌릴 일)는 위에 이미 적혔다 — 놓기는 `deactivate` 끝이다
             _listLoadedCatalog.push_back( hashed_string( TCatalog::kDataKind ) );

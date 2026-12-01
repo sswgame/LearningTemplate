@@ -203,7 +203,7 @@ SW_TEST_CASE( GrabberTest, BoundBackendReceivesTheCalls )
 {
     RecordingGrabPhysics backend;
     SubsystemCollection  scope;
-    SW_REQUIRE_TRUE( scope.bind<IGrabPhysics>( &backend ) );
+    SW_REQUIRE_TRUE( scope.registerBorrowed<IGrabPhysics>( &backend ) );
     game::ScopedGameScope scopedScope( scope );
     GameObjectManager     manager;
     GrabberComponent*     pGrabber = Util::spawnAt( manager, "Holder", float3{} )->addComponent<GrabberComponent>();
@@ -233,7 +233,7 @@ SW_TEST_CASE( GrabberTest, ToggleTakesTheNearestTaggedObjectInReach )
 {
     RecordingGrabPhysics backend;
     SubsystemCollection  scope;
-    SW_REQUIRE_TRUE( scope.bind<IGrabPhysics>( &backend ) );
+    SW_REQUIRE_TRUE( scope.registerBorrowed<IGrabPhysics>( &backend ) );
     game::ScopedGameScope scopedScope( scope );
     GameObjectManager     manager;
     GrabberComponent*     pGrabber = Util::spawnButtonGrabber( manager );
@@ -265,7 +265,7 @@ SW_TEST_CASE( GrabberTest, PawnButtonPicksUpAndPutsDown )
 {
     RecordingGrabPhysics backend;
     SubsystemCollection  scope;
-    SW_REQUIRE_TRUE( scope.bind<IGrabPhysics>( &backend ) );
+    SW_REQUIRE_TRUE( scope.registerBorrowed<IGrabPhysics>( &backend ) );
     game::ScopedGameScope scopedScope( scope );
     GameObjectManager     manager;
     GrabberComponent*     pGrabber = Util::spawnButtonGrabber( manager );

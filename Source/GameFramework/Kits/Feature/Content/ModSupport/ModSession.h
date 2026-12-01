@@ -73,7 +73,7 @@ namespace sw
         /** @brief 지금 켠 구성입니다(켜지 않았으면 빈 구성). */
         const ModSetDigest& getDigest() const { return _digest; }
 
-        // IContentConfiguration — 게임 인스턴스가 넷 와이어 버전 · 세이브 머리에 쓴다(게임이 `bind<IContentConfiguration>` 으로 건다).
+        // IContentConfiguration — 게임 인스턴스가 넷 와이어 버전 · 세이브 머리에 쓴다(게임이 `registerBorrowed<IContentConfiguration>` 으로 건다).
         /** @brief 켠 구성의 해시입니다(빈 구성은 0). */
         uint64 getContentConfigHash() const override { return _digest._configHash; }
         /** @brief 세이브 머리에 적는 구성 글(`ModSetDigest::toText`)입니다. */

@@ -55,7 +55,7 @@ namespace
             const bool bSchemaLoaded = _scope.emplaceSubsystem<UserSettingsSubsystem>().loadSchemaFromDetachedText(
                 "<UserSettingsSchema owner=\"engine\" version=\"1\"><Category id=\"gameplay\"/><Setting id=\"gameplay.showTutorials\" category=\"gameplay\" type=\"Bool\" default=\"true\"/></UserSettingsSchema>", "test" );
             SW_EXPECT_TRUE( bSchemaLoaded );
-            SW_EXPECT_TRUE( _scope.bind<IPlayerNotificationSink>( &_sink ) );
+            SW_EXPECT_TRUE( _scope.registerBorrowed<IPlayerNotificationSink>( &_sink ) );
             _pVolumeObject = _manager.createGameObject( hashed_string( "HintVolume" ) );
             (void)_pVolumeObject->addComponent<SceneComponent>();
             _pVolume = _pVolumeObject->addComponent<TriggerComponent>();

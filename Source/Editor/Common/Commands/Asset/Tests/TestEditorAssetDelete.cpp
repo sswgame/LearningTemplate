@@ -34,7 +34,7 @@ SW_TEST_CASE( EditorAssetDeleteTest, DeleteWaitsForTheRunningImport )
     SW_EXPECT_LOG( "EditorAssetFileCommands.DeleteRefusedImportBusy" );
     SubsystemCollection     scope;
     AssetHotReloadSubsystem hotReload;
-    SW_REQUIRE_TRUE( scope.bind( &hotReload ) );
+    SW_REQUIRE_TRUE( scope.registerBorrowed( &hotReload ) );
     const ScopedEditorScope scopedEditor( scope );
     const AbsolutePath      path = test::makeScratchPath( "crate.fbx" );
     SW_REQUIRE_TRUE( FileUtil::writeFile( path, "model" ).has_value() );

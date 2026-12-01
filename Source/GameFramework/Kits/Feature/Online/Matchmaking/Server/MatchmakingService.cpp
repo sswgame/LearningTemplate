@@ -54,14 +54,14 @@ namespace sw
         _pPartyLobby = pPartyLobby;
         _pQueue      = pQueue;
         _pAgent      = pAgent;
-        _presenceFinds.bind( pPresence );
+        _presenceFinds.link( pPresence );
         initializeCalls( pMetricRegistry, "matchmaking" );
         setReady( pPartyLobby != nullptr && pQueue != nullptr );
     }
 
     void MatchmakingService::shutdown()
     {
-        _presenceFinds.unbind(); // 기다리던 찾기가 이 객체를 부르지 않게 한다. 답을 못 받은 계정은 취소 완료가 유예를 지금 끝낸다(`handleGracePresenceResult`)
+        _presenceFinds.unlink(); // 기다리던 찾기가 이 객체를 부르지 않게 한다. 답을 못 받은 계정은 취소 완료가 유예를 지금 끝낸다(`handleGracePresenceResult`)
         if ( _pPartyLobby != nullptr )
         {
             for ( const auto& [accountID, graceEnd] : _mapAccountToGraceEnd )

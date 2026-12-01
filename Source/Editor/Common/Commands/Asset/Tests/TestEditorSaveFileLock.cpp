@@ -28,7 +28,7 @@ SW_TEST_CASE( EditorSaveFileLockTest, LockIsReleasedWhenTheStateGoes )
 {
     EditorStateSubsystem store;
     SubsystemCollection  scope;
-    SW_REQUIRE_TRUE( scope.bind( &store ) );
+    SW_REQUIRE_TRUE( scope.registerBorrowed( &store ) );
     const ScopedEditorScope scopedEditor( scope );
 
     const AbsolutePath path = makeLockTarget( "engineconfig.xml", "kept" );
@@ -46,7 +46,7 @@ SW_TEST_CASE( EditorSaveFileLockTest, UnlockReportsAChangedFile )
 {
     EditorStateSubsystem store;
     SubsystemCollection  scope;
-    SW_REQUIRE_TRUE( scope.bind( &store ) );
+    SW_REQUIRE_TRUE( scope.registerBorrowed( &store ) );
     const ScopedEditorScope scopedEditor( scope );
 
     const AbsolutePath kept    = makeLockTarget( "kept.xml", "kept" );
@@ -67,7 +67,7 @@ SW_TEST_CASE( EditorSaveFileLockTest, LedgerLeftoversAreRestored )
 {
     EditorStateSubsystem store;
     SubsystemCollection  scope;
-    SW_REQUIRE_TRUE( scope.bind( &store ) );
+    SW_REQUIRE_TRUE( scope.registerBorrowed( &store ) );
     const ScopedEditorScope scopedEditor( scope );
 
     const AbsolutePath path = makeLockTarget( "leftover.xml", "kept" );

@@ -58,7 +58,7 @@ namespace
                 return false;
             const bool bCatalogs = _catalog.loadFromDetachedText( kRestaurantGameModeXML, "RestaurantGameModeTest" ) && _recipes.loadFromDetachedText( kRestaurantRecipeXML, "RestaurantGameModeTest" ) &&
                                    _items.loadFromDetachedText( kRestaurantItemXML, "RestaurantGameModeTest" );
-            if ( bCatalogs == false || _scope.bind<ISoundPlayer>( &_soundPlayer ) == false || _scope.bind<const ItemCatalog>( &_items ) == false || _scope.bind<const RestaurantCatalog>( &_catalog ) == false || _scope.bind<const RecipeCatalog>( &_recipes ) == false )
+            if ( bCatalogs == false || _scope.registerBorrowed<ISoundPlayer>( &_soundPlayer ) == false || _scope.registerBorrowed<const ItemCatalog>( &_items ) == false || _scope.registerBorrowed<const RestaurantCatalog>( &_catalog ) == false || _scope.registerBorrowed<const RecipeCatalog>( &_recipes ) == false )
                 return false;
             StringBuilder<constant::buffer::kMax2048> sceneText;
             sceneText.appendFormat( "<RestaurantGameModeComponent _shops=\"%#\" _shop=\"market\" _buyCount=\"5\" _pantrySlotCount=\"20\" _startGold=\"100\" _dailyWage=\"10\" _priceStep=\"4\" "
@@ -111,7 +111,7 @@ SW_TEST_CASE( RestaurantGameModeTest, RestaurantWithoutShopsDoesNotOpen )
     ItemCatalog         items;
     SubsystemCollection scope;
     SW_REQUIRE_TRUE( catalog.loadFromDetachedText( kRestaurantGameModeXML, "RestaurantGameModeTest" ) && recipes.loadFromDetachedText( kRestaurantRecipeXML, "RestaurantGameModeTest" ) );
-    SW_REQUIRE_TRUE( scope.bind<const RestaurantCatalog>( &catalog ) && scope.bind<const RecipeCatalog>( &recipes ) && scope.bind<const ItemCatalog>( &items ) );
+    SW_REQUIRE_TRUE( scope.registerBorrowed<const RestaurantCatalog>( &catalog ) && scope.registerBorrowed<const RecipeCatalog>( &recipes ) && scope.registerBorrowed<const ItemCatalog>( &items ) );
     game::ScopedGameScope        scopedScope( scope );
     GameObjectManager            manager;
     RestaurantGameModeComponent* pGameMode = manager.createGameObject( hashed_string( "Director" ) )->addComponent<RestaurantGameModeComponent>();

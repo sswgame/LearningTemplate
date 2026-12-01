@@ -25,13 +25,13 @@ namespace sw
 
     SceneNetLinkSubsystem::SceneNetLinkSubsystem( GameObjectManager& manager )
         : _value{}
-        , _bindSerial{ 0 }
+        , _worldLinkSerial{ 0 }
         , _bServerWorld{ SW_FALSE }
     {
         (void)manager;
     }
 
-    bool SceneNetLinkSubsystem::bind( const NetLinkValue& value, uint64 sceneID )
+    bool SceneNetLinkSubsystem::link( const NetLinkValue& value, uint64 sceneID )
     {
         if ( value.isComplete() == false )
         {
@@ -46,13 +46,13 @@ namespace sw
             value._pRouter->setLocalScene( *value._pPeers, sceneID );
             markServerWorld();
         }
-        _bindSerial = value._pRouter->getBindSerial();
+        _worldLinkSerial = value._pRouter->getWorldLinkSerial();
         return true;
     }
 
     void SceneNetLinkSubsystem::update( float32 deltaTime )
     {
-        const bool bOwnsClock = isBound() && _value._pRouter->getBindSerial() == _bindSerial; // 나가는 씬과 들어온 씬이 겹치는 동안 두 번 흘리지 않는다
+        const bool bOwnsClock = isBound() && _value._pRouter->getWorldLinkSerial() == _worldLinkSerial; // 나가는 씬과 들어온 씬이 겹치는 동안 두 번 흘리지 않는다
         if ( bOwnsClock )
             _value._pRouter->advanceWorldClock( *_value._pPeers, GameSeconds{ deltaTime } ); // 씬 서비스의 update 는 씬의 게임 시간이다
     }

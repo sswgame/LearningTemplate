@@ -77,8 +77,8 @@ namespace sw
         [[nodiscard]] bool linkEditorAPI( DynamicLibraryView library );
 
         // 렌더 스레드 훅은 이 관리자가 사는 동안만 걸린다(`startHostModule` 이 걸고 소멸자가 `shutdown` 뒤에 뗀다. 떼는 세터가 렌더 스레드를 먼저 비운다).
-        /** @brief 에디터 렌더 훅 셋(준비 · 그리기 · Present 뒤)을 렌더 스레드에 걸거나(@p bBind) 뗍니다. 렌더 스레드가 없는 호스트는 할 일이 없다. */
-        void registerRenderHooks( bool bBind );
+        /** @brief 에디터 렌더 훅 셋(준비 · 그리기 · Present 뒤)을 렌더 스레드에 걸거나(@p bRegister) 뗍니다. 렌더 스레드가 없는 호스트는 할 일이 없다. */
+        void registerRenderHooks( bool bRegister );
         /** @brief 렌더 패스 밖에서 에디터 UI 의 업로드를 합니다(렌더 스레드가 백버퍼 패스를 열기 직전 — `IEditor::prepareRender`). */
         void onPrepareRender( const RHIUploadPhase& phase, const RenderFramePacket& framePacket );
         /** @brief 열린 백버퍼 패스 안에서 에디터 UI 를 그립니다. */

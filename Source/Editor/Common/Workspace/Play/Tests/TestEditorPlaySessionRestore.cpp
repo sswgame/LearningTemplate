@@ -47,7 +47,7 @@ SW_TEST_CASE( EditorPlaySessionRestoreTest, PendingDestroyKeepsTheOriginalID )
 {
     SubsystemCollection scope;
     SceneSubsystem      sceneManager;
-    SW_REQUIRE_TRUE( scope.bind( &sceneManager ) );
+    SW_REQUIRE_TRUE( scope.registerBorrowed( &sceneManager ) );
     const ScopedEditorScope scopedEditor( scope );
     GameObject* const       pCrate = EditorPlaySessionRestoreTestInternal::openEditScene( sceneManager );
     SW_REQUIRE_NOT_NULL( pCrate );
@@ -70,7 +70,7 @@ SW_TEST_CASE( EditorPlaySessionRestoreTest, StopCancelsTravelInFlight )
     const test::ScopedScratchDomain domain;
     SceneSubsystem                  sceneManager;
     SubsystemCollection             scope;
-    SW_REQUIRE_TRUE( scope.bind( &sceneManager ) );
+    SW_REQUIRE_TRUE( scope.registerBorrowed( &sceneManager ) );
     const ScopedEditorScope scopedEditor( scope );
     SW_REQUIRE_NOT_NULL( EditorPlaySessionRestoreTestInternal::openEditScene( sceneManager ) );
     SW_REQUIRE_TRUE( sceneManager.saveActiveSceneCopy( domain.makeDiskPath( "next.scene.xml" ) ) );
@@ -94,7 +94,7 @@ SW_TEST_CASE( EditorPlaySessionRestoreTest, PlayWithoutSceneEndsWithoutScene )
 {
     SubsystemCollection scope;
     SceneSubsystem      sceneManager;
-    SW_REQUIRE_TRUE( scope.bind( &sceneManager ) );
+    SW_REQUIRE_TRUE( scope.registerBorrowed( &sceneManager ) );
     const ScopedEditorScope scopedEditor( scope );
     SW_REQUIRE_TRUE( sceneManager.getActiveScene() == nullptr );
 
@@ -117,7 +117,7 @@ SW_TEST_CASE( EditorPlaySessionRestoreTest, SnapshotSaveFailureRefusesPlay )
 {
     SubsystemCollection scope;
     SceneSubsystem      sceneManager;
-    SW_REQUIRE_TRUE( scope.bind( &sceneManager ) );
+    SW_REQUIRE_TRUE( scope.registerBorrowed( &sceneManager ) );
     const ScopedEditorScope scopedEditor( scope );
     SW_REQUIRE_NOT_NULL( EditorPlaySessionRestoreTestInternal::openEditScene( sceneManager ) );
 
@@ -138,7 +138,7 @@ SW_TEST_CASE( EditorPlaySessionRestoreTest, StopDestroysOnlyObjectsSpawnedDuring
 {
     SubsystemCollection scope;
     SceneSubsystem      sceneManager;
-    SW_REQUIRE_TRUE( scope.bind( &sceneManager ) );
+    SW_REQUIRE_TRUE( scope.registerBorrowed( &sceneManager ) );
     const ScopedEditorScope scopedEditor( scope );
     GameObject* const       pCrate = EditorPlaySessionRestoreTestInternal::openEditScene( sceneManager );
     SW_REQUIRE_NOT_NULL( pCrate );
@@ -165,7 +165,7 @@ SW_TEST_CASE( EditorPlaySessionRestoreTest, SuspendedTravelFinishesAfterReload )
     const test::ScopedScratchDomain domain;
     SceneSubsystem                  sceneManager;
     SubsystemCollection             scope;
-    SW_REQUIRE_TRUE( scope.bind( &sceneManager ) );
+    SW_REQUIRE_TRUE( scope.registerBorrowed( &sceneManager ) );
     const ScopedEditorScope scopedEditor( scope );
     SW_REQUIRE_NOT_NULL( EditorPlaySessionRestoreTestInternal::openEditScene( sceneManager ) );
     SW_REQUIRE_TRUE( sceneManager.saveActiveSceneCopy( domain.makeDiskPath( "next.scene.xml" ) ) );
@@ -226,7 +226,7 @@ SW_TEST_CASE( EditorPlaySessionRestoreTest, MultiSelectionSurvivesRestore )
 {
     SubsystemCollection scope;
     SceneSubsystem      sceneManager;
-    SW_REQUIRE_TRUE( scope.bind( &sceneManager ) );
+    SW_REQUIRE_TRUE( scope.registerBorrowed( &sceneManager ) );
     const ScopedEditorScope scopedEditor( scope );
     GameObject* const       pFirst = EditorPlaySessionRestoreTestInternal::openEditScene( sceneManager );
     SW_REQUIRE_NOT_NULL( pFirst );
