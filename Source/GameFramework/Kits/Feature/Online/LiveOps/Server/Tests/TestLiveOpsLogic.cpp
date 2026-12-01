@@ -157,7 +157,7 @@ SW_TEST_CASE( LiveOpsLogicTest, PutReloadRemove )
 
     rig._service.removeEvent( "none", makeGM(), "m", kStart, 6 );
     rig.poll();
-    SW_EXPECT_TRUE( rig.takeResult() == LiveOpsResult::NotFound );
+    SW_EXPECT_TRUE( rig.takeResult().hasError( OnlineError::kNotFound ) );
     rig._service.removeEvent( "Bad Id", makeGM(), "m", kStart, 6 );
     SW_EXPECT_TRUE( rig.takeResult().hasError( OnlineError::kInvalidRequest ) );
     rig._service.removeEvent( "spring.sale", makeGM(), "m", kStart, 6 );

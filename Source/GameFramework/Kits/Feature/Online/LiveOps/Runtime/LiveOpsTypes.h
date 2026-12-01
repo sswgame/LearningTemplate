@@ -27,11 +27,10 @@ namespace sw
     enum class LiveOpsResult : uint8
     {
         Ok = 0,
-        NotFound, ///< 없는 이벤트 · 기기이다
         Count
     };
 
-    /** @brief 서버 로직의 결과입니다. 업무 결과(`LiveOpsResult`) 또는 공통 범주(`OnlineError` — 범위 밖 요청 · 일시 장애)입니다. */
+    /** @brief 서버 로직의 결과입니다. 업무 결과(`LiveOpsResult`) 또는 공통 범주(`OnlineError` — 없는 이벤트 · 기기는 `kNotFound`, 범위 밖 요청 · 일시 장애)입니다. */
     using LiveOpsServiceResult = OnlineServiceResult<LiveOpsResult>;
 } // namespace sw
 

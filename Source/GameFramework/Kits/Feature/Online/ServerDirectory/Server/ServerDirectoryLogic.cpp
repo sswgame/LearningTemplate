@@ -599,7 +599,7 @@ namespace sw
                 result = ServerDirectoryControlResult::Invalid;
             else if ( completion._result.hasError( OnlineError::kForbidden ) )
                 result = ServerDirectoryControlResult::Forbidden;
-            else if ( completion._result == ServerDirectoryResult::NotFound )
+            else if ( completion._result.hasError( OnlineError::kNotFound ) )
                 result = ServerDirectoryControlResult::NotFound;
             outListCompletion.push_back( ServerDirectoryControlCompletion{ completion._requestTag, result } );
         }
@@ -612,7 +612,7 @@ namespace sw
                        [this, requestTag]( ServiceAuditedWriteResult result )
         {
             const ServerDirectoryServiceResult serviceResult = result == ServiceAuditedWriteResult::Ok        ? ServerDirectoryServiceResult{ ServerDirectoryResult::Ok }
-                                                             : result == ServiceAuditedWriteResult::NotFound  ? ServerDirectoryServiceResult{ ServerDirectoryResult::NotFound }
+                                                             : result == ServiceAuditedWriteResult::NotFound  ? ServerDirectoryServiceResult::fail( OnlineError::kNotFound )
                                                              : result == ServiceAuditedWriteResult::Forbidden ? ServerDirectoryServiceResult::fail( OnlineError::kForbidden )
                                                              : result == ServiceAuditedWriteResult::Busy      ? ServerDirectoryServiceResult::fail( OnlineError::kBusy )
                                                                                                               : ServerDirectoryServiceResult::fail( OnlineError::kUnavailable );

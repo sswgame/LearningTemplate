@@ -318,9 +318,9 @@ SW_TEST_CASE( ServerDirectoryLogicTest, RemoveAndAudit )
 {
     DirectoryServiceFixture rig;
     rig._service.removeAnnouncement( 9, makeGM(), kNow, 1 );
-    SW_EXPECT_TRUE( rig.finishOne() == ServerDirectoryResult::NotFound );
+    SW_EXPECT_TRUE( rig.finishOne().hasError( OnlineError::kNotFound ) );
     rig._service.clearMaintenance( "game", makeGM(), "memo", kNow, 2 );
-    SW_EXPECT_TRUE( rig.finishOne() == ServerDirectoryResult::NotFound );
+    SW_EXPECT_TRUE( rig.finishOne().hasError( OnlineError::kNotFound ) );
 
     SW_REQUIRE_TRUE( rig.postAnnouncement( makeAnnouncement( 9 ) ) == ServerDirectoryResult::Ok );
     rig._service.removeAnnouncement( 9, makeGM(), kNow, 3 );

@@ -739,7 +739,7 @@ SW_TEST_CASE( ChatLogicTest, ReportCapturesContext )
     const ChatMessage before = rig.send( kAlice, "context", kWorld, kNow )._message;
     const ChatMessage target = rig.send( kAlice, "abusive", kWorld, kNow + Duration::fromMilliseconds( 1 ) )._message;
     const ChatMessage mine   = rig.send( kBob, "mine", kWorld, kNow + Duration::fromMilliseconds( 2 ) )._message;
-    SW_EXPECT_TRUE( rig.report( kBob, target ) == ChatResult::NotFound ); // 아직 쓰지 않았다 — 도배 몫을 하나 쓴다
+    SW_EXPECT_TRUE( rig.report( kBob, target ).hasError( OnlineError::kNotFound ) ); // 아직 쓰지 않았다 — 도배 몫을 하나 쓴다
 
     rig.flush();
     SW_EXPECT_TRUE( rig.report( kCarol, target ) == ChatResult::NotMember );

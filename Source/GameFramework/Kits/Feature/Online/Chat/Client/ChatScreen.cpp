@@ -81,6 +81,10 @@ namespace sw
             {
                 return SW_LOCKEYREF( "Chat", "TooFast" );
             }
+            case OnlineError::kNotFound:
+            {
+                return SW_LOCKEYREF( "Chat", "MessageNotFound" ); // 신고한 메시지가 기록에 없다(아직 쓰이지 않았거나 보존 기간이 지났다)
+            }
             default:
             {
                 return SW_LOCKEYREF( "Chat", "Unavailable" );

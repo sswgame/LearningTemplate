@@ -6,7 +6,12 @@
 				<item>Source/GameFramework/Kits/Feature/Online/Chat/Client/ChatScreen.cpp</item>
 			</origins>
 		</entry>
-		<entry key="Chat.SignIn" source="Sign in to chat">
+		<entry key="Chat.MessageNotFound" source="Message not found">
+			<origins>
+				<item>Source/GameFramework/Kits/Feature/Online/Chat/Client/ChatScreen.cpp</item>
+			</origins>
+		</entry>
+		<entry key="Chat.SignIn"source="Sign in to chat">
 			<origins>
 				<item>Source/GameFramework/Kits/Feature/Online/Chat/Client/ChatScreen.cpp</item>
 			</origins>
@@ -27,11 +32,6 @@
 			</origins>
 		</entry>
 		<entry key="Enum.ChatResult.Muted" source="You are muted ({seconds} s left)">
-			<origins>
-				<item>Source/GameFramework/Kits/Feature/Online/Chat/Runtime/ChatTypes.h</item>
-			</origins>
-		</entry>
-		<entry key="Enum.ChatResult.NotFound" source="Message not found">
 			<origins>
 				<item>Source/GameFramework/Kits/Feature/Online/Chat/Runtime/ChatTypes.h</item>
 			</origins>

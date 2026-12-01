@@ -258,7 +258,7 @@ SW_TEST_CASE( PushDispatcherTest, RegistrationCompletions )
 
     rig._dispatcher.unregisterDevice( kAccount, "fake", "none", 5 );
     rig.poll();
-    SW_EXPECT_TRUE( rig.takeCompletion() == LiveOpsResult::NotFound );
+    SW_EXPECT_TRUE( rig.takeCompletion().hasError( OnlineError::kNotFound ) );
     rig._dispatcher.unregisterDevice( kAccount, "fake", "a", 6 );
     rig.poll();
     SW_EXPECT_TRUE( rig.takeCompletion() == LiveOpsResult::Ok );

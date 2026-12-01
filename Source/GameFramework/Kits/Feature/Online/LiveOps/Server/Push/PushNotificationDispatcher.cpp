@@ -135,7 +135,7 @@ namespace sw
                     ServiceRecord            current;
                     const ServiceStoreResult readResult = connection.readRecord( table, key, current );
                     if ( readResult == ServiceStoreResult::NotFound )
-                        return LiveOpsResult::NotFound;
+                        return LiveOpsServiceResult::fail( OnlineError::kNotFound );
                     if ( readResult != ServiceStoreResult::Ok )
                         return LiveOpsServiceResult::fail( OnlineError::kUnavailable );
                     outTransaction.erase( table, key, current._version );

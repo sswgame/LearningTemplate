@@ -366,7 +366,7 @@ namespace sw
                 result = LiveEventControlResult::Invalid;
             else if ( completion._result.hasError( OnlineError::kForbidden ) )
                 result = LiveEventControlResult::Forbidden;
-            else if ( completion._result == LiveOpsResult::NotFound )
+            else if ( completion._result.hasError( OnlineError::kNotFound ) )
                 result = LiveEventControlResult::NotFound;
             outListCompletion.push_back( LiveEventControlCompletion{ completion._requestTag, result } );
         }
@@ -394,7 +394,7 @@ namespace sw
                        [this, requestTag]( ServiceAuditedWriteResult result )
         {
             const LiveOpsServiceResult serviceResult = result == ServiceAuditedWriteResult::Ok        ? LiveOpsServiceResult{ LiveOpsResult::Ok }
-                                                     : result == ServiceAuditedWriteResult::NotFound  ? LiveOpsServiceResult{ LiveOpsResult::NotFound }
+                                                     : result == ServiceAuditedWriteResult::NotFound  ? LiveOpsServiceResult::fail( OnlineError::kNotFound )
                                                      : result == ServiceAuditedWriteResult::Forbidden ? LiveOpsServiceResult::fail( OnlineError::kForbidden )
                                                      : result == ServiceAuditedWriteResult::Busy      ? LiveOpsServiceResult::fail( OnlineError::kBusy )
                                                                                                       : LiveOpsServiceResult::fail( OnlineError::kUnavailable );
