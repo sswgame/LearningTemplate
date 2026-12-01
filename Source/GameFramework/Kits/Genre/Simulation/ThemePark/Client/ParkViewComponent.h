@@ -103,11 +103,11 @@ namespace sw
         AssetRef<PrefabAsset> _pathPrefab;
         PROPERTY( Category = "Prefabs" )
         AssetRef<PrefabAsset> _flatRidePrefab;
-        PROPERTY( Required, Category = "Look", DisplayName = "Happy Guest", Tooltip = "Guest colour at happiness 0.6 and above" )
+        PROPERTY( Required, Category = "Look", DisplayName = "Happy Guest", Tooltip = "Guest colour at happiness 0.6 and above", Meta = "Color" )
         float4 _happyColor;
-        PROPERTY( Required, Category = "Look", DisplayName = "Content Guest", Tooltip = "Guest colour at happiness 0.35 to 0.6" )
+        PROPERTY( Required, Category = "Look", DisplayName = "Content Guest", Tooltip = "Guest colour at happiness 0.35 to 0.6", Meta = "Color" )
         float4 _contentColor;
-        PROPERTY( Required, Category = "Look", DisplayName = "Unhappy Guest", Tooltip = "Guest colour below happiness 0.35" )
+        PROPERTY( Required, Category = "Look", DisplayName = "Unhappy Guest", Tooltip = "Guest colour below happiness 0.35", Meta = "Color" )
         float4 _unhappyColor;
         PROPERTY( Category = "Scene", DisplayName = "Camera Rig", Tooltip = "Object with the CameraDirectorComponent the coaster ride view overrides" )
         GameObjectHandle _cameraRig;

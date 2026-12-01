@@ -60,7 +60,7 @@ namespace sw
         hashed_string _id{};
         PROPERTY( Required )
         string _name{};
-        PROPERTY( Required )
+        PROPERTY( Required, Meta = "Color" )
         float4 _color{}; ///< 땅 상자의 색
         PROPERTY( Units = m )
         float32 _surfaceHeight{ 0.0f }; ///< 땅 상자 윗면의 높이(물은 둘레보다 낮다)
@@ -82,7 +82,7 @@ namespace sw
         hashed_string _id{};
         PROPERTY( Required )
         string _name{};
-        PROPERTY( Required )
+        PROPERTY( Required, Meta = "Color" )
         float4 _color{}; ///< 순회 일꾼의 색
         PROPERTY()
         bool _bLaborFirst{ false }; ///< 이 서비스의 건물이 일꾼을 가장 먼저 받는다(물)
@@ -119,9 +119,9 @@ namespace sw
         hashed_string _id{};
         PROPERTY( Required )
         string _name{};
-        PROPERTY( Required )
+        PROPERTY( Required, Meta = "Color" )
         float4 _modelTint{}; ///< 모델에 곱하는 색(흰색이면 팔레트 그대로)
-        PROPERTY( Required )
+        PROPERTY( Required, Meta = "Color" )
         float4 _blockColor{}; ///< 모델이 없는 건물을 그리는 색 상자의 색
         PROPERTY( Name = "goods" )
         vector<hashed_string> _listGood{}; ///< 생산자는 만드는 물자(첫 항목), 창고는 받는 물자, 시장은 파는 물자

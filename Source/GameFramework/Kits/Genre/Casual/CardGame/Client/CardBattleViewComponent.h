@@ -67,15 +67,15 @@ namespace sw
         AssetRef<PrefabAsset> _cardPrefab;
         PROPERTY( Category = "View", DisplayName = "Enemy Prefab", Required )
         AssetRef<PrefabAsset> _enemyPrefab;
-        PROPERTY( Required, Category = "View", DisplayName = "Playable Color" )
+        PROPERTY( Required, Category = "View", DisplayName = "Playable Color", Meta = "Color" )
         float4 _playableColor;
-        PROPERTY( Required, Category = "View", DisplayName = "Disabled Color" )
+        PROPERTY( Required, Category = "View", DisplayName = "Disabled Color", Meta = "Color" )
         float4 _disabledColor;
-        PROPERTY( Required, Category = "View", DisplayName = "Picked Color" )
+        PROPERTY( Required, Category = "View", DisplayName = "Picked Color", Meta = "Color" )
         float4 _pickedColor;
-        PROPERTY( Required, Category = "View", DisplayName = "Pile Color" )
+        PROPERTY( Required, Category = "View", DisplayName = "Pile Color", Meta = "Color" )
         float4 _pileColor;
-        PROPERTY( Required, Category = "View", DisplayName = "Enemy Color" )
+        PROPERTY( Required, Category = "View", DisplayName = "Enemy Color", Meta = "Color" )
         float4 _enemyColor;
 
         SW_TRANSIENT PrefabViewBatch _cardViews;
