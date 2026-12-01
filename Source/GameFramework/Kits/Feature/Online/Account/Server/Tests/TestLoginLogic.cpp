@@ -21,8 +21,8 @@ using namespace sw;
 
 namespace
 {
-    constexpr int64  kNowMs     = 1700000000000ll;
-    constexpr uint64 kClientKey = 77;
+    constexpr UnixMilliseconds kNow{ 1700000000000ll };
+    constexpr uint64           kClientKey = 77;
 
     /** @brief 결정적인 가짜 암호입니다. 규칙만 봅니다. */
     class FakeServiceCrypto final : public ILoginCrypto
@@ -168,7 +168,7 @@ namespace
             {
                 (void)_router.poll();                                // 시도 창 답이 해시 줄에 맡긴다
                 (void)_service.waitForPasswordHashes( kHashWaitMs ); // 해시는 작업 풀에서 돈다 — 끝난 것을 다음 update 가 잇는다
-                _service.update( UnixMilliseconds{ kNowMs } );
+                _service.update( kNow );
                 while ( _store.pollCompletions() > 0 )
                 {
                 }
@@ -190,21 +190,21 @@ namespace
         LoginServiceResult registerAccount( string_view name, uint64 clientKey = kClientKey )
         {
             const uint64 tag = _nextTag++;
-            _service.registerAccount( LoginCredential{ string( name ), "password123" }, clientKey, UnixMilliseconds{ kNowMs }, tag );
+            _service.registerAccount( LoginCredential{ string( name ), "password123" }, clientKey, kNow, tag );
             return take( tag )._result;
         }
 
         LoginCompletion login( string_view name, const AccountClientInfo& clientInfo = AccountClientInfo{}, uint64 clientKey = kClientKey, string_view password = "password123" )
         {
             const uint64 tag = _nextTag++;
-            _service.login( LoginCredential{ string( name ), string( password ) }, clientInfo, clientKey, UnixMilliseconds{ kNowMs }, tag );
+            _service.login( LoginCredential{ string( name ), string( password ) }, clientInfo, clientKey, kNow, tag );
             return take( tag );
         }
 
         LoginCompletion platformLogin( string_view ticket )
         {
             const uint64 tag = _nextTag++;
-            _service.platformLogin( "fake", SecretBytes( ticket.data(), ticket.size() ), AccountClientInfo{}, kClientKey, UnixMilliseconds{ kNowMs }, tag );
+            _service.platformLogin( "fake", SecretBytes( ticket.data(), ticket.size() ), AccountClientInfo{}, kClientKey, kNow, tag );
             return take( tag );
         }
 
@@ -241,7 +241,7 @@ SW_TEST_CASE( LoginLogicTest, AttemptsAreLimitedPerClientIncludingRegister )
     const uint64 commitsBefore = database.getCommitCount();
 
     const uint64 tag = 90;
-    rig._service.registerAccount( LoginCredential{ "bob", "password123" }, kClientKey, UnixMilliseconds{ kNowMs }, tag );
+    rig._service.registerAccount( LoginCredential{ "bob", "password123" }, kClientKey, kNow, tag );
     const LoginCompletion limited = rig.take( tag );
     SW_EXPECT_TRUE( limited._result.hasError( OnlineError::kRateLimited ) );
     SW_EXPECT_TRUE( limited._grant._retryAfterMs > 0 );
@@ -263,7 +263,7 @@ SW_TEST_CASE( LoginLogicTest, SeedAccountsAreNotLimited )
         const uint64                            tag = static_cast<uint64>( index ) + 1;
         StringBuilder<constant::buffer::kMax32> loginName;
         loginName.appendFormat( "seed%#", index );
-        rig._service.seedAccount( LoginCredential{ string( loginName.view() ), "password123" }, UnixMilliseconds{ kNowMs }, tag );
+        rig._service.seedAccount( LoginCredential{ string( loginName.view() ), "password123" }, kNow, tag );
         SW_EXPECT_TRUE( rig.take( tag )._result == LoginResult::Ok );
     }
 }
@@ -336,7 +336,7 @@ SW_TEST_CASE( LoginLogicTest, DirectoryKnowsOnlineAccountsOnly )
     SW_EXPECT_EQUAL( accountID, identity._accountID );
     SW_REQUIRE_TRUE( rig._service.findIdentity( accountID, identity ) );
 
-    rig._service.logout( grant._token, UnixMilliseconds{ kNowMs }, 50 );
+    rig._service.logout( grant._token, kNow, 50 );
     SW_EXPECT_TRUE( rig.take( 50 )._result == LoginResult::Ok );
     SW_EXPECT_FALSE( rig._service.isAccountOnline( accountID ) );
     SW_EXPECT_FALSE( rig._service.findIdentity( accountID, identity ) );
@@ -367,9 +367,9 @@ SW_TEST_CASE( LoginLogicTest, SecondLoginRevokesFirst )
     SW_EXPECT_TRUE( rig._service.findOnlineSessionID( first._identity._accountID ) != firstSession );
     SW_EXPECT_EQUAL( 1, rig._service.getOnlineCount() );
 
-    rig._service.validateSession( first._token, UnixMilliseconds{ kNowMs }, 50 );
+    rig._service.validateSession( first._token, kNow, 50 );
     SW_EXPECT_TRUE( rig.take( 50 )._result != LoginResult::Ok );
-    rig._service.validateSession( second._token, UnixMilliseconds{ kNowMs }, 51 );
+    rig._service.validateSession( second._token, kNow, 51 );
     SW_EXPECT_TRUE( rig.take( 51 )._result == LoginResult::Ok );
 }
 
@@ -382,13 +382,13 @@ SW_TEST_CASE( LoginLogicTest, DisconnectThenResume )
     const AccountID       accountID = grant._identity._accountID;
     const uint64          sessionID = rig._service.findOnlineSessionID( accountID );
 
-    rig._service.markDisconnected( sessionID, UnixMilliseconds{ kNowMs } );
+    rig._service.markDisconnected( sessionID, kNow );
     vector<LoginEvent> listEvent = rig.takeEvents();
     SW_REQUIRE_EQUAL( size_t( 1 ), listEvent.size() );
     SW_EXPECT_TRUE( listEvent[0]._kind == LoginEvent::Kind::Disconnected );
     SW_EXPECT_FALSE( rig._service.isAccountOnline( accountID ) );
 
-    rig._service.resumeSession( grant._token, AccountClientInfo{}, kClientKey, UnixMilliseconds{ kNowMs + 1 }, 50 );
+    rig._service.resumeSession( grant._token, AccountClientInfo{}, kClientKey, kNow + 1, 50 );
     const LoginCompletion resumed = rig.take( 50 );
     SW_EXPECT_TRUE( resumed._result == LoginResult::Ok );
     SW_EXPECT_EQUAL( sessionID, rig._service.findOnlineSessionID( accountID ) );
@@ -396,7 +396,7 @@ SW_TEST_CASE( LoginLogicTest, DisconnectThenResume )
     SW_REQUIRE_EQUAL( size_t( 1 ), listEvent.size() );
     SW_EXPECT_TRUE( listEvent[0]._kind == LoginEvent::Kind::Resumed );
 
-    rig._service.resumeSession( grant._token, AccountClientInfo{}, kClientKey, UnixMilliseconds{ kNowMs + 2 }, 51 );
+    rig._service.resumeSession( grant._token, AccountClientInfo{}, kClientKey, kNow + 2, 51 );
     SW_EXPECT_TRUE( rig.take( 51 )._result != LoginResult::Ok );
 }
 
@@ -437,7 +437,7 @@ SW_TEST_CASE( LoginLogicTest, RefreshFindsMissedRevocation )
     SW_EXPECT_TRUE( rigB.login( "alice" )._result == LoginResult::Ok );
     SW_EXPECT_TRUE( rigA._service.isAccountOnline( accountID ) );
 
-    rigA._service.refreshOnlineSessions( UnixMilliseconds{ kNowMs }, 10 );
+    rigA._service.refreshOnlineSessions( kNow, 10 );
     rigA.poll();
     SW_EXPECT_FALSE( rigA._service.isAccountOnline( accountID ) );
     SW_EXPECT_TRUE( rigB._service.isAccountOnline( accountID ) );
@@ -450,13 +450,13 @@ SW_TEST_CASE( LoginLogicTest, RevokeByOperator )
     LoginFixture          rig( database );
     const LoginGrant      grant     = rig.signIn( "alice" );
     const AccountID       accountID = grant._identity._accountID;
-    rig._service.revokeAccountSessions( accountID, LoginRevokeReason::Administrative, UnixMilliseconds{ kNowMs }, 50 );
+    rig._service.revokeAccountSessions( accountID, LoginRevokeReason::Administrative, kNow, 50 );
     SW_EXPECT_TRUE( rig.take( 50 )._result == LoginResult::Ok );
     const vector<LoginEvent> listEvent = rig.takeEvents();
     SW_REQUIRE_EQUAL( size_t( 1 ), listEvent.size() );
     SW_EXPECT_TRUE( listEvent[0]._reason == LoginRevokeReason::Administrative );
     SW_EXPECT_FALSE( rig._service.isAccountOnline( accountID ) );
-    rig._service.validateSession( grant._token, UnixMilliseconds{ kNowMs }, 51 );
+    rig._service.validateSession( grant._token, kNow, 51 );
     SW_EXPECT_TRUE( rig.take( 51 )._result != LoginResult::Ok );
 }
 
@@ -476,7 +476,7 @@ SW_TEST_CASE( LoginLogicTest, PlatformLoginGoesThroughProvider )
     SW_EXPECT_TRUE( rig.platformLogin( "down" )._result == LoginResult::ProviderUnavailable );
     SW_EXPECT_TRUE( rig.platformLogin( "" )._result == LoginResult::ProviderRejected );
     const uint8 arrTicket[1] = { 1 };
-    rig._service.platformLogin( "nope", SecretBytes( arrTicket, sizeof( arrTicket ) ), AccountClientInfo{}, kClientKey, UnixMilliseconds{ kNowMs }, 90 );
+    rig._service.platformLogin( "nope", SecretBytes( arrTicket, sizeof( arrTicket ) ), AccountClientInfo{}, kClientKey, kNow, 90 );
     SW_EXPECT_TRUE( rig.take( 90 )._result == LoginResult::ProviderUnavailable );
 }
 
@@ -486,13 +486,13 @@ SW_TEST_CASE( LoginLogicTest, LinkingUpdatesTheDirectory )
     MemoryServiceDatabase database;
     LoginFixture          rig( database );
     const uint8           arrDeviceSecret[LoginConstant::kDeviceSecretSize]{ 9, 8, 7 };
-    rig._service.guestLogin( arrDeviceSecret, AccountClientInfo{}, kClientKey, UnixMilliseconds{ kNowMs }, 50 );
+    rig._service.guestLogin( arrDeviceSecret, AccountClientInfo{}, kClientKey, kNow, 50 );
     const LoginCompletion guest = rig.take( 50 );
     SW_REQUIRE_TRUE( guest._result == LoginResult::Ok );
     const string guestName = guest._grant._identity._displayName;
     SW_EXPECT_TRUE( guest._grant._identity._bGuest == SW_TRUE );
 
-    rig._service.linkCredential( guest._grant._token, LoginCredential{ "newname", "password123" }, kClientKey, UnixMilliseconds{ kNowMs }, 51 );
+    rig._service.linkCredential( guest._grant._token, LoginCredential{ "newname", "password123" }, kClientKey, kNow, 51 );
     const LoginCompletion linked = rig.take( 51 );
     SW_EXPECT_TRUE( linked._result == LoginResult::Ok );
     AccountIdentity identity;
@@ -507,11 +507,11 @@ SW_TEST_CASE( LoginLogicTest, GameTicketNeedsLiveSession )
     MemoryServiceDatabase database;
     LoginFixture          rig( database );
     const LoginGrant      grant = rig.signIn( "alice" );
-    rig._service.issueGameTicket( grant._token, hashed_string( "game1" ), UnixMilliseconds{ kNowMs }, 50 );
+    rig._service.issueGameTicket( grant._token, hashed_string( "game1" ), kNow, 50 );
     SW_EXPECT_TRUE( rig.take( 50 )._result == LoginResult::Ok );
-    rig._service.logout( grant._token, UnixMilliseconds{ kNowMs }, 51 );
+    rig._service.logout( grant._token, kNow, 51 );
     (void)rig.take( 51 );
-    rig._service.issueGameTicket( grant._token, hashed_string( "game1" ), UnixMilliseconds{ kNowMs }, 52 );
+    rig._service.issueGameTicket( grant._token, hashed_string( "game1" ), kNow, 52 );
     SW_EXPECT_TRUE( rig.take( 52 )._result != LoginResult::Ok );
 }
 
@@ -560,7 +560,7 @@ SW_TEST_CASE( LoginLogicTest, LoginIsBusyWhenTheHashQueueIsFull )
     // 셋을 한꺼번에 — 앞 둘이 자리를 잡고, 셋째는 바로 kBusy 다(거두기 전).
     for ( uint64 tag = 101; tag <= 103; ++tag )
     {
-        rig._service.login( LoginCredential{ "alice", "password123" }, AccountClientInfo{}, kClientKey + tag, UnixMilliseconds{ kNowMs }, tag );
+        rig._service.login( LoginCredential{ "alice", "password123" }, AccountClientInfo{}, kClientKey + tag, kNow, tag );
     }
     vector<LoginCompletion> listImmediate;
     rig._service.takeCompletions( listImmediate );
@@ -598,7 +598,7 @@ SW_TEST_CASE( LoginLogicTest, GuestLinksCannotFillTheHashQueueForOthers )
     {
         const uint8  arrDeviceSecret[LoginConstant::kDeviceSecretSize]{ 40, static_cast<uint8>( index + 1 ) };
         const uint64 tag = 200 + static_cast<uint64>( index );
-        rig._service.guestLogin( arrDeviceSecret, AccountClientInfo{}, kClientKey + 10 + static_cast<uint64>( index ), UnixMilliseconds{ kNowMs }, tag );
+        rig._service.guestLogin( arrDeviceSecret, AccountClientInfo{}, kClientKey + 10 + static_cast<uint64>( index ), kNow, tag );
         const LoginCompletion guest = rig.take( tag );
         SW_REQUIRE_TRUE( guest._result == LoginResult::Ok );
         listGuestToken.push_back( guest._grant._token );
@@ -610,10 +610,10 @@ SW_TEST_CASE( LoginLogicTest, GuestLinksCannotFillTheHashQueueForOthers )
         StringBuilder<constant::buffer::kMax32> loginName;
         loginName.appendFormat( "linkname%#", index );
         rig._service.linkCredential( listGuestToken[static_cast<size_t>( index )], LoginCredential{ string( loginName.view() ), "password123" }, kAttackerKey,
-                                     UnixMilliseconds{ kNowMs }, 300 + static_cast<uint64>( index ) );
+                                     kNow, 300 + static_cast<uint64>( index ) );
     }
     constexpr uint64 kVictimTag = 400;
-    rig._service.login( LoginCredential{ "alice", "password123" }, AccountClientInfo{}, kVictimKey, UnixMilliseconds{ kNowMs }, kVictimTag );
+    rig._service.login( LoginCredential{ "alice", "password123" }, AccountClientInfo{}, kVictimKey, kNow, kVictimTag );
     rig.poll();
     vector<LoginCompletion> listDone;
     rig._service.takeCompletions( listDone );
@@ -655,7 +655,7 @@ SW_TEST_CASE( LoginLogicTest, PlatformNonceIsServerIssuedAndUsedOnce )
     MemoryServiceDatabase database;
     LoginFixture          rig( database );
     rig._provider.requireServerNonce();
-    rig._service.issueLoginNonce( kClientKey, UnixMilliseconds{ kNowMs }, 50 );
+    rig._service.issueLoginNonce( kClientKey, kNow, 50 );
     const LoginCompletion issued = rig.take( 50 );
     SW_REQUIRE_TRUE( issued._result == LoginResult::Ok );
     SW_EXPECT_EQUAL( size_t( LoginConstant::kLoginNonceTextSize ), issued._loginNonce.size() );

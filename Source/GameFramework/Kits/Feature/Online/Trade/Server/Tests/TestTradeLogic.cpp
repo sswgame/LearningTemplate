@@ -17,11 +17,11 @@ using namespace sw;
 
 namespace
 {
-    constexpr AccountID kAlice  = 11;
-    constexpr AccountID kBob    = 12;
-    constexpr AccountID kCarol  = 13;
-    constexpr uint64    kServer = 1;
-    constexpr int64     kNowMs  = 1700000000000ll;
+    constexpr AccountID        kAlice  = 11;
+    constexpr AccountID        kBob    = 12;
+    constexpr AccountID        kCarol  = 13;
+    constexpr uint64           kServer = 1;
+    constexpr UnixMilliseconds kNow{ 1700000000000ll };
 
     /** @brief 서버 하나입니다. 영속 데이터는 빌립니다 — 같은 데이터로 둘째를 만들면 "다시 뜬 서버" 입니다. */
     struct TradeFixture
@@ -30,7 +30,7 @@ namespace
         DefaultTradePolicy _policy;
         TradeLogic         _service;
         TradeLogicConfig   _settings;
-        int64              _nowMs{ kNowMs };
+        UnixMilliseconds   _nowMs{ kNow };
         uint64             _nextTag{ 1 };
 
         explicit TradeFixture( MemoryServiceDatabase& database )
@@ -66,14 +66,14 @@ namespace
         TradeCompletion invite( AccountID fromID, AccountID toID )
         {
             const uint64 tag = _nextTag++;
-            _service.invite( fromID, toID, UnixMilliseconds{ _nowMs }, tag );
+            _service.invite( fromID, toID, _nowMs, tag );
             return take( tag );
         }
 
         TradeCompletion respond( AccountID accountID, uint64 tradeID, bool bAccept = true )
         {
             const uint64 tag = _nextTag++;
-            _service.respondInvite( accountID, tradeID, bAccept, UnixMilliseconds{ _nowMs }, tag );
+            _service.respondInvite( accountID, tradeID, bAccept, _nowMs, tag );
             return take( tag );
         }
 
@@ -83,14 +83,14 @@ namespace
             leg._assetID     = sw::LedgerAssetID::parseOrEmpty( string( assetID ) );
             leg._amount      = amount;
             const uint64 tag = _nextTag++;
-            _service.setOffer( accountID, tradeID, vector<TradeLeg>{ leg }, UnixMilliseconds{ _nowMs }, tag );
+            _service.setOffer( accountID, tradeID, vector<TradeLeg>{ leg }, _nowMs, tag );
             return take( tag );
         }
 
         TradeCompletion lock( AccountID accountID, uint64 tradeID )
         {
             const uint64 tag = _nextTag++;
-            _service.lock( accountID, tradeID, UnixMilliseconds{ _nowMs }, tag );
+            _service.lock( accountID, tradeID, _nowMs, tag );
             return take( tag );
         }
 
@@ -98,7 +98,7 @@ namespace
         {
             const int32  sideIndex = trade.findSideIndex( accountID ).value();
             const uint64 tag       = _nextTag++;
-            _service.confirm( accountID, trade._tradeID, trade._arrSide[sideIndex]._offerRevision, trade._arrSide[1 - sideIndex]._offerRevision, UnixMilliseconds{ _nowMs }, tag );
+            _service.confirm( accountID, trade._tradeID, trade._arrSide[sideIndex]._offerRevision, trade._arrSide[1 - sideIndex]._offerRevision, _nowMs, tag );
             return take( tag );
         }
 
@@ -246,7 +246,7 @@ SW_TEST_CASE( TradeLogicTest, FundsAreCheckedAtLockAndSettlement )
     SW_EXPECT_TRUE( rig.respond( kBob, tradeID )._result == TradeResult::Ok );
     SW_EXPECT_TRUE( rig.offer( kAlice, tradeID, "cur.gold", 101 )._result == TradeResult::Ok ); // 제시는 잔액을 보지 않는다
     SW_EXPECT_TRUE( rig.lock( kAlice, tradeID )._result == TradeResult::InsufficientFunds );
-    rig._service.cancel( kAlice, tradeID, UnixMilliseconds{ rig._nowMs }, 90 );
+    rig._service.cancel( kAlice, tradeID, rig._nowMs, 90 );
     SW_EXPECT_TRUE( rig.take( 90 )._result == TradeResult::Ok );
 
     const TradeSnapshot locked = rig.makeLockedTrade( 40, 20 );
@@ -307,16 +307,16 @@ SW_TEST_CASE( TradeLogicTest, UpdateExpiresIdleTrades )
     const uint64  tradeID = rig.invite( kAlice, kBob )._snapshot._tradeID;
     (void)rig.takeUpdates();
 
-    rig._service.update( UnixMilliseconds{ kNowMs + rig._settings._inviteTimeoutMs - 1 } );
+    rig._service.update( kNow + rig._settings._inviteTimeoutMs - 1 );
     SW_EXPECT_TRUE( rig.takeUpdates().empty() );
 
     rig._nowMs += rig._settings._inviteTimeoutMs - 1;
     SW_EXPECT_TRUE( rig.respond( kBob, tradeID )._result == TradeResult::Ok );
     (void)rig.takeUpdates();
-    rig._service.update( UnixMilliseconds{ kNowMs + rig._settings._inviteTimeoutMs } ); // 수락으로 밀렸다
+    rig._service.update( kNow + rig._settings._inviteTimeoutMs ); // 수락으로 밀렸다
     SW_EXPECT_TRUE( rig.takeUpdates().empty() );
 
-    rig._service.update( UnixMilliseconds{ rig._nowMs + rig._settings._idleTimeoutMs } );
+    rig._service.update( rig._nowMs + rig._settings._idleTimeoutMs );
     const vector<TradeSnapshot> listClosed = rig.takeUpdates();
     SW_REQUIRE_EQUAL( size_t( 1 ), listClosed.size() );
     SW_EXPECT_TRUE( listClosed[0]._closeReason == TradeCloseReason::Timeout );
@@ -330,7 +330,7 @@ SW_TEST_CASE( TradeLogicTest, ExpiryRetriesAfterStoreFailure )
     TradeFixture& rig = world._rig;
     (void)rig.invite( kAlice, kBob );
     (void)rig.takeUpdates();
-    const int64 deadlineMs = kNowMs + rig._settings._inviteTimeoutMs;
+    const int64 deadlineMs = ( kNow + rig._settings._inviteTimeoutMs ).count();
 
     world._database.armFault( ServiceStoreFault::RejectRead );
     rig._service.update( UnixMilliseconds{ deadlineMs } );
@@ -350,10 +350,10 @@ SW_TEST_CASE( TradeLogicTest, CloseForAccountWhenLeaving )
     (void)rig.invite( kAlice, kBob );
     (void)rig.takeUpdates();
 
-    rig._service.closeForAccount( kCarol, TradeCloseReason::PartyLeft, UnixMilliseconds{ kNowMs } );
+    rig._service.closeForAccount( kCarol, TradeCloseReason::PartyLeft, kNow );
     SW_EXPECT_TRUE( rig.takeUpdates().empty() );
 
-    rig._service.closeForAccount( kBob, TradeCloseReason::PartyLeft, UnixMilliseconds{ kNowMs } );
+    rig._service.closeForAccount( kBob, TradeCloseReason::PartyLeft, kNow );
     const vector<TradeSnapshot> listClosed = rig.takeUpdates();
     SW_REQUIRE_EQUAL( size_t( 1 ), listClosed.size() );
     SW_EXPECT_TRUE( listClosed[0]._closeReason == TradeCloseReason::PartyLeft );
@@ -376,9 +376,9 @@ SW_TEST_CASE( TradeLogicTest, ClosedTradesExpireByRetention )
 
     ServiceTTLRule        rule = TradeStoreLogic::makeTTLRule( sw::Duration::fromSeconds( 1 ) );
     ServiceTTLSweepReport report;
-    SW_REQUIRE_TRUE( ServiceTTLRule::sweep( world._database, rule, UnixMilliseconds{ kNowMs + 500 }, 100, 100, report ) == ServiceStoreResult::Ok );
+    SW_REQUIRE_TRUE( ServiceTTLRule::sweep( world._database, rule, kNow + 500, 100, 100, report ) == ServiceStoreResult::Ok );
     SW_EXPECT_EQUAL( 4, world._database.countRecords( TradeStoreLogic::getSessionTable() ) ); // 아직 기간 안이다
-    SW_REQUIRE_TRUE( ServiceTTLRule::sweep( world._database, rule, UnixMilliseconds{ kNowMs + 2000 }, 100, 100, report ) == ServiceStoreResult::Ok );
+    SW_REQUIRE_TRUE( ServiceTTLRule::sweep( world._database, rule, kNow + 2000, 100, 100, report ) == ServiceStoreResult::Ok );
     SW_EXPECT_EQUAL( 3, report._deletedCount );
     SW_EXPECT_EQUAL( 1, world._database.countRecords( TradeStoreLogic::getSessionTable() ) );
     SW_EXPECT_EQUAL( 0, world._database.countRecords( TradeStoreLogic::getSessionExpiryTable() ) );
@@ -391,7 +391,7 @@ SW_TEST_CASE( TradeLogicTest, RestartRecoversOwnedTrades )
     const TradeSnapshot locked = world._rig.makeLockedTrade( 40, 20 );
 
     TradeFixture restarted( world._database );
-    restarted._service.recoverOwnedTrades( UnixMilliseconds{ kNowMs } );
+    restarted._service.recoverOwnedTrades( kNow );
     const vector<TradeSnapshot> listClosed = restarted.takeUpdates();
     SW_REQUIRE_EQUAL( size_t( 1 ), listClosed.size() );
     SW_EXPECT_EQUAL( locked._tradeID, listClosed[0]._tradeID );
@@ -400,9 +400,9 @@ SW_TEST_CASE( TradeLogicTest, RestartRecoversOwnedTrades )
     SW_EXPECT_TRUE( restarted.invite( kAlice, kBob )._result == TradeResult::Ok );
     (void)restarted.takeUpdates();
 
-    restarted._service.recoverOwnedTrades( UnixMilliseconds{ kNowMs } ); // 다시 돌아도 닫힌 것은 그대로다 — 방금 연 거래만 닫는다
+    restarted._service.recoverOwnedTrades( kNow ); // 다시 돌아도 닫힌 것은 그대로다 — 방금 연 거래만 닫는다
     SW_EXPECT_EQUAL( size_t( 1 ), restarted.takeUpdates().size() );
-    restarted._service.recoverOwnedTrades( UnixMilliseconds{ kNowMs } );
+    restarted._service.recoverOwnedTrades( kNow );
     SW_EXPECT_TRUE( restarted.takeUpdates().empty() );
 }
 
@@ -432,9 +432,9 @@ SW_TEST_CASE( TradeLogicTest, RestartRecoversEveryOwnedTradePastOnePage )
     (void)world._rig.takeUpdates();
 
     TradeFixture restarted( world._database );
-    restarted._service.recoverOwnedTrades( UnixMilliseconds{ kNowMs } );
+    restarted._service.recoverOwnedTrades( kNow );
     SW_EXPECT_EQUAL( size_t( kTradeCount ), restarted.takeUpdates().size() );
-    restarted._service.recoverOwnedTrades( UnixMilliseconds{ kNowMs } );
+    restarted._service.recoverOwnedTrades( kNow );
     SW_EXPECT_TRUE( restarted.takeUpdates().empty() ); // 남은 열린 거래가 없다
 }
 
@@ -451,10 +451,10 @@ SW_TEST_CASE( TradeLogicTest, RecoveryUnderConflictsIsBusyNotDone )
     TradeStoreLogic           logic( unreliable, fixture._policy, nullptr, kServer, fixture._settings );
     unreliable._conflictCount = 1000;
     vector<TradeSnapshot> listClosed;
-    SW_EXPECT_TRUE( logic.recoverOwned( UnixMilliseconds{ kNowMs }, listClosed ).hasError( OnlineError::kBusy ) );
+    SW_EXPECT_TRUE( logic.recoverOwned( kNow, listClosed ).hasError( OnlineError::kBusy ) );
     SW_EXPECT_TRUE( listClosed.empty() );
     unreliable._conflictCount = 1;
-    SW_EXPECT_TRUE( logic.recoverOwned( UnixMilliseconds{ kNowMs }, listClosed ) == TradeResult::Ok );
+    SW_EXPECT_TRUE( logic.recoverOwned( kNow, listClosed ) == TradeResult::Ok );
     SW_REQUIRE_EQUAL( size_t{ 1 }, listClosed.size() );
     SW_EXPECT_TRUE( listClosed[0].isClosed() );
 }
@@ -469,9 +469,9 @@ SW_TEST_CASE( TradeLogicTest, InviteUnderConflictsIsBusy )
     unreliable._conflictCount = 1000;
     TradeStoreLogic logic( unreliable, fixture._policy, nullptr, kServer, fixture._settings );
     TradeSnapshot   snapshot;
-    SW_EXPECT_TRUE( logic.invite( kAlice, kBob, 1, UnixMilliseconds{ kNowMs }, snapshot ).hasError( OnlineError::kBusy ) );
+    SW_EXPECT_TRUE( logic.invite( kAlice, kBob, 1, kNow, snapshot ).hasError( OnlineError::kBusy ) );
     unreliable._conflictCount = 0;
-    SW_EXPECT_TRUE( logic.invite( kAlice, kBob, 1, UnixMilliseconds{ kNowMs }, snapshot ) == TradeResult::Ok );
+    SW_EXPECT_TRUE( logic.invite( kAlice, kBob, 1, kNow, snapshot ) == TradeResult::Ok );
 }
 
 /** @brief [TradeLogicTest] 기동 복구가 저장소 실패로 지면 재시도 간격 뒤의 update 가 다시 해 거래를 닫는다 */
@@ -481,10 +481,10 @@ SW_TEST_CASE( TradeLogicTest, FailedRecoveryRunsAgainFromUpdate )
     SW_REQUIRE_TRUE( world._rig.invite( kAlice, kBob )._result == TradeResult::Ok );
     TradeFixture restarted( world._database );
     world._database.armFault( ServiceStoreFault::RejectCommit );
-    restarted._service.recoverOwnedTrades( UnixMilliseconds{ kNowMs } );
+    restarted._service.recoverOwnedTrades( kNow );
     SW_EXPECT_TRUE( restarted.takeUpdates().empty() );
-    restarted._service.update( UnixMilliseconds{ kNowMs + TradeConstant::kExpiryRetryMs - 1 } );
+    restarted._service.update( kNow + TradeConstant::kExpiryRetryMs - 1 );
     SW_EXPECT_TRUE( restarted.takeUpdates().empty() ); // 아직 간격 전이다
-    restarted._service.update( UnixMilliseconds{ kNowMs + TradeConstant::kExpiryRetryMs } );
+    restarted._service.update( kNow + TradeConstant::kExpiryRetryMs );
     SW_EXPECT_EQUAL( size_t( 1 ), restarted.takeUpdates().size() );
 }

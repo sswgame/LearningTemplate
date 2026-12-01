@@ -365,12 +365,12 @@ namespace sw
                 return identity;
             }
 
-            static void fillGrantIdentity( uint64 accountID, const ProfileRecord& profile, const LoginSessionToken& token, int64 expiresAtMs, uint64 replacedSessionID,
+            static void fillGrantIdentity( uint64 accountID, const ProfileRecord& profile, const LoginSessionToken& token, UnixMilliseconds expiresAt, uint64 replacedSessionID,
                                            LoginGrant& outGrant )
             {
                 outGrant._identity          = makeIdentity( accountID, profile );
                 outGrant._token             = token;
-                outGrant._expiresAt         = UnixMilliseconds{ expiresAtMs };
+                outGrant._expiresAt         = expiresAt;
                 outGrant._replacedSessionID = replacedSessionID;
                 outGrant._deletionDue       = profile._deletionDue;
             }
@@ -540,9 +540,9 @@ namespace sw
             }
 
             LoginSessionToken        token;
-            int64                    expiresAtMs       = 0;
+            UnixMilliseconds         expiresAt{};
             uint64                   replacedSessionID = 0;
-            const LoginServiceResult staged            = stageSessionOpen( account._accountID, nowMs, transaction, token, expiresAtMs, replacedSessionID );
+            const LoginServiceResult staged            = stageSessionOpen( account._accountID, nowMs, transaction, token, expiresAt, replacedSessionID );
             if ( staged != LoginResult::Ok )
                 return staged;
             const ServiceStoreResult commitResult = attempt.commit( transaction );
@@ -552,7 +552,7 @@ namespace sw
                 return LoginServiceResult::fail( OnlineError::kUnavailable ); // 적용됐는지 알 수 없다. 클라이언트가 다시 로그인하면 그 세션을 밀어낸다
 
             recordSessionOpened( account._accountID, token, replacedSessionID );
-            Internal::fillGrantIdentity( account._accountID, profile, token, expiresAtMs, replacedSessionID, outGrant );
+            Internal::fillGrantIdentity( account._accountID, profile, token, expiresAt, replacedSessionID, outGrant );
             return LoginResult::Ok;
         } );
     }
@@ -597,9 +597,9 @@ namespace sw
             }
 
             LoginSessionToken        token;
-            int64                    expiresAtMs       = 0;
+            UnixMilliseconds         expiresAt{};
             uint64                   replacedSessionID = 0;
-            const LoginServiceResult staged            = stageSessionOpen( accountID, nowMs, transaction, token, expiresAtMs, replacedSessionID );
+            const LoginServiceResult staged            = stageSessionOpen( accountID, nowMs, transaction, token, expiresAt, replacedSessionID );
             if ( staged != LoginResult::Ok )
                 return staged;
             const ServiceStoreResult commitResult = attempt.commit( transaction );
@@ -609,7 +609,7 @@ namespace sw
                 return LoginServiceResult::fail( OnlineError::kUnavailable );
 
             recordSessionOpened( accountID, token, replacedSessionID );
-            Internal::fillGrantIdentity( accountID, profile, token, expiresAtMs, replacedSessionID, outGrant );
+            Internal::fillGrantIdentity( accountID, profile, token, expiresAt, replacedSessionID, outGrant );
             outGrant._bCreated = bCreate ? SW_TRUE : SW_FALSE;
             return LoginResult::Ok;
         } );
@@ -659,9 +659,9 @@ namespace sw
             }
 
             LoginSessionToken        token;
-            int64                    expiresAtMs       = 0;
+            UnixMilliseconds         expiresAt{};
             uint64                   replacedSessionID = 0;
-            const LoginServiceResult staged            = stageSessionOpen( accountID, nowMs, transaction, token, expiresAtMs, replacedSessionID );
+            const LoginServiceResult staged            = stageSessionOpen( accountID, nowMs, transaction, token, expiresAt, replacedSessionID );
             if ( staged != LoginResult::Ok )
                 return staged;
             Internal::stageLinkSecret( transaction, accountID, provider, pSealedLinkSecret );
@@ -672,7 +672,7 @@ namespace sw
                 return LoginServiceResult::fail( OnlineError::kUnavailable );
 
             recordSessionOpened( accountID, token, replacedSessionID );
-            Internal::fillGrantIdentity( accountID, profile, token, expiresAtMs, replacedSessionID, outGrant );
+            Internal::fillGrantIdentity( accountID, profile, token, expiresAt, replacedSessionID, outGrant );
             outGrant._bCreated = bCreate ? SW_TRUE : SW_FALSE;
             return LoginResult::Ok;
         } );
@@ -1384,7 +1384,7 @@ namespace sw
         return LoginResult::AccountSuspended;
     }
 
-    LoginServiceResult LoginStoreLogic::stageSessionOpen( uint64 accountID, UnixMilliseconds nowMs, ServiceTransaction& inoutTransaction, LoginSessionToken& outToken, int64& outExpiresAtMs,
+    LoginServiceResult LoginStoreLogic::stageSessionOpen( uint64 accountID, UnixMilliseconds nowMs, ServiceTransaction& inoutTransaction, LoginSessionToken& outToken, UnixMilliseconds& outExpiresAt,
                                                           uint64& outReplacedSessionID )
     {
         using Internal                = LoginStoreLogicInternal;
@@ -1430,7 +1430,7 @@ namespace sw
             return LoginServiceResult::fail( OnlineError::kUnavailable );
         Internal::stageSession( inoutTransaction, ServiceKeyUtil::makeHex64( outToken._sessionID ), session, ServiceRecord::kAbsentVersion );
         inoutTransaction.put( Internal::getAccountSessionTable(), accountKey, outToken._sessionID, linkRaw._version );
-        outExpiresAtMs = session._expiresAt.count();
+        outExpiresAt = session._expiresAt;
         return LoginResult::Ok;
     }
 

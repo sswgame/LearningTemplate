@@ -22,12 +22,12 @@ using namespace sw;
 
 namespace
 {
-    constexpr AccountID kSuper    = 6;
-    constexpr AccountID kOperator = 7;
-    constexpr AccountID kViewer   = 8;
-    constexpr AccountID kPlayer   = 99;
-    constexpr int64     kNowMs    = 1700000000000ll;
-    constexpr int64     kDayMs    = 86400000ll;
+    constexpr AccountID        kSuper    = 6;
+    constexpr AccountID        kOperator = 7;
+    constexpr AccountID        kViewer   = 8;
+    constexpr AccountID        kPlayer   = 99;
+    constexpr UnixMilliseconds kNow{ 1700000000000ll };
+    constexpr int64            kDayMs = 86400000ll;
 
     constexpr int64 kSupportMaxSanctionMs  = kDayMs; ///< 등급별 제재 최대 길이(키트 설정 값)
     constexpr int64 kOperatorMaxSanctionMs = 30 * kDayMs;
@@ -202,9 +202,9 @@ namespace
             , _sink{}
             , _service{}
         {
-            SW_EXPECT_TRUE( AdminStoreLogic::seedRole( _database, kSuper, AdminRole::Super, UnixMilliseconds{ kNowMs } ) == AdminResult::Ok );
-            SW_EXPECT_TRUE( AdminStoreLogic::seedRole( _database, kOperator, AdminRole::Operator, UnixMilliseconds{ kNowMs } ) == AdminResult::Ok );
-            SW_EXPECT_TRUE( AdminStoreLogic::seedRole( _database, kViewer, AdminRole::Viewer, UnixMilliseconds{ kNowMs } ) == AdminResult::Ok );
+            SW_EXPECT_TRUE( AdminStoreLogic::seedRole( _database, kSuper, AdminRole::Super, kNow ) == AdminResult::Ok );
+            SW_EXPECT_TRUE( AdminStoreLogic::seedRole( _database, kOperator, AdminRole::Operator, kNow ) == AdminResult::Ok );
+            SW_EXPECT_TRUE( AdminStoreLogic::seedRole( _database, kViewer, AdminRole::Viewer, kNow ) == AdminResult::Ok );
             AdminServiceConfig settings;
             settings._sanctionLimit._supportMaxMs  = kSupportMaxSanctionMs;
             settings._sanctionLimit._operatorMaxMs = kOperatorMaxSanctionMs;
@@ -225,7 +225,7 @@ namespace
         void send( AccountID adminID, uint16 method, const AdminRequest& request, uint64 keyLow = 0 )
         {
             const NetIdempotencyKey key{ 1, keyLow != 0 ? keyLow : _nextKey++ };
-            _service.submitCall( adminID, method, request, key, UnixMilliseconds{ kNowMs }, SW_DELEGATE_METHOD( AdminService::ReplyDelegate, &AdminReplySink::onReply, &_sink ) );
+            _service.submitCall( adminID, method, request, key, kNow, SW_DELEGATE_METHOD( AdminService::ReplyDelegate, &AdminReplySink::onReply, &_sink ) );
             while ( _store.pollCompletions() > 0 )
             {
             }
@@ -253,7 +253,7 @@ namespace
             return take();
         }
 
-        void update() { _service.update( UnixMilliseconds{ kNowMs } ); }
+        void update() { _service.update( kNow ); }
     };
 
     AdminRequest makeRequest()
@@ -263,12 +263,12 @@ namespace
         return request;
     }
 
-    AdminRequest makeSanction( ServiceSanctionKind kind, int64 untilMs )
+    AdminRequest makeSanction( ServiceSanctionKind kind, UnixMilliseconds until )
     {
         AdminRequest request  = makeRequest();
         request._accountID    = kPlayer;
         request._sanctionKind = kind;
-        request._until        = UnixMilliseconds{ untilMs };
+        request._until        = until;
         return request;
     }
 } // namespace
@@ -283,7 +283,7 @@ SW_TEST_CASE( AdminServiceTest, EntryRules )
 
     AdminService   unstarted;
     AdminReplySink sink;
-    unstarted.submitCall( kSuper, AdminMethod::LookupAccount::kID, makeRequest(), NetIdempotencyKey{ 1, 1 }, UnixMilliseconds{ kNowMs }, SW_DELEGATE_METHOD( AdminService::ReplyDelegate, &AdminReplySink::onReply, &sink ) );
+    unstarted.submitCall( kSuper, AdminMethod::LookupAccount::kID, makeRequest(), NetIdempotencyKey{ 1, 1 }, kNow, SW_DELEGATE_METHOD( AdminService::ReplyDelegate, &AdminReplySink::onReply, &sink ) );
     SW_REQUIRE_EQUAL( size_t( 1 ), sink._listReply.size() );
     SW_EXPECT_EQUAL( OnlineError::kUnavailable, sink._listReply[0]._errorCode );
     unstarted.shutdown();
@@ -345,7 +345,7 @@ SW_TEST_CASE( AdminServiceTest, AdjustNotifiesBalanceOnce )
 SW_TEST_CASE( AdminServiceTest, SuspendRevokesSessionsOnce )
 {
     AdminFixture       rig;
-    const AdminRequest suspend = makeSanction( ServiceSanctionKind::Suspend, kNowMs + 1000 );
+    const AdminRequest suspend = makeSanction( ServiceSanctionKind::Suspend, kNow + 1000 );
     SW_EXPECT_TRUE( rig.call( kOperator, AdminMethod::SetSanction::kID, suspend, 60 )._serviceResult == AdminResult::Ok );
     SW_REQUIRE_EQUAL( size_t( 1 ), rig._sessions._listRevoked.size() );
     SW_EXPECT_EQUAL( kPlayer, rig._sessions._listRevoked[0] );
@@ -353,8 +353,8 @@ SW_TEST_CASE( AdminServiceTest, SuspendRevokesSessionsOnce )
     SW_EXPECT_TRUE( rig.call( kOperator, AdminMethod::SetSanction::kID, suspend, 60 )._serviceResult == AdminResult::Ok );
     SW_EXPECT_EQUAL( size_t( 1 ), rig._sessions._listRevoked.size() );
 
-    SW_EXPECT_TRUE( rig.call( kOperator, AdminMethod::SetSanction::kID, makeSanction( ServiceSanctionKind::ChatMute, kNowMs + 1000 ) )._serviceResult == AdminResult::Ok );
-    SW_EXPECT_TRUE( rig.call( kOperator, AdminMethod::SetSanction::kID, makeSanction( ServiceSanctionKind::Suspend, 0 ) )._serviceResult == AdminResult::Ok );
+    SW_EXPECT_TRUE( rig.call( kOperator, AdminMethod::SetSanction::kID, makeSanction( ServiceSanctionKind::ChatMute, kNow + 1000 ) )._serviceResult == AdminResult::Ok );
+    SW_EXPECT_TRUE( rig.call( kOperator, AdminMethod::SetSanction::kID, makeSanction( ServiceSanctionKind::Suspend, UnixMilliseconds{ 0 } ) )._serviceResult == AdminResult::Ok );
     SW_EXPECT_EQUAL( size_t( 1 ), rig._sessions._listRevoked.size() );
 }
 
@@ -362,10 +362,10 @@ SW_TEST_CASE( AdminServiceTest, SuspendRevokesSessionsOnce )
 SW_TEST_CASE( AdminServiceTest, BanRevokesEvenWithPastTime )
 {
     AdminFixture rig;
-    SW_EXPECT_TRUE( rig.call( kOperator, AdminMethod::SetSanction::kID, makeSanction( ServiceSanctionKind::Ban, 1 ) )._serviceResult.hasError( OnlineError::kForbidden ) ); // 영구 정지는 Super 몫이다
+    SW_EXPECT_TRUE( rig.call( kOperator, AdminMethod::SetSanction::kID, makeSanction( ServiceSanctionKind::Ban, UnixMilliseconds{ 1 } ) )._serviceResult.hasError( OnlineError::kForbidden ) ); // 영구 정지는 Super 몫이다
     SW_EXPECT_TRUE( rig._sessions._listRevoked.empty() );
 
-    const AdminTestReply reply = rig.call( kSuper, AdminMethod::SetSanction::kID, makeSanction( ServiceSanctionKind::Ban, 1 ) );
+    const AdminTestReply reply = rig.call( kSuper, AdminMethod::SetSanction::kID, makeSanction( ServiceSanctionKind::Ban, UnixMilliseconds{ 1 } ) );
     SW_EXPECT_TRUE( reply._serviceResult == AdminResult::Ok );
     SW_EXPECT_TRUE( reply._sanction._arrUntil[ServiceSanctionKind::Ban] == ServiceSanctionState::kPermanent );
     SW_EXPECT_EQUAL( size_t( 1 ), rig._sessions._listRevoked.size() );
@@ -379,8 +379,8 @@ SW_TEST_CASE( AdminServiceTest, DirectoryCommandsForwardAndFinishOnCompletion )
     AdminRequest maintenance = makeRequest();
     maintenance._scope       = "game";
     maintenance._messageKey  = "maint.key";
-    maintenance._start       = UnixMilliseconds{ kNowMs };
-    maintenance._end         = UnixMilliseconds{ kNowMs + 10 };
+    maintenance._start       = kNow;
+    maintenance._end         = kNow + 10;
     maintenance._listAccountID.push_back( kPlayer );
 
     SW_EXPECT_TRUE( rig.call( kViewer, AdminMethod::SetMaintenance::kID, maintenance )._serviceResult.hasError( OnlineError::kForbidden ) );
@@ -487,7 +487,7 @@ SW_TEST_CASE( AdminServiceTest, SeedRoleOnlyWhenAbsent )
     SW_EXPECT_LOG( "AdminService.AdminServiceCouldNotSeed" );
     AdminFixture rig;
 
-    const UnixMilliseconds nowMs{ kNowMs };
+    const UnixMilliseconds nowMs{ kNow };
     rig._service.seedRole( kPlayer, AdminRole::Viewer, nowMs );
     rig._service.seedRole( kPlayer, AdminRole::Super, nowMs );
     rig._service.seedRole( kPlayer + 1, AdminRole::None, nowMs );
@@ -538,17 +538,17 @@ SW_TEST_CASE( AdminServiceTest, RetryableReplyReachesTheServiceAgain )
 SW_TEST_CASE( AdminServiceTest, SanctionLengthIsCappedByRole )
 {
     AdminFixture rig;
-    SW_EXPECT_TRUE( rig.call( kOperator, AdminMethod::SetSanction::kID, makeSanction( ServiceSanctionKind::Suspend, kNowMs + kOperatorMaxSanctionMs + kDayMs ) )._serviceResult.hasError( OnlineError::kForbidden ) );
-    SW_EXPECT_TRUE( rig.call( kOperator, AdminMethod::SetSanction::kID, makeSanction( ServiceSanctionKind::Suspend, std::numeric_limits<int64>::max() ) )._serviceResult.hasError( OnlineError::kForbidden ) );
-    SW_EXPECT_TRUE( rig.call( kOperator, AdminMethod::SetSanction::kID, makeSanction( ServiceSanctionKind::Suspend, kNowMs + kOperatorMaxSanctionMs ) )._serviceResult == AdminResult::Ok );
-    SW_EXPECT_TRUE( rig.call( kSuper, AdminMethod::SetSanction::kID, makeSanction( ServiceSanctionKind::Suspend, kNowMs + 3650 * kDayMs ) )._serviceResult == AdminResult::Ok );
+    SW_EXPECT_TRUE( rig.call( kOperator, AdminMethod::SetSanction::kID, makeSanction( ServiceSanctionKind::Suspend, kNow + kOperatorMaxSanctionMs + kDayMs ) )._serviceResult.hasError( OnlineError::kForbidden ) );
+    SW_EXPECT_TRUE( rig.call( kOperator, AdminMethod::SetSanction::kID, makeSanction( ServiceSanctionKind::Suspend, UnixMilliseconds{ std::numeric_limits<int64>::max() } ) )._serviceResult.hasError( OnlineError::kForbidden ) );
+    SW_EXPECT_TRUE( rig.call( kOperator, AdminMethod::SetSanction::kID, makeSanction( ServiceSanctionKind::Suspend, kNow + kOperatorMaxSanctionMs ) )._serviceResult == AdminResult::Ok );
+    SW_EXPECT_TRUE( rig.call( kSuper, AdminMethod::SetSanction::kID, makeSanction( ServiceSanctionKind::Suspend, kNow + 3650 * kDayMs ) )._serviceResult == AdminResult::Ok );
 }
 
 /** @brief [AdminServiceTest] 없는 계정을 대상으로 한 정지는 UnknownAccount 다 — 오타 계정이 Ok 로 끝나지 않는다 */
 SW_TEST_CASE( AdminServiceTest, SanctionOnUnknownAccountIsRefused )
 {
     AdminFixture rig;
-    AdminRequest request = makeSanction( ServiceSanctionKind::Suspend, kNowMs + kDayMs );
+    AdminRequest request = makeSanction( ServiceSanctionKind::Suspend, kNow + kDayMs );
     request._accountID   = kPlayer + 1;
     SW_EXPECT_TRUE( rig.call( kOperator, AdminMethod::SetSanction::kID, request )._serviceResult == AdminResult::UnknownAccount );
 }

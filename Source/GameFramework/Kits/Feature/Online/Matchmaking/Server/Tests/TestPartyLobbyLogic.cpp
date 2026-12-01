@@ -14,11 +14,11 @@ using namespace sw;
 
 namespace
 {
-    constexpr AccountID kAlice = 11;
-    constexpr AccountID kBob   = 12;
-    constexpr AccountID kCarol = 13;
-    constexpr AccountID kDave  = 14;
-    constexpr int64     kNowMs = 1700000000000ll;
+    constexpr AccountID        kAlice = 11;
+    constexpr AccountID        kBob   = 12;
+    constexpr AccountID        kCarol = 13;
+    constexpr AccountID        kDave  = 14;
+    constexpr UnixMilliseconds kNow{ 1700000000000ll };
 
     /** @brief 파티 찾기의 답을 받습니다. */
     struct PartyFoundSink
@@ -134,7 +134,7 @@ namespace
             request._name           = "Room";
             request._modeID         = string( modeID );
             request._maxMemberCount = maxMemberCount;
-            _service.createLobby( ownerID, request, UnixMilliseconds{ kNowMs }, 4 );
+            _service.createLobby( ownerID, request, kNow, 4 );
             const PartyLobbyCompletion created = take( 4 );
             SW_EXPECT_TRUE( created._result == MatchmakingResult::Ok );
             return created._lobby._lobbyID;
@@ -347,27 +347,27 @@ SW_TEST_CASE( PartyLobbyLogicTest, CreateLobbyValidatesAndLists )
 
     LobbySnapshot bad = request;
     bad._name         = "";
-    rig._service.createLobby( kAlice, bad, UnixMilliseconds{ kNowMs }, 4 );
+    rig._service.createLobby( kAlice, bad, kNow, 4 );
     SW_EXPECT_TRUE( rig.take( 4 )._result.hasError( OnlineError::kInvalidRequest ) );
     bad                 = request;
     bad._maxMemberCount = PartyLobbyLimit::kMinLobbySize - 1;
-    rig._service.createLobby( kAlice, bad, UnixMilliseconds{ kNowMs }, 4 );
+    rig._service.createLobby( kAlice, bad, kNow, 4 );
     SW_EXPECT_TRUE( rig.take( 4 )._result.hasError( OnlineError::kInvalidRequest ) );
     bad         = request;
     bad._modeID = "Bad Mode";
-    rig._service.createLobby( kAlice, bad, UnixMilliseconds{ kNowMs }, 4 );
+    rig._service.createLobby( kAlice, bad, kNow, 4 );
     SW_EXPECT_TRUE( rig.take( 4 )._result.hasError( OnlineError::kInvalidRequest ) );
     bad = request;
     bad._listSetting.push_back( LobbySetting{ "Bad Key", "v" } );
-    rig._service.createLobby( kAlice, bad, UnixMilliseconds{ kNowMs }, 4 );
+    rig._service.createLobby( kAlice, bad, kNow, 4 );
     SW_EXPECT_TRUE( rig.take( 4 )._result.hasError( OnlineError::kInvalidRequest ) );
 
     request._listSetting.push_back( LobbySetting{ "map.name", "desert" } );
-    rig._service.createLobby( kAlice, request, UnixMilliseconds{ kNowMs }, 4 );
+    rig._service.createLobby( kAlice, request, kNow, 4 );
     const PartyLobbyCompletion created = rig.take( 4 );
     SW_EXPECT_TRUE( created._result == MatchmakingResult::Ok );
     SW_EXPECT_EQUAL( kAlice, created._lobby.getOwnerID() );
-    SW_EXPECT_EQUAL( kNowMs, created._lobby._created.count() );
+    SW_EXPECT_EQUAL( kNow.count(), created._lobby._created.count() );
 
     const vector<LobbySnapshot> listLobby = rig.list();
     SW_REQUIRE_EQUAL( size_t( 1 ), listLobby.size() );

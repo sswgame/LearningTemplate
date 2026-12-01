@@ -19,7 +19,7 @@ using namespace sw;
 
 namespace
 {
-    constexpr int64 kNowMs = 1000;
+    constexpr MonotonicMilliseconds kNow{ 1000 };
 
     /** @brief 연 주소를 적는 가짜 시스템 브라우저입니다. */
     class FakeBrowser final : public IExternalBrowser
@@ -119,13 +119,13 @@ namespace
             outResponse._bodyBytes.assign( _tokenBody.begin(), _tokenBody.end() );
         }
 
-        void poll( int64 nowMs = kNowMs )
+        void poll( MonotonicMilliseconds now = kNow )
         {
             for ( int32 round = 0; round < 40; ++round )
             {
                 _redirectSender.update();
                 (void)_redirectSender.pollResponses( _listRedirectResponse );
-                _login.update( MonotonicMilliseconds{ nowMs } );
+                _login.update( now );
                 _tokenServer.update();
             }
         }
@@ -156,7 +156,7 @@ namespace
 SW_TEST_CASE( LoopbackPkceLoginClientTest, OpensTheAuthorizationURL )
 {
     PkceFixture rig;
-    (void)rig._login.beginLogin( "google", PkceTestUtil::makeServerNonce(), MonotonicMilliseconds{ kNowMs } );
+    (void)rig._login.beginLogin( "google", PkceTestUtil::makeServerNonce(), kNow );
     SW_REQUIRE_EQUAL( size_t( 1 ), rig._browser._listURL.size() );
     const string& url = rig._browser._listURL[0];
     SW_EXPECT_TRUE( url.rfind( "https://accounts.example/o/oauth2/v2/auth?prompt=select_account&", 0 ) == 0 );
@@ -187,7 +187,7 @@ SW_TEST_CASE( LoopbackPkceLoginClientTest, OpensTheAuthorizationURL )
 SW_TEST_CASE( LoopbackPkceLoginClientTest, ExchangesTheCodeWithTheVerifier )
 {
     PkceFixture  rig;
-    const uint64 requestID = rig._login.beginLogin( "google", PkceTestUtil::makeServerNonce(), MonotonicMilliseconds{ kNowMs } );
+    const uint64 requestID = rig._login.beginLogin( "google", PkceTestUtil::makeServerNonce(), kNow );
     SW_REQUIRE_EQUAL( size_t( 1 ), rig._browser._listURL.size() );
     const vector<HTTPHeader>                listQuery = PkceTestUtil::readQuery( rig._browser._listURL[0] );
     fixed_string<constant::buffer::kMax256> query;
@@ -242,7 +242,7 @@ SW_TEST_CASE( LoopbackPkceLoginClientTest, ServerNonceAcceptsOnlyTheServerShape 
 SW_TEST_CASE( LoopbackPkceLoginClientTest, AccessTokenModeUsesTheAccessToken )
 {
     PkceFixture rig( false );
-    (void)rig._login.beginLogin( "google", PkceTestUtil::makeServerNonce(), MonotonicMilliseconds{ kNowMs } );
+    (void)rig._login.beginLogin( "google", PkceTestUtil::makeServerNonce(), kNow );
     fixed_string<constant::buffer::kMax256> query;
     formatstring( query.data(), query.capacity(), "code=C&state=%#", rig.getAuthorizationState() );
     rig.redirect( query.c_str() );
@@ -256,7 +256,7 @@ SW_TEST_CASE( LoopbackPkceLoginClientTest, AccessTokenModeUsesTheAccessToken )
 SW_TEST_CASE( LoopbackPkceLoginClientTest, CraftedStateIsIgnoredAndDenialCancels )
 {
     PkceFixture rig;
-    (void)rig._login.beginLogin( "google", PkceTestUtil::makeServerNonce(), MonotonicMilliseconds{ kNowMs } );
+    (void)rig._login.beginLogin( "google", PkceTestUtil::makeServerNonce(), kNow );
     rig.redirect( "code=STOLEN&state=forged" );
     SW_REQUIRE_EQUAL( size_t( 1 ), rig._listRedirectResponse.size() );
     SW_EXPECT_EQUAL( 400, rig._listRedirectResponse[0].getStatusCode() );
@@ -291,7 +291,7 @@ SW_TEST_CASE( LoopbackPkceLoginClientTest, FailuresEndTheLoginOnce )
         PkceFixture rig;
         rig._tokenStatus = 400;
         rig._tokenBody   = R"({"error":"invalid_grant"})";
-        (void)rig._login.beginLogin( "google", PkceTestUtil::makeServerNonce(), MonotonicMilliseconds{ kNowMs } );
+        (void)rig._login.beginLogin( "google", PkceTestUtil::makeServerNonce(), kNow );
         fixed_string<constant::buffer::kMax256> query;
         formatstring( query.data(), query.capacity(), "code=C&state=%#", rig.getAuthorizationState() );
         rig.redirect( query.c_str() );
@@ -302,27 +302,27 @@ SW_TEST_CASE( LoopbackPkceLoginClientTest, FailuresEndTheLoginOnce )
     }
     {
         PkceFixture rig;
-        (void)rig._login.beginLogin( "google", PkceTestUtil::makeServerNonce(), MonotonicMilliseconds{ kNowMs } );
-        rig.poll( kNowMs + 4999 );
+        (void)rig._login.beginLogin( "google", PkceTestUtil::makeServerNonce(), kNow );
+        rig.poll( kNow + 4999 );
         SW_EXPECT_TRUE( rig.takeResults().empty() );
-        rig.poll( kNowMs + 5000 );
+        rig.poll( kNow + 5000 );
         const vector<PlatformLoginClientResult> listResult = rig.takeResults();
         SW_REQUIRE_EQUAL( size_t( 1 ), listResult.size() );
         SW_EXPECT_TRUE( listResult[0]._bCancelled == SW_TRUE );
     }
     {
         PkceFixture rig;
-        (void)rig._login.beginLogin( "nobody", PkceTestUtil::makeServerNonce(), MonotonicMilliseconds{ kNowMs } );
+        (void)rig._login.beginLogin( "nobody", PkceTestUtil::makeServerNonce(), kNow );
         SW_EXPECT_TRUE( rig._browser._listURL.empty() );
         rig._browser._bOpenOk = SW_FALSE;
-        (void)rig._login.beginLogin( "google", PkceTestUtil::makeServerNonce(), MonotonicMilliseconds{ kNowMs } );
+        (void)rig._login.beginLogin( "google", PkceTestUtil::makeServerNonce(), kNow );
         const vector<PlatformLoginClientResult> listResult = rig.takeResults();
         SW_REQUIRE_EQUAL( size_t( 2 ), listResult.size() );
         SW_EXPECT_EQUAL( string( "unknown provider" ), listResult[0]._failureText );
         SW_EXPECT_EQUAL( string( "could not open the system browser" ), listResult[1]._failureText );
         rig._security._bHashOk = SW_FALSE;
         rig._browser._bOpenOk  = SW_TRUE;
-        (void)rig._login.beginLogin( "google", PkceTestUtil::makeServerNonce(), MonotonicMilliseconds{ kNowMs } );
+        (void)rig._login.beginLogin( "google", PkceTestUtil::makeServerNonce(), kNow );
         const vector<PlatformLoginClientResult> listNoHash = rig.takeResults();
         SW_REQUIRE_EQUAL( size_t( 1 ), listNoHash.size() );
         SW_EXPECT_EQUAL( string( "could not make PKCE secrets" ), listNoHash[0]._failureText );

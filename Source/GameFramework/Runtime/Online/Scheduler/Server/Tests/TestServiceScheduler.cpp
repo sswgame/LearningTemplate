@@ -231,7 +231,7 @@ SW_TEST_CASE( ServiceSchedulerTest, ExactlyOneServerRunsAnOccurrence )
     SW_REQUIRE_EQUAL( size_t( 1 ), rig._firstSink._listRun.size() );
     SW_EXPECT_TRUE( rig._secondSink._listRun.empty() );
     const ScheduledRun run = rig._firstSink._listRun[0];
-    SW_EXPECT_EQUAL( kDayStart, run._occurrenceMs.count() );
+    SW_EXPECT_EQUAL( kDayStart, run._occurrence.count() );
 
     rig._first.completeRun( run, true );
     rig.poll();
@@ -263,7 +263,7 @@ SW_TEST_CASE( ServiceSchedulerTest, ExpiredLeaseIsTakenOver )
     rig.poll();
     SW_REQUIRE_EQUAL( size_t( 1 ), rig._secondSink._listRun.size() );
     const ScheduledRun taken = rig._secondSink._listRun[0];
-    SW_EXPECT_EQUAL( kDayStart, taken._occurrenceMs.count() );
+    SW_EXPECT_EQUAL( kDayStart, taken._occurrence.count() );
 
     rig._first.completeRun( rig._firstSink._listRun[0], true ); // 옛 서버가 뒤늦게 끝을 적는다
     rig.poll();
@@ -278,7 +278,7 @@ SW_TEST_CASE( ServiceSchedulerTest, MissedOccurrencesRunOnce )
     rig._first.update( UnixMilliseconds{ kNowMs + 5 * kDayMs } );
     rig.poll();
     SW_REQUIRE_EQUAL( size_t( 1 ), rig._firstSink._listRun.size() );
-    SW_EXPECT_EQUAL( kDayStart + 5 * kDayMs, rig._firstSink._listRun[0]._occurrenceMs.count() );
+    SW_EXPECT_EQUAL( kDayStart + 5 * kDayMs, rig._firstSink._listRun[0]._occurrence.count() );
     rig._first.update( UnixMilliseconds{ kNowMs + 5 * kDayMs + 1 } );
     rig.poll();
     SW_EXPECT_EQUAL( size_t( 1 ), rig._firstSink._listRun.size() );

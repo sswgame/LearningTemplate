@@ -25,12 +25,12 @@ using namespace sw;
 
 namespace
 {
-    constexpr int64       kNowMs      = 1700000000000ll;
-    constexpr int64       kPollMs     = 3600000;
-    constexpr int64       kLookbackMs = 7200000;
-    constexpr uint64      kBuyer      = 42;
-    constexpr uint64      kTicket     = 9;
-    constexpr const utf8* kBundle     = "com.x.game";
+    constexpr UnixMilliseconds kNow{ 1700000000000ll };
+    constexpr int64            kPollMs     = 3600000;
+    constexpr int64            kLookbackMs = 7200000;
+    constexpr uint64           kBuyer      = 42;
+    constexpr uint64           kTicket     = 9;
+    constexpr const utf8*      kBundle     = "com.x.game";
 
     /** @brief 망 · 시계 · 가짜 서버 · 실제 HTTP 클라이언트의 묶음입니다. 선언 순서가 수명이다 — 망이 전송들보다 오래 산다. */
     struct LoopbackHTTP
@@ -75,7 +75,7 @@ namespace
         template <typename TRig>
         static ReceiptValidationResult validate( TRig& rig, string_view storeName, string_view payload )
         {
-            rig._pValidator->submitValidation( makeRequest( storeName, payload ), UnixMilliseconds{ rig._nowMs } );
+            rig._pValidator->submitValidation( makeRequest( storeName, payload ), rig._nowMs );
             rig.poll();
             vector<ReceiptValidationResult> listResult;
             rig._pValidator->pollCompletions( listResult );
@@ -99,7 +99,7 @@ namespace
         int32                              _tokenRequestCount{ 0 };
         int32                              _acknowledgeCount{ 0 };
         int32                              _acknowledgeStatus{ HTTPConstant::kStatusOk };
-        int64                              _nowMs{ kNowMs };
+        UnixMilliseconds                   _nowMs{ kNow };
 
         /** @param bRestoreCursor false 면 서비스가 기준 시각을 아직 넘기지 않은 제공자로 선다. */
         explicit GoogleFixture( bool bRestoreCursor = true )
@@ -165,7 +165,7 @@ namespace
         {
             for ( int32 round = 0; round < 40; ++round )
             {
-                _pValidator->update( UnixMilliseconds{ _nowMs } );
+                _pValidator->update( _nowMs );
                 _http._server.update();
             }
         }
@@ -179,7 +179,7 @@ namespace
             task._storeName   = "google";
             task._recordKey   = "rcpt.google/rec";
             task._deliveryKey = string( deliveryKey );
-            _pValidator->confirmDelivery( task, UnixMilliseconds{ _nowMs } );
+            _pValidator->confirmDelivery( task, _nowMs );
             poll();
             vector<ReceiptDeliveryResult> listServiceResult;
             _pValidator->pollDeliveryResults( listServiceResult );
@@ -213,8 +213,8 @@ namespace
         vector<string>                    _listTransactionPath{};
         int32                             _transactionStatus{ HTTPConstant::kStatusOk };
         int32                             _historyStatus{ HTTPConstant::kStatusOk };
-        const int64                       _startMs{ WallClock::nowUnixMilliseconds().count() }; ///< 사슬이 지금부터 하루 유효하므로 시계는 벽시계에서 출발한다
-        int64                             _nowMs{ _startMs };
+        const UnixMilliseconds            _start{ WallClock::nowUnixMilliseconds() }; ///< 사슬이 지금부터 하루 유효하므로 시계는 벽시계에서 출발한다
+        UnixMilliseconds                  _nowMs{ _start };
 
         /** @param bMarkedChain false 면 사슬에 애플 표지 OID 를 넣지 않는다(검증기는 그래도 표지를 요구한다). */
         explicit AppleFixture( bool bSandboxServer = false, bool bMarkedChain = true )
@@ -275,7 +275,7 @@ namespace
         {
             for ( int32 round = 0; round < 40; ++round )
             {
-                _pValidator->update( UnixMilliseconds{ _nowMs } );
+                _pValidator->update( _nowMs );
                 _http._server.update();
             }
         }
@@ -514,14 +514,14 @@ SW_TEST_CASE( GoogleReceiptValidatorTest, RefundQueryWaitsForTheStoredCursor )
 
     UnixMilliseconds cursor;
     SW_EXPECT_FALSE( rig._pValidator->takeRefundCursor( cursor ) );
-    const int64 storedMs = kNowMs - kPollMs * 5; // 다섯 주기 동안 꺼져 있었다 — 겹침(두 주기)보다 길다
+    const int64 storedMs = ( kNow - kPollMs * 5 ).count(); // 다섯 주기 동안 꺼져 있었다 — 겹침(두 주기)보다 길다
     rig._pValidator->restoreRefundCursor( UnixMilliseconds{ storedMs } );
     rig.poll();
     SW_REQUIRE_EQUAL( size_t( 1 ), rig._listVoidedStart.size() );
     SW_EXPECT_EQUAL( to_string( storedMs - kLookbackMs ), rig._listVoidedStart[0] );
 
     SW_EXPECT_TRUE( rig._pValidator->takeRefundCursor( cursor ) );
-    SW_EXPECT_EQUAL( kNowMs, cursor.count() );
+    SW_EXPECT_EQUAL( kNow.count(), cursor.count() );
     SW_EXPECT_FALSE( rig._pValidator->takeRefundCursor( cursor ) );
 }
 
@@ -531,10 +531,10 @@ SW_TEST_CASE( GoogleReceiptValidatorTest, GapBeyondTheStoreLimitWarns )
     SW_EXPECT_LOG( "StoreReceiptValidator.RefundGapBeyondStoreLimit" );
     constexpr int64 kDayMs = 24ll * 60 * 60 * 1000;
     GoogleFixture   rig( false );
-    rig._pValidator->restoreRefundCursor( UnixMilliseconds{ kNowMs - 40 * kDayMs } );
+    rig._pValidator->restoreRefundCursor( kNow - 40 * kDayMs );
     rig.poll();
     SW_REQUIRE_EQUAL( size_t( 1 ), rig._listVoidedStart.size() );
-    SW_EXPECT_EQUAL( to_string( kNowMs - 29 * kDayMs ), rig._listVoidedStart[0] );
+    SW_EXPECT_EQUAL( to_string( ( kNow - 29 * kDayMs ).count() ), rig._listVoidedStart[0] );
 }
 
 /** @brief [StoreReceiptValidatorTest] 설정의 구매자 규칙: 필수이고, 그 스토어가 줄 수 없는 묶기 · 모르는 값은 오류이며, `none` 은 적어야 받는다 */
@@ -590,11 +590,11 @@ SW_TEST_CASE( GoogleReceiptValidatorTest, PurchasedIsValidAndWaitsForTheGrant )
     SW_EXPECT_EQUAL( string( "gem100" ), result._listItem[0]._productID );
     SW_EXPECT_EQUAL( int64( 1 ), result._listItem[0]._quantity ); // 구글 문서: 수를 말하지 않으면 하나다
     SW_EXPECT_EQUAL( string( "tok" ), result._storeBuyerID );
-    SW_EXPECT_EQUAL( kNowMs, result._purchaseTime.count() );
+    SW_EXPECT_EQUAL( kNow.count(), result._purchaseTime.count() );
     SW_EXPECT_EQUAL( kTicket, result._ticket );
     SW_EXPECT_EQUAL( kBuyer, result._accountID );
     SW_EXPECT_EQUAL( string( "gem100|TOKEN" ), result._deliveryKey );
-    SW_EXPECT_EQUAL( kNowMs + GoogleReceiptSettings::kAcknowledgeWindowMs, result._deliveryDeadline.count() );
+    SW_EXPECT_EQUAL( ( kNow + GoogleReceiptSettings::kAcknowledgeWindowMs ).count(), result._deliveryDeadline.count() );
     rig.poll();
     SW_EXPECT_EQUAL( 0, rig._acknowledgeCount );
 
@@ -615,8 +615,8 @@ SW_TEST_CASE( GoogleReceiptValidatorTest, OnlyUnacknowledgedPurchasesNeedConfirm
     rig._productBody                     = R"({"orderId":"GPA.1","purchaseState":0,"acknowledgementState":0})";
     const ReceiptValidationResult result = rig.validate();
     SW_EXPECT_FALSE( result._deliveryKey.empty() );
-    SW_EXPECT_EQUAL( kNowMs + GoogleReceiptSettings::kAcknowledgeWindowMs, result._deliveryDeadline.count() ); // 구매 시각이 없으면 지금부터 잰다
-    rig._productBody = R"({"orderId":"GPA.1","purchaseState":0})";                                             // 확인했다고 말하지 않은 답이다(결함: 확인된 것으로 봐 알리지 않았다)
+    SW_EXPECT_EQUAL( ( kNow + GoogleReceiptSettings::kAcknowledgeWindowMs ).count(), result._deliveryDeadline.count() ); // 구매 시각이 없으면 지금부터 잰다
+    rig._productBody = R"({"orderId":"GPA.1","purchaseState":0})";                                                       // 확인했다고 말하지 않은 답이다(결함: 확인된 것으로 봐 알리지 않았다)
     SW_EXPECT_FALSE( rig.validate()._deliveryKey.empty() );
 }
 
@@ -745,14 +745,14 @@ SW_TEST_CASE( GoogleReceiptValidatorTest, VoidedFollowsPagesThenMovesTheWindow )
     const vector<ReceiptRefundNotification> listNotification = rig.takeRefunds();
     SW_REQUIRE_EQUAL( size_t( 2 ), listNotification.size() );
     SW_EXPECT_EQUAL( string( "A" ), listNotification[0]._transactionID );
-    SW_EXPECT_EQUAL( kNowMs, listNotification[0]._refunded.count() );
+    SW_EXPECT_EQUAL( kNow.count(), listNotification[0]._refunded.count() );
     SW_EXPECT_EQUAL( string( "B" ), listNotification[1]._transactionID );
-    SW_EXPECT_EQUAL( kNowMs, listNotification[1]._refunded.count() ); // 시각이 없으면 지금이다
+    SW_EXPECT_EQUAL( kNow.count(), listNotification[1]._refunded.count() ); // 시각이 없으면 지금이다
     SW_REQUIRE_EQUAL( size_t( 2 ), rig._listVoidedToken.size() );
     SW_EXPECT_TRUE( rig._listVoidedToken[0].empty() );
     SW_EXPECT_EQUAL( string( "P2" ), rig._listVoidedToken[1] );
 
-    const int64 firstStartMs = kNowMs;
+    const int64 firstStartMs = kNow.count();
     rig._nowMs += kPollMs;
     rig.poll();
     SW_REQUIRE_EQUAL( size_t( 3 ), rig._listVoidedStart.size() );
@@ -795,7 +795,7 @@ SW_TEST_CASE( GoogleReceiptValidatorTest, FailedVoidedKeepsTheWindow )
     SW_REQUIRE_EQUAL( size_t( 4 ), rig._listVoidedStart.size() );
     for ( const string& start : rig._listVoidedStart )
     {
-        SW_EXPECT_EQUAL( to_string( kNowMs - kLookbackMs ), start );
+        SW_EXPECT_EQUAL( to_string( ( kNow - kLookbackMs ).count() ), start );
     }
 }
 
@@ -812,7 +812,7 @@ SW_TEST_CASE( AppleReceiptValidatorTest, SignedTransactionIsValid )
     SW_EXPECT_EQUAL( string( "gem100" ), result._listItem[0]._productID );
     SW_EXPECT_EQUAL( int64( 2 ), result._listItem[0]._quantity );
     SW_EXPECT_EQUAL( string( "tok" ), result._storeBuyerID );
-    SW_EXPECT_EQUAL( kNowMs, result._purchaseTime.count() );
+    SW_EXPECT_EQUAL( kNow.count(), result._purchaseTime.count() );
     SW_EXPECT_TRUE( result._bSandbox == SW_FALSE );
     SW_REQUIRE_EQUAL( size_t( 1 ), rig._listTransactionPath.size() );
     SW_EXPECT_EQUAL( string( "/inApps/v1/transactions/1234" ), rig._listTransactionPath[0] );
@@ -926,7 +926,7 @@ SW_TEST_CASE( AppleReceiptValidatorTest, RefundHistoryFilters )
     SW_REQUIRE_EQUAL( size_t( 1 ), listNotification.size() );
     SW_EXPECT_EQUAL( string( "apple" ), listNotification[0]._storeName );
     SW_EXPECT_EQUAL( string( "1" ), listNotification[0]._transactionID );
-    SW_EXPECT_EQUAL( kNowMs, listNotification[0]._refunded.count() );
+    SW_EXPECT_EQUAL( kNow.count(), listNotification[0]._refunded.count() );
 }
 
 /** @brief [AppleReceiptValidatorTest] 확인하지 못한 환불 알림이 있으면 구간을 옮기지 않아 다음 조회가 다시 읽는다 — 전에는 건너뛰고 구간을 옮겨 그 환불을 영영 놓쳤다 */
@@ -947,13 +947,13 @@ SW_TEST_CASE( AppleReceiptValidatorTest, UnverifiedNotificationKeepsTheWindow )
     rig.poll();
     SW_EXPECT_EQUAL( size_t( 1 ), rig.takeRefunds().size() );
     SW_REQUIRE_EQUAL( size_t( 2 ), rig._listHistoryStart.size() );
-    SW_EXPECT_EQUAL( rig._startMs - kLookbackMs, rig._listHistoryStart[1] ); // 그대로다
+    SW_EXPECT_EQUAL( ( rig._start - kLookbackMs ).count(), rig._listHistoryStart[1] ); // 그대로다
 
-    const int64 readAtMs = rig._nowMs;
+    const UnixMilliseconds readAt = rig._nowMs;
     rig._nowMs += kPollMs;
     rig.poll();
     SW_REQUIRE_EQUAL( size_t( 3 ), rig._listHistoryStart.size() );
-    SW_EXPECT_EQUAL( readAtMs - kLookbackMs, rig._listHistoryStart[2] ); // 다 읽은 뒤에 옮겨진다
+    SW_EXPECT_EQUAL( ( readAt - kLookbackMs ).count(), rig._listHistoryStart[2] ); // 다 읽은 뒤에 옮겨진다
 }
 
 /** @brief [AppleReceiptValidatorTest] 환불 기록의 쪽은 끝까지 따라간다 — 전에는 열 쪽에서 멈추고도 구간을 옮겨 뒤쪽 환불을 놓쳤다 */
@@ -978,7 +978,7 @@ SW_TEST_CASE( AppleReceiptValidatorTest, RefundHistoryFollowsEveryPage )
     rig._nowMs += kPollMs;
     rig.poll();
     SW_REQUIRE_EQUAL( static_cast<size_t>( kPageCount + 1 ), rig._listHistoryStart.size() );
-    SW_EXPECT_EQUAL( rig._startMs - kLookbackMs, rig._listHistoryStart[kPageCount] ); // 끝까지 읽은 조회가 시작한 시각이 기준이다
+    SW_EXPECT_EQUAL( ( rig._start - kLookbackMs ).count(), rig._listHistoryStart[kPageCount] ); // 끝까지 읽은 조회가 시작한 시각이 기준이다
 }
 
 /** @brief [AppleReceiptValidatorTest] 쪽이 더 있다는데 토큰이 없으면 구간을 옮기지 않는다 */
@@ -992,8 +992,8 @@ SW_TEST_CASE( AppleReceiptValidatorTest, MoreWithoutTokenKeepsTheWindow )
     rig._nowMs += kPollMs;
     rig.poll();
     SW_REQUIRE_EQUAL( size_t( 3 ), rig._listHistoryStart.size() );
-    SW_EXPECT_EQUAL( rig._startMs - kLookbackMs, rig._listHistoryStart[1] );
-    SW_EXPECT_EQUAL( rig._startMs + kPollMs - kLookbackMs, rig._listHistoryStart[2] );
+    SW_EXPECT_EQUAL( ( rig._start - kLookbackMs ).count(), rig._listHistoryStart[1] );
+    SW_EXPECT_EQUAL( ( rig._start + kPollMs - kLookbackMs ).count(), rig._listHistoryStart[2] );
 }
 
 /** @brief [AppleReceiptValidatorTest] 알림 이력의 시작점 한계는 환경을 따른다(애플 문서: 운영 180 일, 샌드박스 30 일, 코드는 하루 여유) — 샌드박스에 180 일을 쓰면 긴 중단 뒤 조회가 영원히 거절된다 */
@@ -1013,7 +1013,7 @@ SW_TEST_CASE( AppleReceiptValidatorTest, HistoryLimitFollowsTheEnvironment )
     rig._nowMs += 40 * kDayMs; // 샌드박스 한계를 넘은 중단
     rig.poll();
     SW_REQUIRE_EQUAL( size_t( 2 ), rig._listHistoryStart.size() );
-    SW_EXPECT_EQUAL( rig._nowMs - 29 * kDayMs, rig._listHistoryStart[1] );
+    SW_EXPECT_EQUAL( ( rig._nowMs - 29 * kDayMs ).count(), rig._listHistoryStart[1] );
 }
 
 /** @brief [AppleReceiptValidatorTest] 종료: 날아가던 검증은 한 번만 Retry 로 끝나고 새 조회를 보내지 않는다 */
@@ -1022,7 +1022,7 @@ SW_TEST_CASE( AppleReceiptValidatorTest, ShutdownFinishesInFlightAsRetry )
     AppleFixture rig;
     rig.setTransaction( AppleBodyTestUtil::kGoodTransaction );
     rig.poll();
-    rig._pValidator->submitValidation( StoreTestUtil::makeRequest( "apple", "1234" ), UnixMilliseconds{ rig._nowMs } );
+    rig._pValidator->submitValidation( StoreTestUtil::makeRequest( "apple", "1234" ), rig._nowMs );
     rig._pValidator->shutdown();
     rig.poll();
     vector<ReceiptValidationResult> listResult;

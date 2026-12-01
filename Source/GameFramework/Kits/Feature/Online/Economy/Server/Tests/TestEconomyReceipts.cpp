@@ -38,12 +38,12 @@ namespace
         return policy;
     }
 
-    constexpr AccountID kBuyer    = 42;
-    constexpr AccountID kOther    = 43;
-    constexpr int64     kNowMs    = 1700000000000ll;
-    constexpr int64     kWindowMs = 1000;
+    constexpr AccountID        kBuyer = 42;
+    constexpr AccountID        kOther = 43;
+    constexpr UnixMilliseconds kNow{ 1700000000000ll };
+    constexpr int64            kWindowMs = 1000;
 
-    constexpr int64 kFarDeadlineMs = kNowMs + 100000000; ///< 지급 알림의 기한 — 기한 경고를 보는 케이스만 가깝게 둔다
+    constexpr int64 kFarDeadlineMs = ( kNow + 100000000 ).count(); ///< 지급 알림의 기한 — 기한 경고를 보는 케이스만 가깝게 둔다
 
     const utf8* const kCurrencyXML = R"(<CurrencyCatalog>
   <Currency id="cur.gold"/>
@@ -110,7 +110,7 @@ namespace
             input._receipt._status        = status;
             input._receipt._bSandbox      = bSandbox ? SW_TRUE : SW_FALSE;
             input._accountID              = accountID;
-            input._now                    = UnixMilliseconds{ kNowMs };
+            input._now                    = kNow;
             input._bAcceptSandbox         = bAcceptSandbox ? SW_TRUE : SW_FALSE;
             input._receipt._listItem.push_back( ReceiptLineItem{ string( productID ), 1 } );
             return redeemInput( connection, input );
@@ -125,7 +125,7 @@ namespace
             input._receipt._listItem      = std::move( listItem );
             input._receipt._status        = ReceiptStatus::Valid;
             input._accountID              = accountID;
-            input._now                    = UnixMilliseconds{ kNowMs };
+            input._now                    = kNow;
             return redeemInput( _database, input );
         }
 
@@ -150,7 +150,7 @@ namespace
             input._receipt._buyerRule._loginProvider = "steam";
             input._pExternalLinks                    = pLinks;
             input._accountID                         = accountID;
-            input._now                               = UnixMilliseconds{ kNowMs };
+            input._now                               = kNow;
             input._receipt._listItem.push_back( ReceiptLineItem{ "com.x.gem100", 1 } );
             EconomyRedeemReply reply;
             return EconomyStoreLogic::redeemReceipt( _database, _currencies, _offers, input, reply );
@@ -170,7 +170,7 @@ namespace
             vector<EconomyBalanceChange> listChange;
             EconomyServiceResult         result = EconomyServiceResult::fail( OnlineError::kUnavailable );
             ServiceStoreEntryTestUtil::run( connection, [&]( IServiceStoreConnection& entry )
-            { result = EconomyStoreLogic::revokeRefund( entry, _currencies, notification, recovery, UnixMilliseconds{ kNowMs }, listChange ); } );
+            { result = EconomyStoreLogic::revokeRefund( entry, _currencies, notification, recovery, kNow, listChange ); } );
             if ( pOutListChange != nullptr )
                 *pOutListChange = listChange;
             return result;
@@ -179,21 +179,21 @@ namespace
         /** @brief 상품 @p productID 를 @p quantity 개 돌려준 부분 환불(id @p refundID)을 Debt 정책으로 처리합니다. 상품이 비면 주문의 유일한 상품이다. */
         EconomyServiceResult refundUnits( string_view refundID, string_view productID, int64 quantity )
         {
-            const ReceiptRefundNotification notification = ReceiptRefundNotification::makeUnits( "fake", "tx1", refundID, productID, quantity, UnixMilliseconds{ kNowMs } );
+            const ReceiptRefundNotification notification = ReceiptRefundNotification::makeUnits( "fake", "tx1", refundID, productID, quantity, kNow );
             vector<EconomyBalanceChange>    listChange;
             EconomyServiceResult            result = EconomyServiceResult::fail( OnlineError::kUnavailable );
             ServiceStoreEntryTestUtil::run( _database, [&]( IServiceStoreConnection& entry )
-            { result = EconomyStoreLogic::revokeRefund( entry, _currencies, notification, EconomyRefundRecoveryMode::Debt, UnixMilliseconds{ kNowMs }, listChange ); } );
+            { result = EconomyStoreLogic::revokeRefund( entry, _currencies, notification, EconomyRefundRecoveryMode::Debt, kNow, listChange ); } );
             return result;
         }
 
-        EconomyWithdrawReply withdraw( AccountID accountID, int64 nowMs = kNowMs, string_view transactionID = "tx1" )
+        EconomyWithdrawReply withdraw( AccountID accountID, UnixMilliseconds nowMs = kNow, string_view transactionID = "tx1" )
         {
             EconomyWithdrawInput input;
             input._storeName     = "fake";
             input._transactionID = string( transactionID );
             input._accountID     = accountID;
-            input._now           = UnixMilliseconds{ nowMs };
+            input._now           = nowMs;
             input._windowMs      = kWindowMs;
             EconomyWithdrawReply reply;
             _lastServiceResult = EconomyStoreLogic::withdrawPurchase( _database, _currencies, input, reply );
@@ -408,7 +408,7 @@ namespace
         {
             for ( int32 round = 0; round < 4; ++round )
             {
-                _service.update( UnixMilliseconds{ kNowMs } );
+                _service.update( kNow );
                 while ( _store.pollCompletions() > 0 )
                 {
                 }
@@ -418,7 +418,7 @@ namespace
         /** @brief 같은 프로세스 호출 하나를 끝까지 돌립니다. 결과는 `_lastOutcome` 에 남는다(공통 범주면 응답은 빈 값이다). */
         EconomyCallReply call( uint16 method, AccountID accountID, const EconomyCall* pCall = nullptr )
         {
-            EconomyCall call = pCall != nullptr ? *pCall : EconomyCall{ UnixMilliseconds{ kNowMs } };
+            EconomyCall call = pCall != nullptr ? *pCall : EconomyCall{ kNow };
             call._method     = method;
             call._accountID  = accountID;
             _service.submitCall( call, SW_DELEGATE_METHOD( EconomyService::ReplyDelegate, &EconomyReplySink::onReply, &_sink ) );
@@ -432,7 +432,7 @@ namespace
 
         EconomyCallReply redeem( AccountID accountID, string_view payload )
         {
-            EconomyCall call{ UnixMilliseconds{ kNowMs } };
+            EconomyCall call{ kNow };
             call._redeem._storeName = "fake";
             call._redeem._payload   = string( payload );
             return this->call( EconomyMethod::RedeemReceipt::kID, accountID, &call );
@@ -447,9 +447,9 @@ namespace
         EconomyService             _service;
         EconomyReplySink           _sink;
         MemoryServiceStore&        _store;
-        int64                      _nowMs;
+        UnixMilliseconds           _nowMs;
 
-        DeliveryServiceFixture( ReceiptFixture& data, MemoryServiceStore& store, int64 nowMs = kNowMs )
+        DeliveryServiceFixture( ReceiptFixture& data, MemoryServiceStore& store, UnixMilliseconds nowMs = kNow )
             : _validator{}
             , _registry{}
             , _service{}
@@ -479,7 +479,7 @@ namespace
         {
             for ( int32 round = 0; round < 4; ++round )
             {
-                _service.update( UnixMilliseconds{ _nowMs } );
+                _service.update( _nowMs );
                 while ( _store.pollCompletions() > 0 )
                 {
                 }
@@ -488,7 +488,7 @@ namespace
 
         EconomyServiceResult redeem( AccountID accountID, string_view payload )
         {
-            EconomyCall call{ UnixMilliseconds{ _nowMs } };
+            EconomyCall call{ _nowMs };
             call._method            = EconomyMethod::RedeemReceipt::kID;
             call._accountID         = accountID;
             call._redeem._storeName = "fake";
@@ -617,7 +617,7 @@ SW_TEST_CASE( EconomyReceiptsTest, RedeemStaysSpentAfterTheJournalIsSwept )
     constexpr int64       kRetentionMs = 401 * kDayMs;
     ServiceTTLRule        rule         = Ledger::makeJournalTTLRule( sw::Duration::fromMilliseconds( kRetentionMs ) );
     ServiceTTLSweepReport sweepReport;
-    SW_REQUIRE_TRUE( ServiceTTLRule::sweep( rig._database, rule, UnixMilliseconds{ kNowMs + kRetentionMs }, 1000, 1000, sweepReport ) == ServiceStoreResult::Ok );
+    SW_REQUIRE_TRUE( ServiceTTLRule::sweep( rig._database, rule, kNow + kRetentionMs, 1000, 1000, sweepReport ) == ServiceStoreResult::Ok );
     SW_REQUIRE_TRUE( sweepReport._deletedCount > 0 );
     vector<ServiceRecord> listJournal;
     SW_REQUIRE_TRUE( rig._database.listRecords( Ledger::getJournalTable(), { "", "", 1000 }, listJournal ) == ServiceStoreResult::Ok );
@@ -643,10 +643,10 @@ SW_TEST_CASE( EconomyReceiptsTest, AccountDeletionKeepsAuditBalancedAndReceiptAn
     SW_REQUIRE_EQUAL( int64( 100 ), rig.getBalanceOf( kBuyer ) );
 
     ServiceTransaction deletion;
-    Ledger::stageAccountDeletion( kBuyer, kNowMs + 1, deletion );
+    Ledger::stageAccountDeletion( kBuyer, ( kNow + 1 ).count(), deletion );
     SW_REQUIRE_TRUE( rig._database.commit( deletion ) == ServiceStoreResult::Ok );
     int32 burnedCount = 0;
-    SW_REQUIRE_TRUE( Ledger::burnDeletedAccounts( rig._database, kNowMs + 2, 8, burnedCount ) == ServiceStoreResult::Ok );
+    SW_REQUIRE_TRUE( Ledger::burnDeletedAccounts( rig._database, ( kNow + 2 ).count(), 8, burnedCount ) == ServiceStoreResult::Ok );
     SW_EXPECT_EQUAL( 1, burnedCount );
     vector<LedgerBalance> listBalance;
     SW_REQUIRE_TRUE( Ledger::listBalances( rig._database, LedgerHolder::makeAccount( kBuyer ), listBalance ) == ServiceStoreResult::Ok );
@@ -1062,15 +1062,15 @@ SW_TEST_CASE( EconomyReceiptsTest, WithdrawRefusals )
     ReceiptFixture rig;
     SW_EXPECT_TRUE( rig.redeem( kBuyer )._result == EconomyResult::Ok );
     SW_EXPECT_TRUE( rig.withdraw( kOther )._result == EconomyResult::NotPurchaser );
-    SW_EXPECT_TRUE( rig.withdraw( kBuyer, kNowMs, "tx-none" )._result == EconomyResult::NotPurchaser );
+    SW_EXPECT_TRUE( rig.withdraw( kBuyer, kNow, "tx-none" )._result == EconomyResult::NotPurchaser );
     (void)rig.withdraw( kInvalidAccountID );
     SW_EXPECT_TRUE( rig._lastServiceResult.hasError( OnlineError::kInvalidRequest ) );
-    SW_EXPECT_TRUE( rig.withdraw( kBuyer, kNowMs + kWindowMs + 1 )._result == EconomyResult::WithdrawalExpired );
+    SW_EXPECT_TRUE( rig.withdraw( kBuyer, kNow + kWindowMs + 1 )._result == EconomyResult::WithdrawalExpired );
     SW_EXPECT_EQUAL( int64( 100 ), rig.getBalanceOf( kBuyer ) );
 
     rig.spend( kBuyer, 100 );
     rig.spend( kBuyer, 10, "cur.gold" );
-    SW_EXPECT_TRUE( rig.withdraw( kBuyer, kNowMs + kWindowMs )._result == EconomyResult::NothingToWithdraw ); // 기한 끝 시각은 안이다
+    SW_EXPECT_TRUE( rig.withdraw( kBuyer, kNow + kWindowMs )._result == EconomyResult::NothingToWithdraw ); // 기한 끝 시각은 안이다
 }
 
 /** @brief [EconomyReceiptsTest] 지갑과 내역: 지급 · 사용이 부호와 함께 최근 내역에 나온다 */
@@ -1114,7 +1114,7 @@ SW_TEST_CASE( EconomyReceiptsTest, ServiceRedeemsThroughTheValidator )
     SW_EXPECT_TRUE( rig.redeem( kBuyer, "fake|com.x.gem100|tx3|refunded" )._result == EconomyResult::ReceiptRefunded );
     SW_EXPECT_TRUE( rig.redeem( kBuyer, "fake|com.x.gem100|tx4|retry" )._result == EconomyResult::ReceiptPending );
 
-    EconomyCall other{ UnixMilliseconds{ kNowMs } };
+    EconomyCall other{ kNow };
     other._redeem._storeName = "apple";
     other._redeem._payload   = "x";
     SW_EXPECT_TRUE( rig.call( EconomyMethod::RedeemReceipt::kID, kBuyer, &other )._result == EconomyResult::ReceiptInvalid );
@@ -1131,8 +1131,8 @@ SW_TEST_CASE( EconomyReceiptsTest, ServiceRevokesPushedRefunds )
 {
     EconomyServiceFixture rig;
     SW_EXPECT_TRUE( rig.redeem( kBuyer, "fake|com.x.gem100|tx1|ok" )._result == EconomyResult::Ok );
-    rig._validator.pushRefund( "tx1", UnixMilliseconds{ kNowMs } );
-    rig._validator.pushRefund( "tx1", UnixMilliseconds{ kNowMs } ); // 스토어는 다시 보낼 수 있다
+    rig._validator.pushRefund( "tx1", kNow );
+    rig._validator.pushRefund( "tx1", kNow ); // 스토어는 다시 보낼 수 있다
     rig.poll();
     SW_EXPECT_EQUAL( int64( 0 ), rig._data.getBalanceOf( kBuyer ) );
 }
@@ -1143,7 +1143,7 @@ SW_TEST_CASE( EconomyReceiptsTest, LedgerAuditStaysBalanced )
     EconomyServiceFixture rig;
     SW_EXPECT_TRUE( rig.redeem( kBuyer, "fake|com.x.gem100|tx1|ok" )._result == EconomyResult::Ok );
     rig._data.spend( kBuyer, 70 );
-    rig._validator.pushRefund( "tx1", UnixMilliseconds{ kNowMs } );
+    rig._validator.pushRefund( "tx1", kNow );
     rig.poll();
     rig._service.requestLedgerAudit();
     rig.poll();
@@ -1261,7 +1261,7 @@ SW_TEST_CASE( EconomyReceiptsTest, DeliveryNearTheDeadlineAlarmsOnce )
     ReceiptFixture         data;
     MemoryServiceStore     store{ &data._database };
     DeliveryServiceFixture rig( data, store );
-    rig._validator._deadline = UnixMilliseconds{ kNowMs + 1000 };
+    rig._validator._deadline = kNow + 1000;
     SW_EXPECT_TRUE( rig.redeem( kBuyer, "tx1" ) == EconomyResult::Ok );
     rig._validator.answer( 0, ReceiptDeliveryStatus::Retry );
     rig._nowMs += 1000; // 기한이 경고 폭(100) 안으로 왔다
@@ -1311,11 +1311,11 @@ SW_TEST_CASE( EconomyReceiptsTest, RefundCursorSurvivesARestart )
         settings._refundRecovery                = EconomyRefundRecoveryMode::Debt;
         return settings;
     };
-    const auto poll = [&store]( EconomyService& service, int64 nowMs )
+    const auto poll = [&store]( EconomyService& service, UnixMilliseconds nowMs )
     {
         for ( int32 round = 0; round < 4; ++round )
         {
-            service.update( UnixMilliseconds{ nowMs } );
+            service.update( nowMs );
             while ( store.pollCompletions() > 0 )
             {
             }
@@ -1327,11 +1327,11 @@ SW_TEST_CASE( EconomyReceiptsTest, RefundCursorSurvivesARestart )
         SW_EXPECT_TRUE( registry.registerValidator( &validator ) );
         EconomyService service;
         SW_EXPECT_TRUE( service.initialize( store, makeSettings( registry ) ) );
-        poll( service, kNowMs );
+        poll( service, kNow );
         SW_REQUIRE_EQUAL( size_t( 1 ), validator._listRestored.size() );
         SW_EXPECT_EQUAL( int64( 0 ), validator._listRestored[0].count() ); // 첫 기동이라 기준이 없다
-        validator._moved = UnixMilliseconds{ kNowMs + 5 };
-        poll( service, kNowMs );
+        validator._moved = kNow + 5;
+        poll( service, kNow );
         service.shutdown();
     }
     CursorRecordingValidator validator;
@@ -1339,9 +1339,9 @@ SW_TEST_CASE( EconomyReceiptsTest, RefundCursorSurvivesARestart )
     SW_EXPECT_TRUE( registry.registerValidator( &validator ) );
     EconomyService service;
     SW_EXPECT_TRUE( service.initialize( store, makeSettings( registry ) ) );
-    poll( service, kNowMs + 100 );
+    poll( service, kNow + 100 );
     SW_REQUIRE_EQUAL( size_t( 1 ), validator._listRestored.size() ); // 한 번만 넘긴다
-    SW_EXPECT_EQUAL( kNowMs + 5, validator._listRestored[0].count() );
+    SW_EXPECT_EQUAL( ( kNow + 5 ).count(), validator._listRestored[0].count() );
     service.shutdown();
 }
 
@@ -1365,17 +1365,17 @@ SW_TEST_CASE( EconomyReceiptsTest, UnreadableRefundCursorHoldsThePolling )
     SW_EXPECT_TRUE( service.initialize( store, settings ) );
 
     data._database.armFault( ServiceStoreFault::RejectRead );
-    service.update( UnixMilliseconds{ kNowMs } );
+    service.update( kNow );
     while ( store.pollCompletions() > 0 )
     {
     }
-    service.update( UnixMilliseconds{ kNowMs + 999 } ); // 간격 전에는 다시 읽지 않는다
+    service.update( kNow + 999 ); // 간격 전에는 다시 읽지 않는다
     while ( store.pollCompletions() > 0 )
     {
     }
     SW_EXPECT_TRUE( validator._listRestored.empty() );
 
-    service.update( UnixMilliseconds{ kNowMs + 1000 } );
+    service.update( kNow + 1000 );
     while ( store.pollCompletions() > 0 )
     {
     }
@@ -1391,9 +1391,9 @@ SW_TEST_CASE( EconomyReceiptsTest, RefundCursorRecord )
     UnixMilliseconds lastRead{ 7 };
     SW_EXPECT_TRUE( EconomyStoreLogic::readRefundCursor( rig._database, "google", lastRead ) == ServiceStoreResult::Ok );
     SW_EXPECT_EQUAL( int64( 0 ), lastRead.count() );
-    SW_EXPECT_TRUE( EconomyStoreLogic::writeRefundCursor( rig._database, "google", UnixMilliseconds{ kNowMs } ) == ServiceStoreResult::Ok );
+    SW_EXPECT_TRUE( EconomyStoreLogic::writeRefundCursor( rig._database, "google", kNow ) == ServiceStoreResult::Ok );
     SW_EXPECT_TRUE( EconomyStoreLogic::readRefundCursor( rig._database, "google", lastRead ) == ServiceStoreResult::Ok );
-    SW_EXPECT_EQUAL( kNowMs, lastRead.count() );
+    SW_EXPECT_EQUAL( kNow.count(), lastRead.count() );
 
     ServiceTransaction broken;
     ServiceStoreTestAccess::putBytes( broken, EconomyStoreLogic::getRefundCursorTable(), "apple", vector<uint8>{} );
