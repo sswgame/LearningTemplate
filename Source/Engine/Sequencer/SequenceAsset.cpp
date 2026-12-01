@@ -31,32 +31,30 @@ namespace sw
 {
     namespace
     {
-        constexpr uint16 kFieldBinding  = makeSequenceFieldBit( SequenceItemField::Binding );
-        constexpr uint16 kFieldPrefab   = makeSequenceFieldBit( SequenceItemField::Prefab );
-        constexpr uint16 kFieldPreset   = makeSequenceFieldBit( SequenceItemField::Preset );
-        constexpr uint16 kFieldScenario = makeSequenceFieldBit( SequenceItemField::Scenario );
-        constexpr uint16 kFieldClip     = makeSequenceFieldBit( SequenceItemField::Clip );
-        constexpr uint16 kFieldSound    = makeSequenceFieldBit( SequenceItemField::Sound );
-        constexpr uint16 kFieldText     = makeSequenceFieldBit( SequenceItemField::Text );
+        constexpr uint16 kFieldBinding = makeSequenceFieldBit( SequenceItemField::Binding );
+        constexpr uint16 kFieldPrefab  = makeSequenceFieldBit( SequenceItemField::Prefab );
+        constexpr uint16 kFieldPreset  = makeSequenceFieldBit( SequenceItemField::Preset );
+        constexpr uint16 kFieldClip    = makeSequenceFieldBit( SequenceItemField::Clip );
+        constexpr uint16 kFieldSound   = makeSequenceFieldBit( SequenceItemField::Sound );
+        constexpr uint16 kFieldText    = makeSequenceFieldBit( SequenceItemField::Text );
 
         /**
          * @brief 항목 종류 표입니다. 종류마다 한 줄이고 순서는 `SequenceItemKind` 값 순서입니다. 종류의 칸 · 재생 동작 · 색은 이 줄이 전부다.
          * @details 칸: 필수(`_requiredProperties`)는 비면 읽기 오류, 허용(`_allowedProperties`) 밖의 칸이 차 있어도 읽기 오류다 — 다른 종류의 칸이 남은 파일은 무엇을 뜻하는지 모른다.
-         *          이벤트 · 시나리오는 대상이 없어도 된다(알림만 한다). 소리는 대상이 없으면 화면 소리다. 자막은 대상 바인딩의 표시 이름이 화자다(없으면 화자 없이).
+         *          이벤트는 대상이 없어도 된다(알림만 한다). 소리는 대상이 없으면 화면 소리다. 자막은 대상 바인딩의 표시 이름이 화자다(없으면 화자 없이).
          *          구간 처리기가 있는 종류는 재생 · 미리보기가 들어가기 · 머물기 · 나가기를 그 처리기로 돈다(`SequenceTimelineUtil::applySpans`) — 새 구간 종류는 처리기 하나와 이 줄 하나다.
          */
         constexpr auto kArrSequenceItemKindInfo = makeKeyedEnumTable<SequenceItemKind, SequenceItemKindInfo>( {
-            // 종류, 색, 필수 칸, 허용 칸, 구간 처리기, 대상 켬, 지날 때 알림, 컷, 흔들림, 스폰, 시나리오
-            {       SequenceItemKind::Clip,                                                        { SequenceItemKind::Clip, 0xFF80AA80u, kFieldBinding, kFieldBinding, nullptr, true, false, false, false, false, false }},
-            {      SequenceItemKind::Event,                                                                  { SequenceItemKind::Event, 0xFF8080AAu, 0u, kFieldBinding, nullptr, false, true, false, false, false, false }},
-            {  SequenceItemKind::CameraCut,                                    { SequenceItemKind::CameraCut, 0xFFAA80AAu, kFieldBinding, kFieldBinding | kFieldPreset, nullptr, false, false, true, false, false, false }},
-            {SequenceItemKind::CameraShake,                                                 { SequenceItemKind::CameraShake, 0xFF80A0C0u, kFieldBinding, kFieldBinding, nullptr, false, false, false, true, false, false }},
-            {      SequenceItemKind::Spawn,                         { SequenceItemKind::Spawn, 0xFF80C0A0u, kFieldBinding | kFieldPrefab, kFieldBinding | kFieldPrefab, nullptr, false, false, false, false, true, false }},
-            { SequenceItemKind::Appearance,                    { SequenceItemKind::Appearance, 0xFFC0A070u, kFieldBinding | kFieldPreset, kFieldBinding | kFieldPreset, nullptr, false, true, false, false, false, false }},
-            {   SequenceItemKind::Scenario,                                   { SequenceItemKind::Scenario, 0xFF70A0C0u, kFieldScenario, kFieldBinding | kFieldScenario, nullptr, false, true, false, false, false, true }},
-            {  SequenceItemKind::Animation, { SequenceItemKind::Animation, 0xFFA0A060u, kFieldBinding | kFieldClip, kFieldBinding | kFieldClip, &kSequenceAnimationSpanHandler, false, false, false, false, false, false }},
-            {      SequenceItemKind::Audio,                       { SequenceItemKind::Audio, 0xFF6080C0u, kFieldSound, kFieldBinding | kFieldSound, &kSequenceAudioSpanHandler, false, false, false, false, false, false }},
-            {   SequenceItemKind::Subtitle,                   { SequenceItemKind::Subtitle, 0xFFB0B0B0u, kFieldText, kFieldBinding | kFieldText, &kSequenceSubtitleSpanHandler, false, false, false, false, false, false }},
+            // 종류, 색, 필수 칸, 허용 칸, 구간 처리기, 대상 켬, 지날 때 알림, 컷, 흔들림, 스폰
+            {       SequenceItemKind::Clip,                                                        { SequenceItemKind::Clip, 0xFF80AA80u, kFieldBinding, kFieldBinding, nullptr, true, false, false, false, false }},
+            {      SequenceItemKind::Event,                                                                  { SequenceItemKind::Event, 0xFF8080AAu, 0u, kFieldBinding, nullptr, false, true, false, false, false }},
+            {  SequenceItemKind::CameraCut,                                    { SequenceItemKind::CameraCut, 0xFFAA80AAu, kFieldBinding, kFieldBinding | kFieldPreset, nullptr, false, false, true, false, false }},
+            {SequenceItemKind::CameraShake,                                                 { SequenceItemKind::CameraShake, 0xFF80A0C0u, kFieldBinding, kFieldBinding, nullptr, false, false, false, true, false }},
+            {      SequenceItemKind::Spawn,                         { SequenceItemKind::Spawn, 0xFF80C0A0u, kFieldBinding | kFieldPrefab, kFieldBinding | kFieldPrefab, nullptr, false, false, false, false, true }},
+            { SequenceItemKind::Appearance,                    { SequenceItemKind::Appearance, 0xFFC0A070u, kFieldBinding | kFieldPreset, kFieldBinding | kFieldPreset, nullptr, false, true, false, false, false }},
+            {  SequenceItemKind::Animation, { SequenceItemKind::Animation, 0xFFA0A060u, kFieldBinding | kFieldClip, kFieldBinding | kFieldClip, &kSequenceAnimationSpanHandler, false, false, false, false, false }},
+            {      SequenceItemKind::Audio,                       { SequenceItemKind::Audio, 0xFF6080C0u, kFieldSound, kFieldBinding | kFieldSound, &kSequenceAudioSpanHandler, false, false, false, false, false }},
+            {   SequenceItemKind::Subtitle,                   { SequenceItemKind::Subtitle, 0xFFB0B0B0u, kFieldText, kFieldBinding | kFieldText, &kSequenceSubtitleSpanHandler, false, false, false, false, false }},
         } ); // SequenceItemKind 를 늘리고 줄을 잊거나 순서를 틀리면 makeKeyedEnumTable 이 컴파일을 멈춘다
 
         /** @brief 종류 표가 값 순서이고 필수 칸이 허용 칸 안인지 확인합니다. `findItemKindInfo` 가 값으로 바로 찾습니다. */
@@ -270,7 +268,7 @@ namespace sw
         const SequenceItemKindInfo* pKindInfo = SequenceAsset::findItemKindInfo( _kind );
         if ( pKindInfo == nullptr )
             return SequenceItemFieldIssue::UnknownKind;
-        // 빈 필수 칸을 두면 재생이 조용히 아무것도 하지 않는다(스폰이 만들지 않고, 시나리오가 부르지 않는다). 남은 다른 종류의 칸은 뜻이 없다.
+        // 빈 필수 칸을 두면 재생이 조용히 아무것도 하지 않는다(스폰이 만들지 않는다). 남은 다른 종류의 칸은 뜻이 없다.
         for ( uint32 fieldIndex = 0; fieldIndex < static_cast<uint32>( SequenceItemField::Count ); ++fieldIndex )
         {
             const SequenceItemField field   = static_cast<SequenceItemField>( fieldIndex );
@@ -320,8 +318,6 @@ namespace sw
     {
         if ( field == SequenceItemField::Prefab )
             return _spawnPrefab.path();
-        if ( field == SequenceItemField::Scenario )
-            return _scenario.path();
         const string* const pText = findStringField( field );
         return pText != nullptr ? *pText : string{};
     }
@@ -330,8 +326,6 @@ namespace sw
     {
         if ( field == SequenceItemField::Prefab )
             return _spawnPrefab.assign( text );
-        if ( field == SequenceItemField::Scenario )
-            return _scenario.assign( text );
         string* const pText = const_cast<string*>( findStringField( field ) ); // 칸 고르기는 const 쪽 한 곳이다(같은 switch 를 두 벌 두지 않는다)
         if ( pText == nullptr )
             return false;
@@ -352,7 +346,6 @@ namespace sw
             case SequenceItemField::Text:
                 return &_text;
             case SequenceItemField::Prefab:
-            case SequenceItemField::Scenario:
             case SequenceItemField::Binding:
             case SequenceItemField::Count:
                 return nullptr;
@@ -370,8 +363,6 @@ namespace sw
                 return "_spawnPrefab";
             case SequenceItemField::Preset:
                 return "_preset";
-            case SequenceItemField::Scenario:
-                return "_scenario";
             case SequenceItemField::Clip:
                 return "_clip";
             case SequenceItemField::Sound:

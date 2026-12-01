@@ -7,7 +7,6 @@
 #include "Core/Math/MathUtil.h"
 #include "Core/String/StringUtil.h"
 
-#include "Engine/Automation/Scenario/ScenarioPlayback.h"
 #include "Engine/Config/EngineConfig.h"
 #include "Engine/Config/EngineDefaultAssets.h"
 #include "Engine/Config/GameTimeScaleSubsystem.h"
@@ -564,10 +563,6 @@ namespace sw
         }
         for ( const SequenceFiredEvent& event : listEvent )
         {
-            // 시나리오 항목은 엔진이 바로 재생기로 넘긴다(`ScenarioPlayback` — 재생기가 없거나 무엇이 돌고 있으면 그쪽이 까닭을 남긴다). 듣는 쪽에도 같은 이벤트로 알린다.
-            const SequenceItemKindInfo* pKindInfo = SequenceAsset::findItemKindInfo( event._item._kind );
-            if ( pKindInfo != nullptr && pKindInfo->_bPlaysScenario )
-                (void)ScenarioPlayback::play( event._item._scenario.id() );
             _sequenceEventMulticast.broadcast( event );
         }
     }
