@@ -167,7 +167,6 @@ namespace sw
     /** @brief 엔진 세션 선 형식의 상한입니다. 본문 형식(`PROPERTY( MaxCount )`)과 메시지 표가 함께 쓴다. */
     struct GameNetSessionLimit
     {
-        static constexpr int32  kMaxDigestIDBytes = 512;  ///< `GameNetSessionMessage::kMaxDigestIDBytes`
         static constexpr uint32 kMaxDigestPerPoll = 4096; ///< 한 연결이 `poll` 한 번에 보내는 합성 줄 상한 — 접속하자마자 모두 보내므로 연결의 총 상한(`AssetDigestComparer::kMaxLinesPerPeer`)과 같다
     };
 
@@ -180,13 +179,18 @@ namespace sw
         uint64 _tick{ 0 };
     };
 
-    /** @brief 합성 해시 한 줄(클라이언트 → 서버) 본문입니다 — 에셋 id 와 합성 결과 해시(`Hash::compute( 글, TextCase::Exact )`). */
+    /**
+     * @brief 합성 해시 한 줄(클라이언트 → 서버) 본문입니다. 에셋 정체성(`AssetGUID` 의 두 반쪽)과 합성 결과 해시(`Hash::compute( 글, TextCase::Exact )`)를 싣는다.
+     * @details 경로 대신 GUID 를 실어 줄 크기가 경로 길이에 매이지 않는다. 받는 쪽은 자기 색인(`AssetRegistry::resolve`)으로 경로를 찾고, 모르는 GUID 면 그 연결을 끊는다.
+     */
     REFLECT()
     struct GameAssetDigestBody
     {
         REFLECT_BODY();
-        PROPERTY( MaxCount = GameNetSessionLimit::kMaxDigestIDBytes )
-        string _assetID{};
+        PROPERTY()
+        uint64 _guidHigh{ 0 };
+        PROPERTY()
+        uint64 _guidLow{ 0 };
         PROPERTY()
         uint64 _hash{ 0 };
     };
@@ -207,11 +211,10 @@ namespace sw
         using ServerTick     = NetMessageBodyDesc<0x00, NetMessageDirection::ToClient, NetChannelKind::UnreliableSequenced, GameServerTickBody>; ///< 서버 → 모두. 방금 끝낸 서버 틱 번호
         using ShutdownNotice = NetMessageBodyDesc<0x01, NetMessageDirection::ToClient, NetChannelKind::ReliableOrdered, GameShutdownNotice>;     ///< 서버 → 모두. 서버가 내려가기 시작한다 — 사유 + 기다려 주는 시간(초)
         /**
-         * @brief 클라이언트 → 서버(신뢰 순서). 로드 축 조건 · 덮어쓰기 층에 기댄 합성 한 줄씩 — 에셋 id(blob) + 합성 결과 해시(varuint, `Hash::compute( 글, TextCase::Exact )`). 접속하자마자 모두 보내고, 붙은 뒤 새로 읽거나 바뀐 합성을 그때마다 보낸다.
+         * @brief 클라이언트 → 서버(신뢰 순서). 로드 축 조건 · 덮어쓰기 층에 기댄 합성 한 줄씩 — 에셋 GUID(varuint 둘) + 합성 결과 해시(varuint,`Hash::compute( 글, TextCase::Exact )`). 접속하자마자 모두 보내고, 붙은 뒤 새로 읽거나 바뀐 합성을 그때마다 보낸다.
          * @details 서버가 같은 에셋을 다르게 합성했고 유예(`gv_netAssetDigestGraceSeconds`)가 지나도 다르면(품질 축이 시뮬레이션 값을 건드렸다 · 다른 모드 층) 그 연결을 끊는다. 일관성 검사이지 부정행위 방지가 아니다(클라이언트가 거짓을 보낼 수 있다).
          */
-        using AssetDigest                        = NetLimitedMessageDesc<NetMessageBodyDesc<0x02, NetMessageDirection::ToServer, NetChannelKind::ReliableOrdered, GameAssetDigestBody>, GameNetSessionLimit::kMaxDigestPerPoll>;
-        static constexpr int32 kMaxDigestIDBytes = GameNetSessionLimit::kMaxDigestIDBytes; ///< `kAssetDigest` 의 에셋 id 길이 상한(넘는 id 는 보내지 않고 오류를 남긴다)
+        using AssetDigest = NetLimitedMessageDesc<NetMessageBodyDesc<0x02, NetMessageDirection::ToServer, NetChannelKind::ReliableOrdered, GameAssetDigestBody>, GameNetSessionLimit::kMaxDigestPerPoll>;
         /**
          * @brief `net.traffic` 부하 메시지입니다. 처리기가 없어 받는 쪽 라우터가 버린다.
          * @details 재전송 수치를 보려고 신뢰 메시지를 흘리는 용도다 — 키트가 없는 게임(Playground)의 세션은 연결 유지 패킷만 오가서 다시 보낼 것이 없다.

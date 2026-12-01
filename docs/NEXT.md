@@ -68,7 +68,7 @@
 - R1: FrameRecorder 의 종류별 엔진 자원 칸, 다른 큰 switch 표에 `-Wimplicit-fallthrough` 오류 걸기. 쿠킹 요청에서 그림자 · 깊이 프리패스 표 단계 PS 가 빠진 것을 cook 테스트로 확인.
 - R3: FrameClock 후보. Linux 전용 Alsa · X11 은 Linux 빌드로 확인.
 - R5: A1 · A4 · E6, test_tool_policy.py 의 Verify.json 직접 읽기. 웹 · Android configure 확인.
-- R6: 와이어 · 저장 구조체 `_assetID` 의 string 칸(원장 쪽은 끝, 나머지 와이어 · 저장 쪽 칸만 골라서), SRPG 리터럴.
+- R6: 원장 자산 id 가 아직 string 인 칸을 `LedgerAssetID` 로(`LedgerBalance` · `GuildStorageItem` 과 그 아래 칸 · `TradeSessionRecord` · 리더보드 보상 등급 · `LedgerAuditReport` · `Ledger.h` 레코드), SRPG 리터럴. 합성 대조 메시지(GUID) · 우편 첨부는 끝.
 
 ## 1. 다음 순서
 

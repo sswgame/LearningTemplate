@@ -191,8 +191,11 @@ namespace sw
             static LedgerResult stageRewardMail( IServiceStoreConnection& connection, ServiceTransaction& inoutTransaction, AccountID accountID, string_view assetID,
                                                  int64 amount, string_view titleKey, string_view senderName, string idempotencyKey, UnixMilliseconds now )
             {
+                const optional<LedgerAssetID> parsedAssetID = LedgerAssetID::tryParse( assetID );
+                if ( parsedAssetID.has_value() == false )
+                    return LedgerResult::Invalid; // 규칙 밖 보상 자산은 우편 검사가 거절하던 것과 같다
                 ServiceMailMessage mail;
-                mail._listAttachment.push_back( ServiceMailAttachment{ string( assetID ), amount } );
+                mail._listAttachment.push_back( ServiceMailAttachment{ *parsedAssetID, amount } );
                 mail._titleKey           = string( titleKey );
                 mail._senderName         = string( senderName );
                 mail._idempotencyKey     = std::move( idempotencyKey );

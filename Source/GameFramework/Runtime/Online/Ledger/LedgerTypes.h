@@ -84,7 +84,7 @@ namespace sw
      *          글을 넘기는 쪽이 검사를 빼먹으면 컴파일에서 멈춘다. 상점 카탈로그(`OfferGrant` · `OfferPrice` · 재원 목록)와 영수증 줄도 이 형식이다.
      *          와이어 · 저장소 읽기는 읽기 검사(`validateRead`)가 규칙 밖 글을 거절한다 — 스키마 결합형 읽기(`LayoutSerializer::read`)와 이진 · 글 읽기 공통 끝이
      *          그 검사를 부른다(`PropertyConstraints::isReadAccepted`). 빈 id 는 "적지 않음" 이다(명령마다 쓰는 칸만 채우는 요청) — 원장 · 자산이 필요한 처리기는 빈 id 를 거절한다.
-     *          잔액(`LedgerBalance`) · 우편 첨부 칸은 아직 `string` 이라 다리를 만드는 쪽이 `tryParse` 로 바꾸고 틀리면 멈춘다.
+     *          우편 첨부(`ServiceMailAttachment`)도 이 형식이다. 잔액(`LedgerBalance`)은 아직 `string` 이라 다리를 만드는 쪽이 `tryParse` 로 바꾸고 틀리면 멈춘다.
      */
     REFLECT( ReadValidate = validateRead )
     class SW_GF_API LedgerAssetID

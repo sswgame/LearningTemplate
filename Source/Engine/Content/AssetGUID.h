@@ -44,7 +44,16 @@ namespace sw
         [[nodiscard]] static AssetGUID fromName( const AssetGUID& nameSpace, string_view name );
         /** @brief 글 표기 @p text 를 읽습니다(`GUID::tryParse`). 소문자 16진 32 자가 아니거나 모두 0 이면 없음입니다(대소문자 · 하이픈을 고쳐 읽지 않는다). */
         [[nodiscard]] static optional<AssetGUID> tryParse( string_view text );
+        /** @brief 128 비트 값 @p guid 를 읽습니다(와이어에서 받은 두 반쪽). 모두 0 이면 없음입니다. */
+        [[nodiscard]] static optional<AssetGUID> tryFromGUID( const GUID& guid )
+        {
+            if ( guid.isValid() == false )
+                return nullopt;
+            return AssetGUID{ guid };
+        }
 
+        /** @brief 128 비트 값입니다. 와이어는 두 반쪽(`getHigh` · `getLow`)으로 싣는다. */
+        [[nodiscard]] const GUID& getGUID() const { return _guid; }
         /** @brief 글 표기(소문자 16진 32 자)입니다. */
         [[nodiscard]] string toString() const { return _guid.toString(); }
         /** @brief 해시 키(`DefaultHash`)입니다. */

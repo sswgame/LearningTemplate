@@ -21,7 +21,7 @@ namespace
     sw::ServiceMailMessage makeReward( sw::string_view idempotencyKey, int64 amount )
     {
         sw::ServiceMailMessage message;
-        message._listAttachment.push_back( sw::ServiceMailAttachment{ "gold", amount } );
+        message._listAttachment.push_back( sw::ServiceMailAttachment{ *sw::LedgerAssetID::tryParse( "gold" ), amount } );
         message._titleKey           = "mail.reward";
         message._idempotencyKey     = sw::string( idempotencyKey );
         message._fundingHolder      = sw::LedgerHolder::makeMint();
@@ -130,7 +130,7 @@ SW_TEST_CASE( ServiceMailTest, RejectsInvalidMessages )
     SW_EXPECT_FALSE( sw::ServiceMail::isValidMessage( makeReward( "", 1 ) ) );
     SW_EXPECT_FALSE( sw::ServiceMail::isValidMessage( makeReward( "ok.2", 0 ) ) );
     sw::ServiceMailMessage crowded = makeReward( "ok.3", 1 );
-    crowded._listAttachment.resize( static_cast<size_t>( sw::ServiceMailConstant::kMaxAttachmentCount + 1 ), sw::ServiceMailAttachment{ "gold", 1 } );
+    crowded._listAttachment.resize( static_cast<size_t>( sw::ServiceMailConstant::kMaxAttachmentCount + 1 ), sw::ServiceMailAttachment{ *sw::LedgerAssetID::tryParse( "gold" ), 1 } );
     SW_EXPECT_FALSE( sw::ServiceMail::isValidMessage( crowded ) );
 }
 
