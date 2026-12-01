@@ -7,7 +7,10 @@
 #include "Core/Time/ExponentialBackoff.h"
 #include "Core/Time/IClock.h"
 #include "Core/Time/MonotonicClock.h"
+#include "Core/Time/TimePoint.h"
 #include "Core/Time/TimeRolloverUtil.h"
+
+#include <limits>
 
 // ------------------------------------------------------------------------------
 // 1) Core_Time — 스코프 타이머 · 스톱워치
@@ -84,6 +87,62 @@ SW_TEST_CASE( TimeTest, StopwatchLapMovesTheStartAndElapsedDoesNot )
     const float64 lap = stopwatch.lap().toSeconds();
     SW_EXPECT_TRUE( lap >= elapsed );
     SW_EXPECT_TRUE( stopwatch.getElapsed().toSeconds() < lap + 1.0 );
+}
+
+// ------------------------------------------------------------------------------
+// 2) Core_Time — 시각(TimePoint) 산술의 넘침
+//    틱 덧셈 · 뺄셈 · 나노초 바꿈은 int64 끝에서 멈춘다. 영구 기한처럼 최댓값을 표지로 쓰는 시각이 길이 비교를 지나치지 않게 한다.
+// ------------------------------------------------------------------------------
+/**
+ * @brief [TimePointTest] 최댓값 기한(영구 정지)에서 지금을 뺀 길이는 가장 긴 길이다. "기한 − 지금 <= 상한" 검사가 영구 기한을 상한 안으로 읽지 않는다
+ * @details 음성 대조: 포화 없이 밀리초 차를 나노초로 곱하면 음수로 감긴다(이 형식이 막는 결함). 보통 시각의 차는 그대로다.
+ */
+SW_TEST_CASE( TimePointTest, FarDeadlineMinusNowSaturatesInsteadOfWrapping )
+{
+    constexpr int64                kMax = std::numeric_limits<int64>::max();
+    constexpr sw::UnixMilliseconds kNow{ 1700000000000 };
+    constexpr sw::UnixMilliseconds kFar{ kMax };
+    const sw::Duration             maxLength = sw::Duration::fromSeconds( 86400 );
+
+    const uint64 wrapped = static_cast<uint64>( kFar.count() - kNow.count() ) * static_cast<uint64>( sw::constant::time::kNanosecondsPerMillisecond );
+    SW_EXPECT_TRUE_MSG( static_cast<int64>( wrapped ) < 0, "the unsaturated product wraps to a negative length (the defect)" );
+
+    SW_EXPECT_EQUAL( kMax, ( kFar - kNow ).toNanoseconds() );
+    SW_EXPECT_FALSE( ( kFar - kNow ) <= maxLength );
+    SW_EXPECT_EQUAL( std::numeric_limits<int64>::min(), ( kNow - kFar ).toNanoseconds() );
+    SW_EXPECT_TRUE( ( kNow + maxLength ) - kNow == maxLength );
+    SW_EXPECT_TRUE( kNow - ( kNow + maxLength ) == -maxLength );
+}
+
+/**
+ * @brief [TimePointTest] 시각에 길이를 더하고 빼도 int64 틱 끝을 넘지 않는다. 끝 안의 덧셈은 그대로다
+ */
+SW_TEST_CASE( TimePointTest, AddingADurationSaturatesAtTheTickLimits )
+{
+    constexpr int64                kMax = std::numeric_limits<int64>::max();
+    constexpr int64                kMin = std::numeric_limits<int64>::min();
+    constexpr sw::UnixMilliseconds kFar{ kMax };
+    const sw::Duration             second = sw::Duration::fromSeconds( 1 );
+
+    SW_EXPECT_TRUE( kFar + second == kFar );
+    SW_EXPECT_TRUE( sw::UnixMilliseconds{ kMin } - second == sw::UnixMilliseconds{ kMin } );
+    sw::UnixMilliseconds moved{ kMax - 10 };
+    moved += second;
+    SW_EXPECT_TRUE( moved == kFar );
+    SW_EXPECT_TRUE( sw::UnixMilliseconds{ kMax - 1000 } + second == kFar ); // 끝에 꼭 닿는 덧셈은 포화가 아니라 정확한 값이다
+    SW_EXPECT_TRUE( sw::UnixMilliseconds{ 5000 } - second == sw::UnixMilliseconds{ 4000 } );
+}
+
+/**
+ * @brief [TimePointTest] 나노초 틱 시각은 곱셈이 없어도 틱끼리의 뺄셈이 넘칠 수 있다. 그때도 끝 길이다
+ */
+SW_TEST_CASE( TimePointTest, NanosecondTickDifferenceSaturates )
+{
+    constexpr int64 kMax = std::numeric_limits<int64>::max();
+    constexpr int64 kMin = std::numeric_limits<int64>::min();
+    SW_EXPECT_EQUAL( kMax, ( sw::MonotonicNanoseconds{ kMax } - sw::MonotonicNanoseconds{ -1 } ).toNanoseconds() );
+    SW_EXPECT_EQUAL( kMin, ( sw::MonotonicNanoseconds{ kMin } - sw::MonotonicNanoseconds{ 1 } ).toNanoseconds() );
+    SW_EXPECT_EQUAL( kMax - 5, ( sw::MonotonicNanoseconds{ kMax } - sw::MonotonicNanoseconds{ 5 } ).toNanoseconds() );
 }
 
 SW_TEST_CASE( ExponentialBackoffTest, FirstRetryIsImmediateThenDoublesUpToTheCap )
