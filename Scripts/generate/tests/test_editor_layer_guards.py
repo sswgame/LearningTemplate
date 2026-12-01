@@ -17,8 +17,7 @@ sys.path.insert(0, str(Path(__file__).resolve().parents[2]))   # Scripts
 
 from common.paths import get_project_root  # noqa: E402
 from generate.editor_layer_guards import (  # noqa: E402
-    RULE_FILE, _list_actual_layers, list_editor_extension_dirs, read_extension_view_exempt, read_model_view_guard, read_panel_view_default_guard,
-    read_panel_view_exempt)
+    RULE_FILE, list_editor_extension_dirs, read_extension_view_exempt, read_model_view_guard, read_panel_view_default_guard, read_panel_view_exempt)
 from generate.generator_output import GeneratorError  # noqa: E402
 
 
@@ -43,19 +42,6 @@ class EditorLayerGuardsDefaultGuardTest(unittest.TestCase):
         data = {"panelViewGuard": {"defaultGuard": ["^Engine/Audio/"]}, "panelViewAllowedFolders": {}}
         with self.assertRaises(GeneratorError):
             read_panel_view_default_guard(data, get_project_root())
-
-
-class EditorLayerGuardsActualLayersTest(unittest.TestCase):
-    """자기 매니페스트가 있는 폴더(EditorDev)는 따로 짓는 모듈이라 층이 아니다."""
-
-    def test_module_folder_is_not_a_layer(self) -> None:
-        with tempfile.TemporaryDirectory() as folder:
-            editor_dir = Path(folder)
-            for relative in ("Shell.cpp", "Panels/A/AView.cpp", "Developer/EditorDev.module.json", "Developer/SelfTest/Step.cpp"):
-                path = editor_dir / relative
-                path.parent.mkdir(parents=True, exist_ok=True)
-                path.write_text("\n", encoding="utf-8")
-            self.assertEqual(_list_actual_layers(editor_dir), ["<root>", "Panels"])
 
 
 class EditorLayerGuardsPanelViewExemptTest(unittest.TestCase):
@@ -85,7 +71,7 @@ class EditorLayerGuardsPanelViewExemptTest(unittest.TestCase):
     def test_repository_table_reads(self) -> None:
         data = tomllib.loads(RULE_FILE.read_text(encoding="utf-8"))
         list_layer, list_path = read_panel_view_exempt(data, get_project_root(), list(data["layer"]))
-        self.assertIn("Common/Backend", list_layer)
+        self.assertIn("SelfTest", list_layer)
         self.assertNotIn("Panels", list_layer)
         self.assertTrue(all(not path.startswith("Panels/") for path in list_path))
 
@@ -134,7 +120,7 @@ class EditorLayerGuardsModelViewTest(unittest.TestCase):
         data = tomllib.loads(RULE_FILE.read_text(encoding="utf-8"))
         list_actual = [layer for layer in data["layer"]]
         list_layer, list_allowed = read_model_view_guard(data, root, list_actual, list_editor_extension_dirs(root))
-        for layer in ("Panels", "Viewport", "Common/Backend"):
+        for layer in ("Panels", "Viewport", "SelfTest", "Common/Backend"):
             self.assertIn(layer, list_layer)
         self.assertNotIn("Common/Workspace", list_layer)
         self.assertNotIn("Editor/Common/Input/EditorInputGUI.h", list_allowed)   # 포인터 값은 입력 Model 이 들고, 어댑터 헤더는 가드를 받는다

@@ -10,7 +10,6 @@
 #include "Core/Path/AbsolutePath.h"
 
 #include "Editor/Common/Commands/Asset/EditorAssetIndexEntry.h"
-#include "Editor/Common/EditorExports.h"
 
 namespace sw
 {
@@ -25,7 +24,7 @@ namespace sw::editor
      * @class EditorAssetClassifier
      * @brief 파일 하나의 종류는 애셋 종류 등록으로 정합니다(`EditorAssetTypeRegistry::findKindInfoForPath`). 퀵 런처 · 카탈로그가 분류를 따로 적지 않습니다.
      */
-    class SW_EDITOR_API EditorAssetClassifier
+    class EditorAssetClassifier
     {
     public:
         /** @brief 파일 하나를 퀵 런처 항목으로 만듭니다. 콘텐츠 트리 밖이거나 알려진 종류가 아니면 false 이고 항목은 쓰지 않습니다. */

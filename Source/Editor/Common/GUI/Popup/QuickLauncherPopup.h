@@ -9,7 +9,6 @@
 #include "Core/String/fixed_string.h"
 
 #include "Editor/Common/Commands/Asset/EditorAssetIndexJob.h"
-#include "Editor/Common/EditorExports.h"
 #include "Editor/Common/GUI/EditorPopup.h"
 #include "Editor/Common/Input/EditorSearchItem.h"
 #include "Editor/Common/Workspace/Selection/ListSelection.h"
@@ -31,7 +30,7 @@ namespace sw::editor
      *          커맨드를 직접 보관하지 않는다. 열릴 때마다 `EditorCommandSubsystem` 와 패널 목록과 활성 씬을 읽고, 에셋은 워커가 색인한다.
      *          팔레트에 커맨드를 더하려면 등록 줄(`SW_EDITOR_COMMAND`) 하나를 넣는다. 메뉴와 단축키에도 같이 나타난다.
      */
-    class SW_EDITOR_API QuickLauncherPopup : public EditorPopup
+    class QuickLauncherPopup : public EditorPopup
     {
     public:
         /** @brief 팝업 매니저에서 이 팝업을 찾는 id 입니다. */

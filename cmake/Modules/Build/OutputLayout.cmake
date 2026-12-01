@@ -291,7 +291,7 @@ endfunction()
 
 # ------------------------------------------------------------------------------
 # sw_remove_stale_binary_outputs — Dev `Bin` 의 옛 산출물을 configure 때 지운다(ninja 는 지어 놓은 파일을 치우지 않는다).
-#   1) `Bin/Modules` 의 모듈 산출물(GF_* · RHI_* · EditorModule · EditorDev · SWGame*) 가운데 이 구성에서 꺼진 모듈의 것 — 켜진 모듈 것은 건드리지 않는다.
+#   1) `Bin/Modules` 의 모듈 산출물(GF_* · RHI_* · EditorModule · SWGame*) 가운데 이 구성에서 꺼진 모듈의 것 — 켜진 모듈 것은 건드리지 않는다.
 #      서드파티 DLL · PDB(모듈 이름 꼴이 아닌 것 — 서드파티는 `Bin` 에 한 벌, `sw_deploy_module_runtime_dlls`)와 옛 자리의 섀도 복사본(`<모듈>_temp_…` 파일 · Windows 폴더 —
 #      지금 복사본은 실행 뿌리 아래 `ModuleShadow` 에 둔다, `ModuleShadowCopy`). 아직 도는 옛 App 이 쓰는 것은 잠겨 있어 지워지지 않는다 — 아래 경고로 남는다.
 #   2) `Bin` 바로 아래의 옛 자리 산출물 — 모듈 DLL · PDB · 매니페스트(지금은 `Bin/Modules`), 테스트 실행 파일(지금은 `TestBin`),
@@ -300,7 +300,7 @@ endfunction()
 # ------------------------------------------------------------------------------
 function(sw_remove_stale_binary_outputs ACTIVE_MODULES)
 	set(bin_dir "${CMAKE_BINARY_DIR}/Bin")
-	set(module_pattern "^(GF_.+|RHI_.+|EditorModule|EditorDev|SWGame.*)$")
+	set(module_pattern "^(GF_.+|RHI_.+|EditorModule|SWGame.*)$")
 	set(image_suffixes ".dll;.pdb;.so;.exp;.lib;.ilk;.debug")
 	set(stale "")
 

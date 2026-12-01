@@ -13,8 +13,6 @@
 #include "Core/File/FileUtil.h"
 #include "Core/Foundation/TypeAliases.h"
 
-#include "Editor/Common/EditorExports.h"
-
 namespace sw::editor
 {
     /** @brief 트리 훑기가 찾은 파일 하나입니다. 도장은 나열이 함께 준 값이라 파일마다 다시 묻지 않는다. */
@@ -29,7 +27,7 @@ namespace sw::editor
      * @struct EditorContentScan
      * @brief 콘텐츠 트리의 폴더를 훑습니다. 반환과 경로 규칙은 `FileUtil::collectFiles` · `collectFolders` 와 같고, 곁 서술과 옛 작업 도메인 자리(`ProcessRoots::_content` 아래 `scratch/`)만 빠집니다.
      */
-    struct SW_EDITOR_API EditorContentScan
+    struct EditorContentScan
     {
         /**
          * @brief 에셋 id @p assetID(디스크 표기)가 에디터 목록에 보이는 파일이면 true 입니다 — 원본 곁 서술(`.meta`)은 아니다.

@@ -11,7 +11,6 @@
 #include "Core/Path/AbsolutePath.h"
 
 #include "Editor/Common/Commands/Asset/EditorFolderListingEntry.h"
-#include "Editor/Common/EditorExports.h"
 
 namespace sw
 {
@@ -25,7 +24,7 @@ namespace sw::editor
      * @struct EditorFolderListing
      * @brief 폴더 하나의 항목과 직속 하위 폴더를 읽습니다. 백그라운드 워커와 폴더 트리 캐시가 부릅니다.
      */
-    struct SW_EDITOR_API EditorFolderListing
+    struct EditorFolderListing
     {
         /** @brief 폴더의 직속 하위 폴더와 파일을 채웁니다. @p fileDepth 가 `ScanDepth::Recursive` 면 파일은 하위 폴더 전부에서 모으고 폴더는 직속만 모읍니다. */
         static void collectFolderListing( const AssetPaths& assetPaths, const AbsolutePath& folderAbs, vector<EditorFolderListingEntry>& outList, ScanDepth fileDepth,

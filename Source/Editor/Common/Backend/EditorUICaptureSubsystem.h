@@ -26,7 +26,6 @@
 #include "Core/Memory/Memory.h"
 #include "Core/Path/AbsolutePath.h"
 
-#include "Editor/Common/EditorExports.h"
 #include "Editor/Common/EditorSubsystem.h"
 
 #include "Engine/Graphics/RHI/RHIMinimal.h"
@@ -98,7 +97,7 @@ namespace sw::editor
      * @class EditorUICaptureSubsystem
      * @brief 에디터 UI 캡처의 요청 · 렌더 · 결과를 맡는 에디터 서브시스템입니다. 요청과 결과 조회는 UI(게임) 스레드, 렌더와 읽기는 렌더 스레드입니다.
      */
-    class SW_EDITOR_API EditorUICaptureSubsystem final : public EditorSubsystem
+    class EditorUICaptureSubsystem final : public EditorSubsystem
     {
     public:
         static constexpr const utf8* kSubsystemName = "EditorUICaptureSubsystem";
