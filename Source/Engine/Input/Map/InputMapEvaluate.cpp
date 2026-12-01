@@ -33,12 +33,12 @@ namespace sw
         }
 
         /** @brief 축마다 따로 데드존을 적용합니다(Axial). */
-        float32 applyAxialDeadzone( float32 val, float32 inDeadzone, float32 deadRange, float32 responseExponent )
+        float32 applyAxialDeadzone( float32 rawAxis, float32 inDeadzone, float32 deadRange, float32 responseExponent )
         {
-            const float32 absValue = MathUtil::abs( val );
+            const float32 absValue = MathUtil::abs( rawAxis );
             if ( absValue <= inDeadzone )
                 return 0.0f;
-            return ( val > 0.0f ? 1.0f : -1.0f ) * shapeStickMagnitude( absValue, inDeadzone, deadRange, responseExponent );
+            return ( rawAxis > 0.0f ? 1.0f : -1.0f ) * shapeStickMagnitude( absValue, inDeadzone, deadRange, responseExponent );
         }
     } // namespace
 

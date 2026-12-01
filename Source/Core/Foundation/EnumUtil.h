@@ -126,10 +126,10 @@ namespace sw
     }
 
     template <typename E, typename = std::enable_if_t<IsBitFlagEnum<E>::value>>
-    constexpr E operator~( E val ) noexcept
+    constexpr E operator~( E operand ) noexcept
     {
         using Underlying = std::underlying_type_t<E>;
-        return static_cast<E>( ~static_cast<Underlying>( val ) );
+        return static_cast<E>( ~static_cast<Underlying>( operand ) );
     }
 
     template <typename E, typename = std::enable_if_t<IsBitFlagEnum<E>::value>>

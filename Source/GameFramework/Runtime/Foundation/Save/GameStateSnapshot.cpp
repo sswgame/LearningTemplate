@@ -518,18 +518,18 @@ namespace sw
         const SceneDataLayerSubsystem& dataLayers = pObjectManager->getSubsystem<SceneDataLayerSubsystem>();
         const SceneSubLevelSubsystem&  subLevels  = pObjectManager->getSubsystem<SceneSubLevelSubsystem>();
         vector<GameObject*>            listValidObject;
-        pObjectManager->forEachGameObject( GameFrameworkSceneIterationAccess::getKey(), [&listValidObject, &streaming, &dataLayers, &subLevels]( GameObject* pObj )
+        pObjectManager->forEachGameObject( GameFrameworkSceneIterationAccess::getKey(), [&listValidObject, &streaming, &dataLayers, &subLevels]( GameObject* pSavedObject )
         {
-            const bool bPartOwned = streaming.isCellObject( pObj->getObjectID() ) || dataLayers.isGroupObject( pObj->getObjectID() ) || subLevels.isSubLevelObject( pObj->getObjectID() );
-            if ( pObj->isTransient() == false && bPartOwned == false )
-                listValidObject.push_back( pObj );
+            const bool bPartOwned = streaming.isCellObject( pSavedObject->getObjectID() ) || dataLayers.isGroupObject( pSavedObject->getObjectID() ) || subLevels.isSubLevelObject( pSavedObject->getObjectID() );
+            if ( pSavedObject->isTransient() == false && bPartOwned == false )
+                listValidObject.push_back( pSavedObject );
         } );
 
         outBytes.clear();
         outListObjectID.reserve( listValidObject.size() );
-        for ( const GameObject* pObj : listValidObject )
+        for ( const GameObject* pSavedObject : listValidObject )
         {
-            outListObjectID.push_back( pObj->getObjectID() );
+            outListObjectID.push_back( pSavedObject->getObjectID() );
         }
 
         // 게임오브젝트 개수를 맨 앞에 쓴다.
@@ -538,18 +538,18 @@ namespace sw
         outBytes.resize( oldSize + sizeof( uint32 ) );
         Memory::copy( outBytes.data() + oldSize, &count, sizeof( uint32 ) );
 
-        for ( GameObject* pObj : listValidObject )
+        for ( GameObject* pSavedObject : listValidObject )
         {
-            ObjectStateSerializer::writeIdentity( ObjectStateSerializer::captureIdentity( pObj ), outBytes );
+            ObjectStateSerializer::writeIdentity( ObjectStateSerializer::captureIdentity( pSavedObject ), outBytes );
             // 개수를 이미 앞에 적었으므로 하나라도 못 쓰면 개수와 본문이 어긋난다. 그래서 통째로 실패로 처리한다.
-            if ( ObjectStateSerializer::save( pObj, outBytes, ObjectSaveOptions{ purpose } ) == false )
+            if ( ObjectStateSerializer::save( pSavedObject, outBytes, ObjectSaveOptions{ purpose } ) == false )
             {
-                SW_LOG_ERROR_ID( "GameStateSnapshot.SceneObjectCouldNot", "Scene object '%#' could not be serialized - the snapshot is not taken", pObj->getName().c_str() );
+                SW_LOG_ERROR_ID( "GameStateSnapshot.SceneObjectCouldNot", "Scene object '%#' could not be serialized - the snapshot is not taken", pSavedObject->getName().c_str() );
                 outBytes.clear();
                 return false;
             }
             // PROPERTY 밖 상태는 걷기 앞(`beginCapture`)에서 떠 둔 것이다.
-            const auto stateIt = _mapCapturedState.find( pObj->getObjectID() );
+            const auto stateIt = _mapCapturedState.find( pSavedObject->getObjectID() );
             const bool bState  = stateIt != _mapCapturedState.end() && stateIt->second.empty() == false;
             StateEnvelopeInternal::appendSection( outBytes, bState ? stateIt->second.data() : nullptr, bState ? stateIt->second.size() : 0 );
         }
@@ -604,21 +604,21 @@ namespace sw
             }
             offset += identityBytes;
 
-            GameObject*       pObj = bRestoreIdentity ? pObjectManager->createGameObjectWithID( hashed_string( GameObject::kDefaultName ), identity._objectID )
-                                                      : pObjectManager->createGameObject();
+            GameObject*       pSavedObject = bRestoreIdentity ? pObjectManager->createGameObjectWithID( hashed_string( GameObject::kDefaultName ), identity._objectID )
+                                                              : pObjectManager->createGameObject();
             ObjectLoadContext context{ purpose, bRestoreIdentity ? &identity : nullptr };
             context._pBatch        = &batch;
             context._savedID       = identity._objectID;
-            const size_t readBytes = ObjectStateSerializer::load( pObj, pData + offset, size - offset, context );
+            const size_t readBytes = ObjectStateSerializer::load( pSavedObject, pData + offset, size - offset, context );
             if ( readBytes == 0 )
             {
                 SW_LOG_ERROR_ID( "GameStateSnapshot.FailedLoadBinaryObject", "Failed to load binary object state at index %#", objectIndex );
-                pObjectManager->destroyGameObject( pObj ); // 읽지 못한 자리에 빈 오브젝트를 남기지 않는다.
+                pObjectManager->destroyGameObject( pSavedObject ); // 읽지 못한 자리에 빈 오브젝트를 남기지 않는다.
                 bComplete = false;
                 break;
             }
-            listRestoredObject.push_back( pObj );
-            outMapObjectID[identity._objectID] = pObj->getObjectID();
+            listRestoredObject.push_back( pSavedObject );
+            outMapObjectID[identity._objectID] = pSavedObject->getObjectID();
             offset += readBytes;
             uint32 stateSize{ 0 };
             if ( size - offset >= sizeof( uint32 ) )
@@ -631,7 +631,7 @@ namespace sw
             }
             offset += sizeof( uint32 );
             if ( stateSize > 0 )
-                outListState.push_back( RestoredState{ pObj->getObjectID(), vector<uint8>( pData + offset, pData + offset + stateSize ) } );
+                outListState.push_back( RestoredState{ pSavedObject->getObjectID(), vector<uint8>( pData + offset, pData + offset + stateSize ) } );
             offset += stateSize;
         }
 

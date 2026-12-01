@@ -637,7 +637,7 @@ namespace sw
         {
             const RHIBufferCopyRegion& region = regions.getRegion( regionIndex );
             Memory::copy( upload._bytes.data() + cursor, regions.getRegionSource( regionIndex ), region._sizeBytes );
-            upload._listRegion.push_back( RHIBufferCopyRegion{ cursor, region._dstOffset, region._sizeBytes } );
+            upload._listRegion.push_back( RHIBufferCopyRegion{ cursor, region._destinationOffset, region._sizeBytes } );
             cursor += region._sizeBytes;
         }
         ScopedLock<mutex> lock{ _queuedUploadMutex };

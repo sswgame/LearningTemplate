@@ -83,9 +83,9 @@ namespace sw::editor
             if ( pActive == nullptr )
                 return false;
             uint32 count = 0;
-            pActive->forEachGameObject( editor::EditorSceneIterationAccess::getKey(), [&count]( const GameObject* pObj )
+            pActive->forEachGameObject( editor::EditorSceneIterationAccess::getKey(), [&count]( const GameObject* pVisited )
             {
-                if ( pObj != nullptr && pObj->isPendingDestroy() == false )
+                if ( pVisited != nullptr && pVisited->isPendingDestroy() == false )
                     ++count;
             } );
             outValue = static_cast<float64>( count );

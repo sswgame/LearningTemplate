@@ -8098,212 +8098,96 @@
       "hint": "파일 시스템은 folder 하나(낱말 통일 — 쓰는 곳이 많은 Folder). Directory 는 서버 목록 서비스(ServerDirectory — 언리얼 서버 디렉터리 서비스 자리)와 Windows PE 이미지 데이터 디렉터리(ModuleLibraryPatch)만 · 같은 함수에 folder 이름이 이미 있는 지역 이름 파일(경로 목록 끝 9 개 — 겹침을 풀며 folder 로)"
     },
     "prev": {
-      "paths": [
-        "Source/Engine/Input/Feedback/HapticEffectDef.cpp"
-      ],
-      "hint": "줄임말은 풀어 쓴다(previous) — 낱말 하나인 지역 이름 · 표준 · 바깥 이름이 든 파일만(낱말 통일 줄임말)"
+      "paths": [],
+      "hint": "줄임말은 풀어 쓴다(previous) — 모두 풀었다. 어디서도 받지 않는다(낱말 통일 줄임말)"
     },
     "fmt": {
       "paths": [
         "Source/Core/String/formatString.h",
-        "Source/DevTools/Client/Cook/ShaderCookDriver.cpp",
-        "Source/Editor/Common/Input/EditorImGuiInputGuard.h",
-        "Source/Engine/Graphics/RHI/GL/OpenGLRHIDeviceResources.cpp"
+        "Source/Editor/Common/Input/EditorImGuiInputGuard.h"
       ],
-      "hint": "줄임말은 풀어 쓴다(format) — 낱말 하나인 지역 이름 · 표준 · 바깥 이름이 든 파일만(낱말 통일 줄임말)"
+      "hint": "줄임말은 풀어 쓴다(format) — 표준 · 바깥 철자(std 별칭 · ImGui · SPIR-V · 블렌드 계수 · D-Bus)와 테스트 매크로 · 서식 도우미 Fmt 가 든 파일만(낱말 통일 줄임말)"
     },
     "msg": {
       "paths": [
-        "Source/Core/TestFramework/TestCaseRegistration.h",
-        "Source/Engine/Window/Windows/Win32Window.cpp"
+        "Source/Core/TestFramework/TestCaseRegistration.h"
       ],
-      "hint": "줄임말은 풀어 쓴다(message) — 낱말 하나인 지역 이름 · 표준 · 바깥 이름이 든 파일만(낱말 통일 줄임말)"
+      "hint": "줄임말은 풀어 쓴다(message) — 표준 · 바깥 철자(std 별칭 · ImGui · SPIR-V · 블렌드 계수 · D-Bus)와 테스트 매크로 · 서식 도우미 Fmt 가 든 파일만(낱말 통일 줄임말)"
     },
     "src": {
       "paths": [
-        "Source/Editor/Common/Commands/Scene/EditorSceneCommands.cpp",
-        "Source/Engine/Graphics/RHI/DX/DX12/D3D12RHICommandContext.cpp",
-        "Source/Engine/Graphics/RHI/DX/DX12/D3D12RHIDeviceResources.cpp",
-        "Source/Engine/Graphics/RHI/IRHICommandContext.cpp",
-        "Source/Engine/Graphics/RHI/IRHICommandContext.h",
-        "Source/Engine/Graphics/RHI/IRHICommandList.h",
-        "Source/Engine/Graphics/RHI/RHIBufferDesc.h",
-        "Source/Engine/Graphics/RHI/RHICheckedTextureBlit.cpp",
-        "Source/Engine/Graphics/RHI/RHICheckedTextureBlit.h",
-        "Source/Engine/Graphics/RHI/Vulkan/VulkanRHICommandContext.cpp",
-        "Source/Engine/Graphics/RenderState/RenderState.h",
-        "Source/Engine/Reflection/Tests/TestReflectionLayout.cpp",
-        "Source/Engine/Renderer/Frame/Execute/FrameRecorderPasses.cpp",
-        "Source/Engine/Serialization/Compose/AssetComposer.cpp",
-        "Source/Engine/Serialization/Inherit/DataCatalogInheritance.cpp",
-        "Source/Engine/Serialization/XML/XMLDocument.cpp"
+        "Source/Engine/Graphics/RenderState/RenderState.h"
       ],
-      "hint": "줄임말은 풀어 쓴다(source) — 낱말 하나인 지역 이름 · 표준 · 바깥 이름이 든 파일만(낱말 통일 줄임말)"
+      "hint": "줄임말은 풀어 쓴다(source) — 표준 · 바깥 철자(std 별칭 · ImGui · SPIR-V · 블렌드 계수 · D-Bus)와 테스트 매크로 · 서식 도우미 Fmt 가 든 파일만(낱말 통일 줄임말)"
     },
     "dst": {
       "paths": [
-        "Source/Engine/Graphics/RHI/IRHICommandContext.cpp",
-        "Source/Engine/Graphics/RHI/IRHICommandContext.h",
-        "Source/Engine/Graphics/RHI/IRHICommandList.h",
-        "Source/Engine/Graphics/RHI/RHIBufferDesc.h",
-        "Source/Engine/Graphics/RHI/RHICheckedTextureBlit.cpp",
-        "Source/Engine/Graphics/RHI/RHICheckedTextureBlit.h",
         "Source/Engine/Graphics/RenderState/RenderState.h"
       ],
-      "hint": "줄임말은 풀어 쓴다(destination) — 낱말 하나인 지역 이름 · 표준 · 바깥 이름이 든 파일만(낱말 통일 줄임말)"
+      "hint": "줄임말은 풀어 쓴다(destination) — 표준 · 바깥 철자(std 별칭 · ImGui · SPIR-V · 블렌드 계수 · D-Bus)와 테스트 매크로 · 서식 도우미 Fmt 가 든 파일만(낱말 통일 줄임말)"
     },
     "len": {
-      "paths": [
-        "Source/Core/String/Name/TagID.h",
-        "Source/Core/String/StringUtil.h",
-        "Source/Core/String/formatString.h",
-        "Source/Engine/Serialization/Serializer/Archive.cpp",
-        "Source/Engine/Text/MSDF/MSDFShape.cpp"
-      ],
-      "hint": "줄임말은 풀어 쓴다(length) — 낱말 하나인 지역 이름 · 표준 · 바깥 이름이 든 파일만(낱말 통일 줄임말)"
+      "paths": [],
+      "hint": "줄임말은 풀어 쓴다(length) — 모두 풀었다. 어디서도 받지 않는다(낱말 통일 줄임말)"
     },
     "dest": {
-      "paths": [
-        "Source/Engine/Graphics/RHI/DX/DX12/D3D12RHIDeviceResources.cpp"
-      ],
-      "hint": "줄임말은 풀어 쓴다(destination) — 낱말 하나인 지역 이름 · 표준 · 바깥 이름이 든 파일만(낱말 통일 줄임말)"
+      "paths": [],
+      "hint": "줄임말은 풀어 쓴다(destination) — 모두 풀었다. 어디서도 받지 않는다(낱말 통일 줄임말)"
     },
     "pos": {
       "paths": [
-        "Source/Core/Math/Tests/TestMath.cpp",
-        "Source/Core/String/fixed_string.h",
-        "Source/Core/String/formatString.h",
-        "Source/Editor/Common/Input/EditorAutomationInput.cpp",
-        "Source/Editor/Common/Input/EditorImGuiInputGuard.h",
-        "Source/Engine/Object/Component/SceneComponent.cpp",
-        "Source/Engine/Object/Component/SceneComponent.h",
-        "Source/GameFramework/Client/Marker/DamageNumberComponent.cpp",
-        "Source/GameFramework/Kits/Genre/Action/ActionCombat/ActionCombatRoom.h"
+        "Source/Editor/Common/Input/EditorImGuiInputGuard.h"
       ],
-      "hint": "줄임말은 풀어 쓴다(position) — 낱말 하나인 지역 이름 · 표준 · 바깥 이름이 든 파일만(낱말 통일 줄임말)"
+      "hint": "줄임말은 풀어 쓴다(position) — 표준 · 바깥 철자(std 별칭 · ImGui · SPIR-V · 블렌드 계수 · D-Bus)와 테스트 매크로 · 서식 도우미 Fmt 가 든 파일만(낱말 통일 줄임말)"
     },
     "val": {
-      "paths": [
-        "Source/Core/Container/Tests/TestDataStructure.cpp",
-        "Source/Core/Container/Tests/TestSlotHandle.cpp",
-        "Source/Core/Container/Tests/TestVector.cpp",
-        "Source/Core/Delegate/Tests/TestDelegate.cpp",
-        "Source/Core/Foundation/EnumUtil.h",
-        "Source/Core/GlobalVariable/GlobalVariableManager.cpp",
-        "Source/Core/GlobalVariable/GlobalVariableManager.h",
-        "Source/Core/GlobalVariable/Tests/TestGlobalVariable.cpp",
-        "Source/Core/Memory/Tests/TestMemory.cpp",
-        "Source/Core/Task/TaskArgs.h",
-        "Source/Core/Task/TaskFuture.h",
-        "Source/Editor/Common/Commands/Scene/EditorTransformCommands.cpp",
-        "Source/Engine/Graphics/Material/MaterialInstance.cpp",
-        "Source/Engine/Graphics/Material/MaterialPacking.cpp",
-        "Source/Engine/Input/Map/InputMapEvaluate.cpp",
-        "Source/Engine/Reflection/EnumInfo.h",
-        "Source/Engine/Reflection/PropertyInfo.h",
-        "Source/Engine/Reflection/Tests/TestReflectionLayout.cpp",
-        "Source/Engine/Serialization/Serializer/JSONSerializer.cpp",
-        "Source/Engine/Serialization/Serializer/SerializeContext.cpp",
-        "Source/Engine/Serialization/Serializer/ValueSerializer.cpp",
-        "Source/Engine/UI/Accessibility/Windows/UIAAccessibilityBridge.cpp",
-        "Source/Programs/ReflectionParser/Parse/AnnotationLookup.cpp"
-      ],
-      "hint": "줄임말은 풀어 쓴다(value) — 낱말 하나인 지역 이름 · 표준 · 바깥 이름이 든 파일만(낱말 통일 줄임말)"
+      "paths": [],
+      "hint": "줄임말은 풀어 쓴다(value) — 모두 풀었다. 어디서도 받지 않는다(낱말 통일 줄임말)"
     },
     "arg": {
       "paths": [
-        "Source/Core/CommandLine/CommandLine.cpp",
-        "Source/Editor/Common/Widgets/PropertyGrid/PropertyDrawerSubsystem.cpp",
-        "Source/Editor/Common/Widgets/PropertyGrid/PropertyDrawerSubsystem.h",
-        "Source/Engine/UI/Accessibility/Linux/ATSPIAccessibilityBridge.cpp",
-        "Source/GameFramework/Kits/Feature/Network/NetClientServer/RemoteCallClient.cpp",
-        "Source/GameFramework/Kits/Feature/Network/NetClientServer/RemoteCallServer.cpp"
+        "Source/Engine/UI/Accessibility/Linux/ATSPIAccessibilityBridge.cpp"
       ],
-      "hint": "줄임말은 풀어 쓴다(argument) — 낱말 하나인 지역 이름 · 표준 · 바깥 이름이 든 파일만(낱말 통일 줄임말)"
+      "hint": "줄임말은 풀어 쓴다(argument) — 표준 · 바깥 철자(std 별칭 · ImGui · SPIR-V · 블렌드 계수 · D-Bus)와 테스트 매크로 · 서식 도우미 Fmt 가 든 파일만(낱말 통일 줄임말)"
     },
     "idx": {
-      "paths": [
-        "Source/Core/Diagnostics/MemoryProfiler.cpp",
-        "Source/Editor/Panels/ContentBrowser/ContentBrowserPanel.cpp"
-      ],
-      "hint": "줄임말은 풀어 쓴다(index) — 낱말 하나인 지역 이름 · 표준 · 바깥 이름이 든 파일만(낱말 통일 줄임말)"
+      "paths": [],
+      "hint": "줄임말은 풀어 쓴다(index) — 모두 풀었다. 어디서도 받지 않는다(낱말 통일 줄임말)"
     },
     "buf": {
-      "paths": [
-        "Source/Core/String/Tests/TestString.cpp",
-        "Source/Core/String/formatString.h",
-        "Source/Editor/Common/Widgets/PropertyGrid/Model/PropertyGridViewModel.cpp",
-        "Source/Editor/Common/Widgets/PropertyGrid/PropertyDrawerSubsystem.cpp",
-        "Source/Editor/Panels/Material/Model/MaterialViewModel.cpp",
-        "Source/Engine/Graphics/RHI/DX/DX11/D3D11RHICommandContext.cpp",
-        "Source/Engine/Graphics/RHI/GL/OpenGLRHICommandContext.cpp",
-        "Source/Engine/Graphics/RHI/Vulkan/VulkanRHIDeviceResources.cpp",
-        "Source/Engine/Graphics/Shader/Reflection/ShaderReflectionUtilSPIRV.cpp",
-        "Source/Engine/Reflection/ReflectedValue.cpp"
-      ],
-      "hint": "줄임말은 풀어 쓴다(buffer) — 낱말 하나인 지역 이름 · 표준 · 바깥 이름이 든 파일만(낱말 통일 줄임말)"
+      "paths": [],
+      "hint": "줄임말은 풀어 쓴다(buffer) — 모두 풀었다. 어디서도 받지 않는다(낱말 통일 줄임말)"
     },
     "cur": {
-      "paths": [
-        "Source/DevTools/ModuleReload/HotReload/ModuleHotReloadManager.cpp",
-        "Source/Editor/Common/Asset/ModelImport/MeshFractureUtil.cpp"
-      ],
-      "hint": "줄임말은 풀어 쓴다(current) — 낱말 하나인 지역 이름 · 표준 · 바깥 이름이 든 파일만(낱말 통일 줄임말)"
+      "paths": [],
+      "hint": "줄임말은 풀어 쓴다(current) — 모두 풀었다. 어디서도 받지 않는다(낱말 통일 줄임말)"
     },
     "ptr": {
       "paths": [
-        "Source/Core/Container/vector.h",
         "Source/Core/Memory/Memory.h",
-        "Source/Engine/Graphics/Shader/Reflection/ShaderReflectionUtil.h",
-        "Source/Engine/Graphics/Shader/Reflection/ShaderReflectionUtilSPIRV.cpp"
+        "Source/Engine/Graphics/Shader/Reflection/ShaderReflectionUtil.h"
       ],
-      "hint": "줄임말은 풀어 쓴다(pointer) — 낱말 하나인 지역 이름 · 표준 · 바깥 이름이 든 파일만(낱말 통일 줄임말)"
+      "hint": "줄임말은 풀어 쓴다(pointer) — 표준 · 바깥 철자(std 별칭 · ImGui · SPIR-V · 블렌드 계수 · D-Bus)와 테스트 매크로 · 서식 도우미 Fmt 가 든 파일만(낱말 통일 줄임말)"
     },
     "obj": {
-      "paths": [
-        "Source/Editor/Automation/EditorWorkspaceWatches.cpp",
-        "Source/Editor/Common/GUI/Panel/Model/EditorPreviewPanelScene.cpp",
-        "Source/Editor/Common/Workspace/EditorWorkspaceSubsystem.cpp",
-        "Source/Editor/Common/Workspace/EditorWorkspaceSubsystem.h",
-        "Source/Editor/Common/Workspace/Play/EditorPlaySessionSubsystem.cpp",
-        "Source/Editor/Common/Workspace/Selection/EditorSelectionSubsystem.cpp",
-        "Source/Editor/Common/Workspace/Selection/EditorSelectionSubsystem.h",
-        "Source/Editor/Panels/Scene/Model/HierarchyViewModel.cpp",
-        "Source/Editor/SelfTest/EditorPanelSelfTests.cpp",
-        "Source/Editor/Viewport/Model/EditorViewportPickViewModel.cpp",
-        "Source/Engine/Object/GameObject/GameObjectManager.cpp",
-        "Source/Engine/Object/GameObject/GameObjectManager.inl",
-        "Source/Engine/Object/GameObject/GameObjectRegistry.cpp",
-        "Source/Engine/Object/GameObject/GameObjectRegistry.h",
-        "Source/Engine/Scene/Scene.cpp",
-        "Source/GameFramework/Runtime/Foundation/Save/GameStateSnapshot.cpp",
-        "Source/Programs/ReflectionParser/Config/ParserConfig.cpp"
-      ],
-      "hint": "줄임말은 풀어 쓴다(object) — 낱말 하나인 지역 이름 · 표준 · 바깥 이름이 든 파일만(낱말 통일 줄임말)"
+      "paths": [],
+      "hint": "줄임말은 풀어 쓴다(object) — 모두 풀었다. 어디서도 받지 않는다(낱말 통일 줄임말)"
     },
     "mem": {
-      "paths": [
-        "Source/Engine/Graphics/RHI/Vulkan/VulkanRHIDeviceResources.cpp"
-      ],
-      "hint": "줄임말은 풀어 쓴다(memory) — 낱말 하나인 지역 이름 · 표준 · 바깥 이름이 든 파일만(낱말 통일 줄임말)"
+      "paths": [],
+      "hint": "줄임말은 풀어 쓴다(memory) — 모두 풀었다. 어디서도 받지 않는다(낱말 통일 줄임말)"
     },
     "curr": {
-      "paths": [
-        "Source/Core/Event/EventDispatcherSubsystem.cpp"
-      ],
-      "hint": "줄임말은 풀어 쓴다(current) — 낱말 하나인 지역 이름 · 표준 · 바깥 이름이 든 파일만(낱말 통일 줄임말)"
+      "paths": [],
+      "hint": "줄임말은 풀어 쓴다(current) — 모두 풀었다. 어디서도 받지 않는다(낱말 통일 줄임말)"
     },
     "elem": {
       "paths": [],
-      "hint": "줄임말은 풀어 쓴다(element) — 낱말 하나인 지역 이름 · 표준 · 바깥 이름이 든 파일만(낱말 통일 줄임말)"
+      "hint": "줄임말은 풀어 쓴다(element) — 모두 풀었다. 어디서도 받지 않는다(낱말 통일 줄임말)"
     },
     "tex": {
-      "paths": [
-        "Source/Engine/Graphics/RHI/GL/OpenGLRHIDeviceResources.cpp",
-        "Source/Engine/Graphics/RHI/Vulkan/VulkanRHIDevice.cpp",
-        "Source/Engine/Renderer/Frame/Execute/FrameRecorderDraw.cpp"
-      ],
-      "hint": "줄임말은 풀어 쓴다(texture) — 낱말 하나인 지역 이름 · 표준 · 바깥 이름이 든 파일만(낱말 통일 줄임말)"
+      "paths": [],
+      "hint": "줄임말은 풀어 쓴다(texture) — 모두 풀었다. 어디서도 받지 않는다(낱말 통일 줄임말)"
     }
   },
   "_externalPatterns": [

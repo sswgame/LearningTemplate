@@ -16,18 +16,18 @@ namespace sw
     {
         struct GlobalVariableInternal
         {
-            static void writeEnumValue( void* pData, uint32 typeSize, int32 val )
+            static void writeEnumValue( void* pData, uint32 typeSize, int32 assignedValue )
             {
                 if ( pData == nullptr )
                     return;
                 if ( typeSize == 1 )
-                    *static_cast<uint8*>( pData ) = static_cast<uint8>( val );
+                    *static_cast<uint8*>( pData ) = static_cast<uint8>( assignedValue );
                 else if ( typeSize == 2 )
-                    *static_cast<uint16*>( pData ) = static_cast<uint16>( val );
+                    *static_cast<uint16*>( pData ) = static_cast<uint16>( assignedValue );
                 else if ( typeSize == 8 )
-                    *static_cast<int64*>( pData ) = static_cast<int64>( val );
+                    *static_cast<int64*>( pData ) = static_cast<int64>( assignedValue );
                 else
-                    *static_cast<int32*>( pData ) = val;
+                    *static_cast<int32*>( pData ) = assignedValue;
             }
 
             static int32 readEnumValue( const void* pData, uint32 typeSize )
@@ -400,7 +400,7 @@ namespace sw
     }
 
     template <typename T>
-    bool GlobalVariableInfo::setValueWithoutNotify( T val )
+    bool GlobalVariableInfo::setValueWithoutNotify( T assignedValue )
     {
         if ( _pData == nullptr )
             return false;
@@ -408,14 +408,14 @@ namespace sw
         {
             if ( _type != GlobalVariableType::Boolean )
                 return false;
-            *static_cast<bool*>( _pData ) = val;
+            *static_cast<bool*>( _pData ) = assignedValue;
         }
         else if constexpr ( std::is_same_v<T, int32> )
         {
             if ( _type == GlobalVariableType::Int32 )
-                *static_cast<int32*>( _pData ) = val;
+                *static_cast<int32*>( _pData ) = assignedValue;
             else if ( _type == GlobalVariableType::Enum )
-                GlobalVariableInternal::writeEnumValue( _pData, _typeSize, val );
+                GlobalVariableInternal::writeEnumValue( _pData, _typeSize, assignedValue );
             else
                 return false;
         }
@@ -423,7 +423,7 @@ namespace sw
         {
             if ( _type != GlobalVariableType::Float )
                 return false;
-            *static_cast<float32*>( _pData ) = val;
+            *static_cast<float32*>( _pData ) = assignedValue;
         }
         else
         {
@@ -431,7 +431,7 @@ namespace sw
             // 경로 변수는 받을 때 절대화한다 - 처리 표의 같은 함수로 쓴다(글을 그대로 넣는 갈래를 두지 않는다).
             if ( isTextType() == false )
                 return false;
-            return GlobalVariableTypeTable::getRow( _type )._parseValue( *this, val );
+            return GlobalVariableTypeTable::getRow( _type )._parseValue( *this, assignedValue );
         }
         return true;
     }

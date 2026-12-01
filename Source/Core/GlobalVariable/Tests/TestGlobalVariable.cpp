@@ -315,8 +315,8 @@ SW_TEST_CASE( GlobalVariableTest, MultithreadedStringReadWriteThreadSafety, ._ta
             {
         while ( bWriterDone.load( std::memory_order_acquire ) == false )
         {
-            const sw::string val = pStrInfo->getValueAsString();
-            if ( val.find( "Value_" ) == sw::string::npos && val != "InitialValue" )
+            const sw::string currentText = pStrInfo->getValueAsString();
+            if ( currentText.find( "Value_" ) == sw::string::npos && currentText != "InitialValue" )
                 badReadCount.fetch_add( 1 );
             readCount.fetch_add( 1 );
         }

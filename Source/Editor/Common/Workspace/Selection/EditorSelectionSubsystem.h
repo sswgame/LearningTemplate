@@ -65,7 +65,7 @@ namespace sw::editor
          * @details 목록 길이 + 선택 수에 비례한다. `selectObject` 를 행마다 부르면 부를 때마다 선택 전체를 풀고(`pruneInvalid`) 알리므로 제곱이 된다
          *          (언리얼 `USelection::BeginBatchSelectOperation` · 유니티 `Selection.objects = 배열` 처럼 한 번 대입이다).
          */
-        void selectObjects( const vector<GameObject*>& listObj, SelectionMode mode = SelectionMode::Replace );
+        void selectObjects( const vector<GameObject*>& listSelectedObject, SelectionMode mode = SelectionMode::Replace );
         /** @brief 선택 여부입니다. 해시 집합 조회라 행마다 불러도 된다(계층 · 프리팹 행 그리기). */
         bool hasObject( const GameObject* pObject ) const;
         /** @brief 처음 선택한 오브젝트입니다. 선택이 없거나 사라졌으면 nullptr 입니다. */

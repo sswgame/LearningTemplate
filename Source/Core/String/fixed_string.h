@@ -165,13 +165,13 @@ namespace sw
         // ------------------------------------------------------------------------------
         // 3) 원소 접근 · 이터레이터
         // ------------------------------------------------------------------------------
-        /** @brief pos 위치의 문자를 참조합니다(디버그 빌드에서 범위 검사). */
-        reference       operator[]( uint32 pos );
-        const_reference operator[]( uint32 pos ) const;
+        /** @brief offset 위치의 문자를 참조합니다(디버그 빌드에서 범위 검사). */
+        reference       operator[]( uint32 offset );
+        const_reference operator[]( uint32 offset ) const;
 
-        /** @brief pos 위치의 문자를 반환합니다. */
-        reference       at( uint32 pos );
-        const_reference at( uint32 pos ) const;
+        /** @brief offset 위치의 문자를 반환합니다. */
+        reference       at( uint32 offset );
+        const_reference at( uint32 offset ) const;
 
         /** @brief 첫 문자를 반환합니다. */
         reference       front();
@@ -228,14 +228,14 @@ namespace sw
         // ------------------------------------------------------------------------------
         // 5) 문자열 조작(insert / erase / append / substr)
         // ------------------------------------------------------------------------------
-        /** @brief pos 위치 앞에 C 문자열을 삽입합니다. */
-        basic_fixed_string& insert( uint32 pos, const T* pStr );
-        basic_fixed_string& insert( const uint32 pos, const basic_fixed_string& str ) { return insert( pos, str.c_str() ); }
+        /** @brief offset 위치 앞에 C 문자열을 삽입합니다. */
+        basic_fixed_string& insert( uint32 offset, const T* pStr );
+        basic_fixed_string& insert( const uint32 offset, const basic_fixed_string& str ) { return insert( offset, str.c_str() ); }
         template <uint32 M>
-        basic_fixed_string& insert( const uint32 pos, const basic_fixed_string<T, M>& str ) { return insert( pos, str.c_str() ); }
+        basic_fixed_string& insert( const uint32 offset, const basic_fixed_string<T, M>& str ) { return insert( offset, str.c_str() ); }
 
-        /** @brief pos 부터 length 개의 문자를 지웁니다. */
-        basic_fixed_string& erase( uint32 pos = 0, uint32 length = npos );
+        /** @brief offset 부터 length 개의 문자를 지웁니다. */
+        basic_fixed_string& erase( uint32 offset = 0, uint32 length = npos );
 
         /** @brief 끝에 문자 하나를 붙입니다. */
         void push_back( T ch );
@@ -271,15 +271,15 @@ namespace sw
         [[nodiscard]] bool try_append( const T* pStr ) noexcept;
         [[nodiscard]] bool try_append( const std::basic_string_view<T>& str ) noexcept;
 
-        /** @brief pos 부터 C 문자열이 처음 나오는 위치를 찾습니다. */
-        uint32 find( const T* pStr, uint32 pos = 0 ) const;
-        uint32 find( T c, uint32 pos = 0 ) const;
-        uint32 find( const basic_fixed_string& str, uint32 pos = 0 ) const { return find( str.c_str(), pos ); }
+        /** @brief offset 부터 C 문자열이 처음 나오는 위치를 찾습니다. */
+        uint32 find( const T* pStr, uint32 offset = 0 ) const;
+        uint32 find( T c, uint32 offset = 0 ) const;
+        uint32 find( const basic_fixed_string& str, uint32 offset = 0 ) const { return find( str.c_str(), offset ); }
         template <uint32 M>
-        uint32 find( const basic_fixed_string<T, M>& str, uint32 pos = 0 ) const { return find( str.c_str(), pos ); }
+        uint32 find( const basic_fixed_string<T, M>& str, uint32 offset = 0 ) const { return find( str.c_str(), offset ); }
 
-        /** @brief pos 부터 length 길이의 부분 문자열을 반환합니다. */
-        basic_fixed_string substr( uint32 pos = 0, uint32 length = npos ) const;
+        /** @brief offset 부터 length 길이의 부분 문자열을 반환합니다. */
+        basic_fixed_string substr( uint32 offset = 0, uint32 length = npos ) const;
 
         // ------------------------------------------------------------------------------
         // 6) 비교 · 연산자
@@ -503,31 +503,31 @@ namespace sw
     }
 
     template <typename T, uint32 N>
-    typename basic_fixed_string<T, N>::reference basic_fixed_string<T, N>::operator[]( uint32 pos )
+    typename basic_fixed_string<T, N>::reference basic_fixed_string<T, N>::operator[]( uint32 offset )
     {
-        SW_LOW_LEVEL_ASSERT( pos < N, "basic_fixed_string::operator[] - position out of range" );
-        return _arrData[pos];
+        SW_LOW_LEVEL_ASSERT( offset < N, "basic_fixed_string::operator[] - position out of range" );
+        return _arrData[offset];
     }
 
     template <typename T, uint32 N>
-    typename basic_fixed_string<T, N>::const_reference basic_fixed_string<T, N>::operator[]( uint32 pos ) const
+    typename basic_fixed_string<T, N>::const_reference basic_fixed_string<T, N>::operator[]( uint32 offset ) const
     {
-        SW_LOW_LEVEL_ASSERT( pos < N, "basic_fixed_string::operator[] - position out of range" );
-        return _arrData[pos];
+        SW_LOW_LEVEL_ASSERT( offset < N, "basic_fixed_string::operator[] - position out of range" );
+        return _arrData[offset];
     }
 
     template <typename T, uint32 N>
-    typename basic_fixed_string<T, N>::reference basic_fixed_string<T, N>::at( uint32 pos )
+    typename basic_fixed_string<T, N>::reference basic_fixed_string<T, N>::at( uint32 offset )
     {
-        SW_LOW_LEVEL_ASSERT( pos < size(), "basic_fixed_string::at - position out of range" );
-        return _arrData[pos];
+        SW_LOW_LEVEL_ASSERT( offset < size(), "basic_fixed_string::at - position out of range" );
+        return _arrData[offset];
     }
 
     template <typename T, uint32 N>
-    typename basic_fixed_string<T, N>::const_reference basic_fixed_string<T, N>::at( uint32 pos ) const
+    typename basic_fixed_string<T, N>::const_reference basic_fixed_string<T, N>::at( uint32 offset ) const
     {
-        SW_LOW_LEVEL_ASSERT( pos < size(), "basic_fixed_string::at - position out of range" );
-        return _arrData[pos];
+        SW_LOW_LEVEL_ASSERT( offset < size(), "basic_fixed_string::at - position out of range" );
+        return _arrData[offset];
     }
 
     template <typename T, uint32 N>
@@ -565,7 +565,7 @@ namespace sw
     }
 
     template <typename T, uint32 N>
-    basic_fixed_string<T, N>& basic_fixed_string<T, N>::insert( uint32 pos, const T* pStr )
+    basic_fixed_string<T, N>& basic_fixed_string<T, N>::insert( uint32 offset, const T* pStr )
     {
         if ( pStr == nullptr )
             return *this;
@@ -575,8 +575,8 @@ namespace sw
             return *this;
 
         const uint32 currentSize = size();
-        SW_LOW_LEVEL_ASSERT( pos <= currentSize, "Insert position out of range" );
-        if ( pos > currentSize )
+        SW_LOW_LEVEL_ASSERT( offset <= currentSize, "Insert position out of range" );
+        if ( offset > currentSize )
             return *this;
 
         const uint32 fitLength = clampToRemaining( currentSize, pStr, length );
@@ -593,31 +593,31 @@ namespace sw
         }
 
         // 종료 문자까지 민다(`currentSize + fitLength` <= N 이라 끝 슬롯 안이다).
-        Memory::move( _arrData + pos + fitLength, _arrData + pos, sizeof( T ) * ( currentSize - pos + 1 ) );
-        Memory::copy( _arrData + pos, pStr, sizeof( T ) * fitLength );
+        Memory::move( _arrData + offset + fitLength, _arrData + offset, sizeof( T ) * ( currentSize - offset + 1 ) );
+        Memory::copy( _arrData + offset, pStr, sizeof( T ) * fitLength );
 
         return *this;
     }
 
     template <typename T, uint32 N>
-    basic_fixed_string<T, N>& basic_fixed_string<T, N>::erase( uint32 pos, uint32 length )
+    basic_fixed_string<T, N>& basic_fixed_string<T, N>::erase( uint32 offset, uint32 length )
     {
         const uint32 currentSize = size();
-        SW_LOW_LEVEL_ASSERT( pos <= currentSize, "basic_fixed_string::erase position out of range" );
+        SW_LOW_LEVEL_ASSERT( offset <= currentSize, "basic_fixed_string::erase position out of range" );
 
-        if ( pos >= currentSize )
+        if ( offset >= currentSize )
             return *this;
 
-        // 뺄셈으로 비교한다. `pos + length` 는 `uint32` 범위에서 오버플로할 수 있다. `npos` 가 아닌 큰 길이가 들어오면
-        // (끝과 시작을 거꾸로 뺀 계산 등) 합이 작은 수로 돌아와 아래 `else` 로 빠지고, 거기서 `_arrData + pos + length` 라는
-        // 엉뚱한 주소를 읽는다. `pos < currentSize` 는 위에서 걸렀으므로 이 뺄셈은 안전하다(형제 함수인 `substr` 도 같은 형태다).
-        if ( length == npos || length >= currentSize - pos )
+        // 뺄셈으로 비교한다. `offset + length` 는 `uint32` 범위에서 오버플로할 수 있다. `npos` 가 아닌 큰 길이가 들어오면
+        // (끝과 시작을 거꾸로 뺀 계산 등) 합이 작은 수로 돌아와 아래 `else` 로 빠지고, 거기서 `_arrData + offset + length` 라는
+        // 엉뚱한 주소를 읽는다. `offset < currentSize` 는 위에서 걸렀으므로 이 뺄셈은 안전하다(형제 함수인 `substr` 도 같은 형태다).
+        if ( length == npos || length >= currentSize - offset )
         {
-            fillZeroFrom( pos );
+            fillZeroFrom( offset );
         }
         else
         {
-            Memory::move( _arrData + pos, _arrData + pos + length, sizeof( T ) * ( currentSize - pos - length ) );
+            Memory::move( _arrData + offset, _arrData + offset + length, sizeof( T ) * ( currentSize - offset - length ) );
             fillZeroFrom( currentSize - length );
         }
 
@@ -720,37 +720,37 @@ namespace sw
     }
 
     template <typename T, uint32 N>
-    uint32 basic_fixed_string<T, N>::find( const T* pStr, uint32 pos ) const
+    uint32 basic_fixed_string<T, N>::find( const T* pStr, uint32 offset ) const
     {
         const uint32 currentSize = size();
-        if ( pStr == nullptr || currentSize <= pos )
+        if ( pStr == nullptr || currentSize <= offset )
             return npos;
-        const T* pResult = StringUtil::strstr( _arrData + pos, pStr );
+        const T* pResult = StringUtil::strstr( _arrData + offset, pStr );
         return pResult != nullptr ? static_cast<uint32>( pResult - _arrData ) : npos;
     }
 
     template <typename T, uint32 N>
-    uint32 basic_fixed_string<T, N>::find( T c, uint32 pos ) const
+    uint32 basic_fixed_string<T, N>::find( T c, uint32 offset ) const
     {
         const uint32 currentSize = size();
-        if ( currentSize <= pos )
+        if ( currentSize <= offset )
             return npos;
-        const T* pResult = StringUtil::strchr( _arrData + pos, c );
+        const T* pResult = StringUtil::strchr( _arrData + offset, c );
         return pResult != nullptr ? static_cast<uint32>( pResult - _arrData ) : npos;
     }
 
     template <typename T, uint32 N>
-    basic_fixed_string<T, N> basic_fixed_string<T, N>::substr( uint32 pos, uint32 length ) const
+    basic_fixed_string<T, N> basic_fixed_string<T, N>::substr( uint32 offset, uint32 length ) const
     {
         const uint32 currentSize = size();
-        SW_LOW_LEVEL_ASSERT( pos <= currentSize, "basic_fixed_string::substr out of range" );
+        SW_LOW_LEVEL_ASSERT( offset <= currentSize, "basic_fixed_string::substr out of range" );
 
-        if ( pos >= currentSize )
+        if ( offset >= currentSize )
             return basic_fixed_string{};
 
-        const uint32       actualLength = MathUtil::min( length, currentSize - pos );
+        const uint32       actualLength = MathUtil::min( length, currentSize - offset );
         basic_fixed_string result{};
-        Memory::copy( result._arrData, _arrData + pos, sizeof( T ) * actualLength );
+        Memory::copy( result._arrData, _arrData + offset, sizeof( T ) * actualLength );
         return result;
     }
 

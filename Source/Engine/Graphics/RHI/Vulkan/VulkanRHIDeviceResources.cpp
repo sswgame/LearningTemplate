@@ -185,13 +185,13 @@ namespace sw
             // 옛 스테이징은 이번 구간의 앞선 복사가 아직 읽고 있을 수 있다. 펜스 뒤에 놓아준다.
             if ( slot._buffer != VK_NULL_HANDLE )
             {
-                VkBuffer          buf      = slot._buffer;
-                VulkanAllocation  mem      = slot._memory;
-                RHIMemoryTracker* pTracker = &getMemoryTracker();
-                enqueueGPURelease( SW_DELEGATE_LAMBDA( RHIResourceReleaseDelegate, [buf, mem, pTracker, pDevice = this]()
+                VkBuffer          bufferHandle     = slot._buffer;
+                VulkanAllocation  memoryAllocation = slot._memory;
+                RHIMemoryTracker* pTracker         = &getMemoryTracker();
+                enqueueGPURelease( SW_DELEGATE_LAMBDA( RHIResourceReleaseDelegate, [bufferHandle, memoryAllocation, pTracker, pDevice = this]()
                 {
-                    pTracker->recordFree( RHIMemoryKey::makeDeviceObject( mem._allocation ) ); // 할당을 놓으면 같은 주소가 다른 할당에 다시 나갈 수 있다 — 추적기에서 먼저 내린다
-                    pDevice->_memoryAllocator.destroyBuffer( buf, mem );
+                    pTracker->recordFree( RHIMemoryKey::makeDeviceObject( memoryAllocation._allocation ) ); // 할당을 놓으면 같은 주소가 다른 할당에 다시 나갈 수 있다 — 추적기에서 먼저 내린다
+                    pDevice->_memoryAllocator.destroyBuffer( bufferHandle, memoryAllocation );
                 } ) );
                 slot._buffer   = VK_NULL_HANDLE;
                 slot._memory   = VulkanAllocation{};
@@ -258,7 +258,7 @@ namespace sw
                 const RHIBufferCopyRegion& region = regions.getRegion( regionIndex );
                 if ( region._sizeBytes == 0 )
                     continue;
-                if ( recordUploadCopy( regions.getRegionSource( regionIndex ), region._sizeBytes, buffer, region._dstOffset ) )
+                if ( recordUploadCopy( regions.getRegionSource( regionIndex ), region._sizeBytes, buffer, region._destinationOffset ) )
                     continue;
                 SW_LOG_ERROR_ID( "VulkanRHIDevice.UpdateStructuredBufferUploadFailed", "updateBufferRegions: failed to record a %#-byte upload", region._sizeBytes );
                 result = RHISubmitResult::Busy;
@@ -283,7 +283,7 @@ namespace sw
 
             VkBufferCopy vkRegion{};
             vkRegion.srcOffset = cursor;
-            vkRegion.dstOffset = region._dstOffset;
+            vkRegion.dstOffset = region._destinationOffset;
             vkRegion.size      = region._sizeBytes;
             listRegion.push_back( vkRegion );
 
@@ -349,10 +349,10 @@ namespace sw
         _uavRegistry.releaseBuffer( RHIBindlessReuse::AfterFence, buffer, [this]( RHIDescriptorIndex index )
         { deferFreeBufferIndex( index, true ); } );
 
-        VkBuffer         buf = owned._buffer;
-        VulkanAllocation mem = owned._memory;
-        outReleased._release = SW_DELEGATE_LAMBDA( RHIResourceReleaseDelegate, [buf, mem, pDevice = this]()
-        { pDevice->_memoryAllocator.destroyBuffer( buf, mem ); } );
+        VkBuffer         bufferHandle     = owned._buffer;
+        VulkanAllocation memoryAllocation = owned._memory;
+        outReleased._release              = SW_DELEGATE_LAMBDA( RHIResourceReleaseDelegate, [bufferHandle, memoryAllocation, pDevice = this]()
+                     { pDevice->_memoryAllocator.destroyBuffer( bufferHandle, memoryAllocation ); } );
         return true;
     }
 
@@ -934,14 +934,14 @@ namespace sw
         VulkanRHIDevice::VulkanTextureRecord owned;
         if ( _gpuTextures.take( texture, owned ) == false )
             return false;
-        VkDevice            dev        = _device;
-        VkImageView         view       = owned._imageView;
-        VkImageView         sampleView = owned._sampleView;
-        VkImage             image      = owned._image;
-        VulkanAllocation    mem        = owned._memory;
+        VkDevice            dev              = _device;
+        VkImageView         view             = owned._imageView;
+        VkImageView         sampleView       = owned._sampleView;
+        VkImage             image            = owned._image;
+        VulkanAllocation    memoryAllocation = owned._memory;
         vector<VkImageView> listSliceView{ owned._listSliceView };
         // placed 텍스처는 힙 메모리 참조를 대리자가 펜스까지 든다 — 대리자가 놓이면서 마지막 참조면 메모리가 풀린다(`VulkanHeapMemory`).
-        outReleased._release = SW_DELEGATE_LAMBDA( RHIResourceReleaseDelegate, [dev, view, sampleView, image, mem, listSliceView, heapMemory = owned._heapMemory, pDevice = this]()
+        outReleased._release = SW_DELEGATE_LAMBDA( RHIResourceReleaseDelegate, [dev, view, sampleView, image, memoryAllocation, listSliceView, heapMemory = owned._heapMemory, pDevice = this]()
         {
             (void)heapMemory;
             for ( VkImageView sliceView : listSliceView )
@@ -952,7 +952,7 @@ namespace sw
                 vkDestroyImageView( dev, view, nullptr );
             if ( sampleView != VK_NULL_HANDLE )
                 vkDestroyImageView( dev, sampleView, nullptr );
-            pDevice->_memoryAllocator.destroyImage( image, mem );
+            pDevice->_memoryAllocator.destroyImage( image, memoryAllocation );
         } );
 
         // 전송 중인 텍스처의 해제는 전송이 끝난 뒤로 미룬다(전송 계약 6 — 장치가 본다).

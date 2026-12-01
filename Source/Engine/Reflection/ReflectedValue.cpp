@@ -398,13 +398,13 @@ namespace sw
             static string formatBuiltin( const void* pValue )
             {
                 const T&                                value = *static_cast<const T*>( pValue );
-                fixed_string<constant::buffer::kMax512> buf;
+                fixed_string<constant::buffer::kMax512> textBuffer;
                 if constexpr ( std::is_same_v<T, bool> )
                     return value ? "true" : "false";
                 else if constexpr ( std::is_same_v<T, reflected_atomic<bool>> )
                     return value.load( std::memory_order_relaxed ) ? "true" : "false";
                 else if constexpr ( std::is_arithmetic_v<T> )
-                    formatstring( buf.data(), buf.capacity(), "%#", value );
+                    formatstring( textBuffer.data(), textBuffer.capacity(), "%#", value );
                 else if constexpr ( std::is_same_v<T, string> )
                     return value;
                 else if constexpr ( std::is_same_v<T, hashed_string> )
@@ -412,40 +412,40 @@ namespace sw
                 else if constexpr ( std::is_same_v<T, TagID> )
                     return value.isValid() ? string( value.getString() ) : string();
                 else if constexpr ( std::is_same_v<T, float2> )
-                    formatstring( buf.data(), buf.capacity(), "%#, %#", value._x, value._y );
+                    formatstring( textBuffer.data(), textBuffer.capacity(), "%#, %#", value._x, value._y );
                 else if constexpr ( std::is_same_v<T, float3> )
-                    formatstring( buf.data(), buf.capacity(), "%#, %#, %#", value._x, value._y, value._z );
+                    formatstring( textBuffer.data(), textBuffer.capacity(), "%#, %#, %#", value._x, value._y, value._z );
                 else if constexpr ( std::is_same_v<T, float4> || std::is_same_v<T, quaternion> )
-                    formatstring( buf.data(), buf.capacity(), "%#, %#, %#, %#", value._x, value._y, value._z, value._w );
+                    formatstring( textBuffer.data(), textBuffer.capacity(), "%#, %#, %#, %#", value._x, value._y, value._z, value._w );
                 else if constexpr ( std::is_same_v<T, SlotHandle> )
-                    formatstring( buf.data(), buf.capacity(), "%#/%#", value.index(), value.generation() );
+                    formatstring( textBuffer.data(), textBuffer.capacity(), "%#/%#", value.index(), value.generation() );
                 else if constexpr ( std::is_same_v<T, ComponentHandle> )
-                    formatstring( buf.data(), buf.capacity(), "%#/%#", value.objectID(), value.componentID() );
+                    formatstring( textBuffer.data(), textBuffer.capacity(), "%#/%#", value.objectID(), value.componentID() );
                 else if constexpr ( std::is_same_v<T, GameObjectHandle> )
-                    formatstring( buf.data(), buf.capacity(), "%#", value.objectID() );
+                    formatstring( textBuffer.data(), textBuffer.capacity(), "%#", value.objectID() );
                 else if constexpr ( std::is_same_v<T, Duration> )
-                    formatstring( buf.data(), buf.capacity(), "%#ns", value.toNanoseconds() ); // 칸 이름이 없는 글은 단위를 붙인다(SerializeContext 글 처리기와 같은 꼴)
+                    formatstring( textBuffer.data(), textBuffer.capacity(), "%#ns", value.toNanoseconds() ); // 칸 이름이 없는 글은 단위를 붙인다(SerializeContext 글 처리기와 같은 꼴)
                 else if constexpr ( kIsTimePoint<T> )
-                    formatstring( buf.data(), buf.capacity(), "%#", value.count() ); // 틱 수(SerializeContext 글 처리기와 같은 꼴). 단위는 형식이 든다
+                    formatstring( textBuffer.data(), textBuffer.capacity(), "%#", value.count() ); // 틱 수(SerializeContext 글 처리기와 같은 꼴). 단위는 형식이 든다
                 else if constexpr ( kIsPackedValue<T> )
                 {
                     // 저장된 값을 정확히 나타내는 성분 실수입니다(`PackedValueTraits`). 옥타헤드럴 법선은 방향이 아니라 저장된 좌표 (u, v) 입니다.
                     const PackedFloats floats = PackedValueTraits<T>::toFloats( value );
                     if constexpr ( PackedValueTraits<T>::kComponentCount == 1 )
-                        formatstring( buf.data(), buf.capacity(), "%#", floats._arrValue[0] );
+                        formatstring( textBuffer.data(), textBuffer.capacity(), "%#", floats._arrValue[0] );
                     else if constexpr ( PackedValueTraits<T>::kComponentCount == 2 )
-                        formatstring( buf.data(), buf.capacity(), "%#, %#", floats._arrValue[0], floats._arrValue[1] );
+                        formatstring( textBuffer.data(), textBuffer.capacity(), "%#, %#", floats._arrValue[0], floats._arrValue[1] );
                     else if constexpr ( PackedValueTraits<T>::kComponentCount == 3 )
-                        formatstring( buf.data(), buf.capacity(), "%#, %#, %#", floats._arrValue[0], floats._arrValue[1], floats._arrValue[2] );
+                        formatstring( textBuffer.data(), textBuffer.capacity(), "%#, %#, %#", floats._arrValue[0], floats._arrValue[1], floats._arrValue[2] );
                     else
-                        formatstring( buf.data(), buf.capacity(), "%#, %#, %#, %#", floats._arrValue[0], floats._arrValue[1], floats._arrValue[2], floats._arrValue[3] );
+                        formatstring( textBuffer.data(), textBuffer.capacity(), "%#, %#, %#, %#", floats._arrValue[0], floats._arrValue[1], floats._arrValue[2], floats._arrValue[3] );
                 }
                 else
                 {
                     static_assert( std::is_same_v<T, float4x4>, "ReflectedValue: 이 내장 타입의 글 서식이 없다 - formatBuiltin 에 분기를 더한다" );
-                    formatstring( buf.data(), buf.capacity(), "<%#>", "float4x4" );
+                    formatstring( textBuffer.data(), textBuffer.capacity(), "<%#>", "float4x4" );
                 }
-                return string( buf.c_str() );
+                return string( textBuffer.c_str() );
             }
 
             /** @brief Number 갈래 값 하나를 float64 로 읽습니다. 갈래는 `getReflectBuiltinClass` 하나가 정하므로 숫자 목록을 따로 두지 않습니다. */

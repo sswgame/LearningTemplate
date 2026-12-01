@@ -377,9 +377,9 @@ namespace sw
                 uint32 textureIndex = prop._textureIndex;
                 if ( textureIndex == kInvalidDescriptorIndex && value.empty() == false )
                 {
-                    uint64 numericVal{ 0 };
-                    if ( StringUtil::parseUint64( value, numericVal, 0 ) && numericVal <= MathUtil::kMaxUInt32 ) // 넘치는 값이 잘려 유효한 인덱스가 되지 않는다
-                        textureIndex = static_cast<uint32>( numericVal );
+                    uint64 parsedIndex{ 0 };
+                    if ( StringUtil::parseUint64( value, parsedIndex, 0 ) && parsedIndex <= MathUtil::kMaxUInt32 ) // 넘치는 값이 잘려 유효한 인덱스가 되지 않는다
+                        textureIndex = static_cast<uint32>( parsedIndex );
                 }
                 return writeBoundedValue( pDestination, packSize, &textureIndex, sizeof( textureIndex ) );
             }

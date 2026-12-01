@@ -52,7 +52,7 @@ namespace sw
         _targets._mapTarget.erase( RemoteCallWire::fromRegistrationID( registrationID ) );
     }
 
-    uint32 RemoteCallClient::callServer( uint32 targetID, const TypeInfo& type, string_view functionName, const vector<ReflectedValue>& listArg )
+    uint32 RemoteCallClient::callServer( uint32 targetID, const TypeInfo& type, string_view functionName, const vector<ReflectedValue>& listCallArgument )
     {
         const FunctionInfo*               pFunction       = RemoteCallWire::findFunction( type, functionName );
         const bool                        bServerFunction = pFunction != nullptr && RemoteCallWire::isRoleReceivedBy( pFunction->_metadata->_netRole, NetPeerRole::Server );
@@ -60,7 +60,7 @@ namespace sw
         NetChannelKind                    channel         = NetChannelKind::ReliableOrdered;
         const bool                        bWritable       = _pPeers != nullptr && bServerFunction;
         const RemoteCallWire::WriteResult written =
-            bWritable ? RemoteCallWire::writeCall( _messageWriter, sequence, targetID, RemoteCallWire::getWorldGeneration( _pRouter ), *pFunction, listArg, channel ) : RemoteCallWire::WriteResult::BadArgument;
+            bWritable ? RemoteCallWire::writeCall( _messageWriter, sequence, targetID, RemoteCallWire::getWorldGeneration( _pRouter ), *pFunction, listCallArgument, channel ) : RemoteCallWire::WriteResult::BadArgument;
         if ( written == RemoteCallWire::WriteResult::BadArgument )
         {
             SW_LOG_ERROR_ID( "RemoteCall.ServerCallRefused", "Remote call to %#::%# was not sent - no such Server function, too many arguments, or an argument does not fit its parameter",

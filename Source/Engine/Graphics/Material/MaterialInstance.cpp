@@ -77,19 +77,19 @@ namespace sw
             }
 
             /** @brief 값을 넣거나 바꿉니다. 이미 같은 값이면 false 입니다(매 프레임 같은 키워드를 켜는 코드가 퍼뮤테이션 변경을 적지 않게). */
-            static bool insertOrAssign( vector<pair<hashed_string, bool>>& listPair, hashed_string key, bool val )
+            static bool insertOrAssign( vector<pair<hashed_string, bool>>& listPair, hashed_string key, bool bState )
             {
                 for ( pair<hashed_string, bool>& entry : listPair )
                 {
                     if ( entry.first == key )
                     {
-                        if ( entry.second == val )
+                        if ( entry.second == bState )
                             return false;
-                        entry.second = val;
+                        entry.second = bState;
                         return true;
                     }
                 }
-                listPair.push_back( { key, val } );
+                listPair.push_back( { key, bState } );
                 return true;
             }
 

@@ -68,9 +68,9 @@ namespace sw
             const HapticKeyDef& next = _listKey[index];
             if ( localTime >= next._time )
                 continue;
-            const HapticKeyDef& prev  = _listKey[index - 1];
-            const float32       alpha = ( localTime - prev._time ) / ( next._time - prev._time ); // 검사가 시각이 늘어남을 보장한다(0 으로 나누지 않음)
-            return float2{ MathUtil::lerp( prev._low, next._low, alpha ), MathUtil::lerp( prev._high, next._high, alpha ) };
+            const HapticKeyDef& previousKey = _listKey[index - 1];
+            const float32       alpha       = ( localTime - previousKey._time ) / ( next._time - previousKey._time ); // 검사가 시각이 늘어남을 보장한다(0 으로 나누지 않음)
+            return float2{ MathUtil::lerp( previousKey._low, next._low, alpha ), MathUtil::lerp( previousKey._high, next._high, alpha ) };
         }
         return float2{ _listKey.front()._low, _listKey.front()._high };
     }

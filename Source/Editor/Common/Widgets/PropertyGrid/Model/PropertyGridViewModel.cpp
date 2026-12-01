@@ -236,7 +236,7 @@ namespace sw::editor
             /** @brief 내장 값의 읽기 전용 글입니다. 숫자 · 벡터는 표시 단위(@p scale)로 보인다. */
             static void formatReadOnlyBuiltin( const PropertyGridBuiltinValue& builtin, const void* pValue, float32 scale, string& outText )
             {
-                fixed_string<constant::buffer::kMax512> buf;
+                fixed_string<constant::buffer::kMax512> textBuffer;
                 switch ( builtin._widget )
                 {
                     case PropertyGridValueWidget::Number:
@@ -245,42 +245,42 @@ namespace sw::editor
                         int64                     integer{ 0 };
                         const ReflectBuiltinIndex index = static_cast<ReflectBuiltinIndex>( builtin._index );
                         if ( ReflectBuiltinInfo::readInteger( index, pValue, integer ) )
-                            formatstring( buf.data(), buf.capacity(), "%#", integer );
+                            formatstring( textBuffer.data(), textBuffer.capacity(), "%#", integer );
                         else if ( ReflectBuiltinInfo::readNumber( index, pValue, number ) )
-                            formatstring( buf.data(), buf.capacity(), "%#", number * static_cast<float64>( scale ) );
+                            formatstring( textBuffer.data(), textBuffer.capacity(), "%#", number * static_cast<float64>( scale ) );
                         break;
                     }
                     case PropertyGridValueWidget::Duration:
                     {
                         // 칸 단위로 센 수다(배율은 `fillBuiltinRow` 가 칸 단위로 정했다)
                         const float64 shown = static_cast<float64>( static_cast<const Duration*>( pValue )->toNanoseconds() ) * static_cast<float64>( scale );
-                        formatstring( buf.data(), buf.capacity(), "%#", shown );
+                        formatstring( textBuffer.data(), textBuffer.capacity(), "%#", shown );
                         break;
                     }
                     case PropertyGridValueWidget::Vector2:
                     {
                         const float2& value = *static_cast<const float2*>( pValue );
-                        formatstring( buf.data(), buf.capacity(), "(%#, %#)", Fmt( value._x, Format( 2 ) ), Fmt( value._y, Format( 2 ) ) );
+                        formatstring( textBuffer.data(), textBuffer.capacity(), "(%#, %#)", Fmt( value._x, Format( 2 ) ), Fmt( value._y, Format( 2 ) ) );
                         break;
                     }
                     case PropertyGridValueWidget::Vector3:
                     {
                         const float3 shown = *static_cast<const float3*>( pValue ) * scale;
-                        formatstring( buf.data(), buf.capacity(), "(%#, %#, %#)", Fmt( shown._x, Format( 2 ) ), Fmt( shown._y, Format( 2 ) ), Fmt( shown._z, Format( 2 ) ) );
+                        formatstring( textBuffer.data(), textBuffer.capacity(), "(%#, %#, %#)", Fmt( shown._x, Format( 2 ) ), Fmt( shown._y, Format( 2 ) ), Fmt( shown._z, Format( 2 ) ) );
                         break;
                     }
                     case PropertyGridValueWidget::Vector4:
                     {
                         const float4& value = *static_cast<const float4*>( pValue );
-                        formatstring( buf.data(), buf.capacity(), "(%#, %#, %#, %#)", Fmt( value._x, Format( 2 ) ), Fmt( value._y, Format( 2 ) ), Fmt( value._z, Format( 2 ) ),
+                        formatstring( textBuffer.data(), textBuffer.capacity(), "(%#, %#, %#, %#)", Fmt( value._x, Format( 2 ) ), Fmt( value._y, Format( 2 ) ), Fmt( value._z, Format( 2 ) ),
                                       Fmt( value._w, Format( 2 ) ) );
                         break;
                     }
                     default:
-                        builtin._pFormatValue( pValue, buf.data(), buf.capacity() );
+                        builtin._pFormatValue( pValue, textBuffer.data(), textBuffer.capacity() );
                         break;
                 }
-                outText = buf.c_str();
+                outText = textBuffer.c_str();
             }
 
             /** @brief 저장 꼴이 GUID 참조인 칸 형식(`AssetRef<T>` · `DataPath`)이면 true 입니다. */

@@ -206,14 +206,14 @@ namespace sw
         // ------------------------------------------------------------------------------
 
         /**
-         * @brief 텍스처의 밉 0 을 다른 텍스처로 복사합니다. `kRHIBackBufferTexture` 는 백버퍼다. dst 가 백버퍼면 화면으로 내보내고, src 가 백버퍼면 화면에 나갈 이미지를 읽는다(테스트와 진단용).
+         * @brief 텍스처의 밉 0 을 다른 텍스처로 복사합니다. `kRHIBackBufferTexture` 는 백버퍼다. destinationTexture 가 백버퍼면 화면으로 내보내고, sourceTexture 가 백버퍼면 화면에 나갈 이미지를 읽는다(테스트와 진단용).
          * @details 받는 조합은 하나다(`RHICheckedTextureBlit`). 둘 다 컬러 렌더 타깃인 Texture2D 이고 형식 · 크기가 같다. 백버퍼는 `getBackBufferFormat` 형식에 논리 크기다.
          *          밖이면 다섯 백엔드가 같이 `RHI.BlitNotAllowed` 로 알리고 복사하지 않는다(크기 맞추기 · 형식 변환 · 겹치는 부분만 복사 같은 대체는 없다). 0 은 오류로 알리고 버린다.
          *          GL 은 창의 0행이 아래쪽이라 읽을 때 뒤집으므로, 결과 텍스처의 0행은 항상 화면 위쪽이다.
          *          주의: 백버퍼는 Present 뒤에 내용이 버려지므로(플립 모델) Present 전에 프레임 스트림에 기록한다.
          *          끝 상태(텍스처끼리 · 텍스처 → 백버퍼): 원본은 셰이더 읽기, 대상 텍스처는 렌더 타깃이다 — 그래프는 원본을 읽기로 선언했으므로 복사 뒤의 다른 읽기가 전이를 다시 받지 않는다.
          */
-        virtual void blitTexture( RHITextureHandle src, RHITextureHandle dst ) = 0;
+        virtual void blitTexture( RHITextureHandle sourceTexture, RHITextureHandle destinationTexture ) = 0;
 
         // ------------------------------------------------------------------------------
         // 6) 인디렉트: 드로우, 디스패치

@@ -562,9 +562,9 @@ namespace sw
         const RHITextureHandle destination      = blit.getDestination();
         const bool             bSourceBack      = source == kRHIBackBufferTexture;
         const bool             bDestinationBack = destination == kRHIBackBufferTexture;
-        ID3D12Resource* const  pSrc             = bSourceBack ? _pDevice->_swapChain.getCurrentBackBuffer() : _pDevice->resolveTexture( source );
+        ID3D12Resource* const  pSourceResource  = bSourceBack ? _pDevice->_swapChain.getCurrentBackBuffer() : _pDevice->resolveTexture( source );
         ID3D12Resource* const  pDestination     = bDestinationBack ? _pDevice->_swapChain.getCurrentBackBuffer() : _pDevice->resolveTexture( destination );
-        if ( pSrc == nullptr || pDestination == nullptr )
+        if ( pSourceResource == nullptr || pDestination == nullptr )
             return;
 
         // 스왑체인 백버퍼의 상태는 스왑체인 객체만 바꾼다. 오프스크린은 추적 상태가 서브리소스마다 옮긴다(R-10).
@@ -582,7 +582,7 @@ namespace sw
         // 밉 0 · 면 0 만 옮긴다(형식 · 크기는 공용 입구가 맞췄다). CopyResource 는 밉 수까지 같아야 하고 나머지 밉도 옮겨 다른 백엔드와 결과가 갈린다.
         // https://learn.microsoft.com/en-us/windows/win32/api/d3d12/nf-d3d12-id3d12graphicscommandlist-copytextureregion
         D3D12_TEXTURE_COPY_LOCATION sourceLocation{};
-        sourceLocation.pResource        = pSrc;
+        sourceLocation.pResource        = pSourceResource;
         sourceLocation.Type             = D3D12_TEXTURE_COPY_TYPE_SUBRESOURCE_INDEX;
         sourceLocation.SubresourceIndex = 0;
         D3D12_TEXTURE_COPY_LOCATION destinationLocation{};

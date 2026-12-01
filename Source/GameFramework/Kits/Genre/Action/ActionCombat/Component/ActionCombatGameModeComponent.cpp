@@ -119,7 +119,7 @@ namespace sw
             _facing = FacingDirection::Left;
 
         ActionCombatRoomFrameInput input;
-        input._playerPos      = _playerPosition;
+        input._playerPosition = _playerPosition;
         input._facing         = _facing;
         input._bAttackPressed = _bAttackQueued;
         input._bDashPressed   = _bDashQueued;

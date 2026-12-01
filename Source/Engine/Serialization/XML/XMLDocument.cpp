@@ -939,15 +939,15 @@ namespace sw
         return wrapLongElementLines( escapeCarriageReturns( writer._result ) );
     }
 
-    XMLNode XMLNode::appendClone( XMLNode src ) const
+    XMLNode XMLNode::appendClone( XMLNode sourceNode ) const
     {
         pugi::xml_node pNode   = XMLDocumentInternal::asNode( _pNode );
-        pugi::xml_node pSource = XMLDocumentInternal::asNode( src._pNode );
-        if ( const XMLBinaryNode* pCooked = XMLDocumentInternal::findCooked<XMLBinaryNode>( src._pNode ) )
+        pugi::xml_node pSource = XMLDocumentInternal::asNode( sourceNode._pNode );
+        if ( const XMLBinaryNode* pCooked = XMLDocumentInternal::findCooked<XMLBinaryNode>( sourceNode._pNode ) )
         {
             if ( pNode.empty() )
                 return {};
-            pugi::xml_node copied = pNode.append_child( src.getName() );
+            pugi::xml_node copied = pNode.append_child( sourceNode.getName() );
             XMLDocumentInternal::copyCooked( *pCooked, copied );
             return XMLNode{ copied.internal_object() };
         }

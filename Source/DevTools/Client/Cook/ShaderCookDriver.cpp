@@ -376,16 +376,16 @@ namespace sw
                     SW_LOG_ERROR_ID( "ShaderCooker.ShaderCookRequestCannot", "Shader cook request cannot be resolved (%#): %# (%#)", request._entryPoint, input.error().message(), input.error().detail() );
                     return;
                 }
-                for ( RHIBackend fmt : listTargetFormat )
+                for ( RHIBackend backend : listTargetFormat )
                 {
-                    const optional<BinarySlot> slot = locateBinary( request, fmt );
+                    const optional<BinarySlot> slot = locateBinary( request, backend );
                     if ( slot.has_value() == false )
                         continue; // 이 형식의 백엔드는 이 바이너리를 쓰는 PSO 를 만들지 않는다
                     FormatTask task;
                     task._pRequest = &request;
                     task._source   = source;
                     task._normPath = input->_source.str();
-                    task._format   = fmt;
+                    task._format   = backend;
                     task._outDir   = ioState._cookedDir.join( slot->_binFolder );
                     task._fileName = slot->_fileName;
                     task._outPath  = task._outDir.join( task._fileName );

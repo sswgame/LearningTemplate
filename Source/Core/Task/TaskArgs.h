@@ -41,9 +41,9 @@ namespace sw
         /** @brief 타입별 소멸 · 복사 생성 · 이동 생성을 담당하는 함수 테이블입니다. */
         struct VTable
         {
-            void ( *_pDestroy )( void* pStorage ){};                     ///< 소멸자를 부르는 함수
-            void ( *_pClone )( const void* pSrc, void* pDestination ){}; ///< 복사 생성 함수
-            void ( *_pMove )( void* pSrc, void* pDestination ){};        ///< 이동 생성 함수
+            void ( *_pDestroy )( void* pStorage ){};                               ///< 소멸자를 부르는 함수
+            void ( *_pClone )( const void* pSourceStorage, void* pDestination ){}; ///< 복사 생성 함수
+            void ( *_pMove )( void* pSourceStorage, void* pDestination ){};        ///< 이동 생성 함수
             size_t _typeSize{ 0 };
             bool   _bIsInline{ false };
         };
@@ -56,14 +56,14 @@ namespace sw
             {
                 reinterpret_cast<T*>( pStorage )->~T();
             },
-                []( const void* pSrc, void* pDestination )
+                []( const void* pSourceStorage, void* pDestination )
             {
-                sw_placement_new( pDestination ) T( *reinterpret_cast<const T*>( pSrc ) );
+                sw_placement_new( pDestination ) T( *reinterpret_cast<const T*>( pSourceStorage ) );
             },
-                []( void* pSrc, void* pDestination )
+                []( void* pSourceStorage, void* pDestination )
             {
-                sw_placement_new( pDestination ) T( std::move( *reinterpret_cast<T*>( pSrc ) ) );
-                reinterpret_cast<T*>( pSrc )->~T();
+                sw_placement_new( pDestination ) T( std::move( *reinterpret_cast<T*>( pSourceStorage ) ) );
+                reinterpret_cast<T*>( pSourceStorage )->~T();
             },
                 sizeof( T ),
                 true };
@@ -79,15 +79,15 @@ namespace sw
                 T* pPointer = *reinterpret_cast<T**>( pStorage );
                 sw_delete( pPointer );
             },
-                []( const void* pSrc, void* pDestination )
+                []( const void* pSourceStorage, void* pDestination )
             {
-                const T* pSource                       = *reinterpret_cast<const T* const*>( pSrc );
+                const T* pSource                       = *reinterpret_cast<const T* const*>( pSourceStorage );
                 *reinterpret_cast<T**>( pDestination ) = make_unique<T>( *pSource ).release();
             },
-                []( void* pSrc, void* pDestination )
+                []( void* pSourceStorage, void* pDestination )
             {
-                *reinterpret_cast<T**>( pDestination ) = *reinterpret_cast<T**>( pSrc );
-                *reinterpret_cast<T**>( pSrc )         = nullptr;
+                *reinterpret_cast<T**>( pDestination )   = *reinterpret_cast<T**>( pSourceStorage );
+                *reinterpret_cast<T**>( pSourceStorage ) = nullptr;
             },
                 sizeof( T ),
                 false };
@@ -257,9 +257,9 @@ namespace sw
 
         template <typename T>
         /** @brief 값을 하나 추가합니다. */
-        void add( T&& val )
+        void add( T&& argument )
         {
-            _listValue.emplace_back( std::forward<T>( val ) );
+            _listValue.emplace_back( std::forward<T>( argument ) );
         }
 
         /** @brief 인자 개수를 반환합니다. */
@@ -277,13 +277,13 @@ namespace sw
         }
 
         template <typename T>
-        /** @brief index 번째 인자를 T 로 꺼내 반환합니다. 없으면 defaultVal 입니다. */
-        T get( uint32 index, const T& defaultVal = T{} ) const
+        /** @brief index 번째 인자를 T 로 꺼내 반환합니다. 없으면 fallbackValue 입니다. */
+        T get( uint32 index, const T& fallbackValue = T{} ) const
         {
             const T* pValue = getPointer<T>( index );
             if ( pValue != nullptr )
                 return *pValue;
-            return defaultVal;
+            return fallbackValue;
         }
 
     private:

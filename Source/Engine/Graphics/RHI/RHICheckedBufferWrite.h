@@ -58,7 +58,7 @@ namespace sw
     {
     public:
         /**
-         * @brief 조각마다 [_dstOffset, _dstOffset + _sizeBytes) 가 @p bufferBytes 안이면 갱신을 만듭니다. 하나라도 넘으면 @p pCaller 이름으로 오류를 남기고 빈 갱신입니다(넘는 조각만 빼지 않는다).
+         * @brief 조각마다 [_destinationOffset, _destinationOffset + _sizeBytes) 가 @p bufferBytes 안이면 갱신을 만듭니다. 하나라도 넘으면 @p pCaller 이름으로 오류를 남기고 빈 갱신입니다(넘는 조각만 빼지 않는다).
          * @details 핸들 0 · 조각 0 개는 할 일이 없는 빈 갱신이다. 조각이 있는데 원본이 없으면 오류다. @p bufferBytes 가 0 이면 놓은 핸들이라 알리지 않는다.
          *          오프셋 · 크기가 `kRHIBufferCopyAlignment` 의 배수가 아닌 조각이 있으면 범위 밖과 같이 갱신 전체를 거절한다. WebGPU 만 버리고 다른 백엔드는 받던 입력을 다섯 백엔드가 같이 거절한다.
          */
@@ -69,8 +69,8 @@ namespace sw
         RHIBufferHandle            getBuffer() const { return _buffer; }
         uint32                     getRegionCount() const { return _regionCount; }
         const RHIBufferCopyRegion& getRegion( uint32 index ) const { return _pRegions[index]; }
-        /** @brief 조각 @p index 의 원본 바이트입니다(원본 블롭 + `_srcOffset`). */
-        const uint8* getRegionSource( uint32 index ) const { return _pBaseSource + _pRegions[index]._srcOffset; }
+        /** @brief 조각 @p index 의 원본 바이트입니다(원본 블롭 + `_sourceOffset`). */
+        const uint8* getRegionSource( uint32 index ) const { return _pBaseSource + _pRegions[index]._sourceOffset; }
         /** @brief 조각 크기의 합(바이트)입니다. 프레임 업로드 예산(`IRHIDevice::chargeUploadBytes`)이 센다. */
         uint64 getTotalBytes() const { return _totalBytes; }
 

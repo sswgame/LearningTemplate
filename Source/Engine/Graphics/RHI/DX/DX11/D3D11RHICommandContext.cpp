@@ -774,15 +774,15 @@ namespace sw
         if ( _pDevice == nullptr || _pContext == nullptr )
             return;
 
-        ID3D11Buffer* pBuf = _pDevice->resolveBuffer( args.getArgumentBuffer() );
-        if ( pBuf == nullptr )
+        ID3D11Buffer* pArgumentBuffer = _pDevice->resolveBuffer( args.getArgumentBuffer() );
+        if ( pArgumentBuffer == nullptr )
             return;
 
         drawWith<false>( [&]( ID3D11DeviceContext& context )
         {
             for ( uint32 commandIndex = 0; commandIndex < args.getCommandCount(); ++commandIndex )
             {
-                context.DrawInstancedIndirect( pBuf, args.getArgumentOffset() + commandIndex * static_cast<uint32>( sizeof( RHIDrawIndirectCommand ) ) );
+                context.DrawInstancedIndirect( pArgumentBuffer, args.getArgumentOffset() + commandIndex * static_cast<uint32>( sizeof( RHIDrawIndirectCommand ) ) );
             }
         } );
     }
@@ -814,15 +814,15 @@ namespace sw
         if ( _pContext == nullptr )
             return;
 
-        ID3D11Buffer* pBuf = _pDevice->resolveBuffer( args.getArgumentBuffer() );
-        if ( pBuf == nullptr )
+        ID3D11Buffer* pArgumentBuffer = _pDevice->resolveBuffer( args.getArgumentBuffer() );
+        if ( pArgumentBuffer == nullptr )
             return;
 
         drawWith<true>( [&]( ID3D11DeviceContext& context )
         {
             for ( uint32 commandIndex = 0; commandIndex < args.getCommandCount(); ++commandIndex )
             {
-                context.DrawIndexedInstancedIndirect( pBuf, args.getArgumentOffset() + commandIndex * static_cast<uint32>( sizeof( RHIDrawIndexedIndirectCommand ) ) );
+                context.DrawIndexedInstancedIndirect( pArgumentBuffer, args.getArgumentOffset() + commandIndex * static_cast<uint32>( sizeof( RHIDrawIndexedIndirectCommand ) ) );
             }
         } );
     }
@@ -831,11 +831,11 @@ namespace sw
     {
         if ( _pContext == nullptr )
             return;
-        ID3D11Buffer* pBuf = _pDevice->resolveBuffer( args.getArgumentBuffer() );
-        if ( pBuf == nullptr )
+        ID3D11Buffer* pArgumentBuffer = _pDevice->resolveBuffer( args.getArgumentBuffer() );
+        if ( pArgumentBuffer == nullptr )
             return;
         bindComputePipelineForDispatch();
-        _pContext->DispatchIndirect( pBuf, args.getArgumentOffset() );
+        _pContext->DispatchIndirect( pArgumentBuffer, args.getArgumentOffset() );
     }
 
     void D3D11RHICommandContext::prepareTextureForShaderReadNative( RHITextureHandle texture )

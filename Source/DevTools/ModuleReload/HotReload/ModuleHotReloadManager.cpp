@@ -714,18 +714,18 @@ namespace sw
         listStack.push_back( string( root ) );
         while ( listStack.empty() == false )
         {
-            const string cur = listStack.back();
+            const string stackTop = listStack.back();
             listStack.pop_back();
-            if ( uniqueVisited.insert( cur ).second == false )
+            if ( uniqueVisited.insert( stackTop ).second == false )
                 continue;
-            if ( mapDependsOn.find( cur ) == mapDependsOn.end() )
+            if ( mapDependsOn.find( stackTop ) == mapDependsOn.end() )
                 continue;
-            outListUnique.push_back( cur );
+            outListUnique.push_back( stackTop );
             for ( const auto& [moduleName, listDependsOn] : mapDependsOn )
             {
                 for ( const string& dep : listDependsOn )
                 {
-                    if ( dep == cur )
+                    if ( dep == stackTop )
                         listStack.push_back( moduleName );
                 }
             }

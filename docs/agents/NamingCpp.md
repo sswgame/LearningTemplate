@@ -277,7 +277,7 @@ Shaders follow the C++ rules wherever HLSL can express them.
 | Include guards | `SW_<DOMAIN>_<FILE>_HLSLI` |
 | Globals, cbuffer members | `g_` + `PascalCase` (`g_ViewProj`) |
 
-- No opaque abbreviations (`_position`, not `_pos`); never an HLSL keyword as a name (`sample`, `point`, `texture` …).
+- No opaque abbreviations (`_position`, not `_pos`); never an HLSL keyword as a name (`sample`, `point`, `texture` …). <!-- keep-old-name -->
 - Material struct fields (`SW_MATERIAL_BEGIN`) are string-bound: the `.material` property and the C++ parameter are the field name with its `_`.
 - `py -3 -m Scripts format` formats shaders. A compute entry takes `SW_NUMTHREADS( x, y, z )`, not `[numthreads(…)]`.
 

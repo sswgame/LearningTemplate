@@ -109,10 +109,10 @@ namespace sw
             return;
 
         const size_t firstIndex = _listOriginalArgument.size();
-        for ( int32 argIndex = 1; argIndex < argc; ++argIndex )
+        for ( int32 tokenIndex = 1; tokenIndex < argc; ++tokenIndex )
         {
-            if ( pPpArgv[argIndex] != nullptr && pPpArgv[argIndex][0] != '\0' )
-                _listOriginalArgument.push_back( string{ pPpArgv[argIndex] } );
+            if ( pPpArgv[tokenIndex] != nullptr && pPpArgv[tokenIndex][0] != '\0' )
+                _listOriginalArgument.push_back( string{ pPpArgv[tokenIndex] } );
         }
         parseArguments( firstIndex, baseFolder );
     }
@@ -186,11 +186,11 @@ namespace sw
         if ( CommandLineBuildPolicy::current().isUsageAccepted( CommandLine::getArgumentUsage( argument ) ) == false )
             return nullopt; // 이 빌드가 받지 않는 인자다 — parse 가 그 줄을 모르는 인자로 거절한다
         const string_view spelling = CommandLine::getArgumentSpelling( argument );
-        for ( int32 argIndex = 1; argIndex < argc && pPpArgv != nullptr; ++argIndex )
+        for ( int32 tokenIndex = 1; tokenIndex < argc && pPpArgv != nullptr; ++tokenIndex )
         {
-            if ( pPpArgv[argIndex] == nullptr )
+            if ( pPpArgv[tokenIndex] == nullptr )
                 continue;
-            const string_view line = StringUtil::trim( string_view{ pPpArgv[argIndex] } );
+            const string_view line = StringUtil::trim( string_view{ pPpArgv[tokenIndex] } );
             if ( getArgumentName( line ) == spelling )
                 return line;
         }
@@ -244,10 +244,10 @@ namespace sw
             return;
 
         const size_t firstIndex = _listOriginalArgument.size();
-        for ( int32 argIndex = 1; argIndex < argc; ++argIndex )
+        for ( int32 tokenIndex = 1; tokenIndex < argc; ++tokenIndex )
         {
-            if ( pPpArgv[argIndex] != nullptr && pPpArgv[argIndex][0] != L'\0' )
-                _listOriginalArgument.push_back( StringUtil::utf16ToUTF8( pPpArgv[argIndex] ) );
+            if ( pPpArgv[tokenIndex] != nullptr && pPpArgv[tokenIndex][0] != L'\0' )
+                _listOriginalArgument.push_back( StringUtil::utf16ToUTF8( pPpArgv[tokenIndex] ) );
         }
         parseArguments( firstIndex, baseFolder );
     }

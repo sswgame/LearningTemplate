@@ -32,7 +32,7 @@ namespace
 {
     struct EmptyTestHasher
     {
-        size_t operator()( int32 val ) const noexcept { return static_cast<size_t>( static_cast<uint32>( val ) * 2654435761u ); }
+        size_t operator()( int32 element ) const noexcept { return static_cast<size_t>( static_cast<uint32>( element ) * 2654435761u ); }
     };
 
     struct EmptyTestEqual
@@ -352,8 +352,8 @@ SW_TEST_CASE( DataStructureTest, ConcurrentQueueSingleProducerBasicAndConcurrent
         int32 receivedCount{ 0 };
         while ( receivedCount < 1000 )
         {
-            int32 val{ 0 };
-            if ( queue.dequeue( val ) )
+            int32 element{ 0 };
+            if ( queue.dequeue( element ) )
                 receivedCount++;
             else
                 std::this_thread::yield();
@@ -485,9 +485,9 @@ SW_TEST_CASE( DataStructureTest, ArrayOperations )
 
     // 2) 이터레이터 및 범위 기반 for
     int32 sum{ 0 };
-    for ( const int32 val : arr )
+    for ( const int32 element : arr )
     {
-        sum += val;
+        sum += element;
     }
     SW_EXPECT_EQUAL( 100, sum );
 
@@ -546,9 +546,9 @@ SW_TEST_CASE( DataStructureTest, MapAndSetOperations )
 
     // 정렬 순회 검증
     sw::vector<int32> listSorted;
-    for ( const int32 val : setA )
+    for ( const int32 element : setA )
     {
-        listSorted.push_back( val );
+        listSorted.push_back( element );
     }
     SW_EXPECT_EQUAL( 3u, listSorted.size() );
     SW_EXPECT_EQUAL( 10, listSorted[0] );

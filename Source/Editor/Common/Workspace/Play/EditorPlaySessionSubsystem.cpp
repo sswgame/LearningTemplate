@@ -72,23 +72,23 @@ namespace sw::editor
                 data._snapshot._listSnapshot.reserve( listAllObject.size() );
                 data._snapshot._listStartObjectID.reserve( listAllObject.size() );
 
-                for ( GameObject* pObj : listAllObject )
+                for ( GameObject* pSceneObject : listAllObject )
                 {
-                    if ( pObj == nullptr )
+                    if ( pSceneObject == nullptr )
                         continue;
 
-                    data._snapshot._listStartObjectID.push_back( pObj->getObjectID() );
+                    data._snapshot._listStartObjectID.push_back( pSceneObject->getObjectID() );
                     ScenePlaySnapshot::ObjectSnapshot entry;
-                    entry._identity               = ObjectStateSerializer::captureIdentity( pObj );
-                    entry._name                   = pObj->getName().c_str();
+                    entry._identity               = ObjectStateSerializer::captureIdentity( pSceneObject );
+                    entry._name                   = pSceneObject->getName().c_str();
                     entry._prefabPath             = pScene->getEntityPrefabPath( entry._identity._objectID );
-                    const PrefabNestedPart* pPart = pObj->getMutableManager()->getSubsystem<PrefabInstanceRegistrySubsystem>().findNestedPart( entry._identity._objectID );
+                    const PrefabNestedPart* pPart = pSceneObject->getMutableManager()->getSubsystem<PrefabInstanceRegistrySubsystem>().findNestedPart( entry._identity._objectID );
                     if ( pPart != nullptr )
                     {
                         entry._nestedPart  = *pPart;
                         entry._bNestedPart = true;
                     }
-                    const TerrainComponent* pTerrain = pObj->getComponent<TerrainComponent>();
+                    const TerrainComponent* pTerrain = pSceneObject->getComponent<TerrainComponent>();
                     if ( pTerrain != nullptr && pTerrain->hasWrittenEdits() )
                     {
                         Archive archive;
@@ -97,8 +97,8 @@ namespace sw::editor
                     }
 
                     // 한 오브젝트라도 못 찍으면 Play 를 거절한다. Stop 이 그 오브젝트를 되돌릴 수 없다(언리얼 PIE 도 월드 복제가 지면 시작하지 않는다).
-                    const bool bSaved = data._pfnSnapshotSaveForTest != nullptr ? data._pfnSnapshotSaveForTest( pObj, entry._bytes )
-                                                                                : ObjectStateSerializer::save( pObj, entry._bytes, ObjectSaveOptions{ SerializePurpose::Snapshot } );
+                    const bool bSaved = data._pfnSnapshotSaveForTest != nullptr ? data._pfnSnapshotSaveForTest( pSceneObject, entry._bytes )
+                                                                                : ObjectStateSerializer::save( pSceneObject, entry._bytes, ObjectSaveOptions{ SerializePurpose::Snapshot } );
                     if ( bSaved == false )
                     {
                         SW_LOG_ERROR_ID( "EditorPlaySessionSubsystem.PlaySnapshotObjectFailed", "Play refused: could not snapshot '%#' - Stop would not be able to restore it", entry._name.c_str() );
@@ -124,14 +124,14 @@ namespace sw::editor
                 objects.getAllGameObjects( editor::EditorSceneIterationAccess::getKey(), listAllObject );
 
                 vector<GameObject*> listToDestroy;
-                for ( GameObject* pObj : listAllObject )
+                for ( GameObject* pSceneObject : listAllObject )
                 {
-                    if ( pObj != nullptr && std::binary_search( listStartID.begin(), listStartID.end(), pObj->getObjectID() ) == false )
-                        listToDestroy.push_back( pObj );
+                    if ( pSceneObject != nullptr && std::binary_search( listStartID.begin(), listStartID.end(), pSceneObject->getObjectID() ) == false )
+                        listToDestroy.push_back( pSceneObject );
                 }
-                for ( GameObject* pObj : listToDestroy )
+                for ( GameObject* pSceneObject : listToDestroy )
                 {
-                    objects.destroyGameObject( pObj );
+                    objects.destroyGameObject( pSceneObject );
                 }
             }
 
@@ -143,13 +143,13 @@ namespace sw::editor
             {
                 for ( const ScenePlaySnapshot::ObjectSnapshot& snap : data._snapshot._listSnapshot )
                 {
-                    GameObject* pObj = objects.findGameObjectByID( snap._identity._objectID );
+                    GameObject* pSceneObject = objects.findGameObjectByID( snap._identity._objectID );
 
                     // 플레이 중에 사라진 오브젝트는 원래 id 로 복원한다. 플레이 전에 보관하던 핸들이 이어지게 하기 위해서다.
-                    if ( pObj == nullptr )
+                    if ( pSceneObject == nullptr )
                     {
-                        pObj = objects.createGameObjectWithID( hashed_string( snap._name.c_str() ), snap._identity._objectID );
-                        if ( pObj == nullptr )
+                        pSceneObject = objects.createGameObjectWithID( hashed_string( snap._name.c_str() ), snap._identity._objectID );
+                        if ( pSceneObject == nullptr )
                         {
                             SW_LOG_WARNING_ID( "EditorPlaySessionSubsystem.FailedRecreatePlaySnapshot", "Failed to recreate '%#' from play snapshot.", snap._name.c_str() );
                             continue;
@@ -157,14 +157,14 @@ namespace sw::editor
                     }
 
                     if ( snap._prefabPath.empty() == false && pScene != nullptr )
-                        pScene->setEntityPrefabPath( pObj->getObjectID(), snap._prefabPath );
+                        pScene->setEntityPrefabPath( pSceneObject->getObjectID(), snap._prefabPath );
                     if ( snap._bNestedPart )
-                        objects.getSubsystem<PrefabInstanceRegistrySubsystem>().restoreNestedPart( pObj->getObjectID(), snap._nestedPart );
+                        objects.getSubsystem<PrefabInstanceRegistrySubsystem>().restoreNestedPart( pSceneObject->getObjectID(), snap._nestedPart );
 
                     ObjectLoadContext context{ SerializePurpose::Snapshot };
                     context._pIdentity = &snap._identity;
                     context._pBatch    = &inoutBatch;
-                    if ( ObjectStateSerializer::load( pObj, snap._bytes.data(), snap._bytes.size(), context ) == 0 )
+                    if ( ObjectStateSerializer::load( pSceneObject, snap._bytes.data(), snap._bytes.size(), context ) == 0 )
                         SW_LOG_WARNING_ID( "EditorPlaySessionSubsystem.FailedRestoreBinaryPlay", "Failed to restore '%#' from binary play snapshot.", snap._name.c_str() );
                 }
             }
@@ -229,8 +229,8 @@ namespace sw::editor
                 {
                     if ( snap._listTerrainEdit.empty() )
                         continue;
-                    GameObject*       pObj     = pObjects->findGameObjectByID( snap._identity._objectID );
-                    TerrainComponent* pTerrain = pObj != nullptr ? pObj->getComponent<TerrainComponent>() : nullptr;
+                    GameObject*       pSceneObject = pObjects->findGameObjectByID( snap._identity._objectID );
+                    TerrainComponent* pTerrain     = pSceneObject != nullptr ? pSceneObject->getComponent<TerrainComponent>() : nullptr;
                     if ( pTerrain != nullptr )
                         ComponentStateCodec::restoreComponent( *pTerrain, std::move( snap._listTerrainEdit ) );
                 }
@@ -257,18 +257,18 @@ namespace sw::editor
 
                 for ( const ScenePlaySnapshot::ObjectSnapshot& kept : data._snapshot._listKept )
                 {
-                    GameObject* pObj = pObjects->findGameObjectByID( kept._identity._objectID );
-                    if ( pObj == nullptr )
+                    GameObject* pSceneObject = pObjects->findGameObjectByID( kept._identity._objectID );
+                    if ( pSceneObject == nullptr )
                     {
                         SW_LOG_WARNING_ID( "EditorPlaySessionSubsystem.KeepSimulationChangesDoes", "Keep Simulation Changes: '%#' does not exist after Stop (created during play?)", kept._name.c_str() );
                         continue;
                     }
-                    const ObjectSnapshot before = EditorTransaction::captureSnapshot( pObj );
+                    const ObjectSnapshot before = EditorTransaction::captureSnapshot( pSceneObject );
                     ObjectStateBatch     batch( ObjectIDSpace::Live );
                     ObjectLoadContext    context{ SerializePurpose::Authoring };
                     context._pIdentity = &kept._identity;
                     context._pBatch    = &batch;
-                    if ( ObjectStateSerializer::load( pObj, kept._bytes.data(), kept._bytes.size(), context ) == 0 )
+                    if ( ObjectStateSerializer::load( pSceneObject, kept._bytes.data(), kept._bytes.size(), context ) == 0 )
                     {
                         SW_LOG_WARNING_ID( "EditorPlaySessionSubsystem.KeepSimulationChangesFailed", "Keep Simulation Changes: failed to apply the play state of '%#'", kept._name.c_str() );
                         continue;
@@ -276,7 +276,7 @@ namespace sw::editor
                     // `Live` 배치는 런타임 id 가 맞아 옮기지 못한 핸들을 실패로 치지 않는다. 늘 true 다.
                     [[maybe_unused]] const bool bLinked = batch.finish();
                     SW_ASSERT( bLinked );
-                    transaction.recordModify( pObj, before, EditorTransaction::captureSnapshot( pObj ), "Keep Simulation Changes" );
+                    transaction.recordModify( pSceneObject, before, EditorTransaction::captureSnapshot( pSceneObject ), "Keep Simulation Changes" );
                 }
                 SW_LOG_INFO_ID( "EditorPlaySessionSubsystem.KeptPlayStateObject", "Kept the play state of %# object(s).", static_cast<uint32>( data._snapshot._listKept.size() ) );
                 data._snapshot._listKept.clear();
@@ -525,11 +525,11 @@ namespace sw::editor
     {
         const TagID playerTag = TagID::request( kPlayerStartTag );
         GameObject* pTagged   = nullptr;
-        manager.forEachGameObject( editor::EditorSceneIterationAccess::getKey(), [&pTagged, playerTag]( GameObject* pObj )
+        manager.forEachGameObject( editor::EditorSceneIterationAccess::getKey(), [&pTagged, playerTag]( GameObject* pSceneObject )
         {
-            const bool bFirstTaggedPlayer = pTagged == nullptr && pObj != nullptr && pObj->isPendingDestroy() == false && pObj->hasTag( playerTag, TagMatch::Exact );
+            const bool bFirstTaggedPlayer = pTagged == nullptr && pSceneObject != nullptr && pSceneObject->isPendingDestroy() == false && pSceneObject->hasTag( playerTag, TagMatch::Exact );
             if ( bFirstTaggedPlayer )
-                pTagged = pObj;
+                pTagged = pSceneObject;
         } );
         if ( pTagged != nullptr )
             return pTagged;

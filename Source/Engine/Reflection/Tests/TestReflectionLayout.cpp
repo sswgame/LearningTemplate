@@ -84,12 +84,12 @@ SW_TEST_CASE( ReflectionContainersTest, MapWrapper )
     wrapper.forEach( &mp, [&]( const void* pKPtr, const void* pVPtr )
     {
         elementCount++;
-        const sw::string* key = static_cast<const sw::string*>( pKPtr );
-        const int32*      val = static_cast<const int32*>( pVPtr );
+        const sw::string* key         = static_cast<const sw::string*>( pKPtr );
+        const int32*      pFieldValue = static_cast<const int32*>( pVPtr );
         if ( *key == "Atk" )
-            SW_EXPECT_EQUAL( 50, *val );
+            SW_EXPECT_EQUAL( 50, *pFieldValue );
         if ( *key == "Def" )
-            SW_EXPECT_EQUAL( 20, *val );
+            SW_EXPECT_EQUAL( 20, *pFieldValue );
     } );
 
     SW_EXPECT_EQUAL( 2, elementCount );
@@ -348,11 +348,11 @@ SW_TEST_CASE( ReflectionInnerTypesTest, InnerStructSerializationRoundtrip )
     if ( typeInfo == nullptr )
         return;
 
-    sw::InnerNamespaceForTest::OuterStruct::InnerStruct src;
-    src._innerData = "SerializationTest";
-    src._score     = 12.34f;
+    sw::InnerNamespaceForTest::OuterStruct::InnerStruct sourceInner;
+    sourceInner._innerData = "SerializationTest";
+    sourceInner._score     = 12.34f;
 
-    sw::string json = sw::JSONSerializer::serialize( &src, *typeInfo ).value();
+    sw::string json = sw::JSONSerializer::serialize( &sourceInner, *typeInfo ).value();
     SW_EXPECT_TRUE( json.empty() == false );
 
     sw::InnerNamespaceForTest::OuterStruct::InnerStruct destinationJSON;
@@ -361,7 +361,7 @@ SW_TEST_CASE( ReflectionInnerTypesTest, InnerStructSerializationRoundtrip )
     SW_EXPECT_EQUAL( sw::string( "SerializationTest" ), destinationJSON._innerData );
     SW_EXPECT_NEAR( 12.34f, destinationJSON._score, 0.01f );
 
-    sw::string xml = sw::XMLSerializer::serialize( &src, *typeInfo );
+    sw::string xml = sw::XMLSerializer::serialize( &sourceInner, *typeInfo );
     SW_EXPECT_TRUE( xml.empty() == false );
 
     sw::InnerNamespaceForTest::OuterStruct::InnerStruct destinationXML;

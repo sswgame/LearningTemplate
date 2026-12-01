@@ -308,11 +308,11 @@ namespace sw::editor
         if ( listSel.size() < 2 )
             return;
 
-        float32 targetVal = 0.0f;
+        float32 targetAxisValue = 0.0f;
         if ( type == AlignKind::Min )
-            targetVal = 1e9f;
+            targetAxisValue = 1e9f;
         else if ( type == AlignKind::Max )
-            targetVal = -1e9f;
+            targetAxisValue = -1e9f;
 
         float32 sumValue   = 0.0f;
         uint32  validCount = 0;
@@ -322,14 +322,14 @@ namespace sw::editor
             if ( pGo->getPrimarySceneComponent() == nullptr )
                 continue;
 
-            const float32 val = EditorTransformCommandsInternal::getAxisValue( pGo->getPrimarySceneComponent()->getWorldPosition(), axis );
+            const float32 axisValue = EditorTransformCommandsInternal::getAxisValue( pGo->getPrimarySceneComponent()->getWorldPosition(), axis );
 
             if ( type == AlignKind::Min )
-                targetVal = MathUtil::min( targetVal, val );
+                targetAxisValue = MathUtil::min( targetAxisValue, axisValue );
             else if ( type == AlignKind::Max )
-                targetVal = MathUtil::max( targetVal, val );
+                targetAxisValue = MathUtil::max( targetAxisValue, axisValue );
 
-            sumValue += val;
+            sumValue += axisValue;
             validCount++;
         }
 
@@ -337,12 +337,12 @@ namespace sw::editor
             return;
 
         if ( type == AlignKind::Center )
-            targetVal = sumValue / static_cast<float32>( validCount );
+            targetAxisValue = sumValue / static_cast<float32>( validCount );
 
         EditorTransaction::beginTransaction( "Align Objects" );
         for ( GameObject* pGo : listSel )
         {
-            EditorTransformCommandsInternal::moveAlongWorldAxis( pGo, axis, targetVal, "Align Objects" );
+            EditorTransformCommandsInternal::moveAlongWorldAxis( pGo, axis, targetAxisValue, "Align Objects" );
         }
         EditorTransaction::endTransaction();
     }

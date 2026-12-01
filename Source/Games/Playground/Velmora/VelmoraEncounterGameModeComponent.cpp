@@ -171,7 +171,7 @@ namespace sw
             }
             return;
         }
-        input._playerPos                         = pDirector->getPlayerPosition();
+        input._playerPosition                    = pDirector->getPlayerPosition();
         input._facing                            = pDirector->getFacing();
         const ActionCombatRoomFrameResult result = _room.update( frameTime, input );
         // 적의 닿은 피해(`MonsterStatsDef::_atk`)는 4분의 1 하트 단위다.

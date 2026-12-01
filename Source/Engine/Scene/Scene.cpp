@@ -1386,10 +1386,10 @@ namespace sw
         _listUnresolvedEntity.clear();
         if ( _objectManager != nullptr )
         {
-            for ( GameObject* pObj : _objectManager->getAllGameObjects( SceneIterationKey{} ) )
+            for ( GameObject* pSceneObject : _objectManager->getAllGameObjects( SceneIterationKey{} ) )
             {
-                if ( pObj != nullptr )
-                    _objectManager->destroyGameObject( pObj );
+                if ( pSceneObject != nullptr )
+                    _objectManager->destroyGameObject( pSceneObject );
             }
         }
     }

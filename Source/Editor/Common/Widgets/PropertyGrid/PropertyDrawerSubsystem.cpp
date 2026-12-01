@@ -310,10 +310,10 @@ namespace sw::editor
         /** @brief Enter 로 확정하는 입력란입니다. 키 입력마다 인턴하지 않으려는 용도입니다. 확정했으면 true 입니다. */
         bool drawNameInput( EditorWidgetID id, hashed_string& value )
         {
-            fixed_string<constant::buffer::kMax256> buf{ value.c_str() };
-            if ( EditorWidgets::inputText( id, buf.data(), buf.capacity(), ImGuiInputTextFlags_EnterReturnsTrue ) == false )
+            fixed_string<constant::buffer::kMax256> textBuffer{ value.c_str() };
+            if ( EditorWidgets::inputText( id, textBuffer.data(), textBuffer.capacity(), ImGuiInputTextFlags_EnterReturnsTrue ) == false )
                 return false;
-            value = hashed_string( buf.c_str() );
+            value = hashed_string( textBuffer.c_str() );
             return true;
         }
 
@@ -428,10 +428,10 @@ namespace sw::editor
         template <typename T>
         bool drawTagWidget( EditorWidgetID id, T& value )
         {
-            fixed_string<constant::buffer::kMax256> buf{ value.isValid() ? value.getString() : "" };
-            if ( EditorWidgets::inputText( id, buf.data(), buf.capacity(), ImGuiInputTextFlags_EnterReturnsTrue ) == false )
+            fixed_string<constant::buffer::kMax256> textBuffer{ value.isValid() ? value.getString() : "" };
+            if ( EditorWidgets::inputText( id, textBuffer.data(), textBuffer.capacity(), ImGuiInputTextFlags_EnterReturnsTrue ) == false )
                 return false;
-            value = buf.empty() ? TagID{} : TagID::request( buf.c_str() );
+            value = textBuffer.empty() ? TagID{} : TagID::request( textBuffer.c_str() );
             return true;
         }
 
@@ -717,7 +717,7 @@ namespace sw::editor
             }
 
             /**
-             * @brief 선택기 콤보 하나입니다. 프로퍼티와 CallInEditor 인자(`PropertyDrawerSubsystem::drawMethodArg`)가 같은 것을 씁니다.
+             * @brief 선택기 콤보 하나입니다. 프로퍼티와 CallInEditor 인자(`PropertyDrawerSubsystem::drawMethodArgumentSlot`)가 같은 것을 씁니다.
              * @details 고를 수 있는 값은 "(none)" 과 @p targetTypeName 의 열거한 컴포넌트 핸들뿐이다. 목록은 콤보가 열린 프레임에만 @p inoutListChoice 에 모은다.
              * @return 지금 값과 다른 것을 골랐으면 true 이고 @p outPicked 에 담습니다.
              */
@@ -1094,8 +1094,8 @@ namespace sw::editor
         (void)_registry.addLogged( hashed_string( CatalogKeyBase::kTypeName ), make_unique<CatalogKeyProperty>(), kRegistryLabel );
     }
 
-    bool PropertyDrawerSubsystem::drawMethodArg( const utf8* pLabel, PropertyGridMethodArgumentSlot& slot, const FunctionParameterInfo& parameter, const PropertyGridViewModel& model,
-                                                 vector<PropertyGridComponentChoice>& inoutListChoice )
+    bool PropertyDrawerSubsystem::drawMethodArgumentSlot( const utf8* pLabel, PropertyGridMethodArgumentSlot& slot, const FunctionParameterInfo& parameter, const PropertyGridViewModel& model,
+                                                          vector<PropertyGridComponentChoice>& inoutListChoice )
     {
         if ( slot._value.hasValue() == false || slot._builtinIndex >= SW_COUNT_OF( kArrDrawMethodArgument ) )
         {

@@ -1075,7 +1075,7 @@ namespace sw
                 Memory::copy( pMirror, _listMaterialScratch.data(), stride );
                 ++uploadedCount;
                 const uint32 offset = element * stride;
-                if ( _listMaterialRegionScratch.empty() == false && _listMaterialRegionScratch.back()._dstOffset + _listMaterialRegionScratch.back()._sizeBytes == offset )
+                if ( _listMaterialRegionScratch.empty() == false && _listMaterialRegionScratch.back()._destinationOffset + _listMaterialRegionScratch.back()._sizeBytes == offset )
                     _listMaterialRegionScratch.back()._sizeBytes += stride; // 이웃한 원소는 한 조각으로 붙인다
                 else
                     _listMaterialRegionScratch.push_back( RHIBufferCopyRegion{ offset, offset, stride } );

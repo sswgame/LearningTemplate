@@ -133,14 +133,14 @@ namespace sw::editor
         const EditorWorkspaceSubsystem& workspace = EditorViewportPickViewModelInternal::getWorkspace();
         vector<GameObject*>             listInside;
         pManager->forEachGameObject( editor::EditorSceneIterationAccess::getKey(),
-                                     [&]( GameObject* pObj )
+                                     [&]( GameObject* pCandidate )
         {
-            const SceneComponent* pRoot    = pObj->getPrimarySceneComponent();
-            const bool            bSkipped = pObj->getObjectID() == input._skipObjectID || pRoot == nullptr || pObj->isRenderHidden() || workspace.isObjectLocked( pObj->getObjectID() );
+            const SceneComponent* pRoot    = pCandidate->getPrimarySceneComponent();
+            const bool            bSkipped = pCandidate->getObjectID() == input._skipObjectID || pRoot == nullptr || pCandidate->isRenderHidden() || workspace.isObjectLocked( pCandidate->getObjectID() );
             if ( bSkipped )
                 return;
-            if ( EditorViewportPickViewModelInternal::isTouchedByRect( *pObj, *pRoot, input, minPosition, maxPosition ) )
-                listInside.push_back( pObj );
+            if ( EditorViewportPickViewModelInternal::isTouchedByRect( *pCandidate, *pRoot, input, minPosition, maxPosition ) )
+                listInside.push_back( pCandidate );
         } );
         if ( listInside.empty() == false )
             editor::getMainSceneSelection().selectObjects( listInside, mode );

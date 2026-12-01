@@ -130,10 +130,10 @@ namespace sw
             if ( outListRegion.empty() == false )
             {
                 RHIBufferCopyRegion& last          = outListRegion.back();
-                const uint32         lastEndOffset = last._dstOffset + last._sizeBytes;
+                const uint32         lastEndOffset = last._destinationOffset + last._sizeBytes;
                 if ( firstElement * stride <= lastEndOffset + mergeGapElements * stride )
                 {
-                    last._sizeBytes = endElement * stride - last._dstOffset;
+                    last._sizeBytes = endElement * stride - last._destinationOffset;
                     return;
                 }
             }

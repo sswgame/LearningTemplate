@@ -189,9 +189,9 @@ namespace sw
             markTransformDirty();
     }
 
-    void SceneComponent::setLocalPosition( const float3& pos )
+    void SceneComponent::setLocalPosition( const float3& newPosition )
     {
-        setLocalValue( SceneTransformPage::kLocalPosition, pos );
+        setLocalValue( SceneTransformPage::kLocalPosition, newPosition );
     }
 
     float3 SceneComponent::getLocalPosition() const

@@ -463,8 +463,8 @@ namespace sw
             {
                 if ( prop._bIsBitField == SW_TRUE )
                 {
-                    const bool bVal = prop.getValue<bool>( instance.get() );
-                    parent.set( prop._name.c_str() ).setBool( bVal );
+                    const bool bFlag = prop.getValue<bool>( instance.get() );
+                    parent.set( prop._name.c_str() ).setBool( bFlag );
                     return;
                 }
                 const ValueAddress propValue{ prop.getRawPointer( instance.get() ) };
@@ -510,18 +510,18 @@ namespace sw
                 if ( prop._bIsBitField == SW_TRUE )
                 {
                     // 불리언 · 정수 · 불리언 글만 받는다. 그 밖의 것("ture" · 0.5 · 오브젝트 · null)은 실패다.
-                    bool bVal = false;
+                    bool bFlag = false;
                     if ( field.isBool() || field.isNumber() )
                     {
                         const optional<bool>  flag   = field.isBool() ? field.read<bool>() : nullopt;
                         const optional<int64> number = field.isNumber() ? field.read<int64>() : nullopt;
                         if ( flag.has_value() == false && number.has_value() == false )
                             return FieldReadResult::FieldFailed;
-                        bVal = flag.has_value() ? *flag : *number != 0;
+                        bFlag = flag.has_value() ? *flag : *number != 0;
                     }
-                    else if ( field.isString() == false || StringUtil::tryParseBool( field.asString(), bVal ) == false )
+                    else if ( field.isString() == false || StringUtil::tryParseBool( field.asString(), bFlag ) == false )
                         return FieldReadResult::FieldFailed;
-                    prop.setValue<bool>( instance.get(), bVal );
+                    prop.setValue<bool>( instance.get(), bFlag );
                     return FieldReadResult::Read;
                 }
                 const MutableValueAddress propValue{ prop.getRawPointer( instance.get() ) };

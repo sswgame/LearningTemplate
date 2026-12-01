@@ -101,9 +101,9 @@ namespace sw::editor
 
     string EditorWorkspaceSubsystem::getSelectedObjectName() const
     {
-        const GameObject* pObj = getSelectedObject();
-        if ( pObj != nullptr )
-            return string{ pObj->getName().c_str() };
+        const GameObject* pSelected = getSelectedObject();
+        if ( pSelected != nullptr )
+            return string{ pSelected->getName().c_str() };
         return {};
     }
 
@@ -134,10 +134,10 @@ namespace sw::editor
         _listSceneFileRequest.clear();
     }
 
-    void EditorWorkspaceSubsystem::selectGameObject( GameObject* pObj, SelectionMode mode )
+    void EditorWorkspaceSubsystem::selectGameObject( GameObject* pSelected, SelectionMode mode )
     {
         if ( _pEditorSelection != nullptr )
-            _pEditorSelection->selectObject( pObj, mode );
+            _pEditorSelection->selectObject( pSelected, mode );
         _selectedComponentID = 0;
         _selectedComponentKey.clear();
     }
@@ -150,10 +150,10 @@ namespace sw::editor
         _selectedComponentKey.clear();
     }
 
-    void EditorWorkspaceSubsystem::selectComponent( GameObject* pObj, Component* pComp )
+    void EditorWorkspaceSubsystem::selectComponent( GameObject* pSelected, Component* pComp )
     {
         if ( _pEditorSelection != nullptr )
-            _pEditorSelection->selectObject( pObj, SelectionMode::Replace );
+            _pEditorSelection->selectObject( pSelected, SelectionMode::Replace );
 
         if ( pComp != nullptr )
             _selectedComponentID = pComp->getComponentID();
@@ -161,7 +161,7 @@ namespace sw::editor
             _selectedComponentID = 0;
 
         // 씬 파일의 부착 대상과 같은 키(`ComponentStableKey`)다. 소유자가 다른 컴포넌트는 되찾을 수 없으니 비운다.
-        const bool bComponentBelongsToObject = pObj != nullptr && pComp != nullptr && pComp->getOwner() == pObj;
+        const bool bComponentBelongsToObject = pSelected != nullptr && pComp != nullptr && pComp->getOwner() == pSelected;
         if ( bComponentBelongsToObject )
             _selectedComponentKey = ComponentStableKey::makeKey( pComp );
         else

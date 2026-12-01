@@ -99,17 +99,17 @@ namespace sw::editor
         return pCreated;
     }
 
-    GameObject* EditorSceneCommands::duplicate( EditorTransaction& transaction, GameObjectManager* pManager, GameObject* pSrc )
+    GameObject* EditorSceneCommands::duplicate( EditorTransaction& transaction, GameObjectManager* pManager, GameObject* pOriginal )
     {
         if ( EditorPlaySessionSubsystem::refuseSceneEdit( "Duplicate GameObject" ) )
             return nullptr;
-        if ( pManager == nullptr || pSrc == nullptr )
+        if ( pManager == nullptr || pOriginal == nullptr )
             return nullptr;
 
         // 서브트리 전체를 복제한다(유니티 Ctrl+D, 언리얼 Duplicate). 씬은 자식을 별도 엔티티로 저장하므로, 선택한 것만 복제하면
         // 자식은 원본 밑에 남는다. 부모부터 모은다. 되돌리기 배치의 다시 하기가 부모를 먼저 복원하기 때문이다.
         vector<GameObject*> listSource;
-        EditorSceneCommandsInternal::collectSubtreeChildFirst( pSrc, listSource );
+        EditorSceneCommandsInternal::collectSubtreeChildFirst( pOriginal, listSource );
         VectorUtil::reverse( listSource );
 
         vector<vector<uint8>> listState( listSource.size() );
@@ -150,7 +150,7 @@ namespace sw::editor
         SW_ASSERT( bLinked );
         if ( bAllLoaded == false )
         {
-            SW_LOG_WARNING_ID( "EditorSceneCommands.DuplicateFailedReadCopied", "Duplicate of '%#' failed to read a copied state - nothing was duplicated", pSrc->getName().c_str() );
+            SW_LOG_WARNING_ID( "EditorSceneCommands.DuplicateFailedReadCopied", "Duplicate of '%#' failed to read a copied state - nothing was duplicated", pOriginal->getName().c_str() );
             for ( GameObject* pCopy : listCopy )
             {
                 pManager->destroyGameObject( pCopy );
@@ -160,7 +160,7 @@ namespace sw::editor
 
         GameObject*                             pNewObject = listCopy.front();
         fixed_string<constant::buffer::kMax256> newName;
-        formatstring( newName.data(), newName.capacity(), "%#_Copy", pSrc->getName().c_str() );
+        formatstring( newName.data(), newName.capacity(), "%#_Copy", pOriginal->getName().c_str() );
         pNewObject->setName( hashed_string( newName.c_str() ) );
 
         const bool bEditorActive = editor::isEditorShellActive();

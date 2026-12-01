@@ -520,9 +520,9 @@ namespace sw
                     auto [pPointer, ec] = std::to_chars( pOutBuffer, pOutBuffer + capacity - 1, value );
                     if ( ec == std::errc{} )
                     {
-                        const uint32 len = static_cast<uint32>( pPointer - pOutBuffer );
-                        pOutBuffer[len]  = '\0';
-                        return len;
+                        const uint32 writtenLength = static_cast<uint32>( pPointer - pOutBuffer );
+                        pOutBuffer[writtenLength]  = '\0';
+                        return writtenLength;
                     }
                 }
                 else
@@ -530,9 +530,9 @@ namespace sw
                     auto [pPointer, ec] = std::to_chars( pOutBuffer, pOutBuffer + capacity - 1, value, std::chars_format::fixed, precisionOrBase );
                     if ( ec == std::errc{} )
                     {
-                        const uint32 len = static_cast<uint32>( pPointer - pOutBuffer );
-                        pOutBuffer[len]  = '\0';
-                        return len;
+                        const uint32 writtenLength = static_cast<uint32>( pPointer - pOutBuffer );
+                        pOutBuffer[writtenLength]  = '\0';
+                        return writtenLength;
                     }
                 }
             }
@@ -542,9 +542,9 @@ namespace sw
                 auto [pPointer, ec] = std::to_chars( pOutBuffer, pOutBuffer + capacity - 1, value, base );
                 if ( ec == std::errc{} )
                 {
-                    const uint32 len = static_cast<uint32>( pPointer - pOutBuffer );
-                    pOutBuffer[len]  = '\0';
-                    return len;
+                    const uint32 writtenLength = static_cast<uint32>( pPointer - pOutBuffer );
+                    pOutBuffer[writtenLength]  = '\0';
+                    return writtenLength;
                 }
             }
             pOutBuffer[0] = '\0';

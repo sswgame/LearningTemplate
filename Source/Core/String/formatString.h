@@ -337,7 +337,7 @@ namespace sw
             {
                 // 인자가 없으니 플레이스홀더도 없어야 한다. 있으면 호출하는 쪽이 인자를 빠뜨린 것이다.
 #if defined( SW_DO_CHECKS )
-                if ( findNextPlaceholder( format )._pos != string_view::npos )
+                if ( findNextPlaceholder( format )._position != string_view::npos )
                     reportArgumentMismatch( format, "placeholders but no arguments" );
 #endif
                 position = write( pBuffer, 0, capacity, format );
@@ -365,10 +365,10 @@ namespace sw
             while ( true )
             {
                 const PlaceholderMatch match = findNextPlaceholder( format );
-                if ( match._pos == string_view::npos )
+                if ( match._position == string_view::npos )
                     return count;
                 ++count;
-                format = format.substr( match._pos + match._length );
+                format = format.substr( match._position + match._length );
             }
         }
 
@@ -380,15 +380,15 @@ namespace sw
             while ( true )
             {
                 const PlaceholderMatch match = findNextPlaceholder( format );
-                if ( match._pos == string_view::npos )
+                if ( match._position == string_view::npos )
                     return false;
-                const string_view text = format.substr( match._pos, match._length );
+                const string_view text = format.substr( match._position, match._length );
                 const utf8        last = text[text.size() - 1];
                 size_t            cursor{ 1 };
                 skipFormatLengthModifier( text, cursor );
                 if ( cursor + 1 == text.size() && ( last == 'd' || last == 'i' || last == 'u' || last == 's' ) )
                     return true;
-                format = format.substr( match._pos + match._length );
+                format = format.substr( match._position + match._length );
             }
         }
 
@@ -433,7 +433,7 @@ namespace sw
         /** @brief %# 위치와 그 위치에 쓸 Format 입니다. */
         struct PlaceholderMatch
         {
-            size_t _pos = string_view::npos;
+            size_t _position = string_view::npos;
             size_t _length{ 0 };
             Format _overrideFormat{};
             bool   _bHasOverrideFormat{ false };
@@ -630,8 +630,8 @@ namespace sw
                         // `%#` 은 순수 플레이스홀더다. 두 글자만 소비하고 뒤는 리터럴이다. 서식이 필요하면 printf 형식을 쓴다.
                         if ( format[charIndex + 1] == '#' )
                         {
-                            match._pos    = charIndex;
-                            match._length = 2;
+                            match._position = charIndex;
+                            match._length   = 2;
                             return match;
                         }
 
@@ -640,7 +640,7 @@ namespace sw
                         const size_t consumed = parseFormatSpecifier( format.substr( charIndex + 1 ), specifierFormat, bHasSpecifier );
                         if ( consumed > 0 )
                         {
-                            match._pos                = charIndex;
+                            match._position           = charIndex;
                             match._length             = consumed;
                             match._overrideFormat     = specifierFormat;
                             match._bHasOverrideFormat = bHasSpecifier;
@@ -680,12 +680,12 @@ namespace sw
         static uint32 formatInternal( utf8* SW_RESTRICT pBuffer, uint32 position, uint32 capacity, string_view format, T&& value, Args&&... args ) noexcept
         {
             PlaceholderMatch match = findNextPlaceholder( format );
-            if ( match._pos != string_view::npos )
+            if ( match._position != string_view::npos )
             {
-                position = writeFormatPrefix( pBuffer, position, capacity, format.substr( 0, match._pos ) );
+                position = writeFormatPrefix( pBuffer, position, capacity, format.substr( 0, match._position ) );
                 position = addValue( pBuffer, position, capacity, std::forward<T>( value ), match._bHasOverrideFormat ? &match._overrideFormat : nullptr );
 
-                string_view nextFormat = format.substr( match._pos + match._length );
+                string_view nextFormat = format.substr( match._position + match._length );
                 if constexpr ( sizeof...( args ) > 0 )
                 {
                     return formatInternal( pBuffer, position, capacity, nextFormat, std::forward<Args>( args )... );
@@ -694,7 +694,7 @@ namespace sw
                 {
                     // 마지막 인자를 썼다. 나머지에 플레이스홀더가 남아 있으면 호출하는 쪽이 인자를 빠뜨린 것이다(리터럴 `%#` 가 남는다).
 #if defined( SW_DO_CHECKS )
-                    if ( findNextPlaceholder( nextFormat )._pos != string_view::npos )
+                    if ( findNextPlaceholder( nextFormat )._position != string_view::npos )
                         reportArgumentMismatch( nextFormat, "more placeholders than arguments" );
 #endif
                     return writeFormatPrefix( pBuffer, position, capacity, nextFormat );
@@ -786,7 +786,7 @@ namespace sw
 
         /** @brief 값을 문자열로 바꿉니다. */
         template <typename T>
-        static uint32 valueToString( utf8* pBuf, T&& value, const Format& format ) noexcept
+        static uint32 valueToString( utf8* pOutput, T&& value, const Format& format ) noexcept
         {
             using DecayT = std::decay_t<T>;
 
@@ -795,66 +795,66 @@ namespace sw
                 if constexpr ( std::is_same_v<DecayT, bool> )
                 {
                     if ( format.isShowBoolAsString() )
-                        return valueToString( pBuf, value ? "True" : "False", format );
-                    return integerToString( pBuf, value ? 1 : 0, format );
+                        return valueToString( pOutput, value ? "True" : "False", format );
+                    return integerToString( pOutput, value ? 1 : 0, format );
                 }
                 else if constexpr ( std::is_same_v<DecayT, utf8> )
                 {
                     const bool bNeedsIntegerFormatting = format.getBase() != Format::Base::Decimal || format.hasWidth() || format.isShowSign();
                     if ( bNeedsIntegerFormatting )
-                        return integerToString( pBuf, static_cast<int32>( value ), format );
-                    pBuf[0] = value;
-                    pBuf[1] = '\0';
+                        return integerToString( pOutput, static_cast<int32>( value ), format );
+                    pOutput[0] = value;
+                    pOutput[1] = '\0';
                     return 1;
                 }
                 else if constexpr ( std::is_enum_v<DecayT> )
                 {
                     // 열거형은 바탕 타입으로 바꿔 부호를 살린다. 열거형 그대로 넘기면 `is_signed_v<Enum>` 이 늘 거짓이라, -1 인 값이
                     // 18446744073709551615 로 찍힌다.
-                    return integerToString( pBuf, static_cast<std::underlying_type_t<DecayT>>( value ), format );
+                    return integerToString( pOutput, static_cast<std::underlying_type_t<DecayT>>( value ), format );
                 }
                 else
-                    return integerToString( pBuf, value, format );
+                    return integerToString( pOutput, value, format );
             }
             else if constexpr ( std::is_floating_point_v<DecayT> )
-                return static_cast<uint32>( floatToString( pBuf, value, format ) );
+                return static_cast<uint32>( floatToString( pOutput, value, format ) );
             else if constexpr ( std::is_pointer_v<DecayT> )
             {
                 if constexpr ( std::is_same_v<std::decay_t<std::remove_pointer_t<DecayT>>, utf8> ||
                                std::is_same_v<std::decay_t<std::remove_pointer_t<DecayT>>, utf16> )
                 {
-                    const string utf8String = toUTF8String( value );
-                    const uint32 len        = MathUtil::min( static_cast<uint32>( utf8String.size() ), static_cast<uint32>( kTempBufferSize - 1 ) );
-                    Memory::copy( pBuf, utf8String.data(), len );
-                    pBuf[len] = '\0';
-                    return len;
+                    const string utf8String    = toUTF8String( value );
+                    const uint32 writtenLength = MathUtil::min( static_cast<uint32>( utf8String.size() ), static_cast<uint32>( kTempBufferSize - 1 ) );
+                    Memory::copy( pOutput, utf8String.data(), writtenLength );
+                    pOutput[writtenLength] = '\0';
+                    return writtenLength;
                 }
                 else
                 {
                     // 널은 종류와 상관없이 (null) 로 쓴다.
                     if ( value == nullptr )
                     {
-                        Memory::copy( pBuf, "(null)", 7 );
+                        Memory::copy( pOutput, "(null)", 7 );
                         return 6;
                     }
                     Format hexFormat = format;
                     hexFormat.hexUpper();
-                    return integerToString( pBuf, reinterpret_cast<uintptr_t>( value ), hexFormat );
+                    return integerToString( pOutput, reinterpret_cast<uintptr_t>( value ), hexFormat );
                 }
             }
             else if constexpr ( std::is_null_pointer_v<DecayT> )
             {
-                Memory::copy( pBuf, "(null)", 6 );
-                pBuf[6] = '\0';
+                Memory::copy( pOutput, "(null)", 6 );
+                pOutput[6] = '\0';
                 return 6;
             }
             else
             {
-                const string utf8String = toUTF8String( value );
-                const uint32 len        = MathUtil::min( static_cast<uint32>( utf8String.size() ), static_cast<uint32>( kTempBufferSize - 1 ) );
-                Memory::copy( pBuf, utf8String.data(), len );
-                pBuf[len] = '\0';
-                return len;
+                const string utf8String    = toUTF8String( value );
+                const uint32 writtenLength = MathUtil::min( static_cast<uint32>( utf8String.size() ), static_cast<uint32>( kTempBufferSize - 1 ) );
+                Memory::copy( pOutput, utf8String.data(), writtenLength );
+                pOutput[writtenLength] = '\0';
+                return writtenLength;
             }
         }
 
@@ -886,9 +886,9 @@ namespace sw
 
         /** @brief 정수를 문자열로 바꿉니다. */
         template <typename IntType>
-        static uint32 integerToString( utf8* pBuf, IntType value, const Format& format ) noexcept
+        static uint32 integerToString( utf8* pOutput, IntType value, const Format& format ) noexcept
         {
-            utf8*  pPointer = pBuf;
+            utf8*  pPointer = pOutput;
             uint64 absoluteValue{ 0 };
 
             if constexpr ( std::is_signed_v<IntType> )
@@ -912,85 +912,85 @@ namespace sw
                 absoluteValue = static_cast<uint64>( value );
             }
 
-            const optional<uint32> len = tryFastIntConversion( pPointer, absoluteValue, format.getBase() );
-            if ( len.has_value() )
-                return static_cast<uint32>( pPointer - pBuf ) + *len;
+            const optional<uint32> writtenLength = tryFastIntConversion( pPointer, absoluteValue, format.getBase() );
+            if ( writtenLength.has_value() )
+                return static_cast<uint32>( pPointer - pOutput ) + *writtenLength;
 
-            return static_cast<uint32>( pPointer - pBuf ) + fallbackIntegerToString( pPointer, absoluteValue, format.getBase() );
+            return static_cast<uint32>( pPointer - pOutput ) + fallbackIntegerToString( pPointer, absoluteValue, format.getBase() );
         }
 
         /** @brief 2진수 문자열을 만듭니다. tryFastIntConversion 이 맡지 않는 기수입니다. */
-        static uint32 fallbackIntegerToString( utf8* pBuf, uint64 value, Format::Base base ) noexcept
+        static uint32 fallbackIntegerToString( utf8* pOutput, uint64 value, Format::Base base ) noexcept
         {
             if ( value == 0 )
             {
-                pBuf[0] = '0';
-                pBuf[1] = '\0';
+                pOutput[0] = '0';
+                pOutput[1] = '\0';
                 return 1;
             }
 
             const auto&  digits    = ( base == Format::Base::HexUpper ) ? kDigitUpper : kDigitLower;
             const uint64 baseValue = ( base == Format::Base::HexUpper ) ? 16ULL : static_cast<uint64>( base );
 
-            utf8* pStart = pBuf;
+            utf8* pStart = pOutput;
             while ( value > 0 )
             {
-                *pBuf++ = digits[value % baseValue];
+                *pOutput++ = digits[value % baseValue];
                 value /= baseValue;
             }
 
-            *pBuf = '\0';
-            std::reverse( pStart, pBuf );
-            return static_cast<uint32>( pBuf - pStart );
+            *pOutput = '\0';
+            std::reverse( pStart, pOutput );
+            return static_cast<uint32>( pOutput - pStart );
         }
 
         /** @brief to_chars 로 변환합니다(2진수 제외). 2진수이거나 실패하면 비어 있습니다. */
         template <typename IntType>
-        [[nodiscard]] static optional<uint32> tryFastIntConversion( utf8* pBuf, IntType value, Format::Base base )
+        [[nodiscard]] static optional<uint32> tryFastIntConversion( utf8* pOutput, IntType value, Format::Base base )
         {
             if ( base == Format::Base::Binary )
                 return nullopt;
 
             int32 baseValue     = ( base == Format::Base::HexUpper ) ? 16 : static_cast<int32>( base );
-            auto [pPointer, ec] = std::to_chars( pBuf, pBuf + kIntegerBufferSize, value, baseValue );
+            auto [pPointer, ec] = std::to_chars( pOutput, pOutput + kIntegerBufferSize, value, baseValue );
 
             if ( ec == std::errc{} )
             {
                 if ( base == Format::Base::HexUpper )
                 {
-                    for ( utf8* p = pBuf; p != pPointer; ++p )
+                    for ( utf8* p = pOutput; p != pPointer; ++p )
                     {
                         if ( 'a' <= *p && *p <= 'f' )
                             *p = static_cast<utf8>( *p - 'a' + 'A' );
                     }
                 }
                 *pPointer = '\0';
-                return static_cast<uint32>( pPointer - pBuf );
+                return static_cast<uint32>( pPointer - pOutput );
             }
             return nullopt;
         }
 
         /** @brief 실수를 문자열로 바꿉니다. */
         template <typename T>
-        static size_t floatToString( utf8* pBuf, T value, const Format& format ) noexcept
+        static size_t floatToString( utf8* pOutput, T value, const Format& format ) noexcept
         {
             if ( MathUtil::isNan( value ) )
             {
-                Memory::copy( pBuf, "nan", 4 );
+                Memory::copy( pOutput, "nan", 4 );
                 return 3;
             }
             if ( MathUtil::isInfinite( value ) )
             {
                 if ( value > 0 )
                 {
-                    Memory::copy( pBuf, "inf", 4 );
+                    Memory::copy( pOutput, "inf", 4 );
                     return 3;
                 }
-                Memory::copy( pBuf, "-inf", 5 );
+                Memory::copy( pOutput, "-inf", 5 );
                 return 4;
             }
 
-            utf8* pCurrent = pBuf;
+            utf8* pCurrent = pOutput;
             if ( value < 0 )
             {
                 *pCurrent++ = '-';
@@ -1002,33 +1002,33 @@ namespace sw
             // 자릿수를 정했으면 고정 소수점, 아니면(`%#`) 그 타입의 가장 짧은 왕복 표기다 — `to_string` 과 같은 글이 나온다(실수를 글로 바꾸는 규칙은 하나).
             const std::chars_format style = format.isFloatGeneral() ? std::chars_format::general : format.isFloatScientific() ? std::chars_format::scientific
                                                                                                                               : std::chars_format::fixed;
-            auto [pPointer, ec]           = format.hasPrecision() ? std::to_chars( pCurrent, pBuf + kFloatBufferSize, value, style, format.getPrecision() )
-                                                                  : std::to_chars( pCurrent, pBuf + kFloatBufferSize, value );
+            auto [pPointer, ec]           = format.hasPrecision() ? std::to_chars( pCurrent, pOutput + kFloatBufferSize, value, style, format.getPrecision() )
+                                                                  : std::to_chars( pCurrent, pOutput + kFloatBufferSize, value );
 
             // kFloatBufferSize 가 고정소수점 최대 길이를 담으므로 실패할 수 없다. 그래도 실패하면 조용한 쓰레기 값 대신 표시를 남긴다.
             if ( static_cast<int32>( ec ) != 0 )
             {
                 SW_ASSERT( false && "floatToString: to_chars failed" );
                 Memory::copy( pCurrent, "?", 2 );
-                return static_cast<size_t>( pCurrent - pBuf ) + 1;
+                return static_cast<size_t>( pCurrent - pOutput ) + 1;
             }
             *pPointer = '\0';
-            return static_cast<size_t>( pPointer - pBuf );
+            return static_cast<size_t>( pPointer - pOutput );
         }
 
         /** @brief 너비 · 정렬 · 0 채움을 적용해 씁니다. 너비가 없으면 write 와 같습니다. */
-        static uint32 addPadding( utf8* SW_RESTRICT pBuffer, uint32 position, const uint32 capacity, string_view str, const Format& fmt ) noexcept
+        static uint32 addPadding( utf8* SW_RESTRICT pBuffer, uint32 position, const uint32 capacity, string_view str, const Format& formatting ) noexcept
         {
-            const int32 padding = fmt.hasWidth() ? ( fmt.getWidth() - static_cast<int32>( str.size() ) ) : 0;
+            const int32 padding = formatting.hasWidth() ? ( formatting.getWidth() - static_cast<int32>( str.size() ) ) : 0;
             if ( padding <= 0 )
                 return write( pBuffer, position, capacity, str );
 
-            const utf8 padChar = fmt.isZeroPad() ? '0' : ' ';
+            const utf8 padChar = formatting.isZeroPad() ? '0' : ' ';
 
-            if ( fmt.isLeftAlign() == false )
+            if ( formatting.isLeftAlign() == false )
             {
                 // 0 으로 채울 때 부호는 채움 앞에 온다(printf 의 "%05d" 로 -42 는 "-0042", "00-42" 가 아니다).
-                const bool bSignFirst = fmt.isZeroPad() && str.empty() == false && ( str[0] == '-' || str[0] == '+' );
+                const bool bSignFirst = formatting.isZeroPad() && str.empty() == false && ( str[0] == '-' || str[0] == '+' );
                 if ( bSignFirst )
                 {
                     position = write( pBuffer, position, capacity, str.substr( 0, 1 ) );

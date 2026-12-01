@@ -501,7 +501,7 @@ namespace sw
                 }
 
                 // --- IValueProvider(읽기 전용) --------------------------------------------------------
-                HRESULT STDMETHODCALLTYPE SetValue( LPCWSTR /*val*/ ) override { return makeNotSupported(); }
+                HRESULT STDMETHODCALLTYPE SetValue( LPCWSTR /*rangeValue*/ ) override { return makeNotSupported(); }
                 HRESULT STDMETHODCALLTYPE get_Value( BSTR* pRetValue ) override
                 {
                     *pRetValue = nullptr;
@@ -522,11 +522,11 @@ namespace sw
                 }
 
                 // --- IRangeValueProvider ------------------------------------------------------------
-                HRESULT STDMETHODCALLTYPE SetValue( float64 val ) override
+                HRESULT STDMETHODCALLTYPE SetValue( float64 rangeValue ) override
                 {
                     if ( _pCore->_pUI == nullptr )
                         return makeElementNotAvailable();
-                    return UIAccessibilityActions::setRangeValue( *_pCore->_pUI, _screen, _widget, static_cast<float32>( val ) ) ? S_OK : makeElementNotAvailable();
+                    return UIAccessibilityActions::setRangeValue( *_pCore->_pUI, _screen, _widget, static_cast<float32>( rangeValue ) ) ? S_OK : makeElementNotAvailable();
                 }
                 HRESULT STDMETHODCALLTYPE get_Value( float64* pRetValue ) override { return readRange( pRetValue, &AccessibleInfo::_rangeValue ); }
                 HRESULT STDMETHODCALLTYPE get_Maximum( float64* pRetValue ) override { return readRange( pRetValue, &AccessibleInfo::_rangeMax ); }

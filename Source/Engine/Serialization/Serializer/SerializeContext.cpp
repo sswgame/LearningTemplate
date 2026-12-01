@@ -337,36 +337,36 @@ namespace sw
                 {
                     if constexpr ( sizeof( T ) == sizeof( float32 ) )
                     {
-                        float32 val{ 0.0f };
-                        if ( StringUtil::parseFloat( trimmed, val ) == false )
+                        float32 parsed{ 0.0f };
+                        if ( StringUtil::parseFloat( trimmed, parsed ) == false )
                             return false;
-                        outValue = static_cast<T>( val );
+                        outValue = static_cast<T>( parsed );
                     }
                     else
                     {
-                        float64 val{ 0.0 };
-                        if ( StringUtil::parseDouble( trimmed, val ) == false )
+                        float64 parsed{ 0.0 };
+                        if ( StringUtil::parseDouble( trimmed, parsed ) == false )
                             return false;
-                        outValue = static_cast<T>( val );
+                        outValue = static_cast<T>( parsed );
                     }
                 }
                 else if constexpr ( std::is_unsigned_v<T> )
                 {
-                    uint64 val{ 0 };
-                    if ( StringUtil::parseUint64( trimmed, val, 10 ) == false )
+                    uint64 parsed{ 0 };
+                    if ( StringUtil::parseUint64( trimmed, parsed, 10 ) == false )
                         return false;
-                    if ( val > static_cast<uint64>( std::numeric_limits<T>::max() ) )
+                    if ( parsed > static_cast<uint64>( std::numeric_limits<T>::max() ) )
                         return rejectOutOfRange( trimmed, sizeof( T ) );
-                    outValue = static_cast<T>( val );
+                    outValue = static_cast<T>( parsed );
                 }
                 else
                 {
-                    int64 val{ 0 };
-                    if ( StringUtil::parseInt64( trimmed, val, 10 ) == false )
+                    int64 parsed{ 0 };
+                    if ( StringUtil::parseInt64( trimmed, parsed, 10 ) == false )
                         return false;
-                    if ( val < static_cast<int64>( std::numeric_limits<T>::min() ) || val > static_cast<int64>( std::numeric_limits<T>::max() ) )
+                    if ( parsed < static_cast<int64>( std::numeric_limits<T>::min() ) || parsed > static_cast<int64>( std::numeric_limits<T>::max() ) )
                         return rejectOutOfRange( trimmed, sizeof( T ) );
-                    outValue = static_cast<T>( val );
+                    outValue = static_cast<T>( parsed );
                 }
                 return true;
             }

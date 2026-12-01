@@ -190,9 +190,9 @@ namespace sw
         static_assert( shaderslot::kSkinFloat4PerVertex == 3, "아래 가중치 쓰기는 정점마다 float4 셋(가중치 · 본 번호 · 차이 구간)을 쓴다 — 상수를 바꾸면 쓰기도 함께 바꾼다" );
         // 레스트 구간: LOD 0 뒤에 낮은 상세 단계 정점이 이어진다(그릴 정점 흐름과 같은 순서라 단계의 범위가 그대로 변형 결과의 범위다).
         RHIBufferCopyRegion restRegion{};
-        restRegion._srcOffset = static_cast<uint32>( _listScratchSkinRest.size() ) * kStride;
-        restRegion._dstOffset = restBase * kStride;
-        restRegion._sizeBytes = restCount * kStride;
+        restRegion._sourceOffset      = static_cast<uint32>( _listScratchSkinRest.size() ) * kStride;
+        restRegion._destinationOffset = restBase * kStride;
+        restRegion._sizeBytes         = restCount * kStride;
         _listScratchSkinRestRegion.push_back( restRegion );
         for ( const MeshVertex& vertex : mesh.getCPUView().getVertices() )
         {
@@ -224,9 +224,9 @@ namespace sw
         if ( deltaCount > 0 )
         {
             RHIBufferCopyRegion deltaRegion{};
-            deltaRegion._srcOffset = static_cast<uint32>( _listScratchSkinRest.size() ) * kStride;
-            deltaRegion._dstOffset = deltaBase * kStride;
-            deltaRegion._sizeBytes = deltaCount * kStride;
+            deltaRegion._sourceOffset      = static_cast<uint32>( _listScratchSkinRest.size() ) * kStride;
+            deltaRegion._destinationOffset = deltaBase * kStride;
+            deltaRegion._sizeBytes         = deltaCount * kStride;
             _listScratchSkinRestRegion.push_back( deltaRegion );
         }
         for ( uint32 vertexIndex = 0; vertexIndex < vertexCount; ++vertexIndex )
@@ -248,9 +248,9 @@ namespace sw
 
         // 가중치 구간 — 본 번호는 원본 스켈레톤의 번호 그대로다(팔레트 시작은 인스턴스 표가 더한다).
         RHIBufferCopyRegion weightRegion{};
-        weightRegion._srcOffset = static_cast<uint32>( _listScratchSkinWeight.size() * sizeof( float4 ) );
-        weightRegion._dstOffset = weightBase * kWeightStride;
-        weightRegion._sizeBytes = restCount * kWeightStride;
+        weightRegion._sourceOffset      = static_cast<uint32>( _listScratchSkinWeight.size() * sizeof( float4 ) );
+        weightRegion._destinationOffset = weightBase * kWeightStride;
+        weightRegion._sizeBytes         = restCount * kWeightStride;
         _listScratchSkinWeightRegion.push_back( weightRegion );
         const vector<MeshSkinVertex>& listSkin = mesh.getSkinVertices();
         for ( uint32 vertexIndex = 0; vertexIndex < vertexCount; ++vertexIndex )
@@ -562,9 +562,9 @@ namespace sw
             if ( entry._payload._slot == kInvalidBase )
                 entry._payload._slot = _freeMorphSlot.allocate( _listPoolMorph, pMesh );
             RHIBufferCopyRegion region{};
-            region._srcOffset = static_cast<uint32>( _listScratchRest.size() * sizeof( GPUMorphVertex ) );
-            region._dstOffset = entry._arrBase[0] * static_cast<uint32>( sizeof( GPUMorphVertex ) );
-            region._sizeBytes = entry._arrCount[0] * static_cast<uint32>( sizeof( GPUMorphVertex ) );
+            region._sourceOffset      = static_cast<uint32>( _listScratchRest.size() * sizeof( GPUMorphVertex ) );
+            region._destinationOffset = entry._arrBase[0] * static_cast<uint32>( sizeof( GPUMorphVertex ) );
+            region._sizeBytes         = entry._arrCount[0] * static_cast<uint32>( sizeof( GPUMorphVertex ) );
             _listScratchRegion.push_back( region );
             appendRestVertices( *pMesh, entry._payload._slot );
         } );

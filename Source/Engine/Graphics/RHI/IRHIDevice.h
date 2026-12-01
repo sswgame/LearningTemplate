@@ -668,7 +668,7 @@ namespace sw
 
         /**
          * @brief 구조 · 스토리지 버퍼, 내용을 담아 만든 정점 · 인덱스 버퍼, GPU 정점 풀 버퍼의 여러 조각을 한 번에 갱신합니다.
-         * @param pBaseSource 조각들의 `_srcOffset` 이 가리키는 원본 블롭입니다.
+         * @param pBaseSource 조각들의 `_sourceOffset` 이 가리키는 원본 블롭입니다.
          *
          * @details 오프셋이 필요한 이유는 하나다. 바뀐 것만 올리기 위해서다. 인스턴스 8000개 중 10개만
          *          움직였는데 버퍼 전체를 올리면 800개가 움직일 때와 같은 비용이 든다.
@@ -1624,7 +1624,7 @@ namespace sw
         atomic<bool> _bFrameOpen{ false };
 
     private:
-        /** @brief 렌더 스레드 밖에서 낸 버퍼 갱신 하나입니다. 원본은 복사해 들고 조각의 `_srcOffset` 은 그 사본 안의 자리다. */
+        /** @brief 렌더 스레드 밖에서 낸 버퍼 갱신 하나입니다. 원본은 복사해 들고 조각의 `_sourceOffset` 은 그 사본 안의 자리다. */
         struct QueuedBufferUpload
         {
             RHIBufferHandle             _buffer{ 0 };

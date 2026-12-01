@@ -683,9 +683,9 @@ namespace sw
         }
     }
 
-    void IRHICommandContext::blitTexture( RHITextureHandle src, RHITextureHandle dst )
+    void IRHICommandContext::blitTexture( RHITextureHandle sourceTexture, RHITextureHandle destinationTexture )
     {
-        if ( isTextureHandleValid( src, "blitTexture(src)" ) == false || isTextureHandleValid( dst, "blitTexture(dst)" ) == false )
+        if ( isTextureHandleValid( sourceTexture, "blitTexture(src)" ) == false || isTextureHandleValid( destinationTexture, "blitTexture(dst)" ) == false )
             return;
         // 허용 조합은 여기 한 곳이 정한다(RHICheckedTextureBlit). 백버퍼는 장치가 채택한 형식 · 이미지 크기(실제 크기)다.
         // 미리 돌린 서피스(Android · 개발 강제 회전)의 이미지에는 복사로 쓰지 않는다 — 복사는 돌리지 못해 그림이 눕는다. 읽기(사본 뜨기)는 이미지 그대로라 받는다.
@@ -701,13 +701,13 @@ namespace sw
                 return bWrite == false || bBackWrite ? &backInfo : nullptr;
             return device.describeTexture( texture, outInfo ) ? &outInfo : nullptr;
         };
-        const RHICheckedTextureBlit blit = RHICheckedTextureBlit::check( src, describe( src, sourceInfo, false ), dst, describe( dst, destinationInfo, true ),
+        const RHICheckedTextureBlit blit = RHICheckedTextureBlit::check( sourceTexture, describe( sourceTexture, sourceInfo, false ), destinationTexture, describe( destinationTexture, destinationInfo, true ),
                                                                          device.getCapabilities()._bBlitChannelSwizzle != SW_FALSE, "blitTexture" );
         if ( blit.isEmpty() )
             return;
         endRenderPassBefore( "blitTexture", RHIOutOfPassCommand::Blit );
-        recordTextureUse( src );
-        recordTextureUse( dst );
+        recordTextureUse( sourceTexture );
+        recordTextureUse( destinationTexture );
         blitTextureNative( blit );
     }
 

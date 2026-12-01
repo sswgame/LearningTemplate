@@ -995,11 +995,11 @@ namespace sw::editor
         EditorChrome::setNextItemWidthColumns( 15.0f );
         if ( const EditorMenuScope combo = EditorWidgets::beginCombo( "##cb_type", typeFilter.getSelectedLabel() ) )
         {
-            for ( uint32 filterIdx = 0; filterIdx < static_cast<uint32>( listFilter.size() ); ++filterIdx )
+            for ( uint32 filterButtonIndex = 0; filterButtonIndex < static_cast<uint32>( listFilter.size() ); ++filterButtonIndex )
             {
-                const bool bSelected = ( typeFilter.getSelectedIndex() == filterIdx );
-                if ( EditorWidgets::drawSelectable( { listFilter[filterIdx]._pLabel, bSelected } ) )
-                    typeFilter.select( filterIdx );
+                const bool bSelected = ( typeFilter.getSelectedIndex() == filterButtonIndex );
+                if ( EditorWidgets::drawSelectable( { listFilter[filterButtonIndex]._pLabel, bSelected } ) )
+                    typeFilter.select( filterButtonIndex );
                 if ( bSelected )
                     ImGui::SetItemDefaultFocus();
             }

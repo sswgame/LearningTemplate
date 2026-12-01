@@ -83,11 +83,11 @@ namespace sw
                  */
                 uint32 resolveBlockStruct( uint32 pointerTypeID, bool& outIsArray ) const
                 {
-                    outIsArray = false;
-                    auto ptrIt = _mapType.find( pointerTypeID );
-                    if ( ptrIt == _mapType.end() || ptrIt->second._kind != SPIRVType::Kind::Pointer )
+                    outIsArray         = false;
+                    auto pointerTypeIt = _mapType.find( pointerTypeID );
+                    if ( pointerTypeIt == _mapType.end() || pointerTypeIt->second._kind != SPIRVType::Kind::Pointer )
                         return 0;
-                    uint32 typeID = ptrIt->second._subTypeID;
+                    uint32 typeID = pointerTypeIt->second._subTypeID;
                     for ( uint32 depth = 0; depth < 2; ++depth )
                     {
                         auto it = _mapType.find( typeID );
@@ -147,11 +147,11 @@ namespace sw
                 /** @brief 진짜 cbuffer(Uniform 저장 클래스) 하나를 CB 레이아웃(멤버 오프셋 포함)으로 냅니다. */
                 void appendConstantBuffer( const BindingSlot& slot, uint32 blockTypeID, ShaderReflectionData& outData )
                 {
-                    ShaderBufferInfo buf{};
-                    buf._name          = slot._name;
-                    buf._registerSpace = slot._space;
-                    buf._bindPoint     = slot._bindPoint;
-                    buf._totalSize     = 0;
+                    ShaderBufferInfo bufferInfo{};
+                    bufferInfo._name          = slot._name;
+                    bufferInfo._registerSpace = slot._space;
+                    bufferInfo._bindPoint     = slot._bindPoint;
+                    bufferInfo._totalSize     = 0;
 
                     const SPIRVType* pBlock = findStructType( blockTypeID );
                     if ( pBlock != nullptr )
@@ -165,16 +165,16 @@ namespace sw
                             const auto&  offsetMap  = _mapMemberOffset[blockTypeID];
                             const auto   offIt      = offsetMap.find( 0u ); // 키가 uint32 다. 부호 있는 리터럴이면 이종 키 오버로드로 샌다
                             const uint32 baseOffset = ( offIt != offsetMap.end() ) ? offIt->second : 0;
-                            appendStructMembers( innerID, baseOffset, buf );
+                            appendStructMembers( innerID, baseOffset, bufferInfo );
                         }
                         else
                         {
-                            appendStructMembers( blockTypeID, 0, buf );
+                            appendStructMembers( blockTypeID, 0, bufferInfo );
                         }
-                        buf._totalSize = MathUtil::align( buf._totalSize, 256u );
+                        bufferInfo._totalSize = MathUtil::align( bufferInfo._totalSize, 256u );
                     }
 
-                    outData._listConstantBuffer.push_back( std::move( buf ) );
+                    outData._listConstantBuffer.push_back( std::move( bufferInfo ) );
                 }
 
                 /**
