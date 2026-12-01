@@ -13,7 +13,6 @@
 #include "Core/String/StringUtil.h"
 
 #include "Engine/Console/DevCommandRegistrySubsystem.h"
-#include "Engine/Module/ModuleRegistrationHostSubsystem.h"
 #include "Engine/Scene/Scene.h"
 #include "Engine/Scene/SceneObjectHash.h"
 #include "Engine/Scene/SceneSubsystem.h"
@@ -44,32 +43,19 @@ namespace sw
                 return pReplay;
             }
 
-            /** @brief 디스크 경로 인자 하나를 이 빌드의 리플레이로 읽습니다. 못 읽으면 까닭을 답에 두고 false 입니다. */
+            /** @brief 디스크 경로 인자 하나를 이 빌드의 리플레이로 읽습니다(`ReplaySubsystem::readFile`). 못 읽으면 까닭을 답에 두고 false 입니다. */
             static bool readReplay( const string& argument, ReplayFile& outFile, string& outReply )
             {
                 AbsolutePath path;
                 if ( DevCommandRegistrySubsystem::readDiskPathArgument( argument, path, outReply ) == false )
                     return false;
-                vector<uint8>        bytes;
-                const expected<void> loaded = FileUtil::readFile( path, bytes );
-                if ( loaded.has_value() == false )
+                expected<ReplayFile> read = ReplaySubsystem::readFile( path );
+                if ( read.has_value() == false )
                 {
-                    replyError( "read", loaded.error(), outReply );
+                    replyError( "read", read.error(), outReply );
                     return false;
                 }
-                const optional<uint64> buildID = ModuleRegistrationHostSubsystem::findThisBuildID();
-                if ( buildID.has_value() == false )
-                {
-                    outReply = "replay: this build has no build id to check the replay against";
-                    return false;
-                }
-                if ( outFile.read( bytes.data(), bytes.size(), *buildID, path.c_str() ) == false )
-                {
-                    StringBuilder<constant::buffer::kMax256> replyBuilder;
-                    replyBuilder.appendFormat( "replay: could not read '%#' (see the error above)", path.c_str() );
-                    outReply = string( replyBuilder.view() );
-                    return false;
-                }
+                outFile = std::move( *read );
                 return true;
             }
 
@@ -231,6 +217,47 @@ namespace sw
                 return true;
             }
 
+            static bool runSpeed( const vector<string>& listArgument, string& outReply )
+            {
+                uint32 ticksPerFrame = 0;
+                if ( listArgument.size() != 1 || DevCommandRegistrySubsystem::readCountArgument( listArgument[0], ticksPerFrame ) == false )
+                    return false;
+                ReplaySubsystem* const pReplay = findReplay( outReply );
+                if ( pReplay == nullptr )
+                    return true;
+                const expected<void> set = pReplay->setPlaybackTicksPerFrame( ticksPerFrame );
+                if ( set.has_value() == false )
+                {
+                    replyError( "set the speed", set.error(), outReply );
+                    return true;
+                }
+                StringBuilder<constant::buffer::kMax256> replyBuilder;
+                replyBuilder.appendFormat( "replay: %# recorded tick(s) per frame", ticksPerFrame );
+                outReply = string( replyBuilder.view() );
+                return true;
+            }
+
+            static bool runFreeCamera( const vector<string>& listArgument, string& outReply )
+            {
+                if ( listArgument.size() != 1 )
+                    return false;
+                const string_view argument( listArgument[0].c_str(), listArgument[0].size() );
+                const bool        bOn = argument == string_view( "on" );
+                if ( bOn == false && argument != string_view( "off" ) )
+                    return false;
+                ReplaySubsystem* const pReplay = findReplay( outReply );
+                if ( pReplay == nullptr )
+                    return true;
+                const expected<void> set = pReplay->setFreeCamera( bOn );
+                if ( set.has_value() == false )
+                {
+                    replyError( "switch the free camera", set.error(), outReply );
+                    return true;
+                }
+                outReply = bOn ? "replay: free camera on" : "replay: free camera off";
+                return true;
+            }
+
             static bool runDiff( const vector<string>& listArgument, string& outReply )
             {
                 if ( listArgument.size() != 2 )
@@ -282,5 +309,7 @@ namespace sw
     SW_DEV_COMMAND( ReplaySave, "replay.save", "replay.save <file.swreplay>", "Stop recording and write the replay to a .swreplay file", &ReplayDevCommandsInternalDev::runSave );
     SW_DEV_COMMAND( ReplayPlay, "replay.play", "replay.play <file.swreplay>", "Play a replay into the active scene, one recorded tick per frame, stopping at its end or where its state hash diverges", &ReplayDevCommandsInternalDev::runPlay );
     SW_DEV_COMMAND( ReplaySeek, "replay.seek", "replay.seek <tick | seconds>s", "Seek the playing replay to a tick, or to a time such as 2.5s after the recording started", &ReplayDevCommandsInternalDev::runSeek );
+    SW_DEV_COMMAND( ReplaySpeed, "replay.speed", "replay.speed <ticksPerFrame>", "Set how many recorded ticks the playing replay runs per rendered frame (0 pauses)", &ReplayDevCommandsInternalDev::runSpeed );
+    SW_DEV_COMMAND( ReplayFreeCamera, "replay.freecam", "replay.freecam <on|off>", "Detach a replay camera from the current view; it is left out of the state hash", &ReplayDevCommandsInternalDev::runFreeCamera );
     SW_DEV_COMMAND( ReplayDiff, "replay.diff", "replay.diff <a.swreplay> <b.swreplay>", "Find the first tick whose state hash differs between two replays and name the objects that differ there", &ReplayDevCommandsInternalDev::runDiff );
 } // namespace sw

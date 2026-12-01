@@ -245,9 +245,25 @@ namespace sw
         }
     }
 
+    uint32 ReplayPlayer::getTick() const
+    {
+        return _pWorld != nullptr ? _pWorld->getTick() : 0;
+    }
+
     bool ReplayPlayer::isFinished() const
     {
         return _pWorld != nullptr && _pWorld->getTick() >= _endTick;
+    }
+
+    Duration ReplayPlayer::findTimeAtTick( uint32 tick ) const
+    {
+        // `findTickAtTime` 과 같은 순서로 더한다. 순서가 다르면 반올림이 달라 짝이 어긋난다.
+        Duration elapsed = Duration::zero();
+        for ( uint32 index = 0; index < static_cast<uint32>( _listDelta.size() ) && _firstTick + index < tick; ++index )
+        {
+            elapsed += Duration::fromSeconds( _listDelta[index] );
+        }
+        return elapsed;
     }
 
     uint32 ReplayPlayer::findTickAtTime( Duration elapsed ) const
