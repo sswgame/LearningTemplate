@@ -5,6 +5,7 @@
  */
 #include "pch.h"
 
+#include "Core/CommandLine/CommandLine.h"
 #include "Core/Foundation/BuildConfig.h"
 #include "Core/Log/Logger.h"
 
@@ -71,15 +72,9 @@ namespace sw::editor
                         }
                         summary = ModelImporter::importAllModels( assetPaths, assetPaths.getRootFolderPath(), config, mode );
                         // 아틀라스는 부품 메시(모델 결과)를 읽으므로 모델 다음이다. 아틀라스 DDS 와 쿠킹 변형은 자기 결과 옆 폴더에 굽는다(텍스처 임포트 · 변형 쿠킹을 거치지 않는다).
-                        const AssetImportSummary atlasSummary = OutfitAtlasDef::importAllAtlases( assetPaths, mode );
-                        summary._sourceCount += atlasSummary._sourceCount;
-                        summary._importedCount += atlasSummary._importedCount;
-                        summary._listProblem.insert( summary._listProblem.end(), atlasSummary._listProblem.begin(), atlasSummary._listProblem.end() );
+                        summary.append( OutfitAtlasDef::importAllAtlases( assetPaths, mode ) );
                         // 립싱크 트랙은 얼굴(모델 결과)과 함께 쓰는 산출물이라 모델 종류에 붙인다 — 종류를 새로 두면 ModuleAPI ABI 를 바꿔야 한다.
-                        const AssetImportSummary lipSyncSummary = LipSyncImporter::importAllLipSync( assetPaths, mode );
-                        summary._sourceCount += lipSyncSummary._sourceCount;
-                        summary._importedCount += lipSyncSummary._importedCount;
-                        summary._listProblem.insert( summary._listProblem.end(), lipSyncSummary._listProblem.begin(), lipSyncSummary._listProblem.end() );
+                        summary.append( LipSyncImporter::importAllLipSync( assetPaths, mode ) );
                         pKindLabel = "Model";
                         break;
                     }
@@ -103,12 +98,7 @@ namespace sw::editor
                         if ( TextureFormatFamily::resolveEngineCookFamilies( listFamily ) == false )
                             return AssetImportEntryInternal::kFailed; // 까닭은 표를 푸는 쪽이 남겼다
                         for ( const TextureFormatFamily& family : listFamily )
-                        {
-                            AssetImportSummary familySummary = TextureImporter::cookTextureVariants( assetPaths.getRootFolderPath(), config, family, mode );
-                            summary._sourceCount += familySummary._sourceCount;
-                            summary._importedCount += familySummary._importedCount;
-                            summary._listProblem.insert( summary._listProblem.end(), familySummary._listProblem.begin(), familySummary._listProblem.end() );
-                        }
+                            summary.append( TextureImporter::cookTextureVariants( assetPaths.getRootFolderPath(), config, family, mode ) );
                         pKindLabel = "Texture variant";
                         break;
                     }
@@ -118,6 +108,13 @@ namespace sw::editor
                     SW_LOG_ERROR_ID( "AssetImportEntry.UnknownAssetImportKind", "Unknown asset import kind %#", static_cast<uint32>( kind ) );
                     return AssetImportEntryInternal::kFailed;
                 }
+
+                // 원본 `.meta` 는 커밋하는 파일이라 자동 실행(테스트 · 고정 단계 `Import.assets`)은 쓰지 않는다. 모자란 표는 `--check-*`(ToolCheck.imports)가 알린다.
+                if ( editor::getSubsystem<CommandLine>().isAutomatedRun() == false )
+                    summary.writePendingMeta();
+                else if ( summary._listPendingMeta.empty() == false )
+                    SW_LOG_INFO_ID( "AssetImportEntry.MetaTableNotWritten", "%# source .meta output table(s) left unwritten (automated run) - run App --import-* without -unattended and commit them",
+                                    static_cast<uint32>( summary._listPendingMeta.size() ) );
 
                 for ( const string& problem : summary._listProblem )
                 {

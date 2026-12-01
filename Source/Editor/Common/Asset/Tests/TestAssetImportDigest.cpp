@@ -10,6 +10,7 @@
 
 #include "Editor/Common/Asset/AssetImportDigestUtil.h"
 
+#include "Engine/Asset/AssetDatabase.h"
 #include "Engine/Asset/Cook/CookRecord.h"
 #include "Engine/Asset/Cook/Tests/DerivedDataCacheTestAccess.h"
 #include "Engine/Content/AssetGUID.h"
@@ -149,6 +150,15 @@ namespace
     private:
         const AbsolutePath&     _root;
         const DerivedDataCache& _cache;
+    };
+
+    /** @brief 정체성 규칙(`Config/Dev/AssetIdentity.json`)이 아는 자리 `textures_raw/<y>.png` → `textures/<y>.dds` 에 쓰는 임포터입니다 — 산출물 표 줄이 생긴다. */
+    class TextureFolderImporter final : public FakeThingImporter
+    {
+    public:
+        string_view  getRawFolderName() const override { return "textures_raw"; }
+        bool         isSourceFile( string_view path ) const override { return PathText::hasExtension( path, ".png" ); }
+        AbsolutePath makeImportedPath( const AbsolutePath& sourcePath ) const override { return AssetImportDigestUtil::makeImportedPath( sourcePath, "textures_raw", "textures", ".dds" ); }
     };
 
     /** @brief 같은 원본(`pack/things_raw/a.src`)을 둔 새 체크아웃 폴더입니다(결과 · 스탬프 없음). */
@@ -612,6 +622,46 @@ SW_TEST_CASE( AssetImportDigestTest, SourceWithoutHashIsAProblem )
     SW_EXPECT_TRUE( summary._listProblem[0].find( "pack/things_raw/a.src" ) != string::npos );
     SW_EXPECT_EQUAL( 0u, importer.getImportCount() );
     SW_EXPECT_FALSE( FileUtil::exists( root.join( "pack/things/a.out" ) ) );
+
+    SW_EXPECT_TRUE( FileUtil::removeDirectory( root ).has_value() );
+}
+
+/**
+ * @brief [AssetImportDigestTest] 전체 임포트(Apply)는 원본 `.meta` 를 그대로 두고 산출물 표를 대기 줄로 돌려준다. 대기 줄을 쓰면 표가 찬다
+ * @details 자동 실행(`-unattended`)은 대기 줄을 버리고(커밋하는 파일을 테스트가 더럽히지 않는다) 대조(CheckOnly)가 모자란 표를 알린다. 사람이 돌린 임포트는 `writePendingMeta` 로 쓴다(`AssetImportEntry`).
+ */
+SW_TEST_CASE( AssetImportDigestTest, ApplyLeavesOutputTablePending )
+{
+    const DerivedDataCache cache      = DerivedDataCacheTestAccess::make( vector<DerivedDataLayer>{
+        DerivedDataLayer{ test::makeScratchPath( "ImportDDC" ), DerivedDataAccess::ReadWrite }
+    } );
+    const AbsolutePath     root       = test::makeScratchPath( "ImportOutputTable" );
+    const AbsolutePath     sourcePath = root.join( "pack/textures_raw/a.png" );
+    const AbsolutePath     metaPath   = AssetMeta::makePath( sourcePath );
+    const AssetGUID        sourceGUID = AssetGUID::create();
+    const string           metaBefore = AssetMeta::makeText( "a.png", sourceGUID );
+    SW_REQUIRE_TRUE( writeText( sourcePath, "a" ) );
+    SW_REQUIRE_TRUE( writeText( metaPath, metaBefore ) );
+    const TextureFolderImporter importer;
+
+    AssetImportSummary summary = AssetImportDigestUtil::importAll( root, importer, WriteMode::Apply, nullptr, cache );
+    SW_REQUIRE_TRUE( summary.isClean() );
+    SW_REQUIRE_EQUAL( static_cast<size_t>( 1 ), summary._listPendingMeta.size() );
+    string metaText;
+    SW_REQUIRE_TRUE( FileUtil::readTextFile( metaPath, metaText ).has_value() );
+    SW_EXPECT_TRUE( metaText == metaBefore ); // 자동 실행의 자리 — 대기 줄을 쓰지 않으면 바이트 그대로다
+    SW_EXPECT_FALSE( AssetImportDigestUtil::importAll( root, importer, WriteMode::CheckOnly, nullptr, cache ).isClean() );
+
+    summary.writePendingMeta(); // 사람이 돌린 임포트의 자리
+    SW_EXPECT_TRUE( summary.isClean() );
+    SW_EXPECT_TRUE( summary._listPendingMeta.empty() );
+    SW_REQUIRE_TRUE( FileUtil::readTextFile( metaPath, metaText ).has_value() );
+    AssetMeta meta;
+    SW_REQUIRE_TRUE( meta.parseXML( metaText, "pack/textures_raw/a.png.meta" ).has_value() );
+    SW_EXPECT_TRUE( ( meta._listOutput == vector<AssetImportOutput>{
+                                              AssetImportOutput{ ".dds", AssetGUID::fromName( sourceGUID, ".dds" ).toString() }
+    } ) );
+    SW_EXPECT_TRUE( AssetImportDigestUtil::importAll( root, importer, WriteMode::CheckOnly, nullptr, cache ).isClean() );
 
     SW_EXPECT_TRUE( FileUtil::removeDirectory( root ).has_value() );
 }
