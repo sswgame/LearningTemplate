@@ -3,7 +3,7 @@
  * @brief 스레드 사이 큐 하나입니다(Vyukov 방식의 시퀀스 번호 링). 넣고 꺼내는 스레드 수(`QueueMode`, 언리얼 `EQueueMode`)와 가득 찼을 때(`QueueFullPolicy`)를 인자로 고릅니다.
  * @details - `QueueMode::MultiProducerMultiConsumer`(기본): 넣기 · 꺼내기가 위치를 비교 교환으로 잡는다.
  *            `QueueMode::SingleProducerSingleConsumer`: 넣는 스레드 하나 · 꺼내는 스레드 하나라 위치를 비교 교환 없이 저장한다(오디오 명령 큐). 여럿이 부르면 데이터 레이스다.
- *          - `QueueFullPolicy::Fail`(기본): 가득 차면 `enqueue` 가 false 다(그 처리는 호출하는 쪽의 책임). 뮤텍스를 쓰지 않는다.
+ *          - `QueueFullPolicy::Fail`(기본): 가득 차면 `enqueue` · `tryEnqueue` 가 false 다(그 처리는 호출하는 쪽의 책임). 뮤텍스를 쓰지 않는다.
  *            `QueueFullPolicy::Overflow`: 링이 차면 잠금 넘침 목록에 쌓고 `enqueue` 는 돌려주는 값이 없다(태스크 전역 큐 · 메인 스레드 큐).
  *            평소 경로는 링 그대로다. 넣기는 넘침 수(원자 하나)를 확인한 뒤 링 칸 하나를 잡고, 꺼내기는 링이 비었을 때만 넘침 수를 본다. 넘침이 남아 있는 동안은 새 항목도
  *            넘침에 쌓아 링이 먼저 비고 넘침이 그 뒤를 잇는다(늦게 넣은 것이 앞지르지 않게). 잠금 없는 블록 연결 큐(언리얼 Tasks · moodycamel)는 블록 회수를 새로 들여야 해서 쓰지 않는다.
@@ -200,8 +200,25 @@ namespace sw
         /** @brief 복사해서 넣습니다. `Fail` 이면 가득 차 있을 때 false, `Overflow` 면 넘침 목록이 받습니다. */
         SW_INLINE EnqueueResult enqueue( const T& item ) { return enqueueItem( item ); }
 
-        /** @brief 이동해서 넣습니다. 돌려주는 값은 복사해서 넣기와 같습니다. */
-        SW_INLINE EnqueueResult enqueue( T&& item ) { return enqueueItem( std::move( item ) ); }
+        /**
+         * @brief 이동해서 넣습니다. 돌려주는 값은 복사해서 넣기와 같습니다.
+         * @details `Fail` 큐는 넣기가 실패할 수 있어, 옮길 값은 `tryEnqueue` 로 넘긴다(실패한 값을 부르는 쪽이 다시 쓴다). 복사가 곧 이동인 형식만 여기로 받는다.
+         */
+        SW_INLINE EnqueueResult enqueue( T&& item )
+        {
+            static_assert( kOverflow || std::is_trivially_copyable_v<T>, "A Fail queue can reject the item - pass it as an lvalue to tryEnqueue so a rejected item stays with the caller" );
+            return enqueueItem( std::move( item ) );
+        }
+
+        /**
+         * @brief 옮겨서 넣습니다(`Fail` 큐 전용). 넣으면 @p item 을 옮겨 가고 true, 가득 차 있으면 false 이고 @p item 은 그대로입니다.
+         * @details 왼값 참조로 받아 "실패하면 옮기지 않는다" 를 형식이 진다. rvalue 로 받으면 그 약속이 주석에만 있어, 구현이 바뀌면 부르는 쪽이 빈 값을 다시 쓴다.
+         */
+        [[nodiscard]] SW_INLINE bool tryEnqueue( T& item )
+        {
+            static_assert( kOverflow == false, "An Overflow queue never rejects - use enqueue" );
+            return enqueueToRing( std::move( item ) );
+        }
 
         /** @brief 맨 앞 요소를 꺼냅니다(넘침 큐는 링이 비었을 때 넘침 목록). 비어 있으면 false 입니다. */
         SW_INLINE bool dequeue( T& outItem )

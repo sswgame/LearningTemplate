@@ -140,27 +140,29 @@ namespace sw
 
     void SQLConnectionPool::submit( unique_ptr<ISQLJob> job )
     {
-        bool bStopping  = false;
-        bool bCancelled = false;
+        // 작업은 두 갈래 중 한 곳으로만 옮긴다: 대기열, 아니면 받지 못한 작업(`rejected`). 옮긴 뒤에는 `job` 을 다시 읽지 않는다.
+        unique_ptr<ISQLJob> rejected;
+        bool                bCancelled = false;
         {
             ScopedLock<mutex> lock{ _mutex };
             ++_pendingCount;
             bCancelled = _bStopping == SW_TRUE; // 시작하지 않은 풀(워커 없음)은 취소가 아니라 쓸 수 없는 풀이다
-            bStopping  = bCancelled || _listWorker.empty();
-            if ( bStopping == false )
+            if ( bCancelled || _listWorker.empty() )
+                rejected = std::move( job );
+            else
                 _listQueuedJob.push_back( std::move( job ) );
         }
-        if ( bStopping == false )
+        if ( rejected == nullptr )
         {
             _jobReady.notify_one();
             return;
         }
         SQLConnectionPoolInternal::ClosedConnection closed;
         if ( bCancelled )
-            job->cancel();
-        job->run( closed );
+            rejected->cancel();
+        rejected->run( closed );
         ScopedLock<mutex> lock{ _mutex };
-        _listCompleted.push_back( std::move( job ) );
+        _listCompleted.push_back( std::move( rejected ) );
     }
 
     int32 SQLConnectionPool::pollCompletions()

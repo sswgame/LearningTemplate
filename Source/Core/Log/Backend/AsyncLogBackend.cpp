@@ -428,8 +428,7 @@ namespace sw
 
         // 큐가 찼으면 작업 스레드가 자리를 낼 때까지 기다린다(spdlog 의 block 정책). 이 스레드에서 바로 쓰면 큐에 먼저 들어간 줄보다 앞서 나가
         // 순서가 뒤집힌다 — 크래시 직전 줄을 읽는 사람이 원인과 결과를 거꾸로 본다. 작업 스레드는 큐에 넣지 않으므로(장치 안의 로그는 stderr) 서로 기다리지 않는다.
-        // enqueue 가 실패하면 record 는 옮겨지지 않는다.
-        while ( _pQueue->enqueue( std::move( record ) ) == false )
+        while ( _pQueue->tryEnqueue( record ) == false )
         {
             if ( _bIsRunning.load( std::memory_order_acquire ) == false )
             {
