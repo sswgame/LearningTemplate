@@ -15,7 +15,7 @@
 #include "Core/Foundation/TypeAliases.h"
 #include "Core/Foundation/expected.h"
 #include "Core/Network/Transport/IStreamTransport.h"
-#include "Core/Network/Transport/StreamTransportConfig.h"
+#include "Core/Network/Transport/StreamTransportDesc.h"
 #include "Core/Time/IClock.h"
 #include "Core/Time/MonotonicClock.h"
 
@@ -272,7 +272,7 @@ namespace sw
 
     protected:
         /** @brief 빈 슬롯을 새 연결로 엽니다. 플랫폼은 그 앞뒤에 소켓 칸을 채운다. */
-        void openStateLocked( const NetAddress& remote, StreamConnectionPhase phase, const StreamTransportConfig& settings )
+        void openStateLocked( const NetAddress& remote, StreamConnectionPhase phase, const StreamTransportDesc& settings )
         {
             _sendQueue.clear();
             _sendQueue.configure( settings._sendHighWatermarkBytes, settings._sendLowWatermarkBytes, settings._maxQueuedSendBytes );

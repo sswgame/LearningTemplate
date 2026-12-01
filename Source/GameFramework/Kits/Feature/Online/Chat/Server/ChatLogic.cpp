@@ -322,7 +322,7 @@ namespace sw
         shutdown();
     }
 
-    bool ChatLogic::initialize( const ChatLogicDependencies& dependencies, const ChatLogicConfig& settings )
+    bool ChatLogic::initialize( const ChatLogicDependencies& dependencies, const ChatLogicDesc& settings )
     {
         if ( dependencies._pStore == nullptr || dependencies._pDirectory == nullptr )
         {

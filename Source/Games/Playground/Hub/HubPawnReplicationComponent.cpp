@@ -195,14 +195,14 @@ namespace sw
         }
         if ( bServer )
         {
-            ReplicationServerConfig settings;
+            ReplicationServerDesc settings;
             settings._tickIntervalSeconds = _tickIntervalSeconds;
             if ( _interest.initialize( _interestCellSize, _interestEnterRadius, _interestLeaveRadius ) && _server.initialize( link._pPeers, settings, &_interest ) )
                 _routerSubscription = link._pRouter->registerHandler( &_server );
         }
         else
         {
-            ReplicationClientConfig settings;
+            ReplicationClientDesc settings;
             settings._tickIntervalSeconds = _tickIntervalSeconds;
             if ( _client.initialize( link._pPeers, link._pRouter->getWorldClock(), settings ) )
                 _routerSubscription = link._pRouter->registerHandler( &_client );

@@ -238,7 +238,7 @@ namespace sw
         shutdown();
     }
 
-    void ServerDirectoryLogic::initialize( const ServerDirectoryDependencies& dependencies, const ServerDirectoryLogicConfig& settings )
+    void ServerDirectoryLogic::initialize( const ServerDirectoryDependencies& dependencies, const ServerDirectoryLogicDesc& settings )
     {
         SW_ASSERT( dependencies._pStore != nullptr && dependencies._pRouter != nullptr );
         _dependencies = dependencies;

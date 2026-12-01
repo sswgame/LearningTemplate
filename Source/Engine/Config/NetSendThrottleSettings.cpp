@@ -14,13 +14,13 @@
 
 namespace sw
 {
-    void NetSendThrottleSettings::applyTo( NetEndpointConfig& inoutSettings ) const
+    void NetSendThrottleSettings::applyTo( NetEndpointDesc& inoutSettings ) const
     {
         inoutSettings._maxBytesPerSecond = _maxBytesPerSecond;
         inoutSettings._sendThrottle      = makeThrottleConfig();
     }
 
-    bool NetSendThrottleSettings::loadFromEngineConfigFile( NetEndpointConfig& inoutSettings )
+    bool NetSendThrottleSettings::loadFromEngineConfigFile( NetEndpointDesc& inoutSettings )
     {
         EngineConfig     engineConfig;
         const ReadResult read = ConfigSubsystem::readConfigFile( engineConfig, ConfigSubsystem::resolveConfigPath( config::kFileRuntimeEngineConfig ) );

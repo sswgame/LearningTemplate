@@ -28,10 +28,10 @@ namespace
         /** @brief 라틴(고른 가족) · 한글(기본 가족) 카탈로그로 시작합니다. 둘 다 공백을 가진다. */
         [[nodiscard]] static bool initializeLatinHangul( sw::test::FakeFontSubsystemFixture& fixture )
         {
-            sw::test::FakeFontFaceConfig latin{};
+            sw::test::FakeFontFaceDesc latin{};
             latin.addRange( 0x20u, 0x7Eu );
             fixture._pRasterizer->setFaceConfig( kLatinPath, latin );
-            sw::test::FakeFontFaceConfig hangul{};
+            sw::test::FakeFontFaceDesc hangul{};
             hangul.addRange( 0x20u, 0x20u ).addRange( 0xAC00u, 0xD7A3u );
             fixture._pRasterizer->setFaceConfig( kHangulPath, hangul );
             sw::FontCatalogDef catalog = sw::test::FakeFontSubsystemFixture::makeCatalog( "Hangul" );

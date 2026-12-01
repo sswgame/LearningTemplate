@@ -119,7 +119,7 @@ namespace sw
                 unordered_set<string>         _setIncluded;
                 unordered_set<string>         _setReferencedExcluded;
                 PackStagedSelection           _staged;
-                vector<PackSceneReach>        _listSceneReach;    ///< 씬 청크로 미룬 씬마다의 닿음(`PackSplitConfig::_listScenePattern` 이 비면 빈 목록)
+                vector<PackSceneReach>        _listSceneReach;    ///< 씬 청크로 미룬 씬마다의 닿음(`PackSplitSettings::_listScenePattern` 이 비면 빈 목록)
                 PackSceneChunkPlan            _scenePlan;         ///< 기동 필수가 아닌 에셋의 청크
                 vector<vector<string>>        _listGameLayerRoot; ///< 굽는 게임마다의 덮어쓰기 층 뿌리(`PackEngineSettings::_listAssetLayer` — 정규화, 아래 층이 먼저)
                 unordered_map<string, string> _mapStemChunk;      ///< `<폴더 id>/<줄기>` → 청크 — 스테이징 산출물(씬 쿠킹본 · 프리로드 목록)이 원본의 청크를 따른다
@@ -1357,7 +1357,7 @@ namespace sw
         return sizeof( PackHeader ) + kPackSectorAlignment;
     }
 
-    expected<vector<PackPart>> PackCooker::splitIntoParts( const vector<PackSplitEntry>& listEntry, const PackSplitConfig& split, const unordered_map<string, string>& mapAssignedChunk )
+    expected<vector<PackPart>> PackCooker::splitIntoParts( const vector<PackSplitEntry>& listEntry, const PackSplitSettings& split, const unordered_map<string, string>& mapAssignedChunk )
     {
         // 청크 이름 표 — 기본(빈 글), 이름 붙은 패턴 청크(규칙 순서), 씬 청크(이름순).
         vector<string> listChunkName{ string{} };

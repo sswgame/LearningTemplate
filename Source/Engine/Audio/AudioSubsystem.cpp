@@ -126,7 +126,7 @@ namespace sw
         return initialize( engine::getSubsystem<EngineConfig>()._audio ) ? SubsystemInitResult::Succeeded : SubsystemInitResult::Failed;
     }
 
-    bool AudioSubsystem::initialize( const AudioConfig& config )
+    bool AudioSubsystem::initialize( const AudioSettings& config )
     {
         if ( _bInitialized )
             return true;

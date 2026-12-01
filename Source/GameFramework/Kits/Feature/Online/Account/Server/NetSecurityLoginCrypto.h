@@ -7,7 +7,7 @@
  */
 #pragma once
 #include "GameFramework/GameFrameworkExports.h"
-#include "GameFramework/Kits/Feature/Online/Account/Server/LoginLogicConfig.h"
+#include "GameFramework/Kits/Feature/Online/Account/Server/LoginLogicDesc.h"
 
 namespace sw
 {

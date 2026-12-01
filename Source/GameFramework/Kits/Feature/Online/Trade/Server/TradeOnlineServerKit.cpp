@@ -145,7 +145,7 @@ namespace sw
 
         private:
             PrefixTradePolicy _policy;
-            TradeLogicConfig  _serviceSettings; ///< 키트 설정의 시한(필수)
+            TradeLogicDesc    _serviceSettings; ///< 키트 설정의 시한(필수)
             TradeLogic        _service;
             TradeService      _server;
         };

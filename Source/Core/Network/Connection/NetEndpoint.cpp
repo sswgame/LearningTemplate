@@ -214,7 +214,7 @@ namespace sw
 
     NetEndpoint::~NetEndpoint() = default;
 
-    bool NetEndpoint::initialize( INetTransport* pTransport, const NetEndpointConfig& settings )
+    bool NetEndpoint::initialize( INetTransport* pTransport, const NetEndpointDesc& settings )
     {
         if ( settings._sendThrottle.has_value() )
         {
@@ -296,7 +296,7 @@ namespace sw
         }
         if ( isEncrypted() && _settings._security._pAuthenticator == nullptr && NetEndpointSecurityPolicy::getActive()._bAllowEncryptionWithoutAuthenticator == 0 )
         {
-            SW_LOG_ERROR_ID( "NetEndpoint.NetEndpointShippingServerMust", "NetEndpoint: a shipping server must bind encrypted connections to session tokens (set NetSecurityConfig::_pAuthenticator)" );
+            SW_LOG_ERROR_ID( "NetEndpoint.NetEndpointShippingServerMust", "NetEndpoint: a shipping server must bind encrypted connections to session tokens (set NetSecurityDesc::_pAuthenticator)" );
             return false;
         }
         _role       = NetPeerRole::Server;
@@ -372,7 +372,7 @@ namespace sw
             slot._security = make_unique<NetSlotSecurity>();
             if ( _settings._security._pProvider == nullptr || _settings._security._pProvider->makeX25519KeyPair( slot._security->_keyPair ) == false )
             {
-                SW_LOG_ERROR_ID( "NetEndpoint.NetEndpointCannotCreateKey", "NetEndpoint: cannot create a key pair - is NetSecurityConfig::_pProvider set?" );
+                SW_LOG_ERROR_ID( "NetEndpoint.NetEndpointCannotCreateKey", "NetEndpoint: cannot create a key pair - is NetSecurityDesc::_pProvider set?" );
                 closeSlot( 0, NetDisconnectReason::Rejected, false );
                 return false;
             }
@@ -975,7 +975,7 @@ namespace sw
         _nextUpdateTime = _slotTable.getNextDueTime();
     }
 
-    MonotonicNanoseconds NetEndpoint::computeNextDueTime( MonotonicNanoseconds now, const NetEndpointSlot& slot, const NetEndpointConfig& settings, Duration timeout )
+    MonotonicNanoseconds NetEndpoint::computeNextDueTime( MonotonicNanoseconds now, const NetEndpointSlot& slot, const NetEndpointDesc& settings, Duration timeout )
     {
         if ( slot._lastSendTime == MonotonicNanoseconds::min() )
             return now; // 아직 보낸 적이 없다 — 다음 갱신에서 다시 본다

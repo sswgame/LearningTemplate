@@ -145,10 +145,10 @@ namespace sw
         const uint16 port = static_cast<uint16>( gv_debugChannelPort );
         _pDev->_transport = StreamTransportFactory::createPlatformTransport();
         _pDev->_channel   = make_unique<DebugChannel>();
-        DebugChannelConfig settings;
+        DebugChannelDesc settings;
         settings._bindAddress = NetAddress::makeLoopback( port );
         settings._token       = SecretText( gv_debugChannelToken.get() );
-        StreamTransportConfig transportSettings;
+        StreamTransportDesc transportSettings;
         transportSettings._idleTimeoutSeconds = Duration::zero(); // 에디터는 서버가 멈춰 있는 동안에도 붙어 있다
         const bool bStarted                   = _pDev->_channel->initialize( _pDev->_transport.get(), transportSettings, settings,
                                                                              SW_DELEGATE_LAMBDA( DebugChannelExecuteDelegate, [this]( string_view line, string& outReply )

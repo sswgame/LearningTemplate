@@ -209,7 +209,7 @@ namespace sw
         _bStartTried = SW_TRUE;
         if ( bServer )
         {
-            TurnRelayConfig config;
+            TurnRelayDesc config;
             config._seatCount         = HubCardTurnPolicy::kSeatCount;
             config._maxRoomCount      = static_cast<int32>( kMaxRoomID );
             config._maxActionsPerRoom = kMaxActionsPerRoom;

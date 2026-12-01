@@ -104,7 +104,7 @@ SW_TEST_CASE( ContentFileSourceTest, MemoryFileGoesThroughAsyncFileIO )
     for ( const AsyncIOBackendKind kind : { AsyncIOBackendKind::Auto, AsyncIOBackendKind::ThreadPool } )
     {
         AsyncFileIOSubsystem io;
-        AsyncFileIOConfig    settings;
+        AsyncFileIODesc      settings;
         settings._backendKind = kind;
         SW_REQUIRE_TRUE( io.initialize( settings ) );
 
@@ -145,7 +145,7 @@ SW_TEST_CASE( ContentFileSourceTest, BindReplacesTheCurrentSource )
 SW_TEST_CASE( ContentFileSourceTest, RangeMatchesWholeRead )
 {
     AsyncFileIOSubsystem io;
-    SW_REQUIRE_TRUE( io.initialize( AsyncFileIOConfig{} ) );
+    SW_REQUIRE_TRUE( io.initialize( AsyncFileIODesc{} ) );
 
     const MemoryContentFileSource memory = Util::makeSource();
     Util::expectRangeMatchesWholeRead( io, memory, makeRootedPath( "packs/a.pack" ), 3, 5 );

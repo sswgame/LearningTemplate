@@ -205,7 +205,7 @@ namespace
             SW_EXPECT_TRUE( AdminStoreLogic::seedRole( _database, kSuper, AdminRole::Super, kNow ) == AdminResult::Ok );
             SW_EXPECT_TRUE( AdminStoreLogic::seedRole( _database, kOperator, AdminRole::Operator, kNow ) == AdminResult::Ok );
             SW_EXPECT_TRUE( AdminStoreLogic::seedRole( _database, kViewer, AdminRole::Viewer, kNow ) == AdminResult::Ok );
-            AdminServiceConfig settings;
+            AdminServiceDesc settings;
             settings._sanctionLimit._supportMax  = kSupportMaxSanction;
             settings._sanctionLimit._operatorMax = kOperatorMaxSanction;
             if ( bPorts )
@@ -560,5 +560,5 @@ SW_TEST_CASE( AdminServiceTest, InitializeNeedsSanctionLimits )
     MemoryServiceDatabase database;
     MemoryServiceStore    store{ &database };
     AdminService          service;
-    SW_EXPECT_FALSE( service.initialize( store, AdminServiceConfig{} ) );
+    SW_EXPECT_FALSE( service.initialize( store, AdminServiceDesc{} ) );
 }

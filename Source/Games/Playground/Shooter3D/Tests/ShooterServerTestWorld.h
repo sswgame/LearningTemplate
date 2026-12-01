@@ -201,7 +201,7 @@ namespace sw
             opened._connectionID = connectionID;
             world._router.dispatchEvent( opened );
             _upstream.setWorldGeneration( world._peers.getWorldGeneration() );
-            SW_REQUIRE_TRUE( _client.initialize( &_upstream, _clock, ReplicationClientConfig{} ) );
+            SW_REQUIRE_TRUE( _client.initialize( &_upstream, _clock, ReplicationClientDesc{} ) );
         }
 
         ShooterServerTestClient( const ShooterServerTestClient& )            = delete;

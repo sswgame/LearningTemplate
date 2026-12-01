@@ -55,9 +55,9 @@ namespace
             }
         };
 
-        static MMOClientViewConfig makeViewConfig()
+        static MMOClientViewDesc makeViewConfig()
         {
-            MMOClientViewConfig settings;
+            MMOClientViewDesc settings;
             settings._cellHoldTimeoutSeconds = kTimeoutSeconds;
             return settings;
         }
@@ -250,7 +250,7 @@ SW_TEST_CASE( NetMMOStreamingTest, WorldRequiresTimeoutAndDetachReleasesDynamic 
     SW_EXPECT_LOG( "MMOClientView.RefusedWorldSettings" );
     Internal::FakeClientWorld world;
     MMOClientView             view{ test::kMMOTestTypes };
-    SW_EXPECT_FALSE( view.setWorld( world, MMOClientViewConfig{} ) );
+    SW_EXPECT_FALSE( view.setWorld( world, MMOClientViewDesc{} ) );
     SW_REQUIRE_TRUE( view.setWorld( world, Internal::makeViewConfig() ) );
     (void)view.handleMessage( 0, Internal::writeEnter( 1, 70, 0, float3{} ) );
     (void)view.handleMessage( 0, Internal::writeEnter( 1, 71, 9, float3{} ) );
@@ -325,13 +325,13 @@ SW_TEST_CASE( NetMMOStreamingTest, ObserverStreamingSourceIsValidated )
     SW_EXPECT_LOG( "MMOReplicator.ObserverStreamingRadius" );
     SW_EXPECT_LOG( "MMOReplicator.ObserverStreamingTooLarge" );
     SW_EXPECT_LOG( "MMOReplicator.ObserverStreamingUnknown" );
-    NetEndpointConfig settings;
+    NetEndpointDesc settings;
     settings._sendInterval   = Duration::fromMilliseconds( 50 );
     settings._saltSeed       = 11;
     settings._maxConnections = 4;
     test::LoopbackCluster cluster( 3u );
     SW_REQUIRE_TRUE( cluster.addEndpoint( 4200, settings ).has_value() );
-    MMOReplicatorConfig mmoSettings;
+    MMOReplicatorDesc mmoSettings;
     mmoSettings._enterRadius = 15.0f;
     mmoSettings._leaveRadius = 20.0f;
     // `_maxStreamingRadius` 는 아래에서 준다 — 주기 전(0)에는 어떤 반경도 받지 않는다.
@@ -445,7 +445,7 @@ namespace
 
         [[nodiscard]] bool initialize()
         {
-            NetEndpointConfig settings;
+            NetEndpointDesc settings;
             settings._sendInterval   = Duration::fromMilliseconds( 50 );
             settings._saltSeed       = 17;
             settings._maxConnections = kClientCount + 2;
@@ -464,7 +464,7 @@ namespace
                     return false;
             }
             _cluster.enterWorld();
-            MMOReplicatorConfig mmoSettings;
+            MMOReplicatorDesc mmoSettings;
             mmoSettings._enterRadius = 15.0f;
             mmoSettings._leaveRadius = 20.0f;
             if ( _server.initializeWithStreaming( &_cluster.getServer(), mmoSettings, getStreaming( _serverScene ) ) == false )

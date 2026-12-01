@@ -160,7 +160,7 @@ namespace sw
     };
 
     /**
-     * @brief 서버가 "다시 하라" 고 답한 요청의 재시도 정책입니다. 기본값이 없어 연결을 세우는 쪽이 반드시 고릅니다(`OnlineServiceClientConfig` 생성자).
+     * @brief 서버가 "다시 하라" 고 답한 요청의 재시도 정책입니다. 기본값이 없어 연결을 세우는 쪽이 반드시 고릅니다(`OnlineServiceClientDesc` 생성자).
      * @details - 다시 보내는 범주: `kBusy`(저장소 대기 상한 · 버전 충돌 — 적용하지 않았다), `kRateLimited`(받기 전에 거절), `kUnavailable` 은 멱등 키가 있는 요청만(커밋이 적용됐는지 모른다).
      *          - 대기는 지터를 섞은 지수 백오프(`ExponentialBackoff`, 상한 `_maxBackoff`)이고, 요청 시한 안에서만 다시 한다. 같은 요청 id · 멱등 키로 보내며 콜백은 마지막 답으로 한 번 불린다.
      *          - 지터가 없으면 과부하로 거절된 클라이언트가 한꺼번에 돌아와 같은 폭주를 되풀이한다(AWS SDK · gRPC 재시도 정책의 지터 백오프 · 최대 시도 수).
@@ -175,18 +175,18 @@ namespace sw
         static OnlineRetryPolicy make( int32 maxRetryCount ) { return OnlineRetryPolicy{ maxRetryCount }; }
     };
 
-    struct OnlineServiceClientConfig
+    struct OnlineServiceClientDesc
     {
 
-        OnlineClientSecurity  _security;
-        OnlineRetryPolicy     _retryPolicy;
-        StreamTransportConfig _transportSettings{}; ///< 자기 엔드포인트 모드. `_ioThreadCount == 0` 이면 `tick` 이 전송을 처리한다
-        StreamEndpointConfig  _endpointSettings{};
-        NetAddress            _serverAddress{};
-        string                _gameBuild{}; ///< Hello 에 싣는 게임 빌드 글(64 B 이하)
-        Duration              _maxBackoff{ Duration::fromSeconds( 5 ) };
-        uint8                 _platform{ 0 };
-        OnlineServiceClientConfig( OnlineClientSecurity security, OnlineRetryPolicy retryPolicy )
+        OnlineClientSecurity _security;
+        OnlineRetryPolicy    _retryPolicy;
+        StreamTransportDesc  _transportSettings{}; ///< 자기 엔드포인트 모드. `_ioThreadCount == 0` 이면 `tick` 이 전송을 처리한다
+        StreamEndpointDesc   _endpointSettings{};
+        NetAddress           _serverAddress{};
+        string               _gameBuild{}; ///< Hello 에 싣는 게임 빌드 글(64 B 이하)
+        Duration             _maxBackoff{ Duration::fromSeconds( 5 ) };
+        uint8                _platform{ 0 };
+        OnlineServiceClientDesc( OnlineClientSecurity security, OnlineRetryPolicy retryPolicy )
             : _security{ security }
             , _retryPolicy{ retryPolicy }
         {
@@ -223,7 +223,7 @@ namespace sw
         void cancelRequests( uint16 methodRange );
 
         /** @brief 자기 엔드포인트 모드로 시작합니다. 전송(빌려 쓴다)을 띄우고 서버에 연결을 겁니다. */
-        [[nodiscard]] expected<void> initialize( IStreamTransport* pTransport, const OnlineServiceClientConfig& settings );
+        [[nodiscard]] expected<void> initialize( IStreamTransport* pTransport, const OnlineServiceClientDesc& settings );
         /**
          * @brief 공유 엔드포인트 모드로 시작합니다.
          * @details 엔드포인트, 요청 클라이언트, 전송은 부르는 쪽(봇 실행기)이 갖는다. 이 객체는 연결 하나(@p handle, 이미 열린 것)의 Hello 와 알림 나누기만 한다.
@@ -231,7 +231,7 @@ namespace sw
          *          다시 연결하지 않는다. 봇이 스스로 다시 만든다.
          */
         [[nodiscard]] bool initializeOnSharedEndpoint( StreamMessageEndpoint* pEndpoint, NetRequestClient* pRequestClient, StreamConnectionHandle handle,
-                                                       const OnlineServiceClientConfig& settings );
+                                                       const OnlineServiceClientDesc& settings );
         void               shutdown();
 
         /** @brief 자기 엔드포인트 모드에서는 전송, 엔드포인트, 요청 시한, 다시 연결을 돌립니다. 두 모드 모두 모은 요청의 시한을 봅니다. @p now 는 단조 시각이라 벽시계 보정에 시한 · 백오프가 흔들리지 않습니다. */
@@ -324,7 +324,7 @@ namespace sw
         void        notifyServices( void ( OnlineClientService::*pNotify )( OnlineServiceClient& ) );
 
     private:
-        OnlineServiceClientConfig          _settings; ///< `initialize` 전에는 자리표시(공유 엔드포인트 값)다
+        OnlineServiceClientDesc            _settings; ///< `initialize` 전에는 자리표시(공유 엔드포인트 값)다
         vector<OnlineClientService*>       _listService;
         vector<QueuedCall>                 _listQueuedCall;
         vector<QueuedCall>                 _listRetryCall;    ///< 서버가 다시 하라고 답해 백오프를 기다리는 요청이다

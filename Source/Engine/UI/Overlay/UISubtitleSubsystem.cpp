@@ -82,7 +82,7 @@ namespace sw
         return kArrDependency;
     }
 
-    bool UISubtitleSubsystem::configure( const SubtitleConfig& config )
+    bool UISubtitleSubsystem::configure( const SubtitleSettings& config )
     {
         bool bValid = config._maxVisibleLineCount > 0 && config._minDisplaySeconds > Duration::zero() && config._readingPerCharacterSeconds > Duration::zero();
         for ( const float32 scale : config._arrSizeScale )
@@ -219,7 +219,7 @@ namespace sw
 
     float32 UISubtitleSubsystem::computeSizeScale( int32 sizeSetting ) const
     {
-        constexpr int32 kLast = static_cast<int32>( SubtitleConfig::kSizeSettingCount ) - 1;
+        constexpr int32 kLast = static_cast<int32>( SubtitleSettings::kSizeSettingCount ) - 1;
         return _config._arrSizeScale[static_cast<size_t>( MathUtil::clamp( sizeSetting, 0, kLast ) )];
     }
 

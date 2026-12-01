@@ -7,7 +7,7 @@
 #include "GameFramework/Kits/Feature/Online/Account/Server/AccountKitConfig.h"
 #include "GameFramework/Kits/Feature/Online/Account/Server/AccountService.h"
 #include "GameFramework/Kits/Feature/Online/Account/Server/LoginLogic.h"
-#include "GameFramework/Kits/Feature/Online/Account/Server/LoginLogicConfig.h"
+#include "GameFramework/Kits/Feature/Online/Account/Server/LoginLogicDesc.h"
 #include "GameFramework/Kits/Feature/Online/Account/Server/LoginSecretVault.h"
 #include "GameFramework/Kits/Feature/Online/Account/Server/LoginStoreLogic.h"
 #include "GameFramework/Kits/Feature/Online/Account/Server/LoginTicketAuthority.h"
@@ -62,7 +62,7 @@ namespace sw
                 const expected<optional<AbsolutePath>> trustFile = entry.resolveFile( kitConfig._platformTrustFile, "_platformTrustFile" );
                 if ( trustFile.has_value() == false )
                     return unexpected( trustFile.error() );
-                LoginLogicConfig loginSettings;
+                LoginLogicDesc loginSettings;
                 static_cast<LoginPolicy&>( loginSettings ) = kitConfig._login;
                 loginSettings._attemptBurst                = kitConfig._attemptBurst;
                 loginSettings._maxConcurrentPasswordHashes = kitConfig._maxConcurrentPasswordHashes;
@@ -154,7 +154,7 @@ namespace sw
             [[nodiscard]] expected<void> exposeAccount( OnlineServerKitContext& context, const OnlineServerKitEntry& entry, const AccountKitConfig& kitConfig )
             {
                 _loginLogic.setRemoteConfig( context._pRemoteConfig );
-                AccountServiceConfig serverSettings;
+                AccountServiceDesc serverSettings;
                 static_cast<AccountServicePolicy&>( serverSettings ) = kitConfig._server;
                 serverSettings._pMetricRegistry                      = context._pMetricRegistry;
                 _accountService.initialize( &_loginLogic, serverSettings );

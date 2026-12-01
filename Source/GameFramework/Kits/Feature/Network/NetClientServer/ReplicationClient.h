@@ -38,7 +38,7 @@ namespace sw
      * @details 예전에는 기록 수를 쓸 때 조용히 4 로 올렸다(폴백 금지 원칙).
      */
     REFLECT()
-    struct SW_KIT_API ReplicationClientConfig
+    struct SW_KIT_API ReplicationClientDesc
     {
         REFLECT_BODY();
         PROPERTY( Min = 0.001 )
@@ -79,7 +79,7 @@ namespace sw
          * @brief 호스트와 월드의 서버 시계(`SceneNetLinkSubsystem::getServerClock`)와 설정을 받아 시작합니다. 설정이 범위 밖이거나 틱 간격이 서버 틱의 정수 배수가 아니면 오류를 남기고 false 를 반환합니다.
          * @details 거절된 클라이언트는 호스트가 없는 클라이언트와 같다. 입력을 보내지 않는다.
          */
-        [[nodiscard]] bool initialize( INetPeers* pHost, NetClock& worldClock, const ReplicationClientConfig& settings );
+        [[nodiscard]] bool initialize( INetPeers* pHost, NetClock& worldClock, const ReplicationClientDesc& settings );
         NetHandleResult    receive( NetClientServerMessage::Snapshot, const NetMessageContext& context, BitReader& body );
         /** @brief 서버의 새 월드(새 연결 포함)에 들어왔습니다. 받은 스냅샷과 화면 시각을 처음부터 다시 합니다 — 새 월드의 틱은 앞 월드보다 작다. */
         void onWorldOpened( uint32 generation ) override;
@@ -152,7 +152,7 @@ namespace sw
         KeyedRingBuffer<NetSnapshot> _listSnapshot;  ///< 받은 스냅샷. 델타의 기준과 보간 구간을 틱으로 찾는다. 가장 새 틱이 마지막으로 받은 것이다
         NetSnapshot                  _decodeScratch; ///< 받은 델타를 복원하는 버퍼. 링 버퍼 슬롯과 맞바꿔 밀려난 스냅샷의 버퍼를 다음 복원이 재사용하므로 기준 슬롯을 덮어쓰지 않는다
         NetInputSendWindow           _inputWindow;   ///< 내 입력. 서버가 스냅샷에 실어 돌려준 확인 틱의 다음 틱부터 싣는다
-        ReplicationClientConfig      _settings;
+        ReplicationClientDesc        _settings;
         INetPeers*                   _pHost;
         NetClock*                    _pWorldClock; ///< 월드의 서버 시계. 스냅샷의 틱을 알리고 화면 시각이 따라간다
         NetRenderClock               _renderClock; ///< 스냅샷을 그리는 시각

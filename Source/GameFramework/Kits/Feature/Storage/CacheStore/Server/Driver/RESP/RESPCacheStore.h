@@ -36,7 +36,7 @@
 namespace sw
 {
     /** @brief RESP 구현의 설정입니다. */
-    struct RESPStoreConfig
+    struct RESPStoreDesc
     {
         string     _keyPrefix{}; ///< 모든 키와 채널 앞에 붙이는 접두어이다(예: `game1:`)
         string     _userName{};  ///< 비면 `AUTH <비밀번호>` 형식으로 보낸다
@@ -69,7 +69,7 @@ namespace sw
          * @param transport 이 저장소가 소유합니다. `_ioThreadCount` 는 설정 그대로 둡니다. 0이면 이 저장소가 직접 돌립니다.
          * @param tlsContext 있으면 연결마다 TLS 세션(클라이언트 역할)을 만듭니다.
          */
-        [[nodiscard]] expected<void> initialize( unique_ptr<IStreamTransport> transport, const StreamTransportConfig& transportSettings, const RESPStoreConfig& settings,
+        [[nodiscard]] expected<void> initialize( unique_ptr<IStreamTransport> transport, const StreamTransportDesc& transportSettings, const RESPStoreDesc& settings,
                                                  unique_ptr<ITLSContext> tlsContext );
 
         uint64 submit( const CacheRequest& request ) override;
@@ -152,8 +152,8 @@ namespace sw
     private:
         const IClock&                               _clock;
         StreamEvents                                _streamEvents; ///< 전송에 넘기는 처리기(`initialize`)
-        OnceInit<RESPStoreConfig>                   _settings;
-        OnceInit<StreamTransportConfig>             _transportSettings;
+        OnceInit<RESPStoreDesc>                     _settings;
+        OnceInit<StreamTransportDesc>               _transportSettings;
         mutable mutex                               _mutex; ///< 두 연결과 받은 메시지를 보호한다. I/O 스레드와 함께 쓴다
         RESPConnection _commandConnection           SW_GUARDED_BY( _mutex );
         RESPConnection _subscribeConnection         SW_GUARDED_BY( _mutex );

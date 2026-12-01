@@ -190,7 +190,7 @@ SW_TEST_CASE( FogTest, PassTypeRowDeclaresDepthOnlyBlendedDraw )
  */
 SW_TEST_CASE( FogTest, VolumeTemporalParamsFollowHistoryAndShadows )
 {
-    VolumetricFogConfig config{};
+    VolumetricFogSettings config{};
     config._historyWeight     = 0.9f;
     config._bVolumetric       = true;
     config._shadowSampleCount = 2;
@@ -218,7 +218,7 @@ SW_TEST_CASE( FogTest, VolumeTemporalParamsFollowHistoryAndShadows )
  */
 SW_TEST_CASE( FogTest, VolumeOffInConfigIsDisabledWithoutError )
 {
-    VolumetricFogConfig config{};
+    VolumetricFogSettings config{};
     config._bVolumetric = false;
     FogSettings settings{};
     settings._bVolumetric = true;

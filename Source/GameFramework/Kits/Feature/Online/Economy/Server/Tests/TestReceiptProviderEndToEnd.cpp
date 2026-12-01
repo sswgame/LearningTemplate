@@ -7,7 +7,7 @@
 #include "Core/File/ProcessRoots.h"
 #include "Core/Network/Security/INetSecurityProvider.h"
 #include "Core/Network/Transport/IStreamTransport.h"
-#include "Core/Network/Transport/StreamTransportConfig.h"
+#include "Core/Network/Transport/StreamTransportDesc.h"
 #include "Core/String/StringBuilder.h"
 #include "Core/String/StringUtil.h"
 #include "Core/TestFramework/TestCaseRegistration.h"
@@ -70,15 +70,15 @@ namespace
         void start()
         {
             INetSecurityProvider& security = game::getSubsystem<INetSecurityProvider>();
-            TLSContextConfig      settings;
+            TLSContextDesc        settings;
             SW_REQUIRE_TRUE( security.createSelfSignedCertificate( "localhost", 1, settings._certificatePem, settings._privateKeyPem ) );
             _trustFile                                = test::writeScratchText( "store-trust.pem", settings._certificatePem );
             expected<unique_ptr<ITLSContext>> context = security.createTLSContext( settings );
             SW_REQUIRE_TRUE_MSG( context.has_value(), context.has_value() ? "" : string( context.error().detail() ).c_str() );
             _tlsContext = std::move( context ).value();
-            StreamTransportConfig transportSettings;
+            StreamTransportDesc transportSettings;
             transportSettings._ioThreadCount = 0;
-            HTTPServerConfig serverSettings;
+            HTTPServerDesc serverSettings;
             serverSettings._pTLSContext      = _tlsContext.get();
             serverSettings._requestTimeoutMs = Duration::fromMilliseconds( 60000 );
             SW_REQUIRE_TRUE( _server.initialize( StreamTransportFactory::createPlatformTransport(), transportSettings, serverSettings, SW_DELEGATE_METHOD( HTTPRequestFunction, &FakeStoreEndpoint::onRequest, this ) ) );

@@ -10,7 +10,7 @@
  *            부지 상태와 함께 세이브에 실린다(부지 컴포넌트). 계정 없이 붙은 연결은 세션 주체(연결 번호)라 그 연결이 닫히면 주인 없음으로 돌아가고 세이브에 싣지 않는다.
  *            네트워크 없는 게임은 로컬 주체다. 주인 없는 부지는 차지 요청(`Claim`)으로 얻고(주체 하나에 부지 하나 — FFXIV 개인 집), 주인이 아닌 주체의 편집은 `NotOwner` 다.
  *            주인이 바뀌면 되돌리기 이력을 비운다(다음 주인이 앞 주인의 편집을 되돌리지 못한다). 주체 값은 클라이언트에 보내지 않는다 — 받는 연결에서 본 내 것 · 남의 것 · 없음만 간다.
- *          - 거리: 부지의 `_maxReach` 가 0 보다 크면 서버는 요청자 자리를 클라이언트가 아니라 게임의 서버 쪽 위치 조회(`HousingServerConfig::_callerLocator` —
+ *          - 거리: 부지의 `_maxReach` 가 0 보다 크면 서버는 요청자 자리를 클라이언트가 아니라 게임의 서버 쪽 위치 조회(`HousingServerDesc::_callerLocator` —
  *            서버의 아바타 자리)로 얻어 편집이 건드릴 모든 자리(놓기 · 치우기 · 옮기기의 양쪽, 되돌리기 · 다시 하기는 이력 칸의 자리)와 XZ 거리를 본다.
  *            조회가 없거나 실패하면 거절한다(믿을 자리가 없다).
  *          - 요청률: 연결마다 서버 틱당 `_maxRequestsPerTick` 개(편집 · 상태 요청)까지 줄에 넣고 넘치면 판정하지 않고 `RateLimited` 로 답한다.
@@ -231,7 +231,7 @@ namespace sw
     using HousingCallerLocator = Delegate<bool( int32 connectionID, AbsolutePosition& outPosition )>;
 
     /** @brief 서버 설정입니다. 기본값이 없다 — `_maxRequestsPerTick` 이 0 이하면 `initialize` 가 오류로 멈춘다. */
-    struct HousingServerConfig
+    struct HousingServerDesc
     {
         int32                _maxRequestsPerTick{ 0 }; ///< 연결 하나가 서버 틱 하나에 줄에 넣을 수 있는 요청 수
         HousingCallerLocator _callerLocator{};         ///< `_maxReach` 가 0 보다 큰 부지가 있으면 필요하다
@@ -256,7 +256,7 @@ namespace sw
         HousingReplicationServer();
 
         /** @brief 설정을 받습니다. 요청 상한이 0 이하면 오류를 남기고 false 입니다(받지 않는다). */
-        [[nodiscard]] bool initialize( INetPeers* pHost, const HousingServerConfig& config );
+        [[nodiscard]] bool initialize( INetPeers* pHost, const HousingServerDesc& config );
         void               setCallerLocator( const HousingCallerLocator& locator ) { _config._callerLocator = locator; }
         /** @brief 줄의 요청을 판정해 적용하고 답한 뒤, 바뀐 부지의 델타 · 조각 전송을 보냅니다. */
         void update( const vector<HousingNetPlotRef>& listPlot );
@@ -352,7 +352,7 @@ namespace sw
         vector<int32>                _listClosed; ///< 다음 `update` 에서 세션 주인을 풀 연결
         vector<int32>                _listConnected;
         vector<float3>               _listReachTarget;
-        HousingServerConfig          _config;
+        HousingServerDesc            _config;
         HousingReplicationStats      _stats;
         NetMessageWriter             _writer;
         INetPeers*                   _pHost;

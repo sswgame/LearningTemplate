@@ -64,7 +64,7 @@ namespace sw
         TradeLogic();
 
         /** @brief 넘긴 객체는 모두 빌려 씁니다. @p serverID 는 이 서버 프로세스의 id 이며 0이 아니어야 합니다. 재시작 복구 인덱스에 씁니다. */
-        void initialize( ServiceStore& store, const ITradePolicy* pPolicy, const ILedgerPolicy* pLedgerPolicy, uint64 serverID, const TradeLogicConfig& settings );
+        void initialize( ServiceStore& store, const ITradePolicy* pPolicy, const ILedgerPolicy* pLedgerPolicy, uint64 serverID, const TradeLogicDesc& settings );
         void shutdown();
         /** @brief 이 서버가 연 열린 거래를 모두 닫습니다. 기동할 때 한 번 부르며 닫힌 거래는 `pollUpdates` 로 회수합니다. 저장소 실패 · 충돌로 다 닫지 못하면 `update` 가 다시 합니다. */
         void recoverOwnedTrades( UnixMilliseconds now );
@@ -86,8 +86,8 @@ namespace sw
         int32 getPendingCount() const { return _store.getOpenCount(); }
 
         /** @brief 이 서비스가 보고 있는 열린 거래 수입니다(시한 감시 대상). 서버 종료 드레인이 끝나기를 기다린다. */
-        int32                   getOpenTradeCount() const { return static_cast<int32>( _mapTradeToDeadline.size() ); }
-        const TradeLogicConfig& getSettings() const { return _settings; }
+        int32                 getOpenTradeCount() const { return static_cast<int32>( _mapTradeToDeadline.size() ); }
+        const TradeLogicDesc& getSettings() const { return _settings; }
 
     private:
         static TradeCallInput makeCallInput( TradeOperation operation, uint64 requestTag, UnixMilliseconds now );
@@ -104,7 +104,7 @@ namespace sw
         EventBuffer<TradeCompletion>            _completionBuffer;
         EventBuffer<TradeSnapshot>              _updateBuffer;
         unordered_map<uint64, UnixMilliseconds> _mapTradeToDeadline; ///< 이 서비스가 본 열린 거래에서 시한으로 가는 맵이다
-        TradeLogicConfig                        _settings;
+        TradeLogicDesc                          _settings;
         const ITradePolicy*                     _pPolicy;
         const ILedgerPolicy*                    _pLedgerPolicy;
         uint64                                  _serverID;

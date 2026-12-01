@@ -258,7 +258,7 @@ namespace sw
 
 namespace sw
 {
-    AsyncFileIOQueue::AsyncFileIOQueue( const AsyncFileIOConfig& settings )
+    AsyncFileIOQueue::AsyncFileIOQueue( const AsyncFileIODesc& settings )
         : _mutex{}
         , _queueCv{}
         , _idleCv{}
@@ -688,7 +688,7 @@ namespace sw
         shutdown();
     }
 
-    bool AsyncFileIOSubsystem::initialize( const AsyncFileIOConfig& settings )
+    bool AsyncFileIOSubsystem::initialize( const AsyncFileIODesc& settings )
     {
         if ( _backend != nullptr )
             return true;

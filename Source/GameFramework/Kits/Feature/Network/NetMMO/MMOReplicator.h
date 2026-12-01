@@ -179,7 +179,7 @@ namespace sw
      *          예산의 `Max` 는 `NetConnection::kMaxSingleMessageSize` 상수 이름이라 연결의 한 메시지 상한과 어긋나지 않는다.
      */
     REFLECT()
-    struct SW_KIT_API MMOReplicatorConfig
+    struct SW_KIT_API MMOReplicatorDesc
     {
         REFLECT_BODY();
         PROPERTY( Min = 0 )
@@ -229,12 +229,12 @@ namespace sw
          *          나가는 반경이 격자의 로딩 반경보다 크면 오류를 남기고 false 를 반환한다. 거절된 복제기는 호스트가 없는 복제기와 같다. `update` 가 아무것도 보내지 않는다.
          *          스트리밍하는 씬은 `SceneStreamingSubsystem::getGrid()` 를, 스트리밍하지 않는 게임은 자기 데이터의 `StreamingCellGridDef` 로 만든 격자를 넘긴다.
          */
-        [[nodiscard]] bool initialize( INetPeers* pHost, const MMOReplicatorConfig& settings, const StreamingCellGrid& cellGrid, const IInterestPolicy* pPolicy = nullptr );
+        [[nodiscard]] bool initialize( INetPeers* pHost, const MMOReplicatorDesc& settings, const StreamingCellGrid& cellGrid, const IInterestPolicy* pPolicy = nullptr );
         /**
          * @brief 스트리밍하는 씬의 격자(`SceneStreamingSubsystem::getGrid`)로 시작합니다. `initialize` 와 같고 격자를 고르는 자리를 없앤 입구입니다.
          * @details 서버 게임이 스트리밍 서브시스템과 다른 격자를 넘겨 관심 영역과 올라온 셀이 어긋나는 일을 막는다(복제기의 칸은 스트리밍 격자의 칸이어야 한다).
          */
-        [[nodiscard]] bool initializeWithStreaming( INetPeers* pHost, const MMOReplicatorConfig& settings, const SceneStreamingSubsystem& streaming, const IInterestPolicy* pPolicy = nullptr );
+        [[nodiscard]] bool initializeWithStreaming( INetPeers* pHost, const MMOReplicatorDesc& settings, const SceneStreamingSubsystem& streaming, const IInterestPolicy* pPolicy = nullptr );
         /**
          * @brief 복제 객체를 추가하거나 갱신합니다. 상태가 `NetMMOMessage::kMaxStateBytes` 를 넘거나 머리(`MMONetObjectEnterHeader`)가 선언 범위 밖이면 받지 않고 그 복제 객체는 지난 값을 유지합니다.
          *        갈래마다 처음 한 번만 오류를 남기고 그 뒤로는 횟수만 셉니다.
@@ -245,7 +245,7 @@ namespace sw
         void setObserver( int32 connectionID, uint32 netObjectID );
         /**
          * @brief 관찰자의 스트리밍 소스 반경 · 우선순위를 정합니다(언리얼 World Partition 의 플레이어 스트리밍 소스). 서버가 올리는 셀은 관찰자 반경의 합집합입니다.
-         * @return 관찰자가 없거나, 반경이 나가는 반경보다 작거나(보이는 복제 객체가 오르지 않은 셀에 있을 수 있다) 설정의 상한(`MMOReplicatorConfig::_maxStreamingRadius`, 0 이면 주지 않은 것)보다 크거나
+         * @return 관찰자가 없거나, 반경이 나가는 반경보다 작거나(보이는 복제 객체가 오르지 않은 셀에 있을 수 있다) 설정의 상한(`MMOReplicatorDesc::_maxStreamingRadius`, 0 이면 주지 않은 것)보다 크거나
          *         유한하지 않으면 오류를 남기고 false 이며 지난 값을 둡니다.
          */
         [[nodiscard]] bool setObserverStreaming( int32 connectionID, float32 loadingRadius, Priority priority );
@@ -346,7 +346,7 @@ namespace sw
         NetConnectionTable<Observer>        _observerTable;
         NetInterestGrid                     _interest;          ///< 복제 객체 위치(XZ 평면의 점)와 두 반경. 칸은 `initialize` 가 받은 월드 격자의 셀 크기, 키는 `NetInterestGrid::makeKey`
         vector<StreamingSource>             _listScratchSource; ///< `feedStreamingSources` 가 틱마다 다시 쓴다
-        MMOReplicatorConfig                 _settings;
+        MMOReplicatorDesc                   _settings;
         IInterestPolicy                     _defaultPolicy;
         INetPeers*                          _pHost;
         const IInterestPolicy*              _pPolicy;
@@ -436,7 +436,7 @@ namespace sw
      * @details 기본값이 없다(0 은 범위 밖) — 스트리밍하는 게임이 자기 Config 데이터에서 반드시 준다.
      */
     REFLECT()
-    struct SW_KIT_API MMOClientViewConfig
+    struct SW_KIT_API MMOClientViewDesc
     {
         REFLECT_BODY();
         PROPERTY( Min = 0.001 )
@@ -472,12 +472,12 @@ namespace sw
          *          씬을 바꾸면 새 월드를 다시 건다 — @p world 는 다시 걸거나 `detachWorld` 할 때까지 살아 있어야 한다.
          * @return 설정이 범위 밖이면 오류를 남기고 false 이며 지난 월드를 둔다.
          */
-        [[nodiscard]] bool setWorld( const INetClientWorld& world, const MMOClientViewConfig& settings );
+        [[nodiscard]] bool setWorld( const INetClientWorld& world, const MMOClientViewDesc& settings );
         /** @brief 월드를 뗍니다. 보류한 동적 복제 객체는 기다릴 셀이 없어 곧바로 보이고, 정적 복제 객체는 계속 보류합니다. */
         void detachWorld();
         /**
          * @brief 보류한 복제 객체 가운데 셀이 오른 것을 놓습니다(복제 객체 id 순). 월드를 건 게임이 프레임마다 부릅니다.
-         * @details 보류 시간(`MMOClientViewConfig::_cellHoldTimeoutSeconds`)을 넘긴 동적 복제 객체는 경고한 뒤 보이고, 정적 복제 객체는 경고만 하고 사라짐이 올 때까지 보류한다(중복 스폰보다 안 보임).
+         * @details 보류 시간(`MMOClientViewDesc::_cellHoldTimeoutSeconds`)을 넘긴 동적 복제 객체는 경고한 뒤 보이고, 정적 복제 객체는 경고만 하고 사라짐이 올 때까지 보류한다(중복 스폰보다 안 보임).
          */
         void update( float32 deltaSeconds );
         /** @brief 셀을 기다리며 보류 중인 복제 객체 수입니다. */
@@ -518,7 +518,7 @@ namespace sw
         unordered_map<uint32, ClientNetObject> _mapNetObject{};    ///< 보류 · 보이는 복제 객체를 함께 든다(단계는 `ClientNetObject::_state`)
         unordered_map<uint64, uint32>          _mapBoundObject{};  ///< 묶인 셀 오브젝트 → 복제 객체 id. 한 오브젝트에 두 번째 묶기를 막는다
         vector<uint32>                         _listScratchHeld{}; ///< `update` 가 보류 id 를 순서대로 훑을 때 쓴다
-        MMOClientViewConfig                    _settings{};
+        MMOClientViewDesc                      _settings{};
         const INetClientWorld*                 _pWorld{ nullptr };
         int32                                  _heldCount{ 0 }; ///< `_mapNetObject` 가운데 `Held` 수
         EventBuffer<MMOClientEvent>            _eventBuffer{};

@@ -121,7 +121,7 @@ namespace sw
      *          예산의 `Max` 는 `NetConnection::kMaxSingleMessageSize` 상수 이름이라 연결의 한 메시지 상한과 어긋나지 않는다.
      */
     REFLECT()
-    struct SW_KIT_API ReplicationServerConfig
+    struct SW_KIT_API ReplicationServerDesc
     {
         REFLECT_BODY();
         PROPERTY( Min = 1, Max = NetConnection::kMaxSingleMessageSize )
@@ -167,7 +167,7 @@ namespace sw
          * @brief 복제를 시작합니다. 설정이 범위 밖이면 오류를 남기고 false 를 반환합니다.
          * @details 거절된 서버는 호스트가 없는 서버와 같다. `sendSnapshots` 가 아무것도 보내지 않는다.
          */
-        [[nodiscard]] bool initialize( INetPeers* pHost, const ReplicationServerConfig& settings, IReplicationPolicy* pPolicy = nullptr );
+        [[nodiscard]] bool initialize( INetPeers* pHost, const ReplicationServerDesc& settings, IReplicationPolicy* pPolicy = nullptr );
         void               beginTick( uint32 tick );
         /** @brief 이 틱의 복제 객체를 등록합니다. 상태가 `NetSnapshot::kMaxNetObjectBytes` 를 넘으면 복제하지 않으며, 처음 한 번 오류를 남기고(상태 스키마의 결함이다 — 테스트 · 시나리오가 멈춘다) 그 뒤로는 횟수만 셉니다. */
         void setNetObject( uint32 netObjectID, NetObjectTypeID typeID, const vector<uint8>& buffer );
@@ -281,7 +281,7 @@ namespace sw
         NetConnectionTable<ClientState>     _clientTable;
         NetSnapshot                         _world;                ///< 확정한 월드(id 순, 판 번호 포함)
         vector<NetObjectState>              _listPendingNetObject; ///< 이번 틱에 `setNetObject` 로 받는 복제 객체. `endTick` 이 지난 월드와 비교해 판을 정한 뒤 `_world` 와 맞바꾼다(버퍼 용량은 두 목록이 돌려 쓴다)
-        ReplicationServerConfig             _settings;
+        ReplicationServerDesc               _settings;
         INetPeers*                          _pHost;
         IReplicationPolicy*                 _pPolicy; ///< 틱마다 `prepareSnapshots` 를 부르므로 const 가 아니다
         IReplicationPolicy                  _defaultPolicy;

@@ -73,7 +73,7 @@ namespace sw
     class SW_API RigidBodyReactionResolver
     {
     public:
-        explicit RigidBodyReactionResolver( const RigidBodyReactionConfig& config );
+        explicit RigidBodyReactionResolver( const RigidBodyReactionSettings& config );
 
         /**
          * @brief 시각 @p now(초) 의 사건 @p listEvent 를 표 @p table 로 판정해 일을 @p outListRequest 끝에 붙입니다.
@@ -89,7 +89,7 @@ namespace sw
         /** @brief 지금 잡은 반복 소리 수입니다. */
         uint32 getLoopCount() const { return static_cast<uint32>( _mapLoop.size() ); }
         /** @brief 정책 값입니다. */
-        const RigidBodyReactionConfig& getConfig() const { return _config; }
+        const RigidBodyReactionSettings& getConfig() const { return _config; }
 
     private:
         /** @brief 사건 하나를 판정합니다(차원을 지운 값 — `resolve` 가 부른다). */
@@ -100,7 +100,7 @@ namespace sw
         static const SurfaceReactionDef* findReaction( const SurfaceKindTable& table, const hashed_string& surfaceA, const hashed_string& surfaceB, SurfaceEvent event, bool& outbSideB );
 
     private:
-        RigidBodyReactionConfig                                          _config;
+        RigidBodyReactionSettings                                        _config;
         unordered_map<SurfaceReactionPairKey, float64>                   _mapLastImpact; ///< 짝 → 지난 충돌 시각(반복 억제가 지나면 지운다)
         unordered_map<SurfaceReactionPairKey, const SurfaceReactionDef*> _mapLoop;       ///< 짝 → 잡은 반복 소리의 줄
     };

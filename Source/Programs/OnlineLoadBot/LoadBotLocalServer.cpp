@@ -127,7 +127,7 @@ namespace sw
     expected<void> LoadBotLocalServer::initialize( IStreamTransport* pTransport, const LoadBotLocalServerSettings& settings )
     {
         using Internal = LoadBotLocalServerInternal;
-        OnlineServerRuntimeConfig runtimeSettings;
+        OnlineServerRuntimeDesc runtimeSettings;
         runtimeSettings._config     = settings._config;
         const expected<void> loaded = Internal::applyLoad( settings, runtimeSettings._config );
         if ( loaded.has_value() == false )
@@ -146,8 +146,8 @@ namespace sw
         }
         else
         {
-            runtimeSettings._store._driver = OnlineServerStoreConfig::kMemoryDriverName; // 봇 서버는 부하를 재고 사라진다 - 저장을 남기지 않는다
-            runtimeSettings._cache._driver = OnlineServerStoreConfig::kMemoryDriverName;
+            runtimeSettings._store._driver = OnlineServerStoreDesc::kMemoryDriverName; // 봇 서버는 부하를 재고 사라진다 - 저장을 남기지 않는다
+            runtimeSettings._cache._driver = OnlineServerStoreDesc::kMemoryDriverName;
         }
         const UnixMilliseconds startMs = settings._startMs != UnixMilliseconds{ 0 } ? settings._startMs : WallClock::nowUnixMilliseconds();
         const expected<void>   started = _runtime->initialize( std::move( runtimeSettings ), startMs );

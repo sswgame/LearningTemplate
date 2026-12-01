@@ -837,7 +837,7 @@ namespace sw
         ++_fileIndex;
     }
 
-    void TelemetrySubsystem::enforceLimitsSpoolLocked( const TelemetryPipelineConfig& settings )
+    void TelemetrySubsystem::enforceLimitsSpoolLocked( const TelemetryPipelineSettings& settings )
     {
         uint64 totalBytes = _currentFileBytes;
         for ( const AbsolutePath& path : _listClosedFile )

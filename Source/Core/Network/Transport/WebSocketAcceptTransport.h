@@ -29,7 +29,7 @@ namespace sw
         ~WebSocketAcceptTransport() override;
 
         // 덮어쓰지 않은 함수(shutdown · listen · connect · pollIO · getRemoteAddress · getStats …)는 기반이 안쪽 전송에 그대로 넘긴다.
-        [[nodiscard]] bool initialize( IStreamHandler* pHandler, const StreamTransportConfig& settings ) override;
+        [[nodiscard]] bool initialize( IStreamHandler* pHandler, const StreamTransportDesc& settings ) override;
         StreamSendResult   send( StreamConnectionHandle handle, const uint8* pData, int32 size ) override;
         void               close( StreamConnectionHandle handle, StreamCloseMode mode ) override;
 

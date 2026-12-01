@@ -234,7 +234,7 @@ SW_TEST_CASE( OnlineServerConfigTest, RepositoryOnlineConfigsResolve )
         {
             addSecret( cache.second._secretEnvironment );
         }
-        sw::OnlineServerRuntimeConfig settings;
+        sw::OnlineServerRuntimeDesc settings;
         {
             const auto result = sw::OnlineServerRuntime::resolveStores( *manager.getConfig<sw::ServerConfig>(), onlineConfig, settings );
             SW_EXPECT_TRUE_MSG( result.has_value(), result.has_value() ? std::string_view{} : result.error().message() );

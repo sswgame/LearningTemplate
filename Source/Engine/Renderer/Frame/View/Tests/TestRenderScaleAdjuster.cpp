@@ -14,9 +14,9 @@ using namespace sw;
 namespace
 {
     /** @brief 엔진 설정 `_render._autoRenderScale` 과 같은 모양의 설정입니다(연속 수만 짧게). 버리는 표본은 0 — 따로 보는 테스트가 켠다. */
-    RenderScaleAdjusterConfig makeConfig()
+    RenderScaleAdjusterSettings makeConfig()
     {
-        RenderScaleAdjusterConfig config;
+        RenderScaleAdjusterSettings config;
         config._budgetMs       = Duration::fromMilliseconds( 16.7 );
         config._minScale       = 0.5f;
         config._stepDown       = 0.1f;
@@ -114,9 +114,9 @@ SW_TEST_CASE( RenderScaleAdjusterTest, MiddleBandHoldsScale )
  */
 SW_TEST_CASE( RenderScaleAdjusterTest, ScaleReturnsWhenGPUHasHeadroomAtFixedVsyncInterval )
 {
-    RenderScaleAdjuster       adjuster;
-    SampleSequence            samples;
-    RenderScaleAdjusterConfig config = makeConfig();
+    RenderScaleAdjuster         adjuster;
+    SampleSequence              samples;
+    RenderScaleAdjusterSettings config = makeConfig();
     SW_EXPECT_TRUE( adjuster.configure( config ) );
     samples.feed( adjuster, 30.0f, config._downFrames * 5u ); // 무거운 장면 — 0.5 까지
     SW_EXPECT_TRUE( isNear( 0.5f, adjuster.getScale() ) );
@@ -145,10 +145,10 @@ SW_TEST_CASE( RenderScaleAdjusterTest, SameSerialCountsOnce )
 /** @brief [RenderScaleAdjusterTest] 단계를 바꾼 뒤 `_discardSamples` 개의 표본은 옛 배율로 그린 프레임이라 버린다 — 연속으로 두 단계 내려가지 않는다. */
 SW_TEST_CASE( RenderScaleAdjusterTest, SamplesAfterAStepAreDiscarded )
 {
-    RenderScaleAdjuster       adjuster;
-    SampleSequence            samples;
-    RenderScaleAdjusterConfig config = makeConfig();
-    config._discardSamples           = 4;
+    RenderScaleAdjuster         adjuster;
+    SampleSequence              samples;
+    RenderScaleAdjusterSettings config = makeConfig();
+    config._discardSamples             = 4;
     SW_EXPECT_TRUE( adjuster.configure( config ) );
     samples.feed( adjuster, 40.0f, 3 );
     SW_EXPECT_TRUE( isNear( 0.9f, adjuster.getScale() ) );
@@ -179,9 +179,9 @@ SW_TEST_CASE( RenderScaleAdjusterTest, UnsupportedClockTurnsAutoScaleOff )
 
 SW_TEST_CASE( RenderScaleAdjusterTest, RejectsInvalidConfig )
 {
-    RenderScaleAdjuster       adjuster;
-    RenderScaleAdjusterConfig config = makeConfig();
-    config._stepUp                   = config._stepDown; // 진동한다
+    RenderScaleAdjuster         adjuster;
+    RenderScaleAdjusterSettings config = makeConfig();
+    config._stepUp                     = config._stepDown; // 진동한다
     SW_EXPECT_TRUE( ValidationContext::validateToExpected( config, {} ).has_value() == false );
     SW_EXPECT_TRUE( adjuster.configure( config ) == false );
     config           = makeConfig();
@@ -190,6 +190,6 @@ SW_TEST_CASE( RenderScaleAdjusterTest, RejectsInvalidConfig )
     config             = makeConfig();
     config._downFrames = 0;
     SW_EXPECT_TRUE( adjuster.configure( config ) == false );
-    SW_EXPECT_TRUE( ValidationContext::validateToExpected( RenderScaleAdjusterConfig{}, {} ).has_value() == false ); // 파일이 빈 칸을 남기면 거절한다(기본값이 없다)
-    SW_EXPECT_TRUE( isNear( 1.0f, adjuster.update( GPUFrameSample{ 1, 100.0f } ) ) );                                // 설정 전에는 건드리지 않는다
+    SW_EXPECT_TRUE( ValidationContext::validateToExpected( RenderScaleAdjusterSettings{}, {} ).has_value() == false ); // 파일이 빈 칸을 남기면 거절한다(기본값이 없다)
+    SW_EXPECT_TRUE( isNear( 1.0f, adjuster.update( GPUFrameSample{ 1, 100.0f } ) ) );                                  // 설정 전에는 건드리지 않는다
 }

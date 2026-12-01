@@ -103,9 +103,9 @@ namespace
 
     struct SQLConnectionPoolTestUtil
     {
-        static SQLConnectionPoolConfig makeSettings( int32 workerCount )
+        static SQLConnectionPoolDesc makeSettings( int32 workerCount )
         {
-            SQLConnectionPoolConfig settings;
+            SQLConnectionPoolDesc settings;
             settings._connection  = "fake";
             settings._workerCount = workerCount;
             return settings;

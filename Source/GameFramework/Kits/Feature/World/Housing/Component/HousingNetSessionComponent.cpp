@@ -54,7 +54,7 @@ namespace sw
         _bServer                 = link._role == NetPeerRole::Server ? SW_TRUE : SW_FALSE;
         if ( _bServer == SW_TRUE )
         {
-            HousingServerConfig config;
+            HousingServerDesc config;
             config._maxRequestsPerTick = _maxRequestsPerTick;
             config._callerLocator      = _callerLocator;
             if ( _server.initialize( link._pPeers, config ) == false )

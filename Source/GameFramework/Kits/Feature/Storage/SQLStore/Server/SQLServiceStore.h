@@ -41,7 +41,7 @@ namespace sw
          * @param migrationFolder 에셋 폴더(`common/sql/servicestore`)입니다.
          * @param now 마이그레이션 기록에 남길 벽시계 시각입니다.
          */
-        [[nodiscard]] expected<void> initialize( string_view driverName, const SQLConnectionPoolConfig& settings, string_view migrationFolder, UnixMilliseconds now );
+        [[nodiscard]] expected<void> initialize( string_view driverName, const SQLConnectionPoolDesc& settings, string_view migrationFolder, UnixMilliseconds now );
 
         void  submit( unique_ptr<ServiceStoreJob> job ) override;
         int32 pollCompletions() override { return _pool.pollCompletions(); }

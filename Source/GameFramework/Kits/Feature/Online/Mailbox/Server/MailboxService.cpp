@@ -101,7 +101,7 @@ namespace sw
         SW_ASSERT( _calls.isEmpty() );
     }
 
-    bool MailboxService::initialize( ServiceStore& store, const MailboxServiceConfig& settings )
+    bool MailboxService::initialize( ServiceStore& store, const MailboxServiceDesc& settings )
     {
         const string rangeError = ConfigRangeUtil::describeRangeErrors( static_cast<const MailboxDeliveryPolicy&>( settings ) );
         if ( rangeError.empty() == false )

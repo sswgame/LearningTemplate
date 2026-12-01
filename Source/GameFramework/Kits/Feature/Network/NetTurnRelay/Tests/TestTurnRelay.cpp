@@ -34,7 +34,7 @@ namespace
             , _server{}
             , _listClient{}
         {
-            TurnRelayConfig config;
+            TurnRelayDesc config;
             config._seatCount = 2;
             SW_REQUIRE_TRUE( _server.initialize( &_serverPeers, config, nullptr, kTokenSeed ) );
         }
@@ -255,9 +255,9 @@ SW_TEST_CASE_F( TurnRelayTest, ActionsBeforeStartOrOutsideAreRejected )
 // 정책이 허용과 차례를 정한다. 자기 차례인데 거절되면 규칙 위반이다.
 SW_TEST_CASE( TurnRelayPolicyTest, PolicyDecidesAndCanChangeDirection )
 {
-    TurnRelayTest   rig;
-    EvenOnlyPolicy  policy;
-    TurnRelayConfig config;
+    TurnRelayTest  rig;
+    EvenOnlyPolicy policy;
+    TurnRelayDesc  config;
     config._seatCount = 2;
     SW_REQUIRE_TRUE( rig._server.initialize( &rig._serverPeers, config, &policy, TurnRelayTest::kTokenSeed ) );
     rig.startRoom();
@@ -483,8 +483,8 @@ SW_TEST_CASE_F( TurnRelayTest, OversizedActionsAreRefused )
 // 결함: 받은 메시지마다 방 · 기록을 끝없이 늘릴 수 있었다 - 방 수와 방의 행동 수에 상한을 둔다(설정).
 SW_TEST_CASE( TurnRelayPolicyTest, RoomAndHistoryLimitsRefuseMore )
 {
-    TurnRelayTest   rig;
-    TurnRelayConfig config;
+    TurnRelayTest rig;
+    TurnRelayDesc config;
     config._seatCount         = 1;
     config._maxRoomCount      = 2;
     config._maxActionsPerRoom = 2;
@@ -521,7 +521,7 @@ SW_TEST_CASE( TurnRelayPolicyTest, BadConfigRefusesToStart )
     SW_EXPECT_LOG( "TurnRelay.TurnRelayServerRefusedStartSettings" );
     FakeNetPeers    peers{ NetPeerRole::Server };
     TurnRelayServer server;
-    TurnRelayConfig config;
+    TurnRelayDesc   config;
     config._seatCount = 0;
     SW_EXPECT_FALSE( server.initialize( &peers, config ) );
     server.update( MonotonicNanoseconds{} );
@@ -614,7 +614,7 @@ SW_TEST_CASE( TurnRelayViewTest, EachSeatReceivesOnlyItsOwnView )
 {
     SeatViewTestPolicy policy;
     TurnRelayTest      rig;
-    TurnRelayConfig    config;
+    TurnRelayDesc      config;
     config._seatCount = 2;
     SW_REQUIRE_TRUE( rig._server.initialize( &rig._serverPeers, config, &policy, TurnRelayTest::kTokenSeed ) );
     rig.startRoom();
@@ -663,7 +663,7 @@ namespace
             : TurnRelayTest{}
             , _policy{}
         {
-            TurnRelayConfig config;
+            TurnRelayDesc config;
             config._seatCount            = 2;
             config._maxRoomCount         = 1;
             config._finishedRoomSeconds  = Duration::fromSeconds( 10 );

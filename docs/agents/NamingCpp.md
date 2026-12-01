@@ -129,11 +129,11 @@ Use a banned verb only when it is the domain's own term (`SurfaceBVH::build`).
 | Suffix | What the data is for |
 | --- | --- |
 | `Def` | Authored data definition (from a file, shared, immutable); a catalog sub-struct is a `Def`. 코드 상수 표에는 쓰지 않는다(언리얼 DataAsset 행) |
-| `Desc` | Creation description handed to `create*` · 등록, 그리고 코드 상수로 적는 서술자 표 · 템플릿(`NetMessageDesc`, `GBufferAttachmentDesc` — D3D12 `_DESC`, protobuf Descriptor) |
+| `Desc` | Creation description handed to `create*` · `initialize` · 등록(`NetEndpointDesc` · `LoginLogicDesc`), 그리고 코드 상수로 적는 서술자 표 · 템플릿(`NetMessageDesc`, `GBufferAttachmentDesc` — D3D12 `_DESC`, protobuf Descriptor) |
 | `Info` | 실행 중 읽는 정적 사실 표(`TypeInfo` · `EnumInfo`, 처리기가 선언하는 매개변수 목록 `ZoneParamInfo` — Godot `PropertyInfo`) |
 | `Spec` | GAS 뜻만: `Def` 에서 펼친 실행 값(`AbilitySpec` · `AbilityEffectSpec`). 고르는 값(`FontDesc`) · 굽기 입력(`OutfitAtlasDef`) · 캐시 키(`VulkanRenderPassKey`)에는 쓰지 않는다 |
-| `Config` | Preset or deployment configuration; a service's `initialize` configuration |
-| `Settings` | User or game settings changed at run time; project-wide engine tables (`PhysicsSettings`) |
+| `Config` | 설정 파일 하나의 뿌리 형식(`IConfig` 파생 · `EngineConfig` · `ParserConfig`), 배포마다 바뀌는 서버 · 키트 구성(`ChatKitConfig` · `ServiceTTLConfig` · 제공자 항목), 임포트 프리셋 파일(`TextureImportConfig`). 코드가 지어 `initialize` · `create` 에 넘기는 값은 `Desc` |
+| `Settings` | User or game settings changed at run time; project-wide engine tables (`PhysicsSettings`), 그리고 프로젝트 설정 파일 안의 섹션(`RenderSettings` · `DerivedDataSettings` — 언리얼 `URendererSettings`) |
 | `Preferences` | 에디터 사용자 환경(`EditorPreferences.json` 섹션, `SW_EDITOR_PREFERENCES`). 게임 · 프로젝트 설정은 `Settings`(언리얼 Editor Preferences ↔ Project Settings) |
 | `Params` | Call arguments bundled into one value. `Options` 접미는 쓰지 않는다(호출 선택 · 명령줄 인자도 `Params`, 만들기 · 등록 서술은 `Desc`) |
 | `Context` | The environment handed to a callee for one call, pass or frame. A per-thing record the owner keeps is a `Record` |

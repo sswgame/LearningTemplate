@@ -93,9 +93,9 @@ namespace
         uint32 _restoreCount{ 0 };
     };
 
-    sw::IntentRewindConfig makeConfig( int32 intervalTicks, int32 maxMegabytes )
+    sw::IntentRewindDesc makeConfig( int32 intervalTicks, int32 maxMegabytes )
     {
-        sw::IntentRewindConfig config;
+        sw::IntentRewindDesc config;
         config._intervalTicks = intervalTicks;
         config._maxMegabytes  = maxMegabytes;
         return config;

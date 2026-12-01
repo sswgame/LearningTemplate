@@ -105,7 +105,7 @@ SW_TEST_CASE( RHIDiagnosticSwitchTest, SwitchSetDropsValidationLayerInShipping )
 {
     CommandLine commandLine;
     parseDiagnosticCommandLine( commandLine, nullptr );
-    RHIConfig config{};
+    RHISettings config{};
     config._validationLayer = RHIDiagnosticSwitch::On;
     config._dred            = RHIDiagnosticSwitch::On;
     config._gpuBreadcrumbs  = RHIDiagnosticSwitch::Off;

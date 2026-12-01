@@ -75,7 +75,7 @@ namespace sw
                     shutdown();
                     return providers;
                 }
-                EconomyServiceConfig settings;
+                EconomyServiceDesc settings;
                 settings._pCurrencyCatalog              = _pCurrencyCatalog.get();
                 settings._pOfferCatalog                 = _pOfferCatalog;
                 settings._pReceiptRegistry              = &_receiptRegistry;

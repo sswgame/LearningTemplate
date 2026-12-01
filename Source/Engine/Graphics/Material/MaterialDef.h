@@ -152,7 +152,7 @@ namespace sw
     struct MaterialPermutationDef
     {
         MaterialQualityLevel         _quality   = MaterialQualityLevel::High;
-        uint32                       _shaderLOD = 300; ///< 에셋의 셰이더 LOD. define 은 이 값과 `RenderConfig::_maxShaderLOD` 중 낮은 쪽이다
+        uint32                       _shaderLOD = 300; ///< 에셋의 셰이더 LOD. define 은 이 값과 `RenderSettings::_maxShaderLOD` 중 낮은 쪽이다
         MaterialUsageFlags           _usage     = MaterialUsageFlags::StaticMesh;
         vector<string>               _listAlwaysDefine;
         vector<MaterialStaticSwitch> _listStaticSwitch;

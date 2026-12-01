@@ -107,7 +107,7 @@ namespace
         static void connectWithTableVersions( uint32 serverVersion, uint32 clientVersion, RouterVersionRunResult& outResult )
         {
             test::LoopbackCluster pair( 78u );
-            NetTestUtil::addServerAndClient( pair, NetEndpointConfig{} );
+            NetTestUtil::addServerAndClient( pair, NetEndpointDesc{} );
             SW_REQUIRE_TRUE( pair.getServer().listen() );
             SW_REQUIRE_TRUE( pair.getClient( 0 ).connect( NetConnectDesc{ NetAddress::makeLoopback( 4000 ) } ) );
             pair.run( 0.3 );
@@ -145,7 +145,7 @@ namespace
 SW_TEST_CASE( NetMessageRouterTest, MessageRouterDispatchesByRangeAndKeepsUnhandled )
 {
     test::LoopbackCluster pair( 77u );
-    NetTestUtil::addServerAndClient( pair, NetEndpointConfig{} );
+    NetTestUtil::addServerAndClient( pair, NetEndpointDesc{} );
     SW_REQUIRE_TRUE( pair.getServer().listen() );
     SW_REQUIRE_TRUE( pair.getClient( 0 ).connect( NetConnectDesc{ NetAddress::makeLoopback( 4000 ) } ) );
     pair.run( 0.3 );
@@ -293,7 +293,7 @@ SW_TEST_CASE( NetMessageRouterTest, ClosingTheSessionInvalidatesSubscriptions )
 SW_TEST_CASE( NetMessageRouterTest, MalformedMessageIsCountedNotForwarded )
 {
     test::LoopbackCluster pair( 77u );
-    NetTestUtil::addServerAndClient( pair, NetEndpointConfig{} );
+    NetTestUtil::addServerAndClient( pair, NetEndpointDesc{} );
     SW_REQUIRE_TRUE( pair.getServer().listen() );
     SW_REQUIRE_TRUE( pair.getClient( 0 ).connect( NetConnectDesc{ NetAddress::makeLoopback( 4000 ) } ) );
     pair.run( 0.3 );
@@ -351,7 +351,7 @@ SW_TEST_CASE( NetMessageRouterTest, RouterTellsHandlersAboutConnectionsBeforeThe
     };
 
     test::LoopbackCluster pair( 77u );
-    NetTestUtil::addServerAndClient( pair, NetEndpointConfig{} );
+    NetTestUtil::addServerAndClient( pair, NetEndpointDesc{} );
     SW_REQUIRE_TRUE( pair.getServer().listen() );
     SW_REQUIRE_TRUE( pair.getClient( 0 ).connect( NetConnectDesc{ NetAddress::makeLoopback( 4000 ) } ) );
     ConnectionTracker      tracker;
@@ -377,11 +377,11 @@ SW_TEST_CASE( NetMessageRouterTest, SendToPeersAndRelayReachEveryOtherPeer )
     LoopbackNetwork network;
     NetEndpoint     server;
     NetEndpoint     arrClient[2];
-    SW_REQUIRE_TRUE( server.initialize( network.createEndpoint( 4000 ), NetEndpointConfig{} ) );
+    SW_REQUIRE_TRUE( server.initialize( network.createEndpoint( 4000 ), NetEndpointDesc{} ) );
     SW_REQUIRE_TRUE( server.listen() );
     for ( int32 index = 0; index < 2; ++index )
     {
-        SW_REQUIRE_TRUE( arrClient[index].initialize( network.createEndpoint( static_cast<uint16>( 6000 + index ) ), NetEndpointConfig{} ) );
+        SW_REQUIRE_TRUE( arrClient[index].initialize( network.createEndpoint( static_cast<uint16>( 6000 + index ) ), NetEndpointDesc{} ) );
         SW_REQUIRE_TRUE( arrClient[index].connect( NetConnectDesc{ NetAddress::makeLoopback( 4000 ) } ) );
     }
     MonotonicNanoseconds time   = MonotonicNanoseconds{};
@@ -480,7 +480,7 @@ SW_TEST_CASE( NetMessageRouterTest, OneRangeHasOneTableVersionAndTheRouterKindIs
 SW_TEST_CASE( NetMessageRouterTest, WorldGenerationReachesEveryClient )
 {
     test::LoopbackCluster pair( 81u );
-    NetTestUtil::addServerAndClient( pair, NetEndpointConfig{} );
+    NetTestUtil::addServerAndClient( pair, NetEndpointDesc{} );
     NetMessageRouter serverRouter;
     NetMessageRouter clientRouter;
     SW_REQUIRE_TRUE( pair.getServer().listen() );
@@ -586,7 +586,7 @@ SW_TEST_CASE( NetMessageRouterTest, RequestsOverTheLimitAreDroppedOrDisconnect )
 {
     constexpr uint32      kLimit = 3;
     test::LoopbackCluster pair( 83u );
-    NetTestUtil::addServerAndClient( pair, NetEndpointConfig{} );
+    NetTestUtil::addServerAndClient( pair, NetEndpointDesc{} );
     SW_REQUIRE_TRUE( pair.getServer().listen() );
     SW_REQUIRE_TRUE( pair.getClient( 0 ).connect( NetConnectDesc{ NetAddress::makeLoopback( 4000 ) } ) );
     pair.run( 0.3 );
@@ -648,7 +648,7 @@ SW_TEST_CASE( NetMessageRouterTest, WrongDirectionMessageIsMalformedAndDisconnec
 
     // 실제 연결 — 클라이언트가 ToClient 종류를 보내면 서버 라우터가 끊고, 같은 꺼내기의 뒤 메시지도 넘기지 않는다.
     test::LoopbackCluster pair( 79u );
-    NetTestUtil::addServerAndClient( pair, NetEndpointConfig{} );
+    NetTestUtil::addServerAndClient( pair, NetEndpointDesc{} );
     SW_REQUIRE_TRUE( pair.getServer().listen() );
     SW_REQUIRE_TRUE( pair.getClient( 0 ).connect( NetConnectDesc{ NetAddress::makeLoopback( 4000 ) } ) );
     pair.run( 0.3 );
@@ -710,7 +710,7 @@ SW_TEST_CASE( NetMessageRouterTest, DeliveryTurnsAnOverflowedHandBodyIntoMalform
 SW_TEST_CASE( NetMessageRouterTest, WriterSendsTypedMessagesOnlyOnTheirDescriptorChannel )
 {
     test::LoopbackCluster pair( 80u );
-    NetTestUtil::addServerAndClient( pair, NetEndpointConfig{} );
+    NetTestUtil::addServerAndClient( pair, NetEndpointDesc{} );
     SW_REQUIRE_TRUE( pair.getServer().listen() );
     SW_REQUIRE_TRUE( pair.getClient( 0 ).connect( NetConnectDesc{ NetAddress::makeLoopback( 4000 ) } ) );
     pair.run( 0.3 );
@@ -740,7 +740,7 @@ SW_TEST_CASE( NetMessageRouterTest, HandWrittenTableMessagesTakeTheirChannelFrom
     using Table         = NetMessageTable<NetMessageRange::kGame, Fixed, SenderChannel>;
 
     test::LoopbackCluster pair( 81u );
-    NetTestUtil::addServerAndClient( pair, NetEndpointConfig{} );
+    NetTestUtil::addServerAndClient( pair, NetEndpointDesc{} );
     SW_REQUIRE_TRUE( pair.getServer().listen() );
     SW_REQUIRE_TRUE( pair.getClient( 0 ).connect( NetConnectDesc{ NetAddress::makeLoopback( 4000 ) } ) );
     pair.run( 0.3 );
@@ -836,7 +836,7 @@ namespace
         HoldTestRig()
         {
             HoldTestClock::getNow() = MonotonicNanoseconds{};
-            NetTestUtil::addServerAndClient( _pair, NetEndpointConfig{} );
+            NetTestUtil::addServerAndClient( _pair, NetEndpointDesc{} );
             SW_REQUIRE_TRUE( _pair.getServer().listen() );
             SW_REQUIRE_TRUE( _pair.getClient( 0 ).connect( NetConnectDesc{ NetAddress::makeLoopback( 4000 ) } ) );
             _serverRouter.setClock( &HoldTestClock::readNow );

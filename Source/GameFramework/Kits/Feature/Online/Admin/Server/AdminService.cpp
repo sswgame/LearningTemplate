@@ -30,7 +30,7 @@ namespace sw
         SW_ASSERT( _calls.isEmpty() && _localCalls.isEmpty() );
     }
 
-    bool AdminService::initialize( ServiceStore& store, const AdminServiceConfig& settings )
+    bool AdminService::initialize( ServiceStore& store, const AdminServiceDesc& settings )
     {
         if ( settings._sanctionLimit.isSet() == false )
         {

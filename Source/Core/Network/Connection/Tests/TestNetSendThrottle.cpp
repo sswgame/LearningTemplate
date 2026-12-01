@@ -25,9 +25,9 @@ namespace
         static constexpr int32   kMessageSize       = 1000; // 조각나지 않는 신뢰 메시지 하나 — 패킷 하나에 하나
         static constexpr float64 kStep              = 1.0 / 60.0;
 
-        static NetSendThrottleConfig makeConfig()
+        static NetSendThrottleDesc makeConfig()
         {
-            NetSendThrottleConfig config;
+            NetSendThrottleDesc config;
             config._minBytesPerSecond      = kMinBytesPerSecond;
             config._increaseBytesPerSecond = 5000;
             config._decreaseFactor         = 0.5;
@@ -102,30 +102,30 @@ namespace
 /** @brief [NetSendThrottleTest] 계수 검사 — 하한은 패킷 하나 이상 · 상한 이하, 감소 계수 · 손실 문턱은 (0, 1), 나머지는 0 보다 커야 한다. 틀린 칸 이름이 오류에 실린다 */
 SW_TEST_CASE( NetSendThrottleTest, ValidateRejectsUnusableSettings )
 {
-    using Internal                     = NetSendThrottleTestInternal;
-    const NetSendThrottleConfig config = Internal::makeConfig();
+    using Internal                   = NetSendThrottleTestInternal;
+    const NetSendThrottleDesc config = Internal::makeConfig();
     SW_EXPECT_TRUE( NetSendThrottle::validate( config, Internal::kMaxBytesPerSecond ).has_value() );
 
-    NetSendThrottleConfig belowPacket = config;
-    belowPacket._minBytesPerSecond    = kNetMaxPacketSize - 1;
-    const expected<void> belowResult  = NetSendThrottle::validate( belowPacket, Internal::kMaxBytesPerSecond );
+    NetSendThrottleDesc belowPacket  = config;
+    belowPacket._minBytesPerSecond   = kNetMaxPacketSize - 1;
+    const expected<void> belowResult = NetSendThrottle::validate( belowPacket, Internal::kMaxBytesPerSecond );
     SW_REQUIRE_FALSE( belowResult.has_value() );
     SW_EXPECT_TRUE( belowResult.error().detail() == "_minBytesPerSecond" );
     SW_EXPECT_FALSE( NetSendThrottle::validate( config, Internal::kMinBytesPerSecond - 1 ).has_value() ); // 하한이 상한보다 크다
 
-    NetSendThrottleConfig noDecrease = config;
-    noDecrease._decreaseFactor       = 1.0;
+    NetSendThrottleDesc noDecrease = config;
+    noDecrease._decreaseFactor     = 1.0;
     SW_EXPECT_FALSE( NetSendThrottle::validate( noDecrease, Internal::kMaxBytesPerSecond ).has_value() );
-    NetSendThrottleConfig noIncrease   = config;
+    NetSendThrottleDesc noIncrease     = config;
     noIncrease._increaseBytesPerSecond = 0;
     SW_EXPECT_FALSE( NetSendThrottle::validate( noIncrease, Internal::kMaxBytesPerSecond ).has_value() );
-    NetSendThrottleConfig noThreshold = config;
-    noThreshold._lossThreshold        = 0.0;
+    NetSendThrottleDesc noThreshold = config;
+    noThreshold._lossThreshold      = 0.0;
     SW_EXPECT_FALSE( NetSendThrottle::validate( noThreshold, Internal::kMaxBytesPerSecond ).has_value() );
-    NetSendThrottleConfig noQueueDelay = config;
+    NetSendThrottleDesc noQueueDelay   = config;
     noQueueDelay._maxQueueDelaySeconds = Duration::zero();
     SW_EXPECT_FALSE( NetSendThrottle::validate( noQueueDelay, Internal::kMaxBytesPerSecond ).has_value() );
-    NetSendThrottleConfig noInterval  = config;
+    NetSendThrottleDesc noInterval    = config;
     noInterval._adjustIntervalSeconds = Duration::zero();
     SW_EXPECT_FALSE( NetSendThrottle::validate( noInterval, Internal::kMaxBytesPerSecond ).has_value() );
 }
@@ -133,9 +133,9 @@ SW_TEST_CASE( NetSendThrottleTest, ValidateRejectsUnusableSettings )
 /** @brief [NetSendThrottleTest] 상한에서 시작해 손실마다 곱셈 감소로 하한까지 내려가고, 맑으면 조절마다 덧셈 증가로 상한까지 오른다. 조절 간격 안에서는 바꾸지 않는다 */
 SW_TEST_CASE( NetSendThrottleTest, LossHalvesToTheFloorAndClearLineAddsBackToTheCeiling )
 {
-    using Internal                     = NetSendThrottleTestInternal;
-    const NetSendThrottleConfig config = Internal::makeConfig();
-    NetSendThrottle             throttle;
+    using Internal                   = NetSendThrottleTestInternal;
+    const NetSendThrottleDesc config = Internal::makeConfig();
+    NetSendThrottle           throttle;
     SW_EXPECT_NEAR( 100000.0, throttle.getBytesPerSecond( Internal::kMaxBytesPerSecond ), 1.0e-6 );
 
     throttle.update( kStart, config, Internal::kMaxBytesPerSecond, Internal::makeStats( 0.06f, 0.2f ) ); // 첫 조절은 상한에서 시작만 한다
@@ -169,9 +169,9 @@ SW_TEST_CASE( NetSendThrottleTest, LossHalvesToTheFloorAndClearLineAddsBackToThe
 /** @brief [NetSendThrottleTest] 손실이 없어도 RTT 가 가장 작은 RTT 보다 줄 지연 문턱(0.1 초) 넘게 길어지면 막힘으로 보고 줄인다 — 회선 줄이 차는 것을 손실 전에 본다 */
 SW_TEST_CASE( NetSendThrottleTest, QueueingDelayCountsAsCongestion )
 {
-    using Internal                     = NetSendThrottleTestInternal;
-    const NetSendThrottleConfig config = Internal::makeConfig();
-    NetSendThrottle             throttle;
+    using Internal                   = NetSendThrottleTestInternal;
+    const NetSendThrottleDesc config = Internal::makeConfig();
+    NetSendThrottle           throttle;
     throttle.update( kStart, config, Internal::kMaxBytesPerSecond, Internal::makeStats( 0.05f, 0.0f ) );
     throttle.update( kStart + Duration::fromMilliseconds( 250 ), config, Internal::kMaxBytesPerSecond, Internal::makeStats( 0.12f, 0.0f ) ); // 0.07 초 늦음 — 문턱 안
     SW_EXPECT_NEAR( 100000.0, throttle.getBytesPerSecond( Internal::kMaxBytesPerSecond ), 1.0e-6 );
@@ -182,10 +182,10 @@ SW_TEST_CASE( NetSendThrottleTest, QueueingDelayCountsAsCongestion )
 /** @brief [NetSendThrottleTest] 경로가 길어진 연결(50 → 250 ms)은 최솟값 창이 지나면 다시 상한까지 오른다 — 연결 처음의 최솟값을 끝까지 들면 하한에 묶인다 */
 SW_TEST_CASE( NetSendThrottleTest, LongerPathStopsCountingAsCongestionAfterTheWindow )
 {
-    using Internal                     = NetSendThrottleTestInternal;
-    const NetSendThrottleConfig config = Internal::makeConfig();
-    NetSendThrottle             throttle;
-    MonotonicNanoseconds        time = kStart;
+    using Internal                   = NetSendThrottleTestInternal;
+    const NetSendThrottleDesc config = Internal::makeConfig();
+    NetSendThrottle           throttle;
+    MonotonicNanoseconds      time = kStart;
     for ( ; time < kStart + Duration::fromSeconds( 1 ); time += Duration::fromMilliseconds( 250 ) )
     {
         throttle.update( time, config, Internal::kMaxBytesPerSecond, Internal::makeStats( 0.05f, 0.0f ) );
@@ -214,10 +214,10 @@ SW_TEST_CASE( NetSendThrottleTest, LossyLineResendsLessThanTheFixedBucketAndReco
     constexpr uint32  kSeed      = 71u;
     constexpr float64 kLossyTime = 10.0;
 
-    NetEndpointConfig fixedSettings;
-    fixedSettings._maxBytesPerSecond   = Internal::kMaxBytesPerSecond;
-    NetEndpointConfig adaptiveSettings = fixedSettings;
-    adaptiveSettings._sendThrottle     = Internal::makeConfig();
+    NetEndpointDesc fixedSettings;
+    fixedSettings._maxBytesPerSecond = Internal::kMaxBytesPerSecond;
+    NetEndpointDesc adaptiveSettings = fixedSettings;
+    adaptiveSettings._sendThrottle   = Internal::makeConfig();
 
     test::LoopbackCluster fixedCluster( kSeed );
     NetTestUtil::addServerAndClient( fixedCluster, fixedSettings );

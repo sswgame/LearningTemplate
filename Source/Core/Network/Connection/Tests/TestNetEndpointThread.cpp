@@ -47,7 +47,7 @@ namespace
         }
 
         /** @brief 서버(포트 4000, listen) + 클라이언트 @p clientCount(포트 5000 부터 — 연결은 케이스가)를 세우고 모두 자기 네트워크 스레드에서 돌립니다. */
-        static bool startThreadedCluster( test::LoopbackCluster& cluster, int32 clientCount, const NetEndpointConfig& settings )
+        static bool startThreadedCluster( test::LoopbackCluster& cluster, int32 clientCount, const NetEndpointDesc& settings )
         {
             if ( cluster.addEndpoint( 4000, settings ).has_value() == false || cluster.getServer().listen() == false )
                 return false;
@@ -64,7 +64,7 @@ namespace
 SW_TEST_CASE( NetEndpointThreadTest, ThreadedHostsConnectAsyncAndExchangeWithoutGameUpdates )
 {
     test::LoopbackCluster cluster( 3u );
-    SW_REQUIRE_TRUE( NetEndpointThreadTestInternal::startThreadedCluster( cluster, 1, NetEndpointConfig{} ) );
+    SW_REQUIRE_TRUE( NetEndpointThreadTestInternal::startThreadedCluster( cluster, 1, NetEndpointDesc{} ) );
     NetEndpoint& client = cluster.getClient( 0 );
 
     // 비동기 연결 — 게임 스레드는 update 를 부르지 않는다. 후속 작업은 네트워크 스레드에서 잠금 밖에서 불린다.
@@ -125,9 +125,9 @@ SW_TEST_CASE( NetEndpointThreadTest, ThreadedHostsConnectAsyncAndExchangeWithout
 SW_TEST_CASE( NetEndpointThreadTest, GameThreadsSendAndReceiveConcurrently )
 {
     // 클라이언트 둘(각자 스레드) — 게임 스레드 넷이 동시에 보내고(한 클라이언트에 둘씩), 서버 쪽은 두 스레드가 동시에 꺼낸다.
-    constexpr int32   kSenderCount      = 4;
-    constexpr int32   kMessagePerSender = 300;
-    NetEndpointConfig settings;
+    constexpr int32 kSenderCount      = 4;
+    constexpr int32 kMessagePerSender = 300;
+    NetEndpointDesc settings;
     settings._sendInterval = Duration::fromSeconds( 1 ) / 120;
     test::LoopbackCluster cluster( 3u );
     SW_REQUIRE_TRUE( NetEndpointThreadTestInternal::startThreadedCluster( cluster, 2, settings ) );
@@ -226,9 +226,9 @@ SW_TEST_CASE( NetEndpointThreadTest, GameThreadsSendAndReceiveConcurrently )
 // 함께 바꾼다. 연결이 끊기고 다시 붙는 동안 보내고 꺼내도 단언 없이 끝나고, 끝에는 정원만큼 다시 연결돼 번호가 겹치지 않아야 한다.
 SW_TEST_CASE( NetEndpointThreadTest, ConnectionsChurnWhileGameThreadsSendAndPoll )
 {
-    constexpr int32   kClientCount = 4;
-    constexpr int32   kChurnRound  = 6;
-    NetEndpointConfig settings;
+    constexpr int32 kClientCount = 4;
+    constexpr int32 kChurnRound  = 6;
+    NetEndpointDesc settings;
     settings._maxConnections = kClientCount; // 붙잡힌 슬롯을 놓아야 다시 붙는다 — 놓기 길도 경쟁에 든다
     settings._sendInterval   = Duration::fromSeconds( 1 ) / 120;
     settings._debugHold      = NetDebugHold::Off;
@@ -307,7 +307,7 @@ SW_TEST_CASE( NetEndpointThreadTest, ConnectionsChurnWhileGameThreadsSendAndPoll
 
 SW_TEST_CASE( NetEndpointThreadTest, ConnectAsyncReportsEveryFailure )
 {
-    NetEndpointConfig settings;
+    NetEndpointDesc settings;
     settings._maxConnections = 1;
     settings._connectTimeout = Duration::fromMilliseconds( 300 );
     test::LoopbackCluster cluster( 3u );
@@ -344,7 +344,7 @@ SW_TEST_CASE( NetEndpointThreadTest, ConnectAsyncReportsEveryFailure )
 SW_TEST_CASE( NetEndpointThreadTest, ConnectionsSurviveStalledGameThread )
 {
     // 타임아웃 0.5 초 — 게임 스레드가 1 초 멈춰도(로딩 · 긴 프레임) 네트워크 스레드가 유지 패킷을 주고받아 끊기지 않는다.
-    NetEndpointConfig settings;
+    NetEndpointDesc settings;
     settings._timeout = Duration::fromMilliseconds( 500 );
     test::LoopbackCluster cluster( 3u );
     SW_REQUIRE_TRUE( NetEndpointThreadTestInternal::startThreadedCluster( cluster, 1, settings ) );
@@ -397,8 +397,8 @@ SW_TEST_CASE( NetEndpointThreadTest, UDPHostsRunOnThreadsOverLocalhost )
     SW_REQUIRE_TRUE( clientTransport.open( 0, true ) );
     NetEndpoint server;
     NetEndpoint client;
-    SW_REQUIRE_TRUE( server.initialize( &serverTransport, NetEndpointConfig{} ) );
-    SW_REQUIRE_TRUE( client.initialize( &clientTransport, NetEndpointConfig{} ) );
+    SW_REQUIRE_TRUE( server.initialize( &serverTransport, NetEndpointDesc{} ) );
+    SW_REQUIRE_TRUE( client.initialize( &clientTransport, NetEndpointDesc{} ) );
     SW_REQUIRE_TRUE( server.listen() );
     NetEndpointThread serverThread;
     NetEndpointThread clientThread;
@@ -440,7 +440,7 @@ SW_TEST_CASE( NetEndpointThreadTest, UDPHostsRunOnThreadsOverLocalhost )
  */
 SW_TEST_CASE( NetEndpointThreadTest, LargeReliableMessagesCrossHostThreads )
 {
-    NetEndpointConfig settings;
+    NetEndpointDesc settings;
     settings._sendInterval = Duration::fromSeconds( 1 ) / 240; // 스레드가 2 ms 마다 돈다 — 조각 107 개가 0.5 초 안팎
     test::LoopbackCluster cluster( 3u );
     SW_REQUIRE_TRUE( NetEndpointThreadTestInternal::startThreadedCluster( cluster, 1, settings ) );
@@ -485,7 +485,7 @@ SW_TEST_CASE( NetEndpointThreadTest, LargeReliableMessagesCrossHostThreads )
  */
 SW_TEST_CASE( NetEndpointThreadTest, SendRateCapHoldsOnHostThreads )
 {
-    NetEndpointConfig settings;
+    NetEndpointDesc settings;
     settings._maxBytesPerSecond = 200000;
     test::LoopbackCluster cluster( 3u );
     SW_REQUIRE_TRUE( NetEndpointThreadTestInternal::startThreadedCluster( cluster, 1, settings ) );

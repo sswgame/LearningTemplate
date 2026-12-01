@@ -604,7 +604,7 @@ SW_TEST_CASE( PackReaderTest, RangeReadOnUncompressedEntryMatchesWholeRead )
     PackReader         reader;
     SW_REQUIRE_TRUE( file.open( Util::makeValidImage(), reader ) );
     AsyncFileIOSubsystem io;
-    SW_REQUIRE_TRUE( io.initialize( AsyncFileIOConfig{} ) );
+    SW_REQUIRE_TRUE( io.initialize( AsyncFileIODesc{} ) );
 
     vector<uint8>   range;
     bool            bSucceeded = false;

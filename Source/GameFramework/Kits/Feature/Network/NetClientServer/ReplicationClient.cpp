@@ -28,7 +28,7 @@ namespace sw
     {
     }
 
-    bool ReplicationClient::initialize( INetPeers* pHost, NetClock& worldClock, const ReplicationClientConfig& settings )
+    bool ReplicationClient::initialize( INetPeers* pHost, NetClock& worldClock, const ReplicationClientDesc& settings )
     {
         // 실패하면 호스트 없는 클라이언트로 남기고 지난 설정을 그대로 둔다. 값을 범위 안으로 맞춰 돌지 않는다.
         _pHost                  = nullptr;
@@ -49,7 +49,7 @@ namespace sw
         _settings    = settings;
         _pWorldClock = &worldClock;
         _stride      = *stride;
-        NetRenderClockConfig clockSettings;
+        NetRenderClockDesc clockSettings;
         clockSettings._stride                    = _stride;
         clockSettings._interpolationDelaySeconds = settings._interpolationDelaySeconds;
         clockSettings._sampleIntervalSeconds     = settings._tickIntervalSeconds; // 스냅샷은 그 틱마다 온다

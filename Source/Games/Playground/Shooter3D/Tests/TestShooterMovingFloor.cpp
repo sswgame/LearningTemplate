@@ -183,7 +183,7 @@ namespace
             _gameScope = make_unique<game::ScopedGameScope>( _scope );
             for ( int32 endpointIndex = 0; endpointIndex <= kClientCount; ++endpointIndex )
             {
-                SW_REQUIRE_TRUE( _cluster.addEndpoint( static_cast<uint16>( 4800 + endpointIndex ), NetEndpointConfig{} ).has_value() );
+                SW_REQUIRE_TRUE( _cluster.addEndpoint( static_cast<uint16>( 4800 + endpointIndex ), NetEndpointDesc{} ).has_value() );
             }
             SW_REQUIRE_TRUE( _cluster.connectClients( 60 ) );
             NetEmulationConditions conditions; // 한쪽 60 ms · 흔들림 10 ms · 손실 3 %

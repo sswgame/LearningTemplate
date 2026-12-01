@@ -78,10 +78,10 @@ namespace sw
             SW_LOG_ERROR_ID( "Hub.InterestGridInvalid", "[Hub] the interest grid (cell %# m, loading radius %# m) cannot be built", gridDef._cellSize, gridDef._loadingRadius );
             return false;
         }
-        if ( _replicator.initialize( &peers, MMOReplicatorConfig{}, _grid ) == false )
+        if ( _replicator.initialize( &peers, MMOReplicatorDesc{}, _grid ) == false )
             return false;
         _mapPublished.clear(); // 복제기를 새로 세웠다 — 모두 다시 올린다
-        if ( _remoteCalls.initialize( &peers, &router, RemoteCallServerConfig{ rules._remoteCallBurstCount, rules._remoteCallRefillMs } ) == false )
+        if ( _remoteCalls.initialize( &peers, &router, RemoteCallServerDesc{ rules._remoteCallBurstCount, rules._remoteCallRefillMs } ) == false )
             return false;
         _listSubscription.push_back( router.registerHandler( &_remoteCalls ) );
         _listSubscription.push_back( router.registerHandler( &_replicator ) );

@@ -21,7 +21,7 @@
 #include "Core/Hash/Hash.h"
 #include "Core/Log/LogContext.h"
 #include "Core/Network/Message/StreamFrameDecoder.h"
-#include "Core/Network/Transport/StreamTransportConfig.h"
+#include "Core/Network/Transport/StreamTransportDesc.h"
 #include "Core/Serialization/BitWriter.h"
 #include "Core/Time/TimePoint.h"
 
@@ -108,7 +108,7 @@ namespace sw
 
 namespace sw
 {
-    struct NetRequestServerConfig
+    struct NetRequestServerDesc
     {
         int32    _maxInFlightPerConnection{ 64 }; ///< 진행 중인 요청이 이 수를 넘으면 Overloaded 로 응답한다.
         int32    _maxIdempotencyEntries{ 100000 };
@@ -202,7 +202,7 @@ namespace sw
     public:
         NetRequestServer();
 
-        void initialize( StreamMessageEndpoint* pEndpoint, const NetRequestServerConfig& settings );
+        void initialize( StreamMessageEndpoint* pEndpoint, const NetRequestServerDesc& settings );
         void shutdown();
 
         /** @brief 메서드에 처리기를 등록합니다. 이미 등록된 메서드면 오류 로그를 남기고 false 를 반환하며 앞 처리기를 그대로 둡니다(키트 둘이 같은 번호를 쓰는 조립). */
@@ -312,7 +312,7 @@ namespace sw
         deque<pair<ScopeKey, MonotonicNanoseconds>> _listExpiry   SW_GUARDED_BY( _mutex ); ///< 끝난 기억의 만료 순서.
         mutex                                                     _writerMutex;
         BitWriter _writer                                         SW_GUARDED_BY( _writerMutex ); ///< _writerMutex 안에서만 쓴다.
-        OnceInit<NetRequestServerConfig> _settings                SW_GUARDED_BY( _mutex );       ///< initialize 가 정하고 shutdown 이 놓는다. 없으면 꺼진 서버라 요청을 받지 않는다(`RequestAdmission::Action::Closed`).
+        OnceInit<NetRequestServerDesc> _settings                  SW_GUARDED_BY( _mutex );       ///< initialize 가 정하고 shutdown 이 놓는다. 없으면 꺼진 서버라 요청을 받지 않는다(`RequestAdmission::Action::Closed`).
         OnceInit<StreamMessageEndpoint*> _pEndpoint               SW_GUARDED_BY( _writerMutex ); ///< initialize 가 정하고 shutdown 이 놓는다. 보내기가 잠금 밖의 respond 에서 오므로 보내기와 같은 잠금 아래에서만 만진다.
         IDAllocator<uint32> _serialAllocator                      SW_GUARDED_BY( _mutex );
         int64 _idempotencyBodyBytes                               SW_GUARDED_BY( _mutex ); ///< 끝난 기억의 응답 본문 바이트 합(`_maxIdempotencyBytes` 와 견준다)

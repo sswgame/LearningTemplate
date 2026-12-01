@@ -127,7 +127,7 @@ SW_TEST_CASE( PackSceneChunkPlanTest, UncoveredAssetsAreReported )
  */
 SW_TEST_CASE( PackSceneChunkPlanTest, SplitFollowsSceneChunksDeterministically )
 {
-    PackSplitConfig split;
+    PackSplitSettings split;
     split._maxPackBytes = uint64{ 1024 } * 1024;
     PackChunkRule& rule = split._listChunkRule.emplace_back();
     rule._name          = "music";

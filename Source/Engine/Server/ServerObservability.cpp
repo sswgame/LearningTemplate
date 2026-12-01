@@ -84,7 +84,7 @@ namespace sw
         _processMetrics->initialize( _metricRegistry.get(), WallClock::nowUnixMilliseconds() - ( MonotonicClock::now() - processStart ) );
         if ( config._opsPort == 0 )
             return true;
-        OpsHTTPEndpointConfig opsSettings;
+        OpsHTTPEndpointDesc opsSettings;
         if ( NetAddress::parse( config._opsListenAddress, static_cast<uint16>( config._opsPort ), opsSettings._bindAddress ) == false )
         {
             SW_LOG_ERROR_ID( "Server.ServerConfigOpsListenAddressNot", "Server config _opsListenAddress '%#' is not an IP address", config._opsListenAddress.c_str() );
@@ -99,7 +99,7 @@ namespace sw
             SW_LOG_ERROR_ID( "Server.OpsHTTPEndpointNeeds", "Ops HTTP endpoint needs a stream transport and this platform has none" );
             return false;
         }
-        StreamTransportConfig transportSettings;
+        StreamTransportDesc transportSettings;
         transportSettings._ioThreadCount      = 1;
         transportSettings._maxConnections     = config._ops._maxConnections;
         transportSettings._idleTimeoutSeconds = config._ops._idleTimeoutSeconds;

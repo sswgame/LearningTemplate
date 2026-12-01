@@ -43,11 +43,11 @@ namespace
         };
 
         /** @brief 서버(포트 4000) + 클라이언트 kClientCount(5000 부터)를 세우고 30 프레임 돌려 연결합니다. 소금을 고정해 핸드셰이크 값까지 같게 한다(한 스레드라 망은 결정적). */
-        static void connectEndpointCluster( test::LoopbackCluster& cluster, const NetEndpointConfig& settings )
+        static void connectEndpointCluster( test::LoopbackCluster& cluster, const NetEndpointDesc& settings )
         {
-            NetEndpointConfig fixed = settings;
-            fixed._saltSeed         = 99;
-            fixed._maxConnections   = kClientCount + 8;
+            NetEndpointDesc fixed = settings;
+            fixed._saltSeed       = 99;
+            fixed._maxConnections = kClientCount + 8;
             (void)cluster.addEndpoint( 4000, fixed ); // 빈 클러스터라 포트가 겹치지 않는다
             for ( int32 index = 0; index < kClientCount; ++index )
             {
@@ -61,14 +61,14 @@ namespace
         /** @brief 권위 서버 판 — 클라이언트마다 받은 메시지 바이트의 해시입니다. */
         static vector<uint64> runReplication( TaskSubsystem* pTaskManager )
         {
-            NetEndpointConfig settings;
+            NetEndpointDesc settings;
             settings._sendInterval = Duration::fromSeconds( 1 ) / 60;
             test::LoopbackCluster cluster( 21u );
             connectEndpointCluster( cluster, settings );
 
-            StripedPolicy           policy;
-            ReplicationServer       server;
-            ReplicationServerConfig serverSettings;
+            StripedPolicy         policy;
+            ReplicationServer     server;
+            ReplicationServerDesc serverSettings;
             serverSettings._snapshotBudgetBytes = 400; // 예산이 모자라 우선도 순서가 결과를 바꾼다
             SW_EXPECT_TRUE( server.initialize( &cluster.getServer(), serverSettings, &policy ) );
             server.setTaskManager( pTaskManager, 1 );
@@ -77,7 +77,7 @@ namespace
             for ( int32 index = 0; index < cluster.getClientCount(); ++index )
             {
                 listReplication.emplace_back( test::kReplicationTestTypes );
-                SW_EXPECT_TRUE( listReplication.back().initialize( &cluster.getClient( index ), worldClock, ReplicationClientConfig{} ) );
+                SW_EXPECT_TRUE( listReplication.back().initialize( &cluster.getClient( index ), worldClock, ReplicationClientDesc{} ) );
             }
 
             vector<uint64> listHash( kClientCount, Hash::kSeed64 );

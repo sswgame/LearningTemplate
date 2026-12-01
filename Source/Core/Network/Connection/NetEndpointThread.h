@@ -23,7 +23,7 @@ namespace sw
     class NetEndpoint;
 
     /** @brief 네트워크 스레드 설정입니다. */
-    struct NetEndpointThreadConfig
+    struct NetEndpointThreadDesc
     {
         /**
          * @brief 한 번에 자는 가장 긴 시간입니다 — 기한이 없을 때(연결 없는 서버)와 깨울 수단이 없는 전송(`INetTransport::wake` 가 기본)의 상한.
@@ -57,7 +57,7 @@ namespace sw
         NetEndpointThread& operator=( const NetEndpointThread& ) = delete;
 
         /** @brief 스레드를 띄웁니다. 이미 돌고 있거나 @p pHost 가 없으면 false 입니다. */
-        [[nodiscard]] bool start( NetEndpoint* pHost, const NetEndpointThreadConfig& settings = NetEndpointThreadConfig{} );
+        [[nodiscard]] bool start( NetEndpoint* pHost, const NetEndpointThreadDesc& settings = NetEndpointThreadDesc{} );
         /** @brief 멈추고 합류합니다 — 자는 스레드를 깨운다(깨울 수단이 없는 전송이면 최대 `_maxWait` 남짓). 돌고 있지 않으면 아무것도 하지 않는다. */
         void stop();
 
@@ -70,10 +70,10 @@ namespace sw
         void run( const StopToken& stopToken );
 
     private:
-        sw::thread              _thread;
-        NetEndpoint*            _pHost;
-        NetEndpointThreadConfig _settings;
-        atomic<uint64>          _updateCount;
-        atomic<bool>            _bRunning;
+        sw::thread            _thread;
+        NetEndpoint*          _pHost;
+        NetEndpointThreadDesc _settings;
+        atomic<uint64>        _updateCount;
+        atomic<bool>          _bRunning;
     };
 } // namespace sw

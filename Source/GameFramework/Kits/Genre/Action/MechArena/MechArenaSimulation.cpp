@@ -345,7 +345,7 @@ namespace sw
         return static_cast<int32>( _listTeamName.size() ) - 1;
     }
 
-    expected<int32> MechArenaSimulation::addPilot( const MechPilotConfig& config )
+    expected<int32> MechArenaSimulation::addPilot( const MechPilotDesc& config )
     {
         const bool bPilotRejected = _bStarted == SW_TRUE || _pMechCatalog == nullptr || config._listMechID.empty() || config._team < 0 ||
                                     config._team >= static_cast<int32>( _listTeamName.size() );

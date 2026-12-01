@@ -17,7 +17,7 @@
 #include "Core/Container/unordered_set.h"
 #include "Core/Container/vector.h"
 #include "Core/Foundation/TypeAliases.h"
-#include "Core/Network/Transport/StreamTransportConfig.h"
+#include "Core/Network/Transport/StreamTransportDesc.h"
 #include "Core/Time/TimePoint.h"
 
 #include "GameFramework/GameFrameworkExports.h"
@@ -36,7 +36,7 @@ namespace sw
     class MetricRegistry;
 
     /** @brief 계정 바인딩 설정입니다. */
-    struct AccountServiceConfig : AccountServicePolicy
+    struct AccountServiceDesc : AccountServicePolicy
     {
         MetricRegistry* _pMetricRegistry{ nullptr }; ///< 없으면 요청 지표를 세지 않는다
     };
@@ -63,7 +63,7 @@ namespace sw
         AccountService();
 
         /** @brief @p pLoginLogic 는 빌려 씁니다. 이 객체보다 오래 살아야 하며 호스트에 등록하기 전에 지정합니다. */
-        void initialize( LoginLogic* pLoginLogic, const AccountServiceConfig& settings );
+        void initialize( LoginLogic* pLoginLogic, const AccountServiceDesc& settings );
         void shutdown();
 
         // 프로토콜 표의 메서드 - 결과는 호출 번호로 `takeCompletions` 에서 받는다. 응답은 계정을 연결에 묶은 뒤에 보낸다.
@@ -162,7 +162,7 @@ namespace sw
         vector<Subscription>                         _listBusSubscription; ///< 취소 주제와 이 서버의 알림 주제 구독(`attachHost`). 호스트가 내려가면 `onHostShutdown` 이 푼다
         CacheAccountPresence                         _presence;
         SessionControl                               _sessionControl; ///< 세션 끊기 창구(`getSessionControl`)
-        AccountServiceConfig                         _settings;
+        AccountServiceDesc                           _settings;
         LoginLogic*                                  _pLoginLogic;
         OnlineServiceHost*                           _pHost; ///< 붙은 호스트(`attachHost` 가 잇고 `onHostShutdown` 이 놓는다)
         UnixMilliseconds                             _now;

@@ -51,7 +51,7 @@ namespace sw::editor
         string               _gameName;         ///< `NetSimGameRegistry` 의 이름(필수)
         int32                _clientCount{ 2 }; ///< 처음 붙일 클라이언트 수(1 ~ `kMaxClients`)
         NetSimLinkConditions _conditions{};     ///< 모든 클라이언트 회선의 조건
-        NetSimConfig         _harness{};        ///< 하니스 설정. `_pSceneSource` 는 세션이 채운다
+        NetSimDesc           _harness{};        ///< 하니스 설정. `_pSceneSource` 는 세션이 채운다
     };
 } // namespace sw::editor
 

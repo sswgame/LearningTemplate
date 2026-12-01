@@ -5,7 +5,7 @@
 
 #include "Core/Network/Security/INetSecurityProvider.h"
 #include "Core/Network/Tests/LoopbackStreamNetwork.h"
-#include "Core/Network/Transport/StreamTransportConfig.h"
+#include "Core/Network/Transport/StreamTransportDesc.h"
 #include "Core/Serialization/JSONWriter.h"
 #include "Core/String/StringUtil.h"
 #include "Core/TestFramework/TestCaseRegistration.h"
@@ -52,13 +52,13 @@ namespace
 
         ProviderHTTPFixture()
         {
-            StreamTransportConfig transportSettings;
+            StreamTransportDesc transportSettings;
             transportSettings._ioThreadCount = 0;
-            HTTPServerConfig serverSettings;
+            HTTPServerDesc serverSettings;
             serverSettings._requestTimeoutMs = Duration::fromMilliseconds( 60000 );
             SW_EXPECT_TRUE( _server.initialize( _network.createTransport(), transportSettings, serverSettings, SW_DELEGATE_METHOD( HTTPRequestFunction, &ProviderHTTPFixture::onRequest, this ) ) );
-            SW_EXPECT_TRUE( _client.initialize( _network.createTransport(), transportSettings, HTTPClientConfig{} ) );
-            SW_EXPECT_TRUE( _appleClient.initialize( _network.createTransport(), transportSettings, HTTPClientConfig{} ) );
+            SW_EXPECT_TRUE( _client.initialize( _network.createTransport(), transportSettings, HTTPClientDesc{} ) );
+            SW_EXPECT_TRUE( _appleClient.initialize( _network.createTransport(), transportSettings, HTTPClientDesc{} ) );
             StringBuilder<constant::buffer::kMax64> baseURL;
             baseURL.appendFormat( "http://127.0.0.1:%#", static_cast<int32>( _server.getListenPort() ) );
             _baseURL = string( baseURL.view() );

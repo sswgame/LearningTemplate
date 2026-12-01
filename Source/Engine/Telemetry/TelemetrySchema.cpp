@@ -100,7 +100,7 @@ namespace sw
     void TelemetrySchema::clear()
     {
         _listEvent.clear();
-        _settings = TelemetryPipelineConfig{};
+        _settings = TelemetryPipelineSettings{};
         _version  = 0;
     }
 
@@ -122,7 +122,7 @@ namespace sw
         TelemetrySchemaRootParams rootParams;
         bool                      bValid    = XMLFields::readProperties( root, rootParams, context );
         vector<TelemetryEventDef> listEvent = _listEvent;
-        TelemetryPipelineConfig   settings  = _settings;
+        TelemetryPipelineSettings settings  = _settings;
         bValid                              = root.reportUnknownChildren( Internal::kArrRootChild, context ) && bValid;
         // 적지 않은 칸은 정의 구조체의 초기값이다. 깨진 값 · 범위 밖 값은 자르지 않고 오류이며, 파일 전체를 받지 않는다(칸 · 범위는 PROPERTY 가 정본이다).
         for ( XMLNode node = root.findChild( "Pipeline" ); node; node = node.findNextSibling( "Pipeline" ) )

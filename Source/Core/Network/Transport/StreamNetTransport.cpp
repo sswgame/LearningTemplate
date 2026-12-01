@@ -50,7 +50,7 @@ namespace sw
         close();
     }
 
-    bool StreamNetTransport::listen( const NetAddress& bindAddress, const StreamTransportConfig& settings, int32 maxConnectionsPerRemote )
+    bool StreamNetTransport::listen( const NetAddress& bindAddress, const StreamTransportDesc& settings, int32 maxConnectionsPerRemote )
     {
         close();
         if ( _pStream == nullptr || maxConnectionsPerRemote < 1 )
@@ -68,7 +68,7 @@ namespace sw
         return true;
     }
 
-    bool StreamNetTransport::connect( const NetAddress& server, const StreamTransportConfig& settings )
+    bool StreamNetTransport::connect( const NetAddress& server, const StreamTransportDesc& settings )
     {
         close();
         if ( _pStream == nullptr || server.isValid() == false )

@@ -113,7 +113,7 @@ namespace
             ServerDirectoryDependencies dependencies;
             dependencies._pStore  = &_store;
             dependencies._pRouter = &_router;
-            ServerDirectoryLogicConfig settings;
+            ServerDirectoryLogicDesc settings;
             settings._listServerKind.push_back( "game" );
             settings._connectKind             = "game";
             settings._reloadPeriodMs          = Duration::fromMilliseconds( 30000 );

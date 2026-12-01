@@ -301,7 +301,7 @@ namespace sw
              *          분개가 남은 다시 보내기는 같은 결과(`_bReplayed`)이고 알림 레코드도 다시 쓴다(스토어가 아직 확인 전이라고 답했다) — 그 쓰기도 상태 버전을 건다.
              *          분개가 보존 정리로 지워진 뒤의 다시 보내기는 AlreadyRedeemed 다(감사 P0-7).
              */
-            [[nodiscard]] static EconomyServiceResult commitRedeem( IServiceStoreConnection& connection, const OfferCatalog& offers, const LedgerTransferRequest& baseRequest,
+            [[nodiscard]] static EconomyServiceResult grantReceipt( IServiceStoreConnection& connection, const OfferCatalog& offers, const LedgerTransferRequest& baseRequest,
                                                                     const ReceiptValidationResult& receipt, const LedgerHolder& account, LedgerTransferResult& outServiceResult )
             {
                 const ServiceRecordTable<EconomyReceiptRecord>& receiptTable = EconomyStoreLogic::getReceiptTable();
@@ -605,7 +605,7 @@ namespace sw
         request._instigatorID   = input._accountID;
         request._instigatorKind = LedgerInstigatorKind::Player;
         LedgerTransferResult       serviceResult;
-        const EconomyServiceResult result = EconomyStoreLogicInternal::commitRedeem( connection, offers, request, receipt, LedgerHolder::makeAccount( input._accountID ), serviceResult );
+        const EconomyServiceResult result = EconomyStoreLogicInternal::grantReceipt( connection, offers, request, receipt, LedgerHolder::makeAccount( input._accountID ), serviceResult );
         if ( result != EconomyResult::Ok )
             return EconomyStoreLogicInternal::finish( outReply, result );
         collectAccountBalances( serviceResult, input._accountID, outReply._listBalance );

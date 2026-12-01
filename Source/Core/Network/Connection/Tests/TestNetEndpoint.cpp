@@ -73,7 +73,7 @@ namespace
 // 연결 전 클라이언트와 서버는 자기 번호가 없다 — -1 같은 가짜 번호를 돌려주지 않는다.
 SW_TEST_CASE( NetEndpointTest, ClientIndexIsEmptyBeforeConnect )
 {
-    NetEndpointConfig     settings;
+    NetEndpointDesc       settings;
     test::LoopbackCluster pair( 78u );
     NetTestUtil::addServerAndClient( pair, settings );
     SW_REQUIRE_TRUE( pair.getServer().listen() );
@@ -83,7 +83,7 @@ SW_TEST_CASE( NetEndpointTest, ClientIndexIsEmptyBeforeConnect )
 
 SW_TEST_CASE( NetEndpointTest, HostsHandshakeExchangeAndSurviveBadNetworks )
 {
-    NetEndpointConfig settings;
+    NetEndpointDesc settings;
     settings._maxConnections = 2;
     test::LoopbackCluster pair( 77u );
     NetTestUtil::addServerAndClient( pair, settings );
@@ -162,7 +162,7 @@ SW_TEST_CASE( NetEndpointTest, HostsHandshakeExchangeAndSurviveBadNetworks )
  */
 SW_TEST_CASE( NetEndpointTest, EveryChannelPairsItsSendAndReceiveFlows )
 {
-    NetEndpointConfig settings;
+    NetEndpointDesc settings;
     settings._maxConnections = 2;
     test::LoopbackCluster pair( 91u );
     NetTestUtil::addServerAndClient( pair, settings );
@@ -247,7 +247,7 @@ SW_TEST_CASE( NetEndpointTest, EveryChannelPairsItsSendAndReceiveFlows )
 
 SW_TEST_CASE( NetEndpointTest, HostsRejectFullServersForeignProtocolsAndDetectDisconnects )
 {
-    NetEndpointConfig settings;
+    NetEndpointDesc settings;
     settings._maxConnections = 1;
     settings._timeout        = Duration::fromSeconds( 1 );
     settings._debugHold      = NetDebugHold::Off; // 디버거 아래에서 돌려도 원래 시간 초과를 본다
@@ -259,8 +259,8 @@ SW_TEST_CASE( NetEndpointTest, HostsRejectFullServersForeignProtocolsAndDetectDi
     SW_REQUIRE_TRUE( server.initialize( network.createEndpoint( 4000 ), settings ) );
     SW_REQUIRE_TRUE( first.initialize( network.createEndpoint( 5001 ), settings ) );
     SW_REQUIRE_TRUE( second.initialize( network.createEndpoint( 5002 ), settings ) );
-    NetEndpointConfig otherGame = settings;
-    otherGame._gameID           = 0xDEADBEEFu;
+    NetEndpointDesc otherGame = settings;
+    otherGame._gameID         = 0xDEADBEEFu;
     SW_REQUIRE_TRUE( foreign.initialize( network.createEndpoint( 5003 ), otherGame ) );
     SW_EXPECT_TRUE( network.createEndpoint( 4000 ) == nullptr );
     SW_REQUIRE_TRUE( server.listen() );
@@ -328,7 +328,7 @@ SW_TEST_CASE( NetEndpointTest, HostsRejectFullServersForeignProtocolsAndDetectDi
  */
 SW_TEST_CASE( NetEndpointTest, ClosedSlotIsNotReusedBeforeTheGameThreadSeesTheDisconnect )
 {
-    NetEndpointConfig settings;
+    NetEndpointDesc settings;
     settings._maxConnections = 1;
     settings._debugHold      = NetDebugHold::Off;
     LoopbackNetwork network;
@@ -380,11 +380,11 @@ SW_TEST_CASE( NetEndpointTest, ClosedSlotIsNotReusedBeforeTheGameThreadSeesTheDi
 SW_TEST_CASE( NetEndpointTest, DebugHoldKeepsTheConnectionThroughABreakpoint )
 {
     // 디버거 대기는 개발 빌드 기능이다 — 배포 구성은 `Tests/` 를 짓지 않으므로 이 케이스도 없다.
-    NetEndpointConfig clientSettings;
+    NetEndpointDesc clientSettings;
     clientSettings._timeout          = Duration::fromSeconds( 1 );
     clientSettings._debugHoldTimeout = Duration::fromSeconds( 10 );
     clientSettings._debugHold        = NetDebugHold::Off;
-    NetEndpointConfig serverSettings = clientSettings;
+    NetEndpointDesc serverSettings   = clientSettings;
     serverSettings._debugHold        = NetDebugHold::Always;
     LoopbackNetwork network;
     NetEndpoint     server;
@@ -456,10 +456,10 @@ SW_TEST_CASE( NetEndpointTest, WireVersionMismatchIsRefusedWithReason )
     static_assert( NetProtocol::makeProtocolID( 7u, 1u ) != NetProtocol::makeProtocolID( 8u, 1u ), "the game id is part of the protocol id" );
     static_assert( NetWireVersion::combine( { 1u, 2u } ) != NetWireVersion::combine( { 2u, 1u } ), "layer order is part of the version" );
 
-    NetEndpointConfig serverSettings;
-    serverSettings._wireVersion   = NetWireVersion::combine( { 1u, 4u } );
-    NetEndpointConfig oldSettings = serverSettings;
-    oldSettings._wireVersion      = NetWireVersion::combine( { 1u, 3u } );
+    NetEndpointDesc serverSettings;
+    serverSettings._wireVersion = NetWireVersion::combine( { 1u, 4u } );
+    NetEndpointDesc oldSettings = serverSettings;
+    oldSettings._wireVersion    = NetWireVersion::combine( { 1u, 3u } );
     LoopbackNetwork network;
     NetEndpoint     server;
     NetEndpoint     current;
@@ -507,9 +507,9 @@ SW_TEST_CASE( NetEndpointTest, LostAcceptedStillReportsClientIndex )
     NetEndpoint server;
     NetEndpoint first;
     NetEndpoint second;
-    SW_REQUIRE_TRUE( server.initialize( &serverLink, NetEndpointConfig{} ) );
-    SW_REQUIRE_TRUE( first.initialize( network.createEndpoint( 5000 ), NetEndpointConfig{} ) );
-    SW_REQUIRE_TRUE( second.initialize( network.createEndpoint( 5001 ), NetEndpointConfig{} ) );
+    SW_REQUIRE_TRUE( server.initialize( &serverLink, NetEndpointDesc{} ) );
+    SW_REQUIRE_TRUE( first.initialize( network.createEndpoint( 5000 ), NetEndpointDesc{} ) );
+    SW_REQUIRE_TRUE( second.initialize( network.createEndpoint( 5001 ), NetEndpointDesc{} ) );
     SW_REQUIRE_TRUE( server.listen() );
     MonotonicNanoseconds time   = kStart;
     const auto           runAll = [&]( float64 seconds )
@@ -550,7 +550,7 @@ SW_TEST_CASE( NetEndpointTest, LostAcceptedStillReportsClientIndex )
  */
 SW_TEST_CASE( NetEndpointTest, ExpiredChallengeIsRejected )
 {
-    NetEndpointConfig settings;
+    NetEndpointDesc settings;
     settings._connectTimeout = Duration::fromSeconds( 60 );
     LoopbackNetwork        network;
     NetEmulationTransport  slowLink( network.createEndpoint( 5000 ) );
@@ -586,7 +586,7 @@ SW_TEST_CASE( NetEndpointTest, ExpiredChallengeIsRejected )
 SW_TEST_CASE( NetEndpointTest, IdleConnectionsSendKeepAlivesInsteadOfEveryInterval )
 {
     test::LoopbackCluster pair( 77u );
-    NetTestUtil::addServerAndClient( pair, NetEndpointConfig{} );
+    NetTestUtil::addServerAndClient( pair, NetEndpointDesc{} );
     SW_REQUIRE_TRUE( pair.getServer().listen() );
     SW_REQUIRE_TRUE( pair.getClient( 0 ).connect( NetConnectDesc{ NetAddress::makeLoopback( 4000 ) } ) );
     pair.run( 0.5 );
@@ -628,7 +628,7 @@ SW_TEST_CASE( NetEndpointTest, UpdateVisitsOnlyDueConnectionsNotEverySlot )
     constexpr int32    kClientCount    = 8;
     constexpr int32    kUpdateCount    = 600;
     constexpr Duration kUpdateInterval = Duration::fromSeconds( 1 ) / 600; // 받을 것이 올 때마다 깨는 네트워크 스레드처럼 잦게 돈다
-    NetEndpointConfig  settings;
+    NetEndpointDesc    settings;
     settings._maxConnections = 256;
     settings._debugHold      = NetDebugHold::Off;
     LoopbackNetwork network;
@@ -680,8 +680,8 @@ SW_TEST_CASE( NetEndpointTest, UpdateVisitsOnlyDueConnectionsNotEverySlot )
 
 SW_TEST_CASE( NetEndpointTest, ServerTellsManyClientsApartByAddress )
 {
-    constexpr int32   kClientCount = 40;
-    NetEndpointConfig settings;
+    constexpr int32 kClientCount = 40;
+    NetEndpointDesc settings;
     settings._maxConnections = 48;
     LoopbackNetwork network;
     NetEndpoint     server;
@@ -746,7 +746,7 @@ SW_TEST_CASE( NetEndpointTest, ServerTellsManyClientsApartByAddress )
  */
 SW_TEST_CASE( NetEndpointTest, ReliableMessagesUpTo64KbArriveWholeOverABadLine )
 {
-    NetEndpointConfig settings;
+    NetEndpointDesc settings;
     settings._sendInterval = Duration::fromSeconds( 1 ) / 60;
     test::LoopbackCluster cluster( 41u );
     NetTestUtil::addServerAndClient( cluster, settings );
@@ -793,7 +793,7 @@ SW_TEST_CASE( NetEndpointTest, ReliableMessagesUpTo64KbArriveWholeOverABadLine )
 SW_TEST_CASE( NetEndpointTest, DisconnectMidMessageLeavesNoFragmentsBehind )
 {
     test::LoopbackCluster cluster( 43u );
-    NetTestUtil::addServerAndClient( cluster, NetEndpointConfig{} );
+    NetTestUtil::addServerAndClient( cluster, NetEndpointDesc{} );
     SW_REQUIRE_TRUE( cluster.connectClients( 30 ) );
     const vector<uint8> large = NetTestUtil::makePatternMessage( 8u, NetConnection::kMaxReliableMessageSize );
     SW_REQUIRE_TRUE( cluster.getClient( 0 ).send( NetSendTarget::connection( 0 ), NetChannelKind::ReliableOrdered, large ) );
@@ -828,14 +828,14 @@ SW_TEST_CASE( NetEndpointTest, SendRateCapPacesLargeMessagesAndKeepsTheConnectio
     // 기본 상한(100 KB/s) — 64 KB 셋(192 KB)이 2 초 남짓. 차례(1/30 초)마다 패킷 하나였다면 36 KB/s 라 5 초를 넘는다.
     {
         test::LoopbackCluster cluster( 51u );
-        NetTestUtil::addServerAndClient( cluster, NetEndpointConfig{} );
+        NetTestUtil::addServerAndClient( cluster, NetEndpointDesc{} );
         SW_REQUIRE_TRUE( cluster.connectClients( 30 ) );
         const float64 seconds = NetEndpointTestInternal::measureArrivalSeconds( cluster, 3, Duration::fromSeconds( 10 ) );
         SW_EXPECT_TRUE_MSG( seconds > 1.5 && seconds < 3.5, "the default cap moves 192 KB at about 100 KB/s, several packets per send turn" );
     }
     // 상한 20 KB/s — 192 KB 는 머리 몫까지 10 초 남짓. 타임아웃(5 초)보다 오래 포화돼도 확인 · 유지가 가 연결이 산다.
     {
-        NetEndpointConfig settings;
+        NetEndpointDesc settings;
         settings._maxBytesPerSecond = 20000;
         test::LoopbackCluster cluster( 52u );
         NetTestUtil::addServerAndClient( cluster, settings );
@@ -855,7 +855,7 @@ SW_TEST_CASE( NetEndpointTest, SendRateCapPacesLargeMessagesAndKeepsTheConnectio
  */
 SW_TEST_CASE( NetEndpointTest, SaturatedConnectionIsReportedUntilTheQueueDrains )
 {
-    NetEndpointConfig settings;
+    NetEndpointDesc settings;
     settings._maxBytesPerSecond = 2400; // 패킷 두 개쯤 — 초당
     test::LoopbackCluster cluster( 61u );
     NetTestUtil::addServerAndClient( cluster, settings );
@@ -886,7 +886,7 @@ SW_TEST_CASE( NetEndpointTest, SaturatedConnectionIsReportedUntilTheQueueDrains 
  */
 SW_TEST_CASE( NetEndpointTest, FullReliableWindowClosesInsteadOfDroppingMessages )
 {
-    NetEndpointConfig settings;
+    NetEndpointDesc settings;
     settings._debugHold = NetDebugHold::Off;
     LoopbackNetwork network;
     NetEndpoint     server;
@@ -934,8 +934,8 @@ SW_TEST_CASE( NetEndpointTest, FullReliableWindowClosesInsteadOfDroppingMessages
 SW_TEST_CASE( NetEndpointTest, NextDueTimeTakesEarliestOfRetryTimeoutAndSendInterval )
 {
     // 네트워크 스레드는 고정 주기가 아니라 이 기한까지만 잔다 — 시계 없이 순수 함수로 본다(감사 N-8).
-    const NetEndpointConfig settings; // 보내기 1/30 · 유지 0.25 · 연결 제한 5 · 재요청 0.2
-    NetSlotTable            table;
+    const NetEndpointDesc settings; // 보내기 1/30 · 유지 0.25 · 연결 제한 5 · 재요청 0.2
+    NetSlotTable          table;
     table.reset( 1 );
     table.open( 0, NetConnectionState::Connecting );
     NetEndpointSlot& slot = table.get( 0 );
@@ -1023,7 +1023,7 @@ SW_TEST_CASE( NetEndpointTest, WaitSecondsRunToTheNextUpdateWithinTheCap )
 SW_TEST_CASE( NetEndpointTest, ReconnectWaitsForHeldSlotInsteadOfServerFull )
 {
     // 정원 1 — 끊고 바로 다시 붙는 클라이언트는 게임 스레드가 옛 슬롯의 끊김을 꺼내기 전에 도착한다. 가득 참으로 끝나지 않고 놓이면 붙는다.
-    NetEndpointConfig settings;
+    NetEndpointDesc settings;
     settings._maxConnections = 1;
     settings._debugHold      = NetDebugHold::Off;
     test::LoopbackCluster cluster( 9u );
@@ -1046,7 +1046,7 @@ SW_TEST_CASE( NetEndpointTest, ReconnectWaitsForHeldSlotInsteadOfServerFull )
 /** @brief [NetEndpointTest] 끊김 알림을 모두 잃어도 상대의 다음 패킷에 다시 알려 타임아웃(5 초) 전에 끊긴다 */
 SW_TEST_CASE( NetEndpointTest, LostDisconnectIsSentAgainToAPeerStillTalking )
 {
-    NetEndpointConfig settings;
+    NetEndpointDesc settings;
     settings._debugHold = NetDebugHold::Off;
     test::LoopbackCluster cluster( 93u );
     NetTestUtil::addServerAndClient( cluster, settings );
@@ -1074,7 +1074,7 @@ SW_TEST_CASE( NetEndpointTest, UnconfirmedAddressNeverGetsMoreThanItSent )
 {
     using PacketKind = NetEndpoint::PacketKind;
     SW_EXPECT_LOG( "Net.ConnectionRefused" ); // 다른 판 · 다른 게임의 요청을 서버가 이유와 함께 거절한다
-    NetEndpointConfig        settings;
+    NetEndpointDesc          settings;
     LoopbackNetwork          network;
     test::RecordingTransport serverTransport( network.createEndpoint( 4000 ) );
     LoopbackTransport*       pRequest   = network.createEndpoint( 6000 );
@@ -1121,7 +1121,7 @@ SW_TEST_CASE( NetEndpointTest, UnconfirmedAddressNeverGetsMoreThanItSent )
 SW_TEST_CASE( NetEndpointTest, FullServerAndClosedConnectionDoNotAmplify )
 {
     using PacketKind = NetEndpoint::PacketKind;
-    NetEndpointConfig settings;
+    NetEndpointDesc settings;
     settings._maxConnections = 1;
     settings._debugHold      = NetDebugHold::Off;
     LoopbackNetwork          network;
@@ -1201,7 +1201,7 @@ SW_TEST_CASE( NetEndpointTest, FullServerAndClosedConnectionDoNotAmplify )
  */
 SW_TEST_CASE( NetEndpointTest, LingerDeliversReliableMessagesBeforeClosing )
 {
-    NetEndpointConfig settings;
+    NetEndpointDesc settings;
     settings._debugHold = NetDebugHold::Off;
     test::LoopbackCluster cluster( 91u );
     NetTestUtil::addServerAndClient( cluster, settings );

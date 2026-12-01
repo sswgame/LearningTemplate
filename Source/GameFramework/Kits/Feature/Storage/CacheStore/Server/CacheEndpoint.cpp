@@ -145,7 +145,7 @@ namespace sw
         const bool bDelayLink = linkDelay > Duration::zero();
         if ( bDelayLink && build::kShipping )
             return unexpected( Error{ ErrorKind::InvalidArgument, "_linkDelayMs is a development setting; shipping builds need 0", driverName } );
-        if ( driverName == OnlineServerStoreConfig::kMemoryDriverName )
+        if ( driverName == OnlineServerStoreDesc::kMemoryDriverName )
             return unique_ptr<ICacheStore>( make_unique<MemoryCacheStore>( &_memoryDatabase ) );
         if ( driverName != CacheEndpoint::kRESPDriverName )
             return unexpected( Error{ ErrorKind::Unsupported, "the cache driver is not in this build (memory, resp)", driverName } );
@@ -160,7 +160,7 @@ namespace sw
                 return unexpected( created.error() );
             tlsContext = std::move( *created );
         }
-        RESPStoreConfig settings;
+        RESPStoreDesc settings;
         settings._address                      = parsed._address;
         settings._keyPrefix                    = parsed._keyPrefix;
         settings._timeout                      = parsed._timeout;
@@ -179,7 +179,7 @@ namespace sw
             settings._userName = string( secret.substr( 0, colon ) );
             settings._password = SecretText( secret.substr( colon + 1 ) );
         }
-        StreamTransportConfig transportSettings;
+        StreamTransportDesc transportSettings;
         transportSettings._ioThreadCount       = 1;
         transportSettings._maxConnections      = 4;
         transportSettings._idleTimeoutSeconds  = Duration::zero(); // 캐시 연결은 조용해도 유지한다. 구독 연결이 그렇다

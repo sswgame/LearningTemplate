@@ -139,7 +139,7 @@ namespace sw
     {
     }
 
-    void DestructionReplicationServer::initialize( INetPeers* pHost, GameObjectManager* pManager, const DestructionReplicationConfig& settings )
+    void DestructionReplicationServer::initialize( INetPeers* pHost, GameObjectManager* pManager, const DestructionReplicationDesc& settings )
     {
         _pHost    = pHost;
         _pManager = pManager;
@@ -487,7 +487,7 @@ namespace sw
     {
     }
 
-    void DestructionReplicationClient::initialize( INetPeers* pHost, GameObjectManager* pManager, NetClock& worldClock, const DestructionReplicationConfig& settings )
+    void DestructionReplicationClient::initialize( INetPeers* pHost, GameObjectManager* pManager, NetClock& worldClock, const DestructionReplicationDesc& settings )
     {
         _pHost    = pHost;
         _pManager = pManager;
@@ -495,7 +495,7 @@ namespace sw
         _listEntry.clear();
         _stats       = DestructionReplicationStats{};
         _pWorldClock = &worldClock;
-        NetRenderClockConfig clockSettings;
+        NetRenderClockDesc clockSettings;
         clockSettings._interpolationDelaySeconds = settings._interpolationDelaySeconds; // 표본 간격은 등록하는 오브젝트의 자세 간격으로 키운다(registerObject)
         _renderClock.initialize( clockSettings );
     }

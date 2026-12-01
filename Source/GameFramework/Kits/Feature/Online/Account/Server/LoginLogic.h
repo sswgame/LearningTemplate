@@ -30,7 +30,7 @@
 #include "Core/Time/TimePoint.h"
 
 #include "GameFramework/GameFrameworkExports.h"
-#include "GameFramework/Kits/Feature/Online/Account/Server/LoginLogicConfig.h"
+#include "GameFramework/Kits/Feature/Online/Account/Server/LoginLogicDesc.h"
 #include "GameFramework/Kits/Feature/Online/Account/Server/LoginTicketAuthority.h"
 #include "GameFramework/Kits/Feature/Online/Account/Server/PasswordHashQueue.h"
 #include "GameFramework/Kits/Feature/Online/Account/Server/Platform/IPlatformLoginProvider.h"
@@ -111,7 +111,7 @@ namespace sw
          * @details 비밀번호 해시는 저장소 워커가 아니라 @p pTaskManager 위의 상한 있는 줄(`PasswordHashQueue`, `_maxConcurrentPasswordHashes` · `_maxQueuedPasswordHashes`)에서 돈다.
          *          작업 풀이 없거나 상한이 1 미만이면 오류입니다(기동 실패 — 저장소 워커로 대신하지 않는다).
          */
-        [[nodiscard]] expected<void> initialize( ServiceStore& store, ILoginCrypto& crypto, IPasswordHasher& hasher, TaskSubsystem& taskManager, const LoginLogicConfig& settings,
+        [[nodiscard]] expected<void> initialize( ServiceStore& store, ILoginCrypto& crypto, IPasswordHasher& hasher, TaskSubsystem& taskManager, const LoginLogicDesc& settings,
                                                  const uint8 ( &arrTicketMasterKey )[LoginTicketAuthority::kMasterKeySize] );
         void                         shutdown();
 
@@ -198,7 +198,7 @@ namespace sw
         /** @brief 맡겨 두고 아직 끝나지 않은 요청 수입니다. 외부 확인 대기 · 캐시 요청 · 해시 줄의 자리도 포함합니다. */
         int32                       getPendingCount() const;
         const LoginTicketAuthority& getTicketAuthority() const { return _ticketAuthority; }
-        const LoginLogicConfig&     getSettings() const { return _settings; }
+        const LoginLogicDesc&       getSettings() const { return _settings; }
         int32                       getOnlineCount() const { return static_cast<int32>( _mapAccountToSession.size() ); }
         /** @brief 이 프로세스에 접속해 있는 계정의 현재 세션 id 입니다. 없으면 0입니다. */
         uint64 findOnlineSessionID( AccountID accountID ) const;
@@ -291,7 +291,7 @@ namespace sw
         EventBuffer<LoginEvent>                                            _remoteRevokeBuffer;
         EventBuffer<LoginCompletion>                                       _completionBuffer;
         LoginTicketAuthority                                               _ticketAuthority;
-        LoginLogicConfig                                                   _settings;
+        LoginLogicDesc                                                     _settings;
         RegistrationList<IPlatformLoginProvider>                           _registeredPlatformProvider; ///< 이름은 제공자 이름이다. 빈 이름 · 겹치는 이름은 이 형식이 거절한다
         PendingRequestTable<ProviderRequestKey, PlatformLoginVerification> _verifications;              ///< 제공자의 확인을 기다리는 요청(완료가 `finishVerification` 으로 잇는다)
         vector<PlatformLoginVerification>                                  _listVerificationScratch;

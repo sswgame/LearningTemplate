@@ -91,7 +91,7 @@ namespace sw
 
             expected<void> start( OnlineServerKitContext& context, const Dependencies& interfaces, const UnorderedDependencies& ) override
             {
-                AdminServiceConfig settings;
+                AdminServiceDesc settings;
                 settings._pDirectory           = interfaces.find<IAccountDirectory>();
                 settings._pSessionControl      = interfaces.find<IAccountSessionControl>();
                 settings._pBus                 = context._pBus;

@@ -145,7 +145,7 @@ namespace sw
         healthMachine._invulnerableAfterReviveSeconds = Duration::zero();
         healthMachine._bDamageInterruptsRevive        = SW_FALSE;
 
-        InteractionConfig heal;
+        InteractionDesc heal;
         heal._durationSeconds           = rules._heal._timeSeconds;
         heal._listParticipantScale      = rules._heal._listScale;
         heal._gradeBonus                = rules._skillCheck._bonus;
@@ -218,7 +218,7 @@ namespace sw
         if ( _pCatalog == nullptr )
             return unexpected( Error{ ErrorKind::InvalidArgument, "no catalog" } );
         const AsymmetricHorrorRules& rules = _pCatalog->getRules();
-        InteractionConfig            config;
+        InteractionDesc              config;
         config._durationSeconds = rules._endgame._gateTimeSeconds;
         config._maxParticipants = 1;
         AsymmetricHorrorGate gate;
@@ -1116,7 +1116,7 @@ namespace sw
     bool AsymmetricHorrorMatch::configureGenerator( int32 generator, bool bRegressing )
     {
         const AsymmetricHorrorRules& rules = _pCatalog->getRules();
-        InteractionConfig            config;
+        InteractionDesc              config;
         config._durationSeconds           = rules._generator._timeSeconds;
         config._listParticipantScale      = rules._generator._listScale;
         config._gradeBonus                = rules._skillCheck._bonus;

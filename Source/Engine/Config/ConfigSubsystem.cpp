@@ -332,6 +332,6 @@ namespace sw
     // 엔진 설정은 엔진과 에디터가 읽고, 게임은 게임 설정만 본다.
     SW_ENGINE_SUBSYSTEM_SLOT( EngineConfig, HostOnly );
     SW_ENGINE_SUBSYSTEM_SLOT( GameConfig, GameVisible );
-    SW_ENGINE_SUBSYSTEM_SLOT( CharacterMeshCacheConfig, GameVisible ); // 게임 모듈의 캐릭터 메시 캐시가 예산을 읽는다(엔진 설정 전체는 호스트 전용)
-    SW_ENGINE_SUBSYSTEM_SLOT( MinigameConfig, GameVisible );           // 게임 모듈의 미니게임 흐름이 쌓기 깊이 한도를 읽는다
+    SW_ENGINE_SUBSYSTEM_SLOT( CharacterMeshCacheSettings, GameVisible ); // 게임 모듈의 캐릭터 메시 캐시가 예산을 읽는다(엔진 설정 전체는 호스트 전용)
+    SW_ENGINE_SUBSYSTEM_SLOT( MinigameSettings, GameVisible );           // 게임 모듈의 미니게임 흐름이 쌓기 깊이 한도를 읽는다
 } // namespace sw

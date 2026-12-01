@@ -14,7 +14,7 @@ namespace sw
     {
     }
 
-    bool IntentRewindBuffer::initialize( const IntentRewindConfig& config )
+    bool IntentRewindBuffer::initialize( const IntentRewindDesc& config )
     {
         const string rangeError = ConfigRangeUtil::describeRangeErrors( config );
         if ( rangeError.empty() == false )

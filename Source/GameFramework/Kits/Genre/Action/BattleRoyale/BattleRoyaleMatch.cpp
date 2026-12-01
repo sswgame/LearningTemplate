@@ -104,7 +104,7 @@ namespace sw
         if ( player._healthMachine.initialize( healthMachine ) == false )
             return false;
 
-        InteractionConfig revive;
+        InteractionDesc revive;
         revive._durationSeconds   = playerSettings._reviveTimeSeconds;
         revive._maxParticipants   = playerSettings._maxRevivers;
         revive._bResetOnInterrupt = SW_TRUE;

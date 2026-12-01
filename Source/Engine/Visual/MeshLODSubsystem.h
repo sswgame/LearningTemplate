@@ -140,7 +140,7 @@ namespace sw
 
         /** @brief 컴포넌트 하나에 이번 프레임 줄 단계입니다. 읽기만 하므로 워커가 부른다(`update` 의 병렬 본문). */
         LODPick pickLOD( const MeshComponent& component, int32 forcedLOD, bool bGPUPicks ) const;
-        /** @brief 스킨 칸으로 그리는 컴포넌트의 고른 단계를 변형 풀 예산(`RenderConfig::_meshDeformPoolMaxVertices`) 안으로 내립니다(`fitSkinDeformBudget`). 게임 스레드가 적용 앞에 부른다. */
+        /** @brief 스킨 칸으로 그리는 컴포넌트의 고른 단계를 변형 풀 예산(`RenderSettings::_meshDeformPoolMaxVertices`) 안으로 내립니다(`fitSkinDeformBudget`). 게임 스레드가 적용 앞에 부른다. */
         void fitPickedSkinLODs();
 
     private:

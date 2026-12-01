@@ -14,7 +14,7 @@ namespace sw
     {
     }
 
-    bool IntentRewindSession::initialize( const IntentRewindConfig& config, IIntentRewindWorld* pWorld )
+    bool IntentRewindSession::initialize( const IntentRewindDesc& config, IIntentRewindWorld* pWorld )
     {
         if ( pWorld == nullptr )
         {

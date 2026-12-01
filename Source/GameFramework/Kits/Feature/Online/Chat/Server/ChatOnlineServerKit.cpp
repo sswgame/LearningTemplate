@@ -132,7 +132,7 @@ namespace sw
             ChatLogic                                             _service;
             ChatService                                           _server;
             ChatGroupChannels                                     _groupChannels;
-            ChatLogicConfig                                       _settings;
+            ChatLogicDesc                                         _settings;
             AfterDeleteAccountFunction<&ChatLogic::deleteAccount> _afterDeleteAccount;
         };
     } // namespace

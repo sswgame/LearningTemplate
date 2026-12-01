@@ -47,7 +47,7 @@ namespace sw
 
 namespace sw
 {
-    RigidBodyReactionResolver::RigidBodyReactionResolver( const RigidBodyReactionConfig& config )
+    RigidBodyReactionResolver::RigidBodyReactionResolver( const RigidBodyReactionSettings& config )
         : _config{ config }
         , _mapLastImpact{}
         , _mapLoop{}

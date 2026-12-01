@@ -367,9 +367,9 @@ namespace
         ~OnlineServerRuntimeTest() { getKitEventLog().clear(); }
 
         /** @brief 런타임 설정입니다. 전송은 루프백, TLS 는 끈다. */
-        OnlineServerRuntimeConfig makeSettings( std::initializer_list<const utf8*> listKitName )
+        OnlineServerRuntimeDesc makeSettings( std::initializer_list<const utf8*> listKitName )
         {
-            OnlineServerRuntimeConfig settings;
+            OnlineServerRuntimeDesc settings;
             settings._bTLS                              = SW_FALSE;
             settings._pClock                            = &_clock;
             settings._pTransport                        = _transport.get();
@@ -383,8 +383,8 @@ namespace
             settings._config._requestBurstPerAccount    = 30;
             settings._config._maxConnectionsPerRemote   = 64;
             settings._config._maxPendingCallsPerService = 100000; // 온라인 서버 설정 파일의 값 — 필수 칸이다
-            settings._store._driver                     = OnlineServerStoreConfig::kMemoryDriverName;
-            settings._cache._driver                     = OnlineServerStoreConfig::kMemoryDriverName;
+            settings._store._driver                     = OnlineServerStoreDesc::kMemoryDriverName;
+            settings._cache._driver                     = OnlineServerStoreDesc::kMemoryDriverName;
             for ( const utf8* pName : listKitName )
             {
                 settings._config._mapKit[string( pName )] = string(); // 설정을 적지 않은 키트는 빈 객체로 읽는다
@@ -397,10 +397,10 @@ namespace
 /** @brief [OnlineServerRuntimeTest] 설정에 거꾸로 적고 이름 순으로도 소비자가 앞이지만 필수 의존이 내놓는 키트를 먼저 세우고, 내릴 때는 반대 순서다 */
 SW_TEST_CASE_F( OnlineServerRuntimeTest, KitsStartInOrderShareInterfacesAndStopInReverse )
 {
-    ServiceHealthRegistry     health{ Duration::fromSeconds( 10 ) };
-    OnlineServerRuntimeConfig settings = makeSettings( { ConsumerTestKit::kName, ProviderTestKit::kName } );
-    settings._pHealthRegistry          = &health;
-    settings._listenAddress            = NetAddress::makeLoopback( 7451 );
+    ServiceHealthRegistry   health{ Duration::fromSeconds( 10 ) };
+    OnlineServerRuntimeDesc settings = makeSettings( { ConsumerTestKit::kName, ProviderTestKit::kName } );
+    settings._pHealthRegistry        = &health;
+    settings._listenAddress          = NetAddress::makeLoopback( 7451 );
     {
         OnlineServerRuntime runtime;
         {
@@ -450,8 +450,8 @@ SW_TEST_CASE_F( OnlineServerRuntimeTest, MissingRequiredKitStopsStartup )
 /** @brief [OnlineServerRuntimeTest] 설정을 코드로 채운 길도 memory 캐시에 건 링크 지연을 거절한다(설정 읽기를 거치지 않아도 말없이 버리지 않는다) */
 SW_TEST_CASE_F( OnlineServerRuntimeTest, MemoryCacheLinkDelayStopsStartup )
 {
-    OnlineServerRuntimeConfig settings = makeSettings( { ProviderTestKit::kName } );
-    settings._cacheLinkDelay           = Duration::fromMilliseconds( 40 );
+    OnlineServerRuntimeDesc settings = makeSettings( { ProviderTestKit::kName } );
+    settings._cacheLinkDelay         = Duration::fromMilliseconds( 40 );
     OnlineServerRuntime runtime;
     const auto          failed = runtime.initialize( settings, UnixMilliseconds{ 1000 } );
     SW_REQUIRE_FALSE( failed.has_value() );
@@ -554,7 +554,7 @@ SW_TEST_CASE_F( OnlineServerRuntimeTest, RequiredInterfaceTheProviderDidNotExpos
 SW_TEST_CASE_F( OnlineServerRuntimeTest, UnorderedInterfaceIsFoundAtStartWithoutOrdering )
 {
     const OnlineServerKitRegistrar<UnorderedTestKit> unordered{ UnorderedTestKit::kName };
-    OnlineServerRuntimeConfig                        settings = makeSettings( { ProviderTestKit::kName, UnorderedTestKit::kName } );
+    OnlineServerRuntimeDesc                          settings = makeSettings( { ProviderTestKit::kName, UnorderedTestKit::kName } );
     settings._bReverseIndependentKitOrder                     = SW_TRUE; // test.unordered 가 test.provider 보다 먼저 선다
     {
         OnlineServerRuntime runtime;
@@ -576,7 +576,7 @@ SW_TEST_CASE_F( OnlineServerRuntimeTest, UnorderedInterfaceIsFoundAtStartWithout
 SW_TEST_CASE_F( OnlineServerRuntimeTest, KitInitializeFailureSkipsItsOwnShutdown )
 {
     {
-        OnlineServerRuntimeConfig settings                         = makeSettings( { ProviderTestKit::kName, ConsumerTestKit::kName } );
+        OnlineServerRuntimeDesc settings                           = makeSettings( { ProviderTestKit::kName, ConsumerTestKit::kName } );
         settings._config._mapKit[string( ConsumerTestKit::kName )] = R"({ "_failStage": "init" })";
         OnlineServerRuntime runtime;
         const auto          failed1 = runtime.initialize( settings, UnixMilliseconds{ 1000 } );
@@ -613,7 +613,7 @@ SW_TEST_CASE_F( OnlineServerRuntimeTest, UnknownKitStopsStartup )
 SW_TEST_CASE_F( OnlineServerRuntimeTest, KitStartFailureUnwindsEveryKit )
 {
     {
-        OnlineServerRuntimeConfig settings                         = makeSettings( { ProviderTestKit::kName, ConsumerTestKit::kName } );
+        OnlineServerRuntimeDesc settings                           = makeSettings( { ProviderTestKit::kName, ConsumerTestKit::kName } );
         settings._config._mapKit[string( ConsumerTestKit::kName )] = R"({ "_failStage": "start" })";
         settings._listenAddress                                    = NetAddress::makeLoopback( 7452 );
         OnlineServerRuntime runtime;
@@ -637,8 +637,8 @@ SW_TEST_CASE_F( OnlineServerRuntimeTest, KitStartFailureUnwindsEveryKit )
 /** @brief [OnlineServerRuntimeTest] 단조 시계가 없으면 아무것도 만들지 않고 기동 오류다(폴백 시계는 없다) */
 SW_TEST_CASE_F( OnlineServerRuntimeTest, MissingClockStopsStartup )
 {
-    OnlineServerRuntimeConfig settings = makeSettings( { ProviderTestKit::kName } );
-    settings._pClock                   = nullptr;
+    OnlineServerRuntimeDesc settings = makeSettings( { ProviderTestKit::kName } );
+    settings._pClock                 = nullptr;
     OnlineServerRuntime runtime;
     const auto          failed1 = runtime.initialize( settings, UnixMilliseconds{ 1000 } );
     SW_REQUIRE_FALSE( failed1.has_value() );
@@ -681,8 +681,8 @@ SW_TEST_CASE_F( OnlineServerRuntimeTest, MultiServerNeedsTheKitOfASharedInterfac
     SW_EXPECT_EQUAL( getKitEventLog()[0], string( "test.optionalShared:init-without-shared" ) );
     getKitEventLog().clear();
     {
-        OnlineServerRuntimeConfig settings = makeSettings( { OptionalSharedTestKit::kName } );
-        settings._config._topology         = OnlineServerTopology::MultiServer;
+        OnlineServerRuntimeDesc settings = makeSettings( { OptionalSharedTestKit::kName } );
+        settings._config._topology       = OnlineServerTopology::MultiServer;
         OnlineServerRuntime runtime;
         const auto          failed = runtime.initialize( std::move( settings ), UnixMilliseconds{ 1000 } );
         SW_REQUIRE_FALSE( failed.has_value() );
@@ -697,8 +697,8 @@ SW_TEST_CASE_F( OnlineServerRuntimeTest, MultiServerNeedsTheKitOfASharedInterfac
 /** @brief [OnlineServerRuntimeTest] 서버 여러 대 구성은 프로세스 안 저장소 · 캐시로 서지 않는다(버스 · 시도 제한 · 세션 끊기가 서버마다 따로 돌지 않게) */
 SW_TEST_CASE_F( OnlineServerRuntimeTest, MultiServerRefusesProcessLocalStores )
 {
-    OnlineServerRuntimeConfig settings = makeSettings( { ProviderTestKit::kName } );
-    settings._config._topology         = OnlineServerTopology::MultiServer;
+    OnlineServerRuntimeDesc settings = makeSettings( { ProviderTestKit::kName } );
+    settings._config._topology       = OnlineServerTopology::MultiServer;
     OnlineServerRuntime runtime;
     const auto          failed = runtime.initialize( std::move( settings ), UnixMilliseconds{ 1000 } );
     SW_REQUIRE_FALSE( failed.has_value() );
@@ -711,7 +711,7 @@ SW_TEST_CASE_F( OnlineServerRuntimeTest, MultiServerRefusesProcessLocalStores )
 /** @brief [OnlineServerRuntimeTest] 저장소 · 캐시 드라이버가 비면 메모리로 대신하지 않고 기동을 멈춘다(재시작에 데이터를 잃는 서버가 정상으로 뜨지 않게) */
 SW_TEST_CASE_F( OnlineServerRuntimeTest, EmptyDriverStopsStartup )
 {
-    OnlineServerRuntimeConfig noStore = makeSettings( { ProviderTestKit::kName } );
+    OnlineServerRuntimeDesc noStore = makeSettings( { ProviderTestKit::kName } );
     noStore._store._driver.clear();
     OnlineServerRuntime runtime;
     const auto          failed1 = runtime.initialize( std::move( noStore ), UnixMilliseconds{ 1000 } );
@@ -722,7 +722,7 @@ SW_TEST_CASE_F( OnlineServerRuntimeTest, EmptyDriverStopsStartup )
     SW_EXPECT_TRUE( error1.find( "store and a cache driver" ) != string::npos );
     runtime.shutdown();
 
-    OnlineServerRuntimeConfig noCache = makeSettings( { ProviderTestKit::kName } );
+    OnlineServerRuntimeDesc noCache = makeSettings( { ProviderTestKit::kName } );
     noCache._cache._driver.clear();
     OnlineServerRuntime runtimeNoCache;
     SW_EXPECT_FALSE( runtimeNoCache.initialize( std::move( noCache ), UnixMilliseconds{ 1000 } ) );
@@ -733,12 +733,12 @@ SW_TEST_CASE_F( OnlineServerRuntimeTest, ResolveStoresNeedsNamedEntries )
 {
     ServerConfig serverConfig;
     serverConfig._mapStore["first"]._driver = "sqlite";
-    serverConfig._mapStore["local"]._driver = OnlineServerStoreConfig::kMemoryDriverName;
-    serverConfig._mapCache["local"]._driver = OnlineServerStoreConfig::kMemoryDriverName;
+    serverConfig._mapStore["local"]._driver = OnlineServerStoreDesc::kMemoryDriverName;
+    serverConfig._mapCache["local"]._driver = OnlineServerStoreDesc::kMemoryDriverName;
 
-    OnlineServerConfig        onlineConfig;
-    OnlineServerRuntimeConfig settings;
-    const auto                failed1 = OnlineServerRuntime::resolveStores( serverConfig, onlineConfig, settings ); // 이름을 적지 않았다
+    OnlineServerConfig      onlineConfig;
+    OnlineServerRuntimeDesc settings;
+    const auto              failed1 = OnlineServerRuntime::resolveStores( serverConfig, onlineConfig, settings ); // 이름을 적지 않았다
     SW_REQUIRE_FALSE( failed1.has_value() );
     StringBuilder<constant::buffer::kMax512> error1Builder;
     error1Builder.appendFormat( "%# %#", failed1.error().message(), failed1.error().detail() );
@@ -765,8 +765,8 @@ SW_TEST_CASE_F( OnlineServerRuntimeTest, ResolveStoresNeedsNamedEntries )
 
     onlineConfig._cacheName = "local";
     SW_REQUIRE_TRUE( OnlineServerRuntime::resolveStores( serverConfig, onlineConfig, settings ) );
-    SW_EXPECT_EQUAL( string( OnlineServerStoreConfig::kMemoryDriverName ), settings._store._driver );
-    SW_EXPECT_EQUAL( string( OnlineServerStoreConfig::kMemoryDriverName ), settings._cache._driver );
+    SW_EXPECT_EQUAL( string( OnlineServerStoreDesc::kMemoryDriverName ), settings._store._driver );
+    SW_EXPECT_EQUAL( string( OnlineServerStoreDesc::kMemoryDriverName ), settings._cache._driver );
 
     serverConfig._listCache[0]._linkDelayMs = Duration::fromMilliseconds( 40 ); // memory 캐시에는 늦출 링크가 없다 — 말없이 버리지 않고 거절한다
     const auto failed4                      = OnlineServerRuntime::resolveStores( serverConfig, onlineConfig, settings );
@@ -780,8 +780,8 @@ SW_TEST_CASE_F( OnlineServerRuntimeTest, ResolveStoresNeedsNamedEntries )
  *         첫 틱의 키트 뒤에서 썼을 때는 첫 읽기가 빈 목록을 받아 읽기 주기(벽시계 2 초)만큼 배정이 늦었다(shooter3d.onlinematch 가 빠른 무인 실행에서 졌다). */
 SW_TEST_CASE_F( OnlineServerRuntimeTest, GameServerIsInTheDirectoryBeforeTheFirstTick )
 {
-    OnlineServerRuntimeConfig settings = makeSettings( { ConsumerTestKit::kName, ProviderTestKit::kName } );
-    settings._config._publicAddress    = "127.0.0.1";
+    OnlineServerRuntimeDesc settings = makeSettings( { ConsumerTestKit::kName, ProviderTestKit::kName } );
+    settings._config._publicAddress  = "127.0.0.1";
     OnlineServerRuntime runtime;
     SW_REQUIRE_TRUE( runtime.initialize( settings, UnixMilliseconds{ 1000 } ).has_value() );
     CacheStoreRouter&   router = *runtime.getContext()._pRouter;
@@ -802,8 +802,8 @@ SW_TEST_CASE_F( OnlineServerRuntimeTest, GameServerIsInTheDirectoryBeforeTheFirs
 /** @brief [OnlineServerRuntimeTest] 게임 포트를 연 서버의 디렉터리 부하는 게임 접속 수다(결함: 서비스 연결을 세어, 티켓으로만 들어온 매치 서버의 부하가 늘 0 이었다) */
 SW_TEST_CASE_F( OnlineServerRuntimeTest, DirectoryLoadIsTheGameConnectionCount )
 {
-    OnlineServerRuntimeConfig settings = makeSettings( { ConsumerTestKit::kName, ProviderTestKit::kName } );
-    settings._config._publicAddress    = "127.0.0.1";
+    OnlineServerRuntimeDesc settings = makeSettings( { ConsumerTestKit::kName, ProviderTestKit::kName } );
+    settings._config._publicAddress  = "127.0.0.1";
     OnlineServerRuntime runtime;
     SW_REQUIRE_TRUE( runtime.initialize( settings, UnixMilliseconds{ 1000 } ).has_value() );
     runtime.setGameConnectionCount( 3 );

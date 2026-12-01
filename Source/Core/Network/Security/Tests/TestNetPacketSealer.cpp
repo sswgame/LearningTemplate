@@ -222,7 +222,7 @@ SW_TEST_CASE( NetPacketSealerTest, EncryptedEndpointsExchangeAndReconnectWithFre
 {
     test::FakeNetSecurityProvider provider;
     NetPacketSealerTestInternal::enableSessionCrypto( provider );
-    NetEndpointConfig settings;
+    NetEndpointDesc settings;
     settings._maxConnections      = 1; // 다시 붙을 때 같은 슬롯(0)을 받는다 — 옛 연결의 받는 키를 지우고 새 키를 넣는 길
     settings._security._mode      = NetSecurityMode::Encrypted;
     settings._security._pProvider = &provider;
@@ -266,7 +266,7 @@ SW_TEST_CASE( NetPacketSealerTest, EncryptedConnectionFollowsTheClientToANewAddr
 {
     test::FakeNetSecurityProvider provider;
     NetPacketSealerTestInternal::enableSessionCrypto( provider );
-    NetEndpointConfig settings;
+    NetEndpointDesc settings;
     settings._debugHold           = NetDebugHold::Off;
     settings._security._mode      = NetSecurityMode::Encrypted;
     settings._security._pProvider = &provider;
@@ -335,7 +335,7 @@ SW_TEST_CASE( NetPacketSealerTest, EncryptedRepliesNeverExceedWhatAskedForThem )
     using test::NetTestUtil;
     test::FakeNetSecurityProvider provider;
     NetPacketSealerTestInternal::enableSessionCrypto( provider );
-    NetEndpointConfig settings;
+    NetEndpointDesc settings;
     settings._debugHold           = NetDebugHold::Off;
     settings._security._mode      = NetSecurityMode::Encrypted;
     settings._security._pProvider = &provider;

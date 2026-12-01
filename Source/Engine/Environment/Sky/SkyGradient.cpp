@@ -337,7 +337,7 @@ namespace sw
         return Internal::sampleBilinear( _listMultiScattering, kMultiScatteringSize, kMultiScatteringSize, u, v );
     }
 
-    void SkyClouds::applyQuality( const SkyCloudConfig& config )
+    void SkyClouds::applyQuality( const SkyCloudSettings& config )
     {
         if ( _mode != SkyCloudMode::Volumetric )
             return;

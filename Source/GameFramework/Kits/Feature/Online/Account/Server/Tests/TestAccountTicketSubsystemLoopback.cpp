@@ -1,10 +1,10 @@
 // AccountTicketSubsystemLoopbackTest — 접속 티켓 받기 도우미(`AccountTicketSubsystem`)의 시한 · 재접속 · 거절 길: 막지 않는 길(`begin` · `poll`)을 루프백 망 위의 가짜 계정 서버와
 // 수동 시각으로 돌린다(실제 시간을 기다리지 않는다). 서버가 없음 · 로그인 답 없음 · 티켓 답 없음은 각자의 시한 이유로, 만료된 세션의 티켓 거절과 기다리는 중 끊김은 바로 실패로 끝나고
-// 연결을 닫는다. 늦게 뜬 서버에는 재접속 간격 상한(`OnlineServiceClientConfig::_maxBackoff`) 안에 닿는다. 입구 검사는 AccountTicketSubsystemTest, 실제 TLS 두 프로세스 길은
+// 연결을 닫는다. 늦게 뜬 서버에는 재접속 간격 상한(`OnlineServiceClientDesc::_maxBackoff`) 안에 닿는다. 입구 검사는 AccountTicketSubsystemTest, 실제 TLS 두 프로세스 길은
 // `net.ticketconnect` 시나리오가 본다. 서버 하니스(`OnlineHostTestUtil`)를 쓰므로 서버 계정 키트에 둔다 — 온라인 키트라 `UnitTests.OnlineKits` 가 돌린다(nogpu).
 #include "pch.h"
 
-#include "Core/Network/Connection/NetSecurityConfig.h"
+#include "Core/Network/Connection/NetSecurityDesc.h"
 #include "Core/Subsystem/Subsystem.h"
 #include "Core/TestFramework/TestCaseRegistration.h"
 
@@ -252,7 +252,7 @@ SW_TEST_CASE( AccountTicketSubsystemLoopbackTest, HeldTicketTimesOutWaitingForTh
 SW_TEST_CASE( AccountTicketSubsystemLoopbackTest, LateServerIsReachedWithinTheBackoffCap )
 {
     // 틀리면: 서버가 없는 동안 시한 전에 포기하면 첫 Pending 단언이, 재접속 간격에 상한이 없으면 두 번째 Received 단언이 진다.
-    const int64      maxBackoffMs = OnlineServiceClientConfig{ OnlineClientSecurity::plaintextLoopback(), OnlineRetryPolicy::none() }._maxBackoff.toMilliseconds();
+    const int64      maxBackoffMs = OnlineServiceClientDesc{ OnlineClientSecurity::plaintextLoopback(), OnlineRetryPolicy::none() }._maxBackoff.toMilliseconds();
     TicketConnectRig rig;
     SW_REQUIRE_TRUE( rig.begin( Duration::fromMilliseconds( 60000 ) ).has_value() );
     const expected<AccountTicketStep> waiting = rig.runUntilSettled( Duration::fromMilliseconds( 20000 ) );

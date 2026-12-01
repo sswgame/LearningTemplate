@@ -700,7 +700,7 @@ namespace sw
             return false;
 
         // 정책 값은 EngineConfig 의 `_rhi` 하나다 — 장치를 만들 때 한 번 읽는 기동 값이라 실행 중에 바꾸는 개발 변수로 두지 않는다.
-        const RHIConfig& rhiConfig = engine::getSubsystem<EngineConfig>()._rhi;
+        const RHISettings& rhiConfig = engine::getSubsystem<EngineConfig>()._rhi;
 
         // 요청 포맷은 모든 열거자를 나열한 switch 로 고른다. 범위 밖 값은 기본 포맷으로 대신하지 않고 멈춘다.
         RHIFormat requestedFormat = RHIFormat::Unknown;

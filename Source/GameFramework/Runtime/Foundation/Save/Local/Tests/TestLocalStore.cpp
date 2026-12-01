@@ -132,18 +132,18 @@ SW_TEST_CASE( LocalStoreFileTest, FactoryBuildsFileAndMemoryAndRefusesUnknownBac
     const AbsolutePath           root     = test::makeScratchPath( "local_store_factory" );
     const optional<AbsolutePath> rootPath = AbsolutePath::tryMake( root.str() );
     SW_REQUIRE_TRUE( rootPath.has_value() );
-    LocalStoreConfig                  settings{ LocalStoreFactory::kFileBackendName, LocalStoreLocation::absolute( *rootPath ) };
+    LocalStoreDesc                    settings{ LocalStoreFactory::kFileBackendName, LocalStoreLocation::absolute( *rootPath ) };
     expected<unique_ptr<ILocalStore>> fileStore = LocalStoreFactory::createLocalStore( "UnitGame", settings, context );
     SW_REQUIRE_TRUE_MSG( fileStore.has_value(), fileStore.has_value() ? string_view{} : fileStore.error().message() );
     SW_EXPECT_TRUE( test::LocalStoreContract::write( **fileStore, "cfg/a", test::LocalStoreContract::makeText( "1" ) ) == LocalStoreResult::Ok );
     SW_EXPECT_TRUE( FileUtil::isRegularFile( root.join( "cfg/a.swls" ) ) );
 
-    LocalStoreConfig                  memorySettings{ LocalStoreFactory::kMemoryBackendName, LocalStoreLocation::memory() };
+    LocalStoreDesc                    memorySettings{ LocalStoreFactory::kMemoryBackendName, LocalStoreLocation::memory() };
     expected<unique_ptr<ILocalStore>> memoryStore = LocalStoreFactory::createLocalStore( "UnitGame", memorySettings, context );
     SW_REQUIRE_TRUE( memoryStore.has_value() );
     SW_EXPECT_TRUE( test::LocalStoreContract::read( **memoryStore, "cfg/a" )._result == LocalStoreResult::NotFound ); // 따로 사는 메모리
 
-    LocalStoreConfig                        cloudSettings{ "cloud", LocalStoreLocation::memory() };
+    LocalStoreDesc                          cloudSettings{ "cloud", LocalStoreLocation::memory() };
     const expected<unique_ptr<ILocalStore>> cloudStore = LocalStoreFactory::createLocalStore( "UnitGame", cloudSettings, context );
     SW_REQUIRE_FALSE( cloudStore.has_value() );
     SW_EXPECT_TRUE( cloudStore.error().detail() == "cloud" );

@@ -25,7 +25,7 @@ namespace sw
         shutdown();
     }
 
-    bool HTTPClient::initialize( unique_ptr<IStreamTransport> transport, const StreamTransportConfig& transportSettings, const HTTPClientConfig& settings )
+    bool HTTPClient::initialize( unique_ptr<IStreamTransport> transport, const StreamTransportDesc& transportSettings, const HTTPClientDesc& settings )
     {
         if ( transport == nullptr || _bInitialized.load( std::memory_order_acquire ) == true )
             return false;

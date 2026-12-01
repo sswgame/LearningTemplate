@@ -28,7 +28,7 @@ namespace sw
     {
         REFLECT_BODY();
         PROPERTY()
-        uint32 _matchID{ 0 }; ///< 판 번호(`LockstepConfig::_matchID`) — 다르면 지난 판의 늦은 메시지다
+        uint32 _matchID{ 0 }; ///< 판 번호(`LockstepDesc::_matchID`) — 다르면 지난 판의 늦은 메시지다
         PROPERTY( Min = 0 )
         int32 _player{ 0 };
         PROPERTY()
@@ -43,7 +43,7 @@ namespace sw
     {
         REFLECT_BODY();
         PROPERTY()
-        uint32 _matchID{ 0 }; ///< 판 번호(`LockstepConfig::_matchID`) — 다르면 지난 판의 늦은 메시지다
+        uint32 _matchID{ 0 }; ///< 판 번호(`LockstepDesc::_matchID`) — 다르면 지난 판의 늦은 메시지다
         PROPERTY( Min = 0 )
         int32 _player{ 0 };
         PROPERTY()
@@ -58,7 +58,7 @@ namespace sw
     {
         REFLECT_BODY();
         PROPERTY()
-        uint32 _matchID{ 0 }; ///< 판 번호(`LockstepConfig::_matchID`) — 다르면 지난 판의 늦은 메시지다
+        uint32 _matchID{ 0 }; ///< 판 번호(`LockstepDesc::_matchID`) — 다르면 지난 판의 늦은 메시지다
         PROPERTY( Min = 0 )
         int32 _player{ 0 };
         PROPERTY()
@@ -73,7 +73,7 @@ namespace sw
     {
         using Input         = NetLimitedMessageDesc<NetMessageBodyDesc<0, NetMessageDirection::Both, NetChannelKind::ReliableOrdered, LockstepInputBody>, NetRequestLimit::kBurst>;
         using Checksum      = NetLimitedMessageDesc<NetMessageBodyDesc<1, NetMessageDirection::Both, NetChannelKind::ReliableOrdered, LockstepChecksumBody>, NetRequestLimit::kBurst>;
-        using RollbackInput = NetLimitedMessageDesc<NetMessageDesc<2, NetMessageDirection::Both, NetChannelKind::Unreliable>, NetRequestLimit::kBurst>; ///< 판 번호(`RollbackConfig::_matchID`)를 앞에 싣는다
+        using RollbackInput = NetLimitedMessageDesc<NetMessageDesc<2, NetMessageDirection::Both, NetChannelKind::Unreliable>, NetRequestLimit::kBurst>; ///< 판 번호(`RollbackDesc::_matchID`)를 앞에 싣는다
         using Leave         = NetMessageBodyDesc<3, NetMessageDirection::ToClient, NetChannelKind::ReliableOrdered, LockstepLeaveBody>;                 ///< 서버 → 모두
         using Table         = NetMessageTable<NetKitMessageRange::kLockstep, Input, Checksum, RollbackInput, Leave>;
 

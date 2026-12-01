@@ -22,7 +22,7 @@ namespace sw
             _pInner->shutdown(); // 안쪽이 닫힘 콜백을 이 객체로 부르므로 멤버가 사라지기 전에 내린다
     }
 
-    bool WebSocketAcceptTransport::initialize( IStreamHandler* pHandler, const StreamTransportConfig& settings )
+    bool WebSocketAcceptTransport::initialize( IStreamHandler* pHandler, const StreamTransportDesc& settings )
     {
         if ( _pInner == nullptr || pHandler == nullptr )
             return false;

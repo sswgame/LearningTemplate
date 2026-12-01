@@ -80,7 +80,7 @@ namespace sw
         _listCompleted.clear();
     }
 
-    expected<void> SQLConnectionPool::initialize( ISQLDriver* pDriver, const SQLConnectionPoolConfig& settings )
+    expected<void> SQLConnectionPool::initialize( ISQLDriver* pDriver, const SQLConnectionPoolDesc& settings )
     {
         if ( pDriver == nullptr )
             return unexpected( Error{ ErrorKind::InvalidArgument, "SQL connection pool has no driver" } );

@@ -15,7 +15,7 @@
 #include "Core/Log/LogOnce.h"
 #include "Core/Memory/Memory.h"
 
-#include "Engine/Config/OcclusionCullingConfig.h"
+#include "Engine/Config/OcclusionCullingSettings.h"
 #include "Engine/Graphics/RHI/IRHICommandList.h"
 #include "Engine/Graphics/RHI/IRHIDevice.h"
 #include "Engine/Graphics/Shader/Binding/GPUCullShader.h"
@@ -265,7 +265,7 @@ namespace sw
         return view._bHZBValid == SW_TRUE && view._hzbLayout._mipCount > 0;
     }
 
-    void HZBOcclusion::fillCullParams( const FrameViewTarget& view, const OcclusionCullingConfig& config, GPUCullView& inoutParams )
+    void HZBOcclusion::fillCullParams( const FrameViewTarget& view, const OcclusionCullingSettings& config, GPUCullView& inoutParams )
     {
         const bool bOccludes       = usesOcclusion( view );
         inoutParams._hzbControl[3] = bOccludes ? config._footprintTexels : 0u;

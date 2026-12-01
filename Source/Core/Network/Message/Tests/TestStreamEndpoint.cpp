@@ -45,7 +45,7 @@ SW_TEST_CASE( StreamEndpointTest, MessagesKeepBoundariesAndOrderAcrossChunks )
 {
     StreamEndpointTestRecord serverRecord;
     StreamEndpointTestRecord clientRecord;
-    test::StreamEndpointPair pair( serverRecord, clientRecord, StreamEndpointConfig{}, LoopbackStreamConditions{ 5, 0 } ); // 1..5 바이트 조각
+    test::StreamEndpointPair pair( serverRecord, clientRecord, StreamEndpointDesc{}, LoopbackStreamConditions{ 5, 0 } ); // 1..5 바이트 조각
     SW_REQUIRE_TRUE( pair._bReady );
     pair.step( 2 );
     SW_REQUIRE_EQUAL( 1, static_cast<int32>( serverRecord._listOpened.size() ) );
@@ -69,7 +69,7 @@ SW_TEST_CASE( StreamEndpointTest, MalformedFrameClosesWithProtocolError )
 {
     StreamEndpointTestRecord serverRecord;
     StreamEndpointTestRecord clientRecord;
-    test::StreamEndpointPair pair( serverRecord, clientRecord, StreamEndpointConfig{}, LoopbackStreamConditions{} );
+    test::StreamEndpointPair pair( serverRecord, clientRecord, StreamEndpointDesc{}, LoopbackStreamConditions{} );
     SW_REQUIRE_TRUE( pair._bReady );
     pair.step( 2 );
     // 엔드포인트를 거치지 않고 전송에 직접 깨진 머리를 쓴다(모르는 종류 0x7F).
@@ -88,7 +88,7 @@ SW_TEST_CASE( StreamEndpointTest, MalformedFrameClosesWithProtocolError )
  */
 SW_TEST_CASE( StreamEndpointTest, PendingReceiveCapPausesTransportUntilPolled )
 {
-    StreamEndpointConfig settings;
+    StreamEndpointDesc settings;
     settings._maxPendingReceiveBytes = 4096;
     StreamEndpointTestRecord serverRecord;
     StreamEndpointTestRecord clientRecord;
@@ -114,7 +114,7 @@ SW_TEST_CASE( StreamEndpointTest, PendingReceiveCapPausesTransportUntilPolled )
 
 SW_TEST_CASE( StreamEndpointTest, PingMeasuresRoundTripAndFailedConnectStillCloses )
 {
-    StreamEndpointConfig settings;
+    StreamEndpointDesc settings;
     settings._pingIntervalSeconds = Duration::fromMilliseconds( 1 );
     StreamEndpointTestRecord serverRecord;
     StreamEndpointTestRecord clientRecord;

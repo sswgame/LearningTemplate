@@ -50,13 +50,13 @@ namespace
 
         NetSnapshotRevisionTestRig()
         {
-            const NetEndpointConfig settings;
+            const NetEndpointDesc settings;
             (void)_cluster.addEndpoint( 4300, settings ); // 빈 클러스터라 포트가 겹치지 않는다
             (void)_cluster.addEndpoint( 4400, settings );
             SW_EXPECT_TRUE( _cluster.connectClients( 30 ) );
             _cluster.enterWorld();
-            SW_EXPECT_TRUE( _server.initialize( &_cluster.getServer(), ReplicationServerConfig{} ) );
-            SW_EXPECT_TRUE( _client.initialize( &_cluster.getClient( 0 ), _worldClock, ReplicationClientConfig{} ) );
+            SW_EXPECT_TRUE( _server.initialize( &_cluster.getServer(), ReplicationServerDesc{} ) );
+            SW_EXPECT_TRUE( _client.initialize( &_cluster.getClient( 0 ), _worldClock, ReplicationClientDesc{} ) );
         }
 
         void pollUntilDelivered()
@@ -102,7 +102,7 @@ SW_TEST_CASE( NetSnapshotRevisionTest, EndTickRevisesOnlyChangedNetObjects )
     static constexpr NetObjectTypeID kFirst  = test::ReplicationTestTypes::get<test::ReplicationTestKind::First>();
     static constexpr NetObjectTypeID kSecond = test::ReplicationTestTypes::get<test::ReplicationTestKind::Second>();
     ReplicationServer                server;
-    SW_REQUIRE_TRUE( server.initialize( nullptr, ReplicationServerConfig{} ) );
+    SW_REQUIRE_TRUE( server.initialize( nullptr, ReplicationServerDesc{} ) );
     const auto setTick = [&server]( uint32 tick, uint8 secondValue, NetObjectTypeID secondType, bool bWithThird )
     {
         server.beginTick( tick );
