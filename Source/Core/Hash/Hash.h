@@ -22,11 +22,9 @@
 
 namespace sw
 {
-    // Hasher::add 가 받는 칸 형식. 정의(String/Name · Math)는 이 층 위라 앞선 선언만 둔다.
+    // Hasher::add 가 받는 칸 형식. 정의(String/Name)는 이 층 위라 앞선 선언만 둔다.
     template <typename T, typename N>
     class basic_hashed_string;
-    struct float2;
-    struct float3;
 
     /** @enum HashAlgorithm @brief `Hash::compute` 의 알고리즘입니다. 기본은 FNV1a64 이고, 나머지는 형식이 요구할 때만 고른다. */
     enum class HashAlgorithm : uint8
@@ -105,12 +103,26 @@ namespace sw
         /** @brief FNV-1a 32 비트 기저값입니다. */
         static constexpr uint32 kSeed32 = 2166136261u;
 
+        /** @brief @p T 의 성분 형식입니다. 벡터 · 쿼터니언처럼 `ComponentType` 별칭을 둔 형식은 그 별칭이고, 그 밖은 @p T 자신이다. */
+        template <typename T, typename = void>
+        struct ComponentOf
+        {
+            using Type = T;
+        };
+        template <typename T>
+        struct ComponentOf<T, std::void_t<typename T::ComponentType>>
+        {
+            using Type = typename T::ComponentType;
+        };
+
         /**
          * @brief 바이트열 FNV 해시가 받는 형식이면 true 입니다. 같은 값이 늘 같은 바이트인 형식(정수 · 열거 · 패딩 없는 정수 구조체)이고 포인터가 아니다.
          * @details `std::has_unique_object_representations` 는 실수와 실수 칸 · 패딩이 있는 구조체에서 false 다. `void` 도 false 라 바이트는 `uint8*` 로 넘긴다.
+         *          실수 성분 표지(`ComponentType`)도 따로 본다. 벡터 저장을 SIMD 형식(`__m128`)으로 바꾸면 표준 판정이 컴파일러마다 갈려서다.
          */
         template <typename T>
-        static constexpr bool kHasUniqueBytes = std::has_unique_object_representations_v<T> && std::is_pointer_v<T> == false;
+        static constexpr bool kHasUniqueBytes = std::has_unique_object_representations_v<T> && std::is_pointer_v<T> == false &&
+                                                std::is_floating_point_v<typename ComponentOf<T>::Type> == false;
 
         /**
          * @brief 바이트열의 해시입니다. 바이트를 낮은 주소부터 하나씩 섞는다.
@@ -400,14 +412,20 @@ namespace sw
             return *this;
         }
 
-        /** @brief 2 · 3 차원 벡터를 성분마다 값 `add` 로 접습니다. */
-        template <typename V, std::enable_if_t<std::is_same_v<V, float2> || std::is_same_v<V, float3>, int> = 0>
+        /**
+         * @brief 벡터 · 쿼터니언(`ComponentType` · `kComponentCount` 를 둔 형식)을 `_x` 부터 성분마다 값 `add` 로 접습니다.
+         * @details 언리얼 `GetTypeHash( FVector )` 가 성분마다 섞는 것과 같은 자리다. 실수 성분은 값 `add` 가 -0 · NaN 을 맞춘다.
+         */
+        template <typename V, typename = typename V::ComponentType>
         Hasher& add( const V& value )
         {
+            static_assert( V::kComponentCount >= 2 && V::kComponentCount <= 4, "성분은 _x · _y · _z · _w 넷까지다" );
             add( value._x );
             add( value._y );
-            if constexpr ( std::is_same_v<V, float3> )
+            if constexpr ( V::kComponentCount >= 3 )
                 add( value._z );
+            if constexpr ( V::kComponentCount == 4 )
+                add( value._w );
             return *this;
         }
 

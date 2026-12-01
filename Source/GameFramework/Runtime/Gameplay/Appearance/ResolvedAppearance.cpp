@@ -112,13 +112,7 @@ namespace sw
                 void addInt( int32 value ) { _builder.add( value ); }
                 void addFloat( float32 value ) { _builder.add( value ); }
                 void addFloat3( const float3& value ) { _builder.add( value ); }
-                void addFloat4( const float4& value )
-                {
-                    addFloat( value._x );
-                    addFloat( value._y );
-                    addFloat( value._z );
-                    addFloat( value._w );
-                }
+                void addFloat4( const float4& value ) { _builder.add( value ); }
                 void addPlacement( const AppearancePlacement& placement )
                 {
                     addInt( static_cast<int32>( placement._listSocket.size() ) );

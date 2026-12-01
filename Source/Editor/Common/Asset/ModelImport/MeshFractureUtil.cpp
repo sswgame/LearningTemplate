@@ -9,7 +9,6 @@
 #include "Core/Hash/RandomMix.h"
 #include "Core/Math/DeterministicMathUtil.h"
 #include "Core/Math/MathUtil.h"
-#include "Core/Memory/Memory.h"
 #include "Core/Spatial/PolygonTriangulationUtil.h"
 #include "Core/Spatial/PositionWelder.h"
 
@@ -57,19 +56,8 @@ namespace sw::editor
 
             static bool isSamePoint( const float3& lhs, const float3& rhs ) { return lhs._x == rhs._x && lhs._y == rhs._y && lhs._z == rhs._z; }
 
-            static uint64 makePointKey( const float3& point )
-            {
-                uint32 arrBit[3] = { 0, 0, 0 };
-                Memory::copy( &arrBit[0], &point._x, 4 );
-                Memory::copy( &arrBit[1], &point._y, 4 );
-                Memory::copy( &arrBit[2], &point._z, 4 );
-                Hasher hasher;
-                for ( const uint32 bits : arrBit )
-                {
-                    hasher.add( bits );
-                }
-                return hasher.finish();
-            }
+            // 성분 해시는 -0 과 +0 을 맞춘다. 비트를 그대로 섞으면 `isSamePoint` 가 같다고 보는 두 점이 다른 키가 되어 선분이 고리로 이어지지 않는다.
+            static uint64 makePointKey( const float3& point ) { return Hasher{}.add( point ).finish(); }
 
             static uint64 makeEdgeKey( uint64 from, uint64 to ) { return from * RandomMix::kGoldenRatio64 ^ ( to + 0x632BE59BD9B4E019ull + ( from << 6 ) + ( from >> 2 ) ); }
 

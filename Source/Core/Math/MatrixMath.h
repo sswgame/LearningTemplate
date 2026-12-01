@@ -22,6 +22,9 @@ namespace sw
         static const quaternion Identity; /**< 회전이 없는 단위 쿼터니언 (0, 0, 0, 1) */
         /** @brief `isNormalized` 의 기본 허용치(노름 제곱과 1 의 차 — 언리얼 `THRESH_QUAT_NORMALIZED` 와 같은 자리)입니다. */
         static constexpr float32 kNormalizedTolerance = 1e-4f;
+        /** @brief 성분 형식 · 수입니다(벡터의 `VectorBase::ComponentType` 과 같은 표지). `Hasher::add` 가 성분마다 섞는다. */
+        using ComponentType                     = float32;
+        static constexpr size_t kComponentCount = 4;
 
         float32 _x;
         float32 _y;
