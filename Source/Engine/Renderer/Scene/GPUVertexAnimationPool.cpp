@@ -44,36 +44,30 @@ namespace sw
 
     void GPUVertexAnimationPool::repack( const RHIUploadPhase& phase )
     {
-        IRHIDevice* const pDevice = &phase.getDevice();
-        uint32            arrLive[SpanPolicy::kAllocatorCount]{};
-        _spans.sumCounts( arrLive );
-        const uint32             capacity = SpanPool::growCapacity( arrLive[0], kMinWordCount, kMaxWordCount );
-        constexpr RHIBufferUsage kUsage   = RHIBufferUsage::Structured | RHIBufferUsage::ShaderResource;
+        IRHIDevice* const        pDevice                                 = &phase.getDevice();
+        constexpr RHIBufferUsage kUsage                                  = RHIBufferUsage::Structured | RHIBufferUsage::ShaderResource;
+        constexpr uint32         arrMinimum[SpanPolicy::kAllocatorCount] = { kMinWordCount };
+        constexpr uint32         arrMaximum[SpanPolicy::kAllocatorCount] = { kMaxWordCount };
         // 늘 새 버퍼로 다시 만든다(옛 버퍼는 장치가 프레임 지연으로 놓는다 — 정점 풀 · 모프 풀과 같은 규칙). 크기가 맞는다고 옛 버퍼를 그대로 쓰면 펜스를 기다리던
         // 반납 구간을 0 번부터 바로 덮는다. 평소 길(`placeAdded`)은 그 구간을 펜스가 지난 뒤에만 다시 쓴다. 못 만들면(장치 메모리 부족) 테이블 없이 번호만 나가지 않게
-        // 모든 자리를 지우고 오류를 남긴다. 그 배치들은 그리지 않고, 다음 rebuild 가 다시 시도한다.
-        _table.release( pDevice );
-        if ( _table.ensureCapacity( pDevice, static_cast<uint32>( sizeof( uint32 ) ), capacity, kUsage, true, false, nullptr ) == false )
+        // 구간 풀이 모든 자리를 지운다. 그 배치들은 그리지 않고, 다음 rebuild 가 다시 시도한다.
+        const auto create = [&]( const uint32( &arrCapacity )[SpanPolicy::kAllocatorCount] )
         {
-            SW_LOG_ERROR_ID( "GPUVertexAnimationPool.CouldNotCreateVertex", "Could not create the vertex animation table (%# words) - meshes with vertex animation are not drawn", capacity );
-            _spans.dropPlacements();
+            _table.release( pDevice );
+            if ( _table.ensureCapacity( pDevice, static_cast<uint32>( sizeof( uint32 ) ), arrCapacity[0], kUsage, true, false, nullptr ) )
+                return true;
+            SW_LOG_ERROR_ID( "GPUVertexAnimationPool.CouldNotCreateVertex", "Could not create the vertex animation table (%# words) - meshes with vertex animation are not drawn", arrCapacity[0] );
             _listBuiltContentID.clear();
-            return;
-        }
-        bool         bWarnedFull                              = false;
-        const uint32 arrCapacity[SpanPolicy::kAllocatorCount] = { capacity };
-        _spans.repack( arrCapacity, [&]( const IdentityToken&, const Entry& entry, bool bPlaced )
+            return false;
+        };
+        const uint32 unplacedCount = _spans.repack( arrMinimum, arrMaximum, create, [&]( const IdentityToken&, const Entry& entry, bool bPlaced )
         {
             if ( bPlaced )
-            {
                 uploadEntry( phase, *entry._payload._pAnimation, entry._arrBase[0] );
-                return;
-            }
-            // 상한 안에서 다 못 담는다 — 담은 것까지만 풀에 있고 나머지 메시는 그리지 않는다.
-            if ( bWarnedFull == false )
-                SW_LOG_ERROR_ID( "GPUVertexAnimationPool.VertexAnimationPoolFull", "Vertex animation pool is full (%# words) - some meshes with vertex animation are not drawn", capacity );
-            bWarnedFull = true;
         } );
+        // 상한 안에서 다 못 담는다 — 담은 것까지만 풀에 있고 나머지 메시는 그리지 않는다.
+        if ( unplacedCount > 0 )
+            SW_LOG_ERROR_ID( "GPUVertexAnimationPool.VertexAnimationPoolFull", "Vertex animation pool is full (%# words) - some meshes with vertex animation are not drawn", getWordCount() );
     }
 
     void GPUVertexAnimationPool::rebuild( const RHIUploadPhase& phase, const vector<Mesh*>& listMesh )
@@ -94,8 +88,7 @@ namespace sw
         }
 
         // 반납한 구간은 이번 펜스 값을 GPU 가 끝낸 뒤에야 다시 내준다(앞 프레임이 아직 읽는 구간을 덮어쓰지 않는다).
-        const uint64 retireFenceValue = _spans.beginUpdate( *pDevice );
-        bool         bMarkedChange    = false;
+        _spans.beginUpdate( *pDevice );
         for ( const Mesh* pMesh : listMesh )
         {
             const MeshVertexAnimation* pAnimation = ( pMesh != nullptr ) ? pMesh->findVertexAnimation() : nullptr;
@@ -109,22 +102,20 @@ namespace sw
                 continue;
             }
             const uint32 arrCount[SpanPolicy::kSpanCount] = { static_cast<uint32>( needed ) };
-            Entry&       entry                            = _spans.mark( pAnimation->_contentID, arrCount, bMarkedChange );
+            Entry&       entry                            = _spans.mark( pAnimation->_contentID, arrCount );
             entry._payload._pAnimation                    = pAnimation;
         }
-        const bool bSwept = _spans.sweep( retireFenceValue, []( const Entry& ) {} );
+        const bool bChanged = _spans.sweep( []( const Entry& ) {} );
         if ( _spans.isEmpty() )
         {
             _table.release( pDevice );
             _spans.clear();
             return;
         }
-        if ( bMarkedChange == false && bSwept == false && _table.isValid() )
+        if ( bChanged == false && _table.isValid() )
             return;
 
-        // 예산 때문에 못 들어간 테이블은 집합이 바뀐 프레임에만 다시 시도한다.
-        _spans.queueRetries();
-        // 새로 들어온 테이블의 구간만 올린다. 자리가 모자라면 용량을 넉넉히 잡아 새 버퍼에 전부 다시 올린다.
+        // 새로 들어온 테이블(예산 때문에 못 들어간 것의 다시 시도 포함)의 구간만 올린다. 자리가 모자라면 용량을 넉넉히 잡아 새 버퍼에 전부 다시 올린다.
         const auto onPlaced = [this, &phase]( const IdentityToken&, const Entry& entry )
         { uploadEntry( phase, *entry._payload._pAnimation, entry._arrBase[0] ); };
         if ( _table.isValid() == false || _spans.placeAdded( onPlaced ) == false )
