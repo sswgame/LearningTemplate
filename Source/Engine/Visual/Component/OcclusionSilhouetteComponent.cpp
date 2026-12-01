@@ -30,10 +30,7 @@ namespace sw
         if ( pOwner != nullptr )
         {
             pOwner->forEachComponentOfType<MeshComponent>( []( MeshComponent* pMesh )
-            {
-                if ( pMesh->getHighlight()._style == InstanceHighlightStyle::OccludedFill || pMesh->getHighlight()._style == InstanceHighlightStyle::OccludedOutline )
-                    pMesh->setHighlight( InstanceHighlightStyle::None, float3{} );
-            } );
+            { pMesh->setSilhouette( InstanceHighlight{} ); } );
         }
         Component::onEndPlay();
     }
@@ -74,6 +71,6 @@ namespace sw
             return;
         const InstanceHighlight highlight = makeHighlight();
         pOwner->forEachComponentOfType<MeshComponent>( [&highlight]( MeshComponent* pMesh )
-        { pMesh->setHighlight( highlight._style, highlight._color, highlight._opacity ); } );
+        { pMesh->setSilhouette( highlight ); } );
     }
 } // namespace sw

@@ -282,6 +282,29 @@ SW_TEST_CASE( MaterialRenderStateTest, ImpossibleCombinationsAreLoadErrors )
     SW_EXPECT_TRUE( RenderStateTestUtil::load( *writeMask, "alphaMode=\"Opaque\"", "<_listBlendTarget><BlendTargetState colorWriteMask=\"RGB\"/></_listBlendTarget>" ) );
 }
 
+/**
+ * @brief [MaterialRenderStateTest] 실루엣 패스가 예약한 스텐실 비트 128 을 참조 값 · 마스크에 적은 머티리얼은 읽기 오류이고, 마스크를 적지 않은 스텐실 머티리얼은 그 비트를 뺀 마스크를 받는다
+ * @details 패스 기본 마스크(0xFF)를 그대로 쓰면 Replace 가 실루엣 비트를 덮고 Equal 비교가 그 비트까지 본다. 변이: 마스크 채우기를 빼면 마지막 두 단언이 진다.
+ */
+SW_TEST_CASE( MaterialRenderStateTest, ReservedSilhouetteStencilBitIsRejected )
+{
+    SW_EXPECT_LOG( "Material.StencilReservedBit" );
+    const auto expectRejected = []( string_view attributes )
+    {
+        shared_ptr<Material> material = Material::create();
+        SW_EXPECT_FALSE( RenderStateTestUtil::load( *material, attributes ) );
+    };
+    expectRejected( "enableStencil=\"true\" stencilRef=\"129\"" );
+    expectRejected( "enableStencil=\"true\" stencilRef=\"1\" stencilWriteMask=\"255\"" );
+    expectRejected( "enableStencil=\"true\" stencilRef=\"1\" stencilReadMask=\"128\"" );
+
+    shared_ptr<Material> mask = Material::create();
+    SW_REQUIRE_TRUE( RenderStateTestUtil::load( *mask, "enableStencil=\"true\" stencilRef=\"1\" stencilFrontPass=\"Replace\" stencilBackPass=\"Replace\"" ) );
+    const RenderState merged = mask->getRenderStateOverride().applyTo( RenderState{}, RenderStateOverride::Scope::FixedAndBlend );
+    SW_EXPECT_EQUAL( 0x7Fu, static_cast<uint32>( merged._stencilWriteMask ) );
+    SW_EXPECT_EQUAL( 0x7Fu, static_cast<uint32>( merged._stencilReadMask ) );
+}
+
 /** @brief [MaterialRenderStateTest] 불투명 그리기 띠는 덮은 렌더 상태가 정한다 — 그려진 것에 기대는 머티리얼은 차례를 적지 않아도 뒤 띠, 스텐실 마스크는 그 앞이다 */
 SW_TEST_CASE( MaterialRenderStateTest, OrderDependentStatesDrawInALaterBand )
 {

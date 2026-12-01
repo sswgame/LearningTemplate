@@ -831,7 +831,7 @@ namespace sw
                                          state._listParticleSlot[state._particleSlotCursor]._drawPosition <= orderIndex + groupCount;
             const bool bGroupEnds = nextBatchIndex != batchIndex + groupCount || bParticleInside;
             if ( bGroupEnds || shouldDrawCasterBatch( state._casterFilter, state._batches[nextBatchIndex] ) == false ||
-                 isSameDrawGroup( state, batchIndex, nextBatchIndex ) == false )
+                 shouldDrawHighlightBatch( state._highlightStyleFilter, state._batches[nextBatchIndex] ) == false || isSameDrawGroup( state, batchIndex, nextBatchIndex ) == false )
                 break;
             ++groupCount;
         }
@@ -853,7 +853,7 @@ namespace sw
             const GPUMeshBatch&        head             = inoutState._batches[batchIndex];
             const GPUMeshBatchBinding& headBinding      = inoutState._bindings[batchIndex];
             const bool                 bHeadNotDrawable = headBinding.hasGeometry() == false || head.hasDrawSlots() == false || shouldDrawBatchInPass( *inoutState._pMaterialFilter, head, headBinding ) == false ||
-                                          shouldDrawCasterBatch( inoutState._casterFilter, head ) == false;
+                                          shouldDrawCasterBatch( inoutState._casterFilter, head ) == false || shouldDrawHighlightBatch( inoutState._highlightStyleFilter, head ) == false;
             if ( bHeadNotDrawable )
             {
                 ++orderIndex;
@@ -916,6 +916,8 @@ namespace sw
         // 패스가 머티리얼로 배치를 거르면(메시 외곽선 — 외곽선을 켠 머티리얼만) 그 밖의 배치는 그리지도 묶지도 않는다. 거르기는 패스 서술의 것이다(서술이 없는 그리기는 표의 기본값).
         state._passType        = context._passType;
         state._pMaterialFilter = context._pPassDesc != nullptr ? &context._pPassDesc->_resolvedMaterialFilter : &RenderPassKindInfo::find( context._passType ).getDefaultMaterialFilter();
+        // 강조 패스는 자기 방식의 인스턴스가 있는 배치만 그린다(언리얼 CustomDepth 처럼 그 플래그의 프리미티브만). 나머지 배치의 간접 인자는 내지 않는다.
+        state._highlightStyleFilter = RenderPassKindInfo::find( context._passType ).getHighlightStyleMask();
 
         state._argsBuffer = _state._gpuScene.getCullArgs()._buffer;
         state._argsBase   = _state._gpuScene.getCullLayout().getArgsBase( context._cullViewIndex );

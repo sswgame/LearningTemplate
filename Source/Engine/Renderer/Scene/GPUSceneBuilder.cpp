@@ -4,6 +4,7 @@
 
 #include "Core/Algorithm/VectorUtil.h"
 #include "Core/Diagnostics/NanDiagnostic.h"
+#include "Core/Foundation/EnumUtil.h"
 #include "Core/Hash/Hash.h"
 #include "Core/Math/DualQuaternion.h"
 #include "Core/Math/MathUtil.h"
@@ -263,7 +264,9 @@ namespace sw
         _opaqueBatchKey.clear();
         _listMaterialPendingSlot.clear();
         _listMaterialRetrySlot.clear();
-        _bPartitionStale = SW_FALSE;
+        _bPartitionStale              = SW_FALSE;
+        _bBatchHighlightStale         = SW_TRUE;
+        _snapshot._highlightStyleMask = 0;
         invalidateBuildCache();
     }
 
@@ -1441,6 +1444,9 @@ namespace sw
         // 물체가 움직였다고 인스턴스와 배치 목록을 통째로 다시 만들면 GPUScene 빌드의 절반이 넘는다. 언리얼 GPUScene 도
         // 프리미티브가 움직였다고 자료구조를 다시 만들지는 않는다. 불투명이 기존 배치에 드나들기만 했으면 그 배치의 구성원만 고친다.
         bool bRefreshed = bBatchKeysSame && refreshInstancesInPlace( bPartialCollect );
+        // 구성원이 드나들거나 다시 나누면 배치마다의 강조 비트를 다시 센다. 제자리 갱신은 강조가 바뀐 칸이 있을 때만 세운다(`refreshDirtyInstances`).
+        if ( bRefreshed == false )
+            _bBatchHighlightStale = SW_TRUE;
         if ( bRefreshed == false && bTryMembershipPatch )
             bRefreshed = patchBatchMembership();
         if ( bRefreshed == false )
@@ -1462,17 +1468,62 @@ namespace sw
         }
     }
 
+    uint8 GPUSceneBuilder::computeBatchHighlightMasks( vector_reference<const GPUMeshBatch> listOpaqueBatch, const vector<uint32>& listOrderSlot, const vector<GPUInstance>& listInstance,
+                                                       vector<uint8>& outListMask )
+    {
+        outListMask.clear();
+        outListMask.resize( listOpaqueBatch.size(), 0u );
+        uint8  sceneMask        = 0;
+        uint8  lodHeadMask      = 0;
+        uint32 lodLevelsPending = 0;
+        for ( size_t batchIndex = 0; batchIndex < listOpaqueBatch.size(); ++batchIndex )
+        {
+            const GPUMeshBatch& batch = listOpaqueBatch[batchIndex];
+            uint8               mask  = 0;
+            if ( lodLevelsPending > 0u )
+            {
+                // LOD 단계 배치는 인스턴스 구간이 비어 있고 컬링이 머리의 인스턴스를 그 단계로 그린다.
+                mask = lodHeadMask;
+                --lodLevelsPending;
+            }
+            else
+            {
+                const uint32 orderEnd = batch._instanceBase + batch._instanceCount;
+                for ( uint32 order = batch._instanceBase; order < orderEnd && order < listOrderSlot.size(); ++order )
+                {
+                    const uint32 slot = listOrderSlot[order];
+                    if ( slot < listInstance.size() && listInstance[slot]._highlight != 0u )
+                        mask = static_cast<uint8>( mask | EnumUtil::bit<uint32>( GPUInstanceHighlight::getStyle( listInstance[slot]._highlight ) ) );
+                }
+                lodHeadMask      = mask;
+                lodLevelsPending = batch._lodLevelCount > 1u ? batch._lodLevelCount - 1u : 0u;
+            }
+            outListMask[batchIndex] = mask;
+            sceneMask               = static_cast<uint8>( sceneMask | mask );
+        }
+        return sceneMask;
+    }
+
     void GPUSceneBuilder::publishInstances()
     {
-        // 강조 방식의 비트 — 강조 패스가 그 방식의 인스턴스가 없으면 그리지 않는다(`GPUSceneSnapshot::_highlightStyleMask`).
-        uint8 highlightStyleMask = 0;
-        for ( const GPUInstance& instance : instanceJob() )
+        // 배치마다의 강조 비트는 강조 값 · 구성원이 바뀐 빌드만 다시 센다(매 빌드 모든 인스턴스를 훑지 않는다). 비트가 바뀐 배치가 있을 때만 배치 목록을 고친다(공유 중이면 베낀다).
+        if ( _bBatchHighlightStale != SW_FALSE )
         {
-            if ( instance._highlight != 0u )
-                highlightStyleMask = static_cast<uint8>( highlightStyleMask | ( 1u << static_cast<uint32>( GPUInstanceHighlight::getStyle( instance._highlight ) ) ) );
+            _snapshot._highlightStyleMask = computeBatchHighlightMasks( _snapshot.getOpaqueBatches(), _listInstanceSrcIndex, instanceJob(), _listScratchHighlightMask );
+
+            const vector_reference<const GPUMeshBatch> listOpaque = _snapshot.getOpaqueBatches();
+            bool                                       bChanged   = false;
+            for ( size_t batchIndex = 0; batchIndex < listOpaque.size() && bChanged == false; ++batchIndex )
+                bChanged = listOpaque[batchIndex]._highlightStyleMask != _listScratchHighlightMask[batchIndex];
+            if ( bChanged )
+            {
+                vector_reference<GPUMeshBatch> listBatch = _snapshot.getMutableBatches();
+                for ( size_t batchIndex = 0; batchIndex < _listScratchHighlightMask.size(); ++batchIndex )
+                    listBatch[batchIndex]._highlightStyleMask = _listScratchHighlightMask[batchIndex];
+            }
+            _bBatchHighlightStale = SW_FALSE;
         }
-        _snapshot._highlightStyleMask = highlightStyleMask;
-        _snapshot._pListInstance      = _instanceRing.publish( _snapshot._bAllInstancesDirty != SW_FALSE, _snapshot._listDirtyInstanceRange );
+        _snapshot._pListInstance = _instanceRing.publish( _snapshot._bAllInstancesDirty != SW_FALSE, _snapshot._listDirtyInstanceRange );
         // 차례 → 칸 목록은 차례가 바뀐 빌드만 새로 싣는다(공유 목록 — 렌더 스레드가 포인터가 같으면 다시 올리지 않는다). 인스턴스 배열은 칸 순이라 길이가 칸 수(구멍 포함)다.
         if ( _bInstanceOrderChanged != SW_FALSE || _snapshot._pListInstanceSlot == nullptr )
         {
@@ -1973,6 +2024,7 @@ namespace sw
             chunk._runCount             = 0;
             chunk._bFailed              = SW_FALSE;
             chunk._bTooManyRun          = SW_FALSE;
+            chunk._bHighlightChanged    = SW_FALSE;
         }
 
         // 꼬리의 차례는 병렬 구간 안에서 붙으므로 붙일 공간을 먼저 확보한다. 꼬리는 투명 원소마다 차례 하나다.
@@ -2024,6 +2076,8 @@ namespace sw
             if ( chunk._bFailed != SW_FALSE )
                 return false;
             _snapshot._spinInstanceCount += chunk._spinCount;
+            if ( chunk._bHighlightChanged != SW_FALSE )
+                _bBatchHighlightStale = SW_TRUE;
             if ( chunk._bTooManyRun != SW_FALSE )
                 ioTooManyRuns = true;
             totalRunCount += chunk._runCount;
@@ -2101,6 +2155,8 @@ namespace sw
             const uint32       previousSpinSeed = prev._spinSeed;
             instance                            = prev;
             GPUSceneBuilderInternal::copyPayload( raw, instance );
+            if ( instance._highlight != prev._highlight )
+                _bBatchHighlightStale = SW_TRUE;
             const bool bSpinSeedRemoved = previousSpinSeed != 0 && instance._spinSeed == 0 && _snapshot._spinInstanceCount > 0;
             if ( bSpinSeedRemoved )
                 --_snapshot._spinInstanceCount;
@@ -2151,6 +2207,8 @@ namespace sw
             GPUSceneBuilderInternal::copyPayload( raw, instance );
             if ( instance._spinSeed != 0 )
                 ++chunk._spinCount;
+            if ( instance._highlight != prev._highlight )
+                chunk._bHighlightChanged = SW_TRUE;
 
             if ( bChanged == false || chunk._bTooManyRun != SW_FALSE )
                 continue;

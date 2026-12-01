@@ -19,6 +19,7 @@
 #include "Engine/Foundation/Foundation.h"
 #include "Engine/Graphics/Material/MaterialPermutation.h"
 #include "Engine/Graphics/RenderState/RenderState.h"
+#include "Engine/Presentation/InstanceHighlight.h"
 #include "Engine/Renderer/Pipeline/RenderGraphPassDesc.h"
 #include "Engine/Renderer/Pipeline/RenderPassEngineResource.h"
 #include "Engine/Renderer/Pipeline/RenderPassInputSignature.h"
@@ -398,6 +399,8 @@ namespace sw
         constexpr uint32 getColorTargetCount() const { return _colorTargetCount; }
         /** @brief 이 패스가 할 일이 있으려면 주 시점에 보여야 하는 배치 종류입니다(None 이면 보이는지와 상관없다). 뷰 패스 고르기가 본다(`FrameViewResources::applyViewPassSelection`). */
         constexpr RenderPassVisibility getRequiredVisibleBatches() const { return _requiredVisibleBatches; }
+        /** @brief 이 패스가 그리는 인스턴스 강조 방식의 비트(`1 << InstanceHighlightStyle`)입니다. 0 이 아니면 이 비트가 있는 배치만 그린다(`FrameRecorder::shouldDrawHighlightBatch`). */
+        constexpr uint8 getHighlightStyleMask() const { return _highlightStyleMask; }
         /** @brief 컬러 출력 밖에도 남는 일(바깥 UAV 쓰기 · 되읽기 · 캡처)을 해서 읽는 쪽이 없어도 패스 고르기가 빼지 않는지 반환합니다. */
         constexpr bool hasSideEffects() const { return hasFlag( RenderPassTraitFlag::kHasSideEffects ); }
 
@@ -673,6 +676,8 @@ namespace sw
         uint32 _colorTargetCount{ 1 };
         /** @brief 이 패스가 할 일이 있으려면 주 시점에 보여야 하는 배치 종류입니다(`getRequiredVisibleBatches`). */
         RenderPassVisibility _requiredVisibleBatches{ RenderPassVisibility::None };
+        /** @brief 이 패스가 그리는 인스턴스 강조 방식의 비트입니다(`getHighlightStyleMask`). 강조 패스가 아니면 0 입니다. */
+        uint8 _highlightStyleMask{ 0 };
     };
 } // namespace sw
 

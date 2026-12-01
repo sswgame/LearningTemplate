@@ -257,6 +257,12 @@ namespace sw
         PROPERTY()
         CompareOp _stencilBackCompare;
 
+        /**
+         * @brief 엔진이 예약한 스텐실 비트입니다. 실루엣 마스크 패스(HighlightOccludedMask)가 세우고 실루엣 패스(HighlightOccluded)가 읽는다(파이프라인 XML 의 `_stencilRef="128"`).
+         * @details 머티리얼은 이 비트를 참조 값 · 마스크에 적을 수 없고, 마스크를 적지 않으면 이 비트를 뺀 값이 된다(`MaterialXML::parseRenderProperties`). 언리얼도 엔진 스텐실 비트를 예약한다.
+         */
+        static constexpr uint8 kReservedStencilBits = 0x80u;
+
         /** @brief 패스의 일반적인 값(클래스 설명)으로 만듭니다. */
         FixedRenderState() noexcept;
 

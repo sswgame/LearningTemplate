@@ -1043,17 +1043,13 @@ namespace sw
 
     void FrameRecorder::executeHighlightPass( const PassExecuteInput& input )
     {
-        // 인스턴스 강조 외곽선이다(highlight_outline.hlsl). 불투명 배치를 모두 그리되 이 패스의 강조 방식인 인스턴스만 정점이 남는다 —
-        // 배치를 CPU 에서 거르지 않으므로 강조를 켜고 꺼도 배치가 다시 나뉘지 않는다. 와이어프레임과 표면 값 보기에서는 빠진다(메시 외곽선과 같다).
+        // 인스턴스 강조 외곽선이다(highlight_outline.hlsl). 이 패스의 강조 방식이 있는 불투명 배치만 그리고(`shouldDrawHighlightBatch`), 그 안에서 그 방식의 인스턴스만 정점이 남는다.
+        // 배치 키가 아니라 배치의 요약 비트로 거르므로 강조를 켜고 꺼도 배치가 다시 나뉘지 않는다. 와이어프레임과 표면 값 보기에서는 빠진다(메시 외곽선과 같다).
         const RenderViewModeInfo& viewModeInfo = RenderViewModeInfo::find( _pActiveView->_settings._viewMode );
         if ( ( viewModeInfo._bWireframe && viewModeInfo._bOverlay == false ) || viewModeInfo._bShowsBuffer )
             return;
-        // 이 패스의 방식으로 강조된 인스턴스가 없으면 그리지 않는다 — 그려도 정점 셰이더가 모두 버린다(씬의 모든 정점을 헛돈다).
-        const GPUScene& gpuScene  = _state._gpuScene;
-        const bool      bOccluded = input._passType == RenderPassKind::HighlightOccludedMask || input._passType == RenderPassKind::HighlightOccluded;
-        const bool      bAnyStyle = bOccluded ? ( gpuScene.hasHighlightStyle( InstanceHighlightStyle::OccludedFill ) || gpuScene.hasHighlightStyle( InstanceHighlightStyle::OccludedOutline ) )
-                                              : gpuScene.hasHighlightStyle( input._passType == RenderPassKind::HighlightSense ? InstanceHighlightStyle::Sense : InstanceHighlightStyle::Outline );
-        if ( bAnyStyle == false )
+        // 이 패스의 방식인 배치가 하나도 없으면 렌더 패스도 열지 않는다.
+        if ( ( _state._gpuScene.getHighlightStyleMask() & RenderPassKindInfo::find( input._passType ).getHighlightStyleMask() ) == 0u )
             return;
         FramePassContext&            context     = input._context;
         const hashed_string&         passDepth   = input._passDepth;

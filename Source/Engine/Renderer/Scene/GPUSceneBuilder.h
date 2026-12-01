@@ -102,6 +102,14 @@ namespace sw
          * @details 메시 컴포넌트와 인스턴스 배치 항목이 모두 이 함수 하나로 플래그를 만든다. 종류마다 따로 옮기면 한쪽이 기본값으로 굳는다.
          */
         [[nodiscard]] static uint32 makeInstanceFlags( const PrimitiveRenderFlags& renderFlags );
+        /**
+         * @brief 불투명 배치마다 그 인스턴스의 강조 방식 비트를 셉니다(`GPUMeshBatch::_highlightStyleMask`). LOD 단계 배치는 머리의 값을 받는다(컬링이 그 단계로 그룹의 인스턴스를 그린다).
+         * @param listOrderSlot 그리는 차례 → 인스턴스 칸(`_listInstanceSrcIndex`)입니다.
+         * @param outListMask   배치마다의 비트입니다(길이 = 배치 수).
+         * @return 모든 배치 비트의 합(`GPUSceneSnapshot::_highlightStyleMask`)입니다.
+         */
+        static uint8 computeBatchHighlightMasks( vector_reference<const GPUMeshBatch> listOpaqueBatch, const vector<uint32>& listOrderSlot, const vector<GPUInstance>& listInstance,
+                                                 vector<uint8>& outListMask );
         GPUSceneBuilder() noexcept = default;
         ~GPUSceneBuilder()         = default;
 
@@ -561,6 +569,7 @@ namespace sw
             uint32                _runCount{ 0 };
             uint8                 _bFailed{ SW_FALSE };
             uint8                 _bTooManyRun{ SW_FALSE };
+            uint8                 _bHighlightChanged{ SW_FALSE }; ///< 강조 값이 바뀐 칸이 있었다(배치 강조 비트를 다시 센다)
             GPUInstanceDirtyRange _arrRun[kMaxDirtyInstanceRange];
         };
         // 투명 꼬리를 자르는 위치(불투명 인스턴스 수 · 원소 항목 수)는 따로 들지 않는다. 경계는 스냅샷의 불투명 배치 수 하나이고
@@ -988,5 +997,9 @@ namespace sw
         uint8 _bMembershipOnly{ SW_FALSE };
         /// @brief 분할 테이블(`_listScratchOpaqueEntry` · `_listScratchOpaqueIdx`)이 배치와 어긋났으면 1 입니다(구성원 고치기 뒤). 다시 나누기 · 메시 바꾸기 앞에 본다.
         uint8 _bPartitionStale{ SW_FALSE };
+        /// @brief 배치마다의 강조 비트(`GPUMeshBatch::_highlightStyleMask`)를 다음 발행이 다시 세야 하면 1 입니다. 강조 값이 바뀐 칸 · 구성원 드나듦 · 다시 나누기가 세운다.
+        uint8 _bBatchHighlightStale{ SW_TRUE };
+        /// @brief 배치 강조 비트의 스크래치입니다(`computeBatchHighlightMasks`).
+        vector<uint8> _listScratchHighlightMask;
     };
 } // namespace sw

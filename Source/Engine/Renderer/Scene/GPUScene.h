@@ -284,8 +284,8 @@ namespace sw
         Duration getLODCrossfadeSeconds() const { return _snapshot._lodCrossfadeSeconds; }
         /** @brief 스냅샷에 LOD 그룹이 하나라도 있으면 true 입니다. */
         bool hasLODGroups() const { return _snapshot.hasLODGroups(); }
-        /** @brief 스냅샷에 강조 방식 @p style 의 인스턴스가 하나라도 있으면 true 입니다(`GPUSceneSnapshot::_highlightStyleMask`). */
-        bool hasHighlightStyle( InstanceHighlightStyle style ) const { return ( _snapshot._highlightStyleMask & EnumUtil::bit<uint32>( style ) ) != 0u; }
+        /** @brief 불투명 배치에 있는 강조 방식 비트의 합입니다(`GPUSceneSnapshot::_highlightStyleMask`). 강조 패스가 자기 비트가 없으면 렌더 패스를 열지 않는다. */
+        uint8 getHighlightStyleMask() const { return _snapshot._highlightStyleMask; }
         /** @brief 가시 목록의 칸 수입니다(`GPUSceneSnapshot::getVisibleSlotCount`). */
         uint32 getVisibleSlotCount() const { return _snapshot.getVisibleSlotCount(); }
         /**

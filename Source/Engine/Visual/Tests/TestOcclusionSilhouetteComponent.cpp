@@ -1,4 +1,4 @@
-// OcclusionSilhouetteComponentTest — 씬 XML 에 적은 실루엣 칸(색 · 모드 · 켜짐)을 읽어 같은 오브젝트의 메시마다 실루엣 강조를 건다. nogpu.
+// OcclusionSilhouetteComponentTest — 씬 XML 에 적은 실루엣 칸(색 · 모드 · 켜짐)을 읽어 같은 오브젝트의 메시마다 실루엣 강조를 걸고, 늦게 붙은 메시 · 꺼진 상호작용 강조 뒤에도 실루엣이 남는다. nogpu.
 #include "pch.h"
 
 #include "Core/File/FileUtil.h"
@@ -61,4 +61,32 @@ SW_TEST_CASE( OcclusionSilhouetteComponentTest, AppliesTheWrittenModeAndColorToE
     pSilhouette->setEnabled( false );
     pBody->forEachComponentOfType<MeshComponent>( []( MeshComponent* pMesh )
     { SW_EXPECT_TRUE( pMesh->getHighlight() == InstanceHighlight{} ); } );
+}
+
+/**
+ * @brief [OcclusionSilhouetteComponentTest] 플레이 뒤에 붙은 메시도 자기 시작에서 실루엣을 받고, 상호작용 강조를 껐다 켜면 누가 다시 걸지 않아도 실루엣이 돌아온다
+ * @details 외형 조립 · 장비는 플레이 중에 메시를 붙인다. 변이: `MeshComponent::onBeginPlay` 의 실루엣 받기를 빼면 둘째 단언이, 실루엣 칸을 강조 칸과 합치면 마지막 단언이 진다.
+ */
+SW_TEST_CASE( OcclusionSilhouetteComponentTest, LateMeshAndReleasedHighlightKeepTheSilhouette )
+{
+    GameObjectManager manager;
+    GameObject* const pBody = manager.createGameObject( hashed_string( "Body" ) );
+    SW_REQUIRE_NOT_NULL( pBody );
+    SW_REQUIRE_NOT_NULL( pBody->addComponent<MeshComponent>() );
+    OcclusionSilhouetteComponent* const pSilhouette = pBody->addComponent<OcclusionSilhouetteComponent>();
+    SW_REQUIRE_NOT_NULL( pSilhouette );
+    manager.mergePendingAdds();
+    manager.beginPlay();
+    const InstanceHighlight silhouette = pSilhouette->makeHighlight();
+    SW_REQUIRE_TRUE( silhouette._style == InstanceHighlightStyle::OccludedFill );
+
+    MeshComponent* const pLate = pBody->addComponent<MeshComponent>();
+    SW_REQUIRE_NOT_NULL( pLate );
+    manager.update( 1.0f / 60.0f ); // 플레이 중에 붙은 컴포넌트는 다음 틱 단계에서 시작한다
+    SW_EXPECT_TRUE( pLate->getHighlight() == silhouette );
+
+    pLate->setHighlight( InstanceHighlightStyle::Outline, float3{ 1.0f, 1.0f, 0.0f } );
+    SW_EXPECT_TRUE( pLate->getHighlight()._style == InstanceHighlightStyle::Outline ); // 켜진 동안은 상호작용 강조가 이긴다
+    pLate->setHighlight( InstanceHighlightStyle::None, float3{} );
+    SW_EXPECT_TRUE( pLate->getHighlight() == silhouette );
 }
