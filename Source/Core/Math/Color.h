@@ -5,8 +5,9 @@
  *          저장 값은 입력 그대로입니다(감마 · 선형 가정을 하지 않는다) — 이 값이 sRGB 인지 선형인지는 쓰는 쪽이 알고, `toLinear` · `toSRGB` 로 바꿉니다.
  *          패킹 이름은 가장 높은 바이트부터 채널 순서로 읽습니다: `toRGBA` 는 `0xRRGGBBAA`, `toArgb` 는 `0xAARRGGBB`, `toAbgr` 는 `0xAABBGGRR` 입니다.
  *          `toAbgr` 는 리틀엔디안 메모리에서 바이트가 R, G, B, A 순으로 놓이는 값이라 `DXGI_FORMAT_R8G8B8A8_UNORM` 텍스처 · ImGui `IM_COL32` 와 같습니다.
- *          적는 색 규칙: 에셋 · 컴포넌트에 적는 색(`Meta = "Color"` 칸 · 머티리얼 Color · 파이프라인 배경 클리어 색)은 sRGB 다. 렌더 설정 · 셰이더 상수로 넘기는 경계에서
- *          `decodeSRGB` 로 한 번 푼다(유니티 선형 작업 공간의 `Material.SetColor` · `Light.color` 자리). HDR 로 적은 색(1 넘는 세기)은 선형이라 풀지 않는다.
+ *          적는 색 규칙: 에셋 · 컴포넌트에 적는 색은 sRGB 다. 리플렉션 칸은 `SRGBColor` 형식으로 적고 선형 값은 그 형식의 `toLinear` 로만 얻는다.
+ *          아직 `float4` · `float3` 로 남은 칸(`Meta = "Color"` · 머티리얼 Color · 파이프라인 배경 클리어 색)은 경계에서 `decodeSRGB` 로 한 번 푼다
+ *          (유니티 선형 작업 공간의 `Material.SetColor` · `Light.color` 자리). HDR 로 적은 색(1 넘는 세기)은 선형이라 풀지 않는다.
  *          UI(Canvas · ImGui)는 감마 공간 그대로라 풀지 않는다.
  */
 #pragma once
@@ -138,5 +139,69 @@ namespace sw
 
     private:
         static constexpr float32 kByteToUnit = 1.0f / 255.0f;
+    };
+
+    /**
+     * @struct SRGBColor
+     * @brief 사람이 적는 색 하나입니다. RGB 는 sRGB 로 부호화한 0~1 값이고 알파는 선형 불투명도입니다.
+     * @details 에셋 · 컴포넌트 칸에 적는 색의 형식이다. 리플렉션이 이 형식을 보고 색 선택기로 편집하고 글은 `r,g,b,a` 로 읽고 쓴다(`ReflectBuiltins.xxx`).
+     *          `float4` 로 암시 변환되지 않으므로 적은 값을 셰이더 상수에 그대로 넘기는 코드는 컴파일되지 않는다. 선형 값은 `toLinear` 로 얻고,
+     *          감마 공간 그대로 쓰는 곳(UI, 패킹이 스스로 푸는 머티리얼 Color 매개변수)만 `toEncoded` 로 꺼낸다.
+     *          HDR 색(1 넘는 세기)은 선형이라 이 형식이 아니라 `float3` · `float4`(`ColorHDR`)다.
+     *          상용 엔진 대조: 언리얼은 `FColor`(sRGB) 와 `FLinearColor` 를 형식으로 가르고, 유니티 `Color` 는 인스펙터가 sRGB 이고 `.linear` 로 풀며,
+     *          Godot 는 `srgb_to_linear` 를 부른다. 언리얼처럼 형식을 가르되 성분은 8 비트가 아닌 float32 다(데이터 글 · 인스펙터가 0~1 실수라서).
+     */
+    struct SW_API SRGBColor final
+    {
+        // `ReflectBuiltins.xxx` 의 Layout 칸이 이 이름을 본다(레이아웃 스키마 · 상태가 메모리 그대로 싣는다).
+        float32 _r{ 1.0f };
+        float32 _g{ 1.0f };
+        float32 _b{ 1.0f };
+        float32 _a{ 1.0f };
+
+        constexpr SRGBColor() noexcept = default;
+        constexpr SRGBColor( const float32 r, const float32 g, const float32 b, const float32 a = 1.0f ) noexcept
+            : _r{ r }
+            , _g{ g }
+            , _b{ b }
+            , _a{ a }
+        {
+        }
+
+        /** @brief 선형 RGB 와 알파입니다. 셰이더 상수 · 렌더 설정으로 넘기는 값입니다. */
+        [[nodiscard]] float4 toLinear() const noexcept;
+        /** @brief 선형 RGB 입니다(알파를 쓰지 않는 칸). */
+        [[nodiscard]] float3 toLinearRGB() const noexcept;
+        /** @brief 적은 sRGB 값 그대로입니다. 감마 공간에서 쓰는 곳(UI, 머티리얼 Color 매개변수)만 부른다. */
+        [[nodiscard]] constexpr float4 toEncoded() const noexcept { return float4{ _r, _g, _b, _a }; }
+
+        /** @brief 채널마다 적은 값끼리 섞습니다(값 트랙 · 보간이 쓴다, 유니티 `Color.Lerp` 와 같다). */
+        [[nodiscard]] static constexpr SRGBColor lerp( const SRGBColor& from, const SRGBColor& to, const float32 t ) noexcept
+        {
+            return SRGBColor{ from._r + ( to._r - from._r ) * t, from._g + ( to._g - from._g ) * t, from._b + ( to._b - from._b ) * t, from._a + ( to._a - from._a ) * t };
+        }
+
+        constexpr bool operator==( const SRGBColor& other ) const noexcept { return _r == other._r && _g == other._g && _b == other._b && _a == other._a; }
+        constexpr bool operator!=( const SRGBColor& other ) const noexcept { return !( *this == other ); }
+    };
+
+    struct PackedFloats;
+    template <typename T>
+    struct PackedValueTraits;
+
+    /**
+     * @brief 적는 색의 성분 규칙(`PackedValueTraits.h`)입니다. 성분은 적은 sRGB R · G · B 와 알파 그대로이고, sRGB 는 0~1 이라 범위 밖은 거절한다(HDR 색은 `float4` 칸이다).
+     * @details 형식 곁에 두어 `SRGBColor` 가 완전한 곳이면 이 특수화도 보인다. 몸통은 `PackedFloats` 가 완전한 `Color.cpp` 에 있다.
+     */
+    template <>
+    struct SW_API PackedValueTraits<SRGBColor>
+    {
+        static constexpr uint32  kComponentCount = 4;
+        static constexpr float32 kRangeMin       = 0.0f;
+        static constexpr float32 kRangeMax       = 1.0f;
+        static constexpr float32 kDragSpeed      = 0.005f;
+
+        [[nodiscard]] static PackedFloats toFloats( const SRGBColor& value ) noexcept;
+        [[nodiscard]] static SRGBColor    fromFloats( const PackedFloats& floats ) noexcept;
     };
 } // namespace sw

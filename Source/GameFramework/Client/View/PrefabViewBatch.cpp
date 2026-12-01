@@ -22,7 +22,7 @@ namespace sw
     {
     }
 
-    bool PrefabViewBatch::show( GameObjectManager& manager, const AssetRef<PrefabAsset>& prefab, const AbsolutePosition& position, const float3& scale, float32 yaw, const float4& tint )
+    bool PrefabViewBatch::show( GameObjectManager& manager, const AssetRef<PrefabAsset>& prefab, const AbsolutePosition& position, const float3& scale, float32 yaw, const SRGBColor& tint )
     {
         if ( _bRefused == SW_TRUE )
             return false;
@@ -60,7 +60,7 @@ namespace sw
         return true;
     }
 
-    void PrefabViewBatch::showStanding( GameObjectManager& manager, const AssetRef<PrefabAsset>& prefab, const AbsolutePosition& foot, const float3& size, const float4& tint )
+    void PrefabViewBatch::showStanding( GameObjectManager& manager, const AssetRef<PrefabAsset>& prefab, const AbsolutePosition& foot, const float3& size, const SRGBColor& tint )
     {
         (void)show( manager, prefab, foot + float3{ 0.0f, size._y * 0.5f, 0.0f }, size, 0.0f, tint );
     }

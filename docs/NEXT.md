@@ -17,7 +17,13 @@
 
 - clang-tidy 결함 검사 18 개(약 440 건)를 갈래로 나눠 고친다. preflight tidy 로 메인 캐시가 찬 뒤 `tidy --out` JSON 으로 센다.
 - clang-tidy 정책 검사 4 개를 정한다. CppStyle Booleans 와 `readability-implicit-bool-conversion` 이 부딪히니 끌 후보다.
-- 적은 색 경계 남은 칸: 정점 색으로 굽는 `FractureSettings::_interiorColor`(모델 meta 3 곳 · 임포트 해시가 바뀌어 다시 굽는다), `ProjectileDef::_tracerColor` · `InteractionCatalog.h` 의 `_highlightColor` · `ShooterPlayerComponent::_muzzleFlashColor` · `PoseAfterimageComponent::_color` · `SurfaceKindTable::_effectColor` · `LensFlareAsset::_color` · `SkinLayerCatalog` 두 칸. 칸마다 읽는 곳이 sRGB 를 푸는지(머티리얼 색 매개변수 · 인스턴스 색) HDR 선형인지 보고 Meta=Color 를 달거나 툴팁에 선형이라 적는다.
+- 적는 색 칸을 `SRGBColor` 로 옮긴다(지형 · 식생 · 물 · 데칼은 옮겼다). 남은 칸은 `Meta = "Color"` 를 찾아 다시 뽑는다.
+  - `FarmPlotViewComponent` 색 넷: meadow 의 Ready · Grass 값이 1 을 넘는 밝힘 틴트라 `float4` 로 두고 tint 캐시 앞에서 `SRGBColor` 로 감싼다. 머티리얼에 HDR 틴트 매개변수를 두거나 값을 0~1 로 다시 맞춰 옮긴다. Shooter 효과 색(`_tracerColor` · `_muzzleFlashColor` · `_effectColor`)도 `ShooterGameModeComponent::spawnEffect` · `spawnTracer` 에서 감싸니 아래 표지 없는 칸을 옮길 때 그 인자를 `SRGBColor` 로 바꾼다.
+  - `VoxelBlockCatalog::_color` 는 정점 색으로 적은 값 그대로 간다. 아래 `FractureSettings::_interiorColor` 와 함께 정점 색 경로가 sRGB 를 푸는지 정한다.
+  - `SpriteComponent::_tint`(`setTint` · `FadeOutComponent` · `SpriteInstanceBatch`), 마커 UI(HealthBar 3 · DamageNumber · ObjectiveMarker, 감마 공간이라 `toEncoded`), `StressTestSceneSettings` 2.
+  - `float3` 칸(Fog 2 · LocalFogVolume · Sky 4 · `LightComponent::_color`): `SRGBColor` 는 성분 넷이라 데이터 글에 알파 `,1` 을 붙이는 스크립트와 함께 옮긴다.
+  - 표지 없는 칸: 정점 색으로 굽는 `FractureSettings::_interiorColor`(모델 meta 3 곳 · 임포트 해시가 바뀌어 다시 굽는다), `ProjectileDef::_tracerColor` · `InteractionCatalog.h` 의 `_highlightColor` · `ShooterPlayerComponent::_muzzleFlashColor` · `PoseAfterimageComponent::_color` · `SurfaceKindTable::_effectColor` · `LensFlareAsset::_color`. 읽는 곳이 sRGB 를 풀면 `SRGBColor`, HDR 선형이면 `float4` 그대로 두고 툴팁에 선형이라 적는다.
+  - 다 옮기면 `PropertyGridLayout::isColorRequested` 의 `Meta = "Color"` 갈래와 `Color.h` 머리의 `decodeSRGB` 경계 문단을 지운다.
 - `.meta` 산출물 표 쓰기를 사람이 돌린 임포트로 좁힌다(읽기 쪽 파생 GUID 는 끝). `syncOutputTable` 의 Apply 쓰기를 `AssetImportSummary` 의 대기 줄로 바꾸고, `AssetImportEntry` 는 `CommandLine::isAutomatedRun()` 이 아닐 때만 쓴다(고정 단계 `Import.assets` 는 `-unattended` 라 쓰지 않고 `ToolCheck.imports` 가 모자란 표를 알린다). 에디터 핫 리로드(`importSources`)는 그대로 쓴다. 단위 테스트: 자동 실행 Apply 임포트 뒤 `.meta` 바이트가 그대로다.
 - 결정성: passvisibility · serializepasses(단계 둘짜리 프로세스에서만 4 화소), shooter3d_hitdecals, hitdecalbody · skycloudshadow, 같은 입력의 넷 교전 결과 차이. 후보: GPUTransparentSorter 동률 처리, 포인터 키 `unordered_map` 을 도는 렌더 경로. GPUSceneBuilder 정렬 단위 테스트를 더한다.
 - 상태 해시 남은 틈: 실수 성분 구조체(float3 · quaternion · `PlacementInstance` · `RenderState`)의 주소는 바이트열 `Hash::compute` 를 지난다. 형식으로 가려낼 표지(벡터 형식의 성분 형식 별칭)를 세우거나 쓰는 곳(Foliage · RenderState)을 칸마다 섞는다.

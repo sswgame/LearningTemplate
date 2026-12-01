@@ -59,21 +59,21 @@ namespace sw
         PROPERTY( Category = "View", DisplayName = "Sphere Prefab", Required, Tooltip = "1 m diameter sphere scaled to a secret" )
         AssetRef<PrefabAsset> _spherePrefab;
         PROPERTY( Required, Category = "View", DisplayName = "Tile Color" )
-        float4 _tileColor;
+        SRGBColor _tileColor;
         PROPERTY( Category = "View", DisplayName = "Secret Radius", Min = 0.01, Units = m )
         float32 _secretRadius;
         PROPERTY( Required, Category = "View", DisplayName = "Secret Color" )
-        float4 _secretColor;
+        SRGBColor _secretColor;
         PROPERTY( Category = "View", DisplayName = "Player Half Extent", Units = m )
         float3 _playerHalfExtent;
         PROPERTY( Required, Category = "View", DisplayName = "Player Color" )
-        float4 _playerColor;
+        SRGBColor _playerColor;
         PROPERTY( Category = "View", DisplayName = "Goal Height", Min = 0.01, Units = m )
         float32 _goalHeight;
         PROPERTY( Category = "View", DisplayName = "Goal Width", Min = 0.01, Units = m )
         float32 _goalWidth;
         PROPERTY( Required, Category = "View", DisplayName = "Goal Color" )
-        float4 _goalColor;
+        SRGBColor _goalColor;
 
         SW_TRANSIENT PrefabViewBatch _cubeViews;
         SW_TRANSIENT PrefabViewBatch _secretViews;

@@ -194,7 +194,7 @@ namespace sw::editor
             ride._name      = placement._ride._name;
             ride._id        = placement._ride._id;
             ride._position  = placement._position;
-            ride._color     = placement._color;
+            ride._color     = placement._color.toEncoded(); // 에디터 선은 적은 색 그대로 그린다
             ride._buildCost = placement._buildCost;
             ride._capacity  = placement._ride._capacity;
             ride._bCoaster  = placement._layoutID.empty() == false;

@@ -2,6 +2,7 @@
 // 유한 검사, 내장 타입 표의 갈래 · 숫자 읽기 · 쓰기(nogpu). UI 바인딩의 갈래는 `UIBindingValueKindTest` 가 본다.
 #include "pch.h"
 
+#include "Core/Math/Color.h"
 #include "Core/Math/DeterministicRandom32.h"
 #include "Core/Math/PackedValueTraits.h"
 #include "Core/String/Name/hashed_string.h"
@@ -566,4 +567,25 @@ SW_TEST_CASE( PackedValueSerializationTest, Int2KeepsExactIntegersAndRejectsFrac
     Test::expectTextRejected( context, "int2", int2{ 1, 2 }, "2.5,1" );
     Test::expectTextRejected( context, "int2", int2{ 1, 2 }, "16777216,0" );
     Test::expectTextRejected( context, "int2", int2{ 1, 2 }, "1" );
+}
+
+/**
+ * @brief [PackedValueSerializationTest] 적는 색(`SRGBColor`)은 `r,g,b,a` 넷으로 왕복하고, sRGB 범위(0~1) 밖과 성분 셋(`float3` 시절 글)은 거절한다
+ * @details 범위 밖을 받으면 HDR 색이 적는 색 칸에 들어온 것이다 — 그런 색은 선형 `float4` 칸이다.
+ */
+SW_TEST_CASE( PackedValueSerializationTest, SrgbColorKeepsFourChannelsInUnitRange )
+{
+    const SerializeContext context = SerializeContext::deriveFromDefault( SerializePurpose::Authoring );
+    using Test                     = PackedSerializationTestInternal;
+
+    Test::expectBinaryRoundTrip( context, "SRGBColor", SRGBColor{ 0.1f, 0.2f, 0.3f, 0.4f } );
+    Test::expectTextRoundTrip( context, "SRGBColor", SRGBColor{ 0.484529f, 0.634253f, 0.34919f, 1.0f } );
+    const SerializeContext::TextReadFn* pReader = context.findTextReader( hashed_string( "SRGBColor" ) );
+    SW_REQUIRE_NOT_NULL( pReader );
+    SRGBColor color{};
+    SW_EXPECT_TRUE( ( *pReader )( &color, "0.5 0.25 1 0.75" ) );
+    SW_EXPECT_TRUE( color == SRGBColor( 0.5f, 0.25f, 1.0f, 0.75f ) );
+    SW_EXPECT_LOG( "Serialization.PackedValueOutOfRange" );
+    Test::expectTextRejected( context, "SRGBColor", SRGBColor{}, "1.5,0,0,1" );
+    Test::expectTextRejected( context, "SRGBColor", SRGBColor{}, "0.5,0.5,0.5" );
 }

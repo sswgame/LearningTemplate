@@ -13,6 +13,7 @@
  *          - 범위: `kRangeMin` · `kRangeMax` 는 `fromFloats` 가 조용히 자르거나 무한대로 보내지 않는 성분 범위입니다. 읽는 쪽이 범위 밖 입력을 거절할 때 씁니다
  *            (정수 필드가 범위를 넘는 글을 거절하는 것과 같은 규칙). NaN 은 범위 밖입니다.
  *          - 압축 타입이 아닌 `T` 의 `PackedValueTraits<T>` 는 비어 있어 `kIsPackedValue<T>` 가 false 입니다.
+ *          - `SRGBColor` 의 특수화는 형식 곁(`Color.h`)에 둔다. 이 헤더가 `Color.h` 를 끌어오면 다이어트한 리플렉션 헤더의 포함 수가 는다.
  */
 #pragma once
 #include "Core/Foundation/StdHeaders.h"

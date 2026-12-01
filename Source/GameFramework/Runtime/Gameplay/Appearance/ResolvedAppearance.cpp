@@ -279,7 +279,8 @@ namespace sw
                     {
                         CustomizationParamDef swatches; // 견본 맞추기는 색 매개변수와 같은 식이다
                         swatches._listSwatch = pPalette->_listSwatch;
-                        layer._value._color  = swatches.snapToSwatch( layer._value._color );
+                        const float4 snapped = swatches.snapToSwatch( layer._value._color.toEncoded() ); // 견본은 꾸미기 색 매개변수와 같은 sRGB 값이다
+                        layer._value._color  = SRGBColor{ snapped._x, snapped._y, snapped._z, snapped._w };
                     }
                     if ( pDef->_bPlaceable == false )
                     {
@@ -1210,7 +1211,7 @@ namespace sw
         for ( const ResolvedSkinLayer& layer : resolved._listSkinLayer ) // 굽기 텍스처가 바뀌는 값(메시 해시에는 넣지 않는다 — 병합 메시는 그대로다)
         {
             builder.addName( layer._value._layer );
-            builder.addFloat4( layer._value._color );
+            builder.addFloat4( layer._value._color.toEncoded() );
             builder.addFloat( layer._value._opacity );
             builder.addFloat( layer._value._offset._x );
             builder.addFloat( layer._value._offset._y );

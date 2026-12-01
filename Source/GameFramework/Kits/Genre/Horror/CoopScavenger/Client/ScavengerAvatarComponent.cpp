@@ -68,26 +68,26 @@ namespace sw
         hashed_string _leverAction;
         PROPERTY( Required, Category = "Look", DisplayName = "Marker Prefab", Tooltip = "Prefab with one mesh, spawned for everything the view shows" )
         AssetRef<PrefabAsset> _markerPrefab;
-        PROPERTY( Required, Category = "Look", DisplayName = "Ship Color", Meta = "Color" )
-        float4 _shipColor;
-        PROPERTY( Required, Category = "Look", DisplayName = "Outside Color", Meta = "Color" )
-        float4 _outsideColor;
-        PROPERTY( Required, Category = "Look", DisplayName = "Room Color", Meta = "Color" )
-        float4 _roomColor;
-        PROPERTY( Required, Category = "Look", DisplayName = "Open Door Color", Meta = "Color" )
-        float4 _openDoorColor;
-        PROPERTY( Required, Category = "Look", DisplayName = "Locked Door Color", Meta = "Color" )
-        float4 _lockedDoorColor;
-        PROPERTY( Required, Category = "Look", DisplayName = "Scrap Color", Meta = "Color" )
-        float4 _scrapColor;
-        PROPERTY( Required, Category = "Look", DisplayName = "Body Color", Meta = "Color" )
-        float4 _bodyColor; ///< 동료 시신
-        PROPERTY( Required, Category = "Look", DisplayName = "Threat Color", Meta = "Color" )
-        float4 _threatColor;
-        PROPERTY( Required, Category = "Look", DisplayName = "Player Color", Meta = "Color" )
-        float4 _playerColor;
-        PROPERTY( Required, Category = "Look", DisplayName = "Crew Color", Meta = "Color" )
-        float4 _crewColor;
+        PROPERTY( Required, Category = "Look", DisplayName = "Ship Color" )
+        SRGBColor _shipColor;
+        PROPERTY( Required, Category = "Look", DisplayName = "Outside Color" )
+        SRGBColor _outsideColor;
+        PROPERTY( Required, Category = "Look", DisplayName = "Room Color" )
+        SRGBColor _roomColor;
+        PROPERTY( Required, Category = "Look", DisplayName = "Open Door Color" )
+        SRGBColor _openDoorColor;
+        PROPERTY( Required, Category = "Look", DisplayName = "Locked Door Color" )
+        SRGBColor _lockedDoorColor;
+        PROPERTY( Required, Category = "Look", DisplayName = "Scrap Color" )
+        SRGBColor _scrapColor;
+        PROPERTY( Required, Category = "Look", DisplayName = "Body Color" )
+        SRGBColor _bodyColor; ///< 동료 시신
+        PROPERTY( Required, Category = "Look", DisplayName = "Threat Color" )
+        SRGBColor _threatColor;
+        PROPERTY( Required, Category = "Look", DisplayName = "Player Color" )
+        SRGBColor _playerColor;
+        PROPERTY( Required, Category = "Look", DisplayName = "Crew Color" )
+        SRGBColor _crewColor;
 
         SW_TRANSIENT PrefabViewBatch _markers;
         SW_TRANSIENT unique_ptr<ScavengerHUDViewModel> _hudViewModel;      ///< HUD 가 보는 값(이 컴포넌트가 소유하고 HUD 는 빌려 쓴다 — 먼저 지워지면 HUD 가 스스로 뗀다)
@@ -202,7 +202,7 @@ namespace sw
         {
             for ( const AreaDef& area : facility.getGraph().getAreas() )
             {
-                const float4& color = area._id == ship ? _shipColor : ( area._id == outside ? _outsideColor : _roomColor );
+                const SRGBColor& color = area._id == ship ? _shipColor : ( area._id == outside ? _outsideColor : _roomColor );
                 _markers.showStanding( manager, _markerPrefab, director.computeAreaPosition( area._id ), Internal::kAreaSize, color );
             }
             for ( const AreaLink& link : facility.getGraph().getLinks() )

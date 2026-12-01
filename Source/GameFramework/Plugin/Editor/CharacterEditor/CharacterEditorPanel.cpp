@@ -1058,7 +1058,7 @@ namespace sw::editor
             // 색 — 견본 묶음이 있으면 견본 단추만(염색과 같은 팔레트), 없으면 자유 색.
             if ( row._listSwatch.empty() )
             {
-                if ( EditorWidgets::colorEdit4( SW_WIDGET_ID( "##color" ), &value._color._x, ImGuiColorEditFlags_NoInputs ) )
+                if ( EditorWidgets::colorEdit4( SW_WIDGET_ID( "##color" ), &value._color._r, ImGuiColorEditFlags_NoInputs ) )
                     (void)BodyCustomizationViewModel::setSkinLayer( appearance, index, value, EditorWidgets::getEditInteraction() );
             }
             for ( size_t swatch = 0; swatch < row._listSwatch.size(); ++swatch )
@@ -1068,7 +1068,7 @@ namespace sw::editor
                     const EditorIDScope idScope2( static_cast<int32>( swatch ) );
                     if ( ImGui::ColorButton( "##swatch", ImVec4( color._x, color._y, color._z, color._w ) ) )
                     {
-                        value._color = color;
+                        value._color = SRGBColor{ color._x, color._y, color._z, color._w };
                         (void)BodyCustomizationViewModel::setSkinLayer( appearance, index, value, EditInteraction::Commit );
                     }
                 }

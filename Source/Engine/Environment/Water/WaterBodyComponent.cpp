@@ -314,10 +314,10 @@ namespace sw
         // x = 파도 시간, y = 깊은 물 깊이, z = 거품 폭, w = 잔물결 세기
         const Internal::MaterialNames& names = Internal::getMaterialNames();
         _material.setVector( names._waterParams, float4{ _waveTime, _deepDepth, _foamWidth, _rippleStrength } );
-        // 물 머티리얼의 색 칸은 Vector4 라 패킹이 풀지 않는다. 적은 sRGB 색을 여기서 한 번 푼다(`Color` 의 적는 색 규칙).
-        _material.setVector( names._shallowColor, Color::decodeSRGB( _shallowColor ) );
-        _material.setVector( names._deepColor, Color::decodeSRGB( _deepColor ) );
-        _material.setVector( names._skyColor, Color::decodeSRGB( _skyColor ) );
+        // 물 머티리얼의 색 칸은 Vector4 라 패킹이 풀지 않는다. 적은 색을 여기서 선형으로 푼다.
+        _material.setVector( names._shallowColor, _shallowColor.toLinear() );
+        _material.setVector( names._deepColor, _deepColor.toLinear() );
+        _material.setVector( names._skyColor, _skyColor.toLinear() );
         // 파도 분산의 중력이다. CPU 수면 질의(WaterWaveMath)와 같은, 설정된 물리 중력 하나를 쓴다.
         _material.setVector( names._waveParams, float4{ PhysicsSubsystem::getConfiguredGravityMagnitude(), 0.0f, 0.0f, 0.0f } );
     }
@@ -514,9 +514,8 @@ namespace sw
             const bool bNoUnderwaterFog = pWater->isPendingDestroy() || pWater->_bUnderwaterFog == false || pWater->isUnderwater( viewPosition, depth ) == false;
             if ( bNoUnderwaterFog )
                 continue;
-            const float4 linearColor   = Color::decodeSRGB( pWater->_fogColor ); // 적은 sRGB 를 안개 패스(선형)로 넘기는 자리
             outSettings                = FogSettings{};
-            outSettings._color         = float3{ linearColor._x, linearColor._y, linearColor._z };
+            outSettings._color         = pWater->_fogColor.toLinearRGB();
             outSettings._density       = pWater->_fogDensity;
             outSettings._heightFalloff = 0.0f;
             outSettings._bUnderwater   = true;
