@@ -170,6 +170,14 @@ namespace sw
                 _info._pDiagnosticRequest = pRequest;
                 return *this;
             }
+            constexpr Row& highlightStyles( std::initializer_list<InstanceHighlightStyle> listStyle )
+            {
+                for ( const InstanceHighlightStyle style : listStyle )
+                {
+                    _info._highlightStyleMask = static_cast<uint8>( _info._highlightStyleMask | EnumUtil::bit<uint32>( style ) );
+                }
+                return *this;
+            }
         };
 
         /** @brief 종류마다 한 줄입니다(줄 차례는 읽기 좋은 차례이고 칸 번호는 `_type` 이 정한다). 넘치면 초기화 목록이 넘쳐 컴파일이 멈춘다. */
@@ -338,28 +346,32 @@ namespace sw
                     .contract( makeContract( { Role::SourceColor, Role::SceneDepth }, {} ) )
                     .execution( Execution::GraphicsOrCompute )
                     .flags( Flag::kGenericFullscreen | Flag::kDrawsDeclaredColor | Flag::kHasInputContract | Flag::kSkipsWithoutPostProcess | Flag::kBypassesToSource ),
-                // 강조 외곽선 — 머티리얼과 무관한 엔진 셰이더로 모든 불투명 배치를 그리고, 강조가 Outline 인 인스턴스만 정점이 남는다.
+                // 강조 외곽선 — 머티리얼과 무관한 엔진 셰이더로 Outline 인스턴스가 있는 불투명 배치만 그리고(`highlightStyles`), 그 안에서도 Outline 인스턴스만 정점이 남는다.
                 // 깊이는 테스트만 한다(쓰면 뒤의 반투명이 껍질에 가려진다). 앞면을 컬링한 껍질이라 몸 둘레만 보인다. 타깃은 선언한 컬러 출력이다.
                 Row( RenderPassKind::HighlightOutline )
                     .scope( Scope::View )
                     .shader( &EngineDefaultAssets::_shaderHighlightOutline )
+                    .highlightStyles( { InstanceHighlightStyle::Outline } )
                     .flags( Flag::kDepthTest | Flag::kDrawsSceneMeshes | Flag::kCullFront | Flag::kDrawsDeclaredColor | Flag::kRequiresPassDesc ),
                 // 감각 모드 — 같은 셰이더의 Sense 퍼뮤테이션을 깊이 테스트 없이 그려 벽 너머의 대상도 보인다.
                 Row( RenderPassKind::HighlightSense )
                     .scope( Scope::View )
                     .shader( &EngineDefaultAssets::_shaderHighlightOutline )
                     .passDefine( kPassHighlightSenseDefine )
+                    .highlightStyles( { InstanceHighlightStyle::Sense } )
                     .flags( Flag::kDrawsSceneMeshes | Flag::kCullFront | Flag::kDrawsDeclaredColor | Flag::kRequiresPassDesc ),
                 // 실루엣 두 패스 — 같은 셰이더의 퍼뮤테이션이다. 깊이 비교 · 스텐실 · 블렌드는 패스 서술(XML)이 정한다. 스텐실을 쓰므로 깊이 첨부가 있어야 한다.
                 Row( RenderPassKind::HighlightOccludedMask )
                     .scope( Scope::View )
                     .shader( &EngineDefaultAssets::_shaderHighlightOutline )
                     .passDefine( kPassHighlightOccludedMaskDefine )
+                    .highlightStyles( { InstanceHighlightStyle::OccludedFill, InstanceHighlightStyle::OccludedOutline } )
                     .flags( Flag::kDepthTest | Flag::kDrawsSceneMeshes | Flag::kDrawsDeclaredColor | Flag::kRequiresPassDesc ),
                 Row( RenderPassKind::HighlightOccluded )
                     .scope( Scope::View )
                     .shader( &EngineDefaultAssets::_shaderHighlightOutline )
                     .passDefine( kPassHighlightOccludedDefine )
+                    .highlightStyles( { InstanceHighlightStyle::OccludedFill, InstanceHighlightStyle::OccludedOutline } )
                     .flags( Flag::kDepthTest | Flag::kDrawsSceneMeshes | Flag::kDrawsDeclaredColor | Flag::kRequiresPassDesc ),
                 // 안개 — 장면 깊이로 시선 위 광학 두께를 구해 선언한 컬러 출력(앞 패스가 칠한 색) 위에 프리멀티플라이 블렌드한다(색 = 안개색 × 불투명도, 알파 = 불투명도).
                 // 색 첨부를 읽지 않으므로 입력은 장면 깊이와 공중 원근 LUT 다 — 읽으면서 쓰는 첨부가 없다. 전용 실행(안개도 공중 원근도 없는 뷰 · 표면 값 보기는 그리지 않는다).

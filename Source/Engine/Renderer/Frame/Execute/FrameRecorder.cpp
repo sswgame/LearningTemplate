@@ -440,6 +440,11 @@ namespace sw
         return filter == ShadowCasterFilter::All || ( filter == ShadowCasterFilter::StaticOnly ) == bStatic;
     }
 
+    bool FrameRecorder::shouldDrawHighlightBatch( uint8 passHighlightStyles, const GPUMeshBatch& batch )
+    {
+        return passHighlightStyles == 0u || ( batch._highlightStyleMask & passHighlightStyles ) != 0u;
+    }
+
     float32 FrameRecorder::computeTextureMipBias( uint32 renderHeight, uint32 outputHeight )
     {
         if ( renderHeight == 0 || outputHeight == 0 || renderHeight == outputHeight )

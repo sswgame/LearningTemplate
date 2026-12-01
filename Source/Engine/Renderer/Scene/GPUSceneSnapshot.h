@@ -183,6 +183,12 @@ namespace sw
          *          인스턴스 플래그(`GPUInstance::_instanceFlags`)로 옮기지 않는다. 두 층이 한 그림자 슬롯의 가시 목록을 배치 단위로 나눠 그리므로, 플래그로 가르면 층마다 컬링 슬롯이 하나씩 더 든다.
          */
         uint8 _bStaticShadowCaster{ SW_FALSE };
+        /**
+         * @brief 이 배치의 인스턴스에 있는 강조 방식 비트(`1 << InstanceHighlightStyle`, None 은 세지 않는다)입니다. 불투명 배치만 세고, LOD 단계 배치는 머리의 값을 받는다.
+         * @details 강조 패스는 자기 방식의 비트가 있는 배치만 그린다(`FrameRecorder::shouldDrawHighlightBatch`, 언리얼 CustomDepth 가 그 플래그의 프리미티브만 그리는 자리).
+         *          배치 키가 아니고 인스턴스 내용의 요약이라, 강조나 구성원이 바뀐 빌드에서만 빌더가 다시 센다(`GPUSceneBuilder::computeBatchHighlightMasks`).
+         */
+        uint8 _highlightStyleMask{ 0 };
         /** @brief 머티리얼 데이터 그룹(셰이더 타입) 인덱스입니다(`GPUSceneSnapshot::getMaterialGroups`). 없으면 kInvalidMaterialGroup 입니다. */
         uint32 _materialGroup{ 0xFFFFFFFFu };
         /**
@@ -517,9 +523,9 @@ namespace sw
          */
         uint64 _exportSerial{ 0 };
         /**
-         * @brief 이 스냅샷의 인스턴스에 있는 강조 방식의 비트입니다(`1 << InstanceHighlightStyle`). 빌더가 인스턴스를 다시 채울 때마다 구한다.
-         * @details 강조 패스는 불투명 배치를 모두 다시 그리고 정점 셰이더가 강조 아닌 인스턴스를 버린다 — 강조된 것이 없어도 씬의 모든 정점(스키닝 포함)을 두 번 더 돌았다
-         *          (기사 200 명 부하에서 2.6 ms). 그 방식의 인스턴스가 없으면 패스가 그리지 않는다(`FrameRecorder::executeHighlightPass`).
+         * @brief 불투명 배치의 강조 방식 비트(`GPUMeshBatch::_highlightStyleMask`)를 모두 합친 값입니다. 빌더가 배치 비트를 다시 셀 때 함께 구한다.
+         * @details 그 방식의 배치가 없으면 패스가 렌더 패스를 열지 않는다(`FrameRecorder::executeHighlightPass`). 있으면 그 비트의 배치만 그린다. 불투명 배치를 모두 그리고
+         *          정점 셰이더가 버리게 두면 강조가 하나만 있어도 씬의 모든 정점(스키닝 포함)을 패스마다 다시 돈다(기사 200 명 부하에서 2.6 ms).
          */
         uint8 _highlightStyleMask{ 0 };
         /**

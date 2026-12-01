@@ -24,8 +24,8 @@ namespace sw
      * @class OcclusionSilhouetteComponent
      * @brief 같은 오브젝트의 메시 컴포넌트에 실루엣 강조(`InstanceHighlightStyle::OccludedFill` · `OccludedOutline`)를 겁니다. 그리기는 렌더러의 실루엣 두 패스가 한다.
      * @details 언리얼은 프리미티브마다 `bRenderCustomDepth` 를 켜지만 캐릭터는 메시가 여럿이라 오브젝트에 하나 둔다. 플레이 시작과 칸을 바꿀 때 한 번 걸고 틱하지 않는다
-     *          (표시 대상이 많아도 비용이 늘지 않는다). 플레이 뒤에 붙은 메시는 받지 않는다 — 그런 메시를 붙이는 쪽이 `applyToMeshes` 를 다시 부른다.
-     *          같은 메시의 상호작용 강조(`InteractableComponent`)와는 한 칸을 나눠 쓴다. 강조가 켜진 동안은 그쪽이 이기고, 끈 뒤에는 이 컴포넌트가 다시 걸어야 한다.
+     *          (표시 대상이 많아도 비용이 늘지 않는다). 플레이 뒤에 붙은 메시는 자기 시작에서 이 값을 받는다(`MeshComponent::onBeginPlay`).
+     *          메시의 실루엣 칸(`MeshComponent::setSilhouette`)은 상호작용 강조(`InteractableComponent`)와 따로라, 강조가 켜진 동안은 그쪽이 보이고 끄면 실루엣이 돌아온다.
      */
     REFLECT( Category = "Rendering 3D", DisplayName = "Occlusion Silhouette", Tooltip = "Shows the hidden part of this object's meshes through walls as a solid color or an outline" )
     class SW_API OcclusionSilhouetteComponent : public Component

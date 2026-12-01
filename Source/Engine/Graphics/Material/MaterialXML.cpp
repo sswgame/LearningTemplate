@@ -407,6 +407,32 @@ namespace sw
                              getEnumName( rootParams._surfaceModel ), kMaterialForwardOnlyDefine );
             fail();
         }
+        // 스텐실 예약 비트(실루엣)는 머티리얼이 쓰지도 읽지도 않는다. 적지 않은 마스크를 패스 기본값(0xFF)으로 두면 그 비트를 덮거나 비교에 넣으므로 예약 비트를 뺀 값으로 적는다.
+        if ( stateOverride._mask._bEnableStencil != 0 && stateOverride._values._bEnableStencil != SW_FALSE )
+        {
+            constexpr uint8   kReserved        = FixedRenderState::kReservedStencilBits;
+            FixedRenderState& values           = stateOverride._values;
+            FixedRenderState& written          = stateOverride._mask;
+            const bool        bReservedWritten = ( written._stencilRef != 0 && ( values._stencilRef & kReserved ) != 0 ) ||
+                                          ( written._stencilReadMask != 0 && ( values._stencilReadMask & kReserved ) != 0 ) ||
+                                          ( written._stencilWriteMask != 0 && ( values._stencilWriteMask & kReserved ) != 0 );
+            if ( bReservedWritten )
+            {
+                SW_LOG_ERROR_ID( "Material.StencilReservedBit", "%#: stencil bit %# is reserved for the engine silhouette passes - keep it out of stencilRef, stencilReadMask and stencilWriteMask", sourceName,
+                                 static_cast<uint32>( kReserved ) );
+                fail();
+            }
+            if ( written._stencilReadMask == 0 )
+            {
+                values._stencilReadMask  = static_cast<uint8>( ~kReserved );
+                written._stencilReadMask = 0xFFu;
+            }
+            if ( written._stencilWriteMask == 0 )
+            {
+                values._stencilWriteMask  = static_cast<uint8>( ~kReserved );
+                written._stencilWriteMask = 0xFFu;
+            }
+        }
         inoutDesc._renderStateOverride = stateOverride;
         return bValid;
     }
