@@ -330,12 +330,12 @@ SW_TEST_CASE( HTTPClientResponseTest, KindOfStatus )
 SW_TEST_CASE( HTTPClientResponseTest, RetryAfterReadsSecondsAndDate )
 {
     constexpr int64 kDateMs = 784111777000ll; // RFC 9110 의 본보기 날짜
-    const auto      read    = [&]( sw::string_view value, int64 nowMs )
+    const auto      read    = [&]( sw::string_view value, int64 now )
     {
         sw::HTTPClientResponse response;
         response.setStatusCode( 503 );
         response._listHeader.push_back( sw::HTTPHeader{ "retry-after", sw::string( value ) } );
-        return response.getRetryAfter( sw::UnixMilliseconds{ nowMs } ).toMilliseconds(); // 아래 기대값이 밀리초 수다
+        return response.getRetryAfter( sw::UnixMilliseconds{ now } ).toMilliseconds(); // 아래 기대값이 밀리초 수다
     };
     SW_EXPECT_EQUAL( int64( 120000 ), read( "120", kDateMs ) );
     SW_EXPECT_EQUAL( int64( 5000 ), read( "Sun, 06 Nov 1994 08:49:37 GMT", kDateMs - 5000 ) );

@@ -162,7 +162,7 @@ namespace
             _directory._listOnline = vector<AccountID>{ kAlice, kBob, kCarol };
         }
 
-        void poll( UnixMilliseconds nowMs = kNow )
+        void poll( UnixMilliseconds now = kNow )
         {
             while ( true )
             {
@@ -188,13 +188,13 @@ namespace
                 if ( job == 0 )
                     break;
             }
-            (void)nowMs;
+            (void)now;
         }
 
         /** @brief 저장 시간이 된 기록을 씁니다. */
-        void flush( UnixMilliseconds nowMs = kNow )
+        void flush( UnixMilliseconds now = kNow )
         {
-            _service.update( nowMs );
+            _service.update( now );
             poll();
         }
 
@@ -217,10 +217,10 @@ namespace
             return take( tag )._result;
         }
 
-        ChatCompletion send( AccountID accountID, string_view text, string_view channelID = kWorld, UnixMilliseconds nowMs = kNow )
+        ChatCompletion send( AccountID accountID, string_view text, string_view channelID = kWorld, UnixMilliseconds now = kNow )
         {
             const uint64 tag = _nextTag++;
-            _service.sendMessage( accountID, channelID, text, nowMs, tag );
+            _service.sendMessage( accountID, channelID, text, now, tag );
             return take( tag );
         }
 
@@ -238,7 +238,7 @@ namespace
             return take( tag );
         }
 
-        ChatServiceResult report( AccountID accountID, const ChatMessage& message, string_view reason = "abuse", UnixMilliseconds nowMs = kNow )
+        ChatServiceResult report( AccountID accountID, const ChatMessage& message, string_view reason = "abuse", UnixMilliseconds now = kNow )
         {
             ChatReportRequest request;
             request._channelID = message._channelID;
@@ -247,7 +247,7 @@ namespace
             request._serverID  = message._serverID;
             request._sequence  = message._sequence;
             const uint64 tag   = _nextTag++;
-            _service.reportMessage( accountID, request, nowMs, tag );
+            _service.reportMessage( accountID, request, now, tag );
             return take( tag )._result;
         }
 

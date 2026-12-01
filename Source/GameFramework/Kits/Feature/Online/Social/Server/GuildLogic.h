@@ -94,7 +94,7 @@ namespace sw
 
         AccountID        _accountID{ kInvalidAccountID };
         uint64           _guildID{ 0 };
-        UnixMilliseconds _nowMs{ 0 }; ///< 이벤트를 낸 요청의 시각이다
+        UnixMilliseconds _now{ 0 }; ///< 이벤트를 낸 요청의 시각이다
         Kind             _kind{ Kind::Joined };
     };
 
@@ -142,7 +142,7 @@ namespace sw
         int32              _storageMaxCount{ 0 };             ///< ListStorage 의 쪽 크기이다. 1 보다 작으면 규칙 밖, `GuildLimit::kMaxStoragePage` 보다 크면 그 값으로 자른다
         uint64             _guildID{ 0 };                     ///< 수락할 길드이다
         int64              _amount{ 0 };                      ///< Deposit · Withdraw 의 양, AddExperience 의 경험치, GrantWithdrawal 의 한도이다
-        UnixMilliseconds   _nowMs{ 0 };
+        UnixMilliseconds   _now{ 0 };
         GuildRole          _role{ GuildRole::Member };
         GuildOperation     _operation{ GuildOperation::Get };
         uint8              _bOpen{ SW_FALSE }; ///< SetJoinPolicy 의 값이다
@@ -199,9 +199,9 @@ namespace sw
 
         void submit( const GuildRequest& request, uint64 requestTag );
         /** @brief 로그인한 계정의 길드를 찾아 `MemberAttached` 이벤트를 냅니다. 완료는 없습니다. */
-        void attachAccount( AccountID accountID, UnixMilliseconds nowMs );
+        void attachAccount( AccountID accountID, UnixMilliseconds now );
         /** @brief 서버 시스템(퀘스트, 전투)이 길드 경험치를 @p amount(1 이상)만큼 늘립니다. 완료는 없고 멤버에게 GuildChanged 를 알립니다. */
-        void addExperience( uint64 guildID, int64 amount, UnixMilliseconds nowMs );
+        void addExperience( uint64 guildID, int64 amount, UnixMilliseconds now );
         /**
          * @brief 레벨 테이블을 정합니다. @p listLevelExperience 의 i 번째 값은 레벨 i + 2 가 되는 누적 경험치이며 1 이상이고 늘어나야 합니다.
          * @return 규칙에 맞지 않으면 오류(대상에 틀린 값)이고 테이블을 바꾸지 않습니다. 비어 있으면 모든 길드가 레벨 1 입니다.
@@ -232,12 +232,12 @@ namespace sw
          *          길드장이면 남은 멤버 중 가장 높은 역할 · 먼저 들어온 사람에게 넘기고, 혼자면 공용 창고를 소각하고 길드를 해산한다. 단계마다 커밋하고 멱등이다.
          *          Nakama 의 DeleteAccount 가 그룹 소유권을 넘기고 멤버십을 지우는 것과 같은 자리다.
          */
-        [[nodiscard]] static ServiceStoreResult eraseAccount( IServiceStoreConnection& connection, AccountID accountID, UnixMilliseconds nowMs );
+        [[nodiscard]] static ServiceStoreResult eraseAccount( IServiceStoreConnection& connection, AccountID accountID, UnixMilliseconds now );
 
     private:
         /** @brief 저장소 일의 완료입니다. */
         void applyServiceResult( const GuildRequest& request, uint64 requestTag, GuildResult&& result );
-        void raiseEvent( AccountID accountID, uint64 guildID, GuildEvent::Kind kind, UnixMilliseconds nowMs );
+        void raiseEvent( AccountID accountID, uint64 guildID, GuildEvent::Kind kind, UnixMilliseconds now );
 
     private:
         EventBuffer<GuildCompletion>     _completionBuffer;

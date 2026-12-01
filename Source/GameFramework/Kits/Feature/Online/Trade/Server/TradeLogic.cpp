@@ -17,7 +17,7 @@ namespace sw
         AccountID        _toID{ kInvalidAccountID };
         uint64           _seed{ 0 };
         uint64           _requestTag{ 0 };
-        UnixMilliseconds _nowMs{ 0 };
+        UnixMilliseconds _now{ 0 };
         TradeOperation   _operation{ TradeOperation::Invite };
     };
 
@@ -40,7 +40,7 @@ namespace sw
                 TradeCompletion& completion = done._completion;
                 completion._operation       = input._operation;
                 completion._requestTag      = input._requestTag;
-                const UnixMilliseconds now  = input._nowMs;
+                const UnixMilliseconds now  = input._now;
                 TradeStoreLogic        logic{ connection, policy, pLedgerPolicy, serverID, settings };
                 switch ( input._operation )
                 {
@@ -117,98 +117,98 @@ namespace sw
         _store.bindStore( nullptr );
     }
 
-    void TradeLogic::recoverOwnedTrades( UnixMilliseconds nowMs )
+    void TradeLogic::recoverOwnedTrades( UnixMilliseconds now )
     {
         _recoverAt         = UnixMilliseconds{};
-        TradeCallInput job = makeCallInput( TradeOperation::Recover, uint64{ 0 }, nowMs );
+        TradeCallInput job = makeCallInput( TradeOperation::Recover, uint64{ 0 }, now );
         submitCall( std::move( job ) );
     }
 
-    void TradeLogic::invite( AccountID fromID, AccountID toID, UnixMilliseconds nowMs, uint64 requestTag )
+    void TradeLogic::invite( AccountID fromID, AccountID toID, UnixMilliseconds now, uint64 requestTag )
     {
-        TradeCallInput job = makeCallInput( TradeOperation::Invite, requestTag, nowMs );
+        TradeCallInput job = makeCallInput( TradeOperation::Invite, requestTag, now );
         job._fromID        = fromID;
         job._toID          = toID;
-        job._seed          = ++_nextSeed ^ static_cast<uint64>( nowMs.count() );
+        job._seed          = ++_nextSeed ^ static_cast<uint64>( now.count() );
         submitCall( std::move( job ) );
     }
 
-    void TradeLogic::respondInvite( AccountID responderID, uint64 tradeID, bool bAccept, UnixMilliseconds nowMs, uint64 requestTag )
+    void TradeLogic::respondInvite( AccountID responderID, uint64 tradeID, bool bAccept, UnixMilliseconds now, uint64 requestTag )
     {
         TradeCommand command;
         command._actorID = responderID;
         command._kind    = bAccept ? TradeCommandKind::Accept : TradeCommandKind::Decline;
-        submitCommand( TradeOperation::Respond, tradeID, command, nowMs, requestTag );
+        submitCommand( TradeOperation::Respond, tradeID, command, now, requestTag );
     }
 
-    void TradeLogic::setOffer( AccountID actorID, uint64 tradeID, const vector<TradeLeg>& listLeg, UnixMilliseconds nowMs, uint64 requestTag )
+    void TradeLogic::setOffer( AccountID actorID, uint64 tradeID, const vector<TradeLeg>& listLeg, UnixMilliseconds now, uint64 requestTag )
     {
         TradeCommand command;
         command._actorID = actorID;
         command._kind    = TradeCommandKind::SetOffer;
         command._listLeg = listLeg;
-        submitCommand( TradeOperation::SetOffer, tradeID, command, nowMs, requestTag );
+        submitCommand( TradeOperation::SetOffer, tradeID, command, now, requestTag );
     }
 
-    void TradeLogic::lock( AccountID actorID, uint64 tradeID, UnixMilliseconds nowMs, uint64 requestTag )
+    void TradeLogic::lock( AccountID actorID, uint64 tradeID, UnixMilliseconds now, uint64 requestTag )
     {
         TradeCommand command;
         command._actorID = actorID;
         command._kind    = TradeCommandKind::Lock;
-        submitCommand( TradeOperation::Lock, tradeID, command, nowMs, requestTag );
+        submitCommand( TradeOperation::Lock, tradeID, command, now, requestTag );
     }
 
-    void TradeLogic::confirm( AccountID actorID, uint64 tradeID, uint32 seenOwnRevision, uint32 seenPeerRevision, UnixMilliseconds nowMs, uint64 requestTag )
+    void TradeLogic::confirm( AccountID actorID, uint64 tradeID, uint32 seenOwnRevision, uint32 seenPeerRevision, UnixMilliseconds now, uint64 requestTag )
     {
         TradeCommand command;
         command._actorID          = actorID;
         command._kind             = TradeCommandKind::Confirm;
         command._seenOwnRevision  = seenOwnRevision;
         command._seenPeerRevision = seenPeerRevision;
-        submitCommand( TradeOperation::Confirm, tradeID, command, nowMs, requestTag );
+        submitCommand( TradeOperation::Confirm, tradeID, command, now, requestTag );
     }
 
-    void TradeLogic::cancel( AccountID actorID, uint64 tradeID, UnixMilliseconds nowMs, uint64 requestTag )
+    void TradeLogic::cancel( AccountID actorID, uint64 tradeID, UnixMilliseconds now, uint64 requestTag )
     {
         TradeCommand command;
         command._actorID = actorID;
         command._kind    = TradeCommandKind::Cancel;
         command._reason  = TradeCloseReason::CancelledByParty;
-        submitCommand( TradeOperation::Cancel, tradeID, command, nowMs, requestTag );
+        submitCommand( TradeOperation::Cancel, tradeID, command, now, requestTag );
     }
 
-    void TradeLogic::closeForAccount( AccountID accountID, TradeCloseReason reason, UnixMilliseconds nowMs )
+    void TradeLogic::closeForAccount( AccountID accountID, TradeCloseReason reason, UnixMilliseconds now )
     {
-        TradeCallInput job   = makeCallInput( TradeOperation::Leave, uint64{ 0 }, nowMs );
+        TradeCallInput job   = makeCallInput( TradeOperation::Leave, uint64{ 0 }, now );
         job._fromID          = accountID;
         job._command._reason = reason;
         submitCall( std::move( job ) );
     }
 
-    void TradeLogic::update( UnixMilliseconds nowMs )
+    void TradeLogic::update( UnixMilliseconds now )
     {
-        if ( _recoverAt.count() != 0 && nowMs >= _recoverAt )
-            recoverOwnedTrades( nowMs );
+        if ( _recoverAt.count() != 0 && now >= _recoverAt )
+            recoverOwnedTrades( now );
         for ( auto tradeIt = _mapTradeToDeadline.begin(); tradeIt != _mapTradeToDeadline.end(); )
         {
-            if ( nowMs < tradeIt->second )
+            if ( now < tradeIt->second )
             {
                 ++tradeIt;
                 continue;
             }
-            TradeCallInput job = makeCallInput( TradeOperation::Expire, uint64{ 0 }, nowMs );
+            TradeCallInput job = makeCallInput( TradeOperation::Expire, uint64{ 0 }, now );
             job._tradeID       = tradeIt->first;
             tradeIt            = _mapTradeToDeadline.erase( tradeIt ); // 결과가 닫힘이면 그대로 두고, 아직이면 다시 넣는다
             submitCall( std::move( job ) );
         }
     }
 
-    TradeCallInput TradeLogic::makeCallInput( TradeOperation operation, uint64 requestTag, UnixMilliseconds nowMs )
+    TradeCallInput TradeLogic::makeCallInput( TradeOperation operation, uint64 requestTag, UnixMilliseconds now )
     {
         TradeCallInput input;
         input._operation  = operation;
         input._requestTag = requestTag;
-        input._nowMs      = nowMs;
+        input._now        = now;
         return input;
     }
 
@@ -219,13 +219,13 @@ namespace sw
         const uint64         serverID      = _serverID;
         _store.submit( [pPolicy, pLedgerPolicy, serverID, settings = _settings, input]( IServiceStoreConnection& connection )
         { return TradeStoreRun::runCall( connection, *pPolicy, pLedgerPolicy, serverID, settings, input ); },
-                       [this, tradeID = input._tradeID, nowMs = input._nowMs]( TradeCallResult& done )
+                       [this, tradeID = input._tradeID, now = input._now]( TradeCallResult& done )
         {
             const bool bRetryLater = OnlineError::isRetryable( done._completion._result._errorCode ); // 저장소에 닿지 못했거나(kUnavailable) 충돌에 거듭 졌다(kBusy)
             if ( bRetryLater && done._completion._operation == TradeOperation::Expire )
-                retryExpiry( tradeID, nowMs );
+                retryExpiry( tradeID, now );
             if ( bRetryLater && done._completion._operation == TradeOperation::Recover )
-                _recoverAt = nowMs + TradeConstant::kExpiryRetry;
+                _recoverAt = now + TradeConstant::kExpiryRetry;
             applyCompletion( std::move( done._completion ), done._listChanged );
         } );
     }
@@ -243,14 +243,14 @@ namespace sw
             _completionBuffer.push( std::move( completion ) );
     }
 
-    void TradeLogic::retryExpiry( uint64 tradeID, UnixMilliseconds nowMs )
+    void TradeLogic::retryExpiry( uint64 tradeID, UnixMilliseconds now )
     {
-        _mapTradeToDeadline[tradeID] = nowMs + TradeConstant::kExpiryRetry; // 잊으면 당사자가 시한을 알림으로 받지 못한다. 저장소가 돌아오면 닫힌다
+        _mapTradeToDeadline[tradeID] = now + TradeConstant::kExpiryRetry; // 잊으면 당사자가 시한을 알림으로 받지 못한다. 저장소가 돌아오면 닫힌다
     }
 
-    void TradeLogic::submitCommand( TradeOperation operation, uint64 tradeID, const TradeCommand& command, UnixMilliseconds nowMs, uint64 requestTag )
+    void TradeLogic::submitCommand( TradeOperation operation, uint64 tradeID, const TradeCommand& command, UnixMilliseconds now, uint64 requestTag )
     {
-        TradeCallInput job = makeCallInput( operation, requestTag, nowMs );
+        TradeCallInput job = makeCallInput( operation, requestTag, now );
         job._tradeID       = tradeID;
         job._command       = command;
         submitCall( std::move( job ) );

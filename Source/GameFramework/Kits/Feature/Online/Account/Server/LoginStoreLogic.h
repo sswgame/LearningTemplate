@@ -145,36 +145,36 @@ namespace sw
          * @brief 비밀번호 로그인의 읽기 단계입니다. Ok 면 @p outChallenge 를 해시하고 `commitLogin` 으로 넘긴다(없는 이름도 Ok 다). 다른 값(잠금 · 저장소 문제)이면 그것이 답이다.
          * @details 매개변수가 바뀐 계정이면 `_bRehash` 를 켠다. 잠금은 커밋 단계도 다시 본다.
          */
-        LoginServiceResult readLoginChallenge( string_view loginName, UnixMilliseconds nowMs, PasswordHashChallenge& outChallenge, LoginGrant& outGrant );
+        LoginServiceResult readLoginChallenge( string_view loginName, UnixMilliseconds now, PasswordHashChallenge& outChallenge, LoginGrant& outGrant );
         /**
          * @brief 비밀번호 로그인의 커밋 단계입니다. 다시 읽은 계정의 솔트 · 매개변수가 문제와 같으면 @p hashResult 의 해시로 확인하고 세션을 엽니다(Conflict 면 다시 읽는다).
          * @param outbHashStale 그사이 비밀번호 · 매개변수가 바뀌어 계산한 해시를 쓸 수 없으면 true — 부른 쪽이 읽기 단계부터 다시 한다(`kStoreRetryLimit` 안에서).
          */
-        LoginServiceResult commitLogin( const PasswordHashChallenge& challenge, const PasswordHashResult& hashResult, UnixMilliseconds nowMs, LoginGrant& outGrant, bool& outbHashStale );
+        LoginServiceResult commitLogin( const PasswordHashChallenge& challenge, const PasswordHashResult& hashResult, UnixMilliseconds now, LoginGrant& outGrant, bool& outbHashStale );
         /** @brief 장치 비밀로 들어옵니다. 그 장치의 게스트 계정이 없으면 만들고 `_bCreated` 를 켭니다. 비밀은 저장하지 않고 다이제스트만 저장합니다. */
-        LoginServiceResult guestLogin( const uint8 ( &arrDeviceSecret )[LoginConstant::kDeviceSecretSize], UnixMilliseconds nowMs, LoginGrant& outGrant );
+        LoginServiceResult guestLogin( const uint8 ( &arrDeviceSecret )[LoginConstant::kDeviceSecretSize], UnixMilliseconds now, LoginGrant& outGrant );
         /** @brief 제공자가 확인한 주체로 들어옵니다. 연결된 계정이 없으면 만들고 `_bCreated` 를 켜며, 표시 이름은 @p displayNameHint 에서 가져옵니다. */
-        LoginServiceResult platformLogin( string_view provider, string_view subject, string_view displayNameHint, const vector<uint8>* pSealedLinkSecret, UnixMilliseconds nowMs,
+        LoginServiceResult platformLogin( string_view provider, string_view subject, string_view displayNameHint, const vector<uint8>* pSealedLinkSecret, UnixMilliseconds now,
                                           LoginGrant& outGrant );
-        LoginServiceResult resumeSession( const LoginSessionToken& token, UnixMilliseconds nowMs, LoginGrant& outGrant );
-        LoginServiceResult validateSession( const LoginSessionToken& token, UnixMilliseconds nowMs, AccountIdentity& outIdentity, LoginRevokeReason* pOutRevokeReason = nullptr );
-        LoginServiceResult logout( const LoginSessionToken& token, UnixMilliseconds nowMs );
-        void               markDisconnected( uint64 sessionID, UnixMilliseconds nowMs );
-        LoginServiceResult revokeAccountSessions( uint64 accountID, LoginRevokeReason reason, UnixMilliseconds nowMs );
-        LoginServiceResult issueGameTicket( const LoginSessionToken& token, const hashed_string& serverID, UnixMilliseconds nowMs, NetGameTicket& outTicket );
+        LoginServiceResult resumeSession( const LoginSessionToken& token, UnixMilliseconds now, LoginGrant& outGrant );
+        LoginServiceResult validateSession( const LoginSessionToken& token, UnixMilliseconds now, AccountIdentity& outIdentity, LoginRevokeReason* pOutRevokeReason = nullptr );
+        LoginServiceResult logout( const LoginSessionToken& token, UnixMilliseconds now );
+        void               markDisconnected( uint64 sessionID, UnixMilliseconds now );
+        LoginServiceResult revokeAccountSessions( uint64 accountID, LoginRevokeReason reason, UnixMilliseconds now );
+        LoginServiceResult issueGameTicket( const LoginSessionToken& token, const hashed_string& serverID, UnixMilliseconds now, NetGameTicket& outTicket );
 
         /** @brief 세션의 계정에 이름과 비밀번호를 붙여 게스트를 정식 계정으로 바꿉니다. 이 계정에 이미 이름이 있거나 그 이름이 다른 계정의 것이면 `AlreadyLinked` 입니다. */
-        LoginServiceResult linkCredential( const LoginSessionToken& token, const LoginCredential& credential, const PasswordHashRecord& prepared, UnixMilliseconds nowMs,
+        LoginServiceResult linkCredential( const LoginSessionToken& token, const LoginCredential& credential, const PasswordHashRecord& prepared, UnixMilliseconds now,
                                            AccountIdentity& outIdentity );
         /** @brief 세션의 계정에 외부 계정을 붙입니다. 그 주체가 다른 계정의 것이거나 이 계정에 그 제공자가 이미 있으면 `AlreadyLinked` 입니다. */
-        LoginServiceResult linkPlatform( const LoginSessionToken& token, string_view provider, string_view subject, const vector<uint8>* pSealedLinkSecret, UnixMilliseconds nowMs,
+        LoginServiceResult linkPlatform( const LoginSessionToken& token, string_view provider, string_view subject, const vector<uint8>* pSealedLinkSecret, UnixMilliseconds now,
                                          AccountIdentity& outIdentity );
         /** @brief 외부 계정 연결을 해제합니다. 마지막 로그인 수단(이름과 외부 계정의 합이 1)이면 `LastLoginMethod` 입니다. */
-        LoginServiceResult unlinkPlatform( const LoginSessionToken& token, string_view provider, UnixMilliseconds nowMs );
-        LoginServiceResult listLinks( const LoginSessionToken& token, UnixMilliseconds nowMs, AccountLinkSummary& outSummary );
+        LoginServiceResult unlinkPlatform( const LoginSessionToken& token, string_view provider, UnixMilliseconds now );
+        LoginServiceResult listLinks( const LoginSessionToken& token, UnixMilliseconds now, AccountLinkSummary& outSummary );
         /** @brief 탈퇴를 예약하고 세션을 끊습니다. 유예 시간은 `_deletionGraceMs` 이며, 유예 안에 다시 로그인해 `cancelDeletion` 으로 취소할 수 있습니다. 이미 예약돼 있으면 그 시각을 반환합니다. */
-        LoginServiceResult requestDeletion( const LoginSessionToken& token, UnixMilliseconds nowMs, UnixMilliseconds& outDue );
-        LoginServiceResult cancelDeletion( const LoginSessionToken& token, UnixMilliseconds nowMs );
+        LoginServiceResult requestDeletion( const LoginSessionToken& token, UnixMilliseconds now, UnixMilliseconds& outDue );
+        LoginServiceResult cancelDeletion( const LoginSessionToken& token, UnixMilliseconds now );
         /**
          * @brief 예약 시각이 지난 계정을 @p maxCount 개까지 지웁니다. 이름, 프로필, 게스트, 외부 연결, 세션을 지웁니다.
          * @details 원장에는 묘비를 세우고(`Ledger::stageAccountDeletion`, 계정 지우기와 한 트랜잭션) 남은 잔액은 소각 분개로 0 으로 만든다(`Ledger::burnDeletedAccounts`).
@@ -182,10 +182,10 @@ namespace sw
          *          그 뒤 지운 계정마다 키트 훅 @p listAfterDeleteAccount 를 모두 부르고(대기열 `account_after_delete`, 모두 Ok 일 때 뺀다), 원장 잔액을 소각한다.
          * @return 지운 계정 수입니다. 저장소에 문제가 생기면 그 지점에서 멈춥니다.
          */
-        int32 purgeDueDeletions( UnixMilliseconds nowMs, int32 maxCount, const vector<const IAfterDeleteAccount*>& listAfterDeleteAccount );
+        int32 purgeDueDeletions( UnixMilliseconds now, int32 maxCount, const vector<const IAfterDeleteAccount*>& listAfterDeleteAccount );
 
         /** @brief 서비스가 고른 세션을 다시 읽어, 다른 프로세스가 밀어냈거나 끝난 세션을 `_listRevoked` 에 넣습니다. 저장소에 문제가 있으면 아무도 끊지 않습니다. */
-        void refreshSessions( const vector<LoginSessionRef>& listOnline, UnixMilliseconds nowMs );
+        void refreshSessions( const vector<LoginSessionRef>& listOnline, UnixMilliseconds now );
         /** @brief 철회 대기열을 @p maxCount 개까지 읽어 @p outListEntry 뒤에 붙입니다(키 순서). 키가 깨진 항목은 건너뜁니다. */
         [[nodiscard]] static ServiceStoreResult listRevocations( IServiceStoreConnection& connection, int32 maxCount, vector<LoginRevocationEntry>& outListEntry );
         /** @brief 세션 표의 TTL 규칙입니다(TTL 색인 `login_session_expiry` + 색인 없는 옛 세션의 백필). 만료가 지난 세션 · 묘비를 지운다 — 지운 세션의 토큰은 이미 쓸 수 없다. */
@@ -202,17 +202,17 @@ namespace sw
     private:
         LoginServiceResult recordFailure( string_view nameKey, const LoginAccountRecord& readAccount, uint64 accountVersion, UnixMilliseconds now, LoginGrant& outGrant );
         /** @brief 로그인을 막는 제재(정지, 영구 정지)가 있으면 `AccountSuspended` 와 종료 시각, 사유를 @p outGrant 에 채웁니다. 읽지 못하면 `StoreUnavailable` 입니다. */
-        LoginServiceResult evaluateSanction( uint64 accountID, UnixMilliseconds nowMs, LoginGrant& outGrant );
+        LoginServiceResult evaluateSanction( uint64 accountID, UnixMilliseconds now, LoginGrant& outGrant );
         /** @brief 이전 세션을 정책대로 거절하거나 묘비로 바꾸고, 새 세션과 계정에서 세션으로 가는 연결을 @p inoutTransaction 에 붙입니다. */
-        LoginServiceResult stageSessionOpen( uint64 accountID, UnixMilliseconds nowMs, ServiceTransaction& inoutTransaction, LoginSessionToken& outToken, UnixMilliseconds& outExpiresAt,
+        LoginServiceResult stageSessionOpen( uint64 accountID, UnixMilliseconds now, ServiceTransaction& inoutTransaction, LoginSessionToken& outToken, UnixMilliseconds& outExpiresAt,
                                              uint64& outReplacedSessionID );
         /** @brief 커밋된 새 세션을 결과(밀려남, 온라인, 이벤트)에 적습니다. */
         void recordSessionOpened( uint64 accountID, const LoginSessionToken& token, uint64 replacedSessionID );
         /** @brief 계정의 현재 세션을 @p reason 이유의 묘비로 바꾸고 연결을 지우는 쓰기를 붙입니다. 세션이 없으면 아무것도 붙이지 않고 @p outSessionID 는 0입니다. */
-        LoginServiceResult stageSessionRevoke( uint64 accountID, LoginRevokeReason reason, UnixMilliseconds nowMs, ServiceTransaction& inoutTransaction, uint64& outSessionID );
-        LoginServiceResult purgeAccount( uint64 accountID, string_view deletionKey, UnixMilliseconds nowMs );
+        LoginServiceResult stageSessionRevoke( uint64 accountID, LoginRevokeReason reason, UnixMilliseconds now, ServiceTransaction& inoutTransaction, uint64& outSessionID );
+        LoginServiceResult purgeAccount( uint64 accountID, string_view deletionKey, UnixMilliseconds now );
         /** @brief 대기열 `account_after_delete` 의 계정을 @p maxCount 개까지 골라 키트 훅을 모두 부르고, 모두 Ok 인 계정을 대기열에서 뺍니다. */
-        void runAfterDeleteAccount( UnixMilliseconds nowMs, int32 maxCount, const vector<const IAfterDeleteAccount*>& listAfterDeleteAccount );
+        void runAfterDeleteAccount( UnixMilliseconds now, int32 maxCount, const vector<const IAfterDeleteAccount*>& listAfterDeleteAccount );
 
     private:
         ServiceReadSetConnection    _connection; ///< 읽은 레코드(프로필 · 게스트 · 외부 연결)를 다음 커밋의 조건으로 붙인다 — 손으로 `requireVersion` 을 걸지 않는다

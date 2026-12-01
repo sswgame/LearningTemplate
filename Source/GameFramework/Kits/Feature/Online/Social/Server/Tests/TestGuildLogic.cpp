@@ -72,7 +72,7 @@ namespace
             _eventSubscription = _service.bindEventDelegate( SW_DELEGATE_METHOD( GuildEventDelegate, &GuildEventSink::onEvent, &_sink ) );
         }
 
-        GuildCompletion run( GuildOperation operation, AccountID accountID, AccountID targetID = kInvalidAccountID, string_view text = "", uint64 guildID = 0, UnixMilliseconds nowMs = kNow )
+        GuildCompletion run( GuildOperation operation, AccountID accountID, AccountID targetID = kInvalidAccountID, string_view text = "", uint64 guildID = 0, UnixMilliseconds now = kNow )
         {
             GuildRequest request;
             request._operation = operation;
@@ -80,7 +80,7 @@ namespace
             request._targetID  = targetID;
             request._text      = string( text );
             request._guildID   = guildID;
-            request._nowMs     = nowMs;
+            request._now       = now;
             return runRequest( request );
         }
 
@@ -108,7 +108,7 @@ namespace
             request._accountID       = accountID;
             request._storageCursor   = cursor;
             request._storageMaxCount = maxCount;
-            request._nowMs           = kNow;
+            request._now             = kNow;
             return runRequest( request );
         }
 
@@ -119,7 +119,7 @@ namespace
             request._accountID = accountID;
             request._targetID  = targetID;
             request._role      = role;
-            request._nowMs     = kNow;
+            request._now       = kNow;
             return runRequest( request )._result;
         }
 
@@ -133,7 +133,7 @@ namespace
             request._amount      = amount;
             request._journalKey  = string( journalKey );
             request._depositorID = depositorID;
-            request._nowMs       = kNow;
+            request._now         = kNow;
             return runRequest( request );
         }
 
@@ -147,7 +147,7 @@ namespace
             request._assetID        = LedgerAssetID::parseOrEmpty( assetID );
             request._amount         = amount;
             request._idempotencyKey = NetIdempotencyKey{ 0, keyLow };
-            request._nowMs          = kNow;
+            request._now            = kNow;
             return runRequest( request )._result;
         }
 
@@ -159,7 +159,7 @@ namespace
             request._accountID  = accountID;
             request._targetID   = targetID;
             request._journalKey = string( journalKey );
-            request._nowMs      = kNow;
+            request._now        = kNow;
             return runRequest( request )._result;
         }
 
@@ -169,7 +169,7 @@ namespace
             request._operation = GuildOperation::SetJoinPolicy;
             request._accountID = accountID;
             request._bOpen     = bOpen ? SW_TRUE : SW_FALSE;
-            request._nowMs     = kNow;
+            request._now       = kNow;
             return runRequest( request )._result;
         }
 
@@ -577,7 +577,7 @@ SW_TEST_CASE( GuildLogicTest, ApplicationsExpireAndAreCapped )
     GuildRequest           listRequest;
     listRequest._operation = GuildOperation::ListApplications;
     listRequest._accountID = kOfficer;
-    listRequest._nowMs     = deadAt;
+    listRequest._now       = deadAt;
     dead                   = rig.runRequest( listRequest );
     SW_EXPECT_TRUE( dead._listApplication.empty() );
 
@@ -587,7 +587,7 @@ SW_TEST_CASE( GuildLogicTest, ApplicationsExpireAndAreCapped )
     SW_EXPECT_TRUE( rig.runRequest( approveRequest )._result == SocialResult::InviteExpired );
 
     SW_EXPECT_TRUE( rig.run( GuildOperation::Apply, kLate, kInvalidAccountID, "", guildID, deadAt )._result == SocialResult::Ok );
-    listRequest._nowMs = deadAt;
+    listRequest._now = deadAt;
     SW_EXPECT_EQUAL( size_t( 1 ), rig.runRequest( listRequest )._listApplication.size() );
 }
 
@@ -1003,7 +1003,7 @@ SW_TEST_CASE( GuildLogicTest, DemotionBetweenReadAndCommitRefusesTheAnnouncement
     request._operation = GuildOperation::SetAnnouncement;
     request._accountID = kOfficer;
     request._text      = "officer notice";
-    request._nowMs     = kNow;
+    request._now       = kNow;
     SW_EXPECT_TRUE( runOnSecondServer( connection, request )._result == SocialResult::NotAllowed );
     SW_EXPECT_EQUAL( string(), rig.run( GuildOperation::Get, kMember )._info._announcement );
 }
@@ -1027,7 +1027,7 @@ SW_TEST_CASE( GuildLogicTest, GrantBetweenReadAndCommitEndsWithTheLeave )
     leave._operation  = GuildOperation::Leave;
     leave._accountID  = kOfficer;
     leave._journalKey = "test/leave.1";
-    leave._nowMs      = kNow;
+    leave._now        = kNow;
     SW_EXPECT_TRUE( runOnSecondServer( connection, leave )._result == SocialResult::Ok );
     SW_EXPECT_EQUAL( 0, countAccountField( rig._database, "social_guild_storage_grant", kOfficer, 2 ) ); // 키 `<길드>/<맡긴 사람>/<받는 계정>/<자산>`
     SW_EXPECT_TRUE( rig.run( GuildOperation::Invite, kMaster, kOfficer )._result == SocialResult::Ok );
@@ -1055,7 +1055,7 @@ SW_TEST_CASE( GuildLogicTest, ApplicationBetweenReadAndCommitKeepsTheCap )
     apply._operation = GuildOperation::Apply;
     apply._accountID = kOtherApplicant + 1;
     apply._guildID   = guildID;
-    apply._nowMs     = kNow;
+    apply._now       = kNow;
     SW_EXPECT_TRUE( runOnSecondServer( connection, apply )._result == SocialResult::PendingLimit );
     SW_EXPECT_EQUAL( static_cast<int32>( GuildLimit::kMaxApplication ), static_cast<int32>( rig._database.countRecords( hashed_string( "social_guild_application" ) ) ) ); // 목록 응답은 상한에서 잘리므로 표를 센다
 }

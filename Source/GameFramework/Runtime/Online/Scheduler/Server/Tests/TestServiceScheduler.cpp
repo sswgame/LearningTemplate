@@ -76,10 +76,10 @@ namespace
             }
         }
 
-        void updateBoth( UnixMilliseconds nowMs )
+        void updateBoth( UnixMilliseconds now )
         {
-            _first.update( nowMs );
-            _second.update( nowMs );
+            _first.update( now );
+            _second.update( now );
             poll();
         }
     };

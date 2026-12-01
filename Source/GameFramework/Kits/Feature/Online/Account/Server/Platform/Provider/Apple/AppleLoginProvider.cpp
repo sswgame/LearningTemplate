@@ -53,7 +53,7 @@ namespace sw
         , _pSecurity{ pSecurity }
         , _pAppleHTTPClient{ pAppleHTTPClient }
         , _secretExpires{ 0 }
-        , _nowMs{ 0 }
+        , _now{ 0 }
         , _verificationIDAllocator{}
         , _revocationIDAllocator{}
     {
@@ -122,7 +122,7 @@ namespace sw
         return secret;
     }
 
-    uint64 AppleLoginProvider::submitForm( const SecureURL& url, const vector<HTTPHeader>& listForm, UnixMilliseconds /*nowMs*/ )
+    uint64 AppleLoginProvider::submitForm( const SecureURL& url, const vector<HTTPHeader>& listForm, UnixMilliseconds /*now*/ )
     {
         HTTPClientRequest request;
         request._method  = HTTPMethod::Post;
@@ -134,7 +134,7 @@ namespace sw
         return _pAppleHTTPClient->submitRequest( request );
     }
 
-    uint64 AppleLoginProvider::submitVerification( const SecretBytes& ticketBytes, UnixMilliseconds nowMs )
+    uint64 AppleLoginProvider::submitVerification( const SecretBytes& ticketBytes, UnixMilliseconds now )
     {
         string idToken;
         string nonce;
@@ -146,7 +146,7 @@ namespace sw
         if ( nonce.empty() == false )
             innerTicket.appendFormat( "|%#", nonce );
         const uint64 outerID = _verificationIDAllocator.allocate();
-        const uint64 innerID = _oidc.submitVerification( SecretBytes( innerTicket.view().data(), innerTicket.view().size() ), nowMs );
+        const uint64 innerID = _oidc.submitVerification( SecretBytes( innerTicket.view().data(), innerTicket.view().size() ), now );
         (void)_innerVerifications.track( innerID, 0, [this, outerID, code = std::move( code )]( const PlatformLoginVerification& inner )
         {
             PlatformLoginVerification verified = inner;
@@ -166,7 +166,7 @@ namespace sw
 
     void AppleLoginProvider::submitExchange( PlatformLoginVerification verified, const string& code )
     {
-        const string clientSecret = makeClientSecret( _nowMs );
+        const string clientSecret = makeClientSecret( _now );
         if ( clientSecret.empty() )
         {
             _verificationBuffer.push( std::move( verified ) ); // 연동 비밀 없이 끝낸다 — 로그인은 성공이다
@@ -177,7 +177,7 @@ namespace sw
         listForm.push_back( HTTPHeader{ "client_secret", clientSecret } );
         listForm.push_back( HTTPHeader{ "code", code } );
         listForm.push_back( HTTPHeader{ "grant_type", "authorization_code" } );
-        (void)_exchangeTable.track( submitForm( _tokenURL, listForm, _nowMs ), 0, [this, verified = std::move( verified )]( const HTTPClientResponse& response )
+        (void)_exchangeTable.track( submitForm( _tokenURL, listForm, _now ), 0, [this, verified = std::move( verified )]( const HTTPClientResponse& response )
         { finishExchange( verified, response ); } ); // 요청 번호는 겹치지 않는다
     }
 
@@ -204,10 +204,10 @@ namespace sw
         return count;
     }
 
-    void AppleLoginProvider::update( UnixMilliseconds nowMs )
+    void AppleLoginProvider::update( UnixMilliseconds now )
     {
-        _nowMs = nowMs;
-        _oidc.update( nowMs );
+        _now = now;
+        _oidc.update( now );
         _listInnerScratch.clear();
         (void)_oidc.pollVerifications( _listInnerScratch );
         for ( const PlatformLoginVerification& inner : _listInnerScratch )
@@ -223,10 +223,10 @@ namespace sw
         }
     }
 
-    uint64 AppleLoginProvider::submitRevocation( string_view linkSecret, UnixMilliseconds nowMs )
+    uint64 AppleLoginProvider::submitRevocation( string_view linkSecret, UnixMilliseconds now )
     {
         const uint64 revocationID = _revocationIDAllocator.allocate();
-        const string clientSecret = makeClientSecret( nowMs );
+        const string clientSecret = makeClientSecret( now );
         if ( clientSecret.empty() )
         {
             _revocationBuffer.push( PlatformLoginRevocation{} );
@@ -240,7 +240,7 @@ namespace sw
         listForm.push_back( HTTPHeader{ "client_secret", clientSecret } );
         listForm.push_back( HTTPHeader{ "token", string( linkSecret ) } );
         listForm.push_back( HTTPHeader{ "token_type_hint", "refresh_token" } );
-        (void)_exchangeTable.track( submitForm( _revokeURL, listForm, nowMs ), 0, [this, revocationID]( const HTTPClientResponse& response )
+        (void)_exchangeTable.track( submitForm( _revokeURL, listForm, now ), 0, [this, revocationID]( const HTTPClientResponse& response )
         { finishRevocation( revocationID, response ); } ); // 요청 번호는 겹치지 않는다
         return revocationID;
     }

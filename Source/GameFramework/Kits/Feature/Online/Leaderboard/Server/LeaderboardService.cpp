@@ -42,12 +42,12 @@ namespace sw
 
     void LeaderboardService::handleCall( OnlineServerCall<LeaderboardMethod::GetTop> call, const OnlineCallContext& context, const LeaderboardTopRequest& request )
     {
-        _pService->readTop( request._boardID, request._offset, request._count, context._nowMs, call._callID );
+        _pService->readTop( request._boardID, request._offset, request._count, context._now, call._callID );
     }
 
     void LeaderboardService::handleCall( OnlineServerCall<LeaderboardMethod::GetAround> call, const OnlineCallContext& context, const LeaderboardAroundRequest& request )
     {
-        _pService->readAround( request._boardID, context._accountID, request._radius, context._nowMs, call._callID );
+        _pService->readAround( request._boardID, context._accountID, request._radius, context._now, call._callID );
     }
 
     void LeaderboardService::handleCall( OnlineServerCall<LeaderboardMethod::GetStats> call, const OnlineCallContext& context, const LeaderboardListPageRequest& request )
@@ -68,7 +68,7 @@ namespace sw
         AccountIdentity identity;
         if ( _pDirectory == nullptr || _pDirectory->findIdentity( context._accountID, identity ) == false )
             identity._displayName.clear();
-        _pService->submitScore( request._boardID, context._accountID, identity._displayName, request._score, context._idempotencyKey, context._nowMs, call._callID );
+        _pService->submitScore( request._boardID, context._accountID, identity._displayName, request._score, context._idempotencyKey, context._now, call._callID );
     }
 
     void LeaderboardService::handleCall( OnlineServerCall<LeaderboardMethod::GetAchievements> call, const OnlineCallContext& context, const LeaderboardListPageRequest& request )
@@ -83,7 +83,7 @@ namespace sw
 
     void LeaderboardService::handleCall( OnlineServerCall<LeaderboardMethod::GetScoresOf> call, const OnlineCallContext& context, const LeaderboardScoresRequest& request )
     {
-        _pService->readScoresOf( request._boardID, request._listAccountID, context._nowMs, call._callID );
+        _pService->readScoresOf( request._boardID, request._listAccountID, context._now, call._callID );
     }
 
     void LeaderboardService::handleCall( OnlineServerCall<LeaderboardMethod::GetAchievementProgress> call, const OnlineCallContext& context, const OnlineNoBody& request )
@@ -170,9 +170,9 @@ namespace sw
             _pService->releaseStats( accountID );
     }
 
-    void LeaderboardService::onServiceTick( OnlineServiceHost& host, UnixMilliseconds nowMs )
+    void LeaderboardService::onServiceTick( OnlineServiceHost& host, UnixMilliseconds now )
     {
-        (void)nowMs;
+        (void)now;
         if ( _pService == nullptr )
             return;
         _calls.publishPendingCount();

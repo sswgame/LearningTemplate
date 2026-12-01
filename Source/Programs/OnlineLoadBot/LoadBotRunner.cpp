@@ -20,7 +20,7 @@ namespace sw
         , _scenario{}
         , _settings{}
         , _metrics{}
-        , _arrivalSchedule{ 0, 0 }
+        , _arrivalSchedule{ 0, Duration::zero() }
         , _endpoint{}
         , _requestClient{}
         , _pTransport{ nullptr }
@@ -46,14 +46,14 @@ namespace sw
         _scenario = scenario;
         _settings = settings;
         _runID    = WallClock::nowUnixMilliseconds().count();
-        if ( _scenario._botCount <= 0 || _scenario._durationMs <= 0 || _scenario._rampUpMs < 0 )
+        if ( _scenario._botCount <= 0 || _scenario._duration <= Duration::zero() || _scenario._rampUp < Duration::zero() )
             return unexpected( Error{ ErrorKind::InvalidArgument, "the load (bots, ramp-up, duration) is not set - it comes from the <Load> declaration (--load)" } );
         if ( _scenario._executor == LoadBotExecutor::ConstantArrivalRate )
         {
             // 도착률은 길이 동안 고른 속도다 — 늘리는 시간을 받으면 그 값이 무엇을 뜻하는지 숨는다(조용히 버리지 않는다)
-            if ( _scenario._rampUpMs != 0 || _scenario._arrivalRatePerSecond <= 0 )
+            if ( _scenario._rampUp != Duration::zero() || _scenario._arrivalRatePerSecond <= 0 )
                 return unexpected( Error{ ErrorKind::InvalidArgument, "constant_arrival_rate needs rampUpSeconds=\"0\" in <Load> and _arrivalRatePerSecond > 0" } );
-            _arrivalSchedule = LoadBotArrivalSchedule{ _scenario._arrivalRatePerSecond, _scenario._durationMs };
+            _arrivalSchedule = LoadBotArrivalSchedule{ _scenario._arrivalRatePerSecond, _scenario._duration };
         }
         StreamTransportConfig transportSettings;
         transportSettings._ioThreadCount  = 0;
@@ -91,12 +91,12 @@ namespace sw
         _pTransport = nullptr;
     }
 
-    void LoadBotRunner::setManualClock( MonotonicMilliseconds nowMs )
+    void LoadBotRunner::setManualClock( MonotonicMilliseconds now )
     {
         if ( _bManualClock == SW_FALSE )
-            _manualStartMs = nowMs;
+            _manualStartMs = now;
         _bManualClock = SW_TRUE;
-        _manualNowMs  = nowMs;
+        _manualNowMs  = now;
     }
 
     int64 LoadBotRunner::getNowUs() const
@@ -111,9 +111,9 @@ namespace sw
         return kRunStart + Duration::fromMicroseconds( getNowUs() );
     }
 
-    int64 LoadBotRunner::computeLaunchMs( int32 botIndex ) const
+    Duration LoadBotRunner::computeLaunchOffset( int32 botIndex ) const
     {
-        return _scenario._rampUpMs * botIndex / MathUtil::max( 1, _scenario._botCount );
+        return _scenario._rampUp * botIndex / MathUtil::max( 1, _scenario._botCount );
     }
 
     bool LoadBotRunner::update()
@@ -122,30 +122,30 @@ namespace sw
             return false;
         if ( _bManualClock == SW_FALSE && _start.has_value() == false )
             _start = MonotonicClock::now();
-        const MonotonicMilliseconds nowMs = getNowMs();
+        const MonotonicMilliseconds now = getNowMs();
         (void)_pTransport->pollIO( 0 );
         (void)_endpoint.poll( *this );
         _requestClient.update();
 
-        const bool bArrivalsDone = launchDueBots( nowMs );
+        const bool bArrivalsDone = launchDueBots( now );
         int32      runningCount  = 0;
         for ( int32 botIndex = 0; botIndex < _launchedCount; ++botIndex )
         {
-            runningCount += _listBot[static_cast<size_t>( botIndex )]->update( nowMs ) ? 1 : 0;
+            runningCount += _listBot[static_cast<size_t>( botIndex )]->update( now ) ? 1 : 0;
         }
 
-        const bool  bArrival  = _scenario._executor == LoadBotExecutor::ConstantArrivalRate;
-        const int64 endMs     = bArrival ? _scenario._durationMs + _scenario._gracefulStopMs : _scenario._rampUpMs + _scenario._durationMs;
-        const bool  bAllDone  = bArrivalsDone && runningCount == 0;
-        const bool  bTimedOut = nowMs >= kRunStart + Duration::fromMilliseconds( endMs );
+        const bool     bArrival  = _scenario._executor == LoadBotExecutor::ConstantArrivalRate;
+        const Duration runLength = bArrival ? _scenario._duration + _scenario._gracefulStop : _scenario._rampUp + _scenario._duration;
+        const bool     bAllDone  = bArrivalsDone && runningCount == 0;
+        const bool     bTimedOut = now >= kRunStart + runLength;
         return bAllDone == false && bTimedOut == false;
     }
 
-    bool LoadBotRunner::launchDueBots( MonotonicMilliseconds nowMs )
+    bool LoadBotRunner::launchDueBots( MonotonicMilliseconds now )
     {
         if ( _scenario._executor == LoadBotExecutor::PerUserIterations )
         {
-            while ( _launchedCount < getBotCount() && kRunStart + Duration::fromMilliseconds( computeLaunchMs( _launchedCount ) ) <= nowMs )
+            while ( _launchedCount < getBotCount() && kRunStart + computeLaunchOffset( _launchedCount ) <= now )
             {
                 _listBot[static_cast<size_t>( _launchedCount )]->start();
                 ++_launchedCount;

@@ -79,8 +79,8 @@ namespace sw
         virtual void stopService() = 0;
         /** @brief `startService` 가 성공한 뒤 아직 멈추지 않았으면 true 입니다. */
         virtual bool isServiceRunning() const = 0;
-        /** @brief 서버 루프가 돌 때마다 불립니다. 게임 틱이 멈춰 있어도(Dev `pause`) 불립니다. @p nowMs 는 UTC 밀리초입니다. */
-        virtual void update( UnixMilliseconds nowMs ) = 0;
+        /** @brief 서버 루프가 돌 때마다 불립니다. 게임 틱이 멈춰 있어도(Dev `pause`) 불립니다. @p now 는 UTC 밀리초입니다. */
+        virtual void update( UnixMilliseconds now ) = 0;
         /** @brief 이 서비스가 받고 있는 연결 수입니다(지표 `server_service_connections`). */
         virtual int32 getConnectionCount() const = 0;
         /**

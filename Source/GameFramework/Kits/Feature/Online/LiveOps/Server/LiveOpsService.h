@@ -42,14 +42,14 @@ namespace sw
         void handleCall( OnlineServerCall<LiveOpsMethod::UnregisterDevice> call, const OnlineCallContext& context, const LiveOpsDeviceKey& request );
 
         // IOnlineServerService
-        void onServiceTick( OnlineServiceHost& host, UnixMilliseconds nowMs ) override;
+        void onServiceTick( OnlineServiceHost& host, UnixMilliseconds now ) override;
         void onHostShutdown( OnlineServiceHost& host ) override;
         void onServerBusMessage( OnlineServiceHost& host, const ServerBusMessage& message ) override;
 
     private:
         void attachHost( OnlineServiceHost& host );
         /** @brief 새로 열린 이벤트 창의 시작 푸시를 지역 토픽으로 한 번 보냅니다(`LiveOpsPush`). 발송기가 없으면 버립니다. */
-        void announceStarts( UnixMilliseconds nowMs );
+        void announceStarts( UnixMilliseconds now );
 
     private:
         vector<PushDeviceCompletion> _listDeviceCompletionScratch;

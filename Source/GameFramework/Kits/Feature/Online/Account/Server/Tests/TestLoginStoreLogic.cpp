@@ -15,7 +15,7 @@ using namespace sw;
 
 namespace
 {
-    constexpr UnixMilliseconds kNowMs{ 1700000000000ll };
+    constexpr UnixMilliseconds kNow{ 1700000000000ll };
 
     /** @brief 탈퇴 뒤 키트 훅의 가짜입니다. 처음 @p _conflictCount 번은 Conflict(덜 지움)를 내고 그 뒤 Ok 이며, 받은 계정을 적습니다. */
     class FakeAfterDeleteAccount final : public IAfterDeleteAccount
@@ -24,7 +24,7 @@ namespace
         mutable vector<AccountID> _listAccountID{};
         mutable int32             _conflictCount{ 1 };
 
-        ServiceStoreResult afterDeleteAccount( IServiceStoreConnection& /*connection*/, AccountID accountID, UnixMilliseconds /*nowMs*/ ) const override
+        ServiceStoreResult afterDeleteAccount( IServiceStoreConnection& /*connection*/, AccountID accountID, UnixMilliseconds /*now*/ ) const override
         {
             _listAccountID.push_back( accountID );
             if ( _conflictCount > 0 )
@@ -141,17 +141,17 @@ namespace
         }
 
         /** @brief 비밀번호 로그인의 세 단계(읽기 → 해시 → 커밋)를 차례로 합니다. */
-        LoginServiceResult login( string_view name, string_view password, LoginGrant& outGrant, UnixMilliseconds nowMs = kNowMs )
+        LoginServiceResult login( string_view name, string_view password, LoginGrant& outGrant, UnixMilliseconds now = kNow )
         {
             LoginStoreResult         result;
             LoginStoreLogic          logic( database, crypto, settings, ticketAuthority, result );
             PasswordHashChallenge    challenge;
-            const LoginServiceResult read = logic.readLoginChallenge( name, nowMs, challenge, outGrant );
+            const LoginServiceResult read = logic.readLoginChallenge( name, now, challenge, outGrant );
             if ( read != LoginResult::Ok )
                 return read;
             const PasswordHashResult hashResult = hashChallenge( challenge, password );
             bool                     bHashStale = false;
-            return logic.commitLogin( challenge, hashResult, nowMs, outGrant, bHashStale );
+            return logic.commitLogin( challenge, hashResult, now, outGrant, bHashStale );
         }
     };
 } // namespace
@@ -168,7 +168,7 @@ SW_TEST_CASE( LoginStoreLogicTest, RegisterThenLogin )
     LoginGrant grant;
     SW_REQUIRE_TRUE( fixture.login( "ALICE_01", "correct horse", grant ) == LoginResult::Ok );
     SW_EXPECT_TRUE( grant._token.isEmpty() == false );
-    SW_EXPECT_TRUE( grant._expiresAt > kNowMs );
+    SW_EXPECT_TRUE( grant._expiresAt > kNow );
 }
 
 /** @brief [LoginStoreLogicTest] 틀린 비밀번호와 없는 계정은 같은 결과(WrongCredentials)다 — 어느 쪽인지 알리지 않는다 */
@@ -192,7 +192,7 @@ SW_TEST_CASE( LoginStoreLogicTest, FailuresLockTheAccount )
         (void)fixture.login( "Dave_05", "wrong horse!", grant );
     SW_EXPECT_TRUE( fixture.login( "Dave_05", "correct horse", grant ) == LoginResult::AccountLocked );
     SW_EXPECT_TRUE( grant._retryAfterMs > sw::Duration::zero() );
-    SW_EXPECT_TRUE( fixture.login( "Dave_05", "correct horse", grant, kNowMs + fixture.settings._lockoutMs + Duration::fromMilliseconds( 1 ) ) == LoginResult::Ok );
+    SW_EXPECT_TRUE( fixture.login( "Dave_05", "correct horse", grant, kNow + fixture.settings._lockoutMs + Duration::fromMilliseconds( 1 ) ) == LoginResult::Ok );
 }
 
 /** @brief [LoginStoreLogicTest] 받은 토큰으로 세션을 이어 받고, 로그아웃한 토큰은 더 쓰지 못한다 */
@@ -206,13 +206,13 @@ SW_TEST_CASE( LoginStoreLogicTest, TokenResumesUntilLogout )
         LoginStoreResult result;
         LoginStoreLogic  logic( fixture.database, fixture.crypto, fixture.settings, fixture.ticketAuthority, result );
         AccountIdentity  identity;
-        SW_EXPECT_TRUE( logic.validateSession( grant._token, kNowMs + Duration::fromMilliseconds( 1000 ), identity ) == LoginResult::Ok );
-        SW_EXPECT_TRUE( logic.logout( grant._token, kNowMs + Duration::fromMilliseconds( 2000 ) ) == LoginResult::Ok );
+        SW_EXPECT_TRUE( logic.validateSession( grant._token, kNow + Duration::fromMilliseconds( 1000 ), identity ) == LoginResult::Ok );
+        SW_EXPECT_TRUE( logic.logout( grant._token, kNow + Duration::fromMilliseconds( 2000 ) ) == LoginResult::Ok );
     }
     LoginStoreResult result;
     LoginStoreLogic  logic( fixture.database, fixture.crypto, fixture.settings, fixture.ticketAuthority, result );
     AccountIdentity  identity;
-    SW_EXPECT_TRUE( logic.validateSession( grant._token, kNowMs + Duration::fromMilliseconds( 3000 ), identity ) != LoginResult::Ok );
+    SW_EXPECT_TRUE( logic.validateSession( grant._token, kNow + Duration::fromMilliseconds( 3000 ), identity ) != LoginResult::Ok );
 }
 
 /** @brief [LoginStoreLogicTest] 게스트에 이름을 붙이면 그 이름으로 들어온다. 두 번째 이름 · 남의 이름은 AlreadyLinked 다 */
@@ -225,20 +225,20 @@ SW_TEST_CASE( LoginStoreLogicTest, GuestLinksCredentialOnce )
     {
         LoginStoreResult result;
         LoginStoreLogic  logic( fixture.database, fixture.crypto, fixture.settings, fixture.ticketAuthority, result );
-        SW_REQUIRE_TRUE( logic.guestLogin( arrDeviceSecret, kNowMs, guestGrant ) == LoginResult::Ok );
+        SW_REQUIRE_TRUE( logic.guestLogin( arrDeviceSecret, kNow, guestGrant ) == LoginResult::Ok );
         AccountLinkSummary summary;
-        SW_REQUIRE_TRUE( logic.listLinks( guestGrant._token, kNowMs + Duration::fromMilliseconds( 1 ), summary ) == LoginResult::Ok );
+        SW_REQUIRE_TRUE( logic.listLinks( guestGrant._token, kNow + Duration::fromMilliseconds( 1 ), summary ) == LoginResult::Ok );
         SW_EXPECT_TRUE( summary._bGuest == SW_TRUE && summary._bHasCredential == SW_FALSE );
 
         AccountIdentity identity;
-        SW_EXPECT_TRUE( logic.linkCredential( guestGrant._token, LoginCredential{ "frank_07", "other horse" }, fixture.prepare( "other horse" ), kNowMs + Duration::fromMilliseconds( 2 ), identity ) == LoginResult::AlreadyLinked );
-        SW_REQUIRE_TRUE( logic.linkCredential( guestGrant._token, LoginCredential{ "Grace_08", "correct horse" }, fixture.prepare( "correct horse" ), kNowMs + Duration::fromMilliseconds( 3 ), identity ) == LoginResult::Ok );
-        SW_EXPECT_TRUE( logic.linkCredential( guestGrant._token, LoginCredential{ "Grace_09", "correct horse" }, fixture.prepare( "correct horse" ), kNowMs + Duration::fromMilliseconds( 4 ), identity ) == LoginResult::AlreadyLinked );
-        SW_REQUIRE_TRUE( logic.listLinks( guestGrant._token, kNowMs + Duration::fromMilliseconds( 5 ), summary ) == LoginResult::Ok );
+        SW_EXPECT_TRUE( logic.linkCredential( guestGrant._token, LoginCredential{ "frank_07", "other horse" }, fixture.prepare( "other horse" ), kNow + Duration::fromMilliseconds( 2 ), identity ) == LoginResult::AlreadyLinked );
+        SW_REQUIRE_TRUE( logic.linkCredential( guestGrant._token, LoginCredential{ "Grace_08", "correct horse" }, fixture.prepare( "correct horse" ), kNow + Duration::fromMilliseconds( 3 ), identity ) == LoginResult::Ok );
+        SW_EXPECT_TRUE( logic.linkCredential( guestGrant._token, LoginCredential{ "Grace_09", "correct horse" }, fixture.prepare( "correct horse" ), kNow + Duration::fromMilliseconds( 4 ), identity ) == LoginResult::AlreadyLinked );
+        SW_REQUIRE_TRUE( logic.listLinks( guestGrant._token, kNow + Duration::fromMilliseconds( 5 ), summary ) == LoginResult::Ok );
         SW_EXPECT_TRUE( summary._bGuest == SW_FALSE && summary._bHasCredential == SW_TRUE );
     }
     LoginGrant grant;
-    SW_EXPECT_TRUE( fixture.login( "Grace_08", "correct horse", grant, kNowMs + Duration::fromMilliseconds( 10 ) ) == LoginResult::Ok );
+    SW_EXPECT_TRUE( fixture.login( "Grace_08", "correct horse", grant, kNow + Duration::fromMilliseconds( 10 ) ) == LoginResult::Ok );
 }
 
 /** @brief [LoginStoreLogicTest] 외부 계정만 있는 계정은 그것을 떼지 못하고(LastLoginMethod), 이름을 붙인 뒤에는 뗀다. 붙지 않은 제공자는 NotLinked 다 */
@@ -248,16 +248,16 @@ SW_TEST_CASE( LoginStoreLogicTest, LastLoginMethodStays )
     LoginStoreResult result;
     LoginStoreLogic  logic( fixture.database, fixture.crypto, fixture.settings, fixture.ticketAuthority, result );
     LoginGrant       grant;
-    SW_REQUIRE_TRUE( logic.platformLogin( "steam", "76561190000000001", "Heidi", nullptr, kNowMs, grant ) == LoginResult::Ok );
+    SW_REQUIRE_TRUE( logic.platformLogin( "steam", "76561190000000001", "Heidi", nullptr, kNow, grant ) == LoginResult::Ok );
     SW_EXPECT_TRUE( grant._bCreated == SW_TRUE );
-    SW_EXPECT_TRUE( logic.unlinkPlatform( grant._token, "steam", kNowMs + Duration::fromMilliseconds( 1 ) ) == LoginResult::LastLoginMethod );
-    SW_EXPECT_TRUE( logic.unlinkPlatform( grant._token, "epic", kNowMs + Duration::fromMilliseconds( 2 ) ) == LoginResult::NotLinked );
+    SW_EXPECT_TRUE( logic.unlinkPlatform( grant._token, "steam", kNow + Duration::fromMilliseconds( 1 ) ) == LoginResult::LastLoginMethod );
+    SW_EXPECT_TRUE( logic.unlinkPlatform( grant._token, "epic", kNow + Duration::fromMilliseconds( 2 ) ) == LoginResult::NotLinked );
 
     AccountIdentity identity;
-    SW_REQUIRE_TRUE( logic.linkCredential( grant._token, LoginCredential{ "Heidi_10", "correct horse" }, fixture.prepare( "correct horse" ), kNowMs + Duration::fromMilliseconds( 3 ), identity ) == LoginResult::Ok );
-    SW_EXPECT_TRUE( logic.unlinkPlatform( grant._token, "steam", kNowMs + Duration::fromMilliseconds( 4 ) ) == LoginResult::Ok );
+    SW_REQUIRE_TRUE( logic.linkCredential( grant._token, LoginCredential{ "Heidi_10", "correct horse" }, fixture.prepare( "correct horse" ), kNow + Duration::fromMilliseconds( 3 ), identity ) == LoginResult::Ok );
+    SW_EXPECT_TRUE( logic.unlinkPlatform( grant._token, "steam", kNow + Duration::fromMilliseconds( 4 ) ) == LoginResult::Ok );
     AccountLinkSummary summary;
-    SW_REQUIRE_TRUE( logic.listLinks( grant._token, kNowMs + Duration::fromMilliseconds( 5 ), summary ) == LoginResult::Ok );
+    SW_REQUIRE_TRUE( logic.listLinks( grant._token, kNow + Duration::fromMilliseconds( 5 ), summary ) == LoginResult::Ok );
     SW_EXPECT_TRUE( summary._listProvider.empty() );
 }
 
@@ -268,7 +268,7 @@ SW_TEST_CASE( LoginStoreLogicTest, ReadIsLinkedMatchesOnlyTheLinkedSubject )
     LoginStoreResult result;
     LoginStoreLogic  logic( fixture.database, fixture.crypto, fixture.settings, fixture.ticketAuthority, result );
     LoginGrant       grant;
-    SW_REQUIRE_TRUE( logic.platformLogin( "steam", "76561190000000001", "Heidi", nullptr, kNowMs, grant ) == LoginResult::Ok );
+    SW_REQUIRE_TRUE( logic.platformLogin( "steam", "76561190000000001", "Heidi", nullptr, kNow, grant ) == LoginResult::Ok );
     const uint64 accountID = grant._identity._accountID;
 
     const auto isLinked = [&fixture]( uint64 account, string_view provider, string_view subject )
@@ -285,8 +285,8 @@ SW_TEST_CASE( LoginStoreLogicTest, ReadIsLinkedMatchesOnlyTheLinkedSubject )
     SW_EXPECT_FALSE( isLinked( accountID, "steam", "" ) );
 
     AccountIdentity identity;
-    SW_REQUIRE_TRUE( logic.linkCredential( grant._token, LoginCredential{ "Heidi_11", "correct horse" }, fixture.prepare( "correct horse" ), kNowMs + Duration::fromMilliseconds( 1 ), identity ) == LoginResult::Ok );
-    SW_REQUIRE_TRUE( logic.unlinkPlatform( grant._token, "steam", kNowMs + Duration::fromMilliseconds( 2 ) ) == LoginResult::Ok );
+    SW_REQUIRE_TRUE( logic.linkCredential( grant._token, LoginCredential{ "Heidi_11", "correct horse" }, fixture.prepare( "correct horse" ), kNow + Duration::fromMilliseconds( 1 ), identity ) == LoginResult::Ok );
+    SW_REQUIRE_TRUE( logic.unlinkPlatform( grant._token, "steam", kNow + Duration::fromMilliseconds( 2 ) ) == LoginResult::Ok );
     SW_EXPECT_FALSE( isLinked( accountID, "steam", "76561190000000001" ) );
 }
 
@@ -296,7 +296,7 @@ SW_TEST_CASE( LoginStoreLogicTest, DeletionWaitsForGraceAndCanBeCancelled )
     Fixture fixture;
     SW_REQUIRE_TRUE( fixture.registerAccount( "Ivan_11", "correct horse" ) == LoginResult::Ok );
     SW_REQUIRE_TRUE( fixture.registerAccount( "Judy_12", "correct horse" ) == LoginResult::Ok );
-    const UnixMilliseconds dueMs = kNowMs + fixture.settings._deletionGraceMs;
+    const UnixMilliseconds due = kNow + fixture.settings._deletionGraceMs;
     vector<uint64>         listAccountID;
     for ( const string_view name : { string_view( "Ivan_11" ), string_view( "Judy_12" ) } )
     {
@@ -308,38 +308,38 @@ SW_TEST_CASE( LoginStoreLogicTest, DeletionWaitsForGraceAndCanBeCancelled )
         coins._journalKey = LedgerJournalKey::makeAccountScope( grant._identity._accountID );
         coins._journalKey += "/test.grant";
         coins._reason = "test.grant";
-        coins._time   = kNowMs;
+        coins._time   = kNow;
         LedgerTransferResult coinsResult;
         SW_REQUIRE_TRUE( Ledger::executeTransfer( fixture.database, coins, coinsResult ) == LedgerResult::Ok );
         LoginStoreResult result;
         LoginStoreLogic  logic( fixture.database, fixture.crypto, fixture.settings, fixture.ticketAuthority, result );
         UnixMilliseconds outDue{ 0 };
-        SW_REQUIRE_TRUE( logic.requestDeletion( grant._token, kNowMs, outDue ) == LoginResult::Ok );
-        SW_EXPECT_TRUE( dueMs == outDue );
+        SW_REQUIRE_TRUE( logic.requestDeletion( grant._token, kNow, outDue ) == LoginResult::Ok );
+        SW_EXPECT_TRUE( due == outDue );
         AccountIdentity identity;
-        SW_EXPECT_TRUE( logic.validateSession( grant._token, kNowMs + Duration::fromMilliseconds( 1 ), identity ) != LoginResult::Ok ); // 예약이 세션을 끊었다
+        SW_EXPECT_TRUE( logic.validateSession( grant._token, kNow + Duration::fromMilliseconds( 1 ), identity ) != LoginResult::Ok ); // 예약이 세션을 끊었다
     }
 
     FakeAfterDeleteAccount                   hook;
     const vector<const IAfterDeleteAccount*> listHook{ &hook };
     LoginGrant                               ivanGrant;
-    SW_REQUIRE_TRUE( fixture.login( "Ivan_11", "correct horse", ivanGrant, kNowMs + Duration::fromMilliseconds( 1000 ) ) == LoginResult::Ok ); // 유예 안이면 들어온다
-    SW_EXPECT_EQUAL( dueMs.count(), ivanGrant._deletionDue.count() );
+    SW_REQUIRE_TRUE( fixture.login( "Ivan_11", "correct horse", ivanGrant, kNow + Duration::fromMilliseconds( 1000 ) ) == LoginResult::Ok ); // 유예 안이면 들어온다
+    SW_EXPECT_EQUAL( due.count(), ivanGrant._deletionDue.count() );
     {
         LoginStoreResult result;
         LoginStoreLogic  logic( fixture.database, fixture.crypto, fixture.settings, fixture.ticketAuthority, result );
-        SW_REQUIRE_TRUE( logic.cancelDeletion( ivanGrant._token, kNowMs + Duration::fromMilliseconds( 2000 ) ) == LoginResult::Ok );
-        SW_EXPECT_EQUAL( 1, logic.purgeDueDeletions( dueMs + Duration::fromMilliseconds( 1 ), 8, listHook ) ); // Judy 만
-        SW_EXPECT_EQUAL( 0, logic.purgeDueDeletions( dueMs + Duration::fromMilliseconds( 2 ), 8, listHook ) ); // 훅이 처음엔 덜 지웠다(Conflict) — 대기열에 남아 다음 회차에 다시 부른다
-        SW_EXPECT_EQUAL( 0, logic.purgeDueDeletions( dueMs + Duration::fromMilliseconds( 3 ), 8, listHook ) ); // 다 지운 계정은 대기열에서 빠져 다시 부르지 않는다
+        SW_REQUIRE_TRUE( logic.cancelDeletion( ivanGrant._token, kNow + Duration::fromMilliseconds( 2000 ) ) == LoginResult::Ok );
+        SW_EXPECT_EQUAL( 1, logic.purgeDueDeletions( due + Duration::fromMilliseconds( 1 ), 8, listHook ) ); // Judy 만
+        SW_EXPECT_EQUAL( 0, logic.purgeDueDeletions( due + Duration::fromMilliseconds( 2 ), 8, listHook ) ); // 훅이 처음엔 덜 지웠다(Conflict) — 대기열에 남아 다음 회차에 다시 부른다
+        SW_EXPECT_EQUAL( 0, logic.purgeDueDeletions( due + Duration::fromMilliseconds( 3 ), 8, listHook ) ); // 다 지운 계정은 대기열에서 빠져 다시 부르지 않는다
     }
     SW_REQUIRE_EQUAL( size_t{ 2 }, hook._listAccountID.size() );
     SW_EXPECT_EQUAL( listAccountID[1], hook._listAccountID[0] );
     SW_EXPECT_EQUAL( listAccountID[1], hook._listAccountID[1] );
     LoginGrant grant;
-    SW_EXPECT_TRUE( fixture.login( "Ivan_11", "correct horse", grant, dueMs + Duration::fromMilliseconds( 2 ) ) == LoginResult::Ok );
+    SW_EXPECT_TRUE( fixture.login( "Ivan_11", "correct horse", grant, due + Duration::fromMilliseconds( 2 ) ) == LoginResult::Ok );
     SW_EXPECT_EQUAL( int64{ 0 }, grant._deletionDue.count() );
-    SW_EXPECT_TRUE( fixture.login( "Judy_12", "correct horse", grant, dueMs + Duration::fromMilliseconds( 3 ) ) == LoginResult::WrongCredentials );
+    SW_EXPECT_TRUE( fixture.login( "Judy_12", "correct horse", grant, due + Duration::fromMilliseconds( 3 ) ) == LoginResult::WrongCredentials );
 
     // 지운 Judy 의 잔액은 같은 정리에서 소각됐고 묘비가 남는다. 취소한 Ivan 의 잔액은 그대로다(감사 P0-7)
     LedgerBalance balance;
@@ -367,7 +367,7 @@ SW_TEST_CASE( LoginStoreLogicTest, DeletedAccountIDIsNeverReused )
     }
     Fixture            second;
     ServiceTransaction deletion;
-    Ledger::stageAccountDeletion( firstID, kNowMs.count(), deletion );
+    Ledger::stageAccountDeletion( firstID, kNow.count(), deletion );
     SW_REQUIRE_TRUE( second.database.commit( deletion ) == ServiceStoreResult::Ok );
     uint64           secondID = 0;
     LoginStoreResult result;
@@ -400,7 +400,7 @@ SW_TEST_CASE( LoginStoreLogicTest, ConflictAfterHashReusesTheVerifiedHash )
     LoginStoreLogic       logic( fixture.database, fixture.crypto, fixture.settings, fixture.ticketAuthority, result );
     LoginGrant            grant;
     PasswordHashChallenge challenge;
-    SW_REQUIRE_TRUE( logic.readLoginChallenge( "Liam_21", kNowMs, challenge, grant ) == LoginResult::Ok );
+    SW_REQUIRE_TRUE( logic.readLoginChallenge( "Liam_21", kNow, challenge, grant ) == LoginResult::Ok );
     SW_REQUIRE_TRUE( challenge._bKnownAccount == SW_TRUE );
     const PasswordHashResult hashResult = fixture.hashChallenge( challenge, "correct horse" );
 
@@ -408,7 +408,7 @@ SW_TEST_CASE( LoginStoreLogicTest, ConflictAfterHashReusesTheVerifiedHash )
     SW_EXPECT_TRUE( fixture.login( "Liam_21", "wrong horse!", other ) == LoginResult::WrongCredentials ); // 그사이 계정 레코드의 버전이 바뀐다
     const int32 hashCount  = fixture.hasher._callCount;
     bool        bHashStale = true;
-    SW_EXPECT_TRUE( logic.commitLogin( challenge, hashResult, kNowMs, grant, bHashStale ) == LoginResult::Ok );
+    SW_EXPECT_TRUE( logic.commitLogin( challenge, hashResult, kNow, grant, bHashStale ) == LoginResult::Ok );
     SW_EXPECT_FALSE( bHashStale );
     SW_EXPECT_EQUAL( hashCount, fixture.hasher._callCount ); // 커밋은 해시하지 않는다
     SW_EXPECT_TRUE( grant._token.isEmpty() == false );
@@ -424,14 +424,14 @@ SW_TEST_CASE( LoginStoreLogicTest, CommitAfterSaltChangeAsksForANewHash )
     LoginStoreLogic       logic( fixture.database, fixture.crypto, fixture.settings, fixture.ticketAuthority, result );
     LoginGrant            grant;
     PasswordHashChallenge challenge;
-    SW_REQUIRE_TRUE( logic.readLoginChallenge( "Mia_22", kNowMs, challenge, grant ) == LoginResult::Ok );
+    SW_REQUIRE_TRUE( logic.readLoginChallenge( "Mia_22", kNow, challenge, grant ) == LoginResult::Ok );
     SW_EXPECT_TRUE( challenge._bRehash == SW_TRUE );
     const PasswordHashResult hashResult = fixture.hashChallenge( challenge, "correct horse" );
 
     LoginGrant other;
     SW_REQUIRE_TRUE( fixture.login( "Mia_22", "correct horse", other ) == LoginResult::Ok ); // 다른 로그인이 먼저 새 솔트로 바꿨다
     bool bHashStale = false;
-    SW_EXPECT_TRUE( logic.commitLogin( challenge, hashResult, kNowMs, grant, bHashStale ) != LoginResult::Ok );
+    SW_EXPECT_TRUE( logic.commitLogin( challenge, hashResult, kNow, grant, bHashStale ) != LoginResult::Ok );
     SW_EXPECT_TRUE( bHashStale );
 }
 
@@ -484,10 +484,10 @@ SW_TEST_CASE( LoginStoreLogicTest, RacingFailuresAreAllCounted )
     LoginStoreLogic       logic( racing, fixture.crypto, fixture.settings, fixture.ticketAuthority, storeResult );
     LoginGrant            grant;
     PasswordHashChallenge challenge;
-    SW_REQUIRE_TRUE( logic.readLoginChallenge( "Erin_06", kNowMs, challenge, grant ) == LoginResult::Ok );
+    SW_REQUIRE_TRUE( logic.readLoginChallenge( "Erin_06", kNow, challenge, grant ) == LoginResult::Ok );
     const PasswordHashResult hashResult = fixture.hashChallenge( challenge, "wrong horse!" );
     bool                     bHashStale = false;
-    SW_EXPECT_TRUE( logic.commitLogin( challenge, hashResult, kNowMs, grant, bHashStale ) == LoginResult::AccountLocked ); // 커밋 단계의 실패 셈이 겹친 쓰기를 다시 읽어 센다
+    SW_EXPECT_TRUE( logic.commitLogin( challenge, hashResult, kNow, grant, bHashStale ) == LoginResult::AccountLocked ); // 커밋 단계의 실패 셈이 겹친 쓰기를 다시 읽어 센다
     SW_EXPECT_TRUE( fixture.login( "Erin_06", "correct horse", grant ) == LoginResult::AccountLocked );
 }
 
@@ -505,10 +505,10 @@ SW_TEST_CASE( LoginStoreLogicTest, ResumeUnderConflictsIsBusyAndKeepsTheToken )
     LoginStoreResult          storeResult;
     LoginStoreLogic           logic( unreliable, fixture.crypto, fixture.settings, fixture.ticketAuthority, storeResult );
     unreliable._conflictCount = 1000;
-    SW_EXPECT_TRUE( logic.resumeSession( token, kNowMs, grant ).hasError( OnlineError::kBusy ) );
+    SW_EXPECT_TRUE( logic.resumeSession( token, kNow, grant ).hasError( OnlineError::kBusy ) );
     unreliable._conflictCount = 2; // 이만큼은 시도 안에서 풀린다
-    SW_EXPECT_TRUE( logic.resumeSession( token, kNowMs, grant ) == LoginResult::Ok );
-    SW_EXPECT_TRUE( logic.resumeSession( token, kNowMs, grant ) == LoginResult::InvalidToken ); // 비밀이 바뀌었다 — 이제야 죽은 토큰이다
+    SW_EXPECT_TRUE( logic.resumeSession( token, kNow, grant ) == LoginResult::Ok );
+    SW_EXPECT_TRUE( logic.resumeSession( token, kNow, grant ) == LoginResult::InvalidToken ); // 비밀이 바뀌었다 — 이제야 죽은 토큰이다
 }
 
 /** @brief [LoginStoreLogicTest] 끊김 표시가 충돌에 거듭 지면 알리고, 몇 번의 충돌은 이겨 유예를 시작한다 — 예전에는 말없이 넘어가 유예가 시작되지 않았다 */
@@ -525,15 +525,15 @@ SW_TEST_CASE( LoginStoreLogicTest, DisconnectGraceSurvivesConflictsOrIsReported 
     LoginStoreResult          storeResult;
     LoginStoreLogic           logic( unreliable, fixture.crypto, fixture.settings, fixture.ticketAuthority, storeResult );
     unreliable._conflictCount = 1000;
-    logic.markDisconnected( grant._token._sessionID, kNowMs );
+    logic.markDisconnected( grant._token._sessionID, kNow );
     SW_EXPECT_EQUAL( size_t{ 1 }, storeResult._listDisconnected.size() ); // 거듭 시도해도 한 번만 알린다
-    const UnixMilliseconds afterGraceMs = kNowMs + fixture.settings._reconnectGraceMs;
+    const UnixMilliseconds afterGrace = kNow + fixture.settings._reconnectGraceMs;
     AccountIdentity        identity;
     unreliable._conflictCount = 0;
-    SW_EXPECT_TRUE( logic.validateSession( grant._token, afterGraceMs, identity ) == LoginResult::Ok ); // 유예가 시작되지 않았다
+    SW_EXPECT_TRUE( logic.validateSession( grant._token, afterGrace, identity ) == LoginResult::Ok ); // 유예가 시작되지 않았다
     unreliable._conflictCount = 2;
-    logic.markDisconnected( grant._token._sessionID, kNowMs );
-    SW_EXPECT_TRUE( logic.validateSession( grant._token, afterGraceMs, identity ) == LoginResult::Expired );
+    logic.markDisconnected( grant._token._sessionID, kNow );
+    SW_EXPECT_TRUE( logic.validateSession( grant._token, afterGrace, identity ) == LoginResult::Expired );
 }
 
 /** @brief [LoginStoreLogicTest] 로그아웃이 충돌하면 다시 지운다 — 지우지 않고 Ok 로 답하면 로그아웃한 토큰이 살아 있다 */
@@ -547,9 +547,9 @@ SW_TEST_CASE( LoginStoreLogicTest, LogoutUnderConflictErasesTheSession )
     LoginStoreResult          storeResult;
     LoginStoreLogic           logic( unreliable, fixture.crypto, fixture.settings, fixture.ticketAuthority, storeResult );
     unreliable._conflictCount = 1;
-    SW_EXPECT_TRUE( logic.logout( grant._token, kNowMs ) == LoginResult::Ok );
+    SW_EXPECT_TRUE( logic.logout( grant._token, kNow ) == LoginResult::Ok );
     AccountIdentity identity;
-    SW_EXPECT_TRUE( logic.validateSession( grant._token, kNowMs, identity ) == LoginResult::InvalidToken );
+    SW_EXPECT_TRUE( logic.validateSession( grant._token, kNow, identity ) == LoginResult::InvalidToken );
 }
 
 /** @brief [LoginStoreLogicTest] 로그인이 충돌에 거듭 지면 kBusy 다 — 쓰지 않았으므로 멱등 키 없이도 클라이언트가 다시 보낸다(kUnavailable 이면 다시 보내지 않는다) */
@@ -563,6 +563,6 @@ SW_TEST_CASE( LoginStoreLogicTest, LoginUnderConflictsIsBusy )
     LoginStoreLogic  logic( unreliable, fixture.crypto, fixture.settings, fixture.ticketAuthority, storeResult );
     const uint8      arrDeviceSecret[LoginConstant::kDeviceSecretSize]{ 9, 9, 9 };
     LoginGrant       grant;
-    SW_EXPECT_TRUE( logic.guestLogin( arrDeviceSecret, kNowMs, grant ).hasError( OnlineError::kBusy ) );
+    SW_EXPECT_TRUE( logic.guestLogin( arrDeviceSecret, kNow, grant ).hasError( OnlineError::kBusy ) );
     SW_EXPECT_TRUE( grant._token.isEmpty() );
 }

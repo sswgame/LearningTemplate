@@ -154,14 +154,14 @@ namespace sw
         /** @brief 저장소 스레드에서 도는 채팅 일입니다. 서비스 멤버를 만지지 않고 인자로 받은 값만 씁니다. */
         struct ChatStoreRun
         {
-            static ChatSanctionResult readSanction( IServiceStoreConnection& connection, AccountID accountID, UnixMilliseconds nowMs )
+            static ChatSanctionResult readSanction( IServiceStoreConnection& connection, AccountID accountID, UnixMilliseconds now )
             {
                 ChatSanctionResult       read;
                 ServiceSanctionState     state;
                 const ServiceStoreResult result = ServiceSanction::readState( connection, accountID, state );
                 if ( result != ServiceStoreResult::Ok )
                     return read;
-                if ( ServiceSanction::isActive( state, ServiceSanctionKind::ChatMute, nowMs ) )
+                if ( ServiceSanction::isActive( state, ServiceSanctionKind::ChatMute, now ) )
                     read._muteUntil = state._arrUntil[ServiceSanctionKind::ChatMute];
                 read._bReadOk = SW_TRUE;
                 return read;
@@ -233,7 +233,7 @@ namespace sw
              * @details 기록 키는 고정 폭 16진이라 순번을 하나 올린 키가 신고한 메시지 바로 다음 키입니다. 그 키를 커서로 내림차순으로 읽으면 첫 레코드가 신고한 메시지입니다.
              *          첫 레코드가 그 메시지가 아니면 기록에 아직 없거나 지워진 것이므로 NotFound 입니다. 문맥 줄은 오래된 것부터 담아 마지막 줄이 신고 대상입니다.
              */
-            static ChatServiceResult writeReport( IServiceStoreConnection& connection, const ChatReportRequest& request, AccountID reporterID, uint64 uniqueID, UnixMilliseconds nowMs,
+            static ChatServiceResult writeReport( IServiceStoreConnection& connection, const ChatReportRequest& request, AccountID reporterID, uint64 uniqueID, UnixMilliseconds now,
                                                   int32 contextCount )
             {
                 using Internal                                      = ChatLogicInternal;
@@ -265,7 +265,7 @@ namespace sw
                 report._context    = request._channelID;
                 report._reason     = request._reason;
                 report._reporterID = reporterID;
-                report._created    = nowMs;
+                report._created    = now;
                 ServiceTransaction transaction;
                 if ( ServiceReportStore::stageOpen( transaction, report, uniqueID ) == false )
                     return ChatServiceResult::fail( OnlineError::kInvalidRequest );
@@ -390,7 +390,7 @@ namespace sw
         return channelIt != _mapChannelToMember.end() ? static_cast<int32>( channelIt->second.size() ) : 0;
     }
 
-    ChatLogic::Member* ChatLogic::ensureMember( AccountID accountID, UnixMilliseconds nowMs )
+    ChatLogic::Member* ChatLogic::ensureMember( AccountID accountID, UnixMilliseconds now )
     {
         const auto memberIt = _mapAccountToMember.find( accountID );
         if ( memberIt != _mapAccountToMember.end() )
@@ -400,27 +400,27 @@ namespace sw
             return nullptr; // 이 서버에 접속하지 않은 계정이다. 호스트가 인증했다면 생기지 않는다
         Member& member      = _mapAccountToMember[accountID];
         member._displayName = identity._displayName;
-        startSanctionRead( accountID, member, nowMs );
+        startSanctionRead( accountID, member, now );
         return &member;
     }
 
-    bool ChatLogic::isSanctionFresh( const Member& member, UnixMilliseconds nowMs ) const
+    bool ChatLogic::isSanctionFresh( const Member& member, UnixMilliseconds now ) const
     {
-        return member._sanctionRead.has_value() && nowMs - *member._sanctionRead < _settings._sanctionCacheMs;
+        return member._sanctionRead.has_value() && now - *member._sanctionRead < _settings._sanctionCacheMs;
     }
 
-    void ChatLogic::startSanctionRead( AccountID accountID, Member& member, UnixMilliseconds nowMs )
+    void ChatLogic::startSanctionRead( AccountID accountID, Member& member, UnixMilliseconds now )
     {
         if ( member._bSanctionReading == SW_TRUE )
             return;
         member._bSanctionReading = SW_TRUE;
-        _store.submit( [accountID, nowMs]( IServiceStoreConnection& connection )
-        { return ChatStoreRun::readSanction( connection, accountID, nowMs ); },
-                       [this, accountID, nowMs]( const ChatSanctionResult& read )
-        { applySanction( accountID, read._muteUntil, read._bReadOk == SW_TRUE, nowMs ); } );
+        _store.submit( [accountID, now]( IServiceStoreConnection& connection )
+        { return ChatStoreRun::readSanction( connection, accountID, now ); },
+                       [this, accountID, now]( const ChatSanctionResult& read )
+        { applySanction( accountID, read._muteUntil, read._bReadOk == SW_TRUE, now ); } );
     }
 
-    void ChatLogic::applySanction( AccountID accountID, UnixMilliseconds muteUntil, bool bReadOk, UnixMilliseconds nowMs )
+    void ChatLogic::applySanction( AccountID accountID, UnixMilliseconds muteUntil, bool bReadOk, UnixMilliseconds now )
     {
         const auto memberIt = _mapAccountToMember.find( accountID );
         if ( memberIt == _mapAccountToMember.end() )
@@ -430,13 +430,13 @@ namespace sw
         if ( member._bSanctionChanged == SW_TRUE )
         {
             member._bSanctionChanged = SW_FALSE;
-            startSanctionRead( accountID, member, nowMs ); // 기다리던 말은 새 값을 읽은 뒤에 처리한다
+            startSanctionRead( accountID, member, now ); // 기다리던 말은 새 값을 읽은 뒤에 처리한다
             return;
         }
         if ( bReadOk )
         {
             member._muteUntil    = muteUntil;
-            member._sanctionRead = nowMs;
+            member._sanctionRead = now;
         }
         vector<PendingSend> listPending;
         listPending.swap( member._listPendingSend );
@@ -503,12 +503,12 @@ namespace sw
             _busTopicBuffer.push( ChatBusTopicChange{ ChatProtocol::makeChannelTopic( channelID ), SW_FALSE } );
     }
 
-    ChatServiceResult ChatLogic::addMember( AccountID accountID, string_view channelID, UnixMilliseconds nowMs )
+    ChatServiceResult ChatLogic::addMember( AccountID accountID, string_view channelID, UnixMilliseconds now )
     {
         ChatChannelKind kind = ChatChannelKind::World;
         if ( ChatChannelID::parseKind( channelID, kind ) == false || kind == ChatChannelKind::Whisper )
             return ChatServiceResult::fail( OnlineError::kInvalidRequest );
-        Member* pMember = ensureMember( accountID, nowMs );
+        Member* pMember = ensureMember( accountID, now );
         if ( pMember == nullptr )
             return ChatResult::TargetOffline;
         const string id( channelID );
@@ -556,7 +556,7 @@ namespace sw
         _spamGuard.remove( accountID );
     }
 
-    void ChatLogic::joinChannel( AccountID accountID, string_view channelID, UnixMilliseconds nowMs, uint64 requestTag )
+    void ChatLogic::joinChannel( AccountID accountID, string_view channelID, UnixMilliseconds now, uint64 requestTag )
     {
         ChatChannelKind kind = ChatChannelKind::World;
         if ( ChatChannelID::parseKind( channelID, kind ) == false )
@@ -569,7 +569,7 @@ namespace sw
             completeSimple( ChatMethod::Join::kID, requestTag, ChatResult::NotJoinable );
             return;
         }
-        completeSimple( ChatMethod::Join::kID, requestTag, addMember( accountID, channelID, nowMs ) );
+        completeSimple( ChatMethod::Join::kID, requestTag, addMember( accountID, channelID, now ) );
     }
 
     void ChatLogic::leaveChannel( AccountID accountID, string_view channelID, uint64 requestTag )
@@ -584,25 +584,25 @@ namespace sw
         completeSimple( ChatMethod::Leave::kID, requestTag, ChatResult::Ok );
     }
 
-    void ChatLogic::sendMessage( AccountID accountID, string_view channelID, string_view text, UnixMilliseconds nowMs, uint64 requestTag )
+    void ChatLogic::sendMessage( AccountID accountID, string_view channelID, string_view text, UnixMilliseconds now, uint64 requestTag )
     {
-        submitSend( accountID, PendingSend{ string( channelID ), string( text ), requestTag, nowMs, kInvalidAccountID } );
+        submitSend( accountID, PendingSend{ string( channelID ), string( text ), requestTag, now, kInvalidAccountID } );
     }
 
-    void ChatLogic::sendWhisper( AccountID accountID, AccountID recipientID, string_view text, UnixMilliseconds nowMs, uint64 requestTag )
+    void ChatLogic::sendWhisper( AccountID accountID, AccountID recipientID, string_view text, UnixMilliseconds now, uint64 requestTag )
     {
         if ( recipientID == kInvalidAccountID || recipientID == accountID )
         {
             completeSimple( ChatMethod::Whisper::kID, requestTag, ChatServiceResult::fail( OnlineError::kInvalidRequest ) );
             return;
         }
-        submitSend( accountID, PendingSend{ ChatChannelID::makeWhisper( accountID, recipientID ), string( text ), requestTag, nowMs, recipientID } );
+        submitSend( accountID, PendingSend{ ChatChannelID::makeWhisper( accountID, recipientID ), string( text ), requestTag, now, recipientID } );
     }
 
     void ChatLogic::submitSend( AccountID accountID, PendingSend&& send )
     {
         const uint16 method  = ChatLogicInternal::toMethod( send._recipientID != kInvalidAccountID );
-        Member*      pMember = ensureMember( accountID, send._nowMs );
+        Member*      pMember = ensureMember( accountID, send._now );
         if ( pMember == nullptr )
         {
             completeSimple( method, send._requestTag, ChatResult::NotMember );
@@ -615,27 +615,27 @@ namespace sw
                 completeSimple( method, send._requestTag, ChatResult::RateLimited, _settings._pendingSendRetryAfterMs );
                 return;
             }
-            const UnixMilliseconds nowMs = send._nowMs;
+            const UnixMilliseconds now = send._now;
             pMember->_listPendingSend.push_back( std::move( send ) );
-            startSanctionRead( accountID, *pMember, nowMs );
+            startSanctionRead( accountID, *pMember, now );
             return;
         }
-        if ( isSanctionFresh( *pMember, send._nowMs ) == false )
-            startSanctionRead( accountID, *pMember, send._nowMs ); // 캐시된 이전 값으로 지금 처리하고, 뒤에서 새로 읽는다
+        if ( isSanctionFresh( *pMember, send._now ) == false )
+            startSanctionRead( accountID, *pMember, send._now ); // 캐시된 이전 값으로 지금 처리하고, 뒤에서 새로 읽는다
         processSend( accountID, *pMember, send );
     }
 
-    ChatServiceResult ChatLogic::prepareText( AccountID accountID, Member& member, string_view text, UnixMilliseconds nowMs, string& outText, Duration& outRetryAfter )
+    ChatServiceResult ChatLogic::prepareText( AccountID accountID, Member& member, string_view text, UnixMilliseconds now, string& outText, Duration& outRetryAfter )
     {
         outRetryAfter = Duration::zero();
         if ( text.empty() || text.size() > static_cast<size_t>( ChatLimit::kMaxTextSize ) )
             return ChatServiceResult::fail( OnlineError::kInvalidRequest );
-        if ( member._muteUntil.count() != 0 && nowMs < member._muteUntil )
+        if ( member._muteUntil.count() != 0 && now < member._muteUntil )
         {
-            outRetryAfter = member._muteUntil - nowMs;
+            outRetryAfter = member._muteUntil - now;
             return ChatResult::Muted;
         }
-        const ChatSpamResult spam = _spamGuard.check( accountID, text, nowMs, outRetryAfter );
+        const ChatSpamResult spam = _spamGuard.check( accountID, text, now, outRetryAfter );
         if ( spam == ChatSpamResult::RateLimited )
             return ChatResult::RateLimited;
         if ( spam == ChatSpamResult::Repeated )
@@ -667,7 +667,7 @@ namespace sw
         }
         string                  filtered;
         Duration                retryAfter;
-        const ChatServiceResult prepared = prepareText( accountID, member, send._text, send._nowMs, filtered, retryAfter );
+        const ChatServiceResult prepared = prepareText( accountID, member, send._text, send._now, filtered, retryAfter );
         if ( prepared != ChatResult::Ok )
         {
             completeSimple( method, send._requestTag, prepared, retryAfter );
@@ -681,7 +681,7 @@ namespace sw
         message._senderName  = member._displayName;
         message._recipientID = send._recipientID;
         message._text        = std::move( filtered );
-        message._sent        = send._nowMs;
+        message._sent        = send._now;
         message._serverID    = _dependencies._serverID;
         message._sequence    = ++_sequence;
 
@@ -795,12 +795,12 @@ namespace sw
         _listHistoryQueue.push_back( message );
     }
 
-    void ChatLogic::update( UnixMilliseconds nowMs )
+    void ChatLogic::update( UnixMilliseconds now )
     {
         const bool bNothingToFlush = _store.hasStore() == false || _bHistoryWriting == SW_TRUE || _listHistoryQueue.empty();
         if ( bNothingToFlush )
             return;
-        const UnixMilliseconds dayEnd = ChatLogicInternal::getDayEnd( nowMs );
+        const UnixMilliseconds dayEnd = ChatLogicInternal::getDayEnd( now );
         if ( dayEnd != _indexedDayEnd )
         {
             _uniqueIndexedGroupKeys.clear(); // 지난 날짜의 줄은 이미 넣었다. 늦게 온 지난 날짜 기록은 줄을 다시 넣어도 된다(덮어쓴다)
@@ -865,9 +865,9 @@ namespace sw
         return rule;
     }
 
-    ServiceStoreResult ChatLogic::eraseAccount( IServiceStoreConnection& connection, AccountID accountID, UnixMilliseconds nowMs )
+    ServiceStoreResult ChatLogic::eraseAccount( IServiceStoreConnection& connection, AccountID accountID, UnixMilliseconds now )
     {
-        (void)nowMs;
+        (void)now;
         using Internal         = ChatLogicInternal;
         const string    prefix = Internal::makeSenderPrefix( accountID );
         const size_t    width  = static_cast<size_t>( ServiceKeyUtil::kHexWidth );
@@ -1010,7 +1010,7 @@ namespace sw
         return VectorUtil::contains( listChannel, channelID );
     }
 
-    void ChatLogic::reportMessage( AccountID accountID, const ChatReportRequest& request, UnixMilliseconds nowMs, uint64 requestTag )
+    void ChatLogic::reportMessage( AccountID accountID, const ChatReportRequest& request, UnixMilliseconds now, uint64 requestTag )
     {
         ChatChannelKind kind           = ChatChannelKind::World;
         const bool      bInvalidReport = ChatChannelID::parseKind( request._channelID, kind ) == false || request._sent.count() < 0 ||
@@ -1026,15 +1026,15 @@ namespace sw
             return;
         }
         Duration retryAfter;
-        if ( _reportGuard.tryConsume( accountID, nowMs, retryAfter ) == false )
+        if ( _reportGuard.tryConsume( accountID, now, retryAfter ) == false )
         {
             completeSimple( ChatMethod::Report::kID, requestTag, ChatResult::RateLimited, retryAfter );
             return;
         }
         ++_reportSequence;
         const uint64 uniqueID = ( _dependencies._serverID << 32 ) | _reportSequence;
-        _store.submit( [request, accountID, uniqueID, nowMs, contextCount = _settings._reportContextCount]( IServiceStoreConnection& connection )
-        { return ChatStoreRun::writeReport( connection, request, accountID, uniqueID, nowMs, contextCount ); },
+        _store.submit( [request, accountID, uniqueID, now, contextCount = _settings._reportContextCount]( IServiceStoreConnection& connection )
+        { return ChatStoreRun::writeReport( connection, request, accountID, uniqueID, now, contextCount ); },
                        [this, requestTag]( ChatServiceResult result )
         { applyReport( requestTag, result ); } );
     }

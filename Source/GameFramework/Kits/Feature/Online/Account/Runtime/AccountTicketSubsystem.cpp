@@ -117,7 +117,7 @@ namespace sw
         }
     }
 
-    expected<void> AccountTicketSubsystem::begin( AccountTicketRequest request, IStreamTransport& transport, OnlineClientSecurity security, MonotonicMilliseconds nowMs )
+    expected<void> AccountTicketSubsystem::begin( AccountTicketRequest request, IStreamTransport& transport, OnlineClientSecurity security, MonotonicMilliseconds now )
     {
         _client.shutdown(); // 이전 연결만 닫는다 — 부르는 쪽의 전송 · TLS(`acquire` 가 막 만든 것)는 그대로 쓴다
         _bPending                               = SW_FALSE;
@@ -143,23 +143,23 @@ namespace sw
         _loginName   = std::move( request._loginName );
         _password    = std::move( request._password );
         _serverID    = std::move( request._serverID );
-        _deadline    = nowMs + request._timeout;
+        _deadline    = now + request._timeout;
         _bPending    = SW_TRUE;
         _bLoginSent  = SW_FALSE;
         _bTicketSent = SW_FALSE;
         return {};
     }
 
-    expected<AccountTicketStep> AccountTicketSubsystem::poll( MonotonicMilliseconds nowMs, NetConnectCredentials& outCredentials )
+    expected<AccountTicketStep> AccountTicketSubsystem::poll( MonotonicMilliseconds now, NetConnectCredentials& outCredentials )
     {
         if ( _bPending == SW_FALSE )
             return unexpected( Error{ ErrorKind::InvalidArgument, "no ticket request in progress - call begin first" } );
-        if ( nowMs >= _deadline )
+        if ( now >= _deadline )
         {
             return fail( Error{ ErrorKind::ExternalFailure, _bLoginSent ? ( _bTicketSent ? "timed out waiting for the game ticket" : "timed out waiting for the login reply" )
                                                                         : "timed out connecting to the login server" } );
         }
-        _client.update( nowMs );
+        _client.update( now );
         const OnlineClientState state = _client.getState();
         if ( state == OnlineClientState::VersionMismatch || state == OnlineClientState::HandshakeFailed )
             return fail( Error{ ErrorKind::InvalidArgument, "the login server refused the handshake (version mismatch or bad Hello)" } );

@@ -28,19 +28,19 @@ namespace sw
         _listPreset.push_back( Preset{ string( provider ), string( ticketText ) } );
     }
 
-    uint64 FakePlatformLoginClient::beginLogin( string_view provider, const LoginNonce& serverNonce, MonotonicMilliseconds nowMs )
+    uint64 FakePlatformLoginClient::beginLogin( string_view provider, const LoginNonce& serverNonce, MonotonicMilliseconds now )
     {
         (void)serverNonce; // 정해 둔 티켓을 그대로 돌려준다(`setTicket`)
-        (void)nowMs;
+        (void)now;
         PlatformLoginClientResult& result = _listPending.emplace_back();
         result._requestID                 = _requestIDAllocator.allocate();
         result._provider                  = string( provider );
         return result._requestID;
     }
 
-    void FakePlatformLoginClient::update( MonotonicMilliseconds nowMs )
+    void FakePlatformLoginClient::update( MonotonicMilliseconds now )
     {
-        (void)nowMs;
+        (void)now;
         for ( PlatformLoginClientResult& result : _listPending )
         {
             const Preset* pPreset = nullptr;

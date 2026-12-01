@@ -30,7 +30,7 @@ namespace
         DefaultTradePolicy _policy;
         TradeLogic         _service;
         TradeLogicConfig   _settings;
-        UnixMilliseconds   _nowMs{ kNow };
+        UnixMilliseconds   _now{ kNow };
         uint64             _nextTag{ 1 };
 
         explicit TradeFixture( MemoryServiceDatabase& database )
@@ -66,14 +66,14 @@ namespace
         TradeCompletion invite( AccountID fromID, AccountID toID )
         {
             const uint64 tag = _nextTag++;
-            _service.invite( fromID, toID, _nowMs, tag );
+            _service.invite( fromID, toID, _now, tag );
             return take( tag );
         }
 
         TradeCompletion respond( AccountID accountID, uint64 tradeID, bool bAccept = true )
         {
             const uint64 tag = _nextTag++;
-            _service.respondInvite( accountID, tradeID, bAccept, _nowMs, tag );
+            _service.respondInvite( accountID, tradeID, bAccept, _now, tag );
             return take( tag );
         }
 
@@ -83,14 +83,14 @@ namespace
             leg._assetID     = sw::LedgerAssetID::parseOrEmpty( string( assetID ) );
             leg._amount      = amount;
             const uint64 tag = _nextTag++;
-            _service.setOffer( accountID, tradeID, vector<TradeLeg>{ leg }, _nowMs, tag );
+            _service.setOffer( accountID, tradeID, vector<TradeLeg>{ leg }, _now, tag );
             return take( tag );
         }
 
         TradeCompletion lock( AccountID accountID, uint64 tradeID )
         {
             const uint64 tag = _nextTag++;
-            _service.lock( accountID, tradeID, _nowMs, tag );
+            _service.lock( accountID, tradeID, _now, tag );
             return take( tag );
         }
 
@@ -98,7 +98,7 @@ namespace
         {
             const int32  sideIndex = trade.findSideIndex( accountID ).value();
             const uint64 tag       = _nextTag++;
-            _service.confirm( accountID, trade._tradeID, trade._arrSide[sideIndex]._offerRevision, trade._arrSide[1 - sideIndex]._offerRevision, _nowMs, tag );
+            _service.confirm( accountID, trade._tradeID, trade._arrSide[sideIndex]._offerRevision, trade._arrSide[1 - sideIndex]._offerRevision, _now, tag );
             return take( tag );
         }
 
@@ -246,7 +246,7 @@ SW_TEST_CASE( TradeLogicTest, FundsAreCheckedAtLockAndSettlement )
     SW_EXPECT_TRUE( rig.respond( kBob, tradeID )._result == TradeResult::Ok );
     SW_EXPECT_TRUE( rig.offer( kAlice, tradeID, "cur.gold", 101 )._result == TradeResult::Ok ); // 제시는 잔액을 보지 않는다
     SW_EXPECT_TRUE( rig.lock( kAlice, tradeID )._result == TradeResult::InsufficientFunds );
-    rig._service.cancel( kAlice, tradeID, rig._nowMs, 90 );
+    rig._service.cancel( kAlice, tradeID, rig._now, 90 );
     SW_EXPECT_TRUE( rig.take( 90 )._result == TradeResult::Ok );
 
     const TradeSnapshot locked = rig.makeLockedTrade( 40, 20 );
@@ -285,14 +285,14 @@ SW_TEST_CASE( TradeLogicTest, ExpiredTradesCloseLazily )
     TradeFixture& rig     = world._rig;
     const uint64  tradeID = rig.invite( kAlice, kBob )._snapshot._tradeID;
 
-    rig._nowMs += rig._settings._inviteTimeout;
+    rig._now += rig._settings._inviteTimeout;
     const TradeCompletion late = rig.respond( kBob, tradeID );
     SW_EXPECT_TRUE( late._result == TradeResult::WrongState );
     SW_EXPECT_TRUE( late._snapshot._closeReason == TradeCloseReason::Timeout );
 
     const uint64 secondID = rig.invite( kAlice, kBob )._snapshot._tradeID;
     SW_EXPECT_TRUE( secondID != 0 );
-    rig._nowMs += rig._settings._inviteTimeout;
+    rig._now += rig._settings._inviteTimeout;
     const TradeCompletion replaced = rig.invite( kBob, kCarol ); // 밥의 묵은 거래를 닫고 진행한다
     SW_EXPECT_TRUE( replaced._result == TradeResult::Ok );
     SW_EXPECT_TRUE( rig.respond( kBob, secondID )._result == TradeResult::WrongState );
@@ -310,13 +310,13 @@ SW_TEST_CASE( TradeLogicTest, UpdateExpiresIdleTrades )
     rig._service.update( kNow - Duration::fromMilliseconds( 1 ) + rig._settings._inviteTimeout );
     SW_EXPECT_TRUE( rig.takeUpdates().empty() );
 
-    rig._nowMs += rig._settings._inviteTimeout - Duration::fromMilliseconds( 1 );
+    rig._now += rig._settings._inviteTimeout - Duration::fromMilliseconds( 1 );
     SW_EXPECT_TRUE( rig.respond( kBob, tradeID )._result == TradeResult::Ok );
     (void)rig.takeUpdates();
     rig._service.update( kNow + rig._settings._inviteTimeout ); // 수락으로 밀렸다
     SW_EXPECT_TRUE( rig.takeUpdates().empty() );
 
-    rig._service.update( rig._nowMs + rig._settings._idleTimeout );
+    rig._service.update( rig._now + rig._settings._idleTimeout );
     const vector<TradeSnapshot> listClosed = rig.takeUpdates();
     SW_REQUIRE_EQUAL( size_t( 1 ), listClosed.size() );
     SW_EXPECT_TRUE( listClosed[0]._closeReason == TradeCloseReason::Timeout );

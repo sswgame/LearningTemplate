@@ -425,17 +425,16 @@ SW_TEST_CASE( IntentRewindTest, SceneKeyCost, ._tags = "bench", ._disabledReason
         {
             SW_REQUIRE_TRUE( world.captureKey( key ) );
         }
-        const int64 captureNanos = ( clock.now() - captureStart ).toNanoseconds();
+        const Duration captureTime = clock.now() - captureStart;
 
         const MonotonicNanoseconds restoreStart = clock.now();
         for ( uint32 round = 0; round < kRounds; ++round )
         {
             SW_REQUIRE_TRUE( world.restoreKey( 0, key ) );
         }
-        const int64 restoreNanos = ( clock.now() - restoreStart ).toNanoseconds();
+        const Duration restoreTime = clock.now() - restoreStart;
 
-        constexpr float64 kNanosPerMillisecond = 1.0e6;
         SW_LOG_INFO_ID( "IntentRewindTest.SceneKeyCost", "%# objects: key %# bytes, capture %# ms, restore %# ms (mean of %#)", objectCount, static_cast<uint64>( key.size() ),
-                        static_cast<float64>( captureNanos ) / kRounds / kNanosPerMillisecond, static_cast<float64>( restoreNanos ) / kRounds / kNanosPerMillisecond, kRounds );
+                        ( captureTime / kRounds ).toKeyUnit( constant::time::kNanosecondsPerMillisecond ), ( restoreTime / kRounds ).toKeyUnit( constant::time::kNanosecondsPerMillisecond ), kRounds );
     }
 }

@@ -187,13 +187,13 @@ namespace
             return result;
         }
 
-        EconomyWithdrawReply withdraw( AccountID accountID, UnixMilliseconds nowMs = kNow, string_view transactionID = "tx1" )
+        EconomyWithdrawReply withdraw( AccountID accountID, UnixMilliseconds now = kNow, string_view transactionID = "tx1" )
         {
             EconomyWithdrawInput input;
             input._storeName     = "fake";
             input._transactionID = string( transactionID );
             input._accountID     = accountID;
-            input._now           = nowMs;
+            input._now           = now;
             input._window        = kWindow;
             EconomyWithdrawReply reply;
             _lastServiceResult = EconomyStoreLogic::withdrawPurchase( _database, _currencies, input, reply );
@@ -447,15 +447,15 @@ namespace
         EconomyService             _service;
         EconomyReplySink           _sink;
         MemoryServiceStore&        _store;
-        UnixMilliseconds           _nowMs;
+        UnixMilliseconds           _now;
 
-        DeliveryServiceFixture( ReceiptFixture& data, MemoryServiceStore& store, UnixMilliseconds nowMs = kNow )
+        DeliveryServiceFixture( ReceiptFixture& data, MemoryServiceStore& store, UnixMilliseconds now = kNow )
             : _validator{}
             , _registry{}
             , _service{}
             , _sink{}
             , _store{ store }
-            , _nowMs{ nowMs }
+            , _now{ now }
         {
             SW_EXPECT_TRUE( _registry.registerValidator( &_validator ) );
             EconomyServiceConfig settings;
@@ -479,7 +479,7 @@ namespace
         {
             for ( int32 round = 0; round < 4; ++round )
             {
-                _service.update( _nowMs );
+                _service.update( _now );
                 while ( _store.pollCompletions() > 0 )
                 {
                 }
@@ -488,7 +488,7 @@ namespace
 
         EconomyServiceResult redeem( AccountID accountID, string_view payload )
         {
-            EconomyCall call{ _nowMs };
+            EconomyCall call{ _now };
             call._method            = EconomyMethod::RedeemReceipt::kID;
             call._accountID         = accountID;
             call._redeem._storeName = "fake";
@@ -1202,7 +1202,7 @@ SW_TEST_CASE( EconomyReceiptsTest, DeliveryRetriesUntilAnswered )
     SW_EXPECT_TRUE( rig.redeem( kBuyer, "tx1" ) == EconomyResult::Ok );
     SW_REQUIRE_EQUAL( size_t( 1 ), rig._validator._listAsked.size() );
 
-    rig._nowMs += Duration::fromMilliseconds( 1000 );
+    rig._now += Duration::fromMilliseconds( 1000 );
     rig.poll();
     SW_EXPECT_EQUAL( size_t( 1 ), rig._validator._listAsked.size() ); // 아직 날아가는 중이다
 
@@ -1211,7 +1211,7 @@ SW_TEST_CASE( EconomyReceiptsTest, DeliveryRetriesUntilAnswered )
     SW_EXPECT_EQUAL( size_t( 1 ), DeliveryTestUtil::countRecords( data ) );
     SW_EXPECT_EQUAL( size_t( 1 ), rig._validator._listAsked.size() ); // 간격 전이다
 
-    rig._nowMs += Duration::fromMilliseconds( 1000 );
+    rig._now += Duration::fromMilliseconds( 1000 );
     rig.poll();
     SW_REQUIRE_EQUAL( size_t( 2 ), rig._validator._listAsked.size() );
     rig._validator.answer( 1, ReceiptDeliveryStatus::Refused );
@@ -1263,11 +1263,11 @@ SW_TEST_CASE( EconomyReceiptsTest, DeliveryNearTheDeadlineAlarmsOnce )
     rig._validator._deadline = kNow + Duration::fromMilliseconds( 1000 );
     SW_EXPECT_TRUE( rig.redeem( kBuyer, "tx1" ) == EconomyResult::Ok );
     rig._validator.answer( 0, ReceiptDeliveryStatus::Retry );
-    rig._nowMs += Duration::fromMilliseconds( 1000 ); // 기한이 경고 폭(100) 안으로 왔다
+    rig._now += Duration::fromMilliseconds( 1000 ); // 기한이 경고 폭(100) 안으로 왔다
     rig.poll();
     SW_EXPECT_EQUAL( size_t( 2 ), rig._validator._listAsked.size() );
     rig._validator.answer( 1, ReceiptDeliveryStatus::Retry );
-    rig._nowMs += Duration::fromMilliseconds( 1000 );
+    rig._now += Duration::fromMilliseconds( 1000 );
     rig.poll();
     SW_EXPECT_EQUAL( size_t( 3 ), rig._validator._listAsked.size() ); // 기한이 지나도 스토어가 거절할 때까지 보낸다
 }
@@ -1310,11 +1310,11 @@ SW_TEST_CASE( EconomyReceiptsTest, RefundCursorSurvivesARestart )
         settings._refundRecovery                = EconomyRefundRecoveryMode::Debt;
         return settings;
     };
-    const auto poll = [&store]( EconomyService& service, UnixMilliseconds nowMs )
+    const auto poll = [&store]( EconomyService& service, UnixMilliseconds now )
     {
         for ( int32 round = 0; round < 4; ++round )
         {
-            service.update( nowMs );
+            service.update( now );
             while ( store.pollCompletions() > 0 )
             {
             }

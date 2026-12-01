@@ -84,11 +84,11 @@ namespace sw::editor
         _state          = AdminToolConnectionState::Disconnected;
     }
 
-    void AdminToolConnection::update( MonotonicMilliseconds nowMs )
+    void AdminToolConnection::update( MonotonicMilliseconds now )
     {
         if ( _state != AdminToolConnectionState::Connecting && _state != AdminToolConnectionState::Ready )
             return;
-        _client.update( nowMs );
+        _client.update( now );
         const OnlineClientState clientState = _client.getState();
         if ( clientState == OnlineClientState::VersionMismatch || clientState == OnlineClientState::HandshakeFailed )
         {

@@ -55,10 +55,10 @@ namespace sw
         ~FCMPushProvider() override;
 
         string_view getProviderID() const override { return "fcm"; }
-        void        send( uint64 deliveryID, const string& deviceToken, const string& locale, const PushNotificationMessage& message, UnixMilliseconds nowMs ) override;
+        void        send( uint64 deliveryID, const string& deviceToken, const string& locale, const PushNotificationMessage& message, UnixMilliseconds now ) override;
         bool        supportsTopics() const override { return true; }
-        void        sendToTopic( uint64 deliveryID, string_view topic, const PushNotificationMessage& message, UnixMilliseconds nowMs ) override;
-        void        update( UnixMilliseconds nowMs ) override;
+        void        sendToTopic( uint64 deliveryID, string_view topic, const PushNotificationMessage& message, UnixMilliseconds now ) override;
+        void        update( UnixMilliseconds now ) override;
         int32       pollResults( vector<PushDeliveryResult>& outListResult ) override;
 
         /** @brief 보낼 주소(`<기반>/v1/projects/<id>/messages:send`)입니다. 프로젝트 id 가 출처를 바꾸면 오류입니다. 기동(`PushProviderManager`)이 먼저 불러 오류면 멈춥니다. */
@@ -70,7 +70,7 @@ namespace sw
         /** @brief 응답을 배달 결과로 바꿉니다(`Retry-After` 는 따로 읽는다). */
         static PushDeliveryStatus mapStatus( const HTTPClientResponse& response );
         /** @brief 다시 보내기 전에 기다릴 시간입니다. `Retry-After`(초)를 따르고, 없는데 429 면 FCM 문서가 정한 최소 1 분입니다. 그 밖에는 0(발송기의 백오프)입니다. */
-        static Duration computeRetryAfter( const HTTPClientResponse& response, UnixMilliseconds nowMs );
+        static Duration computeRetryAfter( const HTTPClientResponse& response, UnixMilliseconds now );
 
     private:
         struct Waiting
@@ -79,11 +79,11 @@ namespace sw
             uint64       _deliveryID{ 0 };
         };
 
-        void queueSend( uint64 deliveryID, string&& bodyJSON, UnixMilliseconds nowMs );
-        void submitSend( uint64 deliveryID, const SecretBuffer& bodyBytes, UnixMilliseconds nowMs );
+        void queueSend( uint64 deliveryID, string&& bodyJSON, UnixMilliseconds now );
+        void submitSend( uint64 deliveryID, const SecretBuffer& bodyBytes, UnixMilliseconds now );
         /** @brief 토큰을 기다리던 배달을 새 토큰으로 보내거나(Granted) 결과로 끝냅니다. */
-        void flushWaiting( ServiceAccountTokenSource::ResponseResult result, UnixMilliseconds nowMs );
-        void finishSend( uint64 deliveryID, const HTTPClientResponse& response, UnixMilliseconds nowMs );
+        void flushWaiting( ServiceAccountTokenSource::ResponseResult result, UnixMilliseconds now );
+        void finishSend( uint64 deliveryID, const HTTPClientResponse& response, UnixMilliseconds now );
         void complete( uint64 deliveryID, PushDeliveryStatus status, Duration retryAfter = Duration::zero() );
 
     private:

@@ -38,7 +38,7 @@ namespace
     public:
         vector<AccountID> _listRevoked{};
 
-        void revokeAccountSessions( AccountID accountID, string_view /*reasonCode*/, UnixMilliseconds /*nowMs*/ ) override { _listRevoked.push_back( accountID ); }
+        void revokeAccountSessions( AccountID accountID, string_view /*reasonCode*/, UnixMilliseconds /*now*/ ) override { _listRevoked.push_back( accountID ); }
     };
 
     /** @brief 잔액 알림 호출을 셉니다. */
@@ -91,25 +91,25 @@ namespace
         string                                   _clearedScope{};
         uint64                                   _removedAnnouncementID{ 0 };
 
-        void setMaintenance( const ServerDirectoryMaintenanceChange& change, const ServiceOperator& /*actor*/, string_view /*memo*/, UnixMilliseconds /*nowMs*/, uint64 requestTag ) override
+        void setMaintenance( const ServerDirectoryMaintenanceChange& change, const ServiceOperator& /*actor*/, string_view /*memo*/, UnixMilliseconds /*now*/, uint64 requestTag ) override
         {
             _maintenance = change;
             _listTag.push_back( requestTag );
         }
 
-        void clearMaintenance( string_view scope, const ServiceOperator& /*actor*/, string_view /*memo*/, UnixMilliseconds /*nowMs*/, uint64 requestTag ) override
+        void clearMaintenance( string_view scope, const ServiceOperator& /*actor*/, string_view /*memo*/, UnixMilliseconds /*now*/, uint64 requestTag ) override
         {
             _clearedScope = string( scope );
             _listTag.push_back( requestTag );
         }
 
-        void postAnnouncement( const ServerDirectoryAnnouncementChange& change, const ServiceOperator& /*actor*/, UnixMilliseconds /*nowMs*/, uint64 requestTag ) override
+        void postAnnouncement( const ServerDirectoryAnnouncementChange& change, const ServiceOperator& /*actor*/, UnixMilliseconds /*now*/, uint64 requestTag ) override
         {
             _announcement = change;
             _listTag.push_back( requestTag );
         }
 
-        void removeAnnouncement( uint64 announcementID, const ServiceOperator& /*actor*/, UnixMilliseconds /*nowMs*/, uint64 requestTag ) override
+        void removeAnnouncement( uint64 announcementID, const ServiceOperator& /*actor*/, UnixMilliseconds /*now*/, uint64 requestTag ) override
         {
             _removedAnnouncementID = announcementID;
             _listTag.push_back( requestTag );
@@ -137,13 +137,13 @@ namespace
         string                             _putJSON{};
         string                             _removedEventID{};
 
-        void putEventJSON( string_view definitionJSON, const ServiceOperator& /*actor*/, string_view /*memo*/, UnixMilliseconds /*nowMs*/, uint64 requestTag ) override
+        void putEventJSON( string_view definitionJSON, const ServiceOperator& /*actor*/, string_view /*memo*/, UnixMilliseconds /*now*/, uint64 requestTag ) override
         {
             _putJSON = string( definitionJSON );
             _listTag.push_back( requestTag );
         }
 
-        void removeEvent( string_view eventID, const ServiceOperator& /*actor*/, string_view /*memo*/, UnixMilliseconds /*nowMs*/, uint64 requestTag ) override
+        void removeEvent( string_view eventID, const ServiceOperator& /*actor*/, string_view /*memo*/, UnixMilliseconds /*now*/, uint64 requestTag ) override
         {
             _removedEventID = string( eventID );
             _listTag.push_back( requestTag );
@@ -487,11 +487,11 @@ SW_TEST_CASE( AdminServiceTest, SeedRoleOnlyWhenAbsent )
     SW_EXPECT_LOG( "AdminService.AdminServiceCouldNotSeed" );
     AdminFixture rig;
 
-    const UnixMilliseconds nowMs{ kNow };
-    rig._service.seedRole( kPlayer, AdminRole::Viewer, nowMs );
-    rig._service.seedRole( kPlayer, AdminRole::Super, nowMs );
-    rig._service.seedRole( kPlayer + 1, AdminRole::None, nowMs );
-    rig._service.seedRole( kInvalidAccountID, AdminRole::Super, nowMs );
+    const UnixMilliseconds now{ kNow };
+    rig._service.seedRole( kPlayer, AdminRole::Viewer, now );
+    rig._service.seedRole( kPlayer, AdminRole::Super, now );
+    rig._service.seedRole( kPlayer + 1, AdminRole::None, now );
+    rig._service.seedRole( kInvalidAccountID, AdminRole::Super, now );
     while ( rig._store.pollCompletions() > 0 )
     {
     }
@@ -503,7 +503,7 @@ SW_TEST_CASE( AdminServiceTest, SeedRoleOnlyWhenAbsent )
     SW_EXPECT_TRUE( role == AdminRole::None );
 
     rig._database.armFault( ServiceStoreFault::RejectCommit );
-    rig._service.seedRole( kPlayer + 2, AdminRole::Viewer, nowMs );
+    rig._service.seedRole( kPlayer + 2, AdminRole::Viewer, now );
     while ( rig._store.pollCompletions() > 0 )
     {
     }

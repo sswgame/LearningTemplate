@@ -68,7 +68,7 @@ namespace sw
         void handleCall( OnlineServerCall<MatchmakingMethod::QueueLeave> call, const OnlineCallContext& context, const OnlineNoBody& request );
 
         // IOnlineServerService
-        void onServiceTick( OnlineServiceHost& host, UnixMilliseconds nowMs ) override;
+        void onServiceTick( OnlineServiceHost& host, UnixMilliseconds now ) override;
         void onHostShutdown( OnlineServiceHost& host ) override;
         void onAccountJoined( OnlineServiceHost& host, AccountID accountID ) override;
         void onAccountLeft( OnlineServiceHost& host, AccountID accountID ) override;
@@ -85,7 +85,7 @@ namespace sw
     private:
         void attachHost( OnlineServiceHost& host );
         /** @brief 유예가 끝난 계정을 접속 상태로 묻거나(서버 여러 대) 바로 뺍니다. */
-        void expireGrace( UnixMilliseconds nowMs );
+        void expireGrace( UnixMilliseconds now );
         /** @brief 유예가 끝난 계정 @p accountID 를 찾은 답입니다. 어느 서버에도 돌아오지 않았으면 파티 · 로비에서 뺀다. 서비스가 내려가 취소되면 유예를 지금 끝낸다. */
         void handleGracePresenceResult( AccountID accountID, const AccountPresenceResult& result, PendingRequestEnd end );
         void onPartyFound( uint64 lookupTag, MatchmakingServiceResult result, const PartySnapshot& party );
@@ -111,7 +111,7 @@ namespace sw
         AccountPresenceTracker                     _presenceFinds;        ///< 유예가 끝나 접속 상태를 묻는 계정 · 다른 서버로의 중계(서버 여러 대일 때만 묶인다)
         IGroupChannelMembership*                   _pGroupChannels;
         OnlineServiceHost*                         _pHost; ///< 붙은 호스트이다(첫 서비스 틱에 붙는다). 붙었는지만 본다
-        UnixMilliseconds                           _nowMs;
+        UnixMilliseconds                           _now;
         Duration                                   _reconnectGrace;
     };
 } // namespace sw

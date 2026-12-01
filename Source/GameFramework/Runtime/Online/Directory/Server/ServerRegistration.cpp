@@ -63,13 +63,13 @@ namespace sw
         _pRouter = nullptr;
     }
 
-    void ServerRegistration::update( UnixMilliseconds nowMs )
+    void ServerRegistration::update( UnixMilliseconds now )
     {
         if ( _pRouter == nullptr )
             return;
-        if ( _bDirty == SW_FALSE && nowMs < _lastWrittenMs + kHeartbeatPeriod )
+        if ( _bDirty == SW_FALSE && now < _lastWrittenMs + kHeartbeatPeriod )
             return;
-        writeRecord( nowMs );
+        writeRecord( now );
     }
 
     void ServerRegistration::setState( ServerState state )
@@ -103,16 +103,16 @@ namespace sw
         _bDirty                       = SW_TRUE;
     }
 
-    void ServerRegistration::writeRecord( UnixMilliseconds nowMs )
+    void ServerRegistration::writeRecord( UnixMilliseconds now )
     {
-        _status._heartbeat                 = nowMs;
+        _status._heartbeat                 = now;
         const ServerDescriptor& descriptor = _status._descriptor;
         CacheValue              value;
         if ( ServerRecord::makeValue( _status, value ) )
             _pRouter->submit( CacheRequest::makeSet( ServerRecord::makeRecordKey( descriptor._serverID ), std::move( value ), kRecordTTL ) );
         _pRouter->submit( CacheRequest::makeScoreSet( ServerRecord::makeIndexKey( descriptor._kind ), ServerRecord::makeMember( descriptor._serverID ),
-                                                      nowMs.toSeconds() ) );
-        _lastWrittenMs = nowMs;
+                                                      now.toSeconds() ) );
+        _lastWrittenMs = now;
         _bDirty        = SW_FALSE;
     }
 } // namespace sw

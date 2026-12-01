@@ -44,7 +44,7 @@ namespace sw
             [[nodiscard]] expected<void> startService( const ServerServiceContext& context ) override;
             void                         stopService() override;
             bool                         isServiceRunning() const override { return _bRunning == SW_TRUE; }
-            void                         update( UnixMilliseconds nowMs ) override;
+            void                         update( UnixMilliseconds now ) override;
             int32                        getConnectionCount() const override { return _runtime.getConnectionCount(); }
             int32                        getOpenJobCount() const override { return _runtime.getOpenJobCount(); }
             void                         beginShutdown( const ServerShutdownNotice& notification ) override { _runtime.beginShutdown( notification ); }
@@ -165,7 +165,7 @@ namespace sw
         _bRestartAfterReload = SW_TRUE;
     }
 
-    void OnlineServerService::update( UnixMilliseconds nowMs )
+    void OnlineServerService::update( UnixMilliseconds now )
     {
         if ( _bRestartAfterReload == SW_TRUE )
         {
@@ -180,7 +180,7 @@ namespace sw
         const GameNetSessionSubsystem* const pNetSession = game::findSubsystem<GameNetSessionSubsystem>();
         if ( pNetSession != nullptr && pNetSession->getRole() == GameNetRole::Server )
             _runtime.setGameConnectionCount( pNetSession->getConnectedCount() ); // 디렉터리의 부하는 게임 포트의 손님 수다
-        _runtime.update( nowMs );
+        _runtime.update( now );
     }
 
     expected<void> OnlineServerService::startRuntime( const ServerServiceContext& context )

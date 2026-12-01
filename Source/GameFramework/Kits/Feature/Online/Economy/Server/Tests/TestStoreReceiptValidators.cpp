@@ -75,7 +75,7 @@ namespace
         template <typename TRig>
         static ReceiptValidationResult validate( TRig& rig, string_view storeName, string_view payload )
         {
-            rig._pValidator->submitValidation( makeRequest( storeName, payload ), rig._nowMs );
+            rig._pValidator->submitValidation( makeRequest( storeName, payload ), rig._now );
             rig.poll();
             vector<ReceiptValidationResult> listResult;
             rig._pValidator->pollCompletions( listResult );
@@ -99,7 +99,7 @@ namespace
         int32                              _tokenRequestCount{ 0 };
         int32                              _acknowledgeCount{ 0 };
         int32                              _acknowledgeStatus{ HTTPConstant::kStatusOk };
-        UnixMilliseconds                   _nowMs{ kNow };
+        UnixMilliseconds                   _now{ kNow };
 
         /** @param bRestoreCursor false 면 서비스가 기준 시각을 아직 넘기지 않은 제공자로 선다. */
         explicit GoogleFixture( bool bRestoreCursor = true )
@@ -165,7 +165,7 @@ namespace
         {
             for ( int32 round = 0; round < 40; ++round )
             {
-                _pValidator->update( _nowMs );
+                _pValidator->update( _now );
                 _http._server.update();
             }
         }
@@ -179,7 +179,7 @@ namespace
             task._storeName   = "google";
             task._recordKey   = "rcpt.google/rec";
             task._deliveryKey = string( deliveryKey );
-            _pValidator->confirmDelivery( task, _nowMs );
+            _pValidator->confirmDelivery( task, _now );
             poll();
             vector<ReceiptDeliveryResult> listServiceResult;
             _pValidator->pollDeliveryResults( listServiceResult );
@@ -214,7 +214,7 @@ namespace
         int32                             _transactionStatus{ HTTPConstant::kStatusOk };
         int32                             _historyStatus{ HTTPConstant::kStatusOk };
         const UnixMilliseconds            _start{ WallClock::nowUnixMilliseconds() }; ///< 사슬이 지금부터 하루 유효하므로 시계는 벽시계에서 출발한다
-        UnixMilliseconds                  _nowMs{ _start };
+        UnixMilliseconds                  _now{ _start };
 
         /** @param bMarkedChain false 면 사슬에 애플 표지 OID 를 넣지 않는다(검증기는 그래도 표지를 요구한다). */
         explicit AppleFixture( bool bSandboxServer = false, bool bMarkedChain = true )
@@ -275,7 +275,7 @@ namespace
         {
             for ( int32 round = 0; round < 40; ++round )
             {
-                _pValidator->update( _nowMs );
+                _pValidator->update( _now );
                 _http._server.update();
             }
         }
@@ -752,7 +752,7 @@ SW_TEST_CASE( GoogleReceiptValidatorTest, VoidedFollowsPagesThenMovesTheWindow )
     SW_EXPECT_TRUE( rig._listVoidedToken[0].empty() );
     SW_EXPECT_EQUAL( string( "P2" ), rig._listVoidedToken[1] );
 
-    rig._nowMs += kPoll;
+    rig._now += kPoll;
     rig.poll();
     SW_REQUIRE_EQUAL( size_t( 3 ), rig._listVoidedStart.size() );
     SW_EXPECT_EQUAL( to_string( ( kNow - kLookback ).count() ), rig._listVoidedStart[2] );
@@ -783,13 +783,13 @@ SW_TEST_CASE( GoogleReceiptValidatorTest, FailedVoidedKeepsTheWindow )
     GoogleFixture rig;
     rig.poll();
     rig._voidedStatus = 500;
-    rig._nowMs += kPoll;
+    rig._now += kPoll;
     rig.poll();
     rig._voidedStatus = HTTPConstant::kStatusOk;
     rig._listVoidedBody.push_back( "not json" );
-    rig._nowMs += kPoll;
+    rig._now += kPoll;
     rig.poll();
-    rig._nowMs += kPoll;
+    rig._now += kPoll;
     rig.poll();
     SW_REQUIRE_EQUAL( size_t( 4 ), rig._listVoidedStart.size() );
     for ( const string& start : rig._listVoidedStart )
@@ -942,14 +942,14 @@ SW_TEST_CASE( AppleReceiptValidatorTest, UnverifiedNotificationKeepsTheWindow )
 
     rig._signer = good;
     rig._listHistoryBody.push_back( Body::makeHistory( rig.makeRefundItem( "1" ) ) );
-    rig._nowMs += kPoll;
+    rig._now += kPoll;
     rig.poll();
     SW_EXPECT_EQUAL( size_t( 1 ), rig.takeRefunds().size() );
     SW_REQUIRE_EQUAL( size_t( 2 ), rig._listHistoryStart.size() );
     SW_EXPECT_EQUAL( ( rig._start - kLookback ).count(), rig._listHistoryStart[1] ); // 그대로다
 
-    const UnixMilliseconds readAt = rig._nowMs;
-    rig._nowMs += kPoll;
+    const UnixMilliseconds readAt = rig._now;
+    rig._now += kPoll;
     rig.poll();
     SW_REQUIRE_EQUAL( size_t( 3 ), rig._listHistoryStart.size() );
     SW_EXPECT_EQUAL( ( readAt - kLookback ).count(), rig._listHistoryStart[2] ); // 다 읽은 뒤에 옮겨진다
@@ -974,7 +974,7 @@ SW_TEST_CASE( AppleReceiptValidatorTest, RefundHistoryFollowsEveryPage )
     SW_REQUIRE_EQUAL( static_cast<size_t>( kPageCount ), rig._listHistoryToken.size() );
     SW_EXPECT_EQUAL( string( "11" ), rig._listHistoryToken[11] );
 
-    rig._nowMs += kPoll;
+    rig._now += kPoll;
     rig.poll();
     SW_REQUIRE_EQUAL( static_cast<size_t>( kPageCount + 1 ), rig._listHistoryStart.size() );
     SW_EXPECT_EQUAL( ( rig._start - kLookback ).count(), rig._listHistoryStart[kPageCount] ); // 끝까지 읽은 조회가 시작한 시각이 기준이다
@@ -986,9 +986,9 @@ SW_TEST_CASE( AppleReceiptValidatorTest, MoreWithoutTokenKeepsTheWindow )
     AppleFixture rig;
     rig._listHistoryBody.push_back( R"({"hasMore":true,"notificationHistory":[]})" );
     rig.poll();
-    rig._nowMs += kPoll;
+    rig._now += kPoll;
     rig.poll();
-    rig._nowMs += kPoll;
+    rig._now += kPoll;
     rig.poll();
     SW_REQUIRE_EQUAL( size_t( 3 ), rig._listHistoryStart.size() );
     SW_EXPECT_EQUAL( ( rig._start - kLookback ).count(), rig._listHistoryStart[1] );
@@ -1009,10 +1009,10 @@ SW_TEST_CASE( AppleReceiptValidatorTest, HistoryLimitFollowsTheEnvironment )
     AppleFixture rig( true );
     rig._historyStatus = 500;
     rig.poll();
-    rig._nowMs += kDay * 40; // 샌드박스 한계를 넘은 중단
+    rig._now += kDay * 40; // 샌드박스 한계를 넘은 중단
     rig.poll();
     SW_REQUIRE_EQUAL( size_t( 2 ), rig._listHistoryStart.size() );
-    SW_EXPECT_EQUAL( ( rig._nowMs - kDay * 29 ).count(), rig._listHistoryStart[1] );
+    SW_EXPECT_EQUAL( ( rig._now - kDay * 29 ).count(), rig._listHistoryStart[1] );
 }
 
 /** @brief [AppleReceiptValidatorTest] 종료: 날아가던 검증은 한 번만 Retry 로 끝나고 새 조회를 보내지 않는다 */
@@ -1021,7 +1021,7 @@ SW_TEST_CASE( AppleReceiptValidatorTest, ShutdownFinishesInFlightAsRetry )
     AppleFixture rig;
     rig.setTransaction( AppleBodyTestUtil::kGoodTransaction );
     rig.poll();
-    rig._pValidator->submitValidation( StoreTestUtil::makeRequest( "apple", "1234" ), rig._nowMs );
+    rig._pValidator->submitValidation( StoreTestUtil::makeRequest( "apple", "1234" ), rig._now );
     rig._pValidator->shutdown();
     rig.poll();
     vector<ReceiptValidationResult> listResult;
@@ -1030,7 +1030,7 @@ SW_TEST_CASE( AppleReceiptValidatorTest, ShutdownFinishesInFlightAsRetry )
     SW_EXPECT_TRUE( listResult[0]._status == ReceiptStatus::Retry );
     SW_EXPECT_EQUAL( string( "1234" ), listResult[0]._transactionID );
     const size_t polled = rig._listHistoryStart.size();
-    rig._nowMs += kPoll * 2;
+    rig._now += kPoll * 2;
     rig.poll();
     SW_EXPECT_EQUAL( polled, rig._listHistoryStart.size() );
 }

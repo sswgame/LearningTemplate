@@ -9,6 +9,7 @@
  */
 #pragma once
 #include "Core/Foundation/Constants.h"
+#include "Core/Foundation/Duration.h"
 #include "Core/Foundation/Macros.h"
 #include "Core/Foundation/TypeAliases.h"
 
@@ -81,9 +82,9 @@ namespace sw
     class LoadBotArrivalSchedule
     {
     public:
-        LoadBotArrivalSchedule( int32 ratePerSecond, int64 durationMs )
+        LoadBotArrivalSchedule( int32 ratePerSecond, Duration duration )
             : _ratePerSecond{ ratePerSecond }
-            , _totalCount{ static_cast<int64>( ratePerSecond ) * durationMs / constant::time::kMillisecondsPerSecond }
+            , _totalCount{ static_cast<int64>( ratePerSecond ) * duration.toMilliseconds() / constant::time::kMillisecondsPerSecond }
         {
         }
 

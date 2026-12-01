@@ -85,7 +85,7 @@ namespace sw
         // IOnlineServerService
         /** @brief 두 리슨 모두에서 받습니다 — GM 도구도 GM 포트에서 로그인합니다. */
         OnlineServiceExposure getExposure() const override { return OnlineServiceExposure::PlayerAndAdmin; }
-        void                  onServiceTick( OnlineServiceHost& host, UnixMilliseconds nowMs ) override;
+        void                  onServiceTick( OnlineServiceHost& host, UnixMilliseconds now ) override;
         void                  onHostShutdown( OnlineServiceHost& host ) override;
         void                  onAccountLeft( OnlineServiceHost& host, AccountID accountID ) override;
         /** @brief 로그인을 맡겨 둔 연결이 닫히면 그 로그인을 커밋하지 않게 한다(`LoginLogic::abandonRequest`). */
@@ -93,7 +93,7 @@ namespace sw
         void onServerBusMessage( OnlineServiceHost& host, const ServerBusMessage& message ) override;
 
         /** @brief 계정의 세션을 모두 끊습니다. @p reasonCode 는 끊김 알림에 싣습니다. `getSessionControl` 이 이 함수로 넘깁니다. */
-        void revokeAccountSessions( AccountID accountID, string_view reasonCode, UnixMilliseconds nowMs );
+        void revokeAccountSessions( AccountID accountID, string_view reasonCode, UnixMilliseconds now );
         /** @brief 다른 키트(운영 · 제재)에 거는 세션 끊기 창구입니다. 이 객체와 수명이 같습니다. */
         IAccountSessionControl& getSessionControl() { return _sessionControl; }
 
@@ -115,7 +115,7 @@ namespace sw
             {
             }
 
-            void revokeAccountSessions( AccountID accountID, string_view reasonCode, UnixMilliseconds nowMs ) override { _server.revokeAccountSessions( accountID, reasonCode, nowMs ); }
+            void revokeAccountSessions( AccountID accountID, string_view reasonCode, UnixMilliseconds now ) override { _server.revokeAccountSessions( accountID, reasonCode, now ); }
 
         private:
             AccountService& _server;
@@ -165,9 +165,9 @@ namespace sw
         AccountServiceConfig                         _settings;
         LoginLogic*                                  _pLoginLogic;
         OnlineServiceHost*                           _pHost; ///< 붙은 호스트(`attachHost` 가 잇고 `onHostShutdown` 이 놓는다)
-        UnixMilliseconds                             _nowMs;
-        UnixMilliseconds                             _nextPurgeMs;
-        UnixMilliseconds                             _nextRefreshMs;
+        UnixMilliseconds                             _now;
+        UnixMilliseconds                             _nextPurge;
+        UnixMilliseconds                             _nextRefresh;
         uint8                                        _bHostAttached;
     };
 } // namespace sw

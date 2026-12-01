@@ -54,7 +54,7 @@ namespace sw
     /** @brief GM 명령 하나가 응답을 기다리는 동안 드는 칸입니다. 저장소 완료 뒤 세션 끊기 · 넘기기 · 알림이 읽는다. */
     struct AdminCallRecord
     {
-        UnixMilliseconds _nowMs{ 0 };
+        UnixMilliseconds _now{ 0 };
         AdminRequest     _request{}; ///< 점검 · 공지 · 라이브 이벤트 명령만 쓴다. 등급 확인 뒤 그 키트에 넘긴다
         AccountID        _adminID{ kInvalidAccountID };
         AccountID        _targetID{ kInvalidAccountID };
@@ -83,22 +83,22 @@ namespace sw
         void shutdown();
 
         /** @brief 명령 하나를 처리합니다. @p adminID 는 로그인한 GM 계정이며 호스트 경로에서는 `OnlineCallContext::_accountID` 입니다. @p onReply 는 정확히 한 번 불립니다. */
-        void submitCall( AccountID adminID, uint16 method, const AdminRequest& request, const NetIdempotencyKey& idempotencyKey, UnixMilliseconds nowMs, ReplyDelegate onReply );
+        void submitCall( AccountID adminID, uint16 method, const AdminRequest& request, const NetIdempotencyKey& idempotencyKey, UnixMilliseconds now, ReplyDelegate onReply );
         /** @brief 서버 설정의 첫 관리자를 맡깁니다. 레코드가 없을 때만 넣으며 서버 조립 단계가 기동할 때 부릅니다. */
-        void seedRole( AccountID accountID, AdminRole role, UnixMilliseconds nowMs );
-        void update( UnixMilliseconds nowMs );
+        void seedRole( AccountID accountID, AdminRole role, UnixMilliseconds now );
+        void update( UnixMilliseconds now );
 
         // 프로토콜 표의 메서드 - 명령마다 요청 형식이 같아 하나로 받고 번호로 가른다(권한 표 · 저장 로직이 번호를 본다)
         template <typename TMethod>
         void handleCall( OnlineServerCall<TMethod> call, const OnlineCallContext& context, const AdminRequest& request )
         {
-            startCall( call._callID, context._accountID, TMethod::kID, request, context._idempotencyKey, context._nowMs );
+            startCall( call._callID, context._accountID, TMethod::kID, request, context._idempotencyKey, context._now );
         }
 
         // IOnlineServerService
         /** @brief GM 리슨(서버 설정 `_adminServicePort`)이 있으면 그 연결만 받습니다 — 플레이어 포트에서는 없는 영역과 같은 답입니다. */
         OnlineServiceExposure getExposure() const override { return OnlineServiceExposure::Admin; }
-        void                  onServiceTick( OnlineServiceHost& host, UnixMilliseconds nowMs ) override;
+        void                  onServiceTick( OnlineServiceHost& host, UnixMilliseconds now ) override;
 
         /** @brief 작업의 `complete` 가 호출합니다. */
         void  completeCall( uint64 callID, AdminServiceResult serviceResult, AdminReply& inoutReply );
@@ -108,7 +108,7 @@ namespace sw
         int32 getOpenJobCount() const { return getPendingCallCount() + _store.getOpenCount(); }
 
     private:
-        void startCall( uint64 callID, AccountID adminID, uint16 method, const AdminRequest& request, const NetIdempotencyKey& idempotencyKey, UnixMilliseconds nowMs );
+        void startCall( uint64 callID, AccountID adminID, uint16 method, const AdminRequest& request, const NetIdempotencyKey& idempotencyKey, UnixMilliseconds now );
         /** @brief 호출을 @p reply 로 끝냅니다. 같은 프로세스 호출이면 델리게이트로, 호스트 호출이면 표(공통 범주 · 보존 · 지표)로 갑니다. */
         /** @brief 호출을 끝냅니다. 원격이면 공통 범주는 `finishCall`, 같은 프로세스면 `OnlineResult` 로 답합니다. */
         void respondCall( uint64 callID, const AdminServiceResult& serviceResult, const AdminReply& reply );

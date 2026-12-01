@@ -86,7 +86,7 @@ namespace sw
         template <class, class, class, class>
         friend class OnlineServerKit;
 
-        const IClock& _clock; ///< 시한 · 백오프를 재는 단조 시계(외부 HTTP 클라이언트가 받는다). 요청 시각(`_nowMs`)과 형식이 달라 섞이지 않는다
+        const IClock& _clock; ///< 시한 · 백오프를 재는 단조 시계(외부 HTTP 클라이언트가 받는다). 요청 시각(`_now`)과 형식이 달라 섞이지 않는다
 
         // 런타임이 채운다.
         OnlineServiceHost*        _pHost{ nullptr };
@@ -101,7 +101,7 @@ namespace sw
         const OnlineServerConfig* _pConfig{ nullptr };
         uint64                    _serverID{ 1 };
         ServerDescriptor          _serverDescriptor{}; ///< 이 서버의 설명(id · 종류 · 지역 · 공개 주소 · 게임 포트와 수). 디렉터리 등록과 매칭 백필이 같은 값을 쓴다. 매칭 키트가 정원을 게임이 정한 자리 수로 바꾸면 런타임이 다음 갱신에 등록한다
-        UnixMilliseconds          _nowMs{ 0 };         ///< 시작 시각. 테스트는 가짜 시각을 넣는다
+        UnixMilliseconds          _now{ 0 };           ///< 시작 시각. 테스트는 가짜 시각을 넣는다
 
         // 키트가 `initialize` 에서 채운다(`IOnlineServerKit::addTTLRule`). 런타임이 키트를 모두 띄운 뒤 기반 규칙과 함께 보존 쓸기에 넘긴다.
         vector<ServiceTTLRule> _listTTLRule{};
@@ -150,7 +150,7 @@ namespace sw
         IOnlineServerKit& operator=( const IOnlineServerKit& ) = delete;
 
         /** @brief 서버 루프마다 호스트 틱 뒤에 불립니다. 바인딩의 `onServiceTick` 이 하지 않는 일(서버 등록 하트비트 등)만 둡니다. */
-        virtual void update( UnixMilliseconds nowMs ) { (void)nowMs; }
+        virtual void update( UnixMilliseconds now ) { (void)now; }
         /** @brief 호스트를 내리기 전입니다. 맡긴 캐시 요청을 취소하고, 구독을 풀고, 저장 일을 회수합니다. */
         virtual void stop() = 0;
         /** @brief 호스트와 저장소를 종료하고 남은 완료를 돌린 뒤입니다. 저장소 완료가 부르는 로직(로그인 서비스 등)의 마지막 정리를 합니다. */

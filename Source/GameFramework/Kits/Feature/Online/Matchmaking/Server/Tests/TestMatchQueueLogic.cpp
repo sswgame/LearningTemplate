@@ -153,13 +153,13 @@ namespace
         void start( const vector<MatchModeDef>& listMode ) { SW_EXPECT_TRUE( _queue.initialize( makeDependencies(), listMode ) ); }
 
         /** @brief 임대 · 서버 목록 · 매처를 한 번 돌리고, 캐시 답과 버스 메시지를 끝까지 나눠 줍니다. */
-        void update( UnixMilliseconds nowMs )
+        void update( UnixMilliseconds now )
         {
-            _queue.update( nowMs );
-            poll( nowMs );
+            _queue.update( now );
+            poll( now );
         }
 
-        void poll( UnixMilliseconds nowMs )
+        void poll( UnixMilliseconds now )
         {
             for ( int32 round = 0; round < 8; ++round )
             {
@@ -179,7 +179,7 @@ namespace
                     job += _transport->pollMessages( listMessage );
                     for ( const ServerBusMessage& message : listMessage )
                     {
-                        _queue.handleBusMessage( message, nowMs );
+                        _queue.handleBusMessage( message, now );
                     }
                 }
                 if ( job == 0 )
@@ -187,9 +187,9 @@ namespace
             }
         }
 
-        MatchQueueCompletion join( AccountID accountID, UnixMilliseconds nowMs = kNow, string_view modeID = "duel", string_view region = "kr" )
+        MatchQueueCompletion join( AccountID accountID, UnixMilliseconds now = kNow, string_view modeID = "duel", string_view region = "kr" )
         {
-            _queue.joinQueue( accountID, modeID, region, nowMs, 7 );
+            _queue.joinQueue( accountID, modeID, region, now, 7 );
             return takeCompletion();
         }
 
@@ -217,7 +217,7 @@ namespace
     {
         ServerRegistration _registration;
 
-        void start( CacheStoreRouter& router, UnixMilliseconds nowMs, string_view region = "kr", uint64 serverID = kGameID, int32 capacity = 100 )
+        void start( CacheStoreRouter& router, UnixMilliseconds now, string_view region = "kr", uint64 serverID = kGameID, int32 capacity = 100 )
         {
             ServerDescriptor descriptor;
             descriptor._serverID  = serverID;
@@ -229,7 +229,7 @@ namespace
             descriptor._portCount = 1;
             SW_REQUIRE_TRUE( _registration.initialize( &router, descriptor ) );
             _registration.setState( ServerState::Open );
-            _registration.update( nowMs );
+            _registration.update( now );
         }
     };
 
@@ -280,12 +280,12 @@ namespace
         {
         }
 
-        void updateBoth( UnixMilliseconds nowMs )
+        void updateBoth( UnixMilliseconds now )
         {
             for ( int32 round = 0; round < 3; ++round )
             {
-                _serverA.update( nowMs );
-                _serverB.update( nowMs );
+                _serverA.update( now );
+                _serverB.update( now );
             }
         }
 
@@ -1374,10 +1374,10 @@ SW_TEST_CASE( MatchQueueLogicTest, SingleSeatServerTakesOneMatchAtATime )
     world._game._registration.confirmSeats( 1, Duration::fromSeconds( 30 ) );
     world._game._registration.update( kNow + Duration::fromMilliseconds( 2 ) );
     SW_EXPECT_TRUE( world._server.join( kBob, kNow + Duration::fromMilliseconds( 3 ), "solo" )._result == MatchmakingResult::Ok );
-    for ( UnixMilliseconds nowMs = kNow + Duration::fromMilliseconds( 3000 ); nowMs <= kNow + Duration::fromMilliseconds( 9000 ); nowMs += Duration::fromMilliseconds( 3000 ) )
+    for ( UnixMilliseconds now = kNow + Duration::fromMilliseconds( 3000 ); now <= kNow + Duration::fromMilliseconds( 9000 ); now += Duration::fromMilliseconds( 3000 ) )
     {
-        world._game._registration.update( nowMs );
-        world._server.update( nowMs );
+        world._game._registration.update( now );
+        world._server.update( now );
         SW_EXPECT_TRUE( world._server.takeNotifications().empty() );
     }
 

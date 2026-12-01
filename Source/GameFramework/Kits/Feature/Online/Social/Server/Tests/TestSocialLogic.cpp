@@ -158,9 +158,9 @@ namespace
             (void)takeNotifications();
         }
 
-        SocialServiceResult setPresence( AccountID accountID, SocialPresenceStatus status, string_view activity = "", UnixMilliseconds nowMs = kNow )
+        SocialServiceResult setPresence( AccountID accountID, SocialPresenceStatus status, string_view activity = "", UnixMilliseconds now = kNow )
         {
-            _service.setPresence( accountID, status, activity, nowMs, _nextTag++ );
+            _service.setPresence( accountID, status, activity, now, _nextTag++ );
             return take()._result;
         }
 

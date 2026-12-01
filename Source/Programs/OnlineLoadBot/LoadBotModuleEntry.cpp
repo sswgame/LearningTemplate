@@ -64,9 +64,9 @@ namespace sw
 
         struct LoadBotModuleEntryInternal
         {
-            static constexpr uint16 kDefaultServerPort = OnlineProtocolConstant::kDefaultPort;
-            static constexpr int64  kIdleSleepNs       = 200000; ///< 틱 사이 — 전송을 I/O 스레드 없이 돌리므로 짧게
-            static constexpr int32  kPercentScale      = 100;
+            static constexpr uint16   kDefaultServerPort = OnlineProtocolConstant::kDefaultPort;
+            static constexpr Duration kIdleSleep         = Duration::fromMicroseconds( 200 ); ///< 틱 사이 — 전송을 I/O 스레드 없이 돌리므로 짧게
+            static constexpr int32    kPercentScale      = 100;
 
             /**
              * @brief 봇 인자를 `CommandLine` 으로 읽습니다(엔진 표준 인자는 등록하지 않는다 — 봇 인자만 받는다).
@@ -150,9 +150,9 @@ namespace sw
                 const AutomationLoad& load = declaration.getTestOptions()._load;
                 if ( load._bDeclared == false || load._clientCount == 0 )
                     return unexpected( Error{ ErrorKind::InvalidArgument, "needs <Load clients=\"N\" rampUpSeconds=\"S\" durationSeconds=\"S\"/> with clients > 0", loadPath.str() } );
-                inoutScenario._botCount   = static_cast<int32>( load._clientCount );
-                inoutScenario._rampUpMs   = static_cast<int64>( load._rampUpSeconds * constant::time::kMillisecondsPerSecond );
-                inoutScenario._durationMs = static_cast<int64>( load._durationSeconds * constant::time::kMillisecondsPerSecond );
+                inoutScenario._botCount = static_cast<int32>( load._clientCount );
+                inoutScenario._rampUp   = Duration::fromSeconds( load._rampUpSeconds );
+                inoutScenario._duration = Duration::fromSeconds( load._durationSeconds );
                 return {};
             }
 
@@ -277,7 +277,7 @@ namespace sw
                 {
                     localServer.update( WallClock::nowUnixMilliseconds() );
                     bRunning = runner.update();
-                    SystemMonotonicClock::sleep( Duration::fromNanoseconds( kIdleSleepNs ) );
+                    SystemMonotonicClock::sleep( kIdleSleep );
                 }
 
                 const int64 elapsedMs = runner.getElapsedMs();

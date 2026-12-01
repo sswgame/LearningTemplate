@@ -34,7 +34,7 @@ namespace sw
         , _pHost{ nullptr }
         , _serverID{ 0 }
         , _lookupIDAllocator{}
-        , _nextRefreshMs{ 0 }
+        , _nextRefresh{ 0 }
     {
     }
 
@@ -103,12 +103,12 @@ namespace sw
         pRouter->submit( CacheRequest::makeCompareAndErase( makeNameKey( identity._displayName ), makeNameValue( identity ) ) );
     }
 
-    void CacheAccountPresence::update( UnixMilliseconds nowMs )
+    void CacheAccountPresence::update( UnixMilliseconds now )
     {
         deliverDeferred();
-        if ( _pHost == nullptr || nowMs < _nextRefreshMs )
+        if ( _pHost == nullptr || now < _nextRefresh )
             return;
-        _nextRefreshMs = nowMs + _settings._refreshIntervalMs;
+        _nextRefresh = now + _settings._refreshIntervalMs;
         for ( const auto& [accountID, identity] : _mapAccountToIdentity )
         {
             writeAccountEntries( identity, true );

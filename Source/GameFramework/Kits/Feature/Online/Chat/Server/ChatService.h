@@ -44,7 +44,7 @@ namespace sw
         void handleCall( OnlineServerCall<ChatMethod::Report> call, const OnlineCallContext& context, const ChatReportRequest& request );
 
         // IOnlineServerService
-        void onServiceTick( OnlineServiceHost& host, UnixMilliseconds nowMs ) override;
+        void onServiceTick( OnlineServiceHost& host, UnixMilliseconds now ) override;
         void onHostShutdown( OnlineServiceHost& host ) override;
         void onAccountLeft( OnlineServiceHost& host, AccountID accountID ) override;
         void onServerBusMessage( OnlineServiceHost& host, const ServerBusMessage& message ) override;

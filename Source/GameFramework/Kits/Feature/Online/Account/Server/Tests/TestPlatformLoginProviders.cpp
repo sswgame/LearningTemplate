@@ -101,20 +101,20 @@ namespace
         }
 
         /** @brief 제공자와 서버를 번갈아 돌려 왕복을 끝냅니다. */
-        void poll( IPlatformLoginProvider& provider, UnixMilliseconds nowMs = kNow )
+        void poll( IPlatformLoginProvider& provider, UnixMilliseconds now = kNow )
         {
             for ( int32 round = 0; round < 40; ++round )
             {
-                provider.update( nowMs );
+                provider.update( now );
                 _server.update();
             }
         }
 
         /** @brief 티켓 하나를 확인하고 결과 하나를 받습니다. */
-        PlatformLoginVerification verify( IPlatformLoginProvider& provider, string_view ticket, UnixMilliseconds nowMs = kNow )
+        PlatformLoginVerification verify( IPlatformLoginProvider& provider, string_view ticket, UnixMilliseconds now = kNow )
         {
-            const uint64 verificationID = provider.submitVerification( SecretBytes( ticket.data(), ticket.size() ), nowMs );
-            poll( provider, nowMs );
+            const uint64 verificationID = provider.submitVerification( SecretBytes( ticket.data(), ticket.size() ), now );
+            poll( provider, now );
             vector<PlatformLoginVerification> listVerification;
             (void)provider.pollVerifications( listVerification );
             SW_EXPECT_EQUAL( size_t( 1 ), listVerification.size() );

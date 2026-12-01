@@ -89,7 +89,7 @@ namespace sw
         , _presenceFinds{}
         , _pHost{ nullptr }
         , _arrExpiredCounter{}
-        , _nowMs{ 0 }
+        , _now{ 0 }
         , _sweepJob{}
         , _campaignJob{}
         , _notificationJob{}
@@ -162,12 +162,12 @@ namespace sw
         _pHost = nullptr;
     }
 
-    void MailboxService::update( UnixMilliseconds nowMs )
+    void MailboxService::update( UnixMilliseconds now )
     {
-        _nowMs = nowMs;
+        _now = now;
         if ( _store.hasStore() == false )
             return;
-        if ( _campaignJob.tryStart( nowMs ) )
+        if ( _campaignJob.tryStart( now ) )
         {
             _store.submit( []( IServiceStoreConnection& connection )
             {
@@ -177,18 +177,18 @@ namespace sw
             }, [this]( ServiceStoreRead<vector<ServiceMailCampaign>>& read, ServiceStoreCompletion completion )
             { completeCampaignRefresh( read._result, read._value, completion ); } );
         }
-        if ( _sweepJob.tryStart( nowMs ) )
+        if ( _sweepJob.tryStart( now ) )
         {
             const int32 batchCount = _settings._sweepBatchCount;
-            _store.submit( [nowMs, batchCount]( IServiceStoreConnection& connection )
+            _store.submit( [now, batchCount]( IServiceStoreConnection& connection )
             {
                 MailboxSweepStats stats;
-                MailboxStoreLogic::sweepExpired( connection, nowMs, batchCount, stats );
+                MailboxStoreLogic::sweepExpired( connection, now, batchCount, stats );
                 return stats;
             }, [this]( const MailboxSweepStats& stats, ServiceStoreCompletion completion )
             { completeSweep( stats, completion ); } );
         }
-        if ( _pHost != nullptr && _notificationJob.tryStart( nowMs ) )
+        if ( _pHost != nullptr && _notificationJob.tryStart( now ) )
         {
             const int32 batchCount = _settings._notificationBatchCount;
             _store.submit( [batchCount]( IServiceStoreConnection& connection )
@@ -246,7 +246,7 @@ namespace sw
     {
         if ( _settings._pOfflinePush == nullptr || accountID == kInvalidAccountID )
             return;
-        (void)_settings._pOfflinePush->sendOfflinePush( accountID, "push.mail.title", "push.mail.body", "mailbox", _nowMs ); // 도배 제한에 걸리면 보내지 않는다. 우편은 목록에 있다
+        (void)_settings._pOfflinePush->sendOfflinePush( accountID, "push.mail.title", "push.mail.body", "mailbox", _now ); // 도배 제한에 걸리면 보내지 않는다. 우편은 목록에 있다
     }
 
     void MailboxService::onScheduledRun( const ScheduledRun& run )
@@ -259,10 +259,10 @@ namespace sw
         _sweepJob.request();
     }
 
-    void MailboxService::onServiceTick( OnlineServiceHost& host, UnixMilliseconds nowMs )
+    void MailboxService::onServiceTick( OnlineServiceHost& host, UnixMilliseconds now )
     {
         _pHost = &host;
-        update( nowMs );
+        update( now );
     }
 
     template <typename TMethod>
@@ -276,7 +276,7 @@ namespace sw
         MailboxCallInput input;
         input._pPolicy              = _settings._pPolicy;
         input._accountID            = context._accountID;
-        input._now                  = context._nowMs;
+        input._now                  = context._now;
         input._claimedRetention     = _settings._claimedRetention;
         input._maxClaimAllCount     = _settings._maxClaimAllCount;
         input._maxClaimAllScanCount = _settings._maxClaimAllScanCount;
@@ -365,7 +365,7 @@ namespace sw
         _listCampaign.clear();
         for ( ServiceMailCampaign& campaign : inoutListCampaign )
         {
-            if ( campaign.isActive( _nowMs ) || campaign._start > _nowMs )
+            if ( campaign.isActive( _now ) || campaign._start > _now )
                 _listCampaign.push_back( std::move( campaign ) );
         }
     }

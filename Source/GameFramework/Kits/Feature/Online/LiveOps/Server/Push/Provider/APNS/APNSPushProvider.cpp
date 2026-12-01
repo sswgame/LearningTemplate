@@ -93,18 +93,18 @@ namespace sw
         return response.isTransientFailure() ? PushDeliveryStatus::Transient : PushDeliveryStatus::Rejected; // 403(제공자 토큰)과 그 밖의 4xx 는 다시 보내지 않는다
     }
 
-    Duration APNSPushProvider::computeRetryAfter( const HTTPClientResponse& response, UnixMilliseconds nowMs )
+    Duration APNSPushProvider::computeRetryAfter( const HTTPClientResponse& response, UnixMilliseconds now )
     {
-        const Duration retryAfter = response.getRetryAfter( nowMs );
+        const Duration retryAfter = response.getRetryAfter( now );
         if ( retryAfter > Duration::zero() )
             return retryAfter;
         return response.getKind() == HTTPResponseKind::ServerError ? APNSPushProviderInternal::kServerErrorRetry : Duration::zero();
     }
 
-    Duration APNSPushProvider::ensureProviderToken( UnixMilliseconds nowMs )
+    Duration APNSPushProvider::ensureProviderToken( UnixMilliseconds now )
     {
         using Internal             = APNSPushProviderInternal;
-        const Duration sinceIssued = nowMs - _tokenIssued;
+        const Duration sinceIssued = now - _tokenIssued;
         if ( _providerToken.empty() == false && sinceIssued < kTokenRefresh )
             return Duration::zero();
         if ( _tokenIssued != UnixMilliseconds{} && sinceIssued < _settings._tokenRefreshMin ) // 403 으로 버린 직후다 — 잦은 갱신은 429 로 막힌다
@@ -114,7 +114,7 @@ namespace sw
         writer.key( "iss" );
         writer.valueString( _settings._teamID );
         writer.key( "iat" );
-        writer.valueInt( nowMs.toSeconds() );
+        writer.valueInt( now.toSeconds() );
         writer.endObject();
         const auto payload = writer.finish();
         string     token;
@@ -126,11 +126,11 @@ namespace sw
             return Internal::kTokenSignFailed;
         }
         _providerToken = std::move( token );
-        _tokenIssued   = nowMs;
+        _tokenIssued   = now;
         return Duration::zero();
     }
 
-    void APNSPushProvider::send( uint64 deliveryID, const string& deviceToken, const string& locale, const PushNotificationMessage& message, UnixMilliseconds nowMs )
+    void APNSPushProvider::send( uint64 deliveryID, const string& deviceToken, const string& locale, const PushNotificationMessage& message, UnixMilliseconds now )
     {
         using Internal = APNSPushProviderInternal;
         (void)locale; // 문구는 현지화 키라 기기가 푼다
@@ -139,7 +139,7 @@ namespace sw
             complete( deliveryID, PushDeliveryStatus::InvalidToken ); // 경로에 넣을 수 없는 토큰이다 — 보내지 않는다
             return;
         }
-        const Duration refreshWait = ensureProviderToken( nowMs );
+        const Duration refreshWait = ensureProviderToken( now );
         if ( refreshWait != Duration::zero() )
         {
             if ( refreshWait > Duration::zero() )
@@ -172,7 +172,7 @@ namespace sw
         _mapRequestToDelivery[_pHTTPClient->submitRequest( request )] = deliveryID;
     }
 
-    void APNSPushProvider::finishSend( uint64 deliveryID, const HTTPClientResponse& response, UnixMilliseconds nowMs )
+    void APNSPushProvider::finishSend( uint64 deliveryID, const HTTPClientResponse& response, UnixMilliseconds now )
     {
         if ( response.getKind() == HTTPResponseKind::Denied )
         {
@@ -180,7 +180,7 @@ namespace sw
             _providerToken.clear();
             SW_LOG_WARNING_ID( "ApnsPushProvider.APNsRejectedProviderToken", "APNs rejected the provider token (status %#) - it will be signed again after the minimum interval", response.getStatusCode() );
         }
-        complete( deliveryID, mapStatus( response ), computeRetryAfter( response, nowMs ) );
+        complete( deliveryID, mapStatus( response ), computeRetryAfter( response, now ) );
     }
 
     void APNSPushProvider::complete( uint64 deliveryID, PushDeliveryStatus status, Duration retryAfter )
@@ -188,9 +188,9 @@ namespace sw
         _resultBuffer.push( PushDeliveryResult{ deliveryID, retryAfter, status } );
     }
 
-    void APNSPushProvider::update( UnixMilliseconds nowMs )
+    void APNSPushProvider::update( UnixMilliseconds now )
     {
-        (void)nowMs;
+        (void)now;
         _pHTTPClient->update();
         vector<HTTPClientResponse> listResponse;
         (void)_pHTTPClient->pollResponses( listResponse );
@@ -201,7 +201,7 @@ namespace sw
                 continue;
             const uint64 deliveryID = requestIt->second;
             _mapRequestToDelivery.erase( requestIt );
-            finishSend( deliveryID, response, nowMs );
+            finishSend( deliveryID, response, now );
         }
     }
 

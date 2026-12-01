@@ -33,9 +33,9 @@ namespace sw
         void scriptResult( string_view deviceToken, PushDeliveryStatus status, int32 count = 1, Duration retryAfter = Duration::zero() );
 
         string_view getProviderID() const override { return "fake"; }
-        void        send( uint64 deliveryID, const string& deviceToken, const string& locale, const PushNotificationMessage& message, UnixMilliseconds nowMs ) override;
+        void        send( uint64 deliveryID, const string& deviceToken, const string& locale, const PushNotificationMessage& message, UnixMilliseconds now ) override;
         bool        supportsTopics() const override { return true; }
-        void        sendToTopic( uint64 deliveryID, string_view topic, const PushNotificationMessage& message, UnixMilliseconds nowMs ) override;
+        void        sendToTopic( uint64 deliveryID, string_view topic, const PushNotificationMessage& message, UnixMilliseconds now ) override;
         int32       pollResults( vector<PushDeliveryResult>& outListResult ) override;
 
         const vector<SentRecord>& getSent() const { return _listSent; }

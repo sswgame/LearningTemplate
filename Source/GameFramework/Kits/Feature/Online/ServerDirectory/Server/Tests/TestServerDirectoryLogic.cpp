@@ -131,11 +131,11 @@ namespace
         }
 
         /** @brief 서비스와 등록을 한 번 돌리고 캐시 · 저장소 답을 끝까지 나눠 줍니다. */
-        void update( UnixMilliseconds nowMs )
+        void update( UnixMilliseconds now )
         {
-            _service.update( nowMs );
+            _service.update( now );
             if ( _registration.getStatus()._descriptor._serverID != 0 )
-                _registration.update( nowMs );
+                _registration.update( now );
             poll();
         }
 
@@ -159,12 +159,12 @@ namespace
             refreshRegistry();
         }
 
-        void refreshRegistry( UnixMilliseconds nowMs = kNow )
+        void refreshRegistry( UnixMilliseconds now = kNow )
         {
             // 색인 → 기록 두 왕복과 읽기 주기를 지나게 시각을 조금씩 민다
             for ( int64 offset = 0; offset < 4; ++offset )
             {
-                update( nowMs + Duration::fromMilliseconds( offset ) );
+                update( now + Duration::fromMilliseconds( offset ) );
             }
         }
 
@@ -250,7 +250,7 @@ SW_TEST_CASE( ServerDirectoryLogicTest, MaintenanceBlocksAssignment )
 {
     DirectoryServiceFixture rig;
     rig.startServer();
-    const UnixMilliseconds nowMs{ kNow };
+    const UnixMilliseconds now{ kNow };
 
     SW_REQUIRE_TRUE( rig.setMaintenance( makeWindow() ) == ServerDirectoryResult::Ok );
     SW_EXPECT_TRUE( rig.assign( kPlayer, makeAssignment() ) == ServerDirectoryResult::Ok ); // 아직 다시 읽기 전이다
@@ -263,15 +263,15 @@ SW_TEST_CASE( ServerDirectoryLogicTest, MaintenanceBlocksAssignment )
     SW_EXPECT_EQUAL( string( "maint.key" ), blocked._messageKey );
 
     MaintenanceWindow window;
-    SW_EXPECT_TRUE( rig._service.isBlockedByMaintenance( "game", kPlayer, nowMs, &window ) );
+    SW_EXPECT_TRUE( rig._service.isBlockedByMaintenance( "game", kPlayer, now, &window ) );
     SW_EXPECT_EQUAL( string( "game" ), window._scope );
-    SW_EXPECT_FALSE( rig._service.isBlockedByMaintenance( "chat", kPlayer, nowMs ) );
+    SW_EXPECT_FALSE( rig._service.isBlockedByMaintenance( "chat", kPlayer, now ) );
     SW_EXPECT_FALSE( rig._service.isBlockedByMaintenance( "game", kPlayer, kNow + Duration::fromMilliseconds( 1000 ) ) );
 
-    rig._service.clearMaintenance( "game", makeGM(), "memo", nowMs, 2 );
+    rig._service.clearMaintenance( "game", makeGM(), "memo", now, 2 );
     SW_REQUIRE_TRUE( rig.finishOne() == ServerDirectoryResult::Ok );
     rig.update( kNow );
-    SW_EXPECT_FALSE( rig._service.isBlockedByMaintenance( "game", kPlayer, nowMs ) );
+    SW_EXPECT_FALSE( rig._service.isBlockedByMaintenance( "game", kPlayer, now ) );
 }
 
 /** @brief [ServerDirectoryLogicTest] 허용 계정: 점검 중에도 배정받고, 점검 상태의 서버도 후보다. 다른 계정은 막히며 상태에 허용 목록이 보이지 않는 것은 형식이 보장한다 */
@@ -337,18 +337,18 @@ SW_TEST_CASE( ServerDirectoryLogicTest, OperatorGuardRefusesNonOperators )
 {
     SW_EXPECT_LOG( "ServiceAuditLog.WriteWithoutGuard" ); // 권한 확인 없는 운영자 쓰기는 감사 기록이 거절하며 오류로 남긴다
     DirectoryServiceFixture rig;
-    const UnixMilliseconds  nowMs{ kNow };
+    const UnixMilliseconds  now{ kNow };
     const ServiceOperator   stranger{ kStranger, make_shared<const DenyGuard>() };
     const ServiceOperator   withoutGuard{ kStranger, nullptr };
 
-    rig._service.setMaintenance( makeWindow(), stranger, "memo", nowMs, 1 );
+    rig._service.setMaintenance( makeWindow(), stranger, "memo", now, 1 );
     SW_EXPECT_TRUE( rig.finishOne().hasError( OnlineError::kForbidden ) );
-    rig._service.postAnnouncement( makeAnnouncement( 4 ), withoutGuard, nowMs, 2 );
+    rig._service.postAnnouncement( makeAnnouncement( 4 ), withoutGuard, now, 2 );
     SW_EXPECT_TRUE( rig.finishOne().hasError( OnlineError::kForbidden ) );
 
     IServerDirectoryControl& control = rig._service;
-    control.clearMaintenance( "game", stranger, "memo", nowMs, 3 );
-    control.removeAnnouncement( 4, stranger, nowMs, 4 );
+    control.clearMaintenance( "game", stranger, "memo", now, 3 );
+    control.removeAnnouncement( 4, stranger, now, 4 );
     rig.poll();
     vector<ServerDirectoryControlCompletion> listCompletion;
     control.takeControlCompletions( listCompletion );
@@ -388,7 +388,7 @@ SW_TEST_CASE( ServerDirectoryLogicTest, OperatorGuardRefusesNonOperators )
     // 운영자는 통과하고 효과 줄이 남는다
     SW_REQUIRE_TRUE( rig.setMaintenance( makeWindow() ) == ServerDirectoryResult::Ok );
     rig.update( kNow );
-    SW_EXPECT_TRUE( rig._service.isBlockedByMaintenance( "game", kPlayer, nowMs ) );
+    SW_EXPECT_TRUE( rig._service.isBlockedByMaintenance( "game", kPlayer, now ) );
     listEntry.clear();
     SW_REQUIRE_TRUE( ServiceAuditLog::listEntries( rig._database, "sd/", "", 10, listEntry, nextCursor ) == ServiceStoreResult::Ok );
     SW_REQUIRE_EQUAL( size_t( 5 ), listEntry.size() );
@@ -399,20 +399,20 @@ SW_TEST_CASE( ServerDirectoryLogicTest, OperatorGuardRefusesNonOperators )
 SW_TEST_CASE( ServerDirectoryLogicTest, StoreFailuresKeepPreviousState )
 {
     DirectoryServiceFixture rig;
-    const UnixMilliseconds  nowMs{ kNow };
+    const UnixMilliseconds  now{ kNow };
     SW_REQUIRE_TRUE( rig.setMaintenance( makeWindow() ) == ServerDirectoryResult::Ok );
     rig.update( kNow );
-    SW_REQUIRE_TRUE( rig._service.isBlockedByMaintenance( "game", kPlayer, nowMs ) );
+    SW_REQUIRE_TRUE( rig._service.isBlockedByMaintenance( "game", kPlayer, now ) );
 
     rig._database.armFault( ServiceStoreFault::RejectCommit );
     SW_EXPECT_TRUE( rig.setMaintenance( makeWindow( "chat" ) ).hasError( OnlineError::kUnavailable ) );
     rig.update( kNow );
-    SW_EXPECT_FALSE( rig._service.isBlockedByMaintenance( "chat", kPlayer, nowMs ) );
+    SW_EXPECT_FALSE( rig._service.isBlockedByMaintenance( "chat", kPlayer, now ) );
 
     rig._database.armFault( ServiceStoreFault::RejectRead );
     rig._service.notifyChanged();
     rig.update( kNow );
-    SW_EXPECT_TRUE( rig._service.isBlockedByMaintenance( "game", kPlayer, nowMs ) );
+    SW_EXPECT_TRUE( rig._service.isBlockedByMaintenance( "game", kPlayer, now ) );
     SW_EXPECT_EQUAL( 0, rig._service.getPendingCount() );
 }
 
@@ -421,15 +421,15 @@ SW_TEST_CASE( ServerDirectoryLogicTest, BadRecordKeepsPreviousState )
 {
     SW_EXPECT_LOG( "ServerDirectoryLogic.ServerDirectoryMaintenanceRecord" );
     DirectoryServiceFixture rig;
-    const UnixMilliseconds  nowMs{ kNow };
+    const UnixMilliseconds  now{ kNow };
     SW_REQUIRE_TRUE( rig.setMaintenance( makeWindow() ) == ServerDirectoryResult::Ok );
     rig.update( kNow );
 
     rig.writeMaintenanceDirectly( makeWindow( "chat", UnixMilliseconds{ 10 }, UnixMilliseconds{ 5 } ) ); // 기간이 뒤집혔다
     rig._service.notifyChanged();
     rig.update( kNow );
-    SW_EXPECT_TRUE( rig._service.isBlockedByMaintenance( "game", kPlayer, nowMs ) );
-    SW_EXPECT_FALSE( rig._service.isBlockedByMaintenance( "chat", kPlayer, nowMs ) );
+    SW_EXPECT_TRUE( rig._service.isBlockedByMaintenance( "game", kPlayer, now ) );
+    SW_EXPECT_FALSE( rig._service.isBlockedByMaintenance( "chat", kPlayer, now ) );
 }
 
 /**
@@ -493,21 +493,21 @@ SW_TEST_CASE( ServerDirectoryLogicTest, LoadNowReadsMaintenanceBeforeTheGamePort
 SW_TEST_CASE( ServerDirectoryLogicTest, ReloadOnNotifyAndPeriod )
 {
     DirectoryServiceFixture rig;
-    const UnixMilliseconds  nowMs{ kNow };
+    const UnixMilliseconds  now{ kNow };
     rig.update( kNow );
 
     rig.writeMaintenanceDirectly( makeWindow( "game" ) );
     rig.update( kNow + Duration::fromMilliseconds( 1 ) );
-    SW_EXPECT_FALSE( rig._service.isBlockedByMaintenance( "game", kPlayer, nowMs ) );
+    SW_EXPECT_FALSE( rig._service.isBlockedByMaintenance( "game", kPlayer, now ) );
     rig._service.notifyChanged();
     rig.update( kNow + Duration::fromMilliseconds( 2 ) );
-    SW_EXPECT_TRUE( rig._service.isBlockedByMaintenance( "game", kPlayer, nowMs ) );
+    SW_EXPECT_TRUE( rig._service.isBlockedByMaintenance( "game", kPlayer, now ) );
 
     rig.writeMaintenanceDirectly( makeWindow( "chat" ) );
     rig.update( kNow + Duration::fromMilliseconds( 3 ) );
-    SW_EXPECT_FALSE( rig._service.isBlockedByMaintenance( "chat", kPlayer, nowMs ) );
+    SW_EXPECT_FALSE( rig._service.isBlockedByMaintenance( "chat", kPlayer, now ) );
     rig.update( kNow + Duration::fromMilliseconds( 2 + 30000 ) );
-    SW_EXPECT_TRUE( rig._service.isBlockedByMaintenance( "chat", kPlayer, nowMs ) );
+    SW_EXPECT_TRUE( rig._service.isBlockedByMaintenance( "chat", kPlayer, now ) );
 }
 
 /** @brief [ServerDirectoryLogicTest] 상태: 기간 안의 것만 우선순위 순서로 보인다 */
@@ -582,26 +582,26 @@ SW_TEST_CASE( ServerDirectoryLogicTest, ControlInterfaceMapsResults )
 {
     DirectoryServiceFixture  rig;
     IServerDirectoryControl& control = rig._service;
-    const UnixMilliseconds   nowMs{ kNow };
+    const UnixMilliseconds   now{ kNow };
 
     ServerDirectoryMaintenanceChange maintenance;
     maintenance._scope      = "game";
     maintenance._messageKey = "maint.key";
     maintenance._start      = kNow - Duration::fromMilliseconds( 1 );
-    control.setMaintenance( maintenance, makeGM(), "memo", nowMs, 11 );
+    control.setMaintenance( maintenance, makeGM(), "memo", now, 11 );
     ServerDirectoryMaintenanceChange badScope;
     badScope._scope = "Bad.Scope";
-    control.setMaintenance( badScope, makeGM(), "memo", nowMs, 12 );
-    control.removeAnnouncement( 77, makeGM(), nowMs, 13 );
+    control.setMaintenance( badScope, makeGM(), "memo", now, 12 );
+    control.removeAnnouncement( 77, makeGM(), now, 13 );
     ServerDirectoryAnnouncementChange announcement;
     announcement._text           = "literal";
     announcement._announcementID = 3;
     announcement._start          = kNow - Duration::fromMilliseconds( 1 );
     announcement._priority       = 2;
     announcement._bLiteralText   = SW_TRUE;
-    control.postAnnouncement( announcement, makeGM(), nowMs, 14 );
+    control.postAnnouncement( announcement, makeGM(), now, 14 );
     rig._database.armFault( ServiceStoreFault::RejectCommit );
-    control.clearMaintenance( "game", makeGM(), "memo", nowMs, 15 );
+    control.clearMaintenance( "game", makeGM(), "memo", now, 15 );
     rig.poll();
 
     vector<ServerDirectoryControlCompletion> listCompletion;
@@ -623,19 +623,19 @@ SW_TEST_CASE( ServerDirectoryLogicTest, ControlInterfaceMapsResults )
     SW_EXPECT_TRUE( getResultOf( 15 ) == ServerDirectoryControlResult::Unavailable );
 
     rig.update( kNow );
-    const ServerDirectoryStatus status = rig._service.makeStatus( nowMs );
+    const ServerDirectoryStatus status = rig._service.makeStatus( now );
     SW_REQUIRE_EQUAL( size_t( 1 ), status._listAnnouncement.size() );
     SW_EXPECT_EQUAL( string( "literal" ), status._listAnnouncement[0]._text );
     SW_EXPECT_EQUAL( 2, status._listAnnouncement[0]._priority );
     SW_EXPECT_EQUAL( SW_TRUE, status._listAnnouncement[0]._bLiteralText );
-    SW_EXPECT_TRUE( rig._service.isBlockedByMaintenance( "game", kPlayer, nowMs ) );
+    SW_EXPECT_TRUE( rig._service.isBlockedByMaintenance( "game", kPlayer, now ) );
 }
 
 /** @brief [ServerDirectoryLogicTest] 점검 표는 첫 쪽(64 행) 뒤까지 다 읽는다 — 앞 범위의 점검이 많아도 뒤 범위(game)의 점검이 빠져 열리지 않는다(감사 O-18) */
 SW_TEST_CASE( ServerDirectoryLogicTest, MaintenanceBeyondTheFirstPageStillBlocks )
 {
     DirectoryServiceFixture rig;
-    const UnixMilliseconds  nowMs{ kNow };
+    const UnixMilliseconds  now{ kNow };
     for ( int32 index = 0; index < 70; ++index )
     {
         fixed_string<constant::buffer::kMax16> scope;
@@ -645,5 +645,5 @@ SW_TEST_CASE( ServerDirectoryLogicTest, MaintenanceBeyondTheFirstPageStillBlocks
     rig.writeMaintenanceDirectly( makeWindow( "game" ) );
     rig._service.notifyChanged();
     rig.update( kNow );
-    SW_EXPECT_TRUE( rig._service.isBlockedByMaintenance( "game", kPlayer, nowMs ) );
+    SW_EXPECT_TRUE( rig._service.isBlockedByMaintenance( "game", kPlayer, now ) );
 }

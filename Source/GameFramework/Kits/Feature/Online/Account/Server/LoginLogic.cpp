@@ -61,7 +61,7 @@ namespace sw
         vector<uint8>     _listSealedLinkSecret{}; ///< 외부 로그인이 준 연동 비밀(이미 암호화됨). 없으면 비어 있다
         uint64            _accountID{ 0 };
         uint64            _requestTag{ 0 };
-        UnixMilliseconds  _nowMs{ 0 };
+        UnixMilliseconds  _now{ 0 };
         LoginOperation    _operation{ LoginOperation::Login };
         LoginRevokeReason _revokeReason{ LoginRevokeReason::Administrative };
         Secret32          _deviceSecret{};
@@ -73,7 +73,7 @@ namespace sw
     {
         vector<LoginSessionRef>            _listOnline{};
         uint64                             _disconnectedSessionID{ 0 };
-        UnixMilliseconds                   _nowMs{ 0 };
+        UnixMilliseconds                   _now{ 0 };
         int32                              _purgeCount{ 0 };
         vector<const IAfterDeleteAccount*> _listAfterDeleteAccount{}; ///< 탈퇴 정리가 부를 키트 훅(정리 일에만 싣는다)
     };
@@ -144,7 +144,7 @@ namespace sw
             {
                 LoginCompletion&       completion = done._completion;
                 LoginStoreLogic        logic{ connection, crypto, settings, authority, done._serviceResult };
-                const UnixMilliseconds nowMs = input._nowMs;
+                const UnixMilliseconds now = input._now;
                 switch ( input._operation )
                 {
                     case LoginOperation::Register:
@@ -158,62 +158,62 @@ namespace sw
                     }
                     case LoginOperation::GuestLogin:
                     {
-                        completion._result = logic.guestLogin( input._deviceSecret.reveal(), nowMs, completion._grant );
+                        completion._result = logic.guestLogin( input._deviceSecret.reveal(), now, completion._grant );
                         break;
                     }
                     case LoginOperation::PlatformLogin:
                     {
-                        completion._result = logic.platformLogin( input._provider, input._subject, input._displayNameHint, &input._listSealedLinkSecret, nowMs, completion._grant );
+                        completion._result = logic.platformLogin( input._provider, input._subject, input._displayNameHint, &input._listSealedLinkSecret, now, completion._grant );
                         break;
                     }
                     case LoginOperation::Resume:
                     {
-                        completion._result = logic.resumeSession( input._token, nowMs, completion._grant );
+                        completion._result = logic.resumeSession( input._token, now, completion._grant );
                         break;
                     }
                     case LoginOperation::Validate:
                     {
-                        completion._result = logic.validateSession( input._token, nowMs, completion._identity, &completion._grant._revokeReason );
+                        completion._result = logic.validateSession( input._token, now, completion._identity, &completion._grant._revokeReason );
                         break;
                     }
                     case LoginOperation::Logout:
                     {
-                        completion._result = logic.logout( input._token, nowMs );
+                        completion._result = logic.logout( input._token, now );
                         break;
                     }
                     case LoginOperation::IssueGameTicket:
                     {
-                        completion._result = logic.issueGameTicket( input._token, input._serverID, nowMs, completion._ticket );
+                        completion._result = logic.issueGameTicket( input._token, input._serverID, now, completion._ticket );
                         break;
                     }
                     case LoginOperation::Revoke:
                     {
-                        completion._result = logic.revokeAccountSessions( input._accountID, input._revokeReason, nowMs );
+                        completion._result = logic.revokeAccountSessions( input._accountID, input._revokeReason, now );
                         break;
                     }
                     case LoginOperation::LinkPlatform:
                     {
-                        completion._result = logic.linkPlatform( input._token, input._provider, input._subject, &input._listSealedLinkSecret, nowMs, completion._identity );
+                        completion._result = logic.linkPlatform( input._token, input._provider, input._subject, &input._listSealedLinkSecret, now, completion._identity );
                         break;
                     }
                     case LoginOperation::UnlinkPlatform:
                     {
-                        completion._result = logic.unlinkPlatform( input._token, input._provider, nowMs );
+                        completion._result = logic.unlinkPlatform( input._token, input._provider, now );
                         break;
                     }
                     case LoginOperation::ListLinks:
                     {
-                        completion._result = logic.listLinks( input._token, nowMs, completion._linkSummary );
+                        completion._result = logic.listLinks( input._token, now, completion._linkSummary );
                         break;
                     }
                     case LoginOperation::RequestDeletion:
                     {
-                        completion._result = logic.requestDeletion( input._token, nowMs, completion._grant._deletionDue );
+                        completion._result = logic.requestDeletion( input._token, now, completion._grant._deletionDue );
                         break;
                     }
                     case LoginOperation::CancelDeletion:
                     {
-                        completion._result = logic.cancelDeletion( input._token, nowMs );
+                        completion._result = logic.cancelDeletion( input._token, now );
                         break;
                     }
                     case LoginOperation::IssueLoginNonce:
@@ -235,11 +235,11 @@ namespace sw
                 LoginStoreResult serviceResult;
                 LoginStoreLogic  logic{ connection, crypto, settings, authority, serviceResult };
                 if ( input._disconnectedSessionID != 0 )
-                    logic.markDisconnected( input._disconnectedSessionID, input._nowMs );
+                    logic.markDisconnected( input._disconnectedSessionID, input._now );
                 if ( input._listOnline.empty() == false )
-                    logic.refreshSessions( input._listOnline, input._nowMs );
+                    logic.refreshSessions( input._listOnline, input._now );
                 if ( input._purgeCount > 0 )
-                    (void)logic.purgeDueDeletions( input._nowMs, input._purgeCount, input._listAfterDeleteAccount );
+                    (void)logic.purgeDueDeletions( input._now, input._purgeCount, input._listAfterDeleteAccount );
                 return serviceResult;
             }
 
@@ -254,12 +254,12 @@ namespace sw
 
             /** @brief 비밀번호 로그인의 읽기 단계입니다(저장소 스레드). 비밀번호는 오지 않는다. */
             static LoginChallengeRead runReadChallenge( IServiceStoreConnection& connection, ILoginCrypto& crypto, const LoginLogicConfig& settings,
-                                                        const LoginTicketAuthority& authority, const string& loginName, UnixMilliseconds nowMs )
+                                                        const LoginTicketAuthority& authority, const string& loginName, UnixMilliseconds now )
             {
                 LoginStoreResult   unused;
                 LoginStoreLogic    logic{ connection, crypto, settings, authority, unused };
                 LoginChallengeRead read;
-                read._result = logic.readLoginChallenge( loginName, nowMs, read._challenge, read._grant );
+                read._result = logic.readLoginChallenge( loginName, now, read._challenge, read._grant );
                 return read;
             }
 
@@ -279,7 +279,7 @@ namespace sw
                     done._completion._identity._displayName = input._credential._loginName;
                     return done;
                 }
-                done._completion._result = logic.linkCredential( input._token, input._credential, prepared, input._nowMs, done._completion._identity );
+                done._completion._result = logic.linkCredential( input._token, input._credential, prepared, input._now, done._completion._identity );
                 return done;
             }
 
@@ -292,7 +292,7 @@ namespace sw
                 commit._done._completion._requestTag = input._requestTag;
                 LoginStoreLogic logic{ connection, crypto, settings, authority, commit._done._serviceResult };
                 bool            bHashStale       = false;
-                commit._done._completion._result = logic.commitLogin( challenge, hashResult, input._nowMs, commit._done._completion._grant, bHashStale );
+                commit._done._completion._result = logic.commitLogin( challenge, hashResult, input._now, commit._done._completion._grant, bHashStale );
                 commit._bHashStale               = bHashStale ? SW_TRUE : SW_FALSE;
                 return commit;
             }
@@ -395,11 +395,11 @@ namespace sw
         return _registeredPlatformProvider.addLogged( pProvider, "Platform login provider", pProvider->getName() ) == RegistrationResult::Added;
     }
 
-    void LoginLogic::update( UnixMilliseconds nowMs )
+    void LoginLogic::update( UnixMilliseconds now )
     {
         for ( IPlatformLoginProvider* pProvider : _registeredPlatformProvider.getItems() )
         {
-            pProvider->update( nowMs );
+            pProvider->update( now );
             _listVerificationScratch.clear();
             (void)pProvider->pollVerifications( _listVerificationScratch );
             for ( const PlatformLoginVerification& verification : _listVerificationScratch )
@@ -413,10 +413,10 @@ namespace sw
         {
             continueAfterHash( completion );
         }
-        updateRevocations( nowMs );
+        updateRevocations( now );
     }
 
-    void LoginLogic::updateRevocations( UnixMilliseconds nowMs )
+    void LoginLogic::updateRevocations( UnixMilliseconds now )
     {
         bool bAnyRevoker = false;
         for ( IPlatformLoginProvider* pProvider : _registeredPlatformProvider.getItems() )
@@ -433,7 +433,7 @@ namespace sw
         }
         const bool bSecretsReadable = _pSecretVault != nullptr && _pSecretVault->isReady();
         const bool bMayScan         = bAnyRevoker && bSecretsReadable && _revocations.isIdle() && _store.hasStore();
-        if ( bMayScan == false || _revocationScanJob.tryStart( nowMs ) == false )
+        if ( bMayScan == false || _revocationScanJob.tryStart( now ) == false )
             return;
         const int32 maxCount = _settings._revocationBatchSize;
         _store.submit( [maxCount]( IServiceStoreConnection& connection )
@@ -441,11 +441,11 @@ namespace sw
             ServiceStoreRead<vector<LoginRevocationEntry>> read;
             read._result = LoginStoreLogic::listRevocations( connection, maxCount, read._value );
             return read;
-        }, [this, nowMs]( ServiceStoreRead<vector<LoginRevocationEntry>>& read )
-        { applyRevocationScan( std::move( read._value ), read.isOk(), nowMs ); } );
+        }, [this, now]( ServiceStoreRead<vector<LoginRevocationEntry>>& read )
+        { applyRevocationScan( std::move( read._value ), read.isOk(), now ); } );
     }
 
-    void LoginLogic::applyRevocationScan( vector<LoginRevocationEntry>&& listEntry, bool bReadOk, UnixMilliseconds nowMs )
+    void LoginLogic::applyRevocationScan( vector<LoginRevocationEntry>&& listEntry, bool bReadOk, UnixMilliseconds now )
     {
         _revocationScanJob.finish();
         if ( bReadOk == false || _pSecretVault == nullptr )
@@ -464,7 +464,7 @@ namespace sw
                 SW_LOG_ERROR_ID( "LoginLogic.LoginRevokeQueueEntry", "login revoke queue entry '%#' cannot be opened (wrong secret key?) - it stays in the queue", entry._key.c_str() );
                 continue;
             }
-            const uint64 revocationID = pProvider->submitRevocation( secret.reveal(), nowMs );
+            const uint64 revocationID = pProvider->submitRevocation( secret.reveal(), now );
             (void)_revocations.track( ProviderRequestKey{ pProvider, revocationID }, 0, [this, key = std::move( entry._key )]( const PlatformLoginRevocation& revocation )
             {
                 // 제공자에 닿지 못했으면 대기열에 남아 다음 읽기가 다시 한다. 지우지 못하면 다음 읽기가 같은 철회를 다시 한다(제공자는 이미 무효인 토큰을 받아들인다).
@@ -515,10 +515,10 @@ namespace sw
         } );
     }
 
-    void LoginLogic::issueLoginNonce( uint64 clientKey, UnixMilliseconds nowMs, uint64 requestTag )
+    void LoginLogic::issueLoginNonce( uint64 clientKey, UnixMilliseconds now, uint64 requestTag )
     {
         LoginGrant limited;
-        if ( consumeAttempt( clientKey, nowMs, limited ) == false )
+        if ( consumeAttempt( clientKey, now, limited ) == false )
         {
             pushImmediate( LoginOperation::IssueLoginNonce, requestTag, LoginServiceResult::fail( OnlineError::kRateLimited ), limited );
             return;
@@ -554,33 +554,33 @@ namespace sw
         } );
     }
 
-    void LoginLogic::registerAccount( const LoginCredential& credential, uint64 clientKey, UnixMilliseconds nowMs, uint64 requestTag )
+    void LoginLogic::registerAccount( const LoginCredential& credential, uint64 clientKey, UnixMilliseconds now, uint64 requestTag )
     {
         LoginGrant                            limited; // 가입도 비싼 비밀번호 해시를 돌린다 - 로그인과 같은 버킷으로 막지 않으면 해시로 서버를 묶을 수 있다
-        const optional<PasswordHashAdmission> admission = consumePasswordAttempt( clientKey, nowMs, limited );
+        const optional<PasswordHashAdmission> admission = consumePasswordAttempt( clientKey, now, limited );
         if ( admission.has_value() == false )
         {
             pushImmediate( LoginOperation::Register, requestTag, LoginServiceResult::fail( OnlineError::kRateLimited ), limited );
             return;
         }
-        validateSharedAttempt( clientKey, LoginOperation::Register, requestTag, limited, [this, admission = *admission, credential, nowMs, requestTag]()
-        { submitRegistration( admission, credential, nowMs, requestTag ); } );
+        validateSharedAttempt( clientKey, LoginOperation::Register, requestTag, limited, [this, admission = *admission, credential, now, requestTag]()
+        { submitRegistration( admission, credential, now, requestTag ); } );
     }
 
-    void LoginLogic::seedAccount( const LoginCredential& credential, UnixMilliseconds nowMs, uint64 requestTag )
+    void LoginLogic::seedAccount( const LoginCredential& credential, UnixMilliseconds now, uint64 requestTag )
     {
-        submitRegistration( PasswordHashAdmission{}, credential, nowMs, requestTag ); // 서버가 만드는 시드 — 클라이언트 요청이 아니라 시도 제한을 쓰지 않는다
+        submitRegistration( PasswordHashAdmission{}, credential, now, requestTag ); // 서버가 만드는 시드 — 클라이언트 요청이 아니라 시도 제한을 쓰지 않는다
     }
 
-    void LoginLogic::submitRegistration( const PasswordHashAdmission& admission, const LoginCredential& credential, UnixMilliseconds nowMs, uint64 requestTag )
+    void LoginLogic::submitRegistration( const PasswordHashAdmission& admission, const LoginCredential& credential, UnixMilliseconds now, uint64 requestTag )
     {
-        LoginCallInput input = makeCallInput( LoginOperation::Register, requestTag, nowMs );
+        LoginCallInput input = makeCallInput( LoginOperation::Register, requestTag, now );
         input._credential    = credential;
         if ( submitPasswordCall( admission, std::move( input ) ) == false && requestTag == 0 )
             SW_LOG_WARNING_ID( "LoginLogic.SeedAccountBusy", "seed account '%#' was not registered - the password hash queue is full (raise _maxQueuedPasswordHashes)", credential._loginName.c_str() );
     }
 
-    void LoginLogic::login( const LoginCredential& credential, const AccountClientInfo& clientInfo, uint64 clientKey, UnixMilliseconds nowMs, uint64 requestTag )
+    void LoginLogic::login( const LoginCredential& credential, const AccountClientInfo& clientInfo, uint64 clientKey, UnixMilliseconds now, uint64 requestTag )
     {
         LoginGrant               buildGrant;
         const LoginServiceResult build = evaluateClientBuild( clientInfo, buildGrant );
@@ -589,13 +589,13 @@ namespace sw
             pushImmediate( LoginOperation::Login, requestTag, build, buildGrant );
             return;
         }
-        const optional<PasswordHashAdmission> admission = consumePasswordAttempt( clientKey, nowMs, buildGrant );
+        const optional<PasswordHashAdmission> admission = consumePasswordAttempt( clientKey, now, buildGrant );
         if ( admission.has_value() == false )
         {
             pushImmediate( LoginOperation::Login, requestTag, LoginServiceResult::fail( OnlineError::kRateLimited ), buildGrant );
             return;
         }
-        LoginCallInput input      = makeCallInput( LoginOperation::Login, requestTag, nowMs );
+        LoginCallInput input      = makeCallInput( LoginOperation::Login, requestTag, now );
         input._credential         = credential;
         input._bUpdateRecommended = buildGrant._bUpdateRecommended;
         input._storeURL           = buildGrant._storeURL;
@@ -603,7 +603,7 @@ namespace sw
         { (void)submitPasswordCall( admission, std::move( input ) ); } ); // 해시 자리가 없으면 kBusy 완료를 이미 쌓았다
     }
 
-    void LoginLogic::guestLogin( const uint8 ( &arrDeviceSecret )[LoginConstant::kDeviceSecretSize], const AccountClientInfo& clientInfo, uint64 clientKey, UnixMilliseconds nowMs,
+    void LoginLogic::guestLogin( const uint8 ( &arrDeviceSecret )[LoginConstant::kDeviceSecretSize], const AccountClientInfo& clientInfo, uint64 clientKey, UnixMilliseconds now,
                                  uint64 requestTag )
     {
         LoginGrant               buildGrant;
@@ -613,12 +613,12 @@ namespace sw
             pushImmediate( LoginOperation::GuestLogin, requestTag, build, buildGrant );
             return;
         }
-        if ( consumeAttempt( clientKey, nowMs, buildGrant ) == false )
+        if ( consumeAttempt( clientKey, now, buildGrant ) == false )
         {
             pushImmediate( LoginOperation::GuestLogin, requestTag, LoginServiceResult::fail( OnlineError::kRateLimited ), buildGrant );
             return;
         }
-        LoginCallInput input = makeCallInput( LoginOperation::GuestLogin, requestTag, nowMs );
+        LoginCallInput input = makeCallInput( LoginOperation::GuestLogin, requestTag, now );
         Memory::copy( input._deviceSecret.reveal(), arrDeviceSecret, LoginConstant::kDeviceSecretSize );
         input._bUpdateRecommended = buildGrant._bUpdateRecommended;
         input._storeURL           = buildGrant._storeURL;
@@ -626,7 +626,7 @@ namespace sw
         { submitCall( std::move( input ) ); } );
     }
 
-    void LoginLogic::platformLogin( string_view provider, const SecretBytes& ticketBytes, const AccountClientInfo& clientInfo, uint64 clientKey, UnixMilliseconds nowMs,
+    void LoginLogic::platformLogin( string_view provider, const SecretBytes& ticketBytes, const AccountClientInfo& clientInfo, uint64 clientKey, UnixMilliseconds now,
                                     uint64 requestTag )
     {
         LoginGrant               buildGrant;
@@ -636,16 +636,16 @@ namespace sw
             pushImmediate( LoginOperation::PlatformLogin, requestTag, build, buildGrant );
             return;
         }
-        if ( consumeAttempt( clientKey, nowMs, buildGrant ) == false )
+        if ( consumeAttempt( clientKey, now, buildGrant ) == false )
         {
             pushImmediate( LoginOperation::PlatformLogin, requestTag, LoginServiceResult::fail( OnlineError::kRateLimited ), buildGrant );
             return;
         }
-        validateSharedAttempt( clientKey, LoginOperation::PlatformLogin, requestTag, buildGrant, [this, provider = string( provider ), ticketBytes, buildGrant, nowMs, requestTag]()
-        { beginVerification( LoginOperation::PlatformLogin, provider, ticketBytes, LoginSessionToken{}, buildGrant, nowMs, requestTag ); } );
+        validateSharedAttempt( clientKey, LoginOperation::PlatformLogin, requestTag, buildGrant, [this, provider = string( provider ), ticketBytes, buildGrant, now, requestTag]()
+        { beginVerification( LoginOperation::PlatformLogin, provider, ticketBytes, LoginSessionToken{}, buildGrant, now, requestTag ); } );
     }
 
-    void LoginLogic::resumeSession( const LoginSessionToken& token, const AccountClientInfo& clientInfo, uint64 clientKey, UnixMilliseconds nowMs, uint64 requestTag )
+    void LoginLogic::resumeSession( const LoginSessionToken& token, const AccountClientInfo& clientInfo, uint64 clientKey, UnixMilliseconds now, uint64 requestTag )
     {
         LoginGrant               buildGrant;
         const LoginServiceResult build = evaluateClientBuild( clientInfo, buildGrant );
@@ -654,12 +654,12 @@ namespace sw
             pushImmediate( LoginOperation::Resume, requestTag, build, buildGrant );
             return;
         }
-        if ( consumeAttempt( clientKey, nowMs, buildGrant ) == false )
+        if ( consumeAttempt( clientKey, now, buildGrant ) == false )
         {
             pushImmediate( LoginOperation::Resume, requestTag, LoginServiceResult::fail( OnlineError::kRateLimited ), buildGrant );
             return;
         }
-        LoginCallInput input      = makeCallInput( LoginOperation::Resume, requestTag, nowMs );
+        LoginCallInput input      = makeCallInput( LoginOperation::Resume, requestTag, now );
         input._token              = token;
         input._bUpdateRecommended = buildGrant._bUpdateRecommended;
         input._storeURL           = buildGrant._storeURL;
@@ -667,107 +667,107 @@ namespace sw
         { submitCall( std::move( input ) ); } );
     }
 
-    void LoginLogic::validateSession( const LoginSessionToken& token, UnixMilliseconds nowMs, uint64 requestTag )
+    void LoginLogic::validateSession( const LoginSessionToken& token, UnixMilliseconds now, uint64 requestTag )
     {
-        LoginCallInput input = makeCallInput( LoginOperation::Validate, requestTag, nowMs );
+        LoginCallInput input = makeCallInput( LoginOperation::Validate, requestTag, now );
         input._token         = token;
         submitCall( std::move( input ) );
     }
 
-    void LoginLogic::logout( const LoginSessionToken& token, UnixMilliseconds nowMs, uint64 requestTag )
+    void LoginLogic::logout( const LoginSessionToken& token, UnixMilliseconds now, uint64 requestTag )
     {
-        LoginCallInput input = makeCallInput( LoginOperation::Logout, requestTag, nowMs );
+        LoginCallInput input = makeCallInput( LoginOperation::Logout, requestTag, now );
         input._token         = token;
         submitCall( std::move( input ) );
     }
 
-    void LoginLogic::issueGameTicket( const LoginSessionToken& token, const hashed_string& serverID, UnixMilliseconds nowMs, uint64 requestTag )
+    void LoginLogic::issueGameTicket( const LoginSessionToken& token, const hashed_string& serverID, UnixMilliseconds now, uint64 requestTag )
     {
-        LoginCallInput input = makeCallInput( LoginOperation::IssueGameTicket, requestTag, nowMs );
+        LoginCallInput input = makeCallInput( LoginOperation::IssueGameTicket, requestTag, now );
         input._token         = token;
         input._serverID      = serverID;
         submitCall( std::move( input ) );
     }
 
-    void LoginLogic::revokeAccountSessions( uint64 accountID, LoginRevokeReason reason, UnixMilliseconds nowMs, uint64 requestTag )
+    void LoginLogic::revokeAccountSessions( uint64 accountID, LoginRevokeReason reason, UnixMilliseconds now, uint64 requestTag )
     {
-        LoginCallInput input = makeCallInput( LoginOperation::Revoke, requestTag, nowMs );
+        LoginCallInput input = makeCallInput( LoginOperation::Revoke, requestTag, now );
         input._accountID     = accountID;
         input._revokeReason  = reason;
         submitCall( std::move( input ) );
     }
 
-    void LoginLogic::linkCredential( const LoginSessionToken& token, const LoginCredential& credential, uint64 clientKey, UnixMilliseconds nowMs, uint64 requestTag )
+    void LoginLogic::linkCredential( const LoginSessionToken& token, const LoginCredential& credential, uint64 clientKey, UnixMilliseconds now, uint64 requestTag )
     {
         // 해시 줄은 모든 계정이 같이 쓴다. 게스트(장치 비밀만으로 생긴다) 여럿이 연동을 쏟아 남의 로그인을 kBusy 로 막지 못하게 가입과 같은 제한을 건다.
         LoginGrant                            limited;
-        const optional<PasswordHashAdmission> admission = consumePasswordAttempt( clientKey, nowMs, limited );
+        const optional<PasswordHashAdmission> admission = consumePasswordAttempt( clientKey, now, limited );
         if ( admission.has_value() == false )
         {
             pushImmediate( LoginOperation::LinkCredential, requestTag, LoginServiceResult::fail( OnlineError::kRateLimited ), limited );
             return;
         }
-        LoginCallInput input = makeCallInput( LoginOperation::LinkCredential, requestTag, nowMs );
+        LoginCallInput input = makeCallInput( LoginOperation::LinkCredential, requestTag, now );
         input._token         = token;
         input._credential    = credential;
         validateSharedAttempt( clientKey, LoginOperation::LinkCredential, requestTag, limited, [this, admission = *admission, input = std::move( input )]() mutable
         { (void)submitPasswordCall( admission, std::move( input ) ); } ); // 자리가 없으면 kBusy 완료를 이미 쌓았다
     }
 
-    void LoginLogic::linkPlatform( const LoginSessionToken& token, string_view provider, const SecretBytes& ticketBytes, UnixMilliseconds nowMs, uint64 requestTag )
+    void LoginLogic::linkPlatform( const LoginSessionToken& token, string_view provider, const SecretBytes& ticketBytes, UnixMilliseconds now, uint64 requestTag )
     {
-        beginVerification( LoginOperation::LinkPlatform, provider, ticketBytes, token, LoginGrant{}, nowMs, requestTag );
+        beginVerification( LoginOperation::LinkPlatform, provider, ticketBytes, token, LoginGrant{}, now, requestTag );
     }
 
-    void LoginLogic::unlinkPlatform( const LoginSessionToken& token, string_view provider, UnixMilliseconds nowMs, uint64 requestTag )
+    void LoginLogic::unlinkPlatform( const LoginSessionToken& token, string_view provider, UnixMilliseconds now, uint64 requestTag )
     {
-        LoginCallInput input = makeCallInput( LoginOperation::UnlinkPlatform, requestTag, nowMs );
+        LoginCallInput input = makeCallInput( LoginOperation::UnlinkPlatform, requestTag, now );
         input._token         = token;
         input._provider      = string( provider );
         submitCall( std::move( input ) );
     }
 
-    void LoginLogic::listLinks( const LoginSessionToken& token, UnixMilliseconds nowMs, uint64 requestTag )
+    void LoginLogic::listLinks( const LoginSessionToken& token, UnixMilliseconds now, uint64 requestTag )
     {
-        LoginCallInput input = makeCallInput( LoginOperation::ListLinks, requestTag, nowMs );
+        LoginCallInput input = makeCallInput( LoginOperation::ListLinks, requestTag, now );
         input._token         = token;
         submitCall( std::move( input ) );
     }
 
-    void LoginLogic::requestDeletion( const LoginSessionToken& token, UnixMilliseconds nowMs, uint64 requestTag )
+    void LoginLogic::requestDeletion( const LoginSessionToken& token, UnixMilliseconds now, uint64 requestTag )
     {
-        LoginCallInput input = makeCallInput( LoginOperation::RequestDeletion, requestTag, nowMs );
+        LoginCallInput input = makeCallInput( LoginOperation::RequestDeletion, requestTag, now );
         input._token         = token;
         submitCall( std::move( input ) );
     }
 
-    void LoginLogic::cancelDeletion( const LoginSessionToken& token, UnixMilliseconds nowMs, uint64 requestTag )
+    void LoginLogic::cancelDeletion( const LoginSessionToken& token, UnixMilliseconds now, uint64 requestTag )
     {
-        LoginCallInput input = makeCallInput( LoginOperation::CancelDeletion, requestTag, nowMs );
+        LoginCallInput input = makeCallInput( LoginOperation::CancelDeletion, requestTag, now );
         input._token         = token;
         submitCall( std::move( input ) );
     }
 
-    void LoginLogic::purgeDueDeletions( UnixMilliseconds nowMs, int32 maxCount )
+    void LoginLogic::purgeDueDeletions( UnixMilliseconds now, int32 maxCount )
     {
         if ( maxCount <= 0 )
             return;
         LoginMaintenanceInput input;
-        input._nowMs                  = nowMs;
+        input._now                    = now;
         input._purgeCount             = maxCount;
         input._listAfterDeleteAccount = _listAfterDeleteAccount;
         submitMaintenance( std::move( input ) );
     }
 
-    void LoginLogic::markDisconnected( uint64 sessionID, UnixMilliseconds nowMs )
+    void LoginLogic::markDisconnected( uint64 sessionID, UnixMilliseconds now )
     {
         LoginMaintenanceInput input;
-        input._nowMs                 = nowMs;
+        input._now                   = now;
         input._disconnectedSessionID = sessionID;
         submitMaintenance( std::move( input ) );
     }
 
-    void LoginLogic::refreshOnlineSessions( UnixMilliseconds nowMs, int32 maxCount )
+    void LoginLogic::refreshOnlineSessions( UnixMilliseconds now, int32 maxCount )
     {
         if ( _mapAccountToSession.empty() || maxCount <= 0 )
             return;
@@ -779,7 +779,7 @@ namespace sw
         }
         VectorUtil::sort( listOnline, LoginLogicInternal::SessionRefLess{} );
         LoginMaintenanceInput input;
-        input._nowMs           = nowMs;
+        input._now             = now;
         const int32 checkCount = MathUtil::min( maxCount, static_cast<int32>( listOnline.size() ) );
         for ( int32 validateIndex = 0; validateIndex < checkCount; ++validateIndex )
         {
@@ -890,9 +890,9 @@ namespace sw
         ILoginCrypto*               pCrypto    = _pCrypto;
         const LoginTicketAuthority* pAuthority = &_ticketAuthority;
         const string                loginName  = callIt->second->_input._credential._loginName; // 비밀번호는 저장소 일로 가지 않는다
-        const UnixMilliseconds      nowMs      = callIt->second->_input._nowMs;
-        _store.submit( [pCrypto, pAuthority, settings = _settings, loginName, nowMs]( IServiceStoreConnection& connection )
-        { return LoginStoreRun::runReadChallenge( connection, *pCrypto, settings, *pAuthority, loginName, nowMs ); },
+        const UnixMilliseconds      now        = callIt->second->_input._now;
+        _store.submit( [pCrypto, pAuthority, settings = _settings, loginName, now]( IServiceStoreConnection& connection )
+        { return LoginStoreRun::runReadChallenge( connection, *pCrypto, settings, *pAuthority, loginName, now ); },
                        [this, callID]( LoginChallengeRead& read )
         {
             const auto readIt = _mapPasswordCall.find( callID );
@@ -1052,12 +1052,12 @@ namespace sw
         } );
     }
 
-    LoginCallInput LoginLogic::makeCallInput( LoginOperation operation, uint64 requestTag, UnixMilliseconds nowMs )
+    LoginCallInput LoginLogic::makeCallInput( LoginOperation operation, uint64 requestTag, UnixMilliseconds now )
     {
         LoginCallInput input;
         input._operation  = operation;
         input._requestTag = requestTag;
-        input._nowMs      = nowMs;
+        input._now        = now;
         return input;
     }
 
@@ -1130,18 +1130,18 @@ namespace sw
         }
     }
 
-    bool LoginLogic::consumeAttempt( uint64 clientKey, UnixMilliseconds nowMs, LoginGrant& outLimited )
+    bool LoginLogic::consumeAttempt( uint64 clientKey, UnixMilliseconds now, LoginGrant& outLimited )
     {
         Duration   retryAfter;
-        const bool bAllowed = _mapClientToAttemptBucket.tryConsume( clientKey, nowMs, retryAfter );
+        const bool bAllowed = _mapClientToAttemptBucket.tryConsume( clientKey, now, retryAfter );
         if ( bAllowed == false )
             outLimited._retryAfterMs = retryAfter;
         return bAllowed;
     }
 
-    optional<LoginLogic::PasswordHashAdmission> LoginLogic::consumePasswordAttempt( uint64 clientKey, UnixMilliseconds nowMs, LoginGrant& outLimited )
+    optional<LoginLogic::PasswordHashAdmission> LoginLogic::consumePasswordAttempt( uint64 clientKey, UnixMilliseconds now, LoginGrant& outLimited )
     {
-        if ( consumeAttempt( clientKey, nowMs, outLimited ) == false )
+        if ( consumeAttempt( clientKey, now, outLimited ) == false )
             return nullopt;
         return PasswordHashAdmission{};
     }
@@ -1179,7 +1179,7 @@ namespace sw
     }
 
     void LoginLogic::beginVerification( LoginOperation operation, string_view provider, const SecretBytes& ticketBytes, const LoginSessionToken& token,
-                                        const LoginGrant& buildGrant, UnixMilliseconds nowMs, uint64 requestTag )
+                                        const LoginGrant& buildGrant, UnixMilliseconds now, uint64 requestTag )
     {
         IPlatformLoginProvider* pProvider = _registeredPlatformProvider.findByName( provider );
         if ( pProvider == nullptr )
@@ -1196,7 +1196,7 @@ namespace sw
         string nonce;
         if ( pProvider->findServerNonce( ticketBytes, nonce ) == false )
         {
-            startVerification( operation, provider, ticketBytes, token, buildGrant, nowMs, requestTag );
+            startVerification( operation, provider, ticketBytes, token, buildGrant, now, requestTag );
             return;
         }
         // 서버가 낸 nonce 를 먼저 지운다 — 지워졌으면(Ok) 처음 쓰는 것이다. 없으면 이미 썼거나 서버가 낸 적 없다. 휘발 저장소 하나라 서버 여럿에서 한 번이다(감사 O-13).
@@ -1207,10 +1207,10 @@ namespace sw
         }
         StringBuilder<constant::buffer::kMax128> nonceKey;
         nonceKey.appendFormat( "%#%#", LoginLogicInternal::kNonceKeyPrefix, nonce );
-        _pRouter->submit( CacheRequest::makeErase( nonceKey.view() ), _cacheReplyOwner, [this, operation, provider = string( provider ), ticketBytes, token, buildGrant, nowMs, requestTag]( const CacheReply& reply )
+        _pRouter->submit( CacheRequest::makeErase( nonceKey.view() ), _cacheReplyOwner, [this, operation, provider = string( provider ), ticketBytes, token, buildGrant, now, requestTag]( const CacheReply& reply )
         {
             if ( reply._result == CacheResult::Ok )
-                startVerification( operation, provider, ticketBytes, token, buildGrant, nowMs, requestTag );
+                startVerification( operation, provider, ticketBytes, token, buildGrant, now, requestTag );
             else if ( reply._result == CacheResult::NotFound )
                 pushImmediate( operation, requestTag, LoginResult::ProviderRejected, LoginGrant{} ); // 다시 쓴 토큰이거나 지난 nonce 다
             else
@@ -1219,7 +1219,7 @@ namespace sw
     }
 
     void LoginLogic::startVerification( LoginOperation operation, string_view provider, const SecretBytes& ticketBytes, const LoginSessionToken& token,
-                                        const LoginGrant& buildGrant, UnixMilliseconds nowMs, uint64 requestTag )
+                                        const LoginGrant& buildGrant, UnixMilliseconds now, uint64 requestTag )
     {
         IPlatformLoginProvider* pProvider = _registeredPlatformProvider.findByName( provider );
         if ( pProvider == nullptr )
@@ -1232,10 +1232,10 @@ namespace sw
         pending._provider           = string( provider );
         pending._storeURL           = buildGrant._storeURL;
         pending._requestTag         = requestTag;
-        pending._nowMs              = nowMs;
+        pending._now                = now;
         pending._operation          = operation;
         pending._bUpdateRecommended = buildGrant._bUpdateRecommended;
-        const ProviderRequestKey key{ pProvider, pProvider->submitVerification( ticketBytes, nowMs ) };
+        const ProviderRequestKey key{ pProvider, pProvider->submitVerification( ticketBytes, now ) };
         if ( _verifications.track( key, 0, [this, pending = std::move( pending )]( const PlatformLoginVerification& verification )
         { finishVerification( pending, verification ); } ) == false )
             pushImmediate( operation, requestTag, LoginResult::ProviderUnavailable, LoginGrant{} ); // 제공자가 같은 확인 번호를 두 번 냈다
@@ -1249,7 +1249,7 @@ namespace sw
             pushImmediate( pending._operation, pending._requestTag, result, LoginGrant{} );
             return;
         }
-        LoginCallInput input      = makeCallInput( pending._operation, pending._requestTag, pending._nowMs );
+        LoginCallInput input      = makeCallInput( pending._operation, pending._requestTag, pending._now );
         input._token              = pending._token;
         input._provider           = pending._provider;
         input._subject            = verification._subject;

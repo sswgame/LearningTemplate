@@ -53,13 +53,13 @@ namespace sw
             {
             }
 
-            bool sendOfflinePush( AccountID accountID, string_view titleKey, string_view bodyKey, string_view deepLink, UnixMilliseconds nowMs ) override
+            bool sendOfflinePush( AccountID accountID, string_view titleKey, string_view bodyKey, string_view deepLink, UnixMilliseconds now ) override
             {
                 PushNotificationMessage message;
                 message._titleKey = string( titleKey );
                 message._bodyKey  = string( bodyKey );
                 message._deepLink = string( deepLink );
-                return _pDispatcher->notifyAccount( accountID, message, nowMs );
+                return _pDispatcher->notifyAccount( accountID, message, now );
             }
 
         private:

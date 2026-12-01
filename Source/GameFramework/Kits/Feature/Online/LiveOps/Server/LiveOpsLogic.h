@@ -105,7 +105,7 @@ namespace sw
         /** @brief 맡긴 저장소 작업은 저장소의 `shutdown` 과 `pollCompletions` 가 회수합니다. 이 객체는 그때까지 살아 있어야 합니다. */
         void shutdown();
         /** @brief 주기적인 다시 읽기와 경계 판정을 합니다. 저장소 완료는 호스트(또는 서버 루프)가 비웁니다. */
-        void update( UnixMilliseconds nowMs );
+        void update( UnixMilliseconds now );
         /** @brief 다른 서버가 바꿨음을 버스로 받았을 때 부릅니다. 다음 tick 에 다시 읽습니다. */
         void notifyChanged() { _reloadJob.request(); }
         /** @brief 열린 이벤트 목록이 지난번 이후 바뀌었으면 true 입니다. 읽으면 표시를 지웁니다. */
@@ -118,17 +118,17 @@ namespace sw
         void takeStartedEvents( vector<LiveEventStart>& outListStart );
 
         /** @brief 이 계정에 지금 열린 이벤트를 반환합니다. @p bClientOnly 이면 클라이언트에 보이는 것만 반환합니다. */
-        void computeActiveEvents( AccountID accountID, string_view region, uint32 buildVersion, UnixMilliseconds nowMs, bool bClientOnly, vector<LiveEventState>& outListEvent ) const;
-        bool isEventActive( string_view eventID, AccountID accountID, string_view region, uint32 buildVersion, UnixMilliseconds nowMs ) const;
+        void computeActiveEvents( AccountID accountID, string_view region, uint32 buildVersion, UnixMilliseconds now, bool bClientOnly, vector<LiveEventState>& outListEvent ) const;
+        bool isEventActive( string_view eventID, AccountID accountID, string_view region, uint32 buildVersion, UnixMilliseconds now ) const;
         /** @brief 매개변수 값을 반환합니다. 원격 설정까지 해석한 값이며 이벤트나 키가 없으면 false 를 반환합니다. */
         [[nodiscard]] bool findParameter( string_view eventID, string_view key, string& outValue ) const;
 
         // 운영 함수들이다. GF_Admin 은 서버 조립 문맥의 `ILiveEventControl` 로 부르고 완료를 `takeControlCompletions` 로 받는다.
         // 같은 프로세스의 코드와 테스트는 직접 부르고 `takeCompletions` 로 받는다. 한 서비스의 완료를 두 쪽이 함께 거두지 않는다. @p actorID 는 감사 기록의 GM 계정이며 0이면 system 이다.
-        void putEvent( const LiveEventDef& definition, const ServiceOperator& actor, string_view memo, UnixMilliseconds nowMs, uint64 requestTag );
-        void removeEvent( string_view eventID, const ServiceOperator& actor, string_view memo, UnixMilliseconds nowMs, uint64 requestTag ) override;
+        void putEvent( const LiveEventDef& definition, const ServiceOperator& actor, string_view memo, UnixMilliseconds now, uint64 requestTag );
+        void removeEvent( string_view eventID, const ServiceOperator& actor, string_view memo, UnixMilliseconds now, uint64 requestTag ) override;
         // ILiveEventControl
-        void putEventJSON( string_view definitionJSON, const ServiceOperator& actor, string_view memo, UnixMilliseconds nowMs, uint64 requestTag ) override;
+        void putEventJSON( string_view definitionJSON, const ServiceOperator& actor, string_view memo, UnixMilliseconds now, uint64 requestTag ) override;
         void collectEventJSON( vector<string>& outListJSON ) const override;
         void takeControlCompletions( vector<LiveEventControlCompletion>& outListCompletion ) override;
         void takeCompletions( vector<LiveOpsCompletion>& outListCompletion ) { _completionBuffer.moveAllTo( outListCompletion ); }
@@ -137,7 +137,7 @@ namespace sw
         int32                       getPendingCount() const { return _store.getOpenCount(); }
 
         /** @brief 저장소 작업의 `complete` 가 호출합니다. 키트 안에서만 씁니다. */
-        void applyReload( vector<LiveEventDef>&& listEvent, bool bReadOk, UnixMilliseconds nowMs );
+        void applyReload( vector<LiveEventDef>&& listEvent, bool bReadOk, UnixMilliseconds now );
         void applyWrite( uint64 requestTag, LiveOpsServiceResult result );
 
     private:
@@ -148,10 +148,10 @@ namespace sw
             UnixMilliseconds _windowEnd{};
         };
 
-        void                startReload( UnixMilliseconds nowMs );
-        void                markIfChanged( UnixMilliseconds nowMs );
-        void                collectStarts( UnixMilliseconds nowMs );
-        uint64              computeOpenHash( UnixMilliseconds nowMs ) const;
+        void                startReload( UnixMilliseconds now );
+        void                markIfChanged( UnixMilliseconds now );
+        void                collectStarts( UnixMilliseconds now );
+        uint64              computeOpenHash( UnixMilliseconds now ) const;
         string              resolveValue( const string& value ) const;
         bool                isKillSwitchOff() const;
         const LiveEventDef* findEvent( string_view eventID ) const;

@@ -114,18 +114,18 @@ namespace
             return std::move( listCompletion[0] );
         }
 
-        LeaderboardCompletion submit( string_view boardID, AccountID accountID, int64 score, UnixMilliseconds nowMs = kNow, string_view name = "name",
+        LeaderboardCompletion submit( string_view boardID, AccountID accountID, int64 score, UnixMilliseconds now = kNow, string_view name = "name",
                                       const NetIdempotencyKey& idempotencyKey = NetIdempotencyKey::create() )
         {
             const uint64 tag = _nextTag++;
-            _service.submitScore( boardID, accountID, name, score, idempotencyKey, nowMs, tag );
+            _service.submitScore( boardID, accountID, name, score, idempotencyKey, now, tag );
             return take( tag );
         }
 
-        LeaderboardCompletion top( string_view boardID, int32 offset = 0, int32 count = 100, UnixMilliseconds nowMs = kNow )
+        LeaderboardCompletion top( string_view boardID, int32 offset = 0, int32 count = 100, UnixMilliseconds now = kNow )
         {
             const uint64 tag = _nextTag++;
-            _service.readTop( boardID, offset, count, nowMs, tag );
+            _service.readTop( boardID, offset, count, now, tag );
             return take( tag );
         }
 

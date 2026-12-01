@@ -60,15 +60,15 @@ namespace
         }
 
         /** @brief 틱 하나를 돌리고 저장소 완료를 받습니다. */
-        void update( UnixMilliseconds nowMs )
+        void update( UnixMilliseconds now )
         {
-            _service.update( nowMs );
+            _service.update( now );
             poll();
         }
 
-        LiveOpsServiceResult put( const LiveEventDef& definition, UnixMilliseconds nowMs = kStart )
+        LiveOpsServiceResult put( const LiveEventDef& definition, UnixMilliseconds now = kStart )
         {
-            _service.putEvent( definition, makeGM(), "memo", nowMs, 5 );
+            _service.putEvent( definition, makeGM(), "memo", now, 5 );
             poll();
             return takeResult();
         }
@@ -81,10 +81,10 @@ namespace
             return listCompletion.empty() ? LiveOpsServiceResult::fail( OnlineError::kUnavailable ) : listCompletion[0]._result;
         }
 
-        vector<LiveEventState> active( string_view region, UnixMilliseconds nowMs, bool bClientOnly = true ) const
+        vector<LiveEventState> active( string_view region, UnixMilliseconds now, bool bClientOnly = true ) const
         {
             vector<LiveEventState> listEvent;
-            _service.computeActiveEvents( kPlayer, region, 0, nowMs, bClientOnly, listEvent );
+            _service.computeActiveEvents( kPlayer, region, 0, now, bClientOnly, listEvent );
             return listEvent;
         }
 
@@ -143,7 +143,7 @@ SW_TEST_CASE( LiveOpsLogicTest, PutReloadRemove )
     const vector<LiveEventState> listOpen = rig.active( "kr", kStart );
     SW_REQUIRE_EQUAL( size_t( 1 ), listOpen.size() );
     SW_EXPECT_EQUAL( string( "spring.sale" ), listOpen[0]._eventID );
-    SW_EXPECT_EQUAL( kEnd, listOpen[0]._windowEnd.count() );
+    SW_EXPECT_TRUE( kEnd == listOpen[0]._windowEnd );
     SW_EXPECT_TRUE( rig.active( "kr", kStart - Duration::fromMilliseconds( 1 ) ).empty() );
     SW_EXPECT_TRUE( rig.active( "kr", kEnd ).empty() ); // 반열림이다
     SW_EXPECT_TRUE( rig._service.isEventActive( "spring.sale", kPlayer, "kr", 0, kStart ) );
@@ -221,7 +221,7 @@ SW_TEST_CASE( LiveOpsLogicTest, StartPushOncePerWindow )
     SW_REQUIRE_EQUAL( size_t( 1 ), listStart.size() );
     SW_EXPECT_EQUAL( string( "with.push" ), listStart[0]._eventID );
     SW_EXPECT_EQUAL( string( "push.title.key" ), listStart[0]._message._titleKey );
-    SW_EXPECT_EQUAL( kEnd, listStart[0]._windowEnd.count() );
+    SW_EXPECT_TRUE( kEnd == listStart[0]._windowEnd );
     SW_REQUIRE_EQUAL( size_t( 1 ), listStart[0]._listRegion.size() );
 
     LiveOpsFixture late;

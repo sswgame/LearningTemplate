@@ -10,7 +10,7 @@ using namespace sw;
 
 namespace
 {
-    constexpr MonotonicMilliseconds kNowMs{ 1000 };
+    constexpr MonotonicMilliseconds kNow{ 1000 };
 
     struct PlatformLoginTestUtil
     {
@@ -31,12 +31,12 @@ SW_TEST_CASE( PlatformLoginClientTest, PresetProviderSucceedsOnNextUpdate )
 {
     FakePlatformLoginClient client;
     client.setTicket( "google", "id-token|nonce" );
-    const uint64 requestID = client.beginLogin( "google", PlatformLoginTestUtil::makeServerNonce(), kNowMs );
+    const uint64 requestID = client.beginLogin( "google", PlatformLoginTestUtil::makeServerNonce(), kNow );
     SW_EXPECT_TRUE( requestID != 0 );
 
     vector<PlatformLoginClientResult> listResult;
     SW_EXPECT_EQUAL( 0, client.pollResults( listResult ) ); // update 전에는 끝나지 않는다
-    client.update( kNowMs );
+    client.update( kNow );
     SW_REQUIRE_EQUAL( 1, client.pollResults( listResult ) );
     SW_REQUIRE_EQUAL( size_t{ 1 }, listResult.size() );
     SW_EXPECT_EQUAL( requestID, listResult[0]._requestID );
@@ -46,7 +46,7 @@ SW_TEST_CASE( PlatformLoginClientTest, PresetProviderSucceedsOnNextUpdate )
     SW_EXPECT_EQUAL( string( "id-token|nonce" ), PlatformLoginTestUtil::toText( listResult[0]._ticket ) );
 
     listResult.clear();
-    client.update( kNowMs );
+    client.update( kNow );
     SW_EXPECT_EQUAL( 0, client.pollResults( listResult ) ); // 두 번 나오지 않는다
 }
 
@@ -55,8 +55,8 @@ SW_TEST_CASE( PlatformLoginClientTest, UnknownProviderFailsWithReason )
 {
     FakePlatformLoginClient client;
     client.setTicket( "google", "id-token|nonce" );
-    const uint64 requestID = client.beginLogin( "steam", PlatformLoginTestUtil::makeServerNonce(), kNowMs );
-    client.update( kNowMs );
+    const uint64 requestID = client.beginLogin( "steam", PlatformLoginTestUtil::makeServerNonce(), kNow );
+    client.update( kNow );
 
     vector<PlatformLoginClientResult> listResult;
     SW_REQUIRE_EQUAL( 1, client.pollResults( listResult ) );
@@ -72,10 +72,10 @@ SW_TEST_CASE( PlatformLoginClientTest, ResetTicketAndDistinctRequests )
     FakePlatformLoginClient client;
     client.setTicket( "apple", "old" );
     client.setTicket( "apple", "new" );
-    const uint64 firstID  = client.beginLogin( "apple", PlatformLoginTestUtil::makeServerNonce(), kNowMs );
-    const uint64 secondID = client.beginLogin( "apple", PlatformLoginTestUtil::makeServerNonce(), kNowMs );
+    const uint64 firstID  = client.beginLogin( "apple", PlatformLoginTestUtil::makeServerNonce(), kNow );
+    const uint64 secondID = client.beginLogin( "apple", PlatformLoginTestUtil::makeServerNonce(), kNow );
     SW_EXPECT_TRUE( firstID != secondID );
-    client.update( kNowMs );
+    client.update( kNow );
 
     vector<PlatformLoginClientResult> listResult;
     SW_REQUIRE_EQUAL( 2, client.pollResults( listResult ) );

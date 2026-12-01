@@ -25,7 +25,7 @@ namespace sw
         /** @brief @p service 는 빌려 쓴다(이 객체보다 오래 산다). */
         explicit LeaderboardScoreSender( LeaderboardLogic& service );
 
-        [[nodiscard]] LeaderboardResult submitScore( string_view boardID, AccountID accountID, int64 score, const NetIdempotencyKey& idempotencyKey, UnixMilliseconds nowMs ) override;
+        [[nodiscard]] LeaderboardResult submitScore( string_view boardID, AccountID accountID, int64 score, const NetIdempotencyKey& idempotencyKey, UnixMilliseconds now ) override;
 
     private:
         LeaderboardLogic& _service;

@@ -15,7 +15,7 @@ namespace sw
         , _pHTTPClient{ pHTTPClient }
         , _verificationIDAllocator{}
         , _jwksRequestID{ 0 }
-        , _lastFetchStartMs{ 0 }
+        , _lastFetchStart{ 0 }
         , _fetchGeneration{ 0 }
         , _jwksFetchCount{ 0 }
         , _bLastFetchFailed{ SW_FALSE }
@@ -32,9 +32,9 @@ namespace sw
         return true;
     }
 
-    uint64 OidcLoginProvider::submitVerification( const SecretBytes& ticketBytes, UnixMilliseconds nowMs )
+    uint64 OidcLoginProvider::submitVerification( const SecretBytes& ticketBytes, UnixMilliseconds now )
     {
-        (void)nowMs;
+        (void)now;
         const string_view text    = ticketBytes.revealText();
         const size_t      bar     = text.find( '|' );
         PendingTicket&    pending = _listPending.emplace_back();
@@ -51,7 +51,7 @@ namespace sw
         return count;
     }
 
-    void OidcLoginProvider::update( UnixMilliseconds nowMs )
+    void OidcLoginProvider::update( UnixMilliseconds now )
     {
         _pHTTPClient->update();
         vector<HTTPClientResponse> listResponse;
@@ -60,7 +60,7 @@ namespace sw
         {
             if ( response._requestID != _jwksRequestID )
                 continue;
-            const bool bReplaced = response.isSuccess() && _keyCache.replaceFromJWKS( response.getBodyText(), nowMs );
+            const bool bReplaced = response.isSuccess() && _keyCache.replaceFromJWKS( response.getBodyText(), now );
             if ( bReplaced == false )
                 SW_LOG_WARNING_ID( "OidcLoginProvider.JWKSFetchFailed", "JWKS fetch for '%#' failed: %#", _settings._name.c_str(), response.getKind() == HTTPResponseKind::TransportFailed ? response.getFailureText().c_str() : "bad response" );
             _bLastFetchFailed = bReplaced ? SW_FALSE : SW_TRUE;
@@ -68,12 +68,12 @@ namespace sw
             ++_fetchGeneration;
         }
 
-        const bool bStale     = _keyCache.hasKeys() && nowMs - _keyCache.getFetchedAt() >= _settings._jwksRefreshInterval;
-        const bool bMayFetch  = _jwksFetchCount == 0 || nowMs - _lastFetchStartMs >= _settings._minRefetchInterval;
+        const bool bStale     = _keyCache.hasKeys() && now - _keyCache.getFetchedAt() >= _settings._jwksRefreshInterval;
+        const bool bMayFetch  = _jwksFetchCount == 0 || now - _lastFetchStart >= _settings._minRefetchInterval;
         const bool bWantFirst = _keyCache.hasKeys() == false && _listPending.empty() == false;
         const bool bFetchKeys = _jwksRequestID == 0 && ( bStale || bWantFirst ) && bMayFetch;
         if ( bFetchKeys )
-            startJWKSFetch( nowMs );
+            startJWKSFetch( now );
 
         for ( size_t pendingIndex = 0; pendingIndex < _listPending.size(); )
         {
@@ -86,14 +86,14 @@ namespace sw
             }
             PlatformLoginVerification verification;
             verification._verificationID = pending._verificationID;
-            if ( evaluate( pending, nowMs, verification ) == Decision::NeedKey )
+            if ( evaluate( pending, now, verification ) == Decision::NeedKey )
             {
                 const bool bAlreadyWaited = pending._waitedFetchGeneration != 0;
-                const bool bCanRefetch    = _jwksRequestID != 0 || _jwksFetchCount == 0 || nowMs - _lastFetchStartMs >= _settings._minRefetchInterval;
+                const bool bCanRefetch    = _jwksRequestID != 0 || _jwksFetchCount == 0 || now - _lastFetchStart >= _settings._minRefetchInterval;
                 if ( bAlreadyWaited == false && bCanRefetch )
                 {
                     if ( _jwksRequestID == 0 )
-                        startJWKSFetch( nowMs );
+                        startJWKSFetch( now );
                     pending._waitedFetchGeneration = _fetchGeneration + 1;
                     ++pendingIndex;
                     continue;
@@ -109,14 +109,14 @@ namespace sw
         }
     }
 
-    void OidcLoginProvider::startJWKSFetch( UnixMilliseconds nowMs )
+    void OidcLoginProvider::startJWKSFetch( UnixMilliseconds now )
     {
         HTTPClientRequest request;
         request._url     = _settings._jwksURL;
         request._timeout = _settings._requestTimeout;
         request._listHeader.push_back( HTTPHeader{ "Accept", "application/json" } );
-        _jwksRequestID    = _pHTTPClient->submitRequest( request );
-        _lastFetchStartMs = nowMs;
+        _jwksRequestID  = _pHTTPClient->submitRequest( request );
+        _lastFetchStart = now;
         ++_jwksFetchCount;
     }
 

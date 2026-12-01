@@ -20,7 +20,7 @@ namespace sw
         , _pDirectory{ nullptr }
         , _pBalanceNotification{ nullptr }
         , _presenceFinds{}
-        , _nowMs{ 0 }
+        , _now{ 0 }
     {
         setReady( false );
     }
@@ -46,7 +46,7 @@ namespace sw
 
     uint16 TradeService::validateRequest( OnlineServiceHost& host, const OnlineCallContext& context )
     {
-        _nowMs                      = context._nowMs;
+        _now                        = context._now;
         const RemoteConfig* pConfig = host.getRemoteConfig();
         return pConfig != nullptr && pConfig->isFeatureEnabled( kFeatureFlag, context._accountID, true ) == false ? OnlineError::kFeatureDisabled : OnlineError::kOk;
     }
@@ -57,10 +57,10 @@ namespace sw
         if ( _pDirectory != nullptr && _pDirectory->findIdentityByDisplayName( request._peerDisplayName, peer ) )
         {
             _mapCallToAccount[call._callID] = context._accountID;
-            _pTradeLogic->invite( context._accountID, peer._accountID, context._nowMs, call._callID );
+            _pTradeLogic->invite( context._accountID, peer._accountID, context._now, call._callID );
             return;
         }
-        const PendingLookup lookup{ call._callID, context._accountID, context._nowMs };
+        const PendingLookup lookup{ call._callID, context._accountID, context._now };
         const bool          bFinding = _presenceFinds.findByDisplayName( request._peerDisplayName, context._accountID, [this, lookup]( const AccountPresenceResult& found, PendingRequestEnd end )
                  {
             if ( end == PendingRequestEnd::Cancelled )
@@ -75,36 +75,36 @@ namespace sw
     void TradeService::handleCall( OnlineServerCall<TradeMethod::Respond> call, const OnlineCallContext& context, const TradeRespondRequest& request )
     {
         _mapCallToAccount[call._callID] = context._accountID;
-        _pTradeLogic->respondInvite( context._accountID, request._tradeID, request._bAccept == SW_TRUE, context._nowMs, call._callID );
+        _pTradeLogic->respondInvite( context._accountID, request._tradeID, request._bAccept == SW_TRUE, context._now, call._callID );
     }
 
     void TradeService::handleCall( OnlineServerCall<TradeMethod::SetOffer> call, const OnlineCallContext& context, const TradeOfferRequest& request )
     {
         _mapCallToAccount[call._callID] = context._accountID;
-        _pTradeLogic->setOffer( context._accountID, request._tradeID, request._listLeg, context._nowMs, call._callID );
+        _pTradeLogic->setOffer( context._accountID, request._tradeID, request._listLeg, context._now, call._callID );
     }
 
     void TradeService::handleCall( OnlineServerCall<TradeMethod::Lock> call, const OnlineCallContext& context, const TradeIDRequest& request )
     {
         _mapCallToAccount[call._callID] = context._accountID;
-        _pTradeLogic->lock( context._accountID, request._tradeID, context._nowMs, call._callID );
+        _pTradeLogic->lock( context._accountID, request._tradeID, context._now, call._callID );
     }
 
     void TradeService::handleCall( OnlineServerCall<TradeMethod::Confirm> call, const OnlineCallContext& context, const TradeConfirmRequest& request )
     {
         _mapCallToAccount[call._callID] = context._accountID;
-        _pTradeLogic->confirm( context._accountID, request._tradeID, request._seenOwnRevision, request._seenPeerRevision, context._nowMs, call._callID );
+        _pTradeLogic->confirm( context._accountID, request._tradeID, request._seenOwnRevision, request._seenPeerRevision, context._now, call._callID );
     }
 
     void TradeService::handleCall( OnlineServerCall<TradeMethod::Cancel> call, const OnlineCallContext& context, const TradeIDRequest& request )
     {
         _mapCallToAccount[call._callID] = context._accountID;
-        _pTradeLogic->cancel( context._accountID, request._tradeID, context._nowMs, call._callID );
+        _pTradeLogic->cancel( context._accountID, request._tradeID, context._now, call._callID );
     }
 
-    void TradeService::onServiceTick( OnlineServiceHost& host, UnixMilliseconds nowMs )
+    void TradeService::onServiceTick( OnlineServiceHost& host, UnixMilliseconds now )
     {
-        _nowMs = nowMs;
+        _now = now;
         if ( _pTradeLogic == nullptr )
             return;
         _calls.publishPendingCount();
@@ -119,9 +119,9 @@ namespace sw
                 continue;
             }
             _mapCallToAccount[lookup._callID] = lookup._accountID;
-            _pTradeLogic->invite( lookup._accountID, found._peerID, lookup._nowMs, lookup._callID );
+            _pTradeLogic->invite( lookup._accountID, found._peerID, lookup._now, lookup._callID );
         }
-        _pTradeLogic->update( nowMs );
+        _pTradeLogic->update( now );
         _listCompletionScratch.clear();
         _pTradeLogic->takeCompletions( _listCompletionScratch );
         _mapTradeToLedger.clear();
@@ -168,7 +168,7 @@ namespace sw
             (void)_calls.fail( foundIt->_lookup._callID, OnlineError::kUnavailable ); // 답했지만 아직 잇지 않은 신청도 거둔다
             foundIt = _listFound.erase( foundIt );
         }
-        _pTradeLogic->closeForAccount( accountID, TradeCloseReason::PartyLeft, _nowMs );
+        _pTradeLogic->closeForAccount( accountID, TradeCloseReason::PartyLeft, _now );
     }
 
     void TradeService::pushSnapshot( OnlineServiceHost& host, const TradeSnapshot& snapshot )

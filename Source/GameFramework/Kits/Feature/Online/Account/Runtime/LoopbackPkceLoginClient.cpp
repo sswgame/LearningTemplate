@@ -44,7 +44,7 @@ namespace sw
         , _resultBuffer{}
         , _pProvider{ nullptr }
         , _pBrowser{ nullptr }
-        , _nowMs{ 0 }
+        , _now{ 0 }
         , _requestIDAllocator{}
     {
     }
@@ -82,7 +82,7 @@ namespace sw
         _httpClient.shutdown();
     }
 
-    uint64 LoopbackPkceLoginClient::beginLogin( string_view provider, const LoginNonce& serverNonce, MonotonicMilliseconds nowMs )
+    uint64 LoopbackPkceLoginClient::beginLogin( string_view provider, const LoginNonce& serverNonce, MonotonicMilliseconds now )
     {
         using Internal         = LoopbackPkceLoginClientInternal;
         const uint64 requestID = _requestIDAllocator.allocate();
@@ -120,14 +120,14 @@ namespace sw
             finish( pending, false, false, "could not open the system browser", SecretBuffer{} );
             return requestID;
         }
-        pending._deadlineMs = nowMs + pSettings->_timeout;
+        pending._deadline = now + pSettings->_timeout;
         _listPending.push_back( std::move( pending ) );
         return requestID;
     }
 
-    void LoopbackPkceLoginClient::update( MonotonicMilliseconds nowMs )
+    void LoopbackPkceLoginClient::update( MonotonicMilliseconds now )
     {
-        _nowMs = nowMs;
+        _now = now;
         _redirectServer.update();
         _httpClient.update();
         vector<HTTPClientResponse> listResponse;
@@ -139,7 +139,7 @@ namespace sw
         for ( size_t pendingIndex = 0; pendingIndex < _listPending.size(); )
         {
             PendingLogin& pending = _listPending[pendingIndex];
-            if ( nowMs < pending._deadlineMs )
+            if ( now < pending._deadline )
             {
                 ++pendingIndex;
                 continue;

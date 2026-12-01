@@ -26,8 +26,8 @@ namespace sw
 
         /** @brief 받는 루프백 포트입니다(세션이 평문으로 붙는다). */
         [[nodiscard]] virtual uint16 getListenPort() const = 0;
-        /** @brief 호스트 · 예약 작업 · 키트를 돌립니다. @p nowMs 는 서비스 시각입니다. */
-        virtual void update( UnixMilliseconds nowMs ) = 0;
+        /** @brief 호스트 · 예약 작업 · 키트를 돌립니다. @p now 는 서비스 시각입니다. */
+        virtual void update( UnixMilliseconds now ) = 0;
         /** @brief 서버의 저장소입니다. 개발 명령 · 시나리오의 준비 단계가 게임 스레드에서 작업을 맡깁니다. */
         [[nodiscard]] virtual ServiceStore* findStore() const = 0;
     };
@@ -43,6 +43,6 @@ namespace sw
          * @param clock 메모리 캐시 만료를 재는 단조 시계입니다. 빌려 쓰며 서버보다 오래 살아야 합니다.
          * @return 설정을 읽지 못하거나 키트가 서지 못하면 오류입니다.
          */
-        [[nodiscard]] virtual expected<unique_ptr<IOnlineLocalServer>> createLocalServer( string_view serverConfigPath, const IClock& clock, UnixMilliseconds nowMs ) = 0;
+        [[nodiscard]] virtual expected<unique_ptr<IOnlineLocalServer>> createLocalServer( string_view serverConfigPath, const IClock& clock, UnixMilliseconds now ) = 0;
     };
 } // namespace sw

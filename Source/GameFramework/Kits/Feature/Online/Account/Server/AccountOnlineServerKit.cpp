@@ -118,14 +118,14 @@ namespace sw
                 return {};
             }
 
-            void update( UnixMilliseconds nowMs ) override
+            void update( UnixMilliseconds now ) override
             {
                 // 시드 계정은 첫 틱에 가입시킨다 — 서비스 시각이 필요하고, 완료(이미 있음 포함)는 요청 태그가 없어 바인딩이 조용히 버린다. 결과는 로그인으로 드러난다.
                 if ( _listSeedAccount.empty() )
                     return;
                 for ( const LoginCredential& credential : _listSeedAccount )
                 {
-                    _loginLogic.seedAccount( credential, nowMs, AccountOnlineServerKitInternal::kSeedRequestTag );
+                    _loginLogic.seedAccount( credential, now, AccountOnlineServerKitInternal::kSeedRequestTag );
                 }
                 SW_LOG_INFO_ID( "AccountOnlineServerKit.SeededTestAccountDevelopment", "Seeded %# test account(s) (development setting _listSeedTestAccount)", static_cast<uint32>( _listSeedAccount.size() ) );
                 _listSeedAccount.clear();

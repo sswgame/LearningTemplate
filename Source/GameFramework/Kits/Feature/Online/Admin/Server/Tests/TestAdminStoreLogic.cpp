@@ -50,7 +50,7 @@ namespace
         command._adminID            = adminID;
         command._keyHigh            = 1;
         command._keyLow             = keyLow;
-        command._nowMs              = kNow;
+        command._now                = kNow;
         command._request._accountID = kPlayer;
         command._request._assetID   = sw::LedgerAssetID::parseOrEmpty( "cur.gold" );
         command._request._amount    = amount;

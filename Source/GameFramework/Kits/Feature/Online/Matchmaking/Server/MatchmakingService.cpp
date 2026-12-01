@@ -43,7 +43,7 @@ namespace sw
         , _presenceFinds{}
         , _pGroupChannels{ nullptr }
         , _pHost{ nullptr }
-        , _nowMs{ 0 }
+        , _now{ 0 }
         , _reconnectGrace{ MatchmakingServiceInternal::kDefaultReconnectGrace }
     {
         setReady( false );
@@ -117,7 +117,7 @@ namespace sw
 
     void MatchmakingService::handleCall( OnlineServerCall<MatchmakingMethod::LobbyCreate> call, const OnlineCallContext& context, const LobbySnapshot& request )
     {
-        _pPartyLobby->createLobby( context._accountID, request, context._nowMs, call._callID );
+        _pPartyLobby->createLobby( context._accountID, request, context._now, call._callID );
     }
 
     void MatchmakingService::handleCall( OnlineServerCall<MatchmakingMethod::LobbyList> call, const OnlineCallContext& context, const MatchmakingModeRequest& request )
@@ -148,7 +148,7 @@ namespace sw
 
     void MatchmakingService::handleCall( OnlineServerCall<MatchmakingMethod::QueueJoin> call, const OnlineCallContext& context, const MatchmakingModeRequest& request )
     {
-        _pQueue->joinQueue( context._accountID, request._modeID, request._region, context._nowMs, call._callID );
+        _pQueue->joinQueue( context._accountID, request._modeID, request._region, context._now, call._callID );
     }
 
     void MatchmakingService::handleCall( OnlineServerCall<MatchmakingMethod::QueueLeave> call, const OnlineCallContext& context, const OnlineNoBody& request )
@@ -157,24 +157,24 @@ namespace sw
         _pQueue->leaveQueue( context._accountID, call._callID );
     }
 
-    void MatchmakingService::onServiceTick( OnlineServiceHost& host, UnixMilliseconds nowMs )
+    void MatchmakingService::onServiceTick( OnlineServiceHost& host, UnixMilliseconds now )
     {
-        _nowMs = nowMs;
+        _now = now;
         if ( _pHost == nullptr )
             attachHost( host );
         if ( _pPartyLobby == nullptr || _pQueue == nullptr )
             return;
-        _pQueue->update( nowMs );
+        _pQueue->update( now );
         _calls.publishPendingCount();
         if ( _pAgent != nullptr )
-            _pAgent->update( nowMs );
-        expireGrace( nowMs );
+            _pAgent->update( now );
+        expireGrace( now );
 
         _listLobbyStartScratch.clear();
         _pPartyLobby->pollLobbyStarts( _listLobbyStartScratch );
         for ( const LobbyStartRequest& start : _listLobbyStartScratch )
         {
-            _pQueue->placeLobby( start._lobby, nowMs );
+            _pQueue->placeLobby( start._lobby, now );
         }
         _listBrokenTicketScratch.clear();
         _pPartyLobby->pollBrokenTickets( _listBrokenTicketScratch );
@@ -251,14 +251,14 @@ namespace sw
             _pPartyLobby->removeAccount( accountID );
             return;
         }
-        _mapAccountToGraceEnd[accountID] = _nowMs + _reconnectGrace;
+        _mapAccountToGraceEnd[accountID] = _now + _reconnectGrace;
     }
 
-    void MatchmakingService::expireGrace( UnixMilliseconds nowMs )
+    void MatchmakingService::expireGrace( UnixMilliseconds now )
     {
         for ( auto graceIt = _mapAccountToGraceEnd.begin(); graceIt != _mapAccountToGraceEnd.end(); )
         {
-            if ( nowMs < graceIt->second )
+            if ( now < graceIt->second )
             {
                 ++graceIt;
                 continue;
@@ -276,7 +276,7 @@ namespace sw
     {
         if ( end == PendingRequestEnd::Cancelled )
         {
-            _mapAccountToGraceEnd[accountID] = _nowMs; // 내려가는 서버는 유예를 지킬 수 없다 — 아래 정리가 뺀다
+            _mapAccountToGraceEnd[accountID] = _now; // 내려가는 서버는 유예를 지킬 수 없다 — 아래 정리가 뺀다
             return;
         }
         if ( result.isOnline() || _pPartyLobby == nullptr )
@@ -324,7 +324,7 @@ namespace sw
             return; // 다른 서버의 멤버는 그 서버가 맞춘다
         const bool bMember = VectorUtil::contains( party._listMemberID, recipientID );
         if ( bMember )
-            _pGroupChannels->addGroupMember( GroupChannelKind::Party, party._partyID, recipientID, _nowMs );
+            _pGroupChannels->addGroupMember( GroupChannelKind::Party, party._partyID, recipientID, _now );
         else
             _pGroupChannels->removeGroupMember( GroupChannelKind::Party, party._partyID, recipientID );
     }
@@ -334,11 +334,11 @@ namespace sw
         (void)host;
         if ( _pAgent != nullptr && message.getTopic() == _pAgent->getAssignTopic() )
         {
-            (void)_pAgent->handleAssign( message, _nowMs ); // 읽지 못한 배정은 읽기가 로그와 카운터를 남겼다
+            (void)_pAgent->handleAssign( message, _now ); // 읽지 못한 배정은 읽기가 로그와 카운터를 남겼다
             return;
         }
         if ( _pQueue != nullptr )
-            _pQueue->handleBusMessage( message, _nowMs );
+            _pQueue->handleBusMessage( message, _now );
     }
 
     void MatchmakingService::attachHost( OnlineServiceHost& host )

@@ -44,7 +44,7 @@ namespace sw
 
     void ChatService::handleCall( OnlineServerCall<ChatMethod::Join> call, const OnlineCallContext& context, const ChatChannelRequest& request )
     {
-        _pService->joinChannel( context._accountID, request._channelID, context._nowMs, call._callID );
+        _pService->joinChannel( context._accountID, request._channelID, context._now, call._callID );
     }
 
     void ChatService::handleCall( OnlineServerCall<ChatMethod::Leave> call, const OnlineCallContext& context, const ChatChannelRequest& request )
@@ -54,12 +54,12 @@ namespace sw
 
     void ChatService::handleCall( OnlineServerCall<ChatMethod::Send> call, const OnlineCallContext& context, const ChatSendRequest& request )
     {
-        _pService->sendMessage( context._accountID, request._channelID, request._text, context._nowMs, call._callID );
+        _pService->sendMessage( context._accountID, request._channelID, request._text, context._now, call._callID );
     }
 
     void ChatService::handleCall( OnlineServerCall<ChatMethod::Whisper> call, const OnlineCallContext& context, const ChatWhisperRequest& request )
     {
-        _pService->sendWhisper( context._accountID, request._recipientID, request._text, context._nowMs, call._callID );
+        _pService->sendWhisper( context._accountID, request._recipientID, request._text, context._now, call._callID );
     }
 
     void ChatService::handleCall( OnlineServerCall<ChatMethod::History> call, const OnlineCallContext& context, const ChatHistoryRequest& request )
@@ -69,14 +69,14 @@ namespace sw
 
     void ChatService::handleCall( OnlineServerCall<ChatMethod::Report> call, const OnlineCallContext& context, const ChatReportRequest& request )
     {
-        _pService->reportMessage( context._accountID, request, context._nowMs, call._callID );
+        _pService->reportMessage( context._accountID, request, context._now, call._callID );
     }
 
-    void ChatService::onServiceTick( OnlineServiceHost& host, UnixMilliseconds nowMs )
+    void ChatService::onServiceTick( OnlineServiceHost& host, UnixMilliseconds now )
     {
         if ( _pService == nullptr )
             return;
-        _pService->update( nowMs );
+        _pService->update( now );
         _calls.publishPendingCount();
         flushServiceOutput( host );
     }

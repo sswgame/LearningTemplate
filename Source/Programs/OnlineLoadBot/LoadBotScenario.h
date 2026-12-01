@@ -10,6 +10,7 @@
 #pragma once
 #include "Core/Container/string.h"
 #include "Core/Container/vector.h"
+#include "Core/Foundation/Duration.h"
 #include "Core/Foundation/TypeAliases.h"
 #include "Core/Foundation/expected.h"
 #include "Core/Path/AbsolutePath.h"
@@ -65,14 +66,14 @@ namespace sw
     /** @brief 단계 하나입니다. 동작마다 쓰는 칸만 채운다(읽기 표는 `LoadBotScenario.cpp`). */
     struct LoadBotStep
     {
-        vector<LoadBotStep> _listStep{};   ///< Repeat 의 자식
-        string              _text{};       ///< 채널 · 표 · 모드 · 종류 · 상태 · 로그인 방식 — 동작마다 한 칸
-        string              _secondText{}; ///< 채팅 글 · 활동 글
-        int64               _amount{ 0 };  ///< 거래 · 길드 창고 양, 점수(`_amount`)
-        int64               _minMs{ 0 };   ///< Wait 는 아래, WaitMatch · Trade 는 시한
-        int64               _maxMs{ 0 };   ///< Wait — 위
-        int32               _count{ 1 };   ///< Repeat 는 횟수, 순위 · 기록은 줄 수
-        int32               _weight{ 0 };  ///< `pick` 의 자식만 — 고를 비율(1 이상)
+        vector<LoadBotStep> _listStep{};    ///< Repeat 의 자식
+        string              _text{};        ///< 채널 · 표 · 모드 · 종류 · 상태 · 로그인 방식 — 동작마다 한 칸
+        string              _secondText{};  ///< 채팅 글 · 활동 글
+        int64               _amount{ 0 };   ///< 거래 · 길드 창고 양, 점수(`_amount`)
+        Duration            _minDuration{}; ///< Wait 는 아래(`_minMs`), WaitMatch · Trade 는 시한(`_timeoutMs`)
+        Duration            _maxDuration{}; ///< Wait 의 위(`_maxMs`)
+        int32               _count{ 1 };    ///< Repeat 는 횟수, 순위 · 기록은 줄 수
+        int32               _weight{ 0 };   ///< `pick` 의 자식만 — 고를 비율(1 이상)
         LoadBotAction       _action{ LoadBotAction::Wait };
     };
 } // namespace sw
@@ -96,14 +97,14 @@ namespace sw
          * @brief 부하 값 셋은 JSON 이 아니라 부하 선언(Automation `<Load clients rampUpSeconds durationSeconds>`) 한 곳에서 온다(봇 `--load`).
          * @details 예전에는 JSON 칸과 명령줄(`--bots` · `--ramp-up-seconds` · `--duration-seconds`)이 같은 값을 덮어써 칸 하나가 여러 뜻이었다.
          */
-        int64           _rampUpMs{ 0 };
-        int64           _durationMs{ 0 }; ///< 늘린 뒤 이만큼 지나면 다 돌지 못한 봇이 있어도 끝낸다
+        Duration        _rampUp{};
+        Duration        _duration{}; ///< 늘린 뒤 이만큼 지나면 다 돌지 못한 봇이 있어도 끝낸다
         int32           _botCount{ 0 };
         uint32          _seed{ 1 };
         LoadBotPacing   _pacing{ LoadBotPacing::Closed };                ///< `_pacing` 칸(필수) — 열린 루프면 지연을 보내려던 시각부터 잰다(`LoadBotSchedule`)
         LoadBotExecutor _executor{ LoadBotExecutor::PerUserIterations }; ///< `_executor` 칸(필수)
         int32           _arrivalRatePerSecond{ 0 };                      ///< 도착률 실행기 — 초당 띄울 봇 수(`_arrivalRatePerSecond`, 1 이상)
-        int64           _gracefulStopMs{ 0 };                            ///< 도착률 실행기 — 도착이 끝난 뒤 돌던 봇을 기다리는 시간(`_gracefulStopMs`, k6 `gracefulStop`)
+        Duration        _gracefulStop{};                                 ///< 도착률 실행기 — 도착이 끝난 뒤 돌던 봇을 기다리는 시간(`_gracefulStopMs`, k6 `gracefulStop`)
 
         /** @brief 파일을 읽습니다. 실패하면 그 이유(대상은 경로 · 칸 이름)입니다. */
         [[nodiscard]] static expected<LoadBotScenario> loadFromFile( const AbsolutePath& path );

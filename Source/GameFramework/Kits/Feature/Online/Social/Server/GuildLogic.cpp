@@ -424,12 +424,12 @@ namespace sw
                 info._guildID     = nextID;
                 info._name        = _request._text;
                 info._masterID    = _request._accountID;
-                info._created     = _request._nowMs;
+                info._created     = _request._now;
                 info._memberCount = 1;
                 ServiceTransaction transaction;
                 transaction.put( Internal::getSequenceTable(), Internal::kSequenceKey, nextID + 1, sequenceRecord._version );
                 transaction.put( Internal::getGuildTable(), ServiceKeyUtil::makeHex64( nextID ), Internal::encodeGuild( info ), ServiceRecord::kAbsentVersion );
-                transaction.put( Internal::getMemberTable(), Internal::makePairKey( nextID, _request._accountID ), Internal::encodeMember( GuildRole::Master, _request._nowMs ),
+                transaction.put( Internal::getMemberTable(), Internal::makePairKey( nextID, _request._accountID ), Internal::encodeMember( GuildRole::Master, _request._now ),
                                  ServiceRecord::kAbsentVersion );
                 transaction.put( Internal::getAccountGuildTable(), ServiceKeyUtil::makeHex64( _request._accountID ), nextID, ServiceRecord::kAbsentVersion );
                 transaction.put( Internal::getNameTable(), nameKey, nextID, ServiceRecord::kAbsentVersion );
@@ -475,7 +475,7 @@ namespace sw
                         return true; // 다시 낸 신청은 아래 put 이 덮어쓴다
                     UnixMilliseconds applied;
                     UnixMilliseconds expires;
-                    const bool       bLive = Internal::decodeApplication( record, applied, expires ) && _request._nowMs < expires;
+                    const bool       bLive = Internal::decodeApplication( record, applied, expires ) && _request._now < expires;
                     if ( bLive )
                         ++liveCount;
                     else if ( deadCount < kMaxDeadErase )
@@ -492,8 +492,8 @@ namespace sw
                     return fail( SocialResult::PendingLimit );
                 // 쓰기: 죽은 신청과 그 역색인 지우기(최대 2 × kMaxDeadErase) + 신청 + 역색인 + TTL 색인 줄 + 여유 하나(길드 · 신청 목록은 읽기 집합이 조건으로 건다 — 상한에 들지 않는다)
                 static_assert( kMaxDeadErase * 2 + 4 <= ServiceTransaction::kMaxWriteCount, "runApply 의 트랜잭션이 쓰기 상한을 넘을 수 있다" );
-                const UnixMilliseconds expires = _request._nowMs + _policy._applicationLifetimeMs;
-                transaction.put( Internal::getApplicationTable(), selfKey, Internal::encodeApplication( _request._nowMs, expires ) );
+                const UnixMilliseconds expires = _request._now + _policy._applicationLifetimeMs;
+                transaction.put( Internal::getApplicationTable(), selfKey, Internal::encodeApplication( _request._now, expires ) );
                 // 해산한 길드 · 다시 오지 않는 신청자의 신청은 이 함수가 다시 돌지 않아 남는다 - TTL 색인 줄이 기간 뒤에 지운다. 다시 낸 신청은 새 줄이 맡는다
                 transaction.put( Internal::getApplicationExpiryTable(), ServiceTTLRule::makeTTLIndexKey( expires, selfKey ), ServiceRecord::kAnyVersion );
                 transaction.put( Internal::getAccountApplicationTable(), Internal::makeApplicationReverseKey( selfKey ) );
@@ -539,7 +539,7 @@ namespace sw
                                       Internal::decodeInviteExpiry( inviteRecord, expires );
                 if ( bInvited == false )
                     return fail( SocialResult::NotFound );
-                if ( _request._nowMs >= expires )
+                if ( _request._now >= expires )
                     return fail( SocialResult::InviteExpired );
                 const bool bGuildOk = connection.readRecord( Internal::getGuildTable(), guildKey, guildRecord ) == ServiceStoreResult::Ok &&
                                       Internal::decodeGuild( guildRecord, _request._guildID, info );
@@ -551,7 +551,7 @@ namespace sw
                 ServiceTransaction transaction;
                 transaction.put( Internal::getGuildTable(), guildKey, Internal::encodeGuild( info ), guildRecord._version );
                 transaction.put( Internal::getMemberTable(), Internal::makePairKey( _request._guildID, _request._accountID ),
-                                 Internal::encodeMember( GuildRole::Member, _request._nowMs ), ServiceRecord::kAbsentVersion );
+                                 Internal::encodeMember( GuildRole::Member, _request._now ), ServiceRecord::kAbsentVersion );
                 transaction.put( Internal::getAccountGuildTable(), ServiceKeyUtil::makeHex64( _request._accountID ), _request._guildID,
                                  ServiceRecord::kAbsentVersion );
                 transaction.erase( Internal::getInviteTable(), inviteKey, inviteRecord._version );
@@ -667,7 +667,7 @@ namespace sw
                     return fail( SocialResult::AlreadyInGuild );
                 ServiceTransaction     transaction;
                 const string           inviteKey = Internal::makePairKey( _request._targetID, guildID );
-                const UnixMilliseconds expires   = _request._nowMs + _policy._inviteLifetimeMs;
+                const UnixMilliseconds expires   = _request._now + _policy._inviteLifetimeMs;
                 transaction.put( Internal::getInviteTable(), inviteKey, Internal::encodeInvite( _request._accountID, expires ) ); // 다시 보내면 덮어쓴다
                 transaction.put( Internal::getInviteExpiryTable(), ServiceTTLRule::makeTTLIndexKey( expires, inviteKey ), ServiceRecord::kAnyVersion );
                 _serviceResult._invitedID = _request._targetID;
@@ -821,7 +821,7 @@ namespace sw
                     transfer._journalKey = _request._journalKey;
                     transfer._reason     = Internal::kRefundReason;
                     transfer._pPolicy    = _pLedgerPolicy;
-                    transfer._time       = _request._nowMs;
+                    transfer._time       = _request._now;
                     transfer._actorID    = _request._accountID;
                     transfer._actorKind  = LedgerActorKind::Player;
                     LedgerTransferResult transferResult;
@@ -932,7 +932,7 @@ namespace sw
                     {
                         GuildApplication application;
                         UnixMilliseconds expires;
-                        const bool       bLive = Internal::decodeApplication( record, application._applied, expires ) && _request._nowMs < expires &&
+                        const bool       bLive = Internal::decodeApplication( record, application._applied, expires ) && _request._now < expires &&
                                            ServiceKeyUtil::parseHex64( string_view( record._key ).substr( prefix.size() ), application._accountID );
                         if ( bLive )
                             _serviceResult._listApplication.push_back( application );
@@ -953,7 +953,7 @@ namespace sw
                 transaction.erase( Internal::getAccountApplicationTable(), Internal::makeApplicationReverseKey( applicationKey ) );
                 if ( _request._operation == GuildOperation::Reject )
                     return connection.commit( transaction );
-                if ( _request._nowMs >= expires )
+                if ( _request._now >= expires )
                     return fail( SocialResult::InviteExpired );
                 uint64                   targetGuildID = 0;
                 ServiceRecord            targetRecord;
@@ -967,7 +967,7 @@ namespace sw
                 ++inoutInfo._memberCount;
                 const string guildKey = ServiceKeyUtil::makeHex64( guildID );
                 transaction.put( Internal::getGuildTable(), guildKey, Internal::encodeGuild( inoutInfo ), guildRecord._version );
-                transaction.put( Internal::getMemberTable(), Internal::makePairKey( guildID, _request._targetID ), Internal::encodeMember( GuildRole::Member, _request._nowMs ),
+                transaction.put( Internal::getMemberTable(), Internal::makePairKey( guildID, _request._targetID ), Internal::encodeMember( GuildRole::Member, _request._now ),
                                  ServiceRecord::kAbsentVersion );
                 transaction.put( Internal::getAccountGuildTable(), ServiceKeyUtil::makeHex64( _request._targetID ), guildID, ServiceRecord::kAbsentVersion );
                 const ServiceStoreResult commitResult = connection.commit( transaction );
@@ -1084,7 +1084,7 @@ namespace sw
                 transfer._journalKey = _request._journalKey;
                 transfer._reason     = bDeposit ? Internal::kDepositReason : Internal::kWithdrawReason;
                 transfer._pPolicy    = _pLedgerPolicy;
-                transfer._time       = _request._nowMs;
+                transfer._time       = _request._now;
                 transfer._actorID    = _request._accountID;
                 transfer._actorKind  = LedgerActorKind::Player;
 
@@ -1497,7 +1497,7 @@ namespace sw
         };
     } // namespace
 
-    ServiceStoreResult GuildLogic::eraseAccount( IServiceStoreConnection& connection, AccountID accountID, UnixMilliseconds nowMs )
+    ServiceStoreResult GuildLogic::eraseAccount( IServiceStoreConnection& connection, AccountID accountID, UnixMilliseconds now )
     {
         using Internal = GuildLogicInternal;
         StringBuilder<constant::buffer::kMax128> prefixBuilder;
@@ -1554,7 +1554,7 @@ namespace sw
             broken.erase( Internal::getAccountGuildTable(), ServiceKeyUtil::makeHex64( accountID ), selfGuildRecord._version );
             return ServiceCommitRunner::commitOnce( connection, broken );
         }
-        return GuildDeleteAccountInternal::eraseMembership( connection, guildID, accountID, selfGuildRecord, nowMs );
+        return GuildDeleteAccountInternal::eraseMembership( connection, guildID, accountID, selfGuildRecord, now );
     }
 
     ServiceTTLRule GuildLogic::makeInviteTTLRule( Duration expireAfter )
@@ -1610,22 +1610,22 @@ namespace sw
         { applyServiceResult( request, requestTag, std::move( serviceResult ) ); } );
     }
 
-    void GuildLogic::attachAccount( AccountID accountID, UnixMilliseconds nowMs )
+    void GuildLogic::attachAccount( AccountID accountID, UnixMilliseconds now )
     {
         GuildRequest request;
         request._operation = GuildOperation::Attach;
         request._accountID = accountID;
-        request._nowMs     = nowMs;
+        request._now       = now;
         submit( request, 0 );
     }
 
-    void GuildLogic::addExperience( uint64 guildID, int64 amount, UnixMilliseconds nowMs )
+    void GuildLogic::addExperience( uint64 guildID, int64 amount, UnixMilliseconds now )
     {
         GuildRequest request;
         request._operation = GuildOperation::AddExperience;
         request._guildID   = guildID;
         request._amount    = amount;
-        request._nowMs     = nowMs;
+        request._now       = now;
         submit( request, 0 );
     }
 
@@ -1684,12 +1684,12 @@ namespace sw
         if ( serviceResult._result != SocialResult::Ok )
             return;
         if ( serviceResult._attachedID != kInvalidAccountID )
-            raiseEvent( serviceResult._attachedID, serviceResult._guildID, GuildEvent::Kind::MemberAttached, request._nowMs );
+            raiseEvent( serviceResult._attachedID, serviceResult._guildID, GuildEvent::Kind::MemberAttached, request._now );
         if ( serviceResult._joinedID != kInvalidAccountID )
-            raiseEvent( serviceResult._joinedID, serviceResult._guildID, GuildEvent::Kind::Joined, request._nowMs );
+            raiseEvent( serviceResult._joinedID, serviceResult._guildID, GuildEvent::Kind::Joined, request._now );
         if ( serviceResult._leftID != kInvalidAccountID )
         {
-            raiseEvent( serviceResult._leftID, serviceResult._guildID, GuildEvent::Kind::Left, request._nowMs );
+            raiseEvent( serviceResult._leftID, serviceResult._guildID, GuildEvent::Kind::Left, request._now );
             if ( serviceResult._leftID != request._accountID ) // 내보내진 사람이다. 이제 멤버 목록에 없다
                 _notificationBuffer.push( SocialNotification{ SocialPresence{}, serviceResult._leftID, request._accountID, serviceResult._guildID, SocialNotificationKind::GuildChanged } );
         }
@@ -1704,9 +1704,9 @@ namespace sw
         }
     }
 
-    void GuildLogic::raiseEvent( AccountID accountID, uint64 guildID, GuildEvent::Kind kind, UnixMilliseconds nowMs )
+    void GuildLogic::raiseEvent( AccountID accountID, uint64 guildID, GuildEvent::Kind kind, UnixMilliseconds now )
     {
         if ( _onEvent.isBound() )
-            _onEvent.get()( GuildEvent{ accountID, guildID, nowMs, kind } );
+            _onEvent.get()( GuildEvent{ accountID, guildID, now, kind } );
     }
 } // namespace sw

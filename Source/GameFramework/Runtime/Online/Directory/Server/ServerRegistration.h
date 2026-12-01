@@ -34,7 +34,7 @@ namespace sw
         void shutdown();
 
         /** @brief 하트비트 주기가 됐거나 상태 · 부하가 바뀌었으면 다시 씁니다. */
-        void update( UnixMilliseconds nowMs );
+        void update( UnixMilliseconds now );
 
         void setState( ServerState state );
         void setLoad( int32 load );
@@ -49,7 +49,7 @@ namespace sw
         const ServerStatus& getStatus() const { return _status; }
 
     private:
-        void writeRecord( UnixMilliseconds nowMs );
+        void writeRecord( UnixMilliseconds now );
 
     private:
         ServerStatus      _status;

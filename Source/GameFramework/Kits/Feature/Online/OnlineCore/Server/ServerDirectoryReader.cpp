@@ -52,13 +52,13 @@ namespace sw
         _mapServerToReserved.clear();
     }
 
-    void ServerDirectoryReader::update( UnixMilliseconds nowMs )
+    void ServerDirectoryReader::update( UnixMilliseconds now )
     {
         if ( _pRouter == nullptr || _outstandingCount > 0 )
             return;
-        if ( _bRefreshRequested == SW_FALSE && nowMs - _lastRefreshStart < _refreshPeriod )
+        if ( _bRefreshRequested == SW_FALSE && now - _lastRefreshStart < _refreshPeriod )
             return;
-        startRefresh( nowMs );
+        startRefresh( now );
     }
 
     void ServerDirectoryReader::requestRefresh()
@@ -66,10 +66,10 @@ namespace sw
         _bRefreshRequested = SW_TRUE;
     }
 
-    void ServerDirectoryReader::startRefresh( UnixMilliseconds nowMs )
+    void ServerDirectoryReader::startRefresh( UnixMilliseconds now )
     {
         _bRefreshRequested = SW_FALSE;
-        _lastRefreshStart  = nowMs;
+        _lastRefreshStart  = now;
         _listBuilding.clear();
         _mapServerToReserved.clear();
         _outstandingCount = 1;
@@ -151,10 +151,10 @@ namespace sw
         _refreshCount.add();
     }
 
-    bool ServerDirectoryReader::pickServer( const ServerSelectionQuery& query, UnixMilliseconds nowMs, ServerStatus& outStatus )
+    bool ServerDirectoryReader::pickServer( const ServerSelectionQuery& query, UnixMilliseconds now, ServerStatus& outStatus )
     {
         int32 index = constant::invalid_index::kInt32;
-        if ( ServerSelectionQuery::pickServer( _listSnapshot, query, nowMs, index ) == false )
+        if ( ServerSelectionQuery::pickServer( _listSnapshot, query, now, index ) == false )
             return false;
         ServerStatus& picked = _listSnapshot[static_cast<size_t>( index )];
         picked._load += query._seatCount;

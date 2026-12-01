@@ -64,11 +64,11 @@ namespace sw
 
         virtual const utf8* getName() const = 0;
         /** @brief 티켓 확인을 맡깁니다. 0이 아닌 확인 id 를 반환하며 `pollVerifications` 의 결과와 짝이 됩니다. 티켓은 지우는 형식(`SecretBytes`)으로만 받습니다. */
-        virtual uint64 submitVerification( const SecretBytes& ticketBytes, UnixMilliseconds nowMs ) = 0;
+        virtual uint64 submitVerification( const SecretBytes& ticketBytes, UnixMilliseconds now ) = 0;
         /** @brief 끝난 확인을 @p outListVerification 뒤에 붙이고 붙인 개수를 반환합니다. */
         virtual int32 pollVerifications( vector<PlatformLoginVerification>& outListVerification ) = 0;
         /** @brief 진행 중인 작업(네트워크 I/O, 시한)을 처리합니다. 서비스 `tick` 이 부릅니다. */
-        virtual void update( UnixMilliseconds nowMs ) { (void)nowMs; }
+        virtual void update( UnixMilliseconds now ) { (void)now; }
 
         /**
          * @brief 티켓이 서버가 낸 nonce(`IssueLoginNonce`)를 실어야 하는 제공자면 그 nonce 를 꺼내고 true 입니다. 기본은 false(nonce 를 쓰지 않는 제공자)입니다.
@@ -85,10 +85,10 @@ namespace sw
         /** @brief 탈퇴한 계정의 연동 비밀을 철회하는 제공자면 true 입니다. 기본은 false 이며 true 인 제공자만 `submitRevocation` 을 구현합니다. */
         virtual bool supportsRevocation() const { return false; }
         /** @brief 연동 비밀(`PlatformLoginVerification::_linkSecret`)의 철회를 맡깁니다. 0이 아닌 철회 id 를 반환하며 `pollRevocations` 의 결과와 짝이 됩니다. */
-        virtual uint64 submitRevocation( string_view linkSecret, UnixMilliseconds nowMs )
+        virtual uint64 submitRevocation( string_view linkSecret, UnixMilliseconds now )
         {
             (void)linkSecret;
-            (void)nowMs;
+            (void)now;
             return 0;
         }
         /** @brief 끝난 철회를 @p outListRevocation 뒤에 붙이고 붙인 개수를 반환합니다. */

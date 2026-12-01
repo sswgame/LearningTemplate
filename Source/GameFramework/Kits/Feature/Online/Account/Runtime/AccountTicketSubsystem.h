@@ -73,16 +73,16 @@ namespace sw
          */
         [[nodiscard]] expected<void> acquire( AccountTicketRequest request, NetConnectCredentials& outCredentials );
         /**
-         * @brief 막지 않는 길의 시작 — @p transport(빌린다, 객체보다 오래 산다)와 @p security 로 로그인 서버에 붙기 시작합니다. 시한은 @p nowMs 부터 셉니다.
+         * @brief 막지 않는 길의 시작 — @p transport(빌린다, 객체보다 오래 산다)와 @p security 로 로그인 서버에 붙기 시작합니다. 시한은 @p now 부터 셉니다.
          * @details `acquire` 가 플랫폼 전송 · TLS 로 이 길을 막고 돌린다. 테스트는 루프백 전송 · 평문과 수동 시각으로 돌린다(시한 · 재접속을 실제 시간 없이 잰다).
          *          요청 검사는 `acquire` 와 같다. 이미 연결이 있으면 먼저 닫는다.
          */
-        [[nodiscard]] expected<void> begin( AccountTicketRequest request, IStreamTransport& transport, OnlineClientSecurity security, MonotonicMilliseconds nowMs );
+        [[nodiscard]] expected<void> begin( AccountTicketRequest request, IStreamTransport& transport, OnlineClientSecurity security, MonotonicMilliseconds now );
         /**
          * @brief 연결을 한 번 돌리고 진행을 봅니다. 받았으면 @p outCredentials 를 채우고 `Received` 입니다.
          * @details 시한이 지났거나 서버가 거절했거나 시작하지 않았으면 오류이고, 실패하면 연결을 닫는다(같은 요청을 다시 하려면 `begin` 부터).
          */
-        [[nodiscard]] expected<AccountTicketStep> poll( MonotonicMilliseconds nowMs, NetConnectCredentials& outCredentials );
+        [[nodiscard]] expected<AccountTicketStep> poll( MonotonicMilliseconds now, NetConnectCredentials& outCredentials );
         /** @brief 로그인 연결을 닫습니다. 두 번 불러도 됩니다. */
         void shutdown();
 

@@ -46,10 +46,10 @@ namespace sw
         public:
             SocialAfterDeleteAccount() = default;
 
-            [[nodiscard]] ServiceStoreResult afterDeleteAccount( IServiceStoreConnection& connection, AccountID accountID, UnixMilliseconds nowMs ) const override
+            [[nodiscard]] ServiceStoreResult afterDeleteAccount( IServiceStoreConnection& connection, AccountID accountID, UnixMilliseconds now ) const override
             {
-                const ServiceStoreResult links = SocialLogic::eraseAccount( connection, accountID, nowMs );
-                return links == ServiceStoreResult::Ok ? GuildLogic::eraseAccount( connection, accountID, nowMs ) : links;
+                const ServiceStoreResult links = SocialLogic::eraseAccount( connection, accountID, now );
+                return links == ServiceStoreResult::Ok ? GuildLogic::eraseAccount( connection, accountID, now ) : links;
             }
         };
 
@@ -148,7 +148,7 @@ namespace sw
                     _pGroupChannels->removeGroupMember( GroupChannelKind::Guild, event._guildID, event._accountID );
                     return;
                 }
-                _pGroupChannels->addGroupMember( GroupChannelKind::Guild, event._guildID, event._accountID, event._nowMs );
+                _pGroupChannels->addGroupMember( GroupChannelKind::Guild, event._guildID, event._accountID, event._now );
             }
 
         private:

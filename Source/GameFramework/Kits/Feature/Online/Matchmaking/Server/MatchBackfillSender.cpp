@@ -22,7 +22,7 @@ namespace sw
         _pDescriptor = &descriptor;
     }
 
-    MatchmakingServiceResult MatchBackfillSender::submitBackfill( const MatchBackfillSlots& slots, UnixMilliseconds nowMs )
+    MatchmakingServiceResult MatchBackfillSender::submitBackfill( const MatchBackfillSlots& slots, UnixMilliseconds now )
     {
         SW_ASSERT( _pQueue != nullptr ); // `initialize` 전에 부르지 않는다
         MatchBackfillRequest request;
@@ -30,7 +30,7 @@ namespace sw
         request._modeID        = slots._modeID;
         request._matchID       = slots._matchID;
         request._averageRating = slots._averageRating;
-        request._requested     = nowMs;
+        request._requested     = now;
         request._serverID      = _pDescriptor->_serverID;
         request._region        = _pDescriptor->_region;
         request._address       = _pDescriptor->_address;
@@ -39,7 +39,7 @@ namespace sw
         return _pQueue->submitBackfill( request );
     }
 
-    MatchmakingServiceResult MatchBackfillSender::submitPlayerLeft( AccountID leftAccountID, UnixMilliseconds nowMs )
+    MatchmakingServiceResult MatchBackfillSender::submitPlayerLeft( AccountID leftAccountID, UnixMilliseconds now )
     {
         SW_ASSERT( _pAgent != nullptr ); // `initialize` 전에 부르지 않는다
         MatchSeat seat;
@@ -53,7 +53,7 @@ namespace sw
         slots._modeID                                          = std::move( seat._modeID );
         slots._matchID                                         = seat._matchID;
         slots._averageRating                                   = seat._averageRating;
-        return submitBackfill( slots, nowMs );
+        return submitBackfill( slots, now );
     }
 
     void MatchBackfillSender::setSeatCapacity( int32 seatCount )
