@@ -318,7 +318,7 @@ namespace sw
             b.appendFormat( "[]( void* pInstance ) -> void* { return std::addressof( static_cast<Self*>( pInstance )->%#() ); }", prop._memberName );
             accessor = string( b.view() );
         }
-        // RepNotify · Validate 는 파서가 모양을 확인했다(`validateMemberFunctions`) — 이전 값을 받는 함수면 그 타입 그대로 넘긴다.
+        // RepNotify 는 파서가 모양을 확인했다(`validateMemberFunctions`) — 이전 값을 받는 함수면 그 타입 그대로 넘긴다.
         string repNotify( "nullptr" );
         if ( prop._repNotify.empty() == false )
         {
@@ -329,15 +329,6 @@ namespace sw
             else
                 b.appendFormat( "[]( void* pInstance, const void* ) { static_cast<Self*>( pInstance )->%#(); }", prop._repNotify );
             repNotify = string( b.view() );
-        }
-        // const 든 아니든 부를 수 있게 인스턴스를 그 타입으로 돌려 부른다. 프로퍼티 검증은 에디터 데이터 검증이라 배포에는 없다(`SW_DEV_ONLY_FUNCTION`).
-        // 그래서 배포는 검증 함수를 참조하지 않고, 본문은 개발 전용 소스(`Dev/`)에 둘 수 있다. 배포에서 도는 읽기 검사는 `REFLECT( ReadValidate )` 다.
-        string validate( "nullptr" );
-        if ( prop._validate.empty() == false )
-        {
-            StringBuilder<constant::buffer::kMax512> b;
-            b.appendFormat( "SW_DEV_ONLY_FUNCTION( ( %# ) )", makeValidateLambda( prop._validate ) );
-            validate = string( b.view() );
         }
         // 파서가 측정한 바이트를 박지 않는다 — 파서는 Debug 정의를 모르고 측정한다(`PropertyInfo::resolveBitField` 설명).
         string setBit( "nullptr" );
@@ -364,7 +355,6 @@ namespace sw
             {                                                                              string( aliasCount.view() ),      "0u"},
             {                                                                                                 accessor, "nullptr"},
             {                                                                                                repNotify, "nullptr"},
-            {                                                                                                 validate, "nullptr"},
             {                                                                                                   setBit, "nullptr"},
             {                               prop._bIsBitField == SW_TRUE ? string( "sizeof( Self )" ) : string( "0u" ),      "0u"},
             {                                                                                               stateValue, "nullptr"},

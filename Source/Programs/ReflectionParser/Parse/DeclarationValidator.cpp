@@ -112,12 +112,6 @@ namespace sw
     bool DeclarationValidator::validateMemberFunctions( ParsedTypeInfo& type, const vector<ParsedMethodSignature>& listMethodSignature )
     {
         bool bValid = true;
-        if ( type._validate.empty() == false && DeclarationValidatorInternal::isValidatorDeclared( listMethodSignature, type._validate ) == false )
-        {
-            SW_PARSER_LOG_ERROR_AT( "AstVisitor.ERRORREFLECTValidateNeeds", type._site, "REFLECT( Validate = %# ) on '%#' needs a method of the same type: void %#( ValidationContext& context ) [const].",
-                                    type._validate, type._fullyQualifiedName, type._validate );
-            bValid = false;
-        }
         if ( type._readValidate.empty() == false && DeclarationValidatorInternal::isValidatorDeclared( listMethodSignature, type._readValidate ) == false )
         {
             SW_PARSER_LOG_ERROR_AT( "AstVisitor.ERRORREFLECTReadValidateNeeds", type._site,
@@ -127,12 +121,6 @@ namespace sw
         }
         for ( ParsedPropertyInfo& prop : type._listProperty )
         {
-            if ( prop._validate.empty() == false && DeclarationValidatorInternal::isValidatorDeclared( listMethodSignature, prop._validate ) == false )
-            {
-                SW_PARSER_LOG_ERROR_AT( "AstVisitor.ERRORPROPERTYValidateNeeds", type._site, "PROPERTY( Validate = %# ) on '%#' needs a method of the same type: void %#( ValidationContext& context ) [const].",
-                                        prop._validate, CursorReader::makeMemberOwnerName( type._fullyQualifiedName, prop._name ), prop._validate );
-                bValid = false;
-            }
             if ( prop._repNotify.empty() )
                 continue;
             const string                 owner      = CursorReader::makeMemberOwnerName( type._fullyQualifiedName, prop._name );

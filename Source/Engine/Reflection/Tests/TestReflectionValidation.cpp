@@ -3,11 +3,23 @@
 #include "Core/TestFramework/TestCaseRegistration.h"
 #include "Core/Time/MonotonicClock.h"
 
+#include "Engine/Reflection/DataValidator.h"
+#include "Engine/Reflection/HasStaticType.h"
 #include "Engine/Reflection/ReflectionValidation.h"
 #include "Engine/Reflection/Tests/ReflectionTestSamples.h"
 #include "Engine/Reflection/TypeInfo.h"
 
-// ReflectionValidationTest — 검증 함수. PROPERTY( Validate = fn ) · REFLECT( Validate = fn ) 를 돌려 결과를 모으는 길.
+// ReflectionValidationTest — 검증 함수. 데이터 검증 등록(`DataValidator`) · `REFLECT( ReadValidate = fn )` 를 돌려 결과를 모으는 길.
+
+namespace sw
+{
+    SW_STATIC_REGISTRATION( dataValidator, DataValidator, DataValidatorRegistrar, ValidatedPartWeight, "ValidatedPart._weight", &findStaticType<ValidatedPart>, "_weight",
+                            &ValidatedPart::validateWeight );
+    SW_STATIC_REGISTRATION( dataValidator, DataValidator, DataValidatorRegistrar, ValidatedActorName, "ValidatedActor._name", &findStaticType<ValidatedActor>, "_name",
+                            &ValidatedActor::validateName );
+    SW_STATIC_REGISTRATION( dataValidator, DataValidator, DataValidatorRegistrar, ValidatedActorRange, "ValidatedActor._max", &findStaticType<ValidatedActor>, "_max",
+                            &ValidatedActor::validateRange );
+} // namespace sw
 
 namespace
 {
@@ -78,6 +90,25 @@ SW_TEST_CASE( ReflectionValidationTest, ValidatorsRunOnPropertiesTypesAndNestedV
     const sw::TypeInfo* pPlain = sw::SampleTestActor::StaticType();
     SW_REQUIRE_NOT_NULL( pPlain );
     SW_EXPECT_FALSE( sw::ReflectionValidation::hasValidator( *pPlain ) );
+}
+
+/**
+ * @brief [ReflectionValidationTest] 값 멤버의 타입에만 올라온 데이터 검증도 돈다 — 바깥 타입에 자기 검증이 없어도 값 멤버를 내려가며 등록을 찾는다
+ */
+SW_TEST_CASE( ReflectionValidationTest, RegisteredValidatorOnValueMemberOnlyRuns )
+{
+    const sw::TypeInfo* pType = sw::ValidatedPartHolder::StaticType();
+    SW_REQUIRE_NOT_NULL( pType );
+    SW_EXPECT_FALSE( pType->hasValidator() ); // 형식에 묶인 검사는 없다 — 판정은 등록에서 온다
+    SW_EXPECT_TRUE( sw::ReflectionValidation::hasValidator( *pType ) );
+
+    sw::ValidatedPartHolder holder;
+    holder._part._weight = -1.0f;
+    sw::ValidationContext context;
+    SW_EXPECT_EQUAL( 1u, sw::ReflectionValidation::validateObject( *pType, &holder, context ) );
+    SW_REQUIRE_EQUAL( static_cast<size_t>( 1 ), context.getIssues().size() );
+    SW_EXPECT_TRUE( context.getIssues()[0]._typeName == sw::hashed_string( "sw::ValidatedPart" ) );
+    SW_EXPECT_TRUE( context.getIssues()[0]._propertyName == sw::hashed_string( "_weight" ) );
 }
 
 /**

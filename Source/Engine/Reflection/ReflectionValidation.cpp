@@ -26,17 +26,43 @@ namespace sw
             /** @brief 이름 칸 검사를 돌릴 프로퍼티면 true 입니다. */
             static bool hasNameSourceCheck( const PropertyInfo& prop ) { return kValidateNameSource != nullptr && prop._metadata->_nameSource.empty() == false; }
 
-            /** @brief @p type 의 사슬(기반 포함)에 올라온 데이터 검증 함수(`DataValidator`)가 하나라도 있으면 true 입니다. */
-            static bool hasRegisteredValidator( const TypeInfo& type )
+            /** @brief 사슬의 한 단계 @p levelType 에 올라온 데이터 검증 함수(`DataValidator`)가 있으면 true 입니다. */
+            static bool isValidatorTarget( const TypeInfo& levelType )
             {
                 for ( const DataValidator* pValidator : DataValidator::getEntries().getItems() )
                 {
-                    const TypeInfo* pTarget = pValidator->_pFindType();
-                    if ( pTarget != nullptr && type.isDerivedFrom( pTarget ) )
+                    if ( pValidator->_pFindType() == &levelType )
                         return true;
                 }
                 return false;
             }
+
+            /**
+             * @brief @p type 의 사슬, 또는 값으로 든 구조체 · 시퀀스 원소 타입(검증이 내려가는 곳)에 올라온 데이터 검증 함수가 하나라도 있으면 true 입니다.
+             * @details 등록은 형식 등록 뒤(개발 모듈 적재)에 붙어 판정 비트(`computeHasValidator`)에 넣지 못하고 부를 때 구한다. 목록이 빈 구성(배포)은 바로 false 다.
+             */
+            static bool hasRegisteredValidator( const TypeInfo& type, const TypeRegistry& registry, const uint32 depth )
+            {
+                if ( DataValidator::getEntries().getItems().empty() || depth > constant::reflection::kMaxParentChainDepth )
+                    return false;
+                for ( const TypeInfo* pLevel : type.getTypeChain() )
+                {
+                    if ( isValidatorTarget( *pLevel ) )
+                        return true;
+                }
+                for ( const PropertyInfo& prop : type.getPropertiesWithBase() )
+                {
+                    if ( prop._bIsBitField == SW_TRUE )
+                        continue;
+                    const TypeInfo* pNested = findNestedValueType( registry, prop );
+                    if ( pNested != nullptr && pNested != &type && hasRegisteredValidator( *pNested, registry, depth + 1 ) )
+                        return true;
+                }
+                return false;
+            }
+
+            /** @brief `validateObject` 가 돌 것이 있는지입니다 — 판정 비트(이름 칸 · 읽기 검사)나 올라온 데이터 검증 함수. */
+            static bool hasAnyValidator( const TypeInfo& type, const TypeRegistry& registry ) { return type.hasValidator() || hasRegisteredValidator( type, registry, 0 ); }
 
             /** @brief 사슬의 한 단계 @p levelType 에 올라온 데이터 검증 함수를 부릅니다. 적은 프로퍼티가 그 형식에 없으면 등록 결함이라 오류로 적는다. */
             static void runRegisteredValidators( const TypeInfo& levelType, const void* pInstance, ValidationContext& context )
@@ -87,7 +113,7 @@ namespace sw
             }
 
             /**
-             * @brief 검증 함수가 있는지 — 자기 사슬의 타입 · 프로퍼티 검증, 값으로 든 구조체 · 시퀀스 원소 타입의 것까지.
+             * @brief 형식에 묶인 검사가 있는지 — 자기 사슬의 읽기 검사 · 이름 칸 검사, 값으로 든 구조체 · 시퀀스 원소 타입의 것까지. 올라온 데이터 검증 함수는 `hasRegisteredValidator` 가 본다.
              * @param bReadOnly 참이면 읽기 검사(`REFLECT( ReadValidate )`)만 본다
              * @param depth 값 타입이 서로를 담는 사슬(드물다)에서 멈추는 깊이
              */
@@ -97,12 +123,12 @@ namespace sw
                     return false;
                 for ( const TypeInfo* pLevel : type.getTypeChain() )
                 {
-                    if ( pLevel->_pReadValidate != nullptr || ( bReadOnly == false && pLevel->_pValidate != nullptr ) )
+                    if ( pLevel->_pReadValidate != nullptr )
                         return true;
                 }
                 for ( const PropertyInfo& prop : type.getPropertiesWithBase() )
                 {
-                    if ( bReadOnly == false && ( prop._pValidate != nullptr || hasNameSourceCheck( prop ) ) )
+                    if ( bReadOnly == false && hasNameSourceCheck( prop ) )
                         return true;
                     const TypeInfo* pNested          = prop._bIsContainer == SW_TRUE ? findSequenceElementType( prop, resolver ) : findNestedType( prop._typeName, resolver );
                     const bool      bNestedValidator = pNested != nullptr && pNested != &type && computeHasValidator( *pNested, resolver, bReadOnly, depth + 1 );
@@ -123,7 +149,7 @@ namespace sw
             /** @param bReadOnly 참이면 읽기 검사(`REFLECT( ReadValidate )`)만 돌린다 — 배포와 개발 구성이 같은 답을 내야 하는 읽기 거절 자리(`validateRead`) */
             static uint32 validate( const TypeInfo& type, const void* pInstance, ValidationContext& context, const bool bReadOnly, const uint32 depth, const TypeRegistry& registry )
             {
-                const bool bHasAny            = bReadOnly ? type.hasReadValidator() : ReflectionValidation::hasValidator( type );
+                const bool bHasAny            = bReadOnly ? type.hasReadValidator() : hasAnyValidator( type, registry );
                 const bool bNothingToValidate = pInstance == nullptr || depth > constant::reflection::kMaxParentChainDepth || bHasAny == false;
                 if ( bNothingToValidate )
                     return 0;
@@ -131,11 +157,6 @@ namespace sw
 
                 for ( const PropertyInfo& prop : type.getPropertiesWithBase() )
                 {
-                    if ( bReadOnly == false && prop._pValidate != nullptr )
-                    {
-                        context.setScope( type._fullyQualifiedName, prop._name );
-                        prop._pValidate( pInstance, context );
-                    }
                     if ( bReadOnly == false && hasNameSourceCheck( prop ) )
                     {
                         context.setScope( type._fullyQualifiedName, prop._name );
@@ -168,8 +189,6 @@ namespace sw
                     context.setScope( levelType._fullyQualifiedName, hashed_string{} );
                     if ( levelType._pReadValidate != nullptr )
                         levelType._pReadValidate( pInstance, context );
-                    if ( bReadOnly == false && levelType._pValidate != nullptr )
-                        levelType._pValidate( pInstance, context );
                     if ( bReadOnly == false )
                         runRegisteredValidators( levelType, pInstance, context );
                 }
@@ -305,9 +324,7 @@ namespace sw
 
     bool ReflectionValidation::hasValidator( const TypeInfo& type )
     {
-        // 올라온 검증 함수는 형식 등록 뒤(개발 모듈 적재)에 붙으므로 판정 비트에 넣지 않고 지금 본다.
-        // shortcut: 사슬만 본다 — 값으로 든 구조체에만 올라온 검증 함수는 바깥 형식에 다른 검증이 있을 때만 돈다. 그런 등록이 생기면 판정 비트를 등록 세대로 다시 구한다.
-        return type.hasValidator() || ReflectionValidationInternal::hasRegisteredValidator( type );
+        return ReflectionValidationInternal::hasAnyValidator( type, engine::getSubsystem<TypeRegistry>() );
     }
 
     SW_DEFINE_REGISTRATION_LIST( DataValidator::getEntries, const DataValidator, "DataValidator", RegistrationOrder::Insertion, true )

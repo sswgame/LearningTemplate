@@ -69,8 +69,14 @@ namespace sw
          */
         inline constexpr const utf8* kEventTemplateLeaf = "MulticastDelegate";
 
-        /** @brief 검증 함수(`Validate = fn`)의 인자 타입 — 정규 이름(`sw::` 와 참조를 벗긴 것)입니다. */
+        /** @brief 읽기 검사 함수(`ReadValidate = fn`)의 인자 타입 — 정규 이름(`sw::` 와 참조를 벗긴 것)입니다. */
         inline constexpr const utf8* kValidationContextTypeName = "ValidationContext";
+
+        /**
+         * @brief 지운 키 `Validate`(REFLECT · PROPERTY)의 철자입니다. 에디터 데이터 검증은 개발 모듈의 `DataValidator` 등록이 맡는다.
+         * @details 적으면 모르는 토큰 오류에 등록 길을 함께 적는다(`AnnotationLookup::reportUnknownTokens`). FUNCTION 의 `Validate`(원격 호출 검사)는 그대로 키다.
+         */
+        inline constexpr const utf8* kRemovedValidateKey = "Validate";
 
         /** @brief C 고정 배열(`T _arr[N]`)이 타는 `ReflectBuiltins.xxx` CONTAINER 줄의 이름입니다 — 래퍼 줄기 · 종류 · 역할은 그 줄이 정한다(`std::array` 와 같다). */
         inline constexpr const utf8* kFixedArrayTypeName = "array";

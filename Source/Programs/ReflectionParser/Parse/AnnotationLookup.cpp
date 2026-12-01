@@ -777,6 +777,16 @@ namespace sw
     {
         for ( const string& token : listUnknownToken )
         {
+            const size_t eqPos = token.find( '=' );
+            if ( StringUtil::trim( string_view( token ).substr( 0, eqPos ) ) == annotation::kRemovedValidateKey )
+            {
+                SW_PARSER_LOG_ERROR_AT( "AstVisitor.ERRORValidateKeyRemoved", site,
+                                        "%#() on '%#' has '%#', but editor data validation is not an annotation key. Register the check in a development module "
+                                        "(EngineDev, GameFrameworkDev or the kit's Dev/ folder) with SW_STATIC_REGISTRATION( dataValidator, DataValidator, DataValidatorRegistrar, ... ) "
+                                        "from Engine/Reflection/DataValidator.h.",
+                                        desc._pMacroName, owner, token );
+                continue;
+            }
             SW_PARSER_LOG_ERROR_AT( "AstVisitor.ERRORUnknownTokenSpellings", site,
                                     "%#() on '%#' has an unknown token '%#'. Keys are listed in PredefinedAnnotationField.xxx [%#]; "
                                     "a free-form editor hint is written Meta = \"Key\" or Meta = \"Key=Value\".",

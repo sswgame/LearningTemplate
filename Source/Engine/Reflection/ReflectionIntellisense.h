@@ -7,7 +7,7 @@
  *          REFLECT · PROPERTY · ENUM 은 그 자리에 `static_assert` 둘을 둡니다.
  *          - 첫째는 부르지 않는 람다 안의 검사용 구조체이고, 인자를 그 함수 본문의 `use( 인자 )` 로 풉니다. 구조체가 키를 정적 멤버로 가진
  *            `attr::*Keys` 를 상속하므로 인자 위치에서 키가 먼저 찾아집니다(완성 · 호버). 값은 뒤에 선언될 이름(열거자 `Invalid = Unknown`,
- *            메서드 `Validate = validateFoo`)일 수 있어 모르는 이름은 템플릿 인스턴스화로 미룹니다(MS 호환 모드의 dependent base 찾기).
+ *            메서드 `ReadValidate = validateFoo`)일 수 있어 모르는 이름은 템플릿 인스턴스화로 미룹니다(MS 호환 모드의 dependent base 찾기).
  *          - 둘째는 인자 글자를 키 목록(`kArr*Key`)과 대조해 키 오타를 잡습니다. REFLECT_CONTAINER 는 둘째 인자가 래퍼 이름이라 대조하지 않습니다.
  *            인자가 두 번 펼쳐지므로 clangd 호버는 이 셋에서 키를 가리키지 못합니다. 키 설명은 완성 목록이 보여 줍니다.
  *          FUNCTION 은 값에 모르는 이름이 오지 않으므로 미루지 않고(STRICT), 오타는 그 자리의 "undeclared identifier" 오류이며 호버도 됩니다.
