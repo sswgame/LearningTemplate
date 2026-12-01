@@ -35,6 +35,8 @@ Panels = 6
 AssetTypeActions = 6
 # 자체 테스트 · 시나리오 단계 — 모든 것을 내려다본다.
 SelfTest = 7
+# 시나리오 단계 · 감시 값 — 자체 테스트와 같이 모든 것을 내려다본다.
+Automation = 7
 # 셸(ImGuiEditor) — 모듈 진입점.
 "<root>" = 8
 
@@ -80,6 +82,7 @@ defaultGuard = [
 Common = "에디터 토대(확장 등록 표 · 서브시스템 기반)라 작업 공간 · 엔진 서브시스템을 쥔다"
 "Common/Backend" = "ImGui 플랫폼 · 렌더 백엔드와 UI 캡처라 엔진 창 · RHI 장치를 쥔다"
 SelfTest = "자체 테스트 · 시나리오 단계라 모든 층과 씬을 내려다본다"
+Automation = "시나리오 단계 · 감시 값이라 모든 층과 씬을 내려다본다"
 "Common/GUI/EditorAutomationStageReset.cpp" = "자동화 단계 사이에 작업 공간을 되돌리는 등록 줄"
 "Common/GUI/EditorChrome.cpp" = "패널 틀 그리기. 알림 · 작업 공간 상태를 아직 직접 읽는다"
 "Common/GUI/EditorThumbnailCache.cpp" = "썸네일 캐시라 에셋 · 텍스처 서비스를 쥔다"

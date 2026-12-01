@@ -1,6 +1,6 @@
 #include "pch.h"
 
-#include "Editor/SelfTest/EditorStabilityWait.h"
+#include "Editor/Automation/EditorStabilityWait.h"
 
 #include "Core/String/StringBuilder.h"
 #include "Core/String/fixed_string.h"
@@ -31,7 +31,7 @@ namespace sw::editor
         if ( _waitSerial == 0 || _waitSerial > EditorAutomationInput::getStabilityWaitSerial() )
         {
             _waitSerial = EditorAutomationInput::beginStabilityWait();
-            _stability  = EditorStabilityState{};
+            _stability  = ScreenStabilityState{};
         }
         const EditorDockLayout* pDockLayout   = editor::findSubsystem<EditorDockLayout>();
         const bool              bScreenStable = AutomationEnvironmentSteps::isWindowResizeApplied() && pDockLayout != nullptr && pDockLayout->isApplyPending() == false &&

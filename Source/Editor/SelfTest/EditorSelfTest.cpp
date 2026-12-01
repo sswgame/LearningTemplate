@@ -9,13 +9,13 @@
 #include "Core/TestFramework/TestResultLine.h"
 #include "Core/TestFramework/TestRunner.h"
 
+#include "Editor/Automation/EditorStabilityWait.h"
 #include "Editor/Common/EditorProfileScope.h"
 #include "Editor/Common/EditorSubsystem.h"
 #include "Editor/Common/Input/EditorAutomationInput.h"
 #include "Editor/Common/Workspace/EditorExtensionHostSubsystem.h"
 #include "Editor/Common/Workspace/EditorSubsystems.h"
 #include "Editor/Common/Workspace/View/EditorFrameStepRegistration.h"
-#include "Editor/SelfTest/EditorStabilityWait.h"
 
 namespace sw::editor
 {
@@ -104,7 +104,7 @@ namespace sw::editor
                 if ( _pRun == nullptr )
                     return;
 
-                // 정지를 기다리는 동안은 본문을 부르지 않는다. 진행 중인 일에는 시한이 없고(`EditorStabilityState`), 할 일 없이 화면이 계속 움직이면 맡긴 케이스의 실패다.
+                // 정지를 기다리는 동안은 본문을 부르지 않는다. 진행 중인 일에는 시한이 없고(`ScreenStabilityState`), 할 일 없이 화면이 계속 움직이면 맡긴 케이스의 실패다.
                 if ( _stabilityWait.has_value() )
                 {
                     const AutomationReadiness readiness = _stabilityWait->advance( editor::getActiveObjectManager() );

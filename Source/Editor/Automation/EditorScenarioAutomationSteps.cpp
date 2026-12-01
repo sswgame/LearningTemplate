@@ -13,6 +13,8 @@
 #include "Core/String/fixed_string.h"
 #include "Core/String/formatString.h"
 
+#include "Editor/Automation/EditorScenarioStepValidation.h"
+#include "Editor/Automation/EditorStabilityWait.h"
 #include "Editor/Common/Commands/Asset/EditorAssetFileCommands.h"
 #include "Editor/Common/Commands/Scene/EditorSceneCommands.h"
 #include "Editor/Common/EditorSceneIterationAccess.h"
@@ -22,9 +24,7 @@
 #include "Editor/Common/Workspace/EditorExtensionHostSubsystem.h"
 #include "Editor/Common/Workspace/EditorSubsystems.h"
 #include "Editor/Common/Workspace/Selection/EditorSelectionSubsystem.h"
-#include "Editor/SelfTest/EditorScenarioStepValidation.h"
 #include "Editor/SelfTest/EditorSelfTest.h"
-#include "Editor/SelfTest/EditorStabilityWait.h"
 
 #include "Engine/Automation/Scenario/AutomationScenario.h"
 #include "Engine/Automation/Scenario/AutomationStepRegistry.h"
@@ -269,11 +269,11 @@ namespace sw::editor
                     // 포기는 상태를 지운다 — 까닭을 먼저 복사해 넘긴다.
                     const string                            reason = pState->_wait.describeOscillation();
                     fixed_string<constant::buffer::kMax128> repeatKey;
-                    formatstring( repeatKey.data(), repeatKey.capacity(), "%# %#", step._kind, EditorStabilityState::kConditionName );
+                    formatstring( repeatKey.data(), repeatKey.capacity(), "%# %#", step._kind, ScreenStabilityState::kConditionName );
                     runner.giveUpWait( step, AutomationFailureKind::WaitStalled, reason, repeatKey );
                     return AutomationStepHold::Skip;
                 }
-                // 진행 중인 일에는 시한이 없다(`EditorStabilityState`) — 끝나지 않으면 시나리오 벽시계 상한이 까닭과 함께 잡는다.
+                // 진행 중인 일에는 시한이 없다(`ScreenStabilityState`) — 끝나지 않으면 시나리오 벽시계 상한이 까닭과 함께 잡는다.
                 // Run 이면 실행기가 상태를 지운다 — 까닭을 먼저 복사해 넘긴다.
                 const string waitingFor = pState->_wait.describeWait();
                 return runner.holdUntilReady( step, input, readiness.isWaiting() == false, std::numeric_limits<uint32>::max(), waitingFor );
