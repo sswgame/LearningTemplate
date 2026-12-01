@@ -136,7 +136,7 @@ namespace sw
             (void)loadSectionFromNode( doc.getRoot(), origin.empty() ? path : origin.toString() );
         }
         // 프리셋 에셋 — 폴더가 없으면 없는 것이다(선택). 나열은 팩을 아는 `AssetIO` 로 한다(디스크만 훑으면 팩 빌드에서 0개로 읽힌다).
-        // 나열이 이름순이라 같은 id 는 뒤 파일이 이긴다(실행마다 같다). 폴더가 있는데 나열에 실패하면 오류다.
+        // 다른 파일(또는 presets.xml)과 id 가 겹치면 오류로 남기고 먼저 읽은 것을 둔다. 폴더가 있는데 나열에 실패하면 오류다.
         const string             presetFolder = PathText::joinPath( folder, kPresetFolder );
         vector<AssetID>          listPresetFile;
         bool                     bPresetsRead = true;

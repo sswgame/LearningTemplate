@@ -2,6 +2,8 @@
 
 #include "Core/TestFramework/TestCaseRegistration.h"
 
+#include "Engine/Serialization/XML/XMLDocument.h"
+
 #include "GameFramework/Runtime/Gameplay/Appearance/AppearanceDatabase.h"
 #include "GameFramework/Runtime/Gameplay/Appearance/ResolvedAppearance.h"
 #include "GameFramework/Runtime/Gameplay/Inventory/Equipment.h"
@@ -622,4 +624,51 @@ SW_TEST_CASE_F( AppearanceResolverTest, PartHideRulesIgnoreWearOrderAndReleaseOn
     resolve();
     SW_EXPECT_TRUE( findPart( "Torso", "Plate" ) == nullptr );
     SW_EXPECT_NOT_EQUAL( _resolved._meshHash, plainMeshHash );
+}
+
+// 에디터가 같은 프리셋 파일을 다시 내보내면 같은 id 를 새 값으로 바꾼다.
+SW_TEST_CASE( CharacterAppearanceCatalogTest, SameSourceReloadReplacesThePreset )
+{
+    CharacterAppearanceCatalog catalog;
+    ValidationContext          context;
+    XMLDocument                first;
+    SW_REQUIRE_TRUE( first.parse( R"(<CharacterAppearance id="Soldier" face="face_a"/>)", "test" ) );
+    SW_REQUIRE_TRUE( catalog.loadPresetFromNode( first.getRoot(), context, "presets/soldier.appearance.xml" ) );
+    XMLDocument second;
+    SW_REQUIRE_TRUE( second.parse( R"(<CharacterAppearance id="Soldier" face="face_b"/>)", "test" ) );
+    SW_EXPECT_TRUE( catalog.loadPresetFromNode( second.getRoot(), context, "presets/soldier.appearance.xml" ) );
+
+    SW_EXPECT_FALSE( context.hasError() );
+    SW_REQUIRE_EQUAL( catalog.getPresets().size(), size_t{ 1 } );
+    const CharacterAppearanceDef* pPreset = catalog.findPreset( hashed_string( "Soldier" ) );
+    SW_REQUIRE_NOT_NULL( pPreset );
+    SW_REQUIRE_EQUAL( pPreset->_listFace.size(), size_t{ 1 } );
+    SW_EXPECT_TRUE( pPreset->_listFace[0] == hashed_string( "face_b" ) );
+}
+
+// 다른 파일(카탈로그 파일 · 다른 프리셋 에셋)이 같은 id 를 쓰면 오류를 남기고 먼저 읽은 것을 둔다.
+SW_TEST_CASE( CharacterAppearanceCatalogTest, OtherSourceWithTheSameIDIsRejected )
+{
+    CharacterAppearanceCatalog catalog;
+    ValidationContext          context;
+    XMLDocument                catalogDoc;
+    SW_REQUIRE_TRUE( catalogDoc.parse( R"(<CharacterAppearanceCatalog><CharacterAppearance id="Soldier" face="face_a"/></CharacterAppearanceCatalog>)", "test" ) );
+    SW_REQUIRE_TRUE( catalog.load( catalogDoc.getRoot(), context, "presets.xml" ) );
+    XMLDocument presetDoc;
+    SW_REQUIRE_TRUE( presetDoc.parse( R"(<CharacterAppearance id="Soldier" face="face_b"/>)", "test" ) );
+    SW_EXPECT_FALSE( catalog.loadPresetFromNode( presetDoc.getRoot(), context, "presets/soldier.appearance.xml" ) );
+    SW_EXPECT_EQUAL( context.countWithLogID( "Appearance.IDDuplicate" ), uint32{ 1 } );
+
+    // 프리셋 에셋끼리 겹쳐도 같다
+    XMLDocument otherDoc;
+    SW_REQUIRE_TRUE( otherDoc.parse( R"(<CharacterAppearance id="Medic" face="face_a"/>)", "test" ) );
+    SW_REQUIRE_TRUE( catalog.loadPresetFromNode( otherDoc.getRoot(), context, "presets/medic.appearance.xml" ) );
+    SW_EXPECT_FALSE( catalog.loadPresetFromNode( otherDoc.getRoot(), context, "presets/medic_copy.appearance.xml" ) );
+    SW_EXPECT_EQUAL( context.countWithLogID( "Appearance.IDDuplicate" ), uint32{ 2 } );
+
+    SW_REQUIRE_EQUAL( catalog.getPresets().size(), size_t{ 2 } );
+    const CharacterAppearanceDef* pSoldier = catalog.findPreset( hashed_string( "Soldier" ) );
+    SW_REQUIRE_NOT_NULL( pSoldier );
+    SW_EXPECT_TRUE( pSoldier->_listFace[0] == hashed_string( "face_a" ) );
+    SW_EXPECT_TRUE( pSoldier->_source == string( "presets.xml" ) );
 }

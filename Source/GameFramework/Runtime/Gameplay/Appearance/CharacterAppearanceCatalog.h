@@ -78,6 +78,7 @@ namespace sw
         vector<hashed_string> _listBody{}; ///< 몸 외형(ItemVisual id) 후보
         TagContainer          _tags{};
         hashed_string         _id{};
+        string                _source{}; ///< 읽은 곳(카탈로그 파일 · 프리셋 에셋 id). 카탈로그가 읽을 때 채운다. 같은 id 를 다른 곳에서 다시 읽으면 이것으로 가려 거절한다
         PROPERTY()
         hashed_string _parent{};
         PROPERTY()
@@ -131,8 +132,9 @@ namespace sw
     public:
         [[nodiscard]] bool load( const XMLNode& root, ValidationContext& context, string_view sourceName );
         /**
-         * @brief `<CharacterAppearance>` 원소 하나(프리셋 에셋 파일 `*.appearance.xml` 의 루트)를 읽어 더합니다. 같은 id 가 있으면 바꿉니다(에디터가 다시 내보낸 파일).
-         * @details 읽기 규칙은 카탈로그 파일의 원소와 같다. 오류는 @p context 에 남기고 그 프리셋은 더하지 않는다.
+         * @brief `<CharacterAppearance>` 원소 하나(프리셋 에셋 파일 `*.appearance.xml` 의 루트)를 읽어 더합니다.
+         * @details 같은 id 가 같은 출처(@p sourceName)에서 왔으면 바꾸고(에디터가 다시 내보낸 파일), 다른 출처면 `Appearance.IDDuplicate` 오류를 남기고 먼저 것을 둔다.
+         *          읽기 규칙은 카탈로그 파일의 원소와 같다. 오류는 @p context 에 남기고 그 프리셋은 더하지 않는다.
          */
         [[nodiscard]] bool loadPresetFromNode( const XMLNode& presetNode, ValidationContext& context, string_view sourceName );
         /**
