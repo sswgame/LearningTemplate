@@ -206,18 +206,18 @@ namespace sw
         return 2.0f * MathUtil::atan2( _sensorSize._y * 0.5f, _focalLength );
     }
 
-    float32 computeDampingAlpha( float32 timeConstant, float32 deltaTime )
+    float32 computeDampingAlpha( Duration timeConstant, float32 deltaTime )
     {
-        if ( timeConstant <= 0.0f || deltaTime <= 0.0f )
-            return timeConstant <= 0.0f ? 1.0f : 0.0f;
-        return 1.0f - ::expf( -deltaTime / timeConstant );
+        if ( timeConstant <= Duration::zero() || deltaTime <= 0.0f )
+            return timeConstant <= Duration::zero() ? 1.0f : 0.0f;
+        return 1.0f - ::expf( -deltaTime / static_cast<float32>( timeConstant.toSeconds() ) );
     }
 
     CameraPose CameraPose::damp( const CameraPose& current, const CameraPose& target, const CameraDampingDef& damping, float32 deltaTime )
     {
         CameraPose pose = target;
-        pose._position  = float3::lerp( current._position, target._position, computeDampingAlpha( damping._positionTime, deltaTime ) );
-        pose._rotation  = quaternion::slerp( current._rotation, target._rotation, computeDampingAlpha( damping._orientationTime, deltaTime ) );
+        pose._position  = float3::lerp( current._position, target._position, computeDampingAlpha( damping._positionTimeSeconds, deltaTime ) );
+        pose._rotation  = quaternion::slerp( current._rotation, target._rotation, computeDampingAlpha( damping._orientationTimeSeconds, deltaTime ) );
         return pose;
     }
 

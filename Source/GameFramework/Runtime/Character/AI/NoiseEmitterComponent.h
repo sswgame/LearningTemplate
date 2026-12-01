@@ -4,6 +4,7 @@
  */
 #pragma once
 #include "Core/Foundation/Constants.h"
+#include "Core/Foundation/Duration.h"
 #include "Core/Foundation/TypeAliases.h"
 
 #include "Engine/Object/Component/Component.h"
@@ -15,7 +16,7 @@ namespace sw
 {
     /**
      * @class NoiseEmitterComponent
-     * @brief 소리를 냅니다. `emit` 로 직접 낼 수 있고, `_interval` 마다 낼 수 있으며(기계), 같은 오브젝트의 트리거에 새로 올라선 것이 있을 때도 냅니다(삐걱이는 마루).
+     * @brief 소리를 냅니다. `emit` 로 직접 낼 수 있고, `_intervalSeconds` 마다 낼 수 있으며(기계), 같은 오브젝트의 트리거에 새로 올라선 것이 있을 때도 냅니다(삐걱이는 마루).
      * @details 반경은 같은 오브젝트의 `AIStimulusSourceComponent::reportNoise` 로 걸어 AI 감각이 색인으로 듣고(필수 — 없으면 시작에서 오류), 다음 프레임 틱에서 거둔다.
      *          들리는 소리는 연출 신호 "Noise"(크기 = 반경)로 낸다(`GimmickUtil::sendCue` — 큐 표가 소리 · 프리팹을 정한다).
      */
@@ -42,8 +43,8 @@ namespace sw
     private:
         PROPERTY( Category = "Noise", DisplayName = "Radius", Min = 0.0, Units = m )
         float32 _radius;
-        PROPERTY( Category = "Noise", DisplayName = "Interval", Min = 0.0, Tooltip = "0 disables periodic noise", Units = s )
-        float32 _interval;
+        PROPERTY( Category = "Noise", DisplayName = "Interval", Min = 0.0, Tooltip = "0 disables periodic noise" )
+        Duration _intervalSeconds;
         PROPERTY( Category = "Noise", DisplayName = "On Step", Tooltip = "Emit when something steps onto the trigger" )
         bool _bOnStep;
         PROPERTY( RuntimeState, Category = "Noise", DisplayName = "Noise Radius", Tooltip = "Runtime: radius of the noise held this frame" )

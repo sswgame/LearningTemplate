@@ -37,8 +37,8 @@ namespace sw
         , _budgetPerMinute{ 1.0f }
         , _maxBudget{ 10.0f }
         , _startBudget{ 0.0f }
-        , _minInterval{ 1.0f }
-        , _maxInterval{ 1.0f }
+        , _minIntervalSeconds{ Duration::fromSeconds( 1 ) }
+        , _maxIntervalSeconds{ Duration::fromSeconds( 1 ) }
         , _maxAlive{ SpawnEntryDef::kUnlimitedAlive }
         , _pacing{ SpawnPacing::Budget }
         , _bRefundOnDespawn{ SW_FALSE }
@@ -53,9 +53,9 @@ namespace sw
 
     void SpawnTable::setIntervalPacing( float32 minInterval, float32 maxInterval )
     {
-        _pacing      = SpawnPacing::Interval;
-        _minInterval = minInterval;
-        _maxInterval = maxInterval;
+        _pacing             = SpawnPacing::Interval;
+        _minIntervalSeconds = Duration::fromSeconds( minInterval );
+        _maxIntervalSeconds = Duration::fromSeconds( maxInterval );
     }
 
     uint32 SpawnTable::loadRoot( const XMLCatalogRoot& root, ValidationContext& context )
@@ -63,15 +63,15 @@ namespace sw
         _catalog.clear();
         _curve._listKey.clear();
         // 적지 않은 칸은 생성자의 초기값이다. 깨진 값 · 범위 밖 값은 표 전체를 읽지 않는 오류다(자르지 않는다).
-        SpawnTableRootParams rootParams{ _pacing, _budgetPerMinute, _maxBudget, _startBudget, _bRefundOnDespawn == SW_TRUE, _minInterval, _maxInterval, _maxAlive };
+        SpawnTableRootParams rootParams{ _pacing, _budgetPerMinute, _maxBudget, _startBudget, _bRefundOnDespawn == SW_TRUE, _minIntervalSeconds, _maxIntervalSeconds, _maxAlive };
         bool                 bValid = root.readProperties( rootParams, context );
         _pacing                     = rootParams._pacing;
         _budgetPerMinute            = rootParams._budgetPerMinute;
         _maxBudget                  = rootParams._maxBudget;
         _startBudget                = rootParams._startBudget;
         _bRefundOnDespawn           = rootParams._bRefund ? SW_TRUE : SW_FALSE;
-        _minInterval                = rootParams._minInterval;
-        _maxInterval                = rootParams._maxInterval;
+        _minIntervalSeconds         = rootParams._minIntervalSeconds;
+        _maxIntervalSeconds         = rootParams._maxIntervalSeconds;
         _maxAlive                   = rootParams._maxAlive;
         // 키가 없으면 곡선이 대체값을 쓴다(곡선의 계약). 모르는 이름 · 깨진 키는 오류다.
         using Element                          = XMLCatalogElement<SpawnTable>;
@@ -132,7 +132,7 @@ namespace sw
         _budgetScale  = 1.0f;
         _time         = 0.0f;
         _pendingIndex = -1;
-        _intervalTimer.start( pTable != nullptr ? pTable->getMinInterval() : 0.0f ); // 첫 것은 최소 간격 뒤에 나온다
+        _intervalTimer.start( pTable != nullptr ? static_cast<float32>( pTable->getMinInterval().toSeconds() ) : 0.0f ); // 첫 것은 최소 간격 뒤에 나온다
         _spawnIDAllocator.restore( 1 );
         _bRefundOnDespawn = pTable != nullptr && pTable->isRefundOnDespawn() ? SW_TRUE : SW_FALSE;
     }
@@ -153,7 +153,7 @@ namespace sw
     bool SpawnDirector::isEligible( int32 entryIndex ) const
     {
         const SpawnEntryDef& entry       = _pTable->getEntries()[static_cast<size_t>( entryIndex )];
-        const bool           bTimeOk     = entry._minTime <= _time;
+        const bool           bTimeOk     = static_cast<float32>( entry._minTimeSeconds.toSeconds() ) <= _time;
         const bool           bCountOk    = entry.canSpawnMore( _listAliveCount[static_cast<size_t>( entryIndex )] );
         const bool           bTagOk      = _listAllowedTag.empty() || entry._listTag.empty() || entry.hasAnyTag( _listAllowedTag );
         const bool           bAffordable = _pTable->getPacing() == SpawnPacing::Interval || entry._cost <= _pTable->getMaxBudget();
@@ -200,8 +200,8 @@ namespace sw
 
     float32 SpawnDirector::rollInterval()
     {
-        const float32 low  = _pTable->getMinInterval();
-        const float32 high = _pTable->getMaxInterval();
+        const float32 low  = static_cast<float32>( _pTable->getMinInterval().toSeconds() );
+        const float32 high = static_cast<float32>( _pTable->getMaxInterval().toSeconds() );
         return high > low ? _random.nextRange( low, high ) : low;
     }
 

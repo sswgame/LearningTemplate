@@ -7,6 +7,7 @@
 #include "Core/Container/IDAllocator.h"
 #include "Core/Container/vector.h"
 #include "Core/Event/EventBuffer.h"
+#include "Core/Foundation/Duration.h"
 #include "Core/Foundation/Macros.h"
 #include "Core/Foundation/TypeAliases.h"
 #include "Core/Foundation/expected.h"
@@ -43,8 +44,8 @@ namespace sw
         float32 _cost{ 1.0f };
         PROPERTY( Min = 0.0 )
         float32 _weight{ 1.0f };
-        PROPERTY( Min = 0.0, Units = s )
-        float32 _minTime{ 0.0f }; ///< 이 시각(초) 전에는 내지 않는다
+        PROPERTY( Min = 0.0 )
+        Duration _minTimeSeconds{}; ///< 이 시각 전에는 내지 않는다
         /** @brief `_max` 가 이 값이면 동시에 살아 있는 수에 상한이 없다. */
         static constexpr int32 kUnlimitedAlive = -1;
 
@@ -71,7 +72,7 @@ namespace sw
         Interval    ///< [`minInterval`, `maxInterval`] 초마다 하나를 비용 없이 낸다
     };
 
-    /** @brief 스폰 표 루트(`<SpawnTable pacing budgetPerMinute maxBudget startBudget refund minInterval maxInterval maxAlive>`)의 칸입니다. 표가 지금 값으로 채운 뒤 읽는다. */
+    /** @brief 스폰 표 루트(`<SpawnTable pacing budgetPerMinute maxBudget startBudget refund minIntervalSeconds maxIntervalSeconds maxAlive>`)의 칸입니다. 표가 지금 값으로 채운 뒤 읽는다. */
     REFLECT()
     struct SW_GF_API SpawnTableRootParams
     {
@@ -87,10 +88,10 @@ namespace sw
         float32 _startBudget{ 0.0f };
         PROPERTY()
         bool _bRefund{ SW_FALSE };
-        PROPERTY( Min = 0.0, Units = s )
-        float32 _minInterval{ 0.0f };
-        PROPERTY( Min = "_minInterval", Units = s )
-        float32 _maxInterval{ 0.0f };
+        PROPERTY( Min = 0.0 )
+        Duration _minIntervalSeconds{};
+        PROPERTY( Min = "_minIntervalSeconds" )
+        Duration _maxIntervalSeconds{};
         PROPERTY( Min = -1 )
         int32 _maxAlive{ SpawnEntryDef::kUnlimitedAlive }; ///< 모든 항목을 합친 동시 상한(`kUnlimitedAlive` 이면 없음)
     };
@@ -100,9 +101,9 @@ namespace sw
      * @brief 스폰 테이블(`<SpawnTable>`)을 읽습니다.
      * @code
      *     <SpawnTable budgetPerMinute="4" maxBudget="12" startBudget="0" refund="false">
-     *         <Entry id="bracken" cost="3" weight="2" max="1" minTime="60" tags="Indoor"/>
+     *         <Entry id="bracken" cost="3" weight="2" max="1" minTimeSeconds="60" tags="Indoor"/>
      *         <Curve time="0" scale="0.5"/><Curve time="600" scale="2"/></SpawnTable>
-     *     <SpawnTable pacing="Interval" minInterval="4" maxInterval="8" maxAlive="2"><Entry id="spring" weight="3"/></SpawnTable>
+     *     <SpawnTable pacing="Interval" minIntervalSeconds="4" maxIntervalSeconds="8" maxAlive="2"><Entry id="spring" weight="3"/></SpawnTable>
      * @endcode
      */
     class SW_GF_API SpawnTable : public XMLCatalog<SpawnTable>
@@ -130,8 +131,8 @@ namespace sw
         float32                       getStartBudget() const { return _startBudget; }
         bool                          isRefundOnDespawn() const { return _bRefundOnDespawn == SW_TRUE; }
         SpawnPacing                   getPacing() const { return _pacing; }
-        float32                       getMinInterval() const { return _minInterval; }
-        float32                       getMaxInterval() const { return _maxInterval; }
+        Duration                      getMinInterval() const { return _minIntervalSeconds; }
+        Duration                      getMaxInterval() const { return _maxIntervalSeconds; }
         int32                         getMaxAlive() const { return _maxAlive; }
         /** @brief 모든 항목을 합쳐 @p totalAliveCount 가 살아 있을 때 하나를 더 낼 수 있는지입니다(상한이 없으면 늘 된다). */
         bool canSpawnMore( int32 totalAliveCount ) const { return _maxAlive == SpawnEntryDef::kUnlimitedAlive || totalAliveCount < _maxAlive; }
@@ -158,8 +159,8 @@ namespace sw
         float32                    _budgetPerMinute;
         float32                    _maxBudget;
         float32                    _startBudget;
-        float32                    _minInterval;
-        float32                    _maxInterval;
+        Duration                   _minIntervalSeconds;
+        Duration                   _maxIntervalSeconds;
         int32                      _maxAlive;
         SpawnPacing                _pacing;
         uint8                      _bRefundOnDespawn;

@@ -6,7 +6,7 @@
     <Preset id="park">
         <View mode="OrthoTopDown" pitch="30.00007" yaw="45.000104" distance="250"/>
         <Lens orthographic="true" orthoHeight="110" nearPlane="0.1" farPlane="625"/>
-        <Input zoomStep="0.85" panSpeed="40" rotateStep="90.000207" rotateTime="0.15"/>
+        <Input zoomStep="0.85" panSpeed="40" rotateStep="90.000207" rotateTimeSeconds="0.15"/>
         <Confiner zoomMin="25" zoomMax="220"/>
     </Preset>
 </CameraPresetCatalog>

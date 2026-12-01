@@ -64,8 +64,8 @@ namespace sw
         , _fireSound{}
         , _reloadSound{}
         , _emptySound{}
-        , _fireInterval{ 0.1f }
-        , _reloadTime{ 1.8f }
+        , _fireIntervalSeconds{ Duration::fromSeconds( 0.1 ) }
+        , _reloadTimeSeconds{ Duration::fromSeconds( 1.8 ) }
         , _minSpread{ Radians::fromDegrees( 0.5f ) }
         , _maxSpread{ Radians::fromDegrees( 4.0f ) }
         , _spreadPerShot{ Radians::fromDegrees( 0.6f ) }
@@ -249,7 +249,7 @@ namespace sw
         --_magazineAmmo;
         _bFireSound = SW_TRUE;
         // 늦은 몫을 다음 간격에서 뺀다(연사가 fps 에 매이지 않는다). 몫은 한 간격까지만 — 한 번 당기면 한 발이다.
-        _cooldown.restart( _def._fireInterval );
+        _cooldown.restart( static_cast<float32>( _def._fireIntervalSeconds.toSeconds() ) );
         const float32 coneHalfAngle = _currentSpread.radians();
         for ( int32 pelletIndex = 0; pelletIndex < _def._pelletCount; ++pelletIndex )
         {
@@ -267,7 +267,7 @@ namespace sw
         const bool bCannotReload = _reload.isActive() || _magazineAmmo >= _def._magazineSize || _reserveAmmo <= 0;
         if ( bCannotReload )
             return false;
-        _reload.start( MathUtil::max( 1.0e-3f, _def._reloadTime ) );
+        _reload.start( MathUtil::max( 1.0e-3f, static_cast<float32>( _def._reloadTimeSeconds.toSeconds() ) ) );
         _bReloadSound = SW_TRUE;
         return true;
     }

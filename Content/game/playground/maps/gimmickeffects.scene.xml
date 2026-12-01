@@ -120,7 +120,7 @@
 		<entity id="9" name="GuardBrain">
 			<GameObject _schemaVersion="0" _name="GuardBrain" _bActive="true">
 				<_listComponent>
-					<PerceptionAIControllerComponent _localID="11632633599632007340" _possessAtStart="8" _turnRate="8" _arriveDistance="0.5" _behaviorTree="guid:c4ec5d660cde45fa815c340776bb39fa" _thinkInterval="1" _team="1" _eyeHeight="1.6" _sightRange="12" _loseSightRange="14" _sightHalfAngle="60" _peripheralRange="2" _hearingScale="1" _memoryDuration="3" />
+					<PerceptionAIControllerComponent _localID="11632633599632007340" _possessAtStart="8" _turnRate="8" _arriveDistance="0.5" _behaviorTree="guid:c4ec5d660cde45fa815c340776bb39fa" _thinkInterval="1" _team="1" _eyeHeight="1.6" _sightRange="12" _loseSightRange="14" _sightHalfAngle="60" _peripheralRange="2" _hearingScale="1" _memoryDurationSeconds="3" />
 				</_listComponent>
 			</GameObject>
 		</entity>
@@ -137,7 +137,7 @@
 					</RigidBodyComponent>
 					<MeshComponent _localID="163493842152903304" _localPosition="0,-0.05,0" _localRotation="0,0,0" _localScale="2,0.05,2" _attachOwner="None" _attachComponent="#63e709ac676dd304" _meshID="Cube" _materialPath="guid:386a9fa40afcc411ebf30ea39c8adf0b" _boundsRadius="2" />
 					<GimmickTriggerComponent _localID="5906677949702648734" _defaultWeight="1" _bCountTriggers="false" />
-					<NoiseEmitterComponent _localID="3368014348673673199" _radius="8" _interval="0" _bOnStep="true" />
+					<NoiseEmitterComponent _localID="3368014348673673199" _radius="8" _intervalSeconds="0" _bOnStep="true" />
 					<AIStimulusSourceComponent _localID="2847006017237846958" _team="0" _bVisible="false" />
 				</_listComponent>
 			</GameObject>

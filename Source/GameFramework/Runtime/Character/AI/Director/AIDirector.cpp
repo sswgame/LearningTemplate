@@ -169,10 +169,10 @@ namespace sw
         for ( size_t exitIndex = 0; exitIndex < listExit.size(); ++exitIndex )
         {
             const AIDirectorExitDef& exit               = listExit[exitIndex];
-            const bool               bTime              = exit._minTime <= _phaseTime;
+            const bool               bTime              = static_cast<float32>( exit._minTimeSeconds.toSeconds() ) <= _phaseTime;
             const bool               bAbove             = exit._intensityAbove < 0.0f || _intensity >= exit._intensityAbove;
             const bool               bBelow             = exit._intensityBelow < 0.0f || _intensity <= exit._intensityBelow;
-            const bool               bCalm              = exit._calmFor <= calmSeconds;
+            const bool               bCalm              = static_cast<float32>( exit._calmForSeconds.toSeconds() ) <= calmSeconds;
             const bool               bTarget            = exit._toIndex.has_value();
             const bool               bExitConditionsMet = bTime && bAbove && bBelow && bCalm && bTarget;
             if ( bExitConditionsMet )
@@ -274,7 +274,7 @@ namespace sw
 
     bool AIDirector::isPoolCooledDown( const AIDirectorPoolDef& pool, const PoolState& state ) const
     {
-        return state._lastPickTime < 0.0f || _time - state._lastPickTime >= pool._cooldown;
+        return state._lastPickTime < 0.0f || _time - state._lastPickTime >= static_cast<float32>( pool._cooldownSeconds.toSeconds() );
     }
 
     void AIDirector::updatePools( float32 deltaTime )
@@ -293,18 +293,19 @@ namespace sw
             }
             if ( pool._trigger != AIDirectorPoolTrigger::Interval )
                 continue;
-            PoolState& state = _listPoolState[poolIndex];
+            PoolState&    state    = _listPoolState[poolIndex];
+            const float32 interval = static_cast<float32>( pool._intervalSeconds.toSeconds() );
             state._timer += deltaTime;
-            for ( int32 tick = 0; tick < kMaxPicksPerUpdate && state._timer >= pool._interval; ++tick )
+            for ( int32 tick = 0; tick < kMaxPicksPerUpdate && state._timer >= interval; ++tick )
             {
-                state._timer -= pool._interval;
+                state._timer -= interval;
                 if ( isPoolCooledDown( pool, state ) == false || _random.nextChance( pool._chance ) == false )
                     continue;
                 const optional<int32> encounterIndex = pickEncounter( static_cast<int32>( poolIndex ) );
                 if ( encounterIndex.has_value() )
                     emitPick( static_cast<int32>( poolIndex ), *encounterIndex );
             }
-            state._timer = MathUtil::min( state._timer, pool._interval ); // 긴 멈춤 뒤 밀린 틱을 쌓아 두지 않는다
+            state._timer = MathUtil::min( state._timer, interval ); // 긴 멈춤 뒤 밀린 틱을 쌓아 두지 않는다
         }
     }
 
@@ -361,13 +362,13 @@ namespace sw
             mask |= AIDirectorBlock::kWeight;
         if ( encounter._listPacing.empty() == false && VectorUtil::contains( encounter._listPacing, getPhase() ) == false )
             mask |= AIDirectorBlock::kPacing;
-        if ( state._lastTime >= 0.0f && _time - state._lastTime < encounter._cooldown )
+        if ( state._lastTime >= 0.0f && _time - state._lastTime < static_cast<float32>( encounter._cooldownSeconds.toSeconds() ) )
             mask |= AIDirectorBlock::kCooldown;
         if ( encounter.canTriggerAgain( state._count ) == false )
             mask |= AIDirectorBlock::kMaxCount;
         if ( _cycle < encounter._minCycle )
             mask |= AIDirectorBlock::kCycle;
-        if ( _time < encounter._minTime )
+        if ( _time < static_cast<float32>( encounter._minTimeSeconds.toSeconds() ) )
             mask |= AIDirectorBlock::kTime;
         const bool bBelowMin = _intensity < encounter._minIntensity;
         const bool bAboveMax = encounter.isAboveMaxIntensity( _intensity );

@@ -66,7 +66,7 @@ namespace sw
         [[nodiscard]] static bool loadWeapons( WeaponCatalog& outWeapons, ProjectileCatalog& outProjectiles )
         {
             constexpr const utf8* kProjectileXML = R"(<ProjectileCatalog><Projectile id="round" tags="Ammo.Rifle" damage="200" speed="0" range="60"/></ProjectileCatalog>)";
-            constexpr const utf8* kWeaponXML     = R"(<WeaponCatalog><Weapon id="rifle" item="scifi_rifle" projectile="round" accepts="Ammo.Rifle" fireInterval="0.01" minSpread="0" maxSpread="0" spreadPerShot="0" recoilPitch="0"/></WeaponCatalog>)";
+            constexpr const utf8* kWeaponXML     = R"(<WeaponCatalog><Weapon id="rifle" item="scifi_rifle" projectile="round" accepts="Ammo.Rifle" fireIntervalSeconds="0.01" minSpread="0" maxSpread="0" spreadPerShot="0" recoilPitch="0"/></WeaponCatalog>)";
             return outProjectiles.loadFromDetachedText( kProjectileXML, "ShooterServerTest" ) && outWeapons.loadFromDetachedText( kWeaponXML, "ShooterServerTest" );
         }
 

@@ -114,7 +114,7 @@ namespace sw
         , _gravityScale{ 1.0f }
         , _drag{ 0.0f }
         , _range{ 80.0f }
-        , _lifetime{ 0.0f }
+        , _lifetimeSeconds{}
         , _radius{ 0.0f }
         , _homingRate{ 0.0f }
         , _pierceCount{ 0 }
@@ -157,7 +157,7 @@ namespace sw
         shot._gravityScale       = projectile._gravityScale;
         shot._drag               = projectile._drag;
         shot._range              = projectile._range;
-        shot._lifetime           = projectile._lifetime;
+        shot._lifetime           = static_cast<float32>( projectile._lifetimeSeconds.toSeconds() );
         shot._radius             = projectile._radius;
         shot._homingRate         = projectile._homingRate;
         shot._restitution        = projectile._restitution;

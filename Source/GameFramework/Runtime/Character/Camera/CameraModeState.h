@@ -53,7 +53,7 @@ namespace sw
         float32    _yawOffset{ 0.0f };      ///< 마우스가 돌린 요(rad)
         float32    _pitchOffset{ 0.0f };    ///< 마우스가 돌린 피치(rad)
         float32    _rotateYaw{ 0.0f };      ///< 회전 키가 정한 요(rad)
-        float32    _rotateYawShown{ 0.0f }; ///< 화면에 보이는 회전 요. `_rotateYaw` 를 `rotateTime` 동안 따라간다
+        float32    _rotateYawShown{ 0.0f }; ///< 화면에 보이는 회전 요. `_rotateYaw` 를 `rotateTimeSeconds` 동안 따라간다
         float32    _zoom{ 0.0f };           ///< 거리(원근) · 직교 높이. 0 이면 프리셋 값
         float32    _time{ 0.0f };           ///< 이 모드로 흐른 시간(훑기 · 잡음)
         float32    _armLength{ -1.0f };     ///< 스프링 암의 지금 길이. 음수면 아직 없음

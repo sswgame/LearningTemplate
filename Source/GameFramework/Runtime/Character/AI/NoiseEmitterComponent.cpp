@@ -17,7 +17,7 @@ namespace sw
 {
     NoiseEmitterComponent::NoiseEmitterComponent()
         : _radius{ 8.0f }
-        , _interval{ 0.0f }
+        , _intervalSeconds{}
         , _bOnStep{ true }
         , _noiseRadius{ 0.0f }
         , _steps{ 0 }
@@ -72,7 +72,7 @@ namespace sw
     void NoiseEmitterComponent::stepOnce()
     {
         ++_steps;
-        if ( _interval > 0.0f && _steps % TickTurn::secondsToIntervalCount( kTickInterval, _interval, 1 ) == 0 )
+        if ( _intervalSeconds > Duration::zero() && _steps % TickTurn::secondsToIntervalCount( kTickInterval, static_cast<float32>( _intervalSeconds.toSeconds() ), 1 ) == 0 )
             emit( _radius );
         const GameObject*              pOwner   = getOwner();
         const GimmickTriggerComponent* pTrigger = pOwner != nullptr ? pOwner->getComponent<GimmickTriggerComponent>() : nullptr;

@@ -27,7 +27,7 @@
   <Projectile id="br_shell" _base="br_light_round" tags="Ammo.RoyaleShell" damage="9" range="10"/>
   <Projectile id="br_rifle_round" _base="br_light_round" tags="Ammo.RoyaleRifle" damage="11" range="22"/>
   <!-- 카트 경기(minigames/kartracing)의 아이템 탄 — 평면에서 돌아 중력이 없고, 사거리 대신 수명으로 끝난다. 놓인 것(바나나)은 속력 · 수명이 0 이다(반응은 kartracing/data/circuit.kartitems.xml). -->
-  <Projectile id="kart_banana" tags="Ammo.Kart" speed="0" lifetime="0" range="0" radius="1.2" gravityScale="0"/>
-  <Projectile id="kart_green" tags="Ammo.Kart" speed="45" lifetime="2" range="0" radius="1.2" gravityScale="0"/>
-  <Projectile id="kart_red" _base="kart_green" lifetime="4" homingRate="400"/>
+  <Projectile id="kart_banana" tags="Ammo.Kart" speed="0" lifetimeSeconds="0" range="0" radius="1.2" gravityScale="0"/>
+  <Projectile id="kart_green" tags="Ammo.Kart" speed="45" lifetimeSeconds="2" range="0" radius="1.2" gravityScale="0"/>
+  <Projectile id="kart_red" _base="kart_green" lifetimeSeconds="4" homingRate="400"/>
 </ProjectileCatalog>

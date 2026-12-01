@@ -9,6 +9,6 @@
 	<Preset id="cctv_sweep">
 		<View mode="Fixed" offset="-17,8,-17" lookAt="0,0,2" aim="Point" />
 		<Lens fieldOfViewY="60.00014" nearPlane="0.1" farPlane="120" />
-		<Sweep yawAmplitude="30.00007" period="10" />
+		<Sweep yawAmplitude="30.00007" periodSeconds="10" />
 	</Preset>
 </CameraPresetCatalog>

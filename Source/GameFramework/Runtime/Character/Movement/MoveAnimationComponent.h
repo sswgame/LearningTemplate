@@ -5,6 +5,7 @@
  *          `Animator.SetFloat("Speed", …)` 를 넣는 자리다. 속도는 주 메시의 월드 위치 차이에서 얻으므로 옮기는 방법을 가리지 않는다.
  */
 #pragma once
+#include "Core/Foundation/Duration.h"
 #include "Core/Foundation/TypeAliases.h"
 #include "Core/Math/Math.h"
 #include "Core/Math/Radians.h"
@@ -54,8 +55,8 @@ namespace sw
     private:
         PROPERTY( Required, Category = "Animation", DisplayName = "Speed Parameter", Tooltip = "Animator float parameter that receives the horizontal speed (m/s)" )
         hashed_string _speedParameter;
-        PROPERTY( Category = "Animation", DisplayName = "Smoothing", Tooltip = "Time constant of the speed smoothing; 0 uses each frame's speed", Min = 0.0, Units = s )
-        float32 _smoothingSeconds;
+        PROPERTY( Category = "Animation", DisplayName = "Smoothing", Tooltip = "Time constant of the speed smoothing; 0 uses each frame's speed", Min = 0.0 )
+        Duration _smoothingSeconds;
         PROPERTY( Category = "Facing", DisplayName = "Face Min Speed", Tooltip = "Turns toward the motion above this speed; slower keeps the facing", Min = 0.0, Units = m )
         float32 _faceMinSpeed;
         PROPERTY( Category = "Facing", DisplayName = "Turn Rate", Tooltip = "Largest yaw change per second while turning toward the motion", Min = 0.0 )

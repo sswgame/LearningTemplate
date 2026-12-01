@@ -54,7 +54,7 @@ namespace sw
         , _jumpSpeed{ 5.0f }
         , _swimSpeed{ 2.5f }
         , _climbPushOffSpeed{ 3.0f }
-        , _climbReleaseSeconds{ 0.3f }
+        , _climbReleaseSeconds{ Duration::fromSeconds( 0.3 ) }
         , _turnRate{ 12.0f }
         , _facingMode{ PawnFacingMode::MoveDirection }
         , _velocity{}
@@ -192,7 +192,7 @@ namespace sw
             const bool   bAlongMove      = pZone->isSwing() && flatMove.getLengthSquared() > 0.0f;
             const float3 away            = bAlongMove ? flatMove.normalize() : facing * -1.0f;
             outInput._launchVelocity     = away * _climbPushOffSpeed + float3{ 0.0f, _jumpSpeed, 0.0f };
-            inoutState._climbReleaseLeft = _climbReleaseSeconds;
+            inoutState._climbReleaseLeft = static_cast<float32>( _climbReleaseSeconds.toSeconds() );
             return true;
         }
         const float3 right{ facing._z, 0.0f, -facing._x };

@@ -1,6 +1,7 @@
 #include "pch.h"
 
 #include "Core/Container/vector.h"
+#include "Core/Foundation/Duration.h"
 #include "Core/Foundation/TypeAliases.h"
 #include "Core/Math/MathUtil.h"
 #include "Core/Math/Radians.h"
@@ -59,8 +60,8 @@ namespace sw
         float32 _peripheralRange;
         PROPERTY( Category = "Perception", DisplayName = "Hearing Scale", Min = 0.0, Tooltip = "Multiplier on noise radii" )
         float32 _hearingScale;
-        PROPERTY( Category = "Perception", DisplayName = "Memory Duration", Min = 0.0, Units = s, Tooltip = "How long a target no longer sensed is remembered" )
-        float32 _memoryDuration;
+        PROPERTY( Category = "Perception", DisplayName = "Memory Duration", Min = 0.0, Tooltip = "How long a target no longer sensed is remembered" )
+        Duration _memoryDurationSeconds;
 
         SW_CODEC_STATE AIPerception _perception;
     };
@@ -83,7 +84,7 @@ namespace sw
         , _sightHalfAngle{ Radians::fromRadians( MathUtil::kPi / 3.0f ) }
         , _peripheralRange{ 2.0f }
         , _hearingScale{ 1.0f }
-        , _memoryDuration{ 5.0f }
+        , _memoryDurationSeconds{ Duration::fromSeconds( 5 ) }
         , _perception{}
     {
         requireBehaviorTree();
@@ -116,7 +117,7 @@ namespace sw
         settings._sightHalfAngle  = _sightHalfAngle.radians();
         settings._peripheralRange = _peripheralRange;
         settings._hearingScale    = _hearingScale;
-        settings._memoryDuration  = _memoryDuration;
+        settings._memoryDuration  = static_cast<float32>( _memoryDurationSeconds.toSeconds() );
         _perception.setSettings( settings );
 
         const float3  feet = pRoot->getWorldPosition();

@@ -40,10 +40,10 @@ namespace
 
     // 사격 줄이 가리키는 탄(쏘는 법은 몬스터, 날아가는 것은 탄). 룸에는 벽이 없어 수명으로 끝나고 사거리는 두지 않는다. `endless` 는 수명도 사거리도 없어 룸이 받지 않는다.
     constexpr const utf8* kRoomProjectileXML = R"(<ProjectileCatalog>
-  <Projectile id="bolt" speed="2" lifetime="1" range="0" radius="0.25" damage="9"/>
-  <Projectile id="bolt_long" speed="2" lifetime="2" range="0" radius="0.25" damage="9"/>
-  <Projectile id="drift" speed="1" lifetime="8" range="0" radius="0.1" damage="9"/>
-  <Projectile id="endless" speed="1" lifetime="0" range="0" radius="0.1" damage="9"/>
+  <Projectile id="bolt" speed="2" lifetimeSeconds="1" range="0" radius="0.25" damage="9"/>
+  <Projectile id="bolt_long" speed="2" lifetimeSeconds="2" range="0" radius="0.25" damage="9"/>
+  <Projectile id="drift" speed="1" lifetimeSeconds="8" range="0" radius="0.1" damage="9"/>
+  <Projectile id="endless" speed="1" lifetimeSeconds="0" range="0" radius="0.1" damage="9"/>
 </ProjectileCatalog>)";
 
     constexpr float32 kRoomStep      = 0.25f;

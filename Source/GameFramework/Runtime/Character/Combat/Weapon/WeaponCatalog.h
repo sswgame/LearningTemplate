@@ -8,6 +8,7 @@
 #pragma once
 #include "Core/Container/string.h"
 #include "Core/Container/vector.h"
+#include "Core/Foundation/Duration.h"
 #include "Core/Foundation/Macros.h"
 #include "Core/Foundation/TypeAliases.h"
 #include "Core/Foundation/expected.h"
@@ -68,10 +69,10 @@ namespace sw
         hashed_string _reloadSound; ///< 재장전을 시작할 때
         PROPERTY()
         hashed_string _emptySound; ///< 탄창도 예비탄도 없는 총의 방아쇠를 새로 당겼을 때
-        PROPERTY( Min = 0.01, Units = s )
-        float32 _fireInterval; ///< 발사 사이 최소 간격(s)
-        PROPERTY( Min = 0.0, Units = s )
-        float32 _reloadTime;
+        PROPERTY( Min = 0.01 )
+        Duration _fireIntervalSeconds; ///< 발사 사이 최소 간격
+        PROPERTY( Min = 0.0 )
+        Duration _reloadTimeSeconds;
         PROPERTY( Min = 0.0 )
         Radians _minSpread; ///< 가만히 쏠 때의 원뿔 반각. 데이터 · 범위는 도다(`Radians`)
         PROPERTY( Min = "_minSpread" )
@@ -117,7 +118,7 @@ namespace sw
 namespace sw
 {
     /**
-     * @brief `<WeaponCatalog><Weapon id="rifle" projectile="rifle_round" accepts="Ammo.Rifle" fireInterval="0.1" ...><Modifier field="Damage" value="1.1"/></Weapon></WeaponCatalog>` 를 읽습니다.
+     * @brief `<WeaponCatalog><Weapon id="rifle" projectile="rifle_round" accepts="Ammo.Rifle" fireIntervalSeconds="0.1" ...><Modifier field="Damage" value="1.1"/></Weapon></WeaponCatalog>` 를 읽습니다.
      * @details 속성 이름은 필드 이름에서 `_` 를 뺀 것입니다. 항목은 `_base` 로 다른 무기를 물려받고 `<Modifier>` 는 `field` 가 열쇠다(`datacataloginheritance.xml`).
      */
     class SW_GF_API WeaponCatalog : public GameCatalog<WeaponDef, XMLCatalog<WeaponCatalog>>

@@ -146,7 +146,7 @@ namespace sw
         if ( input._bBoostPressed != SW_FALSE && _nitroCount > 0 && _settings._boost._bEnabled )
         {
             --_nitroCount;
-            startBoost( _settings._boost._nitroBoostTime, 0 );
+            startBoost( static_cast<float32>( _settings._boost._nitroBoostTimeSeconds.toSeconds() ), 0 );
             forwardSpeed = getForwardSpeed();
         }
 

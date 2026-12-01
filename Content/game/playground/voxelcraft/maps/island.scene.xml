@@ -85,7 +85,7 @@
 						          _lateralAmplitude="0.012"
 						          _strideLength="1.6"
 						          _referenceSpeed="4"
-						          _blendTime="0.15" />
+						          _blendTimeSeconds="0.15" />
 					</FirstPersonCameraComponent>
 					<VoxelPlayerComponent _localID="14680213321896483494" _componentName="VoxelPlayerComponent"
 					                      _bActive="true"
