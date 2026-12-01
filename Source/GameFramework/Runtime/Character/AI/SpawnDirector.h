@@ -90,7 +90,7 @@ namespace sw
         bool _bRefund{ SW_FALSE };
         PROPERTY( Min = 0.0 )
         Duration _minIntervalSeconds{};
-        PROPERTY( Min = "_minIntervalSeconds" )
+        PROPERTY( Min = 0.0 ) ///< 최소 간격보다 작으면 읽기 오류(`loadRoot`)
         Duration _maxIntervalSeconds{};
         PROPERTY( Min = -1 )
         int32 _maxAlive{ SpawnEntryDef::kUnlimitedAlive }; ///< 모든 항목을 합친 동시 상한(`kUnlimitedAlive` 이면 없음)
