@@ -47,21 +47,21 @@ namespace sw
         int32 takeMessages( uint64 inboxID, vector<CacheMessage>& outListMessage );
 
         /** @brief 받은 시계의 지금 시각(밀리초)입니다. */
-        int64 getNowMs() const { return _clock.nowMilliseconds().count(); }
+        MonotonicMilliseconds getNow() const { return _clock.nowMilliseconds(); }
         /** @brief 값과 정렬 집합을 모두 지웁니다(구독은 남긴다). 테스트의 "캐시 서버가 재시작해 비었다" 에 씁니다. */
         void clearData();
 
     private:
         struct ValueEntry
         {
-            vector<uint8> _bytes{};
-            int64         _expiresAtMs{ 0 }; ///< 0 = 만료 없음
+            vector<uint8>         _bytes{};
+            MonotonicMilliseconds _expiresAt{}; ///< 기준점(0) = 만료 없음
         };
 
         struct ScoreSetEntry
         {
-            map<string, int64> _mapMemberToScore{};
-            int64              _expiresAtMs{ 0 };
+            map<string, int64>    _mapMemberToScore{};
+            MonotonicMilliseconds _expiresAt{};
         };
 
         struct Inbox

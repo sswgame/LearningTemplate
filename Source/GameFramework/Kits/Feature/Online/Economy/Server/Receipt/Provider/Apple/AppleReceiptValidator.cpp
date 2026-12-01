@@ -181,7 +181,7 @@ namespace sw
         (void)token.findInteger( "quantity", item._quantity ); // 애플 문서: 산 상품의 수
         int64 purchaseMs = 0;
         if ( token.findInteger( "purchaseDate", purchaseMs ) )
-            outInfo._purchaseTimeMs = purchaseMs; // 이 숫자는 밀리초다(findInteger 가 초 클레임용으로 쓰지만 값은 그대로 읽는다)
+            outInfo._purchaseTime = UnixMilliseconds{ purchaseMs }; // 이 숫자는 밀리초다(findInteger 가 초 클레임용으로 쓰지만 값은 그대로 읽는다)
         string bundleID;
         if ( token.findText( "bundleId", bundleID ) == false || bundleID != _settings._bundleID )
         {
@@ -245,11 +245,11 @@ namespace sw
                                          transaction->findText( "bundleId", transactionBundleID ) && transactionBundleID == _settings._bundleID;
             if ( bOurTransaction == false ) // 지급 때의 거래 id 는 늘 숫자 글이다 — 다른 모양 · 다른 앱은 깨진 줄이다
                 continue;
-            int64 refundedMs   = now.count();
-            int64 revocationMs = 0;
+            UnixMilliseconds refunded     = now;
+            int64            revocationMs = 0;
             if ( transaction->findInteger( "revocationDate", revocationMs ) )
-                refundedMs = revocationMs;
-            addRefund( ReceiptRefundNotification::makeWholeOrder( getStoreName(), transactionID, refundedMs ) ); // 애플 환불은 거래 전체다
+                refunded = UnixMilliseconds{ revocationMs };
+            addRefund( ReceiptRefundNotification::makeWholeOrder( getStoreName(), transactionID, refunded ) ); // 애플 환불은 거래 전체다
         }
         bool       bHasMore = false;
         string     paginationToken;

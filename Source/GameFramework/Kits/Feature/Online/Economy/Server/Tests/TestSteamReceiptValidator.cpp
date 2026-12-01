@@ -307,7 +307,7 @@ SW_TEST_CASE( SteamReceiptValidatorTest, SucceededOrderIsValid )
     SW_EXPECT_EQUAL( int64( 1 ), result._listItem[0]._quantity );
     SW_EXPECT_EQUAL( string( "200" ), result._listItem[1]._productID );
     SW_EXPECT_EQUAL( int64( 3 ), result._listItem[1]._quantity );
-    SW_EXPECT_EQUAL( kNowMs, result._purchaseTimeMs );
+    SW_EXPECT_EQUAL( kNowMs, result._purchaseTime.count() );
     SW_EXPECT_EQUAL( kTicket, result._ticket );
     SW_EXPECT_EQUAL( kBuyer, result._accountID );
     SW_EXPECT_TRUE( result._bSandbox == SW_FALSE );
@@ -404,7 +404,7 @@ SW_TEST_CASE( SteamReceiptValidatorTest, LoosePropertiesStayReadable )
     rig._queryBody                = R"({"response":{"result":"OK","params":{"orderid":"1234","status":"Succeeded","time":"2023-11-14T-1:13:20","items":[{"itemid":"100","qty":1}]}}})";
     ReceiptValidationResult first = rig.validate();
     SW_EXPECT_TRUE( first._status == ReceiptStatus::Valid );
-    SW_EXPECT_EQUAL( int64( 0 ), first._purchaseTimeMs );
+    SW_EXPECT_EQUAL( int64( 0 ), first._purchaseTime.count() );
 
     rig._queryBody                 = R"({"response":{"result":"OK","params":{"orderid":1234,"status":"Succeeded","items":[{"itemid":100,"qty":"2"}]}}})";
     ReceiptValidationResult second = rig.validate();
@@ -480,10 +480,10 @@ SW_TEST_CASE( SteamReceiptValidatorTest, RefundReportFiltersAndDeduplicates )
     SW_REQUIRE_EQUAL( size_t( 2 ), listNotification.size() );
     SW_EXPECT_EQUAL( string( "steam" ), listNotification[0]._storeName );
     SW_EXPECT_EQUAL( string( "1" ), listNotification[0]._transactionID );
-    SW_EXPECT_EQUAL( kNowMs, listNotification[0]._refundedMs );
+    SW_EXPECT_EQUAL( kNowMs, listNotification[0]._refunded.count() );
     SW_EXPECT_TRUE( listNotification[0]._extent == ReceiptRefundExtent::WholeOrder );
     SW_EXPECT_EQUAL( string( "3" ), listNotification[1]._transactionID );
-    SW_EXPECT_EQUAL( kNowMs, listNotification[1]._refundedMs );
+    SW_EXPECT_EQUAL( kNowMs, listNotification[1]._refunded.count() );
 
     rig._nowMs += kPollMs;
     rig.poll();
@@ -612,7 +612,7 @@ SW_TEST_CASE( SteamReceiptValidatorTest, ForgottenRefundIsReportedAgain )
     rig.poll();
     SW_EXPECT_TRUE( rig.takeRefunds().empty() );
 
-    rig._pValidator->removeRefund( ReceiptRefundNotification::makeWholeOrder( "steam", "1", 0 ) );
+    rig._pValidator->removeRefund( ReceiptRefundNotification::makeWholeOrder( "steam", "1", UnixMilliseconds{} ) );
     rig._nowMs += kPollMs;
     rig.poll();
     SW_EXPECT_EQUAL( size_t( 1 ), rig.takeRefunds().size() );

@@ -68,7 +68,7 @@ namespace sw
             ++_fetchGeneration;
         }
 
-        const bool bStale     = _keyCache.hasKeys() && nowMs.count() - _keyCache.getFetchedAtMs() >= _settings._jwksRefreshMs;
+        const bool bStale     = _keyCache.hasKeys() && ( nowMs - _keyCache.getFetchedAt() ).toMilliseconds() >= _settings._jwksRefreshMs;
         const bool bMayFetch  = _jwksFetchCount == 0 || ( nowMs - _lastFetchStartMs ).toMilliseconds() >= _settings._minRefetchMs;
         const bool bWantFirst = _keyCache.hasKeys() == false && _listPending.empty() == false;
         const bool bFetchKeys = _jwksRequestID == 0 && ( bStale || bWantFirst ) && bMayFetch;

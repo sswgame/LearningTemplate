@@ -105,7 +105,7 @@ namespace sw
 
     void ServerRegistration::writeRecord( UnixMilliseconds nowMs )
     {
-        _status._heartbeatMs               = nowMs.count();
+        _status._heartbeat                 = nowMs;
         const ServerDescriptor& descriptor = _status._descriptor;
         CacheValue              value;
         if ( ServerRecord::makeValue( _status, value ) )

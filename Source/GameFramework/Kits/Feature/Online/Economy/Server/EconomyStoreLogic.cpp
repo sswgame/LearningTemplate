@@ -290,7 +290,7 @@ namespace sw
                 EconomyDeliveryRecord record;
                 record._storeName   = task._storeName;
                 record._deliveryKey = task._deliveryKey;
-                record._deadlineMs  = task._deadlineMs;
+                record._deadline    = task._deadline;
                 return record;
             }
 
@@ -631,7 +631,7 @@ namespace sw
             return false;
         outTask._storeName   = receipt._storeName;
         outTask._deliveryKey = receipt._deliveryKey;
-        outTask._deadlineMs  = receipt._deliveryDeadlineMs;
+        outTask._deadline    = receipt._deliveryDeadline;
         return true;
     }
 
@@ -650,7 +650,7 @@ namespace sw
             ReceiptDeliveryTask task;
             task._storeName   = std::move( delivery._storeName );
             task._deliveryKey = std::move( delivery._deliveryKey );
-            task._deadlineMs  = delivery._deadlineMs;
+            task._deadline    = delivery._deadline;
             task._recordKey   = record._key;
             outListTask.push_back( std::move( task ) );
         }

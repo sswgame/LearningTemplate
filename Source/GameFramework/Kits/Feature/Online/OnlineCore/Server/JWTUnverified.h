@@ -13,6 +13,7 @@
 #include "Core/Foundation/expected.h"
 #include "Core/Memory/Memory.h"
 #include "Core/Network/Security/NetSecurity.h"
+#include "Core/Time/TimePoint.h"
 
 #include "GameFramework/GameFrameworkExports.h"
 
@@ -161,11 +162,11 @@ namespace sw
         [[nodiscard]] bool  replaceFromJWKS( string_view jwksJSON, int64 nowMs );
         const NetPublicKey* findKey( string_view keyID ) const;
         int32               getKeyCount() const { return static_cast<int32>( _listEntry.size() ); }
-        int64               getFetchedAtMs() const { return _fetchedAtMs; }
+        UnixMilliseconds    getFetchedAt() const { return _fetchedAt; }
         bool                hasKeys() const { return _listEntry.empty() == false; }
 
     private:
-        vector<Entry> _listEntry;
-        int64         _fetchedAtMs;
+        vector<Entry>    _listEntry;
+        UnixMilliseconds _fetchedAt;
     };
 } // namespace sw

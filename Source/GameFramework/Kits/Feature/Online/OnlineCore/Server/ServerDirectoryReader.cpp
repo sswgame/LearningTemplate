@@ -187,7 +187,7 @@ namespace sw
             return false;
         if ( query._buildVersion != 0 && descriptor._buildVersion != query._buildVersion )
             return false;
-        if ( nowMs - status._heartbeatMs > query._staleMs )
+        if ( nowMs - status._heartbeat.count() > query._staleMs )
             return false;
         return descriptor._capacity > 0 && status._load + query._seatCount <= descriptor._capacity;
     }

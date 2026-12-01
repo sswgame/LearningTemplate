@@ -294,7 +294,7 @@ namespace sw
 
     JWKSKeyCache::JWKSKeyCache()
         : _listEntry{}
-        , _fetchedAtMs{ 0 }
+        , _fetchedAt{ 0 }
     {
     }
 
@@ -337,8 +337,8 @@ namespace sw
         }
         if ( listEntry.empty() )
             return false;
-        _listEntry   = std::move( listEntry );
-        _fetchedAtMs = nowMs;
+        _listEntry = std::move( listEntry );
+        _fetchedAt = UnixMilliseconds{ nowMs };
         return true;
     }
 

@@ -11,6 +11,7 @@
 #include "Core/Container/vector.h"
 #include "Core/Foundation/Macros.h"
 #include "Core/Foundation/TypeAliases.h"
+#include "Core/Time/TimePoint.h"
 
 #include "Engine/Reflection/ReflectionMacros.h"
 
@@ -92,8 +93,8 @@ namespace sw
         REFLECT_BODY();
         PROPERTY()
         ServerDescriptor _descriptor{};
-        PROPERTY()
-        int64 _heartbeatMs{ 0 }; ///< 마지막으로 기록을 쓴 UTC 밀리초
+        PROPERTY( Name = "_heartbeatMs" )
+        UnixMilliseconds _heartbeat{}; ///< 마지막으로 기록을 쓴 시각
         PROPERTY()
         int32 _load{ 0 }; ///< 지금 손님 수(정원과 같은 단위 — 게임 포트를 연 서버는 게임 접속 수)
         PROPERTY()

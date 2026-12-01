@@ -63,8 +63,8 @@ namespace sw
         string                  _answeredKey{};  ///< 답이 되풀이한 물음의 키(없으면 비어 있다)
         string                  _storeBuyerID{}; ///< 답이 말한 구매자(없으면 비어 있다)
         string                  _failureText{};  ///< `_status` 가 Valid 가 아닐 때의 까닭(영어)
-        int64                   _purchaseTimeMs{ 0 };
-        int64                   _deliveryDeadlineMs{ 0 }; ///< `_bNeedsDeliveryConfirm` 일 때 스토어가 결제를 되돌리는 시각
+        UnixMilliseconds        _purchaseTime{};
+        UnixMilliseconds        _deliveryDeadline{}; ///< `_bNeedsDeliveryConfirm` 일 때 스토어가 결제를 되돌리는 시각
         ReceiptStatus           _status{ ReceiptStatus::Invalid };
         uint8                   _bSandbox{ SW_FALSE };
         uint8                   _bNeedsDeliveryConfirm{ SW_FALSE }; ///< Valid 면 지급한 뒤 스토어에 알려야 한다(구글의 구매 확인). 지급 전에 알리면 지급이 실패했을 때 환불도 재시도도 없다

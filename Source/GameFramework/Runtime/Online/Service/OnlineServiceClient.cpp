@@ -45,7 +45,7 @@ namespace sw
         , _nowMs{ 0 }
         , _nextConnectMs{ 0 }
         , _backoff{ ExponentialBackoff::createWithRandomSeed( OnlineServiceClientInternal::kFirstBackoff ) }
-        , _serverTimeMs{ 0 }
+        , _serverTime{ 0 }
         , _remoteConfigHash{ 0 }
         , _schemaHash{ 0 }
         , _requestIDAllocator{}
@@ -455,7 +455,7 @@ namespace sw
         {
             BitReader reader( response._pBody, response._bodySize );
             _remoteConfigHash = reader.readVarUint();
-            _serverTimeMs     = reader.readVarInt();
+            _serverTime       = UnixMilliseconds{ reader.readVarInt() };
             if ( reader.hasOverflowed() )
             {
                 SW_LOG_ERROR_ID( "OnlineClient.HelloMalformed", "Online service Hello answer is malformed - the handshake failed" );

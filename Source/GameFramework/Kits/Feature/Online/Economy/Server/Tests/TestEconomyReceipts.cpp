@@ -179,7 +179,7 @@ namespace
         /** @brief 상품 @p productID 를 @p quantity 개 돌려준 부분 환불(id @p refundID)을 Debt 정책으로 처리합니다. 상품이 비면 주문의 유일한 상품이다. */
         EconomyServiceResult refundUnits( string_view refundID, string_view productID, int64 quantity )
         {
-            const ReceiptRefundNotification notification = ReceiptRefundNotification::makeUnits( "fake", "tx1", refundID, productID, quantity, kNowMs );
+            const ReceiptRefundNotification notification = ReceiptRefundNotification::makeUnits( "fake", "tx1", refundID, productID, quantity, UnixMilliseconds{ kNowMs } );
             vector<EconomyBalanceChange>    listChange;
             EconomyServiceResult            result = EconomyServiceResult::fail( OnlineError::kUnavailable );
             ServiceStoreEntryTestUtil::run( _database, [&]( IServiceStoreConnection& entry )
@@ -310,7 +310,7 @@ namespace
         vector<ReceiptValidationResult> _listResult{};
         ReceiptBuyerRule                _buyerRule{};
         string                          _storeBuyerID{};
-        int64                           _deadlineMs{ kFarDeadlineMs };
+        UnixMilliseconds                _deadline{ kFarDeadlineMs };
 
         const utf8*             getStoreName() const override { return "fake"; }
         const ReceiptBuyerRule& getBuyerRule() const override { return _buyerRule; }
@@ -323,12 +323,12 @@ namespace
             result._listItem.push_back( ReceiptLineItem{ "com.x.gem100", 1 } );
             StringBuilder<constant::buffer::kMax256> deliveryKey;
             deliveryKey.appendFormat( "key.%#", request._payload );
-            result._deliveryKey        = string( deliveryKey.view() );
-            result._deliveryDeadlineMs = _deadlineMs;
-            result._storeBuyerID       = _storeBuyerID;
-            result._buyerRule          = _buyerRule;
-            result._ticket             = request._ticket;
-            result._status             = ReceiptStatus::Valid;
+            result._deliveryKey      = string( deliveryKey.view() );
+            result._deliveryDeadline = _deadline;
+            result._storeBuyerID     = _storeBuyerID;
+            result._buyerRule        = _buyerRule;
+            result._ticket           = request._ticket;
+            result._status           = ReceiptStatus::Valid;
         }
         void update( UnixMilliseconds now ) override { (void)now; }
         void pollCompletions( vector<ReceiptValidationResult>& outListResult ) override
@@ -1131,8 +1131,8 @@ SW_TEST_CASE( EconomyReceiptsTest, ServiceRevokesPushedRefunds )
 {
     EconomyServiceFixture rig;
     SW_EXPECT_TRUE( rig.redeem( kBuyer, "fake|com.x.gem100|tx1|ok" )._result == EconomyResult::Ok );
-    rig._validator.pushRefund( "tx1", kNowMs );
-    rig._validator.pushRefund( "tx1", kNowMs ); // 스토어는 다시 보낼 수 있다
+    rig._validator.pushRefund( "tx1", UnixMilliseconds{ kNowMs } );
+    rig._validator.pushRefund( "tx1", UnixMilliseconds{ kNowMs } ); // 스토어는 다시 보낼 수 있다
     rig.poll();
     SW_EXPECT_EQUAL( int64( 0 ), rig._data.getBalanceOf( kBuyer ) );
 }
@@ -1143,7 +1143,7 @@ SW_TEST_CASE( EconomyReceiptsTest, LedgerAuditStaysBalanced )
     EconomyServiceFixture rig;
     SW_EXPECT_TRUE( rig.redeem( kBuyer, "fake|com.x.gem100|tx1|ok" )._result == EconomyResult::Ok );
     rig._data.spend( kBuyer, 70 );
-    rig._validator.pushRefund( "tx1", kNowMs );
+    rig._validator.pushRefund( "tx1", UnixMilliseconds{ kNowMs } );
     rig.poll();
     rig._service.requestLedgerAudit();
     rig.poll();
@@ -1233,7 +1233,7 @@ SW_TEST_CASE( EconomyReceiptsTest, DeliverySurvivesARestart )
     after.poll();
     SW_REQUIRE_EQUAL( size_t( 1 ), after._validator._listAsked.size() );
     SW_EXPECT_EQUAL( string( "key.tx1" ), after._validator._listAsked[0]._deliveryKey );
-    SW_EXPECT_EQUAL( kFarDeadlineMs, after._validator._listAsked[0]._deadlineMs );
+    SW_EXPECT_EQUAL( kFarDeadlineMs, after._validator._listAsked[0]._deadline.count() );
 }
 
 /** @brief [EconomyReceiptsTest] 같은 거래를 다시 내면 재생이지만 스토어가 아직 확인 전이라 했으니 다시 알린다 */
@@ -1261,7 +1261,7 @@ SW_TEST_CASE( EconomyReceiptsTest, DeliveryNearTheDeadlineAlarmsOnce )
     ReceiptFixture         data;
     MemoryServiceStore     store{ &data._database };
     DeliveryServiceFixture rig( data, store );
-    rig._validator._deadlineMs = kNowMs + 1000;
+    rig._validator._deadline = UnixMilliseconds{ kNowMs + 1000 };
     SW_EXPECT_TRUE( rig.redeem( kBuyer, "tx1" ) == EconomyResult::Ok );
     rig._validator.answer( 0, ReceiptDeliveryStatus::Retry );
     rig._nowMs += 1000; // 기한이 경고 폭(100) 안으로 왔다

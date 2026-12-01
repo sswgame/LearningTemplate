@@ -168,7 +168,7 @@ namespace sw
         outInfo._storeBuyerID  = readText( root, "obfuscatedExternalAccountId" ); // 클라이언트가 구매 때 찍은 값(`ReceiptBuyerToken`)
         int64 purchaseMs       = 0;
         if ( StringUtil::parseInt64( readText( root, "purchaseTimeMillis" ), purchaseMs ) )
-            outInfo._purchaseTimeMs = purchaseMs;
+            outInfo._purchaseTime = UnixMilliseconds{ purchaseMs };
         int32      purchaseState        = constant::invalid_index::kInt32;
         int32      purchaseType         = constant::invalid_index::kInt32;
         int32      quantity             = 1; // 구글 문서: 없으면 1 이다
@@ -194,7 +194,7 @@ namespace sw
             outInfo._failureText = string( failureTextBuilder.view() );
         }
         outInfo._bNeedsDeliveryConfirm = acknowledgementState == 0 ? SW_TRUE : SW_FALSE;
-        outInfo._deliveryDeadlineMs    = ( outInfo._purchaseTimeMs > 0 ? outInfo._purchaseTimeMs : now.count() ) + GoogleReceiptSettings::kAcknowledgeWindowMs;
+        outInfo._deliveryDeadline      = ( outInfo._purchaseTime.count() > 0 ? outInfo._purchaseTime : now ) + GoogleReceiptSettings::kAcknowledgeWindowMs;
     }
 
     void GoogleReceiptValidator::parseRefundPage( const JSONValue& root, UnixMilliseconds now, ReceiptRefundPage& outPage )
@@ -216,13 +216,13 @@ namespace sw
             }
             if ( voidedQuantity <= 0 )
             {
-                addRefund( ReceiptRefundNotification::makeWholeOrder( getStoreName(), orderID, voidedMs ) );
+                addRefund( ReceiptRefundNotification::makeWholeOrder( getStoreName(), orderID, UnixMilliseconds{ voidedMs } ) );
                 continue;
             }
             // 같은 주문의 부분 환불은 따로 한 줄씩 온다. 취소 시각과 수로 서로 가른다.
             StringBuilder<constant::buffer::kMax64> refundID;
             refundID.appendFormat( "%#.%#", voidedMs, voidedQuantity );
-            addRefund( ReceiptRefundNotification::makeUnits( getStoreName(), orderID, refundID.view(), {}, voidedQuantity, voidedMs ) );
+            addRefund( ReceiptRefundNotification::makeUnits( getStoreName(), orderID, refundID.view(), {}, voidedQuantity, UnixMilliseconds{ voidedMs } ) );
         }
         outPage._nextPageToken = readText( root, "tokenPagination.nextPageToken" );
         // 다음 쪽 토큰 없이 상한까지 찼으면 뒤쪽을 이을 길이 없다 — 틀이 구간을 옮기지 않는다.
