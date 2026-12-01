@@ -1,7 +1,7 @@
 /**
  * @file TestTexture2DStableSRV.cpp
  * @brief 텍스처 SRV 번호가 수명 내내 같은가(감사 R-6) — 예약한 번호의 첫 업로드 · 밉 올리기 · 렌더 타깃 크기 변경 · 실패한 업로드입니다.
- * @details 디바이스는 가짜(`RHIFakeDevice.h`)에 bindless 표만 흉내 내는 팩토리(`FakeBindlessFactory`)를 꽂는다. 머티리얼은 이 번호를 한 번 받아 쥐므로
+ * @details 디바이스는 bindless 표만 흉내 내는 가짜(`FakeBindlessFactory.h`)다. 머티리얼은 이 번호를 한 번 받아 쥐므로
  *          (`TextureLoadOperation::getStableSRV`) 번호가 바뀌면 옛 칸을 그린다 — 여기서 번호가 그대로이고 그 번호가 새 텍스처를 가리키는지 본다.
  */
 #include "pch.h"
@@ -12,160 +12,23 @@
 #include "Engine/Asset/Image/DDSLoader.h"
 #include "Engine/Asset/Image/TextureMipLayout.h"
 #include "Engine/Foundation/FrameTimeBudget.h"
-#include "Engine/Graphics/RHI/IRHIDevice.h"
-#include "Engine/Graphics/RHI/RHIBufferDesc.h"
-#include "Engine/Graphics/RHI/RHIPipelineStateDesc.h"
 #include "Engine/Graphics/RHI/RHITextureDesc.h"
-#include "Engine/Graphics/RHI/RHITransferTicket.h"
-#include "Engine/Graphics/RHI/Tests/FakeRHIDevice.h"
 #include "Engine/Graphics/Shader/Binding/ShaderBindingSlots.h"
+#include "Engine/Graphics/Texture/Tests/FakeBindlessFactory.h"
 #include "Engine/Graphics/Texture/Texture2D.h"
 #include "Engine/Graphics/Texture/TextureCache.h"
 
 using namespace sw;
+using sw::test::FakeBindlessFactory;
 
 namespace
 {
-    constexpr uint32 kFakeDeviceGeneration      = 1;
     constexpr uint32 kDXGIFormatR8G8B8A8Unorm   = 28;  ///< DXGI_FORMAT_R8G8B8A8_UNORM
     constexpr uint32 kStreamedTextureExtent     = 128; ///< 밉 0 — 밉 1(64)이 `Texture2D::kMinMipDropExtent` 라 스트리밍 기반은 밉 하나를 버린다
     constexpr uint32 kStreamedTextureMipCount   = 2;
     constexpr uint32 kRGBA8BytesPerPixel        = 4;
     constexpr uint32 kRenderTargetExtent        = 8;
     constexpr uint32 kResizedRenderTargetExtent = 16;
-
-    /**
-     * @brief bindless 표와 전송만 흉내 내는 팩토리입니다. 나머지 가상 함수는 쓰이지 않는다(호출되면 0 · false).
-     * @details 표는 (번호, 텍스처) 목록이다. 예약한 번호는 살리기 전에는 산 칸이 아니다(`rebindBindlessTexture` 가 거절한다) — 실제 등록표(`RHIBindlessRegistry`)와 같다.
-     */
-    class FakeBindlessFactory final : public test::FakeRHIDevice
-    {
-    public:
-        struct Slot
-        {
-            RHITextureSRVIndex _index{ kInvalidDescriptorIndex };
-            RHITextureHandle   _texture{ 0 };
-        };
-
-        vector<Slot>               _listLive;     ///< 산 칸
-        vector<RHITextureSRVIndex> _listReserved; ///< 예약했고 아직 살리지 않은 번호
-        uint32                     _nextIndex{ 1 };
-        uint64                     _nextTexture{ 1 }; ///< 다음에 낼 텍스처 핸들의 packed 값
-        uint64                     _nextSerial{ 1 };
-        AsyncLoadState             _finalStatus{ AsyncLoadState::Ready }; ///< 모든 전송의 결과
-        vector<RHITextureDesc>     _listDesc;                             ///< 만든 텍스처의 서술(칸 = packed 핸들 - 1) — 업로드 검사가 이 모양을 본다
-        uint32                     _unregisterCount{ 0 };
-
-        /** @brief 번호 @p index 가 가리키는 텍스처입니다(산 칸이 아니면 0). */
-        RHITextureHandle findTexture( RHITextureSRVIndex index ) const
-        {
-            for ( const Slot& slot : _listLive )
-            {
-                if ( slot._index == index )
-                    return slot._texture;
-            }
-            return nullptr;
-        }
-
-        RHITextureHandle createTextureNative( const RHITextureDesc& desc ) override
-        {
-            _listDesc.push_back( desc );
-            return RHITextureHandle{ _nextTexture++ };
-        }
-        RHITransferSubmit submitTextureUploadNative( const RHICheckedTextureUpload& ) override { return RHITransferSubmit::accepted( _nextSerial++, kFakeDeviceGeneration ); }
-        AsyncLoadState    pollTransfer( RHITransferTicket ) override { return _finalStatus; }
-
-        RHITextureSRVIndex registerBindlessTextureNative( RHITextureHandle texture ) override
-        {
-            const RHITextureSRVIndex index{ _nextIndex++ };
-            _listLive.push_back( Slot{ index, texture } );
-            return index;
-        }
-        bool rebindBindlessTextureNative( RHITextureSRVIndex index, RHITextureHandle texture ) override
-        {
-            for ( Slot& slot : _listLive )
-            {
-                if ( slot._index != index )
-                    continue;
-                slot._texture = texture;
-                return true;
-            }
-            return false;
-        }
-        RHITextureSRVIndex reserveBindlessTextureIndexNative() override
-        {
-            const RHITextureSRVIndex index{ _nextIndex++ };
-            _listReserved.push_back( index );
-            return index;
-        }
-        bool activateReservedBindlessTextureNative( RHITextureSRVIndex index, RHITextureHandle texture ) override
-        {
-            for ( size_t at = 0; at < _listReserved.size(); ++at )
-            {
-                if ( _listReserved[at] != index )
-                    continue;
-                _listReserved.erase( _listReserved.begin() + static_cast<ptrdiff_t>( at ) );
-                _listLive.push_back( Slot{ index, texture } );
-                return true;
-            }
-            return false;
-        }
-        bool unregisterBindlessTextureNative( RHITextureSRVIndex index ) override
-        {
-            for ( size_t at = 0; at < _listLive.size(); ++at )
-            {
-                if ( _listLive[at]._index != index )
-                    continue;
-                _listLive.erase( _listLive.begin() + static_cast<ptrdiff_t>( at ) );
-                ++_unregisterCount;
-                return true;
-            }
-            return false;
-        }
-
-        RHITransferSubmit      submitTextureRegionUploadNative( const RHICheckedTextureRegionUpload& ) override { return RHITransferSubmit::rejected(); }
-        RHITransferSubmit      submitTextureReadbackNative( const RHICheckedTextureReadback& ) override { return RHITransferSubmit::rejected(); }
-        bool                   takeTextureReadback( RHITransferTicket, vector<uint8>& ) override { return false; }
-        void                   discardTextureReadback( RHITransferTicket ) override {}
-        RHIPipelineStateHandle createPipelineStateNative( const RHIPipelineStateDesc&, const RHICompiledGraphicsStages& ) override { return nullptr; }
-        RHIPipelineStateHandle createComputePipelineStateNative( const RHICompiledShaderStage&, string_view ) override { return nullptr; }
-        RHIBufferHandle        createBufferNative( const RHIBufferDesc& ) override { return nullptr; }
-        uint64                 findBufferAccessBytesNative( RHIBufferHandle ) const override { return 0; }
-        void                   writeConstantBufferSliceNative( const RHICheckedBufferWrite& ) override {}
-        RHISubmitResult        updateBufferRegionsNative( const RHICheckedBufferRegions& ) override { return RHISubmitResult::Accepted; }
-        [[nodiscard]] bool     readReadbackBufferNative( RHIBufferHandle, uint32, void* ) override { return false; }
-        uint64                 findAllocationBytesNative( RHIBufferHandle ) const override { return kRHIMemoryUnknownBytes; }
-        uint64                 findAllocationBytesNative( RHITextureHandle, const RHITextureDesc& ) const override { return kRHIMemoryUnknownBytes; }
-        bool                   describeTextureNative( RHITextureHandle texture, RHITextureInfo& outInfo ) const override
-        {
-            const uint64 slot = texture.getPacked() - 1;
-            if ( texture == nullptr || slot >= _listDesc.size() )
-                return false;
-            const RHITextureDesc& desc    = _listDesc[static_cast<size_t>( slot )];
-            outInfo._format               = desc._format;
-            outInfo._width                = desc._width;
-            outInfo._height               = desc._height;
-            outInfo._mipLevels            = desc._mipLevels;
-            outInfo._arraySize            = desc._arraySize;
-            outInfo._dimension            = desc._dimension;
-            outInfo._bRenderTarget        = desc._bIsRenderTarget;
-            outInfo._bShaderResource      = SW_TRUE;
-            outInfo._bUnorderedAccess     = SW_TRUE;
-            outInfo._bFirstUploadComplete = SW_TRUE;
-            return true;
-        }
-        RHIBufferSRVIndex       registerBindlessBufferSRVNative( RHIBufferHandle ) override { return kInvalidDescriptorIndex; }
-        RHIBufferSRVIndex       registerBindlessBufferSRVNative( const RHIBufferSlice& ) override { return kInvalidDescriptorIndex; }
-        bool                    unregisterBindlessResourceNative( RHIBufferSRVIndex ) override { return true; }
-        RHIUnorderedAccessIndex registerBindlessBufferUAVNative( RHIBufferHandle ) override { return kInvalidDescriptorIndex; }
-        RHIUnorderedAccessIndex registerBindlessTextureUAVNative( RHITextureHandle ) override { return kInvalidDescriptorIndex; }
-        bool                    unregisterBindlessUAVNative( RHIUnorderedAccessIndex ) override { return true; }
-
-    protected:
-        [[nodiscard]] bool destroyBufferNative( RHIBufferHandle, RHIReleasedResource& ) override { return true; }
-        [[nodiscard]] bool destroyTextureNative( RHITextureHandle, RHIReleasedResource& ) override { return true; }
-        [[nodiscard]] bool destroyPipelineStateNative( RHIPipelineStateHandle, RHIReleasedResource& ) override { return true; }
-    };
 
     /** @brief 아래쪽 밉 하나를 버릴 수 있는 RGBA8 이미지(128 → 64)입니다 — 스트리밍 기반은 밉 1 만 먼저 올린다. */
     DDSImageData makeStreamedImage()
