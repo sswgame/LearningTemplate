@@ -19,7 +19,7 @@
 
 namespace sw
 {
-    /** @brief 복제 타입 번호의 공간입니다. 와이어 칸(`NetObjectState::_typeID` · `MMONetObjectEnterHeader::_typeID`)은 uint32 이고 핸드셰이크(`NetMessageChannel::registerReplicatedType`)가 uint8 로 올려 1 ~ 255 다. */
+    /** @brief 복제 타입 번호의 공간입니다. 와이어 칸(스냅샷의 가변 정수 · `MMONetObjectEnterHeader::_typeID`)은 uint32 이고 핸드셰이크(`NetMessageChannel::registerReplicatedType`)가 uint8 로 올려 1 ~ 255 다. */
     struct NetObjectTypePolicy
     {
         using Value                  = uint32;
@@ -55,11 +55,7 @@ namespace sw
 
         friend constexpr bool operator==( NetTableID left, NetTableID right ) { return left._value == right._value; }
         friend constexpr bool operator!=( NetTableID left, NetTableID right ) { return left._value != right._value; }
-        // 검증 전 와이어 칸(uint32)과 견준다. 정수로 이 형식을 만드는 길은 `NetTableIDSet::tryFromWire` 뿐이다.
-        friend constexpr bool operator==( NetTableID id, uint32 wireValue ) { return id._value == wireValue; }
-        friend constexpr bool operator==( uint32 wireValue, NetTableID id ) { return id._value == wireValue; }
-        friend constexpr bool operator!=( NetTableID id, uint32 wireValue ) { return id._value != wireValue; }
-        friend constexpr bool operator!=( uint32 wireValue, NetTableID id ) { return id._value != wireValue; }
+        // 정수와 견주는 연산자는 두지 않는다. 받은 정수는 `NetTableIDSet::tryFromWire` 로 번호가 된 뒤에만 견준다.
 
         /** @brief 번호들이 모두 정책 범위(`kMin` ~ `kMax`) 안이고 서로 다르면 true 입니다. */
         template <size_t N>

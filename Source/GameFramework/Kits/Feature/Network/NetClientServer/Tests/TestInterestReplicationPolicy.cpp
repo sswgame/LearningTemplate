@@ -92,7 +92,7 @@ namespace
             PagedArray<ReplicationClient, PagedArraySequence> listReplication; // 메시지 처리기(NetTableHandler)라 주소가 걸린다 — 옮기지 않는다
             for ( int32 index = 0; index < cluster.getClientCount(); ++index )
             {
-                listReplication.emplace_back();
+                listReplication.emplace_back( test::kReplicationTestTypes );
                 SW_EXPECT_TRUE( listReplication.back().initialize( &cluster.getClient( index ), worldClock, ReplicationClientConfig{} ) );
             }
             vector<int32> listConnection;
@@ -172,8 +172,7 @@ SW_TEST_CASE( InterestReplicationPolicyTest, CollectMatchesEvaluateForEveryNetOb
     vector<NetObjectState> listWorld;
     for ( uint32 netObjectID = 0; netObjectID < 60; ++netObjectID )
     {
-        NetObjectState& netObject = listWorld.emplace_back();
-        netObject._netObjectID    = netObjectID * 2u + 1u; // 이빠진 id
+        const NetObjectState& netObject = listWorld.emplace_back( NetObjectState{ {}, netObjectID * 2u + 1u, test::kArrIndexedTestType[0] } ); // 이빠진 id
         if ( netObjectID < 45 )
             policy.setNetObjectPosition( netObject._netObjectID, AbsolutePosition{ InterestReplicationPolicyTestInternal::makePosition( netObjectID, 3u ) } );
     }

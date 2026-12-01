@@ -40,7 +40,7 @@ namespace
         DormancyCountingPolicy _policy;
         ReplicationServer      _server;
         NetClock               _worldClock;
-        ReplicationClient      _client;
+        ReplicationClient      _client{ test::kReplicationTestTypes };
 
         ReplicationDormancyTestRig()
         {

@@ -131,14 +131,15 @@ namespace sw
         SW_REGISTERED_COMPONENT( HubPawnReplicationComponent );
 
         // 번호는 `PlaygroundNetTypes`, 범위는 `PlaygroundNetIDs` 표에서 받는다(겹침은 표가 컴파일에서 막는다).
-        static constexpr NetObjectTypeID kOwnerStateSchemaID     = PlaygroundNetTypes::get<PlaygroundNetObjectKind::HubPawnOwnerSchema>(); ///< 소유자 상태(`HubPawnState`)의 복제 스키마 번호
-        static constexpr NetObjectTypeID kPawnTypeID             = PlaygroundNetTypes::get<PlaygroundNetObjectKind::HubPawn>();            ///< 폰 복제 객체(`HubPawnPose`, id 는 아바타 번호)
-        static constexpr NetObjectTypeID kMountTypeID            = PlaygroundNetTypes::get<PlaygroundNetObjectKind::HubMount>();           ///< 말 복제 객체(`HubPawnPose`)
-        static constexpr NetObjectTypeID kGimmickTypeID          = PlaygroundNetTypes::get<PlaygroundNetObjectKind::HubGimmick>();         ///< 기믹 상태 조각 복제 객체(`GimmickSnapshotCodec`)
-        static constexpr uint32          kMaxMount               = PlaygroundNetIDs::kHubMountIDs.getCount();                              ///< 씬에 둘 수 있는 말 수(`_mountNumber` 의 Max)
-        static constexpr uint32          kMaxFloor               = 16;                                                                     ///< 씬에 둘 수 있는 움직이는 바닥 수(`_floorNumber` 의 Max)
-        static constexpr uint32          kMountNetObjectIDBase   = PlaygroundNetIDs::kHubMountIDs._first;                                  ///< 말 n 의 복제 객체 id 는 이 수 + n - 1 이다
-        static constexpr uint32          kGimmickNetObjectIDBase = PlaygroundNetIDs::kHubGimmickIDs._first;                                ///< 기믹 조각 복제 객체 id 범위의 시작
+        static constexpr NetObjectTypeID  kOwnerStateSchemaID = PlaygroundNetTypes::get<PlaygroundNetObjectKind::HubPawnOwnerSchema>(); ///< 소유자 상태(`HubPawnState`)의 복제 스키마 번호
+        static constexpr NetObjectTypeID  kPawnTypeID         = PlaygroundNetTypes::get<PlaygroundNetObjectKind::HubPawn>();            ///< 폰 복제 객체(`HubPawnPose`, id 는 아바타 번호)
+        static constexpr NetObjectTypeID  kMountTypeID        = PlaygroundNetTypes::get<PlaygroundNetObjectKind::HubMount>();           ///< 말 복제 객체(`HubPawnPose`)
+        static constexpr NetObjectTypeID  kGimmickTypeID      = PlaygroundNetTypes::get<PlaygroundNetObjectKind::HubGimmick>();         ///< 기믹 상태 조각 복제 객체(`GimmickSnapshotCodec`)
+        static constexpr NetObjectTypeSet kSnapshotTypes{ kPawnTypeID, kMountTypeID, kGimmickTypeID };                                  ///< 클라이언트(`ReplicationClient`)가 스냅샷에서 받는 번호
+        static constexpr uint32           kMaxMount               = PlaygroundNetIDs::kHubMountIDs.getCount();                          ///< 씬에 둘 수 있는 말 수(`_mountNumber` 의 Max)
+        static constexpr uint32           kMaxFloor               = 16;                                                                 ///< 씬에 둘 수 있는 움직이는 바닥 수(`_floorNumber` 의 Max)
+        static constexpr uint32           kMountNetObjectIDBase   = PlaygroundNetIDs::kHubMountIDs._first;                              ///< 말 n 의 복제 객체 id 는 이 수 + n - 1 이다
+        static constexpr uint32           kGimmickNetObjectIDBase = PlaygroundNetIDs::kHubGimmickIDs._first;                            ///< 기믹 조각 복제 객체 id 범위의 시작
 
         HubPawnReplicationComponent();
         ~HubPawnReplicationComponent() override;

@@ -21,8 +21,6 @@
 
 namespace sw
 {
-    static_assert( HubNetObjectType::kAvatar == 1 && HubNetObjectType::kHerb == 3, "HubNetObjectState::_typeID 의 Min · Max 를 복제 객체 종류 번호와 맞춘다" );
-
     namespace
     {
         /**
@@ -376,9 +374,8 @@ namespace sw
         const auto iter = _mapPublished.find( netObjectID );
         if ( iter != _mapPublished.end() && iter->second == value )
             return;
-        // 상태 바이트는 칸 선언(`HubNetObjectState`)이 정한다. 위치는 복제 객체 칸이 싣는다.
+        // 상태 바이트는 칸 선언(`HubNetObjectState`)이 정한다. 위치 · 종류는 복제 객체 칸이 싣는다.
         HubNetObjectState state;
-        state._typeID     = value._typeID.getValue();
         state._stateValue = value._stateValue;
         BitWriter writer( std::move( _listStateScratch ) );
         writer.clear();
@@ -386,7 +383,7 @@ namespace sw
         _listStateScratch   = writer.releaseBytes();
         if ( bWritten == false )
         {
-            SW_LOG_ERROR_ID( "HubServerLink.EntityStateOutOfRange", "HubServerLink: entity %# has a state outside the replicated range (type %#) - not published", netObjectID, value._typeID.getValue() );
+            SW_LOG_ERROR_ID( "HubServerLink.EntityStateOutOfRange", "HubServerLink: entity %# has a state outside the replicated range - not published", netObjectID );
             return;
         }
         MMONetObject netObject{ value._typeID };

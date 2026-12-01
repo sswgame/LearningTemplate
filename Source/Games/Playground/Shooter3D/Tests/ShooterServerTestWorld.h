@@ -191,7 +191,7 @@ namespace sw
             , _upstream{ NetPeerRole::Client }
             , _connectionID{ connectionID }
             , _clock{}
-            , _client{}
+            , _client{ ShooterNetPawnComponent::kSnapshotTypes }
             , _tick{ 0 }
         {
             world._peers.connectInWorld( connectionID, accountID );

@@ -121,17 +121,13 @@ namespace sw
     };
 
     /**
-     * @brief 복제 객체 하나의 상태 바이트입니다 — 칸 선언(`Replicated` · 범위)이 곧 바이트다(`ReplicatedLayout`). 위치는 MMO 복제 객체 칸(`MMONetObject::_position`)이 싣는다.
-     * @details 예전에는 서버 링크가 갈래 · 값을 손으로 쓰고 클라이언트가 같은 차례로 손으로 읽었다(차례가 어긋나도 컴파일됐다).
-     *          갈래는 범위 비트(2 비트), 값은 가변 길이다. 칸을 바꾸면 와이어 버전이 바뀐다(`PlaygroundGame::onRegisterReplicatedTypes`).
+     * @brief 복제 객체 하나의 상태 바이트입니다. 칸 선언(`Replicated`)이 곧 바이트다(`ReplicatedLayout`). 칸을 바꾸면 와이어 버전이 바뀐다(`PlaygroundGame::onRegisterReplicatedTypes`).
+     * @details 위치와 종류 번호는 MMO 복제 객체 칸(`MMONetObject::_position` · `_typeID`)이 싣는다. 종류를 여기 또 실으면 받는 쪽이 검증하지 않은 둘째 번호를 견주게 된다.
      */
     REFLECT()
     struct HubNetObjectState
     {
         REFLECT_BODY();
-
-        PROPERTY( Replicated, Min = 1, Max = 3 )
-        uint32 _typeID{ HubNetObjectType::kAvatar.getValue() }; ///< `HubNetObjectType`(kAvatar ~ kHerb). 범위는 `HubServerLink.cpp` 의 static_assert 가 상수와 맞춘다
 
         PROPERTY( Replicated )
         int32 _stateValue{ 0 }; ///< 아바타는 레벨, 짐승은 체력, 버섯은 1

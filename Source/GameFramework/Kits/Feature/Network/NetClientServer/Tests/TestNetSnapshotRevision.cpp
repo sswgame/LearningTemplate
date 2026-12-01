@@ -20,11 +20,11 @@ namespace
 {
     struct NetSnapshotRevisionTestInternal
     {
-        static NetObjectState makeNetObject( uint32 netObjectID, uint32 typeID, uint8 value, uint64 revision )
+        static constexpr NetObjectTypeID kFirstType = test::ReplicationTestTypes::get<test::ReplicationTestKind::First>();
+
+        static NetObjectState makeNetObject( uint32 netObjectID, uint8 value, uint64 revision )
         {
-            NetObjectState netObject;
-            netObject._netObjectID = netObjectID;
-            netObject._typeID      = typeID;
+            NetObjectState netObject{ {}, netObjectID, kFirstType };
             netObject._buffer.assign( 4, value );
             netObject._revision = revision;
             return netObject;
@@ -45,7 +45,7 @@ namespace
         test::LoopbackCluster _cluster{ 11u };
         ReplicationServer     _server;
         NetClock              _worldClock;
-        ReplicationClient     _client;
+        ReplicationClient     _client{ test::kReplicationTestTypes };
         size_t                _receivedBytes{ 0 }; ///< 마지막 `pollUntilDelivered` 동안 클라이언트가 받은 바이트
 
         NetSnapshotRevisionTestRig()
@@ -140,9 +140,9 @@ SW_TEST_CASE( NetSnapshotRevisionTest, WriteDeltaSendsOnlyRevisedEntities )
     static_assert( std::is_trivially_copyable<NetSentObject>::value && sizeof( NetSentObject ) <= 16, "보낸 기록은 상태 바이트 없이 (복제 객체, 판)만 든다" );
     using Internal = NetSnapshotRevisionTestInternal;
     vector<NetObjectState> listWorld;
-    listWorld.push_back( Internal::makeNetObject( 1, 1, 11, 10 ) ); // 기준과 같은 판
-    listWorld.push_back( Internal::makeNetObject( 2, 1, 22, 21 ) ); // 판이 바뀌었다
-    listWorld.push_back( Internal::makeNetObject( 3, 1, 33, 30 ) ); // 새 복제 객체
+    listWorld.push_back( Internal::makeNetObject( 1, 11, 10 ) ); // 기준과 같은 판
+    listWorld.push_back( Internal::makeNetObject( 2, 22, 21 ) ); // 판이 바뀌었다
+    listWorld.push_back( Internal::makeNetObject( 3, 33, 30 ) ); // 새 복제 객체
     const vector<uint32> listRelevant{ 0, 1, 2 };
     const vector<int32>  listOrder{ 0, 1, 2 };
     const NetOwnerState  ownerState;
@@ -170,12 +170,12 @@ SW_TEST_CASE( NetSnapshotRevisionTest, WriteDeltaSendsOnlyRevisedEntities )
     // 받는 쪽: 기준(틱 5)의 바이트 위에 복원하면 서버 월드와 같다.
     NetSnapshot clientBaseline;
     clientBaseline._tick = 5;
-    clientBaseline._listNetObject.push_back( Internal::makeNetObject( 1, 1, 11, 0 ) );
-    clientBaseline._listNetObject.push_back( Internal::makeNetObject( 2, 1, 2, 0 ) );
-    clientBaseline._listNetObject.push_back( Internal::makeNetObject( 9, 1, 99, 0 ) );
+    clientBaseline._listNetObject.push_back( Internal::makeNetObject( 1, 11, 0 ) );
+    clientBaseline._listNetObject.push_back( Internal::makeNetObject( 2, 2, 0 ) );
+    clientBaseline._listNetObject.push_back( Internal::makeNetObject( 9, 99, 0 ) );
     BitReader   reader( writer.getBytes().data(), static_cast<int32>( writer.getBytes().size() ) );
     NetSnapshot restored;
-    SW_REQUIRE_TRUE( NetSnapshot::readDelta( reader, &clientBaseline, restored ) );
+    SW_REQUIRE_TRUE( NetSnapshot::readDelta( reader, &clientBaseline, test::kReplicationTestTypes, restored ) == NetSnapshot::ReadResult::Ok );
     SW_EXPECT_EQUAL( uint32{ 6 }, restored._tick );
     SW_REQUIRE_EQUAL( size_t{ 3 }, restored._listNetObject.size() );
     for ( size_t index = 0; index < listWorld.size(); ++index )
@@ -244,19 +244,53 @@ SW_TEST_CASE( NetSnapshotRevisionTest, ChunkDeltaNeedsItsBaseline )
     };
     NetSnapshot baseline;
     baseline._tick = 5;
-    baseline._listNetObject.push_back( NetSnapshotRevisionTestInternal::makeNetObject( 2, 1, 9, 0 ) );
+    baseline._listNetObject.push_back( NetSnapshotRevisionTestInternal::makeNetObject( 2, 9, 0 ) );
     const auto read = [&baseline, &writeChunkMessage]( uint32 netObjectID, bool bTruncated, NetSnapshot& outRestored )
     {
         BitWriter writer;
         writeChunkMessage( writer, netObjectID, bTruncated );
         BitReader reader( writer.getBytes().data(), static_cast<int32>( writer.getBytes().size() ) );
-        return NetSnapshot::readDelta( reader, &baseline, outRestored );
+        return NetSnapshot::readDelta( reader, &baseline, test::kReplicationTestTypes, outRestored );
     };
     NetSnapshot restored;
-    SW_REQUIRE_TRUE( read( 2, false, restored ) );
+    SW_REQUIRE_TRUE( read( 2, false, restored ) == NetSnapshot::ReadResult::Ok );
     SW_EXPECT_TRUE( restored.findNetObject( 2 )->_buffer == ( vector<uint8>{ 1, 2, 3, 4 } ) );
-    SW_EXPECT_FALSE( read( 3, false, restored ) );
-    SW_EXPECT_FALSE( read( 2, true, restored ) );
+    SW_EXPECT_TRUE( read( 3, false, restored ) == NetSnapshot::ReadResult::BaselineMissing );
+    SW_EXPECT_TRUE( read( 2, true, restored ) == NetSnapshot::ReadResult::Malformed );
+}
+
+/** @brief [NetSnapshotRevisionTest] 통째로 실린 복제 객체의 타입 번호는 받는 모음을 지나야 한다 — 표에 없는 번호 · 모음에 없는 번호는 오류와 함께 깨진 델타다. */
+SW_TEST_CASE( NetSnapshotRevisionTest, FullNetObjectRejectsUnknownType )
+{
+    const auto read = []( uint32 wireTypeID, const NetObjectTypeSet& acceptedTypes, NetSnapshot& outRestored )
+    {
+        BitWriter writer;
+        writer.writeVarUint( 1u ); // 틱
+        writer.writeVarUint( 0u ); // 기준 없음
+        writer.writeBool( false ); // 소유자 상태 없음
+        writer.writeVarUint( 0u ); // 입력 틱
+        writer.writeVarUint( 0u ); // 사라진 복제 객체 없음
+        writer.writeBool( true );
+        writer.writeVarUint( 5u ); // 복제 객체 id
+        writer.writeBool( false ); // 통째
+        writer.writeVarUint( wireTypeID );
+        const uint8 arrByte[] = { 1, 2 };
+        writer.writeBlob( arrByte, 2 );
+        writer.writeBool( false );
+        BitReader reader( writer.getBytes().data(), static_cast<int32>( writer.getBytes().size() ) );
+        return NetSnapshot::readDelta( reader, nullptr, acceptedTypes, outRestored );
+    };
+    constexpr NetObjectTypeID kGimmick = test::ReplicationTestTypes::get<test::ReplicationTestKind::Gimmick>();
+    NetSnapshot               restored;
+    SW_REQUIRE_TRUE( read( static_cast<uint32>( test::ReplicationTestKind::Gimmick ), test::kReplicationTestTypes, restored ) == NetSnapshot::ReadResult::Ok );
+    const NetObjectState* pNetObject = restored.findNetObject( 5 );
+    SW_REQUIRE_NOT_NULL( pNetObject );
+    SW_EXPECT_TRUE( pNetObject->_typeID == kGimmick );
+
+    SW_EXPECT_LOG( "NetSnapshot.UnknownNetObjectType" );
+    SW_EXPECT_TRUE( read( 5u, test::kReplicationTestTypes, restored ) == NetSnapshot::ReadResult::Malformed ); // 표에 없는 번호
+    SW_EXPECT_LOG( "NetSnapshot.UnknownNetObjectType" );
+    SW_EXPECT_TRUE( read( static_cast<uint32>( test::ReplicationTestKind::Gimmick ), NetObjectTypeSet{ test::kArrIndexedTestType[0] }, restored ) == NetSnapshot::ReadResult::Malformed ); // 표에는 있지만 받지 않는 번호
 }
 
 /** @brief [NetSnapshotRevisionTest] 확인을 받은 뒤에는 확인한 틱의 기록이 기준이 되어 바뀐 복제 객체 하나만 싣는다. 아무것도 안 바뀌면 머리만 간다. */
@@ -291,8 +325,8 @@ SW_TEST_CASE( NetSnapshotRevisionTest, OneNetObjectGoesEvenWhenTheOwnerStateFill
 {
     using Internal = NetSnapshotRevisionTestInternal;
     vector<NetObjectState> listWorld;
-    listWorld.push_back( Internal::makeNetObject( 1, 1, 11, 10 ) );
-    listWorld.push_back( Internal::makeNetObject( 2, 1, 22, 21 ) );
+    listWorld.push_back( Internal::makeNetObject( 1, 11, 10 ) );
+    listWorld.push_back( Internal::makeNetObject( 2, 22, 21 ) );
     const vector<uint32> listRelevant{ 0, 1 };
     const vector<int32>  listOrder{ 1, 0 }; // 2 가 먼저다
     NetOwnerState        ownerState;

@@ -25,4 +25,8 @@ namespace sw::test
     /** @brief 오브젝트 id 로 종류를 돌려 가며 고를 때 쓰는 네 종류입니다(`kArrIndexedTestType[id % 4]`). */
     inline constexpr NetObjectTypeID kArrIndexedTestType[] = { ReplicationTestTypes::get<ReplicationTestKind::First>(), ReplicationTestTypes::get<ReplicationTestKind::Second>(),
                                                                ReplicationTestTypes::get<ReplicationTestKind::Third>(), ReplicationTestTypes::get<ReplicationTestKind::Fourth>() };
+
+    /** @brief 테스트 클라이언트(`ReplicationClient`)가 받는 번호입니다. 표의 모든 종류이고, 표에 없는 번호(5 · 6 · 9 ~)는 거절된다. */
+    inline constexpr NetObjectTypeSet kReplicationTestTypes{ kArrIndexedTestType[0], kArrIndexedTestType[1], kArrIndexedTestType[2], kArrIndexedTestType[3],
+                                                             ReplicationTestTypes::get<ReplicationTestKind::Gimmick>(), ReplicationTestTypes::get<ReplicationTestKind::Other>() };
 } // namespace sw::test

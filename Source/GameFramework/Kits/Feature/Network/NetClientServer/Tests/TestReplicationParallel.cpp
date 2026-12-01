@@ -76,7 +76,7 @@ namespace
             PagedArray<ReplicationClient, PagedArraySequence> listReplication; // 메시지 처리기(NetTableHandler)라 주소가 걸린다 — 옮기지 않는다
             for ( int32 index = 0; index < cluster.getClientCount(); ++index )
             {
-                listReplication.emplace_back();
+                listReplication.emplace_back( test::kReplicationTestTypes );
                 SW_EXPECT_TRUE( listReplication.back().initialize( &cluster.getClient( index ), worldClock, ReplicationClientConfig{} ) );
             }
 

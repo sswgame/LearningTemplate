@@ -8,6 +8,7 @@
 
 #include "GameFramework/Kits/Feature/Network/NetClientServer/ReplicationClient.h"
 #include "GameFramework/Kits/Feature/Network/NetClientServer/ReplicationServer.h"
+#include "GameFramework/Kits/Feature/Network/NetClientServer/Tests/ReplicationTestKind.h"
 #include "GameFramework/Runtime/Character/Control/Intent/ControlIntent.h"
 
 // 폰 게임의 입력 한 길 — 클라이언트의 의도와 맞음 주장이 서버의 꺼내기까지 같은 값으로 가고, 보던 틱이 서버 시계로 잘리는가.
@@ -22,7 +23,7 @@ namespace
         test::LoopbackCluster _cluster{ 7u };
         ReplicationServer     _server;
         NetClock              _worldClock;
-        ReplicationClient     _client;
+        ReplicationClient     _client{ test::kReplicationTestTypes };
         int32                 _connectionID{ -1 };
 
         ReplicationIntentTestRig()

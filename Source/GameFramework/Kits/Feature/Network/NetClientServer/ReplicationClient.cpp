@@ -13,7 +13,7 @@
 
 namespace sw
 {
-    ReplicationClient::ReplicationClient()
+    ReplicationClient::ReplicationClient( const NetObjectTypeSet& acceptedTypes )
         : _listSnapshot{}
         , _decodeScratch{}
         , _inputWindow{}
@@ -24,6 +24,7 @@ namespace sw
         , _stride{ 1 }
         , _decodeFailureCount{}
         , _messageWriter{}
+        , _acceptedTypes{ acceptedTypes }
     {
     }
 
@@ -96,12 +97,13 @@ namespace sw
             return NetHandleResult::Malformed;
         if ( _listSnapshot.hasNewest() && tick <= _listSnapshot.getNewest() )
             return NetHandleResult::Handled; // 늦게 도착한 오래된 스냅샷이다
-        const NetSnapshot* pBaseline = baselineCode != 0 ? _listSnapshot.find( baselineCode - 1u ) : nullptr;
-        if ( NetSnapshot::readDelta( body, pBaseline, _decodeScratch ) == false )
+        const NetSnapshot*            pBaseline  = baselineCode != 0 ? _listSnapshot.find( baselineCode - 1u ) : nullptr;
+        const NetSnapshot::ReadResult readResult = NetSnapshot::readDelta( body, pBaseline, _acceptedTypes, _decodeScratch );
+        if ( readResult == NetSnapshot::ReadResult::Malformed )
+            return NetHandleResult::Malformed; // 잘림 · 상한 넘는 길이 · 모르는 타입 번호
+        if ( readResult == NetSnapshot::ReadResult::BaselineMissing )
         {
-            if ( body.hasOverflowed() )
-                return NetHandleResult::Malformed; // 잘림 · 상한 넘는 길이 — 깨진 메시지다
-            _decodeFailureCount.add();             // 기준을 이미 잃은 델타도 여기로 온다. 형식은 맞으므로 손상된 메시지로 세지 않는다
+            _decodeFailureCount.add(); // 기준을 이미 잃은 델타다. 형식은 맞으므로 손상된 메시지로 세지 않는다
             return NetHandleResult::Handled;
         }
         if ( body.readEnd() == false )

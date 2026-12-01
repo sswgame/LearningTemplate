@@ -91,7 +91,7 @@ namespace sw
         , _interestEnterRadius{ 60.0f }
         , _interestLeaveRadius{ 70.0f }
         , _server{}
-        , _client{}
+        , _client{ kSnapshotTypes }
         , _interest{}
         , _routerSubscription{}
         , _predictedPawn{}
