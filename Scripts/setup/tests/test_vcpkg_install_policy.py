@@ -8,16 +8,27 @@ vcpkg 설치 보호 검사 — 사용자가 끈 설치와 소스 트리 밖 설�
 from __future__ import annotations
 
 import os
-import subprocess
 import sys
 import tempfile
 import unittest
 from pathlib import Path
 
 ROOT = Path(__file__).resolve().parents[3]
+sys.path.insert(0, str(ROOT / "Scripts"))
+
+from common.run_process import run_process  # noqa: E402
+
 POLICY_FILE = ROOT / "cmake/Toolchain/Vcpkg/VcpkgInstallPolicy.cmake"
 CMAKE_ENVIRONMENT = "SW_CMAKE_COMMAND"  # IntegrationTests/CMakeLists.txt 가 스크립트 테스트 모두에 ${CMAKE_COMMAND} 를 준다
 CMAKE = ""
+
+
+def read_probe(script: Path) -> list[str]:
+    """`cmake -P` 가 0 으로 끝나야 하는 탐침의 stderr 줄(`message(NOTICE …)` 가 stderr 에 나온다)."""
+    result = run_process([CMAKE, "-P", script])
+    if result.succeeded is False:
+        raise AssertionError(f"cmake -P failed ({result.return_code}):\n{result.stderr}")
+    return result.stderr.splitlines()
 
 
 def read_only_reason(source_dir: Path, installed_dir: str, user_install: str) -> str:
@@ -29,8 +40,8 @@ def read_only_reason(source_dir: Path, installed_dir: str, user_install: str) ->
             'message(NOTICE "REASON=[${reason}]")\n',
             encoding="utf-8",
         )
-        result = subprocess.run([CMAKE, "-P", str(script)], capture_output=True, text=True, check=True)
-    line = next(text for text in result.stderr.splitlines() if text.startswith("REASON=["))
+        lines = read_probe(script)
+    line = next(text for text in lines if text.startswith("REASON=["))
     return line[len("REASON=[") : -1]
 
 
@@ -48,8 +59,7 @@ def parse_install_plan(output: str) -> tuple[str, str]:
             'message(NOTICE "BUILD=[${build}]")\n',
             encoding="utf-8",
         )
-        result = subprocess.run([CMAKE, "-P", str(script)], capture_output=True, text=True, check=True)
-    lines = result.stderr.splitlines()
+        lines = read_probe(script)
     remove = next(text for text in lines if text.startswith("REMOVE=["))
     build = next(text for text in lines if text.startswith("BUILD=["))
     return remove[len("REMOVE=[") : -1], build[len("BUILD=[") : -1]
@@ -64,8 +74,8 @@ def overlay_hash(source_dir: Path) -> str:
             'message(NOTICE "HASH=[${hash}]")\n',
             encoding="utf-8",
         )
-        result = subprocess.run([CMAKE, "-P", str(script)], capture_output=True, text=True, check=True)
-    line = next(text for text in result.stderr.splitlines() if text.startswith("HASH=["))
+        lines = read_probe(script)
+    line = next(text for text in lines if text.startswith("HASH=["))
     return line[len("HASH=[") : -1]
 
 
@@ -115,8 +125,8 @@ class VcpkgEmptyCacheTest(unittest.TestCase):
                 "endforeach()\n",
                 encoding="utf-8",
             )
-            result = subprocess.run([CMAKE, "-P", str(script)], cwd=ROOT, capture_output=True, text=True, encoding="utf-8")
-            self.assertEqual(result.returncode, 0, result.stderr)
+            result = run_process([CMAKE, "-P", script], cwd=ROOT)
+            self.assertEqual(result.return_code, 0, result.stderr)
             values = dict(text[:-1].split("=[", 1) for text in result.stderr.splitlines() if "=[" in text)
             triplet_dir = Path(values["VCPKG_OVERLAY_TRIPLETS"])
             self.assertNotEqual(values["VCPKG_HOST_TRIPLET"], "")

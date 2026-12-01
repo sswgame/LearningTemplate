@@ -22,6 +22,9 @@ POSIX 계열은 `UNIX` · `CMAKE_HOST_UNIX` 로 이름을 적는다. 다른 변�
 저장소 환경 변수를 뺀다). CMake 는 git 을 띄우지 않는다(`execute_process` · `find_package(Git)` — 파이썬 단계로).
 스크립트는 호스트 OS 를 `common/host_platform.py` 의 표에서만 읽는다 — `sys.platform` · `os.name` · `platform.system()` 을
 다른 곳에서 물으면 `else` 가 "Windows 아니면 Linux" 가 된다. 표는 모르는 호스트에서 들여올 때 멈춘다.
+`Scripts/**.py` 는 자식 프로세스를 `common/run_process.py`(run_process · spawn_process)로만 띄운다(`docs/agents/CppStyle.md` Existing facilities 의 Python `subprocess`).
+곳마다 `subprocess.run` 을 부르면 출력을 시스템 코드 페이지로 읽고, 실행 파일이 없을 때 곳마다 다르게 죽는다. 입구 구현과 Scripts 를 들여올 수 없는 글은
+`Config/Rules/Lint/CodePatterns.json` 의 `_processEntrance`(경로 → 까닭)다. `.claude/hooks/` 는 Scripts 를 들여오지 않는 따로 된 프로그램이라 보지 않는다.
 
 `py -3 -m Scripts lint code-patterns [--self-check]` 로 돌리고, 커밋 훅이 돌린다.
 """
@@ -90,6 +93,9 @@ PYTHON_HOST_TABLE = "Scripts/common/host_platform.py"
 # git 을 자식 프로세스로 직접 띄우는 줄(리스트 인자 · 셸 글) — 입구 `common/git.py`(run_git · run_git_in_hook_repository · run_git_bytes)만 띄운다.
 PYTHON_DIRECT_GIT = re.compile(r"\b(?:subprocess\.(?:run|call|check_call|check_output|Popen)|Popen|shell)\s*\(\s*(?:\[\s*(?:[\"']git[\"']|gitExe\b|resolveGitExecutable\b)|f?[\"'][^\"']*\bgit\s)")
 PYTHON_GIT_ENTRANCE = "Scripts/common/git.py"
+# 자식 프로세스를 직접 띄우는 줄 — 입구 `common/run_process.py` 만 띄운다(형식 주석 `subprocess.Popen[bytes]` · 상수 `subprocess.PIPE` 는 부르지 않아 빠진다).
+PYTHON_DIRECT_PROCESS = re.compile(r"\b(?:subprocess\.(?:run|call|check_call|check_output|Popen|getoutput|getstatusoutput)|os\.(?:system|popen))\s*\(")
+PROCESS_PROBLEM = "자식 프로세스를 직접 띄운다"
 # 셸: 명령 자리(줄 머리 · `;` `&` `|` `(` `$(` 뒤)의 `git` — 입구 `Scripts/common/git.sh` 의 sw_git 만 부른다.
 SHELL_DIRECT_GIT = re.compile(r"(?:^|[;&|(]|\$\()\s*(?:command\s+)?git\s")
 SHELL_GIT_ENTRANCE = "Scripts/common/git.sh"
@@ -152,6 +158,9 @@ def find_python_problems_in_text(path: str, text: str) -> list[str]:
         if path != PYTHON_GIT_ENTRANCE and PYTHON_DIRECT_GIT.search(code):
             list_problem.append(f"{path}:{line_number}: git 을 직접 띄운다 — `common/git.py` 의 runGit(물려받은 GIT_DIR · GIT_INDEX_FILE 을 뺀다)을 쓴다. 커밋 훅이 넘긴"
                                " 환경을 물려받으면 다른 저장소를 가리킨 명령이 훅의 저장소를 건드린다")
+        elif path.startswith("Scripts/") and PYTHON_DIRECT_PROCESS.search(code):
+            list_problem.append(f"{path}:{line_number}: {PROCESS_PROBLEM} — `common/run_process.py` 의 run_process(기다림) · spawn_process(기다리지 않음)를 쓴다(UTF-8 출력,"
+                               " 못 띄움을 결과 칸으로). 입구 구현이면 Config/Rules/Lint/CodePatterns.json 의 _processEntrance 에 까닭과 함께 적는다")
     return list_problem
 
 
@@ -198,11 +207,11 @@ class PlatformChainsPart(RulePart):
         return find_problems_in_text(file.path, file.text) if "SW_PLATFORM_" in file.text else []
 
     def evaluate(self, scope: LintScope, found: Mapping[str, list[str]]) -> list[str]:
-        table = self.load_exceptions("_exemptPaths")
+        table = self.load_exceptions("_exemptPaths", "_processEntrance")
         platform_folders = list_platform_folders(self.root)
         # 예외는 걸린 것이 있는 파일에만 묻는다 — 그래야 아무것도 막지 않는 앞머리 줄이 낡은 줄로 남는다
         list_problem = [problem for path, list_found in found.items() if list_found and (is_build_file(path) or not is_exempt(path, table, platform_folders))
-                        for problem in list_found]
+                        for problem in list_found if PROCESS_PROBLEM not in problem or table.allows("_processEntrance", path) is False]
         return list_problem + table.list_problems(scope.whole_repo)
 
     def self_check(self) -> None:
@@ -238,7 +247,7 @@ class PlatformChainsPart(RulePart):
         assert len(find_build_problems("Scripts/a.py", "x = subprocess.check_output([\"git\", \"rev-parse\"])\n")) == 1, "git 직접 띄우기(큰따옴표)"
         assert len(find_build_problems("Scripts/a.py", "shell(f'cd {CLONE} && git fetch -q')\n")) == 1, "셸 글 안의 git"
         assert len(find_build_problems("Scripts/a.py", "shell(f'git -C {CLONE} log')\n")) == 1, "셸 글 git"
-        assert find_build_problems(PYTHON_GIT_ENTRANCE, "subprocess.run([gitExe, 'status'])\n") == [], "입구 자체"
+        assert all(PROCESS_PROBLEM in problem for problem in find_build_problems(PYTHON_GIT_ENTRANCE, "subprocess.run([gitExe, 'status'])\n")), "git 입구 자체(프로세스 입구 예외는 표가 본다)"
         assert find_build_problems("Scripts/a.py", "runGit(['mv', a, b], cwd=root)\n") == [], "입구를 거친 git"
         assert len(find_build_problems("Scripts/a.sh", "SHA=$(git rev-parse HEAD)\n")) == 1, "셸 $( git"
         assert len(find_build_problems("Scripts/a.sh", "cd x && git status\n")) == 1, "셸 && git"
@@ -248,3 +257,7 @@ class PlatformChainsPart(RulePart):
         assert len(find_build_problems("cmake/a.cmake", "find_package(Git REQUIRED)\n")) == 1, "CMake find_package(Git)"
         assert find_build_problems("cmake/a.cmake", "# execute_process(COMMAND git status)\nexecute_process(COMMAND python x.py)\n") == [], "CMake 주석 · git 없는 execute_process"
         assert len(find_build_problems(".claude/hooks/a.py", "subprocess.run(['git', 'status'])\n")) == 1, "훅의 git 직접 띄우기"
+        assert len(find_build_problems("Scripts/a.py", "result = subprocess.run([cmake, '-P', script], capture_output=True)\n")) == 1, "자식 프로세스 직접 띄우기"
+        assert len(find_build_problems("Scripts/a.py", "process = subprocess.Popen(command)\nos.system('ls')\n")) == 2, "Popen · os.system"
+        assert find_build_problems("Scripts/a.py", "def stop(process: subprocess.Popen[bytes]) -> None:\n    run_process([cmake, '-P', script], stdout=subprocess.PIPE)\n") == [], "형식 주석 · 상수 · 입구"
+        assert find_build_problems(".claude/hooks/a.py", "subprocess.run([sys.executable, 'x.py'])\n") == [], "훅은 Scripts 를 들여오지 않는다"

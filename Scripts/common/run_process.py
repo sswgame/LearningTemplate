@@ -136,7 +136,8 @@ def run_process(command: Sequence[str | Path],
                environment: Mapping[str, str] | None = None,
                log: Path | None = None,
                on_line: Callable[[str], None] | None = None,
-               cancellation: CancellationToken | None = None) -> ProcessResult:
+               cancellation: CancellationToken | None = None,
+               input_text: str | None = None) -> ProcessResult:
     """
     `command` 를 돌리고 끝날 때까지 기다립니다.
 
@@ -145,10 +146,13 @@ def run_process(command: Sequence[str | Path],
     - `on_line` : `log` 와 함께만 — 로그에 쓰는 줄마다 부른다(긴 ctest 의 실패를 끝나기 전에 알린다). 제한 시간과 함께 쓸 수 없다.
     - `cancellation` : `log` 와 함께, 제한 시간 없이만. 끊기면 자식 트리를 끝내고 `cancelled` 를 참으로 돌려준다.
     - `environment` : 자식의 환경(없으면 이 프로세스의 것) — git 은 `git.run_git` 이 저장소 환경 변수를 뺀 것을 넘긴다.
+    - `input_text` : 표준 입력에 UTF-8 로 넘길 글(`log` 없이만).
     """
     list_argument = [str(part) for part in command]
     if (on_line is not None or cancellation is not None) and (log is None or timeout_seconds is not None):
         raise ValueError("on_line · cancellation 은 log 와 함께, 제한 시간 없이만 쓴다")
+    if input_text is not None and log is not None:
+        raise ValueError("input_text 는 log 없이만 쓴다")
     if log is not None:
         log.parent.mkdir(parents=True, exist_ok=True)
         with open(log, "wb") as stream:
@@ -173,7 +177,7 @@ def run_process(command: Sequence[str | Path],
             except subprocess.TimeoutExpired:
                 return ProcessResult(return_code=-1, timed_out=True)
     try:
-        completed = subprocess.run(list_argument, cwd=str(cwd) if cwd else None, capture_output=capture, timeout=timeout_seconds,
+        completed = subprocess.run(list_argument, cwd=str(cwd) if cwd else None, capture_output=capture, timeout=timeout_seconds, input=input_text,
                                    encoding="utf-8", errors="replace", check=False, env=dict(environment) if environment is not None else None)
         return ProcessResult(return_code=completed.returncode, stdout=completed.stdout or "", stderr=completed.stderr or "")
     except (FileNotFoundError, PermissionError) as error:

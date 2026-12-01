@@ -9,7 +9,6 @@ from __future__ import annotations
 import contextlib
 import io
 import shutil
-import subprocess
 import sys
 import tempfile
 import unittest
@@ -24,6 +23,7 @@ from verify.verify_record import (  # noqa: E402
 )
 from setup.git_hooks import install_pre_commit_hook  # noqa: E402
 from common.verify_config import read_verify_list  # noqa: E402
+from common.run_process import run_process  # noqa: E402
 
 
 class VerifyRecordTest(unittest.TestCase):
@@ -179,7 +179,7 @@ class VerifyRecordTest(unittest.TestCase):
         self.assertLess(script.index("pre-push || exit 1"), script.index("git lfs pre-push"), "검사가 LFS 업로드보다 먼저")
         bash = shutil.which("bash")
         if bash is not None:
-            self.assertEqual(subprocess.run([bash, "-n"], input=script.encode("utf-8"), check=False).returncode, 0, "sh 문법")
+            self.assertEqual(run_process([bash, "-n"], input_text=script).return_code, 0, "sh 문법")
 
 
 if __name__ == "__main__":

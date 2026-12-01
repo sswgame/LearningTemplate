@@ -170,8 +170,10 @@ def run_in_wsl(gpu: str, action: str, arguments: list[str]) -> int:
 
 
 def run_in_shell(command, **kwargs):
-    """셸 줄(파이프 · `&&` · 리디렉션)을 bash 로 돌린다. run_process 는 셸 줄 · `check=True` 예외를 받지 않아 여기는 subprocess 를 그대로 쓴다."""
-    return subprocess.run(command, shell=True, executable='/bin/bash', env=dict(os.environ, PATH=PATH_LINUX), **kwargs)
+    """셸 줄(파이프 · `&&` · 리디렉션)을 bash 로 돌린다. run_process 는 셸 줄 · `check=True` 예외를 받지 않아 여기는 subprocess 를 그대로 쓴다.
+    이 파일의 셸 줄 입구다(`env` 를 주지 않으면 리눅스 PATH 만 바꾼 환경)."""
+    kwargs.setdefault('env', dict(os.environ, PATH=PATH_LINUX))
+    return subprocess.run(command, shell=True, executable='/bin/bash', **kwargs)
 
 
 DZN = f'{HOME}/lt-deps/dzn'
@@ -778,9 +780,9 @@ def setup_dzn():
     env = dict(os.environ, PATH=f'{root}/bin:{PATH_LINUX}', PYTHONPATH=f'{root}/lib/python3/dist-packages',
                PKG_CONFIG_PATH=f'{root}/lib/x86_64-linux-gnu/pkgconfig:{root}/share/pkgconfig', CPATH=f'{root}/include',
                LIBRARY_PATH=f'{root}/lib/x86_64-linux-gnu', LD_LIBRARY_PATH=f'{root}/lib/x86_64-linux-gnu')
-    subprocess.run(f'meson setup --wipe {DZN}/build {source} {DZN_MESON_OPTIONS} -Dprefix={DZN}/install || meson setup {DZN}/build {source} {DZN_MESON_OPTIONS} -Dprefix={DZN}/install',
-                   shell=True, executable='/bin/bash', env=env, check=True)
-    subprocess.run(f'ninja -C {DZN}/build install', shell=True, executable='/bin/bash', env=env, check=True)
+    run_in_shell(f'meson setup --wipe {DZN}/build {source} {DZN_MESON_OPTIONS} -Dprefix={DZN}/install || meson setup {DZN}/build {source} {DZN_MESON_OPTIONS} -Dprefix={DZN}/install',
+                 env=env, check=True)
+    run_in_shell(f'ninja -C {DZN}/build install', env=env, check=True)
     print('dzn:', f'{DZN}/install/share/vulkan/icd.d/dzn_icd.x86_64.json')
     return 0
 

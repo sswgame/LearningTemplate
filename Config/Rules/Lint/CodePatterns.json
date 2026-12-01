@@ -388,5 +388,12 @@
         "Source/Editor/": "에디터는 데스크톱 전용 종류다(ModuleCatalog 가 Android · Web 에서 뺀다)",
         "Source/DevTools/ModuleReload/HotReload/": "핫 리로드는 Dev 데스크톱 전용 기능이다(동적 모듈을 다시 올린다)",
         "Source/Programs/": "쿠커 · 파서는 데스크톱 호스트에서 도는 도구다"
+    },
+    "_processEntrance": {
+        "Scripts/common/run_process.py": "자식 프로세스 입구 자체다(run_process · spawn_process · kill_process_tree)",
+        "Scripts/common/git.py": "run_git_bytes 는 바이트를 넣고 바이트를 받는다(run_process 는 UTF-8 글로 읽는다) — git 입구다",
+        "Scripts/verify/linux_verify.py": "run_in_shell 은 셸 줄(파이프 · && · 리디렉션)과 check · stdout 인자를 받는 이 파일의 bash 입구다",
+        "Scripts/verify/hot_reload_debug_check.py": "lldb 임베드 Python 안에서 도는 드라이버 글이라 Scripts 를 들여오지 못한다",
+        "Scripts/verify/tests/test_preflight.py": "자손을 남기는 자식 프로그램 글(python -c)이다 — 프로세스 트리 끊기를 테스트한다"
     }
 }
