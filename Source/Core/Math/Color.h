@@ -190,7 +190,7 @@ namespace sw
     struct PackedValueTraits;
 
     /**
-     * @brief 적는 색의 성분 규칙(`PackedValueTraits.h`)입니다. 성분은 적은 sRGB R · G · B 와 알파 그대로이고, sRGB 는 0~1 이라 범위 밖은 거절한다(HDR 색은 `float4` 칸이다).
+     * @brief 적는 색의 성분 규칙(`PackedValues.h` 의 `PackedValueTraits`)입니다. 성분은 적은 sRGB R · G · B 와 알파 그대로이고, sRGB 는 0~1 이라 범위 밖은 거절한다(HDR 색은 `float4` 칸이다).
      * @details 형식 곁에 두어 `SRGBColor` 가 완전한 곳이면 이 특수화도 보인다. 몸통은 `PackedFloats` 가 완전한 `Color.cpp` 에 있다.
      */
     template <>

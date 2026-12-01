@@ -9,7 +9,7 @@
 #include "Core/Math/Color.h"
 #include "Core/Math/MathUtil.h"
 #include "Core/Math/MatrixMath.h"
-#include "Core/Math/PackedValueTraits.h"
+#include "Core/Math/PackedValues.h"
 #include "Core/String/Name/TagID.h"
 #include "Core/Time/TimePoint.h"
 

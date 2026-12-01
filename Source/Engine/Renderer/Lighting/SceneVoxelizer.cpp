@@ -7,7 +7,7 @@
 #include "Core/Log/Logger.h"
 #include "Core/Math/BitUtil.h"
 #include "Core/Math/MathUtil.h"
-#include "Core/Math/PackUtil.h"
+#include "Core/Math/PackedValues.h"
 #include "Core/String/StringUtil.h"
 
 #include "Engine/Graphics/Material/Material.h"

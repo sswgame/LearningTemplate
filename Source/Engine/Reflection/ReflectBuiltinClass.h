@@ -7,7 +7,7 @@
 #pragma once
 #include "Core/Container/string.h"
 #include "Core/Math/Color.h"
-#include "Core/Math/PackedValueTraits.h"
+#include "Core/Math/PackedValues.h"
 #include "Core/String/Name/hashed_string.h"
 
 #include "Engine/Reflection/ReflectedValue.h"
