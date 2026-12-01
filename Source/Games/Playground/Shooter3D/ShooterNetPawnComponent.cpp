@@ -147,7 +147,7 @@ namespace sw
         , _listGuestSpawn{}
         , _pawnHitHeight{ 1.8f }
         , _server{}
-        , _client{}
+        , _client{ kSnapshotTypes }
         , _interest{}
         , _routerSubscription{}
         , _predictedPawn{}

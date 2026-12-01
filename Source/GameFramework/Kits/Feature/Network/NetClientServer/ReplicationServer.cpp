@@ -115,16 +115,17 @@ namespace sw
             ++_oversizedNetObjectCount;
         }
         if ( _pendingNetObjectCount == _listPendingNetObject.size() )
-            _listPendingNetObject.emplace_back();
+            _listPendingNetObject.emplace_back( NetObjectState{ {}, netObjectID, typeID } );
         NetObjectState& netObject = _listPendingNetObject[_pendingNetObjectCount++];
         netObject._netObjectID    = netObjectID;
-        netObject._typeID         = typeID.getValue();
+        netObject._typeID         = typeID;
         netObject._buffer         = buffer; // 복사 대입으로 항목의 용량을 재사용한다
     }
 
     void ReplicationServer::endTick()
     {
-        _listPendingNetObject.resize( _pendingNetObjectCount );
+        // 남는 꼬리만 자른다. `resize` 는 기본 생성을 요구하는데 `NetObjectState` 는 타입 번호 없이 만들 수 없다.
+        _listPendingNetObject.erase( _listPendingNetObject.begin() + static_cast<ptrdiff_t>( _pendingNetObjectCount ), _listPendingNetObject.end() );
         VectorUtil::sort( _listPendingNetObject, Ascending<&NetObjectState::_netObjectID>{} );
         // 지난 월드와 둘 다 id 순이라 나란히 걷는다. 종류 · 바이트가 같으면 판을 물려받고, 다르거나 새 복제 객체면 새 판을 받는다.
         vector<NetObjectState>& listOld  = _world._listNetObject; // 다 걸은 뒤 다음 틱의 빈 자리가 된다 — 조각 판 목록을 이어받는다

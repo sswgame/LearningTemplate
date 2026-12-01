@@ -11,6 +11,7 @@
 #include "Core/Network/Replication/NetInputReceiveBuffer.h"
 
 #include "Engine/Network/NetMessageBodyCodec.h"
+#include "Engine/Network/NetTableID.h"
 #include "Engine/Reflection/ReflectionMacros.h"
 
 #include "GameFramework/GameFrameworkExports.h"
@@ -58,12 +59,15 @@ namespace sw
 
 namespace sw
 {
-    /** @brief 복제 객체 하나의 상태입니다. 바이트의 뜻은 게임이 정하며, 위치와 체력 같은 값을 `BitWriter` 로 양자화해 넣습니다. */
+    /**
+     * @brief 복제 객체 하나의 상태입니다. 바이트의 뜻은 게임이 정하며, 위치와 체력 같은 값을 `BitWriter` 로 양자화해 넣습니다.
+     * @details 기본 생성이 없다. 서버는 표에서 꺼낸 번호로, 클라이언트는 받는 모음(`NetObjectTypeSet::tryFromWire`)을 지난 번호로만 만든다(`NetObjectState{ {}, id, typeID }`).
+     */
     struct NetObjectState
     {
-        vector<uint8> _buffer{};
-        uint32        _netObjectID{ 0 };
-        uint32        _typeID{ 0 }; ///< 클라이언트가 어떤 오브젝트를 생성할지 정하는 프리팹 번호
+        vector<uint8>   _buffer{};
+        uint32          _netObjectID{ 0 };
+        NetObjectTypeID _typeID; ///< 클라이언트가 어떤 오브젝트를 생성할지 정하는 프리팹 번호
         /**
          * @brief 상태 판 번호입니다. 서버(`ReplicationServer::endTick`)만 채우고 클라이언트 복원본은 0 입니다.
          * @details 종류나 바이트가 지난 틱과 다르면 서버 전체에서 하나씩 오르는 새 번호를 받는다 — 같은 판이면 같은 상태이고, 복제 객체를 지웠다 같은 id 로 다시 만들어도
@@ -178,7 +182,17 @@ namespace sw
          */
         static void writeDelta( BitWriter& writer, const NetDeltaSource& source, const NetSentSnapshot* pBaseline, int32 maxBytes, NetSentSnapshot& outWritten,
                                 vector<uint8>& outListCurrent );
-        /** @brief 델타를 읽어 @p pBaseline 위에 복원합니다. 메시지가 손상됐으면 false 를 반환합니다. */
-        [[nodiscard]] static bool readDelta( BitReader& reader, const NetSnapshot* pBaseline, NetSnapshot& outSnapshot );
+        /** @brief `readDelta` 의 결과입니다. */
+        enum class ReadResult : uint8
+        {
+            Ok,
+            BaselineMissing, ///< 형식은 맞지만 이을 기준(스냅샷 · 그 안의 복제 객체)이 없다. 서버가 곧 다른 기준으로 다시 보낸다
+            Malformed,       ///< 잘림 · 상한 넘는 길이 · 받는 모음에 없는 타입 번호. 깨진 메시지다
+        };
+        /**
+         * @brief 델타를 읽어 @p pBaseline 위에 복원합니다.
+         * @details 타입 번호를 정수에서 `NetObjectTypeID` 로 바꾸는 자리는 여기 하나다(@p acceptedTypes 의 `tryFromWire`). 모르는 번호는 오류 로그를 남기고 `Malformed` 다.
+         */
+        [[nodiscard]] static ReadResult readDelta( BitReader& reader, const NetSnapshot* pBaseline, const NetObjectTypeSet& acceptedTypes, NetSnapshot& outSnapshot );
     };
 } // namespace sw

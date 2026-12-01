@@ -72,7 +72,8 @@ namespace sw
     class SW_KIT_API ReplicationClient : public NetTableHandler<ReplicationClient, NetClientServerMessage::Table, NetClientServerMessage::Snapshot>
     {
     public:
-        ReplicationClient();
+        /** @brief 스냅샷에서 받을 타입 번호 @p acceptedTypes 를 받습니다. 모음에 없는 번호가 오면 그 스냅샷은 깨진 메시지다(`NetSnapshot::readDelta`). */
+        explicit ReplicationClient( const NetObjectTypeSet& acceptedTypes );
 
         /**
          * @brief 호스트와 월드의 서버 시계(`SceneNetLinkSubsystem::getServerClock`)와 설정을 받아 시작합니다. 설정이 범위 밖이거나 틱 간격이 서버 틱의 정수 배수가 아니면 오류를 남기고 false 를 반환합니다.
@@ -158,5 +159,6 @@ namespace sw
         uint32                       _stride;      ///< 스냅샷 틱 하나가 서버 틱 몇 개인지
         DevCounter                   _decodeFailureCount;
         NetMessageWriter             _messageWriter; ///< 보낼 메시지. 버퍼를 재사용한다
+        NetObjectTypeSet             _acceptedTypes; ///< 스냅샷이 싣는 타입 번호 가운데 받는 것(와이어 경계)
     };
 } // namespace sw

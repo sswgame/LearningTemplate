@@ -98,7 +98,7 @@ namespace
         test::LoopbackCluster _cluster{ 13u };
         ReplicationServer     _server;
         NetClock              _worldClock;
-        ReplicationClient     _client;
+        ReplicationClient     _client{ test::kReplicationTestTypes };
 
         GimmickReplicationTestRig()
         {
@@ -194,9 +194,7 @@ SW_TEST_CASE( GimmickSnapshotCodecTest, OtherTypeAndOutOfRangeNetObjectsAreIgnor
     GimmickStateSnapshot state;
     state._listEntry.push_back( Internal::makeEntry( 11, 3, 1 ) );
     NetSnapshot    snapshot = Internal::encodeTick( state, Internal::kOtherTypeID );
-    NetObjectState outside;
-    outside._netObjectID = Internal::kFirstNetObjectID - 1;
-    outside._typeID      = Internal::kTypeID.getValue();
+    NetObjectState outside{ {}, Internal::kFirstNetObjectID - 1, Internal::kTypeID };
     outside._buffer.assign( GimmickSnapshotCodec::kChunkHeaderBytes + 4, 0 );
     snapshot._listNetObject.push_back( outside );
     snapshot.sortNetObjects();

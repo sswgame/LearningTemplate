@@ -226,7 +226,8 @@ namespace sw
             if ( size > kMaxNetObjectBytes )
                 continue; // 받는 쪽이 읽지 않는 크기이므로 싣지도, 기록에 넣지도 않는다
             // 받는 쪽이 기준 판을 가졌으면 그 뒤에 바뀐 조각만, 아니면(새 복제 객체 · 모양이 바뀜) 통째로 싣는다. 조각이 더 크면 통째다.
-            const int32           fullBits      = BitMath::computeVarUintBits( netObject._typeID ) + BitMath::computeBlobBits( size );
+            const uint32          wireTypeID    = netObject._typeID.getValue(); // 와이어에 쓰는 자리 — 받는 쪽은 `readDelta` 의 모음으로만 되돌린다
+            const int32           fullBits      = BitMath::computeVarUintBits( wireTypeID ) + BitMath::computeBlobBits( size );
             const optional<int32> chunkBits     = bInBaseline ? NetSnapshotInternal::computeChunkDeltaBits( netObject, pFound->_revision ) : optional<int32>{};
             const bool            bChunks       = chunkBits.has_value() && *chunkBits < fullBits;
             const int32           netObjectBits = 1 + BitMath::computeVarUintBits( netObject._netObjectID ) + 1 + ( bChunks ? *chunkBits : fullBits );
@@ -241,7 +242,7 @@ namespace sw
             }
             else
             {
-                writer.writeVarUint( netObject._typeID );
+                writer.writeVarUint( wireTypeID );
                 writer.writeBlob( netObject._buffer.data(), size );
             }
             outListCurrent[relevantIndex] = kNetObjectWritten;
@@ -261,9 +262,12 @@ namespace sw
             VectorUtil::sort( listWritten, Ascending<&NetSentObject::_netObjectID>{} );
     }
 
-    bool NetSnapshot::readDelta( BitReader& reader, const NetSnapshot* pBaseline, NetSnapshot& outSnapshot )
+    NetSnapshot::ReadResult NetSnapshot::readDelta( BitReader& reader, const NetSnapshot* pBaseline, const NetObjectTypeSet& acceptedTypes, NetSnapshot& outSnapshot )
     {
         SW_ASSERT( pBaseline != &outSnapshot );
+        // 넘침 없이 멈춘 자리는 이을 기준이 없는 경우뿐이다. 잘림 · 상한은 `BitReader` 가 넘침으로 표시한다.
+        const auto fail = [&reader]()
+        { return reader.hasOverflowed() ? ReadResult::Malformed : ReadResult::BaselineMissing; };
         outSnapshot._tick           = reader.readVarUint<uint32>();
         const uint32   baselineCode = reader.readVarUint<uint32>();
         NetOwnerState& ownerState   = outSnapshot._ownerState;
@@ -272,7 +276,7 @@ namespace sw
         {
             ownerState._inputTick = reader.readVarUint<uint32>();
             if ( reader.readBlob( ownerState._buffer, kMaxNetObjectBytes ) == false )
-                return false;
+                return ReadResult::Malformed;
         }
         else
         {
@@ -281,7 +285,7 @@ namespace sw
         }
         outSnapshot._firstMissingInputTick = reader.readVarUint<uint32>();
         if ( baselineCode != 0 && ( pBaseline == nullptr || pBaseline->_tick != baselineCode - 1u ) )
-            return false; // 기준이 없으므로 서버가 곧 다른 기준으로 다시 보낸다
+            return fail(); // 기준이 없으므로 서버가 곧 다른 기준으로 다시 보낸다
         // 기준에서 시작한다. 벡터 복사 대입은 이미 있는 원소에 대입하므로 @p outSnapshot 의 복제 객체 버퍼 용량을 재사용한다.
         if ( baselineCode != 0 )
             outSnapshot._listNetObject = pBaseline->_listNetObject;
@@ -289,7 +293,7 @@ namespace sw
             outSnapshot._listNetObject.clear();
         const uint64 removedCount = reader.readVarUint();
         if ( reader.hasOverflowed() || removedCount > 65535 )
-            return false;
+            return ReadResult::Malformed;
         // 사라진 id 를 모아 한 번에 지운다. 찾을 때는 이분 탐색을 쓴다.
         if ( removedCount > 0 )
         {
@@ -299,7 +303,7 @@ namespace sw
                 netObjectID = reader.readVarUint<uint32>();
             }
             if ( reader.hasOverflowed() )
-                return false;
+                return ReadResult::Malformed;
             VectorUtil::sort( listRemoved );
             VectorUtil::removeIf( outSnapshot._listNetObject, [&listRemoved]( const NetObjectState& netObject )
             { return std::binary_search( listRemoved.begin(), listRemoved.end(), netObject._netObjectID ); } );
@@ -317,22 +321,29 @@ namespace sw
             if ( bChunks )
             {
                 if ( bInBaseline == false || NetSnapshotInternal::readChunkDelta( reader, pNetObject->_buffer ) == false )
-                    return false; // 이을 기준이 없는 조각은 깨진 데이터다
+                    return fail(); // 이을 기준이 없는 조각은 깨진 데이터다
                 continue;
             }
-            const uint32 typeID = reader.readVarUint<uint32>();
-            if ( bInBaseline == false )
-                pNetObject = &outSnapshot._listNetObject.emplace_back();
-            pNetObject->_netObjectID = netObjectID;
-            pNetObject->_typeID      = typeID;
-            if ( reader.readBlob( pNetObject->_buffer, kMaxNetObjectBytes ) == false )
-                return false;
+            const uint32 wireTypeID = reader.readVarUint<uint32>();
             if ( reader.hasOverflowed() )
-                return false;
+                return ReadResult::Malformed;
+            const optional<NetObjectTypeID> typeID = acceptedTypes.tryFromWire( wireTypeID );
+            if ( typeID.has_value() == false )
+            {
+                // 서버 · 클라이언트의 표가 어긋난 빌드거나 조작이다
+                SW_LOG_ERROR_ID( "NetSnapshot.UnknownNetObjectType", "NetSnapshot: net object %# has type %# that this client does not accept - snapshot rejected", netObjectID, wireTypeID );
+                return ReadResult::Malformed;
+            }
+            if ( bInBaseline )
+                pNetObject->_typeID = *typeID;
+            else
+                pNetObject = &outSnapshot._listNetObject.emplace_back( NetObjectState{ {}, netObjectID, *typeID } );
+            if ( reader.readBlob( pNetObject->_buffer, kMaxNetObjectBytes ) == false )
+                return ReadResult::Malformed;
         }
         if ( reader.hasOverflowed() )
-            return false;
+            return ReadResult::Malformed;
         outSnapshot.sortNetObjects();
-        return true;
+        return ReadResult::Ok;
     }
 } // namespace sw
