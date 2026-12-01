@@ -10,11 +10,11 @@
 namespace
 {
     /** @brief 디스크 경로 인자의 상대 경로 기준 폴더입니다 — 이 케이스 폴더. */
-    sw::AbsolutePath makeCommandLineTestBaseDirectory()
+    sw::AbsolutePath makeCommandLineTestBaseFolder()
     {
-        const sw::optional<sw::AbsolutePath> baseDirectory = sw::AbsolutePath::tryMake( sw::test::makeScratchPath( "base" ).str() );
-        SW_ASSERT( baseDirectory.has_value() );
-        return *baseDirectory;
+        const sw::optional<sw::AbsolutePath> baseFolder = sw::AbsolutePath::tryMake( sw::test::makeScratchPath( "base" ).str() );
+        SW_ASSERT( baseFolder.has_value() );
+        return *baseFolder;
     }
 } // namespace
 /**
@@ -49,7 +49,7 @@ SW_TEST_CASE( CommandLineTest, ParseWidthArgument )
         const_cast<utf8*>( "TestApp.exe" ),
         const_cast<utf8*>( "W=1920" ),
     };
-    cmdManager.parse( 2, argv, makeCommandLineTestBaseDirectory() );
+    cmdManager.parse( 2, argv, makeCommandLineTestBaseFolder() );
 
     int32 width{ 0 };
     bool  hasWidth = cmdManager.getArgument( sw::CommandLineArgument::WIDTH, width );
@@ -76,7 +76,7 @@ SW_TEST_CASE( CommandLineTest, EnumeratorNameIsNotACommandLineKey )
         const_cast<utf8*>( "-ENABLE_EDITOR" ),
         const_cast<utf8*>( "-COOK_SHADERS" ),
     };
-    cmdManager.parse( 7, argv, makeCommandLineTestBaseDirectory() );
+    cmdManager.parse( 7, argv, makeCommandLineTestBaseFolder() );
     SW_EXPECT_EQUAL( size_t( 6 ), cmdManager.getParseErrors().size() ); // 프로그램 이름 밖의 여섯 모두 모르는 이름이다
 
     SW_EXPECT_FALSE( cmdManager.isArgumentProvided( sw::CommandLineArgument::WIDTH ) );
@@ -93,7 +93,7 @@ SW_TEST_CASE( CommandLineTest, EnumeratorNameIsNotACommandLineKey )
         const_cast<utf8*>( "-EnableEditor" ),
         const_cast<utf8*>( "--cook-shaders" ),
     };
-    cmdManager.parse( 6, spellingArgv, makeCommandLineTestBaseDirectory() );
+    cmdManager.parse( 6, spellingArgv, makeCommandLineTestBaseFolder() );
 
     int32 width{ 0 };
     SW_EXPECT_TRUE( cmdManager.getArgument( sw::CommandLineArgument::WIDTH, width ) );
@@ -137,7 +137,7 @@ SW_TEST_CASE( CommandLineTest, MultiWordArgumentAcceptsOnlyHyphenatedSpelling )
         const_cast<utf8*>( "-IP=127.0.0.1" ),
         const_cast<utf8*>( "-PORT=7777" ),
     };
-    cmdManager.parse( 8, argv, makeCommandLineTestBaseDirectory() );
+    cmdManager.parse( 8, argv, makeCommandLineTestBaseFolder() );
     SW_EXPECT_EQUAL( size_t( 7 ), cmdManager.getParseErrors().size() );
 
     SW_EXPECT_FALSE( cmdManager.isArgumentProvided( sw::CommandLineArgument::COOK_SHADERS ) );
@@ -154,7 +154,7 @@ SW_TEST_CASE( CommandLineTest, MultiWordArgumentAcceptsOnlyHyphenatedSpelling )
         const_cast<utf8*>( "--cooked-dir=out" ),
         const_cast<utf8*>( "--check-textures" ),
     };
-    cmdManager.parse( 4, hyphenArgv, makeCommandLineTestBaseDirectory() );
+    cmdManager.parse( 4, hyphenArgv, makeCommandLineTestBaseFolder() );
 
     bool bCookShaders{ false };
     SW_EXPECT_TRUE( cmdManager.getArgument( sw::CommandLineArgument::COOK_SHADERS, bCookShaders ) );
@@ -162,7 +162,7 @@ SW_TEST_CASE( CommandLineTest, MultiWordArgumentAcceptsOnlyHyphenatedSpelling )
     sw::string cookedDir;
     SW_EXPECT_TRUE( cmdManager.getArgument( sw::CommandLineArgument::COOKED_DIR, cookedDir ) );
     // 디스크 경로 인자는 받을 때 기준 폴더 아래 절대 경로로 푼다.
-    const sw::optional<sw::AbsolutePath> expectedCookedDir = sw::AbsolutePath::tryResolve( "out", makeCommandLineTestBaseDirectory() );
+    const sw::optional<sw::AbsolutePath> expectedCookedDir = sw::AbsolutePath::tryResolve( "out", makeCommandLineTestBaseFolder() );
     SW_REQUIRE_TRUE( expectedCookedDir.has_value() );
     SW_EXPECT_EQUAL( expectedCookedDir->str(), cookedDir );
     SW_EXPECT_TRUE( cmdManager.isArgumentProvided( sw::CommandLineArgument::CHECK_TEXTURES ) );
@@ -180,7 +180,7 @@ SW_TEST_CASE( CommandLineTest, StringKeyAndUTF16Parse )
         const_cast<utf16*>( L"TestApp.exe" ),
         const_cast<utf16*>( L"W=2560" ),
     };
-    cmdManager.parse( 2, wargv, makeCommandLineTestBaseDirectory() );
+    cmdManager.parse( 2, wargv, makeCommandLineTestBaseFolder() );
 
     int32 width{ 0 };
     bool  hasWidth = cmdManager.getArgument( std::string_view( "W" ), width );
@@ -200,7 +200,7 @@ SW_TEST_CASE( CommandLineTest, RHIBackendCommandLineFlags )
             const_cast<utf8*>( "TestApp.exe" ),
             const_cast<utf8*>( "vk" ),
         };
-        cmdManager.parse( 2, argv, makeCommandLineTestBaseDirectory() );
+        cmdManager.parse( 2, argv, makeCommandLineTestBaseFolder() );
 
         bool bVk{ false };
         SW_EXPECT_TRUE( cmdManager.getArgument( sw::CommandLineArgument::VULKAN, bVk ) );
@@ -214,7 +214,7 @@ SW_TEST_CASE( CommandLineTest, RHIBackendCommandLineFlags )
             const_cast<utf8*>( "TestApp.exe" ),
             const_cast<utf8*>( "vulkan" ),
         };
-        cmdManager.parse( 2, argv, makeCommandLineTestBaseDirectory() );
+        cmdManager.parse( 2, argv, makeCommandLineTestBaseFolder() );
         SW_EXPECT_EQUAL( size_t( 1 ), cmdManager.getParseErrors().size() );
 
         bool       bVk{ false };
@@ -229,7 +229,7 @@ SW_TEST_CASE( CommandLineTest, RHIBackendCommandLineFlags )
             const_cast<utf8*>( "TestApp.exe" ),
             const_cast<utf8*>( "dx11" ),
         };
-        cmdManager.parse( 2, argv, makeCommandLineTestBaseDirectory() );
+        cmdManager.parse( 2, argv, makeCommandLineTestBaseFolder() );
 
         bool bDx11{ false };
         SW_EXPECT_TRUE( cmdManager.getArgument( sw::CommandLineArgument::DIRECTX_11, bDx11 ) );
@@ -243,7 +243,7 @@ SW_TEST_CASE( CommandLineTest, RHIBackendCommandLineFlags )
             const_cast<utf8*>( "TestApp.exe" ),
             const_cast<utf8*>( "gl" ),
         };
-        cmdManager.parse( 2, argv, makeCommandLineTestBaseDirectory() );
+        cmdManager.parse( 2, argv, makeCommandLineTestBaseFolder() );
 
         bool bGl{ false };
         SW_EXPECT_TRUE( cmdManager.getArgument( sw::CommandLineArgument::OPENGL, bGl ) );
@@ -269,7 +269,7 @@ SW_TEST_CASE( CommandLineTest, ComplexPrefixAndCustomArguments )
         const_cast<utf8*>( "custom_level=DesertStage" ),
         const_cast<utf8*>( "enable_profiler" ),
     };
-    cmdManager.parse( 4, argv, makeCommandLineTestBaseDirectory() );
+    cmdManager.parse( 4, argv, makeCommandLineTestBaseFolder() );
 
     int32 height{ 0 };
     SW_EXPECT_TRUE( cmdManager.getArgument( sw::CommandLineArgument::HEIGHT, height ) );
@@ -297,7 +297,7 @@ SW_TEST_CASE( CommandLineTest, UnprovidedFlagIsNotReadable )
         const_cast<utf8*>( "App.exe" ),
         const_cast<utf8*>( "dx12" ),
     };
-    cmdManager.parse( 2, argv, makeCommandLineTestBaseDirectory() );
+    cmdManager.parse( 2, argv, makeCommandLineTestBaseFolder() );
 
     bool bFlag{ true };
     SW_EXPECT_FALSE( cmdManager.getArgument( sw::CommandLineArgument::DIRECTX_11, bFlag ) );
@@ -333,7 +333,7 @@ SW_TEST_CASE( CommandLineTest, ProvidedIsNotTheSameAsReadable )
         const_cast<utf8*>( "App.exe" ),
         const_cast<utf8*>( "given_value=3" ),
     };
-    cmdManager.parse( 2, argv, makeCommandLineTestBaseDirectory() );
+    cmdManager.parse( 2, argv, makeCommandLineTestBaseFolder() );
 
     // 적은 것만 읽히고, 안 적은 것은 값을 건드리지 않는다.
     int32 given{ 0 };
@@ -365,7 +365,7 @@ SW_TEST_CASE( CommandLineTest, EnumLookupMatchesStringLookup )
         const_cast<utf8*>( "-H=1440" ),
         const_cast<utf8*>( "-lang=ko" ),
     };
-    cmdManager.parse( 3, argv, makeCommandLineTestBaseDirectory() );
+    cmdManager.parse( 3, argv, makeCommandLineTestBaseFolder() );
 
     int32 heightByEnum{ 0 };
     int32 heightByName{ 0 };
@@ -410,7 +410,7 @@ SW_TEST_CASE( CommandLineTest, ValuelessNonBooleanArgumentKeepsItsType )
         const_cast<utf8*>( "-gv_startupScene" ), //
         const_cast<utf8*>( "-gv_lightRadius" ),  //
     };
-    cmdManager.parse( 4, argv, makeCommandLineTestBaseDirectory() );
+    cmdManager.parse( 4, argv, makeCommandLineTestBaseFolder() );
     SW_EXPECT_EQUAL( size_t( 3 ), cmdManager.getParseErrors().size() ); // 값 없는 비-bool 인자는 거절 이유를 남기고 무시한다
 
     // 값이 없었으므로 적히지 않은 것으로 남는다 — 표에는 기본값이 없고(기본값은 설정이 가진다, 셋째 칸은 형식 견본) 읽기는 false 이며 값을 건드리지 않는다.
@@ -437,7 +437,7 @@ SW_TEST_CASE( CommandLineTest, ValuelessNonBooleanArgumentKeepsItsType )
         const_cast<utf8*>( "App.exe" ),
         const_cast<utf8*>( "-gv_benchMeshes=512" ),
     };
-    withValue.parse( 2, argvWithValue, makeCommandLineTestBaseDirectory() );
+    withValue.parse( 2, argvWithValue, makeCommandLineTestBaseFolder() );
 
     int32 givenCount{ 0 };
     SW_EXPECT_TRUE( withValue.getArgument( std::string_view( "gv_benchMeshes" ), givenCount ) );
@@ -460,7 +460,7 @@ SW_TEST_CASE( CommandLineTest, BooleanArgumentAcceptsBothForms )
         const_cast<utf8*>( "-EnableEditor" ), // 단독 플래그
         const_cast<utf8*>( "-vsync=0" ),      // 명시적 false
     };
-    cmdManager.parse( 3, argv, makeCommandLineTestBaseDirectory() );
+    cmdManager.parse( 3, argv, makeCommandLineTestBaseFolder() );
 
     bool bEditor{ false };
     SW_EXPECT_TRUE( cmdManager.getArgument( sw::CommandLineArgument::ENABLE_EDITOR, bEditor ) );
@@ -504,7 +504,7 @@ SW_TEST_CASE( CommandLineTest, InitializeIsNotShiftedByEarlierArguments )
         const_cast<utf8*>( "-W=1920" ),
         const_cast<utf8*>( "-dx12" ),
     };
-    cmdManager.parse( 3, argv, makeCommandLineTestBaseDirectory() );
+    cmdManager.parse( 3, argv, makeCommandLineTestBaseFolder() );
 
     SW_EXPECT_TRUE( cmdManager.getArgument( sw::CommandLineArgument::WIDTH, width ) );
     SW_EXPECT_EQUAL( 1920, width );
@@ -596,7 +596,7 @@ SW_TEST_CASE( CommandLineTest, ListArgumentCollectsRepeatedValues )
         const_cast<utf8*>( "--module=First" ),
         const_cast<utf8*>( "--module=Second" ),
     };
-    cmdManager.parse( 7, argv, makeCommandLineTestBaseDirectory() );
+    cmdManager.parse( 7, argv, makeCommandLineTestBaseFolder() );
     SW_REQUIRE_TRUE( cmdManager.getParseErrors().empty() );
 
     sw::vector<sw::string> listDefine;
@@ -608,7 +608,7 @@ SW_TEST_CASE( CommandLineTest, ListArgumentCollectsRepeatedValues )
     sw::vector<sw::AbsolutePath> listInput;
     SW_REQUIRE_TRUE( cmdManager.getArgument( "input", listInput ) );
     SW_REQUIRE_TRUE( listInput.size() == 2 );
-    const sw::optional<sw::AbsolutePath> expectedSecond = sw::AbsolutePath::tryResolve( "sub/b.h", makeCommandLineTestBaseDirectory() );
+    const sw::optional<sw::AbsolutePath> expectedSecond = sw::AbsolutePath::tryResolve( "sub/b.h", makeCommandLineTestBaseFolder() );
     SW_REQUIRE_TRUE( expectedSecond.has_value() );
     SW_EXPECT_EQUAL( expectedSecond->str(), listInput[1].str() );
 
@@ -640,7 +640,7 @@ SW_TEST_CASE( CommandLineTest, SeparateValueTakesNextArgument )
         const_cast<utf8*>( "Game" ),
         const_cast<utf8*>( "--target-arg=--target=x86_64" ),
     };
-    cmdManager.parse( 7, argv, makeCommandLineTestBaseDirectory() );
+    cmdManager.parse( 7, argv, makeCommandLineTestBaseFolder() );
     SW_REQUIRE_TRUE( cmdManager.getParseErrors().empty() );
 
     sw::vector<sw::string> listTargetArg;
@@ -663,7 +663,7 @@ SW_TEST_CASE( CommandLineTest, SeparateValueTakesNextArgument )
         const_cast<utf8*>( "value" ),
         const_cast<utf8*>( "--module" ),
     };
-    strict.parse( 4, strictArgv, makeCommandLineTestBaseDirectory() );
+    strict.parse( 4, strictArgv, makeCommandLineTestBaseFolder() );
     SW_EXPECT_EQUAL( size_t( 3 ), strict.getParseErrors().size() );
     SW_EXPECT_FALSE( strict.isArgumentProvided( "joined" ) );
     SW_EXPECT_FALSE( strict.isArgumentProvided( "module" ) );
@@ -703,7 +703,7 @@ SW_TEST_CASE( CommandLineTest, ResponseFileExpandsOneArgumentPerLine )
         const_cast<utf8*>( responseArgument.c_str() ),
         const_cast<utf8*>( "Game" ),
     };
-    cmdManager.parse( 3, argv, makeCommandLineTestBaseDirectory() );
+    cmdManager.parse( 3, argv, makeCommandLineTestBaseFolder() );
     SW_REQUIRE_TRUE( cmdManager.getParseErrors().empty() );
 
     sw::vector<sw::string> listInclude;
@@ -724,12 +724,12 @@ SW_TEST_CASE( CommandLineTest, ResponseFileExpandsOneArgumentPerLine )
     // 읽는 함수가 없거나 못 읽은 응답 파일은 오류다.
     sw::CommandLine withoutReader;
     utf8*           missingArgv[] = { const_cast<utf8*>( "Tool.exe" ), const_cast<utf8*>( "@args.rsp" ) };
-    withoutReader.parse( 2, missingArgv, makeCommandLineTestBaseDirectory() );
+    withoutReader.parse( 2, missingArgv, makeCommandLineTestBaseFolder() );
     SW_EXPECT_EQUAL( size_t( 1 ), withoutReader.getParseErrors().size() );
     sw::CommandLine unreadable;
     unreadable.setResponseFileReader( readResponseFile );
     utf8* unreadableArgv[] = { const_cast<utf8*>( "Tool.exe" ), const_cast<utf8*>( "@other.rsp" ) };
-    unreadable.parse( 2, unreadableArgv, makeCommandLineTestBaseDirectory() );
+    unreadable.parse( 2, unreadableArgv, makeCommandLineTestBaseFolder() );
     SW_EXPECT_EQUAL( size_t( 1 ), unreadable.getParseErrors().size() );
 }
 
@@ -798,7 +798,7 @@ SW_TEST_CASE( CommandLineTest, ShippingPolicyRejectsDevArguments )
         const_cast<utf8*>( "-unattended" ),
         const_cast<utf8*>( "-log-file=App.log" ),
     };
-    cmdManager.parse( 6, argv, makeCommandLineTestBaseDirectory() );
+    cmdManager.parse( 6, argv, makeCommandLineTestBaseFolder() );
 
     SW_EXPECT_EQUAL( size_t( 3 ), cmdManager.getParseErrors().size() );
     for ( const sw::string& error : cmdManager.getParseErrors() )

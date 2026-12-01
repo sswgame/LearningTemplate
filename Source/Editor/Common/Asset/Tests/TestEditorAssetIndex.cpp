@@ -116,7 +116,7 @@ SW_TEST_CASE( EditorAssetIndexTest, RemovedFileDropsItsReferences )
     index.findDependencies( "game/a/referrer.prefab.xml", listDependency );
     SW_EXPECT_TRUE( listDependency.empty() );
 
-    SW_REQUIRE_TRUE( FileUtil::removeDirectory( root.join( "game/b" ) ).has_value() );
+    SW_REQUIRE_TRUE( FileUtil::removeFolder( root.join( "game/b" ) ).has_value() );
     index.applyChanges( root, { "game/b" } );
     SW_EXPECT_FALSE( index.containsFile( "game/b/one.png" ) );
     SW_EXPECT_FALSE( index.containsFile( "game/b/two.png" ) );

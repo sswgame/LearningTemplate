@@ -115,7 +115,7 @@ namespace sw::editor
                 // 씬 이름은 쿠커의 규칙 하나를 따른다(`EditorAssetTypeRegistry` → `AssetCookPath`). 맨 `.xml` 은 쿠커가 쿠킹하지 않는 이름이다.
                 EditorAssetTypeRegistry::appendSuffixes( EditorAssetType{ SceneDocument::kAssetType }, params._listFilterExtension );
 
-                params._initialDirectory = EditorPaths::getSceneDialogFolderPath(); // 저장 대화상자와 같은 폴더(없으면 대화상자가 정한다)
+                params._initialFolder = EditorPaths::getSceneDialogFolderPath(); // 저장 대화상자와 같은 폴더(없으면 대화상자가 정한다)
 
                 FileDialog::open( params, SW_DELEGATE_FUNCTION( FileDialogDelegate, onOpenSceneDialogResult ) );
             }
@@ -280,7 +280,7 @@ namespace sw::editor
                 params._description         = "Component Preset";
                 params._bEnableMultiselect  = false;
                 params._listFilterExtension = { ".preset.xml", ".xml" };
-                params._initialDirectory    = EditorGlobalVariableCommands::getComponentPresetFolderPath().str();
+                params._initialFolder       = EditorGlobalVariableCommands::getComponentPresetFolderPath().str();
                 const uint64 componentID    = pComp->getComponentID();
                 FileDialog::open( params, SW_DELEGATE_LAMBDA( FileDialogDelegate, [componentID]( const vector<string>& listPath )
                 {
@@ -303,7 +303,7 @@ namespace sw::editor
                 params._description         = "Component Preset";
                 params._bEnableMultiselect  = false;
                 params._listFilterExtension = { ".preset.xml" };
-                params._initialDirectory    = EditorGlobalVariableCommands::getComponentPresetFolderPath().str();
+                params._initialFolder       = EditorGlobalVariableCommands::getComponentPresetFolderPath().str();
                 const uint64 componentID    = pComp->getComponentID();
                 FileDialog::open( params, SW_DELEGATE_LAMBDA( FileDialogDelegate, [componentID]( const vector<string>& listPath )
                 {

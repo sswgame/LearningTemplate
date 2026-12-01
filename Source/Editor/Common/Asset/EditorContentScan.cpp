@@ -32,15 +32,15 @@ namespace sw::editor
             [[nodiscard]] static bool collectFolderFiles( const AbsolutePath& folder, vector<EditorContentFile>& outListFile, const StopToken& stopToken )
             {
                 const AbsolutePath folderPath = folder;
-                if ( FileUtil::isDirectory( folderPath ) == false )
+                if ( FileUtil::isFolder( folderPath ) == false )
                     return false;
                 const size_t                    firstFile = outListFile.size();
                 unordered_map<string, FileStat> mapSidecarStat; // 키: 원본의 디스크 경로
-                auto                            collectEntry = [&outListFile, &mapSidecarStat, &stopToken]( const DirectoryEntry& entry )
+                auto                            collectEntry = [&outListFile, &mapSidecarStat, &stopToken]( const FolderEntry& entry )
                 {
                     if ( stopToken.isStopRequested() )
                         return false;
-                    if ( entry._bDirectory || isLeftoverScratch( entry._path ) )
+                    if ( entry._bFolder || isLeftoverScratch( entry._path ) )
                         return true;
                     if ( EditorContentScan::isListedFile( entry._path ) )
                         outListFile.push_back( EditorContentFile{ string( entry._path ), entry._fileStat, {} } );
@@ -48,7 +48,7 @@ namespace sw::editor
                         mapSidecarStat.emplace( string( entry._path.substr( 0, entry._path.size() - AssetMeta::kExtension.size() ) ), entry._fileStat );
                     return true;
                 };
-                const bool bListed = FileUtil::forEachDirectoryEntry( folderPath, ScanDepth::Recursive, collectEntry );
+                const bool bListed = FileUtil::forEachFolderEntry( folderPath, ScanDepth::Recursive, collectEntry );
                 if ( bListed == false )
                     SW_LOG_WARNING_ID( "EditorContentScan.FolderUnreadable", "Content folder '%#' could not be walked - the list is incomplete", folder.str() );
                 for ( size_t index = firstFile; index < outListFile.size(); ++index )
@@ -128,7 +128,7 @@ namespace sw::editor
     bool EditorContentScan::collectTreeFiles( const AbsolutePath& contentRoot, const AbsolutePath& scratchFolder, vector<EditorContentFile>& outListFile, const StopToken& stopToken )
     {
         bool bListed = contentRoot.empty() || EditorContentScanInternal::collectFolderFiles( contentRoot, outListFile, stopToken );
-        if ( scratchFolder.empty() == false && FileUtil::isDirectory( scratchFolder ) )
+        if ( scratchFolder.empty() == false && FileUtil::isFolder( scratchFolder ) )
             bListed = EditorContentScanInternal::collectFolderFiles( scratchFolder, outListFile, stopToken ) && bListed;
         return bListed;
     }

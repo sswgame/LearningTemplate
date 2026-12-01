@@ -578,7 +578,7 @@ namespace sw
         // 실행마다 새 폴더다(`reserveUniquePath`) - 프로세스 id 는 Windows 가 다시 쓴다.
         StringBuilder<constant::buffer::kMax64> folderName;
         folderName.appendFormat( "per-backend-%#", Process::getCurrentProcessID() );
-        const AbsolutePath defaultFolder = FileUtil::reserveUniquePath( makeAutomationOutputFolderPath().join( scenarioStem ).join( folderName.view() ), {}, FileEntryKind::Directory );
+        const AbsolutePath defaultFolder = FileUtil::reserveUniquePath( makeAutomationOutputFolderPath().join( scenarioStem ).join( folderName.view() ), {}, FileEntryKind::Folder );
 
         // 넘겨받은 인자가 창 위치를 정했으면(손으로 돌린 실행) 그것을 따른다. 칸 간격(클라이언트 크기 + 틀 두께)은 자식 창이 스스로 정한다(`GenericWindow::createMainWindow`).
         const bool bTileWindows = std::none_of( options._listPassThroughArgument.begin(), options._listPassThroughArgument.end(), []( const string& argument )
@@ -657,7 +657,7 @@ namespace sw
             // 자식마다 제 실행 뿌리(`<이 실행 뿌리>/<백엔드>`)를 준다. 사용자 데이터 · 에디터 상태 · 시나리오 사본이 그 아래라 자식끼리 한 폴더를 다투지 않는다
             // (한 폴더를 나눠 쓰면 한 자식이 다른 자식의 쓰는 중인 세이브 임시 파일을 잔재로 지운다). 그 폴더의 주인은 이 부모라 띄우기 전에 비운다.
             const AbsolutePath childRunRoot = ProcessRoots::get()._run.join( backend );
-            (void)FileUtil::removeDirectory( childRunRoot ); // 못 지우면 FileUtil 이 경고를 남긴다
+            (void)FileUtil::removeFolder( childRunRoot ); // 못 지우면 FileUtil 이 경고를 남긴다
             pChild->_runRoot = childRunRoot;
             pChild->_options._listEnvironment.push_back( ProcessEnvironmentEntry{ kRunRootVariable, childRunRoot.str() } );
             // 이 부모가 건 사용자 데이터 뿌리는 환경으로 물려 가므로 자식마다 덮는다. 비면(사람이 OS 폴더를 고름) 환경을 그대로 물려준다.
@@ -714,7 +714,7 @@ namespace sw
             if ( bOverdue )
             {
                 string where;
-                if ( FileUtil::ensureDirectoryExists( child._runRoot ).has_value() == false )
+                if ( FileUtil::ensureFolderExists( child._runRoot ).has_value() == false )
                 {
                     StringBuilder<constant::buffer::kMax1024> text;
                     text.appendFormat( "could not create the run root %#", child._runRoot.str() );

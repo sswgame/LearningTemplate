@@ -22,7 +22,7 @@ namespace
         {
             const sw::AbsolutePath slotFolder = session.makeFolder( root ).join( "maps_test.scene.xml" );
             const sw::AbsolutePath copyPath   = slotFolder.join( "1.scene.xml" );
-            SW_EXPECT_TRUE( sw::FileUtil::ensureDirectoryExists( slotFolder ).has_value() );
+            SW_EXPECT_TRUE( sw::FileUtil::ensureFolderExists( slotFolder ).has_value() );
             SW_EXPECT_TRUE( sw::FileUtil::writeFile( copyPath, "<Scene/>" ).has_value() );
             return copyPath;
         }
@@ -51,7 +51,7 @@ SW_TEST_CASE( EditorAutosaveSessionTest, OtherSessionEndKeepsLiveSessionCopies )
     Session::removeOwned( root, sessionB._processID );
 
     SW_EXPECT_TRUE( sw::FileUtil::exists( copyA ) );
-    SW_EXPECT_FALSE( sw::FileUtil::isDirectory( sessionB.makeFolder( root ) ) );
+    SW_EXPECT_FALSE( sw::FileUtil::isFolder( sessionB.makeFolder( root ) ) );
 }
 
 /**

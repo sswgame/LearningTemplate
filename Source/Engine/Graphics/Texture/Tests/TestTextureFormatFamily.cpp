@@ -212,7 +212,7 @@ SW_TEST_CASE( TextureFormatSelectionTest, CookedVariantDDSRoundTrips )
     SW_EXPECT_TRUE( Texture2D::toRHIFormatFromDXGI( DDSFormat::kEngineDXGIETC2RGBA8 ) == RHIFormat::ETC2_RGBA8_UNORM );
     SW_EXPECT_TRUE( Texture2D::toRHIFormatFromDXGI( DDSFormat::kEngineDXGIEACR11 ) == RHIFormat::EAC_R11_UNORM );
     SW_EXPECT_TRUE( Texture2D::toRHIFormatFromDXGI( DDSFormat::kEngineDXGIEACRG11 ) == RHIFormat::EAC_RG11_UNORM );
-    SW_EXPECT_TRUE( FileUtil::removeDirectory( root ).has_value() );
+    SW_EXPECT_TRUE( FileUtil::removeFolder( root ).has_value() );
 }
 
 /**

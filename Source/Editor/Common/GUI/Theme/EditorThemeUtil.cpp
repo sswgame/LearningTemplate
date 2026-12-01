@@ -539,16 +539,16 @@ namespace sw::editor
         return EditorThemeInternal::getColorOf( EditorAssetTypeRegistry::findKindInfo( kind ) );
     }
 
-    const utf8* EditorThemeUtil::getAssetIconForPath( string_view path, bool bIsDirectory )
+    const utf8* EditorThemeUtil::getAssetIconForPath( string_view path, bool bIsFolder )
     {
-        if ( bIsDirectory )
+        if ( bIsFolder )
             return SW_EDITOR_ICON( "Folder" );
         return EditorThemeInternal::getIconOf( EditorAssetTypeRegistry::findKindInfoForPath( path ) );
     }
 
-    Color EditorThemeUtil::getAssetColorForPath( string_view path, bool bIsDirectory )
+    Color EditorThemeUtil::getAssetColorForPath( string_view path, bool bIsFolder )
     {
-        if ( bIsDirectory )
+        if ( bIsFolder )
             return getFolderColor();
         return EditorThemeInternal::getColorOf( EditorAssetTypeRegistry::findKindInfoForPath( path ) );
     }

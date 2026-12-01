@@ -199,7 +199,7 @@ namespace sw
                 DevToolsHostSubsystem* const pHost = engine::isEveryEngineSubsystemBound() ? engine::findSubsystem<DevToolsHostSubsystem>() : nullptr;
                 if ( listArgument.size() > 1 || pHost == nullptr )
                     return false;
-                const AbsolutePath folder = listArgument.empty() ? BugReport::findLatestDirectory( BugReport::getRoot() ) : FileUtil::toDiskPath( listArgument[0] );
+                const AbsolutePath folder = listArgument.empty() ? BugReport::findLatestFolder( BugReport::getRoot() ) : FileUtil::toDiskPath( listArgument[0] );
                 if ( BugReport::goTo( engine::getSubsystem<SceneSubsystem>(), folder.str(), outReply ) == false )
                     return false;
                 BugReport recorded;
@@ -310,16 +310,16 @@ namespace sw
         return true;
     }
 
-    AbsolutePath BugReport::makeUniqueDirectory( const AbsolutePath& root, const ScreenshotLocalTime& localTime )
+    AbsolutePath BugReport::makeUniqueFolder( const AbsolutePath& root, const ScreenshotLocalTime& localTime )
     {
         StringBuilder<constant::buffer::kMax32> baseName;
         baseName.appendFormat( "%04d%02d%02d-%02d%02d%02d", localTime._year, localTime._month, localTime._day, localTime._hour, localTime._minute,
                                localTime._second );
         // 같은 초에 다른 프로세스(병렬 실행)가 같은 이름을 고를 수 있다 — 만들기가 곧 자리 잡기다.
-        return FileUtil::reserveUniquePath( root.join( baseName.c_str() ), {}, FileEntryKind::Directory, BugReportInternal::kMaxSameSecondSuffix );
+        return FileUtil::reserveUniquePath( root.join( baseName.c_str() ), {}, FileEntryKind::Folder, BugReportInternal::kMaxSameSecondSuffix );
     }
 
-    AbsolutePath BugReport::findLatestDirectory( const AbsolutePath& root )
+    AbsolutePath BugReport::findLatestFolder( const AbsolutePath& root )
     {
         vector<AbsolutePath> listFolder;
         if ( FileUtil::collectFolders( root, listFolder, ScanDepth::TopOnly ) == false || listFolder.empty() )
@@ -442,10 +442,10 @@ namespace sw
         return inputs;
     }
 
-    bool BugReport::capture( const BugReportInputs& inputs, AbsolutePath& outDirectory )
+    bool BugReport::capture( const BugReportInputs& inputs, AbsolutePath& outFolder )
     {
-        outDirectory                 = {};
-        const AbsolutePath directory = makeUniqueDirectory( inputs._root, inputs._localTime );
+        outFolder                    = {};
+        const AbsolutePath directory = makeUniqueFolder( inputs._root, inputs._localTime );
         if ( directory.empty() )
         {
             SW_LOG_WARNING_ID( "BugReport.BugreportCouldNotCreate", "bugreport: could not create a folder under '%#'", inputs._root.str() );
@@ -498,7 +498,7 @@ namespace sw
             SW_LOG_WARNING_ID( "BugReport.BugreportCouldNotWrite2", "bugreport: could not write the repro command" );
 
         SW_LOG_INFO_ID( "BugReport.Saved", "Bug report saved to %# (note: %#)", directory.str(), report._note );
-        outDirectory = directory;
+        outFolder = directory;
         return true;
     }
 
@@ -510,7 +510,7 @@ namespace sw
 
     bool BugReport::goTo( SceneSubsystem& sceneManager, string_view directory, string& outReply )
     {
-        const AbsolutePath folder = directory.empty() ? findLatestDirectory( BugReport::getRoot() ) : FileUtil::toDiskPath( directory );
+        const AbsolutePath folder = directory.empty() ? findLatestFolder( BugReport::getRoot() ) : FileUtil::toDiskPath( directory );
         BugReport          report;
         if ( folder.empty() || readInfo( folder, report ) == false )
         {

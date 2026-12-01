@@ -212,7 +212,7 @@ namespace sw
             return false;
         const AbsolutePath modFolder    = request._installFolder.join( id );
         const AbsolutePath sourceFolder = modFolder.join( ModPackBuilder::kSourceFolderName );
-        if ( FileUtil::isDirectory( sourceFolder ) == false )
+        if ( FileUtil::isFolder( sourceFolder ) == false )
         {
             SW_LOG_ERROR_ID( "ModSession.ExportNoSource", "mod.pack: '%#' has no %#/ source folder to pack", string( id ), ModPackBuilder::kSourceFolderName );
             return false;
@@ -221,7 +221,7 @@ namespace sw
         const AbsolutePath  packPath     = exportFolder.join( ModPackBuilder::kPackFileName );
         const AbsolutePath  manifestPath = exportFolder.join( ModManifest::kFileName );
         PackStorageSettings storage; // 쿠커와 같은 저장 방식(엔진 데이터 — 배포본에도 있다)
-        const bool          bExported = FileUtil::ensureDirectoryExists( exportFolder ).has_value() && storage.loadFromAsset( AssetID{ game::getSubsystem<EngineDefaultAssets>()._packStorage.get() } ) &&
+        const bool          bExported = FileUtil::ensureFolderExists( exportFolder ).has_value() && storage.loadFromAsset( AssetID{ game::getSubsystem<EngineDefaultAssets>()._packStorage.get() } ) &&
                                ModPackBuilder::buildFromFolder( sourceFolder, packPath, settings, storage ) &&
                                FileUtil::copyFile( modFolder.join( ModManifest::kFileName ), manifestPath ).has_value();
         if ( bExported == false )
@@ -477,7 +477,7 @@ namespace sw
         const AbsolutePath sourceFolder = modFolder.join( ModPackBuilder::kSourceFolderName );
         FileStat           packStat{};
         const bool         bPacked = FileUtil::getFileStat( packPath, packStat );
-        const bool         bSource = FileUtil::isDirectory( sourceFolder );
+        const bool         bSource = FileUtil::isFolder( sourceFolder );
         if ( bPacked == bSource )
         {
             SW_LOG_ERROR_ID( "ModSession.PackShape", "Mod '%#' must have exactly one of %# (packed) and %#/ (source) - it has %#", manifest._id, ModPackBuilder::kPackFileName,
@@ -495,7 +495,7 @@ namespace sw
             SW_LOG_ERROR_ID( "ModSession.SourceModInShipping", "Mod '%#' is a source folder - a packaged game loads only packed mods (%#)", manifest._id, ModPackBuilder::kPackFileName );
             return false;
         }
-        if ( FileUtil::ensureDirectoryExists( request._buildFolder ).has_value() == false )
+        if ( FileUtil::ensureFolderExists( request._buildFolder ).has_value() == false )
         {
             SW_LOG_ERROR_ID( "ModSession.NoBuildFolder", "The mod build folder '%#' could not be created", request._buildFolder.str() );
             return false;

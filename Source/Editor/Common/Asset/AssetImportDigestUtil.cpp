@@ -255,7 +255,7 @@ namespace sw::editor
             static string makeCacheNameBase( const IRawAssetImporter& importer, const SourceFile& file )
             {
                 string base = importer.isImportedPathEmbedded() ? file._sourcePath.str().substr( 0, file._sourcePath.str().size() - file._assetPath.size() )
-                                                                : PathText::normalizeSeparators( PathText::getDirectoryPart( file._importedPath.str() ) );
+                                                                : PathText::normalizeSeparators( PathText::getFolderPart( file._importedPath.str() ) );
                 if ( base.empty() == false && base.back() != '/' )
                     base.push_back( '/' );
                 return base;
@@ -928,9 +928,9 @@ namespace sw::editor
                 }
 
                 vector<AbsolutePath> listRemaining;
-                const bool           bSideFolder = FileUtil::isDirectory( sideFolder );
+                const bool           bSideFolder = FileUtil::isFolder( sideFolder );
                 const bool           bSideEmpty  = bSideFolder && EditorContentScan::collectFiles( sideFolder, "", listRemaining, ScanDepth::Recursive ) && listRemaining.empty();
-                if ( bSideEmpty && FileUtil::removeDirectory( sideFolder ).has_value() == false )
+                if ( bSideEmpty && FileUtil::removeFolder( sideFolder ).has_value() == false )
                 {
                     StringBuilder<constant::buffer::kMax512> problemBuilder;
                     problemBuilder.appendFormat( "%#: 원본이 사라진 결과의 옆 폴더를 지우지 못했습니다", sideFolder.str() );
@@ -953,7 +953,7 @@ namespace sw::editor
                     if ( splitRawPath( assetPath, rawFolderName, rawFolder, relativePath ) == false || uniqueFolder.insert( makeScopeKey( rawFolder ) ).second == false )
                         continue;
                     const AbsolutePath folder = rootDir.join( rawFolder );
-                    if ( FileUtil::isDirectory( folder ) )
+                    if ( FileUtil::isFolder( folder ) )
                         outListFolder.push_back( folder );
                 }
             }
@@ -1200,7 +1200,7 @@ namespace sw::editor
         if ( AssetImportDigestInternal::splitRawPath( rawPath, rawFolderName, rawFolder, relativePath ) == false )
             return {};
 
-        const string domainFolder{ PathText::getDirectoryPart( rawFolder ) };
+        const string domainFolder{ PathText::getFolderPart( rawFolder ) };
         const string importedFolder = domainFolder.empty() ? string( importedFolderName ) : PathText::joinPath( domainFolder, importedFolderName );
         return PathText::replaceExtension( PathText::joinPath( importedFolder, relativePath ), importedExtension );
     }

@@ -118,8 +118,8 @@ namespace sw
     bool ParserOptions::parse( const int32 argc, utf8* argv[] )
     {
         // 상대 경로는 기동 폴더 기준이다(CommandLineDiskPath). 빌드 체계는 절대 경로만 넘긴다.
-        const optional<AbsolutePath> baseDirectory = AbsolutePath::tryMake( FileUtil::getCurrentPath().str() );
-        if ( baseDirectory.has_value() == false )
+        const optional<AbsolutePath> baseFolder = AbsolutePath::tryMake( FileUtil::getCurrentPath().str() );
+        if ( baseFolder.has_value() == false )
         {
             SW_LOG_ERROR_ID( "ParserOptions.NoStartupDirectory", "Could not read the startup directory - path arguments cannot be resolved." );
             return false;
@@ -130,7 +130,7 @@ namespace sw
         commandLine.setResponseFileReader( []( const AbsolutePath& filePath, string& outText )
         { return FileUtil::readTextFile( filePath, outText ).has_value(); } );
         ParserOptionsInternal::registerArguments( commandLine );
-        commandLine.parse( argc, argv, *baseDirectory );
+        commandLine.parse( argc, argv, *baseFolder );
         // 파서에는 전역 변수가 없다. `gv_` 로 시작하는 모르는 인자도 보류하지 않고 거절한다.
         const vector<string> listPendingGlobal = commandLine.collectPendingGlobalNames();
         if ( commandLine.getParseErrors().empty() == false || listPendingGlobal.empty() == false )

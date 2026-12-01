@@ -50,7 +50,7 @@ SW_TEST_CASE( MountedDiskDomainTest, WritePathKeepsTheDiskSpellingOfExistingFold
     const AbsolutePath                       directory = domain.getFolder();
     StringBuilder<constant::buffer::kMax512> automationFolder;
     automationFolder.appendFormat( "%#/Saved/Automation", directory.str() );
-    SW_REQUIRE_TRUE( FileUtil::ensureDirectoryExists( FileUtil::toDiskPath( automationFolder.view() ) ).has_value() );
+    SW_REQUIRE_TRUE( FileUtil::ensureFolderExists( FileUtil::toDiskPath( automationFolder.view() ) ).has_value() );
     StringBuilder<constant::buffer::kMax512> diskFileBuilder;
     diskFileBuilder.appendFormat( "%#/Saved/Automation/Out.txt", directory.str() );
     const AbsolutePath diskFile = FileUtil::toDiskPath( diskFileBuilder.view() );
@@ -95,12 +95,12 @@ SW_TEST_CASE( MountedDiskDomainTest, PathCacheDropsAnswersWhenThisProcessCreates
     SW_EXPECT_FALSE( findLoose( fileID ).has_value() ); // "없음" 을 기억한다
     SW_EXPECT_FALSE( findLoose( folderID ).has_value() );
     SW_REQUIRE_TRUE( FileUtil::writeFile( filePath, "late" ).has_value() );
-    SW_REQUIRE_TRUE( FileUtil::ensureDirectoryExists( folderPath ).has_value() );
+    SW_REQUIRE_TRUE( FileUtil::ensureFolderExists( folderPath ).has_value() );
     SW_EXPECT_TRUE( findLoose( fileID ).has_value() );
     SW_EXPECT_TRUE( findLoose( folderID ).has_value() );
 
     SW_REQUIRE_TRUE( FileUtil::removeFile( filePath ).has_value() ); // "있음" 을 기억한 칸이 낡는다
-    SW_REQUIRE_TRUE( FileUtil::removeDirectory( folderPath ).has_value() );
+    SW_REQUIRE_TRUE( FileUtil::removeFolder( folderPath ).has_value() );
     SW_EXPECT_FALSE( findLoose( fileID ).has_value() );
     SW_EXPECT_FALSE( findLoose( folderID ).has_value() );
 }
@@ -156,7 +156,7 @@ SW_TEST_CASE( MountedDiskDomainTest, UnmountedDomainNoLongerResolves )
     AssetPaths&        paths  = engine::getSubsystem<AssetPaths>();
     const AbsolutePath first  = sw::test::makeScratchPath( "first" );
     const AbsolutePath second = sw::test::makeScratchPath( "second" );
-    SW_REQUIRE_TRUE( FileUtil::ensureDirectoryExists( first ).has_value() && FileUtil::ensureDirectoryExists( second ).has_value() );
+    SW_REQUIRE_TRUE( FileUtil::ensureFolderExists( first ).has_value() && FileUtil::ensureFolderExists( second ).has_value() );
     SW_REQUIRE_TRUE( FileUtil::writeFile( first.join( "a.txt" ), "A" ).has_value() );
 
     SW_REQUIRE_TRUE( paths.mountDiskDomain( "unmounttest", first ) );
@@ -187,7 +187,7 @@ SW_TEST_CASE( MountedDiskDomainTest, CookSessionOverlaysTheCookedFolder )
     const string       cookedID   = "game/playground/maps/editortest.scene.overlaytest.bin";
     const AbsolutePath sourceDisk = paths.getRootFolderPath().join( sourceID );
     SW_REQUIRE_TRUE( FileUtil::exists( sourceDisk ) );
-    SW_REQUIRE_TRUE( FileUtil::ensureDirectoryExists( cooked.join( "game/playground/maps" ) ).has_value() );
+    SW_REQUIRE_TRUE( FileUtil::ensureFolderExists( cooked.join( "game/playground/maps" ) ).has_value() );
     SW_REQUIRE_TRUE( FileUtil::writeFile( cooked.join( sourceID ), "COOKED" ).has_value() );
     SW_REQUIRE_TRUE( FileUtil::writeFile( cooked.join( cookedID ), "ONLY COOKED" ).has_value() );
     SW_EXPECT_FALSE( findLoose( cookedID ).has_value() ); // 세션 밖에서는 "없음" 을 기억한다

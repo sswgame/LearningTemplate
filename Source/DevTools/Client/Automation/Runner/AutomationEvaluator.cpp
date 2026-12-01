@@ -888,7 +888,7 @@ namespace sw
         _recordingCommit.clear();
         _goldenPolicy = ConfigSubsystem::readConfig( AutomationGoldenPolicy::kConfigFile ); // 이미지 단언이 없는 시나리오는 오류를 쓰지 않는다 — 단언이 그 이유로 진다
         StringBuilder<constant::buffer::kMax1024> goldenFolder;
-        goldenFolder.appendFormat( "%#/%#", PathText::getDirectoryPart( scenario.getSourcePath() ), kAutomationGoldenFolder );
+        goldenFolder.appendFormat( "%#/%#", PathText::getFolderPart( scenario.getSourcePath() ), kAutomationGoldenFolder );
         _goldenFolderID  = string( goldenFolder.view() );
         _goldenPrefix    = scenario.getName();
         _goldenWriteMode = AutomationGoldenUtil::readWriteMode(); // 두 깃발을 함께 줬으면 이미지 단언마다 그 이유로 진다(정책 파일과 같은 길)

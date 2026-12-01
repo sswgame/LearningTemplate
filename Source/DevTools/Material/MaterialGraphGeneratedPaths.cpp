@@ -95,7 +95,7 @@ namespace sw
             static void collectStaleShaders( const optional<AbsolutePath>& folder, const MaterialGraphGeneratedPaths& paths, string_view currentShaderPath, vector<AbsolutePath>& outListFile )
             {
                 outListFile.clear();
-                if ( folder.has_value() == false || FileUtil::isDirectory( *folder ) == false )
+                if ( folder.has_value() == false || FileUtil::isFolder( *folder ) == false )
                     return;
                 vector<AbsolutePath> listFile;
                 if ( FileUtil::collectFiles( *folder, kShaderSuffix, listFile, ScanDepth::TopOnly ) == false )
@@ -267,7 +267,7 @@ namespace sw
         MaterialGraphNodeLibrary packKinds;
         bool                     bAllRefreshed = packKinds.loadAll( contentRoot );
         vector<AbsolutePath>     listFile;
-        if ( FileUtil::isDirectory( contentRoot ) && AssetPaths::collectContentFiles( contentRoot, MaterialGraphDef::kExtension, listFile ) == false )
+        if ( FileUtil::isFolder( contentRoot ) && AssetPaths::collectContentFiles( contentRoot, MaterialGraphDef::kExtension, listFile ) == false )
             return false;
         for ( const AbsolutePath& filePath : listFile )
         {

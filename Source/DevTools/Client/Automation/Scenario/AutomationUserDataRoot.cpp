@@ -79,7 +79,7 @@ namespace sw
             /** @brief 감시 값 `UserData.Root` — 이 실행의 사용자 데이터 폴더(활성 게임)입니다. 실행마다 다른 경로라 `<Record>` 로 견주지 않는다(진단용). */
             [[nodiscard]] static bool readRoot( const AutomationWatchQuery& /*query*/, AutomationWatchValue& outValue )
             {
-                outValue.setText( UserDataPath::getDataDirectory( GameSelection::getName() ).str() );
+                outValue.setText( UserDataPath::getDataFolder( GameSelection::getName() ).str() );
                 return true;
             }
 
@@ -131,11 +131,11 @@ namespace sw
     {
         vector<string> listFolder{ ProcessRoots::get()._project.join( config::kDirSavedEditor ).str() };
         // 게임마다 폴더의 부모(`SWEngine` · `swengine`) — 모든 게임의 사람 세이브 · 설정이다. 모르면(샌드박스) 그 칸이 없다.
-        const string listGameFolder[] = { UserDataPath::findPlatformDataDirectory( "" ).str(), UserDataPath::findPlatformConfigDirectory( "" ).str() };
+        const string listGameFolder[] = { UserDataPath::findPlatformDataFolder( "" ).str(), UserDataPath::findPlatformConfigFolder( "" ).str() };
         for ( const string& gameFolder : listGameFolder )
         {
             if ( gameFolder.empty() == false )
-                listFolder.push_back( string( PathText::getDirectoryPart( gameFolder ) ) );
+                listFolder.push_back( string( PathText::getFolderPart( gameFolder ) ) );
         }
         return listFolder;
     }
@@ -197,16 +197,16 @@ namespace sw
     UserDataFolderStat UserDataFolderStat::take( const AbsolutePath& folder )
     {
         UserDataFolderStat folderStat;
-        folderStat._bExists = FileUtil::isDirectory( folder );
+        folderStat._bExists = FileUtil::isFolder( folder );
         if ( folderStat._bExists == false )
             return folderStat;
         FileStat rootStat{};
-        folderStat._latestWriteTicks = FileUtil::getFileStat( folder, rootStat, FileStatTarget::FileOrDirectory ) ? static_cast<int64>( rootStat._writeTime ) : 0; // 못 읽으면 0 — 항목 시각이 채운다
-        (void)FileUtil::forEachDirectoryEntry( folder, ScanDepth::Recursive, [&folderStat]( const DirectoryEntry& entry )
+        folderStat._latestWriteTicks = FileUtil::getFileStat( folder, rootStat, FileStatTarget::FileOrFolder ) ? static_cast<int64>( rootStat._writeTime ) : 0; // 못 읽으면 0 — 항목 시각이 채운다
+        (void)FileUtil::forEachFolderEntry( folder, ScanDepth::Recursive, [&folderStat]( const FolderEntry& entry )
         {
             ++folderStat._entryCount;
             FileStat entryStat{};
-            if ( FileUtil::getFileStat( entry.makePath(), entryStat, FileStatTarget::FileOrDirectory ) && static_cast<int64>( entryStat._writeTime ) > folderStat._latestWriteTicks )
+            if ( FileUtil::getFileStat( entry.makePath(), entryStat, FileStatTarget::FileOrFolder ) && static_cast<int64>( entryStat._writeTime ) > folderStat._latestWriteTicks )
                 folderStat._latestWriteTicks = static_cast<int64>( entryStat._writeTime );
             return true;
         } ); // 훑다 멈추면 그때까지의 수 — 다음에 찍을 때 달라져 바뀐 것으로 보인다(거짓 통과가 아니다)
@@ -219,7 +219,7 @@ namespace sw
         const CommandLine& commandLine = engine::getSubsystem<CommandLine>();
         if ( commandLine.isAutomatedRun() == false )
             return SubsystemInitResult::Succeeded; // 사람의 실행은 사람의 폴더를 쓴다
-        _platformFolder                = UserDataPath::findPlatformDataDirectory( GameSelection::getName() );
+        _platformFolder                = UserDataPath::findPlatformDataFolder( GameSelection::getName() );
         _platformStartStat             = _platformFolder.empty() ? UserDataFolderStat{} : UserDataFolderStat::take( _platformFolder );
         const bool       bAllowOutside = AutomationUserDataRoot::isOutsideAllowed();
         expected<string> root          = AutomationUserDataRoot::resolve( bAllowOutside );

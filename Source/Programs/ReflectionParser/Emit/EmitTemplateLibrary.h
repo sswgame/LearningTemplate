@@ -14,7 +14,7 @@ namespace sw
     // ------------------------------------------------------------------------------
     /**
      * @brief 생성기가 쓰는 골격 하나 = `Templates/<이름>.tpl` 파일 하나입니다(이름은 `kArrEmitTemplateName`).
-     * @details 이름을 글자로 넘기면 철자가 틀린 골격이 출력 때 조용히 비었다. 이제 시작할 때 모두 있어야 하고(`loadDirectory`), 부르는 쪽은 열거자로만 고른다.
+     * @details 이름을 글자로 넘기면 철자가 틀린 골격이 출력 때 조용히 비었다. 이제 시작할 때 모두 있어야 하고(`loadFolder`), 부르는 쪽은 열거자로만 고른다.
      */
     enum class EmitTemplate : uint8
     {
@@ -61,7 +61,7 @@ namespace sw
          * @brief 절대 경로 디렉터리에서 골격을 모두 로드합니다. 파일 이름(확장자 뺀 것)이 골격 이름입니다.
          * @return 폴더를 못 훑거나, 파일 하나라도 못 읽거나, `EmitTemplate` 의 골격이 하나라도 없거나, 모르는 이름의 파일이 있으면 이유를 알리고 false
          */
-        [[nodiscard]] bool loadDirectory( const AbsolutePath& absDir, const string_view extension );
+        [[nodiscard]] bool loadFolder( const AbsolutePath& absDir, const string_view extension );
 
         /** @brief 골격을 확장합니다. 모르는 변수는 빈 문자열입니다. */
         string render( EmitTemplate kind, TemplateVars vars ) const;

@@ -625,9 +625,9 @@ namespace sw
             };
 
             /** @brief 정규화(소문자 · '/')한 도메인 기준 경로를 폴더 성분과 파일 이름으로 나눕니다. */
-            static void splitPath( string_view normalized, vector<string_view>& outListDirectory, string_view& outFileName )
+            static void splitPath( string_view normalized, vector<string_view>& outListFolder, string_view& outFileName )
             {
-                outListDirectory.clear();
+                outListFolder.clear();
                 size_t start = 0;
                 while ( true )
                 {
@@ -638,18 +638,18 @@ namespace sw
                         return;
                     }
                     if ( slash > start )
-                        outListDirectory.push_back( normalized.substr( start, slash - start ) );
+                        outListFolder.push_back( normalized.substr( start, slash - start ) );
                     start = slash + 1;
                 }
             }
 
             /** @brief @p normalized 가 @p shaderFolder 가 아닌 백엔드의 셰이더 바이너리(`shaders/bin/<다른 폴더>`)면 true 입니다 — 이 팩의 런타임이 읽지 않는다. */
-            static bool isOtherBackendShaderBinary( string_view normalized, const vector<string_view>& listDirectory, string_view shaderFolder );
+            static bool isOtherBackendShaderBinary( string_view normalized, const vector<string_view>& listFolder, string_view shaderFolder );
 
             /** @brief 폴더 성분 가운데 @p name 이 있으면 true 입니다(대소문자 무시). */
-            static bool containsDirectory( const vector<string_view>& listDirectory, string_view name )
+            static bool containsFolder( const vector<string_view>& listFolder, string_view name )
             {
-                for ( const string_view directory : listDirectory )
+                for ( const string_view directory : listFolder )
                 {
                     if ( StringUtil::equals( directory, name, TextCase::IgnoreCase ) )
                         return true;
@@ -674,7 +674,7 @@ namespace sw
                 outListDomain.clear();
                 for ( const utf8* pShared : constant::path::kArrSharedPack )
                 {
-                    if ( FileUtil::isDirectory( params._contentRoot.join( pShared ) ) )
+                    if ( FileUtil::isFolder( params._contentRoot.join( pShared ) ) )
                         outListDomain.emplace_back( pShared );
                 }
                 // 게임 폴더가 없으면 공용 팩만 베이크한다. 도중에 멈춘 목록이면 빠진 게임 팩을 모른 채 넘어가므로 실패다.
@@ -690,9 +690,9 @@ namespace sw
             {
                 const AbsolutePath   folder = params._projectRoot.join( sw::config::kDirRuntimeGamePreset );
                 vector<AbsolutePath> listConfigPath;
-                const bool           bListed = FileUtil::forEachDirectoryEntry( folder, ScanDepth::TopOnly, [&listConfigPath]( const DirectoryEntry& entry )
+                const bool           bListed = FileUtil::forEachFolderEntry( folder, ScanDepth::TopOnly, [&listConfigPath]( const FolderEntry& entry )
                           {
-                    if ( entry._bDirectory == false && StringUtil::endsWith( entry._path, ".json" ) )
+                    if ( entry._bFolder == false && StringUtil::endsWith( entry._path, ".json" ) )
                         listConfigPath.push_back( entry.makePath() );
                     return true;
                 } );
@@ -1163,7 +1163,7 @@ namespace sw
              */
             [[nodiscard]] static bool removeStaleSiblingPacks( const AbsolutePath& packOutputDir, const string& domain, const vector<string>& listWrittenName, unordered_set<string>& inoutSetLedger )
             {
-                if ( FileUtil::isDirectory( packOutputDir ) == false )
+                if ( FileUtil::isFolder( packOutputDir ) == false )
                     return true;
                 vector<AbsolutePath> listPackFile;
                 if ( FileUtil::collectFiles( packOutputDir, ".pack", listPackFile, ScanDepth::TopOnly ) == false )
@@ -1486,21 +1486,21 @@ namespace sw
             return false;
 
         const string        normalized = PathText::normalizePath( relativePath ).str();
-        vector<string_view> listDirectory;
+        vector<string_view> listFolder;
         string_view         fileName;
-        PackCookerInternal::splitPath( normalized, listDirectory, fileName );
+        PackCookerInternal::splitPath( normalized, listFolder, fileName );
         if ( source != PackItemSource::Source )
-            return PackCookerInternal::isOtherBackendShaderBinary( normalized, listDirectory, shaderFolder ) == false;
+            return PackCookerInternal::isOtherBackendShaderBinary( normalized, listFolder, shaderFolder ) == false;
 
         // 임포트하는 원본 폴더(`textures_raw/` …)의 이름은 정체성 규칙이 정본이다 — 새 임포터의 원본 폴더를 팩 설정에 다시 적지 않는다.
         for ( const AssetImportedFolder& imported : AssetIdentityRules::getProjectRules()._listImportedFolder )
         {
-            if ( PackCookerInternal::containsDirectory( listDirectory, imported._sourceFolder ) && imported.isExcludedFromPack( fileName ) )
+            if ( PackCookerInternal::containsFolder( listFolder, imported._sourceFolder ) && imported.isExcludedFromPack( fileName ) )
                 return false;
         }
-        for ( const string& directory : config._listGlobalExcludeDirectory )
+        for ( const string& directory : config._listGlobalExcludeFolder )
         {
-            if ( PackCookerInternal::containsDirectory( listDirectory, directory ) )
+            if ( PackCookerInternal::containsFolder( listFolder, directory ) )
                 return false;
         }
         if ( PackCookerInternal::matchesAnyPattern( config._listGlobalExcludePattern, normalized ) )
@@ -1508,10 +1508,10 @@ namespace sw
 
         for ( const PackExcludeRule& rule : config._listRule )
         {
-            for ( const string& directory : rule._listExcludeDirectory )
+            for ( const string& directory : rule._listExcludeFolder )
             {
-                const bool bTopMatches = listDirectory.empty() == false && StringUtil::equals( listDirectory.front(), directory, TextCase::IgnoreCase );
-                const bool bExcluded   = rule.getDepth() == ScanDepth::Recursive ? PackCookerInternal::containsDirectory( listDirectory, directory ) : bTopMatches;
+                const bool bTopMatches = listFolder.empty() == false && StringUtil::equals( listFolder.front(), directory, TextCase::IgnoreCase );
+                const bool bExcluded   = rule.getDepth() == ScanDepth::Recursive ? PackCookerInternal::containsFolder( listFolder, directory ) : bTopMatches;
                 if ( bExcluded )
                     return false;
             }
@@ -1522,16 +1522,16 @@ namespace sw
         if ( config._bExcludeRawShaderSource && ShaderSourceAsset::isRawSource( fileName ) )
             return false;
 
-        return PackCookerInternal::isOtherBackendShaderBinary( normalized, listDirectory, shaderFolder ) == false;
+        return PackCookerInternal::isOtherBackendShaderBinary( normalized, listFolder, shaderFolder ) == false;
     }
 
-    bool PackCookerInternal::isOtherBackendShaderBinary( string_view normalized, const vector<string_view>& listDirectory, string_view shaderFolder )
+    bool PackCookerInternal::isOtherBackendShaderBinary( string_view normalized, const vector<string_view>& listFolder, string_view shaderFolder )
     {
         if ( StringUtil::contains( normalized, "shaders/bin", TextCase::IgnoreCase ) == false )
             return false;
         for ( const utf8* pShaderFolder : kArrShaderFolder )
         {
-            if ( StringUtil::equals( pShaderFolder, shaderFolder, TextCase::IgnoreCase ) == false && containsDirectory( listDirectory, pShaderFolder ) )
+            if ( StringUtil::equals( pShaderFolder, shaderFolder, TextCase::IgnoreCase ) == false && containsFolder( listFolder, pShaderFolder ) )
                 return true;
         }
         return false;
@@ -1539,7 +1539,7 @@ namespace sw
 
     bool PackCooker::writeChunkManifests( const AbsolutePath& packOutputDir, const vector<string>& listDomain, const PackChunkManifest& manifest )
     {
-        if ( FileUtil::ensureDirectoryExists( packOutputDir ).has_value() == false )
+        if ( FileUtil::ensureFolderExists( packOutputDir ).has_value() == false )
             return false;
         for ( const string& domain : listDomain )
         {

@@ -35,7 +35,7 @@ namespace
             , _folder{ test::makeScratchPath( "telemetry" ) }
             , _leftoverFile{}
         {
-            (void)FileUtil::ensureDirectoryExists( _folder );
+            (void)FileUtil::ensureFolderExists( _folder );
             _leftoverFile = _folder.join( "telemetry_old_0000.jsonl" );
             (void)FileUtil::writeFile( _leftoverFile, "{\"type\":\"context\"}\n{\"type\":\"event\"}\n" );
             SW_EXPECT_TRUE( _service.loadSchemaText( kSchemaText, "test.telemetry.xml" ) );

@@ -126,9 +126,9 @@ namespace sw
              * @details 실행마다 새 폴더다 - 만들기가 곧 자리 잡기(`reserveUniquePath`)다. 예전에는 시나리오 이름만이라 나란히 도는 실행(백엔드 넷)이 같은 사진을 덮어썼고,
              *          그다음엔 프로세스 id 폴더를 그대로 써 Windows 가 다시 쓴 id 의 옛 산출물 위에 이어 썼다.
              */
-            static AbsolutePath makeOutputDirectory( string_view scenarioName )
+            static AbsolutePath makeOutputFolder( string_view scenarioName )
             {
-                return FileUtil::reserveUniquePath( makeAutomationOutputFolderPath().join( scenarioName ).join( to_string( Process::getCurrentProcessID() ) ), {}, FileEntryKind::Directory );
+                return FileUtil::reserveUniquePath( makeAutomationOutputFolderPath().join( scenarioName ).join( to_string( Process::getCurrentProcessID() ) ), {}, FileEntryKind::Folder );
             }
 
             /**
@@ -180,7 +180,7 @@ namespace sw
         , _run{}
         , _reportWriter{}
         , _wallProfile{}
-        , _outputDirectory{}
+        , _outputFolder{}
         , _bStarted{ SW_FALSE }
         , _bEnded{ SW_FALSE }
         , _bHangWatchArmed{ SW_FALSE }
@@ -257,8 +257,8 @@ namespace sw
             finish( AutomationRunResult::failed( AutomationFailureKind::LoadError, error.view(), {} ) );
             return;
         }
-        _outputDirectory = AutomationRunnerInternal::makeOutputDirectory( _scenario.getName() );
-        _wallLimit       = computeWallLimit( _scenario );
+        _outputFolder = AutomationRunnerInternal::makeOutputFolder( _scenario.getName() );
+        _wallLimit    = computeWallLimit( _scenario );
         if ( skipIfThisBuildCannotRun() || prepareScratchFolders() == false )
             return;
         SW_LOG_INFO_ID( "Automation.LoadedStepFixedDelta", "[Scenario] %# loaded from %# (%# step(s), fixed delta %#)", _scenario.getName().c_str(), string( scenarioPath ).c_str(),
@@ -327,7 +327,7 @@ namespace sw
             finish( AutomationRunResult::failed( AutomationFailureKind::LoadError, reason.view(), {} ) );
             return false;
         }
-        _outputDirectory  = AutomationRunnerInternal::makeOutputDirectory( _scenario.getName() );
+        _outputFolder     = AutomationRunnerInternal::makeOutputFolder( _scenario.getName() );
         _wallLimit        = computeWallLimit( _scenario );
         const bool bReady = skipIfThisBuildCannotRun() == false && prepareScratchFolders();
         if ( bReady )
@@ -341,7 +341,7 @@ namespace sw
     bool AutomationRunner::prepareScratchFolders()
     {
         // 사본 id 는 시나리오가 적은 그대로다 — 작업 도메인이 이 프로세스의 실행 뿌리 아래라(`AssetPaths::getScratchFolderPath`) 나란히 도는 App 과 겹치지 않는다.
-        _scenario.bindOutputDirectory( _outputDirectory.str() ); // `{out}` — 산출물 폴더도 프로세스마다다(두 시작 길 모두 여기를 지난다)
+        _scenario.bindOutputFolder( _outputFolder.str() ); // `{out}` — 산출물 폴더도 프로세스마다다(두 시작 길 모두 여기를 지난다)
         for ( const AutomationScratchFolder& folder : _scenario.getTestOptions()._listScratchFolder )
         {
             const expected<void> prepared = AutomationScratchWorkspace::prepare( folder );
@@ -647,7 +647,7 @@ namespace sw
         GlobalVariableManager&    variables        = engine::getSubsystem<GlobalVariableManager>();
         const GlobalVariableInfo* pReportPath      = variables.findVariable( "gv_profileReportPath" );
         const bool                bReportPathGiven = pReportPath != nullptr && pReportPath->getValueAsString().empty() == false;
-        if ( bReportPathGiven == false && variables.setValueFromString( "gv_profileReportPath", _outputDirectory.join( "profile.report.json" ).str() ) == false )
+        if ( bReportPathGiven == false && variables.setValueFromString( "gv_profileReportPath", _outputFolder.join( "profile.report.json" ).str() ) == false )
         {
             finish( AutomationRunResult::failed( AutomationFailureKind::LoadError, "<Load> could not set gv_profileReportPath", {} ) );
             return;
@@ -894,10 +894,10 @@ namespace sw
         _hangPayload._startedUnixMs         = _startedUnixMs;
         _hangPayload._wallLimitMilliseconds = static_cast<uint32>( _wallLimit.toMilliseconds() );
         // 행에서는 보고 폴더를 만들 수 없다(할당 · 잠금 없이 쓴다) — 미리 만들어 둔다.
-        const AbsolutePath reportDirectory = _reportWriter.getReportPath().getParent();
-        if ( reportDirectory.empty() == false )
-            (void)FileUtil::ensureDirectoryExists( reportDirectory ); // 못 만들면 행 보고만 못 쓴다 — 정상 종료의 보고는 자기 쓰기가 알린다
-        _hangWatchdog.publish( _hangPayload );                        // 감시가 뜨기 전에 한 번 채운다
+        const AbsolutePath reportFolder = _reportWriter.getReportPath().getParent();
+        if ( reportFolder.empty() == false )
+            (void)FileUtil::ensureFolderExists( reportFolder ); // 못 만들면 행 보고만 못 쓴다 — 정상 종료의 보고는 자기 쓰기가 알린다
+        _hangWatchdog.publish( _hangPayload );                  // 감시가 뜨기 전에 한 번 채운다
         AutomationHangWatchdog::Settings settings;
         settings._start               = _run._wallStart;
         settings._pExcludedBusy       = _run._pCompileBusy;
@@ -1305,7 +1305,7 @@ namespace sw
 
     AbsolutePath AutomationRunner::resolveOutputPath( string_view file ) const
     {
-        return PathText::isAbsolutePath( file ) ? FileUtil::toDiskPath( file ) : _outputDirectory.join( file );
+        return PathText::isAbsolutePath( file ) ? FileUtil::toDiskPath( file ) : _outputFolder.join( file );
     }
 
     void AutomationRunner::endRun()

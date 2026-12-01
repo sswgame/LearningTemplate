@@ -433,9 +433,9 @@ namespace sw
                 const uint64                           hash = Hash::compute( inoutBytecode.data(), inoutBytecode.size() );
                 fixed_string<constant::buffer::kMax32> tintStem;
                 formatstring( tintStem.data(), tintStem.capacity(), "sw_tint_%#", hash );
-                const AbsolutePath spirvPath = FileUtil::reserveUniquePath( FileUtil::getTempDirectory().join( tintStem ), ".spv", FileEntryKind::File );
+                const AbsolutePath spirvPath = FileUtil::reserveUniquePath( FileUtil::getTempFolder().join( tintStem ), ".spv", FileEntryKind::File );
                 if ( spirvPath.empty() )
-                    return unexpected( Error{ ErrorKind::ExternalFailure, "could not reserve a temporary SPIR-V file for Tint", FileUtil::getTempDirectory().str() } );
+                    return unexpected( Error{ ErrorKind::ExternalFailure, "could not reserve a temporary SPIR-V file for Tint", FileUtil::getTempFolder().str() } );
                 const AbsolutePath wgslPath = spirvPath.removeExtension().appendSuffix( ".wgsl" ); // 잡은 이름에서 나온다 — 다른 작업과 겹치지 않는다
                 if ( FileUtil::writeFile( spirvPath, inoutBytecode.data(), inoutBytecode.size() ).has_value() == false )
                     return unexpected( Error{ ErrorKind::ExternalFailure, "could not write the SPIR-V for Tint", spirvPath.str() } );

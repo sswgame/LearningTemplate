@@ -73,7 +73,7 @@ namespace sw::test
             for ( const string& domain : listDomain )
             {
                 const AbsolutePath folder = contentRoot.join( domain ).join( "pipeline" );
-                if ( FileUtil::isDirectory( folder ) == false )
+                if ( FileUtil::isFolder( folder ) == false )
                     continue; // 파이프라인을 두지 않은 게임 팩
                 vector<AbsolutePath> listFile;
                 SW_EXPECT_TRUE( FileUtil::collectFiles( folder, ".xml", listFile, ScanDepth::TopOnly ) );

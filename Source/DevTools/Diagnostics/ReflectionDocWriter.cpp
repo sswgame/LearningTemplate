@@ -254,7 +254,7 @@ namespace sw
 
     uint32 ReflectionDocWriter::writeMarkdown( const TypeRegistry& registry, const AbsolutePath& outputDir )
     {
-        if ( FileUtil::ensureDirectoryExists( outputDir ).has_value() == false )
+        if ( FileUtil::ensureFolderExists( outputDir ).has_value() == false )
         {
             SW_LOG_ERROR_ID( "ReflectionDocWriter.CannotCreateReflectionDocs", "Cannot create reflection docs folder '%#'", outputDir.str() );
             return 0;

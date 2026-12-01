@@ -40,10 +40,10 @@ namespace sw::editor
 
     AbsolutePath EditorLayoutStore::getDefaultFolder()
     {
-        const AbsolutePath stateDirectory = EditorPaths::getEditorStateDirectory();
-        if ( stateDirectory.empty() )
+        const AbsolutePath stateFolder = EditorPaths::getEditorStateFolder();
+        if ( stateFolder.empty() )
             return {};
-        return stateDirectory.join( kFolderName );
+        return stateFolder.join( kFolderName );
     }
 
     AbsolutePath EditorLayoutStore::makeImguiINIPath( const AbsolutePath& folder, string_view name )
@@ -64,7 +64,7 @@ namespace sw::editor
     {
         outListName.clear();
         vector<AbsolutePath> listFile;
-        if ( FileUtil::isDirectory( folder ) == false || FileUtil::collectFiles( folder, ".ini", listFile, ScanDepth::TopOnly ) == false )
+        if ( FileUtil::isFolder( folder ) == false || FileUtil::collectFiles( folder, ".ini", listFile, ScanDepth::TopOnly ) == false )
             return;
         const string_view suffix{ kImguiSuffix };
         for ( const AbsolutePath& filePath : listFile )

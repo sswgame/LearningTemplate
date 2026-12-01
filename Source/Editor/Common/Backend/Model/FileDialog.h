@@ -32,7 +32,7 @@ namespace sw
         string         _title;                      ///< 다이얼로그 창 제목(비어 있으면 OS 기본값)
         string         _description;                ///< 필터 설명 문자열
         vector<string> _listFilterExtension;        ///< 허용 확장자 목록(예: ".png", "hlsl")
-        string         _initialDirectory;           ///< 시작 폴더(비어 있으면 OS 기본값)
+        string         _initialFolder;              ///< 시작 폴더(비어 있으면 OS 기본값)
         bool           _bEnableMultiselect{ true }; ///< 다중 선택 허용(열기에서만)
     };
 } // namespace sw

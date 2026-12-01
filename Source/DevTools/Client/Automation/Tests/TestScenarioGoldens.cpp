@@ -53,7 +53,7 @@ namespace
                     bChoosesBackend        = bChoosesBackend || kind == "SkipUnless" || kind == "SwapBackend";
                 }
                 StringBuilder<constant::buffer::kMax1024> goldenFolder;
-                goldenFolder.appendFormat( "%#/%#", PathText::getDirectoryPart( scenarioID.view() ), kAutomationGoldenFolder );
+                goldenFolder.appendFormat( "%#/%#", PathText::getFolderPart( scenarioID.view() ), kAutomationGoldenFolder );
                 for ( const AutomationStep& step : scenario.getSteps() )
                 {
                     const string* pGolden = string_view{ step._kind } == "ExpectImage" ? step.findAttribute( "golden" ) : nullptr;

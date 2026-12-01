@@ -329,7 +329,7 @@ namespace sw
 
     AbsolutePath UserSettingsSubsystem::makeDefaultUserFilePath( string_view gameName )
     {
-        return UserDataPath::getConfigDirectory( gameName ).join( UserSettingsFileEntry::kFileName );
+        return UserDataPath::getConfigFolder( gameName ).join( UserSettingsFileEntry::kFileName );
     }
 
     // ------------------------------------------------------------------------------
@@ -1224,7 +1224,7 @@ namespace sw
             if ( bAutomatedRun )
             {
                 const AbsolutePath basePath = ProcessRoots::get()._saved.join( "Automation/UserSettings" ).join( to_string( Process::getCurrentProcessID() ) );
-                setUserFilePath( FileUtil::reserveUniquePath( basePath, {}, FileEntryKind::Directory ).join( UserSettingsFileEntry::kFileName ) );
+                setUserFilePath( FileUtil::reserveUniquePath( basePath, {}, FileEntryKind::Folder ).join( UserSettingsFileEntry::kFileName ) );
             }
             else
                 setUserFilePath( makeDefaultUserFilePath( gameName ) );

@@ -103,7 +103,7 @@ namespace sw
         return AbsolutePath{ std::move( normalized ) };
     }
 
-    optional<AbsolutePath> AbsolutePath::tryResolve( string_view text, const DiskPath& baseDirectory )
+    optional<AbsolutePath> AbsolutePath::tryResolve( string_view text, const DiskPath& baseFolder )
     {
         if ( text.empty() )
             return nullopt;
@@ -116,7 +116,7 @@ namespace sw
         string joined;
         if ( bAbsolute == false )
         {
-            joined = baseDirectory.str();
+            joined = baseFolder.str();
             joined.push_back( '/' );
         }
         joined.append( text.data(), text.size() );

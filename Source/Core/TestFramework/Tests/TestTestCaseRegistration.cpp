@@ -26,7 +26,7 @@ SW_TEST_CASE( TestFrameworkTest, ScratchPathIsStableWithinACaseAndDistinctPerNam
     SW_EXPECT_TRUE( StringUtil::endsWith( path.str(), "sample.wav" ) );
     SW_EXPECT_EQUAL( path.str(), test::makeScratchPath( "sample.wav" ).str() );
     SW_EXPECT_TRUE( path.str() != test::makeScratchPath( "other.wav" ).str() );
-    SW_EXPECT_TRUE( FileUtil::isDirectory( path.getParent() ) ); // 폴더는 처음 부를 때 선다
+    SW_EXPECT_TRUE( FileUtil::isFolder( path.getParent() ) ); // 폴더는 처음 부를 때 선다
 }
 
 #if defined( SW_DO_CHECKS )

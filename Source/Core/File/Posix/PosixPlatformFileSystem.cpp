@@ -86,14 +86,14 @@ namespace sw
         outStatus._bLink = PosixFileSystemInternal::isLinkAt( AT_FDCWD, native.c_str() );
         if ( stat( native.c_str(), &info ) != 0 ) // 링크는 따라간다
             return false;
-        outStatus._kind       = S_ISDIR( info.st_mode ) ? FileKind::Directory : ( S_ISREG( info.st_mode ) ? FileKind::File : FileKind::Other );
+        outStatus._kind       = S_ISDIR( info.st_mode ) ? FileKind::Folder : ( S_ISREG( info.st_mode ) ? FileKind::File : FileKind::Other );
         outStatus._size       = static_cast<uint64>( info.st_size );
         outStatus._writeTicks = PosixFileSystemInternal::toTicks( info.st_mtim );
         outStatus._bReadOnly  = ( info.st_mode & S_IWUSR ) == 0;
         return true;
     }
 
-    bool PlatformFileSystem::createDirectory( string_view path )
+    bool PlatformFileSystem::createFolder( string_view path )
     {
         if ( path.empty() )
             return false;
@@ -199,7 +199,7 @@ namespace sw
         if ( native[0] != '/' )
         {
             string current;
-            if ( getCurrentDirectory( current ) == false )
+            if ( getCurrentFolder( current ) == false )
                 return false;
             current.push_back( '/' );
             current.append( native );
@@ -245,7 +245,7 @@ namespace sw
         return true;
     }
 
-    bool PlatformFileSystem::getCurrentDirectory( string& outResult )
+    bool PlatformFileSystem::getCurrentFolder( string& outResult )
     {
         // PATH_MAX 보다 깊은 작업 폴더도 있다 - ERANGE 면 버퍼를 키워 다시 묻는다.
         string buffer( PATH_MAX, '\0' );
@@ -260,7 +260,7 @@ namespace sw
         return true;
     }
 
-    bool PlatformFileSystem::setCurrentDirectory( string_view path )
+    bool PlatformFileSystem::setCurrentFolder( string_view path )
     {
         return path.empty() == false && chdir( PosixFileSystemInternal::toNative( path ).c_str() ) == 0;
     }
@@ -286,7 +286,7 @@ namespace sw
     #endif
     }
 
-    bool PlatformFileSystem::getTempDirectory( string& outResult )
+    bool PlatformFileSystem::getTempFolder( string& outResult )
     {
         // 표준 라이브러리 `temp_directory_path` 와 같은 순서로 찾고, 모두 없으면 `/tmp` 다.
         for ( const utf8* pName : { "TMPDIR", "TMP", "TEMP", "TEMPDIR" } )
@@ -298,11 +298,11 @@ namespace sw
         return true;
     }
 
-    bool PlatformFileSystem::forEachChild( string_view directory, const ChildVisitFn visit, void* pContext )
+    bool PlatformFileSystem::forEachChild( string_view folder, const ChildVisitFn visit, void* pContext )
     {
-        if ( directory.empty() || visit == nullptr )
+        if ( folder.empty() || visit == nullptr )
             return false;
-        const string native = PosixFileSystemInternal::toNative( directory );
+        const string native = PosixFileSystemInternal::toNative( folder );
         DIR* const   pDir   = opendir( native.c_str() );
         if ( pDir == nullptr )
             return false;
@@ -314,7 +314,7 @@ namespace sw
                 continue;
 
             FileStatus status{};
-            status._kind  = pEntry->d_type == DT_DIR ? FileKind::Directory : FileKind::Other;
+            status._kind  = pEntry->d_type == DT_DIR ? FileKind::Folder : FileKind::Other;
             status._bLink = pEntry->d_type == DT_LNK;
             if ( pEntry->d_type != DT_DIR ) // 나열은 크기 · 시각을 주지 않는다 — 파일 · 링크 · 종류를 모르는 항목은 묻는다(링크는 가리키는 쪽의 것)
             {
@@ -323,7 +323,7 @@ namespace sw
                     status._bLink = PosixFileSystemInternal::isLinkAt( dirfd( pDir ), pName );
                 if ( fstatat( dirfd( pDir ), pName, &info, 0 ) == 0 )
                 {
-                    status._kind       = S_ISDIR( info.st_mode ) ? FileKind::Directory : ( S_ISREG( info.st_mode ) ? FileKind::File : FileKind::Other );
+                    status._kind       = S_ISDIR( info.st_mode ) ? FileKind::Folder : ( S_ISREG( info.st_mode ) ? FileKind::File : FileKind::Other );
                     status._size       = static_cast<uint64>( info.st_size );
                     status._writeTicks = PosixFileSystemInternal::toTicks( info.st_mtim );
                 }

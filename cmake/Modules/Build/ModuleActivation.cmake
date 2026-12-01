@@ -26,7 +26,7 @@ function(sw_skip_inactive_module NAME OUT_VAR)
 
 	get_property(reason GLOBAL PROPERTY SW_MODULE_${NAME}_REASON)
 	message(STATUS "[Module] ${NAME} is not built — ${reason}")
-	sw_declare_excluded_directory("${CMAKE_CURRENT_SOURCE_DIR}")
+	sw_declare_excluded_folder("${CMAKE_CURRENT_SOURCE_DIR}")
 	set(${OUT_VAR} ON PARENT_SCOPE)
 endfunction()
 

@@ -311,7 +311,7 @@ namespace sw::editor
         params._bEnableMultiselect = false;
         // 씬 이름은 쿠커의 규칙 하나를 따른다(`EditorAssetTypeRegistry` → `AssetCookPath`). 맨 `.xml` 은 쿠커가 쿠킹하지 않는 이름이다.
         EditorAssetTypeRegistry::appendSuffixes( EditorAssetType{ SceneDocument::kAssetType }, params._listFilterExtension );
-        params._initialDirectory = EditorPaths::getSceneDialogFolderPath();
+        params._initialFolder = EditorPaths::getSceneDialogFolderPath();
         FileDialog::open( params, SW_DELEGATE_FUNCTION( FileDialogDelegate, EditorSceneFileCommandsInternal::onSaveSceneDialogResult ) );
     }
 } // namespace sw::editor

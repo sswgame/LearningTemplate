@@ -297,7 +297,7 @@ namespace sw::editor
             static void collectSideFiles( const AbsolutePath& meshFile, vector<AbsolutePath>& outListPath )
             {
                 const AbsolutePath sideFolder = meshFile.removeExtension();
-                if ( FileUtil::isDirectory( sideFolder ) )
+                if ( FileUtil::isFolder( sideFolder ) )
                     (void)EditorContentScan::collectFiles( sideFolder, "", outListPath, ScanDepth::Recursive ); // 도중에 멈춘 목록은 collectFiles 가 알리고 결과 해시가 달라져 다음 대조가 다시 굽는다
                 VectorUtil::sort( outListPath );
             }
@@ -340,7 +340,7 @@ namespace sw::editor
                         // 변형이 먼저다 — BC 본 굽기(`importTextureImage`)가 이미지에 스위즐을 얹는다.
                         const AbsolutePath     variantFile = FileUtil::toDiskPath( TextureFormatFamily::makeVariantPath( textureFile.str(), family._suffix ) );
                         const AssetWriteResult written     = writer.save( variantFile, [&]( const AbsolutePath& writable )
-                            { return FileUtil::ensureParentDirectoryExists( writable ).has_value() && TextureImporter::cookTextureVariantImage( image, meshFile, writable, rule, family ); } );
+                            { return FileUtil::ensureParentFolderExists( writable ).has_value() && TextureImporter::cookTextureVariantImage( image, meshFile, writable, rule, family ); } );
                         if ( written == AssetWriteResult::Refused )
                             return false; // 문이 이미 알렸다
                         if ( written == AssetWriteResult::Failed )
@@ -350,7 +350,7 @@ namespace sw::editor
                         }
                     }
                     const AssetWriteResult written = writer.save( textureFile, [&]( const AbsolutePath& writable )
-                    { return FileUtil::ensureParentDirectoryExists( writable ).has_value() && TextureImporter::importTextureImage( image, meshFile, writable, rule ); } );
+                    { return FileUtil::ensureParentFolderExists( writable ).has_value() && TextureImporter::importTextureImage( image, meshFile, writable, rule ); } );
                     if ( written == AssetWriteResult::Refused )
                         return false; // 문이 이미 알렸다
                     if ( written == AssetWriteResult::Failed )

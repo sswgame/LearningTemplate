@@ -287,7 +287,7 @@ SW_TEST_CASE( TextureBlockEncoderTest, CookedVariantLoadsWithTheFamilyFormat )
 
     SW_EXPECT_TRUE( TextureImportFormatTable::getUsage( TextureImportFormat::BC5 ) == TextureFormatUsage::Normal );
     SW_EXPECT_TRUE( TextureImportFormatTable::getUsage( TextureImportFormat::BC6H ) == TextureFormatUsage::HDR );
-    SW_EXPECT_TRUE( FileUtil::removeDirectory( root ).has_value() );
+    SW_EXPECT_TRUE( FileUtil::removeFolder( root ).has_value() );
 }
 
 /**
@@ -305,7 +305,7 @@ SW_TEST_CASE( TextureBlockEncoderTest, ImageVariantLeavesTheImageForTheBCImport 
 
     const AbsolutePath root       = test::makeScratchPath( "TextureImageVariantCook" );
     const AbsolutePath outputPath = root.join( "outfitatlases/a/basecolor.astc.dds" );
-    SW_REQUIRE_TRUE( FileUtil::ensureParentDirectoryExists( outputPath ).has_value() );
+    SW_REQUIRE_TRUE( FileUtil::ensureParentFolderExists( outputPath ).has_value() );
 
     TextureFormatFamily family;
     family._name   = "ASTC";
@@ -326,7 +326,7 @@ SW_TEST_CASE( TextureBlockEncoderTest, ImageVariantLeavesTheImageForTheBCImport 
     SW_EXPECT_TRUE( Texture2D::toRHIFormatFromDXGI( loaded._dxgiFormat ) == RHIFormat::ASTC_4x4_UNORM_SRGB ); // 기본 규칙은 sRGB 다
     SW_EXPECT_EQUAL( 8u, loaded._width );
     SW_EXPECT_EQUAL( 8u, loaded._height );
-    SW_EXPECT_TRUE( FileUtil::removeDirectory( root ).has_value() );
+    SW_EXPECT_TRUE( FileUtil::removeFolder( root ).has_value() );
 }
 
 /**
@@ -352,7 +352,7 @@ SW_TEST_CASE( TextureBlockEncoderTest, ImpostorAtlasVariantKeepsTheFrameMipChain
 
     const AbsolutePath root       = test::makeScratchPath( "TextureImpostorVariantCook" );
     const AbsolutePath outputPath = root.join( "models/tree/tree.impostor_albedo.etc2.dds" );
-    SW_REQUIRE_TRUE( FileUtil::ensureParentDirectoryExists( outputPath ).has_value() );
+    SW_REQUIRE_TRUE( FileUtil::ensureParentFolderExists( outputPath ).has_value() );
     TextureFormatFamily family;
     family._name   = "ETC2";
     family._suffix = ".etc2";
@@ -373,7 +373,7 @@ SW_TEST_CASE( TextureBlockEncoderTest, ImpostorAtlasVariantKeepsTheFrameMipChain
     SW_EXPECT_EQUAL( impostor.getMipCount(), loaded._mipCount );
     SW_EXPECT_LOG( "TextureImporter.VariantNoEncoder" );
     SW_EXPECT_FALSE( TextureImporter::writeVariantMipChain( listMip, atlas._size, atlas._size, family, TextureFormatUsage::HDR, false, sourcePath, outputPath ) ); // HDR 은 선형이다
-    SW_EXPECT_TRUE( FileUtil::removeDirectory( root ).has_value() );
+    SW_EXPECT_TRUE( FileUtil::removeFolder( root ).has_value() );
 }
 
 /**
@@ -409,7 +409,7 @@ SW_TEST_CASE( TextureBlockEncoderTest, SRGBRuleVariantsCarryTheSRGBFormat )
         rule._format                  = format;
         rule._bSRGB                   = bSRGB ? SW_TRUE : SW_FALSE;
         const AbsolutePath outputPath = root.join( TextureFormatFamily::makeVariantPath( "textures/a.dds", family._suffix ) );
-        if ( FileUtil::ensureParentDirectoryExists( outputPath ).has_value() == false ||
+        if ( FileUtil::ensureParentFolderExists( outputPath ).has_value() == false ||
              TextureImporter::cookTextureVariantImage( image, root.join( "textures_raw/a.png" ), outputPath, rule, family ) == false )
             return 0;
         vector<uint8> output;
@@ -426,5 +426,5 @@ SW_TEST_CASE( TextureBlockEncoderTest, SRGBRuleVariantsCarryTheSRGBFormat )
     SW_EXPECT_LOG( "TextureImporter.VariantNoSRGBPair" ); // 규칙 읽기도 BC4 의 sRGB 를 막는다(`TextureImportConfig.SRGBWithoutPair`)
     SW_EXPECT_EQUAL( 0u, cook( etc2, TextureImportFormat::BC4, true ) );
     SW_EXPECT_TRUE( Texture2D::toRHIFormatFromDXGI( DDSFormat::kDXGIASTC4x4UnormSRGB ) == RHIFormat::ASTC_4x4_UNORM_SRGB ); // _SRGB 번호는 sRGB 짝으로 읽는다(DDS 표)
-    SW_EXPECT_TRUE( FileUtil::removeDirectory( root ).has_value() );
+    SW_EXPECT_TRUE( FileUtil::removeFolder( root ).has_value() );
 }

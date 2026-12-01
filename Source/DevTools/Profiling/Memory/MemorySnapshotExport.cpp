@@ -248,7 +248,7 @@ namespace sw
     AbsolutePath MemorySnapshotExport::reserveFolder( const AbsolutePath& root )
     {
         // 같은 초에 다른 프로세스(병렬 실행)가 같은 이름을 고를 수 있다 — 만들기가 곧 자리 잡기다.
-        return FileUtil::reserveUniquePath( root.join( MemorySnapshot::makeTimeLabel() ), {}, FileEntryKind::Directory, MemorySnapshotExportInternal::kMaxSameSecondSuffix );
+        return FileUtil::reserveUniquePath( root.join( MemorySnapshot::makeTimeLabel() ), {}, FileEntryKind::Folder, MemorySnapshotExportInternal::kMaxSameSecondSuffix );
     }
 
     AbsolutePath MemorySnapshotExport::findLatestFolder( const AbsolutePath& root )

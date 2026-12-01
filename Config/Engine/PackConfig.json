@@ -15,7 +15,7 @@
     "_listScenePattern": [ "game/*/maps/*.scene.xml" ]
   },
   "_bExcludeRawShaderSource": true,
-  "_listGlobalExcludeDirectory": [
+  "_listGlobalExcludeFolder": [
     "rigs_raw",
     "docs",
     ".git",
@@ -39,7 +39,7 @@
   "_listRule": [
     {
       "_name": "Exclude_Localization_Authoring_Tables",
-      "_listExcludeDirectory": [],
+      "_listExcludeFolder": [],
       "_listExcludePattern": [
         "*.strings.xml",
         "*.translation.xml"

@@ -62,15 +62,15 @@ namespace sw::editor
         vector<AbsolutePath> listFolder;
         if ( FileUtil::collectFolders( _rootFolder, listFolder, ScanDepth::TopOnly ) == false )
             return; // 아직 한 번도 모으지 않았으면 루트가 없다
-        // 이름이 yyyyMMdd-HHmmss(-n) 이라 이름 역순이 최근 순이다(BugReport::findLatestDirectory 와 같은 규칙).
+        // 이름이 yyyyMMdd-HHmmss(-n) 이라 이름 역순이 최근 순이다(BugReport::findLatestFolder 와 같은 규칙).
         VectorUtil::sort( listFolder, []( const AbsolutePath& lhs, const AbsolutePath& rhs )
         { return rhs < lhs; } );
         _listRow.reserve( listFolder.size() );
         for ( const AbsolutePath& folder : listFolder )
         {
             BugReportRow row{};
-            row._directory = folder.str();
-            row._name      = PathText::getFileNamePart( folder.str() );
+            row._folder = folder.str();
+            row._name   = PathText::getFileNamePart( folder.str() );
             BugReport report;
             if ( BugReport::readInfo( folder, report ) )
                 row._note = report._note;

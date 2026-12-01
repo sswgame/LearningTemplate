@@ -92,7 +92,7 @@ namespace sw
             // 이 호스트가 읽지 않는 에셋 종류(전용 서버의 텍스처 · 셰이더 바이너리 · 오디오)는 없는 것으로 친다 — 서버 팩에는 들어 있지도 않다.
             if ( engine::getSubsystem<AssetPaths>().isExcludedForHost( relativePath ) )
                 return false;
-            if ( AssetPaths::hasParentDirectoryComponent( relativePath ) )
+            if ( AssetPaths::hasParentFolderComponent( relativePath ) )
             {
                 SW_LOG_WARNING_ID( "AssetIO.RefusingAssetIdWould", "Refusing asset id '%#' — '..' would leave the content root", relativePath );
                 return false;
@@ -261,7 +261,7 @@ namespace sw
             return false;
         string            remappedPath;
         const string_view relativePath    = remapForRead( id.view(), remappedPath );
-        const bool        bUnreadableHere = engine::getSubsystem<AssetPaths>().isExcludedForHost( relativePath ) || AssetPaths::hasParentDirectoryComponent( relativePath );
+        const bool        bUnreadableHere = engine::getSubsystem<AssetPaths>().isExcludedForHost( relativePath ) || AssetPaths::hasParentFolderComponent( relativePath );
         if ( bUnreadableHere )
             return false;
 
@@ -285,7 +285,7 @@ namespace sw
     {
         const string_view relativeFolder = folderID.view();
         outListID.clear();
-        const bool bNotAssetID = relativeFolder.empty() || PathText::isAbsolutePath( relativeFolder ) || AssetPaths::hasParentDirectoryComponent( relativeFolder );
+        const bool bNotAssetID = relativeFolder.empty() || PathText::isAbsolutePath( relativeFolder ) || AssetPaths::hasParentFolderComponent( relativeFolder );
         if ( bNotAssetID )
         {
             SW_LOG_ERROR_ID( "AssetIO.CannotListAssetFolder", "Cannot list '%#' - an asset folder is a relative asset id without '..'", relativeFolder );

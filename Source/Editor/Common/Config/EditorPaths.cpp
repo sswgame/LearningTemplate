@@ -36,9 +36,9 @@ namespace sw::editor
              *          사용자의 Saved/Editor 에 남아 다음 실행(사람 · 다른 시나리오)이 그 상태로 시작했다. 실행 뿌리(`ProcessRoots::_run`)가 실행마다 새 폴더라 비우지 않고,
              *          동시에 도는 App 끼리 겹치지 않는다. 리로드 · 백엔드 교체로 다시 선 인스턴스는 같은 폴더를 이어 쓴다(자동 저장 세션 폴더 · 레이아웃).
              */
-            static AbsolutePath ensureStateDirectory( AbsolutePath folder )
+            static AbsolutePath ensureStateFolder( AbsolutePath folder )
             {
-                (void)FileUtil::ensureDirectoryExists( folder );
+                (void)FileUtil::ensureFolderExists( folder );
                 return folder;
             }
         };
@@ -50,7 +50,7 @@ namespace sw::editor
     DiskPath EditorPaths::findContentFolder( string_view folderID )
     {
         const optional<DiskPath> folder = editor::getSubsystem<AssetPaths>().toDiskPath( folderID );
-        return folder.has_value() && FileUtil::isDirectory( *folder ) ? *folder : DiskPath{};
+        return folder.has_value() && FileUtil::isFolder( *folder ) ? *folder : DiskPath{};
     }
 
     string EditorPaths::getSceneDialogFolderPath()
@@ -58,16 +58,16 @@ namespace sw::editor
         return findContentFolder( PathText::joinPath( editor::getSubsystem<const GameConfig>()._packRoot.get(), constant::path::kMapsFolder ) ).str();
     }
 
-    AbsolutePath EditorPaths::getEditorStateDirectory()
+    AbsolutePath EditorPaths::getEditorStateFolder()
     {
         // 자동화 실행은 빈 폴더를 쓴다 — 사용자의 레이아웃 · 테마 · 최근 씬과 무관하게 시작하고, 사용자 상태에 쓰지 않는다.
         // `gv_editorStateDir` 는 디스크 경로 변수라 값을 받을 때 이미 절대로 풀었다(R5) — 여기서 다시 풀지 않는다.
         const AbsolutePath variableDir = gv_editorStateDir.getPath();
         if ( variableDir.empty() == false )
-            return EditorPathsInternal::ensureStateDirectory( variableDir );
+            return EditorPathsInternal::ensureStateFolder( variableDir );
         const ProcessRoots& roots = ProcessRoots::get();
-        return EditorPathsInternal::ensureStateDirectory( editor::getSubsystem<CommandLine>().isAutomatedRun() ? roots._run.join( EditorPathsInternal::kRunStateFolder )
-                                                                                                               : roots._project.join( config::kDirSavedEditor ) );
+        return EditorPathsInternal::ensureStateFolder( editor::getSubsystem<CommandLine>().isAutomatedRun() ? roots._run.join( EditorPathsInternal::kRunStateFolder )
+                                                                                                            : roots._project.join( config::kDirSavedEditor ) );
     }
 
     AbsolutePath EditorPaths::resolveEditorStateFile( const utf8* pFileName )
@@ -75,7 +75,7 @@ namespace sw::editor
         // 이름이 없으면 빈 경로다(그 경로의 I/O 는 없는 파일처럼 실패한다).
         if ( StringUtil::isNullOrEmpty( pFileName ) )
             return {};
-        return getEditorStateDirectory().join( pFileName );
+        return getEditorStateFolder().join( pFileName );
     }
 
     const AssetPaths& EditorPaths::getAssetPaths()

@@ -17,9 +17,9 @@ namespace sw::editor
     /** @brief 지난 BugReport 폴더 한 줄입니다(값만). */
     struct BugReportRow
     {
-        string _directory; ///< 폴더의 절대 경로(`ProcessRoots::_saved` 아래 - 목록을 만들 때 이미 절대다)
-        string _name;      ///< 폴더 이름(`yyyyMMdd-HHmmss`)
-        string _note;      ///< info.txt 의 메모. 읽지 못하면 비어 있다
+        string _folder; ///< 폴더의 절대 경로(`ProcessRoots::_saved` 아래 - 목록을 만들 때 이미 절대다)
+        string _name;   ///< 폴더 이름(`yyyyMMdd-HHmmss`)
+        string _note;   ///< info.txt 의 메모. 읽지 못하면 비어 있다
     };
 
     /** @brief 버그 리포트 창이 한 프레임 그릴 값입니다. 포인터 · 참조를 두지 않는다(MVVM 계약). */
@@ -49,10 +49,10 @@ namespace sw::editor
          * @return 폴더와 info.txt 를 썼으면 true 입니다(View 가 메모 칸을 비운다 — info.txt 에 남았다).
          */
         bool captureNow( const string& note );
-        /** @brief 폴더 @p directory 를 파일 탐색기로 엽니다. */
-        static void showInFileExplorer( const string& directory );
-        /** @brief 폴더 @p directory 가 남긴 자리(씬 · 카메라)로 돌아갑니다. 결과는 로그에 남습니다. */
-        static void goTo( const string& directory );
+        /** @brief 폴더 @p folder 를 파일 탐색기로 엽니다. */
+        static void showInFileExplorer( const string& folder );
+        /** @brief 폴더 @p folder 가 남긴 자리(씬 · 카메라)로 돌아갑니다. 결과는 로그에 남습니다. */
+        static void goTo( const string& folder );
 
     private:
         /** @brief 루트 아래 폴더를 다시 읽어 줄을 채웁니다. */

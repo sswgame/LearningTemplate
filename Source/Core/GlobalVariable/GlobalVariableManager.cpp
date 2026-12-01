@@ -41,8 +41,8 @@ namespace sw
                 return *static_cast<const int32*>( pData );
             }
 
-            /** @brief 디스크 경로 변수의 상대 경로 기준입니다(`setPathBaseDirectory` - 기동 때 한 번, 그 뒤 읽기만). */
-            static inline optional<AbsolutePath> s_pathBaseDirectory;
+            /** @brief 디스크 경로 변수의 상대 경로 기준입니다(`setPathBaseFolder` - 기동 때 한 번, 그 뒤 읽기만). */
+            static inline optional<AbsolutePath> s_pathBaseFolder;
         };
 
         /**
@@ -177,13 +177,13 @@ namespace sw
             {
                 if ( text.empty() )
                     return GlobalVariableStringOps::parseValue( info, text );
-                if ( GlobalVariableInternal::s_pathBaseDirectory.has_value() == false )
+                if ( GlobalVariableInternal::s_pathBaseFolder.has_value() == false )
                 {
                     if ( AbsolutePath::isStrictAbsolute( text ) == false )
                         return false; // 기준을 정하기 전에는 상대 경로를 풀 곳이 없다
                     return GlobalVariableStringOps::parseValue( info, AbsolutePath::tryMake( text )->str() );
                 }
-                const optional<AbsolutePath> resolved = AbsolutePath::tryResolve( text, *GlobalVariableInternal::s_pathBaseDirectory );
+                const optional<AbsolutePath> resolved = AbsolutePath::tryResolve( text, *GlobalVariableInternal::s_pathBaseFolder );
                 if ( resolved.has_value() == false )
                     return false;
                 return GlobalVariableStringOps::parseValue( info, resolved->str() );
@@ -462,9 +462,9 @@ namespace sw
         return true;
     }
 
-    void GlobalVariableManager::setPathBaseDirectory( const AbsolutePath& baseDirectory )
+    void GlobalVariableManager::setPathBaseFolder( const AbsolutePath& baseFolder )
     {
-        GlobalVariableInternal::s_pathBaseDirectory = baseDirectory;
+        GlobalVariableInternal::s_pathBaseFolder = baseFolder;
     }
 
     expected<void> GlobalVariableInfo::setValueFromCommandLine( string_view strValue )

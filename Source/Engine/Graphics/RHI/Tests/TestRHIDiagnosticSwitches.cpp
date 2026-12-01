@@ -14,11 +14,11 @@ namespace
     /** @brief @p pArgument 하나(없으면 nullptr)를 받은 명령줄 표를 @p outCommandLine 에 채웁니다. */
     void parseDiagnosticCommandLine( CommandLine& outCommandLine, const utf8* pArgument )
     {
-        const optional<AbsolutePath> baseDirectory = AbsolutePath::tryMake( test::makeScratchPath( "base" ).str() );
-        SW_ASSERT( baseDirectory.has_value() );
+        const optional<AbsolutePath> baseFolder = AbsolutePath::tryMake( test::makeScratchPath( "base" ).str() );
+        SW_ASSERT( baseFolder.has_value() );
         outCommandLine.initialize();
         utf8* argv[] = { const_cast<utf8*>( "TestApp.exe" ), const_cast<utf8*>( pArgument ) };
-        outCommandLine.parse( pArgument != nullptr ? 2 : 1, argv, *baseDirectory );
+        outCommandLine.parse( pArgument != nullptr ? 2 : 1, argv, *baseFolder );
         SW_EXPECT_TRUE( outCommandLine.getParseErrors().empty() );
     }
 

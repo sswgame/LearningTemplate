@@ -177,18 +177,18 @@ namespace sw
                     return false;
                 uint16     optionalHeaderSize{ 0 };
                 uint16     magic{ 0 };
-                uint32     directoryCount{ 0 };
+                uint32     folderCount{ 0 };
                 const bool bHeaderRead = readAt( bytes, peOffset + kCoffSectionCount, outView._sectionCount ) &&
                                          readAt( bytes, peOffset + kCoffOptionalHeaderSize, optionalHeaderSize ) &&
                                          readAt( bytes, peOffset + kCoffHeaderEnd, magic ) &&
-                                         readAt( bytes, peOffset + kCoffHeaderEnd + kOptionalDirectoryCount, directoryCount );
+                                         readAt( bytes, peOffset + kCoffHeaderEnd + kOptionalDirectoryCount, folderCount );
                 if ( bHeaderRead == false || magic != kOptionalMagicPe32Plus )
                     return false;
-                const uint64 directoryBase = peOffset + kCoffHeaderEnd + kOptionalDirectoryBegin;
-                if ( directoryCount > kDirectoryImport && readAt( bytes, directoryBase + kDirectoryImport * kDirectoryEntrySize, outView._importRva ) == false )
+                const uint64 folderBase = peOffset + kCoffHeaderEnd + kOptionalDirectoryBegin;
+                if ( folderCount > kDirectoryImport && readAt( bytes, folderBase + kDirectoryImport * kDirectoryEntrySize, outView._importRva ) == false )
                     return false;
-                if ( directoryCount > kDirectoryDelayImport &&
-                     readAt( bytes, directoryBase + kDirectoryDelayImport * kDirectoryEntrySize, outView._delayImportRva ) == false )
+                if ( folderCount > kDirectoryDelayImport &&
+                     readAt( bytes, folderBase + kDirectoryDelayImport * kDirectoryEntrySize, outView._delayImportRva ) == false )
                     return false;
                 outView._sectionOffset = peOffset + kCoffHeaderEnd + optionalHeaderSize;
                 return outView._sectionOffset + static_cast<uint64>( outView._sectionCount ) * kSectionHeaderSize <= bytes.size();
@@ -413,7 +413,7 @@ namespace sw
         return true;
     }
 
-    bool ModuleLibraryPatch::hasImportDirectory( const vector<uint8>& bytes, ImportTable table )
+    bool ModuleLibraryPatch::hasImportFolder( const vector<uint8>& bytes, ImportTable table )
     {
         ModuleLibraryPatchInternal::PeView view{};
         if ( ModuleLibraryPatchInternal::findPe( bytes, view ) == false )

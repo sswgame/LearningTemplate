@@ -75,8 +75,8 @@ namespace sw
              */
             [[nodiscard]] static expected<LoadBotOptions, string> readOptions( int32 argc, utf8* argv[] )
             {
-                const optional<AbsolutePath> baseDirectory = AbsolutePath::tryMake( FileUtil::getCurrentPath().str() );
-                if ( baseDirectory.has_value() == false )
+                const optional<AbsolutePath> baseFolder = AbsolutePath::tryMake( FileUtil::getCurrentPath().str() );
+                if ( baseFolder.has_value() == false )
                     return unexpected( string( "cannot read the startup directory - path arguments cannot be resolved" ) );
                 CommandLine commandLine;
                 commandLine.addArgument( { "scenario" }, CommandLineDiskPath{} );
@@ -90,7 +90,7 @@ namespace sw
                 commandLine.addArgument( { "local-server" }, int32{ 0 } );
                 commandLine.addArgument( { "max-error-percent" }, int32{ 1 } );
                 commandLine.addArgument( { "light-hash" }, false );
-                commandLine.parse( argc, argv, *baseDirectory );
+                commandLine.parse( argc, argv, *baseFolder );
                 if ( commandLine.getParseErrors().empty() == false )
                 {
                     StringBuilder<constant::buffer::kMax1024> usage;

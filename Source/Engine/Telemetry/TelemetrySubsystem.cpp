@@ -59,8 +59,8 @@ namespace sw
                     // 그 사이 지워진 파일은 시각 0 으로 맨 앞에 선다 - 다음 정리가 목록에서 뺀다.
                     FileStat lhsStat{};
                     FileStat rhsStat{};
-                    (void)FileUtil::getFileStat( lhs, lhsStat, FileStatTarget::FileOrDirectory );
-                    (void)FileUtil::getFileStat( rhs, rhsStat, FileStatTarget::FileOrDirectory );
+                    (void)FileUtil::getFileStat( lhs, lhsStat, FileStatTarget::FileOrFolder );
+                    (void)FileUtil::getFileStat( rhs, rhsStat, FileStatTarget::FileOrFolder );
                     const uint64 lhsTime = lhsStat._writeTime / static_cast<uint64>( FileUtil::kFileTimeTicksPerSecond ); // 초로 견준다(같은 초는 경로 순)
                     const uint64 rhsTime = rhsStat._writeTime / static_cast<uint64>( FileUtil::kFileTimeTicksPerSecond );
                     if ( lhsTime != rhsTime )
@@ -232,7 +232,7 @@ namespace sw
         // 지난 실행이 닫지 못하고 남긴 파일까지 이어 받는다 — 동의가 켜지면 올리고, 동의가 꺼지면 `setConsent( false )` 가 지운다. 폴더 읽기는 잠금 밖이다.
         vector<AbsolutePath> listLeftover;
         vector<AbsolutePath> listFile;
-        if ( FileUtil::isDirectory( folderPath ) && FileUtil::collectFiles( folderPath, "", listFile, ScanDepth::TopOnly ) )
+        if ( FileUtil::isFolder( folderPath ) && FileUtil::collectFiles( folderPath, "", listFile, ScanDepth::TopOnly ) )
         {
             for ( const AbsolutePath& path : listFile )
             {
@@ -781,7 +781,7 @@ namespace sw
     {
         if ( job._listLine.empty() )
             return;
-        if ( FileUtil::ensureDirectoryExists( _spoolFolder.get() ).has_value() == false )
+        if ( FileUtil::ensureFolderExists( _spoolFolder.get() ).has_value() == false )
         {
             SW_LOG_WARNING_ID( "Telemetry.TelemetrySpoolFolderCannot", "Telemetry spool folder '%#' cannot be created - %# events dropped", _spoolFolder.get().c_str(), static_cast<uint32>( job._listLine.size() ) );
             return;

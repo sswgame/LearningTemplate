@@ -38,11 +38,11 @@ namespace sw::editor
             }
 
             /** @brief 폴더 순회 콜백입니다. 토큰 파일이면 접미사를 뺀 이름을 목록(@p pContext)에 더합니다. */
-            static bool addThemeName( void* pContext, const DirectoryEntry& entry )
+            static bool addThemeName( void* pContext, const FolderEntry& entry )
             {
                 const string_view fileName = PathText::getFileNamePart( entry._path );
                 const string_view extension{ EditorThemeTokens::kExtension };
-                if ( entry._bDirectory == false && StringUtil::endsWith( fileName, extension, TextCase::IgnoreCase ) )
+                if ( entry._bFolder == false && StringUtil::endsWith( fileName, extension, TextCase::IgnoreCase ) )
                     static_cast<vector<string>*>( pContext )->emplace_back( fileName.substr( 0, fileName.size() - extension.size() ) );
                 return true;
             }
@@ -109,7 +109,7 @@ namespace sw::editor
         if ( folder.empty() )
             return;
         // 폴더가 없으면 목록이 비고, 부르는 쪽이 기본 벌을 찾다 실패를 남긴다.
-        (void)FileUtil::forEachDirectoryEntry( folder, ScanDepth::TopOnly, &EditorThemeTokensInternal::addThemeName, &outListName );
+        (void)FileUtil::forEachFolderEntry( folder, ScanDepth::TopOnly, &EditorThemeTokensInternal::addThemeName, &outListName );
         VectorUtil::sort( outListName );
     }
 

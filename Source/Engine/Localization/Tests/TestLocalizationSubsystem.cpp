@@ -262,7 +262,7 @@ SW_TEST_CASE( LocalizationManagerTest, UnmountingGameProjectsKeepsEngineStrings 
     const sw::AbsolutePath    engineFolder = domain.makeDiskPath( "engine" );
     const sw::AbsolutePath    gameFolder   = domain.makeDiskPath( "game" );
     const sw::AbsolutePath    enginePath   = engineFolder.join( "engine.locproject.xml" );
-    SW_REQUIRE_TRUE( sw::FileUtil::ensureDirectoryExists( engineFolder ).has_value() );
+    SW_REQUIRE_TRUE( sw::FileUtil::ensureFolderExists( engineFolder ).has_value() );
     SW_REQUIRE_TRUE( sw::FileUtil::writeFile( enginePath, R"(<LocalizationProject name="engineTest" sourceCulture="en"><stringTables><item>e.strings.xml</item></stringTables></LocalizationProject>)" ).has_value() );
     SW_REQUIRE_TRUE( sw::FileUtil::writeFile( engineFolder.join( "e.strings.xml" ), R"(<SourceStringTable culture="en"><entries><entry key="e.key" source="Engine" /></entries></SourceStringTable>)" ).has_value() );
     LocalizationTestUtil::writeSourceTable( gameFolder, "en", R"("g.key": { "source": "Game" })" );

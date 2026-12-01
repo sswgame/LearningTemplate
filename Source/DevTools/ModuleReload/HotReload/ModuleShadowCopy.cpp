@@ -144,7 +144,7 @@ namespace sw
     {
 #if defined( SW_PLATFORM_WINDOWS )
         // 지연 import 디렉터리가 있으면 서술자를 읽든 못 읽든 올리지 않는다 — 지연 import 가 없다고 말할 수 없다.
-        if ( ModuleLibraryPatch::hasImportDirectory( bytes, ModuleLibraryPatch::ImportTable::Delay ) == false )
+        if ( ModuleLibraryPatch::hasImportFolder( bytes, ModuleLibraryPatch::ImportTable::Delay ) == false )
             return false;
         vector<string> listDLLName;
         (void)ModuleLibraryPatch::readImportDLLNames( bytes, ModuleLibraryPatch::ImportTable::Delay, listDLLName ); // 로그의 이름만 — 못 읽으면 비어 있다
@@ -166,7 +166,7 @@ namespace sw
     {
         ++inoutSerials._reloadCount;
         const string       tempName  = makeCopyName( params._moduleName, inoutSerials._reloadCount );
-        const AbsolutePath shadowDir = getCopyDirectory();
+        const AbsolutePath shadowDir = getCopyFolder();
 
         // 원본을 한 번 읽어 대조하고(리눅스는 고치고) 복사본으로 쓴다. 대조에 걸리면 복사본을 만들기 전이라 치울 것이 없다.
         vector<uint8> bytes;
@@ -199,9 +199,9 @@ namespace sw
 
 #if defined( SW_PLATFORM_WINDOWS )
         // 로더는 import 를 파일 이름으로 맞춘다 — 복사본 파일 이름이 곧 세대 이름이다. 같은 모듈의 앞 세대와 겹치지 않게 복사본마다 제 폴더에 둔다.
-        const AbsolutePath shadowDirectory = shadowDir.join( tempName );
-        const AbsolutePath shadowPath      = shadowDirectory.join( inoutLibraryName._current );
-        const bool         bWritten        = FileUtil::writeFile( shadowPath, bytes.data(), bytes.size() ).has_value();
+        const AbsolutePath shadowFolder = shadowDir.join( tempName );
+        const AbsolutePath shadowPath   = shadowFolder.join( inoutLibraryName._current );
+        const bool         bWritten     = FileUtil::writeFile( shadowPath, bytes.data(), bytes.size() ).has_value();
 #else
         const AbsolutePath shadowPath = shadowDir.join( DynamicLibrary::formatSharedLibraryName( tempName ) );
         const bool         bWritten   = FileUtil::writeFile( shadowPath, bytes.data(), bytes.size() ).has_value();
@@ -227,10 +227,10 @@ namespace sw
         ModuleShadowCopyInternal::tryDeleteFile( getDebugSymbolPath( shadowPath ) );
 #if defined( SW_PLATFORM_WINDOWS )
         // Windows 복사본은 제 폴더(`<모듈>_<번호>/<세대 이름>.dll`)에 있다 — 비었으면 폴더도 지운다(아직 매핑된 것이 남으면 종료 정리 · 주인 정리가 거둔다).
-        const AbsolutePath   directoryPath = shadowPath.getParent();
+        const AbsolutePath   parentFolderPath = shadowPath.getParent();
         vector<AbsolutePath> listLeftFile;
-        if ( PathText::isPathUnderRoot( getCopyDirectory().str(), directoryPath.str(), RootInclusion::ExcludeRoot ) && FileUtil::collectFiles( directoryPath, "", listLeftFile, ScanDepth::TopOnly ) && listLeftFile.empty() )
-            (void)FileUtil::removeDirectory( directoryPath );
+        if ( PathText::isPathUnderRoot( getCopyFolder().str(), parentFolderPath.str(), RootInclusion::ExcludeRoot ) && FileUtil::collectFiles( parentFolderPath, "", listLeftFile, ScanDepth::TopOnly ) && listLeftFile.empty() )
+            (void)FileUtil::removeFolder( parentFolderPath );
 #endif
     }
 
@@ -247,10 +247,10 @@ namespace sw
 
     AbsolutePath ModuleShadowCopy::findBuiltDebugSymbolPath( const AbsolutePath& libraryPath )
     {
-        const AbsolutePath besideLibrary   = getDebugSymbolPath( libraryPath );
-        const string_view  fileName        = PathText::getFileNamePart( besideLibrary.str() );
-        const AbsolutePath symbolDirectory = ProcessRoots::get()._binary.join( DynamicLibrary::kSymbolFolder );
-        AbsolutePath       found           = symbolDirectory.join( fileName );
+        const AbsolutePath besideLibrary = getDebugSymbolPath( libraryPath );
+        const string_view  fileName      = PathText::getFileNamePart( besideLibrary.str() );
+        const AbsolutePath symbolFolder  = ProcessRoots::get()._binary.join( DynamicLibrary::kSymbolFolder );
+        AbsolutePath       found         = symbolFolder.join( fileName );
         if ( FileUtil::exists( found ) == false )
             found = FileUtil::exists( besideLibrary ) ? besideLibrary : AbsolutePath{};
         return found;
@@ -263,20 +263,20 @@ namespace sw
         return string{ nameBuilder.c_str() };
     }
 
-    AbsolutePath ModuleShadowCopy::getCopyDirectory()
+    AbsolutePath ModuleShadowCopy::getCopyFolder()
     {
         StringBuilder<constant::buffer::kMax256> textBuilder;
         textBuilder.append( "ModuleShadow/" ).append( Process::getCurrentProcessID() );
         return ProcessRoots::get()._run.join( textBuilder.view() );
     }
 
-    uint32 ModuleShadowCopy::removeCopies( const AbsolutePath& directoryPath )
+    uint32 ModuleShadowCopy::removeCopies( const AbsolutePath& rootFolderPath )
     {
         vector<AbsolutePath> listFile;
-        if ( FileUtil::collectFiles( directoryPath, "", listFile, ScanDepth::TopOnly ) == false )
+        if ( FileUtil::collectFiles( rootFolderPath, "", listFile, ScanDepth::TopOnly ) == false )
             return 0; // 아직 아무것도 쓰지 않았다
         vector<AbsolutePath> listFolder;
-        (void)FileUtil::collectFolders( directoryPath, listFolder, ScanDepth::TopOnly ); // 폴더가 없는 자리(리눅스)도 있다 — 파일 정리는 그대로 한다
+        (void)FileUtil::collectFolders( rootFolderPath, listFolder, ScanDepth::TopOnly ); // 폴더가 없는 자리(리눅스)도 있다 — 파일 정리는 그대로 한다
 
         uint32 removedCount{ 0 };
         for ( const AbsolutePath& filePath : listFile )
@@ -298,7 +298,7 @@ namespace sw
                 if ( FileUtil::tryRemoveFile( copyFilePath ) == false )
                     bEmptied = false;
             }
-            if ( bEmptied && FileUtil::removeDirectory( folderPath ).has_value() )
+            if ( bEmptied && FileUtil::removeFolder( folderPath ).has_value() )
                 ++removedCount;
         }
         return removedCount;

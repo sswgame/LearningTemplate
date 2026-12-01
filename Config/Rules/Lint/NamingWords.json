@@ -1862,9 +1862,7 @@
       "directive",
       "directly",
       "director",
-      "directories",
       "directors",
-      "directory",
       "dirs",
       "dirt",
       "dirty",
@@ -6176,7 +6174,6 @@
       "subcommand",
       "subcompositor",
       "subdir",
-      "subdirectory",
       "subdivide",
       "subfolder",
       "subgraph",
@@ -8075,6 +8072,50 @@
         ".claude"
       ],
       "hint": "위 층 헤더 자리의 #error 껍데기는 guard(2026-11-27 N8b) — 테스트 대역은 Fake · Mock, 델리게이트 썽크는 Source 에서 쓴다"
+    },
+    "directory": {
+      "paths": [
+        "Source/GameFramework/Kits/Feature/Online",
+        "Source/GameFramework/Runtime/Online",
+        "Source/Programs/OnlineLoadBot",
+        "Source/Engine/Server",
+        "Source/Engine/Config/Tests/TestServerConfig.cpp",
+        "Source/Games/Playground/Online",
+        "Source/Server",
+        "Source/DevTools/ModuleReload/HotReload/ModuleLibraryPatch.cpp",
+        "Source/Core/File/FileUtil.cpp",
+        "Source/Core/File/Tests/TestFile.cpp",
+        "Source/Core/Process/Posix/PosixProcess.cpp",
+        "Source/DevTools/Client/Capture/BugReport.cpp",
+        "Source/DevTools/Client/Cook/ShaderCookDriver.cpp",
+        "Source/DevTools/Cook/PackCooker.cpp",
+        "Source/DevTools/Cook/SceneCooker.cpp",
+        "Source/Editor/Panels/BugReport/Model/BugReportViewModel.cpp",
+        "Source/Engine/Content/Tests/TestMountedDiskDomain.cpp"
+      ],
+      "hint": "파일 시스템은 folder 하나(낱말 통일 — 쓰는 곳이 많은 Folder). Directory 는 서버 목록 서비스(ServerDirectory — 언리얼 서버 디렉터리 서비스 자리)와 Windows PE 이미지 데이터 디렉터리(ModuleLibraryPatch)만 · 같은 함수에 folder 이름이 이미 있는 지역 이름 파일(경로 목록 끝 9 개 — 겹침을 풀며 folder 로)"
+    },
+    "directories": {
+      "paths": [
+        "Source/GameFramework/Kits/Feature/Online",
+        "Source/GameFramework/Runtime/Online",
+        "Source/Programs/OnlineLoadBot",
+        "Source/Engine/Server",
+        "Source/Engine/Config/Tests/TestServerConfig.cpp",
+        "Source/Games/Playground/Online",
+        "Source/Server",
+        "Source/DevTools/ModuleReload/HotReload/ModuleLibraryPatch.cpp",
+        "Source/Core/File/FileUtil.cpp",
+        "Source/Core/File/Tests/TestFile.cpp",
+        "Source/Core/Process/Posix/PosixProcess.cpp",
+        "Source/DevTools/Client/Capture/BugReport.cpp",
+        "Source/DevTools/Client/Cook/ShaderCookDriver.cpp",
+        "Source/DevTools/Cook/PackCooker.cpp",
+        "Source/DevTools/Cook/SceneCooker.cpp",
+        "Source/Editor/Panels/BugReport/Model/BugReportViewModel.cpp",
+        "Source/Engine/Content/Tests/TestMountedDiskDomain.cpp"
+      ],
+      "hint": "파일 시스템은 folder 하나(낱말 통일 — 쓰는 곳이 많은 Folder). Directory 는 서버 목록 서비스(ServerDirectory — 언리얼 서버 디렉터리 서비스 자리)와 Windows PE 이미지 데이터 디렉터리(ModuleLibraryPatch)만 · 같은 함수에 folder 이름이 이미 있는 지역 이름 파일(경로 목록 끝 9 개 — 겹침을 풀며 folder 로)"
     }
   },
   "_externalPatterns": [
@@ -8440,6 +8481,12 @@
       "word": "flush · poll · take",
       "synonyms": [
         "drain"
+      ]
+    },
+    "파일 시스템 폴더": {
+      "word": "Folder",
+      "synonyms": [
+        "Directory"
       ]
     }
   }

@@ -149,7 +149,7 @@ SW_TEST_CASE( ShaderRequestLogTest, ReadFolderMergesChildFiles )
     ShaderRequestLog vkChild;
     (void)vkChild.add( makeRequestDesc( "engine/shaders/decal.hlsl", RHIBackend::Vulkan ), kDependencyKey );
     (void)vkChild.add( makeRequestDesc( "engine/shaders/decal.hlsl", RHIBackend::DirectX11 ), kDependencyKey ); // 백엔드를 바꾼 자식 — 다른 자식과 겹친다
-    SW_REQUIRE_TRUE( FileUtil::ensureDirectoryExists( folder ).has_value() );
+    SW_REQUIRE_TRUE( FileUtil::ensureFolderExists( folder ).has_value() );
     SW_REQUIRE_TRUE( FileUtil::writeFile( folder.join( "Scenario.playground.dx11.shaderrequests" ), dx11Child.makeText() ).has_value() );
     SW_REQUIRE_TRUE( FileUtil::writeFile( folder.join( "Scenario.playground.vk.shaderrequests" ), vkChild.makeText() ).has_value() );
     SW_REQUIRE_TRUE( FileUtil::writeFile( folder.join( "notes.txt" ), "not a request log" ).has_value() );

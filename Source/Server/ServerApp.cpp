@@ -188,8 +188,8 @@ namespace sw
         IServerService*        _pServerService;       ///< 모듈 서브시스템이 공개한 서버 서비스(온라인 서비스 호스트). 시작해서 멈출 때까지 들고, 없으면 nullptr
         string                 _serverConfigPath;     ///< 읽은 서버 설정 파일 경로(서비스가 옆 파일을 찾는다)
         ServerServiceContext   _serverServiceContext; ///< 서버 서비스가 `initialize` 로 받는 서버 문맥(게임 쪽에는 `_pServerConfig` 와 키트 창구만 호스트 범위에 건다)
-        ServerKitDirectory     _kitDirectory;         ///< 서버 키트 창구. 온라인 조립이 공개 · 거둔다(`ServerServiceContext::_pKitDirectory`)
-        ServerKitLocator       _kitLocator;           ///< `_kitDirectory` 를 `IServerKitLocator` 로 호스트 범위에 걸고 게임 모듈 범위가 찾는다
+        ServerKitDirectory     _kitFolder;            ///< 서버 키트 창구. 온라인 조립이 공개 · 거둔다(`ServerServiceContext::_pKitDirectory`)
+        ServerKitLocator       _kitLocator;           ///< `_kitFolder` 를 `IServerKitLocator` 로 호스트 범위에 걸고 게임 모듈 범위가 찾는다
         const ServerConfig*    _pServerConfig;        // ConfigSubsystem 가 소유한다
         MonotonicNanoseconds   _drainDeadline;        ///< 드레인 기한
         uint64                 _tickCount;
@@ -323,7 +323,7 @@ namespace sw
             server._serverServiceContext._pServerConfig    = server._pServerConfig;
             server._serverServiceContext._pMetricRegistry  = server._observability.getMetricRegistry();
             server._serverServiceContext._pHealthRegistry  = server._observability.getHealthRegistry();
-            server._serverServiceContext._pKitDirectory    = &server._kitDirectory;
+            server._serverServiceContext._pKitDirectory    = &server._kitFolder;
             // 게임 쪽(네트워크 세션)에는 공유 형식인 설정과 지표 레지스트리만 건다 — 서버 서비스 문맥은 `Engine/Server/` 형식이라 클라이언트와 함께 짓는 코드가 알면 안 된다.
             engine::getSubsystem<GameNetSessionSubsystem>().bindMetricRegistry( server._observability.getMetricRegistry() ); // 게임 포트 지표(감사 N-7) — 게임이 포트를 열 때 샤드마다 올린다
             // 키트 창구는 게임 모듈 범위에도 걸린다(`GameModuleManager::fillModuleSubsystemScope`) — 게임 서버 코드가 백필 같은 키트 인터페이스를 찾는다.
@@ -454,8 +454,8 @@ namespace sw
         , _pServerService{ nullptr }
         , _serverConfigPath{}
         , _serverServiceContext{}
-        , _kitDirectory{}
-        , _kitLocator{ _kitDirectory }
+        , _kitFolder{}
+        , _kitLocator{ _kitFolder }
         , _pServerConfig{ nullptr }
         , _drainDeadline{}
         , _tickCount{ 0 }

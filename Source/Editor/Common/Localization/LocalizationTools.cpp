@@ -440,7 +440,7 @@ namespace sw
                 {
                     const DiskPath   codeFolder = repositoryRoot.join( codeRoot );
                     vector<DiskPath> listFile;
-                    if ( FileUtil::isDirectory( codeFolder ) == false || FileUtil::collectFiles( codeFolder, kArrCodeExtension, SW_COUNT_OF( kArrCodeExtension ), listFile, ScanDepth::Recursive ) == false )
+                    if ( FileUtil::isFolder( codeFolder ) == false || FileUtil::collectFiles( codeFolder, kArrCodeExtension, SW_COUNT_OF( kArrCodeExtension ), listFile, ScanDepth::Recursive ) == false )
                     {
                         gatherer.addIssue( codeRoot, "code root does not exist", LogLevel::Error );
                         continue;
@@ -478,8 +478,8 @@ namespace sw
                     const DiskPath   assetFolder = resolveAbsolutePath( assetRoot );
                     vector<DiskPath> listFile;
                     // 에셋 루트가 콘텐츠 루트면 옛 작업 도메인 자리의 찌꺼기가 섞인다 — EditorContentScan 이 뺀다
-                    const bool bListed = FileUtil::isDirectory( assetFolder ) && editor::EditorContentScan::collectFiles( assetFolder, editor::EditorContentScan::kArrDataXMLExtension,
-                                                                                                                          SW_COUNT_OF( editor::EditorContentScan::kArrDataXMLExtension ), listFile, ScanDepth::Recursive );
+                    const bool bListed = FileUtil::isFolder( assetFolder ) && editor::EditorContentScan::collectFiles( assetFolder, editor::EditorContentScan::kArrDataXMLExtension,
+                                                                                                                       SW_COUNT_OF( editor::EditorContentScan::kArrDataXMLExtension ), listFile, ScanDepth::Recursive );
                     if ( bListed == false )
                     {
                         gatherer.addIssue( assetRoot, "asset root does not exist", LogLevel::Error );
@@ -514,7 +514,7 @@ namespace sw
             outListProjectPath.push_back( engineProject.str() );
             // 키트 프로젝트(엔진 현지화 폴더 아래 `kits/<키트>/`)는 키트 모듈이 실행 중에 올린다(`SW_LOCALIZATION_PROJECT`) — 수집은 엔진 프로젝트와 함께 모은다.
             vector<AbsolutePath> listNested;
-            if ( editor::EditorContentScan::collectFiles( FileUtil::toDiskPath( PathText::getDirectoryPart( engineProject.str() ) ), ".xml", listNested, ScanDepth::Recursive ) )
+            if ( editor::EditorContentScan::collectFiles( FileUtil::toDiskPath( PathText::getFolderPart( engineProject.str() ) ), ".xml", listNested, ScanDepth::Recursive ) )
             {
                 VectorUtil::sort( listNested );
                 for ( const AbsolutePath& nestedPath : listNested )
@@ -550,7 +550,7 @@ namespace sw
         for ( const DiskPath& gameFolder : listGameFolder )
         {
             vector<DiskPath> listFile;
-            const bool       bSkipGameFolder = gameFolder.empty() || FileUtil::isDirectory( gameFolder ) == false || FileUtil::collectFiles( gameFolder, ".xml", listFile, ScanDepth::TopOnly ) == false;
+            const bool       bSkipGameFolder = gameFolder.empty() || FileUtil::isFolder( gameFolder ) == false || FileUtil::collectFiles( gameFolder, ".xml", listFile, ScanDepth::TopOnly ) == false;
             if ( bSkipGameFolder )
                 continue;
             for ( const DiskPath& filePath : listFile )

@@ -50,7 +50,7 @@ namespace
             for ( const string& domain : { string( "common" ), string( DomainRoundTripInternal::kGamePack ) } )
             {
                 const AbsolutePath folder = DomainRoundTripInternal::makeDomainFolder( domain );
-                if ( FileUtil::ensureDirectoryExists( folder ).has_value() == false || FileUtil::writeFile( folder.join( "shared.txt" ), domain ).has_value() == false )
+                if ( FileUtil::ensureFolderExists( folder ).has_value() == false || FileUtil::writeFile( folder.join( "shared.txt" ), domain ).has_value() == false )
                 {
                     fixed_string<constant::buffer::kMax512> text;
                     formatstring( text.data(), text.capacity(), "could not write the shared file under %#", folder.str() );
@@ -66,7 +66,7 @@ namespace
         static void removeAll()
         {
             for ( const string& domain : { string( "common" ), string( DomainRoundTripInternal::kGamePack ) } )
-                (void)FileUtil::removeDirectory( DomainRoundTripInternal::makeDomainFolder( domain ) );
+                (void)FileUtil::removeFolder( DomainRoundTripInternal::makeDomainFolder( domain ) );
         }
     };
 } // namespace

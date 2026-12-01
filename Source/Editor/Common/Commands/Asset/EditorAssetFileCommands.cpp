@@ -438,7 +438,7 @@ namespace sw::editor
     AbsolutePath EditorAssetFileCommands::makeUniquePath( const AbsolutePath& folderAbs, string_view stem, string_view suffix )
     {
         // 만들기가 곧 자리 잡기다(`reserveUniquePath`) — "있나 보고 고르기" 는 번호를 다 쓰면 있는 파일을 돌려줘 덮어썼다. 접미사가 빈 글이면 폴더다.
-        return FileUtil::reserveUniquePath( folderAbs.join( stem ), suffix, suffix.empty() ? FileEntryKind::Directory : FileEntryKind::File, EditorAssetFileCommandsInternal::kMaxUniqueSuffix, "_" );
+        return FileUtil::reserveUniquePath( folderAbs.join( stem ), suffix, suffix.empty() ? FileEntryKind::Folder : FileEntryKind::File, EditorAssetFileCommandsInternal::kMaxUniqueSuffix, "_" );
     }
 
     uint32 EditorAssetFileCommands::replaceReference( string& inoutText, string_view oldID, string_view newID )
@@ -470,7 +470,7 @@ namespace sw::editor
     bool EditorAssetFileCommands::createFolder( const AbsolutePath& parentAbs, AbsolutePath& outFolderAbs )
     {
         outFolderAbs = makeUniquePath( parentAbs, "new_folder", "" );
-        if ( FileUtil::ensureDirectoryExists( outFolderAbs ).has_value() )
+        if ( FileUtil::ensureFolderExists( outFolderAbs ).has_value() )
             return true;
         SW_LOG_ERROR_ID( "EditorAssetFileCommands.CouldNotCreateFolder", "Could not create the folder '%#'", outFolderAbs.str() );
         return false;
@@ -823,7 +823,7 @@ namespace sw::editor
     {
         const AbsolutePath source      = sourceFolderAbs;
         const AbsolutePath destination = destinationParentAbs.join( PathText::getFileNamePart( source.str() ) );
-        if ( FileUtil::isDirectory( source ) == false )
+        if ( FileUtil::isFolder( source ) == false )
             return unexpected( Error{ ErrorKind::NotFound, "not a folder", source.str() } );
         // 폴더를 자기 안으로 옮기면 끝없이 깊어진다
         if ( PathText::isPathUnderRoot( source.str(), destination.str(), RootInclusion::IncludeRoot ) )
@@ -984,7 +984,7 @@ namespace sw::editor
 #else
         // 리눅스 파일 관리자에는 "선택한 채로 열기" 표준이 없다. 그래서 폴더까지만 연다.
         StringBuilder<constant::buffer::kMax512> commandBuilder;
-        commandBuilder.appendFormat( "xdg-open \"%#\"", PathText::getDirectoryPart( path ) );
+        commandBuilder.appendFormat( "xdg-open \"%#\"", PathText::getFolderPart( path ) );
         command = string( commandBuilder.view() );
 #endif
         return command;

@@ -43,8 +43,8 @@ namespace sw::editor
     class ModuleCatalogLoadJob final : public EditorBackgroundJob<AbsolutePath, ModuleCatalogSnapshot>
     {
     public:
-        /** @brief 워커에 폴더 @p directory 를 읽으라고 요청합니다. */
-        void request( const AbsolutePath& directory );
+        /** @brief 워커에 폴더 @p folder 를 읽으라고 요청합니다. */
+        void request( const AbsolutePath& folder );
 
     private:
         static void runJob( const TaskArgs& args );
@@ -71,8 +71,8 @@ namespace sw::editor
         void pollReload();
         /** @brief 카탈로그를 한 번 읽었으면 true 입니다(폴더가 비었어도). */
         bool isReady() const { return _bLoaded == SW_TRUE; }
-        /** @brief 카탈로그 폴더 @p directory 를 이 자리에서 읽고 받아들입니다(테스트는 빈 폴더에 매니페스트를 써서 넘긴다). */
-        void                    reloadFrom( const AbsolutePath& directory );
+        /** @brief 카탈로그 폴더 @p folder 를 이 자리에서 읽고 받아들입니다(테스트는 빈 폴더에 매니페스트를 써서 넘긴다). */
+        void                    reloadFrom( const AbsolutePath& folder );
         const string&           getLoadError() const { return _loadError; }
         const ModuleCatalog&    getCatalog() const { return _catalog; }
         const ModuleResolution& getResolution() const { return _resolution; }

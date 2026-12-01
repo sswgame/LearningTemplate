@@ -108,7 +108,7 @@ namespace sw::editor
             static const ImVec4 kFailColor;
 
             /** @brief 이 실행 파일이 있는 폴더(Bin)입니다. 테스트 실행 파일 · 시나리오 실행의 작업 폴더입니다. */
-            static string getBinDirectory() { return string( PathText::getDirectoryPart( FileUtil::getExecutablePath().str() ) ); }
+            static string getBinFolder() { return string( PathText::getFolderPart( FileUtil::getExecutablePath().str() ) ); }
 
             /** @brief 지금 백엔드의 App 명령줄 플래그(`-dx12` …)입니다. 모르면 빈 글이라 App 이 설정의 기본 백엔드로 뜬다. */
             static string makeBackendArgument()
@@ -264,11 +264,11 @@ namespace sw::editor
             if ( EditorWidgets::drawButton( { EditorButtonShape::Text, SW_LOCKEY( "EdText", "RunScenario" ) } ) && bScenarioChosen )
             {
                 const string& scenarioPath = _scenarios.getChosen();
-                // 에디터 상태 폴더는 주지 않는다 — 시나리오 실행은 자식 프로세스가 제 실행 뿌리 아래 폴더를 쓴다(`EditorPaths::getEditorStateDirectory`).
+                // 에디터 상태 폴더는 주지 않는다 — 시나리오 실행은 자식 프로세스가 제 실행 뿌리 아래 폴더를 쓴다(`EditorPaths::getEditorStateFolder`).
                 const string         backendArgument = TestRunnerPanelInternal::makeBackendArgument(); // " -dx12" 꼴 — 앞 공백 · 줄표를 뗀다
                 const ProcessCommand command         = ProcessCommand::forEngineChild(
                     editor::getSubsystem<CommandLine>(), FileUtil::getExecutablePath(), TestRunOutputParser::makeScenarioArguments( scenarioPath, backendArgument.empty() ? string_view{} : string_view( backendArgument ).substr( 2 ) ) );
-                if ( _pJob->request( command, TestRunnerPanelInternal::getBinDirectory() ) )
+                if ( _pJob->request( command, TestRunnerPanelInternal::getBinFolder() ) )
                 {
                     _externalRunKind = ExternalRunKind::Scenario;
                     _externalTitle   = scenarioPath;
@@ -303,7 +303,7 @@ namespace sw::editor
                 // 작업 폴더는 Bin 이다 — 테스트는 거기서 위로 올라가며 Content/ 를 찾는다(CLAUDE.md 의 테스트 실행 규칙).
                 // 자동화 실행이 부른 테스트 자식도 자동화 실행이다(ProcessCommand::forEngineChild)
                 const ProcessCommand command = ProcessCommand::forEngineChild( editor::getSubsystem<CommandLine>(), FileUtil::getExecutablePath(), TestRunOutputParser::makeUnitTestArguments( filter ) );
-                if ( _pJob->request( command, TestRunnerPanelInternal::getBinDirectory() ) )
+                if ( _pJob->request( command, TestRunnerPanelInternal::getBinFolder() ) )
                 {
                     _externalRunKind = ExternalRunKind::UnitTestRun;
                     StringBuilder<constant::buffer::kMax256> titleBuilder;

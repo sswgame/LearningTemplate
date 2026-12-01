@@ -22,7 +22,7 @@ namespace sw
     {
     public:
         /// 이 인터페이스를 내는 키트들이다. 받는 키트는 구현 목록(`OnlineKitImplementationList`)으로 받고, 의존 이름이 여기서 나온다(`OnlineServerKit`)
-        static constexpr const utf8* kProviderKits[] = { OnlineServerKitName::kMatchmaking, OnlineServerKitName::kDirectory };
+        static constexpr const utf8* kProviderKits[] = { OnlineServerKitName::kMatchmaking, OnlineServerKitName::kFolder };
 
         IConnectAdmission()          = default;
         virtual ~IConnectAdmission() = default;

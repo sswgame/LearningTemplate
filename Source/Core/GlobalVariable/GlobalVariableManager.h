@@ -144,7 +144,7 @@ namespace sw
 
     /**
      * @brief 디스크 경로 전역 변수의 C++ 형식입니다(`SW_TEST_GLOBAL_VARIABLE( GlobalDiskPath, gv_x, "", "…" )`). 읽기 · 쓰기는 `GlobalString` 과 같다(`get` · `set`).
-     * @details 명령줄 · 콘솔 · 에디터 · 보류 값 모두 받을 때 `AbsolutePath::tryResolve` 로 기동 기준 폴더(`GlobalVariableManager::setPathBaseDirectory`)에서 절대화한다.
+     * @details 명령줄 · 콘솔 · 에디터 · 보류 값 모두 받을 때 `AbsolutePath::tryResolve` 로 기동 기준 폴더(`GlobalVariableManager::setPathBaseFolder`)에서 절대화한다.
      *          그래서 값은 늘 비었거나 절대 경로다 - 예전 `sw::string` 경로 변수는 쓰는 순간의 작업 폴더로 풀렸다. 멤버를 더하지 않는다(저장 칸이 `GlobalString` 그대로다).
      */
     class GlobalDiskPath : public GlobalString
@@ -369,7 +369,7 @@ namespace sw
          * @brief 디스크 경로 변수(`GlobalDiskPath`)의 상대 경로 기준을 정합니다. 기동 때 한 번 - 명령줄을 읽는 쪽(`CommandLineSubsystem`)이 그 셸의 작업 폴더로 부른다.
          * @details 정하기 전에는 상대 경로 값을 거절한다(절대 경로 · 빈 값은 받는다).
          */
-        static void setPathBaseDirectory( const AbsolutePath& baseDirectory );
+        static void setPathBaseFolder( const AbsolutePath& baseFolder );
 
         /** @brief 특정 변수를 기본값으로 되돌립니다. */
         bool resetToDefault( string_view name );

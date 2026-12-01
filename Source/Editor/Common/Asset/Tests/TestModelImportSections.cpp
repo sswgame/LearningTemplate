@@ -28,7 +28,7 @@ namespace
     {
         const AbsolutePath modelFolder   = root.join( "models_raw" );
         const AbsolutePath textureFolder = root.join( "textures_raw/pair" );
-        if ( FileUtil::ensureDirectoryExists( modelFolder ).has_value() == false || FileUtil::ensureDirectoryExists( textureFolder ).has_value() == false )
+        if ( FileUtil::ensureFolderExists( modelFolder ).has_value() == false || FileUtil::ensureFolderExists( textureFolder ).has_value() == false )
             return false;
         if ( FileUtil::writeFile( textureFolder.join( "wood.png" ), "wood" ).has_value() == false )
             return false;
@@ -84,7 +84,7 @@ SW_TEST_CASE( ModelImportSectionsTest, TexturedMultiMaterialGltfSplitsIntoSectio
     SW_EXPECT_EQUAL( string( "Wood" ), result._listSection[0]._sourceMaterial );
     SW_EXPECT_TRUE( result._mesh._listSection[1]._sourceMaterial == hashed_string( "Stone" ) );
 
-    SW_EXPECT_TRUE( FileUtil::removeDirectory( root ).has_value() );
+    SW_EXPECT_TRUE( FileUtil::removeFolder( root ).has_value() );
 }
 
 /**
@@ -93,7 +93,7 @@ SW_TEST_CASE( ModelImportSectionsTest, TexturedMultiMaterialGltfSplitsIntoSectio
 SW_TEST_CASE( ModelImportSectionsTest, NonJointNodeBetweenJointsKeepsTheBonePlace )
 {
     const AbsolutePath root = test::makeScratchPath( "ModelImportJointOffset" );
-    SW_REQUIRE_TRUE( FileUtil::ensureDirectoryExists( root.join( "models_raw" ) ).has_value() );
+    SW_REQUIRE_TRUE( FileUtil::ensureFolderExists( root.join( "models_raw" ) ).has_value() );
     // 위치 3 개(36 바이트) · 관절 번호 3 개(u8x4, 12 바이트) · 가중치 3 개(f32x4, 48 바이트).
     vector<uint8> listByte( 96, 0 );
     const float32 arrPosition[9]{ 0, 0, 0, 1, 0, 0, 0, 0, 1 };
@@ -130,7 +130,7 @@ SW_TEST_CASE( ModelImportSectionsTest, FailedImportKeepsThePreviousResult )
 {
     SW_EXPECT_LOG( "ModelImporter.FractureRuleMatchedSkinned" );
     const test::EditorScratchDomain domain;
-    SW_REQUIRE_TRUE( FileUtil::ensureDirectoryExists( domain.makeDiskPath( "models_raw" ) ).has_value() );
+    SW_REQUIRE_TRUE( FileUtil::ensureFolderExists( domain.makeDiskPath( "models_raw" ) ).has_value() );
     vector<uint8> listByte( 96, 0 );
     const float32 arrPosition[9]{ 0, 0, 0, 1, 0, 0, 0, 0, 1 };
     const float32 arrWeight[12]{ 1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 0, 0 };
@@ -207,7 +207,7 @@ SW_TEST_CASE( ModelImportSectionsTest, UntexturedMultiMaterialGltfStaysOneMesh )
     SW_EXPECT_TRUE( result._mesh._listSection.empty() );
     SW_EXPECT_EQUAL( size_t{ 6 }, result._mesh._listVertex.size() );
 
-    SW_EXPECT_TRUE( FileUtil::removeDirectory( root ).has_value() );
+    SW_EXPECT_TRUE( FileUtil::removeFolder( root ).has_value() );
 }
 
 /**
@@ -242,5 +242,5 @@ SW_TEST_CASE( ModelImportSectionsTest, SideFolderKeepsNestedSourceResults )
     SW_EXPECT_TRUE( FileUtil::exists( root.join( "models/hero/sword.fracture" ) ) );
     SW_EXPECT_TRUE( FileUtil::exists( root.join( "models/hero/sword/materials/steel.material" ) ) );
 
-    SW_EXPECT_TRUE( FileUtil::removeDirectory( root ).has_value() );
+    SW_EXPECT_TRUE( FileUtil::removeFolder( root ).has_value() );
 }

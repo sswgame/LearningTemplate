@@ -28,14 +28,14 @@ namespace sw
 
 namespace sw
 {
-    bool EmitTemplateLibrary::loadDirectory( const AbsolutePath& absDir, const string_view extension )
+    bool EmitTemplateLibrary::loadFolder( const AbsolutePath& absDir, const string_view extension )
     {
         for ( string& content : _arrTemplate )
         {
             content.clear();
         }
 
-        if ( FileUtil::isDirectory( absDir ) == false )
+        if ( FileUtil::isFolder( absDir ) == false )
         {
             SW_LOG_ERROR_ID( "EmitTemplateLibrary.NotDirectory", "Not a directory: %#", absDir.str() );
             return false;

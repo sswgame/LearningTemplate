@@ -47,11 +47,11 @@ namespace sw
      * @brief 디렉터리 순회가 항목마다 넘기는 값입니다.
      * @details `_path` 는 콜백 안에서만 유효합니다(순회가 버퍼 하나를 다시 씁니다). 남기려면 `string` 으로 복사하십시오.
      */
-    struct DirectoryEntry
+    struct FolderEntry
     {
-        string_view _path;                ///< 순회 루트로 시작하는 `/` 구분 UTF-8 경로(대소문자는 디스크 그대로)
-        FileStat    _fileStat{};          ///< 파일의 크기 · 쓰기 시각 — 나열이 함께 준 값이라 파일마다 `getFileStat` 를 묻지 않아도 된다. 폴더 · 파일이 아닌 것은 0 이다
-        bool        _bDirectory{ false }; ///< 디렉터리면 true(링크는 가리키는 쪽 기준)
+        string_view _path;             ///< 순회 루트로 시작하는 `/` 구분 UTF-8 경로(대소문자는 디스크 그대로)
+        FileStat    _fileStat{};       ///< 파일의 크기 · 쓰기 시각 — 나열이 함께 준 값이라 파일마다 `getFileStat` 를 묻지 않아도 된다. 폴더 · 파일이 아닌 것은 0 이다
+        bool        _bFolder{ false }; ///< 디렉터리면 true(링크는 가리키는 쪽 기준)
 
         /** @brief 항목의 디스크 경로입니다(순회가 끝난 뒤에도 들 사본). 순회 루트가 절대 경로라 늘 절대 경로다. */
         [[nodiscard]] AbsolutePath makePath() const { return AbsolutePath::tryMake( _path ).value_or( AbsolutePath{} ); }
@@ -130,8 +130,8 @@ namespace sw
     /** @brief `FileUtil::getFileStat` 이 무엇을 받는지입니다. */
     enum class FileStatTarget : uint8
     {
-        FileOnly,        ///< 일반 파일만(폴더는 false). 크기를 묻는 곳 대부분
-        FileOrDirectory, ///< 폴더도 받는다(폴더의 크기는 플랫폼 값이라 쓰지 않는다). 폴더의 쓰기 시각을 묻는 곳
+        FileOnly,     ///< 일반 파일만(폴더는 false). 크기를 묻는 곳 대부분
+        FileOrFolder, ///< 폴더도 받는다(폴더의 크기는 플랫폼 값이라 쓰지 않는다). 폴더의 쓰기 시각을 묻는 곳
     };
 
     /** @brief 폴더 훑기가 하위 폴더로 들어갈지입니다(유니티 `SearchOption.TopDirectoryOnly` · `AllDirectories` 자리). */
@@ -144,12 +144,12 @@ namespace sw
     /** @brief `FileUtil::reserveUniquePath` 가 잡아 만드는 항목의 종류입니다. */
     enum class FileEntryKind : uint8
     {
-        File,      ///< 빈 파일
-        Directory, ///< 빈 폴더
+        File,   ///< 빈 파일
+        Folder, ///< 빈 폴더
     };
 
     /** @brief 디렉터리 순회 콜백입니다. false 를 돌려주면 순회를 멈춥니다. */
-    using DirectoryEntryVisitFn = bool ( * )( void* pContext, const DirectoryEntry& entry );
+    using FolderEntryVisitFn = bool ( * )( void* pContext, const FolderEntry& entry );
 } // namespace sw
 
 namespace sw
@@ -180,25 +180,25 @@ namespace sw
          * @details `FileUtil` 의 쓰기는 스스로 부른다. 경로를 스스로 여는 쓰기(SQLite · stdio)와 폴더만 필요한 곳(파일 옮기기)이 쓴다.
          * @return 디렉터리가 있으면 값. 만들지 못했으면 경로와 이유를 로그로 알리고 실패(연산 · 경로)입니다.
          */
-        [[nodiscard]] static expected<void> ensureParentDirectoryExists( const AbsolutePath& filePath );
+        [[nodiscard]] static expected<void> ensureParentFolderExists( const AbsolutePath& filePath );
         /**
          * @brief 디렉터리가 있게 합니다(필요하면 상위 디렉터리도).
          * @details 만들지 못하면 여기서 알린다 — 말없이 넘어가면 뒤따르는 쓰기가 "열 수 없다" 로만 실패해 어느 폴더가 왜 막혔는지 모른다.
          * @return 디렉터리가 있으면 값. 만들지 못했으면 경로와 이유를 로그로 알리고 실패(연산 · 경로)입니다.
          */
-        [[nodiscard]] static expected<void> ensureDirectoryExists( const AbsolutePath& directoryPath );
+        [[nodiscard]] static expected<void> ensureFolderExists( const AbsolutePath& folderPath );
         /**
          * @brief `<basePath><extension>` 이 없으면 그것을, 있으면 `<basePath><numberSeparator>2<extension>` · `3` … 가운데 처음 빈 이름을 원자적으로 만들어 자리를 잡고 그 경로를 돌려줍니다.
-         * @details @p kind 가 `Directory` 면 빈 폴더를, `File` 이면 빈 파일을 만든다(파일은 부른 쪽이 나중에 내용을 덮어쓴다 — `writeFile` 의 바꿔치기).
+         * @details @p kind 가 `Folder` 면 빈 폴더를, `File` 이면 빈 파일을 만든다(파일은 부른 쪽이 나중에 내용을 덮어쓴다 — `writeFile` 의 바꿔치기).
          *          "있나 보고 만들기" 는 그 사이에 같은 이름을 고른 다른 프로세스 · 스레드와 겹친다. 여기서는 만들기가 실패한 쪽이 다음 번호로 간다.
          *          지운 이름은 바로 다시 나간다(가장 작은 빈 번호). 잡은 이름에 딸린 항목을 옆에 더 두는 쪽은 그 항목을 다 지울 때까지 잡은 항목을 남긴다.
          *          부모 폴더는 만든다. @p maxAttempt 개를 다 써도 못 잡거나 쓰기 게이트가 막으면 이유를 남기고 빈 경로입니다.
          */
         [[nodiscard]] static AbsolutePath reserveUniquePath( const AbsolutePath& basePath, string_view extension, FileEntryKind kind, uint32 maxAttempt = 1000, string_view numberSeparator = "-" );
-        /** @brief 경로에 항목(파일 또는 디렉터리) 이 있는지 반환합니다. 디렉터리인지는 `isDirectory` 로 묻습니다. */
+        /** @brief 경로에 항목(파일 또는 디렉터리) 이 있는지 반환합니다. 디렉터리인지는 `isFolder` 로 묻습니다. */
         static bool exists( const DiskPath& path );
         /** @brief 경로에 디렉터리가 있는지 반환합니다. */
-        static bool isDirectory( const DiskPath& path );
+        static bool isFolder( const DiskPath& path );
         /**
          * @brief 경로에 일반 파일이 있는지 반환합니다(디렉터리 · 없는 경로는 false, 링크는 가리키는 쪽 기준).
          * @details 후보 경로 여럿 중 처음 있는 것을 골라 파일로 읽는 곳(설정 · 낱개 에셋 · 셰이더 include · 폰트 찾기)이 씁니다 — 같은 이름의 폴더가
@@ -241,14 +241,14 @@ namespace sw
          */
         [[nodiscard]] static bool getFileStat( const DiskPath& fileName, FileStat& outStat, FileStatTarget target = FileStatTarget::FileOnly );
         /**
-         * @brief 이 프로세스가 파일 · 폴더를 만들었거나 바꿔 끼운 횟수입니다(`writeFile` · `copyFile` 이 성공할 때, `ensureDirectoryExists` 가 폴더를 만들 때마다 오릅니다).
+         * @brief 이 프로세스가 파일 · 폴더를 만들었거나 바꿔 끼운 횟수입니다(`writeFile` · `copyFile` 이 성공할 때, `ensureFolderExists` 가 폴더를 만들 때마다 오릅니다).
          * @details "없는 파일" 을 기억하는 캐시(`AssetPaths`)가 이 값이 바뀌면 기억을 버립니다. 파일이 생겼는데 옛 "없음" 을 돌려주지 않게 한다. 이 값을 보는 쪽은
          *          값이 같은 동안만 "없음" 을 믿는다. 이 값은 이 클래스의 입구만 올린다. 다른 프로세스(git, 바깥 편집기, 쿠커 자식)가 만든 파일은 보이지 않으므로
          *          에디터는 파일 감시 사건이 비우고(`FileWatchService`), 자식 프로세스를 기다린 쪽은 `recordExternalChanges` 를 부른다.
          */
         static uint64 getCreationEpoch();
         /**
-         * @brief 이 프로세스가 파일 · 폴더를 지운 횟수입니다(`removeFile` · `tryRemoveFile` · `removeDirectory` 가 지웠을 때 오릅니다).
+         * @brief 이 프로세스가 파일 · 폴더를 지운 횟수입니다(`removeFile` · `tryRemoveFile` · `removeFolder` 가 지웠을 때 오릅니다).
          * @details "있는 파일" 을 기억하는 캐시(`AssetPaths`)가 이 값이 바뀌면 기억을 버립니다. 지운 파일의 옛 경로를 돌려주지 않게 한다. `getCreationEpoch` 의 짝입니다.
          */
         static uint64 getRemovalEpoch();
@@ -280,7 +280,7 @@ namespace sw
          */
         [[nodiscard]] static bool tryRemoveFile( const AbsolutePath& path );
         /** @brief 디렉터리를 재귀적으로 삭제합니다. 링크(심볼릭 링크 · 정션)는 따라가지 않고 링크만 지운다. 없었거나 삭제했으면 true 입니다. */
-        [[nodiscard]] static expected<void> removeDirectory( const AbsolutePath& path );
+        [[nodiscard]] static expected<void> removeFolder( const AbsolutePath& path );
         /**
          * @brief 파일이나 폴더를 @p to 로 옮깁니다(같은 볼륨이면 이름만 바꿔 곧바로 끝난다). @p to 가 이미 있으면 실패입니다.
          * @details 큰 폴더를 지울 때 먼저 버릴 자리로 옮기고 지우기는 뒤에서 하는 데 쓴다 — 옮기기는 원자적이라 반쯤 지운 폴더를 다른 쪽이 보지 않는다.
@@ -292,7 +292,7 @@ namespace sw
          */
         [[nodiscard]] static expected<void> moveToRecycleBin( const vector<AbsolutePath>& listPath );
         /** @brief 시스템 임시 디렉터리 경로를 반환합니다. 읽지 못하면 빈 경로입니다. */
-        static AbsolutePath getTempDirectory();
+        static AbsolutePath getTempFolder();
         /**
          * @brief 바이트를 파일에 씁니다(쓰기 입구는 이것과 글 판 하나). 모드는 @p options 이고 기본은 원자적 바꿔 끼우기 · `Fast` · 기본 권한입니다.
          * @details 바꿔 끼우기(`FileWritePlacement::Replace`)는 같은 폴더의 임시 파일에 다 쓰고 결과를 확인한 뒤 원본과 바꿔 끼운다. 실패하면(디스크 가득 · 잠김 · 도중 종료)
@@ -333,7 +333,7 @@ namespace sw
         [[nodiscard]] static bool writeCrashFile( const utf8* pPath, const void* pData, size_t size );
         /**
          * @brief 이미 쓴 파일 · 폴더 @p path 를 저장 장치까지 내립니다(파일은 내용, 폴더는 항목 — 이름 바꾸기 · 만들기 · 지우기). 없는 경로는 할 일이 없어 성공입니다.
-         * @details 빠른 쓰기(`writeFile`)로 쓴 결과를 되돌리기 기록을 지우기(커밋) 전에 남기는 데 쓴다. Windows 의 폴더 항목은 NTFS 가 기록하므로 할 일이 없다(`flushDirectoryToStorage`).
+         * @details 빠른 쓰기(`writeFile`)로 쓴 결과를 되돌리기 기록을 지우기(커밋) 전에 남기는 데 쓴다. Windows 의 폴더 항목은 NTFS 가 기록하므로 할 일이 없다(`flushFolderToStorage`).
          */
         [[nodiscard]] static expected<void> flushToStorage( const AbsolutePath& path );
 
@@ -343,15 +343,15 @@ namespace sw
          *          순서는 플랫폼과 무관하다 — 폴더마다 이름의 바이트 순이고, 폴더를 만나면 그 안을 먼저 걷는다(부모가 자식보다 앞). OS 순서(NTFS 이름 순, ext4 해시 순)는 쓰지 않는다.
          * @return 디렉터리를 열지 못했거나 순회가 도중에 멈췄으면 false 입니다(콜백이 멈춘 것은 실패가 아닙니다).
          */
-        [[nodiscard]] static bool forEachDirectoryEntry( const DiskPath& directory, ScanDepth depth, DirectoryEntryVisitFn visit, void* pContext );
-        /** @brief 람다 · 함수 객체를 받는 판입니다. 할당하지 않습니다(함수 객체의 주소를 문맥으로 넘긴다). `func` 는 `bool( const DirectoryEntry& )` 입니다. */
+        [[nodiscard]] static bool forEachFolderEntry( const DiskPath& folder, ScanDepth depth, FolderEntryVisitFn visit, void* pContext );
+        /** @brief 람다 · 함수 객체를 받는 판입니다. 할당하지 않습니다(함수 객체의 주소를 문맥으로 넘긴다). `func` 는 `bool( const FolderEntry& )` 입니다. */
         template <typename Func>
-        [[nodiscard]] static bool forEachDirectoryEntry( const DiskPath& directory, ScanDepth depth, Func&& func )
+        [[nodiscard]] static bool forEachFolderEntry( const DiskPath& folder, ScanDepth depth, Func&& func )
         {
             using FuncType = std::remove_reference_t<Func>;
-            return forEachDirectoryEntry( directory, depth, []( void* pContext, const DirectoryEntry& entry ) -> bool
+            return forEachFolderEntry( folder, depth, []( void* pContext, const FolderEntry& entry ) -> bool
             { return ( *static_cast<FuncType*>( pContext ) )( entry ); },
-                                          const_cast<void*>( static_cast<const void*>( std::addressof( func ) ) ) );
+                                       const_cast<void*>( static_cast<const void*>( std::addressof( func ) ) ) );
         }
         /**
          * @brief 소문자 키(`normalizePath` 한 상대 경로)의 실제 디스크 표기를 찾습니다.
@@ -377,34 +377,34 @@ namespace sw
          * @brief 디렉터리에서 확장자 필터에 맞는 파일을 모읍니다.
          * @details 실제 파일 시스템을 훑어 얻은 경로라 대소문자를 그대로 돌려줍니다(구분자만 `/` 로 바꿉니다). 그대로 열 수
          *          있는 경로여야 하기 때문입니다. 대소문자를 구분하는 파일 시스템에서는 소문자로 바꾼 경로가 곧 "파일 없음" 입니다.
-         *          맵 키가 필요하면 받는 쪽에서 normalizePath 하십시오. 순서는 `forEachDirectoryEntry` 와 같다(폴더마다 이름의 바이트 순, 폴더를 만나면 그 안을 먼저).
+         *          맵 키가 필요하면 받는 쪽에서 normalizePath 하십시오. 순서는 `forEachFolderEntry` 와 같다(폴더마다 이름의 바이트 순, 폴더를 만나면 그 안을 먼저).
          * @return 폴더가 없으면 알리지 않고 false(없으면 빈 목록이 맞는지는 부른 쪽이 정한다 — 맞으면 `(void)` 와 이유), 순회가 도중에 멈췄으면 경로를 알리고
          *         false(목록은 모은 데까지 — 부분 목록을 전부로 믿으면 지울 것 · 구울 것을 빠뜨린다)입니다.
          * @param stopToken 협조 중단 신호입니다(`StopSource::getToken`). 올라가면 알리지 않고 멈추고 false 를 돌려줍니다 — 부른 쪽이 신호를 다시 읽고 목록을 버린다. 기본값(묶이지 않은 토큰)이면 끝까지 훑는다.
          */
-        [[nodiscard]] static bool collectFiles( const AbsolutePath& directory, string_view filterExtension, vector<AbsolutePath>& outListFilePath, ScanDepth depth, const StopToken& stopToken = {} );
+        [[nodiscard]] static bool collectFiles( const AbsolutePath& folder, string_view filterExtension, vector<AbsolutePath>& outListFilePath, ScanDepth depth, const StopToken& stopToken = {} );
         /** @brief 읽기 경로 아래의 파일은 읽기 경로입니다(쓰는 경로로 바뀌지 않는다). */
-        [[nodiscard]] static bool collectFiles( const DiskPath& directory, string_view filterExtension, vector<DiskPath>& outListFilePath, ScanDepth depth, const StopToken& stopToken = {} );
+        [[nodiscard]] static bool collectFiles( const DiskPath& folder, string_view filterExtension, vector<DiskPath>& outListFilePath, ScanDepth depth, const StopToken& stopToken = {} );
         /**
          * @brief 확장자 표(@p pFilterExtension, @p filterCount 개) 가운데 하나에 맞는 파일을 모읍니다. 표가 비면 모두입니다. 나머지는 위와 같습니다.
          * @details 열거하면서 거른다 — 모두 모은 뒤 거르면 맞지 않는 파일의 경로까지 만든다. 확장자 표는 종류 등록의 것을 넘긴다(글을 다시 적지 않는다).
          */
-        [[nodiscard]] static bool collectFiles( const AbsolutePath& directory, const string_view* pFilterExtension, size_t filterCount, vector<AbsolutePath>& outListFilePath, ScanDepth depth,
+        [[nodiscard]] static bool collectFiles( const AbsolutePath& folder, const string_view* pFilterExtension, size_t filterCount, vector<AbsolutePath>& outListFilePath, ScanDepth depth,
                                                 const StopToken& stopToken = {} );
         /** @brief 읽기 경로 폴더의 판입니다. */
-        [[nodiscard]] static bool collectFiles( const DiskPath& directory, const string_view* pFilterExtension, size_t filterCount, vector<DiskPath>& outListFilePath, ScanDepth depth,
+        [[nodiscard]] static bool collectFiles( const DiskPath& folder, const string_view* pFilterExtension, size_t filterCount, vector<DiskPath>& outListFilePath, ScanDepth depth,
                                                 const StopToken& stopToken = {} );
         /** @brief 디렉터리 아래의 폴더를 모읍니다(경로 규칙 · 반환은 collectFiles 와 같습니다). */
-        [[nodiscard]] static bool collectFolders( const AbsolutePath& directory, vector<AbsolutePath>& outListFolder, ScanDepth depth );
+        [[nodiscard]] static bool collectFolders( const AbsolutePath& folder, vector<AbsolutePath>& outListFolder, ScanDepth depth );
         /** @brief 읽기 경로 아래의 폴더는 읽기 경로입니다. */
-        [[nodiscard]] static bool collectFolders( const DiskPath& directory, vector<DiskPath>& outListFolder, ScanDepth depth );
+        [[nodiscard]] static bool collectFolders( const DiskPath& folder, vector<DiskPath>& outListFolder, ScanDepth depth );
 
     private:
         template <typename PathType>
-        [[nodiscard]] static bool collectFilesInto( const DiskPath& directory, const string_view* pFilterExtension, size_t filterCount, vector<PathType>& outListFilePath, ScanDepth depth,
+        [[nodiscard]] static bool collectFilesInto( const DiskPath& folder, const string_view* pFilterExtension, size_t filterCount, vector<PathType>& outListFilePath, ScanDepth depth,
                                                     const StopToken& stopToken );
         template <typename PathType>
-        [[nodiscard]] static bool collectFoldersInto( const DiskPath& directory, vector<PathType>& outListFolder, ScanDepth depth );
+        [[nodiscard]] static bool collectFoldersInto( const DiskPath& folder, vector<PathType>& outListFolder, ScanDepth depth );
     };
 } // namespace sw
 

@@ -72,7 +72,7 @@ namespace sw
     class IServerDirectoryControl
     {
     public:
-        static constexpr const utf8* kProviderKit = OnlineServerKitName::kDirectory; ///< 이 인터페이스를 내는 키트다. 받는 키트의 의존 이름이 여기서 나온다(`OnlineServerKit`)
+        static constexpr const utf8* kProviderKit = OnlineServerKitName::kFolder; ///< 이 인터페이스를 내는 키트다. 받는 키트의 의존 이름이 여기서 나온다(`OnlineServerKit`)
 
         IServerDirectoryControl()          = default;
         virtual ~IServerDirectoryControl() = default;

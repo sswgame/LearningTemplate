@@ -270,7 +270,7 @@ namespace sw
         void               restoreFileAtEnd( const AbsolutePath& absolutePath, string originalText ) override;
         [[nodiscard]] bool restoreFilesNow() override;
         /** @brief 이 시나리오의 산출물 폴더(`Saved/Automation/<이름>/`)입니다. */
-        const AbsolutePath& getOutputDirectory() const override { return _outputDirectory; }
+        const AbsolutePath& getOutputFolder() const override { return _outputFolder; }
         /** @brief 상대 경로면 산출물 폴더 아래로 둡니다(단계 처리기가 파일을 쓸 때). */
         AbsolutePath resolveOutputPath( string_view file ) const override;
         /** @brief 지금 시나리오 프레임(시작 전이면 0)입니다. */
@@ -447,7 +447,7 @@ namespace sw
         AutomationStepTimeline            _run;               ///< 진행 상태(프레임 · 단계 순번 · 대기 · 시한 · 스크린샷 대기열). 판정은 읽지 않는다
         AutomationReportWriter            _reportWriter;      ///< 보고 경로 · JSON 보고 쓰기
         AutomationTimeline                _wallProfile;       ///< 벽시계가 프레임 종류(고정 대기 · 조건 대기 · 단계 …)별로 어디에 쓰였는지(보고의 `timeline`)
-        AbsolutePath                      _outputDirectory;
+        AbsolutePath                      _outputFolder;
         FileWritePolicy::RuleSubscription _writeFilterRegistration; ///< 쥔 쓰기 입구 게이트(`AutomationScratchWorkspace::acquireWriteFilter` — `endRun` 이나 소멸자가 놓는다)
         uint8                             _bStarted        : 1;
         uint8                             _bEnded          : 1;

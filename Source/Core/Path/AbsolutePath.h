@@ -35,11 +35,11 @@ namespace sw
          */
         [[nodiscard]] static optional<AbsolutePath> tryMake( string_view path );
         /**
-         * @brief 사람이 적은 경로 @p text 를 절대 경로로 풉니다 - 절대면 그 글, 상대면 @p baseDirectory 아래다(R5 - 기준은 부르는 쪽이 기동 때 정한 폴더).
+         * @brief 사람이 적은 경로 @p text 를 절대 경로로 풉니다 - 절대면 그 글, 상대면 @p baseFolder 아래다(R5 - 기준은 부르는 쪽이 기동 때 정한 폴더).
          * @details 드라이브 상대(`C:foo`) · 드라이브 없는 루트(`\foo`, Windows)는 어느 쪽도 아니라 빈 값이다. 빈 글도 빈 값이다. 명령줄(`CommandLineDiskPath`) · 전역 변수 경로가 함께 쓴다.
          *          정규화는 `tryMake` 와 같다(뿌리 위로 올라가면 빈 값). 그래서 결과에는 포함 판정(`PathText::tryMakePathUnderRoot`)이 거절하는 `..` 가 없다.
          */
-        [[nodiscard]] static optional<AbsolutePath> tryResolve( string_view text, const DiskPath& baseDirectory );
+        [[nodiscard]] static optional<AbsolutePath> tryResolve( string_view text, const DiskPath& baseFolder );
 
         /**
          * @brief 이 경로 아래 @p relative 를 이은 경로입니다(언리얼 `FPaths::Combine` · `operator/` 자리). 글로 잇고 다시 `toDiskPath` 로 올리는 왕복이 없다.
@@ -48,7 +48,7 @@ namespace sw
          *          빈 경로에 이으면 빈 경로, @p relative 가 비면 이 경로(끝 구분자를 뗀)다. 할당은 결과 하나다.
          */
         [[nodiscard]] AbsolutePath join( string_view relative ) const { return AbsolutePath{ makeJoinedText( relative ) }; }
-        /** @brief 부모 폴더입니다. 끝 구분자는 무시하고, 부모가 뿌리면 뿌리(`/a` → `/`, `C:/a` → `C:/`), 뿌리 자신의 부모는 빈 경로입니다(`PathText::getDirectoryPart` 와 같은 규칙). */
+        /** @brief 부모 폴더입니다. 끝 구분자는 무시하고, 부모가 뿌리면 뿌리(`/a` → `/`, `C:/a` → `C:/`), 뿌리 자신의 부모는 빈 경로입니다(`PathText::getFolderPart` 와 같은 규칙). */
         [[nodiscard]] AbsolutePath getParent() const { return AbsolutePath{ makeParentText() }; }
         /**
          * @brief 마지막 성분 끝에 @p suffix 를 붙인 경로입니다(`a/b.png` + `.meta` → `a/b.png.meta`, 곁 파일 · 기록 파일 이름).

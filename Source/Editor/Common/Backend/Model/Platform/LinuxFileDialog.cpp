@@ -212,10 +212,10 @@ namespace sw
                 if ( bMulti )
                     cmd += " --multiple --separator='|'";
 
-                if ( params._initialDirectory.empty() == false )
+                if ( params._initialFolder.empty() == false )
                 {
                     // 디렉터리로 열리게 하려면 끝에 슬래시가 있어야 한다. 없으면 그 이름의 파일을 고른 것으로 본다.
-                    string initial = PathText::normalizeSeparators( params._initialDirectory );
+                    string initial = PathText::normalizeSeparators( params._initialFolder );
                     if ( initial.empty() == false && initial.back() != '/' )
                         initial.push_back( '/' );
                     cmd += " --filename=";
@@ -296,8 +296,8 @@ namespace sw
                     cmd += " --multiple --separate-output";
 
                 string startDir = ".";
-                if ( params._initialDirectory.empty() == false )
-                    startDir = PathText::normalizeSeparators( params._initialDirectory );
+                if ( params._initialFolder.empty() == false )
+                    startDir = PathText::normalizeSeparators( params._initialFolder );
                 cmd.push_back( ' ' );
                 cmd += shellQuote( startDir );
 

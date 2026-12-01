@@ -35,8 +35,8 @@ namespace sw::editor
             entry._page     = string( typeName.c_str() );
             entry._typeName = entry._page;
             // 게임별 프리셋(`Config/Game` · `Config/Server` 의 `<게임>.json`)은 목록 이름에 게임을 붙인다 — 게임은 하나라 폴더마다 이 파일 하나다.
-            const string directory = PathText::normalizeSeparators( PathText::getDirectoryPart( relativePath ) );
-            if ( directory == PathText::normalizeSeparators( config::kDirRuntimeGamePreset ) || directory == PathText::normalizeSeparators( config::kDirRuntimeServerPreset ) )
+            const string folder = PathText::normalizeSeparators( PathText::getFolderPart( relativePath ) );
+            if ( folder == PathText::normalizeSeparators( config::kDirRuntimeGamePreset ) || folder == PathText::normalizeSeparators( config::kDirRuntimeServerPreset ) )
                 entry._gameName = PathText::removeExtension( PathText::getFileNamePart( relativePath ) );
             entry._relativePath = std::move( relativePath );
             entry._absolutePath = FileUtil::toDiskPath( PathText::normalizeSeparators( resolvedPath ) );

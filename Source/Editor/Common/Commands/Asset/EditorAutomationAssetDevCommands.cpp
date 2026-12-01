@@ -117,7 +117,7 @@ namespace sw::editor
                     outReply = string( replyBuilder.view() );
                     return false;
                 }
-                (void)FileUtil::ensureDirectoryExists( absolutePath.getParent() ); // 못 만들면 ensure 가 폴더와 이유를 남기고 뒤따르는 쓰기가 실패로 답한다
+                (void)FileUtil::ensureFolderExists( absolutePath.getParent() ); // 못 만들면 ensure 가 폴더와 이유를 남기고 뒤따르는 쓰기가 실패로 답한다
                 if ( EditorAssetCommands::openPath( absolutePath.str() ) == false )
                 {
                     StringBuilder<constant::buffer::kMax256> replyBuilder;
@@ -141,7 +141,7 @@ namespace sw::editor
             {
                 fixed_string<constant::buffer::kMax64> scratchPrefix;
                 formatstring( scratchPrefix.data(), scratchPrefix.capacity(), "%#/", AutomationScratch::kScratchDomain );
-                const bool bBadID = listArgument.size() != 1 || StringUtil::startsWith( listArgument[0], scratchPrefix ) == false || AssetPaths::hasParentDirectoryComponent( listArgument[0] );
+                const bool bBadID = listArgument.size() != 1 || StringUtil::startsWith( listArgument[0], scratchPrefix ) == false || AssetPaths::hasParentFolderComponent( listArgument[0] );
                 if ( bBadID )
                 {
                     StringBuilder<constant::buffer::kMax256> replyBuilder;
@@ -181,7 +181,7 @@ namespace sw::editor
                 fixed_string<constant::buffer::kMax64> scratchPrefix;
                 formatstring( scratchPrefix.data(), scratchPrefix.capacity(), "%#/", AutomationScratch::kScratchDomain );
                 const auto isScratchID = [&scratchPrefix]( const string& id )
-                { return StringUtil::startsWith( id, scratchPrefix ) && AssetPaths::hasParentDirectoryComponent( id ) == false; };
+                { return StringUtil::startsWith( id, scratchPrefix ) && AssetPaths::hasParentFolderComponent( id ) == false; };
                 if ( listArgument.size() != 2 || isScratchID( listArgument[0] ) == false || isScratchID( listArgument[1] ) == false )
                 {
                     StringBuilder<constant::buffer::kMax256> replyBuilder;
@@ -227,7 +227,7 @@ namespace sw::editor
             {
                 fixed_string<constant::buffer::kMax64> scratchPrefix;
                 formatstring( scratchPrefix.data(), scratchPrefix.capacity(), "%#/", AutomationScratch::kScratchDomain );
-                const bool bBadID = listArgument.size() != 1 || StringUtil::startsWith( listArgument[0], scratchPrefix ) == false || AssetPaths::hasParentDirectoryComponent( listArgument[0] );
+                const bool bBadID = listArgument.size() != 1 || StringUtil::startsWith( listArgument[0], scratchPrefix ) == false || AssetPaths::hasParentFolderComponent( listArgument[0] );
                 if ( bBadID )
                     return unexpected( Error{ ErrorKind::InvalidArgument, "the command takes one asset id under the scratch folder", pCommand }.appendDetail( " " ).appendDetail( scratchPrefix ) );
                 const optional<DiskPath> scratchPath = editor::getSubsystem<AssetPaths>().findLooseFile( PathText::normalizePath( listArgument[0] ).str() );
@@ -320,7 +320,7 @@ namespace sw::editor
             {
                 fixed_string<constant::buffer::kMax64> scratchPrefix;
                 formatstring( scratchPrefix.data(), scratchPrefix.capacity(), "%#/", AutomationScratch::kScratchDomain );
-                const bool bBadID = listArgument.size() != 1 || StringUtil::startsWith( listArgument[0], scratchPrefix ) == false || AssetPaths::hasParentDirectoryComponent( listArgument[0] );
+                const bool bBadID = listArgument.size() != 1 || StringUtil::startsWith( listArgument[0], scratchPrefix ) == false || AssetPaths::hasParentFolderComponent( listArgument[0] );
                 if ( bBadID )
                 {
                     StringBuilder<constant::buffer::kMax256> replyBuilder;
@@ -374,7 +374,7 @@ namespace sw::editor
                 fixed_string<constant::buffer::kMax64> scratchPrefix;
                 formatstring( scratchPrefix.data(), scratchPrefix.capacity(), "%#/", AutomationScratch::kScratchDomain );
                 const auto isScratchID = [&scratchPrefix]( const string& id )
-                { return StringUtil::startsWith( id, scratchPrefix ) && AssetPaths::hasParentDirectoryComponent( id ) == false; };
+                { return StringUtil::startsWith( id, scratchPrefix ) && AssetPaths::hasParentFolderComponent( id ) == false; };
                 if ( listArgument.size() != argumentCount || isScratchID( listArgument[0] ) == false || isScratchID( listArgument[1] ) == false )
                     return unexpected( Error{ ErrorKind::InvalidArgument, "wrong arguments - see the command's usage (two asset ids under the scratch folder first)", pCommand } );
                 const optional<AbsolutePath> sourcePath      = EditorAssetFileCommands::findOperationPath( PathText::normalizePath( listArgument[0] ).str() );
@@ -469,7 +469,7 @@ namespace sw::editor
                 AbsolutePath folderPath;
                 if ( listArgument.size() != 1 || resolveTempAssetPath( listArgument[0], folderPath, outReply ) == false )
                     return false;
-                if ( FileUtil::ensureDirectoryExists( folderPath ).has_value() == false )
+                if ( FileUtil::ensureFolderExists( folderPath ).has_value() == false )
                 {
                     StringBuilder<constant::buffer::kMax256> replyBuilder;
                     replyBuilder.appendFormat( "could not create '%#'", folderPath.str() );
@@ -616,7 +616,7 @@ namespace sw::editor
                     outReply = AutomationStep::describeReason( folderPath.error() );
                     return false;
                 }
-                if ( FileUtil::removeDirectory( *folderPath ).has_value() == false )
+                if ( FileUtil::removeFolder( *folderPath ).has_value() == false )
                 {
                     StringBuilder<constant::buffer::kMax256> replyBuilder;
                     replyBuilder.appendFormat( "could not remove '%#'", folderPath->str() );

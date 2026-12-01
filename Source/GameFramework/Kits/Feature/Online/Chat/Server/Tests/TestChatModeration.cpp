@@ -109,7 +109,7 @@ SW_TEST_CASE( ChatModerationTest, WordFilterMasksOrRejectsNormalizedMatches )
 SW_TEST_CASE( ChatModerationTest, IgnoredCharacterFileRejectsBadLines )
 {
     const AbsolutePath folder = test::makeScratchPath( "ChatIgnored" );
-    SW_REQUIRE_TRUE( FileUtil::ensureDirectoryExists( folder ).has_value() );
+    SW_REQUIRE_TRUE( FileUtil::ensureFolderExists( folder ).has_value() );
     const AbsolutePath path = folder.join( "ignored.txt" );
     SW_REQUIRE_TRUE( FileUtil::writeFile( path, "# comment\nU+002E\n.\n" ).has_value() );
     ChatTextNormalizer normalizer;

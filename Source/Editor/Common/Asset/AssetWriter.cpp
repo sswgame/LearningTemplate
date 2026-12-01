@@ -39,7 +39,7 @@ namespace sw::editor
     {
         if ( path.empty() )
             return nullopt;
-        if ( FileUtil::isDirectory( path ) == false )
+        if ( FileUtil::isFolder( path ) == false )
             return FileUtil::isReadOnlyFile( path ) ? optional<string>{ path.str() } : nullopt; // 없는 파일(새로 만들 자리)은 막지 않는다
         vector<DiskPath> listFile;
         if ( FileUtil::collectFiles( path, "", listFile, ScanDepth::Recursive ) == false )
@@ -196,7 +196,7 @@ namespace sw::editor
         if ( validateSave( path ) == false )
             return AssetWriteResult::Refused;
         outWritable = EditorAssetWriteAccess::toWritablePath( path );
-        return FileUtil::ensureParentDirectoryExists( outWritable ).has_value() ? AssetWriteResult::Written : AssetWriteResult::Failed;
+        return FileUtil::ensureParentFolderExists( outWritable ).has_value() ? AssetWriteResult::Written : AssetWriteResult::Failed;
     }
 
     AssetWriteResult AssetWriter::writeText( const DiskPath& path, string_view text )

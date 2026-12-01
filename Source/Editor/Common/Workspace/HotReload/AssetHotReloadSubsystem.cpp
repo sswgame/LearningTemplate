@@ -139,7 +139,7 @@ namespace sw::editor
                 return editor::getSubsystem<AssetPaths>().getRootFolderPath().join( treePath );
             }
 
-            /** @brief 감시 사건의 트리 표기(`makeTreePath`)입니다. 사건의 `_directory` 는 감시 루트(콘텐츠 루트 · 작업 도메인 폴더)이고 `_filename` 은 그 아래 상대 경로다(`FileWatcher::pushChange`). */
+            /** @brief 감시 사건의 트리 표기(`makeTreePath`)입니다. 사건의 `_folder` 는 감시 루트(콘텐츠 루트 · 작업 도메인 폴더)이고 `_filename` 은 그 아래 상대 경로다(`FileWatcher::pushChange`). */
             static string makeEventPath( const FileChangeEvent& changeEvent ) { return makeTreePath( changeEvent.makePath().str() ); }
 
             /** @brief 울타리 표지 파일의 절대 경로입니다. */
@@ -327,7 +327,7 @@ namespace sw::editor
         _contentWatch = fileWatch.watch( rootFolder, ScanDepth::Recursive, {}, treeWatchDelegate );
         // 작업 도메인(시나리오 사본 · 가져오기 · 미리보기)은 콘텐츠 루트 밖, 실행 뿌리 아래라 따로 건다. 못 걸면 작업 도메인의 바깥 변경만 다시 읽지 않는다.
         const AbsolutePath& scratchFolder = AssetPaths::getScratchFolderPath();
-        if ( FileUtil::ensureDirectoryExists( scratchFolder ).has_value() )
+        if ( FileUtil::ensureFolderExists( scratchFolder ).has_value() )
         {
             _scratchAssetWatch   = fileWatch.watch( scratchFolder, ScanDepth::Recursive, listExtension, fileWatchDelegate );
             _scratchContentWatch = fileWatch.watch( scratchFolder, ScanDepth::Recursive, {}, treeWatchDelegate );

@@ -150,7 +150,7 @@ namespace sw
         string _name; ///< 규칙 이름(로그 · 문서용)
 
         PROPERTY( Required )
-        vector<string> _listExcludeDirectory; ///< 뺄 폴더 이름
+        vector<string> _listExcludeFolder; ///< 뺄 폴더 이름
 
         PROPERTY( Required )
         vector<string> _listExcludePattern; ///< 뺄 파일 패턴(빈 목록이면 패턴 제외 없음)
@@ -281,7 +281,7 @@ namespace sw
         bool _bExcludeRawShaderSource{ false }; ///< 셰이더 원본(`.hlsl` · `.hlsli`)을 팩에서 뺀다 — 배포물은 쿠킹한 바이너리만 읽는다
 
         PROPERTY( Required )
-        vector<string> _listGlobalExcludeDirectory; ///< 어느 깊이에서든 뺄 폴더 이름
+        vector<string> _listGlobalExcludeFolder; ///< 어느 깊이에서든 뺄 폴더 이름
 
         PROPERTY( Required )
         vector<string> _listGlobalExcludePattern; ///< 뺄 파일 패턴

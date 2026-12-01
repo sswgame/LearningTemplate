@@ -67,16 +67,16 @@ namespace sw
                 size_t        start    = 0;
                 while ( start <= widePath.size() )
                 {
-                    const size_t end       = MathUtil::min( widePath.find( L';', start ), widePath.size() );
-                    wstring      directory = widePath.substr( start, end - start );
-                    start                  = end + 1;
-                    if ( directory.size() >= 2 && directory.front() == L'"' && directory.back() == L'"' )
-                        directory = directory.substr( 1, directory.size() - 2 );
-                    if ( isAbsoluteWindowsPath( directory ) == false )
+                    const size_t end    = MathUtil::min( widePath.find( L';', start ), widePath.size() );
+                    wstring      folder = widePath.substr( start, end - start );
+                    start               = end + 1;
+                    if ( folder.size() >= 2 && folder.front() == L'"' && folder.back() == L'"' )
+                        folder = folder.substr( 1, folder.size() - 2 );
+                    if ( isAbsoluteWindowsPath( folder ) == false )
                         continue; // 빈 칸 · `.` · 상대 경로는 작업 폴더 기준이다 — 뒤지지 않는다
-                    if ( directory.back() != L'\\' && directory.back() != L'/' )
-                        directory.push_back( L'\\' );
-                    wstring fullPath = std::move( directory );
+                    if ( folder.back() != L'\\' && folder.back() != L'/' )
+                        folder.push_back( L'\\' );
+                    wstring fullPath = std::move( folder );
                     fullPath += candidate;
                     const DWORD attributes = GetFileAttributesW( fullPath.c_str() );
                     if ( attributes != INVALID_FILE_ATTRIBUTES && ( attributes & FILE_ATTRIBUTE_DIRECTORY ) == 0 )
@@ -342,7 +342,7 @@ namespace sw
 
         const string cmdStr     = command.toCommandLine();
         wstring      wsCmdLine  = StringUtil::utf8ToUTF16( cmdStr.c_str() );
-        wstring      wsBuildDir = StringUtil::utf8ToUTF16( options._workingDirectory.c_str() );
+        wstring      wsBuildDir = StringUtil::utf8ToUTF16( options._workingFolder.c_str() );
 
         Internal::InheritedHandleList inheritedHandles;
         if ( inheritedHandles.initialize( pipes ) == false )
@@ -373,7 +373,7 @@ namespace sw
         const wstring wsApplication = WindowsProcessInternal::resolveApplicationName( command );
         const BOOL    bCreated      = wsApplication.empty() ? FALSE : CreateProcessW( wsApplication.c_str(), wsCmdLine.data(), nullptr, nullptr, TRUE, creationFlags,
                                                                               listEnvironmentBlock.empty() ? nullptr : listEnvironmentBlock.data(), // nullptr 이면 이 프로세스의 환경을 그대로 물려준다
-                                                                              options._workingDirectory.empty() ? nullptr : wsBuildDir.c_str(), &startupInfo.StartupInfo, &pi );
+                                                                              options._workingFolder.empty() ? nullptr : wsBuildDir.c_str(), &startupInfo.StartupInfo, &pi );
 
         pipes.closeChildEnds();
 
@@ -434,9 +434,9 @@ namespace sw
             SW_LOG_ERROR_ID( "Process.DetachedEnvironment", "Detached process launch does not take environment overrides - use Process::launch" );
             return nullopt;
         }
-        const string  cmdStr      = command.toCommandLine();
-        wstring       wsCmdLine   = StringUtil::utf8ToUTF16( cmdStr.c_str() );
-        const wstring wsDirectory = StringUtil::utf8ToUTF16( options._workingDirectory.c_str() );
+        const string  cmdStr    = command.toCommandLine();
+        wstring       wsCmdLine = StringUtil::utf8ToUTF16( cmdStr.c_str() );
+        const wstring wsFolder  = StringUtil::utf8ToUTF16( options._workingFolder.c_str() );
 
         STARTUPINFOW startupInfo{};
         startupInfo.cb = sizeof( STARTUPINFOW );
@@ -444,7 +444,7 @@ namespace sw
         // 핸들을 하나도 물려주지 않는다(bInheritHandles = FALSE) — 띄운 프로그램이 이 프로세스의 파이프 · 파일을 붙들지 않는다.
         PROCESS_INFORMATION pi{};
         const wstring       wsApplication = WindowsProcessInternal::resolveApplicationName( command );
-        const BOOL          bCreated      = wsApplication.empty() ? FALSE : CreateProcessW( wsApplication.c_str(), wsCmdLine.data(), nullptr, nullptr, FALSE, options._bCreateWindow ? 0 : CREATE_NO_WINDOW, nullptr, options._workingDirectory.empty() ? nullptr : wsDirectory.c_str(), &startupInfo, &pi );
+        const BOOL          bCreated      = wsApplication.empty() ? FALSE : CreateProcessW( wsApplication.c_str(), wsCmdLine.data(), nullptr, nullptr, FALSE, options._bCreateWindow ? 0 : CREATE_NO_WINDOW, nullptr, options._workingFolder.empty() ? nullptr : wsFolder.c_str(), &startupInfo, &pi );
         if ( bCreated == FALSE )
         {
             SW_LOG_ERROR_ID( "Process.LaunchDetachedFailed", "Failed to launch detached command: %#", cmdStr.c_str() );

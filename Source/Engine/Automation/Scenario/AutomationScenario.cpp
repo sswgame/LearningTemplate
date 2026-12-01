@@ -314,12 +314,12 @@ namespace sw
         return nullptr;
     }
 
-    void AutomationScenario::bindOutputDirectory( string_view outputDirectory )
+    void AutomationScenario::bindOutputFolder( string_view outputFolder )
     {
         for ( AutomationStep& step : _listStep )
         {
             for ( AutomationAttribute& attribute : step._listAttribute )
-                attribute._value = StringUtil::replace( attribute._value, kAutomationOutputToken, outputDirectory );
+                attribute._value = StringUtil::replace( attribute._value, kAutomationOutputToken, outputFolder );
         }
     }
 

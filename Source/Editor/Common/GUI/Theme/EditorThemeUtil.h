@@ -171,10 +171,10 @@ namespace sw::editor
         static Color getAssetTypeColor( const EditorAssetType& kind );
 
         /** @brief 경로(확장자)에 맞는 애셋 아이콘을 반환합니다. */
-        static const utf8* getAssetIconForPath( string_view path, bool bIsDirectory = false );
+        static const utf8* getAssetIconForPath( string_view path, bool bIsFolder = false );
 
         /** @brief 경로(확장자)에 맞는 테마 색을 반환합니다. */
-        static Color getAssetColorForPath( string_view path, bool bIsDirectory = false );
+        static Color getAssetColorForPath( string_view path, bool bIsFolder = false );
 
         /**
          * @brief "아이콘 + 공백 두 개 + 라벨" 문자열을 만듭니다. ImGui 라벨 앞에 아이콘을 붙일 때 씁니다.

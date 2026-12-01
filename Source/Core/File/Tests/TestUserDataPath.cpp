@@ -11,11 +11,11 @@ using namespace sw;
 
 SW_TEST_CASE( UserDataPathTest, GameFolderIsLowercaseAndRelativePathsResolveUnderData )
 {
-    const string dataDirectory   = UserDataPath::getDataDirectory( "Playground" ).str();
-    const string configDirectory = UserDataPath::getConfigDirectory( "Playground" ).str();
-    SW_EXPECT_TRUE( PathText::getFileNamePart( dataDirectory ) == "playground" );
-    SW_EXPECT_TRUE( PathText::getFileNamePart( configDirectory ) == "playground" );
-    SW_EXPECT_TRUE( PathText::getFileNamePart( UserDataPath::getDataDirectory( "" ).str() ) == "default" );
+    const string dataFolder   = UserDataPath::getDataFolder( "Playground" ).str();
+    const string configFolder = UserDataPath::getConfigFolder( "Playground" ).str();
+    SW_EXPECT_TRUE( PathText::getFileNamePart( dataFolder ) == "playground" );
+    SW_EXPECT_TRUE( PathText::getFileNamePart( configFolder ) == "playground" );
+    SW_EXPECT_TRUE( PathText::getFileNamePart( UserDataPath::getDataFolder( "" ).str() ) == "default" );
 }
 
 /**
@@ -27,7 +27,7 @@ SW_TEST_CASE( UserDataPathTest, LocalStoreLocationKeepsTheChosenKind )
     const optional<LocalStoreLocation> saves = LocalStoreLocation::tryUnderUserData( "saves" );
     SW_REQUIRE_TRUE( saves.has_value() );
     SW_EXPECT_TRUE( saves->getKind() == LocalStoreLocation::Kind::UnderUserData );
-    SW_EXPECT_TRUE( saves->resolveDiskPath( "Playground" ) == UserDataPath::getDataDirectory( "Playground" ).join( "saves" ) );
+    SW_EXPECT_TRUE( saves->resolveDiskPath( "Playground" ) == UserDataPath::getDataFolder( "Playground" ).join( "saves" ) );
 
     SW_EXPECT_FALSE( LocalStoreLocation::tryUnderUserData( "" ).has_value() );
     SW_EXPECT_FALSE( LocalStoreLocation::tryUnderUserData( "C:foo" ).has_value() );
@@ -52,16 +52,16 @@ SW_TEST_CASE( UserDataPathTest, RootOverrideVariableMovesDataAndConfigTogether )
     string     previous;
     const bool bHadValue = Process::tryReadEnvironment( kUserDataRootVariable, previous );
     SW_REQUIRE_TRUE( Process::tryUnsetEnvironment( kUserDataRootVariable ) );
-    const string osRuleDirectory = UserDataPath::getConfigDirectory( "Playground" ).str();
+    const string osRuleFolder = UserDataPath::getConfigFolder( "Playground" ).str();
 
     const AbsolutePath overrideRoot = test::makeScratchPath( "sw_override_root" );
     SW_REQUIRE_TRUE( Process::trySetEnvironment( kUserDataRootVariable, overrideRoot.str() ) );
     const AbsolutePath expected = overrideRoot.join( "playground" );
-    SW_EXPECT_TRUE( UserDataPath::getDataDirectory( "Playground" ) == expected );
-    SW_EXPECT_TRUE( UserDataPath::getConfigDirectory( "Playground" ) == expected );
+    SW_EXPECT_TRUE( UserDataPath::getDataFolder( "Playground" ) == expected );
+    SW_EXPECT_TRUE( UserDataPath::getConfigFolder( "Playground" ) == expected );
 
     SW_REQUIRE_TRUE( Process::tryUnsetEnvironment( kUserDataRootVariable ) );
-    SW_EXPECT_TRUE( UserDataPath::getConfigDirectory( "Playground" ).str() == osRuleDirectory );
+    SW_EXPECT_TRUE( UserDataPath::getConfigFolder( "Playground" ).str() == osRuleFolder );
     if ( bHadValue )
         SW_EXPECT_TRUE( Process::trySetEnvironment( kUserDataRootVariable, previous ) );
 }

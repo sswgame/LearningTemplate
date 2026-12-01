@@ -32,7 +32,7 @@ namespace
             : _folder{ test::makeScratchPath( "Modules" ) }
             , _model{}
         {
-            SW_EXPECT_TRUE( FileUtil::ensureDirectoryExists( _folder ).has_value() );
+            SW_EXPECT_TRUE( FileUtil::ensureFolderExists( _folder ).has_value() );
             fixed_string<constant::buffer::kMax128> excludeHere;
             formatstring( excludeHere.data(), excludeHere.capacity(), R"(, "_listExcludedPlatform": [ "%#" ])", build::kPlatformName );
             writeManifest( config::kTargetGameModule, "Game", "" );
@@ -198,7 +198,7 @@ SW_TEST_CASE_F( ModulesViewModelTest, FailedReloadDropsTheOldResolution )
 SW_TEST_CASE( ModulesViewModelLoadTest, EmptyFolderCountsAsRead )
 {
     const AbsolutePath folder = test::makeScratchPath( "Empty" );
-    SW_REQUIRE_TRUE( FileUtil::ensureDirectoryExists( folder ).has_value() );
+    SW_REQUIRE_TRUE( FileUtil::ensureFolderExists( folder ).has_value() );
     ModulesViewModel model;
     SW_EXPECT_FALSE( model.isReady() );
     model.reloadFrom( folder );

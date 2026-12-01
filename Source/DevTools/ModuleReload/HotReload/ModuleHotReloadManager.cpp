@@ -181,7 +181,7 @@ namespace sw
         , _reserved{ 0 }
     {
         // 지운 수일 뿐이다. 실행 뿌리를 물려받은 앞 프로세스가 같은 pid 로 남긴 사본이 있으면 여기서 지운다.
-        (void)ModuleShadowCopy::removeCopies( ModuleShadowCopy::getCopyDirectory() );
+        (void)ModuleShadowCopy::removeCopies( ModuleShadowCopy::getCopyFolder() );
     }
 
     ModuleHotReloadManager::~ModuleHotReloadManager()
@@ -203,7 +203,7 @@ namespace sw
         _reloadHolds.removeAll();
 
         // 지운 수일 뿐이다. 아직 매핑된 사본은 남고, 실행 뿌리째 주인 정리(`SavedCleanup`)가 거둔다.
-        (void)ModuleShadowCopy::removeCopies( ModuleShadowCopy::getCopyDirectory() );
+        (void)ModuleShadowCopy::removeCopies( ModuleShadowCopy::getCopyFolder() );
 
         _moduleFolderWatch.reset();
 
@@ -308,8 +308,8 @@ namespace sw
             }
         }
 
-        const AbsolutePath moduleDir = DynamicLibrary::getModuleDirectory();
-        if ( FileUtil::isDirectory( moduleDir ) == false )
+        const AbsolutePath moduleDir = DynamicLibrary::getModuleFolder();
+        if ( FileUtil::isFolder( moduleDir ) == false )
         {
             SW_LOG_ERROR_ID( "ModuleHotReloadManager.ModuleDirectoryDoesNot", "Module directory does not exist: %#", moduleDir.str() );
             return false;

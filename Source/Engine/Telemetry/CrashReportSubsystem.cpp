@@ -139,7 +139,7 @@ namespace sw
             {
                 outListFolder.clear();
                 vector<AbsolutePath> listFolder;
-                if ( FileUtil::isDirectory( reportsFolder ) == false || FileUtil::collectFolders( reportsFolder, listFolder, ScanDepth::TopOnly ) == false )
+                if ( FileUtil::isFolder( reportsFolder ) == false || FileUtil::collectFolders( reportsFolder, listFolder, ScanDepth::TopOnly ) == false )
                     return;
                 for ( const AbsolutePath& folder : listFolder )
                 {
@@ -274,7 +274,7 @@ namespace sw
     uint32 CrashReportSubsystem::collectNewCrashes()
     {
         using Internal            = CrashReportSubsystemInternal;
-        const bool bNoCrashFolder = _bInitialized == SW_FALSE || _crashFolder.empty() || FileUtil::isDirectory( _crashFolder ) == false;
+        const bool bNoCrashFolder = _bInitialized == SW_FALSE || _crashFolder.empty() || FileUtil::isFolder( _crashFolder ) == false;
         if ( bNoCrashFolder )
             return 0;
         vector<AbsolutePath> listFile;
@@ -300,7 +300,7 @@ namespace sw
         StringBuilder<constant::buffer::kMax128> reportName;
         reportName.appendFormat( "%#%#", kReportFolderPrefix, sessionID );
         const AbsolutePath reportFolder = _reportsFolder.join( reportName.view() );
-        if ( FileUtil::isDirectory( reportFolder ) || FileUtil::ensureDirectoryExists( reportFolder ).has_value() == false )
+        if ( FileUtil::isFolder( reportFolder ) || FileUtil::ensureFolderExists( reportFolder ).has_value() == false )
             return false;
 
         JSONDocument    manifest;
@@ -308,7 +308,7 @@ namespace sw
         root.set( "schema" ).setInt( 1 );
         root.set( "session" ).setString( sessionID );
         uint64 crashTime = 0; // 초(파일 시계)
-        if ( FileStat contextStat{}; FileUtil::getFileStat( contextPath, contextStat, FileStatTarget::FileOrDirectory ) )
+        if ( FileStat contextStat{}; FileUtil::getFileStat( contextPath, contextStat, FileStatTarget::FileOrFolder ) )
             crashTime = contextStat._writeTime / static_cast<uint64>( FileUtil::kFileTimeTicksPerSecond );
         else
             SW_LOG_WARNING_ID( "CrashReport.CrashReportCannotRead", "Crash report: cannot read the time of %# - the bundle carries crashTime 0", contextPath.str() );
@@ -445,7 +445,7 @@ namespace sw
             claimedName.appendFormat( "removing_%#", reportName );
             const AbsolutePath claimed = report.getParent().join( claimedName.view() );
             if ( FileUtil::renamePath( report, claimed ).has_value() )
-                (void)FileUtil::removeDirectory( claimed ); // 실패는 removeDirectory 가 경고로 남긴다
+                (void)FileUtil::removeFolder( claimed ); // 실패는 removeFolder 가 경고로 남긴다
         }
     }
 

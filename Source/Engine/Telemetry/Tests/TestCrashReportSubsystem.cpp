@@ -23,7 +23,7 @@ namespace
             , _crashFolder{ test::makeScratchPath( "crash" ) }
             , _reportsFolder{ test::makeScratchPath( "reports" ) }
         {
-            (void)FileUtil::ensureDirectoryExists( _crashFolder );
+            (void)FileUtil::ensureFolderExists( _crashFolder );
             _service.initialize( _crashFolder, _reportsFolder, "current" );
         }
 
@@ -203,7 +203,7 @@ SW_TEST_CASE_F( CrashReportSubsystemTest, ReportCapRemovesTheExtraReports )
 // 다른 프로세스의 보관 개수 정리가 목록을 읽은 뒤에 묶음을 지울 수 있다. 사라진 묶음은 오류 로그 없이 "없음" 이다(로그가 나면 이 테스트가 진다).
 SW_TEST_CASE_F( CrashReportSubsystemTest, ReportThatVanishedIsNotAnError )
 {
-    SW_REQUIRE_TRUE( FileUtil::ensureDirectoryExists( _reportsFolder.join( "crash_gone" ) ).has_value() );
+    SW_REQUIRE_TRUE( FileUtil::ensureFolderExists( _reportsFolder.join( "crash_gone" ) ).has_value() );
 
     vector<CrashReportSummary> listReport;
     _service.collectReports( listReport );

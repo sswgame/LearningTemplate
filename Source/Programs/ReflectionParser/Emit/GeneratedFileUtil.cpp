@@ -268,7 +268,7 @@ namespace sw
         {
             listToolFile.push_back( configFile );
         }
-        const bool bTemplateDir = options._emitTemplatesDir.empty() == false && FileUtil::isDirectory( options._emitTemplatesDir );
+        const bool bTemplateDir = options._emitTemplatesDir.empty() == false && FileUtil::isFolder( options._emitTemplatesDir );
         const bool bListFailed  = bTemplateDir && FileUtil::collectFiles( options._emitTemplatesDir, sw::config::kExtReflectionTemplate, listToolFile, ScanDepth::TopOnly ) == false;
 
         for ( const AbsolutePath& toolFile : listToolFile )

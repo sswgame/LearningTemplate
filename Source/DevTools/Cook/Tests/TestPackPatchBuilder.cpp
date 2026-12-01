@@ -19,7 +19,7 @@ namespace
         /** @brief @p folder 에 도메인 팩 하나를 씁니다. */
         static bool writePack( const AbsolutePath& folder, string_view fileName, string_view domain, const vector<std::pair<string, string>>& listEntry )
         {
-            if ( FileUtil::ensureDirectoryExists( folder ).has_value() == false )
+            if ( FileUtil::ensureFolderExists( folder ).has_value() == false )
                 return false;
             return PackTestUtil::writeTextPack( folder.join( fileName ), domain, listEntry );
         }
@@ -27,9 +27,9 @@ namespace
         static PackPatchBuildParams makeParams( const AbsolutePath& newPacks, const AbsolutePath& record, const AbsolutePath& output, string_view build )
         {
             PackPatchBuildParams params{};
-            params._packsDirectory     = newPacks;
+            params._packsFolder        = newPacks;
             params._previousRecordPath = record;
-            params._outputDirectory    = output;
+            params._outputFolder       = output;
             params._newBuild           = string{ build };
             params._writerDesc         = PackTestUtil::makeDesc( "" );
             return params;

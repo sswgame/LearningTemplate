@@ -67,14 +67,14 @@ namespace sw::editor
             static constexpr Color kReferrerWarningText{ 1.0f, 0.7f, 0.25f, 1.0f };
             static constexpr Color kReferenceQueryText{ 0.55f, 0.8f, 1.0f, 1.0f };
 
-            static ImVec4 colorForAsset( string_view path, bool bIsDirectory = false )
+            static ImVec4 colorForAsset( string_view path, bool bIsFolder = false )
             {
-                return EditorColorUtil::toImVec4( EditorThemeUtil::getAssetColorForPath( path, bIsDirectory ) );
+                return EditorColorUtil::toImVec4( EditorThemeUtil::getAssetColorForPath( path, bIsFolder ) );
             }
 
-            static const utf8* typeLabel( string_view path, bool bIsDirectory )
+            static const utf8* typeLabel( string_view path, bool bIsFolder )
             {
-                if ( bIsDirectory )
+                if ( bIsFolder )
                     return "Folder";
                 const EditorAssetTypeRegistration* pInfo = EditorAssetTypeRegistry::findKindInfoForPath( path );
                 return pInfo != nullptr ? pInfo->_pBrowserLabel : "File";
@@ -246,7 +246,7 @@ namespace sw::editor
         pDrawList->AddRectFilled( minVec, maxVec, EditorColorUtil::toImU32( ContentBrowserPanelInternal::kThumbnailBg ), 4.0f );
 
         const utf8* pPath = entry._absolutePath.empty() ? entry._name.c_str() : entry._absolutePath.c_str();
-        if ( entry._bIsDirectory )
+        if ( entry._bIsFolder )
         {
             drawFolderThumbnail( pDrawList, minPos, maxPos );
         }
@@ -541,7 +541,7 @@ namespace sw::editor
                     bChanged = _collections.createCollection( _collectionNameBuffer.c_str(), bSharedScope );
                     // 고른 에셋이 있으면 새 컬렉션에 바로 넣는다(언리얼의 "Add to new collection")
                     const string selectedID = EditorPaths::getAssetPaths().toAssetID( _model.getSelectedAssetPath() );
-                    if ( bChanged && selectedID.empty() == false && FileUtil::isDirectory( _model.getSelectedAssetPath() ) == false )
+                    if ( bChanged && selectedID.empty() == false && FileUtil::isFolder( _model.getSelectedAssetPath() ) == false )
                         (void)_collections.addToCollection( _collectionNameBuffer.c_str(), bSharedScope, selectedID );
                 }
                 if ( bChanged )
@@ -1348,7 +1348,7 @@ namespace sw::editor
                                 _model.openAsset( entry );
                             // 폴더도 끌기 원본이다(폴더째 옮기기 — 언리얼 콘텐츠 브라우저와 같다). 폴더는 놓을 자리이기도 하다
                             EditorInputGUI::beginDragSource( EditorDragSourceDesc::ofAsset( entry._relativePath.c_str(), EditorDragItemID::AllowNull ) );
-                            if ( entry._bIsDirectory )
+                            if ( entry._bIsFolder )
                             {
                                 recordFolderDropRect( entry );
                                 acceptMoveDrop( entry._absolutePath );
@@ -1361,7 +1361,7 @@ namespace sw::editor
 
                             drawSourceControlBadge( pDrawList, float2{ cursor.x + cell - inset, cursor.y + inset }, entry );
                             // 메인 씬에서 고른 오브젝트의 애셋은 테두리 하나(고른 타일의 채움과 겹쳐도 구분된다 — 언리얼 Sync to Content Browser · 유니티 Ping 의 표시).
-                            if ( _syncedAssetID.empty() == false && entry._bIsDirectory == false && PathText::normalizePath( entry._relativePath ) == PathText::normalizePath( _syncedAssetID ) )
+                            if ( _syncedAssetID.empty() == false && entry._bIsFolder == false && PathText::normalizePath( entry._relativePath ) == PathText::normalizePath( _syncedAssetID ) )
                             {
                                 pDrawList->AddRect( cursor, ImVec2( cursor.x + cell, cursor.y + cell ), EditorColorUtil::toImU32( accent ), 0.0f, 0, 2.0f * EditorThemeUtil::getDPIScale() );
                                 EditorAutomationMarks::record( "contentBrowser.synced" );
@@ -1403,8 +1403,8 @@ namespace sw::editor
 
                     const bool selected = _model.isSelected( entry, false );
                     ImGui::TableSetColumnIndex( 0 );
-                    const utf8*                             pAssetIcon = EditorThemeUtil::getAssetIconForPath( entry._name, entry._bIsDirectory );
-                    const Color                             assetColor = EditorThemeUtil::getAssetColorForPath( entry._name, entry._bIsDirectory );
+                    const utf8*                             pAssetIcon = EditorThemeUtil::getAssetIconForPath( entry._name, entry._bIsFolder );
+                    const Color                             assetColor = EditorThemeUtil::getAssetColorForPath( entry._name, entry._bIsFolder );
                     const string                            statusText = ContentBrowserViewModel::describeSourceControlStatus( entry );
                     fixed_string<constant::buffer::kMax256> nameWithIcon;
                     formatstring( nameWithIcon.data(), nameWithIcon.capacity(), "%#  %#%#%#", pAssetIcon, entry._name, statusText.empty() ? "" : "  ", statusText.empty() ? "" : SW_EDITOR_ICON( "Lock" ) );
@@ -1426,7 +1426,7 @@ namespace sw::editor
                     drawAssetContextMenu( entry );
                     // 폴더도 끌기 원본이다(타일 보기와 같다)
                     EditorInputGUI::beginDragSource( EditorDragSourceDesc::ofAsset( entry._relativePath.c_str() ) );
-                    if ( entry._bIsDirectory )
+                    if ( entry._bIsFolder )
                     {
                         recordFolderDropRect( entry );
                         acceptMoveDrop( entry._absolutePath );
@@ -1438,8 +1438,8 @@ namespace sw::editor
                     }
 
                     ImGui::TableSetColumnIndex( 1 );
-                    ImGui::TextColored( ContentBrowserPanelInternal::colorForAsset( entry._name, entry._bIsDirectory ),
-                                        "%s", ContentBrowserPanelInternal::typeLabel( entry._name, entry._bIsDirectory ) );
+                    ImGui::TextColored( ContentBrowserPanelInternal::colorForAsset( entry._name, entry._bIsFolder ),
+                                        "%s", ContentBrowserPanelInternal::typeLabel( entry._name, entry._bIsFolder ) );
 
                     ImGui::TableSetColumnIndex( 2 );
                     ImGui::TextUnformatted( entry._relativePath.c_str() );

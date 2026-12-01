@@ -70,26 +70,26 @@ namespace sw
         uint32  _inputFrameCount{ 0 };    ///< 담은 세션 입력 기록의 프레임 수(0 이면 기록 없음)
         float32 _inputSeconds{ 0.0f };    ///< 담은 세션 입력 기록의 길이(초)
 
-        /** @brief `<directory>/info.txt` 를 씁니다. */
-        [[nodiscard]] bool writeInfo( const AbsolutePath& directory ) const;
-        /** @brief `<directory>/info.txt` 를 읽습니다. 모르는 키는 건너뜁니다. 파일이 없으면 false 입니다. */
-        [[nodiscard]] static bool readInfo( const AbsolutePath& directory, BugReport& outReport );
+        /** @brief `<folder>/info.txt` 를 씁니다. */
+        [[nodiscard]] bool writeInfo( const AbsolutePath& folder ) const;
+        /** @brief `<folder>/info.txt` 를 읽습니다. 모르는 키는 건너뜁니다. 파일이 없으면 false 입니다. */
+        [[nodiscard]] static bool readInfo( const AbsolutePath& folder, BugReport& outReport );
         /**
          * @brief `<root>/<yyyyMMdd-HHmmss>` 폴더를 만들고 경로를 돌려줍니다. 같은 이름이 이미 있으면 `-2`, `-3` … 을 붙입니다.
          * @return 만든 폴더 경로. 만들지 못하면 빈 문자열입니다.
          */
-        static AbsolutePath makeUniqueDirectory( const AbsolutePath& root, const ScreenshotLocalTime& localTime );
+        static AbsolutePath makeUniqueFolder( const AbsolutePath& root, const ScreenshotLocalTime& localTime );
         /** @brief @p root 아래 BugReport 폴더 가운데 가장 최근(이름 순으로 마지막)의 경로입니다. 없으면 빈 문자열입니다. */
-        static AbsolutePath findLatestDirectory( const AbsolutePath& root );
+        static AbsolutePath findLatestFolder( const AbsolutePath& root );
         /** @brief 시선 벡터를 pitch 와 yaw(도, roll 0)로 바꿉니다. */
         static float3 computeRotationDegrees( const float3& forward );
         /** @brief pitch 와 yaw(도)를 시선 벡터로 바꿉니다. */
         static float3 computeForward( const float3& rotationDegrees );
         /**
-         * @brief @p directory 아래 파일 전부(하위 폴더 포함)를 상대 경로 순으로 정렬해 "상대 경로 + 바이트" 를 칸마다 길이와 함께 `Hasher` 로 접습니다(16 자리 글은 `HexUtil::encodeUint64`).
+         * @brief @p folder 아래 파일 전부(하위 폴더 포함)를 상대 경로 순으로 정렬해 "상대 경로 + 바이트" 를 칸마다 길이와 함께 `Hasher` 로 접습니다(16 자리 글은 `HexUtil::encodeUint64`).
          * @details 순서를 정렬로 고정해 파일 시스템의 열거 순서가 해시를 바꾸지 않는다. 한 파일이라도 못 읽으면 false(부분 해시를 같은 설정으로 믿지 않는다).
          */
-        [[nodiscard]] static bool computeFolderHash( const AbsolutePath& directory, uint64& outHash );
+        [[nodiscard]] static bool computeFolderHash( const AbsolutePath& folder, uint64& outHash );
 
         /**
          * @brief 지금 엔진 상태에서 bugreport 입력을 모읍니다. 전역 엔진 서비스를 읽는 곳은 이 함수 하나입니다.
@@ -102,17 +102,17 @@ namespace sw
         /**
          * @brief @p inputs 를 `<루트>/<시각>/` 에 모읍니다. info.txt, 다음 프레임 screenshot.png, 로그 사본, 활성 씬 사본, trace, repro.txt 를 만듭니다.
          * @details 엔진 서비스를 직접 찾지 않습니다. 비어 있는 입력(서비스 포인터 null · 빈 로그 폴더)은 그 파일을 건너뜁니다.
-         * @param outDirectory 만든 폴더(작업 폴더 기준 상대 경로)입니다.
+         * @param outFolder 만든 폴더(작업 폴더 기준 상대 경로)입니다.
          * @return 폴더와 info.txt 를 썼으면 true 입니다. 나머지(스크린샷, 로그, 씬)는 할 수 있는 만큼 남기고 실패는 경고로 알립니다.
          */
-        [[nodiscard]] static bool capture( const BugReportInputs& inputs, AbsolutePath& outDirectory );
+        [[nodiscard]] static bool capture( const BugReportInputs& inputs, AbsolutePath& outFolder );
         /**
-         * @brief @p directory(비면 `Saved/BugReports` 아래 가장 최근 폴더)의 info.txt 를 읽어 그 씬을 @p sceneManager 로 열고(활성 씬과 다를 때) 보이는 카메라를 그 위치와 각도로 옮깁니다.
+         * @brief @p folder(비면 `Saved/BugReports` 아래 가장 최근 폴더)의 info.txt 를 읽어 그 씬을 @p sceneManager 로 열고(활성 씬과 다를 때) 보이는 카메라를 그 위치와 각도로 옮깁니다.
          * @details 뷰포트 카메라를 옮기면 그 뷰포트를 그리는 도구가 옮긴 위치를 이어받습니다.
          */
-        [[nodiscard]] static bool goTo( SceneSubsystem& sceneManager, string_view directory, string& outReply );
+        [[nodiscard]] static bool goTo( SceneSubsystem& sceneManager, string_view folder, string& outReply );
         /**
-         * @brief @p directory 의 재현 환경을 지금 값(@p current)과 대조해 다른 칸을 `칸: 기록 -> 지금` 줄로 돌려줍니다. 같으면 빈 목록입니다.
+         * @brief @p folder 의 재현 환경을 지금 값(@p current)과 대조해 다른 칸을 `칸: 기록 -> 지금` 줄로 돌려줍니다. 같으면 빈 목록입니다.
          * @details 빈 칸(기록하지 못한 값)은 대조하지 않는다. 입력 재생(`bugreport.replay`)은 다른 칸이 있으면 경고를 남기고 재생한다 — 결정론 재생을 약속하지 않는다.
          */
         static vector<string> findEnvironmentMismatches( const BugReport& recorded, const BugReport& current );

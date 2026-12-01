@@ -12,7 +12,7 @@
 
 namespace sw
 {
-    void FileWatcher::pushChange( FileWatcherAction action, string_view directory, string_view filename )
+    void FileWatcher::pushChange( FileWatcherAction action, string_view folder, string_view filename )
     {
         ScopedLock<mutex> lock{ _eventMutex };
 
@@ -28,24 +28,24 @@ namespace sw
         if ( _listEventQueue.empty() == false )
         {
             const FileChangeEvent& last = _listEventQueue.back();
-            // 디렉터리까지 같아야 같은 변경이다. Windows · Linux 는 감시 루트 하나를 `directory` 로 주고 하위 경로를
+            // 디렉터리까지 같아야 같은 변경이다. Windows · Linux 는 감시 루트 하나를 `folder` 로 주고 하위 경로를
             // `filename` 에 담지만, 이벤트마다 그 파일이 있는 디렉터리를 주는 워처라면 서로 다른 폴더의 같은 이름(`config.json`
             // 두 개)이 잇달아 온다. 디렉터리까지 보면 워처가 무엇을 넘기든 뒤의 것이 조용히 사라지지 않는다.
-            const bool bDuplicateEvent = last._action == action && last._filename == filename && last._directory == directory;
+            const bool bDuplicateEvent = last._action == action && last._filename == filename && last._folder == folder;
             if ( bDuplicateEvent )
                 return;
         }
 
         FileChangeEvent changeEvent{};
-        changeEvent._action    = action;
-        changeEvent._directory = string{ directory };
-        changeEvent._filename  = string{ filename };
+        changeEvent._action   = action;
+        changeEvent._folder   = string{ folder };
+        changeEvent._filename = string{ filename };
         _listEventQueue.push_back( std::move( changeEvent ) );
     }
 
     void FileWatcher::reportWatchLost( string_view reason )
     {
-        SW_LOG_ERROR_ID( "FileWatch.WatchLost", "File watching of %# stopped: %#", _directoryPath.str(), reason );
+        SW_LOG_ERROR_ID( "FileWatch.WatchLost", "File watching of %# stopped: %#", _folderPath.str(), reason );
         ScopedLock<mutex> lock{ _eventMutex };
         _bWatchLost = true;
     }
@@ -67,8 +67,8 @@ namespace sw
             // 버린 것이 있었거나 워커가 멈추기 전 변경을 잃었을 수 있다. 개별 변경은 이미 잃었으므로 "전부 다시 훑어라" 하나로 알린다.
             // 파일 이름이 빈 Modified 가 그 약속이다.
             FileChangeEvent rescanEvent{};
-            rescanEvent._action    = FileWatcherAction::Modified;
-            rescanEvent._directory = _directoryPath.str();
+            rescanEvent._action = FileWatcherAction::Modified;
+            rescanEvent._folder = _folderPath.str();
             outListEvent.push_back( std::move( rescanEvent ) );
             ++result._eventCount;
         }

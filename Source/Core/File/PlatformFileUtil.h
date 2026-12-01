@@ -105,7 +105,7 @@ namespace sw
         /**
          * @brief 폴더 항목(이름 바꾸기 결과)을 저장 장치까지 내립니다. POSIX 는 폴더를 열어 `fsync`, Windows 는 할 일이 없어 true 입니다(NTFS 는 메타데이터를 저널에 쓴다).
          */
-        [[nodiscard]] static bool flushDirectoryToStorage( const DiskPath& directoryPath );
+        [[nodiscard]] static bool flushFolderToStorage( const DiskPath& folderPath );
 
         /** @brief 이 플랫폼에 OS 휴지통(`moveToRecycleBin`)이 있는지입니다. 없으면 호출하는 쪽이 지울지 남길지 정합니다. */
         static bool hasRecycleBin();

@@ -413,18 +413,18 @@ namespace sw
 #endif
     }
 
-    bool PlatformFileUtil::flushDirectoryToStorage( const DiskPath& directoryPath )
+    bool PlatformFileUtil::flushFolderToStorage( const DiskPath& folderPath )
     {
-        if ( directoryPath.empty() )
+        if ( folderPath.empty() )
             return false;
 #if defined( SW_PLATFORM_WINDOWS )
         return true;
 #elif defined( SW_PLATFORM_POSIX )
-        const int32 directoryFd = ::open( directoryPath.c_str(), O_RDONLY | O_DIRECTORY | O_CLOEXEC );
-        if ( directoryFd < 0 )
+        const int32 folderFd = ::open( folderPath.c_str(), O_RDONLY | O_DIRECTORY | O_CLOEXEC );
+        if ( folderFd < 0 )
             return false;
-        const bool bSynced = ::fsync( directoryFd ) == 0;
-        ::close( directoryFd );
+        const bool bSynced = ::fsync( folderFd ) == 0;
+        ::close( folderFd );
         return bSynced;
 #else
     #error "Unsupported platform"

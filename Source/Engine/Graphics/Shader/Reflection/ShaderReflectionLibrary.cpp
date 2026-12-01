@@ -237,9 +237,9 @@ namespace sw
         return "reflection.manifest";
     }
 
-    bool ShaderReflectionLibrary::save( const EntryMap& mapEntry, const AbsolutePath& absDirectory )
+    bool ShaderReflectionLibrary::save( const EntryMap& mapEntry, const AbsolutePath& absFolder )
     {
-        if ( absDirectory.empty() )
+        if ( absFolder.empty() )
             return false;
 
         // 항목은 키 순서로 쓴다. 맵은 넣은 순서로 돌므로 그대로 쓰면 같은 항목 집합이라도 쿠커가 요청을 모은 순서에 따라
@@ -296,7 +296,7 @@ namespace sw
         if ( bytes.empty() )
             return false;
 
-        const AbsolutePath outPath = absDirectory.join( getManifestFileName() );
+        const AbsolutePath outPath = absFolder.join( getManifestFileName() );
         if ( FileUtil::writeFile( outPath, bytes.data(), bytes.size() ).has_value() == false )
         {
             SW_LOG_ERROR_ID( "ShaderReflectionLibrary.FailedWriteReflectionManifest", "Failed to write the reflection manifest: %#", outPath.c_str() );
@@ -308,12 +308,12 @@ namespace sw
         return true;
     }
 
-    bool ShaderReflectionLibrary::loadManifest( string_view binDirectoryRelative, EntryMap& outMapEntry )
+    bool ShaderReflectionLibrary::loadManifest( string_view binFolderRelative, EntryMap& outMapEntry )
     {
         const ScopedMemoryTag                    memoryScope{ kMemoryTag };
         StringBuilder<constant::buffer::kMax256> manifestRelative;
-        manifestRelative.append( binDirectoryRelative );
-        if ( binDirectoryRelative.empty() == false && binDirectoryRelative.back() != '/' )
+        manifestRelative.append( binFolderRelative );
+        if ( binFolderRelative.empty() == false && binFolderRelative.back() != '/' )
             manifestRelative.append( '/' );
         manifestRelative.append( getManifestFileName() );
         return readManifestInternal( AssetID{ manifestRelative.view() }, outMapEntry );
@@ -339,7 +339,7 @@ namespace sw
             SW_LOG_ERROR_ID( "ShaderReflectionLibrary.ShaderSourceNotInside", "Shader source is not inside a domain 'shaders' folder: '%#'", desc._source.c_str() );
             return false;
         }
-        string binDirRel = location->_binDirectory;
+        string binDirRel = location->_binFolder;
         binDirRel += '/';
 
         // 키는 쿠커가 만든 바이너리 파일 이름 그대로다. 진입점과 퍼뮤테이션 해시가 반영된다.

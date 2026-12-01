@@ -130,7 +130,7 @@ namespace sw::editor
     {
         vector<sw::thread*>              _listReader;      ///< 합류할 읽기 스레드(주인은 세션의 `_listStoppingProcess` - 잡이 끝날 때까지 산다)
         vector<EditorNetPlayTraceSource> _listTraceSource; ///< 트레이스를 켠 세션이면 프로세스마다 하나
-        AbsolutePath                     _traceDirectory;  ///< 비면 합치지 않는다
+        AbsolutePath                     _traceFolder;     ///< 비면 합치지 않는다
     };
 
     /** @brief 멈춤 잡의 결과입니다. */
@@ -177,7 +177,7 @@ namespace sw::editor
                 return;
             // 종료 신호가 올라도 합류는 끝까지 한다 - 세션이 읽기 스레드를 남긴 채 사라지면 안 된다(합치기만 건너뛴다).
             if ( isStopRaised( readStopSignal( pState ) ) )
-                input._traceDirectory = {};
+                input._traceFolder = {};
             publish( pState, generation, runSessionJob( input ) );
         }
 
@@ -186,7 +186,7 @@ namespace sw::editor
         {
             AbsolutePath mergedPath;
 #if !defined( SW_SHIPPING )
-            if ( input._traceDirectory.empty() )
+            if ( input._traceFolder.empty() )
                 return mergedPath;
             vector<ProfilerTraceMergeInput> listInput;
             for ( const EditorNetPlayTraceSource& source : input._listTraceSource )
@@ -208,7 +208,7 @@ namespace sw::editor
                 SW_LOG_WARNING_ID( "NetPlay.TracesCouldNotMerged", "Traces could not be merged: %#", report );
                 return mergedPath;
             }
-            mergedPath = input._traceDirectory.join( EditorNetPlaySessionSubsystem::kMergedTraceFileName );
+            mergedPath = input._traceFolder.join( EditorNetPlaySessionSubsystem::kMergedTraceFileName );
             if ( FileUtil::writeFile( mergedPath, json ).has_value() == false )
             {
                 SW_LOG_WARNING_ID( "NetPlay.MergedTraceCouldNot", "Merged trace could not be written to %#", mergedPath.str() );
@@ -234,7 +234,7 @@ namespace sw::editor
         , _pStopJob{ make_unique<EditorNetPlayStopJob>() }
         , _listLogLine{}
         , _listPollScratch{}
-        , _traceDirectory{}
+        , _traceFolder{}
         , _mergedTracePath{}
         , _debugChannelToken{}
         , _activePlayOptions{}
@@ -364,9 +364,9 @@ namespace sw::editor
 
     AbsolutePath EditorNetPlaySessionSubsystem::makeTracePath( const string& fileStem ) const
     {
-        if ( _traceDirectory.empty() )
+        if ( _traceFolder.empty() )
             return {};
-        return _traceDirectory.join( fileStem ).appendSuffix( EditorNetPlaySessionSubsystemInternal::kTraceExtension );
+        return _traceFolder.join( fileStem ).appendSuffix( EditorNetPlaySessionSubsystemInternal::kTraceExtension );
     }
 
     vector<string> EditorNetPlaySessionSubsystem::makeDedicatedServerArguments( uint16 listenPort, uint16 debugChannelPort, bool bStartPaused, string_view firstSceneArgument )
@@ -472,7 +472,7 @@ namespace sw::editor
         _listLogLine.clear();
         _mergedTracePath      = {};
         _bMergedTraceUnopened = SW_FALSE;
-        _traceDirectory       = {};
+        _traceFolder          = {};
         _port                 = playOptions._port != 0 ? playOptions._port : findFreeUDPPort();
         if ( _port == 0 )
         {
@@ -482,18 +482,18 @@ namespace sw::editor
 #if !defined( SW_SHIPPING )
         if ( playOptions._bRecordTraces )
         {
-            if ( playOptions._traceDirectory.empty() )
+            if ( playOptions._traceFolder.empty() )
             {
                 fixed_string<constant::buffer::kMax64> folderName;
                 formatstring( folderName.data(), folderName.capacity(), "netplay_%#", WallClock::nowUnixMilliseconds().count() );
-                _traceDirectory = ProcessRoots::get()._saved.join( "Traces" ).join( folderName.view() );
+                _traceFolder = ProcessRoots::get()._saved.join( "Traces" ).join( folderName.view() );
             }
             else
-                _traceDirectory = FileUtil::toDiskPath( playOptions._traceDirectory );
-            if ( FileUtil::ensureDirectoryExists( _traceDirectory ).has_value() == false )
+                _traceFolder = FileUtil::toDiskPath( playOptions._traceFolder );
+            if ( FileUtil::ensureFolderExists( _traceFolder ).has_value() == false )
             {
-                SW_LOG_ERROR_ID( "NetPlay.TraceFolderCouldNot", "Trace folder %# could not be created - the multiplayer session was not started", _traceDirectory.str() );
-                _traceDirectory = {};
+                SW_LOG_ERROR_ID( "NetPlay.TraceFolderCouldNot", "Trace folder %# could not be created - the multiplayer session was not started", _traceFolder.str() );
+                _traceFolder = {};
                 return false;
             }
         }
@@ -574,7 +574,7 @@ namespace sw::editor
             return false;
         }
         SW_LOG_INFO_ID( "NetPlay.MultiplayerSessionStartedPlayer", "Multiplayer session started - %#, %# player(s), UDP port %#, traces %#", getEnumName( playOptions._mode ), playOptions._clientCount, _port,
-                        _traceDirectory.empty() ? string( "off" ) : _traceDirectory.str() );
+                        _traceFolder.empty() ? string( "off" ) : _traceFolder.str() );
         return true;
     }
 
@@ -781,7 +781,7 @@ namespace sw::editor
                     input._listReader.push_back( &pChild->_reader );
                     input._listTraceSource.push_back( EditorNetPlayTraceSource{ pChild->_label, pChild->_tracePath } );
                 }
-                input._traceDirectory = _traceDirectory;
+                input._traceFolder = _traceFolder;
                 if ( placement == ExecutionPlacement::CallingThread )
                 {
                     finishStop( EditorNetPlayStopJob::runSessionJob( input )._mergedTracePath );

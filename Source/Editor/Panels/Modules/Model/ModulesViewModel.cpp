@@ -51,12 +51,12 @@ namespace sw::editor
                 return context;
             }
 
-            /** @brief 폴더 @p directory 의 카탈로그를 읽고 해석합니다. 실패하면 경고를 남기고 해석을 비웁니다. 워커에서도 부른다(읽는 것은 인자와 빌드 상수뿐이다). */
-            static ModuleCatalogSnapshot loadSnapshot( const AbsolutePath& directory )
+            /** @brief 폴더 @p folder 의 카탈로그를 읽고 해석합니다. 실패하면 경고를 남기고 해석을 비웁니다. 워커에서도 부른다(읽는 것은 인자와 빌드 상수뿐이다). */
+            static ModuleCatalogSnapshot loadSnapshot( const AbsolutePath& folder )
             {
                 ModuleCatalogSnapshot      snapshot;
                 const ModuleResolveContext context = makeResolveContext();
-                expected<void>             loaded  = snapshot._catalog.loadDirectory( directory );
+                expected<void>             loaded  = snapshot._catalog.loadFolder( folder );
                 if ( loaded.has_value() )
                     loaded = snapshot._catalog.resolve( context, snapshot._resolution );
                 if ( loaded.has_value() )
@@ -65,15 +65,15 @@ namespace sw::editor
                 StringBuilder<constant::buffer::kMax512> errorBuilder;
                 errorBuilder.appendFormat( "%# (%#)", loaded.error().message(), loaded.error().detail() );
                 snapshot._loadError = string( errorBuilder.view() );
-                SW_LOG_WARNING_ID( "ModulesPanel.ModulesCatalogCouldNot", "Modules: the catalog in %# could not be resolved - %#", string( directory.str() ).c_str(), snapshot._loadError.c_str() );
+                SW_LOG_WARNING_ID( "ModulesPanel.ModulesCatalogCouldNot", "Modules: the catalog in %# could not be resolved - %#", string( folder.str() ).c_str(), snapshot._loadError.c_str() );
                 return snapshot;
             }
         };
     } // namespace
 
-    void ModuleCatalogLoadJob::request( const AbsolutePath& directory )
+    void ModuleCatalogLoadJob::request( const AbsolutePath& folder )
     {
-        const uint32 generation = beginRequest( directory );
+        const uint32 generation = beginRequest( folder );
         submitJob( "ModuleCatalogLoad", SW_DELEGATE_FUNCTION( TaskArgsDelegate, ModuleCatalogLoadJob::runJob ), MakeTaskArgs( _pState, generation ) );
     }
 
@@ -81,10 +81,10 @@ namespace sw::editor
     {
         const shared_ptr<State> pState     = args.get<shared_ptr<State>>( 0 );
         const uint32            generation = args.get<uint32>( 1 );
-        AbsolutePath            directory;
-        if ( readInput( pState, generation, directory ) == false || isStopRaised( readStopSignal( pState ) ) )
+        AbsolutePath            folder;
+        if ( readInput( pState, generation, folder ) == false || isStopRaised( readStopSignal( pState ) ) )
             return;
-        publish( pState, generation, ModulesViewModelInternal::loadSnapshot( directory ) );
+        publish( pState, generation, ModulesViewModelInternal::loadSnapshot( folder ) );
     }
 
     ModulesViewModel::ModulesViewModel()
@@ -106,7 +106,7 @@ namespace sw::editor
 
     void ModulesViewModel::requestReload()
     {
-        _loadJob.request( DynamicLibrary::getModuleDirectory() );
+        _loadJob.request( DynamicLibrary::getModuleFolder() );
     }
 
     void ModulesViewModel::pollReload()
@@ -116,9 +116,9 @@ namespace sw::editor
             applySnapshot( std::move( snapshot ) );
     }
 
-    void ModulesViewModel::reloadFrom( const AbsolutePath& directory )
+    void ModulesViewModel::reloadFrom( const AbsolutePath& folder )
     {
-        applySnapshot( ModulesViewModelInternal::loadSnapshot( directory ) );
+        applySnapshot( ModulesViewModelInternal::loadSnapshot( folder ) );
     }
 
     void ModulesViewModel::applySnapshot( ModuleCatalogSnapshot&& snapshot )

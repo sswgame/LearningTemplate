@@ -18,7 +18,7 @@ SW_TEST_CASE( CollectFilesToCookTest, LeavesInactiveGamePacksOutForEveryCooker )
     const string_view  arrSuffix[] = { ".scene.xml", VertexAnimationCookList::kExtension, ".prefab.xml", ".prefab.json", LocalizationProject::kExtension };
     for ( const string_view pack : { string_view( "game/active" ), string_view( "game/other" ), string_view( "common" ) } )
     {
-        SW_REQUIRE_TRUE( FileUtil::ensureDirectoryExists( root.join( pack ) ).has_value() );
+        SW_REQUIRE_TRUE( FileUtil::ensureFolderExists( root.join( pack ) ).has_value() );
         for ( const string_view suffix : arrSuffix )
         {
             string name{ "a" };
@@ -50,7 +50,7 @@ SW_TEST_CASE( CollectFilesToCookTest, AssetIDMatchesPackCookerID )
 {
     // 쿠커 훑기와 팩 쿠커(`CookJob::collectFiles` 목록 + 도메인)는 목록을 다르게 얻는다. 같은 파일이면 id 는 같아야 쿠킹본과 팩 항목이 서로를 찾는다.
     const AbsolutePath root = test::makeScratchPath( "Content" );
-    SW_REQUIRE_TRUE( FileUtil::ensureDirectoryExists( root.join( "game/active/maps" ) ).has_value() );
+    SW_REQUIRE_TRUE( FileUtil::ensureFolderExists( root.join( "game/active/maps" ) ).has_value() );
     SW_REQUIRE_TRUE( FileUtil::writeFile( root.join( "game/active/maps/a.scene.xml" ), "<x/>" ).has_value() );
 
     vector<CookSourceFile> listSource;

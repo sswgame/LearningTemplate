@@ -253,11 +253,11 @@ namespace sw
                 }
             };
 
-            /** @brief 쿠커 폴더 @p binDirectory 에서 @p manifest 에 없는 파일(바이너리 · 옛 스탬프)을 지우고 수를 @p ioRemovedCount 에 더합니다. 하나라도 못 지우면 false 입니다(그 파일이 남아 판정이 진다). */
-            [[nodiscard]] static bool removeUnlistedFiles( const AbsolutePath& binDirectory, const ShaderReflectionLibrary::EntryMap& manifest, uint32& ioRemovedCount )
+            /** @brief 쿠커 폴더 @p binFolder 에서 @p manifest 에 없는 파일(바이너리 · 옛 스탬프)을 지우고 수를 @p ioRemovedCount 에 더합니다. 하나라도 못 지우면 false 입니다(그 파일이 남아 판정이 진다). */
+            [[nodiscard]] static bool removeUnlistedFiles( const AbsolutePath& binFolder, const ShaderReflectionLibrary::EntryMap& manifest, uint32& ioRemovedCount )
             {
                 vector<AbsolutePath> listFile;
-                (void)FileUtil::collectFiles( binDirectory, "", listFile, ScanDepth::TopOnly ); // 폴더가 없으면 지울 것도 없다
+                (void)FileUtil::collectFiles( binFolder, "", listFile, ScanDepth::TopOnly ); // 폴더가 없으면 지울 것도 없다
                 bool bAllRemoved = true;
                 for ( const AbsolutePath& filePath : listFile )
                 {
@@ -288,20 +288,20 @@ namespace sw
             }
 
             /**
-             * @brief 도메인 하나의 쿠킹본 폴더 @p binDirectory 를 판정합니다 — 바이너리마다 그것을 만드는 요청의 컴파일 기록이 지금도 새것이고 내용이 기록과 같은지, 매니페스트가 모두 덮는지,
+             * @brief 도메인 하나의 쿠킹본 폴더 @p binFolder 를 판정합니다 — 바이너리마다 그것을 만드는 요청의 컴파일 기록이 지금도 새것이고 내용이 기록과 같은지, 매니페스트가 모두 덮는지,
              *        요청의 소스마다 바이너리가 하나라도 있는지.
              * @param mapRequest 그 폴더의 바이너리 파일 이름 → 요청
              */
-            static void verifyFolder( const AbsolutePath& binDirectory, string_view label, const unordered_map<string, const ShaderCookRequest*>& mapRequest, const unordered_map<const ShaderCookRequest*, uint64>& mapBytecodeHash,
+            static void verifyFolder( const AbsolutePath& binFolder, string_view label, const unordered_map<string, const ShaderCookRequest*>& mapRequest, const unordered_map<const ShaderCookRequest*, uint64>& mapBytecodeHash,
                                       vector<string>& outListProblem )
             {
                 vector<AbsolutePath> listFile;
-                if ( FileUtil::isDirectory( binDirectory ) == false || FileUtil::collectFiles( binDirectory, "", listFile, ScanDepth::TopOnly ) == false )
+                if ( FileUtil::isFolder( binFolder ) == false || FileUtil::collectFiles( binFolder, "", listFile, ScanDepth::TopOnly ) == false )
                 {
                     appendProblem( outListProblem, "%#: no binary folder, or its files could not all be listed (never cooked?)", label );
                     return;
                 }
-                const AbsolutePath                manifestPath = binDirectory.join( ShaderReflectionLibrary::getManifestFileName() );
+                const AbsolutePath                manifestPath = binFolder.join( ShaderReflectionLibrary::getManifestFileName() );
                 ShaderReflectionLibrary::EntryMap mapManifest;
                 if ( FileUtil::isRegularFile( manifestPath ) == false || ShaderReflectionLibrary::loadManifestFile( manifestPath, mapManifest ) == false )
                 {
@@ -342,7 +342,7 @@ namespace sw
             /** @brief 요청 하나 × 형식 하나의 바이너리 자리입니다 — 스테이징 루트 기준 폴더(`<도메인>/shaders/bin/<rhi>`)와 파일 이름. */
             struct BinarySlot
             {
-                string _binDirectory;
+                string _binFolder;
                 string _fileName;
             };
 
@@ -357,8 +357,8 @@ namespace sw
                     return nullopt;
                 const ShaderSourceID source{ request._shaderPath };
                 BinarySlot           slot;
-                slot._binDirectory = ShaderBinaryLocation::make( source, format )->_binDirectory;
-                slot._fileName     = ShaderCooker::computeBinaryFileName( source.getStemLower(), request._stage, request._entryPoint, request._permutationHash, ShaderCooker::getExtensionForFormat( format ) );
+                slot._binFolder = ShaderBinaryLocation::make( source, format )->_binFolder;
+                slot._fileName  = ShaderCooker::computeBinaryFileName( source.getStemLower(), request._stage, request._entryPoint, request._permutationHash, ShaderCooker::getExtensionForFormat( format ) );
                 return slot;
             }
 
@@ -386,7 +386,7 @@ namespace sw
                     task._source   = source;
                     task._normPath = input->_source.str();
                     task._format   = fmt;
-                    task._outDir   = ioState._cookedDir.join( slot->_binDirectory );
+                    task._outDir   = ioState._cookedDir.join( slot->_binFolder );
                     task._fileName = slot->_fileName;
                     task._outPath  = task._outDir.join( task._fileName );
                     outListTask.push_back( std::move( task ) );
@@ -428,7 +428,7 @@ namespace sw
                 for ( const AbsolutePath& outDir : listBinFolder )
                 {
                     // 못 만들면 ensure 가 폴더와 이유를 남기고, 그 폴더의 작업은 쓰기 실패로 결과(`outListResult`)에 남는다.
-                    (void)FileUtil::ensureDirectoryExists( outDir );
+                    (void)FileUtil::ensureFolderExists( outDir );
                 }
 
                 // 사슬 하나에 컴파일 요청 하나다 — 사슬 안의 작업은 같은 요청(같은 소스 · 진입점 · define)의 중복이다.
@@ -581,7 +581,7 @@ namespace sw
             {
                 // 루트를 주지 않으면 찾아 둔 콘텐츠 루트다. 그것도 없으면 쿠킹하지 못한다(작업 폴더 기준 "Resource" 로 짐작하지 않는다).
                 const AbsolutePath rootDir = contentRoot.empty() ? engine::getSubsystem<AssetPaths>().getRootFolderPath() : contentRoot;
-                if ( rootDir.empty() || FileUtil::isDirectory( rootDir ) == false )
+                if ( rootDir.empty() || FileUtil::isFolder( rootDir ) == false )
                 {
                     SW_LOG_ERROR_ID( "ShaderCooker.ContentRootDirectoryDoes", "Content root directory does not exist: '%#'", rootDir.c_str() );
                     return false;
@@ -642,12 +642,12 @@ namespace sw
                     {
                         optional<BinarySlot> slot = locateBinary( request, targetFormat );
                         if ( slot.has_value() )
-                            mapFolder[slot->_binDirectory].emplace( std::move( slot->_fileName ), &request );
+                            mapFolder[slot->_binFolder].emplace( std::move( slot->_fileName ), &request );
                     }
                     // 요청마다 지금 맞는 바이트코드 해시 — 소스마다의 기록을 한 번씩만 연다.
                     vector<const ShaderCookRequest*> listPlanned;
                     vector<ShaderCompileDesc>        listDesc;
-                    for ( const auto& [binDirectory, mapRequest] : mapFolder )
+                    for ( const auto& [binFolder, mapRequest] : mapFolder )
                     {
                         for ( const auto& [fileName, pRequest] : mapRequest )
                         {
@@ -664,8 +664,8 @@ namespace sw
                     }
                     for ( const string& domain : listDomain )
                     {
-                        const string binDirectory = ShaderBinaryLocation::makeForDomain( domain, targetFormat )._binDirectory;
-                        verifyFolder( cookedDir.join( binDirectory ), binDirectory, mapFolder[binDirectory], mapBytecodeHash, outListProblem );
+                        const string binFolder = ShaderBinaryLocation::makeForDomain( domain, targetFormat )._binFolder;
+                        verifyFolder( cookedDir.join( binFolder ), binFolder, mapFolder[binFolder], mapBytecodeHash, outListProblem );
                     }
                 }
             }
@@ -681,7 +681,7 @@ namespace sw
                         continue;
                     // 바이너리 이름에 경로 · 진입점 · 스테이지 · 퍼뮤테이션이 다 들어 요청 하나가 바이너리 하나다. 그래도 출처는 합쳐 둔다(같은 이름이면 같은 바이너리).
                     // 묶음은 요청과 같이 든다. 글 목록을 복사하면 바이너리 × 묶음마다 할당이 쌓인다.
-                    vector<ShaderCookRequest::OriginAssets>& listOrigin = outMapBinaryOrigin[PathText::normalizePath( PathText::joinPath( slot->_binDirectory, slot->_fileName ) ).str()];
+                    vector<ShaderCookRequest::OriginAssets>& listOrigin = outMapBinaryOrigin[PathText::normalizePath( PathText::joinPath( slot->_binFolder, slot->_fileName ) ).str()];
                     listOrigin.insert( listOrigin.end(), request._listOrigin.begin(), request._listOrigin.end() );
                 }
             }

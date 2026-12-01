@@ -46,11 +46,11 @@ namespace
     };
 
     /** @brief 명령줄의 디스크 경로 인자 기준 폴더입니다 — 이 케이스 폴더(경로 인자는 쓰지 않지만 `parse` 가 받는다). */
-    sw::AbsolutePath makeGlobalVariableTestBaseDirectory()
+    sw::AbsolutePath makeGlobalVariableTestBaseFolder()
     {
-        const sw::optional<sw::AbsolutePath> baseDirectory = sw::AbsolutePath::tryMake( sw::test::makeScratchPath( "base" ).str() );
-        SW_ASSERT( baseDirectory.has_value() );
-        return *baseDirectory;
+        const sw::optional<sw::AbsolutePath> baseFolder = sw::AbsolutePath::tryMake( sw::test::makeScratchPath( "base" ).str() );
+        SW_ASSERT( baseFolder.has_value() );
+        return *baseFolder;
     }
 } // namespace
 
@@ -176,7 +176,7 @@ SW_TEST_CASE( GlobalVariableTest, CommandLineIntegration )
     utf8  arg1[] = "gv_testInt=777";
     utf8  arg2[] = "gv_testString=FromCLI";
     utf8* argv[] = { reinterpret_cast<utf8*>( arg0 ), reinterpret_cast<utf8*>( arg1 ), reinterpret_cast<utf8*>( arg2 ) };
-    cmd.parse( 3, argv, makeGlobalVariableTestBaseDirectory() );
+    cmd.parse( 3, argv, makeGlobalVariableTestBaseFolder() );
 
     int32 parsedInt{ 0 };
     SW_EXPECT_TRUE( cmd.getArgument( "gv_testInt", parsedInt ) );
@@ -214,7 +214,7 @@ SW_TEST_CASE( GlobalVariableTest, EnumTakesEnumeratorNamesFromTheCommandLine )
     utf8  arg1[] = "gv_testEnumByName=Second";
     utf8  arg2[] = "gv_testEnumUnknown=Bogus";
     utf8* argv[] = { arg0, arg1, arg2 };
-    cmd.parse( 3, argv, makeGlobalVariableTestBaseDirectory() );
+    cmd.parse( 3, argv, makeGlobalVariableTestBaseFolder() );
     manager.updateFromCommandLine( &cmd );
     SW_EXPECT_EQUAL( 0, namedValue ); // 파서가 걸리기 전에는 이름을 적용하지 않는다
 
@@ -258,7 +258,7 @@ SW_TEST_CASE( GlobalVariableTest, EnumRejectsNumbersOnTheCommandLine )
     utf8  arg0[] = "CoreTest";
     utf8  arg1[] = "gv_testEnumNumber=2";
     utf8* argv[] = { arg0, arg1 };
-    cmd.parse( 2, argv, makeGlobalVariableTestBaseDirectory() );
+    cmd.parse( 2, argv, makeGlobalVariableTestBaseFolder() );
     manager.updateFromCommandLine( &cmd );
     SW_EXPECT_EQUAL( 0, numberValue ); // 숫자는 파서가 없어도 있어도 바로 적용하지 않는다
 

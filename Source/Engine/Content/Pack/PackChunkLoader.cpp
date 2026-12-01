@@ -43,7 +43,7 @@ namespace sw
         if ( listPack.empty() )
             return AsyncLoadState::Ready;
 
-        const AbsolutePath& packsDirectory = _packs.getPacksDirectory();
+        const AbsolutePath& packsFolder = _packs.getPacksFolder();
         vector<string>      listToFetch;
         bool                bAllMounted = true;
         bool                bFailed     = false;
@@ -64,7 +64,7 @@ namespace sw
                     }
                     else
                     {
-                        SW_LOG_ERROR_ID( "PackChunkLoader.PackMissing", "Scene '%#' needs pack '%#' but it is not in %# - the package left out a chunk", sceneID, packName, packsDirectory.str() );
+                        SW_LOG_ERROR_ID( "PackChunkLoader.PackMissing", "Scene '%#' needs pack '%#' but it is not in %# - the package left out a chunk", sceneID, packName, packsFolder.str() );
                         state = FileState::Failed;
                     }
                 }

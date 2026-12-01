@@ -298,7 +298,7 @@ namespace sw
             {
                 vector<AbsolutePath> listXMLFile;
                 // 폴더가 없으면 요청이 없다. 도중에 멈춘 목록은 셰이더를 빠뜨린 채 쿠킹하므로 실패다(경로는 collectContentFiles 가 알린다 — 작업 도메인 `scratch` 는 콘텐츠가 아니라 뺀다).
-                if ( FileUtil::isDirectory( rootDir ) && AssetPaths::collectContentFiles( rootDir, ".xml", listXMLFile ) == false )
+                if ( FileUtil::isFolder( rootDir ) && AssetPaths::collectContentFiles( rootDir, ".xml", listXMLFile ) == false )
                     return false;
                 bool bAllRead = true;
                 for ( const AbsolutePath& xmlPath : listXMLFile )
@@ -496,7 +496,7 @@ namespace sw
                 ShippedRenderLayer::collectShaderLODCaps( listLayer, listShaderLODCap );
                 vector<AbsolutePath> listMaterialFile;
                 // 폴더가 없으면 요청이 없다. 도중에 멈춘 목록은 머티리얼 변형을 빠뜨린 채 쿠킹하므로 실패다(경로는 collectContentFiles 가 알린다 — 작업 도메인 `scratch` 는 콘텐츠가 아니라 뺀다).
-                if ( FileUtil::isDirectory( rootDir ) && AssetPaths::collectContentFiles( rootDir, ".material", listMaterialFile ) == false )
+                if ( FileUtil::isFolder( rootDir ) && AssetPaths::collectContentFiles( rootDir, ".material", listMaterialFile ) == false )
                     return false;
                 bool bAllRead = true;
                 for ( const AbsolutePath& matPath : listMaterialFile )
@@ -757,7 +757,7 @@ namespace sw
                 {
                     vector<AbsolutePath> listFile;
                     // 도중에 멈춘 목록은 셰이더를 빠뜨린 채 쿠킹하므로 실패다(1 · 4 단계와 같다).
-                    if ( FileUtil::isDirectory( rootDir ) && AssetPaths::collectContentFiles( rootDir, extension, listFile ) == false )
+                    if ( FileUtil::isFolder( rootDir ) && AssetPaths::collectContentFiles( rootDir, extension, listFile ) == false )
                         return false;
                     for ( const AbsolutePath& filePath : listFile )
                     {

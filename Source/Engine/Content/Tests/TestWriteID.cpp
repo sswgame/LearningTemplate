@@ -65,14 +65,14 @@ SW_TEST_CASE( WriteIDTest, NewNamesUnderContentMustBeLowercase )
     upperFolderBuilder.appendFormat( "%#/scratch/write_id_test_not_yet/UpperFolder", content.str() );
     const AbsolutePath upperFolder = FileUtil::toDiskPath( upperFolderBuilder.view() );
     SW_EXPECT_LOG( "File.CreateRefused" );
-    SW_EXPECT_FALSE( FileUtil::ensureDirectoryExists( upperFolder ).has_value() );
-    SW_EXPECT_FALSE( FileUtil::isDirectory( upperFolder ) );
+    SW_EXPECT_FALSE( FileUtil::ensureFolderExists( upperFolder ).has_value() );
+    SW_EXPECT_FALSE( FileUtil::isFolder( upperFolder ) );
     StringBuilder<constant::buffer::kMax512> lowerFolder;
     lowerFolder.appendFormat( "%#/scratch/write_id_test_not_yet/lower_folder", content.str() );
-    SW_EXPECT_TRUE( FileUtil::ensureDirectoryExists( FileUtil::toDiskPath( lowerFolder.view() ) ).has_value() );
+    SW_EXPECT_TRUE( FileUtil::ensureFolderExists( FileUtil::toDiskPath( lowerFolder.view() ) ).has_value() );
     StringBuilder<constant::buffer::kMax512> testFolder;
     testFolder.appendFormat( "%#/scratch/write_id_test_not_yet", content.str() );
-    (void)FileUtil::removeDirectory( FileUtil::toDiskPath( testFolder.view() ) ); // 못 지우면 경고만 남는다 — 다음 실행이 같은 이름을 다시 쓴다
+    (void)FileUtil::removeFolder( FileUtil::toDiskPath( testFolder.view() ) ); // 못 지우면 경고만 남는다 — 다음 실행이 같은 이름을 다시 쓴다
 }
 
 SW_TEST_CASE( WriteIDTest, RelativeKeyWritesTheFileReadingPicked )
@@ -116,6 +116,6 @@ SW_TEST_CASE( WriteIDTest, BareDomainIsTheDomainRoot )
     // 도메인 이름만인 id 는 그 도메인 루트다(에디터의 도메인 폴더 - 콘텐츠 브라우저 루트). `game` 은 팩 이름까지가 도메인이다.
     const optional<DiskPath> path = engine::getSubsystem<AssetPaths>().toDiskPath( "engine" );
     SW_REQUIRE_TRUE( path.has_value() );
-    SW_EXPECT_TRUE( FileUtil::isDirectory( *path ) );
+    SW_EXPECT_TRUE( FileUtil::isFolder( *path ) );
     SW_EXPECT_EQUAL( ProcessRoots::get()._content.join( "engine" ).str(), path->str() );
 }

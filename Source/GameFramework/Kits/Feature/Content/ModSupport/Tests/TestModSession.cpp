@@ -143,7 +143,7 @@ SW_TEST_CASE( ModSessionTest, PackedModMatchesItsSourceHash )
         sourceHash = session.getDigest()._configHash;
     }
     SW_REQUIRE_TRUE( ModPackBuilder::buildFromFolder( source, modDir.join( ModPackBuilder::kPackFileName ), Internal::makeSettings(), Internal::makeStorage() ) );
-    SW_REQUIRE_TRUE( FileUtil::removeDirectory( source ).has_value() );
+    SW_REQUIRE_TRUE( FileUtil::removeFolder( source ).has_value() );
 
     ModAllowList allowList;
     {
@@ -228,7 +228,7 @@ SW_TEST_CASE( ModSessionTest, RejectsUntrustedFolders )
 
     // 매니페스트 id 와 폴더 이름이 다르다(다른 모드를 흉내 낸다).
     SW_REQUIRE_TRUE( Internal::writeManifest( installFolder, "real" ) );
-    SW_REQUIRE_TRUE( FileUtil::ensureDirectoryExists( installFolder.join( "fake" ) ).has_value() );
+    SW_REQUIRE_TRUE( FileUtil::ensureFolderExists( installFolder.join( "fake" ) ).has_value() );
     SW_REQUIRE_TRUE( FileUtil::copyFile( installFolder.join( "real" ).join( ModManifest::kFileName ),
                                          installFolder.join( "fake" ).join( ModManifest::kFileName ) )
                          .has_value() );
@@ -412,5 +412,5 @@ SW_TEST_CASE( ModSessionTest, ModPackStoresTexturesUncompressed )
     SW_EXPECT_TRUE( texture._storage == PackEntryStorage::Stored );
     SW_EXPECT_TRUE( data._storage == PackEntryStorage::Blocks );
     reader.close();
-    SW_EXPECT_TRUE( FileUtil::removeDirectory( root ).has_value() );
+    SW_EXPECT_TRUE( FileUtil::removeFolder( root ).has_value() );
 }

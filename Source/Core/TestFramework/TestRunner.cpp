@@ -626,7 +626,7 @@ namespace sw::test
             folder = state._scratchFolder;
         }
         SW_ASSERT( folder.empty() == false && "makeScratchPath is only valid inside a running test case" );
-        if ( FileUtil::ensureDirectoryExists( folder ).has_value() == false )
+        if ( FileUtil::ensureFolderExists( folder ).has_value() == false )
         {
             StringBuilder<constant::buffer::kMax1024> message;
             message.appendFormat( "could not create the scratch folder %#", folder.str() );
@@ -766,7 +766,7 @@ namespace sw::test
         ChildRunResult&      result  = outResult;
         const ProcessCommand command = ProcessCommand::at( FileUtil::getExecutablePath(), std::move( listArgument ) );
         ProcessOptions       options;
-        options._workingDirectory = FileUtil::getCurrentPath().str();
+        options._workingFolder = FileUtil::getCurrentPath().str();
         Process process;
         result._bLaunched = process.launch( command, options );
         if ( result._bLaunched == false )
@@ -1368,7 +1368,7 @@ namespace sw::test
         // 모두 통과한 실행의 쓰기 폴더는 지운다 — 남기면 실행마다 쌓였다(`Saved/Test` 아래 수백 개). 실패한 실행은 들여다보도록 남기고 보고도 그 안에 쓴다(언리얼 자동화의 실패 산출물).
         // 보고 경로를 준 실행(`--test-report`)은 늘 그 경로에 쓴다.
         const bool bKeepScratch = failedCount > 0 || listUnmatched.empty() == false;
-        if ( bKeepScratch == false && FileUtil::removeDirectory( scratchRoot ).has_value() == false )
+        if ( bKeepScratch == false && FileUtil::removeFolder( scratchRoot ).has_value() == false )
         {
             formatstring( arrBuffer, constant::buffer::kMax1024, "[ WARNING  ] the scratch folder could not be removed: %#", scratchRoot.str() );
             Internal::writeLine( arrBuffer );

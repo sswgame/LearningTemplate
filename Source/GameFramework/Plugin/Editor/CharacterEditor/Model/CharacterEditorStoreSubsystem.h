@@ -30,7 +30,7 @@ namespace sw::editor
     public:
         static constexpr const utf8* kSubsystemName = "CharacterEditorStoreSubsystem";
         /** @brief 저장소 자리 - 활성 게임의 사용자 데이터 폴더 아래 상대 경로입니다. */
-        static constexpr const utf8* kDirectory = "editor";
+        static constexpr const utf8* kFolder = "editor";
         /** @brief 사용자 외형 프리셋 목록(`UserAppearancePresetStore` 본문) 슬롯입니다. */
         static constexpr const utf8* kPresetSlot = "charactereditor/presets";
 

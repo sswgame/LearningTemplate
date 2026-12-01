@@ -17,7 +17,7 @@ namespace sw::editor
         string       _relativePath;
         AbsolutePath _absolutePath;
         string       _extension;
-        bool         _bIsDirectory{ false };
+        bool         _bIsFolder{ false };
         bool         _bReadOnly{ false }; ///< 파일이 읽기 전용이다. 버전 관리가 잠그기 전이거나 사람이 막은 경우다. 목록을 만들 때 워커가 확인한다.
     };
 } // namespace sw::editor

@@ -61,7 +61,7 @@ namespace sw
             [[nodiscard]] static bool findShadowedInDir( const vector<ShaderIncludeRootDomain>& listRootDomain, const DiskPath& shadersDir, vector<string>& outListProblem )
             {
                 vector<DiskPath> listOwn;
-                if ( FileUtil::isDirectory( shadersDir ) && FileUtil::collectFiles( shadersDir, ".hlsli", listOwn, ScanDepth::Recursive ) == false )
+                if ( FileUtil::isFolder( shadersDir ) && FileUtil::collectFiles( shadersDir, ".hlsli", listOwn, ScanDepth::Recursive ) == false )
                 {
                     appendProblem( outListProblem, "%#: the headers could not all be listed - shadowing is not known", shadersDir.str() );
                     return false;
@@ -161,15 +161,15 @@ namespace sw
     ShaderBinaryLocation ShaderBinaryLocation::makeUnderShadersFolder( string_view shadersFolder, RHIBackend format )
     {
         ShaderBinaryLocation location;
-        location._binDirectory = string( shadersFolder );
-        location._binDirectory += "/bin/";
-        location._binDirectory += ShaderCooker::getSubfolderForFormat( format );
+        location._binFolder = string( shadersFolder );
+        location._binFolder += "/bin/";
+        location._binFolder += ShaderCooker::getSubfolderForFormat( format );
         return location;
     }
 
     AssetID ShaderBinaryLocation::makeFileID( string_view fileName ) const
     {
-        string id = _binDirectory;
+        string id = _binFolder;
         id += '/';
         id += fileName;
         return AssetID{ id };
@@ -268,7 +268,7 @@ namespace sw
         for ( string& domain : listDomain )
         {
             const optional<DiskPath> folder = assetPaths.toDiskPath( PathText::joinPath( domain, constant::path::kShaderFolder ) );
-            if ( folder.has_value() == false || FileUtil::isDirectory( *folder ) == false )
+            if ( folder.has_value() == false || FileUtil::isFolder( *folder ) == false )
             {
                 SW_LOG_ERROR_ID( "ShaderSource.ShaderIncludeRootNo", "Shader include root '%#/%#' has no folder on disk - the engine headers cannot be found", domain, constant::path::kShaderFolder );
                 return nullopt;
@@ -297,7 +297,7 @@ namespace sw
             return unexpected( Error{ ErrorKind::InvalidArgument, "Shader source resolves outside its 'shaders' folder", sourceFile->str() } );
         }
 
-        const optional<AbsolutePath> sourceDir = AbsolutePath::tryMake( PathText::getDirectoryPart( sourceFile->str() ) );
+        const optional<AbsolutePath> sourceDir = AbsolutePath::tryMake( PathText::getFolderPart( sourceFile->str() ) );
         if ( sourceDir.has_value() == false )
             return unexpected( Error{ ErrorKind::InvalidArgument, "Shader source folder cannot be resolved", sourceFile->str() } );
         vector<DiskPath> listIncludeRoot{ *sourceDir };
@@ -311,6 +311,6 @@ namespace sw
     optional<DiskPath> ShaderSourceResolver::findDomainShadersFolder( string_view domain ) const
     {
         const optional<DiskPath> folder = _pAssetPaths->toDiskPath( PathText::joinPath( domain, constant::path::kShaderFolder ) );
-        return folder.has_value() && FileUtil::isDirectory( *folder ) ? folder : nullopt;
+        return folder.has_value() && FileUtil::isFolder( *folder ) ? folder : nullopt;
     }
 } // namespace sw

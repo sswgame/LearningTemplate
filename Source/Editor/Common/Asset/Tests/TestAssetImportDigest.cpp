@@ -195,7 +195,7 @@ SW_TEST_CASE( AssetImportDigestTest, RemovingASourceRemovesItsResult )
     SW_EXPECT_TRUE( FileUtil::exists( root.join( "pack/things/kept.out" ) ) );
     SW_EXPECT_TRUE( AssetImportDigestUtil::importAll( root, importer, WriteMode::CheckOnly, nullptr, cache ).isClean() );
 
-    SW_EXPECT_TRUE( FileUtil::removeDirectory( root ).has_value() );
+    SW_EXPECT_TRUE( FileUtil::removeFolder( root ).has_value() );
 }
 
 /**
@@ -218,7 +218,7 @@ SW_TEST_CASE( AssetImportDigestTest, RemovingASourceKeepsFilesTheImporterDoesNot
     SW_EXPECT_FALSE( FileUtil::exists( root.join( "pack/things/gone/side.txt" ) ) );
     SW_EXPECT_TRUE( FileUtil::exists( root.join( "pack/things/gone/hand.txt" ) ) );
 
-    SW_EXPECT_TRUE( FileUtil::removeDirectory( root ).has_value() );
+    SW_EXPECT_TRUE( FileUtil::removeFolder( root ).has_value() );
 }
 
 /**
@@ -266,7 +266,7 @@ SW_TEST_CASE( AssetImportDigestTest, MissingListedOutputIsStale )
     SW_EXPECT_TRUE( FileUtil::exists( root.join( "pack/things/a/side.txt" ) ) );
     SW_EXPECT_EQUAL( 1u, importer.getImportCount() ); // DDC 에서 되살렸다
     SW_EXPECT_TRUE( AssetImportDigestUtil::importAll( root, importer, WriteMode::CheckOnly, nullptr, cache ).isClean() );
-    SW_EXPECT_TRUE( FileUtil::removeDirectory( root ).has_value() );
+    SW_EXPECT_TRUE( FileUtil::removeFolder( root ).has_value() );
 }
 
 /**
@@ -297,7 +297,7 @@ SW_TEST_CASE( AssetImportDigestTest, MissingUnlistedOutputImportsAgain )
     SW_EXPECT_EQUAL( 2u, importer.getImportCount() ); // DDC 항목에는 목록 밖 파일이 없다 — 풀고도 결과가 서지 않아 임포터를 불렀다
     SW_EXPECT_TRUE( FileUtil::exists( root.join( "pack/things/a.unlisted" ) ) );
     SW_EXPECT_TRUE( AssetImportDigestUtil::importAll( root, importer, WriteMode::CheckOnly, nullptr, cache ).isClean() );
-    SW_EXPECT_TRUE( FileUtil::removeDirectory( root ).has_value() );
+    SW_EXPECT_TRUE( FileUtil::removeFolder( root ).has_value() );
 }
 
 /**
@@ -358,8 +358,8 @@ SW_TEST_CASE( AssetImportDigestTest, SameBytesUnderTwoNamesKeepTheirOwnNames )
     SW_EXPECT_FALSE( FileUtil::exists( secondRoot.join( "pack/things/a.out" ) ) );
     SW_EXPECT_TRUE( AssetImportDigestUtil::importAll( secondRoot, second, WriteMode::CheckOnly, nullptr, cache ).isClean() );
 
-    SW_EXPECT_TRUE( FileUtil::removeDirectory( firstRoot ).has_value() );
-    SW_EXPECT_TRUE( FileUtil::removeDirectory( secondRoot ).has_value() );
+    SW_EXPECT_TRUE( FileUtil::removeFolder( firstRoot ).has_value() );
+    SW_EXPECT_TRUE( FileUtil::removeFolder( secondRoot ).has_value() );
 }
 
 /**
@@ -559,7 +559,7 @@ SW_TEST_CASE( AssetImportDigestTest, RecordedInputsPointBackToTheirSource )
     index.findDependents( "pack/things_raw/a.extra", listSource );
     SW_EXPECT_TRUE( listSource.empty() );
 
-    SW_EXPECT_TRUE( FileUtil::removeDirectory( root ).has_value() );
+    SW_EXPECT_TRUE( FileUtil::removeFolder( root ).has_value() );
 }
 
 /**
@@ -599,7 +599,7 @@ SW_TEST_CASE( AssetImportDigestTest, AssetInputsAreRecordedByIdentity )
     SW_EXPECT_TRUE( ( listSource == vector<string>{ "pack/things_raw/a.src" } ) );
 
     (void)AssetIndex::install( previous );
-    SW_EXPECT_TRUE( FileUtil::removeDirectory( root ).has_value() );
+    SW_EXPECT_TRUE( FileUtil::removeFolder( root ).has_value() );
 }
 
 /**
@@ -624,7 +624,7 @@ SW_TEST_CASE( AssetImportDigestTest, SourceWithoutHashIsAProblem )
     SW_EXPECT_EQUAL( 0u, importer.getImportCount() );
     SW_EXPECT_FALSE( FileUtil::exists( root.join( "pack/things/a.out" ) ) );
 
-    SW_EXPECT_TRUE( FileUtil::removeDirectory( root ).has_value() );
+    SW_EXPECT_TRUE( FileUtil::removeFolder( root ).has_value() );
 }
 
 /**
@@ -687,5 +687,5 @@ SW_TEST_CASE( AssetImportDigestTest, ApplyLeavesOutputTablePending )
     } ) );
     SW_EXPECT_TRUE( AssetImportDigestUtil::importAll( root, importer, WriteMode::CheckOnly, nullptr, cache ).isClean() );
 
-    SW_EXPECT_TRUE( FileUtil::removeDirectory( root ).has_value() );
+    SW_EXPECT_TRUE( FileUtil::removeFolder( root ).has_value() );
 }

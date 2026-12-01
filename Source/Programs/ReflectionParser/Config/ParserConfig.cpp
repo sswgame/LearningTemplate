@@ -526,7 +526,7 @@ namespace sw
 #endif
         // 빌드 뒤 LLVM 을 옮기거나 지웠으면 여기서 멈춘다. 그대로 넘기면 UCRT stddef.h 같은 엉뚱한 자리에서 libclang 오류가 난다.
         const AbsolutePath resourceDir = FileUtil::toDiskPath( SW_LIBCLANG_RESOURCE_DIR );
-        if ( FileUtil::isDirectory( resourceDir.join( "include" ) ) == false )
+        if ( FileUtil::isFolder( resourceDir.join( "include" ) ) == false )
         {
             SW_LOG_ERROR_ID( "ParserConfig.NoClangResourceDir", "clang built-in headers '%#/include' are missing - the parser was built against that LLVM; rebuild ReflectionParser",
                              resourceDir.str() );

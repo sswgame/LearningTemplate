@@ -40,17 +40,17 @@ namespace
             }
         }
 
-        [[nodiscard]] bool startWatching( const DiskPath& directoryPath, ScanDepth /*depth*/ ) override
+        [[nodiscard]] bool startWatching( const DiskPath& folderPath, ScanDepth /*depth*/ ) override
         {
-            _directoryPath = directoryPath;
+            _folderPath = folderPath;
             _listOpen.push_back( this );
             return true;
         }
         void stopWatching() override {}
         bool isWatching() const override { return true; }
-        void push( FileWatcherAction action, string_view filename ) { pushChange( action, _directoryPath.str(), filename ); }
+        void push( FileWatcherAction action, string_view filename ) { pushChange( action, _folderPath.str(), filename ); }
         /** @brief OS 버퍼가 넘친 모양입니다(Windows 워커가 받은 바이트가 0 일 때 내는 것과 같다). */
-        void pushOverflow() { pushChange( FileWatcherAction::Modified, _directoryPath.str(), {} ); }
+        void pushOverflow() { pushChange( FileWatcherAction::Modified, _folderPath.str(), {} ); }
 
     private:
         vector<FakeWatcher*>& _listOpen; ///< 테스트가 든 열린 감시자 목록(닫히면 nullptr)
@@ -241,8 +241,8 @@ SW_TEST_CASE( FileWatchServiceTest, RescanAfterOverflowMatchesDisk )
     constexpr uint32   kFileCount = 500;
     constexpr uint32   kGroup     = 100;
     const AbsolutePath root       = makeFolder( "Burst" );
-    SW_REQUIRE_TRUE( FileUtil::ensureDirectoryExists( root.join( "moved" ) ).has_value() );
-    SW_REQUIRE_TRUE( FileUtil::ensureDirectoryExists( root.join( "copy" ) ).has_value() );
+    SW_REQUIRE_TRUE( FileUtil::ensureFolderExists( root.join( "moved" ) ).has_value() );
+    SW_REQUIRE_TRUE( FileUtil::ensureFolderExists( root.join( "copy" ) ).has_value() );
     for ( uint32 number = 0; number < kFileCount; ++number )
         SW_REQUIRE_TRUE( FileUtil::writeFile( root.join( makeFileName( number ) ), "v1" ).has_value() );
 
@@ -288,7 +288,7 @@ SW_TEST_CASE( FileWatchServiceTest, RescanAfterOverflowMatchesDisk )
 SW_TEST_CASE( FileWatchServiceTest, FolderMoveExpandsToFiles )
 {
     const AbsolutePath root = makeFolder( "FolderMove" );
-    SW_REQUIRE_TRUE( FileUtil::ensureDirectoryExists( root.join( "before" ) ).has_value() );
+    SW_REQUIRE_TRUE( FileUtil::ensureFolderExists( root.join( "before" ) ).has_value() );
     for ( uint32 number = 0; number < 50; ++number )
         SW_REQUIRE_TRUE( FileUtil::writeFile( root.join( "before" ).join( makeFileName( number ) ), "v1" ).has_value() );
 

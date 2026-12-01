@@ -143,10 +143,10 @@ namespace sw
         const IMAGE_NT_HEADERS* pNt   = static_cast<const IMAGE_NT_HEADERS*>( DynamicLibrary::findImageNtHeaders( pBase ) );
         if ( pNt == nullptr )
             return result;
-        const IMAGE_DATA_DIRECTORY&  directory  = pNt->OptionalHeader.DataDirectory[IMAGE_DIRECTORY_ENTRY_DEBUG];
-        const uint32                 entryCount = directory.Size / static_cast<uint32>( sizeof( IMAGE_DEBUG_DIRECTORY ) );
-        const IMAGE_DEBUG_DIRECTORY* pEntry     = reinterpret_cast<const IMAGE_DEBUG_DIRECTORY*>( pBase + directory.VirtualAddress );
-        for ( uint32 entryIndex = 0; directory.VirtualAddress != 0 && entryIndex < entryCount; ++entryIndex )
+        const IMAGE_DATA_DIRECTORY&  folder     = pNt->OptionalHeader.DataDirectory[IMAGE_DIRECTORY_ENTRY_DEBUG];
+        const uint32                 entryCount = folder.Size / static_cast<uint32>( sizeof( IMAGE_DEBUG_DIRECTORY ) );
+        const IMAGE_DEBUG_DIRECTORY* pEntry     = reinterpret_cast<const IMAGE_DEBUG_DIRECTORY*>( pBase + folder.VirtualAddress );
+        for ( uint32 entryIndex = 0; folder.VirtualAddress != 0 && entryIndex < entryCount; ++entryIndex )
         {
             if ( pEntry[entryIndex].Type != IMAGE_DEBUG_TYPE_CODEVIEW || pEntry[entryIndex].AddressOfRawData == 0 )
                 continue;

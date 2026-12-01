@@ -57,9 +57,9 @@ namespace sw
         }
 
         wstring initialDirW;
-        if ( params._initialDirectory.empty() == false )
+        if ( params._initialFolder.empty() == false )
         {
-            const string initialDirNt = PathText::normalizePath( params._initialDirectory ).str();
+            const string initialDirNt = PathText::normalizePath( params._initialFolder ).str();
             initialDirW               = StringUtil::utf8ToUTF16( initialDirNt.c_str() );
             ofn.lpstrInitialDir       = initialDirW.c_str();
         }
@@ -99,11 +99,11 @@ namespace sw
             outListPath.push_back( PathText::normalizePath( StringUtil::utf16ToUTF8( first.c_str() ) ).str() );
         else
         {
-            const AbsolutePath directoryPath = FileUtil::toDiskPath( PathText::normalizePath( StringUtil::utf16ToUTF8( first.c_str() ) ).str() );
+            const AbsolutePath folderPath = FileUtil::toDiskPath( PathText::normalizePath( StringUtil::utf16ToUTF8( first.c_str() ) ).str() );
             while ( *pCurrent != L'\0' )
             {
                 const wstring fileNameW( pCurrent );
-                outListPath.push_back( PathText::normalizePath( directoryPath.join( StringUtil::utf16ToUTF8( fileNameW.c_str() ) ).str() ).str() );
+                outListPath.push_back( PathText::normalizePath( folderPath.join( StringUtil::utf16ToUTF8( fileNameW.c_str() ) ).str() ).str() );
                 pCurrent += fileNameW.size() + 1;
             }
         }

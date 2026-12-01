@@ -47,7 +47,7 @@ namespace sw::editor
         PROPERTY( Required )
         string _clientArguments{}; ///< 클라이언트마다 붙이는 인자(백엔드 스위치). 창 크기 · 위치는 창 배치 칸이 준다
         PROPERTY( Required )
-        string _traceDirectory{}; ///< 비어 있으면 `Saved/Traces/netplay_<유닉스 밀리초>`
+        string _traceFolder{}; ///< 비어 있으면 `Saved/Traces/netplay_<유닉스 밀리초>`
         PROPERTY( Required, Min = 1.0 )
         Duration _stopTimeoutSeconds{ Duration::fromSeconds( 15 ) };
         PROPERTY( Required, Min = 1 )

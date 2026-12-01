@@ -1434,7 +1434,7 @@ namespace sw::editor
         // (언리얼 임시 마운트 지점의 패키지도 에셋 레지스트리에 오른다). 폴더가 없으면 고를 것이 없다.
         vector<AbsolutePath> listScratchFile;
         const AbsolutePath&  scratchFolder = AssetPaths::getScratchFolderPath();
-        if ( FileUtil::isDirectory( scratchFolder ) && EditorContentScan::collectFiles( scratchFolder, EditorContentScan::kArrDataXMLExtension, SW_COUNT_OF( EditorContentScan::kArrDataXMLExtension ), listScratchFile, ScanDepth::Recursive ) )
+        if ( FileUtil::isFolder( scratchFolder ) && EditorContentScan::collectFiles( scratchFolder, EditorContentScan::kArrDataXMLExtension, SW_COUNT_OF( EditorContentScan::kArrDataXMLExtension ), listScratchFile, ScanDepth::Recursive ) )
         {
             for ( const AbsolutePath& filePath : listScratchFile )
             {

@@ -234,7 +234,7 @@ SW_TEST_CASE( LogTest, LogFolderExists )
 {
     const sw::AbsolutePath folderPath = sw::FileUtil::toDiskPath( sw::Logger::getGlobalBackend()->getLogFolderPath() );
     if ( folderPath.empty() == false )
-        SW_EXPECT_TRUE( sw::FileUtil::isDirectory( folderPath ) );
+        SW_EXPECT_TRUE( sw::FileUtil::isFolder( folderPath ) );
 }
 
 /**
@@ -856,7 +856,7 @@ namespace
 
         [[nodiscard]] bool open() override
         {
-            _bFolderReady = sw::FileUtil::ensureDirectoryExists( _blockedFolder ).has_value();
+            _bFolderReady = sw::FileUtil::ensureFolderExists( _blockedFolder ).has_value();
             return _bFolderReady;
         }
         void close() override {}

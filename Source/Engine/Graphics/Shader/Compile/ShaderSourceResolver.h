@@ -70,7 +70,7 @@ namespace sw
      */
     struct SW_API ShaderBinaryLocation
     {
-        string _binDirectory; ///< `engine/shaders/bin/dx12` 같은 에셋 경로(끝에 `/` 없음)
+        string _binFolder; ///< `engine/shaders/bin/dx12` 같은 에셋 경로(끝에 `/` 없음)
 
         /** @brief @p source 의 @p format 바이너리 폴더입니다. 입력만으로 정해진다. @p source 에 `shaders` 폴더 칸이 없으면 빈 값입니다. */
         [[nodiscard]] static optional<ShaderBinaryLocation> make( const ShaderSourceID& source, RHIBackend format );

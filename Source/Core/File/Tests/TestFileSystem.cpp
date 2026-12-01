@@ -15,15 +15,15 @@ namespace
 {
     struct TestFileSystemInternal
     {
-        static bool countEntry( void* pContext, const DirectoryEntry& entry )
+        static bool countEntry( void* pContext, const FolderEntry& entry )
         {
             uint32& count = *static_cast<uint32*>( pContext );
-            if ( entry._bDirectory == false )
+            if ( entry._bFolder == false )
                 ++count;
             return true;
         }
 
-        static bool stopAtFirst( void* pContext, const DirectoryEntry& )
+        static bool stopAtFirst( void* pContext, const FolderEntry& )
         {
             ++*static_cast<uint32*>( pContext );
             return false;
@@ -34,31 +34,31 @@ namespace
 SW_TEST_CASE( FileSystemTest, CreatesWalksAndRemovesATree )
 {
     const AbsolutePath root = test::makeScratchPath( "tree" );
-    SW_REQUIRE_TRUE( FileUtil::ensureDirectoryExists( root.join( "a/b/c" ) ).has_value() );
+    SW_REQUIRE_TRUE( FileUtil::ensureFolderExists( root.join( "a/b/c" ) ).has_value() );
     SW_REQUIRE_TRUE( FileUtil::writeFile( root.join( "a/one.txt" ), "1" ).has_value() );
     SW_REQUIRE_TRUE( FileUtil::writeFile( root.join( "a/b/c/two.txt" ), "22" ).has_value() );
-    SW_EXPECT_TRUE( FileUtil::ensureDirectoryExists( root.join( "a/b/c" ) ).has_value() ); // 이미 있으면 성공
+    SW_EXPECT_TRUE( FileUtil::ensureFolderExists( root.join( "a/b/c" ) ).has_value() ); // 이미 있으면 성공
 
     uint32 fileCount = 0;
-    SW_EXPECT_TRUE( FileUtil::forEachDirectoryEntry( root, ScanDepth::Recursive, TestFileSystemInternal::countEntry, &fileCount ) );
+    SW_EXPECT_TRUE( FileUtil::forEachFolderEntry( root, ScanDepth::Recursive, TestFileSystemInternal::countEntry, &fileCount ) );
     SW_EXPECT_EQUAL( 2u, fileCount );
 
     uint32 visitCount = 0;
-    SW_EXPECT_TRUE( FileUtil::forEachDirectoryEntry( root, ScanDepth::Recursive, TestFileSystemInternal::stopAtFirst, &visitCount ) ); // 콜백이 멈춘 것은 실패가 아니다
+    SW_EXPECT_TRUE( FileUtil::forEachFolderEntry( root, ScanDepth::Recursive, TestFileSystemInternal::stopAtFirst, &visitCount ) ); // 콜백이 멈춘 것은 실패가 아니다
     SW_EXPECT_EQUAL( 1u, visitCount );
 
     FileStat stat{};
     SW_REQUIRE_TRUE( FileUtil::getFileStat( root.join( "a/b/c/two.txt" ), stat ) );
     SW_EXPECT_EQUAL( uint64{ 2 }, stat._sizeBytes );
-    SW_EXPECT_FALSE( FileUtil::getFileStat( root.join( "a" ), stat ) );                                 // 폴더는 크기가 없다
-    SW_EXPECT_FALSE( FileUtil::getFileStat( root.join( "missing" ), stat ) );                           // 없는 파일은 0 이 아니라 실패다
-    SW_EXPECT_TRUE( FileUtil::getFileStat( root.join( "a" ), stat, FileStatTarget::FileOrDirectory ) ); // 폴더의 쓰기 시각을 묻는 쪽은 폴더도 받는다
-    SW_EXPECT_FALSE( FileUtil::getFileStat( root.join( "missing" ), stat, FileStatTarget::FileOrDirectory ) );
+    SW_EXPECT_FALSE( FileUtil::getFileStat( root.join( "a" ), stat ) );                              // 폴더는 크기가 없다
+    SW_EXPECT_FALSE( FileUtil::getFileStat( root.join( "missing" ), stat ) );                        // 없는 파일은 0 이 아니라 실패다
+    SW_EXPECT_TRUE( FileUtil::getFileStat( root.join( "a" ), stat, FileStatTarget::FileOrFolder ) ); // 폴더의 쓰기 시각을 묻는 쪽은 폴더도 받는다
+    SW_EXPECT_FALSE( FileUtil::getFileStat( root.join( "missing" ), stat, FileStatTarget::FileOrFolder ) );
 
     // 읽기 전용 파일이 있어도 폴더째 지운다.
     SW_REQUIRE_TRUE( FileUtil::setWritable( root.join( "a/one.txt" ), false ).has_value() );
     SW_EXPECT_TRUE( FileUtil::isReadOnlyFile( root.join( "a/one.txt" ) ) );
-    SW_EXPECT_TRUE( FileUtil::removeDirectory( root.join( "a" ) ).has_value() );
+    SW_EXPECT_TRUE( FileUtil::removeFolder( root.join( "a" ) ).has_value() );
     SW_EXPECT_FALSE( FileUtil::exists( root.join( "a" ) ) );
 }
 
@@ -78,15 +78,15 @@ SW_TEST_CASE( FileSystemTest, DirectoryEntryCarriesTheFileStat )
 {
     const AbsolutePath root = test::makeScratchPath( "walkstamp" );
     const AbsolutePath file = root.join( "sub/stamp.txt" );
-    SW_REQUIRE_TRUE( FileUtil::ensureDirectoryExists( root.join( "sub" ) ).has_value() && FileUtil::writeFile( file, "stamp" ).has_value() );
+    SW_REQUIRE_TRUE( FileUtil::ensureFolderExists( root.join( "sub" ) ).has_value() && FileUtil::writeFile( file, "stamp" ).has_value() );
     SW_REQUIRE_TRUE( FileUtil::setFileWriteTime( file, FileUtil::getCurrentFileWriteTime() - 3600 * FileUtil::kFileTimeTicksPerSecond ).has_value() );
     FileStat expected{};
     SW_REQUIRE_TRUE( FileUtil::getFileStat( file, expected ) );
 
     uint32     fileCount = 0;
-    const bool bWalked   = FileUtil::forEachDirectoryEntry( root, ScanDepth::Recursive, [&fileCount, &expected]( const DirectoryEntry& entry )
+    const bool bWalked   = FileUtil::forEachFolderEntry( root, ScanDepth::Recursive, [&fileCount, &expected]( const FolderEntry& entry )
       {
-        if ( entry._bDirectory )
+        if ( entry._bFolder )
         {
             SW_EXPECT_TRUE( entry._fileStat == FileStat{} );
             return true;

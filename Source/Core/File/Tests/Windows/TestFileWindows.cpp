@@ -31,7 +31,7 @@ namespace
         /** @brief @p link 에 @p target 을 가리키는 정션을 만듭니다(`mklink /J` 와 같은 `FSCTL_SET_REPARSE_POINT`, 관리자 권한이 필요 없다). */
         static bool makeMountPoint( const sw::AbsolutePath& link, const sw::AbsolutePath& target )
         {
-            if ( sw::FileUtil::ensureDirectoryExists( link ).has_value() == false )
+            if ( sw::FileUtil::ensureFolderExists( link ).has_value() == false )
                 return false;
             sw::string targetText = target.str();
             sw::StringUtil::replaceChar( targetText, '/', '\\' );
@@ -59,9 +59,9 @@ namespace
         }
 
         /** @brief 개발자 모드가 아니면 권한이 없어 실패한다 — 부른 쪽이 건너뛴다. */
-        static bool makeSymlink( const sw::AbsolutePath& link, const sw::AbsolutePath& target, const bool bDirectory )
+        static bool makeSymlink( const sw::AbsolutePath& link, const sw::AbsolutePath& target, const bool bFolder )
         {
-            const DWORD flags = SYMBOLIC_LINK_FLAG_ALLOW_UNPRIVILEGED_CREATE | ( bDirectory ? SYMBOLIC_LINK_FLAG_DIRECTORY : 0 );
+            const DWORD flags = SYMBOLIC_LINK_FLAG_ALLOW_UNPRIVILEGED_CREATE | ( bFolder ? SYMBOLIC_LINK_FLAG_DIRECTORY : 0 );
             return CreateSymbolicLinkW( sw::PlatformFileUtil::toWindowsFilePath( link.str() ).c_str(), sw::PlatformFileUtil::toWindowsFilePath( target.str() ).c_str(), flags ) != FALSE;
         }
 
@@ -75,22 +75,22 @@ namespace
         static void expectRemovingLinkKeepsTarget( const sw::AbsolutePath& root, const sw::AbsolutePath& link, const sw::AbsolutePath& target )
         {
             const sw::AbsolutePath keep = target.join( "keep.txt" );
-            SW_EXPECT_TRUE( sw::FileUtil::isDirectory( link ) ); // 종류는 따라간 쪽이다
+            SW_EXPECT_TRUE( sw::FileUtil::isFolder( link ) ); // 종류는 따라간 쪽이다
             SW_EXPECT_TRUE( sw::FileUtil::isRegularFile( link.join( "keep.txt" ) ) );
             const sw::optional<sw::AbsolutePath> canonicalLink   = sw::FileUtil::makeCanonicalPath( link );
             const sw::optional<sw::AbsolutePath> canonicalTarget = sw::FileUtil::makeCanonicalPath( target );
             SW_REQUIRE_TRUE( canonicalLink.has_value() && canonicalTarget.has_value() );
             SW_EXPECT_EQUAL( canonicalTarget->str(), canonicalLink->str() );
 
-            SW_EXPECT_TRUE( sw::FileUtil::removeDirectory( link ).has_value() );
+            SW_EXPECT_TRUE( sw::FileUtil::removeFolder( link ).has_value() );
             SW_EXPECT_FALSE( hasEntry( link ) );
             SW_EXPECT_TRUE( sw::FileUtil::isRegularFile( keep ) );
 
             // 링크를 품은 폴더를 지울 때는 나열이 링크를 가린다
             const sw::AbsolutePath holder = root.join( "holder" );
-            SW_REQUIRE_TRUE( sw::FileUtil::ensureDirectoryExists( holder ).has_value() );
+            SW_REQUIRE_TRUE( sw::FileUtil::ensureFolderExists( holder ).has_value() );
             SW_REQUIRE_TRUE( makeMountPoint( holder.join( "inner" ), target ) );
-            SW_EXPECT_TRUE( sw::FileUtil::removeDirectory( holder ).has_value() );
+            SW_EXPECT_TRUE( sw::FileUtil::removeFolder( holder ).has_value() );
             SW_EXPECT_FALSE( hasEntry( holder ) );
             SW_EXPECT_TRUE( sw::FileUtil::isRegularFile( keep ) );
         }
@@ -103,17 +103,17 @@ SW_TEST_CASE( FileTest, RemovingAJunctionKeepsTheTarget )
     const sw::AbsolutePath root   = sw::test::makeScratchPath( "junction" );
     const sw::AbsolutePath target = root.join( "target" );
     const sw::AbsolutePath link   = root.join( "link" );
-    SW_REQUIRE_TRUE( sw::FileUtil::ensureDirectoryExists( target ).has_value() );
+    SW_REQUIRE_TRUE( sw::FileUtil::ensureFolderExists( target ).has_value() );
     SW_REQUIRE_TRUE( sw::FileUtil::writeFile( target.join( "keep.txt" ), "keep" ).has_value() );
     SW_REQUIRE_TRUE( TestFileWindowsInternal::makeMountPoint( link, target ) );
     TestFileWindowsInternal::expectRemovingLinkKeepsTarget( root, link, target );
 
     const sw::AbsolutePath goneTarget = root.join( "gone" );
     const sw::AbsolutePath brokenLink = root.join( "brokenLink" );
-    SW_REQUIRE_TRUE( sw::FileUtil::ensureDirectoryExists( goneTarget ).has_value() );
+    SW_REQUIRE_TRUE( sw::FileUtil::ensureFolderExists( goneTarget ).has_value() );
     SW_REQUIRE_TRUE( TestFileWindowsInternal::makeMountPoint( brokenLink, goneTarget ) );
-    SW_REQUIRE_TRUE( sw::FileUtil::removeDirectory( goneTarget ).has_value() );
-    SW_EXPECT_TRUE( sw::FileUtil::removeDirectory( brokenLink ).has_value() );
+    SW_REQUIRE_TRUE( sw::FileUtil::removeFolder( goneTarget ).has_value() );
+    SW_EXPECT_TRUE( sw::FileUtil::removeFolder( brokenLink ).has_value() );
     SW_EXPECT_FALSE( TestFileWindowsInternal::hasEntry( brokenLink ) );
 }
 
@@ -126,7 +126,7 @@ SW_TEST_CASE( FileTest, RemovingADirectorySymlinkKeepsTheTarget )
     const sw::AbsolutePath root   = sw::test::makeScratchPath( "symlink" );
     const sw::AbsolutePath target = root.join( "target" );
     const sw::AbsolutePath link   = root.join( "link" );
-    SW_REQUIRE_TRUE( sw::FileUtil::ensureDirectoryExists( target ).has_value() );
+    SW_REQUIRE_TRUE( sw::FileUtil::ensureFolderExists( target ).has_value() );
     SW_REQUIRE_TRUE( sw::FileUtil::writeFile( target.join( "keep.txt" ), "keep" ).has_value() );
     if ( TestFileWindowsInternal::makeSymlink( link, target, true ) == false )
         SW_TEST_SKIP( "creating a symbolic link needs Developer Mode or SeCreateSymbolicLinkPrivilege" );
@@ -162,7 +162,7 @@ SW_TEST_CASE( FileTest, LongPathBeyondMaxPathIsWrittenAndRead )
     sw::string dir = sw::test::makeScratchPath( "SwLongPathRoot" ).str();
     while ( dir.size() < 300 )
         dir += "/segment_padding_for_long_path";
-    SW_REQUIRE_TRUE( sw::FileUtil::ensureDirectoryExists( sw::FileUtil::toDiskPath( dir ) ).has_value() );
+    SW_REQUIRE_TRUE( sw::FileUtil::ensureFolderExists( sw::FileUtil::toDiskPath( dir ) ).has_value() );
     sw::StringBuilder<sw::constant::buffer::kMax1024> filePathBuilder;
     filePathBuilder.appendFormat( "%#/long.txt", dir );
     const sw::AbsolutePath filePath( sw::FileUtil::toDiskPath( filePathBuilder.view() ) );
@@ -190,7 +190,7 @@ SW_TEST_CASE( FileTest, PathQueriesBeyond4096CharactersSucceed )
     sw::string dir = sw::test::makeScratchPath( "SwVeryLongPathRoot" ).str();
     while ( dir.size() < 4300 )
         dir += "/segment_padding_for_a_path_longer_than_the_old_fixed_buffer";
-    SW_REQUIRE_TRUE( sw::FileUtil::ensureDirectoryExists( sw::FileUtil::toDiskPath( dir ) ).has_value() );
+    SW_REQUIRE_TRUE( sw::FileUtil::ensureFolderExists( sw::FileUtil::toDiskPath( dir ) ).has_value() );
 
     sw::string absolutePath;
     SW_REQUIRE_TRUE( sw::PlatformFileSystem::makeAbsolute( dir, absolutePath ) );

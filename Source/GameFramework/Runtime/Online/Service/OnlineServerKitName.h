@@ -19,7 +19,7 @@ namespace sw
         static constexpr const utf8* kGameConnect = "gameConnect";
         static constexpr const utf8* kEconomy     = "economy"; ///< 원장 정책(화폐 상한), 잔액 변경 알림
         static constexpr const utf8* kSocial      = "social";  ///< 차단 목록
-        static constexpr const utf8* kDirectory   = "directory";
+        static constexpr const utf8* kFolder      = "directory";
         static constexpr const utf8* kChat        = "chat";
         static constexpr const utf8* kLeaderboard = "leaderboard";
         static constexpr const utf8* kMatchmaking = "matchmaking";

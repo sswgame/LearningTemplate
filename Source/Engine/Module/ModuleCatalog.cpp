@@ -467,13 +467,13 @@ namespace sw
         return {};
     }
 
-    expected<void> ModuleCatalog::loadDirectory( const AbsolutePath& directoryPath )
+    expected<void> ModuleCatalog::loadFolder( const AbsolutePath& folderPath )
     {
-        if ( FileUtil::isDirectory( directoryPath ) == false )
-            return unexpected( Error{ ErrorKind::NotFound, "the module catalog folder does not exist", directoryPath.str() } );
+        if ( FileUtil::isFolder( folderPath ) == false )
+            return unexpected( Error{ ErrorKind::NotFound, "the module catalog folder does not exist", folderPath.str() } );
         vector<AbsolutePath> listFile;
-        if ( FileUtil::collectFiles( directoryPath, ".json", listFile, ScanDepth::TopOnly ) == false )
-            return unexpected( Error{ ErrorKind::ExternalFailure, "the module catalog folder cannot be listed", directoryPath.str() } );
+        if ( FileUtil::collectFiles( folderPath, ".json", listFile, ScanDepth::TopOnly ) == false )
+            return unexpected( Error{ ErrorKind::ExternalFailure, "the module catalog folder cannot be listed", folderPath.str() } );
         VectorUtil::sort( listFile );
         for ( const AbsolutePath& filePath : listFile )
         {
