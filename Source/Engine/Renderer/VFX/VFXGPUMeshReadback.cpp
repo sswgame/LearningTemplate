@@ -121,7 +121,7 @@ namespace sw
         uint32 drawnCount = 0;
         for ( uint32 emitterIndex = 0; emitterIndex < meta._emitterCount; ++emitterIndex )
         {
-            aliveCount += listWord[emitterIndex * Internal::kWordsPerEmitter];
+            aliveCount += listWord[static_cast<size_t>( emitterIndex ) * Internal::kWordsPerEmitter];
             // 같은 배치를 앞 방출기가 이미 셌으면 넘긴다 — 배치의 수는 그 배치 전체다.
             bool bCounted = false;
             for ( uint32 earlier = 0; earlier < emitterIndex; ++earlier )
@@ -129,7 +129,7 @@ namespace sw
                 bCounted = bCounted || meta._arrBatch[earlier] == meta._arrBatch[emitterIndex];
             }
             if ( bCounted == false )
-                drawnCount += listWord[emitterIndex * Internal::kWordsPerEmitter + 1];
+                drawnCount += listWord[static_cast<size_t>( emitterIndex ) * Internal::kWordsPerEmitter + 1];
         }
         publish( meta._emitterCount, aliveCount, drawnCount );
     }

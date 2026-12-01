@@ -253,7 +253,7 @@ namespace sw
         }
         // 할인 비율만큼 값을 더 쳐준다(음수 할인이면 깎는다). 값이 뒤집히지 않게 0 아래로는 내리지 않는다.
         const float32 honorBonus = MathUtil::max( 0.0f, 2.0f - _honor.computePriceScale() );
-        const int32   paid       = static_cast<int32>( MathUtil::round( static_cast<float32>( cents ) * honorBonus ) );
+        const int32   paid       = MathUtil::roundToInt<int32>( static_cast<float32>( cents ) * honorBonus );
         const int32   dollars    = paid / Internal::kCentsPerDollar;
         _centsCarry              = paid - dollars * Internal::kCentsPerDollar;
         if ( dollars > 0 )

@@ -151,7 +151,7 @@ namespace sw
         for ( uint32 lightIndex = 0; lightIndex < lightCount; ++lightIndex )
         {
             const GPULight& light     = pLight[lightIndex];
-            const uint32    lightType = static_cast<uint32>( MathUtil::round( light._directionType._w ) );
+            const uint32    lightType = MathUtil::roundToInt<uint32>( light._directionType._w );
             if ( lightType == shaderslot::kLightTypeDirectional )
             {
                 _listGlobalScratch.push_back( lightIndex );

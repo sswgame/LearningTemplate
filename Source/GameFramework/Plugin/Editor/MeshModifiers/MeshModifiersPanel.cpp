@@ -891,7 +891,7 @@ namespace sw::editor
             }
             case MeshModifierListColumnKind::Int:
             {
-                int32 value = static_cast<int32>( MathUtil::round( *pValue ) );
+                int32 value = MathUtil::roundToInt<int32>( *pValue );
                 if ( EditorWidgets::dragInt( SW_WIDGET_ID( "##Value" ), &value, 0.1f, static_cast<int32>( def._min ), static_cast<int32>( def._max ) ) )
                 {
                     recordEdit( session );
@@ -904,7 +904,7 @@ namespace sw::editor
             case MeshModifierListColumnKind::Combo:
             {
                 const int32 itemCount = static_cast<int32>( MeshModifierParamEdit::getComboItemCount( def._pColumn[column]._pComboItems ) );
-                int32       item      = MathUtil::clamp( static_cast<int32>( MathUtil::round( *pValue ) ), 0, MathUtil::max( itemCount - 1, 0 ) );
+                int32       item      = MathUtil::clamp( MathUtil::roundToInt<int32>( *pValue ), 0, MathUtil::max( itemCount - 1, 0 ) );
                 if ( EditorWidgets::combo( SW_WIDGET_ID( "##Value" ), &item, def._pColumn[column]._pComboItems ) )
                 {
                     session.recordUndo();

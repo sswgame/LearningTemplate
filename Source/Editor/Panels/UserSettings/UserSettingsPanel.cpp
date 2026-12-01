@@ -144,7 +144,7 @@ namespace sw::editor
         // 화면 방식 · 해상도 확인 — 게임 메뉴의 "이 화면을 유지할까요? N 초" 대화상자에 해당한다.
         if ( userSettings.isAwaitingConfirm() )
         {
-            ImGui::TextUnformatted( SW_LOCKEYFORMAT( "EdFormat", "KeepDisplaySettings", TextArgumentList().addInteger( "seconds", static_cast<int64>( MathUtil::round( userSettings.getConfirmSecondsLeft() ) ) ) ).c_str() );
+            ImGui::TextUnformatted( SW_LOCKEYFORMAT( "EdFormat", "KeepDisplaySettings", TextArgumentList().addInteger( "seconds", MathUtil::roundToInt<int64>( userSettings.getConfirmSecondsLeft() ) ) ).c_str() );
             EditorChrome::sameLineIfFits( EditorChrome::measureSmallButton( SW_LOCKEY( "EdText", "Keep" ) ) );
             if ( EditorWidgets::drawButton( { EditorButtonShape::Text, SW_LOCKEY( "EdText", "Keep" ) } ) )
                 userSettings.confirmChanges();

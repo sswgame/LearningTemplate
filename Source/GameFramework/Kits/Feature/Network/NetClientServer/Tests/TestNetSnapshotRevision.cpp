@@ -275,9 +275,9 @@ SW_TEST_CASE( NetSnapshotRevisionTest, AckedBaselineCarriesOnlyChangedEntity )
     const size_t changedBytes = rig._receivedBytes;
     rig.sendTick( 3, 4, 200 ); // 바뀐 것 없음
     const size_t idleBytes = rig._receivedBytes;
-    SW_EXPECT_TRUE( changedBytes > idleBytes + 32 );      // 바뀐 복제 객체 하나의 상태가 실렸다
-    SW_EXPECT_TRUE( changedBytes < idleBytes + 32 + 16 ); // 그 하나뿐이다
-    SW_EXPECT_TRUE( fullBytes > idleBytes + 10 * 32 );    // 첫 스냅샷은 기준 없이 열 개 모두
+    SW_EXPECT_TRUE( changedBytes > idleBytes + 32 );             // 바뀐 복제 객체 하나의 상태가 실렸다
+    SW_EXPECT_TRUE( changedBytes < idleBytes + 32 + 16 );        // 그 하나뿐이다
+    SW_EXPECT_TRUE( fullBytes > idleBytes + size_t{ 10 } * 32 ); // 첫 스냅샷은 기준 없이 열 개 모두
     const NetSnapshot* pLatest = rig._client.getLatest();
     SW_REQUIRE_NOT_NULL( pLatest );
     const NetObjectState* pChanged = pLatest->findNetObject( 4 );

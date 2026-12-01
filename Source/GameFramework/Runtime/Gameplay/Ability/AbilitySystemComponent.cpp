@@ -425,7 +425,7 @@ namespace sw
         // 위치는 지금 읽는다. 자기 오브젝트이므로 이 워커가 읽어도 된다. 숫자는 창구(`IDamageNumberSink`)가 낸다 — 틱 중이면 틱 직후에 만들고, 전용 서버는 창구가 없다.
         const SceneComponent* pRoot         = pOwner->getPrimarySceneComponent();
         const float3          position      = ( pRoot != nullptr ? pRoot->getWorldPosition() : float3{} ) + _damageNumberOffset;
-        const int32           roundedDamage = static_cast<int32>( MathUtil::round( amount ) );
+        const int32           roundedDamage = MathUtil::roundToInt<int32>( amount );
         if ( roundedDamage <= 0 )
             return;
         if ( IDamageNumberSink* pDamageNumbers = game::findSubsystem<IDamageNumberSink>() )

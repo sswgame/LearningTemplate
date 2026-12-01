@@ -240,8 +240,8 @@ namespace sw
     {
         if ( isReady() == false )
             return;
-        _originCellX += static_cast<int32>( MathUtil::round( deltaX / _texelSize ) );
-        _originCellZ += static_cast<int32>( MathUtil::round( deltaZ / _texelSize ) );
+        _originCellX += MathUtil::roundToInt<int32>( deltaX / _texelSize );
+        _originCellZ += MathUtil::roundToInt<int32>( deltaZ / _texelSize );
     }
 
     void SurfaceDeformGrid::fill( float32 deltaTime )
@@ -387,9 +387,9 @@ namespace sw
                 const float32 sink    = MathUtil::clamp( -height * scale, 0.0f, kTexelMax );
                 const float32 raise   = MathUtil::clamp( height * scale, 0.0f, kTexelMax );
                 const float32 wet     = MathUtil::clamp( _listWet[index] * kTexelMax, 0.0f, kTexelMax );
-                outListByte[byte]     = static_cast<uint8>( MathUtil::round( kTexelMax - sink ) );
-                outListByte[byte + 1] = static_cast<uint8>( MathUtil::round( kTexelMax - raise ) );
-                outListByte[byte + 2] = static_cast<uint8>( MathUtil::round( kTexelMax - wet ) );
+                outListByte[byte]     = MathUtil::roundToInt<uint8>( kTexelMax - sink );
+                outListByte[byte + 1] = MathUtil::roundToInt<uint8>( kTexelMax - raise );
+                outListByte[byte + 2] = MathUtil::roundToInt<uint8>( kTexelMax - wet );
                 byte += 4;
             }
         }

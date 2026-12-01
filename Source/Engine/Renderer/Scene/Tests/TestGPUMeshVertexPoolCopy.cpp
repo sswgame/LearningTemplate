@@ -83,7 +83,7 @@ SW_TEST_CASE( GPUMeshVertexPoolCopyTest, ProxyMeshFillsByGPUCopy )
     SW_EXPECT_EQUAL( pool.getVertexBuffer(), position._destination );
     SW_EXPECT_EQUAL( uint64{ 0 }, position._sourceOffset );
     SW_EXPECT_EQUAL( static_cast<uint64>( placement._baseVertex ) * constant::render::kMeshPositionStride, position._destinationOffset );
-    SW_EXPECT_EQUAL( uint64{ 3u * constant::render::kMeshPositionStride }, position._sizeBytes );
+    SW_EXPECT_EQUAL( uint64{ 3 } * constant::render::kMeshPositionStride, position._sizeBytes );
     SW_EXPECT_EQUAL( static_cast<uint64>( mesh->getAttributeStreamOffset() ), attribute._sourceOffset );
     SW_EXPECT_EQUAL( static_cast<uint64>( pool.getAttributeOffset() ) + static_cast<uint64>( placement._baseVertex ) * constant::render::getMeshAttributeStride( MeshVertexFormat::Packed ),
                      attribute._destinationOffset );

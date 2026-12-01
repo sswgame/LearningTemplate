@@ -525,7 +525,7 @@ SW_TEST_CASE( ProfilerCaptureViewModelTest, SpikeOverTheThresholdPausesOnlyWhenA
     ProfilerCaptureViewModel           model;
     model.editSpikeThresholdMs() = 10.0f;
 
-    pProfiler->addSample( slot, 20u * 1000u * 1000u );
+    pProfiler->addSample( slot, uint64{ 20 } * 1000u * 1000u );
     pProfiler->endFrame();
     model.update( *pProfiler );
     SW_EXPECT_FALSE( model.isPaused() ); // 켜지 않았다
@@ -536,7 +536,7 @@ SW_TEST_CASE( ProfilerCaptureViewModelTest, SpikeOverTheThresholdPausesOnlyWhenA
     model.update( *pProfiler );
     SW_EXPECT_FALSE( model.isPaused() ); // 임계값 아래
 
-    pProfiler->addSample( slot, 20u * 1000u * 1000u );
+    pProfiler->addSample( slot, uint64{ 20 } * 1000u * 1000u );
     pProfiler->endFrame();
     model.update( *pProfiler );
     SW_EXPECT_TRUE( model.isPaused() );

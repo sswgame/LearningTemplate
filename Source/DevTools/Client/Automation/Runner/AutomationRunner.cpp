@@ -1300,7 +1300,7 @@ namespace sw
 
     uint32 AutomationRunner::convertToFrames( Duration gameTime ) const
     {
-        return static_cast<uint32>( MathUtil::round( gameTime.toSeconds() / static_cast<float64>( _scenario.getFixedDelta() ) ) );
+        return MathUtil::roundToInt<uint32>( gameTime.toSeconds() / static_cast<float64>( _scenario.getFixedDelta() ) );
     }
 
     AbsolutePath AutomationRunner::resolveOutputPath( string_view file ) const

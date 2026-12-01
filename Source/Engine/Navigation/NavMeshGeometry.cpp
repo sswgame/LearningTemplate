@@ -410,9 +410,9 @@ namespace sw
         collectTriangles( float2{ region._min._x, region._min._z }, float2{ region._max._x, region._max._z }, listTriangle );
         for ( const uint32 triangleIndex : listTriangle )
         {
-            const float3& point0 = _listVertex[_listIndex[triangleIndex * 3u]];
-            const float3& point1 = _listVertex[_listIndex[triangleIndex * 3u + 1u]];
-            const float3& point2 = _listVertex[_listIndex[triangleIndex * 3u + 2u]];
+            const float3& point0 = _listVertex[_listIndex[static_cast<size_t>( triangleIndex ) * 3u]];
+            const float3& point1 = _listVertex[_listIndex[static_cast<size_t>( triangleIndex ) * 3u + 1u]];
+            const float3& point2 = _listVertex[_listIndex[static_cast<size_t>( triangleIndex ) * 3u + 2u]];
             const float3  boxMin{ MathUtil::min( point0._x, MathUtil::min( point1._x, point2._x ) ), 0.0f, MathUtil::min( point0._z, MathUtil::min( point1._z, point2._z ) ) };
             const float3  boxMax{ MathUtil::max( point0._x, MathUtil::max( point1._x, point2._x ) ), 0.0f, MathUtil::max( point0._z, MathUtil::max( point1._z, point2._z ) ) };
             if ( overlapsRegionXZ( boxMin, boxMax ) == false )

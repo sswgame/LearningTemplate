@@ -339,9 +339,9 @@ namespace sw
                 }
                 // 정수(cm · 도)로 적는다 — 실수 표기가 바뀌어도 시나리오의 글 비교가 흔들리지 않는다.
                 const HousingTransform&                  transform = pPlacement->_transform;
-                const int32                              xCm       = static_cast<int32>( MathUtil::round( transform._position._x * kCentimeterPerMeter ) );
-                const int32                              zCm       = static_cast<int32>( MathUtil::round( transform._position._y * kCentimeterPerMeter ) );
-                const int32                              yawDegree = static_cast<int32>( MathUtil::round( transform._yaw * MathUtil::kRadianToDegree ) );
+                const int32                              xCm       = MathUtil::roundToInt<int32>( transform._position._x * kCentimeterPerMeter );
+                const int32                              zCm       = MathUtil::roundToInt<int32>( transform._position._y * kCentimeterPerMeter );
+                const int32                              yawDegree = MathUtil::roundToInt<int32>( transform._yaw * MathUtil::kRadianToDegree );
                 StringBuilder<constant::buffer::kMax256> textBuilder;
                 textBuilder.appendFormat( "%# %# %# %#", xCm, zCm, transform._level, yawDegree );
                 outValue.setText( textBuilder.view() );

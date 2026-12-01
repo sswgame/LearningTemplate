@@ -82,7 +82,7 @@ namespace
  */
 SW_TEST_CASE( CompressionCodecTest, ExternalCodecRoundTrip )
 {
-    const sw::vector<uint8> listOriginal = makeSampleBuffer( 256 * 1024 );
+    const sw::vector<uint8> listOriginal = makeSampleBuffer( size_t{ 256 } * 1024 );
 
     sw::LZ4CompressionCodec  lz4;
     sw::ZstdCompressionCodec zstd;
@@ -115,7 +115,7 @@ SW_TEST_CASE( CompressionCodecTest, CodecsRejectSizesTheirLibraryCannotHold )
         SW_EXPECT_TRUE( zstd.compressBound( hugeSize ) >= hugeSize );
     }
 
-    const size_t normalSize = 64 * 1024;
+    const size_t normalSize = size_t{ 64 } * 1024;
     SW_EXPECT_TRUE( lz4.compressBound( normalSize ) >= normalSize );
     SW_EXPECT_TRUE( zlib.compressBound( normalSize ) >= normalSize );
     SW_EXPECT_TRUE( zstd.compressBound( normalSize ) >= normalSize );
@@ -128,7 +128,7 @@ SW_TEST_CASE( CompressionCodecTest, CodecsRejectSizesTheirLibraryCannotHold )
  */
 SW_TEST_CASE( CompressionCodecTest, ZlibReportsTruncatedInputAndShortBuffers )
 {
-    const sw::vector<uint8>  listOriginal = makeSampleBuffer( 16 * 1024 );
+    const sw::vector<uint8>  listOriginal = makeSampleBuffer( size_t{ 16 } * 1024 );
     sw::ZlibCompressionCodec zlib;
 
     sw::vector<uint8> listCompressed( zlib.compressBound( listOriginal.size() ) );
@@ -155,7 +155,7 @@ SW_TEST_CASE( CompressionCodecTest, ZlibReportsTruncatedInputAndShortBuffers )
  */
 SW_TEST_CASE_F( EngineCodecRegistryFixture, RegisteredExternalCodecsAreReachableFromStream )
 {
-    const sw::vector<uint8> listOriginal = makeSampleBuffer( 64 * 1024 );
+    const sw::vector<uint8> listOriginal = makeSampleBuffer( size_t{ 64 } * 1024 );
     for ( sw::CompressionCodecKind type : sw::CompressionCodecInfo::kArrCodecType )
     {
         SW_EXPECT_TRUE( _registry.isCodecRegistered( type ) );

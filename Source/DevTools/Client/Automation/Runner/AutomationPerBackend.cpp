@@ -590,7 +590,7 @@ namespace sw
         AutomationPerBackendOptions assignOptions = options;
         if ( options._split != AutomationBackendSplit::None && assignOptions._splitOffset < 0 )
         {
-            constexpr int64 kSecondsPerDay = 24 * 60 * 60;
+            constexpr int64 kSecondsPerDay = constant::time::kSecondsPerDay;
             assignOptions._splitOffset     = static_cast<int32>( ( WallClock::nowUnixMilliseconds().toSeconds() / kSecondsPerDay ) % static_cast<int64>( MathUtil::max<size_t>( 1, options._listBackend.size() ) ) );
         }
         if ( options._split != AutomationBackendSplit::None )

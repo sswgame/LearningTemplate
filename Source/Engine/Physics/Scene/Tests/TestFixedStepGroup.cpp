@@ -170,7 +170,7 @@ SW_TEST_CASE( FixedStepGroupTest, GroupsRunInOrderOncePerStep )
     SW_REQUIRE_TRUE( rig._listLog.size() >= 4 && rig._listLog.size() % 2 == 0 );
     const uint32 stepCount = rig.count( FixedStepGroup::PreStep, rig._pBody );
     SW_REQUIRE_TRUE( stepCount >= 2 ); // 프레임당 상한이 두 스텝은 넘긴다(엔진 설정)
-    SW_REQUIRE_EQUAL( size_t{ 2 * ( 2 + 2 * stepCount ) }, rig._listLog.size() );
+    SW_REQUIRE_EQUAL( size_t{ 2 } * ( 2 + 2 * stepCount ), rig._listLog.size() );
     for ( size_t index = 0; index < rig._listLog.size(); index += 2 )
     {
         SW_EXPECT_TRUE( rig._listLog[index]._pComponent == rig._pBody );

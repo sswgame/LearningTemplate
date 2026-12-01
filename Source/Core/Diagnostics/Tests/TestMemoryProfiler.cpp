@@ -177,7 +177,7 @@ SW_TEST_CASE( MemoryProfilerTest, ScopedTagAttributesAllocationsAndRestores )
     const bool bWasTracking = pProfiler->isTrackingEnabled();
     pProfiler->setTrackingEnabled( true );
 
-    constexpr size_t kBlockBytes = 64 * 1024;
+    constexpr size_t kBlockBytes = size_t{ 64 } * 1024;
     const MemoryTag  outerTag    = Memory::getCurrentMemoryTag();
     const uint64     textureBase = pProfiler->getStats( MemoryTag::Texture )._currentAllocatedBytes;
     const uint64     meshBase    = pProfiler->getStats( MemoryTag::Mesh )._currentAllocatedBytes;

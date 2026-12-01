@@ -133,7 +133,7 @@ namespace sw
 
 namespace sw
 {
-    static_assert( sizeof( GPUSkinInstanceRow ) == shaderslot::kSkinUint4PerInstance * 16, "스킨 인스턴스 줄은 uint4 둘이어야 한다(mesh_skin.hlsl)" );
+    static_assert( sizeof( GPUSkinInstanceRow ) == static_cast<size_t>( shaderslot::kSkinUint4PerInstance ) * 16, "스킨 인스턴스 줄은 uint4 둘이어야 한다(mesh_skin.hlsl)" );
 
     /**
      * @struct GPUSkinResultOffset

@@ -31,7 +31,7 @@ namespace sw
             /** @brief 정수 칸에 수정자를 얹고 반올림합니다. 0 아래로 내려가지 않습니다. */
             static int32 applyCount( int32 value, const ShotModifierDef& modifier )
             {
-                return MathUtil::max( 0, static_cast<int32>( MathUtil::round( apply( static_cast<float32>( value ), modifier ) ) ) );
+                return MathUtil::max( 0, MathUtil::roundToInt<int32>( apply( static_cast<float32>( value ), modifier ) ) );
             }
 
             static void applyModifier( ResolvedShot& inoutShot, const ShotModifierDef& modifier )

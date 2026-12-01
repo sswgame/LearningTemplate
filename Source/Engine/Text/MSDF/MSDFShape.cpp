@@ -417,7 +417,7 @@ namespace sw
                     {
                         for ( size_t index = 0; index < count; ++index )
                         {
-                            const int32 colorIndex                         = static_cast<int32>( MathUtil::round( 3.0 + 2.875 * static_cast<float64>( index ) / static_cast<float64>( count - 1 ) - 1.4375 ) ) - 3;
+                            const int32 colorIndex                         = MathUtil::roundToInt<int32>( 3.0 + 2.875 * static_cast<float64>( index ) / static_cast<float64>( count - 1 ) - 1.4375 ) - 3;
                             listEdge[( corner + index ) % count]._channels = arrColor[colorIndex + 1];
                         }
                         return;
@@ -536,7 +536,7 @@ namespace sw
                 }
             }
 
-            static uint8 quantize( float32 value ) { return static_cast<uint8>( MathUtil::round( MathUtil::clamp( value, 0.0f, 1.0f ) * 255.0f ) ); }
+            static uint8 quantize( float32 value ) { return MathUtil::roundToInt<uint8>( MathUtil::clamp( value, 0.0f, 1.0f ) * 255.0f ); }
         };
     } // namespace
 } // namespace sw

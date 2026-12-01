@@ -88,7 +88,7 @@ namespace sw
     {
         const SliderWidget* pAmount = getTree().findWidget<SliderWidget>( hashed_string( kAmountName ) );
         // 슬라이더가 없는 문서는 처음 값 그대로다(고를 수 없는 창 — 문서 오류는 열 때 문서 생성 단계가 알린다).
-        const int32 count = pAmount != nullptr ? static_cast<int32>( MathUtil::round( pAmount->getValue() ) ) : _initialCount;
+        const int32 count = pAmount != nullptr ? MathUtil::roundToInt<int32>( pAmount->getValue() ) : _initialCount;
         return MathUtil::clamp( count, 1, _maxCount );
     }
 

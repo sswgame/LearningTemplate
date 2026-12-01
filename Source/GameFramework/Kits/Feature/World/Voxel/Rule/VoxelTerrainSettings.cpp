@@ -184,7 +184,7 @@ namespace sw
         const float32 noise = ValueNoise::sampleFractal( static_cast<float32>( x ) * settings._noiseScale, static_cast<float32>( z ) * settings._noiseScale,
                                                          settings._seed, settings._octaveCount );
         // 제곱을 취해 낮은 땅을 넓히고 산을 드물게 만든다. 그래서 평지와 물가가 생긴다.
-        const int32 height = settings._baseHeight + static_cast<int32>( MathUtil::round( noise * noise * 1.6f * static_cast<float32>( settings._heightAmplitude ) ) );
+        const int32 height = settings._baseHeight + MathUtil::roundToInt<int32>( noise * noise * 1.6f * static_cast<float32>( settings._heightAmplitude ) );
         return MathUtil::clamp( height, 1, kVoxelChunkHeight - 10 );
     }
 

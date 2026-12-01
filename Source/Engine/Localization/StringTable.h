@@ -33,7 +33,7 @@ namespace sw
         const utf8* store( string_view text ) SW_EXCLUDES_LOCK( _mutex );
 
     private:
-        static constexpr size_t kBlockBytes = 64 * 1024;
+        static constexpr size_t kBlockBytes = size_t{ 64 } * 1024;
 
         mutex                                            _mutex;
         vector<MemoryBlock> _listBlock                   SW_GUARDED_BY( _mutex );

@@ -185,7 +185,7 @@ SW_TEST_CASE( CalendarDateTest, UnixDaysRoundTrip )
     SW_EXPECT_EQUAL( int64( 0 ), ( sw::CalendarDate{ 1970, 1, 1 }.toUnixDays() ) );
     SW_EXPECT_EQUAL( int64( -1 ), ( sw::CalendarDate{ 1969, 12, 31 }.toUnixDays() ) );
     SW_EXPECT_EQUAL( int64( 11016 ), ( sw::CalendarDate{ 2000, 2, 29 }.toUnixDays() ) );
-    for ( int64 days = -719468 - 400; days < 146097 * 2; days += 37 )
+    for ( int64 days = -719468 - 400; days < int64{ 146097 } * 2; days += 37 )
     {
         const sw::CalendarDate date = sw::CalendarDate::fromUnixDays( days );
         SW_REQUIRE_EQUAL( days, date.toUnixDays() );

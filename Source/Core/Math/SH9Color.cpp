@@ -92,9 +92,9 @@ namespace sw
         for ( uint32 basisIndex = 0; basisIndex < kBasisCount; ++basisIndex )
         {
             const float32 factor = arrBasis[basisIndex] * weight;
-            _arrCoefficient[basisIndex * kChannelCount] += radiance._x * factor;
-            _arrCoefficient[basisIndex * kChannelCount + 1] += radiance._y * factor;
-            _arrCoefficient[basisIndex * kChannelCount + 2] += radiance._z * factor;
+            _arrCoefficient[static_cast<size_t>( basisIndex ) * kChannelCount] += radiance._x * factor;
+            _arrCoefficient[static_cast<size_t>( basisIndex ) * kChannelCount + 1] += radiance._y * factor;
+            _arrCoefficient[static_cast<size_t>( basisIndex ) * kChannelCount + 2] += radiance._z * factor;
         }
     }
 

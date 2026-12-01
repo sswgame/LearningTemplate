@@ -276,7 +276,7 @@ namespace sw::test
             for ( uint32 matrixRow = 0; matrixRow < 4; ++matrixRow )
             {
                 const float4&  source = listRow[row + 5u + matrixRow];
-                float32* const pRow   = job._world.data() + matrixRow * 4u;
+                float32* const pRow   = job._world.data() + static_cast<size_t>( matrixRow ) * 4u;
                 pRow[0]               = source._x;
                 pRow[1]               = source._y;
                 pRow[2]               = source._z;

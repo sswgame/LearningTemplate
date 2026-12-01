@@ -38,7 +38,7 @@ namespace
         sw::shared_ptr<const FakeListAsset> _child;
     };
 
-    constexpr size_t kFakeListBytes = 64u * 1024u;
+    constexpr size_t kFakeListBytes = size_t{ 64 } * 1024u;
 
     bool loadFakeList( const sw::AssetID&, FakeListAsset& outAsset )
     {

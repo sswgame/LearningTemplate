@@ -57,7 +57,7 @@ namespace
 
         void run( float32 seconds, float32 step = 0.1f )
         {
-            const int32 frameCount = static_cast<int32>( MathUtil::round( seconds / step ) );
+            const int32 frameCount = MathUtil::roundToInt<int32>( seconds / step );
             for ( int32 frame = 0; frame < frameCount; ++frame )
             {
                 _director.update( step );

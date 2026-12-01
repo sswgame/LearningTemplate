@@ -146,7 +146,7 @@ namespace sw
                 for ( const MetroidvaniaAbilitySetInternal::IntField& field : MetroidvaniaAbilitySetInternal::kArrIntField )
                 {
                     if ( value._name == hashed_string( field._pName ) )
-                        outSettings.*field._pMember += static_cast<int32>( MathUtil::round( value._value ) );
+                        outSettings.*field._pMember += MathUtil::roundToInt<int32>( value._value );
                 }
             }
         }

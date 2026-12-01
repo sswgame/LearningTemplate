@@ -228,8 +228,8 @@ namespace sw
             DamageAppliedEvent applied;
             applied._instigator  = hitEvent._instigator;
             applied._target      = hitEvent._target;
-            applied._amount      = static_cast<int32>( MathUtil::round( damage ) );
-            applied._remainingHP = static_cast<int32>( MathUtil::round( newHealth ) );
+            applied._amount      = MathUtil::roundToInt<int32>( damage );
+            applied._remainingHP = MathUtil::roundToInt<int32>( newHealth );
             applied._bKilled     = newHealth <= 0.0f ? SW_TRUE : SW_FALSE;
             GameEventUtil::send( applied );
         }

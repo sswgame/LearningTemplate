@@ -29,7 +29,7 @@ namespace sw
              */
             static bool invertMatrix( vector<float32> listMatrix, uint32 size, vector<float32>& outListInverse )
             {
-                outListInverse.assign( size * size, 0.0f );
+                outListInverse.assign( MathUtil::multiplySize( size, size ), 0.0f );
                 for ( uint32 index = 0; index < size; ++index )
                 {
                     outListInverse[index * size + index] = 1.0f;

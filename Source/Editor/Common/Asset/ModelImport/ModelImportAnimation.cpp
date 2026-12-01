@@ -132,8 +132,8 @@ namespace sw::editor
         }
         if ( bCubic )
         {
-            const float32* pOutTangent = &channel._listValue[previousKey * valueStride + width * 2u];
-            const float32* pInTangent  = &channel._listValue[nextKey * valueStride];
+            const float32* pOutTangent = &channel._listValue[static_cast<size_t>( previousKey ) * valueStride + static_cast<size_t>( width ) * 2u];
+            const float32* pInTangent  = &channel._listValue[static_cast<size_t>( nextKey ) * valueStride];
             const float32  alpha2      = alpha * alpha;
             const float32  alpha3      = alpha2 * alpha;
             for ( uint32 component = 0; component < width; ++component )

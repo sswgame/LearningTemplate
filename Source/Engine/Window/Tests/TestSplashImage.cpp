@@ -1,5 +1,6 @@
 #include "pch.h"
 
+#include "Core/Math/MathUtil.h"
 #include "Core/TestFramework/TestCaseRegistration.h"
 
 #include "Engine/Window/SplashWindow.h"
@@ -30,7 +31,7 @@ namespace
 SW_TEST_CASE( SplashImageTest, DownscaleAveragesTheCoveredPixels )
 {
     // 2×2 → 1×1. 네 픽셀의 평균이 나와야 한다.
-    sw::vector<uint8> listSource( 2 * 2 * 4, 0 );
+    sw::vector<uint8> listSource( sw::MathUtil::multiplySize( 2, 2, 4 ), 0 );
     writeBgraPixel( listSource, 0, 0, 0, 0, 255 );
     writeBgraPixel( listSource, 1, 100, 100, 100, 255 );
     writeBgraPixel( listSource, 2, 200, 200, 200, 255 );
@@ -87,7 +88,7 @@ SW_TEST_CASE( SplashImageTest, UpscaleReplicatesSourcePixels )
     sw::vector<uint8> listDest( 3 * 2 * 4, 0 );
     sw::SplashWindow::scaleBgraImage( listSource.data(), 1, 1, listDest.data(), 3, 2 );
 
-    for ( size_t pixelIndex = 0; pixelIndex < 3 * 2; ++pixelIndex )
+    for ( size_t pixelIndex = 0; pixelIndex < size_t{ 3 } * 2; ++pixelIndex )
     {
         SW_EXPECT_EQUAL( 10, static_cast<int32>( listDest[pixelIndex * 4 + 0] ) );
         SW_EXPECT_EQUAL( 20, static_cast<int32>( listDest[pixelIndex * 4 + 1] ) );

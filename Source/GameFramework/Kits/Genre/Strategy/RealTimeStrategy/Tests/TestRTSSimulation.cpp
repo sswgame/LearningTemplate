@@ -1,5 +1,6 @@
 #include "pch.h"
 
+#include "Core/Math/MathUtil.h"
 #include "Core/TestFramework/TestCaseRegistration.h"
 
 #include "Engine/Serialization/Serializer/Archive.h"
@@ -239,7 +240,7 @@ namespace
             sw::Archive written;
             written << kSize;
             written << kSize;
-            written << sw::vector<uint8>( kSize * kSize, _terrain );
+            written << sw::vector<uint8>( sw::MathUtil::multiplySize( kSize, kSize ), _terrain );
             written << static_cast<uint32>( _bDeadSecondSlot != SW_FALSE ? 2 : 1 );
             written << _generation;
             sw::StateIO::writeName( written, _defID );

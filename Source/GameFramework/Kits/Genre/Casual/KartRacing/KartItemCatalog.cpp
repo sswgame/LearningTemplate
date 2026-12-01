@@ -75,7 +75,7 @@ namespace sw
         {
             // 인원을 테이블의 기준 인원으로 늘린다(꼴찌는 항상 꼴찌 테이블을 쓴다).
             const float32 ratio = static_cast<float32>( place - 1 ) / static_cast<float32>( racerCount - 1 );
-            tablePlace          = 1 + static_cast<int32>( MathUtil::round( ratio * static_cast<float32>( _referencePlaceCount - 1 ) ) );
+            tablePlace          = 1 + MathUtil::roundToInt<int32>( ratio * static_cast<float32>( _referencePlaceCount - 1 ) );
         }
         const KartRankTable* pNearest    = nullptr;
         int32                nearestDiff = MathUtil::kMaxInt32;

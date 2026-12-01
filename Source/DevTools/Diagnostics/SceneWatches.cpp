@@ -173,9 +173,9 @@ namespace sw
                 const float3          position = pScene != nullptr ? pScene->getWorldPosition() : float3{};
                 // 이름 해시를 첫 상태로 둔다. 시나리오가 기록한 값(`<Record>`)이 그대로다.
                 Hasher hasher{ static_cast<uint64>( pObject->getName().getHash() ) };
-                hasher.add( static_cast<int64>( MathUtil::round( position._x * kHashUnitsPerMeter ) ) );
-                hasher.add( static_cast<int64>( MathUtil::round( position._y * kHashUnitsPerMeter ) ) );
-                hasher.add( static_cast<int64>( MathUtil::round( position._z * kHashUnitsPerMeter ) ) );
+                hasher.add( MathUtil::roundToInt<int64>( position._x * kHashUnitsPerMeter ) );
+                hasher.add( MathUtil::roundToInt<int64>( position._y * kHashUnitsPerMeter ) );
+                hasher.add( MathUtil::roundToInt<int64>( position._z * kHashUnitsPerMeter ) );
                 sum += static_cast<uint32>( RandomMix::mix64( hasher.finish() ) );
                 if ( gv_automationHashDump != 0 )
                     SW_LOG_INFO_ID( "Automation.HashItem", "[Scenario] hash item %# %# %# %#", pObject->getName().c_str(), position._x, position._y, position._z );

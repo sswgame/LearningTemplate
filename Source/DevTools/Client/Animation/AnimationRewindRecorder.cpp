@@ -54,7 +54,7 @@ namespace sw
                 if ( range <= 0.0f )
                     return 0;
                 const float32 normalized = MathUtil::clamp( value / range, -1.0f, 1.0f );
-                return static_cast<int16>( MathUtil::round( normalized * 32767.0f ) );
+                return MathUtil::roundToInt<int16>( normalized * 32767.0f );
             }
 
             static float32 dequantize( int16 value, float32 range ) { return static_cast<float32>( value ) / 32767.0f * range; }

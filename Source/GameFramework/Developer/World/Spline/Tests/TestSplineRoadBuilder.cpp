@@ -225,7 +225,7 @@ SW_TEST_CASE( SplineRoadTest, SectionsAndBanking )
 
     // 0.75 에서 10° 기울면 오른쪽 포장 끝이 왼쪽보다 폭 × sin 10° 만큼 높다.
     const float32 length = path.getLength();
-    const uint32  ring   = static_cast<uint32>( MathUtil::round( MathUtil::ceil( length / shape._sampleSpacing ) * 0.75f ) );
+    const uint32  ring   = MathUtil::roundToInt<uint32>( MathUtil::ceil( length / shape._sampleSpacing ) * 0.75f );
     const float3  left   = Util::getPosition( data._listVertex[static_cast<size_t>( ring ) * SplineRoadBuilder::kProfileVertexCount + 8] );
     const float3  right  = Util::getPosition( data._listVertex[static_cast<size_t>( ring ) * SplineRoadBuilder::kProfileVertexCount + 9] );
     SW_EXPECT_NEAR( shape._profile._width * MathUtil::sin( Radians::fromDegrees( 10.0f ).radians() ), right._y - left._y, 0.05f );
@@ -262,8 +262,8 @@ SW_TEST_CASE( SplineRoadTest, FlattenTerrainToRoadHeight )
     const float2& cell     = heightfield.getCellSize();
     const auto    heightAt = [&]( float32 worldX, float32 worldZ )
     {
-        const uint32 sampleX = static_cast<uint32>( MathUtil::round( ( worldX + 64.0f ) / cell._x ) );
-        const uint32 sampleZ = static_cast<uint32>( MathUtil::round( ( worldZ + 64.0f ) / cell._y ) );
+        const uint32 sampleX = MathUtil::roundToInt<uint32>( ( worldX + 64.0f ) / cell._x );
+        const uint32 sampleZ = MathUtil::roundToInt<uint32>( ( worldZ + 64.0f ) / cell._y );
         return listHeight[static_cast<size_t>( sampleZ ) * kResolution + sampleX];
     };
     SW_EXPECT_NEAR( 3.0f, heightAt( 40.0f, 0.0f ), 1.0e-3f );

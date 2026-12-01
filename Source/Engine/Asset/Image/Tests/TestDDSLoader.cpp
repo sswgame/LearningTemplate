@@ -1,6 +1,7 @@
 #include "pch.h"
 
 #include "Core/File/FileUtil.h"
+#include "Core/Math/MathUtil.h"
 #include "Core/Serialization/ByteOrderCodec.h"
 #include "Core/TestFramework/TestCaseRegistration.h"
 
@@ -102,7 +103,7 @@ namespace
  */
 SW_TEST_CASE( DDSLoaderTest, ReadsWhatImageFileWriterWrites )
 {
-    vector<uint8> rgbaBytes( kWidth * kHeight * 4u );
+    vector<uint8> rgbaBytes( MathUtil::multiplySize( kWidth, kHeight, 4u ) );
     for ( size_t index = 0; index < rgbaBytes.size(); ++index )
     {
         rgbaBytes[index] = static_cast<uint8>( index * 9u );

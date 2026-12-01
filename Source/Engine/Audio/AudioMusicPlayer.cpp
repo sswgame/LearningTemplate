@@ -85,9 +85,9 @@ namespace sw
         // 구간 시작에서 센 다음 경계를 구한다. 박과 마디는 지금이 경계면 지금이고, 구간 끝은 지금 돌고 있는 한 바퀴의 끝이다.
         const float64 elapsed  = MathUtil::max( 0.0, static_cast<float64>( now ) - static_cast<float64>( _playback._segmentStart ) );
         const float64 steps    = sync == AudioMusicSync::SegmentEnd ? MathUtil::floor( elapsed / unit ) + 1.0 : MathUtil::ceil( elapsed / unit );
-        uint64        boundary = _playback._segmentStart + static_cast<uint64>( MathUtil::round( steps * unit ) );
+        uint64        boundary = _playback._segmentStart + MathUtil::roundToInt<uint64>( steps * unit );
         if ( boundary < now )
-            boundary += static_cast<uint64>( MathUtil::round( unit ) );
+            boundary += MathUtil::roundToInt<uint64>( unit );
         return boundary;
     }
 

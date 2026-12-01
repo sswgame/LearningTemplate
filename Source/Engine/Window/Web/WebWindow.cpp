@@ -38,7 +38,7 @@ namespace sw
             }
 
             /** @brief CSS 좌표(대상 기준)를 캔버스 물리 픽셀로 옮깁니다. */
-            static int32 toPixel( double cssValue, float32 ratio ) { return static_cast<int32>( MathUtil::round( static_cast<float32>( cssValue ) * ratio ) ); }
+            static int32 toPixel( double cssValue, float32 ratio ) { return MathUtil::roundToInt<int32>( static_cast<float32>( cssValue ) * ratio ); }
         };
 
         const WindowPlatformFactory s_webWindowFactory{

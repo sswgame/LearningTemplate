@@ -271,7 +271,7 @@ namespace sw::editor
             {
                 const DirectX::Image& mip = *inoutMipChain.GetImage( level, 0, 0 );
                 hr                        = collectAlpha( mip, listAlpha );
-                const size_t wantedCount  = static_cast<size_t>( MathUtil::round( targetCoverage * static_cast<float64>( listAlpha.size() ) ) );
+                const size_t wantedCount  = MathUtil::roundToInt<size_t>( targetCoverage * static_cast<float64>( listAlpha.size() ) );
                 if ( FAILED( hr ) || wantedCount == 0 )
                     continue;
                 std::nth_element( listAlpha.begin(), listAlpha.begin() + static_cast<ptrdiff_t>( wantedCount - 1 ), listAlpha.end(), std::greater<float32>() );

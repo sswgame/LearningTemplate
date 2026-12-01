@@ -66,7 +66,7 @@ namespace
         /** @brief @p seconds 동안 입력 없이 달립니다. */
         static void runCoasting( KinematicVehicleMotor& motor, float32 seconds )
         {
-            const int32 stepCount = static_cast<int32>( MathUtil::round( seconds / kStep ) );
+            const int32 stepCount = MathUtil::roundToInt<int32>( seconds / kStep );
             for ( int32 stepIndex = 0; stepIndex < stepCount; ++stepIndex )
                 motor.update( KinematicVehicleInput{}, sw::StepSeconds{ kStep } );
         }

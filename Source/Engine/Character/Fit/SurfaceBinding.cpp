@@ -42,9 +42,9 @@ namespace sw
             binding._triangle       = closest._triangle;
             binding._baryU          = closest._baryU;
             binding._baryV          = closest._baryV;
-            const uint32 indexA     = source._listIndex[closest._triangle * 3];
-            const uint32 indexB     = source._listIndex[closest._triangle * 3 + 1];
-            const uint32 indexC     = source._listIndex[closest._triangle * 3 + 2];
+            const uint32 indexA     = source._listIndex[static_cast<size_t>( closest._triangle ) * 3];
+            const uint32 indexB     = source._listIndex[static_cast<size_t>( closest._triangle ) * 3 + 1];
+            const uint32 indexC     = source._listIndex[static_cast<size_t>( closest._triangle ) * 3 + 2];
             const float3 normal     = SurfaceTransferInternal::computeInterpolatedNormal( source, indexA, indexB, indexC, closest._baryU, closest._baryV );
             binding._normalOffset   = ( listPoint[pointIndex] - closest._point ).dot( normal );
             binding._bBound         = SW_TRUE;

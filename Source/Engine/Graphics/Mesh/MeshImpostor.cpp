@@ -50,7 +50,7 @@ namespace sw
                 uint8   _bCovered{ SW_FALSE };
             };
 
-            static uint8   toByte( float32 value ) { return static_cast<uint8>( MathUtil::round( MathUtil::saturate( value ) * kByteMax ) ); }
+            static uint8   toByte( float32 value ) { return MathUtil::roundToInt<uint8>( MathUtil::saturate( value ) * kByteMax ); }
             static float32 toUnit( uint8 value ) { return static_cast<float32>( value ) / kByteMax; }
 
             /** @brief sRGB 텍셀을 반복(wrap) 최근접으로 읽어 선형 색으로 냅니다. 텍스처가 없으면 흰색이다. */

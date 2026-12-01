@@ -166,7 +166,7 @@ namespace sw
                 if ( fade.isActive() == false )
                     return 0u;
                 const float32 removed = 1.0f - MathUtil::saturate( fade._opacity );
-                const uint32  amount  = static_cast<uint32>( MathUtil::round( removed * static_cast<float32>( SW_INSTANCE_CAMERA_FADE_AMOUNT_MASK ) ) );
+                const uint32  amount  = MathUtil::roundToInt<uint32>( removed * static_cast<float32>( SW_INSTANCE_CAMERA_FADE_AMOUNT_MASK ) );
                 return amount | ( fade._mode == CameraOcclusionMode::Hole ? SW_INSTANCE_CAMERA_FADE_HOLE : 0u );
             }
 

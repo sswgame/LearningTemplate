@@ -11,6 +11,7 @@
 #include "Core/Concurrency/StopToken.h"
 #include "Core/Foundation/Macros.h"
 #include "Core/Foundation/TypeAliases.h"
+#include "Core/Math/MathUtil.h"
 #include "Core/Memory/Memory.h"
 #include "Core/Module/DynamicLibrary.h"
 
@@ -291,7 +292,7 @@ namespace sw
                     float32* pBuffer = _listBuffer.data() + static_cast<size_t>( _nextBuffer ) * kStreamBufferFrameCount * _channelCount;
                     _pRenderThread->read( pBuffer, kStreamBufferFrameCount );
                     XAUDIO2_BUFFER buffer{};
-                    buffer.AudioBytes = kStreamBufferFrameCount * _channelCount * sizeof( float32 );
+                    buffer.AudioBytes = static_cast<UINT32>( MathUtil::multiplySize( kStreamBufferFrameCount, _channelCount, sizeof( float32 ) ) );
                     buffer.pAudioData = reinterpret_cast<const BYTE*>( pBuffer );
                     (void)_pVoice->SubmitSourceBuffer( &buffer );
                     _nextBuffer = ( _nextBuffer + 1 ) % kStreamBufferCount;

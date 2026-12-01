@@ -721,7 +721,7 @@ namespace sw
     {
         const bool   bSkin         = data.hasSkin();
         const uint32 skinBoneCount = bSkin ? data._skinBinding.getBoneCount() : 0u;
-        const size_t skinByteCount = bSkin ? data._listSkinVertex.size() * kSkinVertexSize + sizeof( uint64 ) + skinBoneCount * kInverseBindSize : 0u;
+        const size_t skinByteCount = bSkin ? data._listSkinVertex.size() * kSkinVertexSize + sizeof( uint64 ) + static_cast<size_t>( skinBoneCount ) * kInverseBindSize : 0u;
         outBytes.clear();
         outBytes.reserve( kHeaderSize + data._listVertex.size() * kVertexSize + skinByteCount + data._listIndex.size() * getIndexBytes( static_cast<uint32>( data._listVertex.size() ) ) );
         MeshAssetFormatInternal::kFormat.write( outBytes );

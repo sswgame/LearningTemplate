@@ -109,7 +109,7 @@ namespace sw::editor
             for ( size_t index = 0; index < count; ++index )
             {
                 const float32* pItem = listNumber.data() + index * CollisionDeformModifierInternal::kStride;
-                const int32    kind  = MathUtil::clamp( static_cast<int32>( MathUtil::round( pItem[0] ) ), 0, 2 );
+                const int32    kind  = MathUtil::clamp( MathUtil::roundToInt<int32>( pItem[0] ), 0, 2 );
                 const float3   center{ pItem[1], pItem[2], pItem[3] };
                 const float3   size{ pItem[4], pItem[5], pItem[6] };
                 float3         target = position;

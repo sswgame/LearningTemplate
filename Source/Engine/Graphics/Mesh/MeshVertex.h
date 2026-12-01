@@ -67,7 +67,7 @@ namespace sw
         [[nodiscard]] uint32 getSeamEdgeMask() const
         {
             const float32 magnitude = _arrTangent[3] < 0.0f ? -_arrTangent[3] : _arrTangent[3];
-            return isOnSeam() ? static_cast<uint32>( MathUtil::round( magnitude * kSeamCodeScale ) ) - 1u : 0u;
+            return isOnSeam() ? MathUtil::roundToInt<uint32>( magnitude * kSeamCodeScale ) - 1u : 0u;
         }
     };
 

@@ -53,7 +53,7 @@ SW_TEST_CASE( GPUCullLayoutTest, CullParamsMatchShaderLayout )
     SW_EXPECT_EQUAL( 32u + FrameRendererUtil::kMaxCullViewsPerDispatch * 304u, static_cast<uint32>( sizeof( Params ) ) );
     SW_EXPECT_EQUAL( 272u, static_cast<uint32>( offsetof( GPUCullView, _segment ) ) );
     SW_EXPECT_EQUAL( 288u, static_cast<uint32>( offsetof( GPUCullView, _visibility ) ) );
-    SW_EXPECT_TRUE( sizeof( Params ) <= 16u * 1024u ); // GL UBO 최소 상한(GL_MAX_UNIFORM_BLOCK_SIZE 16 KB) 안이어야 GL · GLES 가 표를 한 블록으로 받는다
+    SW_EXPECT_TRUE( sizeof( Params ) <= size_t{ 16 } * 1024u ); // GL UBO 최소 상한(GL_MAX_UNIFORM_BLOCK_SIZE 16 KB) 안이어야 GL · GLES 가 표를 한 블록으로 받는다
 }
 
 /**

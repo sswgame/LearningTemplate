@@ -104,10 +104,10 @@ namespace
             sw::vector<float32> listSample( static_cast<size_t>( frameCount ) * 2 );
             for ( uint32 frameIndex = 0; frameIndex < frameCount; ++frameIndex )
             {
-                const float64 phase            = 2.0 * 3.14159265358979323846 * static_cast<float64>( frequencyHz ) * static_cast<float64>( frameIndex ) / 48000.0;
-                const float32 value            = amplitude * static_cast<float32>( std::sin( phase ) );
-                listSample[frameIndex * 2]     = value;
-                listSample[frameIndex * 2 + 1] = value;
+                const float64 phase                                   = 2.0 * 3.14159265358979323846 * static_cast<float64>( frequencyHz ) * static_cast<float64>( frameIndex ) / 48000.0;
+                const float32 value                                   = amplitude * static_cast<float32>( std::sin( phase ) );
+                listSample[static_cast<size_t>( frameIndex ) * 2]     = value;
+                listSample[static_cast<size_t>( frameIndex ) * 2 + 1] = value;
             }
             return listSample;
         }
@@ -245,7 +245,7 @@ SW_TEST_CASE( AudioDSPTest, LimiterHoldsTheCeiling )
 
     sw::vector<float32> listLoud = AudioDSPTestInternal::makeStereoSine( 220.0f, 2.0f, 48000 );
     // 갑자기 튀는 샘플(트랜지언트)도 섞는다.
-    listLoud[20000 * 2] = 4.0f;
+    listLoud[size_t{ 20000 } * 2] = 4.0f;
     AudioDSPTestInternal::processAll( *pLimiter, listLoud );
     SW_EXPECT_TRUE( AudioDSPTestInternal::computePeak( listLoud, 0, 0, 48000 ) <= ceiling + 1e-5f );
     SW_EXPECT_TRUE( AudioDSPTestInternal::computePeak( listLoud, 0, 24000, 24000 ) > ceiling * 0.9f );

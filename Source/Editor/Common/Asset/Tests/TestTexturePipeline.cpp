@@ -4,6 +4,7 @@
 #include "Core/File/FileUtil.h"
 #include "Core/File/ProcessRoots.h"
 #include "Core/Foundation/StdHeaders.h"
+#include "Core/Math/MathUtil.h"
 #include "Core/String/fixed_string.h"
 #include "Core/String/formatString.h"
 #include "Core/TestFramework/TestCaseRegistration.h"
@@ -153,9 +154,9 @@ namespace
 SW_TEST_CASE( EditorTexturePipelineTest, MipCoveragePreservesTheCoveredFraction )
 {
     constexpr uint32 kSize = 64;
-    vector<uint8>    pixels( kSize * kSize * 4, 255 );
+    vector<uint8>    pixels( MathUtil::multiplySize( kSize, kSize, 4 ), 255 );
     uint32           seed = 12345;
-    for ( size_t index = 0; index < kSize * kSize; ++index )
+    for ( size_t index = 0; index < MathUtil::multiplySize( kSize, kSize ); ++index )
     {
         seed                  = seed * 1664525u + 1013904223u;
         const bool bCovered   = ( seed >> 8 ) % 100 < 30;
@@ -243,7 +244,7 @@ SW_TEST_CASE( EditorTexturePipelineTest, ColorDilationChangesOnlyTransparentTexe
 SW_TEST_CASE( EditorTexturePipelineTest, ChannelPackRoundTripsGrayMaps )
 {
     constexpr uint32   kSize       = 4;
-    constexpr size_t   kPixelCount = kSize * kSize;
+    constexpr size_t   kPixelCount = MathUtil::multiplySize( kSize, kSize );
     const AbsolutePath root        = test::makeScratchPath( "TextureChannelPack" );
     const AbsolutePath rawFolder   = root.join( "textures_raw" );
 
@@ -311,7 +312,7 @@ SW_TEST_CASE( EditorTexturePipelineTest, NormalVarianceRaisesMipRoughness )
     SW_REQUIRE_TRUE( writeUncompressedImage( rawFolder.join( "crate_normal.tga" ), 2, 2, normal, 4 ) );
     SW_REQUIRE_TRUE( writeUncompressedImage( rawFolder.join( "crate_orm.tga" ), 2, 2, orm, 4 ) );
 
-    constexpr size_t  kPixelByteCount = ( 4 + 1 ) * 4; // 2x2 · 1x1 밉
+    constexpr size_t  kPixelByteCount = size_t{ 4 + 1 } * 4; // 2x2 · 1x1 밉
     TextureImportRule plainRule       = makeRawRule( true );
     TextureImportRule rule            = plainRule;
     rule._listNormalRoughnessSuffix   = { "_orm.", "_normal." };

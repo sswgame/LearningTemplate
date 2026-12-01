@@ -791,7 +791,7 @@ namespace sw
     RHIBufferHandle D3D12RHIDevice::createReadbackBufferResource( uint32 elementSize, uint32 elementCount )
     {
         Microsoft::WRL::ComPtr<ID3D12Resource> readback;
-        if ( createResource( D3D12_HEAP_TYPE_READBACK, D3D12RHIResourcePreset::bufferDesc( elementSize * elementCount ), D3D12_RESOURCE_STATE_COPY_DEST, nullptr, L"ReadbackBuffer", readback ) == false )
+        if ( createResource( D3D12_HEAP_TYPE_READBACK, D3D12RHIResourcePreset::bufferDesc( static_cast<uint64>( elementSize ) * elementCount ), D3D12_RESOURCE_STATE_COPY_DEST, nullptr, L"ReadbackBuffer", readback ) == false )
             return nullptr;
         // 읽기 힙 리소스는 COPY_DEST 로 고정이다 — 상태 추적(`BufferRecord::_bTrackedState`)에 올리지 않는다.
         return storeBuffer( readback );

@@ -193,7 +193,7 @@ SW_TEST_CASE( RHIResourceFrontTest, CreationOverDeviceLimitIsRejected )
     SW_EXPECT_TRUE( constant.create( &device, kPageBytes ) ); // 한도와 같다
     constant.release( &device );
 
-    device._bufferAccessBytes = kPageBytes * 2;
+    device._bufferAccessBytes = static_cast<uint64>( kPageBytes ) * 2;
     device.recordBufferKind( kPage, RHIBufferKind::Constant );
     SW_EXPECT_TRUE( device.registerBindlessBufferSRV( RHIBufferSlice{ kPage, 0, kPageBytes } ) != kInvalidDescriptorIndex );
     SW_EXPECT_TRUE( device.registerBindlessBufferSRV( RHIBufferSlice{ kPage, 0, kPageBytes + 256 } ) == kInvalidDescriptorIndex );

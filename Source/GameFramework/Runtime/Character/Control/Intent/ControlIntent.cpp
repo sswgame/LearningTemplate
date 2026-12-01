@@ -19,7 +19,7 @@ namespace sw
             /** @brief 값을 0 중심 정수 칸으로 바꿉니다(가까운 칸, ±@p maxStep 에서 자름). `write` 와 `quantize` 가 같은 칸을 쓴다. */
             static int32 computeStep( float32 value, float32 stepsPerUnit, int32 maxStep )
             {
-                const int32 step = static_cast<int32>( MathUtil::round( value * stepsPerUnit ) );
+                const int32 step = MathUtil::roundToInt<int32>( value * stepsPerUnit );
                 return MathUtil::clamp( step, -maxStep, maxStep );
             }
 

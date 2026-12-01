@@ -73,8 +73,8 @@ namespace sw::editor
     void EditorRenderViewSubsystem::markViewDrawn( EditorViewKind kind, const float2& imageClientPos )
     {
         EditorUIFrameOutput::ViewMark& mark = _uiFrame._arrView[kind];
-        mark._windowX                       = static_cast<int32>( MathUtil::round( imageClientPos._x ) );
-        mark._windowY                       = static_cast<int32>( MathUtil::round( imageClientPos._y ) );
+        mark._windowX                       = MathUtil::roundToInt<int32>( imageClientPos._x );
+        mark._windowY                       = MathUtil::roundToInt<int32>( imageClientPos._y );
         mark._bDrawn                        = SW_TRUE;
     }
 

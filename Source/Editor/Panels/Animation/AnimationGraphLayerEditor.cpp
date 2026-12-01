@@ -476,7 +476,7 @@ namespace sw::editor
         if ( row._weight > 0.0f )
             pDrawList->AddRectFilled( ImVec2( start.x, barTop ), ImVec2( start.x + barWidth * row._weight, barBottom ), EditorColorUtil::toImU32( SW_THEME_COLOR( "Base", "Accent" ) ) );
         const bool                              bExplicit = row._source == BoneMaskWeightSource::Subtree || row._source == BoneMaskWeightSource::Bone;
-        const int32                             percent   = static_cast<int32>( MathUtil::round( row._weight * 100.0f ) );
+        const int32                             percent   = MathUtil::roundToInt<int32>( row._weight * 100.0f );
         fixed_string<constant::buffer::kMax128> label;
         formatstring( label.data(), label.capacity(), "%#  %#%%", row._bone.c_str(), percent );
         ImGui::SetCursorScreenPos( ImVec2( start.x + barWidth + ImGui::GetStyle().ItemSpacing.x + indent, start.y ) );

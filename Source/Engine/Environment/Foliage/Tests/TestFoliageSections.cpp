@@ -1,5 +1,6 @@
 #include "pch.h"
 
+#include "Core/Math/MathUtil.h"
 #include "Core/Memory/Memory.h"
 #include "Core/TestFramework/TestCaseRegistration.h"
 
@@ -19,7 +20,7 @@ namespace
         static shared_ptr<Mesh> makeMesh( const vector<string>& listName )
         {
             const uint32        quadCount = static_cast<uint32>( listName.empty() ? 1u : listName.size() );
-            vector<MeshVertex>  listVertex( quadCount * 4u );
+            vector<MeshVertex>  listVertex( MathUtil::multiplySize( quadCount, 4u ) );
             vector<uint32>      listIndex;
             vector<MeshSection> listSection;
             for ( uint32 quad = 0; quad < quadCount; ++quad )

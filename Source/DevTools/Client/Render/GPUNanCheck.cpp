@@ -69,7 +69,7 @@ namespace sw
             return true;
         }
 
-        const vector<uint32> zeroed( kMaxSlot * 2, 0u );
+        const vector<uint32> zeroed( static_cast<size_t>( kMaxSlot ) * 2, 0u );
         const bool           bCreated = _buffer.ensureCapacity( pDevice, sizeof( uint32 ), kMaxSlot * 2,
                                                                 RHIBufferUsage::Structured | RHIBufferUsage::ShaderResource | RHIBufferUsage::UnorderedAccess, true, true, zeroed.data() );
         if ( bCreated == false )

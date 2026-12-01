@@ -69,7 +69,7 @@ namespace sw
             }
 
             /** @brief 이동 입력을 정수 축으로 양자화합니다. */
-            static int32 quantizeAxis( float32 value ) { return MathUtil::clamp( static_cast<int32>( MathUtil::round( value ) ), -kAxisMax, kAxisMax ); }
+            static int32 quantizeAxis( float32 value ) { return MathUtil::clamp( MathUtil::roundToInt<int32>( value ), -kAxisMax, kAxisMax ); }
 
             /** @brief 아바타 오브젝트를 만들거나 찾아 위치를 놓습니다. */
             static void placeAvatar( GameObjectManager& manager, uint32 netObjectID, float32 x, float32 z )

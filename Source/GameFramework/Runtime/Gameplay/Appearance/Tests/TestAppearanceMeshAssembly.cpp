@@ -1,5 +1,6 @@
 #include "pch.h"
 
+#include "Core/Math/MathUtil.h"
 #include "Core/Memory/Memory.h"
 #include "Core/TestFramework/TestCaseRegistration.h"
 
@@ -23,7 +24,7 @@ namespace
         /** @brief 사각형(정점 넷 · 삼각형 둘) @p quadCount 개인 스킨드 메시입니다. 정점 i 는 x = i 이고 뼈 i % 4 에 가중치 1 이다. */
         static shared_ptr<Mesh> makeQuads( uint32 quadCount )
         {
-            vector<MeshVertex>     listVertex( quadCount * 4u );
+            vector<MeshVertex>     listVertex( MathUtil::multiplySize( quadCount, 4u ) );
             vector<uint32>         listIndex;
             vector<MeshSkinVertex> listSkin( listVertex.size() );
             for ( uint32 quad = 0; quad < quadCount; ++quad )

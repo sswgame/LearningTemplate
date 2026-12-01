@@ -329,7 +329,7 @@ namespace sw
             {
                 utf8 arrBuffer[constant::buffer::kMax64];
                 if ( _bInteger )
-                    StringUtil::formatNumber( arrBuffer, sizeof( arrBuffer ), static_cast<int64>( MathUtil::round( _number ) ) );
+                    StringUtil::formatNumber( arrBuffer, sizeof( arrBuffer ), MathUtil::roundToInt<int64>( _number ) );
                 else
                     StringUtil::formatNumber( arrBuffer, sizeof( arrBuffer ), _number );
                 return arrBuffer;

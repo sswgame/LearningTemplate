@@ -66,7 +66,7 @@ namespace sw
         const float32 curve    = 1.0f + cycle * cycle / _settings._steepness;
         const float32 noise    = 1.0f + _settings._randomness * ( randomValue - 0.5f );
         const float32 increase = _settings._increase * curve * MathUtil::max( 0.0f, noise );
-        return static_cast<int32>( MathUtil::round( increase ) );
+        return MathUtil::roundToInt<int32>( increase );
     }
 
 } // namespace sw

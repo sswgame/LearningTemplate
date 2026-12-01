@@ -26,7 +26,7 @@ namespace sw
     {
         struct ShopInternal
         {
-            static int32 roundPrice( float32 value ) { return MathUtil::max( 0, static_cast<int32>( MathUtil::round( value ) ) ); }
+            static int32 roundPrice( float32 value ) { return MathUtil::max( 0, MathUtil::roundToInt<int32>( value ) ); }
 
             static optional<int32> findSaturationIndex( const ShopState& runtime, const hashed_string& itemID )
             {

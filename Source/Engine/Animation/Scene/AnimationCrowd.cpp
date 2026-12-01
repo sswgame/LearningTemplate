@@ -209,7 +209,7 @@ namespace sw
         const float64 span           = static_cast<float64>( duration ) / static_cast<float64>( variationCount );
         const float64 offset         = AnimationCrowdInternal::wrap( static_cast<float64>( request._time ) - _clock * static_cast<float64>( request._playRate ),
                                                                      static_cast<float64>( duration ) );
-        return static_cast<uint32>( MathUtil::round( offset / span ) ) % variationCount;
+        return MathUtil::roundToInt<uint32>( offset / span ) % variationCount;
     }
 
     AnimationCrowdBucket* AnimationCrowd::joinBucket( AnimationCrowdBucket* pCurrent, const AnimationSharedPoseRequest& request, const shared_ptr<const Skeleton>& skeleton,

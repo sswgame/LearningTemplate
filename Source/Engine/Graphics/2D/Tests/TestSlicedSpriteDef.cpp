@@ -72,7 +72,7 @@ SW_TEST_CASE( SpriteMeshBuilderTest, SlicedCornersKeepTheirSizeAndTheCenterStret
 
     // 앞면은 -Z, 뒷면은 X 거울 · +Z 이고 같은 UV 다(뒤에서 봐도 뒤집히지 않는다).
     SW_EXPECT_TRUE( isNear( -1.0f, listVertex[0]._arrNormal[2] ) );
-    const sw::MeshVertex& backFirst = listVertex[9 * 6];
+    const sw::MeshVertex& backFirst = listVertex[size_t{ 9 } * 6];
     SW_EXPECT_TRUE( isNear( 1.0f, backFirst._arrNormal[2] ) );
     SW_EXPECT_TRUE( isNear( -listVertex[0]._arrPosition[0], backFirst._arrPosition[0] ) );
     SW_EXPECT_TRUE( isNear( listVertex[0]._arrUV[0], backFirst._arrUV[0] ) );

@@ -32,7 +32,7 @@ namespace sw
             static uint32 encodeAxis( float32 value )
             {
                 const float32 clamped = MathUtil::clamp( value, -1.0f, 1.0f );
-                return static_cast<uint32>( MathUtil::round( ( clamped + 1.0f ) * 0.5f * static_cast<float32>( kAxisSteps ) ) );
+                return MathUtil::roundToInt<uint32>( ( clamped + 1.0f ) * 0.5f * static_cast<float32>( kAxisSteps ) );
             }
 
             static float32 decodeAxis( uint32 bits )

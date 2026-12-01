@@ -3,6 +3,7 @@
 // GPU 쪽(terrain.hlsl 의 여덟 레이어 섞기)은 여기서 돌지 않는다. 대신 셰이더가 읽는 두 텍스처(평면 0 · 1)의 내용과 합 1 로 나누는 식을 CPU 에서 닫힌 값으로 본다.
 #include "pch.h"
 
+#include "Core/Math/MathUtil.h"
 #include "Core/TestFramework/TestCaseRegistration.h"
 
 #include "Engine/Environment/Placement/SurfaceLayerWeights.h"
@@ -109,7 +110,7 @@ SW_TEST_CASE( TerrainLayersTest, HighLayerWeightsAreReadAndNormalized )
     TerrainHeightfield field;
     SW_REQUIRE_TRUE( field.initialize( data, float3{ 0.0f, 0.0f, 0.0f }, float2{ 2.0f, 2.0f }, 0.0f, 1.0f ) );
 
-    vector<uint8> layerBytes( 2 * 2 * SurfaceLayerWeights::kLayerCount, 0u );
+    vector<uint8> layerBytes( MathUtil::multiplySize( 2, 2, SurfaceLayerWeights::kLayerCount ), 0u );
     for ( size_t texel = 0; texel < 4; ++texel )
     {
         layerBytes[texel * SurfaceLayerWeights::kLayerCount + 6] = 40u; // 합이 1 이 아닌 값 - 읽으면 나뉜다

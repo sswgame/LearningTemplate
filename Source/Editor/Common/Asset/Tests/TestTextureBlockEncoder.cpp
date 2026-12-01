@@ -37,12 +37,12 @@ namespace
         /** @brief 8x8 RGBA 그라디언트입니다(x · y 로 따로 변하는 매끈한 색 — 블록 압축이 잘 맞는 입력). */
         static vector<uint8> makeGradient()
         {
-            vector<uint8> listByte( kSize * kSize * 4 );
+            vector<uint8> listByte( MathUtil::multiplySize( kSize, kSize, 4 ) );
             for ( uint32 y = 0; y < kSize; ++y )
             {
                 for ( uint32 x = 0; x < kSize; ++x )
                 {
-                    uint8* pPixel = listByte.data() + ( y * kSize + x ) * 4;
+                    uint8* pPixel = listByte.data() + static_cast<size_t>( y * kSize + x ) * 4;
                     pPixel[0]     = static_cast<uint8>( 40 + x * 20 );
                     pPixel[1]     = static_cast<uint8>( 200 - y * 20 );
                     pPixel[2]     = static_cast<uint8>( 100 + x * 5 + y * 5 );
@@ -299,7 +299,7 @@ SW_TEST_CASE( TextureBlockEncoderTest, ImageVariantLeavesTheImageForTheBCImport 
     image._width              = 6;
     image._height             = 5;
     image._sourceChannelCount = RawImageData::kChannelCount;
-    image._bytes.assign( 6 * 5 * RawImageData::kChannelCount, 0x40 );
+    image._bytes.assign( MathUtil::multiplySize( 6, 5, RawImageData::kChannelCount ), 0x40 );
     image._bytes[0]                = 0x10; // 첫 화소 R — BGRA 스위즐이 받은 이미지에 얹히면 B 자리로 간다
     const vector<uint8> listBefore = image._bytes;
 

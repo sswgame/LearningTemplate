@@ -406,7 +406,7 @@ namespace sw
                 {
                     costSum += pilot._team == static_cast<int32>( team ) ? pilot._listDeckMech.front()->_cost : 0;
                 }
-                gauge = static_cast<int32>( MathUtil::round( static_cast<float32>( costSum ) * _settings._gaugeScale ) );
+                gauge = MathUtil::roundToInt<int32>( static_cast<float32>( costSum ) * _settings._gaugeScale );
             }
             (void)_match.addTeam( _listTeamName[team], gauge );
         }

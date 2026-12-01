@@ -213,7 +213,7 @@ namespace sw
             return check;
         }
         // 격자: 90 도로 맞추고, 돌린 점유 칸의 왼쪽 아래 칸을 반올림해 가운데를 칸에 맞춘다.
-        const int32   quarterTurns = ( static_cast<int32>( MathUtil::round( check._transform._yaw / MathUtil::kHalfPi ) ) % 4 + 4 ) % 4;
+        const int32   quarterTurns = ( MathUtil::roundToInt<int32>( check._transform._yaw / MathUtil::kHalfPi ) % 4 + 4 ) % 4;
         const bool    bSwapped     = ( quarterTurns % 2 ) == 1;
         const float32 sizeX        = static_cast<float32>( bSwapped ? part._sizeZ : part._sizeX );
         const float32 sizeZ        = static_cast<float32>( bSwapped ? part._sizeX : part._sizeZ );

@@ -86,7 +86,7 @@ namespace sw
         static constexpr const utf8* kReportsFolderName  = "CrashReports"; ///< 로그 폴더(Saved/Logs) 옆의 묶음 폴더 이름
         static constexpr uint32      kMaxAttempts        = 3;              ///< 보고 프로세스가 묶음 하나를 올려 보는 횟수 상한
         static constexpr uint32      kMaxReports         = 10;             ///< 남겨 두는 묶음 수
-        static constexpr uint64      kMaxLogBytes        = 512u * 1024u;
+        static constexpr uint64      kMaxLogBytes        = uint64{ 512 } * 1024u;
 
         SubsystemInitResult initializeSubsystem() override { return SubsystemInitResult::Succeeded; }
         void                shutdownSubsystem() override {}

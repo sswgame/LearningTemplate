@@ -40,7 +40,7 @@ namespace sw
             /** @brief 정규화 좌표 하나를 격자 칸으로 옮깁니다. 범위 밖은 가둡니다. */
             static int64 toGrid( float32 normalized )
             {
-                return static_cast<int64>( MathUtil::round( static_cast<float64>( MathUtil::saturate( normalized ) ) * static_cast<float64>( kGridSteps ) ) );
+                return MathUtil::roundToInt<int64>( static_cast<float64>( MathUtil::saturate( normalized ) ) * static_cast<float64>( kGridSteps ) );
             }
 
             /** @brief a → b → c 가 반시계면 양수, 한 줄이면 0 입니다(정확한 정수). */
