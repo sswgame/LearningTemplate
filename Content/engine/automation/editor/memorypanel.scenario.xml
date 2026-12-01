@@ -45,9 +45,7 @@
 	<WaitUntil watch="Editor.MemoryExportCount" increaseFrom="exportsBeforeSnapshot" increaseBy="1" timeoutWallSeconds="30"/> <!-- CSV 쓰기는 워커에서 끝난다 -->
 	<ExpectLog id="MemoryPanel.Exported" contains="7 file(s)" count="1"/>
 	<DevCommand line="memory.exportinfo Tags"/>
-	<ExpectLog id="DevCommand.Reply" contains="memory.exportinfo: Tags bom=yes tags=all header=Tag," count="1"/>
 	<DevCommand line="memory.exportinfo Summary"/>
-	<ExpectLog id="DevCommand.Reply" contains="memory.exportinfo: Summary bom=yes header=Field,Value" count="1"/>
 	<ExpectLog id="MemoryPanel.ExportFailed" count="0"/>
 	<DevCommand line="panel.close memory"/>
 	<EditorWaitStable/>

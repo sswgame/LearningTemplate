@@ -56,16 +56,16 @@
 	<Expect watch="Housing.Funds" target="HousingPlot" equals="380"/>
 
 	<!-- ③ 배치 불가 까닭 -->
-	<DevCommand line="housing.place HousingPlot wall 2.5 1.5 0 0"/>
+	<DevCommand line="housing.place HousingPlot wall 2.5 1.5 0 0" expect="Failed"/>
 	<WaitUntil watch="Housing.LastResult" target="HousingPlot" is="Overlap" timeoutFrames="10"/>
 	<Expect watch="Housing.LastResult" target="HousingPlot" is="Overlap"/>
-	<DevCommand line="housing.place HousingPlot floor 8.5 0.5 0 0"/>
+	<DevCommand line="housing.place HousingPlot floor 8.5 0.5 0 0" expect="Failed"/>
 	<WaitUntil watch="Housing.LastResult" target="HousingPlot" is="OutOfPlot" timeoutFrames="10"/>
 	<Expect watch="Housing.LastResult" target="HousingPlot" is="OutOfPlot"/>
-	<DevCommand line="housing.place HousingPlot floor 5.2 4.2 0 0 free"/>
+	<DevCommand line="housing.place HousingPlot floor 5.2 4.2 0 0 free" expect="Failed"/>
 	<WaitUntil watch="Housing.LastResult" target="HousingPlot" is="FreePlacementNotAllowed" timeoutFrames="10"/>
 	<Expect watch="Housing.LastResult" target="HousingPlot" is="FreePlacementNotAllowed"/>
-	<DevCommand line="housing.remove HousingPlot 3"/>
+	<DevCommand line="housing.remove HousingPlot 3" expect="Failed"/>
 	<WaitUntil watch="Housing.LastResult" target="HousingPlot" is="SupportsOthers" timeoutFrames="10"/>
 	<Expect watch="Housing.LastResult" target="HousingPlot" is="SupportsOthers"/>
 	<Expect watch="Housing.PlacementCount" target="HousingPlot" equals="15"/>
@@ -105,7 +105,6 @@
 
 	<!-- ⑦ 저장 · 바꾸기 · 재로드 -->
 	<DevCommand line="housing.save HousingPlot {out}/housing.plot"/>
-	<ExpectLog id="DevCommand.Reply" contains="housing: saved" atLeast="1"/>
 	<DevCommand line="housing.remove HousingPlot 13"/>
 	<WaitUntil watch="Housing.Funds" target="HousingPlot" equals="405" timeoutFrames="10"/>
 	<Expect watch="Housing.Funds" target="HousingPlot" equals="405"/>

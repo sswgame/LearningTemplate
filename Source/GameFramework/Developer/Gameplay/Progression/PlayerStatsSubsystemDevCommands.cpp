@@ -52,7 +52,7 @@ namespace sw
                 {
                     StringBuilder<constant::buffer::kMax256> replyBuilder;
                     replyBuilder.appendFormat( "stats: no stat '%#' in the stat catalog", listArgument[0] );
-                    return string( replyBuilder.view() );
+                    return DevCommandFailure::make( replyBuilder.view() );
                 }
                 PlayerStats& stats    = pSubsystem->getStats();
                 bool         bChanged = false;

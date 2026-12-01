@@ -9,14 +9,11 @@
 <Scenario name="engine.memoryexport" fixedDelta="0.0166667" timeoutFrames="600" startAfter="ScenePlaying" startTimeoutFrames="900" input="exclusive">
 	<WaitUntil watch="Scene.ObjectCount" atLeast="1" timeoutFrames="60"/>
 	<DevCommand line="memory.snapshot"/>
-	<ExpectLog id="DevCommand.Reply" contains="swmem 1" atLeast="1"/>
 	<DevCommand line="memory.export"/>
-	<ExpectLog id="DevCommand.Reply" contains="memory.export -> " atLeast="1"/>
 	<WaitUntil watch="Memory.ExportPendingWrites" equals="0" timeoutFrames="600"/>
 	<ExpectLog id="MemoryExport.Written" count="1"/>
 	<ExpectLog id="MemoryExport.SheetWritten" count="7"/>
 	<DevCommand line="memory.exportinfo Tags"/>
-	<ExpectLog id="DevCommand.Reply" contains="memory.exportinfo: Tags bom=yes tags=all header=Tag," count="1"/>
 	<ExpectLog id="MemoryExport.Failed" count="0"/>
 	<Pass/>
 </Scenario>

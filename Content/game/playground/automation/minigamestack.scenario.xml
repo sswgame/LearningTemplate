@@ -44,7 +44,6 @@
 	<WaitUntil watch="Minigame.Active" is="smoketest" timeoutWallSeconds="60"/>
 	<WaitUntil watch="Assets.Pending" equals="0" timeoutWallSeconds="60"/>
 	<DevCommand line="minigame.switch pixeltown"/>
-	<ExpectLog id="DevCommand.Reply" contains="minigame.switch: switching 'pixeltown'" atLeast="1"/>
 	<WaitUntil watch="Minigame.Active" is="pixeltown" timeoutWallSeconds="60"/>
 	<Expect watch="Minigame.Depth" equals="1"/>
 	<WaitUntil watch="Assets.Pending" equals="0" timeoutWallSeconds="60"/>

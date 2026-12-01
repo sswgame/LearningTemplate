@@ -116,7 +116,7 @@ namespace sw
                 expected<vector<ShooterPlayerComponent*>> collected = collectPlayers();
                 if ( collected.has_value() == false )
                 {
-                    return string( collected.error().message() );
+                    return DevCommandFailure::make( collected.error().message() );
                 }
                 const vector<ShooterPlayerComponent*> listPlayer = std::move( *collected );
                 for ( ShooterPlayerComponent* pPlayer : listPlayer )
@@ -136,7 +136,7 @@ namespace sw
                 expected<vector<ShooterPlayerComponent*>> collected = collectPlayers();
                 if ( collected.has_value() == false )
                 {
-                    return string( collected.error().message() );
+                    return DevCommandFailure::make( collected.error().message() );
                 }
                 const vector<ShooterPlayerComponent*> listPlayer  = std::move( *collected );
                 int32                                 healedCount = 0;
@@ -163,7 +163,7 @@ namespace sw
                 expected<vector<ShooterPlayerComponent*>> collected = collectPlayers();
                 if ( collected.has_value() == false )
                 {
-                    return string( collected.error().message() );
+                    return DevCommandFailure::make( collected.error().message() );
                 }
                 const vector<ShooterPlayerComponent*> listPlayer = std::move( *collected );
                 const bool                            bImmune    = listPlayer.front()->isDamageImmune() == false;
@@ -184,7 +184,7 @@ namespace sw
                 expected<vector<ShooterPlayerComponent*>> collected = collectPlayers();
                 if ( collected.has_value() == false )
                 {
-                    return string( collected.error().message() );
+                    return DevCommandFailure::make( collected.error().message() );
                 }
                 const vector<ShooterPlayerComponent*> listPlayer = std::move( *collected );
                 int32                                 downCount  = 0;
@@ -194,6 +194,8 @@ namespace sw
                     pPlayer->takeDamage( pPlayer->getMaxHealth() );
                     downCount += pPlayer->isAlive() ? 0 : 1;
                 }
+                if ( downCount == 0 )
+                    return DevCommandFailure::make( "cheat.shooter.down: no shooter player went down" );
                 StringBuilder<constant::buffer::kMax256> replyBuilder;
                 replyBuilder.appendFormat( "cheat.shooter.down downed %# of %# player(s)", downCount, listPlayer.size() );
                 return string( replyBuilder.view() );
@@ -207,7 +209,7 @@ namespace sw
                 expected<vector<ShooterPlayerComponent*>> collected = collectPlayers();
                 if ( collected.has_value() == false )
                 {
-                    return string( collected.error().message() );
+                    return DevCommandFailure::make( collected.error().message() );
                 }
                 for ( ShooterPlayerComponent* pPlayer : *collected )
                 {
@@ -240,7 +242,7 @@ namespace sw
                 expected<vector<ShooterPlayerComponent*>> collected = collectPlayers();
                 if ( collected.has_value() == false )
                 {
-                    return string( collected.error().message() );
+                    return DevCommandFailure::make( collected.error().message() );
                 }
                 StringBuilder<constant::buffer::kMax256> replyBuilder;
                 const bool                               bEnemy = listArgument.front() == "enemy";
@@ -296,7 +298,7 @@ namespace sw
                 expected<vector<ShooterPlayerComponent*>> collected = collectPlayers();
                 if ( collected.has_value() == false )
                 {
-                    return string( collected.error().message() );
+                    return DevCommandFailure::make( collected.error().message() );
                 }
                 const vector<ShooterPlayerComponent*> listPlayer   = std::move( *collected );
                 const hashed_string                   projectileID = listArgument.empty() ? hashed_string{} : hashed_string( listArgument.front() );

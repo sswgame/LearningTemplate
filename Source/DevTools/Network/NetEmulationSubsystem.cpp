@@ -119,7 +119,7 @@ namespace sw
                     {
                         StringBuilder<constant::buffer::kMax1024> reply;
                         reply.appendFormat( "net emulation presets could not be read (%#)", presetPath.get() );
-                        return string( reply.view() );
+                        return DevCommandFailure::make( reply.view() );
                     }
                     if ( presetTable.tryGetConditions( listArgument[1], preset ) == false )
                     {

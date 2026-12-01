@@ -45,7 +45,7 @@ namespace sw
                 {
                     StringBuilder<constant::buffer::kMax256> replyBuilder;
                     replyBuilder.appendFormat( "surface.set: no object named '%#' with a CharacterAppearanceComponent surface state in the active scene", listArgument[0] );
-                    return string( replyBuilder.view() );
+                    return DevCommandFailure::make( replyBuilder.view() );
                 }
                 CharacterSurfaceState& state   = pAppearance->getSurfaceState();
                 const hashed_string    channel = hashed_string( listArgument[1] );
@@ -58,7 +58,7 @@ namespace sw
                 {
                     StringBuilder<constant::buffer::kMax256> replyBuilder;
                     replyBuilder.appendFormat( "surface.set: unknown surface channel '%#'", listArgument[1] );
-                    return string( replyBuilder.view() );
+                    return DevCommandFailure::make( replyBuilder.view() );
                 }
                 StringBuilder<constant::buffer::kMax256> reply;
                 reply.appendFormat( "surface.set %# %# = %#", listArgument[0], listArgument[1], value );

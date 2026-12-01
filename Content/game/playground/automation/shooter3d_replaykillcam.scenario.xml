@@ -16,8 +16,7 @@
 	<AdvanceSimulation frames="120"/> <!-- 킬캠이 다시 틀 기록(시간이 내용) -->
 
 	<!-- ① 죽음 → 킬캠 -->
-	<DevCommand line="cheat.shooter.down"/>
-	<ExpectLog id="DevCommand.Reply" contains="cheat.shooter.down downed" atLeast="1"/>
+	<DevCommand line="cheat.shooter.down"/> <!-- 아무도 쓰러지지 않으면 명령이 실패한다 -->
 	<DevCommand line="replay.killcam 1"/>
 	<Expect watch="Replay.Playing" equals="1"/>
 	<Expect watch="Replay.Recording" equals="1"/>

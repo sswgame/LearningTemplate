@@ -11,7 +11,6 @@
 	<Expect watch="Scene.ActivePath" isAsset="guid:3fcd0f83c113a08accb7a73b7f3ca1bc"/>
 	<WaitUntil watch="Assets.Pending" equals="0" timeoutWallSeconds="60"/>
 	<DevCommand line="minigame.leave"/>
-	<ExpectLog id="DevCommand.Reply" contains="minigame.leave: leaving" atLeast="1"/>
 	<Expect watch="Minigame.Active" is="none"/> <!-- 나가기는 맵을 요청하기 전에 끈다 -->
 	<AdvanceSimulation frames="2"/>
 	<WaitUntil watch="Scene.Transitioning" equals="0" timeoutWallSeconds="60"/> <!-- 입구 씬이 섰다 -->

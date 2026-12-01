@@ -11,9 +11,8 @@
 	<Load durationSeconds="15"/>
 	<Expect watch="Housing.LandBound" target="HousingPlot" equals="0"/>
 	<DevCommand line="housing.fill HousingPlot floor 0"/>
-	<ExpectLog id="DevCommand.Reply" contains="filled 576 - Ok placements 576" count="1"/>
+	<WaitUntil watch="Housing.PlacementCount" target="HousingPlot" equals="576" timeoutFrames="10"/>
 	<DevCommand line="housing.fill HousingPlot table 0"/>
-	<ExpectLog id="DevCommand.Reply" contains="filled 288 - Ok placements 864" count="1"/>
 	<WaitUntil watch="Housing.PlacementCount" target="HousingPlot" equals="864" timeoutFrames="10"/>
 	<Expect watch="Housing.PlacementCount" target="HousingPlot" equals="864"/>
 	<Expect watch="Housing.Funds" target="HousingPlot" equals="8480"/>

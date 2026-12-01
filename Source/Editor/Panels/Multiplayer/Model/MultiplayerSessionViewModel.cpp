@@ -142,6 +142,8 @@ namespace sw::editor
                 { return pSession->getConnectedClientCount() >= clientCount; } );
                 StringBuilder<constant::buffer::kMax256> replyBuilder;
                 replyBuilder.appendFormat( "netplay connected clients %# of %#", pSession->getConnectedClientCount(), clientCount );
+                if ( pSession->getConnectedClientCount() < clientCount )
+                    return DevCommandFailure::make( replyBuilder.view() ); // 시한 초과
                 return string( replyBuilder.view() );
             }
 

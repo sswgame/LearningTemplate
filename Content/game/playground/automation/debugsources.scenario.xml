@@ -16,7 +16,6 @@
 	<AdvanceSimulation frames="30"/> <!-- 재생 30 프레임 — 시퀀스가 돌고 되감기 트랙에 프레임이 쌓인다(시간이 내용) -->
 	<!-- ① 컷씬: 대상 오브젝트의 플레이어 — 재생 중, 바인딩 셋이 모두 풀렸다(경고 없음) -->
 	<DevCommand line="debug.target Director"/>
-	<ExpectLog id="DevCommand.Reply" contains="debug.target: Director #" atLeast="1"/>
 	<DevCommand line="hud.print sequence"/>
 	<ExpectLog id="DebugHUDSubsystem.PrintLine" contains="[sequence] target: Director" atLeast="1"/>
 	<ExpectLog id="DebugHUDSubsystem.PrintLine" contains="[sequence] state: playing" atLeast="1"/>

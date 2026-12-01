@@ -77,7 +77,7 @@ namespace sw
                 {
                     StringBuilder<constant::buffer::kMax1024> reply;
                     reply.appendFormat( "memory.export: could not create a folder under '%#'", root.str() );
-                    return string( reply.view() );
+                    return DevCommandFailure::make( reply.view() );
                 }
                 MemoryExportSubsystem* const pExport = engine::findSubsystem<MemoryExportSubsystem>(); // 개발 도구 클라이언트가 기동 범위에 세운다 — 엔진 서브시스템 칸이 없는 타입이다
                 if ( pExport == nullptr )
@@ -89,7 +89,7 @@ namespace sw
             }
 
             /**
-             * @brief `memory.exportinfo [시트]`: 가장 최근 내보내기 폴더의 `<시트>.csv`(없으면 Tags)를 읽어 BOM · 머리말 · 행 수를 답합니다 — 시나리오가 파일을 확인하는 자리.
+             * @brief `memory.exportinfo [시트]`: 가장 최근 내보내기 폴더의 `<시트>.csv`(없으면 Tags)를 읽어 BOM · 머리말 · 행 수를 답합니다. 셋 중 하나가 틀리면 실패다(시나리오가 파일을 확인하는 자리).
              * @details 행 수는 머리말을 뺀 줄 수다(따옴표 안 줄바꿈은 세지 않는다 — 칸의 줄바꿈은 콜스택 글에만 있고 수집이 한 줄로 접는다).
              */
             static DevCommandResult runExportInfo( const vector<string>& listArgument )
@@ -109,7 +109,7 @@ namespace sw
                 {
                     StringBuilder<constant::buffer::kMax1024> reply;
                     reply.appendFormat( "memory.exportinfo: no file '%#'", path.str() );
-                    return string( reply.view() );
+                    return DevCommandFailure::make( reply.view() );
                 }
                 const string_view                         text{ reinterpret_cast<const utf8*>( listByte.data() ), listByte.size() };
                 const bool                                bBOM      = StringUtil::startsWith( text, CSVTable::kByteOrderMark );
@@ -119,9 +119,19 @@ namespace sw
                 StringBuilder<constant::buffer::kMax1024> reply;
                 const uint32                              rowCount = lineCount > 0 ? lineCount - 1 : 0u;
                 // 태그 시트는 이 빌드의 태그마다 한 줄이다 — 부르는 쪽이 태그 수를 적지 않게 여기서 견준다.
-                const bool bTagSheet = sheetName == MemorySheetSchema::find( MemorySheetKind::Tags )._pName;
-                reply.appendFormat( "memory.exportinfo: %#%#%# header=%# rows=%#", sheetName, bBOM ? " bom=yes" : " bom=no", bTagSheet ? ( rowCount == kMemoryTagCount ? " tags=all" : " tags=missing" ) : "",
-                                    body.substr( 0, headerEnd == string_view::npos ? body.size() : headerEnd ), rowCount );
+                const bool        bTagSheet = sheetName == MemorySheetSchema::find( MemorySheetKind::Tags )._pName;
+                const string_view header    = body.substr( 0, headerEnd == string_view::npos ? body.size() : headerEnd );
+                // 시트 서술이 있으면 머리말이 첫 칸 이름으로 시작해야 한다(Summary 는 서술이 없어 비지 않았는지만 본다).
+                MemorySheetKind sheetKind      = MemorySheetKind::Tags;
+                const bool      bHeaderMatches = MemorySheetSchema::findKind( sheetName, sheetKind )
+                                                   ? StringUtil::startsWith( header, MemorySheetSchema::find( sheetKind )._pColumn[0]._pName )
+                                                   : header.empty() == false;
+                const bool      bTagsComplete  = bTagSheet == false || rowCount == kMemoryTagCount;
+                reply.appendFormat( "memory.exportinfo: %#%#%# header=%# rows=%#", sheetName, bBOM ? " bom=yes" : " bom=no", bTagSheet ? ( bTagsComplete ? " tags=all" : " tags=missing" ) : "", header,
+                                    rowCount );
+                // 시나리오는 답 글을 찾지 않고 단계 결과로 판정한다. BOM · 머리말 · 태그 줄 수 중 하나라도 틀리면 실패다.
+                if ( bBOM == false || bHeaderMatches == false || bTagsComplete == false )
+                    return DevCommandFailure::make( reply.view() );
                 return string( reply.view() );
             }
 

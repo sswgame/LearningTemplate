@@ -20,17 +20,12 @@
 	<EditorWaitStable/>
 	<DevCommand line="netplay.waitResent 1 30"/>
 	<EditorWaitStable/>
-	<ExpectLog id="DevCommand.Reply" contains="net emulation up [latencyMs=0 jitterMs=0 lossPercent=30" atLeast="1"/>
-	<ExpectLog id="DevCommand.Reply" contains="net traffic queued 100 reliable message(s) to 1 connection(s)" atLeast="1"/>
-	<ExpectLog id="DevCommand.Reply" contains="netplay stats from 2 of 2 process(es)" atLeast="1"/>
 	<Expect watch="Editor.NetPlayEmulationDroppedPackets" atLeast="1"/>
 	<Expect watch="Editor.NetPlayResentMessages" atLeast="1"/>
 	<!-- 서버 콘솔로 한 줄 보내기 -->
 	<DevCommand line="netplay.server state.objects"/>
-	<ExpectLog id="DevCommand.Reply" contains="sent to the server: state.objects" atLeast="1"/>
 	<DevCommand line="netplay.server state.hashnames"/>
 	<DevCommand line="netplay.stats 5"/>
-	<ExpectLog id="DevCommand.Reply" contains="process(es)" atLeast="2"/>
 	<EditorWaitStable/>
 	<DevCommand line="netplay.stop"/>
 	<WaitUntil watch="Editor.NetPlayStopping" equals="0" timeoutWallSeconds="20"/>

@@ -44,7 +44,6 @@
 	<Expect watch="Scene.ActivePath" isAsset="guid:57d6125ff94a46bfb947271e54e65b52"/>
 	<Expect watch="Object.Property" target="CardTableGate" key="MinigameTriggerComponent._fireCount" equals="1"/>
 	<DevCommand line="minigame.leave"/>
-	<ExpectLog id="DevCommand.Reply" contains="minigame.leave: leaving" atLeast="1"/>
 	<WaitUntil watch="Scene.SubLevelCount" equals="0" timeoutFrames="10"/>
 	<Expect watch="Minigame.Active" is="none"/>
 	<AdvanceSimulation frames="30"/> <!-- 입구 안에 머문다 — 다시 들어가지 않음은 시간이 내용 -->
