@@ -451,7 +451,8 @@ namespace sw
             _membershipPatch.markLeave( candidateIndex );
         }
         // 처음 보는 키는 불투명 배치 끝(투명 꼬리 앞)에 새 배치로 붙인다 — 배치 번호가 밀리지 않아 다른 칸이 그대로다(언리얼 GPUScene 은 바뀐 프리미티브의 드로우 명령만
-        // 다시 캐시하고, 유니티 GPU Resident Drawer 는 키가 바뀐 인스턴스만 옮긴다). 그리기 순서(띠 → 차례)가 끝보다 앞서야 하는 키와 LOD 그룹(단계 배치가 따라붙는다)은 다시 나눈다.
+        // 다시 캐시하고, 유니티 GPU Resident Drawer 는 키가 바뀐 인스턴스만 옮긴다). 끝에 붙이는 것은 다시 나누기도 끝에 놓을 키뿐이다(순위 앞 키가 끝 배치보다 뒤).
+        // 같으면 순위가 정해 끝이 아닐 수 있으므로 다시 나눈다 — 붙이면 머티리얼이 준비된(비동기 도착) 차례가 배치 차례로 남아 실행마다 그리기 차례가 갈린다. LOD 그룹(단계 배치가 따라붙는다)도 다시 나눈다.
         const SortKey* pLastHeadKey = _opaqueBatchKey.findLastHeadKey();
         SortKey        tailKey      = pLastHeadKey != nullptr ? *pLastHeadKey : SortKey{};
         bool           bHasTail     = pLastHeadKey != nullptr;
@@ -471,7 +472,7 @@ namespace sw
             }
             if ( batchIndex == kInvalidCandidateIndex )
             {
-                const bool bCanAppend = candidate._lodContentID.isValid() == false && ( bHasTail == false || key.isDrawnBefore( tailKey ) == false );
+                const bool bCanAppend = candidate._lodContentID.isValid() == false && ( bHasTail == false || key.compareStateOrder( tailKey ) > 0 );
                 if ( bCanAppend == false )
                     return false; // 끝에 붙이면 그리기 순서가 틀리거나 LOD 단계 배치가 필요하다 — 다시 나눈다
                 batchIndex = opaqueBatchCount + static_cast<uint32>( _listScratchFreshBatchHead.size() );
