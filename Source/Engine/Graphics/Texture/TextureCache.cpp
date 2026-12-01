@@ -642,7 +642,7 @@ namespace sw
     uint32 TextureCache::completePendingLoads( IRHIDevice* pDevice, const FrameCountLimit maxCount )
     {
         // 업로드 전용 계측: 펌프 CPU 시간, 프레임당 제출 · 폴링 · 대기 수.
-        SW_PROFILE_SCOPE( "RT.TextureUpload.pump" );
+        SW_PROFILE_SCOPE( "RT.TextureUpload.poll" );
         return processPendingLoads( pDevice, maxCount.getMaxCount(), AsyncWait::Poll );
     }
 
