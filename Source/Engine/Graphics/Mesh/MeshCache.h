@@ -105,7 +105,7 @@ namespace sw
          */
         [[nodiscard]] static bool reloadShared( string_view path );
         /** @brief 다시 읽기 전에 기다릴 디바이스를 붙이거나(엔진이 RHI 를 세울 때) 뗍니다(nullptr). 붙은 디바이스가 있으면 정점을 바꾸기 전에 렌더 스레드를 비운다(`flushRenderThread`) — 옛 정점 버퍼는 지연 해제가 GPU 뒤로 미룬다. */
-        void bindDevice( IRHIDevice* pDevice );
+        void linkDevice( IRHIDevice* pDevice );
 
         /** @brief 레지스트리의 종류 이름입니다. `AssetManager::getAssetCache<T>()` 가 이것으로 찾습니다. */
         static constexpr const utf8* kAssetKindName = "Mesh";

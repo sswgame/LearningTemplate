@@ -290,9 +290,9 @@ SW_TEST_CASE( ServerBusTest, CacheBusBindsRouterOnlyBeforeSubscribing )
     const uint8 arrPayload[] = { 1 };
     bus.publish( "test.late", arrPayload, 1 );
 
-    SW_REQUIRE_TRUE( bus.bindRouter( &router ) );
+    SW_REQUIRE_TRUE( bus.linkRouter( &router ) );
     bus.subscribe( "test.late" );
-    SW_EXPECT_FALSE( bus.bindRouter( &otherRouter ) ); // 구독이 라우터에 걸려 있다
+    SW_EXPECT_FALSE( bus.linkRouter( &otherRouter ) ); // 구독이 라우터에 걸려 있다
     bus.publish( "test.late", arrPayload, 1 );
     (void)router.poll();
 

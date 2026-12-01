@@ -138,8 +138,8 @@ namespace sw
                 inoutAPI.destroy( pInOutHandle );
             if ( bReleaseAPITable && bTableBound )
                 unregisterTypes();
-            if ( inoutAPI.bindService != nullptr )
-                inoutAPI.bindService( nullptr );
+            if ( inoutAPI.registerService != nullptr )
+                inoutAPI.registerService( nullptr );
             pInOutHandle = nullptr;
             if ( bReleaseAPITable )
                 inoutAPI = {};

@@ -31,24 +31,24 @@ namespace sw
     {
         IRHIDevice* const pDevice = &_rhiSubsystem.findRHI()->getDevice();
         engine::getSubsystem<SceneSubsystem>().setRenderBinding( &_renderBinding );
-        bindAssetCaches( pDevice );
+        linkAssetCaches( pDevice );
         engine::getSubsystem<AssetManager>().getAssetCache<TextureCache>().ensureStandInTextures(); // 렌더 스레드의 첫 요청이 디스크를 읽지 않게(TextureCache::ensureStandInTextures)
         return SubsystemInitResult::Succeeded;
     }
 
-    void SceneRHISubsystem::bindAssetCaches( IRHIDevice* pDevice )
+    void SceneRHISubsystem::linkAssetCaches( IRHIDevice* pDevice )
     {
         // GPU 자원을 가진 캐시가 쓸 디바이스 — 게임 스레드 요청(텍스처)과 다시 로드(텍스처 · 머티리얼 · 메시)는 디바이스를 인자로 받지 않는다
         AssetManager& assetManager = engine::getSubsystem<AssetManager>();
-        assetManager.getAssetCache<TextureCache>().bindDevice( pDevice );
-        assetManager.getAssetCache<MaterialCache>().bindDevice( pDevice );
-        assetManager.getAssetCache<MeshCache>().bindDevice( pDevice );
+        assetManager.getAssetCache<TextureCache>().linkDevice( pDevice );
+        assetManager.getAssetCache<MaterialCache>().linkDevice( pDevice );
+        assetManager.getAssetCache<MeshCache>().linkDevice( pDevice );
     }
 
     void SceneRHISubsystem::shutdownSubsystem()
     {
         engine::getSubsystem<SceneSubsystem>().setRenderBinding( nullptr );
-        bindAssetCaches( nullptr );
+        linkAssetCaches( nullptr );
     }
 
     void SceneRHISubsystem::SceneRenderBinding::flushRenderThread()
@@ -56,7 +56,7 @@ namespace sw
         _rhiSubsystem.findRHI()->getDevice().flushRenderThread();
     }
 
-    void SceneRHISubsystem::SceneRenderBinding::bindSceneDefaults( Scene& scene )
+    void SceneRHISubsystem::SceneRenderBinding::applySceneDefaults( Scene& scene )
     {
         GameObjectManager* const pObjectManager = scene.getObjectManager();
         if ( pObjectManager == nullptr )

@@ -65,7 +65,7 @@ namespace sw
                 return false;
             }
         }
-        _store.bindStore( &store );
+        _store.linkStore( &store );
         _pScheduler = &scheduler;
         _listRule   = std::move( listRule );
         ScheduleDef schedule;
@@ -83,7 +83,7 @@ namespace sw
     void ServiceTTLMonitor::shutdown()
     {
         _store.flushUntilIdle();
-        _store.bindStore( nullptr );
+        _store.linkStore( nullptr );
         _pScheduler = nullptr;
         _listRule.clear();
     }

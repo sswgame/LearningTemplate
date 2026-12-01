@@ -199,7 +199,7 @@ namespace sw
             _asset = SharedAssetCache<RigAsset>::acquire( _rigPath );
         if ( _ownSockets == nullptr && _socketSetPath.empty() == false )
             setSocketSetPath( _socketSetPath );
-        bindRig();
+        linkRig();
     }
 
     void PoseModifierComponent::onWorldOriginShifted( const float3& delta )
@@ -237,13 +237,13 @@ namespace sw
         _asset   = _rigPath.empty() ? nullptr : SharedAssetCache<RigAsset>::acquire( _rigPath );
         if ( _rigPath.empty() == false && _asset == nullptr )
             SW_LOG_ERROR_ID( "PoseModifier.RigCouldNotLoaded", "Rig '%#' could not be loaded", _rigPath.c_str() );
-        bindRig();
+        linkRig();
     }
 
     void PoseModifierComponent::setRigAsset( shared_ptr<const RigAsset> asset )
     {
         _asset = SharedAssetRef<RigAsset>{ std::move( asset ) };
-        bindRig();
+        linkRig();
     }
 
     void PoseModifierComponent::setSocketSetPath( string_view path )
@@ -253,13 +253,13 @@ namespace sw
         _ownSockets = _socketSetPath.acquire();
         if ( _socketSetPath.empty() == false && _ownSockets == nullptr )
             SW_LOG_ERROR_ID( "PoseModifier.SocketsCouldNotLoaded", "Sockets '%#' could not be loaded for the rig", _socketSetPath.c_str() );
-        bindRig();
+        linkRig();
     }
 
     void PoseModifierComponent::setOwnSockets( shared_ptr<const SocketSet> sockets )
     {
         _ownSockets = SharedAssetRef<SocketSet>{ std::move( sockets ) };
-        bindRig();
+        linkRig();
     }
 
     void PoseModifierComponent::setPhysicsAssetPath( string_view path )
@@ -268,7 +268,7 @@ namespace sw
         loadSharedColliders();
     }
 
-    void PoseModifierComponent::bindUnit( const hashed_string& skeletalMeshName, SkeletalMeshComponent* pSkeletalMesh, shared_ptr<const SocketSet> sockets )
+    void PoseModifierComponent::linkUnit( const hashed_string& skeletalMeshName, SkeletalMeshComponent* pSkeletalMesh, shared_ptr<const SocketSet> sockets )
     {
         SkeletalMeshBinding binding{};
         binding._name         = skeletalMeshName;
@@ -277,7 +277,7 @@ namespace sw
         setUnitBinding( binding );
     }
 
-    void PoseModifierComponent::bindRigidUnit( const hashed_string& skeletalMeshName, GameObject* pObject, shared_ptr<const SocketSet> sockets )
+    void PoseModifierComponent::linkRigidUnit( const hashed_string& skeletalMeshName, GameObject* pObject, shared_ptr<const SocketSet> sockets )
     {
         SkeletalMeshBinding binding{};
         binding._name        = skeletalMeshName;
@@ -286,7 +286,7 @@ namespace sw
         setUnitBinding( binding );
     }
 
-    void PoseModifierComponent::bindRigidComponentUnit( const hashed_string& skeletalMeshName, SceneComponent* pFrame, shared_ptr<const SocketSet> sockets )
+    void PoseModifierComponent::linkRigidComponentUnit( const hashed_string& skeletalMeshName, SceneComponent* pFrame, shared_ptr<const SocketSet> sockets )
     {
         SkeletalMeshBinding binding{};
         binding._name       = skeletalMeshName;
@@ -302,10 +302,10 @@ namespace sw
             *pExisting = binding;
         else
             _listUnitBinding.push_back( binding );
-        bindExternalTargets();
+        resolveExternalTargets();
     }
 
-    void PoseModifierComponent::bindObject( const hashed_string& objectName, GameObject* pObject )
+    void PoseModifierComponent::linkObject( const hashed_string& objectName, GameObject* pObject )
     {
         const GameObjectHandle handle = ( pObject != nullptr ) ? pObject->getHandle() : GameObjectHandle{};
         for ( ObjectBinding& existing : _listObjectBinding )
@@ -313,12 +313,12 @@ namespace sw
             if ( existing._name == objectName )
             {
                 existing._object = handle;
-                bindExternalTargets();
+                resolveExternalTargets();
                 return;
             }
         }
         _listObjectBinding.push_back( ObjectBinding{ objectName, handle } );
-        bindExternalTargets();
+        resolveExternalTargets();
     }
 
     void PoseModifierComponent::setSocketTable( const ResolvedSocketTable* pTable, const vector<SkeletalMeshComponent*>& listUnitByIndex )
@@ -329,7 +329,7 @@ namespace sw
         {
             _listTableUnit.push_back( TComponentHandle<SkeletalMeshComponent>{ pSkeletalMesh } );
         }
-        bindRig();
+        linkRig();
     }
 
     void PoseModifierComponent::setRigEnabled( bool bEnabled )
@@ -366,7 +366,7 @@ namespace sw
         _listDependency.clear();
     }
 
-    void PoseModifierComponent::bindRig()
+    void PoseModifierComponent::linkRig()
     {
         // 시작 전의 세터(리그, 소켓, 유닛 등록)는 값만 적는다. 바인딩은 onBeginPlay 가 한 번에 한다(순서에 따른 가짜 오류가 없게 하려는 것이다).
         if ( hasBegunPlay() == false )
@@ -413,7 +413,7 @@ namespace sw
         if ( pOwner->getManager() != nullptr )
             _groundQuery = make_unique<PoseModifierComponentInternal::SceneGroundQuery>( *pOwner->getMutableManager(), _instance.getSolveSpace()._bPlanar == SW_TRUE, pOwner->getObjectID() );
         loadSharedColliders();
-        bindExternalTargets();
+        resolveExternalTargets();
         // 리그가 읽고 쓰는 본(대상 · 노드 사슬 · 바깥 대상의 공간 본)은 본 LOD 가 빼지 않는다 — 빠지면 IK 대상이 레퍼런스 포즈로 굳는다.
         vector<uint32> listBone;
         _instance.collectBoundBones( listBone );
@@ -553,7 +553,7 @@ namespace sw
                 const SocketDef* pDef = ( sockets != nullptr ) ? sockets->findSocket( def._socket ) : nullptr;
                 if ( pDef == nullptr )
                 {
-                    SW_LOG_ERROR_ID( "PoseModifier.RigTargetNamesSocket", "Rig '%#': target '%#' names socket '%#' but skeletalMesh '%#' has no such socket (bindUnit with its sockets)", label, def._name.c_str(),
+                    SW_LOG_ERROR_ID( "PoseModifier.RigTargetNamesSocket", "Rig '%#': target '%#' names socket '%#' but skeletalMesh '%#' has no such socket (linkUnit with its sockets)", label, def._name.c_str(),
                                      def._socket.c_str(), def._skeletalMesh.c_str() );
                     return false;
                 }
@@ -585,7 +585,7 @@ namespace sw
         return true;
     }
 
-    void PoseModifierComponent::bindExternalTargets()
+    void PoseModifierComponent::resolveExternalTargets()
     {
         if ( hasBegunPlay() == false )
             return;
@@ -618,7 +618,7 @@ namespace sw
             {
                 GameObject* pObject = findObjectByName( def._object );
                 if ( pObject == nullptr )
-                    continue; // 아직 없다. bindObject 가 다시 바인딩한다.
+                    continue; // 아직 없다. linkObject 가 다시 바인딩한다.
                 external._object = pObject->getHandle();
                 external._bBound = SW_TRUE;
                 continue;
@@ -642,7 +642,7 @@ namespace sw
             const BoneTransform&   socketLocal = resolved._socketLocal;
             const bool             bSocketRoot = resolved._bSocketRoot;
             if ( pTargetUnit == nullptr || pTargetUnit == _pSkeletalMesh )
-                continue; // 아직 없다. bindUnit 이 다시 바인딩한다.
+                continue; // 아직 없다. linkUnit 이 다시 바인딩한다.
             // 소켓 루트(유닛 원점 기준)는 본이 없다(-1).
             const optional<uint32> targetBone = bSocketRoot ? optional<uint32>{} : pTargetUnit->getSkeleton().findBoneIndex( boneName );
             if ( bSocketRoot == false && targetBone.has_value() == false )
@@ -728,7 +728,7 @@ namespace sw
         const bool bRigChanged      = _asset != nullptr && _asset->getContentID() != _boundContentID && skeletalMesh.hasDataSkeleton();
         const bool bSkeletonChanged = &skeletalMesh.getSkeleton() != _pBoundSkeleton;
         if ( bRigChanged || bSkeletonChanged )
-            bindRig();
+            linkRig();
         if ( _instance.isInitialized() == false )
             return;
 

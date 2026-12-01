@@ -62,7 +62,7 @@ SW_TEST_CASE( EditorSelectionSubsystemTest, SelectManyNotifiesOnce )
         sw::UndoBufferLimit{ 128u, 1ull << 20 }
     };
     sw::editor::EditorSelectionSubsystem selection;
-    selection.bindPreviewScope( scene, stack );
+    selection.linkPreviewScope( scene, stack );
 
     const sw::vector<sw::GameObject*> listObject = Internal::spawn( scene, 64 );
     for ( const sw::GameObject* pObject : listObject )
@@ -99,7 +99,7 @@ SW_TEST_CASE( EditorSelectionSubsystemTest, RemoveAndToggleKeepIndexInSync )
         sw::UndoBufferLimit{ 128u, 1ull << 20 }
     };
     sw::editor::EditorSelectionSubsystem selection;
-    selection.bindPreviewScope( scene, stack );
+    selection.linkPreviewScope( scene, stack );
 
     const sw::vector<sw::GameObject*> listObject = Internal::spawn( scene, 8 );
     for ( const sw::GameObject* pObject : listObject )
@@ -145,7 +145,7 @@ SW_TEST_CASE( EditorSelectionSubsystemTest, SelectAssetsKeepsIndexInSync )
         sw::UndoBufferLimit{ 128u, 1ull << 20 }
     };
     sw::editor::EditorSelectionSubsystem selection;
-    selection.bindPreviewScope( scene, stack );
+    selection.linkPreviewScope( scene, stack );
 
     sw::vector<sw::string> listPath;
     for ( size_t index = 0; index < 64; ++index )
@@ -194,7 +194,7 @@ SW_TEST_CASE( EditorSelectionSubsystemTest, RemapAssetsByMap )
         sw::UndoBufferLimit{ 128u, 1ull << 20 }
     };
     sw::editor::EditorSelectionSubsystem selection;
-    selection.bindPreviewScope( scene, stack );
+    selection.linkPreviewScope( scene, stack );
 
     selection.selectAssets( { "A", "B", "D", "E" }, sw::SelectionMode::Replace );
     uint32 notifyCount             = 0;
@@ -221,7 +221,7 @@ SW_TEST_CASE( EditorSelectionSubsystemTest, RemapAssetsByMap )
 
 /**
  * @brief [EditorSelectionSubsystemTest] 옮김 방송이 미리보기 창의 선택이 든 에셋 id 도 고친다 — 창마다 선택이 따로라 메인 선택만 고치면 창의 인스펙터가 없는 파일을 가리켰다(감사 P0-4)
- * @details 미리보기 선택은 묶을 때 에디터 범위의 목록에 오른다(`bindPreviewScope` → `registerPreviewSelection`) — 에디터 안에서 도는 단위 테스트라 그 목록이 있다.
+ * @details 미리보기 선택은 묶을 때 에디터 범위의 목록에 오른다(`linkPreviewScope` → `registerPreviewSelection`) — 에디터 안에서 도는 단위 테스트라 그 목록이 있다.
  */
 SW_TEST_CASE( EditorSelectionSubsystemTest, AssetMoveRemapsPreviewSelection )
 {
@@ -230,7 +230,7 @@ SW_TEST_CASE( EditorSelectionSubsystemTest, AssetMoveRemapsPreviewSelection )
         sw::UndoBufferLimit{ 128u, 1ull << 20 }
     };
     sw::editor::EditorSelectionSubsystem selection;
-    selection.bindPreviewScope( scene, stack );
+    selection.linkPreviewScope( scene, stack );
     selection.selectAssets( { "scratch/p04/old.material", "scratch/p04/keep.material" }, sw::SelectionMode::Replace );
 
     sw::editor::EditorWorkspaceSubsystem workspace{
@@ -243,7 +243,7 @@ SW_TEST_CASE( EditorSelectionSubsystemTest, AssetMoveRemapsPreviewSelection )
 
     SW_EXPECT_TRUE( ( selection.getSelectedAssets() == sw::vector<sw::string>{ "scratch/p04/new.material", "scratch/p04/keep.material" } ) );
     SW_EXPECT_FALSE( selection.hasAsset( "scratch/p04/old.material" ) );
-    selection.unbindPreviewScope();
+    selection.unlinkPreviewScope();
 }
 
 /**
@@ -258,11 +258,11 @@ SW_TEST_CASE( EditorSelectionSubsystemTest, PreviewRegistrationEndsWithTheSelect
     sw::editor::EditorSelectionSubsystem* const pMain = sw::editor::getFocusedSelection();
     {
         sw::editor::EditorSelectionSubsystem selection;
-        selection.bindPreviewScope( scene, stack );
+        selection.linkPreviewScope( scene, stack );
         SW_EXPECT_TRUE( sw::VectorUtil::contains( sw::editor::getPreviewSelections(), &selection ) );
         sw::editor::setFocusedSelection( &selection );
         SW_EXPECT_TRUE( sw::editor::getFocusedSelection() == &selection );
-    } // 풀지 않고 사라진다 — 소멸자의 `unbindPreviewScope` 가 구독을 놓는다
+    } // 풀지 않고 사라진다 — 소멸자의 `unlinkPreviewScope` 가 구독을 놓는다
     SW_EXPECT_TRUE( sw::editor::getFocusedSelection() == pMain );
 
     sw::editor::EditorSelectionSubsystem unregistered; // 목록에 없는 선택은 대상이 되지 않는다

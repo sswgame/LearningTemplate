@@ -345,7 +345,7 @@ namespace sw
             return false;
         }
         _dependencies = dependencies;
-        _store.bindStore( dependencies._pStore );
+        _store.linkStore( dependencies._pStore );
         _presenceFinds.bind( dependencies._pBus != nullptr ? dependencies._pPresence : nullptr ); // 버스가 없으면 다른 서버로 보낼 길이 없다
         _settings    = settings;
         _serverTopic = ChatProtocol::makeServerTopic( dependencies._serverID );
@@ -381,7 +381,7 @@ namespace sw
         _mapChannelToMember.clear();
         _listHistoryQueue.clear();
         _dependencies = ChatLogicDependencies{};
-        _store.bindStore( nullptr );
+        _store.linkStore( nullptr );
     }
 
     int32 ChatLogic::getLocalMemberCount( string_view channelID ) const

@@ -25,7 +25,7 @@ namespace sw
     SW_API AbsolutePath makeAutomationOutputFolderPath();
     /**
      * @brief 단계 값 안에서 이 실행의 산출물 폴더(`Saved/Automation/<시나리오>/<프로세스>`)를 가리키는 자리 표시입니다(`{out}/temp.animgraph.xml`).
-     * @details 실행기가 시작할 때 펼친다(`AutomationScenario::bindOutputFolder`). 산출물 폴더를 글로 적으면 프로세스 꼬리가 빠져 나란히 도는 실행(백엔드 넷)이
+     * @details 실행기가 시작할 때 펼친다(`AutomationScenario::setOutputFolder`). 산출물 폴더를 글로 적으면 프로세스 꼬리가 빠져 나란히 도는 실행(백엔드 넷)이
      *          같은 파일을 덮어썼다 — 읽기(`parse`)가 단계 값 안의 `Saved/Automation/` 직접 표기를 오류로 만든다.
      */
     inline constexpr const utf8* kAutomationOutputToken = "{out}";
@@ -232,7 +232,7 @@ namespace sw
         /** @brief 실행기와 테스트만 읽는 선언 묶음입니다(`AutomationTestParams`). 시나리오의 단계 형식과 섞이지 않게 따로 둔다. */
         const AutomationTestParams& getTestOptions() const { return _testOptions; }
         /** @brief 단계 속성 글 안의 `{out}`(`kAutomationOutputToken`)을 이 실행의 산출물 폴더 @p outputFolder 로 바꿉니다. 실행기가 시작할 때 한 번 부른다. */
-        void bindOutputFolder( string_view outputFolder );
+        void setOutputFolder( string_view outputFolder );
 
     private:
         /** @brief `parse` 의 본문입니다. 기본값 시나리오(`StagedRead` 의 새 값)에서 돈다. */

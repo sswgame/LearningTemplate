@@ -29,7 +29,7 @@ namespace sw
         /**
          * @class GameVisibleEngineLocator
          * @brief 호스트 범위를 받지 못한 실행의 게임 창구입니다 — 엔진 범위를 위로 올라가며 찾되 `HostOnly` 로 등록한 칸은 내주지 않는다.
-         * @details 묶인 게임 모듈의 범위는 `GameVisible` 칸만 건다(`engine::bindModuleSubsystems`). 폴백이 엔진 범위를 그대로 보이면 묶인 실행에서 nullptr 인 서비스를
+         * @details 묶인 게임 모듈의 범위는 `GameVisible` 칸만 건다(`engine::linkModuleSubsystems`). 폴백이 엔진 범위를 그대로 보이면 묶인 실행에서 nullptr 인 서비스를
          *          테스트 · 체인 단계 사이(앞 단계가 묶기를 푼 뒤)에서만 찾아 결함이 가려진다(작업 풀 `TaskSubsystem` 가 그랬다). 노출 규칙을 두 길에서 같게 둔다.
          */
         class GameVisibleEngineLocator final : public ISubsystemLocator
@@ -55,13 +55,13 @@ namespace sw
 
     namespace game
     {
-        SW_GAMESERVICE_API void bindGameSubsystems( const ISubsystemLocator& hostServices )
+        SW_GAMESERVICE_API void linkGameSubsystems( const ISubsystemLocator& hostServices )
         {
             // 카탈로그의 공유 캐시는 그 카탈로그를 가진 모듈(GameFramework · 키트 · 게임)의 모듈 서브시스템이 서며 에셋 캐시 레지스트리에 스스로 오른다(`SW_MODULE_SHARED_ASSET_CACHE`).
             s_gameSubsystemState._pHostSubsystems = &hostServices;
         }
 
-        SW_GAMESERVICE_API void unbindGameSubsystems()
+        SW_GAMESERVICE_API void unlinkGameSubsystems()
         {
             s_gameSubsystemState._pHostSubsystems = nullptr;
         }

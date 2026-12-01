@@ -168,8 +168,8 @@ SW_TEST_CASE( ReflectionInvokeTest, EventBindsBroadcastsAndUnbindsByName )
 
     sw::vector<sw::ReflectedValue> listReceived;
     uint32                         callCount    = 0;
-    sw::Subscription               subscription = sw::ReflectionInvoke::bindEvent( *pEvent, &subject,
-                                                                                   SW_DELEGATE_LAMBDA( sw::ReflectEventHandler, [&listReceived, &callCount]( const sw::vector<sw::ReflectedValue>& listArg )
+    sw::Subscription               subscription = sw::ReflectionInvoke::registerEventHandler( *pEvent, &subject,
+                                                                                              SW_DELEGATE_LAMBDA( sw::ReflectEventHandler, [&listReceived, &callCount]( const sw::vector<sw::ReflectedValue>& listArg )
                   {
         listReceived = listArg;
         ++callCount;
@@ -232,22 +232,22 @@ SW_TEST_CASE( ReflectionInvokeTest, EventBindsToFunctionByName )
 
     // (int32, string) → reportHp(int32): 앞쪽 인자만 넘긴다
     SW_EXPECT_TRUE( sw::ReflectionInvoke::canBindEventToFunction( *pEvent, *pReportHp ) );
-    const sw::Subscription hpSubscription = sw::ReflectionInvoke::bindEventToFunction( *pEvent, &source, *pType, "reportHp", &target );
+    const sw::Subscription hpSubscription = sw::ReflectionInvoke::registerEventFunction( *pEvent, &source, *pType, "reportHp", &target );
     SW_REQUIRE_TRUE( hpSubscription.isActive() );
     source._onHpChanged.broadcast( 33, sw::string( "hit" ) );
     SW_EXPECT_EQUAL( 33, target._lastReported );
 
     // () → reportHp(int32): 넘길 인자가 없고 기본 인자도 없다 / () → setStatus(=Moving): 기본 인자로 채운다
     SW_EXPECT_FALSE( sw::ReflectionInvoke::canBindEventToFunction( *pDied, *pReportHp ) );
-    SW_EXPECT_FALSE( sw::ReflectionInvoke::bindEventToFunction( *pDied, &source, *pType, "reportHp", &target ).isActive() );
-    const sw::Subscription statusSubscription = sw::ReflectionInvoke::bindEventToFunction( *pDied, &source, *pType, "setStatus", &target );
+    SW_EXPECT_FALSE( sw::ReflectionInvoke::registerEventFunction( *pDied, &source, *pType, "reportHp", &target ).isActive() );
+    const sw::Subscription statusSubscription = sw::ReflectionInvoke::registerEventFunction( *pDied, &source, *pType, "setStatus", &target );
     SW_EXPECT_TRUE( statusSubscription.isActive() );
     source._onDied.broadcast();
     SW_EXPECT_TRUE( target._status == sw::SampleStatus::Moving );
 
     // (int32, string) → describe(string): int32 를 글로 넘길 수 있다 / 없는 함수는 묶지 않는다
     SW_EXPECT_TRUE( sw::ReflectionInvoke::canBindEventToFunction( *pEvent, *pDescribe ) );
-    SW_EXPECT_FALSE( sw::ReflectionInvoke::bindEventToFunction( *pEvent, &source, *pType, "noSuchFunction", &target ).isActive() );
+    SW_EXPECT_FALSE( sw::ReflectionInvoke::registerEventFunction( *pEvent, &source, *pType, "noSuchFunction", &target ).isActive() );
 }
 
 /**

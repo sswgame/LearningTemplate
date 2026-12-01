@@ -39,7 +39,7 @@ namespace sw
 
         /**
          * @brief @p frameRendererSubsystem 과 @p renderThreadSubsystem 은 이것보다 오래 삽니다(이것이 그들에 의존합니다).
-         * @param compileRetryRegistration 셰이더 컴파일 실패의 다시 컴파일 창 등록(`ShaderCacheSubsystem::bindCompileRetryDialog`). 사람이 지켜보는 에디터 실행이 아니면 빈 토큰이다.
+         * @param compileRetryRegistration 셰이더 컴파일 실패의 다시 컴파일 창 등록(`ShaderCacheSubsystem::registerCompileRetryDialog`). 사람이 지켜보는 에디터 실행이 아니면 빈 토큰이다.
          *        캐시보다 먼저 놓아야 해서 이것이 든다 — 이 서브시스템은 셰이더 캐시에 의존하므로 캐시보다 먼저 사라진다.
          */
         ShaderHotReloadSubsystem( const FrameRendererSubsystem& frameRendererSubsystem, const RenderThreadSubsystem& renderThreadSubsystem, ShaderCompileRetrySubscription compileRetryRegistration );

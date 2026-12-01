@@ -80,7 +80,7 @@ namespace sw
         virtual ~Scene();
 
         /**
-         * @brief 기본 머티리얼을 얻고 기본 카메라를 겁니다. 메시 기본값은 렌더 쪽이 겁니다(`ISceneRenderBinding::bindSceneDefaults`).
+         * @brief 기본 머티리얼을 얻고 기본 카메라를 겁니다. 메시 기본값은 렌더 쪽이 겁니다(`ISceneRenderBinding::applySceneDefaults`).
          * @details 매니저가 받는 씬은 받아들이는 길(`SceneSubsystem::applyScene`)이 부릅니다 — 매니저 밖에서 부르는 것은 단위 테스트뿐입니다.
          */
         [[nodiscard]] bool initialize();

@@ -37,7 +37,7 @@ namespace sw
             SW_LOG_ERROR_ID( "AdminService.AdminServiceNeedsSanctionLimit", "AdminService needs the per-role sanction limits (_supportMaxSanctionDays, _operatorMaxSanctionDays)" );
             return false;
         }
-        _store.bindStore( &store );
+        _store.linkStore( &store );
         _settings = settings;
         initializeCalls( settings._pMetricRegistry, "admin" );
         setReady( true );
@@ -54,7 +54,7 @@ namespace sw
         _localCalls.clear();
         _mapCallToRecord.clear();
         setReady( false );
-        _store.bindStore( nullptr );
+        _store.linkStore( nullptr );
     }
 
     void AdminService::submitCall( AccountID adminID, uint16 method, const AdminRequest& request, const NetIdempotencyKey& idempotencyKey, UnixMilliseconds now, ReplyDelegate onReply )

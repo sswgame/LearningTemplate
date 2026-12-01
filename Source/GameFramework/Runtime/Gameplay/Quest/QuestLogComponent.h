@@ -85,7 +85,7 @@ namespace sw
 
     private:
         /** @brief 일지를 지금 판의 카탈로그에 다시 묶습니다. */
-        void rebindCatalog();
+        void relinkCatalog();
         /** @brief @p pawn 가 이 일지 주인(조종자 오브젝트)이 조종하는 폰이면 true 입니다 — 다른 플레이어 · AI 가 한 일은 세지 않는다. */
         bool isOwnedPawn( GameObjectHandle pawn ) const;
 

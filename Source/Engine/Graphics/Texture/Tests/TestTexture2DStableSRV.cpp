@@ -163,7 +163,7 @@ SW_TEST_CASE( Texture2DStableSRVTest, DeviceChangeResubmitsLoadInFlight )
     FakeBindlessFactory   newDevice;
     constexpr string_view kPath = "rendertarget/test_device_change";
     TextureCache          cache;
-    cache.bindDevice( &device );
+    cache.linkDevice( &device );
     cache.declareRenderTarget( kPath, kRenderTargetExtent, kRenderTargetExtent, RenderTargetColorSpace::Linear );
     TextureHandle load = cache.request( kPath, ExecutionPlacement::CallingThread, TextureStreamingGroup::NeverStream );
     (void)cache.completePendingLoads( &device, FrameCountLimit::fromCount( 1 ) );
@@ -173,7 +173,7 @@ SW_TEST_CASE( Texture2DStableSRVTest, DeviceChangeResubmitsLoadInFlight )
     SW_REQUIRE_TRUE( pTexture->hasUploadInFlight() );
 
     pTexture->releaseRHI( &device ); // 장치가 내려간다
-    cache.bindDevice( &newDevice );
+    cache.linkDevice( &newDevice );
     (void)cache.completePendingLoads( &newDevice, FrameCountLimit::fromCount( 1 ) ); // 다시 낸다
     (void)cache.completePendingLoads( &newDevice, FrameCountLimit::fromCount( 1 ) );
     SW_EXPECT_FALSE( load.hasFailed() );
@@ -192,7 +192,7 @@ SW_TEST_CASE( Texture2DStableSRVTest, RenderTargetColorSpaceFollowsDeclaration )
     FakeBindlessFactory   device;
     constexpr string_view kPath = "rendertarget/test_color_space";
     TextureCache          cache;
-    cache.bindDevice( &device );
+    cache.linkDevice( &device );
     TextureHandle load = cache.request( kPath, ExecutionPlacement::CallingThread, TextureStreamingGroup::NeverStream ); // 알리기 전에 빌린다(머티리얼이 먼저)
     (void)cache.completePendingLoads( &device, FrameCountLimit::fromCount( 1 ) );
     Texture2D* const pTexture = load.getOperation()->getTexture();
@@ -221,7 +221,7 @@ SW_TEST_CASE( Texture2DStableSRVTest, MaterialTextureIndexTagsDisplaySignalOnly 
     constexpr string_view kSignal = "rendertarget/test_tag_signal";
     constexpr uint32      kIndex  = 7u; // 에뮬 장치의 칸 서수
     TextureCache          cache;
-    cache.bindDevice( &device );
+    cache.linkDevice( &device );
     TextureHandle linearLoad = cache.request( kLinear, ExecutionPlacement::CallingThread, TextureStreamingGroup::NeverStream );
     TextureHandle signalLoad = cache.request( kSignal, ExecutionPlacement::CallingThread, TextureStreamingGroup::NeverStream );
     (void)cache.completePendingLoads( &device, FrameCountLimit::fromCount( 2 ) ); // 렌더 타깃 둘을 만들어 낸다

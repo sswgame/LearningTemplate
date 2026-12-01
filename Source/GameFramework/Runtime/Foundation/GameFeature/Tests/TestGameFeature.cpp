@@ -94,7 +94,7 @@ SW_TEST_CASE( GameFeatureTest, ScopeDeactivateLeavesNothing )
     vector<int32>  listOrder;
     {
         GameFeatureScope scope( fixture._gameScope, fixture._variables, fixture._gamePack, &fixture._inputMap, hashed_string( "a" ), GameFeatureScope::CatalogRule::Declared, vector<hashed_string>{} );
-        SW_REQUIRE_TRUE( scope.bindService( &service ) );
+        SW_REQUIRE_TRUE( scope.registerService( &service ) );
         SW_REQUIRE_TRUE( scope.overrideGlobalVariable( "gv_testGameFeatureVolume", "3" ) );
         scope.addCleanup( SW_DELEGATE_LAMBDA( Delegate<void()>, [&listOrder]()
         { listOrder.push_back( 1 ); } ) );
@@ -115,7 +115,7 @@ SW_TEST_CASE( GameFeatureTest, ScopeDeactivateLeavesNothing )
     // 끄지 않고 사라진 범위도 거둔다.
     {
         GameFeatureScope scope( fixture._gameScope, fixture._variables, fixture._gamePack, &fixture._inputMap, hashed_string( "b" ), GameFeatureScope::CatalogRule::Declared, vector<hashed_string>{} );
-        SW_REQUIRE_TRUE( scope.bindService( &service ) );
+        SW_REQUIRE_TRUE( scope.registerService( &service ) );
         SW_REQUIRE_TRUE( scope.overrideGlobalVariable( "gv_testGameFeatureVolume", "7" ) );
     }
     SW_EXPECT_NULL( fixture._gameScope.find<TestKitService>() );
@@ -131,9 +131,9 @@ SW_TEST_CASE( GameFeatureTest, ScopeRejectsConflicts )
     TestKitService          first;
     TestKitService          second;
     GameFeatureScope        scope( fixture._gameScope, fixture._variables, fixture._gamePack, &fixture._inputMap, hashed_string( "a" ), GameFeatureScope::CatalogRule::Declared, vector<hashed_string>{} );
-    SW_REQUIRE_TRUE( scope.bindService( &first ) );
-    SW_EXPECT_FALSE( scope.bindService( &second ) );
-    SW_EXPECT_FALSE( scope.bindService( static_cast<const TestKitService*>( &second ) ) ); // const 칸도 같은 타입이다
+    SW_REQUIRE_TRUE( scope.registerService( &first ) );
+    SW_EXPECT_FALSE( scope.registerService( &second ) );
+    SW_EXPECT_FALSE( scope.registerService( static_cast<const TestKitService*>( &second ) ) ); // const 칸도 같은 타입이다
     SW_EXPECT_TRUE( fixture._gameScope.find<TestKitService>() == &first );
     SW_EXPECT_FALSE( scope.overrideGlobalVariable( "gv_noSuchGameFeatureVariable", "1" ) );
     scope.deactivate();
@@ -150,15 +150,15 @@ SW_TEST_CASE( GameFeatureTest, SequentialScopesDoNotLeak )
     TestKitService   serviceB;
     {
         GameFeatureScope first( fixture._gameScope, fixture._variables, fixture._gamePack, &fixture._inputMap, hashed_string( "first" ), GameFeatureScope::CatalogRule::Declared, vector<hashed_string>{} );
-        SW_REQUIRE_TRUE( first.bindService( &serviceA ) );
-        SW_REQUIRE_TRUE( first.bindService( &otherA ) );
+        SW_REQUIRE_TRUE( first.registerService( &serviceA ) );
+        SW_REQUIRE_TRUE( first.registerService( &otherA ) );
         SW_REQUIRE_TRUE( first.overrideGlobalVariable( "gv_testGameFeatureVolume", "1" ) );
     }
     GameFeatureScope second( fixture._gameScope, fixture._variables, fixture._gamePack, &fixture._inputMap, hashed_string( "second" ), GameFeatureScope::CatalogRule::Declared, vector<hashed_string>{} );
     SW_EXPECT_NULL( fixture._gameScope.find<TestKitService>() );
     SW_EXPECT_NULL( fixture._gameScope.find<TestOtherService>() );
     SW_EXPECT_EQUAL( 10, fixture._volume );
-    SW_REQUIRE_TRUE( second.bindService( &serviceB ) );
+    SW_REQUIRE_TRUE( second.registerService( &serviceB ) );
     SW_EXPECT_TRUE( fixture._gameScope.find<TestKitService>() == &serviceB );
     second.deactivate();
     SW_EXPECT_NULL( fixture._gameScope.find<TestKitService>() );
@@ -176,7 +176,7 @@ SW_TEST_CASE( GameFeatureTest, LeakCheckCatchesBindingsOutsideScope )
     TestOtherService                   leaked;
     const unique_ptr<GameFeatureScope> pScope = fixture.makeScope( "leaky" );
     // 범위로 건 것 — 끌 때 거둔다
-    SW_REQUIRE_TRUE( pScope->bindService( &tracked ) );
+    SW_REQUIRE_TRUE( pScope->registerService( &tracked ) );
     // 범위 밖으로 건 것 — 되돌릴 일이 없다
     SW_REQUIRE_TRUE( fixture._gameScope.bind( &leaked ) );
     const Subscription leakedLayer = fixture._inputMap.pushLayer( hashed_string( "leakyLayer" ) );

@@ -218,7 +218,7 @@ namespace sw
         // 기억할 필요가 없는 것이 이 구조의 요점이다(언리얼 FRenderResource::InitRHI 와 같은 자리).
         const Stopwatch rebindWatch;
         // 머티리얼을 다시 올리면 텍스처를 요청한다 — 캐시가 새 디바이스를 먼저 알아야 한다(SceneRHI 단계는 아래 `restartStopped` 에서야 다시 선다).
-        SceneRHISubsystem::bindAssetCaches( &_pRHI->getDevice() );
+        SceneRHISubsystem::linkAssetCaches( &_pRHI->getDevice() );
         RHIRenderResource::initAllForDevice( &_pRHI->getDevice() );
         const uint64 initMicroseconds = rebindWatch.getElapsed().toMicroseconds();
 

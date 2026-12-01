@@ -20,6 +20,6 @@ namespace sw
         /** @brief 렌더 스레드가 받은 일을 끝낼 때까지 기다립니다(GPU 는 기다리지 않는다) — 새 씬이 기본 자원을 표에 올리는 동안 기록하지 않게 합니다. */
         virtual void flushRenderThread() = 0;
         /** @brief @p scene 의 메시에 렌더 에셋과 씬 기본 머티리얼을 걸고, 잡은 머티리얼을 올립니다. */
-        virtual void bindSceneDefaults( Scene& scene ) = 0;
+        virtual void applySceneDefaults( Scene& scene ) = 0;
     };
 } // namespace sw

@@ -88,7 +88,7 @@ namespace sw
         if ( pMixer->initialize( mixerDesc, layout ) == false )
             return false;
         // 초기화를 부른 스레드가 명령 큐의 생산자다(서비스 · 테스트 모두 게임 스레드에서 세운다).
-        _gameThread.bindToCurrentThread();
+        _gameThread.attachToCurrentThread();
         _gameThreadID.store( std::this_thread::get_id(), std::memory_order_release );
         _layout                                        = layout;
         _pMixer                                        = std::move( pMixer );

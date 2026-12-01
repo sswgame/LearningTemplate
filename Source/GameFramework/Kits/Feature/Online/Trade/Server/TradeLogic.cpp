@@ -103,7 +103,7 @@ namespace sw
     void TradeLogic::initialize( ServiceStore& store, const ITradePolicy* pPolicy, const ILedgerPolicy* pLedgerPolicy, uint64 serverID, const TradeLogicDesc& settings )
     {
         SW_ASSERT( settings._idleTimeout > Duration::zero() && settings._inviteTimeout > Duration::zero() ); // 거래 키트 설정의 필수 칸이다 — 0 이면 열리자마자 시한이 끝난다
-        _store.bindStore( &store );
+        _store.linkStore( &store );
         _pPolicy       = pPolicy;
         _pLedgerPolicy = pLedgerPolicy;
         _serverID      = serverID;
@@ -114,7 +114,7 @@ namespace sw
     void TradeLogic::shutdown()
     {
         _mapTradeToDeadline.clear();
-        _store.bindStore( nullptr );
+        _store.linkStore( nullptr );
     }
 
     void TradeLogic::recoverOwnedTrades( UnixMilliseconds now )

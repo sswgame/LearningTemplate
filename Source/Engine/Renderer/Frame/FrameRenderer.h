@@ -122,7 +122,7 @@ namespace sw
 
     /**
      * @struct FrameRendererHost
-     * @brief 주 렌더러만 하는 일의 상대입니다 — 호스트(`FrameRendererSubsystem`)가 엔진 서비스로 채워 `FrameRenderer::bindHost` 로 넘긴다.
+     * @brief 주 렌더러만 하는 일의 상대입니다 — 호스트(`FrameRendererSubsystem`)가 엔진 서비스로 채워 `FrameRenderer::linkHost` 로 넘긴다.
      * @details 화면 밖 씬 렌더러(`OffscreenSceneRenderers`) · 도구 · 테스트의 렌더러는 비어 있다. 예전에는 렌더러가 스스로 전역에서 찾고 역할 표시(`_bScenePreview`)로
      *          다섯 곳을 갈랐다 — 표시를 빠뜨린 자리(트랜지언트를 놓을 때 렌더 타깃 목록 비우기)는 화면 밖 렌더러가 내려갈 때 주 렌더러의 목록을 지웠다.
      */
@@ -175,7 +175,7 @@ namespace sw
         [[nodiscard]] bool initialize( IRHIDevice* pDevice, TaskSubsystem* pTaskManager, const RenderFrameSettings& settings, const RenderPipelineRequest& pipeline,
                                        const OcclusionCullingSettings& occlusionConfig );
         /** @brief 주 렌더러만 하는 일의 상대를 겁니다(`FrameRendererHost`). `initialize` 앞에 부릅니다(파이프라인 로드가 렌더 타깃을 공개한다). */
-        void bindHost( const FrameRendererHost& host )
+        void linkHost( const FrameRendererHost& host )
         {
             _host                   = host;
             _state._pRenderDebug    = host._pRenderDebug;
@@ -188,7 +188,7 @@ namespace sw
          */
         [[nodiscard]] bool initializeOffscreen( IRHIDevice* pDevice, FrameRenderer& mainRenderer, const RenderPipelineRequest& pipeline );
         /** @brief 핫패스에서 쓰는 TaskSubsystem 를 연결합니다. */
-        void bindSubsystemSlots( TaskSubsystem* pTaskManager );
+        void linkSubsystemSlots( TaskSubsystem* pTaskManager );
         /** @brief GPU 자원을 해제하고 종료합니다. */
         void shutdown();
 
@@ -629,7 +629,7 @@ namespace sw
          *          언리얼 `FSceneRenderer::Render` 가 뷰마다 RDG 패스를 더하고 실행하는 자리다.
          */
         FrameRecorder     _passExecutor;
-        FrameRendererHost _host; ///< 주 렌더러만 하는 일의 상대(`bindHost`). 화면 밖 렌더러는 비어 있다
+        FrameRendererHost _host; ///< 주 렌더러만 하는 일의 상대(`linkHost`). 화면 밖 렌더러는 비어 있다
         string            _statusMessage;
         RHITextureHandle  _publishedDisplaySceneTarget; ///< 렌더 타깃 목록에 마지막으로 실은 HDR 장면 출력 RT — 바뀌면 목록을 다시 공개한다(그 RT 는 풀과 따로 만든다)
 

@@ -64,7 +64,7 @@ namespace sw
 
     void VoxelChunkComponent::assignChunk( GameObjectHandle gameMode, int32 chunkX, int32 chunkZ )
     {
-        bindGameMode( gameMode );
+        linkGameMode( gameMode );
         _chunkX = chunkX;
         _chunkZ = chunkZ;
     }

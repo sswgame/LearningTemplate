@@ -392,7 +392,7 @@ namespace sw
     {
         SW_ASSERT( dependencies._pStore != nullptr );
         _dependencies = dependencies;
-        _store.bindStore( dependencies._pStore );
+        _store.linkStore( dependencies._pStore );
         _replyOwner = dependencies._pRouter != nullptr ? dependencies._pRouter->openReplyOwner() : Subscription{};
     }
 
@@ -403,7 +403,7 @@ namespace sw
         _mapAccountToLocal.clear();
         _mapFriendToWatchers.clear();
         _dependencies = SocialLogicDependencies{};
-        _store.bindStore( nullptr );
+        _store.linkStore( nullptr );
     }
 
     void SocialLogic::update( UnixMilliseconds now )

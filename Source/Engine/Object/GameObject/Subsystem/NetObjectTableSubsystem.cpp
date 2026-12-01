@@ -178,7 +178,7 @@ namespace sw
         return entry._netID;
     }
 
-    bool NetObjectTableSubsystem::bindSpawned( NetObjectID netID, GameObject& object )
+    bool NetObjectTableSubsystem::registerSpawnedWithID( NetObjectID netID, GameObject& object )
     {
         if ( ( netID & kSpawnedBit ) == 0 || netID == kSpawnedBit )
         {

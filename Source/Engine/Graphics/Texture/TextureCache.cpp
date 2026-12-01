@@ -191,7 +191,7 @@ namespace sw
         mutex                                           _standInMutex;               ///< 자리 텍스처를 올리는 쪽 하나만(`ensureStandInTextures`)
         atomic<Texture2D*>                              _pLoadingStandIn{ nullptr }; ///< 예약한 번호가 처음 가리킬 로드 중 텍스처(이 캐시가 참조 하나를 쥔다)
         atomic<Texture2D*>                              _pMissingStandIn{ nullptr }; ///< 실패한 로드의 번호를 다시 묶을 누락 체커(이 캐시가 참조 하나를 쥔다)
-        atomic<IRHIDevice*>                             _pBoundDevice{ nullptr };    ///< 엔진이 붙인 디바이스(`bindDevice`) — 게임 스레드 요청 · 해제가 쓴다
+        atomic<IRHIDevice*>                             _pBoundDevice{ nullptr };    ///< 엔진이 붙인 디바이스(`linkDevice`) — 게임 스레드 요청 · 해제가 쓴다
         string _formatVariantSuffix                     SW_GUARDED_BY( _mutex );     ///< 붙은 장치가 고른 형식 변형 접미사(`getFormatVariantSuffix` — 비면 임포트한 DDS 그대로)
         mutex                                           _awaitingMutex;
         vector<shared_ptr<TextureLoadOperation>>        _listAwaitingUpload; ///< 워커가 읽기를 마치고 업로드를 기다리는 로드(`completePendingLoads` 가 비운다, `_awaitingMutex`)
@@ -435,7 +435,7 @@ namespace sw
 
     TextureCache::~TextureCache() = default;
 
-    void TextureCache::bindDevice( IRHIDevice* pDevice )
+    void TextureCache::linkDevice( IRHIDevice* pDevice )
     {
         // 접미사를 먼저 정한다 — 장치를 본 워커 읽기가 이 장치의 형식을 읽게 한다.
         string formatSuffix = pDevice != nullptr ? TextureFormatFamily::selectVariantSuffix( *pDevice ) : string{};

@@ -933,7 +933,7 @@ namespace sw
             return;
         pWeaponUnit->setSkeleton( createSingleBoneSkeleton() ); // 리그는 데이터 스켈레톤을 받은 유닛에만 묶인다
         pWeaponRig->setRigPath( _settings._rigWeaponRig );
-        pWeaponRig->bindUnit( "Body", pDeepest );
+        pWeaponRig->linkUnit( "Body", pDeepest );
         _listBenchExtra.push_back( pWeaponUnit->getHandle() );
     }
 
@@ -1933,7 +1933,7 @@ namespace sw
         if ( pWeaponRig != nullptr )
         {
             pWeaponRig->setRigPath( _settings._rigWeaponRig );
-            pWeaponRig->bindUnit( "Body", pBody );
+            pWeaponRig->linkUnit( "Body", pBody );
             pWeaponRig->setRigEnabled( bRig );
         }
         _listBenchExtra.push_back( pWeaponUnit->getHandle() );
@@ -1956,7 +1956,7 @@ namespace sw
         if ( pCapeRig != nullptr )
         {
             pCapeRig->setRigPath( _settings._rigCapeRig );
-            pCapeRig->bindUnit( "Body", pBody );
+            pCapeRig->linkUnit( "Body", pBody );
             pCapeRig->setRigEnabled( bRig );
         }
         _listBenchExtra.push_back( pCapeUnit->getHandle() );
@@ -1990,7 +1990,7 @@ namespace sw
         if ( pBodyRig != nullptr )
         {
             pBodyRig->setRigPath( _settings._rigKnightRig );
-            pBodyRig->bindUnit( "Weapon", pWeaponUnit, weaponSockets );
+            pBodyRig->linkUnit( "Weapon", pWeaponUnit, weaponSockets );
             pBodyRig->setRigEnabled( bRig );
         }
     }

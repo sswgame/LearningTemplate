@@ -287,7 +287,7 @@ namespace sw
          */
         SW_DECLARE_STATE_IO();
         /** @brief 전투가 빌려 쓸 파티를 연결합니다. 새 전투에 `readState` 하기 전에 호출해야 합니다(파티는 `JRPGParty::readState` 로 따로 읽습니다). `start` 도 파티를 연결합니다. */
-        void bindParty( JRPGParty& party ) { _pParty = &party; }
+        void linkParty( JRPGParty& party ) { _pParty = &party; }
 
         /** @brief DQ 식 물리 피해를 계산합니다. */
         static int32 computePhysicalDamage( const JRPGBattleRules& settings, int32 attack, int32 defense, GameRandom& random );

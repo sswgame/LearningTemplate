@@ -288,10 +288,10 @@ namespace sw::editor
     EditorSelectionSubsystem::~EditorSelectionSubsystem()
     {
         if ( isPreviewScope() )
-            unbindPreviewScope();
+            unlinkPreviewScope();
     }
 
-    void EditorSelectionSubsystem::bindPreviewScope( Scene& scene, CommandStack& stack )
+    void EditorSelectionSubsystem::linkPreviewScope( Scene& scene, CommandStack& stack )
     {
         _listSelectedObject.clear();
         _uniqueSelectedObject.clear();
@@ -300,7 +300,7 @@ namespace sw::editor
         _previewRegistration = editor::registerPreviewSelection( *this );
     }
 
-    void EditorSelectionSubsystem::unbindPreviewScope()
+    void EditorSelectionSubsystem::unlinkPreviewScope()
     {
         _previewRegistration.reset(); // 목록에서 빠지고, 대상 선택이었으면 메인으로 돌아온다(구독의 해제)
         _listSelectedObject.clear();

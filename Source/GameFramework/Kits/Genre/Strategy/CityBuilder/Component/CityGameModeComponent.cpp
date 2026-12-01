@@ -56,8 +56,8 @@ namespace sw
         const CityCatalog* const pCatalog = findCatalog();
         if ( pCatalog == nullptr || outCity.initialize( *pCatalog, _landSize, _landSize, wallet.getWallet() ) == false )
             return false;
-        // 땅은 놓기 전에 빌린다 — 이미 놓인 도로 · 건물은 땅을 얻지 않는다(CitySimulation::bindLand).
-        outCity.bindLand( state.getLand(), int2{ 0, 0 } );
+        // 땅은 놓기 전에 빌린다 — 이미 놓인 도로 · 건물은 땅을 얻지 않는다(CitySimulation::claimLand).
+        outCity.claimLand( state.getLand(), int2{ 0, 0 } );
         return true;
     }
 
@@ -137,7 +137,7 @@ namespace sw
         GameStateComponent* pState = GameStateComponent::findOnOwner( *this );
         if ( pState == nullptr )
             return;
-        // 첫 틱에 놓는다 — 땅을 나누는 다른 디렉터는 시작할 때 땅을 칠했으므로 땅 리비전으로 다시 칠해야 보인다(RTSSimulation::bindLand).
+        // 첫 틱에 놓는다 — 땅을 나누는 다른 디렉터는 시작할 때 땅을 칠했으므로 땅 리비전으로 다시 칠해야 보인다(RTSSimulation::claimLand).
         if ( _bLaidOut == SW_FALSE )
             layOutTown();
         const bool bFastForward = isAutoPlayOn() || _bFastForward == SW_TRUE;

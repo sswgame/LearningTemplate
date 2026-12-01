@@ -151,7 +151,7 @@ namespace sw
 
     void ServiceScheduler::initialize( ServiceStore& store, uint64 serverID )
     {
-        _store.bindStore( &store );
+        _store.linkStore( &store );
         _serverID = serverID;
         _listJob.clear();
     }
@@ -159,7 +159,7 @@ namespace sw
     void ServiceScheduler::shutdown()
     {
         _listJob.clear();
-        _store.bindStore( nullptr );
+        _store.linkStore( nullptr );
     }
 
     ServiceTTLRule ServiceScheduler::makeRunTTLRule( Duration expireAfter )

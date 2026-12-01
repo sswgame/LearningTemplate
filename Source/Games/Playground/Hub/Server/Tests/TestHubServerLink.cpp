@@ -218,7 +218,7 @@ SW_TEST_CASE( HubNetSessionTest, UnchangedProfileIsNotWrittenAgain )
     MemoryServiceStore     store( &database );
     HubProfileStore        profiles;
     vector<HubProfileLoad> listLoad;
-    profiles.bindSource( makeStoreSource( store ) );
+    profiles.linkStoreSource( makeStoreSource( store ) );
     profiles.requestLoad( 7 );
     (void)store.pollCompletions();
     profiles.poll( listLoad );
@@ -242,7 +242,7 @@ SW_TEST_CASE( HubNetSessionTest, UnchangedProfileIsNotWrittenAgain )
     // 다른 저장소 객체(서버 재시작)는 읽은 바이트를 저장소 값으로 안다 — 읽은 그대로는 쓰지 않는다.
     listLoad.clear();
     HubProfileStore restarted;
-    restarted.bindSource( makeStoreSource( store ) );
+    restarted.linkStoreSource( makeStoreSource( store ) );
     restarted.requestLoad( 7 );
     (void)store.pollCompletions();
     restarted.poll( listLoad );
@@ -287,8 +287,8 @@ SW_TEST_CASE( HubNetSessionTest, SecondServerDoesNotOverwriteNewerProgress )
     HubProfileStore        serverA;
     HubProfileStore        serverB;
     vector<HubProfileLoad> listLoad;
-    serverA.bindSource( makeStoreSource( storeA ) );
-    serverB.bindSource( makeStoreSource( storeB ) );
+    serverA.linkStoreSource( makeStoreSource( storeA ) );
+    serverB.linkStoreSource( makeStoreSource( storeB ) );
     serverA.requestLoad( 7 );
     serverB.requestLoad( 7 );
     (void)storeA.pollCompletions();
@@ -310,7 +310,7 @@ SW_TEST_CASE( HubNetSessionTest, SecondServerDoesNotOverwriteNewerProgress )
 
     HubProfileStore reader;
     listLoad.clear();
-    reader.bindSource( makeStoreSource( storeA ) );
+    reader.linkStoreSource( makeStoreSource( storeA ) );
     reader.requestLoad( 7 );
     (void)storeA.pollCompletions();
     reader.poll( listLoad );
@@ -325,7 +325,7 @@ SW_TEST_CASE( HubNetSessionTest, ReleasedAccountIsForgottenAfterItsLastWrite )
     MemoryServiceStore     store( &database );
     HubProfileStore        profiles;
     vector<HubProfileLoad> listLoad;
-    profiles.bindSource( makeStoreSource( store ) );
+    profiles.linkStoreSource( makeStoreSource( store ) );
     profiles.requestLoad( 7 );
     profiles.requestLoad( 8 );
     (void)store.pollCompletions();

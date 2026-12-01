@@ -249,7 +249,7 @@ namespace sw
 
     void ShooterPlayerComponent::copySetup( const ShooterPlayerComponent& source, const float3& spawnPosition )
     {
-        bindGameMode( source.getGameMode() );
+        linkGameMode( source.getGameMode() );
         _spawnPosition            = spawnPosition;
         _bodyPrefab               = source._bodyPrefab;
         _listWeaponID             = source._listWeaponID;
@@ -1330,7 +1330,7 @@ namespace sw
         const hashed_string       socketSet = pDatabase != nullptr ? Internal::findItemSocketSet( *pDatabase, getWeaponItem( _weaponIndex ) ) : hashed_string{};
         PoseModifierComponent*    pRig      = pBody->getComponent<PoseModifierComponent>();
         if ( pRig != nullptr && socketSet.empty() == false )
-            pRig->bindRigidComponentUnit( hashed_string( Internal::kViewWeaponName ), pView, _weaponSockets.findSharedSocketSet( socketSet ) );
+            pRig->linkRigidComponentUnit( hashed_string( Internal::kViewWeaponName ), pView, _weaponSockets.findSharedSocketSet( socketSet ) );
         _bViewWeaponSynced = SW_TRUE;
     }
 

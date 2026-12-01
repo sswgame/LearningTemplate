@@ -144,16 +144,16 @@ SW_TEST_CASE( ShopPurchaseTest, ProviderReleaseNotifiesTheBoundScreenOnce )
     int32 releasedCount = 0;
     {
         sw::unique_ptr<LocalShopFixture> pFixture = sw::make_unique<LocalShopFixture>();
-        pFixture->_provider.bindScreen( SW_DELEGATE_LAMBDA( sw::Delegate<void()>, [&releasedCount]()
+        pFixture->_provider.registerScreen( SW_DELEGATE_LAMBDA( sw::Delegate<void()>, [&releasedCount]()
         { ++releasedCount; } ) );
     }
     SW_EXPECT_EQUAL( releasedCount, 1 );
 
     {
         sw::unique_ptr<LocalShopFixture> pFixture = sw::make_unique<LocalShopFixture>();
-        pFixture->_provider.bindScreen( SW_DELEGATE_LAMBDA( sw::Delegate<void()>, [&releasedCount]()
+        pFixture->_provider.registerScreen( SW_DELEGATE_LAMBDA( sw::Delegate<void()>, [&releasedCount]()
         { ++releasedCount; } ) );
-        pFixture->_provider.unbindScreen();
+        pFixture->_provider.unregisterScreen();
     }
     SW_EXPECT_EQUAL( releasedCount, 1 );
 }

@@ -29,7 +29,7 @@ namespace sw
         _listTile.resize( static_cast<size_t>( _topology.getCellCount() ) );
     }
 
-    bool FarmField::bindLand( LandRegistry& land, const int2& origin )
+    bool FarmField::claimLand( LandRegistry& land, const int2& origin )
     {
         LandBinding binding;
         binding.bind( land, origin, hashed_string( "Farming" ) );

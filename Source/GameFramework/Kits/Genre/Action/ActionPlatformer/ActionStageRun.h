@@ -139,7 +139,7 @@ namespace sw
          */
         SW_DECLARE_STATE_IO();
         /** @brief 스테이지를 찾을 카탈로그를 빌립니다. 새 객체에 `readState` 하기 전에 연결해야 합니다(`start` 도 연결합니다). */
-        void bindCatalog( const ActionPlatformerCatalog& catalog ) { _pCatalog = &catalog; }
+        void linkCatalog( const ActionPlatformerCatalog& catalog ) { _pCatalog = &catalog; }
 
     private:
         void commitSecrets();

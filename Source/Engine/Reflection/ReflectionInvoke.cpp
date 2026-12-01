@@ -155,7 +155,7 @@ namespace sw
         return call( *pFunction, pInstance, listArg, pOutResult );
     }
 
-    Subscription ReflectionInvoke::bindEvent( const EventInfo& event, void* pInstance, const ReflectEventHandler& handler )
+    Subscription ReflectionInvoke::registerEventHandler( const EventInfo& event, void* pInstance, const ReflectEventHandler& handler )
     {
         if ( event._pOps == nullptr || pInstance == nullptr )
             return Subscription{};
@@ -193,8 +193,8 @@ namespace sw
         return true;
     }
 
-    Subscription ReflectionInvoke::bindEventToFunction( const EventInfo& event, void* pSource, const TypeInfo& targetType, const hashed_string& functionName,
-                                                        void* pTarget )
+    Subscription ReflectionInvoke::registerEventFunction( const EventInfo& event, void* pSource, const TypeInfo& targetType, const hashed_string& functionName,
+                                                          void* pTarget )
     {
         const FunctionInfo* pFunction = targetType.findMethodInHierarchy( functionName );
         if ( pFunction == nullptr || canBindEventToFunction( event, *pFunction ) == false )
@@ -218,6 +218,6 @@ namespace sw
             if ( result != ReflectCallResult::Ok )
                 SW_LOG_WARNING_ID( "ReflectionInvoke.EventBoundCallFailed", "Event-bound call '%#::%#' failed: %#", pTargetType->_fullyQualifiedName.c_str(), functionName.c_str(), getEnumName( result ) );
         };
-        return bindEvent( event, pSource, SW_DELEGATE_LAMBDA( ReflectEventHandler, forward ) );
+        return registerEventHandler( event, pSource, SW_DELEGATE_LAMBDA( ReflectEventHandler, forward ) );
     }
 } // namespace sw

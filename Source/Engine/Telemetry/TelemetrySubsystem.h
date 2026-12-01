@@ -2,7 +2,7 @@
  * @file TelemetrySubsystem.h
  * @brief 텔레메트리 파이프라인 — 동의 · 스키마 대조 · 표본 · 묶음 · 디스크 스풀(JSON lines, 크기 상한 · 회전) · 올리기 · 장면별 프레임 시간 요약 · 크래시 빵부스러기.
  * @details 동의가 꺼져 있으면(기본) 아무것도 모으지 않고 쓰지 않고 보내지 않습니다 — 사건은 버려지고, 동의를 거두면 쓰지 않은 묶음과 스풀 파일을 지웁니다.
- *          동의는 사용자 설정 `telemetry.enabled`(개인 정보 카테고리, 기본 false)가 정합니다(`bindConsentSetting`). 동의해도 기본 업로더는 아무 데도
+ *          동의는 사용자 설정 `telemetry.enabled`(개인 정보 카테고리, 기본 false)가 정합니다(`linkConsentSetting`). 동의해도 기본 업로더는 아무 데도
  *          보내지 않습니다(`NullTelemetryUploader`) — 실제로 보내려면 게임이 업로더와 HTTP 창구를 끼웁니다.
  *          참고: 언리얼 `FAnalytics` · `IAnalyticsProvider`(공급자 교체 · 세션 · 사건 속성), Unity Analytics(사건 스키마 · 세션 표본 · 오프라인 큐).
  */
@@ -196,7 +196,7 @@ namespace sw
         void setConsent( bool bEnabled );
         bool hasConsent() const;
         /** @brief 사용자 설정 `kConsentSettingID` 를 동의로 씁니다 — 지금 값을 읽고, 적용 · 되돌리기 · 로드 통보마다 다시 읽습니다. */
-        void bindConsentSetting( UserSettingsSubsystem& settings );
+        void linkConsentSetting( UserSettingsSubsystem& settings );
         /**
          * @brief 업로더(빌림)를 바꿉니다. 처음에는 서비스가 값으로 든 `NullTelemetryUploader`(보내지 않는다)가 꽂혀 있어 포인터가 비는 때가 없습니다.
          * @details 참조로 받아 "없음" 을 넘길 수 없습니다 — 업로더는 항상 하나이고, 호출부는 따로 널 검사 · 기본값 처리를 하지 않습니다.
@@ -266,7 +266,7 @@ namespace sw
         OnceInit<TelemetryContext>          _context;                ///< initialize 가 한 번 정한다(shutdown 이 비운다). 스풀 워커도 읽는다.
         TelemetryStats _stats               SW_GUARDED_BY( _mutex ); ///< 기록 쪽 계수(recorded · blockedByConsent · sampledOut · rejected)
         TelemetryFrameHistogram _frames     SW_GUARDED_BY( _mutex );
-        Subscription                        _settingSubscription;      ///< 동의 설정의 변경 통보 구독(`bindConsentSetting` ~ `shutdown`)
+        Subscription                        _settingSubscription;      ///< 동의 설정의 변경 통보 구독(`linkConsentSetting` ~ `shutdown`)
         Subscription                        _moduleImagesSubscription; ///< 모듈 이미지 변경 구독(`ModuleRegistrationHostSubsystem::onModuleImagesChanged` → `refreshBuildID`)
         vector<string> _listPendingLine     SW_GUARDED_BY( _mutex );
         vector<string> _listBreadcrumb      SW_GUARDED_BY( _mutex ); ///< 고리 — `_breadcrumbHead` 가 가장 오래된 자리

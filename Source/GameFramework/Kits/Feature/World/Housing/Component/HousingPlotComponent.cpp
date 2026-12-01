@@ -113,7 +113,7 @@ namespace sw
                                  land.getCellSize(), _pCatalog->getRoot()._cellSize );
                 return false;
             }
-            if ( _layout.bindLand( land, land.computeCell( AbsolutePosition{ getOwner()->getManager()->getWorldOrigin().toAbsolute( getPlotOrigin() ) } ) ) == false )
+            if ( _layout.claimLand( land, land.computeCell( AbsolutePosition{ getOwner()->getManager()->getWorldOrigin().toAbsolute( getPlotOrigin() ) } ) ) == false )
                 return false;
         }
         _wallet.clear();
@@ -132,7 +132,7 @@ namespace sw
     {
         io.header( kStateFormat );
         if ( io.isReading() && _pCatalog != nullptr )
-            _layout.rebindCatalog( *_pCatalog ); // 다시 읽힌 카탈로그면 새 판으로 읽는다
+            _layout.relinkCatalog( *_pCatalog ); // 다시 읽힌 카탈로그면 새 판으로 읽는다
         uint64 owner = _ownerID;
         io.value( owner );
         io.value( _layout );

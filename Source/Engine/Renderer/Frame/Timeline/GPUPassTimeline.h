@@ -38,7 +38,7 @@ namespace sw
          * @brief 보고할 프로파일러를 정합니다. nullptr 이면 타임스탬프를 쓰지도 읽지도 않습니다.
          * @details 슬롯 번호는 프로파일러마다 다르므로 다른 프로파일러로 바뀌면 등록해 둔 슬롯을 버리고 다시 등록합니다.
          */
-        void bindProfiler( FrameProfilerSubsystem* pProfiler );
+        void linkProfiler( FrameProfilerSubsystem* pProfiler );
         /** @brief 이번 프레임에 패스 타임스탬프를 써야 하면 true 입니다. 프로파일러가 있고 켜져 있을 때만 씁니다(`GPUFrameClock::readBack` 이 스위치를 켜는 한 이유). */
         bool isRecording() const;
 

@@ -32,7 +32,7 @@ namespace sw::editor
 
     namespace internal
     {
-        /** @brief App 이 넘긴 호스트 서브시스템 범위입니다(`bindEditorSubsystems`). 없으면 nullptr 입니다. */
+        /** @brief App 이 넘긴 호스트 서브시스템 범위입니다(`linkEditorSubsystems`). 없으면 nullptr 입니다. */
         SW_EDITOR_API const ISubsystemLocator* findHostSubsystems();
     } // namespace internal
 
@@ -58,9 +58,9 @@ namespace sw::editor
     template <typename T>
     inline constexpr bool kIsAccessorOnlySubsystem = IsAccessorOnlySubsystem<std::remove_cv_t<T>>::value;
 
-    /** @brief App 이 넘긴 호스트 서브시스템 범위를 연결합니다. 범위는 `unbindEditorSubsystems` 까지 살아 있어야 합니다(호스트가 소유). */
-    void bindEditorSubsystems( const ISubsystemLocator& hostServices );
-    void unbindEditorSubsystems();
+    /** @brief App 이 넘긴 호스트 서브시스템 범위를 연결합니다. 범위는 `unlinkEditorSubsystems` 까지 살아 있어야 합니다(호스트가 소유). */
+    void linkEditorSubsystems( const ISubsystemLocator& hostServices );
+    void unlinkEditorSubsystems();
 
     /**
      * @brief 지금 에디터 범위입니다. 셸이 범위를 세우지 않았고 테스트가 건 범위도 없으면 nullptr 입니다.
@@ -163,7 +163,7 @@ namespace sw::editor
     /**
      * @brief 인스펙터와 기즈모가 대상으로 삼는 선택입니다. 가장 최근에 바뀌었거나 포커스를 얻은 미리보기 창의 선택이고, 없으면 메인 선택(에디터 범위의 `EditorSelectionSubsystem`)입니다.
      * @details 창 포커스가 인스펙터로 옮겨 가도 유지된다. 인스펙터를 누르면 창이 포커스를 잃으므로, 스택처럼 포커스 동안만 등록하면 인스펙터가 쓸 수 없다.
-     *          메인 선택이 바뀌거나 창이 닫히면 메인으로 돌아온다(`EditorSelectionSubsystem::notifyChanged`, `unbindPreviewScope`). 둘 다 없으면 nullptr 다.
+     *          메인 선택이 바뀌거나 창이 닫히면 메인으로 돌아온다(`EditorSelectionSubsystem::notifyChanged`, `unlinkPreviewScope`). 둘 다 없으면 nullptr 다.
      */
     SW_EDITOR_API EditorSelectionSubsystem* getFocusedSelection();
     /**
@@ -186,7 +186,7 @@ namespace sw::editor
      * @details 오브젝트를 받아 고치는 명령은 포커스를 묻지 않고 대상이 있는 씬으로 선택을 고른다. 그래서 창이 대상으로 삼는 것과 명령이 받은 대상이 달라도 어긋나지 않는다.
      */
     SW_EDITOR_API EditorSelectionSubsystem* findSelectionOf( const GameObjectManager& manager );
-    /** @brief 미리보기 씬에 묶인 선택들입니다(`EditorSelectionSubsystem::bindPreviewScope` 가 넣고 `unbindPreviewScope` 가 뺀다). */
+    /** @brief 미리보기 씬에 묶인 선택들입니다(`EditorSelectionSubsystem::linkPreviewScope` 가 넣고 `unlinkPreviewScope` 가 뺀다). */
     SW_EDITOR_API const vector<EditorSelectionSubsystem*>& getPreviewSelections();
     /**
      * @brief 미리보기 씬에 묶인 선택을 목록에 넣고 그 등록의 구독을 돌려줍니다. 구독이 풀리면(놓거나 선택이 사라지면) 목록에서 빠지고, 대상 선택이었으면 메인으로 돌아온다.

@@ -216,7 +216,7 @@ namespace sw
         return activeCount;
     }
 
-    void Ability::bindToAbilitySystem( AbilitySystemComponent* pAbilitySystem, AbilitySpecHandle specHandle, int32 level )
+    void Ability::linkToAbilitySystem( AbilitySystemComponent* pAbilitySystem, AbilitySpecHandle specHandle, int32 level )
     {
         _pAbilitySystem = pAbilitySystem;
         _specHandle     = specHandle;

@@ -70,7 +70,7 @@ namespace
     ServiceStoreRead<LedgerAuditReport> runInterleavedAudit( MemoryServiceStore& store, MemoryServiceDatabase& database, ServiceStoreJobKind kind, string_view journalKey )
     {
         ServiceStoreTracker tracker;
-        tracker.bindStore( &store );
+        tracker.linkStore( &store );
         ServiceStoreRead<LedgerAuditReport> audit;
         const auto                          run = [&database, journalKey]( IServiceStoreConnection& connection )
         {
@@ -167,7 +167,7 @@ SW_TEST_CASE( LoadBotLedgerAuditTest, StoreCountsCommitsAndConflicts )
     MemoryServiceDatabase      database;
     MemoryServiceStore         store( &database );
     ServiceStoreTracker        tracker;
-    tracker.bindStore( &store );
+    tracker.linkStore( &store );
     ServiceStoreResult arrResult[2] = { ServiceStoreResult::Unavailable, ServiceStoreResult::Unavailable };
     for ( ServiceStoreResult& slot : arrResult )
     {

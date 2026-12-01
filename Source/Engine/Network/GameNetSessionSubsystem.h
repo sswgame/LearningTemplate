@@ -34,7 +34,7 @@
  *          샤드 전송은 건 데코레이터(`setTransportDecorator`)로 감쌀 수 있다 — 개발 도구가 회선 흉내(`NetEmulationTransport`, 시작 값 `-gv_netEmulation*`,
  *          실행 중 `net.emulation`)를 건다. 개발 명령 `net.disconnect` · `net.reconnect` · `net.traffic` 은 기능 옆 `GameNetSessionSubsystem.cpp` 다(에디터 Multiplayer 창 Conditions 탭이 표준 입력으로 보낸다).
  *          `net.stats` 는 연결 · 트래픽 수치 한 줄(`NetStatsReport`)을 답한다(Profiler 탭이 0.5 초마다 묻는다).
- *          운영 지표(감사 N-7): 전용 서버가 건 레지스트리(`bindMetricRegistry`)에 샤드 라벨(`shard`)로 연결 수 · 거절 · 인증 실패 · 재생 거절 · 끊김 사유별 수를 올리고 `update` 마다 채운다
+ *          운영 지표(감사 N-7): 전용 서버가 건 레지스트리(`linkMetricRegistry`)에 샤드 라벨(`shard`)로 연결 수 · 거절 · 인증 실패 · 재생 거절 · 끊김 사유별 수를 올리고 `update` 마다 채운다
  *          (언리얼 NetDriver 통계 · 유니티 Transport NetworkMetrics 의 자리). 끊김 사유 시리즈는 `NetDisconnectReason` 의 열거에서 만든다 — 사유를 더하면 저절로 는다.
  *          접속 로그의 클라이언트 주소는 가린 형식(`NetAddress::toMaskedString`)이다.
  *          배포 빌드에는 개발 도구가 없어 감싸지 않는다.
@@ -377,7 +377,7 @@ namespace sw
          * @brief 서버 운영 지표 레지스트리를 겁니다(전용 서버 조립이 게임 인스턴스보다 먼저 걸고, 레지스트리를 지우기 전에 nullptr 로 푼다). nullptr 이면 세지 않는다.
          * @details 서버 세션이 열려 있으면 곧바로, 아니면 다음 서버 `initialize` 가 샤드마다 시리즈를 올리고 `update` 가 채운다. 클라이언트 세션은 올리지 않는다.
          */
-        void bindMetricRegistry( MetricRegistry* pRegistry );
+        void linkMetricRegistry( MetricRegistry* pRegistry );
         /** @brief 키트가 보내고 연결을 묻는 창구입니다(샤드 묶음 — 연결 ID 에 샤드 번호가 접혀 있다). 세션을 열지 않았으면 쓰면 안 됩니다(`isActive`). */
         INetPeers& getPeers() { return _peers; }
         /**
@@ -592,7 +592,7 @@ namespace sw
         Subscription                      _worldTimeShare;          ///< 열려 있는 동안 이 기계의 시간을 상대와 함께 쓴다(`GameTimeScaleSubsystem::shareWorldTime`)
         uint8                             _bTicketBound;            ///< 티켓에 묶인 세션이다 — 서버는 모든 연결에 티켓을 요구하고, 클라이언트는 티켓을 내민다(티켓이 지워진 뒤에는 새 티켓 없이 다시 붙지 않는다)
         uint8                             _bConnectFailureReported; ///< 클라이언트 — 연결 실패를 한 번 알렸다(다시 시도하는 시간 초과는 처음만 알린다)
-        MetricRegistry*                   _pMetricRegistry;         ///< 서버 — 운영 지표(`bindMetricRegistry`, 전용 서버가 소유). nullptr 이면 세지 않는다
+        MetricRegistry*                   _pMetricRegistry;         ///< 서버 — 운영 지표(`linkMetricRegistry`, 전용 서버가 소유). nullptr 이면 세지 않는다
         AssetDigestComparer               _digestComparer;          ///< 서버 — 클라이언트마다 받은 합성 줄과 자기 합성을 맞댄다
         uint64                            _digestSentRevision;      ///< 클라이언트 — 합성 줄을 어디까지 보냈는가
         int32                             _digestServerConnection;  ///< 클라이언트 — 합성 줄을 보낼 연결. 음수면 붙어 있지 않다

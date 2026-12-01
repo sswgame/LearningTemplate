@@ -68,7 +68,7 @@ namespace sw
 
     private:
         /** @brief 평판을 지금 판의 카탈로그에 다시 묶습니다. */
-        void rebindCatalog();
+        void relinkCatalog();
 
     private:
         SharedAssetRef<ReputationCatalog>   _catalog;       ///< 연 카탈로그(다시 읽히면 새 판을 가리킨다). 카탈로그 없이 열었으면 비었다

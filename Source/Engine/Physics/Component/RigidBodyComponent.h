@@ -72,7 +72,7 @@ namespace sw
 
         /** @brief 바디 핸들입니다(시작 전 · 꺼짐이면 무효). 질의 결과 · 이벤트의 바디와 비교합니다. */
         PhysicsBodyHandle getBodyHandle() const;
-        /** @brief 강체 칸 번호입니다(`PhysicsPoseStorageSubsystem`, 컴포넌트 수명 동안 그대로). 씬이 바디 칸 → 강체 칸 표에 적는다(`ScenePhysicsSubsystem::bindBodyOwner`). */
+        /** @brief 강체 칸 번호입니다(`PhysicsPoseStorageSubsystem`, 컴포넌트 수명 동안 그대로). 씬이 바디 칸 → 강체 칸 표에 적는다(`ScenePhysicsSubsystem::registerBodyOwner`). */
         uint32 getPoseSlot() const { return _poseSlot; }
         /** @brief 바디가 사는 3D 씬입니다(없으면 nullptr). */
         IPhysicsScene3D* findScene() const;

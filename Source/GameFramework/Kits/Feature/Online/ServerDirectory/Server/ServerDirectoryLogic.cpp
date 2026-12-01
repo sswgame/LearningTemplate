@@ -249,7 +249,7 @@ namespace sw
             unique_ptr<ServerDirectoryReader>& reader = _listReader.emplace_back( make_unique<ServerDirectoryReader>() );
             reader->initialize( dependencies._pRouter, kind, settings._registryRefreshPeriodMs, settings._seatReservationTTL );
         }
-        _store.bindStore( dependencies._pStore );
+        _store.linkStore( dependencies._pStore );
         _reloadJob.setPeriod( settings._reloadPeriodMs );               // 첫 틱에 한 번 읽는다
         _lastVisibleHash = computeVisibleHash( UnixMilliseconds{ 0 } ); // 빈 상태는 알리지 않는다. 처음 읽은 내용이 있을 때부터 알린다
     }
@@ -261,7 +261,7 @@ namespace sw
             reader->shutdown();
         }
         _listReader.clear();
-        _store.bindStore( nullptr ); // 남은 일은 조립이 저장소 드레인으로 거둔다(예전과 같이 여기서 기다리지 않는다)
+        _store.linkStore( nullptr ); // 남은 일은 조립이 저장소 드레인으로 거둔다(예전과 같이 여기서 기다리지 않는다)
         _dependencies._pRouter = nullptr;
         _dependencies._pBus    = nullptr;
     }

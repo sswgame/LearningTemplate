@@ -102,12 +102,12 @@ namespace sw
         void setBarrierWatcher( const IRHIDevice* pWatcher ) { _pBarrierWatcher = pWatcher; }
 
         /** @brief 렌더 스레드 역할의 소유자를 맞춥니다(디바이스의 `onRenderThreadRoleChanged`). 빈 id 면 놓습니다. */
-        void bindRenderThread( std::thread::id owner )
+        void attachRenderThread( std::thread::id owner )
         {
             if ( owner == std::thread::id{} )
-                _renderThread.unbind();
+                _renderThread.detach();
             else
-                _renderThread.bindToThread( owner );
+                _renderThread.attachToThread( owner );
         }
         /** @brief 렌더 스레드 역할입니다 — 렌더 스레드를 세운 뒤 다른 스레드가 백 버퍼를 다시 만들 때 빌린다(`ScopedThreadRoleBorrow`). */
         ThreadRole& getRenderThreadRole() { return _renderThread; }

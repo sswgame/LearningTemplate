@@ -21,7 +21,7 @@ namespace sw
 
     void FarmSoilComponent::assignTile( GameObjectHandle gameMode, int32 tileIndex )
     {
-        bindGameMode( gameMode );
+        linkGameMode( gameMode );
         _tileIndex = tileIndex;
     }
 

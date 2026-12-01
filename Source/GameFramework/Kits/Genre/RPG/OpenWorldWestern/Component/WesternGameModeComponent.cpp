@@ -65,7 +65,7 @@ namespace sw
         {
             if ( io.check( _pWesternCatalog != nullptr && _pItemCatalog != nullptr && _pWesternCatalog->findRegion( _regionID.key() ) != nullptr ) == false )
                 return;
-            _outlaw.rebindCatalog( *_pWesternCatalog, *_pItemCatalog ); // 다시 읽힌 카탈로그면 새 판으로 읽는다
+            _outlaw.relinkCatalog( *_pWesternCatalog, *_pItemCatalog ); // 다시 읽힌 카탈로그면 새 판으로 읽는다
         }
         io.value( _outlaw );
         io.end();

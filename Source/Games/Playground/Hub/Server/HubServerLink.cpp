@@ -96,7 +96,7 @@ namespace sw
             _listSubscription.clear();
             return false;
         }
-        _profiles.bindSource( std::move( storeSource ) );
+        _profiles.linkStoreSource( std::move( storeSource ) );
         _pPeers  = &peers;
         _pRouter = &router;
         _autosaveTimer.start( rules._autosaveSeconds );
@@ -132,7 +132,7 @@ namespace sw
         _mapPendingAccount.clear();
         _listSubscription.clear();
         // 맡긴 쓰기는 저장소가 끝내고 그 일이 결과를 로그로 남긴다 — 저장소는 온라인 조립의 것이라 여기서 닫지 않는다.
-        _profiles.bindSource( HubServiceStoreSource{} );
+        _profiles.linkStoreSource( HubServiceStoreSource{} );
         _pPeers  = nullptr;
         _pRouter = nullptr;
     }

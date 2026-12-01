@@ -27,10 +27,10 @@ namespace sw
         // 진입점 매크로(ModuleAPI)가 부르는 경계 함수라 ModuleAPI 의 다른 경계처럼 C 링크다(이름이 컴파일러 맹글링에 묶이지 않는다).
         extern "C"
         {
-            /** @brief App 이 넘긴 호스트 서브시스템 범위를 게임 서비스 조회에 연결합니다. 범위는 `unbindGameSubsystems` 까지 살아 있어야 합니다(호스트가 소유). */
-            SW_GAMESERVICE_API void bindGameSubsystems( const ISubsystemLocator& hostServices );
+            /** @brief App 이 넘긴 호스트 서브시스템 범위를 게임 서비스 조회에 연결합니다. 범위는 `unlinkGameSubsystems` 까지 살아 있어야 합니다(호스트가 소유). */
+            SW_GAMESERVICE_API void linkGameSubsystems( const ISubsystemLocator& hostServices );
             /** @brief 게임 서비스 로케이터의 연결을 끊습니다. 모듈을 언로드하기 전에 부릅니다. */
-            SW_GAMESERVICE_API void unbindGameSubsystems();
+            SW_GAMESERVICE_API void unlinkGameSubsystems();
         }
     } // namespace game
 } // namespace sw

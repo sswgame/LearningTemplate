@@ -359,7 +359,7 @@ SW_TEST_CASE( ShaderCacheTest, RetryDialogRecompilesFailedShader )
     unique_ptr<FixedOnRetryProvider> pOwnedProvider = make_unique<FixedOnRetryProvider>();
     FixedOnRetryProvider* const      pProvider      = pOwnedProvider.get();
     SW_REQUIRE_TRUE( cache.initializeWithProvider( std::move( pOwnedProvider ) ) );
-    const ShaderCompileRetrySubscription registration = cache.bindCompileRetryDialog( &fakeRetryDialog );
+    const ShaderCompileRetrySubscription registration = cache.registerCompileRetryDialog( &fakeRetryDialog );
     SW_REQUIRE_TRUE( registration.isActive() );
 
     // 첫 컴파일이 지고 창이 다시 컴파일을 골랐다 — 둘째 읽기의 성공으로 잇고 캐시에 넣는다.

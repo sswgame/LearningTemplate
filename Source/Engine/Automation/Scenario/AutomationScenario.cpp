@@ -314,7 +314,7 @@ namespace sw
         return nullptr;
     }
 
-    void AutomationScenario::bindOutputFolder( string_view outputFolder )
+    void AutomationScenario::setOutputFolder( string_view outputFolder )
     {
         for ( AutomationStep& step : _listStep )
         {

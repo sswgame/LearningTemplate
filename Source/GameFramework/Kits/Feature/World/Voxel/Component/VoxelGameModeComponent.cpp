@@ -155,7 +155,7 @@ namespace sw
         if ( io.isOk() == false )
             return;
         if ( io.isReading() && _pCatalog != nullptr )
-            _world.rebindCatalog( *_pCatalog ); // 다시 읽힌 카탈로그면 새 판으로 읽는다(거절하면 베이스가 앞 판 바이트를 다시 읽는다)
+            _world.relinkCatalog( *_pCatalog ); // 다시 읽힌 카탈로그면 새 판으로 읽는다(거절하면 베이스가 앞 판 바이트를 다시 읽는다)
         io.value( _world );
         io.end();
     }

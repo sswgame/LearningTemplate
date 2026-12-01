@@ -381,7 +381,7 @@ namespace sw
         ThreadCrashStack::initializeCurrentThread();
         ThreadName::setCurrentThreadName( "RenderThread" );
         _bContextBound = false;
-        _packetThread.bindToCurrentThread(); // 이 스레드가 패킷을 실행한다 — 다른 스레드가 패킷 실행 역할로 들어오면 Debug 가 단언한다
+        _packetThread.attachToCurrentThread(); // 이 스레드가 패킷을 실행한다 — 다른 스레드가 패킷 실행 역할로 들어오면 Debug 가 단언한다
 
         for ( ;; )
         {
@@ -446,7 +446,7 @@ namespace sw
             RenderThreadInternal::unbindGraphicsContext( _pDevice );
             _bContextBound = false;
         }
-        _packetThread.unbind(); // 다음은 인라인 실행(부른 스레드) 또는 새 워커다
+        _packetThread.detach(); // 다음은 인라인 실행(부른 스레드) 또는 새 워커다
     }
 
     void RenderThread::executePacket( RenderFramePacket& packet )

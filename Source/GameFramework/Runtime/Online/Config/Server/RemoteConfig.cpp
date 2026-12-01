@@ -182,7 +182,7 @@ namespace sw
 
     void RemoteConfig::requestReload( ServiceStore& store )
     {
-        _store.bindStore( &store ); // 부르는 쪽이 저장소를 넘긴다 — 같은 저장소다
+        _store.linkStore( &store ); // 부르는 쪽이 저장소를 넘긴다 — 같은 저장소다
         _store.submit( []( IServiceStoreConnection& connection )
         { return readTable( connection ); },
                        [this]( ServiceStoreRead<map<string, Entry>>& read, ServiceStoreCompletion completion )
@@ -200,7 +200,7 @@ namespace sw
         }
         const auto   entryIt         = _mapEntry.find( key );
         const uint64 expectedVersion = entryIt == _mapEntry.end() ? ServiceRecord::kAbsentVersion : entryIt->second._version;
-        _store.bindStore( &store );
+        _store.linkStore( &store );
         _store.submit( [name = string{ key }, value, audit, expectedVersion]( IServiceStoreConnection& connection )
         { return writeValue( connection, name, value, audit, expectedVersion ); },
                        [this, name = string{ key }, value]( const ServiceStoreRead<uint64>& write )

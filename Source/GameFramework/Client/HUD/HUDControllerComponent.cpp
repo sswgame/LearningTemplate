@@ -25,23 +25,23 @@ namespace sw
 
     HUDControllerComponent::~HUDControllerComponent()
     {
-        bindUISystem( nullptr );
+        linkUISystem( nullptr );
     }
 
     void HUDControllerComponent::onBeginPlay()
     {
         Component::onBeginPlay();
         UISubsystem* pUI = game::findSubsystem<UISubsystem>();
-        bindUISystem( pUI != nullptr && pUI->isInitialized() ? pUI : nullptr );
+        linkUISystem( pUI != nullptr && pUI->isInitialized() ? pUI : nullptr );
     }
 
     void HUDControllerComponent::onEndPlay()
     {
-        bindUISystem( nullptr );
+        linkUISystem( nullptr );
         Component::onEndPlay();
     }
 
-    void HUDControllerComponent::bindUISystem( UISubsystem* pUISystem )
+    void HUDControllerComponent::linkUISystem( UISubsystem* pUISystem )
     {
         if ( _pUISystem == pUISystem )
             return;

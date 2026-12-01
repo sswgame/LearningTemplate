@@ -140,7 +140,7 @@ namespace sw
         }
     }
 
-    void ThemeParkSimulation::bindLand( LandRegistry& land )
+    void ThemeParkSimulation::claimLand( LandRegistry& land )
     {
         _pLand     = &land;
         _landOwner = land.registerOwner( hashed_string( "ThemePark" ) );

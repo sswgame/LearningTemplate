@@ -120,7 +120,7 @@ namespace sw
                              settings._maxClaimAllCount, settings._maxClaimAllScanCount );
             return false;
         }
-        _store.bindStore( &store );
+        _store.linkStore( &store );
         _settings = settings;
         _sweepJob.setPeriod( settings._pScheduler == nullptr ? settings._sweepInterval : Duration::zero() ); // 예약 테이블이 있으면 회차가 부른다
         _campaignJob.setPeriod( settings._campaignRefreshMs );
@@ -158,7 +158,7 @@ namespace sw
         { return isIdle(); } );
         _calls.abandonAll();
         _presenceFinds.unbind(); // 기다리던 찾기의 알림을 잃는다. 우편은 목록에 있다
-        _store.bindStore( nullptr );
+        _store.linkStore( nullptr );
         _pHost = nullptr;
     }
 

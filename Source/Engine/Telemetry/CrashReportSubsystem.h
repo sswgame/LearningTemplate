@@ -107,7 +107,7 @@ namespace sw
         void               setConsent( CrashReportConsent consent );
         CrashReportConsent getConsent() const { return _consent; }
         /** @brief 사용자 설정 `kConsentSettingID` 를 동의로 씁니다 — 지금 값을 읽고, 적용 · 되돌리기 · 로드 통보마다 다시 읽습니다. */
-        void bindConsentSetting( UserSettingsSubsystem& settings );
+        void linkConsentSetting( UserSettingsSubsystem& settings );
 
         /** @brief 지난 실행의 크래시를 묶습니다. 새로 만든 묶음 수입니다. */
         uint32 collectNewCrashes();
@@ -145,7 +145,7 @@ namespace sw
         AbsolutePath           _reportsFolder;
         string                 _currentSessionID;
         AbsolutePath           _reporterExecutable;
-        Subscription           _settingSubscription; ///< 동의 설정의 변경 통보 구독(`bindConsentSetting` ~ `shutdown`)
+        Subscription           _settingSubscription; ///< 동의 설정의 변경 통보 구독(`linkConsentSetting` ~ `shutdown`)
         UserSettingsSubsystem* _pSettings;
         CrashReportConsent     _consent;
         uint8                  _bInitialized;

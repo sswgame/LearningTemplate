@@ -52,7 +52,7 @@ SW_TEST_CASE( GPUPassTimelineTest, ReportsFramePassSpans )
     unique_ptr<FrameProfilerSubsystem> pProfiler = make_unique<FrameProfilerSubsystem>();
     pProfiler->setEnabled( true );
     GPUPassTimeline timeline;
-    timeline.bindProfiler( pProfiler.get() );
+    timeline.linkProfiler( pProfiler.get() );
 
     vector<RenderGraphPassDesc> listPass( 1 );
     listPass[0]._name = "Shadow";

@@ -26,7 +26,7 @@ SW_TEST_CASE( EditorSelectionUpdateQueueTest, SelectionIsOutsideUndoHistory )
         sw::UndoBufferLimit{ 128u, 1ull << 20 }
     };
     sw::editor::EditorSelectionSubsystem selection;
-    selection.bindPreviewScope( scene, stack );
+    selection.linkPreviewScope( scene, stack );
 
     sw::GameObject* pFirst  = scene.getObjectManager()->createGameObject( sw::hashed_string( "First" ) );
     sw::GameObject* pSecond = scene.getObjectManager()->createGameObject( sw::hashed_string( "Second" ) );
@@ -52,7 +52,7 @@ SW_TEST_CASE( EditorSelectionUpdateQueueTest, UndoNotificationsWaitForTheUI )
         sw::UndoBufferLimit{ 128u, 1ull << 20 }
     };
     sw::editor::EditorSelectionSubsystem selection;
-    selection.bindPreviewScope( scene, stack );
+    selection.linkPreviewScope( scene, stack );
 
     sw::GameObject* pKept     = scene.getObjectManager()->createGameObject( sw::hashed_string( "Kept" ) );
     sw::GameObject* pRemoved  = scene.getObjectManager()->createGameObject( sw::hashed_string( "Removed" ) );

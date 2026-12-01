@@ -43,7 +43,7 @@ namespace sw
         return _restore.open( *this );
     }
 
-    void ReputationComponent::rebindCatalog()
+    void ReputationComponent::relinkCatalog()
     {
         shared_ptr<const ReputationCatalog> pLatest = _catalog.snapshot();
         if ( pLatest == nullptr || pLatest == _pBoundCatalog )
@@ -68,7 +68,7 @@ namespace sw
             return;
         if ( _catalog.get() != _pBoundCatalog.get() )
             context.deferPostTickOnComponent( *this, []( ReputationComponent& reputation )
-            { reputation.rebindCatalog(); } );
+            { reputation.relinkCatalog(); } );
         const GameObject* const         pOwner = getOwner();
         const GameStateComponent* const pWorld = pOwner != nullptr ? GameStateComponent::findOpen( pOwner->getManager() ) : nullptr;
         if ( pWorld == nullptr )

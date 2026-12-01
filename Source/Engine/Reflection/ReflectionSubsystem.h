@@ -43,7 +43,7 @@ namespace sw
 
     protected:
         /** @brief 모은 뒤 명령줄 enum 이름을 적용합니다. 하네스가 더 모은 다음 부른다. */
-        static SubsystemInitResult bindEnumNames();
+        static SubsystemInitResult registerEnumNames();
 
     private:
         unique_ptr<TypeRegistry> _typeRegistry;

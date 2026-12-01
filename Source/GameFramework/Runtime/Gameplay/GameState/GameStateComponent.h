@@ -161,7 +161,7 @@ namespace sw
 
     private:
         /** @brief 날씨를 지금 판의 카탈로그에 다시 묶습니다. */
-        void rebindWeatherCatalog();
+        void relinkWeatherCatalog();
 
     private:
         SW_CODEC_STATE GameFlags           _flags;

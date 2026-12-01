@@ -33,7 +33,7 @@ namespace sw
 {
     namespace engine
     {
-        struct EngineSubsystemBindResult; // 묶기 결과는 호스트(엔진 시작)만 읽는다 — 서브시스템을 얻기만 하는 TU 가 등록 표 헤더(EngineSubsystemRegistration.h)를 읽지 않게 앞 선언한다
+        struct EngineSubsystemLinkResult; // 묶기 결과는 호스트(엔진 시작)만 읽는다 — 서브시스템을 얻기만 하는 TU 가 등록 표 헤더(EngineSubsystemRegistration.h)를 읽지 않게 앞 선언한다
 
         // ------------------------------------------------------------------------------
         // 1) 바인딩 — 호스트가 범위를 세운 뒤 묶고, 그 범위를 내리기 전에 끊는다
@@ -41,13 +41,13 @@ namespace sw
         /**
          * @brief @p subsystems(엔진 범위 — 부모 범위까지 찾는다)에서 등록된 칸을 모두 찾아 둡니다.
          * @return `Bound` 가 아니면 호스트는 서지 않는다. `MissingRequired` 는 비어 있는 필수 칸의 타입 이름을 준다 — 그 함수로 게이팅되는 스무 곳이 조용히
-         *         폴백으로 가는 것(배포본에서 셰이더 캐시를 건너뛰고 DXC 를 부르다 죽은 적이 있다)을 기동에서 막는다. `AlreadyBound` 는 이 프로세스에 이미 엔진이
+         *         폴백으로 가는 것(배포본에서 셰이더 캐시를 건너뛰고 DXC 를 부르다 죽은 적이 있다)을 기동에서 막는다. `AlreadyLinked` 는 이 프로세스에 이미 엔진이
          *         묶였다는 뜻이다 — 프로세스당 엔진 하나가 계약이라(칸은 타입마다 하나) 앞 엔진의 칸을 덮지 않고 거절한다.
          * @note 로케이터는 끊을 때까지 살아 있어야 합니다(`getEngineSubsystems` 가 돌려준다).
          */
-        [[nodiscard]] SW_API EngineSubsystemBindResult bindEngineSubsystems( const ISubsystemLocator& subsystems );
+        [[nodiscard]] SW_API EngineSubsystemLinkResult linkEngineSubsystems( const ISubsystemLocator& subsystems );
         /** @brief @p subsystems 로 묶은 바인딩을 끊습니다. 찾아 둔 서브시스템이 소멸하기 전에 부릅니다. 다른 범위(묶지 못한 엔진)면 아무것도 하지 않는다. */
-        SW_API void unbindEngineSubsystems( const ISubsystemLocator& subsystems );
+        SW_API void unlinkEngineSubsystems( const ISubsystemLocator& subsystems );
         /**
          * @brief 필수 칸(`SW_SUBSYSTEM_SLOT( T, Required )`)을 모두 찾았는지 반환합니다. bind/unbind 때 한 번 센 플래그입니다.
          * @details `Component::getTypeInfo()` 가 캐스트마다 이것을 부르므로 부를 때마다 칸을 훑지 않는다.
@@ -59,7 +59,7 @@ namespace sw
          * @param bSkipAlreadyBound true 면 @p outScope 에 이미 걸린 타입은 건너뜁니다 — 테스트가 자기 서브시스템(예: 씬 매니저)을 먼저 걸고 나머지를 채울 때만 쓴다. false 면 겹침은 결함이라 멈춘다.
          * @note 빈 칸은 걸지 않는다. 호스트 전용 서브시스템(모듈 컴파일러)은 호스트가 그 뒤에 더 건다.
          */
-        SW_API void bindModuleSubsystems( SubsystemCollection& outScope, bool bGameModuleOnly, bool bSkipAlreadyBound = false );
+        SW_API void linkModuleSubsystems( SubsystemCollection& outScope, bool bGameModuleOnly, bool bSkipAlreadyBound = false );
 
         /** @brief 묶인 범위(모듈이 매단 자식 · 상위 범위까지)의 초기화된 서브시스템을 낮은 범위(먼저 서는 쪽)부터 채웁니다. 엔진이 묶이지 않았으면 비운다. */
         SW_API void collectInitializedSubsystems( vector<Subsystem*>& outListSubsystem );

@@ -110,20 +110,20 @@ namespace sw
          * @brief 리그의 `skeletalMesh` 이름에 유닛을 연결합니다(장비 부품, 다른 캐릭터). @p sockets 는 그 유닛의 소켓 에셋입니다(소켓 대상이 씁니다).
          * @details 연결하지 않은 이름은 자식에서 먼저, 그다음 매니저 전체에서 같은 이름의 오브젝트를 찾는다. 외형 통합은 이 함수로 슬롯 유닛을 연결한다.
          */
-        void bindUnit( const hashed_string& skeletalMeshName, SkeletalMeshComponent* pSkeletalMesh, shared_ptr<const SocketSet> sockets = nullptr );
+        void linkUnit( const hashed_string& skeletalMeshName, SkeletalMeshComponent* pSkeletalMesh, shared_ptr<const SocketSet> sockets = nullptr );
         /**
          * @brief 리그의 `skeletalMesh` 이름에 본 없는 강체 오브젝트(정적 메시 무기 같은 장비 부품)를 연결합니다. 그 유닛의 소켓 대상은 "오브젝트 월드 × 소켓 로컬" 로 풀립니다.
          * @details 소켓 로컬은 오브젝트 원점 기준이다(강체 부품의 루트, 외형 소켓 테이블의 강체 유닛과 같은 규약). 본 대상은 오류다. 의존은 걸지 않는다. 부품 위치는
          *          지난 프레임 값이므로 손에 붙은 부품은 `space` 로 손 본 기준으로 받아야 늦지 않는다. @p pObject 가 nullptr 이면 연결을 풀고 그 대상은 값이 없다(노드가 쉰다).
          */
-        void bindRigidUnit( const hashed_string& skeletalMeshName, GameObject* pObject, shared_ptr<const SocketSet> sockets );
+        void linkRigidUnit( const hashed_string& skeletalMeshName, GameObject* pObject, shared_ptr<const SocketSet> sockets );
         /**
-         * @brief `bindRigidUnit` 과 같되 소켓 로컬의 기준이 오브젝트 루트가 아니라 컴포넌트 @p pFrame 입니다(카메라 자식인 1인칭 총처럼 오브젝트를 따로 두지 않는 부품).
+         * @brief `linkRigidUnit` 과 같되 소켓 로컬의 기준이 오브젝트 루트가 아니라 컴포넌트 @p pFrame 입니다(카메라 자식인 1인칭 총처럼 오브젝트를 따로 두지 않는 부품).
          * @details 위치는 지난 프레임 값일 수 있다 — 같은 틱 그룹의 카메라가 먼저 돌면 이번 프레임 값이다. @p pFrame 이 nullptr 이면 연결을 풀고 노드가 쉰다.
          */
-        void bindRigidComponentUnit( const hashed_string& skeletalMeshName, SceneComponent* pFrame, shared_ptr<const SocketSet> sockets );
+        void linkRigidComponentUnit( const hashed_string& skeletalMeshName, SceneComponent* pFrame, shared_ptr<const SocketSet> sockets );
         /** @brief 리그의 `object` 이름에 오브젝트를 겁니다. 걸지 않은 이름은 같은 이름의 오브젝트를 찾습니다. */
-        void bindObject( const hashed_string& objectName, GameObject* pObject );
+        void linkObject( const hashed_string& objectName, GameObject* pObject );
         /**
          * @brief 해석된 외형의 소켓 테이블을 연결합니다(참조만 합니다). 소켓 대상의 이름(`MainHand.Grip`)을 이 테이블에서 먼저 찾고, 그 소켓의 유닛을 @p listUnitByIndex
          *        (테이블의 유닛 번호에서 유닛으로 가는 목록)에서 고릅니다. 표면 기준 소켓의 체형 보정은 따르지 않습니다(부모 본 + 소켓 로컬).
@@ -170,7 +170,7 @@ namespace sw
             const SkeletalMeshComponent*            _pFrameUnit{ nullptr }; ///< 이번 프레임에 찾은 대상 유닛이다(프레임 시작부터 평가가 끝날 때까지만 참조한다).
             TComponentHandle<SkeletalMeshComponent> _skeletalMesh{};        ///< 다른 유닛(본이나 소켓 대상)이다.
             GameObjectHandle                        _object{};              ///< 오브젝트를 대상으로 삼는다.
-            TComponentHandle<SceneComponent>        _frame{};               ///< 컴포넌트를 대상으로 삼는다(`bindRigidComponentUnit`).
+            TComponentHandle<SceneComponent>        _frame{};               ///< 컴포넌트를 대상으로 삼는다(`linkRigidComponentUnit`).
             optional<uint32>                        _skeletalMeshBone{};    ///< 대상 유닛의 본이다(없으면 유닛 원점).
             optional<uint32>                        _spaceBone{};           ///< `space` 에 지정한 내 유닛의 본이다.
             uint8                                   _bBound{ SW_FALSE };
@@ -182,8 +182,8 @@ namespace sw
             hashed_string                           _name{};
             SharedAssetRef<SocketSet>               _sockets{};
             TComponentHandle<SkeletalMeshComponent> _skeletalMesh{};
-            GameObjectHandle                        _rigidObject{}; ///< 강체 유닛(`bindRigidUnit`)이면 그 오브젝트다. 이때 `_skeletalMesh` 은 비어 있다
-            TComponentHandle<SceneComponent>        _rigidFrame{};  ///< 컴포넌트가 기준인 강체 유닛(`bindRigidComponentUnit`)이면 그 컴포넌트다
+            GameObjectHandle                        _rigidObject{}; ///< 강체 유닛(`linkRigidUnit`)이면 그 오브젝트다. 이때 `_skeletalMesh` 은 비어 있다
+            TComponentHandle<SceneComponent>        _rigidFrame{};  ///< 컴포넌트가 기준인 강체 유닛(`linkRigidComponentUnit`)이면 그 컴포넌트다
         };
 
         struct ObjectBinding
@@ -193,7 +193,7 @@ namespace sw
         };
 
         /** @brief 유닛, 에셋, 대상을 다시 바인딩합니다(게임 스레드). */
-        void bindRig();
+        void linkRig();
         /** @brief 소켓 · 본 대상이 가리키는 유닛과 본(소켓이면 부모 본과 소켓 로컬)입니다. */
         struct SocketTargetResolution
         {
@@ -205,8 +205,8 @@ namespace sw
             bool                   _bSocketRoot{ false };
         };
         /** @brief 바깥 대상을 오브젝트와 유닛에 연결하고 의존을 등록합니다. */
-        void bindExternalTargets();
-        /** @brief 같은 이름의 유닛 연결이 있으면 @p binding 으로 바꾸고 없으면 더한 뒤, 대상을 다시 묶습니다(`bindUnit` · `bindRigidUnit` · `bindRigidComponentUnit` 공통). */
+        void resolveExternalTargets();
+        /** @brief 같은 이름의 유닛 연결이 있으면 @p binding 으로 바꾸고 없으면 더한 뒤, 대상을 다시 묶습니다(`linkUnit` · `linkRigidUnit` · `linkRigidComponentUnit` 공통). */
         void setUnitBinding( const SkeletalMeshBinding& binding );
         /** @brief 유닛 · 소켓 대상이 가리키는 유닛과 본을 찾습니다. 소켓이 없으면 오류를 남기고 false 이며, 아직 유닛이 없는 것은 true 로 두고 `_pTargetUnit` 이 null 입니다. */
         [[nodiscard]] bool resolveSocketTarget( const RigTargetDef& def, string_view label, SocketTargetResolution& outResolved ) const;
@@ -215,7 +215,7 @@ namespace sw
         /** @brief 이름의 유닛(명시 → 자식 → 매니저)입니다. */
         SkeletalMeshComponent* findUnitByName( const hashed_string& skeletalMeshName, shared_ptr<const SocketSet>* pOutSockets ) const;
         /** @brief 이름의 명시 연결입니다. 없으면 nullptr 입니다. */
-        /** @brief 리그에 자기 유닛의 소켓을 이름으로 찾는 대상이 있으면 true 입니다(소켓 출처가 올 때까지 묶기를 미룬다 — `bindRig`). */
+        /** @brief 리그에 자기 유닛의 소켓을 이름으로 찾는 대상이 있으면 true 입니다(소켓 출처가 올 때까지 묶기를 미룬다 — `linkRig`). */
         bool                       needsSockets() const;
         const SkeletalMeshBinding* findUnitBinding( const hashed_string& skeletalMeshName ) const;
         /** @brief 이름의 오브젝트(명시 → 매니저)입니다. */
@@ -224,7 +224,7 @@ namespace sw
         bool wouldCreateCycle( const SkeletalMeshComponent* pUpstream ) const;
         /** @brief 물리 에셋의 구와 캡슐을 스프링 공유 충돌체로 옮깁니다. */
         void loadSharedColliders();
-        // 유닛 단계 작업의 훅(`AnimationPhaseTaskTable`, `bindRig` 이 표를 짓는다). 커브 출처와 소켓 해석은 `PoseModifierCurveSource` · `PoseModifierSocketResolver` 가 따로 맡는다.
+        // 유닛 단계 작업의 훅(`AnimationPhaseTaskTable`, `linkRig` 이 표를 짓는다). 커브 출처와 소켓 해석은 `PoseModifierCurveSource` · `PoseModifierSocketResolver` 가 따로 맡는다.
         bool isAnimationActive() const;
         /** @brief 켜져 있고 평가할 노드(켜짐 · 가중치 > 0 · LOD 로 꺼지지 않음)가 있을 때만 포즈를 쓴다 — `RigInstance::canWritePose`, 평가가 같은 판정으로 건너뛴다. */
         AnimationPoseAccess getPoseAccess() const;

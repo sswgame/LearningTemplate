@@ -345,9 +345,9 @@ namespace sw
         /** @brief 스킨드 부품 오브젝트를 만들어 몸에 잇고 돌려줍니다(`syncParts` 의 일부). @p pBodyScene 이 없으면 붙이지 않습니다. 만든 구간 컴포넌트는 @p outListSection 에 담습니다. */
         GameObject* spawnSkinnedPart( GameObjectManager& manager, SkeletalMeshComponent& body, SceneComponent* pBodyScene, const ResolvedPart& part,
                                       vector<TComponentHandle<MeshSectionComponent>>& outListSection );
-        /** @brief 휘지 않는 스킨드 부품(`deforms="false"`)의 단단한 메시 오브젝트를 만들어 돌려줍니다. 소켓 하나를 따른다(`bindSocketParts`). 만든 구간 컴포넌트는 @p outListSection 에 담습니다. */
+        /** @brief 휘지 않는 스킨드 부품(`deforms="false"`)의 단단한 메시 오브젝트를 만들어 돌려줍니다. 소켓 하나를 따른다(`attachSocketParts`). 만든 구간 컴포넌트는 @p outListSection 에 담습니다. */
         GameObject* spawnRigidPart( GameObjectManager& manager, const ResolvedPart& part, vector<TComponentHandle<MeshSectionComponent>>& outListSection );
-        /** @brief 스프라이트 부품의 오브젝트(`SpriteComponent` — 클립 · 그리기 순서 `layer`)를 만들어 돌려줍니다. 소켓에 붙인다(`bindSocketParts`). */
+        /** @brief 스프라이트 부품의 오브젝트(`SpriteComponent` — 클립 · 그리기 순서 `layer`)를 만들어 돌려줍니다. 소켓에 붙인다(`attachSocketParts`). */
         GameObject* spawnSpritePart( GameObjectManager& manager, const ResolvedPart& part );
         /** @brief 다시 조립해도 그대로 둔 부품 @p inoutKept 에 같은 부품 안에서 바뀔 수 있는 것(구간 머티리얼, 스프라이트 그리기 순서)을 맞춥니다. */
         void refreshKeptPart( GameObjectManager& manager, SpawnedPart& inoutKept );
@@ -361,14 +361,14 @@ namespace sw
         /** @brief 부품 하나를 거둡니다 — @p bPool 이고 소켓 부품이면 풀에 넣고, 풀이 거절하거나 아니면 지웁니다. */
         void retirePart( GameObjectManager& manager, GameObject& object, const SpawnedPart& spawned, bool bPool ) const;
         /** @brief 소켓 부품을 붙을 위치에 부착합니다. */
-        void bindSocketParts( GameObjectManager& manager );
+        void attachSocketParts( GameObjectManager& manager );
         /**
-         * @brief 같은 오브젝트의 후처리 리그(`PoseModifierComponent`)에 소켓 에셋을 가진 소켓 부품을 칸 이름의 강체 유닛으로 잇습니다(`bindRigidUnit`).
+         * @brief 같은 오브젝트의 후처리 리그(`PoseModifierComponent`)에 소켓 에셋을 가진 소켓 부품을 칸 이름의 강체 유닛으로 잇습니다(`linkRigidUnit`).
          *        리그의 `{ "unit": "MainHand", "socket": "SupportHand" }` 가 지금 든 무기의 소켓을 따른다. 이번 조립에 없는 칸은 연결을 풉니다.
          */
-        void bindRigUnits( GameObjectManager& manager );
+        void linkRigUnits( GameObjectManager& manager );
         /** @brief 리그에 이은 칸을 모두 풉니다. */
-        void unbindRigUnits();
+        void unlinkRigUnits();
         /** @brief 머티리얼 값을 주인의 부품마다 적용합니다. 구간을 적은 값(`ResolvedMaterialValue::_section`)은 그 구간을 그리는 메시에만 겁니다. */
         void applyMaterialValues( GameObjectManager& manager, SkeletalMeshComponent& body );
         /** @brief 보임 여부를 몸과 부품에 적용합니다. 숨겼던 부품이 다시 보이면 그 리그 시뮬레이션을 다시 시작합니다(`restartPartDynamics`). */
@@ -507,7 +507,7 @@ namespace sw
         SW_TRANSIENT vector<SpawnedPart> _listSpawnedPart;
         SW_CODEC_STATE vector<SlotOverride> _listSlotOverride;
         SW_TRANSIENT vector<hashed_string> _listHiddenSlot;                     ///< 보임과 따로 숨기는 슬롯(`setHiddenSlots`)
-        SW_TRANSIENT vector<hashed_string> _listRigUnit;                        ///< 후처리 리그에 강체 유닛으로 이은 칸(`bindRigUnits`)
+        SW_TRANSIENT vector<hashed_string> _listRigUnit;                        ///< 후처리 리그에 강체 유닛으로 이은 칸(`linkRigUnits`)
         SW_TRANSIENT TComponentHandle<SkeletalMeshComponent> _taskUnit;         ///< 단계 작업을 등록한 몸 유닛
         SW_CODEC_STATE AppearanceSelection                   _selection;        ///< 선택 입히기의 선택(`applySelection` · `previewSelection` — `_bSelectionSet` 일 때만 쓴다)
         const AppearanceDatabase*                            _pPreviewDatabase; ///< 미리보기 입히기의 데이터(빌린 것). 있으면 게임 서비스를 보지 않고 구운 메시 캐시를 건너뛴다

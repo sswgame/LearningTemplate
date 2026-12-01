@@ -593,7 +593,7 @@ namespace sw
             SW_LOG_ERROR_ONCE_ID( "FrameRecorder.ComputeImplementationNotReady", "Pass '%#' compute implementation has no PSO or no RW output - it does not run", passDesc._name );
             return;
         }
-        // 입력은 레벨 콜백이 셰이더 읽기로, 출력은 이 패스의 UAV 선언으로 RW 텍스처 상태로 옮겼다(`bindPassCallbacks`). 칸은 PSO 뒤에 건다.
+        // 입력은 레벨 콜백이 셰이더 읽기로, 출력은 이 패스의 UAV 선언으로 RW 텍스처 상태로 옮겼다(`registerPassCallbacks`). 칸은 PSO 뒤에 건다.
         IRHIPassCommandList& cmd = *context._pCmd;
         cmd.setComputePipelineState( pipeline._pso );
         // 크기는 뷰 사각형이 덮는 텍셀이다(자동 렌더 배율 — 풀은 그대로). 원본 텍셀도 사각형 기준이라 셰이더의 픽셀 → UV · 클램프가 사각형 안에 머문다.
@@ -672,7 +672,7 @@ namespace sw
             return;
         }
         // 출력 · 입력은 컴퓨트 패스 셰이더의 RW 칸이다(Bindless::storeRwTexture2D · loadRwTexture2D).
-        // 출력은 UAV, 입력은 UAV 읽기로 이 패스가 선언했다 — 레벨 콜백이 RW 텍스처 상태로 옮기고, 앞 컴퓨트의 쓰기 뒤면 텍스처 UAV 배리어로 기다린다(`bindPassCallbacks`).
+        // 출력은 UAV, 입력은 UAV 읽기로 이 패스가 선언했다 — 레벨 콜백이 RW 텍스처 상태로 옮기고, 앞 컴퓨트의 쓰기 뒤면 텍스처 UAV 배리어로 기다린다(`registerPassCallbacks`).
         RootConstants constants{};
         constants._width  = _pActiveView->scaleToRect( output, true ); // 사각형 밖은 디스패치하지 않는다
         constants._height = _pActiveView->scaleToRect( output, false );

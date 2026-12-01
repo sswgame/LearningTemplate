@@ -95,7 +95,7 @@ namespace sw
         return true;
     }
 
-    void WesternOutlaw::rebindCatalog( const WesternCatalog& catalog, const ItemCatalog& items )
+    void WesternOutlaw::relinkCatalog( const WesternCatalog& catalog, const ItemCatalog& items )
     {
         _pCatalog     = &catalog;
         _pItemCatalog = &items;

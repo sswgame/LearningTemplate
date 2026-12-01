@@ -258,14 +258,14 @@ namespace sw
             }
         }
 
-        bool bindGlobalVariableEnumNames()
+        bool registerGlobalVariableEnumNames()
         {
             GlobalVariableManager& variables = getSubsystem<GlobalVariableManager>();
             variables.setEnumTextParser( SW_DELEGATE_FUNCTION( GlobalVariableEnumTextParser, parseGlobalVariableEnumText ) );
             return variables.applyPendingEnumText();
         }
 
-        void unbindGlobalVariableEnumNames()
+        void unregisterGlobalVariableEnumNames()
         {
             // 파서는 매니저의 멤버다 — 매니저가 이미 내려갔으면 뗄 것도 함께 사라졌다.
             GlobalVariableManager* const pVariables = findSubsystem<GlobalVariableManager>();

@@ -42,7 +42,7 @@ namespace sw
         const hashed_string& getReceiver() const { return _receiver; }
 
         /** @brief 이 받는 쪽을 든 목록입니다(`GameFeatureComponentSubsystem` 만 부른다 — 사라지는 목록은 nullptr 로 푼다). */
-        void bindComponents( GameFeatureComponentSubsystem* pComponents ) { _pComponents = pComponents; }
+        void linkComponents( GameFeatureComponentSubsystem* pComponents ) { _pComponents = pComponents; }
         /** @brief 규칙 @p rule 의 컴포넌트를 이 오브젝트에 붙입니다. 이미 있으면 붙이지 않고, 만들 수 없는 형식이면 경고합니다. 틱 밖에서만 부른다. */
         void addFeatureComponent( const GameFeatureComponentRule& rule );
         /** @brief 규칙 @p ruleID 가 붙인 컴포넌트를 뗍니다(이미 사라졌으면 할 일이 없다). */

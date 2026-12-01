@@ -790,7 +790,7 @@ namespace sw
         _pDebugChecks->recordNanCheck( *pDevice, _pipelineResource.getGraphPass(), _state.getMainView()._transientPool, _psoManager.getComputePSO( RenderPassKind::NanCheck ) );
     }
 
-    bool FrameRecorder::bindPassCallbacks()
+    bool FrameRecorder::registerPassCallbacks()
     {
         const vector<RenderGraphPassDesc>& listPass = _pipelineResource.getGraphPass();
         _state._graph.clear();
@@ -928,7 +928,7 @@ namespace sw
             return false;
         }
         rebuildTransientAliasPlan();
-        return bindFramePassCallbacks();
+        return registerFramePassCallbacks();
     }
 
     void FrameRecorder::appendEngineResourceAccesses( const RenderGraphPassDesc& pass, bool bTonemapPass, vector<RenderGraphResourceAccess>& inoutListAccess )
@@ -1047,7 +1047,7 @@ namespace sw
         SW_PROFILE_COUNT( "RT.Frame.transientAliases", _state._transientAliasPlan._mapAliasToOwner.size() );
     }
 
-    bool FrameRecorder::bindFramePassCallbacks()
+    bool FrameRecorder::registerFramePassCallbacks()
     {
         RenderGraph& frameGraph = _state._frameGraph;
         frameGraph.clear();
@@ -1117,7 +1117,7 @@ namespace sw
 
     void FrameRecorder::onFrameGraphPassExecute( const RenderGraphPassContext& graphContext )
     {
-        // 패스 번호(`_payload`)는 `_listFramePass` 차례다(`bindFramePassCallbacks`). 리스트는 그래프가 늘 싣는다 — 직렬 · 큐 실행이 같은 `recordPassBody` 다.
+        // 패스 번호(`_payload`)는 `_listFramePass` 차례다(`registerFramePassCallbacks`). 리스트는 그래프가 늘 싣는다 — 직렬 · 큐 실행이 같은 `recordPassBody` 다.
         const vector<RenderGraphPassDesc>& listFramePass = _pipelineResource.getFramePass();
         const uint32                       passIndex     = graphContext._payload;
         SW_ASSERT( passIndex < listFramePass.size() );
@@ -1266,7 +1266,7 @@ namespace sw
         if ( _pDevice == nullptr )
             return;
 
-        // 패스 번호(`_payload`)는 파이프라인 패스 차례이고 그 뒤가 모듈 확장 패스다(`bindPassCallbacks`) — 이름 해시로 다시 찾지 않는다.
+        // 패스 번호(`_payload`)는 파이프라인 패스 차례이고 그 뒤가 모듈 확장 패스다(`registerPassCallbacks`) — 이름 해시로 다시 찾지 않는다.
         const vector<RenderGraphPassDesc>& listPass    = _pipelineResource.getGraphPass();
         const uint32                       passCount   = static_cast<uint32>( listPass.size() );
         const uint32                       passIndex   = graphContext._payload;

@@ -42,7 +42,7 @@ namespace sw
 
     CacheServerBus::~CacheServerBus() = default; // 구독이 라우터의 델리게이트를 뗀다. 라우터가 먼저 내려갔으면(`shutdown`) 구독은 이미 무효다
 
-    bool CacheServerBus::bindRouter( CacheStoreRouter* pRouter )
+    bool CacheServerBus::linkRouter( CacheStoreRouter* pRouter )
     {
         if ( _listSubscription.empty() == false )
             return false;

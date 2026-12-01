@@ -24,7 +24,7 @@ namespace sw
 
     void CoasterCarComponent::assignCar( GameObjectHandle gameMode, int32 coasterIndex, int32 carIndex )
     {
-        bindGameMode( gameMode );
+        linkGameMode( gameMode );
         _coasterIndex = coasterIndex;
         _carIndex     = carIndex;
     }

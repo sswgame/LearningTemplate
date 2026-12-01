@@ -368,7 +368,7 @@ namespace sw
                 if ( bInteractive == false || pShaderCache == nullptr )
                     return {};
 #if defined( SW_PLATFORM_WINDOWS )
-                return pShaderCache->bindCompileRetryDialog( &DevToolsClientInternal::showShaderCompileRetryDialog );
+                return pShaderCache->registerCompileRetryDialog( &DevToolsClientInternal::showShaderCompileRetryDialog );
 #elif defined( SW_PLATFORM_LINUX ) || defined( SW_PLATFORM_ANDROID ) || defined( SW_PLATFORM_WEB )
                 return {}; // 단언 창처럼 OS 창이 없다 — 실패를 그대로 받는다
 #else

@@ -51,7 +51,7 @@ namespace sw
 
     void RTSUnitViewComponent::assignUnit( GameObjectHandle gameMode, SlotHandle unitID, float32 modelWidth )
     {
-        bindGameMode( gameMode );
+        linkGameMode( gameMode );
         _unitID     = unitID;
         _modelWidth = modelWidth > 0.0f ? modelWidth : 1.0f;
         _yaw        = MathUtil::kPi; // 처음엔 카메라(남쪽) 쪽을 본다

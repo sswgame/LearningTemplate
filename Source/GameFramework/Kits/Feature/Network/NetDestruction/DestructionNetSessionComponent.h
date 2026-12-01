@@ -14,7 +14,7 @@
  *          `DestructionNetSession`(같은 파일): 실제 네트워크 세션(전용 서버 · 리슨 호스트 · 클라이언트) 위에서 씬의 파괴 오브젝트를 복제하고, 구조 해시를 로그 줄로 남깁니다.
  *          - 번호: 씬의 번호표(`NetObjectTableSubsystem`)의 번호다. 씬 오브젝트는 이름 해시라 서버와 클라이언트가 같은 씬 문서에서 같은 번호를 얻는다(한쪽에만 있는
  *            오브젝트가 번호를 밀지 않는다). 플레이 중에 생긴 파괴 오브젝트는 서버가 `NetObjectTableSubsystem::registerSpawned` 로, 클라이언트가 게임의 스폰 복제로
- *            `bindSpawned` 하면 다음 `update` 에서 등록된다 — 번호가 없는 오브젝트는 복제하지 않는다.
+ *            `registerSpawnedWithID` 하면 다음 `update` 에서 등록된다 — 번호가 없는 오브젝트는 복제하지 않는다.
  *          - 권한: 서버만 피해를 만든다. 클라이언트는 컴포넌트 권한을 끄고(`DestructionReplicationClient::registerObject`) 서버의 사건을 받는다.
  *            폭발 드럼통(`ExplosiveBarrelComponent`)처럼 피해를 내는 장치는 서버의 게임플레이라 클라이언트에서 끈다.
  *          - 해시 로그: 오브젝트의 사건 수가 바뀔 때마다 id 가 `DestructionNetSession.HashLine` 인 로그 줄 하나를 JSON 본문(`side` · `id` · `events` · `hash` · `name`)으로 남긴다.

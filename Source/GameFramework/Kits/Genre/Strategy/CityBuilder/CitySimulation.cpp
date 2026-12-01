@@ -274,7 +274,7 @@ namespace sw
     // ------------------------------------------------------------------------------
     // 건설
     // ------------------------------------------------------------------------------
-    void CitySimulation::bindLand( LandRegistry& land, const int2& origin )
+    void CitySimulation::claimLand( LandRegistry& land, const int2& origin )
     {
         _land.bind( land, origin, hashed_string( "CityBuilder" ) );
     }

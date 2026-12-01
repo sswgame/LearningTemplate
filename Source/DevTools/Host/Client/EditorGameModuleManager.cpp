@@ -219,8 +219,8 @@ namespace sw
 
     void EditorGameModuleManager::onAfterEditorReload( DynamicLibraryView library )
     {
-        const ScopedMemoryTag moduleMemoryTag{ kEditorModuleMemoryTag }; // 다시 올린 모듈의 서비스 묶기(표의 `bindService`)가 모듈 코드다
-        if ( bindEditorAPI( library ) == false )
+        const ScopedMemoryTag moduleMemoryTag{ kEditorModuleMemoryTag }; // 다시 올린 모듈의 서비스 묶기(표의 `registerService`)가 모듈 코드다
+        if ( linkEditorAPI( library ) == false )
         {
             markReloadGraphBroken( "EditorAPI bind failed after reload" );
             return;
@@ -293,12 +293,12 @@ namespace sw
     // API 바인딩 · 인스턴스
     // ======================================================================
 
-    bool EditorGameModuleManager::bindEditorAPI( DynamicLibraryView library )
+    bool EditorGameModuleManager::linkEditorAPI( DynamicLibraryView library )
     {
         if ( ModuleInstanceUtil::exportAPIFromLibrary<EditorAPI, PFN_ExportEditorAPI>( library, kEditorModuleSymbols, _editorAPI ) == false )
             return false;
 
-        rebindEditorSubsystems();
+        relinkEditorSubsystems();
 
         if ( registerModuleTypes( sw::config::kTargetEditorModule ) == false )
             return false;
@@ -314,7 +314,7 @@ namespace sw
             return _editor != nullptr;
         }
 
-        rebindEditorSubsystems();
+        relinkEditorSubsystems();
         return createEditorInstance();
     }
 

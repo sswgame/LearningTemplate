@@ -125,7 +125,7 @@ namespace sw
             SW_LOG_ERROR_ID( "EconomyService.EconomyServiceNeedsRefundRecovery", "EconomyService needs a refund recovery policy (_refundRecovery: Debt or Unspent)" );
             return false;
         }
-        _store.bindStore( &store );
+        _store.linkStore( &store );
         _settings = settings;
         _refundCursorJob.setPeriod( settings._refundCursorRetryMs ); // 첫 틱에 읽고, 못 읽었으면 이 간격 뒤에 다시 읽는다
         _deliveryJob.setPeriod( settings._deliveryScanIntervalMs );  // 기동 직후 한 번 읽는다
@@ -159,7 +159,7 @@ namespace sw
         _mapTicketToCall.clear();
         setReady( false );
         _presenceFinds.unbind(); // 잔액 알림 찾기가 이 객체를 부르지 않게 한다(저장 작업을 회수한 뒤 — 그 완료가 찾기를 낼 수 있다). 기다리던 알림은 버린다
-        _store.bindStore( nullptr );
+        _store.linkStore( nullptr );
     }
 
     void EconomyService::submitCall( const EconomyCall& call, const ReplyDelegate& onReply )

@@ -52,7 +52,7 @@ namespace sw
      *          그래서 `release` 는 GPU 자원을 해제하지 않습니다. 마지막 `shared_ptr` 이 놓일 때 해제됩니다.
      *          `TextureCache` 는 `unique_ptr` 이라 참조가 0 이면 그 자리에서 해제합니다.
      *       2. `acquire` 가 먼저 세고 실패하면 되돌립니다. `TextureCache` 는 성공한 뒤에 셉니다.
-     *       게임 스레드 API(`acquire` · `reload`)는 디바이스를 받지 않는다 — 리로드는 엔진이 붙인 디바이스(`bindDevice`)를 쓰고, 백엔드를 바꾸면
+     *       게임 스레드 API(`acquire` · `reload`)는 디바이스를 받지 않는다 — 리로드는 엔진이 붙인 디바이스(`linkDevice`)를 쓰고, 백엔드를 바꾸면
      *       `SceneRHISubsystem` 이 떼고 다시 붙인다(언리얼 `UMaterial` 게임 스레드 API 에 RHI 인자가 없다). 초기화는 `initializePending` 한 길이다.
      */
     class SW_API MaterialCache final : public AssetCacheBase
@@ -87,7 +87,7 @@ namespace sw
          */
         [[nodiscard]] ReloadResult reload( const AssetID& assetID );
         /** @brief 다시 로드에 쓸 디바이스를 붙이거나(엔진이 RHI 를 세울 때) 뗍니다(nullptr, 내릴 때). */
-        void bindDevice( IRHIDevice* pDevice );
+        void linkDevice( IRHIDevice* pDevice );
         /**
          * @brief 쥔 머티리얼과 앞으로 만들 머티리얼의 품질 상한 @p level · 셰이더 LOD 상한 @p maxShaderLOD(`Material::setQualityCap`)를 정합니다. 게임 스레드가 부른다.
          * @details 렌더러 서브시스템이 기동 때와 품질 단계를 바꿀 때 엔진 설정의 `RenderSettings::_materialQualityLevel` · `_maxShaderLOD` 를 넣는다. 언리얼이 `r.MaterialQualityLevel` 을

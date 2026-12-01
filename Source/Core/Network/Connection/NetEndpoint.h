@@ -473,9 +473,9 @@ namespace sw
         /** @brief 다음에 `update` 를 불러야 하는 시각입니다 — 살아 있는 연결의 가장 이른 기한. 연결이 없으면 `max()` 이고, 아직 `update` 를 돈 적이 없으면 `min()` 입니다. */
         MonotonicNanoseconds getNextUpdateTime() const SW_EXCLUDES_LOCK( _mutex );
         /** @brief 이 스레드를 `update` 스레드 역할의 소유자로 정합니다(`NetEndpointThread` 가 스레드를 시작할 때). Debug 가 `update` 진입에서 스레드를 확인한다. */
-        void bindUpdateThread() { _updateThread.bindToCurrentThread(); }
+        void attachUpdateThread() { _updateThread.attachToCurrentThread(); }
         /** @brief `update` 스레드 역할을 놓습니다(그 스레드가 끝날 때) — 다음에 `update` 를 부르는 스레드가 받는다. */
-        void releaseUpdateThread() { _updateThread.unbind(); }
+        void detachUpdateThread() { _updateThread.detach(); }
 
         /**
          * @brief 한 엔드포인트 잠금 안에서 대상의 연결마다 넣고, 깨우기는 잠금을 놓은 뒤 한 번 합니다. 키트는 `send` 를 부른다.

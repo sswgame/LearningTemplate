@@ -303,7 +303,7 @@ SW_TEST_CASE( OpsHTTPEndpointTest, GameNetSessionMetricsReachTheMetricsPath )
     MetricRegistry          metrics;
     GameNetSessionSubsystem session{ engine::getSubsystem<AssetComposition>() };
     session.setRunWireContent( GameNetWireContent{} );
-    session.bindMetricRegistry( &metrics );
+    session.linkMetricRegistry( &metrics );
     GameNetSessionParams params;
     params._role = GameNetRole::Server; // 포트 0 — 운영체제가 고른다
     SW_REQUIRE_TRUE( session.initialize( params ) );
@@ -327,6 +327,6 @@ SW_TEST_CASE( OpsHTTPEndpointTest, GameNetSessionMetricsReachTheMetricsPath )
     SW_EXPECT_TRUE( response.find( "net_disconnects_total{shard=\"0\",reason=\"Timeout\"} 0\n" ) != string::npos ); // 사유마다 시리즈가 열거에서 선다
     SW_EXPECT_TRUE( response.find( "reason=\"None\"" ) == string::npos );                                           // None 은 끊김 사유가 아니다
 
-    session.bindMetricRegistry( nullptr ); // 레지스트리보다 세션이 늦게 닫힌다(전용 서버와 같은 순서)
+    session.linkMetricRegistry( nullptr ); // 레지스트리보다 세션이 늦게 닫힌다(전용 서버와 같은 순서)
     session.shutdown();
 }

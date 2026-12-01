@@ -105,7 +105,7 @@ namespace sw
         GameObject*            pOwner = getOwner();
         PoseModifierComponent* pRig   = pOwner != nullptr ? pOwner->getComponent<PoseModifierComponent>() : nullptr;
         if ( pRig != nullptr && _lookSourceObject.empty() == false )
-            pRig->bindObject( _lookSourceObject, pPlayer );
+            pRig->linkObject( _lookSourceObject, pPlayer );
     }
 
     void ShooterAvatarComponent::setReplicatedPose( const ShooterAvatarPose& pose )

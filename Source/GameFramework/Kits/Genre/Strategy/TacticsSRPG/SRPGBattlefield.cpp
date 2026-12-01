@@ -140,7 +140,7 @@ namespace sw
             pUnit->_bCommander = bCommander ? SW_TRUE : SW_FALSE;
     }
 
-    bool SRPGBattlefield::bindLand( LandRegistry& land, const int2& origin )
+    bool SRPGBattlefield::claimLand( LandRegistry& land, const int2& origin )
     {
         LandBinding binding;
         binding.bind( land, origin, hashed_string( "TacticsSRPG" ) );

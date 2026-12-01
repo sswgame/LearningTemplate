@@ -220,7 +220,7 @@ namespace sw
          * @return 걸었으면 true 입니다. 충돌이면 false 이고 부르는 쪽(`onInitialize`)은 그것을 초기화 실패로 돌려준다 — 키트가 다른 객체를 보며 도는 게임을 띄우지 않는다.
          */
         template <class T>
-        [[nodiscard]] bool bindScopedSubsystem( T* pService )
+        [[nodiscard]] bool registerScopedSubsystem( T* pService )
         {
             if ( _gameScope.bind( pService ) )
                 return true;
@@ -261,7 +261,7 @@ namespace sw
                 return outCatalog != nullptr;
             } ) == false )
                 return false;
-            return bindScopedSubsystem( outCatalog.get() ); // const 칸이다 — 찾는 쪽은 `game::findSubsystem<const TCatalog>()` 로 찾는다
+            return registerScopedSubsystem( outCatalog.get() ); // const 칸이다 — 찾는 쪽은 `game::findSubsystem<const TCatalog>()` 로 찾는다
         }
         /**
          * @brief 멤버로 쥐는 카탈로그(@p outCatalog)를 받아 게임 범위에 겁니다. 다시 읽히면 `update` 가 범위의 칸도 새 판으로 바꿔 건다 — 찾는 쪽이 옛 판을 계속 보지 않게.
@@ -276,7 +276,7 @@ namespace sw
                 return outCatalog != nullptr;
             } ) == false )
                 return false;
-            if ( bindScopedSubsystem( outCatalog.get() ) == false ) // const 칸이다 — 찾는 쪽은 `game::findSubsystem<const TCatalog>()` 로 찾는다
+            if ( registerScopedSubsystem( outCatalog.get() ) == false ) // const 칸이다 — 찾는 쪽은 `game::findSubsystem<const TCatalog>()` 로 찾는다
                 return false;
             followScopedSubsystem( outCatalog );
             return true;
@@ -358,7 +358,7 @@ namespace sw
         void requestHomeScene() const;
         /** @brief 이 인스턴스의 게임 범위를 지금 범위 사슬에서 뗍니다(지금 범위면 앞 범위로 되돌리고, 테스트 범위(`ScopedGameScope`)가 이 범위를 상위로 이었으면 그 위를 잇게 한다). */
         void detachGameScope();
-        /** @brief 게임 범위에 같은 타입이 이미 걸려 있음을 알립니다(`bindScopedSubsystem`). */
+        /** @brief 게임 범위에 같은 타입이 이미 걸려 있음을 알립니다(`registerScopedSubsystem`). */
         void reportScopedSubsystemConflict( uint64 typeHash ) const;
 
     protected:

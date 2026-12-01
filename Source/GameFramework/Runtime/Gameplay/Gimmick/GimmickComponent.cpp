@@ -161,7 +161,7 @@ namespace sw
 
     const GimmickComponent::BindingInfo* GimmickComponent::findBinding( const hashed_string& kind )
     {
-        // 매개변수 이름은 `GimmickNodeRegistry::registerBuiltinKinds` 의 선언과 같아야 한다. 어긋나면 `bindParams` 가 회로를 멈춘다.
+        // 매개변수 이름은 `GimmickNodeRegistry::registerBuiltinKinds` 의 선언과 같아야 한다. 어긋나면 `linkParams` 가 회로를 멈춘다.
         static constexpr BindingInfo kArrBinding[] = {
             {       "Volume",        Binding::Volume,             { nullptr, nullptr }},
             {"PressurePlate", Binding::PressurePlate,             { nullptr, nullptr }},
@@ -188,7 +188,7 @@ namespace sw
         return nullptr;
     }
 
-    bool GimmickComponent::bindParams()
+    bool GimmickComponent::linkParams()
     {
         _listBoundParam.assign( static_cast<size_t>( _circuit.getNodeCount() ), BoundParams{} );
         bool bBound = true;
@@ -298,8 +298,8 @@ namespace sw
         GimmickDef def;
         makeDef( def, _issues );
         const bool bParsed = _issues.getIssues().empty();
-        // 매개변수 이름은 로드에서 한 번 대조한다(`bindParams`). 모르는 이름이 있으면 회로를 돌리지 않는다.
-        const bool bBuilt = _circuit.populate( def, game::getSubsystem<GimmickNodeRegistrySubsystem>().getRegistry(), _issues ) && bParsed && bindParams();
+        // 매개변수 이름은 로드에서 한 번 대조한다(`linkParams`). 모르는 이름이 있으면 회로를 돌리지 않는다.
+        const bool bBuilt = _circuit.populate( def, game::getSubsystem<GimmickNodeRegistrySubsystem>().getRegistry(), _issues ) && bParsed && linkParams();
         if ( bBuilt == false )
         {
             _circuit.clear();
@@ -338,7 +338,7 @@ namespace sw
         const bool bRestoreState = _circuit.isBuilt() == false && rebuild() && _state.isEmpty() == false;
         if ( bRestoreState )
             applySavedState( _state );
-        bindNodes();
+        resolveNodeBindings();
         GameObject*        pOwner   = getOwner();
         GameObjectManager* pManager = pOwner != nullptr ? pOwner->getMutableManager() : nullptr;
         if ( pManager != nullptr && _circuit.isBuilt() )
@@ -361,7 +361,7 @@ namespace sw
         return getOwner();
     }
 
-    void GimmickComponent::bindNodes()
+    void GimmickComponent::resolveNodeBindings()
     {
         const GameObject*        pOwner   = getOwner();
         const GameObjectManager* pManager = pOwner != nullptr ? pOwner->getManager() : nullptr;
@@ -739,7 +739,7 @@ namespace sw
         if ( pManager == nullptr || _circuit.isBuilt() == false )
             return;
         if ( _listBinding.size() != static_cast<size_t>( _circuit.getNodeCount() ) )
-            bindNodes();
+            resolveNodeBindings();
         refreshPlateWeights( *pManager );
         pullTriggers( *pManager, true );
         _circuit.step();

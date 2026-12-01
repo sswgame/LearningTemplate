@@ -121,7 +121,7 @@ namespace sw
         static ReflectCallResult makeArguments( const FunctionInfo& function, const vector<ReflectedValue>& listArg, TaskArgs& outArgs );
 
         /** @brief 이벤트에 받는 쪽을 붙이고 그 구독을 돌려줍니다(구독이 사라지면 뗀다. 이벤트를 가진 객체가 먼저 사라지면 무효). 표가 없으면 빈 구독입니다. */
-        [[nodiscard]] static Subscription bindEvent( const EventInfo& event, void* pInstance, const ReflectEventHandler& handler );
+        [[nodiscard]] static Subscription registerEventHandler( const EventInfo& event, void* pInstance, const ReflectEventHandler& handler );
         /** @brief 이벤트를 부릅니다 — 인자는 이벤트 타입대로 바꿉니다. */
         static ReflectCallResult broadcastEvent( const EventInfo& event, void* pInstance, const vector<ReflectedValue>& listArg );
         /** @brief 붙은 받는 쪽이 하나라도 있으면 true 입니다. */
@@ -138,7 +138,7 @@ namespace sw
          * @warning @p pTarget 의 수명은 부르는 쪽이 지킵니다. 돌려받은 구독을 @p pTarget 과 같은 수명에 두십시오(구독이 사라지면 뗀다).
          * @return 넘길 수 없으면(`canBindEventToFunction`) 빈 구독입니다
          */
-        [[nodiscard]] static Subscription bindEventToFunction( const EventInfo& event, void* pSource, const TypeInfo& targetType, const hashed_string& functionName,
-                                                               void* pTarget );
+        [[nodiscard]] static Subscription registerEventFunction( const EventInfo& event, void* pSource, const TypeInfo& targetType, const hashed_string& functionName,
+                                                                 void* pTarget );
     };
 } // namespace sw

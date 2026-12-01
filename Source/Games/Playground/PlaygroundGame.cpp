@@ -107,7 +107,7 @@ namespace sw
 
     bool PlaygroundGame::onInitialize()
     {
-        return bindScopedSubsystem( &_onlineFlow ) && bindScopedSubsystem<IMinigameMatchmaking>( &_onlineFlow ) && bindScopedSubsystem( &_onlineFlow.getFriends() );
+        return registerScopedSubsystem( &_onlineFlow ) && registerScopedSubsystem<IMinigameMatchmaking>( &_onlineFlow ) && registerScopedSubsystem( &_onlineFlow.getFriends() );
     }
 
     void PlaygroundGame::startFirstScene()

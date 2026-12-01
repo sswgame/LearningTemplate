@@ -59,10 +59,10 @@ namespace sw
         Component::onTick( context );
         if ( _catalog.get() != _pBoundCatalog.get() )
             context.deferPostTickOnComponent( *this, []( QuestLogComponent& log )
-            { log.rebindCatalog(); } );
+            { log.relinkCatalog(); } );
     }
 
-    void QuestLogComponent::rebindCatalog()
+    void QuestLogComponent::relinkCatalog()
     {
         shared_ptr<const QuestCatalog> pLatest = _catalog.snapshot();
         if ( pLatest == nullptr || pLatest == _pBoundCatalog )

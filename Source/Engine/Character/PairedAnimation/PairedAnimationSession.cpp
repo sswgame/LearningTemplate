@@ -146,7 +146,7 @@ namespace sw
         return ( target - pRoot->getWorldPosition() ).getLength() <= roleDef._maxAlignDistance;
     }
 
-    PairedAnimationStartResult PairedAnimationSession::bindRoles( const vector<PairedAnimationBinding>& listBinding )
+    PairedAnimationStartResult PairedAnimationSession::assignRoles( const vector<PairedAnimationBinding>& listBinding )
     {
         const PairedAnimationDef& def = *_def;
         for ( const PairedAnimationBinding& binding : listBinding )
@@ -263,13 +263,13 @@ namespace sw
         return PairedAnimationStartResult::Started;
     }
 
-    PairedAnimationStartResult PairedAnimationSession::bindParticipants( GameObjectManager& manager, const vector<PairedAnimationBinding>& listBinding )
+    PairedAnimationStartResult PairedAnimationSession::assignParticipants( GameObjectManager& manager, const vector<PairedAnimationBinding>& listBinding )
     {
         SW_ASSERT( _state == PairedAnimationSessionState::Idle );
         _listRole.assign( _def->getRoles().size(), RoleState{} );
 
         // 1) 바인딩 — 모르는 역할, 같은 역할 두 번, 같은 애니메이터 두 번은 부르는 쪽의 결함이다.
-        const PairedAnimationStartResult bound = bindRoles( listBinding );
+        const PairedAnimationStartResult bound = assignRoles( listBinding );
         if ( bound != PairedAnimationStartResult::Started )
             return bound;
 
@@ -288,7 +288,7 @@ namespace sw
     PairedAnimationStartResult PairedAnimationSession::start( GameObjectManager& manager, const vector<PairedAnimationBinding>& listBinding )
     {
         // 1) ~ 3) 바인딩 · 참가자 · 공유 알림 대상 — 아무것도 바꾸지 않는 검사다.
-        const PairedAnimationStartResult bound = bindParticipants( manager, listBinding );
+        const PairedAnimationStartResult bound = assignParticipants( manager, listBinding );
         if ( bound != PairedAnimationStartResult::Started )
             return bound;
         const PairedAnimationDef&             def         = *_def;
@@ -334,7 +334,7 @@ namespace sw
     PairedAnimationStartResult PairedAnimationSession::restore( GameObjectManager& manager, const vector<PairedAnimationBinding>& listBinding, const PairedAnimationSessionSnapshot& snapshot )
     {
         // 1) 바인딩 · 참가자 · 공유 알림 대상 — `start` 와 같은 검사다.
-        const PairedAnimationStartResult bound = bindParticipants( manager, listBinding );
+        const PairedAnimationStartResult bound = assignParticipants( manager, listBinding );
         if ( bound != PairedAnimationStartResult::Started )
             return bound;
         const PairedAnimationDef&             def         = *_def;
@@ -382,7 +382,7 @@ namespace sw
             if ( role._stage == PairedAnimationRoleStage::Unbound || snapshot._listRole[roleIndex]._stage == PairedAnimationRoleStage::Waiting )
                 continue; // 기다리는 역할은 다음 갱신이 `start` 를 보고 들여보낸다
             SkeletalAnimatorComponent* pAnimator = resolveAnimator( manager, role );
-            if ( pAnimator == nullptr ) // `bindParticipants` 가 해석했다
+            if ( pAnimator == nullptr ) // `assignParticipants` 가 해석했다
                 ::sw::internal::reportMissingRequiredSubsystem( SW_FUNCTION_SIGNATURE );
             const bool    bAnchor   = roleIndex == anchorIndex;
             const float32 entryTime = bAnchor ? 0.0f : snapshot._listRole[roleIndex]._entryAnchorTime;

@@ -649,7 +649,7 @@ namespace sw
         const auto openBattle = [this]( JRPGBattle& battle )
         {
             battle.initialize( *_pCatalog, _judge, _battleSettings, _seed );
-            battle.bindParty( _party );
+            battle.linkParty( _party );
             return true;
         };
         if ( bInBattle )
@@ -666,7 +666,7 @@ namespace sw
         io.end();
         if ( io.isWriting() || io.isOk() == false )
             return;
-        _battle.bindParty( _party );
+        _battle.linkParty( _party );
         const bool bCommandValid = _commandMember < _party.getMemberCount() && _party.getMember( _commandMember ).isAlive();
         const bool bBattleValid  = _battle.getResult() == MatchResult::Ongoing && _battle.getEnemies().empty() == false && bCommandValid;
         if ( io.check( _party.getMemberCount() > 0 && ( bInBattle == false || bBattleValid ) ) == false )

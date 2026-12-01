@@ -170,11 +170,11 @@ namespace sw
         }
 
         if ( pTaskManager != nullptr )
-            bindSubsystemSlots( pTaskManager );
+            linkSubsystemSlots( pTaskManager );
         else if ( engine::isEveryEngineSubsystemBound() )
-            bindSubsystemSlots( &engine::getSubsystem<TaskSubsystem>() );
+            linkSubsystemSlots( &engine::getSubsystem<TaskSubsystem>() );
         // 패스별 GPU 시간을 보고할 프로파일러다 — 호스트가 건 렌더러 하나만 계측한다(타임스탬프 슬롯 · `GPU.<패스>` 구간이 하나다).
-        _state._gpuPassTimeline.bindProfiler( _host._pProfiler );
+        _state._gpuPassTimeline.linkProfiler( _host._pProfiler );
 
         if ( FramePassRecorder::isMeshMorphDiagValid( _state._settings._meshMorphDebugMode ) == false )
         {
@@ -211,7 +211,7 @@ namespace sw
         return true;
     }
 
-    void FrameRenderer::bindSubsystemSlots( TaskSubsystem* pTaskManager )
+    void FrameRenderer::linkSubsystemSlots( TaskSubsystem* pTaskManager )
     {
         _state._pTaskManager = pTaskManager;
     }
@@ -328,7 +328,7 @@ namespace sw
         releasePassResources();
         ensurePassResources();
         // 그래프를 묶어 앨리어싱 계획을 먼저 짓는다 — 풀은 그 세대로 맞춘다.
-        _bCallbacksBound = _passExecutor.bindPassCallbacks() ? SW_TRUE : SW_FALSE;
+        _bCallbacksBound = _passExecutor.registerPassCallbacks() ? SW_TRUE : SW_FALSE;
         updateOutputSize( 0, 0 );
         if ( _pDevice != nullptr )
         {
@@ -443,7 +443,7 @@ namespace sw
     {
         // 패스 고르기가 보는 것을 먼저 갖춘다 — 묶은 그래프의 앨리어싱 계획(확장 선언이 바뀌면 첨부의 수명이 바뀐다) → 풀 크기 → 씬 상태 → 고르기(주 시점 · 추가 뷰).
         if ( _bCallbacksBound == SW_FALSE )
-            _bCallbacksBound = _passExecutor.bindPassCallbacks() ? SW_TRUE : SW_FALSE;
+            _bCallbacksBound = _passExecutor.registerPassCallbacks() ? SW_TRUE : SW_FALSE;
 #if !defined( SW_SHIPPING )
         RenderDebugRegistrySubsystem* const pRenderDebug = _state._pRenderDebug;
 #endif

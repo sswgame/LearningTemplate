@@ -192,7 +192,7 @@ namespace sw
         unique_ptr<INetTransport> _decorator{}; ///< `_transport` 를 감싼 전송(`setTransportDecorator` — 개발 도구의 회선 흉내). 있으면 호스트가 이것을 쓴다
         NetEndpoint               _host{};
         NetEndpointThread         _thread{};
-        ShardMetrics              _metrics{};  ///< 서버 — 운영 지표 시리즈(`bindMetricRegistry`)
+        ShardMetrics              _metrics{};  ///< 서버 — 운영 지표 시리즈(`linkMetricRegistry`)
         NetEndpointCounters       _reported{}; ///< 서버 — 지표에 옮긴 엔드포인트 셈(늘어난 만큼 = 지금 − 이것). 샤드와 함께 0 에서 시작한다
     };
 } // namespace sw
@@ -750,7 +750,7 @@ namespace sw
         }
     }
 
-    void GameNetSessionSubsystem::bindMetricRegistry( MetricRegistry* pRegistry )
+    void GameNetSessionSubsystem::linkMetricRegistry( MetricRegistry* pRegistry )
     {
         _pMetricRegistry   = pRegistry;
         const bool bServer = _role == GameNetRole::Server;

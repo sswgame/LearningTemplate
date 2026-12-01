@@ -271,7 +271,7 @@ namespace sw
         _kinematicTargetAngle    = angle;
         _bRestPoseWritten        = false;
         markShapeScale( scale );
-        physics.bindBodyOwner( *this );
+        physics.registerBodyOwner( *this );
     }
 
     PhysicsBodyHandle RigidBody2DComponent::applyScaledShape( ScenePhysicsSubsystem& physics, IPhysicsScene2D& scene )
@@ -486,7 +486,7 @@ namespace sw
         PhysicsBodyHandle& body = _pPosePage->_arrBody[getPoseIndex()];
         if ( body.isValid() == false )
             return;
-        physics.unbindBodyOwner( *this );
+        physics.unregisterBodyOwner( *this );
         IPhysicsScene2D* pScene = physics.findScene2D();
         if ( pScene != nullptr )
             pScene->destroyBody( body );
