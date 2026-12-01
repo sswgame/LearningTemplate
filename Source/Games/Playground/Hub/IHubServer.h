@@ -113,10 +113,11 @@ namespace sw
     /** @brief 복제 객체의 종류 번호입니다(서버가 올리고 클라이언트 보기가 가른다). */
     struct HubNetObjectType
     {
-        // MMO 복제 객체 칸(`MMONetObject::_typeID`)과 상태 칸이 와이어 값으로 들므로 수로 둔다. 값은 표에서만 나온다.
-        static constexpr uint32 kAvatar   = PlaygroundNetTypes::get<PlaygroundNetObjectKind::HubAvatar>().getValue();
-        static constexpr uint32 kCreature = PlaygroundNetTypes::get<PlaygroundNetObjectKind::HubCreature>().getValue();
-        static constexpr uint32 kHerb     = PlaygroundNetTypes::get<PlaygroundNetObjectKind::HubHerb>().getValue();
+        static constexpr NetObjectTypeID kAvatar   = PlaygroundNetTypes::get<PlaygroundNetObjectKind::HubAvatar>();
+        static constexpr NetObjectTypeID kCreature = PlaygroundNetTypes::get<PlaygroundNetObjectKind::HubCreature>();
+        static constexpr NetObjectTypeID kHerb     = PlaygroundNetTypes::get<PlaygroundNetObjectKind::HubHerb>();
+        /** @brief 허브 클라이언트의 MMO 보기(`MMOClientView`)가 받는 타입 번호입니다. 폰 · 사격장 번호는 같은 표에 있어도 MMO 새로 보임으로는 받지 않는다. */
+        static constexpr NetObjectTypeSet kMMOTypes{ kAvatar, kCreature, kHerb };
     };
 
     /**
@@ -130,7 +131,7 @@ namespace sw
         REFLECT_BODY();
 
         PROPERTY( Replicated, Min = 1, Max = 3 )
-        uint32 _typeID{ HubNetObjectType::kAvatar }; ///< `HubNetObjectType`(kAvatar ~ kHerb). 범위는 `HubServerLink.cpp` 의 static_assert 가 상수와 맞춘다
+        uint32 _typeID{ HubNetObjectType::kAvatar.getValue() }; ///< `HubNetObjectType`(kAvatar ~ kHerb). 범위는 `HubServerLink.cpp` 의 static_assert 가 상수와 맞춘다
 
         PROPERTY( Replicated )
         int32 _stateValue{ 0 }; ///< 아바타는 레벨, 짐승은 체력, 버섯은 1

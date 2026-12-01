@@ -25,7 +25,7 @@
 #include "Core/Network/Connection/NetEndpoint.h"
 #include "Core/Network/Message/NetMessageWriter.h"
 
-#include "Engine/Network/NetObjectTypeID.h"
+#include "Engine/Network/NetTableID.h"
 #include "Engine/Serialization/Layout/LayoutSerializer.h"
 #include "Engine/Serialization/Layout/ReplicatedLayout.h"
 
@@ -41,17 +41,17 @@ namespace sw
         NetMessageChannel();
 
         /**
-         * @brief 종류 @p kind 에 타입 @p T 를 등록합니다. 레이아웃 스키마가 없거나(이유를 로그에), 이미 봉인했거나, 같은 종류가 이미 있으면 오류 로그와 false 입니다.
+         * @brief 종류 @p kind(게임의 `NetMessageKindTable` 에서 꺼낸 번호)에 타입 @p T 를 등록합니다. 레이아웃 스키마가 없거나(이유를 로그에), 이미 봉인했거나, 같은 종류가 이미 있으면 오류 로그와 false 입니다.
          */
         template <typename T>
-        [[nodiscard]] bool registerMessage( uint8 kind )
+        [[nodiscard]] bool registerMessage( NetMessageKindID kind )
         {
             if ( const expected<const LayoutSchema*> schema = LayoutSerializer::findSchema<T>(); schema.has_value() == false )
             {
                 logMissingSchema( typeFqn<T>(), schema.error() );
                 return false;
             }
-            return addEntry( EntryRole::Message, kind, LayoutSerializer::getSchemaHash<T>() );
+            return addEntry( EntryRole::Message, kind.getValue(), LayoutSerializer::getSchemaHash<T>() );
         }
 
         /**
@@ -83,11 +83,11 @@ namespace sw
 
         /** @brief 종류 바이트와 본문(스키마 해시 머리 없이)을 @p outWriter 에 씁니다. 봉인 전이거나, 그 종류에 @p T 를 등록하지 않았거나, 범위 밖 값이면 false 입니다. */
         template <typename T>
-        [[nodiscard]] bool writeMessage( uint8 kind, const T& value, NetMessageWriter& outWriter ) const
+        [[nodiscard]] bool writeMessage( NetMessageKindID kind, const T& value, NetMessageWriter& outWriter ) const
         {
-            if ( isRegisteredForUse( EntryRole::Message, kind, LayoutSerializer::getSchemaHash<T>() ) == false )
+            if ( isRegisteredForUse( EntryRole::Message, kind.getValue(), LayoutSerializer::getSchemaHash<T>() ) == false )
                 return false;
-            return LayoutSerializer::writeBody( value, outWriter.begin( kind ) );
+            return LayoutSerializer::writeBody( value, outWriter.begin( kind.getValue() ) );
         }
 
         /**
@@ -95,9 +95,9 @@ namespace sw
          * @details `Ok` 일 때만 @p inoutValue 를 바꾼다(`LayoutSerializer::read` 와 같다).
          */
         template <typename T>
-        [[nodiscard]] LayoutReadResult readMessage( uint8 kind, BitReader& body, T& inoutValue ) const
+        [[nodiscard]] LayoutReadResult readMessage( NetMessageKindID kind, BitReader& body, T& inoutValue ) const
         {
-            if ( isRegisteredForUse( EntryRole::Message, kind, LayoutSerializer::getSchemaHash<T>() ) == false )
+            if ( isRegisteredForUse( EntryRole::Message, kind.getValue(), LayoutSerializer::getSchemaHash<T>() ) == false )
                 return LayoutReadResult::SchemaMismatch;
             return LayoutSerializer::readBody( body, inoutValue );
         }

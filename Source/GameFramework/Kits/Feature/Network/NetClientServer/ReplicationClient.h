@@ -18,7 +18,7 @@
 #include "Core/Network/Replication/NetInputReceiveBuffer.h"
 #include "Core/Serialization/BitWriter.h"
 
-#include "Engine/Network/NetObjectTypeID.h"
+#include "Engine/Network/NetTableID.h"
 #include "Engine/Reflection/ReflectionMacros.h"
 #include "Engine/Serialization/Layout/ReplicatedLayout.h"
 

@@ -41,7 +41,7 @@ namespace sw
     {
         AbsolutePosition _position{};
         int32            _stateValue{ 0 };
-        uint32           _typeID{ 0 };
+        NetObjectTypeID  _typeID; ///< 기본값이 없다 — 집합체 초기화의 셋째 값으로 받는다
 
         bool operator==( const HubPublishedEntity& other ) const { return _position._value == other._position._value && _stateValue == other._stateValue && _typeID == other._typeID; }
         bool operator!=( const HubPublishedEntity& other ) const { return ( *this == other ) == false; }

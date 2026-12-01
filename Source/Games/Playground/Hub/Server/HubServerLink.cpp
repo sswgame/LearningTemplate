@@ -366,7 +366,7 @@ namespace sw
                 removePublishedEntity( spawn._placementID );
                 continue;
             }
-            const uint32 typeID = spawn._def._kind == HubPlacementKind::Creature ? HubNetObjectType::kCreature : HubNetObjectType::kHerb;
+            const NetObjectTypeID typeID = spawn._def._kind == HubPlacementKind::Creature ? HubNetObjectType::kCreature : HubNetObjectType::kHerb;
             publishNetObject( spawn._placementID, HubPublishedEntity{ AbsolutePosition{ spawn._def._position }, spawn._health, typeID }, 1.0f );
         }
     }
@@ -378,7 +378,7 @@ namespace sw
             return;
         // 상태 바이트는 칸 선언(`HubNetObjectState`)이 정한다. 위치는 복제 객체 칸이 싣는다.
         HubNetObjectState state;
-        state._typeID     = value._typeID;
+        state._typeID     = value._typeID.getValue();
         state._stateValue = value._stateValue;
         BitWriter writer( std::move( _listStateScratch ) );
         writer.clear();
@@ -386,17 +386,16 @@ namespace sw
         _listStateScratch   = writer.releaseBytes();
         if ( bWritten == false )
         {
-            SW_LOG_ERROR_ID( "HubServerLink.EntityStateOutOfRange", "HubServerLink: entity %# has a state outside the replicated range (type %#) - not published", netObjectID, value._typeID );
+            SW_LOG_ERROR_ID( "HubServerLink.EntityStateOutOfRange", "HubServerLink: entity %# has a state outside the replicated range (type %#) - not published", netObjectID, value._typeID.getValue() );
             return;
         }
-        MMONetObject netObject;
+        MMONetObject netObject{ value._typeID };
         netObject._listState   = _listStateScratch;
         netObject._position    = value._position;
         netObject._netObjectID = netObjectID;
-        netObject._typeID      = value._typeID;
         netObject._importance  = importance;
         _replicator.setNetObject( netObject );
-        _mapPublished[netObjectID] = value;
+        _mapPublished.insert_or_assign( netObjectID, value );
         ++_stats._publishCount;
     }
 
