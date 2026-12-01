@@ -104,7 +104,7 @@ namespace sw
     int64 APNSPushProvider::ensureProviderToken( UnixMilliseconds nowMs )
     {
         using Internal            = APNSPushProviderInternal;
-        const int64 sinceIssuedMs = nowMs - _tokenIssued;
+        const int64 sinceIssuedMs = ( nowMs - _tokenIssued ).toMilliseconds();
         if ( _providerToken.empty() == false && sinceIssuedMs < kTokenRefreshMs )
             return 0;
         if ( _tokenIssued != UnixMilliseconds{} && sinceIssuedMs < _settings._tokenRefreshMinMs ) // 403 으로 버린 직후다 — 잦은 갱신은 429 로 막힌다
