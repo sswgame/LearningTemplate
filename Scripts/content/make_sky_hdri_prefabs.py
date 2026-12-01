@@ -20,7 +20,7 @@ import numpy as np
 from common.command import Command, ScriptContext  # noqa: E402
 from common.exit_code import ExitCode  # noqa: E402
 from common.paths import get_project_root  # noqa: E402
-from lint.asset_guid import write_keeping_identity  # noqa: E402 — 다시 지어도 있던 프리팹의 정체성(머리 GUID)을 지킨다
+from assets.asset_guid import write_keeping_identity  # noqa: E402 — 다시 지어도 있던 프리팹의 정체성(머리 GUID)을 지킨다
 
 _ROOT = get_project_root()
 _SOURCE = _ROOT / "Content/engine/textures_raw/sky"

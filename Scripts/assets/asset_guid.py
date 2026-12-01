@@ -1,5 +1,5 @@
 """
-Scripts/lint/asset_guid.py
+Scripts/assets/asset_guid.py
 
 에셋 정체성(GUID) 검사와 정리 — C++ `AssetDatabase`(Source/Engine/Asset/AssetDatabase.h)와 같은 규칙 · 같은 규칙 파일(`Config/Dev/AssetIdentity.json`)이다.
 

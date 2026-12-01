@@ -87,29 +87,58 @@ endfunction()
 # `Tests/` 줄은 테스트를 `Test/Unit/` 으로 옮기기 전까지만 둔다. 옮긴 테스트는 배포 구성이 `Test/` 뿌리를 훑지 않아 빠진다(SourceTree.cmake).
 # 파일 이름 꼬리로 빼지 않는다: 개발 명령 · 캐시 리로드 · 온라인 개발 대체물은 기능 파일에 두고 등록 매크로가 배포에서 등록하지 않는다(`docs/agents/CppStyle.md "Build configuration switches"`).
 #
-# `Dev/` 는 아무 폴더에나 붙는 패턴이 아니라 표(`Config/Rules/Layers/DevFolders.json`)에 적은 자리만이다 — 예전 `/Dev/` 한 줄은 어디든 `Dev/` 를 만들면 배포에서 빠지는
+# `Dev/` 는 아무 폴더에나 붙는 패턴이 아니라 표(`Config/Rules/Build/DevFolders.json`)에 적은 자리만이다 — 예전 `/Dev/` 한 줄은 어디든 `Dev/` 를 만들면 배포에서 빠지는
 # 편의라 개발 기능이 DevTools 대신 엔진 곳곳에 쌓였다(린트가 뒤에서 막았다). 표 밖 `Source/` 의 `Dev/` 폴더는 configure 가 멈춘다. 언리얼이 개발 코드를 Developer 모듈 단위로만 빼는 자리다.
-sw_read_source_folder_table("${CMAKE_SOURCE_DIR}/Config/Rules/Layers/DevFolders.json" _devFolderAllowed Dev dev_folder_patterns)
+sw_read_source_folder_table("${CMAKE_SOURCE_DIR}/Config/Rules/Build/DevFolders.json" _devFolderAllowed Dev dev_folder_patterns)
 set(SW_DEV_ONLY_SOURCE_PATTERNS "/Tests/" ${dev_folder_patterns})
 
-# 전용 서버가 짓지 않는 클라이언트 전용 소스와 클라이언트 구성이 짓지 않는 서버 전용 소스 — 자리는 표(`Config/Rules/Layers/TargetFolders.json`)에 적는다.
+# 전용 서버가 짓지 않는 클라이언트 전용 소스와 클라이언트 구성이 짓지 않는 서버 전용 소스 — 자리는 표(`SW_TARGET_FOLDER_TABLE`)에 적는다.
 # 공유 코드는 그 헤더를 include 하지 않는다 — 서버 구성 가드 `serverbuild` 는 `Client/`, 클라이언트 구성 가드 `clientbuild` 는 `Server/` 폴더의 헤더를 막는다
 # (`TargetLayers.toml` 의 `[guardfolder]`. 표 밖 같은 이름 폴더가 없으니 이름으로 막아도 표와 같다). 서버가 클라이언트 전용 컴포넌트를 씬에서 만나면 MissingComponent 가 아니라
 # 조용히 건너뛴다(서버 빌드가 만드는 `Bin/ClientOnlyTypes.json` — Source/Server/CMakeLists.txt). 세션이 서버를 띄우는 일은 창구(`IOnlineLocalServerFactory`)로 부른다.
 # 언리얼 `WITH_SERVER_CODE` 와 ClientOnly · ServerOnly 모듈 자리다.
-sw_read_source_folder_table("${CMAKE_SOURCE_DIR}/Config/Rules/Layers/TargetFolders.json" _clientOnlyFolders Client SW_CLIENT_ONLY_SOURCE_PATTERNS)
-sw_read_source_folder_table("${CMAKE_SOURCE_DIR}/Config/Rules/Layers/TargetFolders.json" _serverOnlyFolders Server SW_SERVER_ONLY_SOURCE_PATTERNS)
-# 전용 서버 구성이 짓지 않는 소스 — 클라이언트 전용 폴더와 서버가 짓지 않는 엔진 폴더(`SW_SERVER_EXCLUDED_ENGINE_FOLDERS` — Scripts/common/project_constants.py, 서버 가드 생성기와 같은 값).
-# 전용 서버 구성의 표(아래)와 클라이언트 전용 형식 표(Source/Server/CMakeLists.txt — Game 구성의 Server 도 만든다)가 이 목록 하나를 읽는다.
-if(NOT SW_SERVER_EXCLUDED_ENGINE_FOLDERS)
-	message(FATAL_ERROR "[ExcludedSources] SW_SERVER_EXCLUDED_ENGINE_FOLDERS is empty — the generated project constants (Scripts/common/project_constants.py) must define it")
+set(SW_TARGET_FOLDER_TABLE "${CMAKE_SOURCE_DIR}/Config/Rules/Build/TargetFolders.json")
+sw_read_source_folder_table("${SW_TARGET_FOLDER_TABLE}" _clientOnlyFolders Client SW_CLIENT_ONLY_SOURCE_PATTERNS)
+sw_read_source_folder_table("${SW_TARGET_FOLDER_TABLE}" _serverOnlyFolders Server SW_SERVER_ONLY_SOURCE_PATTERNS)
+
+# 전용 서버가 통째로 짓지 않는 엔진 폴더(`Source/Engine/` 기준) — 같은 표의 `_serverExcludedEngineFolders`. 서버 가드 생성기(`Scripts/generate/target_guards.py`)도 이 칸으로 헤더를 막는다.
+# 줄이 없거나 폴더가 없으면 멈춘다. 빈 목록이면 서버가 렌더러를 조용히 짓는다.
+file(READ "${SW_TARGET_FOLDER_TABLE}" target_folder_json)
+string(JSON engine_folder_count ERROR_VARIABLE engine_folder_error LENGTH "${target_folder_json}" _serverExcludedEngineFolders)
+if(engine_folder_error OR engine_folder_count EQUAL 0)
+	message(FATAL_ERROR "${SW_TARGET_FOLDER_TABLE}: _serverExcludedEngineFolders 가 없거나 비었다 (${engine_folder_error})")
 endif()
+set(SW_SERVER_EXCLUDED_ENGINE_FOLDERS "")
+math(EXPR engine_folder_last "${engine_folder_count} - 1")
+foreach(engine_folder_index RANGE ${engine_folder_last})
+	string(JSON engine_folder_prefix MEMBER "${target_folder_json}" _serverExcludedEngineFolders ${engine_folder_index})
+	if(NOT engine_folder_prefix MATCHES "^Source/Engine/([A-Za-z0-9_/]+)/$")
+		message(FATAL_ERROR "${SW_TARGET_FOLDER_TABLE}: _serverExcludedEngineFolders 의 '${engine_folder_prefix}' 는 `Source/Engine/` 아래 폴더(끝에 /)가 아니다")
+	endif()
+	set(engine_folder "${CMAKE_MATCH_1}")
+	if(NOT IS_DIRECTORY "${CMAKE_SOURCE_DIR}/${engine_folder_prefix}")
+		message(FATAL_ERROR "${SW_TARGET_FOLDER_TABLE}: _serverExcludedEngineFolders 의 '${engine_folder_prefix}' 폴더가 없다 — 옮겼으면 줄도 고치세요")
+	endif()
+	list(APPEND SW_SERVER_EXCLUDED_ENGINE_FOLDERS "${engine_folder}")
+endforeach()
+
+# 이 타깃이 짓지 않는 Engine 폴더. Engine 은 그 폴더의 소스 · 리플렉션 헤더를 빼고(Source/Engine/CMakeLists.txt), 헤더는 타깃 가드 `serverbuild` 가 막는다.
+# 전용 서버는 그리지도 화면을 띄우지도 소리를 내지도 않는다 — 렌더러는 `IEngineRenderDriver`, 런타임 UI 는 `IEngineUIDriver`, 오디오는 `IEngineAudioDriver` ·
+# `ISoundPlayer` · `IVoiceDecoder` 와 게임 코드의 창구(Engine/Presentation · GameFramework 의 Presentation)로만 이어진다. 언리얼 데디케이티드 서버는 오디오 모듈을 싣고
+# 장치만 만들지 않는다 — 여기는 코드를 싣지 않는다. Windows 서버는 Win32 창 · 입력을 그대로 짓는다(user32 는 모든 Windows Server 에 있다).
+set(SW_EXCLUDED_ENGINE_FOLDERS "")
+if(SW_TARGET_TYPE STREQUAL "Server")
+	set(SW_EXCLUDED_ENGINE_FOLDERS ${SW_SERVER_EXCLUDED_ENGINE_FOLDERS})
+endif()
+
+# 전용 서버 구성이 짓지 않는 소스 — 클라이언트 전용 폴더와 서버가 짓지 않는 엔진 폴더.
+# 전용 서버 구성의 표(아래)와 클라이언트 전용 형식 표(Source/Server/CMakeLists.txt — Game 구성의 Server 도 만든다)가 이 목록 하나를 읽는다.
 set(SW_SERVER_EXCLUDED_SOURCE_PATTERNS ${SW_CLIENT_ONLY_SOURCE_PATTERNS})
 foreach(engine_folder IN LISTS SW_SERVER_EXCLUDED_ENGINE_FOLDERS)
 	list(APPEND SW_SERVER_EXCLUDED_SOURCE_PATTERNS "/Source/Engine/${engine_folder}/")
 endforeach()
 # 창 없는 서버의 창 · 입력(`Headless/`)은 전용 서버 구성(Server 대상)만 짓는다 — Game 대상도 짓지 않는다(플랫폼 폴더가 같은 함수를 정의한다).
-sw_read_source_folder_table("${CMAKE_SOURCE_DIR}/Config/Rules/Layers/TargetFolders.json" _dedicatedServerOnlyFolders Headless SW_DEDICATED_SERVER_ONLY_SOURCE_PATTERNS)
+sw_read_source_folder_table("${SW_TARGET_FOLDER_TABLE}" _dedicatedServerOnlyFolders Headless SW_DEDICATED_SERVER_ONLY_SOURCE_PATTERNS)
 
 # ------------------------------------------------------------------------------
 # 이 구성이 짓지 않는 소스의 표 하나(SW_EXCLUDED_SOURCE_PATTERNS). 플랫폼 폴더, 배포 구성의 개발 전용 폴더, 전용 서버의 `Client/`, 클라이언트 구성의 `Server/` 가 든다.
