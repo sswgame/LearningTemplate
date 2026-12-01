@@ -76,7 +76,7 @@ namespace sw::editor
                 return true;
             }
 
-            static constexpr float32 kFileListWidth = 300.0f; ///< 96 DPI 기준입니다
+            static constexpr float32 kFileListColumns = 43.0f; ///< 파일 목록 폭(글자 칸 수)
         };
     } // namespace
 } // namespace sw::editor
@@ -109,7 +109,7 @@ namespace sw::editor
 
         EditorSectionDesc listDesc{};
         listDesc._pID       = "##CatalogFileList";
-        listDesc._childSize = float2{ CatalogPanelInternal::kFileListWidth, 0.0f };
+        listDesc._childSize = EditorSize{ EditorWidth::columns( CatalogPanelInternal::kFileListColumns ), EditorHeight::inherit() };
         listDesc._flags     = EditorSectionFlags::Border | EditorSectionFlags::ResizeX;
         if ( const EditorChildScope list = EditorChrome::beginSection( listDesc ) )
             drawFileList();

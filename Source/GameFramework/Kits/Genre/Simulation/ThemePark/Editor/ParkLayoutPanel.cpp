@@ -156,7 +156,7 @@ namespace sw::editor
                                                                                  { SW_LOCKEY( "EdPluginParkLayout", "ColumnPrice" ), ImGuiTableColumnFlags_None, 0.0f, static_cast<uint32>( ParkRideSortColumn::Price ) },
                                                                                  { SW_LOCKEY( "EdPluginParkLayout", "ColumnCheck" ), ImGuiTableColumnFlags_NoSort }
         },
-                                                                             kTableFlags, ImVec2{ 0.0f, -ImGui::GetFrameHeightWithSpacing() } ) )
+                                                                             kTableFlags, EditorSize{ EditorWidth::inherit(), EditorHeight::fillLeaving( ImGui::GetFrameHeightWithSpacing() ) } ) )
         {
             const ImGuiTableSortSpecs* pSortState = ImGui::TableGetSortSpecs();
             if ( pSortState != nullptr && pSortState->SpecsCount > 0 )

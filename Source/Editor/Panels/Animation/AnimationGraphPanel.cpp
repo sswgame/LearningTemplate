@@ -143,7 +143,7 @@ namespace sw::editor
         const float32             sideWidth         = MathUtil::min( EditorChrome::measureColumns( kSidePanelColumns ), availWidth * 0.4f );
         editor::EditorSectionDesc canvasDesc{};
         canvasDesc._pID       = "AnimationGraphCanvasRegion";
-        canvasDesc._childSize = float2{ availWidth - sideWidth - ImGui::GetStyle().ItemSpacing.x, 0.0f };
+        canvasDesc._childSize = EditorSize{ EditorWidth::measured( availWidth - sideWidth - ImGui::GetStyle().ItemSpacing.x ), EditorHeight::inherit() };
         canvasDesc._flags     = editor::EditorSectionFlags::NoScrollbar | editor::EditorSectionFlags::NoScrollWithMouse;
         {
             const EditorChildScope canvas = EditorChrome::beginSection( canvasDesc );

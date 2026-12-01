@@ -187,7 +187,7 @@ namespace sw::editor
                                                                                 { "Message", ImGuiTableColumnFlags_WidthStretch,  2.4f},
                                                                                 {     "Fix",   ImGuiTableColumnFlags_WidthFixed, 48.0f}
             },
-                                                                            kTableFlags, ImGui::GetContentRegionAvail() );
+                                                                            kTableFlags, EditorSize::fill() );
             if ( table.isOpen() == false )
                 return;
 

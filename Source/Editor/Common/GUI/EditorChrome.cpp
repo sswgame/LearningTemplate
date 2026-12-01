@@ -151,6 +151,59 @@ namespace sw::editor
         return static_cast<uint32>( pContext->NavWindow->RootWindow->ID ); // 도킹된 창의 뿌리는 그 창이다(도크 노드를 넘지 않는다) — `IsWindowFocused( RootAndChildWindows )` 와 같은 판정
     }
 
+    EditorWidth EditorWidth::px( const EditorPx& width )
+    {
+        return EditorWidth{ Kind::Screen, width.toScreen() };
+    }
+
+    float32 EditorWidth::toImGui() const
+    {
+        switch ( _kind )
+        {
+            case Kind::Inherit:
+                return 0.0f;
+            case Kind::FillLeaving:
+                return _value > 0.0f ? -_value : -FLT_MIN; // ImGui 의 음수 크기는 끝에서 그만큼 남긴다(-FLT_MIN 은 끝까지)
+            case Kind::Columns:
+                return EditorChrome::measureColumns( _value );
+            case Kind::Screen:
+                return _value;
+        }
+        return 0.0f;
+    }
+
+    void EditorWidth::applyToNextItem() const
+    {
+        if ( _kind != Kind::Inherit )
+            ImGui::SetNextItemWidth( toImGui() );
+    }
+
+    EditorHeight EditorHeight::px( const EditorPx& height )
+    {
+        return EditorHeight{ Kind::Screen, height.toScreen() };
+    }
+
+    float32 EditorHeight::toImGui() const
+    {
+        switch ( _kind )
+        {
+            case Kind::Inherit:
+                return 0.0f;
+            case Kind::FillLeaving:
+                return _value > 0.0f ? -_value : -FLT_MIN;
+            case Kind::Lines:
+                return _value * ImGui::GetTextLineHeightWithSpacing();
+            case Kind::Screen:
+                return _value;
+        }
+        return 0.0f;
+    }
+
+    ImVec2 EditorSize::toImGui() const
+    {
+        return ImVec2{ _width.toImGui(), _height.toImGui() };
+    }
+
     float2 EditorChrome::resolveTextExtent( const EditorTextExtent& extent )
     {
         // 글자 너비 · 줄 높이는 글꼴(UI 배율 포함)에서 오므로 배율을 따로 곱하지 않는다. 작은 창(960×540 · 배율 1.5)에서도 닫기 단추가 화면 안에 남게 작업 영역의 90 % 로 자른다.
@@ -271,9 +324,9 @@ namespace sw::editor
     EditorChildScope EditorChrome::beginSection( const EditorSectionDesc& desc )
     {
         SW_ASSERT( desc._pID != nullptr ); // id 는 필수다 — 기본 id 를 주면 서로 다른 섹션이 같은 창으로 겹친다
-        ImVec2 childSize{ desc._childSize._x, desc._childSize._y };
-        if ( ( desc._flags & EditorSectionFlags::FillRemaining ) != EditorSectionFlags::None )
-            childSize.y = -ImGui::GetFrameHeightWithSpacing();
+        const EditorSize childSize = ( desc._flags & EditorSectionFlags::FillRemaining ) != EditorSectionFlags::None
+                                       ? desc._childSize.withHeight( EditorHeight::fillLeaving( ImGui::GetFrameHeightWithSpacing() ) )
+                                       : desc._childSize;
 
         ImGuiChildFlags childFlags = 0;
         if ( ( desc._flags & EditorSectionFlags::Border ) != EditorSectionFlags::None )

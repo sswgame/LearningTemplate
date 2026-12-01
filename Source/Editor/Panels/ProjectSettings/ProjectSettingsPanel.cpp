@@ -328,7 +328,7 @@ namespace sw::editor
                 EditorWidgets::drawChip( "Table", SW_THEME_COLOR( "Base", "Accent" ) );
             drawPageActions( page );
             {
-                const EditorChildScope childScope = EditorWidgets::beginChild( "##ProjectSettingsTable", ImVec2{ 0.0f, 0.0f } );
+                const EditorChildScope childScope = EditorWidgets::beginChild( "##ProjectSettingsTable", EditorSize::inherit() );
                 if ( _tableView.draw( table, _statusText ) ) // 표 편집은 문서가 창 스택에 바로 올린다
                     refreshDirtyState();
             }
@@ -358,7 +358,7 @@ namespace sw::editor
         drawPageActions( page );
 
         _grid.drawSearchBar( "projectsettings.search" );
-        const EditorChildScope   childScope = EditorWidgets::beginChild( "##ProjectSettingsProperties", ImVec2{ 0.0f, 0.0f } );
+        const EditorChildScope   childScope = EditorWidgets::beginChild( "##ProjectSettingsProperties", EditorSize::inherit() );
         EditorPropertyGridTarget target{};
         target._pInstance = document.getInstance();
         target._pType     = document.getType();
@@ -451,12 +451,12 @@ namespace sw::editor
             selectPage( *pPage );
         }
         {
-            const EditorChildScope childScope = EditorWidgets::beginChild( "##ProjectSettingsPages", ImVec2{ listWidth, 0.0f }, ImGuiChildFlags_Borders );
+            const EditorChildScope childScope = EditorWidgets::beginChild( "##ProjectSettingsPages", EditorSize{ EditorWidth::measured( listWidth ), EditorHeight::inherit() }, ImGuiChildFlags_Borders );
             drawPageList();
         }
         ImGui::SameLine();
         {
-            const EditorChildScope childScope = EditorWidgets::beginChild( "##ProjectSettingsDetail", ImVec2{ 0.0f, 0.0f } );
+            const EditorChildScope childScope = EditorWidgets::beginChild( "##ProjectSettingsDetail", EditorSize::inherit() );
             if ( _pSelected != nullptr )
                 drawPageDetail( *_pSelected );
             else

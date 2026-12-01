@@ -43,7 +43,7 @@ namespace sw::editor
                                                       const float2& canvasSize, ImVec2& outScreenPt )
     {
         float2 screen{};
-        if ( EditorViewportProjection::projectHandle( viewProj, center, direction, position, canvasPos, canvasSize, kMinHandlePixels * EditorThemeUtil::getDPIScale(), screen ) == false )
+        if ( EditorViewportProjection::projectHandle( viewProj, center, direction, position, canvasPos, canvasSize, EditorPx{ kMinHandlePixels }.toScreen(), screen ) == false )
             return false;
         outScreenPt = ImVec2{ screen._x, screen._y };
         return true;

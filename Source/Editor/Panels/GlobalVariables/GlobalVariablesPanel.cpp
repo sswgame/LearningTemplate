@@ -56,7 +56,7 @@ namespace sw::editor
                                                             { "Value", ImGuiTableColumnFlags_WidthStretch },
                                                             { "Reset", ImGuiTableColumnFlags_WidthFixed, 50.0f }
                 },
-                                                        flags, ImVec2( 0.0f, outerHeight ) );
+                                                        flags, EditorSize{ EditorWidth::inherit(), EditorHeight::measured( outerHeight ) } );
             }
 
             static bool drawBooleanWidget( GlobalVariablesViewModel& model, GlobalVariableInfo& info )

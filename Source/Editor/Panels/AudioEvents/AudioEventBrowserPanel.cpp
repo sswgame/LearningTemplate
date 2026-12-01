@@ -502,11 +502,11 @@ namespace sw::editor
         AudioEventEditModel::collectInstanceStatuses( _listInstanceStatus );
 
         {
-            const EditorChildScope childScope = EditorWidgets::beginChild( "##AudioEventList", EditorChrome::measureTextExtent( EditorTextExtent::ofText( 29.0f, 0.0f ) ), ImGuiChildFlags_Borders | ImGuiChildFlags_ResizeX );
+            const EditorChildScope childScope = EditorWidgets::beginChild( "##AudioEventList", EditorSize{ EditorWidth::columns( 29.0f ), EditorHeight::inherit() }, ImGuiChildFlags_Borders | ImGuiChildFlags_ResizeX );
             drawEventList();
         }
         ImGui::SameLine();
-        const EditorChildScope childScope = EditorWidgets::beginChild( "##AudioEventRight", ImVec2{ 0.0f, 0.0f } );
+        const EditorChildScope childScope = EditorWidgets::beginChild( "##AudioEventRight", EditorSize::inherit() );
         if ( const EditorTabScope tabBar = EditorWidgets::beginTabBar( "##AudioEventTabs" ) )
         {
             if ( const EditorTabScope tab = EditorWidgets::beginTabItem( SW_LOCKEY( "EditorAudioEvents", "TabProperties" ) ) )

@@ -80,7 +80,7 @@ namespace sw::editor
         const ModuleResolution& resolution = _model.getResolution();
         const float32           listHeight = _model.getSelectedModule().empty() ? 0.0f : ImGui::GetContentRegionAvail().y * 0.6f;
         {
-            const EditorChildScope childScope = EditorWidgets::beginChild( "##ModuleList", ImVec2( 0.0f, listHeight ) );
+            const EditorChildScope childScope = EditorWidgets::beginChild( "##ModuleList", EditorSize{ EditorWidth::inherit(), EditorHeight::measured( listHeight ) } );
             uint32                 shownCount{ 0 };
             for ( const ModuleKind kind : ModulesViewModel::kArrKindOrder )
             {

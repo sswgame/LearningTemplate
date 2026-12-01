@@ -150,7 +150,7 @@ namespace sw::editor
     void MultiplayerInspectorTab::drawTreeAndValues( float32 height )
     {
         const float32 treeWidth = ImGui::GetContentRegionAvail().x * MultiplayerInspectorTabInternal::kTreeWidthRatio;
-        if ( const EditorChildScope childScope = EditorWidgets::beginChild( "##InspectorTree", ImVec2( treeWidth, height ), ImGuiChildFlags_Borders ) )
+        if ( const EditorChildScope childScope = EditorWidgets::beginChild( "##InspectorTree", EditorSize{ EditorWidth::measured( treeWidth ), EditorHeight::measured( height ) }, ImGuiChildFlags_Borders ) )
         {
             // 덤프가 고른 이름을 바꾸므로 고를 이름을 모아 두었다가 테이블을 닫은 뒤 묻는다(요청은 테이블을 다시 채우지 않지만 순서를 분명히 한다).
             string pickedName;
@@ -182,7 +182,7 @@ namespace sw::editor
                 _viewModel.selectObject( pickedName ); // 값은 다음 프레임에 모은다
         }
         ImGui::SameLine();
-        if ( const EditorChildScope childScope = EditorWidgets::beginChild( "##InspectorValues", ImVec2( 0.0f, height ), ImGuiChildFlags_Borders, ImGuiWindowFlags_HorizontalScrollbar ) )
+        if ( const EditorChildScope childScope = EditorWidgets::beginChild( "##InspectorValues", EditorSize{ EditorWidth::inherit(), EditorHeight::measured( height ) }, ImGuiChildFlags_Borders, ImGuiWindowFlags_HorizontalScrollbar ) )
         {
             if ( _viewState._selectedName.empty() )
                 ImGui::TextDisabled( "%s", SW_LOCKEY( "EdText", "PickAnObjectOnTheLeft" ) );
@@ -194,7 +194,7 @@ namespace sw::editor
     void MultiplayerInspectorTab::drawConsole()
     {
         const float32 commandHeight = ImGui::GetFrameHeightWithSpacing();
-        if ( const EditorChildScope childScope = EditorWidgets::beginChild( "##InspectorConsole", ImVec2( 0.0f, -commandHeight ), ImGuiChildFlags_Borders, ImGuiWindowFlags_HorizontalScrollbar ) )
+        if ( const EditorChildScope childScope = EditorWidgets::beginChild( "##InspectorConsole", EditorSize{ EditorWidth::inherit(), EditorHeight::fillLeaving( commandHeight ) }, ImGuiChildFlags_Borders, ImGuiWindowFlags_HorizontalScrollbar ) )
         {
             for ( const string& line : _viewState._listConsoleLine )
             {

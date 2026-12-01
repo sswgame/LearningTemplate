@@ -115,7 +115,7 @@ namespace sw::editor
                                                                                                        {                  "Object", kStretch, 1.0f},
                                                                                                        {"Refers to (another cell)", kStretch, 1.0f}
         },
-                                                                                 kTableFlags, ImGui::GetContentRegionAvail() );
+                                                                                 kTableFlags, EditorSize::fill() );
         if ( table.isOpen() == false )
             return;
         for ( uint32 rowIndex = 0; rowIndex < static_cast<uint32>( _viewState._listViolation.size() ); ++rowIndex )
@@ -150,7 +150,7 @@ namespace sw::editor
                                                                                              {        "Entities", kStretch, 0.6f},
                                                                                              {"From game camera", kStretch, 0.8f}
         },
-                                                                           kTableFlags, ImGui::GetContentRegionAvail() );
+                                                                           kTableFlags, EditorSize::fill() );
         if ( table.isOpen() == false )
             return;
         for ( uint32 rowIndex = 0; rowIndex < static_cast<uint32>( _viewState._listCell.size() ); ++rowIndex )

@@ -292,7 +292,7 @@ namespace sw::editor
 
         constexpr ImGuiTableFlags kTableFlags = ImGuiTableFlags_RowBg | ImGuiTableFlags_Borders | ImGuiTableFlags_ScrollY | ImGuiTableFlags_SizingStretchProp;
         const EditorTableScope    table       = EditorWidgets::beginHeaderTable( "##AdminAudit", { { "Time (UTC)" }, { "Action" }, { "Subject" }, { "Change" }, { "Memo" } }, kTableFlags,
-                                                                                 EditorChrome::measureTextExtent( EditorTextExtent::ofText( 0.0f, 6.0f ) ) );
+                                                                                 EditorSize{ EditorWidth::inherit(), EditorHeight::lines( 6.0f ) } );
         if ( table.isOpen() == false )
             return;
         for ( const ServiceAuditEntry& entry : session.getAuditRows() )
@@ -332,7 +332,7 @@ namespace sw::editor
         ServiceReportStatus resolveStatus = ServiceReportStatus::Resolved;
         {
             const EditorTableScope table = EditorWidgets::beginHeaderTable( "##AdminReport", { { "Time (UTC)" }, { "Reason" }, { "Target" }, { "Reported line" }, { "Action" } }, kTableFlags,
-                                                                            EditorChrome::measureTextExtent( EditorTextExtent::ofText( 0.0f, 7.0f ) ) );
+                                                                            EditorSize{ EditorWidth::inherit(), EditorHeight::lines( 7.0f ) } );
             if ( table.isOpen() == false )
                 return;
             for ( const ServiceReport& report : session.getReports() )

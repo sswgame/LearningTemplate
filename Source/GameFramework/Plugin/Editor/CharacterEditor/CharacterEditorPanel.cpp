@@ -346,7 +346,7 @@ namespace sw::editor
                                                                                        {  "##List", ImGuiTableColumnFlags_WidthStretch, 0.35f},
                                                                                        {"##Detail", ImGuiTableColumnFlags_WidthStretch, 0.65f}
         },
-                                                                           kSplitFlags, ImVec2{ 0.0f, ImGui::GetContentRegionAvail().y } );
+                                                                           kSplitFlags, EditorSize{ EditorWidth::inherit(), EditorHeight::fill() } );
         if ( table.isOpen() == false )
             return;
         ImGui::TableNextColumn();
@@ -386,7 +386,7 @@ namespace sw::editor
         if ( EditorWidgets::drawButton( { EditorButtonShape::Text, pAdd } ) )
             _document.addSocket( CharacterEditorPanelInternal::makeName( _newName.c_str() ) );
 
-        if ( const EditorChildScope childScope = EditorWidgets::beginChild( "##SocketList", ImVec2{ 0.0f, 0.0f }, ImGuiChildFlags_Borders ) )
+        if ( const EditorChildScope childScope = EditorWidgets::beginChild( "##SocketList", EditorSize::inherit(), ImGuiChildFlags_Borders ) )
         {
             bool bFirst = true;
             for ( const SocketDef& socket : _document.getSocketModel().getSockets().getSockets() )
@@ -500,7 +500,7 @@ namespace sw::editor
             ImGui::TextDisabled( "%s", SW_LOCKEY( "EdPlugin", "LoadASkeletonToSeeItsBonesThe" ) );
             return;
         }
-        if ( const EditorChildScope childScope = EditorWidgets::beginChild( "##BoneTree", EditorChrome::measureTextExtent( EditorTextExtent::ofText( 0.0f, CharacterEditorPanelInternal::kBoneTreeLines ) ), ImGuiChildFlags_Borders ) )
+        if ( const EditorChildScope childScope = EditorWidgets::beginChild( "##BoneTree", EditorSize{ EditorWidth::inherit(), EditorHeight::lines( CharacterEditorPanelInternal::kBoneTreeLines ) }, ImGuiChildFlags_Borders ) )
         {
             vector<uint32> listRoot;
             pose.collectChildren( -1, listRoot );
@@ -1423,7 +1423,7 @@ namespace sw::editor
         {
             EditorThemeUtil::textWarning( SW_LOCKEYFORMAT( "EdPluginFormat", "Slot", TextArgumentList().addText( "slot", fallback._slot.c_str() ).addText( "requestedItem", fallback._requestedItem.c_str() ).addText( "fallbackItem", fallback._fallbackItem.c_str() ).addText( "reason", getEnumName( fallback._reason ) ) ).c_str() );
         }
-        if ( const EditorChildScope childScope = EditorWidgets::beginChild( "##RuleTrace", EditorChrome::measureTextExtent( EditorTextExtent::ofText( 0.0f, CharacterEditorPanelInternal::kExplanationListLines ) ), ImGuiChildFlags_Borders ) )
+        if ( const EditorChildScope childScope = EditorWidgets::beginChild( "##RuleTrace", EditorSize{ EditorWidth::inherit(), EditorHeight::lines( CharacterEditorPanelInternal::kExplanationListLines ) }, ImGuiChildFlags_Borders ) )
         {
             if ( resolved._listTrace.empty() )
                 ImGui::TextDisabled( "%s", SW_LOCKEY( "EdPlugin", "NoRuleFired" ) );
@@ -1491,7 +1491,7 @@ namespace sw::editor
         EditorAutomationMarks::record( "charactereditor.saveThumbnail" );
         EditorWidgets::drawTooltip( SW_LOCKEY( "EdPluginTip", "StoresThePreviewTabSPictureIn" ) );
 
-        if ( const EditorChildScope childScope = EditorWidgets::beginChild( "##PresetList", EditorChrome::measureTextExtent( EditorTextExtent::ofText( 0.0f, CharacterEditorPanelInternal::kPresetListLines ) ), ImGuiChildFlags_Borders ) )
+        if ( const EditorChildScope childScope = EditorWidgets::beginChild( "##PresetList", EditorSize{ EditorWidth::inherit(), EditorHeight::lines( CharacterEditorPanelInternal::kPresetListLines ) }, ImGuiChildFlags_Borders ) )
         {
             for ( const UserAppearancePresetRecord& preset : _document.getPresetStore().getPresets() )
             {

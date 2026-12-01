@@ -190,14 +190,14 @@ namespace sw::editor
         // 왼쪽은 파일 · 레이어 · 팔레트, 오른쪽은 캔버스다(유니티 Tile Palette 와 씬 뷰를 한 창에).
         const float32 statusHeight = ImGui::GetFrameHeightWithSpacing();
         const float32 sideWidth    = EditorChrome::measureTextExtent( EditorTextExtent::ofText( 40.0f, 0.0f ) ).x;
-        if ( const EditorChildScope childScope = EditorWidgets::beginChild( "##tileMapSide", ImVec2( sideWidth, -statusHeight ), ImGuiChildFlags_Borders | ImGuiChildFlags_ResizeX ) )
+        if ( const EditorChildScope childScope = EditorWidgets::beginChild( "##tileMapSide", EditorSize{ EditorWidth::measured( sideWidth ), EditorHeight::fillLeaving( statusHeight ) }, ImGuiChildFlags_Borders | ImGuiChildFlags_ResizeX ) )
         {
             drawTileMapFileControls();
             ImGui::Separator();
             drawLayerControls();
         }
         ImGui::SameLine();
-        if ( const EditorChildScope childScope = EditorWidgets::beginChild( "##tileMapCanvasArea", ImVec2( 0.0f, -statusHeight ) ) )
+        if ( const EditorChildScope childScope = EditorWidgets::beginChild( "##tileMapCanvasArea", EditorSize{ EditorWidth::inherit(), EditorHeight::fillLeaving( statusHeight ) } ) )
         {
             drawToolBar();
             drawCanvas();
@@ -269,7 +269,7 @@ namespace sw::editor
 
         updateCanvasView( canvasMin, bHovered, bActive );
 
-        const float32 cell = _canvasView.computeCellSize( EditorThemeUtil::getDPIScale() );
+        const float32 cell = _canvasView.computeCellSize( EditorPx{ 1.0f }.toScreen() ); // 논리 1 px 의 화면 px 가 곧 DPI 배율이다(모델은 ImGui · 테마를 모른다)
         const float2& pan  = _canvasView.getPan();
         const ImVec2  origin( canvasMin.x + pan._x, canvasMin.y + pan._y );
         const ImVec2  canvasMax( canvasMin.x + canvasSize.x, canvasMin.y + canvasSize.y );

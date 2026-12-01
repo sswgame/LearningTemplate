@@ -43,6 +43,9 @@ Scripts/lint/code_patterns/hand_written_patterns.py
    대상이 부르기 전 값이 아니다. 새 값에 읽고 통과할 때만 옮기는 `StagedRead::into`(Core/Foundation/StagedRead.h)나 지역 값에 읽고 끝에서 옮기는 꼴로 쓴다
    (언리얼 재가져오기가 실패하면 옛 에셋을 두는 것과 같다). 예외 열쇠는 `경로|형식::함수`, 대상이 부르기 전 값을 지킬 수 없는 자리(바이트 보관 버퍼 · 정점 짓기)만 까닭과 함께.
    형식으로 못 막는 까닭: 기본값 대입은 리셋 함수(`reset` · `clear`)의 정상 코드이고, 걸리는 것은 그 대입이 읽기 함수 안에 있는지다.
+12. 위젯 밖 DPI 배율 곱: `EditorThemeUtil::getDPIScale(` 을 테마 · 위젯 안(예외 표) 밖에서 부르는 꼴. 크기는 `EditorPx` · `EditorWidth` · `EditorHeight` · `EditorSize` 가
+   배율을 곱한다. 손으로 곱하면 빠뜨리거나 두 번 곱한다(InputMap 260 px · 목록 폭 200 px 가 배율 없이 남았다).
+   형식으로 못 막는 까닭: 배율을 정하는 쪽(ImGuiEditor)과 재는 테스트도 같은 공개 함수를 읽어야 하고, 층이 갈려 friend 로 묶을 수 없다.
 
 예외는 `Config/Rules/Lint/CodePatterns.json` 의 판정 칸(`_<판정>`)에 까닭과 함께 적는다. 까닭 빈 줄 · 낡은 예외(더는 없는 자리)는 표 형식(`rule_tables`)이 낸다.
 `py -3 -m Scripts lint code-patterns [--self-check]` 로 돌리고, 커밋 훅이 돌린다.
@@ -61,7 +64,7 @@ from lint.lint_scope import LintScope
 from lint.rule_tables import ExceptionTable
 
 SECTIONS = ("_enumNameSwitch", "_firstComponent", "_oneLineValidator", "_savedText", "_makeDelta", "_assetEntrance", "_engineChildCommand", "_nameHashKey",
-            "_editorContentScan", "_statePair", "_frameIntern", "_clearBeforeRead")   # 판정(`collect_violations` 의 규칙)마다 예외 칸 하나
+            "_editorContentScan", "_statePair", "_frameIntern", "_clearBeforeRead", "_dpiScale")   # 판정(`collect_violations` 의 규칙)마다 예외 칸 하나
 SKIP_PARTS = ("ThirdParty",)
 COMMENT_PATTERN = re.compile(r"//[^\n]*|/\*.*?\*/", re.S)
 
@@ -75,6 +78,7 @@ SAVED_TEXT_PATTERN = re.compile(r"^\s*string\s+_savedText\s*;", re.M)
 MAKE_DELTA_PATTERN = re.compile(r"\bDataInheritance::makeDelta\(")
 READ_TEXT_ASSET_PATTERN = re.compile(r"\bAssetIO::readTextAsset\(\s*(\w+)?")
 ENGINE_CHILD_PATTERN = re.compile(r"\bProcessCommand::at\(")
+DPI_SCALE_PATTERN = re.compile(r"\bEditorThemeUtil::getDPIScale\(")
 EDITOR_SCAN_PATTERN = re.compile(r"\bFileUtil::collect(?:Files|Folders)\(\s*((?:sw::)?FileUtil::toDiskPath\(\s*)?([^,]+?)\s*,")
 # 첨자는 getHash() 로 끝나는 안쪽만(`list[ i ]._id.getHash()` 의 앞 첨자는 아니다), 호출은 첫 인자 안의 getHash() 만 본다.
 NAME_HASH_KEY_PATTERN = re.compile(r"\[\s*[^\[\]\n]*\bgetHash\(\s*\)\s*\]|\b(?:emplace|try_emplace|insert|insert_or_assign|find|count|contains|tryClaim)\(\s*[^;\n]*?\bgetHash\(\s*\)|\b\w*(?:[Kk]ey|_id)\s*=\s*[^;=\n]*\bgetHash\(\s*\)")
@@ -183,6 +187,8 @@ def collect_violations(file: SourceFile) -> list[tuple[str, str, str]]:
         list_violation.append(("assetEntrance", f"{path}|{entrance}", f"id 를 버리는 에셋 입구({entrance}) — AssetComposeContext::withAsset · parseAssetText · parseAssetRoot"))
     if ENGINE_CHILD_PATTERN.search(code):
         list_violation.append(("engineChildCommand", path, "ProcessCommand::at 손 명령 — 엔진 자식은 ProcessCommand::forEngineChild"))
+    if DPI_SCALE_PATTERN.search(code):
+        list_violation.append(("dpiScale", path, "위젯 밖 DPI 배율 곱 — 크기는 EditorPx · EditorWidth · EditorHeight · EditorSize 로 넘긴다"))
     if NAME_HASH_KEY_PATTERN.search(code):
         list_violation.append(("nameHashKey", path, "getHash() 를 손으로 키로 쓴다 — 저장 · 조회 키는 NameHashIndex(같은 해시의 다른 이름을 거절)"))
     if "/Editor/" in path:

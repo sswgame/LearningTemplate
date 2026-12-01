@@ -159,7 +159,7 @@ namespace sw::editor
         }
         {
             const EditorTableScope table = EditorWidgets::beginHeaderTable( "##sequence_history", { { "Frame" }, { "Kind" }, { "What" } }, ImGuiTableFlags_SizingStretchProp | ImGuiTableFlags_ScrollY,
-                                                                            EditorChrome::measureTextExtent( EditorTextExtent::ofText( 0.0f, 10.0f ) ) );
+                                                                            EditorSize{ EditorWidth::inherit(), EditorHeight::lines( 10.0f ) } );
             if ( table.isOpen() == false )
                 return;
             for ( const SequenceDebuggerHistoryRow& row : _viewState._listHistory )

@@ -37,6 +37,15 @@
         "Source/Editor/Panels/OutputLog/Model/EditorSourceLocation.cpp": "엔진이 아닌 도구(사람이 고른 소스 편집기)다",
         "Source/Editor/Panels/Profiler/Model/EditorTracyLauncher.cpp": "엔진이 아닌 도구(Tracy 프로파일러)다"
     },
+    "_dpiScale": {
+        "Source/Editor/Common/GUI/Theme/EditorThemeUtil.h": "EditorPx::toScreen 이 배율을 곱하는 자리다",
+        "Source/Editor/Common/GUI/Theme/EditorThemeUtil.cpp": "배율의 정의다",
+        "Source/Editor/Common/GUI/Theme/EditorThemeWatches.cpp": "테마 감시 값이 배율 자체를 내보인다",
+        "Source/Editor/Common/Widgets/EditorWidgets.cpp": "위젯 안이다(표 고정 열 폭 · 이름표 열 토큰 PropertyLabelWidth 는 96 DPI 값이라 여기서 곱한다)",
+        "Source/Editor/ImGuiEditor.cpp": "모니터 DPI 를 받아 배율을 정하고 그 값을 기록하는 쪽이다",
+        "Source/Editor/SelfTest/EditorGeneralSelfTests.cpp": "배율이 창 DPI 를 따르는지와 이름표 열 폭을 재는 테스트다",
+        "Source/Editor/SelfTest/EditorPanelSelfTests.cpp": "패널이 쓸 만한 최소 크기(96 DPI 값)를 배율과 견주는 테스트다"
+    },
     "_editorContentScan": {
         "Source/Editor/Common/Asset/EditorContentScan.cpp|folder": "입구 자신이다(훑은 뒤 남의 시나리오 사본을 뺀다)",
         "Source/Editor/Common/Job/EditorFileCollectJob.cpp|input._folder": "프리셋 폴더 하나(인스펙터 · 전역 변수 프리셋, 재귀 아님)를 훑는 일반 잡이다 — 트리를 걷지 않는다. 콘텐츠 트리를 훑는 곳은 EditorContentScan 을 쓴다",

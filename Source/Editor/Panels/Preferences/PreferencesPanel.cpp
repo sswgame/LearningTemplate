@@ -40,7 +40,7 @@ namespace sw::editor
         // 왼쪽: 검색어에 맞는 섹션 목록. 고른 섹션이 걸러지면 모델이 첫 섹션으로 옮긴다.
         const float32 listWidth = EditorChrome::measureTextExtent( EditorTextExtent::ofText( 24.0f, 0.0f ) ).x;
         {
-            const EditorChildScope childScope = EditorWidgets::beginChild( "##PreferenceSections", ImVec2{ listWidth, 0.0f }, ImGuiChildFlags_Borders );
+            const EditorChildScope childScope = EditorWidgets::beginChild( "##PreferenceSections", EditorSize{ EditorWidth::measured( listWidth ), EditorHeight::inherit() }, ImGuiChildFlags_Borders );
             // 섹션 경로(`Editor/General`)의 앞 묶음은 머리글로 한 번만 쓰고 줄에는 끝 이름만 둔다 — 줄마다 "Editor/" 가 되풀이됐다(언리얼 Editor Preferences 의 묶음 목록).
             string_view previousGroup;
             for ( const EditorPreferencesRegistration* pRegistration : _model.refreshVisibleSections( _grid.getFilterText() ) )
@@ -62,7 +62,7 @@ namespace sw::editor
         // 오른쪽: 고른 섹션의 그리드. "Modified only" 면 기본값과 같은 프로퍼티를 이미 그린 것으로 넘겨 숨긴다.
         ImGui::SameLine();
         {
-            const EditorChildScope childScope = EditorWidgets::beginChild( "##PreferenceProperties", ImVec2{ 0.0f, 0.0f } );
+            const EditorChildScope childScope = EditorWidgets::beginChild( "##PreferenceProperties", EditorSize::inherit() );
             if ( pSelected != nullptr && pSelected->_pfnDrawPage != nullptr )
             {
                 pSelected->_pfnDrawPage();

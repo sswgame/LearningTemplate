@@ -742,7 +742,7 @@ namespace sw::editor
         EditorAutomationMarks::record( "uipreview.palette.filter" );
 
         const EditorListFilter paletteFilter{ string_view{ _paletteFilter } };
-        const EditorChildScope childScope = EditorWidgets::beginChild( "##uipreviewpalettelist", ImVec2{ 0.0f, 0.0f }, ImGuiChildFlags_None );
+        const EditorChildScope childScope = EditorWidgets::beginChild( "##uipreviewpalettelist", EditorSize::inherit(), ImGuiChildFlags_None );
         uint32                 shownCount{ 0 };
         for ( const TypeInfo* pType : _model.getPaletteTypes() )
         {
@@ -1103,7 +1103,7 @@ namespace sw::editor
     void UIPreviewPanel::drawImage( UIScreen& screen )
     {
         using Internal                    = UIPreviewPanelInternal;
-        const EditorChildScope childScope = EditorWidgets::beginChild( "##uipreviewimage", ImVec2{ 0.0f, 0.0f }, ImGuiChildFlags_Borders );
+        const EditorChildScope childScope = EditorWidgets::beginChild( "##uipreviewimage", EditorSize::inherit(), ImGuiChildFlags_Borders );
         const UIViewport&      viewport   = _model.getViewport();
         const bool             bInteract  = _model.isInteracting();
         const Widget*          pSelected  = screen.getTree().findWidgetByID( _model.getSelected() );
@@ -1229,19 +1229,19 @@ namespace sw::editor
 
         // 왼쪽 영역: 위젯 트리, 팔레트, 고른 위젯의 프로퍼티(인스펙터)를 위에서 아래로. 오른쪽: 미리보기 이미지.
         {
-            const EditorChildScope leftScope     = EditorWidgets::beginChild( "##uipreviewleft", EditorChrome::measureTextExtent( EditorTextExtent::ofText( Internal::kLeftColumns, 0.0f ) ), ImGuiChildFlags_None );
+            const EditorChildScope leftScope     = EditorWidgets::beginChild( "##uipreviewleft", EditorSize{ EditorWidth::columns( Internal::kLeftColumns ), EditorHeight::inherit() }, ImGuiChildFlags_None );
             const float32          treeHeight    = ImGui::GetContentRegionAvail().y * Internal::kTreeRatio;
             const float32          paletteHeight = ImGui::GetContentRegionAvail().y * Internal::kPaletteRatio;
             {
-                const EditorChildScope childScope = EditorWidgets::beginChild( "##uipreviewtree", ImVec2{ 0.0f, treeHeight }, ImGuiChildFlags_Borders );
+                const EditorChildScope childScope = EditorWidgets::beginChild( "##uipreviewtree", EditorSize{ EditorWidth::inherit(), EditorHeight::measured( treeHeight ) }, ImGuiChildFlags_Borders );
                 drawWidgetList( *pScreen );
             }
             {
-                const EditorChildScope childScope = EditorWidgets::beginChild( "##uipreviewpalette", ImVec2{ 0.0f, paletteHeight }, ImGuiChildFlags_Borders );
+                const EditorChildScope childScope = EditorWidgets::beginChild( "##uipreviewpalette", EditorSize{ EditorWidth::inherit(), EditorHeight::measured( paletteHeight ) }, ImGuiChildFlags_Borders );
                 drawPalette( *pScreen );
             }
             {
-                const EditorChildScope childScope = EditorWidgets::beginChild( "##uipreviewinspector", ImVec2{ 0.0f, 0.0f }, ImGuiChildFlags_Borders );
+                const EditorChildScope childScope = EditorWidgets::beginChild( "##uipreviewinspector", EditorSize::inherit(), ImGuiChildFlags_Borders );
                 drawInspector( *pScreen );
             }
         }

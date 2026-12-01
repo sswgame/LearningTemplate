@@ -145,7 +145,7 @@ namespace sw::editor
         }
         if ( state._listCurveName.empty() == false )
             if ( const EditorTableScope table = EditorWidgets::beginHeaderTable( "##RewindCurves", { { "Curve" }, { "Value" } }, ImGuiTableFlags_RowBg | ImGuiTableFlags_ScrollY,
-                                                                                 EditorChrome::measureTextExtent( EditorTextExtent::ofText( 0.0f, 8.0f ) ) ) )
+                                                                                 EditorSize{ EditorWidth::inherit(), EditorHeight::lines( 8.0f ) } ) )
             {
                 for ( size_t curveIndex = 0; curveIndex < state._listCurveName.size() && curveIndex < state._listCurveValue.size(); ++curveIndex )
                 {

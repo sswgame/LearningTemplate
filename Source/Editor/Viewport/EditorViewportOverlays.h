@@ -71,7 +71,7 @@ namespace sw::editor
          * @param position 이번 프레임의 바 위치(캔버스 기준), @param innerSize 여백을 뺀 캔버스 크기, @param margin 가장자리 여백(DPI 반영)
          */
         void drawBarGrip( const EditorOverlayBarState& state, EditorOverlayBarRuntime& runtime, const float2& position, const float2& canvasSize, const float2& innerSize,
-                          float32 margin, float32 scale );
+                          float32 margin );
         /** @brief 이번 프레임에 먼저 놓인 바와 겹치면 가장자리에서 먼 쪽으로 밀어 낸 위치입니다. */
         float2 pushOutOfPlacedBars( EditorOverlayDock dock, const float2& position, const float2& size ) const;
 

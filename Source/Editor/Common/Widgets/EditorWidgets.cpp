@@ -294,12 +294,12 @@ namespace sw::editor
         return bActive ? EditInteraction::Continuous : EditInteraction::Commit;
     }
 
-    bool EditorWidgets::drawVec3Control( const utf8* pLabel, float3& values, float32 resetValue, float32 columnWidth, float32 speed )
+    bool EditorWidgets::drawVec3Control( const utf8* pLabel, float3& values, float32 resetValue, EditorWidth labelWidth, float32 speed )
     {
         const EditorIDScope labelID( pLabel );
 
         ImGui::Columns( 2 );
-        ImGui::SetColumnWidth( 0, columnWidth * EditorThemeUtil::getDPIScale() );
+        ImGui::SetColumnWidth( 0, labelWidth.toImGui() );
         ImGui::AlignTextToFramePadding();
         ImGui::TextUnformatted( pLabel );
         ImGui::NextColumn();
@@ -575,29 +575,6 @@ namespace sw::editor
         ImGui::TextDisabled( "%s", pText );
     }
 
-    EditorWidth EditorWidth::px( const EditorPx& width )
-    {
-        return EditorWidth{ Kind::Screen, width.toScreen() };
-    }
-
-    void EditorWidth::applyToNextItem() const
-    {
-        switch ( _kind )
-        {
-            case Kind::Inherit:
-                return;
-            case Kind::FillLeaving:
-                ImGui::SetNextItemWidth( _value > 0.0f ? -_value : -1.0f ); // ImGui 의 음수 폭은 줄 끝에서 그만큼 남긴다
-                return;
-            case Kind::Columns:
-                ImGui::SetNextItemWidth( EditorChrome::measureColumns( _value ) );
-                return;
-            case Kind::Screen:
-                ImGui::SetNextItemWidth( _value );
-                return;
-        }
-    }
-
     bool EditorWidgets::drawSearchField( const utf8* pID, utf8* pBuffer, uint32 bufferBytes, const utf8* pHint, EditorWidth width,
                                          bool bShowClear, const utf8* pMark )
     {
@@ -795,17 +772,17 @@ namespace sw::editor
 
     EditorTableScope EditorWidgets::beginHeaderTable( const utf8* pID, std::initializer_list<EditorTableColumn> listColumn, int32 flags )
     {
-        return beginHeaderTable( pID, span<const EditorTableColumn>{ listColumn.begin(), listColumn.size() }, flags, ImVec2{ 0.0f, 0.0f } );
+        return beginHeaderTable( pID, span<const EditorTableColumn>{ listColumn.begin(), listColumn.size() }, flags, EditorSize::inherit() );
     }
 
-    EditorTableScope EditorWidgets::beginHeaderTable( const utf8* pID, std::initializer_list<EditorTableColumn> listColumn, int32 flags, const ImVec2& outerSize )
+    EditorTableScope EditorWidgets::beginHeaderTable( const utf8* pID, std::initializer_list<EditorTableColumn> listColumn, int32 flags, const EditorSize& outerSize )
     {
         return beginHeaderTable( pID, span<const EditorTableColumn>{ listColumn.begin(), listColumn.size() }, flags, outerSize );
     }
 
-    EditorTableScope EditorWidgets::beginHeaderTable( const utf8* pID, span<const EditorTableColumn> listColumn, int32 flags, const ImVec2& outerSize )
+    EditorTableScope EditorWidgets::beginHeaderTable( const utf8* pID, span<const EditorTableColumn> listColumn, int32 flags, const EditorSize& outerSize )
     {
-        const bool bOpen = EditorWidgetsInternal::openTable( pID, listColumn, flags, outerSize );
+        const bool bOpen = EditorWidgetsInternal::openTable( pID, listColumn, flags, outerSize.toImGui() );
         if ( bOpen )
         {
             if ( ( flags & ImGuiTableFlags_ScrollY ) != 0 )
@@ -817,17 +794,17 @@ namespace sw::editor
 
     EditorTableScope EditorWidgets::beginTable( const utf8* pID, std::initializer_list<EditorTableColumn> listColumn, int32 flags )
     {
-        return beginTable( pID, span<const EditorTableColumn>{ listColumn.begin(), listColumn.size() }, flags, ImVec2{ 0.0f, 0.0f } );
+        return beginTable( pID, span<const EditorTableColumn>{ listColumn.begin(), listColumn.size() }, flags, EditorSize::inherit() );
     }
 
-    EditorTableScope EditorWidgets::beginTable( const utf8* pID, std::initializer_list<EditorTableColumn> listColumn, int32 flags, const ImVec2& outerSize )
+    EditorTableScope EditorWidgets::beginTable( const utf8* pID, std::initializer_list<EditorTableColumn> listColumn, int32 flags, const EditorSize& outerSize )
     {
         return beginTable( pID, span<const EditorTableColumn>{ listColumn.begin(), listColumn.size() }, flags, outerSize );
     }
 
-    EditorTableScope EditorWidgets::beginTable( const utf8* pID, span<const EditorTableColumn> listColumn, int32 flags, const ImVec2& outerSize )
+    EditorTableScope EditorWidgets::beginTable( const utf8* pID, span<const EditorTableColumn> listColumn, int32 flags, const EditorSize& outerSize )
     {
-        return EditorTableScope{ EditorWidgetsInternal::openTable( pID, listColumn, flags, outerSize ) };
+        return EditorTableScope{ EditorWidgetsInternal::openTable( pID, listColumn, flags, outerSize.toImGui() ) };
     }
 
     EditorTableScope EditorWidgets::beginTable( const utf8* pID, int32 columnCount, int32 flags )
@@ -835,9 +812,9 @@ namespace sw::editor
         return EditorTableScope{ ImGui::BeginTable( pID, columnCount, static_cast<ImGuiTableFlags>( flags ) ) };
     }
 
-    EditorTableScope EditorWidgets::beginTable( const utf8* pID, int32 columnCount, int32 flags, const ImVec2& outerSize )
+    EditorTableScope EditorWidgets::beginTable( const utf8* pID, int32 columnCount, int32 flags, const EditorSize& outerSize )
     {
-        return EditorTableScope{ ImGui::BeginTable( pID, columnCount, static_cast<ImGuiTableFlags>( flags ), outerSize ) };
+        return EditorTableScope{ ImGui::BeginTable( pID, columnCount, static_cast<ImGuiTableFlags>( flags ), outerSize.toImGui() ) };
     }
 
     EditorWidgets::HintFieldResult EditorWidgets::drawHintField( const utf8* pID, utf8* pBuffer, uint32 bufferBytes, const utf8* pHint, const utf8* pMark,
@@ -1110,10 +1087,10 @@ namespace sw::editor
     {
         return ImGui::InputText( id.c_str(), pBuffer, bufferSize, flags, pfnCallback, pUserData );
     }
-    bool EditorWidgets::inputTextMultiline( EditorWidgetID id, utf8* pBuffer, size_t bufferSize, const ImVec2& size, int32 flags, InputTextCallback pfnCallback,
+    bool EditorWidgets::inputTextMultiline( EditorWidgetID id, utf8* pBuffer, size_t bufferSize, const EditorSize& size, int32 flags, InputTextCallback pfnCallback,
                                             void* pUserData )
     {
-        return ImGui::InputTextMultiline( id.c_str(), pBuffer, bufferSize, size, flags, pfnCallback, pUserData );
+        return ImGui::InputTextMultiline( id.c_str(), pBuffer, bufferSize, size.toImGui(), flags, pfnCallback, pUserData );
     }
     bool EditorWidgets::inputTextWithHint( EditorWidgetID id, const utf8* pHint, utf8* pBuffer, size_t bufferSize, int32 flags, InputTextCallback pfnCallback,
                                            void* pUserData )
@@ -1196,9 +1173,9 @@ namespace sw::editor
     {
         return ImGui::SliderScalar( id.c_str(), dataType, pData, pMin, pMax, pFormat, flags );
     }
-    bool EditorWidgets::vSliderFloat( EditorWidgetID id, const ImVec2& size, float32* pValue, float32 minValue, float32 maxValue, const utf8* pFormat, int32 flags )
+    bool EditorWidgets::vSliderFloat( EditorWidgetID id, const EditorSize& size, float32* pValue, float32 minValue, float32 maxValue, const utf8* pFormat, int32 flags )
     {
-        return ImGui::VSliderFloat( id.c_str(), size, pValue, minValue, maxValue, pFormat, flags );
+        return ImGui::VSliderFloat( id.c_str(), size.toImGui(), pValue, minValue, maxValue, pFormat, flags );
     }
     bool EditorWidgets::combo( EditorWidgetID id, int32* pCurrent, const utf8* const* arrItem, int32 itemCount, int32 popupMaxHeightInItems )
     {
@@ -1255,9 +1232,9 @@ namespace sw::editor
     {
         return ImGui::ColorEdit4( id.c_str(), arrColor, flags );
     }
-    EditorMenuScope EditorWidgets::beginListBox( EditorWidgetID id, const ImVec2& size )
+    EditorMenuScope EditorWidgets::beginListBox( EditorWidgetID id, const EditorSize& size )
     {
-        return EditorMenuScope{ ImGui::BeginListBox( id.c_str(), size ), EditorMenuScope::Kind::ListBox };
+        return EditorMenuScope{ ImGui::BeginListBox( id.c_str(), size.toImGui() ), EditorMenuScope::Kind::ListBox };
     }
 } // namespace sw::editor
 
@@ -1462,9 +1439,9 @@ namespace sw::editor
         ImGui::EndChild(); // 보이지 않아도 부른다(ImGui 규칙)
     }
 
-    EditorChildScope EditorWidgets::beginChild( const utf8* pID, const ImVec2& size, int32 childFlags, int32 windowFlags )
+    EditorChildScope EditorWidgets::beginChild( const utf8* pID, const EditorSize& size, int32 childFlags, int32 windowFlags )
     {
-        return EditorChildScope{ ImGui::BeginChild( pID, size, childFlags, windowFlags ) };
+        return EditorChildScope{ ImGui::BeginChild( pID, size.toImGui(), childFlags, windowFlags ) };
     }
 
     EditorChildScope EditorWidgets::beginChild( const utf8* pID )

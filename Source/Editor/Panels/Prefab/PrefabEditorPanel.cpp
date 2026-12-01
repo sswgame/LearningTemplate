@@ -178,7 +178,7 @@ namespace sw::editor
         if ( _viewState._listChildRow.empty() == false )
         {
             ImGui::Separator();
-            const EditorChildScope childScope = EditorWidgets::beginChild( "##PrefabChildren", ImVec2( 0.0f, 0.0f ), ImGuiChildFlags_None );
+            const EditorChildScope childScope = EditorWidgets::beginChild( "##PrefabChildren", EditorSize::inherit(), ImGuiChildFlags_None );
             drawChildRows();
         }
         EditorWidgets::drawPanelStatus( _viewModel.getStatus().c_str() );

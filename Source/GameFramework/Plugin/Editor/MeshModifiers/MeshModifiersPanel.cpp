@@ -958,7 +958,7 @@ namespace sw::editor
         }
         listTableColumn.push_back( EditorTableColumn{ "##Actions", ImGuiTableColumnFlags_WidthFixed } );
         if ( rowCount > 0 )
-            if ( const EditorTableScope table = EditorWidgets::beginHeaderTable( "##Rows", listTableColumn, tableFlags, ImVec2{ 0.0f, 0.0f } ) )
+            if ( const EditorTableScope table = EditorWidgets::beginHeaderTable( "##Rows", listTableColumn, tableFlags, EditorSize::inherit() ) )
             {
 
                 for ( size_t row = 0; row < rowCount; ++row )

@@ -142,7 +142,7 @@ namespace sw::editor
 
         // 프리셋 목록 — 고르면 뷰포트 카메라가 그 프리셋이 놓는 자리로 간다.
         const float32 listHeight = ImGui::GetTextLineHeightWithSpacing() * CameraPresetPanelInternal::kListRowCount;
-        if ( const EditorMenuScope listBox = EditorWidgets::beginListBox( SW_WIDGET_ID( "##presets" ), ImVec2{ -FLT_MIN, listHeight } ) )
+        if ( const EditorMenuScope listBox = EditorWidgets::beginListBox( SW_WIDGET_ID( "##presets" ), EditorSize{ EditorWidth::fill(), EditorHeight::measured( listHeight ) } ) )
         {
             const CameraPresetCatalog& catalog = _model.getCatalog();
             for ( size_t index = 0; index < catalog.getCount(); ++index )

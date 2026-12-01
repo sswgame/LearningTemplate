@@ -110,7 +110,7 @@ namespace sw::editor
     {
         const EditorListFilter filter{ _searchFilter.c_str() };
 
-        const EditorChildScope childScope = EditorWidgets::beginChild( "##rtlist", EditorChrome::measureTextExtent( EditorTextExtent::ofText( kListColumns, 0.0f ) ), ImGuiChildFlags_Borders );
+        const EditorChildScope childScope = EditorWidgets::beginChild( "##rtlist", EditorSize{ EditorWidth::columns( kListColumns ), EditorHeight::inherit() }, ImGuiChildFlags_Borders );
         uint32                 shownCount = 0;
         for ( const RenderTargetInfo& info : _viewState._listTarget )
         {
@@ -339,7 +339,7 @@ namespace sw::editor
 
     void RenderTargetPanel::drawPreview()
     {
-        const EditorChildScope childScope = EditorWidgets::beginChild( "##rtpreview", ImVec2{ 0.0f, 0.0f }, ImGuiChildFlags_Borders );
+        const EditorChildScope childScope = EditorWidgets::beginChild( "##rtpreview", EditorSize::inherit(), ImGuiChildFlags_Borders );
 
         const RenderTargetInfo* pSelected = findByName( _viewState._listTarget, _viewState._selectedName );
         if ( pSelected == nullptr )

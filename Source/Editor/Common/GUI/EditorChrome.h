@@ -50,6 +50,139 @@ struct ImVec2;
 
 namespace sw::editor
 {
+    class EditorPx; // Common/GUI/Theme/EditorThemeUtil.h
+
+    /**
+     * @class EditorWidth
+     * @brief 입력 칸 · 영역(`EditorSize` 의 가로)의 폭입니다. 글자 칸 수 · 논리 px(`EditorPx`) · 남은 폭 채우기 가운데 하나를 이름으로 고릅니다.
+     * @details 맨 float 하나가 "0 은 기본, 음수는 채우기, 양수는 화면 px" 를 함께 뜻하면 부르는 곳마다 DPI 배율을 곱하거나 빠뜨린다.
+     *          float 에서 저절로 만들어지지 않으니 배율 없는 리터럴을 넘길 수 없다(언리얼 Slate 가 폭을 슬레이트 단위로만 받는 것과 같은 자리).
+     *          글을 담는 칸은 `columns`, 글과 무관한 크기는 `px`, 줄 끝까지는 `fill` · `fillLeaving` 을 쓴다.
+     */
+    class SW_EDITOR_API EditorWidth
+    {
+    public:
+        /** @brief 폭을 건드리지 않습니다. 부르는 쪽이 `SetNextItemWidth` · `drawPropertyRowLabel` 로 정한 폭이나 ImGui 기본 폭을 씁니다. */
+        static EditorWidth inherit() { return EditorWidth{ Kind::Inherit, 0.0f }; }
+        /** @brief 줄의 남은 폭을 모두 씁니다. */
+        static EditorWidth fill() { return EditorWidth{ Kind::FillLeaving, 0.0f }; }
+        /** @brief 줄 끝에 @p trailingScreenPx(뒤에 올 단추 · 글을 이번 프레임에 잰 화면 px)를 남기고 채웁니다. */
+        static EditorWidth fillLeaving( float32 trailingScreenPx ) { return EditorWidth{ Kind::FillLeaving, trailingScreenPx }; }
+        /** @brief 숫자 "0" 의 폭으로 @p count 칸입니다(`EditorChrome::measureColumns`). 글꼴 크기 · DPI 를 따릅니다. */
+        static EditorWidth columns( float32 count ) { return EditorWidth{ Kind::Columns, count }; }
+        /** @brief 96 DPI 기준 논리 px 입니다. */
+        static EditorWidth px( const EditorPx& width );
+        /** @brief 이번 프레임에 ImGui 로 잰 화면 px(글 폭 · 남은 폭으로 셈한 값)입니다. 리터럴은 `columns` · `px` 로 넘긴다. */
+        static EditorWidth measured( float32 screenPx ) { return EditorWidth{ Kind::Screen, screenPx }; }
+
+        /** @brief 다음 항목의 폭을 정합니다. `inherit` 면 아무것도 하지 않습니다. */
+        void applyToNextItem() const;
+        /** @brief 채우기(`fill` · `fillLeaving`)면 true 입니다. */
+        [[nodiscard]] bool isFill() const { return _kind == Kind::FillLeaving; }
+        /** @brief 채우기일 때 줄 끝에 남길 화면 px 입니다. 채우기가 아니면 0 입니다. */
+        [[nodiscard]] float32 getTrailing() const { return _kind == Kind::FillLeaving ? _value : 0.0f; }
+        /** @brief ImGui 크기 인자 꼴의 화면 px 입니다(0 은 위젯 기본, 음수는 그만큼 남기고 채우기). */
+        [[nodiscard]] float32 toImGui() const;
+
+    private:
+        enum class Kind : uint8
+        {
+            Inherit,
+            FillLeaving,
+            Columns,
+            Screen,
+        };
+        EditorWidth( Kind kind, float32 value )
+            : _value( value )
+            , _kind( kind )
+        {
+        }
+
+    private:
+        float32 _value;
+        Kind    _kind;
+    };
+
+    /**
+     * @class EditorHeight
+     * @brief 영역의 높이입니다. `EditorWidth` 의 세로 판이고 글자 칸 수 대신 줄 수(`lines`)를 받습니다.
+     * @details 세로에 글자 칸 수를, 가로에 줄 수를 넘기지 못하게 두 축을 다른 형식으로 둔다.
+     */
+    class SW_EDITOR_API EditorHeight
+    {
+    public:
+        /** @brief 위젯 기본 높이입니다(자식 창은 남은 높이 전부, 표는 내용 높이, 목록 상자는 약 7 줄). */
+        static EditorHeight inherit() { return EditorHeight{ Kind::Inherit, 0.0f }; }
+        /** @brief 남은 높이를 모두 씁니다. */
+        static EditorHeight fill() { return EditorHeight{ Kind::FillLeaving, 0.0f }; }
+        /** @brief 아래에 @p trailingScreenPx(뒤에 올 줄 · 단추를 이번 프레임에 잰 화면 px)를 남기고 채웁니다. */
+        static EditorHeight fillLeaving( float32 trailingScreenPx ) { return EditorHeight{ Kind::FillLeaving, trailingScreenPx }; }
+        /** @brief 줄 간격을 포함한 글 줄 @p count 줄입니다(`ImGui::GetTextLineHeightWithSpacing`). */
+        static EditorHeight lines( float32 count ) { return EditorHeight{ Kind::Lines, count }; }
+        /** @brief 96 DPI 기준 논리 px 입니다. */
+        static EditorHeight px( const EditorPx& height );
+        /** @brief 이번 프레임에 ImGui 로 잰 화면 px 입니다. 리터럴은 `lines` · `px` 로 넘긴다. */
+        static EditorHeight measured( float32 screenPx ) { return EditorHeight{ Kind::Screen, screenPx }; }
+
+        /** @brief ImGui 크기 인자 꼴의 화면 px 입니다(0 은 위젯 기본, 음수는 그만큼 남기고 채우기). */
+        [[nodiscard]] float32 toImGui() const;
+
+    private:
+        enum class Kind : uint8
+        {
+            Inherit,
+            FillLeaving,
+            Lines,
+            Screen,
+        };
+        EditorHeight( Kind kind, float32 value )
+            : _value( value )
+            , _kind( kind )
+        {
+        }
+
+    private:
+        float32 _value;
+        Kind    _kind;
+    };
+
+    /**
+     * @class EditorSize
+     * @brief 자식 창 · 표 · 목록 상자 · 여러 줄 칸처럼 가로 · 세로를 함께 받는 위젯의 크기입니다.
+     * @details 맨 `ImVec2` 를 받으면 부르는 곳마다 DPI 배율을 곱하거나 빠뜨린다. 축마다 `EditorWidth` · `EditorHeight` 로 받아 배율 없는 리터럴이 들어올 길을 막는다.
+     */
+    class SW_EDITOR_API EditorSize
+    {
+    public:
+        EditorSize( const EditorWidth& width, const EditorHeight& height )
+            : _width( width )
+            , _height( height )
+        {
+        }
+
+        /** @brief 두 축 모두 위젯 기본입니다(자식 창이면 남은 영역 전부). */
+        static EditorSize inherit() { return EditorSize{ EditorWidth::inherit(), EditorHeight::inherit() }; }
+        /** @brief 남은 영역을 두 축 모두 채웁니다. */
+        static EditorSize fill() { return EditorSize{ EditorWidth::fill(), EditorHeight::fill() }; }
+        /** @brief 96 DPI 기준 논리 px 두 값입니다. */
+        static EditorSize px( const EditorPx& width, const EditorPx& height ) { return EditorSize{ EditorWidth::px( width ), EditorHeight::px( height ) }; }
+        /** @brief 이번 프레임에 ImGui 로 잰 화면 px 두 값입니다. */
+        static EditorSize measured( float32 screenWidth, float32 screenHeight ) { return EditorSize{ EditorWidth::measured( screenWidth ), EditorHeight::measured( screenHeight ) }; }
+
+        /** @brief 높이만 @p height 로 바꾼 크기입니다. */
+        [[nodiscard]] EditorSize withHeight( const EditorHeight& height ) const { return EditorSize{ _width, height }; }
+
+        /** @brief ImGui 크기 인자입니다. `ImVec2` 는 전방 선언만 있어 부르는 쪽(.cpp)이 `<imgui.h>` 를 include 한다. */
+        [[nodiscard]] ImVec2 toImGui() const;
+
+    private:
+        EditorWidth  _width;
+        EditorHeight _height;
+    };
+} // namespace sw::editor
+
+namespace sw::editor
+{
     // ------------------------------------------------------------------------------
     // 1) Panel Flags & Descs
     // ------------------------------------------------------------------------------
@@ -83,7 +216,7 @@ namespace sw::editor
     struct EditorSectionDesc
     {
         const utf8*        _pID{ "##Section" };
-        float2             _childSize{ 0.0f, 0.0f };
+        EditorSize         _childSize{ EditorSize::inherit() };
         EditorSectionFlags _flags{ EditorSectionFlags::None };
     };
 } // namespace sw::editor

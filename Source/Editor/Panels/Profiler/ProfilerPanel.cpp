@@ -71,7 +71,9 @@ namespace sw::editor
             /** @brief 휠 한 단계의 확대 배율입니다. 1 보다 작으면 확대입니다. */
             static constexpr float32 kTimelineWheelZoomFactor = 0.8f;
             /** @brief 스레드 이름 영역의 폭입니다. UI 단위이며 DPI 배율을 곱합니다. */
-            static constexpr float32 kTimelineLabelColumns = 17.0f;
+            static constexpr float32  kTimelineLabelColumns = 17.0f;
+            static constexpr EditorPx kLanePadding{ 4.0f }; ///< 줄 높이 위에 더하는 막대 위아래 여백
+            static constexpr EditorPx kRowGap{ 2.0f };
 
             /** @brief 슬롯마다 다른 색을 냅니다. 슬롯 번호로 색상환을 돌려 고릅니다. */
             static ImU32 computeSlotColor( uint32 slot )
@@ -508,11 +510,10 @@ namespace sw::editor
 
     ProfilerPanel::TimelineGeometry ProfilerPanel::layoutTimeline()
     {
-        const float32    dpiScale = EditorThemeUtil::getDPIScale();
         TimelineGeometry geometry;
         geometry._labelWidth = EditorChrome::measureColumns( ProfilerPanelInternal::kTimelineLabelColumns );
-        geometry._laneHeight = ImGui::GetTextLineHeight() + 4.0f * dpiScale;
-        geometry._rowGap     = 2.0f * dpiScale;
+        geometry._laneHeight = ImGui::GetTextLineHeight() + ProfilerPanelInternal::kLanePadding.toScreen();
+        geometry._rowGap     = ProfilerPanelInternal::kRowGap.toScreen();
         geometry._origin     = ImGui::GetCursorScreenPos();
         geometry._totalWidth = MathUtil::max( ImGui::GetContentRegionAvail().x, geometry._labelWidth + 1.0f );
         geometry._trackWidth = geometry._totalWidth - geometry._labelWidth;
@@ -739,7 +740,7 @@ namespace sw::editor
                                                                             { maxHeader.c_str(), 0, 1.0f, static_cast<uint32>( ProfilerSortColumn::Max ) },
                                                                             { "Frames", ImGuiTableColumnFlags_NoSort, 0.8f }
         },
-                                                                        flags, ImGui::GetContentRegionAvail() );
+                                                                        flags, EditorSize::fill() );
         if ( table.isOpen() == false )
             return;
 
@@ -995,7 +996,7 @@ namespace sw::editor
                                                                             {     "Calls",                                  0, 0.8f}
         },
                                                                         flags,
-                                                                        ImGui::GetContentRegionAvail() );
+                                                                        EditorSize::fill() );
         if ( table.isOpen() == false )
             return;
         const vector<ProfilerCallNode>& listNode       = callTree.getNodes();

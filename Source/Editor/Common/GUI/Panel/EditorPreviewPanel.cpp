@@ -85,7 +85,7 @@ namespace sw::editor
             { ImGuiCol_ChildBg, SW_THEME_COLOR( "Base", "PanelBg" ) }
         };
         const ImGuiChildFlags childFlags = ImGuiChildFlags_Borders | ImGuiChildFlags_AutoResizeX | ImGuiChildFlags_AutoResizeY | ImGuiChildFlags_AlwaysUseWindowPadding;
-        if ( const EditorChildScope childScope = EditorWidgets::beginChild( "##previewBar", ImVec2{ 0.0f, 0.0f }, childFlags, ImGuiWindowFlags_NoScrollbar | ImGuiWindowFlags_NoScrollWithMouse | ImGuiWindowFlags_NoSavedSettings ) )
+        if ( const EditorChildScope childScope = EditorWidgets::beginChild( "##previewBar", EditorSize::inherit(), childFlags, ImGuiWindowFlags_NoScrollbar | ImGuiWindowFlags_NoScrollWithMouse | ImGuiWindowFlags_NoSavedSettings ) )
         {
             const Color& toggleOn  = SW_THEME_COLOR( "Base", "ToggleActive" );
             const Color& toggleOff = SW_THEME_COLOR( "Base", "ToggleInactive" );

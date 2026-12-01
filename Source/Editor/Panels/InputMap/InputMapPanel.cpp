@@ -154,14 +154,14 @@ namespace sw::editor
 
         const float32 availWidth = ImGui::GetContentRegionAvail().x;
         const float32 listWidth  = MathUtil::max( availWidth * 0.42f, EditorChrome::measureTextExtent( EditorTextExtent::ofText( 27.0f, 0.0f ) ).x );
-        if ( const EditorChildScope childScope = EditorWidgets::beginChild( "InputMapLeft", ImVec2{ listWidth, 0.0f }, ImGuiChildFlags_Borders | ImGuiChildFlags_ResizeX ) )
+        if ( const EditorChildScope childScope = EditorWidgets::beginChild( "InputMapLeft", EditorSize{ EditorWidth::measured( listWidth ), EditorHeight::inherit() }, ImGuiChildFlags_Borders | ImGuiChildFlags_ResizeX ) )
         {
             drawActionList();
             drawLayerList();
             drawAddActionSection();
         }
         ImGui::SameLine();
-        if ( const EditorChildScope childScope = EditorWidgets::beginChild( "InputMapRight", ImVec2{ 0.0f, 0.0f }, ImGuiChildFlags_Borders ) )
+        if ( const EditorChildScope childScope = EditorWidgets::beginChild( "InputMapRight", EditorSize::inherit(), ImGuiChildFlags_Borders ) )
             drawActionDetails();
     }
 
@@ -469,7 +469,7 @@ namespace sw::editor
                 { "Priority", ImGuiTableColumnFlags_WidthFixed, 60.0f },
                 { "Stack Status", ImGuiTableColumnFlags_WidthFixed, 110.0f },
             };
-            if ( const EditorTableScope table = EditorWidgets::beginHeaderTable( "LayerTable", kArrLayerColumn, ImGuiTableFlags_Borders | ImGuiTableFlags_RowBg, ImVec2{ 0.0f, 0.0f } ) )
+            if ( const EditorTableScope table = EditorWidgets::beginHeaderTable( "LayerTable", kArrLayerColumn, ImGuiTableFlags_Borders | ImGuiTableFlags_RowBg, EditorSize::inherit() ) )
             {
                 for ( const hashed_string& layerName : listLayer )
                 {
@@ -568,7 +568,7 @@ namespace sw::editor
 
             // 키를 누를 수 없는 키(Esc · 창이 먼저 받는 키)는 버튼 목록으로 고른다
             {
-                const EditorChildScope childScope = EditorWidgets::beginChild( "KeyGrid", EditorChrome::measureTextExtent( EditorTextExtent::ofText( 60.0f, 11.0f ) ), ImGuiChildFlags_Borders );
+                const EditorChildScope childScope = EditorWidgets::beginChild( "KeyGrid", EditorSize{ EditorWidth::columns( 60.0f ), EditorHeight::lines( 11.0f ) }, ImGuiChildFlags_Borders );
                 for ( int32 keyIndex = 1; keyIndex < static_cast<int32>( Key::Count ); ++keyIndex )
                 {
                     const Key   key      = static_cast<Key>( keyIndex );

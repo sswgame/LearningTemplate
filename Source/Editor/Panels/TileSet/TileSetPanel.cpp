@@ -195,7 +195,7 @@ namespace sw::editor
                                                                                              {"##Brushes", ImGuiTableColumnFlags_WidthStretch, 0.45f},
                                                                                              {  "##Atlas", ImGuiTableColumnFlags_WidthStretch, 0.55f}
         },
-                                                                       kSplitFlags, ImVec2{ 0.0f, ImGui::GetContentRegionAvail().y - ImGui::GetFrameHeightWithSpacing() } ) )
+                                                                       kSplitFlags, EditorSize{ EditorWidth::inherit(), EditorHeight::fillLeaving( ImGui::GetFrameHeightWithSpacing() ) } ) )
         {
             ImGui::TableNextColumn();
             drawBrushList();
@@ -268,7 +268,7 @@ namespace sw::editor
             EditorWidgets::drawEmptyHint( SW_LOCKEY( "EditorTileSet", "NoBrushesHint" ) );
             return;
         }
-        if ( const EditorChildScope childScope = EditorWidgets::beginChild( "##TileSetBrushes", ImVec2{ 0.0f, ImGui::GetTextLineHeightWithSpacing() * Internal::kListLines }, ImGuiChildFlags_Borders ) )
+        if ( const EditorChildScope childScope = EditorWidgets::beginChild( "##TileSetBrushes", EditorSize{ EditorWidth::inherit(), EditorHeight::lines( Internal::kListLines ) }, ImGuiChildFlags_Borders ) )
         {
             for ( int32 brushIndex = 0; brushIndex < static_cast<int32>( listBrush.size() ); ++brushIndex )
             {
@@ -460,7 +460,7 @@ namespace sw::editor
             EditorWidgets::drawEmptyHint( content._atlasPath.empty() ? SW_LOCKEY( "EditorTileSet", "NoAtlasHint" ) : SW_LOCKEY( "EditorTileSet", "LoadingAtlasHint" ) );
             return;
         }
-        if ( const EditorChildScope childScope = EditorWidgets::beginChild( "##TileSetAtlas", ImVec2{ 0.0f, 0.0f }, ImGuiChildFlags_Borders, ImGuiWindowFlags_HorizontalScrollbar ) )
+        if ( const EditorChildScope childScope = EditorWidgets::beginChild( "##TileSetAtlas", EditorSize::inherit(), ImGuiChildFlags_Borders, ImGuiWindowFlags_HorizontalScrollbar ) )
         {
             // 셀은 정사각형으로 본다(타일 아틀라스) — 폭에 맞추고 높이는 행 수만큼이다. 넘치면 창이 스크롤한다.
             const float32 width    = ImGui::GetContentRegionAvail().x;

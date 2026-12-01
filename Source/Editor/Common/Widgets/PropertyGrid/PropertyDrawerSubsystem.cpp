@@ -176,7 +176,7 @@ namespace sw::editor
                         const bool             bEnter = EditorWidgets::drawHintField( "##pickerSearch", picker._search, SW_LOCKEY( "EditorInspector", "SearchAssetsHint" ), "inspector.assetPicker.search", true )._bSubmitted;
                         const EditorListFilter filter{ picker._search.c_str() };
                         uint32                 shownCount{ 0 };
-                        const EditorChildScope childScope = EditorWidgets::beginChild( "##pickerList", EditorChrome::measureTextExtent( EditorTextExtent::ofText( 43.0f, 14.0f ) ) );
+                        const EditorChildScope childScope = EditorWidgets::beginChild( "##pickerList", EditorSize{ EditorWidth::columns( 43.0f ), EditorHeight::lines( 14.0f ) } );
                         for ( const EditorAssetIndexEntry& entry : picker._listEntry )
                         {
                             if ( filter.matchesAny( { string_view{ entry._path }, string_view{ entry._title } } ) == false )
@@ -923,12 +923,12 @@ namespace sw::editor
                 else if ( row._scale != 1.0f )
                 {
                     float3 shown = edited * row._scale;
-                    bChanged     = EditorWidgets::drawVec3Control( _pLabel, shown, 0.0f, 100.0f, row._dragSpeed );
+                    bChanged     = EditorWidgets::drawVec3Control( _pLabel, shown, 0.0f, EditorWidth::columns( 14.0f ), row._dragSpeed );
                     if ( bChanged )
                         edited = shown * ( 1.0f / row._scale );
                 }
                 else
-                    bChanged = EditorWidgets::drawVec3Control( _pLabel, edited, 0.0f, 100.0f, 0.1f );
+                    bChanged = EditorWidgets::drawVec3Control( _pLabel, edited );
                 showTooltipIfHovered( row );
                 if ( bChanged )
                     model.setRowValue( row._rowID, TaskValue{ edited } );

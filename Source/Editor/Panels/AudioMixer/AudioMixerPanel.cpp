@@ -73,6 +73,8 @@ namespace sw::editor
             static constexpr float32  kMeterWarnDb = -18.0f;
             static constexpr float32  kClipDb      = -3.0f;
             static constexpr EditorPx kStripHeight{ 150.0f };
+            static constexpr EditorPx kStripWidth{ 28.0f }; ///< 볼륨 슬라이더 폭
+            static constexpr EditorPx kMeterWidth{ 10.0f };
 
             static Color getMeterColor( float32 decibel )
             {
@@ -181,7 +183,6 @@ namespace sw::editor
     {
         using Internal               = AudioMixerPanelInternal;
         const AudioBusStatus& status = _model.getBusStatuses()[busIndex];
-        const float32         dpi    = EditorThemeUtil::getDPIScale();
         const string          name   = status._name.c_str();
 
         const float32 heldDb = _model.getHeldPeakDecibel( busIndex );
@@ -197,14 +198,14 @@ namespace sw::editor
                 ImGui::Text( "%.1f dB", static_cast<float64>( heldDb ) );
 
             float32 volume = status._userVolume;
-            if ( EditorWidgets::vSliderFloat( SW_WIDGET_ID( "##Volume" ), ImVec2{ 28.0f * dpi, Internal::kStripHeight.toScreen() }, &volume, 0.0f, 1.0f, "" ) )
+            if ( EditorWidgets::vSliderFloat( SW_WIDGET_ID( "##Volume" ), EditorSize::px( Internal::kStripWidth, Internal::kStripHeight ), &volume, 0.0f, 1.0f, "" ) )
                 _model.setBusVolume( busIndex, volume );
             EditorAutomationMarks::recordFormat( "audiomixer.volume.%#", name );
             EditorWidgets::drawTooltip( SW_LOCKEY( "EdTip", "UserVolumeTheOptionsMenuValueCtrl" ) );
 
             ImGui::SameLine();
             const ImVec2 meterMin  = ImGui::GetCursorScreenPos();
-            const ImVec2 meterSize = ImVec2{ 10.0f * dpi, Internal::kStripHeight.toScreen() };
+            const ImVec2 meterSize = ImVec2{ Internal::kMeterWidth.toScreen(), Internal::kStripHeight.toScreen() };
             ImGui::Dummy( meterSize );
             ImDrawList*  pDrawList = ImGui::GetWindowDrawList();
             const ImVec2 meterMax{ meterMin.x + meterSize.x, meterMin.y + meterSize.y };
@@ -256,7 +257,7 @@ namespace sw::editor
 
         drawPreviewBar();
         ImGui::Separator();
-        const EditorChildScope childScope = EditorWidgets::beginChild( "##AudioMixerStrips", ImVec2{ 0.0f, 0.0f }, ImGuiChildFlags_None, ImGuiWindowFlags_HorizontalScrollbar );
+        const EditorChildScope childScope = EditorWidgets::beginChild( "##AudioMixerStrips", EditorSize::inherit(), ImGuiChildFlags_None, ImGuiWindowFlags_HorizontalScrollbar );
         const uint32           busCount   = static_cast<uint32>( _model.getBusStatuses().size() );
         for ( uint32 busIndex = 0; busIndex < busCount; ++busIndex )
         {

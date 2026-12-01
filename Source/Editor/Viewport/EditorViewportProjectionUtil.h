@@ -48,7 +48,10 @@ namespace sw::editor
          */
         static bool projectHandle( const float4x4& viewProj, const float3& center, const float3& direction, const float3& position, const float2& canvasPos,
                                    const float2& canvasSize, ImVec2& outScreenPt );
-        /** @brief 손잡이를 시작점에서 띄우는 가장 짧은 화면 거리(픽셀, 배율 1)입니다. 변환 기즈모 가운데 사각형보다 바깥이다. */
+        /**
+         * @brief 손잡이를 시작점에서 띄우는 가장 짧은 화면 거리(96 DPI 논리 px)입니다. 변환 기즈모 가운데 사각형보다 바깥이다.
+         * @details `EditorPx` 가 아니라 float 로 둔다. 공개 헤더가 테마 헤더(`EditorThemeUtil.h`)를 끌지 않게 하려는 것이고, 배율은 .cpp 가 `EditorPx` 로 감싸 곱한다.
+         */
         static constexpr float32 kMinHandlePixels = 16.0f;
 
         /**

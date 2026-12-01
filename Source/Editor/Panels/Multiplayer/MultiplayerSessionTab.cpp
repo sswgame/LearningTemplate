@@ -319,7 +319,7 @@ namespace sw::editor
         EditorWidgets::drawToggle( { EditorToggleShape::Checkbox, SW_LOCKEY( "EdLabel", "Follow" ), &_bFollowLog } );
         EditorWidgets::drawTooltip( SW_LOCKEY( "EditorMultiplayer", "FollowLog" ) );
         viewModel.gatherLog( _logSource, _listLogRow );
-        if ( const EditorChildScope childScope = EditorWidgets::beginChild( "##NetPlayLog", ImVec2( 0.0f, 0.0f ), ImGuiChildFlags_Borders ) )
+        if ( const EditorChildScope childScope = EditorWidgets::beginChild( "##NetPlayLog", EditorSize::inherit(), ImGuiChildFlags_Borders ) )
         {
             for ( const MultiplayerLogRow& line : _listLogRow )
             {

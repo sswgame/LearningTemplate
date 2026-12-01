@@ -210,7 +210,7 @@ namespace sw::editor
                                                                                                     {"##Entries", ImGuiTableColumnFlags_WidthStretch, 0.35f},
                                                                                                     { "##Detail", ImGuiTableColumnFlags_WidthStretch, 0.65f}
         },
-                                                                       kSplitFlags, ImVec2{ 0.0f, ImGui::GetContentRegionAvail().y - ImGui::GetFrameHeightWithSpacing() } ) )
+                                                                       kSplitFlags, EditorSize{ EditorWidth::inherit(), EditorHeight::fillLeaving( ImGui::GetFrameHeightWithSpacing() ) } ) )
         {
             ImGui::TableNextColumn();
             drawEntryList();
@@ -327,7 +327,7 @@ namespace sw::editor
             shown += _filter.empty() || StringUtil::contains( entry._id, _filter.c_str(), TextCase::IgnoreCase ) ? 1u : 0u;
         }
         EditorWidgets::drawFilterBar( "##AbilityCatalogFilter", _filter, SW_LOCKEY( "EdAbilityCatalog", "FilterHint" ), shown, static_cast<uint32>( list.size() ), nullptr, "abilityCatalog.filter" );
-        if ( const EditorChildScope childScope = EditorWidgets::beginChild( "##AbilityCatalogEntries", ImVec2{ 0.0f, ImGui::GetTextLineHeightWithSpacing() * Internal::kListLines }, ImGuiChildFlags_Borders ) )
+        if ( const EditorChildScope childScope = EditorWidgets::beginChild( "##AbilityCatalogEntries", EditorSize{ EditorWidth::inherit(), EditorHeight::lines( Internal::kListLines ) }, ImGuiChildFlags_Borders ) )
         {
             for ( uint32 kindIndex = 0; kindIndex < static_cast<uint32>( AbilityEntryKind::Count ); ++kindIndex )
             {

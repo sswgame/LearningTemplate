@@ -12,6 +12,7 @@
 #include "Core/String/fixed_string.h"
 
 #include "Editor/Common/EditorExports.h"
+#include "Editor/Common/GUI/EditorChrome.h"
 #include "Editor/Common/Workspace/GizmoOperation.h"
 #include "Editor/Common/Workspace/Play/EditorSessionPolicy.h"
 #include "Editor/Common/Workspace/Undo/EditInteraction.h"
@@ -419,56 +420,6 @@ namespace sw::editor
     // ------------------------------------------------------------------------------
     class EditorTabScope;
     class EditorStyleScope;
-    class EditorPx; // Common/GUI/Theme/EditorThemeUtil.h
-
-    /**
-     * @class EditorWidth
-     * @brief 입력 칸의 폭입니다. 글자 칸 수 · 논리 px(`EditorPx`) · 남은 폭 채우기 가운데 하나를 이름으로 고릅니다.
-     * @details 맨 float 하나가 "0 은 기본, 음수는 채우기, 양수는 화면 px" 를 함께 뜻하면 부르는 곳마다 DPI 배율을 곱하거나 빠뜨린다.
-     *          float 에서 저절로 만들어지지 않으니 배율 없는 리터럴을 넘길 수 없다(언리얼 Slate 가 폭을 슬레이트 단위로만 받는 것과 같은 자리).
-     *          글을 담는 칸은 `columns`, 글과 무관한 크기는 `px`, 줄 끝까지는 `fill` · `fillLeaving` 을 쓴다.
-     */
-    class SW_EDITOR_API EditorWidth
-    {
-    public:
-        /** @brief 폭을 건드리지 않습니다. 부르는 쪽이 `SetNextItemWidth` · `drawPropertyRowLabel` 로 정한 폭이나 ImGui 기본 폭을 씁니다. */
-        static EditorWidth inherit() { return EditorWidth{ Kind::Inherit, 0.0f }; }
-        /** @brief 줄의 남은 폭을 모두 씁니다. */
-        static EditorWidth fill() { return EditorWidth{ Kind::FillLeaving, 0.0f }; }
-        /** @brief 줄 끝에 @p trailingScreenPx(뒤에 올 단추 · 글을 이번 프레임에 잰 화면 px)를 남기고 채웁니다. */
-        static EditorWidth fillLeaving( float32 trailingScreenPx ) { return EditorWidth{ Kind::FillLeaving, trailingScreenPx }; }
-        /** @brief 숫자 "0" 의 폭으로 @p count 칸입니다(`EditorChrome::measureColumns`). 글꼴 크기 · DPI 를 따릅니다. */
-        static EditorWidth columns( float32 count ) { return EditorWidth{ Kind::Columns, count }; }
-        /** @brief 96 DPI 기준 논리 px 입니다. */
-        static EditorWidth px( const EditorPx& width );
-        /** @brief 이번 프레임에 ImGui 로 잰 화면 px(글 폭 · 남은 폭으로 셈한 값)입니다. 리터럴은 `columns` · `px` 로 넘긴다. */
-        static EditorWidth measured( float32 screenPx ) { return EditorWidth{ Kind::Screen, screenPx }; }
-
-        /** @brief 다음 항목의 폭을 정합니다. `inherit` 면 아무것도 하지 않습니다. */
-        void applyToNextItem() const;
-        /** @brief 채우기(`fill` · `fillLeaving`)면 true 입니다. */
-        [[nodiscard]] bool isFill() const { return _kind == Kind::FillLeaving; }
-        /** @brief 채우기일 때 줄 끝에 남길 화면 px 입니다. 채우기가 아니면 0 입니다. */
-        [[nodiscard]] float32 getTrailing() const { return _kind == Kind::FillLeaving ? _value : 0.0f; }
-
-    private:
-        enum class Kind : uint8
-        {
-            Inherit,
-            FillLeaving,
-            Columns,
-            Screen,
-        };
-        EditorWidth( Kind kind, float32 value )
-            : _value( value )
-            , _kind( kind )
-        {
-        }
-
-    private:
-        float32 _value;
-        Kind    _kind;
-    };
 
     class SW_EDITOR_API EditorWidgets
     {
@@ -481,8 +432,9 @@ namespace sw::editor
 
         /**
          * @brief 레이블, RGB 축 버튼(리셋 기능 포함), 3개의 DragFloat 컨트롤을 가로로 배치합니다.
+         * @param labelWidth 이름표 열 폭입니다. 글을 담으니 `EditorWidth::columns` 로 넘긴다.
          */
-        static bool drawVec3Control( const utf8* pLabel, float3& values, float32 resetValue = 0.0f, float32 columnWidth = 100.0f,
+        static bool drawVec3Control( const utf8* pLabel, float3& values, float32 resetValue = 0.0f, EditorWidth labelWidth = EditorWidth::columns( 14.0f ),
                                      float32 speed = 0.1f );
 
         /**
@@ -634,20 +586,20 @@ namespace sw::editor
          * @details 열 수를 따로 받지 않는다 — `BeginTable` 의 열 수와 `TableSetupColumn` 줄 수가 갈리면 ImGui 가 단언으로 멈춘다. 세로 스크롤 표는 머리 줄을 위에 고정한다(언리얼 `SHeaderRow`).
          */
         [[nodiscard]] static EditorTableScope beginHeaderTable( const utf8* pID, std::initializer_list<EditorTableColumn> listColumn, int32 flags );
-        /** @brief 바깥 크기 @p outerSize 를 정한 `beginHeaderTable` 입니다(0 은 ImGui 기본, 음수는 남은 자리에서 뺀 크기). */
-        [[nodiscard]] static EditorTableScope beginHeaderTable( const utf8* pID, std::initializer_list<EditorTableColumn> listColumn, int32 flags, const ImVec2& outerSize );
+        /** @brief 바깥 크기 @p outerSize 를 정한 `beginHeaderTable` 입니다. */
+        [[nodiscard]] static EditorTableScope beginHeaderTable( const utf8* pID, std::initializer_list<EditorTableColumn> listColumn, int32 flags, const EditorSize& outerSize );
         /** @brief 열 수가 데이터를 따라 열 목록을 실행 중에 모으는 표의 `beginHeaderTable` 입니다. */
-        [[nodiscard]] static EditorTableScope beginHeaderTable( const utf8* pID, span<const EditorTableColumn> listColumn, int32 flags, const ImVec2& outerSize );
+        [[nodiscard]] static EditorTableScope beginHeaderTable( const utf8* pID, span<const EditorTableColumn> listColumn, int32 flags, const EditorSize& outerSize );
         /**
          * @brief 머리 줄 없이 @p listColumn 만큼 열을 세운 표를 엽니다(나눔 표 · 키-값 표, 고정 칸이 다른 표). 열렸으면 범위 끝에서 닫힌다.
          * @details 머리 줄이 필요하면 부르는 쪽이 `TableSetupScrollFreeze` 뒤에 `TableHeadersRow` 를 부른다. 에디터 코드는 `ImGui::BeginTable` · `TableSetupColumn` 을 직접 부르지 못한다(`EditorImGuiInputGuard.h`).
          */
         [[nodiscard]] static EditorTableScope beginTable( const utf8* pID, std::initializer_list<EditorTableColumn> listColumn, int32 flags );
-        [[nodiscard]] static EditorTableScope beginTable( const utf8* pID, std::initializer_list<EditorTableColumn> listColumn, int32 flags, const ImVec2& outerSize );
-        [[nodiscard]] static EditorTableScope beginTable( const utf8* pID, span<const EditorTableColumn> listColumn, int32 flags, const ImVec2& outerSize );
+        [[nodiscard]] static EditorTableScope beginTable( const utf8* pID, std::initializer_list<EditorTableColumn> listColumn, int32 flags, const EditorSize& outerSize );
+        [[nodiscard]] static EditorTableScope beginTable( const utf8* pID, span<const EditorTableColumn> listColumn, int32 flags, const EditorSize& outerSize );
         /** @brief 열 설정 없이 @p columnCount 열로 여는 표입니다(폭은 표의 크기 정하기를 따른다). 열 설정은 위 판들만 하므로 열 수와 설정 줄 수가 갈리지 않는다. */
         [[nodiscard]] static EditorTableScope beginTable( const utf8* pID, int32 columnCount, int32 flags );
-        [[nodiscard]] static EditorTableScope beginTable( const utf8* pID, int32 columnCount, int32 flags, const ImVec2& outerSize );
+        [[nodiscard]] static EditorTableScope beginTable( const utf8* pID, int32 columnCount, int32 flags, const EditorSize& outerSize );
 
         // ------------------------------------------------------------------------------
         // ImGui 입력 위젯 — 에디터가 부르는 유일한 길이다(`EditorImGuiInputGuard.h` 가 ImGui 의 것을 막는다). id 는 숨은 id 형식이라 이름표를 오른쪽에 둘 수 없다.
@@ -670,7 +622,7 @@ namespace sw::editor
         static bool inputScalarN( EditorWidgetID id, int32 dataType, void* pData, int32 components, const void* pStep = nullptr, const void* pStepFast = nullptr,
                                   const utf8* pFormat = nullptr, int32 flags = 0 );
         static bool inputText( EditorWidgetID id, utf8* pBuffer, size_t bufferSize, int32 flags = 0, InputTextCallback pfnCallback = nullptr, void* pUserData = nullptr );
-        static bool inputTextMultiline( EditorWidgetID id, utf8* pBuffer, size_t bufferSize, const ImVec2& size, int32 flags = 0, InputTextCallback pfnCallback = nullptr,
+        static bool inputTextMultiline( EditorWidgetID id, utf8* pBuffer, size_t bufferSize, const EditorSize& size, int32 flags = 0, InputTextCallback pfnCallback = nullptr,
                                         void* pUserData = nullptr );
         static bool inputTextWithHint( EditorWidgetID id, const utf8* pHint, utf8* pBuffer, size_t bufferSize, int32 flags = 0, InputTextCallback pfnCallback = nullptr,
                                        void* pUserData = nullptr );
@@ -700,7 +652,7 @@ namespace sw::editor
         static bool sliderFloat( EditorWidgetID id, float32* pValue, float32 minValue, float32 maxValue, const utf8* pFormat = "%.3f", int32 flags = 0 );
         static bool sliderInt( EditorWidgetID id, int32* pValue, int32 minValue, int32 maxValue, const utf8* pFormat = "%d", int32 flags = 0 );
         static bool sliderScalar( EditorWidgetID id, int32 dataType, void* pData, const void* pMin, const void* pMax, const utf8* pFormat = nullptr, int32 flags = 0 );
-        static bool vSliderFloat( EditorWidgetID id, const ImVec2& size, float32* pValue, float32 minValue, float32 maxValue, const utf8* pFormat = "%.3f", int32 flags = 0 );
+        static bool vSliderFloat( EditorWidgetID id, const EditorSize& size, float32* pValue, float32 minValue, float32 maxValue, const utf8* pFormat = "%.3f", int32 flags = 0 );
         static bool combo( EditorWidgetID id, int32* pCurrent, const utf8* const* arrItem, int32 itemCount, int32 popupMaxHeightInItems = kImGuiDefaultPopupHeight );
         static bool combo( EditorWidgetID id, int32* pCurrent, const utf8* pItemsSeparatedByZeros, int32 popupMaxHeightInItems = kImGuiDefaultPopupHeight );
         static bool combo( EditorWidgetID id, int32* pCurrent, ComboItemGetter pfnGetter, void* pUserData, int32 itemCount, int32 popupMaxHeightInItems = kImGuiDefaultPopupHeight );
@@ -724,7 +676,7 @@ namespace sw::editor
         static bool        colorEdit3( EditorWidgetID id, float32* arrColor, int32 flags = 0 );
         static bool        colorEdit4( EditorWidgetID id, float32* arrColor, int32 flags = 0 );
         /** @brief 목록 상자를 엽니다. 열렸으면 범위 끝에서 닫힌다. */
-        [[nodiscard]] static EditorMenuScope beginListBox( EditorWidgetID id, const ImVec2& size );
+        [[nodiscard]] static EditorMenuScope beginListBox( EditorWidgetID id, const EditorSize& size );
 
         /** @brief 힌트 글 입력 칸 하나의 결과입니다. */
         struct HintFieldResult
@@ -853,7 +805,7 @@ namespace sw::editor
          * @brief 자식 창(스크롤 영역 · 칸막이 띠) 하나를 엽니다. 돌려준 범위가 보이는지 알리고, 범위 끝에서 늘 닫힙니다.
          * @param childFlags `ImGuiChildFlags_` 값입니다. @param windowFlags `ImGuiWindowFlags_` 값입니다.
          */
-        [[nodiscard]] static EditorChildScope beginChild( const utf8* pID, const ImVec2& size, int32 childFlags = 0, int32 windowFlags = 0 );
+        [[nodiscard]] static EditorChildScope beginChild( const utf8* pID, const EditorSize& size, int32 childFlags = 0, int32 windowFlags = 0 );
         /** @brief 남은 영역을 채우는 자식 창입니다(크기 0, 깃발 없음). */
         [[nodiscard]] static EditorChildScope beginChild( const utf8* pID );
         /**

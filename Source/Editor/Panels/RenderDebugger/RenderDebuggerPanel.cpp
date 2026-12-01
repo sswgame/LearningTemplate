@@ -151,7 +151,7 @@ namespace sw::editor
 
         // 왼쪽: 기록(패스 실행 순서 · 패스 안 번호). 멈춤 뒤 기록은 흐리게 — 그리지 않았다.
         {
-            const EditorChildScope childScope = EditorWidgets::beginChild( "##events", EditorChrome::measureTextExtent( EditorTextExtent::ofText( RenderDebuggerPanelInternal::kEventListColumns, 0.0f ) ), ImGuiChildFlags_Borders );
+            const EditorChildScope childScope = EditorWidgets::beginChild( "##events", EditorSize{ EditorWidth::columns( RenderDebuggerPanelInternal::kEventListColumns ), EditorHeight::inherit() }, ImGuiChildFlags_Borders );
             for ( uint32 index = 0; index < static_cast<uint32>( state._listEvent.size() ); ++index )
             {
                 const FrameDebugDrawEvent& event = state._listEvent[index];
@@ -173,7 +173,7 @@ namespace sw::editor
         ImGui::SameLine();
 
         // 오른쪽: 고른 드로우(없으면 멈춤 지점)의 PSO · 바인딩.
-        const EditorChildScope childScope  = EditorWidgets::beginChild( "##eventDetail", ImVec2{ 0.0f, 0.0f }, ImGuiChildFlags_Borders );
+        const EditorChildScope childScope  = EditorWidgets::beginChild( "##eventDetail", EditorSize::inherit(), ImGuiChildFlags_Borders );
         const uint32           detailIndex = state._stopEvent.value_or( static_cast<uint32>( _selectedEvent.get() ) );
         if ( detailIndex < state._listEvent.size() )
             drawEventDetail( state._listEvent[detailIndex] );
@@ -325,7 +325,7 @@ namespace sw::editor
         }
 
         {
-            const EditorChildScope childScope = EditorWidgets::beginChild( "##buffers", EditorChrome::measureTextExtent( EditorTextExtent::ofText( RenderDebuggerPanelInternal::kBufferListColumns, 0.0f ) ), ImGuiChildFlags_Borders );
+            const EditorChildScope childScope = EditorWidgets::beginChild( "##buffers", EditorSize{ EditorWidth::columns( RenderDebuggerPanelInternal::kBufferListColumns ), EditorHeight::inherit() }, ImGuiChildFlags_Borders );
             for ( uint32 index = 0; index < static_cast<uint32>( state._listBuffer.size() ); ++index )
             {
                 const RenderBufferEntry& entry = state._listBuffer[index];
@@ -339,7 +339,7 @@ namespace sw::editor
         }
         ImGui::SameLine();
 
-        const EditorChildScope  childScope = EditorWidgets::beginChild( "##bufferContent", ImVec2{ 0.0f, 0.0f }, ImGuiChildFlags_Borders );
+        const EditorChildScope  childScope = EditorWidgets::beginChild( "##bufferContent", EditorSize::inherit(), ImGuiChildFlags_Borders );
         const BufferViewLayout& layout     = state._bufferLayout;
         const uint32            rowCount   = layout.getRowCount( state._bufferContent._byte.size() );
         if ( state._bBufferReading != SW_FALSE )
@@ -355,7 +355,7 @@ namespace sw::editor
             listTableColumn.push_back( EditorTableColumn{ layout._listColumnName[column].c_str() } );
         }
         if ( rowCount > 0 )
-            if ( const EditorTableScope table = EditorWidgets::beginHeaderTable( "##bufferRows", listTableColumn, RenderDebuggerPanelInternal::kTableFlags, ImVec2{ 0.0f, 0.0f } ) )
+            if ( const EditorTableScope table = EditorWidgets::beginHeaderTable( "##bufferRows", listTableColumn, RenderDebuggerPanelInternal::kTableFlags, EditorSize::inherit() ) )
             {
                 vector<string>    listCell;
                 EditorVirtualList virtualList( static_cast<int32>( rowCount ) );

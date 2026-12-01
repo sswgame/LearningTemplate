@@ -182,7 +182,7 @@ namespace sw::editor
                                                                                  { "Path", ImGuiTableColumnFlags_WidthStretch },
                                                                                  { "Staged", ImGuiTableColumnFlags_WidthFixed, 60.0f }
         },
-                                                                             kFlags, ImVec2( 0.0f, tableHeight ) ) )
+                                                                             kFlags, EditorSize{ EditorWidth::inherit(), EditorHeight::measured( tableHeight ) } ) )
         {
             for ( uint32 rowIndex = 0; rowIndex < static_cast<uint32>( listChange.size() ); ++rowIndex )
             {

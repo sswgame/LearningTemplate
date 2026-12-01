@@ -353,14 +353,14 @@ namespace sw::editor
                     (void)EditorWidgets::drawButton( EditorButtonDesc::sizedText( "Open##SelfTestHit", kHitProbeWidgetSize.x, kHitProbeWidgetSize.y ) );
                     EditorAutomationMarks::record( "selftest.hit.open" );
                     {
-                        const EditorChildScope childScope = EditorWidgets::beginChild( "##SelfTestHitContent", kHitProbeWidgetSize, ImGuiChildFlags_Borders );
+                        const EditorChildScope childScope = EditorWidgets::beginChild( "##SelfTestHitContent", EditorSize::measured( kHitProbeWidgetSize.x, kHitProbeWidgetSize.y ), ImGuiChildFlags_Borders );
                         ImGui::TextUnformatted( "content" );
                     }
                     EditorAutomationMarks::record( "selftest.hit.content" );
                     // 덮개는 버튼 뒤에 같은 창의 자식으로 그린다 — 씬 뷰 오버레이 툴바(`EditorViewportOverlays::drawBar`)와 같은 모양이다.
                     // 버튼 가운데를 덮되 버튼 사각형 밖으로 나가게 둔다 — 레이블 안에 든 자식 창은 레이블이 담은 내용으로 치기 때문이다.
                     ImGui::SetCursorScreenPos( ImVec2( coveredMin.x + kHitProbeCoverOffset.x, coveredMin.y + kHitProbeCoverOffset.y ) );
-                    const EditorChildScope childScope = EditorWidgets::beginChild( "##SelfTestHitCover", kHitProbeCoverSize, ImGuiChildFlags_Borders );
+                    const EditorChildScope childScope = EditorWidgets::beginChild( "##SelfTestHitCover", EditorSize::measured( kHitProbeCoverSize.x, kHitProbeCoverSize.y ), ImGuiChildFlags_Borders );
                     ImGui::TextUnformatted( "cover" );
                 }
                 ImGui::End();

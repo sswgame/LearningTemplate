@@ -34,8 +34,15 @@ namespace sw::editor
     {
         struct EditorViewportOverlaysInternal
         {
-            static constexpr EditorPx kSnapDistance{ 16.0f };        ///< 가장자리에 붙는 거리(배율 1)
-            static constexpr EditorPx kEdgeMargin{ 6.0f };           ///< 가장자리에 붙은 바와 뷰포트 테두리 사이(배율 1)
+            static constexpr EditorPx kSnapDistance{ 16.0f }; ///< 가장자리에 붙는 거리(배율 1)
+            static constexpr EditorPx kEdgeMargin{ 6.0f };    ///< 가장자리에 붙은 바와 뷰포트 테두리 사이(배율 1)
+            static constexpr EditorPx kBarPaddingX{ 4.0f };   ///< 바 안쪽 여백 · 항목 사이 가로
+            static constexpr EditorPx kBarPaddingY{ 3.0f };
+            static constexpr EditorPx kBarRounding{ 4.0f };
+            static constexpr EditorPx kGripWidth{ 10.0f };
+            static constexpr EditorPx kGripDotRadius{ 1.2f };
+            static constexpr EditorPx kGripDotLeft{ 3.0f };          ///< 손잡이 왼쪽에서 첫 점 열까지
+            static constexpr EditorPx kGripDotPitch{ 4.0f };         ///< 점 열 사이
             static constexpr float32  kViewModeComboColumns = 13.0f; ///< 보기 모드 콤보 폭(숫자 "0" 칸 수)
             static constexpr float32  kCameraSpeedColumns   = 9.0f;  ///< 카메라 속도 슬라이더 폭(칸 수)
             static constexpr float32  kCameraSpeedMin       = 0.5f;
@@ -382,7 +389,6 @@ namespace sw::editor
     {
         const SceneViewOverlayBarDesc* pDesc   = SceneViewOverlayLayoutSubsystem::findBarDesc( state._id );
         EditorOverlayBarRuntime&       runtime = getRuntime( state._id );
-        const float32                  scale   = EditorThemeUtil::getDPIScale();
         // 가장자리에 붙은 바는 테두리에서 조금 띄운다 — 뷰포트 안쪽 영역(여백을 뺀 크기)에서 위치를 계산한다.
         const float32 margin = EditorViewportOverlaysInternal::kEdgeMargin.toScreen();
         const float2  innerSize{ MathUtil::max( canvasSize._x - margin * 2.0f, 1.0f ), MathUtil::max( canvasSize._y - margin * 2.0f, 1.0f ) };
@@ -402,14 +408,14 @@ namespace sw::editor
         const EditorStyleScope                  barStyle( {
                                              { ImGuiCol_ChildBg, background.withAlpha( 0.88f ) }
         },
-                                                          { { ImGuiStyleVar_WindowPadding, 4.0f * scale, 3.0f * scale }, { ImGuiStyleVar_ItemSpacing, 4.0f * scale, 3.0f * scale }, { ImGuiStyleVar_ChildRounding, 4.0f * scale } } );
+                                                          { { ImGuiStyleVar_WindowPadding, EditorViewportOverlaysInternal::kBarPaddingX.toScreen(), EditorViewportOverlaysInternal::kBarPaddingY.toScreen() }, { ImGuiStyleVar_ItemSpacing, EditorViewportOverlaysInternal::kBarPaddingX.toScreen(), EditorViewportOverlaysInternal::kBarPaddingY.toScreen() }, { ImGuiStyleVar_ChildRounding, EditorViewportOverlaysInternal::kBarRounding.toScreen() } } );
         fixed_string<constant::buffer::kMax128> childID;
         formatstring( childID.data(), childID.capacity(), "##overlay.%#", state._id );
         {
-            const EditorChildScope childScope = EditorWidgets::beginChild( childID.c_str(), ImVec2{ 0.0f, 0.0f },
+            const EditorChildScope childScope = EditorWidgets::beginChild( childID.c_str(), EditorSize::inherit(),
                                                                            ImGuiChildFlags_AutoResizeX | ImGuiChildFlags_AutoResizeY | ImGuiChildFlags_Borders | ImGuiChildFlags_AlwaysUseWindowPadding,
                                                                            ImGuiWindowFlags_NoScrollbar | ImGuiWindowFlags_NoScrollWithMouse | ImGuiWindowFlags_NoSavedSettings );
-            drawBarGrip( state, runtime, position, canvasSize, innerSize, margin, scale );
+            drawBarGrip( state, runtime, position, canvasSize, innerSize, margin );
 
             // 접기 · 펴기(접으면 손잡이와 이름만)
             ImGui::SameLine();
@@ -451,21 +457,22 @@ namespace sw::editor
     }
 
     void EditorViewportOverlays::drawBarGrip( const EditorOverlayBarState& state, EditorOverlayBarRuntime& runtime, const float2& position, const float2& canvasSize,
-                                              const float2& innerSize, float32 margin, float32 scale )
+                                              const float2& innerSize, float32 margin )
     {
+        using Internal = EditorViewportOverlaysInternal;
         // 손잡이: 끌면 옮기고, 놓으면 가까운 가장자리에 붙인다. 오른쪽 클릭은 바 메뉴.
-        const ImVec2 gripSize{ 10.0f * scale, ImGui::GetFrameHeight() };
+        const ImVec2 gripSize{ Internal::kGripWidth.toScreen(), ImGui::GetFrameHeight() };
         ImGui::InvisibleButton( "##grip", gripSize );
         {
             const ImVec2  gripMin   = ImGui::GetItemRectMin();
             const ImU32   dotColor  = ImGui::GetColorU32( ImGui::IsItemHovered() || ImGui::IsItemActive() ? ImGuiCol_Text : ImGuiCol_TextDisabled );
             ImDrawList*   pDrawList = ImGui::GetWindowDrawList();
-            const float32 dotRadius = 1.2f * scale;
+            const float32 dotRadius = Internal::kGripDotRadius.toScreen();
             for ( uint32 row = 0; row < 3; ++row )
             {
                 for ( uint32 column = 0; column < 2; ++column )
                 {
-                    pDrawList->AddCircleFilled( ImVec2{ gripMin.x + ( 3.0f + 4.0f * static_cast<float32>( column ) ) * scale, gripMin.y + gripSize.y * ( 0.3f + 0.2f * static_cast<float32>( row ) ) },
+                    pDrawList->AddCircleFilled( ImVec2{ gripMin.x + Internal::kGripDotLeft.toScreen() + Internal::kGripDotPitch.toScreen() * static_cast<float32>( column ), gripMin.y + gripSize.y * ( 0.3f + 0.2f * static_cast<float32>( row ) ) },
                                                 dotRadius, dotColor );
                 }
             }

@@ -135,7 +135,7 @@ namespace sw::editor
             ImGui::TextColored( EditorColorUtil::toImVec4( SW_THEME_COLOR( "Signal", "Warning" ) ), "Two rows share the id '%s' - the loader refuses this", group._duplicateID.c_str() );
 
         constexpr ImGuiTableFlags kTableFlags = ImGuiTableFlags_RowBg | ImGuiTableFlags_Borders | ImGuiTableFlags_Resizable | ImGuiTableFlags_ScrollX | ImGuiTableFlags_ScrollY;
-        const ImVec2              outerSize{ 0.0f, CatalogTableEditorInternal::computeOuterHeight( _listVisibleRow.size() ) };
+        const EditorSize          outerSize{ EditorWidth::inherit(), EditorHeight::measured( CatalogTableEditorInternal::computeOuterHeight( _listVisibleRow.size() ) ) };
         // 동작 칸은 맨 앞에 고정한다 - 맨 뒤면 칸이 많은 표에서 가로 스크롤 밖으로 밀려 행을 복사 · 삭제하지 못한다.
         // 폭은 줄 동작 단추를 모두 한 줄에 담는 값이다 - 고정 폭이면 글꼴 · 번역에 따라 뒤 단추가 칸 밖으로 잘린다.
         const float32 spacing     = ImGui::GetStyle().ItemSpacing.x;
@@ -350,7 +350,7 @@ namespace sw::editor
         }
         else
         {
-            const EditorChildScope childScope   = EditorWidgets::beginChild( "##childList", ImVec2{ 0.0f, -ImGui::GetFrameHeightWithSpacing() } );
+            const EditorChildScope childScope   = EditorWidgets::beginChild( "##childList", EditorSize{ EditorWidth::inherit(), EditorHeight::fillLeaving( ImGui::GetFrameHeightWithSpacing() ) } );
             bool                   bFirstCell   = true;
             bool                   bFirstAdd    = true;
             bool                   bFirstRemove = true;
@@ -428,7 +428,7 @@ namespace sw::editor
             {
                 listTableColumn.push_back( EditorTableColumn{ column.c_str(), ImGuiTableColumnFlags_WidthFixed, CatalogTableEditorInternal::kColumnWidth } );
             }
-            if ( const EditorTableScope table = EditorWidgets::beginTable( "##ChildRows", listTableColumn, kTableFlags, ImVec2{ 0.0f, CatalogTableEditorInternal::computeOuterHeight( section._listNode.size() ) } ) )
+            if ( const EditorTableScope table = EditorWidgets::beginTable( "##ChildRows", listTableColumn, kTableFlags, EditorSize{ EditorWidth::inherit(), EditorHeight::measured( CatalogTableEditorInternal::computeOuterHeight( section._listNode.size() ) ) } ) )
             {
                 ImGui::TableSetupScrollFreeze( bActions ? 1 : 0, 1 );
                 ImGui::TableHeadersRow();
@@ -630,7 +630,7 @@ namespace sw::editor
         // 끄는 중 · 칸 입력 중이 아니면 문서에서 다시 뜬다(되돌리기 · 아래 칸의 숫자 편집이 그래프에 보인다) — 시퀀서 곡선 편집기와 같은 규칙이다.
         if ( _graphState._drag == EditorCurveDrag::None && ImGui::IsAnyItemActive() == false )
             _graphState._working = CatalogCurve::makeFloatCurve( *pCurve );
-        if ( const EditorChildScope childScope = EditorWidgets::beginChild( "##curveGraph", EditorChrome::measureTextExtent( EditorTextExtent::ofText( 0.0f, CatalogTableEditorInternal::kCurveGraphLines ) ), ImGuiChildFlags_Borders ) )
+        if ( const EditorChildScope childScope = EditorWidgets::beginChild( "##curveGraph", EditorSize{ EditorWidth::inherit(), EditorHeight::lines( CatalogTableEditorInternal::kCurveGraphLines ) }, ImGuiChildFlags_Borders ) )
         {
             if ( EditorCurveEditorState::drawEditor( _graphState, "catalog.curves.graph" ) )
                 _pending = CatalogTableEditModel{ CatalogTableEditModel::Kind::SetCurveKeys, pCurve->_elementIndex, string(), string(), CatalogChildPath{}, _graphState._working };
@@ -669,7 +669,7 @@ namespace sw::editor
             }
             drawCurveGraph();
             ImGui::Separator();
-            const EditorChildScope childScope = EditorWidgets::beginChild( "##curveList", ImVec2{ 0.0f, -ImGui::GetFrameHeightWithSpacing() } );
+            const EditorChildScope childScope = EditorWidgets::beginChild( "##curveList", EditorSize{ EditorWidth::inherit(), EditorHeight::fillLeaving( ImGui::GetFrameHeightWithSpacing() ) } );
             for ( const CatalogCurve& curve : _listCurve )
             {
                 drawCurveBlock( document, curve );

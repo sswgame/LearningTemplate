@@ -712,7 +712,7 @@ namespace sw::editor
         // 고른 항목의 편집 필드는 늘 같은 높이의 구역에 그린다 — 고를 때만 필드가 생기면 그만큼 타임라인이 밀려 내려간다.
         EditorSectionDesc clipDesc{};
         clipDesc._pID               = "##sequence_clip";
-        clipDesc._childSize         = float2{ 0.0f, ImGui::GetFrameHeightWithSpacing() * kClipFieldRowCount };
+        clipDesc._childSize         = EditorSize{ EditorWidth::inherit(), EditorHeight::measured( ImGui::GetFrameHeightWithSpacing() * kClipFieldRowCount ) };
         const EditorChildScope clip = EditorChrome::beginSection( clipDesc );
         // 입력 중이 아니면 문서에서 다시 뜬다(되돌리기 · 선택 변경이 칸에 보인다) — 커브 편집기의 사본과 같은 규칙이다.
         if ( ImGui::IsAnyItemActive() == false )
@@ -1032,7 +1032,7 @@ namespace sw::editor
         // 끄는 중 · 필드 입력 중이 아니면 채널에서 다시 뜬다(되돌리기 · 값 필드의 편집이 편집기에 보인다).
         if ( _curveState._drag == EditorCurveDrag::None && ImGui::IsAnyItemActive() == false )
             _curveState._working = channel;
-        if ( const EditorChildScope childScope = EditorWidgets::beginChild( "##sequencerCurve", EditorChrome::measureTextExtent( EditorTextExtent::ofText( 0.0f, SequencerPanelInternal::kCurveAreaLines ) ), ImGuiChildFlags_Borders ) )
+        if ( const EditorChildScope childScope = EditorWidgets::beginChild( "##sequencerCurve", EditorSize{ EditorWidth::inherit(), EditorHeight::lines( SequencerPanelInternal::kCurveAreaLines ) }, ImGuiChildFlags_Borders ) )
         {
             if ( EditorCurveEditorState::drawEditor( _curveState, "sequencer.curve" ) )
             {

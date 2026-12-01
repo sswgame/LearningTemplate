@@ -421,7 +421,7 @@ namespace sw::editor
             listColumn.push_back( EditorTableColumn{ cultureHeader.c_str(), ImGuiTableColumnFlags_WidthStretch, 0.5f / static_cast<float32>( cultureCount ) } );
         }
         listColumn.push_back( EditorTableColumn{ "Action", ImGuiTableColumnFlags_WidthFixed, 50.0f } );
-        if ( const EditorTableScope table = EditorWidgets::beginHeaderTable( "##locTable", listColumn, flags, ImGui::GetContentRegionAvail() ) )
+        if ( const EditorTableScope table = EditorWidgets::beginHeaderTable( "##locTable", listColumn, flags, EditorSize::fill() ) )
         {
 
             // 수천 줄의 입력칸을 프레임마다 그리지 않는다. 줄 높이가 같아 보이는 줄만 그린다.
@@ -499,7 +499,7 @@ namespace sw::editor
 
             editor::EditorSectionDesc listDesc{};
             listDesc._pID       = "##DataFileList";
-            listDesc._childSize = float2{ 200.0f, 0.0f };
+            listDesc._childSize = EditorSize{ EditorWidth::columns( 29.0f ), EditorHeight::inherit() }; // 표 이름 목록이라 글자 칸 수
             listDesc._flags     = editor::EditorSectionFlags::Border | editor::EditorSectionFlags::ResizeX;
             if ( const EditorChildScope list = EditorChrome::beginSection( listDesc ) )
             {

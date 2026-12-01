@@ -423,7 +423,7 @@ namespace sw::editor
         if ( bSideBySide )
             ImGui::SameLine();
         {
-            const EditorChildScope childScope = EditorWidgets::beginChild( "##ragdollBodyEditor", ImVec2{ 0.0f, viewSize._y }, ImGuiChildFlags_Borders );
+            const EditorChildScope childScope = EditorWidgets::beginChild( "##ragdollBodyEditor", EditorSize{ EditorWidth::inherit(), EditorHeight::measured( viewSize._y ) }, ImGuiChildFlags_Borders );
             drawBodyEditor();
         }
         EditorWidgets::drawPanelStatus( _model.getStatus().c_str() );
@@ -438,7 +438,7 @@ namespace sw::editor
         // 줄 전체가 고르기다 — 몸의 칸 경계(양쪽 4 px × 모니터 DPI)가 누름을 먹지 않게 칸 폭은 머리에서만 끈다.
         constexpr ImGuiTableFlags kTableFlags = ImGuiTableFlags_RowBg | ImGuiTableFlags_NoBordersInBody | ImGuiTableFlags_ScrollY | ImGuiTableFlags_Resizable | ImGuiTableFlags_SizingStretchProp;
         if ( const EditorTableScope table = EditorWidgets::beginHeaderTable( "##ragdollPreview.bodies", { { "Bone" }, { "Shapes" }, { "Mass" }, { "Joint" }, { "Hit zone" }, { "Physics" } }, kTableFlags,
-                                                                             ImVec2( 0.0f, height ) ) )
+                                                                             EditorSize{ EditorWidth::inherit(), EditorHeight::measured( height ) } ) )
         {
             for ( size_t rowIndex = 0; rowIndex < listBodyRow.size(); ++rowIndex )
             {

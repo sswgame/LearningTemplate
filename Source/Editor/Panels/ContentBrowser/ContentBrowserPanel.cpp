@@ -857,7 +857,7 @@ namespace sw::editor
                                                                                                         { "Asset", ImGuiTableColumnFlags_WidthStretch },
                                                                                                         { "Line", ImGuiTableColumnFlags_WidthFixed, 48.0f }
             },
-                                                                                 kTableFlags, ImVec2( EditorChrome::measureTextExtent( EditorTextExtent::ofText( 75.0f, 0.0f ) ).x, tableHeight ) ) )
+                                                                                 kTableFlags, EditorSize{ EditorWidth::columns( 75.0f ), EditorHeight::measured( tableHeight ) } ) )
             {
                 for ( size_t rowIndex = 0; rowIndex < listReferenceResult.size(); ++rowIndex )
                 {
@@ -1046,7 +1046,7 @@ namespace sw::editor
     {
         editor::EditorSectionDesc sourcesDesc{};
         sourcesDesc._pID       = "##cb_sources";
-        sourcesDesc._childSize = float2{ 220.0f, 0.0f };
+        sourcesDesc._childSize = EditorSize{ EditorWidth::columns( 31.0f ), EditorHeight::inherit() }; // 출처 이름 목록이라 글자 칸 수
         // 오른쪽 Assets 영역과 같은 높이로 맞춰서 아래의 개수 행(drawCountLabel)이 창 안에 남게 한다. 높이가 0(남은 전부)이면 그 행이 창 밖으로 밀려 패널 전체가 스크롤된다.
         sourcesDesc._flags             = editor::EditorSectionFlags::Border | editor::EditorSectionFlags::ResizeX | editor::EditorSectionFlags::FillRemaining;
         const EditorChildScope sources = EditorChrome::beginSection( sourcesDesc );
@@ -1388,7 +1388,7 @@ namespace sw::editor
                                                                                  { "Type", ImGuiTableColumnFlags_WidthFixed, 90.0f },
                                                                                  { "Path", ImGuiTableColumnFlags_WidthStretch }
         },
-                                                                             flags, ImGui::GetContentRegionAvail() ) )
+                                                                             flags, EditorSize::fill() ) )
         {
 
             EditorVirtualList virtualList( static_cast<int32>( listVisible.size() ) );

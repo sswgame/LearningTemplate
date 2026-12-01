@@ -365,7 +365,7 @@ namespace sw::editor
         if ( bSideBySide )
             ImGui::SameLine();
         {
-            const EditorChildScope childScope = EditorWidgets::beginChild( "##vfxEmitterEditor", ImVec2{ 0.0f, viewSize._y }, ImGuiChildFlags_Borders );
+            const EditorChildScope childScope = EditorWidgets::beginChild( "##vfxEmitterEditor", EditorSize{ EditorWidth::inherit(), EditorHeight::measured( viewSize._y ) }, ImGuiChildFlags_Borders );
             drawEmitterEditor();
         }
         EditorWidgets::drawPanelStatus( _model.getStatus().c_str() );

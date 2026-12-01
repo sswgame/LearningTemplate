@@ -68,7 +68,7 @@ namespace sw::editor
                                                                             {"On at load", ImGuiTableColumnFlags_WidthStretch, 0.4f},
                                                                             {   "Objects", ImGuiTableColumnFlags_WidthStretch, 0.4f}
         },
-                                                                                 kTableFlags, ImGui::GetContentRegionAvail() );
+                                                                                 kTableFlags, EditorSize::fill() );
         if ( table.isOpen() == false )
             return;
         for ( const DataLayerRow& row : _viewState._listRow )

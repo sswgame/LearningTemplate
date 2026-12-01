@@ -204,7 +204,7 @@ namespace sw::editor
         const float32     sideWidth = EditorChrome::measureColumns( GimmickGraphPanelInternal::kSidePanelColumns );
         EditorSectionDesc canvasDesc{};
         canvasDesc._pID               = "GimmickCanvasRegion";
-        canvasDesc._childSize         = float2{ ImGui::GetContentRegionAvail().x - sideWidth - ImGui::GetStyle().ItemSpacing.x, 0.0f };
+        canvasDesc._childSize         = EditorSize{ EditorWidth::measured( ImGui::GetContentRegionAvail().x - sideWidth - ImGui::GetStyle().ItemSpacing.x ), EditorHeight::inherit() };
         canvasDesc._flags             = EditorSectionFlags::NoScrollbar | EditorSectionFlags::NoScrollWithMouse;
         const EditorChildScope canvas = EditorChrome::beginSection( canvasDesc );
 
