@@ -1,6 +1,6 @@
 """
 사실 저장소(`index_cache.open_facts`) 회귀 검사 — 고치기 · 지우기 · 더하기 뒤, 다른 트리가 남긴 manifest 에서 열어도 요약이 처음부터 접은 것과 같고,
-조각을 망가뜨리거나 지우면 다시 지어 같은 답을 낸다.
+조각 · manifest 를 망가뜨리거나 조각을 지우면 다시 지어 같은 답을 낸다. 작업 트리 키는 블롭 id 다.
 
 실행: python -X utf8 Scripts/lint/tests/test_index_cache.py (CTest `Scripts.IndexCache`). 임시 폴더에 짓는다.
 """
@@ -16,7 +16,7 @@ from pathlib import Path
 sys.path.insert(0, str(Path(__file__).resolve().parents[2]))   # Scripts
 
 from common.git import run_git  # noqa: E402
-from lint.index_cache import CACHE_FOLDER, open_facts  # noqa: E402
+from lint.index_cache import CACHE_FOLDER, compute_blob_id, open_facts  # noqa: E402
 
 
 class IndexCacheTest(unittest.TestCase):
@@ -50,6 +50,14 @@ class IndexCacheTest(unittest.TestCase):
             for shard in (root / CACHE_FOLDER / "probe").glob("*/shard-*.json"):
                 shard.unlink()   # 겹친 커밋 훅이 조각을 지웠다
             expect(map_text, sorted(map_text), "조각이 없어진")
+            for manifest in (root / CACHE_FOLDER / "probe").glob("*/manifest.json"):
+                manifest.write_text('{"shards": ', encoding="utf-8")   # 쓰다 멈춘 manifest
+            expect(map_text, sorted(map_text), "manifest 를 망가뜨린")
+
+    def test_working_tree_key_is_blob_id(self) -> None:
+        """스테이지 전 파일의 키가 인덱스 블롭 id 와 같은 식이어야 커밋 훅과 손 린트가 서로의 조각을 낡았다고 보지 않는다."""
+        self.assertEqual(compute_blob_id(b""), "e69de29bb2d1d6434b8b29ae775ad8c2e48c5391")
+        self.assertEqual(compute_blob_id(b"hello\n"), "ce013625030ba8dba906f756967f9e9ca394464a")
 
 
 if __name__ == "__main__":

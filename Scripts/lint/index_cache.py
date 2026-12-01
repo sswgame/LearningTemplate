@@ -16,7 +16,8 @@ Scripts/lint/index_cache.py
 - 요약: 판정에 저장소 전체 합이 필요한 규칙은 사실 대신 파일마다의 토큰(`contribute`)을 접은 수를 읽는다. 사실이 바뀐 파일만큼 옛 토큰을 빼고 새 토큰을
   더한다(옛 사실은 그 파일의 조각에 있다). 사실 전체를 한 번에 읽는 길은 없다 — 호출 그래프처럼 접기 어려운 판정도 요약 + 증분 판정으로 한다(shaders 의 killOrder).
 
-- 키는 git 이 이미 아는 해시다: 작업 트리가 인덱스와 같은 파일은 인덱스 블롭 id(`git ls-files -s`), 다른 파일 · 새 파일만 읽어 sha1 을 낸다.
+- 키는 git 블롭 id 다: 작업 트리가 인덱스와 같은 파일은 인덱스 블롭 id(`git ls-files -s`), 다른 파일 · 새 파일만 읽어 같은 식(`blob <크기>\0` + 내용의 sha1)으로 낸다.
+  같은 내용이면 스테이지했든 안 했든 키가 같아, 커밋 훅(스테이지됨)과 손 린트(스테이지 전)가 번갈아 돌아도 서로의 조각을 낡았다고 보지 않는다.
   다시 뽑을 글도 인덱스와 같은 파일은 블롭으로 읽는다(`read_working_tree`).
 - 판은 기반 모듈(`FRAMEWORK_MODULES`)의 import 를 따라가지 않는다.
 - 규칙 모듈과 그것이 import 하는 모듈 · 뽑기가 읽는 표 · 이 파일의 해시가 판이다(뽑는 법이 바뀌면 새 판 폴더) — 판 번호를 손으로 올리지 않는다.
@@ -70,14 +71,19 @@ def get_dirty_files(project_root: Path) -> frozenset[str]:
 
 @functools.cache
 def get_working_tree_key(project_root: Path, relative: str) -> str | None:
-    """작업 트리 파일의 내용 키(없으면 None). 인덱스와 같은 파일은 블롭 id, 다르거나 새 파일은 읽어서 낸 sha1 — 물은 파일만 읽는다(새 파일이 많아도 모두 읽지 않는다)."""
+    """작업 트리 파일의 내용 키(없으면 None). 인덱스와 같은 파일은 블롭 id, 다르거나 새 파일은 읽어서 낸 블롭 id — 물은 파일만 읽는다(새 파일이 많아도 모두 읽지 않는다)."""
     if relative not in get_dirty_files(project_root):
         return get_index_keys(project_root).get(relative)
     try:
         data = read_bytes(project_root / relative)
     except OSError:
         return None
-    return None if data is None else "w" + hashlib.sha1(data).hexdigest()
+    return None if data is None else compute_blob_id(data)
+
+
+def compute_blob_id(data: bytes) -> str:
+    """`git hash-object` 와 같은 블롭 id. 저장소가 `eol=lf` 라 작업 트리 바이트가 블롭 내용이다(변환이 다른 파일은 그 파일만 다시 뽑는다)."""
+    return hashlib.sha1(b"blob %d\0" % len(data) + data).hexdigest()
 
 
 def decode_text(data: bytes, errors: str) -> str | None:
