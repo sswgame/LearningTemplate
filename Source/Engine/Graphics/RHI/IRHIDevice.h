@@ -56,7 +56,6 @@ namespace sw
     class RHIComputeBindingLog;
     class RHIContractValidator;
     class ConstantBufferPagePool;
-    enum class ShaderTargetFormat : uint8;
 
     class AsyncBufferReadback;
     class CanvasGlyphAtlasTexture;
@@ -1019,7 +1018,7 @@ namespace sw
          * @brief 자원 공통 입구가 읽을 셰이더 형식과 기동 능력을 적습니다. `initialize` 가 백엔드 초기화 뒤 한 번 부르고, `initialize` 를 부르지 않는 테스트 가짜가 직접 부른다.
          * @details 묶기 전의 PSO 생성은 오류다. 묶기 전의 버퍼 갱신 · 텍스처 전송(백엔드 기동)은 프레임이 없어 볼 순서가 없고, 메모리 추적 · 예산 셈도 하지 않는다.
          */
-        void bindResourceFront( ShaderTargetFormat shaderTargetFormat, const RHICapabilities& startupCapabilities );
+        void bindResourceFront( RHIBackend shaderTargetFormat, const RHICapabilities& startupCapabilities );
         /** @brief 버퍼 @p buffer 의 종류를 적습니다. 생성 입구(`trackCreated`)가 부르고, 입구를 거치지 않고 핸들을 내는 테스트 가짜도 부른다(핸들 0 은 적지 않는다). */
         void recordBufferKind( RHIBufferHandle buffer, RHIBufferKind kind );
 
@@ -1034,8 +1033,6 @@ namespace sw
 
         /** @brief 현재 RHI 백엔드 종류를 반환합니다. */
         virtual RHIBackend getBackendType() const = 0;
-        /** @brief 이 장치가 읽는 셰이더 바이트코드 형식입니다(백엔드 표 `RHIBackendInfo::_shaderTarget`). 렌더러가 백엔드 종류로 갈라 묻지 않게 한다. */
-        ShaderTargetFormat getShaderTargetFormat() const;
 
         /**
          * @brief 셰이더가 디스크립터 인덱스로 텍스처를 샘플링할 수 있는지 반환합니다(DX12 텍스처 배열 테이블, Vulkan 디스크립터 인덱싱).
@@ -1638,6 +1635,6 @@ namespace sw
         unordered_map<uint64, RHIPipelineShaderInfo> _mapPipelineShaderInfo;   ///< PSO 핸들(packed) → 셰이더 사실
         mutable shared_mutex                         _bufferKindMutex;         ///< 만드는 스레드와 기록 워커(복사 · 간접 인자 입구)가 함께 본다
         unordered_map<uint64, RHIBufferKind>         _mapBufferKind;           ///< 산 버퍼 핸들(packed) → 만든 입구의 종류
-        ShaderTargetFormat                           _shaderTargetFormat{};    ///< 기동 때 묶은 셰이더 형식(`bindResourceFront`)
+        RHIBackend                                   _shaderTargetFormat{};    ///< 기동 때 묶은 셰이더 형식(`bindResourceFront`)
     };
 } // namespace sw

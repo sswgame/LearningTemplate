@@ -69,7 +69,7 @@ namespace sw
         /** @brief 마지막으로 적용한 화면 출력입니다(능력에 맞춘 값 — 주 패킷이 싣는다). 아직 적용하지 않았으면 기본값(SDR)입니다. */
         const DisplayOutputDesc& getAppliedDisplayOutput() const { return _appliedDisplayOutput; }
         /** @brief 마지막 요청이 HDR 이었는데 백엔드 · 모니터가 받지 않아 SDR 로 떨어졌으면 true 입니다(감시 값 `Display.SDRFallback`). */
-        bool isDisplayOutputFallenBackToSDR() const { return _displayRequest._kind != DisplayOutputKind::SDR && _appliedDisplayOutput._kind == DisplayOutputKind::SDR; }
+        bool isDisplayOutputFallenBackToSDR() const { return _displayRequest._colorSpace != RHIColorSpace::SRGBNonLinear && _appliedDisplayOutput._colorSpace == RHIColorSpace::SRGBNonLinear; }
 
         /**
          * @brief 장치 분실에 대한 답입니다. 잃지 않았으면 비고, 잃었으면 지금 할 일(`Quit` 또는 `Recreate`)입니다(`submitFrame` 이 프레임마다 묻는다).

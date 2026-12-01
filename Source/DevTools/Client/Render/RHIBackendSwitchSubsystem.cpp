@@ -314,7 +314,7 @@ namespace sw
     SW_AUTOMATION_STEP( swapBackend, "SwapBackend", &RHIBackendSwitchSubsystemInternal::runSwapBackend, &AutomationBackendSteps::validateSwapBackend, AutomationStepOptions{}.withPrepare( &RHIBackendSwitchSubsystemInternal::prepareSwapBackend ).withWallBudget( AutomationBackendSteps::kSwapBackendWallSeconds ), Simulation );
 #endif
     // 설명의 백엔드 이름 목록은 쿠킹 표에서 만든다 — 손으로 적은 목록이 WebGPU 를 빠뜨렸다.
-#define SW_RHI_BACKEND_WATCH_NAME_ROW( Backend, ShaderFolder, ShaderTarget, Argument, CommandLineName, ... ) " " #Backend
+#define SW_RHI_BACKEND_WATCH_NAME_ROW( Backend, ShaderFolder, Argument, CommandLineName, ... ) " " #Backend
     SW_AUTOMATION_WATCH( rhiBackend, "RHI.Backend", "RHIBackend name of the backend the device runs on, one of:" SW_RHI_BACKEND_TABLE( SW_RHI_BACKEND_WATCH_NAME_ROW ),
                          &RHIBackendSwitchSubsystemInternal::readCommittedBackend, Render );
 #undef SW_RHI_BACKEND_WATCH_NAME_ROW

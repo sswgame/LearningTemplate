@@ -47,14 +47,14 @@ namespace sw
          * @details DX11 은 SM5.0, DX12 · Vulkan · OpenGL 은 네이티브 bindless 와 Descriptor Indexing 을 위해 SM6.6 입니다. 스테이지마다
          *          다른 것은 `ShaderStageInfo` 표의 줄이고, SM5 에 없는 스테이지(메시 · 앰플리피케이션)는 vs_5_0 으로 폴백합니다.
          */
-        [[nodiscard]] static const utf8* getTargetProfile( ShaderStage stage, ShaderTargetFormat targetFormat );
+        [[nodiscard]] static const utf8* getTargetProfile( ShaderStage stage, RHIBackend targetFormat );
 
         /**
          * @brief 명령줄 컴파일러(dxc · fxc 실행 파일)로 이 형식 · 스테이지를 엔진과 같게 컴파일하는 인자입니다. 첫 칸은 도구(`dxc` · `fxc`), 그 뒤는 프로파일 · 형식 인자 · 백엔드 매크로입니다.
          * @details 소스 · 진입점 · include · define 은 부르는 쪽이 붙인다. 인자는 컴파일에 쓰는 표(`getDxcTargetRow` · FXC 플래그 표)에서 만든다. 워크트리처럼 엔진을 짓지 않은 곳에서
          *          셰이더를 확인하는 도구(`py -3 -m Scripts shader-syntax`)가 쿠커의 계획 덤프(`--cook-shaders -shader-plan`)로 읽는다. 이 플랫폼에서 낼 수 없는 형식이면 빈 목록입니다.
          */
-        [[nodiscard]] static vector<string> makeCommandLineArguments( ShaderStage stage, ShaderTargetFormat targetFormat );
+        [[nodiscard]] static vector<string> makeCommandLineArguments( ShaderStage stage, RHIBackend targetFormat );
         /** @brief SPIR-V 를 WGSL 로 옮기는 Tint 인자입니다(출력 `-o <파일>` · 입력 파일은 부르는 쪽이 붙인다). WebGPU 형식만 이 후처리를 한다. */
         [[nodiscard]] static vector<string> makeTintArguments();
 

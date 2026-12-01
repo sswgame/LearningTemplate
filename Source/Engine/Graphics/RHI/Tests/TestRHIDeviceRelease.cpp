@@ -31,7 +31,7 @@ SW_TEST_CASE( RHIDeviceReleaseTest, TrackerFollowsCreationAndTheGPURelease )
 {
     test::FakeRHIDevice   device;
     const RHICapabilities capabilities{};
-    device.bindResourceFront( ShaderTargetFormat{}, capabilities );
+    device.bindResourceFront( RHIBackend{}, capabilities );
     device._allocationBytes = kBufferBytes;
 
     const uint32      value{ 1 };

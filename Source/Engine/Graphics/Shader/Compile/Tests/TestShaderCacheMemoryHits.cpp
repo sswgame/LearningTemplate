@@ -46,7 +46,7 @@ namespace
         desc._source       = ShaderSourceID{ "engine/shaders/forward_lit.hlsl" };
         desc._entryPoint   = pEntryPoint;
         desc._stage        = ShaderStage::Pixel;
-        desc._targetFormat = ShaderTargetFormat::SPIRV_Vulkan;
+        desc._targetFormat = RHIBackend::Vulkan;
         return desc;
     }
 } // namespace

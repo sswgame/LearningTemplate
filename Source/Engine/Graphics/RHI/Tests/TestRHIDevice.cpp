@@ -141,7 +141,7 @@ SW_TEST_CASE( RHIRenderResourceTest, PrepareRunsOutsideTheRegistryLock )
 }
 
 /**
- * @brief [RHIDeviceTest] 백엔드 이름 · 셰이더 타깃 · 정적 능력 조회는 모두 기술자 표 한 줄을 읽고, 표에 없는 값은 "Unknown" 이고 만들 수 없다
+ * @brief [RHIDeviceTest] 백엔드 이름 · 정적 능력 조회는 모두 기술자 표 한 줄을 읽고, 표에 없는 값은 "Unknown" 이고 만들 수 없다
  */
 SW_TEST_CASE( RHIDeviceTest, BackendTypeNameQuery )
 {
@@ -153,7 +153,6 @@ SW_TEST_CASE( RHIDeviceTest, BackendTypeNameQuery )
     for ( const RHIBackendInfo& info : RHIBackendInfoTable::kArrInfo )
     {
         SW_EXPECT_EQUAL( string( info._pName ), string( RHI::getBackendTypeName( info._backend ) ) );
-        SW_EXPECT_TRUE( RHI::getShaderTargetFormat( info._backend ) == info._shaderTarget );
         SW_EXPECT_TRUE( RHIAvailability::query( info._backend )._bGPUCulling == info._capabilities._bGPUCulling );
     }
     const RHIBackend outOfRange = static_cast<RHIBackend>( SW_COUNT_OF( RHIBackendInfoTable::kArrInfo ) );

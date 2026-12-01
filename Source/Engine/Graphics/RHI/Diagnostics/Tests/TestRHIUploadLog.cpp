@@ -79,7 +79,7 @@ SW_TEST_CASE( RHIUploadLogTest, CommonEntryPointsFeedTheLog )
     test::FakeRHIDevice         device;
     test::FakeRHICommandContext context{ device };
     const RHICapabilities       capabilities{};
-    device.bindResourceFront( ShaderTargetFormat{}, capabilities );
+    device.bindResourceFront( RHIBackend{}, capabilities );
     RHIUploadLog<RHIBufferHandle>& log = device.getContractValidator().getBufferUploadLog();
 
     const RHIBufferHandle     updated    = device.makeBuffer();
@@ -114,7 +114,7 @@ SW_TEST_CASE( RHIBufferUploadQueueTest, OtherThreadUpdatesWaitForBeginFrame )
 {
     test::FakeRHIDevice   device;
     const RHICapabilities capabilities{};
-    device.bindResourceFront( ShaderTargetFormat{}, capabilities );
+    device.bindResourceFront( RHIBackend{}, capabilities );
     const RHIBufferHandle buffer   = device.makeBuffer();
     const RHIBufferHandle released = device.makeBuffer();
     device.setRenderThreadFlush( []( void* ) {}, nullptr, std::this_thread::get_id() ); // 이 스레드가 렌더 스레드다
@@ -163,7 +163,7 @@ SW_TEST_CASE( RHIBufferUploadRouteTest, UploadBetweenResumablePassesKeepsTheNati
     test::FakeRHICommandContext context{ device };
     device._pFrameStreamContext = &context;
     const RHICapabilities capabilities{};
-    device.bindResourceFront( ShaderTargetFormat{}, capabilities );
+    device.bindResourceFront( RHIBackend{}, capabilities );
     const RHIBufferHandle buffer = device.makeBuffer();
     const uint32          value  = 1;
     device.setRenderThreadFlush( []( void* ) {}, nullptr, std::this_thread::get_id() ); // 이 스레드가 렌더 스레드다
@@ -197,7 +197,7 @@ SW_TEST_CASE( RHIBufferUploadQueueTest, UpdateDuringPassRecordingIsRejected )
 {
     test::FakeRHIDevice   device;
     const RHICapabilities capabilities{};
-    device.bindResourceFront( ShaderTargetFormat{}, capabilities );
+    device.bindResourceFront( RHIBackend{}, capabilities );
     const RHIBufferHandle buffer = device.makeBuffer();
     const uint32          value  = 1;
     SW_EXPECT_LOG( "RHI.UploadDuringPassRecording" );
@@ -219,7 +219,7 @@ SW_TEST_CASE( RHIUploadLogTest, TextureEntryPointsFeedTheLog )
     test::FakeRHIDevice         device;
     test::FakeRHICommandContext context{ device };
     const RHICapabilities       capabilities{};
-    device.bindResourceFront( ShaderTargetFormat{}, capabilities );
+    device.bindResourceFront( RHIBackend{}, capabilities );
     RHIUploadLog<RHITextureHandle>& log = device.getContractValidator().getTextureUploadLog();
 
     constexpr RHITextureHandle kUploaded{ 0x100000001ull };
@@ -261,7 +261,7 @@ SW_TEST_CASE( RHITextureReadbackRouteTest, ReadbackOfTextureRecordedThisFrameIsR
     test::FakeRHIDevice         device;
     test::FakeRHICommandContext context{ device };
     const RHICapabilities       capabilities{};
-    device.bindResourceFront( ShaderTargetFormat{}, capabilities );
+    device.bindResourceFront( RHIBackend{}, capabilities );
     constexpr RHITextureHandle kRecorded{ 0x100000021ull };
     constexpr RHITextureHandle kUntouched{ 0x100000022ull };
     RHITextureMipSpan          layout{};
@@ -311,7 +311,7 @@ SW_TEST_CASE( RHITextureUploadRouteTest, RewriteDuringPassRecordingIsRejected )
 {
     test::FakeRHIDevice   device;
     const RHICapabilities capabilities{};
-    device.bindResourceFront( ShaderTargetFormat{}, capabilities );
+    device.bindResourceFront( RHIBackend{}, capabilities );
     device._textureUploadResult = RHISubmitResult::Accepted;
     constexpr RHITextureHandle kTexture{ 0x100000011ull };
     const vector<uint8>        whole( 64 * 64 * 4, 1 );
@@ -336,7 +336,7 @@ SW_TEST_CASE( RHITextureUploadRouteTest, OffRenderThreadOnlyUploadsFirstContent 
 {
     test::FakeRHIDevice   device;
     const RHICapabilities capabilities{};
-    device.bindResourceFront( ShaderTargetFormat{}, capabilities );
+    device.bindResourceFront( RHIBackend{}, capabilities );
     constexpr RHITextureHandle kTexture{ 0x100000012ull };
     const vector<uint8>        whole( 64 * 64 * 4, 1 );
     const vector<uint8>        part( 2 * 2 * 4, 2 );

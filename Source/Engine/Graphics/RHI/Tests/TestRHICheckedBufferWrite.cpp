@@ -114,7 +114,7 @@ SW_TEST_CASE( RHICheckedBufferWriteTest, FactoryEntryChargesUploadBudget )
 {
     test::FakeRHIDevice   device;
     const RHICapabilities capabilities{};
-    device.bindResourceFront( ShaderTargetFormat{}, capabilities );
+    device.bindResourceFront( RHIBackend{}, capabilities );
     device._bufferAccessBytes = 128;
     device.recordBufferKind( RHIBufferHandle{ 1 }, RHIBufferKind::Structured );
     const uint8 arrData[128]{};

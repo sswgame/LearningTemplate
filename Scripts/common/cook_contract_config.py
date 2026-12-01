@@ -31,7 +31,6 @@ class RHIBackendInfo:
 
     name: str
     shader_folder: str
-    shader_target: str
     command_line_argument: str
     command_line_name: str
     module_name: str
@@ -100,7 +99,6 @@ def _make_backend(row: dict) -> RHIBackendInfo:
     backend = RHIBackendInfo(
         name=str(row["name"]),
         shader_folder=str(row["shader_folder"]),
-        shader_target=str(row["shader_target"]),
         command_line_argument=str(row["command_line_argument"]),
         command_line_name=str(row["command_line_name"]),
         module_name=str(row["module"]),
@@ -113,7 +111,7 @@ def _make_backend(row: dict) -> RHIBackendInfo:
     for key, limit in (("stage_texture_unit_limit", backend.stage_texture_unit_limit), ("stage_storage_buffer_limit", backend.stage_storage_buffer_limit)):
         if limit is not None and (isinstance(limit, bool) or not isinstance(limit, int) or limit <= 0):
             raise ValueError(f"rhi_backends '{backend.name}': {key} 는 양의 정수이거나 null 이어야 합니다 ({limit!r})")
-    for identifier in (backend.name, backend.shader_target, backend.command_line_argument, backend.module_name,
+    for identifier in (backend.name, backend.command_line_argument, backend.module_name,
                        backend.graphics_libs, backend.shipping_define):
         if not _IDENTIFIER_PATTERN.match(identifier):
             raise ValueError(f"rhi_backends '{backend.name}': '{identifier}' 는 C++ 식별자가 아닙니다")

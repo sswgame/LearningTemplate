@@ -412,14 +412,6 @@ namespace sw
         return restoreSurfaceInternal();
     }
 
-    ShaderTargetFormat IRHIDevice::getShaderTargetFormat() const
-    {
-        const RHIBackendInfo* const pInfo = RHIBackendInfoTable::find( getBackendType() );
-        if ( pInfo == nullptr )
-            reportFatalError( "IRHIDevice::getShaderTargetFormat: backend %# is not in the backend table", static_cast<uint32>( getBackendType() ) );
-        return pInfo->_shaderTarget;
-    }
-
     const DevCounter& IRHIDevice::getGPUIdleWaitCount() const
     {
         return _pDeferredHandleQueue->_gpuIdleWaitCount;
@@ -800,7 +792,7 @@ namespace sw
         if ( initializeInternal( deviceDesc ) == false )
             return false;
         // 자원 공통 입구(버퍼 갱신 순서 · PSO)는 셰이더 형식 · 능력을 기동 때 한 번 받는다 — 백엔드 초기화가 끝나 런타임 능력(네이티브 bindless · 선택 스테이지)이 정해진 뒤다.
-        bindResourceFront( getShaderTargetFormat(), getCapabilities() );
+        bindResourceFront( getBackendType(), getCapabilities() );
         _initResult          = RHIInitResult::Succeeded;
         _sdrBackBufferFormat = getBackBufferFormat(); // 주 스왑체인은 SDR 로 선다 — UI 포맷의 첫 값
         // 기동 요약(`App.StartupPhasesHostScopeMs`)의 RHI 몫을 단계로 나눈 줄이다. 로그 중앙값을 시나리오 전체에서 모아 비교한다.

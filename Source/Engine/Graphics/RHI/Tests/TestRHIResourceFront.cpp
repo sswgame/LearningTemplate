@@ -179,7 +179,7 @@ SW_TEST_CASE( RHIResourceFrontTest, CreationOverDeviceLimitIsRejected )
     capabilities._limits._maxStorageBufferBytes  = 4096;
     capabilities._limits._maxTextureDimension2D  = 64;
     capabilities._limits._maxTextureArrayLayers  = 4;
-    device.bindResourceFront( ShaderTargetFormat{}, capabilities );
+    device.bindResourceFront( RHIBackend{}, capabilities );
 
     const RHIBufferUsage usage = RHIBufferUsage::Structured | RHIBufferUsage::ShaderResource;
     RHIStructuredBuffer  fits;

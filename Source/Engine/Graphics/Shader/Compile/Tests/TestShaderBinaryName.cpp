@@ -95,7 +95,7 @@ SW_TEST_CASE( ShaderBinaryNameTest, CacheKeyKeepsDefineBoundaries )
     joined._source          = ShaderSourceID{ "engine/shaders/forward_lit.hlsl" };
     joined._entryPoint      = "PSMain";
     joined._stage           = ShaderStage::Pixel;
-    joined._targetFormat    = ShaderTargetFormat::SPIRV_Vulkan;
+    joined._targetFormat    = RHIBackend::Vulkan;
     ShaderCompileDesc split = joined;
     joined._listDefine.push_back( ShaderMacroDefine{ "A", "1_B=1" } );
     split._listDefine.push_back( ShaderMacroDefine{ "A", "1" } );

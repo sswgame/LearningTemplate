@@ -21,13 +21,6 @@
   - `VoxelBlockCatalog::_color` 는 정점 색으로 적은 값 그대로 간다. `FractureSettings::_interiorColor` 처럼 정점 색에 넘길 때 `toLinear` 로 푼다.
   - 다 옮기면 `PropertyGridLayout::isColorRequested` 의 `Meta = "Color"` 갈래와 `Color.h` 머리의 `decodeSRGB` 경계 문단을 지운다.
 - 결정성: passvisibility · serializepasses(단계 둘짜리 프로세스에서만 4 화소), shooter3d_hitdecals, hitdecalbody · skycloudshadow, 같은 입력의 넷 교전 결과 차이. 렌더 정렬(불투명 · 반투명 · 입자)은 전순서이고 해시 컨테이너는 넣은 순서로 돈다. 남은 후보: GPU 컬링 압축이 원자 증가로 적는 인스턴스 차례(배치 안 그리기 순서), 비동기 에셋 도착 차례를 그대로 쓰는 목록.
-=======
-- clang-tidy 결함 검사 18 개(약 440 건)를 갈래로 나눠 고친다. preflight tidy 로 메인 캐시가 찬 뒤 `tidy --out` JSON 으로 센다. 켜 둔 정책 검사 `google-default-arguments`(가상 함수 기본 인자, 554 건)도 함께 고친다.
-- 적은 색 경계 남은 칸: 정점 색으로 굽는 `FractureSettings::_interiorColor`(모델 meta 3 곳 · 임포트 해시가 바뀌어 다시 굽는다), `ProjectileDef::_tracerColor` · `InteractionCatalog.h` 의 `_highlightColor` · `ShooterPlayerComponent::_muzzleFlashColor` · `PoseAfterimageComponent::_color` · `SurfaceKindTable::_effectColor` · `LensFlareAsset::_color` · `SkinLayerCatalog` 두 칸. 칸마다 읽는 곳이 sRGB 를 푸는지(머티리얼 색 매개변수 · 인스턴스 색) HDR 선형인지 보고 Meta=Color 를 달거나 툴팁에 선형이라 적는다.
-- `.meta` 산출물 표 쓰기를 사람이 돌린 임포트로 좁힌다(읽기 쪽 파생 GUID 는 끝). `syncOutputTable` 의 Apply 쓰기를 `AssetImportSummary` 의 대기 줄로 바꾸고, `AssetImportEntry` 는 `CommandLine::isAutomatedRun()` 이 아닐 때만 쓴다(고정 단계 `Import.assets` 는 `-unattended` 라 쓰지 않고 `ToolCheck.imports` 가 모자란 표를 알린다). 에디터 핫 리로드(`importSources`)는 그대로 쓴다. 단위 테스트: 자동 실행 Apply 임포트 뒤 `.meta` 바이트가 그대로다.
-- 결정성: passvisibility · serializepasses(단계 둘짜리 프로세스에서만 4 화소), shooter3d_hitdecals, hitdecalbody · skycloudshadow, 같은 입력의 넷 교전 결과 차이. 후보: GPUTransparentSorter 동률 처리, 포인터 키 `unordered_map` 을 도는 렌더 경로. GPUSceneBuilder 정렬 단위 테스트를 더한다.
-- 상태 해시 남은 틈: 실수 성분 구조체(float3 · quaternion · `PlacementInstance` · `RenderState`)의 주소는 바이트열 `Hash::compute` 를 지난다. 형식으로 가려낼 표지(벡터 형식의 성분 형식 별칭)를 세우거나 쓰는 곳(Foliage · RenderState)을 칸마다 섞는다.
->>>>>>> w-q-tidypolicy
 
 ### 0.3 단일화(묶음마다 착수 전에 코드로 다시 센다)
 
@@ -39,7 +32,7 @@
 - **읽기 오버로드 · 서버 getter:** XML · JSON 값 읽기 오버로드 26 · 서버 표 getter 약 40 은 DLL 너머 멤버 템플릿 명시적 인스턴스화 · hashed_string intern 초기화 순서를 빌드로 확인한 뒤 합친다.
 - **지연 로드 여섯:** AssetIdentityRules · AssetReferenceFields · ClientOnlyTypeTable · RenderBlendPreset · 셰이더 DDC · AudioBusNameSources · PhysicsNameSources 를 메인 폴더에서 빌드하며 옮긴다(워크트리에서 빌드 없이 못 옮긴다). mutable_statics 가 클래스 정적 멤버 바깥 정의 · inline static const 도 보게 한다.
 - **상수 · 리터럴 · 초기화:** P0: HLSL ↔ C++ 같은 이름 · 값 34 쌍(+ HLSL 끼리 약 11 묶음 → 셰이더 계약 hlsli 하나). P1: 창 크기 1280x720 일곱 곳 + Config 사본, Online JSON 쌍, 스플래시 세 플랫폼 팔레트, `game/` AssetPathRule 41 파일 → `AssetPathRule::game`, 시간 · 비율 · 메모리 단위 약 50(consteval 단위 함수). P2/P3: 허용 오차 계층 약 40, 에디터 레이아웃 px 약 1,150, MeshModifier 파라미터 323, 별칭 상수 308 · 지역 "없음" 표지 56. 규칙 표는 Config/Rules/Lint/MagicLiterals.json 으로. PROPERTY 기본값이 선언(1,392)과 생성자(1,133)에 반반이니 이력을 보고 하나로 정한다.
-- **enum(중):** 서비스 결과 코드, 축, 부분집합 쌍 12, 1:1 병렬(DisplayOutputKind/RHIColorSpace, ShaderTargetFormat/RHIBackend), 열거자 하나짜리 `…PushName` 9, 이름 표 17 곳, 상수 묶음(AudioGraph 매개 번호 17, TextureLayerBake 루트 상수 11). 둘짜리 enum 중 bool 로 바꿀 것 10 개 안팎. 공통 enum 자리는 Engine/Foundation. 압축 enum 쌍은 합친다.
+- **enum(중):** 서비스 결과 코드, 축, 부분집합 쌍 12, 이름 표 17 곳, 상수 묶음(AudioGraph 매개 번호 17, TextureLayerBake 루트 상수 11). 둘짜리 enum 중 bool 로 바꿀 것 10 개 안팎. 공통 enum 자리는 Engine/Foundation. 압축 enum 쌍은 합친다.
 - **빈 값 표지 → optional 칸:** 남은 `findFieldAttribute` 손 확인(Material `_alphaCutoff`, MechCatalog `_range`, CameraPresetCatalog `_boundsMin` · `_boundsMax`, GameDataXML 커브 키, AbilityCatalog `_periodSeconds` · `_text` · `_value` · `_minValue` · `_maxValue`, AppearanceRuleCatalog 다섯 칸, ItemVisualCatalog 둘, ItemCatalog `_set` · `_equippedTag` · `_characterTag`)과 InputMap `readOptionalEnum( valueType )` 을 optional 칸으로 옮긴다. "적었는지" 가 뜻이 없는 칸은 손 확인만 지운다. AIDirector `_lastTime` · `_lastPickTime`(런타임 상태 -1)도 같다.
 - **흐린 이름(31 건):** NamingCpp "용어" 표로 정한다(IModuleStateStore · JoltJobManager · FramePSOManager · MaterialRenderData · Set 접미 · Bundle). Bundle 은 `_bannedTerms`(예외 Bundled)에 올린다.
 - **낱말 통일 물결(지금 도는 갈래가 합쳐진 뒤 한 번에):** NamingCpp "용어" 표와 조사 D2~D16 대로 바꾼다(흐름 동사 · 지우기 · 찾기 · 감시 값 `read…` 536 · 갱신 · 등록 · set/apply · `are` → is · 설정 접미 · folder 대 directory · 줄임말 약 680). 먼저 D19: 낱말 표 `_concepts` 를 개념마다 한 낱말로 넓혀 허용 낱말끼리의 겹침을 린트 데이터로 막는다(지금 이름은 `--ratchet` 기준선).

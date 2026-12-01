@@ -29,11 +29,11 @@ namespace sw
             static constexpr size_t kFixedFieldCount = 4;
 
             /** @brief 형식 폴더 이름(`dx12` …)의 형식입니다. 모르면 빈 값입니다. */
-            static optional<ShaderTargetFormat> findFormat( string_view folder )
+            static optional<RHIBackend> findFormat( string_view folder )
             {
-                for ( uint32 index = 0; index < static_cast<uint32>( ShaderTargetFormat::Count ); ++index )
+                for ( uint32 index = 0; index < static_cast<uint32>( RHIBackend::Count ); ++index )
                 {
-                    const ShaderTargetFormat format = static_cast<ShaderTargetFormat>( index );
+                    const RHIBackend format = static_cast<RHIBackend>( index );
                     if ( ShaderCooker::getSubfolderForFormat( format ) == folder )
                         return format;
                 }
@@ -99,8 +99,8 @@ namespace sw
         const bool                bWellSized = listField.size() >= Internal::kFixedFieldCount;
         if ( bWellSized == false )
             return unexpected( Error{ ErrorKind::InvalidArgument, "a shader request line needs <format>\\t<stage>\\t<source>\\t<entry>[\\t<define>...]", line } );
-        const optional<ShaderTargetFormat> format = Internal::findFormat( listField[0] );
-        const optional<ShaderStage>        stage  = Internal::findStage( listField[1] );
+        const optional<RHIBackend>  format = Internal::findFormat( listField[0] );
+        const optional<ShaderStage> stage  = Internal::findStage( listField[1] );
         if ( format.has_value() == false || stage.has_value() == false || listField[2].empty() )
             return unexpected( Error{ ErrorKind::InvalidArgument, "a shader request line has an unknown format, an unknown stage or no source", line } );
         ShaderCompileDesc desc{};
