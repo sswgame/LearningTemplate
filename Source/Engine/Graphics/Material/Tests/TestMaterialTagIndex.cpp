@@ -7,7 +7,7 @@
 #include "Engine/Asset/AssetDatabase.h"
 #include "Engine/Content/AssetGUID.h"
 #include "Engine/Content/AssetIO.h"
-#include "Engine/Content/AssetRegistry.h"
+#include "Engine/Content/AssetIndex.h"
 #include "Engine/Content/Tests/ScopedScratchDomain.h"
 #include "Engine/Graphics/Material/Material.h"
 #include "Engine/Graphics/Material/MaterialTagIndex.h"
@@ -49,8 +49,8 @@ SW_TEST_CASE( MaterialTagIndexTest, QueriesMatchTheMaterialAndSurviveText )
     shared_ptr<Material> plain  = Material::create();
     SW_REQUIRE_TRUE( detail->loadFromDetachedText( MaterialTagIndexTestUtil::makeMaterialXML( true ) ) );
     SW_REQUIRE_TRUE( plain->loadFromDetachedText( MaterialTagIndexTestUtil::makeMaterialXML( false ) ) );
-    const string detailGUID = AssetRegistry::makeReferenceText( AssetGUID::fromName( "test/detail.material" ) );
-    const string plainGUID  = AssetRegistry::makeReferenceText( AssetGUID::fromName( "test/plain.material" ) );
+    const string detailGUID = AssetIndex::makeReferenceText( AssetGUID::fromName( "test/detail.material" ) );
+    const string plainGUID  = AssetIndex::makeReferenceText( AssetGUID::fromName( "test/plain.material" ) );
 
     MaterialTagIndex index;
     index._listEntry.push_back( MaterialTagIndex::makeEntry( detailGUID, *detail ) );
@@ -100,7 +100,7 @@ SW_TEST_CASE( MaterialTagIndexTest, ImportOutputWithoutGUIDIsKeyedByPath )
     SW_EXPECT_TRUE( *sharedReference == sharedID );
     const expected<string> guidReference = rules.makeIdentityReference( sharedID, AssetGUID::fromName( sharedID ) );
     SW_REQUIRE_TRUE( guidReference.has_value() );
-    SW_EXPECT_TRUE( AssetRegistry::parseReferenceText( *guidReference ).has_value() );
+    SW_EXPECT_TRUE( AssetIndex::parseReferenceText( *guidReference ).has_value() );
 
     shared_ptr<Material> shared = Material::create();
     SW_REQUIRE_TRUE( shared->loadFromDetachedText( MaterialTagIndexTestUtil::makeMaterialXML( true ) ) );
@@ -136,6 +136,6 @@ SW_TEST_CASE( MaterialTagIndexTest, SourceIndexWalksTheWholeDomain )
     SW_REQUIRE_EQUAL( size_t( 2 ), index->_listEntry.size() );
     const vector<string> listDetail = index->findByKeyword( "MATERIAL_DETAIL" );
     SW_REQUIRE_EQUAL( size_t( 1 ), listDetail.size() );
-    SW_EXPECT_TRUE( listDetail[0] == AssetRegistry::makeReferenceText( nested ) );
+    SW_EXPECT_TRUE( listDetail[0] == AssetIndex::makeReferenceText( nested ) );
     SW_EXPECT_EQUAL( size_t( 1 ), index->findByKeyword( "MATERIAL_PLAIN" ).size() );
 }

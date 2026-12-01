@@ -29,8 +29,8 @@
 #include "Engine/Asset/Cook/CookRecord.h"
 #include "Engine/Content/AssetGUID.h"
 #include "Engine/Content/AssetIDKey.h"
+#include "Engine/Content/AssetIndex.h"
 #include "Engine/Content/AssetPaths.h"
-#include "Engine/Content/AssetRegistry.h"
 #include "Engine/Content/ContentHash.h"
 
 namespace sw::editor
@@ -1243,14 +1243,14 @@ namespace sw::editor
     {
         if ( reference.empty() )
             return;
-        if ( AssetRegistry::isReferenceText( reference ) )
+        if ( AssetIndex::isReferenceText( reference ) )
         {
             _listAssetID.emplace_back( reference );
             return;
         }
         // 경로 id 는 정체성으로 바꿔 적는다 — 그 에셋을 옮겨도(GUID 그대로) 기록이 깨지지 않는다. 정체성이 없는 에셋(공유 산출물)만 경로다.
-        const optional<AssetGUID> guid = AssetRegistry::resolveGUID( reference );
-        _listAssetID.push_back( guid.has_value() ? AssetRegistry::makeReferenceText( *guid ) : AssetPaths::normalizeAssetID( reference ) );
+        const optional<AssetGUID> guid = AssetIndex::resolveGUID( reference );
+        _listAssetID.push_back( guid.has_value() ? AssetIndex::makeReferenceText( *guid ) : AssetPaths::normalizeAssetID( reference ) );
     }
 
     // ======================================================================
@@ -1325,9 +1325,9 @@ namespace sw::editor
     {
         appendDependents( StringUtil::toLower( PathText::normalizeSeparators( assetPath ).c_str() ), outListSource );
         // GUID 로 적힌 입력(다른 에셋)은 바뀐 파일의 정체성으로 찾는다 — 그 에셋을 옮겼어도 같은 GUID 다.
-        const optional<AssetGUID> guid = AssetRegistry::resolveGUID( assetPath );
+        const optional<AssetGUID> guid = AssetIndex::resolveGUID( assetPath );
         if ( guid.has_value() )
-            appendDependents( AssetRegistry::makeReferenceText( *guid ), outListSource );
+            appendDependents( AssetIndex::makeReferenceText( *guid ), outListSource );
     }
 
     void AssetImportInputIndex::appendDependents( const string& inputKey, vector<string>& outListSource ) const

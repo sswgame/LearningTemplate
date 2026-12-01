@@ -18,8 +18,8 @@
 #include "Engine/Asset/AssetDatabase.h"
 #include "Engine/Content/AssetGUID.h"
 #include "Engine/Content/AssetID.h"
+#include "Engine/Content/AssetIndex.h"
 #include "Engine/Content/AssetPaths.h"
-#include "Engine/Content/AssetRegistry.h"
 #include "Engine/Graphics/Shader/Compile/IShaderSourceGenerator.h"
 
 namespace sw
@@ -116,7 +116,7 @@ namespace sw
             [[nodiscard]] static bool ensureShaderIdentity( const optional<AbsolutePath>& shadersFolder, const optional<AbsolutePath>& diskPath, const MaterialGraphGeneratedPaths& paths,
                                                             string_view shaderPath )
             {
-                if ( PathText::normalizePath( shaderPath ).isAtOrUnderComponent( AssetPaths::kScratchDomain ) || AssetRegistry::resolveGUID( shaderPath ).has_value() || diskPath.has_value() == false )
+                if ( PathText::normalizePath( shaderPath ).isAtOrUnderComponent( AssetPaths::kScratchDomain ) || AssetIndex::resolveGUID( shaderPath ).has_value() || diskPath.has_value() == false )
                     return true; // 디스크 자리가 없으면 쓰기가 이미 오류를 남겼다
                 vector<AbsolutePath> listStale;
                 collectStaleShaders( shadersFolder, paths, shaderPath, listStale );
@@ -132,7 +132,7 @@ namespace sw
                     const optional<AssetGUID> guid = FileUtil::readTextFile( metaPath, metaText ).has_value() ? meta.parseXML( metaText, metaPath.str() ) : nullopt;
                     if ( guid.has_value() == false )
                         return false; // 서술이 까닭을 남겼다
-                    AssetRegistry::record( *guid, shaderPath );
+                    AssetIndex::record( *guid, shaderPath );
                     return true;
                 }
                 AssetIdentityRules rules;

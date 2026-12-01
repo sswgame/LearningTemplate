@@ -4,7 +4,7 @@
 #include "Core/Subsystem/SubsystemCollection.h"
 #include "Core/TestFramework/TestCaseRegistration.h"
 
-#include "Engine/Content/AssetRegistry.h"
+#include "Engine/Content/AssetIndex.h"
 #include "Engine/Object/Component/ComponentStateCodec.h"
 #include "Engine/Object/Component/SceneComponent.h"
 #include "Engine/Object/GameObject/GameObjectManager.h"
@@ -309,10 +309,10 @@ SW_TEST_CASE( GameStateSnapshotTest, SavedSceneFollowsTheAssetWhenItMoves )
 {
     const AssetGUID guid    = *AssetGUID::tryParse( "0000000000000000000000000005ce4e" );
     const auto      makeOne = [&guid]( const utf8* pAssetID )
-    { return std::move( *AssetRegistry::merge( vector<AssetRegistryLayer>{
-          AssetRegistryLayer{ "one", { AssetRegistryEntry{ guid, pAssetID } } }
+    { return std::move( *AssetIndex::merge( vector<AssetIndexLayer>{
+          AssetIndexLayer{ "one", { AssetIndexEntry{ guid, pAssetID } } }
  } ) ); };
-    AssetRegistry previous = AssetRegistry::install( makeOne( "scenes/a.scene.xml" ) );
+    AssetIndex previous = AssetIndex::install( makeOne( "scenes/a.scene.xml" ) );
 
     SubsystemCollection scope;
     SceneSubsystem&     sceneManager = scope.emplaceSubsystem<SceneSubsystem>();
@@ -325,12 +325,12 @@ SW_TEST_CASE( GameStateSnapshotTest, SavedSceneFollowsTheAssetWhenItMoves )
         bytes = captureEmptyEnvelope( snapshot );
         SW_REQUIRE_TRUE( bytes.empty() == false );
     }
-    (void)AssetRegistry::install( makeOne( "scenes/moved/b.scene.xml" ) );
+    (void)AssetIndex::install( makeOne( "scenes/moved/b.scene.xml" ) );
     const optional<string> moved = GameStateSnapshot::readSceneID( bytes.data(), static_cast<uint32>( bytes.size() ) );
-    (void)AssetRegistry::install( AssetRegistry{} );
+    (void)AssetIndex::install( AssetIndex{} );
     SW_EXPECT_LOG( "GameStateSnapshot.SceneNotInIndex" );
     const optional<string> gone = GameStateSnapshot::readSceneID( bytes.data(), static_cast<uint32>( bytes.size() ) );
-    (void)AssetRegistry::install( std::move( previous ) );
+    (void)AssetIndex::install( std::move( previous ) );
     SW_EXPECT_EQUAL( string( "scenes/moved/b.scene.xml" ), moved.value_or( string{} ) );
     SW_EXPECT_FALSE( gone.has_value() );
 }

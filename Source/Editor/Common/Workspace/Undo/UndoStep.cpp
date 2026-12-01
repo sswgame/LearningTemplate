@@ -6,20 +6,20 @@
 
 #include "Editor/Common/Workspace/Undo/CommandStack.h"
 
-#include "Engine/Content/AssetRegistry.h"
+#include "Engine/Content/AssetIndex.h"
 
 namespace sw::editor
 {
     UndoAssetRef UndoAssetRef::capture( string_view assetID )
     {
         UndoAssetRef result;
-        result._text = AssetRegistry::makeIndexedReferenceText( assetID );
+        result._text = AssetIndex::makeIndexedReferenceText( assetID );
         return result;
     }
 
     optional<string> UndoAssetRef::resolve() const
     {
-        expected<AssetReferenceTarget> target = AssetRegistry::readReferenceText( _text );
+        expected<AssetReferenceTarget> target = AssetIndex::readReferenceText( _text );
         if ( target.has_value() == false )
         {
             SW_LOG_WARNING_ID( "UndoAssetRef.NotResolved", "Undo/redo: the asset '%#' is %# - the step skips it", _text, target.error().message() );

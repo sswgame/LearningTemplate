@@ -7,8 +7,8 @@
 #include "Engine/Console/DevCommandRegistrySubsystem.h"
 #include "Engine/Content/AssetID.h"
 #include "Engine/Content/AssetIO.h"
+#include "Engine/Content/AssetIndex.h"
 #include "Engine/Content/AssetPaths.h"
-#include "Engine/Content/AssetRegistry.h"
 #include "Engine/Content/Pack/PackManager.h"
 #include "Engine/Foundation/EngineConstants.h"
 #include "Engine/Foundation/EngineSubsystems.h"
@@ -80,8 +80,8 @@ namespace sw
                 for ( size_t foundIndex = 0; foundIndex < listFound.size(); ++foundIndex )
                 {
                     // GUID 참조는 지금 경로로 적는다(색인에 없으면 참조 글 그대로).
-                    const optional<AssetGUID> guid = AssetRegistry::parseReferenceText( listFound[foundIndex] );
-                    const optional<string>    path = guid.has_value() ? AssetRegistry::resolve( *guid ) : optional<string>{};
+                    const optional<AssetGUID> guid = AssetIndex::parseReferenceText( listFound[foundIndex] );
+                    const optional<string>    path = guid.has_value() ? AssetIndex::resolve( *guid ) : optional<string>{};
                     const string_view         name = path.has_value() ? string_view{ *path } : string_view{ listFound[foundIndex] };
                     bExpectedFound                 = bExpectedFound || name == listArgument[2];
                     if ( foundIndex < kMaxListedMaterial )

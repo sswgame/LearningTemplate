@@ -10,8 +10,8 @@
 #include "Engine/Asset/AssetCookPath.h"
 #include "Engine/Asset/AssetDatabase.h"
 #include "Engine/Content/AssetIO.h"
+#include "Engine/Content/AssetIndex.h"
 #include "Engine/Content/AssetPaths.h"
-#include "Engine/Content/AssetRegistry.h"
 #include "Engine/Content/Pack/PackManager.h"
 #include "Engine/Foundation/EngineSubsystems.h"
 #include "Engine/Graphics/Material/Material.h"
@@ -43,7 +43,7 @@ namespace sw
                 for ( size_t index = 0; index < listSorted.size(); ++index )
                 {
                     const string& reference = listSorted[index]._reference;
-                    if ( reference.empty() || ( AssetRegistry::isReferenceText( reference ) && AssetRegistry::parseReferenceText( reference ).has_value() == false ) )
+                    if ( reference.empty() || ( AssetIndex::isReferenceText( reference ) && AssetIndex::parseReferenceText( reference ).has_value() == false ) )
                         return unexpected( Error{ ErrorKind::InvalidArgument, "a material index line has no asset reference (guid:<32 hex> or an import output path)", sourceName } );
                     if ( index > 0 && reference == listSorted[index - 1]._reference )
                         return unexpected( Error{ ErrorKind::AlreadyExists, "two material index lines carry the same asset reference", sourceName } );
@@ -193,7 +193,7 @@ namespace sw
                 return unexpected( domainIndex.error() );
             Internal::mergeEntries( std::move( domainIndex->_listEntry ), index, mapIndex );
         }
-        // 패치 · 모드 팩(도메인 없음)이 팩 루트에 실은 색인을 도메인 층 뒤에 마운트 차례(낮은 우선순위부터)로 쌓는다 — 에셋 색인(`AssetManager::installAssetRegistry`)과 같은 층 규칙이다.
+        // 패치 · 모드 팩(도메인 없음)이 팩 루트에 실은 색인을 도메인 층 뒤에 마운트 차례(낮은 우선순위부터)로 쌓는다 — 에셋 색인(`AssetManager::installAssetIndex`)과 같은 층 규칙이다.
         // 소스 실행에서도 붙인 모드 팩은 읽는다(`PackManager::hasPatchFile` 이 낱개 파일보다 먼저 보는 것과 같다). 엔진 없이 도는 도구는 팩이 없다.
         const PackManager* const pPacks = engine::findSubsystem<PackManager>();
         if ( pPacks == nullptr || pPacks->hasPatchPacks() == false )

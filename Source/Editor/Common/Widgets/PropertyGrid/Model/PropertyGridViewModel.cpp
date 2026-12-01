@@ -286,7 +286,7 @@ namespace sw::editor
             /** @brief 저장 꼴이 GUID 참조인 칸 형식(`AssetRef<T>` · `DataPath`)이면 true 입니다. */
             static bool isAssetReference( const hashed_string& typeName ) { return typeName == hashed_string( AssetRefBase::kTypeName ) || typeName == hashed_string( "DataPath" ); }
 
-            /** @brief 칸 값(맵 키 · 시퀀스 원소도)의 표시 글입니다. 에셋 참조는 경로를 보인다 — 저장 꼴(`guid:<32자>`)은 사람이 읽지 못하고, 고친 글은 경로로 다시 넣는다(`AssetRegistry::readReferenceText`). */
+            /** @brief 칸 값(맵 키 · 시퀀스 원소도)의 표시 글입니다. 에셋 참조는 경로를 보인다 — 저장 꼴(`guid:<32자>`)은 사람이 읽지 못하고, 고친 글은 경로로 다시 넣는다(`AssetIndex::readReferenceText`). */
             static string formatValueText( const void* pValue, const hashed_string& typeName )
             {
                 if ( typeName == hashed_string( AssetRefBase::kTypeName ) )

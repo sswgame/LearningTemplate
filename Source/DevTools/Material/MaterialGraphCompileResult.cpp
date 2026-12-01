@@ -14,7 +14,7 @@
 
 #include "Engine/Config/ConfigSubsystem.h"
 #include "Engine/Content/AssetIO.h"
-#include "Engine/Content/AssetRegistry.h"
+#include "Engine/Content/AssetIndex.h"
 #include "Engine/Graphics/Material/Material.h"
 #include "Engine/Graphics/Material/MaterialPacking.h"
 #include "Engine/Graphics/Shader/Compile/ShaderSourceResolver.h"
@@ -1544,7 +1544,7 @@ namespace sw
             pSurfaceModel = "Hair";
         else if ( result._bEmissive && bLayered == false )
             pSurfaceModel = "Emissive";
-        text.append( "<MaterialDef formatVersion=\"0\" name=\"" ).append( materialName ).append( "\" shaderPath=\"" ).append( AssetRegistry::makeIndexedReferenceText( shaderPath ) ).append( "\" surfaceModel=\"" ).append( pSurfaceModel );
+        text.append( "<MaterialDef formatVersion=\"0\" name=\"" ).append( materialName ).append( "\" shaderPath=\"" ).append( AssetIndex::makeIndexedReferenceText( shaderPath ) ).append( "\" surfaceModel=\"" ).append( pSurfaceModel );
         text.append( "\" alphaMode=\"Opaque\">\n\t<_properties>\n" );
         for ( const MaterialGraphField& field : result._listField )
         {
@@ -1552,7 +1552,7 @@ namespace sw
             if ( field._defaultValue.empty() == false )
                 text.append( " defaultValue=\"" ).append( field._defaultValue ).append( "\"" );
             if ( field._assetPath.empty() == false )
-                text.append( " assetPath=\"" ).append( AssetRegistry::makeIndexedReferenceText( field._assetPath ) ).append( "\"" );
+                text.append( " assetPath=\"" ).append( AssetIndex::makeIndexedReferenceText( field._assetPath ) ).append( "\"" );
             if ( field._propertyType == MaterialPropertyKind::Range )
                 text.append( " min=\"" ).append( MaterialGraphCompilerInternal::formatPlainFloat( field._min ) ).append( "\" max=\"" ).append( MaterialGraphCompilerInternal::formatPlainFloat( field._max ) ).append( "\"" );
             if ( field._propertyType == MaterialPropertyKind::Color )

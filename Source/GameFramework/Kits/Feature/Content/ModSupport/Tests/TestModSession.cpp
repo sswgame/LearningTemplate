@@ -9,7 +9,7 @@
 #include "Engine/Asset/Cache/SharedAssetRef.h"
 #include "Engine/Config/PackStorageSettings.h"
 #include "Engine/Content/AssetIO.h"
-#include "Engine/Content/AssetRegistry.h"
+#include "Engine/Content/AssetIndex.h"
 #include "Engine/Content/Pack/PackManager.h"
 #include "Engine/Content/Pack/PackReader.h"
 #include "Engine/Content/Pack/Tests/PackTestUtil.h"
@@ -316,9 +316,9 @@ SW_TEST_CASE( ModSessionTest, ModAssetsResolveByGUIDWhileApplied )
     {
         ModSession session( assets );
         SW_REQUIRE_TRUE( session.apply( ContentPreparationTestAccess::getToken(), request, Internal::makeSettings() ) );
-        SW_EXPECT_EQUAL( string( "mods/lantern/data/lamp.xml" ), AssetRegistry::resolve( guid ).value_or( string{} ) );
+        SW_EXPECT_EQUAL( string( "mods/lantern/data/lamp.xml" ), AssetIndex::resolve( guid ).value_or( string{} ) );
     }
-    SW_EXPECT_FALSE( AssetRegistry::resolve( guid ).has_value() );
+    SW_EXPECT_FALSE( AssetIndex::resolve( guid ).has_value() );
 }
 
 /**
@@ -339,15 +339,15 @@ SW_TEST_CASE( ModSessionTest, ModIndexCannotRedirectAKnownGUID )
 
     AssetManager& assets = engine::getSubsystem<AssetManager>();
     // 같은 GUID 가 이미 기본 에셋으로 풀리게 둔다 — 프로세스 표에 한 줄을 더해 걸고, 끝에 원래 표로 되돌린다.
-    const AssetRegistry previous = AssetRegistry::install( AssetRegistry{} );
-    AssetRegistry       withBase = previous;
+    const AssetIndex previous = AssetIndex::install( AssetIndex{} );
+    AssetIndex       withBase = previous;
     withBase.put( guid, "data/welcome.xml" );
-    (void)AssetRegistry::install( withBase );
+    (void)AssetIndex::install( withBase );
     {
         ModSession session( assets );
         SW_EXPECT_FALSE( session.apply( ContentPreparationTestAccess::getToken(), request, Internal::makeSettings() ) );
     }
-    (void)AssetRegistry::install( previous );
+    (void)AssetIndex::install( previous );
 }
 
 /**
@@ -372,7 +372,7 @@ SW_TEST_CASE( ModSessionTest, ModMaterialsJoinTheTagIndexWhileApplied )
 	</_permutations>
 </MaterialDef>
 )" ) );
-    const string reference = AssetRegistry::makeReferenceText( *AssetGUID::tryParse( "0000000000000000000000000000c0ff" ) );
+    const string reference = AssetIndex::makeReferenceText( *AssetGUID::tryParse( "0000000000000000000000000000c0ff" ) );
 
     AssetManager& assets = engine::getSubsystem<AssetManager>();
     {

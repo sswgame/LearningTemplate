@@ -25,7 +25,7 @@
 #include "Engine/Config/EngineDefaultAssets.h"
 #include "Engine/Config/GameTimeScaleSubsystem.h"
 #include "Engine/Config/ServerConfig.h"
-#include "Engine/Content/AssetRegistry.h"
+#include "Engine/Content/AssetIndex.h"
 #include "Engine/EngineFrameHooks.h"
 #include "Engine/Foundation/EngineSubsystemRegistration.h"
 #include "Engine/Foundation/EngineSubsystems.h"
@@ -980,7 +980,7 @@ namespace sw
         int32 sentCount = 0;
         for ( const AssetDigestEntry& entry : listEntry )
         {
-            const optional<AssetGUID> guid = AssetRegistry::resolveGUID( entry._assetID );
+            const optional<AssetGUID> guid = AssetIndex::resolveGUID( entry._assetID );
             if ( guid.has_value() == false )
             {
                 SW_LOG_ERROR_ID( "GameNetSessionSubsystem.DigestNoGUID", "Asset '%#' has no GUID in the asset index - its composition is not compared with the server", entry._assetID );
@@ -1003,7 +1003,7 @@ namespace sw
         const optional<AssetGUID> guid = AssetGUID::tryFromGUID( GUID{ body._guidHigh, body._guidLow } );
         if ( guid.has_value() == false )
             return NetHandleResult::Malformed;
-        optional<string> assetID = AssetRegistry::resolve( *guid );
+        optional<string> assetID = AssetIndex::resolve( *guid );
         if ( assetID.has_value() == false )
         {
             // 서버 색인에 없는 에셋을 합성했다 — 콘텐츠가 다르므로 합성이 어긋난 것과 같이 받지 않는다.

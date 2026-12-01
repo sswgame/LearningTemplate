@@ -1,6 +1,6 @@
 #include "pch.h"
 
-#include "Engine/Content/AssetRegistry.h"
+#include "Engine/Content/AssetIndex.h"
 
 #include "Core/Concurrency/ScopedLock.h"
 #include "Core/Concurrency/mutex.h"
@@ -17,14 +17,14 @@ namespace sw
 {
     namespace
     {
-        struct AssetRegistryInternal
+        struct AssetIndexInternal
         {
             /** @brief 한 층 안에 GUID · 경로(대소문자 무시)가 겹치지 않으면 빈 결과, 겹치면 그 까닭입니다. */
-            [[nodiscard]] static expected<void> validateLayer( const AssetRegistryLayer& layer )
+            [[nodiscard]] static expected<void> validateLayer( const AssetIndexLayer& layer )
             {
                 unordered_set<AssetGUID>  setGUID;
                 unordered_set<AssetIDKey> setPath;
-                for ( const AssetRegistryEntry& entry : layer._listEntry )
+                for ( const AssetIndexEntry& entry : layer._listEntry )
                 {
                     if ( setGUID.insert( entry._guid ).second == false )
                         return unexpected( Error{ ErrorKind::AlreadyExists, "two assets of one index layer carry the same GUID", entry._assetID } );
@@ -37,25 +37,25 @@ namespace sw
     } // namespace
 
     /**
-     * @class AssetRegistryTableSubsystem
-     * @brief 프로세스의 색인입니다(엔진 서비스 서브시스템). `AssetRegistry` 의 정적 창구가 이것을 쓴다.
+     * @class AssetIndexSubsystem
+     * @brief 프로세스의 색인입니다(엔진 서비스 서브시스템). `AssetIndex` 의 정적 창구가 이것을 쓴다.
      * @details 기동 · 마운트 때 한 번 바꾸고 모든 참조 읽기가 묻는다 — 읽기가 많아 공유 잠금이다.
      */
-    class AssetRegistryTableSubsystem final : public Subsystem
+    class AssetIndexSubsystem final : public Subsystem
     {
     public:
-        static constexpr const utf8* kSubsystemName = "AssetRegistryTableSubsystem";
+        static constexpr const utf8* kSubsystemName = "AssetIndexSubsystem";
 
-        AssetRegistryTableSubsystem()
+        AssetIndexSubsystem()
             : _registry{}
         {
         }
 
         SubsystemInitResult initializeSubsystem() override { return SubsystemInitResult::Succeeded; }
-        void                shutdownSubsystem() override { (void)replace( AssetRegistry{} ); }
+        void                shutdownSubsystem() override { (void)replace( AssetIndex{} ); }
         const utf8*         getSubsystemName() const override { return kSubsystemName; }
 
-        AssetRegistry replace( AssetRegistry registry )
+        AssetIndex replace( AssetIndex registry )
         {
             ScopedLock<shared_mutex> lock{ _mutex };
             std::swap( _registry, registry );
@@ -87,25 +87,25 @@ namespace sw
         }
 
     private:
-        mutable shared_mutex    _mutex;
-        AssetRegistry _registry SW_GUARDED_BY( _mutex );
+        mutable shared_mutex _mutex;
+        AssetIndex _registry SW_GUARDED_BY( _mutex );
 
-        SW_SUBSYSTEM_SLOT( AssetRegistryTableSubsystem, Required );
+        SW_SUBSYSTEM_SLOT( AssetIndexSubsystem, Required );
     };
 
-    expected<AssetRegistry> AssetRegistry::merge( const vector<AssetRegistryLayer>& listLayer )
+    expected<AssetIndex> AssetIndex::merge( const vector<AssetIndexLayer>& listLayer )
     {
-        AssetRegistry registry;
-        for ( const AssetRegistryLayer& layer : listLayer )
+        AssetIndex registry;
+        for ( const AssetIndexLayer& layer : listLayer )
         {
-            const expected<void> checked = AssetRegistryInternal::validateLayer( layer );
+            const expected<void> checked = AssetIndexInternal::validateLayer( layer );
             if ( checked.has_value() == false )
             {
                 fixed_string<constant::buffer::kMax512> detail;
                 formatstring( detail.data(), detail.capacity(), "%#: %#", layer._sourceName, checked.error().detail() );
                 return unexpected( Error{ checked.error().kind(), checked.error().message().data(), detail } );
             }
-            for ( const AssetRegistryEntry& entry : layer._listEntry )
+            for ( const AssetIndexEntry& entry : layer._listEntry )
             {
                 registry.put( entry._guid, entry._assetID );
             }
@@ -132,7 +132,7 @@ namespace sw
         return registry;
     }
 
-    void AssetRegistry::put( const AssetGUID& guid, string_view assetID )
+    void AssetIndex::put( const AssetGUID& guid, string_view assetID )
     {
         const AssetIDKey key{ assetID };
         // 이 GUID 의 옛 자리를 비운다 — 옮긴 에셋의 옛 경로로 찾으면 없어야 한다.
@@ -148,7 +148,7 @@ namespace sw
         _mapPathToGUID.emplace( key, guid );
     }
 
-    optional<string> AssetRegistry::findPath( const AssetGUID& guid ) const
+    optional<string> AssetIndex::findPath( const AssetGUID& guid ) const
     {
         auto found = _mapGUIDToPath.find( guid );
         if ( found == _mapGUIDToPath.end() )
@@ -162,7 +162,7 @@ namespace sw
         return found->second;
     }
 
-    optional<AssetGUID> AssetRegistry::findGUID( string_view assetID ) const
+    optional<AssetGUID> AssetIndex::findGUID( string_view assetID ) const
     {
         const auto found = _mapPathToGUID.find( AssetIDKey( assetID ) );
         if ( found == _mapPathToGUID.end() )
@@ -170,61 +170,61 @@ namespace sw
         return found->second;
     }
 
-    AssetRegistry AssetRegistry::install( AssetRegistry registry )
+    AssetIndex AssetIndex::install( AssetIndex registry )
     {
-        return engine::getSubsystem<AssetRegistryTableSubsystem>().replace( std::move( registry ) );
+        return engine::getSubsystem<AssetIndexSubsystem>().replace( std::move( registry ) );
     }
 
-    void AssetRegistry::record( const AssetGUID& guid, string_view assetID )
+    void AssetIndex::record( const AssetGUID& guid, string_view assetID )
     {
-        AssetRegistryTableSubsystem* const pTable = engine::findSubsystem<AssetRegistryTableSubsystem>();
+        AssetIndexSubsystem* const pTable = engine::findSubsystem<AssetIndexSubsystem>();
         if ( pTable != nullptr )
             pTable->put( guid, assetID );
     }
 
-    bool AssetRegistry::move( string_view oldAssetID, string_view newAssetID )
+    bool AssetIndex::move( string_view oldAssetID, string_view newAssetID )
     {
-        AssetRegistryTableSubsystem* const pTable = engine::findSubsystem<AssetRegistryTableSubsystem>();
+        AssetIndexSubsystem* const pTable = engine::findSubsystem<AssetIndexSubsystem>();
         return pTable != nullptr && pTable->move( oldAssetID, newAssetID );
     }
 
-    optional<string> AssetRegistry::resolve( const AssetGUID& guid )
+    optional<string> AssetIndex::resolve( const AssetGUID& guid )
     {
         // 엔진이 서기 전(설정 · 기동 파일)과 엔진 없이 도는 도구에는 표가 없다.
-        const AssetRegistryTableSubsystem* const pTable = engine::findSubsystem<AssetRegistryTableSubsystem>();
+        const AssetIndexSubsystem* const pTable = engine::findSubsystem<AssetIndexSubsystem>();
         if ( pTable == nullptr )
             return nullopt;
         return pTable->findPath( guid );
     }
 
-    optional<AssetGUID> AssetRegistry::resolveGUID( string_view assetID )
+    optional<AssetGUID> AssetIndex::resolveGUID( string_view assetID )
     {
-        const AssetRegistryTableSubsystem* const pTable = engine::findSubsystem<AssetRegistryTableSubsystem>();
+        const AssetIndexSubsystem* const pTable = engine::findSubsystem<AssetIndexSubsystem>();
         if ( pTable == nullptr )
             return nullopt;
         return pTable->findGUID( assetID );
     }
 
-    string AssetRegistry::makeReferenceText( const AssetGUID& guid )
+    string AssetIndex::makeReferenceText( const AssetGUID& guid )
     {
         StringBuilder<constant::buffer::kMax64> builder;
         builder.appendFormat( "%#%#", kReferencePrefix, guid.toString() );
         return string( builder.view() );
     }
 
-    bool AssetRegistry::isReferenceText( string_view text )
+    bool AssetIndex::isReferenceText( string_view text )
     {
         return StringUtil::startsWith( text, kReferencePrefix );
     }
 
-    optional<AssetGUID> AssetRegistry::parseReferenceText( string_view text )
+    optional<AssetGUID> AssetIndex::parseReferenceText( string_view text )
     {
         if ( isReferenceText( text ) == false )
             return nullopt;
         return AssetGUID::tryParse( text.substr( kReferencePrefix.size() ) );
     }
 
-    expected<AssetReferenceTarget> AssetRegistry::readReferenceText( string_view text )
+    expected<AssetReferenceTarget> AssetIndex::readReferenceText( string_view text )
     {
         const string_view    trimmed = StringUtil::trim( text );
         AssetReferenceTarget target;
@@ -247,17 +247,17 @@ namespace sw
         return target;
     }
 
-    string AssetRegistry::makeReferenceText( string_view path, const optional<AssetGUID>& guid )
+    string AssetIndex::makeReferenceText( string_view path, const optional<AssetGUID>& guid )
     {
         return guid.has_value() ? makeReferenceText( *guid ) : string{ path };
     }
 
-    string AssetRegistry::makeIndexedReferenceText( string_view path )
+    string AssetIndex::makeIndexedReferenceText( string_view path )
     {
         return makeReferenceText( path, resolveGUID( path ) );
     }
 
-    string AssetRegistry::toCacheKey( string_view path )
+    string AssetIndex::toCacheKey( string_view path )
     {
         if ( isReferenceText( path ) == false )
             return PathText::normalizePath( path ).str();
@@ -269,5 +269,5 @@ namespace sw
 namespace sw
 {
     // GUID ↔ 에셋 id 색인 — 에셋 매니저가 마운트 때 채우고(`AssetManager::mountContent`) 참조 읽기(`AssetRefBase`)가 묻는다.
-    SW_ENGINE_SUBSYSTEM_WITH_SLOT( AssetRegistryTableSubsystem, HostOnly, Process, Shared, (), SW_ENGINE_DEFAULT_FACTORY( AssetRegistryTableSubsystem ) );
+    SW_ENGINE_SUBSYSTEM_WITH_SLOT( AssetIndexSubsystem, HostOnly, Process, Shared, (), SW_ENGINE_DEFAULT_FACTORY( AssetIndexSubsystem ) );
 } // namespace sw

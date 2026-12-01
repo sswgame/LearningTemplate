@@ -10,7 +10,7 @@
 
 #include "Engine/Content/AssetID.h"
 #include "Engine/Content/AssetIO.h"
-#include "Engine/Content/AssetRegistry.h"
+#include "Engine/Content/AssetIndex.h"
 #include "Engine/Content/Pack/AssetCookRoot.h"
 #include "Engine/Reflection/ReflectionValidation.h"
 #include "Engine/Serialization/XML/XMLDocument.h"
@@ -538,7 +538,7 @@ namespace sw
                 if ( targetFile.empty() )
                     continue;
                 // 파일 칸은 참조 글이다(GUID · 경로) — 풀리지 않으면 읽지 못한 것과 같은 오류다.
-                const expected<AssetReferenceTarget> target = AssetRegistry::readReferenceText( targetFile );
+                const expected<AssetReferenceTarget> target = AssetIndex::readReferenceText( targetFile );
                 if ( target.has_value() == false || targetDoc.loadAsset( AssetID{ target->_path } ) == false || targetDoc.getRoot().isValid() == false )
                 {
                     issues.addError( "XMLCatalog.ReferenceFileUnreadable", "%#=\"%#\" could not be read - <%#> references cannot be checked and the catalog does not load",
