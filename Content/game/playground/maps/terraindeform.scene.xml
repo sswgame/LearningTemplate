@@ -43,10 +43,10 @@
 					                  _chunkCells="32"
 					                  _lodDistance="48">
 						<_listLayer>
-							<TerrainLayer _name="Sand" _color="0.66,0.58,0.4,1" _detailStrength="0.2" _bTriplanar="false" _roughness="0.95" _porosity="0.9" _wetness="0.0" _sparkle="0.0" />
-							<TerrainLayer _name="Dirt" _color="0.66,0.58,0.4,1" _detailStrength="0.2" _bTriplanar="false" _roughness="0.95" _porosity="0.9" _wetness="0.0" _sparkle="0.0" />
-							<TerrainLayer _name="Rock" _color="0.66,0.58,0.4,1" _detailStrength="0.2" _bTriplanar="false" _roughness="0.95" _porosity="0.9" _wetness="0.0" _sparkle="0.0" />
-							<TerrainLayer _name="Gravel" _color="0.66,0.58,0.4,1" _detailStrength="0.2" _bTriplanar="false" _roughness="0.95" _porosity="0.9" _wetness="0.0" _sparkle="0.0" />
+							<TerrainLayer _name="Sand" _color="0.832284,0.785777,0.665185,1" _detailStrength="0.2" _bTriplanar="false" _roughness="0.95" _porosity="0.9" _wetness="0.0" _sparkle="0.0" />
+							<TerrainLayer _name="Dirt" _color="0.832284,0.785777,0.665185,1" _detailStrength="0.2" _bTriplanar="false" _roughness="0.95" _porosity="0.9" _wetness="0.0" _sparkle="0.0" />
+							<TerrainLayer _name="Rock" _color="0.832284,0.785777,0.665185,1" _detailStrength="0.2" _bTriplanar="false" _roughness="0.95" _porosity="0.9" _wetness="0.0" _sparkle="0.0" />
+							<TerrainLayer _name="Gravel" _color="0.832284,0.785777,0.665185,1" _detailStrength="0.2" _bTriplanar="false" _roughness="0.95" _porosity="0.9" _wetness="0.0" _sparkle="0.0" />
 						</_listLayer>
 					</TerrainComponent>
 				</_listComponent>

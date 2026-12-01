@@ -45,7 +45,7 @@ namespace sw
 
         PROPERTY()
         string _name{};
-        PROPERTY( Tooltip = "Linear RGB tint; alpha is unused" )
+        PROPERTY( Meta = "Color", Tooltip = "Tint (sRGB); alpha is unused" )
         float4 _color{ 1.0f, 1.0f, 1.0f, 1.0f };
         PROPERTY( Min = 0.0, Max = 1.0, Tooltip = "How strongly the detail texture channel modulates the tint" )
         float32 _detailStrength{ 0.5f };
