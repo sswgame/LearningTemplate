@@ -16,9 +16,9 @@
 
 namespace
 {
-    constexpr uint64 kAccount = 22;
-    constexpr uint64 kOther   = 11;
-    constexpr int64  kNowMs   = 1700000000000ll;
+    constexpr uint64               kAccount = 22;
+    constexpr uint64               kOther   = 11;
+    constexpr sw::UnixMilliseconds kNow{ 1700000000000ll };
 } // namespace
 
 /**
@@ -28,8 +28,8 @@ SW_TEST_CASE( ServiceSanctionTest, SanctionsBlockLogin )
 {
     sw::MemoryServiceDatabase database;
     sw::ServiceSanctionState  state;
-    state._reasonCode                                    = "sanction.spam";
-    state._arrUntilMs[sw::ServiceSanctionKind::ChatMute] = kNowMs + 1000;
+    state._reasonCode                                  = "sanction.spam";
+    state._arrUntil[sw::ServiceSanctionKind::ChatMute] = kNow + 1000;
     sw::ServiceTransaction transaction;
     sw::ServiceSanction::stageWrite( transaction, kAccount, state );
     SW_REQUIRE_TRUE( database.commit( transaction ) == sw::ServiceStoreResult::Ok );
@@ -37,14 +37,14 @@ SW_TEST_CASE( ServiceSanctionTest, SanctionsBlockLogin )
     sw::ServiceSanctionState read;
     SW_REQUIRE_TRUE( sw::ServiceSanction::readState( database, kAccount, read ) == sw::ServiceStoreResult::Ok );
     SW_EXPECT_EQUAL( state._reasonCode, read._reasonCode );
-    SW_EXPECT_TRUE( sw::ServiceSanction::isActive( read, sw::ServiceSanctionKind::ChatMute, kNowMs ) );
-    SW_EXPECT_FALSE( sw::ServiceSanction::isActive( read, sw::ServiceSanctionKind::ChatMute, kNowMs + 1000 ) );
-    SW_EXPECT_EQUAL( int64( 0 ), sw::ServiceSanction::getLoginBlockedUntilMs( read, kNowMs ) );
+    SW_EXPECT_TRUE( sw::ServiceSanction::isActive( read, sw::ServiceSanctionKind::ChatMute, kNow ) );
+    SW_EXPECT_FALSE( sw::ServiceSanction::isActive( read, sw::ServiceSanctionKind::ChatMute, kNow + 1000 ) );
+    SW_EXPECT_TRUE( sw::ServiceSanction::getLoginBlockedUntil( read, kNow ) == sw::UnixMilliseconds{} );
 
-    read._arrUntilMs[sw::ServiceSanctionKind::Suspend] = kNowMs + 5000;
-    SW_EXPECT_EQUAL( kNowMs + 5000, sw::ServiceSanction::getLoginBlockedUntilMs( read, kNowMs ) );
-    read._arrUntilMs[sw::ServiceSanctionKind::Ban] = sw::ServiceSanctionState::kPermanentMs;
-    SW_EXPECT_EQUAL( sw::ServiceSanctionState::kPermanentMs, sw::ServiceSanction::getLoginBlockedUntilMs( read, kNowMs ) );
+    read._arrUntil[sw::ServiceSanctionKind::Suspend] = kNow + 5000;
+    SW_EXPECT_TRUE( sw::ServiceSanction::getLoginBlockedUntil( read, kNow ) == kNow + 5000 );
+    read._arrUntil[sw::ServiceSanctionKind::Ban] = sw::ServiceSanctionState::kPermanent;
+    SW_EXPECT_TRUE( sw::ServiceSanction::getLoginBlockedUntil( read, kNow ) == sw::ServiceSanctionState::kPermanent );
 
     sw::ServiceSanctionState none;
     SW_REQUIRE_TRUE( sw::ServiceSanction::readState( database, kOther, none ) == sw::ServiceStoreResult::Ok );
@@ -61,7 +61,7 @@ SW_TEST_CASE( ServiceSanctionTest, ReasonAtTheStateLimitRoundTrips )
     sw::MemoryServiceDatabase database;
     sw::ServiceSanctionState  state;
     state._reasonCode.assign( static_cast<size_t>( sw::ServiceSanctionState::kMaxReasonCodeSize ), 'r' );
-    state._arrUntilMs[sw::ServiceSanctionKind::Suspend] = kNowMs + 1000;
+    state._arrUntil[sw::ServiceSanctionKind::Suspend] = kNow + 1000;
     sw::ServiceTransaction transaction;
     sw::ServiceSanction::stageWrite( transaction, kAccount, state );
     SW_REQUIRE_TRUE( database.commit( transaction ) == sw::ServiceStoreResult::Ok );
@@ -69,7 +69,7 @@ SW_TEST_CASE( ServiceSanctionTest, ReasonAtTheStateLimitRoundTrips )
     sw::ServiceSanctionState read;
     SW_REQUIRE_TRUE( sw::ServiceSanction::readState( database, kAccount, read ) == sw::ServiceStoreResult::Ok );
     SW_EXPECT_EQUAL( state._reasonCode, read._reasonCode );
-    SW_EXPECT_EQUAL( kNowMs + 1000, sw::ServiceSanction::getLoginBlockedUntilMs( read, kNowMs ) );
+    SW_EXPECT_TRUE( sw::ServiceSanction::getLoginBlockedUntil( read, kNow ) == kNow + 1000 );
 }
 
 /** @brief [ServiceSanctionTest] 저장소 바이트는 믿지 않는다: 모르는 형식 · 잘린 몸 · 상한을 넘는 사유는 빈 제재(Ok)가 아니라 Unavailable 이고, 계정 0 은 Invalid 다 */
@@ -106,7 +106,7 @@ SW_TEST_CASE( ServiceSanctionTest, LiftingEverythingErasesTheRecord )
     // 틀리면: 빈 상태를 지우지 않고 쓰면 countRecords 단언이, 버전 0 에 지우기를 넣으면 isEmpty 단언이, 종류 범위 검사를 빼면 Count 단언이 진다.
     sw::MemoryServiceDatabase database;
     sw::ServiceSanctionState  state;
-    state._arrUntilMs[sw::ServiceSanctionKind::Ban] = sw::ServiceSanctionState::kPermanentMs;
+    state._arrUntil[sw::ServiceSanctionKind::Ban] = sw::ServiceSanctionState::kPermanent;
     sw::ServiceTransaction write;
     sw::ServiceSanction::stageWrite( write, kAccount, state );
     SW_REQUIRE_TRUE( database.commit( write ) == sw::ServiceStoreResult::Ok );
@@ -114,7 +114,7 @@ SW_TEST_CASE( ServiceSanctionTest, LiftingEverythingErasesTheRecord )
     sw::ServiceSanctionState read;
     SW_REQUIRE_TRUE( sw::ServiceSanction::readState( database, kAccount, read ) == sw::ServiceStoreResult::Ok );
     SW_REQUIRE_TRUE( read._version != 0 );
-    read._arrUntilMs[sw::ServiceSanctionKind::Ban] = 0;
+    read._arrUntil[sw::ServiceSanctionKind::Ban] = sw::UnixMilliseconds{};
     sw::ServiceTransaction lift;
     sw::ServiceSanction::stageWrite( lift, kAccount, read );
     SW_REQUIRE_TRUE( database.commit( lift ) == sw::ServiceStoreResult::Ok );
@@ -124,5 +124,5 @@ SW_TEST_CASE( ServiceSanctionTest, LiftingEverythingErasesTheRecord )
     sw::ServiceSanction::stageWrite( nothing, kOther, sw::ServiceSanctionState{} );
     SW_EXPECT_TRUE( nothing.isEmpty() );
 
-    SW_EXPECT_FALSE( sw::ServiceSanction::isActive( state, sw::ServiceSanctionKind::Count, kNowMs ) );
+    SW_EXPECT_FALSE( sw::ServiceSanction::isActive( state, sw::ServiceSanctionKind::Count, kNow ) );
 }

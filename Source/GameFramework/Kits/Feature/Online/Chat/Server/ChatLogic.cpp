@@ -157,8 +157,8 @@ namespace sw
                 const ServiceStoreResult result = ServiceSanction::readState( connection, accountID, state );
                 if ( result != ServiceStoreResult::Ok )
                     return read;
-                if ( ServiceSanction::isActive( state, ServiceSanctionKind::ChatMute, nowMs.count() ) )
-                    read._muteUntil = UnixMilliseconds{ state._arrUntilMs[ServiceSanctionKind::ChatMute] };
+                if ( ServiceSanction::isActive( state, ServiceSanctionKind::ChatMute, nowMs ) )
+                    read._muteUntil = state._arrUntil[ServiceSanctionKind::ChatMute];
                 read._bReadOk = SW_TRUE;
                 return read;
             }
@@ -402,7 +402,7 @@ namespace sw
 
     bool ChatLogic::isSanctionFresh( const Member& member, UnixMilliseconds nowMs ) const
     {
-        return member._sanctionReadMs >= 0 && nowMs.count() - member._sanctionReadMs < _settings._sanctionCacheMs;
+        return member._sanctionRead.has_value() && nowMs - *member._sanctionRead < Duration::fromMilliseconds( _settings._sanctionCacheMs );
     }
 
     void ChatLogic::startSanctionRead( AccountID accountID, Member& member, UnixMilliseconds nowMs )
@@ -431,14 +431,14 @@ namespace sw
         }
         if ( bReadOk )
         {
-            member._muteUntil      = muteUntil;
-            member._sanctionReadMs = nowMs.count();
+            member._muteUntil    = muteUntil;
+            member._sanctionRead = nowMs;
         }
         vector<PendingSend> listPending;
         listPending.swap( member._listPendingSend );
         for ( const PendingSend& send : listPending )
         {
-            if ( member._sanctionReadMs < 0 )
+            if ( member._sanctionRead.has_value() == false )
             {
                 completeSimple( ChatLogicInternal::toMethod( send._recipientID != kInvalidAccountID ), send._requestTag, ChatServiceResult::fail( OnlineError::kUnavailable ) );
                 continue;
@@ -452,7 +452,7 @@ namespace sw
         const auto memberIt = _mapAccountToMember.find( accountID );
         if ( memberIt == _mapAccountToMember.end() )
             return;
-        memberIt->second._sanctionReadMs   = constant::invalid_index::kInt32;
+        memberIt->second._sanctionRead.reset();
         memberIt->second._bSanctionChanged = memberIt->second._bSanctionReading;
     }
 
@@ -604,7 +604,7 @@ namespace sw
             completeSimple( method, send._requestTag, ChatResult::NotMember );
             return;
         }
-        if ( pMember->_sanctionReadMs < 0 )
+        if ( pMember->_sanctionRead.has_value() == false )
         {
             if ( static_cast<int32>( pMember->_listPendingSend.size() ) >= _settings._maxPendingSendPerMember )
             {

@@ -159,7 +159,7 @@ namespace sw
         JWKSKeyCache();
 
         /** @brief JWKS 문자열(`{"keys":[…]}`)로 키를 교체합니다. RSA(n, e)와 EC P-256(x, y) 서명 키만 읽고 다른 키는 건너뜁니다. 읽은 키가 하나도 없으면 false 를 반환하고 이전 키를 그대로 둡니다. */
-        [[nodiscard]] bool  replaceFromJWKS( string_view jwksJSON, int64 nowMs );
+        [[nodiscard]] bool  replaceFromJWKS( string_view jwksJSON, UnixMilliseconds now );
         const NetPublicKey* findKey( string_view keyID ) const;
         int32               getKeyCount() const { return static_cast<int32>( _listEntry.size() ); }
         UnixMilliseconds    getFetchedAt() const { return _fetchedAt; }

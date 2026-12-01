@@ -7,6 +7,7 @@
 #include "Core/Container/EnumArray.h"
 #include "Core/Container/string.h"
 #include "Core/Foundation/TypeAliases.h"
+#include "Core/Time/TimePoint.h"
 
 #include "Engine/Reflection/ReflectionMacros.h"
 
@@ -33,15 +34,15 @@ namespace sw
     struct SW_GF_API ServiceSanctionState
     {
         REFLECT_BODY();
-        static constexpr int64 kPermanentMs = 0x7FFFFFFFFFFFFFFFll;
+        static constexpr UnixMilliseconds kPermanent{ 0x7FFFFFFFFFFFFFFFll }; ///< 영구 정지의 끝 시각
 
         static constexpr int32 kMaxReasonCodeSize = 256; ///< 관리자 프로토콜의 문구 상한(`AdminProtocol::kMaxTextSize`)과 같다
 
         PROPERTY( MaxCount = kMaxReasonCodeSize )
         string _reasonCode{}; ///< 표시용 사유 코드(로컬라이제이션 키). 가장 최근 것이다
-        PROPERTY()
-        EnumArray<ServiceSanctionKind, int64> _arrUntilMs{};        ///< 0 = 없음. 텍스트 키는 열거자 이름(`EnumArrayWrapper`), 스키마 결합형 본문은 `int64[3]` 과 같다(스키마 해시는 칸 철자를 섞어 바뀐다 — 같은 빌드끼리의 바이트라 변환이 필요 없다)
-        uint64                                _version{ 0 };        ///< 레코드 판(0 = 레코드 없음). 저장하지 않는다
-        ServiceRecordUnknownFields            _unknownProperties{}; ///< 제재 표(`service_sanction`) 레코드가 이 빌드가 모르는 칸을 든다
+        PROPERTY( Name = "_arrUntilMs" )
+        EnumArray<ServiceSanctionKind, UnixMilliseconds> _arrUntil{};          ///< 기준점(0) = 없음. 텍스트 키는 열거자 이름(`EnumArrayWrapper`), 스키마 결합형 본문은 `int64[3]` 과 같다(스키마 해시는 칸 철자를 섞어 바뀐다 — 같은 빌드끼리의 바이트라 변환이 필요 없다)
+        uint64                                           _version{ 0 };        ///< 레코드 판(0 = 레코드 없음). 저장하지 않는다
+        ServiceRecordUnknownFields                       _unknownProperties{}; ///< 제재 표(`service_sanction`) 레코드가 이 빌드가 모르는 칸을 든다
     };
 } // namespace sw

@@ -207,13 +207,13 @@ namespace sw
 
         struct Member
         {
-            vector<string>      _listChannel{};
-            vector<PendingSend> _listPendingSend{};
-            string              _displayName{};
-            UnixMilliseconds    _muteUntil{};
-            int64               _sanctionReadMs{ constant::invalid_index::kInt64 }; ///< -1이면 아직 읽지 않았거나 GM 이 바꿔서 캐시를 버린 것이다
-            uint8               _bSanctionReading{ SW_FALSE };
-            uint8               _bSanctionChanged{ SW_FALSE }; ///< 읽는 도중 GM 이 바꿨다. 그 읽기는 이전 값일 수 있어 다시 읽는다
+            vector<string>             _listChannel{};
+            vector<PendingSend>        _listPendingSend{};
+            string                     _displayName{};
+            UnixMilliseconds           _muteUntil{};
+            optional<UnixMilliseconds> _sanctionRead{}; ///< 제재를 읽은 시각. 비면 아직 읽지 않았거나 GM 이 바꿔서 캐시를 버린 것이다
+            uint8                      _bSanctionReading{ SW_FALSE };
+            uint8                      _bSanctionChanged{ SW_FALSE }; ///< 읽는 도중 GM 이 바꿨다. 그 읽기는 이전 값일 수 있어 다시 읽는다
         };
 
         /** @brief 다른 서버에 있을 수 있는 상대를 찾은 답입니다. 받는 서버로 보내거나 상대가 없다고 끝낸다. */

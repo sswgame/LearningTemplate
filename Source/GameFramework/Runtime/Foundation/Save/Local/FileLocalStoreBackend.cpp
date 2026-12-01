@@ -94,8 +94,8 @@ namespace sw
             FileStat slotStat{};
             if ( FileUtil::getFileStat( entry.makePath(), slotStat ) )
             {
-                slotInfo._byteCount   = static_cast<int64>( slotStat._sizeBytes );
-                slotInfo._writtenAtMs = static_cast<int64>( slotStat._writeTime ) / ( FileUtil::kFileTimeTicksPerSecond / constant::time::kMillisecondsPerSecond );
+                slotInfo._byteCount = static_cast<int64>( slotStat._sizeBytes );
+                slotInfo._writtenAt = FileUtil::toFileTimeMilliseconds( static_cast<int64>( slotStat._writeTime ) );
             }
             return true;
         } );

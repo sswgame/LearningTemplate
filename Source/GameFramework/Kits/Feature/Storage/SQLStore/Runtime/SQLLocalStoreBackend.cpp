@@ -20,7 +20,7 @@ namespace sw
             static constexpr string_view kLocalSlotDriverName = "sqlite";
 
             /** @brief 슬롯의 쓴 시각입니다 — 파일 백엔드와 같은 파일 시계(1601 기원)라 유닉스 시각이 아니다(마이그레이션 기록은 `WallClock`). */
-            static int64 makeNowMs() { return FileUtil::getCurrentFileWriteTime() / ( FileUtil::kFileTimeTicksPerSecond / constant::time::kMillisecondsPerSecond ); }
+            static FileTimeMilliseconds makeNow() { return FileUtil::toFileTimeMilliseconds( FileUtil::getCurrentFileWriteTime() ); }
         };
     } // namespace
 } // namespace sw
@@ -79,7 +79,7 @@ namespace sw
     LocalStoreResult SQLLocalStoreBackend::writeSlot( const string& slot, const vector<uint8>& envelopeBytes )
     {
         const SQLValue  arrParam[3] = { SQLValue::makeText( slot ), SQLValue::makeBlob( envelopeBytes.data(), static_cast<int32>( envelopeBytes.size() ) ),
-                                        SQLValue::makeInt64( SQLLocalStoreBackendInternal::makeNowMs() ) };
+                                        SQLValue::makeInt64( SQLLocalStoreBackendInternal::makeNow().count() ) };
         const SQLResult result      = _connection->execute( "INSERT INTO sw_local_slot ( slot, bytes, written_at_ms ) VALUES ( ?, ?, ? ) "
                                                                  "ON CONFLICT ( slot ) DO UPDATE SET bytes = excluded.bytes, written_at_ms = excluded.written_at_ms",
                                                             arrParam, 3, nullptr );
@@ -112,7 +112,7 @@ namespace sw
             LocalSlotInfo& slotInfo = outListSlotInfo.emplace_back();
             slotInfo._slot          = string( row[0].getText() );
             slotInfo._byteCount     = row[1]._integer;
-            slotInfo._writtenAtMs   = row[2]._integer;
+            slotInfo._writtenAt     = FileTimeMilliseconds{ row[2]._integer }; // 열 `written_at_ms` 는 파일 시계 밀리초다
         }
         return LocalStoreResult::Ok;
     }

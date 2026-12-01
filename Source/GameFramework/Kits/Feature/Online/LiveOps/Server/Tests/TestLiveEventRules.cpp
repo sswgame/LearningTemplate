@@ -29,14 +29,14 @@ SW_TEST_CASE( LiveEventRulesTest, OnceEventIsOpenInsideItsHalfOpenRange )
 {
     const LiveEventDef definition = makeOnce( 1000, 5000 );
     SW_REQUIRE_TRUE( LiveEventRules::isValid( definition ) );
-    int64 windowStartMs = 0;
-    int64 windowEndMs   = 0;
-    SW_EXPECT_FALSE( LiveEventRules::findOpenWindow( definition, 999, windowStartMs, windowEndMs ) );
-    SW_EXPECT_TRUE( LiveEventRules::findOpenWindow( definition, 1000, windowStartMs, windowEndMs ) );
-    SW_EXPECT_EQUAL( int64( 1000 ), windowStartMs );
-    SW_EXPECT_EQUAL( int64( 5000 ), windowEndMs );
-    SW_EXPECT_TRUE( LiveEventRules::findOpenWindow( definition, 4999, windowStartMs, windowEndMs ) );
-    SW_EXPECT_FALSE( LiveEventRules::findOpenWindow( definition, 5000, windowStartMs, windowEndMs ) );
+    UnixMilliseconds windowStart{};
+    UnixMilliseconds windowEnd{};
+    SW_EXPECT_FALSE( LiveEventRules::findOpenWindow( definition, UnixMilliseconds{ 999 }, windowStart, windowEnd ) );
+    SW_EXPECT_TRUE( LiveEventRules::findOpenWindow( definition, UnixMilliseconds{ 1000 }, windowStart, windowEnd ) );
+    SW_EXPECT_TRUE( windowStart == UnixMilliseconds{ 1000 } );
+    SW_EXPECT_TRUE( windowEnd == UnixMilliseconds{ 5000 } );
+    SW_EXPECT_TRUE( LiveEventRules::findOpenWindow( definition, UnixMilliseconds{ 4999 }, windowStart, windowEnd ) );
+    SW_EXPECT_FALSE( LiveEventRules::findOpenWindow( definition, UnixMilliseconds{ 5000 }, windowStart, windowEnd ) );
 }
 
 /** @brief [LiveEventRulesTest] 매일 반복은 UTC 회차(시작 분 · 길이) 안에서만 열리고, 창의 시작 · 끝을 돌려주며, 정의 구간 밖의 회차는 열리지 않는다 */
@@ -48,15 +48,15 @@ SW_TEST_CASE( LiveEventRulesTest, DailyEventOpensOnlyInsideEachOccurrence )
     definition._activeDurationMs  = 30 * kMinuteMs;
     SW_REQUIRE_TRUE( LiveEventRules::isValid( definition ) );
 
-    const int64 dayTwo      = 2 * kDayMs;
-    int64       windowStart = 0;
-    int64       windowEnd   = 0;
+    const UnixMilliseconds dayTwo{ 2 * kDayMs };
+    UnixMilliseconds       windowStart{};
+    UnixMilliseconds       windowEnd{};
     SW_EXPECT_FALSE( LiveEventRules::findOpenWindow( definition, dayTwo + 59 * kMinuteMs, windowStart, windowEnd ) );
     SW_REQUIRE_TRUE( LiveEventRules::findOpenWindow( definition, dayTwo + 70 * kMinuteMs, windowStart, windowEnd ) );
-    SW_EXPECT_EQUAL( dayTwo + 60 * kMinuteMs, windowStart );
-    SW_EXPECT_EQUAL( dayTwo + 90 * kMinuteMs, windowEnd );
+    SW_EXPECT_TRUE( windowStart == dayTwo + 60 * kMinuteMs );
+    SW_EXPECT_TRUE( windowEnd == dayTwo + 90 * kMinuteMs );
     SW_EXPECT_FALSE( LiveEventRules::findOpenWindow( definition, dayTwo + 90 * kMinuteMs, windowStart, windowEnd ) );
-    SW_EXPECT_FALSE( LiveEventRules::findOpenWindow( definition, 11 * kDayMs + 70 * kMinuteMs, windowStart, windowEnd ) ); // 정의가 끝났다
+    SW_EXPECT_FALSE( LiveEventRules::findOpenWindow( definition, UnixMilliseconds{ 11 * kDayMs + 70 * kMinuteMs }, windowStart, windowEnd ) ); // 정의가 끝났다
 }
 
 /** @brief [LiveEventRulesTest] 대상: 지역 목록이 있으면 그 지역만, 최소 빌드 미만은 안 보이고, 출시 비율 0 은 아무에게도 · 전부는 모두에게 보인다 */

@@ -8,6 +8,7 @@
 #include "Core/Container/string.h"
 #include "Core/Container/vector.h"
 #include "Core/Foundation/TypeAliases.h"
+#include "Core/Time/TimePoint.h"
 
 #include "GameFramework/GameFrameworkExports.h"
 #include "GameFramework/Runtime/Foundation/Save/Local/ILocalStoreBackend.h"
@@ -40,8 +41,8 @@ namespace sw
     private:
         struct SlotEntry
         {
-            vector<uint8> _envelope{};
-            int64         _writtenAtMs{ 0 };
+            vector<uint8>        _envelope{};
+            FileTimeMilliseconds _writtenAt{};
         };
 
         mutable mutex                   _mutex;

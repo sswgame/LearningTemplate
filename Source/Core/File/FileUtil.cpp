@@ -14,6 +14,7 @@
 #include "Core/Process/Process.h"
 #include "Core/String/StringBuilder.h"
 #include "Core/String/StringUtil.h"
+#include "Core/Time/TimePoint.h"
 
 namespace sw
 {
@@ -970,6 +971,11 @@ namespace sw
     int64 FileUtil::getCurrentFileWriteTime()
     {
         return PlatformFileSystem::getNowTicks();
+    }
+
+    FileTimeMilliseconds FileUtil::toFileTimeMilliseconds( int64 ticks )
+    {
+        return FileTimeMilliseconds{ ticks / ( kFileTimeTicksPerSecond / constant::time::kMillisecondsPerSecond ) };
     }
 
     expected<void> FileUtil::copyFile( const DiskPath& source, const AbsolutePath& destination )

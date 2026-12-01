@@ -243,16 +243,16 @@ namespace sw::editor
         if ( request._until.count() < 0 || static_cast<uint8>( request._sanctionKind ) >= static_cast<uint8>( ServiceSanctionKind::Count ) )
             return AdminServiceResult::fail( OnlineError::kInvalidRequest );
 
-        const int64 before = pAccount->_sanction._arrUntilMs[request._sanctionKind];
-        const bool  bBan   = request._sanctionKind == ServiceSanctionKind::Ban && request._until.count() != 0;
-        const int64 after  = bBan ? ServiceSanctionState::kPermanentMs : request._until.count();
+        const UnixMilliseconds before = pAccount->_sanction._arrUntil[request._sanctionKind];
+        const bool             bBan   = request._sanctionKind == ServiceSanctionKind::Ban && request._until != UnixMilliseconds{};
+        const UnixMilliseconds after  = bBan ? ServiceSanctionState::kPermanent : request._until;
 
-        pAccount->_sanction._arrUntilMs[request._sanctionKind] = after;
+        pAccount->_sanction._arrUntil[request._sanctionKind] = after;
         if ( request._reasonCode.empty() == false )
             pAccount->_sanction._reasonCode = request._reasonCode; // 서버와 같다 - 사유 없는 해제가 앞의 사유를 지우지 않는다
         ++pAccount->_sanction._version;
 
-        appendAudit( "admin.sanction", request, AdminCommandProviderInternal::formatNumber( before ), AdminCommandProviderInternal::formatNumber( after ) );
+        appendAudit( "admin.sanction", request, AdminCommandProviderInternal::formatNumber( before.count() ), AdminCommandProviderInternal::formatNumber( after.count() ) );
         outReply._sanction = pAccount->_sanction;
         return AdminResult::Ok;
     }

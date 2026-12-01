@@ -405,13 +405,13 @@ namespace sw::editor
         return string( text.view() );
     }
 
-    string AdminToolSubsystem::formatSanction( int64 untilMs, int64 nowMs )
+    string AdminToolSubsystem::formatSanction( UnixMilliseconds until, UnixMilliseconds now )
     {
-        if ( untilMs == kNoEndMs )
+        if ( until == kNoEnd )
             return "none";
-        if ( untilMs == ServiceSanctionState::kPermanentMs )
+        if ( until == ServiceSanctionState::kPermanent )
             return "permanent";
-        const int64 remainingSeconds = ( untilMs - nowMs ) / constant::time::kMillisecondsPerSecond;
+        const int64 remainingSeconds = ( until - now ).toMilliseconds() / constant::time::kMillisecondsPerSecond;
         if ( remainingSeconds <= 0 )
             return "expired";
         StringBuilder<constant::buffer::kMax64> text;
@@ -425,7 +425,7 @@ namespace sw::editor
             return false;
         if ( durationSeconds == 0 )
         {
-            outEnd = UnixMilliseconds{ kNoEndMs };
+            outEnd = kNoEnd;
             return true;
         }
         const int64 maxSeconds = ( std::numeric_limits<int64>::max() - now.count() ) / constant::time::kMillisecondsPerSecond;

@@ -39,9 +39,9 @@ namespace sw
             _bFailNextWrite = SW_FALSE;
             return LocalStoreResult::IOError;
         }
-        SlotEntry& entry   = _mapSlot[slot];
-        entry._envelope    = envelopeBytes;
-        entry._writtenAtMs = FileUtil::getCurrentFileWriteTime() / ( FileUtil::kFileTimeTicksPerSecond / constant::time::kMillisecondsPerSecond );
+        SlotEntry& entry = _mapSlot[slot];
+        entry._envelope  = envelopeBytes;
+        entry._writtenAt = FileUtil::toFileTimeMilliseconds( FileUtil::getCurrentFileWriteTime() );
         return LocalStoreResult::Ok;
     }
 
@@ -61,7 +61,7 @@ namespace sw
             LocalSlotInfo& slotInfo = outListSlotInfo.emplace_back();
             slotInfo._slot          = slot;
             slotInfo._byteCount     = static_cast<int64>( entry._envelope.size() );
-            slotInfo._writtenAtMs   = entry._writtenAtMs;
+            slotInfo._writtenAt     = entry._writtenAt;
         }
         return LocalStoreResult::Ok;
     }

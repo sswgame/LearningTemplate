@@ -73,13 +73,13 @@ namespace sw
         /** @brief 받은편지함 @p id 의 구독이 풀렸습니다. 받은편지함을 지웁니다(`_mutex`). */
         void releaseSubscription( uint64 id );
         /** @brief 만료됐으면 지우고, 살아 있는 값이면 그것입니다. */
-        ValueEntry*    findValue( const string& key, int64 nowMs ) SW_REQUIRES_LOCK( _mutex );
-        ScoreSetEntry* findScoreSet( const string& key, int64 nowMs ) SW_REQUIRES_LOCK( _mutex );
+        ValueEntry*    findValue( const string& key, MonotonicMilliseconds now ) SW_REQUIRES_LOCK( _mutex );
+        ScoreSetEntry* findScoreSet( const string& key, MonotonicMilliseconds now ) SW_REQUIRES_LOCK( _mutex );
         /** @brief 정렬 집합을 점수 내림차순 · 같은 점수는 멤버 바이트 내림차순으로 펼칩니다. */
         static vector<CacheScoredMember> makeRanking( const ScoreSetEntry& entry );
 
-        void executeValue( const CacheRequest& request, int64 nowMs, CacheReply& outReply ) SW_REQUIRES_LOCK( _mutex );
-        void executeScore( const CacheRequest& request, int64 nowMs, CacheReply& outReply ) SW_REQUIRES_LOCK( _mutex );
+        void executeValue( const CacheRequest& request, MonotonicMilliseconds now, CacheReply& outReply ) SW_REQUIRES_LOCK( _mutex );
+        void executeScore( const CacheRequest& request, MonotonicMilliseconds now, CacheReply& outReply ) SW_REQUIRES_LOCK( _mutex );
         void executePublish( const CacheRequest& request, CacheReply& outReply ) SW_REQUIRES_LOCK( _mutex );
 
     private:

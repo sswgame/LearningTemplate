@@ -72,7 +72,7 @@ namespace sw
             static string formatSanction( const ServiceSanctionState& state )
             {
                 utf8 arrBuffer[constant::buffer::kMax256];
-                formatstring( arrBuffer, constant::buffer::kMax256, "mute=%# suspend=%# ban=%# reason=%#", state._arrUntilMs[ServiceSanctionKind::ChatMute], state._arrUntilMs[ServiceSanctionKind::Suspend], state._arrUntilMs[ServiceSanctionKind::Ban],
+                formatstring( arrBuffer, constant::buffer::kMax256, "mute=%# suspend=%# ban=%# reason=%#", state._arrUntil[ServiceSanctionKind::ChatMute].count(), state._arrUntil[ServiceSanctionKind::Suspend].count(), state._arrUntil[ServiceSanctionKind::Ban].count(),
                               state._reasonCode );
                 return string( arrBuffer );
             }
@@ -145,9 +145,9 @@ namespace sw
                 ServiceSanctionState state;
                 if ( ServiceSanction::readState( connection, request._accountID, state ) != ServiceStoreResult::Ok )
                     return AdminServiceResult::fail( OnlineError::kUnavailable );
-                inoutAudit._before                       = formatSanction( state );
-                const bool bBan                          = request._sanctionKind == ServiceSanctionKind::Ban && request._until.count() != 0;
-                state._arrUntilMs[request._sanctionKind] = bBan ? ServiceSanctionState::kPermanentMs : request._until.count();
+                inoutAudit._before                     = formatSanction( state );
+                const bool bBan                        = request._sanctionKind == ServiceSanctionKind::Ban && request._until != UnixMilliseconds{};
+                state._arrUntil[request._sanctionKind] = bBan ? ServiceSanctionState::kPermanent : request._until;
                 if ( request._reasonCode.empty() == false )
                     state._reasonCode = request._reasonCode;
                 ServiceSanction::stageWrite( inoutTransaction, request._accountID, state );
@@ -155,7 +155,7 @@ namespace sw
                 inoutAudit._after  = formatSanction( state );
                 outReply._sanction = state;
                 // 저장한 값으로 본다 - 영구 정지는 요청의 시각이 지났어도 영구로 남는다
-                const bool bLocksAccount  = request._sanctionKind != ServiceSanctionKind::ChatMute && state._arrUntilMs[request._sanctionKind] > command._nowMs.count();
+                const bool bLocksAccount  = request._sanctionKind != ServiceSanctionKind::ChatMute && state._arrUntil[request._sanctionKind] > command._nowMs;
                 outReply._bRevokeSessions = bLocksAccount ? SW_TRUE : SW_FALSE;
                 return AdminResult::Ok;
             }
