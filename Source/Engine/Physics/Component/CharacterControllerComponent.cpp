@@ -15,7 +15,7 @@
 #include "Engine/Object/GameObject/GameObject.h"
 #include "Engine/Object/GameObject/Tick/FixedStepContext.h"
 #include "Engine/Physics/IPhysicsScene.h"
-#include "Engine/Physics/Scene/PhysicsPoseStoreSubsystem.h"
+#include "Engine/Physics/Scene/PhysicsPoseStorageSubsystem.h"
 #include "Engine/Physics/Scene/ScenePhysicsSubsystem.h"
 
 namespace sw
@@ -38,7 +38,7 @@ namespace sw
         , _character{}
         , _state{}
         , _pCommandPage{ nullptr }
-        , _commandSlot{ PhysicsPoseStoreSubsystem::kInvalidSlot }
+        , _commandSlot{ PhysicsPoseStorageSubsystem::kInvalidSlot }
         , _frameRootMotionVelocity{}
         , _frameSurfaceVelocity{}
         , _frameMoveScale{ 1.0f }
@@ -65,12 +65,12 @@ namespace sw
         , _suspensionIDAllocator{}
         , _suspensionSubscriptions{ SW_DELEGATE_METHOD( SubscriptionList<>::ReleaseFunction, &CharacterControllerComponent::releaseSuspension, this ) }
     {
-        _commandSlot = engine::getSubsystem<PhysicsPoseStoreSubsystem>().getCommandStore<CharacterCommand3D>().allocateSlot( this, _pCommandPage );
+        _commandSlot = engine::getSubsystem<PhysicsPoseStorageSubsystem>().getCommandPool<CharacterCommand3D>().allocateSlot( this, _pCommandPage );
     }
 
     CharacterControllerComponent::~CharacterControllerComponent()
     {
-        engine::getSubsystem<PhysicsPoseStoreSubsystem>().getCommandStore<CharacterCommand3D>().freeSlot( _commandSlot );
+        engine::getSubsystem<PhysicsPoseStorageSubsystem>().getCommandPool<CharacterCommand3D>().freeSlot( _commandSlot );
     }
 
     template <typename TFunction>

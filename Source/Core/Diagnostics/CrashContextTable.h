@@ -13,12 +13,12 @@
 namespace sw
 {
     /**
-     * @struct CrashContextStore
+     * @struct CrashContextTable
      * @brief 크래시 리포트에 함께 적을 키-값을 고정 버퍼에 들고 있습니다.
      * @details 크래시 시점에는 힙을 믿을 수 없습니다. 접근 위반이 힙 손상에서 왔다면 그 안에서 하는 할당이 다시 죽습니다.
      *          그래서 값은 미리 고정 크기 문자열에 복사해 두고, 처리기는 읽기만 합니다.
      */
-    struct SW_API CrashContextStore
+    struct SW_API CrashContextTable
     {
         /** @brief 키-값의 최대 개수입니다. */
         static constexpr uint32 kMaxEntry = 24;
@@ -49,11 +49,11 @@ namespace sw
 namespace sw
 {
     /**
-     * @class CrashBreadcrumbStore
+     * @class CrashBreadcrumbRing
      * @brief 크래시 직전의 최근 사건(빵부스러기 — 텔레메트리 사건 · 게임 표지)을 고정 버퍼 링에 들고 있습니다. 크래시 때 할당 없이 파일로 씁니다.
      * @details 어느 스레드에서나 넣는다(`RingBuffer`). 크래시 경로는 잠그지 않고 읽고, 그 순간 쓰던 줄은 건너뛴다. Sentry 의 breadcrumbs 에 해당합니다.
      */
-    class SW_API CrashBreadcrumbStore
+    class SW_API CrashBreadcrumbRing
     {
     public:
         static constexpr uint32 kMaxBreadcrumb = 32;

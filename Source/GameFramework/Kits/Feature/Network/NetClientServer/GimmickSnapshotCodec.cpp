@@ -28,12 +28,12 @@ namespace sw
 
 namespace sw
 {
-    uint32 GimmickSnapshotCodec::encode( NetSnapshot& inoutSnapshot, const GimmickStateSnapshot& bundle, uint32 firstEntityID, uint32 typeID )
+    uint32 GimmickSnapshotCodec::encode( NetSnapshot& inoutSnapshot, const GimmickStateSnapshot& state, uint32 firstEntityID, uint32 typeID )
     {
         uint32 notSent = 0;
-        for ( size_t circuitIndex = 0; circuitIndex < bundle._listEntry.size(); ++circuitIndex )
+        for ( size_t circuitIndex = 0; circuitIndex < state._listEntry.size(); ++circuitIndex )
         {
-            const GimmickStateEntry& entry = bundle._listEntry[circuitIndex];
+            const GimmickStateEntry& entry = state._listEntry[circuitIndex];
             if ( circuitIndex >= kMaxCircuitCount )
             {
                 ++notSent;
@@ -66,9 +66,9 @@ namespace sw
         return notSent;
     }
 
-    uint32 GimmickSnapshotCodec::decode( const NetSnapshot& snapshot, uint32 firstEntityID, uint32 typeID, GimmickStateSnapshot& outBundle )
+    uint32 GimmickSnapshotCodec::decode( const NetSnapshot& snapshot, uint32 firstEntityID, uint32 typeID, GimmickStateSnapshot& outState )
     {
-        outBundle._listEntry.clear();
+        outState._listEntry.clear();
         const uint64 rangeEnd = static_cast<uint64>( firstEntityID ) + static_cast<uint64>( kMaxCircuitCount ) * kMaxChunksPerCircuit;
 
         vector<GimmickChunk> listChunk;
@@ -116,7 +116,7 @@ namespace sw
                 entry._ownerKey = listChunk[begin]._ownerKey;
                 bRead           = LayoutSerializer::read( bytes.data(), static_cast<int32>( bytes.size() ), entry._state ) == LayoutReadResult::Ok;
                 if ( bRead )
-                    outBundle._listEntry.push_back( std::move( entry ) );
+                    outState._listEntry.push_back( std::move( entry ) );
             }
             if ( bRead == false )
                 ++skipped;

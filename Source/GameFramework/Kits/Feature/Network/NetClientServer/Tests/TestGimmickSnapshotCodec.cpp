@@ -52,12 +52,12 @@ namespace
 SW_TEST_CASE( GimmickSnapshotCodecTest, SmallAndChunkedCircuitsRoundTrip )
 {
     using Internal = GimmickSnapshotCodecTestInternal;
-    GimmickStateSnapshot bundle;
-    bundle._listEntry.push_back( Internal::makeEntry( 11, 3, 1 ) );
-    bundle._listEntry.push_back( Internal::makeEntry( 22, 9, 40 ) ); // 노드 40 개 — 조각 하나(245 바이트)를 넘는다
+    GimmickStateSnapshot state;
+    state._listEntry.push_back( Internal::makeEntry( 11, 3, 1 ) );
+    state._listEntry.push_back( Internal::makeEntry( 22, 9, 40 ) ); // 노드 40 개 — 조각 하나(245 바이트)를 넘는다
 
     NetSnapshot snapshot;
-    SW_EXPECT_EQUAL( 0u, GimmickSnapshotCodec::encode( snapshot, bundle, Internal::kFirstEntityID, Internal::kTypeID ) );
+    SW_EXPECT_EQUAL( 0u, GimmickSnapshotCodec::encode( snapshot, state, Internal::kFirstEntityID, Internal::kTypeID ) );
     SW_EXPECT_EQUAL( size_t{ 1 }, Internal::countEntitiesInRange( snapshot, 0 ) );
     SW_EXPECT_TRUE( Internal::countEntitiesInRange( snapshot, 1 ) > 1 );
 
@@ -76,11 +76,11 @@ SW_TEST_CASE( GimmickSnapshotCodecTest, SmallAndChunkedCircuitsRoundTrip )
 SW_TEST_CASE( GimmickSnapshotCodecTest, MissingChunkSkipsOnlyThatCircuit )
 {
     using Internal = GimmickSnapshotCodecTestInternal;
-    GimmickStateSnapshot bundle;
-    bundle._listEntry.push_back( Internal::makeEntry( 11, 3, 1 ) );
-    bundle._listEntry.push_back( Internal::makeEntry( 22, 9, 40 ) );
+    GimmickStateSnapshot state;
+    state._listEntry.push_back( Internal::makeEntry( 11, 3, 1 ) );
+    state._listEntry.push_back( Internal::makeEntry( 22, 9, 40 ) );
     NetSnapshot snapshot;
-    SW_REQUIRE_EQUAL( 0u, GimmickSnapshotCodec::encode( snapshot, bundle, Internal::kFirstEntityID, Internal::kTypeID ) );
+    SW_REQUIRE_EQUAL( 0u, GimmickSnapshotCodec::encode( snapshot, state, Internal::kFirstEntityID, Internal::kTypeID ) );
 
     // 둘째 회로의 첫 조각을 뺀다 — 델타가 못 실은 조각과 같다.
     const uint32 droppedID = Internal::kFirstEntityID + GimmickSnapshotCodec::kMaxChunksPerCircuit;
@@ -102,10 +102,10 @@ SW_TEST_CASE( GimmickSnapshotCodecTest, MissingChunkSkipsOnlyThatCircuit )
 SW_TEST_CASE( GimmickSnapshotCodecTest, OtherTypeAndOutOfRangeEntitiesAreIgnored )
 {
     using Internal = GimmickSnapshotCodecTestInternal;
-    GimmickStateSnapshot bundle;
-    bundle._listEntry.push_back( Internal::makeEntry( 11, 3, 1 ) );
+    GimmickStateSnapshot state;
+    state._listEntry.push_back( Internal::makeEntry( 11, 3, 1 ) );
     NetSnapshot snapshot;
-    SW_REQUIRE_EQUAL( 0u, GimmickSnapshotCodec::encode( snapshot, bundle, Internal::kFirstEntityID, Internal::kOtherTypeID ) );
+    SW_REQUIRE_EQUAL( 0u, GimmickSnapshotCodec::encode( snapshot, state, Internal::kFirstEntityID, Internal::kOtherTypeID ) );
     NetEntityState outside;
     outside._entityID = Internal::kFirstEntityID - 1;
     outside._typeID   = Internal::kTypeID;

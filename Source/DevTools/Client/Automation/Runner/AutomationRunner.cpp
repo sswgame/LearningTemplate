@@ -860,7 +860,7 @@ namespace sw
         if ( note.empty() == false )
             text.appendFormat( " (%#)", note );
         // 키 하나가 시나리오 · 백엔드 · 단계 · 프레임을 든다. 값 길이를 넘으면 글자 경계에서 자른다(저장소가 조용히 자르면 UTF-8 중간이 깨진다).
-        engine::getSubsystem<CrashHandler>().setContextValue( "Scenario", AutomationRunTitleInput::truncateUTF8( text.view(), CrashContextStore::kMaxValueLength - 1 ) );
+        engine::getSubsystem<CrashHandler>().setContextValue( "Scenario", AutomationRunTitleInput::truncateUTF8( text.view(), CrashContextTable::kMaxValueLength - 1 ) );
         publishHangSnapshot( position ); // 행 감시 스레드가 읽을 같은 자리(단계 전환 때와 30 프레임마다)
     }
 

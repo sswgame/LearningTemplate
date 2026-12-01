@@ -5,17 +5,17 @@
 #include "Core/File/FileUtil.h"
 #include "Core/Log/Logger.h"
 
-#include "DevTools/Cook/CookStore.h"
+#include "DevTools/Cook/CookCache.h"
 
 #include "Engine/Localization/LocalizationProject.h"
 #include "Engine/Localization/LocalizationSubsystem.h"
 
 namespace sw
 {
-    uint32 LocalizationCooker::cookAll( const AbsolutePath& sourceRoot, const AbsolutePath& cookedDir, const CookStore& store, uint32& outFailedCount )
+    uint32 LocalizationCooker::cookAll( const AbsolutePath& sourceRoot, const AbsolutePath& cookedDir, const CookCache& cookCache, uint32& outFailedCount )
     {
         const CookJobDesc    desc = CookJobDesc::make( "Localization", 0 ); // 쿠킹 설정이 없다 — 무엇을 굽는지는 프로젝트 파일(작업의 입력)이 정한다
-        const CookPassResult pass = store.cookEachSource( CookPassDesc{ sourceRoot, cookedDir, { LocalizationProject::kExtension } }, [&]( const CookSourceFile& source, CookPassResult& inoutPass )
+        const CookPassResult pass = cookCache.cookEachSource( CookPassDesc{ sourceRoot, cookedDir, { LocalizationProject::kExtension } }, [&]( const CookSourceFile& source, CookPassResult& inoutPass )
         {
             const AbsolutePath& normalized = source.getPath();
             const string&       projectID  = source.getAssetID();
@@ -32,7 +32,7 @@ namespace sw
             {
                 const string       outputID   = project.makeCookedTablePath( projectID, culture );
                 const AbsolutePath outputPath = cookedDir.join( outputID );
-                inoutPass.addOutput( store.cookFile( desc, outputID, outputPath, [&]()
+                inoutPass.addOutput( cookCache.cookFile( desc, outputID, outputPath, [&]()
                 {
                     vector<uint8> bytes;
                     if ( cookCulture( AssetID{ projectID }, culture, bytes ) == false )

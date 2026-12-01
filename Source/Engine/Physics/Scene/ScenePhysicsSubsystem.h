@@ -268,7 +268,7 @@ namespace sw
 
         /**
          * @brief 강체 컴포넌트를 자기 바디(`getBodyHandle`)의 주인으로 적습니다. 바디를 만든 직후에 부릅니다.
-         * @details 스텝마다 백엔드가 깨어 있던 바디 목록(`getMovedBodies`)을 주면 그 바디의 강체 칸(`PhysicsPoseStoreSubsystem`)에만 자세를 쓴다 — 정적 · 잠든 바디는
+         * @details 스텝마다 백엔드가 깨어 있던 바디 목록(`getMovedBodies`)을 주면 그 바디의 강체 칸(`PhysicsPoseStorageSubsystem`)에만 자세를 쓴다 — 정적 · 잠든 바디는
          *          스텝마다 건드리지 않는다. 표는 바디 칸 번호 → 강체 칸 번호이고, 강체 칸의 바디 핸들과 세대까지 같을 때만 쓴다.
          */
         void bindBodyOwner( RigidBodyComponent& owner );
@@ -351,7 +351,7 @@ namespace sw
         struct PoseReadBuffer
         {
             vector<PhysicsBodyHandle>            _listBody;
-            vector<uint32>                       _listPoseSlot; ///< 강체 칸 번호(`PhysicsPoseStoreSubsystem`)
+            vector<uint32>                       _listPoseSlot; ///< 강체 칸 번호(`PhysicsPoseStorageSubsystem`)
             vector<PhysicsBodyState<TDimension>> _listState;
         };
         /**
@@ -413,7 +413,7 @@ namespace sw
         unique_ptr<IPhysicsScene2D>                             _pScene2D;
         FixedStepTimer                                          _stepTimer;
         vector<PhysicsComponent*>                               _arrListComponent[3]; ///< 단계(`PhysicsComponentPhase`)마다 하나. 컴포넌트가 자기 자리(`_physicsIndex`)를 든다
-        vector<uint32>                                          _listBodyPoseSlot3D;  ///< 3D 바디 핸들의 칸 번호 → 강체 칸 번호(없으면 `PhysicsPoseStoreSubsystem::kInvalidSlot`, `bindBodyOwner`)
+        vector<uint32>                                          _listBodyPoseSlot3D;  ///< 3D 바디 핸들의 칸 번호 → 강체 칸 번호(없으면 `PhysicsPoseStorageSubsystem::kInvalidSlot`, `bindBodyOwner`)
         vector<uint32>                                          _listBodyPoseSlot2D;  ///< 2D 바디 핸들의 칸 번호 → 강체 칸 번호
         vector<PhysicsContactEvent3D>                           _listFrameEvent3D;
         vector<PhysicsContactEvent2D>                           _listFrameEvent2D;

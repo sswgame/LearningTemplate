@@ -1008,7 +1008,7 @@ namespace sw
         for ( const GPUMaterialElement& entry : group._listEntry )
         {
             // 레이아웃 오류(오류는 게임 스레드가 남겼다)면 바이트가 비어 stride 에 끼지 않고 원소는 복사되지 않는다. 레거시 MaterialCB 는 stride 0 이지만 바이트가 있다.
-            const MaterialRenderData* pData = entry._binding._data.get();
+            const MaterialRenderSnapshot* pData = entry._binding._data.get();
             if ( pData == nullptr || pData->_bytes.empty() )
                 continue;
             const uint32 entryStride = ( pData->_elementStride != 0 ) ? pData->_elementStride : static_cast<uint32>( pData->_bytes.size() );
@@ -1041,7 +1041,7 @@ namespace sw
             return;
         }
         // 원소 하나의 바이트를 stride 칸에 놓는다(짧으면 뒤는 0 — 레이아웃 오류로 빈 사본도 0 칸이다).
-        auto packElement = [stride]( const MaterialRenderData* pData, uint8* pDst )
+        auto packElement = [stride]( const MaterialRenderSnapshot* pData, uint8* pDst )
         {
             Memory::set( pDst, 0u, stride );
             if ( pData == nullptr )
@@ -1062,7 +1062,7 @@ namespace sw
             uint32 uploadedCount = 0;
             for ( uint32 element = 0; element < elementCount; ++element )
             {
-                const shared_ptr<const MaterialRenderData>& data = group._listEntry[element]._binding._data;
+                const shared_ptr<const MaterialRenderSnapshot>& data = group._listEntry[element]._binding._data;
                 if ( data == gpu._listUploadedData[element] )
                     continue;
                 gpu._listUploadedData[element] = data;

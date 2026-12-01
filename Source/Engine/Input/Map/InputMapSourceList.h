@@ -1,5 +1,5 @@
 /**
- * @file InputMapBundle.h
+ * @file InputMapSourceList.h
  * @brief 게임의 입력 맵 묶음입니다 — `gamesettings.xml` 의 `<inputMap path>` 줄들과 키트가 선언한 맵을 읽는 차례로 늘어놓습니다.
  * @details 차례는 기본 맵(첫 줄) → 키트의 맵(id 순) → 나머지 줄(공통 묶음, 맨 끝이 게임 차이)입니다. 게임 차이가 맨 뒤라 키트 · 공통 액션을 덮거나 지울 수 있습니다.
  *          키트는 `SW_INPUT_MAP_EXTENSION` 한 줄로 선언합니다. 등록자는 모듈과 함께 올라가고 내려가므로 게임 매니페스트(`_listDependency`)가 닿는 키트만 묶음에 듭니다.
@@ -28,7 +28,7 @@ namespace sw
     struct InputMapExtension
     {
         const utf8* _pID;        ///< 등록 id(`themepark.input`). 묶음 안의 차례를 정한다
-        const utf8* _pAssetPath; ///< `*.input.xml` 에셋 경로. 더하는 파일 규칙을 따른다(`InputMap::loadBundle`)
+        const utf8* _pAssetPath; ///< `*.input.xml` 에셋 경로. 더하는 파일 규칙을 따른다(`InputMap::loadSources`)
     };
 
     /**
@@ -65,7 +65,7 @@ namespace sw
      * @details 예전에는 요소 글(`<inputMap>경로</inputMap>`)을 손으로 읽어 경로 칸을 이름 손 표가 따로 적었다 — 리플렉션 칸이라 참조 검사 · 옮기기가 칸을 안다.
      */
     REFLECT()
-    struct SW_API InputMapBundleLine
+    struct SW_API InputMapSourceLine
     {
         REFLECT_BODY();
 
@@ -74,10 +74,10 @@ namespace sw
     };
 
     /**
-     * @struct InputMapBundle
+     * @struct InputMapSourceList
      * @brief 게임 설정 파일에서 맵 묶음을 만들어 읽습니다. 게임 시작 · 쿠킹 · 테스트 · 입력 맵 패널이 같은 길을 씁니다.
      */
-    struct SW_API InputMapBundle
+    struct SW_API InputMapSourceList
     {
         /** @brief `gamesettings.xml` 안 줄의 요소 이름입니다. 여러 줄이고 적은 차례대로 읽습니다. */
         static constexpr const utf8* kSettingsElement = "inputMap";
@@ -92,7 +92,7 @@ namespace sw
         [[nodiscard]] static bool collectAssets( const AssetID& settingsAssetID, vector<AssetID>& outListAsset );
         /**
          * @brief 게임 설정 파일의 묶음을 @p map 에 읽습니다. 묶음이 비었으면 맵을 건드리지 않고 true 입니다.
-         * @return 묶음을 읽지 못했거나 겹침이 있으면 false 입니다(`InputMap::loadBundle`).
+         * @return 묶음을 읽지 못했거나 겹침이 있으면 false 입니다(`InputMap::loadSources`).
          */
         [[nodiscard]] static bool loadFromSettings( InputMap& map, const AssetID& settingsAssetID );
         /** @brief 빈 맵에 묶음을 읽어 검사만 합니다. 패널이 편집 중인 맵을 건드리기 전에 부릅니다. */

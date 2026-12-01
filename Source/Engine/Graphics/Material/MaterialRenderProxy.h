@@ -2,7 +2,7 @@
  * @file MaterialRenderProxy.h
  * @brief 머티리얼의 렌더 스레드 쪽 객체입니다(언리얼 `FMaterialRenderProxy` 에 해당).
  * @details 게임 스레드의 `Material` · `MaterialInstance` 는 CPU 상태(속성, 패킹한 바이트, 텍스처 요청)만 가지고, 바뀔 때마다 불변 사본
- *          `MaterialRenderData` 를 새로 만든다. 장면 빌더가 배치 · 원소마다 (프록시, 그 사본) 쌍(`MaterialRenderBinding` — 게임이 보는 헤더가 쓰도록 따로 둔다)을 스냅샷에 싣고,
+ *          `MaterialRenderSnapshot` 를 새로 만든다. 장면 빌더가 배치 · 원소마다 (프록시, 그 사본) 쌍(`MaterialRenderBinding` — 게임이 보는 헤더가 쓰도록 따로 둔다)을 스냅샷에 싣고,
  *          렌더 스레드가 받은 사본이 지난번과 다를 때만 새 상수 버퍼 구간을 받아 올린다.
  *          상수 버퍼는 인스턴스마다 만들지 않고 디바이스의 페이지 풀(`ConstantBufferPagePool`)에서 등급 칸 하나를 받는다 — 백엔드 할당이 페이지 수로 준다(감사 R-4).
  *          상수 버퍼는 원소 배열(g_SwMaterials)을 쓰지 않는 셰이더(MaterialCB — `_elementStride` 0)만 받는다. 원소 셰이더는 사본의 바이트가 구조 버퍼로 바로 간다(`GPUScene::uploadMaterialGroups`).
@@ -22,10 +22,10 @@
 namespace sw
 {
     /**
-     * @struct MaterialRenderData
+     * @struct MaterialRenderSnapshot
      * @brief 렌더 스레드가 읽는 머티리얼 값의 불변 사본입니다. 게임 스레드가 만들고 `shared_ptr<const>` 로만 건넵니다.
      */
-    struct MaterialRenderData
+    struct MaterialRenderSnapshot
     {
         /** @brief 셰이더 레이아웃으로 패킹한 바이트입니다(256 정렬). 비어 있으면 레이아웃 오류라 올리지 않습니다. */
         vector<uint8> _bytes;
@@ -69,7 +69,7 @@ namespace sw
          * @details 사본이 바뀔 때마다 구간과 bindless 인덱스가 바뀐다 — 부르는 쪽은 매번 돌려받은 값을 쓴다. 옛 구간은 이미 기록한 드로우가 다 읽을 때까지 그대로다.
          * @return 상수 버퍼 구간의 bindless 인덱스입니다. 바이트가 비었거나 구간을 받지 못하면 kInvalidDescriptorIndex 입니다.
          */
-        RHIBufferSRVIndex sync( IRHIDevice* pDevice, const shared_ptr<const MaterialRenderData>& data );
+        RHIBufferSRVIndex sync( IRHIDevice* pDevice, const shared_ptr<const MaterialRenderSnapshot>& data );
 
         /** @brief (RHIRenderResource) 살아 있는 디바이스에 상수 버퍼 구간을 돌려줍니다. */
         void releaseRHI( IRHIDevice* pDevice ) override;
@@ -77,7 +77,7 @@ namespace sw
         void clearRHI( IRHIDevice* pDevice ) override;
 
     private:
-        ConstantBufferPoolSlice              _constant; ///< 페이지 풀의 구간 · bindless 인덱스와 그것을 준 디바이스(소멸 때 돌려준다 — 통보를 받으므로 들고 있으면 산 디바이스다)
-        shared_ptr<const MaterialRenderData> _uploaded; ///< 마지막으로 올린 사본. 같은 사본이면 다시 올리지 않는다
+        ConstantBufferPoolSlice                  _constant; ///< 페이지 풀의 구간 · bindless 인덱스와 그것을 준 디바이스(소멸 때 돌려준다 — 통보를 받으므로 들고 있으면 산 디바이스다)
+        shared_ptr<const MaterialRenderSnapshot> _uploaded; ///< 마지막으로 올린 사본. 같은 사본이면 다시 올리지 않는다
     };
 } // namespace sw

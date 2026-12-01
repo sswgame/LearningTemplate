@@ -5,7 +5,7 @@
 #include "Core/String/StringBuilder.h"
 #include "Core/TestFramework/TestCaseRegistration.h"
 
-#include "DevTools/Cook/CookStore.h"
+#include "DevTools/Cook/CookCache.h"
 #include "DevTools/Cook/SceneNavigationCooker.h"
 
 #include "Engine/Asset/Cook/Tests/DerivedDataCacheTestAccess.h"
@@ -46,12 +46,12 @@ SW_TEST_CASE( SceneNavigationCookerTest, SurfaceInsidePrefabIsCooked )
     // 콘텐츠 루트를 도메인 폴더의 부모로 두면 씬의 상대 경로(`testproject/navprefab.scene.xml`)가 붙인 도메인의 id 다.
     const AbsolutePath cookedDir = test::makeScratchPath( "Cooked" );
     const AbsolutePath root      = test::makeScratchPath( "Store" );
-    const CookStore    store{
+    const CookCache    cookCache{
         root.join( "Record" ), DerivedDataCacheTestAccess::make( vector<DerivedDataLayer>{ DerivedDataLayer{ root.join( "DDC" ), DerivedDataAccess::ReadWrite } }
             )
     };
     uint32       failedCount  = 0;
-    const uint32 writtenCount = SceneNavigationCooker::cookAll( SceneEngineSubsystems::makeFromBoundEngine(), domain.getFolder().getParent(), cookedDir, store, 0, failedCount );
+    const uint32 writtenCount = SceneNavigationCooker::cookAll( SceneEngineSubsystems::makeFromBoundEngine(), domain.getFolder().getParent(), cookedDir, cookCache, 0, failedCount );
     SW_EXPECT_EQUAL( 0u, failedCount );
     SW_EXPECT_EQUAL( 1u, writtenCount );
     StringBuilder<constant::buffer::kMax256> sceneID;

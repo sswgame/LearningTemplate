@@ -114,7 +114,7 @@ namespace sw
         inline constexpr const utf8* kTargetOption    = "--target-option";
     } // namespace cli
 
-    // emit — *.tpl 골격 이름은 `EmitTemplate`(EmitTemplateStore.h) 열거형 하나다.
+    // emit — *.tpl 골격 이름은 `EmitTemplate`(EmitTemplateLibrary.h) 열거형 하나다.
 
     // ------------------------------------------------------------------------------
     // parse — parser JSON 섹션/키 (defaults.json 스키마)

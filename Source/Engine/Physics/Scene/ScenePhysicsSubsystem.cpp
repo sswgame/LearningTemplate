@@ -31,7 +31,7 @@
 #include "Engine/Physics/IPhysicsScene.h"
 #include "Engine/Physics/PhysicsSettings.h"
 #include "Engine/Physics/PhysicsSubsystem.h"
-#include "Engine/Physics/Scene/PhysicsPoseStoreSubsystem.h"
+#include "Engine/Physics/Scene/PhysicsPoseStorageSubsystem.h"
 #include "Engine/Profiling/FrameProfilerSubsystem.h"
 #include "Engine/Scene/SceneStreamingSubsystem.h"
 
@@ -112,7 +112,7 @@ namespace sw
                     return;
                 const uint32 index = body.getSlot().index();
                 if ( index >= listPoseSlot.size() )
-                    listPoseSlot.resize( static_cast<size_t>( index ) + 1, PhysicsPoseStoreSubsystem::kInvalidSlot );
+                    listPoseSlot.resize( static_cast<size_t>( index ) + 1, PhysicsPoseStorageSubsystem::kInvalidSlot );
                 listPoseSlot[index] = owner.getPoseSlot();
             }
 
@@ -122,7 +122,7 @@ namespace sw
             {
                 const uint32 index = owner.getBodyHandle().getSlot().index();
                 if ( index < listPoseSlot.size() && listPoseSlot[index] == owner.getPoseSlot() )
-                    listPoseSlot[index] = PhysicsPoseStoreSubsystem::kInvalidSlot;
+                    listPoseSlot[index] = PhysicsPoseStorageSubsystem::kInvalidSlot;
             }
         };
     } // namespace
@@ -622,19 +622,19 @@ namespace sw
     template <typename TDimension>
     void ScenePhysicsSubsystem::readMovedBodies( const vector<uint32>& listPoseSlot, const IPhysicsScene<TDimension>& scene, PoseReadBuffer<TDimension>& buffer )
     {
-        using Store  = PhysicsPoseStoreSubsystem::Store<TDimension>;
-        using Page   = PhysicsBodyPage<TDimension>;
-        Store& store = engine::getSubsystem<PhysicsPoseStoreSubsystem>().getStore<TDimension>();
+        using Pool = PhysicsPoseStorageSubsystem::Pool<TDimension>;
+        using Page = PhysicsBodyPage<TDimension>;
+        Pool& pool = engine::getSubsystem<PhysicsPoseStorageSubsystem>().getPool<TDimension>();
         buffer._listBody.clear();
         buffer._listPoseSlot.clear();
         for ( const PhysicsBodyHandle body : scene.getMovedBodies() )
         {
             const uint32 index    = body.getSlot().index();
-            const uint32 poseSlot = index < listPoseSlot.size() ? listPoseSlot[index] : PhysicsPoseStoreSubsystem::kInvalidSlot;
-            if ( poseSlot == PhysicsPoseStoreSubsystem::kInvalidSlot )
+            const uint32 poseSlot = index < listPoseSlot.size() ? listPoseSlot[index] : PhysicsPoseStorageSubsystem::kInvalidSlot;
+            if ( poseSlot == PhysicsPoseStorageSubsystem::kInvalidSlot )
                 continue;
             // 칸 번호가 같아도 세대가 다르면 다른 바디다(파괴 · 래그돌이 만든 주인 없는 바디도 이 목록에 든다).
-            const Page* pPage = store.findPage( poseSlot );
+            const Page* pPage = pool.findPage( poseSlot );
             if ( pPage != nullptr && pPage->_arrBody[poseSlot & Page::kSlotMask] == body )
             {
                 buffer._listBody.push_back( body );
@@ -651,7 +651,7 @@ namespace sw
         struct PoseReadJob
         {
             const IPhysicsScene<TDimension>* _pScene{ nullptr };
-            const Store*                     _pStore{ nullptr };
+            const Pool*                      _pPool{ nullptr };
             const PhysicsBodyHandle*         _pBody{ nullptr };
             const uint32*                    _pPoseSlot{ nullptr };
             uint64                           _stepCount{ 0 };
@@ -662,13 +662,13 @@ namespace sw
                 for ( uint32 index = start; index < end; ++index )
                 {
                     const uint32 poseSlot = _pPoseSlot[index];
-                    _pStore->findPage( poseSlot )->applySteppedPose( poseSlot & Page::kSlotMask, outListState[index - start], _stepCount );
+                    _pPool->findPage( poseSlot )->applySteppedPose( poseSlot & Page::kSlotMask, outListState[index - start], _stepCount );
                 }
             }
         };
         PoseReadJob job{};
         job._pScene    = &scene;
-        job._pStore    = &store;
+        job._pPool     = &pool;
         job._pBody     = buffer._listBody.data();
         job._pPoseSlot = buffer._listPoseSlot.data();
         job._stepCount = _stepCount;

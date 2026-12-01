@@ -119,8 +119,8 @@ ERROR_FILE_PATTERN = re.compile(r"^\s*(.+?)\((\d+),\d+\): (?:fatal )?error: ")
 REFLECTION_PARSER_PATH = Path("BuildTools/ReflectionParser.exe")
 REFLECTION_RESPONSE_FILES = ("ReflectionParser.rsp", "ReflectionParser.target.rsp")
 #: 생성 파일을 짓는 묶음 TU 이름(`sw_plan_reflection_outputs` 의 접두어)과 그 묶음이 담는 생성 파일 확장자.
-REFLECTION_BUNDLE_PATTERN = re.compile(r"(ReflectionBundle|ReflectionMetaBundle)\.\d+\.cpp")
-REFLECTION_BUNDLE_EXTENSIONS = {"ReflectionBundle": ".gen.cpp", "ReflectionMetaBundle": ".gen.meta.cpp"}
+REFLECTION_UNITY_PATTERN = re.compile(r"(ReflectionBundle|ReflectionMetaBundle)\.\d+\.cpp")
+REFLECTION_UNITY_EXTENSIONS = {"ReflectionBundle": ".gen.cpp", "ReflectionMetaBundle": ".gen.meta.cpp"}
 #: 응답 파일에 없는 새 파일이 리플렉션 입력인지 본다(구성의 `sw_has_reflection_macro` 자리).
 REFLECTION_MACRO_PATTERN = re.compile(r"^\s*(?:REFLECT|ENUM)\s*\(", re.MULTILINE)
 #: 파서에 컴파일해 넣는 규칙(파서 소스 · 주석 키 표). 이 트리가 바꿨으면 본 트리 실행 파일의 결과는 거짓 오류다.
@@ -363,15 +363,15 @@ def make_unit_arguments(entry: dict, main_root: Path, tree_root: Path, tree_guar
     return arguments if tree_guard_dir is None else rewrite_guard_paths(arguments, main_root, tree_guard_dir, rebuild_target_guards)
 
 
-def make_bundle_units(database: list[dict], main_root: Path, tree_root: Path, tree_guard_dir: Path | None = None, rebuild_target_guards: bool = True) -> dict[str, SyntaxUnit]:
+def make_unity_units(database: list[dict], main_root: Path, tree_root: Path, tree_guard_dir: Path | None = None, rebuild_target_guards: bool = True) -> dict[str, SyntaxUnit]:
     """본 트리 빌드가 생성 파일을 짓는 묶음 TU(`ReflectionCodeGen.cmake` 의 sw_write_reflection_bundles) 명령: `<생성 폴더 소문자>/<생성 확장자>` → TU.
     묶음은 생성 폴더에 있어 Source 폴더의 층 가드를 받지 않는다. 헤더 폴더 명령을 빌리면 그 층보다 위 헤더를 include 하는 생성 코드가 가드에 걸린다."""
     bundles: dict[str, SyntaxUnit] = {}
     for entry in database:
         file_path = Path(entry["file"])
-        match = REFLECTION_BUNDLE_PATTERN.fullmatch(file_path.name)
+        match = REFLECTION_UNITY_PATTERN.fullmatch(file_path.name)
         if match is not None:
-            key = f"{file_path.parent.as_posix().lower()}/{REFLECTION_BUNDLE_EXTENSIONS[match.group(1)]}"
+            key = f"{file_path.parent.as_posix().lower()}/{REFLECTION_UNITY_EXTENSIONS[match.group(1)]}"
             bundles.setdefault(key, SyntaxUnit(file_path, entry["directory"], make_unit_arguments(entry, main_root, tree_root, tree_guard_dir, rebuild_target_guards)))
     return bundles
 
@@ -778,7 +778,7 @@ def prepend_include(arguments: str, list_folder: list[Path]) -> str:
 
 
 def make_generated_units(grouped: dict[Path, list[str]], work_folder: Path, bundles: dict[str, SyntaxUnit]) -> dict[str, SyntaxUnit]:
-    """헤더 입력마다 새로 만든 `.gen.cpp` · `.gen.meta.cpp` 를, 본 트리 빌드가 그 생성 파일을 짓는 묶음 TU(@p bundles, `make_bundle_units`)의 명령을 빌린 TU 로.
+    """헤더 입력마다 새로 만든 `.gen.cpp` · `.gen.meta.cpp` 를, 본 트리 빌드가 그 생성 파일을 짓는 묶음 TU(@p bundles, `make_unity_units`)의 명령을 빌린 TU 로.
     .cpp 입력의 inl 은 그 .cpp 가 include 하므로 따로 보지 않는다."""
     selected: dict[str, SyntaxUnit] = {}
     for folder, list_input in grouped.items():
@@ -828,11 +828,11 @@ class SyntaxCommand(Command):
         config_dir = None if tree_guard_dir is None else tree_guard_dir / CONFIG_HEADER_FOLDER_NAME
 
         def load_units(preset: str) -> tuple[dict[str, SyntaxUnit], dict[str, SyntaxUnit]]:
-            """Source TU(`make_units`)와 리플렉션 묶음 TU(`make_bundle_units`)."""
+            """Source TU(`make_units`)와 리플렉션 묶음 TU(`make_unity_units`)."""
             database = read_database(main_root, preset)
             units = make_units(database, main_root, tree_root, tree_guard_dir, rebuild_target_guards)
             require_current_build([unit.arguments for unit in units.values()], main_root, tree_root, preset)
-            bundles = make_bundle_units(database, main_root, tree_root, tree_guard_dir, rebuild_target_guards)
+            bundles = make_unity_units(database, main_root, tree_root, tree_guard_dir, rebuild_target_guards)
             if config_dir is None:
                 return units, bundles
             return tuple({key: replace(unit, arguments=add_first_include(unit.arguments, config_dir)) for key, unit in table.items()} for table in (units, bundles))

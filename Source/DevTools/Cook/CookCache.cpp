@@ -1,6 +1,6 @@
 #include "pch.h"
 
-#include "DevTools/Cook/CookStore.h"
+#include "DevTools/Cook/CookCache.h"
 
 #include "Core/Algorithm/ContainerUtil.h"
 #include "Core/File/FileUtil.h"
@@ -17,29 +17,29 @@
 
 namespace sw
 {
-    CookStore::CookStore( AbsolutePath recordRootPath, DerivedDataCache derivedDataCache )
+    CookCache::CookCache( AbsolutePath recordRootPath, DerivedDataCache derivedDataCache )
         : _recordRootPath{ std::move( recordRootPath ) }
         , _derivedDataCache{ std::move( derivedDataCache ) }
         , _outputHashNanos{ 0 }
     {
     }
 
-    expected<CookStore> CookStore::makeLocal()
+    expected<CookCache> CookCache::makeLocal()
     {
         expected<DerivedDataCache> derivedDataCache = DerivedDataCache::open( DerivedDataBucket::Cook );
         if ( derivedDataCache.has_value() == false )
             return unexpected( derivedDataCache.error() );
-        return CookStore{ ProcessRoots::get()._derivedData.join( "CookRecord" ), std::move( *derivedDataCache ) };
+        return CookCache{ ProcessRoots::get()._derivedData.join( "CookRecord" ), std::move( *derivedDataCache ) };
     }
 
-    AbsolutePath CookStore::makeRecordPath( string_view outputID ) const
+    AbsolutePath CookCache::makeRecordPath( string_view outputID ) const
     {
         StringBuilder<constant::buffer::kMax512> builder;
         builder.appendFormat( "%#.cookrec", outputID );
         return _recordRootPath.join( builder.view() );
     }
 
-    bool CookStore::reuseFreshOutput( const CookJobDesc& desc, string_view outputID, const AbsolutePath& outputPath ) const
+    bool CookCache::reuseFreshOutput( const CookJobDesc& desc, string_view outputID, const AbsolutePath& outputPath ) const
     {
         CookRecord record;
         if ( CookRecord::read( makeRecordPath( outputID ), record ) == false )
@@ -47,7 +47,7 @@ namespace sw
         if ( record.isFresh( desc ) == false )
         {
             const CookInput* pChanged = record.findChangedInput();
-            SW_LOG_INFO_ID( "CookStore.CookCookedAgain", "Cook: '%#' is cooked again - %#%#", outputID, pChanged != nullptr ? "input changed: " : "cooker version or settings changed",
+            SW_LOG_INFO_ID( "CookCache.CookCookedAgain", "Cook: '%#' is cooked again - %#%#", outputID, pChanged != nullptr ? "input changed: " : "cooker version or settings changed",
                             pChanged != nullptr ? pChanged->_source : string{} );
             return false;
         }
@@ -61,24 +61,24 @@ namespace sw
         if ( _derivedDataCache.find( record._key, CookJob::makeKeyDescription( desc, record._listInput ), tempPath ) == false )
         {
             (void)FileUtil::tryRemoveFile( tempPath );
-            SW_LOG_INFO_ID( "CookStore.CookFreshRecordBut", "Cook: '%#' has a fresh record but no DDC entry (or it could not be copied) - cooked again", outputID );
+            SW_LOG_INFO_ID( "CookCache.CookFreshRecordBut", "Cook: '%#' has a fresh record but no DDC entry (or it could not be copied) - cooked again", outputID );
             return false;
         }
         if ( hashOutputFile( tempPath ) != record._outputHash )
         {
             (void)FileUtil::tryRemoveFile( tempPath );
-            SW_LOG_WARNING_ID( "CookStore.CookDDCEntryDoes", "Cook: the DDC entry of '%#' does not match its record - cooked again", outputID );
+            SW_LOG_WARNING_ID( "CookCache.CookDDCEntryDoes", "Cook: the DDC entry of '%#' does not match its record - cooked again", outputID );
             return false;
         }
         if ( FileUtil::replaceFile( tempPath, outputPath ).has_value() == false )
         {
-            SW_LOG_WARNING_ID( "CookStore.CookCouldNotWrite", "Cook: could not write '%#' from the DDC - cooked again", outputPath.str() );
+            SW_LOG_WARNING_ID( "CookCache.CookCouldNotWrite", "Cook: could not write '%#' from the DDC - cooked again", outputPath.str() );
             return false;
         }
         return true;
     }
 
-    CookJobDesc CookStore::makeJobDesc( const CookJobDesc& desc, string_view output )
+    CookJobDesc CookCache::makeJobDesc( const CookJobDesc& desc, string_view output )
     {
         CookJobDesc       jobDesc = desc.forOutput( output );
         const AssetTagSet tags    = engine::getSubsystem<AssetTags>().capture();
@@ -91,7 +91,7 @@ namespace sw
         return jobDesc;
     }
 
-    CookPassStatus CookStore::collectPassSources( const CookPassDesc& pass, vector<CookSourceFile>& outListSource )
+    CookPassStatus CookCache::collectPassSources( const CookPassDesc& pass, vector<CookSourceFile>& outListSource )
     {
         outListSource.clear();
         if ( pass._cookedDir.empty() )
@@ -103,7 +103,7 @@ namespace sw
         return bListed ? CookPassStatus::Ran : CookPassStatus::ListFailed;
     }
 
-    uint64 CookStore::hashOutputFile( const AbsolutePath& outputPath ) const
+    uint64 CookCache::hashOutputFile( const AbsolutePath& outputPath ) const
     {
         const Stopwatch watch;
         const uint64    hash = ContentHash::computeFile( outputPath );
@@ -111,7 +111,7 @@ namespace sw
         return hash;
     }
 
-    optional<CookResult> CookStore::validateFinishedJob( const CookJob& job, CookOutputResult step, string_view outputID )
+    optional<CookResult> CookCache::validateFinishedJob( const CookJob& job, CookOutputResult step, string_view outputID )
     {
         if ( step == CookOutputResult::Skipped )
             return CookResult::Skipped;
@@ -126,7 +126,7 @@ namespace sw
         return nullopt;
     }
 
-    CookResult CookStore::finishStreamedCook( const CookJob& job, const CookStreamedStep& step, string_view outputID, const AbsolutePath& outputPath ) const
+    CookResult CookCache::finishStreamedCook( const CookJob& job, const CookStreamedStep& step, string_view outputID, const AbsolutePath& outputPath ) const
     {
         const optional<CookResult> finished = validateFinishedJob( job, step._step, outputID );
         if ( finished.has_value() )
@@ -134,13 +134,13 @@ namespace sw
         const CookRecord record = CookRecord::make( job, step._outputHash );
         if ( _derivedDataCache.store( record._key, job.makeKeyDescription(), outputPath ) == false || record.write( makeRecordPath( outputID ) ) == false )
         {
-            SW_LOG_ERROR_ID( "CookStore.CookCouldNotStore2", "Cook: could not store '%#' in the DDC or write its record", outputID );
+            SW_LOG_ERROR_ID( "CookCache.CookCouldNotStore2", "Cook: could not store '%#' in the DDC or write its record", outputID );
             return CookResult::Failed;
         }
         return CookResult::Cooked;
     }
 
-    CookResult CookStore::finishCook( const CookJob& job, CookOutputResult step, string_view outputID, const AbsolutePath& outputPath ) const
+    CookResult CookCache::finishCook( const CookJob& job, CookOutputResult step, string_view outputID, const AbsolutePath& outputPath ) const
     {
         const optional<CookResult> finished = validateFinishedJob( job, step, outputID );
         if ( finished.has_value() )
@@ -149,19 +149,19 @@ namespace sw
         const uint64 outputHash = hashOutputFile( outputPath );
         if ( outputHash == 0 )
         {
-            SW_LOG_ERROR_ID( "CookStore.CookReportedWrittenBut", "Cook: '%#' was reported written but cannot be read back", outputPath.str() );
+            SW_LOG_ERROR_ID( "CookCache.CookReportedWrittenBut", "Cook: '%#' was reported written but cannot be read back", outputPath.str() );
             return CookResult::Failed;
         }
         const CookRecord record = CookRecord::make( job, outputHash );
         if ( _derivedDataCache.store( record._key, job.makeKeyDescription(), outputPath ) == false || record.write( makeRecordPath( outputID ) ) == false )
         {
-            SW_LOG_ERROR_ID( "CookStore.CookCouldNotStore", "Cook: could not store '%#' in the DDC or write its record", outputID );
+            SW_LOG_ERROR_ID( "CookCache.CookCouldNotStore", "Cook: could not store '%#' in the DDC or write its record", outputID );
             return CookResult::Failed;
         }
         return CookResult::Cooked;
     }
 
-    CookResult CookStore::record( string_view outputID, CookResult result ) const
+    CookResult CookCache::record( string_view outputID, CookResult result ) const
     {
         _stats.add( result );
         if ( result != CookResult::Skipped )
@@ -169,12 +169,12 @@ namespace sw
         return result;
     }
 
-    uint32 CookStore::removeUnrequestedOutputs( const AbsolutePath& cookedDir, uint32& outFailedCount ) const
+    uint32 CookCache::removeUnrequestedOutputs( const AbsolutePath& cookedDir, uint32& outFailedCount ) const
     {
         outFailedCount = 0;
         if ( cookedDir.empty() )
         {
-            SW_LOG_ERROR_ID( "CookStore.CookRemovingUnrequestedOutputs", "Cook: removing unrequested outputs needs the cooked directory" );
+            SW_LOG_ERROR_ID( "CookCache.CookRemovingUnrequestedOutputs", "Cook: removing unrequested outputs needs the cooked directory" );
             ++outFailedCount;
             return 0;
         }
@@ -198,19 +198,19 @@ namespace sw
                 continue;
             if ( FileUtil::removeFile( outputPath ).has_value() )
             {
-                SW_LOG_INFO_ID( "CookStore.CookRemovedNoCooker", "Cook: removed '%#' - no cooker requested it this run (its source is gone or is no longer cooked)", outputID );
+                SW_LOG_INFO_ID( "CookCache.CookRemovedNoCooker", "Cook: removed '%#' - no cooker requested it this run (its source is gone or is no longer cooked)", outputID );
                 ++removedCount;
             }
             else
             {
-                SW_LOG_ERROR_ID( "CookStore.CookCouldNotRemove", "Cook: could not remove the unrequested output '%#'", outputPath.str() );
+                SW_LOG_ERROR_ID( "CookCache.CookCouldNotRemove", "Cook: could not remove the unrequested output '%#'", outputPath.str() );
                 ++outFailedCount;
             }
         }
         return removedCount;
     }
 
-    void CookStore::clearAssetCachesForJob()
+    void CookCache::clearAssetCachesForJob()
     {
         engine::getSubsystem<AssetManager>().clearAssetCaches();
     }

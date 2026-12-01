@@ -103,8 +103,8 @@ namespace sw
         static string makeCtorLookupName( const ParsedFunctionInfo& method, const ParserSession& session );
         /** @brief 검증 함수 @p name 을 부르는 `ReflectValidateFunction` 람다입니다. const 든 아니든 부를 수 있게 인스턴스를 그 타입으로 돌려 부른다. */
         static string makeValidateLambda( const string& name );
-        /** @brief 로드된 EmitTemplateStore 골격을 렌더해 버퍼에 붙입니다. */
-        void appendTemplate( CodeEmitBuffer& outBuffer, EmitTemplate kind, const EmitTemplateStore::TemplateVars vars ) const;
+        /** @brief 로드된 EmitTemplateLibrary 골격을 렌더해 버퍼에 붙입니다. */
+        void appendTemplate( CodeEmitBuffer& outBuffer, EmitTemplate kind, const EmitTemplateLibrary::TemplateVars vars ) const;
 
     private:
         const ParsedHeader&          _header;

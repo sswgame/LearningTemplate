@@ -11,7 +11,7 @@
 #include "Core/String/StringUtil.h"
 #include "Core/Time/MonotonicClock.h"
 
-#include "DevTools/Cook/CookStore.h"
+#include "DevTools/Cook/CookCache.h"
 #include "DevTools/Cook/IShaderCookService.h"
 #include "DevTools/Cook/SceneHLODMeshCooker.h"
 #include "DevTools/Cook/ShippedRenderLayer.h"
@@ -449,7 +449,7 @@ namespace sw
         return cookedCount;
     }
 
-    uint32 SceneCooker::cookAllScenes( const SceneEngineSubsystems& services, const AbsolutePath& sourceRoot, const AbsolutePath& cookedDir, const CookStore& store,
+    uint32 SceneCooker::cookAllScenes( const SceneEngineSubsystems& services, const AbsolutePath& sourceRoot, const AbsolutePath& cookedDir, const CookCache& cookCache,
                                        const uint64 reflectionDigest, const ShippedRenderFeatureCheck& featureCheck, uint32& outFailedCount )
     {
         outFailedCount = 0;
@@ -489,7 +489,7 @@ namespace sw
         int64                cookedNanoseconds  = 0;
         int64                slowestNanoseconds = 0;
         string               slowestScene;
-        const CookPassResult pass = store.cookEachSource( CookPassDesc{ sourceRoot, cookedDir, { ".scene.xml" } }, [&]( const CookSourceFile& source, CookPassResult& inoutPass )
+        const CookPassResult pass = cookCache.cookEachSource( CookPassDesc{ sourceRoot, cookedDir, { ".scene.xml" } }, [&]( const CookSourceFile& source, CookPassResult& inoutPass )
         {
             const AbsolutePath& scenePath     = source.getPath();
             const string&       relativeScene = source.getAssetID();
@@ -506,7 +506,7 @@ namespace sw
             {
                 const string       sideID     = pTransform->makeOutputID( outputID );
                 const AbsolutePath sidePath   = cookedDir.join( sideID );
-                const CookResult   sideResult = store.cookFile( CookJobDesc::make( pTransform->_name, reflectionDigest ), sideID, sidePath, [&]()
+                const CookResult   sideResult = cookCache.cookFile( CookJobDesc::make( pTransform->_name, reflectionDigest ), sideID, sidePath, [&]()
                   { return SceneCookerInternal::cookTransformOutput( services, *pTransform, scenePath, sidePath ); } );
                 inoutPass.addSideOutput( sideResult );
             }
@@ -514,7 +514,7 @@ namespace sw
             CookJobDesc sceneDesc   = desc;
             sceneDesc._settingsHash = featureCheck.mixSettingsHash( desc._settingsHash, relativeScene );
             const Stopwatch  sceneStopwatch;
-            const CookResult result = store.cookFile( sceneDesc, outputID, outputPath, [&]()
+            const CookResult result = cookCache.cookFile( sceneDesc, outputID, outputPath, [&]()
             { return SceneCookerInternal::cookScene( services, source, outputPath, featureCheck ); } );
             inoutPass.addOutput( result );
             const int64 sceneNanoseconds = sceneStopwatch.getElapsed().toNanoseconds();
@@ -532,11 +532,11 @@ namespace sw
                 return;
             const string       preloadID   = ScenePreloadList::makeListPath( outputID );
             const AbsolutePath preloadPath = cookedDir.join( preloadID );
-            inoutPass.addSideOutput( store.cookFile( preloadDesc, preloadID, preloadPath, [&]()
+            inoutPass.addSideOutput( cookCache.cookFile( preloadDesc, preloadID, preloadPath, [&]()
             { return SceneCookerInternal::cookPreloadList( DevSceneIterationAccess::getKey(), services, scenePath, preloadPath ); } ) );
 
             const string meshID = SceneHLODMeshCooker::makeMeshPath( outputID );
-            inoutPass.addSideOutput( store.cookFile( meshDesc, meshID, cookedDir.join( meshID ), [&]()
+            inoutPass.addSideOutput( cookCache.cookFile( meshDesc, meshID, cookedDir.join( meshID ), [&]()
             { return SceneCookerInternal::cookHLODMesh( services, scenePath, cookedDir.join( meshID ) ); } ) );
         } );
 
