@@ -11,13 +11,9 @@
 	<WaitUntil watch="Assets.Pending" equals="0" timeoutWallSeconds="60"/>
 
 	<!-- ① 기록 → 저장 → 틀기 -->
-	<DevCommand line="replay.record 30"/>
-	<ExpectLog id="DevCommand.Reply" contains="replay: recording from tick" atLeast="1"/>
-	<AdvanceSimulation frames="90"/> <!-- 기록할 틱 수(시간이 내용) -->
-	<DevCommand line="replay.save {out}/replaybar.swreplay"/>
-	<ExpectLog id="DevCommand.Reply" contains="replay: recording stopped" atLeast="1"/>
+	<ReplayRecord file="replaybar.swreplay" ticks="90" keyIntervalTicks="30"/>
 	<DevCommand line="replay.play {out}/replaybar.swreplay"/>
-	<ExpectLog id="DevCommand.Reply" contains="replay: playing" atLeast="1"/>
+	<Expect watch="Replay.Playing" equals="1"/>
 	<!-- ② 배속 0 은 멈춘다 -->
 	<DevCommand line="replay.speed 0"/>
 	<DevCommand line="replay.seek 0s"/>
@@ -27,7 +23,7 @@
 	<!-- ③ 자유 시점 -->
 	<Store watch="Scene.StateHash" as="pausedHash"/>
 	<DevCommand line="replay.freecam on"/>
-	<ExpectLog id="DevCommand.Reply" contains="replay: free camera on" atLeast="1"/>
+	<Expect watch="Replay.FreeCamera" equals="1"/>
 	<AdvanceSimulation frames="2"/>
 	<Expect watch="Scene.StateHash" sameAs="pausedHash"/>
 	<!-- ④ 배속 4 -->
@@ -36,6 +32,6 @@
 	<AdvanceSimulation frames="1"/>
 	<Expect watch="Replay.PlaybackTick" equals="24"/>
 	<DevCommand line="replay.freecam off"/>
-	<ExpectLog id="DevCommand.Reply" contains="replay: free camera off" atLeast="1"/>
+	<Expect watch="Replay.FreeCamera" equals="0"/>
 	<Pass/>
 </Scenario>

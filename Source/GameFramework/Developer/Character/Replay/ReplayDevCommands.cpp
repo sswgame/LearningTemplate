@@ -25,6 +25,7 @@ namespace sw
 {
     namespace
     {
+        // 명령이 일을 못 하면 까닭을 답에 두고 false 다. 시나리오 `<DevCommand>` 가 그 답으로 실패를 적으므로 답 글을 로그에서 찾아 짐작하지 않는다.
         struct ReplayDevCommandsInternalDev
         {
             static void replyError( const utf8* pVerb, const Error& error, string& outReply )
@@ -125,12 +126,12 @@ namespace sw
                     return false;
                 ReplaySubsystem* const pReplay = findReplay( outReply );
                 if ( pReplay == nullptr )
-                    return true;
+                    return false;
                 const expected<void> started = pReplay->startRecording( static_cast<uint32>( keyIntervalTicks ) );
                 if ( started.has_value() == false )
                 {
                     replyError( "start recording", started.error(), outReply );
-                    return true;
+                    return false;
                 }
                 StringBuilder<constant::buffer::kMax256> replyBuilder;
                 replyBuilder.appendFormat( "replay: recording from tick %# (a key every %# ticks)", pReplay->getRecordingStartTick(), keyIntervalTicks );
@@ -144,21 +145,21 @@ namespace sw
                     return false;
                 ReplaySubsystem* const pReplay = findReplay( outReply );
                 if ( pReplay == nullptr )
-                    return true;
+                    return false;
                 AbsolutePath path;
                 if ( DevCommandRegistrySubsystem::readDiskPathArgument( listArgument[0], path, outReply ) == false )
-                    return true;
+                    return false;
                 const expected<ReplayFile> finished = pReplay->finishRecording();
                 if ( finished.has_value() == false )
                 {
                     replyError( "save", finished.error(), outReply );
-                    return true;
+                    return false;
                 }
                 const expected<void> written = finished->writeFile( path );
                 if ( written.has_value() == false )
                 {
                     replyError( "save", written.error(), outReply );
-                    return true;
+                    return false;
                 }
                 StringBuilder<constant::buffer::kMax256> replyBuilder;
                 replyBuilder.appendFormat( "replay: recording stopped, %# chunk(s) written to '%#'", finished->getChunks().size(), path.c_str() );
@@ -173,12 +174,12 @@ namespace sw
                 ReplaySubsystem* const pReplay = findReplay( outReply );
                 ReplayFile             file;
                 if ( pReplay == nullptr || readReplay( listArgument[0], file, outReply ) == false )
-                    return true;
+                    return false;
                 const expected<void> started = pReplay->startPlayback( std::move( file ) );
                 if ( started.has_value() == false )
                 {
                     replyError( "play", started.error(), outReply );
-                    return true;
+                    return false;
                 }
                 const ReplayPlayer&                      player = *pReplay->findPlayer();
                 StringBuilder<constant::buffer::kMax256> replyBuilder;
@@ -193,12 +194,12 @@ namespace sw
                     return false;
                 ReplaySubsystem* const pReplay = findReplay( outReply );
                 if ( pReplay == nullptr )
-                    return true;
+                    return false;
                 const ReplayPlayer* const pPlayer = pReplay->findPlayer();
                 if ( pPlayer == nullptr )
                 {
                     outReply = "replay: nothing is playing (replay.play <file.swreplay>)";
-                    return true;
+                    return false;
                 }
                 uint32 tick = 0;
                 if ( parseSeekTarget( listArgument[0], *pPlayer, tick ) == false )
@@ -207,7 +208,7 @@ namespace sw
                 if ( sought.has_value() == false )
                 {
                     replyError( "seek", sought.error(), outReply );
-                    return true;
+                    return false;
                 }
                 StringBuilder<constant::buffer::kMax256> replyBuilder;
                 replyBuilder.appendFormat( "replay: seeking to tick %#", tick );
@@ -222,12 +223,12 @@ namespace sw
                     return false;
                 ReplaySubsystem* const pReplay = findReplay( outReply );
                 if ( pReplay == nullptr )
-                    return true;
+                    return false;
                 const expected<void> set = pReplay->setPlaybackTicksPerFrame( ticksPerFrame );
                 if ( set.has_value() == false )
                 {
                     replyError( "set the speed", set.error(), outReply );
-                    return true;
+                    return false;
                 }
                 StringBuilder<constant::buffer::kMax256> replyBuilder;
                 replyBuilder.appendFormat( "replay: %# recorded tick(s) per frame", ticksPerFrame );
@@ -245,12 +246,12 @@ namespace sw
                     return false;
                 ReplaySubsystem* const pReplay = findReplay( outReply );
                 if ( pReplay == nullptr )
-                    return true;
+                    return false;
                 const expected<void> set = pReplay->setFreeCamera( bOn );
                 if ( set.has_value() == false )
                 {
                     replyError( "switch the free camera", set.error(), outReply );
-                    return true;
+                    return false;
                 }
                 outReply = bOn ? "replay: free camera on" : "replay: free camera off";
                 return true;
@@ -265,12 +266,12 @@ namespace sw
                     return false;
                 ReplaySubsystem* const pReplay = findReplay( outReply );
                 if ( pReplay == nullptr )
-                    return true;
+                    return false;
                 const expected<void> started = pReplay->startKillcam( length );
                 if ( started.has_value() == false )
                 {
                     replyError( "start the killcam", started.error(), outReply );
-                    return true;
+                    return false;
                 }
                 // 탐색은 다음 프레임부터 나눠 돌아 재생기가 아직 목표에 서지 않았다. 목표 틱을 답하고, 기록의 끝 틱이 죽은 틱이다.
                 const ReplayPlayer&                      player = *pReplay->findPlayer();
@@ -288,12 +289,12 @@ namespace sw
                 ReplayFile             left;
                 ReplayFile             right;
                 if ( pReplay == nullptr || readReplay( listArgument[0], left, outReply ) == false || readReplay( listArgument[1], right, outReply ) == false )
-                    return true;
+                    return false;
                 const expected<optional<uint32>> mismatch = ReplayPlayer::findFirstHashMismatch( left, right );
                 if ( mismatch.has_value() == false )
                 {
                     replyError( "compare", mismatch.error(), outReply );
-                    return true;
+                    return false;
                 }
                 if ( mismatch->has_value() == false )
                 {
@@ -305,7 +306,7 @@ namespace sw
                 vector<SceneObjectHash> listRight;
                 if ( collectObjectsAt( *pReplay, std::move( left ), tick, "play the first record", listLeft, outReply ) == false ||
                      collectObjectsAt( *pReplay, std::move( right ), tick, "play the second record", listRight, outReply ) == false )
-                    return true;
+                    return false;
                 vector<string> listName;
                 (void)SceneObjectHash::findDifferingObjects( listLeft, listRight, listName );
                 StringBuilder<constant::buffer::kMax1024> replyBuilder;
