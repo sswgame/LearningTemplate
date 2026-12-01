@@ -623,42 +623,55 @@ namespace sw::editor
 
     void GimmickGraphPanel::handleEditCommands()
     {
-        // 복사 버퍼에는 노드 번호를 둔다. 잘라내기의 지우기는 handleCanvasInteractions 의 지우기 처리가 같은 프레임에 받는다.
-        _nodeGraph.processEditCommands(
-            GimmickGraphPanelInternal::kClipboardKind,
-            []( vector<uint32>& listNode )
+        // 복사 버퍼에는 노드 번호를 둔다. 붙여 넣기는 같은 회로에 남은 그 노드를 복제한다. 잘라내기의 지우기는 handleCanvasInteractions 의 지우기 처리가 같은 프레임에 받는다.
+        struct ClipboardPolicy
         {
-            StringBuilder<constant::buffer::kMax256> text;
-            for ( const uint32 graphID : listNode )
+            using Fragment = vector<uint32>;
+
+            GimmickGraphPanel& _panel;
+
+            bool copyFragment( vector<uint32>& inoutListNodeID, Fragment& outFragment ) const
             {
-                text.appendFormat( text.size() == 0 ? "%#" : ",%#", graphID );
+                for ( const uint32 graphID : inoutListNodeID )
+                {
+                    if ( _panel._model.findNodeIndex( graphID ).has_value() )
+                        outFragment.push_back( graphID ); // 주석 상자는 노드가 아니다
+                }
+                return outFragment.empty() == false;
             }
-            return string( text.view() );
-        },
-            [this]( string_view text, const float2& pastePosition )
-        {
-            // 복사한 노드 번호를 읽어 지금 회로에 남은 것만 붙인다 — 조각의 왼쪽 위가 마우스 자리에 온다.
-            vector<int32>  listID; // 글 목록은 부호 있는 정수로 읽는다(`parseIntList`) — 음수는 없는 번호라 아래에서 건너뛴다
-            vector<uint32> listCopied;
-            bool           bCorner = false;
-            float2         corner{};
-            if ( StringUtil::parseIntList( text, ",", listID ) == false )
-                return; // 이 패널이 쓴 번호 목록이다 — 읽지 못하면 붙일 것이 없다
-            for ( const int32 parsedID : listID )
+            string writeFragment( const Fragment& fragment ) const
             {
-                const uint32           graphID = parsedID > 0 ? static_cast<uint32>( parsedID ) : GimmickGraphEditModel::kNoGraphID;
-                const optional<uint32> index   = _model.findNodeIndex( graphID );
-                if ( index.has_value() == false )
-                    continue; // 복사한 뒤 지운 노드
-                const float2& position = _model.getNodes()[*index]._position;
-                corner                 = bCorner ? float2{ MathUtil::min( corner._x, position._x ), MathUtil::min( corner._y, position._y ) } : position;
-                bCorner                = true;
-                listCopied.push_back( graphID );
+                StringBuilder<constant::buffer::kMax256> text;
+                for ( const uint32 graphID : fragment )
+                {
+                    text.appendFormat( text.size() == 0 ? "%#" : ",%#", graphID );
+                }
+                return string( text.view() );
             }
-            editDuplicate( listCopied, pastePosition - corner );
-        },
-            [this]( const vector<uint32>& listNode )
-        { editDuplicate( listNode, float2{ EditorNodeGraph::kDuplicateOffset, EditorNodeGraph::kDuplicateOffset } ); } );
+            bool readFragment( string_view text, Fragment& outFragment ) const
+            {
+                vector<int32> listID; // 글 목록은 부호 있는 정수로 읽는다(`parseIntList`). 음수는 없는 번호라 건너뛴다
+                if ( StringUtil::parseIntList( text, ",", listID ) == false )
+                    return false;
+                for ( const int32 parsedID : listID )
+                {
+                    const uint32 graphID = parsedID > 0 ? static_cast<uint32>( parsedID ) : GimmickGraphEditModel::kNoGraphID;
+                    if ( _panel._model.findNodeIndex( graphID ).has_value() )
+                        outFragment.push_back( graphID ); // 복사한 뒤 지운 노드는 뺀다
+                }
+                return true;
+            }
+            void collectFragmentPositions( const Fragment& fragment, vector<float2>& outListPosition ) const
+            {
+                for ( const uint32 graphID : fragment )
+                {
+                    outListPosition.push_back( _panel._model.getNodes()[_panel._model.findNodeIndex( graphID ).value()]._position ); // 담을 때 남은 노드만 골랐다
+                }
+            }
+            void insertFragment( Fragment&& fragment, EditorGraphEditCommand /*command*/, const float2& offset ) { _panel.editDuplicate( fragment, offset ); }
+        };
+        ClipboardPolicy policy{ *this };
+        _nodeGraph.processEditCommands( GimmickGraphPanelInternal::kClipboardKind, policy );
     }
 
     void GimmickGraphPanel::editDuplicate( const vector<uint32>& listNode, const float2& offset )

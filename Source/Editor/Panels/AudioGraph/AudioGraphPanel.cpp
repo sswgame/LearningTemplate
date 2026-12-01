@@ -4,7 +4,6 @@
 #include "Core/Container/vector.h"
 #include "Core/Foundation/TypeAliases.h"
 #include "Core/Log/LogOnce.h"
-#include "Core/Math/MathUtil.h"
 #include "Core/Path/AbsolutePath.h"
 #include "Core/String/StringUtil.h"
 
@@ -222,44 +221,51 @@ namespace sw::editor
 
     void AudioGraphPanel::handleEditCommands()
     {
-        // 복사 버퍼에는 노드 이름을 둔다(지우면 번호가 당겨진다). 잘라내기의 지우기는 applyCanvasDeletions 가 같은 프레임에 받는다.
-        _nodeGraph.processEditCommands(
-            AudioGraphPanelInternal::kClipboardKind,
-            [this]( vector<uint32>& listNodeID )
+        // 복사 버퍼에는 노드 이름을 둔다(지우면 번호가 당겨진다). 붙여 넣기는 같은 그래프에 남은 그 노드를 복제한다. 잘라내기의 지우기는 applyCanvasDeletions 가 같은 프레임에 받는다.
+        struct ClipboardPolicy
         {
-            vector<hashed_string> listName;
-            _model.collectNodeNames( listNodeID, listName );
-            string text;
-            for ( const hashed_string& name : listName )
+            using Fragment = vector<hashed_string>;
+
+            AudioGraphViewModel& _model;
+
+            bool copyFragment( vector<uint32>& inoutListNodeID, Fragment& outFragment ) const
             {
-                text += text.empty() ? "" : ",";
-                text += name.c_str();
+                _model.collectNodeNames( inoutListNodeID, outFragment );
+                return outFragment.empty() == false;
             }
-            return text;
-        },
-            [this]( string_view text, const float2& pastePosition )
-        {
-            vector<hashed_string> listName;
-            bool                  bCorner = false;
-            float2                corner{};
-            for ( const string_view token : StringUtil::split( text, "," ) )
+            string writeFragment( const Fragment& fragment ) const
             {
-                const optional<uint32> index = _model.getGraph().findNodeIndex( hashed_string( token ) );
-                if ( index.has_value() == false )
-                    continue; // 복사한 뒤 지운 노드
-                const float2& position = _model.getGraph()._listNode[*index]._editorPosition;
-                corner                 = bCorner ? float2{ MathUtil::min( corner._x, position._x ), MathUtil::min( corner._y, position._y ) } : position;
-                bCorner                = true;
-                listName.push_back( hashed_string( token ) );
+                string text;
+                for ( const hashed_string& name : fragment )
+                {
+                    text += text.empty() ? "" : ",";
+                    text += name.c_str();
+                }
+                return text;
             }
-            (void)_model.duplicateNodes( listName, pastePosition - corner ); // 노드 수 한도면 모자란 만큼 넣지 않는다
-        },
-            [this]( const vector<uint32>& listNodeID )
-        {
-            vector<hashed_string> listName;
-            _model.collectNodeNames( listNodeID, listName );
-            (void)_model.duplicateNodes( listName, float2{ EditorNodeGraph::kDuplicateOffset, EditorNodeGraph::kDuplicateOffset } );
-        } );
+            bool readFragment( string_view text, Fragment& outFragment ) const
+            {
+                for ( const string_view token : StringUtil::split( text, "," ) )
+                {
+                    if ( _model.getGraph().findNodeIndex( hashed_string( token ) ).has_value() )
+                        outFragment.push_back( hashed_string( token ) ); // 복사한 뒤 지운 노드는 뺀다
+                }
+                return true;
+            }
+            void collectFragmentPositions( const Fragment& fragment, vector<float2>& outListPosition ) const
+            {
+                for ( const hashed_string& name : fragment )
+                {
+                    outListPosition.push_back( _model.getGraph()._listNode[_model.getGraph().findNodeIndex( name ).value()]._editorPosition ); // readFragment · copyFragment 가 남은 노드만 담았다
+                }
+            }
+            void insertFragment( Fragment&& fragment, EditorGraphEditCommand /*command*/, const float2& offset )
+            {
+                (void)_model.duplicateNodes( fragment, offset ); // 노드 수 한도면 모자란 만큼 넣지 않는다
+            }
+        };
+        ClipboardPolicy policy{ _model };
+        _nodeGraph.processEditCommands( AudioGraphPanelInternal::kClipboardKind, policy );
     }
 
     void AudioGraphPanel::applyCanvasDeletions()
