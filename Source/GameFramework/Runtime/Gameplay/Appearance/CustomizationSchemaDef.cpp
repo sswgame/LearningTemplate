@@ -35,12 +35,7 @@ namespace sw
     {
         struct CustomizationSchemaInternal
         {
-            // 매개변수 종류마다 받는 칸이다(그 밖의 칸은 오류 — 칸 구조체 하나를 함께 쓰므로 종류마다 막는다).
-            static constexpr const utf8* kArrSliderField[]               = { "name", "category", "symmetry", "min", "max", "default" };
-            static constexpr const utf8* kArrColorField[]                = { "name", "category", "symmetry", "default", "palette" };
-            static constexpr const utf8* kArrChoiceField[]               = { "name", "category", "symmetry", "default" };
             static constexpr const utf8* kArrSwatchAttribute[]           = { "name", "color" };
-            static constexpr const utf8* kArrAttachmentField[]           = { "name", "category", "symmetry", "default", "socket" };
             static constexpr const utf8* kArrMigrationAttribute[]        = { "toVersion" };
             static constexpr const utf8* kArrMigrationMoveAttribute[]    = { "from", "to" };
             static constexpr const utf8* kArrMigrationParamAttribute[]   = { "parameter" };
@@ -51,22 +46,47 @@ namespace sw
                 return kind == CustomizationDriveKind::Morph || kind == CustomizationDriveKind::BoneProportion || kind == CustomizationDriveKind::MaterialScalar;
             }
 
-            static void reportUnknownParamAttributes( const XMLNode& node, CustomizationKind kind, ValidationContext& context, string_view sourceName )
+            /** @brief 매개변수 원소의 칸을 종류 @p kind 의 칸 구조체로 읽어 @p outParam 에 옮깁니다. 그 종류가 받지 않는 칸은 칸 읽기가 오류로 낸다. */
+            static void readParameterParams( const XMLNode& node, CustomizationKind kind, CustomizationParamDef& outParam, ValidationContext& context, string_view sourceName )
             {
+                // 기본값은 종류마다 꼴이 달라 readParameter 가 손으로 읽는다.
+                const auto read = [&]( auto& params )
+                {
+                    (void)AppearanceXMLUtil::readProperties( node, params, context, sourceName, { "default" } ); // 오류는 보고서에 쌓인다
+                    outParam._name     = params._name;
+                    outParam._category = params._category;
+                    outParam._symmetry = params._symmetry;
+                };
                 switch ( kind )
                 {
                     case CustomizationKind::Slider:
-                        (void)AppearanceXMLUtil::reportUnknownAttributes( node, kArrSliderField, context, sourceName );
+                    {
+                        CustomizationSliderParams params;
+                        read( params );
+                        outParam._min = params._min;
+                        outParam._max = params._max;
                         return;
+                    }
                     case CustomizationKind::Color:
-                        (void)AppearanceXMLUtil::reportUnknownAttributes( node, kArrColorField, context, sourceName );
+                    {
+                        CustomizationColorParams params;
+                        read( params );
+                        outParam._palette = params._palette; // 견본은 카탈로그가 스키마를 다 읽은 뒤 채운다(`load`)
                         return;
+                    }
                     case CustomizationKind::Choice:
-                        (void)AppearanceXMLUtil::reportUnknownAttributes( node, kArrChoiceField, context, sourceName );
+                    {
+                        CustomizationParamEntryParams params;
+                        read( params );
                         return;
+                    }
                     case CustomizationKind::Attachment:
-                        (void)AppearanceXMLUtil::reportUnknownAttributes( node, kArrAttachmentField, context, sourceName );
+                    {
+                        CustomizationAttachmentParams params;
+                        read( params );
+                        outParam._socket = params._socket; // 부착 매개변수만 필수라 readParameter 가 확인한다
                         return;
+                    }
                 }
             }
 
@@ -167,18 +187,9 @@ namespace sw
 
             static void readParameter( const XMLNode& node, CustomizationKind kind, CustomizationSchemaDef& inoutSchema, ValidationContext& context, string_view sourceName )
             {
-                reportUnknownParamAttributes( node, kind, context, sourceName ); // 종류마다 받는 칸
-                CustomizationParamEntryParams params;
-                (void)AppearanceXMLUtil::readProperties( node, params, context, sourceName, { "default" } ); // 기본값은 종류마다 꼴이 달라 아래에서 읽는다
                 CustomizationParamDef param;
-                param._kind     = kind;
-                param._name     = params._name;
-                param._category = params._category;
-                param._symmetry = params._symmetry;
-                param._socket   = params._socket;  // 부착 매개변수만 필수 — 아래에서 확인한다
-                param._palette  = params._palette; // 견본은 카탈로그가 스키마를 다 읽은 뒤 채운다(`load`)
-                param._min      = params._min;
-                param._max      = params._max;
+                param._kind = kind;
+                readParameterParams( node, kind, param, context, sourceName );
                 if ( param._name.empty() || inoutSchema.findParameter( param._name ) != nullptr )
                 {
                     context.addError( "Appearance.ParameterNameInvalid", "%#: schema '%#' has a parameter without a name or a duplicate '%#'", sourceName, inoutSchema._id.c_str(), param._name.c_str() );

@@ -44,6 +44,14 @@ namespace sw
         }
         /** @brief `findFieldAttribute` 의 몸통입니다(@p pField 는 @p pInstance 안 칸 하나의 주소). */
         [[nodiscard]] static const utf8* findFieldAttribute( const XMLNode& node, const void* pInstance, const TypeInfo& typeInfo, const void* pField );
+        /** @brief 리플렉션 칸 @p field(@p def 의 멤버)의 속성 이름입니다. 오류 글에 칸 이름을 적을 때 글자로 다시 적지 않으려고 쓴다. 칸이 아니면 `findFieldAttribute` 처럼 멈춘다(배포 구성은 빈 글). */
+        template <typename TDef, typename TField>
+        [[nodiscard]] static string getFieldAttributeName( const TDef& def, const TField& field )
+        {
+            return getFieldAttributeName( &def, *TDef::StaticType(), &field );
+        }
+        /** @brief `getFieldAttributeName` 의 몸통입니다. */
+        [[nodiscard]] static string getFieldAttributeName( const void* pInstance, const TypeInfo& typeInfo, const void* pField );
         /**
          * @brief 원소 @p node 의 속성을 리플렉션 Def(@p pInstance, @p typeInfo) 하나로 엄격하게 읽습니다 — 스키마(필드 표)가 기본값과 필수를 선언하고 이 함수가 로드 시점에 검증합니다.
          * @details 속성 이름은 PROPERTY 이름에서 앞의 `_` 를 뗀 것이고, 불리언은 `b` 도 떼고 첫 글자를 소문자로 쓴다(`_bShootOnSight` → `shootOnSight`, `_runningCost` → `runningCost`).

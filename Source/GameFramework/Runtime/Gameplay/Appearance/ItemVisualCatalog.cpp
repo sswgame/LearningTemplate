@@ -34,51 +34,54 @@ namespace sw
             static constexpr const utf8* kArrHidePartAttribute[]     = { "part" };
             static constexpr const utf8* kArrStageVariantAttribute[] = { "part", "name" };
 
-            /** @brief 부품 종류가 쓰는 에셋 속성 이름입니다. 몸 수정에는 없습니다. */
-            static const utf8* getAssetAttribute( AppearancePartKind kind )
+            /**
+             * @brief 에셋 칸마다 @p function( 칸, 그 칸을 쓰는 부품 종류 ) 를 부릅니다. 종류와 에셋 칸의 짝은 여기 한 곳이다(몸 수정은 에셋이 없다).
+             * @details 속성 이름은 칸에서 나온다(`XMLFields::getFieldAttributeName`). 칸을 개명해도 판정과 오류 글이 따라온다.
+             */
+            template <typename TDef, typename TFunction>
+            static void forEachAssetField( const TDef& def, TFunction&& function )
             {
-                switch ( kind )
-                {
-                    case AppearancePartKind::Skinned:
-                        return "mesh";
-                    case AppearancePartKind::SocketPrefab:
-                        return "prefab";
-                    case AppearancePartKind::Sprite:
-                        return "sprite";
-                    case AppearancePartKind::BodyModification:
-                        return nullptr;
-                }
-                return nullptr;
+                function( def._meshAsset, AppearancePartKind::Skinned );
+                function( def._prefabAsset, AppearancePartKind::SocketPrefab );
+                function( def._spriteAsset, AppearancePartKind::Sprite );
             }
 
-            /** @brief 종류 @p kind 가 쓰는 에셋 칸의 값입니다(`getAssetAttribute` 와 같은 갈래). 몸 수정은 에셋이 없다. */
+            /** @brief 종류 @p kind 가 쓰는 에셋 칸의 값입니다. 몸 수정은 비어 있다. */
             template <typename TDef>
             static hashed_string pickAsset( AppearancePartKind kind, const TDef& def )
             {
-                switch ( kind )
+                hashed_string asset;
+                forEachAssetField( def, [&]( const auto& field, AppearancePartKind owner )
                 {
-                    case AppearancePartKind::Skinned:
-                        return def._meshAsset.key();
-                    case AppearancePartKind::SocketPrefab:
-                        return def._prefabAsset.key();
-                    case AppearancePartKind::Sprite:
-                        return def._spriteAsset.key();
-                    case AppearancePartKind::BodyModification:
-                        return {};
-                }
-                return {};
+                    if ( owner == kind )
+                        asset = field.key();
+                } );
+                return asset;
             }
 
-            /** @brief 종류에 맞지 않는 에셋 속성이 있으면 오류로 처리합니다. */
-            static void reportMisplacedAssetAttributes( const XMLNode& node, AppearancePartKind kind, ValidationContext& context, string_view sourceName, const hashed_string& visualID )
+            /** @brief 종류 @p kind 가 쓰는 에셋 칸의 속성 이름입니다. 몸 수정은 빈 글이다. */
+            template <typename TDef>
+            static string getAssetAttributeName( AppearancePartKind kind, const TDef& def )
             {
-                constexpr const utf8* kArrAssetAttribute[] = { "mesh", "prefab", "sprite" };
-                const utf8*           pExpected            = getAssetAttribute( kind );
-                for ( const utf8* pAttribute : kArrAssetAttribute )
+                string name;
+                forEachAssetField( def, [&]( const auto& field, AppearancePartKind owner )
                 {
-                    if ( node.findAttribute( pAttribute ) != nullptr && ( pExpected == nullptr || StringUtil::equals( pAttribute, pExpected, TextCase::IgnoreCase ) == false ) )
-                        context.addError( "Appearance.PartAttributeNotAllowed", "%#: visual '%#' <%#> of kind %# cannot have '%#'", sourceName, visualID.c_str(), node.getName(), getEnumName( kind ), pAttribute );
-                }
+                    if ( owner == kind )
+                        name = XMLFields::getFieldAttributeName( def, field );
+                } );
+                return name;
+            }
+
+            /** @brief 종류에 맞지 않는 에셋 속성이 있으면 오류로 처리합니다. @p def 는 @p node 를 읽은 칸 구조체다. */
+            template <typename TDef>
+            static void reportMisplacedAssetAttributes( const XMLNode& node, const TDef& def, AppearancePartKind kind, ValidationContext& context, string_view sourceName, const hashed_string& visualID )
+            {
+                forEachAssetField( def, [&]( const auto& field, AppearancePartKind owner )
+                {
+                    if ( owner != kind && XMLFields::findFieldAttribute( node, def, field ) != nullptr )
+                        context.addError( "Appearance.PartAttributeNotAllowed", "%#: visual '%#' <%#> of kind %# cannot have '%#'", sourceName, visualID.c_str(), node.getName(), getEnumName( kind ),
+                                          XMLFields::getFieldAttributeName( def, field ).c_str() );
+                } );
             }
 
             static bool hasPart( const ItemVisualDef& visual, const hashed_string& part, ValidationContext& context, string_view sourceName, const utf8* pWhere )
@@ -161,9 +164,9 @@ namespace sw
                 const bool  bModification = inoutPart._kind == AppearancePartKind::BodyModification;
                 if ( XMLNode::isSameName( pName, "Variant" ) && bModification == false )
                 {
-                    reportMisplacedAssetAttributes( child, inoutPart._kind, context, sourceName, visualID );
                     AppearancePartVariantDef variant;
                     (void)AppearanceXMLUtil::readProperties( child, variant, context, sourceName ); // 에셋 칸 중 무엇을 쓰는지는 부품 종류가 정한다(`pickAsset`)
+                    reportMisplacedAssetAttributes( child, variant, inoutPart._kind, context, sourceName, visualID );
                     readVariantChildren( child, inoutPart, variant, context, sourceName, visualID );
                     variant._asset = pickAsset( inoutPart._kind, variant );
                     if ( variant._skeleton.empty() == false && inoutPart._kind != AppearancePartKind::Skinned )
@@ -240,9 +243,8 @@ namespace sw
                     context.addError( "Appearance.PartNameInvalid", "%#: visual '%#' has a part without a name or a duplicate '%#'", sourceName, inoutVisual._id.c_str(), part._name.c_str() );
                     return;
                 }
-                reportMisplacedAssetAttributes( node, part._kind, context, sourceName, inoutVisual._id );
-                part._asset                 = pickAsset( part._kind, part );
-                const utf8* pAssetAttribute = getAssetAttribute( part._kind );
+                reportMisplacedAssetAttributes( node, part, part._kind, context, sourceName, inoutVisual._id );
+                part._asset = pickAsset( part._kind, part );
                 // 자기 리그는 자기 뼈를 움직인다 — 스킨드 부품이고 몸과 다른 자기 스켈레톤을 적어야 한다(몸 스켈레톤을 빌리면 몸 리더 포즈와 다툰다).
                 const bool bRigWithoutOwnSkeleton = part._rig.empty() == false && ( part._kind != AppearancePartKind::Skinned || part._skeleton.empty() );
                 if ( bRigWithoutOwnSkeleton )
@@ -275,8 +277,9 @@ namespace sw
                                       inoutVisual._id.c_str(), part._name.c_str(), getEnumName( part._kind ) );
                 AppearanceXMLUtil::readAttribute( node, "impulse", Requirement::Optional, part._breakImpulse, context, sourceName );
                 AppearanceXMLUtil::readPlacement( node, "socket", part._placement, context, sourceName );
-                if ( pAssetAttribute != nullptr && part._asset.empty() )
-                    context.addError( "Appearance.PartAssetMissing", "%#: visual '%#' part '%#' needs '%#'", sourceName, inoutVisual._id.c_str(), part._name.c_str(), pAssetAttribute );
+                const string assetAttribute = getAssetAttributeName( part._kind, part );
+                if ( assetAttribute.empty() == false && part._asset.empty() )
+                    context.addError( "Appearance.PartAssetMissing", "%#: visual '%#' part '%#' needs '%#'", sourceName, inoutVisual._id.c_str(), part._name.c_str(), assetAttribute.c_str() );
                 // 소켓에 붙는 부품(프리팹 · 스프라이트 · 휘지 않는 스킨드 조각)은 붙을 소켓을 적는다.
                 const bool bSocketBound = part._kind == AppearancePartKind::SocketPrefab || part._kind == AppearancePartKind::Sprite || bRigidSkinned;
                 if ( bSocketBound && part._placement.isEmpty() )

@@ -20,42 +20,13 @@ namespace sw
     {
         struct AppearanceRuleInternal
         {
-            // 동작 원소마다 받는 칸이다(그 밖의 칸은 오류 — 칸 구조체 하나를 함께 쓰므로 동작마다 막는다).
-            static constexpr const utf8* kArrHideField[]     = { "target", "part", "itemTag", "region" };
-            static constexpr const utf8* kArrVariantField[]  = { "target", "name" };
-            static constexpr const utf8* kArrMeshField[]     = { "target", "part", "mesh" };
-            static constexpr const utf8* kArrMaterialField[] = { "target", "part", "section", "material" };
-            static constexpr const utf8* kArrMorphField[]    = { "target", "name", "weight" };
-            static constexpr const utf8* kArrSocketField[]   = { "name", "parent", "offset", "rotation" };
-            static constexpr const utf8* kArrValueField[]    = { "target", "part", "section", "name", "value" };
-            struct ActionFieldSet
+            /** @brief 동작 원소 @p node 의 칸을 그 동작의 칸 구조체로 읽습니다. 구조체에 없는 칸은 오류로 보고서에 쌓인다. */
+            template <typename TParams>
+            static TParams readActionParams( const XMLNode& node, ValidationContext& context, string_view sourceName, std::initializer_list<string_view> listHandRead = {} )
             {
-                const utf8*        _pElement;
-                const utf8* const* _ppField;
-                uint32             _fieldCount;
-            };
-            static constexpr ActionFieldSet kArrActionField[] = {
-                {          "Hide",     kArrHideField,     SW_COUNT_OF( kArrHideField )},
-                {       "Variant",  kArrVariantField,  SW_COUNT_OF( kArrVariantField )},
-                {      "SwapMesh",     kArrMeshField,     SW_COUNT_OF( kArrMeshField )},
-                {  "SwapMaterial", kArrMaterialField, SW_COUNT_OF( kArrMaterialField )},
-                {         "Morph",    kArrMorphField,    SW_COUNT_OF( kArrMorphField )},
-                {"OverrideSocket",   kArrSocketField,   SW_COUNT_OF( kArrSocketField )},
-                { "MaterialValue",    kArrValueField,    SW_COUNT_OF( kArrValueField )},
-            };
-
-            /** @brief 동작 원소 @p node 의 칸을 읽습니다. 그 동작이 받지 않는 칸은 오류입니다. 모르는 동작이면 false 입니다. */
-            [[nodiscard]] static bool readActionProperties( const XMLNode& node, AppearanceRuleActionParams& outParams, ValidationContext& context, string_view sourceName )
-            {
-                for ( const ActionFieldSet& set : kArrActionField )
-                {
-                    if ( node.isNamed( set._pElement ) == false )
-                        continue;
-                    (void)AppearanceXMLUtil::reportUnknownAttributes( node, set._ppField, set._fieldCount, context, sourceName );
-                    (void)AppearanceXMLUtil::readProperties( node, outParams, context, sourceName, { "parent", "offset", "rotation", "value" } );
-                    return true;
-                }
-                return false;
+                TParams params;
+                (void)AppearanceXMLUtil::readProperties( node, params, context, sourceName, listHandRead );
+                return params;
             }
 
             [[nodiscard]] static bool readCondition( const XMLNode& node, AppearanceRuleCondition& outCondition, ValidationContext& context, string_view sourceName, const hashed_string& ruleID )
@@ -142,18 +113,13 @@ namespace sw
 
             [[nodiscard]] static bool readAction( const XMLNode& node, AppearanceRuleAction& outAction, ValidationContext& context, string_view sourceName, const hashed_string& ruleID )
             {
-                const utf8*                pName = node.getName();
-                AppearanceRuleActionParams params;
-                if ( readActionProperties( node, params, context, sourceName ) == false )
+                // 주인(`target`)의 필수 여부는 동작 종류마다 달라 갈래마다 확인한다.
+                if ( node.isNamed( "Hide" ) )
                 {
-                    context.addError( "Appearance.UnknownElement", "%#: rule '%#' has unknown element <%#>", sourceName, ruleID.c_str(), pName );
-                    return false;
-                }
-                outAction._target  = params._target; // 동작 종류마다 필수 여부가 달라 아래에서 확인한다
-                outAction._part    = params._part;
-                outAction._section = params._section; // SwapMaterial · MaterialValue 만 받는다(kArrActionField)
-                if ( XMLNode::isSameName( pName, "Hide" ) )
-                {
+                    const auto params = readActionParams<AppearanceRuleHideParams>( node, context, sourceName );
+                    outAction._target = params._target;
+                    outAction._part   = params._part;
+
                     const bool  bItemTag  = XMLFields::findFieldAttribute( node, params, params._itemTag ) != nullptr;
                     const bool  bRegion   = XMLFields::findFieldAttribute( node, params, params._region ) != nullptr;
                     const int32 kindCount = ( outAction._target.empty() ? 0 : 1 ) + ( bItemTag ? 1 : 0 ) + ( bRegion ? 1 : 0 );
@@ -181,44 +147,64 @@ namespace sw
                     }
                     return true;
                 }
-                if ( XMLNode::isSameName( pName, "Variant" ) )
+                if ( node.isNamed( "Variant" ) )
                 {
-                    outAction._kind = AppearanceRuleActionKind::ChooseVariant;
-                    outAction._name = params._name;
+                    const auto params = readActionParams<AppearanceRuleVariantParams>( node, context, sourceName );
+                    outAction._kind   = AppearanceRuleActionKind::ChooseVariant;
+                    outAction._target = params._target;
+                    outAction._name   = params._name;
                     return outAction._name.empty() == false;
                 }
-                if ( XMLNode::isSameName( pName, "SwapMesh" ) )
+                if ( node.isNamed( "SwapMesh" ) )
                 {
-                    outAction._kind  = AppearanceRuleActionKind::SwapMesh;
-                    outAction._value = params._mesh.key();
+                    const auto params = readActionParams<AppearanceRuleSwapMeshParams>( node, context, sourceName );
+                    outAction._kind   = AppearanceRuleActionKind::SwapMesh;
+                    outAction._target = params._target;
+                    outAction._part   = params._part;
+                    outAction._value  = params._mesh.key();
                     return outAction._value.empty() == false && outAction._target.empty() == false;
                 }
-                if ( XMLNode::isSameName( pName, "SwapMaterial" ) )
+                if ( node.isNamed( "SwapMaterial" ) )
                 {
-                    outAction._kind  = AppearanceRuleActionKind::SwapMaterial;
-                    outAction._value = params._material.key();
+                    const auto params  = readActionParams<AppearanceRuleSwapMaterialParams>( node, context, sourceName );
+                    outAction._kind    = AppearanceRuleActionKind::SwapMaterial;
+                    outAction._target  = params._target;
+                    outAction._part    = params._part;
+                    outAction._section = params._section;
+                    outAction._value   = params._material.key();
                     return outAction._value.empty() == false && outAction._target.empty() == false;
                 }
-                if ( XMLNode::isSameName( pName, "Morph" ) )
+                if ( node.isNamed( "Morph" ) )
                 {
+                    const auto params = readActionParams<AppearanceRuleMorphParams>( node, context, sourceName );
                     outAction._kind   = AppearanceRuleActionKind::ApplyMorph;
+                    outAction._target = params._target;
                     outAction._name   = params._name;
                     outAction._weight = params._weight;
                     return outAction._name.empty() == false;
                 }
-                if ( XMLNode::isSameName( pName, "MaterialValue" ) )
+                if ( node.isNamed( "MaterialValue" ) )
                 {
-                    // 주인이 비면 몸이다(`Morph` 와 같다). 값은 스칼라 · 벡터 네 모양이다 — 빠지면 읽기가 보고서에 남긴다.
-                    outAction._kind = AppearanceRuleActionKind::MaterialValue;
-                    outAction._name = params._name;
+                    // 주인이 비면 몸이다(`Morph` 와 같다). 값은 스칼라 · 벡터 네 모양이고, 빠지면 읽기가 보고서에 남긴다.
+                    const auto params  = readActionParams<AppearanceRuleMaterialValueParams>( node, context, sourceName, { "value" } );
+                    outAction._kind    = AppearanceRuleActionKind::MaterialValue;
+                    outAction._target  = params._target;
+                    outAction._part    = params._part;
+                    outAction._section = params._section;
+                    outAction._name    = params._name;
                     AppearanceXMLUtil::readShaderValue( node, "value", outAction._materialValue, context, sourceName );
                     return outAction._name.empty() == false;
                 }
-                // OverrideSocket(남은 하나 — readActionProperties 가 모르는 원소를 걸렀다)
-                outAction._kind = AppearanceRuleActionKind::OverrideSocket;
-                outAction._name = params._name;
-                AppearanceXMLUtil::readPlacement( node, "parent", outAction._placement, context, sourceName );
-                return outAction._name.empty() == false && outAction._placement.isEmpty() == false;
+                if ( node.isNamed( "OverrideSocket" ) )
+                {
+                    const auto params = readActionParams<AppearanceRuleOverrideSocketParams>( node, context, sourceName, { "parent", "offset", "rotation" } );
+                    outAction._kind   = AppearanceRuleActionKind::OverrideSocket;
+                    outAction._name   = params._name;
+                    AppearanceXMLUtil::readPlacement( node, "parent", outAction._placement, context, sourceName );
+                    return outAction._name.empty() == false && outAction._placement.isEmpty() == false;
+                }
+                context.addError( "Appearance.UnknownElement", "%#: rule '%#' has unknown element <%#>", sourceName, ruleID.c_str(), node.getName() );
+                return false;
             }
         };
     } // namespace
