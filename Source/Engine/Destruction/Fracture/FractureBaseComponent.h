@@ -370,7 +370,7 @@ namespace sw
         PROPERTY( Category = "Fracture", DisplayName = "Anchor Mode", Tooltip = "Which pieces hold the rest up" )
         FractureAnchorMode _anchorMode{ FractureAnchorMode::None };
         PROPERTY( Category = "Fracture", DisplayName = "Authority", Tooltip = "Physics impacts create damage events (turn off on network clients)" )
-        bool _bAuthority{ true };
+        uint8 _bAuthority : 1;
 
         shared_ptr<const FractureAsset> _asset;
         SW_TRANSIENT unique_ptr<IFracturePhysics> _physics;

@@ -11,7 +11,7 @@ namespace sw
     AudioListenerComponent::AudioListenerComponent()
         : _lastState{}
         , _seenTransformVersion{ 0 }
-        , _bHasLastState{ false }
+        , _bHasLastState{ SW_FALSE }
         , _sceneAudioSubscription{}
     {
     }

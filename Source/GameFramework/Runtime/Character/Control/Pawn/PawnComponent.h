@@ -181,8 +181,6 @@ namespace sw
         Radians _maxPitch{ Radians::fromRadians( 1.4f ) };
         PROPERTY( Category = "Control", DisplayName = "Auto Possess", Tooltip = "Who takes this pawn when play starts without a controller" )
         PawnAutoPossess _autoPossess{ PawnAutoPossess::None };
-        PROPERTY( Category = "Control", DisplayName = "Lock Mouse", Tooltip = "Lock and hide the cursor while a player possesses this pawn (first person); the player's mouse lock action toggles it" )
-        bool _bLockMouse{ false };
 
         SW_CODEC_STATE ControlIntent _intent;
         SW_TRANSIENT TComponentHandle<ControllerComponent> _controller;       ///< 쥔 조종자 컴포넌트
@@ -194,6 +192,8 @@ namespace sw
         SW_TRANSIENT atomic<bool> _bRotationRequested;                        ///< 요청 값이 남아 있다(값을 쓴 뒤 release 로 설정한다)
         SW_TRANSIENT uint32       _inputPeer;                                 ///< 의도를 내는 연결(0 = 로컬)
         SW_TRANSIENT uint8        _bAutoPossessDone : 1;                      ///< 자동 빙의를 한 번 시도했다(실패해도 다시 하지 않는다 — 풀 반환만 되돌린다)
-        [[maybe_unused]] uint8    _reserved         : 7;
+        PROPERTY( Category = "Control", DisplayName = "Lock Mouse", Tooltip = "Lock and hide the cursor while a player possesses this pawn (first person); the player's mouse lock action toggles it" )
+        uint8                  _bLockMouse : 1;
+        [[maybe_unused]] uint8 _reserved   : 6;
     };
 } // namespace sw

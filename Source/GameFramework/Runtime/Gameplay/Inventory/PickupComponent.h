@@ -84,6 +84,6 @@ namespace sw
         PROPERTY( DisplayName = "Count", Min = 1 )
         int32 _count{ 1 };
         PROPERTY( DisplayName = "Pick Up On Touch", Tooltip = "Touching it picks it up (needs a trigger body); off: only this object's interaction" )
-        bool _bPickUpOnTouch{ false };
+        uint8 _bPickUpOnTouch : 1;
     };
 } // namespace sw

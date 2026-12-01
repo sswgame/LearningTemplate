@@ -11,6 +11,7 @@ namespace sw
     ImageWidget::ImageWidget()
         : Widget{}
         , _image{}
+        , _bMirrorInRTL{ SW_FALSE }
     {
     }
 

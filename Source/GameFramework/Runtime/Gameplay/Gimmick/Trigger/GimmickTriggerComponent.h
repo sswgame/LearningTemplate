@@ -132,7 +132,7 @@ namespace sw
         PROPERTY( Category = "Trigger", DisplayName = "Default Weight", Min = 0.0, Tooltip = "Weight of an occupant without a TriggerWeightOverrideComponent", Units = kg )
         float32 _defaultWeight{ 1.0f };
         PROPERTY( Category = "Trigger", DisplayName = "Count Triggers", Tooltip = "Also count the other object's trigger colliders" )
-        bool _bCountTriggers{ false };
+        uint8 _bCountTriggers : 1;
 
         SW_TRANSIENT atomic<float32> _pendingDamage;
         SW_TRANSIENT atomic<float32> _pendingUse;

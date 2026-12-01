@@ -42,9 +42,9 @@ namespace sw
         PROPERTY( Category = "Gate", DisplayName = "Open Radius", Min = 0.0, Units = m )
         float32 _openRadius{ 2.0f };
         PROPERTY( Category = "Gate", DisplayName = "Stays Open" )
-        bool _bStaysOpen{ true };
+        uint8 _bStaysOpen : 1;
         PROPERTY( Category = "Gate", DisplayName = "Planar", Tooltip = "2D distance (ignore Z)" )
-        bool _bPlanar{ SW_FALSE };
+        uint8 _bPlanar : 1;
         PROPERTY( RuntimeState, Category = "Gate", DisplayName = "Open", Tooltip = "Runtime / progress" )
         bool _bOpen{ false }; ///< NOLINT(sw-bool-flag): 주소(`&`)를 넘긴다
 

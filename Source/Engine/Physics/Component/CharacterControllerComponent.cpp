@@ -48,6 +48,8 @@ namespace sw
         , _bFrameClimb{ SW_FALSE }
         , _bStepClimb{ SW_FALSE }
         , _bManualSimulation{ SW_FALSE }
+        , _bInnerBody{ SW_TRUE }
+        , _bGrounded{ SW_FALSE }
         , _reserved{ 0 }
         , _suspendCount{ 0 }
         , _suspensionIDAllocator{}

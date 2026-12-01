@@ -119,7 +119,8 @@ namespace sw
 namespace sw
 {
     InteractorComponent::InteractorComponent()
-        : _session{}
+        : _bUseLineOfSight{ SW_TRUE }
+        , _session{}
         , _interactIndex{}
         , _resumeState{}
         , _montageStep{ constant::invalid_index::kInt32 }

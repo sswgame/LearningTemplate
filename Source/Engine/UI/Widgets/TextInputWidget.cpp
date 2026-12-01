@@ -118,8 +118,9 @@ namespace sw
         , _pDisplay{ nullptr }
         , _caretByte{ 0 }
         , _anchorByte{ 0 }
-        , _bKeepCaretOnFocus{ false }
-        , _bHintShown{ false }
+        , _bKeepCaretOnFocus{ SW_FALSE }
+        , _bHintShown{ SW_FALSE }
+        , _bLocalized{ SW_TRUE }
         , _textColor{ UIWidgetSkin::get()._textInput._textColor }
         , _hintColor{ UIWidgetSkin::get()._textInput._hintColor }
         , _selectionColor{ UIWidgetSkin::get()._textInput._selectionColor }

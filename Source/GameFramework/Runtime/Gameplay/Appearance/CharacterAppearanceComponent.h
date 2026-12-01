@@ -518,7 +518,7 @@ namespace sw
         SW_TRANSIENT AssetReloadWatch<FitTables> _fitTablesReload; ///< 마지막으로 구울 때 본 피팅 표 캐시의 다시 읽기(굽기 키에 든다)
         SW_TRANSIENT AssetReloadWatch<FitPartDef> _fitPartReload;  ///< 마지막으로 구울 때 본 피팅 데이터 캐시의 다시 읽기(굽기 키에 든다)
         SW_TRANSIENT int32                        _bodyPart;
-        SW_TRANSIENT bool                         _bPartsVisible;
+        SW_TRANSIENT uint8                        _bPartsVisible : 1;
         PROPERTY( Category = "Appearance", DisplayName = "Merge Parts",
                   Tooltip = "Merge the body and the skinned parts that follow it into one sectioned mesh: one skinning unit and one pose, each part still drawn with its own material" )
         uint8                  _bMergeParts          : 1;
@@ -531,7 +531,7 @@ namespace sw
         SW_TRANSIENT uint8     _bMeshApplyQueued     : 1; ///< 다 읽은 조립의 걸기를 틱 뒤로 미뤄 두었다 — 그동안 원본 내용 id 가 아직 없어 낡음 판정을 하지 않는다
         SW_TRANSIENT uint8     _bPartsStripped       : 1; ///< 풀 반환이 부품을 걷었다 — 다음 조립까지 다시 켜진 틱이 입힌다
         SW_CODEC_STATE uint8   _bSelectionSet        : 1; ///< 프리셋 id 대신 `_selection` 으로 입힌다(`applySelection` · `previewSelection`, `setPreset` 이 푼다)
-        [[maybe_unused]] uint8 _reservedFlags        : 6;
+        [[maybe_unused]] uint8 _reservedFlags        : 5;
         SW_TRANSIENT vector<TComponentHandle<MeshSectionComponent>> _listBodySection;        ///< 몸 부품의 `<Section>` 중 둘째부터를 그리는 구간 컴포넌트(몸 오브젝트에 붙는다 — `applyBodyPart`)
         SW_TRANSIENT CharacterSurfaceState                          _surface;                ///< 표면 상태(`_surfaceChannelsPath` 가 있을 때만 채널을 가진다)
         SW_TRANSIENT CharacterSurfaceBinding                        _surfaceBinding;         ///< 표면 상태를 부품 머티리얼에 올리고 마스크 텍스처를 쥔다

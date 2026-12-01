@@ -59,6 +59,7 @@ namespace sw
     PanelWidget::PanelWidget()
         : Widget{}
         , _listChild{}
+        , _bClipChildren{ SW_FALSE }
         , _maxChildSlotHeight{ 0.0f }
     {
     }

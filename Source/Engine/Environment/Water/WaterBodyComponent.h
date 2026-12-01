@@ -236,8 +236,6 @@ namespace sw
         vector<float3> _listRiverPoint{};
         PROPERTY( Category = "Water", DisplayName = "River Width", Min = 0.1, Units = m )
         float32 _riverWidth{ 6.0f };
-        PROPERTY( Category = "Water", DisplayName = "River Path Driven", ReadOnly, Tooltip = "A path adapter (spline) on the same object decides the river points; the list above is read-only" )
-        bool _bRiverPathDriven{ false };
         PROPERTY( Category = "Waves", DisplayName = "Waves", Tooltip = "Up to four Gerstner waves" )
         vector<GerstnerWave> _listWave{};
         PROPERTY( Category = "Flow", DisplayName = "Flow Speed", Min = 0.0, Units = "m/s", Tooltip = "Current that floating bodies and boats drift with (rivers: along the path, first point to last)" )
@@ -256,8 +254,6 @@ namespace sw
         float32 _foamWidth{ 0.35f };
         PROPERTY( Category = "Shading", DisplayName = "Ripple Strength", Min = 0.0, Max = 1.0, Tooltip = "Small normal ripples on top of the waves" )
         float32 _rippleStrength{ 0.35f };
-        PROPERTY( Category = "Underwater", DisplayName = "Underwater Fog", Tooltip = "A camera below this surface gets underwater fog" )
-        bool _bUnderwaterFog{ true };
         PROPERTY( Category = "Underwater", DisplayName = "Fog Color" )
         SRGBColor _fogColor{ 0.05f, 0.20f, 0.25f, 1.0f };
         PROPERTY( Category = "Underwater", DisplayName = "Fog Density", Min = 0.0 )
@@ -275,12 +271,16 @@ namespace sw
         SW_TRANSIENT float3                        _surfaceOrigin;      ///< 메시를 만들 때의 오너 월드 위치다.
         PROPERTY( RuntimeState )
         float32              _waveTime{ 0.0f };
-        SW_TRANSIENT float32 _waveAmplitudeScale;        ///< 런타임 진폭 배율(저장하지 않는다 — 날씨가 정한다)
-        SW_TRANSIENT float32 _boundsWaveScale;           ///< 지금 바운드가 든 진폭 배율. 배율이 바뀌면 틱이 바운드를 고친다
-        SW_TRANSIENT float32 _surfaceBoundsRadius;       ///< 파도를 뺀 수면 바운드 반지름(메시를 만들 때)
-        SW_TRANSIENT atomic<bool> _bOriginDirty;         ///< 오너가 움직여 수면 원점이 낡았다
-        SW_TRANSIENT bool         _bBuiltOnTerrain;      ///< 마지막 수면이 지형 깊이를 구웠다
-        SW_TRANSIENT bool         _bRebuildQueued;       ///< 다시 만들기가 틱 뒤로 줄 서 있다(`queueRebuild` 가 세우고 `rebuildSurface` 가 지운다)
-        SW_TRANSIENT bool         _bReportedBakeMissing; ///< 구운 수면도 미리보기도 없다는 오류를 한 번 남겼다
+        SW_TRANSIENT float32 _waveAmplitudeScale;       ///< 런타임 진폭 배율(저장하지 않는다 — 날씨가 정한다)
+        SW_TRANSIENT float32 _boundsWaveScale;          ///< 지금 바운드가 든 진폭 배율. 배율이 바뀌면 틱이 바운드를 고친다
+        SW_TRANSIENT float32 _surfaceBoundsRadius;      ///< 파도를 뺀 수면 바운드 반지름(메시를 만들 때)
+        SW_TRANSIENT atomic<bool> _bOriginDirty;        ///< 오너가 움직여 수면 원점이 낡았다
+        SW_TRANSIENT uint8        _bBuiltOnTerrain : 1; ///< 마지막 수면이 지형 깊이를 구웠다
+        SW_TRANSIENT uint8        _bRebuildQueued  : 1; ///< 다시 만들기가 틱 뒤로 줄 서 있다(`queueRebuild` 가 세우고 `rebuildSurface` 가 지운다)
+        PROPERTY( Category = "Water", DisplayName = "River Path Driven", ReadOnly, Tooltip = "A path adapter (spline) on the same object decides the river points; the list above is read-only" )
+        uint8 _bRiverPathDriven : 1;
+        PROPERTY( Category = "Underwater", DisplayName = "Underwater Fog", Tooltip = "A camera below this surface gets underwater fog" )
+        uint8              _bUnderwaterFog       : 1;
+        SW_TRANSIENT uint8 _bReportedBakeMissing : 1; ///< 구운 수면도 미리보기도 없다는 오류를 한 번 남겼다
     };
 } // namespace sw

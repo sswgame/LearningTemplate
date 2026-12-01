@@ -344,18 +344,18 @@ namespace sw
         float32 _opacity{ 1.0f };
         PROPERTY( DisplayName = "Visibility" )
         WidgetVisibility _visibility{ WidgetVisibility::Visible };
-        PROPERTY( DisplayName = "Override Flow Direction", Tooltip = "Off follows the parent (the culture at the root); fix LeftToRight for numbers and clocks" )
-        bool _bOverrideFlowDirection{ SW_FALSE };
         PROPERTY( DisplayName = "Flow Direction", EditCondition = "_bOverrideFlowDirection" )
         TextDirection _flowDirection{ TextDirection::LeftToRight };
-        PROPERTY( DisplayName = "Override Cursor", Tooltip = "Off follows the parent (Arrow at the root)" )
-        bool _bOverrideCursor{ SW_FALSE };
         PROPERTY( DisplayName = "Cursor", EditCondition = "_bOverrideCursor", Tooltip = "Mouse cursor over this widget" )
-        CursorShape _cursorShape{ CursorShape::Arrow };
-        PROPERTY( DisplayName = "Enabled" )
-        bool          _bEnabled{ SW_TRUE };
+        CursorShape   _cursorShape{ CursorShape::Arrow };
         TextDirection _resolvedFlowDirection; ///< 마지막 arrange 에서 푼 흐름 방향입니다(UILayoutPass 가 기록합니다).
-        bool          _bHovered;              ///< 호버 경로 안에 있는지 나타냅니다(UIPointerState 가 기록합니다).
-        bool          _bPointerCaptured;      ///< 포인터를 잡았는지 나타냅니다(UIPointerState 가 기록합니다 — `hasPointerCapture`).
+        uint8         _bHovered : 1;          ///< 호버 경로 안에 있는지 나타냅니다(UIPointerState 가 기록합니다).
+        PROPERTY( DisplayName = "Override Flow Direction", Tooltip = "Off follows the parent (the culture at the root); fix LeftToRight for numbers and clocks" )
+        uint8 _bOverrideFlowDirection : 1;
+        PROPERTY( DisplayName = "Override Cursor", Tooltip = "Off follows the parent (Arrow at the root)" )
+        uint8 _bOverrideCursor : 1;
+        PROPERTY( DisplayName = "Enabled" )
+        uint8 _bEnabled         : 1;
+        uint8 _bPointerCaptured : 1; ///< 포인터를 잡았는지 나타냅니다(UIPointerState 가 기록합니다 — `hasPointerCapture`).
     };
 } // namespace sw

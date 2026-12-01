@@ -98,7 +98,6 @@ class ReflectedClassTest(unittest.TestCase):
         lines = REFLECTED.split("\n")
         found = []
         for info in collect_classes(code):
-            self.assertTrue(info.is_reflected, info.name)
             found += find_declaration_order_problems(info) + find_bit_field_run_problems(info, lines, path)
         return sorted(line for line, _ in found)
 

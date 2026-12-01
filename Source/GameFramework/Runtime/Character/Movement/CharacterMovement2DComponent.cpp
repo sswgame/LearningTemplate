@@ -17,7 +17,8 @@
 namespace sw
 {
     CharacterMovement2DComponent::CharacterMovement2DComponent()
-        : _jumpIndex{}
+        : _bClimbing{ SW_FALSE }
+        , _jumpIndex{}
     {
         setCanEverTick( true );
     }

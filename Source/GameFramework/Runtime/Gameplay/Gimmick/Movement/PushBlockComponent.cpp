@@ -58,7 +58,7 @@ namespace sw
         PROPERTY( Category = "Push", DisplayName = "Move Time", Min = 0.0 )
         Duration _moveTimeSeconds;
         PROPERTY( Category = "Push", DisplayName = "Planar 2D", Tooltip = "Push along X/Y instead of X/Z" )
-        bool _bPlanar2D{ false };
+        uint8 _bPlanar2D : 1;
         PROPERTY( RuntimeState, Category = "Push", DisplayName = "From", Tooltip = "Runtime: absolute position of the cell the move started from", Units = m )
         float3 _from{};
         PROPERTY( RuntimeState, Category = "Push", DisplayName = "To", Tooltip = "Runtime: absolute position of the cell the move ends at", Units = m )
@@ -71,6 +71,7 @@ namespace sw
 
     PushBlockComponent::PushBlockComponent()
         : _moveTimeSeconds{ Duration::fromMilliseconds( 300 ) }
+        , _bPlanar2D{ SW_FALSE }
     {
     }
 

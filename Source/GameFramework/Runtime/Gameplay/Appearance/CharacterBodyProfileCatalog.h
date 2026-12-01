@@ -137,7 +137,7 @@ namespace sw
         PROPERTY( Min = 0.0, Tooltip = "Seconds a stream drips after it reaches the end of the path; unused by a strand" )
         Duration _dripSeconds{ Duration::fromMilliseconds( 600 ) };
         PROPERTY( Name = "strand", Tooltip = "A strand (saliva) that hangs from the socket while the trigger is on" )
-        bool _bStrand{ false };
+        uint8 _bStrand : 1;
 
         /** @brief 경로의 전체 길이(UV)입니다. */
         float32 computePathLength() const;

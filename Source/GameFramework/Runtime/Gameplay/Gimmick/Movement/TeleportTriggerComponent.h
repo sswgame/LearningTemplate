@@ -62,7 +62,7 @@ namespace sw
         PROPERTY( Category = "Teleport", DisplayName = "Destination", Tooltip = "Object whose position (and +Z facing) the activator is moved to" )
         GameObjectHandle _destination{};
         PROPERTY( Category = "Teleport", DisplayName = "Match Facing", Tooltip = "Turn the body and the control rotation to the destination's forward" )
-        bool _bMatchFacing{ true };
+        uint8 _bMatchFacing : 1;
         PROPERTY( RuntimeState, Category = "Teleport", DisplayName = "Arrivals", Tooltip = "Objects that arrived here and have not left yet; their entry is ignored (runtime)" )
         vector<GameObjectHandle> _listArrival{};
 

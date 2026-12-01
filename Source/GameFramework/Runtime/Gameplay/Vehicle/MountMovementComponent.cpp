@@ -38,6 +38,7 @@ namespace sw
         , _netPosition{}
         , _bGallopAllowed{ SW_TRUE }
         , _bNetDriven{ SW_FALSE }
+        , _bUseRootMotion{ SW_FALSE }
         , _reserved{ 0 }
     {
         _inertia._mass                   = 500.0f;

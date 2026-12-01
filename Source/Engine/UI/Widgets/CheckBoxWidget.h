@@ -57,6 +57,6 @@ namespace sw
         PROPERTY( DisplayName = "Mark Color" )
         float4 _markColor;
         PROPERTY( DisplayName = "Checked" )
-        bool _bChecked{ false };
+        uint8 _bChecked : 1;
     };
 } // namespace sw

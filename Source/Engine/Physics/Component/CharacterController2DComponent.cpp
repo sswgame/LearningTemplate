@@ -27,6 +27,8 @@ namespace sw
         , _worldScale{ 1.0f, 1.0f, 1.0f }
         , _frameClimbVelocity{}
         , _bFrameClimb{ SW_FALSE }
+        , _bInnerBody{ SW_TRUE }
+        , _bGrounded{ SW_FALSE }
         , _reserved{ 0 }
     {
         _commandSlot = engine::getSubsystem<PhysicsPoseStorageSubsystem>().getCommandPool<CharacterCommand2D>().allocateSlot( this, _pCommandPage );

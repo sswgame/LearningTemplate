@@ -92,7 +92,8 @@ namespace sw
         , _driftIndex{}
         , _boostIndex{}
         , _jumpIndex{}
-        , _bReady{ false }
+        , _bUsePhysicsGround{ SW_TRUE }
+        , _bReady{ SW_FALSE }
     {
         setCanEverTick( true );
     }

@@ -33,6 +33,7 @@ namespace sw
     PickupComponent::PickupComponent()
         : TriggerComponent( GameplayAuthority::Local ) // 상자(`ItemBoxComponent`)와 같이 닿은 월드마다 줍는다
         , _item{}
+        , _bPickUpOnTouch{ SW_FALSE }
     {
     }
 

@@ -205,8 +205,6 @@ namespace sw
     private:
         PROPERTY( Category = "Road", DisplayName = "Shape", Tooltip = "Profile, banking, material spans and UV tiling" )
         SplineRoadShape _shape{};
-        PROPERTY( Category = "Terrain", DisplayName = "Flatten Terrain", Tooltip = "Flatten the terrain under the road to the road height (non-destructive: the original heights are kept)" )
-        bool _bFlattenTerrain{ false };
         PROPERTY( Category = "Terrain", DisplayName = "Falloff", Min = 0.0, Units = m, Tooltip = "Width outside the curb over which the carve blends back to the terrain" )
         float32 _terrainFalloff{ 4.0f };
         PROPERTY( ReadOnly, Category = "Cook", DisplayName = "Baked Mesh", Tooltip = "Mesh the cook baked for this road (written by the cook, empty in source scenes)" )
@@ -215,6 +213,8 @@ namespace sw
         hashed_string _bakedSection{};
 
         SW_TRANSIENT SplineRoadPreviewState _previewState;
-        SW_TRANSIENT bool                   _bReportedBakeMissing; ///< 구운 메시도 미리보기도 없다는 오류를 한 번 남겼다
+        PROPERTY( Category = "Terrain", DisplayName = "Flatten Terrain", Tooltip = "Flatten the terrain under the road to the road height (non-destructive: the original heights are kept)" )
+        uint8              _bFlattenTerrain      : 1;
+        SW_TRANSIENT uint8 _bReportedBakeMissing : 1; ///< 구운 메시도 미리보기도 없다는 오류를 한 번 남겼다
     };
 } // namespace sw

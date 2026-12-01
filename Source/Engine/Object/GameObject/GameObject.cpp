@@ -91,9 +91,10 @@ namespace sw
         , _arrTickIndex{ TickRegistry::kNotInList, TickRegistry::kNotInList, TickRegistry::kNotInList, TickRegistry::kNotInList }
         , _tickPrerequisiteCount{ 0 }
         , _bTickDirty{ SW_FALSE }
-        , _bKeptWhenParentDestroyed{ false }
-        , _bBeingDestroyed{ false }
-        , _bTransient{ false }
+        , _bKeptWhenParentDestroyed{ SW_FALSE }
+        , _bBeingDestroyed{ SW_FALSE }
+        , _bTransient{ SW_FALSE }
+        , _bAlwaysLoaded{ SW_FALSE }
         , _handleGeneration{ 0 }
     {
     }

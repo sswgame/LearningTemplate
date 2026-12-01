@@ -50,7 +50,8 @@ namespace sw
 
     SplineRoadComponent::SplineRoadComponent()
         : _previewState{}
-        , _bReportedBakeMissing{ false }
+        , _bFlattenTerrain{ SW_FALSE }
+        , _bReportedBakeMissing{ SW_FALSE }
     {
         setCanEverTick( ISplineRoadPreview::find() != nullptr );
     }

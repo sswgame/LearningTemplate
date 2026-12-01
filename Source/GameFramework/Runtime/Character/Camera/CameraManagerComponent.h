@@ -146,6 +146,6 @@ namespace sw
         SW_TRANSIENT CameraImpulseListener                  _impulseListener;
         Subscription                                        _shakeSubscription; ///< 알림의 카메라 흔들림 요청 구독(플레이 동안)
         SW_TRANSIENT float32                                _pendingDeltaTime;
-        SW_TRANSIENT bool                                   _bResolvePending; ///< 틱 안에서 계산을 미뤘다 — 카메라 시스템이 늦은 틱 뒤에 푼다
+        SW_TRANSIENT uint8                                  _bResolvePending : 1; ///< 틱 안에서 계산을 미뤘다 — 카메라 시스템이 늦은 틱 뒤에 푼다
     };
 } // namespace sw

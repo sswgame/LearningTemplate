@@ -88,9 +88,11 @@ namespace sw
         , _boundsWaveScale{ 1.0f }
         , _surfaceBoundsRadius{ 0.0f }
         , _bOriginDirty{ false }
-        , _bBuiltOnTerrain{ false }
-        , _bRebuildQueued{ false }
-        , _bReportedBakeMissing{ false }
+        , _bBuiltOnTerrain{ SW_FALSE }
+        , _bRebuildQueued{ SW_FALSE }
+        , _bRiverPathDriven{ SW_FALSE }
+        , _bUnderwaterFog{ SW_TRUE }
+        , _bReportedBakeMissing{ SW_FALSE }
     {
         setCanEverTick( true );
     }

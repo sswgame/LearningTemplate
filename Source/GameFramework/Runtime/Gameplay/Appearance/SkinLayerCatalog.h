@@ -75,7 +75,7 @@ namespace sw
         PROPERTY()
         float2 _regionMax{ 1.0f, 1.0f };
         PROPERTY( Name = "placeable" )
-        bool _bPlaceable{ false }; ///< 배치(이동 · 회전 · 크기 · 대칭)를 받는지(문신 · 데칼)
+        uint8 _bPlaceable : 1; ///< 배치(이동 · 회전 · 크기 · 대칭)를 받는지(문신 · 데칼)
 
         /** @brief 피부 UV 가 영역 경계 안이면 true 입니다. */
         bool isInsideRegion( const float2& skinUV ) const;

@@ -36,8 +36,11 @@ namespace sw
         , _layoutSerial{ 0 }
         , _paintAnchor{ constant::invalid_index::kUint32 }
         , _resolvedFlowDirection{ TextDirection::LeftToRight }
-        , _bHovered{ false }
-        , _bPointerCaptured{ false }
+        , _bHovered{ SW_FALSE }
+        , _bOverrideFlowDirection{ SW_FALSE }
+        , _bOverrideCursor{ SW_FALSE }
+        , _bEnabled{ SW_TRUE }
+        , _bPointerCaptured{ SW_FALSE }
     {
     }
 

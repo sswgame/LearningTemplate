@@ -28,7 +28,10 @@ namespace sw
 
         static constexpr Duration kTickInterval = kFixedStepTickInterval;
 
-        NoiseEmitterComponent()           = default;
+        NoiseEmitterComponent()
+            : _bOnStep{ SW_TRUE }
+        {
+        }
         ~NoiseEmitterComponent() override = default;
 
         /** @brief 같은 오브젝트에 AI 자극 원천이 없으면 오류를 남깁니다. */
@@ -46,7 +49,7 @@ namespace sw
         PROPERTY( Category = "Noise", DisplayName = "Interval", Min = 0.0, Tooltip = "0 disables periodic noise" )
         Duration _intervalSeconds{};
         PROPERTY( Category = "Noise", DisplayName = "On Step", Tooltip = "Emit when something steps onto the trigger" )
-        bool _bOnStep{ true };
+        uint8 _bOnStep : 1;
         PROPERTY( RuntimeState, Category = "Noise", DisplayName = "Noise Radius", Tooltip = "Runtime: radius of the noise held this frame" )
         float32 _noiseRadius{ 0.0f };
         PROPERTY( RuntimeState, Category = "Noise", DisplayName = "Steps", Tooltip = "Runtime" )

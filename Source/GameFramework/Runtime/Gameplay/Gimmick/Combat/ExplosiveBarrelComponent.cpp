@@ -20,7 +20,8 @@
 namespace sw
 {
     ExplosiveBarrelComponent::ExplosiveBarrelComponent()
-        : _blastCenter{}
+        : _bExploded{ SW_FALSE }
+        , _blastCenter{}
     {
     }
 

@@ -35,7 +35,8 @@ namespace sw
     } // namespace
 
     DialogueRunnerComponent::DialogueRunnerComponent()
-        : _graph{}
+        : _bPostSubtitles{ SW_FALSE }
+        , _graph{}
         , _listCompiled{}
         , _pFlags{ nullptr }
         , _world{}

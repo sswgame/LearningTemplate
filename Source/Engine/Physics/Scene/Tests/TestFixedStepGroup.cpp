@@ -38,7 +38,7 @@ namespace sw
         uint32                       _toggleFrame{ 0 };         ///< 몇 번째 물리 프레임에서 끄고 켤지(프레임 시작 훅이 센다)
         uint32                       _frameIndex{ 0 };
         Component*                   _pRemoveTarget{ nullptr }; ///< 스텝 앞 훅(0 번 스텝)에서 자기와 함께 지울 다른 구성원
-        bool                         _bRemoved{ false };
+        uint8                        _bRemoved : 1;
 
         FixedStepRecorderTestComponent()
             : FixedStepRecorderTestComponent( PhysicsComponentPhase::Body )
@@ -85,6 +85,7 @@ namespace sw
     protected:
         explicit FixedStepRecorderTestComponent( PhysicsComponentPhase phase )
             : PhysicsComponent( phase )
+            , _bRemoved{ SW_FALSE }
         {
         }
 

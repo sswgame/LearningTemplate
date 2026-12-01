@@ -211,10 +211,6 @@ namespace sw
         float32 _poweredMaxTorque{ 0.0f };
         PROPERTY( Category = "Ragdoll", DisplayName = "State", ReadOnly, Transient )
         RagdollState _state{ RagdollState::Animated };
-        PROPERTY( Category = "Ragdoll", DisplayName = "Ragdoll On Fatal Hit", Tooltip = "Go ragdoll when a hit is marked fatal" )
-        bool _bRagdollOnFatalHit{ true };
-        PROPERTY( Category = "Ragdoll", DisplayName = "Auto Get Up", Tooltip = "Get up by itself once the ragdoll settles" )
-        bool _bAutoGetUp{ false };
 
         Subscription                 _phaseTaskRegistration; ///< 유닛 단계 작업 등록 구독(놓으면 유닛에서 빠진다)
         Subscription                 _boneRequirement;       ///< 바디 본을 유닛 본 LOD 의 핵심 본으로 지키는 구독(`requirePhysicsBones`)
@@ -249,10 +245,14 @@ namespace sw
         SW_TRANSIENT float32          _blendBackElapsed;
         SW_TRANSIENT float32          _flinchElapsed;
         SW_TRANSIENT float32          _lastDeltaSeconds;
-        SW_TRANSIENT bool             _bHasPhysicsPose;
-        SW_TRANSIENT bool             _bAsleep;
-        SW_TRANSIENT bool             _bRebuild;
-        SW_TRANSIENT bool             _bGettingUp;    ///< 기상 클립을 재생 중이다. 끝나면 `_getUpExitState` 로 간다.
-        SW_TRANSIENT bool             _bMotorsDriven; ///< 파워드 래그돌 모터를 켜 두었다. 래그돌을 벗어날 때 한 번 끈다.
+        SW_TRANSIENT uint8            _bHasPhysicsPose : 1;
+        SW_TRANSIENT uint8            _bAsleep         : 1;
+        SW_TRANSIENT uint8            _bRebuild        : 1;
+        SW_TRANSIENT uint8            _bGettingUp      : 1; ///< 기상 클립을 재생 중이다. 끝나면 `_getUpExitState` 로 간다.
+        PROPERTY( Category = "Ragdoll", DisplayName = "Ragdoll On Fatal Hit", Tooltip = "Go ragdoll when a hit is marked fatal" )
+        uint8 _bRagdollOnFatalHit : 1;
+        PROPERTY( Category = "Ragdoll", DisplayName = "Auto Get Up", Tooltip = "Get up by itself once the ragdoll settles" )
+        uint8              _bAutoGetUp    : 1;
+        SW_TRANSIENT uint8 _bMotorsDriven : 1; ///< 파워드 래그돌 모터를 켜 두었다. 래그돌을 벗어날 때 한 번 끈다.
     };
 } // namespace sw

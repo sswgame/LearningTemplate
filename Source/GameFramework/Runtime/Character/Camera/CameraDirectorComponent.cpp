@@ -106,11 +106,8 @@ namespace sw
         , _overrideDef{}
         , _presetBeforeOverride{}
         , _viewRequest{}
-        , _bViewRequested{ false }
-        , _bViewOverride{ false }
         , _photoMode{}
         , _photoInputMap{}
-        , _bPhotoModeCut{ false }
         , _photoPause{}
         , _photoLayerHide{}
         , _photoCut{}
@@ -132,7 +129,11 @@ namespace sw
         , _teleportTarget{}
         , _targetTeleport{}
         , _pendingDeltaTime{ 0.0f }
-        , _bResolvePending{ false }
+        , _bReadInput{ SW_TRUE }
+        , _bViewRequested{ SW_FALSE }
+        , _bViewOverride{ SW_FALSE }
+        , _bPhotoModeCut{ SW_FALSE }
+        , _bResolvePending{ SW_FALSE }
     {
         setCanEverTick( true );
     }

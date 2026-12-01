@@ -39,16 +39,18 @@ namespace sw
         : Widget{}
         , _displayText{}
         , _displayRevision{ 0 }
-        , _bDisplayValid{ false }
-        , _bHasActionTag{ false }
         , _richText{}
         , _layoutCache{}
         , _layoutWidth{ 0.0f }
         , _layoutFontSize{ 0.0f }
         , _pLayoutStyle{ nullptr }
-        , _bLayoutValid{ false }
-        , _bLayoutRTL{ false }
-        , _bRichParsed{ false }
+        , _bLayoutValid{ SW_FALSE }
+        , _bLayoutRTL{ SW_FALSE }
+        , _bRichText{ SW_FALSE }
+        , _bLocalized{ SW_TRUE }
+        , _bDisplayValid{ SW_FALSE }
+        , _bHasActionTag{ SW_FALSE }
+        , _bRichParsed{ SW_FALSE }
     {
     }
 

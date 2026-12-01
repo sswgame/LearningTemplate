@@ -117,11 +117,13 @@ namespace sw
         , _blendBackElapsed{ 0.0f }
         , _flinchElapsed{ 0.0f }
         , _lastDeltaSeconds{ 0.0f }
-        , _bHasPhysicsPose{ false }
-        , _bAsleep{ false }
-        , _bRebuild{ false }
-        , _bGettingUp{ false }
-        , _bMotorsDriven{ false }
+        , _bHasPhysicsPose{ SW_FALSE }
+        , _bAsleep{ SW_FALSE }
+        , _bRebuild{ SW_FALSE }
+        , _bGettingUp{ SW_FALSE }
+        , _bRagdollOnFatalHit{ SW_TRUE }
+        , _bAutoGetUp{ SW_FALSE }
+        , _bMotorsDriven{ SW_FALSE }
     {
     }
 

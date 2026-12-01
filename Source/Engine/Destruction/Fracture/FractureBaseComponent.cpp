@@ -434,6 +434,7 @@ namespace sw
 {
     FractureBaseComponent::FractureBaseComponent()
         : PhysicsComponent( PhysicsComponentPhase::Body )
+        , _bAuthority{ SW_TRUE }
         , _asset{}
         , _physics{}
         , _pLeafShapeTable{ nullptr }

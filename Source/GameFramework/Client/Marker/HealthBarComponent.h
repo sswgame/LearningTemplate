@@ -130,17 +130,17 @@ namespace sw
         PROPERTY( Required, Category = "Style", DisplayName = "Trail Color", Tooltip = "Color of the HP just lost" )
         SRGBColor _trailColor{ 0.0f, 0.0f, 0.0f, 0.0f };
         PROPERTY( Required, Category = "Style", DisplayName = "Background Color", Tooltip = "Color of the missing HP" )
-        SRGBColor _backgroundColor{ 0.0f, 0.0f, 0.0f, 0.0f };
+        SRGBColor            _backgroundColor{ 0.0f, 0.0f, 0.0f, 0.0f };
+        SW_TRANSIENT float32 _spawnRatio;        ///< 체력 원천이 없을 때 시작한 비율(저장된 칸)
+        SW_TRANSIENT uint8   _bSpawnVisible : 1; ///< 시작할 때의 보임(풀 반환이 되돌린다)
         PROPERTY( Category = "Layout", DisplayName = "Visible", Tooltip = "Toggle HP bar visibility" )
-        bool _bVisible{ false };
+        uint8 _bVisible : 1;
         PROPERTY( Category = "Layout", DisplayName = "Show When Hurt", Tooltip = "Show the bar the first time health drops" )
-        bool _bShowWhenHurt{ false };
+        uint8 _bShowWhenHurt : 1;
         PROPERTY( Category = "Layout", DisplayName = "Hide When Dead", Tooltip = "Hide the bar when the owner dies" )
-        bool                 _bHideWhenDead{ false };
-        SW_TRANSIENT bool    _bWarnedNoWidgetComponent; ///< 같은 오브젝트에 WidgetComponent 가 없다고 한 번 알렸다
-        SW_TRANSIENT float32 _spawnRatio;               ///< 체력 원천이 없을 때 시작한 비율(저장된 칸)
-        SW_TRANSIENT bool    _bSpawnVisible;            ///< 시작할 때의 보임(풀 반환이 되돌린다)
-        SW_TRANSIENT bool    _bRatioResyncPending;      ///< 풀 반환 뒤 첫 틱이 비율을 체력 원천에서 다시 읽는다
+        uint8              _bHideWhenDead            : 1;
+        SW_TRANSIENT uint8 _bWarnedNoWidgetComponent : 1; ///< 같은 오브젝트에 WidgetComponent 가 없다고 한 번 알렸다
+        SW_TRANSIENT uint8 _bRatioResyncPending      : 1; ///< 풀 반환 뒤 첫 틱이 비율을 체력 원천에서 다시 읽는다
 
     private:
         /** @brief 체력 변화 계약을 주인의 `onHealthChanged` 로 넘기는 포트입니다(`REFLECT_INTERFACE`). */

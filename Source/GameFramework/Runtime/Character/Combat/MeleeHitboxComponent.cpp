@@ -90,7 +90,7 @@ namespace sw
         PROPERTY()
         float32 _currentDuration{ 0.0f };
         PROPERTY()
-        bool _bIsAttacking{ false };
+        uint8 _bIsAttacking : 1;
     };
 
     namespace
@@ -106,6 +106,7 @@ namespace sw
         : _listPreviousPoint{}
         , _listBladeScratch{}
         , _teleport{}
+        , _bIsAttacking{ SW_FALSE }
     {
     }
 

@@ -65,7 +65,7 @@ namespace sw
         PROPERTY( Category = "Spline", DisplayName = "Type" )
         SplineKind _type{ SplineKind::CatmullRom };
         PROPERTY( Category = "Spline", DisplayName = "Closed", Tooltip = "Loop back from the last point to the first" )
-        bool _bClosed{ false };
+        uint8 _bClosed : 1;
 
         SW_TRANSIENT SplinePath _localPath;
         SW_TRANSIENT SplinePath _worldPath;

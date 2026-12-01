@@ -25,6 +25,9 @@ namespace sw
         , _joint{}
         , _jointBodyA{}
         , _jointBodyB{}
+        , _bLimitsEnabled{ SW_FALSE }
+        , _bCollideConnectedBodies{ SW_FALSE }
+        , _bConnectToWorld{ SW_FALSE }
         , _bJointRejected{ SW_FALSE }
     {
     }

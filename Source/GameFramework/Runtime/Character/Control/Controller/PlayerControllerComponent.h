@@ -88,8 +88,6 @@ namespace sw
         uint32 _playerIndex{ 0 };
         PROPERTY( Category = "Player", DisplayName = "Look Sensitivity", Min = 0.0, Tooltip = "Radians per unit of the pawn's look action (mouse pixels, stick)" )
         float32 _lookSensitivity{ 0.0022f };
-        PROPERTY( Category = "Player", DisplayName = "Manage View Target", Tooltip = "Move this player's camera manager view target to the possessed pawn" )
-        bool _bManageViewTarget{ true };
         PROPERTY( Category = "Player", DisplayName = "Mouse Lock Action", Tooltip = "InputMap action that releases and re-locks the cursor of a pawn that wants mouse lock (Esc)" )
         hashed_string _mouseLockAction{ CommonInputActions::kToggleMouseLock };
 
@@ -98,6 +96,8 @@ namespace sw
         SW_TRANSIENT GameObjectHandle     _previousPawn;                       ///< 마지막으로 놓은 폰의 오브젝트(이벤트의 앞 폰)
         SW_TRANSIENT TComponentHandle<PawnComponent> _warnedPawn;              ///< 빠진 액션을 이미 경고한 폰
         SW_TRANSIENT uint8                           _bMouseLockRequested : 1; ///< 빙의한 폰을 위해 잠금을 유지하려 한다(토글 액션이 뒤집는다)
-        [[maybe_unused]] uint8                       _reserved            : 7;
+        PROPERTY( Category = "Player", DisplayName = "Manage View Target", Tooltip = "Move this player's camera manager view target to the possessed pawn" )
+        uint8                  _bManageViewTarget : 1;
+        [[maybe_unused]] uint8 _reserved          : 6;
     };
 } // namespace sw

@@ -204,11 +204,11 @@ namespace sw
         hashed_string                   _progressFlag{};
         SW_TRANSIENT TriggerSpawnWindow _spawnWindow; ///< 나타남 판정(`_spawnInside` 가 Ignore 일 때 쓴다)
         SW_TRANSIENT GameplayAuthority  _authority;   ///< 판정 자리(파생이 정한다)
-        PROPERTY( Category = "Volume", DisplayName = "Once", Tooltip = "Fire only the first time" )
-        bool _bOnce{ true };
         PROPERTY( Category = "Volume", DisplayName = "Spawn Inside", Tooltip = "An activator that appears already inside (spawn, login, respawn, load, the volume streaming in or turning on): Activate counts it as entering, Ignore waits until it leaves and comes back" )
         TriggerSpawnInside _spawnInside{ TriggerSpawnInside::Activate };
-        SW_TRANSIENT bool  _bActivatorInside;    ///< 지난 틱에 활성자가 반지름 안에 있었다(들어오는 순간만 일을 한다)
-        SW_TRANSIENT bool  _bEnterActionsBroken; ///< `_onEnter` 가 읽히지 않았다. 고칠 때까지 일하지 않는다
+        SW_TRANSIENT uint8 _bActivatorInside : 1; ///< 지난 틱에 활성자가 반지름 안에 있었다(들어오는 순간만 일을 한다)
+        PROPERTY( Category = "Volume", DisplayName = "Once", Tooltip = "Fire only the first time" )
+        uint8              _bOnce               : 1;
+        SW_TRANSIENT uint8 _bEnterActionsBroken : 1; ///< `_onEnter` 가 읽히지 않았다. 고칠 때까지 일하지 않는다
     };
 } // namespace sw

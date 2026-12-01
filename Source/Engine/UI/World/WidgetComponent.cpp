@@ -97,6 +97,10 @@ namespace sw
         , _bHidden{ SW_FALSE }
         , _gpuState{ 0 }
         , _bGPUSlotDirty{ SW_TRUE }
+        , _bClampToScreenEdge{ SW_FALSE }
+        , _bScaleWithDistance{ SW_FALSE }
+        , _bAcceptsInput{ SW_FALSE }
+        , _bOccludedByPhysics{ SW_FALSE }
     {
     }
 

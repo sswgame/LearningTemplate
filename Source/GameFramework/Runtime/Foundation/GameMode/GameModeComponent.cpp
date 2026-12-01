@@ -51,6 +51,7 @@ namespace sw
         , _bViewsSpawned{ SW_FALSE }
         , _bFlushScheduled{ SW_FALSE }
         , _bRuleOnSubTick{ SW_FALSE }
+        , _bAutoPlay{ SW_FALSE }
         , _reserved{ 0 }
     {
         setCanEverTick( true );

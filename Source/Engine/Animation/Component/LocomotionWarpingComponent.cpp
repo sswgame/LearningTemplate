@@ -59,8 +59,10 @@ namespace sw
         , _orientationAngle{ 0.0f }
         , _strideScale{ 1.0f }
         , _lastDeltaSeconds{ 0.0f }
-        , _bHasPrevious{ false }
-        , _bPlayRateHeld{ false }
+        , _bHasPrevious{ SW_FALSE }
+        , _bStrideWarping{ SW_TRUE }
+        , _bOrientationWarping{ SW_TRUE }
+        , _bPlayRateHeld{ SW_FALSE }
     {
         setCanEverTick( false );
     }

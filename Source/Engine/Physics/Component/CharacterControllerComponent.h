@@ -323,9 +323,6 @@ namespace sw
         float32 _mass{ 70.0f };
         PROPERTY( DefaultName, Category = "Character", DisplayName = "Collision Profile", Tooltip = "Collision profile name from the physics settings (object channel and responses)", NameSource = CollisionProfile )
         hashed_string _layer{ "Character" };
-        /// 기본 켬(감사 S-7) — 트리거 · 천이 캐릭터를 느낀다. 캐릭터끼리 막는 것은 씬의 캐릭터 대 캐릭터 충돌이 한다(속 바디와 상관없다).
-        PROPERTY( Category = "Character", DisplayName = "Inner Body", Tooltip = "Keep a kinematic capsule body on the character so triggers, cloth and sensors feel it (it also pushes dynamic bodies harder)" )
-        bool _bInnerBody{ true };
         // 이어받는 운동 상태 — 상태 칸이라 스냅샷 복원 · 상태 해시가 싣는다(복원한 장면이 새로 지은 캐릭터가 같은 궤적을 잇는다). 물리 스텝만 쓴다(`onPrePhysicsStep` · `onPostPhysicsStep`).
         PROPERTY( RuntimeState, Category = "Character", Tooltip = "Runtime: walking velocity of the last step" )
         float3 _walkVelocity{}; ///< 지난 스텝에 실제로 낸 걷는 속도 — 접지가 낮으면(빙판) 요청 속도로 천천히 간다
@@ -337,8 +334,6 @@ namespace sw
         float32 _verticalSpeed{ 0.0f };
         PROPERTY( RuntimeState, Category = "Character", Tooltip = "Runtime: movement mode of the last step" )
         CharacterMovementMode _movementMode{ CharacterMovementMode::Walking };
-        PROPERTY( RuntimeState, Category = "Character", Tooltip = "Runtime: stood on a floor after the last step" )
-        bool _bGrounded{ false }; ///< 마지막 스텝 뒤 바닥을 딛고 있었다(`_state._bGrounded` — 복원한 뒤 첫 스텝 앞에도 이동기가 읽는다)
 
         SW_TRANSIENT PhysicsCharacterHandle          _character;
         SW_TRANSIENT PhysicsCharacterState3D         _state;
@@ -366,7 +361,12 @@ namespace sw
         SW_TRANSIENT uint8              _bFrameClimb       : 1;    ///< 이번 물리 프레임에 오르기 요청이 있다
         SW_TRANSIENT uint8              _bStepClimb        : 1;    ///< 이번 스텝을 오르기로 움직였다(점프 · 발사가 없었다)
         SW_TRANSIENT uint8              _bManualSimulation : 1;    ///< 물리 고정 스텝 대신 `simulateMotion` 이 걸음을 돌린다
-        [[maybe_unused]] uint8          _reserved          : 5;
+        /// 기본 켬(감사 S-7) — 트리거 · 천이 캐릭터를 느낀다. 캐릭터끼리 막는 것은 씬의 캐릭터 대 캐릭터 충돌이 한다(속 바디와 상관없다).
+        PROPERTY( Category = "Character", DisplayName = "Inner Body", Tooltip = "Keep a kinematic capsule body on the character so triggers, cloth and sensors feel it (it also pushes dynamic bodies harder)" )
+        uint8 _bInnerBody : 1;
+        PROPERTY( RuntimeState, Category = "Character", Tooltip = "Runtime: stood on a floor after the last step" )
+        uint8                  _bGrounded : 1; ///< 마지막 스텝 뒤 바닥을 딛고 있었다(`_state._bGrounded` — 복원한 뒤 첫 스텝 앞에도 이동기가 읽는다)
+        [[maybe_unused]] uint8 _reserved  : 3;
         SW_TRANSIENT atomic<uint32> _suspendCount; ///< 살아 있는 `suspend` 구독 수
         SW_TRANSIENT IDAllocator<uint64> _suspensionIDAllocator;
         SubscriptionList<>               _suspensionSubscriptions; ///< `suspend` 가 낸 구독 — 맨 끝이라 먼저 닫힌다

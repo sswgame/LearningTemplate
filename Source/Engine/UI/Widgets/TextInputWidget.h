@@ -112,14 +112,14 @@ namespace sw
         TextWidget*  _pDisplay; ///< 텍스트를 그리는 자식입니다(이 패널이 만들고 소유합니다).
         uint32       _caretByte;
         uint32       _anchorByte;
-        bool         _bKeepCaretOnFocus; ///< 포인터로 눌러 정한 커서를 곧 올 포커스 알림이 글 끝으로 덮지 않게 합니다.
-        bool         _bHintShown;        ///< 지금 힌트를 보이고 있습니다(글과 조합이 비었다).
         PROPERTY( DisplayName = "Text", Meta = "NotLocalizable" )
         string _text{};
         PROPERTY( DisplayName = "Hint Text", Meta = "Localizable, LocalizableIf=_bLocalized", Tooltip = "Shown dimmed while the field is empty (localization key, or the text itself when the tables have no such key)" )
         string _hintText{};
+        uint8  _bKeepCaretOnFocus : 1; ///< 포인터로 눌러 정한 커서를 곧 올 포커스 알림이 글 끝으로 덮지 않게 합니다.
+        uint8  _bHintShown        : 1; ///< 지금 힌트를 보이고 있습니다(글과 조합이 비었다).
         PROPERTY( DisplayName = "Localized", Tooltip = "Resolve the hint as a localization key" )
-        bool _bLocalized{ true };
+        uint8 _bLocalized : 1;
         PROPERTY( DisplayName = "Max Length", Tooltip = "Maximum code points; 0 = unlimited" )
         uint32 _maxLength{ 0 };
         PROPERTY( DisplayName = "Text Color" )

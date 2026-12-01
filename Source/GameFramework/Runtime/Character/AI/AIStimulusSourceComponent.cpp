@@ -27,7 +27,8 @@ namespace sw
     } // namespace
 
     AIStimulusSourceComponent::AIStimulusSourceComponent()
-        : _noiseRadius{ 0.0f }
+        : _bVisible{ SW_TRUE }
+        , _noiseRadius{ 0.0f }
         , _arrEntry{}
     {
         setCanEverTick( false ); // 자리는 색인이 따라간다

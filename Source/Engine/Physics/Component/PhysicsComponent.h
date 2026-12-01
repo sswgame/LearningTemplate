@@ -233,11 +233,11 @@ namespace sw
         SW_TRANSIENT float3                _syncedLocalRotation;    ///< 마지막으로 맞춘 때의 로컬 회전
         SW_TRANSIENT float3                _shapeScale;             ///< 백엔드 셰이프를 지은 월드 배율(`isShapeScaleStale`). 바디 · 캐릭터가 없으면 뜻이 없다
         SW_TRANSIENT PhysicsComponentPhase _phase;
-        SW_TRANSIENT bool                  _bRebuildPending; ///< 게임 스레드에서만 읽고 쓴다(속성 변경 → 다음 물리 프레임)
-        SW_TRANSIENT bool                  _bStreamingHeld;  ///< 물리 서비스만 쓴다(`ScenePhysicsSubsystem::updateStreamingHolds`, 게임 스레드 — 단계 훅보다 앞)
-        SW_TRANSIENT bool                  _bSyncedParented; ///< 마지막으로 맞춘 때 부모가 있었다
-        SW_TRANSIENT bool                  _bBodyCreated;    ///< 등록 뒤 백엔드 객체를 한 번이라도 만들었다(`markBodyCreated` — 첫 바디만 나타남이다)
-        SW_TRANSIENT atomic<bool> _bTeleportPending;         ///< 틱 중 다른 워커가 세울 수 있어 원자값이다
-        SW_TRANSIENT SlotHandle   _spatialEntry;             ///< 씬 공간 색인 항목(3D 캐릭터 · 강체만, 등록 ~ 해제)
+        SW_TRANSIENT uint8                 _bRebuildPending : 1; ///< 게임 스레드에서만 읽고 쓴다(속성 변경 → 다음 물리 프레임)
+        SW_TRANSIENT uint8                 _bStreamingHeld  : 1; ///< 물리 서비스만 쓴다(`ScenePhysicsSubsystem::updateStreamingHolds`, 게임 스레드 — 단계 훅보다 앞)
+        SW_TRANSIENT uint8                 _bSyncedParented : 1; ///< 마지막으로 맞춘 때 부모가 있었다
+        SW_TRANSIENT uint8                 _bBodyCreated    : 1; ///< 등록 뒤 백엔드 객체를 한 번이라도 만들었다(`markBodyCreated` — 첫 바디만 나타남이다)
+        SW_TRANSIENT atomic<bool> _bTeleportPending;             ///< 틱 중 다른 워커가 세울 수 있어 원자값이다
+        SW_TRANSIENT SlotHandle   _spatialEntry;                 ///< 씬 공간 색인 항목(3D 캐릭터 · 강체만, 등록 ~ 해제)
     };
 } // namespace sw

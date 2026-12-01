@@ -25,10 +25,10 @@ namespace sw
         , _syncedLocalRotation{}
         , _shapeScale{ 1.0f, 1.0f, 1.0f }
         , _phase{ phase }
-        , _bRebuildPending{ false }
-        , _bStreamingHeld{ false }
-        , _bSyncedParented{ false }
-        , _bBodyCreated{ false }
+        , _bRebuildPending{ SW_FALSE }
+        , _bStreamingHeld{ SW_FALSE }
+        , _bSyncedParented{ SW_FALSE }
+        , _bBodyCreated{ SW_FALSE }
         , _bTeleportPending{ false }
         , _spatialEntry{}
     {

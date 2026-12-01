@@ -67,7 +67,7 @@ namespace sw
         PROPERTY( Category = "AI", DisplayName = "Team", Min = 0, Max = 3, Tooltip = "Team index; AI senses only look at teams other than their own" )
         uint8 _team{ 0 };
         PROPERTY( Category = "AI", DisplayName = "Visible", Tooltip = "Registers the body for sight; turn off for sources that are only heard" )
-        bool _bVisible{ true };
+        uint8 _bVisible : 1;
 
         SW_TRANSIENT float32    _noiseRadius;
         SW_TRANSIENT SlotHandle _arrEntry[static_cast<size_t>( AIStimulusKind::Count )];

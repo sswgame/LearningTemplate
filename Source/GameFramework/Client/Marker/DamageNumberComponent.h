@@ -104,7 +104,7 @@ namespace sw
         PROPERTY( Category = "Animation", DisplayName = "Alpha", Tooltip = "Current fade (1 to 0)", Min = 0.0, Max = 1.0, ReadOnly )
         float32 _alpha{ 0.0f };
         PROPERTY( Category = "Style", DisplayName = "Color", Tooltip = "Text color; alpha is multiplied by the fade" )
-        SRGBColor         _color{ 1.0f, 0.85f, 0.25f, 1.0f };
-        SW_TRANSIENT bool _bWarnedNoWidgetComponent; ///< 같은 오브젝트에 WidgetComponent 가 없다고 한 번 알렸다
+        SRGBColor          _color{ 1.0f, 0.85f, 0.25f, 1.0f };
+        SW_TRANSIENT uint8 _bWarnedNoWidgetComponent : 1; ///< 같은 오브젝트에 WidgetComponent 가 없다고 한 번 알렸다
     };
 } // namespace sw

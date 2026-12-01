@@ -184,8 +184,6 @@ namespace sw
         float32 _turnRate{ 8.0f };
         PROPERTY( Category = "Movement", DisplayName = "Drive Mode", Tooltip = "Who uses the crowd velocity: this agent moves the transform, the character controller, or nothing (steer only - a controller turns it into intent)" )
         NavAgentDriveMode _driveMode{ NavAgentDriveMode::Transform };
-        PROPERTY( Category = "Movement", Tooltip = "Turns the object to face its velocity" )
-        bool _bUpdateRotation{ true };
 
         SW_TRANSIENT NavMeshAgentMover _mover;
         SceneNavigationSubsystem*      _pSceneNavigation; ///< 등록한 씬의 내비게이션(등록 동안)
@@ -219,6 +217,8 @@ namespace sw
         SW_TRANSIENT uint8               _bRouteIntermediate : 1; ///< 군중 목표가 목적지가 아니라 중간 목표다(`NavStreamRoute`)
         SW_TRANSIENT uint8               _bVirtualMove       : 1; ///< 내려간 타일 위를 가상 이동한다(`NavStreamRoute`)
         SW_TRANSIENT uint8               _bVirtualOverLoaded : 1; ///< 가상 이동이 지난 갱신에 오른 타일 위였다(새로 든 것을 알아본다)
-        [[maybe_unused]] uint8           _reserved           : 6;
+        PROPERTY( Category = "Movement", Tooltip = "Turns the object to face its velocity" )
+        uint8                  _bUpdateRotation : 1;
+        [[maybe_unused]] uint8 _reserved        : 5;
     };
 } // namespace sw

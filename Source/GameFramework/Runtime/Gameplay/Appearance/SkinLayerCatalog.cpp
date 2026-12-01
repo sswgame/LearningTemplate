@@ -312,7 +312,10 @@ namespace sw
         return context.getIssues().size() == errorCountBefore;
     }
 
-    SkinLayerDef::SkinLayerDef() = default;
+    SkinLayerDef::SkinLayerDef()
+        : _bPlaceable{ SW_FALSE }
+    {
+    }
 
     const SkinLayerDef* SkinLayerCatalog::findLayer( const hashed_string& id ) const
     {

@@ -179,8 +179,6 @@ namespace sw
         float3 _exitOffset{ -1.5f, 0.0f, 0.0f };
         PROPERTY( Category = "Seat", DisplayName = "Enter Distance", Min = 0.0, Tooltip = "How close the rider must be to the vehicle to get on", Units = m )
         float32 _enterDistance{ 3.0f };
-        PROPERTY( Category = "Seat", DisplayName = "Driver Seat", Tooltip = "The rider here controls the vehicle" )
-        bool _bDriverSeat{ true };
         PROPERTY( Category = "Seat", DisplayName = "Ride Feel", Tooltip = "How the seat acceleration leans the rider, kicks the camera and drives the ride sounds" )
         RideFeelSettings _rideFeel{};
 
@@ -206,6 +204,8 @@ namespace sw
         SW_TRANSIENT uint8                                 _bBumpArmed            : 1; ///< 수직 가속이 문턱 아래로 내려가야 다음 충격을 건다
         SW_TRANSIENT uint8                                 _bRidePending          : 1; ///< 틱이 반응을 쟀고 `VehicleSeatSystem` 이 아직 걸지 않았다
         SW_TRANSIENT uint8                                 _bRestorePending       : 1; ///< 되살아난 탑승이다 — 조종자가 자기 폰을 쥔 뒤(첫 틱) 다시 앉힌다
-        [[maybe_unused]] uint8                             _reservedRideFlags     : 4;
+        PROPERTY( Category = "Seat", DisplayName = "Driver Seat", Tooltip = "The rider here controls the vehicle" )
+        uint8                  _bDriverSeat       : 1;
+        [[maybe_unused]] uint8 _reservedRideFlags : 3;
     };
 } // namespace sw

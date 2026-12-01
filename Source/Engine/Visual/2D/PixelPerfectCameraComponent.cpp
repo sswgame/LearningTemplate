@@ -116,14 +116,14 @@ namespace sw
         PROPERTY( DefaultName, Category = "Pixel Perfect", DisplayName = "Bar Sorting Layer", Tooltip = "Sorting layer of the letterbox bars (render2d.xml)", NameSource = SortingLayer )
         hashed_string _barSortingLayer{ "Overlay" };
         PROPERTY( Category = "Pixel Perfect", DisplayName = "Crop X", Tooltip = "Cover the area outside the reference width with bars (pillarbox)" )
-        bool _bCropX{ false };
+        uint8 _bCropX : 1;
         PROPERTY( Category = "Pixel Perfect", DisplayName = "Crop Y", Tooltip = "Cover the area outside the reference height with bars (letterbox)" )
-        bool _bCropY{ false };
+        uint8 _bCropY : 1;
         PROPERTY( Category = "Pixel Perfect", DisplayName = "Pixel Snapping", Tooltip = "Snap sprite origins to the screen pixel grid" )
-        bool _bPixelSnapping{ true };
+        uint8 _bPixelSnapping : 1;
         PROPERTY( Category = "Pixel Perfect", DisplayName = "Upscale Render Texture",
                   Tooltip = "Render at viewport / zoom and enlarge with point sampling, so rotated or sub-pixel sprites stay on the art pixel grid" )
-        bool                             _bUpscaleRenderTexture{ false };
+        uint8                            _bUpscaleRenderTexture : 1;
         SW_TRANSIENT float32             _publishedSnapUnit; ///< 마지막으로 알린 스냅 단위(0 = 끔). 저장하지 않습니다
         SW_TRANSIENT PixelPerfectLayout  _layout;            ///< 마지막 배치. 저장하지 않습니다
         SW_TRANSIENT SpriteInstanceBatch _barBatch;          ///< 레터박스 띠 넷(좌 · 우 · 아래 · 위). 저장하지 않습니다
@@ -152,7 +152,11 @@ namespace sw
     } // namespace
 
     PixelPerfectCameraComponent::PixelPerfectCameraComponent()
-        : _publishedSnapUnit{ 0.0f }
+        : _bCropX{ SW_FALSE }
+        , _bCropY{ SW_FALSE }
+        , _bPixelSnapping{ SW_TRUE }
+        , _bUpscaleRenderTexture{ SW_FALSE }
+        , _publishedSnapUnit{ 0.0f }
         , _layout{}
         , _barBatch{}
     {

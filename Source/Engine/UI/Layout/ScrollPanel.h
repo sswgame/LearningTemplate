@@ -116,8 +116,8 @@ namespace sw
         PROPERTY( DisplayName = "Min Thumb Length", Min = 0.0, Meta = "Units=ui" )
         float32 _minThumbLength{ 24.0f };
         PROPERTY( DisplayName = "Scroll Horizontal" )
-        bool _bScrollHorizontal{ false };
+        uint8 _bScrollHorizontal : 1;
         PROPERTY( DisplayName = "Scroll Vertical" )
-        bool _bScrollVertical{ true };
+        uint8 _bScrollVertical : 1;
     };
 } // namespace sw

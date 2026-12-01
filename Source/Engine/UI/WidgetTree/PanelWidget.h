@@ -120,7 +120,7 @@ namespace sw
 
         vector<unique_ptr<Widget>> _listChild;
         PROPERTY( DisplayName = "Clip Children" )
-        bool    _bClipChildren{ false };
+        uint8   _bClipChildren : 1;
         float32 _maxChildSlotHeight;
     };
 } // namespace sw

@@ -10,7 +10,8 @@
 namespace sw
 {
     SplineComponent::SplineComponent()
-        : _localPath{}
+        : _bClosed{ SW_FALSE }
+        , _localPath{}
         , _worldPath{}
         , _pathRevision{ 0 }
     {

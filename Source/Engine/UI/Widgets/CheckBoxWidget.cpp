@@ -30,6 +30,7 @@ namespace sw
         , _boxColor{ UIWidgetSkin::get()._checkBox._box._color }
         , _boxBorderColor{ UIWidgetSkin::get()._checkBox._box._borderColor }
         , _markColor{ UIWidgetSkin::get()._checkBox._mark._color }
+        , _bChecked{ SW_FALSE }
     {
         const UIWidgetSkin::CheckBox& skin = UIWidgetSkin::get()._checkBox;
         setBackground( skin._brush._normal );

@@ -178,7 +178,7 @@ namespace sw
         , _listArrangedColumnSize{}
         , _listArrangedRowSize{}
         , _outOfRangeCellCount{ 0 }
-        , _bWarnedOutOfRange{ false }
+        , _bWarnedOutOfRange{ SW_FALSE }
     {
     }
 

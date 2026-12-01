@@ -77,6 +77,7 @@ namespace sw
         , _bBumpArmed{ 1 }
         , _bRidePending{ 0 }
         , _bRestorePending{ 0 }
+        , _bDriverSeat{ SW_TRUE }
         , _reservedRideFlags{ 0 }
     {
         setCanEverTick( true );

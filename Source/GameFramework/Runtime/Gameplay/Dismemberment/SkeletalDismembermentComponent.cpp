@@ -247,8 +247,8 @@ namespace sw
         , _meshSubscription{}
         , _pIntactMesh{}
         , _pSeveredMesh{}
-        , _bTableLoaded{ false }
-        , _bRestorePending{ false }
+        , _bTableLoaded{ SW_FALSE }
+        , _bRestorePending{ SW_FALSE }
     {
         setCanEverTick( false );
     }

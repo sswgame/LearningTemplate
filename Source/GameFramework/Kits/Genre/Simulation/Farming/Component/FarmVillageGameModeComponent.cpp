@@ -51,7 +51,7 @@ namespace sw
         , _finePathing{ &_navGrid, &_pathfinder, WorldPlane::XZ }
         , _schedule{}
         , _pendingSave{}
-        , _bHasPendingSave{ false }
+        , _bHasPendingSave{ SW_FALSE }
         , _listPosition{}
         , _listBodySpeed{}
     {

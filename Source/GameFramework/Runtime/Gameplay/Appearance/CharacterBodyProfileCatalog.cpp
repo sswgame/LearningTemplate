@@ -159,7 +159,10 @@ namespace sw
         return current + ( target - current ) * follow;
     }
 
-    BodyFluidDef::BodyFluidDef() = default;
+    BodyFluidDef::BodyFluidDef()
+        : _bStrand{ SW_FALSE }
+    {
+    }
 
     float32 BodyFluidDef::computePathLength() const
     {
