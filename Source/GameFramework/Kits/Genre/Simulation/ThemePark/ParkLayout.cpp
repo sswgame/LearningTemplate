@@ -112,7 +112,7 @@ namespace sw
         ride._excitement           = def._excitement;
         ride._intensity            = def._intensity;
         ride._nausea               = def._nausea;
-        ride._cycleTime            = static_cast<float32>( def._cycleTimeSeconds.toSeconds() );
+        ride._cycleTimeSeconds     = def._cycleTimeSeconds;
         ride._capacity             = def._capacity;
         ride._price                = def._price;
         ride._runningCostPerMinute = def._runningCost;
@@ -142,15 +142,15 @@ namespace sw
             return false;
         }
         ParkRidePlacement placement;
-        placement._layoutID       = pLayout->_id;
-        placement._ride._id       = pLayout->_id;
-        placement._ride._name     = pLayout->_name;
-        placement._ride._capacity = def._capacity;
-        placement._position       = float3{ def._x, 0.0f, def._z };
-        placement._heading        = def._heading;
-        placement._loadTime       = static_cast<float32>( def._loadTimeSeconds.toSeconds() );
-        placement._buildCost      = def._cost;
-        placement._color          = def._color;
+        placement._layoutID        = pLayout->_id;
+        placement._ride._id        = pLayout->_id;
+        placement._ride._name      = pLayout->_name;
+        placement._ride._capacity  = def._capacity;
+        placement._position        = float3{ def._x, 0.0f, def._z };
+        placement._heading         = def._heading;
+        placement._loadTimeSeconds = def._loadTimeSeconds;
+        placement._buildCost       = def._cost;
+        placement._color           = def._color;
         _listPlacement.push_back( placement );
         return true;
     }

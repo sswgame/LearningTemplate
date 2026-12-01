@@ -8,7 +8,7 @@
 		<Point x="50" z="0"/><Point x="38" z="28"/><Point x="0" z="40"/><Point x="-38" z="28"/><Point x="-50" z="0"/><Point x="-38" z="-28"/><Point x="0" z="-40"/><Point x="38" z="-28"/>
 		<Checkpoint at="0.33"/><Checkpoint at="0.66"/>
 		<ItemBox at="0.2" offset="-2.5"/><ItemBox at="0.45" offset="2.5"/><ItemBox at="0.8" offset="0"/>
-		<BoostPad at="0.55" offset="0" length="4" width="4" duration="1"/>
+		<BoostPad at="0.55" offset="0" length="4" width="4" durationSeconds="1"/>
 		<Surface from="0.7" to="0.74" minOffset="2" maxOffset="6" scale="0.6" rollingResistance="0.1"/>
 	</Track>
 </KartTrackCatalog>

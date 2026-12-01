@@ -147,7 +147,7 @@ namespace sw
         float4        _color{ 1.0f, 1.0f, 1.0f, 1.0f };
         float32       _heading{ 0.0f }; ///< 코스터 스테이션의 방향(도)
         float32       _spin{ 0.0f };    ///< 평지 놀이기구가 운행 중 도는 빠르기(rad/s)
-        float32       _loadTime{ 15.0f };
+        Duration      _loadTimeSeconds{ Duration::fromSeconds( 15 ) };
         int32         _buildCost{ 1000 };
     };
 } // namespace sw

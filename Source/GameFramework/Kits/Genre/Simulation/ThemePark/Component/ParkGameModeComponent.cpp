@@ -311,7 +311,7 @@ namespace sw
                 SW_LOG_WARNING_ID( "ParkGameMode.FailedTestRunStalled", "[Park] %# failed its test run (stalled) - not built", pLayout->_name.c_str() );
                 return false;
             }
-            ride = ThemeParkSimulation::makeRideFromCoaster( placement._layoutID, pLayout->_name, stats, placement._ride._capacity, placement._loadTime );
+            ride = ThemeParkSimulation::makeRideFromCoaster( placement._layoutID, pLayout->_name, stats, placement._ride._capacity, placement._loadTimeSeconds );
             // 줄 입구는 스테이션 중앙 옆(바깥쪽)이다.
             const CoasterTrackFrame stationFrame = pCoaster->_pTrack->sample( ParkGameModeComponentInternal::kStationCenterDistance );
             ride._entrance                       = stationFrame._position - stationFrame._right * ParkGameModeComponentInternal::kEntranceSideDistance;

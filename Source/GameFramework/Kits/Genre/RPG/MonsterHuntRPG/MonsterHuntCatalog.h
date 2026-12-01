@@ -107,7 +107,7 @@ namespace sw
         PROPERTY( Min = 0.0 )
         float32 _toxicity{ 0.0f }; ///< 마시면 오르는 독성
         PROPERTY( Min = 0.0 )
-        float32 _duration{ 30.0f }; ///< 효과 지속 시간(초)
+        Duration _durationSeconds{ Duration::fromSeconds( 30 ) }; ///< 효과 지속 시간
         PROPERTY( Min = 1 )
         int32 _charges{ 1 }; ///< 명상으로 다시 차는 사용 횟수
         PROPERTY( Min = 0 )
@@ -328,7 +328,7 @@ namespace sw
      *       </Contract>
      *     </MonsterHuntCatalog>
      * @endcode
-     *       연금술 물건은 아이템 카탈로그에 적는다: `<Item id="swallow"><MonsterHuntAlchemy kind="Potion" toxicity="20" duration="20" charges="3"/></Item>`,
+     *       연금술 물건은 아이템 카탈로그에 적는다: `<Item id="swallow"><MonsterHuntAlchemy kind="Potion" toxicity="20" durationSeconds="20" charges="3"/></Item>`,
      *       `<Item id="necrophage_oil"><MonsterHuntAlchemy kind="Oil" element="NecrophageOil" hits="20"/></Item>`(오일은 hits 를 1 이상 적어야 한다).
      *       오일 · 폭탄 약점이 그 조각을 든 아이템인지는 다른 파일이라 판을 열 때 `validateItems` 가 본다.
      */

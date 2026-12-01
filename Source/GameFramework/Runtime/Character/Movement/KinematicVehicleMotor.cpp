@@ -414,7 +414,7 @@ namespace sw
         if ( tier > 0 )
         {
             pushEvent( KinematicVehicleEvent::Kind::MiniTurbo, tier );
-            startBoost( Duration::fromSeconds( _settings._drift._arrMiniTurboBoost[tier - 1] ), tier );
+            startBoost( _settings._drift._arrMiniTurboBoostSeconds[tier - 1], tier );
         }
     }
 

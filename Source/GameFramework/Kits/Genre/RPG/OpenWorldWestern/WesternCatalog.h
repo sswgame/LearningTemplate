@@ -34,7 +34,7 @@ namespace sw
         PROPERTY( Required )
         hashed_string _id{};
         PROPERTY( Min = 0.0 )
-        float32 _reportTime{ 15.0f }; ///< 시민 목격자가 신고하기까지 걸리는 시간(초). 보안관은 그 자리에서 신고한다
+        Duration _reportTimeSeconds{ Duration::fromSeconds( 15 ) }; ///< 시민 목격자가 신고하기까지 걸리는 시간. 보안관은 그 자리에서 신고한다
         PROPERTY( Min = 0 )
         int32 _bounty{ 5 }; ///< 신고되면 그 지역 현상금에 더하는 금액(달러)
         PROPERTY( Min = 0 )
@@ -430,7 +430,7 @@ namespace sw
      * @brief 서부극 키트의 XML 하나를 읽는 카탈로그입니다. 형식은 다음과 같습니다.
      * @code
      *     <WesternCatalog currency="Dollar" extraHitPenalty="1">
-     *       <Crime id="murder" bounty="50" wanted="2" honor="-40" reportTime="20"/>
+     *       <Crime id="murder" bounty="50" wanted="2" honor="-40" reportTimeSeconds="20"/>
      *       <Region id="lemoyne" wantedCooldown="60" disguiseScale="2" maskedBountyScale="0.5" bountyDecayPerDay="1" maxWanted="5"/>
      *       <Pursuit level="1" name="Search" lawmen="2"/><Pursuit level="3" name="Manhunt" lawmen="8" shootOnSight="true" bountyHunter="true"/>
      *       <Honor min="-1000" max="1000" start="0">

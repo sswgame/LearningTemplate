@@ -361,10 +361,10 @@ namespace sw
             (void)_director.getBuiltinIntensityModel().addSignal( hashed_string( "damageTaken" ), amount );
     }
 
-    void ShooterGameModeComponent::spawnEffect( const float3& position, float32 size, const float4& color, float32 lifetime )
+    void ShooterGameModeComponent::spawnEffect( const float3& position, float32 size, const float4& color, Duration lifetimeSeconds )
     {
         GameObjectManager* pManager = getObjectManager();
-        MeshComponent*     pMesh    = pManager != nullptr ? acquirePooledMesh( *pManager, _effectPool, _effectPoolSize, "ShotEffect", lifetime ) : nullptr;
+        MeshComponent*     pMesh    = pManager != nullptr ? acquirePooledMesh( *pManager, _effectPool, _effectPoolSize, "ShotEffect", lifetimeSeconds ) : nullptr;
         if ( pMesh == nullptr )
             return;
         pMesh->setLocalPosition( position );
@@ -374,14 +374,14 @@ namespace sw
         pMesh->setVisible( true );
     }
 
-    void ShooterGameModeComponent::spawnTracer( const float3& from, const float3& to, float32 width, const float4& color, float32 lifetime )
+    void ShooterGameModeComponent::spawnTracer( const float3& from, const float3& to, float32 width, const float4& color, Duration lifetimeSeconds )
     {
         const float3  span   = to - from;
         const float32 length = span.getLength();
         if ( length < 1.0e-3f )
             return;
         GameObjectManager* pManager = getObjectManager();
-        MeshComponent*     pMesh    = pManager != nullptr ? acquirePooledMesh( *pManager, _tracerPool, _tracerPoolSize, "Tracer", lifetime ) : nullptr;
+        MeshComponent*     pMesh    = pManager != nullptr ? acquirePooledMesh( *pManager, _tracerPool, _tracerPoolSize, "Tracer", lifetimeSeconds ) : nullptr;
         if ( pMesh == nullptr )
             return;
         // 단위 상자를 선분 가운데에 두고 진행 방향(요 · 피치)으로 돌려 Z 로 늘린다.
@@ -662,7 +662,7 @@ namespace sw
         _listPendingReplica.clear();
         for ( const EffectRequest& effect : _listPendingEffect )
         {
-            spawnEffect( effect._position, effect._size, effect._color, effect._lifetime );
+            spawnEffect( effect._position, effect._size, effect._color, effect._lifetimeSeconds );
         }
         _listPendingEffect.clear();
         if ( _appliedAutoPlay != ( isAutoPlayOn() ? 1 : 0 ) )
@@ -733,7 +733,7 @@ namespace sw
         (void)_tracerPool.prewarm( manager, static_cast<uint32>( _tracerPoolSize ), "Tracer" );
     }
 
-    MeshComponent* ShooterGameModeComponent::acquirePooledMesh( GameObjectManager& manager, PrefabPool& inoutPool, int32 poolSize, const utf8* pName, float32 lifetime )
+    MeshComponent* ShooterGameModeComponent::acquirePooledMesh( GameObjectManager& manager, PrefabPool& inoutPool, int32 poolSize, const utf8* pName, Duration lifetimeSeconds )
     {
         // 수명이 다해 스스로 숨은 것을 돌려받고 꺼낸다. 모두 쓰고 있으면 가장 먼저 꺼낸 것을 다시 쓴다 — 연사가 풀보다 빨라도 새 탄도선이 보인다.
         inoutPool.releaseBusyIf( manager, []( const GameObject& object )
@@ -746,7 +746,7 @@ namespace sw
         MeshComponent*          pMesh   = pObject != nullptr ? pObject->getComponent<MeshComponent>() : nullptr;
         if ( pEffect == nullptr || pMesh == nullptr )
             return nullptr;
-        pEffect->activate( lifetime );
+        pEffect->activate( lifetimeSeconds );
         return pMesh;
     }
 

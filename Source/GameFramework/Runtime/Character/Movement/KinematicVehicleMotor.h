@@ -100,8 +100,8 @@ namespace sw
         float32 _minSpeed{ 10.0f };
         PROPERTY( Tooltip = "Drift time to reach each mini-turbo tier" )
         Duration _arrMiniTurboTimeSeconds[kVehicleMiniTurboTierCount]{ Duration::fromSeconds( 0.6 ), Duration::fromSeconds( 1.3 ), Duration::fromSeconds( 2.2 ) };
-        PROPERTY( Units = s, Tooltip = "Boost time each tier gives" )
-        float32 _arrMiniTurboBoost[kVehicleMiniTurboTierCount]{ 0.5f, 1.0f, 1.6f };
+        PROPERTY( Tooltip = "Boost time each tier gives" )
+        Duration _arrMiniTurboBoostSeconds[kVehicleMiniTurboTierCount]{ Duration::fromSeconds( 0.5 ), Duration::fromSeconds( 1.0 ), Duration::fromSeconds( 1.6 ) };
         PROPERTY( Min = 0.0, Tooltip = "Nitro gauge filled per drift second (1 = one nitro)" )
         float32 _nitroFillPerSecond{ 0.35f };
         PROPERTY( Min = 0 )

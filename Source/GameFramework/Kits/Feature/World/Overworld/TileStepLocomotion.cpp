@@ -32,10 +32,10 @@ namespace sw
             _state = LocomotionState::Idle;
     }
 
-    void TileStepLocomotion::notifyStepStarted( float32 stepSeconds )
+    void TileStepLocomotion::notifyStepStarted( Duration stepSeconds )
     {
         // 시간이 0 이하면 타이머가 서지 않아 Walk 에 갇힌다 - 그 자리에서 끝난 걸음이다.
-        _stateTimer.start( Duration::fromSeconds( stepSeconds ) );
+        _stateTimer.start( stepSeconds );
         _state = _stateTimer.isActive() ? LocomotionState::Walk : LocomotionState::Idle;
     }
 
@@ -46,9 +46,9 @@ namespace sw
         _stateTimer.clear();
     }
 
-    void TileStepLocomotion::beginInteract( float32 duration )
+    void TileStepLocomotion::beginInteract( Duration durationSeconds )
     {
-        _stateTimer.start( Duration::fromSeconds( duration ) );
+        _stateTimer.start( durationSeconds );
         _state = _stateTimer.isActive() ? LocomotionState::Interact : LocomotionState::Idle;
     }
 

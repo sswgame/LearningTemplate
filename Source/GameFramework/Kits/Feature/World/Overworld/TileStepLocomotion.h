@@ -40,6 +40,9 @@ namespace sw
     public:
         REFLECT_BODY();
 
+        /** @brief `beginInteract` 의 기본 길이입니다. */
+        static constexpr Duration kInteractSeconds = Duration::fromMilliseconds( 200 );
+
         TileStepLocomotion();
 
         /** @brief 이동 상태를 설정합니다. */
@@ -47,7 +50,7 @@ namespace sw
         /** @brief 상태 타이머를 갱신합니다. */
         void update( GameSeconds frameTime );
         /** @brief 타일 스텝이 시작됐음을 알립니다. */
-        void notifyStepStarted( float32 stepSeconds );
+        void notifyStepStarted( Duration stepSeconds );
         /**
          * @brief 타일 스텝을 지금 당장 끝냅니다. 텔레포트처럼 걷는 시간이 없을 때만 씁니다.
          * @warning 걸음을 시작한 그 프레임에 이 함수를 부르면 `Walk` 상태가 한 프레임도 유지되지 못합니다.
@@ -56,7 +59,7 @@ namespace sw
          */
         void notifyStepFinished();
         /** @brief 상호작용 상태를 시작합니다. */
-        void beginInteract( float32 duration = 0.2f );
+        void beginInteract( Duration durationSeconds = kInteractSeconds );
 
         /** @brief 현재 이동 상태를 반환합니다. */
         LocomotionState getState() const { return _state; }

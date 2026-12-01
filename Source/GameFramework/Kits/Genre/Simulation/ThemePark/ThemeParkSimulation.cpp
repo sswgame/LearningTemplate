@@ -161,10 +161,10 @@ namespace sw
         built._listQueuePoint.clear();
         built._listRider.clear();
         built._cycleTimer.clear();
-        built._totalRiders = 0;
-        built._totalIncome = 0;
-        built._capacity    = MathUtil::max( 1, built._capacity );
-        built._cycleTime   = MathUtil::max( 1.0f, built._cycleTime );
+        built._totalRiders      = 0;
+        built._totalIncome      = 0;
+        built._capacity         = MathUtil::max( 1, built._capacity );
+        built._cycleTimeSeconds = MathUtil::max( Duration::fromSeconds( 1 ), built._cycleTimeSeconds );
         _listRide.push_back( built );
         updateParkRating();
         return static_cast<int32>( _listRide.size() ) - 1;
@@ -220,16 +220,16 @@ namespace sw
         return true;
     }
 
-    ParkRide ThemeParkSimulation::makeRideFromCoaster( const hashed_string& id, const string& name, const CoasterRideStats& stats, int32 capacity, float32 loadTime )
+    ParkRide ThemeParkSimulation::makeRideFromCoaster( const hashed_string& id, const string& name, const CoasterRideStats& stats, int32 capacity, Duration loadTimeSeconds )
     {
         ParkRide ride;
-        ride._id         = id;
-        ride._name       = name;
-        ride._excitement = stats._excitement;
-        ride._intensity  = stats._intensity;
-        ride._nausea     = stats._nausea;
-        ride._cycleTime  = MathUtil::max( 1.0f, stats._lapTime + loadTime );
-        ride._capacity   = MathUtil::max( 1, capacity );
+        ride._id               = id;
+        ride._name             = name;
+        ride._excitement       = stats._excitement;
+        ride._intensity        = stats._intensity;
+        ride._nausea           = stats._nausea;
+        ride._cycleTimeSeconds = MathUtil::max( Duration::fromSeconds( 1 ), Duration::fromSeconds( stats._lapTime ) + loadTimeSeconds );
+        ride._capacity         = MathUtil::max( 1, capacity );
         // 시작 값은 가치만큼 받는다(게임이 바꾼다).
         ride._price = static_cast<int32>( MathUtil::round( computeRideValue( ride ) ) );
         return ride;
@@ -390,7 +390,7 @@ namespace sw
                 ride._listRider.push_back( guestID );
             }
             if ( ride._listRider.empty() == false )
-                ride._cycleTimer.start( Duration::fromSeconds( ride._cycleTime ) );
+                ride._cycleTimer.start( ride._cycleTimeSeconds );
         }
     }
 
@@ -518,7 +518,7 @@ namespace sw
                 lastReject = ParkGuestThought::OutOfCash;
                 continue;
             }
-            const float32 expectedWait = static_cast<float32>( ride._listQueue.size() ) / static_cast<float32>( ride._capacity ) * ride._cycleTime;
+            const float32 expectedWait = static_cast<float32>( ride._listQueue.size() ) / static_cast<float32>( ride._capacity ) * static_cast<float32>( ride._cycleTimeSeconds.toSeconds() );
             if ( expectedWait > _settings._queuePatience )
             {
                 lastReject = ParkGuestThought::QueueTooLong;

@@ -245,10 +245,10 @@ namespace sw
         /** @brief 낼 탄착 효과 하나입니다. 틱이 끝난 뒤 디렉터의 풀에서 꺼냅니다. */
         struct EffectRequest
         {
-            float4  _color{};
-            float3  _position{};
-            float32 _size{ 0.1f };
-            float32 _lifetime{ 0.1f };
+            float4   _color{};
+            float3   _position{};
+            float32  _size{ 0.1f };
+            Duration _lifetimeSeconds{ Duration::fromMilliseconds( 100 ) };
         };
 
     private:
