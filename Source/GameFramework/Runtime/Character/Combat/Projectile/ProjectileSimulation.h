@@ -12,6 +12,7 @@
 #include "Core/Container/IDAllocator.h"
 #include "Core/Container/vector.h"
 #include "Core/Foundation/Constants.h"
+#include "Core/Foundation/Duration.h"
 #include "Core/Foundation/Macros.h"
 #include "Core/Foundation/TypeAliases.h"
 #include "Core/Foundation/expected.h"
@@ -56,14 +57,15 @@ namespace sw
      */
     struct SW_GF_API ProjectileState
     {
-        hashed_string      _defID; ///< 탄 정의 id(`ProjectileDef`, 카트 아이템). 정의를 쓰지 않는 쓰는 쪽은 비운다
-        float3             _position;
-        float3             _previousPosition; ///< 지난 걸음의 위치. 이 선분으로 맞음을 판정해 빠른 탄이 얇은 벽을 건너뛰지 않는다
-        float3             _velocity;
-        float32            _damage;
-        float32            _age;
-        float32            _travelled;   ///< 날아간 거리(m)
-        float32            _lifetime;    ///< 0 = 없음
+        hashed_string _defID; ///< 탄 정의 id(`ProjectileDef`, 카트 아이템). 정의를 쓰지 않는 쓰는 쪽은 비운다
+        float3        _position;
+        float3        _previousPosition; ///< 지난 걸음의 위치. 이 선분으로 맞음을 판정해 빠른 탄이 얇은 벽을 건너뛰지 않는다
+        float3        _velocity;
+        float32       _damage;
+        float32       _age;       ///< 쏜 뒤 지난 초. 걸음마다 deltaTime 을 더하는 누적기라 float 다
+        float32       _travelled; ///< 날아간 거리(m)
+        /// 0 = 없음. 쏠 때 정해 바뀌지 않는 수명이라 Duration 이다(언리얼 `AActor::InitialLifeSpan` 자리). 남은 수명을 따로 두지 않고 `_age` 와 견준다.
+        Duration           _lifetimeSeconds;
         float32            _range;       ///< 0 = 없음
         float32            _gravity;     ///< 아래(−Y) 가속(m/s²). 배율을 곱한 값이다
         float32            _drag;        ///< 초당 속도 감소 비율
@@ -196,11 +198,11 @@ namespace sw
             static constexpr size_t kRestitution = 37;
             static constexpr size_t kRadius      = 45;
             static constexpr size_t kRange       = 61;
-            static constexpr size_t kLifetime    = 65;
-            static constexpr size_t kDamage      = 77;
-            static constexpr size_t kVelocity    = 89;
-            static constexpr size_t kPosition    = 101;
-            static constexpr size_t kNameLength  = 105; ///< 이름 글자를 뺀 한 줄의 바이트 수이기도 하다(꿰뚫은 대상이 없을 때)
+            static constexpr size_t kLifetime    = 69; ///< 나노초 int64(8)
+            static constexpr size_t kDamage      = 81;
+            static constexpr size_t kVelocity    = 93;
+            static constexpr size_t kPosition    = 105;
+            static constexpr size_t kNameLength  = 109; ///< 이름 글자를 뺀 한 줄의 바이트 수이기도 하다(꿰뚫은 대상이 없을 때)
         };
 
         ProjectileSimulation();

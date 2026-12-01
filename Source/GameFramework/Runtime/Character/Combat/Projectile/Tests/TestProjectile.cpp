@@ -400,8 +400,8 @@ SW_TEST_CASE( ProjectileTest, RangeAndLifetimeEndTheProjectile )
     ProjectileState      ranged = Util::makeBullet( 7.0f );
     ranged._range               = 1.0f;
     (void)simulation.spawn( ranged );
-    ProjectileState timed = Util::makeBullet( 0.0f );
-    timed._lifetime       = 0.05f;
+    ProjectileState timed  = Util::makeBullet( 0.0f );
+    timed._lifetimeSeconds = Duration::fromMilliseconds( 50 );
     (void)simulation.spawn( timed );
 
     vector<ProjectileEvent> listEvent;

@@ -33,7 +33,7 @@ namespace sw
         float32                     _gravityScale{ 0.0f };
         float32                     _drag{ 0.0f };
         float32                     _range{ 0.0f };
-        float32                     _lifetime{ 0.0f };
+        Duration                    _lifetimeSeconds{}; ///< 0 = 없음. 쏠 때 정하는 수명이라 정의 칸과 같은 Duration 이다(언리얼 `AActor::InitialLifeSpan` 자리)
         float32                     _radius{ 0.0f };
         float32                     _homingRate{ 0.0f }; ///< 도/초
         float32                     _restitution{ 1.0f };

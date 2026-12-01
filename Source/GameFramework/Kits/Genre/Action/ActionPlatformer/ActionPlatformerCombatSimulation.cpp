@@ -69,14 +69,14 @@ namespace sw
         _projectiles.setPlaneNormal( float3{ 0.0f, 0.0f, 1.0f } ); // 화면 평면(XY)
     }
 
-    ProjectileState ActionPlatformerCombatSimulation::makeProjectile( const float2& position, const float2& velocity, int32 team, float32 damage, float32 lifetime )
+    ProjectileState ActionPlatformerCombatSimulation::makeProjectile( const float2& position, const float2& velocity, int32 team, float32 damage, Duration lifetimeSeconds )
     {
         ProjectileState projectile;
         projectile._position         = float3{ position._x, position._y, 0.0f };
         projectile._previousPosition = projectile._position;
         projectile._velocity         = float3{ velocity._x, velocity._y, 0.0f };
         projectile._damage           = damage;
-        projectile._lifetime         = lifetime;
+        projectile._lifetimeSeconds  = lifetimeSeconds;
         projectile._team             = team;
         return projectile;
     }
