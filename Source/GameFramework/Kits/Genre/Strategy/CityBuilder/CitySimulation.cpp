@@ -184,7 +184,7 @@ namespace sw
 
     bool CitySimulation::initialize( const CityCatalog& catalog, int32 width, int32 height, Wallet& wallet )
     {
-        const CitySettings& settings = catalog.getRules();
+        const CityRules& settings = catalog.getRules();
         if ( width < 1 || height < 1 )
         {
             SW_LOG_ERROR_ID( "CitySimulation.CitySimulationRefusedMapSize", "CitySimulation: refused map size %#x%# (needs >= 1 in both)", width, height );

@@ -30,7 +30,7 @@ namespace sw
         const optional<float32> damage = getParameter( "damage" );
         if ( range.has_value() == false || damage.has_value() == false )
         {
-            SW_LOG_ERROR_ID( "ArenaAbilities.AbilityNeedsParamName", "ability '%#' needs <Param name=\"range\"> and <Param name=\"damage\">", getConfig()._id.c_str() );
+            SW_LOG_ERROR_ID( "ArenaAbilities.AbilityNeedsParamName", "ability '%#' needs <Param name=\"range\"> and <Param name=\"damage\">", getDef()._id.c_str() );
             cancelAbility();
             return;
         }
@@ -85,7 +85,7 @@ namespace sw
         if ( pProjectile == nullptr )
         {
             SW_LOG_ERROR_ID( "ArenaAbilities.AbilityNeedsProjectile", "ability '%#' needs <Param name=\"projectile\" text=\"...\"> naming a projectile in the projectile catalog (got '%#')",
-                             getConfig()._id.c_str(), projectileID.c_str() );
+                             getDef()._id.c_str(), projectileID.c_str() );
             cancelAbility();
             return;
         }
@@ -116,7 +116,7 @@ namespace sw
         const optional<float32> duration = getParameter( "duration" );
         if ( duration.has_value() == false )
         {
-            SW_LOG_ERROR_ID( "ArenaAbilities.AbilityNeedsParamName3", "ability '%#' needs <Param name=\"duration\">", getConfig()._id.c_str() );
+            SW_LOG_ERROR_ID( "ArenaAbilities.AbilityNeedsParamName3", "ability '%#' needs <Param name=\"duration\">", getDef()._id.c_str() );
             endAbility();
             return;
         }

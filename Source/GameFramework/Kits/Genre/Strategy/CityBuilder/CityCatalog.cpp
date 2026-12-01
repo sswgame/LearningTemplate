@@ -37,7 +37,7 @@ namespace sw
 
     bool CityCatalog::loadRules( const XMLNode& node, ValidationContext& context )
     {
-        CitySettings rules;
+        CityRules rules;
         if ( XMLFields::readProperties( node, rules, context ) == false )
         {
             context.addError( "CityCatalog.RulesInvalid", "<Rules> has missing or out-of-range values" );

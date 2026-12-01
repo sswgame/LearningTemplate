@@ -129,7 +129,7 @@ namespace sw
     {
     }
 
-    bool CardBattle::initialize( const CardBattleCatalog& catalog, const CardBattleSettings& settings, const vector<hashed_string>& listDeckCardID,
+    bool CardBattle::initialize( const CardBattleCatalog& catalog, const CardBattleRules& settings, const vector<hashed_string>& listDeckCardID,
                                  const CardBattleEnemy& enemy, uint32 seed )
     {
         _pCatalog = &catalog;

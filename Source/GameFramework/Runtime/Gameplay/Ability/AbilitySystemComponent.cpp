@@ -342,7 +342,7 @@ namespace sw
             if ( spec._bPendingRemove == SW_TRUE )
                 continue;
             bool bTriggers = false;
-            for ( const TagID& triggerTag : spec._pAbility->getConfig()._ownedTagTriggerTags.getTags() )
+            for ( const TagID& triggerTag : spec._pAbility->getDef()._ownedTagTriggerTags.getTags() )
             {
                 if ( tag.isSubtagOf( triggerTag ) )
                 {

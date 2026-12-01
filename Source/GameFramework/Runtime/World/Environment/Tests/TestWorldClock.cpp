@@ -14,9 +14,9 @@ namespace
     struct WorldClockTestUtil
     {
         /** @brief 하루 24 초(1 초 = 1 시간), 계절 둘, 계절마다 2 일인 시계 설정입니다. */
-        static WorldClockSettings makeSettings()
+        static WorldClockRules makeSettings()
         {
-            WorldClockSettings settings;
+            WorldClockRules settings;
             settings._listSeason       = { hashed_string( "Spring" ), hashed_string( "Summer" ) };
             settings._dayLengthSeconds = Duration::fromSeconds( 24 );
             settings._startHour        = 0.0f;
@@ -40,8 +40,8 @@ namespace
 SW_TEST_CASE( WorldClockTest, RefusesSettingsOutOfRange )
 {
     SW_EXPECT_LOG( "WorldClock.WorldClockRefusedSettings" );
-    WorldClockSettings settings = WorldClockTestUtil::makeSettings();
-    settings._dayLengthSeconds  = Duration::zero();
+    WorldClockRules settings   = WorldClockTestUtil::makeSettings();
+    settings._dayLengthSeconds = Duration::zero();
     WorldClock clock;
     SW_EXPECT_FALSE( clock.initialize( settings ) );
 }
@@ -85,7 +85,7 @@ SW_TEST_CASE( WorldClockTest, RefusesToRunBeforeInitialize )
 
 SW_TEST_CASE( WorldClockTest, EmptySeasonListBecomesOneDefaultSeason )
 {
-    WorldClockSettings settings = WorldClockTestUtil::makeSettings();
+    WorldClockRules settings = WorldClockTestUtil::makeSettings();
     settings._listSeason.clear();
     WorldClock clock;
     SW_REQUIRE_TRUE( clock.initialize( settings ) );
@@ -148,7 +148,7 @@ SW_TEST_CASE( WorldClockTest, AdvanceToAPastHourGoesToTheNextDay )
 
 SW_TEST_CASE( WorldClockTest, PhasesFollowTheConfiguredHours )
 {
-    const WorldClockSettings settings;
+    const WorldClockRules settings;
     SW_EXPECT_TRUE( WorldClock::computePhaseAt( settings, 3.0f ) == DayPhase::Night );
     SW_EXPECT_TRUE( WorldClock::computePhaseAt( settings, 6.0f ) == DayPhase::Dawn );
     SW_EXPECT_TRUE( WorldClock::computePhaseAt( settings, 12.0f ) == DayPhase::Day );
@@ -165,8 +165,8 @@ SW_TEST_CASE( WorldClockTest, AdvancesAcrossEveryHourForAnyDayLength )
 {
     for ( const float32 secondsPerDay : { 1440.0f, 3500.0f, 5000.0f, 7000.0f, 10000.0f, 20000.0f, 86400.0f } )
     {
-        WorldClockSettings settings = WorldClockTestUtil::makeSettings();
-        settings._dayLengthSeconds  = Duration::fromSeconds( secondsPerDay );
+        WorldClockRules settings   = WorldClockTestUtil::makeSettings();
+        settings._dayLengthSeconds = Duration::fromSeconds( secondsPerDay );
         WorldClock clock;
         SW_REQUIRE_TRUE( clock.initialize( settings ) );
         for ( int32 minute = 0; minute < 24 * 60; ++minute )

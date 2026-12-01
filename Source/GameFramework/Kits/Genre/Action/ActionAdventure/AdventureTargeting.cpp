@@ -21,7 +21,7 @@ namespace sw
     {
     }
 
-    void AdventureTargeting::initialize( const AdventureTargetingSettings& settings )
+    void AdventureTargeting::initialize( const AdventureTargetingRules& settings )
     {
         _settings = settings;
         _selector.setSettings( settings._lockOn );

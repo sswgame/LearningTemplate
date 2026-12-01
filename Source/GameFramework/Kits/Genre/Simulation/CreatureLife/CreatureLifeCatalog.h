@@ -176,7 +176,7 @@ namespace sw
      *          게임이 C++ 기본값으로 마을을 열 길이 없다(감사 K-4, Lyra `ULyraExperienceDefinition` · 유니티 `ScriptableObject` 와 같은 자리).
      */
     REFLECT()
-    struct SW_KIT_API CreatureTownSettings
+    struct SW_KIT_API CreatureTownRules
     {
         REFLECT_BODY();
         PROPERTY( Required )
@@ -244,7 +244,7 @@ namespace sw
         const vector<CreatureSpeciesDef>& getSpecies() const { return _speciesCatalog.getAll(); }
         const TownAppealDef&              getAppeal() const { return _appeal; }
         /** @brief 규칙(`<Rules>`)입니다. 로드에 성공한 카탈로그는 반드시 한 줄을 가진다. */
-        const CreatureTownSettings& getRules() const { return _rules; }
+        const CreatureTownRules& getRules() const { return _rules; }
         /** @brief 서식지를 맞춰 볼 순서(차지하는 셀이 많은 것 먼저, 같으면 읽은 순서)의 index 를 반환합니다. */
         const vector<int32>& getHabitatMatchOrder() const { return _listHabitatOrder; }
 
@@ -269,7 +269,7 @@ namespace sw
         GameCatalog<CreatureAbilityDef> _abilityCatalog;
         vector<int32>                   _listHabitatOrder;
         TownAppealDef                   _appeal;
-        CreatureTownSettings            _rules;
+        CreatureTownRules               _rules;
         int32                           _rulesCount; ///< 읽은 `<Rules>` 줄 수(1 이상이어야 로드가 성공한다)
     };
 

@@ -61,7 +61,7 @@ namespace sw
 
     GameStateComponent::~GameStateComponent() = default;
 
-    GameStateInitResult GameStateComponent::initialize( const GameStateSettings& settings )
+    GameStateInitResult GameStateComponent::initialize( const GameStateDesc& settings )
     {
         if ( _restore.isOpen() )
             return GameStateInitResult::AlreadyInitialized;
@@ -119,7 +119,7 @@ namespace sw
     {
         Component::onBeginPlay();
         // 디렉터 없는 씬(시연 · 시험)만 데이터로 연다 — 디렉터가 있으면 그 설정으로 디렉터가 연다.
-        if ( _bOpenAtBeginPlay == SW_TRUE && initialize( GameStateSettings{} ) == GameStateInitResult::Refused )
+        if ( _bOpenAtBeginPlay == SW_TRUE && initialize( GameStateDesc{} ) == GameStateInitResult::Refused )
             SW_LOG_ERROR_ID( "GameState.OpenAtBeginPlayRefused", "GameState: could not open with default settings at begin play" );
     }
 
@@ -187,7 +187,7 @@ namespace sw
         _restore.receive( *this, std::move( bytes ) );
     }
 
-    GameStateComponent* GameStateComponent::openOnOwner( const Component& component, const GameStateSettings& settings, GameStateInitResult& outResult )
+    GameStateComponent* GameStateComponent::openOnOwner( const Component& component, const GameStateDesc& settings, GameStateInitResult& outResult )
     {
         outResult                  = GameStateInitResult::Refused;
         GameStateComponent* pState = findOnOwner( component );
@@ -200,7 +200,7 @@ namespace sw
         return outResult != GameStateInitResult::Refused ? pState : nullptr; // 거절한 까닭은 `initialize` 가 남겼다
     }
 
-    GameStateComponent* GameStateComponent::openOnOwner( const Component& component, const GameStateSettings& settings )
+    GameStateComponent* GameStateComponent::openOnOwner( const Component& component, const GameStateDesc& settings )
     {
         GameStateInitResult result = GameStateInitResult::Refused;
         return openOnOwner( component, settings, result );

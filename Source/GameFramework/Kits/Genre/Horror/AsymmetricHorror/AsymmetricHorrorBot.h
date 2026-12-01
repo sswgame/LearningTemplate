@@ -87,7 +87,7 @@ namespace sw
 {
     /** @brief 봇의 수치입니다(씬 데이터). */
     REFLECT()
-    struct SW_KIT_API AsymmetricHorrorBotSettings
+    struct SW_KIT_API AsymmetricHorrorBotRules
     {
         REFLECT_BODY();
 
@@ -114,7 +114,7 @@ namespace sw
         AsymmetricHorrorBot();
 
         /** @brief 수치를 정하고 살인마의 기억을 비웁니다. */
-        void initialize( const AsymmetricHorrorBotSettings& settings );
+        void initialize( const AsymmetricHorrorBotRules& settings );
         /** @brief 생존자 @p survivor 의 이번 명령을 정합니다. 움직일 수 없는 생존자는 빈 명령이고, 들렸거나 걸렸으면 몸부림칩니다. */
         AsymmetricHorrorCommand decideSurvivor( const AsymmetricHorrorMatch& match, const AsymmetricHorrorStage& stage, int32 survivor ) const;
         /** @brief 살인마를 한 걸음 움직입니다. */
@@ -129,8 +129,8 @@ namespace sw
         void patrol( AsymmetricHorrorMatch& inoutMatch, const AsymmetricHorrorStage& stage, float32 deltaTime ) const;
 
     private:
-        AsymmetricHorrorBotSettings _settings;
-        AIPerception                _perception;
-        vector<AIStimulus>          _listStimulus; ///< 걸음마다 비워 다시 쓰는 자극 그릇
+        AsymmetricHorrorBotRules _settings;
+        AIPerception             _perception;
+        vector<AIStimulus>       _listStimulus; ///< 걸음마다 비워 다시 쓰는 자극 그릇
     };
 } // namespace sw

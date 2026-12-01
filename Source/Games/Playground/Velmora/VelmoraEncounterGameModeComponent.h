@@ -84,7 +84,7 @@ namespace sw
         PROPERTY( Category = "Combat", DisplayName = "Boss Delay", Tooltip = "Seconds between clearing the hall (or entering a boss region) and the boss fight", Min = 0.1 )
         Duration _bossDelaySeconds;
         PROPERTY( Required, Category = "Player", DisplayName = "Room", Tooltip = "Dash, invulnerability, attack cooldown and damage of the player; every value is required" )
-        ActionCombatRoomSettings _roomSettings;
+        ActionCombatRoomRules _roomSettings;
 
         SW_TRANSIENT ActionCombatRoom _room;
         SW_TRANSIENT Countdown        _bossDelay;

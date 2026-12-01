@@ -207,7 +207,7 @@ namespace sw
         {
             GameStateComponent* pSession = pSessionObject->addComponent<GameStateComponent>();
             if ( pSession != nullptr )
-                (void)pSession->initialize( GameStateSettings{} );
+                (void)pSession->initialize( GameStateDesc{} );
         }
         addDirector( manager, kEveryoneDirector, kEveryoneFrames );
         addDirector( manager, kPlayerDirector, kPlayerFrames );

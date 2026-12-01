@@ -21,12 +21,12 @@ namespace sw
         , _bMagicUpgraded{ SW_FALSE }
     {
         // 기본 설정은 선언된 범위 안이다(테스트 `AdventureVitalsTest.RefusesOutOfRangeSettingsInsteadOfClamping` 이 지킨다).
-        const bool bDefaultsAccepted = initialize( AdventureVitalsSettings{} );
+        const bool bDefaultsAccepted = initialize( AdventureVitalsRules{} );
         SW_ASSERT( bDefaultsAccepted );
         (void)bDefaultsAccepted;
     }
 
-    bool AdventureVitals::initialize( const AdventureVitalsSettings& settings )
+    bool AdventureVitals::initialize( const AdventureVitalsRules& settings )
     {
         const string rangeError = ConfigRangeUtil::describeRangeErrors( settings );
         if ( rangeError.empty() == false )
@@ -36,12 +36,12 @@ namespace sw
         }
 
         // 따로 만들어 모두 받아들여질 때만 바꾼다 — 하나라도 거절되면 상태는 그대로다.
-        HealthSettings healthSettings;
+        HealthRules healthSettings;
         healthSettings._maxHealth = static_cast<float32>( settings._startHeartCount * kQuartersPerHeart );
-        RegenGaugeSettings magicSettings;
+        RegenGaugeRules magicSettings;
         magicSettings._max       = settings._magicMax;
         magicSettings._regenRate = 0.0f; // 마법은 저절로 차지 않는다(항아리나 물약으로 채운다)
-        RegenGaugeSettings staminaSettings;
+        RegenGaugeRules staminaSettings;
         staminaSettings._max               = settings._staminaMax;
         staminaSettings._regenRate         = settings._staminaRegenRate;
         staminaSettings._regenDelaySeconds = settings._staminaRegenDelaySeconds;
@@ -68,7 +68,7 @@ namespace sw
 
     bool AdventureVitals::resetHealth()
     {
-        HealthSettings health;
+        HealthRules health;
         health._maxHealth = static_cast<float32>( _heartCount * kQuartersPerHeart );
         return _health.initialize( health );
     }

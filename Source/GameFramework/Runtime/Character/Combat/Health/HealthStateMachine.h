@@ -32,7 +32,7 @@ namespace sw
      * @details 범위는 필드의 `PROPERTY( Min · Max )` 이고, 벗어난 값은 `HealthStateMachine::initialize` 가 오류로 거절한다(`ConfigRangeUtil`). 값을 조용히 맞추지 않는다(폴백 금지 원칙).
      */
     REFLECT()
-    struct SW_GF_API HealthSettings
+    struct SW_GF_API HealthRules
     {
         REFLECT_BODY();
         PROPERTY( Min = 1.0 )
@@ -144,14 +144,14 @@ namespace sw
     public:
         REFLECT_BODY();
 
-        /** @brief 기본 설정(`HealthSettings{}`, 범위 안)으로 가득 찬 상태입니다. 다른 설정은 `initialize` 로 줍니다. */
+        /** @brief 기본 설정(`HealthRules{}`, 범위 안)으로 가득 찬 상태입니다. 다른 설정은 `initialize` 로 줍니다. */
         HealthStateMachine();
 
         /**
          * @brief 설정을 두고 가득 찬 상태로 시작합니다. 죽음, 기절 횟수, 알림도 비웁니다.
-         * @details 범위 밖 값(`HealthSettings` 의 `PROPERTY( Min · Max )`)은 오류를 남기고 거절하며 false 를 반환한다. 거절하면 상태는 그대로이다. 값을 조용히 맞추지 않는다.
+         * @details 범위 밖 값(`HealthRules` 의 `PROPERTY( Min · Max )`)은 오류를 남기고 거절하며 false 를 반환한다. 거절하면 상태는 그대로이다. 값을 조용히 맞추지 않는다.
          */
-        [[nodiscard]] bool initialize( const HealthSettings& settings );
+        [[nodiscard]] bool initialize( const HealthRules& settings );
         /** @brief 지금 설정 그대로 처음 상태로 되돌립니다(가득 찬 체력, 기절 횟수와 알림을 비움). 설정을 새로 받지 않으므로 실패하지 않습니다. 이미 `initialize` 한 개체를 다시 쓸 때 부릅니다. */
         void reset();
         /** @brief 같은 설정으로 가득 찬 상태로 복원합니다(리스폰). 기절 횟수는 남기며, 지우려면 `resetDownCount` 를 부릅니다. */
@@ -202,18 +202,18 @@ namespace sw
         /** @brief 쌓인 알림을 꺼내지 않고 버립니다. 알림을 쓰지 않는 쪽이 받을 목록을 만들어 복사하지 않도록 둔 함수입니다. */
         void discardEvents() { _eventBuffer.clear(); }
 
-        const HealthSettings& getSettings() const { return _settings; }
-        LifeState             getState() const { return _state; }
-        bool                  isAlive() const { return _state == LifeState::Alive; }
-        bool                  isDowned() const { return _state == LifeState::Downed; }
-        bool                  isDead() const { return _state == LifeState::Dead; }
-        float32               getHealth() const { return _health; }
-        float32               getHealthRatio() const;
-        float32               getShield() const { return _shield; }
-        float32               getDownedHealth() const { return _downedHealth; }
-        int32                 getDownCount() const { return _downCount; }
-        bool                  isReviving() const { return _bReviving == SW_TRUE; }
-        int32                 getReviverID() const { return _reviverID; }
+        const HealthRules& getSettings() const { return _settings; }
+        LifeState          getState() const { return _state; }
+        bool               isAlive() const { return _state == LifeState::Alive; }
+        bool               isDowned() const { return _state == LifeState::Downed; }
+        bool               isDead() const { return _state == LifeState::Dead; }
+        float32            getHealth() const { return _health; }
+        float32            getHealthRatio() const;
+        float32            getShield() const { return _shield; }
+        float32            getDownedHealth() const { return _downedHealth; }
+        int32              getDownCount() const { return _downCount; }
+        bool               isReviving() const { return _bReviving == SW_TRUE; }
+        int32              getReviverID() const { return _reviverID; }
         /** @brief 부활 진행 0..1 입니다. */
         float32 getReviveProgress() const;
         bool    isInvulnerable() const { return _invulnerable.isActive(); }
@@ -228,14 +228,14 @@ namespace sw
 
     private:
         /** @brief 범위를 본 뒤의 설정으로 상태를 비웁니다(`initialize` 와 기본 생성자가 부른다). */
-        void applySettings( const HealthSettings& settings );
+        void applySettings( const HealthRules& settings );
         void enterDowned( optional<int32> instigatorID );
         void enterDead( optional<int32> instigatorID );
         void finishRevive();
         void pushEvent( HealthEventKind type, float32 amount, optional<int32> instigatorID );
 
     private:
-        SW_CODEC_STATE HealthSettings _settings;
+        SW_CODEC_STATE HealthRules _settings;
         SW_TRANSIENT NotificationBuffer<HealthEvent> _eventBuffer;
         PROPERTY( RuntimeState, Min = 0 )
         float32 _health;

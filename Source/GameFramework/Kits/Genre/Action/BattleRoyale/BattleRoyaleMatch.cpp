@@ -58,7 +58,7 @@ namespace sw
         _time           = 0.0f;
         _nextSupplyDrop = 0;
 
-        MatchSettings settings;
+        MatchRules settings;
         settings._bRespawn              = SW_FALSE;
         settings._bLastTeamStandingWins = SW_TRUE;
         settings._scorePerKill          = 0;
@@ -92,7 +92,7 @@ namespace sw
         BattleRoyalePlayer&          player         = outPlayer;
         player._team                                = team;
 
-        HealthSettings healthMachine;
+        HealthRules healthMachine;
         healthMachine._maxHealth                      = playerSettings._maxHealth;
         healthMachine._downedHealth                   = playerSettings._downedHealth;
         healthMachine._bleedoutRate                   = playerSettings._bleedoutRate;

@@ -53,9 +53,9 @@ namespace
     struct AdventureWearTestUtil
     {
         /** @brief 한 번 칠 때 1, 던질 때 2 닳고, 부서지는 한 방은 2 배, 25 % 아래면 경고하는 규칙입니다(코드에는 기본값이 없다). */
-        static sw::AdventureWeaponWearSettings makeSettings()
+        static sw::AdventureWeaponWearRules makeSettings()
         {
-            sw::AdventureWeaponWearSettings settings;
+            sw::AdventureWeaponWearRules settings;
             settings._wearPerHit      = 1.0f;
             settings._wearPerThrow    = 2.0f;
             settings._breakMultiplier = 2.0f;
@@ -133,7 +133,7 @@ SW_TEST_CASE( AdventureWorldMapTest, ExchangeKeepsOrbsWhenItCannotGive )
 {
     sw::AdventureWorldMap world;
     SW_REQUIRE_TRUE( world.loadFromDetachedText( kWorldXML, "AdventureWorldMapTest" ) );
-    sw::AdventureVitalsSettings settings;
+    sw::AdventureVitalsRules settings;
     settings._startHeartCount  = 1;
     settings._maxHeartCount    = 2;
     settings._staminaVessel    = 10.0f;
@@ -275,8 +275,8 @@ SW_TEST_CASE( AdventureWeaponWearTest, ThrowWearsMoreAndOutOfRangeIsSafe )
     SW_EXPECT_TRUE( wear.strike( inventory, -1, 7.0f )._itemID.empty() );
     SW_EXPECT_TRUE( wear.strike( inventory, 2, 7.0f )._itemID.empty() );
 
-    sw::AdventureWeaponWearSettings settings = AdventureWearTestUtil::makeSettings();
-    settings._breakMultiplier                = 3.0f;
+    sw::AdventureWeaponWearRules settings = AdventureWearTestUtil::makeSettings();
+    settings._breakMultiplier             = 3.0f;
     wear.setSettings( settings );
     SW_REQUIRE_EQUAL( 1, inventory.addItem( kSword, 1 ) );
     settings._wearPerHit = 100.0f;

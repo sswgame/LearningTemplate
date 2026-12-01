@@ -216,7 +216,7 @@ namespace sw
     struct RTSPlayer
     {
         float3  _startPosition{};
-        Wallet* _pWallet{ nullptr }; ///< 빌린 지갑이다(`addPlayer` 뒤 늘 있다). `RTSSettings` 의 통화(광물, 가스)를 담는다. 지역 플레이어는 공유 지갑을 쓰고, AI 의 지갑은 게임이 가지고 있다
+        Wallet* _pWallet{ nullptr }; ///< 빌린 지갑이다(`addPlayer` 뒤 늘 있다). `RTSRules` 의 통화(광물, 가스)를 담는다. 지역 플레이어는 공유 지갑을 쓰고, AI 의 지갑은 게임이 가지고 있다
         int32   _supplyUsed{ 0 };
         int32   _supplyCap{ 0 };
         int32   _team{ 0 };
@@ -382,9 +382,9 @@ namespace sw
         /** @brief 남은 팀이 하나 이하라 판이 끝났으면 true 입니다. 마지막 팀들이 같은 걸음에 함께 탈락하면 이긴 팀 없이 끝난다(무승부). */
         bool isMatchOver() const { return _bMatchOver != SW_FALSE; }
 
-        const NavGrid&     getGrid() const { return _grid; }
-        const RTSCatalog*  getCatalog() const { return _pCatalog; }
-        const RTSSettings& getSettings() const { return _settings; }
+        const NavGrid&    getGrid() const { return _grid; }
+        const RTSCatalog* getCatalog() const { return _pCatalog; }
+        const RTSRules&   getSettings() const { return _settings; }
         /** @brief 시뮬레이션 시각(초)입니다. 차이만 뜻이 있다 — 커지면 기준을 옮긴다(`TimeRolloverUtil::rebase`, 플레이어의 알림 시각도 같이 옮긴다). */
         float32 getTime() const { return _time; }
         /** @brief 그 셀을 왼쪽 아래로 하는 건물의 가운데 위치를 반환합니다. */
@@ -468,7 +468,7 @@ namespace sw
         vector<RTSUnitID>                       _listQueryScratch;
         FlowFieldCache                          _flowParams; ///< 무리 이동이 목적지마다 나눠 쓰는 흐름장(땅 격자)
         const RTSCatalog*                       _pCatalog;
-        RTSSettings                             _settings;
+        RTSRules                                _settings;
         FixedStepTimer                          _stepTimer;
         float32                                 _time;
         LandBinding                             _land;         ///< 빌린 공유 땅(없으면 단독 동작)

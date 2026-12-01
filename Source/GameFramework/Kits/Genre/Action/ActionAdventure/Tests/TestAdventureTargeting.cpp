@@ -28,7 +28,7 @@ namespace
         /** @brief 회피 0.5 초 · 옆 뛰기 0.25 초 · 무적 0.25 초로 시작합니다. */
         static void setUp( sw::AdventureTargeting& targeting )
         {
-            sw::AdventureTargetingSettings settings;
+            sw::AdventureTargetingRules settings;
             settings._deadZone                 = 0.3f;
             settings._backflipDurationSeconds  = sw::Duration::fromMilliseconds( 500 );
             settings._sideHopDurationSeconds   = sw::Duration::fromMilliseconds( 250 );

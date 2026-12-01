@@ -82,7 +82,7 @@ namespace
         MoveCatalog           _moves{};
         FighterCatalog        _fighters{};
         FightingMatch         _match{};
-        FightingSettings      _settings{};
+        FightingRules         _settings{};
         InputFrame            _arrHold[FightingMatch::kPlayerCount]{};
         vector<FightingEvent> _listEvent{};
 
@@ -700,7 +700,7 @@ SW_TEST_CASE_F( FightingRulesTest, BrokenSettingsAndHealthAreRefused )
 {
     SW_EXPECT_LOG( "FightingMatch.FightingMatchRefusedSettings" );
     SW_EXPECT_LOG( "FightingMatch.FighterHealthOutOfRange" );
-    FightingSettings broken;
+    FightingRules broken;
     broken._roundsToWin = 0;
     SW_EXPECT_FALSE( _match.initialize( def( "basic" ), def( "basic" ), broken ) );
 

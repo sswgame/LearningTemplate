@@ -29,9 +29,9 @@ namespace sw
             /// @brief 순서 퍼즐 하나의 상태 바이트 최소 크기입니다. id(4) + 회로(스텝 번호 · 누적 시간 · 노드 수 4 바이트씩)
             static constexpr uint32 kSequenceStateMinBytes = 16;
 
-            static RegenGaugeSettings makeSanitySettings( const SurvivalHorrorRules& rules )
+            static RegenGaugeRules makeSanitySettings( const SurvivalHorrorRules& rules )
             {
-                RegenGaugeSettings settings;
+                RegenGaugeRules settings;
                 settings._max               = rules._maxSanity;
                 settings._regenRate         = rules._sanityRegen;
                 settings._regenDelaySeconds = rules._sanityRegenDelaySeconds;
@@ -39,9 +39,9 @@ namespace sw
                 return settings;
             }
 
-            static RegenGaugeSettings makeBatterySettings( const SurvivalHorrorRules& rules )
+            static RegenGaugeRules makeBatterySettings( const SurvivalHorrorRules& rules )
             {
-                RegenGaugeSettings settings;
+                RegenGaugeRules settings;
                 settings._max               = rules._maxBattery;
                 settings._regenRate         = 0.0f;
                 settings._regenDelaySeconds = Duration::zero();

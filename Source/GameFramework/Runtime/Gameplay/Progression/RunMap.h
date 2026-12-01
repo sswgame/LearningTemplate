@@ -57,7 +57,7 @@ namespace sw
 {
     /** @brief 지도 설정입니다. */
     REFLECT()
-    struct SW_GF_API RunMapSettings
+    struct SW_GF_API RunMapRules
     {
         REFLECT_BODY();
 
@@ -106,10 +106,10 @@ namespace sw
         static constexpr int32 kStart = -1; ///< 아직 첫 층을 고르지 않았다
 
         /** @brief `<RunMap floors="15" columns="7" paths="6"><Node kind="Battle" weight="5" minFloor="0"/>...<Floor index="0" kind="Battle"/></RunMap>` */
-        [[nodiscard]] static bool loadSettings( string_view xmlText, string_view sourceName, RunMapSettings& outSettings );
+        [[nodiscard]] static bool loadSettings( string_view xmlText, string_view sourceName, RunMapRules& outSettings );
 
         /** @brief 지도를 새로 긋습니다. 설정이 `PROPERTY( Min )` 범위 밖이거나 시드가 0 이면 오류를 남기고 false 이며 지도를 바꾸지 않습니다(값을 조용히 맞추지 않는다). */
-        [[nodiscard]] bool generate( const RunMapSettings& settings, uint32 seed );
+        [[nodiscard]] bool generate( const RunMapRules& settings, uint32 seed );
         /** @brief 현재 위치에서 갈 수 있는 노드입니다. 시작 상태이면 첫 층 전체입니다. */
         void collectChoices( vector<int32>& outListNode ) const;
         /** @brief 노드로 이동합니다. 갈 수 없는 노드이면 false 입니다. */
@@ -131,7 +131,7 @@ namespace sw
     private:
         int32         getOrCreateNode( int32 floor, int32 column );
         bool          intersectsExisting( int32 floor, int32 fromColumn, int32 toColumn ) const;
-        hashed_string pickKind( const RunMapSettings& settings, int32 floor, const hashed_string& previousKind, GameRandom& random ) const;
+        hashed_string pickKind( const RunMapRules& settings, int32 floor, const hashed_string& previousKind, GameRandom& random ) const;
 
     private:
         PROPERTY( RuntimeState )

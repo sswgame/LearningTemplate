@@ -102,7 +102,7 @@ namespace
         ProjectileCatalog      _projectiles{};
         MoveCatalog            _moves{};
         MechCatalog            _mechs{};
-        MechArenaSettings      _settings{};
+        MechArenaRules         _settings{};
         MechArenaSimulation    _world{};
         vector<MechArenaEvent> _listEvent{};
 
@@ -806,7 +806,7 @@ SW_TEST_CASE_F( MechArenaRulesTest, BrokenSettingsAreRefused )
 {
     SW_EXPECT_LOG( "MechArenaSimulation.MechArenaSimulationRefusedSettings" );
     SW_REQUIRE_TRUE( openDuel( "gunner", "gunner" ) );
-    MechArenaSettings broken;
+    MechArenaRules broken;
     broken._fixedStep = 0.0f;
     SW_EXPECT_FALSE( _world.initialize( broken, _mechs, _weapons, _projectiles, _moves ) );
     SW_EXPECT_EQUAL( 2, _world.getPilotCount() );
@@ -891,7 +891,7 @@ SW_TEST_CASE_F( MechArenaRulesTest, StateCarriesTheSeed )
     SW_REQUIRE_TRUE( openDuel( "gunner", "gunner", 3.0f ) );
     step( 1 );
     const vector<uint8> listSaved = writeBytes( _world );
-    MechArenaSettings   other     = _settings;
+    MechArenaRules      other     = _settings;
     other._seed                   = _settings._seed + 1u;
     MechArenaSimulation restored;
     SW_REQUIRE_TRUE( restored.initialize( other, _mechs, _weapons, _projectiles, _moves ) );

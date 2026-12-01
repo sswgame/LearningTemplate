@@ -338,7 +338,7 @@ SW_TEST_CASE( CardGameReadStateTest, StandardCardMatchesTheDeckRule )
  */
 SW_TEST_CASE( CardGameReadStateTest, KlondikeRefusesImpossibleBoards )
 {
-    sw::KlondikeSettings settings;
+    sw::KlondikeRules settings;
     settings._maxRecycle = 2;
     sw::KlondikeGame game;
     SW_REQUIRE_TRUE( game.initialize( settings, 11u ) );
@@ -400,7 +400,7 @@ SW_TEST_CASE( CardGameReadStateTest, KlondikeRefusesImpossibleBoards )
  */
 SW_TEST_CASE( CardGameReadStateTest, SheddingCardRefusesImpossibleTables )
 {
-    sw::SheddingCardSettings settings;
+    sw::SheddingCardRules settings;
     settings._playerCount = 2;
     sw::SheddingCardGame game;
     SW_REQUIRE_TRUE( game.initialize( settings, 21u ) );
@@ -453,8 +453,8 @@ SW_TEST_CASE( CardGameReadStateTest, SheddingCardRefusesImpossibleTables )
  */
 SW_TEST_CASE( CardGameReadStateTest, MatgoRefusesImpossibleTables )
 {
-    const sw::MatgoSettings settings = sw::MatgoSettings::makeMatgo();
-    sw::MatgoGame           game;
+    const sw::MatgoRules settings = sw::MatgoRules::makeMatgo();
+    sw::MatgoGame        game;
     SW_REQUIRE_TRUE( game.initialize( settings, 31u ) );
     sw::Archive written;
     game.writeState( written );
@@ -537,13 +537,13 @@ SW_TEST_CASE( CardGameReadStateTest, HwatuCardMatchesTheDeck )
 SW_TEST_CASE( CardGameReadStateTest, PokerRefusesImpossibleTables )
 {
     sw::PokerTable table;
-    SW_REQUIRE_TRUE( table.initialize( sw::PokerSettings{}, { 100, 100 } ) );
+    SW_REQUIRE_TRUE( table.initialize( sw::PokerRules{}, { 100, 100 } ) );
     sw::GameRandom random( 41u );
     SW_REQUIRE_TRUE( table.startHand( random ) );
     sw::Archive written;
     table.writeState( written );
     sw::PokerTable restored;
-    SW_REQUIRE_TRUE( restored.initialize( sw::PokerSettings{}, { 100, 100 } ) );
+    SW_REQUIRE_TRUE( restored.initialize( sw::PokerRules{}, { 100, 100 } ) );
     SW_REQUIRE_TRUE( CardGameReadStateTestUtil::readInto( restored, written ) );
     SW_EXPECT_EQUAL( table.getCurrentSeat(), restored.getCurrentSeat() );
     SW_EXPECT_EQUAL( table.computePotTotal(), restored.computePotTotal() );
@@ -639,7 +639,7 @@ SW_TEST_CASE( CardGameReadStateTest, DeckBattleRefusesImpossibleBattles )
 {
     sw::CardBattleCatalog catalog;
     SW_REQUIRE_TRUE( catalog.loadFromDetachedText( kCardBattleXML, "CardGameReadStateTest" ) );
-    sw::CardBattleSettings settings;
+    sw::CardBattleRules settings;
     settings._playerHP      = 50;
     settings._energyPerTurn = 3;
     settings._drawPerTurn   = 1;

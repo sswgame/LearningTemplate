@@ -72,7 +72,7 @@ namespace
         {
             SW_REQUIRE_TRUE( _catalog.loadFromDetachedText( kOutlawXML, "WesternOutlawTest" ) );
             _reputation.initialize( _catalog.getHonorReputation() );
-            SW_REQUIRE_TRUE( _clock.initialize( WorldClockSettings{} ) );
+            SW_REQUIRE_TRUE( _clock.initialize( WorldClockRules{} ) );
             SW_REQUIRE_TRUE( _loot.loadFromDetachedText( kOutlawLootXML, "WesternOutlawTestLoot" ) );
             SW_REQUIRE_TRUE( _items.loadFromDetachedText( kOutlawItemsXML, "WesternOutlawTestItems" ) );
             SW_REQUIRE_TRUE( _bag.initialize( _items, 4 ) );

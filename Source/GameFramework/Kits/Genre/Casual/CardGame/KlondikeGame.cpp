@@ -16,7 +16,7 @@ namespace sw
         struct KlondikeGameInternal
         {
             /** @brief 설정이 선언된 범위 안인지 봅니다. 밖이면 오류를 남기고 false 입니다(맞추지 않는다). */
-            [[nodiscard]] static bool acceptSettings( const KlondikeSettings& settings )
+            [[nodiscard]] static bool acceptSettings( const KlondikeRules& settings )
             {
                 const string rangeError = ConfigRangeUtil::describeRangeErrors( settings );
                 if ( rangeError.empty() == false )
@@ -27,7 +27,7 @@ namespace sw
                 return true;
             }
 
-            static void serializeBoard( StateIO& io, const KlondikeSettings& settings, KlondikeState& state )
+            static void serializeBoard( StateIO& io, const KlondikeRules& settings, KlondikeState& state )
             {
                 for ( int32 column = 0; column < KlondikeState::kColumnCount; ++column )
                 {
@@ -53,7 +53,7 @@ namespace sw
             }
 
             /** @brief 읽은 판이 규칙으로 나올 수 있는 판인지 봅니다. 파운데이션은 무늬별로 에이스부터 하나씩 쌓이고, 카드는 트럼프 52장이며 겹치지 않습니다. */
-            [[nodiscard]] static bool isBoardValid( const KlondikeState& state, const KlondikeSettings& settings )
+            [[nodiscard]] static bool isBoardValid( const KlondikeState& state, const KlondikeRules& settings )
             {
                 vector<const CardPile*> listPile{ &state._stock, &state._waste };
                 for ( const CardPile& tableau : state._arrTableau )
@@ -85,7 +85,7 @@ namespace sw
     {
     }
 
-    bool KlondikeGame::initialize( const KlondikeSettings& settings, uint32 seed )
+    bool KlondikeGame::initialize( const KlondikeRules& settings, uint32 seed )
     {
         if ( KlondikeGameInternal::acceptSettings( settings ) == false )
             return false;
@@ -96,7 +96,7 @@ namespace sw
         return initializeWithDeck( settings, deck );
     }
 
-    bool KlondikeGame::initializeWithDeck( const KlondikeSettings& settings, const CardPile& deck )
+    bool KlondikeGame::initializeWithDeck( const KlondikeRules& settings, const CardPile& deck )
     {
         if ( KlondikeGameInternal::acceptSettings( settings ) == false )
             return false;
@@ -117,7 +117,7 @@ namespace sw
         return initializeFromState( settings, state );
     }
 
-    bool KlondikeGame::initializeFromState( const KlondikeSettings& settings, const KlondikeState& state )
+    bool KlondikeGame::initializeFromState( const KlondikeRules& settings, const KlondikeState& state )
     {
         if ( KlondikeGameInternal::acceptSettings( settings ) == false )
             return false;

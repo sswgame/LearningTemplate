@@ -114,7 +114,7 @@ namespace sw
         PROPERTY( Category = "Match", DisplayName = "Win Reward", Tooltip = "Money for winning the series", Min = 0 )
         int32 _winReward;
         PROPERTY( Category = "Arena", DisplayName = "Arena Settings" )
-        TrampolineSettings _arenaSettings;
+        TrampolineRules _arenaSettings;
         PROPERTY( Required, Category = "Sound", DisplayName = "TrampolineEventKind Sounds", Tooltip = "Sound event per TrampolineEventKind; an empty value is silent (every key must be written)" )
         EnumArray<TrampolineEventKind, hashed_string> _arrEventSound;
         PROPERTY( Required, Category = "Sound", DisplayName = "Round Sound" )

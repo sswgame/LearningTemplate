@@ -161,20 +161,20 @@ namespace sw
         return true;
     }
 
-    string GamePackConfig::resolve( string_view packRelative ) const
+    string GamePack::resolve( string_view packRelative ) const
     {
         const string pack = PathText::trimTrailingSlashes( _packRoot.get() );
         return PathText::joinPath( pack, PathText::normalizePath( packRelative ).str() );
     }
 
-    expected<void> GamePackConfig::makeRequiredDataPath( string_view kindLabel, string& outPath ) const
+    expected<void> GamePack::makeRequiredDataPath( string_view kindLabel, string& outPath ) const
     {
         const auto    itShared = _data._mapRequiredDataPack.find( string( kindLabel ) );
         const string& pack     = itShared != _data._mapRequiredDataPack.end() ? itShared->second : _packRoot.get();
         return GamePackDataUtil::tryMakeKindPath( pack, kindLabel, outPath );
     }
 
-    bool GamePackConfig::load( string_view gameSettingsFileName )
+    bool GamePack::load( string_view gameSettingsFileName )
     {
         return _data.loadFromAsset( AssetID{ resolve( gameSettingsFileName ) } );
     }

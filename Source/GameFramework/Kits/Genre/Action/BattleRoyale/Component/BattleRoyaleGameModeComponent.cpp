@@ -169,7 +169,7 @@ namespace sw
         _random                                 = GameRandom( GameRandom::deriveSeed( _matchSeed, BattleRoyaleGameModeComponentInternal::kPersonSalt ) );
         const GameObjectManager* const pManager = getObjectManager();
         SW_ASSERT( pManager != nullptr && "a game mode starts inside a scene" );
-        _terrain.initialize( *pManager, BattleRoyaleBodySettings{ _groundHeight, _bodyRadius, _eyeHeight } );
+        _terrain.initialize( *pManager, BattleRoyaleBodyDesc{ _groundHeight, _bodyRadius, _eyeHeight } );
         if ( openMatch( _match ) == false || prepareDrop() == false )
             return false;
         _timer.reset();

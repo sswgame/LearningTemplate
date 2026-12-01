@@ -59,7 +59,7 @@ namespace sw
                 }
             }
 
-            static void serializeUnit( StateIO& io, const RTSCatalog* pCatalog, const RTSSettings& settings, RTSUnit& unit, vector<uint8>& outListFlowFieldOrder )
+            static void serializeUnit( StateIO& io, const RTSCatalog* pCatalog, const RTSRules& settings, RTSUnit& unit, vector<uint8>& outListFlowFieldOrder )
             {
                 io.reference( unit._pDef, [pCatalog]( const hashed_string& defID )
                 { return pCatalog->find( defID ); } );
@@ -215,8 +215,8 @@ namespace sw
 
     bool RTSSimulation::initialize( const RTSCatalog& catalog, int32 width, int32 height )
     {
-        const RTSSettings& settings   = catalog.getRules();
-        const string       rangeError = ConfigRangeUtil::describeRangeErrors( settings );
+        const RTSRules& settings   = catalog.getRules();
+        const string    rangeError = ConfigRangeUtil::describeRangeErrors( settings );
         if ( rangeError.empty() == false )
         {
             SW_LOG_ERROR_ID( "RTSSimulation.RTSSimulationRefusedSettings", "RTSSimulation: refused settings - %#", rangeError.c_str() );

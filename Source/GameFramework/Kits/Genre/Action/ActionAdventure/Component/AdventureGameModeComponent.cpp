@@ -75,7 +75,7 @@ namespace sw
             SW_LOG_ERROR_ID( "Adventure.NoStartRegion", "Adventure: start region '%#' is not in the region catalog - the game does not open", _startRegion.c_str() );
             return false;
         }
-        if ( GameStateComponent::openOnOwner( *this, GameStateSettings{} ) == nullptr )
+        if ( GameStateComponent::openOnOwner( *this, GameStateDesc{} ) == nullptr )
             return false;
         const GameObject* const pPlayerState = requirePlayerState();
         if ( pPlayerState == nullptr || PlayerComponentUtil::openOn<QuestLogComponent>( *pPlayerState, *_pQuests ) == nullptr ||

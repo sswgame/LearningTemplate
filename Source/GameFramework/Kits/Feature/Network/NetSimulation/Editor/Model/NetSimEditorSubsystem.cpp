@@ -55,7 +55,7 @@ namespace sw::editor
         stop();
     }
 
-    expected<void> NetSimEditorSubsystem::start( const EditorNetSimSettings& settings )
+    expected<void> NetSimEditorSubsystem::start( const EditorNetSimDesc& settings )
     {
         stop();
         const NetSimGameEntry* pEntry = NetSimGameRegistry::find( settings._gameName );

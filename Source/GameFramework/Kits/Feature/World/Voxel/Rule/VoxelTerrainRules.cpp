@@ -1,6 +1,6 @@
 #include "pch.h"
 
-#include "GameFramework/Kits/Feature/World/Voxel/Rule/VoxelTerrainSettings.h"
+#include "GameFramework/Kits/Feature/World/Voxel/Rule/VoxelTerrainRules.h"
 
 #include "Core/Hash/RandomMix.h"
 #include "Core/Math/MathUtil.h"
@@ -58,7 +58,7 @@ namespace sw
             static constexpr int32  kTreeSpacing = 3; ///< 이 거리(체비쇼프) 안에는 나무가 둘 서지 않는다
 
             /** @brief 나무가 설 수 있는 기둥이면 그 나무 해시를 돌려줍니다(해시 판정 · 지면이 풀 · 높이 여유 · 월드 가장자리). 이웃 청크를 읽지 않는 순수 함수다. */
-            static optional<uint32> findTreeSite( int32 x, int32 z, const VoxelTerrainSettings& settings, int32 sizeX, int32 sizeZ )
+            static optional<uint32> findTreeSite( int32 x, int32 z, const VoxelTerrainRules& settings, int32 sizeX, int32 sizeZ )
             {
                 if ( x < kTreeMargin || z < kTreeMargin || x >= sizeX - kTreeMargin || z >= sizeZ - kTreeMargin )
                     return nullopt;
@@ -66,7 +66,7 @@ namespace sw
                 const float32 roll     = static_cast<float32>( treeHash & 0xffffu ) / 65535.0f;
                 if ( roll >= settings._treeChance )
                     return nullopt;
-                const int32 groundY = VoxelTerrainSettings::computeSurfaceHeight( x, z, settings );
+                const int32 groundY = VoxelTerrainRules::computeSurfaceHeight( x, z, settings );
                 const bool  bBeach  = settings._waterLevel > 0 && groundY <= settings._waterLevel + 1;
                 if ( bBeach || groundY + 8 >= kVoxelChunkHeight )
                     return nullopt; // 모래 위 · 하늘에 닿는 자리에는 서지 않는다
@@ -74,7 +74,7 @@ namespace sw
             }
 
             /** @brief 나무 자리 중 이웃 자리(거리 `kTreeSpacing` 안)보다 해시가 크면(같으면 좌표가 큰 쪽) 섭니다. 생성 순서와 상관없이 같은 나무가 선다. */
-            static bool isTreeRoot( int32 x, int32 z, const VoxelTerrainSettings& settings, int32 sizeX, int32 sizeZ )
+            static bool isTreeRoot( int32 x, int32 z, const VoxelTerrainRules& settings, int32 sizeX, int32 sizeZ )
             {
                 const optional<uint32> treeHash = findTreeSite( x, z, settings, sizeX, sizeZ );
                 if ( treeHash.has_value() == false )
@@ -131,7 +131,7 @@ namespace sw
             }
 
             /** @brief 높은 풀 꼭대기의 눈과 돌 속 광석입니다. 광석 해시는 나무와 다른 소금을 섞은 같은 씨앗이다. */
-            static void decorate( VoxelTerrainChunk& chunk, const VoxelBlockCatalog& catalog, const VoxelTerrainSettings& settings, const VoxelTerrainPalette& blocks )
+            static void decorate( VoxelTerrainChunk& chunk, const VoxelBlockCatalog& catalog, const VoxelTerrainRules& settings, const VoxelTerrainPalette& blocks )
             {
                 const VoxelBlockIndex   snowBlock = catalog.findBlockIndex( settings._snowBlock.key() ).value_or( kVoxelAirBlock ); // 카탈로그에 없으면 눈이 없다(설정 머리)
                 vector<VoxelBlockIndex> listOreBlock;
@@ -179,7 +179,7 @@ namespace sw
 
 namespace sw
 {
-    int32 VoxelTerrainSettings::computeSurfaceHeight( int32 x, int32 z, const VoxelTerrainSettings& settings )
+    int32 VoxelTerrainRules::computeSurfaceHeight( int32 x, int32 z, const VoxelTerrainRules& settings )
     {
         const float32 noise = ValueNoise::sampleFractal( static_cast<float32>( x ) * settings._noiseScale, static_cast<float32>( z ) * settings._noiseScale,
                                                          settings._seed, settings._octaveCount );
@@ -188,7 +188,7 @@ namespace sw
         return MathUtil::clamp( height, 1, kVoxelChunkHeight - 10 );
     }
 
-    VoxelTerrainReport VoxelTerrainSettings::fillChunk( const VoxelWorld& world, const VoxelTerrainSettings& settings, int32 chunkX, int32 chunkZ, vector<VoxelBlockIndex>& outBlocks )
+    VoxelTerrainReport VoxelTerrainRules::fillChunk( const VoxelWorld& world, const VoxelTerrainRules& settings, int32 chunkX, int32 chunkZ, vector<VoxelBlockIndex>& outBlocks )
     {
         VoxelTerrainReport report;
         report._minHeight                 = kVoxelChunkHeight;
@@ -253,7 +253,7 @@ namespace sw
         return report;
     }
 
-    VoxelChunkGenerator VoxelTerrainSettings::makeChunkGenerator( const VoxelTerrainSettings& settings )
+    VoxelChunkGenerator VoxelTerrainRules::makeChunkGenerator( const VoxelTerrainRules& settings )
     {
         return VoxelChunkGenerator( [settings]( const VoxelWorld& world, int32 chunkX, int32 chunkZ, vector<VoxelBlockIndex>& outBlocks )
         { (void)fillChunk( world, settings, chunkX, chunkZ, outBlocks ); } );

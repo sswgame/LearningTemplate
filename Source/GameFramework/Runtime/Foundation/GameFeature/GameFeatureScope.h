@@ -34,7 +34,7 @@ namespace sw
     class Component;
     class GlobalVariableManager;
     class InputMap;
-    struct GamePackConfig;
+    struct GamePack;
 
     /**
      * @class GameFeatureScope
@@ -48,7 +48,7 @@ namespace sw
         enum class CatalogRule : uint8
         {
             Declared, ///< 만들 때 넘긴 목록에 있는 종류만(미니게임 정의의 `catalogs`) — 켜기 끝에 적은 것을 모두 읽었는지도 본다(`findUnloadedCatalog`)
-            PackData, ///< 팩 데이터 경로가 있는 종류면 모두(게임 범위 — gamesettings 데이터 항목, `GamePackConfig::makeRequiredDataPath`)
+            PackData, ///< 팩 데이터 경로가 있는 종류면 모두(게임 범위 — gamesettings 데이터 항목, `GamePack::makeRequiredDataPath`)
         };
 
         /**
@@ -61,7 +61,7 @@ namespace sw
          * @param listDeclaredCatalog `CatalogRule::Declared` 의 목록(사본을 든다). `PackData` 면 비어 있어야 한다
          * @details 만들 때 해제 검사의 "켜기 전" 사본을 찍는다 — 기능 켜기보다 먼저 만든다.
          */
-        GameFeatureScope( SubsystemCollection& gameScope, GlobalVariableManager& variables, const GamePackConfig& packConfig, InputMap* pInputMap, const hashed_string& name, CatalogRule catalogRule,
+        GameFeatureScope( SubsystemCollection& gameScope, GlobalVariableManager& variables, const GamePack& packConfig, InputMap* pInputMap, const hashed_string& name, CatalogRule catalogRule,
                           vector<hashed_string> listDeclaredCatalog );
         /** @brief 아직 켜져 있으면 `deactivate` 합니다. */
         ~GameFeatureScope();
@@ -100,7 +100,7 @@ namespace sw
 
         /**
          * @brief 카탈로그 @p TCatalog(종류 `TCatalog::kDataKind`)를 공유 캐시에서 받아 게임 범위에 const 로 겁니다(`game::findSubsystem<const TCatalog>()`). 끌 때 풀고 놓습니다.
-         * @details 종류는 선언되어 있어야 한다(`CatalogRule`). 경로는 게임 인스턴스의 필수 데이터와 같은 규칙이다(`GamePackConfig::makeRequiredDataPath`).
+         * @details 종류는 선언되어 있어야 한다(`CatalogRule`). 경로는 게임 인스턴스의 필수 데이터와 같은 규칙이다(`GamePack::makeRequiredDataPath`).
          *          공유 캐시의 `SharedAssetRef` 를 쥐고 다시 읽히면 `rebindReloadedCatalogs` 가 칸을 새 판으로 바꿔 건다 — 게임 인스턴스의 필수 카탈로그
          *          (`GameInstance::loadRequiredCatalog` · `followScopedSubsystem`)와 같은 길이다. 스냅숏 사본은 두지 않는다(찾는 쪽이 옛 판을 계속 보지 않게).
          * @return 선언되지 않은 종류이거나 경로를 못 만들거나 못 읽거나 이미 걸려 있으면 알리고 false 입니다.
@@ -234,7 +234,7 @@ namespace sw
     private:
         SubsystemCollection&           _gameScope;           ///< 서비스를 거는 게임 범위
         GlobalVariableManager&         _variables;           ///< 전역 변수 덮어쓰기의 매니저
-        const GamePackConfig&          _packConfig;          ///< 카탈로그 경로의 팩 설정
+        const GamePack&                _gamePack;            ///< 카탈로그 경로의 팩 설정
         InputMap*                      _pInputMap;           ///< 입력 레이어를 거는 입력 맵(없으면 nullptr)
         hashed_string                  _name;                ///< 로그에 적는 범위 이름
         vector<hashed_string>          _listDeclaredCatalog; ///< `CatalogRule::Declared` 의 목록

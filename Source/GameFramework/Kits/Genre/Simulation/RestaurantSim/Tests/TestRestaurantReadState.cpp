@@ -168,7 +168,7 @@ namespace
         RestaurantReadStateTest()
         {
             SW_REQUIRE_TRUE( _catalog.loadFromDetachedText( kCatalogXML, "RestaurantReadStateTest" ) );
-            _simulation.initialize( _catalog, _recipes, _items, _shops, _wallet, _reputation, _clock, _pantry, sw::RestaurantSettings{} );
+            _simulation.initialize( _catalog, _recipes, _items, _shops, _wallet, _reputation, _clock, _pantry, sw::RestaurantRules{} );
         }
 
         bool read( const RestaurantFixture& fixture )
@@ -215,7 +215,7 @@ SW_TEST_CASE_F( RestaurantReadStateTest, RestaurantDeterminism )
     const auto setup = [this, &recipes]( RestaurantRun& run )
     {
         run._wallet.add( sw::Wallet::getDefaultCurrency(), 1000 );
-        run._simulation.initialize( _catalog, recipes, _items, _shops, run._wallet, run._reputation, _clock, run._pantry, sw::RestaurantSettings{} );
+        run._simulation.initialize( _catalog, recipes, _items, _shops, run._wallet, run._reputation, _clock, run._pantry, sw::RestaurantRules{} );
         return true;
     };
     const auto step = []( RestaurantRun& run, int32 stepIndex )

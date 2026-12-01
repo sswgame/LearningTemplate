@@ -251,7 +251,7 @@ namespace sw
             return false;
         }
         applyCropCatalog();
-        GameStateSettings settings;
+        GameStateDesc settings;
         settings._clock._listSeason       = FarmGameModeComponentInternal::makeSeasons();
         settings._clock._dayLengthSeconds = _dayLengthSeconds;
         settings._clock._startHour        = _wakeHour;
@@ -260,7 +260,7 @@ namespace sw
         GameStateComponent* pState        = GameStateComponent::openOnOwner( *this, settings );
         if ( pState == nullptr )
             return false; // 범위 밖(하루 길이 · 계절 날 수 등)은 판 상태가 오류를 남겼다
-        InventorySettings bagSettings;
+        InventoryDesc bagSettings;
         bagSettings._slotCount               = kBagSlotCount;
         const GameObject* const pPlayerState = requirePlayerState();
         if ( pPlayerState == nullptr )

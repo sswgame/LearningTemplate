@@ -105,7 +105,7 @@ namespace sw
         PROPERTY( Category = "Race", DisplayName = "Bots", Tooltip = "Karts driven by the AI", Min = 1, Max = 7 )
         int32 _botCount;
         PROPERTY( Required, Category = "Race", DisplayName = "Race", Tooltip = "Rules of the race and the karts the AI drives; every value is required" )
-        KartRaceSettings _raceSettings;
+        KartRaceRules _raceSettings;
         PROPERTY( Category = "Race", DisplayName = "First Reward", Tooltip = "Money for first place", Min = 0 )
         int32 _firstReward;
         PROPERTY( Category = "Race", DisplayName = "Reward Step", Tooltip = "Money less for every place after the first (never below 0)", Min = 0 )

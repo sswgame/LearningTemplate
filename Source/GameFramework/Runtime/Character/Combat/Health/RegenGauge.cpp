@@ -22,10 +22,10 @@ namespace sw
         , _bLocked{ SW_FALSE }
     {
         // 기본 설정은 선언된 범위 안이다(테스트 `RegenGaugeRefusesOutOfRangeSettingsInsteadOfClamping` 이 지킨다) — 검사하지 않고 바로 쓴다.
-        applySettings( RegenGaugeSettings{} );
+        applySettings( RegenGaugeRules{} );
     }
 
-    bool RegenGauge::initialize( const RegenGaugeSettings& settings )
+    bool RegenGauge::initialize( const RegenGaugeRules& settings )
     {
         const string rangeError = ConfigRangeUtil::describeRangeErrors( settings );
         if ( rangeError.empty() == false )
@@ -39,10 +39,10 @@ namespace sw
 
     void RegenGauge::reset()
     {
-        applySettings( RegenGaugeSettings( _settings ) );
+        applySettings( RegenGaugeRules( _settings ) );
     }
 
-    void RegenGauge::applySettings( const RegenGaugeSettings& settings )
+    void RegenGauge::applySettings( const RegenGaugeRules& settings )
     {
         _settings   = settings;
         _maxBonus   = 0.0f;

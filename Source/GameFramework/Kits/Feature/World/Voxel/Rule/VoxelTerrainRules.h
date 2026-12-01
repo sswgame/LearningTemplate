@@ -1,5 +1,5 @@
 /**
- * @file VoxelTerrainSettings.h
+ * @file VoxelTerrainRules.h
  * @brief 시드로 결정되는 지형을 생성합니다. 값 노이즈(`Core/Math/ValueNoise.h`)로 높이를 정하고, 흙, 돌, 모래 해변, 물, 나무를 배치합니다.
  */
 #pragma once
@@ -34,7 +34,7 @@ namespace sw
 
     /** @brief 지형 생성 설정입니다. 값은 데이터(디렉터의 `_terrain`)에 있고 코드에는 기본값이 없다 — 디렉터가 그대로 넘긴다. 블록은 id 로 고르며, 카탈로그에 없으면 그 층을 건너뜁니다(디렉터는 시작할 때 모두 있는지 본다). */
     REFLECT()
-    struct SW_KIT_API VoxelTerrainSettings
+    struct SW_KIT_API VoxelTerrainRules
     {
         REFLECT_BODY();
         PROPERTY( Required, Tooltip = "Same seed, same island" )
@@ -97,11 +97,11 @@ namespace sw
         // 나무는 풀 위에 시드 해시로 서고(줄기 4~6블록과 잎 덩어리), 3블록 안의 다른 나무 자리보다 해시가 클 때만 선다 — 이웃 청크에 선 나무의 잎도 순서 없이 같은 자리에 온다.
         // 나무는 월드 가장자리 2블록 안에는 서지 않는다. 끝으로 높은 풀 꼭대기를 눈으로 덮고 돌 속에 광석을 시드 해시로 놓는다.
         /** @brief 기둥의 지면 높이(맨 위 블록의 y)입니다. 월드를 쓰지 않으므로 미리보기와 스폰 위치에도 씁니다. */
-        static int32 computeSurfaceHeight( int32 x, int32 z, const VoxelTerrainSettings& settings );
+        static int32 computeSurfaceHeight( int32 x, int32 z, const VoxelTerrainRules& settings );
         /** @brief 청크 (@p chunkX, @p chunkZ) 의 블록을 @p outBlocks(`kVoxelChunkVolume` 칸, 공기로 받는다)에 채웁니다. 월드는 크기와 카탈로그만 읽습니다. */
-        static VoxelTerrainReport fillChunk( const VoxelWorld& world, const VoxelTerrainSettings& settings, int32 chunkX, int32 chunkZ, vector<VoxelBlockIndex>& outBlocks );
+        static VoxelTerrainReport fillChunk( const VoxelWorld& world, const VoxelTerrainRules& settings, int32 chunkX, int32 chunkZ, vector<VoxelBlockIndex>& outBlocks );
         /** @brief @p settings 사본으로 `fillChunk` 를 부르는 생성 훅입니다. */
-        static VoxelChunkGenerator makeChunkGenerator( const VoxelTerrainSettings& settings );
+        static VoxelChunkGenerator makeChunkGenerator( const VoxelTerrainRules& settings );
     };
 } // namespace sw
 

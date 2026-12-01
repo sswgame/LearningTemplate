@@ -1,7 +1,7 @@
 /**
  * @file MatgoGame.h
  * @brief 맞고(2인)와 고스톱(3인)을 구현합니다. 손패와 바닥, 같은 월 먹기, 뻑, 따닥, 쪽, 싹쓸이(피 뺏기), 점수, 고와 스톱, 고 배수, 피박, 광박, 멍박을 다룹니다.
- * @details 한 엔진이 인원, 손패, 바닥, 기준 점수만 바꿔 맞고와 고스톱을 모두 처리한다(`MatgoSettings::makeMatgo`, `makeGoStop`). 규칙 변형은 설정 구조체로 정한다.
+ * @details 한 엔진이 인원, 손패, 바닥, 기준 점수만 바꿔 맞고와 고스톱을 모두 처리한다(`MatgoRules::makeMatgo`, `makeGoStop`). 규칙 변형은 설정 구조체로 정한다.
  *          한 차례는 손패 한 장을 내고(같은 월 바닥 패를 먹거나 바닥에 놓는다), 더미 맨 위를 뒤집어 같은 식으로 맞추는 것이다.
  *          - 쪽: 낸 패가 바닥에 놓였는데 뒤집은 패가 같은 월이면, 둘 다 먹고 피를 한 장씩 뺏는다.
  *          - 뻑: 낸 패가 바닥 한 장과 맞았는데 뒤집은 패도 같은 월이면, 셋 다 바닥에 남는다. 그 월의 넷째 장으로 한꺼번에 먹을 수 있다.
@@ -86,7 +86,7 @@ namespace sw
      *          값을 조용히 맞추지 않는다(폴백 금지 원칙).
      */
     REFLECT()
-    struct SW_KIT_API MatgoSettings
+    struct SW_KIT_API MatgoRules
     {
         REFLECT_BODY();
         PROPERTY( Min = 2, Max = 3 )
@@ -125,11 +125,11 @@ namespace sw
         uint8 _bSeptemberYeolAsDoublePi{ SW_FALSE }; ///< 국진 열끗을 쌍피로 센다
 
         /** @brief 맞고 설정입니다(2인, 손패 10장, 바닥 8장, 7점). */
-        static MatgoSettings makeMatgo() { return MatgoSettings{}; }
+        static MatgoRules makeMatgo() { return MatgoRules{}; }
         /** @brief 고스톱 설정입니다(3인, 손패 7장, 바닥 6장, 3점). */
-        static MatgoSettings makeGoStop()
+        static MatgoRules makeGoStop()
         {
-            MatgoSettings settings;
+            MatgoRules settings;
             settings._playerCount = 3;
             settings._handSize    = 7;
             settings._floorSize   = 6;
@@ -260,9 +260,9 @@ namespace sw
          * @brief 48장을 @p seed 로 섞어 나눕니다(사람마다 손패, 바닥, 남은 더미 순). 바닥에 같은 월 넷이 나오면 다시 섞습니다.
          * @return 설정이 범위 안이면 true 입니다. 밖이면 오류를 남기고 false 이며 상태를 바꾸지 않습니다.
          */
-        [[nodiscard]] bool initialize( const MatgoSettings& settings, uint32 seed );
+        [[nodiscard]] bool initialize( const MatgoRules& settings, uint32 seed );
         /** @brief 정해진 배치로 시작합니다. 설정이 범위 밖이거나 손패 수 · 먹은 패 더미 수(비우면 없음)가 인원과 다르거나 첫 차례가 인원 밖이면 오류를 남기고 false 이며 상태를 바꾸지 않습니다. */
-        [[nodiscard]] bool initializeFromLayout( const MatgoSettings& settings, const MatgoLayout& layout );
+        [[nodiscard]] bool initializeFromLayout( const MatgoRules& settings, const MatgoLayout& layout );
 
         /** @brief 차례인 @p player 가 손패 @p cardID 를 냅니다. 같은 월 바닥이 두 장이면 @p targetID 를 먹고, 지정하지 않으면 센 것을 먹습니다. */
         [[nodiscard]] bool playCard( int32 player, uint16 cardID, uint16 targetID = Card::kNoCard );
@@ -279,9 +279,9 @@ namespace sw
         SW_DECLARE_STATE_IO();
 
         /** @brief 먹은 패의 점수를 계산합니다. 상태가 없습니다. */
-        static HwatuScore computeScore( const CardPile& captured, const MatgoSettings& settings );
+        static HwatuScore computeScore( const CardPile& captured, const MatgoRules& settings );
         /** @brief 이긴 쪽(@p winner, 고 @p goCount 번)이 진 쪽(@p loser)에게 받을 점수를 계산합니다. 1고와 2고는 +1, +2 이고 3고부터는 2배씩 늘며, 박마다 2배입니다. */
-        static MatgoPayout computePayout( const HwatuScore& winner, const HwatuScore& loser, int32 goCount, const MatgoSettings& settings );
+        static MatgoPayout computePayout( const HwatuScore& winner, const HwatuScore& loser, int32 goCount, const MatgoRules& settings );
 
         MatgoPhase getPhase() const { return _phase; }
         int32      getCurrentPlayer() const { return _currentPlayer; }
@@ -294,7 +294,7 @@ namespace sw
         HwatuScore         computePlayerScore( int32 player ) const { return computeScore( getPlayer( player )._captured, _settings ); }
         /** @brief 끝난 판에서 사람마다 받은 점수(+)와 낸 점수(-)를 반환합니다. */
         const vector<int32>& getSettlement() const { return _listSettlement; }
-        const MatgoSettings& getSettings() const { return _settings; }
+        const MatgoRules&    getSettings() const { return _settings; }
         void                 pollEvents( vector<MatgoEvent>& outListEvent );
 
     private:
@@ -312,7 +312,7 @@ namespace sw
         SW_CODEC_STATE vector<int32> _listSettlement;
         SW_CODEC_STATE CardPile      _floor;
         SW_CODEC_STATE CardPile      _drawPile;
-        SW_CODEC_STATE MatgoSettings _settings;
+        SW_CODEC_STATE MatgoRules    _settings;
         PROPERTY( RuntimeState, Min = 0 )
         int32 _currentPlayer;
         PROPERTY( RuntimeState, Min = -1 )

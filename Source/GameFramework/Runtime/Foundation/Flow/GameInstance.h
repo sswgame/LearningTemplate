@@ -1,6 +1,6 @@
 /**
  * @file GameInstance.h
- * @brief IGame 의 공통 수명주기와 GamePackConfig 배선을 맡고, 상태 스냅샷 봉투(`GameStateSnapshot`)에 수명주기 훅을 끼워 부릅니다.
+ * @brief IGame 의 공통 수명주기와 GamePack 배선을 맡고, 상태 스냅샷 봉투(`GameStateSnapshot`)에 수명주기 훅을 끼워 부릅니다.
  */
 #pragma once
 #include "Core/Container/string.h"
@@ -41,7 +41,7 @@ namespace sw
 
     // ------------------------------------------------------------------------------
     // 1) GameInstance — 수명주기는 여기, 파생은 훅만
-    //    파생은 configurePackConfig 과 on* 훅을 오버라이드한다(예: PlaygroundGame)
+    //    파생은 configureGamePack 과 on* 훅을 오버라이드한다(예: PlaygroundGame)
     // ------------------------------------------------------------------------------
     /**
      * @brief IGame 수명주기를 고정하고 팩 설정 및 런타임 상태 스냅샷 직렬화를 지원합니다.
@@ -61,7 +61,7 @@ namespace sw
         ~GameInstance() override;
 
         /**
-         * @brief configurePackConfig 으로 팩 설정을 채우고 gamesettings 를 읽은 뒤 onInitialize 를 부릅니다.
+         * @brief configureGamePack 으로 팩 설정을 채우고 gamesettings 를 읽은 뒤 onInitialize 를 부릅니다.
          * @details 팩 루트는 게임 프리셋 `Config/Game/<게임>.json` 의 값이다(그 파일의 유일한 칸). gamesettings 를 못 읽으면 false 다(기본값 폴백 없음).
          *          읽은 `GameSettings` 는 게임 서비스(`game::findSubsystem<GameSettings>()`)로 등록하고, 다국어(`_localizationProject`)와
          *          게임플레이 입력 맵 묶음(`InputMapSourceList`)도 여기서 적용한다. 묶음이 깨졌으면 게임을 띄우지 않는다.
@@ -151,8 +151,8 @@ namespace sw
         explicit GameInstance( unique_ptr<LocalStoreSubsystem> localStore );
 
         /** @brief 파생 클래스가 팩 루트 · 팩 설정을 설정합니다. */
-        virtual void configurePackConfig( GamePackConfig& outConfig ) { (void)outConfig; }
-        /** @brief 팩의 gamesettings 를 `_packConfig` 으로 읽습니다. 실패하면 게임 초기화가 실패합니다(기본값으로 서지 않는다). 팩 없이 만드는 테스트만 XML 문자열(`loadFromDetachedText`)로 오버라이드합니다. */
+        virtual void configureGamePack( GamePack& outConfig ) { (void)outConfig; }
+        /** @brief 팩의 gamesettings 를 `_gamePack` 으로 읽습니다. 실패하면 게임 초기화가 실패합니다(기본값으로 서지 않는다). 팩 없이 만드는 테스트만 XML 문자열(`loadFromDetachedText`)로 오버라이드합니다. */
         [[nodiscard]] virtual bool loadGameSettings();
         /**
          * @brief 콘텐츠 구성(켠 모드 등)을 정하는 파생 훅입니다. 네트워크 세션을 열기 전 · 첫 씬과 에셋을 읽기 전에 한 번 부릅니다. 실패하면 게임을 띄우지 않는다.
@@ -362,8 +362,8 @@ namespace sw
         void reportScopedSubsystemConflict( uint64 typeHash ) const;
 
     protected:
-        GamePackConfig _packConfig; ///< 팩 루트와 gamesettings
-        GenericWindow* _pWindow;    ///< 호스트 윈도우 (App 이 소유)
+        GamePack       _gamePack; ///< 팩 루트와 gamesettings
+        GenericWindow* _pWindow;  ///< 호스트 윈도우 (App 이 소유)
 
     private:
         GameStateSnapshot                 _stateSnapshot;        ///< 상태 스냅샷 봉투와 그 봉투에 오른 컴포넌트 타입

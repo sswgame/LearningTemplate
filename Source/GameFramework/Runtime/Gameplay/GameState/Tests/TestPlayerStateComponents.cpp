@@ -66,7 +66,7 @@ SW_TEST_CASE( PlayerStateComponentsTest, InventoryRestoresHeldBytesWhenOpened )
     InventoryComponent* pBag = manager.createGameObject( hashed_string( "Player" ) )->addComponent<InventoryComponent>();
     SW_REQUIRE_NOT_NULL( pBag );
     const ItemCatalog itemCatalog{};
-    InventorySettings settings;
+    InventoryDesc     settings;
     settings._slotCount = 4;
     SW_REQUIRE_TRUE( pBag->initialize( itemCatalog, settings ) == GameStateInitResult::Fresh );
     SW_EXPECT_TRUE( pBag->initialize( itemCatalog, settings ) == GameStateInitResult::AlreadyInitialized );
@@ -90,7 +90,7 @@ SW_TEST_CASE( PlayerStateComponentsTest, InventoryRefusesMissingSlotCount )
     GameObjectManager   manager;
     InventoryComponent* pBag = manager.createGameObject( hashed_string( "Player" ) )->addComponent<InventoryComponent>();
     SW_REQUIRE_NOT_NULL( pBag );
-    SW_EXPECT_TRUE( pBag->initialize( ItemCatalog{}, InventorySettings{} ) == GameStateInitResult::Refused );
+    SW_EXPECT_TRUE( pBag->initialize( ItemCatalog{}, InventoryDesc{} ) == GameStateInitResult::Refused );
     SW_EXPECT_FALSE( pBag->isOpen() );
 }
 
@@ -149,7 +149,7 @@ SW_TEST_CASE( PlayerStateComponentsTest, NoBagMeansNoInventoryComponent )
     InventoryComponent* pBag = pController->addComponent<InventoryComponent>();
     SW_REQUIRE_NOT_NULL( pBag );
     const ItemCatalog itemCatalog{};
-    InventorySettings settings;
+    InventoryDesc     settings;
     settings._slotCount = 1;
     SW_REQUIRE_TRUE( pBag->initialize( itemCatalog, settings ) == GameStateInitResult::Fresh );
     IItemReceiver* const pReceiver = IItemReceiver::findForTarget( *pController );
@@ -202,7 +202,7 @@ SW_TEST_CASE( PlayerStateComponentsTest, OptionalWorldStateIsNullWhenNotOpened )
     GameObjectManager   manager;
     GameStateComponent* pWorld = manager.createGameObject( hashed_string( "Director" ) )->addComponent<GameStateComponent>();
     SW_REQUIRE_NOT_NULL( pWorld );
-    SW_REQUIRE_TRUE( pWorld->initialize( GameStateSettings{} ) == GameStateInitResult::Fresh );
+    SW_REQUIRE_TRUE( pWorld->initialize( GameStateDesc{} ) == GameStateInitResult::Fresh );
     SW_EXPECT_NULL( pWorld->findWeather() );
 }
 

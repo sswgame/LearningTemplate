@@ -85,7 +85,7 @@ namespace sw
                 return static_cast<uint8>( kCenter + toStep( move._x, deadZone ) + kRowLen * toStep( move._y, deadZone ) );
             }
             /** @brief 지금 자세의 몸 높이입니다(대전의 허트 높이와 같은 데이터). */
-            static float32 findBodyHeight( const FighterRuntime& fighter, const FightingSettings& rules )
+            static float32 findBodyHeight( const FighterRuntime& fighter, const FightingRules& rules )
             {
                 const bool bDown = fighter._state == FighterState::Down || fighter._state == FighterState::Knockout;
                 if ( bDown )

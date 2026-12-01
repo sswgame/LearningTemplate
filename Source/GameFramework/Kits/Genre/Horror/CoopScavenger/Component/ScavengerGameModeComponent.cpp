@@ -103,7 +103,7 @@ namespace sw
         if ( bCatalogs == false || validateKeys() == false )
             return false;
         const ScavengerDayDef& day = _pCatalog->getDaySettings();
-        GameStateSettings      settings;
+        GameStateDesc          settings;
         settings._clock._dayLengthSeconds = day._dayLengthSeconds;
         settings._clock._startHour        = day._arrivalHour;
         settings._clock._duskHour         = day._duskHour;

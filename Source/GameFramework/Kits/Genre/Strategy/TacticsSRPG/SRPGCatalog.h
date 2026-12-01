@@ -223,7 +223,7 @@ namespace sw
      *          게임이 C++ 기본값으로 전장을 열 길이 없다(감사 K-4, Lyra `ULyraExperienceDefinition` · 유니티 `ScriptableObject` 와 같은 자리).
      */
     REFLECT()
-    struct SW_KIT_API SRPGSettings
+    struct SW_KIT_API SRPGRules
     {
         REFLECT_BODY();
         PROPERTY( Required, Min = 0, Max = 100 )
@@ -315,9 +315,9 @@ namespace sw
         const ExperienceCurve&     getPilotCurve() const { return _pilotCurve; }
         const ExperienceCurve&     getUnitCurve() const { return _unitCurve; }
         /** @brief 규칙(`<Rules>`)입니다. 로드에 성공한 카탈로그는 반드시 한 줄을 가진다. */
-        const SRPGSettings& getRules() const { return _rules; }
+        const SRPGRules& getRules() const { return _rules; }
         /** @brief 규칙을 바꿉니다. 테스트 · 도구가 읽은 규칙의 칸 하나를 바꿔 볼 때 쓴다(기본값은 없다 — `getRules` 로 받은 것을 고친다). */
-        void setRules( const SRPGSettings& rules ) { _rules = rules; }
+        void setRules( const SRPGRules& rules ) { _rules = rules; }
 
         /** @brief "S" "A" "B" "C" "D" "-" 또는 0 이상의 숫자를 적성 %로 바꿉니다. 모르는 글자 · 음수이면 false 이고 @p outAptitude 를 바꾸지 않습니다. */
         [[nodiscard]] static bool parseAptitude( string_view token, int32& outAptitude );
@@ -339,7 +339,7 @@ namespace sw
         GameCatalog<SRPGPilotDef>   _pilotCatalog;
         ExperienceCurve             _pilotCurve;
         ExperienceCurve             _unitCurve;
-        SRPGSettings                _rules;
+        SRPGRules                   _rules;
         int32                       _rulesCount; ///< 읽은 `<Rules>` 줄 수(1 이상이어야 로드가 성공한다)
     };
 

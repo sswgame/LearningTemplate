@@ -16,7 +16,7 @@ namespace sw
             static constexpr int32 kNoScore = -2147483647;
 
             /** @brief @p cell 에서 가장 가까운 적까지의 거리를 반환합니다. 적이 없으면 -1 입니다. */
-            static int32 scoreForecast( const SRPGBattlefield& field, const SRPGCommanderAISettings& settings, const SRPGUnit& unit, const SRPGForecast& forecast )
+            static int32 scoreForecast( const SRPGBattlefield& field, const SRPGCommanderAIRules& settings, const SRPGUnit& unit, const SRPGForecast& forecast )
             {
                 const SRPGStrikePreview& attack    = forecast._attack;
                 const SRPGUnit*          pReceiver = field.findUnit( attack._defender );

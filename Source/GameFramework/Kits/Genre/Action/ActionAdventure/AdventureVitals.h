@@ -25,7 +25,7 @@ namespace sw
      * @details 범위는 필드의 `PROPERTY( Min · Max )` 이고, 벗어난 값은 `AdventureVitals::initialize` 가 오류로 거절한다(`ConfigRangeUtil`). 값을 조용히 맞추지 않는다(폴백 금지 원칙).
      */
     REFLECT()
-    struct SW_KIT_API AdventureVitalsSettings
+    struct SW_KIT_API AdventureVitalsRules
     {
         REFLECT_BODY();
         PROPERTY( Min = 1 )
@@ -101,11 +101,11 @@ namespace sw
 
         static constexpr int32 kQuartersPerHeart = 4;
 
-        /** @brief 기본 설정(`AdventureVitalsSettings{}`, 범위 안)으로 시작합니다. 다른 설정은 `initialize` 로 줍니다. */
+        /** @brief 기본 설정(`AdventureVitalsRules{}`, 범위 안)으로 시작합니다. 다른 설정은 `initialize` 로 줍니다. */
         AdventureVitals();
 
-        /** @brief 설정을 받고 처음 상태로 시작합니다. 범위 밖(`AdventureVitalsSettings` 의 `PROPERTY( Min · Max )`)이면 오류를 남기고 false 를 반환하며 상태는 그대로입니다. */
-        [[nodiscard]] bool initialize( const AdventureVitalsSettings& settings );
+        /** @brief 설정을 받고 처음 상태로 시작합니다. 범위 밖(`AdventureVitalsRules` 의 `PROPERTY( Min · Max )`)이면 오류를 남기고 false 를 반환하며 상태는 그대로입니다. */
+        [[nodiscard]] bool initialize( const AdventureVitalsRules& settings );
 
         /** @brief 4분의 1 하트 단위로 피해를 줍니다. 이번에 죽었으면 true 를 반환합니다. */
         [[nodiscard]] bool applyDamage( int32 quarters );
@@ -133,9 +133,9 @@ namespace sw
         /** @brief 쌓인 체력 알림(맞음, 찬 양, 죽음)을 @p outListEvent 뒤에 붙이고 비웁니다. 부르지 않으면 알림이 끝없이 쌓입니다. */
         void pollHealthEvents( vector<HealthEvent>& outListEvent ) { _health.pollEvents( outListEvent ); }
 
-        const AdventureVitalsSettings& getSettings() const { return _settings; }
-        int32                          getHeartCount() const { return _heartCount; }
-        int32                          getHeartPieceCount() const { return _heartPieceCount; }
+        const AdventureVitalsRules& getSettings() const { return _settings; }
+        int32                       getHeartCount() const { return _heartCount; }
+        int32                       getHeartPieceCount() const { return _heartPieceCount; }
         /** @brief 남은 체력(4분의 1 하트 단위)입니다. */
         int32                     computeHealthQuarters() const;
         int32                     getMaxHealthQuarters() const { return _heartCount * kQuartersPerHeart; }
@@ -156,10 +156,10 @@ namespace sw
         [[nodiscard]] bool resetHealth();
 
     private:
-        SW_CODEC_STATE AdventureVitalsSettings _settings;
-        SW_CODEC_STATE HealthStateMachine      _health;
-        SW_CODEC_STATE RegenGauge              _magic;
-        SW_CODEC_STATE RegenGauge              _stamina;
+        SW_CODEC_STATE AdventureVitalsRules _settings;
+        SW_CODEC_STATE HealthStateMachine   _health;
+        SW_CODEC_STATE RegenGauge           _magic;
+        SW_CODEC_STATE RegenGauge           _stamina;
         PROPERTY( RuntimeState, Min = 1 )
         int32 _heartCount;
         PROPERTY( RuntimeState, Min = 0 )

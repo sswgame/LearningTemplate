@@ -133,7 +133,7 @@ namespace sw
         PROPERTY( Category = "Player", DisplayName = "Use Radius", Tooltip = "How near a beacon or camp the use command reaches", Min = 0.1, Units = m )
         float32 _useRadius;
         PROPERTY( Category = "Player", DisplayName = "Vitals" )
-        AdventureVitalsSettings _vitalsSettings;
+        AdventureVitalsRules _vitalsSettings;
         PROPERTY( Required, Category = "Sound", DisplayName = "HealthEventKind Sounds", Tooltip = "Sound event per HealthEventKind; an empty value is silent (every key must be written)" )
         EnumArray<HealthEventKind, hashed_string> _arrEventSound;
         PROPERTY( Required, Category = "Sound", DisplayName = "Coin Sound" )

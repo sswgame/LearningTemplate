@@ -46,7 +46,7 @@ namespace sw::editor
     };
 
     /** @brief 한 프로세스 재생의 시작 설정입니다. */
-    struct EditorNetSimSettings
+    struct EditorNetSimDesc
     {
         string               _gameName;         ///< `NetSimGameRegistry` 의 이름(필수)
         int32                _clientCount{ 2 }; ///< 처음 붙일 클라이언트 수(1 ~ `kMaxClients`)
@@ -82,7 +82,7 @@ namespace sw::editor
         void shutdownSubsystem() override { stop(); }
 
         /** @brief 하니스를 세우고 클라이언트를 붙입니다. 실패하면 그 이유이고 아무것도 남기지 않습니다. */
-        [[nodiscard]] expected<void> start( const EditorNetSimSettings& settings );
+        [[nodiscard]] expected<void> start( const EditorNetSimDesc& settings );
         /** @brief 뷰포트를 놓고 하니스를 내립니다(씬은 하니스가 공급자에 돌려준다). 돌고 있지 않으면 아무것도 하지 않습니다. */
         void stop();
         bool isRunning() const { return _pHarness != nullptr; }

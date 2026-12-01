@@ -19,12 +19,12 @@ namespace sw
     class KartTrack;
 
     /**
-     * @struct KartAISettings
+     * @struct KartAIRules
      * @brief AI 운전 수치입니다. 각의 단위는 라디안입니다. 값은 데이터(디렉터의 PROPERTY)에 있고 코드에는 기본값이 없다.
      * @details 적지 않은 칸은 0 이라 경기를 열 때 거절한다(`isSet`). 레이싱 라인 · 늦춘 페달 · 아이템 지연은 0 도 뜻이 있다.
      */
     REFLECT()
-    struct SW_KIT_API KartAISettings
+    struct SW_KIT_API KartAIRules
     {
         REFLECT_BODY();
         PROPERTY( Min = 0.0, Units = m )
@@ -91,7 +91,7 @@ namespace sw
     public:
         KartAIDriver();
 
-        void setSettings( const KartAISettings& settings ) { _settings = settings; }
+        void setSettings( const KartAIRules& settings ) { _settings = settings; }
         void reset() { _driftSide = 0; }
         /** @brief 드리프트 중인 쪽을 복원합니다(경기 상태 읽기에 씁니다). 값은 -1, 0, 1 입니다. */
         void setDriftSide( int32 driftSide ) { _driftSide = driftSide; }
@@ -101,11 +101,11 @@ namespace sw
         /** @brief 지금 아이템을 써야 하는지 반환합니다. */
         bool shouldUseItem( const KartAIContext& context ) const;
 
-        const KartAISettings& getSettings() const { return _settings; }
-        int32                 getDriftSide() const { return _driftSide; }
+        const KartAIRules& getSettings() const { return _settings; }
+        int32              getDriftSide() const { return _driftSide; }
 
     private:
-        KartAISettings _settings;
-        int32          _driftSide; ///< 드리프트 중인 쪽이다(-1 또는 1, 드리프트 중이 아니면 0)
+        KartAIRules _settings;
+        int32       _driftSide; ///< 드리프트 중인 쪽이다(-1 또는 1, 드리프트 중이 아니면 0)
     };
 } // namespace sw

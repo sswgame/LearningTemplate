@@ -42,9 +42,9 @@ namespace sw
 
     AsymmetricHorrorGameModeComponent::~AsymmetricHorrorGameModeComponent() = default;
 
-    AsymmetricHorrorMatchSettings AsymmetricHorrorGameModeComponent::makeSettings() const
+    AsymmetricHorrorMatchRules AsymmetricHorrorGameModeComponent::makeSettings() const
     {
-        AsymmetricHorrorMatchSettings settings;
+        AsymmetricHorrorMatchRules settings;
         settings._killerID  = _killer.key();
         settings._fixedStep = _fixedStep;
         settings._seed      = _seed;

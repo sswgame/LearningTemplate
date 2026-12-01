@@ -45,7 +45,7 @@ namespace sw
      * @details 범위는 필드의 `PROPERTY( Min · Max )` 이고, 벗어난 값은 `TrampolineArena::initialize` 가 오류로 거절한다(`ConfigRangeUtil`). 값을 조용히 맞추지 않는다(폴백 금지 원칙).
      */
     REFLECT()
-    struct SW_KIT_API TrampolineSettings
+    struct SW_KIT_API TrampolineRules
     {
         REFLECT_BODY();
         PROPERTY( Min = 0.001, Max = 1.0 )
@@ -225,7 +225,7 @@ namespace sw
          *          아이템이 나오는 판(`getItemSpawner` 에 줄이 있다)은 @p pItemCatalog 가 있어야 하고, 나오는 아이템마다 `PartyItem` 조각이 있어야 합니다. 아니면 오류와 false 입니다.
          * @param pItemCatalog 공통 아이템 카탈로그(효과는 `PartyItem` 조각, 수치는 `<Stats>`). 빌려 쓰므로 무대보다 오래 살아야 합니다. 아이템 없는 판이면 nullptr 이어도 됩니다.
          */
-        [[nodiscard]] bool      initialize( const TrampolineSettings& settings, int32 playerCount, Duration roundTime, int32 scoreLimit, uint32 seed, const ItemCatalog* pItemCatalog );
+        [[nodiscard]] bool      initialize( const TrampolineRules& settings, int32 playerCount, Duration roundTime, int32 scoreLimit, uint32 seed, const ItemCatalog* pItemCatalog );
         PartyItemSpawner&       getItemSpawner() { return _itemSpawner; }
         const PartyItemSpawner& getItemSpawner() const { return _itemSpawner; }
         void                    start();
@@ -253,12 +253,12 @@ namespace sw
         const TrampolinePlayer* findPlayer( int32 player ) const;
         int32                   getPlayerCount() const { return static_cast<int32>( _listPlayer.size() ); }
         /** @brief 봇이 맡은 @p player 의 이번 걸음 입력입니다. 무대에 없거나(떨어지는 중 · 부활 대기) 없는 번호면 빈 입력입니다. */
-        TrampolineInput           computeBotInput( int32 player ) const;
-        const MatchState&         getMatch() const { return _match; }
-        bool                      isRoundOver() const { return _match.getPhase() == MatchPhase::Ended; }
-        float32                   getTime() const { return _time; }
-        const TrampolineSettings& getSettings() const { return _settings; }
-        void                      pollEvents( vector<TrampolineEvent>& outListEvent );
+        TrampolineInput        computeBotInput( int32 player ) const;
+        const MatchState&      getMatch() const { return _match; }
+        bool                   isRoundOver() const { return _match.getPhase() == MatchPhase::Ended; }
+        float32                getTime() const { return _time; }
+        const TrampolineRules& getSettings() const { return _settings; }
+        void                   pollEvents( vector<TrampolineEvent>& outListEvent );
 
     private:
         bool   isValidPlayer( int32 player ) const { return 0 <= player && player < static_cast<int32>( _listPlayer.size() ); }
@@ -284,7 +284,7 @@ namespace sw
     private:
         SW_CODEC_STATE vector<TrampolinePlayer> _listPlayer;
         SW_TRANSIENT NotificationBuffer<TrampolineEvent> _eventBuffer;
-        SW_TRANSIENT TrampolineSettings                  _settings;
+        SW_TRANSIENT TrampolineRules                     _settings;
         SW_TRANSIENT TimingJudge                         _judge;
         SW_CODEC_STATE PartyItemSpawner                  _itemSpawner;
         const ItemCatalog*                               _pItemCatalog; ///< 빌린 공통 아이템 카탈로그(아이템 없는 판이면 nullptr)

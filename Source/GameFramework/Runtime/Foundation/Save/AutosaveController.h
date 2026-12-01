@@ -43,7 +43,7 @@ namespace sw
 namespace sw
 {
     /**
-     * @struct AutosaveSettings
+     * @struct AutosaveRules
      * @brief 자동 저장 정책의 수치입니다. 빠진 속성은 기본값을 씁니다.
      * @code
      *     <Autosave intervalSeconds="300" minimumGapSeconds="30" slots="3" group="autosave" prefix="slot"
@@ -51,11 +51,11 @@ namespace sw
      * @endcode
      */
     REFLECT()
-    struct SW_GF_API AutosaveSettings
+    struct SW_GF_API AutosaveRules
     {
         REFLECT_BODY();
 
-        AutosaveSettings();
+        AutosaveRules();
 
         /** @brief 로컬 저장 슬롯 그룹입니다(`ILocalStore` 슬롯 이름 규칙의 그룹 - `[0-9a-z_.-]`). 자리(사용자 데이터 폴더)는 `LocalStoreSubsystem` 가 정한다 */
         PROPERTY( DefaultName )
@@ -146,7 +146,7 @@ namespace sw
          * @return 슬롯 수가 1..64 밖이거나 간격 · 최소 간격이 음수이거나 그룹 · 접두사가 슬롯 이름 규칙을 어기면 오류를 남기고 false 입니다(가까운 값으로 맞추지 않는다).
          *         그러면 상태는 그대로입니다. XML 읽기(`load`)는 같은 범위를 읽을 때 이미 거절한다.
          */
-        [[nodiscard]] bool initialize( const AutosaveSettings& settings, LocalStoreSubsystem& store, const SaveLock& saveLock, const SaveDelegate& onSave, const LoadDelegate& onLoad );
+        [[nodiscard]] bool initialize( const AutosaveRules& settings, LocalStoreSubsystem& store, const SaveLock& saveLock, const SaveDelegate& onSave, const LoadDelegate& onLoad );
         /** @brief 플레이 시간을 넘기고(간격 저장), 쌓인 요청을 막기가 없을 때 하나로 저장합니다. 게임 업데이트에서 부릅니다. */
         void update( float32 deltaTime );
 
@@ -189,11 +189,11 @@ namespace sw
         /** @brief 시작 때 맡긴 슬롯 기록 읽기가 아직 남았으면 true 입니다. */
         bool isScanning() const { return _scanPendingCount > 0; }
         /** @brief 맡긴 저장(상태 슬롯 쓰기)이 아직 끝나지 않았으면 true 입니다. */
-        bool                    isSaving() const { return _saveRequest.isActive(); }
-        AutosaveTrigger         getPendingTrigger() const { return _pendingTrigger; }
-        const hashed_string&    getLastCheckpointID() const { return _lastCheckpointID; }
-        uint32                  getSaveCount() const { return _saveCount; }
-        const AutosaveSettings& getSettings() const { return _settings; }
+        bool                 isSaving() const { return _saveRequest.isActive(); }
+        AutosaveTrigger      getPendingTrigger() const { return _pendingTrigger; }
+        const hashed_string& getLastCheckpointID() const { return _lastCheckpointID; }
+        uint32               getSaveCount() const { return _saveCount; }
+        const AutosaveRules& getSettings() const { return _settings; }
 
     private:
         bool isTriggerEnabled( AutosaveTrigger trigger ) const;
@@ -213,7 +213,7 @@ namespace sw
         static int32              getTriggerPriority( AutosaveTrigger trigger );
 
     private:
-        AutosaveSettings         _settings;
+        AutosaveRules            _settings;
         SaveDelegate             _onSave;
         LoadDelegate             _onLoad;
         LocalStoreSubsystem*     _pStore;     ///< 빌려 쓴다(`initialize`)

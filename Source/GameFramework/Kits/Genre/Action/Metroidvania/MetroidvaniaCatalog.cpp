@@ -63,7 +63,7 @@ namespace sw
         }
         rules._currency = rootDef._currency;
 
-        HealthSettings& healthMachine            = rules._health;
+        HealthRules& healthMachine               = rules._health;
         healthMachine._maxHealth                 = health._maxHealth;
         healthMachine._poiseMax                  = health._poiseMax;
         healthMachine._poiseRegenDelaySeconds    = health._poiseRegenDelaySeconds;
@@ -71,7 +71,7 @@ namespace sw
         healthMachine._poiseBreakDurationSeconds = health._poiseBreakDurationSeconds;
         healthMachine._healthRegenRate           = health._healthRegenRate;
         healthMachine._bDownedEnabled            = SW_FALSE; // 소울라이크는 기절이 없다. 체력이 0이 되면 죽는다
-        RegenGaugeSettings& gauge                = rules._stamina;
+        RegenGaugeRules& gauge                   = rules._stamina;
         gauge._max                               = stamina._max;
         gauge._regenRate                         = stamina._regenRate;
         gauge._regenDelaySeconds                 = stamina._regenDelaySeconds;

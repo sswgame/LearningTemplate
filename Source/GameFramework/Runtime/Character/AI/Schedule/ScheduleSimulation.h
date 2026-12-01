@@ -205,11 +205,11 @@ namespace sw
      *          예전에는 계절 날 수와 화면 밖 간격을 조용히 1 로 올렸다(폴백 금지 원칙).
      */
     REFLECT()
-    struct SW_GF_API ScheduleSimulationSettings
+    struct SW_GF_API ScheduleSimulationRules
     {
         REFLECT_BODY();
         PROPERTY()
-        WorldClockSettings _clock{}; ///< 조건이 쓰는 계절과 하루의 때. 게임의 `WorldClock` 과 같은 값이다
+        WorldClockRules _clock{}; ///< 조건이 쓰는 계절과 하루의 때. 게임의 `WorldClock` 과 같은 값이다
         PROPERTY()
         uint32 _seed{ 0x5c4ed01eu }; ///< 확률 조건과 돌아다니기 위치의 시드
         PROPERTY( Min = 1 )
@@ -247,7 +247,7 @@ namespace sw
          * @brief 카탈로그의 NPC 를 모두 집에 두고 @p absoluteMinute(0 일 0:00 부터 센 분)의 계획을 세웁니다.
          * @return 설정이 선언된 범위 밖이거나 @p absoluteMinute 가 음수이면 오류를 남기고 false 입니다. 시스템은 그대로입니다.
          */
-        [[nodiscard]] bool initialize( const ScheduleCatalog& catalog, const ScheduleSimulationSettings& settings, int32 absoluteMinute );
+        [[nodiscard]] bool initialize( const ScheduleCatalog& catalog, const ScheduleSimulationRules& settings, int32 absoluteMinute );
         void               shutdown();
 
         /** @brief 시계의 지금까지 시간을 흘립니다. */
@@ -433,7 +433,7 @@ namespace sw
         ScheduleSubsystem*                _pLiveRegistry;  ///< 생성자가 오른 살아 있는 목록(모듈 서브시스템). 없으면(게임 서비스 없는 테스트) nullptr — 소멸자가 같은 목록에서 빠진다
         ScheduleSpotLocator               _defaultLocator; ///< 카탈로그 `<Spot>` 제공자
         StraightSchedulePathing           _defaultPathing; ///< 곧은 선
-        ScheduleSimulationSettings        _settings;
+        ScheduleSimulationRules           _settings;
         vector<NPCRuntime>                _listNPC;
         NotificationBuffer<ScheduleEvent> _eventBuffer;
         vector<AppointmentCheck>          _listAppointmentCheck;

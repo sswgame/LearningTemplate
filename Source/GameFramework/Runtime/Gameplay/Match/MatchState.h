@@ -26,7 +26,7 @@ namespace sw
     class Archive;
 
     /** @brief 판 설정입니다. 0 은 "없음" 입니다. */
-    struct MatchSettings
+    struct MatchRules
     {
         Duration _warmupSeconds{};
         Duration _timeLimitSeconds{};
@@ -148,7 +148,7 @@ namespace sw
 
         MatchState();
 
-        void initialize( const MatchSettings& settings );
+        void initialize( const MatchRules& settings );
         /** @brief 팀을 추가합니다. @p costPool 이 0 이면 부활 비용이 없습니다. */
         int32 addTeam( const hashed_string& name, int32 costPool = 0 );
         /** @brief 참가자를 추가하고 번호를 돌려줍니다. 없는 팀이면 이유를 돌려줍니다. */
@@ -203,7 +203,7 @@ namespace sw
         PROPERTY( RuntimeState )
         vector<MatchParticipant> _listParticipant;
         SW_TRANSIENT NotificationBuffer<MatchEvent> _eventBuffer;
-        SW_TRANSIENT MatchSettings                  _settings;
+        SW_TRANSIENT MatchRules                     _settings;
         PROPERTY( RuntimeState )
         float32 _elapsed;
         PROPERTY( RuntimeState )

@@ -40,7 +40,7 @@ namespace sw
 
     /** @brief 식당 규칙의 수치입니다. 시간 단위는 게임 분입니다. 디렉터가 씬 데이터로 정합니다(`RestaurantGameModeComponent::_settings`). */
     REFLECT()
-    struct RestaurantSettings
+    struct RestaurantRules
     {
         REFLECT_BODY();
 
@@ -291,7 +291,7 @@ namespace sw
          * @brief 새 식당을 엽니다. 돈은 빌린 지갑을, 평판은 빌린 평판(세력 `_reputationFaction`)을 씁니다. 날은 빌린 시계를 따르며(디렉터가 날이 넘어갈 때 `advanceDay` 를 호출합니다), 재료는 빌린 창고(@p pantry)에 보관합니다. 빌린 것은 모두 식당보다 오래 살아야 합니다. 직원이 자라는지는 카탈로그의 `<ExperienceCurve>` 가 정합니다. 여러 장르가 섞인 게임이 플레이어 가방을 넘기면 "밭에서 식탁까지" 가 그대로 이어집니다.
          */
         void initialize( const RestaurantCatalog& catalog, const RecipeCatalog& recipeCatalog, const ItemCatalog& itemCatalog, const ShopCatalog& shopCatalog, Wallet& wallet,
-                         ReputationState& reputation, const WorldClock& clock, Inventory& pantry, const RestaurantSettings& settings );
+                         ReputationState& reputation, const WorldClock& clock, Inventory& pantry, const RestaurantRules& settings );
         /** @brief 조리 스테이션 수를 정합니다(예: "Stove" 2개, "Oven" 1개). */
         void setStationCount( const hashed_string& station, int32 count );
         /** @brief 직원을 고용하고 직원 index 를 반환합니다. */
@@ -411,7 +411,7 @@ namespace sw
         SW_CODEC_STATE IngredientStock          _stock;
         SW_CODEC_STATE Crafter                  _crafter;
         SW_CODEC_STATE ShopManager              _market;
-        SW_CODEC_STATE RestaurantSettings       _settings;
+        SW_CODEC_STATE RestaurantRules          _settings;
         PROPERTY( RuntimeState )
         RestaurantDaySummary          _today;
         SW_CODEC_STATE FixedStepTimer _stepTimer;

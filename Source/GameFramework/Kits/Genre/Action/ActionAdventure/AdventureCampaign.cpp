@@ -45,7 +45,7 @@ namespace sw
     {
     }
 
-    bool AdventureCampaign::initialize( const AdventureVitalsSettings& settings, const hashed_string& startRegion, const hashed_string& flagPrefix )
+    bool AdventureCampaign::initialize( const AdventureVitalsRules& settings, const hashed_string& startRegion, const hashed_string& flagPrefix )
     {
         if ( flagPrefix.empty() )
         {

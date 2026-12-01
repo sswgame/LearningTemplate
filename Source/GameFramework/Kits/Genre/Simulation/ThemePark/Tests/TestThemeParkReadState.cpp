@@ -149,7 +149,7 @@ SW_TEST_CASE( ThemeParkSimulationTest, ParkDeterminism )
 {
     const auto setup = []( ThemeParkRun& run )
     {
-        const sw::ThemeParkSettings settings = sw::ThemeParkTestRules::make();
+        const sw::ThemeParkRules settings = sw::ThemeParkTestRules::make();
         run._wallet.add( settings._currency, 100000 );
         return run._park.initialize( settings, run._wallet, run._walkGrid );
     };
@@ -341,18 +341,18 @@ SW_TEST_CASE( ThemeParkSimulationTest, RejectsZeroDivisorSettings )
     sw::Wallet              wallet;
     const sw::NavGrid       walkGrid{};
     sw::ThemeParkSimulation park;
-    sw::ThemeParkSettings   zeroFee = sw::ThemeParkTestRules::make();
+    sw::ThemeParkRules      zeroFee = sw::ThemeParkTestRules::make();
     zeroFee._noArrivalEntryFee      = 0.0f;
     SW_EXPECT_FALSE( park.initialize( zeroFee, wallet, walkGrid ) );
-    sw::ThemeParkSettings zeroScale = sw::ThemeParkTestRules::make();
-    zeroScale._arrivalRatingScale   = 0.0f;
+    sw::ThemeParkRules zeroScale  = sw::ThemeParkTestRules::make();
+    zeroScale._arrivalRatingScale = 0.0f;
     SW_EXPECT_FALSE( park.initialize( zeroScale, wallet, walkGrid ) );
-    sw::ThemeParkSettings swappedCash = sw::ThemeParkTestRules::make();
-    swappedCash._guestCashMin         = 100;
-    swappedCash._guestCashMax         = 10;
+    sw::ThemeParkRules swappedCash = sw::ThemeParkTestRules::make();
+    swappedCash._guestCashMin      = 100;
+    swappedCash._guestCashMax      = 10;
     SW_EXPECT_FALSE( park.initialize( swappedCash, wallet, walkGrid ) );
-    sw::ThemeParkSettings noSeed = sw::ThemeParkTestRules::make();
-    noSeed._randomSeed           = 0; // 씨앗 없는 설정 — 코드가 지어낸 씨앗으로 돌지 않는다
+    sw::ThemeParkRules noSeed = sw::ThemeParkTestRules::make();
+    noSeed._randomSeed        = 0; // 씨앗 없는 설정 — 코드가 지어낸 씨앗으로 돌지 않는다
     SW_EXPECT_FALSE( park.initialize( noSeed, wallet, walkGrid ) );
     SW_EXPECT_TRUE( park.initialize( sw::ThemeParkTestRules::make(), wallet, walkGrid ) );
 }

@@ -50,9 +50,9 @@ namespace
     /** @brief 판 설정과 시간 흘리기입니다. */
     struct AsymmetricHorrorTestUtil
     {
-        static AsymmetricHorrorMatchSettings makeSettings( const hashed_string& killerID = "trapper" )
+        static AsymmetricHorrorMatchRules makeSettings( const hashed_string& killerID = "trapper" )
         {
-            AsymmetricHorrorMatchSettings settings;
+            AsymmetricHorrorMatchRules settings;
             settings._killerID  = killerID;
             settings._fixedStep = kAsymmetricStep;
             settings._seed      = 7u;
@@ -361,8 +361,8 @@ SW_TEST_CASE_F( AsymmetricHorrorRulesTest, InitializeRefusesUnknownKiller )
 SW_TEST_CASE_F( AsymmetricHorrorRulesTest, InitializeRefusesBadStep )
 {
     SW_EXPECT_LOG( "AsymmetricHorrorMatch.AsymmetricHorrorMatchRefusedSettings" );
-    AsymmetricHorrorMatchSettings settings = AsymmetricHorrorTestUtil::makeSettings();
-    settings._fixedStep                    = 0.0f;
+    AsymmetricHorrorMatchRules settings = AsymmetricHorrorTestUtil::makeSettings();
+    settings._fixedStep                 = 0.0f;
     AsymmetricHorrorMatch match;
     SW_EXPECT_FALSE( match.initialize( settings, _catalog ) );
 }

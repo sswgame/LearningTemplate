@@ -66,7 +66,7 @@ namespace sw
     }
 
     GameInstance::GameInstance( unique_ptr<LocalStoreSubsystem> localStore )
-        : _packConfig{}
+        : _gamePack{}
         , _pWindow{ nullptr }
         , _stateSnapshot{}
         , _saveLock{}
@@ -90,22 +90,22 @@ namespace sw
         // 로딩 화면은 클라이언트 전용 부분이 세운다 — 그 소스를 짓지 않는 전용 서버에는 없다(`IGameInstanceClientHook`).
         IGameInstanceClientHook* const pClientHook    = IGameInstanceClientHook::find();
         ILoadingScreen* const          pLoadingScreen = pClientHook != nullptr ? pClientHook->emplaceLoadingScreen( _gameScope ) : nullptr;
-        // 씬 흐름은 이 인스턴스의 gamesettings(`_packConfig` — 범위보다 먼저 선 멤버)와 두 형제를 빌려 든다.
-        _gameScope.emplaceSubsystem<GameSceneSubsystem>( _packConfig._data, screenTransition, pLoadingScreen, _saveLock );
+        // 씬 흐름은 이 인스턴스의 gamesettings(`_gamePack` — 범위보다 먼저 선 멤버)와 두 형제를 빌려 든다.
+        _gameScope.emplaceSubsystem<GameSceneSubsystem>( _gamePack._data, screenTransition, pLoadingScreen, _saveLock );
         // 로컬 저장소(세이브 슬롯)는 게임 범위 하나다 - 게임 상태 세이브 · 자동 저장 · 계정 장치 비밀이 함께 쓴다.
         (void)_gameScope.addSubsystem( std::move( localStore ) );
         // 게임 상태 세이브 슬롯(저장 · 불러오기 · 깨진 복원의 세이브 막기)은 저장소 · 씬 흐름 위에 선다.
-        _gameScope.emplaceSubsystem<SaveGameSubsystem>( *this, _packConfig._data, _saveLock );
+        _gameScope.emplaceSubsystem<SaveGameSubsystem>( *this, _gamePack._data, _saveLock );
         // 온라인 세션은 키트 클라이언트를 묶을 뿐 연결은 게임이 연다 - 온라인을 쓰지 않는 게임에는 비용이 없다.
-        _gameScope.emplaceSubsystem<OnlineSessionSubsystem>( _packConfig._data );
+        _gameScope.emplaceSubsystem<OnlineSessionSubsystem>( _gamePack._data );
         // 텔레메트리 · 크래시 업로드는 gamesettings 에 끝점이 있을 때만 엔진 업로더에 HTTP 클라이언트를 끼운다 - 없으면 아무 일도 하지 않는다.
-        _gameScope.emplaceSubsystem<TelemetryUploadSubsystem>( _packConfig._data );
+        _gameScope.emplaceSubsystem<TelemetryUploadSubsystem>( _gamePack._data );
         // 플레이어 통계 · 업적은 gamesettings 에 통계 카탈로그가 있을 때만 선다 - 플랫폼 서비스(지금은 로컬 구현)까지 잇는다.
-        _gameScope.emplaceSubsystem<PlayerStatsSubsystem>( _packConfig._data );
+        _gameScope.emplaceSubsystem<PlayerStatsSubsystem>( _gamePack._data );
         // 게임 기능이 붙이는 컴포넌트의 규칙 — 기능 범위(게임 · 미니게임)보다 먼저 서고 늦게 사라진다.
         _gameScope.emplaceSubsystem<GameFeatureComponentSubsystem>();
         // 미니게임 흐름은 늘 선다(미니게임을 쓰지 않는 게임에서는 아무 일도 안 한다) — 들어갈 때 게임 기능을 이 게임 범위에 걸고 나올 때 거두며, 종료가 `onShutdown` 뒤에 켜진 것을 끈다.
-        _gameScope.emplaceSubsystem<MinigameSubsystem>( _gameScope, _packConfig, *this );
+        _gameScope.emplaceSubsystem<MinigameSubsystem>( _gameScope, _gamePack, *this );
         // 리플레이 기록 세션(언리얼 `UReplaySubsystem`) — 기록하지 않으면 프레임마다 포인터 하나만 본다.
         ReplaySubsystem& replay = _gameScope.emplaceSubsystem<ReplaySubsystem>( *this );
         // 서버 씨앗은 바닥(`WorldSeed::makeForWorld`)이 이 칸으로 알린다. 바닥은 리플레이 형식을 모른다.
@@ -194,18 +194,18 @@ namespace sw
 
     bool GameInstance::startInstance()
     {
-        configurePackConfig( _packConfig );
+        configureGamePack( _gamePack );
         const GameConfig* const pGameConfig = game::findSubsystem<const GameConfig>();
         if ( pGameConfig == nullptr )
         {
             SW_LOG_ERROR_ID( "GameInstance.GameInstanceCannotStart3", "Game instance cannot start - the required engine service GameConfig is missing from the game services" );
             return false;
         }
-        _packConfig._packRoot = pGameConfig->_packRoot;
+        _gamePack._packRoot = pGameConfig->_packRoot;
         // gamesettings.xml 은 필수다. 못 읽으면 기본값으로 서지 않고 게임 초기화를 멈춘다.
         if ( loadGameSettings() == false )
         {
-            SW_LOG_ERROR_ID( "GameInstance.GameInstanceCannotStart4", "Game instance cannot start - gamesettings could not be loaded from pack '%#'", _packConfig._packRoot.c_str() );
+            SW_LOG_ERROR_ID( "GameInstance.GameInstanceCannotStart4", "Game instance cannot start - gamesettings could not be loaded from pack '%#'", _gamePack._packRoot.c_str() );
             return false;
         }
         // 이 인스턴스의 범위를 지금 게임 범위로 건다 — 파생의 onInitialize 가 거는 카탈로그와 이 설정을 게임 서비스가 찾는다.
@@ -214,7 +214,7 @@ namespace sw
             _gameScope.setParentScope( game::findGameScope() );
         game::setGameScope( &_gameScope );
         // 자신도 건다 — 도는 인스턴스(`findRunningInstance`)는 지금 게임 범위에서 찾는다.
-        if ( bindScopedSubsystem( this ) == false || bindScopedSubsystem( &_packConfig._data ) == false || bindScopedSubsystem( &_saveLock ) == false || applyPackConfig() == false )
+        if ( bindScopedSubsystem( this ) == false || bindScopedSubsystem( &_gamePack._data ) == false || bindScopedSubsystem( &_saveLock ) == false || applyPackConfig() == false )
             return false;
         // 인스턴스 서브시스템을 onInitialize 앞에 세운다(의존 순서: 화면 전환 · 로딩 화면 → 씬 흐름) — 씬 흐름이 씬 로드 받아들임 알림을 걸어 첫 씬 요청(`startFirstScene`)이
         // 로딩 화면을 띄우고, 파생이 네트워크 역할을 보고 키트 처리기를 단다. 하나라도 서지 않으면(로딩 팁 파일을 못 읽었다) 게임을 띄우지 않는다 — 파생 초기화도 부르지 않는다.
@@ -333,18 +333,18 @@ namespace sw
         // 컴포넌트 기본값 경로의 주인은 엔진 범위의 `ComponentDefaultsSubsystem` 다(정적 칸을 두지 않는다). 선택 조회: 엔진 서비스 없이 도는 하네스에서는 기본값을 쓰지 않는다.
         ComponentDefaultsSubsystem* const pComponentDefaults = game::findSubsystem<ComponentDefaultsSubsystem>();
         if ( pComponentDefaults != nullptr )
-            pComponentDefaults->setPath( _packConfig.resolve( constant::path::kGameSettingsFile ) );
-        if ( _packConfig.load( constant::path::kGameSettingsFile ) == false )
+            pComponentDefaults->setPath( _gamePack.resolve( constant::path::kGameSettingsFile ) );
+        if ( _gamePack.load( constant::path::kGameSettingsFile ) == false )
             return false;
         // 개발 구성의 실행 인자 덮어쓰기(로컬 수신기 · 로컬 서버로 끝점을 돌린다)가 서비스로 걸기 전에 고친다. 배포에는 창구가 없다.
         if ( IGameSettingsOverride* const pOverride = IGameSettingsOverride::find() )
-            pOverride->apply( _packConfig._data );
+            pOverride->apply( _gamePack._data );
         return true;
     }
 
     bool GameInstance::applyPackConfig()
     {
-        const GameSettings& settings = _packConfig._data;
+        const GameSettings& settings = _gamePack._data;
 
         // 게임의 로컬라이제이션 프로젝트를 올린다. 엔진 프로젝트는 엔진이 기동 때 올렸다.
         if ( settings._localizationProject.isSet() )
@@ -363,7 +363,7 @@ namespace sw
 
         // 게임플레이 입력 맵은 `InputSubsystem::beginFrame` 이 프레임마다 갱신하는 통합 맵이며, `PlayerController` 가 읽는다. 공통 맵 · 키트 맵 · 게임 차이의 묶음이다(`InputMapSourceList`).
         // 묶음이 깨졌으면 게임을 띄우지 않는다 — 앞 게임의 바인딩을 그대로 들고 도는 것이 가장 찾기 어렵다. 겹침 검사가 여기서 게임 시작 전에 돈다.
-        const AssetID   settingsAssetID{ _packConfig.resolve( constant::path::kGameSettingsFile ) };
+        const AssetID   settingsAssetID{ _gamePack.resolve( constant::path::kGameSettingsFile ) };
         vector<AssetID> listInputMap;
         if ( InputMapSourceList::collectAssets( settingsAssetID, listInputMap ) == false )
             return false;
@@ -382,7 +382,7 @@ namespace sw
 
     bool GameInstance::loadAudioEvents()
     {
-        const DataPath& audioEvents = _packConfig._data._audioEvents;
+        const DataPath& audioEvents = _gamePack._data._audioEvents;
         if ( audioEvents.isSet() == false )
             return true; // 적지 않은 게임은 사운드 이벤트가 없다
         const string& path = audioEvents.get();
@@ -397,10 +397,10 @@ namespace sw
 
     bool GameInstance::startAutosave()
     {
-        const DataPath& settingsPath = _packConfig._data._autosaveSettings;
+        const DataPath& settingsPath = _gamePack._data._autosaveSettings;
         if ( settingsPath.isSet() == false )
             return true; // 적지 않은 게임은 자동 저장이 없다
-        AutosaveSettings settings;
+        AutosaveRules settings;
         if ( settings.loadFromAsset( AssetID{ settingsPath.get() } ) == false )
         {
             SW_LOG_ERROR_ID( "GameInstance.GameSettingsAutosaveCouldNot", "GameSettings autosaveSettings '%#' could not be loaded (missing or invalid - see the messages above) - the game does not start", settingsPath.c_str() );
@@ -424,9 +424,9 @@ namespace sw
         // 게임 모듈의 기능(`SW_GAME_FEATURE`)은 인스턴스를 만들기 전에 붙는다(`GameModuleManager::bindGameAPI` → `registerModuleTypes` → 등록자 붙이기 → `createGameInstance`).
         // 그래도 없으면 `activateFeatures` 가 모르는 기능으로 알리고 여기서 진다 — 게임을 띄우지 않는다(기능 없이 켜지 않는다).
         InputSubsystem* const pInput = game::findSubsystem<InputSubsystem>(); // 입력 서비스가 없는 호스트(전용 서버)는 입력 레이어를 걸지 않는다
-        _pGameFeatureScope           = make_unique<GameFeatureScope>( _gameScope, game::getSubsystem<GlobalVariableManager>(), _packConfig, pInput != nullptr ? &pInput->getInputMap() : nullptr,
+        _pGameFeatureScope           = make_unique<GameFeatureScope>( _gameScope, game::getSubsystem<GlobalVariableManager>(), _gamePack, pInput != nullptr ? &pInput->getInputMap() : nullptr,
                                                                       hashed_string( "gameFeatures" ), GameFeatureScope::CatalogRule::PackData, vector<hashed_string>{} );
-        if ( _pGameFeatureScope->activateFeatures( _packConfig._data._listGameFeature ) == false )
+        if ( _pGameFeatureScope->activateFeatures( _gamePack._data._listGameFeature ) == false )
         {
             SW_LOG_ERROR_ID( "GameInstance.GameFeaturesNotActivated", "The game features (GameSettings gameFeatures) could not be activated (see the messages above) - the game does not start" );
             _pGameFeatureScope.reset(); // 그때까지 건 것을 거둔다(해제 검사 포함)
@@ -438,7 +438,7 @@ namespace sw
 
     bool GameInstance::loadDeclaredCharacterData()
     {
-        const map<string, string>& mapRequired = _packConfig._data._mapRequiredDataPack;
+        const map<string, string>& mapRequired = _gamePack._data._mapRequiredDataPack;
         if ( mapRequired.find( ItemCatalog::kDataKind ) != mapRequired.end() )
         {
             if ( loadRequiredCatalog( _pItemCatalog ) == false )
@@ -468,11 +468,11 @@ namespace sw
 
     bool GameInstance::makeRequiredDataPath( string_view kindLabel, string& outPath ) const
     {
-        // 공용 팩에서 읽는 종류는 gamesettings 의 <RequiredData pack> 이 팩을 정한다 — 자리 규칙은 어느 팩이든 등록 줄 하나다(`GamePackConfig::makeRequiredDataPath`).
-        const expected<void> path = _packConfig.makeRequiredDataPath( kindLabel, outPath );
+        // 공용 팩에서 읽는 종류는 gamesettings 의 <RequiredData pack> 이 팩을 정한다 — 자리 규칙은 어느 팩이든 등록 줄 하나다(`GamePack::makeRequiredDataPath`).
+        const expected<void> path = _gamePack.makeRequiredDataPath( kindLabel, outPath );
         if ( path.has_value() )
             return true;
-        SW_LOG_ERROR_ID( "GameInstance.RequiredGameDataNo", "Required game data '%#' has no path in pack '%#': %# (%#) - the game does not start", kindLabel, _packConfig._packRoot.c_str(),
+        SW_LOG_ERROR_ID( "GameInstance.RequiredGameDataNo", "Required game data '%#' has no path in pack '%#': %# (%#) - the game does not start", kindLabel, _gamePack._packRoot.c_str(),
                          path.error().message(), path.error().detail() );
         return false;
     }

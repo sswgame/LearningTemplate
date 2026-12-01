@@ -56,9 +56,9 @@ namespace sw::editor
                 float32 cellSize = 0.0f;
                 if ( plot.tryGetPlotGrid( origin, cellSize ) == false )
                     return; // 루트 · 카탈로그가 없는 부지는 맵 검사가 알린다
-                const HousingPlotSettings& settings = plot.getSettings();
-                const float32              sizeX    = static_cast<float32>( settings._sizeX ) * cellSize;
-                const float32              sizeZ    = static_cast<float32>( settings._sizeZ ) * cellSize;
+                const HousingPlotDesc& settings = plot.getSettings();
+                const float32          sizeX    = static_cast<float32>( settings._sizeX ) * cellSize;
+                const float32          sizeZ    = static_cast<float32>( settings._sizeZ ) * cellSize;
                 if ( settings._sizeX <= kMaxGridCells && settings._sizeZ <= kMaxGridCells )
                 {
                     for ( int32 x = 1; x < settings._sizeX; ++x )

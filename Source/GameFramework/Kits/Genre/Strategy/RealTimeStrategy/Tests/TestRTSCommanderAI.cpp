@@ -43,13 +43,13 @@ namespace
         static inline const hashed_string kThreat{ "Threat" };
         static inline int32               s_thinkCount = 0;
 
-        RTSCatalog             _catalog;
-        RTSSimulation          _world;
-        Wallet                 _wallet;
-        Wallet                 _arrOtherWallet[3];
-        RTSCommanderAI         _ai;
-        RTSCommanderAISettings _settings;
-        RTSCommanderUnits      _units;
+        RTSCatalog          _catalog;
+        RTSSimulation       _world;
+        Wallet              _wallet;
+        Wallet              _arrOtherWallet[3];
+        RTSCommanderAI      _ai;
+        RTSCommanderAIRules _settings;
+        RTSCommanderUnits   _units;
 
         /** @brief 생각한 횟수를 세는 작업입니다. */
         static BehaviorStatus taskCountThink( BehaviorContext& )
@@ -537,7 +537,7 @@ SW_TEST_CASE( RTSCommanderAITest, ReadStateRefusesCorruptBytes )
 /** @brief [RTSCommanderAITest] 성향은 데이터다 — 한 칸이라도 빠지면(0) 쓸 수 없는 설정이고, 보급 여유 0 은 뜻이 있다 */
 SW_TEST_CASE( RTSCommanderAITest, EveryTargetIntervalAndRadiusIsRequired )
 {
-    RTSCommanderAISettings full;
+    RTSCommanderAIRules full;
     full._thinkIntervalSeconds = Duration::fromMilliseconds( 500 );
     full._defendRadius         = 14.0f;
     full._resourceSearchRadius = 16.0f;
@@ -547,23 +547,23 @@ SW_TEST_CASE( RTSCommanderAITest, EveryTargetIntervalAndRadiusIsRequired )
     full._buildSiteMinRadius   = 3;
     full._buildSiteMaxRadius   = 12;
     SW_EXPECT_TRUE( full.isSet() );
-    SW_EXPECT_FALSE( RTSCommanderAISettings{}.isSet() );
-    for ( float32 RTSCommanderAISettings::* pField : { &RTSCommanderAISettings::_defendRadius, &RTSCommanderAISettings::_resourceSearchRadius } )
+    SW_EXPECT_FALSE( RTSCommanderAIRules{}.isSet() );
+    for ( float32 RTSCommanderAIRules::* pField : { &RTSCommanderAIRules::_defendRadius, &RTSCommanderAIRules::_resourceSearchRadius } )
     {
-        RTSCommanderAISettings missing = full;
-        missing.*pField                = 0.0f;
+        RTSCommanderAIRules missing = full;
+        missing.*pField             = 0.0f;
         SW_EXPECT_FALSE( missing.isSet() );
     }
     {
-        RTSCommanderAISettings missing = full;
-        missing._thinkIntervalSeconds  = Duration::zero();
+        RTSCommanderAIRules missing   = full;
+        missing._thinkIntervalSeconds = Duration::zero();
         SW_EXPECT_FALSE( missing.isSet() );
     }
-    for ( int32 RTSCommanderAISettings::* pField : { &RTSCommanderAISettings::_workerTarget, &RTSCommanderAISettings::_productionTarget, &RTSCommanderAISettings::_attackArmySize,
-                                                     &RTSCommanderAISettings::_buildSiteMinRadius, &RTSCommanderAISettings::_buildSiteMaxRadius } )
+    for ( int32 RTSCommanderAIRules::* pField : { &RTSCommanderAIRules::_workerTarget, &RTSCommanderAIRules::_productionTarget, &RTSCommanderAIRules::_attackArmySize,
+                                                  &RTSCommanderAIRules::_buildSiteMinRadius, &RTSCommanderAIRules::_buildSiteMaxRadius } )
     {
-        RTSCommanderAISettings missing = full;
-        missing.*pField                = 0;
+        RTSCommanderAIRules missing = full;
+        missing.*pField             = 0;
         SW_EXPECT_FALSE( missing.isSet() );
     }
 }
