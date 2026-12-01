@@ -68,6 +68,7 @@ namespace sw::editor
     {
         struct AudioMixerPanelInternal
         {
+            static constexpr EditorPanelSize kInitialSize = EditorPanelSize::ofText( 96.0f, 22.0f ); ///< 떠 있는 창으로 처음 열 때의 크기(글자 칸 · 줄)
             /** @brief 미터가 이 dB 보다 크면 노랑, kClipDb 보다 크면 빨강으로 그립니다. */
             static constexpr float32 kMeterWarnDb = -18.0f;
             static constexpr float32 kClipDb      = -3.0f;
@@ -111,13 +112,8 @@ namespace sw::editor
 
 namespace sw::editor
 {
-    namespace
-    {
-        constexpr EditorPanelSize kInitialSize = EditorPanelSize::ofText( 96.0f, 22.0f ); ///< 떠 있는 창으로 처음 열 때의 크기(글자 칸 · 줄)
-    } // namespace
-
     AudioMixerPanel::AudioMixerPanel()
-        : EditorPanel( EditorPanelOpenState::Closed, kInitialSize )
+        : EditorPanel( EditorPanelOpenState::Closed, AudioMixerPanelInternal::kInitialSize )
         , _model{}
         , _clipPath{}
     {

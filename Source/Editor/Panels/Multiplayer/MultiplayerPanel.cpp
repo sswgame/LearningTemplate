@@ -67,11 +67,14 @@ namespace sw::editor
 
     namespace
     {
-        constexpr EditorPanelSize kInitialSize = EditorPanelSize::ofText( 101.0f, 29.0f ); ///< 떠 있는 창으로 처음 열 때의 크기(글자 칸 · 줄)
+        struct MultiplayerPanelInternal
+        {
+            static constexpr EditorPanelSize kInitialSize = EditorPanelSize::ofText( 101.0f, 29.0f ); ///< 떠 있는 창으로 처음 열 때의 크기(글자 칸 · 줄)
+        };
     } // namespace
 
     MultiplayerPanel::MultiplayerPanel()
-        : EditorPanel( EditorPanelOpenState::Closed, kInitialSize )
+        : EditorPanel( EditorPanelOpenState::Closed, MultiplayerPanelInternal::kInitialSize )
         , _viewModel{}
         , _viewState{}
         , _listTab{}

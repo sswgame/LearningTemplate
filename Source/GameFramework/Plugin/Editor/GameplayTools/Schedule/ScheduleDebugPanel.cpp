@@ -60,6 +60,7 @@ namespace sw::editor
     {
         struct ScheduleDebugPanelInternal
         {
+            static constexpr EditorPanelSize kInitialSize = EditorPanelSize::ofText( 120.0f, 33.0f ); ///< 떠 있는 창으로 처음 열 때의 크기(글자 칸 · 줄)
             /** @brief 감시 값이 읽는 값 하나입니다 — 패널 인스턴스가 게시한 값 중 @p pField 를 @p outValue 에 씁니다. 패널이 없으면 false 입니다. */
             [[nodiscard]] static bool readPublished( uint32 ScheduleDebugPublished::* pField, float64& outValue )
             {
@@ -85,13 +86,8 @@ namespace sw::editor
 
 namespace sw::editor
 {
-    namespace
-    {
-        constexpr EditorPanelSize kInitialSize = EditorPanelSize::ofText( 120.0f, 33.0f ); ///< 떠 있는 창으로 처음 열 때의 크기(글자 칸 · 줄)
-    } // namespace
-
     ScheduleDebugPanel::ScheduleDebugPanel()
-        : EditorPanel( EditorPanelOpenState::Closed, kInitialSize ) // 필요할 때 여는 도구라 닫힌 채 시작한다
+        : EditorPanel( EditorPanelOpenState::Closed, ScheduleDebugPanelInternal::kInitialSize ) // 필요할 때 여는 도구라 닫힌 채 시작한다
         , _model{}
         , _state{}
     {

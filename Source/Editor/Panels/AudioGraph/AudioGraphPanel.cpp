@@ -97,6 +97,7 @@ namespace sw::editor
     {
         struct AudioGraphPanelInternal
         {
+            static constexpr EditorPanelSize kInitialSize = EditorPanelSize::ofText( 147.0f, 34.0f ); ///< 떠 있는 창으로 처음 열 때의 크기(글자 칸 · 줄)
             /// @brief 그래프 복사 버퍼의 종류 열쇠 — 다른 그래프에는 붙지 않는다.
             static constexpr string_view kClipboardKind = "AudioGraph";
             /** @brief 핀 타입 하나(소리 신호)만 쓴다 — 어느 출력이든 어느 입력에 이을 수 있다. */
@@ -109,13 +110,8 @@ namespace sw::editor
 {
     namespace ed = ax::NodeEditor;
 
-    namespace
-    {
-        constexpr EditorPanelSize kInitialSize = EditorPanelSize::ofText( 147.0f, 34.0f ); ///< 떠 있는 창으로 처음 열 때의 크기(글자 칸 · 줄)
-    } // namespace
-
     AudioGraphPanel::AudioGraphPanel()
-        : EditorDocumentPanel( EditorAssetType{ AudioClipData::kAssetType }, EditorDocumentLoadPolicy::OnFocus, kInitialSize )
+        : EditorDocumentPanel( EditorAssetType{ AudioClipData::kAssetType }, EditorDocumentLoadPolicy::OnFocus, AudioGraphPanelInternal::kInitialSize )
         , _model{}
         , _nodeGraph{}
         , _graphGrid{}

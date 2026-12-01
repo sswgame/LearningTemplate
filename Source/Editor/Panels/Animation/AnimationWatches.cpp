@@ -166,7 +166,7 @@ namespace sw::editor
             const SequencerPanel* pPanel = findOpenSequencer( __func__ );
             if ( pPanel == nullptr )
                 return false;
-            outValue = static_cast<float64>( pPanel->getDocument()._selectedTrack );
+            outValue = static_cast<float64>( pPanel->getDocument().getSelectedTrack() );
             return true;
         }
 
