@@ -14,13 +14,13 @@
 
 #include "Editor/Common/Commands/EditorCommandSubsystem.h"
 #include "Editor/Common/Commands/Scene/EditorSceneCommands.h"
+#include "Editor/Common/GUI/Panel/Model/EditorWatchState.h"
 #include "Editor/Common/Widgets/PropertyGrid/Model/PropertyGridBuiltinValue.h"
 #include "Editor/Common/Widgets/PropertyGrid/Model/PropertyGridViewModel.h"
 #include "Editor/Common/Widgets/PropertyGrid/Model/PropertyGridViewState.h"
 #include "Editor/Common/Workspace/EditorSubsystems.h"
 #include "Editor/Common/Workspace/Selection/EditorSelectionSubsystem.h"
 #include "Editor/Common/Workspace/Undo/CommandStack.h"
-#include "Editor/SelfTest/EditorWatchState.h"
 
 #include "Engine/Console/DevCommandRegistrySubsystem.h"
 #include "Engine/Object/Component/SceneComponent.h"

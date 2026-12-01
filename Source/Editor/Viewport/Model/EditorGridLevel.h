@@ -9,12 +9,14 @@
 #include "Core/Foundation/expected.h"
 #include "Core/Math/VectorMath.h"
 
+#include "Editor/Common/EditorExports.h"
+
 namespace sw::editor
 {
     struct EditorGridLineStyle;
 
     /** @brief 이번 프레임의 격자 간격 단계입니다. */
-    struct EditorGridLevel
+    struct SW_EDITOR_API EditorGridLevel
     {
         float32 _step{ 1.0f };        ///< 가는 선 간격(월드 m). 1, 10, 100 중 하나다
         float32 _coarseBlend{ 0.0f }; ///< 0..1 범위다. 1 에 가까울수록 가는 선이 사라지고 굵은 선 판정이 다음 단계(간격 × 10)로 넘어간다

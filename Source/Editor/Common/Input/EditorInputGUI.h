@@ -88,7 +88,7 @@ namespace sw::editor
      * @brief 끌기 원본 하나입니다. 실을 페이로드, 미리보기 글, 항목 id 정책을 칸으로 받는다(놓을 자리 `EditorDropTargetDesc` 와 같은 꼴).
      * @details 언리얼 `FDragDropOperation` + `OnDragDetected`, 유니티 `DragAndDrop.StartDrag` 자리다. 종류마다 입구를 따로 두지 않고 입구는 `beginDragSource` 하나다.
      */
-    struct EditorDragSourceDesc
+    struct SW_EDITOR_API EditorDragSourceDesc
     {
         /** @brief 에셋 끌기 원본입니다. 페이로드는 `{Asset, 에셋 id 의 id}` 이고 미리보기 글은 경로다. 빈 경로면 끌기가 시작되지 않는다. */
         [[nodiscard]] static EditorDragSourceDesc ofAsset( const utf8* pAssetPath, EditorDragItemID itemID = EditorDragItemID::Required );

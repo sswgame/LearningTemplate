@@ -43,6 +43,7 @@
 #include "Editor/Common/Input/EditorCommandGUI.h"
 #include "Editor/Common/Input/EditorFileDrop.h"
 #include "Editor/Common/Input/EditorInputActionSubsystem.h"
+#include "Editor/Common/Input/EditorSelfTestInput.h"
 #include "Editor/Common/Job/EditorBackgroundJob.h"
 #include "Editor/Common/Workspace/EditorExtensionHostSubsystem.h"
 #include "Editor/Common/Workspace/EditorSubsystems.h"
@@ -61,9 +62,8 @@
 #include "Editor/Common/Workspace/View/EditorFrameStepRegistration.h"
 #include "Editor/Common/Workspace/View/EditorRenderViewSubsystem.h"
 #include "Editor/EditorBuiltinSubsystems.h"
+#include "Editor/EditorExtensionRegistryDump.h"
 #include "Editor/EditorModuleExports.h"
-#include "Editor/SelfTest/EditorExtensionRegistryDump.h"
-#include "Editor/SelfTest/EditorSelfTestInput.h"
 
 #include "Engine/Config/EngineDefaultAssets.h"
 #include "Engine/Config/GameTimeScaleSubsystem.h"

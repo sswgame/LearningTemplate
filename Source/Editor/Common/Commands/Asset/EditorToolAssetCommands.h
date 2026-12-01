@@ -9,6 +9,7 @@
 #include "Core/Math/VectorMath.h"
 
 #include "Editor/Common/Commands/Asset/PrefabOverrideItem.h"
+#include "Editor/Common/EditorExports.h"
 #include "Editor/Common/Workspace/Asset/EditorAssetTypeRegistry.h"
 
 #include "Engine/Content/AssetID.h"
@@ -36,7 +37,7 @@ namespace sw::editor
      *          하나씩을 쓰고 문서 형식으로 종류를 고른다. 실패는 모두 같은 형식으로 알린다. 읽지 못하면 경고
      *          `Could not read the <종류> '<경로>'` 를, 저장하지 못하면 오류 `Failed to save the <종류> ...` 를 남긴다.
      */
-    class EditorToolAssetCommands
+    class SW_EDITOR_API EditorToolAssetCommands
     {
     public:
         /**

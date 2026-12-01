@@ -102,7 +102,7 @@ namespace sw::editor
      * @brief 다음 프레임에 넣을 입력 이벤트 큐입니다. 테스트 단계 하나가 이벤트 몇 개를 넣고 `Continue` 를 반환하면 다음 프레임에 들어갑니다.
      * @details ImGui 는 같은 프레임의 누름과 뗌을 프레임마다 하나씩 흘려 처리한다(trickle). 그래서 클릭은 누르기와 떼기 두 단계로 나눠 넣는다.
      */
-    struct EditorSelfTestInput
+    struct SW_EDITOR_API EditorSelfTestInput
     {
         static void setMouseButton( int32 button, bool bDown, bool bFreshClick = false );
         static void typeText( string_view utf8Text );

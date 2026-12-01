@@ -45,7 +45,7 @@ namespace sw::editor
     };
 
     /** @brief UI 명령 하나입니다 — 값만 든다(포인터 없음). 종류마다 쓰는 칸은 `EditorUICommandKind` 에 적었다. */
-    struct EditorUICommand
+    struct SW_EDITOR_API EditorUICommand
     {
         EditorUICommandKind _kind{ EditorUICommandKind::Count };
         EditorViewKind      _view{ EditorViewKind::Scene };

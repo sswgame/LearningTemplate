@@ -7,8 +7,8 @@
 #include "pch.h"
 
 #include "Editor/Common/GUI/Panel/EditorPanelRegistrySubsystem.h"
+#include "Editor/Common/GUI/Panel/Model/EditorWatchState.h"
 #include "Editor/Panels/RenderDebugger/RenderDebuggerPanel.h"
-#include "Editor/SelfTest/EditorWatchState.h"
 
 #include "Engine/Automation/Watch/AutomationWatchRegistry.h"
 #include "Engine/Renderer/Frame/View/RenderPresentCounter.h"

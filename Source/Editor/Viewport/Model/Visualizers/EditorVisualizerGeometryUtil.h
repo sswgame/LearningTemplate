@@ -22,7 +22,7 @@ namespace sw
 namespace sw::editor
 {
     /** @brief 월드 선분 하나와 그 색입니다. */
-    struct EditorWorldSegment
+    struct SW_EDITOR_API EditorWorldSegment
     {
         float3 _from{};
         float3 _to{};

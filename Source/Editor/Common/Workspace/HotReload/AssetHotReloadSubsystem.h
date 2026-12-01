@@ -13,6 +13,7 @@
 
 #include "DevTools/FileWatch/FileWatchService.h"
 
+#include "Editor/Common/EditorExports.h"
 #include "Editor/Common/EditorSubsystem.h"
 #include "Editor/Common/Workspace/Asset/EditorAssetTypeRegistry.h"
 
@@ -50,7 +51,7 @@ namespace sw::editor
      *          연쇄 리로드: 바뀐 에셋을 로드할 때 펼쳐 넣은 에셋(표의 칸 `AssetReloadRoute::_referenceUse`)이 로드돼 있으면 같은 프레임에 의존 순서로 다시 읽는다
      *          (`EditorAssetIndex::planDependents`). 누가 무엇을 쓰는지는 에디터 전역의 참조 역색인(`AssetReferenceTracker`, 이 서브시스템이 소유)이 답한다.
      */
-    class AssetHotReloadSubsystem : public EditorSubsystem
+    class SW_EDITOR_API AssetHotReloadSubsystem : public EditorSubsystem
     {
     public:
         /** @brief 서브시스템 이름입니다(다른 선언의 의존 칸이 이 상수를 가리킨다). */

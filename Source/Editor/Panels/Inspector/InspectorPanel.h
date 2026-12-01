@@ -9,6 +9,7 @@
 #include "Core/Foundation/TypeAliases.h"
 #include "Core/String/fixed_string.h"
 
+#include "Editor/Common/EditorExports.h"
 #include "Editor/Common/GUI/Panel/EditorPanel.h"
 #include "Editor/Common/Widgets/PropertyGrid/EditorPropertyGrid.h"
 #include "Editor/Panels/Inspector/Model/InspectorViewModel.h"
@@ -18,7 +19,7 @@ namespace sw::editor
     struct EditorCommandTarget;
 
     /** @brief 아웃라이너에서 현재 선택한 것을 살펴보고 편집하는 패널입니다. */
-    class InspectorPanel : public EditorPanel
+    class SW_EDITOR_API InspectorPanel : public EditorPanel
     {
     public:
         /** @brief 패널 id 입니다. 등록(`SW_EDITOR_PANEL`)과 조회(`EditorPanelRegistrySubsystem::findPanel<…>` · `setPanelOpen<…>`)가 모두 이 상수에서 온다. */

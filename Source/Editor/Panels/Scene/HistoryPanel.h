@@ -6,13 +6,14 @@
 #pragma once
 #include "Core/Foundation/TypeAliases.h"
 
+#include "Editor/Common/EditorExports.h"
 #include "Editor/Common/GUI/Panel/EditorPanel.h"
 #include "Editor/Panels/Scene/Model/HistoryViewModel.h"
 
 namespace sw::editor
 {
     /** @brief 작업 히스토리 스택을 살펴보고 특정 시점으로 이동하는 에디터 도구 창입니다. */
-    class HistoryPanel : public EditorPanel
+    class SW_EDITOR_API HistoryPanel : public EditorPanel
     {
     public:
         /** @brief 패널 id 입니다. 등록(`SW_EDITOR_PANEL`)과 조회(`EditorPanelRegistrySubsystem::findPanel<…>` · `setPanelOpen<…>`)가 모두 이 상수에서 온다. */
