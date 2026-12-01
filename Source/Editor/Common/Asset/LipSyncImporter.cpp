@@ -32,6 +32,41 @@ namespace sw::editor
             static constexpr uint32 kAnalyzerVersion = 1;
         };
 
+        /** @brief 임포트 한 번에 부른 스레드가 한 번 찾아 임포터에 넘기는 입력입니다(분석 표 · 디코더). */
+        struct LipSyncImportInputs
+        {
+            string                            _tablePath;
+            shared_ptr<const LipSyncSettings> _pTable;
+            uint64                            _tableHash{ 0 };
+            IVoiceDecoder*                    _pDecoder{ nullptr };
+
+            /**
+             * @brief 분석 표와 디코더를 찾습니다. 다 찾으면 빈 글이고, 못 찾으면 까닭 한 줄입니다.
+             * @details 핫 리로드 워커에서도 부르므로 에디터 서비스를 찾지 않는다. 표 경로는 엔진 기본 에셋 파일을 직접 읽는다(`EngineDefaultAssets::load`).
+             */
+            [[nodiscard]] string find()
+            {
+                _pDecoder = IVoiceDecoder::find();
+                if ( _pDecoder == nullptr )
+                    return "Lip sync import needs the audio decoder - this build has no audio (the client build imports)";
+                const unique_ptr<EngineDefaultAssets> pDefaults = EngineDefaultAssets::load();
+                if ( pDefaults == nullptr )
+                    return "Lip sync import could not read the engine default assets - no viseme track is imported";
+                // 분석 표는 런타임 얼굴과 같은 공유 캐시의 한 벌이다.
+                _tablePath = pDefaults->_lipSyncSettings.get();
+                _pTable    = SharedAssetCache<LipSyncSettings>::acquire( _tablePath ).snapshot();
+                string tableText;
+                if ( _pTable == nullptr || AssetIO::readTextAsset( AssetID{ _tablePath }, tableText ) == false )
+                {
+                    StringBuilder<constant::buffer::kMax512> problemBuilder;
+                    problemBuilder.appendFormat( "Lip sync settings '%#' could not be read - no viseme track is imported", _tablePath );
+                    return string( problemBuilder.view() );
+                }
+                _tableHash = Hash::compute( tableText, TextCase::Exact );
+                return {};
+            }
+        };
+
         /**
          * @class LipSyncRawImporter
          * @brief 음성 원본이 일괄 임포트에 답하는 것들입니다. 분석 표 · 디코더는 만든 쪽(호출 스레드)이 찾아 넘긴다 — 워커는 서비스를 찾지 않는다.
@@ -98,21 +133,11 @@ namespace sw::editor
 
     AssetImportSummary LipSyncImporter::importAllLipSync( const AssetPaths& assetPaths, WriteMode mode )
     {
-        IVoiceDecoder* const pDecoder = IVoiceDecoder::find();
-        if ( pDecoder == nullptr )
-            return AssetImportSummary::makeFailed( "Lip sync import needs the audio decoder - this build has no audio (the client build imports)" );
-        // 분석 표는 런타임 얼굴과 같은 공유 캐시의 한 벌이다.
-        const string                            tablePath = editor::getSubsystem<const EngineDefaultAssets>()._lipSyncSettings.get();
-        const shared_ptr<const LipSyncSettings> pTable    = SharedAssetCache<LipSyncSettings>::acquire( tablePath ).snapshot();
-        string                                  tableText;
-        if ( pTable == nullptr || AssetIO::readTextAsset( AssetID{ tablePath }, tableText ) == false )
-        {
-            StringBuilder<constant::buffer::kMax512> problemBuilder;
-            problemBuilder.appendFormat( "Lip sync settings '%#' could not be read - no viseme track is imported", tablePath );
-            return AssetImportSummary::makeFailed( string( problemBuilder.view() ) );
-        }
-        const uint64                     tableHash = Hash::compute( tableText, TextCase::Exact );
-        const LipSyncRawImporter         importer{ *pTable, tablePath, tableHash, *pDecoder };
+        LipSyncImportInputs inputs;
+        string              problem = inputs.find();
+        if ( problem.empty() == false )
+            return AssetImportSummary::makeFailed( std::move( problem ) );
+        const LipSyncRawImporter         importer{ *inputs._pTable, inputs._tablePath, inputs._tableHash, *inputs._pDecoder };
         const expected<DerivedDataCache> derivedDataCache = DerivedDataCache::open( DerivedDataBucket::Import );
         if ( derivedDataCache.has_value() == false )
         {
@@ -121,5 +146,35 @@ namespace sw::editor
             return AssetImportSummary::makeFailed( string( problemBuilder.view() ) );
         }
         return AssetImportDigestUtil::importAll( assetPaths.getRootFolderPath(), importer, mode, editor::findSubsystem<TaskSubsystem>(), *derivedDataCache ); // 선택: 없으면 이 스레드가 직렬로 임포트한다(계약)
+    }
+
+    bool LipSyncImporter::isRawVoicePath( string_view path )
+    {
+        return AssetIdentityRules::getProjectRules().isImportSource( VisemeTrack::kVoiceFolder, path ) && AssetImportDigestUtil::isUnderRawFolder( path, VisemeTrack::kVoiceFolder );
+    }
+
+    void LipSyncImporter::importChangedSources( AssetSourceBatch& batch )
+    {
+        // 바뀐 음성의 트랙만 다시 굽는다. 스탬프를 적는 길은 `importAllLipSync` 와 같은 `AssetImportDigestUtil` 한 곳이다.
+        vector<AssetSourceBatchEntry> listEntry;
+        for ( size_t itemIndex = 0; itemIndex < batch._listItem.size(); ++itemIndex )
+        {
+            AssetSourceBatchItem& item = batch._listItem[itemIndex];
+            item._bRan                 = true;
+            item._bHandled             = isRawVoicePath( item._relativePath );
+            if ( item._bHandled )
+                listEntry.push_back( AssetSourceBatchEntry{ itemIndex, vector<string>{ item._relativePath } } );
+        }
+        if ( listEntry.empty() )
+            return;
+        LipSyncImportInputs inputs;
+        const string        problem = inputs.find();
+        if ( problem.empty() == false )
+        {
+            SW_LOG_ERROR_ID( "LipSyncImporter.ChangedVoiceNotImported", "%#", problem.c_str() );
+            return;
+        }
+        const LipSyncRawImporter importer{ *inputs._pTable, inputs._tablePath, inputs._tableHash, *inputs._pDecoder };
+        AssetImportDigestUtil::importChangedSources( batch, listEntry, importer );
     }
 } // namespace sw::editor
