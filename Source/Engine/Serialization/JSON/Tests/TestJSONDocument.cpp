@@ -1,6 +1,7 @@
 #include "pch.h"
 
 #include "Core/File/FileUtil.h"
+#include "Core/Foundation/Duration.h"
 #include "Core/Serialization/JSONWriter.h"
 #include "Core/TestFramework/TestCaseRegistration.h"
 
@@ -135,6 +136,31 @@ SW_TEST_CASE( JSONDocumentTest, TypedReadsRefuseWrongValues )
     SW_EXPECT_TRUE( root.readMember( "absent", sw::Requirement::Optional, number ) ); // 없으면 넣어 둔 값을 두고 true
     SW_EXPECT_EQUAL( 5, number );
     SW_EXPECT_EQUAL( sw::string( "kept" ), text ); // 읽지 못한 칸은 값을 바꾸지 않는다
+}
+/**
+ * @brief [JSONDocumentTest] 시간 길이 멤버는 키의 단위 접미로 읽고, int64 나노초를 넘거나 접미가 없으면 값을 감지 않고 오류로 거절한다
+ */
+SW_TEST_CASE( JSONDocumentTest, DurationReadRefusesNanosecondOverflow )
+{
+    sw::JSONDocument document;
+    SW_REQUIRE_TRUE( document.parse( R"({"pollSeconds": 3600, "halfMs": 0.5, "negativeSeconds": -2, "maxSeconds": 9000000000, "hugeSeconds": 9300000000, "hugeNegativeSeconds": -9300000000, "plain": 5})" ) );
+    const sw::JSONValue root = document.getRoot();
+    sw::Duration        duration;
+    SW_REQUIRE_TRUE( root.readMember( "pollSeconds", sw::Requirement::Required, duration ) );
+    SW_EXPECT_TRUE( duration == sw::Duration::fromSeconds( 3600 ) );
+    SW_REQUIRE_TRUE( root.readMember( "halfMs", sw::Requirement::Required, duration ) );
+    SW_EXPECT_EQUAL( int64( 500'000 ), duration.toNanoseconds() );
+    SW_REQUIRE_TRUE( root.readMember( "negativeSeconds", sw::Requirement::Required, duration ) );
+    SW_EXPECT_TRUE( duration == sw::Duration::fromSeconds( -2 ) );
+    SW_REQUIRE_TRUE( root.readMember( "maxSeconds", sw::Requirement::Required, duration ) );
+    SW_EXPECT_TRUE( duration == sw::Duration::fromSeconds( int64( 9'000'000'000 ) ) );
+
+    const sw::Duration before = duration;
+    SW_EXPECT_LOG( "JSON.DurationOutOfRange" );
+    SW_EXPECT_FALSE( root.readMember( "hugeSeconds", sw::Requirement::Required, duration ) );
+    SW_EXPECT_FALSE( root.readMember( "hugeNegativeSeconds", sw::Requirement::Optional, duration ) );
+    SW_EXPECT_FALSE( root.readMember( "plain", sw::Requirement::Required, duration ) ); // 단위 접미가 없다
+    SW_EXPECT_TRUE( duration == before );
 }
 
 /**

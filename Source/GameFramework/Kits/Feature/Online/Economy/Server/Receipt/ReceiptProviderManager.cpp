@@ -226,15 +226,15 @@ namespace sw
         const bool bKnownKind = bSteam || bGoogle || bApple;
         if ( bKnownKind == false )
             return unexpected( Error{ ErrorKind::InvalidArgument, "the receipt provider kind is unknown (steam, google, apple)", outConfig._kind } );
-        const utf8* pPollKey    = bSteam ? "reportPollSeconds" : ( bGoogle ? "voidedPollSeconds" : "historyPollSeconds" );
-        int64       pollSeconds = Internal::kDefaultPollSeconds;
-        if ( entry.readMember( pPollKey, Requirement::Optional, pollSeconds ) == false || pollSeconds < Internal::kMinPollSeconds )
+        const utf8* pPollKey     = bSteam ? "reportPollSeconds" : ( bGoogle ? "voidedPollSeconds" : "historyPollSeconds" );
+        Duration    pollInterval = Duration::fromSeconds( Internal::kDefaultPollSeconds );
+        if ( entry.readMember( pPollKey, Requirement::Optional, pollInterval ) == false || pollInterval < Duration::fromSeconds( Internal::kMinPollSeconds ) )
         {
             StringBuilder<constant::buffer::kMax128> detailBuilder;
             detailBuilder.appendFormat( "%# needs %# of at least %#", outConfig._kind, pPollKey, Internal::kMinPollSeconds );
             return unexpected( Error{ ErrorKind::InvalidArgument, "the receipt provider poll interval is too short or not a number", detailBuilder.view() } );
         }
-        outConfig._pollInterval = Duration::fromSeconds( pollSeconds );
+        outConfig._pollInterval = pollInterval;
         if ( bSteam )
             return Internal::readSteamEntry( entry, outConfig );
         if ( bApple )

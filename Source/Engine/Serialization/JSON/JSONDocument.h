@@ -19,6 +19,7 @@
 namespace sw
 {
     class AssetReadOrigin;
+    class Duration;
     struct float3;
     class SecretText;
 
@@ -145,7 +146,7 @@ namespace sw
          * @brief 객체 멤버 @p key 를 타입 T 로 읽어 @p inoutValue 에 넣습니다. 읽지 못하면 @p inoutValue 는 그대로입니다.
          * @details 없으면(또는 null) @p requirement 가 정한다. `Optional` 은 true(기본값은 부르는 쪽이 넣어 둔 값이고 폴백 인자를 받지 않는다),
          *          `Required` 는 키와 함께 `JSON.MissingRequired` 오류와 false 다. 타입이 다르면(정수 칸의 실수 · 범위 밖 포함) 오류와 false 다.
-         *          XML 의 `XMLReadUtil::readAttribute` 와 같은 규칙이다. T 는 int32 · uint32 · int64 · uint64 · float32 · float64 · bool · string 입니다.
+         *          XML 의 `XMLReadUtil::readAttribute` 와 같은 규칙이다. T 는 int32 · uint32 · int64 · uint64 · float32 · float64 · bool · string · Duration(키의 단위 접미로 읽는다) 입니다.
          */
         template <typename T>
         [[nodiscard]] bool readMember( string_view key, Requirement requirement, T& inoutValue ) const
@@ -213,6 +214,8 @@ namespace sw
         ReadResult parseMember( string_view key, float64& outValue ) const;
         ReadResult parseMember( string_view key, bool& outValue ) const;
         ReadResult parseMember( string_view key, string& outValue ) const;
+        /** @brief 수를 @p key 의 단위 접미(…Seconds · …Ms)로 읽습니다(`Duration::parseKeyUnit`). 접미가 없거나 int64 나노초를 넘으면 `JSON.DurationOutOfRange` 오류와 Invalid 입니다. */
+        ReadResult parseMember( string_view key, Duration& outValue ) const;
         ReadResult parseSelf( int32& outValue ) const;
         ReadResult parseSelf( uint32& outValue ) const;
         ReadResult parseSelf( int64& outValue ) const;

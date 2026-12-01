@@ -3,7 +3,7 @@
  * @brief 시간 길이 하나를 정수 나노초로 드는 값 형식(`Duration`)입니다. 인자 · 칸의 단위를 이름 접미(…Ms · …Ns · …Seconds)로 고르지 않고 형식이 든다.
  * @details 언리얼 `FTimespan`(int64 100 ns 틱)과 `std::chrono::nanoseconds`(int64 ns)를 따랐다. 크기는 int64 하나이고 모든 연산이 인라인 constexpr 이다.
  *          단위 생성(`fromNanoseconds` · `fromMicroseconds` · `fromMilliseconds` · `fromSeconds`)은 정수면 곱하기만 하고 실수면 가장 가까운 나노초로 반올림한다(0.5 ms 가 0 이 되지 않는다).
- *          바깥 글(Config JSON)의 숫자는 키 이름의 단위 접미로 `parseKeyUnit` 한 곳에서 바꾼다.
+ *          단위 생성은 범위를 보지 않는다(코드 안 상수용). 바깥 데이터의 수는 범위를 보는 `fromKeyUnit` · `parseKeyUnit`(키 이름의 단위 접미)으로 바꾼다.
  *          시각(시계의 한 점)은 `TimePoint`(`IClock::now` 가 돌려준다)이고 이 형식은 둘의 차이 · 시한 길이다.
  *          스레드 잠들기(`ThreadUtil::sleep`, Concurrency 층)도 받으므로 시계 폴더(Core/Time)가 아니라 바닥 층에 둔다.
  */
@@ -58,22 +58,39 @@ namespace sw
          * @details 접미는 `Nanoseconds` · `Ns`, `Microseconds`, `Milliseconds` · `Ms`, `Seconds` 이고 철자 그대로 견준다. @p keyName 은 글의 철자가 아니라 칸의 정본 이름(리플렉션 칸 이름)을 넘긴다(JSON 키는 대소문자를 무시해 찾으므로 글의 철자는 다를 수 있다). 키 이름은 바꾸지 않는다.
          * @return 접미가 없거나 값이 유한하지 않거나 int64 나노초 범위를 넘으면 false(@p outDuration 은 그대로). 단위를 짐작해 채우지 않는다.
          */
-        [[nodiscard]] static constexpr bool parseKeyUnit( string_view keyName, float64 value, Duration& outDuration ) noexcept
+        template <typename TNumber>
+        [[nodiscard]] static constexpr bool parseKeyUnit( string_view keyName, TNumber value, Duration& outDuration ) noexcept
         {
             return fromKeyUnit( value, findKeyUnitNanoseconds( keyName ), outDuration );
         }
 
         /**
-         * @brief 한 단위가 @p unitNanoseconds 나노초인 수 @p value 의 길이입니다. 칸의 단위(`PropertyInfo::getDurationKeyUnitNanoseconds`)로 읽는 길이 쓴다.
-         * @return 단위가 0 이하이거나 값이 유한하지 않거나 int64 나노초 범위를 넘으면 false(@p outDuration 은 그대로)
+         * @brief 한 단위가 @p unitNanoseconds 나노초인 수 @p value 의 길이입니다. 바깥 데이터(설정 · 글 · 와이어 · 명령줄)의 수를 길이로 바꾸는 경계는 모두 이것을 쓴다.
+         * @details `fromSeconds` 같은 단위 생성은 코드 안 상수용이라 범위를 보지 않는다(곱이 int64 를 넘으면 값이 감긴다). 정수는 나눗셈으로 정확히 보고, 실수는 곱을 견준다.
+         *          칸의 단위(`PropertyInfo::getDurationKeyUnit`)로 읽는 길도 이것이다.
+         * @return 단위가 0 이하이거나 값이 유한하지 않거나 int64 나노초 범위를 넘으면 false(@p outDuration 은 그대로). 부르는 쪽이 오류로 멈춘다.
          */
-        [[nodiscard]] static constexpr bool fromKeyUnit( float64 value, int64 unitNanoseconds, Duration& outDuration ) noexcept
+        template <typename TNumber>
+        [[nodiscard]] static constexpr bool fromKeyUnit( TNumber value, int64 unitNanoseconds, Duration& outDuration ) noexcept
         {
             if ( unitNanoseconds <= 0 )
                 return false;
-            const float64     nanoseconds = value * static_cast<float64>( unitNanoseconds );
-            constexpr float64 kLimit      = 9.2e18;                                        // int64 최댓값(약 9.22e18) 아래라 바꾸는 순간 넘치지 않는다
-            const bool        bInRange    = nanoseconds > -kLimit && nanoseconds < kLimit; // NaN 은 비교가 모두 거짓이라 여기서 걸러진다
+            bool bInRange = false;
+            if constexpr ( std::is_integral_v<TNumber> )
+            {
+                constexpr int64 kMaxNanoseconds = static_cast<int64>( ~uint64{ 0 } >> 1 );
+                const int64     maxUnits        = kMaxNanoseconds / unitNanoseconds;
+                if constexpr ( std::is_signed_v<TNumber> )
+                    bInRange = static_cast<int64>( value ) <= maxUnits && static_cast<int64>( value ) >= -maxUnits;
+                else
+                    bInRange = static_cast<uint64>( value ) <= static_cast<uint64>( maxUnits );
+            }
+            else
+            {
+                const float64     nanoseconds = static_cast<float64>( value ) * static_cast<float64>( unitNanoseconds );
+                constexpr float64 kLimit      = 9.2e18;                                        // int64 최댓값(약 9.22e18) 아래라 바꾸는 순간 넘치지 않는다
+                bInRange                      = nanoseconds > -kLimit && nanoseconds < kLimit; // NaN 은 비교가 모두 거짓이라 여기서 걸러진다
+            }
             if ( bInRange == false )
                 return false;
             outDuration = fromUnits( value, unitNanoseconds );
