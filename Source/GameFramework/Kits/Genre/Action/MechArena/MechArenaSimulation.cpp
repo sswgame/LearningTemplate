@@ -1114,9 +1114,9 @@ namespace sw
     MatchSettings MechArenaSimulation::makeMatchSettings() const
     {
         MatchSettings matchSettings;
-        matchSettings._respawnDelay = static_cast<float32>( _settings._respawnDelaySeconds.toSeconds() );
-        matchSettings._timeLimit    = _settings._timeLimit;
-        matchSettings._scorePerKill = 1;
+        matchSettings._respawnDelaySeconds = _settings._respawnDelaySeconds;
+        matchSettings._timeLimit           = _settings._timeLimit;
+        matchSettings._scorePerKill        = 1;
         return matchSettings;
     }
 

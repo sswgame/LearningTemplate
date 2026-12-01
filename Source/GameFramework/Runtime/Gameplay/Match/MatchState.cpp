@@ -173,7 +173,7 @@ namespace sw
         }
         else
         {
-            dead._respawnTimer.start( _settings._respawnDelay );
+            dead._respawnTimer.start( static_cast<float32>( _settings._respawnDelaySeconds.toSeconds() ) );
             if ( team._bIgnoreCost == SW_FALSE && team._costPool <= 0 )
                 eliminateTeam( dead._team ); // 전력 게이지가 바닥났다
         }

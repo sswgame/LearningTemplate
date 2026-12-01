@@ -346,7 +346,7 @@ namespace sw::editor
         else if ( const BehaviorConditionParams* pCondition = node._params.find<BehaviorConditionParams>(); pCondition != nullptr )
             ImGui::TextDisabled( "%s", pCondition->_test.c_str() );
         else if ( const BehaviorTimedParams* pTimed = node._params.find<BehaviorTimedParams>(); pTimed != nullptr )
-            ImGui::TextDisabled( "%.2f s", pTimed->_seconds );
+            ImGui::TextDisabled( "%.2f s", pTimed->_durationSeconds.toSeconds() );
         else if ( const BehaviorRepeatParams* pRepeat = node._params.find<BehaviorRepeatParams>(); pRepeat != nullptr )
             ImGui::TextDisabled( "x%d", pRepeat->_count );
         else if ( const BehaviorMoveToParams* pMove = node._params.find<BehaviorMoveToParams>(); pMove != nullptr )

@@ -177,11 +177,11 @@ namespace sw
         _judge.setWindows( listWindow );
 
         MatchSettings match;
-        match._timeLimit    = roundTime;
-        match._scoreLimit   = scoreLimit;
-        match._respawnDelay = static_cast<float32>( _settings._respawnDelaySeconds.toSeconds() );
-        match._assistWindow = _settings._creditWindow;
-        match._scorePerKill = _settings._ringOutScore;
+        match._timeLimit           = roundTime;
+        match._scoreLimit          = scoreLimit;
+        match._respawnDelaySeconds = _settings._respawnDelaySeconds;
+        match._assistWindow        = _settings._creditWindow;
+        match._scorePerKill        = _settings._ringOutScore;
         _match.initialize( match );
         _listPlayer.clear();
         _listPlayer.resize( static_cast<size_t>( playerCount ) );

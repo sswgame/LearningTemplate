@@ -310,7 +310,7 @@ namespace sw::editor
                 if ( pMove->_repathDistance < 0.0f )
                     BehaviorTreeEditModelInternal::addIssue( context, node._id, "The repath distance must not be negative" );
             }
-            if ( const BehaviorTimedParams* pTimed = node._params.find<BehaviorTimedParams>(); pTimed != nullptr && pTimed->_seconds < 0.0f )
+            if ( const BehaviorTimedParams* pTimed = node._params.find<BehaviorTimedParams>(); pTimed != nullptr && pTimed->_durationSeconds < Duration::zero() )
                 BehaviorTreeEditModelInternal::addIssue( context, node._id, "Seconds must not be negative" );
             if ( const BehaviorRepeatParams* pRepeat = node._params.find<BehaviorRepeatParams>(); pRepeat != nullptr && pRepeat->_count < 0 )
                 BehaviorTreeEditModelInternal::addIssue( context, node._id, "The repeat count must not be negative" );

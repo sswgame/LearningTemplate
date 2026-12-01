@@ -143,7 +143,7 @@ namespace sw
          */
         void addEntry( const SpawnEntryDef& entry );
         /** @brief 간격 방식으로 바꿉니다. 0 <= @p minInterval <= @p maxInterval 은 부르는 쪽이 검사한다(파일은 `PROPERTY` 범위가 거절한다). */
-        void setIntervalPacing( float32 minInterval, float32 maxInterval );
+        void setIntervalPacing( Duration minInterval, Duration maxInterval );
         /** @brief 모든 항목을 합친 동시 상한입니다(`SpawnEntryDef::kUnlimitedAlive` 이면 없음). */
         void setMaxAlive( int32 maxAlive ) { _maxAlive = maxAlive; }
 

@@ -94,7 +94,7 @@ SW_TEST_CASE( BehaviorTreeTest, BuildingRefusesASecondRootAndUnknownParents )
     const int32  root = tree.addSequence( nullopt ).value();
     SW_EXPECT_EQUAL( 0, root );
     SW_EXPECT_FALSE( tree.addSelector( nullopt ).has_value() );
-    SW_EXPECT_FALSE( tree.addWait( 99, 1.0f ).has_value() );
+    SW_EXPECT_FALSE( tree.addWait( 99, sw::Duration::fromSeconds( 1 ) ).has_value() );
     SW_EXPECT_EQUAL( 1, tree.getNodeCount() );
 }
 
@@ -117,14 +117,14 @@ SW_TEST_CASE( BehaviorTreeTest, ValidityChecksEveryNodeShape )
 
     BehaviorTree twoUnderDecorator;
     const int32  inverter = twoUnderDecorator.addInverter( nullopt ).value();
-    (void)twoUnderDecorator.addWait( inverter, 1.0f );
+    (void)twoUnderDecorator.addWait( inverter, sw::Duration::fromSeconds( 1 ) );
     SW_EXPECT_TRUE( twoUnderDecorator.isValid() );
-    (void)twoUnderDecorator.addWait( inverter, 1.0f );
+    (void)twoUnderDecorator.addWait( inverter, sw::Duration::fromSeconds( 1 ) );
     SW_EXPECT_FALSE( twoUnderDecorator.isValid() );
 
     BehaviorTree childUnderLeaf;
-    const int32  wait = childUnderLeaf.addWait( nullopt, 1.0f ).value();
-    (void)childUnderLeaf.addWait( wait, 1.0f );
+    const int32  wait = childUnderLeaf.addWait( nullopt, sw::Duration::fromSeconds( 1 ) ).value();
+    (void)childUnderLeaf.addWait( wait, sw::Duration::fromSeconds( 1 ) );
     SW_EXPECT_FALSE( childUnderLeaf.isValid() );
 
     BehaviorTree moveWithoutKey;
@@ -314,7 +314,7 @@ SW_TEST_CASE( BehaviorTreeTest, PausedTicksDoNotAdvanceChance )
 SW_TEST_CASE( BehaviorTreeTest, CooldownFailsUntilItsTimePassed )
 {
     BehaviorFixture rig;
-    const int32     root = rig._tree.addCooldown( nullopt, 1.0f ).value();
+    const int32     root = rig._tree.addCooldown( nullopt, sw::Duration::fromSeconds( 1 ) ).value();
     const int32     a    = rig.addAction( root, BehaviorStatus::Success );
     rig.build();
     SW_EXPECT_TRUE( rig.tick( 0.1f ) == BehaviorStatus::Success );
@@ -333,7 +333,7 @@ SW_TEST_CASE( BehaviorTreeTest, CooldownFailsUntilItsTimePassed )
 SW_TEST_CASE( BehaviorTreeTest, TimeLimitAbortsTheChildAndFails )
 {
     BehaviorFixture rig;
-    const int32     root = rig._tree.addTimeLimit( nullopt, 1.0f ).value();
+    const int32     root = rig._tree.addTimeLimit( nullopt, sw::Duration::fromSeconds( 1 ) ).value();
     const int32     a    = rig.addAction( root, BehaviorStatus::Running );
     rig.build();
     SW_EXPECT_TRUE( rig.tick( 0.6f ) == BehaviorStatus::Running );
@@ -478,7 +478,7 @@ SW_TEST_CASE( BehaviorTreeTest, ResetAbortsWhatIsRunning )
 SW_TEST_CASE( BehaviorTreeTest, WaitLastsItsSeconds )
 {
     BehaviorFixture rig;
-    (void)rig._tree.addWait( nullopt, 1.0f );
+    (void)rig._tree.addWait( nullopt, sw::Duration::fromSeconds( 1 ) );
     rig.build();
     SW_EXPECT_TRUE( rig.tick( 0.6f ) == BehaviorStatus::Running );
     SW_EXPECT_TRUE( rig._runner.getActiveLeaf() == 0 );

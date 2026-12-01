@@ -132,7 +132,7 @@ namespace sw
         }
         if ( bSetsKnown == false )
             return false;
-        startStatusLog( static_cast<float32>( _statusLogIntervalSeconds.toSeconds() ) );
+        startStatusLog( _statusLogIntervalSeconds );
         return true;
     }
 
