@@ -641,24 +641,25 @@ SW_TEST_CASE( CatalogTableEditModelTest, DescribesWhatChangedOrWhyItWasRefused )
     CatalogDocument document{ documentStack };
     SW_REQUIRE_TRUE( document.load( Util::kItems ) );
     const int32 row = document.getGroups()[0]._listRow[0];
-    string      description;
 
-    SW_EXPECT_FALSE( CatalogTableEditModel{}.apply( document, description ) );
-    SW_EXPECT_TRUE( description.empty() );
+    const expected<string, string> none = CatalogTableEditModel{}.apply( document );
+    SW_REQUIRE_FALSE( none.has_value() );
+    SW_EXPECT_TRUE( none.error().empty() );
 
-    SW_REQUIRE_TRUE( ( CatalogTableEditModel{ CatalogTableEditModel::Kind::SetCell, row, "cost", "7" }.apply( document, description ) ) );
-    SW_EXPECT_TRUE( description == "Edited Item.cost" );
-    SW_REQUIRE_TRUE( ( CatalogTableEditModel{ CatalogTableEditModel::Kind::UnsetCell, row, "cost", "" }.apply( document, description ) ) );
-    SW_EXPECT_TRUE( description == "Unset Item.cost" );
-    SW_REQUIRE_TRUE( ( CatalogTableEditModel{ CatalogTableEditModel::Kind::AddRow, sw::nullopt, "", "Item" }.apply( document, description ) ) );
-    SW_EXPECT_TRUE( description == "Added row to Item" );
-    SW_REQUIRE_TRUE( ( CatalogTableEditModel{ CatalogTableEditModel::Kind::DuplicateRow, row, "", "" }.apply( document, description ) ) );
-    SW_EXPECT_TRUE( description == "Duplicated row in Item" );
-    SW_REQUIRE_TRUE( ( CatalogTableEditModel{ CatalogTableEditModel::Kind::RemoveRow, row, "", "" }.apply( document, description ) ) );
-    SW_EXPECT_TRUE( description == "Removed row from Item" );
+    const auto expectDescription = [&document]( const CatalogTableEditModel& edit, const utf8* pDescription )
+    {
+        const expected<string, string> applied = edit.apply( document );
+        SW_EXPECT_TRUE( applied.has_value() && *applied == pDescription );
+    };
+    expectDescription( CatalogTableEditModel{ CatalogTableEditModel::Kind::SetCell, row, "cost", "7" }, "Edited Item.cost" );
+    expectDescription( CatalogTableEditModel{ CatalogTableEditModel::Kind::UnsetCell, row, "cost", "" }, "Unset Item.cost" );
+    expectDescription( CatalogTableEditModel{ CatalogTableEditModel::Kind::AddRow, sw::nullopt, "", "Item" }, "Added row to Item" );
+    expectDescription( CatalogTableEditModel{ CatalogTableEditModel::Kind::DuplicateRow, row, "", "" }, "Duplicated row in Item" );
+    expectDescription( CatalogTableEditModel{ CatalogTableEditModel::Kind::RemoveRow, row, "", "" }, "Removed row from Item" );
 
-    SW_EXPECT_FALSE( ( CatalogTableEditModel{ CatalogTableEditModel::Kind::UnsetCell, document.getGroups()[0]._listRow[0], "nope", "" }.apply( document, description ) ) );
-    SW_EXPECT_TRUE( description == "nope: the element has no such attribute" ); // 거절의 이유가 대상(속성 이름)과 함께 나온다
+    const expected<string, string> refused = CatalogTableEditModel{ CatalogTableEditModel::Kind::UnsetCell, document.getGroups()[0]._listRow[0], "nope", "" }.apply( document );
+    SW_REQUIRE_FALSE( refused.has_value() );
+    SW_EXPECT_TRUE( refused.error() == "nope: the element has no such attribute" ); // 거절의 이유가 대상(속성 이름)과 함께 나온다
 }
 
 // ---------------------------------------------------------------------- 파일 목록
@@ -1165,8 +1166,7 @@ SW_TEST_CASE( CatalogDocumentTest, RevertsWrittenCellToInheritedValue )
     SW_EXPECT_FALSE( document.canRevertToInherited( 999, "name" ) );
 
     // 되돌리기는 행 메뉴의 Unset 과 같은 편집 하나 — 부모 값이 보인다.
-    string description;
-    SW_REQUIRE_TRUE( ( CatalogTableEditModel{ CatalogTableEditModel::Kind::UnsetCell, b, "name", "" }.apply( document, description ) ) );
+    SW_REQUIRE_TRUE( ( CatalogTableEditModel{ CatalogTableEditModel::Kind::UnsetCell, b, "name", "" }.apply( document ).has_value() ) );
     SW_EXPECT_TRUE( document.findCellValue( b, "name" ) == nullptr );
     SW_REQUIRE_TRUE( document.findInheritedValue( b, "name" ) != nullptr );
     SW_EXPECT_EQUAL( string( "A" ), string( document.findInheritedValue( b, "name" ) ) );

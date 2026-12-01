@@ -96,55 +96,56 @@ namespace sw
                 return string( maskedLine.view() );
             }
 
-            static DevConsoleResult readVariable( GlobalVariableManager* pVariables, string_view name, string& outReply )
+            static unexpected<DevConsoleFailure> fail( DevConsoleResult result, string reason )
             {
-                GlobalVariableInfo*                      pInfo = pVariables != nullptr ? pVariables->findVariable( name ) : nullptr;
-                StringBuilder<constant::buffer::kMax256> reply;
-                if ( pInfo == nullptr )
-                {
-                    reply.appendFormat( "unknown variable: %#", name );
-                    outReply = string( reply.view() );
-                    return DevConsoleResult::Failed;
-                }
-                reply.appendFormat( "%# = %#", name, pInfo->getValueAsString() );
-                outReply = string( reply.view() );
-                return DevConsoleResult::Ok;
+                return unexpected<DevConsoleFailure>( DevConsoleFailure{ result, std::move( reason ) } );
             }
 
-            static DevConsoleResult writeVariable( GlobalVariableManager* pVariables, string_view name, string_view value, string& outReply )
+            static DevConsoleReply readVariable( GlobalVariableManager* pVariables, string_view name )
             {
                 GlobalVariableInfo*                      pInfo = pVariables != nullptr ? pVariables->findVariable( name ) : nullptr;
                 StringBuilder<constant::buffer::kMax256> reply;
                 if ( pInfo == nullptr )
                 {
                     reply.appendFormat( "unknown variable: %#", name );
-                    outReply = string( reply.view() );
-                    return DevConsoleResult::Failed;
+                    return fail( DevConsoleResult::Failed, string( reply.view() ) );
+                }
+                reply.appendFormat( "%# = %#", name, pInfo->getValueAsString() );
+                return string( reply.view() );
+            }
+
+            static DevConsoleReply writeVariable( GlobalVariableManager* pVariables, string_view name, string_view value )
+            {
+                GlobalVariableInfo*                      pInfo = pVariables != nullptr ? pVariables->findVariable( name ) : nullptr;
+                StringBuilder<constant::buffer::kMax256> reply;
+                if ( pInfo == nullptr )
+                {
+                    reply.appendFormat( "unknown variable: %#", name );
+                    return fail( DevConsoleResult::Failed, string( reply.view() ) );
                 }
                 if ( pInfo->setValueFromString( value ) == false )
                 {
                     reply.appendFormat( "could not set %# to '%#'", name, pInfo->_type == GlobalVariableType::Secret ? GlobalSecret::kMask : value );
-                    outReply = string( reply.view() );
-                    return DevConsoleResult::Failed;
+                    return fail( DevConsoleResult::Failed, string( reply.view() ) );
                 }
                 reply.appendFormat( "%# = %#", name, pInfo->getValueAsString() );
-                outReply = string( reply.view() );
-                return DevConsoleResult::Ok;
+                return string( reply.view() );
             }
 
-            static void appendHelp( string_view prefix, string& outReply )
+            static string makeHelp( string_view prefix )
             {
-                outReply = "clear | get <variable> | set <variable> <value> | <variable> [value] | help [prefix]";
+                string         help = "clear | get <variable> | set <variable> <value> | <variable> [value] | help [prefix]";
                 vector<string> listName;
                 engine::getSubsystem<DevCommandRegistrySubsystem>().collectNames( prefix, listName );
                 for ( const string& name : listName )
                 {
                     const DevCommandRegistration* pCommand = engine::getSubsystem<DevCommandRegistrySubsystem>().findCommand( name );
-                    outReply += "\n  ";
-                    outReply += pCommand->_pUsage;
-                    outReply += " - ";
-                    outReply += pCommand->_pHelp;
+                    help += "\n  ";
+                    help += pCommand->_pUsage;
+                    help += " - ";
+                    help += pCommand->_pHelp;
                 }
+                return help;
             }
         };
     } // namespace
@@ -164,40 +165,30 @@ namespace sw
         return engine::areEngineSubsystemsBound() ? &engine::getSubsystem<GlobalVariableManager>() : nullptr;
     }
 
-    DevConsoleResult DevConsole::execute( string_view line, string& outReply ) const
+    DevConsoleReply DevConsole::execute( string_view line ) const
     {
-        outReply.clear();
         vector<string> listToken;
         listToken = StringUtil::splitQuotedTokens( line );
         if ( listToken.empty() )
-            return DevConsoleResult::Empty;
+            return DevConsoleInternal::fail( DevConsoleResult::Empty, string{} );
 
         const string& head = listToken[0];
         // 출력 줄은 `submit` 이 비운다 — 줄을 들지 않는 길(시나리오 `<DevCommand>` · 원격 채널)에서는 비울 것이 없어 답 없이 성공이다.
         if ( StringUtil::equals( head, "clear", TextCase::IgnoreCase ) )
-            return DevConsoleResult::Ok;
+            return string{};
         if ( StringUtil::equals( head, "help", TextCase::IgnoreCase ) )
-        {
-            DevConsoleInternal::appendHelp( listToken.size() > 1 ? string_view( listToken[1] ) : string_view{}, outReply );
-            return DevConsoleResult::Ok;
-        }
+            return DevConsoleInternal::makeHelp( listToken.size() > 1 ? string_view( listToken[1] ) : string_view{} );
         if ( StringUtil::equals( head, "get", TextCase::IgnoreCase ) )
         {
             if ( listToken.size() != 2 )
-            {
-                outReply = "usage: get <variable>";
-                return DevConsoleResult::Failed;
-            }
-            return DevConsoleInternal::readVariable( getVariables(), listToken[1], outReply );
+                return DevConsoleInternal::fail( DevConsoleResult::Failed, "usage: get <variable>" );
+            return DevConsoleInternal::readVariable( getVariables(), listToken[1] );
         }
         if ( StringUtil::equals( head, "set", TextCase::IgnoreCase ) )
         {
             if ( listToken.size() < 3 )
-            {
-                outReply = "usage: set <variable> <value>";
-                return DevConsoleResult::Failed;
-            }
-            return DevConsoleInternal::writeVariable( getVariables(), listToken[1], DevConsoleInternal::joinFrom( listToken, 2 ), outReply );
+                return DevConsoleInternal::fail( DevConsoleResult::Failed, "usage: set <variable> <value>" );
+            return DevConsoleInternal::writeVariable( getVariables(), listToken[1], DevConsoleInternal::joinFrom( listToken, 2 ) );
         }
 
         if ( const DevCommandRegistration* pCommand = engine::getSubsystem<DevCommandRegistrySubsystem>().findCommand( head ) )
@@ -205,30 +196,26 @@ namespace sw
             const vector<string> listArgument( listToken.begin() + 1, listToken.end() );
             DevCommandResult     result = DevCommandRegistrySubsystem::run( *pCommand, listArgument );
             if ( result.has_value() )
-            {
-                outReply = std::move( *result );
-                return DevConsoleResult::Ok;
-            }
-            outReply = std::move( result.error()._reason );
-            if ( outReply.empty() == false )
-                outReply += "\n";
-            outReply += "usage: ";
-            outReply += pCommand->_pUsage;
-            return DevConsoleResult::Failed;
+                return std::move( *result );
+            string reason = std::move( result.error()._reason );
+            if ( reason.empty() == false )
+                reason += "\n";
+            reason += "usage: ";
+            reason += pCommand->_pUsage;
+            return DevConsoleInternal::fail( DevConsoleResult::Failed, std::move( reason ) );
         }
 
         GlobalVariableManager* pVariables = getVariables();
         if ( pVariables != nullptr && pVariables->findVariable( head ) != nullptr )
         {
             if ( listToken.size() == 1 )
-                return DevConsoleInternal::readVariable( pVariables, head, outReply );
-            return DevConsoleInternal::writeVariable( pVariables, head, DevConsoleInternal::joinFrom( listToken, 1 ), outReply );
+                return DevConsoleInternal::readVariable( pVariables, head );
+            return DevConsoleInternal::writeVariable( pVariables, head, DevConsoleInternal::joinFrom( listToken, 1 ) );
         }
 
         StringBuilder<constant::buffer::kMax256> reply;
         reply.appendFormat( "unknown command: %# (help lists the commands)", head );
-        outReply = string( reply.view() );
-        return DevConsoleResult::UnknownCommand;
+        return DevConsoleInternal::fail( DevConsoleResult::UnknownCommand, string( reply.view() ) );
     }
 
     DevConsoleResult DevConsole::submit( string_view line )
@@ -255,9 +242,10 @@ namespace sw
         StringBuilder<constant::buffer::kMax256> echo;
         echo.appendFormat( "> %#", maskedLine );
         appendOutput( echo.view(), false );
-        string                 reply;
-        const DevConsoleResult result = execute( trimmed, reply );
-        const bool             bError = result != DevConsoleResult::Ok;
+        DevConsoleReply        executed = execute( trimmed );
+        const bool             bError   = executed.has_value() == false;
+        const DevConsoleResult result   = bError ? executed.error()._result : DevConsoleResult::Ok;
+        const string           reply    = bError ? std::move( executed.error()._reason ) : std::move( *executed );
         if ( reply.empty() == false )
             appendOutput( reply, bError );
         // 로그로 나가는 줄은 머리까지 포함해 한 줄 답의 상한을 넘지 않는다 - 개별 명령이 상한을 기억하지 않아도 되고 새 명령도 우회하지 못한다. 오버레이에는 전체가 남는다.

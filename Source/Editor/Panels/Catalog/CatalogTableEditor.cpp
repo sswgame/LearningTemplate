@@ -524,10 +524,12 @@ namespace sw::editor
     {
         if ( _pending._kind == CatalogTableEditModel::Kind::None )
             return false;
-        const CatalogTableEditModel edit = std::move( _pending );
-        _pending                         = CatalogTableEditModel{};
-        const bool bChanged              = edit.apply( inoutDocument, _lastActionText );
-        _bEditFailed                     = bChanged ? SW_FALSE : SW_TRUE;
+        const CatalogTableEditModel edit  = std::move( _pending );
+        _pending                          = CatalogTableEditModel{};
+        expected<string, string> applied  = edit.apply( inoutDocument );
+        const bool               bChanged = applied.has_value();
+        _lastActionText                   = bChanged ? std::move( *applied ) : std::move( applied.error() );
+        _bEditFailed                      = bChanged ? SW_FALSE : SW_TRUE;
         if ( bChanged )
             SW_LOG_INFO_ID( "Catalog.TableEdited", "Catalog %#", _lastActionText.c_str() );
         else

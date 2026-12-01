@@ -255,11 +255,10 @@ namespace sw
         return _bOpen == SW_TRUE && _bClosed == SW_FALSE;
     }
 
-    bool DebugChannelClient::request( string_view commandLine, Duration timeout, string& outBody )
+    DebugChannelReply DebugChannelClient::request( string_view commandLine, Duration timeout )
     {
-        outBody.clear();
         if ( _transport == nullptr || isConnected() == false )
-            return false;
+            return unexpected<string>( "not connected to a debug channel" );
         {
             ScopedLock<mutex> lock{ _mutex };
             _received.clear();
@@ -285,16 +284,18 @@ namespace sw
                     const bool        bComplete = bHasSize && _received.size() >= headEnd + 1 + bodySize;
                     if ( bComplete )
                     {
-                        outBody = _received.substr( headEnd + 1, static_cast<size_t>( bodySize ) );
-                        return head.substr( 0, space ) == "OK";
+                        string body = _received.substr( headEnd + 1, static_cast<size_t>( bodySize ) );
+                        if ( head.substr( 0, space ) == "OK" )
+                            return body;
+                        return unexpected<string>( body.empty() ? string( "the debug channel answered ERR without a reason" ) : std::move( body ) );
                     }
                 }
                 if ( _bClosed == SW_TRUE )
-                    return false;
+                    return unexpected<string>( "the debug channel closed the connection" );
             }
             SystemMonotonicClock::sleep( DebugChannelInternal::kPollSleep );
         }
-        return false;
+        return unexpected<string>( "no answer within the request timeout" );
     }
 
     void DebugChannelClient::onStreamOpened( StreamConnectionHandle handle, const NetAddress& remote, StreamOpenOrigin origin )

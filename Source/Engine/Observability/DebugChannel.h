@@ -114,9 +114,9 @@ namespace sw
         void               disconnect();
         bool               isConnected() const;
         /**
-         * @brief 명령 한 줄을 보내고 답을 기다립니다. 서버가 `ERR` 로 답하면 false 이고 @p outBody 는 오류 글입니다. 시한이 지나거나 끊기면 false 이고 @p outBody 가 비어 있습니다.
+         * @brief 명령 한 줄을 보내고 답을 기다립니다. 값은 `OK` 본문입니다. 실패는 서버의 `ERR` 본문이거나, 붙지 않았을 때 · 끊겼을 때 · 시한이 지났을 때 그 까닭을 적은 글입니다.
          */
-        [[nodiscard]] bool request( string_view commandLine, Duration timeout, string& outBody );
+        [[nodiscard]] DebugChannelReply request( string_view commandLine, Duration timeout );
 
         // IStreamHandler — I/O 스레드
         void onStreamOpened( StreamConnectionHandle handle, const NetAddress& remote, StreamOpenOrigin origin ) override;

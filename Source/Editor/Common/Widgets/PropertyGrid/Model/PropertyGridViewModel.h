@@ -15,6 +15,7 @@
 #include "Core/Delegate/Delegate.h"
 #include "Core/Foundation/Constants.h"
 #include "Core/Foundation/TypeAliases.h"
+#include "Core/Foundation/expected.h"
 #include "Core/Memory/Memory.h"
 #include "Core/String/Name/hashed_string.h"
 #include "Core/String/fixed_string.h"
@@ -293,10 +294,10 @@ namespace sw::editor
          */
         bool collectCatalogKeyEntries( uint32 rowID, vector<string>& outListID ) const;
         /**
-         * @brief 대상 타입 @p targetTypeName 의 핸들 @p handle 을 편집 대상의 씬에서 풀어 미리보기 글과 상태를 채웁니다(타입 핸들 선택기).
-         * @return 대상 타입이 레지스트리에 없거나 편집 대상의 씬이 없으면 false 이고 @p outPreview 가 오류 글입니다(활성 씬으로 넓히지 않는다).
+         * @brief 대상 타입 @p targetTypeName 의 핸들 @p handle 을 편집 대상의 씬에서 풀어 미리보기 글을 돌려주고 @p outState 를 채웁니다(타입 핸들 선택기).
+         * @return 미리보기 글. 대상 타입이 레지스트리에 없거나 편집 대상의 씬이 없으면 오류 글이 든 실패이고 @p outState 는 그대로입니다(활성 씬으로 넓히지 않는다).
          */
-        bool describeComponentHandle( const hashed_string& targetTypeName, const ComponentHandle& handle, string& outPreview, PropertyGridHandleState& outState ) const;
+        [[nodiscard]] expected<string, string> describeComponentHandle( const hashed_string& targetTypeName, const ComponentHandle& handle, PropertyGridHandleState& outState ) const;
         /** @brief 편집 대상의 씬에서 @p targetTypeName 이나 그 파생 컴포넌트를 라벨 순으로 모읍니다. 타입 · 씬이 없으면 비웁니다. */
         void collectComponentChoices( const hashed_string& targetTypeName, vector<PropertyGridComponentChoice>& outListChoice ) const;
 

@@ -160,9 +160,10 @@ namespace sw
                 reply.appendFormat( "%#tick %#", _bPaused ? "paused " : "running ", _tickCount() );
                 return string( reply.view() );
             }
-            string consoleReply;
-            if ( _pDev->_console.execute( line, consoleReply ) != DevConsoleResult::Ok )
-                return unexpected<string>( std::move( consoleReply ) );
+            DevConsoleReply executed = _pDev->_console.execute( line );
+            if ( executed.has_value() == false )
+                return unexpected<string>( std::move( executed.error()._reason ) );
+            string& consoleReply = *executed;
             // 채널 `help` 는 채널이 받는 줄 전부를 알린다 — 개발 콘솔의 목록(변수 · 개발 명령, 에디터 자동완성의 원천) 앞에 서버 루프 명령 한 줄.
             const string_view trimmed = StringUtil::trim( line );
             if ( StringUtil::equals( trimmed.substr( 0, trimmed.find( ' ' ) ), "help", TextCase::IgnoreCase ) == false )
