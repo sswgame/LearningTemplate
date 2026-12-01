@@ -25,25 +25,25 @@ namespace
         return trade;
     }
 
-    TradeCommand makeCommand( TradeCommandKind kind, AccountID actorID )
+    TradeCommand makeCommand( TradeCommandKind kind, AccountID instigatorID )
     {
         TradeCommand command;
-        command._kind    = kind;
-        command._actorID = actorID;
+        command._kind         = kind;
+        command._instigatorID = instigatorID;
         return command;
     }
 
-    TradeCommand makeOffer( AccountID actorID, vector<TradeLeg> listLeg )
+    TradeCommand makeOffer( AccountID instigatorID, vector<TradeLeg> listLeg )
     {
-        TradeCommand command = makeCommand( TradeCommandKind::SetOffer, actorID );
+        TradeCommand command = makeCommand( TradeCommandKind::SetOffer, instigatorID );
         command._listLeg     = std::move( listLeg );
         return command;
     }
 
-    TradeCommand makeConfirm( const TradeSnapshot& trade, AccountID actorID )
+    TradeCommand makeConfirm( const TradeSnapshot& trade, AccountID instigatorID )
     {
-        const int32  sideIndex    = trade.findSideIndex( actorID ).value();
-        TradeCommand command      = makeCommand( TradeCommandKind::Confirm, actorID );
+        const int32  sideIndex    = trade.findSideIndex( instigatorID ).value();
+        TradeCommand command      = makeCommand( TradeCommandKind::Confirm, instigatorID );
         command._seenOwnRevision  = trade._arrSide[sideIndex]._offerRevision;
         command._seenPeerRevision = trade._arrSide[1 - sideIndex]._offerRevision;
         return command;

@@ -87,12 +87,12 @@ namespace sw
         AssetRef<PrefabAsset> _bodyPrefab;
         PROPERTY( Required, Category = "View", DisplayName = "Marker Prefab", Tooltip = "One-metre cube prefab, spawned for every marker the view shows" )
         AssetRef<PrefabAsset> _markerPrefab;
-        PROPERTY( Required, Category = "Look", DisplayName = "Hunter Color", Meta = "Color" )
-        float4 _hunterColor;
-        PROPERTY( Required, Category = "Look", DisplayName = "Monster Color", Meta = "Color" )
-        float4 _monsterColor;
-        PROPERTY( Required, Category = "Look", DisplayName = "Clue Color", Meta = "Color" )
-        float4 _clueColor;
+        PROPERTY( Required, Category = "Look", DisplayName = "Hunter Color" )
+        SRGBColor _hunterColor;
+        PROPERTY( Required, Category = "Look", DisplayName = "Monster Color" )
+        SRGBColor _monsterColor;
+        PROPERTY( Required, Category = "Look", DisplayName = "Clue Color" )
+        SRGBColor _clueColor;
 
         SW_TRANSIENT PrefabViewBatch _bodies;
         SW_TRANSIENT PrefabViewBatch _markers;

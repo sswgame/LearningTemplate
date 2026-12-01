@@ -8,8 +8,8 @@
 #include "Editor/Common/GUI/EditorChrome.h"
 #include "Editor/Common/GUI/Panel/EditorPanelRegistrySubsystem.h"
 #include "Editor/Common/GUI/Theme/EditorThemeUtil.h"
+#include "Editor/Common/Input/EditorAutomationInput.h"
 #include "Editor/Common/Input/EditorInputGUI.h"
-#include "Editor/Common/Input/EditorSelfTestInput.h"
 #include "Editor/Common/Widgets/EditorNodeGraphID.h"
 #include "Editor/Common/Widgets/EditorWidgets.h"
 #include "Editor/Common/Widgets/Model/EditorDisplayNameUtil.h"
@@ -221,7 +221,7 @@ namespace sw::editor
                             addNodeFromSelection( type ); // 거절하면 상태 줄이 이유를 알린다
                     }
                 }
-                EditorSelfTestMarks::record( "behaviorTree.add" );
+                EditorAutomationMarks::record( "behaviorTree.add" );
                 ImGui::SameLine();
                 const bool bHasSelection = _model.find( _selectedID ) != nullptr;
                 const bool bMoveUp       = EditorWidgets::drawButton( { EditorButtonShape::Text, SW_LOCKEY( "EdPlugin", "Up" ) } );

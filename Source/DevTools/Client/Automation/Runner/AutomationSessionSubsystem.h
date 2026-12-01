@@ -18,9 +18,10 @@
 #include "DevTools/Client/Automation/Scenario/ScenarioRecorder.h"
 #include "DevTools/DevToolsAPI.h"
 
-#include "Engine/Automation/AutomationResult.h"
-#include "Engine/Automation/IAutomationRuntime.h"
 #include "Engine/EngineFrameHooks.h"
+
+#include "EngineDev/Automation/AutomationResult.h"
+#include "EngineDev/Automation/IAutomationRuntime.h"
 
 namespace sw
 {

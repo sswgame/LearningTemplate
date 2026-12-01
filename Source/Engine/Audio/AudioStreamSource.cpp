@@ -190,7 +190,7 @@ namespace sw
         return true;
     }
 
-    shared_ptr<const AudioStreamSource> AudioStreamSource::tryCreate( string_view path, vector<uint8>& inoutBytes, float32 minSeconds )
+    shared_ptr<const AudioStreamSource> AudioStreamSource::tryCreate( string_view path, vector<uint8>& inoutBytes, Duration minSeconds )
     {
         shared_ptr<AudioStreamSource> pSource = make_shared<AudioStreamSource>();
 
@@ -240,7 +240,7 @@ namespace sw
         {
             return nullptr;
         }
-        const float64 minFrames = static_cast<float64>( minSeconds ) * static_cast<float64>( pSource->_info._sampleRate );
+        const float64 minFrames = minSeconds.toSeconds() * static_cast<float64>( pSource->_info._sampleRate );
         if ( pSource->_info._frameCount == 0 || static_cast<float64>( pSource->_info._frameCount ) < minFrames )
             return nullptr;
         pSource->_pBytes = make_shared<const vector<uint8>>( std::move( inoutBytes ) );

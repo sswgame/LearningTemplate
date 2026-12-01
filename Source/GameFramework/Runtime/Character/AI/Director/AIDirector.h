@@ -120,7 +120,7 @@ namespace sw
         REFLECT_BODY();
 
         PROPERTY()
-        float32 _lastTime{ -1.0f }; ///< 음수면 아직 고른 적 없음
+        optional<float32> _lastTime{}; ///< 비면 아직 고른 적 없음
         PROPERTY( Min = 0 )
         int32 _count{ 0 };
     };
@@ -140,7 +140,7 @@ namespace sw
         PROPERTY( Min = 0 )
         float32 _budget{ 0.0f };
         PROPERTY()
-        float32 _lastPickTime{ -1.0f };
+        optional<float32> _lastPickTime{}; ///< 비면 아직 고른 적 없음
         PROPERTY( Min = -1 )
         int32 _pendingIndex{ kNoPending }; ///< 예산 풀이 미리 골라 둔 항목
     };

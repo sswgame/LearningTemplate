@@ -12,8 +12,9 @@
 #include "GameFramework/Kits/Feature/Online/Account/Server/LoginStoreLogic.h"
 #include "GameFramework/Kits/Feature/Online/Account/Server/LoginTicketAuthority.h"
 #include "GameFramework/Kits/Feature/Online/Account/Server/NetSecurityLoginCrypto.h"
-#include "GameFramework/Kits/Feature/Online/Account/Server/Platform/PlatformLoginProviderManager.h"
-#include "GameFramework/Kits/Feature/Online/OnlineCore/Server/OnlineProviderFile.h"
+#include "GameFramework/Kits/Feature/Online/Account/Server/Platform/IPlatformLoginProvider.h"
+#include "GameFramework/Kits/Feature/Online/Account/Server/Platform/PlatformLoginProviderConfig.h"
+#include "GameFramework/Kits/Feature/Online/OnlineCore/Server/OnlineProviderGroup.h"
 #include "GameFramework/Runtime/Foundation/Subsystem/GameSubsystems.h"
 #include "GameFramework/Runtime/Online/Server/OnlineServerConfig.h"
 #include "GameFramework/Runtime/Online/Server/OnlineServerKit.h"
@@ -174,12 +175,7 @@ namespace sw
             [[nodiscard]] expected<void> createPlatformProviders( const optional<AbsolutePath>& providersFile, const optional<AbsolutePath>& trustFile, const string& linkSecretKeyEnvironment,
                                                                   const IClock& clock )
             {
-                vector<PlatformLoginProviderConfig> listSettings;
-                if ( expected<void> result = OnlineProviderFile::read<PlatformLoginProviderConfig>( providersFile, trustFile, "_platformProvidersFile", "_platformTrustFile", &PlatformLoginProviderConfig::readEntry,
-                                                                                                    listSettings );
-                     result.has_value() == false )
-                    return result;
-                if ( expected<void> result = _platformProviders.initialize( listSettings, OnlineProviderFile::getTrustText( trustFile ), clock ); result.has_value() == false )
+                if ( expected<void> result = _platformProviders.initialize( providersFile, trustFile, clock ); result.has_value() == false )
                     return result;
                 bool bNeedsSecretVault = false;
                 for ( int32 index = 0; index < _platformProviders.getProviderCount(); ++index )
@@ -203,15 +199,15 @@ namespace sw
             }
 
         private:
-            NetSecurityLoginCrypto       _crypto;
-            NetSecurityPasswordHasher    _hasher;
-            LoginSecretVault             _secretVault;       ///< 로그인 서비스보다 오래 산다(먼저 선언)
-            PlatformLoginProviderManager _platformProviders; ///< 로그인 서비스보다 오래 산다(먼저 선언)
-            LoginLogic                   _loginLogic;
-            AccountService               _accountService;
-            AccountNameIndex             _nameIndex;
-            AccountExternalLinks         _externalLinks;
-            vector<LoginCredential>      _listSeedAccount; ///< 첫 틱에 가입시킬 개발용 계정(`_listSeedTestAccount`)
+            NetSecurityLoginCrypto                           _crypto;
+            NetSecurityPasswordHasher                        _hasher;
+            LoginSecretVault                                 _secretVault;       ///< 로그인 서비스보다 오래 산다(먼저 선언)
+            OnlineProviderGroup<PlatformLoginProviderConfig> _platformProviders; ///< 로그인 서비스보다 오래 산다(먼저 선언)
+            LoginLogic                                       _loginLogic;
+            AccountService                                   _accountService;
+            AccountNameIndex                                 _nameIndex;
+            AccountExternalLinks                             _externalLinks;
+            vector<LoginCredential>                          _listSeedAccount; ///< 첫 틱에 가입시킬 개발용 계정(`_listSeedTestAccount`)
         };
 
         struct AccountDevOnlineInternal

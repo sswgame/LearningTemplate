@@ -377,10 +377,10 @@ namespace sw
             static ServiceAuditEntry makeAuditEntry( uint64 accountID, const utf8* pAction, UnixMilliseconds now )
             {
                 ServiceAuditEntry entry;
-                entry._actor   = ServiceAuditLog::makeAccountActor( accountID );
-                entry._action  = pAction;
-                entry._subject = entry._actor;
-                entry._time    = now.count() < 0 ? UnixMilliseconds{ 0 } : now;
+                entry._instigator = ServiceAuditLog::makeAccountInstigator( accountID );
+                entry._action     = pAction;
+                entry._subject    = entry._instigator;
+                entry._time       = now.count() < 0 ? UnixMilliseconds{ 0 } : now;
                 return entry;
             }
         };
@@ -1235,7 +1235,7 @@ namespace sw
         Ledger::stageAccountDeletion( accountID, now.count(), transaction );
         transaction.put( Internal::getAfterDeleteTable(), accountKey ); // 키트 훅은 커밋 뒤 대기열로 돈다(`runAfterDeleteAccount`)
         ServiceAuditEntry audit = Internal::makeAuditEntry( accountID, "account.delete", now );
-        audit._actor            = ServiceAuditLog::kSystemActor;
+        audit._instigator       = ServiceAuditLog::kSystemInstigator;
         ServiceAuditLog::stageEntry( transaction, audit, accountID, static_cast<uint64>( profile._deletionDue.count() ) );
         const ServiceStoreResult commitResult = ServiceCommitRunner::commitOnce( _connection, transaction );
         if ( commitResult == ServiceStoreResult::Conflict )

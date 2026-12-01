@@ -1,0 +1,49 @@
+#include "pch.h"
+
+#include "Engine/Renderer/Lighting/DeferredTileLightingPSOTable.h"
+
+#include "Core/Container/vector.h"
+
+#include "Engine/Config/EngineDefaultAssets.h"
+#include "Engine/Foundation/EngineSubsystems.h"
+#include "Engine/Graphics/RHI/IRHIDevice.h"
+#include "Engine/Graphics/RHI/RHIPipelineStateDesc.h"
+#include "Engine/Renderer/Frame/Resource/FramePSOManager.h"
+#include "Engine/Renderer/Pipeline/RenderPassKindInfo.h"
+#include "Engine/Renderer/Pipeline/RenderPipelineAsset.h"
+
+namespace sw
+{
+    void DeferredTileLightingPSOTable::create( FramePSOManager& psoManager, const RenderPipelineAsset& pipeline, IRHIDevice& device )
+    {
+        for ( uint64& descHash : _arrDescHash )
+        {
+            descHash = 0;
+        }
+        // 조명 패스 서술 그대로(패스 PSO 가 적어 둔 서술)에 종류 define 과 타일 정점 진입점을 얹는다. 키는 서술체 지문이라 파이프라인마다 조명 서술이 달라도 섞이지 않는다.
+        const RenderGraphPassDesc* pLighting = pipeline.findUniquePass<RenderPassKind::Lighting>();
+        RHIPipelineStateDesc       lightingDesc{};
+        const bool                 bCapable = pLighting != nullptr && device.getCapabilities()._bGPUCulling != SW_FALSE;
+        if ( bCapable == false || psoManager.findDesc( psoManager.getPassPSO( *pLighting ), lightingDesc ) == false )
+            return;
+        const EngineDefaultAssets&   engineDefaultAssets = engine::getSubsystem<EngineDefaultAssets>();
+        vector<RHIPipelineStateDesc> listDesc( kDeferredTileClassCount, lightingDesc );
+        for ( uint32 tileClass = 0; tileClass < kDeferredTileClassCount; ++tileClass )
+        {
+            listDesc[tileClass]._listShaderDefine = pLighting->selectDeferredTileShader( tileClass, engineDefaultAssets )._listDefine;
+            listDesc[tileClass]._vertexEntryPoint = kDeferredTileVertexEntryPoint;
+        }
+        psoManager.warmGraphicsShaders( listDesc );
+        for ( uint32 tileClass = 0; tileClass < kDeferredTileClassCount; ++tileClass )
+        {
+            _arrDescHash[tileClass] = listDesc[tileClass].computeHash();
+            (void)psoManager.getOrCreateGlobalPSO( listDesc[tileClass], "deferred lighting tile" ); // 못 만들면 이유를 남기고 0 을 적는다 — 조명은 풀스크린 한 장이다
+        }
+    }
+
+    RHIPipelineStateHandle DeferredTileLightingPSOTable::find( const FramePSOManager& psoManager, uint32 tileClass ) const
+    {
+        const uint64 descHash = tileClass < kDeferredTileClassCount ? _arrDescHash[tileClass] : 0;
+        return descHash != 0 ? psoManager.findGlobalPSO( descHash ) : RHIPipelineStateHandle{ 0 };
+    }
+} // namespace sw

@@ -50,7 +50,7 @@ namespace sw
         if ( deltaTime <= 0.0f )
             return;
         _pendingSeconds += deltaTime;
-        if ( _pendingSeconds < kWashIntervalSeconds )
+        if ( _pendingSeconds < kWashIntervalSeconds.toSecondsFloat32() ) // 누적기(`_pendingSeconds`)와 같은 float 로 견준다
             return;
         const float32 seconds = _pendingSeconds;
         _pendingSeconds       = 0.0f;

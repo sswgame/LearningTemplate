@@ -101,7 +101,7 @@
 - 맵 전체 값(시간 · 거리 · 기본 레이어)은 기본 맵에만 적는다. 예외 `virtualCursor`(`common/input/virtualcursor.input.xml`, 묶음에 한 번). 미니게임 하나만 쓰는 가상 커서는 그 미니게임의 레이어에 적는다(`<layer virtualCursor>`).
 - 레이어는 한 파일이 정의하고, 공통 파일은 자기 레이어를 하나 갖는다(공통 파일이 게임 키를 막지 않게).
 - `<override>` 는 `layer` 를 적지 않으면 덮는 액션의 레이어에 남는다. 한 액션은 묶음에서 한 번만 덮거나 지운다.
-- 같은 레이어 · 발화 규칙 · 입력의 두 액션, 없는 액션을 가리킨 차이, 깨진 묶음은 오류로 게임을 띄우지 않는다(`InputMap::loadBundle` — 게임 시작 · 쿠킹 · `InputMapBundleTest` · 패널 다시 읽기 강제).
+- 같은 레이어 · 발화 규칙 · 입력의 두 액션, 없는 액션을 가리킨 차이, 깨진 묶음은 오류로 게임을 띄우지 않는다(`InputMap::loadSources` — 게임 시작 · 쿠킹 · `InputMapSourceListTest` · 패널 다시 읽기 강제).
 - **액션 이름**: 두 게임 이상이 같은 뜻이면 접두어 없는 공용 이름 하나(`Move`, `Interact`; 정의 `Content/common/input/`, 코드는 `Engine/Input/Map/CommonInputActions.h`). 한 게임만 쓰면 게임 접두어(`Farm.Use`) — 다른 게임에 같은 뜻이 생기면 공용으로 옮긴다. 묶인 키가 아니라 뜻이 기준. 장치 이름공간(`Camera.Pan`)과 별도 맵 이름(`Photo.Move`, `UI.Pause`)은 접두어를 유지.
 - 게임 코드는 키를 묻지 않는다. 한 공용 액션을 읽는 쪽은 하나로 정한다(디렉터 둘이 읽으면 둘 다 발화).
 - 우선순위: 공통 < 키트 < 게임 차이 < 플레이어 재배치(`UserSettingsSubsystem::reapplyAll`). 재배치 겹침은 함께 켜진 레이어까지 본다(`canLayersFireTogether`).

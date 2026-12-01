@@ -7,6 +7,7 @@
  */
 #pragma once
 #include "Core/Container/vector.h"
+#include "Core/Foundation/Constants.h"
 #include "Core/Foundation/Macros.h"
 #include "Core/Foundation/TypeAliases.h"
 #include "Core/Memory/Memory.h"
@@ -24,6 +25,8 @@ namespace sw
     {
         /** @brief 믹서 출력 샘플레이트(Hz)입니다. 장치도 이 샘플레이트로 엽니다. */
         static constexpr uint32 kSampleRate = 48000;
+        /** @brief 1 ms 의 샘플 수(48)입니다. 밀리초 매개변수를 샘플 수로 바꾼다. `ms * 0.001f * 48000` 꼴은 10 ms 가 479.99 샘플이 되어 정수로 자르면 한 샘플 모자란다. */
+        static constexpr float32 kSamplesPerMillisecond = static_cast<float32>( kSampleRate ) / static_cast<float32>( constant::time::kMillisecondsPerSecond );
         /** @brief 믹서가 한 번에 처리하는 프레임 수입니다(5.3 ms). 파라미터와 공간화는 블록마다 갱신합니다. */
         static constexpr uint32 kBlockFrameCount = 256;
         /** @brief 블록 하나의 길이(초)입니다. 이벤트와 음악 페이드가 블록마다 이만큼 진행합니다. */

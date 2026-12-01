@@ -93,7 +93,7 @@ namespace
         string sendMail( int64 amount, UnixMilliseconds expires = UnixMilliseconds{ 0 }, string_view idempotencyKey = "mail.a" )
         {
             ServiceMailMessage message;
-            message._listAttachment.push_back( ServiceMailAttachment{ "cur.gold", amount } );
+            message._listAttachment.push_back( ServiceMailAttachment{ *LedgerAssetID::tryParse( "cur.gold" ), amount } );
             message._titleKey           = "mail.reward";
             message._idempotencyKey     = string( idempotencyKey );
             message._fundingHolder      = LedgerHolder::makeMint();
@@ -244,12 +244,12 @@ SW_TEST_CASE( MailboxServiceTest, CampaignsAppearInFirstPage )
     MailboxFixture rig( settings );
 
     ServiceMailCampaign campaign;
-    campaign._campaignID = 1;
-    campaign._actorID    = 7;
-    campaign._titleKey   = "mail.campaign";
-    campaign._start      = kNow - Duration::fromMilliseconds( 1 );
-    campaign._end        = kNow + Duration::fromMilliseconds( 10000 );
-    campaign._listAttachment.push_back( ServiceMailAttachment{ "cur.gold", 3 } );
+    campaign._campaignID   = 1;
+    campaign._instigatorID = 7;
+    campaign._titleKey     = "mail.campaign";
+    campaign._start        = kNow - Duration::fromMilliseconds( 1 );
+    campaign._end          = kNow + Duration::fromMilliseconds( 10000 );
+    campaign._listAttachment.push_back( ServiceMailAttachment{ *LedgerAssetID::tryParse( "cur.gold" ), 3 } );
     ServiceTransaction transaction;
     SW_REQUIRE_TRUE( ServiceMailCampaign::stageCreate( campaign, transaction ) );
     SW_REQUIRE_TRUE( rig._rig._database.commit( transaction ) == ServiceStoreResult::Ok );
@@ -271,12 +271,12 @@ SW_TEST_CASE( MailboxServiceTest, EndedCampaignsAndClaimsExpire )
 {
     MemoryServiceDatabase database;
     ServiceMailCampaign   campaign;
-    campaign._campaignID = 1;
-    campaign._actorID    = 7;
-    campaign._titleKey   = "mail.campaign";
-    campaign._start      = kNow - Duration::fromMilliseconds( 1 );
-    campaign._end        = kNow + Duration::fromMilliseconds( 10000 );
-    campaign._listAttachment.push_back( ServiceMailAttachment{ "cur.gold", 3 } );
+    campaign._campaignID   = 1;
+    campaign._instigatorID = 7;
+    campaign._titleKey     = "mail.campaign";
+    campaign._start        = kNow - Duration::fromMilliseconds( 1 );
+    campaign._end          = kNow + Duration::fromMilliseconds( 10000 );
+    campaign._listAttachment.push_back( ServiceMailAttachment{ *LedgerAssetID::tryParse( "cur.gold" ), 3 } );
     ServiceTransaction created;
     SW_REQUIRE_TRUE( ServiceMailCampaign::stageCreate( campaign, created ) );
     SW_REQUIRE_TRUE( database.commit( created ) == ServiceStoreResult::Ok );

@@ -44,7 +44,7 @@ SW_TEST_CASE( RHIPipelineFrontTest, OptionalStageOutsideTheCapabilitiesIsRejecte
     desc._geometryEntryPoint = "GSMain";
     RHICapabilities           capabilities{}; // 선택 스테이지 없음(WebGPU 와 같다)
     RHICompiledGraphicsStages stages;
-    SW_EXPECT_FALSE( RHIShaderRequest::buildGraphicsStages( desc, ShaderTargetFormat::WGSL_WebGPU, capabilities, stages ) );
+    SW_EXPECT_FALSE( RHIShaderRequest::buildGraphicsStages( desc, RHIBackend::WebGPU, capabilities, stages ) );
 }
 
 /**

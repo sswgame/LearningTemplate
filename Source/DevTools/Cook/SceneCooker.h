@@ -3,7 +3,7 @@
  * @brief 씬 XML 을 런타임이 바로 읽는 SCN1 바이너리로 쿠킹합니다(엔티티 상태까지 바이너리로).
  * @details 스트리밍하는 씬(`SceneSettings::_bStreaming`)은 엔티티를 격자로 셀에 나눠 같은 쿠킹본에 싣는다(`SceneCellSplitter` — `SceneDocument::_listStreamingCell`). 자리는 계층 루트의
  *          primary 씬 컴포넌트이고, 늘 올라 있는 오브젝트(`GameObject::isAlwaysLoaded`)와 자리가 없는 오브젝트는 기본 목록에 남는다. 셀을 넘는 참조는 쿠킹 실패다.
- *          셀마다 파일을 따로 두지 않는 이유: 쿠킹 기록 · DDC(`CookStore`)는 작업 하나에 출력 하나이고, 기본 파일과 셀 파일이 따로 굽히면 서로 다른
+ *          셀마다 파일을 따로 두지 않는 이유: 쿠킹 기록 · DDC(`CookCache`)는 작업 하나에 출력 하나이고, 기본 파일과 셀 파일이 따로 굽히면 서로 다른
  *          쿠킹의 것이 섞여 실린다.
  */
 #pragma once
@@ -20,7 +20,7 @@ namespace sw
     struct SceneDocument;
     struct SceneEngineSubsystems;
 
-    class CookStore;
+    class CookCache;
     class GameObjectManager;
     class TypeRegistry;
 
@@ -129,7 +129,7 @@ namespace sw
          *                       그 게임 모듈은 이 빌드에 없고, 배포본은 활성 게임의 팩만 엽니다.
          * @return 기록한 씬 파일 수입니다. 씬마다 옆에 프리로드 목록(`<씬>.preload.json`)과 합친 HLOD 메시(`<씬>.hlod.mesh`)도 굽지만 이 수에는 세지 않는다.
          *
-         * @param store 기록과 DDC 입니다. 씬마다 작업(`CookJob`) 하나로 베이크하고, 기록이 새것이면 DDC 의 출력을 다시 씁니다(`CookStore::cookFile`).
+         * @param cookCache 기록과 DDC 입니다. 씬마다 작업(`CookJob`) 하나로 베이크하고, 기록이 새것이면 DDC 의 출력을 다시 씁니다(`CookCache::cookFile`).
          * @param reflectionDigest 쿠킹에 한 번 구한 리플렉션 지문(`CookReflectionDigest::compute`)입니다. 다른 쿠커도 같은 값을 받습니다.
          * @param featureCheck 렌더 기능 대조(세션 밖에서 한 번 구한 자리 · 팩 도달 범위)입니다. 프리팹 쿠킹과 같은 값이다.
          * @details 산출물을 소스 옆에 두지 않습니다 — 소스 실행은 쿠킹본을 읽지 않지만(`ContentSource::Source`), 소스 트리에 낡은 `.bin` 을 남기지 않는다.
@@ -137,7 +137,7 @@ namespace sw
          *          "Cooked content requires the cooked scene" 으로 멈춘다.
          *          씬 작업의 입력은 씬이 지어지며 읽은 모든 것(씬, 프리팹, 그 프리팹의 중첩 원본 …)이다. 프리팹 하나를 고치면 그것을 쓰는 씬만 다시 베이크한다.
          */
-        static uint32 cookAllScenes( const SceneEngineSubsystems& services, const AbsolutePath& sourceRoot, const AbsolutePath& cookedDir, const CookStore& store,
+        static uint32 cookAllScenes( const SceneEngineSubsystems& services, const AbsolutePath& sourceRoot, const AbsolutePath& cookedDir, const CookCache& cookCache,
                                      uint64 reflectionDigest, const ShippedRenderFeatureCheck& featureCheck, uint32& outFailedCount );
 
         /**

@@ -72,13 +72,13 @@ namespace sw
         PROPERTY( Category = "View", DisplayName = "Item Prefab", Required )
         AssetRef<PrefabAsset> _itemPrefab;
         PROPERTY( Required, Category = "View", DisplayName = "Floor Color" )
-        float4 _floorColor;
+        SRGBColor _floorColor;
         PROPERTY( Required, Category = "View", DisplayName = "Player Color" )
-        float4 _playerColor;
+        SRGBColor _playerColor;
         PROPERTY( Required, Category = "View", DisplayName = "Opponent Color" )
-        float4 _opponentColor;
+        SRGBColor _opponentColor;
         PROPERTY( Required, Category = "View", DisplayName = "Item Color" )
-        float4 _itemColor;
+        SRGBColor _itemColor;
 
         SW_TRANSIENT PrefabViewBatch _floorViews;
         SW_TRANSIENT PrefabViewBatch _playerViews;

@@ -65,13 +65,13 @@ namespace sw
         AssetRef<PrefabAsset> _tilePrefab;
         PROPERTY( Required, Category = "Input", DisplayName = "Fast Forward Action", Tooltip = "InputMap action held to fast-forward the clock (required)" )
         hashed_string _fastForwardAction;
-        PROPERTY( Required, Category = "Look", DisplayName = "Ready Color", Tooltip = "Tile tint when the crop is fully grown" )
-        float4 _readyColor; ///< 메시 정점 색이 이미 흙색이라 상태 색은 그 위에 곱하는 틴트다
-        PROPERTY( Required, Category = "Look", DisplayName = "Watered Color" )
+        PROPERTY( Required, ColorHDR, Category = "Look", DisplayName = "Ready Color", Tooltip = "Linear tile tint when the crop is fully grown (above 1 brightens)" )
+        float4 _readyColor; ///< 메시 정점 색이 이미 흙색이라 상태 색은 그 위에 곱하는 선형 틴트다. 1 을 넘으면 밝힌다
+        PROPERTY( Required, ColorHDR, Category = "Look", DisplayName = "Watered Color", Tooltip = "Linear tile tint when watered" )
         float4 _wateredColor;
-        PROPERTY( Required, Category = "Look", DisplayName = "Tilled Color" )
+        PROPERTY( Required, ColorHDR, Category = "Look", DisplayName = "Tilled Color", Tooltip = "Linear tile tint when tilled" )
         float4 _tilledColor;
-        PROPERTY( Required, Category = "Look", DisplayName = "Grass Color", Tooltip = "Tile tint before it is tilled" )
+        PROPERTY( Required, ColorHDR, Category = "Look", DisplayName = "Grass Color", Tooltip = "Linear tile tint before it is tilled (above 1 brightens)" )
         float4 _grassColor;
         PROPERTY( Category = "Look", DisplayName = "Tile Spacing", Tooltip = "Distance between field tiles", Min = 0.01, Units = m )
         float32 _tileSpacing;
@@ -205,7 +205,7 @@ namespace sw
             const float4& color = look == kTileLookReady ? _readyColor : look == kTileLookWatered ? _wateredColor
                                                                    : look == kTileLookTilled      ? _tilledColor
                                                                                                   : _grassColor;
-            if ( _tintCache.apply( *pMesh, color ) == false )
+            if ( _tintCache.applyLinear( *pMesh, color ) == false )
                 SW_LOG_ERROR_ONCE_ID( "FarmPlotView.TileWithoutMaterial", "[FarmPlot]: prefab '%#' has a mesh without a material - it keeps the prefab colour", _tilePrefab.c_str() );
         }
         return pView->getHandle();

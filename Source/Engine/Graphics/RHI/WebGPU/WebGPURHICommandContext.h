@@ -36,7 +36,7 @@ namespace sw
     /**
      * @class WebGPURHICommandContext
      * @brief WebGPU 명령을 내는 구현체입니다. 프레임 스트림은 디바이스의 프레임 인코더에, 리스트는 자기 인코더에 기록합니다(`_bOwnEncoder`).
-     * @details 리스트도 이 형식 그대로다(`createCommandList`). 리스트는 만들 때 디바이스의 살아 있는 목록에 들고(`RHILiveCommandListSet`), 디바이스의 `executeCommandList` 가
+     * @details 리스트도 이 형식 그대로다(`createCommandList`). 리스트는 만들 때 디바이스의 살아 있는 목록에 들고(`RHILiveCommandListTracker`), 디바이스의 `executeCommandList` 가
      *          닫은 커맨드 버퍼를 프레임 스트림 순서에 끼워 제출한다. 언리얼 `IRHICommandContext` 처럼 백엔드 기록 형식은 하나다(감싸는 리스트가 넘기기만 했다).
      */
     class WebGPURHICommandContext : public IRHICommandContext
@@ -52,7 +52,7 @@ namespace sw
         void endCommandListNative() override;
         /** @brief `endCommandList` 가 닫은 커맨드 버퍼를 넘깁니다(소유가 옮겨 간다). 없으면 nullptr 입니다. */
         [[nodiscard]] WGPUCommandBuffer takeFinishedCommandBuffer();
-        /** @brief 디바이스가 먼저 내려갔다 — 들고 있는 WebGPU 객체를 놓고 디바이스를 잊습니다(`RHILiveCommandListSet::detachAll`). */
+        /** @brief 디바이스가 먼저 내려갔다 — 들고 있는 WebGPU 객체를 놓고 디바이스를 잊습니다(`RHILiveCommandListTracker::detachAll`). */
         void detachFromDevice();
         /** @brief 프레임 스트림이 새 프레임을 기록하기 시작합니다 — 걸린 것이 없다(다른 백엔드의 새 커맨드 버퍼와 같다). */
         void beginRecording() { resetBindings(); }

@@ -11,8 +11,8 @@
 #include "Editor/Common/GUI/Panel/EditorPanelRegistrySubsystem.h"
 #include "Editor/Common/GUI/Theme/EditorComponentIconRow.h"
 #include "Editor/Common/GUI/Theme/EditorThemeUtil.h"
+#include "Editor/Common/Input/EditorAutomationInput.h"
 #include "Editor/Common/Input/EditorInputGUI.h"
-#include "Editor/Common/Input/EditorSelfTestInput.h"
 #include "Editor/Common/Widgets/EditorComponentMenu.h"
 #include "Editor/Common/Widgets/EditorWidgets.h"
 #include "Editor/Common/Widgets/PropertyGrid/PropertyGridUndo.h"
@@ -100,7 +100,7 @@ namespace sw::editor
         if ( EditorWidgets::drawButton( { EditorButtonShape::StateIcon, "##inspectorLock", bLocked, SW_EDITOR_ICON( "Lock" ), SW_LOCKEY( "EditorInspector", "LockedToObject" ),
                                           SW_EDITOR_ICON( "Unlock" ), SW_LOCKEY( "EditorInspector", "FollowingSelection" ) } ) )
             _viewModel.toggleLock();
-        EditorSelfTestMarks::record( "inspector.lock" );
+        EditorAutomationMarks::record( "inspector.lock" );
         ImGui::Separator();
 
         switch ( _state._content )
@@ -226,7 +226,7 @@ namespace sw::editor
         if ( _state._listFavorite.empty() )
             return;
         ImGui::SeparatorText( SW_LOCKEY( "EditorInspector", "FavoritesSection" ) );
-        EditorSelfTestMarks::record( "inspector.favorites" );
+        EditorAutomationMarks::record( "inspector.favorites" );
         for ( const EditorPropertyGridTarget& target : _state._listFavorite )
         {
             // 같은 타입의 컴포넌트가 둘이면 id 가 겹치므로 컴포넌트 id 로 나눈다(오브젝트 자신은 0).
@@ -247,7 +247,7 @@ namespace sw::editor
         ImGui::TextUnformatted( importOptions.getRuleName().empty() ? SW_LOCKEY( "EditorInspector", "ImportDefaultRule" ) : importOptions.getRuleName().c_str() );
         if ( importOptions.getError().empty() == false )
             ImGui::TextWrapped( "%s", importOptions.getError().c_str() );
-        EditorSelfTestMarks::record( "inspector.import" );
+        EditorAutomationMarks::record( "inspector.import" );
 
         // 고치기는 행을 다 그린 뒤 한 번 — 쓰기가 서술을 다시 읽게 해 행 목록이 바뀐다.
         string pendingKey;
@@ -294,7 +294,7 @@ namespace sw::editor
                 }
                 else if ( bEditing )
                     _importEditKey.clear();
-                EditorSelfTestMarks::recordFormat( "inspector.import.%#", row._key.c_str() );
+                EditorAutomationMarks::recordFormat( "inspector.import.%#", row._key.c_str() );
                 ImGui::TableNextColumn();
                 if ( row._bOverride != SW_FALSE )
                 {
@@ -304,7 +304,7 @@ namespace sw::editor
                         bPendingRevert = true;
                     }
                     EditorWidgets::drawTooltip( SW_LOCKEY( "EditorInspector", "RevertImportOverrideTooltip" ) );
-                    EditorSelfTestMarks::recordFormat( "inspector.import.revert.%#", row._key.c_str() );
+                    EditorAutomationMarks::recordFormat( "inspector.import.revert.%#", row._key.c_str() );
                 }
             }
         }
@@ -479,7 +479,7 @@ namespace sw::editor
             const float32 buttonWidth = MathUtil::min( ImGui::GetContentRegionAvail().x, 220.0f * EditorThemeUtil::getDPIScale() );
             ImGui::SetCursorPosX( ImGui::GetCursorPosX() + ( ImGui::GetContentRegionAvail().x - buttonWidth ) * 0.5f );
             bOpen = EditorWidgets::drawButton( EditorButtonDesc::sizedText( label, buttonWidth ) );
-            EditorSelfTestMarks::record( pMarkPrefix );
+            EditorAutomationMarks::record( pMarkPrefix );
         }
         else
             bOpen = EditorWidgets::drawButton( { EditorButtonShape::Text, label } );
@@ -547,7 +547,7 @@ namespace sw::editor
         const bool bLeftAfterEdit = ImGui::IsItemDeactivatedAfterEdit();
         if ( bEnter || bLeftAfterEdit )
             _viewModel.renameObject( _nameEditObjectID, _nameEditBuffer.c_str() ); // 빈 이름 · 같은 이름은 ViewModel 이 거른다
-        EditorSelfTestMarks::record( "inspector.name" );
+        EditorAutomationMarks::record( "inspector.name" );
         EditorWidgets::drawTooltip( SW_LOCKEY( "EditorInspector", "ObjectName" ) );
 
         bool bActive = _state._bActive == SW_TRUE;

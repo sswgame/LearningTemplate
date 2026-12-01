@@ -602,13 +602,21 @@ namespace sw
         }
 
         // 값이 그대로면 세트를 새로 할당하지 않는다. 바인더는 드로우마다 같은 버퍼를 다시 걸고, PSO 가 바뀌어도 대개 같은 버퍼다.
-        VulkanSlotBinding& current    = state._arrSlot[bindingIndex];
-        const uint64       slotBit    = uint64{ 1 } << bindingIndex;
-        const bool         bBound     = candidate._buffer != VK_NULL_HANDLE;
-        const bool         bWasBound  = ( state._slotSetMask & slotBit ) != 0;
-        const bool         bUnchanged = bBound == bWasBound && ( bBound == false || ( current._buffer == candidate._buffer && current._offset == candidate._offset && current._range == candidate._range ) );
-        if ( bUnchanged )
+        // 상수 칸은 동적 UBO 라 오프셋(링 칸 · 페이지 구간)이 디스크립터 밖에 있다. 오프셋만 바뀌면 같은 세트를 새 동적 오프셋으로 다시 건다.
+        VulkanSlotBinding& current         = state._arrSlot[bindingIndex];
+        const uint64       slotBit         = uint64{ 1 } << bindingIndex;
+        const bool         bBound          = candidate._buffer != VK_NULL_HANDLE;
+        const bool         bWasBound       = ( state._slotSetMask & slotBit ) != 0;
+        const bool         bSameDescriptor = bBound == bWasBound && ( bBound == false || ( current._buffer == candidate._buffer && current._range == candidate._range && ( bConstant || current._offset == candidate._offset ) ) );
+        if ( bSameDescriptor )
+        {
+            if ( current._offset != candidate._offset )
+            {
+                current._offset     = candidate._offset;
+                state._bOffsetDirty = SW_TRUE;
+            }
             return;
+        }
         current = candidate;
         if ( bBound )
             state._slotSetMask |= slotBit;
@@ -660,16 +668,41 @@ namespace sw
                 { resolveSlot( state, kind, slot, index ); } );
             }
         }
-        if ( state._bDirty == SW_FALSE )
+        if ( state._bDirty == SW_FALSE && state._bOffsetDirty == SW_FALSE )
+            return;
+        if ( state._bDirty != SW_FALSE && writeSlotSet( state, bCompute ) == false )
+            return;
+        if ( state._set == VK_NULL_HANDLE )
             return;
 
-        // 슬롯 상태가 바뀌었다. 이 버퍼의 풀 묶음에서 세트를 하나 받아 걸린 슬롯만 쓴다(언리얼 Vulkan RHI 의 세트 캐시와 같은 자리).
+        // 동적 오프셋은 세트 안 동적 디스크립터의 binding 순서로 준다. b 띠에서 칸 수를 넘는 binding 은 descriptorCount 0 이라 세지 않는다.
+        // 안 걸린 칸은 더미 UBO(VK_WHOLE_SIZE)라 0 이어야 한다(VUID-vkCmdBindDescriptorSets-pDescriptorSets-06715).
+        // 오프셋은 모두 kConstantBufferAlignment(256) 배수다. 장치의 minUniformBufferOffsetAlignment 가 그것을 나누는지 장치 고르기가 본다(VUID-...-pDynamicOffsets-01971).
+        // https://docs.vulkan.org/refpages/latest/refpages/source/vkCmdBindDescriptorSets.html
+        uint32 arrDynamicOffset[shaderslot::kConstantBufferSlotCount]{};
+        for ( uint32 slot = 0; slot < shaderslot::kConstantBufferSlotCount; ++slot )
+        {
+            const uint32 bindingIndex = vk::kBShift + slot;
+            if ( ( state._slotSetMask & ( uint64{ 1 } << bindingIndex ) ) != 0 )
+                arrDynamicOffset[slot] = static_cast<uint32>( state._arrSlot[bindingIndex]._offset );
+        }
+        vkCmdBindDescriptorSets( cmd, bCompute ? VK_PIPELINE_BIND_POINT_COMPUTE : VK_PIPELINE_BIND_POINT_GRAPHICS, _pDevice->_pipelineLayout, 0, 1, &state._set,
+                                 shaderslot::kConstantBufferSlotCount, arrDynamicOffset );
+        state._bDirty       = SW_FALSE;
+        state._bOffsetDirty = SW_FALSE;
+    }
+
+    bool VulkanRHICommandContext::writeSlotSet( VulkanSlotState& state, bool bCompute )
+    {
+        namespace vk = shaderslot::vk;
+
+        // 디스크립터가 바뀌었다. 이 버퍼의 풀 묶음에서 세트를 하나 받아 걸린 슬롯만 쓴다(언리얼 Vulkan RHI 의 세트 캐시와 같은 자리).
         // 리스트는 자기 쌍의 묶음, 디바이스 프레임 스트림은 링 슬롯의 묶음을 쓴다. 어느 쪽도 다른 스레드와 나누지 않으므로 락이 없다.
         // b 범위는 셰이더가 정적으로 참조하므로 안 걸린 자리도 더미 UBO 로 채운다(픽스처의 MaterialCB 등).
         VulkanDescriptorPoolSet& poolSet = ( _pDescriptorPoolSet != nullptr ) ? *_pDescriptorPoolSet : _pDevice->currentFrameDescriptorPoolSet();
         const VkDescriptorSet    set     = _pDevice->allocateSlotSet( poolSet );
         if ( set == VK_NULL_HANDLE )
-            return;
+            return false;
 
         VkDescriptorBufferInfo arrInfo[vk::kSlotBindingCount]{};
         VkWriteDescriptorSet   arrWrite[vk::kSlotBindingCount]{};
@@ -691,9 +724,10 @@ namespace sw
             }
             else
             {
+                // 동적 UBO 의 디스크립터 offset 은 기준점이고 동적 오프셋이 더해진다. 상수 칸은 0 을 쓰고 구간 시작은 동적 오프셋으로 준다.
                 const VulkanSlotBinding& slot = state._arrSlot[bindingIndex];
                 arrInfo[writeCount].buffer    = slot._buffer;
-                arrInfo[writeCount].offset    = slot._offset;
+                arrInfo[writeCount].offset    = bUniform ? 0 : slot._offset;
                 arrInfo[writeCount].range     = slot._range;
             }
             VkWriteDescriptorSet& write = arrWrite[writeCount];
@@ -701,7 +735,7 @@ namespace sw
             write.dstSet                = set;
             write.dstBinding            = bindingIndex;
             write.dstArrayElement       = 0;
-            write.descriptorType        = bUniform ? VK_DESCRIPTOR_TYPE_UNIFORM_BUFFER : VK_DESCRIPTOR_TYPE_STORAGE_BUFFER;
+            write.descriptorType        = bUniform ? VK_DESCRIPTOR_TYPE_UNIFORM_BUFFER_DYNAMIC : VK_DESCRIPTOR_TYPE_STORAGE_BUFFER;
             write.descriptorCount       = 1;
             write.pBufferInfo           = &arrInfo[writeCount];
             ++writeCount;
@@ -710,9 +744,8 @@ namespace sw
             vkUpdateDescriptorSets( _pDevice->_device, writeCount, arrWrite, 0, nullptr );
         SW_PROFILE_COUNT( "RT.Bind.descriptorUpdates", writeCount );
         SW_PROFILE_COUNT( "RT.Bind.descriptorSetFlushes", 1 );
-
-        vkCmdBindDescriptorSets( cmd, bCompute ? VK_PIPELINE_BIND_POINT_COMPUTE : VK_PIPELINE_BIND_POINT_GRAPHICS, _pDevice->_pipelineLayout, 0, 1, &set, 0, nullptr );
-        state._bDirty = SW_FALSE;
+        state._set = set;
+        return true;
     }
 
     bool VulkanRHICommandContext::bindMeshVertexBufferForDraw( const RHIVertexLayout& layout )

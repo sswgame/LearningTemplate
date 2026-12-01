@@ -17,7 +17,7 @@
 
 namespace sw
 {
-    enum class ShaderTargetFormat : uint8;
+    enum class RHIBackend : uint32;
 
     struct RHIPipelineStateDesc;
 
@@ -39,7 +39,7 @@ namespace sw
 
         /**
          * @brief PSO 디스크립터로 레이아웃을 얻습니다. 캐시에 있으면 바로 반환합니다.
-         * @param targetFormat 리플렉션에 쓸 셰이더 타깃 포맷. 호출자가 실제 활성 백엔드에서 얻습니다(`RHI::getShaderTargetFormat`).
+         * @param targetFormat 리플렉션에 쓸 셰이더 타깃 포맷. 호출자가 실제 활성 백엔드를 넘깁니다(`IRHIDevice::getBackendType`).
          *        셰이더 층은 RHI 를 모르므로 백엔드가 아니라 포맷을 받습니다. 전역 상태를 쓰지 않습니다. 한 프로세스에 여러 IRHIDevice 가 공존하는
          *        경로(멀티 백엔드 테스트 등)에서 전역값이 실제 디바이스와 어긋나면 엉뚱한 셰이더
          *        변형을 리플렉션해 바인딩 슬롯이 통째로 빠지는 문제가 생깁니다.
@@ -47,7 +47,7 @@ namespace sw
          *          컴파일이나 리플렉션에 실패하면 빈 레이아웃을 캐시하고 반환합니다.
          * @return 캐시가 소유하는 레이아웃 참조입니다(캐시 수명 동안 유효합니다).
          */
-        const ShaderBindingLayout& getOrBuild( const RHIPipelineStateDesc& desc, ShaderTargetFormat targetFormat );
+        const ShaderBindingLayout& getOrBuild( const RHIPipelineStateDesc& desc, RHIBackend targetFormat );
 
         /** @brief 주어진 셰이더 파일 경로에 의존하는 캐시 항목을 모두 지웁니다(핫 리로드). 일치 규칙은 `matchesShaderPath` 입니다. */
         void invalidateByShaderPath( string_view shaderRelativePath );
@@ -63,7 +63,7 @@ namespace sw
         void clear();
 
         /** @brief 캐시 키입니다(셰이더 경로 · 진입점 · 형식 · 정렬한 define 을 경로 · 식별자에 올 수 없는 줄바꿈으로 잇는다). 상태를 읽지 않는다. */
-        [[nodiscard]] static hashed_string makeCacheKey( const RHIPipelineStateDesc& desc, ShaderTargetFormat targetFormat );
+        [[nodiscard]] static hashed_string makeCacheKey( const RHIPipelineStateDesc& desc, RHIBackend targetFormat );
 
     private:
         struct CacheEntry

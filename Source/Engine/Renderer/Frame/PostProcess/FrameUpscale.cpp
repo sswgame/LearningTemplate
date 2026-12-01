@@ -127,7 +127,7 @@ namespace sw
         constants._inputTextureHeight = static_cast<float32>( source._height );
         constants._outputWidth        = static_cast<float32>( view._upscaleIntermediate._width );
         constants._outputHeight       = static_cast<float32>( view._upscaleIntermediate._height );
-        cmd.setGraphicsRootConstants( sizeof( constants ) / sizeof( uint32 ), &constants );
+        cmd.setGraphicsRootConstants( sizeof( constants ) / sizeof( uint32 ), &constants, 0 );
         cmd.draw( 3, 0 );
         cmd.endRenderPass();
         // 같은 패스의 RCAS 가 읽는다 — 쓰기로 선언한 중간 RT 를 패스 안에서 셰이더 읽기로 옮긴다.
@@ -147,7 +147,7 @@ namespace sw
         constants._sharpness    = _frameSettings._upscalerSharpness; // 사본을 뜰 때 0 아래를 잘랐다
         // 픽셀은 uv × 중간 RT 크기라 RCAS 픽셀 단계는 회전을 모른다. 정점 단계만 클립 위치를 돌린다(fullscreen.hlsli).
         constants._quarterTurns = quarterTurns;
-        cmd.setGraphicsRootConstants( sizeof( constants ) / sizeof( uint32 ), &constants );
+        cmd.setGraphicsRootConstants( sizeof( constants ) / sizeof( uint32 ), &constants, 0 );
         cmd.draw( 3, 0 );
     }
 } // namespace sw

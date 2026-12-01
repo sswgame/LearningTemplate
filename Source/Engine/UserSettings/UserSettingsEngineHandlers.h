@@ -10,6 +10,7 @@
 #include "Core/Math/VectorMath.h"
 #include "Core/String/Name/hashed_string.h"
 
+#include "Engine/Foundation/EngineConstants.h"
 #include "Engine/UserSettings/UserSettingsHandlerRegistry.h"
 #include "Engine/Window/GenericWindow.h"
 
@@ -40,8 +41,8 @@ namespace sw
      */
     struct DisplaySettingsRequest
     {
-        uint32            _width{ 1280 };
-        uint32            _height{ 720 };
+        uint32            _width{ constant::window::kDefaultClientWidth };
+        uint32            _height{ constant::window::kDefaultClientHeight };
         WindowDisplayMode _mode{ WindowDisplayMode::Windowed };
         bool              _bVSync{ false };
         bool              _bHasResolution{ false };

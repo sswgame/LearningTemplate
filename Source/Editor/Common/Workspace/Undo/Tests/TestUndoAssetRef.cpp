@@ -8,7 +8,7 @@
 
 #include "Editor/Common/Workspace/Undo/UndoStep.h"
 
-#include "Engine/Content/AssetRegistry.h"
+#include "Engine/Content/AssetIndex.h"
 
 using namespace sw;
 using namespace sw::editor;
@@ -35,16 +35,16 @@ namespace
  */
 SW_TEST_CASE( UndoAssetRefTest, ResolvesToTheCurrentPathAfterMove )
 {
-    const AssetGUID            guid = AssetGUID::create();
-    vector<AssetRegistryLayer> listLayer;
-    listLayer.push_back( AssetRegistryLayer{ "test", { AssetRegistryEntry{ guid, "common/prefabs/old.prefab.xml" } } } );
-    expected<AssetRegistry> registry = AssetRegistry::merge( listLayer );
+    const AssetGUID         guid = AssetGUID::create();
+    vector<AssetIndexLayer> listLayer;
+    listLayer.push_back( AssetIndexLayer{ "test", { AssetIndexEntry{ guid, "common/prefabs/old.prefab.xml" } } } );
+    expected<AssetIndex> registry = AssetIndex::merge( listLayer );
     SW_REQUIRE_TRUE( registry.has_value() );
-    AssetRegistry previous = AssetRegistry::install( std::move( *registry ) );
+    AssetIndex previous = AssetIndex::install( std::move( *registry ) );
 
     const UndoAssetRef captured = UndoAssetRef::capture( "common/prefabs/old.prefab.xml" );
-    SW_EXPECT_TRUE( AssetRegistry::isReferenceText( captured.getText() ) );
-    SW_EXPECT_TRUE( AssetRegistry::move( "common/prefabs/old.prefab.xml", "common/prefabs/sub/new.prefab.xml" ) );
+    SW_EXPECT_TRUE( AssetIndex::isReferenceText( captured.getText() ) );
+    SW_EXPECT_TRUE( AssetIndex::move( "common/prefabs/old.prefab.xml", "common/prefabs/sub/new.prefab.xml" ) );
     const optional<string> moved = UndoAssetRefTestInternal::roundTrip( captured ).resolve();
     SW_REQUIRE_TRUE( moved.has_value() );
     SW_EXPECT_TRUE( *moved == "common/prefabs/sub/new.prefab.xml" );
@@ -56,9 +56,9 @@ SW_TEST_CASE( UndoAssetRefTest, ResolvesToTheCurrentPathAfterMove )
     SW_REQUIRE_TRUE( none.has_value() );
     SW_EXPECT_TRUE( none->empty() );
 
-    (void)AssetRegistry::install( AssetRegistry{} ); // 에셋을 지웠다
+    (void)AssetIndex::install( AssetIndex{} ); // 에셋을 지웠다
     SW_EXPECT_LOG( "UndoAssetRef.NotResolved" );
     SW_EXPECT_FALSE( captured.resolve().has_value() );
 
-    (void)AssetRegistry::install( std::move( previous ) );
+    (void)AssetIndex::install( std::move( previous ) );
 }

@@ -84,7 +84,7 @@ namespace sw
     {
         const SceneNetLinkSubsystem& link = manager.getSubsystem<SceneNetLinkSubsystem>();
         if ( link.isBound() && link.get()._role == NetPeerRole::Server )
-            return static_cast<float64>( link.getServerClock().getWholeTick() ) * static_cast<float64>( NetClock::kTickSeconds ); // 서버의 바닥은 월드의 서버 시계다
+            return static_cast<float64>( link.getServerClock().getWholeTick() ) * static_cast<float64>( NetClock::kTickStep ); // 서버의 바닥은 월드의 서버 시계다
         const ControlSystem* pControl = ControlSystem::find( manager );
         if ( pControl == nullptr )
             return nullopt;
@@ -103,7 +103,7 @@ namespace sw
         const GameObject* pOwner = getOwner();
         if ( pOwner == nullptr || _bStarted == false )
             return false;
-        outPosition = pOwner->getManager()->getWorldOrigin().toLocal( _startPosition ) + computeOffset( _listWaypoint, _segmentSeconds.toSecondsFloat32(), _loopMode, seconds );
+        outPosition = pOwner->getManager()->getWorldOrigin().toLocal( _startPosition ) + computeOffset( _listWaypoint, _segmentSeconds, _loopMode, seconds );
         outRotation = quaternion::makeFromYawPitchRoll( _startRotation._y + computeTurn( _turnRate, seconds ), _startRotation._x, _startRotation._z );
         return true;
     }
@@ -121,7 +121,7 @@ namespace sw
         SceneComponent* pScene = pOwner != nullptr ? pOwner->getPrimarySceneComponent() : nullptr;
         if ( pScene == nullptr || _bStarted == false )
             return;
-        const float3 position = pOwner->getManager()->getWorldOrigin().toLocal( _startPosition ) + computeOffset( _listWaypoint, _segmentSeconds.toSecondsFloat32(), _loopMode, seconds );
+        const float3 position = pOwner->getManager()->getWorldOrigin().toLocal( _startPosition ) + computeOffset( _listWaypoint, _segmentSeconds, _loopMode, seconds );
         // 첫 자리는 시각이 정한 곳이다(이어 하기 · 늦게 든 서버 · 다시 오른 셀) — 시작 자리에서 걸어간 것으로 두면 키네마틱 바디가 한 프레임에 그 거리를 쓸어 위에 선 것을 날린다.
         if ( _bPlaced == false )
             pScene->teleportTo( position );
@@ -132,14 +132,14 @@ namespace sw
             pScene->setLocalRotation( float3{ _startRotation._x, _startRotation._y + computeTurn( _turnRate, seconds ), _startRotation._z } );
     }
 
-    float3 InterpToMovementComponent::computeOffset( const vector<float3>& listWaypoint, float32 segmentSeconds, LoopMode loopMode, float64 seconds )
+    float3 InterpToMovementComponent::computeOffset( const vector<float3>& listWaypoint, Duration segmentSeconds, LoopMode loopMode, float64 seconds )
     {
-        if ( listWaypoint.empty() || segmentSeconds <= 0.0f )
+        if ( listWaypoint.empty() || segmentSeconds <= Duration::zero() )
             return float3{};
         // 점 열: 시작(0) → 경유점들. Once 는 마지막 경유점에서 멈추고, Loop 는 끝에서 시작으로 한 구간 더, PingPong 은 끝에서 되돌아온다.
         const size_t  pointCount   = listWaypoint.size() + 1;
         const size_t  segmentCount = loopMode == LoopMode::PingPong ? ( pointCount - 1 ) * 2 : ( loopMode == LoopMode::Loop ? pointCount : pointCount - 1 );
-        const float64 cycle        = static_cast<float64>( segmentCount ) * static_cast<float64>( segmentSeconds );
+        const float64 cycle        = static_cast<float64>( segmentCount ) * segmentSeconds.toSeconds();
         float64       phase        = 0.0;
         if ( loopMode == LoopMode::Once )
         {
@@ -151,7 +151,7 @@ namespace sw
             if ( phase < 0.0 )
                 phase += cycle;
         }
-        const float64 segmentPosition = phase / static_cast<float64>( segmentSeconds );
+        const float64 segmentPosition = phase / segmentSeconds.toSeconds();
         size_t        segmentIndex    = static_cast<size_t>( segmentPosition );
         if ( segmentIndex >= segmentCount )
             segmentIndex = segmentCount - 1;

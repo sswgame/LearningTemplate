@@ -35,8 +35,8 @@ namespace sw
 
         PROPERTY( DisplayName = "Visible", Tooltip = "Draw a marker for a ghost in this state" )
         bool _bVisible{ false };
-        PROPERTY( DisplayName = "Color", Meta = "Color", Tooltip = "Marker colour while visible" )
-        float4 _color{};
+        PROPERTY( DisplayName = "Color", Tooltip = "Marker colour while visible" )
+        SRGBColor _color{};
     };
 
     /**
@@ -83,24 +83,24 @@ namespace sw
         AssetRef<PrefabAsset> _markerPrefab;
         PROPERTY( Required, Category = "Look", DisplayName = "Ghost Looks", Tooltip = "Marker per ghost state; a state with Visible off is not drawn (every key must be written)" )
         EnumArray<GhostState, GhostStateLook> _arrGhostLook;
-        PROPERTY( Required, Category = "Look", DisplayName = "Dark Room Color", Meta = "Color" )
-        float4 _darkRoomColor;
-        PROPERTY( Required, Category = "Look", DisplayName = "Lit Room Color", Meta = "Color" )
-        float4 _litRoomColor;
-        PROPERTY( Required, Category = "Look", DisplayName = "Locked Door Color", Meta = "Color" )
-        float4 _lockedColor;
-        PROPERTY( Required, Category = "Look", DisplayName = "Open Door Color", Meta = "Color" )
-        float4 _openColor;
-        PROPERTY( Required, Category = "Look", DisplayName = "Furniture Color", Meta = "Color" )
-        float4 _furnitureColor;
-        PROPERTY( Required, Category = "Look", DisplayName = "Searched Furniture Color", Meta = "Color" )
-        float4 _searchedColor;
-        PROPERTY( Required, Category = "Look", DisplayName = "Boo Color", Meta = "Color", Tooltip = "Revealed hiding ghost on top of its furniture" )
-        float4 _booColor;
-        PROPERTY( Required, Category = "Look", DisplayName = "Player Color", Meta = "Color" )
-        float4 _playerColor;
-        PROPERTY( Required, Category = "Look", DisplayName = "Beam Color", Meta = "Color", Tooltip = "Flashlight beam markers" )
-        float4 _beamColor;
+        PROPERTY( Required, Category = "Look", DisplayName = "Dark Room Color" )
+        SRGBColor _darkRoomColor;
+        PROPERTY( Required, Category = "Look", DisplayName = "Lit Room Color" )
+        SRGBColor _litRoomColor;
+        PROPERTY( Required, Category = "Look", DisplayName = "Locked Door Color" )
+        SRGBColor _lockedColor;
+        PROPERTY( Required, Category = "Look", DisplayName = "Open Door Color" )
+        SRGBColor _openColor;
+        PROPERTY( Required, Category = "Look", DisplayName = "Furniture Color" )
+        SRGBColor _furnitureColor;
+        PROPERTY( Required, Category = "Look", DisplayName = "Searched Furniture Color" )
+        SRGBColor _searchedColor;
+        PROPERTY( Required, Category = "Look", DisplayName = "Boo Color", Tooltip = "Revealed hiding ghost on top of its furniture" )
+        SRGBColor _booColor;
+        PROPERTY( Required, Category = "Look", DisplayName = "Player Color" )
+        SRGBColor _playerColor;
+        PROPERTY( Required, Category = "Look", DisplayName = "Beam Color", Tooltip = "Flashlight beam markers" )
+        SRGBColor _beamColor;
 
         SW_TRANSIENT PrefabViewBatch _markers;
         SW_TRANSIENT unique_ptr<GhostHuntHUDViewModel> _hudViewModel; ///< HUD 가 보는 값(이 컴포넌트가 소유하고 HUD 는 빌려 쓴다 — 먼저 지워지면 HUD 가 스스로 뗀다)

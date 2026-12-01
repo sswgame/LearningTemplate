@@ -32,8 +32,8 @@ game = ["EngineDev", "DevTools", "Editor", "ModuleManager", "App", "Server", "Pr
 # (`EditorPreviewViewport::requestImageFile` · `EditorViewSurface::registerImage`)로만 닿는다(언리얼 에디터 플러그인이 RHI 모듈 대신 에디터 모듈을 의존하는 자리).
 editorextension = ["ModuleManager", "App", "Server", "Games", "Programs", "Engine/Graphics/RHI", "Engine/Graphics/Shader"]
 # 전용 서버 구성은 오디오 · 렌더러 · 런타임 UI · 클라이언트 전용 소스 헤더를 읽지 않는다 — 이음매는 `IEngineAudioDriver` · `ISoundPlayer` · `IEngineRenderDriver` · `IEngineUIDriver` 와 게임 코드의 창구다.
-# Server 타깃 구성의 모든 타깃이 더 받는다(`sw_apply_target_layer_guard`). 서버가 짓지 않는 엔진 폴더는 여기 적지 않는다 — 생성기가 그 소스를 빼는 목록
-# (`Scripts/common/project_constants.py` 의 `SERVER_EXCLUDED_ENGINE_FOLDERS`)을 그대로 더한다. 클라이언트 전용 소스 폴더(`Client/`)는 모듈 · 게임마다 있어 아래 `[guardfolder]` 가 이름으로 막는다.
+# Server 타깃 구성의 모든 타깃이 더 받는다(`sw_apply_target_layer_guard`). 서버가 짓지 않는 엔진 폴더는 여기 적지 않는다. 생성기가 CMake 가 그 소스를 빼는 칸
+# (`Config/Rules/Build/TargetFolders.json` 의 `_serverExcludedEngineFolders`)을 그대로 더한다. 클라이언트 전용 소스 폴더(`Client/`)는 모듈 · 게임마다 있어 아래 `[guardfolder]` 가 이름으로 막는다.
 serverbuild = []
 # 클라이언트 구성(Client 타깃)의 모든 타깃이 더 받는다 — 위의 반대쪽. 서버 전용 소스 폴더(`Server/`)가 Engine · GameFramework · 게임마다 있어 아래 `[guardfolder]` 가 이름으로 막고,
 # 경로로 막을 엔진 폴더는 없다(서버만 짓는 `Window/Headless` · `Input/Headless` 에는 헤더가 없다). 이음매는 `IOnlineLocalServerFactory` 같은 창구다.
@@ -43,10 +43,10 @@ clientbuild = []
 reflectionparser = ["Engine", "EngineDev", "ModuleAPI", "DevTools", "Editor", "ModuleManager", "App", "Server", "GameFramework", "Games"]
 
 # [guardfolder] 가드 이름 → 그 이름의 폴더(`Source/` 아래 어느 깊이든) 안 헤더를 모두 막는다. 같은 DLL(Engine · GameFramework · 게임 모듈 · DevTools)이 짓는 폴더라 타깃으로는
-# 가르지 못하지만, 서버 구성은 `Client/` 의 소스를, 클라이언트 구성은 `Server/` 의 소스를 짓지 않으므로(`TargetFolders.json` — 표 밖 같은 이름 폴더는 configure 가 멈춘다)
+# 가르지 못하지만, 서버 구성은 `Client/` 의 소스를, 클라이언트 구성은 `Server/` 의 소스를 짓지 않으므로(`Config/Rules/Build/TargetFolders.json` — 표 밖 같은 이름 폴더는 configure 가 멈춘다)
 # 그 구성의 모든 타깃에서 헤더를 막아도 된다. 키트의 `Client/` · `Server/` 는 따로 짓는 모듈(`GF_Client_<X>` · `GF_Server_<X>`)이라 모듈별 가드도 막는다.
 # 그 이름의 폴더가 하나도 없으면 configure 가 멈춘다. 공유 형식이 그 폴더에 있으면 폴더 이름이 거짓말이다 — 옮긴다(`Engine/Config/ServerConfig.h`).
-# 개발 전용 `Dev/`(`DevFolders.json`, 배포가 짓지 않는다)는 배포에 들어가는 런타임 타깃(Engine · GameFramework 런타임 · 키트)이 막는다. 같은 DLL 안이라 위반이 배포 링크에서야 드러났다.
+# 개발 전용 `Dev/`(`Config/Rules/Build/DevFolders.json`, 배포가 짓지 않는다)는 배포에 들어가는 런타임 타깃(Engine · GameFramework 런타임 · 키트)이 막는다. 같은 DLL 안이라 위반이 배포 링크에서야 드러났다.
 # 그 타깃의 `Dev/` · `Tests/` 소스에는 `sw_allow_dev_headers` 가 `Dev/` 헤더를 다시 연다. DevTools · 에디터 · GameFrameworkDev 는 막지 않는다(언리얼 Developer 모듈이 Runtime 을 보는 방향).
 # 게임은 막지 않는다 — 게임 `Dev/` 헤더의 REFLECT 형식을 리플렉션 묶음(`ReflectionBundle.*.cpp`, `Dev/` 밖 생성 소스)이 include 한다.
 [guardfolder]
@@ -56,7 +56,7 @@ engine = ["Dev"]
 gameframework = ["Dev"]
 kit = ["Dev"]
 
-# [devallow] 가드 이름 → 그 가드가 막는 접두어 가운데 개발 전용 `Dev/` 폴더(`DevFolders.json`)의 소스에만 여는 접두어. 같은 타깃 안에서 소스마다 갈리므로 `Dev/` · `Tests/` 소스의 include 자리 맨 앞에
+# [devallow] 가드 이름 → 그 가드가 막는 접두어 가운데 개발 전용 `Dev/` 폴더(`Config/Rules/Build/DevFolders.json`)의 소스에만 여는 접두어. 같은 타깃 안에서 소스마다 갈리므로 `Dev/` · `Tests/` 소스의 include 자리 맨 앞에
 # 진짜 헤더를 잇는 폴더(`<빌드>/guards/devallow/<가드>`)를 둔다(`sw_allow_dev_headers`). `Dev/` 를 둘 수 있는 게임만 적는다 — 가드가 막지 않는 접두어를 적으면 configure 가 멈춘다.
 # `[guardfolder]` 에 `Dev` 가 있는 가드는 여기 적지 않아도 그 가드가 막은 `Dev/` 헤더가 잇는 폴더에 들어간다.
 [devallow]

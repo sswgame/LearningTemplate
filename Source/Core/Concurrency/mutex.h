@@ -213,7 +213,7 @@ namespace sw
     inline void mutex::notifyLockObserver( LockObserver::RecordFunc LockObserver::* pRecord, void* pLock )
     {
         MutexReentryGuard guard;
-        if ( !guard )
+        if ( static_cast<bool>( guard ) == false )
             return;
         const LockObserver* const pObserver = getLockObserver();
         if ( pObserver != nullptr )

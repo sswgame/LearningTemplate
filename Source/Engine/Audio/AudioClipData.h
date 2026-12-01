@@ -10,6 +10,7 @@
 #include "Core/Container/LRUCache.h"
 #include "Core/Container/string.h"
 #include "Core/Container/vector.h"
+#include "Core/Foundation/Duration.h"
 #include "Core/Foundation/Macros.h"
 #include "Core/Foundation/TypeAliases.h"
 #include "Core/Foundation/expected.h"
@@ -97,15 +98,15 @@ namespace sw
         AudioClipCache& operator=( const AudioClipCache& ) = delete;
 
         /** @brief 이 초 이상 긴 소리는 통째로 풀지 않고 스트리밍합니다(기본 `kDefaultStreamMinSeconds`). 0 이면 스트리밍할 수 있는 형식은 모두 스트리밍합니다. 이미 캐시된 클립은 바뀌지 않습니다. */
-        void setStreamMinSeconds( float32 seconds ) { _streamMinSeconds = seconds; }
-        /** @brief 지금 스트리밍 기준(초)입니다. */
-        float32 getStreamMinSeconds() const { return _streamMinSeconds; }
+        void setStreamMinSeconds( Duration minLength ) { _streamMinSeconds = minLength; }
+        /** @brief 지금 스트리밍 기준 길이입니다. */
+        Duration getStreamMinSeconds() const { return _streamMinSeconds; }
 
         /** @brief 공통 디코더가 못 읽는 형식에 쓸 대체 디코더를 겁니다(nullptr 이면 없음). */
         void setFallbackDecoder( AudioFallbackDecodeFunction pFunction ) { _pFallbackDecoder = pFunction; }
 
         /** @brief 스트리밍 기준의 기본값(초)입니다. 48 kHz 스테레오 float 로 풀면 약 7.7 MB 에 해당합니다. */
-        static constexpr float32 kDefaultStreamMinSeconds = 20.0f;
+        static constexpr Duration kDefaultStreamMinSeconds = Duration::fromSeconds( 20 );
 
         /** @brief 준비된 클립입니다. 아직 없거나 실패했으면 nullptr 입니다. 디코드하지 않습니다. */
         shared_ptr<const AudioClipData> findClip( const hashed_string& path ) const;
@@ -176,7 +177,7 @@ namespace sw
     private:
         mutable LRUCache<hashed_string, Entry, hashed_string::HashFunc> _mapPathToEntry SW_GUARDED_BY( _mutex ); /**< 경로에서 엔트리로 가는 맵입니다. 쓴 순서를 함께 든다 — 찾기가 순서를 새로 해 mutable 이다(언리얼 `TLruCache`). */
         AudioFallbackDecodeFunction                                                     _pFallbackDecoder;       /**< 대체 디코더입니다(없으면 nullptr). */
-        float32                                                                         _streamMinSeconds;       /**< 이보다 긴 소리는 스트리밍합니다. */
+        Duration                                                                        _streamMinSeconds;       /**< 이보다 긴 소리는 스트리밍합니다. */
         uint64 _budgetBytes                                                             SW_GUARDED_BY( _mutex ); /**< 캐시 예산(바이트)입니다. 0 이면 아직 정하지 않았다. */
         uint64 _cachedBytes                                                             SW_GUARDED_BY( _mutex ); /**< 든 클립 바이트의 합입니다. */
         mutable mutex                                                                   _mutex;                  /**< `_mapPathToEntry` 를 지킵니다. */

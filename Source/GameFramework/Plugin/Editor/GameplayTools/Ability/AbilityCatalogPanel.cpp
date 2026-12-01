@@ -14,7 +14,7 @@
 #include "Editor/Common/GUI/Panel/EditorDocumentPanel.h"
 #include "Editor/Common/GUI/Panel/EditorPanelRegistrySubsystem.h"
 #include "Editor/Common/GUI/Theme/EditorThemeUtil.h"
-#include "Editor/Common/Input/EditorSelfTestInput.h"
+#include "Editor/Common/Input/EditorAutomationInput.h"
 #include "Editor/Common/Widgets/EditorWidgets.h"
 
 #include "Engine/Automation/Watch/AutomationWatchRegistry.h"
@@ -144,11 +144,11 @@ namespace sw::editor
 
             static void recordIndexedMark( const utf8* pPrefix, int32 index )
             {
-                if ( EditorSelfTestMarks::isEnabled() == false )
+                if ( EditorAutomationMarks::isEnabled() == false )
                     return;
                 fixed_string<constant::buffer::kMax64> key;
                 formatstring( key.data(), key.capacity(), "%#.%#", pPrefix, index );
-                EditorSelfTestMarks::record( key.c_str() );
+                EditorAutomationMarks::record( key.c_str() );
             }
 
             static void drawErrorText( const string& text )
@@ -364,7 +364,7 @@ namespace sw::editor
             if ( added.has_value() )
                 _selectedEntry = *added;
         }
-        EditorSelfTestMarks::record( "abilityCatalog.addEffect" );
+        EditorAutomationMarks::record( "abilityCatalog.addEffect" );
         EditorChrome::sameLineIfFits( EditorChrome::measureSmallButton( SW_LOCKEY( "EdAbilityCatalog", "AddAbility" ) ) );
         if ( EditorWidgets::drawButton( { EditorButtonShape::Text, SW_LOCKEY( "EdAbilityCatalog", "AddAbility" ) } ) )
         {
@@ -373,7 +373,7 @@ namespace sw::editor
             if ( added.has_value() )
                 _selectedEntry = *added;
         }
-        EditorSelfTestMarks::record( "abilityCatalog.addAbility" );
+        EditorAutomationMarks::record( "abilityCatalog.addAbility" );
         EditorChrome::sameLineIfFits( EditorChrome::measureSmallButton( SW_LOCKEY( "EdAbilityCatalog", "AddAbilitySet" ) ) );
         if ( EditorWidgets::drawButton( { EditorButtonShape::Text, SW_LOCKEY( "EdAbilityCatalog", "AddAbilitySet" ) } ) )
         {
@@ -403,7 +403,7 @@ namespace sw::editor
                     bPicked = true;
                 }
                 if ( index == 0 )
-                    EditorSelfTestMarks::recordFormat( "%#.first", pID );
+                    EditorAutomationMarks::recordFormat( "%#.first", pID );
             }
         }
         return bPicked;
@@ -426,7 +426,7 @@ namespace sw::editor
                 textColor.push( EditorStyleColor{ ImGuiCol_Text, SW_THEME_COLOR( "Signal", "Error" ) } );
             bPicked = drawIDCombo( comboID.c_str(), ref._targetKind, ref._targetID, picked );
         }
-        EditorSelfTestMarks::record( comboID.c_str() );
+        EditorAutomationMarks::record( comboID.c_str() );
         if ( bPicked )
             reportEdit( _model.setReference( reference, picked ) );
         // 가리키는 항목으로 간다(Reference Viewer 처럼 따라간다).
@@ -527,7 +527,7 @@ namespace sw::editor
             reportEdit( copy >= 0 );
             _selectedEntry = copy >= 0 ? copy : entry;
         }
-        EditorSelfTestMarks::record( "abilityCatalog.duplicate" );
+        EditorAutomationMarks::record( "abilityCatalog.duplicate" );
         EditorChrome::sameLineIfFits( EditorChrome::measureSmallButton( SW_LOCKEY( "EdAbilityCatalog", "Remove" ) ) );
         if ( EditorWidgets::drawButton( { EditorButtonShape::Text, EditorThemeUtil::makeStableLabel( SW_LOCKEY( "EdAbilityCatalog", "Remove" ), "Remove##abilityEntry" ) } ) )
         {
@@ -536,7 +536,7 @@ namespace sw::editor
             if ( bRemoved )
                 _selectedEntry = -1;
         }
-        EditorSelfTestMarks::record( "abilityCatalog.remove" );
+        EditorAutomationMarks::record( "abilityCatalog.remove" );
         EditorWidgets::drawTooltip( SW_LOCKEY( "EdAbilityCatalog", "RemoveTip" ) );
     }
 } // namespace sw::editor

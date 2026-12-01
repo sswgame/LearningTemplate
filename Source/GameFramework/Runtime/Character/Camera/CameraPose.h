@@ -87,5 +87,10 @@ namespace sw
          * @param aspectRatio 화면의 가로/세로이다(`computeAspectRatio`).
          */
         [[nodiscard]] static Ray computeScreenRay( const CameraPose& pose, float32 aspectRatio, const float2& mouseNormalized );
+        /**
+         * @brief `computeScreenRay` 의 역입니다. 월드 점 @p point 의 화면 점(왼쪽 위 (0, 0), 오른쪽 아래 (1, 1))을 구합니다. 원근 포즈에서 카메라 뒤의 점이면 false 입니다.
+         * @details 렌즈 시프트 · 흔들림은 보지 않는다. 카메라 가림 구멍(`<Occlusion mode="Hole">`)이 대상의 화면 자리를 잡는 데 쓴다.
+         */
+        [[nodiscard]] static bool computeScreenPoint( const CameraPose& pose, float32 aspectRatio, const float3& point, float2& outNormalized );
     };
 } // namespace sw

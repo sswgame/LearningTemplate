@@ -1,7 +1,7 @@
 /**
  * @file EditorFileDrop.h
  * @brief OS 파일 끌어 놓기를 에디터 UI 프레임으로 넘기는 한 곳입니다 — 창이 낸 사건(`WindowFileDropEvent`)을 ImGui 화면 좌표로 바꿔 들고, 받는 창(콘텐츠 브라우저)이 꺼낸다.
- * @details 창 처리기(`ImGuiEditor` 의 창 구독)와 자체 시험 입력(`EditorSelfTestInput::dropFiles`)이 같은 입구(`post*`)로 넣는다 — 시나리오가 OS 없이 같은 길을 돈다.
+ * @details 창 처리기(`ImGuiEditor` 의 창 구독)와 자체 시험 입력(`EditorAutomationInput::dropFiles`)이 같은 입구(`post*`)로 넣는다 — 시나리오가 OS 없이 같은 길을 돈다.
  *          놓는 동안(능력 `Hover` 인 창 — X11 · Wayland)은 받는 창이 놓을 자리를 보이고(EditorUI R11), 놓은 것은 받는 창이 한 번 꺼낸다(`takeDrop`).
  *          경로는 믿지 않는 바깥 입력이라 여기서는 옮기기만 하고 검사는 받는 쪽 모델이 한다(`ContentBrowserFileDropPlan`). 상태는 에디터 범위 상태 저장소가 든다.
  */

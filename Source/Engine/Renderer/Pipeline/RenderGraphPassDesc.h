@@ -105,6 +105,13 @@ namespace sw
         /** @brief 감각 모드 외곽선입니다. 강조 방식이 Sense 인 인스턴스만 깊이 테스트 없이 그려 벽 너머에서도 보입니다(반투명 뒤, 톤맵 앞에 둡니다). */
         HighlightSense,
         /**
+         * @brief 가려진 실루엣의 마스크입니다. 실루엣(OccludedFill · OccludedOutline) 인스턴스가 보이는 픽셀에 장면 깊이의 스텐실 비트를 세운다(색은 쓰지 않는다).
+         *        언리얼 CustomDepth 의 자기 가림 판정 자리이고 `HighlightOccluded` 바로 앞에 둔다.
+         */
+        HighlightOccludedMask,
+        /** @brief 가려진 실루엣입니다. 장면 깊이보다 뒤(깊이 비교 Greater)이면서 마스크 비트가 없는 픽셀만 단색 · 외곽선으로 칠한다(유니티 URP Render Objects 의 ZTest Greater 자리). */
+        HighlightOccluded,
+        /**
          * @brief 높이 · 거리 지수 안개입니다(fog.hlsl). 장면 깊이로 시선 위 광학 두께를 구해 선언한 컬러 출력 위에 블렌드(프리멀티플라이: 안개색 × 불투명도 + 장면 × (1 - 불투명도))합니다 —
          *        그래서 입력은 장면 깊이뿐이고 출력은 앞 패스가 칠한 색 첨부입니다(복사 첨부를 따로 두지 않는다). 불투명 · 하늘 · 반투명 뒤, 후처리 앞에 둡니다.
          *        씬에 안개(`FogComponent` · 물속)가 없거나 후처리를 끈 뷰 · 표면 값 보기에서는 그리지 않습니다(전용 실행: `FrameRecorder::executeFogPass`).

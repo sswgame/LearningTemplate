@@ -29,7 +29,7 @@ namespace sw::editor
 
     /**
      * @brief 에셋 컬렉션 하나 — 폴더와 상관없이 모은 에셋 목록입니다(파일을 옮기지 않는다). 목록과 색인은 `add` · `remove` 로만 함께 바뀐다.
-     * @details 원소는 참조 글(`AssetRegistry::makeIndexedReferenceText` — 색인에 있으면 GUID, 없으면 경로 글)이고, 보일 때 지금 에셋 id 로 푼다(`getAssetID`).
+     * @details 원소는 참조 글(`AssetIndex::makeIndexedReferenceText` — 색인에 있으면 GUID, 없으면 경로 글)이고, 보일 때 지금 에셋 id 로 푼다(`getAssetID`).
      */
     class ContentBrowserCollection
     {

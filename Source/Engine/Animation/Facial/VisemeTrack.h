@@ -183,7 +183,7 @@ namespace sw
         /** @brief 모노 표본을 트랙으로 분석합니다. */
         static void analyze( const vector<float32>& listSample, uint32 sampleRate, const LipSyncSettings& settings, VisemeTrack& outTrack );
         /** @brief 시각 @p time 근처(한 프레임 창)의 RMS 를 반환합니다. 트랙이 없을 때 런타임 진폭 립싱크가 씁니다. */
-        static float32 computeRms( const vector<float32>& listSample, uint32 sampleRate, float32 time, float32 windowSeconds );
+        static float32 computeRms( const vector<float32>& listSample, uint32 sampleRate, float32 time, Duration windowSeconds );
         /** @brief RMS 를 입 벌림 [0, 1] 로 바꿉니다(무음 아래 0, full 위 1). */
         static float32 computeOpenness( float32 rms, const LipSyncSettings& settings );
         /**

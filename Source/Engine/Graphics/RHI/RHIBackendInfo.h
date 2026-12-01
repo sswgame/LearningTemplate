@@ -1,7 +1,7 @@
 /**
  * @file RHIBackendInfo.h
- * @brief RHI 백엔드마다 한 줄인 기술자 테이블(이름, 셰이더 타깃, 모듈, 플랫폼, 프로파일러 API, 능력)과 그 테이블을 읽는 가용성 조회입니다.
- * @details 줄은 쿠킹 테이블(`Config/Engine/CookContract.json`)의 생성 X-macro(`SW_RHI_BACKEND_TABLE`)가 만든다(이름 · 셰이더 타깃 · 모듈).
+ * @brief RHI 백엔드마다 한 줄인 기술자 테이블(이름, 모듈, 플랫폼, 프로파일러 API, 능력)과 그 테이블을 읽는 가용성 조회입니다.
+ * @details 줄은 쿠킹 테이블(`Config/Engine/CookContract.json`)의 생성 X-macro(`SW_RHI_BACKEND_TABLE`)가 만든다(이름 · 모듈).
  *          손으로 정하는 것은 백엔드마다의 능력과 프로파일러 API(`RHIStaticCapabilities`)뿐이다. 백엔드를 더하면 거기에 `make<백엔드>Capabilities` 와 `findProfilerAPI` 의 갈래를 더한다.
  *          장치 모듈(`RHI_*`)도 이 헤더를 읽으므로 테이블은 `inline constexpr` 다(엔진 DLL 함수를 부르지 않는다).
  */
@@ -24,7 +24,6 @@ namespace sw
     {
         RHIBackend          _backend;
         const utf8*         _pName{};       ///< 로그와 설정에 쓰는 이름(RHIBackend 열거자와 같다)
-        ShaderTargetFormat  _shaderTarget;  ///< 이 백엔드가 읽는 셰이더 바이트코드
         const utf8*         _pModuleName{}; ///< 개발 빌드가 로드하는 장치 모듈 이름(`Bin/Modules/<이름>`)
         ProfilerGraphicsAPI _profilerAPI;   ///< 외부 프로파일러에 알리는 GPU API 종류
         RHICapabilities     _capabilities;  ///< 정적 능력 테이블. 디바이스가 있으면 `IRHIDevice::getCapabilities` 가 런타임 값으로 덮을 수 있다
@@ -214,6 +213,8 @@ namespace sw
                     return ProfilerGraphicsAPI::OpenGl;
                 case RHIBackend::WebGPU:
                     return ProfilerGraphicsAPI::WebGPU;
+                case RHIBackend::Count:
+                    break;
             }
             return ProfilerGraphicsAPI::Vulkan;
         }
@@ -231,8 +232,8 @@ namespace sw
     struct RHIBackendInfoTable
     {
         static constexpr RHIBackendInfo kArrInfo[] = {
-#define SW_RHI_BACKEND_INFO_ROW( Backend, ShaderFolder, ShaderTarget, Argument, CommandLineName, Module )                                     \
-    { RHIBackend::Backend, #Backend, ShaderTargetFormat::ShaderTarget, Module, RHIStaticCapabilities::findProfilerAPI( RHIBackend::Backend ), \
+#define SW_RHI_BACKEND_INFO_ROW( Backend, ShaderFolder, Argument, CommandLineName, Module )                 \
+    { RHIBackend::Backend, #Backend, Module, RHIStaticCapabilities::findProfilerAPI( RHIBackend::Backend ), \
       RHIStaticCapabilities::make##Backend##Capabilities() },
             SW_RHI_BACKEND_TABLE( SW_RHI_BACKEND_INFO_ROW )
 #undef SW_RHI_BACKEND_INFO_ROW
@@ -251,7 +252,7 @@ namespace sw
          */
         static constexpr const utf8* findCommandLineName( RHIBackend backend )
         {
-#define SW_RHI_COMMAND_LINE_NAME_ROW( Backend, ShaderFolder, ShaderTarget, Argument, CommandLineName, ... ) CommandLineName,
+#define SW_RHI_COMMAND_LINE_NAME_ROW( Backend, ShaderFolder, Argument, CommandLineName, ... ) CommandLineName,
             constexpr const utf8* kArrName[] = { SW_RHI_BACKEND_TABLE( SW_RHI_COMMAND_LINE_NAME_ROW ) };
 #undef SW_RHI_COMMAND_LINE_NAME_ROW
             const size_t index = static_cast<size_t>( backend );
@@ -259,30 +260,29 @@ namespace sw
         }
 
         /**
-         * @brief 셰이더 형식 @p format 을 읽는 백엔드가 스테이지 @p stages 의 PSO 를 만들 수 있는지입니다(정적 능력 — 장치가 기동 때 더 좁힐 수는 있다).
-         * @details 쿠커가 이것으로 그 형식에 굽지 않을 바이너리를 고른다. 런타임이 PSO 를 거절하는 칸(`RHIShaderRequest::buildGraphicsStages` 의 `_bGeometryStage` · `_bTessellationStages`,
-         *          `MaterialPSOVariantSet` 의 `_bMaterialTessellation`)과 같은 칸을 읽어 형식 쪽에 따로 적지 않는다. 형식을 읽는 백엔드가 없으면 false 입니다.
+         * @brief 백엔드 @p backend 가 스테이지 @p stages 의 PSO 를 만들 수 있는지입니다(정적 능력 — 장치가 기동 때 더 좁힐 수는 있다).
+         * @details 쿠커가 이것으로 그 백엔드에 굽지 않을 바이너리를 고른다. 런타임이 PSO 를 거절하는 칸(`RHIShaderRequest::buildGraphicsStages` 의 `_bGeometryStage` · `_bTessellationStages`,
+         *          `MaterialPSOVariantManager` 의 `_bMaterialTessellation`)과 같은 칸을 읽어 셰이더 쪽에 따로 적지 않는다. 열거 범위 밖 값이면 false 입니다.
          */
-        static constexpr bool canCreatePipeline( ShaderTargetFormat format, ShaderStageFlag stages, bool bMaterialTessellation )
+        static constexpr bool canCreatePipeline( RHIBackend backend, ShaderStageFlag stages, bool bMaterialTessellation )
         {
-            for ( const RHIBackendInfo& info : kArrInfo )
-            {
-                if ( info._shaderTarget != format )
-                    continue;
-                const RHICapabilities& caps = info._capabilities;
-                if ( EnumUtil::hasAnyFlag( stages, ShaderStageFlag::Geometry ) && caps._bGeometryStage == SW_FALSE )
-                    return false;
-                const bool bTessellation = EnumUtil::hasAnyFlag( stages, ShaderStageFlag::Hull ) || EnumUtil::hasAnyFlag( stages, ShaderStageFlag::Domain );
-                if ( bTessellation && caps._bTessellationStages == SW_FALSE )
-                    return false;
-                return bMaterialTessellation == false || caps._bMaterialTessellation != SW_FALSE;
-            }
-            return false;
+            const RHIBackendInfo* const pInfo = find( backend );
+            if ( pInfo == nullptr )
+                return false;
+            const RHICapabilities& caps = pInfo->_capabilities;
+            if ( EnumUtil::hasAnyFlag( stages, ShaderStageFlag::Geometry ) && caps._bGeometryStage == SW_FALSE )
+                return false;
+            const bool bTessellation = EnumUtil::hasAnyFlag( stages, ShaderStageFlag::Hull ) || EnumUtil::hasAnyFlag( stages, ShaderStageFlag::Domain );
+            if ( bTessellation && caps._bTessellationStages == SW_FALSE )
+                return false;
+            return bMaterialTessellation == false || caps._bMaterialTessellation != SW_FALSE;
         }
 
-        /** @brief 항목 순서가 열거값과 같은지 확인합니다(`find` 가 열거값을 인덱스로 쓴다). */
+        /** @brief 항목이 열거자마다 하나씩 열거값 순서로 있는지 확인합니다(`find` 가 열거값을 인덱스로 쓴다). */
         static constexpr bool isOrderedByBackend()
         {
+            if ( SW_COUNT_OF( kArrInfo ) != static_cast<size_t>( RHIBackend::Count ) )
+                return false;
             for ( size_t index = 0; index < SW_COUNT_OF( kArrInfo ); ++index )
             {
                 if ( static_cast<size_t>( kArrInfo[index]._backend ) != index )
@@ -291,7 +291,7 @@ namespace sw
             return true;
         }
     };
-    static_assert( RHIBackendInfoTable::isOrderedByBackend(), "Config/Engine/CookContract.json rhi_backends must follow RHIBackend values" );
+    static_assert( RHIBackendInfoTable::isOrderedByBackend(), "Config/Engine/CookContract.json rhi_backends needs one row per RHIBackend, in enumerator order" );
 } // namespace sw
 
 namespace sw

@@ -22,9 +22,9 @@
 #include "Engine/Reflection/TypeInfo.h"
 
 #include "GameFramework/Kits/Feature/Online/Economy/Server/Receipt/Provider/Apple/AppleReceiptValidator.h"
-#include "GameFramework/Kits/Feature/Online/Economy/Server/Receipt/ReceiptProviderManager.h"
+#include "GameFramework/Kits/Feature/Online/Economy/Server/Receipt/ReceiptProviderConfig.h"
 #include "GameFramework/Kits/Feature/Online/Economy/Server/Tests/AppleJwsTestSigner.h"
-#include "GameFramework/Kits/Feature/Online/OnlineCore/Server/OnlineProviderFile.h"
+#include "GameFramework/Kits/Feature/Online/OnlineCore/Server/OnlineProviderGroup.h"
 #include "GameFramework/Runtime/Foundation/Subsystem/GameSubsystems.h"
 #include "GameFramework/Runtime/Online/Server/OnlineServerConfig.h"
 #include "GameFramework/Runtime/Online/Server/OnlineServerKit.h"
@@ -37,7 +37,7 @@ using namespace sw;
 namespace
 {
     constexpr uint64      kBuyer         = 42;
-    constexpr const utf8* kBundle        = "com.x.game";
+    constexpr const utf8* kAppID         = "com.x.game";
     constexpr const utf8* kSteamKey      = "steamkey";
     constexpr const utf8* kSteamEnv      = "SW_TEST_RECEIPT_STEAM_KEY";
     constexpr const utf8* kGoogleEnv     = "SW_TEST_RECEIPT_GOOGLE_ACCOUNT";
@@ -167,7 +167,7 @@ namespace
         string makeAppleTransaction() const
         {
             StringBuilder<constant::buffer::kMax256> payload;
-            payload.appendFormat( R"({"transactionId":"%#","productId":"gem100","bundleId":"%#","environment":"Production","appAccountToken":"tok","quantity":1,"purchaseDate":1700000000000})", kAppleOrder, kBundle );
+            payload.appendFormat( R"({"transactionId":"%#","productId":"gem100","bundleId":"%#","environment":"Production","appAccountToken":"tok","quantity":1,"purchaseDate":1700000000000})", kAppleOrder, kAppID );
             const string transaction = _appleSigner.makeJws( game::getSubsystem<INetSecurityProvider>(), payload.view() );
             SW_EXPECT_FALSE( transaction.empty() );
             return transaction;
@@ -181,7 +181,7 @@ namespace
                 {"kind":"google","packageName":"%#","serviceAccountEnvironment":"%#","baseUrl":"%#","tokenUrl":"%#/token","buyerBinding":"accountToken"},
                 {"kind":"apple","issuerId":"issuer","keyId":"key","bundleId":"%#","signingKeySecretEnvironment":"%#","rootCertificateFile":"%#","baseUrl":"%#","buyerBinding":"accountToken"}
             ]})",
-                                      kSteamEnv, baseURL, kBundle, kGoogleEnv, baseURL, baseURL, kBundle, kAppleEnv, _appleRootFile, baseURL );
+                                      kSteamEnv, baseURL, kAppID, kGoogleEnv, baseURL, baseURL, kAppID, kAppleEnv, _appleRootFile, baseURL );
             const string text{ textBuilder.view() };
             return test::writeScratchText( "receipts.json", text );
         }
@@ -190,11 +190,11 @@ namespace
     /** @brief 제공자 파일 → 제공자 묶음 → 레지스트리 → 가짜 스토어입니다. 선언 순서가 수명이다 - 레지스트리가 묶음보다, 묶음이 끝점보다 먼저 내려간다. */
     struct ReceiptEndToEndTest
     {
-        FakeStoreEndpoint        _endpoint{};
-        ReceiptCredentials       _secrets{};
-        SystemMonotonicClock     _clock{};
-        ReceiptProviderManager   _providers{};
-        ReceiptValidatorRegistry _registry{};
+        FakeStoreEndpoint                          _endpoint{};
+        ReceiptCredentials                         _secrets{};
+        SystemMonotonicClock                       _clock{};
+        OnlineProviderGroup<ReceiptProviderConfig> _providers{};
+        ReceiptValidatorRegistry                   _registry{};
 
         ReceiptEndToEndTest()
         {
@@ -212,13 +212,9 @@ namespace
         /** @brief 운영의 경제 키트 조립과 같은 순서로 파일에서 제공자를 세웁니다. */
         [[nodiscard]] expected<void> assemble()
         {
-            const optional<AbsolutePath>  providersFile = AbsolutePath::tryMake( _secrets.writeProvidersFile( _endpoint.makeBaseURL() ) );
-            const optional<AbsolutePath>  trustFile     = AbsolutePath::tryMake( _endpoint._trustFile );
-            vector<ReceiptProviderConfig> listConfig;
-            if ( expected<void> read = OnlineProviderFile::read<ReceiptProviderConfig>( providersFile, trustFile, "receiptProvidersFile", "receiptTrustFile", &ReceiptProviderManager::readEntry, listConfig );
-                 read.has_value() == false )
-                return read;
-            if ( expected<void> providers = _providers.initialize( listConfig, OnlineProviderFile::getTrustText( trustFile ), _clock ); providers.has_value() == false )
+            const optional<AbsolutePath> providersFile = AbsolutePath::tryMake( _secrets.writeProvidersFile( _endpoint.makeBaseURL() ) );
+            const optional<AbsolutePath> trustFile     = AbsolutePath::tryMake( _endpoint._trustFile );
+            if ( expected<void> providers = _providers.initialize( providersFile, trustFile, _clock ); providers.has_value() == false )
                 return providers;
             for ( int32 index = 0; index < _providers.getProviderCount(); ++index )
             {
@@ -345,7 +341,7 @@ SW_TEST_CASE( ReceiptKitAssemblyTest, KitOptionsSelectTheProviders )
     const test::ScopedEnvironmentVariable    googleEnv{ kGoogleEnv, googleAccountJSON.view() };
     const string                             baseURL = endpoint.makeBaseURL();
     StringBuilder<constant::buffer::kMax256> textBuilder;
-    textBuilder.appendFormat( R"({"providers":[{"kind":"google","packageName":"%#","serviceAccountEnvironment":"%#","baseUrl":"%#","tokenUrl":"%#/token","buyerBinding":"accountToken"}]})", kBundle, kGoogleEnv, baseURL, baseURL );
+    textBuilder.appendFormat( R"({"providers":[{"kind":"google","packageName":"%#","serviceAccountEnvironment":"%#","baseUrl":"%#","tokenUrl":"%#/token","buyerBinding":"accountToken"}]})", kAppID, kGoogleEnv, baseURL, baseURL );
     const string providersFile =
         test::writeScratchText( "kit-receipts.json", string( textBuilder.view() ) );
 
@@ -407,7 +403,7 @@ SW_TEST_CASE( ReceiptKitAssemblyTest, ExternalSampleConfigReads )
     const optional<AbsolutePath> providersFile = AbsolutePath::tryResolve( "Config/Server/Online/Providers/Playground.receipts.json", ProcessRoots::get()._project );
     SW_REQUIRE_TRUE( providersFile.has_value() );
     vector<ReceiptProviderConfig> listConfig;
-    const expected<void>          read = OnlineProviderFile::read<ReceiptProviderConfig>( providersFile, sw::nullopt, "receiptProvidersFile", "receiptTrustFile", &ReceiptProviderManager::readEntry, listConfig );
+    const expected<void>          read = OnlineProviderFile::read<ReceiptProviderConfig>( providersFile, sw::nullopt, "receiptProvidersFile", "receiptTrustFile", &ReceiptProviderConfig::readEntry, listConfig );
     SW_REQUIRE_TRUE_MSG( read.has_value(), read.has_value() ? string_view{} : read.error().message() );
     SW_EXPECT_EQUAL( size_t( 3 ), listConfig.size() );
 }

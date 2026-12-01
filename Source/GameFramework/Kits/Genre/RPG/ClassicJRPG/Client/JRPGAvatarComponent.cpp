@@ -86,18 +86,18 @@ namespace sw
         AssetRef<PrefabAsset> _bodyPrefab;
         PROPERTY( Required, Category = "View", DisplayName = "Marker Prefab", Tooltip = "One-metre cube prefab, spawned for every marker the view shows" )
         AssetRef<PrefabAsset> _markerPrefab;
-        PROPERTY( Required, Category = "Look", DisplayName = "Party Color", Meta = "Color" )
-        float4 _partyColor;
-        PROPERTY( Required, Category = "Look", DisplayName = "Fallen Color", Meta = "Color" )
-        float4 _fallenColor;
-        PROPERTY( Required, Category = "Look", DisplayName = "Enemy Color", Meta = "Color" )
-        float4 _enemyColor;
-        PROPERTY( Required, Category = "Look", DisplayName = "Target Color", Meta = "Color" )
-        float4 _targetColor;
-        PROPERTY( Required, Category = "Look", DisplayName = "Goal Color", Meta = "Color" )
-        float4 _goalColor;
-        PROPERTY( Required, Category = "Look", DisplayName = "Rest Color", Meta = "Color" )
-        float4 _restColor;
+        PROPERTY( Required, Category = "Look", DisplayName = "Party Color" )
+        SRGBColor _partyColor;
+        PROPERTY( Required, Category = "Look", DisplayName = "Fallen Color" )
+        SRGBColor _fallenColor;
+        PROPERTY( Required, Category = "Look", DisplayName = "Enemy Color" )
+        SRGBColor _enemyColor;
+        PROPERTY( Required, Category = "Look", DisplayName = "Target Color" )
+        SRGBColor _targetColor;
+        PROPERTY( Required, Category = "Look", DisplayName = "Goal Color" )
+        SRGBColor _goalColor;
+        PROPERTY( Required, Category = "Look", DisplayName = "Rest Color" )
+        SRGBColor _restColor;
 
         SW_TRANSIENT PrefabViewBatch _bodies;
         SW_TRANSIENT PrefabViewBatch _markers;

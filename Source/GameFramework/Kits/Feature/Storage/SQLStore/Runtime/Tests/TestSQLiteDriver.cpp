@@ -65,7 +65,7 @@ SW_TEST_CASE( SQLDriverRegistryTest, RegistrationLivesOnlyInItsScope )
         const SQLDriverRegistration registration{ driver };
         SW_EXPECT_TRUE( SQLDriverRegistry::findDriver( test::FakeSQLDriver::kName ).value_or( nullptr ) == &driver );
         vector<string> listName;
-        SQLDriverRegistry::getDriverNames( listName );
+        SQLDriverRegistry::collectNames( listName );
         SW_EXPECT_TRUE( std::find( listName.begin(), listName.end(), string( test::FakeSQLDriver::kName ) ) != listName.end() );
     }
     SW_EXPECT_FALSE( SQLDriverRegistry::findDriver( test::FakeSQLDriver::kName ) );

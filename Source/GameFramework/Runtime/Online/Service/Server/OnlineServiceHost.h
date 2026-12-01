@@ -338,7 +338,7 @@ namespace sw
         OnlineServiceHostConfig                          _settings;
         StreamMessageEndpoint                            _endpoint;
         NetRequestServer                                 _requestServer;
-        CacheStoreRouter                                 _ephemeralRouter;
+        CacheStoreRouter                                 _cacheRouter;
         TokenBucketMap                                   _accountBucket;
         TokenBucketMap                                   _remoteBucket;
         vector<IOnlineServerService*>                    _listService;

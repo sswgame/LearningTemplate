@@ -25,6 +25,7 @@
 #include "Engine/Config/EngineDefaultAssets.h"
 #include "Engine/Config/GameTimeScaleSubsystem.h"
 #include "Engine/Config/ServerConfig.h"
+#include "Engine/Content/AssetIndex.h"
 #include "Engine/EngineFrameHooks.h"
 #include "Engine/Foundation/EngineSubsystemRegistration.h"
 #include "Engine/Foundation/EngineSubsystems.h"
@@ -979,14 +980,16 @@ namespace sw
         int32 sentCount = 0;
         for ( const AssetDigestEntry& entry : listEntry )
         {
-            if ( static_cast<int32>( entry._assetID.size() ) > GameNetSessionMessage::kMaxDigestIDBytes )
+            const optional<AssetGUID> guid = AssetIndex::resolveGUID( entry._assetID );
+            if ( guid.has_value() == false )
             {
-                SW_LOG_ERROR_ID( "GameNetSessionSubsystem.DigestIDTooLong", "Asset id '%#' is longer than %# bytes - its composition is not compared with the server", entry._assetID, GameNetSessionMessage::kMaxDigestIDBytes );
+                SW_LOG_ERROR_ID( "GameNetSessionSubsystem.DigestNoGUID", "Asset '%#' has no GUID in the asset index - its composition is not compared with the server", entry._assetID );
                 continue;
             }
             GameAssetDigestBody body;
-            body._assetID = entry._assetID;
-            body._hash    = entry._hash;
+            body._guidHigh = guid->getGUID().getHigh();
+            body._guidLow  = guid->getGUID().getLow();
+            body._hash     = entry._hash;
             if ( _tickWriter.writeMessage<GameNetSessionMessage::Table, GameNetSessionMessage::AssetDigest>( body ) &&
                  _tickWriter.send( _peers, NetSendTarget::connection( connectionID ) ) )
                 ++sentCount;
@@ -997,8 +1000,20 @@ namespace sw
     NetHandleResult GameNetSessionSubsystem::receive( GameNetSessionMessage::AssetDigest, const NetMessageContext& context, const GameAssetDigestBody& body )
     {
         static_assert( GameNetSessionLimit::kMaxDigestPerPoll == AssetDigestComparer::kMaxLinesPerPeer, "a client may send every line it has right after it connects" );
+        const optional<AssetGUID> guid = AssetGUID::tryFromGUID( GUID{ body._guidHigh, body._guidLow } );
+        if ( guid.has_value() == false )
+            return NetHandleResult::Malformed;
+        optional<string> assetID = AssetIndex::resolve( *guid );
+        if ( assetID.has_value() == false )
+        {
+            // 서버 색인에 없는 에셋을 합성했다 — 콘텐츠가 다르므로 합성이 어긋난 것과 같이 받지 않는다.
+            SW_LOG_ERROR_ID( "Net.AssetDigestUnknownAsset", "Net session client %# sent a composition line for asset GUID %# that the server does not know - disconnecting it", context._connectionID, guid->toString() );
+            _peers.disconnect( context._connectionID, NetLinger::none() );
+            _digestComparer.removePeer( context._connectionID );
+            return NetHandleResult::Handled;
+        }
         AssetDigestEntry entry;
-        entry._assetID = body._assetID;
+        entry._assetID = std::move( *assetID );
         entry._hash    = body._hash;
         if ( _digestComparer.addPeerLine( context._connectionID, entry, MonotonicClock::now() ) == false )
         {

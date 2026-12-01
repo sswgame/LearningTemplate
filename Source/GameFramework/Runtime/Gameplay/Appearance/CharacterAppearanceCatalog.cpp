@@ -5,7 +5,7 @@
 #include "Core/Algorithm/VectorUtil.h"
 #include "Core/Hash/RandomMix.h"
 #include "Core/Math/MathUtil.h"
-#include "Core/Math/PackedValueTraits.h"
+#include "Core/Math/PackedValues.h"
 #include "Core/String/StringUtil.h"
 
 #include "Engine/Reflection/InstancedStruct.h"

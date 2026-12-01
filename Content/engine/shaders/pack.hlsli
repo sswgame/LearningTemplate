@@ -1,7 +1,7 @@
 /**
  * pack.hlsli — 바이트 · 비트 패킹: 32 비트 단어 하나와 실수 묶음 사이를 오가는 정적 함수 `PackUtil`.
  *
- * **짝**: C++ `PackUtil`(Source/Core/Math/PackUtil.h)과 같은 이름 · 같은 인자 순서 · 같은 비트 배치다. 한쪽을 고치면 다른 쪽도 고친다.
+ * **짝**: C++ `PackUtil`(Source/Core/Math/PackedValues.h)과 같은 이름 · 같은 인자 순서 · 같은 비트 배치다. 한쪽을 고치면 다른 쪽도 고친다.
  * 단어 안 순서는 모두 **x(첫 성분)가 아래 비트**다(DXGI R8G8B8A8 · R16G16 · R10G10B10A2 · R9G9B9E5 와 같은 배치, 리틀 엔디언 메모리의 바이트 순서).
  * 언리얼 BitPacking.ush · PackUnitVector 와 C++ FPackedNormal 짝, DirectXMath XMConvertFloatToHalf 와 같은 자리다.
  *

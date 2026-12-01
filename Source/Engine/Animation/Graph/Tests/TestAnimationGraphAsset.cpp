@@ -238,7 +238,7 @@ SW_TEST_CASE( AnimationGraphAssetTest, SaveWritesOnlyTheDifference )
 }
 
 /**
- * @brief [AnimationGraphAssetTest] LOD 규칙(`max_lod`)은 칸이라 변형은 그 칸만 적는다 — 블렌드 스페이스 · 다른 칸은 물려받고, 적지 않은 레이어는 -1(항상) 이다
+ * @brief [AnimationGraphAssetTest] LOD 규칙(`max_lod`)은 칸이라 변형은 그 칸만 적는다 — 블렌드 스페이스 · 다른 칸은 물려받고, 적지 않은 레이어는 빈 값(항상) 이다
  */
 SW_TEST_CASE( AnimationGraphAssetTest, ChildSetsOnlyLODGrades )
 {
@@ -246,13 +246,13 @@ SW_TEST_CASE( AnimationGraphAssetTest, ChildSetsOnlyLODGrades )
     sw::AnimationGraphAsset             graph;
     SW_REQUIRE_TRUE( AnimationGraphTestUtil::parseChild( graph, domain, "<nodes><node name=\"Move\" max_lod=\"1\"/></nodes><layers><layer name=\"Breath\" max_lod=\"0\"/></layers>" ) );
     SW_REQUIRE_EQUAL( size_t{ 2 }, graph._listNode.size() );
-    SW_EXPECT_EQUAL( int32{ -1 }, graph._listNode[0]._maxLODGrade );
-    SW_EXPECT_EQUAL( int32{ 1 }, graph._listNode[1]._maxLODGrade );
+    SW_EXPECT_FALSE( graph._listNode[0]._maxLODGrade.has_value() );
+    SW_EXPECT_EQUAL( int32{ 1 }, graph._listNode[1]._maxLODGrade.value_or( -1 ) );
     SW_EXPECT_EQUAL( uint32{ 1 }, graph._listNode[1]._blendSpace._space.getSampleCount() ); // 블렌드 스페이스는 물려받음
     SW_REQUIRE_EQUAL( size_t{ 2 }, graph._listLayer.size() );
-    SW_EXPECT_EQUAL( int32{ 0 }, graph._listLayer[0]._maxLODGrade );
+    SW_EXPECT_EQUAL( int32{ 0 }, graph._listLayer[0]._maxLODGrade.value_or( -1 ) );
     SW_EXPECT_EQUAL( 0.5f, graph._listLayer[0]._weight ); // 다른 칸은 물려받음
-    SW_EXPECT_EQUAL( int32{ -1 }, graph._listLayer[1]._maxLODGrade );
+    SW_EXPECT_FALSE( graph._listLayer[1]._maxLODGrade.has_value() );
 
     const sw::string        written = graph.toXML();
     sw::AnimationGraphAsset reread;

@@ -316,20 +316,21 @@ namespace sw
         if ( itDataCallbacks != _mapInFlightDataCallback.end() )
         {
             const vector<RequestDataCallback>& listCallback = itDataCallbacks->second;
-            for ( size_t index = 0; index < listCallback.size(); ++index )
+            const auto                         pushData     = [&]( const RequestDataCallback& callback, vector<uint8>&& itemBytes )
             {
                 CompletedItem item{};
-                item._requestID    = listCallback[index]._requestID;
+                item._requestID    = callback._requestID;
                 item._path         = pathStr;
-                item._dataCallback = listCallback[index]._callback;
+                item._dataCallback = callback._callback;
                 item._bSuccess     = bSuccess;
-                // 마지막 콜백이 바이트를 옮겨 간다 — 64 KB 항목을 콜백마다 복사하지 않는다.
-                if ( index + 1 == listCallback.size() )
-                    item._bytes = std::move( bytes );
-                else
-                    item._bytes = bytes;
+                item._bytes        = std::move( itemBytes );
                 pushCompleted( std::move( item ) );
-            }
+            };
+            // 마지막 콜백만 바이트를 옮겨 간다. 64 KB 항목을 콜백마다 복사하지 않는다.
+            for ( size_t index = 0; index + 1 < listCallback.size(); ++index )
+                pushData( listCallback[index], vector<uint8>( bytes ) );
+            if ( listCallback.empty() == false )
+                pushData( listCallback.back(), std::move( bytes ) );
             _mapInFlightDataCallback.erase( itDataCallbacks );
         }
     }

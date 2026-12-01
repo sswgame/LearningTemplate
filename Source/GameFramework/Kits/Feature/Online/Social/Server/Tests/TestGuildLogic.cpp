@@ -498,7 +498,7 @@ SW_TEST_CASE( GuildLogicTest, StorageMovesFundsOnce )
 
     const GuildCompletion listed = rig.listStorage( kMember );
     SW_REQUIRE_EQUAL( size_t( 1 ), listed._listStorage.size() );
-    SW_EXPECT_EQUAL( string( "cur.gold" ), listed._listStorage[0]._assetID );
+    SW_EXPECT_EQUAL( string( "cur.gold" ), listed._listStorage[0]._assetID.getText() );
     SW_EXPECT_EQUAL( int64( 50 ), listed._listStorage[0]._amount );
 }
 
@@ -737,10 +737,10 @@ SW_TEST_CASE( GuildLogicTest, NonTransferableShareNeedsDepositorGrant )
 
     const GuildCompletion listed = rig.listStorage( kOfficer );
     SW_REQUIRE_EQUAL( size_t( 2 ), listed._listStorage.size() );
-    SW_EXPECT_EQUAL( string( "cur.gold" ), listed._listStorage[0]._assetID );
+    SW_EXPECT_EQUAL( string( "cur.gold" ), listed._listStorage[0]._assetID.getText() );
     SW_EXPECT_EQUAL( int64( 9 ), listed._listStorage[0]._amount );
     SW_EXPECT_EQUAL( kInvalidAccountID, listed._listStorage[0]._depositorID );
-    SW_EXPECT_EQUAL( string( "cur.gem" ), listed._listStorage[1]._assetID );
+    SW_EXPECT_EQUAL( string( "cur.gem" ), listed._listStorage[1]._assetID.getText() );
     SW_EXPECT_EQUAL( int64( 15 ), listed._listStorage[1]._amount );
     SW_EXPECT_EQUAL( kMember, listed._listStorage[1]._depositorID );
 }
@@ -957,7 +957,7 @@ namespace
         {
             return _otherServer._database.listRecords( table, query, outListRecord );
         }
-        ServiceStoreResult commit( const ServiceTransaction& transaction, ServiceCommitInfo* pOutInfo = nullptr ) override
+        ServiceStoreResult commit( const ServiceTransaction& transaction, ServiceCommitInfo* pOutInfo ) override
         {
             if ( _cutCount == 0 )
             {
@@ -1126,9 +1126,9 @@ SW_TEST_CASE( GuildLogicTest, StoragePagesReachEveryItem )
         SW_EXPECT_EQUAL( int64( 1 + index ), listAll[static_cast<size_t>( index )]._amount );
     }
     SW_EXPECT_EQUAL( kMaster, listAll[static_cast<size_t>( kCommonCount )]._depositorID );
-    SW_EXPECT_EQUAL( string( "gem.blue" ), listAll[static_cast<size_t>( kCommonCount )]._assetID );
+    SW_EXPECT_EQUAL( string( "gem.blue" ), listAll[static_cast<size_t>( kCommonCount )]._assetID.getText() );
     SW_EXPECT_EQUAL( kMember, listAll.back()._depositorID );
-    SW_EXPECT_EQUAL( string( "gem.red" ), listAll.back()._assetID );
+    SW_EXPECT_EQUAL( string( "gem.red" ), listAll.back()._assetID.getText() );
 }
 
 /**
@@ -1163,8 +1163,7 @@ SW_TEST_CASE( GuildLogicTest, StoragePageSizeIsCappedByTheServer )
 
     SW_EXPECT_TRUE( rig.listStorage( kMember, GuildStorageCursor{}, 0 )._result.hasError( OnlineError::kInvalidRequest ) );
     SW_EXPECT_TRUE( rig.listStorage( kMember, GuildStorageCursor{}, -5 )._result.hasError( OnlineError::kInvalidRequest ) );
-    SW_EXPECT_TRUE( rig.listStorage( kMember, GuildStorageCursor{ "BAD/../key", kInvalidAccountID } )._result.hasError( OnlineError::kInvalidRequest ) );
-    SW_EXPECT_TRUE( rig.listStorage( kMember, GuildStorageCursor{ "", kMaster } )._result.hasError( OnlineError::kInvalidRequest ) );
+    SW_EXPECT_TRUE( rig.listStorage( kMember, GuildStorageCursor{ LedgerAssetID{}, kMaster } )._result.hasError( OnlineError::kInvalidRequest ) );
     SW_EXPECT_TRUE( rig.listStorage( kOutside )._result == SocialResult::NotInGuild );
 }
 

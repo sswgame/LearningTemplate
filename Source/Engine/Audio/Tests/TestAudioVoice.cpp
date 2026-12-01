@@ -93,7 +93,7 @@ namespace
             }
 
             shared_ptr<AudioClipData> pClip = sw::make_shared<AudioClipData>();
-            pClip->_pStream                 = AudioStreamSource::tryCreate( "voice.wav", listByte, 0.0f );
+            pClip->_pStream                 = AudioStreamSource::tryCreate( "voice.wav", listByte, Duration::zero() );
             pClip->_frameCount              = static_cast<uint32>( listSample.size() / 2u );
             pClip->_sampleRate              = AudioBlockView::kSampleRate;
             pClip->_channelCount            = 2;

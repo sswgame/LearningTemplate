@@ -11,8 +11,8 @@
 #include "Editor/Common/GUI/EditorChrome.h"
 #include "Editor/Common/GUI/Panel/EditorPanelRegistrySubsystem.h"
 #include "Editor/Common/GUI/Theme/EditorThemeUtil.h"
+#include "Editor/Common/Input/EditorAutomationInput.h"
 #include "Editor/Common/Input/EditorInputGUI.h"
-#include "Editor/Common/Input/EditorSelfTestInput.h"
 #include "Editor/Common/Widgets/EditorWidgets.h"
 #include "Editor/Common/Widgets/PropertyGrid/Model/PropertyGridLayout.h"
 
@@ -163,7 +163,7 @@ namespace sw::editor
                     text    = drop._name;
                     bEdited = true;
                 }
-                EditorSelfTestMarks::record( pMark );
+                EditorAutomationMarks::record( pMark );
                 if ( pTooltip != nullptr && pTooltip[0] != 0 ) // 툴팁이 없는 칸은 빈 글이다(`LocalizedText::findEnumTooltip`)
                     EditorWidgets::drawTooltip( pTooltip );
                 return bEdited;
@@ -203,7 +203,7 @@ namespace sw::editor
                 _panel._document.selectItem( _panel._listCutItem[static_cast<size_t>( press._sectionIndex )] );
         }
 
-        void        recordRowMark( int32 /*row*/ ) const override { EditorSelfTestMarks::record( "sequencer.cutLane" ); }
+        void        recordRowMark( int32 /*row*/ ) const override { EditorAutomationMarks::record( "sequencer.cutLane" ); }
         const utf8* findRowTooltip( int32 /*row*/ ) const override { return SW_LOCKEY( "EditorSequencer", "CutLaneTip" ); }
         const utf8* findRowEmptyHint( int32 /*row*/ ) const override { return SW_LOCKEY( "EditorSequencer", "NoCutsHint" ); }
     };
@@ -230,7 +230,7 @@ namespace sw::editor
             if ( issue != SequenceTrackIssue::None )
             {
                 EditorWidgets::drawTooltip( LocalizedText::findEnum( issue ) );
-                EditorSelfTestMarks::recordFormat( "sequencer.trackIssue.%#", row );
+                EditorAutomationMarks::recordFormat( "sequencer.trackIssue.%#", row );
             }
             ImGui::SameLine();
             fixed_string<constant::buffer::kMax256> label;
@@ -238,7 +238,7 @@ namespace sw::editor
             const float32 labelWidth = MathUtil::max( width - ( ImGui::GetCursorScreenPos().x - startX ), 1.0f );
             if ( EditorWidgets::drawSelectable( { label.c_str(), row == document.getSelectedTrack(), EditorSelectableFlags::None, labelWidth } ) )
                 document.selectTrack( row );
-            EditorSelfTestMarks::recordFormat( "sequencer.track.%#", row );
+            EditorAutomationMarks::recordFormat( "sequencer.track.%#", row );
         }
 
         void collectRow( int32 row, vector<EditorTimelineKey>& outListKey, vector<EditorTimelineSection>& /*outListSection*/ ) override
@@ -267,7 +267,7 @@ namespace sw::editor
                 _panel.previewCurrentFrame();
         }
 
-        void        recordRowMark( int32 row ) const override { EditorSelfTestMarks::recordFormat( "sequencer.keyStrip.%#", row ); }
+        void        recordRowMark( int32 row ) const override { EditorAutomationMarks::recordFormat( "sequencer.keyStrip.%#", row ); }
         const utf8* findRowTooltip( int32 /*row*/ ) const override { return SW_LOCKEY( "EditorSequencer", "KeyStripTip" ); }
     };
 
@@ -310,18 +310,18 @@ namespace sw::editor
             EditorChrome::sameLineIfFits( EditorChrome::measureSmallButton( SW_LOCKEY( "EdVerb", "Play" ) ) );
             if ( EditorWidgets::drawButton( { EditorButtonShape::Text, SW_LOCKEY( "EdVerb", "Play" ) } ) )
                 playPreview( PlayDirection::Forward );
-            EditorSelfTestMarks::record( "sequencer.play" );
+            EditorAutomationMarks::record( "sequencer.play" );
             EditorWidgets::drawTooltip( SW_LOCKEY( "EditorSequencer", "PlayTip" ) );
             // 거꾸로 재생 — 언리얼 Sequencer 의 Play Reverse 단추 자리(재생 단추 곁).
             EditorChrome::sameLineIfFits( EditorChrome::measureSmallButton( SW_LOCKEY( "EdVerb", "PlayReverse" ) ) );
             if ( EditorWidgets::drawButton( { EditorButtonShape::Text, SW_LOCKEY( "EdVerb", "PlayReverse" ) } ) )
                 playPreview( PlayDirection::Reverse );
-            EditorSelfTestMarks::record( "sequencer.playReverse" );
+            EditorAutomationMarks::record( "sequencer.playReverse" );
             EditorWidgets::drawTooltip( SW_LOCKEY( "EditorSequencer", "PlayReverseTip" ) );
             EditorChrome::sameLineIfFits( EditorChrome::measureSmallButton( SW_LOCKEY( "EdText", "Pause" ) ) );
             if ( EditorWidgets::drawButton( { EditorButtonShape::Text, SW_LOCKEY( "EdText", "Pause" ) } ) )
                 _previewPlayer->pause();
-            EditorSelfTestMarks::record( "sequencer.pause" );
+            EditorAutomationMarks::record( "sequencer.pause" );
             EditorWidgets::drawTooltip( SW_LOCKEY( "EditorSequencer", "PauseTip" ) );
             EditorChrome::sameLineIfFits( EditorChrome::measureSmallButton( SW_LOCKEY( "EdVerb", "Stop" ) ) );
             if ( EditorWidgets::drawButton( { EditorButtonShape::Text, SW_LOCKEY( "EdVerb", "Stop" ) } ) )
@@ -331,7 +331,7 @@ namespace sw::editor
                 previewCurrentFrame();
                 releasePreview();
             }
-            EditorSelfTestMarks::record( "sequencer.stop" );
+            EditorAutomationMarks::record( "sequencer.stop" );
             EditorWidgets::drawTooltip( SW_LOCKEY( "EditorSequencer", "StopTip" ) );
             ImGui::SameLine();
             if ( getLoadedAssetPath().empty() )
@@ -372,7 +372,7 @@ namespace sw::editor
             if ( EditorWidgets::drawButton( { EditorButtonShape::Text, pCopyItem } ) )
                 (void)_document.copySelectedItem(); // 클립보드만 바뀐다 — 문서 편집이 아니다
         }
-        EditorSelfTestMarks::record( "sequencer.copyItem" );
+        EditorAutomationMarks::record( "sequencer.copyItem" );
         EditorWidgets::drawTooltip( SW_LOCKEY( "EditorSequencer", "CopyItemTip" ) );
         const utf8* const pPasteItem = SW_LOCKEY( "EditorSequencer", "PasteItem" );
         EditorChrome::sameLineIfFits( EditorChrome::measureSmallButton( pPasteItem ) );
@@ -383,7 +383,7 @@ namespace sw::editor
                 previewCurrentFrame();
             }
         }
-        EditorSelfTestMarks::record( "sequencer.pasteItem" );
+        EditorAutomationMarks::record( "sequencer.pasteItem" );
         EditorWidgets::drawTooltip( SW_LOCKEY( "EditorSequencer", "PasteItemTip" ) );
         drawItemProperties();
 
@@ -448,7 +448,7 @@ namespace sw::editor
             const EditorIDScope    idScope( static_cast<int32>( binding._id ) );
             if ( EditorWidgets::drawSelectable( { binding._name.c_str(), binding._id == _document.getSelectedBinding(), EditorSelectableFlags::None, labelWidth } ) )
                 _document.selectBinding( binding._id );
-            EditorSelfTestMarks::recordFormat( "sequencer.binding.%#", bindingIndex );
+            EditorAutomationMarks::recordFormat( "sequencer.binding.%#", bindingIndex );
             ImGui::SameLine();
             // 묶인 오브젝트 · 스폰 · 묶이지 않음(오류 색 하나 — 고칠 일이 있는 줄)입니다.
             const string* pBoundName = bindingIndex < _sceneState._listBoundName.size() ? &_sceneState._listBoundName[bindingIndex] : nullptr;
@@ -474,7 +474,7 @@ namespace sw::editor
                 bindSelectionTo( bindingID );
             }
         }
-        EditorSelfTestMarks::record( "sequencer.addBindingFromSelection" );
+        EditorAutomationMarks::record( "sequencer.addBindingFromSelection" );
         EditorWidgets::drawTooltip( SW_LOCKEY( "EditorSequencer", "AddBindingFromSelectionTip" ) );
 
         const utf8* const pBind = SW_LOCKEY( "EditorSequencer", "BindSelection" );
@@ -484,7 +484,7 @@ namespace sw::editor
             if ( EditorWidgets::drawButton( { EditorButtonShape::Text, pBind } ) )
                 bindSelectionTo( _document.getSelectedBinding() );
         }
-        EditorSelfTestMarks::record( "sequencer.bindSelection" );
+        EditorAutomationMarks::record( "sequencer.bindSelection" );
         EditorWidgets::drawTooltip( SW_LOCKEY( "EditorSequencer", "BindSelectionTip" ) );
 
         const utf8* const pDelete = SW_LOCKEY( "EditorSequencer", "DeleteBinding" );
@@ -521,7 +521,7 @@ namespace sw::editor
                 previewCurrentFrame();
             }
         }
-        EditorSelfTestMarks::record( "sequencer.addCut" );
+        EditorAutomationMarks::record( "sequencer.addCut" );
         EditorWidgets::drawTooltip( SW_LOCKEY( "EditorSequencer", "AddCutTip" ) );
 
         _document.collectCutLane( _listCutItem );
@@ -537,7 +537,7 @@ namespace sw::editor
         {
             previewCurrentFrame();
         }
-        EditorSelfTestMarks::record( "sequencer.splitCut" );
+        EditorAutomationMarks::record( "sequencer.splitCut" );
         EditorWidgets::drawTooltip( SW_LOCKEY( "EditorSequencer", "SplitCutTip" ) );
 
         const SequenceTrackItem*    pSelected     = _document.findSelectedItem();
@@ -554,7 +554,7 @@ namespace sw::editor
                 previewCurrentFrame();
             }
         }
-        EditorSelfTestMarks::record( "sequencer.deleteCut" );
+        EditorAutomationMarks::record( "sequencer.deleteCut" );
         EditorWidgets::drawTooltip( SW_LOCKEY( "EditorSequencer", "DeleteCutTip" ) );
 
         const utf8* const pCamera = SW_LOCKEY( "EditorSequencer", "CutCamera" );
@@ -566,7 +566,7 @@ namespace sw::editor
                 previewCurrentFrame();
             }
         }
-        EditorSelfTestMarks::record( "sequencer.cutCamera" );
+        EditorAutomationMarks::record( "sequencer.cutCamera" );
         EditorWidgets::drawTooltip( SW_LOCKEY( "EditorSequencer", "CutCameraTip" ) );
 
         _document.collectCutLane( _listCutItem ); // 위 단추가 컷을 나누거나 지웠을 수 있다 — 옛 번호로 그리지 않는다
@@ -596,7 +596,7 @@ namespace sw::editor
                     _currentFrame = cut._start;
                     previewCurrentFrame();
                 }
-                EditorSelfTestMarks::recordFormat( "sequencer.shot.%#", shotIndex );
+                EditorAutomationMarks::recordFormat( "sequencer.shot.%#", shotIndex );
             }
             // 숫자는 오른쪽 맞춤(표는 규칙과 정렬).
             const int32 arrValue[] = { cut._start, cut._end, cut._end - cut._start + 1 };
@@ -617,7 +617,7 @@ namespace sw::editor
         const utf8* const pZoomIn   = SW_LOCKEY( "EditorSequencer", "ZoomIn" );
         if ( EditorWidgets::drawButton( { EditorButtonShape::Text, pZoomIn } ) )
             _document.zoomView( kZoomStep, _document.computeRatioAtFrame( static_cast<float32>( _currentFrame ) ) ); // 보기만 바뀐다 — 되돌리기에 남기지 않는다
-        EditorSelfTestMarks::record( "sequencer.zoomIn" );
+        EditorAutomationMarks::record( "sequencer.zoomIn" );
         EditorWidgets::drawTooltip( SW_LOCKEY( "EditorSequencer", "ZoomInTip" ) );
         const utf8* const pZoomOut = SW_LOCKEY( "EditorSequencer", "ZoomOut" );
         EditorChrome::sameLineIfFits( EditorChrome::measureSmallButton( pZoomOut ) );
@@ -625,13 +625,13 @@ namespace sw::editor
             const EditorChromeScope disabledScope = EditorChrome::beginDisabled( _document.isViewFitted() );
             if ( EditorWidgets::drawButton( { EditorButtonShape::Text, pZoomOut } ) )
                 _document.zoomView( 1.0f / kZoomStep, _document.computeRatioAtFrame( static_cast<float32>( _currentFrame ) ) );
-            EditorSelfTestMarks::record( "sequencer.zoomOut" );
+            EditorAutomationMarks::record( "sequencer.zoomOut" );
             EditorWidgets::drawTooltip( SW_LOCKEY( "EditorSequencer", "ZoomOutTip" ) );
             const utf8* const pFit = SW_LOCKEY( "EditorSequencer", "ZoomFit" );
             EditorChrome::sameLineIfFits( EditorChrome::measureSmallButton( pFit ) );
             if ( EditorWidgets::drawButton( { EditorButtonShape::Text, pFit } ) )
                 _document.fitView();
-            EditorSelfTestMarks::record( "sequencer.zoomFit" );
+            EditorAutomationMarks::record( "sequencer.zoomFit" );
             EditorWidgets::drawTooltip( SW_LOCKEY( "EditorSequencer", "ZoomFitTip" ) );
         }
 
@@ -645,7 +645,7 @@ namespace sw::editor
         ImGui::SetNextItemWidth( -1.0f );
         if ( EditorWidgets::sliderInt( SW_WIDGET_ID( "##viewScroll" ), &scroll, _document._asset._frameMin, MathUtil::max( lastFirst, _document._asset._frameMin ), SW_LOCKEY( "EditorSequencer", "ViewRangeFormat" ) ) )
             _document.setViewFirstFrame( scroll );
-        EditorSelfTestMarks::record( "sequencer.viewScroll" );
+        EditorAutomationMarks::record( "sequencer.viewScroll" );
         EditorWidgets::drawTooltip( SW_LOCKEY( "EditorSequencer", "ViewScrollTip" ) );
     }
 
@@ -701,7 +701,7 @@ namespace sw::editor
                 }
             }
         }
-        EditorSelfTestMarks::record( "sequencer.item.binding" );
+        EditorAutomationMarks::record( "sequencer.item.binding" );
         EditorWidgets::drawTooltip( kindInfo._bSpawns ? SW_LOCKEY( "EditorSequencer", "SpawnBindingTip" ) : SW_LOCKEY( "EditorSequencer", "ItemBindingTip" ) );
         return bEdited;
     }
@@ -767,13 +767,13 @@ namespace sw::editor
             if ( EditorWidgets::drawButton( { EditorButtonShape::Text, pCreate } ) )
                 (void)_document.commitItemDraft(); // 바꿨으면 모델이 되돌리기 이름으로 알린다(감사 E-16)
         }
-        EditorSelfTestMarks::record( "sequencer.item.create" );
+        EditorAutomationMarks::record( "sequencer.item.create" );
         EditorWidgets::drawTooltip( SW_LOCKEY( "EditorSequencer", "CreateItemTip" ) );
         const utf8* const pCancel = SW_LOCKEY( "EdVerb", "Cancel" );
         EditorChrome::sameLineIfFits( EditorChrome::measureSmallButton( pCancel ) );
         if ( EditorWidgets::drawButton( { EditorButtonShape::Text, pCancel } ) )
             _document.cancelItemDraft();
-        EditorSelfTestMarks::record( "sequencer.item.cancel" );
+        EditorAutomationMarks::record( "sequencer.item.cancel" );
         EditorWidgets::drawTooltip( SW_LOCKEY( "EditorSequencer", "CancelItemTip" ) );
         if ( _document.isDraftingItem() )
         {
@@ -801,7 +801,7 @@ namespace sw::editor
                     EditorChrome::sameLineIfFits( EditorChrome::measureSmallButton( label.c_str() ) );
                 if ( EditorWidgets::drawButton( { EditorButtonShape::Text, label.c_str() } ) )
                     addKeyTrack( kind );
-                EditorSelfTestMarks::recordFormat( "sequencer.addTrack.%#", getEnumName( kind ) );
+                EditorAutomationMarks::recordFormat( "sequencer.addTrack.%#", getEnumName( kind ) );
                 EditorWidgets::drawTooltip( SW_LOCKEYFORMAT( "EditorSequencer", "AddTrackTipFormat", TextArgumentList().addText( "kind", pInfo->_pNamePrefix ) ).c_str() );
             }
         }
@@ -821,7 +821,7 @@ namespace sw::editor
             if ( EditorWidgets::drawButton( { EditorButtonShape::Text, pMoveUp } ) )
                 (void)_document.moveTrack( _document.getSelectedTrack(), _document.getSelectedTrack() - 1 ); // 바꿨으면 모델이 되돌리기 이름으로 알린다(감사 E-16)
         }
-        EditorSelfTestMarks::record( "sequencer.moveTrackUp" );
+        EditorAutomationMarks::record( "sequencer.moveTrackUp" );
         EditorWidgets::drawTooltip( SW_LOCKEY( "EditorSequencer", "MoveTrackUpTip" ) );
         const utf8* const pMoveDown = SW_LOCKEY( "EditorSequencer", "MoveTrackDown" );
         EditorChrome::sameLineIfFits( EditorChrome::measureSmallButton( pMoveDown ) );
@@ -830,7 +830,7 @@ namespace sw::editor
             if ( EditorWidgets::drawButton( { EditorButtonShape::Text, pMoveDown } ) )
                 (void)_document.moveTrack( _document.getSelectedTrack(), _document.getSelectedTrack() + 1 ); // 바꿨으면 모델이 되돌리기 이름으로 알린다(감사 E-16)
         }
-        EditorSelfTestMarks::record( "sequencer.moveTrackDown" );
+        EditorAutomationMarks::record( "sequencer.moveTrackDown" );
         EditorWidgets::drawTooltip( SW_LOCKEY( "EditorSequencer", "MoveTrackDownTip" ) );
         const utf8* const pCopyKeys = SW_LOCKEY( "EditorSequencer", "CopyKeys" );
         EditorChrome::sameLineIfFits( EditorChrome::measureSmallButton( pCopyKeys ) );
@@ -839,7 +839,7 @@ namespace sw::editor
             if ( EditorWidgets::drawButton( { EditorButtonShape::Text, pCopyKeys } ) )
                 (void)_document.copySelectedKeys(); // 클립보드만 바뀐다 — 문서 편집이 아니다
         }
-        EditorSelfTestMarks::record( "sequencer.copyKeys" );
+        EditorAutomationMarks::record( "sequencer.copyKeys" );
         EditorWidgets::drawTooltip( SW_LOCKEY( "EditorSequencer", "CopyKeysTip" ) );
         const utf8* const pPasteKeys = SW_LOCKEY( "EditorSequencer", "PasteKeys" );
         EditorChrome::sameLineIfFits( EditorChrome::measureSmallButton( pPasteKeys ) );
@@ -850,7 +850,7 @@ namespace sw::editor
                 previewCurrentFrame();
             }
         }
-        EditorSelfTestMarks::record( "sequencer.pasteKeys" );
+        EditorAutomationMarks::record( "sequencer.pasteKeys" );
         EditorWidgets::drawTooltip( SW_LOCKEY( "EditorSequencer", "PasteKeysTip" ) );
         const utf8* const pDeleteKeys = SW_LOCKEY( "EditorSequencer", "DeleteSelectedKeys" );
         EditorChrome::sameLineIfFits( EditorChrome::measureSmallButton( pDeleteKeys ) );
@@ -861,7 +861,7 @@ namespace sw::editor
                 previewCurrentFrame();
             }
         }
-        EditorSelfTestMarks::record( "sequencer.deleteSelectedKeys" );
+        EditorAutomationMarks::record( "sequencer.deleteSelectedKeys" );
         EditorWidgets::drawTooltip( SW_LOCKEY( "EditorSequencer", "DeleteSelectedKeysTip" ) );
 
         const vector<SequenceKeyTrack>& listTrack = _document._asset._listTrack;
@@ -925,7 +925,7 @@ namespace sw::editor
                 _document.addKey( track, frame, pArrCurrent, kSequenceMaxChannelCount );
             }
         }
-        EditorSelfTestMarks::record( "sequencer.addKey" );
+        EditorAutomationMarks::record( "sequencer.addKey" );
         EditorWidgets::drawTooltip( SW_LOCKEY( "EditorSequencer", "AddKeyTip" ) );
         const utf8* const pDeleteKey = SW_LOCKEY( "EditorSequencer", "DeleteKeyButton" );
         EditorChrome::sameLineIfFits( EditorChrome::measureSmallButton( pDeleteKey ) );
@@ -998,7 +998,7 @@ namespace sw::editor
                 (void)_document.setChannelValue( track, channelIndex, frame, value ); // 끄는 동안의 알림은 상호작용 구간 하나 — 되돌리기 한 단계
                 previewCurrentFrame();
             }
-            EditorSelfTestMarks::recordFormat( "sequencer.channel.%#", channelIndex );
+            EditorAutomationMarks::recordFormat( "sequencer.channel.%#", channelIndex );
             ImGui::SameLine();
             if ( EditorWidgets::drawButton( { EditorButtonShape::SmallText, pCurve } ) )
             {
@@ -1009,7 +1009,7 @@ namespace sw::editor
                 _curveState._bFitPending = true;
             }
             EditorWidgets::drawTooltip( SW_LOCKEY( "EditorSequencer", "OpenCurveTip" ) );
-            EditorSelfTestMarks::recordFormat( "sequencer.curve.%#", channelIndex );
+            EditorAutomationMarks::recordFormat( "sequencer.curve.%#", channelIndex );
         }
     }
 

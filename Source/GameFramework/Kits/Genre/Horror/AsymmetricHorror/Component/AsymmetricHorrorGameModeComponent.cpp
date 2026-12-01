@@ -196,7 +196,7 @@ namespace sw
             using Internal               = AsymmetricHorrorGameModeComponentInternal;
             const bool           bResult = event._kind == AsymmetricHorrorEvent::Kind::SkillCheckResult;
             const bool           bCheck  = event._kind == AsymmetricHorrorEvent::Kind::SkillCheckStarted || bResult;
-            const bool           bOthers = bCheck && event._actor != Internal::kPlayer; // 남의 스킬 체크는 알리지 않는다
+            const bool           bOthers = bCheck && event._subject != Internal::kPlayer; // 남의 스킬 체크는 알리지 않는다
             const hashed_string* pSound  = bOthers ? nullptr : &_arrEventSound[event._kind];
             if ( bResult && bOthers == false )
                 pSound = event._value > 0.0f ? &_checkPassedSound : &_checkFailedSound;

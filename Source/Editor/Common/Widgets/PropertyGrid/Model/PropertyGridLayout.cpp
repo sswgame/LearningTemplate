@@ -181,7 +181,7 @@ namespace sw::editor
 
     bool PropertyGridLayout::isColorRequested( const PropertyInfo& prop )
     {
-        if ( prop._metadata->getEditor()._bColorHDR != SW_FALSE || prop.findCustomMeta( hashed_string( "Color" ) ) != nullptr )
+        if ( prop._metadata->getEditor()._bColorHDR != SW_FALSE )
             return true;
         return StringUtil::stristr( prop._name.c_str(), "color" ) != nullptr;
     }

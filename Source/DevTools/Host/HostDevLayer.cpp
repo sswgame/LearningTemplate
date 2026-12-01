@@ -13,7 +13,6 @@
 #include "DevTools/Host/EditorModuleHeadlessSession.h"
 #include "DevTools/IDevToolsClientPart.h"
 
-#include "Engine/Automation/IAutomationRuntime.h"
 #include "Engine/Engine.h"
 #include "Engine/Foundation/EngineSubsystems.h"
 #include "Engine/Input/DebugKeyActionsSubsystem.h"
@@ -22,6 +21,8 @@
 #include "ModuleManager/GameModuleManager.h"
 #include "ModuleManager/Host/HostLaunch.h"
 #include "ModuleManager/Host/IHostDevLayer.h"
+
+#include "EngineDev/Automation/IAutomationRuntime.h"
 
 #if SW_WITH_DYNAMIC_MODULES
     #include "DevTools/ModuleReload/DynamicGameModuleManager.h"

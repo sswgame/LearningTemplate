@@ -40,7 +40,7 @@ namespace sw
             {
                 LedgerHolder    _holder{};
                 string          _holderKey{};
-                string          _assetID{};
+                LedgerAssetID   _assetID{};
                 int64           _delta{ 0 };
                 optional<int32> _firstDebitIndex;  ///< 이 보유자가 보낸 첫 다리(모자람 보고)
                 optional<int32> _firstCreditIndex; ///< 이 보유자가 받은 첫 다리(상한 보고)
@@ -69,13 +69,13 @@ namespace sw
             static LedgerJournalRecord encodeJournal( const LedgerTransferRequest& request, uint64 contentHash, const vector<LedgerTransferResult::HolderBalance>& listHolderBalance )
             {
                 LedgerJournalRecord record;
-                record._time        = request._time;
-                record._actorKind   = request._actorKind;
-                record._actorID     = request._actorID;
-                record._contentHash = contentHash;
-                record._reason      = request._reason;
-                record._memo        = request._memo;
-                record._listPosting = request._listPosting;
+                record._time           = request._time;
+                record._instigatorKind = request._instigatorKind;
+                record._instigatorID   = request._instigatorID;
+                record._contentHash    = contentHash;
+                record._reason         = request._reason;
+                record._memo           = request._memo;
+                record._listPosting    = request._listPosting;
                 for ( const LedgerTransferResult::HolderBalance& holderBalance : listHolderBalance )
                 {
                     record._listHolderBalance.push_back( LedgerJournalBalance{ holderBalance._holder, holderBalance._balance._assetID, holderBalance._balance._amount } );
@@ -87,7 +87,7 @@ namespace sw
             [[nodiscard]] static bool decodeJournal( const ServiceRecord& raw, LedgerJournalEntry& outEntry, vector<LedgerTransferResult::HolderBalance>* pOutListHolderBalance )
             {
                 LedgerJournalRecord record;
-                if ( Ledger::getJournalTable().decode( raw, record ) == false || record._actorKind == LedgerActorKind::Count )
+                if ( Ledger::getJournalTable().decode( raw, record ) == false || record._instigatorKind == LedgerInstigatorKind::Count )
                     return false;
                 for ( const LedgerPosting& posting : record._listPosting )
                 {
@@ -99,13 +99,13 @@ namespace sw
                     if ( balance._holder.isValid() == false )
                         return false;
                 }
-                outEntry._time        = record._time;
-                outEntry._actorKind   = record._actorKind;
-                outEntry._actorID     = record._actorID;
-                outEntry._contentHash = record._contentHash;
-                outEntry._reason      = std::move( record._reason );
-                outEntry._memo        = std::move( record._memo );
-                outEntry._listPosting = std::move( record._listPosting );
+                outEntry._time           = record._time;
+                outEntry._instigatorKind = record._instigatorKind;
+                outEntry._instigatorID   = record._instigatorID;
+                outEntry._contentHash    = record._contentHash;
+                outEntry._reason         = std::move( record._reason );
+                outEntry._memo           = std::move( record._memo );
+                outEntry._listPosting    = std::move( record._listPosting );
                 if ( pOutListHolderBalance != nullptr )
                 {
                     pOutListHolderBalance->clear();
@@ -169,7 +169,7 @@ namespace sw
              */
             static ServiceStoreResult stageJournalErase( IServiceStoreConnection& connection, const vector<const ServiceRecord*>& listErased, ServiceTransaction& inoutTransaction )
             {
-                map<string, LedgerSupplyStats> mapSupply;
+                map<LedgerAssetID, LedgerSupplyStats> mapSupply;
                 for ( const ServiceRecord* pRecord : listErased )
                 {
                     LedgerJournalEntry entry;
@@ -181,7 +181,7 @@ namespace sw
                 for ( const auto& [assetID, supply] : mapSupply )
                 {
                     ServiceRecord            carryRecord;
-                    const ServiceStoreResult read = connection.readRecord( Ledger::getCarryTable(), assetID, carryRecord );
+                    const ServiceStoreResult read = connection.readRecord( Ledger::getCarryTable(), assetID.getText(), carryRecord );
                     if ( read != ServiceStoreResult::Ok && read != ServiceStoreResult::NotFound )
                         return read;
                     LedgerSupplyStats total{ assetID };
@@ -189,7 +189,7 @@ namespace sw
                         return ServiceStoreResult::Invalid; // 깨진 이월(표가 오류 로그를 남긴다)에 더하면 합이 틀린다 - 지우지 않고 멈춘다
                     total._issued += supply._issued;
                     total._burned += supply._burned;
-                    inoutTransaction.put( Ledger::getCarryTable(), assetID, LedgerCarryRecord{ total._issued, total._burned, {} }, carryRecord._version );
+                    inoutTransaction.put( Ledger::getCarryTable(), assetID.getText(), LedgerCarryRecord{ total._issued, total._burned, {} }, carryRecord._version );
                 }
                 return ServiceStoreResult::Ok;
             }
@@ -221,7 +221,7 @@ namespace sw
                 return LedgerResult::Ok;
             }
 
-            static Delta& getOrCreateDelta( vector<Delta>& inoutListDelta, const LedgerHolder& holder, const string& assetID )
+            static Delta& getOrCreateDelta( vector<Delta>& inoutListDelta, const LedgerHolder& holder, const LedgerAssetID& assetID )
             {
                 const string holderKey = holder.makeKey();
                 for ( Delta& delta : inoutListDelta )
@@ -245,14 +245,14 @@ namespace sw
                     const LedgerPosting& posting = request._listPosting[postingIndex];
                     if ( posting._from.isSystem() == false )
                     {
-                        Delta& debit = getOrCreateDelta( outListDelta, posting._from, posting._assetID.getText() );
+                        Delta& debit = getOrCreateDelta( outListDelta, posting._from, posting._assetID );
                         debit._delta -= posting._amount;
                         if ( debit._firstDebitIndex.has_value() == false )
                             debit._firstDebitIndex = static_cast<int32>( postingIndex );
                     }
                     if ( posting._to.isSystem() == false )
                     {
-                        Delta& credit = getOrCreateDelta( outListDelta, posting._to, posting._assetID.getText() );
+                        Delta& credit = getOrCreateDelta( outListDelta, posting._to, posting._assetID );
                         credit._delta += posting._amount;
                         if ( credit._firstCreditIndex.has_value() == false )
                             credit._firstCreditIndex = static_cast<int32>( postingIndex );
@@ -374,7 +374,7 @@ namespace sw
                 }
                 for ( const Delta& delta : listDelta )
                 {
-                    const string             balanceKey = makeBalanceKey( delta._holderKey, delta._assetID );
+                    const string             balanceKey = makeBalanceKey( delta._holderKey, delta._assetID.getText() );
                     ServiceRecord            balanceRecord;
                     const ServiceStoreResult balanceRead = connection.readRecord( Ledger::getBalanceTable(), balanceKey, balanceRecord );
                     if ( balanceRead != ServiceStoreResult::Ok && balanceRead != ServiceStoreResult::NotFound )
@@ -389,7 +389,7 @@ namespace sw
                         return finish( outResult, LedgerResult::InsufficientFunds );
                     }
                     const bool bIncrease = delta._delta > 0;
-                    if ( bIncrease && nextAmount > computeCap( request, delta._holder, delta._assetID ) )
+                    if ( bIncrease && nextAmount > computeCap( request, delta._holder, delta._assetID.getText() ) )
                     {
                         outResult._failedPostingIndex = delta._firstCreditIndex;
                         return finish( outResult, LedgerResult::CapExceeded );
@@ -448,28 +448,21 @@ namespace sw
                 const LedgerHolder                       account = LedgerHolder::makeAccount( accountID );
                 LedgerTransferRequest                    request;
                 StringBuilder<constant::buffer::kMax128> journalKey;
-                journalKey.appendFormat( "%#/delete.%#", LedgerJournalKey::makeAccountScope( accountID ), listBalance.front()._assetID );
-                request._journalKey    = string( journalKey.view() );
-                request._reason        = "account.delete";
-                request._time          = UnixMilliseconds{ timeMs };
-                request._actorKind     = LedgerActorKind::System;
-                const size_t burnCount = std::min( listBalance.size(), static_cast<size_t>( LedgerConstant::kMaxPostingCount ) );
+                journalKey.appendFormat( "%#/delete.%#", LedgerJournalKey::makeAccountScope( accountID ), listBalance.front()._assetID.getText() );
+                request._journalKey     = string( journalKey.view() );
+                request._reason         = "account.delete";
+                request._time           = UnixMilliseconds{ timeMs };
+                request._instigatorKind = LedgerInstigatorKind::System;
+                const size_t burnCount  = std::min( listBalance.size(), static_cast<size_t>( LedgerConstant::kMaxPostingCount ) );
                 for ( size_t balanceIndex = 0; balanceIndex < burnCount; ++balanceIndex )
                 {
-                    const LedgerBalance&          balance = listBalance[balanceIndex];
-                    const optional<LedgerAssetID> assetID = LedgerAssetID::tryParse( balance._assetID );
-                    if ( assetID.has_value() == false )
-                    {
-                        SW_LOG_ERROR_ID( "Ledger.AccountBurnAssetInvalid", "Deleted account %# holds the asset '%#' outside the ledger rule - the account stays in the deletion queue", accountID,
-                                         balance._assetID.c_str() );
-                        return ServiceStoreResult::Invalid;
-                    }
+                    const LedgerBalance& balance = listBalance[balanceIndex]; // 잔액 목록이 읽을 때 자산 id 규칙을 이미 검사했다(`listBalancePage`)
                     if ( balance._amount > 0 )
-                        request.addPosting( account, LedgerHolder::makeSink(), *assetID, balance._amount );
+                        request.addPosting( account, LedgerHolder::makeSink(), balance._assetID, balance._amount );
                     else
-                        request.addPosting( LedgerHolder::makeMint(), account, *assetID, -balance._amount ); // 빚은 메워 없앤다 — 거둘 사람이 없다
-                    if ( LedgerItemInstance::isInstanceAssetID( balance._assetID ) )
-                        outTransaction.erase( LedgerItemInstance::getStateTable(), balance._assetID ); // 소각한 아이템의 상태도 함께 지운다(`stageDestroy` 와 같다)
+                        request.addPosting( LedgerHolder::makeMint(), account, balance._assetID, -balance._amount ); // 빚은 메워 없앤다 — 거둘 사람이 없다
+                    if ( LedgerItemInstance::isInstanceAssetID( balance._assetID.getText() ) )
+                        outTransaction.erase( LedgerItemInstance::getStateTable(), balance._assetID.getText() ); // 소각한 아이템의 상태도 함께 지운다(`stageDestroy` 와 같다)
                 }
                 LedgerTransferResult result;
                 const LedgerResult   staged = stageTransfer( connection, request, TombstoneRule::Skip, outTransaction, result );
@@ -609,7 +602,7 @@ namespace sw
         return rule;
     }
 
-    void Ledger::addSupply( const LedgerJournalEntry& entry, map<string, LedgerSupplyStats>& inoutMapSupply )
+    void Ledger::addSupply( const LedgerJournalEntry& entry, map<LedgerAssetID, LedgerSupplyStats>& inoutMapSupply )
     {
         for ( const LedgerPosting& posting : entry._listPosting )
         {
@@ -617,8 +610,8 @@ namespace sw
             const bool bBurned = posting._to._kind == LedgerHolderKind::Sink;
             if ( bIssued == false && bBurned == false )
                 continue;
-            LedgerSupplyStats& supply = inoutMapSupply[posting._assetID.getText()];
-            supply._assetID           = posting._assetID.getText();
+            LedgerSupplyStats& supply = inoutMapSupply[posting._assetID];
+            supply._assetID           = posting._assetID;
             if ( bIssued )
                 supply._issued += posting._amount;
             if ( bBurned )
@@ -626,7 +619,7 @@ namespace sw
         }
     }
 
-    ServiceStoreResult Ledger::addCarriedSupply( IServiceStoreConnection& connection, map<string, LedgerSupplyStats>& inoutMapSupply, int32& outUnreadableCount )
+    ServiceStoreResult Ledger::addCarriedSupply( IServiceStoreConnection& connection, map<LedgerAssetID, LedgerSupplyStats>& inoutMapSupply, int32& outUnreadableCount )
     {
         outUnreadableCount = 0;
         string cursor;
@@ -638,8 +631,9 @@ namespace sw
                 return listed;
             for ( const ServiceRecord& record : listRecord )
             {
-                LedgerSupplyStats carried{ record._key };
-                if ( LedgerInternal::decodeCarry( record, carried ) == false )
+                const optional<LedgerAssetID> carriedAssetID = LedgerAssetID::tryParse( record._key );
+                LedgerSupplyStats             carried{ carriedAssetID.value_or( LedgerAssetID{} ) };
+                if ( carriedAssetID.has_value() == false || LedgerInternal::decodeCarry( record, carried ) == false )
                 {
                     ++outUnreadableCount;
                     continue;
@@ -725,9 +719,7 @@ namespace sw
                 return listed;
             if ( outListBalance.size() - sizeBefore < static_cast<size_t>( LedgerInternal::kListPageSize ) )
                 return ServiceStoreResult::Ok;
-            afterAssetID = LedgerAssetID::tryParse( outListBalance.back()._assetID );
-            if ( afterAssetID.has_value() == false )
-                return ServiceStoreResult::Unavailable; // 저장된 잔액 키가 자산 id 규칙 밖이다
+            afterAssetID = outListBalance.back()._assetID;
         }
     }
 
@@ -749,8 +741,11 @@ namespace sw
             return listed;
         for ( ServiceRecord& record : listRecord )
         {
+            optional<LedgerAssetID> assetID = LedgerAssetID::tryParse( string_view( record._key ).substr( prefix.size() ) );
+            if ( assetID.has_value() == false )
+                return ServiceStoreResult::Unavailable; // 저장된 잔액 키가 자산 id 규칙 밖이다
             LedgerBalance& balance = outListBalance.emplace_back();
-            balance._assetID       = record._key.substr( prefix.size() );
+            balance._assetID       = std::move( *assetID );
             balance._version       = record._version;
             if ( decodeBalanceRecord( record, balance._amount ) == false )
                 return ServiceStoreResult::Unavailable; // 표가 오류 로그를 남겼다
@@ -761,7 +756,7 @@ namespace sw
     ServiceStoreResult Ledger::readBalance( IServiceStoreConnection& connection, const LedgerHolder& holder, const LedgerAssetID& assetID, LedgerBalance& outBalance )
     {
         outBalance                      = LedgerBalance{};
-        outBalance._assetID             = assetID.getText();
+        outBalance._assetID             = assetID;
         const bool bInvalidBalanceQuery = holder.isValid() == false || holder.isSystem();
         if ( bInvalidBalanceQuery )
             return ServiceStoreResult::Invalid;

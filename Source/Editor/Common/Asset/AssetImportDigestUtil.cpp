@@ -4,6 +4,7 @@
 
 #include "Core/Algorithm/ContainerUtil.h"
 #include "Core/Algorithm/VectorUtil.h"
+#include "Core/CommandLine/CommandLine.h"
 #include "Core/Concurrency/atomic.h"
 #include "Core/Container/map.h"
 #include "Core/Container/unordered_map.h"
@@ -28,8 +29,8 @@
 #include "Engine/Asset/Cook/CookRecord.h"
 #include "Engine/Content/AssetGUID.h"
 #include "Engine/Content/AssetIDKey.h"
+#include "Engine/Content/AssetIndex.h"
 #include "Engine/Content/AssetPaths.h"
-#include "Engine/Content/AssetRegistry.h"
 #include "Engine/Content/ContentHash.h"
 
 namespace sw::editor
@@ -744,25 +745,25 @@ namespace sw::editor
             }
 
             /**
-             * @brief 원본 하나의 `.meta` 산출물 표(`AssetMeta::_listOutput`)를 그 결과 파일(`collectImportedFiles`)에 맞춥니다. 맞지 않으면 Apply 는 고쳐 쓰고 CheckOnly 는 문제로 낸다.
+             * @brief 원본 하나의 `.meta` 산출물 표(`AssetMeta::_listOutput`)를 그 결과 파일(`collectImportedFiles`)에 맞춥니다. 맞지 않으면 Apply 는 고친 글을 대기 줄로 모으고(`_listPendingMeta`) CheckOnly 는 문제로 낸다.
              * @details 유니티가 임포트마다 `.meta` 의 하위 에셋 표를 고쳐 쓰는 자리다. 줄 이름은 정체성 규칙의 산출물 이름(`AssetIdentityRules::collectImportedSources` 가 이 원본으로 푸는 것)이고,
              *          있던 이름은 그 GUID 를 그대로, 새 이름은 원본 GUID 와 이름에서 만든다(`AssetGUID::fromName`) — 다시 임포트해도 · 다른 PC 에서 처음 임포트해도 같은 GUID 다.
              *          결과에서 사라진 이름의 줄은 지운다. 곁에 `.meta` 가 없는 원본은 정체성이 없다(`asset-ids` 가 알린다) — 표를 만들지 않는다.
-             * @return 문제 한 줄(없으면 빈 글)입니다.
              */
-            static string syncOutputTable( const string& rootDir, const SourceFile& file, const IRawAssetImporter& importer, WriteMode mode )
+            static void syncOutputTable( const string& rootDir, const SourceFile& file, const IRawAssetImporter& importer, WriteMode mode, AssetImportSummary& inoutSummary )
             {
                 const AbsolutePath metaPath = AssetMeta::makePath( file._sourcePath );
                 string             metaText;
                 if ( FileUtil::readOptionalTextFile( metaPath, metaText ) != ReadResult::Read )
-                    return {};
+                    return;
                 AssetMeta                                meta;
                 const optional<AssetGUID>                sourceGUID = meta.parseXML( metaText, AssetMeta::makePath( file._assetPath ) );
                 StringBuilder<constant::buffer::kMax512> problemBuilder;
                 if ( sourceGUID.has_value() == false )
                 {
                     problemBuilder.appendFormat( "%#: 원본 .meta 를 읽지 못해 산출물 표를 맞추지 못했습니다", file._assetPath );
-                    return string( problemBuilder.view() );
+                    inoutSummary._listProblem.push_back( string( problemBuilder.view() ) );
+                    return;
                 }
                 const AssetIdentityRules& rules = AssetIdentityRules::getProjectRules();
                 const AssetIDKey          sourceKey{ PathText::normalizeSeparators( file._assetPath ) };
@@ -792,21 +793,17 @@ namespace sw::editor
                     listOutput.push_back( AssetImportOutput{ name, meta.findOutputGUID( name )->toString() } ); // 원본 GUID 를 읽었으니 늘 있다(있던 줄 또는 원본 GUID + 이름)
                 }
                 if ( listOutput == meta._listOutput )
-                    return {};
+                    return;
                 if ( mode == WriteMode::CheckOnly )
                 {
-                    problemBuilder.appendFormat( "%#: 원본 .meta 의 산출물 표가 결과와 다릅니다(%# 줄, 결과 %# 개) - 다시 임포트합니다", file._assetPath, meta._listOutput.size(), listOutput.size() );
-                    return string( problemBuilder.view() );
+                    // 자동 실행(`-unattended`)의 Apply 는 표를 쓰지 않는다(`AssetImportSummary::_listPendingMeta`) — 사람이 돌린 임포트만 쓰고 커밋한다.
+                    problemBuilder.appendFormat( "%#: 원본 .meta 의 산출물 표가 결과와 다릅니다(%# 줄, 결과 %# 개) - -unattended 없이 App --import-* 를 돌려 표를 쓰고 커밋합니다", file._assetPath,
+                                                 meta._listOutput.size(), listOutput.size() );
+                    inoutSummary._listProblem.push_back( string( problemBuilder.view() ) );
+                    return;
                 }
-                meta._listOutput               = std::move( listOutput );
-                const AssetWriteResult written = AssetImportDigestUtil::replaceMetaText( metaPath, metaText, meta.toXML() );
-                if ( written == AssetWriteResult::Written )
-                    return {};
-                if ( written == AssetWriteResult::Refused )
-                    problemBuilder.appendFormat( "%#: 원본 .meta 가 임포트하는 동안 바뀌어 산출물 표를 쓰지 않았습니다 - 다음 임포트가 맞춥니다", file._assetPath );
-                else
-                    problemBuilder.appendFormat( "%#: 원본 .meta 에 산출물 표를 쓰지 못했습니다", file._assetPath );
-                return string( problemBuilder.view() );
+                meta._listOutput = std::move( listOutput );
+                inoutSummary._listPendingMeta.push_back( AssetMetaPendingWrite{ metaPath, file._assetPath, std::move( metaText ), meta.toXML() } );
             }
 
             /**
@@ -838,9 +835,7 @@ namespace sw::editor
                     if ( fileResult._bRecorded )
                     {
                         mapCurrent[listFile[fileIndex]._relativePath] = fileResult._current;
-                        const string tableProblem                     = syncOutputTable( rootDir, listFile[fileIndex], importer, mode ); // 결과가 맞는 원본 — 방금 임포트했거나 그대로다
-                        if ( tableProblem.empty() == false )
-                            inoutSummary._listProblem.push_back( tableProblem );
+                        syncOutputTable( rootDir, listFile[fileIndex], importer, mode, inoutSummary ); // 결과가 맞는 원본 — 방금 임포트했거나 그대로다
                     }
                     if ( fileResult._bImported )
                         ++inoutSummary._importedCount;
@@ -1100,6 +1095,38 @@ namespace sw::editor
         return AssetImportDigestInternal::importFolders( contentRoot, importer, WriteMode::Apply, &listAssetPath, pTaskManager, &derivedDataCache, pControl );
     }
 
+    void AssetImportSummary::append( AssetImportSummary&& other )
+    {
+        _sourceCount += other._sourceCount;
+        _importedCount += other._importedCount;
+        _listProblem.insert( _listProblem.end(), std::make_move_iterator( other._listProblem.begin() ), std::make_move_iterator( other._listProblem.end() ) );
+        _listPendingMeta.insert( _listPendingMeta.end(), std::make_move_iterator( other._listPendingMeta.begin() ), std::make_move_iterator( other._listPendingMeta.end() ) );
+    }
+
+    void AssetImportSummary::writePendingMeta( const CommandLine& commandLine )
+    {
+        // 원본 `.meta` 는 커밋하는 파일이라 자동 실행(테스트 · 고정 단계 `Import.assets` · 시나리오)은 쓰지 않는다. 모자란 표는 `--check-*`(ToolCheck.imports)가 알린다.
+        if ( commandLine.isAutomatedRun() && _listPendingMeta.empty() == false )
+        {
+            SW_LOG_INFO_ID( "AssetImportDigest.MetaTableNotWritten", "%# source .meta output table(s) left unwritten (automated run) - run App --import-* without -unattended and commit them",
+                            static_cast<uint32>( _listPendingMeta.size() ) );
+            _listPendingMeta.clear();
+        }
+        for ( const AssetMetaPendingWrite& pending : _listPendingMeta )
+        {
+            const AssetWriteResult written = AssetImportDigestUtil::replaceMetaText( pending._metaPath, pending._readText, pending._text );
+            if ( written == AssetWriteResult::Written )
+                continue;
+            StringBuilder<constant::buffer::kMax512> problemBuilder;
+            if ( written == AssetWriteResult::Refused )
+                problemBuilder.appendFormat( "%#: 원본 .meta 가 임포트하는 동안 바뀌어 산출물 표를 쓰지 않았습니다 - 다음 임포트가 맞춥니다", pending._assetPath );
+            else
+                problemBuilder.appendFormat( "%#: 원본 .meta 에 산출물 표를 쓰지 못했습니다", pending._assetPath );
+            _listProblem.push_back( string( problemBuilder.view() ) );
+        }
+        _listPendingMeta.clear();
+    }
+
     void AssetImportDigestUtil::importChangedSources( AssetSourceBatch& batch, const vector<AssetSourceBatchEntry>& listEntry, const IRawAssetImporter& importer )
     {
         using Internal = AssetImportDigestInternal;
@@ -1111,7 +1138,7 @@ namespace sw::editor
             AssetSourceBatchItem& item = batch._listItem[entry._itemIndex];
             item._bRan                 = true;
             item._bHandled             = true;
-            VectorUtil::addUnique( listRoot, batch._pAssetPaths->getRootFolderPathFor( item._relativePath ) );
+            VectorUtil::addUnique( listRoot, batch._assetPaths.getRootFolderPathFor( item._relativePath ) );
         }
         const expected<DerivedDataCache> derivedDataCache = DerivedDataCache::open( DerivedDataBucket::Import );
         if ( derivedDataCache.has_value() == false )
@@ -1124,7 +1151,7 @@ namespace sw::editor
             vector<string> listSourcePath;
             for ( const AssetSourceBatchEntry& entry : listEntry )
             {
-                if ( batch._pAssetPaths->getRootFolderPathFor( batch._listItem[entry._itemIndex]._relativePath ) == root )
+                if ( batch._assetPaths.getRootFolderPathFor( batch._listItem[entry._itemIndex]._relativePath ) == root )
                     listSourcePath.insert( listSourcePath.end(), entry._listSourcePath.begin(), entry._listSourcePath.end() );
             }
             // 대조한 원본 폴더의 기록 파일 — 잡이 입력 역참조(`AssetImportInputIndex::refreshRecord`)를 이것으로 고친다.
@@ -1135,7 +1162,8 @@ namespace sw::editor
                 if ( Internal::splitRawPath( root.join( sourcePath ).str(), importer.getRawFolderName(), rawFolder, relativePath ) )
                     (void)VectorUtil::addUnique( batch._listDigestPath, FileUtil::toDiskPath( rawFolder ).join( importer.getDigestFileName() ) );
             }
-            const AssetImportSummary summary = importSources( root, importer, listSourcePath, batch._pTaskManager, *derivedDataCache, &batch._control );
+            AssetImportSummary summary = importSources( root, importer, listSourcePath, batch._pTaskManager, *derivedDataCache, &batch._control );
+            summary.writePendingMeta( batch._commandLine );
             for ( const string& problem : summary._listProblem )
             {
                 SW_LOG_ERROR_ID( "AssetImportDigest.ChangedSourceNotImported", "Import failed: %#", problem.c_str() );
@@ -1215,14 +1243,14 @@ namespace sw::editor
     {
         if ( reference.empty() )
             return;
-        if ( AssetRegistry::isReferenceText( reference ) )
+        if ( AssetIndex::isReferenceText( reference ) )
         {
             _listAssetID.emplace_back( reference );
             return;
         }
         // 경로 id 는 정체성으로 바꿔 적는다 — 그 에셋을 옮겨도(GUID 그대로) 기록이 깨지지 않는다. 정체성이 없는 에셋(공유 산출물)만 경로다.
-        const optional<AssetGUID> guid = AssetRegistry::resolveGUID( reference );
-        _listAssetID.push_back( guid.has_value() ? AssetRegistry::makeReferenceText( *guid ) : AssetPaths::normalizeAssetID( reference ) );
+        const optional<AssetGUID> guid = AssetIndex::resolveGUID( reference );
+        _listAssetID.push_back( guid.has_value() ? AssetIndex::makeReferenceText( *guid ) : AssetPaths::normalizeAssetID( reference ) );
     }
 
     // ======================================================================
@@ -1297,9 +1325,9 @@ namespace sw::editor
     {
         appendDependents( StringUtil::toLower( PathText::normalizeSeparators( assetPath ).c_str() ), outListSource );
         // GUID 로 적힌 입력(다른 에셋)은 바뀐 파일의 정체성으로 찾는다 — 그 에셋을 옮겼어도 같은 GUID 다.
-        const optional<AssetGUID> guid = AssetRegistry::resolveGUID( assetPath );
+        const optional<AssetGUID> guid = AssetIndex::resolveGUID( assetPath );
         if ( guid.has_value() )
-            appendDependents( AssetRegistry::makeReferenceText( *guid ), outListSource );
+            appendDependents( AssetIndex::makeReferenceText( *guid ), outListSource );
     }
 
     void AssetImportInputIndex::appendDependents( const string& inputKey, vector<string>& outListSource ) const

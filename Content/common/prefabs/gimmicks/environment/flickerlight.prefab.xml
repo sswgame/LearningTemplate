@@ -10,7 +10,7 @@
 			                     _attachOwner="None"
 			                     _attachOwnerID="0"
 			                     _attachComponent="None"
-			                     _color="0.55,0.75,1"
+			                     _color="0.55,0.75,1,1"
 			                     _intensity="2"
 			                     _radius="6" />
 			<FlickerLightComponent _localID="14374394438538533967" _componentName="FlickerLightComponent"

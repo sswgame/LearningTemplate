@@ -12,7 +12,7 @@
 
 #include "DevTools/DevToolsAPI.h"
 
-#include "Engine/Automation/AutomationResult.h"
+#include "EngineDev/Automation/AutomationResult.h"
 
 namespace sw
 {

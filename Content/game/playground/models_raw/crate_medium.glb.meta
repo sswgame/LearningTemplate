@@ -1,7 +1,7 @@
 <AssetMeta _guid="54c6729c87c6e28ec55f6ec295ba4cc6" _source="crate_medium.glb">
 	<_listImportOverride>
 		<AssetImportOverride _key="fracture"
-		                     _value="{&quot;volume&quot;: &quot;Bounds&quot;, &quot;pattern&quot;: &quot;Uniform&quot;, &quot;pieces&quot;: 24, &quot;seed&quot;: 3, &quot;levels&quot;: [4], &quot;interiorColor&quot;: &quot;0.62, 0.45, 0.28, 1.0&quot;}" />
+		                     _value="{&quot;volume&quot;: &quot;Bounds&quot;, &quot;pattern&quot;: &quot;Uniform&quot;, &quot;pieces&quot;: 24, &quot;seed&quot;: 3, &quot;levels&quot;: [4], &quot;interiorColor&quot;: &quot;0.809, 0.701, 0.566, 1.0&quot;}" />
 	</_listImportOverride>
 	<_listOutput>
 		<AssetImportOutput _name=".fracture" _guid="a885637b6e3b0500b6e10be76ff47c39" />

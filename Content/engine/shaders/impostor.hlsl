@@ -282,8 +282,8 @@ MaterialSurface computeMaterialSurface( PixelContext context )
     // 빈 텍셀의 rgb 도 굽기가 이웃 표면 색으로 채웠다(미리 곱한 알파가 아니다). 덮임(a)은 프레임 셋의 섞임이고 컷오프가 모양을 오린다.
     surface._albedo    = float4( albedo.rgb * user._tintCutoff.rgb * rootShade * normalLength, albedo.a );
     surface._normal    = worldNormal;
-    surface._roughness = kSurfaceRoughness;
-    surface._metallic  = kSurfaceMetallic;
+    surface._roughness = kRoughDielectricRoughness;
+    surface._metallic  = kRoughDielectricMetallic;
     surface.setAlphaCutoff( user._tintCutoff.a );
     return surface;
 }

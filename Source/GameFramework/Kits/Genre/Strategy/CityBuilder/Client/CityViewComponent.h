@@ -89,7 +89,7 @@ namespace sw
         void syncTiles( GameObjectManager& manager, const CitySimulation& city );
         /** @brief 줄마다 같은 땅이 이어지는 구간을 상자 하나로, 솟은 돌이 있는 땅은 타일마다 상자로 세웁니다(땅은 바뀌지 않는다). 색 · 높이는 땅의 행이 정한다. */
         void             spawnTerrain( GameObjectManager& manager, const CitySimulation& city, const CityCatalog& catalog );
-        void             spawnGroundBox( GameObjectManager& manager, const float3& center, const float3& scale, const float4& color );
+        void             spawnGroundBox( GameObjectManager& manager, const float3& center, const float3& scale, const SRGBColor& color );
         GameObjectHandle spawnRoad( GameObjectManager& manager, const int2& tile );
         GameObjectHandle spawnBuilding( GameObjectManager& manager, size_t buildingIndex, const CityBuildingDef& def );
         /** @brief 일꾼 수만큼 미리 세우고 남으면 뷰가 숨긴다(오브젝트를 매 프레임 만들고 지우지 않는다). */
@@ -100,7 +100,7 @@ namespace sw
         [[nodiscard]] static GameObject* spawnView( GameObjectManager& manager, const AssetRef<PrefabAsset>& prefab, const utf8* pName );
 
         /** @brief 일꾼 모습의 색입니다. 서비스 행이 있는 서비스 일꾼은 그 행의 색, 나머지는 종류의 색(`_arrWalkerColor`)이다. */
-        float4 computeWalkerColor( const CityCatalog& catalog, CityWalkerKind kind, int32 serviceIndex ) const;
+        SRGBColor computeWalkerColor( const CityCatalog& catalog, CityWalkerKind kind, int32 serviceIndex ) const;
 
     private:
         PROPERTY( Category = "Data", DisplayName = "Building Views", Tooltip = "Building id to kit model table (*.views.xml); a building without a row (or a city without a table) is drawn as a coloured block" )
@@ -116,11 +116,11 @@ namespace sw
         PROPERTY( Category = "Prefabs", Tooltip = "One walker (a mesh and a City Walker View); empty when walkers are not drawn" )
         AssetRef<PrefabAsset> _walkerPrefab;
 
-        PROPERTY( Required, Category = "Look", DisplayName = "Road Color", Meta = "Color", Tooltip = "Tint multiplied into the road tile (white keeps the prefab material)" )
-        float4 _roadColor;
+        PROPERTY( Required, Category = "Look", DisplayName = "Road Color", Tooltip = "Tint multiplied into the road tile (white keeps the prefab material)" )
+        SRGBColor _roadColor;
         PROPERTY( Required, Category = "Look", DisplayName = "Walker Colors",
                   Tooltip = "Colour per walker kind; a service walker with a service row takes that row's colour, so Service is the colour of one without a service (every key must be written)" )
-        EnumArray<CityWalkerKind, float4> _arrWalkerColor;
+        EnumArray<CityWalkerKind, SRGBColor> _arrWalkerColor;
 
         SharedAssetRef<RuleViewCatalog>   _pBuildingViewCatalog;
         shared_ptr<const RuleViewCatalog> _shownBuildingViews;        ///< 세운 모습이 쓴 모델 표의 판 — 다시 읽히면 모습을 새 판으로 다시 세운다

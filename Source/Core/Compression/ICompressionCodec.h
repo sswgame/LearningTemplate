@@ -63,7 +63,7 @@ namespace sw
          * @param pDst 압축 결과를 쓸 버퍼
          * @param dstCapacity 대상 버퍼 용량(바이트)
          * @param outCompressedSize 실제로 쓴 압축 데이터 크기(바이트)
-         * @param compressionLevel 압축 레벨(기본값 0)
+         * @param compressionLevel 압축 레벨
          * @return 성공하면 true
          */
         virtual bool compress( const void* pSrc,
@@ -71,7 +71,7 @@ namespace sw
                                void*       pDst,
                                size_t      dstCapacity,
                                size_t&     outCompressedSize,
-                               int32       compressionLevel = 0 ) = 0;
+                               int32       compressionLevel ) = 0;
 
         /**
          * @brief 압축된 데이터를 풀어 원본으로 복원합니다.

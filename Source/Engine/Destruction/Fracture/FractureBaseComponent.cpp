@@ -57,7 +57,7 @@ namespace sw
         /** @brief 잎 셰이프 묶음을 놓습니다. */
         void releaseLeafShapes() { _leafShapes.reset(); }
         /** @brief 쥔 잎 셰이프 묶음입니다. 받기 전이면 nullptr 입니다. */
-        FractureLeafShapeSet* getLeafShapes() const { return _leafShapes.get(); }
+        FractureLeafShapeManager* getLeafShapes() const { return _leafShapes.get(); }
 
         virtual void               createStaticLeafBodies( vector_reference<const uint32> listLeaf, const float3& position, const quaternion& rotation, uint8 layer,
                                                            uint64 userData, vector<PhysicsBodyHandle>& outListBody )       = 0;
@@ -80,7 +80,7 @@ namespace sw
                                           uint64 ignoreUserData ) const = 0;
 
     protected:
-        shared_ptr<FractureLeafShapeSet> _leafShapes; ///< 같은 에셋의 파괴물과 나눠 쓰는 잎 셰이프
+        shared_ptr<FractureLeafShapeManager> _leafShapes; ///< 같은 에셋의 파괴물과 나눠 쓰는 잎 셰이프
     };
 } // namespace sw
 
@@ -154,9 +154,9 @@ namespace sw
                 return ( it != list.end() && it->_groupID == groupID ) ? &*it : static_cast<Runtime*>( nullptr );
             }
 
-            static constexpr uint32  kBakeAfterStillFrames = 30;
-            static constexpr float32 kMoveEpsilon          = 1.0e-4f;
-            static constexpr float32 kSpawnGraceTime       = 0.3f; ///< 갓 생성된 조각끼리의 충돌을 피해로 보지 않는 시간(초)이다.
+            static constexpr uint32   kBakeAfterStillFrames = 30;
+            static constexpr float32  kMoveEpsilon          = 1.0e-4f;
+            static constexpr Duration kSpawnGraceTime       = Duration::fromMilliseconds( 300 ); ///< 갓 생성된 조각끼리의 충돌을 피해로 보지 않는 시간(초)이다.
             /// 미리 짓기 예산을 다시 채우는 창이다. 한 프레임(60 Hz 16.7 ms · 240 Hz 4.2 ms)보다 짧아 보통 프레임마다 채워지고, 아주 빠른 프레임에서는 몇 프레임에 한 번이 된다.
             static constexpr Duration kLeafWarmWindow = Duration::fromMilliseconds( 4 );
 
@@ -165,7 +165,7 @@ namespace sw
              * @details 상태를 시작할 때 한꺼번에 지으면 첫 프레임이 파괴물 수에 비례해 길어지고(쇼케이스 잎 312 개 ~20 ms),
              *          깨질 때까지 미루기만 하면 그 비용이 깨지는 프레임으로 옮겨 간다. 그 사이의 온전한 프레임에 나눠 짓는다.
              */
-            static void warmLeafShapes( FractureLeafShapeSet& leafShapes )
+            static void warmLeafShapes( FractureLeafShapeManager& leafShapes )
             {
                 if ( gv_fractureShapeWarmMicroseconds <= 0 || leafShapes.getPendingCount() == 0 )
                     return;
@@ -294,7 +294,7 @@ namespace sw
             {
                 PhysicsShapeDesc3D shape;
                 shape._type = PhysicsShapeType3D::ConvexHull;
-                FractureLeafShapeSet::makeLeafHull( asset, leaf, scale, -0.01f, shape._listPoint );
+                FractureLeafShapeManager::makeLeafHull( asset, leaf, scale, -0.01f, shape._listPoint );
                 vector<PhysicsBodyHandle> listBody;
                 (void)_scene.overlapShape( shape, position, rotation, PhysicsQueryFilter{}, listBody );
                 return VectorUtil::containsIf( listBody, [&]( const PhysicsBodyHandle& body )
@@ -414,10 +414,10 @@ namespace sw
                                       uint64 ignoreUserData ) const override
             {
                 vector<float3> listPoint;
-                FractureLeafShapeSet::makeLeafHull( asset, leaf, scale, -0.01f, listPoint );
+                FractureLeafShapeManager::makeLeafHull( asset, leaf, scale, -0.01f, listPoint );
                 PhysicsShapeDesc2D shape;
                 shape._type = PhysicsShapeType2D::Polygon;
-                FractureLeafShapeSet::makeConvexPolygon( listPoint, FractureLeafShapeSet::kMaxPolygonPoint2D, shape._listPoint );
+                FractureLeafShapeManager::makeConvexPolygon( listPoint, FractureLeafShapeManager::kMaxPolygonPoint2D, shape._listPoint );
                 vector<PhysicsBodyHandle> listBody;
                 (void)_scene.overlapShape( shape, float2{ position._x, position._y }, FractureComponentBaseInternal::getAngleZ( rotation ), PhysicsQueryFilter{}, listBody );
                 return VectorUtil::containsIf( listBody, [&]( const PhysicsBodyHandle& body )
@@ -575,12 +575,13 @@ namespace sw
         // 갓 갈라진 조각끼리는 맞닿은 채 생성된다. 그 밀어냄은 피해가 아니다(같은 오브젝트 조각끼리, 생성 후 kSpawnGraceTime 안).
         if ( collision._pOther == getOwner() )
         {
-            const optional<uint32>      selfGroup   = findGroupOfBody( collision._selfBody );
-            const optional<uint32>      otherGroup  = findGroupOfBody( collision._otherBody );
-            const FractureGroupRuntime* pSelf       = selfGroup.has_value() ? findRuntime( *selfGroup ) : nullptr;
-            const FractureGroupRuntime* pOther      = otherGroup.has_value() ? findRuntime( *otherGroup ) : nullptr;
-            const bool                  bYoungSelf  = pSelf != nullptr && pSelf->_bAnchored == SW_FALSE && pSelf->_age < FractureComponentBaseInternal::kSpawnGraceTime;
-            const bool                  bYoungOther = pOther != nullptr && pOther->_bAnchored == SW_FALSE && pOther->_age < FractureComponentBaseInternal::kSpawnGraceTime;
+            const optional<uint32>      selfGroup    = findGroupOfBody( collision._selfBody );
+            const optional<uint32>      otherGroup   = findGroupOfBody( collision._otherBody );
+            const FractureGroupRuntime* pSelf        = selfGroup.has_value() ? findRuntime( *selfGroup ) : nullptr;
+            const FractureGroupRuntime* pOther       = otherGroup.has_value() ? findRuntime( *otherGroup ) : nullptr;
+            const float32               graceSeconds = FractureComponentBaseInternal::kSpawnGraceTime.toSecondsFloat32(); // 조각 나이 _age 가 float 누적기라 견주는 자리에서 한 번 되돌린다
+            const bool                  bYoungSelf   = pSelf != nullptr && pSelf->_bAnchored == SW_FALSE && pSelf->_age < graceSeconds;
+            const bool                  bYoungOther  = pOther != nullptr && pOther->_bAnchored == SW_FALSE && pOther->_age < graceSeconds;
             if ( bYoungSelf || bYoungOther )
                 return;
         }
@@ -634,7 +635,7 @@ namespace sw
             return;
         processPendingEvents( physics );
         applyDriveTargets();
-        FractureLeafShapeSet* pLeafShapes = _physics->getLeafShapes();
+        FractureLeafShapeManager* pLeafShapes = _physics->getLeafShapes();
         if ( _bFractured == SW_FALSE && pLeafShapes != nullptr )
             FractureComponentBaseInternal::warmLeafShapes( *pLeafShapes );
     }
@@ -953,7 +954,7 @@ namespace sw
 
     uint32 FractureBaseComponent::getPendingLeafShapeCount() const
     {
-        const FractureLeafShapeSet* pLeafShapes = _physics != nullptr ? _physics->getLeafShapes() : nullptr;
+        const FractureLeafShapeManager* pLeafShapes = _physics != nullptr ? _physics->getLeafShapes() : nullptr;
         return pLeafShapes != nullptr ? pLeafShapes->getPendingCount() : 0;
     }
 

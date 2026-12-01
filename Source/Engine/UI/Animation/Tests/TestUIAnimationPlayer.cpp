@@ -232,12 +232,12 @@ SW_TEST_CASE( UIAnimationPlayerTest, TweensReplaceAndFinish )
     const WidgetID     leafID = rig._pLeaf->getID();
     rig._pLeaf->setOpacity( 0.0f );
 
-    SW_REQUIRE_TRUE( rig.player().tween( leafID, "_opacity", "1", 1.0f, BlendCurve::Linear ) );
+    SW_REQUIRE_TRUE( rig.player().tween( leafID, "_opacity", "1", Duration::fromSeconds( 1.0 ), BlendCurve::Linear ) );
     SW_EXPECT_EQUAL( uint32( 1 ), rig.player().getTweenCount() );
     rig.player().update( 0.5f );
     SW_EXPECT_NEAR( 0.5f, rig.opacity(), kTolerance );
 
-    SW_REQUIRE_TRUE( rig.player().tween( leafID, "_opacity", "0", 1.0f, BlendCurve::Linear ) );
+    SW_REQUIRE_TRUE( rig.player().tween( leafID, "_opacity", "0", Duration::fromSeconds( 1.0 ), BlendCurve::Linear ) );
     SW_EXPECT_EQUAL( uint32( 1 ), rig.player().getTweenCount() );
     rig.player().update( 0.5f );
     SW_EXPECT_NEAR( 0.25f, rig.opacity(), kTolerance );
@@ -245,15 +245,15 @@ SW_TEST_CASE( UIAnimationPlayerTest, TweensReplaceAndFinish )
     SW_EXPECT_NEAR( 0.0f, rig.opacity(), kTolerance );
     SW_EXPECT_EQUAL( uint32( 0 ), rig.player().getTweenCount() );
 
-    SW_REQUIRE_TRUE( rig.player().tween( leafID, "_opacity", "1", 0.0f ) ); // 길이 0 은 바로 끝이다
+    SW_REQUIRE_TRUE( rig.player().tween( leafID, "_opacity", "1", Duration::zero() ) ); // 길이 0 은 바로 끝이다
     SW_EXPECT_NEAR( 1.0f, rig.opacity(), kTolerance );
     SW_EXPECT_EQUAL( uint32( 0 ), rig.player().getTweenCount() );
 
-    SW_EXPECT_FALSE( rig.player().tween( leafID, "_nothing", "1", 1.0f ) );
-    SW_EXPECT_FALSE( rig.player().tween( leafID, "_opacity", "abc", 1.0f ) );
-    SW_EXPECT_FALSE( rig.player().tween( kInvalidWidgetID, "_opacity", "1", 1.0f ) );
+    SW_EXPECT_FALSE( rig.player().tween( leafID, "_nothing", "1", Duration::fromSeconds( 1.0 ) ) );
+    SW_EXPECT_FALSE( rig.player().tween( leafID, "_opacity", "abc", Duration::fromSeconds( 1.0 ) ) );
+    SW_EXPECT_FALSE( rig.player().tween( kInvalidWidgetID, "_opacity", "1", Duration::fromSeconds( 1.0 ) ) );
 
-    SW_REQUIRE_TRUE( rig.player().tween( leafID, "_opacity", "0", 1.0f ) );
+    SW_REQUIRE_TRUE( rig.player().tween( leafID, "_opacity", "0", Duration::fromSeconds( 1.0 ) ) );
     (void)rig._pLeaf->getParent()->removeChild( rig._pLeaf );
     rig.player().update( 0.1f );
     SW_EXPECT_EQUAL( uint32( 0 ), rig.player().getTweenCount() );
@@ -271,7 +271,7 @@ SW_TEST_CASE( UIAnimationPlayerTest, ReduceMotionJumpsToEnd )
         SW_EXPECT_FALSE( rig.player().isPlaying( "fade" ) );
         SW_EXPECT_EQUAL( size_t( 1 ), rig._log._listCommand.size() );
 
-        SW_REQUIRE_TRUE( rig.player().tween( rig._pLeaf->getID(), "_opacity", "0", 5.0f ) );
+        SW_REQUIRE_TRUE( rig.player().tween( rig._pLeaf->getID(), "_opacity", "0", Duration::fromSeconds( 5.0 ) ) );
         SW_EXPECT_NEAR( 0.0f, rig.opacity(), kTolerance );
     }
     {
@@ -349,7 +349,7 @@ SW_TEST_CASE( UIAnimationPlayerTest, RadiansTrackBlendsDegreeKeys )
  */
 SW_TEST_CASE( UIAnimationPlayerTest, IntegerPropertiesStayDiscrete )
 {
-    const TypeInfo* pType = PropertyRoleActor::StaticType();
+    const TypeInfo* pType = PropertyRoleSubject::StaticType();
     SW_REQUIRE_NOT_NULL( pType );
     UIAnimatedProperty health;
     SW_REQUIRE_TRUE( UIAnimatedProperty::resolve( *pType, "_health", health ).has_value() );

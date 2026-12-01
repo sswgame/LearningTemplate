@@ -256,7 +256,7 @@ namespace sw
     {
         if ( hasEditor() == false )
             return false;
-        // 리로드 · 백엔드 교체는 플레이(PIE)를 잇는다. 세션은 에디터 인스턴스가 내려가며 호스트에 맡기고(`EditorPlaySessionSubsystem::carryOut` — 상태는 `IModuleStateStore`,
+        // 리로드 · 백엔드 교체는 플레이(PIE)를 잇는다. 세션은 에디터 인스턴스가 내려가며 호스트에 맡기고(`EditorPlaySessionSubsystem::carryOut` — 상태는 `IModuleStateTable`,
         // 롤백 스냅샷은 씬 관리자) 새 인스턴스가 되찾는다. 월드 · 씬 오브젝트 · 게임 인스턴스는 처음부터 호스트 것이라 옮길 것이 없다. 언리얼 Live Coding 이 PIE 를 잇는 자리다.
         const bool bCarrySession = reason == FlushReason::Reload || reason == FlushReason::BackendSwap;
         if ( bCarrySession )

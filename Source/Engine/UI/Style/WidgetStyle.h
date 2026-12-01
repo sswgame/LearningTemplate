@@ -69,7 +69,7 @@ namespace sw
         void readComponents( UIStyleField field, float32 ( &outArr )[4] ) const;
         /** @brief 성분을 수치 필드에 씁니다. 수치가 아닌 필드는 건드리지 않습니다. */
         void writeComponents( UIStyleField field, const float32 ( &arr )[4] );
-        /** @brief 필드 하나의 값을 @p source 에서 이 스타일로 옮깁니다(수치 필드는 표의 성분으로, 폰트 · 전환은 값째). 상속(`UIStyleSet`)이 씁니다. */
+        /** @brief 필드 하나의 값을 @p source 에서 이 스타일로 옮깁니다(수치 필드는 표의 성분으로, 폰트 · 전환은 값째). 상속(`UIStyleResolver`)이 씁니다. */
         void copyFieldFrom( const WidgetStyle& source, UIStyleField field );
     };
 } // namespace sw
@@ -198,7 +198,7 @@ namespace sw
     /**
      * @struct UIComputedStyle
      * @brief 위젯 하나의 계산된 스타일입니다. 값과 "규칙이 정했거나 물려받은 필드" 비트를 가집니다. 정하지 않은 필드는 위젯 자기 필드(코드나 문서가 넣은 기본 겉모습)를 씁니다.
-     * @details 같은 규칙 세트와 같은 부모 스타일을 가진 위젯은 한 객체를 공유한다(`UIStyleSet`). 값은 바꾸지 않는다.
+     * @details 같은 규칙 세트와 같은 부모 스타일을 가진 위젯은 한 객체를 공유한다(`UIStyleResolver`). 값은 바꾸지 않는다.
      */
     struct SW_API UIComputedStyle
     {

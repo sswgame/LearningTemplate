@@ -886,7 +886,7 @@ namespace sw
                     // 오프셋은 셰이더가 받는 접힌 시계로 잰다(감사 C-12) — 접지 않은 시계로 재면 오프셋이 실행 시간만큼 커져 float 정밀도를 잃는다.
                     if ( bEntering )
                     {
-                        const float32 shaderClock = crowd.getShaderClock( engine::getSubsystem<EngineConfig>()._shaderTimeRolloverSeconds.toSeconds() );
+                        const float32 shaderClock = crowd.getShaderClock( engine::getSubsystem<EngineConfig>()._shaderTimeRolloverSeconds );
                         setVertexAnimationPhase( request._time - shaderClock );
                     }
                     _frameContext._bPoseNeeded = SW_FALSE;

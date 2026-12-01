@@ -15,8 +15,8 @@
 #include "Engine/Asset/AssetDatabase.h"
 #include "Engine/Asset/Cook/AssetCompanionRule.h"
 #include "Engine/Asset/Reference/AssetReferenceFields.h"
+#include "Engine/Content/AssetIndex.h"
 #include "Engine/Content/AssetPaths.h"
-#include "Engine/Content/AssetRegistry.h"
 #include "Engine/Content/Pack/PackConfig.h"
 #include "Engine/Graphics/Shader/ShaderSourceAsset.h"
 #include "Engine/Serialization/Inherit/AssetRedirect.h"
@@ -73,7 +73,7 @@ namespace sw
             /** @brief 항목 하나가 불렸다고 적습니다. 경로 · GUID 참조는 참조 칸이 푼다. */
             static void appendNamedKey( string_view kind, string_view id, PackReachText& inoutText )
             {
-                if ( id.empty() == false && id.find( '/' ) == string_view::npos && AssetRegistry::isReferenceText( id ) == false )
+                if ( id.empty() == false && id.find( '/' ) == string_view::npos && AssetIndex::isReferenceText( id ) == false )
                     inoutText._listNamedKey.push_back( makeTabKey( kind, id ) );
             }
 

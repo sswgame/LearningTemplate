@@ -7,6 +7,7 @@
 #pragma once
 #include "Core/Container/EnumArray.h"
 #include "Core/Container/vector.h"
+#include "Core/Foundation/Duration.h"
 #include "Core/Foundation/TypeAliases.h"
 #include "Core/String/Name/hashed_string.h"
 #include "Core/Time/TimeSeconds.h"
@@ -95,7 +96,7 @@ namespace sw
         PROPERTY( Category = "Outlaw", DisplayName = "Base Temperature", Tooltip = "Air temperature of the region before the weather" )
         float32 _regionBaseTemperature;
         PROPERTY( Category = "Outlaw", DisplayName = "Seconds Per Day", Min = 1.0, Tooltip = "Real seconds of one game day", Units = s )
-        float32 _secondsPerDay;
+        Duration _dayLengthSeconds;
         PROPERTY( Category = "Outlaw", DisplayName = "Witness Sight Range", Min = 0.0, Tooltip = "How far witnesses see a crime or the player", Units = m )
         float32 _witnessSightRange;
         PROPERTY( Category = "Outlaw", DisplayName = "Starting Money", Min = 0, Tooltip = "Money of a new game, in the catalog currency" )

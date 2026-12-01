@@ -10,7 +10,7 @@
 #include "Core/String/fixed_string.h"
 
 #include "Editor/Common/GUI/Theme/EditorThemeUtil.h"
-#include "Editor/Common/Input/EditorSelfTestInput.h"
+#include "Editor/Common/Input/EditorAutomationInput.h"
 #include "Editor/Viewport/EditorViewportProjectionUtil.h"
 #include "Editor/Viewport/Model/Visualizers/EditorVisualizerDrawList.h"
 
@@ -144,7 +144,7 @@ namespace sw::editor
                     const ImVec2 glyphSize = pFont->CalcTextSizeA( fontSize, FLT_MAX, 0.0f, badge._row._pGlyph );
                     args._pDrawList->AddText( pFont, fontSize, ImVec2{ center.x - glyphSize.x * 0.5f, center.y - glyphSize.y * 0.5f }, EditorColorUtil::toImU32( color.withAlpha( 1.0f ) ),
                                               badge._row._pGlyph );
-                    if ( EditorSelfTestMarks::isEnabled() )
+                    if ( EditorAutomationMarks::isEnabled() )
                     {
                         // 상호작용 없는 항목으로 공간만 남긴다 — 캔버스의 누름(피킹)을 뺏지 않는다.
                         ImGui::ItemAdd( ImRect{
@@ -152,7 +152,7 @@ namespace sw::editor
                                             ImVec2{center.x + radius, center.y + radius}
                         },
                                         0, nullptr, ImGuiItemFlags_NoNav );
-                        EditorSelfTestMarks::recordFormat( "viewport.billboard.%#", badge._name.c_str() );
+                        EditorAutomationMarks::recordFormat( "viewport.billboard.%#", badge._name.c_str() );
                     }
                 }
             }

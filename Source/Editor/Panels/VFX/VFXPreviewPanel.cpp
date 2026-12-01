@@ -11,8 +11,8 @@
 #include "Editor/Common/GUI/Panel/EditorPanelRegistrySubsystem.h"
 #include "Editor/Common/GUI/Panel/EditorPreviewPanel.h"
 #include "Editor/Common/GUI/Theme/EditorThemeUtil.h"
+#include "Editor/Common/Input/EditorAutomationInput.h"
 #include "Editor/Common/Input/EditorInputGUI.h"
-#include "Editor/Common/Input/EditorSelfTestInput.h"
 #include "Editor/Common/Widgets/EditorWidgets.h"
 #include "Editor/Common/Widgets/PropertyGrid/EditorPropertyGrid.h"
 #include "Editor/Common/Workspace/Asset/EditorAssetTypeRegistry.h"
@@ -245,14 +245,14 @@ namespace sw::editor
             return;
         }
         const bool bDuplicate = EditorWidgets::drawButton( { EditorButtonShape::Text, EditorThemeUtil::makeStableLabel( SW_LOCKEY( "EdVerb", "Duplicate" ), "DuplicateEmitter" ) } );
-        EditorSelfTestMarks::record( "vfx.duplicateEmitter" );
+        EditorAutomationMarks::record( "vfx.duplicateEmitter" );
         ImGui::SameLine();
         bool bRemove = false;
         {
             const EditorChromeScope disabledScope = EditorChrome::beginDisabled( _model.getEmitterRows().size() < 2 ); // 방출기 없는 효과는 로드 오류다
             bRemove                               = EditorWidgets::drawButton( { EditorButtonShape::Text, EditorThemeUtil::makeStableLabel( SW_LOCKEY( "EdVerb", "Remove" ), "RemoveEmitter" ) } );
         }
-        EditorSelfTestMarks::record( "vfx.removeEmitter" );
+        EditorAutomationMarks::record( "vfx.removeEmitter" );
         _grid.drawSearchBar( "vfx.search" );
         EditorPropertyGridTarget target{};
         target._pInstance = _model.editSelectedEmitter();
@@ -293,12 +293,12 @@ namespace sw::editor
         EditorChrome::sameLineIfFits( EditorChrome::measureSmallButton( SW_LOCKEY( "EdText", "Restart" ) ) );
         if ( EditorWidgets::drawButton( { EditorButtonShape::Text, SW_LOCKEY( "EdText", "Restart" ) } ) )
             VFXPreviewViewModel::restartSubject( getPreviewScene() );
-        EditorSelfTestMarks::record( "vfx.restart" );
+        EditorAutomationMarks::record( "vfx.restart" );
         EditorWidgets::drawTooltip( SW_LOCKEY( "EdTip", "PlayTheEffectAgainFromTheStart" ) );
         EditorChrome::sameLineIfFits( EditorChrome::measureSmallButton( SW_LOCKEY( "EdVerb", "Stop" ) ) );
         if ( EditorWidgets::drawButton( { EditorButtonShape::Text, SW_LOCKEY( "EdVerb", "Stop" ) } ) )
             VFXPreviewViewModel::stopSubject( getPreviewScene() );
-        EditorSelfTestMarks::record( "vfx.stop" );
+        EditorAutomationMarks::record( "vfx.stop" );
         EditorWidgets::drawTooltip( SW_LOCKEY( "EdTip", "StopAndClearTheParticles" ) );
         ImGui::SameLine();
         // GPU 방출기의 살아 있는 입자는 GPU 버퍼에만 있다 — 이번 재생에서 만든 수(일정)와 CPU 방출기의 살아 있는 수를 따로 보인다.
@@ -316,7 +316,7 @@ namespace sw::editor
             const bool                  bSolo = _model.getSoloEmitter() == static_cast<int32>( rowIndex );
             if ( EditorWidgets::drawButton( { EditorButtonShape::Chip, SW_LOCKEY( "EdVFX", "Solo" ), bSolo } ) )
                 _model.toggleSolo( static_cast<int32>( rowIndex ) ); // 보기 상태 — 되돌리기에 남기지 않는다
-            EditorSelfTestMarks::recordFormat( "vfx.solo.%#", rowIndex );
+            EditorAutomationMarks::recordFormat( "vfx.solo.%#", rowIndex );
             EditorWidgets::drawTooltip( SW_LOCKEY( "EdVFX", "SoloTip" ) );
             ImGui::SameLine();
             const string text         = SW_LOCKEYFORMAT( "EdFormat", "Max", TextArgumentList().addText( "name", row._name.c_str() ).addText( "blend", row._bAdditive ? "additive" : "alpha" ).addText( "looping", row._loopMode == LoopMode::Loop ? "yes" : "no" ).addInteger( "maxParticles", static_cast<int64>( row._maxParticles ) ).addText( "texturePath", row._texturePath.c_str() ) );
@@ -328,7 +328,7 @@ namespace sw::editor
                     textColor.push( EditorStyleColor{ ImGuiCol_Text, SW_THEME_COLOR( "Base", "TextMuted" ) } ); // 격리로 꺼진 방출기는 흐리게
                 bPicked = EditorWidgets::drawSelectable( { text.c_str(), getSelectedEmitter() == static_cast<int32>( rowIndex ) } );
             }
-            EditorSelfTestMarks::recordFormat( "vfx.emitter.%#", rowIndex );
+            EditorAutomationMarks::recordFormat( "vfx.emitter.%#", rowIndex );
             if ( bPicked )
                 _model.selectEmitter( static_cast<uint32>( rowIndex ) ); // 보기 상태 — 되돌리기에 남기지 않는다
         }
@@ -340,11 +340,11 @@ namespace sw::editor
         EditorDropResult drop{};
         if ( EditorInputGUI::acceptDrop( EditorDropTargetDesc{ EditorPayloadKindSet{ EditorPayloadKind::Asset }, ".prefab.xml" }, drop ) )
             _model.editTargetPrefabPath() = drop._name;
-        EditorSelfTestMarks::record( "vfx.targetField" );
+        EditorAutomationMarks::record( "vfx.targetField" );
         ImGui::SameLine();
         if ( EditorWidgets::drawButton( { EditorButtonShape::Text, pSpawn } ) )
             _model.spawnTargetFromField(); // 빈 칸이면 타깃을 치운다
-        EditorSelfTestMarks::record( "vfx.targetSpawn" );
+        EditorAutomationMarks::record( "vfx.targetSpawn" );
         EditorWidgets::drawTooltip( SW_LOCKEY( "EdVFX", "TargetSpawnTip" ) );
 
         if ( isDocumentLoadFailed() == false ) // 읽지 못한 효과는 걸지 않는다
@@ -361,7 +361,7 @@ namespace sw::editor
         else
             viewSize._y *= 0.5f;
         drawPreviewViewport( viewSize, false ); // 기즈모가 없다
-        EditorSelfTestMarks::record( "vfx.previewScene" );
+        EditorAutomationMarks::record( "vfx.previewScene" );
         if ( bSideBySide )
             ImGui::SameLine();
         {

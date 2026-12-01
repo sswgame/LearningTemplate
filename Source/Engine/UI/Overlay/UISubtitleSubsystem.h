@@ -7,6 +7,7 @@
 #include "Core/Container/string.h"
 #include "Core/Container/vector.h"
 #include "Core/Delegate/Subscription.h"
+#include "Core/Foundation/Duration.h"
 #include "Core/Foundation/Macros.h"
 #include "Core/Foundation/TypeAliases.h"
 #include "Core/Subsystem/Subsystem.h"
@@ -35,7 +36,7 @@ namespace sw
     {
         string         _speaker{};                 ///< 화자 이름입니다(현지화 키 · 메시지 · 원문 — 그릴 때 풀린다, 비면 이름 줄을 접습니다).
         string         _text{};                    ///< 줄의 글입니다(현지화 키 · 메시지 · 원문 — 그릴 때 풀린다).
-        float32        _durationSeconds{ 0.0f };   ///< 보이는 시간
+        Duration       _durationSeconds{};         ///< 보이는 시간
         float32        _remainingSeconds{ 0.0f };  ///< 남은 시간입니다(보이기 시작한 뒤부터 줄어듭니다).
         SoundPlayingID _voicePlayingID{};          ///< 이 줄을 낸 음성의 재생 id 입니다. 비었으면 음성이 없는 줄입니다.
         uint32         _id{ 0 };                   ///< `post` 가 돌려준 번호
@@ -97,7 +98,7 @@ namespace sw
          * @param durationSeconds 보이는 시간입니다. 0 이하면 읽기 시간(`computeReadingSeconds`)을 씁니다.
          * @return 줄 번호(1 부터)입니다.
          */
-        uint32 post( string_view speaker, string_view text, float32 durationSeconds = 0.0f );
+        uint32 post( string_view speaker, string_view text, Duration durationSeconds = Duration::zero() );
         /** @brief 줄 @p lineID 를 지금 내립니다(보이는 중이든 기다리는 중이든). 없는 번호면 아무 일도 하지 않습니다. */
         void remove( uint32 lineID );
         /** @brief 자막을 받는 자리(`ISubtitleSink`)입니다. 기동이 이 멤버를 그 타입으로 건다(`SubsystemCollection::exposeMember`). */
@@ -117,7 +118,7 @@ namespace sw
         void update( RealSeconds unscaledDeltaTime );
 
         /** @brief 텍스트 @p text 의 읽기 시간입니다. max( 최소 표시 시간, 글자(코드 포인트) 수 × 글자당 시간 ) 입니다. */
-        float32 computeReadingSeconds( string_view text ) const;
+        Duration computeReadingSeconds( string_view text ) const;
         /** @brief 크기 설정(`gv_subtitleSize` 0 작게 · 1 보통 · 2 크게)에 해당하는 글 크기 배율입니다. 범위 밖이면 가까운 끝 값을 씁니다. */
         float32 computeSizeScale( int32 sizeSetting ) const;
 
@@ -151,7 +152,7 @@ namespace sw
             {
             }
 
-            uint32 postSubtitle( string_view speaker, string_view text, float32 durationSeconds ) override { return _owner.post( speaker, text, durationSeconds ); }
+            uint32 postSubtitle( string_view speaker, string_view text, Duration duration ) override { return _owner.post( speaker, text, duration ); }
             void   removeSubtitle( uint32 lineID ) override { _owner.remove( lineID ); }
             void   clearSubtitles() override { _owner.clear(); }
 

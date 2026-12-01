@@ -50,7 +50,7 @@ namespace sw
         void            beginCommandList() override;
         void            endCommandListNative() override;
         void            writeTimestamp( uint32 slotIndex ) override;
-        /** @brief 디바이스가 종료될 때 쌍을 지금 파괴하고 연결을 끊습니다(`RHILiveCommandListSet::detachAll`). */
+        /** @brief 디바이스가 종료될 때 쌍을 지금 파괴하고 연결을 끊습니다(`RHILiveCommandListTracker::detachAll`). */
         void detachFromDevice();
 
         void blitTextureNative( const RHICheckedTextureBlit& blit ) override;
@@ -59,8 +59,8 @@ namespace sw
         void prepareTextureForUnorderedAccessNative( RHITextureHandle texture ) override;
         /** @brief 텍스처 전이를 `vkCmdPipelineBarrier` 한 번으로 냅니다(`VulkanRHIDevice::transitionTextureLayouts`). 단일 `prepareTextureFor*Native` 도 원소 하나로 이 길을 지난다. */
         void transitionTexturesNative( const RHITextureTransition* pTransition, uint32 count ) override;
-        void drawNative( uint32 vertexCount, uint32 startVertex = 0 ) override;
-        void drawInstancedNative( uint32 vertexCount, uint32 instanceCount, uint32 startVertex = 0, uint32 startInstance = 0 ) override;
+        void drawNative( uint32 vertexCount, uint32 startVertex ) override;
+        void drawInstancedNative( uint32 vertexCount, uint32 instanceCount, uint32 startVertex, uint32 startInstance ) override;
         /** @brief 버퍼의 이번 프레임 슬롯에 씁니다. 이 백엔드의 커맨드 스트림은 버퍼 버전을 갖지 않습니다. */
         void                     updateConstantBufferNative( const RHICheckedBufferWrite& write ) override;
         void                     dispatchComputeNative( uint32 threadGroupCountX, uint32 threadGroupCountY, uint32 threadGroupCountZ ) override;
@@ -68,7 +68,7 @@ namespace sw
         void                     setScissorRectNative( const RHIScissorRect& rect ) override;
         void                     drawIndirectNative( const RHICheckedIndirectArgs& args ) override;
         void                     drawIndexedIndirectNative( const RHICheckedIndirectArgs& args ) override;
-        void                     drawIndexedInstancedNative( uint32 indexCount, uint32 instanceCount, uint32 startIndex = 0, int32 baseVertex = 0, uint32 startInstance = 0 ) override;
+        void                     drawIndexedInstancedNative( uint32 indexCount, uint32 instanceCount, uint32 startIndex, int32 baseVertex, uint32 startInstance ) override;
         void                     dispatchIndirectNative( const RHICheckedIndirectArgs& args ) override;
         void                     beginEventMarker( const utf8* pName ) override;
         void                     writeBreadcrumb( uint32 markerID ) override;
@@ -97,8 +97,11 @@ namespace sw
         /**
          * @brief 바뀐 셰이더 슬롯을 슬롯 세트(set 0)로 확정해 그 바인드 포인트에 바인딩하고 바뀐 루트 상수를 푸시합니다. 텍스처 세트(set 1)는 커맨드 버퍼마다 한 번 두 바인드 포인트에 바인딩합니다.
          * @details 언리얼 Vulkan RHI 처럼 드로우와 디스패치 직전에 부릅니다. 상태가 그대로면 아무것도 하지 않습니다.
+         *          상수 칸(b)은 동적 UBO 라, 오프셋만 바뀐 드로우는 세트를 새로 받지 않고 같은 세트를 새 동적 오프셋으로 다시 겁니다.
          */
         void flushBindings( RHIBindPoint point );
+        /** @brief 세트를 하나 받아 @p state 의 디스크립터를 쓰고 `VulkanSlotState::_set` 에 둡니다. 세트를 받지 못하면 false 입니다. */
+        [[nodiscard]] bool writeSlotSet( VulkanSlotState& state, bool bCompute );
         /** @brief 공용 표의 슬롯 하나를 버퍼 구간으로 풀어 세트 원소(@p bindingIndex = 종류별 시프트 + 레지스터)에 적습니다. 뗀 칸 · 등록되지 않은 번호는 비운다(뒤는 알린다). */
         void resolveSlot( VulkanSlotState& state, RHIShaderSlotKind kind, uint32 slot, RHIDescriptorIndex index ) const;
         /**

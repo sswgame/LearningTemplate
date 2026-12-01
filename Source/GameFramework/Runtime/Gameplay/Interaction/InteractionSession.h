@@ -52,7 +52,7 @@ namespace sw
          * @brief 시작합니다. 누름 단계이면 즉시 끝납니다. 시작을 일으킨 누름이 그 단계의 누름입니다.
          * @return 시작했으면 true 입니다. 정의가 없거나 단계가 없으면 false 입니다.
          */
-        bool begin( shared_ptr<const InteractionDef> pDef, uint32 actorID );
+        bool begin( shared_ptr<const InteractionDef> pDef, uint32 participantID );
         /**
          * @brief 시간을 진행합니다. @p bHeld 는 지금 누르고 있는지, @p bPressed 는 이번 프레임에 새로 눌렀는지 나타냅니다.
          * @details 누르고 있기 단계에서 떼면 취소되고 진행은 처음부터 다시 시작한다. 연타 단계는 누를 때마다 1/presses 만큼 오르고, 쉬면 decay 만큼 줄어든다.
@@ -84,7 +84,7 @@ namespace sw
         InteractionProgress                         _holdProgress;
         NotificationBuffer<InteractionSessionEvent> _eventBuffer;
         vector<InteractionEvent>                    _listHoldEvent;
-        uint32                                      _actorID;
+        uint32                                      _participantID;
         uint32                                      _beginCount; ///< 시작한 횟수 — 반응 단계가 열리는 때의 난수 씨앗에 든다
         int32                                       _stepIndex;
         float32                                     _mashProgress;

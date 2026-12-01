@@ -112,14 +112,14 @@ namespace sw
         AssetRef<PrefabAsset> _soilPrefab;
         PROPERTY( Category = "Prefabs" )
         AssetRef<PrefabAsset> _cropPrefab;
-        PROPERTY( Required, Category = "Look", DisplayName = "Grass Soil", Tooltip = "Tile colour before tilling", Meta = "Color" )
-        float4 _grassSoilColor;
-        PROPERTY( Required, Category = "Look", DisplayName = "Tilled Soil", Tooltip = "Tile colour once tilled", Meta = "Color" )
-        float4 _tilledSoilColor;
-        PROPERTY( Required, Category = "Look", DisplayName = "Watered Soil", Tooltip = "Tile colour once watered today", Meta = "Color" )
-        float4 _wateredSoilColor;
-        PROPERTY( Required, Category = "Look", DisplayName = "Withered Crop", Tooltip = "Crop colour once withered", Meta = "Color" )
-        float4 _witheredCropColor;
+        PROPERTY( Required, Category = "Look", DisplayName = "Grass Soil", Tooltip = "Tile colour before tilling" )
+        SRGBColor _grassSoilColor;
+        PROPERTY( Required, Category = "Look", DisplayName = "Tilled Soil", Tooltip = "Tile colour once tilled" )
+        SRGBColor _tilledSoilColor;
+        PROPERTY( Required, Category = "Look", DisplayName = "Watered Soil", Tooltip = "Tile colour once watered today" )
+        SRGBColor _wateredSoilColor;
+        PROPERTY( Required, Category = "Look", DisplayName = "Withered Crop", Tooltip = "Crop colour once withered" )
+        SRGBColor _witheredCropColor;
         PROPERTY( Category = "Camera", DisplayName = "Camera Rig", Tooltip = "Object with the CameraDirectorComponent that follows the farmer" )
         GameObjectHandle _cameraRig;
         PROPERTY( Category = "Camera", DisplayName = "Camera Follow", Tooltip = "How far the camera focus moves from the field centre towards the farmer", Min = 0.0, Max = 1.0, Units = ratio )

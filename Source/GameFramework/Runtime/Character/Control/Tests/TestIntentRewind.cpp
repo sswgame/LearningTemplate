@@ -13,6 +13,7 @@
 #include "Core/TestFramework/TestCaseRegistration.h"
 #include "Core/Time/IClock.h"
 
+#include "Engine/Config/GameTimeScaleSubsystem.h"
 #include "Engine/Module/ModuleRegistrationHostSubsystem.h"
 #include "Engine/Object/Component/SceneComponent.h"
 #include "Engine/Object/GameObject/GameObject.h"
@@ -393,6 +394,67 @@ SW_TEST_CASE( IntentRewindTest, ReplaySessionRecordsSavesAndReplays )
     player.update();
     SW_EXPECT_FALSE( player.hasDiverged() );
     SW_EXPECT_TRUE( player.isFinished() );
+}
+
+/**
+ * @brief [IntentRewindTest] 기록 세션의 재생(`replay.play` · `replay.seek` 의 길)은 트는 동안 게임 시간 정지를 쥐고 프레임마다 기록 틱 하나를 돌며, 탐색한 틱에 선 뒤 끝까지 갈라지지 않고 끝에서 정지를 푼다.
+ * @details 호스트 프레임은 세션 `update` 를 손으로 부른다(실제 시간을 기다리지 않는다). 기록 중에는 재생을, 재생 중에는 기록을 시작하지 않는다.
+ */
+SW_TEST_CASE( IntentRewindTest, ReplaySessionPlaysSeeksAndReleasesThePause )
+{
+    constexpr uint32       kTickCount   = 9;
+    constexpr uint32       kKeyInterval = 4;
+    GameTimeScaleSubsystem timeScale;
+    SubsystemCollection    scope;
+    SceneSubsystem&        sceneManager = scope.emplaceSubsystem<SceneSubsystem>();
+    SW_REQUIRE_TRUE( sceneManager.initializeSubsystem() == SubsystemInitResult::Succeeded );
+    SW_REQUIRE_TRUE( scope.bind( &timeScale ) );
+    const game::ScopedGameScope scoped{ scope };
+    GameObjectManager* const    pManager = openRewindScene( sceneManager, 8 );
+    SW_REQUIRE_NOT_NULL( pManager );
+
+    MemoryLocalStoreBackend database;
+    RewindTestGame          instance{ database };
+    ReplaySubsystem         replay{ instance };
+    SW_REQUIRE_TRUE( replay.startRecording( kKeyInterval ).has_value() );
+    for ( uint32 tick = 0; tick < kTickCount; ++tick )
+    {
+        replay.update( 1.0f / 60.0f );
+        pManager->update( 1.0f / 60.0f );
+    }
+    expected<ReplayFile> finished = replay.finishRecording();
+    SW_REQUIRE_TRUE( finished.has_value() );
+
+    SW_REQUIRE_TRUE( replay.startPlayback( *finished ).has_value() );
+    SW_EXPECT_TRUE( replay.isPlaying() );
+    SW_EXPECT_TRUE( timeScale.isPaused() );
+    SW_EXPECT_FALSE( replay.startRecording( kKeyInterval ).has_value() );
+    const ControlSystem* pControl = ControlSystem::find( *pManager );
+    SW_REQUIRE_NOT_NULL( pControl );
+    SW_EXPECT_EQUAL( 0u, pControl->getTick() );
+    replay.update( 1.0f / 60.0f );
+    pControl = ControlSystem::find( *pManager );
+    SW_REQUIRE_NOT_NULL( pControl );
+    SW_EXPECT_EQUAL( 1u, pControl->getTick() );
+
+    SW_REQUIRE_TRUE( replay.seekPlayback( 6 ).has_value() );
+    for ( uint32 frame = 0; frame < kTickCount && replay.isPlaying() && replay.findPlayer()->isSeeking(); ++frame )
+    {
+        replay.update( 1.0f / 60.0f );
+    }
+    pControl = ControlSystem::find( *pManager );
+    SW_REQUIRE_NOT_NULL( pControl );
+    SW_EXPECT_EQUAL( 6u, pControl->getTick() );
+
+    for ( uint32 frame = 0; frame < kTickCount && replay.isPlaying(); ++frame )
+    {
+        replay.update( 1.0f / 60.0f );
+    }
+    SW_EXPECT_FALSE( replay.isPlaying() );
+    SW_EXPECT_FALSE( timeScale.isPaused() );
+    pControl = ControlSystem::find( *pManager );
+    SW_REQUIRE_NOT_NULL( pControl );
+    SW_EXPECT_EQUAL( kTickCount, pControl->getTick() );
 }
 
 /**

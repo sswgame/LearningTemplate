@@ -10,6 +10,7 @@
 #include "Core/Foundation/TypeAliases.h"
 
 #include "Engine/Graphics/RHI/RHICapabilities.h"
+#include "Engine/Graphics/RHI/RHIConstants.h"
 #include "Engine/Graphics/RenderState/RenderState.h"
 #include "Engine/Graphics/Shader/Binding/ShaderBindingSlots.h"
 
@@ -21,19 +22,33 @@ namespace sw
      */
     struct VulkanPhysicalDeviceProbe
     {
-        static constexpr uint32 kShaderStageCompute     = 0x00000020; ///< VK_SHADER_STAGE_COMPUTE_BIT
-        static constexpr uint32 kSubgroupBasic          = 0x00000001; ///< VK_SUBGROUP_FEATURE_BASIC_BIT
-        static constexpr uint32 kSubgroupBallot         = 0x00000008; ///< VK_SUBGROUP_FEATURE_BALLOT_BIT
-        static constexpr uint32 kARMProprietaryDriverID = 9;          ///< VK_DRIVER_ID_ARM_PROPRIETARY
+        static constexpr uint32 kShaderStageCompute     = 0x00000020;  ///< VK_SHADER_STAGE_COMPUTE_BIT
+        static constexpr uint32 kSubgroupBasic          = 0x00000001;  ///< VK_SUBGROUP_FEATURE_BASIC_BIT
+        static constexpr uint32 kSubgroupBallot         = 0x00000008;  ///< VK_SUBGROUP_FEATURE_BALLOT_BIT
+        static constexpr uint32 kARMProprietaryDriverID = 9;           ///< VK_DRIVER_ID_ARM_PROPRIETARY
+        static constexpr uint32 kQueueGraphics          = 0x00000001;  ///< VK_QUEUE_GRAPHICS_BIT
+        static constexpr uint32 kQueueCompute           = 0x00000002;  ///< VK_QUEUE_COMPUTE_BIT
+        static constexpr uint32 kQueueTransfer          = 0x00000004;  ///< VK_QUEUE_TRANSFER_BIT
+        static constexpr uint32 kNoQueueFamily          = 0xFFFFFFFFu; ///< 찾는 패밀리가 없다(VK_QUEUE_FAMILY_IGNORED 와 같은 값)
 
         /// @brief 슬롯 세트(set 0)가 모든 단계에 보이게 선언한 저장 버퍼 수입니다(t 띠 + u 띠, `VulkanRHIDevice::createDescriptorResources`). 명세 최솟값은 4 다.
         static constexpr uint32 kMinPerStageStorageBuffers = shaderslot::kSRVSlotCount + shaderslot::kComputeUAVSlotCount;
         /// @brief 파이프라인 레이아웃이 선언하는 푸시 상수 바이트입니다. 명세 최솟값 이하임을 ShaderBindingSlots.h 가 static_assert 로 본다.
         static constexpr uint32 kPushConstantBytes = shaderslot::kRootConstantBytes;
+        /// @brief 슬롯 세트(set 0)의 동적 UBO 수입니다(b 띠, `VulkanRHIDevice::createDescriptorResources`).
+        static constexpr uint32 kMinSetUniformBuffersDynamic = shaderslot::kConstantBufferSlotCount;
+        static_assert( kMinSetUniformBuffersDynamic <= 8, "maxDescriptorSetUniformBuffersDynamic 의 명세 최솟값(8)을 넘으면 장치 고르기가 장치를 건너뛰기 시작한다" );
 
         uint32 _maxComputeWorkGroupInvocations{ 0 };
         uint32 _maxComputeWorkGroupSizeX{ 0 };
         uint32 _maxPerStageDescriptorStorageBuffers{ 0 };
+        /// @name 슬롯 세트의 동적 UBO 한도입니다. 파이프라인 레이아웃에 update-after-bind 세트(텍스처 세트)가 함께 있어 두 한도를 모두 본다
+        ///       (VUID-VkPipelineLayoutCreateInfo-descriptorType-03030 · VUID-VkPipelineLayoutCreateInfo-pSetLayouts-03038).
+        /// @{
+        uint32 _maxSetUniformBuffersDynamic{ 0 };                ///< VkPhysicalDeviceLimits::maxDescriptorSetUniformBuffersDynamic
+        uint32 _maxSetUpdateAfterBindUniformBuffersDynamic{ 0 }; ///< VkPhysicalDeviceVulkan12Properties::maxDescriptorSetUpdateAfterBindUniformBuffersDynamic
+        /// @}
+        uint32 _minUniformBufferOffsetAlignment{ 0 }; ///< VkPhysicalDeviceLimits::minUniformBufferOffsetAlignment(동적 오프셋은 이 배수여야 한다)
         uint32 _maxPushConstantsSize{ 0 };
         uint32 _maxColorAttachments{ 0 };
         /// @name 텍스처 세트(set 1)의 update-after-bind 한도입니다(VkPhysicalDeviceVulkan12Properties). 두 배열이 `shaderslot::bindless` 의 칸 수만큼 선언된다.
@@ -70,6 +85,16 @@ namespace sw
             return ( _subgroupSupportedStages & kShaderStageCompute ) != 0 && ( _subgroupSupportedOperations & kWaveOperations ) == kWaveOperations;
         }
 
+        /**
+         * @brief 상수 버퍼 오프셋(링 칸 · 페이지 구간, 모두 `constant::render::kConstantBufferAlignment` 배수)을 동적 오프셋으로 받는 장치인지입니다.
+         * @details 동적 오프셋은 minUniformBufferOffsetAlignment 의 배수여야 한다(VUID-vkCmdBindDescriptorSets-pDynamicOffsets-01971). 명세가 그 값을 256 이하의 2 의 거듭제곱으로 묶지만
+         *          엔진 정렬이 그것을 나누는지는 장치 값으로 본다(GL 의 GL_UNIFORM_BUFFER_OFFSET_ALIGNMENT 검사와 같은 자리).
+         */
+        [[nodiscard]] bool isConstantBufferAlignmentAccepted() const
+        {
+            return _minUniformBufferOffsetAlignment != 0 && constant::render::kConstantBufferAlignment % _minUniformBufferOffsetAlignment == 0;
+        }
+
         /** @brief 필수에 못 미친 첫 항목의 이름입니다(건너뛴 이유로 로그에 싣는다). 모두 넘으면 nullptr 입니다. */
         [[nodiscard]] const utf8* findMissingRequirement() const
         {
@@ -79,6 +104,10 @@ namespace sw
                 return "maxComputeWorkGroupInvocations / maxComputeWorkGroupSize[0]";
             if ( _maxPerStageDescriptorStorageBuffers < kMinPerStageStorageBuffers )
                 return "maxPerStageDescriptorStorageBuffers";
+            if ( _maxSetUniformBuffersDynamic < kMinSetUniformBuffersDynamic || _maxSetUpdateAfterBindUniformBuffersDynamic < kMinSetUniformBuffersDynamic )
+                return "maxDescriptorSetUniformBuffersDynamic / maxDescriptorSetUpdateAfterBindUniformBuffersDynamic";
+            if ( isConstantBufferAlignmentAccepted() == false )
+                return "minUniformBufferOffsetAlignment";
             if ( _maxPushConstantsSize < kPushConstantBytes )
                 return "maxPushConstantsSize";
             // G버퍼(판 3)가 여섯 장을 함께 쓴다. Vulkan 의 최소 보장은 4 라 장치마다 본다(DX · GL · WebGPU 는 8 을 보장한다).
@@ -100,5 +129,20 @@ namespace sw
 
         /** @brief 타일 기반 렌더러로 볼지입니다. 모바일 플랫폼(@p bMobilePlatform)이거나 지연 할당 메모리를 주는 장치(타일러만 준다)면 참입니다. */
         [[nodiscard]] bool isTileBasedRenderer( bool bMobilePlatform ) const { return bMobilePlatform || _bLazilyAllocatedMemory != SW_FALSE; }
+
+        /**
+         * @brief 복사 큐로 쓸 전송 전용 큐 패밀리(TRANSFER 만 있고 GRAPHICS · COMPUTE 가 없다)의 번호입니다. 없으면 `kNoQueueFamily` 입니다.
+         * @details @p pFamilyFlags 는 패밀리마다의 VkQueueFlags 다(`vkGetPhysicalDeviceQueueFamilyProperties` 차례). 그래픽스 · 컴퓨트를 함께 내는 패밀리는 복사 엔진(DMA)이 아니라서 고르지 않는다.
+         *          밉 전체 복사만 내므로 `minImageTransferGranularity` 는 보지 않는다. 오프셋 0 이고 범위가 서브리소스 전체인 복사는 어느 입도에서나 맞다(vkCmdCopyBufferToImage 명세).
+         */
+        [[nodiscard]] static uint32 findTransferOnlyQueueFamily( const uint32* pFamilyFlags, uint32 familyCount )
+        {
+            for ( uint32 family = 0; family < familyCount; ++family )
+            {
+                if ( ( pFamilyFlags[family] & ( kQueueGraphics | kQueueCompute | kQueueTransfer ) ) == kQueueTransfer )
+                    return family;
+            }
+            return kNoQueueFamily;
+        }
     };
 } // namespace sw

@@ -67,7 +67,7 @@ namespace sw
 {
     /**
      * @class IServerDirectoryControl
-     * @brief 점검과 공지를 바꾸는 창입니다. @p actor 는 감사 기록의 GM 계정과 그 허락 확인입니다(라이브 운영 `ILiveEventControl` 과 같다).
+     * @brief 점검과 공지를 바꾸는 창입니다. @p instigator 는 감사 기록의 GM 계정과 그 허락 확인입니다(라이브 운영 `ILiveEventControl` 과 같다).
      */
     class IServerDirectoryControl
     {
@@ -80,10 +80,10 @@ namespace sw
         IServerDirectoryControl( const IServerDirectoryControl& )            = delete;
         IServerDirectoryControl& operator=( const IServerDirectoryControl& ) = delete;
 
-        virtual void setMaintenance( const ServerDirectoryMaintenanceChange& change, const ServiceOperator& actor, string_view memo, UnixMilliseconds now, uint64 requestTag ) = 0;
-        virtual void clearMaintenance( string_view scope, const ServiceOperator& actor, string_view memo, UnixMilliseconds now, uint64 requestTag )                            = 0;
-        virtual void postAnnouncement( const ServerDirectoryAnnouncementChange& change, const ServiceOperator& actor, UnixMilliseconds now, uint64 requestTag )                = 0;
-        virtual void removeAnnouncement( uint64 announcementID, const ServiceOperator& actor, UnixMilliseconds now, uint64 requestTag )                                        = 0;
+        virtual void setMaintenance( const ServerDirectoryMaintenanceChange& change, const ServiceOperator& instigator, string_view memo, UnixMilliseconds now, uint64 requestTag ) = 0;
+        virtual void clearMaintenance( string_view scope, const ServiceOperator& instigator, string_view memo, UnixMilliseconds now, uint64 requestTag )                            = 0;
+        virtual void postAnnouncement( const ServerDirectoryAnnouncementChange& change, const ServiceOperator& instigator, UnixMilliseconds now, uint64 requestTag )                = 0;
+        virtual void removeAnnouncement( uint64 announcementID, const ServiceOperator& instigator, UnixMilliseconds now, uint64 requestTag )                                        = 0;
         /** @brief 끝난 변경을 @p outListCompletion 뒤에 붙입니다. */
         virtual void takeControlCompletions( vector<ServerDirectoryControlCompletion>& outListCompletion ) = 0;
     };

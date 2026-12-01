@@ -1,7 +1,7 @@
 /**
  * @file Editor/Common/Workspace/Selection/ObjectClipboardSubsystem.h
  * @brief 복사한 GameObject 의 직렬화 상태를 담는 버퍼입니다(복사 · 붙여 넣기).
- * @details 편집기 범위의 서브시스템이고, 인스턴스가 내려갈 때 호스트의 맡김 칸(`IModuleStateStore`)에 맡겨 리로드 · 백엔드 교체 뒤에도 복사한 내용이 남는다.
+ * @details 편집기 범위의 서브시스템이고, 인스턴스가 내려갈 때 호스트의 맡김 칸(`IModuleStateTable`)에 맡겨 리로드 · 백엔드 교체 뒤에도 복사한 내용이 남는다.
  *          언리얼은 액터 복사를 텍스트로 내보내 OS 클립보드에 두고(`edactCopySelected` → `FPlatformApplicationMisc::ClipboardCopy`),
  *          유니티는 에디터 프로세스의 내부 붙여 넣기 버퍼에 둔다. 여기는 후자다 — 바이너리 상태라 OS 클립보드에 올리지 않는다.
  */

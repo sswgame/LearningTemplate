@@ -23,7 +23,7 @@ from common.compile_database import QUOTED_INCLUDE  # noqa: E402
 
 from common.golden_names import SCENARIO_SUFFIX, is_golden_path  # noqa: E402
 from common.paths import is_test_path  # noqa: E402
-from lint.asset_guid import META_EXTENSION, ImportedFolder, parse_meta  # noqa: E402
+from assets.asset_guid import META_EXTENSION, ImportedFolder, parse_meta  # noqa: E402
 
 #: 다른 파일을 적는 글 에셋. 나머지(그림 · 소리 · 모델)는 잎이다.
 TEXT_SUFFIXES = (".xml", ".material", ".json", ".hlsl", ".hlsli", ".pipeline")
@@ -202,7 +202,7 @@ def read_reach(project_root: Path, list_changed: Sequence[str], list_content: Se
 
 def read_reference_map(project_root: Path, list_content: Sequence[str]) -> tuple[dict[str, str], dict[str, set[str]]]:
     """(글 에셋 → 글, 글 에셋 → 그 글이 가리키는 Content 파일들), 모두 Content 기준. `list_content` 는 추적하는 Content 파일(저장소 기준)이다."""
-    from lint.asset_guid import load_rules
+    from assets.asset_guid import load_rules
     content_root = project_root / "Content"
     list_id = [path[len("Content/"):] for path in list_content if path.startswith("Content/") and not is_golden_path(path)]
     set_content = frozenset(path for path in list_id if not path.endswith(META_EXTENSION))

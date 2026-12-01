@@ -18,8 +18,8 @@
 
 #include "Engine/Asset/AssetDatabase.h"
 #include "Engine/Asset/Reference/AssetReferenceFields.h"
+#include "Engine/Content/AssetIndex.h"
 #include "Engine/Content/AssetPaths.h"
-#include "Engine/Content/AssetRegistry.h"
 #include "Engine/Content/AssetScanCache.h"
 #include "Engine/Content/ContentHash.h"
 #include "Engine/Graphics/Shader/ShaderSourceAsset.h"
@@ -272,7 +272,7 @@ namespace sw::editor
     {
         using Internal                       = EditorAssetIndexInternal;
         const vector<string>& listDomain     = AssetReferenceFields::getProjectRules().getDomains();
-        const string_view     guidPrefix     = AssetRegistry::kReferencePrefix;
+        const string_view     guidPrefix     = AssetIndex::kReferencePrefix;
         const size_t          guidTextLength = guidPrefix.size() + AssetGUID::kTextLength;
         uint32                line           = 1;
         size_t                offset         = 0;
@@ -292,7 +292,7 @@ namespace sw::editor
                 const optional<AssetGUID> guid     = AssetGUID::tryParse( guidText );
                 if ( guid.has_value() )
                 {
-                    outListLink.push_back( EditorAssetLink{ AssetRegistry::makeReferenceText( *guid ), line, Internal::isBaseAttributeValue( text, offset ) } );
+                    outListLink.push_back( EditorAssetLink{ AssetIndex::makeReferenceText( *guid ), line, Internal::isBaseAttributeValue( text, offset ) } );
                     offset += guidTextLength;
                     continue;
                 }
@@ -600,7 +600,7 @@ namespace sw::editor
     {
         const auto itPath = _data._mapGUIDToPath.find( guid );
         if ( itPath == _data._mapGUIDToPath.end() )
-            return AssetRegistry::resolve( guid ); // 임포트 산출물은 파일에 정체성이 없다 — 줄은 런타임 색인이 원본에서 만든다
+            return AssetIndex::resolve( guid ); // 임포트 산출물은 파일에 정체성이 없다 — 줄은 런타임 색인이 원본에서 만든다
         return itPath->second.front();
     }
 
@@ -608,7 +608,7 @@ namespace sw::editor
     {
         const auto itGUID = _data._mapPathToGUID.find( PathText::normalizePath( assetID ).str() );
         if ( itGUID == _data._mapPathToGUID.end() )
-            return AssetRegistry::resolveGUID( assetID ); // 임포트 산출물(위와 같다)
+            return AssetIndex::resolveGUID( assetID ); // 임포트 산출물(위와 같다)
         return itGUID->second;
     }
 
@@ -622,7 +622,7 @@ namespace sw::editor
         string                    arrKey[2] = { targetID, {} };
         const optional<AssetGUID> guid      = findGUID( targetID );
         if ( guid.has_value() )
-            arrKey[1] = AssetRegistry::makeReferenceText( *guid );
+            arrKey[1] = AssetIndex::makeReferenceText( *guid );
         for ( const string& key : arrKey )
         {
             const auto itReferrer = key.empty() ? _data._mapReferrer.end() : _data._mapReferrer.find( key );
@@ -636,7 +636,7 @@ namespace sw::editor
                 for ( const EditorAssetLink& link : itEntry->second._listLink )
                 {
                     if ( link._target == key )
-                        outListReference.push_back( EditorAssetReference{ referrerID, targetID, link._line, link._bInlined, AssetRegistry::isReferenceText( key ) } );
+                        outListReference.push_back( EditorAssetReference{ referrerID, targetID, link._line, link._bInlined, AssetIndex::isReferenceText( key ) } );
                 }
             }
         }
@@ -653,16 +653,16 @@ namespace sw::editor
         for ( const EditorAssetLink& link : itEntry->second._listLink )
         {
             string targetID = link._target;
-            if ( AssetRegistry::isReferenceText( targetID ) )
+            if ( AssetIndex::isReferenceText( targetID ) )
             {
-                const optional<AssetGUID> guid = AssetRegistry::parseReferenceText( targetID );
+                const optional<AssetGUID> guid = AssetIndex::parseReferenceText( targetID );
                 const optional<string>    path = guid.has_value() ? findPath( *guid ) : nullopt;
                 if ( path.has_value() == false )
                     continue; // 이 트리에 없는 정체성 — 대상 없음
                 targetID = *path;
             }
             if ( ContainerUtil::contains( _data._mapEntry, targetID ) )
-                outListReference.push_back( EditorAssetReference{ referrerID, targetID, link._line, link._bInlined, AssetRegistry::isReferenceText( link._target ) } );
+                outListReference.push_back( EditorAssetReference{ referrerID, targetID, link._line, link._bInlined, AssetIndex::isReferenceText( link._target ) } );
         }
     }
 
@@ -713,7 +713,7 @@ namespace sw::editor
 
         EditorAssetIndexData data{};
         const StopToken      stopToken = readStopSignal( pState );
-        // 에디터를 열 때마다 모든 글 에셋 · `.meta` 를 다시 읽지 않는다(언리얼 AssetRegistry 캐시 · Godot `filesystem_cache`).
+        // 에디터를 열 때마다 모든 글 에셋 · `.meta` 를 다시 읽지 않는다(언리얼 AssetIndex 캐시 · Godot `filesystem_cache`).
         AssetScanCache       cache{ EditorAssetIndex::kScanPayloadVersion };
         const AbsolutePath   cachePath = AssetScanCache::makeLocalPath( "EditorAssetIndex.bin" );
         const expected<void> loaded    = cache.load( cachePath );

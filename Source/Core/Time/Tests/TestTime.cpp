@@ -22,16 +22,16 @@
  */
 SW_TEST_CASE( TimeTest, ShaderTimeFoldKeepsMillisecondsAfterTenHours )
 {
-    constexpr float64 kRollover = 3600.0;
-    constexpr float64 kTenHours = 10.0 * 3600.0 + 12.25;
-    const float32     before    = sw::TimeRolloverUtil::fold( kTenHours, kRollover );
-    const float32     after     = sw::TimeRolloverUtil::fold( kTenHours + 0.001, kRollover );
-    const float32     unfoldedA = static_cast<float32>( kTenHours );
-    const float32     unfoldedB = static_cast<float32>( kTenHours + 0.001 );
+    constexpr sw::Duration kRollover = sw::Duration::fromSeconds( 3600 );
+    constexpr float64      kTenHours = 10.0 * 3600.0 + 12.25;
+    const float32          before    = sw::TimeRolloverUtil::fold( kTenHours, kRollover );
+    const float32          after     = sw::TimeRolloverUtil::fold( kTenHours + 0.001, kRollover );
+    const float32          unfoldedA = static_cast<float32>( kTenHours );
+    const float32          unfoldedB = static_cast<float32>( kTenHours + 0.001 );
     SW_EXPECT_NEAR( 12.25f, before, 1e-3f );
     SW_EXPECT_NEAR( 0.001f, after - before, 3e-4f );
     SW_EXPECT_TRUE_MSG( unfoldedB - unfoldedA == 0.0f || unfoldedB - unfoldedA > 0.002f, "the unfolded float32 must lose the millisecond (the defect this fold removes)" );
-    SW_EXPECT_NEAR( 0.5f, sw::TimeRolloverUtil::fold( kRollover + 0.5, kRollover ), 1e-4f );
+    SW_EXPECT_NEAR( 0.5f, sw::TimeRolloverUtil::fold( kRollover.toSeconds() + 0.5, kRollover ), 1e-4f );
     SW_EXPECT_NEAR( 3599.0f, sw::TimeRolloverUtil::fold( -1.0, kRollover ), 1e-3f );
 }
 

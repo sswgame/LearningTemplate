@@ -191,7 +191,7 @@ SW_TEST_CASE( SkyTest, FindSkyTakesTheSunFromTheDirectionalLight )
     GameObject*                pLightObject = manager.createGameObject( hashed_string( "Sun" ) );
     DirectionalLightComponent* pLight       = pLightObject != nullptr ? pLightObject->addComponent<DirectionalLightComponent>() : nullptr;
     SW_REQUIRE_NOT_NULL( pLight );
-    pLight->setColor( float3{ 1.0f, 0.5f, 0.25f } );
+    pLight->setColor( SRGBColor{ 1.0f, 0.5f, 0.25f } );
     SW_REQUIRE_TRUE( SkyComponent::findSky( manager, gradient ) );
     const float3 travel = pLight->getLightDirection();
     SW_EXPECT_NEAR( -travel._x, gradient._toSunDirection._x, 1.0e-5f );

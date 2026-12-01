@@ -1,6 +1,22 @@
 {
-    "_comment": "Scripts/lint/rules/cpp_style.py 의 예외. 규칙마다 '경로|클래스' → 까닭이다. stateMutatorMinFunctions 는 규칙 10 의 문턱(.cpp 상태의 공개 칸을 바꾸는 …Internal static 함수 수)이다.",
+    "_comment": "Scripts/lint/rules/cpp_style.py 의 예외. 규칙마다 '경로|클래스' → 까닭이다. stateMutatorMinFunctions 는 규칙 10 의 문턱(.cpp 상태의 공개 칸을 바꾸는 …Internal static 함수 수)이다. durationFloatNames 는 규칙 16 에서 빼는 이름 정규식(대소문자 무시) — 매 프레임 deltaTime · 그 누적 · 남은 시간 · 시간 위치 · 시각 · 잰 값 · 고정 틱 걸음 · 슬라이더 범위는 실수가 맞다. durationFloat 는 아직 Duration 으로 옮기지 않은 폴더(파일이 든 폴더, Tests 는 주인 폴더) → 까닭이다. 옮긴 폴더는 줄을 지운다(전체 실행이 낡은 줄을 잡는다).",
     "_stateMutatorMinFunctions": 2,
+    "_durationFloatNames": ["delta", "elapsed", "remaining", "timer", "pending", "accum", "frame", "step", "phase", "total", "gameSeconds", "cost", "since", "until", "current",
+                            "^_?seconds$", "^(?:from|to)Seconds$", "date", "^exp",
+                            "rebase", "budget", "^milliseconds$", "^kGraphMaxMilliseconds$", "^kMax(?:Latency|Jitter)Milliseconds$", "^kBlockSeconds$", "^clipSeconds$",
+                            "^kSmoothingReferenceSeconds$", "^kFinishTimedWaitSeconds$", "^kIntervalSeconds$", "^interval$", "^tickInterval$", "^tickSeconds$", "^emitSeconds$"],
+    "_durationFloat": {
+        "Source/Engine/Character/PairedAnimation/": "Duration 이전 전 (1 곳) — 칸 · 상수 · 인자를 Duration 으로 옮기면 줄을 지운다",
+        "Source/GameFramework/Kits/Genre/Horror/AsymmetricHorror/": "Duration 이전 전 (2 곳) — 칸 · 상수 · 인자를 Duration 으로 옮기면 줄을 지운다",
+        "Source/GameFramework/Kits/Genre/Simulation/ThemePark/": "Duration 이전 전 (3 곳) — 칸 · 상수 · 인자를 Duration 으로 옮기면 줄을 지운다",
+        "Source/GameFramework/Plugin/Editor/CharacterEditor/Model/": "Duration 이전 전 (4 곳) — 칸 · 상수 · 인자를 Duration 으로 옮기면 줄을 지운다",
+        "Source/GameFramework/Plugin/Editor/MeshModifiers/Model/": "Duration 이전 전 (1 곳) — 칸 · 상수 · 인자를 Duration 으로 옮기면 줄을 지운다",
+        "Source/GameFramework/Runtime/Character/AI/Director/": "Duration 이전 전 (1 곳) — 칸 · 상수 · 인자를 Duration 으로 옮기면 줄을 지운다",
+        "Source/GameFramework/Runtime/Character/Camera/": "Duration 이전 전 (1 곳) — 칸 · 상수 · 인자를 Duration 으로 옮기면 줄을 지운다",
+        "Source/GameFramework/Runtime/Character/Combat/": "Duration 이전 전 (3 곳) — 칸 · 상수 · 인자를 Duration 으로 옮기면 줄을 지운다",
+        "Source/GameFramework/Runtime/Gameplay/Ability/": "Duration 이전 전 (3 곳) — 칸 · 상수 · 인자를 Duration 으로 옮기면 줄을 지운다",
+        "Source/GameFramework/Runtime/World/Lifetime/": "Duration 이전 전 (1 곳) — 칸 · 상수 · 인자를 Duration 으로 옮기면 줄을 지운다"
+    },
     "_stateMutator": {
         "Source/Editor/Common/Asset/ModelImport/MeshFractureUtil.cpp|CapState": "규칙 10 전 코드 — 단면 메움 단계(묶기 · 고리 · 표시 · 다시 짓기)가 CapState 를 차례로 바꾼다. CapState 의 멤버로 옮길 때 지운다",
         "Source/DevTools/Cook/PackCooker.cpp|PackCookTiming": "규칙 10 전 코드 — 파일 넣기 · 묶음 굽기가 시간 누적을 손으로 더한다. PackCookTiming::add… 멤버로 옮길 때 지운다",
@@ -63,7 +79,7 @@
         "Source/Editor/Viewport/Model/Gizmo/EditorColliderHandleMath.h|EditorColliderHandleMath": "여러 타입에 걸친 계산 — 서명마다 받는 타입이 다르고(입력 · 설정 · 결과) 어느 한 타입의 값 · 불변식을 다루지 않는다",
         "Source/Editor/Viewport/Model/Gizmo/TerrainBrush.h|TerrainBrush": "여러 타입에 걸친 계산 — 서명마다 받는 타입이 다르고(입력 · 설정 · 결과) 어느 한 타입의 값 · 불변식을 다루지 않는다",
         "Source/Core/String/formatString.h|FormatString": "다른 갈래의 파일 — 이번 묶음에서 그 갈래가 같은 파일을 고친다(B: 싱글턴 정책 · C: Core/Container · E: 시간). 그 갈래 병합 뒤 주인 우선으로 다시 본다",
-        "Source/Core/Math/PackedValueTraits.h|PackedScalarTraits": "형식 특성(템플릿 trait) — 형식마다 특수화되는 정적 표라 값 타입의 멤버가 될 수 없다",
+        "Source/Core/Math/PackedValues.h|PackedScalarTraits": "형식 특성(템플릿 trait) — 형식마다 특수화되는 정적 표라 값 타입의 멤버가 될 수 없다",
         "Source/Core/Time/WallClock.h|WallClock": "다른 갈래의 파일 — 이번 묶음에서 그 갈래가 같은 파일을 고친다(B: 싱글턴 정책 · C: Core/Container · E: 시간). 그 갈래 병합 뒤 주인 우선으로 다시 본다",
         "Source/ModuleManager/ModuleInstanceUtil.h|ModuleInstanceUtil": "여러 타입에 걸친 계산 — 서명마다 받는 타입이 다르고(입력 · 설정 · 결과) 어느 한 타입의 값 · 불변식을 다루지 않는다",
         "Source/Engine/Animation/AnimationPlayer.h|AnimationSyncGroup": "여러 타입에 걸친 계산 — 서명마다 받는 타입이 다르고(입력 · 설정 · 결과) 어느 한 타입의 값 · 불변식을 다루지 않는다",

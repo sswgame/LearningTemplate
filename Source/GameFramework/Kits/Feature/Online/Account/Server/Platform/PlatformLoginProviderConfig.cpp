@@ -12,7 +12,11 @@
 #include "GameFramework/Kits/Feature/Online/Account/Runtime/AccountTypes.h"
 #include "GameFramework/Kits/Feature/Online/Account/Server/Platform/OidcLoginProvider.h"
 #include "GameFramework/Kits/Feature/Online/Account/Server/Platform/ProfileAPILoginProvider.h"
-#include "GameFramework/Kits/Feature/Online/OnlineCore/Server/OnlineProviderFile.h"
+#include "GameFramework/Kits/Feature/Online/Account/Server/Platform/Provider/Apple/AppleLoginProvider.h"
+#include "GameFramework/Kits/Feature/Online/OnlineCore/Server/OnlineProviderGroup.h"
+#include "GameFramework/Runtime/Foundation/Subsystem/GameSubsystems.h"
+#include "GameFramework/Runtime/Online/HTTP/OwnedHTTPClient.h"
+#include "GameFramework/Runtime/Online/Security/NetSecurity.h"
 
 namespace sw
 {
@@ -76,8 +80,35 @@ namespace sw
             return make_unique<OidcLoginProvider>( settings, pProvider, pHTTPClient );
         }
         if ( settings._kind == PlatformLoginProviderKind::AppleSignIn )
-            return nullptr;                                              // HTTP 클라이언트가 둘 필요해 `PlatformLoginProviderManager` 이 `AppleLoginProvider::create` 로 만든다
+            return nullptr;                                              // HTTP 클라이언트가 둘 필요해 `createProvider` 가 `AppleLoginProvider::create` 로 만든다
         return ProfileAPILoginProvider::create( settings, pHTTPClient ); // `TicketQuery` 는 비밀 키를 읽지 못하면 nullptr(그 함수가 알린다)
+    }
+
+    expected<unique_ptr<IPlatformLoginProvider>> PlatformLoginProviderConfig::createProvider( const PlatformLoginProviderConfig& settings, string_view trustFile, OnlineProviderClients& clients )
+    {
+        const expected<OwnedHTTPClient*> started = clients.startHTTPClient();
+        if ( started.has_value() == false )
+            return unexpected( started.error() );
+        OwnedHTTPClient& oidcClient = **started;
+        // 주소는 설정을 읽을 때 검사했다(`readEntry`). 빈 주소는 그 방식이 쓰지 않는 칸이라 등록이 건너뛴다.
+        if ( const expected<void> tls = oidcClient.registerHostTLS( settings._jwksURL, trustFile, kTrustOption ).and_then( [&]
+        { return oidcClient.registerHostTLS( settings._profileURL, trustFile, kTrustOption ); } );
+             tls.has_value() == false )
+            return unexpected( tls.error() );
+        INetSecurityProvider* const pSecurity = &game::getSubsystem<INetSecurityProvider>();
+        if ( settings._kind != PlatformLoginProviderKind::AppleSignIn )
+            return create( settings, pSecurity, &oidcClient.get() ); // 설정이 틀려 nullptr 이면 그룹이 오류로 바꾼다
+
+        // 교환 · 철회는 JWKS 와 다른 클라이언트로 한다(클라이언트의 응답은 소유한 쪽이 모두 회수한다).
+        const expected<OwnedHTTPClient*> exchangeStarted = clients.startHTTPClient();
+        if ( exchangeStarted.has_value() == false )
+            return unexpected( exchangeStarted.error() );
+        OwnedHTTPClient& exchangeClient = **exchangeStarted;
+        if ( const expected<void> tls = exchangeClient.registerHostTLS( AppleLoginProvider::resolveTokenURL( settings ), trustFile, kTrustOption ).and_then( [&]
+        { return exchangeClient.registerHostTLS( AppleLoginProvider::resolveRevokeURL( settings ), trustFile, kTrustOption ); } );
+             tls.has_value() == false )
+            return unexpected( tls.error() );
+        return AppleLoginProvider::create( settings, pSecurity, &oidcClient.get(), &exchangeClient.get() );
     }
 
     expected<void> PlatformLoginProviderConfig::readEntry( const JSONValue& entry, PlatformLoginProviderConfig& outSettings )

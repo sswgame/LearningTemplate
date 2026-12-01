@@ -87,8 +87,8 @@ namespace sw::editor
             text += textPart.c_str();
         }
         const float32 arrValue[11] = { _fracture._impactPoint._x, _fracture._impactPoint._y, _fracture._impactPoint._z, _fracture._clusterRadius,
-                                       _fracture._clusterFraction, _fracture._sliceJitter, _fracture._interiorUvScale, _fracture._interiorColor._x,
-                                       _fracture._interiorColor._y, _fracture._interiorColor._z, _fracture._interiorColor._w };
+                                       _fracture._clusterFraction, _fracture._sliceJitter, _fracture._interiorUvScale, _fracture._interiorColor._r,
+                                       _fracture._interiorColor._g, _fracture._interiorColor._b, _fracture._interiorColor._a };
         for ( const float32 value : arrValue )
         {
             StringBuilder<constant::buffer::kMax256> textPart;
@@ -185,7 +185,7 @@ namespace sw::editor
 
     bool ModelImportConfig::readRuleKeys( const JSONValue& ruleValue, ModelImportRule& inoutRule, string_view source )
     {
-        bool bRead = JSONFields::readProperties( ruleValue, inoutRule, source, { "lods" } );
+        bool bRead = JSONFields::overlayProperties( ruleValue, inoutRule, source, { "lods" } ); // .meta 덮어쓰기가 고른 규칙 위에 얹는다
         if ( ruleValue.has( "fracture" ) )
             inoutRule._bFracture = SW_TRUE;
         if ( ruleValue.has( "impostor" ) )

@@ -73,8 +73,21 @@ namespace sw
         return string();
     }
 
-    bool XMLFields::readProperties( const XMLNode& node, void* pInstance, const TypeInfo& typeInfo, ValidationContext& context, std::initializer_list<string_view> listHandRead,
-                                    AcceptAttributeFunction pfnHandRead )
+    bool XMLFields::readProperties( const XMLNode& node, void* pInstance, const void* pDefaults, const TypeInfo& typeInfo, ValidationContext& context,
+                                    std::initializer_list<string_view> listHandRead, AcceptAttributeFunction pfnHandRead )
+    {
+        SW_ASSERT( pDefaults != nullptr && "XMLFields::readProperties: the defaults instance is missing - use overlayProperties to keep unwritten fields" );
+        return readAttributes( node, pInstance, pDefaults, typeInfo, context, listHandRead, pfnHandRead );
+    }
+
+    bool XMLFields::overlayProperties( const XMLNode& node, void* pInstance, const TypeInfo& typeInfo, ValidationContext& context, std::initializer_list<string_view> listHandRead,
+                                       AcceptAttributeFunction pfnHandRead )
+    {
+        return readAttributes( node, pInstance, nullptr, typeInfo, context, listHandRead, pfnHandRead );
+    }
+
+    bool XMLFields::readAttributes( const XMLNode& node, void* pInstance, const void* pDefaults, const TypeInfo& typeInfo, ValidationContext& context,
+                                    std::initializer_list<string_view> listHandRead, AcceptAttributeFunction pfnHandRead )
     {
         using Internal = XMLFieldsInternal;
         // 오류 줄에 원소 이름과 id 를 함께 적는다(같은 원소가 여럿이면 어느 것인지 알아야 고친다).
@@ -136,7 +149,27 @@ namespace sw
             }
         }
 
-        // 2) 필수 칸이 빠졌는지 본다. 초기값은 형식일 뿐이라 대신 쓰지 않는다. 부모를 가리키는 원소는 `RequiredAtRoot` 칸을 물려받는다.
+        // 2) 적지 않은 칸은 형식의 기본값으로 되돌린다. 값이 이미 같으면(새 인스턴스) 베끼지 않는다.
+        //    손 읽기 속성은 부르는 쪽 몫이고, 컨테이너는 자식 원소로 채우는 칸이라 두 직렬화기의 `applyPropertyDefault` 처럼 건드리지 않는다.
+        if ( pDefaults != nullptr )
+        {
+            for ( size_t propIndex = 0; propIndex < listProperty.size(); ++propIndex )
+            {
+                const PropertyInfo& prop          = listProperty[propIndex];
+                const string&       attributeName = listAttributeName[propIndex];
+                const bool          bHandRead     = Internal::isHandRead( attributeName, listHandRead ) || ( pfnHandRead != nullptr && pfnHandRead( attributeName.c_str() ) );
+                const bool          bOptional     = PropertySerializer::findOptional( prop ) != nullptr;
+                if ( listWritten[propIndex] != 0 || bHandRead || ( prop._bIsContainer == SW_TRUE && bOptional == false ) )
+                    continue;
+                if ( PropertySerializer::restorePropertyValue( prop, ObjectAddress{ pDefaults }, MutableObjectAddress{ pInstance }, serializeContext ) == false )
+                {
+                    context.addError( "XMLFields.DefaultUnrestored", "<%#> %# could not return to its default (%#)", pElement, attributeName.c_str(), typeInfo._name.c_str() );
+                    bOk = false;
+                }
+            }
+        }
+
+        // 3) 필수 칸이 빠졌는지 본다. 초기값은 형식일 뿐이라 대신 쓰지 않는다. 부모를 가리키는 원소는 `RequiredAtRoot` 칸을 물려받는다.
         const RequiredScope scope = PropertyConstraints::findRequiredScope( listProperty, [&node, &listAttributeName]( const size_t propIndex )
         {
             const utf8* const pText = node.findAttribute( listAttributeName[propIndex].c_str() );
@@ -155,7 +188,7 @@ namespace sw
             }
         }
 
-        // 3) 범위는 자르지 않고 알린다 — 잘라 쓰면 데이터의 실수가 다른 값으로 조용히 돈다. 범위의 원본은 `PROPERTY( Min · Max )` 하나다.
+        // 4) 범위는 자르지 않고 알린다 — 잘라 쓰면 데이터의 실수가 다른 값으로 조용히 돈다. 범위의 원본은 `PROPERTY( Min · Max )` 하나다.
         //    적힌 칸만 본다: 적지 않은 칸은 코드의 초기값이라 파일의 실수가 아니다(필수 칸이 빠지면 그 초기값의 범위 오류가 덧붙어 원인을 가렸다).
         vector<string> listRangeError;
         for ( size_t propIndex = 0; propIndex < listProperty.size(); ++propIndex )
@@ -173,19 +206,19 @@ namespace sw
         return bOk;
     }
 
-    bool XMLFields::readPropertiesAndReport( const XMLNode& node, void* pInstance, const TypeInfo& typeInfo, string_view sourceName, std::initializer_list<string_view> listHandRead,
-                                             AcceptAttributeFunction pfnHandRead )
+    bool XMLFields::readPropertiesAndReport( const XMLNode& node, void* pInstance, const void* pDefaults, const TypeInfo& typeInfo, string_view sourceName,
+                                             std::initializer_list<string_view> listHandRead, AcceptAttributeFunction pfnHandRead )
     {
         ValidationContext context( sourceName );
-        const bool        bRead = readProperties( node, pInstance, typeInfo, context, listHandRead, pfnHandRead );
+        const bool        bRead = readProperties( node, pInstance, pDefaults, typeInfo, context, listHandRead, pfnHandRead );
         (void)context.report();
         return bRead;
     }
 
-    expected<void> XMLFields::tryReadProperties( const XMLNode& node, void* pInstance, const TypeInfo& typeInfo, string_view sourceName )
+    expected<void> XMLFields::tryReadProperties( const XMLNode& node, void* pInstance, const void* pDefaults, const TypeInfo& typeInfo, string_view sourceName )
     {
         ValidationContext issues( sourceName );
-        if ( readProperties( node, pInstance, typeInfo, issues ) )
+        if ( readProperties( node, pInstance, pDefaults, typeInfo, issues ) )
             return {};
         // 첫 문제만 — 뒤 문제는 대개 첫 문제의 결과다. 글 머리는 출처 이름이다(로그의 report 와 같은 꼴).
         Error error{ ErrorKind::InvalidArgument, "a field is unknown, missing or unreadable" };
@@ -199,25 +232,17 @@ namespace sw
         const SerializeContext& context = SerializeContext::getDefault( SerializePurpose::Authoring );
         for ( const PropertyInfo& prop : typeInfo.getPropertiesWithBase() )
         {
-            if ( prop._bIsContainer == SW_TRUE || ValueSerializer::canCarryValueType( prop._typeName, context ) == false )
+            // optional 칸은 원소 하나를 속성으로 쓰고, 비었으면 쓰지 않는다(읽기는 없는 속성을 빈 값으로 둔다).
+            const bool bOptional = PropertySerializer::findOptional( prop ) != nullptr;
+            if ( ( prop._bIsContainer == SW_TRUE && bOptional == false ) || ValueSerializer::canCarryValueType( bOptional ? prop._elementTypeName : prop._typeName, context ) == false )
+                continue;
+            if ( PropertySerializer::isOptionalEmpty( prop, ObjectAddress{ pInstance } ) )
                 continue;
             const string text         = PropertySerializer::formatPropertyText( prop, ObjectAddress{ pInstance }, context );
-            const bool   bOmitDefault = pDefaults != nullptr && prop._metadata->_bRequired == SW_FALSE;
+            const bool   bOmitDefault = pDefaults != nullptr && prop._metadata->_bRequired == SW_FALSE && PropertySerializer::isOptionalEmpty( prop, ObjectAddress{ pDefaults } ) == false;
             if ( bOmitDefault && text == PropertySerializer::formatPropertyText( prop, ObjectAddress{ pDefaults }, context ) )
                 continue;
             node.appendAttribute( XMLFields::getAttributeName( prop ).c_str(), string_view{ text } );
         }
-    }
-
-    bool XMLFields::readOptionalEnumText( const XMLNode& node, const utf8* pName, void* pValue, const hashed_string& enumTypeFqn, ValidationContext& context, bool& outbPresent )
-    {
-        const utf8* const pText = node.findAttribute( pName );
-        outbPresent             = pText != nullptr;
-        if ( pText == nullptr )
-            return true;
-        if ( ValueSerializer::parseTextValue( MutableValueAddress{ pValue }, enumTypeFqn, pText, SerializeContext::getDefault( SerializePurpose::Authoring ) ) )
-            return true;
-        context.addError( "XMLFields.UnknownEnumValue", "<%# %#=\"%#\"> is not a value of %#", node.getName(), pName, pText, enumTypeFqn.c_str() );
-        return false;
     }
 } // namespace sw

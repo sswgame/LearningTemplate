@@ -122,9 +122,9 @@ SW_TEST_CASE( RHIBufferCopyTest, BufferKindDecidesCopyIndirectAndReadback )
     SW_EXPECT_EQUAL( 0u, device._readbackReadCount );
 
     context.beginRenderPass( RHIRenderPassBeginInfo::backBuffer( nullptr, RHIRenderPassLoadOp::Clear ) );
-    context.drawIndirect( vertex );
+    context.drawIndirect( vertex, 0, 1, nullptr, 0 );
     SW_EXPECT_EQUAL( 0u, context._drawNativeCount );
-    context.drawIndirect( structured );
+    context.drawIndirect( structured, 0, 1, nullptr, 0 );
     SW_EXPECT_EQUAL( 1u, context._drawNativeCount );
     context.endRenderPass();
 
@@ -174,9 +174,9 @@ SW_TEST_CASE( RHIBufferCopyTest, IndirectArgsOutsideABufferAreRejected )
     SW_EXPECT_LOG( "RHI.IndirectArgsUnaligned" );
 
     context.beginRenderPass( RHIRenderPassBeginInfo::backBuffer( nullptr, RHIRenderPassLoadOp::Clear ) );
-    context.drawIndirect( structured, 0, 16 );  // 16 x 16 B = 256 B, 끝에 딱 맞다
-    context.drawIndirect( structured, 16, 16 ); // 16 바이트 넘친다
-    context.drawIndirect( structured, 2, 1 );   // 정렬 밖
+    context.drawIndirect( structured, 0, 16, nullptr, 0 );  // 16 x 16 B = 256 B, 끝에 딱 맞다
+    context.drawIndirect( structured, 16, 16, nullptr, 0 ); // 16 바이트 넘친다
+    context.drawIndirect( structured, 2, 1, nullptr, 0 );   // 정렬 밖
     context.drawIndirect( structured, 0, 1, structured, 256 );
     SW_EXPECT_EQUAL( 1u, context._drawNativeCount );
     constexpr uint32 kLastDispatch = 256u - static_cast<uint32>( sizeof( RHIDispatchIndirectCommand ) );
@@ -207,11 +207,11 @@ SW_TEST_CASE( RHIBufferCopyTest, IndirectArgsAreRecordedAsBufferUse )
     SW_EXPECT_LOG( "RHI.IndirectArgsOutside" );
 
     context.beginRenderPass( RHIRenderPassBeginInfo::backBuffer( nullptr, RHIRenderPassLoadOp::Clear ) );
-    context.drawIndirect( outside, 16, 16 ); // 16 바이트 넘친다
+    context.drawIndirect( outside, 16, 16, nullptr, 0 ); // 16 바이트 넘친다
     SW_EXPECT_FALSE( log.hasRecordedUse( outside ) );
     context.drawIndirect( args, 0, 1, count, 0 );
     context.endRenderPass();
-    context.dispatchIndirect( compute );
+    context.dispatchIndirect( compute, 0 );
     SW_EXPECT_TRUE( log.hasRecordedUse( args ) );
     SW_EXPECT_TRUE( log.hasRecordedUse( count ) );
     SW_EXPECT_TRUE( log.hasRecordedUse( compute ) );
@@ -246,7 +246,7 @@ SW_TEST_CASE( RHIBufferCopyTest, UnknownHandlesAreRejected )
     test::FakeRHICommandContext context{ device };
     SW_EXPECT_LOG( "RHI.BufferKindRejected" );
     context.setComputePipelineState( RHIPipelineStateHandle{ 1 } );
-    context.dispatchIndirect( RHIBufferHandle{ 1 } );
+    context.dispatchIndirect( RHIBufferHandle{ 1 }, 0 );
     context.uavBarrier( RHIBufferHandle{ 1 } );
     SW_EXPECT_EQUAL( 0u, context._dispatchNativeCount );
     SW_EXPECT_EQUAL( 0u, context._uavBarrierNativeCount );

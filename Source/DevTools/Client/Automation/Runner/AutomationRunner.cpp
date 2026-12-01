@@ -666,7 +666,7 @@ namespace sw
         _run._compileBusyAtStart                       = _run._pCompileBusy != nullptr ? _run._pCompileBusy->getBusy( SystemMonotonicClock::get().now() ) : Duration::zero();
         _startedUnixMs                                 = WallClock::nowUnixMilliseconds().count();
         LocalCalendarTime calendar{};
-        if ( WallClock::toLocalCalendar( _startedUnixMs / 1000, calendar ) == false )
+        if ( WallClock::toLocalCalendar( _startedUnixMs / constant::time::kMillisecondsPerSecond, calendar ) == false )
             return; // 달력으로 못 바꾸는 플랫폼이면 지역 시각 글은 비운다(유닉스 밀리초는 남는다)
         StringBuilder<constant::buffer::kMax64> text;
         text.appendFormat( "%04d-%02d-%02d %02d:%02d:%02d", calendar._year, calendar._month, calendar._day, calendar._hour, calendar._minute, calendar._second );
@@ -860,7 +860,7 @@ namespace sw
         if ( note.empty() == false )
             text.appendFormat( " (%#)", note );
         // 키 하나가 시나리오 · 백엔드 · 단계 · 프레임을 든다. 값 길이를 넘으면 글자 경계에서 자른다(저장소가 조용히 자르면 UTF-8 중간이 깨진다).
-        engine::getSubsystem<CrashHandler>().setContextValue( "Scenario", AutomationRunTitleInput::truncateUTF8( text.view(), CrashContextStore::kMaxValueLength - 1 ) );
+        engine::getSubsystem<CrashHandler>().setContextValue( "Scenario", AutomationRunTitleInput::truncateUTF8( text.view(), CrashContextTable::kMaxValueLength - 1 ) );
         publishHangSnapshot( position ); // 행 감시 스레드가 읽을 같은 자리(단계 전환 때와 30 프레임마다)
     }
 

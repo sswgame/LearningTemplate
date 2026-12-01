@@ -91,12 +91,12 @@ namespace sw::editor
                 const float3             forward  = float3::transformVector( float3{ 0.0f, 0.0f, 1.0f }, world ).normalize();
                 const float3             right    = float3::transformVector( float3{ 1.0f, 0.0f, 0.0f }, world ).normalize();
                 const float3             center   = pCamera->getWorldPosition() + forward * 6.0f;
-                const float32            duration = static_cast<float32>( seconds );
+                const Duration           duration = Duration::fromSeconds( seconds );
                 pQueue->drawBox( center - right * 1.5f, float3{ 0.5f, 0.5f, 0.5f }, float4{ 1.0f, 0.4f, 0.1f, 1.0f }, duration, "Demo" );
                 pQueue->drawSphere( center + right * 1.5f, 0.6f, float4{ 0.2f, 0.8f, 1.0f, 1.0f }, duration, "Demo" );
                 pQueue->drawArrow( center - right * 0.6f, center + right * 0.6f, float4{ 0.3f, 1.0f, 0.3f, 1.0f }, duration, "Demo" );
                 pQueue->drawText( center + float3{ 0.0f, 1.0f, 0.0f }, "DebugDrawQueueSubsystem demo", float4{ 1.0f, 1.0f, 0.3f, 1.0f }, duration, "Demo" );
-                editor::getSubsystem<DebugOverlaySubsystem>().setFloat( hashed_string( "debugdraw.demo.seconds" ), duration );
+                editor::getSubsystem<DebugOverlaySubsystem>().setFloat( hashed_string( "debugdraw.demo.seconds" ), duration.toSecondsFloat32() );
                 StringBuilder<constant::buffer::kMax256> replyBuilder;
                 replyBuilder.appendFormat( "debug draw demo for %# s", seconds );
                 outReply = string( replyBuilder.view() );

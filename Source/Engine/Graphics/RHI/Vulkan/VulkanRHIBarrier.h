@@ -6,11 +6,13 @@
  *          호출 하나의 단계 마스크는 그 안 모든 배리어의 범위다(https://docs.vulkan.org/refpages/latest/refpages/source/vkCmdPipelineBarrier.html). 단계가 다른 전이를 한 호출에 합치면
  *          모두가 합집합만큼 기다리므로 단계 쌍마다 한 호출로 낸다. 1.3 의 `vkCmdPipelineBarrier2`(synchronization2)는 배리어마다 단계를 적어 한 호출로 끝나지만 하한이 1.2 라
  *          이 길이 정본이다. 호출 수(`RT.Barrier.vkCalls`)가 측정으로 병목이 되면 기기에 있을 때만 쓰는 덧붙임으로 더한다.
- *          큐 소유권 이전은 없다. 비동기 컴퓨트 큐는 그래픽스와 같은 패밀리의 두 번째 큐라(`VulkanRHIDevice::createAsyncComputeCommandList`) 패밀리 번호는 IGNORED 다.
+ *          비동기 컴퓨트 큐는 그래픽스와 같은 패밀리의 두 번째 큐라(`VulkanRHIDevice::createAsyncComputeCommandList`) 패밀리 번호는 IGNORED 다. 큐 패밀리 소유권 이전은
+ *          전송 전용 패밀리의 복사 큐 업로드 하나뿐이다(`makeImageRelease` · `makeImageAcquire` · `QueueAcquireSubmit`).
  *          백엔드 헤더(`VulkanRHIDevice.h`)는 이 헤더를 포함하지 않는다(Vulkan 헤더가 Engine 번역 단위로 새지 않게 — `VulkanRHIHandle.h`). .cpp 와 테스트만 포함한다.
  */
 #pragma once
 #include "Core/Container/EnumArray.h"
+#include "Core/Container/vector.h"
 #include "Core/Log/Logger.h"
 
 #include "Engine/Graphics/RHI/Backend/RHITrackedState.h"
@@ -204,6 +206,91 @@ namespace sw
             barrier.size                = VK_WHOLE_SIZE;
             return barrier;
         }
+
+        /// @name 큐 패밀리 소유권 이전(복사 큐 업로드 → 그래픽스 큐)
+        /// 명세 "Queue Family Ownership Transfer": https://docs.vulkan.org/spec/latest/chapters/synchronization.html#synchronization-queue-transfers
+        /// @{
+        /** @brief 소유권 이전 한쪽(release 또는 acquire)의 이미지 배리어와 그 `vkCmdPipelineBarrier` 단계입니다. 1.2 의 레거시 배리어가 정본이다(파일 머리말). */
+        struct QueueTransferBarrier
+        {
+            VkPipelineStageFlags _srcStages;
+            VkPipelineStageFlags _dstStages;
+            VkImageMemoryBarrier _barrier;
+        };
+
+        /** @brief release · acquire 가 함께 쓰는 꼴입니다. 둘이 같은 레이아웃 · 패밀리 · 범위(이미지 전체)를 적게 한 곳에서 짓는다. */
+        static QueueTransferBarrier makeQueueTransferBarrier( VkImage image, uint32 oldLayout, uint32 newLayout, uint32 aspect, uint32 srcFamily, uint32 dstFamily, const Transition& transition )
+        {
+            QueueTransferBarrier queueTransfer{ transition._srcStages, transition._dstStages, makeImageBarrier( image, oldLayout, newLayout, aspect, transition ) };
+            queueTransfer._barrier.srcQueueFamilyIndex = srcFamily;
+            queueTransfer._barrier.dstQueueFamilyIndex = dstFamily;
+            return queueTransfer;
+        }
+
+        /**
+         * @brief 넘기는 패밀리(@p srcFamily)의 큐에서 낼 release 배리어입니다(이미지 전체). 앞 쓰임(@p oldLayout)의 쓰기를 넘기고 뒤 접근은 0 이다.
+         * @details 명세상 release 의 dst 접근 · 단계는 무시된다. 그래도 1.2 의 `vkCmdPipelineBarrier` 는 dst 단계 0 을 받지 않고 그 큐가 지원하는 단계만 받으므로
+         *          BOTTOM_OF_PIPE 를 적는다(전송 전용 큐에는 셰이더 단계가 없다).
+         */
+        static QueueTransferBarrier makeImageRelease( VkImage image, uint32 oldLayout, uint32 newLayout, uint32 aspect, uint32 srcFamily, uint32 dstFamily )
+        {
+            const Use&       before = requireImageUse( oldLayout );
+            const Transition transition{ before._stages, VK_PIPELINE_STAGE_BOTTOM_OF_PIPE_BIT, before._access & kWriteAccess, 0 };
+            return makeQueueTransferBarrier( image, oldLayout, newLayout, aspect, srcFamily, dstFamily, transition );
+        }
+
+        /**
+         * @brief 받는 패밀리(@p dstFamily)의 큐에서 낼 acquire 배리어입니다. 레이아웃 · 패밀리 · 범위는 release 와 같아야 한다(명세: 전이는 두 번 적어도 한 번 일어난다).
+         * @details 명세상 acquire 의 src 접근 · 단계는 무시되므로 0 · TOP_OF_PIPE 다. 뒤는 새 레이아웃의 쓰임이라 한 큐 업로드가 복사 뒤에 내던 전이와 같은 범위를 막는다.
+         */
+        static QueueTransferBarrier makeImageAcquire( VkImage image, uint32 oldLayout, uint32 newLayout, uint32 aspect, uint32 srcFamily, uint32 dstFamily )
+        {
+            const Use&       after = requireImageUse( newLayout );
+            const Transition transition{ VK_PIPELINE_STAGE_TOP_OF_PIPE_BIT, after._stages, 0, after._access };
+            return makeQueueTransferBarrier( image, oldLayout, newLayout, aspect, srcFamily, dstFamily, transition );
+        }
+
+        /// @brief acquire 를 담은 배치가 복사 큐 신호를 기다리는 단계입니다. release · acquire 는 정해진 단계에서 일어나지 않아 ALL_COMMANDS 만 맞다(명세 같은 절의 NOTE).
+        static constexpr VkPipelineStageFlags kQueueTransferWaitStage = VK_PIPELINE_STAGE_ALL_COMMANDS_BIT;
+
+        /**
+         * @brief 그래픽스 큐 제출의 앞 배치로 끼우는 acquire 배치입니다(`VulkanRHIDevice::submitToGraphicsQueue`). 지역 변수로만 쓴다.
+         * @details 복사 타임라인이 @p value 에 이를 때까지 기다리고, 쌓인 acquire 버퍼(@p listAcquire, 복사 제출 차례)를 낸 뒤 acquire 타임라인에 같은 값을 신호한다.
+         *          두 세마포어가 모두 타임라인이라 값 수는 세마포어 수와 같다(VUID-VkSubmitInfo-pNext-03240 · 03241). `_submit` 은 이 객체의 멤버와 @p listAcquire 를 가리키므로
+         *          복사 · 이동을 막는다. @p listAcquire 는 제출이 끝날 때까지 그대로 둬야 한다.
+         */
+        struct QueueAcquireSubmit
+        {
+            VkSemaphore                   _waitSemaphore;
+            VkSemaphore                   _signalSemaphore;
+            uint64                        _value;
+            VkTimelineSemaphoreSubmitInfo _timeline{};
+            VkSubmitInfo                  _submit{};
+
+            QueueAcquireSubmit( const vector<VkCommandBuffer>& listAcquire, VkSemaphore copyTimeline, VkSemaphore acquireTimeline, uint64 value )
+                : _waitSemaphore{ copyTimeline }
+                , _signalSemaphore{ acquireTimeline }
+                , _value{ value }
+            {
+                _timeline.sType                     = VK_STRUCTURE_TYPE_TIMELINE_SEMAPHORE_SUBMIT_INFO;
+                _timeline.waitSemaphoreValueCount   = 1;
+                _timeline.pWaitSemaphoreValues      = &_value;
+                _timeline.signalSemaphoreValueCount = 1;
+                _timeline.pSignalSemaphoreValues    = &_value;
+                _submit.sType                       = VK_STRUCTURE_TYPE_SUBMIT_INFO;
+                _submit.pNext                       = &_timeline;
+                _submit.waitSemaphoreCount          = 1;
+                _submit.pWaitSemaphores             = &_waitSemaphore;
+                _submit.pWaitDstStageMask           = &kQueueTransferWaitStage;
+                _submit.commandBufferCount          = static_cast<uint32>( listAcquire.size() );
+                _submit.pCommandBuffers             = listAcquire.data();
+                _submit.signalSemaphoreCount        = 1;
+                _submit.pSignalSemaphores           = &_signalSemaphore;
+            }
+            QueueAcquireSubmit( const QueueAcquireSubmit& )            = delete;
+            QueueAcquireSubmit& operator=( const QueueAcquireSubmit& ) = delete;
+        };
+        /// @}
 
         /** @brief 이미지 배리어 @p barrier 를 추적 서브리소스 @p subresource (밉 + 면 x 밉 수 @p mipLevels) 하나로 좁힙니다. `kWholeResource` 면 그대로 둔다. */
         static void narrowToSubresource( VkImageMemoryBarrier& barrier, uint32 subresource, uint32 mipLevels )

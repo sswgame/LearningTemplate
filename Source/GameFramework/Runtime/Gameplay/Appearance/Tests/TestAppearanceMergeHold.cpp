@@ -58,9 +58,9 @@ SW_TEST_CASE( AppearanceMergeHoldTest, BodyStaysHiddenUntilMerged )
 {
     AppearanceMergeHoldTestTask task;
     GameObjectManager           manager;
-    GameObject*                 pActor = manager.createGameObject( hashed_string( "Actor" ) );
-    SW_REQUIRE_NOT_NULL( pActor );
-    SkeletalMeshComponent* pBody = pActor->addComponent<SkeletalMeshComponent>();
+    GameObject*                 pObject = manager.createGameObject( hashed_string( "Actor" ) );
+    SW_REQUIRE_NOT_NULL( pObject );
+    SkeletalMeshComponent* pBody = pObject->addComponent<SkeletalMeshComponent>();
     SW_REQUIRE_NOT_NULL( pBody );
     Subscription registration = pBody->registerAnimationPhaseTask( kAppearanceMergeHoldTask, task );
 

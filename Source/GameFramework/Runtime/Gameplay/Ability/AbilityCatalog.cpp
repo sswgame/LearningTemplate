@@ -374,7 +374,7 @@ namespace sw
         outDef._durationPolicy                = params._durationPolicy;
         outDef._durationSeconds._baseValue    = params._durationSeconds.toSecondsFloat32();
         outDef._durationSeconds._perLevel     = params._secondsPerLevel;
-        outDef._period                        = params._periodSeconds.toSecondsFloat32();
+        outDef._periodSeconds                 = params._periodSeconds.value_or( AbilityEffectDef{}._periodSeconds );
         outDef._bExecutePeriodicOnApplication = params._bExecuteOnApplication ? SW_TRUE : SW_FALSE;
         outDef._bRefreshDurationOnStack       = params._bRefreshOnStack ? SW_TRUE : SW_FALSE;
         outDef._stackLimit                    = params._stackLimit;
@@ -383,10 +383,9 @@ namespace sw
 
         // 주기를 적었으면 0 보다 커야 한다 — 0 은 "주기 없음" 과 구별되지 않아 적은 사람의 뜻(도트 · 리젠)이 조용히 사라지거나 매 프레임 돈다(감사 G-8).
         // 주기는 지속 이펙트에만 뜻이 있다(GAS `Period` 도 Instant 에는 쓰이지 않는다).
-        const bool bPeriodWritten = XMLFields::findFieldAttribute( node, params, params._periodSeconds ) != nullptr;
-        if ( bPeriodWritten && ( params._periodSeconds <= Duration::zero() || outDef._durationPolicy == EffectDurationPolicy::Instant ) )
+        if ( params._periodSeconds.has_value() && ( *params._periodSeconds <= Duration::zero() || outDef._durationPolicy == EffectDurationPolicy::Instant ) )
         {
-            context.addError( "AbilityCatalog.EffectPeriodInvalid", "effect '%#' has period %# - a period must be positive and the effect must not be Instant", pID, params._periodSeconds.toSeconds() );
+            context.addError( "AbilityCatalog.EffectPeriodInvalid", "effect '%#' has period %# - a period must be positive and the effect must not be Instant", pID, params._periodSeconds->toSeconds() );
             return false;
         }
         const bool bDurationWithoutLength = outDef._durationPolicy == EffectDurationPolicy::HasDuration && outDef._durationSeconds._baseValue <= 0.0f;
@@ -442,7 +441,7 @@ namespace sw
         outDef._bOnRemoved     = params._bOnRemoved ? SW_TRUE : SW_FALSE;
         outDef._bPositional    = params._bPositional ? SW_TRUE : SW_FALSE;
         outDef._shake          = params._shake;
-        outDef._shakeSeconds   = params._shakeSeconds.toSecondsFloat32();
+        outDef._shakeSeconds   = params._shakeSeconds;
         outDef._shakeRadius    = params._shakeRadius;
         // 보여 줄 것이 없는 정의는 적은 사람의 실수다 — 조용히 아무것도 하지 않는 큐로 두지 않는다.
         if ( outDef._prefab.empty() && outDef._soundEvent.empty() && outDef._shake <= 0.0f )
@@ -450,7 +449,7 @@ namespace sw
             context.addError( "AbilityCatalog.GameplayCueNeitherPrefab", "gameplay cue '%#' has neither prefab, sound nor shake - skipped", pTag );
             return false;
         }
-        if ( outDef._shake > 0.0f && outDef._shakeSeconds <= 0.0f )
+        if ( outDef._shake > 0.0f && outDef._shakeSeconds <= Duration::zero() )
         {
             context.addError( "AbilityCatalog.GameplayCueShakeWithoutTime", "gameplay cue '%#' shakes the camera without shakeSeconds - skipped", pTag );
             return false;
@@ -506,15 +505,15 @@ namespace sw
                 bValid = false; // 이름 없는 · 깨진 매개변수를 조용히 건너뛰지 않는다
                 continue;
             }
-            if ( XMLFields::findFieldAttribute( paramNode, param, param._text ) != nullptr )
+            if ( param._text.has_value() )
             {
-                config._mapNameParameter.insert_or_assign( param._name, param._text );
+                config._mapNameParameter.insert_or_assign( param._name, *param._text );
                 continue;
             }
             // 글이 아닌 매개변수는 값을 반드시 적는다 — 빠진 값을 0 으로 두지 않는다.
-            if ( XMLFields::findFieldAttribute( paramNode, param, param._value ) != nullptr )
+            if ( param._value.has_value() )
             {
-                config._mapParameter.insert_or_assign( param._name, param._value );
+                config._mapParameter.insert_or_assign( param._name, *param._value );
                 continue;
             }
             context.addError( "AbilityCatalog.AbilityParamNeedsValue", "ability '%#' <Param name=\"%#\"> needs text or value", pID, param._name.c_str() );
@@ -550,16 +549,13 @@ namespace sw
 
             for ( XMLNode attributeNode = setNode.findChild( "Attribute" ); attributeNode; attributeNode = attributeNode.findNextSibling( "Attribute" ) )
             {
-                // 범위는 적은 쪽만 막는다 — 적지 않은 쪽은 구조체 초기값(실수의 끝)이라 "제한 없음" 이다.
+                // 범위는 적은 쪽만 막는다 — 적지 않은 쪽은 빈 값이라 "제한 없음" 이다.
                 AbilitySetAttributeEntry attributeEntry;
                 if ( XMLFields::readProperties( attributeNode, attributeEntry, context ) == false )
                 {
                     context.addError( "AbilityCatalog.AbilitySetAttributeInvalid", "ability set '%#' has an <Attribute> with invalid fields - skipped", pID );
                     return false;
                 }
-                const bool bHasRange = XMLFields::findFieldAttribute( attributeNode, attributeEntry, attributeEntry._minValue ) != nullptr ||
-                                       XMLFields::findFieldAttribute( attributeNode, attributeEntry, attributeEntry._maxValue ) != nullptr;
-                attributeEntry._bHasRange = bHasRange ? SW_TRUE : SW_FALSE;
                 setEntry._listAttribute.push_back( attributeEntry );
             }
             outDef._listAttributeSet.push_back( std::move( setEntry ) );

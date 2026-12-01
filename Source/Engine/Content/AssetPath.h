@@ -41,7 +41,7 @@ namespace sw
         }
 
         [[nodiscard]] bool operator==( const AssetPath& other ) const { return _domain == other._domain && _relative == other._relative; }
-        [[nodiscard]] bool operator!=( const AssetPath& other ) const { return !( *this == other ); }
+        [[nodiscard]] bool operator!=( const AssetPath& other ) const { return ( *this == other ) == false; }
 
     private:
         AssetPath( string domain, string relative )

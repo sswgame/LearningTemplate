@@ -37,7 +37,7 @@ namespace sw
             {
                 for ( const LedgerBalance& balance : listBalance )
                 {
-                    if ( balance._assetID == assetID )
+                    if ( balance._assetID.getText() == assetID )
                         return &balance;
                 }
                 return nullptr;
@@ -61,7 +61,7 @@ namespace sw
                     int64 total = 0;
                     if ( multiplyInRange( price._amount, count, total ) == false )
                         return false;
-                    outListChange.push_back( LedgerBalance{ price._currencyID.getText(), -total, 0 } );
+                    outListChange.push_back( LedgerBalance{ price._currencyID, -total, 0 } );
                 }
                 for ( const OfferGrant& grant : def._listGrant )
                 {
@@ -71,12 +71,12 @@ namespace sw
                     LedgerBalance* pSame = nullptr;
                     for ( LedgerBalance& change : outListChange )
                     {
-                        pSame = change._assetID == grant._assetID.getText() ? &change : pSame;
+                        pSame = change._assetID == grant._assetID ? &change : pSame;
                     }
                     if ( pSame != nullptr )
                         pSame->_amount += total; // 같은 자산을 내고 받는 상품(교환)은 순변화를 본다
                     else
-                        outListChange.push_back( LedgerBalance{ grant._assetID.getText(), total, 0 } );
+                        outListChange.push_back( LedgerBalance{ grant._assetID, total, 0 } );
                 }
                 return true;
             }
@@ -210,7 +210,7 @@ namespace sw
         _state->_listBefore.clear();
         for ( const LedgerBalance& change : listChange )
         {
-            _state->_listBefore.push_back( LedgerBalance{ change._assetID, _state->_pClient->getBalance( change._assetID ), 0 } );
+            _state->_listBefore.push_back( LedgerBalance{ change._assetID, _state->_pClient->getBalance( change._assetID.getText() ), 0 } );
         }
         _state->_onFinished = onFinished;
         _state->_offerID    = pDef->_id;
@@ -241,13 +241,13 @@ namespace sw
             return ShopPurchaseStatus::Unverified;
         for ( const LedgerBalance& after : result._reply._listBalance )
         {
-            const LedgerBalance* pChange  = Internal::findBalance( listChange, after._assetID );
+            const LedgerBalance* pChange  = Internal::findBalance( listChange, after._assetID.getText() );
             const bool           bInRange = after._amount >= -LedgerConstant::kMaxAmount && after._amount <= LedgerConstant::kMaxAmount;
             if ( pChange == nullptr || bInRange == false )
                 return ShopPurchaseStatus::Unverified; // 이 상품과 무관한 자산 · 범위 밖 잔액
             if ( result._reply._bReplayed == SW_TRUE )
                 continue; // 같은 키의 지난 답 — 그 사이 다른 변화가 있어 차이로 대조할 수 없다
-            const LedgerBalance* pBefore = Internal::findBalance( listBefore, after._assetID );
+            const LedgerBalance* pBefore = Internal::findBalance( listBefore, after._assetID.getText() );
             if ( pBefore == nullptr || after._amount - pBefore->_amount != pChange->_amount )
                 return ShopPurchaseStatus::Unverified; // 값 · 수량만큼 움직이지 않았다
         }

@@ -56,7 +56,7 @@ namespace sw
         /** @brief HUD 뷰모델을 채웁니다. HUD 가 없는 씬이면 값만 듭니다. */
         void updateHUD( const ConquestGameModeComponent& director );
         /** @brief 팀 번호(`kNoTeam` 은 중립)의 색입니다. */
-        const float4& findTeamColor( int32 team ) const;
+        const SRGBColor& findTeamColor( int32 team ) const;
 
     private:
         PROPERTY( Category = "Input", DisplayName = "Move Action", Tooltip = "InputMap 2D action: left/right moves the commander (required)" )
@@ -78,11 +78,11 @@ namespace sw
         PROPERTY( Category = "View", DisplayName = "Shown Resource", Tooltip = "Resource id the HUD counts" )
         hashed_string _shownResource;
         PROPERTY( Required, Category = "View", DisplayName = "Neutral Color", Tooltip = "Colour of sites no team holds" )
-        float4 _neutralColor;
+        SRGBColor _neutralColor;
         PROPERTY( Required, Category = "View", DisplayName = "Player Color", Tooltip = "Colour of player sites, soldiers and the commander" )
-        float4 _playerColor;
+        SRGBColor _playerColor;
         PROPERTY( Required, Category = "View", DisplayName = "Enemy Color", Tooltip = "Colour of enemy sites and soldiers" )
-        float4 _enemyColor;
+        SRGBColor _enemyColor;
 
         SW_TRANSIENT PrefabViewBatch _siteViews;
         SW_TRANSIENT PrefabViewBatch _soldierViews;
@@ -173,7 +173,7 @@ namespace sw
         for ( const ConquestSite& site : world.getSites() )
         {
             const ConquestSiteDef& def    = *site._pDef;
-            const float4&          color  = findTeamColor( site._owner );
+            const SRGBColor&       color  = findTeamColor( site._owner );
             const AbsolutePosition center = ConquestGameModeComponent::makePosition( def._x );
             (void)_siteViews.show( manager, _sitePrefab, center + float3{ 0.0f, -Internal::kSiteHeight * 0.5f, 0.0f }, float3{ def._captureRadius * 2.0f, Internal::kSiteHeight, Internal::kSiteDepth }, 0.0f,
                                    color );
@@ -202,7 +202,7 @@ namespace sw
         _commanderViews.end( manager );
     }
 
-    const float4& ConquestViewComponent::findTeamColor( int32 team ) const
+    const SRGBColor& ConquestViewComponent::findTeamColor( int32 team ) const
     {
         if ( team == kConquestPlayerTeam )
             return _playerColor;

@@ -72,9 +72,9 @@ namespace sw
         PROPERTY( Category = "View", DisplayName = "Player Height", Tooltip = "Height of the player's center above the floor", Units = m )
         float32 _playerHeight;
         PROPERTY( Required, Category = "View", DisplayName = "Player Color" )
-        float4 _playerColor;
+        SRGBColor _playerColor;
         PROPERTY( Required, Category = "View", DisplayName = "Invulnerable Color", Tooltip = "Player color while a dash makes it invulnerable" )
-        float4 _invulnerableColor;
+        SRGBColor _invulnerableColor;
 
         SW_TRANSIENT PrefabViewBatch _sphereViews;
         SW_TRANSIENT uint8           _bViewReset         : 1; ///< 이 판에서 HP 바 스냅숏을 연출 없이 다시 두었다
@@ -158,7 +158,7 @@ namespace sw
                                  room.isPlayerInvulnerable() ? _invulnerableColor : _playerColor );
         if ( phase == ActionCombatPhase::Hall || phase == ActionCombatPhase::Boss )
         {
-            _roomLook.forEachSphere( room, [this, &manager]( const AbsolutePosition& position, float32 radius, const float4& color )
+            _roomLook.forEachSphere( room, [this, &manager]( const AbsolutePosition& position, float32 radius, const SRGBColor& color )
             { (void)_sphereViews.show( manager, _spherePrefab, position, float3{ radius * 2.0f }, 0.0f, color ); } );
         }
         _sphereViews.end( manager );

@@ -13,9 +13,18 @@ namespace sw
         /**
          * @brief 프로퍼티에 선언된 기본값(PROPERTY `Default=`)이 있으면 적용합니다. 없으면 아무것도 하지 않습니다.
          * @details 값은 생성된 타입 있는 대입(`PropertyMetadata::_pApplyDefault`)이 넣는다 — 기본값의 철자 · 타입 결함은 컴파일 오류라 여기서 실패할 길이 없다.
-         *          비트필드도 멤버 대입이라 그 비트만 바뀐다.
+         *          비트필드도 멤버 대입이라 그 비트만 바뀐다. optional 칸은 비운다(글 형식에서 적지 않은 칸은 빈 값이다).
          */
         static void applyPropertyDefault( const PropertyInfo& prop, MutableObjectAddress instance );
+
+        // ------------------------------------------------------------------------------
+        // optional 칸(`optional<T>`): 원소 0 · 1 개인 시퀀스다(`OptionalWrapper`). 바이너리 · 차이 저장은 컨테이너 길을 그대로 타고,
+        // 글 형식(XML 속성 · JSON 키)은 원소를 칸의 값 하나로 쓰며 비었으면 칸을 적지 않는다(언리얼 `FOptionalProperty` 의 글 꼴과 같다).
+        // ------------------------------------------------------------------------------
+        /** @brief 중첩이 아닌 optional 칸이면 그 래퍼, 아니면 nullptr 입니다. */
+        [[nodiscard]] SW_API static const ISequenceContainerWrapper* findOptional( const PropertyInfo& prop );
+        /** @brief optional 칸이 비었으면 true 입니다. optional 이 아닌 칸은 false 입니다(글 형식이 그 칸을 적을지 고른다). */
+        [[nodiscard]] SW_API static bool isOptionalEmpty( const PropertyInfo& prop, ObjectAddress instance );
 
         // ------------------------------------------------------------------------------
         // 프로퍼티 값 하나: 비트필드, 컨테이너, 값 세 경우를 한 벌로 처리한다. 직렬화기 셋, 프리팹 오버라이드 도구, 인스펙터가 함께 쓴다
@@ -29,7 +38,16 @@ namespace sw
          *          구조체 안의 칸은 @p context 의 저장 목적이 다루는 것만 본다. 옮길 수 없는 값(`canCarryProperty` 가 거짓)은 같은지 알 수 없어 다르다고 답한다.
          */
         SW_API static bool arePropertyValuesEqual( const PropertyInfo& prop, ObjectAddress instanceA, ObjectAddress instanceB, const SerializeContext& context );
-        /** @brief 텍스트 하나를 프로퍼티 값으로 씁니다(비트필드는 그 비트만). 시간 길이 칸은 칸 이름의 단위로 읽습니다(`readKeyUnitDuration`). 읽지 못하면 false 이고 값은 그대로입니다. 컨테이너는 받지 않습니다. */
+        /**
+         * @brief 칸 하나를 @p defaults 의 값으로 되돌립니다. 값이 이미 같거나 옮길 수 없는 칸(`canCarryProperty` 가 거짓)은 그대로 둡니다.
+         * @details `XMLFields` · `JSONFields` 의 `readProperties` 가 적지 않은 칸을 형식의 기본값으로 되돌릴 때 쓴다. 새 인스턴스면 비교 한 번으로 끝난다.
+         * @return 옮기지 못했으면 false 입니다.
+         */
+        [[nodiscard]] SW_API static bool restorePropertyValue( const PropertyInfo& prop, ObjectAddress defaults, MutableObjectAddress instance, const SerializeContext& context );
+        /**
+         * @brief 텍스트 하나를 프로퍼티 값으로 씁니다(비트필드는 그 비트만). 시간 길이 칸은 칸 이름의 단위로 읽습니다(`readKeyUnitDuration`). 읽지 못하면 false 이고 값은 그대로입니다.
+         *        컨테이너는 optional 칸만 받습니다(글을 원소로 읽어 값을 채운다. 읽지 못하면 비운다).
+         */
         [[nodiscard]] SW_API static bool applyPropertyText( const PropertyInfo& prop, MutableObjectAddress instance, string_view text, const SerializeContext& context );
 
         // ------------------------------------------------------------------------------
@@ -42,6 +60,9 @@ namespace sw
         [[nodiscard]] SW_API static bool readKeyUnitDuration( const PropertyInfo& prop, MutableObjectAddress instance, string_view numberText );
         /** @brief 시간 길이 칸의 값을 칸 이름의 단위로 센 수의 글로 씁니다. 정수면 소수점 없이 씁니다(`1500`). 칸 이름에 단위 접미가 없으면 빈 글입니다. */
         [[nodiscard]] SW_API static string formatKeyUnitDuration( const PropertyInfo& prop, ObjectAddress instance );
+        /** @brief 위 둘의 값 주소 판입니다 — @p value 는 칸의 시간 길이 값(optional 이면 원소) 자체의 주소입니다. 단위는 칸(@p prop)의 이름이 정합니다. */
+        [[nodiscard]] SW_API static bool   readKeyUnitDuration( const PropertyInfo& prop, MutableValueAddress value, string_view numberText );
+        [[nodiscard]] SW_API static string formatKeyUnitDuration( const PropertyInfo& prop, ValueAddress value );
         /**
          * @brief 프로퍼티 값 하나(그 프로퍼티 값 전부)를 바이너리 페이로드로 @p outBytes 끝에 덧붙입니다. 짝은 `applyPropertyBinary` 입니다. 비트필드는 `bool` 로 씁니다.
          * @details 태그 스트림 쓰기, 값 복사, 읽기 실패 되돌리기(`ObjectReadSession`)가 함께 쓴다. 비트필드 · 컨테이너 · 값 세 분기를 한 벌로 둔다.
@@ -73,6 +94,7 @@ namespace sw
 
         /**
          * @brief 객체 안 프로퍼티 값을 사람이 읽을 수 있는 텍스트로 씁니다(XML 속성 값과 같은 형태). 비트필드는 `true` 나 `false`, 컨테이너는 `[n]`(원소 수)입니다.
+         *          optional 칸은 원소의 글이고, 비었으면 빈 글입니다(적을지는 `isOptionalEmpty` 로 고른다).
          *          시간 길이 칸은 칸 이름의 단위로 센 수입니다(`formatKeyUnitDuration`, 짝은 `applyPropertyText`).
          * @param instance 프로퍼티를 가진 객체의 주소입니다. 프로퍼티 오프셋(또는 접근자)으로 값을 찾습니다. 값 자체의 주소(`ValueAddress`)는 받지 않고 `formatValueText` 로 넘깁니다.
          */

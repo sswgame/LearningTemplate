@@ -6,7 +6,7 @@
 
 #include "Editor/Panels/ContentBrowser/Model/ContentBrowserCollectionStore.h"
 
-#include "Engine/Content/AssetRegistry.h"
+#include "Engine/Content/AssetIndex.h"
 
 using namespace sw;
 using namespace sw::editor;
@@ -90,15 +90,15 @@ SW_TEST_CASE( ContentBrowserCollectionStoreTest, RemovedAssetCanBeAddedAgain )
 
 /**
  * @brief [ContentBrowserCollectionStoreTest] 컬렉션은 에셋을 GUID 로 적는다 — 옛 경로 줄은 읽을 때 GUID 가 되고, 옮긴 에셋은 새 자리로 보이며, 색인에 없는 GUID 줄은 지우지 않고 그대로 쓴다
- * @details 프로세스 색인(`AssetRegistry`)을 이 테스트의 표로 잠시 바꾼다. 옮기기는 에디터의 옮기기가 부르는 `AssetRegistry::move` 다.
+ * @details 프로세스 색인(`AssetIndex`)을 이 테스트의 표로 잠시 바꾼다. 옮기기는 에디터의 옮기기가 부르는 `AssetIndex::move` 다.
  */
 SW_TEST_CASE( ContentBrowserCollectionStoreTest, AssetsAreReferencedByGUID )
 {
-    const AssetRegistry previous  = AssetRegistry::install( AssetRegistry{} );
-    const AssetGUID     crateGUID = AssetGUID::create();
-    AssetRegistry::record( crateGUID, "game/kit/crate.mesh" );
-    const string crateReference = AssetRegistry::makeReferenceText( crateGUID );
-    const string lostReference  = AssetRegistry::makeReferenceText( AssetGUID::create() ); // 색인에 없다(지운 에셋)
+    const AssetIndex previous  = AssetIndex::install( AssetIndex{} );
+    const AssetGUID  crateGUID = AssetGUID::create();
+    AssetIndex::record( crateGUID, "game/kit/crate.mesh" );
+    const string crateReference = AssetIndex::makeReferenceText( crateGUID );
+    const string lostReference  = AssetIndex::makeReferenceText( AssetGUID::create() ); // 색인에 없다(지운 에셋)
 
     ContentBrowserCollectionStore collections;
     SW_EXPECT_TRUE( collections.fromText( "collection\tKit\tgame/kit/crate.mesh\n", false ) ); // 옛 판의 경로 줄
@@ -109,7 +109,7 @@ SW_TEST_CASE( ContentBrowserCollectionStoreTest, AssetsAreReferencedByGUID )
     SW_EXPECT_TRUE( text.find( "game/kit/crate.mesh" ) == string::npos );
     SW_EXPECT_TRUE( text.find( lostReference ) != string::npos );
 
-    SW_REQUIRE_TRUE( AssetRegistry::move( "game/kit/crate.mesh", "game/kit/props/crate.mesh" ) );
+    SW_REQUIRE_TRUE( AssetIndex::move( "game/kit/crate.mesh", "game/kit/props/crate.mesh" ) );
     const ContentBrowserCollection* pKit = collections.findCollection( "Kit", false );
     SW_REQUIRE_NOT_NULL( pKit );
     SW_EXPECT_EQUAL( string( "game/kit/props/crate.mesh" ), pKit->getAssetID( 0 ) );
@@ -117,7 +117,7 @@ SW_TEST_CASE( ContentBrowserCollectionStoreTest, AssetsAreReferencedByGUID )
     SW_EXPECT_TRUE( collections.removeFromCollection( "Kit", false, pKit->getAssetID( 1 ) ) );
     SW_EXPECT_TRUE( collections.removeFromCollection( "Kit", false, "game/kit/props/crate.mesh" ) );
 
-    (void)AssetRegistry::install( previous );
+    (void)AssetIndex::install( previous );
 }
 
 /**

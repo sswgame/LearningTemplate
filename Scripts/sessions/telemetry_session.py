@@ -91,8 +91,8 @@ def find_run_problems(sink: Sink, list_log_text: list[str]) -> list[str]:
     return problems
 
 
-def _write_fake_bundle(reports_folder: Path) -> Path:
-    """보낼 줄(queued)의 묶음 하나를 둔다. 매니페스트 모양은 `CrashReportSubsystem::createBundle` 과 같다(파일은 글 하나)."""
+def _write_fake_crash_report(reports_folder: Path) -> Path:
+    """보낼 줄(queued)의 묶음 하나를 둔다. 매니페스트 모양은 `CrashReportSubsystem::createReportFolder` 과 같다(파일은 글 하나)."""
     bundle = reports_folder / f"crash_{_FAKE_SESSION}"
     bundle.mkdir(parents=True, exist_ok=True)
     (bundle / "crash.txt").write_text("reason : TelemetryLocalRun fake crash\n", encoding="utf-8")
@@ -155,7 +155,7 @@ def _run(argument: argparse.Namespace) -> int:
             sent = payloads(read_log(list_log[0]), _CRASH_SENT_ID)
             if not sent:
                 return group.fail(f"run 1 logged no crash report line - the crash uploader was not linked (log: {list_log[0]})")
-            bundle = _write_fake_bundle(Path(sent[0]["folder"]))
+            bundle = _write_fake_crash_report(Path(sent[0]["folder"]))
             list_log.append(_run_once(argument, group, app_exe, port, 2, False, environment))
         finally:
             server.shutdown()

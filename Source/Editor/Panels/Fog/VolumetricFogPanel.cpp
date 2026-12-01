@@ -13,7 +13,7 @@
 #include "Editor/Common/GUI/Panel/EditorPanel.h"
 #include "Editor/Common/GUI/Panel/EditorPanelRegistrySubsystem.h"
 #include "Editor/Common/GUI/Theme/EditorThemeUtil.h"
-#include "Editor/Common/Input/EditorSelfTestInput.h"
+#include "Editor/Common/Input/EditorAutomationInput.h"
 #include "Editor/Common/Widgets/EditorWidgets.h"
 #include "Editor/Panels/Fog/Model/VolumetricFogStatus.h"
 #include "Editor/Panels/Fog/Model/VolumetricFogViewModel.h"
@@ -80,7 +80,7 @@ namespace sw::editor
             };
             ImGui::TextWrapped( "%s", LocalizedText::findEnum( state ) );
         }
-        EditorSelfTestMarks::record( "volumetricFog.state" );
+        EditorAutomationMarks::record( "volumetricFog.state" );
         drawDebugViewRow( VolumetricFogStatus::canShowVolumeViews( state ) );
         drawFogObjectRow();
         // 진단 보기는 뷰포트 그림을 바꾸므로 에디터가 쉬지 않고 다시 그리게 한다(상태도 프레임마다 바뀔 수 있다).
@@ -107,14 +107,14 @@ namespace sw::editor
                 if ( EditorWidgets::drawButton( { EditorButtonShape::Chip, arrLabel[index], bActive } ) && bActive == false )
                     _viewModel.setDebugView( arrView[index] );
             }
-            EditorSelfTestMarks::record( arrMark[index] );
+            EditorAutomationMarks::record( arrMark[index] );
         }
         EditorWidgets::drawTooltip( SW_LOCKEY( "EditorVolumetricFog", "DebugViewTip" ) );
         int32 slice = _viewState._slice;
         EditorWidgets::drawPropertyRowLabel( SW_LOCKEY( "EditorVolumetricFog", "Slice" ), SW_LOCKEY( "EditorVolumetricFog", "SliceTip" ) );
         if ( EditorWidgets::sliderInt( SW_WIDGET_ID( "##fogSlice" ), &slice, 0, static_cast<int32>( SW_FOG_VOLUME_DIM_Z ) - 1 ) )
             _viewModel.setSlice( slice );
-        EditorSelfTestMarks::record( "volumetricFog.slice" );
+        EditorAutomationMarks::record( "volumetricFog.slice" );
     }
 
     void VolumetricFogPanel::drawFogObjectRow()
@@ -130,7 +130,7 @@ namespace sw::editor
         // 값은 인스펙터에서 고친다 — 씬의 `FogComponent` 가 정본이고 이 창은 사본을 두지 않는다.
         if ( EditorWidgets::drawButton( { EditorButtonShape::Text, SW_LOCKEY( "EditorVolumetricFog", "SelectFog" ) } ) )
             _viewModel.selectFogObject( _viewState._fogObjectID );
-        EditorSelfTestMarks::record( "volumetricFog.selectFog" );
+        EditorAutomationMarks::record( "volumetricFog.selectFog" );
         EditorWidgets::drawTooltip( SW_LOCKEY( "EditorVolumetricFog", "SelectFogTip" ) );
     }
 } // namespace sw::editor

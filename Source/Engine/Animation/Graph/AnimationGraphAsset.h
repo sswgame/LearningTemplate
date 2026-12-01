@@ -65,7 +65,7 @@ namespace sw
         hashed_string       _weightParameter{}; ///< 비었으면 `_weight` 를 그대로 쓴다.
         float32             _weight{ 1.0f };
         Duration            _halfLifeSeconds{}; ///< XML "halfLifeSeconds"(선택, 0 이상). 다시 시작할 때 끊긴 포즈에서 이어 가는 반감기다. 0 이면 즉시 새 포즈다
-        int32               _maxLODGrade{ -1 }; ///< XML "max_lod"(선택). 유닛의 LOD 등급이 이보다 높으면 가중치를 페이드로 내려 끈다(-1 = 항상 얹는다)
+        optional<int32>     _maxLODGrade{};     ///< XML "max_lod"(선택). 유닛의 LOD 등급이 이보다 높으면 가중치를 페이드로 내려 끈다(비면 항상 얹는다)
         AnimationLayerBlend _blend{ AnimationLayerBlend::Override };
         LoopMode            _loopMode{ LoopMode::Loop };
     };
@@ -180,9 +180,9 @@ namespace sw
         optional<LoopMode> _loopMode{};
         /**
          * @brief 블렌드 스페이스 상태가 모든 표본을 섞는 가장 높은 LOD 등급입니다(XML "max_lod", 선택, 블렌드 스페이스 상태만 — 다른 상태에 적으면 로드 오류).
-         * @details 등급이 넘으면 가장 무거운 표본 하나로 페이드해 접는다(섞는 표본 수만큼 샘플 비용이 준다). -1 이면 항상 섞는다.
+         * @details 등급이 넘으면 가장 무거운 표본 하나로 페이드해 접는다(섞는 표본 수만큼 샘플 비용이 준다). 비면 항상 섞는다.
          */
-        int32 _maxLODGrade{ -1 };
+        optional<int32> _maxLODGrade{};
 
         /** @brief 블렌드 스페이스 상태인지 반환합니다. */
         bool hasBlendSpace() const { return _blendSpace._space.getSampleCount() > 0; }

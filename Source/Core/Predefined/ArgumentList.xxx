@@ -44,7 +44,7 @@ SW_REGISTER_ARGUMENT( VSYNC, All, false, "vsync" )
 
 // 이 백엔드로 띄운다(EngineConfig `_defaultRHI` 를 이긴다). 줄과 철자는 쿠킹 표(Config/Engine/CookContract.json)의 `rhi_backends` — 백엔드마다 `command_line_name` 하나(`-dx12` · `-vk` · `-wgpu` …)
 #include "sw/config/CookContract.gen.h"
-#define SW_REGISTER_RHI_BACKEND_ARGUMENT( Backend, ShaderFolder, ShaderTarget, Argument, CommandLineName, ... ) SW_REGISTER_ARGUMENT( Argument, All, false, CommandLineName )
+#define SW_REGISTER_RHI_BACKEND_ARGUMENT( Backend, ShaderFolder, Argument, CommandLineName, ... ) SW_REGISTER_ARGUMENT( Argument, All, false, CommandLineName )
 SW_RHI_BACKEND_TABLE( SW_REGISTER_RHI_BACKEND_ARGUMENT )
 #undef SW_REGISTER_RHI_BACKEND_ARGUMENT
 
@@ -207,7 +207,7 @@ SW_REGISTER_ARGUMENT( UPDATE_SNAPSHOTS, Test, false, "update-snapshots" )
 SW_REGISTER_ARGUMENT( RECORD_MISSING_SNAPSHOTS, Test, false, "record-missing-snapshots" )
 
 // 자동화 시나리오 — 값은 시나리오 파일(에셋 경로 `game/<팩>/automation/x.scenario.xml` 또는 절대 경로). 끝나면 결과를 종료 코드로 낸다
-// (0 통과 · 10 실패 · 11 읽기 오류 · 12 시간 초과 · 13 건너뜀). 형식은 `Source/Engine/Automation/` 의 헤더 주석.
+// (0 통과 · 10 실패 · 11 읽기 오류 · 12 시간 초과 · 13 건너뜀). 형식은 `Source/EngineDev/Automation/` 의 헤더 주석.
 SW_REGISTER_ARGUMENT( SCENARIO, Test, "", "scenario" )
 // 시나리오의 `<ExpectImage golden>` 이 없거나 · 크기가 다르거나 · 허용치에 가깝거나(`PassNearLimit`) · 진 골든을 지금 그림으로 쓰고 옆에 메타(`*.golden.json`)를 둔다(시나리오 파일 옆 `golden/`) — 쓴 파일은 보고의 updatedGoldens 에 남는다. 리뷰하고 커밋한다.
 SW_REGISTER_ARGUMENT( SCENARIO_UPDATE_GOLDEN, Test, false, "scenario-update-golden" )
@@ -266,3 +266,10 @@ SW_REGISTER_ARGUMENT( UNATTENDED, All, false, "unattended" )
 
 // 작업 풀의 워커 수(1 이상) — 없으면 쓸 수 있는 코어 수에서 정한다. 부하 시나리오(`load/*`)를 워커 1 · 2 · 4 · 8 로 재서 병렬 효율 기준선을 잡는다(언리얼 `-numberofworkerthreadstouse=`)
 SW_REGISTER_ARGUMENT( WORKERS, All, 0, "workers" )
+
+// 리플레이(`.swreplay`)를 첫 씬이 서면 튼다(`ReplaySubsystem::startPlayback`). 다른 빌드가 기록했거나 잘린 파일은 받지 않고 종료 코드 11(`LoadError`)로 끝난다(언리얼 `-demorec` 의 재생 짝 `PlayReplay`)
+SW_REGISTER_ARGUMENT( REPLAY, All, CommandLineDiskPath{}, "replay" )
+// 첫 씬이 서면 리플레이 기록을 시작하고, 게임이 끝날 때 이 파일에 쓴다. `-replay` 와 함께 주면 기동을 멈춘다(재생 중에는 기록하지 않는다)
+SW_REGISTER_ARGUMENT( REPLAY_RECORD, All, CommandLineDiskPath{}, "replayRecord" )
+// `-replay` 와 함께: 재생이 끝나면 종료한다 — 끝까지 같으면 0, 해시가 갈라지거나 씬이 바뀌면 10(`Failed`). `-replay` 없이 주면 기동을 멈춘다
+SW_REGISTER_ARGUMENT( REPLAY_EXIT, All, false, "replayExit" )

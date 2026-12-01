@@ -1,8 +1,8 @@
 /**
  * @file ControlSceneRewindWorld.h
  * @brief 되감기 세션(`IntentRewindSession`)이 다루는 장면 하나입니다 — 게임 인스턴스의 스냅샷으로 키를 찍고 되돌리고, 기록된 의도를 키 틱부터 다시 틉니다.
- * @details - 키: `GameInstance::captureSnapshot( Snapshot )` 의 바이트. 되돌리면 장면의 오브젝트가 모두 다시 만들어지고, 조종 시스템도 장면과 함께 떨어졌다 다시 붙으므로
- *            틱 번호(`ControlSystem::setTick`)를 키 틱으로 맞춘다.
+ * @details - 키: `GameInstance::captureSnapshot( Snapshot )` 의 바이트 뒤에 물리 상태(`ScenePhysicsSubsystem::writeSimulationState` — 고정 스텝 누적기 · 3D 접촉 캐시)를 붙인 것.
+ *            되돌리면 장면의 오브젝트가 모두 다시 만들어지고, 조종 시스템도 장면과 함께 떨어졌다 다시 붙으므로 틱 번호(`ControlSystem::setTick`)를 키 틱으로 맞춘다.
  *          - 의도: 되돌린 뒤 기록(`ControlIntentHistory`)의 트랙을 키 틱 번째부터 다시 싣는다(`IntentPlayback::start` 의 `firstIndex`). 재생의 틱 번호는 재생을 시작한 틱을 0 으로
  *            센 값이라, 기록은 그 장면을 처음부터 같은 고정 프레임으로 돌릴 때만 같은 궤적이다(`ControlIntentHistory`).
  *            기록은 이 세계가 값으로 들고 재생기가 파일을 열 때 채운다(`loadRecording`). 라이브 조종 시스템의 기록을 빌리면 키 복원이 그 시스템을 떼어 내 참조가 죽는다.

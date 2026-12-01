@@ -87,14 +87,14 @@ SW_TEST_CASE( InterpolationBufferTest, RatioDecidesHowEachFieldChanges )
     // 속도는 두 표본에서 낸다(4 틱에 8 m, 틱 0.1 초).
     const float3 from{ 0.0f, 0.0f, 0.0f };
     const float3 to{ 8.0f, 0.0f, 0.0f };
-    SW_EXPECT_NEAR( 20.0f, middle.computeVelocity( from, to, 0.1f )._x, 1.0e-4f );
-    SW_EXPECT_NEAR( 0.0f, NetSampleRatio::makeHeld().computeVelocity( from, to, 0.1f )._x, 1.0e-6f );
+    SW_EXPECT_NEAR( 20.0f, middle.computeVelocity( from, to, Duration::fromSeconds( 0.1 ) )._x, 1.0e-4f );
+    SW_EXPECT_NEAR( 0.0f, NetSampleRatio::makeHeld().computeVelocity( from, to, Duration::fromSeconds( 0.1 ) )._x, 1.0e-6f );
 
     // 순간 이동은 잇지 않고 속도가 0 이다.
     NetSampleRatio broken = middle;
     broken.breakAt( 3, 4 );
     SW_EXPECT_NEAR( 0.0f, broken.interpolate( from, to )._x, 1.0e-6f );
-    SW_EXPECT_NEAR( 0.0f, broken.computeVelocity( from, to, 0.1f )._x, 1.0e-6f );
+    SW_EXPECT_NEAR( 0.0f, broken.computeVelocity( from, to, Duration::fromSeconds( 0.1 ) )._x, 1.0e-6f );
 }
 
 /**

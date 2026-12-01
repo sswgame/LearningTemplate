@@ -284,7 +284,7 @@ namespace sw
                 const expected<void>      read = step.readProperties( params );
                 if ( read.has_value() == false )
                     return read;
-                if ( ( params._count == kAutomationNoCount ) == ( params._atLeast == kAutomationNoCount ) )
+                if ( params._count.has_value() == params._atLeast.has_value() )
                     return unexpected( Error{ ErrorKind::InvalidArgument, "needs exactly one of count · atLeast" } );
                 return {};
             }

@@ -21,8 +21,8 @@
 #include "Engine/Config/GameConfig.h"
 #include "Engine/Config/PackStorageSettings.h"
 #include "Engine/Content/AssetIO.h"
+#include "Engine/Content/AssetIndex.h"
 #include "Engine/Content/AssetPaths.h"
-#include "Engine/Content/AssetRegistry.h"
 #include "Engine/Content/ContentHash.h"
 #include "Engine/Content/Pack/PackManager.h"
 #include "Engine/Content/Pack/PackReader.h"
@@ -74,7 +74,7 @@ namespace sw
                         SW_LOG_ERROR_ID( "ModSession.IndexOutsideMod", "Mod pack '%#': index maps a GUID to '%#', which is not a file of this pack under '%#'", packPath, entry._path, contentPrefix );
                         return false;
                     }
-                    if ( AssetRegistry::resolve( entry._guid ).has_value() )
+                    if ( AssetIndex::resolve( entry._guid ).has_value() )
                     {
                         SW_LOG_ERROR_ID( "ModSession.IndexRedirectsAsset", "Mod pack '%#': index maps '%#' to an already known GUID - a mod replaces an existing asset only by a declared <Override>",
                                          packPath, entry._path );
@@ -112,15 +112,15 @@ namespace sw
                     const expected<AssetPackIndex> identity =
                         AssetPackIndex::parseText( string_view( reinterpret_cast<const utf8*>( identityBytes.data() ), identityBytes.size() ), packPath );
                     for ( size_t entryIndex = 0; identity.has_value() && entryIndex < identity->_listEntry.size(); ++entryIndex )
-                        uniqueOwnReference.insert( AssetRegistry::makeReferenceText( identity->_listEntry[entryIndex]._guid ) );
+                        uniqueOwnReference.insert( AssetIndex::makeReferenceText( identity->_listEntry[entryIndex]._guid ) );
                 }
                 for ( const MaterialTagEntry& entry : index->_listEntry )
                 {
-                    const optional<AssetGUID> guid = AssetRegistry::parseReferenceText( entry._reference );
+                    const optional<AssetGUID> guid = AssetIndex::parseReferenceText( entry._reference );
                     bool                      bOwned{ false };
                     if ( guid.has_value() )
                     {
-                        const optional<string> basePath = AssetRegistry::resolve( *guid );
+                        const optional<string> basePath = AssetIndex::resolve( *guid );
                         bOwned                          = ContainerUtil::contains( uniqueOwnReference, entry._reference ) || ( basePath.has_value() && ContainerUtil::contains( uniqueOverride, *basePath ) );
                     }
                     else
@@ -312,7 +312,7 @@ namespace sw
             _listMountedPackPath.push_back( listPackPath[orderIndex] );
         }
         // 모드 팩이 덮은 도메인 색인까지 GUID 참조가 보게 색인을 다시 짓는다 — 못 지으면 모드를 들이지 않는다.
-        if ( _assets.rebuildAssetRegistry() == false )
+        if ( _assets.rebuildAssetIndex() == false )
         {
             SW_LOG_ERROR_ID( "ModSession.AssetIndexFailed", "The asset index could not be rebuilt with the mod packs - the mods are not applied" );
             release();
@@ -401,7 +401,7 @@ namespace sw
         const bool bHadMounts = _listMountedPackPath.empty() == false;
         _listMountedPackPath.clear();
         // 모드 팩이 덮었던 색인 줄을 걷는다 — 다음 세션의 GUID 참조가 내린 팩의 경로로 풀리지 않게.
-        if ( bHadMounts && _assets.rebuildAssetRegistry() == false )
+        if ( bHadMounts && _assets.rebuildAssetIndex() == false )
             SW_LOG_ERROR_ID( "ModSession.AssetIndexNotRestored", "The asset index could not be rebuilt after the mod packs were unmounted - GUID references may resolve to unmounted mod paths" );
         if ( bHadMounts )
         {

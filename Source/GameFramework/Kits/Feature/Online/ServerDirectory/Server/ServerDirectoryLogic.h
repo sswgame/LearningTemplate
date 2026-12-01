@@ -174,17 +174,17 @@ namespace sw
         /** @brief 게임 포트의 점검 받아들이기 정책입니다. 키트가 `initialize` 에서 문맥에 내놓습니다(로직과 수명이 같다). */
         IConnectAdmission& getConnectAdmission() { return _connectAdmission; }
 
-        // 변경 함수들이며 비동기이다. 완료는 takeCompletions 로 받는다. @p actor 는 감사 기록의 GM 계정과 허락 가드이다 — 가드가 거절하면 kForbidden 과 거절 감사 줄이다.
-        void setMaintenance( const MaintenanceWindow& window, const ServiceOperator& actor, string_view memo, UnixMilliseconds now, uint64 requestTag );
-        void clearMaintenance( string_view scope, const ServiceOperator& actor, string_view memo, UnixMilliseconds now, uint64 requestTag ) override;
-        void postAnnouncement( const ServiceAnnouncement& announcement, const ServiceOperator& actor, UnixMilliseconds now, uint64 requestTag );
-        void removeAnnouncement( uint64 announcementID, const ServiceOperator& actor, UnixMilliseconds now, uint64 requestTag ) override;
+        // 변경 함수들이며 비동기이다. 완료는 takeCompletions 로 받는다. @p instigator 는 감사 기록의 GM 계정과 허락 가드이다 — 가드가 거절하면 kForbidden 과 거절 감사 줄이다.
+        void setMaintenance( const MaintenanceWindow& window, const ServiceOperator& instigator, string_view memo, UnixMilliseconds now, uint64 requestTag );
+        void clearMaintenance( string_view scope, const ServiceOperator& instigator, string_view memo, UnixMilliseconds now, uint64 requestTag ) override;
+        void postAnnouncement( const ServiceAnnouncement& announcement, const ServiceOperator& instigator, UnixMilliseconds now, uint64 requestTag );
+        void removeAnnouncement( uint64 announcementID, const ServiceOperator& instigator, UnixMilliseconds now, uint64 requestTag ) override;
 
         void takeCompletions( vector<ServerDirectoryCompletion>& outListCompletion ) { _completionBuffer.moveAllTo( outListCompletion ); }
 
         // IServerDirectoryControl — GM 키트가 서버 조립 문맥으로 부른다
-        void setMaintenance( const ServerDirectoryMaintenanceChange& change, const ServiceOperator& actor, string_view memo, UnixMilliseconds now, uint64 requestTag ) override;
-        void postAnnouncement( const ServerDirectoryAnnouncementChange& change, const ServiceOperator& actor, UnixMilliseconds now, uint64 requestTag ) override;
+        void setMaintenance( const ServerDirectoryMaintenanceChange& change, const ServiceOperator& instigator, string_view memo, UnixMilliseconds now, uint64 requestTag ) override;
+        void postAnnouncement( const ServerDirectoryAnnouncementChange& change, const ServiceOperator& instigator, UnixMilliseconds now, uint64 requestTag ) override;
         void takeControlCompletions( vector<ServerDirectoryControlCompletion>& outListCompletion ) override;
 
         uint64 getStatusRevision() const { return _statusRevision; }

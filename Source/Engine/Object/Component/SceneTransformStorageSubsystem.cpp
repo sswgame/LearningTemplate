@@ -11,26 +11,26 @@
 namespace sw
 {
     SceneTransformStorageSubsystem::SceneTransformStorageSubsystem()
-        : _store{}
+        : _pool{}
     {
     }
 
     SceneTransformStorageSubsystem::~SceneTransformStorageSubsystem()
     {
-        // 서비스 범위가 내려갈 때 칸이 남았으면 그 컴포넌트가 새었다. 페이지는 그래도 놓는다(`ComponentDataStore` 소멸) — 샌 컴포넌트는 다시 불리지 않는다.
-        const uint32 liveSlotCount = _store.getLiveSlotCount();
+        // 서비스 범위가 내려갈 때 칸이 남았으면 그 컴포넌트가 새었다. 페이지는 그래도 놓는다(`ComponentDataPool` 소멸) — 샌 컴포넌트는 다시 불리지 않는다.
+        const uint32 liveSlotCount = _pool.getLiveSlotCount();
         if ( liveSlotCount != 0 )
             SW_LOG_WARNING_ID( "SceneTransformStorageSubsystem.SceneTransformStorageStill", "Scene transform storage still has %# live slots at shutdown - a scene component leaked", liveSlotCount );
     }
 
     uint32 SceneTransformStorageSubsystem::allocateSlot( SceneComponent* pOwner, SceneTransformPage*& pOutPage )
     {
-        return _store.allocateSlot( pOwner, pOutPage );
+        return _pool.allocateSlot( pOwner, pOutPage );
     }
 
     void SceneTransformStorageSubsystem::freeSlot( uint32 slot )
     {
-        _store.freeSlot( slot );
+        _pool.freeSlot( slot );
     }
 
     void SceneTransformPage::releaseSlot( uint32 pageIndex )

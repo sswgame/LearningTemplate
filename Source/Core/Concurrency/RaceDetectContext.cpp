@@ -108,7 +108,7 @@ namespace sw
         if ( bWritersAreMine && bReadersAreMine )
             return;
 
-        if ( !bWritersAreMine )
+        if ( bWritersAreMine == false )
             triggerDataRace( "Concurrent write/write access detected! (Writer entered while another Writer is active)" );
         else
             triggerDataRace( "Concurrent read/write access detected! (Writer entered while Reader is active)" );

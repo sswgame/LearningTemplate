@@ -1,0 +1,125 @@
+<?asset guid="58f77516d4a7468ba3700665ae742346"?>
+<Scene formatVersion="0" name="OcclusionSilhouette">
+	<!-- 시나리오 automation/occlusionsilhouette 의 무대 — 벽 둘 뒤에 캡슐 캐릭터가 반쯤 숨어 있다. 왼쪽은 단색 실루엣(Fill), 오른쪽은 외곽선 실루엣(Outline)이다.
+	     벽에 가린 부분만 실루엣 색이 비치고, 보이는 부분과 벽 밖 배경에는 색이 없어야 한다. -->
+	<SceneSettings _bStreaming="false" _unloadMargin="0" _maxCellLoadsPerFrame="0" _addToWorldBudgetMicroseconds="0">
+		<_cellGrid _cellSize="0" _loadingRadius="0" />
+	</SceneSettings>
+	<entities>
+		<entity id="1" name="GameCamera">
+			<GameObject _schemaVersion="0" _name="GameCamera" _bActive="true">
+				<_listComponent>
+					<CameraComponent _localID="17709685451340727998" _localPosition="0,1.6,-7"
+					                 _localRotation="0.08,0,0"
+					                 _localScale="1,1,1"
+					                 _attachOwner="None"
+					                 _attachComponent="None"
+					                 _fovY="40.107045"
+					                 _nearZ="0.1"
+					                 _farZ="100"
+					                 _orthoHeight="10"
+					                 _priority="0"
+					                 _role="Game"
+					                 _bOrthographic="false" />
+				</_listComponent>
+			</GameObject>
+		</entity>
+		<entity id="2" name="Sun">
+			<GameObject _schemaVersion="0" _name="Sun" _bActive="true">
+				<_listComponent>
+					<DirectionalLightComponent _localID="51927904365891271" _localPosition="0,0,0"
+					                           _localRotation="0.628882,0.93002,0"
+					                           _localScale="1,1,1"
+					                           _attachOwner="None"
+					                           _attachComponent="None"
+					                           _color="1,0.96,0.9"
+					                           _intensity="1.2"
+					                           _ambient="0.3"
+					                           _shadowExtent="8"
+					                           _shadowDistance="20"
+					                           _bCastShadow="true" />
+				</_listComponent>
+			</GameObject>
+		</entity>
+		<entity id="3" name="Ground">
+			<GameObject _schemaVersion="0" _name="Ground" _bActive="true">
+				<_listComponent>
+					<MeshComponent _localID="163493842152903304" _localPosition="0,0,0"
+					               _localRotation="0,0,0"
+					               _localScale="16,1,16"
+					               _attachOwner="None"
+					               _attachComponent="None"
+					               _meshID="Plane"
+					               _materialPath="guid:51749176fa5a59f663092304d160221f"
+					               _boundsRadius="12" />
+				</_listComponent>
+			</GameObject>
+		</entity>
+		<entity id="4" name="LeftWall">
+			<GameObject _schemaVersion="0" _name="LeftWall" _bActive="true">
+				<_listComponent>
+					<MeshComponent _localID="163493842152903304" _localPosition="-1.5,1.25,-2"
+					               _localRotation="0,0,0"
+					               _localScale="1,2.5,0.3"
+					               _attachOwner="None"
+					               _attachComponent="None"
+					               _meshID="Cube"
+					               _materialPath="guid:386a9fa40afcc411ebf30ea39c8adf0b"
+					               _boundsRadius="1.5" />
+				</_listComponent>
+			</GameObject>
+		</entity>
+		<entity id="5" name="RightWall">
+			<GameObject _schemaVersion="0" _name="RightWall" _bActive="true">
+				<_listComponent>
+					<MeshComponent _localID="163493842152903304" _localPosition="1.5,1.25,-2"
+					               _localRotation="0,0,0"
+					               _localScale="1,2.5,0.3"
+					               _attachOwner="None"
+					               _attachComponent="None"
+					               _meshID="Cube"
+					               _materialPath="guid:d3a34da7fb773e70492bd5081b0acded"
+					               _boundsRadius="1.5" />
+				</_listComponent>
+			</GameObject>
+		</entity>
+		<entity id="6" name="FillCharacter">
+			<GameObject _schemaVersion="0" _name="FillCharacter" _bActive="true">
+				<_listComponent>
+					<MeshComponent _localID="163493842152903305" _localPosition="-1.2,0.9,0"
+					               _localRotation="0,0,0"
+					               _localScale="0.6,0.9,0.6"
+					               _attachOwner="None"
+					               _attachComponent="None"
+					               _meshID="Capsule"
+					               _materialPath="guid:bfc19c51b5252a851d4b9e7efa4ce412"
+					               _boundsRadius="0.866" />
+					<OcclusionSilhouetteComponent _localID="7301845190553412001" _componentName="OcclusionSilhouetteComponent"
+					                              _bActive="true"
+					                              _color="0.25,0.6,1,0.6"
+					                              _mode="Fill"
+					                              _bEnabled="true" />
+				</_listComponent>
+			</GameObject>
+		</entity>
+		<entity id="7" name="OutlineCharacter">
+			<GameObject _schemaVersion="0" _name="OutlineCharacter" _bActive="true">
+				<_listComponent>
+					<MeshComponent _localID="163493842152903306" _localPosition="1.2,0.9,0"
+					               _localRotation="0,0,0"
+					               _localScale="0.6,0.9,0.6"
+					               _attachOwner="None"
+					               _attachComponent="None"
+					               _meshID="Capsule"
+					               _materialPath="guid:bfc19c51b5252a851d4b9e7efa4ce412"
+					               _boundsRadius="0.866" />
+					<OcclusionSilhouetteComponent _localID="7301845190553412002" _componentName="OcclusionSilhouetteComponent"
+					                              _bActive="true"
+					                              _color="1,0.55,0.1,1"
+					                              _mode="Outline"
+					                              _bEnabled="true" />
+				</_listComponent>
+			</GameObject>
+		</entity>
+	</entities>
+</Scene>

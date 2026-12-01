@@ -25,6 +25,7 @@ namespace sw
     class JSONValue;
     class INetSecurityProvider;
     class IPlatformLoginProvider;
+    class OnlineProviderClients;
 
     /** @brief 제공자 방식입니다. 설정의 `kind` 글은 열거자 이름 그대로다(`tryParseEnum`). */
     ENUM()
@@ -53,9 +54,18 @@ namespace sw
 
 namespace sw
 {
-    /** @brief 제공자 하나의 설정입니다. */
+    /**
+     * @brief 제공자 하나의 설정입니다. 계정 키트 서버 조립이 옵션 `_platformProvidersFile` · `_platformTrustFile` 로 그룹(`OnlineProviderGroup<PlatformLoginProviderConfig>`)을 채웁니다.
+     * @details `https://` 주소(JWKS, 프로필 API, 애플의 교환 · 철회)의 호스트마다 클라이언트 TLS 컨텍스트를 만들고 서버 체인을 신뢰 파일(CA 번들 PEM)로 검증한다.
+     *          `https://` 주소가 있는데 신뢰 파일이 없으면 오류다. 개발용 인증서로 조용히 바꾸면 실제 제공자에 닿지 못한 채 기동이 끝나기 때문이다.
+     */
     struct SW_KIT_SERVER_API PlatformLoginProviderConfig
     {
+        using Provider = IPlatformLoginProvider;
+
+        static constexpr const utf8* kProvidersOption = "_platformProvidersFile";
+        static constexpr const utf8* kTrustOption     = "_platformTrustFile";
+
         vector<string>            _listClientID{};                           ///< Oidc 에서 `aud` 로, AccessTokenProfile 에서 `_audiencePath` 의 값으로 받아들이는 client(앱) id 이다. 플랫폼마다 다를 수 있다
         string                    _name{};                                   ///< `[a-z0-9_]` 형식이며 16자 이하이다. 저장 키에 들어간다
         string                    _issuer{};                                 ///< Oidc 에서 `iss` 와 같아야 한다
@@ -76,7 +86,7 @@ namespace sw
         SecureURL                 _tokenURL{};                               ///< AppleSignIn — 인가 코드 교환 주소. 비우면 제공자의 공식 주소이고 가짜 서버(테스트)를 가리킬 때만 쓴다
         SecureURL                 _revokeURL{};                              ///< AppleSignIn — 토큰 철회 주소. 비우면 제공자의 공식 주소
         Duration                  _clockSkew{ Duration::fromSeconds( 60 ) }; ///< exp 와 iat 의 허용 오차이다
-        Duration                  _jwksRefreshInterval{ Duration::fromSeconds( 3600 ) };
+        Duration                  _jwksRefreshInterval{ Duration::fromSeconds( constant::time::kSecondsPerHour ) };
         Duration                  _minRefetchInterval{ Duration::fromSeconds( 30 ) }; ///< 모르는 kid 때문에 JWKS 를 다시 받는 최소 간격이다. 키 회전에 대응하면서 요청이 몰리는 것을 막는다
         Duration                  _requestTimeout{ HTTPConstant::kDefaultTimeout };
         PlatformLoginProviderKind _kind{ PlatformLoginProviderKind::Oidc };
@@ -91,7 +101,14 @@ namespace sw
          * @details 모르는 키, 빠진 필수 키, 규칙에 맞지 않는 이름, `https://` 가 아닌 주소(개발 빌드는 루프백 평문도 받는다)는 오류로 처리한다. 철자가 틀린 설정이 조용히 기본값이 되지 않게 하려는 것이다.
          */
         [[nodiscard]] static expected<void> readEntry( const JSONValue& entry, PlatformLoginProviderConfig& outSettings );
+        /**
+         * @brief HTTP 클라이언트를 시작해 TLS 를 등록하고 제공자를 만듭니다. 제공자는 응답을 자기만 회수하므로 클라이언트를 따로 받고, 애플 로그인은 JWKS 용과 교환 · 철회 용 둘을 받습니다.
+         * @return 설정이 틀리면 빈 포인터이고 그룹이 오류로 바꿉니다.
+         */
+        [[nodiscard]] static expected<unique_ptr<IPlatformLoginProvider>> createProvider( const PlatformLoginProviderConfig& settings, string_view trustFile, OnlineProviderClients& clients );
         /** @brief 설정을 쓸 수 있으면 true 입니다. 이름 규칙과 방식별 필수 항목을 검사합니다. */
         static bool isValidSettings( const PlatformLoginProviderConfig& settings );
+
+        [[nodiscard]] string_view getProviderName() const { return _name; }
     };
 } // namespace sw

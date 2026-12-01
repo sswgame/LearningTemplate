@@ -6,8 +6,8 @@
 #include "Editor/Common/GUI/EditorChrome.h"
 #include "Editor/Common/GUI/Panel/EditorPreviewViewport.h"
 #include "Editor/Common/GUI/Theme/EditorThemeUtil.h"
+#include "Editor/Common/Input/EditorAutomationInput.h"
 #include "Editor/Common/Input/EditorInputGUI.h"
-#include "Editor/Common/Input/EditorSelfTestInput.h"
 #include "Editor/Common/Widgets/EditorWidgets.h"
 #include "Editor/Panels/Multiplayer/IMultiplayerTab.h"
 
@@ -55,7 +55,7 @@ namespace sw::editor
                 return;
             }
             const bool bStopClicked = EditorWidgets::drawButton( { EditorButtonShape::Text, SW_LOCKEY( "EdPlugin", "Stop" ) } );
-            EditorSelfTestMarks::record( "multiplayer.inprocess.stop" );
+            EditorAutomationMarks::record( "multiplayer.inprocess.stop" );
             if ( bStopClicked )
             {
                 _viewModel.stop();
@@ -83,21 +83,21 @@ namespace sw::editor
             _gameIndex = MathUtil::clamp( _gameIndex, 0, static_cast<int32>( listGame.size() ) - 1 );
             {
                 const EditorMenuScope combo = EditorWidgets::beginCombo( EditorThemeUtil::makeStableLabel( SW_LOCKEY( "EdPluginWidget", "Game" ), "Game" ), listGame[static_cast<size_t>( _gameIndex )].c_str() );
-                EditorSelfTestMarks::record( "multiplayer.inprocess.game" );
+                EditorAutomationMarks::record( "multiplayer.inprocess.game" );
                 if ( combo.isOpen() )
                 {
                     for ( size_t index = 0; index < listGame.size(); ++index )
                     {
                         if ( EditorWidgets::drawSelectable( { listGame[index].c_str(), static_cast<int32>( index ) == _gameIndex } ) )
                             _gameIndex = static_cast<int32>( index );
-                        EditorSelfTestMarks::recordFormat( "multiplayer.inprocess.game.%#", listGame[index].c_str() );
+                        EditorAutomationMarks::recordFormat( "multiplayer.inprocess.game.%#", listGame[index].c_str() );
                     }
                 }
             }
             EditorWidgets::drawPropertyRowLabel( SW_LOCKEY( "EdPluginField", "Clients" ) );
             EditorWidgets::sliderInt( SW_WIDGET_ID( "##Clients" ), &_clientCount, 1, MultiplayerInProcessViewModel::kMaxClients );
             const bool bStartClicked = EditorWidgets::drawButton( { EditorButtonShape::Text, SW_LOCKEY( "EdPlugin", "StartInProcess" ) } );
-            EditorSelfTestMarks::record( "multiplayer.inprocess.start" );
+            EditorAutomationMarks::record( "multiplayer.inprocess.start" );
             if ( bStartClicked )
                 _viewModel.start( _gameIndex, _clientCount ); // 실패 이유는 다음 프레임에 모은 `_lastError` 로 보인다
             if ( _viewState._lastError.empty() == false )
@@ -126,11 +126,11 @@ namespace sw::editor
                     {
                         // 카메라 끌기는 초점 월드에서만 받는다 — 다른 칸을 클릭하면 먼저 초점이 옮겨 간다.
                         pViewport->draw( viewSize, bFocused );
-                        if ( EditorSelfTestMarks::isEnabled() )
+                        if ( EditorAutomationMarks::isEnabled() )
                         {
                             fixed_string<constant::buffer::kMax64> text;
                             formatstring( text.data(), text.capacity(), "multiplayer.inprocess.world%#", worldIndex );
-                            EditorSelfTestMarks::record( text.c_str() ); // 자동화가 클릭해 입력 초점을 옮긴다
+                            EditorAutomationMarks::record( text.c_str() ); // 자동화가 클릭해 입력 초점을 옮긴다
                         }
                         if ( EditorInputGUI::wasItemClicked() && bFocused == false )
                             _viewModel.setInputFocus( worldIndex );

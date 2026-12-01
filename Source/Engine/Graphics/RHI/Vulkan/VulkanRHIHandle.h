@@ -48,9 +48,10 @@ SW_VK_DEFINE_HANDLE( VmaAllocation )
 typedef uint32_t VkFlags;
 typedef VkFlags  VkPipelineStageFlags;
 
-// 헤더가 참조로만 받는 서술(버퍼 · 이미지 생성 · 메모리 요구 · 배리어) — 정의는 `vulkan_core.h` 의 같은 이름 struct 다.
+// 헤더가 참조로만 받는 서술(버퍼 · 이미지 생성 · 메모리 요구 · 배리어 · 큐 제출) — 정의는 `vulkan_core.h` 의 같은 이름 struct 다.
 struct VkImageCreateInfo;
 struct VkImageMemoryBarrier;
+struct VkSubmitInfo;
 struct VkBufferCreateInfo;
 struct VkMemoryRequirements;
 struct VkSurfaceFormatKHR;

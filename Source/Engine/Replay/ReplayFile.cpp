@@ -2,6 +2,7 @@
 
 #include "Engine/Replay/ReplayFile.h"
 
+#include "Core/File/FileUtil.h"
 #include "Core/Hash/Hash.h"
 #include "Core/Log/Logger.h"
 #include "Core/Serialization/ByteOrderCodec.h"
@@ -82,6 +83,35 @@ namespace sw
     bool ReplayFile::readFromAnyBuild( const uint8* pData, size_t byteCount, string_view sourceName )
     {
         return readChecked( pData, byteCount, nullptr, sourceName );
+    }
+
+    bool ReplayFile::readFile( const AbsolutePath& path, uint64 expectedBuildID )
+    {
+        FileStat stat;
+        if ( FileUtil::getFileStat( path, stat ) == false )
+        {
+            SW_LOG_ERROR_ID( "Replay.FileMissing", "Replay '%#' is not read: there is no such file", path.str() );
+            return false;
+        }
+        if ( stat._sizeBytes > kMaxFileBytes )
+        {
+            SW_LOG_ERROR_ID( "Replay.TooLarge", "Replay '%#' is not read: %# bytes is over the %# byte limit", path.str(), stat._sizeBytes, kMaxFileBytes );
+            return false;
+        }
+        // 잰 크기만 읽는다. 그 사이 파일이 자라도 할당은 상한 안이고, 덜 읽은 꼬리는 끝 표시 검사가 잘림으로 거절한다.
+        vector<uint8> bytes;
+        if ( FileUtil::readFile( path, bytes, ByteRange{ 0, stat._sizeBytes } ).has_value() == false )
+            return false; // 파일 입구가 까닭을 남겼다
+        return read( bytes.data(), bytes.size(), expectedBuildID, path.str() );
+    }
+
+    expected<void> ReplayFile::writeFile( const AbsolutePath& path ) const
+    {
+        vector<uint8> bytes;
+        write( bytes );
+        if ( bytes.size() > kMaxFileBytes )
+            return unexpected( Error{ ErrorKind::InvalidArgument, "the replay is over the file size limit and could not be read back", path.c_str() } );
+        return FileUtil::writeFile( path, bytes.data(), bytes.size() );
     }
 
     bool ReplayFile::readChecked( const uint8* pData, size_t byteCount, const uint64* pExpectedBuildID, string_view sourceName )

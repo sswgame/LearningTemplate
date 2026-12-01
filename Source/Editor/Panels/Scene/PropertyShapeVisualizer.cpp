@@ -10,8 +10,8 @@
 #include "Core/String/StringBuilder.h"
 
 #include "Editor/Common/GUI/Theme/EditorThemeUtil.h"
+#include "Editor/Common/Input/EditorAutomationInput.h"
 #include "Editor/Common/Input/EditorInputGUI.h"
-#include "Editor/Common/Input/EditorSelfTestInput.h"
 #include "Editor/Panels/Scene/Model/PropertyShapeViewModel.h"
 #include "Editor/Viewport/EditorViewportProjectionUtil.h"
 #include "Editor/Viewport/EditorViewportVisualizer.h"
@@ -42,7 +42,7 @@ namespace sw::editor
              */
             static void recordHandle( const PropertyShapeHandle& handle, const ImVec2& screen )
             {
-                if ( EditorSelfTestMarks::isEnabled() == false )
+                if ( EditorAutomationMarks::isEnabled() == false )
                     return;
                 static const utf8* const                 arrAxisName[3] = { "x", "y", "z" };
                 StringBuilder<constant::buffer::kMax256> keyBuilder;
@@ -54,7 +54,7 @@ namespace sw::editor
                 else
                     keyBuilder.appendFormat( "propertyshape.handle.%#.%#%#", handle._property.c_str(), arrAxisName[handle._axis], ( handle._sign > 0.0f ? "+" : "-" ) );
                 const string key{ keyBuilder.view() };
-                EditorSelfTestMarks::recordRect( key.c_str(), float2{ screen.x - kHandleHalfSize, screen.y - kHandleHalfSize }, float2{ screen.x + kHandleHalfSize, screen.y + kHandleHalfSize } );
+                EditorAutomationMarks::recordRect( key.c_str(), float2{ screen.x - kHandleHalfSize, screen.y - kHandleHalfSize }, float2{ screen.x + kHandleHalfSize, screen.y + kHandleHalfSize } );
             }
 
             /** @brief 모으기 → 끄는 중의 명령 → 적용 → 손잡이 그리기 · 집기 → 잡기 적용. 끌기가 값을 바꾸면 다시 모아 이번 프레임의 손잡이를 새 자리에 그린다. */

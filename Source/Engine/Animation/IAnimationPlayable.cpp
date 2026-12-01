@@ -3,6 +3,7 @@
 #include "Engine/Animation/IAnimationPlayable.h"
 
 #include "Core/Algorithm/VectorUtil.h"
+#include "Core/Foundation/Duration.h"
 #include "Core/Math/MathUtil.h"
 #include "Core/Time/PlaybackSegment.h"
 
@@ -114,7 +115,7 @@ namespace sw
 
     float32 AnimationNotifyTrack::computeEndTime( const AnimationNotifyEvent& event, float32 playLength )
     {
-        const float32 endTime = event._time + event._duration;
+        const float32 endTime = event._time + event._durationSeconds.toSecondsFloat32(); // 클립 시각(float)에 더한다
         return playLength > 0.0f ? MathUtil::min( endTime, playLength ) : endTime;
     }
 
@@ -127,7 +128,7 @@ namespace sw
         for ( size_t eventIndex = 0; eventIndex < _listEvent.size(); ++eventIndex )
         {
             const AnimationNotifyEvent& event         = _listEvent[eventIndex];
-            const bool                  bState        = event._duration > 0.0f;
+            const bool                  bState        = event._durationSeconds > Duration::zero();
             const float32               endTime       = bState ? computeEndTime( event, playLength ) : 0.0f;
             const bool                  bStartCrossed = segment.hasCrossed( event._time ) || ( bIncludeFrom && event._time == fromTime );
             // 끝은 시작과 같은 구간 규칙을 쓴다. 다만 시작 시각을 포함하는 첫 걸음에서도 끝 시각 자체가 from 이면 이미 닫힌 구간이라 뺀다.
@@ -139,7 +140,7 @@ namespace sw
                 fired._pSource    = pSource;
                 fired._time       = event._time;
                 fired._weight     = weight;
-                fired._duration   = event._duration;
+                fired._duration   = event._durationSeconds.toSecondsFloat32();
                 fired._eventIndex = static_cast<uint32>( eventIndex );
                 fired._phase      = bState ? AnimationNotifyPhase::Begin : AnimationNotifyPhase::Instant;
                 outListFired.push_back( fired );
@@ -151,7 +152,7 @@ namespace sw
                 fired._pSource    = pSource;
                 fired._time       = endTime;
                 fired._weight     = weight;
-                fired._duration   = event._duration;
+                fired._duration   = event._durationSeconds.toSecondsFloat32();
                 fired._eventIndex = static_cast<uint32>( eventIndex );
                 fired._phase      = AnimationNotifyPhase::End;
                 outListFired.push_back( fired );

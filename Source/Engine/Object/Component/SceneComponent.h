@@ -71,8 +71,8 @@ namespace sw
     class SW_API SceneComponent : public Component
     {
         friend class SceneTransformHierarchy;
-        friend class GameObject;      ///< 붙일 때 `bindToManager`
-        friend class GameObjectStore; ///< 해체할 때 `unbindFromManager`
+        friend class GameObject;         ///< 붙일 때 `bindToManager`
+        friend class GameObjectRegistry; ///< 해체할 때 `unbindFromManager`
         friend class SceneMoveConsumer;
         friend class SceneMoveDispatch; ///< 움직임 줄 — 칸의 관심 · 줄 비트
 
@@ -300,7 +300,7 @@ namespace sw
          *          씬 컴포넌트만 하는 일이라 `Component` 의 가상 함수로 두지 않는다 — 부르는 쪽이 `isSceneComponent` 로 고른다.
          */
         void bindToManager( GameObjectManager& manager );
-        /** @brief 루트 SceneComponent 캐시에서 자기를 빼고 매니저를 놓습니다(해체 한 곳 `GameObjectStore` 가 `dispatchUnregister` 뒤에 부른다). */
+        /** @brief 루트 SceneComponent 캐시에서 자기를 빼고 매니저를 놓습니다(해체 한 곳 `GameObjectRegistry` 가 `dispatchUnregister` 뒤에 부른다). */
         void unbindFromManager( GameObjectManager& manager );
         /** @brief 매니저가 병렬 틱 중(트랜스폼 읽기 전용)이면 true 입니다. 이때 세터는 바로 쓰지 않고 틱 뒤에 적용합니다. */
         bool isInParallelTick() const;

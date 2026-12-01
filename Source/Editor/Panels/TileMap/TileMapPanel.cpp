@@ -13,8 +13,8 @@
 #include "Editor/Common/GUI/Panel/EditorDocumentPanel.h"
 #include "Editor/Common/GUI/Panel/EditorPanelRegistrySubsystem.h"
 #include "Editor/Common/GUI/Theme/EditorThemeUtil.h"
+#include "Editor/Common/Input/EditorAutomationInput.h"
 #include "Editor/Common/Input/EditorInputGUI.h"
-#include "Editor/Common/Input/EditorSelfTestInput.h"
 #include "Editor/Common/Input/Model/EditorInputActionNames.h"
 #include "Editor/Common/Widgets/EditorWidgets.h"
 #include "Editor/Panels/TileMap/Model/TileMapCanvasView.h"
@@ -229,12 +229,12 @@ namespace sw::editor
                 EditorChrome::sameLineIfFits( EditorChrome::measureCheckbox( button._pLabel ) );
             if ( EditorWidgets::drawToggle( { EditorToggleShape::Radio, button._pLabel, nullptr, _document.getTool() == button._tool } ) )
                 _document.setTool( button._tool );
-            EditorSelfTestMarks::record( button._pMark );
+            EditorAutomationMarks::record( button._pMark );
             EditorWidgets::drawTooltip( button._pTooltip );
         }
         EditorChrome::sameLineIfFits( EditorChrome::measureCheckbox( SW_LOCKEY( "EdLabel", "Erase" ) ) );
         EditorWidgets::drawToggle( { EditorToggleShape::Checkbox, SW_LOCKEY( "EdLabel", "Erase" ), &_document.editErase() } );
-        EditorSelfTestMarks::record( "tileMap.erase" );
+        EditorAutomationMarks::record( "tileMap.erase" );
         EditorWidgets::drawTooltip( SW_LOCKEY( "EditorTileMap", "EraseTip" ) );
         EditorChrome::sameLineIfFits( EditorChrome::measureSmallButton( SW_LOCKEY( "EdText", "ResetView" ) ) );
         if ( EditorWidgets::drawButton( { EditorButtonShape::SmallText, SW_LOCKEY( "EdText", "ResetView" ) } ) )
@@ -263,7 +263,7 @@ namespace sw::editor
         canvasSize.x            = MathUtil::max( canvasSize.x, 64.0f );
         canvasSize.y            = MathUtil::max( canvasSize.y, 64.0f );
         ImGui::InvisibleButton( "##tilegrid", canvasSize, ImGuiButtonFlags_MouseButtonLeft | ImGuiButtonFlags_MouseButtonMiddle | ImGuiButtonFlags_MouseButtonRight );
-        EditorSelfTestMarks::record( "tileMap.canvas" );
+        EditorAutomationMarks::record( "tileMap.canvas" );
         const bool bHovered = ImGui::IsItemHovered();
         const bool bActive  = ImGui::IsItemActive();
 
@@ -434,7 +434,7 @@ namespace sw::editor
             EditorWidgets::inputInt( SW_WIDGET_ID( "##Value" ), &_document.editPaintDataValue(), 1, EditorWidgets::kImGuiDefaultIntStepFast, 0, "tileMap.dataLayer.value" );
             EditorWidgets::drawTooltip( SW_LOCKEY( "EditorTileMap", "DataValueTip" ) );
             const bool bRemoveDataLayer = EditorWidgets::drawButton( { EditorButtonShape::Text, SW_LOCKEY( "EdVerb", "Remove" ) } );
-            EditorSelfTestMarks::record( "tileMap.dataLayer.remove" );
+            EditorAutomationMarks::record( "tileMap.dataLayer.remove" );
             if ( bRemoveDataLayer )
 
                 _document.removeSelectedDataLayer(); // 바꿨으면 모델이 되돌리기 이름으로 알린다(감사 E-16)
@@ -444,13 +444,13 @@ namespace sw::editor
         ImGui::TextUnformatted( SW_LOCKEY( "EdText", "DataLayers" ) );
         EditorWidgets::drawPropertyRowLabel( SW_LOCKEY( "EdField", "NameAlt" ) );
         EditorWidgets::inputText( SW_WIDGET_ID( "##dataLayerName" ), _newDataLayerName.data(), _newDataLayerName.capacity() );
-        EditorSelfTestMarks::record( "tileMap.dataLayer.name" );
+        EditorAutomationMarks::record( "tileMap.dataLayer.name" );
         EditorWidgets::drawTooltip( SW_LOCKEY( "EditorTileMap", "DataLayerNameTip" ) );
         EditorWidgets::drawPropertyRowLabel( SW_LOCKEY( "EdField", "Default" ) );
         EditorWidgets::inputInt( SW_WIDGET_ID( "##dataLayerDefault" ), &_newDataLayerDefault );
         EditorWidgets::drawTooltip( SW_LOCKEY( "EditorTileMap", "DataLayerDefaultTip" ) );
         const bool bAddDataLayer = EditorWidgets::drawButton( { EditorButtonShape::Text, SW_LOCKEY( "EdText", "AddDataLayer" ) } );
-        EditorSelfTestMarks::record( "tileMap.dataLayer.add" );
+        EditorAutomationMarks::record( "tileMap.dataLayer.add" );
         if ( bAddDataLayer && _document.addDataLayer( _newDataLayerName.c_str(), _newDataLayerDefault ) )
         {
             _newDataLayerName.clear();
@@ -505,7 +505,7 @@ namespace sw::editor
 
         EditorChrome::sameLineIfFits( EditorChrome::measureSmallButton( SW_LOCKEY( "EdVerb", "Load" ) ) );
         const bool bLoad = EditorWidgets::drawButton( { EditorButtonShape::Text, SW_LOCKEY( "EdVerb", "Load" ) } );
-        EditorSelfTestMarks::record( "tileMap.load" );
+        EditorAutomationMarks::record( "tileMap.load" );
         if ( bLoad )
         {
             // 적어 넣은 경로에 파일이 없으면 지금 맵을 그대로 둔다(새 문서로 표시하면 편집 중인 맵이 저장 안 한 채 깨끗해진다).

@@ -38,10 +38,10 @@ namespace sw
              * @details 바인더는 레지스터 번호로 건다(`IRHIPassCommandList::bindStructuredBuffer`) — WebGPU 리플렉션이 이미 하는 일을 Vulkan(t 16.. · u 32..) · GL(u 16..)도 여기서 같게 한다.
              *          예전에는 Vulkan 커맨드 컨텍스트가 받은 번호의 범위로 어림했고, 버퍼 보기는 Vulkan · GL 의 컴퓨트 슬롯 이름을 찾지 못했다. 계약 검사(`ShaderBindingValidatorIssue`)는 네이티브 번호를 본 뒤다.
              */
-            static void toRegisterNumbers( ShaderTargetFormat targetFormat, ShaderReflectionData& inoutReflection )
+            static void toRegisterNumbers( RHIBackend targetFormat, ShaderReflectionData& inoutReflection )
             {
-                const bool   bVulkan = targetFormat == ShaderTargetFormat::SPIRV_Vulkan;
-                const bool   bOpenGL = targetFormat == ShaderTargetFormat::SPIRV_OpenGL;
+                const bool   bVulkan = targetFormat == RHIBackend::Vulkan;
+                const bool   bOpenGL = targetFormat == RHIBackend::OpenGL;
                 const uint32 uShift  = bVulkan ? shaderslot::vk::kUShift : shaderslot::gl::kUAVBinding0;
                 const uint32 tShift  = bVulkan ? shaderslot::vk::kTShift : 0u;
                 if ( bVulkan == false && bOpenGL == false )
@@ -64,7 +64,7 @@ namespace sw
 
             /** @brief 한 스테이지를 컴파일하고 리플렉션합니다. 실패하면 false 입니다. */
             static bool reflectStage( string_view shaderPath, string_view entryPoint, ShaderStage stage,
-                                      ShaderTargetFormat targetFormat, const vector<ShaderMacroDefine>& listDefine,
+                                      RHIBackend targetFormat, const vector<ShaderMacroDefine>& listDefine,
                                       ShaderReflectionData& outReflection )
             {
                 ShaderCompileDesc compileDesc{};
@@ -86,7 +86,7 @@ namespace sw
         };
     } // namespace
 
-    hashed_string ShaderBindingLayoutCache::makeCacheKey( const RHIPipelineStateDesc& desc, ShaderTargetFormat targetFormat )
+    hashed_string ShaderBindingLayoutCache::makeCacheKey( const RHIPipelineStateDesc& desc, RHIBackend targetFormat )
     {
         // 구분자는 경로 · 식별자 · define 값에 올 수 없는 줄바꿈이다(`ShaderCacheSubsystem::makeCacheKey` 와 같은 규칙) — `|` 로 이으면 값 안의 `|` 가 칸 경계와 같아졌다.
         // 진입점도 키에 든다 — 같은 파일의 다른 진입점은 다른 리플렉션이다.
@@ -108,7 +108,7 @@ namespace sw
         return hashed_string( combined.c_str() );
     }
 
-    const ShaderBindingLayout& ShaderBindingLayoutCache::getOrBuild( const RHIPipelineStateDesc& desc, ShaderTargetFormat targetFormat )
+    const ShaderBindingLayout& ShaderBindingLayoutCache::getOrBuild( const RHIPipelineStateDesc& desc, RHIBackend targetFormat )
     {
         const ScopedMemoryTag memoryScope{ kMemoryTag };
         const hashed_string   key = makeCacheKey( desc, targetFormat );

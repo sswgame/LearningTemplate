@@ -382,7 +382,7 @@ SW_TEST_CASE( ServerDirectoryLogicTest, OperatorGuardRefusesNonOperators )
     SW_EXPECT_EQUAL( 1, countAction( "sd.notice.remove.denied" ) );
     for ( const ServiceAuditEntry& entry : listEntry )
     {
-        SW_EXPECT_EQUAL( ServiceAuditLog::makeOperatorActor( kStranger ), entry._actor );
+        SW_EXPECT_EQUAL( ServiceAuditLog::makeOperatorInstigator( kStranger ), entry._instigator );
     }
 
     // 운영자는 통과하고 효과 줄이 남는다

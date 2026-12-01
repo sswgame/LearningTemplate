@@ -446,8 +446,8 @@ SW_TEST_CASE( ShaderBindingLayoutTest, CacheKeyKeepsDefineBoundariesAndEntryPoin
     joined._listShaderDefine    = { "A=1|B=1" };
     split._listShaderDefine     = { "A=1", "B=1" };
     other._pixelEntryPoint      = "PSOther";
-    SW_EXPECT_TRUE( ShaderBindingLayoutCache::makeCacheKey( joined, ShaderTargetFormat::SPIRV_Vulkan ) != ShaderBindingLayoutCache::makeCacheKey( split, ShaderTargetFormat::SPIRV_Vulkan ) );
-    SW_EXPECT_TRUE( ShaderBindingLayoutCache::makeCacheKey( other, ShaderTargetFormat::SPIRV_Vulkan ) != ShaderBindingLayoutCache::makeCacheKey( base, ShaderTargetFormat::SPIRV_Vulkan ) );
+    SW_EXPECT_TRUE( ShaderBindingLayoutCache::makeCacheKey( joined, RHIBackend::Vulkan ) != ShaderBindingLayoutCache::makeCacheKey( split, RHIBackend::Vulkan ) );
+    SW_EXPECT_TRUE( ShaderBindingLayoutCache::makeCacheKey( other, RHIBackend::Vulkan ) != ShaderBindingLayoutCache::makeCacheKey( base, RHIBackend::Vulkan ) );
 }
 
 /**

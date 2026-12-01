@@ -1,7 +1,7 @@
 /**
  * @file NetClock.h
  * @brief 월드 하나의 서버 시계(`NetClock`)와, 기능마다 그 시계를 보간 지연만큼 뒤에서 따라가는 화면 시계(`NetRenderClock`)입니다.
- * @details 서버 틱은 월드에 수열 하나다 — `NetClock::kTickSeconds` 간격이고 월드를 열 때 0 에서 시작한다. 주기가 긴 기능(30 Hz 이동 복제)은 자기 번호를 만들지 않고
+ * @details 서버 틱은 월드에 수열 하나다 — `NetClock::kTickStep` 간격이고 월드를 열 때 0 에서 시작한다. 주기가 긴 기능(30 Hz 이동 복제)은 자기 번호를 만들지 않고
  *          이 수열의 배수(`computeStride`)에서 돈다. 예전에는 사격장 · 허브 · 파괴가 저마다 다른 간격으로 처음부터 세고 클라이언트도 저마다 추정해, 같은 순간이 기능마다 다른 시각이었다.
  *          - 서버(`Authority`): 흐른 게임 시간이 곧 시각이다.
  *          - 클라이언트(`Replica`): 받은 틱을 하한으로 둔다. 받은 틱은 서버가 적어도 거기까지 왔다는 뜻이므로, 추정이 그보다 작으면 끌어올리고 그 사이에는 흐른 시간만큼 흐른다.
@@ -35,14 +35,14 @@ namespace sw
     class SW_API NetClock
     {
     public:
-        static constexpr float32 kTickSeconds        = constant::time::kDefaultFixedStepSeconds;
-        static constexpr float32 kMaxLeadSeconds     = 0.25f; ///< 클라이언트 추정은 받은 가장 새 틱보다 이만큼까지만 앞선다
-        static constexpr uint32  kMaxTicksPerAdvance = 15;    ///< 서버: 한 번에 흐르는 상한(0.25 초). 넘는 시간은 버려 몰아 돌린 틱이 다음 프레임을 또 밀지 않게 한다
+        static constexpr float32  kTickStep           = constant::time::kDefaultFixedStepSeconds;
+        static constexpr Duration kMaxLeadSeconds     = Duration::fromMilliseconds( 250 ); ///< 클라이언트 추정은 받은 가장 새 틱보다 이만큼까지만 앞선다
+        static constexpr uint32   kMaxTicksPerAdvance = 15;                                ///< 서버: 한 번에 흐르는 상한(0.25 초). 넘는 시간은 버려 몰아 돌린 틱이 다음 프레임을 또 밀지 않게 한다
 
         NetClock();
 
-        /** @brief 간격 @p intervalSeconds 가 서버 틱 몇 개인지입니다. 정수 배수가 아니면 없음입니다 — 그 간격의 기능은 이 수열 위에서 돌 수 없다. */
-        static optional<uint32> computeStride( float32 intervalSeconds );
+        /** @brief 간격 @p interval 이 서버 틱 몇 개인지입니다. 정수 배수가 아니면 없음입니다 — 그 간격의 기능은 이 수열 위에서 돌 수 없다. */
+        static optional<uint32> computeStride( Duration interval );
 
         /** @brief 시각을 처음으로 되돌립니다(새 월드 · 새 연결). */
         void reset( NetClockSide side );
@@ -93,7 +93,7 @@ namespace sw
      * @class NetRenderClock
      * @brief 기능 하나가 그리는 시각입니다 — 월드의 서버 시계보다 보간 지연만큼 뒤이고, 받은 표본을 지나치지 않으며, 되돌아가지 않습니다. 단위는 그 기능의 틱(소수)입니다.
      * @details 지연 = max( `_interpolationDelaySeconds`, 표본 간격 x `kSampleIntervalsBehind`(2) ). 표본이 두 간격 뒤에 있어야 하나를 잃거나 흔들림으로 늦어도 그다음 표본과의 사이를 보간할 수 있다.
-     *          한 간격뿐이면 표본을 기다리며 멈춰 선다. 유니티 Netcode for Entities `InterpolationTick`(지연 기본 2틱)에 해당한다.
+     *          한 간격뿐이면 표본을 기다리며 멈춰 선다. 유니티 Netcode for NetObjects `InterpolationTick`(지연 기본 2틱)에 해당한다.
      * @code
      *     render.observeSample( tick );        // 표본을 받을 때마다
      *     render.follow( worldClock );         // 프레임에 한 번

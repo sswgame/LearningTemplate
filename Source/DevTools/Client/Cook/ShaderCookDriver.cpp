@@ -136,7 +136,7 @@ namespace sw
                 AbsolutePath             _outDir;
                 string                   _fileName;
                 AbsolutePath             _outPath;
-                ShaderTargetFormat       _format{ ShaderTargetFormat::DXBC_D3D11 };
+                RHIBackend               _format{ RHIBackend::DirectX11 };
             };
 
             /** @brief 작업 @p task 의 컴파일 요청입니다. */
@@ -171,7 +171,7 @@ namespace sw
                 };
 
                 /** @brief 바이트코드의 리플렉션과 계약 위반 수입니다. 처음 본 바이트면 뽑습니다(두 워커가 함께 뽑아도 먼저 넣은 것을 둘 다 쓴다). 여러 워커가 부른다. */
-                Entry read( const ShaderCompileResult& compileResult, ShaderTargetFormat format, const ShaderSourceID& source, string_view binaryPath )
+                Entry read( const ShaderCompileResult& compileResult, RHIBackend format, const ShaderSourceID& source, string_view binaryPath )
                 {
                     const uint64 key = Hash::compute<HashAlgorithm::Local>( compileResult._record._outputHash, format );
                     {
@@ -351,7 +351,7 @@ namespace sw
              *        (WebGPU 의 헐 · 도메인 · 지오메트리, GL · WebGPU 의 변위 머티리얼 — `RHIBackendInfoTable::canCreatePipeline`).
              * @details 굽기(`planRequest`), 팩 쿠커에 넘기는 요청 바이너리 목록(`collectRequestedBinaries`), shader-syntax 의 컴파일 계획(`writeCompilePlan`)이 이 규칙 하나를 쓴다.
              */
-            static optional<BinarySlot> locateBinary( const ShaderCookRequest& request, ShaderTargetFormat format )
+            static optional<BinarySlot> locateBinary( const ShaderCookRequest& request, RHIBackend format )
             {
                 if ( RHIBackendInfoTable::canCreatePipeline( format, ShaderStageInfo::toFlag( request._stage ) | request._pipelineStages, request._bMaterialTessellation != SW_FALSE ) == false )
                     return nullopt;
@@ -365,7 +365,7 @@ namespace sw
             /**
              * @brief 요청 하나를 모든 포맷의 작업으로 풀어 `outListTask` 에 더합니다. 소스 파일이 없거나 `shaders` 폴더 밖이면 쿠킹할 수 없으므로 실패로 셉니다(요청은 에셋이 만든 것이라 소스가 있어야 한다).
              */
-            static void planRequest( const ShaderCookRequest& request, const vector<ShaderTargetFormat>& listTargetFormat, CookState& ioState, vector<FormatTask>& outListTask )
+            static void planRequest( const ShaderCookRequest& request, const vector<RHIBackend>& listTargetFormat, CookState& ioState, vector<FormatTask>& outListTask )
             {
                 // 소스는 컴파일러와 같은 해석기로 푼다. 출력은 쿠킹 스테이징의 같은 상대 자리다 — 런타임이 팩에서 읽는 자리와 같은 규칙 하나(`ShaderBinaryLocation`)로 정한다.
                 const ShaderSourceID               source{ request._shaderPath };
@@ -376,7 +376,7 @@ namespace sw
                     SW_LOG_ERROR_ID( "ShaderCooker.ShaderCookRequestCannot", "Shader cook request cannot be resolved (%#): %# (%#)", request._entryPoint, input.error().message(), input.error().detail() );
                     return;
                 }
-                for ( ShaderTargetFormat fmt : listTargetFormat )
+                for ( RHIBackend fmt : listTargetFormat )
                 {
                     const optional<BinarySlot> slot = locateBinary( request, fmt );
                     if ( slot.has_value() == false )
@@ -616,7 +616,7 @@ namespace sw
              * @brief 요청 @p listRequest 가 굽는 도메인마다 스테이징 @p cookedDir 의 @p listTargetFormat 바이너리가 소스와 맞는지 판정해 문제를 @p outListProblem 에 적습니다(`ShaderCookDriver::verifyCookedShaders` 의 본체).
              * @details 요청은 굽기에 준 것과 같은 목록이어야 한다. 굽지 않은 변형을 빠진 것으로 잡지 않게.
              */
-            static void verifyRequests( const AbsolutePath& cookedDir, const vector<ShaderCookRequest>& listRequest, const vector<ShaderTargetFormat>& listTargetFormat, vector<string>& outListProblem )
+            static void verifyRequests( const AbsolutePath& cookedDir, const vector<ShaderCookRequest>& listRequest, const vector<RHIBackend>& listTargetFormat, vector<string>& outListProblem )
             {
                 const optional<ShaderSourceResolver> resolver = ShaderSourceResolver::make( engine::getSubsystem<AssetPaths>() );
                 if ( resolver.has_value() == false )
@@ -634,7 +634,7 @@ namespace sw
                         (void)resolver->getIncludeResolver().findShadowedHeaders( *shadersFolder, outListProblem );
                 }
                 const ShaderEnginePolicy enginePolicy = ShaderEnginePolicy::capture();
-                for ( const ShaderTargetFormat targetFormat : listTargetFormat )
+                for ( const RHIBackend targetFormat : listTargetFormat )
                 {
                     // 폴더마다 그 폴더의 바이너리를 만드는 요청 — 굽는 것(`planRequest`)과 같은 자리 규칙이다.
                     unordered_map<string, unordered_map<string, const ShaderCookRequest*>> mapFolder;
@@ -671,7 +671,7 @@ namespace sw
             }
 
             /** @brief 요청 @p listRequest 가 @p targetFormat 으로 만드는 바이너리의 스테이징 기준 id 와 그 출처 묶음을 @p outMapBinaryOrigin 에 모읍니다(`ShaderCookDriver::cookShadersForPack`). */
-            static void collectRequestedBinaries( const vector<ShaderCookRequest>& listRequest, ShaderTargetFormat targetFormat, unordered_map<string, vector<ShaderCookRequest::OriginAssets>>& outMapBinaryOrigin )
+            static void collectRequestedBinaries( const vector<ShaderCookRequest>& listRequest, RHIBackend targetFormat, unordered_map<string, vector<ShaderCookRequest::OriginAssets>>& outMapBinaryOrigin )
             {
                 outMapBinaryOrigin.clear();
                 for ( const ShaderCookRequest& request : listRequest )
@@ -688,10 +688,10 @@ namespace sw
         };
     } // namespace
 
-    ShaderCookSummary ShaderCookDriver::cookAllShaders( const AbsolutePath&               cookedDir,
-                                                        const AbsolutePath&               contentRoot,
-                                                        const vector<ShaderTargetFormat>& listTargetFormat,
-                                                        ShaderCookScope                   scope )
+    ShaderCookSummary ShaderCookDriver::cookAllShaders( const AbsolutePath&       cookedDir,
+                                                        const AbsolutePath&       contentRoot,
+                                                        const vector<RHIBackend>& listTargetFormat,
+                                                        ShaderCookScope           scope )
     {
         // 표본은 빈 스테이징에만 굽는다 — 쿠커가 요청 밖의 바이너리를 지우므로 채워진 스테이징을 표본으로 덮으면 쿠킹본을 잃는다.
         vector<ShaderCookSampleAxis> listSampleAxis;
@@ -733,7 +733,7 @@ namespace sw
         return cookRequests( cookedDir, listRequest, listTargetFormat );
     }
 
-    bool ShaderCookDriver::cookShadersForPack( const AbsolutePath& cookedDir, ShaderTargetFormat targetFormat, const unordered_set<string>& setReachedAsset,
+    bool ShaderCookDriver::cookShadersForPack( const AbsolutePath& cookedDir, RHIBackend targetFormat, const unordered_set<string>& setReachedAsset,
                                                unordered_map<string, vector<ShaderCookRequest::OriginAssets>>& outMapBinaryOrigin, vector<string>& outListProblem )
     {
         using Internal = ShaderCookDriverInternal;
@@ -743,7 +743,7 @@ namespace sw
         // 바이너리 표는 닿지 않은 요청까지 담는다. 팩 쿠커가 이 표로 싣지 않을 변형을 가른다(`PackCooker::isStrippedShaderVariant`).
         Internal::collectRequestedBinaries( listRequest, targetFormat, outMapBinaryOrigin );
         Internal::removeUnreachedRequests( setReachedAsset, listRequest );
-        const vector<ShaderTargetFormat> listTargetFormat{ targetFormat };
+        const vector<RHIBackend> listTargetFormat{ targetFormat };
         if ( cookRequests( cookedDir, listRequest, listTargetFormat ).isClean() == false )
             return false;
         Internal::verifyRequests( cookedDir, listRequest, listTargetFormat, outListProblem );
@@ -827,7 +827,7 @@ namespace sw
         }
     }
 
-    void ShaderCookDriver::verifyCookedShaders( const AbsolutePath& cookedDir, const vector<ShaderTargetFormat>& listTargetFormat, vector<string>& outListProblem )
+    void ShaderCookDriver::verifyCookedShaders( const AbsolutePath& cookedDir, const vector<RHIBackend>& listTargetFormat, vector<string>& outListProblem )
     {
         vector<ShaderCookRequest> listRequest;
         if ( ShaderCookRequestCollector::collectAllRequests( engine::getSubsystem<AssetPaths>().getRootFolderPath(), listRequest ) == false )
@@ -895,16 +895,16 @@ namespace sw
         }
         writer.endObject();
         // 형식 폴더 이름(`ShaderCooker::getSubfolderForFormat`)마다 스테이지별 명령줄 인자와 형식 define(`ShaderCompiler::appendTargetDefines`, 컴파일과 같은 함수). 이 플랫폼에서 낼 수 없는 형식은 뺀다.
-        vector<ShaderTargetFormat> listFormat;
-        for ( uint32 formatIndex = 0; formatIndex < static_cast<uint32>( ShaderTargetFormat::Count ); ++formatIndex )
+        vector<RHIBackend> listFormat;
+        for ( uint32 formatIndex = 0; formatIndex < static_cast<uint32>( RHIBackend::Count ); ++formatIndex )
         {
-            const ShaderTargetFormat format = static_cast<ShaderTargetFormat>( formatIndex );
+            const RHIBackend format = static_cast<RHIBackend>( formatIndex );
             if ( ShaderBackendCall::makeCommandLineArguments( ShaderStage::Vertex, format ).empty() == false )
                 listFormat.push_back( format );
         }
         writer.key( "formats" );
         writer.beginObject();
-        for ( const ShaderTargetFormat format : listFormat )
+        for ( const RHIBackend format : listFormat )
         {
             writer.key( ShaderCooker::getSubfolderForFormat( format ) );
             writer.beginObject();
@@ -922,7 +922,7 @@ namespace sw
         writer.endObject();
         writer.key( "formatDefines" );
         writer.beginObject();
-        for ( const ShaderTargetFormat format : listFormat )
+        for ( const RHIBackend format : listFormat )
         {
             vector<ShaderMacroDefine> listTargetDefine;
             ShaderCompiler::appendTargetDefines( listTargetDefine, format );
@@ -938,7 +938,7 @@ namespace sw
         }
         writer.endObject();
         writer.key( "wgslFormat" );
-        writer.valueString( ShaderCooker::getSubfolderForFormat( ShaderTargetFormat::WGSL_WebGPU ) );
+        writer.valueString( ShaderCooker::getSubfolderForFormat( RHIBackend::WebGPU ) );
         writer.key( "tint" );
         writer.beginArray();
         for ( const string& argument : ShaderBackendCall::makeTintArguments() )
@@ -950,7 +950,7 @@ namespace sw
         writer.beginArray();
         for ( const ShaderCookRequest& request : listRequest )
         {
-            const ShaderCompileDesc desc = ShaderCooker::makeCompileDesc( ShaderSourceID{ request._shaderPath }, request._entryPoint, request._stage, ShaderTargetFormat::DXIL_D3D12, enginePolicy,
+            const ShaderCompileDesc desc = ShaderCooker::makeCompileDesc( ShaderSourceID{ request._shaderPath }, request._entryPoint, request._stage, RHIBackend::DirectX12, enginePolicy,
                                                                           request._listPermutation );
             writer.beginObject();
             writer.key( "source" );
@@ -970,7 +970,7 @@ namespace sw
             writer.endArray();
             writer.key( "formats" );
             writer.beginArray();
-            for ( const ShaderTargetFormat format : listFormat )
+            for ( const RHIBackend format : listFormat )
             {
                 if ( ShaderCookDriverInternal::locateBinary( request, format ).has_value() )
                     writer.valueString( ShaderCooker::getSubfolderForFormat( format ) );
@@ -989,9 +989,9 @@ namespace sw
         return true;
     }
 
-    ShaderCookSummary ShaderCookDriver::cookRequests( const AbsolutePath&               cookedDir,
-                                                      const vector<ShaderCookRequest>&  listRequest,
-                                                      const vector<ShaderTargetFormat>& listTargetFormat )
+    ShaderCookSummary ShaderCookDriver::cookRequests( const AbsolutePath&              cookedDir,
+                                                      const vector<ShaderCookRequest>& listRequest,
+                                                      const vector<RHIBackend>&        listTargetFormat )
     {
         using Internal = ShaderCookDriverInternal;
         const Stopwatch     totalWatch;

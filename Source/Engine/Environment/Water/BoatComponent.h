@@ -3,6 +3,7 @@
  * @brief 배의 선체 힘입니다 — 키(조타 각 → 물에 대한 앞 속도에 비례한 옆 힘), 추진(노 · 엔진 구동력, 돛 = 바람 × 돛 각도 효율 곡선), 방향별 물 저항(용골).
  */
 #pragma once
+#include "Core/Foundation/Duration.h"
 #include "Core/Foundation/Macros.h"
 #include "Core/Foundation/TypeAliases.h"
 #include "Core/Math/Math.h"
@@ -56,7 +57,7 @@ namespace sw
         REFLECT_BODY();
 
         /** @brief 기울기 최댓값을 모으는 창(초)입니다. 감시 값은 지난 창과 지금 창의 큰 값이라 늘 이 길이 이상 두 배 이하를 덮습니다. */
-        static constexpr float32 kPeakWindowSeconds = 4.0f;
+        static constexpr Duration kPeakWindowSeconds = Duration::fromSeconds( 4 );
 
         BoatComponent();
         ~BoatComponent() override = default;

@@ -8,11 +8,12 @@
 #include "DevTools/Diagnostics/UnitTestRun.h"
 
 #include "Engine/Animation/Retarget/PoseRetargeter.h"
-#include "Engine/Automation/IAutomationRuntime.h"
 #include "Engine/Content/AssetPaths.h"
 #include "Engine/Foundation/CommandletRegistration.h"
 #include "Engine/Foundation/EngineSubsystems.h"
 #include "Engine/Reflection/TypeRegistry.h"
+
+#include "EngineDev/Automation/IAutomationRuntime.h"
 
 namespace sw
 {

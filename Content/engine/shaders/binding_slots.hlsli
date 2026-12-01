@@ -522,6 +522,10 @@
 // 조명 채널의 기본값(채널 0)과 모든 채널이다(SW_LIGHTING_CHANNEL_COUNT 비트). 빛의 조명 채널과 받는 쪽 채널이 이 비트를 쓴다(lighting.hlsli LightExtension · LightCursor).
 #define SW_LIGHTING_CHANNEL_DEFAULT_MASK 0x1u
 #define SW_LIGHTING_CHANNEL_ALL_MASK     0xFu
+// 카메라 가림(instance_data.hlsli InstanceData::_cameraFade · C++ GPUSceneBuilder 가 MeshComponent::getCameraFade 를 담는다). 아래 16 비트가 버리는 픽셀 비율(unorm16, 0 이면 처리 없음)이고,
+// 이 비트가 서면 그 비율을 뷰의 구멍 원(PassCB g_CameraOcclusionHole) 안에서만 쓴다.
+#define SW_INSTANCE_CAMERA_FADE_AMOUNT_MASK 0xFFFFu
+#define SW_INSTANCE_CAMERA_FADE_HOLE        0x10000u
 // 2 단계 가림의 가려진 차례 목록(gpu_cull.hlsl g_OccludedOrders · C++ FramePassRecorder::_occludedOrders). 머리 넷 뒤에 앞 단계가 가려 빠뜨린 차례를 모은다.
 // 머리 0..2 는 뒤 단계 간접 디스패치 인자 {그룹 x, 1, 1}(뒤 단계 되돌리기 커널이 인자 버퍼로 옮긴다), 3 은 목록 길이다.
 #define SW_OCCLUDED_ORDERS_COUNT_WORD   3u
@@ -592,6 +596,23 @@
 #define SW_LAYER_BAKE_FLAG_MIRROR  0x80000u
 // 렌즈 플레어 가림 판정의 깊이 여유(lens_flare.hlsl · C++ LensFlareSpriteBuffer).
 #define SW_LENS_FLARE_DEPTH_BIAS 1.0e-4f
+// 렌즈 플레어 원소 모양(lens_flare.hlsl kLensFlareShape* · C++ LensFlareShape).
+#define SW_LENS_FLARE_SHAPE_GLOW   0u
+#define SW_LENS_FLARE_SHAPE_DISC   1u
+#define SW_LENS_FLARE_SHAPE_RING   2u
+#define SW_LENS_FLARE_SHAPE_STREAK 3u
+#define SW_LENS_FLARE_SHAPE_IMAGE  4u
+// 데칼이 덮는 G버퍼 칸 비트(decal.hlsl kDecalChannel* · C++ DecalChannels).
+#define SW_DECAL_CHANNEL_ALBEDO   1u
+#define SW_DECAL_CHANNEL_NORMAL   2u
+#define SW_DECAL_CHANNEL_MATERIAL 4u
+// 캔버스 사각형 종류와 플래그 비트(canvas.hlsl kCanvasQuad* · kCanvasFlag* · C++ CanvasQuadKind · CanvasQuadFlag).
+#define SW_CANVAS_QUAD_RECT                0u
+#define SW_CANVAS_QUAD_IMAGE               1u
+#define SW_CANVAS_QUAD_GLYPH               2u
+#define SW_CANVAS_QUAD_SHADOW              3u
+#define SW_CANVAS_FLAG_ROUNDED_CLIP        1u
+#define SW_CANVAS_FLAG_MULTI_CHANNEL_GLYPH 2u
 // 머티리얼 변위 테셀레이션(material_displacement.hlsli · C++ MaterialDisplacement) — 인수 상한, 뷰 깊이 하한, UV 넓이 하한, 무게중심 무게 하한.
 #define SW_DISPLACEMENT_MAX_TESS_FACTOR        64.0f
 #define SW_DISPLACEMENT_MIN_VIEW_DEPTH         0.05f
@@ -604,10 +625,36 @@
 #define SW_PARTICLE_ALIGNMENT_SHIFT 2u
 #define SW_PARTICLE_ALIGNMENT_MASK  3u
 #define SW_PARTICLE_ORDER_SHIFT     4u
+// 빌보드 정렬 값(particle.hlsl kParticleAlignment* · C++ VFXSpriteAlignment).
+#define SW_PARTICLE_ALIGNMENT_FACE_CAMERA      0u
+#define SW_PARTICLE_ALIGNMENT_VELOCITY_STRETCH 1u
+#define SW_PARTICLE_ALIGNMENT_HORIZONTAL       2u
 // 워크그룹 하나가 그룹 공유 메모리에서 바이토닉 정렬하는 원소 수와 스레드 수(절반 — 스레드 하나가 비교 · 교환 한 쌍).
 // instance_sort.hlsl · vfx_particle_sort.hlsl 이 bitonic_sort.hlsli 의 SW_SORT_* 로 넘기고, C++ kGPUSortMaxElements · VFXEmitterDef::kMaxGPUSortedParticles 가 같은 값을 받는다.
 // numthreads 와 groupshared 배열 크기에 들어가 접미 없는 정수다.
 #define SW_GPU_SORT_GROUP_ELEMENTS 512
 #define SW_GPU_SORT_GROUP_THREADS  256
+// 다단 정렬의 단계 종류(instance_sort.hlsl SW_SORT_MULTI_PASS 의 g_SortStage · C++ GPUSortStageKind).
+#define SW_SORT_STAGE_BLOCK    0u
+#define SW_SORT_STAGE_FLIP     1u
+#define SW_SORT_STAGE_DISTANCE 2u
+#define SW_SORT_STAGE_MERGE    3u
+#define SW_SORT_STAGE_RESOLVE  4u
+// 가시 목록 항목의 아래 24 비트가 인스턴스 번호다(instance_data.hlsli kVisibleEntryIDMask · C++ GPUScene 의 칸 수 상한).
+#define SW_VISIBLE_ENTRY_ID_MASK 0x00FFFFFFu
+// 황금각(라디안). 보겔 원판 · 구면 피보나치 표본이 이 각으로 돈다(common.hlsli kGoldenAngle · C++ RealtimeProbeUpdater 의 하늘 투영).
+#define SW_GOLDEN_ANGLE 2.39996323f
+// HZB 밉 수 상한, 깊이 한 축 2^16 px 까지 1 x 1 에 닿는다(hzb.hlsli HZB::computeMipOffset · C++ HZBLayout).
+#define SW_HZB_MAX_MIP_COUNT 16u
+// 지형 레이어 규칙 띠의 페이드 폭 하한. 0 으로 나누지 않게 한다(material_functions.hlsli · C++ TerrainLayerRule).
+#define SW_TERRAIN_RULE_MIN_FADE 1.0e-4f
+// SDR 화면이 신호를 보이는 감마(display_encode.hlsli · C++ FrameDisplayEncode 의 UI 휘도 역변환).
+#define SW_DISPLAY_SIGNAL_GAMMA 2.2f
+// 메시 모디파이어 GPU 프로그램(mesh_modifier.hlsli · C++ MeshModifier · MeshModifierGPUProgram). 기록 하나의 고정 float4 수, 텍스처 입력 격자 한 변 텍셀 수(4 의 배수),
+// 스플라인 입력의 표본 구간 수(표본은 하나 더, 하나에 float4 셋), 곡선 매개변수의 표본 수(4 의 배수).
+#define SW_MODIFIER_RECORD_FLOAT4      17
+#define SW_MODIFIER_TEXTURE_RESOLUTION 64
+#define SW_MODIFIER_PATH_SEGMENTS      128
+#define SW_MODIFIER_CURVE_SAMPLES      32
 
 #endif // SW_ENGINE_BINDINGSLOTS_HLSLI

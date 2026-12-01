@@ -87,11 +87,11 @@ namespace sw
         PROPERTY( Category = "View", DisplayName = "View Length", Tooltip = "Notes within this distance of the judge line are shown", Min = 1.0, Units = m )
         float32 _viewLength;
         PROPERTY( Required, Category = "View", DisplayName = "Lane Color" )
-        float4 _laneColor;
+        SRGBColor _laneColor;
         PROPERTY( Required, Category = "View", DisplayName = "Held Color" )
-        float4 _heldColor;
+        SRGBColor _heldColor;
         PROPERTY( Required, Category = "View", DisplayName = "Note Color" )
-        float4 _noteColor;
+        SRGBColor _noteColor;
 
         SW_TRANSIENT PrefabViewBatch _laneViews;
         SW_TRANSIENT PrefabViewBatch _noteViews;

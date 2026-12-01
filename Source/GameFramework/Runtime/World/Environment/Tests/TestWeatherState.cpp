@@ -154,20 +154,20 @@ SW_TEST_CASE( WeatherStateTest, ForceWeatherHonoursDurationAndImmediate )
     WeatherState weather;
     weather.initialize( &catalog, 1, WeatherStateTestUtil::kSpring );
 
-    weather.forceWeather( hashed_string( "NoSuchWeather" ), 5.0f );
+    weather.forceWeather( hashed_string( "NoSuchWeather" ), Duration::fromSeconds( 5.0 ) );
     SW_EXPECT_TRUE( weather.getCurrent() == hashed_string( "Clear" ) );
 
-    weather.forceWeather( hashed_string( "Rain" ), 7.0f );
+    weather.forceWeather( hashed_string( "Rain" ), Duration::fromSeconds( 7.0 ) );
     SW_EXPECT_TRUE( weather.getCurrent() == hashed_string( "Rain" ) );
     SW_EXPECT_EQUAL( 7.0f, weather.getRemaining() );
     SW_EXPECT_EQUAL( 0.0f, weather.getBlend() );
 
-    weather.forceWeather( hashed_string( "Clear" ), 0.0f, true );
+    weather.forceWeather( hashed_string( "Clear" ), Duration::fromSeconds( 0.0 ), true );
     SW_EXPECT_EQUAL( 1.0f, weather.getBlend() );
     SW_EXPECT_NEAR( 100.0f, weather.getRemaining(), 1e-2f );
 
     // 같은 날씨를 다시 정하면 전환을 처음부터 하지 않고 길이만 바꾼다.
-    weather.forceWeather( hashed_string( "Clear" ), 3.0f );
+    weather.forceWeather( hashed_string( "Clear" ), Duration::fromSeconds( 3.0 ) );
     SW_EXPECT_EQUAL( 1.0f, weather.getBlend() );
     SW_EXPECT_EQUAL( 3.0f, weather.getRemaining() );
 }

@@ -8,7 +8,7 @@
 #include "Editor/Common/GUI/EditorChrome.h"
 #include "Editor/Common/GUI/Panel/EditorPanelRegistrySubsystem.h"
 #include "Editor/Common/GUI/Theme/EditorThemeUtil.h"
-#include "Editor/Common/Input/EditorSelfTestInput.h"
+#include "Editor/Common/Input/EditorAutomationInput.h"
 #include "Editor/Common/Widgets/EditorNodeGraphID.h"
 #include "Editor/Common/Widgets/EditorVirtualList.h"
 #include "Editor/Common/Widgets/EditorWidgets.h"
@@ -83,7 +83,7 @@ namespace sw::editor
     void RenderDebuggerPanel::drawTab( const utf8* pLabel, const utf8* pMark, RenderDebuggerTab tab, void ( RenderDebuggerPanel::*pDrawTab )() )
     {
         const EditorTabScope tabScope = EditorWidgets::beginTabItem( pLabel );
-        EditorSelfTestMarks::record( pMark );
+        EditorAutomationMarks::record( pMark );
         if ( tabScope.isOpen() == false )
             return;
         if ( _pState->_tab != tab )
@@ -119,18 +119,18 @@ namespace sw::editor
         bool                       bEnabled = state._frameDebugger._bEnabled != SW_FALSE;
         if ( EditorWidgets::drawToggle( { EditorToggleShape::Checkbox, SW_LOCKEY( "EditorRenderDebug", "Enable" ), &bEnabled } ) )
             _viewModel.setFrameDebuggerEnabled( bEnabled );
-        EditorSelfTestMarks::record( "renderDebugger.enable" );
+        EditorAutomationMarks::record( "renderDebugger.enable" );
         EditorWidgets::drawTooltip( SW_LOCKEY( "EditorRenderDebug", "EnableTip" ) );
         {
             const EditorChromeScope disabledScope = EditorChrome::beginDisabled( bEnabled == false || state._listEvent.empty() );
             ImGui::SameLine();
             if ( EditorWidgets::drawButton( { EditorButtonShape::Text, SW_LOCKEY( "EditorRenderDebug", "Previous" ) } ) )
                 _viewModel.stepFrameDebugger( RenderDebuggerPanelInternal::kStepBackward );
-            EditorSelfTestMarks::record( "renderDebugger.prev" );
+            EditorAutomationMarks::record( "renderDebugger.prev" );
             ImGui::SameLine();
             if ( EditorWidgets::drawButton( { EditorButtonShape::Text, SW_LOCKEY( "EditorRenderDebug", "Next" ) } ) )
                 _viewModel.stepFrameDebugger( RenderDebuggerPanelInternal::kStepForward );
-            EditorSelfTestMarks::record( "renderDebugger.next" );
+            EditorAutomationMarks::record( "renderDebugger.next" );
         }
         ImGui::SameLine();
         if ( state._stopEvent.has_value() )
@@ -164,7 +164,7 @@ namespace sw::editor
                         _selectedEvent.select( static_cast<int32>( index ) );
                         _viewModel.selectEvent( index );
                     }
-                    EditorSelfTestMarks::recordFormat( "renderDebugger.event.%#", index );
+                    EditorAutomationMarks::recordFormat( "renderDebugger.event.%#", index );
                     ImGui::SameLine();
                     ImGui::TextDisabled( "#%u  %u idx  x%u", event._drawIndex, event._indexCount, event._groupCount );
                 }
@@ -214,14 +214,14 @@ namespace sw::editor
         const RenderDebuggerState& state = *_pState;
         if ( EditorWidgets::drawButton( { EditorButtonShape::Text, SW_LOCKEY( "EditorRenderDebug", "Capture" ) } ) )
             _viewModel.requestGraphCapture();
-        EditorSelfTestMarks::record( "renderDebugger.capture" );
+        EditorAutomationMarks::record( "renderDebugger.capture" );
         EditorWidgets::drawTooltip( SW_LOCKEY( "EditorRenderDebug", "CaptureTip" ) );
         for ( uint32 graphIndex = 0; graphIndex < static_cast<uint32>( state._listGraph.size() ); ++graphIndex )
         {
             ImGui::SameLine();
             if ( EditorWidgets::drawToggle( { EditorToggleShape::Radio, state._listGraph[graphIndex]._graphName.c_str(), nullptr, state._graphIndex == graphIndex } ) )
                 _viewModel.selectGraph( graphIndex );
-            EditorSelfTestMarks::recordFormat( "renderDebugger.graph.%#", state._listGraph[graphIndex]._graphName );
+            EditorAutomationMarks::recordFormat( "renderDebugger.graph.%#", state._listGraph[graphIndex]._graphName );
         }
         if ( state._graphIndex >= state._listGraph.size() )
         {
@@ -303,13 +303,13 @@ namespace sw::editor
         const RenderDebuggerState& state = *_pState;
         if ( EditorWidgets::drawButton( { EditorButtonShape::Text, SW_LOCKEY( "EditorRenderDebug", "RefreshList" ) } ) )
             _viewModel.requestBufferList();
-        EditorSelfTestMarks::record( "renderDebugger.bufferList" );
+        EditorAutomationMarks::record( "renderDebugger.bufferList" );
         ImGui::SameLine();
         {
             const EditorChromeScope disabledScope = EditorChrome::beginDisabled( state._selectedBuffer.has_value() == false );
             if ( EditorWidgets::drawButton( { EditorButtonShape::Text, SW_LOCKEY( "EditorRenderDebug", "ReadBuffer" ) } ) )
                 _viewModel.refreshBuffer();
-            EditorSelfTestMarks::record( "renderDebugger.readBuffer" );
+            EditorAutomationMarks::record( "renderDebugger.readBuffer" );
         }
         for ( uint32 scalar = 0; scalar < static_cast<uint32>( BufferViewScalar::Count ); ++scalar )
         {
@@ -332,7 +332,7 @@ namespace sw::editor
                 const EditorIDScope      idScope( static_cast<int32>( index ) );
                 if ( EditorWidgets::drawSelectable( { entry._name.c_str(), state._selectedBuffer == optional<uint32>{ index } } ) )
                     _viewModel.selectBuffer( index );
-                EditorSelfTestMarks::recordFormat( "renderDebugger.buffer.%#.%#", entry._name, entry._slot ); // 이름으로 고른다 — 차례는 렌더 경로가 정한다
+                EditorAutomationMarks::recordFormat( "renderDebugger.buffer.%#.%#", entry._name, entry._slot ); // 이름으로 고른다 — 차례는 렌더 경로가 정한다
                 ImGui::SameLine();
                 ImGui::TextDisabled( "[%u]  %u x %u B", entry._slot, entry._elementCount, entry._elementSize );
             }
@@ -446,6 +446,6 @@ namespace sw::editor
             }
         }
         ImGui::Dummy( ImVec2{ cell * static_cast<float32>( pSnapshot->_columns ), cell * static_cast<float32>( pSnapshot->_rows ) } );
-        EditorSelfTestMarks::record( "renderDebugger.occlusionTiles" );
+        EditorAutomationMarks::record( "renderDebugger.occlusionTiles" );
     }
 } // namespace sw::editor

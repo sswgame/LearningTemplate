@@ -31,7 +31,7 @@ namespace
     LedgerBalance makeBalance( const utf8* pAssetID, int64 amount )
     {
         LedgerBalance balance{};
-        balance._assetID = pAssetID;
+        balance._assetID = LedgerAssetID::parseOrEmpty( pAssetID );
         balance._amount  = amount;
         return balance;
     }

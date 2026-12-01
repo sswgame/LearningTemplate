@@ -202,7 +202,7 @@ namespace
         }
 
         /** @brief 이번에 처음 기술을 쓴 편입니다. 이벤트 목록을 비웁니다. */
-        int32 takeFirstActor()
+        int32 takeFirstCombatant()
         {
             _battle.pollEvents( _listEvent );
             const sw::MonsterBattleEvent* pEvent = sw::VectorUtil::findBy<&sw::MonsterBattleEvent::_kind>( _listEvent, sw::MonsterBattleEvent::Kind::MoveUsed );
@@ -809,12 +809,12 @@ SW_TEST_CASE_F( MonsterCollectorRulesTest, ActionOrder )
     SW_EXPECT_TRUE( _battle.setAction( player, sw::MonsterAction::makeMove( 0 ) ) );
     SW_EXPECT_TRUE( _battle.setAction( foe, sw::MonsterAction::makeMove( 0 ) ) );
     _battle.resolveRound();
-    SW_EXPECT_EQUAL( foe, takeFirstActor() );
+    SW_EXPECT_EQUAL( foe, takeFirstCombatant() );
 
     SW_EXPECT_TRUE( _battle.setAction( player, sw::MonsterAction::makeMove( 1 ) ) ); // 우선도 +1
     SW_EXPECT_TRUE( _battle.setAction( foe, sw::MonsterAction::makeMove( 0 ) ) );
     _battle.resolveRound();
-    SW_EXPECT_EQUAL( player, takeFirstActor() );
+    SW_EXPECT_EQUAL( player, takeFirstCombatant() );
 
     sw::vector<sw::MonsterInstance> listPlayer;
     listPlayer.push_back( make( "normie", 50, "strike" ) );

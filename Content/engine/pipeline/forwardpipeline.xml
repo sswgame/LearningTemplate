@@ -214,6 +214,63 @@
 				<item>SW_HIGHLIGHT_WIDTH=0.004</item>
 			</_listPermutation>
 		</RenderGraphPassDesc>
+		<!-- 가려진 실루엣 마스크(highlight_outline.hlsl) — 실루엣 인스턴스가 보이는 픽셀(외곽선 실루엣은 몸 전체)에 장면 깊이의 스텐실 비트 128 을 세운다. 색은 쓰지 않는다. -->
+		<RenderGraphPassDesc _name="HighlightOccludedMask"
+		                     _type="HighlightOccludedMask"
+		                     _depthAttachment="SceneDepth"
+		                     _vertexEntryPoint="VSMain"
+		                     _pixelEntryPoint="PSMain"
+		                     _cullMode="Back"
+		                     _bEnableDepthTest="true"
+		                     _bEnableDepthWrite="false"
+		                     _bEnableStencil="true"
+		                     _stencilRef="128"
+		                     _stencilReadMask="128"
+		                     _stencilWriteMask="128"
+		                     _stencilFrontPass="Replace"
+		                     _stencilBackPass="Replace"
+		                     _blendPreset="NoColorWrite">
+			<_listInput>
+				<item>SceneColor</item>
+				<item>SceneDepth</item>
+			</_listInput>
+			<_listOutput>
+				<item>SceneColor</item>
+			</_listOutput>
+			<_listPermutation>
+				<item>SW_HIGHLIGHT_WIDTH=0.004</item>
+			</_listPermutation>
+		</RenderGraphPassDesc>
+		<!-- 가려진 실루엣 — 장면 깊이보다 뒤(Greater)이고 마스크 비트가 없는 픽셀만 칠한다. 칠한 픽셀에 비트를 세워 앞뒤 면이 겹쳐도 한 번만 섞는다(양면이라 컬링 없음). -->
+		<RenderGraphPassDesc _name="HighlightOccluded"
+		                     _type="HighlightOccluded"
+		                     _depthAttachment="SceneDepth"
+		                     _vertexEntryPoint="VSMain"
+		                     _pixelEntryPoint="PSMain"
+		                     _cullMode="None"
+		                     _depthCompare="Greater"
+		                     _bEnableDepthTest="true"
+		                     _bEnableDepthWrite="false"
+		                     _bEnableStencil="true"
+		                     _stencilRef="128"
+		                     _stencilReadMask="128"
+		                     _stencilWriteMask="128"
+		                     _stencilFrontCompare="NotEqual"
+		                     _stencilFrontPass="Replace"
+		                     _stencilBackCompare="NotEqual"
+		                     _stencilBackPass="Replace"
+		                     _blendPreset="Transparent">
+			<_listInput>
+				<item>SceneColor</item>
+				<item>SceneDepth</item>
+			</_listInput>
+			<_listOutput>
+				<item>SceneColor</item>
+			</_listOutput>
+			<_listPermutation>
+				<item>SW_HIGHLIGHT_WIDTH=0.004</item>
+			</_listPermutation>
+		</RenderGraphPassDesc>
 		<!-- 볼륨 구름(SkyComponent 의 Cloud Mode 가 Volumetric) — 장면 깊이로 하늘이 보이는 텍셀만 저해상도로 걷는다. 하늘 패스가 읽는다. 씬에 볼륨 구름이 없거나 품질이 끄면 돌지 않는다. -->
 		<RenderGraphPassDesc _name="VolumetricClouds"
 		                     _type="VolumetricClouds"

@@ -9,8 +9,8 @@
 #include "Editor/Common/Config/EditorIconGlyphTable.h"
 #include "Editor/Common/GUI/Panel/EditorPanelRegistrySubsystem.h"
 #include "Editor/Common/GUI/Theme/EditorThemeUtil.h"
+#include "Editor/Common/Input/EditorAutomationInput.h"
 #include "Editor/Common/Input/EditorInputGUI.h"
-#include "Editor/Common/Input/EditorSelfTestInput.h"
 #include "Editor/Common/Widgets/EditorWidgets.h"
 #include "Editor/Common/Widgets/Model/EditorListFilter.h"
 #include "Editor/Panels/Scene/Model/SceneViewModel.h"
@@ -113,7 +113,7 @@ namespace sw::editor
         bool                        bForce  = false;
         if ( EditorWidgets::drawButton( { EditorButtonShape::Text, EditorThemeUtil::makeIconLabel( SW_EDITOR_ICON( "Refresh" ), SW_LOCKEY( "EdPluginButton", "Reload" ), "Reload" ) } ) )
             bForce = true;
-        EditorSelfTestMarks::record( "themepark.layout.reload" );
+        EditorAutomationMarks::record( "themepark.layout.reload" );
         // [/doc:panel-draw]
         const bool bReread = preview.refresh( bForce );
         if ( preview.isLoaded() == false )
@@ -130,7 +130,7 @@ namespace sw::editor
         ImGui::SameLine();
         if ( EditorWidgets::drawButton( { EditorButtonShape::Text, EditorThemeUtil::makeIconLabel( SW_EDITOR_ICON( "Map" ), SW_LOCKEY( "EdPluginParkLayout", "FocusGate" ), "FocusGate" ) } ) )
             (void)SceneViewModel::requestFocus( model.getGatePosition(), ParkLayoutPanelInternal::kGateFocusRadius ); // 씬 뷰가 닫혀 있으면 할 일이 없다
-        EditorSelfTestMarks::record( "themepark.layout.gate" );
+        EditorAutomationMarks::record( "themepark.layout.gate" );
         EditorWidgets::drawTooltip( SW_LOCKEY( "EdPluginParkLayout", "FocusGateTip" ) );
 
         // 정렬은 표를 연 뒤에야 알 수 있어 건수는 거르기로 먼저 센다(정렬은 건수를 바꾸지 않는다).
@@ -178,7 +178,7 @@ namespace sw::editor
                 }
                 fixed_string<constant::buffer::kMax64> mark;
                 formatstring( mark.data(), mark.capacity(), "themepark.layout.ride.%#", rideIndex );
-                EditorSelfTestMarks::record( mark.c_str() ); // 시나리오가 줄을 두 번 눌러 카메라를 옮긴다 — 번호는 파일 순서라 정렬해도 그대로다
+                EditorAutomationMarks::record( mark.c_str() ); // 시나리오가 줄을 두 번 눌러 카메라를 옮긴다 — 번호는 파일 순서라 정렬해도 그대로다
                 ImGui::TableSetColumnIndex( 1 );
                 ParkLayoutPanelInternal::drawNumberCell( ride._buildCost );
                 ImGui::TableSetColumnIndex( 2 );

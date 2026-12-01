@@ -12,7 +12,7 @@
 #include "Engine/UI/Layout/UILayoutPass.h"
 #include "Engine/UI/Layout/WrapPanel.h"
 #include "Engine/UI/Style/UIStylePass.h"
-#include "Engine/UI/Style/UIStyleSet.h"
+#include "Engine/UI/Style/UIStyleResolver.h"
 #include "Engine/UI/Style/UIStyleSheetAsset.h"
 #include "Engine/UI/WidgetTree/Tests/UITestLeaf.h"
 #include "Engine/UI/WidgetTree/UIPointerState.h"
@@ -622,8 +622,8 @@ SW_TEST_CASE( UILayoutPanelsTest, StyleSizeFixesTheWidgetUnlessTheSlotOverrides 
     SW_REQUIRE_TRUE( UIStyleSheetAsset::parse( R"(<UIStyleSheet _schemaVersion="0"><Rule _selector=".cell" _size="40,20" /></UIStyleSheet>)", "cell.uistyle.xml",
                                                AssetComposeContext::forDocument(), *sheet )
                          .has_value() );
-    UIStyleSet styleSet;
-    styleSet.setSheets( vector<shared_ptr<const UIStyleSheetAsset>>{ sheet } );
+    UIStyleResolver styleResolver;
+    styleResolver.setSheets( vector<shared_ptr<const UIStyleSheetAsset>>{ sheet } );
 
     WidgetTree       tree;
     BoxPanel&        box = UITestUtil::setRoot<BoxPanel>( tree );
@@ -634,7 +634,7 @@ SW_TEST_CASE( UILayoutPanelsTest, StyleSizeFixesTheWidgetUnlessTheSlotOverrides 
     UITestLeaf& slotSized   = UITestUtil::addLeaf( box, float2{ 10.0f, 10.0f }, slot );
     cell.setStyleClass( "cell" );
     slotSized.setStyleClass( "cell" );
-    (void)UIStylePass::update( tree, styleSet, false );
+    (void)UIStylePass::update( tree, styleResolver, false );
     (void)UITestUtil::layout( tree, float2{ 200.0f, 100.0f } );
     SW_EXPECT_EQUAL( 40.0f, cell.getGeometry()._size._x );
     SW_EXPECT_EQUAL( 20.0f, cell.getGeometry()._size._y );
@@ -642,7 +642,7 @@ SW_TEST_CASE( UILayoutPanelsTest, StyleSizeFixesTheWidgetUnlessTheSlotOverrides 
     SW_EXPECT_EQUAL( 20.0f, slotSized.getGeometry()._size._y );
 
     cell.setStyleClass( "" );
-    (void)UIStylePass::update( tree, styleSet, false );
+    (void)UIStylePass::update( tree, styleResolver, false );
     (void)UITestUtil::layout( tree, float2{ 200.0f, 100.0f } );
     SW_EXPECT_EQUAL( 10.0f, cell.getGeometry()._size._x );
     SW_EXPECT_EQUAL( 10.0f, cell.getGeometry()._size._y );

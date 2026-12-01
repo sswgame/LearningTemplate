@@ -17,7 +17,7 @@
 #include "Engine/Asset/AssetManager.h"
 #include "Engine/Asset/AssetStreamingQueueSubsystem.h"
 #include "Engine/Asset/EngineDefaultAssetsSubsystem.h"
-#include "Engine/Asset/PreloadSet.h"
+#include "Engine/Asset/PreloadJob.h"
 #include "Engine/Content/AssetIO.h"
 #include "Engine/Content/AssetPaths.h"
 #include "Engine/Content/AssetWriteAccess.h"
@@ -396,7 +396,7 @@ namespace sw
         return true;
     }
 
-    unique_ptr<PreloadSet> SceneSubsystem::makeScenePreload( string_view path ) const
+    unique_ptr<PreloadJob> SceneSubsystem::makeScenePreload( string_view path ) const
     {
         if ( gv_scenePreload == false )
             return nullptr;
@@ -407,7 +407,7 @@ namespace sw
         vector<string> listAsset;
         if ( ScenePreloadList::read( AssetID{ listPath }, listAsset ) == false || listAsset.empty() )
             return nullptr; // 읽지 못한 이유는 읽기가 남겼다. 로드는 그대로 간다
-        unique_ptr<PreloadSet> pPreload = make_unique<PreloadSet>( std::move( listAsset ), Priority::Normal, static_cast<uint32>( MathUtil::max( static_cast<int32>( gv_scenePreloadInFlight ), 1 ) ) );
+        unique_ptr<PreloadJob> pPreload = make_unique<PreloadJob>( std::move( listAsset ), Priority::Normal, static_cast<uint32>( MathUtil::max( static_cast<int32>( gv_scenePreloadInFlight ), 1 ) ) );
         if ( _services._pAssetManager != nullptr )
             pPreload->enablePinning( *_services._pAssetManager, static_cast<uint64>( MathUtil::max( static_cast<int32>( gv_scenePreloadPinMegabytes ), 0 ) ) * constant::memory::kBytesPerMegabyte );
         return pPreload;

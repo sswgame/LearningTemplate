@@ -16,12 +16,18 @@
 #include "Editor/Common/Workspace/Play/EditorSessionPolicy.h"
 #include "Editor/Common/Workspace/Undo/EditInteraction.h"
 
+#include "Engine/Reflection/EnumNameCache.h"
 #include "Engine/Reflection/ReflectionEnumMacros.h"
 
 #include <cstddef>
 #include <initializer_list>
 
 struct ImFont;
+
+namespace sw
+{
+    class Duration;
+} // namespace sw
 
 namespace sw::editor
 {
@@ -620,6 +626,16 @@ namespace sw::editor
                                        void* pUserData = nullptr );
         static bool dragFloat( EditorWidgetID id, float32* pValue, float32 speed = 1.0f, float32 minValue = 0.0f, float32 maxValue = 0.0f, const utf8* pFormat = "%.3f",
                                int32 flags = 0 );
+        /**
+         * @brief 시간 길이를 초로 끄는 칸입니다. 바뀐 프레임에만 나노초로 다시 담습니다. @p maxDuration 이 @p minDuration 보다 크면 그 범위로 자른다(같으면 범위가 없다).
+         * @details 리플렉션 칸은 인스펙터가 칸 단위로 그린다(`DurationProperty`). 이것은 손으로 그리는 패널 · 메서드 인자의 칸이다.
+         */
+        static bool dragDuration( EditorWidgetID id, Duration& value, Duration minDuration = Duration::zero(), Duration maxDuration = Duration::zero(), const utf8* pFormat = "%.3f s" );
+        /**
+         * @brief 빈 값이 뜻을 가지는 시간 길이 칸입니다. 앞의 "값 있음" 체크가 값을 만들고 비우며, 비었으면 @p pUnsetText 를 흐리게 보입니다.
+         * @details 인스펙터의 optional 행(`PropertyGridViewModel` 의 `_bOptional`)과 같은 꼴이다. 음수 같은 표지 값으로 "적지 않음" 을 나타내지 않는다.
+         */
+        static bool dragOptionalDuration( EditorWidgetID id, optional<Duration>& value, Duration minDuration, Duration maxDuration, const utf8* pUnsetText );
         static bool dragFloat2( EditorWidgetID id, float32* arrValue, float32 speed = 1.0f, float32 minValue = 0.0f, float32 maxValue = 0.0f, const utf8* pFormat = "%.3f",
                                 int32 flags = 0 );
         static bool dragFloat3( EditorWidgetID id, float32* arrValue, float32 speed = 1.0f, float32 minValue = 0.0f, float32 maxValue = 0.0f, const utf8* pFormat = "%.3f",
@@ -638,8 +654,25 @@ namespace sw::editor
         static bool combo( EditorWidgetID id, int32* pCurrent, const utf8* const* arrItem, int32 itemCount, int32 popupMaxHeightInItems = kImGuiDefaultPopupHeight );
         static bool combo( EditorWidgetID id, int32* pCurrent, const utf8* pItemsSeparatedByZeros, int32 popupMaxHeightInItems = kImGuiDefaultPopupHeight );
         static bool combo( EditorWidgetID id, int32* pCurrent, ComboItemGetter pfnGetter, void* pUserData, int32 itemCount, int32 popupMaxHeightInItems = kImGuiDefaultPopupHeight );
-        static bool colorEdit3( EditorWidgetID id, float32* arrColor, int32 flags = 0 );
-        static bool colorEdit4( EditorWidgetID id, float32* arrColor, int32 flags = 0 );
+        /**
+         * @brief 리플렉션 열거형(`ENUM()`) 값 하나를 콤보로 고릅니다. 고르면 @p inoutValue 를 바꾸고 true 입니다.
+         * @details 선택지는 선언 순서의 열거자이고 `Count` 표식과 `ENUMERATOR( Hidden )` 은 뺀다. 이름은 `findEnumLabel` 이 정해 인스펙터 행과 같다.
+         *          패널이 열거자 옆에 이름 배열을 손으로 두면 열거자를 더하거나 순서를 바꿀 때 이름이 어긋난다. 열거 정보가 없으면 칸 대신 그 사실을 흐리게 보이고 false 다.
+         */
+        static bool comboEnum( EditorWidgetID id, const EnumInfo* pInfo, int64& inoutValue );
+        template <typename E>
+        static bool comboEnum( EditorWidgetID id, E& inoutValue )
+        {
+            int64 value = static_cast<int64>( inoutValue );
+            if ( comboEnum( id, findEnumInfo<E>(), value ) == false )
+                return false;
+            inoutValue = static_cast<E>( value );
+            return true;
+        }
+        /** @brief 열거자 @p value 의 선택지 이름입니다. 표시 이름(`ENUMERATOR( DisplayName = … )`)이 있으면 현지화한 글, 없으면 열거자 이름이다. 모르는 값은 `"Unknown"` 이다. */
+        static const utf8* findEnumLabel( const EnumInfo* pInfo, int64 value );
+        static bool        colorEdit3( EditorWidgetID id, float32* arrColor, int32 flags = 0 );
+        static bool        colorEdit4( EditorWidgetID id, float32* arrColor, int32 flags = 0 );
         /** @brief 목록 상자를 엽니다. 열렸으면 범위 끝에서 닫힌다. */
         [[nodiscard]] static EditorMenuScope beginListBox( EditorWidgetID id, const ImVec2& size );
 
@@ -652,7 +685,7 @@ namespace sw::editor
         };
         /**
          * @brief 힌트가 있는 한 줄 입력 칸을 그립니다(검색 팝업 · 새 경로 · 주소). 폭은 부르는 쪽이 `SetNextItemWidth` 로 정합니다.
-         * @details @p pMark 가 있으면 입력 칸 자리에 자체 시험 표시(`EditorSelfTestMarks::note`)를 남긴다 — 위젯이 단추를 덧붙여도 표시가 칸에 붙는다.
+         * @details @p pMark 가 있으면 입력 칸 자리에 자체 시험 표시(`EditorAutomationMarks::note`)를 남긴다 — 위젯이 단추를 덧붙여도 표시가 칸에 붙는다.
          *          패널마다 `InputTextWithHint` 와 표시를 손으로 이으면 표시가 다른 항목에 붙거나 Enter 판정이 갈렸다.
          */
         static HintFieldResult drawHintField( const utf8* pID, utf8* pBuffer, uint32 bufferBytes, const utf8* pHint, const utf8* pMark, bool bSubmitOnEnter = false );

@@ -25,7 +25,7 @@ namespace
   <Generator timeSeconds="1" scales="1,1.5" skillCheckIntervalSeconds="0" noiseRadius="60" kickPenalty="0.1" kickRegression="0.1" maxRepairers="2"/>
   <Heal timeSeconds="1" scales="1,2" skillCheckIntervalSeconds="0" maxHealers="2"/>
   <SkillCheck leadTimeSeconds="0.1" failPenalty="0.1"><Window grade="Great" earlySeconds="0.05" lateSeconds="0.05" score="300" bonus="1"/></SkillCheck>
-  <Hook stageTimeSeconds="1" struggleGrace="0.5" wiggleTimeSeconds="1" wiggleStunTimeSeconds="2" stages="3"/>
+  <Hook stageTimeSeconds="1" struggleGraceSeconds="0.5" wiggleTimeSeconds="1" wiggleStunTimeSeconds="2" stages="3"/>
   <Pallet stunTimeSeconds="2" stunRange="2" breakTimeSeconds="1"/>
   <Window fastTimeSeconds="0.5" mediumTimeSeconds="1" killerTimeSeconds="1" fastSpeedRatio="0.9" noiseRadius="40" blockTimeSeconds="2" blockCount="2"/>
   <Locker searchTimeSeconds="1"/>

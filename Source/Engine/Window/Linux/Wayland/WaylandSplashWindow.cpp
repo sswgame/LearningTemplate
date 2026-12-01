@@ -50,12 +50,6 @@ namespace sw
             static constexpr uint32 kShmVersion        = 1;
             static constexpr uint32 kWmBaseVersion     = 1;
 
-            // 스플래시 팔레트(X11 판과 같은 값, 0x00RRGGBB).
-            static constexpr uint32 kBackgroundColor = 0x181C24;
-            static constexpr uint32 kTextColor       = 0xAEC3E6;
-            static constexpr uint32 kBarTrackColor   = 0x202632;
-            static constexpr uint32 kBarFillColor    = 0x4691FF;
-
             static constexpr uint32 kTextPixelSize  = 14;
             static constexpr int32  kMargin         = 32;
             static constexpr int32  kTextBaselineUp = 50; ///< 창 아래에서 상태 글 기준선까지
@@ -265,13 +259,13 @@ namespace sw
         {
             for ( size_t index = 0; index < pixelCount; ++index )
             {
-                pPixels[index] = Internal::kBackgroundColor;
+                pPixels[index] = kBackgroundColor;
             }
         }
 
         const int32 height = static_cast<int32>( _height );
         if ( state._bPainterReady )
-            (void)state._painter.drawText( pPixels, _width, _height, Internal::kMargin, height - Internal::kTextBaselineUp, paintState._status, Internal::kTextColor );
+            (void)state._painter.drawText( pPixels, _width, _height, Internal::kMargin, height - Internal::kTextBaselineUp, paintState._status, kTextColor );
 
         const int32   totalBarWidth   = static_cast<int32>( _width ) - Internal::kMargin * 2;
         const float32 clampedProgress = ( paintState._progress < 0.0f ) ? 0.0f : ( ( paintState._progress > 1.0f ) ? 1.0f : paintState._progress );
@@ -285,7 +279,7 @@ namespace sw
             uint32* const pRow = pPixels + static_cast<size_t>( targetY ) * static_cast<size_t>( _width );
             for ( int32 column = 0; column < totalBarWidth; ++column )
             {
-                pRow[Internal::kMargin + column] = column < fillWidth ? Internal::kBarFillColor : Internal::kBarTrackColor;
+                pRow[Internal::kMargin + column] = column < fillWidth ? kBarFillColor : kBarTrackColor;
             }
         }
 

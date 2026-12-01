@@ -1,7 +1,7 @@
 <AssetMeta _guid="e9001b099586313b879c1712ed5f1b9f" _source="brick_wall.gltf">
 	<_listImportOverride>
 		<AssetImportOverride _key="fracture"
-		                     _value="{&quot;pattern&quot;: &quot;Uniform&quot;, &quot;pieces&quot;: 200, &quot;seed&quot;: 7, &quot;levels&quot;: [6, 30], &quot;interiorColor&quot;: &quot;0.55, 0.5, 0.45, 1.0&quot;}" />
+		                     _value="{&quot;pattern&quot;: &quot;Uniform&quot;, &quot;pieces&quot;: 200, &quot;seed&quot;: 7, &quot;levels&quot;: [6, 30], &quot;interiorColor&quot;: &quot;0.767, 0.735, 0.701, 1.0&quot;}" />
 	</_listImportOverride>
 	<_listOutput>
 		<AssetImportOutput _name=".fracture" _guid="c963c22b1c11dedfaf2eed5ee5fc0c8f" />

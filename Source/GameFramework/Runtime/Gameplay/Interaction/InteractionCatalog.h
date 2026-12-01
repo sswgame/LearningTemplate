@@ -28,6 +28,7 @@
 #include "Core/Foundation/Duration.h"
 #include "Core/Foundation/Macros.h"
 #include "Core/Foundation/TypeAliases.h"
+#include "Core/Math/Color.h"
 #include "Core/Math/Math.h"
 #include "Core/Math/Radians.h"
 #include "Core/String/Name/hashed_string.h"
@@ -120,7 +121,7 @@ namespace sw
         PROPERTY()
         InstanceHighlightStyle _highlight;
         PROPERTY()
-        float3 _highlightColor; ///< 강조 외곽선 색(RGB, 0..1). XML `highlightColor="r,g,b"`
+        SRGBColor _highlightColor; ///< 강조 외곽선 색. XML `highlightColor="r,g,b,a"`(알파는 쓰지 않는다)
         PROPERTY()
         GameplayAuthority _authority;
         PROPERTY( Name = "startEffect", Tooltip = "Ability effect applied to the interactor when the interaction starts (ends with it unless endStartEffect is false)" )

@@ -23,9 +23,9 @@
 #include "Engine/Physics/Collision/PhysicsContactTracker.h"
 #include "Engine/Physics/Collision/PhysicsPairFilter.h"
 #include "Engine/Physics/IPhysicsScene.h"
-#include "Engine/Physics/Jolt/JoltSoftBodySet.h"
+#include "Engine/Physics/Jolt/JoltSoftBodyManager.h"
 #include "Engine/Physics/Jolt/JoltUtil.h"
-#include "Engine/Physics/Jolt/JoltVehicleSet.h"
+#include "Engine/Physics/Jolt/JoltVehicleManager.h"
 #include "Engine/Physics/PhysicsSettings.h"
 
 #include <Jolt/Jolt.h>
@@ -411,6 +411,8 @@ namespace sw
         PhysicsVehicleHandle   createValidWheeledVehicle( PhysicsBodyHandle chassis, const PhysicsWheeledVehicleDesc& desc ) override;
 
         PhysicsSoftBodyHandle createValidSoftBody( const PhysicsSoftBodyDesc& desc ) override;
+        bool                  saveValidSimulationState( vector<uint8>& outBytes ) const override;
+        bool                  restoreValidSimulationState( span<const uint8> bytes ) override;
 
         using ShapeDescList = vector<PhysicsShapeDesc3D>;
 
@@ -505,6 +507,28 @@ namespace sw
         void              makeShapeCastHit( const JPH::ShapeCastResult& hit, float32 maxDistance, PhysicsCastHit3D& outHit ) const;
         PhysicsBodyHandle findHandle( const JPH::BodyID& bodyID ) const;
         void              setHandle( const JPH::BodyID& bodyID, PhysicsBodyHandle body );
+        /** @brief 상태를 싣는 바디인지입니다 — 켜져 있고 캐릭터의 속 바디가 아니다(속 바디는 캐릭터가 짓는다). */
+        static bool isSimulationStateBody( const BodyRecord& record ) { return record._bEnabled && record._bCharacterInner == false; }
+        /** @brief 상태를 싣는 바디 하나의 짝 열쇠입니다 — 다시 지은 씬에서 핸들 · Jolt 번호가 달라도 (사용자 값, 차례)는 같다. */
+        struct SimulationBody
+        {
+            uint64            _userData{ 0 };
+            uint32            _ordinal{ 0 }; ///< 같은 사용자 값을 가진 바디 가운데 핸들 차례
+            JPH::BodyID       _bodyID{};
+            PhysicsBodyHandle _body{};
+        };
+        /**
+         * @brief 상태를 싣는 바디를 (사용자 값, 차례) 순으로 채웁니다(비우고 채운다).
+         * @details shortcut: 한 사용자 값의 바디 여럿(래그돌 · 파편)은 핸들 차례로 짝짓는다 — 다시 지을 때 같은 차례로 지어야 맞고, 다르면 바디 종류 대조가 아니라 상태가 엇갈린다. 바디마다 안정 열쇠가 생기면 그것으로 바꾼다.
+         */
+        void collectSimulationBodies( vector<SimulationBody>& outListBody ) const;
+        /** @brief 바디 @p body 에 관절이 걸려 있는지입니다(다시 지으면 구속이 옛 바디를 가리킨다). */
+        bool hasJoint( PhysicsBodyHandle body ) const;
+        /**
+         * @brief 바디 @p body 를 같은 설정으로 Jolt 번호 @p bodyID 에 다시 짓습니다(지운 뒤 `CreateBodyWithID`). 핸들 · 사용자 값은 그대로입니다.
+         * @details 상태 되돌리기만 부른다. 옛 바디는 먼저 모두 지운 뒤 하나씩 다시 지어야 번호가 서로 겹치지 않는다. 그 번호가 쓰이고 있으면 오류를 남기고 false 입니다.
+         */
+        bool rebuildBodyWithID( PhysicsBodyHandle body, const JPH::BodyCreationSettings& settings, const JPH::BodyID& bodyID );
         /** @brief 바디들에 붙은 관절과 바퀴 차를 지웁니다(바디를 지우기 전에 호출합니다). */
         void destroyJoints( span<const PhysicsBodyHandle> listBody );
         /** @brief 바디 쌍의 접촉을 받을지 쌍 필터로 정합니다(잡 스레드, `JoltContactListener::OnContactValidate`). */
@@ -556,8 +580,8 @@ namespace sw
         float32                                   _characterMoveDeltaTime;      ///< 지금 일괄 이동의 스텝 길이(청크가 읽는다)
         uint32                                    _characterMoveChunkCount;     ///< 지금 일괄 이동의 청크 수(청크가 읽는다)
         uint32                                    _characterMoveSequence;       ///< 일괄 이동마다 하나 오르는 번호(0 은 쓰지 않는다)
-        JoltVehicleSet                            _vehicles;                    ///< 바퀴 차(`_system` 뒤에 선언 — 먼저 사라진다)
-        JoltSoftBodySet                           _softBodies;                  ///< 소프트 바디(`_system` · `_tempAllocator` 뒤에 선언)
+        JoltVehicleManager                        _vehicles;                    ///< 바퀴 차(`_system` 뒤에 선언 — 먼저 사라진다)
+        JoltSoftBodyManager                       _softBodies;                  ///< 소프트 바디(`_system` · `_tempAllocator` 뒤에 선언)
         SlotHandleTable<ShapeRecord>              _shapes;
         vector<BodyIDEntry>                       _listBodyIDEntry;
         PhysicsPairFilter                         _pairFilter;

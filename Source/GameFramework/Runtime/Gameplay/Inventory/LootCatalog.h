@@ -7,6 +7,7 @@
 #include "Core/Container/vector.h"
 #include "Core/Foundation/Macros.h"
 #include "Core/Foundation/TypeAliases.h"
+#include "Core/Foundation/expected.h"
 #include "Core/String/Name/hashed_string.h"
 
 #include "Engine/Asset/Cache/SharedAssetCache.h"
@@ -45,7 +46,7 @@ namespace sw
         PROPERTY( Min = 0 )
         int32 _min{ 1 };
         PROPERTY( Min = 0 )
-        int32 _max{ 0 }; ///< 적었을 때만 읽는다. `min` 보다 작으면 오류다
+        optional<int32> _max{}; ///< 비면 `min` 과 같다. `min` 보다 작으면 오류다
     };
 } // namespace sw
 
@@ -63,7 +64,7 @@ namespace sw
         PROPERTY( Min = 0 )
         int32 _rolls{ 1 };
         PROPERTY( Min = 0 )
-        int32 _rollsMax{ 0 }; ///< 적었을 때만 읽는다. `rolls` 보다 작으면 오류다
+        optional<int32> _rollsMax{}; ///< 비면 `rolls` 와 같다. `rolls` 보다 작으면 오류다
         PROPERTY( Min = 0 )
         float32 _none{ 0.0f }; ///< "아무것도 없음" 가중치
     };

@@ -17,7 +17,7 @@
 #include "Editor/Common/GUI/Panel/EditorPanel.h"
 #include "Editor/Common/GUI/Panel/EditorPanelRegistrySubsystem.h"
 #include "Editor/Common/GUI/Theme/EditorThemeUtil.h"
-#include "Editor/Common/Input/EditorSelfTestInput.h"
+#include "Editor/Common/Input/EditorAutomationInput.h"
 #include "Editor/Common/Widgets/EditorWidgets.h"
 #include "Editor/Panels/AudioMixer/Model/AudioMixerViewModel.h"
 
@@ -160,7 +160,7 @@ namespace sw::editor
             const EditorChromeScope disabledScope = EditorChrome::beginDisabled( listEventName.empty() );
             if ( EditorWidgets::drawButton( { EditorButtonShape::Text, EditorThemeUtil::makeIconLabel( SW_EDITOR_ICON( "Play" ), SW_LOCKEY( "EdButton", "PostEvent" ), "Post Event" ) } ) )
                 _model.postSelectedEvent();
-            EditorSelfTestMarks::record( "audiomixer.postEvent" );
+            EditorAutomationMarks::record( "audiomixer.postEvent" );
         }
 
         ImGui::SameLine();
@@ -173,7 +173,7 @@ namespace sw::editor
             const EditorChromeScope disabledScope = EditorChrome::beginDisabled( _clipPath.empty() );
             if ( EditorWidgets::drawButton( { EditorButtonShape::Text, EditorThemeUtil::makeIconLabel( SW_EDITOR_ICON( "Play" ), SW_LOCKEY( "EdButton", "PlayClip" ), "Play Clip" ) } ) )
                 (void)_model.playClip( _clipPath.c_str() ); // 파일이 없으면 false 이고 엔진이 로그를 남긴다
-            EditorSelfTestMarks::record( "audiomixer.playClip" );
+            EditorAutomationMarks::record( "audiomixer.playClip" );
         }
     }
 
@@ -199,7 +199,7 @@ namespace sw::editor
             float32 volume = status._userVolume;
             if ( EditorWidgets::vSliderFloat( SW_WIDGET_ID( "##Volume" ), ImVec2{ 28.0f * dpi, Internal::kStripHeight * dpi }, &volume, 0.0f, 1.0f, "" ) )
                 _model.setBusVolume( busIndex, volume );
-            EditorSelfTestMarks::recordFormat( "audiomixer.volume.%#", name );
+            EditorAutomationMarks::recordFormat( "audiomixer.volume.%#", name );
             EditorWidgets::drawTooltip( SW_LOCKEY( "EdTip", "UserVolumeTheOptionsMenuValueCtrl" ) );
 
             ImGui::SameLine();
@@ -225,7 +225,7 @@ namespace sw::editor
                 if ( EditorWidgets::drawButton( EditorButtonDesc::sizedText( "M", toggleSize.x, toggleSize.y ) ) )
                     _model.setBusMuted( busIndex, status._bMuted == false );
             }
-            EditorSelfTestMarks::recordFormat( "audiomixer.mute.%#", name );
+            EditorAutomationMarks::recordFormat( "audiomixer.mute.%#", name );
             EditorWidgets::drawTooltip( SW_LOCKEY( "EdTip", "Mute" ) );
             ImGui::SameLine();
             {
@@ -235,7 +235,7 @@ namespace sw::editor
                 if ( EditorWidgets::drawButton( EditorButtonDesc::sizedText( "S", toggleSize.x, toggleSize.y ) ) )
                     _model.setBusSolo( busIndex, status._bSolo == false );
             }
-            EditorSelfTestMarks::recordFormat( "audiomixer.solo.%#", name );
+            EditorAutomationMarks::recordFormat( "audiomixer.solo.%#", name );
             EditorWidgets::drawTooltip( SW_LOCKEY( "EdTip", "SoloOnlyThisBusItsAncestorsAnd" ) );
         }
     }
