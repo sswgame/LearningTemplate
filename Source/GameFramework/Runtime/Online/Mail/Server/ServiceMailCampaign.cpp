@@ -115,7 +115,7 @@ namespace sw
             return false;
         for ( const ServiceMailAttachment& attachment : campaign._listAttachment )
         {
-            if ( LedgerAssetID::isValid( attachment._assetID ) == false || LedgerItemInstance::isValidAmount( attachment._assetID, attachment._amount ) == false )
+            if ( attachment._assetID.isEmpty() || LedgerItemInstance::isValidAmount( attachment._assetID.getText(), attachment._amount ) == false )
                 return false;
         }
         const string campaignKey = ServiceKeyUtil::makeHex64( campaign._campaignID );

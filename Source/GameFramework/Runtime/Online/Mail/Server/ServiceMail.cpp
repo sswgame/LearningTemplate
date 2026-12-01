@@ -123,7 +123,7 @@ namespace sw
             return false;
         for ( const ServiceMailAttachment& attachment : message._listAttachment )
         {
-            if ( LedgerAssetID::isValid( attachment._assetID ) == false || LedgerItemInstance::isValidAmount( attachment._assetID, attachment._amount ) == false )
+            if ( attachment._assetID.isEmpty() || LedgerItemInstance::isValidAmount( attachment._assetID.getText(), attachment._amount ) == false )
                 return false;
         }
         return true;
@@ -135,13 +135,12 @@ namespace sw
         listPosting.reserve( listAttachment.size() );
         for ( const ServiceMailAttachment& attachment : listAttachment )
         {
-            const optional<LedgerAssetID> assetID = LedgerAssetID::tryParse( attachment._assetID );
-            if ( assetID.has_value() == false )
+            if ( attachment._assetID.isEmpty() )
             {
-                SW_LOG_ERROR_ID( "ServiceMail.AttachmentAssetInvalid", "A mail attachment names the asset '%#' outside the ledger rule - the mail is not moved", attachment._assetID );
+                SW_LOG_ERROR_ID( "ServiceMail.AttachmentAssetInvalid", "A mail attachment has an empty asset id - the mail is not moved" );
                 return false;
             }
-            listPosting.push_back( LedgerPosting{ from, to, *assetID, attachment._amount } );
+            listPosting.push_back( LedgerPosting{ from, to, attachment._assetID, attachment._amount } );
         }
         for ( const LedgerPosting& posting : listPosting )
         {
