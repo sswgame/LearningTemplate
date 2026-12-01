@@ -147,8 +147,8 @@ namespace sw
     {
         const uint32 x0 = static_cast<uint32>( region._x0 * static_cast<float32>( image._width ) );
         const uint32 y0 = static_cast<uint32>( region._y0 * static_cast<float32>( image._height ) );
-        const uint32 x1 = MathUtil::min( image._width, static_cast<uint32>( region._x1 * static_cast<float32>( image._width ) + 0.5f ) );
-        const uint32 y1 = MathUtil::min( image._height, static_cast<uint32>( region._y1 * static_cast<float32>( image._height ) + 0.5f ) );
+        const uint32 x1 = MathUtil::min( image._width, static_cast<uint32>( MathUtil::round( region._x1 * static_cast<float32>( image._width ) ) ) );
+        const uint32 y1 = MathUtil::min( image._height, static_cast<uint32>( MathUtil::round( region._y1 * static_cast<float32>( image._height ) ) ) );
         if ( x1 <= x0 || y1 <= y0 )
         {
             StringBuilder<constant::buffer::kMax256> sizeBuilder;

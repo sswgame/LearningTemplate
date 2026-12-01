@@ -516,8 +516,9 @@ namespace sw
         float64 arrPeakHeight[2]{ 0.0, 0.0 };
         float64 before  = LipSyncInternal::computeEnvelope( arrCoefficient, order, static_cast<float64>( LipSyncInternal::kFormantMinHz - LipSyncInternal::kFormantStepHz ), effectiveRate );
         float64 current = LipSyncInternal::computeEnvelope( arrCoefficient, order, static_cast<float64>( LipSyncInternal::kFormantMinHz ), effectiveRate );
-        for ( float32 hz = LipSyncInternal::kFormantMinHz; hz < LipSyncInternal::kFormantMaxHz; hz += LipSyncInternal::kFormantStepHz )
+        for ( int32 hzIndex = 0; LipSyncInternal::kFormantMinHz + static_cast<float32>( hzIndex ) * LipSyncInternal::kFormantStepHz < LipSyncInternal::kFormantMaxHz; ++hzIndex )
         {
+            const float32 hz    = LipSyncInternal::kFormantMinHz + static_cast<float32>( hzIndex ) * LipSyncInternal::kFormantStepHz;
             const float64 after = LipSyncInternal::computeEnvelope( arrCoefficient, order, static_cast<float64>( hz + LipSyncInternal::kFormantStepHz ), effectiveRate );
             const bool    bPeak = current > before && current >= after;
             if ( bPeak && current > arrPeakHeight[1] )

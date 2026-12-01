@@ -321,8 +321,9 @@ namespace sw
         const float3  railScale{ _modelScale, _modelScale, pieceLength / _railPieceLength };
         const float3  stationScale{ Internal::kStationWidth, Internal::kStationWidth, pieceLength };
         float32       nextSupport = 0.0f;
-        for ( float32 distance = 0.0f; distance < track.getLength(); distance += _railSpacing )
+        for ( int32 distanceIndex = 0; static_cast<float32>( distanceIndex ) * _railSpacing < track.getLength(); ++distanceIndex )
         {
+            const float32           distance = static_cast<float32>( distanceIndex ) * _railSpacing;
             const CoasterTrackFrame frame    = track.sample( distance );
             const float3            rotation = OrientationUtil::computeEulerFromForwardUp( frame._forward, frame._up );
             const float3            railLift = frame._up * ( _modelScale * _railTopDepth );

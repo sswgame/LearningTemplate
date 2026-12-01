@@ -105,7 +105,7 @@ namespace sw
                 if ( params._toHour >= 0.0f )
                     clock.advanceToHour( params._toHour );
                 else
-                    clock.advanceMinutes( params._hours >= 0.0f ? params._hours * static_cast<float32>( constant::time::kSecondsPerHour / constant::time::kSecondsPerMinute ) : params._minutes );
+                    clock.advanceMinutes( params._hours >= 0.0f ? params._hours * ( static_cast<float32>( constant::time::kSecondsPerHour ) / static_cast<float32>( constant::time::kSecondsPerMinute ) ) : params._minutes );
                 return true;
             }
 

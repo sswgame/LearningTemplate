@@ -111,9 +111,10 @@ namespace sw::editor
                 float32 previousT     = 0.0f;
                 float32 previousAbove = 0.0f;
                 bool    bPrevious     = findSignedHeight( manager, ray, 0.0f, previousAbove );
-                for ( float32 t = kMarchStep; t <= kMarchDistance; t += kMarchStep )
+                for ( int32 tIndex = 0; kMarchStep + static_cast<float32>( tIndex ) * kMarchStep <= kMarchDistance; ++tIndex )
                 {
-                    float32 above = 0.0f;
+                    const float32 t     = kMarchStep + static_cast<float32>( tIndex ) * kMarchStep;
+                    float32       above = 0.0f;
                     if ( findSignedHeight( manager, ray, t, above ) == false )
                     {
                         bPrevious = false;

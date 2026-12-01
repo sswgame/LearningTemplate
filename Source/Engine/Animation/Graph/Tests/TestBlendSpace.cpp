@@ -121,10 +121,12 @@ SW_TEST_CASE( BlendSpaceTest, TwoAxisActivatesAtMostThreeSamples )
     SW_REQUIRE_TRUE( space.hasArea() );
     SW_EXPECT_EQUAL( size_t{ 8 }, space.getTriangles().size() ); // 3×3 격자는 칸마다 둘 — 한 원 위 네 점에서도 겹치지 않는다
     vector<float32> listWeight;
-    for ( float32 speed = -100.0f; speed <= 700.0f; speed += 37.0f )
+    for ( int32 speedIndex = 0; ( -100.0f ) + static_cast<float32>( speedIndex ) * 37.0f <= 700.0f; ++speedIndex )
     {
-        for ( float32 direction = -230.0f; direction <= 230.0f; direction += 23.0f )
+        const float32 speed = ( -100.0f ) + static_cast<float32>( speedIndex ) * 37.0f;
+        for ( int32 directionIndex = 0; ( -230.0f ) + static_cast<float32>( directionIndex ) * 23.0f <= 230.0f; ++directionIndex )
         {
+            const float32 direction = ( -230.0f ) + static_cast<float32>( directionIndex ) * 23.0f;
             space.computeSampleWeights( float2{ speed, direction }, listWeight );
             SW_REQUIRE_EQUAL( size_t{ 9 }, listWeight.size() );
             SW_EXPECT_TRUE( Util::countActive( listWeight ) <= 3u );

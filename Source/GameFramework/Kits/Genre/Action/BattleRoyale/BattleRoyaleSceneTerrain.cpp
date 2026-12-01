@@ -66,9 +66,10 @@ namespace sw
     float2 BattleRoyaleSceneTerrain::findStandingSpot( const float2& position, float32 mapSize ) const
     {
         using Internal = BattleRoyaleSceneTerrainInternal;
-        for ( float32 radius = 0.0f; radius < mapSize; radius += Internal::kRingStep )
+        for ( int32 radiusIndex = 0; static_cast<float32>( radiusIndex ) * Internal::kRingStep < mapSize; ++radiusIndex )
         {
-            const int32 directionCount = radius > 0.0f ? Internal::kRingDirection : 1;
+            const float32 radius         = static_cast<float32>( radiusIndex ) * Internal::kRingStep;
+            const int32   directionCount = radius > 0.0f ? Internal::kRingDirection : 1;
             for ( int32 directionIndex = 0; directionIndex < directionCount; ++directionIndex )
             {
                 const float32 angle     = MathUtil::kTwoPi * static_cast<float32>( directionIndex ) / static_cast<float32>( Internal::kRingDirection );

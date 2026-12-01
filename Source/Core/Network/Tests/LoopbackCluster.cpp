@@ -111,7 +111,7 @@ namespace sw::test
 
     void LoopbackCluster::run( float64 seconds, float64 deltaTime )
     {
-        for ( float64 elapsed = 0.0; elapsed < seconds; elapsed += deltaTime )
+        for ( int32 frameIndex = 0; static_cast<float64>( frameIndex ) * deltaTime < seconds; ++frameIndex )
         {
             step( deltaTime );
         }

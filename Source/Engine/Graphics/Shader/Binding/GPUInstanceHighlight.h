@@ -7,6 +7,7 @@
  */
 #pragma once
 #include "Core/Foundation/TypeAliases.h"
+#include "Core/Math/MathUtil.h"
 #include "Core/Math/PackedValues.h"
 #include "Core/Math/VectorMath.h"
 
@@ -37,7 +38,7 @@ namespace sw
             const uint32  green   = static_cast<uint32>( unorm8::fromFloat( color._y ).getRaw() );
             const uint32  blue    = static_cast<uint32>( unorm8::fromFloat( color._z ).getRaw() );
             const float32 clamped = opacity > 0.0f ? ( opacity < 1.0f ? opacity : 1.0f ) : 0.0f; // NaN 은 0 이다
-            const uint32  alpha   = static_cast<uint32>( clamped * static_cast<float32>( kOpacityMax ) + 0.5f );
+            const uint32  alpha   = static_cast<uint32>( MathUtil::round( clamped * static_cast<float32>( kOpacityMax ) ) );
             return red | ( green << 8 ) | ( blue << 16 ) | ( static_cast<uint32>( style ) << kStyleShift ) | ( alpha << kOpacityShift );
         }
         /** @brief 강조 하나를 담습니다(렌더러의 인스턴스 수집이 부른다). */

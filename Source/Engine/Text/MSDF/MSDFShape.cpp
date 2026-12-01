@@ -417,7 +417,7 @@ namespace sw
                     {
                         for ( size_t index = 0; index < count; ++index )
                         {
-                            const int32 colorIndex                         = static_cast<int32>( 3.0 + 2.875 * static_cast<float64>( index ) / static_cast<float64>( count - 1 ) - 1.4375 + 0.5 ) - 3;
+                            const int32 colorIndex                         = static_cast<int32>( MathUtil::round( 3.0 + 2.875 * static_cast<float64>( index ) / static_cast<float64>( count - 1 ) - 1.4375 ) ) - 3;
                             listEdge[( corner + index ) % count]._channels = arrColor[colorIndex + 1];
                         }
                         return;

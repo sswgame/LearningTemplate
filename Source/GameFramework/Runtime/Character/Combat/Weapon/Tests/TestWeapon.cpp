@@ -50,8 +50,9 @@ namespace
             const Ray  aim;
             WeaponShot shot;
             int32      firedCount = 0;
-            for ( float32 time = 0.0f; time < seconds; time += deltaTime )
+            for ( int32 timeIndex = 0; static_cast<float32>( timeIndex ) * deltaTime < seconds; ++timeIndex )
             {
+                const float32 time = static_cast<float32>( timeIndex ) * deltaTime;
                 if ( state.pullTrigger( aim, time == 0.0f, shot ) == WeaponFireResult::Fired )
                     ++firedCount;
                 state.update( GameSeconds{ deltaTime } );

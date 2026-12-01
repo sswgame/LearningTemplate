@@ -2,6 +2,7 @@
 #include "pch.h"
 
 #include "Core/Foundation/Duration.h"
+#include "Core/Math/MathUtil.h"
 #include "Core/Subsystem/SubsystemCollection.h"
 #include "Core/TestFramework/TestCaseRegistration.h"
 
@@ -74,7 +75,7 @@ namespace
 
         static void advance( GameObjectManager& manager, float32 seconds )
         {
-            const int32 stepCount = static_cast<int32>( seconds / kAsymmetricGameModeStep + 0.5f );
+            const int32 stepCount = static_cast<int32>( MathUtil::round( seconds / kAsymmetricGameModeStep ) );
             for ( int32 step = 0; step < stepCount; ++step )
             {
                 manager.update( kAsymmetricGameModeStep );

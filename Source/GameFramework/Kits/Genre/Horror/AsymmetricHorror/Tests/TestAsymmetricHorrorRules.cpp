@@ -1,6 +1,7 @@
 #include "pch.h"
 
 #include "Core/Algorithm/VectorUtil.h"
+#include "Core/Math/MathUtil.h"
 #include "Core/TestFramework/TestCaseRegistration.h"
 
 #include "Engine/Serialization/Serializer/Archive.h"
@@ -63,7 +64,7 @@ namespace
 
         static void advance( AsymmetricHorrorMatch& inoutMatch, float32 seconds )
         {
-            const int32 stepCount = static_cast<int32>( seconds / kAsymmetricStep + 0.5f );
+            const int32 stepCount = static_cast<int32>( MathUtil::round( seconds / kAsymmetricStep ) );
             for ( int32 stepIndex = 0; stepIndex < stepCount; ++stepIndex )
             {
                 inoutMatch.update( GameSeconds{ kAsymmetricStep } );

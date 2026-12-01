@@ -86,7 +86,7 @@ namespace sw
             /** @brief Volume 은 인원 수를 읽는다. 출력은 Occupied, Empty, OnEnter, OnExit 이고, 매개변수는 minCount 이다. 상태 int[0] 은 지난 인원이다. */
             static void stepVolume( GimmickNodeContext& context )
             {
-                const int32 count     = static_cast<int32>( context._triggerValue + 0.5f );
+                const int32 count     = static_cast<int32>( MathUtil::round( context._triggerValue ) );
                 const int32 previous  = context._pIntState[0];
                 const bool  bOccupied = count >= MathUtil::max( 1, static_cast<int32>( context.getNumber( 0 ) ) );
                 context.setOutput( 0, bOccupied );
@@ -203,7 +203,7 @@ namespace sw
              */
             static void stepInteraction( GimmickNodeContext& context )
             {
-                context._pIntState[1] += static_cast<int32>( context._triggerImpulse + 0.5f );
+                context._pIntState[1] += static_cast<int32>( MathUtil::round( context._triggerImpulse ) );
                 if ( emitPendingRise( context, context._pIntState[1], 0 ) )
                     context._pIntState[0] ^= 1;
                 context.setOutput( 1, context._pIntState[0] != 0 );

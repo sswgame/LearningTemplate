@@ -122,9 +122,10 @@ SW_TEST_CASE( TerrainLODTest, CrossingBench, ._tags = "bench", ._disabledReason 
     const Stopwatch   watch;
     for ( uint32 pass = 0; pass < 2; ++pass ) // 0: 가는 길, 1: 돌아오는 길
     {
-        for ( float32 travelled = 0.0f; travelled <= 2048.0f; travelled += kSpeed * kDeltaTime )
+        for ( int32 travelledIndex = 0; static_cast<float32>( travelledIndex ) * ( kSpeed * kDeltaTime ) <= 2048.0f; ++travelledIndex )
         {
-            const float32 x = pass == 0 ? travelled : 2048.0f - travelled;
+            const float32 travelled = static_cast<float32>( travelledIndex ) * ( kSpeed * kDeltaTime );
+            const float32 x         = pass == 0 ? travelled : 2048.0f - travelled;
             changed += pTerrain->updateLODs( float3{ x, 10.0f, 1024.0f } );
         }
     }

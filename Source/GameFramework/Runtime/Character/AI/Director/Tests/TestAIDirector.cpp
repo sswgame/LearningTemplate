@@ -3,6 +3,7 @@
 #define SW_TEST_INTERNAL // 임시 콘텐츠 도메인 픽스처가 엔진 서비스(`AssetPaths`)를 직접 쓴다
 
 #include "Core/File/FileUtil.h"
+#include "Core/Math/MathUtil.h"
 #include "Core/Memory/Memory.h"
 #include "Core/TestFramework/TestCaseRegistration.h"
 
@@ -56,7 +57,7 @@ namespace
 
         void run( float32 seconds, float32 step = 0.1f )
         {
-            const int32 frameCount = static_cast<int32>( seconds / step + 0.5f );
+            const int32 frameCount = static_cast<int32>( MathUtil::round( seconds / step ) );
             for ( int32 frame = 0; frame < frameCount; ++frame )
             {
                 _director.update( step );

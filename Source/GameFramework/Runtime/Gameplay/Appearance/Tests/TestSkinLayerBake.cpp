@@ -1,6 +1,7 @@
 // SkinLayerBakeTest — 피부 층 굽기의 열쇠(같으면 다시 굽지 않는다)와 번짐 격자 → 텍스처 픽셀 대응(nogpu).
 #include "pch.h"
 
+#include "Core/Math/MathUtil.h"
 #include "Core/TestFramework/TestCaseRegistration.h"
 
 #include "Engine/Graphics/Texture/TextureLayerBakeRequest.h"
@@ -99,8 +100,8 @@ SW_TEST_CASE( SkinLayerBakeTest, SmearPixelsEncodeOffsetAndDilution )
     const float2  center   = float2{ 0.5f, 0.5f };
     const float2  offset   = smear.sampleOffset( center );
     const uint32  last     = 7u;
-    const uint32  cellX    = static_cast<uint32>( center._x * static_cast<float32>( last ) + 0.5f );
-    const uint32  cellY    = static_cast<uint32>( center._y * static_cast<float32>( last ) + 0.5f );
+    const uint32  cellX    = static_cast<uint32>( MathUtil::round( center._x * static_cast<float32>( last ) ) );
+    const uint32  cellY    = static_cast<uint32>( MathUtil::round( center._y * static_cast<float32>( last ) ) );
     const size_t  pixel    = ( static_cast<size_t>( cellY ) * 8 + cellX ) * 4;
     const float32 decodedV = ( static_cast<float32>( listPixel[pixel + 1] ) / 255.0f * 2.0f - 1.0f ) * TextureLayerBakeConstants::kSmearOffsetRange;
     SW_EXPECT_TRUE( listPixel[pixel + 1] > 128 );

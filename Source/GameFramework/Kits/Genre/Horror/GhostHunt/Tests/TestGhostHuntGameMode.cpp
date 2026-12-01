@@ -4,6 +4,7 @@
 #define SW_TEST_INTERNAL // 임시 콘텐츠 도메인 픽스처가 엔진 서비스(`AssetPaths`)를 직접 쓴다
 
 #include "Core/File/FileUtil.h"
+#include "Core/Math/MathUtil.h"
 #include "Core/Subsystem/SubsystemCollection.h"
 #include "Core/TestFramework/TestCaseRegistration.h"
 
@@ -75,7 +76,7 @@ namespace
         /** @brief 같은 명령을 @p seconds 동안 프레임마다 넘깁니다. */
         static void hold( GameObjectManager& manager, GhostHuntGameModeComponent& director, const GhostHuntCommand& command, float32 seconds )
         {
-            const int32 stepCount = static_cast<int32>( seconds / kGhostHuntGameModeStep + 0.5f );
+            const int32 stepCount = static_cast<int32>( MathUtil::round( seconds / kGhostHuntGameModeStep ) );
             for ( int32 step = 0; step < stepCount; ++step )
             {
                 (void)director.submitPlayerInput( command ); // 끝난 판이면 거절한다

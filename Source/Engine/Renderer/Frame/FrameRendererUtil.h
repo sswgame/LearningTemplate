@@ -47,7 +47,7 @@ namespace sw
         {
             if ( upscaleZoom > 0 )
                 return MathUtil::max( 1u, static_cast<uint32>( rectPixels ) / upscaleZoom );
-            return MathUtil::max( 1u, static_cast<uint32>( rectPixels * resolutionScale + 0.5f ) );
+            return MathUtil::max( 1u, static_cast<uint32>( MathUtil::round( rectPixels * resolutionScale ) ) );
         }
         /** @brief 뷰 사각형 상수 둘입니다(PassCB `g_ViewRectScale` · `g_ViewRectSize`, binding.hlsli 1 절). */
         struct ViewRectConstants

@@ -225,8 +225,8 @@ namespace sw
                 request._outputKind                = RenderViewOutputKind::ScreenRect;
                 request._settings._resolutionScale = RenderViewCollectorInternal::applyScreenRenderScale( output._resolutionScale );
                 request._settings._rectScale       = autoScale;
-                request._outputWidth               = MathUtil::max( 1u, static_cast<uint32>( static_cast<float32>( outputWidth ) * output._screenRect._z + 0.5f ) );
-                request._outputHeight              = MathUtil::max( 1u, static_cast<uint32>( static_cast<float32>( outputHeight ) * output._screenRect._w + 0.5f ) );
+                request._outputWidth               = MathUtil::max( 1u, static_cast<uint32>( MathUtil::round( static_cast<float32>( outputWidth ) * output._screenRect._z ) ) );
+                request._outputHeight              = MathUtil::max( 1u, static_cast<uint32>( MathUtil::round( static_cast<float32>( outputHeight ) * output._screenRect._w ) ) );
             }
             // 정수 업스케일이면 실제로 그리는 크기(사각형 / 배율의 내림)의 비율이다(주 시점의 computeAspect 와 같은 규칙).
             const uint32  zoom        = request._settings._upscaleZoom;

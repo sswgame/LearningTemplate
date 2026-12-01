@@ -1,5 +1,6 @@
 #include "pch.h"
 
+#include "Core/Math/MathUtil.h"
 #include "Core/String/StringUtil.h"
 #include "Core/TestFramework/TestCaseRegistration.h"
 
@@ -80,7 +81,7 @@ SW_TEST_CASE( GBufferLayoutTest, ShadingModelRoundTripsThroughUnorm8 )
         for ( const uint32 channels : arrChannels )
         {
             const float32 encoded   = GBufferLayout::encodeShadingModel( static_cast<ShadingModelID>( id ), channels );
-            const float32 quantized = static_cast<float32>( static_cast<uint32>( encoded * 255.0f + 0.5f ) ) / 255.0f; // RGBA8 에 적고 읽은 값
+            const float32 quantized = static_cast<float32>( static_cast<uint32>( MathUtil::round( encoded * 255.0f ) ) ) / 255.0f; // RGBA8 에 적고 읽은 값
             SW_EXPECT_TRUE( GBufferLayout::decodeShadingModel( quantized ) == static_cast<ShadingModelID>( id ) );
             SW_EXPECT_EQUAL( channels & 0xFu, GBufferLayout::decodeLightingChannels( quantized ) );
         }

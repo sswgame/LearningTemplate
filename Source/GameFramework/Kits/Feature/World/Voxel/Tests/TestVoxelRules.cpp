@@ -173,7 +173,7 @@ namespace
         static void run( VoxelBody& body, const VoxelWorld& world, const float3& wish, bool bJump, float32 seconds )
         {
             constexpr float32 kFrame = 1.0f / 60.0f;
-            for ( float32 elapsed = 0.0f; elapsed < seconds; elapsed += kFrame )
+            for ( int32 frameIndex = 0; static_cast<float32>( frameIndex ) * kFrame < seconds; ++frameIndex )
             {
                 body.step( world, wish, bJump, false, kFrame );
             }

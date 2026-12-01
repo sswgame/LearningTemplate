@@ -87,17 +87,19 @@ namespace sw::editor
                 fixed_string<constant::buffer::kMax32> label;
 
                 const float32 timeStep = EditorCurveView::computeGridStep( view._timeMax - view._timeMin, view._frameSize._x, kGridMinPixels * scale );
-                for ( float32 time = std::ceil( view._timeMin / timeStep ) * timeStep; time <= view._timeMax; time += timeStep )
+                for ( int32 timeTick = static_cast<int32>( std::ceil( view._timeMin / timeStep ) ); static_cast<float32>( timeTick ) * timeStep <= view._timeMax; ++timeTick )
                 {
-                    const float32 x = view.toScreen( time, 0.0f )._x;
+                    const float32 time = static_cast<float32>( timeTick ) * timeStep;
+                    const float32 x    = view.toScreen( time, 0.0f )._x;
                     drawList.AddLine( ImVec2{ x, top }, ImVec2{ x, bottom }, lineColor );
                     formatstring( label.data(), label.capacity(), getTickFormat( timeStep ), MathUtil::abs( time ) < timeStep * 0.01f ? 0.0f : time );
                     drawList.AddText( ImVec2{ x + 2.0f, bottom - ImGui::GetTextLineHeight() }, textColor, label.c_str() );
                 }
                 const float32 valueStep = EditorCurveView::computeGridStep( view._valueMax - view._valueMin, view._frameSize._y, kGridMinPixels * scale );
-                for ( float32 value = std::ceil( view._valueMin / valueStep ) * valueStep; value <= view._valueMax; value += valueStep )
+                for ( int32 valueTick = static_cast<int32>( std::ceil( view._valueMin / valueStep ) ); static_cast<float32>( valueTick ) * valueStep <= view._valueMax; ++valueTick )
                 {
-                    const float32 y = view.toScreen( 0.0f, value )._y;
+                    const float32 value = static_cast<float32>( valueTick ) * valueStep;
+                    const float32 y     = view.toScreen( 0.0f, value )._y;
                     drawList.AddLine( ImVec2{ left, y }, ImVec2{ right, y }, lineColor );
                     formatstring( label.data(), label.capacity(), getTickFormat( valueStep ), MathUtil::abs( value ) < valueStep * 0.01f ? 0.0f : value );
                     drawList.AddText( ImVec2{ left + 2.0f, y - ImGui::GetTextLineHeight() }, textColor, label.c_str() );

@@ -195,7 +195,7 @@ namespace sw
             ScavengerScrap scrap;
             scrap._scrapID    = pDef->_id;
             scrap._weight     = pDef->_weight;
-            scrap._value      = static_cast<int32>( baseValue * moonScale * MathUtil::max( 0.0f, valueScale ) + 0.5f );
+            scrap._value      = static_cast<int32>( MathUtil::round( baseValue * moonScale * MathUtil::max( 0.0f, valueScale ) ) );
             scrap._bTwoHanded = pDef->_bTwoHanded;
             (void)placeScrap( scrap, ScavengerFacilityInternal::makeRoomID( room ) );
         }

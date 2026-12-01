@@ -52,8 +52,9 @@ SW_TEST_CASE( ParallaxLayerTest, RepeatSizeWrapsTheLayerAroundTheCamera )
     const sw::float2 reference{ 0.0f, 0.0f };
     const sw::float2 scroll{ 0.5f, 0.5f };
     const sw::float2 repeat{ 8.0f, 0.0f }; // X 만 감는다
-    for ( float32 cameraX = -1000.0f; cameraX <= 1000.0f; cameraX += 37.25f )
+    for ( int32 cameraXIndex = 0; ( -1000.0f ) + static_cast<float32>( cameraXIndex ) * 37.25f <= 1000.0f; ++cameraXIndex )
     {
+        const float32    cameraX = ( -1000.0f ) + static_cast<float32>( cameraXIndex ) * 37.25f;
         const sw::float2 camera{ cameraX, 50.0f };
         const sw::float2 wrapped   = sw::ParallaxLayerComponent::computeLayerPosition( origin, camera, reference, scroll, repeat );
         const sw::float2 unwrapped = sw::ParallaxLayerComponent::computeLayerPosition( origin, camera, reference, scroll, sw::float2{ 0.0f, 0.0f } );

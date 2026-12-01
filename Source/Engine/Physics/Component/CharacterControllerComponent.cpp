@@ -700,8 +700,9 @@ namespace sw
         if ( isSpotFree( feet ) )
             return feet;
         const float32 spacing = 2.0f * ( getScaledCapsule()._radius + kSpotGroundClearance );
-        for ( float32 distance = spacing; distance <= searchRadius; distance += spacing )
+        for ( int32 distanceIndex = 0; spacing + static_cast<float32>( distanceIndex ) * spacing <= searchRadius; ++distanceIndex )
         {
+            const float32 distance = spacing + static_cast<float32>( distanceIndex ) * spacing;
             for ( int32 direction = 0; direction < kSpotDirectionCount; ++direction )
             {
                 const float32 angle = MathUtil::kTwoPi * static_cast<float32>( direction ) / static_cast<float32>( kSpotDirectionCount );

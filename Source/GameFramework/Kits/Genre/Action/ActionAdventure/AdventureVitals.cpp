@@ -85,7 +85,7 @@ namespace sw
     {
         if ( quarters <= 0 )
             return 0;
-        return static_cast<int32>( _health.heal( static_cast<float32>( quarters ) ) + 0.5f );
+        return static_cast<int32>( MathUtil::round( _health.heal( static_cast<float32>( quarters ) ) ) );
     }
 
     bool AdventureVitals::addHeartPiece()
@@ -182,7 +182,7 @@ namespace sw
 
     int32 AdventureVitals::computeHealthQuarters() const
     {
-        return static_cast<int32>( _health.getHealth() + 0.5f );
+        return static_cast<int32>( MathUtil::round( _health.getHealth() ) );
     }
 
     void AdventureVitals::serializeState( StateIO& io )
