@@ -1,6 +1,7 @@
 #include "pch.h"
 
 #include "Core/Algorithm/VectorUtil.h"
+#include "Core/Foundation/Duration.h"
 #include "Core/Foundation/TypeAliases.h"
 #include "Core/String/StringBuilder.h"
 #include "Core/String/StringUtil.h"
@@ -38,17 +39,27 @@ namespace sw
             }
 
             /** @brief 필드 이름 꼴 경계를 인스턴스에서 읽는 함수(`PropertyMetadata::_pReadMinRange` 등)의 람다입니다. 그 꼴이 아니면 `nullptr` 입니다. 읽기 공통 끝도 지키므로 Shipping 에도 냅니다. */
-            static string makeRangeReader( const ParsedTypeInfo& typeInfo, const string& text )
+            static string makeRangeReader( const ParsedTypeInfo& typeInfo, const ParsedPropertyInfo& site, const string& text )
             {
                 bool                      bNegate = false;
                 const ParsedPropertyInfo* pField  = findOwnRangeField( typeInfo, text, bNegate );
                 if ( pField == nullptr )
                     return string( "nullptr" );
                 // 접근자 프로퍼티는 메서드를 부른다(`_pValueAccessor` 와 같은 규칙). 이름이 틀리거나 숫자가 아닌 필드면 생성된 코드가 컴파일되지 않는다.
+                // 단위 인자는 시간 길이 경계를 받는 칸의 단위로 세게 한다. 한쪽만 시간 길이면 `toRangeNumber` 의 static_assert 가 멈춘다.
                 StringBuilder<constant::buffer::kMax512> b;
-                b.appendFormat( "[]( const void* pInstance ) -> ::float64 { return %#PropertyMetadata::toRangeNumber( static_cast<const Self*>( pInstance )->%#%# ); }",
-                                bNegate ? "-" : "", pField->_memberName, pField->_bIsAccessor == SW_TRUE ? "()" : "" );
+                b.appendFormat( "[]( const void* pInstance ) -> ::float64 { return %#PropertyMetadata::toRangeNumber< %# >( static_cast<const Self*>( pInstance )->%#%# ); }",
+                                bNegate ? "-" : "", findSiteKeyUnitNanoseconds( site ), pField->_memberName, pField->_bIsAccessor == SW_TRUE ? "()" : "" );
                 return string( b.view() );
+            }
+
+            /** @brief 범위를 받는 칸 @p site 가 시간 길이(컨테이너면 원소)이면 칸 이름 단위의 나노초 수이고, 아니면 0 입니다. */
+            static int64 findSiteKeyUnitNanoseconds( const ParsedPropertyInfo& site )
+            {
+                const ParsedLayoutType* pLeaf = site._layoutType != nullptr ? &*site._layoutType : nullptr;
+                while ( pLeaf != nullptr && pLeaf->_element != nullptr )
+                    pLeaf = pLeaf->_element.get();
+                return pLeaf != nullptr && pLeaf->_bDuration == SW_TRUE ? Duration::findKeyUnitNanoseconds( site._name ) : 0;
             }
 
             /** @brief 이 타입이 선언한 프로퍼티 중 C++ 이름이 @p name 인 것입니다. 없으면(기반의 이름 포함) nullptr 입니다. */
@@ -204,8 +215,8 @@ namespace sw
             { textTable, "nullptr" },
             { string( textCount.view() ), "0u" },
             { applyDefault, "nullptr" },
-            { CodeGeneratorPropertyInternal::makeRangeReader( typeInfo, prop._minRangeExpr._text ), "nullptr" },
-            { CodeGeneratorPropertyInternal::makeRangeReader( typeInfo, prop._maxRangeExpr._text ), "nullptr" },
+            { CodeGeneratorPropertyInternal::makeRangeReader( typeInfo, prop, prop._minRangeExpr._text ), "nullptr" },
+            { CodeGeneratorPropertyInternal::makeRangeReader( typeInfo, prop, prop._maxRangeExpr._text ), "nullptr" },
             { editCondition, "nullptr" },
         } );
         if ( cells.empty() )
