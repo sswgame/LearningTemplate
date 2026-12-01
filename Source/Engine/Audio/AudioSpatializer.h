@@ -9,6 +9,7 @@
  */
 #pragma once
 #include "Core/Container/vector.h"
+#include "Core/Foundation/Duration.h"
 #include "Core/Foundation/Macros.h"
 #include "Core/Foundation/TypeAliases.h"
 #include "Core/Math/Math.h"
@@ -115,8 +116,8 @@ namespace sw
         float32 _volumeDb{ -12.0f };
         PROPERTY( Min = 20.0, Max = 20000.0, Tooltip = "Low-pass cutoff at full occlusion (open is 20 kHz; blended on a log scale)", Units = Hz )
         float32 _lowPassHz{ 900.0f };
-        PROPERTY( Min = 0.0, Tooltip = "Time the engine takes to follow a new occlusion value", Units = s )
-        float32 _smoothingSeconds{ 0.15f };
+        PROPERTY( Min = 0.0, Tooltip = "Time the engine takes to follow a new occlusion value" )
+        Duration _smoothingSeconds{ Duration::fromMilliseconds( 150 ) };
         PROPERTY( Max = 0.0, Tooltip = "Volume change when the sound bends a full 180 degrees around portals (diffraction)", Meta = "Units=dB" )
         float32 _diffractionVolumeDb{ -6.0f };
         PROPERTY( Min = 20.0, Max = 20000.0, Tooltip = "Low-pass cutoff when the sound bends a full 180 degrees around portals (blended on a log scale)", Units = Hz )

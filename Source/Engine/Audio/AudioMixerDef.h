@@ -8,6 +8,7 @@
 #pragma once
 #include "Core/Container/string.h"
 #include "Core/Container/vector.h"
+#include "Core/Foundation/Duration.h"
 #include "Core/Foundation/Macros.h"
 #include "Core/Foundation/TypeAliases.h"
 #include "Core/Foundation/expected.h"
@@ -133,10 +134,10 @@ namespace sw
         float32 _thresholdDb{ -40.0f };
         PROPERTY( Max = 0.0, Tooltip = "Fader offset of this bus at full duck", Meta = "Units=dB" )
         float32 _depthDb{ -9.0f };
-        PROPERTY( Min = 0.0, Tooltip = "Time to reach the full duck", Units = s )
-        float32 _attackSeconds{ 0.05f };
-        PROPERTY( Min = 0.0, Tooltip = "Time to come back once the source falls quiet", Units = s )
-        float32 _releaseSeconds{ 0.5f };
+        PROPERTY( Min = 0.0, Tooltip = "Time to reach the full duck" )
+        Duration _attackSeconds{ Duration::fromMilliseconds( 50 ) };
+        PROPERTY( Min = 0.0, Tooltip = "Time to come back once the source falls quiet" )
+        Duration _releaseSeconds{ Duration::fromMilliseconds( 500 ) };
     };
 } // namespace sw
 
@@ -256,10 +257,10 @@ namespace sw
         vector<AudioSnapshotSendDef> _listSend{};
         PROPERTY( Tooltip = "Effect parameters" )
         vector<AudioSnapshotEffectDef> _listEffectParameter{};
-        PROPERTY( Min = 0.0, Tooltip = "Time to reach full intensity", Units = s )
-        float32 _fadeInSeconds{ 0.5f };
-        PROPERTY( Min = 0.0, Tooltip = "Time to fall back to zero", Units = s )
-        float32 _fadeOutSeconds{ 0.5f };
+        PROPERTY( Min = 0.0, Tooltip = "Time to reach full intensity" )
+        Duration _fadeInSeconds{ Duration::fromMilliseconds( 500 ) };
+        PROPERTY( Min = 0.0, Tooltip = "Time to fall back to zero" )
+        Duration _fadeOutSeconds{ Duration::fromMilliseconds( 500 ) };
     };
 } // namespace sw
 
@@ -309,8 +310,8 @@ namespace sw
         PROPERTY( Tooltip = "A voice quieter than this is inaudible and goes virtual", Meta = "Units=dB" )
         float32 _inaudibleDb{ -60.0f };
         /** @brief 풀이 차서 들리던 보이스를 뺏을 때 그 보이스를 줄이는 시간(초)입니다. 0 이면 바로 끊는다(클릭 가능). 코드 기본값이 없다 — 데이터가 적는다. */
-        PROPERTY( Required, Min = 0.0, Tooltip = "Seconds a stolen audible voice fades out before its sound stops (0 cuts it at once)", Units = s )
-        float32 _voiceStealFadeSeconds{ 0.0f };
+        PROPERTY( Required, Min = 0.0, Tooltip = "Seconds a stolen audible voice fades out before its sound stops (0 cuts it at once)" )
+        Duration _voiceStealFadeSeconds{};
         /** @brief 뺏겨 줄어드는 보이스가 쓰는 여분 슬롯 수입니다. 한 페이드 동안 이만큼 더 뺏으면 그다음은 바로 끊긴다. 코드 기본값이 없다. */
         PROPERTY( Required, Tooltip = "Extra slots stolen voices fade out in; steals beyond this within one fade cut at once" )
         uint32 _maxStealFadeVoiceCount{ 0 };
