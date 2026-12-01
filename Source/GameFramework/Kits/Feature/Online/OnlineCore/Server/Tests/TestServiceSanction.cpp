@@ -77,6 +77,7 @@ SW_TEST_CASE( ServiceSanctionTest, CorruptRecordIsNotReadAsNoSanction )
 {
     // 틀리면: 깨진 레코드를 "제재 없음" 으로 읽으면 정지된 계정이 들어온다 — 해당 Unavailable 단언이, 계정 0 검사를 빼면 Invalid 단언이 진다.
     SW_EXPECT_LOG( "ServiceRecordUtil.DurableRecordVersionBytes" );
+    SW_EXPECT_LOG( "Serialization.ValueOutOfRange" );
     sw::MemoryServiceDatabase database;
     const sw::string          key      = sw::ServiceKeyUtil::makeHex64( kAccount );
     auto                      readWith = [&]( sw::vector<uint8> bytes )
