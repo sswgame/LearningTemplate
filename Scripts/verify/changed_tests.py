@@ -47,7 +47,7 @@ from common.stage_report import CRASH_RESULT, DUMP_PATH, PASSED_RESULTS, make_st
 from verify.history_store import BackendRun, QuarantineEntry, read_parent_report, read_quarantine
 from verify.affected_scenarios import read_reach, select_reached
 from verify.verify_record import FAILURES_TABLE, VerifyFailure, append_failures, format_progress_line, format_remaining, make_one_line
-from lint.cpp_code import is_reflection_input
+from common.cpp_text import is_reflection_input
 from sessions.ctest_items import read_items as read_net_items
 
 CHANGED_OUTPUT = Path("Testing") / "Changed"   # 빌드 폴더 아래 이 단계의 로그 · 보고 — 돌 때마다 비운다

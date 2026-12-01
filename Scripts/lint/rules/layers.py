@@ -34,8 +34,7 @@ from common.config_file import require_config, require_value
 from common.layer_table import (EDITOR_ROOT_LAYER, find_core_layer, find_layer, find_layer_key, get_editor_layer_name, get_layer_table_path, read_core_layer_map,
                                 read_layer_table)
 from common.project_constants import CPP_LAYERED_SUFFIXES
-from common.cpp_text import strip_comments_and_strings
-from lint.cpp_code import blank_preprocessor
+from common.cpp_text import strip_code
 from lint.index_cache import open_facts
 from lint.lint_rule import LintRule, RulePart, SourceFile
 from lint.lint_scope import LintScope, list_repo_files, read_text
@@ -268,7 +267,7 @@ NAMESPACE_DEFINITION = re.compile(r"\bnamespace\s+(\w+(?:\s*::\s*\w+)*)\s*\{")
 
 def find_type_definitions(text: str) -> list[str]:
     """형식 정의와 이름공간 이름이다 — 이름공간은 friend 함수의 한정 이름(`friend void editor::f();`)이 어느 층 것인지 가르는 데 쓴다."""
-    code = blank_preprocessor(strip_comments_and_strings(text))
+    code = strip_code(text)
     set_namespace = {part.strip() for chain in NAMESPACE_DEFINITION.findall(code) for part in chain.split("::")}
     return sorted(set(TYPE_DEFINITION.findall(code)) | set_namespace)
 

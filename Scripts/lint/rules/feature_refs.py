@@ -30,8 +30,8 @@ from typing import Iterable, Mapping
 
 from common import project_constants
 from common.paths import is_test_path
-from lint import cpp_code
-from lint.cpp_code import is_reflection_input
+from common import cpp_text
+from common.cpp_text import is_reflection_input
 from lint.index_cache import open_facts
 from lint.lint_rule import LintRule
 from lint.lint_scope import LintScope, list_repo_files
@@ -162,7 +162,11 @@ def evaluate_summary(list_token: Iterable[str], table: ExceptionTable) -> list[s
     dict_component = define("component")
     set_component_reference = collect("componentReference")
     for name, path in sorted(dict_component.items()):
-        if name in set_component_reference or table.allows("_components", name) or any(path.startswith(folder + "/") for folder in table.get("_folders")):
+        if name in set_component_reference or table.allows("_components", name):
+            continue
+        folder = next((folder for folder in table.get("_folders") if path.startswith(folder + "/")), None)
+        if folder is not None:
+            table.mark_used("_folders", folder)
             continue
         list_problem.append(f"{path}: 컴포넌트 {name} 를 콘텐츠도 코드도 쓰지 않는다 — 배치하거나 {table.hint('_components')}")
 
@@ -184,8 +188,8 @@ def evaluate_summary(list_token: Iterable[str], table: ExceptionTable) -> list[s
             list_problem.append(f"{path}: 기대 로그 id {name} 를 내는 코드가 없다(바꿨거나 지웠다) — 지금 id 로 고치거나 기대를 지우거나 {table.hint('_logIDs')}")
     for path, _, name in sorted(list_lost):
         list_problem.append(f"{path}: 명령 함수 {name} 를 등록(SW_DEV_COMMAND)도 호출도 하지 않는다 — 등록 줄을 되살리거나 함수를 지운다")
-    # 참조는 어느 파일에서 와도 되므로 판정은 늘 전체 요약이다. 낡은 줄(이제 참조 · 정의가 생겼거나 이름이 사라진 줄)도 늘 센다. 폴더 줄은 예전처럼 세지 않는다.
-    return list_problem + table.list_problems(whole_repo=True, stale_sections=("_components", "_watches", "_devCommands", "_logIDs"))
+    # 참조는 어느 파일에서 와도 되므로 판정은 늘 전체 요약이다. 낡은 줄(이제 참조 · 정의가 생겼거나 이름이 사라진 줄)도 늘 센다.
+    return list_problem + table.list_problems(whole_repo=True)
 
 
 def find_problems(sources: Sources, table: ExceptionTable) -> list[str]:
@@ -202,7 +206,7 @@ def make_table(**sections: dict[str, str]) -> ExceptionTable:
 def read_summary(project_root: Path) -> list[str]:
     """저장소에 있는 파일만 본다(git 이 아는 파일 — 빌드 산출물 · 임포트 산출물을 줍지 않는다). 내용이 바뀐 파일만 다시 읽고(`index_cache`), 판정은 접은 토큰만 읽는다."""
     list_path = [path for path in list_repo_files(project_root) if classify_path(path) is not None]
-    return list(open_facts(project_root, "feature-refs", [__file__, cpp_code.__file__, project_constants.__file__], list_path, lambda path, text: extract_facts(classify_path(path), path, text), errors="ignore",
+    return list(open_facts(project_root, "feature-refs", [__file__, cpp_text.__file__, project_constants.__file__], list_path, lambda path, text: extract_facts(classify_path(path), path, text), errors="ignore",
                           contribute=fold_tokens).summary)
 
 

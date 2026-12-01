@@ -15,6 +15,8 @@ from __future__ import annotations
 import re
 from dataclasses import dataclass
 
+from common.cpp_text import match_brace
+
 FUNCTION_HEAD = re.compile(
     r"^[ \t]*(?:template\s*<[^>]*>\s*)?(?:\[\[nodiscard\]\]\s*)?(?:[\w:<>,]+[ \t*&]+)+([\w:~]+)[ \t]*"
     r"\((?:[^;{}()]|\([^;{}()]*\)|\{[^;{}()]*\})*\)\s*(?:const\s*)?(?:(?:override|final|noexcept)\s*)*(?:->\s*[\w:<>*&]+\s*)?\{",
@@ -30,18 +32,6 @@ class FunctionSpan:
     name: str
     open_index: int   # 여는 `{`
     close_index: int  # 닫는 `}`(없으면 글 끝)
-
-
-def find_closing_brace(code: str, open_index: int) -> int:
-    depth = 0
-    for index in range(open_index, len(code)):
-        if code[index] == "{":
-            depth += 1
-        elif code[index] == "}":
-            depth -= 1
-            if depth == 0:
-                return index
-    return len(code)
 
 
 def find_function_spans(code: str) -> list[FunctionSpan]:
@@ -64,7 +54,7 @@ def find_function_spans(code: str) -> list[FunctionSpan]:
             parent_key = parent.open_index if parent is not None else -1
             lambda_count[parent_key] = lambda_count.get(parent_key, 0) + 1
             name = f"{parent.name if parent is not None else UNKNOWN}#lambda{lambda_count[parent_key]}"
-        span = FunctionSpan(name, open_index, find_closing_brace(code, open_index))
+        span = FunctionSpan(name, open_index, match_brace(code, open_index))
         list_span.append(span)
         list_open.append(span)
     return list_span

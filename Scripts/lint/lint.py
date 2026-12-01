@@ -41,7 +41,7 @@ def select_rule_scope(rule: LintRule, scope: LintScope) -> LintScope:
     규칙 자신의 표 · 예외 · 모듈(그 규칙만 쓰는 도우미 포함)이 바뀌었으면 그 규칙만 범위를 넓힌다 — 바뀌지 않은 파일의 판정도 달라진다.
     바뀐 표 줄이 닿는 파일을 가를 수 있으면(기준선 줄 · 이름 이력의 옛 이름, `LintRule.list_table_reach`) 스테이지에 그 파일만 더하고, 아니면 저장소 전체다.
 
-    여러 규칙이 함께 쓰는 도우미(`lint_rule` · `cpp_code` · common …)만 바뀌었으면 전체로 돌리지 않는다 — 도우미 하나에 규칙 수십 개가 저장소 전체를 돌았다.
+    여러 규칙이 함께 쓰는 도우미(`lint_rule` · `function_spans` · common …)만 바뀌었으면 전체로 돌리지 않는다 — 도우미 하나에 규칙 수십 개가 저장소 전체를 돌았다.
     그 도우미를 쓰는 규칙의 자체 검사가 보고, 실제 파일에서 판정이 달라졌는지는 묶음 검증 첫 단계 `lint --all` 이 본다.
     """
     if scope.whole_repo or not rule.touches_own_inputs(scope):

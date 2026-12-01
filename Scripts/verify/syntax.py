@@ -77,7 +77,7 @@ from generate.editor_layer_guards import collect_editor_guards, read_editor_laye
 from generate.generator_output import GeneratorError, find_generators
 from generate.module_layer_guards import collect_all_module_layer_guards
 from generate.target_guards import GUARD_FOLDER_NAME, write_guard_set, write_target_guard_folders
-from lint.cpp_code import is_reflection_input
+from common.cpp_text import is_reflection_input
 
 #: 유니티 빌드 구성이어도 된다 — 묶음 TU 는 담은 파일로 푼다. 개발 중 늘 짓는 구성이라 생성 헤더가 가장 새것이다.
 DEFAULT_PRESET = "Ninja-Release"

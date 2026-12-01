@@ -19,6 +19,7 @@ import re
 import threading
 from pathlib import Path
 from common.config_file import read_json
+from common.shared_file_update import lock_shared_file
 
 #: 이 날 수 넘게 쓰이지 않은(적중은 시각을 올린다) 항목은 지운다.
 CACHE_MAX_AGE_DAYS = 14
@@ -119,12 +120,13 @@ class ResultCache:
                 return
             list_file.append([self.to_placeholder(name), file_digest])
         path = self._path(key, ".json")
-        try:
-            list_entry = read_json(path)
-        except (OSError, ValueError):
-            list_entry = []
-        list_entry = [list_file, *(entry for entry in list_entry if entry != list_file)][:MANIFEST_ENTRY_LIMIT]
-        self._write_text(path, json.dumps(list_entry))
+        with lock_shared_file(path):   # 여러 워크트리가 같은 키를 고친다. 잠금이 없으면 한쪽이 더한 목록을 다른 쪽이 덮어쓴다
+            try:
+                list_entry = read_json(path)
+            except (OSError, ValueError):
+                list_entry = []
+            list_entry = [list_file, *(entry for entry in list_entry if entry != list_file)][:MANIFEST_ENTRY_LIMIT]
+            self._write_text(path, json.dumps(list_entry))
 
     def prune(self, now: float) -> int:
         """`CACHE_MAX_AGE_DAYS` 넘게 쓰이지 않은 항목을 지우고 그 수를 돌려준다. 다른 실행이 먼저 지운 것은 세지 않는다."""

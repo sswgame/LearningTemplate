@@ -1,7 +1,7 @@
 """
 Scripts/lint/rules/shaders.py
 
-셰이더(`.hlsl` · `.hlsli`, Content · Source)의 모양 — 두 갈래는 같은 셰이더 글(주석 · 전처리 줄을 지운 코드, `lint/shader_code.py`)을 본다.
+셰이더(`.hlsl` · `.hlsli`, Content · Source)의 모양 — 두 갈래는 같은 셰이더 글(주석 · 전처리 줄을 같은 길이의 공백으로 지운 코드, `common/cpp_text.strip_code`)을 본다.
 
 1. 겹친 조건 사슬(`branchChains`): `if ( a && b ) { … } else if ( a ) { … }` 처럼 앞 갈래의 `&&` 조건과 같은 항을 뒤 `else if` 가 다시 묻는 사슬.
    NVIDIA GL(ARB_gl_spirv)은 DXC 가 낸 이 모양의 SPIR-V 를 잘못 컴파일해 a 가 거짓인 점도 a 쪽 갈래를 탔다 — 캐스케이드 상자 밖 바닥이 어두웠고 같은 SPIR-V 의
@@ -25,11 +25,14 @@ from dataclasses import dataclass
 from typing import Callable, Iterable, Mapping, Sequence
 
 from common.config_file import read_json
-from lint.function_spans import find_closing_brace
+from common.cpp_text import get_line_of, match_brace, strip_code
+from common.project_constants import SHADER_SOURCE_EXTENSIONS
+from common.shared_file_update import lock_shared_file
 from lint.index_cache import Facts, compute_version, get_cache_root, open_facts, write_json
 from lint.lint_rule import LintRule, RulePart, SourceFile
 from lint.lint_scope import LintScope, list_repo_files
-from lint.shader_code import COMMENT_PATTERN, EXTENSIONS, PREPROCESSOR_PATTERN
+
+EXTENSIONS = tuple(sorted(SHADER_SOURCE_EXTENSIONS))   # `str.endswith` 는 튜플을 받는다
 
 IF_PATTERN = re.compile(r"\bif\s*\(")
 ELSE_PATTERN = re.compile(r"\s*else\b")
@@ -104,7 +107,7 @@ def split_conjuncts(condition: str) -> list[str]:
 
 
 def find_problems_in_text(path: str, text: str) -> list[str]:
-    code = PREPROCESSOR_PATTERN.sub("", COMMENT_PATTERN.sub("", text))
+    code = strip_code(text)
     list_problem: list[str] = []
     set_else_if_start: set[int] = set()
     for match in IF_PATTERN.finditer(code):
@@ -117,7 +120,7 @@ def find_problems_in_text(path: str, text: str) -> list[str]:
             list_term = split_conjuncts(code[open_index + 1:close_index])
             shared = next((term for earlier in list_condition if len(earlier) > 1 for term in list_term if term in earlier), None)
             if shared is not None:
-                line = code.count("\n", 0, open_index) + 1
+                line = get_line_of(code, open_index)
                 list_problem.append(f"{path}:{line}: else if 가 앞 갈래의 && 항 `{shared}` 를 다시 묻는다 — NVIDIA GL(ARB_gl_spirv)이 이 모양을 잘못 컴파일한다(46c0d6ad17). "
                                    f"`if ( {shared} ) {{ if ( 나머지 ) … else … }}` 로 겹친다")
             list_condition.append(list_term)
@@ -160,14 +163,14 @@ class BranchChainPart(RulePart):
 
 def collect_functions(path: str, text: str) -> list[tuple[str, str, str]]:
     """글 하나의 (경로, 마지막 이름, 본문) 들을 돌려준다. 전처리 줄은 지운다(갈래를 모두 본문으로 본다)."""
-    code = PREPROCESSOR_PATTERN.sub("", COMMENT_PATTERN.sub("", text))
+    code = strip_code(text)
     list_function: list[tuple[str, str, str]] = []
     for match in FUNCTION_PATTERN.finditer(code):
         name = match.group(1).split("::")[-1]
         if name in KEYWORDS:
             continue
         open_index = match.end() - 1
-        list_function.append((path, name, code[open_index + 1:find_closing_brace(code, open_index)]))
+        list_function.append((path, name, code[open_index + 1:match_brace(code, open_index)]))
     return list_function
 
 
@@ -308,17 +311,20 @@ class KillOrderPart(RulePart):
                              want=want, contribute=fold_functions)
 
         list_row = [parse_row(token) for token in open_functions(()).summary]
-        result_path = get_cache_root(self.root) / "shaders-kill-order" / "result.json"   # 판정 열쇠가 본문 해시라 워크트리끼리 함께 써도 된다
         version = compute_version([__file__])   # 판정 글이 바뀌면 캐시한 판정을 버린다
-        try:
-            document = read_json(result_path)
-            map_cached = document["results"] if document.get("version") == version else {}
-        except (OSError, ValueError, KeyError):
-            map_cached = {}
-        list_problem, map_result = evaluate_incremental(list_row, map_cached, lambda list_miss: open_functions(list_miss).map_fact, list_path)
-        if map_result != map_cached:
-            result_path.parent.mkdir(parents=True, exist_ok=True)
-            write_json(result_path, {"version": version, "results": map_result})
+        # 판 폴더 안에 둔다(사실 조각과 같은 판). 판마다 한 파일이면 이 파일이 다른 워크트리와 판이 갈릴 때 서로 덮어써 매번 모두 다시 판정했다.
+        # 확장자가 .json 이 아닌 것은 판 폴더 청소(`remove_stale_files`)가 조각으로 보고 지우지 않게 하려는 것이다.
+        result_path = get_cache_root(self.root) / "shaders-kill-order" / version / "results.cache"
+        with lock_shared_file(result_path):   # 워크트리끼리 같은 파일을 읽고 고쳐 쓴다. 잠금 밖이면 겹친 실행이 서로 더한 판정을 지운다
+            try:
+                document = read_json(result_path)
+                map_cached = document["results"] if document.get("version") == version else {}
+            except (OSError, ValueError, KeyError):
+                map_cached = {}
+            list_problem, map_result = evaluate_incremental(list_row, map_cached, lambda list_miss: open_functions(list_miss).map_fact, list_path)
+            if map_result != map_cached:
+                result_path.parent.mkdir(parents=True, exist_ok=True)
+                write_json(result_path, {"version": version, "results": map_result})
         return list_problem
 
     def self_check(self) -> None:

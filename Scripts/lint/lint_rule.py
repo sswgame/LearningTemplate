@@ -26,9 +26,8 @@ from dataclasses import dataclass
 from pathlib import Path
 from typing import Any, Iterable, Mapping, Sequence
 
-from common.cpp_text import strip_comments_and_strings
+from common.cpp_text import blank_preprocessor, strip_comments_and_strings
 from common.paths import is_test_path
-from lint.cpp_code import blank_preprocessor
 from lint.lint_scope import LintScope, list_repo_files, make_file_scope, make_whole_scope, read_parent_texts, read_text
 from lint.module_imports import get_module_file, list_imported_module_files
 from lint.parallel import flat_map_in_processes
@@ -211,6 +210,8 @@ class LintRule(abc.ABC):
         표 @p table 에서 바뀐 줄이 판정을 바꿀 수 있는 파일(저장소 기준) — 줄 단위로 가를 수 없으면 None(저장소 전체). 기본은 기준선 하나만 가른다:
         기준선 줄은 그 파일의 판정에만 닿는다. 새 판에 없는 파일의 줄이 생겼으면 저장소 전체(`list_missing` 이 낸다).
         """
+        if "" in self.tables and table == self.get_table():
+            return self.find_exception_reach(table)
         if "Baseline" not in self.tables or table != self.get_table("Baseline"):
             return None
         list_text = [read_text(self.root / table), *read_parent_texts(self.root, table)]
@@ -223,6 +224,37 @@ class LintRule(abc.ABC):
         if any(key in new and key not in set_repo for key in set_key):
             return None
         return sorted(key for key in set_key if key in set_repo)   # 옛 판에만 있던 없는 파일의 줄은 지워져도 아무 판정도 바꾸지 않는다
+
+    def find_exception_reach(self, table: str) -> list[str] | None:
+        """
+        예외 표(`ExceptionTable`)에서 바뀐 줄이 닿는 파일. 키가 경로(`경로` · `경로|무엇` · 폴더 앞머리)인 줄은 그 파일 · 폴더의 판정만 바꾼다 — 표 한 줄에
+        저장소 전체를 돌지 않는다. 경로가 아닌 키(이름 · 낱말)가 새 판에 있거나 칸 모양이 바뀌었으면 None(저장소 전체). 옛 판에만 있던 줄은 경로가 없어도 된다.
+        """
+        try:
+            new, *list_old = [json.loads(text) for text in [read_text(self.root / table), *read_parent_texts(self.root, table)]]
+        except (TypeError, ValueError):
+            return None
+        set_key: set[str] = set()
+        set_new_key: set[str] = set()
+        for old in list_old:
+            for section in (old.keys() | new.keys()) - {"_comment"}:
+                old_entries, new_entries = old.get(section), new.get(section)
+                if not isinstance(old_entries, dict) or not isinstance(new_entries, dict):
+                    if old_entries != new_entries:
+                        return None
+                    continue
+                list_changed = [key for key in old_entries.keys() | new_entries.keys() if old_entries.get(key) != new_entries.get(key)]
+                set_key.update(list_changed)
+                set_new_key.update(key for key in list_changed if key in new_entries)
+        list_repo = list_repo_files(self.root)
+        set_path: set[str] = set()
+        for key in set_key:
+            prefix = key.split("|")[0]
+            list_match = [path for path in list_repo if path == prefix or (prefix.endswith("/") and path.startswith(prefix)) or path.startswith(prefix + "/")]
+            if not list_match and key in set_new_key:
+                return None
+            set_path.update(list_match)
+        return sorted(set_path)
 
     def list_table_reach(self, scope: LintScope) -> list[str] | None:
         """스테이지에 있는 자기 입력(`list_own_inputs`)이 바꾸는 판정의 파일 — 규칙 모듈이 바뀌었거나 줄 단위로 가를 수 없는 표가 바뀌었으면 None(저장소 전체)."""

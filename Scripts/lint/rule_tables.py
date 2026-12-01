@@ -122,13 +122,13 @@ class ExceptionTable:
         """위반 안내 끝 — 예외를 어디에 적는가."""
         return f"{self.path} 의 {section} 에 까닭과 함께"
 
-    def list_problems(self, whole_repo: bool, stale_sections: Iterable[str] | None = None) -> list[str]:
-        """까닭이 빈 줄(늘)과 쓰이지 않은 줄(@p whole_repo 일 때만 — 바뀐 파일만 보고 "쓰이지 않는다" 고 말할 수 없다).
-        @p stale_sections 는 낡은 줄을 볼 칸(없으면 모든 칸)."""
+    def list_problems(self, whole_repo: bool) -> list[str]:
+        """까닭이 빈 줄(늘)과 쓰이지 않은 줄(@p whole_repo 일 때만 — 바뀐 파일만 보고 "쓰이지 않는다" 고 말할 수 없다). 낡은 줄은 모든 칸에서 센다.
+        칸마다 끌 수 있으면 꺼 둔 칸에 낡은 줄이 쌓인다 — 판정이 예외를 묻는 자리마다 `allows` · `allows_prefix` · `mark_used` 로 쓴 키를 남긴다."""
         list_problem = [f"{self.path}: {section} '{key}' 의 까닭이 비었다" for section, entries in self._map_section.items()
                         for key, value in entries.items() if not get_reason(value)]
         if whole_repo:
-            for section in self._map_section if stale_sections is None else stale_sections:
+            for section in self._map_section:
                 list_problem += [f"{self.path}: 낡은 예외 {section} '{key}' — 더는 걸리지 않는다, 줄을 지운다"
                                  for key in self._map_section[section] if (section, key) not in self._set_used]
         return list_problem

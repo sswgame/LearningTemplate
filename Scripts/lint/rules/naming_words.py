@@ -60,8 +60,7 @@ from typing import Any, Iterable, Mapping, NamedTuple, Sequence
 from common.paths import is_test_path
 from common.project_constants import ENGINE_CPP_SUFFIXES
 from lint.acronyms import find_bad_words
-from common.cpp_text import strip_comments_and_strings
-from lint.cpp_code import match_brace
+from common.cpp_text import match_brace, strip_comments_and_strings
 from lint.lint_rule import LintRule, SourceFile
 from lint.lint_scope import LintScope, is_under, list_files_with_text, read_parent_texts, read_staged_renames, read_text
 from lint.name_collection import (
@@ -72,7 +71,7 @@ from lint.rule_tables import Baseline, ExceptionTable, get_table_path
 
 CONFIG_PATH = get_table_path("naming-words")   # 안내 글이 가리키는 낱말 표
 NAME_RULES = ("verb", "term", "phrase", "predicate", "lookup", "word", "kind", "component", "suffix", "interface", "exception", "cmake-verb", "timing")   # 이름마다 한 줄씩 모으는 판정(같은 이름은 처음 자리 하나만)
-KEEP_SECTIONS = ("_keep", "_acronymKeep", "_timingAccessorKeep")   # 이름 하나씩의 예외 — 까닭은 형식이 보고, 낡은 줄은 세지 않는다
+KEEP_SECTIONS = ("_keep", "_acronymKeep", "_timingAccessorKeep")   # 이름 하나씩의 예외. 판정을 막은 줄은 inspect 가 "kept" 줄로 돌려준다(낡은 줄 판정)
 RATCHET_COMMAND = "py -3 -m Scripts lint naming-words --ratchet"
 #: 이름 이력 표 맨 끝에 고정하는 표지 줄. 갈래 둘이 끝 줄을 따로 더하면 병합이 쉼표 없이 이어 붙여 표가 깨졌다(2026-11-28). 새 줄은 늘 이 위에 들어간다.
 BANNED_NAMES_END_KEY = "~"
@@ -192,6 +191,15 @@ class NameTable:
         self.keep_term_patterns = [re.compile(re.sub(r"(?<=[a-z0-9])(?=[A-Z])", "_?", re.escape(term)), re.I) for term in self.keep_terms]
         self.acronyms = {item.upper() for item in table.get("_acronyms", ())}
         self.acronym_keep = table.get("_acronymKeep", {})
+        self.map_keep = {"_keep": self.keep, "_acronymKeep": self.acronym_keep, "_timingAccessorKeep": self.timing_keep}
+        self.set_kept: set[tuple[str, str]] = set()   # (칸, 이름) — 판정을 막은 예외 줄. 낡은 줄 판정이 읽는다
+
+    def keeps(self, name: str, section: str = "_keep") -> bool:
+        """@p name 이 이름 하나씩의 예외 칸 @p section 에 있으면 참이고, 쓴 줄로 남긴다."""
+        if name not in self.map_keep[section]:
+            return False
+        self.set_kept.add((section, name))
+        return True
 
     def find_banned_names(self, code: str) -> list[str]:
         """
@@ -248,7 +256,7 @@ class NameTable:
         list_row: list[Row] = []
 
         def record(suffix: str, name: str, problem: str) -> None:
-            if name not in self.keep:
+            if not self.keeps(name):
                 list_row.append(Row("suffix", name, f"{path}: '{name}' {problem} — {self.suffix_rules[suffix]['hint']}", path, suffix))
 
         set_defined: set[str] = set()
@@ -285,7 +293,7 @@ class NameTable:
         list_row: list[Row] = []
 
         def record(rule: str, name: str, hint: str, key: str = "") -> None:
-            if name not in self.keep:
+            if not self.keeps(name):
                 list_row.append(Row(rule, name, f"{path}: {hint}", path, key))
 
         banned_names = self.banned_names
@@ -293,7 +301,7 @@ class NameTable:
             for name in self.find_banned_names(code):
                 list_row.append(Row("banned", name, f"{path}: 옛 이름 '{name}' — {banned_names[name]}", path))
         for word, name in collect_words(code):
-            if name in self.keep:
+            if self.keeps(name):
                 continue
             if word in self.banned_verbs:
                 record("verb", name, f"함수 앞 단어 '{word}'({name}) 는 금지 동사다 — {self.banned_verbs[word]}", word)
@@ -318,7 +326,7 @@ class NameTable:
         if is_shipping_header(path):
             for match in TIMING_ACCESSOR.finditer(code):
                 name = match.group(1)
-                if name not in self.timing_keep:
+                if not self.keeps(name, "_timingAccessorKeep"):
                     record("timing", name, f"배포 헤더의 시간 접근자 '{name}' — 감시 값 재료면 프로파일러 구간(SW_PROFILE_SCOPE)으로 재고 감시 값이 구간을 읽는다"
                                                  f"(SceneTickScheduler::kComponentTickScopeName). 측정이 아니면 {CONFIG_PATH} 의 _timingAccessorKeep 에 까닭과 함께")
         for match in BOOL_FUNCTION.finditer(code):
@@ -331,7 +339,7 @@ class NameTable:
             set_term: set[str] = set()
             for match in IDENTIFIER.finditer(code):
                 name = match.group(0)
-                if name in self.keep or name in set_term:
+                if name in set_term or self.keeps(name):
                     continue
                 found = self.find_term(name)
                 if found is not None:
@@ -344,7 +352,7 @@ class NameTable:
         list_row = self.classify_terms(path, list_name)
         cmake = is_cmake_path(path)
         for kind, name in dict.fromkeys(list_name):
-            if kind != "function" or name in self.keep:
+            if kind != "function" or self.keeps(name):
                 continue
             words = split_lower_words(name, kind)
             if cmake and words[:1] == ["sw"]:
@@ -354,14 +362,14 @@ class NameTable:
         if path.endswith(".py"):
             for match in PYTHON_CLASS_HEAD.finditer(text):
                 name, bases = match.group(1), [base.strip().split(".")[-1] for base in match.group(2).split(",")]
-                if any(base.endswith(("Error", "Exception")) for base in bases) and not name.endswith("Error") and name not in self.keep:
+                if any(base.endswith(("Error", "Exception")) for base in bases) and not name.endswith("Error") and not self.keeps(name):
                     list_row.append(Row("exception", name, f"{path}: 예외 클래스 '{name}' 는 Error 로 끝난다(PEP 8 · docs/agents/NamingCpp.md Python). 오류가 아닌 멈춤 신호면 _keep 에 까닭과 함께", path))
         if cmake and self.cmake_verbs:
             for match in CMAKE_FUNCTION_BODY.finditer(text):
                 name, body = match.group(1), match.group(2)
                 verb = name.split("_")[1] if name.count("_") >= 1 else ""
                 rule = self.cmake_verbs.get(verb)
-                if rule is None or name in self.keep:
+                if rule is None or self.keeps(name):
                     continue
                 list_missing = [token for token in rule.get("requires", ()) if token not in body]
                 list_forbidden = [token for token in rule.get("forbids", ()) if token in body]
@@ -376,14 +384,14 @@ class NameTable:
         if not (self.banned_terms or self.banned_phrases) or is_under(path, self.external_paths):
             return list_row
         for _, name in dict.fromkeys(list_name):
-            if name not in self.keep and (found := self.find_term(name)) is not None:
+            if (found := self.find_term(name)) is not None and not self.keeps(name):
                 list_row.append(Row(found[0], name, f"{path}: {self.describe_term(name, found)}", path, found[1]))
         return list_row
 
     def find_word_problem(self, kind: str, name: str, path: str) -> tuple[str, str] | None:
         """word 판정 — 이름의 모든 낱말이 낱말 표(`_words` 의 a 업계 · b 게임)에 있는가. 어긋나면 (안내, 범위 낱말 — 표에 없는 낱말이면 빈 글)이다.
         `_scopedWords` 의 낱말은 `paths` 아래에서만 받거나 `exceptPaths` 아래에서 받지 않는다(게임의 walk 는 맞고 엔진의 walk 는 순회다). 표준 합성어(`_keepTerms`) · 바깥 이름(`_externalPatterns`) · `_keep` 은 뺀다."""
-        if name in self.keep or is_external_name(name, self.externals) or is_under(path, self.external_paths):
+        if self.keeps(name) or is_external_name(name, self.externals) or is_under(path, self.external_paths):
             return None
         if name in self.banned_names and not path.startswith("Source/"):   # C++ 의 옛 이름은 classify_code 가 코드 전체에서 본다
             return f"{path}: 옛 이름 '{name}' — {self.banned_names[name]}", ""
@@ -416,10 +424,10 @@ class NameTable:
         list_row: list[Row] = []
         for segment in path.rsplit(".", 1)[0].split("/")[1:]:
             name = segment.split(".")[0]
-            if name not in self.acronym_keep and (list_bad := find_bad_words(name, self.acronyms)):
+            if (list_bad := find_bad_words(name, self.acronyms)) and not self.keeps(name, "_acronymKeep"):
                 list_row.append(Row("acronym", name, f"{path}: 경로 낱말 '{name}' 의 약어는 모두 대문자({', '.join(list_bad)}) — NamingCpp Acronyms", path))
-        for name in sorted(set(IDENTIFIER.findall(code)) - self.acronym_keep.keys()):
-            if list_bad := find_bad_words(name, self.acronyms):
+        for name in sorted(set(IDENTIFIER.findall(code))):
+            if (list_bad := find_bad_words(name, self.acronyms)) and not self.keeps(name, "_acronymKeep"):
                 list_row.append(Row("acronym", name, f"{path}: '{name}' 의 약어는 모두 대문자({', '.join(list_bad)}) — 바깥 이름 · 데이터 철자면 {CONFIG_PATH} 의 _acronymKeep 에 까닭과 함께", path))
         return list_row
 
@@ -507,13 +515,19 @@ class NamingWordsRule(LintRule):
     def inspect(self, file: SourceFile) -> list[Row]:
         if not file.path.startswith("Source/") or not file.path.endswith(ENGINE_CPP_SUFFIXES):
             list_name = list_file_names(file.path, file.text)
-            return self.names.classify_words(file.path, list_name) + self.names.classify_script(file.path, file.text, list_name)
+            return self.with_kept(file.path, self.names.classify_words(file.path, list_name) + self.names.classify_script(file.path, file.text, list_name))
         code = file.code_with_macros
-        return (self.names.classify_code(file.path, code) + self.names.classify_words(file.path, list_file_names(file.path, code))
-                + self.names.classify_acronyms(file.path, code))
+        return self.with_kept(file.path, self.names.classify_code(file.path, code) + self.names.classify_words(file.path, list_file_names(file.path, code))
+                              + self.names.classify_acronyms(file.path, code))
+
+    def with_kept(self, path: str, list_row: list[Row]) -> list[Row]:
+        """파일 하나의 판정 줄에 그 파일에서 판정을 막은 예외 줄(`kept`)을 붙인다. inspect 는 자식 프로세스에서 돌아 표의 쓴 줄 기록이 부모에 닿지 않는다."""
+        list_kept = [Row("kept", name, "", path, section) for section, name in sorted(self.names.set_kept)]
+        self.names.set_kept.clear()
+        return list_row + list_kept
 
     def collect_rows(self, scope: LintScope, found: Mapping[str, list[Row]]) -> list[Row]:
-        list_row = [row for rows in found.values() for row in rows]
+        list_row = [row for rows in found.values() for row in rows if row.rule != "kept"]
         for path in scope.list_file:
             list_row += self.names.classify_path(path)
         return list_row
@@ -524,8 +538,10 @@ class NamingWordsRule(LintRule):
         map_old = read_staged_renames(self.root, scope) if scope.list_file else {}
         list_over, list_lowered = compare_rows(list_row, baseline, scope.list_file, map_old)
         table = ExceptionTable(CONFIG_PATH, self.read_table(), KEEP_SECTIONS)
+        for section, name in {*self.names.set_kept, *((row.key, row.name) for rows in found.values() for row in rows if row.rule == "kept")}:
+            table.mark_used(section, name)
         list_missing = baseline.list_missing(set(scope.list_file)) if scope.whole_repo else []
-        return (list_problems(list_over) + list_lowered + list_missing + self.names.find_concept_problems() + table.list_problems(scope.whole_repo, stale_sections=())
+        return (list_problems(list_over) + list_lowered + list_missing + self.names.find_concept_problems() + table.list_problems(scope.whole_repo)
                 + find_banned_names_end_problem(self.names.banned_names))
 
     baseline_comment = BASELINE_COMMENT
