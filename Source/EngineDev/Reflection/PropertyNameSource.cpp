@@ -1,6 +1,6 @@
 #include "pch.h"
 
-#include "Engine/Reflection/PropertyNameSource.h"
+#include "EngineDev/Reflection/PropertyNameSource.h"
 
 #include "Core/Algorithm/VectorUtil.h"
 #include "Core/Container/string.h"
@@ -8,6 +8,7 @@
 #include "Core/String/StringBuilder.h"
 
 #include "Engine/Reflection/IContainerWrapper.h"
+#include "Engine/Reflection/IPropertyNameCheck.h"
 #include "Engine/Reflection/PropertyInfo.h"
 #include "Engine/Reflection/PropertyMetadata.h"
 #include "Engine/Reflection/ReflectionValidation.h"
@@ -104,4 +105,20 @@ namespace sw
             PropertyNameSourceInternal::validateName( prop, *pSource, listName, *static_cast<const hashed_string*>( pSequence->getElementConst( pValue, index ) ), false, context );
         }
     }
+
+    namespace
+    {
+        /** @brief 엔진 리플렉션 검증이 이름 칸마다 부르는 창구의 구현입니다(상태가 없다). */
+        class PropertyNameCheck final : public IPropertyNameCheck
+        {
+        public:
+            void validateProperty( const PropertyInfo& prop, const void* pInstance, ValidationContext& context ) const override
+            {
+                PropertyNameSource::validateProperty( prop, pInstance, context );
+            }
+        };
+
+        const PropertyNameCheck             s_propertyNameCheck{};
+        const IPropertyNameCheck::Registrar s_propertyNameCheckRegistrar{ s_propertyNameCheck };
+    } // namespace
 } // namespace sw

@@ -39,12 +39,13 @@
 #include "Engine/Localization/TextFormatter.h"
 #include "Engine/Reflection/PropertyEditorMetadata.h"
 #include "Engine/Reflection/PropertyMetadata.h"
-#include "Engine/Reflection/PropertyNameSource.h"
 #include "Engine/Reflection/TypeRegistry.h"
 #include "Engine/Serialization/Inherit/DataCatalogReferenceRules.h"
 #include "Engine/Serialization/Reference/AssetRefBase.h"
 #include "Engine/Serialization/Reference/CatalogKey.h"
 #include "Engine/Serialization/Serializer/ValueSerializer.h"
+
+#include "EngineDev/Reflection/PropertyNameSource.h"
 
 #include <imgui.h>
 #include <imgui_internal.h>

@@ -6,7 +6,8 @@
 #include "pch.h"
 
 #include "Engine/Navigation/NavMeshSettings.h"
-#include "Engine/Reflection/PropertyNameSource.h"
+
+#include "EngineDev/Reflection/PropertyNameSource.h"
 
 namespace sw
 {

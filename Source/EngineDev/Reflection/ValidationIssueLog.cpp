@@ -1,26 +1,15 @@
 /**
  * @file ValidationIssueLog.cpp
- * @brief 검증 결과 표(`ValidationIssueLog`)와 결과의 안전한 고침(`ValidationContext::addErrorWithFix` · `addWarningWithFix`)입니다. `Dev/` 라 배포 구성은 짓지 않는다.
- * @details 고침은 맵 검사 패널이 적용하는 데이터라 배포에서 쓰는 곳이 없다. 배포의 타입 검증(읽기 검사)은 `addError` · `addWarning` 만 쓴다.
+ * @brief 검증 결과 표(`ValidationIssueLog`)입니다. EngineDev 라 배포 구성은 짓지 않는다.
  */
 #include "pch.h"
 
-#include "Engine/Reflection/Dev/ValidationIssueLog.h"
+#include "EngineDev/Reflection/ValidationIssueLog.h"
 
 #include "Core/Concurrency/ScopedLock.h"
 
 namespace sw
 {
-    void ValidationContext::addErrorWithFix( const string_view message, const ValidationPropertyEdit& fix )
-    {
-        add( LogLevel::Error, nullptr, message, fix );
-    }
-
-    void ValidationContext::addWarningWithFix( const string_view message, const ValidationPropertyEdit& fix )
-    {
-        add( LogLevel::Warning, nullptr, message, fix );
-    }
-
     void ValidationIssueLog::replaceIssues( const uint64 sourceID, const vector<ValidationIssue>& listIssue )
     {
         ScopedLock<mutex> lock{ _mutex };

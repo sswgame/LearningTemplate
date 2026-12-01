@@ -6,13 +6,15 @@
  *          칸 값이 목록에 있는지 본다. 칸마다 손으로 쓰던 검증 함수(`Validate = validateLayer`)와 칸 이름 글을 이 한 곳이 대신한다.
  *          언리얼 `UPROPERTY( meta = ( GetOptions = Fn ) )` 은 고르기 목록만 주고 검증은 `IsDataValid` 에 따로 쓴다. 여기는 줄 하나가 둘을 맡아 목록과 검증이 어긋나지 않는다.
  *          런타임은 모르는 이름을 기본값으로 대신하고 로그만 남기므로, 검증은 생성자 기본값까지 본다(데이터에 적힌 값만 보는 에셋 검증 규칙 `component_reference` 가 못 보는 자리).
- *          빈 이름은 "기본" 이라 보지 않는다. 줄 목록과 검증은 개발 전용 소스(`Engine/Reflection/Dev/PropertyNameSource.cpp`)라 배포 구성은 짓지 않는다.
+ *          빈 이름은 "기본" 이라 보지 않는다. 줄 목록과 검증은 개발 전용 소스(`EngineDev/Reflection/PropertyNameSource.cpp`)라 배포 구성은 짓지 않는다.
  */
 #pragma once
 #include "Core/Container/vector.h"
 #include "Core/Foundation/Macros.h"
 #include "Core/Registry/NamedEntryRegistry.h"
 #include "Core/String/Name/hashed_string.h"
+
+#include "EngineDev/EngineDevAPI.h"
 
 namespace sw
 {
@@ -24,7 +26,7 @@ namespace sw
 namespace sw
 {
     /** @struct PropertyNameSource @brief 이름 표 출처 하나의 등록 줄과 그 표입니다(파일 머리말). 줄은 올린 모듈이 소유한다. */
-    struct SW_API PropertyNameSource
+    struct SW_ENGINE_DEV_API PropertyNameSource
     {
         /** @brief 출처의 이름을 표 차례로 @p outListName 에 담습니다(먼저 비운다). */
         using CollectFunction = void ( * )( vector<hashed_string>& outListName );
@@ -45,7 +47,7 @@ namespace sw
         [[nodiscard]] static bool collectNames( const hashed_string& source, vector<hashed_string>& outListName );
         /**
          * @brief `NameSource` 가 적힌 프로퍼티 @p prop 의 값(@p pInstance 안)이 출처의 표에 있는지 봅니다. 모르는 출처 · 이름 칸이 아닌 형식 · 표에 없는 이름은 오류입니다.
-         * @details 한 칸은 이름을 지우는 고침을 함께 적는다(지우면 런타임이 지금처럼 기본값을 쓴다). `ReflectionValidation` 이 개발 구성에서만 부른다(`SW_DEV_ONLY_FUNCTION`).
+         * @details 한 칸은 이름을 지우는 고침을 함께 적는다(지우면 런타임이 지금처럼 기본값을 쓴다). `ReflectionValidation` 이 엔진 창구 `IPropertyNameCheck` 로 부른다(이 파일의 .cpp 가 건다).
          */
         static void validateProperty( const PropertyInfo& prop, const void* pInstance, ValidationContext& context );
     };

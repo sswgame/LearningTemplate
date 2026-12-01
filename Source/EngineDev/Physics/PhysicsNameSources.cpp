@@ -8,7 +8,8 @@
 #include "Engine/Foundation/EngineSubsystems.h"
 #include "Engine/Physics/PhysicsSettings.h"
 #include "Engine/Physics/PhysicsSubsystem.h"
-#include "Engine/Reflection/PropertyNameSource.h"
+
+#include "EngineDev/Reflection/PropertyNameSource.h"
 
 namespace sw
 {

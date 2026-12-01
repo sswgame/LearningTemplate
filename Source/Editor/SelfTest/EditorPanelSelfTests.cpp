@@ -31,9 +31,10 @@
 #include "Engine/Content/AssetPaths.h"
 #include "Engine/Object/GameObject/GameObject.h"
 #include "Engine/Object/GameObject/GameObjectManager.h"
-#include "Engine/Object/GameObject/Serialization/Dev/SceneValidationIssuesSubsystem.h"
 #include "Engine/Object/GameObject/Serialization/ObjectValidation.h"
 #include "Engine/Reflection/ReflectionValidation.h"
+
+#include "EngineDev/Object/GameObject/Serialization/SceneValidationIssuesSubsystem.h"
 
 #include <imgui.h>
 #include <imgui_internal.h>

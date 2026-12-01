@@ -3,13 +3,15 @@
 #include "Engine/Reflection/ReflectionValidation.h"
 
 #include "Core/Algorithm/VectorUtil.h"
+#include "Core/Foundation/BuildConfig.h"
+#include "Core/Registry/RegistrationSlot.h"
 #include "Core/String/StringUtil.h"
 
 #include "Engine/Foundation/EngineSubsystems.h"
 #include "Engine/Reflection/DataValidator.h"
 #include "Engine/Reflection/IContainerWrapper.h"
+#include "Engine/Reflection/IPropertyNameCheck.h"
 #include "Engine/Reflection/PropertyMetadata.h"
-#include "Engine/Reflection/PropertyNameSource.h"
 #include "Engine/Reflection/ReflectValueBinding.h"
 #include "Engine/Reflection/TypeInfo.h"
 #include "Engine/Reflection/TypeRegistry.h"
@@ -20,11 +22,14 @@ namespace sw
     {
         struct ReflectionValidationInternal
         {
-            /** @brief 이름 칸 검사(`PROPERTY( NameSource = … )`)입니다. 줄 목록이 개발 전용 소스라 배포는 nullptr 이고 이 검사를 하지 않는다. */
-            static inline void ( *const kValidateNameSource )( const PropertyInfo&, const void*, ValidationContext& ) = SW_DEV_ONLY_FUNCTION( &PropertyNameSource::validateProperty );
+            /** @brief 이름 칸 검사 창구의 자리입니다(이미지에 하나, EngineDev 의 정적 등록자가 건다). */
+            static SW_DEFINE_REGISTRATION_SLOT( getNameCheckSlot, const IPropertyNameCheck, "PropertyNameCheck" )
 
-            /** @brief 이름 칸 검사를 돌릴 프로퍼티면 true 입니다. */
-            static bool hasNameSourceCheck( const PropertyInfo& prop ) { return kValidateNameSource != nullptr && prop._metadata->_nameSource.empty() == false; }
+                /** @brief 이름 칸 검사를 돌릴 프로퍼티면 true 입니다. 판정은 창구가 걸렸는지 보지 않고 구성으로만 정한다(타입 등록이 EngineDev 보다 먼저 돌 수 있다). */
+                static bool hasNameSourceCheck( const PropertyInfo& prop )
+            {
+                return build::kShipping == false && prop._metadata->_nameSource.empty() == false;
+            }
 
             /** @brief @p type 의 사슬(기반 포함)에 올라온 데이터 검증 함수(`DataValidator`)가 하나라도 있으면 true 입니다. */
             static bool hasRegisteredValidator( const TypeInfo& type )
@@ -136,10 +141,11 @@ namespace sw
                         context.setScope( type._fullyQualifiedName, prop._name );
                         prop._pValidate( pInstance, context );
                     }
-                    if ( bReadOnly == false && hasNameSourceCheck( prop ) )
+                    const IPropertyNameCheck* pNameCheck = bReadOnly == false && hasNameSourceCheck( prop ) ? IPropertyNameCheck::find() : nullptr;
+                    if ( pNameCheck != nullptr )
                     {
                         context.setScope( type._fullyQualifiedName, prop._name );
-                        kValidateNameSource( prop, pInstance, context );
+                        pNameCheck->validateProperty( prop, pInstance, context );
                     }
                     if ( prop._bIsBitField == SW_TRUE )
                         continue;
@@ -325,5 +331,20 @@ namespace sw
     bool ReflectionValidation::computeHasReadValidator( const TypeInfo& type, const TypeResolver& resolver )
     {
         return ReflectionValidationInternal::computeHasValidator( type, resolver, true, 0 );
+    }
+
+    const IPropertyNameCheck* IPropertyNameCheck::find()
+    {
+        return ReflectionValidationInternal::getNameCheckSlot().get();
+    }
+
+    bool IPropertyNameCheck::attach( const IPropertyNameCheck* pCheck )
+    {
+        return ReflectionValidationInternal::getNameCheckSlot().setLogged( pCheck, "Property name check", "PropertyNameCheck" ) == RegistrationResult::Added;
+    }
+
+    void IPropertyNameCheck::detach( const IPropertyNameCheck* pCheck )
+    {
+        (void)ReflectionValidationInternal::getNameCheckSlot().reset( pCheck );
     }
 } // namespace sw
