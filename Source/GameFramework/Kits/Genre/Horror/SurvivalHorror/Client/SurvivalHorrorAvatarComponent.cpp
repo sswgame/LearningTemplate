@@ -33,8 +33,8 @@ namespace sw
     {
         REFLECT_BODY();
 
-        PROPERTY( DisplayName = "Color", Meta = "Color" )
-        float4 _color{};
+        PROPERTY( DisplayName = "Color" )
+        SRGBColor _color{};
         PROPERTY( DisplayName = "Size", Tooltip = "Marker size in metres" )
         float3 _size{};
     };
@@ -81,16 +81,16 @@ namespace sw
         AssetRef<PrefabAsset> _markerPrefab;
         PROPERTY( Required, Category = "Look", DisplayName = "Spot Looks", Tooltip = "Marker per spot kind (every key must be written)" )
         EnumArray<SurvivalHorrorSpotKind, SurvivalHorrorSpotLook> _arrSpotLook;
-        PROPERTY( Required, Category = "Look", DisplayName = "Room Color", Meta = "Color" )
-        float4 _roomColor;
-        PROPERTY( Required, Category = "Look", DisplayName = "Dark Room Color", Meta = "Color", Tooltip = "Rooms of the stage's dark region" )
-        float4 _darkColor;
-        PROPERTY( Required, Category = "Look", DisplayName = "Open Door Color", Meta = "Color" )
-        float4 _openColor;
-        PROPERTY( Required, Category = "Look", DisplayName = "Locked Door Color", Meta = "Color" )
-        float4 _lockedColor;
-        PROPERTY( Required, Category = "Look", DisplayName = "Player Color", Meta = "Color" )
-        float4 _playerColor;
+        PROPERTY( Required, Category = "Look", DisplayName = "Room Color" )
+        SRGBColor _roomColor;
+        PROPERTY( Required, Category = "Look", DisplayName = "Dark Room Color", Tooltip = "Rooms of the stage's dark region" )
+        SRGBColor _darkColor;
+        PROPERTY( Required, Category = "Look", DisplayName = "Open Door Color" )
+        SRGBColor _openColor;
+        PROPERTY( Required, Category = "Look", DisplayName = "Locked Door Color" )
+        SRGBColor _lockedColor;
+        PROPERTY( Required, Category = "Look", DisplayName = "Player Color" )
+        SRGBColor _playerColor;
 
         SW_TRANSIENT PrefabViewBatch _markers;
         SW_TRANSIENT unique_ptr<SurvivalHorrorHUDViewModel> _hudViewModel; ///< HUD 가 보는 값(이 컴포넌트가 소유하고 HUD 는 빌려 쓴다 — 먼저 지워지면 HUD 가 스스로 뗀다)

@@ -142,8 +142,8 @@ namespace sw
             const SRPGUnit& unit = field.getUnits()[index];
             if ( unit._bAlive == SW_FALSE )
                 continue;
-            const bool   bSelected = static_cast<int32>( index ) == director.getSelectedUnit();
-            const float4 color     = unit._team == kSRPGPlayerTeam ? ( bSelected ? _selectedColor : _playerColor ) : _enemyColor;
+            const bool      bSelected = static_cast<int32>( index ) == director.getSelectedUnit();
+            const SRGBColor color     = unit._team == kSRPGPlayerTeam ? ( bSelected ? _selectedColor : _playerColor ) : _enemyColor;
             (void)_unitViews.show( manager, _spherePrefab, AbsolutePosition{ float3( static_cast<float32>( unit._cell._x ), _unitHeight, static_cast<float32>( unit._cell._y ) ) }, unitScale, 0.0f, color );
         }
         _unitViews.end( manager );

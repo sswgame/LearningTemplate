@@ -205,7 +205,8 @@ namespace sw
             const float4& color = look == kTileLookReady ? _readyColor : look == kTileLookWatered ? _wateredColor
                                                                    : look == kTileLookTilled      ? _tilledColor
                                                                                                   : _grassColor;
-            if ( _tintCache.apply( *pMesh, color ) == false )
+            // shortcut: 1 넘는 밝힘 틴트(meadow 의 Ready · Grass)라 SRGBColor 칸으로 못 옮긴다, 머티리얼이 HDR 틴트 매개변수를 받을 때 옮긴다
+            if ( _tintCache.apply( *pMesh, SRGBColor{ color._x, color._y, color._z, color._w } ) == false )
                 SW_LOG_ERROR_ONCE_ID( "FarmPlotView.TileWithoutMaterial", "[FarmPlot]: prefab '%#' has a mesh without a material - it keeps the prefab colour", _tilePrefab.c_str() );
         }
         return pView->getHandle();

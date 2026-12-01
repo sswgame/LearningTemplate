@@ -65,27 +65,27 @@ namespace sw
         PROPERTY( Category = "View", DisplayName = "Sphere Prefab", Required, Tooltip = "1 m diameter sphere scaled to camps and the player" )
         AssetRef<PrefabAsset> _spherePrefab;
         PROPERTY( Required, Category = "View", DisplayName = "Border Color" )
-        float4 _borderColor;
+        SRGBColor _borderColor;
         PROPERTY( Category = "View", DisplayName = "Border Width", Min = 0.01, Units = m )
         float32 _borderWidth;
         PROPERTY( Category = "View", DisplayName = "Beacon Size", Tooltip = "Full size of a beacon box; it stands on the floor", Units = m )
         float3 _beaconSize;
         PROPERTY( Required, Category = "View", DisplayName = "Lit Beacon Color" )
-        float4 _litBeaconColor;
+        SRGBColor _litBeaconColor;
         PROPERTY( Required, Category = "View", DisplayName = "Unlit Beacon Color" )
-        float4 _unlitBeaconColor;
+        SRGBColor _unlitBeaconColor;
         PROPERTY( Category = "View", DisplayName = "Camp Radius", Min = 0.01, Units = m )
         float32 _campRadius;
         PROPERTY( Category = "View", DisplayName = "Camp Height", Tooltip = "Height of a camp's center above the floor", Units = m )
         float32 _campHeight;
         PROPERTY( Required, Category = "View", DisplayName = "Camp Color" )
-        float4 _campColor;
+        SRGBColor _campColor;
         PROPERTY( Category = "View", DisplayName = "Player Radius", Min = 0.01, Units = m )
         float32 _playerRadius;
         PROPERTY( Category = "View", DisplayName = "Player Height", Tooltip = "Height of the player's center above the floor", Units = m )
         float32 _playerHeight;
         PROPERTY( Required, Category = "View", DisplayName = "Player Color" )
-        float4 _playerColor;
+        SRGBColor _playerColor;
 
         SW_TRANSIENT PrefabViewBatch _cubeViews;
         SW_TRANSIENT PrefabViewBatch _sphereViews;

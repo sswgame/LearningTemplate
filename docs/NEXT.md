@@ -18,7 +18,8 @@
 - clang-tidy 결함 검사 18 개(약 440 건)를 갈래로 나눠 고친다. preflight tidy 로 메인 캐시가 찬 뒤 `tidy --out` JSON 으로 센다.
 - clang-tidy 정책 검사 4 개를 정한다. CppStyle Booleans 와 `readability-implicit-bool-conversion` 이 부딪히니 끌 후보다.
 - 적는 색 칸을 `SRGBColor` 로 옮긴다(지형 · 식생 · 물 · 데칼은 옮겼다). 남은 칸은 `Meta = "Color"` 를 찾아 다시 뽑는다.
-  - 키트 뷰 칸(ActionCombatRoomLook 3 · CardBattleView 5 · FarmFieldView 4 · ParkView 3 · CityCatalog 4 · CityView · RTSBattlefieldView 5 · SRPGCursor 5, VoxelBlockCatalog · CropCatalog · ParkLayout 2): `PrefabViewBatch::show` · `showStanding` · `MaterialTintCache` 의 tint 인자를 `SRGBColor` 로 바꾸고 함께 옮긴다. 머티리얼 Color 매개변수는 패킹이 sRGB 를 풀므로 캐시 안에서 `toEncoded` 로 싣는다.
+  - `FarmPlotViewComponent` 색 넷: meadow 의 Ready · Grass 값이 1 을 넘는 밝힘 틴트라 `float4` 로 두고 tint 캐시 앞에서 `SRGBColor` 로 감싼다. 머티리얼에 HDR 틴트 매개변수를 두거나 값을 0~1 로 다시 맞춰 옮긴다. Shooter 효과 색(`_tracerColor` · `_muzzleFlashColor` · `_effectColor`)도 `ShooterGameModeComponent::spawnEffect` · `spawnTracer` 에서 감싸니 아래 표지 없는 칸을 옮길 때 그 인자를 `SRGBColor` 로 바꾼다.
+  - `VoxelBlockCatalog::_color` 는 정점 색으로 적은 값 그대로 간다. 아래 `FractureSettings::_interiorColor` 와 함께 정점 색 경로가 sRGB 를 푸는지 정한다.
   - `SpriteComponent::_tint`(`setTint` · `FadeOutComponent` · `SpriteInstanceBatch`), 마커 UI(HealthBar 3 · DamageNumber · ObjectiveMarker, 감마 공간이라 `toEncoded`), `StressTestSceneSettings` 2.
   - `float3` 칸(Fog 2 · LocalFogVolume · Sky 4 · `LightComponent::_color`): `SRGBColor` 는 성분 넷이라 데이터 글에 알파 `,1` 을 붙이는 스크립트와 함께 옮긴다.
   - 표지 없는 칸: 정점 색으로 굽는 `FractureSettings::_interiorColor`(모델 meta 3 곳 · 임포트 해시가 바뀌어 다시 굽는다), `ProjectileDef::_tracerColor` · `InteractionCatalog.h` 의 `_highlightColor` · `ShooterPlayerComponent::_muzzleFlashColor` · `PoseAfterimageComponent::_color` · `SurfaceKindTable::_effectColor` · `LensFlareAsset::_color` · `SkinLayerCatalog` 두 칸. 읽는 곳이 sRGB 를 풀면 `SRGBColor`, HDR 선형이면 `float4` 그대로 두고 툴팁에 선형이라 적는다.

@@ -589,9 +589,9 @@ SW_TEST_CASE( CityCatalogTest, BuildingColorsAreRowData )
     colored.replace( colored.find( treeColor ), treeColor.size(), R"(blockColor="0.1,0.2,0.3,1" id="tree")" );
     sw::CityCatalog catalog;
     SW_REQUIRE_TRUE( catalog.loadFromDetachedText( colored, "CityCatalogTest" ) );
-    SW_EXPECT_NEAR( 0.2f, catalog.findBuilding( "tree" )->_blockColor._y, 1.0e-5f );
-    SW_EXPECT_NEAR( 0.4f, catalog.findBuilding( "hut" )->_blockColor._y, 1.0e-5f );
-    SW_EXPECT_NEAR( 1.0f, catalog.findBuilding( "hut" )->_modelTint._y, 1.0e-5f );
+    SW_EXPECT_NEAR( 0.2f, catalog.findBuilding( "tree" )->_blockColor._g, 1.0e-5f );
+    SW_EXPECT_NEAR( 0.4f, catalog.findBuilding( "hut" )->_blockColor._g, 1.0e-5f );
+    SW_EXPECT_NEAR( 1.0f, catalog.findBuilding( "hut" )->_modelTint._g, 1.0e-5f );
 
     SW_EXPECT_LOG( "XMLFields.RequiredFieldMissing" );
     sw::string withoutColor = xml;
