@@ -6,6 +6,7 @@
 #include "Core/Foundation/Constants.h"
 #include "Core/Log/Logger.h"
 
+#include "Engine/Config/GameTimeScaleSubsystem.h"
 #include "Engine/Module/ModuleRegistrationHostSubsystem.h"
 #include "Engine/Object/GameObject/GameObjectManager.inl"
 #include "Engine/Replay/ReplayFile.h"
@@ -15,6 +16,7 @@
 
 #include "GameFramework/Runtime/Character/Control/ControlSystem.h"
 #include "GameFramework/Runtime/Character/Control/Controller/ControlSceneRewindWorld.h"
+#include "GameFramework/Runtime/Character/Replay/ReplayPlayer.h"
 #include "GameFramework/Runtime/Character/Replay/ReplayRecorder.h"
 #include "GameFramework/Runtime/Foundation/Subsystem/GameSubsystems.h"
 
@@ -24,6 +26,9 @@ namespace sw
     {
         struct ReplaySubsystemInternal
         {
+            // 탐색 중 프레임 하나에 다시 돌 틱 수의 상한. 되감기 막대(`IntentRewindConfig::_intervalTicks` 기본값)와 같은 60 틱이면 키 간격 하나를 한 프레임에 덮는다.
+            static constexpr uint32 kSeekTicksPerFrame = 60;
+
             static GameObjectManager* findActiveManager()
             {
                 SceneSubsystem* const pSceneManager = game::findSubsystem<SceneSubsystem>();
@@ -52,9 +57,28 @@ namespace sw
         }
     };
 
+    struct ReplaySubsystem::Playback
+    {
+        GameObjectManager&      _manager;
+        ReplayFile              _file;
+        ControlSceneRewindWorld _world;
+        ReplayPlayer            _player;       ///< 파일 · 세계 주소를 빌린다(위 칸이 먼저 서고 늦게 사라진다)
+        Subscription            _pauseRequest; ///< 호스트의 씬 틱을 dt 0 으로 붙잡는다. 맨 먼저 풀린다
+
+        Playback( GameInstance& instance, GameObjectManager& manager, ReplayFile file )
+            : _manager{ manager }
+            , _file{ std::move( file ) }
+            , _world{ instance, manager, constant::time::kDefaultFixedStepSeconds }
+            , _player{}
+            , _pauseRequest{}
+        {
+        }
+    };
+
     ReplaySubsystem::ReplaySubsystem( GameInstance& instance )
         : _instance{ instance }
         , _pRecording{}
+        , _pPlayback{}
         , _seedSink{ SW_DELEGATE_METHOD( WorldSeedSink::DrawnDelegate, &ReplaySubsystem::recordSeed, this ) }
     {
     }
@@ -65,6 +89,8 @@ namespace sw
     {
         if ( _pRecording != nullptr )
             return unexpected( Error{ ErrorKind::AlreadyExists, "a replay is already being recorded" } );
+        if ( _pPlayback != nullptr )
+            return unexpected( Error{ ErrorKind::AlreadyExists, "a replay is playing - the scene is driven by the player" } );
         GameObjectManager* const pManager = ReplaySubsystemInternal::findActiveManager();
         if ( pManager == nullptr )
             return unexpected( Error{ ErrorKind::NotFound, "there is no active scene to record" } );
@@ -102,6 +128,66 @@ namespace sw
         return file;
     }
 
+    expected<void> ReplaySubsystem::startPlayback( ReplayFile file )
+    {
+        if ( _pRecording != nullptr )
+            return unexpected( Error{ ErrorKind::AlreadyExists, "a replay is being recorded - save it before playing one" } );
+        GameObjectManager* const pManager = ReplaySubsystemInternal::findActiveManager();
+        if ( pManager == nullptr )
+            return unexpected( Error{ ErrorKind::NotFound, "there is no active scene to play into" } );
+        GameTimeScaleSubsystem* const pTimeScale = game::findSubsystem<GameTimeScaleSubsystem>();
+        if ( pTimeScale == nullptr )
+            return unexpected( Error{ ErrorKind::NotFound, "there is no game time service to hold the host's scene tick" } );
+        stopPlayback();
+        unique_ptr<Playback> pPlayback = make_unique<Playback>( _instance, *pManager, std::move( file ) );
+        if ( pPlayback->_player.open( pPlayback->_file, &pPlayback->_world, ReplaySubsystemInternal::kSeekTicksPerFrame ) == false )
+            return unexpected( Error{ ErrorKind::InvalidArgument, "the replay could not be opened (see the error above)" } );
+        pPlayback->_pauseRequest = pTimeScale->addPauseRequest( GamePauseReason::Host );
+        _pPlayback               = std::move( pPlayback );
+        return {};
+    }
+
+    expected<void> ReplaySubsystem::seekPlayback( uint32 tick )
+    {
+        if ( _pPlayback == nullptr )
+            return unexpected( Error{ ErrorKind::NotFound, "no replay is playing" } );
+        if ( _pPlayback->_player.seek( tick ) == false )
+            return unexpected( Error{ ErrorKind::InvalidArgument, "the replay could not seek there (see the error above)" } );
+        return {};
+    }
+
+    void ReplaySubsystem::stopPlayback()
+    {
+        _pPlayback.reset();
+    }
+
+    const ReplayPlayer* ReplaySubsystem::findPlayer() const
+    {
+        return _pPlayback != nullptr ? &_pPlayback->_player : nullptr;
+    }
+
+    void ReplaySubsystem::updatePlayback()
+    {
+        Playback& playback = *_pPlayback;
+        if ( ReplaySubsystemInternal::findActiveManager() != &playback._manager )
+        {
+            SW_LOG_WARNING_ID( "ReplaySubsystem.PlaybackSceneChanged", "Replay playback stopped: the active scene changed (a replay covers one scene)" );
+            stopPlayback();
+            return;
+        }
+        playback._player.update();
+        if ( playback._player.hasDiverged() )
+        {
+            stopPlayback(); // 재생기가 `Replay.Diverged` 를 남겼다
+            return;
+        }
+        if ( playback._player.isFinished() )
+        {
+            SW_LOG_INFO_ID( "ReplaySubsystem.PlaybackFinished", "Replay playback finished at tick %#", playback._player.getEndTick() );
+            stopPlayback();
+        }
+    }
+
     uint32 ReplaySubsystem::getRecordingStartTick() const
     {
         return _pRecording != nullptr ? _pRecording->_pRecorder->getStartTick() : 0;
@@ -120,6 +206,8 @@ namespace sw
 
     void ReplaySubsystem::update( float32 deltaSeconds )
     {
+        if ( _pPlayback != nullptr )
+            updatePlayback();
         if ( _pRecording == nullptr )
             return;
         Recording& recording = *_pRecording;

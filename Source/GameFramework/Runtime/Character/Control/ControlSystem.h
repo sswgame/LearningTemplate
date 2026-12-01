@@ -27,6 +27,7 @@ namespace sw
     class PawnComponent;
     class PlayerControllerComponent;
     class ReplayRecorder;
+    struct SceneObjectHash;
 
     /** @brief 폰을 쥔 조종자의 종류입니다(언리얼 `APawn::IsPlayerControlled` · `IsBotControlled`). 감시 값 `*.ControllerKind` 가 이름을 읽는다. */
     ENUM()
@@ -161,6 +162,11 @@ namespace sw
         void setStateHashMeasured( bool bMeasured ) { _bMeasureStateHash = bMeasured ? SW_TRUE : SW_FALSE; }
         /** @brief 마지막으로 잰 틱의 첫머리 상태 해시입니다. 잰 적이 없으면 0 입니다. */
         uint64 getTickStateHash() const { return _tickStateHash; }
+        /**
+         * @brief @p manager 의 상태 해시를 오브젝트마다 나눈 목록입니다(`SceneObjectHash::collectObjects`, 접으면 `getTickStateHash` 와 같은 값).
+         * @details 두 리플레이가 갈라진 틱에서 어느 오브젝트가 다른지 짚는 데 쓴다(`replay.diff`). 씬 순회 열쇠를 이 시스템만 받으므로 여기 둔다.
+         */
+        static void collectStateObjects( const GameObjectManager& manager, vector<SceneObjectHash>& outListObject );
         /**
          * @brief 다음 틱 첫머리에 @p controller 가 @p pawn 을 쥐게 합니다. @p pawn 이 무효면 놓게 합니다.
          * @details 조종자가 의도를 내는 중(`produceIntent`)에 빙의를 옮길 때 쓴다.

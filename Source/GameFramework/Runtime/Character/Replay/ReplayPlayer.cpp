@@ -5,6 +5,7 @@
 #include "Core/Log/Logger.h"
 #include "Core/Math/MathUtil.h"
 #include "Core/Serialization/ByteReader.h"
+#include "Core/String/StringBuilder.h"
 
 #include "Engine/Replay/ReplayFile.h"
 
@@ -14,6 +15,51 @@
 
 namespace sw
 {
+    namespace
+    {
+        struct ReplayPlayerInternal
+        {
+            /** @brief 틱 하나의 기록 해시입니다. */
+            struct TickHash
+            {
+                uint32 _tick{ 0 };
+                uint64 _hash{ 0 };
+            };
+
+            /** @brief 상태 해시 덩이 하나(u64 하나)를 읽습니다. 8 바이트가 아니면 false 입니다. */
+            static bool readHash( const ReplayChunk& chunk, uint64& outHash )
+            {
+                ByteReader reader( chunk._bytes.data(), chunk._bytes.size() );
+                outHash = reader.readUint64();
+                return reader.hasOverflowed() == false && reader.getRemainingByteCount() == 0;
+            }
+
+            /** @brief @p file 의 상태 해시를 틱 오름차순으로 모으고 같은 틱은 처음 것만 남깁니다. 깨진 덩이가 있으면 그 틱을 @p outBadTick 에 두고 false 입니다. */
+            static bool collectHashes( const ReplayFile& file, vector<TickHash>& outListHash, uint32& outBadTick )
+            {
+                outListHash.clear();
+                for ( const ReplayChunk& chunk : file.getChunks() )
+                {
+                    if ( chunk._track != ReplayTrack::StateHash )
+                        continue;
+                    uint64 hash = 0;
+                    if ( readHash( chunk, hash ) == false )
+                    {
+                        outBadTick = chunk._tick;
+                        return false;
+                    }
+                    outListHash.push_back( TickHash{ chunk._tick, hash } );
+                }
+                std::stable_sort( outListHash.begin(), outListHash.end(), []( const TickHash& lhs, const TickHash& rhs )
+                { return lhs._tick < rhs._tick; } );
+                outListHash.erase( std::unique( outListHash.begin(), outListHash.end(), []( const TickHash& lhs, const TickHash& rhs )
+                { return lhs._tick == rhs._tick; } ),
+                                   outListHash.end() );
+                return true;
+            }
+        };
+    } // namespace
+
     ReplayPlayer::ReplayPlayer()
         : _pFile{ nullptr }
         , _pWorld{ nullptr }
@@ -66,9 +112,8 @@ namespace sw
                 listKey.push_back( KeyEntry{ chunk._tick, chunkIndex } );
             else if ( chunk._track == ReplayTrack::StateHash )
             {
-                ByteReader   reader( chunk._bytes.data(), chunk._bytes.size() );
-                const uint64 hash = reader.readUint64();
-                if ( reader.hasOverflowed() || reader.getRemainingByteCount() != 0 )
+                uint64 hash = 0;
+                if ( ReplayPlayerInternal::readHash( chunk, hash ) == false )
                 {
                     SW_LOG_ERROR_ID( "ReplayPlayer.HashChunkMalformed", "Replay player: refused to open - the state hash chunk of tick %# is %# byte(s), not 8", chunk._tick, chunk._bytes.size() );
                     return false;
@@ -203,6 +248,55 @@ namespace sw
     bool ReplayPlayer::isFinished() const
     {
         return _pWorld != nullptr && _pWorld->getTick() >= _endTick;
+    }
+
+    uint32 ReplayPlayer::findTickAtTime( Duration elapsed ) const
+    {
+        Duration tickEnd = Duration::zero();
+        for ( size_t index = 0; index < _listDelta.size(); ++index )
+        {
+            tickEnd += Duration::fromSeconds( _listDelta[index] );
+            if ( elapsed < tickEnd )
+                return _firstTick + static_cast<uint32>( index );
+        }
+        return _endTick;
+    }
+
+    expected<optional<uint32>> ReplayPlayer::findFirstHashMismatch( const ReplayFile& left, const ReplayFile& right )
+    {
+        vector<ReplayPlayerInternal::TickHash> listLeft;
+        vector<ReplayPlayerInternal::TickHash> listRight;
+        uint32                                 badTick = 0;
+        if ( ReplayPlayerInternal::collectHashes( left, listLeft, badTick ) == false || ReplayPlayerInternal::collectHashes( right, listRight, badTick ) == false )
+        {
+            StringBuilder<constant::buffer::kMax64> detail;
+            detail.appendFormat( "tick %#", badTick );
+            return unexpected( Error{ ErrorKind::InvalidArgument, "a state hash chunk is not 8 bytes", detail.c_str() } );
+        }
+        if ( listLeft.empty() || listRight.empty() )
+            return optional<uint32>{};
+        const uint32 firstTick  = MathUtil::max( listLeft.front()._tick, listRight.front()._tick );
+        const uint32 lastTick   = MathUtil::min( listLeft.back()._tick, listRight.back()._tick );
+        size_t       leftIndex  = 0;
+        size_t       rightIndex = 0;
+        // 두 목록을 틱 순으로 함께 걷는다. 함께 덮는 구간 앞의 해시는 건너뛴다.
+        while ( leftIndex < listLeft.size() && listLeft[leftIndex]._tick < firstTick )
+            ++leftIndex;
+        while ( rightIndex < listRight.size() && listRight[rightIndex]._tick < firstTick )
+            ++rightIndex;
+        while ( leftIndex < listLeft.size() && rightIndex < listRight.size() )
+        {
+            const ReplayPlayerInternal::TickHash& leftHash  = listLeft[leftIndex];
+            const ReplayPlayerInternal::TickHash& rightHash = listRight[rightIndex];
+            const uint32                          tick      = MathUtil::min( leftHash._tick, rightHash._tick );
+            if ( tick > lastTick )
+                break;
+            if ( leftHash._tick != rightHash._tick || leftHash._hash != rightHash._hash )
+                return optional<uint32>{ tick };
+            ++leftIndex;
+            ++rightIndex;
+        }
+        return optional<uint32>{};
     }
 
     bool ReplayPlayer::stepVerified()

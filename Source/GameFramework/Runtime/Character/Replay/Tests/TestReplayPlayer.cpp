@@ -94,10 +94,11 @@ namespace
     /**
      * @brief 세계 하나를 @p startTick 까지 돌린 뒤 기록을 시작해 @p tickCount 틱 돌리며 틱마다 해시 · dt 를, 간격마다 키를 기록합니다.
      * @details `ControlSystem` 이 틱 안의 같은 자리에서 해시를 적고, 호스트가 프레임마다 `captureKeyIfDue` 를 부르는 것과 같다.
+     *          @p corruptTick 을 주면 그 틱을 돌 때 상태를 흐트린 세계로 기록한다(다음 틱부터 해시가 다른 기록).
      */
-    ReplayFile recordCounter( uint32 tickCount, uint32 startTick = 0 )
+    ReplayFile recordCounter( uint32 tickCount, uint32 startTick = 0, uint32 corruptTick = constant::invalid_index::kUint32 )
     {
-        CounterReplayWorld world;
+        CounterReplayWorld world{ corruptTick };
         for ( uint32 tick = 0; tick < startTick; ++tick )
         {
             world.stepTick();
@@ -232,6 +233,81 @@ SW_TEST_CASE( ReplayPlayerTest, StopsAtTheTickWhoseHashDiverges )
     SW_EXPECT_TRUE( player.hasDiverged() );
     SW_EXPECT_EQUAL( 38u, player.getDivergedTick() );
     SW_EXPECT_EQUAL( 39u, world.getTick() );
+}
+
+/** @brief [ReplayPlayerTest] 틱 120 까지 튼 뒤 뒤로 · 앞으로 탐색해 틱 120 에 다시 서면 상태가 처음 선 때와 같다(`replay.seek` 의 길) */
+SW_TEST_CASE( ReplayPlayerTest, SeekBackAndForthReturnsToTheSameState )
+{
+    const ReplayFile   file = recordCounter( kRecordedTicks );
+    CounterReplayWorld world;
+    ReplayPlayer       player;
+    SW_REQUIRE_TRUE( player.open( file, &world, 8 ) );
+    player.setTicksPerFrame( 12 );
+    for ( uint32 frame = 0; frame < 10; ++frame )
+    {
+        player.update();
+    }
+    SW_REQUIRE_EQUAL( 120u, world.getTick() );
+    const uint64 stateAt120 = world.getHeadHash();
+
+    player.setTicksPerFrame( 0 ); // 탐색만 돈다
+    SW_REQUIRE_TRUE( player.seek( 60 ) );
+    while ( player.isSeeking() )
+    {
+        player.update();
+    }
+    SW_EXPECT_EQUAL( 60u, world.getTick() );
+    SW_REQUIRE_TRUE( player.seek( 120 ) );
+    while ( player.isSeeking() )
+    {
+        player.update();
+    }
+    SW_EXPECT_FALSE( player.hasDiverged() );
+    SW_EXPECT_EQUAL( 120u, world.getTick() );
+    SW_EXPECT_EQUAL( stateAt120, world.getHeadHash() );
+}
+
+/** @brief [ReplayPlayerTest] 기록 시간은 틱마다의 기록 dt 합으로 틱이 된다(일곱 틱마다 1/30 초, 나머지는 1/60 초). 음수는 첫 틱, 기록보다 길면 끝 틱이다 */
+SW_TEST_CASE( ReplayPlayerTest, FindsTheTickAtARecordedTime )
+{
+    const ReplayFile   file = recordCounter( 20, 3 );
+    CounterReplayWorld world;
+    ReplayPlayer       player;
+    SW_REQUIRE_TRUE( player.open( file, &world, 8 ) );
+    // 틱 3 · 4 · 5 · 6 은 1/60 초, 틱 7 은 1/30 초
+    SW_EXPECT_EQUAL( 3u, player.findTickAtTime( Duration::zero() ) );
+    SW_EXPECT_EQUAL( 3u, player.findTickAtTime( -Duration::fromSeconds( 1 ) ) );
+    SW_EXPECT_EQUAL( 4u, player.findTickAtTime( Duration::fromMilliseconds( 20 ) ) );
+    SW_EXPECT_EQUAL( 7u, player.findTickAtTime( Duration::fromMilliseconds( 70 ) ) );
+    SW_EXPECT_EQUAL( 7u, player.findTickAtTime( Duration::fromMilliseconds( 90 ) ) );
+    SW_EXPECT_EQUAL( 8u, player.findTickAtTime( Duration::fromMilliseconds( 101 ) ) );
+    SW_EXPECT_EQUAL( 23u, player.findTickAtTime( Duration::fromSeconds( 60 ) ) );
+}
+
+/** @brief [ReplayPlayerTest] 같은 세계의 두 기록은 갈라진 틱이 없고, 틱 37 을 돌 때 상태가 흐트러진 기록과는 그다음 틱(38)의 해시부터 다르다(`replay.diff` 의 길) */
+SW_TEST_CASE( ReplayPlayerTest, FindsTheFirstTickWhoseHashDiffersBetweenTwoRecords )
+{
+    const ReplayFile clean     = recordCounter( 100 );
+    const ReplayFile again     = recordCounter( 100 );
+    const ReplayFile corrupted = recordCounter( 100, 0, 37 );
+
+    const expected<optional<uint32>> same = ReplayPlayer::findFirstHashMismatch( clean, again );
+    SW_REQUIRE_TRUE( same.has_value() );
+    SW_EXPECT_FALSE( same->has_value() );
+
+    const expected<optional<uint32>> differ = ReplayPlayer::findFirstHashMismatch( clean, corrupted );
+    SW_REQUIRE_TRUE( differ.has_value() );
+    SW_REQUIRE_TRUE( differ->has_value() );
+    SW_EXPECT_EQUAL( 38u, **differ );
+
+    // 짧은 기록은 함께 덮는 틱만 견준다
+    const expected<optional<uint32>> prefix = ReplayPlayer::findFirstHashMismatch( recordCounter( 30 ), corrupted );
+    SW_REQUIRE_TRUE( prefix.has_value() );
+    SW_EXPECT_FALSE( prefix->has_value() );
+
+    ReplayFile broken{ kBuildID };
+    broken.addChunk( ReplayTrack::StateHash, 0, vector<uint8>( 3, uint8{ 0 } ) );
+    SW_EXPECT_FALSE( ReplayPlayer::findFirstHashMismatch( clean, broken ).has_value() );
 }
 
 /**

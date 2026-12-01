@@ -13,8 +13,10 @@
  */
 #pragma once
 #include "Core/Container/vector.h"
+#include "Core/Foundation/Duration.h"
 #include "Core/Foundation/Macros.h"
 #include "Core/Foundation/TypeAliases.h"
+#include "Core/Foundation/expected.h"
 
 #include "GameFramework/GameFrameworkExports.h"
 
@@ -59,6 +61,18 @@ namespace sw
         /** @brief 기록이 끝나는 틱(dt 가 있는 마지막 틱 + 1)입니다. 세계가 이 틱에 서면 끝입니다. */
         uint32 getEndTick() const { return _endTick; }
         bool   isFinished() const;
+        /**
+         * @brief 기록을 시작한 뒤 기록 시간 @p elapsed(틱마다의 기록 dt 합)에 돌고 있던 틱입니다. 0 이하면 첫 틱, 기록 길이를 넘으면 끝 틱입니다.
+         * @details `replay.seek <초>` 가 초를 틱으로 바꾼다. 기록 dt 가 틱마다 달라 고정 dt 로 나누면 다른 틱에 선다.
+         */
+        uint32 findTickAtTime( Duration elapsed ) const;
+
+        /**
+         * @brief 두 기록의 상태 해시(`StateHash` 덩이)를 틱마다 견주어 처음 다른 틱을 찾습니다. 두 기록이 함께 덮는 틱 구간만 보고, 그 안에서 한쪽에만 해시가 있는 틱도 다른 틱입니다.
+         * @details 같은 틱의 해시가 여럿이면(기록 중 되감기) 재생과 같이 처음 것을 본다. `replay.diff` 가 쓴다.
+         * @return 다른 틱이 없거나 함께 덮는 구간이 없으면 빈 값입니다. 해시 덩이가 8 바이트가 아니면 오류입니다.
+         */
+        [[nodiscard]] static expected<optional<uint32>> findFirstHashMismatch( const ReplayFile& left, const ReplayFile& right );
 
     private:
         /** @brief 지금 틱을 기록 dt 로 돌고 그 틱의 해시를 견줍니다. 갈라졌으면(기록 앞 틱이면 돌지 않고) false 입니다. */
