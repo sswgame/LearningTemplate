@@ -508,7 +508,7 @@ namespace sw::editor
             if ( popupScope.isOpen() == false )
                 continue;
             const bool bSaveSearch = pPopup == kSaveSearchPopup;
-            (void)EditorWidgets::drawTextField( "Name###cb_collectionName", _collectionNameBuffer, -1.0f ); // 값은 칸이 바로 바꾼다
+            (void)EditorWidgets::drawTextField( "Name###cb_collectionName", _collectionNameBuffer, EditorWidth::fill() ); // 값은 칸이 바로 바꾼다
             const bool bEntered = EditorInputGUI::wasEditKeyPressed( EditorEditKey::Enter );
             EditorAutomationMarks::record( "contentBrowser.collectionName" );
             bool bShared = _bNewEntryShared == SW_TRUE;
@@ -980,7 +980,7 @@ namespace sw::editor
 
         ImGui::SameLine();
         constexpr float32 kSearchColumns = 23.0f; ///< 검색 칸의 글자 칸 수
-        EditorWidgets::drawSearchField( "##cb_search", _searchBuffer, SW_LOCKEY( "EditorContentBrowser", "SearchHint" ), EditorChrome::measureColumns( kSearchColumns ), false, "contentBrowser.search" );
+        EditorWidgets::drawSearchField( "##cb_search", _searchBuffer, SW_LOCKEY( "EditorContentBrowser", "SearchHint" ), EditorWidth::columns( kSearchColumns ), false, "contentBrowser.search" );
         EditorWidgets::drawTooltip( SW_LOCKEY( "EditorContentBrowser", "SearchTooltip" ) );
     }
 

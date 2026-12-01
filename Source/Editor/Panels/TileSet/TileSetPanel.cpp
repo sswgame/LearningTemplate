@@ -299,7 +299,7 @@ namespace sw::editor
             _nameBrush  = _model.getSelectedBrush();
         }
         EditorWidgets::drawPropertyRowLabel( SW_LOCKEY( "EdWidget", "Name" ) );
-        EditorWidgets::drawTextField( "##TileSetBrushName", _nameBuffer, -1.0f );
+        EditorWidgets::drawTextField( "##TileSetBrushName", _nameBuffer, EditorWidth::fill() );
         if ( ImGui::IsItemDeactivatedAfterEdit() )
         {
             if ( _model.renameSelectedBrush( _nameBuffer ) == false ) // 바꿨으면 모델이 "Rename Tile Brush" 로 알린다(감사 E-16)

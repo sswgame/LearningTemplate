@@ -319,7 +319,7 @@ namespace sw::editor
 
     void AudioEventBrowserPanel::drawEventList()
     {
-        (void)EditorWidgets::drawSearchField( "##AudioEventFilter", _filter, nullptr, -1.0f );
+        (void)EditorWidgets::drawSearchField( "##AudioEventFilter", _filter, nullptr, EditorWidth::fill() );
         // 이름 목록이나 검색 글이 바뀐 프레임에만 거르고 정렬한다.
         if ( _bVisibleEventStale || _visibleEventFilter != _filter.c_str() )
         {

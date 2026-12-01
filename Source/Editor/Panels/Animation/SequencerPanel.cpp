@@ -134,7 +134,7 @@ namespace sw::editor
         struct SequencerPanelInternal
         {
             /** @brief 트랙 이름 필드의 폭(픽셀, DPI 전)입니다. 나머지 폭이 키 띠다. */
-            static constexpr float32 kTrackLabelWidth = 180.0f;
+            static constexpr float32 kTrackLabelColumns = 26.0f;
             /** @brief 커브 편집기 구역의 높이(픽셀, DPI 전)입니다. */
             static constexpr float32 kCurveAreaLines = 12.0f; ///< 커브 영역 높이(글자 줄 수)
             /** @brief 컷 차선의 높이(글자 줄 수)입니다. */
@@ -441,7 +441,7 @@ namespace sw::editor
         else
             ImGui::TextDisabled( "%s", SW_LOCKEYFORMAT( "EditorSequencer", "BindingContextFormat", TextArgumentList().addText( "player", _sceneState._contextName.c_str() ) ).c_str() );
 
-        const float32 labelWidth = SequencerPanelInternal::kTrackLabelWidth * EditorThemeUtil::getDPIScale();
+        const float32 labelWidth = EditorChrome::measureColumns( SequencerPanelInternal::kTrackLabelColumns );
         for ( size_t bindingIndex = 0; bindingIndex < _document._asset._listBinding.size(); ++bindingIndex )
         {
             const SequenceBinding& binding = _document._asset._listBinding[bindingIndex];
@@ -504,7 +504,7 @@ namespace sw::editor
                 continue;
             string name = binding._name;
             EditorWidgets::drawPropertyRowLabel( SW_LOCKEY( "EditorSequencer", "BindingNameLabel" ), SW_LOCKEY( "EditorSequencer", "BindingNameTip" ) );
-            (void)EditorWidgets::drawTextField( "##bindingName", name, -1.0f );
+            (void)EditorWidgets::drawTextField( "##bindingName", name, EditorWidth::fill() );
             if ( ImGui::IsItemDeactivatedAfterEdit() && _document.renameBinding( binding._id, name ) )
                 break;
         }
@@ -660,7 +660,7 @@ namespace sw::editor
         timeline._rangeEnd   = static_cast<float64>( _document._asset._frameMax );
         timeline._time       = static_cast<float64>( _currentFrame );
         timeline._snap       = 1.0; // 정수 프레임
-        timeline._labelWidth = SequencerPanelInternal::kTrackLabelWidth * EditorThemeUtil::getDPIScale();
+        timeline._labelWidth = EditorChrome::measureColumns( SequencerPanelInternal::kTrackLabelColumns );
         return timeline;
     }
 
@@ -886,7 +886,7 @@ namespace sw::editor
         {
             const EditorIDScope idScope( pLabel );
             EditorWidgets::drawPropertyRowLabel( pLabel );
-            EditorWidgets::drawTextField( "##value", inoutText, -1.0f );
+            EditorWidgets::drawTextField( "##value", inoutText, EditorWidth::fill() );
         }
         if ( pTooltip != nullptr )
             EditorWidgets::drawTooltip( pTooltip );

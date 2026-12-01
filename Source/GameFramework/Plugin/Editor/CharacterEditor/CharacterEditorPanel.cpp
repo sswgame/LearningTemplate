@@ -38,18 +38,18 @@ namespace sw::editor
     {
         struct CharacterEditorPanelInternal
         {
-            static constexpr float32 kDragSpeed            = 0.005f;
-            static constexpr float32 kRotationDragSpeed    = 0.5f;
-            static constexpr int32   kLayerUp              = 1;  ///< 피부 층 한 칸 위(목록 뒤가 위다)
-            static constexpr int32   kLayerDown            = -1; ///< 피부 층 한 칸 아래
-            static constexpr float32 kPathButtonsColumns   = 32.0f;
-            static constexpr float32 kBoneTreeLines        = 10.0f;
-            static constexpr float32 kPresetListLines      = 5.0f;
-            static constexpr float32 kExplanationListLines = 7.0f;
-            static constexpr float32 kPreviewHeight        = 260.0f; ///< 미리보기 뷰포트 높이(96 DPI 픽셀)
-            static constexpr float32 kCustomizationReserve = 150.0f; ///< 꾸미기 머리글이 펼쳐졌을 때 뷰포트 아래에 남기는 높이(머리글 + 슬라이더 몇 줄, 96 DPI 픽셀)
-            static constexpr float32 kUVDragSpeed          = 0.002f; ///< 체액 경로 점을 끄는 빠르기(UV)
-            static constexpr float32 kFillWidth            = -1.0f;  ///< ImGui 다음 칸 폭 "남은 폭 모두"
+            static constexpr float32  kDragSpeed            = 0.005f;
+            static constexpr float32  kRotationDragSpeed    = 0.5f;
+            static constexpr int32    kLayerUp              = 1;  ///< 피부 층 한 칸 위(목록 뒤가 위다)
+            static constexpr int32    kLayerDown            = -1; ///< 피부 층 한 칸 아래
+            static constexpr float32  kPathButtonsColumns   = 32.0f;
+            static constexpr float32  kBoneTreeLines        = 10.0f;
+            static constexpr float32  kPresetListLines      = 5.0f;
+            static constexpr float32  kExplanationListLines = 7.0f;
+            static constexpr EditorPx kPreviewHeight{ 260.0f };        ///< 미리보기 뷰포트 높이(96 DPI 픽셀)
+            static constexpr EditorPx kCustomizationReserve{ 150.0f }; ///< 꾸미기 머리글이 펼쳐졌을 때 뷰포트 아래에 남기는 높이(머리글 + 슬라이더 몇 줄, 96 DPI 픽셀)
+            static constexpr float32  kUVDragSpeed = 0.002f;           ///< 체액 경로 점을 끄는 빠르기(UV)
+            static constexpr float32  kFillWidth   = -1.0f;            ///< ImGui 다음 칸 폭 "남은 폭 모두"
 
             /** @brief 입력칸 글 버퍼입니다(별칭 · 묶음 — 그리기마다 데이터 값으로 채우고 놓을 때 쓴다). */
             using TextBuffer = fixed_string<constant::buffer::kMax128>;
@@ -202,9 +202,9 @@ namespace sw::editor
         const AppearanceSelection& selection = _document.getAppearanceModel().getSelection();
         ImGui::TextDisabled( "%s", SW_LOCKEYFORMAT( "EdPluginFormat", "WearingOnBasePreset", TextArgumentList().addText( "wearing", selection._listSlot.empty() ? "none" : "selection" ).addText( "basePresetID", selection._basePresetID.empty() ? _document.getPreviewPresetID().c_str() : selection._basePresetID.c_str() ).addInteger( "appearance", static_cast<int64>( preview._assembleCount ) ) ).c_str() );
         const float2  available = float2{ ImGui::GetContentRegionAvail().x, ImGui::GetContentRegionAvail().y };
-        const float32 minHeight = CharacterEditorPanelInternal::kPreviewHeight * EditorThemeUtil::getDPIScale();
+        const float32 minHeight = CharacterEditorPanelInternal::kPreviewHeight.toScreen();
         // 뷰포트가 남은 높이를 모두 차지하면 슬라이더가 늘 접힌 아래로 밀려 스크롤 없이는 닿지 못한다 — 펼쳐졌을 때는 아래 몇 줄 자리를 남긴다.
-        const float32 reserve        = _bCustomizationOpen ? CharacterEditorPanelInternal::kCustomizationReserve * EditorThemeUtil::getDPIScale() : 0.0f;
+        const float32 reserve        = _bCustomizationOpen ? CharacterEditorPanelInternal::kCustomizationReserve.toScreen() : 0.0f;
         const float32 viewportHeight = available._y - reserve;
         syncPreviewGizmo();
         drawPreviewViewport( float2{ available._x, viewportHeight > minHeight ? viewportHeight : minHeight }, _gizmo.hasMouse() );

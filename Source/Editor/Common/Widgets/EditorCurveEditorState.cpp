@@ -24,12 +24,12 @@ namespace sw::editor
     {
         struct EditorCurveEditorInternal
         {
-            static constexpr float32 kKeyRadius        = 4.5f;  ///< 키 점 반지름(픽셀, 배율 1)
-            static constexpr float32 kPickRadius       = 8.0f;  ///< 키 · 손잡이를 맞히는 반경
-            static constexpr float32 kTangentLength    = 40.0f; ///< 접선 손잡이 길이
-            static constexpr float32 kGridMinPixels    = 48.0f; ///< 격자 줄 사이 최소 픽셀
-            static constexpr float32 kPreviewSamples   = 64.0f; ///< 미리보기 꺾은선 점 수
-            static constexpr float32 kWheelZoomPerStep = 1.15f;
+            static constexpr EditorPx kKeyRadius{ 4.5f };        ///< 키 점 반지름
+            static constexpr EditorPx kPickRadius{ 8.0f };       ///< 키 · 손잡이를 맞히는 반경
+            static constexpr EditorPx kTangentLength{ 40.0f };   ///< 접선 손잡이 길이
+            static constexpr EditorPx kGridMinPixels{ 48.0f };   ///< 격자 줄 사이 최소 간격
+            static constexpr float32  kPreviewSamples   = 64.0f; ///< 미리보기 꺾은선 점 수
+            static constexpr float32  kWheelZoomPerStep = 1.15f;
 
             static ImVec2 toImVec2( const float2& value ) { return ImVec2{ value._x, value._y }; }
 
@@ -80,14 +80,14 @@ namespace sw::editor
             {
                 const ImU32                            lineColor = ImGui::GetColorU32( ImGuiCol_Border );
                 const ImU32                            textColor = ImGui::GetColorU32( ImGuiCol_TextDisabled );
-                const float32                          scale     = EditorThemeUtil::getDPIScale();
+                const float32                          gridMin   = kGridMinPixels.toScreen();
                 const float32                          left      = view._frameMin._x;
                 const float32                          top       = view._frameMin._y;
                 const float32                          right     = left + view._frameSize._x;
                 const float32                          bottom    = top + view._frameSize._y;
                 fixed_string<constant::buffer::kMax32> label;
 
-                const float32 timeStep = EditorCurveView::computeGridStep( view._timeMax - view._timeMin, view._frameSize._x, kGridMinPixels * scale );
+                const float32 timeStep = EditorCurveView::computeGridStep( view._timeMax - view._timeMin, view._frameSize._x, gridMin );
                 for ( float32 time = std::ceil( view._timeMin / timeStep ) * timeStep; time <= view._timeMax; time += timeStep )
                 {
                     const float32 x = view.toScreen( time, 0.0f )._x;
@@ -95,7 +95,7 @@ namespace sw::editor
                     formatstring( label.data(), label.capacity(), getTickFormat( timeStep ), MathUtil::abs( time ) < timeStep * 0.01f ? 0.0f : time );
                     drawList.AddText( ImVec2{ x + 2.0f, bottom - ImGui::GetTextLineHeight() }, textColor, label.c_str() );
                 }
-                const float32 valueStep = EditorCurveView::computeGridStep( view._valueMax - view._valueMin, view._frameSize._y, kGridMinPixels * scale );
+                const float32 valueStep = EditorCurveView::computeGridStep( view._valueMax - view._valueMin, view._frameSize._y, gridMin );
                 for ( float32 value = std::ceil( view._valueMin / valueStep ) * valueStep; value <= view._valueMax; value += valueStep )
                 {
                     const float32 y = view.toScreen( 0.0f, value )._y;
@@ -236,9 +236,9 @@ namespace sw::editor
                 const EditorPointerState pointer      = EditorInputGUI::readPointer();
                 FloatCurve&              curve        = state._working;
                 EditorCurveView&         view         = state._view;
-                const float32            pickRadius   = kPickRadius * EditorThemeUtil::getDPIScale();
+                const float32            pickRadius   = kPickRadius.toScreen();
                 const float2             mouse        = pointer._position;
-                const float32            handleLength = kTangentLength * EditorThemeUtil::getDPIScale();
+                const float32            handleLength = kTangentLength.toScreen();
 
                 if ( bHovered && pointer.wasPressed( EditorMouseButton::Left ) )
                 {
@@ -370,11 +370,10 @@ namespace sw::editor
         EditorCurveEditorInternal::drawGrid( drawList, view );
         EditorCurveEditorInternal::drawCurveLine( drawList, view, state._working, ImGui::GetColorU32( ImGuiCol_PlotLines ), 2.0f, 2.0f );
 
-        const float32                          scale        = EditorThemeUtil::getDPIScale();
         const ImU32                            keyColor     = ImGui::GetColorU32( ImGuiCol_Text );
         const ImU32                            selectColor  = ImGui::GetColorU32( ImGuiCol_PlotLinesHovered );
-        const float32                          keyRadius    = EditorCurveEditorInternal::kKeyRadius * scale;
-        const float32                          handleLength = EditorCurveEditorInternal::kTangentLength * scale;
+        const float32                          keyRadius    = EditorCurveEditorInternal::kKeyRadius.toScreen();
+        const float32                          handleLength = EditorCurveEditorInternal::kTangentLength.toScreen();
         fixed_string<constant::buffer::kMax32> keyMark;
         for ( size_t index = 0; index < state._working._listKey.size(); ++index )
         {

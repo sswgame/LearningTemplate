@@ -178,7 +178,7 @@ namespace sw::editor
             static constexpr float32         kIndentPerLevel       = 12.0f;
             static constexpr float32         kTreeRatio            = 0.28f; ///< 왼쪽 영역에서 위젯 트리가 차지하는 높이 비율
             static constexpr float32         kPaletteRatio         = 0.22f; ///< 팔레트가 차지하는 높이 비율(나머지는 인스펙터)
-            static constexpr float32         kHandleSize           = 9.0f;  ///< 슬롯 손잡이 한 변(96 DPI 픽셀)
+            static constexpr EditorPx        kHandleSize{ 9.0f };           ///< 슬롯 손잡이 한 변(96 DPI 픽셀)
             /** @brief 레이아웃 사각형 · 안전 영역 선의 색입니다(테마 토큰 — 정보색 · 오류색을 반투명으로). */
             static Color getLayoutColor() { return SW_THEME_COLOR( "Signal", "Info" ).withAlpha( 0.45f ); }
             static Color getSafeZoneColor() { return SW_THEME_COLOR( "Signal", "Error" ).withAlpha( 0.8f ); }
@@ -778,7 +778,7 @@ namespace sw::editor
             return;
         const UIViewport& viewport = _model.getViewport();
         const UIRect      box      = UIPreviewLogic::mapUIToImage( pWidget->getGeometry().computeScreenBounds(), drawSize, viewport );
-        const float32     half     = Internal::kHandleSize * EditorThemeUtil::getDPIScale() * 0.5f;
+        const float32     half     = Internal::kHandleSize.toScreen() * 0.5f;
         struct HandleRow
         {
             UIPreviewSlotHandle _handle;
@@ -831,7 +831,7 @@ namespace sw::editor
             return;
         const UIViewport& viewport = _model.getViewport();
         const UIRect      box      = UIPreviewLogic::mapUIToImage( pWidget->getGeometry().computeScreenBounds(), drawSize, viewport );
-        const float32     half     = Internal::kHandleSize * EditorThemeUtil::getDPIScale() * 0.5f;
+        const float32     half     = Internal::kHandleSize.toScreen() * 0.5f;
         const ImVec2      center{ origin._x + ( box._left + box._right ) * 0.5f, origin._y + ( box._top + box._bottom ) * 0.5f };
         const ImU32       color = EditorColorUtil::toImU32( SW_THEME_COLOR( "Base", "Highlight" ) );
         ImGui::SetCursorScreenPos( ImVec2{ center.x - half, center.y - half } );

@@ -133,9 +133,9 @@ namespace sw::editor
             /** @brief `RetargetTranslationMode` 순서의 표기입니다(파일 표기와 같다). */
             static constexpr const utf8* kArrTranslationMode[] = { "ScaleByPelvisHeight", "Copy", "None" };
             /** @brief 글 칸 오른쪽에 붙는 이름의 너비(96 DPI 픽셀)입니다 — 원본 · 대상 두 칸을 가른다. */
-            static constexpr float32 kLabelWidth = 150.0f;
+            static constexpr float32 kLabelColumns = 21.0f;
             /** @brief 미리보기 뷰포트 높이(96 DPI 픽셀)입니다. */
-            static constexpr float32 kPreviewHeight = 300.0f;
+            static constexpr EditorPx kPreviewHeight{ 300.0f };
             /** @brief 리타깃 포즈 돌림을 끄는 속도(도 / 픽셀)입니다. */
             static constexpr float32 kPoseDragSpeed = 0.5f;
             /** @brief 리타깃 포즈 돌림의 범위(도)입니다. */
@@ -388,7 +388,7 @@ namespace sw::editor
 
     void RetargetPanel::drawSkeletonRows()
     {
-        const float32 fieldWidth = -RetargetPanelInternal::kLabelWidth * EditorThemeUtil::getDPIScale();
+        const float32 fieldWidth = -EditorChrome::measureColumns( RetargetPanelInternal::kLabelColumns );
         ImGui::SetNextItemWidth( fieldWidth );
         const bool bSourceDone = EditorWidgets::drawAssetPathField( "Source skeleton", _sourceSkeleton.data(), _sourceSkeleton.max_size(), "*.skeleton.xml", ".skeleton.xml", "retarget.sourceSkeleton" )._bDeactivatedAfterEdit;
         ImGui::SetNextItemWidth( fieldWidth );
@@ -422,7 +422,7 @@ namespace sw::editor
         ImGui::SameLine();
         ImGui::TextDisabled( "target reference" );
         const float2 available = float2{ ImGui::GetContentRegionAvail().x, ImGui::GetContentRegionAvail().y };
-        drawPreviewViewport( float2{ available._x, RetargetPanelInternal::kPreviewHeight * EditorThemeUtil::getDPIScale() }, false );
+        drawPreviewViewport( float2{ available._x, RetargetPanelInternal::kPreviewHeight.toScreen() }, false );
         EditorAutomationMarks::record( "retarget.preview" );
         drawSkeletonLines();
     }
@@ -503,7 +503,7 @@ namespace sw::editor
 
     bool RetargetPanel::drawChainBoneField( const utf8* pID, string& inoutText, vector<hashed_string>& inoutListBone )
     {
-        (void)EditorWidgets::drawTextField( pID, inoutText, -1.0f );
+        (void)EditorWidgets::drawTextField( pID, inoutText, EditorWidth::fill() );
         const bool bCommitted = ImGui::IsItemDeactivatedAfterEdit();
         EditorWidgets::drawTooltip( RetargetPanelInternal::kBoneListHint );
         if ( bCommitted == false )
@@ -532,7 +532,7 @@ namespace sw::editor
             const EditorIDScope idScope( static_cast<int32>( chainIndex ) );
             ImGui::SeparatorText( chain._name.c_str() );
             EditorWidgets::drawPropertyRowLabel( SW_LOCKEY( "EdPlugin", "Name" ) );
-            (void)EditorWidgets::drawTextField( "##ChainName", text._name, -1.0f );
+            (void)EditorWidgets::drawTextField( "##ChainName", text._name, EditorWidth::fill() );
             if ( ImGui::IsItemDeactivatedAfterEdit() )
             {
                 // 빈 이름 · 겹친 이름은 다시 읽을 때 오류다 — 받지 않고 칸을 되돌린다.
@@ -573,10 +573,10 @@ namespace sw::editor
         EditorChrome::setNextItemWidthColumns( 21.0f );
         EditorWidgets::inputText( SW_WIDGET_ID( "##NewChain" ), _newChainName.data(), _newChainName.max_size() );
         EditorWidgets::drawPropertyRowLabel( SW_LOCKEY( "EdPluginField", "SourceBones" ) );
-        (void)EditorWidgets::drawTextField( "##NewChainSource", _newChainSource, -1.0f );
+        (void)EditorWidgets::drawTextField( "##NewChainSource", _newChainSource, EditorWidth::fill() );
         EditorWidgets::drawTooltip( RetargetPanelInternal::kBoneListHint );
         EditorWidgets::drawPropertyRowLabel( SW_LOCKEY( "EdPluginField", "TargetBones" ) );
-        (void)EditorWidgets::drawTextField( "##NewChainTarget", _newChainTarget, -1.0f );
+        (void)EditorWidgets::drawTextField( "##NewChainTarget", _newChainTarget, EditorWidth::fill() );
         EditorWidgets::drawTooltip( RetargetPanelInternal::kBoneListHint );
         RetargetChain newChain{};
         // 빈 본 목록 · 겹친 이름은 다시 읽을 때 오류다 — 다 채워야 더한다.

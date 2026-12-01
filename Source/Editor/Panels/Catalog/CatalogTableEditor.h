@@ -21,6 +21,8 @@
 
 namespace sw::editor
 {
+    class EditorWidth; // Common/Widgets/EditorWidgets.h
+
     /**
      * @class CatalogTableEditor
      * @brief 테이블 그리기와 보류 중인 편집을 가진 위젯입니다. 문서는 가지지 않습니다.
@@ -44,14 +46,14 @@ namespace sw::editor
         void drawGroup( const CatalogDocument& document, const CatalogDocument::Group& group, bool bFirstGroup, bool& inoutbFirstCell, bool& inoutbFirstCurveButton, bool& inoutbFirstVariantButton );
         /** @brief 표의 한 행(칸 · 자식 수 · 곡선 단추 · 제거 단추)을 그립니다. */
         void drawRow( const CatalogDocument& document, const CatalogDocument::Group& group, int32 elementIndex, int32 rowPosition, bool bFirstGroup, bool& inoutbFirstCell, bool& inoutbFirstCurveButton, bool& inoutbFirstVariantButton );
-        /** @param width 칸 폭입니다. 음수면 남은 폭 전부(표 칸), 양수면 그 폭(곡선 키 줄 — 한 줄에 칸 셋이 선다)입니다. */
-        void drawCell( const CatalogDocument& document, int32 elementIndex, const string& column, bool bFirstCell, float32 width );
+        /** @param width 칸 폭입니다. 표 칸은 남은 폭 전부, 곡선 키 줄은 한 줄에 칸 셋이 서도록 글자 칸 수입니다. */
+        void drawCell( const CatalogDocument& document, int32 elementIndex, const string& column, bool bFirstCell, EditorWidth width );
         /**
          * @brief 고칠 수 있는 칸 하나를 그립니다. 입력 칸을 떠날 때 값이 바뀌었으면 @p outCommitted 에 담아 true 입니다.
          * @param bAbsent 이 항목이 적지 않은 칸입니다(어둡게 — 비어 있는 값과 다르다).
          * @param bDim 물려받은 값입니다(흐리게 — 이 항목이 적은 값이 아니다).
          */
-        [[nodiscard]] bool drawValueField( string_view shown, bool bAbsent, bool bDim, float32 width, bool bMarkFirst, string& outCommitted );
+        [[nodiscard]] bool drawValueField( string_view shown, bool bAbsent, bool bDim, EditorWidth width, bool bMarkFirst, string& outCommitted );
         /** @brief "자식 원소" 창입니다 - 행의 자식 원소를 규칙대로 펼쳐 보이고 고칩니다. 적은 칸만 저장합니다(`CatalogDocument::setChildCell`). */
         void drawChildPopup( const CatalogDocument& document );
         void drawChildSection( const CatalogChildSection& section, bool& inoutbFirstCell, bool& inoutbFirstAdd, bool& inoutbFirstRemove );

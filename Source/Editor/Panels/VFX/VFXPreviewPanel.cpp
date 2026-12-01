@@ -336,7 +336,7 @@ namespace sw::editor
         // 캐릭터 타깃: 애니메이션이 도는 몸에 효과를 붙여 원을 돌린다(트레일 · 잔상 · 손 효과 — 언리얼 Niagara 미리보기의 Preview Mesh). 멈춤 · 한 프레임은 뷰포트 위 재생 막대.
         EditorWidgets::drawPropertyRowLabel( SW_LOCKEY( "EdVFX", "TargetLabel" ), SW_LOCKEY( "EdVFX", "TargetTip" ) );
         const utf8* const pSpawn = SW_LOCKEY( "EdText", "Spawn" );
-        (void)EditorWidgets::drawTextField( "##vfxPreview.target", _model.editTargetPrefabPath(), ImGui::GetContentRegionAvail().x - EditorChrome::measureSmallButton( pSpawn ) - ImGui::GetStyle().ItemSpacing.x );
+        (void)EditorWidgets::drawTextField( "##vfxPreview.target", _model.editTargetPrefabPath(), EditorWidth::fillLeaving( EditorChrome::measureSmallButton( pSpawn ) + ImGui::GetStyle().ItemSpacing.x ) );
         EditorDropResult drop{};
         if ( EditorInputGUI::acceptDrop( EditorDropTargetDesc{ EditorPayloadKindSet{ EditorPayloadKind::Asset }, ".prefab.xml" }, drop ) )
             _model.editTargetPrefabPath() = drop._name;

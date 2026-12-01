@@ -230,7 +230,7 @@ namespace sw::editor
         if ( const EditorChromeScope toolbar = EditorChrome::beginToolbar( "##GvToolbar" ) )
         {
             constexpr float32 kSearchColumns = 28.0f; ///< 검색 칸의 글자 칸 수
-            EditorWidgets::drawSearchField( "##GvSearch", _searchFilter, SW_LOCKEY( "EditorSettings", "FilterVariablesHint" ), EditorChrome::measureColumns( kSearchColumns ), true, "globalVariables.search" );
+            EditorWidgets::drawSearchField( "##GvSearch", _searchFilter, SW_LOCKEY( "EditorSettings", "FilterVariablesHint" ), EditorWidth::columns( kSearchColumns ), true, "globalVariables.search" );
 
             EditorChrome::sameLineIfFits( EditorChrome::measureCheckbox( SW_LOCKEY( "EdLabel", "GroupByModule" ) ) );
             (void)EditorWidgets::drawToggle( { EditorToggleShape::Checkbox, SW_LOCKEY( "EdLabel", "GroupByModule" ), &_bGroupByModule } );

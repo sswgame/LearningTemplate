@@ -176,7 +176,7 @@ namespace sw::editor
                 string     text      = value._text;
                 const bool bLong     = text.size() > Internal::kSingleLineLimit || StringUtil::contains( text, "\n" );
                 const auto lineCount = MathUtil::clamp( static_cast<uint32>( text.size() / Internal::kCharactersPerLine ) + 1u, Internal::kMinLines, Internal::kMaxLines );
-                const bool bChanged  = bLong ? EditorWidgets::drawTextFieldMultiline( "##value", text, lineCount ) : EditorWidgets::drawTextField( "##value", text, -1.0f );
+                const bool bChanged  = bLong ? EditorWidgets::drawTextFieldMultiline( "##value", text, lineCount ) : EditorWidgets::drawTextField( "##value", text, EditorWidth::fill() );
                 if ( bChanged && document.setLeafText( node, text ) )
                     _bEdited = 1;
                 if ( ImGui::IsItemDeactivated() )
@@ -187,7 +187,7 @@ namespace sw::editor
             {
                 // 고치는 동안은 초안에 둔다 — 칸을 떠날 때 JSON 수인지 보고 넣는다.
                 string     shown    = _draftNode == node ? _draftText : value._text;
-                const bool bChanged = EditorWidgets::drawTextField( "##value", shown, -1.0f );
+                const bool bChanged = EditorWidgets::drawTextField( "##value", shown, EditorWidth::fill() );
                 if ( ImGui::IsItemActivated() )
                 {
                     _draftNode = node;

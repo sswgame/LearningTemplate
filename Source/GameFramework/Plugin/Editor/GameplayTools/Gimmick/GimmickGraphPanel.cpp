@@ -43,7 +43,7 @@ namespace sw::editor
             static constexpr string_view kClipboardKind      = "GimmickGraph";
             static constexpr const utf8* kCanvasID           = "GimmickGraphCanvas";
             static constexpr const utf8* kCanvasSettingsFile = "GimmickGraphCanvas.json";
-            static constexpr float32     kSidePanelWidth     = 340.0f; ///< 96 DPI 기준입니다
+            static constexpr float32     kSidePanelColumns   = 49.0f; ///< 글자 칸 수
 
             // 핀 번호 = 노드 그래프 번호 × 64 + (출력이면 32) + 포트 번호. 포트는 종류마다 최대 32 개다(`GimmickGraphEditModel::kMaxPortCount`).
             static constexpr uint32 kPinsPerNode   = 2 * GimmickGraphEditModel::kMaxPortCount;
@@ -201,7 +201,7 @@ namespace sw::editor
 
     void GimmickGraphPanel::drawCanvasArea()
     {
-        const float32     sideWidth = GimmickGraphPanelInternal::kSidePanelWidth * EditorThemeUtil::getDPIScale();
+        const float32     sideWidth = EditorChrome::measureColumns( GimmickGraphPanelInternal::kSidePanelColumns );
         EditorSectionDesc canvasDesc{};
         canvasDesc._pID               = "GimmickCanvasRegion";
         canvasDesc._childSize         = float2{ ImGui::GetContentRegionAvail().x - sideWidth - ImGui::GetStyle().ItemSpacing.x, 0.0f };
@@ -393,7 +393,7 @@ namespace sw::editor
             const ImGuiID       fieldID  = ImGui::GetID( "##field" );
             const bool          bEditing = _editID == fieldID;
             string              display  = bEditing ? _editText : current;
-            const bool          bChanged = EditorWidgets::drawTextField( "##field", display, -1.0f );
+            const bool          bChanged = EditorWidgets::drawTextField( "##field", display, EditorWidth::fill() );
             if ( bChanged )
             {
                 _editID   = fieldID;

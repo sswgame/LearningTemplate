@@ -74,7 +74,7 @@ namespace sw::editor
         {
             static constexpr EditorPanelSize kInitialSize = EditorPanelSize::ofText( 96.0f, 27.0f ); ///< 떠 있는 창으로 처음 열 때의 크기(글자 칸 · 줄)
             /** @brief 짧은 이름 콤보(플랫폼 · 타깃)의 폭입니다(DPI 배율 전). */
-            static constexpr float32 kShortComboWidth = 120.0f;
+            static constexpr float32 kShortComboColumns = 17.0f;
 
             /** @brief 이름 목록에서 하나를 고르는 콤보입니다. @p getName 이 순번의 이름을 돌려주고, 고르면 @p inoutIndex 를 바꿉니다. */
             template <typename GetName>
@@ -161,7 +161,7 @@ namespace sw::editor
 
         {
             const EditorChromeScope disabledScope = EditorChrome::beginDisabled( bBusy );
-            Internal::drawOptionCombo( EditorThemeUtil::makeStableLabel( SW_LOCKEY( "EdWidget", "Platform" ), "Platform" ), Internal::kShortComboWidth * dpiScale, PackagingViewModel::getPlatformName( _model.getPlatformIndex() ),
+            Internal::drawOptionCombo( EditorThemeUtil::makeStableLabel( SW_LOCKEY( "EdWidget", "Platform" ), "Platform" ), EditorChrome::measureColumns( Internal::kShortComboColumns ), PackagingViewModel::getPlatformName( _model.getPlatformIndex() ),
                                        PackagingViewModel::getPlatformCount(), []( uint32 index )
             { return PackagingViewModel::getPlatformName( index ); }, _model.editPlatformIndex() );
             EditorAutomationMarks::record( "packaging.platform" );
@@ -170,7 +170,7 @@ namespace sw::editor
             const bool bDesktop = _model.isDesktopPlatform();
             {
                 const EditorChromeScope disabledInnerScope = EditorChrome::beginDisabled( bDesktop == false ); // 웹 · Android 는 클라이언트뿐이다
-                Internal::drawOptionCombo( EditorThemeUtil::makeStableLabel( SW_LOCKEY( "EdWidget", "Target" ), "Target" ), Internal::kShortComboWidth * dpiScale, bDesktop ? PackagingViewModel::getTargetName( _model.getTargetIndex() ) : PackagingViewModel::getTargetName( 0 ), PackagingViewModel::getTargetCount(),
+                Internal::drawOptionCombo( EditorThemeUtil::makeStableLabel( SW_LOCKEY( "EdWidget", "Target" ), "Target" ), EditorChrome::measureColumns( Internal::kShortComboColumns ), bDesktop ? PackagingViewModel::getTargetName( _model.getTargetIndex() ) : PackagingViewModel::getTargetName( 0 ), PackagingViewModel::getTargetCount(),
                                            []( uint32 index )
                 { return PackagingViewModel::getTargetName( index ); }, _model.editTargetIndex() );
             }

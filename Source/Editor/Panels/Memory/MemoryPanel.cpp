@@ -26,15 +26,15 @@ namespace sw::editor
     {
         struct MemoryPanelInternal
         {
-            static constexpr float32 kComboWidth       = 220.0f; ///< 스냅숏 · 비교 콤보 폭(96 DPI 픽셀)
-            static constexpr float32 kSearchWidth      = 240.0f; ///< 이름 거르기 폭
-            static constexpr float32 kKindFilterWidth  = 180.0f; ///< 형식 거르기 폭
-            static constexpr float32 kNameColumnWeight = 3.0f;   ///< 이름 칸(첫 칸)의 폭 몫 — 경로 · 콜스택 글
-            static constexpr float32 kValueWeight      = 1.0f;   ///< 나머지 칸의 폭 몫
-            static constexpr float32 kBarWeight        = 3.0f;   ///< 태그 막대 칸의 폭 몫
-            static constexpr float32 kFullWidth        = -1.0f;  ///< ImGui 의 "남은 폭 전부"
-            static constexpr int32   kTableIDStride    = 2;      ///< 시트마다 표 id 두 칸(시트 표 · 비교 표)
-            static constexpr size_t  kDiffTailColumns  = 2;      ///< 비교 표 끝의 색 칸(Delta · Status)
+            static constexpr float32 kComboColumns      = 31.0f; ///< 스냅숏 · 비교 콤보의 글자 칸 수
+            static constexpr float32 kSearchColumns     = 34.0f; ///< 이름 거르기의 글자 칸 수
+            static constexpr float32 kKindFilterColumns = 26.0f; ///< 형식 거르기의 글자 칸 수
+            static constexpr float32 kNameColumnWeight  = 3.0f;  ///< 이름 칸(첫 칸)의 폭 몫 — 경로 · 콜스택 글
+            static constexpr float32 kValueWeight       = 1.0f;  ///< 나머지 칸의 폭 몫
+            static constexpr float32 kBarWeight         = 3.0f;  ///< 태그 막대 칸의 폭 몫
+            static constexpr float32 kFullWidth         = -1.0f; ///< ImGui 의 "남은 폭 전부"
+            static constexpr int32   kTableIDStride     = 2;     ///< 시트마다 표 id 두 칸(시트 표 · 비교 표)
+            static constexpr size_t  kDiffTailColumns   = 2;     ///< 비교 표 끝의 색 칸(Delta · Status)
             /// 빈 바이트의 절반 넘게 가장 큰 구간 밖에 있으면 경고색이다 — 빈 양만 보고 큰 자원(렌더 타깃)이 들어갈 것이라 믿을 수 없는 지점이다.
             static constexpr float32 kFragmentationWarning = 0.5f;
 
@@ -125,8 +125,7 @@ namespace sw::editor
             return;
 
         // 보는 스냅숏 · 비교 앞 — 범위를 고르는 칸은 왼쪽, 내보내기는 오른쪽(scope 왼쪽 · utility 오른쪽).
-        const float32 dpiScale = EditorThemeUtil::getDPIScale();
-        ImGui::SetNextItemWidth( MemoryPanelInternal::kComboWidth * dpiScale );
+        EditorChrome::setNextItemWidthColumns( MemoryPanelInternal::kComboColumns );
         if ( const EditorMenuScope combo = EditorWidgets::beginCombo( "##memorySnapshot", _viewState._listSnapshotLabel[static_cast<size_t>( _viewState._currentIndex )].c_str() ) )
         {
             for ( int32 index = 0; index < static_cast<int32>( _viewState._listSnapshotLabel.size() ); ++index )
@@ -141,7 +140,7 @@ namespace sw::editor
         ImGui::SameLine();
         const utf8* pNoComparison = SW_LOCKEY( "EditorMemory", "NoComparison" );
         const utf8* pPreview      = _viewState._compareIndex >= 0 ? _viewState._listSnapshotLabel[static_cast<size_t>( _viewState._compareIndex )].c_str() : pNoComparison;
-        ImGui::SetNextItemWidth( MemoryPanelInternal::kComboWidth * dpiScale );
+        EditorChrome::setNextItemWidthColumns( MemoryPanelInternal::kComboColumns );
         if ( const EditorMenuScope combo = EditorWidgets::beginCombo( "##memoryCompare", pPreview ) )
         {
             if ( EditorWidgets::drawSelectable( { pNoComparison, _viewState._compareIndex < 0 } ) )
@@ -292,13 +291,12 @@ namespace sw::editor
 
     void MemoryPanel::drawFilterRow()
     {
-        const float32 dpiScale = EditorThemeUtil::getDPIScale();
-        if ( EditorWidgets::drawSearchField( "##memoryNameFilter", _nameFilter, SW_LOCKEY( "EditorMemory", "FilterHint" ), MemoryPanelInternal::kSearchWidth * dpiScale, true, "memory.nameFilter" ) )
+        if ( EditorWidgets::drawSearchField( "##memoryNameFilter", _nameFilter, SW_LOCKEY( "EditorMemory", "FilterHint" ), EditorWidth::columns( MemoryPanelInternal::kSearchColumns ), true, "memory.nameFilter" ) )
             _viewModel.setNameFilter( _nameFilter.c_str() );
         if ( _viewState._listFilterOption.empty() == false )
         {
             ImGui::SameLine();
-            ImGui::SetNextItemWidth( MemoryPanelInternal::kKindFilterWidth * dpiScale );
+            EditorChrome::setNextItemWidthColumns( MemoryPanelInternal::kKindFilterColumns );
             if ( const EditorMenuScope combo = EditorWidgets::beginCombo( "##memoryKindFilter", _viewState._listFilterOption[_viewState._filterIndex].c_str() ) )
             {
                 for ( uint32 index = 0; index < static_cast<uint32>( _viewState._listFilterOption.size() ); ++index )

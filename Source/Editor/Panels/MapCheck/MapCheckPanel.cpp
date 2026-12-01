@@ -151,7 +151,7 @@ namespace sw::editor
         if ( bFixAll )
             (void)_viewModel.applyAllFixes(); // 고친 결과는 표에서 빠지고 다음 gather 가 줄을 다시 만든다
         ImGui::SameLine();
-        EditorWidgets::drawSearchField( "##mapcheck_search", _searchBuffer, SW_LOCKEY( "EditorMapCheck", "SearchHint" ), 0.0f, false );
+        EditorWidgets::drawSearchField( "##mapcheck_search", _searchBuffer, SW_LOCKEY( "EditorMapCheck", "SearchHint" ), EditorWidth::fill(), false );
         _viewModel.setSearch( _searchBuffer.c_str() ); // 다음 gather 가 줄을 다시 만든다
     }
 

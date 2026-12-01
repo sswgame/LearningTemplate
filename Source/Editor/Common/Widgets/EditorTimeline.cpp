@@ -21,22 +21,22 @@ namespace sw::editor
     {
         struct EditorTimelineInternal
         {
-            static constexpr float32 kKeyRadius         = 4.0f;  ///< 키 마름모 반지름(픽셀, DPI 전). 누름 판정도 이 반지름 안이다
-            static constexpr float32 kSelectedKeyScale  = 1.25f; ///< 고른 키는 조금 크게
-            static constexpr float32 kWheelZoom         = 0.8f;  ///< 휠 한 칸에 폭이 0.8 배(유니티 Timeline 과 비슷한 걸음)
-            static constexpr float32 kWheelScroll       = 0.1f;  ///< 휠 한 칸에 보이는 폭의 1/10 만큼 이동
-            static constexpr float32 kMinTickSpacing    = 64.0f; ///< 눈금 글 사이 최소 폭(픽셀, DPI 전)
-            static constexpr float32 kMajorTickRatio    = 0.4f;  ///< 큰 눈금 길이(눈금자 높이 비)
-            static constexpr float32 kMinorTickRatio    = 0.2f;  ///< 작은 눈금 길이
-            static constexpr int32   kMinorTickCount    = 5;     ///< 큰 눈금 사이를 나누는 수
-            static constexpr int32   kMaxTickCount      = 512;   ///< 폭이 망가져도 눈금을 끝없이 그리지 않는다
-            static constexpr uint32  kInputFocusFrames  = 3;     ///< 입력 칸이 이만큼 지나도록 포커스를 받지 못하면 닫는다
-            static constexpr float32 kSelectionAlpha    = 0.35f;
-            static constexpr float64 kMinSpan           = 1e-9; ///< 0 으로 나누지 않게 하는 가장 좁은 보이는 범위
-            static constexpr float64 kTickBase          = 10.0; ///< 눈금 걸음의 자릿수 밑
-            static constexpr float64 kTickHalfBase      = 5.0;
-            static constexpr float64 kArrTickMultiple[] = { 1.0, 2.0, kTickHalfBase, kTickBase }; ///< 눈금 걸음은 1 · 2 · 5 × 10^n
-            static constexpr size_t  kTextCapacity      = 64;
+            static constexpr EditorPx kKeyRadius{ 4.0f };        ///< 키 마름모 반지름(픽셀, DPI 전). 누름 판정도 이 반지름 안이다
+            static constexpr float32  kSelectedKeyScale = 1.25f; ///< 고른 키는 조금 크게
+            static constexpr float32  kWheelZoom        = 0.8f;  ///< 휠 한 칸에 폭이 0.8 배(유니티 Timeline 과 비슷한 걸음)
+            static constexpr float32  kWheelScroll      = 0.1f;  ///< 휠 한 칸에 보이는 폭의 1/10 만큼 이동
+            static constexpr EditorPx kMinTickSpacing{ 64.0f };  ///< 눈금 글 사이 최소 폭(픽셀, DPI 전)
+            static constexpr float32  kMajorTickRatio    = 0.4f; ///< 큰 눈금 길이(눈금자 높이 비)
+            static constexpr float32  kMinorTickRatio    = 0.2f; ///< 작은 눈금 길이
+            static constexpr int32    kMinorTickCount    = 5;    ///< 큰 눈금 사이를 나누는 수
+            static constexpr int32    kMaxTickCount      = 512;  ///< 폭이 망가져도 눈금을 끝없이 그리지 않는다
+            static constexpr uint32   kInputFocusFrames  = 3;    ///< 입력 칸이 이만큼 지나도록 포커스를 받지 못하면 닫는다
+            static constexpr float32  kSelectionAlpha    = 0.35f;
+            static constexpr float64  kMinSpan           = 1e-9; ///< 0 으로 나누지 않게 하는 가장 좁은 보이는 범위
+            static constexpr float64  kTickBase          = 10.0; ///< 눈금 걸음의 자릿수 밑
+            static constexpr float64  kTickHalfBase      = 5.0;
+            static constexpr float64  kArrTickMultiple[] = { 1.0, 2.0, kTickHalfBase, kTickBase }; ///< 눈금 걸음은 1 · 2 · 5 × 10^n
+            static constexpr size_t   kTextCapacity      = 64;
 
             struct Strip
             {
@@ -93,7 +93,7 @@ namespace sw::editor
             /** @brief 1 · 2 · 5 × 10^n 가운데 눈금 글이 겹치지 않는 가장 작은 걸음입니다(맞춤 걸음보다 작지 않다). */
             static float64 chooseTickStep( const EditorTimeline& desc, const Strip& strip )
             {
-                float64 minStep = computeSpan( desc ) * static_cast<float64>( kMinTickSpacing * EditorThemeUtil::getDPIScale() / strip._width );
+                float64 minStep = computeSpan( desc ) * static_cast<float64>( kMinTickSpacing.toScreen() / strip._width );
                 minStep         = MathUtil::max( minStep, desc._snap );
                 float64 magnitude{ 1.0 };
                 while ( magnitude > minStep )
@@ -377,7 +377,7 @@ namespace sw::editor
             const EditorIDScope   idScope( _pID );
             const ImVec2          groupOrigin = ImGui::GetCursorScreenPos();
             const Internal::Strip strip       = Internal::layoutStrip( *this, groupOrigin.x );
-            const float32         radius      = Internal::kKeyRadius * EditorThemeUtil::getDPIScale();
+            const float32         radius      = Internal::kKeyRadius.toScreen();
             const float64         span        = Internal::computeSpan( *this );
             ImDrawList*           pDrawList   = ImGui::GetWindowDrawList();
             float32               groupBottom = groupOrigin.y;

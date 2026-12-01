@@ -34,12 +34,12 @@ namespace sw::editor
     {
         struct EditorViewportOverlaysInternal
         {
-            static constexpr float32 kSnapDistance         = 16.0f; ///< 가장자리에 붙는 거리(배율 1)
-            static constexpr float32 kEdgeMargin           = 6.0f;  ///< 가장자리에 붙은 바와 뷰포트 테두리 사이(배율 1)
-            static constexpr float32 kViewModeComboColumns = 13.0f; ///< 보기 모드 콤보 폭(숫자 "0" 칸 수)
-            static constexpr float32 kCameraSpeedColumns   = 9.0f;  ///< 카메라 속도 슬라이더 폭(칸 수)
-            static constexpr float32 kCameraSpeedMin       = 0.5f;
-            static constexpr float32 kCameraSpeedMax       = 20.0f;
+            static constexpr EditorPx kSnapDistance{ 16.0f };        ///< 가장자리에 붙는 거리(배율 1)
+            static constexpr EditorPx kEdgeMargin{ 6.0f };           ///< 가장자리에 붙은 바와 뷰포트 테두리 사이(배율 1)
+            static constexpr float32  kViewModeComboColumns = 13.0f; ///< 보기 모드 콤보 폭(숫자 "0" 칸 수)
+            static constexpr float32  kCameraSpeedColumns   = 9.0f;  ///< 카메라 속도 슬라이더 폭(칸 수)
+            static constexpr float32  kCameraSpeedMin       = 0.5f;
+            static constexpr float32  kCameraSpeedMax       = 20.0f;
             // 트랜스폼 바의 스냅 간격 고르기 값(이동 · 회전 도 · 크기)이다.
             template <size_t Count>
             using SnapValueList                                  = float32[Count]; // 이름 붙은 배열 상수(sw::array 는 constexpr 로 만들 수 없다)
@@ -384,7 +384,7 @@ namespace sw::editor
         EditorOverlayBarRuntime&       runtime = getRuntime( state._id );
         const float32                  scale   = EditorThemeUtil::getDPIScale();
         // 가장자리에 붙은 바는 테두리에서 조금 띄운다 — 뷰포트 안쪽 영역(여백을 뺀 크기)에서 위치를 계산한다.
-        const float32 margin = EditorViewportOverlaysInternal::kEdgeMargin * scale;
+        const float32 margin = EditorViewportOverlaysInternal::kEdgeMargin.toScreen();
         const float2  innerSize{ MathUtil::max( canvasSize._x - margin * 2.0f, 1.0f ), MathUtil::max( canvasSize._y - margin * 2.0f, 1.0f ) };
         float2        position = EditorViewportOverlayLayout::computePosition( state, runtime._lastSize, innerSize );
         position               = float2{ position._x + margin, position._y + margin };
@@ -489,7 +489,7 @@ namespace sw::editor
             runtime._bDragging = SW_FALSE;
             // 놓은 위치(여백 안쪽 기준)로 붙은 쪽 · 비율을 정한다.
             EditorViewportOverlaysViewModel::dropBar( state._id, float2{ runtime._dragPosition._x - margin, runtime._dragPosition._y - margin }, runtime._lastSize, innerSize,
-                                                      EditorViewportOverlaysInternal::kSnapDistance * scale );
+                                                      EditorViewportOverlaysInternal::kSnapDistance.toScreen() );
         }
         if ( const EditorPopupScope popupScope = EditorInputGUI::beginItemContextMenu( "##overlayMenu" ) )
         {

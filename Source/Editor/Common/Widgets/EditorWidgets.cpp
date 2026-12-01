@@ -575,20 +575,41 @@ namespace sw::editor
         ImGui::TextDisabled( "%s", pText );
     }
 
-    bool EditorWidgets::drawSearchField( const utf8* pID, utf8* pBuffer, uint32 bufferBytes, const utf8* pHint, float32 width,
+    EditorWidth EditorWidth::px( const EditorPx& width )
+    {
+        return EditorWidth{ Kind::Screen, width.toScreen() };
+    }
+
+    void EditorWidth::applyToNextItem() const
+    {
+        switch ( _kind )
+        {
+            case Kind::Inherit:
+                return;
+            case Kind::FillLeaving:
+                ImGui::SetNextItemWidth( _value > 0.0f ? -_value : -1.0f ); // ImGui 의 음수 폭은 줄 끝에서 그만큼 남긴다
+                return;
+            case Kind::Columns:
+                ImGui::SetNextItemWidth( EditorChrome::measureColumns( _value ) );
+                return;
+            case Kind::Screen:
+                ImGui::SetNextItemWidth( _value );
+                return;
+        }
+    }
+
+    bool EditorWidgets::drawSearchField( const utf8* pID, utf8* pBuffer, uint32 bufferBytes, const utf8* pHint, EditorWidth width,
                                          bool bShowClear, const utf8* pMark )
     {
         if ( pBuffer == nullptr || bufferBytes == 0 )
             return false;
 
         const EditorIDScope searchID( pID != nullptr ? pID : "##search" );
-        if ( width < 0.0f )
-            ImGui::SetNextItemWidth( -1.0f );
-        else if ( width > 0.0f )
-            ImGui::SetNextItemWidth( width );
+        if ( width.isFill() == false )
+            width.applyToNextItem();
         else
         {
-            const float32     avail          = ImGui::GetContentRegionAvail().x;
+            const float32     avail          = ImGui::GetContentRegionAvail().x - width.getTrailing();
             const float32     clearWidth     = bShowClear ? ImGui::GetFrameHeight() + ImGui::GetStyle().ItemSpacing.x : 0.0f;
             constexpr float32 kMinFieldWidth = 4.0f; ///< 지우기 단추를 빼고도 입력란에 남아야 하는 최소 폭
             ImGui::SetNextItemWidth( ( avail > clearWidth + kMinFieldWidth ) ? ( avail - clearWidth ) : avail );
@@ -691,7 +712,7 @@ namespace sw::editor
         const float32 spacing    = ImGui::GetStyle().ItemSpacing.x;
         const float32 avail      = ImGui::GetContentRegionAvail().x;
         const float32 fieldWidth = avail - countWidth - spacing;
-        const bool    bChanged   = drawSearchField( pID, pBuffer, bufferBytes, pHint, fieldWidth > 0.0f ? fieldWidth : -1.0f, false, pMark );
+        const bool    bChanged   = drawSearchField( pID, pBuffer, bufferBytes, pHint, fieldWidth > 0.0f ? EditorWidth::measured( fieldWidth ) : EditorWidth::fill(), false, pMark );
         if ( fieldWidth > 0.0f )
         {
             ImGui::SameLine( 0.0f, spacing );
@@ -701,12 +722,9 @@ namespace sw::editor
         return bChanged;
     }
 
-    bool EditorWidgets::drawTextField( const utf8* pLabel, string& text, float32 width )
+    bool EditorWidgets::drawTextField( const utf8* pLabel, string& text, EditorWidth width )
     {
-        if ( width < 0.0f )
-            ImGui::SetNextItemWidth( -1.0f );
-        else if ( width > 0.0f )
-            ImGui::SetNextItemWidth( width );
+        width.applyToNextItem();
 
         // 버퍼로 `string` 을 그대로 넘긴다. 모자라면 아래 콜백이 늘려 주므로 길이 상한이 없다. id 는 이름표 전체(`###` 뒤만 — 언어와 무관)다.
         const utf8* pID = pLabel != nullptr ? pLabel : "##text";
@@ -715,7 +733,7 @@ namespace sw::editor
         return ImGui::InputText( "##value", text.data(), text.capacity() + 1, ImGuiInputTextFlags_CallbackResize, &EditorWidgetsInternal::resizeStringCallback, &text );
     }
 
-    bool EditorWidgets::drawEditableAssetPath( const utf8* pID, EditableAssetPath& path, float32 width )
+    bool EditorWidgets::drawEditableAssetPath( const utf8* pID, EditableAssetPath& path, EditorWidth width )
     {
         (void)drawTextField( pID, path._draft, width ); // 글자마다 바뀌는 글 — 확정은 칸을 떠날 때 한 번
         if ( ImGui::IsItemDeactivatedAfterEdit() == false )

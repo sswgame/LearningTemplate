@@ -70,9 +70,9 @@ namespace sw::editor
         {
             static constexpr EditorPanelSize kInitialSize = EditorPanelSize::ofText( 96.0f, 22.0f ); ///< 떠 있는 창으로 처음 열 때의 크기(글자 칸 · 줄)
             /** @brief 미터가 이 dB 보다 크면 노랑, kClipDb 보다 크면 빨강으로 그립니다. */
-            static constexpr float32 kMeterWarnDb = -18.0f;
-            static constexpr float32 kClipDb      = -3.0f;
-            static constexpr float32 kStripHeight = 150.0f;
+            static constexpr float32  kMeterWarnDb = -18.0f;
+            static constexpr float32  kClipDb      = -3.0f;
+            static constexpr EditorPx kStripHeight{ 150.0f };
 
             static Color getMeterColor( float32 decibel )
             {
@@ -197,14 +197,14 @@ namespace sw::editor
                 ImGui::Text( "%.1f dB", static_cast<float64>( heldDb ) );
 
             float32 volume = status._userVolume;
-            if ( EditorWidgets::vSliderFloat( SW_WIDGET_ID( "##Volume" ), ImVec2{ 28.0f * dpi, Internal::kStripHeight * dpi }, &volume, 0.0f, 1.0f, "" ) )
+            if ( EditorWidgets::vSliderFloat( SW_WIDGET_ID( "##Volume" ), ImVec2{ 28.0f * dpi, Internal::kStripHeight.toScreen() }, &volume, 0.0f, 1.0f, "" ) )
                 _model.setBusVolume( busIndex, volume );
             EditorAutomationMarks::recordFormat( "audiomixer.volume.%#", name );
             EditorWidgets::drawTooltip( SW_LOCKEY( "EdTip", "UserVolumeTheOptionsMenuValueCtrl" ) );
 
             ImGui::SameLine();
             const ImVec2 meterMin  = ImGui::GetCursorScreenPos();
-            const ImVec2 meterSize = ImVec2{ 10.0f * dpi, Internal::kStripHeight * dpi };
+            const ImVec2 meterSize = ImVec2{ 10.0f * dpi, Internal::kStripHeight.toScreen() };
             ImGui::Dummy( meterSize );
             ImDrawList*  pDrawList = ImGui::GetWindowDrawList();
             const ImVec2 meterMax{ meterMin.x + meterSize.x, meterMin.y + meterSize.y };

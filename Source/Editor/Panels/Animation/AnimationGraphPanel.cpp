@@ -664,7 +664,7 @@ namespace sw::editor
         if ( bEditing == false )
             _nameFieldShown = string( inoutName.view() );
         string& text = bEditing ? _nameFieldBuffer : _nameFieldShown;
-        (void)EditorWidgets::drawTextField( pID, text, -FLT_MIN );
+        (void)EditorWidgets::drawTextField( pID, text, EditorWidth::fill() );
         if ( ImGui::IsItemActivated() )
         {
             _nameFieldID     = fieldID;

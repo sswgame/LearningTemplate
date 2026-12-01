@@ -51,6 +51,7 @@ namespace sw::editor
             /** @brief 이름 칸의 글자 칸 수입니다. */
             static constexpr float32 kNameFieldColumns    = 28.0f;
             static constexpr float32 kPatternFieldColumns = 21.0f;
+            static constexpr float32 kReplayFileColumns   = 37.0f;
 
             /** @brief 마우스 버튼 상태 문구의 색입니다. 눌림과 뗌에 따라 다릅니다. */
             static constexpr Color kButtonDownText{ 0.2f, 1.0f, 0.2f, 1.0f };
@@ -183,7 +184,7 @@ namespace sw::editor
     void InputMapPanel::drawActionList()
     {
         ImGui::SeparatorText( SW_LOCKEY( "EdSection", "Actions" ) );
-        EditorWidgets::drawSearchField( "##inputMapActionFilter", _arrActionFilter, constant::buffer::kMax64, SW_LOCKEY( "EditorInputMap", "FilterActionsHint" ), 0.0f, true, "inputMap.filter" );
+        EditorWidgets::drawSearchField( "##inputMapActionFilter", _arrActionFilter, constant::buffer::kMax64, SW_LOCKEY( "EditorInputMap", "FilterActionsHint" ), EditorWidth::fill(), true, "inputMap.filter" );
         const EditorListFilter filter{ string_view( _arrActionFilter ) };
         const InputMap&        inputMap = _document.getInputMap();
         _document.collectVisibleActions( filter, _listVisibleAction );
@@ -445,7 +446,7 @@ namespace sw::editor
 
     void InputMapPanel::drawCommandPatternTester()
     {
-        EditorWidgets::drawTextField( EditorThemeUtil::makeStableLabel( SW_LOCKEY( "EdWidget", "PatternNumpadNotation" ), "Pattern (numpad notation)" ), _testComboPattern, EditorChrome::measureColumns( InputMapPanelInternal::kPatternFieldColumns ) );
+        EditorWidgets::drawTextField( EditorThemeUtil::makeStableLabel( SW_LOCKEY( "EdWidget", "PatternNumpadNotation" ), "Pattern (numpad notation)" ), _testComboPattern, EditorWidth::columns( InputMapPanelInternal::kPatternFieldColumns ) );
         EditorWidgets::drawTooltip( SW_LOCKEY( "EditorInputMap", "PatternTip" ) );
         ImGui::SameLine();
         if ( _document.getInputMap().getActionBuffer().wasCommandPatternTriggered( sw::hashed_string( _testComboPattern.c_str() ), sw::Duration::fromSeconds( 0.8 ) ) )
@@ -503,7 +504,7 @@ namespace sw::editor
     {
         if ( const EditorTreeNodeScope section = EditorWidgets::drawTreeNode( { EditorTreeNodeShape::Header, SW_LOCKEY( "EdSection", "AddNewActionLayer" ) } ) )
         {
-            EditorWidgets::drawTextField( EditorThemeUtil::makeStableLabel( SW_LOCKEY( "EdWidget", "NewActionName" ), "New Action Name" ), _newActionName, EditorChrome::measureColumns( InputMapPanelInternal::kNameFieldColumns ) );
+            EditorWidgets::drawTextField( EditorThemeUtil::makeStableLabel( SW_LOCKEY( "EdWidget", "NewActionName" ), "New Action Name" ), _newActionName, EditorWidth::columns( InputMapPanelInternal::kNameFieldColumns ) );
             EditorWidgets::drawTooltip( SW_LOCKEY( "EditorInputMap", "NewActionNameTip" ) );
 
             ImGui::SameLine();
@@ -523,7 +524,7 @@ namespace sw::editor
             }
             EditorWidgets::drawTooltip( SW_LOCKEY( "EditorInputMap", "CreateActionTip" ) );
 
-            EditorWidgets::drawTextField( EditorThemeUtil::makeStableLabel( SW_LOCKEY( "EdWidget", "NewLayerName" ), "New Layer Name" ), _newLayerName, EditorChrome::measureColumns( InputMapPanelInternal::kNameFieldColumns ) );
+            EditorWidgets::drawTextField( EditorThemeUtil::makeStableLabel( SW_LOCKEY( "EdWidget", "NewLayerName" ), "New Layer Name" ), _newLayerName, EditorWidth::columns( InputMapPanelInternal::kNameFieldColumns ) );
             EditorWidgets::drawTooltip( SW_LOCKEY( "EditorInputMap", "NewLayerNameTip" ) );
             ImGui::SameLine();
             EditorWidgets::drawInlineLabel( SW_LOCKEY( "EdField", "Priority" ) );
@@ -830,7 +831,7 @@ namespace sw::editor
         ImGui::TextDisabled( "%s", SW_LOCKEY( "EditorInputMap", "ReplayHint" ) );
         ImGui::Separator();
 
-        (void)EditorWidgets::drawEditableAssetPath( "##ReplayFile", _document.editReplayFilePath(), 260.0f ); // 확정한 경로만 Save · Load 가 쓴다
+        (void)EditorWidgets::drawEditableAssetPath( "##ReplayFile", _document.editReplayFilePath(), EditorWidth::columns( InputMapPanelInternal::kReplayFileColumns ) ); // 확정한 경로만 Save · Load 가 쓴다
         EditorWidgets::drawTooltip( SW_LOCKEY( "EditorInputMap", "ReplayFileTip" ) );
 
         EditorChrome::sameLineIfFits( EditorChrome::measureSmallButton( SW_LOCKEY( "EdText", "SaveReplay" ) ) );

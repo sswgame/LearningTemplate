@@ -167,12 +167,9 @@ namespace sw::editor
 
     void EditorPropertyGrid::drawSearchBarWithOptions( const utf8* pFieldTooltip )
     {
-        const float32 buttonWidth = ImGui::GetFrameHeight();
-        const float32 spacing     = ImGui::GetStyle().ItemSpacing.x;
-        // drawSearchField 는 width 뒤에 지우기 단추(상태 아이콘이라 한 변이 프레임 높이)를 더 그린다. 둘을 빼야 보기 옵션 단추가 패널 오른쪽 밖으로 밀려나지 않는다.
-        const float32 clearWidth = ImGui::GetFrameHeight();
-        const float32 fieldWidth = MathUtil::max( ImGui::GetContentRegionAvail().x - buttonWidth - clearWidth - spacing * 2.0f, 1.0f );
-        EditorWidgets::drawSearchField( "##propFilter", _propertyFilter, SW_LOCKEY( "EditorInspector", "SearchPropertiesHint" ), fieldWidth );
+        // 보기 옵션 단추(한 변이 프레임 높이)와 그 앞 간격을 줄 끝에 남긴다. 지우기 단추 자리는 검색 칸이 스스로 뺀다.
+        const float32 optionsWidth = ImGui::GetFrameHeight() + ImGui::GetStyle().ItemSpacing.x;
+        EditorWidgets::drawSearchField( "##propFilter", _propertyFilter, SW_LOCKEY( "EditorInspector", "SearchPropertiesHint" ), EditorWidth::fillLeaving( optionsWidth ) );
         if ( pFieldTooltip != nullptr )
             EditorWidgets::drawTooltip( pFieldTooltip );
         ImGui::SameLine();
@@ -205,7 +202,7 @@ namespace sw::editor
     {
         if ( pMarkKey != nullptr )
         {
-            EditorWidgets::drawSearchField( "##propFilter", _propertyFilter, SW_LOCKEY( "EditorInspector", "SearchPropertiesHint" ), 0.0f, false, pMarkKey );
+            EditorWidgets::drawSearchField( "##propFilter", _propertyFilter, SW_LOCKEY( "EditorInspector", "SearchPropertiesHint" ), EditorWidth::fill(), false, pMarkKey );
             return;
         }
         EditorWidgets::drawSearchField( "##propFilter", _propertyFilter, SW_LOCKEY( "EditorInspector", "SearchPropertiesHint" ) );

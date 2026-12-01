@@ -71,7 +71,7 @@ namespace sw::editor
             /** @brief 휠 한 단계의 확대 배율입니다. 1 보다 작으면 확대입니다. */
             static constexpr float32 kTimelineWheelZoomFactor = 0.8f;
             /** @brief 스레드 이름 영역의 폭입니다. UI 단위이며 DPI 배율을 곱합니다. */
-            static constexpr float32 kTimelineLabelWidth = 120.0f;
+            static constexpr float32 kTimelineLabelColumns = 17.0f;
 
             /** @brief 슬롯마다 다른 색을 냅니다. 슬롯 번호로 색상환을 돌려 고릅니다. */
             static ImU32 computeSlotColor( uint32 slot )
@@ -487,7 +487,7 @@ namespace sw::editor
         }
         ImGui::SameLine();
         constexpr float32 kTraceSearchColumns = 20.0f; ///< 글자 칸 수
-        EditorWidgets::drawSearchField( "##traceSearch", _timeline.editTraceSearch(), constant::buffer::kMax128, SW_LOCKEY( "EditorProfiler", "FindScopeHint" ), EditorChrome::measureColumns( kTraceSearchColumns ), false, "profiler.timeline.traceSearch" );
+        EditorWidgets::drawSearchField( "##traceSearch", _timeline.editTraceSearch(), constant::buffer::kMax128, SW_LOCKEY( "EditorProfiler", "FindScopeHint" ), EditorWidth::columns( kTraceSearchColumns ), false, "profiler.timeline.traceSearch" );
         if ( _timeline.getTraceStatus().empty() == false )
             ImGui::TextDisabled( "%s", _timeline.getTraceStatus().c_str() );
     }
@@ -510,7 +510,7 @@ namespace sw::editor
     {
         const float32    dpiScale = EditorThemeUtil::getDPIScale();
         TimelineGeometry geometry;
-        geometry._labelWidth = ProfilerPanelInternal::kTimelineLabelWidth * dpiScale;
+        geometry._labelWidth = EditorChrome::measureColumns( ProfilerPanelInternal::kTimelineLabelColumns );
         geometry._laneHeight = ImGui::GetTextLineHeight() + 4.0f * dpiScale;
         geometry._rowGap     = 2.0f * dpiScale;
         geometry._origin     = ImGui::GetCursorScreenPos();

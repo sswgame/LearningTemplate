@@ -83,7 +83,7 @@ namespace sw::editor
         const auto   it     = _mapEditBuffer.find( itemID );
         string       shown{ pCurrent };
         string&      text = it != _mapEditBuffer.end() ? it->second : shown;
-        EditorWidgets::drawTextField( pID, text, -1.0f );
+        EditorWidgets::drawTextField( pID, text, EditorWidth::fill() );
         if ( ImGui::IsItemActivated() )
             _mapEditBuffer[itemID] = text;
         if ( ImGui::IsItemDeactivated() == false )

@@ -295,9 +295,8 @@ namespace sw::editor
                 }
             }
             constexpr float32 kSearchColumns = 34.0f; ///< 검색 칸의 글자 칸 수
-            const float32     searchWidth    = EditorChrome::measureColumns( kSearchColumns );
-            EditorChrome::sameLineIfFits( searchWidth );
-            EditorWidgets::drawSearchField( "##locFilter", _localizationFilter, SW_LOCKEY( "EditorDataTable", "SearchHint" ), searchWidth, false, "dataTable.search" );
+            EditorChrome::sameLineIfFits( EditorChrome::measureColumns( kSearchColumns ) );
+            EditorWidgets::drawSearchField( "##locFilter", _localizationFilter, SW_LOCKEY( "EditorDataTable", "SearchHint" ), EditorWidth::columns( kSearchColumns ), false, "dataTable.search" );
             EditorChrome::sameLineIfFits( EditorChrome::measureCheckbox( SW_LOCKEY( "EditorDataTable", "NeedsWorkOnly" ) ) );
             (void)EditorWidgets::drawToggle( { EditorToggleShape::Checkbox, SW_LOCKEY( "EditorDataTable", "NeedsWorkOnly" ), &_bNeedsWorkOnly } );
             EditorWidgets::drawTooltip( SW_LOCKEY( "EditorDataTable", "NeedsWorkOnlyTip" ) );
@@ -343,7 +342,7 @@ namespace sw::editor
                 cellStyle.push( EditorStyleColor{ ImGuiCol_Border, SW_THEME_COLOR( "Signal", "Error" ) } );
             // 확인 단추 자리를 남기고 칸이 나머지 폭을 채운다(폭 인자 0 은 이 값을 쓴다).
             ImGui::SetNextItemWidth( bConfirmable ? -( EditorChrome::measureSmallButton( SW_LOCKEY( "EditorDataTable", "ConfirmTranslation" ) ) + ImGui::GetStyle().ItemSpacing.x ) : -1.0f );
-            bChanged = EditorWidgets::drawTextField( "##tr", text, 0.0f );
+            bChanged = EditorWidgets::drawTextField( "##tr", text );
             if ( ImGui::IsItemActivated() )
                 _model.beginRecordEdit( record ); // 활성이 된 프레임에는 아직 글이 바뀌지 않았다
         }
@@ -465,7 +464,7 @@ namespace sw::editor
             }
 
             ImGui::TableSetColumnIndex( 1 );
-            const bool bSourceChanged = EditorWidgets::drawTextField( "##source", record._source, -1.0f );
+            const bool bSourceChanged = EditorWidgets::drawTextField( "##source", record._source, EditorWidth::fill() );
             if ( ImGui::IsItemActivated() )
                 _model.beginRecordEdit( record );
             EditorAutomationMarks::recordFormat( "dataTable.source.%#", record._key.c_str() );

@@ -419,6 +419,56 @@ namespace sw::editor
     // ------------------------------------------------------------------------------
     class EditorTabScope;
     class EditorStyleScope;
+    class EditorPx; // Common/GUI/Theme/EditorThemeUtil.h
+
+    /**
+     * @class EditorWidth
+     * @brief 입력 칸의 폭입니다. 글자 칸 수 · 논리 px(`EditorPx`) · 남은 폭 채우기 가운데 하나를 이름으로 고릅니다.
+     * @details 맨 float 하나가 "0 은 기본, 음수는 채우기, 양수는 화면 px" 를 함께 뜻하면 부르는 곳마다 DPI 배율을 곱하거나 빠뜨린다.
+     *          float 에서 저절로 만들어지지 않으니 배율 없는 리터럴을 넘길 수 없다(언리얼 Slate 가 폭을 슬레이트 단위로만 받는 것과 같은 자리).
+     *          글을 담는 칸은 `columns`, 글과 무관한 크기는 `px`, 줄 끝까지는 `fill` · `fillLeaving` 을 쓴다.
+     */
+    class SW_EDITOR_API EditorWidth
+    {
+    public:
+        /** @brief 폭을 건드리지 않습니다. 부르는 쪽이 `SetNextItemWidth` · `drawPropertyRowLabel` 로 정한 폭이나 ImGui 기본 폭을 씁니다. */
+        static EditorWidth inherit() { return EditorWidth{ Kind::Inherit, 0.0f }; }
+        /** @brief 줄의 남은 폭을 모두 씁니다. */
+        static EditorWidth fill() { return EditorWidth{ Kind::FillLeaving, 0.0f }; }
+        /** @brief 줄 끝에 @p trailingScreenPx(뒤에 올 단추 · 글을 이번 프레임에 잰 화면 px)를 남기고 채웁니다. */
+        static EditorWidth fillLeaving( float32 trailingScreenPx ) { return EditorWidth{ Kind::FillLeaving, trailingScreenPx }; }
+        /** @brief 숫자 "0" 의 폭으로 @p count 칸입니다(`EditorChrome::measureColumns`). 글꼴 크기 · DPI 를 따릅니다. */
+        static EditorWidth columns( float32 count ) { return EditorWidth{ Kind::Columns, count }; }
+        /** @brief 96 DPI 기준 논리 px 입니다. */
+        static EditorWidth px( const EditorPx& width );
+        /** @brief 이번 프레임에 ImGui 로 잰 화면 px(글 폭 · 남은 폭으로 셈한 값)입니다. 리터럴은 `columns` · `px` 로 넘긴다. */
+        static EditorWidth measured( float32 screenPx ) { return EditorWidth{ Kind::Screen, screenPx }; }
+
+        /** @brief 다음 항목의 폭을 정합니다. `inherit` 면 아무것도 하지 않습니다. */
+        void applyToNextItem() const;
+        /** @brief 채우기(`fill` · `fillLeaving`)면 true 입니다. */
+        [[nodiscard]] bool isFill() const { return _kind == Kind::FillLeaving; }
+        /** @brief 채우기일 때 줄 끝에 남길 화면 px 입니다. 채우기가 아니면 0 입니다. */
+        [[nodiscard]] float32 getTrailing() const { return _kind == Kind::FillLeaving ? _value : 0.0f; }
+
+    private:
+        enum class Kind : uint8
+        {
+            Inherit,
+            FillLeaving,
+            Columns,
+            Screen,
+        };
+        EditorWidth( Kind kind, float32 value )
+            : _value( value )
+            , _kind( kind )
+        {
+        }
+
+    private:
+        float32 _value;
+        Kind    _kind;
+    };
 
     class SW_EDITOR_API EditorWidgets
     {
@@ -522,19 +572,19 @@ namespace sw::editor
         static void drawPanelStatus( const utf8* pText );
 
         /**
-         * @brief C 버퍼를 쓰는 검색 필드를 그립니다. width 가 0 이면 사용 가능한 너비, 음수면 한 줄 전체입니다.
-         * @details @p pHint 가 nullptr 이면 현재 로케일의 "Search..." 를 쓴다.
+         * @brief C 버퍼를 쓰는 검색 필드를 그립니다.
+         * @details @p pHint 가 nullptr 이면 현재 로케일의 "Search..." 를 쓴다. 채우기 폭이면 지우기 단추 자리를 빼고 채운다.
          * @param pMark 시나리오가 누를 레이블입니다. 입력 칸에 찍는다 - 부르는 쪽이 뒤에 찍으면 마지막 항목인 지우기 단추에 찍힌다.
          */
         static bool drawSearchField( const utf8* pID, utf8* pBuffer, uint32 bufferBytes, const utf8* pHint = nullptr,
-                                     float32 width = 0.0f, bool bShowClear = true, const utf8* pMark = nullptr );
+                                     EditorWidth width = EditorWidth::fill(), bool bShowClear = true, const utf8* pMark = nullptr );
 
         /**
          * @brief fixed_string 검색 필드 오버로드입니다.
          */
         template <uint32 N>
         static bool drawSearchField( const utf8* pID, fixed_string<N>& str, const utf8* pHint = nullptr,
-                                     float32 width = 0.0f, bool bShowClear = true, const utf8* pMark = nullptr )
+                                     EditorWidth width = EditorWidth::fill(), bool bShowClear = true, const utf8* pMark = nullptr )
         {
             return drawSearchField( pID, str.data(), str.capacity(), pHint, width, bShowClear, pMark );
         }
@@ -565,9 +615,9 @@ namespace sw::editor
          *          복사해 편집한 뒤 되쓰면 그 크기를 넘는 문자열이 잘려서 긴 대사의 뒷부분이 사라진다.
          * @param pLabel ImGui 라벨입니다. `##` 로 시작하면 라벨을 감추고, 보이는 부분이 있으면 칸 앞(왼쪽)에 흐린 이름표로 그립니다(ImGui 기본은 오른쪽).
          * @param text   편집 대상입니다. 값이 바뀔 때만 갱신됩니다.
-         * @param width  0 이면 ImGui 기본 폭, 음수면 남은 폭 전부, 양수면 그 폭입니다.
+         * @param width  칸 폭입니다. 기본은 부르는 쪽이 정한 폭을 그대로 쓴다(`EditorWidth::inherit`).
          */
-        static bool drawTextField( const utf8* pLabel, string& text, float32 width = 0.0f );
+        static bool drawTextField( const utf8* pLabel, string& text, EditorWidth width = EditorWidth::inherit() );
         /**
          * @brief `drawTextField` 의 여러 줄 버전입니다(`PROPERTY( Multiline )`). 높이는 @p lineCount 줄만큼이고 폭은 남은 폭 전부입니다.
          * @param pHint 비어 있고 치는 중이 아닐 때 칸 안에 흐리게 보일 안내입니다(ImGui 여러 줄 칸에는 힌트가 없어 빈 상자만 남았다). nullptr 이면 없다.
@@ -707,9 +757,9 @@ namespace sw::editor
         /**
          * @brief @p path 의 고치는 글 칸을 그립니다. 사용자가 칸을 떠나거나 Enter 를 눌러 글이 확정 경로로 바뀌었을 때만 true 입니다.
          * @details 확정을 거절하면(`EditableAssetPath::commit`) 글은 남겨 사용자가 고치게 하고 로그로 이유를 알린다. 칸을 고치지 않는 동안은 확정 경로를 보인다.
-         * @param width 0 이면 ImGui 기본 폭, 음수면 남은 폭 전부입니다(`drawTextField` 와 같다).
+         * @param width 칸 폭입니다(`drawTextField` 와 같다).
          */
-        [[nodiscard]] static bool drawEditableAssetPath( const utf8* pID, EditableAssetPath& path, float32 width );
+        [[nodiscard]] static bool drawEditableAssetPath( const utf8* pID, EditableAssetPath& path, EditorWidth width );
 
         /**
          * @brief 애셋 경로 표시, 드래그앤드롭 수신(Payload), 클리어/찾아보기 버튼을 지원하는 애셋 슬롯을 그립니다.

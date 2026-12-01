@@ -180,7 +180,7 @@ namespace sw::editor
 
     void CatalogPanel::drawFileList()
     {
-        EditorWidgets::drawSearchField( "##catalogFilter", _filter, SW_LOCKEY( "EditorCatalog", "FilterHint" ), -1.0f, false );
+        EditorWidgets::drawSearchField( "##catalogFilter", _filter, SW_LOCKEY( "EditorCatalog", "FilterHint" ), EditorWidth::fill(), false );
         EditorAutomationMarks::record( "catalog.filter" );
         if ( _bIndexLoaded == false )
         {

@@ -26,7 +26,7 @@ namespace sw::editor
         struct CatalogTableEditorInternal
         {
             static constexpr float32 kColumnWidth            = 130.0f; ///< 96 DPI 기준입니다
-            static constexpr float32 kCurveKeyFieldWidth     = 110.0f; ///< 곡선 키 줄의 칸 폭(96 DPI)
+            static constexpr float32 kCurveKeyFieldColumns   = 16.0f;  ///< 곡선 키 줄의 칸 폭(글자 칸 수)
             static constexpr float32 kChildColumnWidth       = 120.0f; ///< 수와 Children · Curves 단추
             static constexpr float32 kChildActionColumnWidth = 210.0f; ///< 자식 창의 Up · Down · Reset · Remove 단추
             static constexpr int32   kExtraColumnCount       = 2;      ///< 자식 수 · 행 동작
@@ -107,7 +107,7 @@ namespace sw::editor
         if ( inoutDocument.getInheritanceError().empty() == false )
             ImGui::TextColored( EditorColorUtil::toImVec4( SW_THEME_COLOR( "Signal", "Error" ) ), "%s", inoutDocument.getInheritanceError().c_str() );
         // 언리얼 Data Table 의 행 검색처럼 칸 값으로 거른다.
-        EditorWidgets::drawSearchField( "##catalogRowFilter", _rowFilter, SW_LOCKEY( "EdCommon", "SearchHint" ), -1.0f, false );
+        EditorWidgets::drawSearchField( "##catalogRowFilter", _rowFilter, SW_LOCKEY( "EdCommon", "SearchHint" ), EditorWidth::fill(), false );
 
         bool bFirstCell        = true;
         bool bFirstCurveButton = true;
@@ -212,7 +212,7 @@ namespace sw::editor
         for ( size_t columnIndex = 0; columnIndex < group._listColumn.size(); ++columnIndex )
         {
             ImGui::TableSetColumnIndex( static_cast<int32>( columnIndex ) + 1 );
-            drawCell( document, elementIndex, group._listColumn[columnIndex], inoutbFirstCell, -1.0f );
+            drawCell( document, elementIndex, group._listColumn[columnIndex], inoutbFirstCell, EditorWidth::fill() );
             inoutbFirstCell = false;
         }
 
@@ -252,7 +252,7 @@ namespace sw::editor
         }
     }
 
-    void CatalogTableEditor::drawCell( const CatalogDocument& document, int32 elementIndex, const string& column, bool bFirstCell, float32 width )
+    void CatalogTableEditor::drawCell( const CatalogDocument& document, int32 elementIndex, const string& column, bool bFirstCell, EditorWidth width )
     {
         const EditorIDScope idScope( column.c_str() );
         const string*       pValue     = document.findCellValue( elementIndex, column );
@@ -286,7 +286,7 @@ namespace sw::editor
         }
     }
 
-    bool CatalogTableEditor::drawValueField( string_view shown, bool bAbsent, bool bDim, float32 width, bool bMarkFirst, string& outCommitted )
+    bool CatalogTableEditor::drawValueField( string_view shown, bool bAbsent, bool bDim, EditorWidth width, bool bMarkFirst, string& outCommitted )
     {
         const ImGuiID cellID   = ImGui::GetID( "##cell" );
         const bool    bEditing = _editID == cellID;
@@ -500,7 +500,7 @@ namespace sw::editor
                 // 휠클릭 = 상속값으로(R10) — 이 원소가 적은 열쇠 아닌 칸만(행 메뉴의 Unset 과 같은 조건 · 같은 편집).
                 string            committed;
                 EditorChromeScope resetGroup = EditorWidgets::beginResetToDefaultGroup();
-                const bool        bCommitted = drawValueField( cell._value, cell._bWritten == false, cell._bInherited, -1.0f, inoutbFirstCell, committed );
+                const bool        bCommitted = drawValueField( cell._value, cell._bWritten == false, cell._bInherited, EditorWidth::fill(), inoutbFirstCell, committed );
                 bool              bHovered   = false;
                 const bool        bReset     = resetGroup.finishResetToDefaultGroup( cell._bWritten && cell._bKey == false, bHovered );
                 if ( bCommitted )
@@ -591,7 +591,7 @@ namespace sw::editor
         {
             const EditorIDScope idScope2( key._elementIndex );
             // 폭을 칸마다 넘긴다 — 남은 폭 전부를 쓰면 첫 칸이 줄을 다 차지해 값 · 보간 칸이 창 밖으로 밀렸다.
-            const float32 fieldWidth = CatalogTableEditorInternal::kCurveKeyFieldWidth * EditorThemeUtil::getDPIScale();
+            const EditorWidth fieldWidth = EditorWidth::columns( CatalogTableEditorInternal::kCurveKeyFieldColumns );
             drawCell( document, key._elementIndex, "_time", false, fieldWidth );
             ImGui::SameLine();
             drawCell( document, key._elementIndex, "_value", false, fieldWidth );
