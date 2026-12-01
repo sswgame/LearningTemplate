@@ -63,7 +63,7 @@ namespace sw::editor
      * @class CatalogXMLText
      * @brief 훑은 결과와 원문 편집 함수 모음입니다. 편집 함수는 새 원문을 돌려주며 실패하면 그 이유(`sw::Error`)입니다.
      */
-    class CatalogXMLText
+    class SW_EDITOR_API CatalogXMLText
     {
     public:
         /** @brief 원문을 훑습니다. 형식이 깨졌거나 루트가 없으면 그 이유입니다(문장은 무엇이 틀렸는지, 대상은 `line N`). */

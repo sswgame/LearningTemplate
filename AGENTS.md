@@ -36,11 +36,13 @@ Preserve existing project conventions unless the user explicitly requests otherw
 | `SW_GF_API` | `GameFramework.dll` (Base) | `SW_GF_EXPORTS` |
 | `SW_KIT_API` | kit DLL classes (`GameFramework/Kits`) | `SW_KIT_EXPORTS` / `SW_KIT_IMPORTS` |
 | `SW_KIT_SERVER_API` / `SW_KIT_CLIENT_API` | `GF_Server_<X>` / `GF_Client_<X>` | `SW_KIT_SERVER_EXPORTS` / `SW_KIT_CLIENT_EXPORTS` |
+| `SW_ONLINE_CORE_SERVER_API` | `GF_Server_OnlineCore` (linked by other server kits) | `SW_ONLINE_CORE_SERVER_EXPORTS` |
 | `SW_EDITOR_API` | `EditorModule.dll` | `SW_EDITOR_EXPORTS` |
 | `SW_DEVTOOLS_API` | `DevTools.dll` (not built for Shipping) | `SW_DEVTOOLS_EXPORTS` |
 | `SW_GAMESERVICE_API` | GameService locator in ModuleAPI (not a class macro) | — |
 
 - Never use `SW_GF_API` in a kit header — kit TUs do not define `SW_GF_EXPORTS`, so the class would be imported.
+- A kit header that another kit of the same kind includes needs its own macro: a shared macro resolves to dllexport in the including kit's TU too.
 - Server TUs do not define `SW_KIT_EXPORTS`; pure interfaces (pure virtuals / `= default` only) carry no export macro.
 
 ## Build

@@ -25,7 +25,7 @@ namespace sw
      * @brief 헤더 목록을 헤더 블록 바이트로 씁니다. 상태가 없습니다.
      * @details 값은 허프만 없이 글자 그대로 실리므로 블록에 `authorization` 의 토큰이 평문으로 든다. 그래서 지우며 늘고 주는 `SecretBuffer` 에만 쓴다.
      */
-    class SW_KIT_SERVER_API HPACKEncoder
+    class SW_ONLINE_CORE_SERVER_API HPACKEncoder
     {
     public:
         /** @brief @p listHeader 를 @p outListBlock 뒤에 붙입니다. 이름이 비었거나 대문자가 든 헤더가 있으면 아무것도 쓰지 않고 false 입니다(HTTP/2 는 소문자 이름만 허용한다). */
@@ -38,7 +38,7 @@ namespace sw
 namespace sw
 {
     /** @class HPACKDecoder @brief 헤더 블록 바이트를 읽습니다. 동적 표를 연결 하나 동안 들고 있으므로 연결마다 하나를 둡니다. */
-    class SW_KIT_SERVER_API HPACKDecoder
+    class SW_ONLINE_CORE_SERVER_API HPACKDecoder
     {
     public:
         static constexpr uint32 kDefaultTableSize       = 4096;      ///< SETTINGS_HEADER_TABLE_SIZE 의 처음 값

@@ -19,7 +19,7 @@ namespace sw
      * @struct OnlineProviderFile
      * @brief 제공자 설정 파일 한 쌍(제공자 JSON · 신뢰 PEM)을 읽습니다.
      */
-    struct SW_KIT_SERVER_API OnlineProviderFile
+    struct SW_ONLINE_CORE_SERVER_API OnlineProviderFile
     {
         /** @brief 항목 하나(객체임은 확인했다)를 읽습니다. 틀리면 그 이유입니다. */
         template <typename Config>
