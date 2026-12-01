@@ -22,7 +22,7 @@ namespace sw
     class ServiceCommitAttempt;
 
     /** @brief 멱등 기록 도우미입니다. 저장소 스레드(`ServiceStoreJob::run` 안)에서 씁니다. */
-    struct SW_KIT_SERVER_API ServiceIdempotency
+    struct SW_ONLINE_CORE_SERVER_API ServiceIdempotency
     {
         static const ServiceOpaqueTable& getTable();
         static string                    makeKey( string_view scope, uint64 keyHigh, uint64 keyLow );

@@ -65,7 +65,7 @@ namespace sw
      * @class HTTP2Connection
      * @brief 클라이언트 쪽 HTTP/2 연결입니다.
      */
-    class SW_KIT_SERVER_API HTTP2Connection
+    class SW_ONLINE_CORE_SERVER_API HTTP2Connection
     {
     public:
         static constexpr uint32 kDefaultWindowSize = 65535; ///< 연결 · 스트림 창의 처음 크기(RFC 9113 6.9.2)

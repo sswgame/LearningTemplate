@@ -24,7 +24,7 @@ namespace sw
     class JSONText;
 
     /** @brief JWT 를 서명해 만드는 쪽입니다(클라이언트 비밀 · 서비스 계정 단언 · 테스트 발급자). */
-    struct SW_KIT_SERVER_API JWTUtil
+    struct SW_ONLINE_CORE_SERVER_API JWTUtil
     {
         /** @brief @p payload(`JSONWriter::finish` 의 결과만 받는다 — 클레임 값을 글로 이어 붙여 다른 클레임을 끼워 넣는 모양을 형식으로 막는다)를 본문으로 서명한 압축 JWT 를 만듭니다. 헤더에는 `alg`, `typ`, `kid` 를 넣습니다. */
         [[nodiscard]] static bool makeSigned( INetSecurityProvider& provider, NetSignatureAlgorithm algorithm, string_view keyID, const JSONText& payload,
@@ -67,7 +67,7 @@ namespace sw
      * @class JWTVerified
      * @brief 서명과 클레임 규칙을 통과한 JWT 의 본문입니다. `JWTUnverified::verify` 만 만든다.
      */
-    class SW_KIT_SERVER_API JWTVerified
+    class SW_ONLINE_CORE_SERVER_API JWTVerified
     {
     public:
         ~JWTVerified();
@@ -106,7 +106,7 @@ namespace sw
      * @class JWTUnverified
      * @brief 읽기만 한 JWT 하나입니다. 머리(알고리즘 · kid · x5c)만 보이고, 본문 클레임은 `verify` 가 돌려준 `JWTVerified` 에서 읽는다.
      */
-    class SW_KIT_SERVER_API JWTUnverified
+    class SW_ONLINE_CORE_SERVER_API JWTUnverified
     {
     public:
         JWTUnverified();
@@ -144,7 +144,7 @@ namespace sw
      * @class JWKSKeyCache
      * @brief 발급자 하나의 JWKS 키(kid에서 공개 키로 가는 맵) 캐시입니다. 받은 시각과 다시 받을 시각을 보관합니다.
      */
-    class SW_KIT_SERVER_API JWKSKeyCache
+    class SW_ONLINE_CORE_SERVER_API JWKSKeyCache
     {
     public:
         /** @brief 공개 키를 JWK(JSON 객체 문자열)로 씁니다. 테스트의 가짜 JWKS 에 씁니다. */

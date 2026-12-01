@@ -40,7 +40,7 @@ namespace sw
      * @class HTTP2Client
      * @brief HTTP/2 클라이언트 하나입니다. `submitRequest`, `pollResponses`, `update` 는 한 스레드(주인)에서 부른다.
      */
-    class SW_KIT_SERVER_API HTTP2Client final : public IStreamHandler
+    class SW_ONLINE_CORE_SERVER_API HTTP2Client final : public IStreamHandler
     {
     public:
         /** @brief TLS 컨텍스트가 협상해야 하는 ALPN 이름입니다(`NetSecurity::createClientTLSContext` 의 마지막 인자). */
