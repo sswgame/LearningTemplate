@@ -26,7 +26,12 @@ namespace sw
         const hashed_string controllerName( controllerText.c_str() );
         GameObject*         pTrackObject = manager.findGameObjectByName( controllerName );
         if ( pTrackObject == nullptr )
+        {
             pTrackObject = manager.createGameObject( controllerName );
+            // 재생 장치다(재생이 다시 세운다). 세계 상태가 아니라 상태 해시 · 스냅숏에 들면 기록 tick 0 과 재생 tick 0 의 해시가 이 오브젝트만큼 갈렸다.
+            if ( pTrackObject != nullptr )
+                pTrackObject->setTransient( true );
+        }
         if ( pTrackObject == nullptr )
             return nullptr;
         IntentTrackControllerComponent* pTrack = pTrackObject->getComponent<IntentTrackControllerComponent>();

@@ -152,6 +152,11 @@ namespace sw
         virtual void collectStreamingFloorShapes( const float3& scale, vector<PhysicsShapeDesc3D>& outListShape ) const { (void)scale, (void)outListShape; }
         /** @brief `TeleportType::ResetPhysics` 순간이동이 부릅니다 — 이어받은 운동을 다음 물리 프레임에 지운다(틱 워커에서도 불리므로 입력 칸에 넘긴다). 기본은 할 일 없음. */
         virtual void resetMotion() {}
+        /**
+         * @brief 리플레이 키의 시뮬레이션 상태를 백엔드에 얹은 직후(첫 스텝 앞) 부릅니다(`ScenePhysicsSubsystem::applyPendingSimulationState`). 기본은 할 일 없음.
+         * @details 바디는 그 프레임의 트랜스폼으로 다시 지어진 뒤 키의 자세로 되돌아간다. 트랜스폼에서 잡아 둔 값(키네마틱 이동의 출발 자세)은 되돌린 자세로 맞춰야 첫 스텝이 기록과 같다.
+         */
+        virtual void onSimulationStateRestored( ScenePhysicsSubsystem& physics ) { (void)physics; }
         /** @brief 순간이동 표시를 읽고 지웁니다. */
         bool consumeTeleport() { return _bTeleportPending.exchange( false, std::memory_order_acq_rel ); }
         /** @brief 다음 물리 프레임에 백엔드 객체를 다시 만들게 합니다(게임 스레드 — 세터 · 속성 변경). */

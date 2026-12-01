@@ -412,7 +412,15 @@ namespace sw
             return;
         }
         // 바디의 사용자 값은 주인 오브젝트 id 라 씬 스냅숏의 id 표가 곧 사용자 값 표다.
-        (void)pScene->restoreSimulationState( span<const uint8>{ bytes.data(), bytes.size() }, mapObjectID ); // 지면 씬이 까닭을 남겼다. 재생 해시 대조가 갈린 틱에서 멈춘다
+        if ( pScene->restoreSimulationState( span<const uint8>{ bytes.data(), bytes.size() }, mapObjectID ) == false )
+            return; // 씬이 까닭을 남겼다. 재생 해시 대조가 갈린 틱에서 멈춘다
+        for ( const vector<PhysicsComponent*>& listComponent : _arrListComponent )
+        {
+            for ( PhysicsComponent* pComponent : listComponent )
+            {
+                pComponent->onSimulationStateRestored( *this );
+            }
+        }
     }
 
     void ScenePhysicsSubsystem::registerCollider2D( BoxCollider2DComponent* pCollider )

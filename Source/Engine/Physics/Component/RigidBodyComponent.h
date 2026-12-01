@@ -157,6 +157,8 @@ namespace sw
         /** @brief 보간하는 두 자세와 키네마틱 목표를 옮깁니다 — 바디는 물리 씬이 옮긴다(`ScenePhysicsSubsystem::onWorldOriginShifted`). */
         void onWorldOriginShifted( const float3& delta ) override;
         void onPrePhysicsStep( const FixedStepContext& context );
+        /** @brief 키네마틱 바디의 이동 출발 자세를 키에서 되돌린 바디 자세로 맞춥니다(트랜스폼에서 다시 지은 바디는 이미 옮긴 목표에서 출발해 첫 스텝이 기록과 갈렸다). */
+        void onSimulationStateRestored( ScenePhysicsSubsystem& physics ) override;
         void onPhysicsFrameEnd( const FixedStepContext& context );
         void releasePhysics( ScenePhysicsSubsystem& physics ) override;
         /** @brief 정적이고 트리거가 아니면 지금 자리의 바디 서술자 하나를 냅니다(`createBody` 와 같은 서술자). */

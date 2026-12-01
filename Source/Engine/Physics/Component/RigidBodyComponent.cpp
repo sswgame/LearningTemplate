@@ -527,6 +527,22 @@ namespace sw
             pScene->wakeBody( body ); // 잠든 바디는 힘을 받지 않는다 — 필드 안에서는 깨어 있어야 뜨고 흐른다
     }
 
+    void RigidBodyComponent::onSimulationStateRestored( ScenePhysicsSubsystem& physics )
+    {
+        const IPhysicsScene3D*  pScene = physics.findScene3D();
+        const uint32            index  = getPoseIndex();
+        const PhysicsBodyHandle body   = _pPosePage->_arrBody[index];
+        if ( _bodyType != PhysicsBodyType::Kinematic || pScene == nullptr || body.isValid() == false )
+            return;
+        float3     position{};
+        quaternion rotation{};
+        if ( pScene->getBodyTransform( body, position, rotation ) == false )
+            return;
+        _kinematicStartPosition = position;
+        _kinematicStartRotation = rotation;
+        _pPosePage->resetPose( index, position, rotation );
+    }
+
     void RigidBodyComponent::onPrePhysicsStep( const FixedStepContext& context )
     {
         ScenePhysicsSubsystem&  physics        = context.getPhysics();

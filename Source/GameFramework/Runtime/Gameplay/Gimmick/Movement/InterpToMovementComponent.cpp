@@ -19,7 +19,6 @@ namespace sw
         : _boundTickSource{}
         , _bWarnedNoTick{ SW_FALSE }
         , _bStarted{ SW_FALSE }
-        , _bPlaced{ SW_FALSE }
     {
     }
 
@@ -39,8 +38,8 @@ namespace sw
 
     void InterpToMovementComponent::onEndPlay()
     {
-        _bStarted = false;
-        _bPlaced  = false;
+        _bStarted        = false;
+        _lastAppliedTime = Duration::fromSeconds( -1.0 );
         Component::onEndPlay();
     }
 
@@ -115,12 +114,15 @@ namespace sw
         if ( pScene == nullptr || _bStarted == false )
             return;
         const float3 position = pOwner->getManager()->getWorldOrigin().toLocal( _startPosition ) + computeOffset( _listWaypoint, _segmentSeconds, _loopMode, seconds );
-        // 첫 자리는 시각이 정한 곳이다(이어 하기 · 늦게 든 서버 · 다시 오른 셀) — 시작 자리에서 걸어간 것으로 두면 키네마틱 바디가 한 프레임에 그 거리를 쓸어 위에 선 것을 날린다.
-        if ( _bPlaced == false )
-            pScene->teleportTo( position );
-        else
+        // 시각이 이어지지 않으면(첫 자리 · 이어 하기 · 늦게 든 서버 · 다시 오른 셀) 그 자리로 순간이동한다 — 걸어간 것으로 두면 키네마틱 바디가 한 프레임에 그 거리를 쓸어 위에 선 것을 날린다.
+        const float64 maxStep     = 2.0 * MathUtil::max( _tickSeconds.toSeconds(), static_cast<float64>( NetClock::kTickStep ) );
+        const float64 lastSeconds = _lastAppliedTime.toSeconds();
+        const bool    bContinuous = lastSeconds >= 0.0 && seconds >= lastSeconds && seconds - lastSeconds <= maxStep;
+        if ( bContinuous )
             pScene->setWorldPosition( position );
-        _bPlaced = true;
+        else
+            pScene->teleportTo( position );
+        _lastAppliedTime = Duration::fromSeconds( seconds );
         if ( _turnRate.radians() != 0.0f )
             pScene->setLocalRotation( float3{ _startRotation._x, _startRotation._y + computeTurn( _turnRate, seconds ), _startRotation._z } );
     }

@@ -87,10 +87,16 @@ namespace sw
         PROPERTY( RuntimeState, Category = "Path", DisplayName = "Start Rotation", Tooltip = "Runtime: local rotation the turn starts from", Units = rad )
         float3 _startRotation{};
 
+        /**
+         * @brief 마지막으로 자리를 정한 시각입니다(서버 틱으로 잰 시간). 없으면 음수다. 다음 시각이 한두 틱 뒤면 이어서 움직이고, 아니면(첫 자리 · 이어 하기 · 늦게 든 월드) 순간이동한다.
+         * @details 상태라 리플레이 키 복원 뒤에도 기록과 같은 쪽(이동)을 고른다. "이번 플레이에서 섰나" 깃발은 키에 담기지 않아 복원 뒤 순간이동해 키네마틱 바디 속도가 기록과 갈렸다.
+         */
+        PROPERTY( RuntimeState, Category = "Path", DisplayName = "Last Applied Time", Tooltip = "Runtime: time the platform was last placed at (negative before the first placement)" )
+        Duration _lastAppliedTime{ Duration::fromSeconds( -1.0 ) };
+
         SW_TRANSIENT SubTickHandle _boundTickSource; ///< 지금 선행 조건으로 건 서버 틱 알림 틱(없으면 빈 핸들)
         SW_TRANSIENT uint8         _bWarnedNoTick : 1;
         PROPERTY( RuntimeState, Category = "Path", DisplayName = "Started", Tooltip = "Runtime" )
-        uint8              _bStarted : 1;
-        SW_TRANSIENT uint8 _bPlaced  : 1; ///< 이번 플레이에서 시각의 자리에 한 번 섰다 — 첫 자리(이어 하기 · 늦게 든 월드)는 순간이동이다
+        uint8 _bStarted : 1;
     };
 } // namespace sw
