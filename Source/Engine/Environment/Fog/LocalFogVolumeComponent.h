@@ -6,6 +6,7 @@
  */
 #pragma once
 #include "Core/Foundation/TypeAliases.h"
+#include "Core/Math/Color.h"
 #include "Core/Math/MatrixMath.h"
 #include "Core/Math/VectorMath.h"
 
@@ -46,8 +47,8 @@ namespace sw
         void writeDrawData( LocalFogVolumeDrawData& outData ) const;
 
     private:
-        PROPERTY( Category = "Fog", DisplayName = "Color", Meta = "Color", Tooltip = "Color the fog scatters (sRGB)" )
-        float3 _color;
+        PROPERTY( Category = "Fog", DisplayName = "Color", Tooltip = "Color the fog scatters (alpha unused)" )
+        SRGBColor _color;
         PROPERTY( Category = "Fog", DisplayName = "Density", Min = 0.0, Units = m, Tooltip = "Fog density at the bottom of the box (per metre)" )
         float32 _density;
         PROPERTY( Category = "Fog", DisplayName = "Height Falloff", Min = 0.0, Tooltip = "How fast the density drops above the bottom of the box (per metre); 0 is uniform" )

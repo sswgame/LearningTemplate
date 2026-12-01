@@ -40,7 +40,7 @@
 					                           _localScale="1,1,1"
 					                           _attachOwner="None"
 					                           _attachComponent="None"
-					                           _color="1,1,1"
+					                           _color="1,1,1,1"
 					                           _intensity="0"
 					                           _ambient="0.1"
 					                           _shadowExtent="8"
@@ -85,7 +85,7 @@
 					                     _localScale="1,1,1"
 					                     _attachOwner="None"
 					                     _attachComponent="None"
-					                     _color="1,1,1"
+					                     _color="1,1,1,1"
 					                     _intensity="30"
 					                     _radius="20" />
 				</_listComponent>

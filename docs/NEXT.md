@@ -20,7 +20,6 @@
 - 적는 색 칸을 `SRGBColor` 로 옮긴다(지형 · 식생 · 물 · 데칼은 옮겼다). 남은 칸은 `Meta = "Color"` 를 찾아 다시 뽑는다.
   - `FarmPlotViewComponent` 색 넷: meadow 의 Ready · Grass 값이 1 을 넘는 밝힘 틴트라 `float4` 로 두고 tint 캐시 앞에서 `SRGBColor` 로 감싼다. 머티리얼에 HDR 틴트 매개변수를 두거나 값을 0~1 로 다시 맞춰 옮긴다. Shooter 효과 색(`_tracerColor` · `_muzzleFlashColor` · `_effectColor`)도 `ShooterGameModeComponent::spawnEffect` · `spawnTracer` 에서 감싸니 아래 표지 없는 칸을 옮길 때 그 인자를 `SRGBColor` 로 바꾼다.
   - `VoxelBlockCatalog::_color` 는 정점 색으로 적은 값 그대로 간다. 아래 `FractureSettings::_interiorColor` 와 함께 정점 색 경로가 sRGB 를 푸는지 정한다.
-  - `float3` 칸(Fog 2 · LocalFogVolume · Sky 4 · `LightComponent::_color`): `SRGBColor` 는 성분 넷이라 데이터 글에 알파 `,1` 을 붙이는 스크립트와 함께 옮긴다.
   - 다 옮기면 `PropertyGridLayout::isColorRequested` 의 `Meta = "Color"` 갈래와 `Color.h` 머리의 `decodeSRGB` 경계 문단을 지운다.
 - `.meta` 산출물 표 쓰기를 사람이 돌린 임포트로 좁힌다(읽기 쪽 파생 GUID 는 끝). `syncOutputTable` 의 Apply 쓰기를 `AssetImportSummary` 의 대기 줄로 바꾸고, `AssetImportEntry` 는 `CommandLine::isAutomatedRun()` 이 아닐 때만 쓴다(고정 단계 `Import.assets` 는 `-unattended` 라 쓰지 않고 `ToolCheck.imports` 가 모자란 표를 알린다). 에디터 핫 리로드(`importSources`)는 그대로 쓴다. 단위 테스트: 자동 실행 Apply 임포트 뒤 `.meta` 바이트가 그대로다.
 - 결정성: passvisibility · serializepasses(단계 둘짜리 프로세스에서만 4 화소), shooter3d_hitdecals, hitdecalbody · skycloudshadow, 같은 입력의 넷 교전 결과 차이. 후보: GPUTransparentSorter 동률 처리, 포인터 키 `unordered_map` 을 도는 렌더 경로. GPUSceneBuilder 정렬 단위 테스트를 더한다.

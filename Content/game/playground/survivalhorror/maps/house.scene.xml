@@ -43,7 +43,7 @@
 					                           _attachOwner="None"
 					                           _attachOwnerID="0"
 					                           _attachComponent="None"
-					                           _color="0.8,0.75,0.7"
+					                           _color="0.8,0.75,0.7,1"
 					                           _intensity="0.9"
 					                           _ambient="0.2"
 					                           _shadowExtent="30"
