@@ -351,5 +351,6 @@ class LayersRule(LintRule):
                     "같은 층은 한 부분이라 가드가 없다 — 폴더마다 부분을 나누면 층 번호가 폴더 순서를 흉내 낼 뿐이다. "
                     "friend · 전방 선언은 헤더를 읽지 않아 가드에 걸리지 않는다")
     exceptions = "Config/Rules/Layers/EngineLayers.toml [sameLayerCycle]"
-    inputs = ("Config/Rules/Layers/",)
+    # 읽는 표만 적는다 — 폴더(`Config/Rules/Layers/`)로 적으면 읽지 않는 DevFolders.json · TargetFolders.json 이 바뀌어도 저장소 전체를 돌았다.
+    inputs = tuple(f"Config/Rules/Layers/{module}Layers.toml" for module in ("Core", "GameFramework", "Editor")) + (TARGET_LAYERS_FILE,)
     parts = (UpwardIncludePart, SameLayerCyclePart, UpwardNamePart)

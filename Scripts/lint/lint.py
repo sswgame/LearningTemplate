@@ -9,7 +9,8 @@ Scripts/lint/lint.py
   py -3 -m Scripts lint <id>            # 규칙 하나가 저장소 전체를 본다(--files: 그 파일만, --self-check: 자체 검사, --ratchet · --accept: 기준선)
 
 커밋 훅은 저장소 크기에 비례하지 않는다: 규칙은 스테이지된 파일만 보고, 여러 파일을 보는 규칙은 내용 해시 색인(`index_cache`)을 바뀐 파일만
-다시 계산해 쓴다. 규칙의 표 · 예외 · 모듈(그 규칙만 쓰는 도우미 포함)이 스테이지에 있으면 그 규칙만 저장소 전체를 보고(`LintRule.list_own_inputs`),
+다시 계산해 쓴다. 규칙의 표 · 예외 · 모듈(그 규칙만 쓰는 도우미 포함)이 스테이지에 있으면 그 규칙만 저장소 전체를 보고(`LintRule.list_own_inputs` —
+바뀐 표 줄이 닿는 파일을 가를 수 있는 기준선 · 이름 이력은 그 파일만, `LintRule.list_table_reach`),
 여러 규칙이 함께 쓰는 도우미만 바뀌었으면 그것을 쓰는 규칙의 자체 검사를 돈다(`LintRule.list_inputs`). `--all` 은 모든 규칙의 자체 검사도 돈다.
 이 모양은 시간이 아니라 연 파일 수로 지킨다(`find_read_bound_problems` — 린트 코드가 바뀐 커밋과 `--all` 이 돈다): 파일 하나를 스테이지하면 모든 규칙을 통틀어
 그 파일을 한 번만 연다. 규칙은 파일 글을 `SourceFile` · `lint_scope.read_text` · `index_cache` 로만 얻는다.
@@ -30,19 +31,25 @@ from common.command import Command, ScriptContext
 from common.exit_code import ExitCode
 from common.verify_config import read_verify_number
 from lint.format_files import run_clang_format_batch, run_vcpkg_manifest_format, select_format_files, select_vcpkg_manifests
-from lint.index_cache import CACHE_FOLDER
+from lint.index_cache import CACHE_FOLDER, get_cache_root
 from lint.lint_rule import LintRule, find_orphan_tables, find_rules, format_rules, inspect_file, inspect_files
 from lint.lint_scope import LintScope, clear_read_cache, list_staged_with_unstaged_changes, make_file_scope, make_staged_scope, make_whole_scope
 from lint.module_imports import list_imported_module_files
 
 def select_rule_scope(rule: LintRule, scope: LintScope) -> LintScope:
     """
-    규칙 자신의 표 · 예외 · 모듈(그 규칙만 쓰는 도우미 포함)이 바뀌었으면 그 규칙만 저장소 전체 — 바뀌지 않은 파일의 판정도 달라진다.
+    규칙 자신의 표 · 예외 · 모듈(그 규칙만 쓰는 도우미 포함)이 바뀌었으면 그 규칙만 범위를 넓힌다 — 바뀌지 않은 파일의 판정도 달라진다.
+    바뀐 표 줄이 닿는 파일을 가를 수 있으면(기준선 줄 · 이름 이력의 옛 이름, `LintRule.list_table_reach`) 스테이지에 그 파일만 더하고, 아니면 저장소 전체다.
 
     여러 규칙이 함께 쓰는 도우미(`lint_rule` · `cpp_code` · common …)만 바뀌었으면 전체로 돌리지 않는다 — 도우미 하나에 규칙 수십 개가 저장소 전체를 돌았다.
     그 도우미를 쓰는 규칙의 자체 검사가 보고, 실제 파일에서 판정이 달라졌는지는 묶음 검증 첫 단계 `lint --all` 이 본다.
     """
-    return make_whole_scope(rule.root) if not scope.whole_repo and rule.touches_own_inputs(scope) else scope
+    if scope.whole_repo or not rule.touches_own_inputs(scope):
+        return scope
+    list_reach = rule.list_table_reach(scope)
+    if list_reach is None:
+        return make_whole_scope(rule.root)
+    return LintScope(tuple(sorted({*scope.list_file, *list_reach})), scope.list_removed, False)
 
 
 #: 읽기 한도를 볼 스테이지 파일의 갈래(뿌리, 접미사) — 갈래마다 저장소의 첫 파일 하나를 스테이지된 것처럼 넘긴다.
@@ -75,13 +82,14 @@ def find_read_bound_problems(project_root: Path) -> list[str]:
     연 파일이 그 파일 한 번뿐이어야 한다. 사실 캐시(`index_cache`)를 먼저 데우므로 캐시 미스는 0 이다 — 넘으면 어떤 규칙이 스테이지 밖 파일을 읽거나
     (색인 없이 저장소 · 폴더 · 짝을 읽는다) 같은 파일을 따로 읽은 것이다(`lint_scope.read_bytes` 를 거치지 않았다).
 
-    사실 캐시 파일(`Saved/Lint/<저장소>/`)도 센다: 저장소마다 manifest 하나와 조각 하나까지 — 판정에 전체가 필요한 규칙은 요약(manifest)만 읽어야 한다.
+    사실 캐시 파일(메인 작업 폴더의 `Saved/Lint/<저장소>/<판>/`)도 센다: 저장소마다 manifest 하나와 조각 하나까지 — 판정에 전체가 필요한 규칙은 요약(manifest)만 읽어야 한다.
     git 으로 읽는 블롭(`cat-file --batch` · `show`, `list_blob_reads`)도 센다 — 인덱스 블롭은 그 파일을 연 것과 같고, 다른 판(HEAD)의 블롭은 스테이지 파일 자신의 옛 판만 된다.
     세지 않는 것: 규칙의 표(`Config/Rules/`, `LintRule.list_tables`), 규칙 코드(Scripts 모듈 — 사실 캐시의 판), 그 밖의 `Saved/`, `.git/`.
     """
     map_rule = find_rules(project_root)
     set_code = {path for rule in map_rule.values() for path in list_imported_module_files(type(rule).__module__)}
     resolved_root = project_root.resolve()
+    cache_root = get_cache_root(project_root).resolve()   # 워크트리에서는 저장소 밖(메인 작업 폴더)이다
     list_probe = list_probe_files(project_root)
     for rule in map_rule.values():
         rule.list_problems(LintScope(tuple(list_probe), (), False))   # 사실 캐시 데우기
@@ -94,10 +102,13 @@ def find_read_bound_problems(project_root: Path) -> list[str]:
         current = [""]
 
         def counting_open(file, *args, **kwargs):  # noqa: ANN001, ANN002, ANN003 — io.open 과 같은 인자
-            try:
-                relative = Path(file).resolve().relative_to(resolved_root).as_posix() if isinstance(file, (str, Path)) else ""
-            except ValueError:
-                relative = ""
+            relative = ""
+            if isinstance(file, (str, Path)):
+                path = Path(file).resolve()
+                if cache_root in path.parents:
+                    relative = f"{CACHE_FOLDER}/{path.relative_to(cache_root).as_posix()}"
+                elif resolved_root in path.parents:
+                    relative = path.relative_to(resolved_root).as_posix()
             if relative and relative not in set_code and (relative.startswith(CACHE_FOLDER + "/") or not relative.startswith(("Config/Rules/", "Saved/", ".git/"))):
                 list_opened.append((current[0], relative))
             return original_open(file, *args, **kwargs)
@@ -125,7 +136,7 @@ def find_read_bound_problems(project_root: Path) -> list[str]:
         for index, (rule_id, relative) in enumerate(list_opened):
             if relative.startswith(CACHE_FOLDER + "/"):
                 store, _, file_name = relative[len(CACHE_FOLDER) + 1:].partition("/")
-                if file_name.startswith("shard-"):
+                if file_name.rpartition("/")[2].startswith("shard-"):   # `<이름>/<판>/shard-…`
                     map_store_files.setdefault((rule_id, store), []).append(file_name)
                 continue
             if any(relative == table or relative.startswith(table.rstrip("/") + "/") for table in (map_rule[rule_id].list_tables() if rule_id in map_rule else ())):

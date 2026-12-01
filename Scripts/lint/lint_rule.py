@@ -19,6 +19,7 @@ import abc
 import collections
 import functools
 import importlib
+import json
 import sys
 import time
 from dataclasses import dataclass
@@ -28,7 +29,7 @@ from typing import Any, Iterable, Mapping, Sequence
 from common.cpp_text import strip_comments_and_strings
 from common.paths import is_test_path
 from lint.cpp_code import blank_preprocessor
-from lint.lint_scope import LintScope, make_file_scope, make_whole_scope, read_text
+from lint.lint_scope import LintScope, list_repo_files, make_file_scope, make_whole_scope, read_parent_texts, read_text
 from lint.module_imports import get_module_file, list_imported_module_files
 from lint.parallel import flat_map_in_processes
 from lint.rule_tables import TABLE_FOLDER, Baseline, ExceptionTable, get_table_path, read_rule_table
@@ -204,6 +205,38 @@ class LintRule(abc.ABC):
 
     def touches_inputs(self, scope: LintScope) -> bool:
         return scope.touches(roots=self.list_tables()) or (scope.touches(roots=("Scripts/",)) and scope.touches(roots=self.list_inputs()))
+
+    def find_table_reach(self, table: str) -> list[str] | None:
+        """
+        표 @p table 에서 바뀐 줄이 판정을 바꿀 수 있는 파일(저장소 기준) — 줄 단위로 가를 수 없으면 None(저장소 전체). 기본은 기준선 하나만 가른다:
+        기준선 줄은 그 파일의 판정에만 닿는다. 새 판에 없는 파일의 줄이 생겼으면 저장소 전체(`list_missing` 이 낸다).
+        """
+        if "Baseline" not in self.tables or table != self.get_table("Baseline"):
+            return None
+        list_text = [read_text(self.root / table), *read_parent_texts(self.root, table)]
+        try:
+            new, *list_old = [Baseline(table, json.loads(text)).files for text in list_text]   # 없는 판은 TypeError
+        except (TypeError, ValueError, KeyError):
+            return None   # 판정이 표를 읽다 멈추게 둔다
+        set_key = {key for old in list_old for key in old.keys() | new.keys() if old.get(key) != new.get(key)}
+        set_repo = set(list_repo_files(self.root))
+        if any(key in new and key not in set_repo for key in set_key):
+            return None
+        return sorted(key for key in set_key if key in set_repo)   # 옛 판에만 있던 없는 파일의 줄은 지워져도 아무 판정도 바꾸지 않는다
+
+    def list_table_reach(self, scope: LintScope) -> list[str] | None:
+        """스테이지에 있는 자기 입력(`list_own_inputs`)이 바꾸는 판정의 파일 — 규칙 모듈이 바뀌었거나 줄 단위로 가를 수 없는 표가 바뀌었으면 None(저장소 전체)."""
+        list_table = self.list_tables()
+        if scope.touches(roots=("Scripts/",)) and scope.touches(roots=[path for path in self.list_own_inputs() if path not in list_table]):
+            return None
+        list_path: list[str] = []
+        for table in list_table:
+            if scope.touches(roots=(table,)):
+                list_reach = self.find_table_reach(table)
+                if list_reach is None:
+                    return None
+                list_path += list_reach
+        return list_path
 
 
 @functools.cache
