@@ -222,7 +222,9 @@ namespace sw
          *          대상 표지 `kGPUMessageTargetDefine` 은 요청과 상관없이 늘 붙는다. 이 깃발이 없는 패스의 셰이더에서 메시지를 쓰면 컴파일되지 않는다.
          */
         static constexpr uint32 kGPUMessageTarget = BitUtil::bit( 20 );
-        // 비트 21 도 비어 있다. 진단 패스인지는 깃발이 아니라 그 패스를 켜는 진단 정책 칸(`RenderPassKindInfo::_pDiagnosticRequest`)이 답한다.
+        // 진단 패스인지는 깃발이 아니라 그 패스를 켜는 진단 정책 칸(`RenderPassKindInfo::_pDiagnosticRequest`)이 답한다.
+        /** @brief HDR 화면 출력 패스다(인코딩 둘 · UI 합성). 모니터가 HDR 을 받을 때만 PSO 를 만든다(`FramePSOManager::createPassPSOs`). */
+        static constexpr uint32 kDisplayOutput = BitUtil::bit( 21 );
         /**
          * @brief 컬러 출력 밖에도 남는 일(바깥 UAV 쓰기 · 되읽기 · 캡처)을 하는 패스다. 출력을 읽는 패스가 없어도 뷰 패스 고르기가 빼지 않는다(언리얼 RDG `ERDGPassFlags::NeverCull` 자리).
          * @details 읽는 쪽 수로 빼는 판정(`FrameViewResources::applyViewPassSelection`)은 출력을 혼자 쓰는 패스 모두에 돈다. 기록 첨부를 쓰는 패스와 깊이를 쓰는 패스는 칸 없이도 빼지 않는다(다음 프레임 · 뒤 패스가 읽는다).
@@ -507,10 +509,7 @@ namespace sw
          * @brief HDR 화면 출력의 패스 종류(인코딩 둘 · UI 합성)면 true 입니다. 모니터가 HDR 을 받을 때(`RHICapabilities::_displayOutputSupport` 에 SDR 밖 비트가 있을 때)만 PSO 를 만든다
          *        (`FramePSOManager::createPassPSOs`). HDR 이 없는 기계 · SDR 만 내는 백엔드는 PSO 도 패스도 없다.
          */
-        constexpr bool isDisplayOutputPass() const
-        {
-            return _type == RenderPassKind::DisplayEncodeHDR10 || _type == RenderPassKind::DisplayEncodeScRGB || _type == RenderPassKind::DisplayCompositeUI;
-        }
+        constexpr bool isDisplayOutputPass() const { return hasFlag( RenderPassTraitFlag::kDisplayOutput ); }
 
         /**
          * @brief 이 패스에 뷰 모드(Unlit, Wireframe, Normals, Depth, Overdraw)를 적용하는지 반환합니다.

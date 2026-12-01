@@ -395,7 +395,7 @@ namespace sw
                 return false;
             const GPUMeshBatch& batch           = _snapshot.getAllBatches()[batchIndex];
             const bool          bSingleInstance = batch._instanceCount == 1 && batch._instanceBase == slot && batch._lodLevelCount == 0;
-            if ( bSingleInstance == false )
+            if ( bSingleInstance == false || canSwapMeshInPlace( slot ) == false )
                 return false;
         }
         vector_reference<GPUMeshBatch> listBatch = _snapshot.getMutableBatches();
@@ -413,6 +413,39 @@ namespace sw
             _listScratchOpaqueEntry[slot]._key._meshOrder = candidate._mesh->getSourceAssetHash();
         }
         SW_PROFILE_COUNT( "GT.GPUScene.build.meshSwapCount", _listMeshSwapCandidate.size() );
+        return true;
+    }
+
+    bool GPUSceneBuilder::canSwapMeshInPlace( uint32 entryIndex ) const
+    {
+        // 항목 키에 후보의 지금 메시를 얹는다. 바꾸지 않는 항목은 그대로이고, 함께 바꾸는 이웃은 바뀐 뒤 키로 견준다.
+        auto keyAfterSwap = [this]( size_t index )
+        {
+            SortKey key    = _listScratchOpaqueEntry[index]._key;
+            Mesh*   pNew   = _listScratchCandidate[_listScratchOpaqueEntry[index]._srcIdx]._mesh.get();
+            key._pMesh     = pNew;
+            key._meshOrder = pNew != nullptr ? pNew->getSourceAssetHash() : 0u;
+            return key;
+        };
+        const SortKey& oldKey = _listScratchOpaqueEntry[entryIndex]._key;
+        const SortKey  newKey = keyAfterSwap( entryIndex );
+        const auto     isTied = [this]( const void* pAddress )
+        { return _setRankTieAddress.find( pAddress ) != _setRankTieAddress.end(); };
+        if ( isTied( oldKey._pMesh ) || isTied( newKey._pMesh ) )
+            return false;
+        // 머티리얼이 다른 이웃은 머티리얼 값 · 순위가 차례를 정해 메시와 무관하다. 같은 머티리얼 안은 메시 에셋 → 구간 값 순이라 이웃만 보면 된다.
+        if ( entryIndex > 0 )
+        {
+            const SortKey prevKey = keyAfterSwap( entryIndex - 1 );
+            if ( prevKey._pMaterial == newKey._pMaterial && prevKey.compareDrawOrder( newKey ) >= 0 )
+                return false;
+        }
+        if ( entryIndex + 1 < _listScratchOpaqueEntry.size() )
+        {
+            const SortKey nextKey = keyAfterSwap( entryIndex + 1 );
+            if ( nextKey._pMaterial == newKey._pMaterial && newKey.compareDrawOrder( nextKey ) >= 0 )
+                return false;
+        }
         return true;
     }
 

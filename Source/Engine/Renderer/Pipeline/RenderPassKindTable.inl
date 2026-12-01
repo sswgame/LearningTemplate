@@ -699,13 +699,15 @@ namespace sw
                     .shader( &EngineDefaultAssets::_shaderDisplayEncode )
                     .passDefine( kPassDisplayOutputHDR10Define )
                     .colorFormat( kArrDisplayHDR10Format )
-                    .colorTargets( 1 ),
+                    .colorTargets( 1 )
+                    .flags( Flag::kDisplayOutput ),
                 Row( RenderPassKind::DisplayEncodeScRGB )
                     .scope( Scope::Internal )
                     .shader( &EngineDefaultAssets::_shaderDisplayEncode )
                     .passDefine( kPassDisplayOutputScRGBDefine )
                     .colorFormat( kArrDisplaySceneFormat )
-                    .colorTargets( 1 ),
+                    .colorTargets( 1 )
+                    .flags( Flag::kDisplayOutput ),
                 // 장면 출력 RT(R16G16B16A16 실수)에 미리 곱한 알파로 섞는 고정 포맷 패스다. 원본(UI RT)은 C++ 가 루트 상수 · 엔진 슬롯으로 건다.
                 Row( RenderPassKind::DisplayCompositeUI )
                     .scope( Scope::Internal )
@@ -713,6 +715,7 @@ namespace sw
                     .passDefine( kPassDisplayUICompositeDefine )
                     .colorFormat( kArrDisplaySceneFormat )
                     .colorTargets( 1 )
+                    .flags( Flag::kDisplayOutput )
                     .blend( RenderPassBlend::Premultiplied ),
             } };
             // clang-format on

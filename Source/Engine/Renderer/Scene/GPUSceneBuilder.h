@@ -759,11 +759,17 @@ namespace sw
          * @details 후보마다 그 배치가 인스턴스 하나뿐이어야 한다(지형 청크는 청크마다 인스턴스 배치 하나다). 같은 메시를 여럿이 쓰는 배치는
          *          새 메시로 갈라야 하므로 나누기가 맡는다. 불투명 인스턴스 슬롯은 정렬된 나누기 항목의 슬롯과 같다(`populateBatches` 가 항목 순서로 방출한다) —
          *          그 슬롯의 나누기 키 메시도 함께 바꿔 다음 전체 방출(`populateBatches`)이 낡은 메시 포인터로 묶지 않게 한다.
-         *          인접한 같은 키끼리 묶는 규칙이라 정렬 순서가 흐트러져도 배치는 맞다(묶음이 하나 덜 합쳐질 수 있을 뿐이다).
+         *          새 메시의 에셋 해시로 차례가 바뀌면 다시 나누기로 넘긴다(`canSwapMeshInPlace`). 그대로 두면 그리기 차례가 처음부터 나눈 차례와 갈린다.
          *          렌더 스레드는 배치의 메시에서 정점 풀 구간 · 모프 · VAT 를 매 프레임 다시 구하므로 GT 는 메시와 정점 수만 바꾼다.
          * @return 모든 후보를 바꿨으면 true 입니다. 하나라도 조건이 맞지 않으면 아무것도 바꾸지 않고 false 이며, 부르는 쪽이 배치를 다시 나눈다.
          */
         [[nodiscard]] bool swapSingleInstanceBatchMeshes();
+        /**
+         * @brief 정렬 항목 @p entryIndex 의 메시를 후보의 지금 메시로 바꿔도 처음부터 나눈 차례가 지금 차례와 같으면 true 입니다(이웃 항목도 후보의 지금 메시로 본다).
+         * @details 메시만 바뀌므로 머티리얼이 다른 이웃과의 차례는 그대로다. 같은 머티리얼 이웃과는 값(`SortKey::compareDrawOrder`)으로 엄격히 갈려야 한다.
+         *          옛 메시 · 새 메시가 순위로 갈린 주소(`_setRankTieAddress`)면 순위가 바뀔 수 있어 false 다.
+         */
+        bool canSwapMeshInPlace( uint32 entryIndex ) const;
         /** @brief 재구축 판단 캐시를 무효로 만듭니다. */
         void invalidateBuildCache();
 
