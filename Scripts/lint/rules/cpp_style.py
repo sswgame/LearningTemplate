@@ -915,21 +915,28 @@ def find_case_brace_problems(code: str) -> list[tuple[int, str]]:
     return problems
 
 
-BANNED_CALLS = (
-    (re.compile(r"\bstd::function\b"), "std::function", "Delegate · MulticastDelegate"),
-    (re.compile(r"\bstd::chrono::(?:steady_clock|system_clock|high_resolution_clock)\b"), "std::chrono 시계", "MonotonicClock · Stopwatch · Deadline · WallClock"),
-    (re.compile(r"(?<![\w.>])(?:std::)?(?:secure_)?getenv\s*\("), "getenv", "Process::tryReadEnvironment"),
-    (re.compile(r"(?<![\w.>])(?:std::)?ato(?:i|l|ll|f)\s*\("), "atoi 류", "StringUtil 의 수 읽기"),
-    (re.compile(r"\bstd::abort\s*\("), "std::abort", "reportFatalError · SW_LOW_LEVEL_FATAL"),
-    (re.compile(r"\bstd::(?:mutex|shared_mutex|recursive_mutex|timed_mutex|lock_guard|unique_lock|scoped_lock|shared_lock)\b"), "std:: 잠금",
-     "sw::mutex · sw::shared_mutex · SpinLock 과 ScopedLock.h 가드"),
-)
+# 정규식 하나로 한 번 훑는다(무늬마다 따로 훑으면 저장소 전체에서 1.6 배 느렸다). `std::getenv` · `std::atoi` 는 `::` 뒤 이름 갈래가 잡는다.
+BANNED_CALL = re.compile(r"\bstd::(?:(?P<function>function\b)|(?P<clock>chrono::(?:steady_clock|system_clock|high_resolution_clock)\b)|(?P<abort>abort\s*\()"
+                         r"|(?P<lock>(?:mutex|shared_mutex|recursive_mutex|timed_mutex|lock_guard|unique_lock|scoped_lock|shared_lock)\b))"
+                         r"|(?<![\w.>])(?P<getenv>(?:secure_)?getenv\s*\()|(?<![\w.>])(?P<atoi>ato(?:i|l|ll|f)\s*\()")
+BANNED_FACILITY = {
+    "function": ("std::function", "Delegate · MulticastDelegate"),
+    "clock": ("std::chrono 시계", "MonotonicClock · Stopwatch · Deadline · WallClock"),
+    "abort": ("std::abort", "reportFatalError · SW_LOW_LEVEL_FATAL"),
+    "lock": ("std:: 잠금", "sw::mutex · sw::shared_mutex · SpinLock 과 ScopedLock.h 가드"),
+    "getenv": ("getenv", "Process::tryReadEnvironment"),
+    "atoi": ("atoi 류", "StringUtil 의 수 읽기"),
+}
 
 
 def find_facility_ban_problems(code: str, relative: str) -> list[Finding]:
     """엔진 시설이 있는 표준 · C 함수를 짚는다(규칙 23). 시설 자신의 구현 파일은 `_facilityOwner` 에 경로 → 까닭으로 둔다."""
-    return [(get_line_of(code, match.start()), f"{name} 대신 {facility} 를 쓴다(CppStyle.md Existing facilities). 그 시설의 구현이면 {HINT.format('_facilityOwner')} 적는다",
-             "_facilityOwner", relative) for pattern, name, facility in BANNED_CALLS for match in pattern.finditer(code)]
+    list_finding: list[Finding] = []
+    for match in BANNED_CALL.finditer(code):
+        name, facility = BANNED_FACILITY[match.lastgroup]
+        list_finding.append((get_line_of(code, match.start()), f"{name} 대신 {facility} 를 쓴다(CppStyle.md Existing facilities). 그 시설의 구현이면 {HINT.format('_facilityOwner')} 적는다",
+                             "_facilityOwner", relative))
+    return list_finding
 
 
 RANGE_OPERAND = r"(?:[^&|()?:;{}<>=]|::|->|<[\w:\s,*&]*>|\((?:[^()]|\([^()]*\))*\))+?"
