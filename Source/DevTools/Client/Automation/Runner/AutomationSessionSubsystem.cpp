@@ -610,7 +610,7 @@ namespace sw
         return getAutomationExitCode( _pChain->getFinalResult() );
     }
 
-    EngineFrameExit AutomationSessionSubsystem::onWindowClosed( const EngineFrameContext& context )
+    EngineFrameExit AutomationSessionSubsystem::onWindowClosed( const EngineFrameContext& /*context*/ )
     {
         finishRecording();
         // 끝 결과를 남기던 중에 창이 닫혔다 — 쥔 체인 결과를 그대로 낸다.

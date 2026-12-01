@@ -475,8 +475,7 @@ namespace sw
 
     void MetroidvaniaGameModeComponent::updateMatch( GameSeconds frameTime )
     {
-        const float32 deltaTime = frameTime.count();
-        const int32   stepCount = _timer.consume( frameTime );
+        const int32 stepCount = _timer.consume( frameTime );
         for ( int32 step = 0; step < stepCount && isMatchEnded() == false; ++step )
         {
             if ( _phase == MetroidvaniaPhase::Explore )

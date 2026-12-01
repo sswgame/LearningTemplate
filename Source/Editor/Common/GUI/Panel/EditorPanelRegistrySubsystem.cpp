@@ -356,7 +356,7 @@ namespace sw::editor
 
     bool EditorPanelRegistrySubsystem::findWatchedPanelTimes( uint64& outDrawNanos, uint64& outGatherNanos, uint64& outSkippedGatherCount ) const
     {
-        const string_view watchedID = gv_editorWatchPanel.get();
+        const auto watchedID = gv_editorWatchPanel.get(); // 값으로 돌려주는 구성이 있어 string_view 로 받으면 임시 값을 가리킨다
         for ( const EditorPanelEntry& entry : _listPanel )
         {
             if ( entry._id != watchedID || entry._pInstance == nullptr || entry._pInstance->isOpen() == false )

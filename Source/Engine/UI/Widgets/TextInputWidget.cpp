@@ -535,7 +535,6 @@ namespace sw
 
     void TextInputWidget::paintOverChildren( CanvasPainter& painter, const UIPaintContext& context ) const
     {
-        using Internal = TextInputWidgetInternal;
         (void)context;
         if ( hasFocus() == false )
             return;

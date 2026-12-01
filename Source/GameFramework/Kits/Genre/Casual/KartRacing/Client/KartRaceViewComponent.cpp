@@ -58,8 +58,8 @@ namespace sw
         void showRace( GameObjectManager& manager, const KartGameModeComponent& director );
         /** @brief HUD 뷰모델을 채웁니다. HUD 가 없는 씬이면 값만 듭니다. */
         void updateHUD( const KartGameModeComponent& director );
-        /** @brief 세운 모습을 모두 지웁니다. */
-        void destroyViews();
+        /** @brief 세운 모습을 모두 지웁니다(`onEndPlay` 가 부른다). */
+        void destroyViews( GameObjectManager& manager ) override;
 
     private:
         PROPERTY( Category = "Input", DisplayName = "Move Action", Tooltip = "InputMap 2D action: up/down pedal, left/right steering (required)" )
@@ -132,21 +132,15 @@ namespace sw
 
     void KartRaceViewComponent::onEndPlay()
     {
-        destroyViews();
         _hudViewModel.reset(); // 지워지는 뷰모델은 HUD 가 스스로 뗀다
         GameModeViewComponent::onEndPlay();
     }
 
-    void KartRaceViewComponent::destroyViews()
+    void KartRaceViewComponent::destroyViews( GameObjectManager& manager )
     {
-        GameObject* const        pOwner   = getOwner();
-        GameObjectManager* const pManager = pOwner != nullptr ? pOwner->getMutableManager() : nullptr;
-        if ( pManager != nullptr )
-        {
-            _trackViews.destroyAll( *pManager );
-            _kartViews.destroyAll( *pManager );
-            _itemViews.destroyAll( *pManager );
-        }
+        _trackViews.destroyAll( manager );
+        _kartViews.destroyAll( manager );
+        _itemViews.destroyAll( manager );
     }
 
     void KartRaceViewComponent::updateView( GameObjectManager& manager, KartGameModeComponent& director )

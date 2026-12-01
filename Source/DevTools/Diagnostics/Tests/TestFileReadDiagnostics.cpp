@@ -21,7 +21,6 @@ SW_TEST_CASE( FileReadDiagnosticsTest, LatencyAndBandwidthAreLowerBounds )
     GlobalVariableInfo*    pRate     = variables.findVariable( "gv_ioEmulationReadKilobytesPerSecond" );
     SW_REQUIRE_NOT_NULL( pLatency );
     SW_REQUIRE_NOT_NULL( pRate );
-    constexpr int64                 kNanosecondsPerMillisecond = constant::time::kNanosecondsPerSecond / constant::time::kMillisecondsPerSecond;
     test::ScopedGlobalVariableValue latency{ *pLatency, "2" };
     test::ScopedGlobalVariableValue rate{ *pRate, "0" };
     SW_REQUIRE_TRUE( latency.isApplied() );

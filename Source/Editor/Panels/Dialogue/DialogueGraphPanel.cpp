@@ -433,7 +433,7 @@ namespace sw::editor
         return DialogueGraphEditModel::loadGraph( outStaged, path );
     }
 
-    void DialogueGraphPanel::onGraphApplied( string_view path ) noexcept
+    void DialogueGraphPanel::onGraphApplied( string_view /*path*/ ) noexcept
     {
         _preview.stop();
         _selectedNodeID = 0; // 앞 문서의 노드 id 라 새 그래프에서는 다른 노드이거나 없다

@@ -462,7 +462,6 @@ namespace sw
 
     void JRPGGameModeComponent::reportPartyEvents()
     {
-        using Internal = JRPGGameModeComponentInternal;
         _listPartyEvent.clear();
         _party.pollEvents( _listPartyEvent );
         for ( const JRPGPartyEvent& event : _listPartyEvent )

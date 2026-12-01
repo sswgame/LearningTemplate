@@ -135,7 +135,7 @@ namespace sw
         void collectMemoryEntries( vector<AssetMemoryEntry>& outListEntry ) const override
         {
             uint32 index{ 0 };
-            _table.forEachLive( [&outListEntry, &index]( const KeyType& key, const ValueType& /*value*/, uint32 referenceCount )
+            _table.forEachLive( [&]( const KeyType& key, const ValueType& /*value*/, uint32 referenceCount )
             {
                 if constexpr ( kSource == AssetCacheSource::File )
                 {

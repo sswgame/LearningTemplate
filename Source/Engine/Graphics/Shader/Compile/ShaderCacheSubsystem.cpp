@@ -417,7 +417,7 @@ namespace sw
         ScopedLock<mutex> lock{ _mutexCache };
         outListDesc.clear();
         outListDesc.reserve( _mapCache.size() );
-        for ( const pair<const string, ShaderCacheEntry>& entry : _mapCache )
+        for ( const auto& entry : _mapCache )
         {
             // 파일 경로가 없는 항목은 다시 컴파일할 수 없다.
             if ( entry.second._desc._source.isEmpty() == false )
