@@ -524,7 +524,7 @@ namespace sw
         void* getNativeCommandQueue() const override { return _graphicsQueue; }
 
         /**
-         * @brief ImGui Vulkan 백엔드 초기화에 필요한 핸들(인스턴스, 물리 디바이스, 큐 패밀리, 백버퍼 렌더 패스, 이미지 수)까지 채웁니다.
+         * @brief 인스턴스, 물리 디바이스, 큐 패밀리, 백버퍼 렌더 패스, 이미지 수까지 채웁니다. 큐 제출 잠금은 넘기지 않는다(`RHINativeHandles` 설명).
          * @details 에디터는 이 클래스를 모른다. `IRHIDevice::queryNativeHandles` 가 버전을 대조한 뒤 이 훅을 부른다.
          */
         [[nodiscard]] bool queryNativeHandlesInternal( RHINativeHandles& outHandles ) const override
@@ -534,10 +534,8 @@ namespace sw
             outHandles._pInstance       = _instance;
             outHandles._pPhysicalDevice = _physicalDevice;
             outHandles._pRenderPass     = _swapChain.getRenderPass();
-            outHandles._pQueueMutex     = &_queueMutex;
             outHandles._queueFamily     = _graphicsQueueFamilyIndex;
-            // 실제 스왑체인 이미지 수를 그대로 알린다. 매직 넘버 2 를 쓰면 백버퍼 개수 계약이 바뀔 때
-            // ImGui 쪽만 옛 값으로 남는다.
+            // 실제 스왑체인 이미지 수를 그대로 알린다. 매직 넘버 2 를 쓰면 백버퍼 개수 계약이 바뀔 때 받는 쪽만 옛 값으로 남는다.
             outHandles._imageCount    = ( _swapChain.getImageCount() == 0 ) ? constant::render::kMaxFrameCountInFlight
                                                                             : _swapChain.getImageCount();
             outHandles._minImageCount = outHandles._imageCount;
