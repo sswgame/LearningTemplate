@@ -125,7 +125,7 @@ namespace sw
          */
         [[nodiscard]] virtual unique_ptr<IContentFileSource> mount( int32 argc, utf8* argv[], const AbsolutePath& appDataRoot ) const = 0;
 
-        /** @brief 걸린 창구입니다. EngineDev 가 없으면(배포) nullptr 입니다. */
+        /** @brief 걸린 창구입니다. 배포는 EngineDev 가 없어 nullptr 이고, 개발 구성에서 창구가 없으면 멈춘다(`-fileserve` 를 조용히 무시하지 않는다). */
         [[nodiscard]] static const IFileServeMount* find();
         /** @brief 창구를 겁니다(정적 등록자가 부른다). 이미 다른 창구가 걸려 있으면 공용 거절 로그를 남기고 false 입니다. */
         [[nodiscard]] static bool attach( const IFileServeMount* pMount );

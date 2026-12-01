@@ -39,7 +39,7 @@ namespace sw
 
     const IFileServeMount* IFileServeMount::find()
     {
-        return FileServeContentSourceInternal::getMountSlot().get();
+        return FileServeContentSourceInternal::getMountSlot().getDevRequired();
     }
 
     bool IFileServeMount::attach( const IFileServeMount* pMount )

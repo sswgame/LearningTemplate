@@ -104,11 +104,10 @@ namespace sw
                         context.setScope( type._fullyQualifiedName, prop._name );
                         prop._pValidate( pInstance, context );
                     }
-                    const IPropertyNameCheck* pNameCheck = bReadOnly == false && hasNameSourceCheck( prop ) ? IPropertyNameCheck::find() : nullptr;
-                    if ( pNameCheck != nullptr )
+                    if ( bReadOnly == false && hasNameSourceCheck( prop ) )
                     {
                         context.setScope( type._fullyQualifiedName, prop._name );
-                        pNameCheck->validateProperty( prop, pInstance, context );
+                        IPropertyNameCheck::find()->validateProperty( prop, pInstance, context ); // 판정이 배포를 빼므로 창구가 없으면 `find` 가 멈춘다
                     }
                     if ( prop._bIsBitField == SW_TRUE )
                         continue;
@@ -292,7 +291,7 @@ namespace sw
 
     const IPropertyNameCheck* IPropertyNameCheck::find()
     {
-        return ReflectionValidationInternal::getNameCheckSlot().get();
+        return ReflectionValidationInternal::getNameCheckSlot().getDevRequired();
     }
 
     bool IPropertyNameCheck::attach( const IPropertyNameCheck* pCheck )
