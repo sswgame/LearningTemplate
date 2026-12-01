@@ -5,58 +5,14 @@
 #pragma once
 #include "Core/Container/vector.h"
 #include "Core/Foundation/TypeAliases.h"
-#include "Core/Memory/Memory.h"
 #include "Core/Registry/RegistrationList.h"
 
 #include "Engine/Foundation/SceneIterationKey.h"
 #include "Engine/Object/Component/ComponentStateCodec.h"
 #include "Engine/Object/GameObject/GameObjectManager.inl"
 
-#include "GameFramework/GameFrameworkExports.h"
-
 #include <type_traits>
 #include <utility>
-
-namespace sw
-{
-    /**
-     * @class StatefulComponentRegistration
-     * @brief 게임 프레임워크의 컴포넌트 타입 하나를 모든 게임에 등록하는 정적 등록입니다. 컴포넌트를 정의한 .cpp 에 하나 둡니다.
-     * @details 상태 코덱(`ComponentStateCodec`)은 세이브 · 핫 리로드 · 스트리밍 셀 · 씬 전환이 함께 쓴다. 게임마다 한 줄씩 넣으면 빠뜨린 게임만 그 상태를 조용히 잃으므로,
-     *          타입을 정의한 쪽이 한 번 등록한다. 층이 위인 컴포넌트(Actor 의 카메라 디렉터)도 기반 층(Foundation)의 게임 인스턴스가 include 하지 않고 올라온다.
-     *          등록은 프레임워크 모듈의 정적 초기화에서 돌아 어떤 게임 인스턴스보다 먼저 끝난다. 같은 이름은 두 번 오르지 않는다.
-     *          게임 모듈의 타입은 이것을 쓰지 않고 게임 인스턴스 생성자에서 `getStateSnapshot().registerStatefulComponent<T>()` 로 등록한다(모듈 리로드와 수명이 같다).
-     */
-    class SW_GF_API StatefulComponentRegistration
-    {
-    public:
-        using DespawnFn = void ( * )( const SceneIterationKey& key, GameObjectManager& manager );
-
-        /**
-         * @param pDespawn 상태 저장 전에 세운 런타임 오브젝트를 걷는 일입니다(세운 것은 상태에서 파생된 결과라 스냅샷에 실으면 다시 세운 것과 겹친다). 세운 것이 없으면 nullptr 입니다.
-         * @param codec 컴포넌트 하나의 상태를 뜨고 되돌리는 코덱입니다. 상태 없이 세운 것만 가진 타입은 빈 코덱(`_pWrite` 가 nullptr)이다.
-         */
-        StatefulComponentRegistration( const utf8* pTypeName, DespawnFn pDespawn, const ComponentStateCodec& codec, SourceLocation site );
-        ~StatefulComponentRegistration();
-        StatefulComponentRegistration( const StatefulComponentRegistration& )            = delete;
-        StatefulComponentRegistration& operator=( const StatefulComponentRegistration& ) = delete;
-
-        /** @brief 지금 올라 있는 등록입니다(등록 순서). */
-        static const vector<StatefulComponentRegistration*>& getRegistrations();
-
-        const utf8* getTypeName() const { return _pTypeName; }
-        DespawnFn   getDespawn() const { return _pDespawn; }
-
-    private:
-        [[nodiscard]] static bool add( StatefulComponentRegistration* pRegistration );
-        static void               remove( StatefulComponentRegistration* pRegistration );
-
-        const utf8*                                     _pTypeName;
-        DespawnFn                                       _pDespawn;
-        unique_ptr<ComponentStateCodec>                 _pCodec;    ///< 엔진에 올린 코덱(상태가 없는 타입은 nullptr)
-        StaticRegistrar<StatefulComponentRegistration*> _registrar; ///< 마지막에 만들어 먼저 사라진다 — 칸이 선 뒤에 오르고 칸보다 먼저 내린다
-    };
-} // namespace sw
 
 namespace sw
 {
@@ -75,54 +31,52 @@ namespace sw
 
     /**
      * @class StatefulComponentRegistrar
-     * @brief @p TComponent 의 `serializeState` / `restoreState` 를 엔진 코덱에, `despawnViews` 를 스냅샷 앞의 걷기에 연결하는 정적 등록입니다.
-     * @details 오브젝트 매니저를 include 한 .cpp 에서 만든다(순회 템플릿이 그때 인스턴스화된다).
-     *          `despawnViews()` 가 있는 타입(`GameModeComponent` 파생 — 키트의 부지 · 디렉터)은 상태를 실은 뒤 세운 것도 걷는다. 걷지 않으면 세운 오브젝트가 씬 섹션에 실려
-     *          복원한 뒤 다시 세운 것과 겹친다 — 그래서 등록 한 줄이 둘을 함께 정한다(게임마다 `registerGameMode` 를 적지 않는다).
+     * @brief @p TComponent 의 `serializeState` / `restoreState` 와 `despawnViews` 를 코덱 한 줄(`ComponentStateCodec`)로 엔진 코덱 표에 올리는 정적 등록입니다. 컴포넌트를 정의한 .cpp 에 하나 둡니다.
+     * @details 상태 코덱은 세이브 · 핫 리로드 · 스트리밍 셀 · 씬 전환이 함께 쓴다. 게임마다 한 줄씩 넣으면 빠뜨린 게임만 그 상태를 조용히 잃으므로 타입을 정의한 쪽이 한 번 등록한다.
+     *          층이 위인 컴포넌트(Actor 의 카메라 디렉터)도 기반 층(Foundation)의 게임 인스턴스가 include 하지 않고 올라온다. 등록은 프레임워크 모듈의 정적 초기화에서 돈다.
+     *          게임 모듈의 타입은 이것을 쓰지 않고 게임 인스턴스 생성자에서 `getStateSnapshot().registerStatefulComponent<T>()` 로 등록한다(모듈 리로드와 수명이 같다).
+     *          오브젝트 매니저를 include 한 .cpp 에서 만든다(순회 템플릿이 그때 인스턴스화된다).
+     *          `despawnViews()` 가 있는 타입(`GameModeComponent` 파생인 키트의 부지 · 디렉터)은 상태를 실은 뒤 세운 것도 걷는다. 걷지 않으면 세운 오브젝트가 씬 섹션에 실려
+     *          복원한 뒤 다시 세운 것과 겹친다. 그래서 등록 한 줄이 둘을 함께 정한다(게임마다 `registerGameMode` 를 적지 않는다).
      *          상태 없이 세운 것만 가진 타입(`CharacterAppearanceComponent`: 스폰한 부품 · 합친 구간 컴포넌트)도 같은 한 줄이고 있는 쪽만 연결한다.
      */
     template <typename TComponent>
-    class StatefulComponentRegistrar final : public StatefulComponentRegistration
+    class StatefulComponentRegistrar final
     {
         static_assert( ComponentStateCodecTraits::kHasStateCodec<TComponent> || StatefulComponentTraits::HasDespawnViews<TComponent>::value,
                        "StatefulComponentRegistrar needs serializeState/readState or despawnViews" );
 
     public:
         explicit StatefulComponentRegistrar( const utf8* pTypeName, SourceLocation site = SourceLocation::current() )
-            : StatefulComponentRegistration( pTypeName, selectDespawn(), selectCodec( pTypeName ), site )
+            : _codec{ makeCodec( pTypeName ) }
+            , _registrar{ &_codec, site }
         {
         }
 
+        StatefulComponentRegistrar( const StatefulComponentRegistrar& )            = delete;
+        StatefulComponentRegistrar& operator=( const StatefulComponentRegistrar& ) = delete;
+
     private:
-        static ComponentStateCodec selectCodec( const utf8* pTypeName )
+        static ComponentStateCodec makeCodec( const utf8* pTypeName )
         {
+            ComponentStateCodec codec{ pTypeName, &TComponent::StaticType, nullptr, nullptr };
             if constexpr ( ComponentStateCodecTraits::kHasStateCodec<TComponent> )
-                return ComponentStateCodec::make<TComponent>( pTypeName );
-            else
-                return ComponentStateCodec{ pTypeName, &TComponent::StaticType, nullptr, nullptr };
-        }
-        static DespawnFn selectDespawn()
-        {
+                codec = ComponentStateCodec::make<TComponent>( pTypeName );
             if constexpr ( StatefulComponentTraits::HasDespawnViews<TComponent>::value )
-                return &StatefulComponentRegistrar::despawnAllViews;
-            else
-                return nullptr;
+                codec._pDespawnViews = &StatefulComponentRegistrar::despawnAllViews;
+            return codec;
         }
-        /** @brief 컴포넌트를 먼저 모으고 순회 밖에서 걷는다 — 순회 콜백 안(매니저 잠금)에서는 오브젝트를 지울 수 없다. */
+        /** @brief 컴포넌트를 먼저 모으고 순회 밖에서 걷는다. 순회 콜백 안(매니저 잠금)에서는 오브젝트를 지울 수 없다. */
         static void despawnAllViews( const SceneIterationKey& key, GameObjectManager& manager )
         {
-            if constexpr ( StatefulComponentTraits::HasDespawnViews<TComponent>::value )
-            {
-                vector<TComponent*> listComponent;
-                manager.template forEachComponentOfType<TComponent>( key, [&listComponent]( TComponent* pComponent )
-                { listComponent.push_back( pComponent ); } );
-                for ( TComponent* pComponent : listComponent )
-                    pComponent->despawnViews();
-            }
-            else
-            {
-                (void)key, (void)manager;
-            }
+            vector<TComponent*> listComponent;
+            manager.template forEachComponentOfType<TComponent>( key, [&listComponent]( TComponent* pComponent )
+            { listComponent.push_back( pComponent ); } );
+            for ( TComponent* pComponent : listComponent )
+                pComponent->despawnViews();
         }
+
+        ComponentStateCodec          _codec;     ///< 표에 오르는 줄(이 등록자와 수명이 같다)
+        ComponentStateCodecRegistrar _registrar; ///< 줄 다음에 만들어 줄보다 먼저 사라진다
     };
 } // namespace sw

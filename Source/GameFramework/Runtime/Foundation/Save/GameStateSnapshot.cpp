@@ -26,7 +26,6 @@
 #include "GameFramework/Runtime/Foundation/Flow/IContentConfiguration.h"
 #include "GameFramework/Runtime/Foundation/GameFrameworkSceneIterationAccess.h"
 #include "GameFramework/Runtime/Foundation/Save/ISnapshotFaultHook.h"
-#include "GameFramework/Runtime/Foundation/Save/StatefulComponentRegistrar.h"
 #include "GameFramework/Runtime/Foundation/Subsystem/GameSubsystems.h"
 
 namespace sw
@@ -257,16 +256,9 @@ namespace sw
 namespace sw
 {
     GameStateSnapshot::GameStateSnapshot()
-        : _listDespawn{}
-        , _listCodec{}
+        : _listCodec{}
         , _mapCapturedState{}
     {
-        // 프레임워크 컴포넌트(카메라 디렉터 등)는 정의한 쪽이 정적으로 등록한다 — 게임마다 올리지 않아도 모든 게임의 스냅샷에 실린다(상태는 코덱이, 세운 것 걷기는 여기가).
-        for ( const StatefulComponentRegistration* pRegistration : StatefulComponentRegistration::getRegistrations() )
-        {
-            if ( pRegistration->getDespawn() != nullptr )
-                _listDespawn.push_back( pRegistration->getDespawn() );
-        }
     }
 
     GameStateSnapshot::~GameStateSnapshot()
@@ -317,10 +309,7 @@ namespace sw
             if ( bStateful )
                 ComponentStateCodec::captureObject( *pObject, _mapCapturedState[pObject->getObjectID()] );
         } );
-        for ( const DespawnFunction pDespawn : _listDespawn )
-        {
-            pDespawn( GameFrameworkSceneIterationAccess::getKey(), *pManager );
-        }
+        ComponentStateCodec::despawnViews( GameFrameworkSceneIterationAccess::getKey(), *pManager );
     }
 
     bool GameStateSnapshot::writeEnvelope( SerializePurpose purpose, const TypeInfo* pStateType, const void* pStateInstance, float64 playTime, const vector<uint8>& minigameBytes,
