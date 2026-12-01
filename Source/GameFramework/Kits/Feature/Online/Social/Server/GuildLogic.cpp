@@ -821,7 +821,7 @@ namespace sw
                     transfer._journalKey = _request._journalKey;
                     transfer._reason     = Internal::kRefundReason;
                     transfer._pPolicy    = _pLedgerPolicy;
-                    transfer._timeMs     = _request._nowMs.count();
+                    transfer._time       = _request._nowMs;
                     transfer._actorID    = _request._accountID;
                     transfer._actorKind  = LedgerActorKind::Player;
                     LedgerTransferResult transferResult;
@@ -1084,7 +1084,7 @@ namespace sw
                 transfer._journalKey = _request._journalKey;
                 transfer._reason     = bDeposit ? Internal::kDepositReason : Internal::kWithdrawReason;
                 transfer._pPolicy    = _pLedgerPolicy;
-                transfer._timeMs     = _request._nowMs.count();
+                transfer._time       = _request._nowMs;
                 transfer._actorID    = _request._accountID;
                 transfer._actorKind  = LedgerActorKind::Player;
 
@@ -1303,7 +1303,7 @@ namespace sw
                     journalKey.appendFormat( "%#%#", journalPrefix, listBalance.front()._assetID );
                     request._journalKey = string( journalKey.view() );
                     request._reason     = "account.delete";
-                    request._timeMs     = nowMs;
+                    request._time       = UnixMilliseconds{ nowMs };
                     request._actorKind  = LedgerActorKind::System;
                     const size_t count  = listBalance.size() < static_cast<size_t>( LedgerConstant::kMaxPostingCount ) ? listBalance.size()
                                                                                                                        : static_cast<size_t>( LedgerConstant::kMaxPostingCount );

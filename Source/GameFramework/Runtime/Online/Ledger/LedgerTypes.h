@@ -11,6 +11,7 @@
 #include "Core/Foundation/Macros.h"
 #include "Core/Foundation/TypeAliases.h"
 #include "Core/Foundation/expected.h"
+#include "Core/Time/TimePoint.h"
 
 #include "Engine/Reflection/ReflectionMacros.h"
 
@@ -250,7 +251,7 @@ namespace sw
         string                _reason{}; ///< 사유 코드 `[0-9a-z_.]`("shop.buy", "trade.settle", "mail.claim", "admin.grant", "refund.revoke")
         string                _memo{};   ///< 자유 글(GM 메모 · 티켓 번호), UTF-8
         const ILedgerPolicy*  _pPolicy{ nullptr };
-        int64                 _timeMs{ 0 }; ///< 서버 벽시계(유닉스 밀리초)
+        UnixMilliseconds      _time{}; ///< 서버 벽시계
         uint64                _actorID{ 0 };
         LedgerActorKind       _actorKind{ LedgerActorKind::System };
         uint8                 _bAllowDebt{ SW_FALSE };
@@ -279,7 +280,7 @@ namespace sw
 
         vector<HolderBalance> _listHolderBalance{};
         string                _journalKey{};
-        int64                 _timeMs{ 0 };
+        UnixMilliseconds      _time{};
         optional<int32>       _failedPostingIndex; ///< 거절한 다리 번호(다리 하나를 가리킬 수 없으면 비어 있다)
         LedgerResult          _result{ LedgerResult::Invalid };
         uint8                 _bReplayed{ SW_FALSE };
@@ -297,7 +298,7 @@ namespace sw
         string                _journalKey{};
         string                _reason{};
         string                _memo{};
-        int64                 _timeMs{ 0 };
+        UnixMilliseconds      _time{};
         uint64                _actorID{ 0 };
         uint64                _contentHash{ 0 }; ///< 레그, 사유, 빚 허용의 해시. 같은 키의 다른 내용을 판정한다
         LedgerActorKind       _actorKind{ LedgerActorKind::System };

@@ -740,7 +740,7 @@ SW_TEST_CASE( AccountServiceTest, GameTicketNeedsASession )
     (void)rig.getAccount( client ).issueGameTicket( "game-1" );
     const AccountClientReply reply = rig.take( client );
     SW_EXPECT_TRUE( reply._result == LoginResult::Ok );
-    SW_EXPECT_TRUE( reply._ticket._expiresAtMs > kNowMs );
+    SW_EXPECT_TRUE( reply._ticket._expiresAt.count() > kNowMs );
 }
 
 /** @brief [AccountServiceTest] 다시 시도할 결과는 멱등 응답으로 기억하지 않는다 — 저장소 오류(공통 범주) 뒤 같은 키의 재시도가 서비스에 닿아 로그인된다. 업무 결과의 판정은 `AccountProtocol::isRetryable` 이다 */

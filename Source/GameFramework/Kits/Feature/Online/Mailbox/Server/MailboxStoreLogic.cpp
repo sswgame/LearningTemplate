@@ -125,7 +125,7 @@ namespace sw
                     request._reason    = "mail.campaign";
                     request._memo      = campaign._titleKey.substr( 0, static_cast<size_t>( LedgerConstant::kMaxMemoSize ) );
                     request._pPolicy   = input._pPolicy;
-                    request._timeMs    = input._nowMs;
+                    request._time      = UnixMilliseconds{ input._nowMs };
                     request._actorID   = input._accountID;
                     request._actorKind = LedgerActorKind::Player;
                     if ( ServiceMail::addAttachmentLegs( campaign._listAttachment, LedgerHolder::makeMint(), LedgerHolder::makeAccount( input._accountID ), request ) == false )
@@ -194,7 +194,7 @@ namespace sw
                 if ( LedgerJournalKey::makeFromToken( "mail.expire", escrow._escrowToken, request._journalKey ) == false )
                     return false;
                 request._reason    = outbReturned ? "mail.return" : "mail.expire";
-                request._timeMs    = nowMs;
+                request._time      = UnixMilliseconds{ nowMs };
                 request._actorKind = LedgerActorKind::System;
                 request._pPolicy   = nullptr; // 돌려주기는 상한을 보지 않는다. 보낸 쪽이 가득 차도 재화가 사라지면 안 되기 때문이다
                 if ( ServiceMail::addAttachmentLegs( mail._message._listAttachment, escrow, target, request ) == false )
@@ -243,7 +243,7 @@ namespace sw
                 if ( LedgerJournalKey::makeFromToken( "mail.expire", escrow._escrowToken, request._journalKey ) == false )
                     return false;
                 request._reason    = "mail.expire";
-                request._timeMs    = nowMs.count();
+                request._time      = nowMs;
                 request._actorKind = LedgerActorKind::System;
                 if ( ServiceMail::addAttachmentLegs( mail._message._listAttachment, escrow, LedgerHolder::makeSink(), request ) == false )
                     return false;
@@ -362,7 +362,7 @@ namespace sw
                 request._reason    = "mail.claim";
                 request._memo      = mail._message._titleKey.substr( 0, static_cast<size_t>( LedgerConstant::kMaxMemoSize ) );
                 request._pPolicy   = input._pPolicy;
-                request._timeMs    = input._nowMs;
+                request._time      = UnixMilliseconds{ input._nowMs };
                 request._actorID   = input._accountID;
                 request._actorKind = LedgerActorKind::Player;
                 if ( ServiceMail::addAttachmentLegs( mail._message._listAttachment, funding, LedgerHolder::makeAccount( input._accountID ), request ) == false )

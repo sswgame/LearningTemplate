@@ -24,10 +24,10 @@ namespace sw
     /** @brief 게임 서버가 테이블에서 읽은 것입니다. 티켓 비밀은 사라질 때 지우는 `Secret32` 라 스택 · 사본에 남지 않는다. */
     struct NetGameTicketClaim
     {
-        uint64   _accountID{ 0 };
-        uint64   _sessionID{ 0 };
-        int64    _expiresAtMs{ 0 };
-        Secret32 _secret{};
+        uint64           _accountID{ 0 };
+        uint64           _sessionID{ 0 };
+        UnixMilliseconds _expiresAt{};
+        Secret32         _secret{};
     };
     static_assert( Secret32::kSize == NetGameTicket::kSecretSize );
 } // namespace sw

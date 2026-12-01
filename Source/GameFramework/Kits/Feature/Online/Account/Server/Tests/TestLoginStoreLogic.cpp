@@ -308,7 +308,7 @@ SW_TEST_CASE( LoginStoreLogicTest, DeletionWaitsForGraceAndCanBeCancelled )
         coins._journalKey = LedgerJournalKey::makeAccountScope( grant._identity._accountID );
         coins._journalKey += "/test.grant";
         coins._reason = "test.grant";
-        coins._timeMs = kNowMs.count();
+        coins._time   = kNowMs;
         LedgerTransferResult coinsResult;
         SW_REQUIRE_TRUE( Ledger::executeTransfer( fixture.database, coins, coinsResult ) == LedgerResult::Ok );
         LoginStoreResult result;

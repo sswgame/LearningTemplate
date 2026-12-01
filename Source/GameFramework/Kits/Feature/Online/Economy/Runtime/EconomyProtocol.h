@@ -10,6 +10,7 @@
 #include "Core/Container/vector.h"
 #include "Core/Foundation/Macros.h"
 #include "Core/Foundation/TypeAliases.h"
+#include "Core/Time/TimePoint.h"
 
 #include "Engine/Reflection/ReflectionMacros.h"
 
@@ -145,8 +146,8 @@ namespace sw
         string _reason{}; ///< 상한은 `LedgerConstant::kMaxReasonSize` 와 같다
         PROPERTY( MaxCount = LedgerConstant::kMaxMemoSize )
         string _memo{}; ///< 상한은 `LedgerConstant::kMaxMemoSize` 와 같다
-        PROPERTY()
-        int64 _timeMs{ 0 };
+        PROPERTY( Name = "_timeMs" )
+        UnixMilliseconds _time{};
     };
 } // namespace sw
 

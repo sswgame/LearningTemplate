@@ -90,8 +90,8 @@ namespace sw
         string _reason{};
         PROPERTY( MaxCount = LedgerConstant::kMaxStoredTextSize )
         string _memo{};
-        PROPERTY()
-        int64 _timeMs{ 0 };
+        PROPERTY( Name = "_timeMs" )
+        UnixMilliseconds _time{};
         PROPERTY()
         uint64 _actorID{ 0 };
         PROPERTY()
@@ -120,8 +120,8 @@ namespace sw
     struct LedgerTombstoneRecord
     {
         REFLECT_BODY();
-        PROPERTY()
-        int64 _deletedMs{ 0 };
+        PROPERTY( Name = "_deletedMs" )
+        UnixMilliseconds _deleted{};
 
         ServiceRecordUnknownFields _unknownProperties{};
     };
