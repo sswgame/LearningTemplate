@@ -50,10 +50,10 @@ static const uint kParticleFlagRibbon     = 2u;                          // 띠 
 static const uint kParticleAlignmentShift = SW_PARTICLE_ALIGNMENT_SHIFT; // 정렬이 시작하는 비트(C++ VFXParticleRenderer::kRootFlagAlignmentShift)
 static const uint kParticleAlignmentMask  = SW_PARTICLE_ALIGNMENT_MASK;
 static const uint kParticleOrderShift     = SW_PARTICLE_ORDER_SHIFT; // 순서 구간이 시작하는 비트(C++ VFXParticleRenderer::kRootFlagOrderShift) — 루트 상수 16 칸이 다 차서 플래그와 함께 싣는다
-// 정렬 값 — C++ VFXSpriteAlignment 순서와 같다.
-static const uint kParticleAlignmentFaceCamera      = 0u;
-static const uint kParticleAlignmentVelocityStretch = 1u;
-static const uint kParticleAlignmentHorizontal      = 2u;
+// 정렬 값(C++ VFXSpriteAlignment 와 같은 정의).
+static const uint kParticleAlignmentFaceCamera      = SW_PARTICLE_ALIGNMENT_FACE_CAMERA;
+static const uint kParticleAlignmentVelocityStretch = SW_PARTICLE_ALIGNMENT_VELOCITY_STRETCH;
+static const uint kParticleAlignmentHorizontal      = SW_PARTICLE_ALIGNMENT_HORIZONTAL;
 
 // 이 방출기의 그리기 기록. 번호는 기록 수 안으로 자른다(잘못된 번호가 백엔드마다 다른 범위 밖 결과를 내지 않게).
 ParticleDrawData loadDraw()

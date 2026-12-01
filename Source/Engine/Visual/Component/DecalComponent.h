@@ -14,6 +14,8 @@
 #include "Engine/Reflection/ReflectionMacros.h"
 #include "Engine/Serialization/Reference/DataPath.h"
 
+#include "binding_slots.hlsli"
+
 namespace sw
 {
     class GameObject;
@@ -21,15 +23,15 @@ namespace sw
 
     /**
      * @enum DecalChannels
-     * @brief 데칼이 덮는 G버퍼 칸입니다(비트). 언리얼 DBuffer 의 Color · Normal · Roughness 마스크와 같은 뜻이다.
+     * @brief 데칼이 덮는 G버퍼 칸입니다(비트). 언리얼 DBuffer 의 Color · Normal · Roughness 마스크와 같은 뜻이다. 값은 decal.hlsl 의 `kDecalChannel*` 와 같은 정의(binding_slots.hlsli)다.
      */
     ENUM( Flags )
     enum class DecalChannels : uint8
     {
         None     = 0,
-        Albedo   = BitUtil::bit( 0 ), ///< 알베도 rgb(셰이딩 모델 번호 알파는 건드리지 않는다)
-        Normal   = BitUtil::bit( 1 ), ///< 노멀(노멀 텍스처가 있을 때만 — 없으면 끈다)
-        Material = BitUtil::bit( 2 ), ///< 금속도 · 거칠기(반사율 · 가림은 그대로)
+        Albedo   = SW_DECAL_CHANNEL_ALBEDO,   ///< 알베도 rgb(셰이딩 모델 번호 알파는 건드리지 않는다)
+        Normal   = SW_DECAL_CHANNEL_NORMAL,   ///< 노멀(노멀 텍스처가 있을 때만 — 없으면 끈다)
+        Material = SW_DECAL_CHANNEL_MATERIAL, ///< 금속도 · 거칠기(반사율 · 가림은 그대로)
         All      = Albedo | Normal | Material,
     };
 

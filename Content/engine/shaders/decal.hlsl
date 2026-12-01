@@ -21,11 +21,11 @@
 #include "binding.hlsli"
 #include "decal_data.hlsli"
 
-static const uint  kDecalChannelAlbedo   = 1u;   // C++ DecalChannels::Albedo
-static const uint  kDecalChannelNormal   = 2u;   // C++ DecalChannels::Normal
-static const uint  kDecalChannelMaterial = 4u;   // C++ DecalChannels::Material
-static const float kDecalEdgeFadeScale   = 8.0f; // 투영 축 끝 1/16 동안 사라진다(상자 위아래 면에서 잘린 자국이 보이지 않게)
-static const float kDecalSkyDepth        = 1.0f; // 깊이 클리어 값 — 그린 것이 없는 픽셀
+static const uint  kDecalChannelAlbedo   = SW_DECAL_CHANNEL_ALBEDO;   // C++ DecalChannels::Albedo
+static const uint  kDecalChannelNormal   = SW_DECAL_CHANNEL_NORMAL;   // C++ DecalChannels::Normal
+static const uint  kDecalChannelMaterial = SW_DECAL_CHANNEL_MATERIAL; // C++ DecalChannels::Material
+static const float kDecalEdgeFadeScale   = 8.0f;                      // 투영 축 끝 1/16 동안 사라진다(상자 위아래 면에서 잘린 자국이 보이지 않게)
+static const float kDecalSkyDepth        = 1.0f;                      // 깊이 클리어 값 — 그린 것이 없는 픽셀
 
 SW_DECLARE_STRUCTURED_BUFFER( DecalData, g_SwDecals, SW_SLOT_PASS_SRV );
 
