@@ -73,7 +73,7 @@ SW_TEST_CASE( GameFlowTest, FailedSceneLoadWithoutUISystem )
 {
     EventDispatcherSubsystem dispatcher;
     SubsystemCollection      scope;
-    SW_REQUIRE_TRUE( scope.bind<EventDispatcherSubsystem>( &dispatcher ) );
+    SW_REQUIRE_TRUE( scope.registerBorrowed<EventDispatcherSubsystem>( &dispatcher ) );
     game::ScopedGameScope  scopedScope( scope );
     LoadingScreenSubsystem controller;
     SW_REQUIRE_TRUE( controller.initializeSubsystem() == SubsystemInitResult::Succeeded );
@@ -91,7 +91,7 @@ SW_TEST_CASE( GameFlowTest, FailedSaveWithoutUISystem )
 {
     EventDispatcherSubsystem dispatcher;
     SubsystemCollection      scope;
-    SW_REQUIRE_TRUE( scope.bind<EventDispatcherSubsystem>( &dispatcher ) );
+    SW_REQUIRE_TRUE( scope.registerBorrowed<EventDispatcherSubsystem>( &dispatcher ) );
     game::ScopedGameScope  scopedScope( scope );
     LoadingScreenSubsystem controller;
     SW_REQUIRE_TRUE( controller.initializeSubsystem() == SubsystemInitResult::Succeeded );
@@ -121,8 +121,8 @@ SW_TEST_CASE( GameFlowTest, SavingIsBlockedOnTheTitleScene )
     timeScale.setUnscaledDeltaTime( RealSeconds{ 1.0f / 60.0f } );
     SubsystemCollection         scope;
     const game::ScopedGameScope scopedGame{ scope };
-    SW_REQUIRE_TRUE( scope.bind( &sceneManager ) );
-    SW_REQUIRE_TRUE( scope.bind( &timeScale ) );
+    SW_REQUIRE_TRUE( scope.registerBorrowed( &sceneManager ) );
+    SW_REQUIRE_TRUE( scope.registerBorrowed( &timeScale ) );
     SW_REQUIRE_TRUE( sceneManager.initializeSubsystem() == SubsystemInitResult::Succeeded );
     const string                             titlePath = test::ScopedScratchDomain::makeID( "title.scene.xml" ).str();
     const string                             mapPath   = test::ScopedScratchDomain::makeID( "map.scene.xml" ).str();
@@ -178,7 +178,7 @@ SW_TEST_CASE( GameFlowTest, GameWithoutTitleScene )
     SW_EXPECT_FALSE( flow.requestTitleScene() );
 
     UIGlobalCommandRegistrySubsystem commands;
-    GameSessionCommands::bind( flow, commands );
+    GameSessionCommands::registerCommands( flow, commands );
     SW_EXPECT_FALSE( commands.hasCommand( hashed_string( UIGlobalCommandRegistrySubsystem::kReturnToTitle ) ) );
     // "시작" 은 타이틀 씬과 무관하게 걸리고(메인 메뉴), 거두면 함께 빠진다.
     SW_EXPECT_TRUE( commands.hasCommand( hashed_string( UIGlobalCommandRegistrySubsystem::kStartGame ) ) );
@@ -199,7 +199,7 @@ SW_TEST_CASE( GameFlowTest, TitleEndsTheGameBeforeItRequestsTheScene )
 
     SubsystemCollection         scope;
     const game::ScopedGameScope scopedGame{ scope };
-    SW_REQUIRE_TRUE( scope.bind( &sceneManager ) );
+    SW_REQUIRE_TRUE( scope.registerBorrowed( &sceneManager ) );
     GameSettings                             settings;
     StringBuilder<constant::buffer::kMax512> settingsText;
     settingsText.appendFormat( "<GameSettings><startMap>%#</startMap><titleScene>%#</titleScene><defaultLanguage>ko_kr</defaultLanguage></GameSettings>",

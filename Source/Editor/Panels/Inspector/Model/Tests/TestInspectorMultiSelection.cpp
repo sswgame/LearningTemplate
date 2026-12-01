@@ -110,7 +110,7 @@ SW_TEST_CASE( InspectorMultiSelectionTest, ApplyActiveGroupsTheChangedObjectsInt
         sw::UndoBufferLimit{ 128u, 1ull << 20 }
     };
     sw::SubsystemCollection scope;
-    SW_REQUIRE_TRUE( scope.bind( &stack ) );
+    SW_REQUIRE_TRUE( scope.registerBorrowed( &stack ) );
     {
         const sw::editor::ScopedEditorScope scopedEditor( scope );
 

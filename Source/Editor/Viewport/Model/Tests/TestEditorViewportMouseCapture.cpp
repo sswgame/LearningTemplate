@@ -18,7 +18,7 @@ SW_TEST_CASE( EditorViewportMouseCaptureTest, IsCapturedByFollowsTheCurrentOwner
 {
     EditorStateSubsystem store;
     SubsystemCollection  scope;
-    SW_REQUIRE_TRUE( scope.bind( &store ) );
+    SW_REQUIRE_TRUE( scope.registerBorrowed( &store ) );
     const ScopedEditorScope scopedEditor( scope );
 
     int32 ownerA = 0;

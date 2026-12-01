@@ -143,7 +143,7 @@ namespace sw
     bool SRPGBattlefield::claimLand( LandRegistry& land, const int2& origin )
     {
         LandBinding binding;
-        binding.bind( land, origin, hashed_string( "TacticsSRPG" ) );
+        binding.link( land, origin, hashed_string( "TacticsSRPG" ) );
         if ( _topology.getCellCount() > 0 && binding.claimRect( 0, 0, _topology._width - 1, _topology._height - 1, LandClaim::Walkable ) == false )
             return false;
         _land = binding;

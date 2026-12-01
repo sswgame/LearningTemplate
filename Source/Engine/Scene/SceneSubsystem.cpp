@@ -1197,7 +1197,7 @@ namespace sw
         // 미리보기 씬은 만드는 쪽(가상 서버 하니스)이 자기 링크를 올린다.
         GameObjectManager* const pNewManager = pScene != nullptr ? pScene->getObjectManager() : nullptr;
         if ( _netLink.isComplete() && pNewManager != nullptr )
-            (void)pNewManager->getSubsystem<SceneNetLinkSubsystem>().bind( _netLink, SceneNetLinkSubsystem::computeSceneID( pScene->getSourcePath() ) );
+            (void)pNewManager->getSubsystem<SceneNetLinkSubsystem>().link( _netLink, SceneNetLinkSubsystem::computeSceneID( pScene->getSourcePath() ) );
         const bool bBeginIncomingPlay = _bWorldPlaying && pScene != nullptr && pScene->getObjectManager() != nullptr;
         if ( bBeginIncomingPlay )
             pScene->getObjectManager()->beginPlay();
@@ -1211,9 +1211,9 @@ namespace sw
             return;
         SceneNetLinkSubsystem& link = pActive->getSubsystem<SceneNetLinkSubsystem>();
         if ( value.isComplete() )
-            (void)link.bind( value, SceneNetLinkSubsystem::computeSceneID( _pActiveScene->getSourcePath() ) );
+            (void)link.link( value, SceneNetLinkSubsystem::computeSceneID( _pActiveScene->getSourcePath() ) );
         else
-            link.unbind();
+            link.unlink();
     }
 
     void SceneSubsystem::setWorldPlaying( bool bPlaying )

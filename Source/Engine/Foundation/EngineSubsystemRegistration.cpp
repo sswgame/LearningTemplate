@@ -72,12 +72,12 @@ namespace sw::engine
         };
     } // namespace
 
-    EngineSubsystemSlotRegistration::EngineSubsystemSlotRegistration( EngineRegistrationList& list, const utf8* pTypeName, uint64 typeHash, SubsystemSlot& slot, bool ( *pfnBind )( SubsystemCollection&, void* ),
+    EngineSubsystemSlotRegistration::EngineSubsystemSlotRegistration( EngineRegistrationList& list, const utf8* pTypeName, uint64 typeHash, SubsystemSlot& slot, bool ( *pfnRegisterBorrowed )( SubsystemCollection&, void* ),
                                                                       Requirement requirement, EngineSubsystemVisibility visibility )
         : _pTypeName{ pTypeName }
         , _typeHash{ typeHash }
         , _pSlot{ &slot }
-        , _pfnBind{ pfnBind }
+        , _pfnRegisterBorrowed{ pfnRegisterBorrowed }
         , _requirement{ requirement }
         , _visibility{ visibility }
         , _pNext{ list._pSlotHead }
@@ -196,7 +196,7 @@ namespace sw::engine
             const bool  bFresh    = bSkipAlreadyBound == false || outScope.findInScope( pRecord->_typeHash ) == nullptr;
             const bool  bBindable = pService != nullptr && bVisible;
             if ( bBindable && bFresh )
-                SW_LOW_LEVEL_ASSERT( pRecord->_pfnBind( outScope, pService ), "Engine service %s is bound twice - each registration is a distinct type and the caller passes a fresh scope",
+                SW_LOW_LEVEL_ASSERT( pRecord->_pfnRegisterBorrowed( outScope, pService ), "Engine service %s is bound twice - each registration is a distinct type and the caller passes a fresh scope",
                                      pRecord->_pTypeName );
         }
     }

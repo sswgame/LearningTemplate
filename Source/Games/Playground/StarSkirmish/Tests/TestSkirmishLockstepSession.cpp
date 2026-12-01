@@ -29,7 +29,7 @@ SW_TEST_CASE( SkirmishLockstepSessionTest, PeerLeavingTheWorldReleasesTheLockste
     SW_REQUIRE_TRUE( session.initialize( params ) );
     SW_REQUIRE_TRUE( session.startListening() ); // 연결 자리는 받기 시작할 때 선다
     SubsystemCollection scope;
-    SW_REQUIRE_TRUE( scope.bind<GameNetSessionSubsystem>( &session ) );
+    SW_REQUIRE_TRUE( scope.registerBorrowed<GameNetSessionSubsystem>( &session ) );
     game::ScopedGameScope scopedScope( scope );
 
     SkirmishLockstepSession link;
@@ -56,7 +56,7 @@ SW_TEST_CASE( SkirmishLockstepSessionTest, ClosedSessionReleasesTheLockstep )
     SW_REQUIRE_TRUE( session.makeServerParams( config, params ) );
     SW_REQUIRE_TRUE( session.initialize( params ) );
     SubsystemCollection scope;
-    SW_REQUIRE_TRUE( scope.bind<GameNetSessionSubsystem>( &session ) );
+    SW_REQUIRE_TRUE( scope.registerBorrowed<GameNetSessionSubsystem>( &session ) );
     game::ScopedGameScope scopedScope( scope );
 
     SkirmishLockstepSession link;

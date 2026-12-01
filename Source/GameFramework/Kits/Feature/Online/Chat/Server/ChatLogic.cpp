@@ -346,7 +346,7 @@ namespace sw
         }
         _dependencies = dependencies;
         _store.linkStore( dependencies._pStore );
-        _presenceFinds.bind( dependencies._pBus != nullptr ? dependencies._pPresence : nullptr ); // 버스가 없으면 다른 서버로 보낼 길이 없다
+        _presenceFinds.link( dependencies._pBus != nullptr ? dependencies._pPresence : nullptr ); // 버스가 없으면 다른 서버로 보낼 길이 없다
         _settings    = settings;
         _serverTopic = ChatProtocol::makeServerTopic( dependencies._serverID );
         // 정규화(건너뛸 글자)는 금칙어 거르개와 도배 방지기가 함께 쓴다 — 데이터라 없으면 서비스가 서지 않는다.
@@ -376,7 +376,7 @@ namespace sw
         if ( _store.isIdle() == false )
             SW_LOG_ERROR_ID( "ChatLogic.ChatLogicShutDownStore", "ChatLogic shut down with %# store works still pending", _store.getOpenCount() );
         // 맡긴 찾기를 회수한다(기다리던 귓속말은 답 없이 버린다). 접속 상태 관리자가 이 객체보다 오래 살아도 이 객체를 부르지 않게 하려는 것이다. 저장 작업을 회수한 뒤에 한다. 그 완료가 찾기를 낼 수 있기 때문이다
-        _presenceFinds.unbind();
+        _presenceFinds.unlink();
         _mapAccountToMember.clear();
         _mapChannelToMember.clear();
         _listHistoryQueue.clear();

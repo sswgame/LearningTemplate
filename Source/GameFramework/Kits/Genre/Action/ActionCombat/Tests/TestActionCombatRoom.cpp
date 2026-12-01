@@ -65,7 +65,7 @@ namespace
         [[nodiscard]] bool setUp()
         {
             return _catalog.loadFromDetachedText( kRoomMonsterXML, "ActionCombatRoomTest" ) && _projectiles.loadFromDetachedText( kRoomProjectileXML, "ActionCombatRoomTest" ) &&
-                   _scope.bind<sw::MonsterCatalog>( &_catalog ) && _scope.bind<sw::ProjectileCatalog>( &_projectiles );
+                   _scope.registerBorrowed<sw::MonsterCatalog>( &_catalog ) && _scope.registerBorrowed<sw::ProjectileCatalog>( &_projectiles );
         }
     };
 
@@ -456,7 +456,7 @@ SW_TEST_CASE( ActionCombatRoomTest, ShotsResolveFromTheProjectileCatalog )
     sw::MonsterCatalog monsters;
     SW_REQUIRE_TRUE( monsters.loadFromDetachedText( kRoomMonsterXML, "ActionCombatRoomTest" ) );
     sw::SubsystemCollection scope;
-    SW_REQUIRE_TRUE( scope.bind<sw::MonsterCatalog>( &monsters ) );
+    SW_REQUIRE_TRUE( scope.registerBorrowed<sw::MonsterCatalog>( &monsters ) );
     sw::game::ScopedGameScope scopedScope( scope );
     sw::ActionCombatRoom      room;
     room.setSettings( ActionCombatRoomTestUtil::makeSettings() );
@@ -495,7 +495,7 @@ SW_TEST_CASE( ActionCombatRoomTest, EventsFollowTheFight )
     RoomBench bench;
     SW_REQUIRE_TRUE( bench.setUp() );
     sw::EventDispatcherSubsystem dispatcher;
-    SW_REQUIRE_TRUE( bench._scope.bind<sw::EventDispatcherSubsystem>( &dispatcher ) );
+    SW_REQUIRE_TRUE( bench._scope.registerBorrowed<sw::EventDispatcherSubsystem>( &dispatcher ) );
     sw::game::ScopedGameScope scopedScope( bench._scope );
 
     sw::vector<sw::string> listLog;
@@ -564,7 +564,7 @@ SW_TEST_CASE( ActionCombatRoomTest, StateRoundTripResumes )
     RoomBench bench;
     SW_REQUIRE_TRUE( bench.setUp() );
     sw::EventDispatcherSubsystem dispatcher;
-    SW_REQUIRE_TRUE( bench._scope.bind<sw::EventDispatcherSubsystem>( &dispatcher ) );
+    SW_REQUIRE_TRUE( bench._scope.registerBorrowed<sw::EventDispatcherSubsystem>( &dispatcher ) );
     sw::game::ScopedGameScope scopedScope( bench._scope );
 
     int32                  gateCount        = 0;

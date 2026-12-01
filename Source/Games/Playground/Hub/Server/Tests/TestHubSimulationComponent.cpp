@@ -62,7 +62,7 @@ namespace
         rules._listPlacement.push_back( HubPlacement{} );
 
         SubsystemCollection scope;
-        SW_EXPECT_TRUE( scope.bind<IHubServerFactory>( &factory ) );
+        SW_EXPECT_TRUE( scope.registerBorrowed<IHubServerFactory>( &factory ) );
         game::ScopedGameScope   scopedScope( scope );
         GameObjectManager       manager;
         SceneNetLinkTestBinding link( manager, NetPeerRole::Server, bTicketRequired );

@@ -37,7 +37,7 @@ namespace sw
         , _pClock{ &MonotonicClock::now }
         , _sessionSerial{ 0 }
         , _worldClock{}
-        , _bindSerial{ 0 }
+        , _worldLinkSerial{ 0 }
         , _sentClock{ 0 }
         , _worldSceneID{ 0 }
         , _localSceneID{}
@@ -281,7 +281,7 @@ namespace sw
     void NetMessageRouter::openWorld( INetPeers& peers, uint64 sceneID )
     {
         SW_ASSERT( peers.isServer() ); // 세대는 서버가 정한다 — 클라이언트는 받기만 한다
-        ++_bindSerial;
+        ++_worldLinkSerial;
         vector<int32> listConnection;
         peers.collectInWorld( listConnection );
         for ( const int32 connectionID : listConnection )
@@ -297,7 +297,7 @@ namespace sw
     void NetMessageRouter::setLocalScene( INetPeers& peers, uint64 sceneID )
     {
         SW_ASSERT( peers.isServer() == false );
-        ++_bindSerial;
+        ++_worldLinkSerial;
         _localSceneID = sceneID;
         if ( _worldGeneration != 0 && _localSceneID == _worldSceneID )
             sendPresence( peers ); // 같은 씬을 이쪽만 다시 세웠다 — 서버가 상태를 처음부터 보낸다

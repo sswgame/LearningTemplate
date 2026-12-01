@@ -210,7 +210,7 @@ namespace sw
             }
             else
             {
-                if ( context._kits.bind<TInterface>( &object ) )
+                if ( context._kits.registerBorrowed<TInterface>( &object ) )
                     return {};
                 return unexpected( Error{ ErrorKind::AlreadyExists, "the kit exposes an interface another kit already exposed", entry._name } );
             }

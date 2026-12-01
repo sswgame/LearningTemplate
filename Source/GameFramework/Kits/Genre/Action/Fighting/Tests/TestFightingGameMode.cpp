@@ -69,7 +69,7 @@ namespace
         {
             if ( _moves.loadFromDetachedText( kFightingDirectorMoveXML, "FightingGameModeTest" ) == false || _fighters.loadFromDetachedText( kFightingDirectorCatalogXML, _moves, "FightingGameModeTest" ) == false )
                 return false;
-            if ( _scope.bind<const FighterCatalog>( &_fighters ) == false || _scope.bind<ISoundPlayer>( &_soundPlayer ) == false )
+            if ( _scope.registerBorrowed<const FighterCatalog>( &_fighters ) == false || _scope.registerBorrowed<ISoundPlayer>( &_soundPlayer ) == false )
                 return false;
             _pGameMode = _manager.createGameObject( hashed_string( "Director" ) )->addComponent<FightingGameModeComponent>();
             return _pGameMode != nullptr && XMLSerializer::deserialize( _pGameMode, *FightingGameModeComponent::StaticType(), pDirectorXML ).isRead();

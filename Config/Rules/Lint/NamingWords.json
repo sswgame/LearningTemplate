@@ -722,7 +722,6 @@
       "binaries",
       "binary",
       "binaural",
-      "bind",
       "bindable",
       "binder",
       "binding",
@@ -6668,7 +6667,6 @@
       "unauthenticated",
       "unauthorized",
       "unavailable",
-      "unbind",
       "unbindable",
       "unblock",
       "unblockable",
@@ -7609,6 +7607,38 @@
     ]
   },
   "_scopedWords": {
+    "bind": {
+      "exceptPaths": [
+        "Source/Core/Subsystem",
+        "Source/Engine/Foundation",
+        "Source/Engine/Object",
+        "Source/Engine/Scene",
+        "Source/ModuleManager",
+        "Source/GameFramework/Runtime/World",
+        "Source/GameFramework/Runtime/Foundation/Flow",
+        "Source/GameFramework/Runtime/Foundation/GameFeature",
+        "Source/GameFramework/Runtime/Foundation/Subsystem",
+        "Source/GameFramework/Kits/Feature/Online/OnlineCore",
+        "Source/GameFramework/Kits/Feature/Online/Admin"
+      ],
+      "hint": "서브시스템 범위 · 넷 링크 · 땅 · 접속 상태 찾기 자리에서는 bind 를 쓰지 않는다. 범위에 거는 일은 register/unregister(SubsystemCollection::registerBorrowed), 포인터를 드는 일은 link/unlink. bind 는 GPU 자원 · 입력 키 · UI 데이터 바인딩 · SQLite · 델리게이트 · 소켓 주소 · 스키닝만"
+    },
+    "unbind": {
+      "exceptPaths": [
+        "Source/Core/Subsystem",
+        "Source/Engine/Foundation",
+        "Source/Engine/Object",
+        "Source/Engine/Scene",
+        "Source/ModuleManager",
+        "Source/GameFramework/Runtime/World",
+        "Source/GameFramework/Runtime/Foundation/Flow",
+        "Source/GameFramework/Runtime/Foundation/GameFeature",
+        "Source/GameFramework/Runtime/Foundation/Subsystem",
+        "Source/GameFramework/Kits/Feature/Online/OnlineCore",
+        "Source/GameFramework/Kits/Feature/Online/Admin"
+      ],
+      "hint": "서브시스템 범위 · 넷 링크 · 땅 · 접속 상태 찾기 자리에서는 bind 를 쓰지 않는다. 범위에 거는 일은 register/unregister(SubsystemCollection::registerBorrowed), 포인터를 드는 일은 link/unlink. bind 는 GPU 자원 · 입력 키 · UI 데이터 바인딩 · SQLite · 델리게이트 · 소켓 주소 · 스키닝만"
+    },
     "admit": {
       "paths": [
         "Source/Games",

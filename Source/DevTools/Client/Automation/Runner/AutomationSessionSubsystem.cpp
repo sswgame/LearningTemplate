@@ -669,7 +669,7 @@ namespace sw
         _frameSubscription = engine.getFrameHooks().add( _owner.makeFrameHooks() );
         // 기본 재생기는 세션과 따로 선 객체다 — 자기 프레임 훅을 들고, 호스트 범위에 인터페이스로 건다(`ScenarioPlayback` 이 범위에서 찾는다, 정적 칸을 두지 않는다).
         _pPlayer                = make_unique<ScenarioPlayer>( engine.getFrameHooks(), _owner._pLogPolicy );
-        const bool bPlayerBound = host.bind<IScenarioPlayer>( _pPlayer.get() );
+        const bool bPlayerBound = host.registerBorrowed<IScenarioPlayer>( _pPlayer.get() );
         SW_ASSERT( bPlayerBound );
         (void)bPlayerBound;
         _pHost = &host;
@@ -701,7 +701,7 @@ namespace sw
     {
         if ( _pHost == nullptr )
             return;
-        _pHost->unbind<IScenarioPlayer>(); // 재생기를 내리기 전에 푼다
+        _pHost->unregisterBorrowed<IScenarioPlayer>(); // 재생기를 내리기 전에 푼다
         _pHost = nullptr;
         _pPlayer.reset();
         _owner._runTitle.reset();

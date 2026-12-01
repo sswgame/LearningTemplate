@@ -72,7 +72,7 @@ SW_TEST_CASE( ServerKitDependenciesTest, MissingRequiredInterfaceFailsStartup )
 
     SubsystemCollection kits;
     TestBackfill        backfill;
-    SW_REQUIRE_TRUE( kits.bind<ITestBackfill>( &backfill ) );
+    SW_REQUIRE_TRUE( kits.registerBorrowed<ITestBackfill>( &backfill ) );
     locator._pScope               = &kits;
     const expected<void> verified = TestServerKits::verify( &locator );
     SW_REQUIRE_FALSE( verified.has_value() );
@@ -86,7 +86,7 @@ SW_TEST_CASE( ServerKitDependenciesTest, MissingOptionalInterfaceIsNull )
 {
     SubsystemCollection kits;
     TestStore           store;
-    SW_REQUIRE_TRUE( kits.bind<ITestStore>( &store ) );
+    SW_REQUIRE_TRUE( kits.registerBorrowed<ITestStore>( &store ) );
     TestKitLocator locator;
     locator._pScope = &kits;
     SW_EXPECT_TRUE( TestServerKits::verify( &locator ).has_value() );
@@ -96,7 +96,7 @@ SW_TEST_CASE( ServerKitDependenciesTest, MissingOptionalInterfaceIsNull )
     SW_EXPECT_NULL( withoutBackfill->find<ITestBackfill>() );
 
     TestBackfill backfill;
-    SW_REQUIRE_TRUE( kits.bind<ITestBackfill>( &backfill ) );
+    SW_REQUIRE_TRUE( kits.registerBorrowed<ITestBackfill>( &backfill ) );
     const optional<TestServerKits> withBackfill = TestServerKits::resolve( &locator );
     SW_REQUIRE_TRUE( withBackfill.has_value() );
     SW_EXPECT_TRUE( withBackfill->find<ITestBackfill>() == &backfill );

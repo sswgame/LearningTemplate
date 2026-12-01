@@ -88,10 +88,10 @@ namespace
             (void)domain.makeDiskFolder( "marsh" ); // 폴더만 만든다
             if ( FileUtil::writeFile( domain.makeDiskPath( "marsh/oils.elementchart.xml" ), kHuntChartXML ).has_value() == false )
                 return false;
-            if ( _recipes.loadFromDetachedText( kHuntRecipeXML, "MonsterHuntGameModeTest" ) == false || _items.loadFromDetachedText( kHuntItemXML, "MonsterHuntGameModeTest" ) == false || FileUtil::writeFile( domain.makeDiskPath( "marsh/hunter.skilltrees.xml" ), kHuntSkillTreeXML ).has_value() == false || _scope.bind<ISoundPlayer>( &_soundPlayer ) == false || _scope.bind<const RecipeCatalog>( &_recipes ) == false ||
-                 _scope.bind<const ItemCatalog>( &_items ) == false )
+            if ( _recipes.loadFromDetachedText( kHuntRecipeXML, "MonsterHuntGameModeTest" ) == false || _items.loadFromDetachedText( kHuntItemXML, "MonsterHuntGameModeTest" ) == false || FileUtil::writeFile( domain.makeDiskPath( "marsh/hunter.skilltrees.xml" ), kHuntSkillTreeXML ).has_value() == false || _scope.registerBorrowed<ISoundPlayer>( &_soundPlayer ) == false || _scope.registerBorrowed<const RecipeCatalog>( &_recipes ) == false ||
+                 _scope.registerBorrowed<const ItemCatalog>( &_items ) == false )
                 return false;
-            if ( _catalog.loadFromDetachedText( kHuntCatalogXML, "MonsterHuntGameModeTest" ) == false || _scope.bind<const MonsterHuntCatalog>( &_catalog ) == false )
+            if ( _catalog.loadFromDetachedText( kHuntCatalogXML, "MonsterHuntGameModeTest" ) == false || _scope.registerBorrowed<const MonsterHuntCatalog>( &_catalog ) == false )
                 return false;
             StringBuilder<constant::buffer::kMax2048> attributes;
             attributes.appendFormat( "_contract=\"ferry\" _monster=\"howler\" _askStep=\"30\" _elementChart=\"%#\" _oil=\"beast_oil\" _potion=\"tonic\" _sign=\"gust\" "
@@ -152,7 +152,7 @@ SW_TEST_CASE( MonsterHuntGameModeTest, ContractWithoutElementChartDoesNotOpen )
     ItemCatalog         items;
     SubsystemCollection scope;
     SW_REQUIRE_TRUE( catalog.loadFromDetachedText( kHuntCatalogXML, "MonsterHuntGameModeTest" ) );
-    SW_REQUIRE_TRUE( scope.bind<const MonsterHuntCatalog>( &catalog ) && scope.bind<const RecipeCatalog>( &recipes ) && scope.bind<const ItemCatalog>( &items ) );
+    SW_REQUIRE_TRUE( scope.registerBorrowed<const MonsterHuntCatalog>( &catalog ) && scope.registerBorrowed<const RecipeCatalog>( &recipes ) && scope.registerBorrowed<const ItemCatalog>( &items ) );
     game::ScopedGameScope         scopedScope( scope );
     GameObjectManager             manager;
     MonsterHuntGameModeComponent* pGameMode = manager.createGameObject( hashed_string( "Director" ) )->addComponent<MonsterHuntGameModeComponent>();

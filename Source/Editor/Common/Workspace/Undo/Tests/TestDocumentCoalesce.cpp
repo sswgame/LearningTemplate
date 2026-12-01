@@ -68,7 +68,7 @@ SW_TEST_CASE( DocumentCoalesceTest, TransactionScopedEditsCoalesce )
         sw::UndoBufferLimit{ 128u, 1ull << 20 }
     };
     sw::SubsystemCollection scope;
-    SW_REQUIRE_TRUE( scope.bind( &stack ) );
+    SW_REQUIRE_TRUE( scope.registerBorrowed( &stack ) );
     const sw::editor::ScopedEditorScope scopedEditor( scope );
 
     DocumentCoalesceTestDocument document;
@@ -97,7 +97,7 @@ SW_TEST_CASE( DocumentCoalesceTest, SpanReturningToStartRecordsNothing )
         sw::UndoBufferLimit{ 128u, 1ull << 20 }
     };
     sw::SubsystemCollection scope;
-    SW_REQUIRE_TRUE( scope.bind( &stack ) );
+    SW_REQUIRE_TRUE( scope.registerBorrowed( &stack ) );
     const sw::editor::ScopedEditorScope scopedEditor( scope );
 
     DocumentCoalesceTestDocument document;
@@ -121,7 +121,7 @@ SW_TEST_CASE( DocumentCoalesceTest, RecordGoesToTheDocumentStack )
         sw::UndoBufferLimit{ 128u, 1ull << 20 }
     };
     sw::SubsystemCollection scope;
-    SW_REQUIRE_TRUE( scope.bind( &workspaceStack ) );
+    SW_REQUIRE_TRUE( scope.registerBorrowed( &workspaceStack ) );
     const sw::editor::ScopedEditorScope scopedEditor( scope );
 
     sw::CommandStack previewStack{
@@ -147,7 +147,7 @@ SW_TEST_CASE( DocumentCoalesceTest, HeldSpanCapturesOnlyAtStart )
         sw::UndoBufferLimit{ 128u, 1ull << 20 }
     };
     sw::SubsystemCollection scope;
-    SW_REQUIRE_TRUE( scope.bind( &stack ) );
+    SW_REQUIRE_TRUE( scope.registerBorrowed( &stack ) );
     const sw::editor::ScopedEditorScope scopedEditor( scope );
 
     DocumentCoalesceTestDocument document;

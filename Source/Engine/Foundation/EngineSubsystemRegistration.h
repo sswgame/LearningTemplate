@@ -111,15 +111,15 @@ namespace sw::engine
      */
     struct SW_API EngineSubsystemSlotRegistration
     {
-        const utf8*    _pTypeName;                               ///< 오류 문구 · 정렬에 쓰는 타입 이름
-        uint64         _typeHash;                                ///< 범위에서 찾는 타입 해시(`getSubsystemTypeHash`)
-        SubsystemSlot* _pSlot;                                   ///< 그 타입의 칸(`T::s_subsystemSlot`)
-        bool ( *_pfnBind )( SubsystemCollection& scope, void* ); ///< 모듈 범위에 그 타입으로 건다(`SubsystemCollection::bind<T>`)
-        Requirement                            _requirement;     ///< 헤더의 칸 선언이 정한 필수 여부
-        EngineSubsystemVisibility              _visibility;      ///< 게임 모듈 노출
-        const EngineSubsystemSlotRegistration* _pNext;           ///< 목록의 다음(먼저 단 쪽)
+        const utf8*    _pTypeName;                                           ///< 오류 문구 · 정렬에 쓰는 타입 이름
+        uint64         _typeHash;                                            ///< 범위에서 찾는 타입 해시(`getSubsystemTypeHash`)
+        SubsystemSlot* _pSlot;                                               ///< 그 타입의 칸(`T::s_subsystemSlot`)
+        bool ( *_pfnRegisterBorrowed )( SubsystemCollection& scope, void* ); ///< 모듈 범위에 그 타입으로 건다(`SubsystemCollection::registerBorrowed<T>`)
+        Requirement                            _requirement;                 ///< 헤더의 칸 선언이 정한 필수 여부
+        EngineSubsystemVisibility              _visibility;                  ///< 게임 모듈 노출
+        const EngineSubsystemSlotRegistration* _pNext;                       ///< 목록의 다음(먼저 단 쪽)
 
-        EngineSubsystemSlotRegistration( EngineRegistrationList& list, const utf8* pTypeName, uint64 typeHash, SubsystemSlot& slot, bool ( *pfnBind )( SubsystemCollection&, void* ),
+        EngineSubsystemSlotRegistration( EngineRegistrationList& list, const utf8* pTypeName, uint64 typeHash, SubsystemSlot& slot, bool ( *pfnRegisterBorrowed )( SubsystemCollection&, void* ),
                                          Requirement requirement, EngineSubsystemVisibility visibility );
         EngineSubsystemSlotRegistration( const EngineSubsystemSlotRegistration& )            = delete;
         EngineSubsystemSlotRegistration& operator=( const EngineSubsystemSlotRegistration& ) = delete;
@@ -173,11 +173,11 @@ namespace sw::engine
         {
             return _scope.addSubsystem( std::move( subsystem ) );
         }
-        /** @brief `SubsystemCollection::bind` 와 같습니다. */
+        /** @brief `SubsystemCollection::registerBorrowed` 와 같습니다. */
         template <class T>
-        [[nodiscard]] bool bind( T* pObject )
+        [[nodiscard]] bool registerBorrowed( T* pObject )
         {
-            return _scope.bind( pObject );
+            return _scope.registerBorrowed( pObject );
         }
         /** @brief `SubsystemCollection::expose` 와 같습니다. */
         template <class TInterface, class TObject>
@@ -283,7 +283,7 @@ namespace sw::engine
     struct EngineRegistrationOps
     {
         /** @brief @p pObject 를 @p scope 에 타입 @p T 로 겁니다. */
-        static bool bind( SubsystemCollection& scope, void* pObject ) { return scope.bind( static_cast<T*>( pObject ) ); }
+        static bool registerBorrowed( SubsystemCollection& scope, void* pObject ) { return scope.registerBorrowed( static_cast<T*>( pObject ) ); }
         /** @brief 인자 없이 만들어 범위에 넣습니다(가장 흔한 공장). */
         static void emplace( EngineSubsystemFactoryScope& scope, EngineSubsystemBuild& build )
         {
@@ -327,7 +327,7 @@ namespace sw::engine
     static const ::sw::engine::EngineSubsystemSlotRegistration s_engineSubsystemSlotRegistration_##Type                                                                                                  \
     {                                                                                                                                                                                                    \
         ::sw::engine::EngineRegistrationList::getGlobal(), SubsystemSlotOf<Type>::kTypeName, ::sw::getSubsystemTypeHash<Type>(), SubsystemSlotOf<Type>::getSlot(),                                       \
-            &::sw::engine::EngineRegistrationOps<Type>::bind, SubsystemSlotOf<Type>::kRequirement, ::sw::engine::EngineSubsystemVisibility::visibility                                                   \
+            &::sw::engine::EngineRegistrationOps<Type>::registerBorrowed, SubsystemSlotOf<Type>::kRequirement, ::sw::engine::EngineSubsystemVisibility::visibility                                       \
     }
 
 /**

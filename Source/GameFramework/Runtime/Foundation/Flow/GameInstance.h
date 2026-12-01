@@ -222,7 +222,7 @@ namespace sw
         template <class T>
         [[nodiscard]] bool registerScopedSubsystem( T* pService )
         {
-            if ( _gameScope.bind( pService ) )
+            if ( _gameScope.registerBorrowed( pService ) )
                 return true;
             reportScopedSubsystemConflict( getSubsystemTypeHash<T>() );
             return false;
@@ -293,8 +293,8 @@ namespace sw
                 if ( pLatest == nullptr || _gameScope.find<const TCatalog>() == pLatest )
                     return;
                 _listBoundCatalog.push_back( pRef->snapshot() ); // 앞 판도 쥔 채로 둔다 — 칸에서 찾은 날 포인터를 든 쪽(퀘스트 · 가방 · 평판)이 끊기지 않게
-                _gameScope.unbind<const TCatalog>();
-                (void)_gameScope.bind( pLatest ); // 방금 푼 칸이라 겹치지 않는다
+                _gameScope.unregisterBorrowed<const TCatalog>();
+                (void)_gameScope.registerBorrowed( pLatest ); // 방금 푼 칸이라 겹치지 않는다
             } ) );
         }
 

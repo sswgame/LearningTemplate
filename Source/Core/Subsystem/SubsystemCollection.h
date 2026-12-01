@@ -56,7 +56,7 @@ namespace sw
 {
     /**
      * @brief RTTI 없이 타입마다 고유한 64비트 해시입니다(함수 서명 글의 해시). 같은 빌드 안에서는 어느 모듈 라이브러리가 계산해도 같다.
-     * @details `T` 와 `const T` 는 해시가 다르다. 칸의 const 가 곧 그 해시다(`SubsystemCollection::bind`). 찾는 규칙은 `findInLocator` 한 곳에 있다.
+     * @details `T` 와 `const T` 는 해시가 다르다. 칸의 const 가 곧 그 해시다(`SubsystemCollection::registerBorrowed`). 찾는 규칙은 `findInLocator` 한 곳에 있다.
      */
     template <typename T>
     constexpr uint64 getSubsystemTypeHash() noexcept
@@ -270,10 +270,10 @@ namespace sw
          * @brief 소유하지 않는 객체를 타입 @p T 로 겁니다. 객체는 컬렉션보다 오래 살아야 하고, 먼저 사라지면 `unbind` 합니다.
          * @note 이 컬렉션이 소유한 서브시스템의 멤버는 `exposeMember` 로 건다. 빌린 칸은 주인이 없어 초기화 중 조회의 의존 검사를 지나지 않는다.
          * @details @p T 가 const 면(공유 캐시의 카탈로그) `const T` 로 찾는 쪽만 찾는다(`findInLocator`). 칸의 `void*` 는 형식을 지운 저장일 뿐 const 는 해시에 남는다.
-         * @return 같은 타입이 const 든 아니든 이미 걸려 있으면 false 이고 걸지 않습니다(먼저 `unbind`).
+         * @return 같은 타입이 const 든 아니든 이미 걸려 있으면 false 이고 걸지 않습니다(먼저 `unregisterBorrowed`).
          */
         template <class T>
-        [[nodiscard]] bool bind( T* pObject )
+        [[nodiscard]] bool registerBorrowed( T* pObject )
         {
             using TPlain = std::remove_const_t<T>;
             if ( pObject == nullptr || findOwnEntry( getSubsystemTypeHash<TPlain>() ) != nullptr || findOwnEntry( getSubsystemTypeHash<const TPlain>() ) != nullptr )
@@ -283,9 +283,9 @@ namespace sw
 
         /** @brief 타입 @p T(건 때와 같은 const)로 빌려 건 객체를 풉니다. 소유한 서브시스템은 풀지 않습니다. */
         template <class T>
-        void unbind()
+        void unregisterBorrowed()
         {
-            unregisterBorrowed( getSubsystemTypeHash<T>() );
+            unregisterBorrowedEntry( getSubsystemTypeHash<T>() );
         }
 
         /** @brief 이 컬렉션(과 매단 자식이 공개한 칸)만 봐서 @p T 를 찾습니다. 상위 범위는 보지 않습니다. 없으면 nullptr 입니다. */
@@ -465,7 +465,7 @@ namespace sw
         /** @brief 공개한 칸을 이 컬렉션과 그 자식에서 찾습니다(매단 부모가 부른다). */
         void* findPublished( uint64 typeHash ) const;
         /** @brief 빌려 건 칸 하나를 지웁니다. */
-        void unregisterBorrowed( uint64 typeHash );
+        void unregisterBorrowedEntry( uint64 typeHash );
         /** @brief @p typeHash 칸을 가진 소유한 서브시스템입니다. 빌려 건 칸 · 없는 칸이면 nullptr 입니다. */
         Subsystem* findOwner( uint64 typeHash ) const;
         /** @brief 찾은 칸의 객체를 돌려줍니다. 소유한 서브시스템의 칸이면 초기화 중 의존 검사에 알린다(`recordInitializeLookup`). */

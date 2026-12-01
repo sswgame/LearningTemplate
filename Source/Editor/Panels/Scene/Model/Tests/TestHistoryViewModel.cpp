@@ -42,7 +42,7 @@ SW_TEST_CASE( HistoryViewModelTest, GatherAndJumpFollowTheStack )
     stack.push( Internal::makeCommand( owner, "" ) );
 
     sw::SubsystemCollection scope;
-    SW_REQUIRE_TRUE( scope.bind( &stack ) );
+    SW_REQUIRE_TRUE( scope.registerBorrowed( &stack ) );
     const sw::editor::ScopedEditorScope scopedEditor( scope );
 
     sw::editor::EditorUndoHistorySnapshot state;
@@ -80,7 +80,7 @@ SW_TEST_CASE( HistoryViewModelTest, RefusedWhileEditOpen )
     stack.push( Internal::makeCommand( owner, "Move" ) );
 
     sw::SubsystemCollection scope;
-    SW_REQUIRE_TRUE( scope.bind( &stack ) );
+    SW_REQUIRE_TRUE( scope.registerBorrowed( &stack ) );
     const sw::editor::ScopedEditorScope scopedEditor( scope );
 
     sw::CommandStackInteractionScope interaction = stack.openInteraction();

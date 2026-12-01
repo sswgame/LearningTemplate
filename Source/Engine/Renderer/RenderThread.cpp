@@ -164,14 +164,14 @@ namespace sw
         stop();
     }
 
-    bool RenderThread::bind( IRHIDevice* pDevice, FrameRenderer* pFrameRenderer, OffscreenSceneRenderers* pOffscreenRenderers )
+    bool RenderThread::linkInline( IRHIDevice* pDevice, FrameRenderer* pFrameRenderer, OffscreenSceneRenderers* pOffscreenRenderers )
     {
         if ( pDevice == nullptr )
             return false;
 
         if ( _bRunning.load( std::memory_order_relaxed ) )
         {
-            SW_LOG_WARNING_ID( "RenderThread.BindIgnoredWhileWorker", "bind() ignored while worker is running." );
+            SW_LOG_WARNING_ID( "RenderThread.BindIgnoredWhileWorker", "linkInline() ignored while worker is running." );
             return false;
         }
 
@@ -185,7 +185,7 @@ namespace sw
 
     bool RenderThread::attach( IRHIDevice* pDevice, FrameRenderer* pFrameRenderer, OffscreenSceneRenderers* pOffscreenRenderers )
     {
-        return gv_useRenderThread ? start( pDevice, pFrameRenderer, pOffscreenRenderers ) : bind( pDevice, pFrameRenderer, pOffscreenRenderers );
+        return gv_useRenderThread ? start( pDevice, pFrameRenderer, pOffscreenRenderers ) : linkInline( pDevice, pFrameRenderer, pOffscreenRenderers );
     }
 
     bool RenderThread::start( IRHIDevice* pDevice, FrameRenderer* pFrameRenderer, OffscreenSceneRenderers* pOffscreenRenderers )
@@ -193,7 +193,7 @@ namespace sw
         if ( _bRunning.load( std::memory_order_relaxed ) )
             return true;
 
-        if ( bind( pDevice, pFrameRenderer, pOffscreenRenderers ) == false )
+        if ( linkInline( pDevice, pFrameRenderer, pOffscreenRenderers ) == false )
             return false;
 
         RenderThreadInternal::unbindGraphicsContext( pDevice );
@@ -273,7 +273,7 @@ namespace sw
             {
                 waitIdle( RHIWaitIdleReason::Tool ); // `gv_useRenderThread` 토글은 개발 토글이다(프레임 경로가 아니다)
                 stop();
-                if ( bind( pSavedDevice, pSavedFrameRenderer, pSavedOffscreenRenderers ) == false )
+                if ( linkInline( pSavedDevice, pSavedFrameRenderer, pSavedOffscreenRenderers ) == false )
                     SW_LOG_ERROR_ID( "RenderThread.RenderThreadCouldNot", "Render thread could not go back to inline submit - no device is bound" );
             }
         }

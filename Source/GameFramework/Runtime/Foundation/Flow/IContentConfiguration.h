@@ -2,7 +2,7 @@
  * @file IContentConfiguration.h
  * @brief 이 실행의 콘텐츠 구성(켠 모드 등 기본 팩 위에 얹은 것)을 게임 인스턴스 · 넷 세션 · 세이브 봉투가 보는 창구입니다.
  * @details 구성을 정하는 쪽(모드 지원 키트의 `ModSession`)은 프레임워크보다 위 층이라, 세션 · 세이브는 이 창구로만 본다. 게임이 `onPrepareContent` 에서 구성을 정하고
- *          게임 범위에 이 타입으로 건다(`bind<IContentConfiguration>`). 걸린 것이 없으면 구성 없음이다(해시 0 — 와이어 버전 · 세이브는 그대로).
+ *          게임 범위에 이 타입으로 건다(`registerBorrowed<IContentConfiguration>`). 걸린 것이 없으면 구성 없음이다(해시 0 — 와이어 버전 · 세이브는 그대로).
  *          언리얼이 콘텐츠 해시를 넷 버전과 세이브 머리에 섞는 자리와 같다(기억에 의존).
  */
 #pragma once

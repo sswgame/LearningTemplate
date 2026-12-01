@@ -256,16 +256,16 @@ SW_TEST_CASE( SubsystemCollectionLookupTest, FindsOwnedAndBorrowedByType )
     SW_EXPECT_FALSE( scope.expose<IScopeProbeSubsystem>( probe ) ); // 같은 인터페이스를 두 번 걸지 않는다
 
     ScopeCatalog catalog{ 3 };
-    SW_EXPECT_TRUE( scope.bind( &catalog ) );
+    SW_EXPECT_TRUE( scope.registerBorrowed( &catalog ) );
     SW_EXPECT_TRUE( scope.find<ScopeCatalog>() == &catalog );
     SW_EXPECT_TRUE( findSubsystemFrom<const ScopeCatalog>( &scope ) == &catalog ); // const 로 찾아도 같은 칸이다
 
     ScopeCatalog other{ 4 };
-    SW_EXPECT_FALSE( scope.bind( &other ) ); // 같은 타입이 걸려 있으면 거절 — 나중 것이 앞 것을 소리 없이 덮지 않는다
+    SW_EXPECT_FALSE( scope.registerBorrowed( &other ) ); // 같은 타입이 걸려 있으면 거절 — 나중 것이 앞 것을 소리 없이 덮지 않는다
     SW_EXPECT_TRUE( scope.find<ScopeCatalog>() == &catalog );
-    scope.unbind<ScopeCatalog>();
+    scope.unregisterBorrowed<ScopeCatalog>();
     SW_EXPECT_TRUE( scope.find<ScopeCatalog>() == nullptr );
-    SW_EXPECT_TRUE( scope.bind( &other ) );
+    SW_EXPECT_TRUE( scope.registerBorrowed( &other ) );
 }
 
 /** @brief [SubsystemCollectionLookupTest] const 로 건 객체는 const 로 찾는 쪽만 찾고, 같은 타입은 const 든 아니든 두 칸이 되지 않는다. */
@@ -274,23 +274,23 @@ SW_TEST_CASE( SubsystemCollectionLookupTest, ConstBindingIsFoundOnlyAsConst )
     SubsystemCollection parent;
     SubsystemCollection scope{ &parent };
     const ScopeCatalog  catalog{ 3 };
-    SW_EXPECT_TRUE( scope.bind( &catalog ) );
+    SW_EXPECT_TRUE( scope.registerBorrowed( &catalog ) );
     SW_EXPECT_TRUE( scope.find<const ScopeCatalog>() == &catalog );
     SW_EXPECT_TRUE( findSubsystemFrom<const ScopeCatalog>( &scope ) == &catalog );
     SW_EXPECT_TRUE( scope.find<ScopeCatalog>() == nullptr );
     SW_EXPECT_TRUE( findSubsystemFrom<ScopeCatalog>( &scope ) == nullptr );
 
     ScopeCatalog mutableCatalog{ 4 };
-    SW_EXPECT_FALSE( scope.bind( &mutableCatalog ) );
+    SW_EXPECT_FALSE( scope.registerBorrowed( &mutableCatalog ) );
     const ScopeCatalog otherConst{ 5 };
-    SW_EXPECT_FALSE( scope.bind( &otherConst ) );
+    SW_EXPECT_FALSE( scope.registerBorrowed( &otherConst ) );
 
     // 상위의 일반 칸은 비-const 조회에 그대로 보이고, 가까운 const 칸이 const 조회에서 이긴다.
-    SW_EXPECT_TRUE( parent.bind( &mutableCatalog ) );
+    SW_EXPECT_TRUE( parent.registerBorrowed( &mutableCatalog ) );
     SW_EXPECT_TRUE( findSubsystemFrom<ScopeCatalog>( &scope ) == &mutableCatalog );
     SW_EXPECT_TRUE( findSubsystemFrom<const ScopeCatalog>( &scope ) == &catalog );
 
-    scope.unbind<const ScopeCatalog>();
+    scope.unregisterBorrowed<const ScopeCatalog>();
     SW_EXPECT_TRUE( scope.find<const ScopeCatalog>() == nullptr );
 }
 
@@ -303,10 +303,10 @@ SW_TEST_CASE( SubsystemCollectionLookupTest, LookupFallsBackToTheParentScope )
     SubsystemCollection child( &parent );
     ScopeCatalog        parentCatalog{ 1 };
     ScopeCatalog        childCatalog{ 2 };
-    SW_EXPECT_TRUE( parent.bind( &parentCatalog ) );
+    SW_EXPECT_TRUE( parent.registerBorrowed( &parentCatalog ) );
     SW_EXPECT_TRUE( child.find<ScopeCatalog>() == nullptr );                       // find 는 이 범위만 본다
     SW_EXPECT_TRUE( findSubsystemFrom<ScopeCatalog>( &child ) == &parentCatalog ); // findSubsystemFrom 은 상위로 올라간다
-    SW_EXPECT_TRUE( child.bind( &childCatalog ) );
+    SW_EXPECT_TRUE( child.registerBorrowed( &childCatalog ) );
     SW_EXPECT_TRUE( findSubsystemFrom<ScopeCatalog>( &child ) == &childCatalog );   // 가까운 범위가 이긴다
     SW_EXPECT_TRUE( findSubsystemFrom<ScopeCatalog>( &parent ) == &parentCatalog ); // 상위는 하위를 보지 않는다
     SW_EXPECT_TRUE( findSubsystemFrom<ScopeCatalog>( nullptr ) == nullptr );
@@ -322,7 +322,7 @@ SW_TEST_CASE( SubsystemCollectionLookupTest, DestroyAllDropsOwnedEntriesOnly )
     ScopeProbeSubsystem& probe = scope.emplaceSubsystem<ScopeProbeSubsystem>( &bDestroyed );
     SW_EXPECT_TRUE( scope.expose<IScopeProbeSubsystem>( probe ) );
     ScopeCatalog catalog{};
-    SW_EXPECT_TRUE( scope.bind( &catalog ) );
+    SW_EXPECT_TRUE( scope.registerBorrowed( &catalog ) );
 
     scope.destroyAll();
     SW_EXPECT_TRUE( bDestroyed );
@@ -350,7 +350,7 @@ SW_TEST_CASE( SubsystemCollectionLookupTest, MountedChildPublishesIntoTheParent 
         SW_EXPECT_TRUE( child.getParentScope() == &parent ); // 자식은 위로 찾는다
     }
     ScopeCatalog catalog{ 5 };
-    SW_EXPECT_TRUE( parent.bind( &catalog ) );
+    SW_EXPECT_TRUE( parent.registerBorrowed( &catalog ) );
     SW_EXPECT_TRUE( findSubsystemFrom<ScopeCatalog>( parent.findChildScope( "ModuleA" ) ) == &catalog );
 
     parent.unmountChildScope( "ModuleA" );
@@ -415,7 +415,7 @@ SW_TEST_CASE( SubsystemCollectionLookupTest, HostModuleVisibilityFollowsTheDecla
     const HostModuleProbeSubsystem& visible = scope.emplaceSubsystem<HostModuleProbeSubsystem>();
     (void)scope.emplaceSubsystem<ScopeProbeSubsystem>( nullptr );
     ScopeCatalog catalog{};
-    SW_EXPECT_TRUE( scope.bind( &catalog ) );
+    SW_EXPECT_TRUE( scope.registerBorrowed( &catalog ) );
 
     SW_EXPECT_TRUE( scope.findHostModuleVisibleInScope( getSubsystemTypeHash<HostModuleProbeSubsystem>() ) == &visible );
     SW_EXPECT_TRUE( scope.findHostModuleVisibleInScope( getSubsystemTypeHash<ScopeProbeSubsystem>() ) == nullptr );       // 선언하지 않은 서브시스템

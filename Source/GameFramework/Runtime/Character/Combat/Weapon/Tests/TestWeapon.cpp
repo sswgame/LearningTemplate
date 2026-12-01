@@ -196,7 +196,7 @@ SW_TEST_CASE( WeaponTest, SoundsComeFromTheWeaponTable )
 {
     RecordingSoundPlayer player;
     SubsystemCollection  scope;
-    SW_REQUIRE_TRUE( scope.bind<ISoundPlayer>( &player ) );
+    SW_REQUIRE_TRUE( scope.registerBorrowed<ISoundPlayer>( &player ) );
     game::ScopedGameScope scopedScope( scope );
     WeaponDef             weapon = WeaponTestUtil::makeRifle();
     weapon._magazineSize         = 1;
@@ -247,7 +247,7 @@ SW_TEST_CASE( WeaponTest, SoundQueueTakesNamesInOrder )
 {
     RecordingSoundPlayer player;
     SubsystemCollection  scope;
-    SW_REQUIRE_TRUE( scope.bind<ISoundPlayer>( &player ) );
+    SW_REQUIRE_TRUE( scope.registerBorrowed<ISoundPlayer>( &player ) );
     game::ScopedGameScope scopedScope( scope );
     GameSoundQueue        queue;
     const hashed_string   step( "Step" ); // 게임 코드는 데이터 칸을 넘긴다 — 테스트는 그 칸 값을 직접 만든다

@@ -25,7 +25,7 @@ SW_TEST_CASE( ActionCombatRoomHUDTest, RoomEventsShowOnTheHUDAndShakeTheCamera )
 {
     EventDispatcherSubsystem dispatcher;
     SubsystemCollection      scope;
-    SW_REQUIRE_TRUE( scope.bind<EventDispatcherSubsystem>( &dispatcher ) );
+    SW_REQUIRE_TRUE( scope.registerBorrowed<EventDispatcherSubsystem>( &dispatcher ) );
     game::ScopedGameScope         scopedScope( scope );
     GameObjectManager             manager;
     ActionCombatRoomHUDComponent* pHUD = manager.createGameObject( hashed_string( "RoomHUD" ) )->addComponent<ActionCombatRoomHUDComponent>();
@@ -73,7 +73,7 @@ SW_TEST_CASE( ActionCombatRoomHUDTest, DamageShakesTheCameraAtTheTarget )
 {
     EventDispatcherSubsystem dispatcher;
     SubsystemCollection      scope;
-    SW_REQUIRE_TRUE( scope.bind<EventDispatcherSubsystem>( &dispatcher ) );
+    SW_REQUIRE_TRUE( scope.registerBorrowed<EventDispatcherSubsystem>( &dispatcher ) );
     game::ScopedGameScope      scopedScope( scope );
     GameObjectManager          manager;
     vector<CameraShakeRequest> listShake;

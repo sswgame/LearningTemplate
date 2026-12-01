@@ -56,9 +56,9 @@ SW_TEST_CASE( GimmickSignalTest, CuePresentsFromTheCueTableAndSendsTheEvent )
     RecordingCueSink         sink;
     EventDispatcherSubsystem dispatcher;
     SubsystemCollection      scope;
-    SW_REQUIRE_TRUE( scope.bind<const AbilityCatalog>( &catalog ) );
-    SW_REQUIRE_TRUE( scope.bind<IAbilityCueSink>( &sink ) );
-    SW_REQUIRE_TRUE( scope.bind<EventDispatcherSubsystem>( &dispatcher ) );
+    SW_REQUIRE_TRUE( scope.registerBorrowed<const AbilityCatalog>( &catalog ) );
+    SW_REQUIRE_TRUE( scope.registerBorrowed<IAbilityCueSink>( &sink ) );
+    SW_REQUIRE_TRUE( scope.registerBorrowed<EventDispatcherSubsystem>( &dispatcher ) );
     game::ScopedGameScope scopedScope( scope );
 
     int32              eventCount   = 0;
@@ -117,8 +117,8 @@ SW_TEST_CASE( GimmickSignalTest, NoiseReachesTheAIStimulusIndex )
     catalog.addCue( noiseCue );
     RecordingCueSink    sink;
     SubsystemCollection scope;
-    SW_REQUIRE_TRUE( scope.bind<const AbilityCatalog>( &catalog ) );
-    SW_REQUIRE_TRUE( scope.bind<IAbilityCueSink>( &sink ) );
+    SW_REQUIRE_TRUE( scope.registerBorrowed<const AbilityCatalog>( &catalog ) );
+    SW_REQUIRE_TRUE( scope.registerBorrowed<IAbilityCueSink>( &sink ) );
     game::ScopedGameScope scopedScope( scope );
 
     pEmitter->emit( 8.0f );                   // 틱 밖이라 색인을 바로 고친다

@@ -125,7 +125,7 @@ namespace sw
         _sweepJob.setPeriod( settings._pScheduler == nullptr ? settings._sweepInterval : Duration::zero() ); // 예약 테이블이 있으면 회차가 부른다
         _campaignJob.setPeriod( settings._campaignRefreshMs );
         _notificationJob.setPeriod( settings._notificationIntervalMs ); // 0 이면 알림을 보내지 않는다
-        _presenceFinds.bind( settings._pPresence );
+        _presenceFinds.link( settings._pPresence );
         initializeCalls( settings._pMetricRegistry, "mailbox" );
         if ( settings._pMetricRegistry != nullptr )
         {
@@ -157,7 +157,7 @@ namespace sw
         _store.flushUntilIdle( [this]()
         { return isIdle(); } );
         _calls.abandonAll();
-        _presenceFinds.unbind(); // 기다리던 찾기의 알림을 잃는다. 우편은 목록에 있다
+        _presenceFinds.unlink(); // 기다리던 찾기의 알림을 잃는다. 우편은 목록에 있다
         _store.linkStore( nullptr );
         _pHost = nullptr;
     }

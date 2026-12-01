@@ -439,15 +439,15 @@ namespace sw
         if ( pStateStore == nullptr )
             SW_LOG_ERROR_ID( "GameModuleManager.HostScopeNoIModuleStateTable", "The host scope has no IModuleStateTable - module state is not carried across reloads" );
         else
-            (void)outScope.bind( pStateStore );
+            (void)outScope.registerBorrowed( pStateStore );
         // 서버 키트 창구 — 전용 서버(Server)만 호스트 범위에 건다. 게임 서버 코드가 키트 인터페이스(백필 …)를 찾는다. 창구는 호스트 소유라 리로드에 매달리지 않는다.
         IServerKitLocator* const pKitLocator = engine::findSubsystem<IServerKitLocator>();
         if ( bGameModule && pKitLocator != nullptr )
-            (void)outScope.bind( pKitLocator );
+            (void)outScope.registerBorrowed( pKitLocator );
         // 호스트 전용 서비스 — 에디터 모듈만 찾는다(게임 모듈의 범위에는 걸지 않는다).
         if ( bGameModule == false )
         {
-            (void)outScope.bind( getModuleCompiler() ); // 엔진 행과 타입이 달라 겹치지 않는다(없으면 걸지 않는다) — 서브시스템이 아니라 이 매니저의 멤버라 직접 건다
+            (void)outScope.registerBorrowed( getModuleCompiler() ); // 엔진 행과 타입이 달라 겹치지 않는다(없으면 걸지 않는다) — 서브시스템이 아니라 이 매니저의 멤버라 직접 건다
         }
     }
 

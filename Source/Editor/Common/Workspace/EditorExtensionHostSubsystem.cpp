@@ -50,7 +50,7 @@ namespace sw::editor
                 SW_LOG_ERROR_ID( "EditorExtensionHostSubsystem.ExtensionEditorSubsystemFailed", "Extension editor subsystem '%#' failed to initialize", registration._pID );
                 continue;
             }
-            if ( registration._pBind( _scope, *pSubsystem ) == false )
+            if ( registration._pRegister( _scope, *pSubsystem ) == false )
             {
                 SW_LOG_ERROR_ID( "EditorExtensionHostSubsystem.ExtensionEditorSubsystemAlready", "Extension editor subsystem '%#' is already bound in the editor scope - two modules contribute one type", registration._pID );
                 pSubsystem->shutdownSubsystem();
@@ -81,7 +81,7 @@ namespace sw::editor
     {
         Entry& entry = _listEntry[index];
         // 범위에서 먼저 풀어 종료 중인 서브시스템을 아무도 찾지 못하게 한다. 등록 항목의 함수는 아직 올라와 있는 모듈 안에 있다(언로드 직전에 부른다).
-        entry._pRegistration->_pUnbind( _scope );
+        entry._pRegistration->_pUnregister( _scope );
         entry._pSubsystem->shutdownSubsystem();
         _listEntry.erase( _listEntry.begin() + static_cast<ptrdiff_t>( index ) );
     }

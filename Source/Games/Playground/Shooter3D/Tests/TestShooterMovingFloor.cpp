@@ -177,9 +177,9 @@ namespace
             , _halfSize{ halfSize }
         {
             _options._pEnemiesOff = &_enemiesOff;
-            SW_REQUIRE_TRUE( _scope.bind<ShooterAutoPlayParams>( &_options ) );
+            SW_REQUIRE_TRUE( _scope.registerBorrowed<ShooterAutoPlayParams>( &_options ) );
             SW_REQUIRE_TRUE( ShooterServerTestWorld::loadWeapons( _weapons, _projectiles ) );
-            SW_REQUIRE_TRUE( _scope.bind<const WeaponCatalog>( &_weapons ) && _scope.bind<const ProjectileCatalog>( &_projectiles ) );
+            SW_REQUIRE_TRUE( _scope.registerBorrowed<const WeaponCatalog>( &_weapons ) && _scope.registerBorrowed<const ProjectileCatalog>( &_projectiles ) );
             _gameScope = make_unique<game::ScopedGameScope>( _scope );
             for ( int32 endpointIndex = 0; endpointIndex <= kClientCount; ++endpointIndex )
             {
@@ -203,7 +203,7 @@ namespace
             for ( Side& side : _arrSide )
             {
                 side._manager.endPlay();
-                side._manager.getSubsystem<SceneNetLinkSubsystem>().unbind();
+                side._manager.getSubsystem<SceneNetLinkSubsystem>().unlink();
             }
         }
 
@@ -218,7 +218,7 @@ namespace
             link._pPeers  = &_cluster.getEndpoint( sideIndex );
             link._pRouter = &side._router;
             link._role    = sideIndex == 0 ? NetPeerRole::Server : NetPeerRole::Client;
-            SW_REQUIRE_TRUE( side._manager.getSubsystem<SceneNetLinkSubsystem>().bind( link, 0 ) );
+            SW_REQUIRE_TRUE( side._manager.getSubsystem<SceneNetLinkSubsystem>().link( link, 0 ) );
             if ( sideIndex != 0 )
             {
                 side._pDriver = RemoteControllerComponent::spawnForConnection( side._manager, hashed_string( "Driver" ), 0, *side._pPlayer->getComponent<PawnComponent>() );
@@ -272,7 +272,7 @@ namespace
             addFloor( side._manager, "FloorA", float3{}, _halfSize, float3{ 6.0f, 0.0f, 0.0f } );
             addFloor( side._manager, "FloorB", float3{ 0.0f, 0.0f, _halfSize._z * 2.0f }, _halfSize, float3{ 6.0f, 0.0f, 0.0f } );
             side._pPlayer = side._manager.createGameObject( hashed_string( "Player" ) );
-            ShooterServerTestWorld::bindScenePlayer( *pArenaRules, *side._pPlayer );
+            ShooterServerTestWorld::linkScenePlayer( *pArenaRules, *side._pPlayer );
             PawnComponent* pPawn = side._pPlayer->addComponent<PawnComponent>();
             pPawn->setButtonNames( { hashed_string( "Jump" ), hashed_string( "Fire" ) } );
             pPawn->setAutoPossess( PawnAutoPossess::None );

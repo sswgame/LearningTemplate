@@ -590,7 +590,7 @@ namespace sw
             outListTypeHash.push_back( entry._typeHash );
     }
 
-    void SubsystemCollection::unregisterBorrowed( uint64 typeHash )
+    void SubsystemCollection::unregisterBorrowedEntry( uint64 typeHash )
     {
         for ( size_t index = 0; index < _listEntry.size(); ++index )
         {

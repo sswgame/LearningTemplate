@@ -157,7 +157,7 @@ namespace
             link._pRouter         = &_router;
             link._role            = role;
             link._bTicketRequired = SW_TRUE;
-            SW_REQUIRE_TRUE( _manager.getSubsystem<SceneNetLinkSubsystem>().bind( link, 0 ) );
+            SW_REQUIRE_TRUE( _manager.getSubsystem<SceneNetLinkSubsystem>().link( link, 0 ) );
             _pTable = _manager.createGameObject( hashed_string( "CardTable" ) )->addComponent<HubCardTableComponent>();
             _manager.beginPlay();
             _manager.update( 1.0f / 60.0f );
@@ -176,7 +176,7 @@ namespace
         ~HubCardTestWorld()
         {
             _manager.endPlay();
-            _manager.getSubsystem<SceneNetLinkSubsystem>().unbind();
+            _manager.getSubsystem<SceneNetLinkSubsystem>().unlink();
         }
     };
 } // namespace

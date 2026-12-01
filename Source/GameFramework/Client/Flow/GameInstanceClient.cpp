@@ -22,7 +22,7 @@
 
 namespace sw
 {
-    void GameSessionCommands::bind( GameSceneSubsystem& flow, UIGlobalCommandRegistrySubsystem& commands )
+    void GameSessionCommands::registerCommands( GameSceneSubsystem& flow, UIGlobalCommandRegistrySubsystem& commands )
     {
         // "시작" 은 늘 건다 — 메인 메뉴는 타이틀 씬이 아닌 씬(시나리오의 첫 씬)에서도 열릴 수 있고, 입구 씬은 시작 맵으로 떨어진다(`getEntranceScene`).
         flow.holdSessionCommand( commands.registerCommand( hashed_string( UIGlobalCommandRegistrySubsystem::kStartGame ), SW_DELEGATE_METHOD( UICommandDelegate, &GameSceneSubsystem::onStartGameCommand, &flow ) ) );
@@ -46,7 +46,7 @@ namespace sw
                 // 창이 없는 클라이언트 호스트(헤드리스)에는 UI 가 없다 — UI 전역 명령 표도 쓰지 않는다.
                 if ( game::findSubsystem<UISubsystem>() == nullptr )
                     return;
-                GameSessionCommands::bind( flow, game::getSubsystem<UIGlobalCommandRegistrySubsystem>() );
+                GameSessionCommands::registerCommands( flow, game::getSubsystem<UIGlobalCommandRegistrySubsystem>() );
             }
 
             bool openMinigameUI( GameFeatureScope& scope, const MinigameDefinition& definition ) override

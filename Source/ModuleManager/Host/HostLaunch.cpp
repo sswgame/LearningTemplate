@@ -54,11 +54,11 @@ namespace sw
                     return SubsystemInitResult::Failed;
                 }
                 // 시나리오 체인이 단계마다 게임을 처음부터 다시 세운다(`AutomationSessionSubsystem::startStage` 가 `engine::findSubsystem<IGameRestarter>()` 로 찾는다).
-                return _launch.getHostScope().bind<IGameRestarter>( pModuleManager ) ? SubsystemInitResult::Succeeded : SubsystemInitResult::Failed;
+                return _launch.getHostScope().registerBorrowed<IGameRestarter>( pModuleManager ) ? SubsystemInitResult::Succeeded : SubsystemInitResult::Failed;
             }
             void shutdownSubsystem() override
             {
-                _launch.getHostScope().unbind<IGameRestarter>();
+                _launch.getHostScope().unregisterBorrowed<IGameRestarter>();
                 // 에디터 shutdown 이 씬 뷰 · 게임 뷰 RT 를 놓을 때 렌더 스레드와 RHI 디바이스를 쓴다. 호스트 서비스는 엔진 종료 앞에서 내려간다.
                 // 에디터 렌더 훅은 에디터 관리자가 스스로 뗀다(소멸자 — 렌더 스레드가 사라진 관리자를 부르지 않는다).
                 if ( _moduleManager != nullptr )
@@ -110,7 +110,7 @@ namespace sw
             const ScopedMemoryTag memoryScope{ ModuleLoaderSubsystem::kSubsystemMemoryTag };
             _pModuleLoader = &_host.emplaceSubsystem<ModuleLoaderSubsystem>( std::move( moduleTypeLoader ) );
         }
-        const bool bBound = _host.bind<IModuleStateTable>( &_stateStore );
+        const bool bBound = _host.registerBorrowed<IModuleStateTable>( &_stateStore );
         SW_ASSERT( bBound );
         (void)bBound;
         // 이 범위의 서브시스템은 초기화할 일이 없다(창구는 델리게이트만 들고, 자동화 구동기는 엔진이 선 뒤 `begin` 으로 시작한다) — 로거 앞이라 낮은 층 보고(stderr 에 동기로)로 알린다.

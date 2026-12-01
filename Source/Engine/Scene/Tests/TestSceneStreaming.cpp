@@ -412,7 +412,7 @@ SW_TEST_CASE( SceneStreamingTest, UnloadWhileReadingCancelsWithoutLeak )
     SW_EXPECT_TRUE( cooked._listStreamingCell[0]._listSceneObjectNode.empty() ); // 색인만 상주한다
 
     LatchedContentFileSource      latched{ IContentFileSource::getCurrent(), kFileName };
-    const ScopedContentFileSource bind{ latched };
+    const ScopedContentFileSource contentSource{ latched };
     Scene                         scene{ "Cooked" };
     SW_REQUIRE_TRUE( scene.instantiate( cooked ) );
     SceneStreamingSubsystem& streaming = scene.getObjectManager()->getSubsystem<SceneStreamingSubsystem>();

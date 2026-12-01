@@ -45,7 +45,7 @@ namespace sw
             static constexpr int64 kMaxWorkAreaLongs = 256;
 
             template <typename TFunction>
-            static bool bind( DynamicLibraryView library, const utf8* pName, TFunction& outFunction )
+            static bool loadFunction( DynamicLibraryView library, const utf8* pName, TFunction& outFunction )
             {
                 outFunction = reinterpret_cast<TFunction>( library.findSymbol( pName ) );
                 return outFunction != nullptr;
@@ -60,12 +60,12 @@ namespace sw
                 const DynamicLibraryView library = DynamicLibrary::loadSystem( "libXrandr.so.2" ).leakForProcessLifetime();
                 if ( library.isValid() == false )
                     return api;
-                api._bLoaded = bind( library, "XRRQueryExtension", api._pfnQueryExtension ) && bind( library, "XRRQueryVersion", api._pfnQueryVersion ) &&
-                               bind( library, "XRRSelectInput", api._pfnSelectInput ) && bind( library, "XRRUpdateConfiguration", api._pfnUpdateConfiguration ) &&
-                               bind( library, "XRRGetMonitors", api._pfnGetMonitors ) && bind( library, "XRRFreeMonitors", api._pfnFreeMonitors ) &&
-                               bind( library, "XRRGetScreenResourcesCurrent", api._pfnGetScreenResourcesCurrent ) && bind( library, "XRRFreeScreenResources", api._pfnFreeScreenResources ) &&
-                               bind( library, "XRRGetOutputInfo", api._pfnGetOutputInfo ) && bind( library, "XRRFreeOutputInfo", api._pfnFreeOutputInfo ) &&
-                               bind( library, "XRRGetCrtcInfo", api._pfnGetCrtcInfo ) && bind( library, "XRRFreeCrtcInfo", api._pfnFreeCrtcInfo );
+                api._bLoaded = loadFunction( library, "XRRQueryExtension", api._pfnQueryExtension ) && loadFunction( library, "XRRQueryVersion", api._pfnQueryVersion ) &&
+                               loadFunction( library, "XRRSelectInput", api._pfnSelectInput ) && loadFunction( library, "XRRUpdateConfiguration", api._pfnUpdateConfiguration ) &&
+                               loadFunction( library, "XRRGetMonitors", api._pfnGetMonitors ) && loadFunction( library, "XRRFreeMonitors", api._pfnFreeMonitors ) &&
+                               loadFunction( library, "XRRGetScreenResourcesCurrent", api._pfnGetScreenResourcesCurrent ) && loadFunction( library, "XRRFreeScreenResources", api._pfnFreeScreenResources ) &&
+                               loadFunction( library, "XRRGetOutputInfo", api._pfnGetOutputInfo ) && loadFunction( library, "XRRFreeOutputInfo", api._pfnFreeOutputInfo ) &&
+                               loadFunction( library, "XRRGetCrtcInfo", api._pfnGetCrtcInfo ) && loadFunction( library, "XRRFreeCrtcInfo", api._pfnFreeCrtcInfo );
                 return api;
             }
 

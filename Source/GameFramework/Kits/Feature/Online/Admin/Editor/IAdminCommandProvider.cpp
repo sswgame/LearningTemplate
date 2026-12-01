@@ -65,7 +65,7 @@ namespace sw::editor
     {
     }
 
-    void AdminClientProvider::bind( AdminClient* pClient )
+    void AdminClientProvider::link( AdminClient* pClient )
     {
         _pClient = pClient;
     }

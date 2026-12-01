@@ -84,20 +84,20 @@ namespace sw
             , _enemiesOff{ 1 }
         {
             _options._pEnemiesOff = &_enemiesOff;
-            SW_REQUIRE_TRUE( _scope.bind<ShooterAutoPlayParams>( &_options ) );
+            SW_REQUIRE_TRUE( _scope.registerBorrowed<ShooterAutoPlayParams>( &_options ) );
             if ( weaponTable == WeaponTable::Present )
             {
                 SW_REQUIRE_TRUE( loadWeapons( _weapons, _projectiles ) );
-                SW_REQUIRE_TRUE( _scope.bind<const WeaponCatalog>( &_weapons ) && _scope.bind<const ProjectileCatalog>( &_projectiles ) );
+                SW_REQUIRE_TRUE( _scope.registerBorrowed<const WeaponCatalog>( &_weapons ) && _scope.registerBorrowed<const ProjectileCatalog>( &_projectiles ) );
             }
             NetLinkValue link;
             link._pPeers  = &_peers;
             link._pRouter = &_router;
             link._role    = NetPeerRole::Server;
-            SW_REQUIRE_TRUE( _manager.getSubsystem<SceneNetLinkSubsystem>().bind( link, 0 ) );
+            SW_REQUIRE_TRUE( _manager.getSubsystem<SceneNetLinkSubsystem>().link( link, 0 ) );
             GameObject* pGameMode = _manager.createGameObject( hashed_string( "GameMode" ) );
             _pPlayer              = _manager.createGameObject( hashed_string( "Player" ) );
-            bindScenePlayer( *pGameMode->addComponent<ShooterGameModeComponent>(), *_pPlayer );
+            linkScenePlayer( *pGameMode->addComponent<ShooterGameModeComponent>(), *_pPlayer );
             // 감독이 플레이어 조종자에게 폰을 쥐이는데 테스트에는 입력 맵이 없다.
             SW_EXPECT_LOG( "Control.IntentButtonNotInInputMap" );
             SW_EXPECT_LOG( "Control.AxisActionNotInInputMap" );
@@ -119,7 +119,7 @@ namespace sw
         ~ShooterServerTestWorld()
         {
             _manager.endPlay();
-            _manager.getSubsystem<SceneNetLinkSubsystem>().unbind();
+            _manager.getSubsystem<SceneNetLinkSubsystem>().unlink();
         }
 
         /** @brief 맞음 소리의 경고를 적습니다 — 사운드 이벤트 표가 없다. 오디오를 짓지 않는 서버 구성에는 경고도 없다. */
@@ -130,7 +130,7 @@ namespace sw
         }
 
         /** @brief 씬처럼 감독이 플레이어 오브젝트를 가리키게 합니다 — 플레이어의 규칙이 네트 몸을 이 칸으로 찾는다(없으면 되감기 · 남의 몸 판정 없이 혼자 하는 길을 돈다). */
-        static void bindScenePlayer( ShooterGameModeComponent& gameMode, const GameObject& player )
+        static void linkScenePlayer( ShooterGameModeComponent& gameMode, const GameObject& player )
         {
             // 감독의 나머지 칸(적 성장 · 프리팹)은 쓰지 않는다 — 문서 읽기는 필수 칸을 모두 요구하므로 그 칸 하나만 리플렉션으로 적는다.
             const PropertyInfo* pPlayer = ShooterGameModeComponent::StaticType()->findProperty( hashed_string( "_player" ) );

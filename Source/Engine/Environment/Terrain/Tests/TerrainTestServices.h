@@ -21,7 +21,7 @@ namespace sw::test
         explicit TerrainTestServices( uint32 chunkMeshRebuildCount = 4 )
         {
             _config._terrain._maxChunkMeshRebuildsPerFrame = chunkMeshRebuildCount;
-            SW_REQUIRE_TRUE( _scope.bind( &_config ) );
+            SW_REQUIRE_TRUE( _scope.registerBorrowed( &_config ) );
         }
 
         SceneEngineSubsystems makeServices() const

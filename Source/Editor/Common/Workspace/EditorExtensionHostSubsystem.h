@@ -30,8 +30,8 @@ namespace sw::editor
         static constexpr uint32 kDetachPass = 1;
 
         unique_ptr<EditorSubsystem> ( *_pCreate )();
-        bool ( *_pBind )( SubsystemCollection& scope, EditorSubsystem& subsystem );
-        void ( *_pUnbind )( SubsystemCollection& scope );
+        bool ( *_pRegister )( SubsystemCollection& scope, EditorSubsystem& subsystem );
+        void ( *_pUnregister )( SubsystemCollection& scope );
 
         /** @brief 등록 줄이 가리키는 함수들입니다(`SW_EDITOR_SUBSYSTEM` 이 채운다). */
         template <typename TSubsystem>
@@ -40,14 +40,14 @@ namespace sw::editor
             return make_unique<TSubsystem>();
         }
         template <typename TSubsystem>
-        [[nodiscard]] static bool bind( SubsystemCollection& scope, EditorSubsystem& subsystem )
+        [[nodiscard]] static bool registerBorrowed( SubsystemCollection& scope, EditorSubsystem& subsystem )
         {
-            return scope.bind( static_cast<TSubsystem*>( &subsystem ) );
+            return scope.registerBorrowed( static_cast<TSubsystem*>( &subsystem ) );
         }
         template <typename TSubsystem>
-        static void unbind( SubsystemCollection& scope )
+        static void unregisterBorrowed( SubsystemCollection& scope )
         {
-            scope.unbind<TSubsystem>();
+            scope.unregisterBorrowed<TSubsystem>();
         }
     };
 } // namespace sw::editor
@@ -100,7 +100,7 @@ namespace sw::editor
 } // namespace sw::editor
 
 /** @brief 확장의 에디터 서브시스템을 등록합니다. 서브시스템의 .cpp 에 한 줄 둡니다. 에디터가 만들어 에디터 범위에 등록하고, `editor::findSubsystem<T>()` 로 찾습니다. */
-#define SW_EDITOR_SUBSYSTEM( TSubsystem, order )                                                                                                      \
-    SW_EDITOR_REGISTER( ::sw::editor::EditorSubsystemRegistration, Subsystem_##TSubsystem, { TSubsystem::kSubsystemName, order },                     \
-                        &::sw::editor::EditorSubsystemRegistration::create<TSubsystem>, &::sw::editor::EditorSubsystemRegistration::bind<TSubsystem>, \
-                        &::sw::editor::EditorSubsystemRegistration::unbind<TSubsystem> )
+#define SW_EDITOR_SUBSYSTEM( TSubsystem, order )                                                                                                                  \
+    SW_EDITOR_REGISTER( ::sw::editor::EditorSubsystemRegistration, Subsystem_##TSubsystem, { TSubsystem::kSubsystemName, order },                                 \
+                        &::sw::editor::EditorSubsystemRegistration::create<TSubsystem>, &::sw::editor::EditorSubsystemRegistration::registerBorrowed<TSubsystem>, \
+                        &::sw::editor::EditorSubsystemRegistration::unregisterBorrowed<TSubsystem> )

@@ -51,7 +51,7 @@ namespace sw::editor
 
     void AdminToolSubsystem::useLiveClient( AdminClient* pClient )
     {
-        _live.bind( pClient );
+        _live.link( pClient );
         _pActive = &_live;
     }
 
@@ -92,7 +92,7 @@ namespace sw::editor
     void AdminToolSubsystem::disconnectLive()
     {
         useFake(); // 클라이언트를 가리키는 제공자를 먼저 떼고 닫는다
-        _live.bind( nullptr );
+        _live.link( nullptr );
         _connection.close();
         _statusLine = "Back to the in-memory provider";
     }

@@ -46,7 +46,7 @@ namespace sw::editor
         AdminClientProvider();
 
         /** @brief 빌려 쓸 클라이언트를 정합니다. nullptr 이면 연결 없음입니다. */
-        void bind( AdminClient* pClient );
+        void link( AdminClient* pClient );
 
         const utf8* getProviderName() const override { return "Live (AdminClient)"; }
         bool        isLive() const override { return true; }

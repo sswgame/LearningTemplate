@@ -51,7 +51,7 @@ namespace
             (void)domain.makeDiskFolder( "glade" ); // 폴더만 만든다
             if ( FileUtil::writeFile( domain.makeDiskPath( "glade/types.elementchart.xml" ), kCollectorChartXML ).has_value() == false )
                 return false;
-            if ( _catalog.loadFromDetachedText( kCollectorGameModeXML, "MonsterCollectorGameModeTest" ) == false || _scope.bind<ISoundPlayer>( &_soundPlayer ) == false || _scope.bind<const MonsterCollectorCatalog>( &_catalog ) == false )
+            if ( _catalog.loadFromDetachedText( kCollectorGameModeXML, "MonsterCollectorGameModeTest" ) == false || _scope.registerBorrowed<ISoundPlayer>( &_soundPlayer ) == false || _scope.registerBorrowed<const MonsterCollectorCatalog>( &_catalog ) == false )
                 return false;
             StringBuilder<constant::buffer::kMax4096> sceneText;
             sceneText.appendFormat( "<MonsterCollectorGameModeComponent _elementChart=\"%#\" _starterLevel=\"10\" _area=\"glade\" _encounterRate=\"1\" _graceSteps=\"3\" _ballCount=\"3\" _ballMultiplier=\"3\" "
@@ -105,7 +105,7 @@ SW_TEST_CASE( MonsterCollectorGameModeTest, OutingWithoutElementChartDoesNotOpen
     MonsterCollectorCatalog catalog;
     SubsystemCollection     scope;
     SW_REQUIRE_TRUE( catalog.loadFromDetachedText( kCollectorGameModeXML, "MonsterCollectorGameModeTest" ) );
-    SW_REQUIRE_TRUE( scope.bind<const MonsterCollectorCatalog>( &catalog ) );
+    SW_REQUIRE_TRUE( scope.registerBorrowed<const MonsterCollectorCatalog>( &catalog ) );
     game::ScopedGameScope              scopedScope( scope );
     GameObjectManager                  manager;
     MonsterCollectorGameModeComponent* pGameMode = manager.createGameObject( hashed_string( "Director" ) )->addComponent<MonsterCollectorGameModeComponent>();

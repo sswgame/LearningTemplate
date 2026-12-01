@@ -118,7 +118,7 @@ namespace sw
     bool CreatureTown::claimLand( LandRegistry& land, const int2& origin )
     {
         LandBinding binding;
-        binding.bind( land, origin, hashed_string( "CreatureLife" ) );
+        binding.link( land, origin, hashed_string( "CreatureLife" ) );
         // 이미 놓인 셀을 먼저 모두 볼 수 있어야 얻는다(반쯤 얻고 실패하지 않게 하려는 것이다).
         for ( int32 index = 0; index < _topology.getCellCount(); ++index )
         {
