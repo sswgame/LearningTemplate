@@ -102,6 +102,11 @@ namespace sw
     {
         static_assert( N >= 2 && N <= 4, "a vector has two to four components" );
 
+        /** @brief 성분 형식입니다. `Hasher::add` 는 이 별칭을 보고 성분마다 -0 · NaN 을 맞춰 섞고, 바이트열 `Hash::compute` 는 실수 성분이면 받지 않는다. */
+        using ComponentType = TScalar;
+        /** @brief 성분 수입니다(`_x` 부터 차례로). */
+        static constexpr size_t kComponentCount = N;
+
         /** @brief 두 벡터 사이의 거리(유클리드)를 구합니다. */
         static TScalar getDistance( const TVector& from, const TVector& to ) noexcept { return MathUtil::sqrt( getDistanceSquared( from, to ) ); }
         /** @brief 두 벡터 사이 거리의 제곱을 구합니다. 제곱근을 피하고 싶을 때 씁니다. */
