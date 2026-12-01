@@ -256,6 +256,30 @@ namespace sw
                 return true;
             }
 
+            static bool runKillcam( const vector<string>& listArgument, string& outReply )
+            {
+                float32  seconds = 0.0f;
+                Duration length;
+                if ( listArgument.size() != 1 || StringUtil::parseFloat( string_view( listArgument[0].c_str(), listArgument[0].size() ), seconds ) == false || ( seconds > 0.0f ) == false ||
+                     Duration::fromKeyUnit( seconds, constant::time::kNanosecondsPerSecond, length ) == false )
+                    return false;
+                ReplaySubsystem* const pReplay = findReplay( outReply );
+                if ( pReplay == nullptr )
+                    return true;
+                const expected<void> started = pReplay->startKillcam( length );
+                if ( started.has_value() == false )
+                {
+                    replyError( "start the killcam", started.error(), outReply );
+                    return true;
+                }
+                // 탐색은 다음 프레임부터 나눠 돌아 재생기가 아직 목표에 서지 않았다. 목표 틱을 답하고, 기록의 끝 틱이 죽은 틱이다.
+                const ReplayPlayer&                      player = *pReplay->findPlayer();
+                StringBuilder<constant::buffer::kMax256> replyBuilder;
+                replyBuilder.appendFormat( "replay: killcam from tick %# back to death tick %#", player.findTickBeforeEnd( length ), player.getEndTick() );
+                outReply = string( replyBuilder.view() );
+                return true;
+            }
+
             static bool runDiff( const vector<string>& listArgument, string& outReply )
             {
                 if ( listArgument.size() != 2 )
@@ -309,5 +333,6 @@ namespace sw
     SW_DEV_COMMAND( ReplaySeek, "replay.seek", "replay.seek <tick | seconds>s", "Seek the playing replay to a tick, or to a time such as 2.5s after the recording started", &ReplayDevCommandsInternalDev::runSeek );
     SW_DEV_COMMAND( ReplaySpeed, "replay.speed", "replay.speed <ticksPerFrame>", "Set how many recorded ticks the playing replay runs per rendered frame (0 pauses)", &ReplayDevCommandsInternalDev::runSpeed );
     SW_DEV_COMMAND( ReplayFreeCamera, "replay.freecam", "replay.freecam <on|off>", "Detach a replay camera from the current view; it is left out of the state hash", &ReplayDevCommandsInternalDev::runFreeCamera );
+    SW_DEV_COMMAND( ReplayKillcam, "replay.killcam", "replay.killcam <seconds>", "Replay the last seconds of the recording, then return to this tick and keep recording (local killcam)", &ReplayDevCommandsInternalDev::runKillcam );
     SW_DEV_COMMAND( ReplayDiff, "replay.diff", "replay.diff <a.swreplay> <b.swreplay>", "Find the first tick whose state hash differs between two replays and name the objects that differ there", &ReplayDevCommandsInternalDev::runDiff );
 } // namespace sw

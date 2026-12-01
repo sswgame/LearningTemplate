@@ -132,6 +132,55 @@ SW_TEST_CASE( ReplayRecorderTest, GapInChunksRestartsTheTrack )
     SW_EXPECT_EQUAL( size_t{ 1 }, listIntent.size() );
 }
 
+/**
+ * @brief [ReplayRecorderTest] 의도 기록이 새로 서 트랙 차례가 바뀌어도(킬캠 복귀의 키 복원이 조종 시스템을 새로 세운다) 같은 이름의 폰은 파일의 같은 트랙으로 이어지고,
+ *        같은 틱에 같은 이름의 폰이 둘이면 따로 실린다.
+ */
+SW_TEST_CASE( ReplayRecorderTest, IntentTracksFollowPawnNamesAcrossNewHistories )
+{
+    using Util = ReplayRecorderTestUtil;
+    GameObjectManager                     manager;
+    const TComponentHandle<PawnComponent> hero( manager.createGameObject( hashed_string( "Hero" ) )->addComponent<PawnComponent>() );
+    const TComponentHandle<PawnComponent> second( manager.createGameObject( hashed_string( "Second" ) )->addComponent<PawnComponent>() );
+    const TComponentHandle<PawnComponent> twin( manager.createGameObject( hashed_string( "Hero" ) )->addComponent<PawnComponent>() );
+    StillWorld                            world;
+    expected<ReplayRecorder>              started = ReplayRecorder::start( kBuildID, world, 60 );
+    SW_REQUIRE_TRUE( started.has_value() );
+    ReplayRecorder& recorder = *started;
+
+    ControlIntentHistory before;
+    before.record( 1, hero, hashed_string( "Hero" ), Util::makeMove( 0.5f ) );
+    before.record( 1, second, hashed_string( "Second" ), Util::makeMove( -0.5f ) );
+    world.setTick( 1 );
+    SW_REQUIRE_TRUE( recorder.recordIntents( before ) );
+    ControlIntentHistory after; // 차례가 바뀐 새 기록
+    after.record( 2, second, hashed_string( "Second" ), Util::makeMove( -1.0f ) );
+    after.record( 2, hero, hashed_string( "Hero" ), Util::makeMove( 1.0f ) );
+    after.record( 2, twin, hashed_string( "Hero" ), Util::makeMove( 0.0f ) );
+    world.setTick( 2 );
+    SW_REQUIRE_TRUE( recorder.recordIntents( after ) );
+
+    ControlIntentHistory loaded;
+    SW_REQUIRE_TRUE( Util::reload( recorder.getFile(), loaded ).has_value() );
+    SW_REQUIRE_EQUAL( 3, loaded.getTrackCount() );
+    SW_EXPECT_TRUE( loaded.getTrack( 0 )._pawnName == hashed_string( "Hero" ) );
+    SW_EXPECT_TRUE( loaded.getTrack( 1 )._pawnName == hashed_string( "Second" ) );
+    SW_EXPECT_TRUE( loaded.getTrack( 2 )._pawnName == hashed_string( "Hero" ) );
+    const float32         arrExpectedHero[]   = { 0.5f, 1.0f };
+    const float32         arrExpectedSecond[] = { -0.5f, -1.0f };
+    vector<ControlIntent> listIntent;
+    for ( int32 trackIndex = 0; trackIndex < 2; ++trackIndex )
+    {
+        SW_REQUIRE_TRUE( loaded.copyTrack( trackIndex, listIntent ) );
+        SW_REQUIRE_EQUAL( size_t{ 2 }, listIntent.size() );
+        const float32* const pExpected = trackIndex == 0 ? arrExpectedHero : arrExpectedSecond;
+        SW_EXPECT_EQUAL( uint32{ 1 }, loaded.getTrack( trackIndex )._firstTick );
+        SW_EXPECT_EQUAL( pExpected[0], listIntent[0]._move._y );
+        SW_EXPECT_EQUAL( pExpected[1], listIntent[1]._move._y );
+    }
+    SW_EXPECT_EQUAL( uint32{ 2 }, loaded.getTrack( 2 )._firstTick );
+}
+
 /** @brief [ReplayRecorderTest] 시작이 세계의 지금 틱에서 첫 키를 찍고, 스칼라 트랙은 세계의 지금 틱에 표의 바이트(리틀 엔디언)로 실린다 */
 SW_TEST_CASE( ReplayRecorderTest, StartKeyAndScalarTracksHoldTheirValues )
 {

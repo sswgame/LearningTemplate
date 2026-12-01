@@ -64,6 +64,7 @@ namespace sw
         : _pFile{ nullptr }
         , _pWorld{ nullptr }
         , _listKey{}
+        , _listRestore{}
         , _listHash{}
         , _listDelta{}
         , _firstTick{ 0 }
@@ -91,6 +92,7 @@ namespace sw
             float32 _seconds{ 0.0f };
         };
         vector<KeyEntry>           listKey;
+        vector<KeyEntry>           listRestore; ///< 복원 표시의 틱과 그 틱에 돌아갈 키 덩이
         vector<HashEntry>          listHash;
         vector<DeltaEntry>         listDeltaEntry;
         const vector<ReplayChunk>& listChunk = file.getChunks();
@@ -110,6 +112,21 @@ namespace sw
             }
             else if ( chunk._track == ReplayTrack::KeySnapshot )
                 listKey.push_back( KeyEntry{ chunk._tick, chunkIndex } );
+            else if ( chunk._track == ReplayTrack::Restore )
+            {
+                // 복원 표시는 그 틱에 찍은 키(`ReplayRecorder::captureRestorePoint`, 표시 바로 앞 덩이)로 돌아간다. 아직 덩이 차례 그대로인 키 목록의 뒤에서 찾는다.
+                ByteReader   reader( chunk._bytes.data(), chunk._bytes.size() );
+                const uint32 keyTick = reader.readUint32();
+                const auto   found   = std::find_if( listKey.rbegin(), listKey.rend(), [&chunk]( const KeyEntry& key )
+                    { return key._tick == chunk._tick; } );
+                if ( reader.hasOverflowed() || reader.getRemainingByteCount() != 0 || keyTick != chunk._tick || found == listKey.rend() )
+                {
+                    // shortcut: 앞 틱의 키로 되감는 표시(기록 중 되감기)는 같은 틱의 dt 를 두 번 적어 아래 dt 검사에서도 거절된다. 그런 기록을 만드는 기능이 생기면 Restore 뒤 구간을 따로 읽는다.
+                    SW_LOG_ERROR_ID( "ReplayPlayer.RestoreUnsupported", "Replay player: refused to open - the restore chunk of tick %# does not return to a key captured at that tick", chunk._tick );
+                    return false;
+                }
+                listRestore.push_back( KeyEntry{ chunk._tick, found->_chunkIndex } );
+            }
             else if ( chunk._track == ReplayTrack::StateHash )
             {
                 uint64 hash = 0;
@@ -124,12 +141,14 @@ namespace sw
         // 기록기는 틱 순서로 덩이를 더하지만 키는 나중에 끼워 넣을 수 있다(킬캠 · 되감기). 찾기는 틱 순서를 믿는다.
         std::stable_sort( listKey.begin(), listKey.end(), []( const KeyEntry& lhs, const KeyEntry& rhs )
         { return lhs._tick < rhs._tick; } );
+        std::stable_sort( listRestore.begin(), listRestore.end(), []( const KeyEntry& lhs, const KeyEntry& rhs )
+        { return lhs._tick < rhs._tick; } );
         std::stable_sort( listHash.begin(), listHash.end(), []( const HashEntry& lhs, const HashEntry& rhs )
         { return lhs._tick < rhs._tick; } );
         std::stable_sort( listDeltaEntry.begin(), listDeltaEntry.end(), []( const DeltaEntry& lhs, const DeltaEntry& rhs )
         { return lhs._tick < rhs._tick; } );
         // 기록기는 dt 가 있는 틱(시뮬레이션이 돈 틱)마다 dt 를 하나 적는다. 빠지거나 겹친 틱은 돌 시간을 모르는 틱이다.
-        // shortcut: 기록 중 되감기(`Restore` 덩이)로 같은 틱을 두 번 적은 파일도 여기서 거절한다. 킬캠(P6)이 기록 안에서 되감을 때 Restore 뒤 구간을 따로 읽게 고친다.
+        // 로컬 킬캠은 기록기를 떼고 지난 틱을 돌므로 같은 틱을 두 번 적지 않는다.
         if ( listDeltaEntry.empty() )
         {
             SW_LOG_ERROR_ID( "ReplayPlayer.FrameDeltaMissing", "Replay player: refused to open - the file has no frame delta chunk (an intent-only file plays through intent.play)" );
@@ -174,6 +193,7 @@ namespace sw
         _pFile                = &file;
         _pWorld               = pWorld;
         _listKey              = std::move( listKey );
+        _listRestore          = std::move( listRestore );
         _listHash             = std::move( listHash );
         _listDelta            = std::move( listDelta );
         _firstTick            = firstTick;
@@ -325,6 +345,17 @@ namespace sw
     bool ReplayPlayer::stepVerified()
     {
         const uint32 tick = _pWorld->getTick();
+        // 기록이 이 틱에 키로 돌아갔으면(로컬 킬캠 복귀) 재생도 같은 키로 돌아간다. 기록 밖에서 바뀐 상태와 복원이 남긴 차이가 그 키에 들어 있다.
+        const auto restore = std::lower_bound( _listRestore.begin(), _listRestore.end(), tick, []( const KeyEntry& entry, uint32 value )
+        { return entry._tick < value; } );
+        if ( restore != _listRestore.end() && restore->_tick == tick && _pWorld->restoreKey( tick, _pFile->getChunks()[restore->_chunkIndex]._bytes ) == false )
+        {
+            SW_LOG_ERROR_ID( "ReplayPlayer.KeyNotRestored", "Replay player: the world could not restore the key snapshot of tick %# where the recording returned to it - playback stops here", tick );
+            _divergedTick = tick;
+            _bDiverged    = SW_TRUE;
+            _bSeeking     = SW_FALSE;
+            return false;
+        }
         // `open` 이 첫 키로 되돌리고 탐색은 첫 키 이후의 키로만 되돌리므로 `_firstTick <= tick` 이다. 부르는 쪽이 `tick < _endTick` 을 지킨다.
         const uint64 replayed = _pWorld->stepReplayTick( _listDelta[tick - _firstTick] );
         const auto   found    = std::lower_bound( _listHash.begin(), _listHash.end(), tick, []( const HashEntry& entry, uint32 value )

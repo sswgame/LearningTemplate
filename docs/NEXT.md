@@ -45,9 +45,8 @@
 ## 4. 리플레이
 
 - 명령줄 재생(`-replay`) 중에 `ReplayBar` 를 열고, 재생 카메라에 포토 모드 조작 맵을 붙인다.
-- P6 로컬 킬캠 세션: 죽은 자리 키 · Restore 표시 · 기록기 다시 붙이기 · 복원 뒤 해시 대조(구간 계산 `ReplayPlayer` 킬캠 범위는 있다).
 - P9 결정성 남은 몫: 키를 다른 프로세스에서 되돌릴 때 오브젝트 id 를 복원한다(지금은 새 id 라 물리 상태의 사용자 값 짝이 없어 거절된다). `PhysicsContactTracker` 접촉 쌍을 키에 싣는다. Jolt 관절 구속 · `CharacterVirtual` 상태 · Box2D 월드 상태(API 가 없어 같은 차례로 다시 짓는 길을 정한다)를 키에 넣는다. DeterministicMathUtil 을 시뮬레이션 경로에 쓰고, 시뮬레이션이 벽시계 · 전역 난수를 읽지 못하게 형식으로 막는다. 서버 쪽 틱 인자를 세션 `finishServerTick` 으로 모은다.
-- 테스트: Jolt · Box2D 헤드리스 씬 300 틱 기록 → 재생 틱마다 SceneObjectHash 같음(워커 수 바꿔 두 번, 키 파일 → 새 프로세스 복원, Jolt 씬 단독 300 스텝은 `PhysicsScene3DTest.SimulationStateReplaysNextStepsExactly`), shooter3d 녹화 → 재생 everyTick, D3D12 기록 → Vulkan · GL 재생 해시 같음, 자유 시점 유무 해시 같음, 킬캠 복귀 뒤 전체 해시. 병렬 틱 순서, 다른 CPU 의 CRT 수학을 확인한다.
+- 테스트: Jolt · Box2D 헤드리스 씬 300 틱 기록 → 재생 틱마다 SceneObjectHash 같음(워커 수 바꿔 두 번, 키 파일 → 새 프로세스 복원, Jolt 씬 단독 300 스텝은 `PhysicsScene3DTest.SimulationStateReplaysNextStepsExactly`), shooter3d 녹화 → 재생 everyTick, D3D12 기록 → Vulkan · GL 재생 해시 같음, 자유 시점 유무 해시 같음. 병렬 틱 순서, 다른 CPU 의 CRT 수학을 확인한다.
 
 ## 5. 컨테이너 · 문자열 최적화
 
