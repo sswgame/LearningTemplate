@@ -61,7 +61,7 @@ namespace sw
 
     private:
         PROPERTY( Category = "Data", DisplayName = "Shops", Tooltip = "Shop catalog (stock, prices)" )
-        AssetRef<ShopCatalog> _shopsPath{};
+        AssetRef<ShopCatalog> _shopsPath;
         PROPERTY( Category = "Data", DisplayName = "Shop", Tooltip = "Shop id in the catalog" )
         hashed_string _shopID{};
         PROPERTY( Category = "Data", DisplayName = "Starting Gold", Min = 0, Tooltip = "Gold a new game starts with" )
@@ -69,9 +69,9 @@ namespace sw
         PROPERTY( Category = "Scene", DisplayName = "Character", Tooltip = "Object with the CharacterEquipmentComponent whose bag the screens show" )
         hashed_string _characterName{};
         PROPERTY( Category = "UI", DisplayName = "Inventory Document" )
-        AssetRef<UIDocumentAsset> _inventoryDocument{};
+        AssetRef<UIDocumentAsset> _inventoryDocument;
         PROPERTY( Category = "UI", DisplayName = "Shop Document" )
-        AssetRef<UIDocumentAsset> _shopDocument{};
+        AssetRef<UIDocumentAsset> _shopDocument;
         PROPERTY( Required, Category = "Sound", DisplayName = "Bought Sound", Tooltip = "Sound event of a purchase or a buyback" )
         hashed_string _boughtSound{};
         PROPERTY( Required, Category = "Sound", DisplayName = "Sold Sound" )

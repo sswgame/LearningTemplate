@@ -157,16 +157,16 @@ namespace sw
         HousingPlotDesc _settings{};
 
         PROPERTY( Category = "Housing", DisplayName = "Part Catalog", Tooltip = "housingparts.xml with the parts this plot can place" )
-        AssetRef<HousingPartCatalog> _partCatalog{};
+        AssetRef<HousingPartCatalog> _partCatalog;
 
         PROPERTY( Category = "Housing", DisplayName = "Starting Funds", Min = 0, Tooltip = "Balance of the catalog currency when the plot opens" )
         int32 _startingFunds{ 0 };
 
         PROPERTY( Category = "Housing", DisplayName = "Ghost Placeable Prefab", Tooltip = "Unit box (1 m, base at y 0) shown where a part can go" )
-        AssetRef<PrefabAsset> _ghostPlaceablePrefab{};
+        AssetRef<PrefabAsset> _ghostPlaceablePrefab;
 
         PROPERTY( Category = "Housing", DisplayName = "Ghost Blocked Prefab", Tooltip = "Unit box (1 m, base at y 0) shown where a part cannot go" )
-        AssetRef<PrefabAsset> _ghostBlockedPrefab{};
+        AssetRef<PrefabAsset> _ghostBlockedPrefab;
 
         BoundAssetRef<HousingPartCatalog> _pCatalog;
         SW_CODEC_STATE HousingLayout      _layout;

@@ -82,7 +82,7 @@ namespace sw
 
     private:
         PROPERTY( Category = "Data", DisplayName = "Western Data", Tooltip = "WesternCatalog XML (horse breeds, bond levels, survival)" )
-        AssetRef<WesternCatalog> _westernDataPath{};
+        AssetRef<WesternCatalog> _westernDataPath;
         PROPERTY( Category = "Scene", DisplayName = "Player", Tooltip = "Rider object (pawn with Mount Interaction)" )
         GameObjectHandle _player{};
         PROPERTY( Category = "Control", DisplayName = "Whistle Button", Tooltip = "Intent button on the rider pawn that calls the horses" )
@@ -90,7 +90,7 @@ namespace sw
         PROPERTY( Category = "Control", DisplayName = "Use Button", Tooltip = "Intent button on the rider pawn that does the deed at the nearest spot" )
         hashed_string _useButton{};
         PROPERTY( Category = "Data", DisplayName = "Weather Data", Tooltip = "Weather catalog; the weather's temperature value moves the air temperature" )
-        AssetRef<WeatherCatalog> _weatherDataPath{};
+        AssetRef<WeatherCatalog> _weatherDataPath;
         PROPERTY( Category = "Outlaw", DisplayName = "Region", Tooltip = "<Region id> in the western catalog this map belongs to" )
         CatalogKey<WesternRegionDef> _regionID{};
         PROPERTY( Category = "Outlaw", DisplayName = "Base Temperature", Tooltip = "Air temperature of the region before the weather" )

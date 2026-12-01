@@ -135,7 +135,7 @@ namespace sw
 
     private:
         PROPERTY( Category = "Rules", DisplayName = "Element Chart", Tooltip = "Type chart of the battles (required)" )
-        AssetRef<ElementChart> _elementChart{};
+        AssetRef<ElementChart> _elementChart;
         PROPERTY( Category = "Party", DisplayName = "Starters", Tooltip = "Species ids (catalog) of the starting party" )
         vector<CatalogKey<MonsterSpeciesDef>> _listStarter{};
         PROPERTY( Category = "Party", DisplayName = "Starter Level", Min = 1, Max = 100 )

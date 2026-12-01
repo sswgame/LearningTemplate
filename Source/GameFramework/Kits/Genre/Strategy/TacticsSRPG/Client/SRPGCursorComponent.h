@@ -68,9 +68,9 @@ namespace sw
         PROPERTY( Required, Category = "Input", DisplayName = "End Turn Action", Tooltip = "InputMap action that ends the player phase (required)" )
         hashed_string _endTurnAction{};
         PROPERTY( Category = "View", DisplayName = "Cube Prefab", Required, Tooltip = "1 m cube stretched into the cells and the cursor" )
-        AssetRef<PrefabAsset> _cubePrefab{};
+        AssetRef<PrefabAsset> _cubePrefab;
         PROPERTY( Category = "View", DisplayName = "Sphere Prefab", Required, Tooltip = "1 m diameter sphere scaled to a unit" )
-        AssetRef<PrefabAsset> _spherePrefab{};
+        AssetRef<PrefabAsset> _spherePrefab;
         PROPERTY( Category = "View", DisplayName = "Tile Half Extent", Tooltip = "Half size of one drawn cell; its top is the floor", Units = m )
         float3 _tileHalfExtent{ 0.48f, 0.05f, 0.48f };
         PROPERTY( Required, Category = "View", DisplayName = "Tile Color" )

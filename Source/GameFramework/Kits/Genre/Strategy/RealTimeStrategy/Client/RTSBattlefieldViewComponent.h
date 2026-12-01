@@ -78,11 +78,11 @@ namespace sw
 
     private:
         PROPERTY( Category = "Data", DisplayName = "Unit Models", Tooltip = "Unit model table XML (unit id -> kit model and width); every unit of the unit catalog needs a row" )
-        AssetRef<RuleViewCatalog> _unitModelPath{};
+        AssetRef<RuleViewCatalog> _unitModelPath;
         PROPERTY( Category = "Prefabs", DisplayName = "Cliff Prefabs", Tooltip = "One is placed on every blocked terrain tile, picked and turned by the tile position; required when the map has blocked terrain" )
         vector<AssetRef<PrefabAsset>> _listCliffPrefab{};
         PROPERTY( Category = "Prefabs", DisplayName = "Unit Prefab", Tooltip = "One unit view (a mesh and an RTS Unit View)" )
-        AssetRef<PrefabAsset> _unitPrefab{};
+        AssetRef<PrefabAsset> _unitPrefab;
         PROPERTY( Category = "Prefabs", DisplayName = "Unit Pool", Tooltip = "Pool of the unit views that come and go with deaths and the fog (0 spawns every time)" )
         PrefabPoolPolicy _unitPool{};
         PROPERTY( Required, Category = "Look", DisplayName = "Player 0 Color", Tooltip = "Tint of player 0's units (multiplies the kit's white body)" )

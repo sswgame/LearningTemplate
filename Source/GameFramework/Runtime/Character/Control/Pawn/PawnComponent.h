@@ -176,7 +176,7 @@ namespace sw
         PROPERTY( Category = "Control", DisplayName = "Trigger Look Button", Tooltip = "Intent button whose press instant carries the control rotation at that moment (a shot fires along the look at the click, not at the frame end); empty = none" )
         hashed_string _triggerLookButton{};
         PROPERTY( Category = "Control", DisplayName = "AI Controller Prefab", Tooltip = "Spawned to possess this pawn when Auto Possess is AI (empty: a plain AI controller)" )
-        AssetRef<PrefabAsset> _aiControllerPrefab{};
+        AssetRef<PrefabAsset> _aiControllerPrefab;
         PROPERTY( Category = "Control", DisplayName = "Max Pitch", Min = 0.0, Max = 90.0, Tooltip = "Largest look up or down angle of the control rotation" )
         Radians _maxPitch{ Radians::fromRadians( 1.4f ) };
         PROPERTY( Category = "Control", DisplayName = "Auto Possess", Tooltip = "Who takes this pawn when play starts without a controller" )

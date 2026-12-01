@@ -86,23 +86,23 @@ namespace sw
 
     private:
         PROPERTY( Category = "Prefabs" )
-        AssetRef<PrefabAsset> _guestPrefab{};
+        AssetRef<PrefabAsset> _guestPrefab;
         PROPERTY( Category = "Prefabs" )
-        AssetRef<PrefabAsset> _carFrontPrefab{};
+        AssetRef<PrefabAsset> _carFrontPrefab;
         PROPERTY( Category = "Prefabs" )
-        AssetRef<PrefabAsset> _carPrefab{};
+        AssetRef<PrefabAsset> _carPrefab;
         PROPERTY( Category = "Prefabs" )
-        AssetRef<PrefabAsset> _railPrefab{};
+        AssetRef<PrefabAsset> _railPrefab;
         PROPERTY( Category = "Prefabs" )
-        AssetRef<PrefabAsset> _supportPrefab{};
+        AssetRef<PrefabAsset> _supportPrefab;
         PROPERTY( Category = "Prefabs" )
-        AssetRef<PrefabAsset> _stationPrefab{};
+        AssetRef<PrefabAsset> _stationPrefab;
         PROPERTY( Category = "Prefabs" )
-        AssetRef<PrefabAsset> _rideEntrancePrefab{};
+        AssetRef<PrefabAsset> _rideEntrancePrefab;
         PROPERTY( Category = "Prefabs" )
-        AssetRef<PrefabAsset> _pathPrefab{};
+        AssetRef<PrefabAsset> _pathPrefab;
         PROPERTY( Category = "Prefabs" )
-        AssetRef<PrefabAsset> _flatRidePrefab{};
+        AssetRef<PrefabAsset> _flatRidePrefab;
         PROPERTY( Required, Category = "Look", DisplayName = "Happy Guest", Tooltip = "Guest colour at happiness 0.6 and above" )
         SRGBColor _happyColor{};
         PROPERTY( Required, Category = "Look", DisplayName = "Content Guest", Tooltip = "Guest colour at happiness 0.35 to 0.6" )

@@ -156,7 +156,7 @@ namespace sw
         PROPERTY( Category = "Interaction", DisplayName = "Interaction", Tooltip = "Interaction kind id in the catalog" )
         CatalogKey<InteractionDef> _interactionID{};
         PROPERTY( Category = "Interaction", DisplayName = "Catalog", Tooltip = "Interaction table (required)" )
-        AssetRef<InteractionCatalog> _catalogPath{};
+        AssetRef<InteractionCatalog> _catalogPath;
         PROPERTY( Category = "Interaction", DisplayName = "Last Interactor", Tooltip = "Who completed it last (runtime)" )
         GameObjectHandle _lastInteractor{};
         PROPERTY( Category = "Interaction", DisplayName = "Cooldown Remaining", Tooltip = "Seconds until usable again (runtime)", Units = s )

@@ -140,7 +140,7 @@ namespace sw
         PROPERTY( Category = "AI", DisplayName = "Arrive Distance", Min = 0.0, Tooltip = "Stops inside this distance of the destination when there is no navmesh agent", Units = m )
         float32 _arriveDistance{ 0.3f };
         PROPERTY( Category = "AI", DisplayName = "Behavior Tree", Tooltip = "Behavior tree (.bt.xml) that decides every think; its leaves are the ai.* actions and its conditions read the blackboard the controller fills" )
-        AssetRef<BehaviorTreeAsset> _behaviorTree{};
+        AssetRef<BehaviorTreeAsset> _behaviorTree;
         PROPERTY( Category = "AI", DisplayName = "Think Interval", Min = 1, Tooltip = "Control frames between thinks (senses + behavior tree); the frames in between are summed into the next think. Use 1 where the match must be deterministic" )
         uint32 _thinkInterval{ 1 };
 

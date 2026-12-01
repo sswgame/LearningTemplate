@@ -98,7 +98,7 @@ namespace sw
     {
         REFLECT_BODY();
         PROPERTY( Required, Tooltip = "Enemy prefab (skeletal mesh, animator, appearance, ragdoll hitboxes, ShooterEnemyComponent)" )
-        AssetRef<PrefabAsset> _prefab{};
+        AssetRef<PrefabAsset> _prefab;
         PROPERTY( Required, Tooltip = "Appearance preset of the body (presets.xml)" )
         CatalogKey<CharacterAppearanceDef> _preset{};
         PROPERTY( Tooltip = "Entry id of the spawn table this kind stands for (several kinds may share one; the elite kind is called by the director's effect and names none)" )
@@ -327,11 +327,11 @@ namespace sw
 
     private:
         PROPERTY( Category = "Prefabs", Tooltip = "Pooled sphere for hits and muzzle flashes" )
-        AssetRef<PrefabAsset> _effectPrefab{};
+        AssetRef<PrefabAsset> _effectPrefab;
         PROPERTY( Category = "Prefabs", Tooltip = "Pooled box stretched along each shot" )
-        AssetRef<PrefabAsset> _tracerPrefab{};
+        AssetRef<PrefabAsset> _tracerPrefab;
         PROPERTY( Required, Category = "Prefabs", DisplayName = "Auto Play Controller", Tooltip = "AI controller (with its behavior tree) that takes the player pawn while auto play is on" )
-        AssetRef<PrefabAsset> _autoPlayPrefab{};
+        AssetRef<PrefabAsset> _autoPlayPrefab;
         PROPERTY( Category = "Enemies", DisplayName = "Enemies", Tooltip = "Enemy kinds the regular spawns cycle through (seeded by the spawn order)" )
         vector<ShooterEnemyKind> _listEnemyKind{};
         PROPERTY( Category = "Enemies", DisplayName = "Elite Enemy", Tooltip = "Enemy kind of the elite encounter" )
@@ -345,9 +345,9 @@ namespace sw
         PROPERTY( Category = "Arena", DisplayName = "Arena Half Size", Min = 1.0, Units = m )
         float32 _arenaHalfSize{ 20.0f };
         PROPERTY( Category = "Pacing", DisplayName = "Pacing Profile", Tooltip = "AI director profile (*.director.xml): intensity, phases, encounter and reward pools" )
-        AssetRef<AIDirectorProfile> _pacingProfile{};
+        AssetRef<AIDirectorProfile> _pacingProfile;
         PROPERTY( Category = "Pacing", DisplayName = "Spawn Table", Tooltip = "Enemy spawn budget (*.spawns.xml) the director scales per phase" )
-        AssetRef<SpawnTable> _spawnTable{};
+        AssetRef<SpawnTable> _spawnTable;
         PROPERTY( Category = "Pacing", DisplayName = "Pacing Seed", Tooltip = "Seed of the director; the same seed and inputs give the same pacing" )
         int32 _pacingSeed{ 1 };
         PROPERTY( Category = "Arena", DisplayName = "Effect Pool Size", Tooltip = "Hit and flash spheres kept hidden and reused", Min = 1 )

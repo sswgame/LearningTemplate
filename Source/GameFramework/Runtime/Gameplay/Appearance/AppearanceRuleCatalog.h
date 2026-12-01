@@ -184,7 +184,7 @@ namespace sw
         PROPERTY()
         hashed_string _part{};
         PROPERTY()
-        AssetRef<MeshAssetFormat> _mesh{};
+        AssetRef<MeshAssetFormat> _mesh;
     };
 
     /** @brief `<SwapMaterial>` 의 칸입니다. 머티리얼은 GUID 참조(`AssetRefBase`)로 쓴다. */
@@ -200,7 +200,7 @@ namespace sw
         PROPERTY()
         hashed_string _section{};
         PROPERTY()
-        AssetRef<Material> _material{};
+        AssetRef<Material> _material;
     };
 
     /** @brief `<Morph>` 의 칸입니다. */

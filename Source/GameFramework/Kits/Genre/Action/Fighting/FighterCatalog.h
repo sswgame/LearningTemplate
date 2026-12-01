@@ -137,7 +137,7 @@ namespace sw
         PROPERTY()
         string _buttons{}; ///< 커맨드 글의 버튼 이름(쉼표로 가른다). 적지 않으면 기본 이름
         PROPERTY()
-        AssetRef<MoveCatalog> _moves{}; ///< 기반 기술 카탈로그 — 파일로 읽는 카탈로그는 필수다(`loadFileRoot`)
+        AssetRef<MoveCatalog> _moves; ///< 기반 기술 카탈로그 — 파일로 읽는 카탈로그는 필수다(`loadFileRoot`)
     };
 
     /**

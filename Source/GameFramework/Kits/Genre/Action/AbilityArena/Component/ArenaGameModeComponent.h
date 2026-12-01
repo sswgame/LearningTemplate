@@ -218,17 +218,17 @@ namespace sw
         PROPERTY( Required, Category = "Abilities", DisplayName = "Ability Sets", Tooltip = "Ability set id in abilities.xml granted to each unit kind (every key must be written)" )
         EnumArray<ArenaUnitKind, CatalogKey<AbilitySetDef>> _arrAbilitySet{};
         PROPERTY( Category = "Prefabs" )
-        AssetRef<PrefabAsset> _playerPrefab{};
+        AssetRef<PrefabAsset> _playerPrefab;
         PROPERTY( Category = "Prefabs" )
-        AssetRef<PrefabAsset> _gruntPrefab{};
+        AssetRef<PrefabAsset> _gruntPrefab;
         PROPERTY( Category = "Prefabs" )
-        AssetRef<PrefabAsset> _casterPrefab{};
+        AssetRef<PrefabAsset> _casterPrefab;
         PROPERTY( Category = "Prefabs", DisplayName = "Grunt AI Prefab", Tooltip = "AI controller spawned to possess each grunt" )
-        AssetRef<PrefabAsset> _gruntAIPrefab{};
+        AssetRef<PrefabAsset> _gruntAIPrefab;
         PROPERTY( Category = "Prefabs", DisplayName = "Caster AI Prefab", Tooltip = "AI controller spawned to possess each caster" )
-        AssetRef<PrefabAsset> _casterAIPrefab{};
+        AssetRef<PrefabAsset> _casterAIPrefab;
         PROPERTY( Category = "Prefabs", DisplayName = "Auto Battle AI Prefab", Tooltip = "AI controller that possesses the player while auto play is on" )
-        AssetRef<PrefabAsset> _autoBattleAIPrefab{};
+        AssetRef<PrefabAsset> _autoBattleAIPrefab;
         PROPERTY( Category = "Prefabs", DisplayName = "Enemy Pool", Tooltip = "Pool of the grunt and caster bodies, reused across waves (0 spawns every time)" )
         PrefabPoolPolicy _enemyPool{};
         PROPERTY( Category = "Prefabs", DisplayName = "Enemy AI Pool", Tooltip = "Pool of the grunt and caster AI controllers (0 spawns every time)" )

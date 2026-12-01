@@ -316,7 +316,7 @@ namespace sw
         PROPERTY( Category = "Player", DisplayName = "Spawn Position", Tooltip = "Feet position at the start and after being overrun", Units = m )
         float3 _spawnPosition{ 0.0f, 0.0f, -16.0f };
         PROPERTY( Category = "Player", DisplayName = "Body Prefab", Tooltip = "Visible body (skeletal mesh, animator, appearance, ShooterAvatarComponent)" )
-        AssetRef<PrefabAsset> _bodyPrefab{};
+        AssetRef<PrefabAsset> _bodyPrefab;
         PROPERTY( Category = "Player", DisplayName = "Weapon IDs", Tooltip = "Weapon catalog id of each slot (keys Weapon1..Weapon3) - every id must be in weapons.xml" )
         vector<CatalogKey<WeaponDef>> _listWeaponID{};
         PROPERTY( Category = "View", DisplayName = "Eye Height", Tooltip = "Used until the body's Eyes socket is known", Min = 0.0, Units = m )

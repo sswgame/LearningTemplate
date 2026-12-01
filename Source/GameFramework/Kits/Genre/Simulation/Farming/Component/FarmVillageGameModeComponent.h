@@ -83,9 +83,9 @@ namespace sw
 
     private:
         PROPERTY( Category = "Data", DisplayName = "Schedule Data", Tooltip = "Schedule catalog XML (places, routines, NPCs)" )
-        AssetRef<ScheduleCatalog> _scheduleDataPath{};
+        AssetRef<ScheduleCatalog> _scheduleDataPath;
         PROPERTY( Category = "Prefabs", DisplayName = "Villager Prefab", Tooltip = "Body spawned for each schedule NPC (needs a FarmVillagerComponent)" )
-        AssetRef<PrefabAsset> _villagerPrefab{};
+        AssetRef<PrefabAsset> _villagerPrefab;
         PROPERTY( Category = "Prefabs", DisplayName = "Villager Presets", Tooltip = "Appearance preset per NPC (cycled by NPC index, seeded by it); empty keeps the prefab's preset" )
         vector<CatalogKey<CharacterAppearanceDef>> _listVillagerPreset{};
         PROPERTY( Category = "Navigation", DisplayName = "Nav Origin", Tooltip = "World corner of cell (0, 0) of the village nav grid", Units = m )

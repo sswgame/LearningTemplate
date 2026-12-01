@@ -208,7 +208,7 @@ namespace sw
         PROPERTY( Category = "Terrain", DisplayName = "Falloff", Min = 0.0, Units = m, Tooltip = "Width outside the curb over which the carve blends back to the terrain" )
         float32 _terrainFalloff{ 4.0f };
         PROPERTY( ReadOnly, Category = "Cook", DisplayName = "Baked Mesh", Tooltip = "Mesh the cook baked for this road (written by the cook, empty in source scenes)" )
-        AssetRef<MeshAssetFormat> _bakedMesh{};
+        AssetRef<MeshAssetFormat> _bakedMesh;
         PROPERTY( ReadOnly, Category = "Cook", DisplayName = "Baked Section", Tooltip = "Section name prefix of this road in the baked mesh (written by the cook)" )
         hashed_string _bakedSection{};
 

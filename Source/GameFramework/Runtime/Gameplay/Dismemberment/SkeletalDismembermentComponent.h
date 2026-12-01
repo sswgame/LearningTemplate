@@ -136,7 +136,7 @@ namespace sw
 
     private:
         PROPERTY( Category = "Dismemberment", DisplayName = "Region Table", Tooltip = "Body regions (*.fit.xml <Region> rows, bone weights)" )
-        AssetRef<FitTables> _regionTablePath{};
+        AssetRef<FitTables> _regionTablePath;
         PROPERTY( Category = "Dismemberment", DisplayName = "Severable Regions", Tooltip = "Regions a fatal hit may cut off" )
         vector<hashed_string> _listSeverableRegion{};
         PROPERTY( DefaultName, Category = "Dismemberment", DisplayName = "Piece Layer", Tooltip = "Collision layer of the severed piece", NameSource = CollisionProfile )

@@ -99,11 +99,11 @@ namespace sw
 
     private:
         PROPERTY( Category = "Data", DisplayName = "Creature Data", Tooltip = "Creature life catalog XML" )
-        AssetRef<CreatureLifeCatalog> _creatureDataPath{};
+        AssetRef<CreatureLifeCatalog> _creatureDataPath;
         PROPERTY( Category = "Data", DisplayName = "Quest Data", Tooltip = "Quest catalog XML of the creature requests" )
-        AssetRef<QuestCatalog> _questDataPath{};
+        AssetRef<QuestCatalog> _questDataPath;
         PROPERTY( Category = "Data", DisplayName = "Friendship Data", Tooltip = "Reputation catalog XML, one faction (creature.<species>) per creature" )
-        AssetRef<ReputationCatalog> _friendshipDataPath{};
+        AssetRef<ReputationCatalog> _friendshipDataPath;
         PROPERTY( Category = "World", DisplayName = "Town Size", Tooltip = "Cells on one side of the square town (1 cell = 1 m); required", Min = 1 )
         int32 _townSize{ 0 };
         PROPERTY( Category = "World", DisplayName = "Weather Without Catalog", Tooltip = "Weather id the visits are rolled with when the shared state runs no weather catalog" )

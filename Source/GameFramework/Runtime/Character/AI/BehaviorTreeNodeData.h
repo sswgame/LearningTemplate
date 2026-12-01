@@ -103,7 +103,7 @@ namespace sw
         REFLECT_BODY();
 
         PROPERTY( Tooltip = "Tree file expanded here when the tree is read" )
-        AssetRef<BehaviorTreeAsset> _tree{};
+        AssetRef<BehaviorTreeAsset> _tree;
         PROPERTY( Tooltip = "Slot name the user of the tree fills (BehaviorTreeRunner::setSlotTree)" )
         string _slot{};
 

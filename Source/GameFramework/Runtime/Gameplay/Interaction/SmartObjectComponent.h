@@ -112,7 +112,7 @@ namespace sw
         PROPERTY( Category = "Smart Object", DisplayName = "Smart Object", Tooltip = "Smart object id in the interaction catalog" )
         CatalogKey<SmartObjectDef> _smartObjectID{};
         PROPERTY( Category = "Smart Object", DisplayName = "Catalog", Tooltip = "Interaction table (required)" )
-        AssetRef<InteractionCatalog> _catalogPath{};
+        AssetRef<InteractionCatalog> _catalogPath;
         PROPERTY( Category = "Smart Object", DisplayName = "Claimants", Tooltip = "Who holds each slot (runtime)" )
         vector<GameObjectHandle> _listClaimant SW_GUARDED_BY( _mutex );
 

@@ -35,7 +35,7 @@ namespace sw
         PROPERTY( Required )
         hashed_string _id{}; ///< 규칙(시뮬레이션 카탈로그)의 id
         PROPERTY( Required )
-        AssetRef<MeshAssetFormat> _mesh{}; ///< 그릴 메시 에셋(`.mesh`)
+        AssetRef<MeshAssetFormat> _mesh; ///< 그릴 메시 에셋(`.mesh`)
         PROPERTY( Required, Min = 0.01, Max = 1000.0 )
         float32 _width{}; ///< 모델의 가로 폭(가장 넓은 수평 축)이다. 뷰가 칸 · 지름에 맞춰 늘릴 때 나눈다
     };

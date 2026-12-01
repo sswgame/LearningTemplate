@@ -58,7 +58,7 @@ namespace sw
 
     private:
         PROPERTY( Required, Category = "Decal", DisplayName = "Decal Prefab", Tooltip = "Prefab whose primary component is a Decal (texture, colour, lifetime, rain wash)" )
-        AssetRef<PrefabAsset> _decalPrefab{};
+        AssetRef<PrefabAsset> _decalPrefab;
         PROPERTY( Category = "Decal", DisplayName = "Reach", Min = 0.0, Units = m, Tooltip = "How far behind (then below) the hit a surface is searched" )
         float32 _reach{ 2.5f };
         PROPERTY( Category = "Decal", DisplayName = "Size Min", Min = 0.01, Units = m, Tooltip = "Smallest decal side" )

@@ -258,7 +258,7 @@ namespace sw
 
     private:
         PROPERTY( Required, Category = "Network", DisplayName = "Pawn Prefab", Tooltip = "Body spawned for each connected account (on the server) and for each other player (on a client)" )
-        AssetRef<PrefabAsset> _pawnPrefab{};
+        AssetRef<PrefabAsset> _pawnPrefab;
         PROPERTY( Category = "Network", DisplayName = "Local Pawn", Tooltip = "The player object of this scene: a client predicts it; spawned pawns copy its movement tuning" )
         GameObjectHandle _localPawn{};
         PROPERTY( Category = "Network", DisplayName = "Mounts", Tooltip = "Horses of this scene (at most 8), in an order the server and the clients share" )

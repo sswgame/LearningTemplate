@@ -163,7 +163,7 @@ namespace sw
 
     private:
         PROPERTY( Category = "Data", DisplayName = "Area Data", Tooltip = "Area graph of the rooms, rectangles in tile units (required)" )
-        AssetRef<AreaGraph> _areaDataPath{};
+        AssetRef<AreaGraph> _areaDataPath;
         PROPERTY( Category = "Map", DisplayName = "Terrain Rows", Tooltip = "Terrain text rows, top first ('#' wall, '-' one-way, 'H' ladder, '^' hazard, anything else empty)" )
         vector<string> _listTerrainRow{};
         PROPERTY( Category = "Map", DisplayName = "Start", Units = m )

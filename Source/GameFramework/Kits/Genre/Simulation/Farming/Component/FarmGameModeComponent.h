@@ -173,7 +173,7 @@ namespace sw
 
     private:
         PROPERTY( Category = "Data", DisplayName = "Crop Data", Tooltip = "Crop catalog XML" )
-        AssetRef<CropCatalog> _cropDataPath{};
+        AssetRef<CropCatalog> _cropDataPath;
         PROPERTY( Category = "Field", DisplayName = "Field Width", Tooltip = "Field tiles along X", Min = 1 )
         int32 _fieldWidth{ 12 };
         PROPERTY( Category = "Field", DisplayName = "Field Height", Tooltip = "Field tiles along Z", Min = 1 )
@@ -185,7 +185,7 @@ namespace sw
         PROPERTY( Category = "Scene", DisplayName = "Farmer", Tooltip = "Object with the farmer pawn whose intent drives the farmer" )
         GameObjectHandle _farmer{};
         PROPERTY( Category = "Prefabs", DisplayName = "Auto Farmer Prefab", Tooltip = "AI controller that possesses the farmer while auto play is on" )
-        AssetRef<PrefabAsset> _autoFarmerPrefab{};
+        AssetRef<PrefabAsset> _autoFarmerPrefab;
         PROPERTY( Category = "Farmer", DisplayName = "Player Start", Tooltip = "Where the farmer wakes up", Units = m )
         float3 _playerStart{ 6.0f, 0.0f, -1.2f };
         PROPERTY( Category = "Farmer", DisplayName = "Walk Speed", Min = 0.0, Units = "m/s" )
@@ -202,7 +202,7 @@ namespace sw
         float32 _walkMarginMax{ 4.0f };
         /** @brief 판 상태 날씨의 카탈로그입니다(`GameStateComponent` 의 `WeatherState` — 계절 가중치 · 하루 길이). 비는 그 날씨의 `wetness` 로 정한다. */
         PROPERTY( Category = "Weather", DisplayName = "Weather", Tooltip = "Weather catalog of the shared session state (season weights, a day long); rain is its wetness" )
-        AssetRef<WeatherCatalog> _weatherPath{};
+        AssetRef<WeatherCatalog> _weatherPath;
         PROPERTY( Category = "Farmer", DisplayName = "Max Stamina", Min = 1 )
         int32 _maxStamina{ 100 };
         PROPERTY( Category = "Economy", DisplayName = "Starting Gold", Tooltip = "Gold a new game starts with", Min = 0 )

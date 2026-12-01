@@ -115,7 +115,7 @@ namespace sw
 
     private:
         PROPERTY( Category = "Data", DisplayName = "Commander Tree", Tooltip = "Behavior tree (.bt.xml) of the computer opponent; its task names are the rts.* tasks of the RTS kit" )
-        AssetRef<BehaviorTreeAsset> _commanderTreePath{};
+        AssetRef<BehaviorTreeAsset> _commanderTreePath;
         PROPERTY( Category = "Map", DisplayName = "Map", Tooltip = "Ground, player starts and first units of the match; required" )
         SkirmishMap _map{};
         PROPERTY( Required, Category = "Rules", DisplayName = "Match", Tooltip = "Rules, AI units and AI styles of the match; every value is required" )

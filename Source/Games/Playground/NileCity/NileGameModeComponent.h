@@ -77,7 +77,7 @@ namespace sw
         Duration _monthLengthSeconds{ Duration::fromSeconds( 20 ) };
 
         PROPERTY( Category = "Map", DisplayName = "Tile Map", Tooltip = "Tile map of the land: the city size and the data layer 'terrain' whose values are numbers of Terrains; required" )
-        AssetRef<TileMapXMLData> _tileMapPath{};
+        AssetRef<TileMapXMLData> _tileMapPath;
         PROPERTY( Category = "Map", DisplayName = "Terrains", Tooltip = "Terrains (city catalog) the map's data layer 'terrain' numbers from 0; every value of the layer needs one" )
         vector<CatalogKey<CityTerrainDef>> _listTerrain{};
         PROPERTY( Category = "Auto Plan", DisplayName = "Road X", Tooltip = "Tile x of the north-south road between the floodplain farms and the city", Min = 0 )

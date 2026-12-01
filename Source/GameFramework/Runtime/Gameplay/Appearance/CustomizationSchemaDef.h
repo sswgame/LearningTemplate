@@ -150,7 +150,7 @@ namespace sw
         hashed_string _materialVariant{};
         /** @brief 소켓에 붙일 프리팹입니다 — 저장 꼴은 GUID 참조(`AssetRefBase`, 같은 이름의 다른 칸과 저장 꼴이 같다). */
         PROPERTY()
-        AssetRef<PrefabAsset> _prefab{};
+        AssetRef<PrefabAsset> _prefab;
         PROPERTY()
         hashed_string _sprite{};
         PROPERTY( Units = m )

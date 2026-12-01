@@ -60,7 +60,7 @@ namespace sw::editor
         hashed_string _name{};
         /** @brief 부품 메시입니다 — 저장 꼴은 GUID 참조(`AssetRefBase`, 같은 이름의 다른 칸과 저장 꼴이 같다). */
         PROPERTY( Required )
-        AssetRef<MeshAssetFormat> _mesh{};
+        AssetRef<MeshAssetFormat> _mesh;
     };
 } // namespace sw::editor
 

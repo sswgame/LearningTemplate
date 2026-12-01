@@ -92,7 +92,7 @@ namespace sw
 
     private:
         PROPERTY( Category = "Song", DisplayName = "Chart", Required, Tooltip = "Rhythm chart (lanes, bpm, notes)" )
-        AssetRef<RhythmChart> _chart{};
+        AssetRef<RhythmChart> _chart;
         PROPERTY( Category = "Song", DisplayName = "Clock", Tooltip = "Music follows the audio segment clock the client hands over; Simulation adds frame time" )
         RhythmClock _clock{ RhythmClock::Music };
         PROPERTY( Required, Category = "Judge", DisplayName = "Play", Tooltip = "Judgment windows, ranks and life of the song; every value is required" )

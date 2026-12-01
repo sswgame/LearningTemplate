@@ -42,9 +42,9 @@ namespace sw
     {
         REFLECT_BODY();
         PROPERTY( Tooltip = "Imported scan mesh" )
-        AssetRef<MeshAssetFormat> _mesh{};
+        AssetRef<MeshAssetFormat> _mesh;
         PROPERTY( Tooltip = "Its PBR material (written by the model import next to the mesh)" )
-        AssetRef<Material> _material{};
+        AssetRef<Material> _material;
     };
 
     /**
@@ -63,7 +63,7 @@ namespace sw
 
         // ---- 견본 화면 ----
         PROPERTY( Category = "UI", Tooltip = "Document of the UI demo screen (-gv_uiDemo=1)" )
-        AssetRef<UIDocumentAsset> _uiDemoDocument{};
+        AssetRef<UIDocumentAsset> _uiDemoDocument;
 
         // ---- 렌더 확장 시연 ----
         PROPERTY( Required, Tooltip = "Shader of the fullscreen tint pass of the render extension demo (declared in the pipeline's _listExtensionShader)" )
@@ -73,35 +73,35 @@ namespace sw
 
         // ---- 에셋 ----
         PROPERTY( Category = "Assets", Tooltip = "Skinned knight mesh used by the character and rig benches" )
-        AssetRef<MeshAssetFormat> _knightMesh{};
+        AssetRef<MeshAssetFormat> _knightMesh;
         PROPERTY( Category = "Assets", Tooltip = "Material of the knight (KayKit atlas)" )
-        AssetRef<Material> _knightMaterial{};
+        AssetRef<Material> _knightMaterial;
         PROPERTY( Category = "Assets" )
-        AssetRef<Skeleton> _knightSkeleton{};
+        AssetRef<Skeleton> _knightSkeleton;
         PROPERTY( Category = "Assets" )
-        AssetRef<AnimationSet> _knightClips{};
+        AssetRef<AnimationSet> _knightClips;
         PROPERTY( Category = "Assets", Tooltip = "Clip played by even-numbered bench characters" )
         string _characterEvenClip{};
         PROPERTY( Category = "Assets", Tooltip = "Clip played by odd-numbered bench characters" )
         string _characterOddClip{};
         PROPERTY( Category = "Assets" )
-        AssetRef<MeshAssetFormat> _faceMesh{};
+        AssetRef<MeshAssetFormat> _faceMesh;
         PROPERTY( Category = "Assets" )
-        AssetRef<Skeleton> _faceSkeleton{};
+        AssetRef<Skeleton> _faceSkeleton;
         PROPERTY( Category = "Assets" )
-        AssetRef<AnimationSet> _faceClips{};
+        AssetRef<AnimationSet> _faceClips;
         PROPERTY( Category = "Assets" )
-        AssetRef<FacialRig> _faceRig{};
+        AssetRef<FacialRig> _faceRig;
         PROPERTY( Category = "Assets", Tooltip = "Voice line spoken by odd-numbered heads" )
-        AssetRef<AudioClipData> _faceVoice{};
+        AssetRef<AudioClipData> _faceVoice;
         PROPERTY( Category = "Assets", Tooltip = "Clip played by even-numbered heads" )
         string _faceTalkClip{};
         PROPERTY( Category = "Assets", Tooltip = "Expression worn by even-numbered heads" )
         string _faceExpression{};
         PROPERTY( Category = "Assets", Tooltip = "Material of the transparent cubes" )
-        AssetRef<Material> _glassMaterial{};
+        AssetRef<Material> _glassMaterial;
         PROPERTY( Category = "Assets", Tooltip = "Cube material of -gv_stressTestMaterialChurnKeyword - declares the runtime static switch the bench flips" )
-        AssetRef<Material> _permutationMaterial{};
+        AssetRef<Material> _permutationMaterial;
         PROPERTY( Category = "Assets", Tooltip = "Albedo maps the per-cube material instances cycle through with -gv_stressTestMaterialTextures=1 (instances differ only in texture)" )
         vector<AssetRef<Texture2D>> _listBenchTexture{};
         PROPERTY( Category = "Assets", Tooltip = "Scanned props the mesh bench draws with -gv_stressTestScanProps=1 (one batch each)" )
@@ -109,41 +109,41 @@ namespace sw
         PROPERTY( Category = "Assets", Tooltip = "Animator state of the rig knights" )
         string _rigAimState{};
         PROPERTY( Category = "Assets" )
-        AssetRef<MeshAssetFormat> _rigWeaponMesh{};
+        AssetRef<MeshAssetFormat> _rigWeaponMesh;
         PROPERTY( Category = "Assets", Tooltip = "Material of the rig weapon (KayKit atlas)" )
-        AssetRef<Material> _rigWeaponMaterial{};
+        AssetRef<Material> _rigWeaponMaterial;
         PROPERTY( Category = "Assets" )
-        AssetRef<MeshAssetFormat> _rigCapeMesh{};
+        AssetRef<MeshAssetFormat> _rigCapeMesh;
         PROPERTY( Category = "Assets", Tooltip = "Material of the rig cape (KayKit atlas)" )
-        AssetRef<Material> _rigCapeMaterial{};
+        AssetRef<Material> _rigCapeMaterial;
         PROPERTY( Category = "Assets" )
-        AssetRef<RigAsset> _rigKnightRig{};
+        AssetRef<RigAsset> _rigKnightRig;
         PROPERTY( Category = "Assets" )
-        AssetRef<RigAsset> _rigWeaponRig{};
+        AssetRef<RigAsset> _rigWeaponRig;
         PROPERTY( Category = "Assets" )
-        AssetRef<RigAsset> _rigCapeRig{};
+        AssetRef<RigAsset> _rigCapeRig;
         PROPERTY( Category = "Assets" )
-        AssetRef<Skeleton> _rigCapeSkeleton{};
+        AssetRef<Skeleton> _rigCapeSkeleton;
         PROPERTY( Category = "Assets" )
-        AssetRef<SocketSet> _rigWeaponSockets{};
+        AssetRef<SocketSet> _rigWeaponSockets;
         PROPERTY( Category = "Assets", Tooltip = "Skinned enemy mesh of the combat bench" )
-        AssetRef<MeshAssetFormat> _combatEnemyMesh{};
+        AssetRef<MeshAssetFormat> _combatEnemyMesh;
         PROPERTY( Category = "Assets", Tooltip = "Material of the combat enemy (KayKit atlas)" )
-        AssetRef<Material> _combatEnemyMaterial{};
+        AssetRef<Material> _combatEnemyMaterial;
         PROPERTY( Category = "Assets" )
-        AssetRef<Skeleton> _combatEnemySkeleton{};
+        AssetRef<Skeleton> _combatEnemySkeleton;
         PROPERTY( Category = "Assets" )
-        AssetRef<AnimationSet> _combatEnemyClips{};
+        AssetRef<AnimationSet> _combatEnemyClips;
         PROPERTY( Category = "Assets", Tooltip = "Animation notify table of the enemy" )
-        AssetRef<AnimationNotifyTable> _combatEnemyNotifies{};
+        AssetRef<AnimationNotifyTable> _combatEnemyNotifies;
         PROPERTY( Category = "Assets", Tooltip = "Socket table of the enemy" )
-        AssetRef<SocketSet> _combatEnemySockets{};
+        AssetRef<SocketSet> _combatEnemySockets;
         PROPERTY( Category = "Assets", Tooltip = "Ragdoll physics asset of the enemy" )
-        AssetRef<PhysicsAsset> _combatEnemyPhysics{};
+        AssetRef<PhysicsAsset> _combatEnemyPhysics;
         PROPERTY( Category = "Assets", Tooltip = "Sword mesh held in the enemy's right hand" )
-        AssetRef<MeshAssetFormat> _combatSwordMesh{};
+        AssetRef<MeshAssetFormat> _combatSwordMesh;
         PROPERTY( Category = "Assets", Tooltip = "Material of the sword (KayKit atlas)" )
-        AssetRef<Material> _combatSwordMaterial{};
+        AssetRef<Material> _combatSwordMaterial;
         PROPERTY( Category = "Characters", Tooltip = "Distance in front of the combat enemy the bench shots are fired from", Min = 0.0, Units = m )
         float32 _combatShooterRange{};
 

@@ -57,7 +57,7 @@ namespace sw
 
     private:
         PROPERTY( Category = "Data", DisplayName = "Recipes", Tooltip = "Recipe catalog (*.recipes.xml)" )
-        AssetRef<RecipeCatalog> _recipePath{};
+        AssetRef<RecipeCatalog> _recipePath;
         PROPERTY( Category = "Data", DisplayName = "Station", Tooltip = "Station id recipes ask for" )
         hashed_string _station{};
         PROPERTY( Category = "Data", DisplayName = "Start Level", Min = 1 )

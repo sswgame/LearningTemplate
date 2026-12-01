@@ -250,7 +250,7 @@ namespace sw
 
     private:
         PROPERTY( Category = "Camera", DisplayName = "Presets", Tooltip = "Camera preset XML (<CameraPresetCatalog>)" )
-        AssetRef<CameraPresetCatalog> _catalogPath{};
+        AssetRef<CameraPresetCatalog> _catalogPath;
         PROPERTY( Category = "Camera", DisplayName = "Initial Preset", Tooltip = "Preset active at begin play; empty uses the first preset" )
         CatalogKey<CameraPresetDef> _initialPreset{};
         PROPERTY( Category = "Camera", DisplayName = "Target", Tooltip = "Object the presets follow (focus = its world position, yaw / pitch = its facing)" )

@@ -65,9 +65,9 @@ namespace sw
         PROPERTY( Required, Category = "Input", DisplayName = "End Turn Action", Tooltip = "InputMap action that ends the turn (required)" )
         hashed_string _endTurnAction{};
         PROPERTY( Category = "View", DisplayName = "Card Prefab", Required, Tooltip = "Unit piece stretched to a card" )
-        AssetRef<PrefabAsset> _cardPrefab{};
+        AssetRef<PrefabAsset> _cardPrefab;
         PROPERTY( Category = "View", DisplayName = "Enemy Prefab", Required )
-        AssetRef<PrefabAsset> _enemyPrefab{};
+        AssetRef<PrefabAsset> _enemyPrefab;
         PROPERTY( Required, Category = "View", DisplayName = "Playable Color" )
         SRGBColor _playableColor{};
         PROPERTY( Required, Category = "View", DisplayName = "Disabled Color" )

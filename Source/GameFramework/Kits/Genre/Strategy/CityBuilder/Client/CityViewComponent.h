@@ -104,17 +104,17 @@ namespace sw
 
     private:
         PROPERTY( Category = "Data", DisplayName = "Building Views", Tooltip = "Building id to kit model table (*.views.xml); a building without a row (or a city without a table) is drawn as a coloured block" )
-        AssetRef<RuleViewCatalog> _buildingViewPath{};
+        AssetRef<RuleViewCatalog> _buildingViewPath;
         PROPERTY( Category = "Prefabs", Tooltip = "Unit box stretched under the tiles; empty when something else draws the ground" )
-        AssetRef<PrefabAsset> _groundPrefab{};
+        AssetRef<PrefabAsset> _groundPrefab;
         PROPERTY( Category = "Prefabs", Tooltip = "One road tile; its own position and scale are kept relative to the tile centre" )
-        AssetRef<PrefabAsset> _roadPrefab{};
+        AssetRef<PrefabAsset> _roadPrefab;
         PROPERTY( Category = "Prefabs", Tooltip = "Building drawn with a kit model (a mesh and a City Building View)" )
-        AssetRef<PrefabAsset> _modelBuildingPrefab{};
+        AssetRef<PrefabAsset> _modelBuildingPrefab;
         PROPERTY( Category = "Prefabs", Tooltip = "Building drawn as a coloured block (a mesh and a City Building View)" )
-        AssetRef<PrefabAsset> _blockBuildingPrefab{};
+        AssetRef<PrefabAsset> _blockBuildingPrefab;
         PROPERTY( Category = "Prefabs", Tooltip = "One walker (a mesh and a City Walker View); empty when walkers are not drawn" )
-        AssetRef<PrefabAsset> _walkerPrefab{};
+        AssetRef<PrefabAsset> _walkerPrefab;
 
         PROPERTY( Required, Category = "Look", DisplayName = "Road Color", Tooltip = "Tint multiplied into the road tile (white keeps the prefab material)" )
         SRGBColor _roadColor{};

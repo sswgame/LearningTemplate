@@ -180,11 +180,11 @@ namespace sw
         PROPERTY( Category = "Expedition", DisplayName = "Company Moon", Tooltip = "Moon id (catalog) the ship goes to on the deadline day" )
         CatalogKey<ScavengerMoonDef> _companyMoon{};
         PROPERTY( Required, Category = "Expedition", DisplayName = "Threat Table", Tooltip = "Budget and entries of the threats; tag entries Indoor or Outdoor" )
-        AssetRef<SpawnTable> _threatTable{};
+        AssetRef<SpawnTable> _threatTable;
         PROPERTY( Required, Category = "Expedition", DisplayName = "Weather", Tooltip = "Weather catalog of the moons: season names are moon ids, values scrapValue and threat scale the scrap and the threats" )
-        AssetRef<WeatherCatalog> _weatherCatalog{};
+        AssetRef<WeatherCatalog> _weatherCatalog;
         PROPERTY( Required, Category = "Terminal", DisplayName = "Terminal Shops", Tooltip = "Shop catalog that holds the terminal shop of the scavenger catalog" )
-        AssetRef<ShopCatalog> _shopCatalog{};
+        AssetRef<ShopCatalog> _shopCatalog;
         PROPERTY( Category = "Terminal", DisplayName = "Unlock Item", Tooltip = "Item that lets the crew open locked doors while it is on the ship" )
         CatalogKey<ItemDef> _unlockItem{};
         PROPERTY( Category = "Terminal", DisplayName = "Speed Item", Tooltip = "Item that shortens every step of the crew while it is on the ship" )

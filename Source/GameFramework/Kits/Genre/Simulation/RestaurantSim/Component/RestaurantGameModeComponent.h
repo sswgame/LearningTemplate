@@ -120,7 +120,7 @@ namespace sw
 
     private:
         PROPERTY( Category = "Market", DisplayName = "Shops", Tooltip = "Shop catalog the ingredients are bought from (required)" )
-        AssetRef<ShopCatalog> _shops{};
+        AssetRef<ShopCatalog> _shops;
         PROPERTY( Category = "Market", DisplayName = "Shop", Tooltip = "Shop id in the shop catalog" )
         hashed_string _shop{};
         PROPERTY( Category = "Market", DisplayName = "Ingredients", Tooltip = "Item ids the player can buy, in the order they are chosen" )
@@ -136,7 +136,7 @@ namespace sw
         PROPERTY( Category = "Kitchen", DisplayName = "Station Price", Tooltip = "Gold for one more station of a kind", Min = 0 )
         int32 _stationPrice{ 0 };
         PROPERTY( Category = "Business", DisplayName = "Reputation", Tooltip = "Faction catalog of the guests' reputation; empty = reputation without tiers" )
-        AssetRef<ReputationCatalog> _reputationCatalog{};
+        AssetRef<ReputationCatalog> _reputationCatalog;
         PROPERTY( Category = "Staff", DisplayName = "Cooks", Min = 1 )
         int32 _cookCount{ 1 };
         PROPERTY( Category = "Staff", DisplayName = "Servers", Min = 1 )

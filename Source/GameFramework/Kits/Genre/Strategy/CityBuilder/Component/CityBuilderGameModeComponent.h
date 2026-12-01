@@ -87,7 +87,7 @@ namespace sw
 
     private:
         PROPERTY( Category = "Data", DisplayName = "City Data", Tooltip = "City catalog XML" )
-        AssetRef<CityCatalog> _cityDataPath{};
+        AssetRef<CityCatalog> _cityDataPath;
         PROPERTY( Category = "Economy", DisplayName = "Starting Money", Tooltip = "City money a fresh game starts with (the currency of the city catalog)", Min = 0 )
         int32 _startingMoney{ 0 };
 

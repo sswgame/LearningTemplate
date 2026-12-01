@@ -44,7 +44,7 @@ namespace sw
         PROPERTY( Tooltip = "Mesh section name (the imported material name, e.g. bark_normaltree)" )
         string _sectionName{};
         PROPERTY()
-        AssetRef<Material> _materialPath{};
+        AssetRef<Material> _materialPath;
     };
 
     /**
@@ -59,7 +59,7 @@ namespace sw
         REFLECT_BODY();
 
         PROPERTY( Tooltip = "Mesh asset path or built-in shape name" )
-        AssetRef<MeshAssetFormat> _meshID{};
+        AssetRef<MeshAssetFormat> _meshID;
         PROPERTY( Min = 0.0 )
         float32 _weight{ 1.0f };
         PROPERTY( Tooltip = "Section materials; empty draws the whole mesh with the component material" )
@@ -177,7 +177,7 @@ namespace sw
         PROPERTY( Category = "Scatter", DisplayName = "Exclusions", Tooltip = "Ground circles left empty" )
         vector<PropScatterExclusion> _listExclusion{};
         PROPERTY( Category = "Scatter", DisplayName = "Material", Tooltip = "Material of every prop; empty uses the scene default" )
-        AssetRef<Material> _materialPath{};
+        AssetRef<Material> _materialPath;
         PROPERTY( Required, Category = "Scatter", DisplayName = "Prop Name", Tooltip = "Name of the spawned objects" )
         string _propName{};
         PROPERTY( Category = "Scatter", DisplayName = "Region Min", Units = m )

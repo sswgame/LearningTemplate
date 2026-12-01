@@ -95,7 +95,7 @@ namespace sw
 
     private:
         PROPERTY( Category = "Vehicle", DisplayName = "Tuning", Required, Tooltip = "Vehicle tuning data (*.vehicle.xml): mass, drive, resistances, handling modules" )
-        AssetRef<KinematicVehicleSettings> _tuning{};
+        AssetRef<KinematicVehicleSettings> _tuning;
         PROPERTY( Category = "Vehicle", DisplayName = "Rail", Tooltip = "Object with the spline the rail module rides (rail tuning only)" )
         GameObjectHandle _rail{};
         PROPERTY( Required, Category = "Vehicle", DisplayName = "Drift Button", Tooltip = "Intent button held to drift" )

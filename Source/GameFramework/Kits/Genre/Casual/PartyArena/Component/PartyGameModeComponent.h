@@ -103,7 +103,7 @@ namespace sw
 
     private:
         PROPERTY( Category = "Data", DisplayName = "Items", Tooltip = "Arena item spawn file (which items and how often; the items are PartyItem fragments in the item catalog); empty plays without items" )
-        AssetRef<PartyItemSpawner> _items{};
+        AssetRef<PartyItemSpawner> _items;
         PROPERTY( Category = "Match", DisplayName = "Bots", Tooltip = "Players moved by bots", Min = 1, Max = 3 )
         int32 _botCount{ 2 };
         PROPERTY( Category = "Match", DisplayName = "Round Limit", Tooltip = "The series ends after this many rounds even without a winner", Min = 1 )

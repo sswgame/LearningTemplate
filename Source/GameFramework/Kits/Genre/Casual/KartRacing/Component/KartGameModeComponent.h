@@ -99,9 +99,9 @@ namespace sw
         PROPERTY( Category = "Data", DisplayName = "Scene Spline", Tooltip = "Use the closed SplineComponent on this object as the centre line (the track points are not read)" )
         uint8 _bSceneSpline : 1;
         PROPERTY( Category = "Data", DisplayName = "Items", Tooltip = "Rank table file (required while items are on); the items are KartItem fragments in the item catalog" )
-        AssetRef<KartItemCatalog> _itemCatalog{};
+        AssetRef<KartItemCatalog> _itemCatalog;
         PROPERTY( Category = "Data", DisplayName = "Vehicle", Required, Tooltip = "Vehicle tuning every kart drives (*.vehicle.xml)" )
-        AssetRef<KinematicVehicleSettings> _vehicleSettings{};
+        AssetRef<KinematicVehicleSettings> _vehicleSettings;
         PROPERTY( Category = "Race", DisplayName = "Bots", Tooltip = "Karts driven by the AI", Min = 1, Max = 7 )
         int32 _botCount{ 3 };
         PROPERTY( Required, Category = "Race", DisplayName = "Race", Tooltip = "Rules of the race and the karts the AI drives; every value is required" )

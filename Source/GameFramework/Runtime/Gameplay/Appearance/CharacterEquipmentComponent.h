@@ -124,7 +124,7 @@ namespace sw
         PROPERTY( Category = "Equipment", DisplayName = "Bag Max Weight", Min = 0.0, Tooltip = "Most weight the bag carries (0: no limit)" )
         float32 _bagMaxWeight{ 0.0f };
         PROPERTY( Category = "Equipment", DisplayName = "Pickup Prefab", Tooltip = "Prefab a dropped item is spawned as (needs a PickupComponent; give it an interaction so it can be picked up again)" )
-        AssetRef<PrefabAsset> _pickupPrefab{};
+        AssetRef<PrefabAsset> _pickupPrefab;
         SW_TRANSIENT uint8    _bStarted;
         /** @brief 아이템 받기 계약을 가방으로 넘기는 포트입니다(`REFLECT_INTERFACE`). 가방이 열리기 전이면 자리가 없다고 답한다. */
         struct ItemReceiverPort final : IItemReceiver

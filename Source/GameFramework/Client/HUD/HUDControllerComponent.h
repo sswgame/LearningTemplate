@@ -99,6 +99,6 @@ namespace sw
         SW_TRANSIENT ViewModelWatch _viewModelWatch;
         Subscription                _viewModelSubscription; ///< 뷰모델의 관찰자 등록(뷰모델이 지워지면 `_viewModelWatch` 가 뗀다)
         PROPERTY( DisplayName = "Document", Tooltip = "HUD document (*.ui.xml) opened on the HUD layer" )
-        AssetRef<UIDocumentAsset> _documentPath{};
+        AssetRef<UIDocumentAsset> _documentPath;
     };
 } // namespace sw

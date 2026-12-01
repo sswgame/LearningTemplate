@@ -55,7 +55,7 @@ namespace sw
 
     private:
         PROPERTY( Category = "Data", DisplayName = "Schedules", Tooltip = "Schedule catalog (*.schedules.xml)" )
-        AssetRef<ScheduleCatalog> _scheduleDataPath{};
+        AssetRef<ScheduleCatalog> _scheduleDataPath;
         PROPERTY( Category = "Data", DisplayName = "Start Minute", Min = 0, Max = 1439, Tooltip = "Minute of day 0 the schedule starts at" )
         int32 _startMinute{ 0 };
 

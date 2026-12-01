@@ -45,7 +45,7 @@ namespace sw
         PROPERTY( Tooltip = "Crop catalog id" )
         CatalogKey<CropDef> _cropID{};
         PROPERTY( Tooltip = "Model of the ready crop; empty keeps the growing model tinted with the crop colour" )
-        AssetRef<MeshAssetFormat> _readyModel{};
+        AssetRef<MeshAssetFormat> _readyModel;
         PROPERTY( Tooltip = "Growing models by stage: the first for stages 0 and 1, then one per stage, the last repeats; empty uses the default growing models" )
         vector<AssetRef<MeshAssetFormat>> _listGrowingModel{};
     };
@@ -109,9 +109,9 @@ namespace sw
 
     private:
         PROPERTY( Category = "Prefabs" )
-        AssetRef<PrefabAsset> _soilPrefab{};
+        AssetRef<PrefabAsset> _soilPrefab;
         PROPERTY( Category = "Prefabs" )
-        AssetRef<PrefabAsset> _cropPrefab{};
+        AssetRef<PrefabAsset> _cropPrefab;
         PROPERTY( Required, Category = "Look", DisplayName = "Grass Soil", Tooltip = "Tile colour before tilling" )
         SRGBColor _grassSoilColor{};
         PROPERTY( Required, Category = "Look", DisplayName = "Tilled Soil", Tooltip = "Tile colour once tilled" )

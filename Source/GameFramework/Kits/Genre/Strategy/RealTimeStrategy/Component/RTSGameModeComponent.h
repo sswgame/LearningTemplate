@@ -56,7 +56,7 @@ namespace sw
 
     private:
         PROPERTY( Category = "Data", DisplayName = "Unit Data", Tooltip = "Unit catalog XML" )
-        AssetRef<RTSCatalog> _unitDataPath{};
+        AssetRef<RTSCatalog> _unitDataPath;
         PROPERTY( Category = "Rules", DisplayName = "Start Minerals", Tooltip = "Minerals a fresh game starts with (the currency of the unit catalog rules)", Min = 0 )
         int32 _startMinerals{ 0 };
 

@@ -181,11 +181,11 @@ namespace sw
         PROPERTY( Category = "Contract", DisplayName = "Monster", Tooltip = "Monster id (catalog) waiting at the lair" )
         CatalogKey<MonsterHuntMonsterDef> _monster{};
         PROPERTY( Category = "Contract", DisplayName = "Quests", Tooltip = "Quest catalog with the contract's quest; needed when the contract names one" )
-        AssetRef<QuestCatalog> _quests{};
+        AssetRef<QuestCatalog> _quests;
         PROPERTY( Category = "Contract", DisplayName = "Ask Step", Tooltip = "Money asked above the current offer", Min = 1 )
         int32 _askStep{ 30 };
         PROPERTY( Category = "Gear", DisplayName = "Element Chart", Tooltip = "Oil and sign multipliers against the monster (required)" )
-        AssetRef<ElementChart> _elementChart{};
+        AssetRef<ElementChart> _elementChart;
         PROPERTY( Category = "Gear", DisplayName = "Oil", Tooltip = "Oil item id (item catalog, <MonsterHuntAlchemy> fragment) in the bag" )
         CatalogKey<ItemDef> _oil{};
         PROPERTY( Category = "Gear", DisplayName = "Potion", Tooltip = "Potion item id (item catalog, <MonsterHuntAlchemy> fragment) in the bag" )
@@ -197,7 +197,7 @@ namespace sw
         PROPERTY( Category = "Gear", DisplayName = "Sign", Tooltip = "Sign id (catalog) the hunter casts" )
         CatalogKey<MonsterHuntSignDef> _sign{};
         PROPERTY( Category = "Skills", DisplayName = "Skill Trees", Tooltip = "Skill tree catalog; empty = a hunter without skills" )
-        AssetRef<SkillTreeCatalog> _skillTreeCatalog{};
+        AssetRef<SkillTreeCatalog> _skillTreeCatalog;
         PROPERTY( Category = "Skills", DisplayName = "Skill Tree", Tooltip = "Tree id in the skill tree catalog" )
         CatalogKey<SkillTreeDef> _skillTree{};
         PROPERTY( Category = "Skills", DisplayName = "Skill Points", Min = 0 )

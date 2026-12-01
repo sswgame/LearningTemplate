@@ -111,7 +111,7 @@ namespace sw
 
     private:
         PROPERTY( Required, Category = "Zone", DisplayName = "Zone Profile", Tooltip = "Zone profile (*.zone.xml) this volume runs" )
-        AssetRef<ZoneProfile> _zoneProfile{};
+        AssetRef<ZoneProfile> _zoneProfile;
         PROPERTY( Category = "Zone", DisplayName = "Module Overrides", Tooltip = "This placement's changes: modules by name (_op Merge/Replace/Remove), only the fields that differ" )
         vector<ZoneModuleDef> _listModuleOverride{};
         PROPERTY( Category = "Shape", DisplayName = "Shape" )

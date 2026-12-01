@@ -151,7 +151,7 @@ namespace sw
 
     private:
         PROPERTY( Required, Category = "House", DisplayName = "Area Graph", Tooltip = "Rooms (rectangles in metres) and links; the kind of a locked link is the key lock id of the catalog" )
-        AssetRef<AreaGraph> _areaGraph{};
+        AssetRef<AreaGraph> _areaGraph;
         PROPERTY( Category = "House", DisplayName = "Stage" )
         SurvivalHorrorStage _stage{};
         PROPERTY( Category = "House", DisplayName = "Item Box Slots", Min = 1 )

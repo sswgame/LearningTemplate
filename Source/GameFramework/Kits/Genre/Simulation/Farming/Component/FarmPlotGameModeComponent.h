@@ -71,7 +71,7 @@ namespace sw
 
     private:
         PROPERTY( Category = "Data", DisplayName = "Crop Data", Tooltip = "Crop catalog XML" )
-        AssetRef<CropCatalog> _cropDataPath{};
+        AssetRef<CropCatalog> _cropDataPath;
         PROPERTY( Required, Category = "Data", DisplayName = "Crop", Tooltip = "Crop id planted on every field tile" )
         CatalogKey<CropDef> _crop{};
         PROPERTY( Required, Category = "Data", DisplayName = "Harvested Flag", Tooltip = "Shared flag that counts what the field harvested" )
