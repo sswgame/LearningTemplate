@@ -13,9 +13,9 @@
 
 namespace sw
 {
-    DelayedStreamTransport::DelayedStreamTransport( unique_ptr<IStreamTransport> pInner, float64 sendDelaySeconds )
+    DelayedStreamTransport::DelayedStreamTransport( unique_ptr<IStreamTransport> pInner, Duration sendDelay )
         : StreamTransportDecorator{ std::move( pInner ) }
-        , _delay{ sendDelaySeconds > 0.0 ? Duration::fromSeconds( sendDelaySeconds ) : Duration::zero() }
+        , _delay{ sendDelay > Duration::zero() ? sendDelay : Duration::zero() }
         , _mutex{}
         , _listItem{}
         , _stop{}

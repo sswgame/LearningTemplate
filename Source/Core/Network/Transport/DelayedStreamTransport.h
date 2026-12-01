@@ -25,8 +25,8 @@ namespace sw
     class SW_API DelayedStreamTransport final : public StreamTransportDecorator
     {
     public:
-        /** @param pInner 감쌀 전송(소유권을 받는다). @param sendDelaySeconds 보내는 바이트마다 거는 지연(0 이상). */
-        DelayedStreamTransport( unique_ptr<IStreamTransport> pInner, float64 sendDelaySeconds );
+        /** @param pInner 감쌀 전송(소유권을 받는다). @param sendDelay 보내는 바이트마다 거는 지연(음수는 0). */
+        DelayedStreamTransport( unique_ptr<IStreamTransport> pInner, Duration sendDelay );
         ~DelayedStreamTransport() override;
 
         // 덮어쓰지 않은 함수(listen · connect · setReceivePaused · getRemoteAddress · getStats …)는 기반이 안쪽 전송에 그대로 넘긴다.

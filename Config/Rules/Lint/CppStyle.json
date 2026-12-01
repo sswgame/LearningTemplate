@@ -7,7 +7,6 @@
         "Source/Core/Network/Connection/": "Duration 이전 전 (2 곳) — 칸 · 상수 · 인자를 Duration 으로 옮기면 줄을 지운다",
         "Source/Core/Network/Message/": "Duration 이전 전 (1 곳) — 칸 · 상수 · 인자를 Duration 으로 옮기면 줄을 지운다",
         "Source/Core/Network/Replication/": "Duration 이전 전 (5 곳) — 칸 · 상수 · 인자를 Duration 으로 옮기면 줄을 지운다",
-        "Source/Core/Network/Transport/": "Duration 이전 전 (3 곳) — 칸 · 상수 · 인자를 Duration 으로 옮기면 줄을 지운다",
         "Source/Core/Time/": "Duration 이전 전 (4 곳) — 칸 · 상수 · 인자를 Duration 으로 옮기면 줄을 지운다",
         "Source/DevTools/Client/Automation/Scenario/": "Duration 이전 전 (1 곳) — 칸 · 상수 · 인자를 Duration 으로 옮기면 줄을 지운다",
         "Source/DevTools/Client/DebugHUD/": "Duration 이전 전 (1 곳) — 칸 · 상수 · 인자를 Duration 으로 옮기면 줄을 지운다",
