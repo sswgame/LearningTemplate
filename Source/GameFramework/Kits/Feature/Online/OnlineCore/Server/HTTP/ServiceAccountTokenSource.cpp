@@ -18,21 +18,16 @@ namespace sw
         struct ServiceAccountTokenSourceInternal
         {
 
-            [[nodiscard]] static bool readText( const JSONValue& object, const utf8* pKey, string& outText )
+            /** @brief 글 칸을 읽습니다. 빈 글은 없는 것과 같아서 `Optional` 이면 @p outText 를 그대로 두고 `Required` 면 실패합니다. 타입이 다르면 둘 다 실패합니다. */
+            [[nodiscard]] static bool readText( const JSONValue& object, const utf8* pKey, Requirement requirement, string& outText )
             {
-                const JSONValue value = object.get( pKey );
-                if ( value.isString() == false || value.asString().empty() )
+                string value;
+                if ( object.readMember( pKey, requirement, value ) == false )
                     return false;
-                outText = value.asString();
+                if ( value.empty() )
+                    return requirement == Requirement::Optional;
+                outText = value;
                 return true;
-            }
-
-            /** @brief 없어도 되는 글 칸을 읽습니다. 없으면 @p outText 를 그대로 둡니다. */
-            static void readOptionalText( const JSONValue& object, const utf8* pKey, string& outText )
-            {
-                const JSONValue value = object.get( pKey );
-                if ( value.isString() && value.asString().empty() == false )
-                    outText = value.asString();
             }
         };
     } // namespace
@@ -44,21 +39,18 @@ namespace sw
     {
         using Internal = ServiceAccountTokenSourceInternal;
         JSONDocument    document{ TextCase::Exact }; // 구글이 내려 주는 서비스 계정 키 파일이다
-        const bool      bParsed   = document.tryParse( json ) && document.getRoot().isObject();
-        const JSONValue root      = document.getRoot();
-        const bool      bComplete = bParsed && Internal::readText( root, "project_id", outCredentials._projectID ) && Internal::readText( root, "client_email", outCredentials._clientEmail ) &&
-                               root.readSecret( "private_key", outCredentials._privateKeyPem );
-        string tokenURL;
-        if ( bComplete )
-        {
-            Internal::readOptionalText( root, "private_key_id", outCredentials._keyID ); // 없어도 서명은 된다
-            Internal::readOptionalText( root, "token_uri", tokenURL );                   // 없으면 구글의 기본 주소를 쓴다
-        }
-        document.wipe(); // DOM 에 남은 키 글을 지운다(성공 · 실패 모두)
+        const bool      bParsed = document.tryParse( json ) && document.getRoot().isObject();
+        const JSONValue root    = document.getRoot();
+        string          tokenURL;
+        const bool      bComplete = bParsed && Internal::readText( root, "project_id", Requirement::Required, outCredentials._projectID ) &&
+                               Internal::readText( root, "client_email", Requirement::Required, outCredentials._clientEmail ) && root.readSecret( "private_key", outCredentials._privateKeyPem ) &&
+                               Internal::readText( root, "private_key_id", Requirement::Optional, outCredentials._keyID ) && // 없어도 서명은 된다
+                               Internal::readText( root, "token_uri", Requirement::Optional, tokenURL );                     // 없으면 구글의 기본 주소를 쓴다
+        document.wipe();                                                                                                     // DOM 에 남은 키 글을 지운다(성공 · 실패 모두)
         if ( bParsed == false )
             return unexpected( Error{ ErrorKind::InvalidArgument, "the service account is not a JSON object" } );
         if ( bComplete == false )
-            return unexpected( Error{ ErrorKind::InvalidArgument, "the service account needs project_id, client_email and private_key" } );
+            return unexpected( Error{ ErrorKind::InvalidArgument, "the service account needs project_id, client_email and private_key, and its other fields must be text" } );
         return outCredentials._tokenURL.overrideFromConfig( tokenURL );
     }
 
@@ -142,7 +134,7 @@ namespace sw
         JSONDocument document{ TextCase::Exact };
         string       token;
         int64        expiresInSec = 0;
-        const bool   bGranted     = response.isSuccess() && document.tryParse( response.getBodyText() ) && Internal::readText( document.getRoot(), "access_token", token ) &&
+        const bool   bGranted     = response.isSuccess() && document.tryParse( response.getBodyText() ) && Internal::readText( document.getRoot(), "access_token", Requirement::Required, token ) &&
                               document.getRoot().readMember( "expires_in", Requirement::Optional, expiresInSec ) && expiresInSec > 0;
         document.wipe(); // 응답 DOM 의 액세스 토큰 사본을 지운다
         if ( bGranted )

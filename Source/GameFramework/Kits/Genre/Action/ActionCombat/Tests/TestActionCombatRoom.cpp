@@ -791,7 +791,7 @@ SW_TEST_CASE( MonsterCatalogTest, BrokenMonstersAreSkipped )
 {
     SW_EXPECT_LOG( "MonsterCatalog.ShooterNeedsCoolTime" );
     SW_EXPECT_LOG( "MonsterCatalog.UnknownChild" );
-    SW_EXPECT_LOG( "MonsterCatalog.DropNeedsIntegerMore" );
+    SW_EXPECT_LOG( "Xml.AttributeOutOfRange" );
     SW_EXPECT_LOG( "Xml.UnknownElement" );
 
     sw::MonsterCatalog catalog;

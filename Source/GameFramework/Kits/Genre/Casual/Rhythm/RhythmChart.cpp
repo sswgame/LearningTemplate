@@ -66,12 +66,10 @@ namespace sw
                 // 노트 하나의 판정은 문맥에 적고 바로 낸다.
                 RhythmNoteDef     noteDef;
                 optional<float32> endBeat;
-                const bool        bProperties = XMLFields::readProperties( node, noteDef, context, { "endBeat" } );
+                const bool        bProperties = XMLFields::readProperties( node, noteDef, context, { "endBeat", "lane" } );
                 const bool        bEnd        = node.readAttribute( "endBeat", Requirement::Optional, endBeat, context );
-                const bool        bLane       = noteDef._lane < laneCount;
+                const bool        bLane       = node.readAttributeInRange( "lane", Requirement::Required, 0, laneCount - 1, noteDef._lane, context );
                 const bool        bOrder      = endBeat.has_value() == false || *endBeat >= noteDef._beat;
-                if ( bLane == false )
-                    context.addError( "RhythmChart.InvalidNote", "note at beat %# is on lane %# outside 0..%#", noteDef._beat, noteDef._lane, laneCount - 1 );
                 if ( bOrder == false )
                     context.addError( "RhythmChart.InvalidNote", "note at beat %# ends at %# before it starts", noteDef._beat, *endBeat );
                 const bool bNote = bProperties && bEnd && bLane && bOrder;
