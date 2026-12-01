@@ -23,6 +23,7 @@ namespace sw
     struct float4;
     struct float4x4;
     struct quaternion;
+    struct SRGBColor; // Color.h — 내장 표(ReflectBuiltins.xxx)가 이름만 본다
     struct TagID;
 
     class ComponentHandle;

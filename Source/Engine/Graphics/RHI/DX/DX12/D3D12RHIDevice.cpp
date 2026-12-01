@@ -2556,7 +2556,7 @@ namespace sw
             SW_LOG_ERROR_ID( "D3D12.CreateRootSignatureFailed", "CreateRootSignature failed." );
             return false;
         }
-        _rootSignatureHash      = Hash::compute( signatureBlob->GetBufferPointer(), signatureBlob->GetBufferSize() );
+        _rootSignatureHash      = Hash::compute( static_cast<const uint8*>( signatureBlob->GetBufferPointer() ), signatureBlob->GetBufferSize() );
         _bBindlessRootSignature = SW_TRUE;
 
         D3D12_INDIRECT_ARGUMENT_DESC drawArg{};
