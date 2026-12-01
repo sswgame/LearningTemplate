@@ -1694,6 +1694,7 @@
     "SceneWalkKey": "SceneIterationKey — 씬 전체를 도는 일은 언리얼 TActorIterator · TObjectIterator 처럼 iterate 다. walk 는 걷기 동작 · 스택 워크(OS 용어)만(2026-11-12)",
     "EditorSceneWalk": "EditorSceneIterationAccess — SceneIterationKey 공급자(2026-11-12)",
     "DevSceneWalk": "DevSceneIterationAccess — SceneIterationKey 공급자(2026-11-12)",
+    "getContentPreparationTokenForTest": "ContentPreparationTestAccess::getToken — 테스트 열쇠는 KeyIssuer 를 물려받은 접근 형식이 낸다(2026-12-01)",
     "WalkScope": "IterationScope — 순회 중 구조 변경 금지 구간(2026-11-12)",
     "ReflectedValueWalk": "ReflectLeafRemapVisitor — 리플렉션 값 재귀 방문은 ReflectPropertyVisitor 걷기 한 곳 위의 방문자(언리얼 FPropertyValueIterator, 2026-11-29)",
     "reflectionFingerprint": "reflectionDigest — 리플렉션 표 다이제스트 매개변수(2026-11-27)",

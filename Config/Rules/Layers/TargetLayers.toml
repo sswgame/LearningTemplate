@@ -53,13 +53,6 @@ clientbuild = ["Server"]
 [devallow]
 game = ["Engine/Graphics/DebugDraw"]
 
-# [friendallow] 가드 이름 → 그 타깃(`core` · `engine` · `gameframework` 런타임 · `devtools` · `editor`)의 헤더가 friend · 전방 선언으로 받아도 되는 위 타깃 형식 이름. 읽는 곳은 린트 `layers`(names)다.
-# include 가드는 이름만 받는 길을 못 본다. 열쇠(`ThreadCreationKey` · `SceneIterationKey` · `AssetWriteAccess`)는 위 층마다 접근 형식 하나만 친구로 받고,
-# 그 층의 어느 클래스가 쓰는지는 접근 형식의 친구 목록이 정한다(`EngineThreadAccess` 꼴). 여기에는 그 접근 형식만 적는다. 정의가 없는 이름을 적으면 린트가 멈춘다.
-[friendallow]
-core = ["EngineThreadAccess", "GameFrameworkThreadAccess", "DevToolsThreadAccess", "EditorThreadAccess"]
-engine = ["GameFrameworkSceneIterationAccess", "GameFrameworkOverlapAccess", "DevSceneIterationAccess", "DevSceneStreamingAccess", "DevToolsAssetWriteAccess", "EditorAssetWriteAccess"]
-
 # [allow] 가드 이름 → 그 가드가 막는 접두어 안에서도 여는 헤더(`Source/` 기준 경로). 연 헤더가 include 하는 헤더도 모두 열려 있어야 한다 — 아니면 configure 가 멈춘다.
 # 언리얼 Build.cs 의 `PublicIncludePathModuleNames`(헤더만 쓰고 링크하지 않는 의존)와 같은 자리다. 이 목록이 CMake 의 `ReflectionSchema` 헤더 묶음이기도 하다
 # (`SW_TARGET_LAYER_ALLOW_<가드>`, Source/Programs/ReflectionParser/CMakeLists.txt) — 구현이 필요한 헤더를 넣지 않는다(파서가 링크하지 못한다).

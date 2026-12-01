@@ -38,12 +38,8 @@ namespace sw
     class EpollStreamTransport;         // 소켓 epoll 대기
     class DelayedStreamTransport;       // 측정용 지연 흉내의 타이머(안쪽 전송이 IO 스레드를 가질 때만)
     class NetEndpointThread;            // 연결 하나의 소켓 대기 루프
-    struct ThreadTestAccess;            // 테스트 · 테스트 실행기(`Core/TestFramework/ThreadTestAccess.h`) — 경합을 일부러 만든다
-    // 위 층의 주인 목록은 층마다 접근 형식 하나가 든다(private `getKey` 와 친구). Core 는 위 층 클래스 이름을 모른다.
-    struct EngineThreadAccess;        // `Engine/Foundation/EngineThreadAccess.h`
-    struct GameFrameworkThreadAccess; // `GameFramework/Runtime/Foundation/GameFrameworkThreadAccess.h`(키트 주인 포함)
-    struct DevToolsThreadAccess;      // `DevTools/DevToolsThreadAccess.h`
-    struct EditorThreadAccess;        // `Editor/Common/EditorThreadAccess.h`
+    // 위 층 주인과 테스트(`Core/TestFramework/ThreadTestAccess.h`)는 층마다 `KeyIssuer<ThreadCreationKey>` 를 물려받은 접근 형식이 친구 목록을 든다
+    // (`Engine/Foundation/EngineThreadAccess.h` 꼴). Core 는 위 층 형식 이름을 모른다.
 
     /**
      * @class ThreadCreationKey
@@ -66,12 +62,8 @@ namespace sw
         friend class EpollStreamTransport;
         friend class DelayedStreamTransport;
         friend class NetEndpointThread;
-        friend struct ThreadTestAccess;
-        friend struct EngineThreadAccess;
-        friend struct GameFrameworkThreadAccess;
-        friend struct DevToolsThreadAccess;
-        friend struct EditorThreadAccess;
-        ThreadCreationKey() {} // NOLINT(modernize-use-equals-default) — `= default` 면 C++17 집합체라 `{}` 가 private 를 비켜 간다
+        friend class KeyIssuer<ThreadCreationKey>; // 위 층 · 테스트의 접근 형식
+        ThreadCreationKey() {}                     // NOLINT(modernize-use-equals-default) — `= default` 면 C++17 집합체라 `{}` 가 private 를 비켜 간다
     };
 
     /**

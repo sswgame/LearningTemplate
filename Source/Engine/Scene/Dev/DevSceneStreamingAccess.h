@@ -1,7 +1,8 @@
 /**
  * @file DevSceneStreamingAccess.h
  * @brief 개발 도구가 씬 스트리밍의 로드 큐 · HLOD 대리 상태를 읽는 입구입니다(감시 값 · 개발 명령 `world.streamqueue`).
- * @details 런타임(`SceneStreamingSubsystem`)은 이 값을 공개 API 로 내지 않는다 — 갱신이 쓰는 줄을 그대로 읽으므로 따로 재지 않고, 배포 구성에는 없다.
+ * @details 런타임(`SceneStreamingSubsystem`)은 이 값을 공개 API 로 내지 않는다. 갱신이 쓰는 줄을 그대로 읽으므로 따로 재지 않고, 배포 구성에는 없다.
+ *          친구로 받는 쪽이 엔진이라 엔진의 개발 폴더에 둔다(DevTools 에 두면 엔진 헤더가 위 층 이름을 적는다). 부르는 쪽은 개발 도구다.
  */
 #pragma once
 #include "Core/Container/string.h"

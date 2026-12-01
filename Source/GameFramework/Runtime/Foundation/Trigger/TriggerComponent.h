@@ -99,7 +99,7 @@ namespace sw
 
         /** @brief 거리 판정(`_radius` 가 0 보다 클 때만 등록한 서브틱 `kDistanceSubTickID`)과 재발동 대기(`_cooldown` 이 있을 때만, `kCooldownSubTickID`)입니다. 바탕은 주 틱을 재정의하지 않아 틱하지 않는 파생은 틱을 받지 않는다. */
         void onSubTick( uint32 subTickID, TickContext& context ) override;
-        /** @brief 겹침 진입 · 이탈 사건을 구독하고 진입 동작 글을 읽습니다(겹침을 듣는 길은 이 바탕 하나다, `GameObjectEvents` 친구 목록). */
+        /** @brief 겹침 진입 · 이탈 사건을 구독하고 진입 동작 글을 읽습니다(겹침을 듣는 길은 이 바탕 하나다, `GameFrameworkOverlapAccess` 친구 목록). */
         void onRegister( GameObjectManager& manager ) override;
         void onOwnerActiveInHierarchyChanged() override;
         void onPropertyChanged( hashed_string propertyName ) override;

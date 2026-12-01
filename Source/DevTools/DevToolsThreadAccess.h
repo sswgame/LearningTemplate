@@ -1,7 +1,7 @@
 /**
  * @file DevToolsThreadAccess.h
  * @brief 개발 도구 층의 스레드 주인이 스레드 열쇠(`ThreadCreationKey`)를 받는 곳입니다.
- * @details Core 의 열쇠는 이 형식의 이름(`sw::DevToolsThreadAccess`)만 친구로 알고, 개발 도구의 어느 클래스가 스레드를 만드는지는 아래 친구 목록이 정한다
+ * @details Core 의 열쇠는 이 형식을 모르고 `KeyIssuer<ThreadCreationKey>` 만 친구로 받는다. 개발 도구의 어느 클래스가 스레드를 만드는지는 아래 친구 목록이 정한다
  *          (`EditorThreadAccess` 와 같은 꼴).
  */
 #pragma once
@@ -17,7 +17,7 @@ namespace sw
     class SavedCleanupSubsystem;
 
     /** @struct DevToolsThreadAccess @brief 아래 개발 도구 주인에게만 스레드 열쇠를 냅니다. */
-    struct DevToolsThreadAccess
+    struct DevToolsThreadAccess : private KeyIssuer<ThreadCreationKey>
     {
     private:
         friend class WindowsFileWatcher;     // ReadDirectoryChangesW 대기
@@ -27,6 +27,6 @@ namespace sw
         friend class AutomationPerBackend;   // 자식 프로세스 출력 파이프의 막히는 읽기
         friend class SavedCleanupSubsystem;  // 오래된 저장 파일 지우기. 디스크 훑기가 기동을 막지 않게 하고, 멈춤 요청을 받는다
 
-        static ThreadCreationKey getKey() { return ThreadCreationKey{}; }
+        static ThreadCreationKey getKey() { return issueKey(); }
     };
 } // namespace sw

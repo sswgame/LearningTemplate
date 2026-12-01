@@ -20,6 +20,12 @@
 
 namespace sw
 {
+    /** @brief 테스트가 겹침 칸 열쇠(`GameObjectEvents::OverlapListenKey`)를 받는 곳입니다. */
+    struct OverlapTestAccess : private KeyIssuer<GameObjectEvents::OverlapListenKey>
+    {
+        static GameObjectEvents::OverlapEvent getOverlapEvent( bool bBegin ) { return GameObjectEvents::getOverlapEvent( issueKey(), bBegin ); }
+    };
+
     /** @brief 겹침 진입 · 이탈을 세고 차례를 남깁니다(파일 머리말). 상대의 트리거 겹침은 세지 않는다(몸만). */
     REFLECT( HideInMenu )
     struct OverlapRecorderTestComponent : public Component
@@ -39,8 +45,8 @@ namespace sw
         void onRegister( GameObjectManager& manager ) override
         {
             Component::onRegister( manager );
-            _overlapBeginSubscription   = GameObjectEvents::listen<&OverlapRecorderTestComponent::handleOverlapBegin>( *this, &GameObjectEvents::_overlapBegin );
-            _overlapEndSubscription     = GameObjectEvents::listen<&OverlapRecorderTestComponent::handleOverlapEnd>( *this, &GameObjectEvents::_overlapEnd );
+            _overlapBeginSubscription   = GameObjectEvents::listen<&OverlapRecorderTestComponent::handleOverlapBegin>( *this, OverlapTestAccess::getOverlapEvent( true ) );
+            _overlapEndSubscription     = GameObjectEvents::listen<&OverlapRecorderTestComponent::handleOverlapEnd>( *this, OverlapTestAccess::getOverlapEvent( false ) );
             _collisionBeginSubscription = GameObjectEvents::listen<&OverlapRecorderTestComponent::handleCollisionBegin>( *this, &GameObjectEvents::_collisionBegin );
         }
 

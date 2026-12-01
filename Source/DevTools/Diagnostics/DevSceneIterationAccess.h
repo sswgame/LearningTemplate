@@ -9,8 +9,8 @@
 namespace sw
 {
     /** @struct DevSceneIterationAccess @brief 개발 도구의 순회 열쇠를 냅니다. */
-    struct DevSceneIterationAccess
+    struct DevSceneIterationAccess : private KeyIssuer<SceneIterationKey>
     {
-        static SceneIterationKey getKey() { return SceneIterationKey{}; }
+        static SceneIterationKey getKey() { return issueKey(); }
     };
 } // namespace sw
