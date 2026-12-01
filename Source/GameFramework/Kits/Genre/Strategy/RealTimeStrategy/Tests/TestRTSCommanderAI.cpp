@@ -4,8 +4,11 @@
 #include "Core/TestFramework/TestCaseRegistration.h"
 
 #include "Engine/Behavior/ActionRegistry.h"
+#include "Engine/Reflection/PropertyInfo.h"
 #include "Engine/Reflection/TypeFqn.h"
+#include "Engine/Reflection/TypeInfo.h"
 #include "Engine/Serialization/Serializer/Archive.h"
+#include "Engine/Serialization/Serializer/StateIO.h"
 
 #include "GameFramework/Kits/Genre/Strategy/RealTimeStrategy/RTSCatalog.h"
 #include "GameFramework/Kits/Genre/Strategy/RealTimeStrategy/RTSCommanderAI.h"
@@ -138,8 +141,11 @@ namespace
         static bool readFixture( RTSCommanderAI& inoutAI, float32 thinkTimer, int32 attackWaveCount )
         {
             Archive written;
-            StateIO::writeReflectedHeader<RTSCommanderAI>( written ); // 리플렉션 상태 칸(공격 횟수) 뒤에 손 본문(생각 타이머)이다
-            written << attackWaveCount;
+            // 리플렉션 상태 칸(공격 횟수)은 AI 하나의 칸을 바꿔 리플렉션 코덱으로 쓴다. 생각 타이머는 private 이고 리플렉션 밖(SW_CODEC_STATE)이라 손 본문으로 남긴다
+            RTSCommanderAI reflected;
+            *RTSCommanderAI::StaticType()->findProperty( "_attackWaveCount" )->getValuePtr<int32>( &reflected ) = attackWaveCount;
+            StateIO io( written );
+            io.reflected( reflected );
             written << thinkTimer;
             Archive reading( written.getData(), written.getSize() );
             return inoutAI.readState( reading );
