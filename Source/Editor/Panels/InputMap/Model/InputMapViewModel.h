@@ -196,7 +196,7 @@ namespace sw::editor
         bool resetActionToDefault( const hashed_string& action );
         bool setLayerEnabled( const hashed_string& layer, bool bEnabled );
         bool setBindingTrigger( const hashed_string& action, uint32 bindIndex, ActionTrigger trigger );
-        bool setBindingTriggerTime( const hashed_string& action, uint32 bindIndex, float32 seconds );
+        bool setBindingTriggerTime( const hashed_string& action, uint32 bindIndex, Duration time );
         bool setBindingNegate( const hashed_string& action, uint32 bindIndex, bool bNegate );
         bool setBindingTapCount( const hashed_string& action, uint32 bindIndex, uint8 tapCount );
         /** @brief 바인딩을 이미 있는 레이어로 옮깁니다. */

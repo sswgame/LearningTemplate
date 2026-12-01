@@ -36,11 +36,11 @@ namespace sw
         PROPERTY()
         hashed_string _defaultLayer{ InputMapDefaults::kDefaultLayerName };
         PROPERTY( Min = 0.0 )
-        Duration _doubleClickSeconds{ Duration::fromSeconds( InputMapDefaults::kDoubleClickTime ) };
+        Duration _doubleClickSeconds{ InputMapDefaults::kDoubleClickSeconds };
         PROPERTY( Min = 0.0 )
         float32 _doubleClickMaxDistance{ InputMapDefaults::kDoubleClickMaxDistance };
         PROPERTY( Min = 0.0 )
-        Duration _holdThresholdSeconds{ Duration::fromSeconds( InputMapDefaults::kHoldThreshold ) };
+        Duration _holdThresholdSeconds{ InputMapDefaults::kHoldThresholdSeconds };
         PROPERTY( Min = 0.0 )
         float32 _dragThreshold{ InputMapDefaults::kDragThreshold };
         PROPERTY()

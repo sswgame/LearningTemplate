@@ -363,7 +363,7 @@ namespace sw::editor
             bLineStart = false;
             ImGui::SetNextItemWidth( ImGui::GetFontSize() * SW_THEME_METRIC( "Layout", "FieldNumberEm" ) );
             if ( EditorWidgets::dragFloat( SW_WIDGET_ID( "##time" ), &editTime, 0.01f, 0.01f, 10.0f, "%.2f s" ) )
-                (void)_document.setBindingTriggerTime( action, bindIndex, editTime );
+                (void)_document.setBindingTriggerTime( action, bindIndex, Duration::fromSeconds( editTime ) );
         }
         // MultiTap 만 누름 횟수를 고른다(2 이상).
         if ( bUsesTaps )

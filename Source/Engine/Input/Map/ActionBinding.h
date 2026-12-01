@@ -6,6 +6,7 @@
 #pragma once
 #include "Core/Container/string.h"
 #include "Core/Foundation/Constants.h"
+#include "Core/Foundation/Duration.h"
 #include "Core/Foundation/Macros.h"
 #include "Core/Foundation/TypeAliases.h"
 #include "Core/Foundation/expected.h"
@@ -185,29 +186,29 @@ namespace sw
         inline constexpr utf8 kReloadShadersAction[] = "ReloadShaders";
         inline constexpr utf8 kReloadGameAction[]    = "ReloadGame";
         // 개발 콘솔 디버그 키 맵(`default.input.xml`)의 기본값이다. 여는 키는 늘 켜진 Debug 레이어에 두고, 나머지 키는 콘솔이 열려 있는 동안만 켜지는 DevConsole 레이어에 둔다.
-        inline constexpr utf8    kDevConsoleLayerName[]            = "DevConsole";
-        inline constexpr utf8    kDevConsoleToggleAction[]         = "DevConsoleToggle";
-        inline constexpr utf8    kDevConsoleCloseAction[]          = "DevConsoleClose";
-        inline constexpr utf8    kDevConsoleSubmitAction[]         = "DevConsoleSubmit";
-        inline constexpr utf8    kDevConsoleCompleteAction[]       = "DevConsoleComplete";
-        inline constexpr utf8    kDevConsoleHistoryBackAction[]    = "DevConsoleHistoryBack";
-        inline constexpr utf8    kDevConsoleHistoryForwardAction[] = "DevConsoleHistoryForward";
-        inline constexpr utf8    kDevConsoleDeleteBackwardAction[] = "DevConsoleDeleteBackward";
-        inline constexpr float32 kDoubleClickTime                  = 0.35f;
-        inline constexpr float32 kDoubleClickMaxDistance           = 6.0f;
-        inline constexpr float32 kDoubleTapTime                    = 0.22f;
-        inline constexpr float32 kHoldThreshold                    = 0.4f;
-        inline constexpr float32 kTapMaxTime                       = 0.2f;
-        inline constexpr float32 kPulseInterval                    = 0.1f;
-        inline constexpr float32 kDoubleClickTimeMin               = 0.05f;
-        inline constexpr float32 kDoubleClickTimeMax               = 2.0f;
-        inline constexpr float32 kDoubleClickDistanceMax           = 64.0f;
-        inline constexpr float32 kDragThreshold                    = 6.0f;  ///< 클릭과 끌기를 가르는 포인터 이동 거리(픽셀). ImGui `io.MouseDragThreshold` 의 기본값과 같다
-        inline constexpr float32 kDragThresholdMax                 = 64.0f; ///< `dragThreshold` 의 위 한계(픽셀)
-        inline constexpr float32 kHoldThresholdMin                 = 0.05f;
-        inline constexpr float32 kHoldThresholdMax                 = 10.0f;
-        inline constexpr float32 kNeverPressedSentinel             = 1.0e9f;
-        inline constexpr float32 kStickDeadzone                    = 0.15f; ///< 입력 맵 XML 의 스틱 바인딩이 `deadzone` 을 적지 않았을 때(패드 스틱의 흔한 중심 흔들림)
+        inline constexpr utf8     kDevConsoleLayerName[]            = "DevConsole";
+        inline constexpr utf8     kDevConsoleToggleAction[]         = "DevConsoleToggle";
+        inline constexpr utf8     kDevConsoleCloseAction[]          = "DevConsoleClose";
+        inline constexpr utf8     kDevConsoleSubmitAction[]         = "DevConsoleSubmit";
+        inline constexpr utf8     kDevConsoleCompleteAction[]       = "DevConsoleComplete";
+        inline constexpr utf8     kDevConsoleHistoryBackAction[]    = "DevConsoleHistoryBack";
+        inline constexpr utf8     kDevConsoleHistoryForwardAction[] = "DevConsoleHistoryForward";
+        inline constexpr utf8     kDevConsoleDeleteBackwardAction[] = "DevConsoleDeleteBackward";
+        inline constexpr Duration kDoubleClickSeconds               = Duration::fromSeconds( 0.35 );
+        inline constexpr float32  kDoubleClickMaxDistance           = 6.0f;
+        inline constexpr Duration kDoubleTapSeconds                 = Duration::fromSeconds( 0.22 );
+        inline constexpr Duration kHoldThresholdSeconds             = Duration::fromSeconds( 0.4 );
+        inline constexpr Duration kTapMaxSeconds                    = Duration::fromSeconds( 0.2 );
+        inline constexpr Duration kPulseIntervalSeconds             = Duration::fromSeconds( 0.1 );
+        inline constexpr Duration kDoubleClickMinSeconds            = Duration::fromSeconds( 0.05 );
+        inline constexpr Duration kDoubleClickMaxSeconds            = Duration::fromSeconds( 2.0 );
+        inline constexpr float32  kDoubleClickDistanceMax           = 64.0f;
+        inline constexpr float32  kDragThreshold                    = 6.0f;  ///< 클릭과 끌기를 가르는 포인터 이동 거리(픽셀). ImGui `io.MouseDragThreshold` 의 기본값과 같다
+        inline constexpr float32  kDragThresholdMax                 = 64.0f; ///< `dragThreshold` 의 위 한계(픽셀)
+        inline constexpr Duration kHoldThresholdMinSeconds          = Duration::fromSeconds( 0.05 );
+        inline constexpr Duration kHoldThresholdMaxSeconds          = Duration::fromSeconds( 10.0 );
+        inline constexpr float32  kNeverPressedSentinel             = 1.0e9f;
+        inline constexpr float32  kStickDeadzone                    = 0.15f; ///< 입력 맵 XML 의 스틱 바인딩이 `deadzone` 을 적지 않았을 때(패드 스틱의 흔한 중심 흔들림)
     } // namespace InputMapDefaults
 
     /// @brief XML 레이어 정의입니다(우선순위, enabled, blockLower, alwaysOn).
@@ -285,7 +286,7 @@ namespace sw
          *          언리얼 Enhanced Input 의 트리거마다 시간(Hold Time Threshold · Tap Release Time Threshold · Pulse Interval),
          *          유니티 Input System 의 Interaction 마다 duration 에 해당한다. 같은 맵에서 짧은 차지와 긴 차지를 함께 쓸 수 있다.
          */
-        float32 _triggerTime{ 0.0f };
+        Duration _triggerSeconds{};
         /** @brief MultiTap 이 발화하는 누름 횟수입니다(2 이상). 다른 트리거는 쓰지 않는다. XML 의 `taps` 속성이며 기본값 2 는 적지 않는다. */
         uint8          _tapCount{ 2 };
         mutable uint32 _cachedLayerIndex{ kInvalidLayerIndex }; /**< `_listLayerEntry` 의 안정된 인덱스입니다. 포인터가 아니라 인덱스라서 재할당되어도 안전합니다. */

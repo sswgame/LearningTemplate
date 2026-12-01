@@ -344,9 +344,9 @@ namespace sw::editor
         return canEditTriggerProperties( action, bindIndex ) && recordEdit( _pInputMap->setBindingTrigger( action, bindIndex, trigger ) );
     }
 
-    bool InputMapViewModel::setBindingTriggerTime( const hashed_string& action, uint32 bindIndex, float32 seconds )
+    bool InputMapViewModel::setBindingTriggerTime( const hashed_string& action, uint32 bindIndex, Duration time )
     {
-        return canEditTriggerProperties( action, bindIndex ) && recordEdit( _pInputMap->setBindingTriggerTime( action, bindIndex, seconds ) );
+        return canEditTriggerProperties( action, bindIndex ) && recordEdit( _pInputMap->setBindingTriggerTime( action, bindIndex, time ) );
     }
 
     bool InputMapViewModel::setBindingNegate( const hashed_string& action, uint32 bindIndex, bool bNegate )
