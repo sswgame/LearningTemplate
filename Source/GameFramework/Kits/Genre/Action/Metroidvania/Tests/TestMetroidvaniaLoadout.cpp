@@ -20,7 +20,7 @@ namespace
     constexpr const utf8* kLoadoutXML = R"(<Metroidvania currency="soul"><BaseMotor halfExtents="0.35,0.45" runSpeed="7" groundAcceleration="70" airAcceleration="40" jumpHeight="3.2" timeToApex="0.38" fallGravityScale="1.6" jumpCutRatio="0.45" maxFallSpeed="18" coyoteTime="0.1" jumpBufferTime="0.12" wallSlideSpeed="2.5" wallJumpSpeedX="7.5" wallJumpSpeedY="12" wallJumpLockTime="0.15" dashSpeed="18" dashDuration="0.15" dashCooldown="0.3" climbSpeed="4" dropThroughTime="0.25" dashEndSpeedScale="0.4" climbJumpScale="0.8" climbSideScale="0.5" moveDeadzone="0.1" extraJumpCount="0" airDashCount="1" wallJump="true"/>
   <Rules charmNotches="3" overcharmDamageScale="2.5"/>
   <Health max="80" poise="30"/>
-  <Stamina max="60" regenRate="5" regenDelay="0.5" exhaustThreshold="10"/>
+  <Stamina max="60" regenRate="5" regenDelaySeconds="0.5" exhaustThreshold="10"/>
   <Parry><Window grade="Perfect" early="0.25" late="0.25"/></Parry>
   <Ability id="dash" name="Dash" flag="ability.dash"><Motor dash="1" airDashCount="1" runSpeed="2"/></Ability>
   <Ability id="wall" name="Wall" flag="ability.wall"><Motor wallJump="1"/></Ability>

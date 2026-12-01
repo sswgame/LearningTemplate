@@ -66,15 +66,15 @@ namespace sw
         HealthSettings& healthMachine     = rules._health;
         healthMachine._maxHealth          = health._maxHealth;
         healthMachine._poiseMax           = health._poiseMax;
-        healthMachine._poiseRegenDelay    = health._poiseRegenDelay;
+        healthMachine._poiseRegenDelay    = static_cast<float32>( health._poiseRegenDelaySeconds.toSeconds() );
         healthMachine._poiseRegenRate     = health._poiseRegenRate;
-        healthMachine._poiseBreakDuration = health._poiseBreakDuration;
+        healthMachine._poiseBreakDuration = static_cast<float32>( health._poiseBreakDurationSeconds.toSeconds() );
         healthMachine._healthRegenRate    = health._healthRegenRate;
         healthMachine._bDownedEnabled     = SW_FALSE; // 소울라이크는 기절이 없다. 체력이 0이 되면 죽는다
         RegenGaugeSettings& gauge         = rules._stamina;
         gauge._max                        = stamina._max;
         gauge._regenRate                  = stamina._regenRate;
-        gauge._regenDelay                 = stamina._regenDelay;
+        gauge._regenDelay                 = static_cast<float32>( stamina._regenDelaySeconds.toSeconds() );
         gauge._exhaustThreshold           = stamina._exhaustThreshold;
         gauge._bOverheatMode              = SW_FALSE;
 

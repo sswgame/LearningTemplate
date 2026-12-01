@@ -15,6 +15,7 @@
 #include "Core/Container/vector.h"
 #include "Core/Event/EventBuffer.h"
 #include "Core/Foundation/Constants.h"
+#include "Core/Foundation/Duration.h"
 #include "Core/Foundation/Macros.h"
 #include "Core/Foundation/TypeAliases.h"
 #include "Core/Foundation/expected.h"
@@ -65,7 +66,7 @@ namespace sw
         PROPERTY( Min = 1.0, Max = 100000.0 )
         float32 _ceiling{ 60.0f };
         PROPERTY( Min = 0.0 )
-        float32 _respawnDelay{ 5.0f };
+        Duration _respawnDelaySeconds{ Duration::fromSeconds( 5 ) };
         PROPERTY( Min = 0.0 )
         float32 _respawnInvulnerable{ 2.0f };
         PROPERTY( Min = 0.0 )

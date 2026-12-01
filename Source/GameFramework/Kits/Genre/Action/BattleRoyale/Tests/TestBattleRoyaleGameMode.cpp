@@ -20,10 +20,10 @@ namespace
 {
     // 구역은 곧바로 점이 되어 원 밖 피해(초당 100)로 판이 끝난다 — 사격(명중 0)과 상관없다.
     constexpr const utf8* kBattleRoyaleDirectorXML = R"(<BattleRoyaleCatalog mapSize="50">
-  <Player health="50" downedHealth="20" bleedout="10" reviveTime="2" slots="2"/>
+  <Player health="50" downedHealth="20" bleedout="10" reviveTimeSeconds="2" slots="2"/>
   <Flight speed="50" altitude="20" jumpStart="0" jumpEnd="0.5" offset="0.2"/>
   <Fall freeFallSpeed="40" freeFallHorizontal="5" parachuteSpeed="20" parachuteHorizontal="5" autoOpenHeight="5"/>
-  <Zone startRadius="0"><Phase wait="0.5" shrink="0.5" ratio="0" damage="100"/></Zone>
+  <Zone startRadius="0"><Phase waitSeconds="0.5" shrinkSeconds="0.5" ratio="0" damage="100"/></Zone>
   <LootSpot id="supply" table="airdrop" chance="1"/>
 </BattleRoyaleCatalog>)";
 

@@ -101,7 +101,7 @@ namespace sw
         if ( parry.isHit() )
         {
             _parryPressTime = MetroidvaniaDuelistInternal::kNeverPressed;
-            _riposteWindow.start( rules._riposteTime );
+            _riposteWindow.start( static_cast<float32>( rules._riposteTimeSeconds.toSeconds() ) );
             result._result     = MetroidvaniaDefenseResult::Parried;
             result._parryGrade = parry._pWindow->_grade;
             return result;

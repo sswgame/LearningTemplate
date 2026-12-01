@@ -96,7 +96,7 @@ namespace sw
         healthMachine._maxHealth               = playerSettings._maxHealth;
         healthMachine._downedHealth            = playerSettings._downedHealth;
         healthMachine._bleedoutRate            = playerSettings._bleedoutRate;
-        healthMachine._reviveTime              = playerSettings._reviveTime;
+        healthMachine._reviveTime              = static_cast<float32>( playerSettings._reviveTimeSeconds.toSeconds() );
         healthMachine._reviveHealthRatio       = playerSettings._reviveHealthRatio;
         healthMachine._invulnerableAfterRevive = 0.0f;
         healthMachine._bDownedEnabled          = SW_TRUE;
@@ -105,7 +105,7 @@ namespace sw
             return false;
 
         InteractionConfig revive;
-        revive._duration          = playerSettings._reviveTime;
+        revive._duration          = static_cast<float32>( playerSettings._reviveTimeSeconds.toSeconds() );
         revive._maxParticipants   = playerSettings._maxRevivers;
         revive._bResetOnInterrupt = SW_TRUE;
         if ( player._revive.initialize( revive, nullptr, static_cast<uint32>( participant + 1 ) ) == false )

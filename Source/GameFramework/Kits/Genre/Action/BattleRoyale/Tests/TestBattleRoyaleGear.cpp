@@ -26,7 +26,7 @@ namespace
 {
     constexpr const utf8* kGearXML = R"(<BattleRoyaleCatalog mapSize="500">
   <Player carryWeight="20"/>
-  <Zone><Phase wait="1" shrink="1" ratio="0.5" damage="1"/></Zone>
+  <Zone><Phase waitSeconds="1" shrinkSeconds="1" ratio="0.5" damage="1"/></Zone>
   <LootSpot id="house" table="gold" chance="1" rolls="2" rollsMax="2"/>
   <LootSpot id="never" table="gold" chance="0"/>
   <LootSpot id="chancy" table="mixed" chance="0.5" rolls="1" rollsMax="3"/>

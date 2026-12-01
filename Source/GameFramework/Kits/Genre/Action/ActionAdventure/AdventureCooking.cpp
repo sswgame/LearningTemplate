@@ -86,7 +86,7 @@ namespace sw
             else if ( ( effect == pIngredient->_effect ) == false )
                 bMixed = true;
             potency += pIngredient->_potency;
-            duration += pIngredient->_duration;
+            duration += static_cast<float32>( pIngredient->_durationSeconds.toSeconds() );
         }
         if ( bMixed )
         {
@@ -103,7 +103,7 @@ namespace sw
         const AdventureCookEffectDef* pEffect = _effectCatalog.find( effect );
         outDish._effect                       = effect;
         outDish._potency                      = potency;
-        outDish._duration                     = duration + _rules._durationPerIngredient * static_cast<float32>( listIngredient.size() );
+        outDish._duration                     = duration + static_cast<float32>( _rules._durationPerIngredientSeconds.toSeconds() ) * static_cast<float32>( listIngredient.size() );
         outDish._effectTier                   = 1;
         if ( pEffect != nullptr )
         {

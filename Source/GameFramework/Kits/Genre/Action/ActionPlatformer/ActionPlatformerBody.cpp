@@ -274,7 +274,7 @@ namespace sw
             setGlide( false );
         _position = position;
         _velocity = direction * _settings._drillSpeed;
-        _drillSearchTimer.start( _settings._drillEntryTime );
+        _drillSearchTimer.start( static_cast<float32>( _settings._drillEntryTimeSeconds.toSeconds() ) );
         _bInsideDirt = SW_FALSE;
         _mode        = ActionMoveMode::Drill;
         _events |= ActionBodyEvent::kDrillEntered;

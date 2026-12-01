@@ -1,5 +1,6 @@
 #include "pch.h"
 
+#include "Core/Foundation/Duration.h"
 #include "Core/Math/MathUtil.h"
 #include "Core/Serialization/BitWriter.h"
 #include "Core/TestFramework/TestCaseRegistration.h"
@@ -44,10 +45,10 @@ namespace
             for ( int32 phaseIndex = 0; phaseIndex < phaseCount; ++phaseIndex )
             {
                 sw::BattleRoyaleZonePhaseDef phase;
-                phase._waitTime        = wait;
-                phase._shrinkTime      = shrink;
-                phase._radiusRatio     = 0.5f;
-                phase._damagePerSecond = 3.0f + static_cast<float32>( phaseIndex );
+                phase._waitTimeSeconds   = sw::Duration::fromSeconds( wait );
+                phase._shrinkTimeSeconds = sw::Duration::fromSeconds( shrink );
+                phase._radiusRatio       = 0.5f;
+                phase._damagePerSecond   = 3.0f + static_cast<float32>( phaseIndex );
                 settings._listPhase.push_back( phase );
             }
             return settings;

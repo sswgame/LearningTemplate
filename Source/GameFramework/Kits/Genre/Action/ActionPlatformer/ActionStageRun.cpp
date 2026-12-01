@@ -144,7 +144,8 @@ namespace sw
         result._secretFound               = static_cast<int32>( _listSecretCommitted.size() );
         result._secretTotal               = static_cast<int32>( _pStage->_listSecret.size() );
         // 시간은 기준 시간 안이면 만점이고, 넘으면 기준 시간을 걸린 시간으로 나눈 값이다. 피격은 허용 수에 닿으면 0이다(죽음도 한 번의 피격으로 센다). 수집은 찾은 비율이다.
-        result._timeScore            = _elapsed <= _pStage->_parTime ? 1.0f : _pStage->_parTime / _elapsed;
+        const float32 parSeconds     = static_cast<float32>( _pStage->_parTimeSeconds.toSeconds() ); // 누적기(_elapsed)와 견주는 자리에서만 float
+        result._timeScore            = _elapsed <= parSeconds ? 1.0f : parSeconds / _elapsed;
         const float32 hits           = static_cast<float32>( _hitCount + _deathCount );
         result._hitScore             = MathUtil::saturate( 1.0f - hits / static_cast<float32>( _pStage->_hitTolerance ) );
         result._collectScore         = result._secretTotal > 0 ? static_cast<float32>( result._secretFound ) / static_cast<float32>( result._secretTotal ) : 1.0f;

@@ -8,6 +8,7 @@
 #pragma once
 #include "Core/Container/string.h"
 #include "Core/Container/vector.h"
+#include "Core/Foundation/Duration.h"
 #include "Core/Foundation/Macros.h"
 #include "Core/Foundation/TypeAliases.h"
 #include "Core/Foundation/expected.h"
@@ -43,7 +44,7 @@ namespace sw
         PROPERTY( Name = "secrets" )
         vector<hashed_string> _listSecret{}; ///< 숨은 수집품(속성 `secrets`)
         PROPERTY( Min = 0.1 )
-        float32 _parTime{ 60.0f }; ///< 이 시간(초) 안에 깨면 시간 점수가 만점이다
+        Duration _parTimeSeconds{ Duration::fromSeconds( 60 ) }; ///< 이 시간 안에 깨면 시간 점수가 만점이다
         PROPERTY( Min = 1 )
         int32 _lives{ 3 }; ///< 처음 목숨(0이 되면 게임 오버이고, 스테이지를 처음부터 다시 시작한다)
         PROPERTY( Min = 1 )
@@ -97,7 +98,7 @@ namespace sw
         PROPERTY( Min = 0.0 )
         float32 _drillJumpSpeed{ 16.0f }; ///< 튀어나올 때 점프를 누르고 있으면 적용하는 위쪽 속도(페퍼 그라인더의 도약)
         PROPERTY( Min = 0.0 )
-        float32 _drillEntryTime{ 0.2f }; ///< 흙에 닿지 못한 채 이 시간이 지나면 드릴을 그만둔다
+        Duration _drillEntryTimeSeconds{ Duration::fromSeconds( 0.2 ) }; ///< 흙에 닿지 못한 채 이 시간이 지나면 드릴을 그만둔다
     };
 } // namespace sw
 
@@ -195,7 +196,7 @@ namespace sw
      * @class ActionPlatformerCatalog
      * @brief 다음 형식의 XML 을 읽는 카탈로그입니다. `<ActionPlatformer><Grading time="1" hits="1" collect="1"><Grade id="S" min="90"/></Grading><Body glideFallSpeed="2" .../>
      *        <Parry window="8" radius="1.5" reflectSpeed="1.5" reflectDamage="2" hitstop="6" buffer="8"/>
-     *        <Stage id="1-1" name="Rooftops" parTime="90" lives="3" hitTolerance="5" checkpoints="cp1,cp2" secrets="gem1,gem2"><Respawn><Policy kind="LastCheckpoint"/></Respawn></Stage>
+     *        <Stage id="1-1" name="Rooftops" parTimeSeconds="90" lives="3" hitTolerance="5" checkpoints="cp1,cp2" secrets="gem1,gem2"><Respawn><Policy kind="LastCheckpoint"/></Respawn></Stage>
      *        <Combo id="sword" moves="slash1,slash2,slash3"/>
      *        <Pattern id="gunner" start="patrol"><State id="patrol" frames="90" next="aim" onNear="aim" near="5" moveX="1"/>
      *        <State id="aim" frames="20" next="shoot"/><State id="shoot" frames="1" next="patrol" fire="true" fireSpeed="9"/></Pattern></ActionPlatformer>`
