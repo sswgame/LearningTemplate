@@ -2,9 +2,10 @@
 
 #include "EngineDev/Automation/AutomationCaptureUtil.h"
 
-#include "Engine/Automation/Scenario/AutomationStepRegistry.h"
 #include "Engine/Foundation/EngineSubsystems.h"
 #include "Engine/Presentation/IEngineRenderDriver.h"
+
+#include "EngineDev/Automation/AutomationStepRegistry.h"
 
 namespace sw
 {

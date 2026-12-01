@@ -344,6 +344,14 @@ function(sw_add_rhi_backend_module BACKEND_NAME)
 	)
 endfunction()
 
+# sw_link_engine_dev — 키트 · 게임 모듈 TARGET_NAME 이 개발 구성에서 EngineDev 를 링크한다. 그 헤더는 `Dev/` · `Tests/` 소스만 본다(TargetLayers `[devallow]`).
+#   배포 구성은 EngineDev 를 짓지 않고(타깃이 없다) `Dev/` 도 짓지 않으므로 링크할 것이 없다.
+function(sw_link_engine_dev TARGET_NAME)
+	if(TARGET EngineDev AND TARGET ${TARGET_NAME})
+		target_link_libraries(${TARGET_NAME} PRIVATE EngineDev)
+	endif()
+endfunction()
+
 # GameFramework 장르 키트 — 폴더의 소스 전부. 리플렉션 헤더는 폴더를 재귀로 훑는다(키트 루트의 *.h 만 모으면 하위 폴더의 REFLECT() 가 조용히 빠진다).
 function(sw_add_game_framework_kit KIT_NAME)
 	# 꺼진 키트(프로젝트가 껐거나 이 플랫폼 · 구성에 없는 것)는 짓지 않는다 — 매니페스트(`<키트>.module.json`)가 정한다.
@@ -381,6 +389,7 @@ function(sw_add_game_framework_kit KIT_NAME)
 		endif()
 		target_link_libraries(${KIT_NAME} PUBLIC ${kit_dependency})
 	endforeach()
+	sw_link_engine_dev(${KIT_NAME})
 	# 키트의 에디터 확장(언리얼 플러그인의 <X>Editor 모듈)은 키트 폴더의 Editor/ 다. 런타임 · 서버로 나뉜 키트는 `Runtime/` 이 이 함수를 부르고
 	# 확장은 그 옆(`<기능>/Editor/`)에 있다.
 	if(EXISTS "${CMAKE_CURRENT_SOURCE_DIR}/Editor/CMakeLists.txt")
@@ -425,6 +434,7 @@ function(sw_add_game_module MODULE_NAME)
 		MODULE_NAME ${MODULE_NAME}
 		CONTENT_OWNER "game:${game_name}"
 	)
+	sw_link_engine_dev(${target_name})
 
 	set_property(GLOBAL PROPERTY SW_ACTIVE_GAME_TARGET ${target_name})
 	if(EXISTS "${CMAKE_CURRENT_SOURCE_DIR}/Editor/CMakeLists.txt")
@@ -520,7 +530,7 @@ function(sw_add_editor_extension TARGET_NAME)
 		LOG_TAG "${TARGET_NAME}"
 		FOLDER "Source/EditorExtensions"
 		SOURCES ${list_extension_source} "${binder_source}"
-		LINK_PRIVATE EditorModule Engine ModuleAPI ${list_linked_module} imgui implot imgui_nodeeditor
+		LINK_PRIVATE EditorModule Engine EngineDev ModuleAPI ${list_linked_module} imgui implot imgui_nodeeditor
 	)
 	sw_apply_editor_input_guard(${TARGET_NAME}) # 확장 패널도 에디터 코드다 — ImGui 입력은 입력 맵 · EditorInputGUI 로
 	if(list_panel_view_source)
@@ -531,7 +541,7 @@ function(sw_add_editor_extension TARGET_NAME)
 		sw_add_module_part(${TARGET_NAME}PanelView
 			OWNER ${TARGET_NAME}
 			SOURCES ${list_panel_view_source}
-			LINK EditorModule Engine ModuleAPI ${list_linked_module} imgui implot imgui_nodeeditor
+			LINK EditorModule Engine EngineDev ModuleAPI ${list_linked_module} imgui implot imgui_nodeeditor
 		)
 		target_include_directories(${TARGET_NAME}PanelView BEFORE PRIVATE "${panel_view_guard_root}")
 		target_compile_definitions(${TARGET_NAME}PanelView PRIVATE SW_EDITOR_PANEL_VIEW=1 SW_DEV_COMMAND_REGISTRATION=0) # 화면 도구 등록 줄(`SW_EDITOR_VISUALIZER_TOOL`)은 View 에서만 짓는다
@@ -546,7 +556,7 @@ function(sw_add_editor_extension TARGET_NAME)
 		sw_add_module_part(${TARGET_NAME}Model
 			OWNER ${TARGET_NAME}
 			SOURCES ${list_model_source}
-			LINK EditorModule Engine ModuleAPI ${list_linked_module}
+			LINK EditorModule Engine EngineDev ModuleAPI ${list_linked_module}
 		)
 		target_include_directories(${TARGET_NAME}Model BEFORE PRIVATE "${model_view_guard_root}")
 		# 자기 모듈의 `Model` 밖 헤더(View)도 가드한다 — 에디터 층과 같이 기본으로 막고 `[modelViewAllowed]` 에 오른 헤더만 연다.

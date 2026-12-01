@@ -19,12 +19,13 @@
 #include "Editor/Common/Workspace/Layout/EditorStateSubsystem.h"
 #include "Editor/Common/Workspace/View/EditorFrameStepRegistration.h"
 
-#include "Engine/Automation/Scenario/AutomationScenario.h"
 #include "Engine/Config/GameTimeScaleSubsystem.h"
 #include "Engine/Console/DevCommandRegistrySubsystem.h"
 #include "Engine/Input/InputSubsystem.h"
 #include "Engine/Window/GenericWindow.h"
 #include "Engine/Window/MainWindowSubsystem.h"
+
+#include "EngineDev/Automation/AutomationScenario.h"
 
 namespace sw::editor
 {

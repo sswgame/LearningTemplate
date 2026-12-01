@@ -28,13 +28,14 @@
 #include "Editor/SelfTest/EditorSelfTest.h"
 #include "Editor/SelfTest/Model/EditorTestSelection.h"
 
-#include "Engine/Automation/Scenario/AutomationScenario.h"
 #include "Engine/Content/AssetPaths.h"
 #include "Engine/Graphics/RHI/IRHIDevice.h"
 #include "Engine/Graphics/RHI/RHIBackendInfo.h"
 #include "Engine/Localization/LocalizedText.h"
 #include "Engine/Localization/TextFormatter.h"
 #include "Engine/Renderer/Frame/FrameRenderer.h"
+
+#include "EngineDev/Automation/AutomationScenario.h"
 
 #include <imgui.h>
 

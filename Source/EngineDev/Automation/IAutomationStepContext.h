@@ -12,6 +12,8 @@
 #include "Core/Memory/Memory.h"
 #include "Core/Path/AbsolutePath.h"
 
+#include "EngineDev/EngineDevAPI.h"
+
 namespace sw
 {
     class Duration;
@@ -50,7 +52,7 @@ namespace sw
      * @class IAutomationStepContext
      * @brief 단계 함수(`AutomationStepFunction` · `AutomationStepPrepareFunction` · `AutomationStepHoldFunction`)가 받는 문맥입니다. 게임 스레드에서만 씁니다.
      */
-    class SW_API IAutomationStepContext
+    class SW_ENGINE_DEV_API IAutomationStepContext
     {
     public:
         virtual ~IAutomationStepContext() = default;

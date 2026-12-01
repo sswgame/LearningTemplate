@@ -11,9 +11,10 @@
 
 #include "DevTools/Client/Automation/Scenario/AutomationStepValidation.h"
 
-#include "Engine/Automation/Scenario/AutomationScenario.h"
 #include "Engine/Content/AssetIO.h"
 #include "Engine/Module/ModuleLoaderSubsystem.h"
+
+#include "EngineDev/Automation/AutomationScenario.h"
 
 namespace sw::test
 {

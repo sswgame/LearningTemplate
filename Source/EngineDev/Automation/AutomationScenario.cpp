@@ -1,6 +1,6 @@
 #include "pch.h"
 
-#include "Engine/Automation/Scenario/AutomationScenario.h"
+#include "EngineDev/Automation/AutomationScenario.h"
 
 #include "Core/Algorithm/VectorUtil.h"
 #include "Core/File/FileUtil.h"
@@ -12,8 +12,6 @@
 #include "Core/String/StringUtil.h"
 
 #include "Engine/Asset/AssetManager.h"
-#include "Engine/Automation/Scenario/AutomationStepParams.h"
-#include "Engine/Automation/Scenario/AutomationStepRegistry.h"
 #include "Engine/Config/EngineDefaultAssets.h"
 #include "Engine/Config/NetEmulationPresetTable.h"
 #include "Engine/Content/AssetIO.h"
@@ -23,6 +21,9 @@
 #include "Engine/Reflection/ReflectionValidation.h"
 #include "Engine/Serialization/XML/XMLDocument.h"
 #include "Engine/Serialization/XML/XMLFields.h"
+
+#include "EngineDev/Automation/AutomationStepParams.h"
+#include "EngineDev/Automation/AutomationStepRegistry.h"
 
 namespace sw
 {

@@ -8,13 +8,14 @@
 #include "Core/Concurrency/thread.h"
 #include "Core/File/FileUtil.h"
 
-#include "Engine/Automation/Scenario/AutomationStepRegistry.h"
 #include "Engine/Module/ModuleSubsystemRegistrar.h"
 
 #include "GameFramework/Runtime/Foundation/Save/Local/LocalDeviceKeyProvider.h"
 #include "GameFramework/Runtime/Foundation/Save/Local/LocalStoreChannel.h"
 #include "GameFramework/Runtime/Foundation/Save/Local/LocalStoreFactory.h"
 #include "GameFramework/Runtime/Foundation/Subsystem/GameSubsystems.h"
+
+#include "EngineDev/Automation/AutomationStepRegistry.h"
 
 namespace sw
 {

@@ -6,7 +6,6 @@
 #include "Core/Concurrency/thread.h"
 #include "Core/File/FileUtil.h"
 
-#include "Engine/Automation/Scenario/AutomationStepRegistry.h"
 #include "Engine/Module/ModuleSubsystemRegistrar.h"
 
 #include "GameFramework/Runtime/Foundation/Save/Local/LocalDeviceKeyProvider.h"

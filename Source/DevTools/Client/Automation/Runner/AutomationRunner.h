@@ -23,14 +23,14 @@
 #include "DevTools/DevToolsAPI.h"
 
 #include "Engine/Automation/Scenario/AutomationReadiness.h"
-#include "Engine/Automation/Scenario/AutomationScenario.h"
-#include "Engine/Automation/Scenario/IAutomationStepContext.h"
 #include "Engine/Content/AssetID.h"
 #include "Engine/Graphics/View/ScreenshotRequestQueueSubsystem.h"
 #include "Engine/Input/Virtual/VirtualInputScript.h"
 
 #include "EngineDev/Automation/AutomationFrameStats.h"
 #include "EngineDev/Automation/AutomationResult.h"
+#include "EngineDev/Automation/AutomationScenario.h"
+#include "EngineDev/Automation/IAutomationStepContext.h"
 
 namespace sw
 {

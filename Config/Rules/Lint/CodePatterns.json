@@ -7,7 +7,7 @@
         "Source/Engine/Automation/Watch/AutomationComponentWatch.h": "기반 자신이다"
     },
     "_oneLineValidator": {
-        "Source/Engine/Automation/Scenario/AutomationScenario.h": "기반 자신이다(AutomationStep::validateProperties)"
+        "Source/EngineDev/Automation/AutomationScenario.h": "기반 자신이다(AutomationStep::validateProperties)"
     },
     "_makeDelta": {
         "Source/Engine/Serialization/Inherit/DataInheritance.cpp": "기반 자신이다",

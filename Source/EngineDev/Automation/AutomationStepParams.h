@@ -14,6 +14,8 @@
 #include "Engine/Reflection/ReflectionMacros.h"
 #include "Engine/Serialization/Reference/DataPath.h"
 
+#include "EngineDev/EngineDevAPI.h"
+
 namespace sw
 {
     /** @brief `PostWindowMessage` 가 보내는 창 메시지입니다. */
@@ -39,7 +41,7 @@ namespace sw
 
     /** @brief `PostWindowMessage` 의 인자입니다. */
     REFLECT()
-    struct SW_API AutomationWindowMessageParams
+    struct SW_ENGINE_DEV_API AutomationWindowMessageParams
     {
         REFLECT_BODY();
 
@@ -49,7 +51,7 @@ namespace sw
 
     /** @brief `SimulateAppSuspend` 의 인자입니다. */
     REFLECT()
-    struct SW_API AutomationAppSuspendParams
+    struct SW_ENGINE_DEV_API AutomationAppSuspendParams
     {
         REFLECT_BODY();
 
@@ -62,7 +64,7 @@ namespace sw
      * @details 창 메시지(`PostWindowMessage`)와 달리 OS 입력 스택을 지나므로 원시 입력(WM_INPUT)도 난다 — 커서 잠금 중 시선이 원시 델타로 도는지 볼 때 쓴다.
      */
     REFLECT()
-    struct SW_API AutomationSendInputParams
+    struct SW_ENGINE_DEV_API AutomationSendInputParams
     {
         REFLECT_BODY();
 
@@ -90,7 +92,7 @@ namespace sw
 
     /** @brief `DispatchDOMEvent` 의 인자입니다 — 브라우저 페이지에 DOM 이벤트를 낸다(웹 창의 입력 길 전체를 지난다). 웹 밖에서는 건너뜀이다. */
     REFLECT()
-    struct SW_API AutomationDOMEventParams
+    struct SW_ENGINE_DEV_API AutomationDOMEventParams
     {
         REFLECT_BODY();
 
@@ -106,7 +108,7 @@ namespace sw
 
     /** @brief `ExpectCursorClip` 의 인자입니다. */
     REFLECT()
-    struct SW_API AutomationCursorClipParams
+    struct SW_ENGINE_DEV_API AutomationCursorClipParams
     {
         REFLECT_BODY();
 
@@ -116,7 +118,7 @@ namespace sw
 
     /** @brief 파일 하나를 쓰는 단계(`CaptureWindow` · `EndFrameStats` · `DumpUILayout`)의 인자입니다. */
     REFLECT()
-    struct SW_API AutomationFileStepParams
+    struct SW_ENGINE_DEV_API AutomationFileStepParams
     {
         REFLECT_BODY();
 
@@ -126,7 +128,7 @@ namespace sw
 
     /** @brief `<Scratch from as>` 의 인자입니다 — 원본 폴더(추적 중인 픽스처)와 사본 폴더(`scratch/…`). */
     REFLECT()
-    struct SW_API AutomationScratchParams
+    struct SW_ENGINE_DEV_API AutomationScratchParams
     {
         REFLECT_BODY();
 
@@ -138,7 +140,7 @@ namespace sw
 
     /** @brief `LoadScene` 의 인자입니다. */
     REFLECT()
-    struct SW_API AutomationLoadSceneParams
+    struct SW_ENGINE_DEV_API AutomationLoadSceneParams
     {
         REFLECT_BODY();
 
@@ -154,7 +156,7 @@ namespace sw
      *          범위는 둘 다 0 이면 시퀀스 전체다(재생기는 시작 < 끝이 아닌 범위를 거절하므로 0..0 은 범위가 아니다).
      */
     REFLECT()
-    struct SW_API AutomationSequenceStepParams
+    struct SW_ENGINE_DEV_API AutomationSequenceStepParams
     {
         REFLECT_BODY();
 
@@ -178,7 +180,7 @@ namespace sw
 
     /** @brief `DevCommand` 의 인자입니다. */
     REFLECT()
-    struct SW_API AutomationDevCommandParams
+    struct SW_ENGINE_DEV_API AutomationDevCommandParams
     {
         REFLECT_BODY();
 
@@ -188,7 +190,7 @@ namespace sw
 
     /** @brief `ResizeWindow` 의 인자입니다(픽셀). */
     REFLECT()
-    struct SW_API AutomationResizeWindowParams
+    struct SW_ENGINE_DEV_API AutomationResizeWindowParams
     {
         REFLECT_BODY();
 
@@ -200,7 +202,7 @@ namespace sw
 
     /** @brief `SwapBackend` 의 인자입니다(`AutomationBackendSteps::tryParseBackend` 의 이름 · `other` · `start`). */
     REFLECT()
-    struct SW_API AutomationSwapBackendParams
+    struct SW_ENGINE_DEV_API AutomationSwapBackendParams
     {
         REFLECT_BODY();
 
@@ -220,7 +222,7 @@ namespace sw
 
     /** @brief `ActionPress` · `ActionRelease` 의 인자입니다. */
     REFLECT()
-    struct SW_API AutomationActionButtonParams
+    struct SW_ENGINE_DEV_API AutomationActionButtonParams
     {
         REFLECT_BODY();
 
@@ -232,7 +234,7 @@ namespace sw
 
     /** @brief `Action` 의 인자입니다. 누르는 길이와 간격은 프레임 또는 초 둘 중 하나로 적습니다(적지 않은 칸은 비어 있다). */
     REFLECT()
-    struct SW_API AutomationActionParams
+    struct SW_ENGINE_DEV_API AutomationActionParams
     {
         REFLECT_BODY();
 
@@ -254,7 +256,7 @@ namespace sw
 
     /** @brief `ActionAxis` 의 인자입니다. 길이는 프레임 또는 초 둘 중 하나로 적습니다. */
     REFLECT()
-    struct SW_API AutomationActionAxisParams
+    struct SW_ENGINE_DEV_API AutomationActionAxisParams
     {
         REFLECT_BODY();
 
@@ -274,7 +276,7 @@ namespace sw
 
     /** @brief `RebuildModule` 의 인자입니다. 다시 지을 모듈 타깃(실린 모듈 이름)과 판(`Config/Dev/DevConfig.json:_moduleRebuildVariants` 의 이름, 비우면 지금 소스 그대로 다시 짓는다). */
     REFLECT()
-    struct SW_API AutomationRebuildModuleParams
+    struct SW_ENGINE_DEV_API AutomationRebuildModuleParams
     {
         REFLECT_BODY();
 
@@ -289,7 +291,7 @@ namespace sw
      * @details 칸 이름이 `file` 이 아니라 `configFile` 이다 — `file` · `path` 속성은 에셋 경로로 읽혀(참조 검사) `Config/` 의 파일이 "없는 에셋" 이 된다.
      */
     REFLECT()
-    struct SW_API AutomationOverwriteConfigParams
+    struct SW_ENGINE_DEV_API AutomationOverwriteConfigParams
     {
         REFLECT_BODY();
 
@@ -301,7 +303,7 @@ namespace sw
 
     /** @brief 인자가 없는 단계의 스키마입니다 — 적힌 속성은 모두 오타입니다. */
     REFLECT()
-    struct SW_API AutomationNoParams
+    struct SW_ENGINE_DEV_API AutomationNoParams
     {
         REFLECT_BODY();
     };

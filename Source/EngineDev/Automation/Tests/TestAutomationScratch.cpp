@@ -4,9 +4,10 @@
 #include "Core/File/ProcessRoots.h"
 #include "Core/TestFramework/TestCaseRegistration.h"
 
-#include "Engine/Automation/Scenario/AutomationScratch.h"
 #include "Engine/Content/AssetPaths.h"
 #include "Engine/Foundation/EngineSubsystems.h"
+
+#include "EngineDev/Automation/AutomationScratch.h"
 
 // AutomationScratchTest — 작업 도메인(`scratch/`)이 이 프로세스의 실행 뿌리 아래로 풀린다. 나란히 도는 실행(백엔드마다 하나)의 사본이 이 프로세스의 콘텐츠 트리에 없는 근거다(nogpu).
 

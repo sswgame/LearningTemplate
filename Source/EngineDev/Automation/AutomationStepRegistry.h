@@ -15,6 +15,8 @@
 #include "Engine/Automation/Scenario/AutomationReadiness.h"
 #include "Engine/Automation/Watch/AutomationReadSource.h"
 
+#include "EngineDev/EngineDevAPI.h"
+
 namespace sw
 {
     struct AutomationStep;
@@ -139,8 +141,8 @@ namespace sw
         const utf8* getEntryName() const { return _pKind; }
         /** @brief 실행 · 준비 함수 가운데 하나는 있습니다. */
         bool isEntryValid() const { return _pRun != nullptr || _pPrepare != nullptr; }
-        /** @brief 등록 목록입니다(등록 순서). Engine 이미지의 함수 정적이라 모듈이 바뀌어도 남는다. 게임 스레드와 정적 초기화에서만 만진다. */
-        SW_API static RegistrationList<const AutomationStepRegistration>& getEntries();
+        /** @brief 등록 목록입니다(등록 순서). EngineDev 이미지의 함수 정적이라 모듈이 바뀌어도 남는다. 게임 스레드와 정적 초기화에서만 만진다. */
+        SW_ENGINE_DEV_API static RegistrationList<const AutomationStepRegistration>& getEntries();
     };
 } // namespace sw
 
@@ -194,25 +196,25 @@ namespace sw
         const utf8* getEntryName() const { return _pName; }
         bool        isEntryValid() const { return _pReadiness != nullptr; }
         /** @brief 등록 목록입니다(등록 순서). 게임 스레드와 정적 초기화에서만 만진다. 올리기 · 내리기는 `NamedEntryRegistry` 다. */
-        SW_API static RegistrationList<const AutomationBlocker>& getEntries();
+        SW_ENGINE_DEV_API static RegistrationList<const AutomationBlocker>& getEntries();
 
         /** @brief 시작을 미루는 조건(`Start` · `Clock`) 중 하나라도 진행 중이면 true 입니다. */
-        SW_API static bool isStartBlocked();
+        SW_ENGINE_DEV_API static bool isStartBlocked();
         /** @brief 지금 화면 캡처를 미루는 조건(`Capture` · `Start` · `Clock`)의 첫 진행 중인 것입니다. */
-        SW_API static AutomationWaitingCondition findCaptureBlocker();
+        SW_ENGINE_DEV_API static AutomationWaitingCondition findCaptureBlocker();
         /** @brief 지금 시계를 잡고 있는 조건(`Clock`)의 첫 진행 중인 것입니다. */
-        SW_API static AutomationWaitingCondition findClockHolder();
+        SW_ENGINE_DEV_API static AutomationWaitingCondition findClockHolder();
         /** @brief 지금 시나리오 끝(`<Pass/>`)을 미루는 조건(`Finish` 만)의 첫 진행 중인 것입니다. */
-        SW_API static AutomationWaitingCondition findFinishBlocker();
+        SW_ENGINE_DEV_API static AutomationWaitingCondition findFinishBlocker();
         /** @brief 사진 앞 렌더 정착 조건(`RenderStable` 만)의 첫 진행 중인 것입니다. 해당 없음은 막지 않는다. */
-        SW_API static AutomationWaitingCondition findStabilityCondition();
+        SW_ENGINE_DEV_API static AutomationWaitingCondition findStabilityCondition();
         /** @brief 지금 진행 중인 조건(정착 조건 `RenderStable` 은 빼고) 모두를 "이름 (무엇, progress N)" 으로 잇습니다. 없으면 "none" 입니다. 오래 기다릴 때의 보고(`AutomationRunner::reportOngoingWait`)가 부른다. */
-        SW_API static string describeActiveBlockers();
+        SW_ENGINE_DEV_API static string describeActiveBlockers();
         /**
          * @brief 문턱을 받는 조건마다 @p mapThreshold(`Config/Dev/DevConfig.json:_scenarioRun` 의 `_mapConditionThreshold`)에서 제 이름의 값을 넘깁니다. 값이 없거나 조건이 거절하면 그 오류입니다(첫 오류에서 멈춘다).
          * @details 시나리오를 시작할 때마다 부른다(`AutomationRunPolicy::load`). 뒤에 올라온 모듈의 조건도 문턱을 받는다.
          */
-        [[nodiscard]] SW_API static expected<void> configureConditions( const map<string, float64>& mapThreshold );
+        [[nodiscard]] SW_ENGINE_DEV_API static expected<void> configureConditions( const map<string, float64>& mapThreshold );
     };
 } // namespace sw
 
@@ -231,62 +233,48 @@ namespace sw
     SW_DEFINE_NAMED_ENTRY_REGISTRAR( AutomationBlockerRegistrar, AutomationBlocker );
 } // namespace sw
 
-#if !defined( SW_SHIPPING )
+/**
+ * @brief 단계 종류를 등록합니다(.cpp 의 파일 범위, `namespace sw` 안). 모양이 다른 단계도 이 매크로 하나이고, 다른 점은 @p options 에만 적습니다.
+ * @details @p pValidate 는 스키마 구조체만 읽으면 되는 단계라면 `&AutomationStep::validateProperties<TParams>` 입니다(모르는 속성 · 필수 · 범위가 `PROPERTY` 에서 나온다). 의미 검사가 더 있을 때만 함수를 씁니다.
+ * @code
+ *     SW_AUTOMATION_STEP( controlMount, "Mount", &runMount, &AutomationStep::validateProperties<MountStepParams>, AutomationStepOptions{}, Simulation );
+ *     SW_AUTOMATION_STEP( runnerPress, "Press", nullptr, &validateSlotStep, AutomationStepOptions{}.withPrepare( &prepareSlotStep ), Simulation );
+ * @endcode
+ *          @p pKind 는 글자 리터럴만 받는다(`"" pKind` — 상수 변수면 컴파일 오류). 바뀐 소스가 닿는 시나리오를 고르는 `Scripts/verify/affected_scenarios.py` 가 등록 줄의 글자를 읽는다.
+ *          @p source 는 `Simulation` 이나 `Render` 낱말이다(`AutomationStepRegistration::_source`). 단계 구현이 렌더 결과를 읽으면 `Render`, 애매해도 `Render` 다.
+ */
+#define SW_AUTOMATION_STEP( id, pKind, pRun, pValidate, options, source )                                                                                                                    \
+    SW_DEV_REGISTRATION_PATH_CHECK( "SW_AUTOMATION_STEP" );                                                                                                                                  \
+    static const ::sw::AutomationStepRegistration sw_automationStep_##id = ::sw::AutomationStepRegistration::make( "" pKind, pRun, pValidate, options, ::sw::AutomationReadSource::source ); \
+    static const ::sw::AutomationStepRegistrar    sw_automationStepRegistrar_##id                                                                                                            \
+    {                                                                                                                                                                                        \
+        &sw_automationStep_##id                                                                                                                                                              \
+    }
 
-    /**
-     * @brief 단계 종류를 등록합니다(.cpp 의 파일 범위, `namespace sw` 안). 모양이 다른 단계도 이 매크로 하나이고, 다른 점은 @p options 에만 적습니다.
-     * @details @p pValidate 는 스키마 구조체만 읽으면 되는 단계라면 `&AutomationStep::validateProperties<TParams>` 입니다(모르는 속성 · 필수 · 범위가 `PROPERTY` 에서 나온다). 의미 검사가 더 있을 때만 함수를 씁니다.
-     * @code
-     *     SW_AUTOMATION_STEP( controlMount, "Mount", &runMount, &AutomationStep::validateProperties<MountStepParams>, AutomationStepOptions{}, Simulation );
-     *     SW_AUTOMATION_STEP( runnerPress, "Press", nullptr, &validateSlotStep, AutomationStepOptions{}.withPrepare( &prepareSlotStep ), Simulation );
-     * @endcode
-     *          @p pKind 는 글자 리터럴만 받는다(`"" pKind` — 상수 변수면 컴파일 오류). 바뀐 소스가 닿는 시나리오를 고르는 `Scripts/verify/affected_scenarios.py` 가 등록 줄의 글자를 읽는다.
-     *          @p source 는 `Simulation` 이나 `Render` 낱말이다(`AutomationStepRegistration::_source`). 단계 구현이 렌더 결과를 읽으면 `Render`, 애매해도 `Render` 다.
-     */
-    #define SW_AUTOMATION_STEP( id, pKind, pRun, pValidate, options, source )                                                                                                                    \
-        SW_DEV_REGISTRATION_PATH_CHECK( "SW_AUTOMATION_STEP" );                                                                                                                                  \
-        static const ::sw::AutomationStepRegistration sw_automationStep_##id = ::sw::AutomationStepRegistration::make( "" pKind, pRun, pValidate, options, ::sw::AutomationReadSource::source ); \
-        static const ::sw::AutomationStepRegistrar    sw_automationStepRegistrar_##id                                                                                                            \
-        {                                                                                                                                                                                        \
-            &sw_automationStep_##id                                                                                                                                                              \
-        }
+/** @brief 시작 차단 조건을 등록합니다(.cpp 의 파일 범위, `namespace sw` 안). 진행 중(`AutomationReadiness::waiting`)인 동안 시나리오가 시작하지 않고 화면 캡처도 미뤄집니다. */
+#define SW_AUTOMATION_START_BLOCKER( id, pName, pReadiness )         \
+    SW_DEV_REGISTRATION_PATH_CHECK( "SW_AUTOMATION_START_BLOCKER" ); \
+    SW_STATIC_REGISTRATION( automationStartBlocker, ::sw::AutomationBlocker, ::sw::AutomationBlockerRegistrar, id, pName, pReadiness, ::sw::AutomationBlockScope::Start )
 
-    /** @brief 시작 차단 조건을 등록합니다(.cpp 의 파일 범위, `namespace sw` 안). 진행 중(`AutomationReadiness::waiting`)인 동안 시나리오가 시작하지 않고 화면 캡처도 미뤄집니다. */
-    #define SW_AUTOMATION_START_BLOCKER( id, pName, pReadiness )         \
-        SW_DEV_REGISTRATION_PATH_CHECK( "SW_AUTOMATION_START_BLOCKER" ); \
-        SW_STATIC_REGISTRATION( automationStartBlocker, ::sw::AutomationBlocker, ::sw::AutomationBlockerRegistrar, id, pName, pReadiness, ::sw::AutomationBlockScope::Start )
+/** @brief 시계 잡기 조건을 등록합니다(.cpp 의 파일 범위, `namespace sw` 안). 진행 중인 동안 시나리오가 시작하지 않고 도는 시나리오의 시계가 멈춥니다(`AutomationBlockScope::Clock`). */
+#define SW_AUTOMATION_CLOCK_HOLDER( id, pName, pReadiness )         \
+    SW_DEV_REGISTRATION_PATH_CHECK( "SW_AUTOMATION_CLOCK_HOLDER" ); \
+    SW_STATIC_REGISTRATION( automationClockHolder, ::sw::AutomationBlocker, ::sw::AutomationBlockerRegistrar, id, pName, pReadiness, ::sw::AutomationBlockScope::Clock )
 
-    /** @brief 시계 잡기 조건을 등록합니다(.cpp 의 파일 범위, `namespace sw` 안). 진행 중인 동안 시나리오가 시작하지 않고 도는 시나리오의 시계가 멈춥니다(`AutomationBlockScope::Clock`). */
-    #define SW_AUTOMATION_CLOCK_HOLDER( id, pName, pReadiness )         \
-        SW_DEV_REGISTRATION_PATH_CHECK( "SW_AUTOMATION_CLOCK_HOLDER" ); \
-        SW_STATIC_REGISTRATION( automationClockHolder, ::sw::AutomationBlocker, ::sw::AutomationBlockerRegistrar, id, pName, pReadiness, ::sw::AutomationBlockScope::Clock )
+/** @brief 시나리오 끝(`<Pass/>`)만 미루는 조건을 등록합니다(.cpp 의 파일 범위, `namespace sw` 안). 단계 사이에는 돌게 두고 끝나기 전에만 기다릴 뒤의 일이 씁니다(`AutomationBlockScope::Finish`). */
+#define SW_AUTOMATION_FINISH_BLOCKER( id, pName, pReadiness )         \
+    SW_DEV_REGISTRATION_PATH_CHECK( "SW_AUTOMATION_FINISH_BLOCKER" ); \
+    SW_STATIC_REGISTRATION( automationFinishBlocker, ::sw::AutomationBlocker, ::sw::AutomationBlockerRegistrar, id, pName, pReadiness, ::sw::AutomationBlockScope::Finish )
 
-    /** @brief 시나리오 끝(`<Pass/>`)만 미루는 조건을 등록합니다(.cpp 의 파일 범위, `namespace sw` 안). 단계 사이에는 돌게 두고 끝나기 전에만 기다릴 뒤의 일이 씁니다(`AutomationBlockScope::Finish`). */
-    #define SW_AUTOMATION_FINISH_BLOCKER( id, pName, pReadiness )         \
-        SW_DEV_REGISTRATION_PATH_CHECK( "SW_AUTOMATION_FINISH_BLOCKER" ); \
-        SW_STATIC_REGISTRATION( automationFinishBlocker, ::sw::AutomationBlocker, ::sw::AutomationBlockerRegistrar, id, pName, pReadiness, ::sw::AutomationBlockScope::Finish )
+/** @brief 화면 캡처만 미루는 조건을 등록합니다(.cpp 의 파일 범위, `namespace sw` 안). 그림을 덮지만 입력은 막지 않는 것(화면 페이드)이 씁니다(`AutomationBlockScope::Capture`). */
+#define SW_AUTOMATION_CAPTURE_BLOCKER( id, pName, pReadiness )         \
+    SW_DEV_REGISTRATION_PATH_CHECK( "SW_AUTOMATION_CAPTURE_BLOCKER" ); \
+    SW_STATIC_REGISTRATION( automationCaptureBlocker, ::sw::AutomationBlocker, ::sw::AutomationBlockerRegistrar, id, pName, pReadiness, ::sw::AutomationBlockScope::Capture )
 
-    /** @brief 화면 캡처만 미루는 조건을 등록합니다(.cpp 의 파일 범위, `namespace sw` 안). 그림을 덮지만 입력은 막지 않는 것(화면 페이드)이 씁니다(`AutomationBlockScope::Capture`). */
-    #define SW_AUTOMATION_CAPTURE_BLOCKER( id, pName, pReadiness )         \
-        SW_DEV_REGISTRATION_PATH_CHECK( "SW_AUTOMATION_CAPTURE_BLOCKER" ); \
-        SW_STATIC_REGISTRATION( automationCaptureBlocker, ::sw::AutomationBlocker, ::sw::AutomationBlockerRegistrar, id, pName, pReadiness, ::sw::AutomationBlockScope::Capture )
-
-    /**
-     * @brief 사진 앞 렌더 정착 조건을 등록합니다(.cpp 의 파일 범위, `namespace sw` 안). 그 상태(TAA 기록 · 노출 적응)를 만든 기능이 제 폴더에서 등록한다(`AutomationBlockScope::RenderStable`).
-     * @param pConfigure 문턱(`Config/Dev/DevConfig.json:_scenarioRun` 의 `_mapConditionThreshold.<pName>`)을 받는 함수(`AutomationConditionConfigureFunction`) — 칸이 없으면 시나리오가 읽기 오류로 시작하지 않는다
-     */
-    #define SW_AUTOMATION_STABILITY_CONDITION( id, pName, pReadiness, pConfigure ) \
-        SW_DEV_REGISTRATION_PATH_CHECK( "SW_AUTOMATION_STABILITY_CONDITION" );     \
-        SW_STATIC_REGISTRATION( automationStabilityCondition, ::sw::AutomationBlocker, ::sw::AutomationBlockerRegistrar, id, pName, pReadiness, ::sw::AutomationBlockScope::RenderStable, pConfigure )
-
-#else
-
-// 자동화를 뺀 배포본(`SW_SHIPPING`): 시나리오 단계 · 막는 것은 개발 전용 소스에만 둔다 — 배포가 짓는 TU 에 두면 컴파일되지 않는다.
-    #define SW_AUTOMATION_STEP( id, pKind, pRun, pValidate, options, source )      static_assert( false, "SW_AUTOMATION_STEP is a development registration: move it to a development-only source (a Dev/ folder of DevFolders.json, Tests/, DevTools or GameFrameworkDev) - shipping does not build those" )
-    #define SW_AUTOMATION_START_BLOCKER( id, pName, pReadiness )                   static_assert( false, "SW_AUTOMATION_START_BLOCKER is a development registration: move it to a development-only source (a Dev/ folder of DevFolders.json, Tests/, DevTools or GameFrameworkDev) - shipping does not build those" )
-    #define SW_AUTOMATION_CLOCK_HOLDER( id, pName, pReadiness )                    static_assert( false, "SW_AUTOMATION_CLOCK_HOLDER is a development registration: move it to a development-only source (a Dev/ folder of DevFolders.json, Tests/, DevTools or GameFrameworkDev) - shipping does not build those" )
-    #define SW_AUTOMATION_FINISH_BLOCKER( id, pName, pReadiness )                  static_assert( false, "SW_AUTOMATION_FINISH_BLOCKER is a development registration: move it to a development-only source (a Dev/ folder of DevFolders.json, Tests/, DevTools or GameFrameworkDev) - shipping does not build those" )
-    #define SW_AUTOMATION_CAPTURE_BLOCKER( id, pName, pReadiness )                 static_assert( false, "SW_AUTOMATION_CAPTURE_BLOCKER is a development registration: move it to a development-only source (a Dev/ folder of DevFolders.json, Tests/, DevTools or GameFrameworkDev) - shipping does not build those" )
-    #define SW_AUTOMATION_STABILITY_CONDITION( id, pName, pReadiness, pConfigure ) static_assert( false, "SW_AUTOMATION_STABILITY_CONDITION is a development registration: move it to a development-only source (a Dev/ folder of DevFolders.json, Tests/, DevTools or GameFrameworkDev) - shipping does not build those" )
-
-#endif // !SW_SHIPPING
+/**
+ * @brief 사진 앞 렌더 정착 조건을 등록합니다(.cpp 의 파일 범위, `namespace sw` 안). 그 상태(TAA 기록 · 노출 적응)를 만든 기능이 제 폴더에서 등록한다(`AutomationBlockScope::RenderStable`).
+ * @param pConfigure 문턱(`Config/Dev/DevConfig.json:_scenarioRun` 의 `_mapConditionThreshold.<pName>`)을 받는 함수(`AutomationConditionConfigureFunction`) — 칸이 없으면 시나리오가 읽기 오류로 시작하지 않는다
+ */
+#define SW_AUTOMATION_STABILITY_CONDITION( id, pName, pReadiness, pConfigure ) \
+    SW_DEV_REGISTRATION_PATH_CHECK( "SW_AUTOMATION_STABILITY_CONDITION" );     \
+    SW_STATIC_REGISTRATION( automationStabilityCondition, ::sw::AutomationBlocker, ::sw::AutomationBlockerRegistrar, id, pName, pReadiness, ::sw::AutomationBlockScope::RenderStable, pConfigure )

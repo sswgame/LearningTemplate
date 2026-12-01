@@ -11,9 +11,6 @@
 
 #include "DevTools/Client/Automation/Scenario/AutomationBackendSteps.h"
 
-#include "Engine/Automation/Scenario/AutomationScenario.h"
-#include "Engine/Automation/Scenario/AutomationStepRegistry.h"
-#include "Engine/Automation/Scenario/IAutomationStepContext.h"
 #include "Engine/Automation/Watch/AutomationWatchRegistry.h"
 #include "Engine/Config/RHIBackend.h"
 #include "Engine/Console/DevCommandRegistrySubsystem.h"
@@ -29,6 +26,10 @@
 #include "Engine/Renderer/RenderThreadSubsystem.h"
 
 #include "sw/config/TimeLimits.gen.h"
+
+#include "EngineDev/Automation/AutomationScenario.h"
+#include "EngineDev/Automation/AutomationStepRegistry.h"
+#include "EngineDev/Automation/IAutomationStepContext.h"
 
 namespace sw
 {
