@@ -60,7 +60,7 @@ namespace sw
         LoadBotMetrics();
 
         /** @brief 끝난 동작 하나 — @p errorKey 가 비면 성공입니다. */
-        void recordLatency( LoadBotAction action, int64 latencyUs, string_view errorKey );
+        void recordLatency( LoadBotAction action, Duration latency, string_view errorKey );
         void recordPush( uint16 pushKind );
         void recordConnection( bool bOpened );
         void recordDisconnect();

@@ -109,7 +109,7 @@ namespace sw
         void shutdown();
 
         /** @brief 단계를 진행합니다(기다림 · 응답 대기면 시한만 본다). 시나리오를 다 돌았거나 연결을 잃고 멈췄으면 false. */
-        bool update( MonotonicMilliseconds now );
+        bool update( MonotonicNanoseconds now );
 
         // 실행기가 넘긴다 — 이 봇의 연결 사건
         void handleOpened( StreamMessageEndpoint* pEndpoint, NetRequestClient* pRequestClient, StreamConnectionHandle handle );
@@ -147,7 +147,7 @@ namespace sw
 
         const LoadBotStep* findCurrentStep() const;
         void               advance();
-        void               startStep( const LoadBotStep& step, MonotonicMilliseconds now );
+        void               startStep( const LoadBotStep& step, MonotonicNanoseconds now );
         void               startLogin( const LoadBotStep& step );
         bool               startRemoteStep( const LoadBotStep& step );
         void               finishStep( string_view errorKey );
@@ -155,11 +155,11 @@ namespace sw
         string             expandText( const string& text );
         void               pollNotifications();
         void               pollAccountReplies();
-        void               pollMatchResult( MonotonicMilliseconds now );
+        void               pollMatchResult( MonotonicNanoseconds now );
         void               pollGameSession();
         void               startPick( const LoadBotStep& step );
-        void               startTrade( const LoadBotStep& step, MonotonicMilliseconds now );
-        void               pollTrade( MonotonicMilliseconds now );
+        void               startTrade( const LoadBotStep& step, MonotonicNanoseconds now );
+        void               pollTrade( MonotonicNanoseconds now );
         /** @brief 비밀번호 로그인의 계정 이름입니다 — 가입과 로그인이 같은 이름을 써야 한다(씨앗 · 봇 번호). */
         string makeLoginName() const;
         string makeGuildName() const;
@@ -225,8 +225,8 @@ namespace sw
         StreamConnectionHandle     _connection;
         AccountID                  _accountID;
         uint64                     _tradeID; ///< 이 거래 단계의 거래(0 이면 아직 없다)
-        MonotonicMilliseconds      _waitUntilMs;
-        int64                      _requestStartUs; ///< 지연을 잴 기준 시각이다 — 열린 루프면 보내려던 시각이다
+        MonotonicNanoseconds       _waitUntil;
+        MonotonicNanoseconds       _requestStart; ///< 지연을 잴 기준 시각이다. 열린 루프면 보내려던 시각이다
         int32                      _botIndex;
         int32                      _sendSequence;
         AccountMethodName          _pendingAccountOperation;

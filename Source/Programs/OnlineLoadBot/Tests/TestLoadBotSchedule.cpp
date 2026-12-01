@@ -14,33 +14,47 @@
 
 using namespace sw;
 
+namespace
+{
+    /** @brief 시계 기준점에서 @p microseconds 뒤의 시각입니다. 아래 기대값을 마이크로초로 적으려고 둔다. */
+    MonotonicNanoseconds atUs( int64 microseconds )
+    {
+        return MonotonicNanoseconds{} + Duration::fromMicroseconds( microseconds );
+    }
+    int64 toUs( MonotonicNanoseconds time )
+    {
+        return ( time - MonotonicNanoseconds{} ).toMicroseconds();
+    }
+    constexpr Duration kWait = Duration::fromMicroseconds( 1000 );
+} // namespace
+
 /** @brief [LoadBotScheduleTest] 열린 루프: 응답이 기다림보다 오래 걸려도 다음 단계의 지연은 보내려던 시각부터 잰다 — 닫힌 루프는 그 시간을 지연에서 숨긴다(coordinated omission) */
 SW_TEST_CASE( LoadBotScheduleTest, OpenPacingMeasuresFromTargetSendTime )
 {
     LoadBotSchedule open{ LoadBotPacing::Open };
-    open.start( 0 );
-    SW_EXPECT_EQUAL( int64( 0 ), open.beginStep( 0 ) );           // 첫 요청을 0 에 보냈다
-    SW_EXPECT_EQUAL( int64( 1000 ), open.addWait( 1000, 5000 ) ); // 응답은 5000 에 왔다 — 다음은 1000 에 보내려던 것이다(이미 지났다)
-    SW_EXPECT_EQUAL( int64( 1000 ), open.beginStep( 5000 ) );     // 지연은 1000 부터 잰다
-    SW_EXPECT_EQUAL( int64( 2000 ), open.addWait( 1000, 5200 ) ); // 보내는 간격은 서버 속도와 무관하다
-    SW_EXPECT_EQUAL( int64( 2000 ), open.beginStep( 6000 ) );     // 6000 에 보냈어도 2000 에 보내려던 것이다
-    SW_EXPECT_EQUAL( int64( 7000 ), open.beginStep( 7000 ) );     // 기다림 없이 이어진 단계는 실제로 보낸 시각부터다(앞 응답이 있어야 보낸다)
+    open.start( atUs( 0 ) );
+    SW_EXPECT_EQUAL( int64( 0 ), toUs( open.beginStep( atUs( 0 ) ) ) );            // 첫 요청을 0 에 보냈다
+    SW_EXPECT_EQUAL( int64( 1000 ), toUs( open.addWait( kWait, atUs( 5000 ) ) ) ); // 응답은 5000 에 왔다 — 다음은 1000 에 보내려던 것이다(이미 지났다)
+    SW_EXPECT_EQUAL( int64( 1000 ), toUs( open.beginStep( atUs( 5000 ) ) ) );      // 지연은 1000 부터 잰다
+    SW_EXPECT_EQUAL( int64( 2000 ), toUs( open.addWait( kWait, atUs( 5200 ) ) ) ); // 보내는 간격은 서버 속도와 무관하다
+    SW_EXPECT_EQUAL( int64( 2000 ), toUs( open.beginStep( atUs( 6000 ) ) ) );      // 6000 에 보냈어도 2000 에 보내려던 것이다
+    SW_EXPECT_EQUAL( int64( 7000 ), toUs( open.beginStep( atUs( 7000 ) ) ) );      // 기다림 없이 이어진 단계는 실제로 보낸 시각부터다(앞 응답이 있어야 보낸다)
 
     LoadBotSchedule closed{ LoadBotPacing::Closed };
-    closed.start( 0 );
-    SW_EXPECT_EQUAL( int64( 0 ), closed.beginStep( 0 ) );
-    SW_EXPECT_EQUAL( int64( 6000 ), closed.addWait( 1000, 5000 ) ); // 응답 뒤부터 센다
-    SW_EXPECT_EQUAL( int64( 6000 ), closed.beginStep( 6000 ) );
+    closed.start( atUs( 0 ) );
+    SW_EXPECT_EQUAL( int64( 0 ), toUs( closed.beginStep( atUs( 0 ) ) ) );
+    SW_EXPECT_EQUAL( int64( 6000 ), toUs( closed.addWait( kWait, atUs( 5000 ) ) ) ); // 응답 뒤부터 센다
+    SW_EXPECT_EQUAL( int64( 6000 ), toUs( closed.beginStep( atUs( 6000 ) ) ) );
 }
 
 /** @brief [LoadBotScheduleTest] 열린 루프에서 시각표보다 일찍 깨면(틱 간격) 실제로 보낸 시각부터 잰다 — 음수 지연이 생기지 않는다 */
 SW_TEST_CASE( LoadBotScheduleTest, OpenPacingNeverAnchorsAfterTheSend )
 {
     LoadBotSchedule open{ LoadBotPacing::Open };
-    open.start( 100 );
-    (void)open.beginStep( 100 );
-    SW_EXPECT_EQUAL( int64( 1100 ), open.addWait( 1000, 300 ) );
-    SW_EXPECT_EQUAL( int64( 1100 ), open.beginStep( 1100 ) );
+    open.start( atUs( 100 ) );
+    (void)open.beginStep( atUs( 100 ) );
+    SW_EXPECT_EQUAL( int64( 1100 ), toUs( open.addWait( kWait, atUs( 300 ) ) ) );
+    SW_EXPECT_EQUAL( int64( 1100 ), toUs( open.beginStep( atUs( 1100 ) ) ) );
 }
 
 /** @brief [LoadBotScheduleTest] 시나리오는 `_pacing` 을 반드시 적고(숨은 기본값 없음), 모르는 값은 거절한다 */
@@ -90,12 +104,12 @@ SW_TEST_CASE( LoadBotScheduleTest, ArrivalScheduleFollowsTheRate )
 {
     const LoadBotArrivalSchedule schedule{ 10, Duration::fromSeconds( 2 ) }; // 초당 10 개, 2 초
     SW_EXPECT_EQUAL( int64( 20 ), schedule.getTotalCount() );
-    SW_EXPECT_EQUAL( int64( 0 ), schedule.computeDueCount( -1 ) );
-    SW_EXPECT_EQUAL( int64( 1 ), schedule.computeDueCount( 0 ) );
-    SW_EXPECT_EQUAL( int64( 1 ), schedule.computeDueCount( 99999 ) );
-    SW_EXPECT_EQUAL( int64( 2 ), schedule.computeDueCount( 100000 ) );
-    SW_EXPECT_EQUAL( int64( 11 ), schedule.computeDueCount( 1000000 ) );
-    SW_EXPECT_EQUAL( int64( 20 ), schedule.computeDueCount( 5000000 ) ); // 길이가 지나면 더 오지 않는다
+    SW_EXPECT_EQUAL( int64( 0 ), schedule.computeDueCount( Duration::fromMicroseconds( -1 ) ) );
+    SW_EXPECT_EQUAL( int64( 1 ), schedule.computeDueCount( Duration::zero() ) );
+    SW_EXPECT_EQUAL( int64( 1 ), schedule.computeDueCount( Duration::fromMicroseconds( 99999 ) ) );
+    SW_EXPECT_EQUAL( int64( 2 ), schedule.computeDueCount( Duration::fromMilliseconds( 100 ) ) );
+    SW_EXPECT_EQUAL( int64( 11 ), schedule.computeDueCount( Duration::fromSeconds( 1 ) ) );
+    SW_EXPECT_EQUAL( int64( 20 ), schedule.computeDueCount( Duration::fromSeconds( 5 ) ) ); // 길이가 지나면 더 오지 않는다
 }
 
 namespace

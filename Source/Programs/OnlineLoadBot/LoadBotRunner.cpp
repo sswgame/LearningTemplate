@@ -26,8 +26,8 @@ namespace sw
         , _pTransport{ nullptr }
         , _start{}
         , _runID{ 0 }
-        , _manualNowMs{ 0 }
-        , _manualStartMs{ 0 }
+        , _manualNow{}
+        , _manualStart{}
         , _arrivedCount{ 0 }
         , _launchedCount{ 0 }
         , _bManualClock{ SW_FALSE }
@@ -94,21 +94,16 @@ namespace sw
     void LoadBotRunner::setManualClock( MonotonicMilliseconds now )
     {
         if ( _bManualClock == SW_FALSE )
-            _manualStartMs = now;
+            _manualStart = now;
         _bManualClock = SW_TRUE;
-        _manualNowMs  = now;
+        _manualNow    = now;
     }
 
-    int64 LoadBotRunner::getNowUs() const
+    MonotonicNanoseconds LoadBotRunner::getNow() const
     {
         if ( _bManualClock == SW_TRUE )
-            return ( _manualNowMs - _manualStartMs ).toMicroseconds();
-        return _start.has_value() ? ( MonotonicClock::now() - *_start ).toMicroseconds() : 0;
-    }
-
-    MonotonicMilliseconds LoadBotRunner::getNowMs() const
-    {
-        return kRunStart + Duration::fromMicroseconds( getNowUs() );
+            return kRunStart + ( _manualNow - _manualStart );
+        return _start.has_value() ? kRunStart + ( MonotonicClock::now() - *_start ) : kRunStart;
     }
 
     Duration LoadBotRunner::computeLaunchOffset( int32 botIndex ) const
@@ -122,7 +117,7 @@ namespace sw
             return false;
         if ( _bManualClock == SW_FALSE && _start.has_value() == false )
             _start = MonotonicClock::now();
-        const MonotonicMilliseconds now = getNowMs();
+        const MonotonicNanoseconds now = getNow();
         (void)_pTransport->pollIO( 0 );
         (void)_endpoint.poll( *this );
         _requestClient.update();
@@ -141,7 +136,7 @@ namespace sw
         return bAllDone == false && bTimedOut == false;
     }
 
-    bool LoadBotRunner::launchDueBots( MonotonicMilliseconds now )
+    bool LoadBotRunner::launchDueBots( MonotonicNanoseconds now )
     {
         if ( _scenario._executor == LoadBotExecutor::PerUserIterations )
         {
@@ -152,7 +147,7 @@ namespace sw
             }
             return _launchedCount == getBotCount();
         }
-        const int64 dueCount = _arrivalSchedule.computeDueCount( getNowUs() );
+        const int64 dueCount = _arrivalSchedule.computeDueCount( now - kRunStart );
         while ( _arrivedCount < dueCount )
         {
             ++_arrivedCount;
