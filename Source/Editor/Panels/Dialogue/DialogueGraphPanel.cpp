@@ -91,8 +91,10 @@ namespace sw::editor
         // ------------------------------------------------------------------------------
         /** @brief 기본 샘플 노드를 구성합니다. */
         void ensureDefaults() override;
-        /** @brief 문서를 읽어 내용을 채웁니다. 읽음 표시는 기반 클래스가 결과를 보고 합니다(`EditorDocumentPanel::reloadDocument`). */
-        ToolAssetLoadResult loadDocument( string_view path ) override;
+        /** @brief 그래프 문서를 새 값에 읽습니다(`EditorGraphDocumentPanel::readGraph`). */
+        ToolAssetLoadResult readGraph( string_view path, DialogueGraphAsset& outStaged ) const override;
+        /** @brief 새 문서의 미리보기와 고른 노드를 비웁니다. */
+        void onGraphApplied( string_view path ) noexcept override;
         /** @brief 대화 그래프를 JSON 파일로 저장합니다. */
 
         /** @brief 지정한 타입의 노드를 특성 테이블의 기본값으로 추가하고 그 id 를 반환합니다. */
@@ -426,15 +428,15 @@ namespace sw::editor
         DialogueGraphEditModel::makeDefaultGraph( _graph );
     }
 
-    ToolAssetLoadResult DialogueGraphPanel::loadDocument( string_view path )
+    ToolAssetLoadResult DialogueGraphPanel::readGraph( string_view path, DialogueGraphAsset& outStaged ) const
     {
-        DialogueGraphAsset        data;
-        const ToolAssetLoadResult result = DialogueGraphEditModel::loadGraph( data, path );
-        if ( result == ToolAssetLoadResult::Malformed )
-            return result; // 열린 그래프 · 미리보기가 그대로다
-        applyLoadedGraph( std::move( data ), result );
+        return DialogueGraphEditModel::loadGraph( outStaged, path );
+    }
+
+    void DialogueGraphPanel::onGraphApplied( string_view path ) noexcept
+    {
         _preview.resetForDocument( path );
-        return result;
+        _selectedNodeID = 0; // 앞 문서의 노드 id 라 새 그래프에서는 다른 노드이거나 없다
     }
 
     bool DialogueGraphPanel::saveDocument( AssetWriter& writer )

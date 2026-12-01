@@ -6,12 +6,14 @@
 #include "Core/TestFramework/TestCaseRegistration.h"
 
 #include "Editor/Common/GUI/Panel/EditorDocumentPanel.h"
+#include "Editor/Common/GUI/Panel/EditorGraphDocumentPanel.h"
 #include "Editor/Common/Workspace/EditorSubsystems.h"
 #include "Editor/Common/Workspace/EditorWorkspaceSubsystem.h"
 #include "Editor/Common/Workspace/Undo/CommandStack.h"
 #include "Editor/Common/Workspace/Undo/DocumentEditRecorder.h"
 
 #include "Engine/Animation/Sprite/SpriteClipAsset.h"
+#include "Engine/Dialogue/DialogueGraphAsset.h"
 
 using namespace sw;
 using namespace sw::editor;
@@ -183,4 +185,73 @@ SW_TEST_CASE( EditorDocumentPanelStackTest, AFailedSwitchKeepsTheOpenPath )
     SW_EXPECT_FALSE( panel.isDocumentLoadFailed() );
     SW_EXPECT_TRUE( panel.getLoadedAssetPath() == good );
     workspace.setFocusedAssetPath( focusBefore.c_str() );
+}
+
+namespace
+{
+    /** @brief 디스크 대신 노드 id 하나로 그래프를 읽는 그래프 문서 패널입니다. 캔버스는 그리지 않는다. */
+    class GraphProbePanel final : public EditorGraphDocumentPanel<DialogueGraphAsset>
+    {
+    public:
+        uint32 _diskNodeID{ 7 };
+        uint32 _appliedCount{ 0 };
+        uint8  _bDiskMalformed : 1;
+
+        GraphProbePanel()
+            : EditorGraphDocumentPanel{ EditorAssetType{ DialogueGraphAsset::kAssetType }, "Move Probe Nodes", []( ax::NodeEditor::EditorContext* ) {} }
+            , _bDiskMalformed{ SW_FALSE }
+        {
+        }
+
+        using EditorDocumentPanel::isDocumentLoadFailed;
+        using EditorDocumentPanel::reloadDocument;
+
+        /** @brief 열린 그래프가 노드 @p nodeID 하나뿐이면 true 입니다. */
+        bool hasOnlyNode( uint32 nodeID ) const { return _graph._listNode.size() == 1 && _graph._listNode[0]._id == nodeID; }
+
+    protected:
+        void               drawDocumentContent() override {}
+        [[nodiscard]] bool saveDocument( AssetWriter& /*writer*/ ) override { return true; }
+        void               ensureDefaults() override
+        {
+            NodeType node{};
+            node._id = 1;
+            _graph._listNode.push_back( node );
+        }
+
+    private:
+        ToolAssetLoadResult readGraph( string_view /*path*/, DialogueGraphAsset& outStaged ) const override
+        {
+            if ( _bDiskMalformed == SW_TRUE )
+                return ToolAssetLoadResult::Malformed;
+            NodeType node{};
+            node._id = _diskNodeID;
+            outStaged._listNode.push_back( node );
+            return ToolAssetLoadResult::Loaded;
+        }
+        void onGraphApplied( string_view /*path*/ ) noexcept override { ++_appliedCount; }
+    };
+} // namespace
+
+/** @brief [EditorDocumentPanelStackTest] 그래프 문서를 읽지 못하면 열린 그래프 · 패널 상태(넘겨받기 뒤 정리)가 그대로이고, 읽으면 새 그래프를 넘겨받는다 */
+SW_TEST_CASE( EditorDocumentPanelStackTest, AFailedGraphReadKeepsTheGraph )
+{
+    GraphProbePanel panel;
+    panel.reloadDocument();
+    SW_REQUIRE_TRUE( panel.hasOnlyNode( 7 ) );
+    SW_REQUIRE_EQUAL( 1u, panel._appliedCount );
+
+    SW_EXPECT_LOG( "EditorDocumentPanel.CouldNotLoadSaving" );
+    panel._bDiskMalformed = SW_TRUE;
+    panel.reloadDocument();
+    SW_EXPECT_TRUE( panel.isDocumentLoadFailed() );
+    SW_EXPECT_TRUE( panel.hasOnlyNode( 7 ) );
+    SW_EXPECT_EQUAL( 1u, panel._appliedCount );
+
+    panel._bDiskMalformed = SW_FALSE;
+    panel._diskNodeID     = 9;
+    panel.reloadDocument();
+    SW_EXPECT_FALSE( panel.isDocumentLoadFailed() );
+    SW_EXPECT_TRUE( panel.hasOnlyNode( 9 ) );
+    SW_EXPECT_EQUAL( 2u, panel._appliedCount );
 }
