@@ -454,7 +454,7 @@ namespace sw
                     {
                         const int64 sign = posting._to == account ? 1 : ( posting._from == account ? -1 : 0 );
                         if ( sign != 0 )
-                            line._listChange.push_back( LedgerBalance{ posting._assetID.getText(), sign * posting._amount, 0 } );
+                            line._listChange.push_back( LedgerBalance{ posting._assetID, sign * posting._amount, 0 } );
                     }
                 }
                 StringBuilder<constant::buffer::kMax32> subject;

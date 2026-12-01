@@ -41,7 +41,7 @@ namespace sw::editor
             {
                 for ( const LedgerBalance& balance : lookup._listBalance )
                 {
-                    if ( balance._assetID == "cur.gold" )
+                    if ( balance._assetID.getText() == "cur.gold" )
                         return balance._amount;
                 }
                 return 0;

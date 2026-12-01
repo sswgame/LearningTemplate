@@ -810,13 +810,7 @@ namespace sw
                     LedgerTransferRequest transfer;
                     for ( const LedgerBalance& balance : listBalance ) // 자산 종류는 맡기기가 `kMaxDepositorAsset`(다리 상한) 안으로 막는다
                     {
-                        const optional<LedgerAssetID> assetID = LedgerAssetID::tryParse( balance._assetID );
-                        if ( assetID.has_value() == false )
-                        {
-                            SW_LOG_ERROR_ID( "GuildLogic.ShareAssetInvalid", "A guild share holds the asset '%#' outside the ledger rule - the share is not refunded", balance._assetID.c_str() );
-                            return failLedger( LedgerResult::Invalid );
-                        }
-                        transfer.addPosting( share, LedgerHolder::makeAccount( depositorID ), *assetID, balance._amount );
+                        transfer.addPosting( share, LedgerHolder::makeAccount( depositorID ), balance._assetID, balance._amount );
                     }
                     transfer._journalKey = _request._journalKey;
                     transfer._reason     = Internal::kRefundReason;
@@ -856,9 +850,8 @@ namespace sw
             {
                 using Internal                              = GuildLogicInternal;
                 const GuildStorageCursor&     cursor        = _request._storageCursor;
-                const optional<LedgerAssetID> cursorAssetID = cursor.isEnd() ? optional<LedgerAssetID>{} : LedgerAssetID::tryParse( cursor._assetID );
-                const bool                    bInvalidPage  = _request._storageMaxCount < 1 || ( cursor.isEnd() == false && cursorAssetID.has_value() == false ) ||
-                                          ( cursor.isEnd() && cursor._depositorID != kInvalidAccountID );
+                const optional<LedgerAssetID> cursorAssetID = cursor.isEnd() ? optional<LedgerAssetID>{} : optional<LedgerAssetID>{ cursor._assetID };
+                const bool                    bInvalidPage  = _request._storageMaxCount < 1 || ( cursor.isEnd() && cursor._depositorID != kInvalidAccountID );
                 if ( bInvalidPage )
                     return fail( SocialServiceResult::fail( OnlineError::kInvalidRequest ) );
                 const int32 maxCount = std::min( _request._storageMaxCount, GuildLimit::kMaxStoragePage );
@@ -1072,7 +1065,7 @@ namespace sw
                     bool bHeld = false;
                     for ( const LedgerBalance& balance : listBalance )
                     {
-                        bHeld = bHeld || balance._assetID == _request._assetID.getText();
+                        bHeld = bHeld || balance._assetID == _request._assetID;
                     }
                     if ( bHeld == false && listBalance.size() >= static_cast<size_t>( GuildLimit::kMaxDepositorAsset ) )
                         return fail( SocialResult::StorageLimit ); // 떠날 때 몫 전체를 이동 하나(다리 상한)로 돌려준다
@@ -1111,7 +1104,7 @@ namespace sw
                 }
                 LedgerBalance balance; // 다시 온 요청이면 이동 뒤 잔액이 없을 수 있어 지금 잔액을 읽는다
                 if ( Ledger::readBalance( connection, storage, _request._assetID, balance ) == ServiceStoreResult::Ok )
-                    _serviceResult._listStorage.push_back( GuildStorageItem{ _request._assetID.getText(), balance._amount, itemDepositorID } );
+                    _serviceResult._listStorage.push_back( GuildStorageItem{ _request._assetID, balance._amount, itemDepositorID } );
                 return ServiceStoreResult::Ok;
             }
 
@@ -1300,7 +1293,7 @@ namespace sw
                         return ServiceStoreResult::Ok;
                     LedgerTransferRequest                    request;
                     StringBuilder<constant::buffer::kMax128> journalKey;
-                    journalKey.appendFormat( "%#%#", journalPrefix, listBalance.front()._assetID );
+                    journalKey.appendFormat( "%#%#", journalPrefix, listBalance.front()._assetID.getText() );
                     request._journalKey = string( journalKey.view() );
                     request._reason     = "account.delete";
                     request._time       = now;
@@ -1309,13 +1302,7 @@ namespace sw
                                                                                                                        : static_cast<size_t>( LedgerConstant::kMaxPostingCount );
                     for ( size_t index = 0; index < count; ++index )
                     {
-                        const optional<LedgerAssetID> assetID = LedgerAssetID::tryParse( listBalance[index]._assetID );
-                        if ( assetID.has_value() == false )
-                        {
-                            SW_LOG_ERROR_ID( "GuildLogic.EscrowBurnAssetInvalid", "A guild escrow holds the asset '%#' outside the ledger rule - it is not burned", listBalance[index]._assetID.c_str() );
-                            return ServiceStoreResult::Invalid;
-                        }
-                        request.addPosting( holder, LedgerHolder::makeSink(), *assetID, listBalance[index]._amount );
+                        request.addPosting( holder, LedgerHolder::makeSink(), listBalance[index]._assetID, listBalance[index]._amount );
                     }
                     ServiceTransaction   transaction;
                     LedgerTransferResult result;

@@ -184,7 +184,7 @@ namespace sw::editor
             {
                 ImGui::TableNextRow();
                 ImGui::TableSetColumnIndex( 0 );
-                ImGui::TextUnformatted( balance._assetID.c_str() );
+                ImGui::TextUnformatted( balance._assetID.getText().c_str() );
                 ImGui::TableSetColumnIndex( 1 );
                 ImGui::TextUnformatted( AdminToolSubsystem::formatBalance( balance ).c_str() );
             }

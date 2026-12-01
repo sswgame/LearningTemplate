@@ -1093,7 +1093,7 @@ SW_TEST_CASE( EconomyReceiptsTest, WalletAndHistoryReflectMoves )
     {
         for ( const LedgerBalance& change : entry._listChange )
         {
-            if ( change._assetID == "cur.gem_paid" )
+            if ( change._assetID.getText() == "cur.gem_paid" )
                 total += change._amount;
         }
     }

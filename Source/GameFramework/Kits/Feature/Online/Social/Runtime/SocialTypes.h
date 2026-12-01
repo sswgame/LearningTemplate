@@ -237,8 +237,8 @@ namespace sw
     struct GuildStorageItem
     {
         REFLECT_BODY();
-        PROPERTY( MaxCount = LedgerConstant::kMaxAssetIDSize )
-        string _assetID{};
+        PROPERTY()
+        LedgerAssetID _assetID{};
         PROPERTY()
         int64 _amount{ 0 };
         PROPERTY()
@@ -255,12 +255,12 @@ namespace sw
     struct GuildStorageCursor
     {
         REFLECT_BODY();
-        PROPERTY( MaxCount = LedgerConstant::kMaxAssetIDSize )
-        string _assetID{};
+        PROPERTY()
+        LedgerAssetID _assetID{};
         PROPERTY()
         AccountID _depositorID{ kInvalidAccountID };
 
-        [[nodiscard]] bool isEnd() const { return _assetID.empty(); }
+        [[nodiscard]] bool isEnd() const { return _assetID.isEmpty(); }
     };
 } // namespace sw
 

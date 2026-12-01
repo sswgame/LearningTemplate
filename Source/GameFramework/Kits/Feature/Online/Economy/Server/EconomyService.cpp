@@ -541,7 +541,7 @@ namespace sw
             for ( const LedgerAssetAudit& asset : report._listAsset )
             {
                 const vector<MetricLabel> listLabel = {
-                    { "asset", asset._assetID }
+                    { "asset", asset._assetID.getText() }
                 };
                 MetricGauge* pIssued    = _pMetricRegistry->registerGauge( "economy_issued_total", "Amount minted per asset (ledger audit)", listLabel );
                 MetricGauge* pBurned    = _pMetricRegistry->registerGauge( "economy_burned_total", "Amount burned per asset (ledger audit)", listLabel );

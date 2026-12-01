@@ -47,7 +47,7 @@ namespace sw::editor
             static LedgerBalance* findBalance( vector<LedgerBalance>& inoutListBalance, string_view assetID )
             {
                 return VectorUtil::findIf( inoutListBalance, [&]( LedgerBalance& balance )
-                { return string_view( balance._assetID ) == assetID; } );
+                { return balance._assetID.getText() == assetID; } );
             }
 
             static bool isRoleAtLeast( AdminRole role, AdminRole required )
@@ -94,7 +94,7 @@ namespace sw::editor
         playerOne._accountID   = kSeedPlayerID;
         playerOne._displayName = "Player One";
         LedgerBalance gold;
-        gold._assetID = "cur.gold";
+        gold._assetID = *LedgerAssetID::tryParse( "cur.gold" );
         gold._amount  = AdminCommandProviderInternal::kSeedPlayerGold;
         gold._version = 1;
         playerOne._listBalance.push_back( gold );
@@ -222,7 +222,7 @@ namespace sw::editor
         if ( pBalance == nullptr )
         {
             LedgerBalance created;
-            created._assetID = request._assetID.getText();
+            created._assetID = request._assetID;
             pAccount->_listBalance.push_back( std::move( created ) );
             pBalance = &pAccount->_listBalance.back();
         }
