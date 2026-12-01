@@ -353,9 +353,9 @@ namespace sw::editor
     int32 MeshModifiersPanel::drawStackRows( MeshModifierEditorSubsystem& session, MeshModifierStack& stack, int32 selectedIndex, const utf8* pMarkPrefix, int32* pOutEnterIndex )
     {
         int32 selected    = selectedIndex;
-        int32 removeIndex = -1;
-        int32 upIndex     = -1;
-        int32 downIndex   = -1;
+        int32 removeIndex = constant::invalid_index::kInt32;
+        int32 upIndex     = constant::invalid_index::kInt32;
+        int32 downIndex   = constant::invalid_index::kInt32;
         // 묶음(Deformable) 줄은 ">" 단추로 그 하위 스택에 들어간다 - 단추 칸만큼 이름 칸을 줄인다
         const float32 buttonWidth = pOutEnterIndex != nullptr ? 115.0f : 90.0f;
         for ( int32 index = 0; index < stack.getModifierCount(); ++index )
@@ -440,7 +440,7 @@ namespace sw::editor
             const optional<int32> added = drawAddMenu( session, shown, "meshmodifiers.nested" );
             if ( added.has_value() )
                 _model.setNestedSelectedIndex( *added );
-            int32 enterIndex = -1;
+            int32 enterIndex = constant::invalid_index::kInt32;
             _model.setNestedSelectedIndex( drawStackRows( session, shown, _model.getNestedSelectedIndex(), "meshmodifiers.nested.row", &enterIndex ) );
             if ( enterIndex >= 0 )
                 _model.requestEnterNested( enterIndex );

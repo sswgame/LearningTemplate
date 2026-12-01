@@ -198,7 +198,7 @@ namespace sw
                         return {};
                     if ( bIsRule )
                         return unexpected( Error{ ErrorKind::InvalidArgument, "tolerance goes with near · oppositeOf · sameAs · differsFrom (is · isAsset · isOneOf compare text)" } );
-                    float32 tolerance = AutomationStepArgsUtil::kWatchNearTolerance;
+                    float32 tolerance = MathUtil::kLooseEpsilon;
                     return AutomationStepArgsUtil::readFloat( step, "tolerance", tolerance ); // sameAs · differsFrom 을 수로 견준다
                 }
                 if ( step.findAttribute( "increaseBy" ) != nullptr )
@@ -208,10 +208,10 @@ namespace sw
                 }
                 if ( step.findAttribute( "oppositeOf" ) != nullptr )
                 {
-                    float32 tolerance = AutomationStepArgsUtil::kWatchNearTolerance;
+                    float32 tolerance = MathUtil::kLooseEpsilon;
                     return AutomationStepArgsUtil::readFloat( step, "tolerance", tolerance ); // 기억한 수는 실행 때 본다
                 }
-                const expected<AutomationStepArgsUtil::NumberComparison> comparison = AutomationStepArgsUtil::parseNumberComparison( step, AutomationStepArgsUtil::kWatchNearTolerance );
+                const expected<AutomationStepArgsUtil::NumberComparison> comparison = AutomationStepArgsUtil::parseNumberComparison( step, MathUtil::kLooseEpsilon );
                 if ( comparison.has_value() == false )
                     return unexpected( comparison.error() );
                 return {};

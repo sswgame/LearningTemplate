@@ -226,7 +226,7 @@ namespace sw
         , _pMetricRegistry{ nullptr }
         , _digestComparer{ composition }
         , _digestSentRevision{ 0 }
-        , _digestServerConnection{ -1 }
+        , _digestServerConnection{ constant::invalid_index::kInt32 }
         , _shutdownNotice{}
         , _lostReason{}
         , _bServerJoined{ SW_FALSE }
@@ -685,7 +685,7 @@ namespace sw
         _bTicketBound  = SW_FALSE;
         _digestComparer.clear();
         _digestSentRevision     = 0;
-        _digestServerConnection = -1;
+        _digestServerConnection = constant::invalid_index::kInt32;
         _listEventScratch.clear();
         _latestServerTick = 0;
         _listenPort       = 0;
@@ -946,7 +946,7 @@ namespace sw
     {
         (void)reason;
         if ( _role == GameNetRole::Client )
-            _owner._digestServerConnection = -1;
+            _owner._digestServerConnection = constant::invalid_index::kInt32;
         else
             _owner._digestComparer.removePeer( connectionID );
     }

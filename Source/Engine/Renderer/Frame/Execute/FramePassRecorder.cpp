@@ -1345,7 +1345,6 @@ namespace sw
         // 앞 단계가 모은 목록 길이만큼만 돈다(언리얼 FInstanceCullingContext 의 뒤 단계 간접 디스패치 자리). 목록은 컬링이 UAV 로 묶으므로 같은 버퍼를 간접 인자로 읽지 못한다
         // (`_lateCullDispatchArgs` 설명). 되돌리기 커널이 뒤 단계 행이면 목록 머리의 그룹 수를 인자 버퍼로 옮긴다 — 패스 기록 면에는 버퍼 복사가 없다. 끝에 인자를 등록 접근(UAV)으로 되돌린다.
         const RenderGraphBufferUAV             orders = ViewGraphResource::occludedOrders();
-        constexpr uint32                       kArgs  = FrameResource::kLateDispatchArgsSlot;
         ComputeShaderParameters<GPUCullShader> argsParameters;
         argsParameters.set( GPUCullShader::CullParams, _lateCullCb._index );
         argsParameters.set( GPUCullShader::BatchInfo, scene.getBatchInfoSRV() );
@@ -1353,10 +1352,10 @@ namespace sw
         argsParameters.set( GPUCullShader::OccludedOrders, _occludedOrders._uav );
         if ( argsParameters.apply( cmd, _psoManager.getComputePSO( RenderPassKind::IndirectArgsReset ) ) )
             cmd.dispatchThreads( 1, 1, 1 );
-        graphContext.transition( orders, RenderGraphAccess::IndirectArgs, kArgs ); // UAV 쓰기 → 간접 인자 읽기 전이가 기다림을 함께 낸다
+        graphContext.transition( orders, RenderGraphAccess::IndirectArgs, FrameResource::kLateDispatchArgsSlot ); // UAV 쓰기 → 간접 인자 읽기 전이가 기다림을 함께 낸다
         if ( parameters.apply( cmd, _psoManager.getComputePSO( RenderPassKind::GPUCull ) ) )
             cmd.dispatchIndirect( _lateCullDispatchArgs._buffer, 0 );
-        graphContext.transition( orders, RenderGraphAccess::UnorderedAccess, kArgs );
+        graphContext.transition( orders, RenderGraphAccess::UnorderedAccess, FrameResource::kLateDispatchArgsSlot );
         // 더한 개수로 다시 모은다 — 앞 단계가 모은 인자는 깊이 프리패스가 이미 그렸다.
         graphContext.uavBarrier( ViewGraphResource::cullArgs() );
         dispatchArgsCompact( cmd, _lateCullCb, params._batchCount, 1u );

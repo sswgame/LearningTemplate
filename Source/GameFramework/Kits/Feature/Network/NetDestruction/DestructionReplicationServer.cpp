@@ -77,7 +77,7 @@ namespace sw
                 if ( ReplicatedLayout::readFull( reader, state, nullptr ) != LayoutReadResult::Ok )
                     return false;
                 // 비트 그대로 실은 회전이라 단위여야 한다 — 정규화로 덮지 않고 거절한다(스냅샷 읽기 `FractureNetworkSync::readSnapshot` 과 같은 허용치).
-                if ( state._rotation.isNormalized( FractureNetworkSync::kRotationNormTolerance ) == false )
+                if ( state._rotation.isNormalized( MathUtil::kCoarseEpsilon ) == false )
                     return false;
                 outPosition = state._position;
                 outRotation = state._rotation;

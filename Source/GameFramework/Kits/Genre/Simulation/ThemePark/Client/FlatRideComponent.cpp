@@ -12,7 +12,7 @@
 namespace sw
 {
     FlatRideComponent::FlatRideComponent()
-        : _rideIndex{ -1 }
+        : _rideIndex{ constant::invalid_index::kInt32 }
         , _spin{ 0.0f }
         , _angle{ 0.0f }
     {

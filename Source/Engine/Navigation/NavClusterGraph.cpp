@@ -24,9 +24,6 @@ namespace sw
                 bool operator>( const OpenNode& other ) const { return _estimate != other._estimate ? _estimate > other._estimate : _cluster > other._cluster; }
             };
 
-            /** @brief 낡은 열린 칸을 가리는 여유입니다(넣을 때 더한 추정과 지금 비용의 부동소수 차). */
-            static constexpr float32 kStaleEstimateTolerance = 1.0e-3f;
-
             static bool isTileBefore( const NavCluster& lhs, const NavCluster& rhs ) { return lhs._tileZ != rhs._tileZ ? lhs._tileZ < rhs._tileZ : lhs._tileX < rhs._tileX; }
         };
     } // namespace
@@ -138,7 +135,7 @@ namespace sw
                 break;
             const NavCluster& cluster = _listCluster[node._cluster];
             // 낡은 칸(더 싼 길로 다시 넣은 뒤 남은 것)은 건너뛴다.
-            if ( node._estimate > listCost[node._cluster] + float3::getDistance( cluster._center, goalCenter ) + Internal::kStaleEstimateTolerance )
+            if ( node._estimate > listCost[node._cluster] + float3::getDistance( cluster._center, goalCenter ) + MathUtil::kCoarseEpsilon )
                 continue;
             for ( uint32 edgeIndex = cluster._firstEdge; edgeIndex < cluster._firstEdge + cluster._edgeCount; ++edgeIndex )
             {

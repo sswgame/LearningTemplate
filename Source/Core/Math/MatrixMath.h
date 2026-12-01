@@ -5,6 +5,7 @@
 #pragma once
 #include "Core/Foundation/Macros.h"
 #include "Core/Foundation/TypeAliases.h"
+#include "Core/Math/MathUtil.h"
 #include "Core/Math/VectorMath.h"
 
 namespace sw
@@ -20,8 +21,6 @@ namespace sw
     struct SW_API quaternion final
     {
         static const quaternion Identity; /**< 회전이 없는 단위 쿼터니언 (0, 0, 0, 1) */
-        /** @brief `isNormalized` 의 기본 허용치(노름 제곱과 1 의 차 — 언리얼 `THRESH_QUAT_NORMALIZED` 와 같은 자리)입니다. */
-        static constexpr float32 kNormalizedTolerance = 1e-4f;
         /** @brief 성분 형식 · 수입니다(벡터의 `VectorBase::ComponentType` 과 같은 표지). `Hasher::add` 가 성분마다 섞는다. */
         using ComponentType                     = float32;
         static constexpr size_t kComponentCount = 4;
@@ -123,7 +122,7 @@ namespace sw
         /** @brief 성분이 모두 유한하면 true 입니다(언리얼 `FQuat::ContainsNaN` 의 반대). */
         bool isFinite() const noexcept;
         /** @brief 길이가 1 에서 @p tolerance 안이면 true 입니다(언리얼 `FQuat::IsNormalized` — 노름 제곱으로 잰다). */
-        bool isNormalized( float32 tolerance = kNormalizedTolerance ) const noexcept;
+        bool isNormalized( float32 tolerance = MathUtil::kLooseEpsilon ) const noexcept;
         /**
          * @brief 회전축(단위)과 각(라디안, 0 ~ 2π)으로 풉니다(언리얼 `FQuat::ToAxisAndAngle`). 회전이 거의 없으면 축은 +X 입니다.
          * @details 단위 쿼터니언을 가정한다. `makeFromAxisAngle` 의 역이다(q 와 −q 는 같은 회전이라 각은 2π − θ, 축은 반대로 나올 수 있다).

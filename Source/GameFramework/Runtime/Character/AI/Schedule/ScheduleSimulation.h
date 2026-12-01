@@ -20,6 +20,7 @@
 #include "Core/Container/string.h"
 #include "Core/Container/vector.h"
 #include "Core/Event/EventBuffer.h"
+#include "Core/Foundation/Constants.h"
 #include "Core/Foundation/Macros.h"
 #include "Core/Foundation/TypeAliases.h"
 #include "Core/Foundation/expected.h"
@@ -89,8 +90,8 @@ namespace sw
         int32                   _departMinute{ 0 }; ///< 이 구간의 위치로 나서는 시각. 일찍 나서므로 시작보다 앞설 수 있다
         int32                   _travelMinutes{ 0 };
         int32                   _priority{ 0 };
-        int32                   _ownerIndex{ -1 }; ///< 루틴(NPC 의 것), 행사, 약속의 인덱스
-        int32                   _blockIndex{ -1 };
+        int32                   _ownerIndex{ constant::invalid_index::kInt32 }; ///< 루틴(NPC 의 것), 행사, 약속의 인덱스
+        int32                   _blockIndex{ constant::invalid_index::kInt32 };
         const ScheduleBlockDef* _pBlock{ nullptr }; ///< 이 구간을 낸 칸(시작 · 끝 동작). 카탈로그가 든다. 빈 시간 · 복원한 구간은 없다
         ScheduleSegmentSource   _source{ ScheduleSegmentSource::Idle };
         uint8                   _bLeaveEarly{ SW_TRUE }; ///< 돌아다니기의 둘째 위치부터는 그 시각에 나선다
@@ -137,7 +138,7 @@ namespace sw
         hashed_string _activity{};
         hashed_string _animation{};
         hashed_string _sourceID{};
-        int32         _npcIndex{ -1 };
+        int32         _npcIndex{ constant::invalid_index::kInt32 };
         int32         _minute{ 0 }; ///< 0 일 0:00 부터 센 분
         Kind          _kind{ Kind::Departed };
     };
@@ -153,7 +154,7 @@ namespace sw
         hashed_string    _activity{};
         hashed_string    _animation{};
         hashed_string    _npc{};
-        int32            _npcIndex{ -1 };
+        int32            _npcIndex{ constant::invalid_index::kInt32 };
     };
 } // namespace sw
 
@@ -349,7 +350,7 @@ namespace sw
             vector<float3>          _listRoutePoint{};   ///< Near 의 고운 경로(지금 구간)
             ScheduleSegment         _emittedSegment{};   ///< 마지막으로 사건을 낸 구간
             uint64                  _routeKey{ 0 };
-            int32                   _defIndex{ -1 };
+            int32                   _defIndex{ constant::invalid_index::kInt32 };
             int32                   _originMinute{ 0 }; ///< 0 일 0:00 부터
             int32                   _planDay{ -1 };
             int32                   _affinity{ 0 }; ///< 호감도(관계 단계). 바뀌면 `_bTagsDirty` 로 계획을 다시 세운다
@@ -369,15 +370,15 @@ namespace sw
             int32                   _endMinute{ 0 };
             int32                   _priority{ 0 };
             int32                   _order{ 0 };
-            int32                   _ownerIndex{ -1 };
-            int32                   _blockIndex{ -1 };
+            int32                   _ownerIndex{ constant::invalid_index::kInt32 };
+            int32                   _blockIndex{ constant::invalid_index::kInt32 };
             ScheduleSegmentSource   _source{ ScheduleSegmentSource::Routine };
         };
 
         /** @brief 그날의 약속 판정 하나입니다. 시작에 기다림을 더한 시각에 모두 왔는지 봅니다. */
         struct AppointmentCheck
         {
-            int32 _appointmentIndex{ -1 };
+            int32 _appointmentIndex{ constant::invalid_index::kInt32 };
             int32 _minute{ 0 };
             uint8 _bDone{ SW_FALSE };
         };

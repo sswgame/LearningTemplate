@@ -177,7 +177,7 @@ namespace sw::editor
         , _listWarning{}
         , _listScratchReference{}
         , _listScratchID{}
-        , _selectedEntry{ -1 }
+        , _selectedEntry{ constant::invalid_index::kInt32 }
         , _validation{ CatalogValidationState::None }
     {
         _model.editDocument().setInheritanceSource( &getInheritanceSource() ); // 항목 `_base` 의 부모를 이 창의 읽기 자리에서 찾는다
@@ -474,7 +474,7 @@ namespace sw::editor
             const bool bRemoved = _model.removeEntry( entry );
             reportEdit( bRemoved );
             if ( bRemoved )
-                _selectedEntry = -1;
+                _selectedEntry = constant::invalid_index::kInt32;
         }
         EditorAutomationMarks::record( "abilityCatalog.remove" );
         EditorWidgets::drawTooltip( SW_LOCKEY( "EdAbilityCatalog", "RemoveTip" ) );

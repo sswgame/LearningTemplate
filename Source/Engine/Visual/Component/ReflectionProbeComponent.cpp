@@ -25,8 +25,6 @@ namespace sw
             static constexpr uint32 kDefaultResolution{ 32 };
             static constexpr uint32 kDefaultCaptureResolution{ 128 };
             static constexpr uint32 kDefaultBakeSampleCount{ 128 };
-            /// @brief 읽은 데이터의 찍은 위치와 지금 위치를 같다고 볼 오차(m).
-            static constexpr float32 kPositionTolerance{ 1e-3f };
         };
     } // namespace
 } // namespace sw
@@ -66,7 +64,7 @@ namespace sw
 
     bool ReflectionProbeComponent::matchesCapturePosition( const ReflectionProbeAsset& data ) const
     {
-        return ( computeLocalCapturePosition( data ) - getWorldPosition() ).getLength() <= ReflectionProbeComponentInternal::kPositionTolerance;
+        return ( computeLocalCapturePosition( data ) - getWorldPosition() ).getLength() <= MathUtil::kCoarseEpsilon;
     }
 
     const ReflectionProbeAsset* ReflectionProbeComponent::findProbeData() const

@@ -84,8 +84,8 @@ namespace sw::editor
         EditorStateHashSource& source = _arrSource[sourceIndex];
         source._label                 = string( label );
         source._listSample.swap( listSample );
-        _arrChannel[sourceIndex]       = ChannelOrigin{}; // 채널에서 읽었으면 loadFromChannel 이 곧 다시 채운다
-        _arrClientProcess[sourceIndex] = -1;              // 클라이언트에서 읽었으면 탭이 setClientOrigin 으로 다시 적는다
+        _arrChannel[sourceIndex]       = ChannelOrigin{};                 // 채널에서 읽었으면 loadFromChannel 이 곧 다시 채운다
+        _arrClientProcess[sourceIndex] = constant::invalid_index::kInt32; // 클라이언트에서 읽었으면 탭이 setClientOrigin 으로 다시 적는다
         _bComparisonCurrent            = SW_FALSE;
         _bObjectComparison             = SW_FALSE;
         return true;
@@ -269,7 +269,7 @@ namespace sw::editor
             return;
         _arrSource[sourceIndex]        = EditorStateHashSource{};
         _arrChannel[sourceIndex]       = ChannelOrigin{};
-        _arrClientProcess[sourceIndex] = -1;
+        _arrClientProcess[sourceIndex] = constant::invalid_index::kInt32;
         _bComparisonCurrent            = SW_FALSE;
         _bObjectComparison             = SW_FALSE;
     }

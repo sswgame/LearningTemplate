@@ -86,7 +86,7 @@ namespace sw::editor
     {
         using Internal         = EditorNetEmulationOptionsInternal;
         int32      firstIndex  = 0;
-        int32      lastIndex   = -1;
+        int32      lastIndex   = constant::invalid_index::kInt32;
         int32      number      = 0;
         const bool bClientName = text.size() > Internal::kClientPrefix.size() && text.substr( 0, Internal::kClientPrefix.size() ) == Internal::kClientPrefix &&
                                  StringUtil::parseInt( text.substr( Internal::kClientPrefix.size() ), number ) && number >= 1;

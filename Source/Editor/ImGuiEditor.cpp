@@ -212,9 +212,6 @@ namespace sw::editor
                 }
             }
 
-            /// @brief 글자 배율(모니터 DPI)과 테마 배율이 이 값보다 크게 다르면 테마 배율을 글자 배율에 맞춘다(beginFrame).
-            static constexpr float32 kDPIFollowTolerance = 0.001f;
-
             /// @brief ImGui 는 io.DeltaTime 이 0 이하이면 단언한다. 엔진 경과가 0 인 프레임(일시 정지 직후)에도 이 값 아래로 내리지 않는다.
             static constexpr float32 kMinDeltaTime = 0.00001f;
 
@@ -1233,7 +1230,7 @@ namespace sw::editor
         {
             const float32 fontScaleDPI = ImGui::GetStyle().FontScaleDpi;
             const bool    bDPIMoved    = ImGui::GetIO().ConfigDpiScaleFonts && fontScaleDPI > 0.0f &&
-                                   MathUtil::abs( fontScaleDPI - EditorThemeUtil::getDPIScale() ) > ImGuiEditorInternal::kDPIFollowTolerance;
+                                   MathUtil::abs( fontScaleDPI - EditorThemeUtil::getDPIScale() ) > MathUtil::kCoarseEpsilon;
             if ( bDPIMoved )
                 EditorThemeUtil::setDPIScale( fontScaleDPI );
         }
@@ -1243,7 +1240,7 @@ namespace sw::editor
             const float32 wantedScale   = bFixedUIScale ? static_cast<float32>( gv_editorUiScale ) : _platformBackend != nullptr ? _platformBackend->getDPIScale()
                                                                                                                                  : 1.0f;
             const bool    bModeChanged  = ImGui::GetIO().ConfigDpiScaleFonts == bFixedUIScale;
-            const bool    bFixedMoved   = bFixedUIScale && MathUtil::abs( wantedScale - EditorThemeUtil::getDPIScale() ) > ImGuiEditorInternal::kDPIFollowTolerance;
+            const bool    bFixedMoved   = bFixedUIScale && MathUtil::abs( wantedScale - EditorThemeUtil::getDPIScale() ) > MathUtil::kCoarseEpsilon;
             if ( bModeChanged || bFixedMoved )
             {
                 ImGui::GetIO().ConfigDpiScaleFonts     = bFixedUIScale == false;

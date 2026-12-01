@@ -53,7 +53,7 @@ namespace sw::editor
                 continue;
             if ( processes.isRunning() == false )
             {
-                _arrPendingProcess[sourceIndex] = -1; // 세션이 끝났다 — 답이 올 곳이 없다
+                _arrPendingProcess[sourceIndex] = constant::invalid_index::kInt32; // 세션이 끝났다 — 답이 올 곳이 없다
                 continue;
             }
             const EditorNetPlayProcessStatus status = processes.getProcessStatus( processIndex );
@@ -62,7 +62,7 @@ namespace sw::editor
                 // 클라이언트는 잘못된 질문에 오류 줄로 답하고 그 답은 이력 답 수를 늘리지 않는다 - 상한 없이 기다리면 영원히 대기 상태로 남는다.
                 if ( _arrPendingWatch[sourceIndex].getElapsed() >= timeout )
                 {
-                    _arrPendingProcess[sourceIndex] = -1;
+                    _arrPendingProcess[sourceIndex] = constant::invalid_index::kInt32;
                     StringBuilder<constant::buffer::kMax256> errorTextBuilder;
                     errorTextBuilder.appendFormat( "Timed out waiting for %#'s history (no valid answer within %# ms)", status._label, timeout.toMilliseconds() );
                     _errorText = string( errorTextBuilder.view() );
@@ -70,7 +70,7 @@ namespace sw::editor
                 }
                 continue;
             }
-            _arrPendingProcess[sourceIndex] = -1;
+            _arrPendingProcess[sourceIndex] = constant::invalid_index::kInt32;
             string report;
             StateHashHistorySubsystem::writeReport( status._listStateHash, report );
             if ( compare.loadFromReport( sourceIndex, status._label, report ) == false )
@@ -87,7 +87,7 @@ namespace sw::editor
         // 채널(서버) 칸을 먼저 읽어 그 틱을 안다 — 클라이언트에는 그 틱 이상의 답만 받는다(멈춘 서버를 클라이언트가 아직 따라오는 중일 수 있다).
         for ( int32 sourceIndex = 0; sourceIndex < EditorStateHashCompare::kSourceCount; ++sourceIndex )
         {
-            _arrObjectPendingProcess[sourceIndex] = -1;
+            _arrObjectPendingProcess[sourceIndex] = constant::invalid_index::kInt32;
             if ( compare.getClientOrigin( sourceIndex ) >= 0 )
                 continue;
             if ( compare.readObjectsFromChannel( sourceIndex, _arrObjectTick[sourceIndex], _arrObjectList[sourceIndex] ) == false )
@@ -141,7 +141,7 @@ namespace sw::editor
             }
             _arrObjectTick[sourceIndex]           = status._objectHashTick;
             _arrObjectList[sourceIndex]           = status._listObjectHash;
-            _arrObjectPendingProcess[sourceIndex] = -1;
+            _arrObjectPendingProcess[sourceIndex] = constant::invalid_index::kInt32;
         }
         if ( bAllIn == false )
         {

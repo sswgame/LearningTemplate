@@ -38,8 +38,6 @@ namespace sw
     {
         struct HousingPlotComponentDevCommandsInternal
         {
-            /** @brief 부지 둘이 칸 경계에서 맞닿는 것은 겹침이 아니다(m, 맵 검사 `validatePlot`). */
-            static constexpr float32 kTouchEpsilon = 1.0e-3f;
             /** @brief `Housing.Placement` 는 정수 cm 로 적는다. */
             static constexpr float32 kCentimeterPerMeter = 100.0f;
 
@@ -458,10 +456,10 @@ namespace sw
                 context.addError( textBuilder2.view() );
             }
             const float3 otherOrigin = pOther->getPlotOrigin();
-            const bool   bSeparateX  = origin._x + static_cast<float32>( _settings._sizeX ) * cellSize <= otherOrigin._x + Internal::kTouchEpsilon ||
-                                    otherOrigin._x + static_cast<float32>( pOther->_settings._sizeX ) * cellSize <= origin._x + Internal::kTouchEpsilon;
-            const bool bSeparateZ = origin._z + static_cast<float32>( _settings._sizeZ ) * cellSize <= otherOrigin._z + Internal::kTouchEpsilon ||
-                                    otherOrigin._z + static_cast<float32>( pOther->_settings._sizeZ ) * cellSize <= origin._z + Internal::kTouchEpsilon;
+            const bool   bSeparateX  = origin._x + static_cast<float32>( _settings._sizeX ) * cellSize <= otherOrigin._x + MathUtil::kCoarseEpsilon ||
+                                    otherOrigin._x + static_cast<float32>( pOther->_settings._sizeX ) * cellSize <= origin._x + MathUtil::kCoarseEpsilon;
+            const bool bSeparateZ = origin._z + static_cast<float32>( _settings._sizeZ ) * cellSize <= otherOrigin._z + MathUtil::kCoarseEpsilon ||
+                                    otherOrigin._z + static_cast<float32>( pOther->_settings._sizeZ ) * cellSize <= origin._z + MathUtil::kCoarseEpsilon;
             if ( bSeparateX == false && bSeparateZ == false )
             {
                 StringBuilder<constant::buffer::kMax256> textBuilder;

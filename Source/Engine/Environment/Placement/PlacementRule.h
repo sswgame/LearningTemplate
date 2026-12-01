@@ -86,9 +86,9 @@ namespace sw
         PROPERTY( Min = 0.0, Max = 1.0, Tooltip = "Minimum weight of the filter layer" )
         float32 _layerMinWeight{ 0.5f };
         PROPERTY( Min = -1, Max = 7, Tooltip = "Surface layer that must be present (-1 = any)" )
-        int32 _layerIndex{ -1 };
+        int32 _layerIndex{ constant::invalid_index::kInt32 };
         PROPERTY( Min = -1, Max = 7, Tooltip = "Surface layer whose weight scales the density (density map, -1 = none)" )
-        int32 _densityLayerIndex{ -1 };
+        int32 _densityLayerIndex{ constant::invalid_index::kInt32 };
         PROPERTY( Tooltip = "Same seed, same layout" )
         uint32 _seed{ 1u };
     };

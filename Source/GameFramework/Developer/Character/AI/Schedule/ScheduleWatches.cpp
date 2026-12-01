@@ -48,7 +48,7 @@ namespace sw
         [[nodiscard]] bool readScheduleActivity( const AutomationWatchQuery& query, AutomationWatchValue& outValue )
         {
             const ScheduleSimulation* pSystem  = nullptr;
-            int32                     npcIndex = -1;
+            int32                     npcIndex = constant::invalid_index::kInt32;
             if ( findNPC( query._target, pSystem, npcIndex, outValue ) == false )
                 return false;
             const NPCScheduleView view = pSystem->getNPCView( npcIndex );
@@ -60,7 +60,7 @@ namespace sw
         [[nodiscard]] bool readSchedulePhase( const AutomationWatchQuery& query, AutomationWatchValue& outValue )
         {
             const ScheduleSimulation* pSystem  = nullptr;
-            int32                     npcIndex = -1;
+            int32                     npcIndex = constant::invalid_index::kInt32;
             if ( findNPC( query._target, pSystem, npcIndex, outValue ) == false )
                 return false;
             switch ( pSystem->getNPCView( npcIndex )._phase )
@@ -88,7 +88,7 @@ namespace sw
         [[nodiscard]] bool readScheduleDistanceToPlace( const AutomationWatchQuery& query, AutomationWatchValue& outValue )
         {
             const ScheduleSimulation* pSystem  = nullptr;
-            int32                     npcIndex = -1;
+            int32                     npcIndex = constant::invalid_index::kInt32;
             if ( findNPC( query._target, pSystem, npcIndex, outValue ) == false )
                 return false;
             const SchedulePlaceDef* pPlace = pSystem->getCatalog() != nullptr ? pSystem->getCatalog()->findPlace( hashed_string( query._key ) ) : nullptr;
@@ -107,7 +107,7 @@ namespace sw
         [[nodiscard]] bool readScheduleDistanceToTarget( const AutomationWatchQuery& query, AutomationWatchValue& outValue )
         {
             const ScheduleSimulation* pSystem  = nullptr;
-            int32                     npcIndex = -1;
+            int32                     npcIndex = constant::invalid_index::kInt32;
             if ( findNPC( query._target, pSystem, npcIndex, outValue ) == false )
                 return false;
             const NPCScheduleView view = pSystem->getNPCView( npcIndex );

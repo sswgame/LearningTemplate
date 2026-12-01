@@ -24,8 +24,6 @@ namespace sw
             static constexpr float32 kDefaultBounceAlbedo{ 0.5f };
             /// @brief 간격의 하한 — 0 이면 프로브 수가 무한이다.
             static constexpr float32 kMinSpacing{ 0.1f };
-            /// @brief 읽은 격자와 지금 격자를 같다고 볼 위치 · 간격의 오차(m).
-            static constexpr float32 kLayoutTolerance{ 1e-3f };
             /// @brief 실시간 갱신의 기본값 — 복셀 0.5 m, 프로브마다 광선 64 개, 8 프레임에 한 바퀴, 새 값 10 % 섞기.
             static constexpr float32 kDefaultVoxelSize{ 0.5f };
             static constexpr uint32  kDefaultRealtimeRayCount{ 64 };
@@ -139,7 +137,7 @@ namespace sw
         if ( _probeData._listProbe.empty() )
             return nullptr;
         // 볼륨을 옮기거나 크기를 바꾸고 다시 베이크하지 않았으면 옛 격자의 빛이다 — 쓰지 않는다.
-        if ( _probeData._layout.matches( computeLayout(), LightProbeVolumeComponentInternal::kLayoutTolerance ) == false )
+        if ( _probeData._layout.matches( computeLayout(), MathUtil::kCoarseEpsilon ) == false )
             return nullptr;
         return &_probeData;
     }
@@ -147,7 +145,7 @@ namespace sw
     bool LightProbeVolumeComponent::applyProbeData( LightProbeGrid&& grid, string_view path )
     {
         const expected<void> valid    = ValidationContext::validateToExpected( grid, {} );
-        const bool           bMatches = valid.has_value() && grid._layout.matches( computeLayout(), LightProbeVolumeComponentInternal::kLayoutTolerance );
+        const bool           bMatches = valid.has_value() && grid._layout.matches( computeLayout(), MathUtil::kCoarseEpsilon );
         if ( bMatches == false )
         {
             SW_LOG_ERROR_ID( "LightProbeVolume.LightProbeDataDoes", "Light probe data for '%#' does not fit this volume (%#)", string( path ).c_str(),
@@ -186,7 +184,7 @@ namespace sw
                              loaded.error().message() );
             return;
         }
-        if ( _probeData._layout.matches( computeLayout(), LightProbeVolumeComponentInternal::kLayoutTolerance ) == false )
+        if ( _probeData._layout.matches( computeLayout(), MathUtil::kCoarseEpsilon ) == false )
             SW_LOG_ERROR_ID( "LightProbeVolume.LightProbeDataBaked", "Light probe data '%#' was baked for a different volume layout - bake the volume again", _probeDataPath.c_str() );
     }
 } // namespace sw

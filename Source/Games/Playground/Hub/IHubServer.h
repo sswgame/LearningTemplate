@@ -65,9 +65,9 @@ namespace sw
         PROPERTY()
         uint32 _attackReadyTick{ 0 }; ///< 다음 공격을 받아 주는 월드 서버 틱(`SceneNetLinkSubsystem::getServerClock`)
 
-        HubSimulation*                                     _pWorld{ nullptr };  ///< 서버 — 판정하는 허브. 클라이언트는 비어 있다
-        Delegate<void( HubAvatarAgent&, HubActionResult )> _onAction{};         ///< 서버 — 판정을 알릴 곳(서버 링크)
-        int32                                              _connectionID{ -1 }; ///< 서버 — 이 객체의 연결
+        HubSimulation*                                     _pWorld{ nullptr };                               ///< 서버 — 판정하는 허브. 클라이언트는 비어 있다
+        Delegate<void( HubAvatarAgent&, HubActionResult )> _onAction{};                                      ///< 서버 — 판정을 알릴 곳(서버 링크)
+        int32                                              _connectionID{ constant::invalid_index::kInt32 }; ///< 서버 — 이 객체의 연결
 
         /** @brief 짐승 하나를 칩니다. */
         FUNCTION( Server, Reliable, Validate )

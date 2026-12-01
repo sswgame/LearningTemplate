@@ -278,7 +278,7 @@ namespace sw
 
                 SourceChild()
                     : _node{}
-                    , _targetIndex{ -1 }
+                    , _targetIndex{ constant::invalid_index::kInt32 }
                     , _bRemoved{ SW_FALSE }
                     , _bWritten{ SW_FALSE }
                 {
@@ -307,7 +307,7 @@ namespace sw
                     if ( source._bRemoved == SW_TRUE )
                         continue;
                     const string_view name      = source._node.getName();
-                    int32             bestIndex = -1;
+                    int32             bestIndex = constant::invalid_index::kInt32;
                     uint32            bestScore = 0;
                     uint8             bTied     = SW_FALSE;
                     const bool        bOnlyPair = countNamed( getTarget, listTarget.size(), name ) == 1u && countNamed( getSource, inoutListSource.size(), name ) == 1u;

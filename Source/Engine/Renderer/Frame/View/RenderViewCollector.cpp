@@ -42,8 +42,6 @@ namespace sw
         {
             /// 정수 업스케일 배율의 상한입니다(`CameraRenderOutput::_upscaleZoom` 의 Max 와 같다 — 넘는 값은 데이터 오류라 자른다).
             static constexpr uint32 kMaxUpscaleZoom = 16;
-            /// 배율이 1 인지 보는 허용 오차입니다(부동소수 저장 오차만 받는다).
-            static constexpr float32 kUnitScaleTolerance = 1.0e-4f;
             /// 백만 픽셀 단위 예산을 픽셀 수로 바꾸는 비율입니다.
             static constexpr float64 kPixelsPerMegapixel = 1.0e6;
             /**
@@ -100,7 +98,7 @@ namespace sw
             static bool hasUnitResolutionScale( const CameraComponent& camera, string_view viewKind )
             {
                 const float32 scale = camera.getRenderOutput()._resolutionScale;
-                if ( MathUtil::abs( scale - 1.0f ) <= kUnitScaleTolerance )
+                if ( MathUtil::abs( scale - 1.0f ) <= MathUtil::kLooseEpsilon )
                     return true;
                 SW_LOG_ERROR_ID( "RenderViewCollector.CameraResolutionScaleView", "Camera %# has resolution scale %# on a %# view, which has no present upsample - the view is not drawn (use 1)", camera.getComponentID(), scale, viewKind );
                 return false;

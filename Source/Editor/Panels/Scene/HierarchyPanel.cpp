@@ -37,11 +37,6 @@ namespace sw::editor
             /** @brief 행 · 빈 곳에 놓으면 스폰하는 에셋의 확장자입니다(`EditorAssetCommands::spawnPrefab` 이 프리팹만 읽는다 — `PrefabAsset` 의 쿠킹 원본 접미사). */
             static constexpr const utf8* kPrefabAssetExtension = ".prefab.xml";
 
-            // 이 창만의 액션(행 목록을 아는 것). 키는 `editor.input.xml` 의 `Editor.Panel.hierarchy` 레이어가 정한다.
-            static constexpr string_view kActionSelectAll      = editorinput::kHierarchySelectAll;
-            static constexpr string_view kActionSelectPrevious = editorinput::kHierarchySelectPrevious;
-            static constexpr string_view kActionSelectNext     = editorinput::kHierarchySelectNext;
-
             /** @brief 끌어 놓을 위치를 행 위에 그립니다 — 앞 · 뒤는 선, 자식으로 넣기는 행 테두리입니다. */
             static void drawDropIndicator( HierarchyDropZone zone, const ImVec2& rowMin, const ImVec2& rowMax )
             {
@@ -501,14 +496,14 @@ namespace sw::editor
             return;
         HierarchyViewModel& viewModel = HierarchyViewModel::get();
         viewModel.focusMainSelection();
-        if ( EditorInputGUI::wasActionTriggered( HierarchyPanelInternal::kActionSelectAll ) )
+        if ( EditorInputGUI::wasActionTriggered( editorinput::kHierarchySelectAll ) )
         {
             viewModel.selectAllRows();
             return;
         }
-        if ( EditorInputGUI::wasActionTriggered( HierarchyPanelInternal::kActionSelectPrevious ) )
+        if ( EditorInputGUI::wasActionTriggered( editorinput::kHierarchySelectPrevious ) )
             viewModel.selectStep( StepDirection::Previous );
-        else if ( EditorInputGUI::wasActionTriggered( HierarchyPanelInternal::kActionSelectNext ) )
+        else if ( EditorInputGUI::wasActionTriggered( editorinput::kHierarchySelectNext ) )
             viewModel.selectStep( StepDirection::Next );
     }
 } // namespace sw::editor

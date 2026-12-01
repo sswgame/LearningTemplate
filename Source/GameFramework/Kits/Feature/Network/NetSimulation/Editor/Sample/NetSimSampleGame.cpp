@@ -29,9 +29,8 @@ namespace sw
     {
         struct NetSimSampleGameInternal
         {
-            static constexpr int32   kAxisMax        = NetSimSampleLimit::kAxisMax; ///< 이동 입력 한 축의 정수 범위(−1..1) — 본문 형식의 범위와 같다
-            static constexpr float32 kSlotSpacing    = 2.0f;                        ///< 시작 위치 사이의 간격(미터)
-            static constexpr float32 kAvatarHalfSize = 0.5f;                        ///< 아바타 상자 한 변의 절반 — 아레나 벽에 닿는 거리를 정한다
+            static constexpr float32 kSlotSpacing    = 2.0f; ///< 시작 위치 사이의 간격(미터)
+            static constexpr float32 kAvatarHalfSize = 0.5f; ///< 아바타 상자 한 변의 절반 — 아레나 벽에 닿는 거리를 정한다
             static constexpr int32   kPaletteCount   = 4;
             static constexpr float32 kFloorMargin    = 2.0f;   ///< 뷰포트가 깔아 주는 바닥이 아레나 벽 밖으로 더 나가는 폭(미터)
             static constexpr float32 kSmoothing      = 0.5f;   ///< 클라이언트가 받은 위치로 틱마다 다가가는 비율
@@ -69,7 +68,7 @@ namespace sw
             }
 
             /** @brief 이동 입력을 정수 축으로 양자화합니다. */
-            static int32 quantizeAxis( float32 value ) { return MathUtil::clamp( MathUtil::roundToInt<int32>( value ), -kAxisMax, kAxisMax ); }
+            static int32 quantizeAxis( float32 value ) { return MathUtil::clamp( MathUtil::roundToInt<int32>( value ), -NetSimSampleLimit::kAxisMax, NetSimSampleLimit::kAxisMax ); }
 
             /** @brief 아바타 오브젝트를 만들거나 찾아 위치를 놓습니다. */
             static void placeAvatar( GameObjectManager& manager, uint32 netObjectID, float32 x, float32 z )

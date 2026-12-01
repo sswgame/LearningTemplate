@@ -26,8 +26,6 @@ namespace sw::editor
     {
         struct EditorViewportCameraInternal
         {
-            /** @brief 에디터 카메라가 지난 프레임에 설정한 위치에서 이 거리(m)보다 멀리 떨어져 있으면 외부에서 옮긴 것으로 봅니다. 부동소수 왕복 오차보다 큰 값입니다. */
-            static constexpr float32 kExternalMoveTolerance = 0.001f;
             /** @brief 초점(F)이 물체 반지름에 곱해 궤도 거리를 정하는 비율입니다. 상자가 화면에 여유 있게 들어온다. */
             static constexpr float32 kFrameDistancePerRadius = 2.5f;
             /** @brief 초점이 쓰는 물체 반지름(m)의 최솟값입니다. 점 같은 물체에서 거리가 0 이 되지 않게 한다. */
@@ -126,10 +124,10 @@ namespace sw::editor
             return;
         // 외부(개발 명령 bugreport.goto, teleport)가 에디터 카메라를 옮겼으면 씬 뷰가 그 위치와 시선을 이어받는다. 덮어쓰면 명령이 한 프레임도 유지되지 않는다.
         const bool bSameCamera   = _lastAppliedCameraID == pCamera->getComponentID();
-        const bool bMovedOutside = bSameCamera && ( pCamera->getLocalPosition() - _lastAppliedPosition ).getLength() > EditorViewportCameraInternal::kExternalMoveTolerance;
+        const bool bMovedOutside = bSameCamera && ( pCamera->getLocalPosition() - _lastAppliedPosition ).getLength() > MathUtil::kCoarseEpsilon;
         // 이 씬 뷰가 처음 쓰는 카메라가 새로 만든 위치에 있지 않으면 앞 에디터 인스턴스가 놓은 것이다(백엔드 교체 · 에디터 리로드) — 기본 포즈로 덮지 않고 이어받는다.
         const bool bFirstApply  = _lastAppliedCameraID == 0;
-        const bool bPlacedEarly = bFirstApply && ( pCamera->getLocalPosition() - EditorCamera::getSpawnPosition() ).getLength() > EditorViewportCameraInternal::kExternalMoveTolerance;
+        const bool bPlacedEarly = bFirstApply && ( pCamera->getLocalPosition() - EditorCamera::getSpawnPosition() ).getLength() > MathUtil::kCoarseEpsilon;
         if ( bMovedOutside || bPlacedEarly )
         {
             const float3  forward = pCamera->getCameraForward();

@@ -158,7 +158,7 @@ namespace sw::editor
         , _model{}
         , _atlasThumbnail{}
         , _nameBuffer{}
-        , _nameBrush{ -1 }
+        , _nameBrush{ constant::invalid_index::kInt32 }
     {
         _model.bindDocumentEditRecorder( getDocumentEditRecorder() ); // 문서 편집 알림은 모델이 낸다(감사 E-16)
     }
@@ -167,7 +167,7 @@ namespace sw::editor
     {
         const ToolAssetLoadResult result = _model.loadDocument( path );
         if ( result != ToolAssetLoadResult::Malformed )
-            _nameBrush = -1; // 이름 칸은 앞 문서의 브러시를 가리켰다. 읽지 못하면 앞 문서 그대로라 둔다
+            _nameBrush = constant::invalid_index::kInt32; // 이름 칸은 앞 문서의 브러시를 가리켰다. 읽지 못하면 앞 문서 그대로라 둔다
         return result;
     }
 

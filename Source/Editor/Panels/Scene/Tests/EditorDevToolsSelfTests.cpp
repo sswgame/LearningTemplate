@@ -554,7 +554,7 @@ namespace sw::editor
                 if ( bGameWindowNotDrawn )
                     return false;
                 const ImDrawList* pDrawList = pWindow->DrawList;
-                int32             imageIndex{ -1 };
+                int32             imageIndex{ constant::invalid_index::kInt32 };
                 for ( int32 commandIndex = 0; commandIndex < pDrawList->CmdBuffer.Size; ++commandIndex )
                 {
                     if ( pDrawList->CmdBuffer[commandIndex].ElemCount > 0 && pDrawList->CmdBuffer[commandIndex].GetTexID() == textureID )

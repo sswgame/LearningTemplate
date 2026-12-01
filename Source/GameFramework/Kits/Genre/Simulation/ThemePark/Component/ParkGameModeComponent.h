@@ -13,6 +13,7 @@
 #pragma once
 #include "Core/Container/string.h"
 #include "Core/Container/vector.h"
+#include "Core/Foundation/Constants.h"
 #include "Core/Foundation/Duration.h"
 #include "Core/Foundation/TypeAliases.h"
 #include "Core/Foundation/expected.h"
@@ -52,7 +53,7 @@ namespace sw
         /** @brief 건설할 수 있는 놀이기구 하나입니다. 키트의 배치 정의(자리는 월드로 옮겼다)에 건설한 뒤의 번호를 더합니다. */
         struct RidePlacement : ParkRidePlacement
         {
-            int32 _rideIndex{ -1 }; ///< 건설했으면 시뮬레이션의 놀이기구 번호.
+            int32 _rideIndex{ constant::invalid_index::kInt32 }; ///< 건설했으면 시뮬레이션의 놀이기구 번호.
         };
 
         ParkGameModeComponent();
@@ -103,7 +104,7 @@ namespace sw
         {
             unique_ptr<CoasterTrack> _pTrack{};
             CoasterTrain             _train{};
-            int32                    _placementIndex{ -1 };
+            int32                    _placementIndex{ constant::invalid_index::kInt32 };
         };
 
     private:

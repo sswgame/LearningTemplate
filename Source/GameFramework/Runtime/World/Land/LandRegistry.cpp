@@ -145,12 +145,10 @@ namespace sw
 
     void LandRegistry::computeWorldRect( const AbsolutePosition& center, const float3& size, int2& outMin, int2& outMax ) const
     {
-        // 가장자리에 딱 닿는 칸은 넣지 않는다 — 2 m 사각은 1 m 칸 둘을 덮는다(셋이 아니다).
-        constexpr float32 kEdgeEpsilon = 0.0001f;
-        const float32     halfX        = MathUtil::max( 0.0f, size._x * 0.5f - kEdgeEpsilon );
-        const float32     halfZ        = MathUtil::max( 0.0f, size._z * 0.5f - kEdgeEpsilon );
-        outMin                         = computeCell( center + float3{ -halfX, 0.0f, -halfZ } );
-        outMax                         = computeCell( center + float3{ halfX, 0.0f, halfZ } );
+        const float32 halfX = MathUtil::max( 0.0f, size._x * 0.5f - MathUtil::kLooseEpsilon );
+        const float32 halfZ = MathUtil::max( 0.0f, size._z * 0.5f - MathUtil::kLooseEpsilon );
+        outMin              = computeCell( center + float3{ -halfX, 0.0f, -halfZ } );
+        outMax              = computeCell( center + float3{ halfX, 0.0f, halfZ } );
     }
 
     void LandRegistry::serializeState( StateIO& io )
