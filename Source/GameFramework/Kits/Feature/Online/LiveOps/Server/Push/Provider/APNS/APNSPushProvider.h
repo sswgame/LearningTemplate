@@ -93,6 +93,6 @@ namespace sw
         unordered_map<uint64, uint64>   _mapRequestToDelivery;
         INetSecurityProvider*           _pSecurity;
         HTTP2Client*                    _pHTTPClient;
-        int64                           _tokenIssuedMs;
+        UnixMilliseconds                _tokenIssued;
     };
 } // namespace sw

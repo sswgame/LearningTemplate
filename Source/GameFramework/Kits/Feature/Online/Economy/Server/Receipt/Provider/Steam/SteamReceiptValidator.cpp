@@ -185,7 +185,7 @@ namespace sw
         }
         int64 purchaseMs = 0;
         if ( parseTime( readText( root, "response.params.time" ), purchaseMs ) )
-            outInfo._purchaseTimeMs = purchaseMs;
+            outInfo._purchaseTime = UnixMilliseconds{ purchaseMs };
     }
 
     void SteamReceiptValidator::parseRefundPage( const JSONValue& root, UnixMilliseconds now, ReceiptRefundPage& outPage )
@@ -207,16 +207,16 @@ namespace sw
             const bool      bHasTime = parseTime( readText( order, "time" ), orderMs );
             if ( bHasTime && orderMs > outPage._cursorMs )
                 outPage._cursorMs = orderMs; // 잘리면 다음 조회는 여기서 잇는다(스팀 보고서는 쪽 토큰이 없다)
-            const string status     = readText( order, "status" );
-            const bool   bWhole     = isRefundStatus( status );
-            const bool   bPartial   = isPartialRefundStatus( status );
-            const string orderID    = readText( order, "orderid" );
-            const int64  refundedMs = bHasTime ? orderMs : now.count();
+            const string           status   = readText( order, "status" );
+            const bool             bWhole   = isRefundStatus( status );
+            const bool             bPartial = isPartialRefundStatus( status );
+            const string           orderID  = readText( order, "orderid" );
+            const UnixMilliseconds refunded = bHasTime ? UnixMilliseconds{ orderMs } : now;
             if ( ( bWhole == false && bPartial == false ) || isOrderID( orderID ) == false ) // 지급 때의 거래 id 는 늘 주문 번호다 — 다른 모양은 깨진 줄이다
                 continue;
             if ( bWhole )
             {
-                addRefund( ReceiptRefundNotification::makeWholeOrder( getStoreName(), orderID, refundedMs ) );
+                addRefund( ReceiptRefundNotification::makeWholeOrder( getStoreName(), orderID, refunded ) );
                 continue;
             }
             // 부분 환불: 스팀은 환불 수량 칸이 없고 품목마다 상태가 있다. 돌려준 품목 줄을 그 품목 id 로 알린다(보고서는 지금 상태를 다시 보내므로 id 가 같으면 한 번만 거둔다).
@@ -228,7 +228,7 @@ namespace sw
                 int64           quantity  = 0;
                 if ( isRefundedItemStatus( readText( itemValue, "itemstatus" ) ) == false || StringUtil::parseInt64( readText( itemValue, "qty" ), quantity ) == false )
                     continue;
-                addRefund( ReceiptRefundNotification::makeUnits( getStoreName(), orderID, itemID, itemID, quantity, refundedMs ) );
+                addRefund( ReceiptRefundNotification::makeUnits( getStoreName(), orderID, itemID, itemID, quantity, refunded ) );
             }
         }
         outPage._bTruncated = orders.size() >= static_cast<size_t>( kReportMaxResults ) ? SW_TRUE : SW_FALSE;

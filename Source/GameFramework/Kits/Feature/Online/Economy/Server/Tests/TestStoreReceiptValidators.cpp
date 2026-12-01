@@ -590,11 +590,11 @@ SW_TEST_CASE( GoogleReceiptValidatorTest, PurchasedIsValidAndWaitsForTheGrant )
     SW_EXPECT_EQUAL( string( "gem100" ), result._listItem[0]._productID );
     SW_EXPECT_EQUAL( int64( 1 ), result._listItem[0]._quantity ); // 구글 문서: 수를 말하지 않으면 하나다
     SW_EXPECT_EQUAL( string( "tok" ), result._storeBuyerID );
-    SW_EXPECT_EQUAL( kNowMs, result._purchaseTimeMs );
+    SW_EXPECT_EQUAL( kNowMs, result._purchaseTime.count() );
     SW_EXPECT_EQUAL( kTicket, result._ticket );
     SW_EXPECT_EQUAL( kBuyer, result._accountID );
     SW_EXPECT_EQUAL( string( "gem100|TOKEN" ), result._deliveryKey );
-    SW_EXPECT_EQUAL( kNowMs + GoogleReceiptSettings::kAcknowledgeWindowMs, result._deliveryDeadlineMs );
+    SW_EXPECT_EQUAL( kNowMs + GoogleReceiptSettings::kAcknowledgeWindowMs, result._deliveryDeadline.count() );
     rig.poll();
     SW_EXPECT_EQUAL( 0, rig._acknowledgeCount );
 
@@ -615,8 +615,8 @@ SW_TEST_CASE( GoogleReceiptValidatorTest, OnlyUnacknowledgedPurchasesNeedConfirm
     rig._productBody                     = R"({"orderId":"GPA.1","purchaseState":0,"acknowledgementState":0})";
     const ReceiptValidationResult result = rig.validate();
     SW_EXPECT_FALSE( result._deliveryKey.empty() );
-    SW_EXPECT_EQUAL( kNowMs + GoogleReceiptSettings::kAcknowledgeWindowMs, result._deliveryDeadlineMs ); // 구매 시각이 없으면 지금부터 잰다
-    rig._productBody = R"({"orderId":"GPA.1","purchaseState":0})";                                       // 확인했다고 말하지 않은 답이다(결함: 확인된 것으로 봐 알리지 않았다)
+    SW_EXPECT_EQUAL( kNowMs + GoogleReceiptSettings::kAcknowledgeWindowMs, result._deliveryDeadline.count() ); // 구매 시각이 없으면 지금부터 잰다
+    rig._productBody = R"({"orderId":"GPA.1","purchaseState":0})";                                             // 확인했다고 말하지 않은 답이다(결함: 확인된 것으로 봐 알리지 않았다)
     SW_EXPECT_FALSE( rig.validate()._deliveryKey.empty() );
 }
 
@@ -745,9 +745,9 @@ SW_TEST_CASE( GoogleReceiptValidatorTest, VoidedFollowsPagesThenMovesTheWindow )
     const vector<ReceiptRefundNotification> listNotification = rig.takeRefunds();
     SW_REQUIRE_EQUAL( size_t( 2 ), listNotification.size() );
     SW_EXPECT_EQUAL( string( "A" ), listNotification[0]._transactionID );
-    SW_EXPECT_EQUAL( kNowMs, listNotification[0]._refundedMs );
+    SW_EXPECT_EQUAL( kNowMs, listNotification[0]._refunded.count() );
     SW_EXPECT_EQUAL( string( "B" ), listNotification[1]._transactionID );
-    SW_EXPECT_EQUAL( kNowMs, listNotification[1]._refundedMs ); // 시각이 없으면 지금이다
+    SW_EXPECT_EQUAL( kNowMs, listNotification[1]._refunded.count() ); // 시각이 없으면 지금이다
     SW_REQUIRE_EQUAL( size_t( 2 ), rig._listVoidedToken.size() );
     SW_EXPECT_TRUE( rig._listVoidedToken[0].empty() );
     SW_EXPECT_EQUAL( string( "P2" ), rig._listVoidedToken[1] );
@@ -812,7 +812,7 @@ SW_TEST_CASE( AppleReceiptValidatorTest, SignedTransactionIsValid )
     SW_EXPECT_EQUAL( string( "gem100" ), result._listItem[0]._productID );
     SW_EXPECT_EQUAL( int64( 2 ), result._listItem[0]._quantity );
     SW_EXPECT_EQUAL( string( "tok" ), result._storeBuyerID );
-    SW_EXPECT_EQUAL( kNowMs, result._purchaseTimeMs );
+    SW_EXPECT_EQUAL( kNowMs, result._purchaseTime.count() );
     SW_EXPECT_TRUE( result._bSandbox == SW_FALSE );
     SW_REQUIRE_EQUAL( size_t( 1 ), rig._listTransactionPath.size() );
     SW_EXPECT_EQUAL( string( "/inApps/v1/transactions/1234" ), rig._listTransactionPath[0] );
@@ -926,7 +926,7 @@ SW_TEST_CASE( AppleReceiptValidatorTest, RefundHistoryFilters )
     SW_REQUIRE_EQUAL( size_t( 1 ), listNotification.size() );
     SW_EXPECT_EQUAL( string( "apple" ), listNotification[0]._storeName );
     SW_EXPECT_EQUAL( string( "1" ), listNotification[0]._transactionID );
-    SW_EXPECT_EQUAL( kNowMs, listNotification[0]._refundedMs );
+    SW_EXPECT_EQUAL( kNowMs, listNotification[0]._refunded.count() );
 }
 
 /** @brief [AppleReceiptValidatorTest] 확인하지 못한 환불 알림이 있으면 구간을 옮기지 않아 다음 조회가 다시 읽는다 — 전에는 건너뛰고 구간을 옮겨 그 환불을 영영 놓쳤다 */

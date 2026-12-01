@@ -96,7 +96,7 @@ namespace sw
         PendingRequestTable<uint64, HTTPClientResponse>        _exchangeTable; ///< 애플 서버의 답을 기다리는 교환 · 철회 요청이다
         INetSecurityProvider*                                  _pSecurity;
         HTTPClient*                                            _pAppleHTTPClient;
-        int64                                                  _secretExpiresMs;
+        UnixMilliseconds                                       _secretExpires;
         UnixMilliseconds                                       _nowMs; ///< 마지막 `update` 의 시각이다(교환의 client secret 서명)
         IDAllocator<uint64>                                    _verificationIDAllocator;
         IDAllocator<uint64>                                    _revocationIDAllocator;

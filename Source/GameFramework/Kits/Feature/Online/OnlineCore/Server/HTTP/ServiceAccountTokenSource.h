@@ -74,7 +74,7 @@ namespace sw
         ServiceAccountTokenSource& operator=( const ServiceAccountTokenSource& ) = delete;
 
         /** @brief 쓸 수 있는 토큰이 있고 만료 1분 전이 아니면 true 입니다. */
-        bool          hasValidToken( UnixMilliseconds now ) const { return _accessToken.empty() == false && now.count() + kRefreshMarginMs < _expiresMs; }
+        bool          hasValidToken( UnixMilliseconds now ) const { return _accessToken.empty() == false && now + kRefreshMarginMs < _expires; }
         string_view   getToken() const { return _accessToken.reveal(); }
         bool          isRequesting() const { return _requestID != 0; }
         const string& getProjectID() const { return _credentials._projectID; }
@@ -99,7 +99,7 @@ namespace sw
         INetSecurityProvider*     _pSecurity;
         HTTPClient*               _pHTTPClient;
         int64                     _requestTimeoutMs;
-        int64                     _expiresMs;
+        UnixMilliseconds          _expires;
         uint64                    _requestID; ///< 0 이면 토큰 요청이 없다
     };
 } // namespace sw
