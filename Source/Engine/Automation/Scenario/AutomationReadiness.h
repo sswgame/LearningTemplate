@@ -7,6 +7,7 @@
  */
 #pragma once
 #include "Core/Foundation/TypeAliases.h"
+#include "Core/Time/TimePoint.h"
 
 namespace sw
 {
@@ -108,35 +109,35 @@ namespace sw
     {
     public:
         /**
-         * @brief 이번에 본 감시 값(@p pName — 기다리는 것이 없으면 nullptr) · 활동 수 @p activity · 지금 초 @p nowSeconds 를 넣고, 활동 수가 그대로인 초를 돌려줍니다.
+         * @brief 이번에 본 감시 값(@p pName, 기다리는 것이 없으면 nullptr) · 활동 수 @p activity · 지금 시각 @p now 를 넣고, 활동 수가 그대로인 시간을 돌려줍니다.
          * @details 감시 값이나 활동 수가 바뀌면 지금부터 다시 센다. 기다리는 것이 없으면 0 으로 되돌린다.
          */
-        float64 advance( const utf8* pName, uint64 activity, float64 nowSeconds )
+        Duration advance( const utf8* pName, uint64 activity, MonotonicNanoseconds now )
         {
             if ( pName == nullptr )
             {
                 reset();
-                return 0.0;
+                return Duration::zero();
             }
             if ( pName != _pName || activity != _activity )
             {
-                _pName          = pName;
-                _activity       = activity;
-                _changedSeconds = nowSeconds;
+                _pName    = pName;
+                _activity = activity;
+                _changed  = now;
             }
-            return nowSeconds - _changedSeconds;
+            return now - _changed;
         }
 
         void reset()
         {
-            _pName          = nullptr;
-            _activity       = 0;
-            _changedSeconds = 0.0;
+            _pName    = nullptr;
+            _activity = 0;
+            _changed  = MonotonicNanoseconds{};
         }
 
     private:
-        const utf8* _pName{ nullptr };
-        uint64      _activity{ 0 };
-        float64     _changedSeconds{ 0.0 };
+        const utf8*          _pName{ nullptr };
+        uint64               _activity{ 0 };
+        MonotonicNanoseconds _changed{};
     };
 } // namespace sw

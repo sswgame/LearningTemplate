@@ -13,7 +13,7 @@
 #include "Core/String/StringBuilder.h"
 #include "Core/String/StringUtil.h"
 #include "Core/Time/BusyTimeAccumulator.h"
-#include "Core/Time/MonotonicClock.h"
+#include "Core/Time/IClock.h"
 #include "Core/Time/WallClock.h"
 
 #include "DevTools/Client/Automation/Runner/AutomationExitCode.h"
@@ -61,14 +61,14 @@ namespace sw
         : _listPendingScreenshot{}
         , _currentStepKind{}
         , _clockHolderName{}
-        , _exitDeadlineSeconds{ 0.0 }
+        , _exitDeadline{}
         , _expectedExitCode{ 0 }
-        , _wallStartSeconds{ 0.0 }
+        , _wallStart{}
         , _pCompileBusy{ nullptr }
         , _compileBusyAtStart{}
-        , _wallEndSeconds{ 0.0 }
-        , _lastFrameEndSeconds{ 0.0 }
-        , _clockHoldStartSeconds{ 0.0 }
+        , _wallEnd{}
+        , _lastFrameEnd{}
+        , _clockHoldStart{}
         , _nextStepIndex{ 0 }
         , _frameIndex{ 0 }
         , _currentStepNumber{ 0 }
@@ -89,11 +89,11 @@ namespace sw
         , _pHeldStepState{}
         , _pHeldStateStep{ nullptr }
         , _holdFrameCount{ 0 }
-        , _holdStartSeconds{ 0.0 }
+        , _holdStart{}
         , _wallStallClock{}
         , _clockHoldFrameCount{ 0 }
         , _seenFrameCount{ 0 }
-        , _waitReportedSeconds{ 0.0 }
+        , _waitReported{}
         , _drawnProbeValue{}
         , _drawnProbeHeldFrames{ 0 }
     {
@@ -590,8 +590,7 @@ namespace sw
                 if ( _run._screenshotRequestedCount != requestedBefore )
                     break;
             }
-            const bool bExitDeadlineExceeded = isActive() && _run._exitDeadlineSeconds > 0.0 &&
-                                               _run._exitDeadlineSeconds < MonotonicClock::nowSeconds();
+            const bool bExitDeadlineExceeded = isActive() && _run._exitDeadline.has_value() && *_run._exitDeadline < SystemMonotonicClock::get().now();
             if ( bExitDeadlineExceeded )
                 finish( AutomationRunResult::failed( AutomationFailureKind::Assertion, "the window was asked to close but the loop kept running past ExpectExitWithin", {} ) );
             // 단계 시점(`_frameIndex`)은 붙잡은 프레임(`WaitUntil` · 입력 대상 자리 잡기 · 씬 로드 …)에 서 있다(뒤 단계가 그만큼 밀린다). 프레임 시한도 이 축으로 본다 —
@@ -604,7 +603,7 @@ namespace sw
                 ++_run._frameIndex;
             // 창 닫기를 기다리는 동안은 프레임 시한을 보지 않는다(벽시계 시한이 본다). 부하 시나리오는 측정 창이 끝을 정하므로(아래) 벽시계 시한 · 행 감시만 본다.
             const bool bLoad                = _scenario.getTestOptions()._load._bDeclared;
-            const bool bFrameTimeoutReached = isActive() && _run._exitDeadlineSeconds <= 0.0 && bLoad == false && _run._frameIndex > _scenario.getTimeoutFrames();
+            const bool bFrameTimeoutReached = isActive() && _run._exitDeadline.has_value() == false && bLoad == false && _run._frameIndex > _scenario.getTimeoutFrames();
             if ( bFrameTimeoutReached )
                 finish( AutomationRunResult::failed( AutomationFailureKind::WaitTimeout, "timeoutFrames reached without <Pass/>", {} ) );
             // 부하 시나리오의 끝 — 측정 창이 닫혔고(보고를 냈다) 단계가 다 돌았다. 어느 쪽이 먼저 끝나도 된다(창이 먼저면 남은 대기는 제 시한이 묶는다).
@@ -638,7 +637,7 @@ namespace sw
             return;
         }
         pProfileSession->setExitOnCompletion( false );
-        const int32 seconds = static_cast<int32>( MathUtil::ceil( load._durationSeconds ) );
+        const int32 seconds = static_cast<int32>( MathUtil::ceil( load._duration.toSeconds() ) ); // 측정 창 변수(`gv_profileSeconds`)는 정수 초다
         if ( engine::getSubsystem<GlobalVariableManager>().setValueFromString( "gv_profileSeconds", to_string( seconds ) ) == false )
         {
             finish( AutomationRunResult::failed( AutomationFailureKind::LoadError, "<Load> could not set gv_profileSeconds (a build without the frame profiler?)", {} ) );
@@ -659,8 +658,8 @@ namespace sw
 
     void AutomationRunner::markWallStart()
     {
-        _run._wallStartSeconds    = MonotonicClock::nowSeconds();
-        _run._lastFrameEndSeconds = _run._wallStartSeconds;
+        _run._wallStart    = SystemMonotonicClock::get().now();
+        _run._lastFrameEnd = _run._wallStart;
         // 셰이더 컴파일(빈 캐시의 첫 실행)은 일하는 시간이다 — 시한에 세지 않는다(언리얼 자동화도 셰이더 컴파일을 기다린다). 행 감시도 같은 값을 뺀다.
         const ShaderCacheSubsystem* const pShaderCache = engine::findSubsystem<ShaderCacheSubsystem>();
         _run._pCompileBusy                             = pShaderCache != nullptr ? &pShaderCache->getCompileBusyTimeAccumulator() : nullptr;
@@ -691,11 +690,12 @@ namespace sw
             else
                 kind = bStepRan ? AutomationFrameKind::StepRan : AutomationFrameKind::ScheduledWait;
         }
-        const float64 nowSeconds = MonotonicClock::nowSeconds();
-        _wallProfile.recordFrame( kind, nowSeconds - _run._lastFrameEndSeconds );
+        const MonotonicNanoseconds now       = SystemMonotonicClock::get().now();
+        const Duration             frameTime = now - _run._lastFrameEnd;
+        _wallProfile.recordFrame( kind, frameTime );
         if ( kind == AutomationFrameKind::StepRan )
-            _wallProfile.recordStepFrame( _run._currentStepKind, nowSeconds - _run._lastFrameEndSeconds );
-        _run._lastFrameEndSeconds = nowSeconds;
+            _wallProfile.recordStepFrame( _run._currentStepKind, frameTime );
+        _run._lastFrameEnd = now;
     }
 
     void AutomationRunner::advanceSimulation( uint32 frameCount )
@@ -729,17 +729,16 @@ namespace sw
         const bool bClockHeld = _run._bClockHeld == SW_TRUE && _run._clockHoldFrameCount > 0;
         if ( bClockHeld == false && _run._holdFrameCount == 0 )
         {
-            _run._waitReportedSeconds = 0.0;
+            _run._waitReported.reset();
             return;
         }
-        const float64 nowSeconds   = readNowSecondsWithoutCompile();
-        const float64 startSeconds = bClockHeld ? _run._clockHoldStartSeconds : _run._holdStartSeconds;
-        const bool    bFirst       = _run._waitReportedSeconds == 0.0;
-        const float64 sinceSeconds = nowSeconds - ( bFirst ? startSeconds : _run._waitReportedSeconds );
-        if ( Duration::fromSeconds( sinceSeconds ) < ( bFirst ? AutomationTimeLimits::kWaitReportFirst : AutomationTimeLimits::kWaitReportInterval ) )
+        const MonotonicNanoseconds now    = readNowWithoutCompile();
+        const MonotonicNanoseconds start  = bClockHeld ? _run._clockHoldStart : _run._holdStart;
+        const bool                 bFirst = _run._waitReported.has_value() == false;
+        if ( now - _run._waitReported.value_or( start ) < ( bFirst ? AutomationTimeLimits::kWaitReportFirst : AutomationTimeLimits::kWaitReportInterval ) )
             return;
-        _run._waitReportedSeconds  = nowSeconds;
-        const uint32 waitedSeconds = static_cast<uint32>( nowSeconds - startSeconds );
+        _run._waitReported         = now;
+        const uint32 waitedSeconds = static_cast<uint32>( ( now - start ).toSeconds() );
         if ( bClockHeld )
             SW_LOG_INFO_ID( "Automation.StillWaiting", "[Scenario] %# has held the clock for %# s (%# frame(s)) - active blockers: %#", _run._clockHolderName.c_str(), waitedSeconds,
                             _run._clockHoldFrameCount, AutomationBlocker::describeActiveBlockers().c_str() );
@@ -758,7 +757,7 @@ namespace sw
         // 부하 시나리오의 측정 창(워밍업 포함)도 같은 상한에 든다 — 예전에는 따로 둔 배율 없는 그물이 프레임 끝에서만 봐서, 게임 스레드가 측정 뒤 대기에서 멈추면 행 감시 없이 ctest 시한까지 갔다.
         const AutomationLoad& load = scenario.getTestOptions()._load;
         if ( load._bDeclared )
-            limit += Duration::fromSeconds( MathUtil::ceil( load._durationSeconds ) ) * 2 + AutomationTimeLimits::kLoadDeadlineSlack;
+            limit += Duration::fromSeconds( MathUtil::ceil( load._duration.toSeconds() ) ) * 2 + AutomationTimeLimits::kLoadDeadlineSlack;
         for ( const AutomationStep& step : scenario.getSteps() )
         {
             const AutomationStepRegistration* pRegistration = AutomationStepRegistry::find( step._kind );
@@ -790,20 +789,21 @@ namespace sw
         return wallTime.scaledBy( static_cast<float64>( gv_scenarioWallScale ) );
     }
 
-    float64 AutomationRunner::readNowSecondsWithoutCompile() const
+    MonotonicNanoseconds AutomationRunner::readNowWithoutCompile() const
     {
-        const float64 nowSeconds = MonotonicClock::nowSeconds();
+        const MonotonicNanoseconds now = SystemMonotonicClock::get().now();
         if ( _run._pCompileBusy == nullptr )
-            return nowSeconds;
-        return nowSeconds - _run._pCompileBusy->getBusy( SystemMonotonicClock::get().now() ).toSeconds();
+            return now;
+        return now - _run._pCompileBusy->getBusy( now );
     }
 
-    float64 AutomationRunner::readElapsedSecondsWithoutCompile() const
+    Duration AutomationRunner::readElapsedWithoutCompile() const
     {
-        const float64 elapsedSeconds = MonotonicClock::nowSeconds() - _run._wallStartSeconds;
+        const MonotonicNanoseconds now     = SystemMonotonicClock::get().now();
+        const Duration             elapsed = now - _run._wallStart;
         if ( _run._pCompileBusy == nullptr )
-            return elapsedSeconds;
-        return elapsedSeconds - ( _run._pCompileBusy->getBusy( SystemMonotonicClock::get().now() ) - _run._compileBusyAtStart ).toSeconds();
+            return elapsed;
+        return elapsed - ( _run._pCompileBusy->getBusy( now ) - _run._compileBusyAtStart );
     }
 
     void AutomationRunner::finishIfWallClockExceeded()
@@ -811,7 +811,7 @@ namespace sw
         const bool bWatches = isActive();
         if ( bWatches == false )
             return;
-        if ( Duration::fromSeconds( readElapsedSecondsWithoutCompile() ) <= _wallLimit )
+        if ( readElapsedWithoutCompile() <= _wallLimit )
             return;
         StringBuilder<constant::buffer::kMax512> reason;
         reason.appendFormat( "the wall-clock limit of %# s (wallTimeoutSeconds %# + step budgets) was exceeded at %#", _wallLimit.toSeconds(), _scenario.getWallTimeout().toSeconds(), describeRunPosition() );
@@ -899,7 +899,7 @@ namespace sw
             (void)FileUtil::ensureDirectoryExists( reportDirectory ); // 못 만들면 행 보고만 못 쓴다 — 정상 종료의 보고는 자기 쓰기가 알린다
         _hangWatchdog.publish( _hangPayload );                        // 감시가 뜨기 전에 한 번 채운다
         AutomationHangWatchdog::Settings settings;
-        settings._startSeconds        = _run._wallStartSeconds;
+        settings._start               = _run._wallStart;
         settings._pExcludedBusy       = _run._pCompileBusy;
         settings._excludedBusyAtStart = _run._compileBusyAtStart;
         settings._limit               = _wallLimit;
@@ -923,9 +923,9 @@ namespace sw
     {
         if ( isActive() )
         {
-            if ( _run._exitDeadlineSeconds > 0.0 )
+            if ( _run._exitDeadline.has_value() )
             {
-                const float64               nowSeconds   = MonotonicClock::nowSeconds();
+                const MonotonicNanoseconds  now          = SystemMonotonicClock::get().now();
                 const QuitRequestSubsystem* pQuitRequest = engine::findSubsystem<QuitRequestSubsystem>();
                 const int32                 quitExitCode = pQuitRequest != nullptr && pQuitRequest->isRequested() ? static_cast<int32>( pQuitRequest->getExitCode() ) : 0;
                 if ( quitExitCode != _run._expectedExitCode )
@@ -934,7 +934,7 @@ namespace sw
                     failure.appendFormat( "the engine ended with exit code %#, not the ExpectExitWithin exitCode %#", quitExitCode, _run._expectedExitCode );
                     finish( AutomationRunResult::failed( AutomationFailureKind::Assertion, failure.view(), {} ) );
                 }
-                else if ( nowSeconds <= _run._exitDeadlineSeconds )
+                else if ( now <= *_run._exitDeadline )
                     finish( AutomationRunResult::passed() );
                 else
                     finish( AutomationRunResult::failed( AutomationFailureKind::Assertion, "the window closed after the ExpectExitWithin deadline", {} ) );
@@ -1052,7 +1052,7 @@ namespace sw
             return AutomationStepHold::Run;
         }
         if ( _run._holdFrameCount == 0 )
-            _run._holdStartSeconds = readNowSecondsWithoutCompile(); // 대기 보고(`reportOngoingWait`)의 기준 — 벽시계 시한 판(`holdUntilReadyWithin`)은 먼저 같은 값을 적었다
+            _run._holdStart = readNowWithoutCompile(); // 대기 보고(`reportOngoingWait`)의 기준 — 벽시계 시한 판(`holdUntilReadyWithin`)은 먼저 같은 값을 적었다
         ++_run._holdFrameCount;
         _run._waitingFor = waitingFor;
         // 이 프레임은 시나리오 프레임으로 세지 않는다. 다음 프레임에 낼 입력 이벤트부터 한 프레임씩 밀어 시나리오 프레임과 맞춘다.
@@ -1062,10 +1062,10 @@ namespace sw
 
     AutomationStepHold AutomationRunner::holdUntilReadyWithin( const AutomationStep& step, InputSubsystem& input, bool bReady, Duration wallTimeout, string_view waitingFor )
     {
-        const float64 nowSeconds = readNowSecondsWithoutCompile(); // 컴파일(빈 캐시 · GL 링크)로 멈춘 프레임은 대기 시간이 아니다 — 전체 시한과 같은 시계
+        const MonotonicNanoseconds now = readNowWithoutCompile(); // 컴파일(빈 캐시 · GL 링크)로 멈춘 프레임은 대기 시간이 아니다 — 전체 시한과 같은 시계
         if ( _run._holdFrameCount == 0 )
-            _run._holdStartSeconds = nowSeconds;
-        const bool bExpired = _run._holdFrameCount > 0 && Duration::fromSeconds( nowSeconds - _run._holdStartSeconds ) >= scaleWall( wallTimeout );
+            _run._holdStart = now;
+        const bool bExpired = _run._holdFrameCount > 0 && now - _run._holdStart >= scaleWall( wallTimeout );
         // 프레임 판(`holdUntilReady`)이 붙잡기 · 놓기 · 입력 밀기를 한 곳에서 한다 — 시한만 벽시계로 정해 넘긴다.
         return holdUntilReady( step, input, bReady, bExpired ? _run._holdFrameCount : UINT32_MAX, waitingFor );
     }
@@ -1108,11 +1108,11 @@ namespace sw
             _run._bClockHeld          = SW_FALSE;
             return false;
         }
-        const float64 nowSeconds = readNowSecondsWithoutCompile();
+        const MonotonicNanoseconds now = readNowWithoutCompile();
         if ( _run._clockHoldFrameCount == 0 )
         {
-            _run._clockHoldStartSeconds = nowSeconds;
-            _run._clockHolderName       = pHolder;
+            _run._clockHoldStart  = now;
+            _run._clockHolderName = pHolder;
         }
         ++_run._clockHoldFrameCount;
         _run._bClockHeld = SW_TRUE;
@@ -1120,7 +1120,7 @@ namespace sw
         if ( _bStarted == SW_TRUE )
             _inputScript.delayEventsFrom( input.getVirtualFrameIndex( _inputScript ), 1 );
         // 시한은 `AutomationTimeLimits` 한 곳에 있다(저장 검증은 쉬는 기계에서 몇 초, 빌드가 겹치면 30 초를 넘긴다).
-        if ( Duration::fromSeconds( nowSeconds - _run._clockHoldStartSeconds ) > AutomationTimeLimits::kClockHoldTimeout )
+        if ( now - _run._clockHoldStart > AutomationTimeLimits::kClockHoldTimeout )
         {
             StringBuilder<constant::buffer::kMax256> textBuilder;
             textBuilder.appendFormat( "%# held the scenario clock for more than %# s", _run._clockHolderName, static_cast<uint32>( AutomationTimeLimits::kClockHoldTimeout.toSeconds() ) );
@@ -1222,12 +1222,12 @@ namespace sw
         const AutomationRunPolicy* pPolicy = loadRunPolicy( step );
         if ( pPolicy == nullptr )
             return false;
-        const uint64  activity         = pRegistration->_pActivityFunction( findActiveObjectManager() );
-        const float64 unchangedSeconds = _run._wallStallClock.advance( pRegistration->_pName, activity, readNowSecondsWithoutCompile() ); // 시한(`holdUntilReadyWithin`)과 같은 시계
-        if ( Duration::fromSeconds( unchangedSeconds ) < scaleWall( pPolicy->_stallWallSeconds ) )
+        const uint64   activity  = pRegistration->_pActivityFunction( findActiveObjectManager() );
+        const Duration unchanged = _run._wallStallClock.advance( pRegistration->_pName, activity, readNowWithoutCompile() ); // 시한(`holdUntilReadyWithin`)과 같은 시계
+        if ( unchanged < scaleWall( pPolicy->_stallWallSeconds ) )
             return true;
         StringBuilder<constant::buffer::kMax256> textBuilder;
-        textBuilder.appendFormat( "WaitUntil stalled - %# made no progress (activity %#) for %# s", pRegistration->_pName, activity, static_cast<uint32>( unchangedSeconds ) );
+        textBuilder.appendFormat( "WaitUntil stalled - %# made no progress (activity %#) for %# s", pRegistration->_pName, activity, static_cast<uint32>( unchanged.toSeconds() ) );
         StringBuilder<constant::buffer::kMax256> repeatKey;
         repeatKey.appendFormat( "WaitUntil %#", *pWatch );
         giveUpWait( step, AutomationFailureKind::WaitStalled, textBuilder.view(), repeatKey.view() );
@@ -1312,8 +1312,8 @@ namespace sw
     {
         if ( _bEnded == SW_TRUE )
             return;
-        _bEnded              = SW_TRUE;
-        _run._wallEndSeconds = MonotonicClock::nowSeconds();
+        _bEnded       = SW_TRUE;
+        _run._wallEnd = SystemMonotonicClock::get().now();
         _run.clearHeldStepState(); // 붙잡힌 채 끝난 단계의 상태(요청한 씬 로드 …)를 이 실행과 함께 걷는다
         (void)restoreFilesNow();   // 쓰기 게이트를 놓기 전에 — 되돌리는 쓰기도 같은 규칙을 받는다. 못 쓴 파일은 오류로 남는다
         releaseWriteFilter();
@@ -1386,15 +1386,15 @@ namespace sw
         report._pListMetric          = &_evaluator.getMetricLines();
         report._pListRecord          = &_evaluator.getRecordLines();
         // 실행 환경 — 이 보고만으로 어디서 어떻게 돌았고 어떻게 다시 돌리는지 알게 한다.
-        const string  backendName     = findBackendName();
-        const string  lastStep        = describeRunPosition();
-        const string  reproduce       = makeReproduceCommand();
-        const float64 wallSeconds     = _run._wallEndSeconds > _run._wallStartSeconds ? _run._wallEndSeconds - _run._wallStartSeconds : 0.0;
+        const string   backendName    = findBackendName();
+        const string   lastStep       = describeRunPosition();
+        const string   reproduce      = makeReproduceCommand();
+        const Duration wallTime       = _run._wallEnd.has_value() && *_run._wallEnd > _run._wallStart ? *_run._wallEnd - _run._wallStart : Duration::zero();
         report._backendName           = backendName;
         report._gameName              = _reproduceInput._game;
         report._startedAt             = _startedAt;
         report._startedUnixMs         = _startedUnixMs;
-        report._wallMilliseconds      = static_cast<uint32>( wallSeconds * static_cast<float64>( constant::time::kMillisecondsPerSecond ) );
+        report._wallMilliseconds      = static_cast<uint32>( wallTime.toMilliseconds() );
         report._wallLimitMilliseconds = static_cast<uint32>( _wallLimit.toMilliseconds() );
         report._lastStep              = lastStep;
         report._reproduce             = reproduce;

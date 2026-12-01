@@ -59,9 +59,9 @@ namespace sw
             writer.endArray();
         }
 
-        [[nodiscard]] uint32 toAutomationMilliseconds( float64 seconds )
+        [[nodiscard]] uint32 toAutomationMilliseconds( Duration time )
         {
-            return static_cast<uint32>( seconds * static_cast<float64>( constant::time::kMillisecondsPerSecond ) );
+            return static_cast<uint32>( time.toMilliseconds() );
         }
 
         /** @brief `"timeline": { … }` 을 씁니다 — 프레임 종류마다 `<키>Frames` · `<키>Milliseconds`, 단계 앞 대기 중 가장 긴 것은 `slowestWaits[]`. */
@@ -80,7 +80,7 @@ namespace sw
                 keyText.clear();
                 keyText.appendFormat( "%#Milliseconds", AutomationTimeline::getKindKey( kind ) );
                 writer.key( keyText.view() );
-                writer.valueUint( toAutomationMilliseconds( slice._seconds ) );
+                writer.valueUint( toAutomationMilliseconds( slice._time ) );
             }
             writer.key( AutomationReportKey::kSlowestWaits );
             writer.beginArray();
@@ -96,7 +96,7 @@ namespace sw
                 writer.key( AutomationReportKey::kFrames );
                 writer.valueUint( wait._waitedFrameCount );
                 writer.key( AutomationReportKey::kMilliseconds );
-                writer.valueUint( toAutomationMilliseconds( wait._seconds ) );
+                writer.valueUint( toAutomationMilliseconds( wait._waited ) );
                 writer.endObject();
             }
             writer.endArray();

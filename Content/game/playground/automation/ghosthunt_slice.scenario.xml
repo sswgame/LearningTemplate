@@ -21,7 +21,7 @@
 	<Expect watch="GhostHunt.Coins" equals="10"/>
 	<Expect watch="GhostHunt.Keys" equals="1"/>
 	<!-- 북쪽 문을 민다 — 열쇠로 열리고 응접실로 넘어간다 -->
-	<ActionAxis name="Move" y="1" seconds="1.5"/>
+	<ActionAxis name="Move" y="1" holdSeconds="1.5"/>
 	<WaitUntil watch="GhostHunt.PlayerZ" atLeast="8.5" timeoutSeconds="4"/>
 	<Expect watch="GhostHunt.Keys" equals="0"/>
 	<ExpectLog id="GhostHunt.DoorOpened" count="1"/>

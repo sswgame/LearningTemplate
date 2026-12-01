@@ -16,7 +16,7 @@
 	<Expect watch="MonsterCollector.PartySize" equals="1"/>
 	<Expect watch="MonsterCollector.LeaderXP" equals="1000"/>
 	<!-- 첫 조우(x 4) — 볼로 잡는다 -->
-	<ActionAxis name="Move" x="1" seconds="1.2"/>
+	<ActionAxis name="Move" x="1" holdSeconds="1.2"/>
 	<WaitUntil watch="MonsterCollector.Phase" is="Battle" timeoutFrames="120"/>
 	<AdvanceSimulation frames="30"/> <!-- 누른 이동이 끝나는 시간 — 전투가 끝난 뒤 이어 걷지 않게(시간이 내용) -->
 	<Expect watch="MonsterCollector.FoeHP" atLeast="1"/>
@@ -28,7 +28,7 @@
 	<!-- 저장하고 되돌아 걸은 뒤 불러온다 -->
 	<DevCommand line="game.save monstercollector/slice"/>
 	<WaitUntil watch="Save.Written" atLeast="1" timeoutWallSeconds="10"/>
-	<ActionAxis name="Move" x="-1" seconds="0.25"/>
+	<ActionAxis name="Move" x="-1" holdSeconds="0.25"/>
 	<WaitUntil watch="MonsterCollector.PlayerX" near="3" tolerance="0.2" timeoutFrames="60"/>
 	<DevCommand line="game.load monstercollector/slice"/>
 	<WaitUntil watch="Save.Loaded" atLeast="1" timeoutWallSeconds="10"/>
@@ -36,7 +36,7 @@
 	<Expect watch="MonsterCollector.PartySize" equals="2"/>
 	<Expect watch="MonsterCollector.BallCount" equals="2"/>
 	<!-- 둘째 조우(되돌아 걸어 x 0) — 기술로 이긴다. 시작 자리는 쉼터다 -->
-	<ActionAxis name="Move" x="-1" seconds="1.2"/>
+	<ActionAxis name="Move" x="-1" holdSeconds="1.2"/>
 	<WaitUntil watch="MonsterCollector.Phase" is="Battle" timeoutFrames="120"/>
 	<AdvanceSimulation frames="30"/> <!-- 누른 이동이 끝나는 시간(시간이 내용) -->
 	<Action name="MonsterCollector.Attack"/>
@@ -47,7 +47,7 @@
 	<WaitUntil watch="MonsterCollector.BallCount" equals="3" timeoutFrames="30"/>
 	<ExpectLog id="MonsterCollector.Rested" count="1"/>
 	<!-- 셋째 조우(x 4) — 둘째를 잡아 목표를 채운다 -->
-	<ActionAxis name="Move" x="1" seconds="1.2"/>
+	<ActionAxis name="Move" x="1" holdSeconds="1.2"/>
 	<WaitUntil watch="MonsterCollector.Phase" is="Battle" timeoutFrames="120"/>
 	<AdvanceSimulation frames="30"/> <!-- 누른 이동이 끝나는 시간(시간이 내용) -->
 	<Action name="MonsterCollector.Ball"/>

@@ -19,13 +19,13 @@
 	<WaitUntil watch="Restaurant.Gold" equals="150" timeoutFrames="30"/>
 	<Action name="Restaurant.PriceUp"/>
 	<WaitUntil watch="Restaurant.MenuPrice" equals="44" timeoutFrames="30"/>
-	<ActionAxis name="Move" x="1" seconds="0.2"/>
+	<ActionAxis name="Move" x="1" holdSeconds="0.2"/>
 	<AdvanceSimulation frames="20"/> <!-- 한 번 기울였다 놓는 시간 — 줄이 하나 옮는다(시간이 내용) -->
 	<Action name="Restaurant.Buy"/>
 	<WaitUntil watch="Restaurant.Gold" equals="70" timeoutFrames="30"/>
 	<!-- 조리 스테이션 — 첫 줄(국수)로 돌아와 화구를 하나 더 들인다. 들인 돈은 이익에서 뺀다 -->
 	<Expect watch="Restaurant.Stations" equals="1"/>
-	<ActionAxis name="Move" x="1" seconds="0.2"/>
+	<ActionAxis name="Move" x="1" holdSeconds="0.2"/>
 	<AdvanceSimulation frames="20"/> <!-- 줄이 하나 옮는 시간(시간이 내용) -->
 	<Action name="Restaurant.Station"/>
 	<WaitUntil watch="Restaurant.Stations" equals="2" timeoutFrames="30"/>

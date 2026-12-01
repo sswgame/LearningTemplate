@@ -682,8 +682,9 @@ namespace sw
             }
             else if ( name == "durationSeconds" || name == "rampUpSeconds" )
             {
-                float32& outSeconds = name == "durationSeconds" ? _testOptions._load._durationSeconds : _testOptions._load._rampUpSeconds;
-                if ( StringUtil::parseFloat( string_view{ pText }, outSeconds ) == false || outSeconds < 0.0f )
+                Duration& outTime = name == "durationSeconds" ? _testOptions._load._duration : _testOptions._load._rampUp;
+                float32   number  = 0.0f;
+                if ( StringUtil::parseFloat( string_view{ pText }, number ) == false || number < 0.0f || Duration::parseKeyUnit( name, number, outTime ) == false )
                     return unexpected( Internal::makeValueError( "<Load> needs a non-negative number", name, pText ) );
             }
             else if ( name == "network" )
@@ -699,7 +700,7 @@ namespace sw
             else
                 return unexpected( Error{ ErrorKind::InvalidArgument, "<Load> has an unknown attribute", name } );
         }
-        if ( _testOptions._load._durationSeconds <= 0.0f )
+        if ( _testOptions._load._duration <= Duration::zero() )
             return unexpected( Error{ ErrorKind::InvalidArgument, "<Load> needs durationSeconds > 0 (the measurement window)" } );
         return {};
     }

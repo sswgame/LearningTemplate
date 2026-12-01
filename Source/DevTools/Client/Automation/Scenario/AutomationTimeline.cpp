@@ -15,20 +15,20 @@ namespace sw
         , _listSlowestWait{}
         , _listStepKindCost{}
         , _pendingWaitFrameCount{ 0 }
-        , _pendingWaitSeconds{ 0.0 }
+        , _pendingWait{}
     {
     }
 
-    void AutomationTimeline::recordFrame( AutomationFrameKind kind, float64 seconds )
+    void AutomationTimeline::recordFrame( AutomationFrameKind kind, Duration frameTime )
     {
         AutomationTimelineSlice& slice = _arrSlice[static_cast<uint32>( kind )];
         ++slice._frameCount;
-        slice._seconds += seconds;
+        slice._time += frameTime;
         const bool bWaiting = kind == AutomationFrameKind::ScheduledWait || kind == AutomationFrameKind::ConditionHold || kind == AutomationFrameKind::SimulationOnly;
         if ( bWaiting )
         {
             ++_pendingWaitFrameCount;
-            _pendingWaitSeconds += seconds;
+            _pendingWait += frameTime;
         }
     }
 
@@ -36,22 +36,22 @@ namespace sw
     {
         if ( _pendingWaitFrameCount == 0 )
             return;
-        const uint32  waitedFrameCount = _pendingWaitFrameCount;
-        const float64 waitedSeconds    = _pendingWaitSeconds;
-        _pendingWaitFrameCount         = 0;
-        _pendingWaitSeconds            = 0.0;
+        const uint32   waitedFrameCount = _pendingWaitFrameCount;
+        const Duration waited           = _pendingWait;
+        _pendingWaitFrameCount          = 0;
+        _pendingWait                    = Duration::zero();
         // 목록은 긴 순으로 유지한다 — 가득 찼을 때 맨 끝(가장 짧은 것)보다 길지 않으면 이 대기는 버린다(단계 이름 복사도 아낀다).
         const bool bFull = _listSlowestWait.size() >= kSlowestWaitKeep;
-        if ( bFull && waitedSeconds <= _listSlowestWait.back()._seconds )
+        if ( bFull && waited <= _listSlowestWait.back()._waited )
             return;
         AutomationSlowWait wait;
         wait._stepKind         = stepKind;
         wait._stepNumber       = stepNumber;
         wait._frameIndex       = frameIndex;
         wait._waitedFrameCount = waitedFrameCount;
-        wait._seconds          = waitedSeconds;
+        wait._waited           = waited;
         size_t insertIndex     = _listSlowestWait.size();
-        while ( insertIndex > 0 && _listSlowestWait[insertIndex - 1]._seconds < waitedSeconds )
+        while ( insertIndex > 0 && _listSlowestWait[insertIndex - 1]._waited < waited )
         {
             --insertIndex;
         }
@@ -60,42 +60,43 @@ namespace sw
             _listSlowestWait.pop_back();
     }
 
-    void AutomationTimeline::recordStepFrame( const string& stepKind, float64 seconds )
+    void AutomationTimeline::recordStepFrame( const string& stepKind, Duration frameTime )
     {
         for ( AutomationStepKindCost& cost : _listStepKindCost )
         {
             if ( cost._stepKind == stepKind )
             {
                 ++cost._frameCount;
-                cost._seconds += seconds;
+                cost._time += frameTime;
                 return;
             }
         }
-        _listStepKindCost.push_back( AutomationStepKindCost{ stepKind, 1, seconds } );
+        _listStepKindCost.push_back( AutomationStepKindCost{ stepKind, 1, frameTime } );
     }
 
     string AutomationTimeline::describe() const
     {
-        static constexpr size_t kStepKindKeep  = 4;
-        const auto              toMilliseconds = []( float64 seconds )
-        { return static_cast<uint32>( seconds * static_cast<float64>( constant::time::kMillisecondsPerSecond ) + 0.5 ); };
+        static constexpr size_t   kStepKindKeep    = 4;
+        static constexpr Duration kHalfMillisecond = Duration::fromMicroseconds( 500 ); // 가장 가까운 ms 로 반올림한다
+        const auto                toMilliseconds   = []( Duration time )
+        { return static_cast<uint32>( ( time + kHalfMillisecond ).toMilliseconds() ); };
         StringBuilder<constant::buffer::kMax512> line;
         for ( uint32 kindIndex = 0; kindIndex < kFrameKindCount; ++kindIndex )
         {
             const AutomationTimelineSlice& slice = _arrSlice[kindIndex];
-            line.appendFormat( "%#%# %#ms/%#f", line.size() == 0 ? "" : ", ", getKindKey( static_cast<AutomationFrameKind>( kindIndex ) ), toMilliseconds( slice._seconds ),
+            line.appendFormat( "%#%# %#ms/%#f", line.size() == 0 ? "" : ", ", getKindKey( static_cast<AutomationFrameKind>( kindIndex ) ), toMilliseconds( slice._time ),
                                slice._frameCount );
         }
         vector<AutomationStepKindCost> listCost = _listStepKindCost;
         VectorUtil::sort( listCost, []( const AutomationStepKindCost& left, const AutomationStepKindCost& right )
-        { return left._seconds > right._seconds; } );
+        { return left._time > right._time; } );
         line.append( "; steps" );
         for ( size_t index = 0; index < listCost.size() && index < kStepKindKeep; ++index )
-            line.appendFormat( " %# %#ms/%#f", listCost[index]._stepKind, toMilliseconds( listCost[index]._seconds ), listCost[index]._frameCount );
+            line.appendFormat( " %# %#ms/%#f", listCost[index]._stepKind, toMilliseconds( listCost[index]._time ), listCost[index]._frameCount );
         if ( _listSlowestWait.empty() == false )
         {
             const AutomationSlowWait& wait = _listSlowestWait.front();
-            line.appendFormat( "; longest wait %#ms/%#f before %# #%#", toMilliseconds( wait._seconds ), wait._waitedFrameCount, wait._stepKind, wait._stepNumber );
+            line.appendFormat( "; longest wait %#ms/%#f before %# #%#", toMilliseconds( wait._waited ), wait._waitedFrameCount, wait._stepKind, wait._stepNumber );
         }
         return string( line.view() );
     }

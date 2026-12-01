@@ -5,6 +5,7 @@
 #pragma once
 #include "Core/Container/string.h"
 #include "Core/Container/vector.h"
+#include "Core/Foundation/Duration.h"
 #include "Core/Foundation/Macros.h"
 #include "Core/Foundation/TypeAliases.h"
 
@@ -29,8 +30,8 @@ namespace sw
     /** @brief 프레임 종류 하나의 합계입니다. */
     struct AutomationTimelineSlice
     {
-        uint32  _frameCount{ 0 };
-        float64 _seconds{ 0.0 };
+        uint32   _frameCount{ 0 };
+        Duration _time{};
     };
 } // namespace sw
 
@@ -39,11 +40,11 @@ namespace sw
     /** @brief 단계 앞에서 기다린(고정 대기 + 조건 대기) 한 덩어리입니다 — 가장 긴 몇 개만 남긴다. */
     struct AutomationSlowWait
     {
-        string  _stepKind;        ///< 대기가 끝나고 처음 돈 단계의 이름
-        uint32  _stepNumber{ 0 }; ///< 그 단계의 파일 순번
-        uint32  _frameIndex{ 0 }; ///< 그 단계의 시나리오 프레임
-        uint32  _waitedFrameCount{ 0 };
-        float64 _seconds{ 0.0 };
+        string   _stepKind;        ///< 대기가 끝나고 처음 돈 단계의 이름
+        uint32   _stepNumber{ 0 }; ///< 그 단계의 파일 순번
+        uint32   _frameIndex{ 0 }; ///< 그 단계의 시나리오 프레임
+        uint32   _waitedFrameCount{ 0 };
+        Duration _waited{};
     };
 } // namespace sw
 
@@ -52,9 +53,9 @@ namespace sw
     /** @brief 단계를 돈 프레임(`StepRan`)의 벽시계를 그 프레임에 마지막으로 돈 단계 종류별로 더한 것입니다 - 무거운 단계 종류를 찾는다. */
     struct AutomationStepKindCost
     {
-        string  _stepKind;
-        uint32  _frameCount{ 0 };
-        float64 _seconds{ 0.0 };
+        string   _stepKind;
+        uint32   _frameCount{ 0 };
+        Duration _time{};
     };
 } // namespace sw
 
@@ -74,8 +75,8 @@ namespace sw
 
         AutomationTimeline();
 
-        /** @brief 프레임 하나가 @p kind 로 @p seconds 걸렸음을 더합니다. 대기 프레임(`ScheduledWait` · `ConditionHold` · `SimulationOnly`)은 아직 닫지 않은 대기에도 쌓인다. */
-        void recordFrame( AutomationFrameKind kind, float64 seconds );
+        /** @brief 프레임 하나가 @p kind 로 @p frameTime 걸렸음을 더합니다. 대기 프레임(`ScheduledWait` · `ConditionHold` · `SimulationOnly`)은 아직 닫지 않은 대기에도 쌓인다. */
+        void recordFrame( AutomationFrameKind kind, Duration frameTime );
         /**
          * @brief 단계 하나가 돌기 시작했음을 알려 지금까지 쌓인 대기를 닫습니다. 쌓인 것이 없으면 아무것도 하지 않고, 있으면 가장 긴 몇 개 안에 들 때만 남깁니다.
          * @param stepKind 단계 이름
@@ -83,8 +84,8 @@ namespace sw
          * @param frameIndex 단계가 도는 시나리오 프레임
          */
         void closeWait( const string& stepKind, uint32 stepNumber, uint32 frameIndex );
-        /** @brief 단계를 돈 프레임 하나(@p seconds)를 그 프레임에 마지막으로 돈 단계 종류 @p stepKind 에 더합니다(`recordFrame` 의 `StepRan` 과 함께 부른다). */
-        void recordStepFrame( const string& stepKind, float64 seconds );
+        /** @brief 단계를 돈 프레임 하나(@p frameTime)를 그 프레임에 마지막으로 돈 단계 종류 @p stepKind 에 더합니다(`recordFrame` 의 `StepRan` 과 함께 부른다). */
+        void recordStepFrame( const string& stepKind, Duration frameTime );
         /**
          * @brief 한 줄 요약입니다 - 프레임 종류별 ms · 프레임 수, 무거운 단계 종류 몇 개, 가장 긴 단계 앞 대기. 실행이 끝날 때 로그에 남겨
          *        보고 파일(`-scenario-report`)을 받지 않는 실행(CTest 체인)도 어디에 시간이 쓰였는지 남긴다.
@@ -103,6 +104,6 @@ namespace sw
         vector<AutomationSlowWait>     _listSlowestWait;
         vector<AutomationStepKindCost> _listStepKindCost;
         uint32                         _pendingWaitFrameCount;
-        float64                        _pendingWaitSeconds;
+        Duration                       _pendingWait;
     };
 } // namespace sw

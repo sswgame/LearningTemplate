@@ -19,7 +19,7 @@
 	<Action name="JRPG.Equip"/>
 	<WaitUntil watch="JRPG.LeaderAttack" equals="100" timeoutFrames="30"/>
 	<!-- 첫 전투(x 4) — 멤버마다 명령 하나, 마지막 명령이 라운드를 돌린다 -->
-	<ActionAxis name="Move" x="1" seconds="1.2"/>
+	<ActionAxis name="Move" x="1" holdSeconds="1.2"/>
 	<WaitUntil watch="JRPG.Phase" is="Battle" timeoutFrames="120"/>
 	<AdvanceSimulation frames="30"/> <!-- 누른 이동이 끝나는 시간 — 전투가 끝난 뒤 이어 걷지 않게(시간이 내용) -->
 	<Expect watch="JRPG.EnemiesAlive" equals="2"/>
@@ -39,7 +39,7 @@
 	<!-- 저장하고 되돌아 걸은 뒤 불러온다 — 자리 · 파티 · 지갑이 저장한 때로 돌아온다 -->
 	<DevCommand line="game.save classicjrpg/slice"/>
 	<WaitUntil watch="Save.Written" atLeast="1" timeoutWallSeconds="10"/>
-	<ActionAxis name="Move" x="-1" seconds="0.25"/>
+	<ActionAxis name="Move" x="-1" holdSeconds="0.25"/>
 	<WaitUntil watch="JRPG.PlayerX" near="3" tolerance="0.2" timeoutFrames="60"/>
 	<DevCommand line="game.load classicjrpg/slice"/>
 	<WaitUntil watch="Save.Loaded" atLeast="1" timeoutWallSeconds="10"/>
@@ -48,7 +48,7 @@
 	<Expect watch="JRPG.LeaderXP" equals="12"/>
 	<Expect watch="JRPG.BattleCount" equals="1"/>
 	<!-- 둘째 전투(x 8) -->
-	<ActionAxis name="Move" x="1" seconds="1.2"/>
+	<ActionAxis name="Move" x="1" holdSeconds="1.2"/>
 	<WaitUntil watch="JRPG.Phase" is="Battle" timeoutFrames="120"/>
 	<AdvanceSimulation frames="30"/> <!-- 누른 이동이 끝나는 시간(시간이 내용) -->
 	<Action name="JRPG.Attack"/>
@@ -65,7 +65,7 @@
 	<Action name="JRPG.ClassChange"/>
 	<WaitUntil watch="JRPG.ClassChanges" equals="1" timeoutFrames="30"/>
 	<!-- 길 끝 — 보스전: 타이밍 공격 + 방어(막기도 누른다), 공격 둘 -->
-	<ActionAxis name="Move" x="1" seconds="1"/>
+	<ActionAxis name="Move" x="1" holdSeconds="1"/>
 	<WaitUntil watch="JRPG.Phase" is="Battle" timeoutFrames="120"/>
 	<AdvanceSimulation frames="30"/> <!-- 누른 이동이 끝나는 시간(시간이 내용) -->
 	<Expect watch="JRPG.EnemiesAlive" equals="1"/>

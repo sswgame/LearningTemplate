@@ -11,7 +11,7 @@
 	<Launch variable="gv_playgroundAutoPlay" value="0"/>
 	<WaitUntil watch="CardBattle.HandCount" equals="5" timeoutFrames="120"/>
 	<Expect watch="CardBattle.EnemyHP" equals="30"/>
-	<ActionAxis name="Move" x="1" seconds="0.1"/>
+	<ActionAxis name="Move" x="1" holdSeconds="0.1"/>
 	<WaitUntil watch="CardBattle.SelectedCard" equals="1" timeoutFrames="30"/>
 	<Action name="Card.Confirm"/>
 	<WaitUntil watch="CardBattle.EnemyHP" equals="24" timeoutFrames="30"/>
