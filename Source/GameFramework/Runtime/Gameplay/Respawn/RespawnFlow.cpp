@@ -81,7 +81,7 @@ namespace sw
             return false;
         _deathPosition = position;
         _deathYaw      = yaw;
-        _delay.start( Duration::fromSeconds( _rules._delay ) );
+        _delay.start( _rules._delaySeconds );
         _choice.clear();
         _cursor      = 0;
         _choiceEntry = constant::invalid_index::kInt32;

@@ -198,11 +198,11 @@ namespace sw
         _pendingIndex = -1;
     }
 
-    float32 SpawnDirector::rollInterval()
+    Duration SpawnDirector::rollInterval()
     {
-        const float32 low  = static_cast<float32>( _pTable->getMinInterval().toSeconds() );
-        const float32 high = static_cast<float32>( _pTable->getMaxInterval().toSeconds() );
-        return high > low ? _random.nextRange( low, high ) : low;
+        const Duration low  = _pTable->getMinInterval();
+        const Duration high = _pTable->getMaxInterval();
+        return high > low ? Duration::fromSeconds( _random.nextRange( static_cast<float32>( low.toSeconds() ), static_cast<float32>( high.toSeconds() ) ) ) : low;
     }
 
     int32 SpawnDirector::updateInterval( float32 deltaTime )
@@ -217,7 +217,7 @@ namespace sw
         if ( _intervalTimer.isActive() )
             return 0;
         spawnPending( 0.0f );
-        _intervalTimer.restart( Duration::fromSeconds( rollInterval() ) ); // 늦은 만큼을 이어받아 빈도가 프레임률에 매이지 않는다
+        _intervalTimer.restart( rollInterval() ); // 늦은 만큼을 이어받아 빈도가 프레임률에 매이지 않는다
         return 1;
     }
 

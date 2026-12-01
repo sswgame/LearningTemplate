@@ -7,6 +7,7 @@
 #pragma once
 #include "Core/Container/vector.h"
 #include "Core/Event/EventBuffer.h"
+#include "Core/Foundation/Duration.h"
 #include "Core/Foundation/Macros.h"
 #include "Core/Foundation/TypeAliases.h"
 #include "Core/String/Name/hashed_string.h"
@@ -34,7 +35,7 @@ namespace sw
         float32         _duration{ 10.0f };             ///< 혼자서 0 에서 1 까지 채우는 데 걸리는 초
         float32         _extraParticipantScale{ 0.8f }; ///< 목록이 없을 때 한 명 늘 때마다 더하는 배율
         float32         _regressionRate{ 0.0f };        ///< 아무도 없을 때 초당 줄어드는 진행량(0..1). 0 이면 그대로 유지한다
-        float32         _skillCheckInterval{ 0.0f };    ///< 스킬 체크 사이의 평균 초(±50 %). 0 이면 스킬 체크가 없다
+        Duration        _skillCheckIntervalSeconds{};   ///< 스킬 체크 사이의 평균 길이(±50 %). 0 이면 스킬 체크가 없다
         float32         _skillCheckLeadTime{ 1.0f };    ///< 체크가 뜬 뒤 목표 시각까지의 초. 바늘이 판정 구역에 닿는 때이다
         float32         _skillCheckBonus{ 0.0f };       ///< 맞혔을 때의 기본 보너스 진행량
         float32         _skillCheckPenalty{ 0.1f };     ///< 놓쳤을 때 깎는 진행량

@@ -271,7 +271,7 @@ namespace sw
         /** @brief 격추된 동안 다음에 탈 덱 슬롯을 고릅니다. 코스트가 팀의 남은 게이지 안이어야 합니다. */
         MechSwapResult requestMechSwap( int32 pilot, int32 deckIndex );
         /** @brief 게임 쪽 판정(지형 낙하, 함정)의 피해를 줍니다. 무기와 같은 경로(다운치, 경직, 격추, 게이지)를 탑니다. */
-        void applyDamage( int32 attacker, int32 victim, float32 damage, float32 downValue, float32 staggerTime );
+        void applyDamage( int32 attacker, int32 victim, float32 damage, float32 downValue, Duration staggerTime );
         /** @brief 조종사를 그 위치로 옮깁니다(스폰 지점과 테스트용). */
         void teleport( int32 pilot, const float3& position );
 
@@ -328,7 +328,7 @@ namespace sw
         void launch( int32 pilot, int32 slotIndex, const float3& direction, ProjectileState projectile, const MechWeaponSlotDef& slot );
         /** @brief 탄의 반응 번호가 가리키는 슬롯입니다. 번호가 틀리면 nullptr 입니다. */
         const MechWeaponSlotDef* findProjectileSlot( uint32 payload ) const;
-        void                     resolveHit( int32 attacker, int32 victim, float32 damage, float32 downValue, float32 knockback, float32 staggerTime, bool bKnockdown,
+        void                     resolveHit( int32 attacker, int32 victim, float32 damage, float32 downValue, float32 knockback, Duration staggerTime, bool bKnockdown,
                                              MechWeaponKind kind, const hashed_string& moveID );
         void                     activateSkill( int32 pilot, int32 skillIndex );
         void                     triggerSkills( int32 pilot, MechSkillTrigger trigger );

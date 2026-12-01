@@ -106,7 +106,7 @@ namespace sw
         _commander._x              = home.has_value() ? _listSite[static_cast<size_t>( *home )]._pDef->_x : 0.0f;
         // 지휘관은 본진(플레이어의 가장 왼쪽 거점)에서만 일어난다 — 본진이 없으면 생길 때까지 기다린다(팀 거점 정책이 자리를 못 내면 다음 걸음에 다시 본다).
         RespawnRules respawnRules;
-        respawnRules._delay = rules._commanderRespawnTime;
+        respawnRules._delaySeconds = rules._commanderRespawnSeconds;
         RespawnPolicyEntry teamBase;
         teamBase._kind = RespawnPolicyKind::TeamBase;
         respawnRules._listPolicy.push_back( teamBase );
@@ -572,7 +572,7 @@ namespace sw
             return;
         float32 dealt = 0.0f;
         applyAttack( kConquestPlayerTeam, rules._commanderDamage, rules._commanderStructureRate, target, dealt );
-        _commander._attackCooldown.restart( Duration::fromSeconds( rules._commanderAttackInterval ) ); // 늦은 만큼을 이어받아, 공격 빈도가 걸음 크기에 매이지 않게 한다
+        _commander._attackCooldown.restart( rules._commanderAttackIntervalSeconds ); // 늦은 만큼을 이어받아, 공격 빈도가 걸음 크기에 매이지 않게 한다
     }
 
     void ConquestSimulation::stepUnit( int32 unitIndex, StepSeconds step )
@@ -668,7 +668,7 @@ namespace sw
             return;
         const float32 damage = def._damage * computeMoraleScale( unit._team, unit._x );
         applyAttack( unit._team, damage, def._structureScale, target, unit._damageDealt );
-        unit._attackCooldown.restart( Duration::fromSeconds( def._attackInterval ) ); // 늦은 만큼을 이어받아, 공격 빈도가 걸음 크기에 매이지 않게 한다
+        unit._attackCooldown.restart( def._attackIntervalSeconds ); // 늦은 만큼을 이어받아, 공격 빈도가 걸음 크기에 매이지 않게 한다
     }
 
     void ConquestSimulation::stepCapture( float32 deltaTime )

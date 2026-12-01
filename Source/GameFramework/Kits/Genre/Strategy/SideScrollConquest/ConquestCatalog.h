@@ -6,6 +6,7 @@
  */
 #pragma once
 #include "Core/Container/vector.h"
+#include "Core/Foundation/Duration.h"
 #include "Core/Foundation/Macros.h"
 #include "Core/Foundation/TypeAliases.h"
 #include "Core/String/Name/hashed_string.h"
@@ -89,7 +90,7 @@ namespace sw
         PROPERTY( Min = 0.5 )
         float32 _range{ 1.0f }; ///< 1.5 이하이면 근접, 더 길면 원거리이다. 성문 앞 0.5 에서 멈추므로 그보다 짧으면 성문을 영원히 때리지 못한다
         PROPERTY( Min = 0.05 )
-        float32 _attackInterval{ 1.0f };
+        Duration _attackIntervalSeconds{ Duration::fromSeconds( 1 ) };
         PROPERTY( Min = 0.0 )
         float32 _speed{ 2.0f }; ///< 초당 이동하는 x 거리
         PROPERTY( Name = "train", Min = 0.0 )
@@ -180,9 +181,9 @@ namespace sw
         PROPERTY( Min = 0.0 )
         float32 _commanderSpeed{ 4.0f };
         PROPERTY( Min = 0.05 )
-        float32 _commanderAttackInterval{ 0.8f };
-        PROPERTY( Name = "commanderRespawn", Min = 0.0 )
-        float32 _commanderRespawnTime{ 10.0f };
+        Duration _commanderAttackIntervalSeconds{ Duration::fromMilliseconds( 800 ) };
+        PROPERTY( Min = 0.0 )
+        Duration _commanderRespawnSeconds{ Duration::fromSeconds( 10 ) };
         PROPERTY( Min = 0.1 )
         float32 _formationSpacing{ 1.0f }; ///< 부대원 사이의 간격
         PROPERTY( Min = 0.0 )

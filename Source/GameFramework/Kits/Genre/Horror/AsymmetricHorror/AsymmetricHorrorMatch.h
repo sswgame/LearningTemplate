@@ -385,8 +385,8 @@ namespace sw
         void restoreInjured( AsymmetricHorrorSurvivor& survivor );
         void sacrifice( int32 survivor, bool bBledOut );
         void leaveActivity( int32 survivor );
-        void dropCarried( bool bStunKiller, float32 stunTime );
-        void stunKiller( float32 seconds );
+        void dropCarried( bool bStunKiller, Duration stunTime );
+        void stunKiller( Duration stun );
         void startCollapse();
         void resolveEnd();
         void syncHealthState( AsymmetricHorrorSurvivor& survivor );

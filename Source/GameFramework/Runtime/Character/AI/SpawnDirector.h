@@ -273,9 +273,9 @@ namespace sw
         /** @brief 표의 동시 상한 아래이면 낼 것을 골라 두고(골라 둔 것이 빠졌으면 다시 고른다) true, 낼 것이 없으면 false 입니다. */
         bool preparePending();
         /** @brief 골라 둔 것을 @p cost 를 치르고 냅니다(살아 있는 목록 · 항목별 수 · 알림). */
-        void    spawnPending( float32 cost );
-        int32   updateInterval( float32 deltaTime );
-        float32 rollInterval();
+        void     spawnPending( float32 cost );
+        int32    updateInterval( float32 deltaTime );
+        Duration rollInterval();
 
     private:
         PROPERTY( RuntimeState )

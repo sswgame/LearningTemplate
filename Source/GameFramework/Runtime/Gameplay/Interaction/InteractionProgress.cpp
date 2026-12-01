@@ -73,7 +73,7 @@ namespace sw
 
     void InteractionProgress::scheduleSkillCheck()
     {
-        _skillCheckCountdown.start( Duration::fromSeconds( _config._skillCheckInterval > 0.0f ? _config._skillCheckInterval * _random.nextRange( 0.5f, 1.5f ) : 0.0f ) );
+        _skillCheckCountdown.start( _config._skillCheckIntervalSeconds > Duration::zero() ? _config._skillCheckIntervalSeconds.scaledBy( _random.nextRange( 0.5f, 1.5f ) ) : Duration::zero() );
     }
 
     void InteractionProgress::pushEvent( InteractionEvent::Kind kind, uint32 actorID, float32 value )
@@ -171,7 +171,7 @@ namespace sw
         if ( _bCompleted == SW_TRUE )
             return;
 
-        const bool bSkillChecks = _pJudge != nullptr && _config._skillCheckInterval > 0.0f;
+        const bool bSkillChecks = _pJudge != nullptr && _config._skillCheckIntervalSeconds > Duration::zero();
         if ( bSkillChecks && _bSkillCheckPending == SW_FALSE )
         {
             _skillCheckCountdown.update( frameTime );

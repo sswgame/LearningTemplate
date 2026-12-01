@@ -1,7 +1,7 @@
 /**
  * @file RespawnRules.h
  * @brief 부활 규칙(데이터)입니다. 차례로 시도할 부활 정책 목록, 부활 대기, 부활 뒤 무적, 벌칙(통화 · 경험치 · 내구도)을 담습니다.
- * @details 장르 카탈로그가 `<Respawn delay="3" invulnerableTime="2" penaltyCurrency="gold" penaltyCurrencyRatio="0.1"><Policy kind="InPlace" maxUses="1" safeRadius="6"/>
+ * @details 장르 카탈로그가 `<Respawn delaySeconds="3"invulnerableTime="2" penaltyCurrency="gold" penaltyCurrencyRatio="0.1"><Policy kind="InPlace" maxUses="1" safeRadius="6"/>
  *          <Policy kind="LastCheckpoint"/></Respawn>` 을 품고 `readXML` 로 읽는다. 언리얼 `AGameModeBase::RestartPlayer` 의 자리 고르기(`ChoosePlayerStart`)를
  *          코드가 아니라 데이터 목록으로 둔 것이다 — 소울류(마지막 화톳불), 플랫포머(체크포인트), 슈터(팀 거점 · 스폰 고르기), MMO(제자리 · 마을)가 목록만 바꾼다.
  *          동료 부활은 정책이 아니다 — 기절 · 부활 진행은 `HealthStateMachine` 이 갖고, 부활 흐름은 죽음에서만 시작한다.
@@ -69,7 +69,7 @@ namespace sw
 
         vector<RespawnPolicyEntry> _listPolicy{}; ///< 차례로 시도한다(자식 원소 `<Policy>`). 비면 시작을 거절한다
         PROPERTY( Min = 0.0 )
-        float32 _delay{ 0.0f }; ///< 죽은 뒤 자리를 고르기 시작할 때까지(초)
+        Duration _delaySeconds{ Duration::zero() }; ///< 죽은 뒤 자리를 고르기 시작할 때까지
         PROPERTY( Min = 0.0 )
         Duration _invulnerableTimeSeconds{ Duration::zero() }; ///< 부활 뒤 피해를 받지 않는 시간(초, 스폰 보호)
         PROPERTY()

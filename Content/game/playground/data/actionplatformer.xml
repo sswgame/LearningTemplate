@@ -21,7 +21,7 @@
 	</Stage>
 	<!-- 부활 시연(maps/kitdemo_respawn): 0.5 초 뒤 제자리(두 번까지 — 낭떠러지면 5 m 안 가장 가까운 설 자리), 그다음은 지난 체크포인트, 없으면 시작 지점 -->
 	<Stage id="respawn-1" name="Respawn Run" parTimeSeconds="60" lives="9" hitTolerance="9" checkpoints="rcp1">
-		<Respawn delay="0.5">
+		<Respawn delaySeconds="0.5">
 			<Policy kind="InPlace" maxUses="2" safeRadius="5"/>
 			<Policy kind="LastCheckpoint"/>
 			<Policy kind="NearestSpawnPoint"/>
