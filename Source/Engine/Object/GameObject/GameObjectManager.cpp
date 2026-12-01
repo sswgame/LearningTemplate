@@ -6,6 +6,8 @@
 
 #include "Engine/Object/GameObject/GameObjectManager.inl"
 
+#include "Core/Concurrency/mutex.h"
+#include "Core/Container/unordered_map.h"
 #include "Core/Foundation/StdHeaders.h"
 #include "Core/Math/MathUtil.h"
 #include "Core/Memory/Memory.h"
@@ -235,6 +237,12 @@ namespace sw
         SubsystemCollection _sceneScope;
         /** @brief 씬 서브시스템을 범위의 초기화 순서로 든 목록입니다. 코어는 타입을 모르고 단계마다 `update` 만 부른다. */
         vector<SceneSubsystemEntry> _listSceneSubsystem;
+        static constexpr size_t     kMinDerivedSpawnCompactThreshold = 64; ///< 덜어 내기를 이보다 자주 돌지 않는다
+        /** @brief 파생 오브젝트 id → 세운 주인 · 차례(`recordDerivedSpawn`)입니다. 오브젝트마다 칸을 두면 풀 블록이 커져 파생만 따로 든다. 지워진 것은 다음 기록이 덜어 낸다. */
+        unordered_map<uint64, DerivedSpawnRecord> _mapDerivedSpawn;
+        uint64                                    _derivedSpawnSerial{ 0 };                                          ///< 열쇠 없이 적은 파생의 세운 차례
+        size_t                                    _derivedSpawnCompactThreshold{ kMinDerivedSpawnCompactThreshold }; ///< 표가 이 수를 넘으면 지워진 것을 덜어 낸다
+        mutable mutex                             _derivedSpawnMutex;                                                ///< 틱 중 스폰(구조 변경 큐)도 적는다
 
         State( GameObjectManager& manager, StructuralChangeBuffer& structuralChangeBuffer, ObjectIDAllocatorSubsystem& objectIDAllocator, const SceneEngineSubsystems& services )
             : _worldOrigin{}
@@ -248,6 +256,8 @@ namespace sw
             , _registry{ manager, _tickScheduler, structuralChangeBuffer, objectIDAllocator }
             , _sceneScope{ services._pEngineSubsystems }
             , _listSceneSubsystem{}
+            , _mapDerivedSpawn{}
+            , _derivedSpawnMutex{}
         {
         }
     };
@@ -549,9 +559,56 @@ namespace sw
         _pState->_registry.mergePendingAdds();
     }
 
-    void GameObjectManager::dispatchPendingBeginPlay()
+    bool GameObjectManager::dispatchPendingBeginPlay()
     {
-        _pState->_registry.dispatchPendingBeginPlay();
+        return _pState->_registry.dispatchPendingBeginPlay();
+    }
+
+    void GameObjectManager::recordDerivedSpawn( GameObject& derived, const Component& spawner )
+    {
+        uint64 orderKey = 0;
+        {
+            ScopedLock<mutex> lock{ _pState->_derivedSpawnMutex };
+            orderKey = ++_pState->_derivedSpawnSerial;
+        }
+        recordDerivedSpawn( derived, spawner, orderKey );
+    }
+
+    void GameObjectManager::recordDerivedSpawn( GameObject& derived, const Component& spawner, uint64 orderKey )
+    {
+        derived.setTransient( true );
+        State&            state = *_pState;
+        ScopedLock<mutex> lock{ state._derivedSpawnMutex };
+        state._mapDerivedSpawn[derived.getObjectID()] = DerivedSpawnRecord{ derived.getHandle(), spawner.getHandle(), orderKey };
+        if ( state._mapDerivedSpawn.size() < state._derivedSpawnCompactThreshold )
+            return;
+        // 스스로 사라지는 파생(투사체 · 조각)의 줄이 쌓이지 않게 지워진 것을 덜어 낸다. 지울 때 빼지 않는 까닭은 병렬 틱의 지우기가 저장소 잠금 밖에서 돌기 때문이다.
+        vector<uint64> listDead;
+        for ( const auto& entry : state._mapDerivedSpawn )
+        {
+            if ( state._registry.resolveGameObject( entry.second._object ) == nullptr )
+                listDead.push_back( entry.first );
+        }
+        for ( const uint64 objectID : listDead )
+        {
+            state._mapDerivedSpawn.erase( objectID );
+        }
+        state._derivedSpawnCompactThreshold = MathUtil::max( State::kMinDerivedSpawnCompactThreshold, state._mapDerivedSpawn.size() * 2 );
+    }
+
+    void GameObjectManager::collectDerivedSpawns( vector<DerivedSpawnRecord>& outListRecord ) const
+    {
+        outListRecord.clear();
+        const State&      state = *_pState;
+        ScopedLock<mutex> lock{ state._derivedSpawnMutex };
+        for ( const auto& entry : state._mapDerivedSpawn )
+        {
+            const GameObject* const pDerived = state._registry.resolveGameObject( entry.second._object );
+            const Component* const  pSpawner = pDerived != nullptr ? state._registry.resolveComponent( entry.second._spawner ) : nullptr;
+            const bool              bLive    = pDerived != nullptr && pDerived->isPendingDestroy() == false && pDerived->isActive();
+            if ( bLive && pSpawner != nullptr && pSpawner->isPendingDestroy() == false )
+                outListRecord.push_back( entry.second );
+        }
     }
 
     void GameObjectManager::queueBeginPlay( ComponentHandle handle )

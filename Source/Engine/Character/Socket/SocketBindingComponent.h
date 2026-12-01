@@ -90,6 +90,11 @@ namespace sw
          * @return 붙어 있지 않거나(이미 뗐음) 물리로 떼는데 바디가 없으면 false 를 반환합니다.
          */
         bool release( SocketReleaseMode mode, const float3& linearVelocity = float3::Zero );
+        /**
+         * @brief 물리로 떨어진 상태(`ReleasedPhysics`)를 @p worldTransform 자리에서 되살립니다. 상태 복원이 다시 세운 부품에 씁니다(붙어 있지 않아도 된다).
+         * @return 씬 컴포넌트나 물리 바디(같은 오브젝트의 강체)가 없으면 false 이고 상태는 그대로입니다.
+         */
+        [[nodiscard]] bool resumeReleasedPhysics( const float4x4& worldTransform );
         /** @brief 현재 위치에서 기억해 둔 소켓으로 블렌드하며 돌아갑니다(`_returnBlend`). 길이가 0 이면 바로 붙습니다. holder 가 없으면 false 를 반환합니다. */
         bool returnToSocket();
         /**
@@ -124,6 +129,7 @@ namespace sw
         SceneComponent*     findOwnerScene() const;
         const GameObject*   resolveHolder() const;
         ISocketPhysicsBody* resolvePhysicsBody() const;
+        void                bindOwnerRigidBody();
         bool                computeSocketWorld( float4x4& outWorldTransform ) const;
         [[nodiscard]] bool  attachToHolder();
         void                endPhysicsIfRunning();

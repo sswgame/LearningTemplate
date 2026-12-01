@@ -212,7 +212,7 @@ namespace sw
         virtual void onAfterStateDeserialize() {}
 
         /**
-         * @brief 상태 스냅샷 봉투입니다. 파생 생성자가 PROPERTY 밖의 상태를 가진 컴포넌트 타입을 올린다(`registerStatefulComponent` · `registerGameMode`. 세운 것만 가진 타입은 정의한 .cpp 의 `StatefulComponentRegistrar`).
+         * @brief 상태 스냅샷 봉투입니다. 파생 생성자가 PROPERTY 밖의 상태를 가진 컴포넌트 타입을 올린다(`registerStatefulComponent`. 프레임워크 타입은 정의한 .cpp 의 `StatefulComponentRegistrar`).
          */
         GameStateSnapshot& getStateSnapshot() { return _stateSnapshot; }
         /**

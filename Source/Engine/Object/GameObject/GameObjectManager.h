@@ -97,6 +97,14 @@ namespace sw
         TargetMissing, ///< 대상이 없습니다(파괴됨, 삭제 대기). 타입을 확인할 수 없어 성공으로 치지 않습니다
     };
 
+    /** @brief 주인 컴포넌트가 세운 파생 오브젝트 하나의 기록입니다(`GameObjectManager::recordDerivedSpawn`). */
+    struct DerivedSpawnRecord
+    {
+        GameObjectHandle _object{};      ///< 파생 오브젝트
+        ComponentHandle  _spawner{};     ///< 세운 컴포넌트
+        uint64           _orderKey{ 0 }; ///< 같은 주인 컴포넌트 안의 차례 열쇠(작을수록 앞)
+    };
+
     /// @brief 씬 하나의 얼굴입니다 — 저장소(`GameObjectRegistry`) · 틱 디스패치(`SceneTickScheduler`) · 틱 중 규칙(`StructuralChangeBuffer`) · 레지스트리 · 물리를 소유하고
     ///        `tick` 의 단계를 정합니다. 게임이 부르는 API 는 같은 이름으로 각 단위에 전달합니다.
     class SW_API GameObjectManager
@@ -638,8 +646,23 @@ namespace sw
         /**
          * @brief 플레이 중에 붙어 줄을 선 컴포넌트의 onBeginPlay 를 부릅니다(게임 스레드, 틱 밖). 도는 중에 선 것은 다음 번에 돕니다.
          * @details 씬 프레임의 시작 단계가 부르고, 상태 복원도 다시 세운 오브젝트를 그 자리에서 시작하려고 부른다(`GameStateSnapshot`).
+         *          하나라도 시작했으면 true 다. 상태 복원은 시작이 또 세운 파생까지 시작하려고 false 가 될 때까지 부른다.
          */
-        void dispatchPendingBeginPlay();
+        bool dispatchPendingBeginPlay();
+
+        /**
+         * @brief @p derived 를 @p spawner 가 세운 파생 오브젝트로 적고 파생 표시(`GameObject::setTransient`)를 겁니다. 이미 적힌 것이면 주인과 차례를 새로 적습니다(풀에서 다시 꺼냄).
+         * @details 스냅숏은 파생을 싣지 않고 (주인, 주인 안 차례)를 실행과 무관한 정체로 적는다. 복원은 주인이 상태로 다시 세운 것과 이 정체로 짝짓는다(리플레이 키의 물리 상태가 그 바디를 찾는다).
+         *          언리얼이 스폰 액터에 Owner 와 NetGUID 를 스폰 경로에서 주는 자리라 세우는 공용 길(`PrefabCache::spawnDerived` · `GameModeComponent::spawnPrefab`)이 부른다.
+         *          열쇠를 주지 않으면 세운 차례다. 복원이 다시 세우는 차례가 세운 이력과 다른 주인(다시 조립하면 남긴 부품이 앞에 서는 외형)만 상태가 정한 열쇠를 준다.
+         */
+        void recordDerivedSpawn( GameObject& derived, const Component& spawner );
+        void recordDerivedSpawn( GameObject& derived, const Component& spawner, uint64 orderKey );
+        /**
+         * @brief 적힌 파생 가운데 살아 있고(삭제 대기 아님) 켜진 것을 @p outListRecord 에 채웁니다(먼저 비운다, 차례는 약속하지 않는다).
+         * @details 꺼 둔 것은 풀에서 쉬는 인스턴스라 복원이 세우지 않는다. 주인 컴포넌트가 사라진 것도 뺀다.
+         */
+        void collectDerivedSpawns( vector<DerivedSpawnRecord>& outListRecord ) const;
 
         /**
          * @brief 아직 병합되지 않은 오브젝트를 드러나지 않게 둡니다(`GameObjectRegistry::stageGameObjects`). 스트리밍 셀을 여러 프레임에 나눠 지을 때 다 짓기 전의 오브젝트입니다.

@@ -3,6 +3,7 @@
 #include "GameFramework/Runtime/Foundation/Save/GameStateSnapshot.h"
 
 #include "Core/Algorithm/VectorUtil.h"
+#include "Core/Container/unordered_set.h"
 #include "Core/Math/MathUtil.h"
 #include "Core/Memory/Memory.h"
 #include "Core/Serialization/ByteReader.h"
@@ -14,6 +15,7 @@
 #include "Engine/Object/GameObject/GameObject.h"
 #include "Engine/Object/GameObject/GameObjectManager.h"
 #include "Engine/Object/GameObject/Serialization/ObjectStateSerializer.h"
+#include "Engine/Physics/Component/PhysicsComponent.h"
 #include "Engine/Reflection/PropertyMetadata.h"
 #include "Engine/Reflection/ReflectedInstance.h"
 #include "Engine/Reflection/TypeInfo.h"
@@ -134,12 +136,12 @@ namespace sw
             }
         };
 
-        /** @brief 파생 오브젝트 하나의 실행과 무관한 정체입니다(`Component::appendDerivedObjects`). id 는 둘 다 찍은 실행의 것입니다. */
+        /** @brief 파생 오브젝트 하나의 실행과 무관한 정체입니다(`GameObjectManager::recordDerivedSpawn`). id 는 둘 다 그 실행의 것입니다. */
         struct DerivedObjectID
         {
             uint64 _objectID{ 0 };
             uint64 _spawnerID{ 0 }; ///< 세운 주인 오브젝트
-            uint32 _ordinal{ 0 };   ///< 주인의 파생 목록 안 차례
+            uint32 _ordinal{ 0 };   ///< 주인 오브젝트가 세운 바디 있는 파생 가운데 차례
         };
 
         /** @brief 봉투 넷째 섹션(씬 몫)을 푼 것입니다. */
@@ -155,12 +157,61 @@ namespace sw
 
         struct ScenePartInternal
         {
-            /** @brief @p spawner 의 컴포넌트가 세운 파생 오브젝트를 컴포넌트 차례 · 세운 차례로 모읍니다. 이 차례가 정체의 번호입니다. */
-            static void collectDerived( const GameObject& spawner, vector<GameObjectHandle>& outListObject )
+            /**
+             * @brief 적힌 파생(`GameObjectManager::collectDerivedSpawns`) 가운데 바디가 있는 것에 (주인 오브젝트, 차례)를 매겨 @p outListDerived 에 채웁니다(먼저 비운다).
+             * @details 차례는 주인 오브젝트 안에서 (세운 컴포넌트의 차례, 차례 열쇠) 순이다. 바디 없는 모습(효과 · 메시 부품)은 물리 상태가 찾지 않아 짝이 필요 없고,
+             *          세면 복원이 다시 세우지 않은 효과 하나에 뒤의 적 차례가 밀리므로 뺀다. 바디가 없어도 스스로 파생을 세운 주인(플레이어가 세운 몸)은 넣는다.
+             *          그 주인이 짝지어져야 그것이 세운 바디(몸의 무기)를 찾는다.
+             */
+            static void collectDerivedIdentity( const GameObjectManager& manager, vector<DerivedObjectID>& outListDerived )
             {
-                outListObject.clear();
-                spawner.forEachComponent( [&outListObject]( const Component* pComponent )
-                { pComponent->appendDerivedObjects( outListObject ); } );
+                struct RankedDerived
+                {
+                    uint64 _spawnerID;
+                    uint32 _componentIndex;
+                    uint64 _orderKey;
+                    uint64 _objectID;
+                };
+                outListDerived.clear();
+                vector<DerivedSpawnRecord> listRecord;
+                manager.collectDerivedSpawns( listRecord );
+                unordered_set<uint64> setSpawnerID;
+                for ( const DerivedSpawnRecord& record : listRecord )
+                {
+                    setSpawnerID.insert( record._spawner.objectID() );
+                }
+                vector<RankedDerived> listRanked;
+                for ( const DerivedSpawnRecord& record : listRecord )
+                {
+                    const GameObject* const pDerived = manager.resolveGameObject( record._object );
+                    const Component* const  pSpawner = manager.resolveComponent( record._spawner );
+                    const GameObject* const pOwner   = pSpawner != nullptr ? pSpawner->getOwner() : nullptr;
+                    const bool              bKeyed   = pDerived != nullptr && ( pDerived->getComponent<PhysicsComponent>() != nullptr || setSpawnerID.find( pDerived->getObjectID() ) != setSpawnerID.end() );
+                    if ( bKeyed == false || pOwner == nullptr )
+                        continue;
+                    uint32 componentIndex = 0;
+                    for ( const Component* pComponent : pOwner->getComponents() )
+                    {
+                        if ( pComponent == pSpawner )
+                            break;
+                        ++componentIndex;
+                    }
+                    listRanked.push_back( RankedDerived{ pOwner->getObjectID(), componentIndex, record._orderKey, pDerived->getObjectID() } );
+                }
+                VectorUtil::sort( listRanked, []( const RankedDerived& lhs, const RankedDerived& rhs )
+                {
+                    if ( lhs._spawnerID != rhs._spawnerID )
+                        return lhs._spawnerID < rhs._spawnerID;
+                    if ( lhs._componentIndex != rhs._componentIndex )
+                        return lhs._componentIndex < rhs._componentIndex;
+                    return lhs._orderKey < rhs._orderKey;
+                } );
+                uint32 ordinal = 0;
+                for ( size_t index = 0; index < listRanked.size(); ++index )
+                {
+                    ordinal = index > 0 && listRanked[index - 1]._spawnerID == listRanked[index]._spawnerID ? ordinal + 1 : 0;
+                    outListDerived.push_back( DerivedObjectID{ listRanked[index]._objectID, listRanked[index]._spawnerID, ordinal } );
+                }
             }
 
             /**
@@ -192,20 +243,9 @@ namespace sw
                 VectorUtil::sort( listFileID, []( const Scene::SavedFileID& lhs, const Scene::SavedFileID& rhs )
                 { return lhs._objectID < rhs._objectID; } );
                 // 파생 오브젝트는 씬 섹션에 없다. 주인과 차례를 적어 두면 복원이 주인이 다시 세운 것과 짝짓는다(`mapDerived`).
-                vector<DerivedObjectID>  listDerived;
-                vector<GameObjectHandle> listHandle;
-                pManager->forEachGameObject( GameFrameworkSceneIterationAccess::getKey(), [pManager, &listDerived, &listHandle]( const GameObject* pSpawner )
-                {
-                    if ( pSpawner->isTransient() )
-                        return; // 주인도 파생이면 복원이 주인을 찾지 못한다
-                    collectDerived( *pSpawner, listHandle );
-                    for ( uint32 ordinal = 0; ordinal < static_cast<uint32>( listHandle.size() ); ++ordinal )
-                    {
-                        const GameObject* const pDerived = pManager->resolveGameObject( listHandle[ordinal] );
-                        if ( pDerived != nullptr && pDerived->isPendingDestroy() == false )
-                            listDerived.push_back( DerivedObjectID{ pDerived->getObjectID(), pSpawner->getObjectID(), ordinal } );
-                    }
-                } );
+                // 주인이 파생이어도 적는다(플레이어가 세운 몸의 외형 부품). 복원이 그 주인을 먼저 짝지은 뒤 찾는다.
+                vector<DerivedObjectID> listDerived;
+                collectDerivedIdentity( *pManager, listDerived );
                 VectorUtil::sort( listDerived, []( const DerivedObjectID& lhs, const DerivedObjectID& rhs )
                 { return lhs._objectID < rhs._objectID; } );
 
@@ -308,20 +348,43 @@ namespace sw
             /**
              * @brief 주인이 상태 복원 안에서 다시 세운 파생 오브젝트를 (주인, 차례)로 찾아 찍은 id → 이번 id 를 @p inoutMapObjectID 에 더합니다. 주인까지 모두 선 뒤에 부릅니다.
              * @details 주인이 그 자리에서 다시 세우지 않은 파생은 짝이 없다. 그 바디가 리플레이 키의 물리 상태에 있으면 물리 복원이 까닭을 남기고 거절한다.
+             *          주인도 파생이면 그 주인이 앞 바퀴에서 짝지어진 뒤에 찾는다. 한 바퀴에 하나도 줄지 않으면 남은 것은 주인이 없다.
              */
-            static void mapDerived( GameObjectManager& manager, const vector<DerivedObjectID>& listDerived, unordered_map<uint64, uint64>& inoutMapObjectID )
+            static void mapDerived( const GameObjectManager& manager, const vector<DerivedObjectID>& listDerived, unordered_map<uint64, uint64>& inoutMapObjectID )
             {
-                vector<GameObjectHandle> listHandle;
+                // 복원 안에서 다시 선 파생의 정체입니다. 주인마다 차례대로 든다(`collectDerivedIdentity` 가 주인 · 차례로 늘어놓는다).
+                vector<DerivedObjectID> listLive;
+                collectDerivedIdentity( manager, listLive );
+                unordered_map<uint64, vector<uint64>> mapLiveBySpawner;
+                for ( const DerivedObjectID& live : listLive )
+                {
+                    mapLiveBySpawner[live._spawnerID].push_back( live._objectID );
+                }
+                vector<const DerivedObjectID*> listPending;
                 for ( const DerivedObjectID& entry : listDerived )
                 {
-                    const auto        spawnerIt = inoutMapObjectID.find( entry._spawnerID );
-                    const GameObject* pSpawner  = spawnerIt != inoutMapObjectID.end() ? manager.findGameObjectByID( spawnerIt->second ) : nullptr;
-                    if ( pSpawner == nullptr )
-                        continue;
-                    collectDerived( *pSpawner, listHandle );
-                    const GameObject* const pDerived = entry._ordinal < listHandle.size() ? manager.resolveGameObject( listHandle[entry._ordinal] ) : nullptr;
-                    if ( pDerived != nullptr )
-                        inoutMapObjectID.emplace( entry._objectID, pDerived->getObjectID() );
+                    listPending.push_back( &entry );
+                }
+                bool bProgress = true;
+                while ( bProgress && listPending.empty() == false )
+                {
+                    bProgress = false;
+                    for ( size_t index = 0; index < listPending.size(); )
+                    {
+                        const DerivedObjectID& entry     = *listPending[index];
+                        const auto             spawnerIt = inoutMapObjectID.find( entry._spawnerID );
+                        if ( spawnerIt == inoutMapObjectID.end() )
+                        {
+                            ++index;
+                            continue;
+                        }
+                        const auto liveIt = mapLiveBySpawner.find( spawnerIt->second );
+                        if ( liveIt != mapLiveBySpawner.end() && entry._ordinal < liveIt->second.size() )
+                            inoutMapObjectID.emplace( entry._objectID, liveIt->second[entry._ordinal] );
+                        listPending[index] = listPending.back(); // 짝이 있든 없든 주인을 본 항목은 끝났다
+                        listPending.pop_back();
+                        bProgress = true;
+                    }
                 }
             }
         };
@@ -389,7 +452,7 @@ namespace sw
         GameObjectManager* pManager = GameStateSnapshotInternal::findActiveObjectManager();
         if ( pManager == nullptr )
             return;
-        // 모두 뜨고 나서 걷는다. 걷기가 다른 타입의 상태(플레이어가 읽는 디렉터)를 바꾸지 않게 하려는 순서다. 코덱이 있는 형식인지는 형식마다 한 번만 묻는다.
+        // 코덱이 있는 형식인지는 형식마다 한 번만 묻는다.
         unordered_map<const TypeInfo*, uint8> mapHasCodec;
         pManager->forEachGameObject( GameFrameworkSceneIterationAccess::getKey(), [this, &mapHasCodec]( const GameObject* pObject )
         {
@@ -416,7 +479,6 @@ namespace sw
             if ( bStateful )
                 ComponentStateCodec::captureObject( *pObject, _mapCapturedState[pObject->getObjectID()] );
         } );
-        ComponentStateCodec::despawnViews( GameFrameworkSceneIterationAccess::getKey(), *pManager );
     }
 
     bool GameStateSnapshot::writeEnvelope( SerializePurpose purpose, const TypeInfo* pStateType, const void* pStateInstance, float64 playTime, const vector<uint8>& minigameBytes,
@@ -573,10 +635,13 @@ namespace sw
             ScenePartInternal::buildHeld( *pPartScene, scenePart._listFileID, mapObjectID );
         // 다시 세운 컴포넌트를 다음 프레임의 시작 단계(병합 → onBeginPlay)를 기다리지 않고 지금 시작한다. 시작에서 파생 오브젝트를 세우는 주인(외형 부품 · 미니게임 포털)이
         // 상태를 받은 뒤 바로 세워야 `mapDerived` 가 짝짓는다. 다음 프레임에 서면 리플레이 키의 물리 상태가 그 바디를 찾지 못한다.
+        // 시작이 세운 파생의 컴포넌트도 줄을 선다(플레이어가 세운 몸 → 그 몸의 외형이 세운 부품). 시작할 것이 없을 때까지 돈다.
         if ( bytesScene.empty() == false )
         {
-            pLiveManager->mergePendingAdds();
-            pLiveManager->dispatchPendingBeginPlay();
+            do
+            {
+                pLiveManager->mergePendingAdds();
+            } while ( pLiveManager->dispatchPendingBeginPlay() );
         }
         if ( pPartScene != nullptr )
             ScenePartInternal::mapDerived( *pLiveManager, scenePart._listDerived, mapObjectID );
@@ -666,7 +731,7 @@ namespace sw
                 outBytes.clear();
                 return false;
             }
-            // PROPERTY 밖 상태는 걷기 앞(`beginCapture`)에서 떠 둔 것이다.
+            // PROPERTY 밖 상태는 `beginCapture` 가 떠 둔 것이다.
             const auto stateIt = _mapCapturedState.find( pObj->getObjectID() );
             const bool bState  = stateIt != _mapCapturedState.end() && stateIt->second.empty() == false;
             StateEnvelopeInternal::appendSection( outBytes, bState ? stateIt->second.data() : nullptr, bState ? stateIt->second.size() : 0 );

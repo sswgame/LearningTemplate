@@ -20,8 +20,6 @@ namespace sw
             /** @brief @p pComponent 가 @p codec 의 형식(또는 파생)이면 true 입니다. */
             static bool matchesCodec( const Component* pComponent, const ComponentStateCodec& codec )
             {
-                if ( codec._pWrite == nullptr )
-                    return false; // 세운 것 걷기만 가진 줄 — 뜰 상태가 없다
                 const TypeInfo* const pType = pComponent != nullptr && pComponent->isPendingDestroy() == false ? pComponent->getTypeInfo() : nullptr;
                 return pType != nullptr && pType->isDerivedFrom( codec._pGetType() );
             }
@@ -36,9 +34,7 @@ namespace sw
 
     bool ComponentStateCodec::isEntryValid() const
     {
-        const bool bCodec       = _pWrite != nullptr && _pRestore != nullptr;
-        const bool bDespawnOnly = _pWrite == nullptr && _pRestore == nullptr && _pDespawnViews != nullptr;
-        return _pTypeName != nullptr && _pGetType != nullptr && ( bCodec || bDespawnOnly );
+        return _pTypeName != nullptr && _pGetType != nullptr && _pWrite != nullptr && _pRestore != nullptr;
     }
 
     bool ComponentStateCodec::add( const ComponentStateCodec* pCodec )
@@ -57,7 +53,7 @@ namespace sw
     {
         for ( const ComponentStateCodec* pCodec : getEntries().getItems() )
         {
-            if ( pCodec->_pWrite != nullptr && type.isDerivedFrom( pCodec->_pGetType() ) )
+            if ( type.isDerivedFrom( pCodec->_pGetType() ) )
                 return true;
         }
         return false;
@@ -132,15 +128,6 @@ namespace sw
                 continue;
             }
             pFound->_pRestore( *pTarget, std::move( stateBytes ) );
-        }
-    }
-
-    void ComponentStateCodec::despawnViews( const SceneIterationKey& key, GameObjectManager& manager )
-    {
-        for ( const ComponentStateCodec* pCodec : getEntries().getItems() )
-        {
-            if ( pCodec->_pDespawnViews != nullptr )
-                pCodec->_pDespawnViews( key, manager );
         }
     }
 } // namespace sw

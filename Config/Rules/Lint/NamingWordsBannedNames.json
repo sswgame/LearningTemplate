@@ -1507,8 +1507,8 @@
     "dampPose": "CameraPose::damp — 포즈의 정적 함수",
     "defaultShaderTypeFor": "getDefaultShaderTypeFor — For · Of 함수는 조회 동사로 시작하거나(get · find · compute) 동사가 있으면 꼬리를 뗀다",
     "descriptorOf": "getDescriptorOf — For · Of 함수는 조회 동사로 시작하거나(get · find · compute) 동사가 있으면 꼬리를 뗀다",
-    "despawnOf": "despawnAllViews — For · Of 함수는 조회 동사로 시작하거나(get · find · compute) 동사가 있으면 꼬리를 뗀다",
-    "despawnViewsOf": "despawnComponentViews — For · Of 함수는 조회 동사로 시작하거나(get · find · compute) 동사가 있으면 꼬리를 뗀다",
+    "despawnOf": "지움 — 찍을 때 세운 것을 걷지 않는다(GameObjectManager::recordDerivedSpawn)(2026-12-02)",
+    "despawnViewsOf": "지움 — 찍을 때 세운 것을 걷지 않는다(GameObjectManager::recordDerivedSpawn)(2026-12-02)",
     "destroyJointsOf": "destroyJoints — For · Of 함수는 조회 동사로 시작하거나(get · find · compute) 동사가 있으면 꼬리를 뗀다",
     "drawContextMenuFor": "drawContextMenu — For · Of 함수는 조회 동사로 시작하거나(get · find · compute) 동사가 있으면 꼬리를 뗀다",
     "drawIssuesFor": "drawIssues — For · Of 함수는 조회 동사로 시작하거나(get · find · compute) 동사가 있으면 꼬리를 뗀다",
@@ -4748,7 +4748,7 @@
     "registerDriver": "NamedEntryRegistry::registerEntry — SQL 드라이버 표를 공용 이름 → 항목 표(SQLDriverEntry)로 옮겼다",
     "unregisterDriver": "NamedEntryRegistry::unregisterEntry — SQL 드라이버 표를 공용 이름 → 항목 표(SQLDriverEntry)로 옮겼다",
     "getDriverNames": "SQLDriverRegistry::collectNames — SQL 드라이버 표를 공용 이름 → 항목 표(SQLDriverEntry)로 옮겼다",
-    "StatefulComponentRegistration": "StatefulComponentRegistrar — 걷기도 코덱 한 줄(ComponentStateCodec::_pDespawnViews)에 둬 표 둘을 코덱 표 하나로 합쳤다",
+    "StatefulComponentRegistration": "StatefulComponentRegistrar — 상태 코덱 한 줄로 올린다(2026-12-01)",
     "registerListener": "NamedEntryRegistry::registerEntry — 손으로 짠 정적 등록부를 공용 이름 → 항목 표 하나로 합쳤다",
     "unregisterListener": "NamedEntryRegistry::unregisterEntry — 손으로 짠 정적 등록부를 공용 이름 → 항목 표 하나로 합쳤다",
     "unregisterObserver": "NamedEntryRegistry::unregisterEntry — 손으로 짠 정적 등록부를 공용 이름 → 항목 표 하나로 합쳤다",
@@ -6962,6 +6962,10 @@
     "recomputeSupply": "computeSupply — 값 산출은 compute 하나(NamingCpp 동사 표, 조사 D5)(2026-12-02)",
     "addListener": "registerListenerComponent — 나중에 불리는 것을 넘기는 등록은 register(NamingCpp 동사 표 — add*Listener 금지, 조사 D6)(2026-12-02)",
     "addLifecycleListener": "registerLifecycleListener — 나중에 불리는 것을 넘기는 등록은 register(NamingCpp 동사 표 — add*Listener 금지, 조사 D6)(2026-12-02)",
+    "despawnAllViews": "지움 — 찍을 때 세운 것을 걷지 않는다(GameObjectManager::recordDerivedSpawn)(2026-12-02)",
+    "registerGameMode": "registerStatefulComponent — 찍을 때 세운 것을 걷는 길을 지웠다. 디렉터가 세운 것은 파생으로 적힌다(GameObjectManager::recordDerivedSpawn)(2026-12-02)",
+    "despawnComponentViews": "지움 — 찍을 때 걷지 않는다. 세운 것은 파생으로 적혀 씬 섹션에 실리지 않는다(GameObjectManager::recordDerivedSpawn)(2026-12-02)",
+    "appendDerivedObjects": "GameObjectManager::recordDerivedSpawn — 세우는 공용 길(PrefabCache::spawnDerived · GameModeComponent::spawnPrefab)이 주인과 차례를 적는다(2026-12-02)",
     "~": "끝 표지 — 이 줄은 늘 맨 끝에 둔다. 새 줄은 이 위에 쉼표와 함께 더한다(갈래 둘이 끝 줄을 따로 더하면 병합이 쉼표 없이 이어 붙여 표가 깨졌다)"
   }
 }

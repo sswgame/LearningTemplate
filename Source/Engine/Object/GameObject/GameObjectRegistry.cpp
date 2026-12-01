@@ -374,14 +374,15 @@ namespace sw
         _listPending.clear();
     }
 
-    void ComponentBeginPlayQueue::dispatch( const GameObjectRegistry& store )
+    bool ComponentBeginPlayQueue::dispatch( const GameObjectRegistry& store )
     {
         {
             ScopedLock<mutex> lock{ _mutex };
             if ( _listPending.empty() )
-                return;
+                return false;
             _listProcessing.swap( _listPending );
         }
+        bool bDispatched = false;
         // 삭제 대기면 dispatchBeginPlay 가 거른다.
         vector<ComponentHandle> listStillStaged;
         for ( const ComponentHandle handle : _listProcessing )
@@ -390,7 +391,10 @@ namespace sw
             if ( pComp != nullptr && pComp->isStaged() )
                 listStillStaged.push_back( handle );
             else if ( pComp != nullptr )
+            {
                 pComp->dispatchBeginPlay();
+                bDispatched = true;
+            }
         }
         _listProcessing.clear();
         if ( listStillStaged.empty() == false )
@@ -398,6 +402,7 @@ namespace sw
             ScopedLock<mutex> lock{ _mutex };
             _listPending.insert( _listPending.end(), listStillStaged.begin(), listStillStaged.end() );
         }
+        return bDispatched;
     }
 
     Component* GameObjectRegistry::resolveComponent( ComponentHandle handle ) const

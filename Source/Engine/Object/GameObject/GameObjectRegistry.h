@@ -135,7 +135,7 @@ namespace sw
          * @brief 대기열의 컴포넌트를 @p store 에서 핸들로 다시 찾아 onBeginPlay 를 부릅니다(게임 스레드, 틱 밖). 도는 동안 들어온 것은 다음 번에 부릅니다.
          * @details 대기열에 선 뒤 분리되었거나 오브젝트째 지워졌으면 건너뛴다. 나눠 짓는 셀의 컴포넌트(`isStaged`)는 다 지어 드러날 때까지 대기열에 남긴다.
          */
-        void dispatch( const GameObjectRegistry& store );
+        bool dispatch( const GameObjectRegistry& store );
 
     private:
         atomic<bool>                         _bHasBegunPlay{ false };
@@ -262,8 +262,8 @@ namespace sw
         bool hasBegunPlay() const { return _beginPlayQueue.hasBegunPlay(); }
         /** @brief 플레이 중에 붙은 컴포넌트를 시작 대기열에 넣습니다(`GameObject::attachCreatedComponent`). */
         void queueBeginPlay( ComponentHandle handle ) { _beginPlayQueue.push( handle ); }
-        /** @brief 시작 대기열의 컴포넌트에 onBeginPlay 를 부릅니다(`ComponentBeginPlayQueue::dispatch`). */
-        void dispatchPendingBeginPlay() { _beginPlayQueue.dispatch( *this ); }
+        /** @brief 시작 대기열의 컴포넌트에 onBeginPlay 를 부릅니다(`ComponentBeginPlayQueue::dispatch`). 하나라도 시작했으면 true 입니다. */
+        bool dispatchPendingBeginPlay() { return _beginPlayQueue.dispatch( *this ); }
 
         /** @brief GameObject 를 지연 삭제 큐에 넣습니다(`GameObjectManager::destroyGameObject`). */
         void destroyGameObject( GameObject* pObj );

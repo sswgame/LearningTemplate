@@ -41,7 +41,7 @@ namespace sw
      * @class VoxelGameModeComponent
      * @brief 월드 한 판을 맡습니다. 플레이가 시작되면 시드로 지형을 생성합니다.
      * @details 블록(부수거나 놓은 것 포함)은 PROPERTY 가 아니라 `writeState` 로 저장합니다.
-     *          게임 상태 스냅샷의 컴포넌트 섹션에 실려서 핫 리로드와 세이브를 거쳐도 유지됩니다(게임 인스턴스의 `registerGameMode`).
+     *          게임 상태 스냅샷의 컴포넌트 섹션에 실려서 핫 리로드와 세이브를 거쳐도 유지됩니다(게임 인스턴스의 `registerStatefulComponent`).
      *
      *          자동 플레이는 AI 조종자가 폰에 빙의하는 방식입니다. 자동 플레이 스위치(게임의 `SW_GAME_AUTOPLAY` 변수, 씬의 `_bAutoPlay`)가 바뀌면
      *          틱이 끝난 뒤 플러시에서 플레이어 폰의 조종자를 바꿉니다.

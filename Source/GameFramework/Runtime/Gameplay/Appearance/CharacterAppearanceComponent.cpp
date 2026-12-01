@@ -230,6 +230,18 @@ namespace sw
                 { func( *pMesh ); } );
             }
 
+            /** @brief 소켓 부품 프리팹 @p asset 을 파생 오브젝트로 스폰하고 @p material 을 입힙니다(비면 프리팹의 것). 에셋 서비스가 없거나 못 스폰하면 nullptr 입니다. */
+            static GameObject* spawnSocketPrefab( GameObjectManager& manager, const hashed_string& asset, const hashed_string& material, const hashed_string& partName )
+            {
+                AssetManager* const pAssetManager = game::findSubsystem<AssetManager>();
+                GameObject* const   pObject       = pAssetManager != nullptr ? pAssetManager->getAssetCache<PrefabCache>().spawn( &manager, asset.view(), SpawnLifetime::Derived, partName.c_str() ) : nullptr;
+                // 같은 메시를 머티리얼만 달리한 변형(`material` · `<MaterialVariant>`)이다.
+                if ( pObject != nullptr && material.empty() == false )
+                    forEachMesh( *pObject, [&material]( MeshComponent& mesh )
+                    { mesh.setMaterialPath( material.view() ); } );
+                return pObject;
+            }
+
             /** @brief 메시에 머티리얼 값을 적용합니다. 메시 전용 인스턴스에 넣고, 없으면 메시의 머티리얼에서 새로 만듭니다. */
             static void applyParameter( MeshComponent& mesh, const ResolvedMaterialValue& value )
             {
@@ -297,6 +309,7 @@ namespace sw
         , _bodyBindBones{}
         , _bodyBones{}
         , _listSpawnedPart{}
+        , _listReleasedPart{}
         , _listSlotOverride{}
         , _listHiddenSlot{}
         , _listRigUnit{}
@@ -405,6 +418,7 @@ namespace sw
         _surfaceAppliedRevision = constant::invalid_index::kUint64;
         // 끝날 때 붙은 부품은 이미 이 오브젝트의 자식으로 함께 지울 예정이다 — 풀에 넣을 수 없다(넣으려면 부르는 쪽이 지우기 전에 `stowParts`).
         despawnParts();
+        destroyReleasedParts();
         GameObjectManager* pManager = findManager();
         if ( pManager != nullptr )
             pManager->getPrimitiveRegistry().removeAssetWaiter( this );
@@ -539,6 +553,18 @@ namespace sw
             io.value( slotOverride._slot );
             io.value( slotOverride._itemID );
         } );
+        // 놓은 부품은 살아 있는 것만 놓은 차례로 싣는다. 읽으면 같은 차례로 다시 세워 `recordDerivedOrder` 의 열쇠가 찍을 때와 같다.
+        vector<ReleasedPart> listReleased;
+        if ( io.isWriting() )
+            collectLiveReleasedParts( listReleased );
+        constexpr uint32 kReleasedBytes = sizeof( uint32 ) * 3 + sizeof( float4x4 );
+        io.list( listReleased, kReleasedBytes, [&io]( ReleasedPart& released )
+        {
+            io.value( released._partName );
+            io.value( released._asset );
+            io.value( released._material );
+            io.value( released._world );
+        } );
         if ( io.isWriting() || io.isOk() == false )
             return;
         // 읽기 — 지역 값이 끝까지 맞은 뒤에만 바꾼다
@@ -560,6 +586,17 @@ namespace sw
         _selection        = std::move( selection );
         _bSelectionSet    = bSelection;
         _pPreviewDatabase = nullptr;
+        // 놓은 부품은 이 자리에서 같은 차례로 다시 세운다. 다음 프레임에 세우면 리플레이 키의 물리 상태가 그 바디를 짝짓지 못한다.
+        destroyReleasedParts();
+        GameObjectManager* pManager = findManager();
+        for ( ReleasedPart& released : listReleased )
+        {
+            GameObject* pObject = pManager != nullptr ? spawnReleasedPart( *pManager, released ) : nullptr;
+            released._object    = pObject != nullptr ? pObject->getHandle() : GameObjectHandle{};
+        }
+        _listReleasedPart = std::move( listReleased );
+        if ( pManager != nullptr )
+            recordDerivedOrder( *pManager );
     }
 
     void CharacterAppearanceComponent::restoreState( vector<uint8>&& bytes )
@@ -703,6 +740,7 @@ namespace sw
             removeParts( true ); // 풀 반환은 틱 밖이다 — 소켓에서 떼기를 바로 한다
             _bPartsStripped = _bStarted;
         }
+        destroyReleasedParts();
         _surface.clear();
         return SpawnStateReset::Reset;
     }
@@ -846,21 +884,71 @@ namespace sw
         }
     }
 
-    void CharacterAppearanceComponent::appendDerivedObjects( vector<GameObjectHandle>& inoutListObject ) const
+    void CharacterAppearanceComponent::recordDerivedOrder( GameObjectManager& manager ) const
     {
-        // 해석의 부품 차례로 낸다. `_listSpawnedPart` 는 다시 조립할 때 남긴 부품이 앞에 서서 조립 이력마다 차례가 다르고, 복원은 한 번에 조립한다.
-        vector<const SpawnedPart*> listPart;
+        // 해석의 부품 차례를 열쇠로 준다. `_listSpawnedPart` 는 다시 조립할 때 남긴 부품이 앞에 서서 세운 차례가 조립 이력마다 다르고, 복원은 한 번에 조립한다.
+        // 부품 풀에서 꺼낸 부품(장비를 바꿔 다시 조립했다)도 여기서 이 외형의 것으로 다시 적힌다.
         for ( const SpawnedPart& part : _listSpawnedPart )
         {
-            if ( part._bMerged == SW_FALSE ) // 합친 부품은 오브젝트가 없다
-                listPart.push_back( &part );
+            GameObject* const pObject = part._bMerged == SW_FALSE ? manager.resolveGameObject( part._object ) : nullptr; // 합친 부품은 오브젝트가 없다
+            if ( pObject != nullptr )
+                manager.recordDerivedSpawn( *pObject, *this, part._partIndex );
         }
-        VectorUtil::sort( listPart, []( const SpawnedPart* pLeft, const SpawnedPart* pRight )
-        { return pLeft->_partIndex < pRight->_partIndex; } );
-        for ( const SpawnedPart* pPart : listPart )
+        // 놓은 부품은 해석 부품 뒤에 놓은 차례로 둔다. 해석에서 빠졌어도 (주인, 차례)가 이어진다.
+        constexpr uint64 kReleasedOrderBase = uint64{ 1 } << 32;
+        for ( size_t index = 0; index < _listReleasedPart.size(); ++index )
         {
-            inoutListObject.push_back( pPart->_object );
+            GameObject* const pObject = manager.resolveGameObject( _listReleasedPart[index]._object );
+            if ( pObject != nullptr )
+                manager.recordDerivedSpawn( *pObject, *this, kReleasedOrderBase + index );
         }
+    }
+
+    void CharacterAppearanceComponent::collectLiveReleasedParts( vector<ReleasedPart>& outListReleased ) const
+    {
+        outListReleased.clear();
+        const GameObjectManager* pManager = findManager();
+        for ( const ReleasedPart& released : _listReleasedPart )
+        {
+            const GameObject*     pObject = pManager != nullptr ? pManager->resolveGameObject( released._object ) : nullptr;
+            const SceneComponent* pScene  = pObject != nullptr && pObject->isPendingDestroy() == false ? pObject->getPrimarySceneComponent() : nullptr;
+            if ( pScene == nullptr )
+                continue; // 누가 지웠다 — 정체도 함께 끝난다
+            ReleasedPart live = released;
+            live._world       = pScene->getWorldMatrix();
+            outListReleased.push_back( live );
+        }
+    }
+
+    void CharacterAppearanceComponent::destroyReleasedParts()
+    {
+        GameObjectManager* pManager = findManager();
+        for ( const ReleasedPart& released : _listReleasedPart )
+        {
+            GameObject* pObject = pManager != nullptr ? pManager->resolveGameObject( released._object ) : nullptr;
+            if ( pObject != nullptr && pObject->isPendingDestroy() == false )
+                pManager->destroyGameObject( pObject );
+        }
+        _listReleasedPart.clear();
+    }
+
+    GameObject* CharacterAppearanceComponent::spawnReleasedPart( GameObjectManager& manager, const ReleasedPart& released ) const
+    {
+        GameObject* pObject = CharacterAppearanceComponentInternal::spawnSocketPrefab( manager, released._asset, released._material, released._partName );
+        if ( pObject == nullptr )
+        {
+            SW_LOG_WARNING_ID( "CharacterAppearance.ReleasedPartNotRestored", "Appearance '%#' fallen part '%#' (%#) could not be spawned again", _presetID.c_str(), released._partName.c_str(), released._asset.c_str() );
+            return nullptr;
+        }
+        pObject->setTransient( true ); // 놓은 부품도 상태(이 컴포넌트)에서 다시 세운다
+        SocketBindingComponent* pBinding = pObject->getComponent<SocketBindingComponent>();
+        if ( pBinding == nullptr )
+            pBinding = pObject->addComponent<SocketBindingComponent>();
+        if ( pBinding != nullptr && pBinding->resumeReleasedPhysics( released._world ) )
+            return pObject;
+        SW_LOG_WARNING_ID( "CharacterAppearance.ReleasedPartNoBody", "Appearance '%#' fallen part '%#' has no physics body to resume - removed", _presetID.c_str(), released._partName.c_str() );
+        manager.destroyGameObject( pObject );
+        return nullptr;
     }
 
     GameObjectHandle CharacterAppearanceComponent::findPartObject( const hashed_string& partName ) const
@@ -1274,7 +1362,13 @@ namespace sw
             {
                 if ( spawned._bMerged == SW_TRUE )
                     retireMergedPart( manager, spawned );
-                else if ( pObject != nullptr && releaseDetachedPart( *pObject, spawned, listDetachEvent ) == false )
+                else if ( pObject != nullptr && releaseDetachedPart( *pObject, spawned, listDetachEvent ) )
+                {
+                    VectorUtil::removeIf( _listReleasedPart, [&manager]( const ReleasedPart& released )
+                    { return manager.resolveGameObject( released._object ) == nullptr; } );                                                                   // 누가 지운 것은 목록에서도 뺀다
+                    _listReleasedPart.push_back( ReleasedPart{ spawned._object, spawned._partName, spawned._asset, spawned._material, float4x4::Identity } ); // 놓은 차례가 정체다
+                }
+                else if ( pObject != nullptr )
                     retirePart( manager, *pObject, spawned, true ); // 바꾼 무기는 쉬게 해 두고 다른 캐릭터가 꺼내 쓴다
                 continue;
             }
@@ -1286,8 +1380,7 @@ namespace sw
         }
         _listSpawnedPart = std::move( listKeep );
 
-        AssetManager*   pAssetManager = game::findSubsystem<AssetManager>();
-        SceneComponent* pBodyScene    = body.getOwner() != nullptr ? body.getOwner()->getPrimarySceneComponent() : nullptr;
+        SceneComponent* pBodyScene = body.getOwner() != nullptr ? body.getOwner()->getPrimarySceneComponent() : nullptr;
         for ( size_t partIndex = 0; partIndex < _state.getResolved()._listPart.size(); ++partIndex )
         {
             const ResolvedPart& part      = _state.getResolved()._listPart[partIndex];
@@ -1311,15 +1404,10 @@ namespace sw
             }
             if ( part._kind == AppearancePartKind::SocketPrefab )
             {
+                // 풀에서 꺼낸 부품은 열쇠가 머티리얼을 담아 이미 입었다.
                 pObject = manager.getSubsystem<SocketPartPoolSubsystem>().takePart( Internal::makePoolKey( part._asset, part._material ) );
-                if ( pObject == nullptr && pAssetManager != nullptr )
-                {
-                    pObject = pAssetManager->getAssetCache<PrefabCache>().spawn( &manager, part._asset.view(), SpawnLifetime::Derived, part._partName.c_str() );
-                    // 같은 메시를 머티리얼만 달리한 변형(`material` · `<MaterialVariant>`)이다. 풀에서 꺼낸 부품은 열쇠가 머티리얼을 담아 이미 입었다.
-                    if ( pObject != nullptr && part._material.empty() == false )
-                        Internal::forEachMesh( *pObject, [&part]( MeshComponent& mesh )
-                        { mesh.setMaterialPath( part._material.view() ); } );
-                }
+                if ( pObject == nullptr )
+                    pObject = Internal::spawnSocketPrefab( manager, part._asset, part._material, part._partName );
                 if ( pObject != nullptr && pObject->getComponent<SocketBindingComponent>() == nullptr )
                     (void)pObject->addComponent<SocketBindingComponent>();
                 spawned._bPooled = SW_TRUE;
@@ -1346,6 +1434,7 @@ namespace sw
             spawned._object = pObject->getHandle();
             _listSpawnedPart.push_back( spawned );
         }
+        recordDerivedOrder( manager );
     }
 
     void CharacterAppearanceComponent::bindSocketParts( GameObjectManager& manager )

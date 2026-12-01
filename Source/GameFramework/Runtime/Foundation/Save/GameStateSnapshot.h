@@ -37,7 +37,7 @@ namespace sw
     /**
      * @class GameStateSnapshot
      * @brief 상태 스냅샷 봉투 하나의 형식과, 그 봉투에 실을 컴포넌트 타입 목록입니다.
-     * @details 쓰기: `beginCapture`(저장소를 비우고 올린 타입의 상태를 싣고 세운 것을 걷는다) → 부르는 쪽 훅 → `writeEnvelope`.
+     * @details 쓰기: `beginCapture`(저장소를 비우고 올린 타입의 상태를 싣는다) → 부르는 쪽 훅 → `writeEnvelope`.
      *          읽기: `readEnvelope`(씬 · 리플렉션 상태 · 컴포넌트 상태를 되살리고 올린 타입에 상태를 돌려준다) → 부르는 쪽 훅 → `endRestore`.
      */
     class SW_GF_API GameStateSnapshot
@@ -61,16 +61,10 @@ namespace sw
         {
             addCodec( TCodec::template make<TComponent>( nullptr ) );
         }
-        /** @brief 디렉터(`GameModeComponent` 파생) 하나를 올립니다. 상태를 싣고 돌려주며, 저장하기 전에 세운 것을 걷습니다(걷기도 같은 코덱 줄에 둔다). */
-        template <typename TDirector, typename TCodec = ComponentStateCodec>
-        void registerGameMode()
-        {
-            TCodec codec         = TCodec::template make<TDirector>( nullptr );
-            codec._pDespawnViews = &GameStateSnapshot::despawnComponentViews<TDirector>;
-            addCodec( codec );
-        }
-
-        /** @brief 쓰기 1 단계: 코덱이 있는 컴포넌트의 상태를 오브젝트마다 모두 뜬 뒤 세운 것을 모두 걷습니다. 부르는 쪽은 그 뒤 쓰기 훅을 부르고 `writeEnvelope` 로 잇는다. */
+        /**
+         * @brief 쓰기 1 단계: 코덱이 있는 컴포넌트의 상태를 오브젝트마다 모두 뜹니다. 부르는 쪽은 그 뒤 쓰기 훅을 부르고 `writeEnvelope` 로 잇는다.
+         * @details 상태에서 다시 세운 오브젝트는 걷지 않는다. 파생으로 적혀 씬 섹션에 실리지 않고, 씬 몫이 (주인, 차례)를 실어 복원이 짝짓는다(`GameObjectManager::recordDerivedSpawn`).
+         */
         void beginCapture();
         /**
          * @brief 쓰기 2 단계: 봉투(머리 · 씬 오브젝트 · @p pStateInstance 의 리플렉션 상태 · 컴포넌트 상태 · 씬 몫)를 한 번 직렬화해 @p outBytes 에 담습니다.
@@ -132,22 +126,6 @@ namespace sw
             WithIdentity,   ///< 오브젝트마다 id + 상태. 다른 실행에서 찍은 것이라 id 는 읽고 버립니다(새 id).
             RestoreIdentity ///< 오브젝트마다 id + 상태. 같은 프로세스에서 찍었으므로 원래 id 를 복원합니다(핫 리로드).
         };
-
-        // 매니저 타입은 템플릿 매개변수로 둔다 — 이 헤더는 오브젝트 매니저를 include 하지 않고, 등록하는 .cpp 에서 만들어진다.
-        template <typename TComponent, typename TManager = GameObjectManager>
-        static void despawnComponentViews( const SceneIterationKey& key, TManager& manager )
-        {
-            // 순회 콜백 안에서는 오브젝트를 지울 수 없다(매니저 잠금 안) — 핸들을 모은 뒤 걷는다.
-            vector<TComponentHandle<TComponent>> listComponent;
-            manager.template forEachComponentOfType<TComponent>( key, [&listComponent]( TComponent* pComponent )
-            { listComponent.push_back( TComponentHandle<TComponent>{ pComponent } ); } );
-            for ( const TComponentHandle<TComponent>& handle : listComponent )
-            {
-                TComponent* pComponent = manager.resolveComponent( handle );
-                if ( pComponent != nullptr )
-                    pComponent->despawnViews();
-            }
-        }
 
         /**
          * @brief 씬 안의 모든 유효 GameObject 를 바이너리로 직렬화합니다. 스트리밍 셀 · 데이터 레이어 묶음에 든 오브젝트는 뺍니다(그 상태로 싣는다 — `isCellObject` · `isGroupObject`).

@@ -24,7 +24,6 @@ namespace sw
     struct ComponentPoolEntry;
 
     class GameObject;
-    class GameObjectHandle;
     class GameObjectManager;
     class Hasher;
     class TickContext; // 틱 콜백은 참조로만 받는다 — 정의(`TickContext.h`)는 몸체를 쓰는 .cpp 가 include 한다(헤더 팬인 다이어트)
@@ -514,14 +513,6 @@ namespace sw
          *          남의 컴포넌트 상태를 바꾼 컴포넌트가 그것을 되돌린다(절단이 바꾼 몸 메시는 절단이, 래그돌이 끈 컨트롤러는 래그돌이). 재정의는 부모 것을 부르지 않는다.
          */
         [[nodiscard]] virtual SpawnStateReset resetToSpawnState() { return SpawnStateReset::Unsupported; }
-        /**
-         * @brief 이 컴포넌트가 상태에서 다시 세우는 파생 오브젝트(`GameObject::setTransient`)를 세운 차례대로 @p inoutListObject 뒤에 더합니다.
-         * @details 스냅숏은 파생 오브젝트를 싣지 않는다. 대신 (주인 오브젝트, 이 목록의 차례)를 실행과 무관한 정체로 적어 두고, 복원이 주인의 상태로 다시 세운 오브젝트를
-         *          같은 차례로 찾아 찍은 id 와 짝짓는다(리플레이 키의 물리 상태가 그 바디를 찾는다). 언리얼 리플레이가 동적 스폰 액터에 주는 NetGUID 자리다.
-         *          그래서 상태 복원(`serializeState` 읽기)이나 시작(`onBeginPlay`, 복원이 다시 세운 컴포넌트를 그 자리에서 시작한다) 안에서 같은 차례로 다시 세우는 컴포넌트만
-         *          재정의한다. 틱에서 세우면 복원이 끝난 뒤라 첫 물리 스텝이 그 바디를 짝짓지 못한다. 차례는 세운 이력이 아니라 상태로 정한다(복원은 한 번에 세운다).
-         */
-        virtual void appendDerivedObjects( vector<GameObjectHandle>& inoutListObject ) const { (void)inoutListObject; }
         /**
          * @brief 리플렉션 값을 직렬화기로 직접 쓴 뒤 부릅니다. 프로퍼티마다 `onPropertyChanged` 를 부르고, 그다음 `onPostLoad` 를 부릅니다(언리얼의
          *        `PostEditChangeProperty`, 유니티의 `OnValidate` 에 해당).

@@ -366,21 +366,13 @@ namespace sw
         } );
         if ( io.isWriting() || io.isOk() == false )
             return;
-        // 같은 차례로 지금 세운다. 리플레이 키의 물리 상태는 다음 물리 프레임에 이 바디를 (주인, 차례)로 짝짓는다(`appendDerivedObjects`).
+        // 자른 차례로 지금 세운다. 리플레이 키의 물리 상태는 다음 물리 프레임에 이 바디를 (주인, 차례)로 짝짓는다(`spawnPiece` 가 적는다).
         destroyPieces();
         for ( SeveredPiece& piece : listRead )
         {
             spawnPiece( piece, nullptr, float3{} );
         }
         _listPiece = std::move( listRead );
-    }
-
-    void SkeletalDismembermentComponent::appendDerivedObjects( vector<GameObjectHandle>& inoutListObject ) const
-    {
-        for ( const SeveredPiece& piece : _listPiece )
-        {
-            inoutListObject.push_back( piece._object );
-        }
     }
 
     void SkeletalDismembermentComponent::spawnPiece( SeveredPiece& inoutPiece, shared_ptr<Mesh> mesh, const float3& impulse )
@@ -395,8 +387,9 @@ namespace sw
         GameObject*         pPiece = pManager->createGameObject( hashed_string( pieceName.view() ) );
         RigidBodyComponent* pBody  = pPiece != nullptr ? pPiece->addComponent<RigidBodyComponent>() : nullptr;
         MeshComponent*      pDraw  = pPiece != nullptr ? pPiece->addComponent<MeshComponent>() : nullptr;
+        // 자른 순간의 포즈로 만든 파생이다(그 메시는 파일이 아니다). 상태에는 셰이프 · 포즈가 실리고 복원이 자른 차례로 다시 세워 (이 컴포넌트, 차례)로 짝짓는다.
         if ( pPiece != nullptr )
-            pPiece->setTransient( true ); // 자른 순간의 포즈로 만든 파생이다(그 메시는 파일이 아니다). 상태에는 셰이프 · 포즈가 실리고 복원이 다시 세운다
+            pManager->recordDerivedSpawn( *pPiece, *this );
         if ( pBody == nullptr || pDraw == nullptr )
             return;
         PhysicsShapeDesc3D hull;

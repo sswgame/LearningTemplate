@@ -468,6 +468,14 @@ namespace sw
         return pGameObject;
     }
 
+    GameObject* PrefabCache::spawnDerived( GameObjectManager* pGameObjectManager, string_view assetRelativePath, const Component& spawner, const utf8* pInstanceName )
+    {
+        GameObject* const pGameObject = spawn( pGameObjectManager, assetRelativePath, SpawnLifetime::Derived, pInstanceName );
+        if ( pGameObject != nullptr )
+            pGameObjectManager->recordDerivedSpawn( *pGameObject, spawner );
+        return pGameObject;
+    }
+
     bool PrefabCache::applySpawnState( GameObject* pGameObject, const PrefabAsset& asset, string_view instanceName )
     {
         if ( StringUtil::trim( asset.getStateData() ).empty() == false )
