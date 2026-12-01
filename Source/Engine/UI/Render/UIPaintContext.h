@@ -44,10 +44,10 @@ namespace sw
 namespace sw
 {
     /**
-     * @struct SW_API UIPaintContext
+     * @struct UIPaintContext
      * @brief 위젯이 칠할 때 필요한 것입니다. 텍스트 배치, 글리프 캐시, 프레임 번호, 배율, 순회 스크래치가 있습니다.
      */
-    struct UIPaintContext
+    struct SW_API UIPaintContext
     {
         UIPaintScratch*              _pScratch{ nullptr };      ///< 순회 스크래치입니다. 필수 — 없으면 `UIPaintContext::paint` 가 오류로 멈춥니다.
         TextLayoutEngine*            _pTextLayout{ nullptr };   ///< 텍스트 배치입니다(없으면 텍스트 위젯은 칠하지 않습니다).

@@ -28,7 +28,7 @@ namespace sw
      * @class PassVisibilityReadback
      * @brief 파일 머리말 참고. 요청 · 가져오기 · 판정은 렌더 스레드, 통계 읽기(`getCullStats`)는 어느 스레드든 된다.
      */
-    class PassVisibilityReadback
+    class SW_API PassVisibilityReadback
     {
     public:
         /** @brief 주 시점 컬링 통계입니다(되읽은 프레임의 값). 렌더 디버거가 띄운다. */

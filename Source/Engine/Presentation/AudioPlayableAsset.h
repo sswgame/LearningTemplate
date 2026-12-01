@@ -21,7 +21,7 @@ namespace sw
      * @brief 소리 파일 에셋 종류의 정의(접미사 · 코덱)입니다. `AudioClipData::kAssetType` 이 이 값을 가리킨다.
      * @details 오디오 폴더 밖에 둔다 — 소리를 내지 않는 전용 서버의 TU(립싱크 가져오기의 음성 판정)도 오디오 헤더 없이 이 표를 읽는다(`PrefabAssetKind.h` 와 같은 꼴).
      */
-    struct SW_API AudioClipAssetKind
+    struct AudioClipAssetKind
     {
         static constexpr AssetSuffix kArrAssetSuffix[] = {
             { ".ogg", AssetSuffixRole::Plain, AssetSuffix::makeFormat( AudioFileFormat::Vorbis )},
