@@ -65,6 +65,7 @@ namespace sw
         float32               getGoalX() const { return _goalX; }
         float2                getPlayerPosition() const { return _body.getPosition(); }
         ActionStageState      getRunState() const { return _run.getState(); }
+        MatchResult           getRunResult() const { return _run.getResult(); }
         int32                 getCheckpointIndex() const { return _run.getCheckpointIndex(); }
         int32                 getSecretCount() const { return _run.getSecretCommittedCount() + _run.getSecretPendingCount(); }
         int32                 getLives() const { return _run.getLives(); }
