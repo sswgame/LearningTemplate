@@ -37,8 +37,6 @@ namespace sw
     {
         REFLECT_BODY();
 
-        RecipeDef();
-
         PROPERTY( Required )
         hashed_string _id{};
         PROPERTY()
@@ -52,6 +50,8 @@ namespace sw
         int32 _requiredLevel{ 0 };
         PROPERTY( Name = "known" )
         uint8 _bStartsKnown : 1; ///< 처음부터 아는 레시피인지 여부(아니면 설계도나 레시피 책으로 배워야 한다)
+
+        RecipeDef();
     };
 
     /** @brief 레시피의 물건 줄(`<In|Tool|Out item count/>`)입니다. */

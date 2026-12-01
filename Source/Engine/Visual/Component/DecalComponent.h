@@ -100,6 +100,10 @@ namespace sw
         float32 computeOpacityScale() const;
 
     private:
+        /** @brief 다 사라졌으면 정리합니다 — 데칼이 주 컴포넌트면 오브젝트째, 아니면 이 컴포넌트만. */
+        void removeWhenGone();
+
+    private:
         PROPERTY( Tooltip = "Albedo texture (rgb colour, a coverage); empty is white" )
         DataPath _albedoTexture{};
         PROPERTY( Tooltip = "Tangent space normal texture (decal X and -Z axes); empty leaves the normal untouched" )
@@ -130,8 +134,5 @@ namespace sw
 
         SW_TRANSIENT float32 _ageSeconds;  ///< 등록 뒤 흐른 플레이 시간(저장하지 않는다)
         SW_TRANSIENT float32 _washedRatio; ///< 비가 씻은 몫(0..1, 저장하지 않는다)
-
-        /** @brief 다 사라졌으면 정리합니다 — 데칼이 주 컴포넌트면 오브젝트째, 아니면 이 컴포넌트만. */
-        void removeWhenGone();
     };
 } // namespace sw

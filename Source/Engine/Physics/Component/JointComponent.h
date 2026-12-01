@@ -59,6 +59,7 @@ namespace sw
         /** @brief 바디 B — 부모 사슬에서 가장 가까운 강체입니다. 없으면 nullptr(월드). */
         const RigidBodyComponent* findConnectedBody() const;
 
+    private:
         PROPERTY( Category = "Joint", Tooltip = "Fixed, Hinge, Cone (swing-twist), Distance or Slider" )
         PhysicsJointType _jointType{ PhysicsJointType::Hinge };
         PROPERTY( Category = "Joint", Tooltip = "Hinge axis / slider axis / twist axis, in this component's space" )

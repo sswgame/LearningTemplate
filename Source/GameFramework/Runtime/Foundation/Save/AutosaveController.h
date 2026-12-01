@@ -55,8 +55,6 @@ namespace sw
     {
         REFLECT_BODY();
 
-        AutosaveSettings();
-
         /** @brief 로컬 저장 슬롯 그룹입니다(`ILocalStore` 슬롯 이름 규칙의 그룹 - `[0-9a-z_.-]`). 자리(사용자 데이터 폴더)는 `LocalStoreSubsystem` 가 정한다 */
         PROPERTY( DefaultName )
         string _group{ "autosave" };
@@ -76,6 +74,8 @@ namespace sw
         uint8 _bOnBeforeBoss : 1; ///< 보스 앞에 저장한다
         PROPERTY( Name = "quit" )
         uint8 _bOnQuit : 1; ///< 종료에 저장한다
+
+        AutosaveSettings();
 
         [[nodiscard]] bool loadFromAsset( const AssetID& assetID );
         [[nodiscard]] bool loadFromDetachedText( string_view xmlText, string_view sourceName = {} );

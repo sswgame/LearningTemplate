@@ -224,6 +224,7 @@ namespace sw
         /** @brief 일괄 함수 @p pFunction 을 이 컴포넌트의 그룹 @p group 으로 고정 스텝 목록에 넣습니다(`registerFixedStep`). 이미 있으면 오류를 남깁니다. */
         void registerFixedStepFunction( GameObjectManager& manager, FixedStepGroup group, FixedStepBatchFunction pFunction );
 
+    private:
         ScenePhysicsSubsystem*             _pScenePhysics;
         SW_TRANSIENT uint32                _physicsIndex;           ///< `ScenePhysicsSubsystem` 의 단계 목록 자리. 없으면 `kNotRegistered`
         SW_TRANSIENT uint32                _floorMissingIndex;      ///< 바닥 없는 자리 목록(`ScenePhysicsSubsystem::FloorTracking::_listMissing`)의 자리. 없으면 `kNotRegistered`

@@ -64,6 +64,7 @@ namespace sw
         /** @brief 같은 오브젝트의 스플라인입니다. 없으면 nullptr 입니다. */
         SplineComponent* findSpline() const;
 
+    private:
         PROPERTY( Category = "River", DisplayName = "Sample Spacing", Min = 0.1, Units = m, Tooltip = "Distance between river points taken from the spline" )
         float32 _sampleSpacing{ 2.0f };
 

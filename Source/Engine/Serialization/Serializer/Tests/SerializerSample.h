@@ -54,12 +54,6 @@ namespace sw
     {
         REFLECT_BODY();
 
-        SerializerSample()
-            : _bFirst{ 0 }
-            , _bSecond{ 0 }
-        {
-        }
-
         PROPERTY( Min = 0, Max = 100 )
         int32 _count = 0;
 
@@ -86,6 +80,12 @@ namespace sw
 
         PROPERTY()
         DataPath _path;
+
+        SerializerSample()
+            : _bFirst{ 0 }
+            , _bSecond{ 0 }
+        {
+        }
     };
 
     /** @brief 이름이 같은 칸 옮기기(`PropertySerializer::copySameNamedProperties`)의 받는 쪽 샘플입니다 — `_count` · `_name` 만 `SerializerSample` 과 이름이 같다. */

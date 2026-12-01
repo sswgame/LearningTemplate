@@ -49,8 +49,6 @@ namespace sw
     {
         REFLECT_BODY();
 
-        WeaponDef();
-
         PROPERTY( Required )
         hashed_string _id{};
         PROPERTY( Name = "ammo" )
@@ -96,6 +94,8 @@ namespace sw
 
         ConditionExpr           _acceptsExpr;  ///< `_accepts` 를 읽을 때 컴파일한 것
         vector<ShotModifierDef> _listModifier; ///< `<Modifier>` 줄 — 탄 값에 이 무기가 얹는 배율 · 합
+
+        WeaponDef();
 
         /** @brief 받는 탄 조건(`_accepts`)을 컴파일합니다. 틀린 식이면 오류를 남기고 false 입니다. 코드로 짓는 정의(테스트)도 `_accepts` 를 고친 뒤 부릅니다. */
         [[nodiscard]] bool compileAccepts( string_view sourceName );

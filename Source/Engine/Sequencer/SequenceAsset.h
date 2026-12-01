@@ -370,6 +370,36 @@ namespace sw
         /** @brief 이 에셋 종류입니다(등록은 `SequenceAsset.cpp` 의 `SW_ASSET_TYPE`). */
         static constexpr AssetTypeDef kAssetType{ "SequenceAsset", kArrAssetSuffix, static_cast<uint32>( SW_COUNT_OF( kArrAssetSuffix ) ), {}, 0, {} };
 
+        PROPERTY( Tooltip = "First frame of the sequence" )
+        int32 _frameMin{ 0 };
+        PROPERTY( Tooltip = "Last frame of the sequence (after the first)" )
+        int32 _frameMax{ 100 };
+        PROPERTY( Meta = "NotLocalizable", Tooltip = "Free note" )
+        string _note;
+        /** @brief 대상 자리입니다. 씬은 `SequencePlayerComponent::_listBinding` 으로 이 id 마다 오브젝트를 묶는다. */
+        PROPERTY( Tooltip = "Objects the sequence drives, by stable id; the scene binds each id to an object" )
+        vector<SequenceBinding> _listBinding;
+        PROPERTY( Tooltip = "Span items (clip, event, camera cut, camera shake, spawn, appearance, scenario, animation, audio, subtitle)" )
+        vector<SequenceTrackItem> _listItem;
+        /** @brief 키 트랙(트랜스폼, 프로퍼티, 리그 슬롯, 렌즈)입니다. 클립이나 이벤트와 달리 구간이 아니라 키로 값을 몹니다. */
+        PROPERTY( Tooltip = "Key tracks (transform, property, rig slot, camera lens)" )
+        vector<SequenceKeyTrack> _listTrack;
+        /** @brief 다음 바인딩이 받을 id 입니다. 지운 바인딩의 id 를 다시 주지 않는다(`SequenceBinding`). */
+        PROPERTY( Min = 1, Tooltip = "Id the next binding gets (ids are never reused)" )
+        uint32 _nextBindingID{ 1 };
+        /** @brief 재생이 끝나거나 멈출 때 대상의 상태를 되돌릴지 둘지입니다(`SequenceFinishPolicy`). 파일마다 적는다(필수 — 계약을 고르지 않은 시퀀스를 두지 않는다). */
+        PROPERTY( Required, Tooltip = "When playback finishes or stops: restore the state the sequence changed, or keep the last frame" )
+        SequenceFinishPolicy _whenFinished{ SequenceFinishPolicy::RestoreState };
+        /** @brief 게임 카메라에서 첫 카메라 컷으로 섞어 들어가는 시간(초)입니다. 0 이면 끊어 바꿉니다(언리얼 시퀀스의 Blend In). */
+        PROPERTY( Min = 0.0, Tooltip = "Blend from the game camera into the first camera cut (0: cut)" )
+        Duration _cameraBlendInSeconds{};
+        /** @brief 마지막 카메라 컷에서 게임 카메라로 섞어 나오는 시간(초)입니다. 0 이면 끊어 바꿉니다(언리얼 시퀀스의 Blend Out). */
+        PROPERTY( Min = 0.0, Tooltip = "Blend from the last camera cut back to the game camera (0: cut)" )
+        Duration _cameraBlendOutSeconds{};
+        /** @brief 카메라 컷 시작 몇 프레임 전에 대기 뷰 신호를 낼지의 기본값입니다(언리얼 Sequencer 의 preroll frames). 0 이면 내지 않습니다. */
+        PROPERTY( Min = 0, Tooltip = "Default frames before a camera cut to signal the standby view (0: none)" )
+        int32 _cameraPrerollFrames{ 0 };
+
         /** @brief 빈 시퀀스를 만듭니다. */
         SequenceAsset() = default;
 
@@ -407,12 +437,6 @@ namespace sw
         [[nodiscard]] uint32 countBindingUses( uint32 bindingID ) const;
         /** @brief 바인딩 @p bindingID 를 스폰하는 항목입니다. 스폰 바인딩이 아니면 nullptr 입니다 — 그 바인딩은 씬이 아니라 시퀀스가 채운다. */
         [[nodiscard]] const SequenceTrackItem* findSpawnItem( uint32 bindingID ) const;
-
-    private:
-        /** @brief 바인딩 표(유일 · 0 아님 · `_nextBindingID` 아래)를 봅니다. */
-        void validateBindings( ValidationContext& context ) const;
-
-    public:
         /** @brief 카메라 컷 항목이 하나라도 있으면 true 를 반환합니다. 없으면 시퀀스가 게임 카메라를 건드리지 않습니다. */
         bool hasCameraCut() const;
         /** @brief @p frame 을 덮는 카메라 컷 가운데 가장 늦게 시작한 것입니다(같으면 뒤에 적힌 것). 없으면 nullptr 입니다. */
@@ -420,35 +444,9 @@ namespace sw
         /** @brief 카메라 컷(대기 뷰) · 스폰 항목의 프리롤 프레임입니다. 항목이 정하지 않았으면 시퀀스의 값입니다. */
         int32 getPrerollFrames( const SequenceTrackItem& item ) const;
 
-        PROPERTY( Tooltip = "First frame of the sequence" )
-        int32 _frameMin{ 0 };
-        PROPERTY( Tooltip = "Last frame of the sequence (after the first)" )
-        int32 _frameMax{ 100 };
-        PROPERTY( Meta = "NotLocalizable", Tooltip = "Free note" )
-        string _note;
-        /** @brief 대상 자리입니다. 씬은 `SequencePlayerComponent::_listBinding` 으로 이 id 마다 오브젝트를 묶는다. */
-        PROPERTY( Tooltip = "Objects the sequence drives, by stable id; the scene binds each id to an object" )
-        vector<SequenceBinding> _listBinding;
-        PROPERTY( Tooltip = "Span items (clip, event, camera cut, camera shake, spawn, appearance, scenario, animation, audio, subtitle)" )
-        vector<SequenceTrackItem> _listItem;
-        /** @brief 키 트랙(트랜스폼, 프로퍼티, 리그 슬롯, 렌즈)입니다. 클립이나 이벤트와 달리 구간이 아니라 키로 값을 몹니다. */
-        PROPERTY( Tooltip = "Key tracks (transform, property, rig slot, camera lens)" )
-        vector<SequenceKeyTrack> _listTrack;
-        /** @brief 다음 바인딩이 받을 id 입니다. 지운 바인딩의 id 를 다시 주지 않는다(`SequenceBinding`). */
-        PROPERTY( Min = 1, Tooltip = "Id the next binding gets (ids are never reused)" )
-        uint32 _nextBindingID{ 1 };
-        /** @brief 재생이 끝나거나 멈출 때 대상의 상태를 되돌릴지 둘지입니다(`SequenceFinishPolicy`). 파일마다 적는다(필수 — 계약을 고르지 않은 시퀀스를 두지 않는다). */
-        PROPERTY( Required, Tooltip = "When playback finishes or stops: restore the state the sequence changed, or keep the last frame" )
-        SequenceFinishPolicy _whenFinished{ SequenceFinishPolicy::RestoreState };
-        /** @brief 게임 카메라에서 첫 카메라 컷으로 섞어 들어가는 시간(초)입니다. 0 이면 끊어 바꿉니다(언리얼 시퀀스의 Blend In). */
-        PROPERTY( Min = 0.0, Tooltip = "Blend from the game camera into the first camera cut (0: cut)" )
-        Duration _cameraBlendInSeconds{};
-        /** @brief 마지막 카메라 컷에서 게임 카메라로 섞어 나오는 시간(초)입니다. 0 이면 끊어 바꿉니다(언리얼 시퀀스의 Blend Out). */
-        PROPERTY( Min = 0.0, Tooltip = "Blend from the last camera cut back to the game camera (0: cut)" )
-        Duration _cameraBlendOutSeconds{};
-        /** @brief 카메라 컷 시작 몇 프레임 전에 대기 뷰 신호를 낼지의 기본값입니다(언리얼 Sequencer 의 preroll frames). 0 이면 내지 않습니다. */
-        PROPERTY( Min = 0, Tooltip = "Default frames before a camera cut to signal the standby view (0: none)" )
-        int32 _cameraPrerollFrames{ 0 };
+    private:
+        /** @brief 바인딩 표(유일 · 0 아님 · `_nextBindingID` 아래)를 봅니다. */
+        void validateBindings( ValidationContext& context ) const;
     };
 } // namespace sw
 

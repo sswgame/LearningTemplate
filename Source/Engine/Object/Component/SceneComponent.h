@@ -361,6 +361,7 @@ namespace sw
          */
         void markHierarchyDirtyParallel();
 
+    private:
         /** @brief 로컬 위치 값이 있는 슬롯의 참조입니다. 리플렉션은 이 함수로 `_localPosition` 을 찾습니다. */
         PROPERTY( Name = "_localPosition", Category = "Transform", DisplayName = "Position", Tooltip = "Local translation vector", Units = m )
         float3& getLocalPositionRef() { return _pTransformPage->_arrLocalPosition[getPageIndex()]; }
@@ -371,6 +372,7 @@ namespace sw
         PROPERTY( Name = "_localScale", Category = "Transform", DisplayName = "Scale", Tooltip = "Local scale vector" )
         float3& getLocalScaleRef() { return _pTransformPage->_arrLocalScale[getPageIndex()]; }
 
+    private:
         /** @brief 부모 오브젝트의 이름입니다. 같은 오브젝트이면 비어 있습니다. 사람이 읽는 값이고, 다른 오브젝트는 `_attachOwnerID` 로 찾습니다. */
         PROPERTY( HideInInspector )
         mutable hashed_string _attachOwner{};

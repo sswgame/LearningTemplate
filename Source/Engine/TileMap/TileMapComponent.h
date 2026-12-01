@@ -149,6 +149,7 @@ namespace sw
         float4x4 getOwnerWorld() const;
         size_t   getIndexOf( int32 x, int32 y ) const { return static_cast<size_t>( y ) * static_cast<size_t>( _map._width ) + static_cast<size_t>( x ); }
 
+    private:
         PROPERTY( Category = "Tile Map", DisplayName = "Tile Map", Tooltip = "Tile map XML whose tile layer is drawn" )
         AssetRef<TileMapXMLData> _tileMapPath{};
         PROPERTY( Category = "Tile Map", DisplayName = "Material", Tooltip = "Sprite material for the tiles (point filter or lit). Empty uses the engine default tile map material" )

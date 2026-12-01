@@ -383,6 +383,7 @@ namespace sw
         /** @brief 읽은 타임라인에 기술 정의를 다시 붙이고 이벤트를 비웁니다. `validateState` 를 통과한 상태에만 부릅니다. */
         void completeLoad();
 
+    private:
         PROPERTY()
         FighterRuntime   _arrFighter[kPlayerCount]{};
         FightingSettings _settings;

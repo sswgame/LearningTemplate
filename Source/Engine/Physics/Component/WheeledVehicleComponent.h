@@ -77,6 +77,7 @@ namespace sw
         template <typename TFunction>
         void editInput( TFunction&& function ) const;
 
+    private:
         PROPERTY( Category = "Wheels", DisplayName = "Wheel Radius", Min = 0.05, Units = m )
         float32 _wheelRadius{ 0.35f };
         PROPERTY( Category = "Wheels", DisplayName = "Wheel Width", Min = 0.01, Units = m )

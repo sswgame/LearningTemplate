@@ -70,6 +70,7 @@ namespace sw
         /** @brief 저작한 자리를 아직 안 잡았으면 지금 자리로 잡습니다. 잡았으면 true 입니다. */
         bool captureOrigin();
 
+    private:
         PROPERTY( Category = "Parallax", DisplayName = "Scroll Factor", Tooltip = "Fraction of the camera motion this layer follows on screen; 1 = world, 0 = fixed to the camera" )
         float2 _scrollFactor{ 0.5f, 0.5f };
         PROPERTY( Category = "Parallax", DisplayName = "Repeat Size", Tooltip = "Content repeats every this many units per axis (0 = no wrap)", Min = 0.0, Units = m )

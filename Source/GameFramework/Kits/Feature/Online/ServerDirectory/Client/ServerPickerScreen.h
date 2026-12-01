@@ -56,6 +56,7 @@ namespace sw
     private:
         void rebuild();
 
+    private:
         ServerPickedDelegate _onPicked;
         string               _kind;
         WeakRef<ServerList>  _model; ///< 모델은 게임 쪽이 소유한다 — 먼저 사라지면 화면이 닫힌다

@@ -120,6 +120,7 @@ namespace sw
     private:
         bool matchesStep( const InputCommandStep& step, int32 framesAgo, int32 facing ) const;
 
+    private:
         PROPERTY( MaxCount = kMaxFrameCount )
         vector<InputFrame> _listFrame{}; ///< 고리 버퍼. 길이는 늘 용량이다
         int32              _capacity;

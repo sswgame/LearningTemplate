@@ -107,8 +107,6 @@ namespace sw
     {
         REFLECT_BODY();
 
-        ProjectileDef();
-
         PROPERTY( Required )
         hashed_string _id{};
         PROPERTY( Name = "tags" )
@@ -152,6 +150,8 @@ namespace sw
 
         TagContainer                _tags;          ///< `_listTag` 를 묻기 좋게 담은 것(읽을 때 채운다)
         vector<ProjectileHitAction> _listHitAction; ///< `<OnHit>` 줄(읽을 때 컴파일한다)
+
+        ProjectileDef();
 
         /** @brief 맞은 쪽 문맥 @p context 로 맞음 동작을 차례로 부릅니다. 조건이 거짓인 줄은 건너뜁니다. */
         static void runHitActions( const vector<ProjectileHitAction>& listHitAction, ActionContext& context );

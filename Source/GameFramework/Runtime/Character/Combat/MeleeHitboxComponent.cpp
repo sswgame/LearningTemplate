@@ -65,6 +65,7 @@ namespace sw
         /** @brief 지난 칼날에서 지금 칼날까지 쓸어 맞히고, 지금 칼날을 다음 기준으로 넘깁니다. */
         void sweepBlade();
 
+    private:
         /** @brief 이번 휘두르기에 이미 맞은 오브젝트입니다. `beginAttack` 이 비웁니다. */
         PROPERTY()
         vector<GameObjectHandle> _listHitTarget{};

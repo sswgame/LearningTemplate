@@ -347,6 +347,7 @@ namespace sw
         /** @brief 클라이언트가 지금 그리는 바닥 틱입니다(예측 시각). 모르면 없음입니다. */
         optional<int64> findDisplayFloorTick() const;
 
+    private:
         PROPERTY( Category = "Network", DisplayName = "Tick Interval", Min = 0.001, Tooltip = "Fixed step of the networked movement; server simulation and client prediction use the same step" )
         Duration _tickIntervalSeconds;
         PROPERTY( Category = "Network", DisplayName = "Smoothing Half Life", Min = 0.001, Tooltip = "Time for half of a prediction correction to fade out on screen" )

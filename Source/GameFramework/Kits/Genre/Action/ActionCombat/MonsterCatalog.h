@@ -83,10 +83,6 @@ namespace sw
     {
         REFLECT_BODY();
 
-        /** @brief 이 종의 스탯을 @p unit 에 정합니다. 단위는 같습니다(이동 속도는 m/s, 무적 시간은 s). */
-        /** @brief 체력 · 최대 체력 · 공격력 · 이동 속도를 전투 세트의 base 에 씁니다. 방어 · 피격 뒤 무적은 액션 룸의 규칙이라 옮기지 않는다(세트의 방어는 감쇠 공식이 다르다). 전투 세트가 없으면 false 입니다. */
-        [[nodiscard]] bool applyTo( AbilitySystemComponent& abilities ) const;
-
         PROPERTY( Min = 1 )
         int32 _maxHP{ 100 };
         PROPERTY( Min = 1, Max = "_maxHP" )
@@ -101,6 +97,10 @@ namespace sw
         float32 _invincibility{ 0.2f }; ///< 피격 뒤 무적 시간(s)
         PROPERTY( Min = 0.01 )
         float32 _radius{ 0.35f }; ///< 몸 반지름(m). 액션 룸의 맞음 상자다
+
+        /** @brief 이 종의 스탯을 @p unit 에 정합니다. 단위는 같습니다(이동 속도는 m/s, 무적 시간은 s). */
+        /** @brief 체력 · 최대 체력 · 공격력 · 이동 속도를 전투 세트의 base 에 씁니다. 방어 · 피격 뒤 무적은 액션 룸의 규칙이라 옮기지 않는다(세트의 방어는 감쇠 공식이 다르다). 전투 세트가 없으면 false 입니다. */
+        [[nodiscard]] bool applyTo( AbilitySystemComponent& abilities ) const;
     };
 } // namespace sw
 

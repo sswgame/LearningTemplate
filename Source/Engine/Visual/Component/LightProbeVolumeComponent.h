@@ -120,6 +120,7 @@ namespace sw
         /** @brief `_probeDataPath` 의 데이터를 읽습니다. 경로가 비면 데이터를 비웁니다. 읽지 못하면 오류를 남기고 비웁니다. */
         void reloadProbeData();
 
+    private:
         PROPERTY( Category = "Light Probe", DisplayName = "Extent", Min = 0.0, Tooltip = "Full size of the axis-aligned probe box", Units = m )
         float3 _extent{ 10.0f, 4.0f, 10.0f };
         PROPERTY( Category = "Light Probe", DisplayName = "Spacing", Min = 0.1, Tooltip = "Target distance between neighbouring probes", Units = m )

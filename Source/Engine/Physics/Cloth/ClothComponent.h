@@ -144,6 +144,7 @@ namespace sw
         /** @brief 같은 오브젝트의 `MeshComponent` 에 이번 정점으로 만든 동적 메시를 겁니다. 메시 컴포넌트나 정점이 없으면 아무것도 하지 않습니다. */
         void updateRenderMesh();
 
+    private:
         PROPERTY( Category = "Cloth", Min = 0.01, Tooltip = "Width along the local X axis", Units = m )
         float32 _width{ 1.0f };
         PROPERTY( Category = "Cloth", Min = 0.01, Tooltip = "Height hanging down the local -Y axis", Units = m )

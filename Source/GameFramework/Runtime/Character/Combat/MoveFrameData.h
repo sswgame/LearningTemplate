@@ -96,8 +96,6 @@ namespace sw
     {
         REFLECT_BODY();
 
-        MoveCancelWindow();
-
         PROPERTY( Name = "moves" )
         vector<hashed_string> _listMoveID{};
         PROPERTY( Name = "from", Min = 0 )
@@ -106,6 +104,8 @@ namespace sw
         int32 _toFrame{ 0 };
         PROPERTY( Name = "onHit" )
         uint8 _bOnHitOnly : 1; ///< 맞거나 막혔을 때만 캔슬할 수 있다. 헛치면 캔슬할 수 없다(철권과 스트리트 파이터의 일반기 캔슬)
+
+        MoveCancelWindow();
     };
 } // namespace sw
 
@@ -116,8 +116,6 @@ namespace sw
     struct SW_GF_API MoveFrameData
     {
         REFLECT_BODY();
-
-        MoveFrameData();
 
         PROPERTY( Required )
         hashed_string _id{};
@@ -157,6 +155,8 @@ namespace sw
         uint8 _bWallSplat : 1; ///< 벽에 붙인다
         PROPERTY()
         uint8 _bUnblockable : 1; ///< 가드 불가(높이로 피하는 것은 된다)
+
+        MoveFrameData();
 
         /** @brief 전체 길이(프레임)입니다. startup - 1 + active + recovery 와 같습니다. */
         int32 getTotalFrames() const { return _startup - 1 + _active + _recovery; }

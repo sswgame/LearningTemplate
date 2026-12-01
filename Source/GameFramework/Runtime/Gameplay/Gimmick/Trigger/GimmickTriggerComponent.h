@@ -118,6 +118,7 @@ namespace sw
         /** @brief 겹침이 끝난 것(`GameObjectEvents::_overlapEnd`)을 목록에서 뺍니다. 몸과 트리거를 함께 세면 둘 다 나가야 뺍니다. 상대가 사라졌으면 살아 있지 않은 핸들을 모두 뺍니다. */
         void handleOverlapEnd( const OverlapInfo& overlap );
 
+    private:
         Subscription _overlapBeginSubscription; ///< 겹침 진입 구독(`handleOverlapBegin`)
         Subscription _overlapEndSubscription;   ///< 겹침 이탈 구독(`handleOverlapEnd`)
         PROPERTY( Category = "Trigger", DisplayName = "Required Tags", Tooltip = "Only objects with all of these tags count; empty counts everything" )

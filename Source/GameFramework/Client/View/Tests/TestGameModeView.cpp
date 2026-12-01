@@ -19,6 +19,9 @@ namespace sw
     {
         REFLECT_BODY();
 
+        uint32 _updateCount;
+        int32  _seenRound;
+
         GameModeViewTestComponent()
             : GameModeViewComponent( GameModeViewBinding::of<&GameModeViewTestComponent::updateView>() )
             , _updateCount{ 0 }
@@ -32,9 +35,6 @@ namespace sw
             ++_updateCount;
             _seenRound = gameMode._roundCount;
         }
-
-        uint32 _updateCount;
-        int32  _seenRound;
     };
 } // namespace sw
 

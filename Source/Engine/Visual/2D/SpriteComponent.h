@@ -167,6 +167,7 @@ namespace sw
         /** @brief 텍스처 경로가 비었으면 클립의 아틀라스, 아니면 텍스처 경로를 반환합니다. */
         string_view getEffectiveTexture() const;
 
+    private:
         PROPERTY( Category = "Rendering", DisplayName = "Texture", Tooltip = "Texture asset name; empty uses the clip atlas" )
         AssetRef<Texture2D> _textureName{};
         PROPERTY( Category = "Rendering", DisplayName = "Normal Map", Tooltip = "Normal map read by the lit sprite material" )

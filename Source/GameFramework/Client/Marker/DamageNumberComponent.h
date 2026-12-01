@@ -92,6 +92,7 @@ namespace sw
         /** @brief 글 위젯에 값, 색, 불투명도를 넣고, 꺼졌으면 마커를 숨깁니다. */
         void refreshWidget();
 
+    private:
         PROPERTY( Category = "Damage", DisplayName = "Damage Value", Tooltip = "Number to show" )
         int32 _damageValue{ 0 };
         PROPERTY( Category = "Animation", DisplayName = "Life Time", Tooltip = "Seconds until the number fades out and the object is destroyed; 0 keeps it", Min = 0.0 )

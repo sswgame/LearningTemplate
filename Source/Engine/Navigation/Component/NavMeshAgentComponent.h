@@ -165,6 +165,7 @@ namespace sw
         /** @brief 월드 원점이 옮겨졌습니다 — 든 자리(모두 로컬)를 같은 만큼 옮깁니다. */
         void shiftOrigin( const float3& delta );
 
+    private:
         PROPERTY( Category = "Agent", DisplayName = "Agent Type", Tooltip = "Navmesh agent kind from the navigation settings (empty = default)" )
         hashed_string _agentType{};
         PROPERTY( Category = "Agent", Min = 0.0, Tooltip = "Top speed", Units = "m/s" )

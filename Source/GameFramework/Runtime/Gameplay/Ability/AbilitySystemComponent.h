@@ -554,6 +554,7 @@ namespace sw
         /** @brief base 를 쓰기 직전에 부릅니다. @p name 이 체력이고 무적이면 내려가는 @p inoutNewBase 를 @p oldBase 로 되돌립니다(`getInvulnerableTag`). */
         void guardHealthBaseChange( const hashed_string& name, float32 oldBase, float32& inoutNewBase );
 
+    private:
         // ---- 런타임 상태(`serializeState` 가 싣는다 — 구독 · 델리게이트 · 기록은 싣지 않는다) ----
         SW_CODEC_STATE vector<unique_ptr<AttributeSet>> _listAttributeSet;
         SW_CODEC_STATE ActiveEffectContainer            _activeEffects;

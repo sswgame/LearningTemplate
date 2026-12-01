@@ -170,6 +170,7 @@ namespace sw
         /** @brief 저장 · 인스펙터 값의 조명 채널 밖 비트를 오류로 알리고 뗀다. */
         void dropOutOfRangeLightingChannels();
 
+    private:
         PROPERTY( Category = "Light", DisplayName = "Color", Tooltip = "Light color (alpha unused)" )
         SRGBColor _color;
         PROPERTY( Category = "Light", DisplayName = "Intensity", Min = 0.0, Tooltip = "Light intensity" )

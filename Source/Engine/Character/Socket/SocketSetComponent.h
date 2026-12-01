@@ -67,6 +67,7 @@ namespace sw
         /** @brief 부모 본 이름을 유닛 스켈레톤과 대조합니다(모르는 본은 오류). */
         void validateAgainstUnit() const;
 
+    private:
         PROPERTY( Category = "Socket", DisplayName = "Socket Set", Tooltip = "Sockets and markers asset (*.sockets.xml)" )
         AssetRef<SocketSet> _socketSetPath{};
 

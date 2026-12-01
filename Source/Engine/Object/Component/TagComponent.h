@@ -62,6 +62,7 @@ namespace sw
         /** @brief 색인의 칸을 지금 태그에 맞춥니다. 등록 전(색인이 없음)이면 할 일이 없습니다. `_tags` 를 바꾸는 곳은 모두 이 함수를 부릅니다. */
         void syncTagIndex();
 
+    private:
         PROPERTY()
         TagContainer _tags{};
         SW_TRANSIENT optional<TagContainer> _spawnTags; ///< 처음 쓰기 전의 태그(쓴 적이 없으면 비었다)

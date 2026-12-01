@@ -76,6 +76,13 @@ namespace sw
         /** @brief 이 에셋 종류입니다(등록은 `SpriteLibrary.cpp` 의 `SW_ASSET_TYPE`). */
         static constexpr AssetTypeDef kAssetType{ "SpriteLibrary", kArrAssetSuffix, static_cast<uint32>( SW_COUNT_OF( kArrAssetSuffix ) ), {}, 0, {} };
 
+        PROPERTY( Tooltip = "Atlas texture every label's frame is cut from" )
+        AssetRef<Texture2D> _atlasPath;
+        PROPERTY( Tooltip = "Atlas size in pixels (width, height); needed only by pixel borders, 0 is unknown" )
+        float2 _atlasPixelSize{ 0.0f, 0.0f };
+        PROPERTY( Tooltip = "Categories of labels" )
+        vector<SpriteLibraryCategory> _listCategory;
+
         /** @brief 빈 라이브러리입니다. .cpp 에 두어 헤더가 `Texture2D` 를 앞선 선언으로만 안다. */
         SpriteLibrary();
         /** @brief 읽은 뒤 단계입니다(`ReflectedXMLFile::finishAsset`). 겹친 이름 · 아틀라스 크기 없는 테두리는 오류이고, 비율 테두리를 채웁니다. 어긋나면 오류를 남기고 false 입니다. */
@@ -84,13 +91,6 @@ namespace sw
         [[nodiscard]] const SpriteLibraryLabel* findLabel( string_view category, string_view label ) const;
         /** @brief 내용을 비웁니다. */
         void clear();
-
-        PROPERTY( Tooltip = "Atlas texture every label's frame is cut from" )
-        AssetRef<Texture2D> _atlasPath;
-        PROPERTY( Tooltip = "Atlas size in pixels (width, height); needed only by pixel borders, 0 is unknown" )
-        float2 _atlasPixelSize{ 0.0f, 0.0f };
-        PROPERTY( Tooltip = "Categories of labels" )
-        vector<SpriteLibraryCategory> _listCategory;
 
     private:
         /** @brief 에셋 경로의 파일을 읽습니다. 종류의 로더(공유 캐시)만 부른다. 쓰는 쪽은 `SharedAssetCache<SpriteLibrary>::acquire` 로 한 벌을 쥔다. */

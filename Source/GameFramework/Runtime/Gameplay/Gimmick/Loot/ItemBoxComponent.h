@@ -85,6 +85,7 @@ namespace sw
         /** @brief 같은 오브젝트의 상호작용을 끝낸 쪽(활성자 태그로 거름)에게 엽니다. */
         void handleUsed( const GameObject& user );
 
+    private:
         Subscription _usedSubscription; ///< 상호작용 완료 구독(`handleUsed`)
         PROPERTY( Category = "Item Box", DisplayName = "Open By", Tooltip = "Touch: overlapping opens it; Use: completing this object's interaction opens it" )
         ItemBoxOpenBy _openBy{ ItemBoxOpenBy::Touch };

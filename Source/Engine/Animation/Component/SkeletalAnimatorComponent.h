@@ -385,8 +385,6 @@ namespace sw
         /** @brief 연결 레이어 슬롯을 채운 그래프 하나의 실행 상태입니다. 포인터를 빌려 주므로(`LayerState`, 상태 기계) 옮기지 않습니다. */
         struct LinkedLayerGraph
         {
-            explicit LinkedLayerGraph( const SkeletalAnimatorComponent& owner );
-
             hashed_string                               _slot;
             string                                      _graphPath;
             AnimationGraphAsset                         _graph;
@@ -394,6 +392,8 @@ namespace sw
             vector<unique_ptr<SkeletalBlendSpaceState>> _listBlendSpace;
             AnimationPoseNodeSet                        _poseNodes; ///< 이 그래프의 포즈 노드 상태(상태마다 인스턴스 하나)
             SkeletalAnimatorClipSource                  _source;
+
+            explicit LinkedLayerGraph( const SkeletalAnimatorComponent& owner );
         };
 
         /**
@@ -576,6 +576,7 @@ namespace sw
         /** @brief 루트 모션을 오브젝트에 옮깁니다(게임 스레드). */
         void applyRootMotion( SkeletalMeshComponent& skeletalMesh );
 
+    private:
         PROPERTY( Category = "Animation", DisplayName = "Animation Graph", Tooltip = "State machine graph; nodes name clips" )
         AssetRef<AnimationGraphAsset> _animationGraphPath{};
         PROPERTY( Category = "Animation", DisplayName = "Animation Set", Tooltip = "Name to clip table (*.animset.xml); the import writes one beside each model" )

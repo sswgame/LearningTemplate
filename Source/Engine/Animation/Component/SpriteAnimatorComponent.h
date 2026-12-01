@@ -173,6 +173,7 @@ namespace sw
         /** @brief 클립의 트랜스폼 키를 현재 시간에서 읽어 스프라이트의 로컬 위치 x, y 와 Z 회전에 씁니다. 키가 없거나 스프라이트가 루트이면 쓰지 않습니다. */
         void applyTransformKeys();
 
+    private:
         PROPERTY( Category = "Animation", DisplayName = "Animation Graph", Tooltip = "Animation graph asset used by this animator" )
         AssetRef<AnimationGraphAsset>    _animationGraphPath{};
         SW_TRANSIENT AnimationGraphAsset _graph;

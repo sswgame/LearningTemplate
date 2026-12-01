@@ -235,6 +235,7 @@ namespace sw
         /** @brief 워커 평가입니다(PostProcess). */
         void evaluateFrame( SkeletalMeshComponent& skeletalMesh );
 
+    private:
         PROPERTY( Category = "Rig", DisplayName = "Rig", Tooltip = "Post-process rig asset (*.rig.xml): ordered IK / constraint / spring nodes" )
         AssetRef<RigAsset> _rigPath{};
         PROPERTY( Category = "Rig", DisplayName = "Sockets", Tooltip = "This skeletalMesh's socket asset (*.sockets.xml) for socket targets" )

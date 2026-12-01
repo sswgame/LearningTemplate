@@ -46,6 +46,7 @@ namespace sw
         /** @brief 설정대로 한 번 쪼갭니다. */
         void ensureFracture();
 
+    private:
         PROPERTY( Category = "Fracture 2D", DisplayName = "Outline", Tooltip = "Polygon in object XY (counter-clockwise); empty uses Size" )
         vector<float2> _listBorder{};
         PROPERTY( Category = "Fracture 2D", DisplayName = "Cluster Levels", Tooltip = "Clusters per level, top to bottom (big chunks break first)" )

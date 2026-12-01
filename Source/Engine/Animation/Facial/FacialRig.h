@@ -140,6 +140,7 @@ namespace sw
         /** @brief 파일만으로 알 수 있는 의미를 봅니다(포즈 이름 · 깜빡임과 사카드 간격 · 앞 축). 어긋나면 오류를 남기고 false 입니다. */
         [[nodiscard]] bool validateFile( string_view sourceLabel ) const;
 
+    private:
         PROPERTY( Tooltip = "Expressions: named morph target weight sets, driven by the curve of the same name" )
         vector<FacialPose> _listExpression;
         PROPERTY( Tooltip = "Visemes: morph target weight sets the lip sync drives by viseme name" )

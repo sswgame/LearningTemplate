@@ -108,6 +108,7 @@ namespace sw
         /** @brief 레터박스 띠 넷을 눈 둘레에 놓습니다(자르지 않는 축의 띠는 숨깁니다). */
         void layoutBars( const float3& eye, uint32 viewportWidth, uint32 viewportHeight );
 
+    private:
         PROPERTY( Category = "Pixel Perfect", DisplayName = "Pixels Per Unit", Tooltip = "Asset pixels in one world unit", Min = 1.0 )
         float32 _pixelsPerUnit{ 16.0f };
         PROPERTY( Category = "Pixel Perfect", DisplayName = "Reference Resolution", Tooltip = "Resolution the art is authored for (pixels)", Min = 1.0 )

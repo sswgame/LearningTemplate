@@ -133,6 +133,7 @@ namespace sw
          */
         PhysicsBodyHandle applyScaledShape( ScenePhysicsSubsystem& physics, IPhysicsScene2D& scene );
 
+    private:
         PROPERTY( Category = "Body", Tooltip = "Static never moves, Kinematic follows the transform, Dynamic is simulated" )
         PhysicsBodyType _bodyType{ PhysicsBodyType::Dynamic };
         PROPERTY( Category = "Body", Tooltip = "Collision shapes; more than one makes a compound body" )

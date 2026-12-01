@@ -92,6 +92,7 @@ namespace sw
         void bindToUnit();
         void unbindFromUnit();
 
+    private:
         PROPERTY( Category = "Stride", DisplayName = "Stride Warping", Tooltip = "Scale the play rate by actual speed / clip speed" )
         bool _bStrideWarping{ true };
         PROPERTY( Required, Category = "Stride", DisplayName = "Speed Curve", Tooltip = "Clip curve holding the authored movement speed (m/s)" )

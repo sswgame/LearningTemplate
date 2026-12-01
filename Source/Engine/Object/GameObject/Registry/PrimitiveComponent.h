@@ -105,6 +105,7 @@ namespace sw
         /** @brief 레지스트리 번호를 적고, 트랜스폼 칸에도 같은 번호를 적습니다. 틱 뒤 적용 · 플러시는 이 번호로 레지스트리에 바로 더티를 찍습니다. */
         void setPrimitiveIndex( uint32 index );
 
+    private:
         /** @brief 레지스트리 번호입니다. 등록되지 않았으면 kInvalidPrimitiveIndex 입니다. */
         SW_TRANSIENT uint32 _primitiveIndex;
     };

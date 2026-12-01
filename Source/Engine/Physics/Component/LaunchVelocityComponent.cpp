@@ -41,6 +41,7 @@ namespace sw
         /** @brief 날린 뒤 `_alignGain` 이 0 보다 크면 앞 방향(`_localDirection`)을 속도 쪽으로 돌리는 각속도를 건다. */
         void steerTowardVelocity();
 
+    private:
         PROPERTY( Category = "Launch", DisplayName = "Speed", Tooltip = "Initial speed along the direction", Min = 0.0, Units = "m/s" )
         float32 _speed{ 0.0f };
         PROPERTY( Category = "Launch", DisplayName = "Local Direction", Tooltip = "Launch direction in the object's local space (normalized when launching)", Meta = "Shape=Arrow" )

@@ -75,6 +75,7 @@ namespace sw
         /** @brief 데이터의 찍은 위치가 지금 위치와 같은지 봅니다. */
         bool matchesCapturePosition( const ReflectionProbeAsset& data ) const;
 
+    private:
         PROPERTY( Category = "Reflection Probe", DisplayName = "Extent", Min = 0.0, Tooltip = "Full size of the axis-aligned box that receives this reflection", Units = m )
         float3 _extent{ 10.0f, 4.0f, 10.0f };
         PROPERTY( Category = "Reflection Probe", DisplayName = "Blend Distance", Min = 0.0, Tooltip = "Width inside the box border where the reflection fades to the ambient one", Units = m )

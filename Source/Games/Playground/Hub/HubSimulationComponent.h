@@ -68,6 +68,7 @@ namespace sw
         void               stopLink();
         [[nodiscard]] bool startServer( INetPeers& peers, NetMessageRouter& router );
 
+    private:
         PROPERTY( Category = "Hub", DisplayName = "Rules", Tooltip = "Combat, gathering, growth and party numbers of the hub" )
         HubRules _rules{};
         PROPERTY( Category = "Hub", DisplayName = "Interest Grid", Tooltip = "Cells the MMO replication uses to find what each player sees" )

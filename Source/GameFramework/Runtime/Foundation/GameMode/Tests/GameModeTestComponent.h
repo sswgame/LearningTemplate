@@ -29,20 +29,6 @@ namespace sw
     {
         REFLECT_BODY();
 
-        GameModeTestComponent()
-            : _handValue{ 0 }
-            , _viewPath{}
-            , _pViews{}
-            , _pBound{ nullptr }
-            , _pView{ nullptr }
-            , _restoredCount{ 0 }
-            , _refusedCount{ 0 }
-            , _bBonus{ SW_FALSE }
-            , _bWins{ SW_TRUE }
-            , _reserved{ 0 }
-        {
-        }
-
         PROPERTY( RuntimeState )
         int32 _roundCount{ 0 };
         PROPERTY( RuntimeState )
@@ -60,6 +46,20 @@ namespace sw
         uint8                  _bBonus   : 1;
         uint8                  _bWins    : 1; ///< 다음 판이 우승자를 적는다 — 상태 칸이 아니라 되돌리지 않는다
         [[maybe_unused]] uint8 _reserved : 6;
+
+        GameModeTestComponent()
+            : _handValue{ 0 }
+            , _viewPath{}
+            , _pViews{}
+            , _pBound{ nullptr }
+            , _pView{ nullptr }
+            , _restoredCount{ 0 }
+            , _refusedCount{ 0 }
+            , _bBonus{ SW_FALSE }
+            , _bWins{ SW_TRUE }
+            , _reserved{ 0 }
+        {
+        }
 
         /** @brief 판을 열 때 부르는 플레이어 상태 찾기입니다. */
         const GameObject* requirePlayerStateForTest() const { return requirePlayerState(); }

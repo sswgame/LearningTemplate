@@ -61,9 +61,6 @@ namespace sw
     {
         REFLECT_BODY();
 
-        /// .cpp 에 둔다 — `AssetRef<MeshAssetFormat>` 의 칸이 만들어지는 곳만 메시 형식을 알면 된다(`PhysicsShapeDesc3D` 와 같다).
-        SkeletonAttachment();
-
         PROPERTY( Required, Tooltip = "Source node name" )
         string _name;
         /** @brief 따로 임포트된 메시(`.mesh`)입니다 — 저장 꼴은 GUID 참조(`AssetRefBase`). 메시 공간은 노드 로컬입니다. */
@@ -73,6 +70,9 @@ namespace sw
         hashed_string _parentBone;
         PROPERTY( Required, Tooltip = "Local transform from the parent bone" )
         BoneTransform _localTransform;
+
+        /// .cpp 에 둔다 — `AssetRef<MeshAssetFormat>` 의 칸이 만들어지는 곳만 메시 형식을 알면 된다(`PhysicsShapeDesc3D` 와 같다).
+        SkeletonAttachment();
     };
 } // namespace sw
 
@@ -328,6 +328,7 @@ namespace sw
         /** @brief 본 고치기 하나를 기준 포즈와 클립 규칙에 겁니다. 모르는 본이면 오류를 남기고 false 입니다. */
         [[nodiscard]] bool applyBoneOverride( const SkeletonBoneOverride& boneOverride, string_view sourceLabel );
 
+    private:
         PROPERTY( Required, Tooltip = "Bones; a parent comes before its children" )
         vector<SkeletonBone> _listBone{};
         /** @brief 본마다 부모 인덱스입니다. `_listBone` 에서 다시 만들므로 파일에 적지 않습니다. */

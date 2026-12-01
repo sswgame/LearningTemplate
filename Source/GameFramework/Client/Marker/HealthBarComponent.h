@@ -114,6 +114,7 @@ namespace sw
         /** @brief 마커 위젯의 막대 @p index(아래에서 위 순서)를 반환합니다. 없으면 nullptr 입니다. */
         ProgressBarWidget* findBar( uint32 index ) const;
 
+    private:
         PROPERTY( Category = "Health", DisplayName = "HP Ratio", Tooltip = "Displayed fill ratio (0..1); drops at once, refills at the lerp speed", Min = 0.0, Max = 1.0,
                   Units = ratio, Meta = "Slider" )
         float32 _hpRatio{ 0.0f };

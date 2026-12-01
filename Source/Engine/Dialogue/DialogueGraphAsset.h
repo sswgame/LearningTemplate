@@ -190,33 +190,10 @@ namespace sw
         /** @brief 이 에셋 종류입니다(등록은 `DialogueGraphAsset.cpp` 의 `SW_ASSET_TYPE`). */
         static constexpr AssetTypeDef kAssetType{ "DialogueGraphAsset", kArrAssetSuffix, static_cast<uint32>( SW_COUNT_OF( kArrAssetSuffix ) ), {}, 0, {} };
 
-        /** @brief 빈 그래프를 만듭니다. */
-        DialogueGraphAsset() = default;
-
-        /** @brief 에셋 id 의 XML 을 읽습니다. OS 경로는 받지 않습니다(`loadFromDiskFile`). 읽지 못하면 false 이고 그래프는 비어 있습니다. */
-        [[nodiscard]] bool loadFromAsset( const AssetID& assetID );
-        /** @brief 디스크 파일의 XML 을 읽습니다. 에셋 id 로 풀지 않습니다(에디터 문서 · 도구 · 테스트용). */
-        [[nodiscard]] bool loadFromDiskFile( const DiskPath& diskPath );
-        /** @brief XML 파일을 씁니다. */
-        [[nodiscard]] bool saveToFile( const AbsolutePath& absPath ) const;
-        /** @brief XML 본문을 읽습니다. 틀린 글이면 false 이고 그래프는 비어 있습니다. */
-        [[nodiscard]] bool loadFromDetachedText( string_view xml );
-        /** @brief XML 본문을 만듭니다(모든 PROPERTY). */
-        string toXML() const;
         /** @brief 노드 타입의 화면 이름을 반환합니다. 모르는 값이면 "Unknown" 입니다. */
         static const utf8* nodeTypeName( DialogueAssetNodeKind type );
         /** @brief 노드 타입의 특성 줄입니다. 범위 밖 값이면 nullptr 입니다. */
         static const DialogueNodeInfo* findNodeInfo( DialogueAssetNodeKind type );
-        /** @brief Start 노드를 반환합니다. 없으면 nullptr 입니다. */
-        const DialogueAssetNode* findStartNode() const;
-        /** @brief id 로 노드를 찾습니다. */
-        const DialogueAssetNode* findNode( uint32 nodeID ) const;
-        /** @brief id 로 화자를 찾습니다. 없거나 0 이면 nullptr 입니다. */
-        const DialogueSpeaker* findSpeaker( uint32 speakerID ) const;
-        /** @brief 화자 @p speakerID 의 이름(현지화 키이거나 원문 — 그릴 때 풀린다)입니다. 없으면 빈 글입니다. */
-        string getSpeakerName( uint32 speakerID ) const;
-        /** @brief 아직 쓰지 않은 화자 id 입니다(지금 가장 큰 id + 1). 에디터가 화자를 더할 때 쓴다. */
-        uint32 makeNextSpeakerID() const;
 
         // ------------------------------------------------------------------------------
         // 핀 번호 계약: 이 파일이 기준이다.
@@ -254,14 +231,6 @@ namespace sw
         static uint32 decodePinNodeID( uint32 pin );
         /** @brief 핀 값에서 오프셋을 꺼냅니다. */
         static uint32 decodePinOffset( uint32 pin );
-        /** @brief from 노드의 그 핀 오프셋이 가리키는 노드 id 입니다. 연결이 없으면 비어 있습니다. */
-        optional<uint32> findLinkedNodeID( uint32 fromNodeID, uint32 pinOffset ) const;
-        /** @brief 기본 Out 핀의 다음 노드 id 입니다. */
-        optional<uint32> findDefaultNextNodeID( uint32 fromNodeID ) const;
-        /** @brief 선택지 핀의 다음 노드 id 입니다. 연결되지 않은 선택지는 기본 Out 핀으로 갑니다. */
-        optional<uint32> findChoiceNextNodeID( uint32 fromNodeID, int32 choiceIndex ) const;
-        /** @brief Branch True/False 핀의 다음 노드 id 입니다. */
-        optional<uint32> findBranchNextNodeID( uint32 fromNodeID, bool bTrue ) const;
 
         /** @brief 화자 목록입니다. 노드의 `_speaker` 가 이 id 를 가리킨다. */
         PROPERTY( Tooltip = "Speakers the nodes refer to by id" )
@@ -273,6 +242,40 @@ namespace sw
         /** @brief 그래프 에디터의 주석 상자입니다(실행에는 쓰지 않는 배치 데이터 — `GraphCommentBox`). */
         PROPERTY( Tooltip = "Comment boxes of the graph editor" )
         vector<GraphCommentBox> _listComment;
+
+        /** @brief 빈 그래프를 만듭니다. */
+        DialogueGraphAsset() = default;
+
+        /** @brief 에셋 id 의 XML 을 읽습니다. OS 경로는 받지 않습니다(`loadFromDiskFile`). 읽지 못하면 false 이고 그래프는 비어 있습니다. */
+        [[nodiscard]] bool loadFromAsset( const AssetID& assetID );
+        /** @brief 디스크 파일의 XML 을 읽습니다. 에셋 id 로 풀지 않습니다(에디터 문서 · 도구 · 테스트용). */
+        [[nodiscard]] bool loadFromDiskFile( const DiskPath& diskPath );
+        /** @brief XML 파일을 씁니다. */
+        [[nodiscard]] bool saveToFile( const AbsolutePath& absPath ) const;
+        /** @brief XML 본문을 읽습니다. 틀린 글이면 false 이고 그래프는 비어 있습니다. */
+        [[nodiscard]] bool loadFromDetachedText( string_view xml );
+        /** @brief XML 본문을 만듭니다(모든 PROPERTY). */
+        string toXML() const;
+
+        /** @brief Start 노드를 반환합니다. 없으면 nullptr 입니다. */
+        const DialogueAssetNode* findStartNode() const;
+        /** @brief id 로 노드를 찾습니다. */
+        const DialogueAssetNode* findNode( uint32 nodeID ) const;
+        /** @brief id 로 화자를 찾습니다. 없거나 0 이면 nullptr 입니다. */
+        const DialogueSpeaker* findSpeaker( uint32 speakerID ) const;
+        /** @brief 화자 @p speakerID 의 이름(현지화 키이거나 원문 — 그릴 때 풀린다)입니다. 없으면 빈 글입니다. */
+        string getSpeakerName( uint32 speakerID ) const;
+        /** @brief 아직 쓰지 않은 화자 id 입니다(지금 가장 큰 id + 1). 에디터가 화자를 더할 때 쓴다. */
+        uint32 makeNextSpeakerID() const;
+
+        /** @brief from 노드의 그 핀 오프셋이 가리키는 노드 id 입니다. 연결이 없으면 비어 있습니다. */
+        optional<uint32> findLinkedNodeID( uint32 fromNodeID, uint32 pinOffset ) const;
+        /** @brief 기본 Out 핀의 다음 노드 id 입니다. */
+        optional<uint32> findDefaultNextNodeID( uint32 fromNodeID ) const;
+        /** @brief 선택지 핀의 다음 노드 id 입니다. 연결되지 않은 선택지는 기본 Out 핀으로 갑니다. */
+        optional<uint32> findChoiceNextNodeID( uint32 fromNodeID, int32 choiceIndex ) const;
+        /** @brief Branch True/False 핀의 다음 노드 id 입니다. */
+        optional<uint32> findBranchNextNodeID( uint32 fromNodeID, bool bTrue ) const;
 
         /** @brief 노드 · 링크 · 화자 id 가 1 이상이고 겹치지 않는지, 링크 끝이 있는 노드의 있는 핀인지(출력 핀마다 링크 하나), 기다림 없는 고리가 없는지, 노드의 화자가 목록에 있는지 봅니다. 어긋난 줄마다 오류를 남깁니다. */
         void validate( ValidationContext& context ) const;

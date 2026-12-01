@@ -81,6 +81,7 @@ namespace sw
         /** @brief NPC 를 모두 가까운 단계로 두고 일정상 자리를 적습니다. */
         void showAllNPCs();
 
+    private:
         PROPERTY( Category = "Data", DisplayName = "Schedule Data", Tooltip = "Schedule catalog XML (places, routines, NPCs)" )
         AssetRef<ScheduleCatalog> _scheduleDataPath{};
         PROPERTY( Category = "Prefabs", DisplayName = "Villager Prefab", Tooltip = "Body spawned for each schedule NPC (needs a FarmVillagerComponent)" )

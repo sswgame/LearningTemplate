@@ -364,6 +364,7 @@ namespace sw
             vector<hashed_string> _listBone{};
         };
 
+    private:
         PROPERTY( Category = "Animation", DisplayName = "Skeleton", Tooltip = "Skeleton asset; empty uses a one-bone implicit skeleton" )
         AssetRef<Skeleton> _skeletonPath{};
         PROPERTY( Category = "Animation", DisplayName = "Update Rate Divisor", Tooltip = "Build the pose every N frames (animation LOD)", Min = 1.0, Max = 16.0 )

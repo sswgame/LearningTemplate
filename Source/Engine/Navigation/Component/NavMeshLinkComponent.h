@@ -78,6 +78,7 @@ namespace sw
         /** @brief 로컬 월드 자리를 절대 자리로 옮깁니다(등록 전이면 그대로). */
         float3 toAbsolute( const float3& local ) const;
 
+    private:
         PROPERTY( Category = "Link", DisplayName = "Start", Tooltip = "Start point relative to the object", Units = m )
         float3 _startOffset{ 0.0f, 0.0f, 0.0f };
         PROPERTY( Category = "Link", DisplayName = "End", Tooltip = "End point relative to the object", Units = m )

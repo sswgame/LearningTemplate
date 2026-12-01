@@ -217,6 +217,7 @@ namespace sw
          */
         void writeMeshEntries( uint32 emitterIndex, const vector<GPUParticle>* pListParticle );
 
+    private:
         PROPERTY( Category = "VFX", DisplayName = "Effect", Tooltip = "Particle effect (.vfx.xml)" )
         AssetRef<VFXEffectDef> _effectPath{};
         SW_TRANSIENT vector<EmitterSimulation> _listSimulation;

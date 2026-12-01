@@ -180,6 +180,7 @@ namespace sw
         /** @brief 재발동 대기 서브틱입니다(`_cooldownLeft` 를 줄인다). */
         static constexpr uint32 kCooldownSubTickID = 2;
 
+    private:
         Subscription _overlapSubscription;    ///< 겹침 진입 구독(`handleOverlapBegin`)
         Subscription _overlapEndSubscription; ///< 겹침 이탈 구독(`handleOverlapEnd`)
         PROPERTY( Category = "Volume", DisplayName = "On Enter", Meta = "GameActionList",

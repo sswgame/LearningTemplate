@@ -255,6 +255,7 @@ namespace sw
         static uint32             makePawnNetObjectID( uint32 avatarID, uint8 mountNumber ) { return mountNumber != 0 ? kMountNetObjectIDBase + mountNumber - 1u : avatarID; }
         [[nodiscard]] static bool writePose( const HubPawnPose& pose, vector<uint8>& outBytes );
 
+    private:
         PROPERTY( Required, Category = "Network", DisplayName = "Pawn Prefab", Tooltip = "Body spawned for each connected account (on the server) and for each other player (on a client)" )
         AssetRef<PrefabAsset> _pawnPrefab{};
         PROPERTY( Category = "Network", DisplayName = "Local Pawn", Tooltip = "The player object of this scene: a client predicts it; spawned pawns copy its movement tuning" )

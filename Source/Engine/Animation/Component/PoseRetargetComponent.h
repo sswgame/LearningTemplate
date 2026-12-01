@@ -75,6 +75,7 @@ namespace sw
         /** @brief 기본 포즈 단계입니다(워커). */
         void populateBasePose( SkeletalMeshComponent& skeletalMesh );
 
+    private:
         PROPERTY( Category = "Retarget", DisplayName = "Profile", Tooltip = "Retarget profile (*.retarget.xml)" )
         AssetRef<RetargetProfile> _profilePath{};
 

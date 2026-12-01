@@ -69,6 +69,14 @@ namespace sw
         friend class NavTileRebaker;
         friend class SceneNavigationSubsystem;
 
+        /**
+         * @brief 따르는 트랜스폼(칸의 변경 번호)이나 모양이 바뀌었으면 `_volume` 을 지금 자세로 다시 만들고 true 입니다.
+         * @details 그대로면 아무것도 만들지 않고 false 다 — 서 있는 장애물은 프레임마다 행렬 · 부피를 다시 만들지 않는다(`NavTileRebaker::updateObstacles`).
+         *          오브젝트나 씬 컴포넌트가 없으면 부피를 비우고 false 다.
+         */
+        bool refreshVolume();
+
+    private:
         PROPERTY( Category = "Obstacle", Tooltip = "Footprint shape" )
         NavObstacleShape _shape{ NavObstacleShape::Box };
         PROPERTY( Category = "Obstacle", DisplayName = "Half Extents", Tooltip = "Box half size; cylinder uses x as radius and y as half height", Units = m,
@@ -76,13 +84,6 @@ namespace sw
         float3 _halfExtents{ 0.5f, 0.5f, 0.5f };
         PROPERTY( Category = "Obstacle", Tooltip = "Offset from the object origin", Units = m )
         float3 _center{ 0.0f, 0.5f, 0.0f };
-
-        /**
-         * @brief 따르는 트랜스폼(칸의 변경 번호)이나 모양이 바뀌었으면 `_volume` 을 지금 자세로 다시 만들고 true 입니다.
-         * @details 그대로면 아무것도 만들지 않고 false 다 — 서 있는 장애물은 프레임마다 행렬 · 부피를 다시 만들지 않는다(`NavTileRebaker::updateObstacles`).
-         *          오브젝트나 씬 컴포넌트가 없으면 부피를 비우고 false 다.
-         */
-        bool refreshVolume();
 
         SW_TRANSIENT NavConvexVolume _volume;       ///< 마지막으로 만든 지금 자세의 뚫는 부피(절대 자리 — 내비메시에 넣는 값, 버퍼를 다시 쓴다)
         const SceneComponent*        _pSeenScene;   ///< `_volume` 을 만든 씬 컴포넌트(비교만 한다 — 번호는 같은 칸끼리만 견준다)

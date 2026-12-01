@@ -27,6 +27,10 @@ namespace sw
             void receiveHit( const HitInfo& /*hit*/ ) override { getPortOwner<HitReceiverTestComponent>( *this, offsetof( HitReceiverTestComponent, _hitReceiverPort ) )._order.push_back( 'R' ); }
         };
 
+        string          _order;
+        Subscription    _hitSubscription;
+        HitReceiverPort _hitReceiverPort;
+
         void onRegister( GameObjectManager& manager ) override
         {
             Component::onRegister( manager );
@@ -34,10 +38,6 @@ namespace sw
         }
         /** @brief 반응(맞음 사건)을 받으면 `E` 를 적습니다. */
         void handleHit( const HitInfo& /*hit*/ ) { _order.push_back( 'E' ); }
-
-        string          _order;
-        Subscription    _hitSubscription;
-        HitReceiverPort _hitReceiverPort;
     };
 } // namespace sw
 

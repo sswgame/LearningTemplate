@@ -195,6 +195,7 @@ namespace sw
         /** @brief 이 러너가 올린 자막 줄이 있으면 내립니다 — 다음 줄 · 대화 끝 · 건너뛰기에서 앞 줄이 읽기 시간만큼 남지 않게 한다(언리얼 대화의 자막 종료). */
         void removePostedSubtitle();
 
+    private:
         SW_TRANSIENT DialogueGraphAsset _graph;
         SW_TRANSIENT vector<DialogueCompiledNode> _listCompiled;
         GameFlags*                                _pFlags;

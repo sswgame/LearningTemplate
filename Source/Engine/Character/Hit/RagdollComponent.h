@@ -183,6 +183,7 @@ namespace sw
         /** @brief 래그돌 동안 관절 모터를 섞기 전 애니메이션 포즈로 끌고(`_poweredMaxTorque` > 0), 벗어나면 끕니다. */
         void drivePoweredMotors( IPhysicsScene3D& scene );
 
+    private:
         PROPERTY( Category = "Ragdoll", DisplayName = "Physics Asset", Tooltip = "Bodies, joints and hit zones (*.physics.xml)" )
         AssetRef<PhysicsAsset> _physicsAssetPath{};
         PROPERTY( Category = "Ragdoll", DisplayName = "Get Up Clip (Face Up)", Tooltip = "Clip played when getting up lying on the back" )

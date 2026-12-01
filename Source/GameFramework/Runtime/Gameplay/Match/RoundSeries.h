@@ -136,6 +136,7 @@ namespace sw
         void              openRound( int32 roundIndex );
         RoundSeriesResult finishRound();
 
+    private:
         RoundSeriesSettings _settings;
         PROPERTY( MaxCount = kMaxParticipantCount )
         vector<int32> _listTotal{}; ///< 참가자마다 총점

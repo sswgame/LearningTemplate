@@ -154,6 +154,21 @@ namespace sw
         void                    setRideFeel( const RideFeelSettings& rideFeel ) { _rideFeel = rideFeel; }
 
     private:
+        /** @brief 카메라 킥 · 충격과 소리 파라미터를 겁니다(오디오 · 카메라 디렉터는 게임 스레드에서만 부른다). */
+        void applyRideFeedback();
+        /** @brief 이 좌석의 @p riderPawn 을 내립니다(`dismount` 의 몸 — 좌석을 찾지 않는다). 탑승자 오브젝트 · 매니저가 없으면 false 입니다. */
+        [[nodiscard]] bool releaseRider( PawnComponent& riderPawn, bool bForced );
+        /**
+         * @brief 되살아난 탑승을 다시 만듭니다 — 빙의 · 이동 멈춤 · 소켓 붙임 · 탑승 자세는 상태에 실리지 않는다. 앉히지 못하면 탈것에 매달린 채 두지 않고 하차 자리에 내려놓습니다.
+         * @details 자동 빙의(`ControlSystem::autoPossess`)가 조종자에게 자기 폰을 쥐여 준 뒤에 부른다 — 그래야 탈 때처럼 조종자와 탈것의 앞 조종자(말 AI)를 다시 안다.
+         */
+        void restoreRider();
+        /** @brief 탈것과 탑승자 가운데 한쪽만 셀 · 레이어와 함께 내려갑니다 — 상태를 뜨기 전에 내립니다(`GameObjectEvents::_unloading`). */
+        void handleUnloading( const GameObjectUnloadInfo& info );
+        /** @brief 탑승자의 소켓 변환에 기울임을 얹고 애니메이터 파라미터를 씁니다. */
+        void applyRiderLean( GameObjectManager& manager );
+
+    private:
         PROPERTY( Category = "Seat", DisplayName = "Socket", Tooltip = "Socket on the vehicle's appearance the rider binds to (empty: Seat Offset on the vehicle root)" )
         hashed_string _socketName{};
         PROPERTY( Category = "Seat", DisplayName = "Rider Pose", Tooltip = "Animator float parameter set to 1 on the rider while seated (RideHorse, DriveCar)" )
@@ -192,19 +207,5 @@ namespace sw
         SW_TRANSIENT uint8                                 _bRidePending          : 1; ///< 틱이 반응을 쟀고 `VehicleSeatSystem` 이 아직 걸지 않았다
         SW_TRANSIENT uint8                                 _bRestorePending       : 1; ///< 되살아난 탑승이다 — 조종자가 자기 폰을 쥔 뒤(첫 틱) 다시 앉힌다
         [[maybe_unused]] uint8                             _reservedRideFlags     : 4;
-
-        /** @brief 카메라 킥 · 충격과 소리 파라미터를 겁니다(오디오 · 카메라 디렉터는 게임 스레드에서만 부른다). */
-        void applyRideFeedback();
-        /** @brief 이 좌석의 @p riderPawn 을 내립니다(`dismount` 의 몸 — 좌석을 찾지 않는다). 탑승자 오브젝트 · 매니저가 없으면 false 입니다. */
-        [[nodiscard]] bool releaseRider( PawnComponent& riderPawn, bool bForced );
-        /**
-         * @brief 되살아난 탑승을 다시 만듭니다 — 빙의 · 이동 멈춤 · 소켓 붙임 · 탑승 자세는 상태에 실리지 않는다. 앉히지 못하면 탈것에 매달린 채 두지 않고 하차 자리에 내려놓습니다.
-         * @details 자동 빙의(`ControlSystem::autoPossess`)가 조종자에게 자기 폰을 쥐여 준 뒤에 부른다 — 그래야 탈 때처럼 조종자와 탈것의 앞 조종자(말 AI)를 다시 안다.
-         */
-        void restoreRider();
-        /** @brief 탈것과 탑승자 가운데 한쪽만 셀 · 레이어와 함께 내려갑니다 — 상태를 뜨기 전에 내립니다(`GameObjectEvents::_unloading`). */
-        void handleUnloading( const GameObjectUnloadInfo& info );
-        /** @brief 탑승자의 소켓 변환에 기울임을 얹고 애니메이터 파라미터를 씁니다. */
-        void applyRiderLean( GameObjectManager& manager );
     };
 } // namespace sw

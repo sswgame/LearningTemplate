@@ -43,8 +43,6 @@ namespace sw
     {
         REFLECT_BODY();
 
-        SurfaceChannelDef();
-
         PROPERTY( Required )
         hashed_string _name{};
         PROPERTY( Min = 0.0 )
@@ -57,6 +55,8 @@ namespace sw
         uint16 _maskResolution{ 0 };
         PROPERTY()
         uint8 _bClip : 1; ///< 머티리얼이 알파로 잘라 구멍을 낸다(찢김)
+
+        SurfaceChannelDef();
     };
 } // namespace sw
 

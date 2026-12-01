@@ -168,6 +168,7 @@ namespace sw
         /** @brief 이 콜라이더와 상대 바디가 지나치며 겹친 기록 하나를 만듭니다(`sweepPassedBodies`). */
         SweptOverlap2D makeSweptOverlap( PhysicsBodyHandle otherBody, uint64 otherUserData, float32 hitFraction, bool bOtherTrigger ) const;
 
+    private:
         /**
          * @brief 콜라이더 오프셋 · 반 크기입니다(오너 로컬).
          * @details 판정 상자(`getWorldShape`)는 물리 프레임과 에디터의 기즈모 · 히트 테스트가 매 프레임 부르므로, 문자열이 아니라 float2 PROPERTY 로 듭니다.

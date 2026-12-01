@@ -50,6 +50,7 @@ namespace sw
         /** @brief 같은 오브젝트의 스프라이트마다 색 알파를 기준 알파에 `_currentAlpha` 를 곱한 값으로 둡니다. */
         void applyAlphaToSprites();
 
+    private:
         PROPERTY( Category = "Effect", DisplayName = "Duration", Tooltip = "Seconds until the effect has faded out; 0 keeps it", Min = 0.0 )
         Duration _durationSeconds{};
         PROPERTY( Category = "Effect", DisplayName = "Current Timer", Tooltip = "Seconds since the effect started", ReadOnly, Units = s )

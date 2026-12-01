@@ -56,6 +56,7 @@ namespace sw
     private:
         void handleHit( const HitInfo& hit );
 
+    private:
         PROPERTY( Required, Category = "Decal", DisplayName = "Decal Prefab", Tooltip = "Prefab whose primary component is a Decal (texture, colour, lifetime, rain wash)" )
         AssetRef<PrefabAsset> _decalPrefab{};
         PROPERTY( Category = "Decal", DisplayName = "Reach", Min = 0.0, Units = m, Tooltip = "How far behind (then below) the hit a surface is searched" )
