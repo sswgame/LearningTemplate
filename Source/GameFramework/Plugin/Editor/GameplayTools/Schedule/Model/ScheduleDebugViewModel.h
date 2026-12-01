@@ -28,6 +28,8 @@ namespace sw::editor
         string _activity{};          ///< 활동 이름
         string _source{};            ///< "Routine 'work'"
         int32  _segmentIndex{};      ///< 일정 구간 번호(줄을 만들 때 채운다)
+        int32  _startMinute{};       ///< 칸 시작(그날의 분). 시간축 트랙의 구간 왼쪽 끝
+        int32  _endMinute{};         ///< 칸 끝(그날의 분, 끝 제외)
         bool   _bActive{ SW_FALSE }; ///< 미리 보는 시각을 덮는 칸
         bool   _bPast{ false };      ///< 계획을 세운 시각보다 앞에 끝난 칸
     };

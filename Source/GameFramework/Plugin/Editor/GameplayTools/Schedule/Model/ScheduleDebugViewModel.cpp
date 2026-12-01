@@ -154,6 +154,8 @@ namespace sw::editor
                 source.appendFormat( "%# '%#'", getEnumName( segment._source ), segment._sourceID.c_str() );
             row._source       = string( source.c_str() );
             row._segmentIndex = segmentIndex;
+            row._startMinute  = segment._startMinute;
+            row._endMinute    = segment._endMinute;
             row._bActive      = activeIndex == segmentIndex;
             row._bPast        = segment._bPast != SW_FALSE;
             outListRow.push_back( std::move( row ) );

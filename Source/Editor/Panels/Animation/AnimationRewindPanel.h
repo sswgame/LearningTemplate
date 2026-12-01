@@ -8,6 +8,7 @@
 #include "Core/Foundation/TypeAliases.h"
 
 #include "Editor/Common/GUI/Panel/EditorPanel.h"
+#include "Editor/Common/Widgets/Model/EditorTimelineState.h"
 #include "Editor/Panels/Animation/Model/AnimationRewindViewModel.h"
 
 namespace sw::editor
@@ -36,6 +37,7 @@ namespace sw::editor
     private:
         AnimationRewindViewModel _viewModel;
         AnimationRewindViewState _viewState;       ///< 프레임마다 `gather` 가 채운다
+        EditorTimelineState      _timelineState;   ///< 시간 막대(`EditorTimeline` 눈금자)의 입력 칸 상태
         float32                  _scrubSecondsAgo; ///< 시간 막대 값(가장 늦은 기록에서 몇 초 전)
         uint8                    _bDrawSkeleton : 1;
         uint8                    _bAllTracks    : 1; ///< 고른 것만이 아니라 기록된 모든 뼈대를 그린다

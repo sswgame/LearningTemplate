@@ -11,6 +11,7 @@
 #include "Editor/Common/GUI/Panel/EditorPanelRegistrySubsystem.h"
 #include "Editor/Common/GUI/Theme/EditorThemeUtil.h"
 #include "Editor/Common/Input/EditorAutomationInput.h"
+#include "Editor/Common/Widgets/EditorTimeline.h"
 #include "Editor/Common/Widgets/EditorWidgets.h"
 #include "Editor/Common/Widgets/Model/EditorDisplayNameUtil.h"
 #include "Editor/Common/Workspace/Asset/EditorAssetTypeRegistry.h"
@@ -32,7 +33,9 @@ namespace sw::editor
         {
             static constexpr EditorPanelSize kInitialSize = EditorPanelSize::ofText( 120.0f, 40.0f ); ///< 떠 있는 창으로 처음 열 때의 크기(글자 칸 · 줄)
             /// @brief 화면에 담을 반지름(미터)입니다 — 두 사람이 1 ~ 2 m 떨어져 선다.
-            static constexpr float32 kFrameRadius = 2.5f;
+            static constexpr float32 kFrameRadius       = 2.5f;
+            static constexpr float32 kTrackLabelColumns = 14.0f; ///< 역할 트랙 이름 열 폭(글자 칸)
+            static constexpr float32 kNotifyTimeDrag    = 0.01f; ///< 알림 시각 값 칸의 끌기 걸음(초)
 
             /** @brief 열린 창입니다. 닫혔으면 nullptr 입니다(감시 값이 실패한다). */
             [[nodiscard]] static const PairedAnimationPanel* findOpenPanel()
@@ -85,8 +88,82 @@ namespace sw::editor
         , _editError{}
         , _newNotifyName{ "Notify" }
         , _previousScrubTime{ 0.0f }
+        , _timelineState{}
+        , _selectedNotify{ EditorTimelinePress::kNoIndex }
     {
     }
+
+    /**
+     * @brief 역할마다 한 행입니다. 구간은 역할이 공유 시간축에 머무는 [start, start + 클립 길이)(모르면 끝까지), 키는 그 역할의 공유 알림입니다.
+     * @details 언리얼 Persona 노티파이 트랙과 같은 꼴이다. 키를 누르면 그 알림을 고르고, 끌어 놓으면 고른 알림의 시각이 한 단계로 옮겨 간다.
+     */
+    struct PairedAnimationPanel::RoleTracks final : IEditorTimelineTrackSource
+    {
+        PairedAnimationPanel& _panel;
+
+        explicit RoleTracks( PairedAnimationPanel& panel )
+            : _panel{ panel }
+        {
+        }
+
+        int32 getRowCount() const override { return static_cast<int32>( _panel._model.getContent()._listRole.size() ); }
+        void  drawRowLabel( int32 row, float32 /*width*/ ) override { ImGui::TextUnformatted( _panel._model.getContent()._listRole[static_cast<size_t>( row )]._name.c_str() ); }
+
+        void collectRow( int32 row, vector<EditorTimelineKey>& outListKey, vector<EditorTimelineSection>& outListSection ) override
+        {
+            const PairedAnimationContentDef&       content     = _panel._model.getContent();
+            const PairedAnimationRoleDef&          role        = content._listRole[static_cast<size_t>( row )];
+            const float32                          begin       = role._bAnchor ? 0.0f : role._startSeconds;
+            const vector<PairedAnimationRoleSlot>& slots       = _panel._previewDriver.editSlots();
+            const float32                          clipSeconds = static_cast<size_t>( row ) < slots.size() ? slots[static_cast<size_t>( row )]._clipSeconds : 0.0f;
+            const float32                          end         = clipSeconds > 0.0f ? begin + clipSeconds : content._duration;
+            outListSection.emplace_back( static_cast<float64>( begin ), static_cast<float64>( end ), ImGui::GetColorU32( ImGuiCol_Header ), role._clip.c_str(), false );
+            for ( size_t notifyIndex = 0; notifyIndex < content._listNotify.size(); ++notifyIndex )
+            {
+                const PairedAnimationNotifyDef& notify = content._listNotify[notifyIndex];
+                if ( notify._role == role._name )
+                    outListKey.emplace_back( static_cast<float64>( notify._time ), static_cast<int32>( notifyIndex ) == _panel._selectedNotify );
+            }
+        }
+
+        void onRowPressed( int32 row, const EditorTimelinePress& press ) override
+        {
+            // 키가 아닌 곳을 누르면 고름을 풀고, 공유 시각을 옮기는 것은 위젯 결과(패널)가 한다.
+            _panel._selectedNotify = press._keyIndex >= 0 ? findNotifyIndex( row, press._keyIndex ) : EditorTimelinePress::kNoIndex;
+        }
+
+        void onKeysMoved( float64 delta ) override
+        {
+            const vector<PairedAnimationNotifyDef>& listNotify = _panel._model.getContent()._listNotify;
+            if ( _panel._selectedNotify < 0 || static_cast<size_t>( _panel._selectedNotify ) >= listNotify.size() )
+                return;
+            const uint32  notifyIndex = static_cast<uint32>( _panel._selectedNotify );
+            const float32 time        = MathUtil::clamp( listNotify[notifyIndex]._time + static_cast<float32>( delta ), 0.0f, _panel._model.getContent()._duration );
+            _panel.reportEdit( _panel._model.setNotifyTime( notifyIndex, time, EditInteraction::Commit ) );
+        }
+
+        void recordRowMark( int32 row ) const override
+        {
+            EditorAutomationMarks::recordFormat( "pairedanim.track.%#", _panel._model.getContent()._listRole[static_cast<size_t>( row )]._name.c_str() );
+        }
+
+        /** @brief 행 @p row 의 @p keyIndex 번째 키(`collectRow` 순서)가 가리키는 알림 번호입니다. */
+        int32 findNotifyIndex( int32 row, int32 keyIndex ) const
+        {
+            const PairedAnimationContentDef& content = _panel._model.getContent();
+            const hashed_string&             role    = content._listRole[static_cast<size_t>( row )]._name;
+            int32                            seen    = 0;
+            for ( size_t notifyIndex = 0; notifyIndex < content._listNotify.size(); ++notifyIndex )
+            {
+                if ( ( content._listNotify[notifyIndex]._role == role ) == false )
+                    continue;
+                if ( seen == keyIndex )
+                    return static_cast<int32>( notifyIndex );
+                ++seen;
+            }
+            return EditorTimelinePress::kNoIndex;
+        }
+    };
 
     void PairedAnimationPanel::drawDocumentContent()
     {
@@ -219,6 +296,23 @@ namespace sw::editor
             }
         }
         ImGui::NewLine();
+
+        // 역할 트랙: 눈금자와 역할마다 한 행. 누르면 공유 시각이 그리로 가고 키를 끌면 알림이 옮겨 간다. 보이는 범위는 길이 전체로 고정한다.
+        EditorTimeline timeline;
+        timeline._pID              = "##pairedanimTracks";
+        timeline._viewEnd          = static_cast<float64>( _model.getContent()._duration );
+        timeline._rangeEnd         = static_cast<float64>( _model.getContent()._duration );
+        timeline._time             = static_cast<float64>( now );
+        timeline._labelWidth       = EditorChrome::measureColumns( PairedAnimationPanelInternal::kTrackLabelColumns );
+        timeline._pValueFormat     = "%.2f";
+        timeline._pTimeLabelFormat = "%.2f s";
+        timeline._pMark            = "pairedanim.timeline";
+        RoleTracks                  roleTracks{ *this };
+        const EditorTimelineResult  rulerResult = timeline.drawRuler( _timelineState );
+        const EditorTimelineResult  trackResult = timeline.drawTracks( _timelineState, roleTracks );
+        const EditorTimelineResult& result      = rulerResult._bTimeChanged != SW_FALSE ? rulerResult : trackResult;
+        if ( result._bTimeChanged != SW_FALSE )
+            seekPreviewTimeline( static_cast<float32>( result._time ) );
     }
 
     void PairedAnimationPanel::drawRoleRows()
@@ -308,7 +402,7 @@ namespace sw::editor
             ImGui::SameLine();
             float32 time = notify._time;
             EditorChrome::setNextItemWidthColumns( 27.0f );
-            if ( EditorWidgets::sliderFloat( SW_WIDGET_ID( "##Time" ), &time, 0.0f, content._duration, "%.3f s" ) )
+            if ( EditorWidgets::dragFloat( SW_WIDGET_ID( "##Time" ), &time, PairedAnimationPanelInternal::kNotifyTimeDrag, 0.0f, content._duration, "%.3f s" ) ) // 시간축 위치는 역할 트랙의 키가 맡고 여기는 값 칸이다
                 reportEdit( _model.setNotifyTime( notifyIndex, time, EditInteraction::Continuous ) );
             if ( ImGui::IsItemDeactivatedAfterEdit() )
                 _model.endContinuousEdit();
@@ -328,7 +422,10 @@ namespace sw::editor
                 removeIndex = notifyIndex;
         }
         if ( removeIndex != constant::invalid_index::kUint32 )
+        {
             reportEdit( _model.removeNotify( removeIndex ) );
+            _selectedNotify = EditorTimelinePress::kNoIndex; // 뒤 알림의 번호가 당겨진다
+        }
 
         EditorChrome::setNextItemWidthColumns( 21.0f );
         EditorWidgets::inputText( SW_WIDGET_ID( "##NewNotify" ), _newNotifyName.data(), _newNotifyName.max_size() );

@@ -22,6 +22,7 @@
 #include "Editor/Common/GUI/Theme/EditorThemeUtil.h"
 #include "Editor/Common/Input/EditorAutomationInput.h"
 #include "Editor/Common/Input/EditorInputGUI.h"
+#include "Editor/Common/Widgets/EditorTimeline.h"
 #include "Editor/Common/Widgets/EditorWidgets.h"
 #include "Editor/Common/Widgets/Model/EditorListFilter.h"
 #include "Editor/Common/Widgets/PropertyGrid/EditorPropertyGrid.h"
@@ -161,6 +162,7 @@ namespace sw::editor
         void*                                  _pTextureID;          ///< ImGui 텍스처 id(이 패널 소유)
         RHITextureHandle                       _texture;             ///< 그 id 의 RHI 텍스처
         optional<uint32>                       _slotDragOrdinal;     ///< 슬롯 손잡이를 끄는 위젯의 문서 순서 번호(고른 위젯이 없으면 비어 있다)
+        EditorTimelineState                    _animationTimeline;   ///< 애니메이션 시간 막대(`EditorTimeline` 눈금자)의 입력 칸 상태
         bool                                   _bShowLayout;         ///< 레이아웃 사각형을 겹쳐 그린다 NOLINT(sw-bool-flag): 주소(`&`)를 넘긴다
         uint8                                  _bSlotDragging   : 1; ///< 슬롯 손잡이를 끄는 중인지
         uint8                                  _bLayoutDragging : 1; ///< 상자 · 격자 옮기기 손잡이를 끄는 중인지
@@ -409,6 +411,7 @@ namespace sw::editor
         , _pTextureID{ nullptr }
         , _texture{ 0 }
         , _slotDragOrdinal{}
+        , _animationTimeline{}
         , _bShowLayout{ true }
         , _bSlotDragging{ SW_FALSE }
         , _bLayoutDragging{ SW_FALSE }
@@ -670,10 +673,24 @@ namespace sw::editor
         float32    duration{ 0.0f };
         const bool bActive      = _model.readAnimationTime( player, time, duration );
         float32    scrubSeconds = time;
-        EditorChrome::setNextItemWidthColumns( 29.0f );
-        if ( EditorWidgets::sliderFloat( SW_WIDGET_ID( "##uipreviewanimationtime" ), &scrubSeconds, 0.0f, MathUtil::max( duration, 0.001f ), "%.2f s" ) )
-            _model.scrubAnimation( player, scrubSeconds );
-        EditorAutomationMarks::record( "uipreview.animationtime" );
+        {
+            const float64  range = static_cast<float64>( MathUtil::max( duration, 0.001f ) );
+            EditorTimeline ruler;
+            ruler._pID          = "##uipreviewanimationtime";
+            ruler._viewEnd      = range;
+            ruler._rangeEnd     = range;
+            ruler._time         = static_cast<float64>( time );
+            ruler._pValueFormat = "%.2f";
+            ruler._pMark        = "uipreview.animationtime";
+            EditorChrome::setNextItemWidthColumns( 29.0f );
+            ruler._width                      = ImGui::CalcItemWidth();
+            const EditorTimelineResult result = ruler.drawRuler( _animationTimeline );
+            if ( result._bTimeChanged != SW_FALSE )
+            {
+                scrubSeconds = static_cast<float32>( result._time );
+                _model.scrubAnimation( player, scrubSeconds );
+            }
+        }
         ImGui::SameLine();
         ImGui::TextDisabled( "%s", UIPreviewLogic::makeTimeLabel( bActive ? time : scrubSeconds, Duration::fromSeconds( duration ) ).c_str() );
     }

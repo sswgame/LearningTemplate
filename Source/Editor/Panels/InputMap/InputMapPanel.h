@@ -9,6 +9,7 @@
 
 #include "Editor/Common/GUI/EditorChrome.h"
 #include "Editor/Common/GUI/Panel/EditorDocumentPanel.h"
+#include "Editor/Common/Widgets/Model/EditorTimelineState.h"
 #include "Editor/Panels/InputMap/Model/InputMapViewModel.h"
 
 namespace sw::editor
@@ -121,6 +122,7 @@ namespace sw::editor
         utf8                         _arrActionFilter[constant::buffer::kMax64]; ///< 액션 목록의 검색어
         vector<hashed_string>        _listVisibleAction;                         ///< 필터를 지난 액션. 프레임마다 다시 채우는 재사용 버퍼
         vector<InputMapConflictView> _listActionConflictView;                    ///< 고른 액션의 충돌 줄. 프레임마다 다시 채우는 재사용 버퍼
+        EditorTimelineState          _replayTimeline;                            ///< 리플레이 프레임 막대(`EditorTimeline` 눈금자)의 입력 칸 상태
         string                       _testComboPattern;
         float32                      _testVibrationLeft;
         float32                      _testVibrationRight;
