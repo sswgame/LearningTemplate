@@ -23,6 +23,8 @@ namespace sw
                 /** @brief @p pComponent 가 @p codec 의 형식(또는 파생)이면 true 입니다. */
                 static bool matchesCodec( const Component* pComponent, const ComponentStateCodec& codec )
             {
+                if ( codec._pWrite == nullptr )
+                    return false; // 세운 것 걷기만 가진 줄 — 뜰 상태가 없다
                 const TypeInfo* const pType = pComponent != nullptr && pComponent->isPendingDestroy() == false ? pComponent->getTypeInfo() : nullptr;
                 return pType != nullptr && pType->isDerivedFrom( codec._pGetType() );
             }
@@ -34,7 +36,9 @@ namespace sw
 {
     bool ComponentStateCodec::add( const ComponentStateCodec* pCodec )
     {
-        SW_ASSERT( pCodec == nullptr || ( pCodec->_pTypeName != nullptr && pCodec->_pGetType != nullptr && pCodec->_pWrite != nullptr && pCodec->_pRestore != nullptr ) );
+        SW_ASSERT( pCodec == nullptr ||
+                   ( pCodec->_pTypeName != nullptr && pCodec->_pGetType != nullptr &&
+                     ( ( pCodec->_pWrite != nullptr && pCodec->_pRestore != nullptr ) || ( pCodec->_pWrite == nullptr && pCodec->_pRestore == nullptr && pCodec->_pDespawnViews != nullptr ) ) ) );
         const RegistrationResult result = ComponentStateCodecInternal::getCodecs().addLogged( pCodec, "Component state codec" );
         return result == RegistrationResult::Added || result == RegistrationResult::AlreadyPresent;
     }
@@ -48,7 +52,7 @@ namespace sw
     {
         for ( const ComponentStateCodec* pCodec : ComponentStateCodecInternal::getCodecs().getItems() )
         {
-            if ( type.isDerivedFrom( pCodec->_pGetType() ) )
+            if ( pCodec->_pWrite != nullptr && type.isDerivedFrom( pCodec->_pGetType() ) )
                 return true;
         }
         return false;
@@ -107,7 +111,7 @@ namespace sw
             const ComponentStateCodec* pFound = nullptr;
             for ( const ComponentStateCodec* pCodec : ComponentStateCodecInternal::getCodecs().getItems() )
             {
-                if ( pFound == nullptr && typeName == pCodec->_pTypeName )
+                if ( pFound == nullptr && pCodec->_pRestore != nullptr && typeName == pCodec->_pTypeName )
                     pFound = pCodec;
             }
             Component* pTarget = nullptr;
@@ -123,6 +127,15 @@ namespace sw
                 continue;
             }
             pFound->_pRestore( *pTarget, std::move( stateBytes ) );
+        }
+    }
+
+    void ComponentStateCodec::despawnViews( const SceneIterationKey& key, GameObjectManager& manager )
+    {
+        for ( const ComponentStateCodec* pCodec : ComponentStateCodecInternal::getCodecs().getItems() )
+        {
+            if ( pCodec->_pDespawnViews != nullptr )
+                pCodec->_pDespawnViews( key, manager );
         }
     }
 } // namespace sw

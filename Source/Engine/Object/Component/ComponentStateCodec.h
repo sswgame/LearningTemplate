@@ -5,6 +5,7 @@
  *          데이터 레이어 묶음 · 하위 레벨), 씬을 넘는 오브젝트(`SceneSubsystem::markPersistent`), 세이브 · 핫 리로드 봉투(`GameStateSnapshot`)가 모두 이 코덱 하나로 싣는다 —
  *          길마다 다른 목록을 두면 한 길만 빠진 상태가 생긴다. 언리얼 `UObject::Serialize` 재정의가 레벨 스트리밍 · 세이브에 함께 실리는 자리다.
  *          등록: 게임 형식은 `StatefulComponentRegistrar` · `GameStateSnapshot::registerStatefulComponent`, 엔진 형식은 `SW_COMPONENT_STATE_CODEC`.
+ *          스냅샷 앞에 세운 것을 걷는 일(`_pDespawnViews`)도 같은 줄에 둔다. 걷기 표를 따로 두면 형식 하나의 등록이 두 표로 갈라진다.
  *
  *          컴포넌트 쪽 약속(템플릿이 이름으로 부른다):
  *          - `void serializeState( StateIO& io )`: 지금 상태를 쓴다(`SW_DECLARE_STATE_IO` 가 낸다). 첫 값은 그 컴포넌트의 형식 버전으로 둔다.
@@ -30,6 +31,8 @@ namespace sw
 
     class Component;
     class GameObject;
+    class GameObjectManager;
+    class SceneIterationKey;
 
     namespace ComponentStateCodecTraits
     {
@@ -68,13 +71,18 @@ namespace sw
     /**
      * @struct ComponentStateCodec
      * @brief 형식 하나의 코덱입니다. 등록한 쪽의 저장소에 있고 등록이 빠질 때까지 산다(정적 초기화 · 게임 인스턴스 생성자가 올리고 씬이 읽는다, 게임 스레드).
+     * @details 상태 없이 세운 것만 가진 형식은 `_pWrite` · `_pRestore` 가 비고 `_pDespawnViews` 만 찬다. 뜨기 · 되돌리기는 그 줄을 건너뛴다.
      */
     struct SW_API ComponentStateCodec
     {
+        using DespawnViewsFunction = void ( * )( const SceneIterationKey& key, GameObjectManager& manager );
+
         const utf8* _pTypeName;
         const TypeInfo* ( *_pGetType )(); ///< 정적 초기화 순서를 피하려고 쓸 때 묻는다
         void ( *_pWrite )( Component& component, vector<uint8>& outBytes );
         void ( *_pRestore )( Component& component, vector<uint8>&& bytes );
+        /** @brief 세이브 상태를 뜬 뒤 이 형식이 세운 런타임 오브젝트를 걷는 일입니다. 세운 것은 상태에서 다시 나오므로 씬 섹션에 실으면 복원 뒤 겹친다. 없으면 nullptr 입니다. */
+        DespawnViewsFunction _pDespawnViews{ nullptr };
 
         /** @brief @p TComponent(`serializeState( StateIO& )` 와 `readState( Archive& )` 또는 `restoreState( vector<uint8>&& )`)의 코덱을 만듭니다. */
         template <typename TComponent>
@@ -103,7 +111,7 @@ namespace sw
             }
         }
 
-        /** @brief 코덱을 더합니다. 같은 코덱을 두 번 등록하면 무시합니다(true). 빈 코덱은 거절하고 false 입니다. 같은 형식의 다른 코덱(인스턴스가 둘인 테스트)은 먼저 것을 쓴다. */
+        /** @brief 코덱을 더합니다. 같은 코덱을 두 번 등록하면 무시합니다(true). 같은 형식의 다른 코덱(인스턴스가 둘인 테스트)은 먼저 것을 쓴다. */
         [[nodiscard]] static bool add( const ComponentStateCodec* pCodec );
         /** @brief 코덱을 뺍니다. 올라 있지 않으면 할 일이 없다. */
         static void remove( const ComponentStateCodec* pCodec );
@@ -119,6 +127,8 @@ namespace sw
          * @details 컴포넌트가 없거나(데이터가 바뀌었다) 코덱이 내려갔으면 그 상태를 경고하고 버린다. 바이트가 깨졌으면 오류를 남기고 남은 상태를 버린다.
          */
         static void restoreObject( GameObject& object, const vector<uint8>& bytes );
+        /** @brief 올라 있는 줄의 `_pDespawnViews` 를 등록 순서대로 부릅니다. 세이브 봉투가 모든 상태를 뜬 뒤 부른다(걷기가 다른 형식의 상태를 바꾸지 않게). */
+        static void despawnViews( const SceneIterationKey& key, GameObjectManager& manager );
 
     private:
         template <typename TComponent>

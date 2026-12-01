@@ -43,7 +43,7 @@ namespace sw
     class SW_GF_API GameStateSnapshot
     {
     public:
-        /** @brief 엔진 컴포넌트(지형)와 정적으로 등록된 프레임워크 컴포넌트를 올립니다. */
+        /** @brief 빈 스냅샷입니다. 엔진 · 프레임워크 형식은 정의한 쪽이 코덱 표에 정적으로 올려 두었다. */
         GameStateSnapshot();
         ~GameStateSnapshot();
 
@@ -61,12 +61,13 @@ namespace sw
         {
             addCodec( TCodec::template make<TComponent>( nullptr ) );
         }
-        /** @brief 디렉터(`GameModeComponent` 파생) 하나를 올립니다. 상태를 싣고 돌려주며, 저장하기 전에 세운 것을 걷습니다. */
-        template <typename TDirector>
+        /** @brief 디렉터(`GameModeComponent` 파생) 하나를 올립니다. 상태를 싣고 돌려주며, 저장하기 전에 세운 것을 걷습니다(걷기도 같은 코덱 줄에 둔다). */
+        template <typename TDirector, typename TCodec = ComponentStateCodec>
         void registerGameMode()
         {
-            registerStatefulComponent<TDirector>();
-            _listDespawn.push_back( &GameStateSnapshot::despawnComponentViews<TDirector> );
+            TCodec codec         = TCodec::template make<TDirector>( nullptr );
+            codec._pDespawnViews = &GameStateSnapshot::despawnComponentViews<TDirector>;
+            addCodec( codec );
         }
 
         /** @brief 쓰기 1 단계: 코덱이 있는 컴포넌트의 상태를 오브젝트마다 모두 뜬 뒤 세운 것을 모두 걷습니다. 부르는 쪽은 그 뒤 쓰기 훅을 부르고 `writeEnvelope` 로 잇는다. */
@@ -115,8 +116,6 @@ namespace sw
         [[nodiscard]] static optional<SaveInfo> readSaveInfo( const void* pInBuffer, uint32 size );
 
     private:
-        using DespawnFunction = void ( * )( const SceneIterationKey& key, GameObjectManager& manager );
-
         /** @brief 다시 선 오브젝트 하나에 돌려줄 컴포넌트 상태입니다. */
         struct RestoredState
         {
@@ -166,7 +165,6 @@ namespace sw
         void addCodec( const ComponentStateCodec& codec );
 
     private:
-        vector<DespawnFunction>                 _listDespawn;      ///< 저장 전에 세운 것을 걷는 일(등록 순서)
         vector<unique_ptr<ComponentStateCodec>> _listCodec;        ///< `addCodec` 이 등록한 코덱(주소가 흔들리지 않게 따로 든다 — 소멸자가 뺀다)
         unordered_map<uint64, vector<uint8>>    _mapCapturedState; ///< `beginCapture` 가 뜬 오브젝트 id → 컴포넌트 상태(`writeEnvelope` 가 싣고 비운다)
     };
