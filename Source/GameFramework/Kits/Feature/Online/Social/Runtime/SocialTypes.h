@@ -77,8 +77,8 @@ namespace sw
         REFLECT_BODY();
         PROPERTY()
         AccountID _otherID{ kInvalidAccountID };
-        PROPERTY()
-        int64 _sinceMs{ 0 };
+        PROPERTY( Name = "_sinceMs" )
+        UnixMilliseconds _since{};
         PROPERTY()
         SocialLinkState _state{ SocialLinkState::None };
     };
@@ -189,8 +189,8 @@ namespace sw
         REFLECT_BODY();
         PROPERTY()
         AccountID _accountID{ kInvalidAccountID };
-        PROPERTY()
-        int64 _joinedMs{ 0 };
+        PROPERTY( Name = "_joinedMs" )
+        UnixMilliseconds _joined{};
         PROPERTY()
         GuildRole _role{ GuildRole::Member };
     };
@@ -213,8 +213,8 @@ namespace sw
         uint64 _guildID{ 0 };
         PROPERTY()
         AccountID _masterID{ kInvalidAccountID };
-        PROPERTY()
-        int64 _createdMs{ 0 };
+        PROPERTY( Name = "_createdMs" )
+        UnixMilliseconds _created{};
         PROPERTY()
         int32 _memberCount{ 0 };
         PROPERTY()
@@ -273,8 +273,8 @@ namespace sw
         REFLECT_BODY();
         PROPERTY()
         AccountID _accountID{ kInvalidAccountID };
-        PROPERTY()
-        int64 _appliedMs{ 0 };
+        PROPERTY( Name = "_appliedMs" )
+        UnixMilliseconds _applied{};
     };
 } // namespace sw
 

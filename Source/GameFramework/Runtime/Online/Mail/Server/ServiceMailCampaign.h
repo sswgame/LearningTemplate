@@ -52,7 +52,7 @@ namespace sw
 
         ServiceRecordUnknownFields _unknownProperties{};
 
-        bool isActive( int64 nowMs ) const { return _start.count() <= nowMs && nowMs < _end.count(); }
+        bool isActive( UnixMilliseconds now ) const { return _start <= now && now < _end; }
 
         // 캠페인 레코드 · 수령 표식입니다(저장소 스레드). */
         static const ServiceRecordTable<ServiceMailCampaign>& getCampaignTable();       ///< "mail_campaign"

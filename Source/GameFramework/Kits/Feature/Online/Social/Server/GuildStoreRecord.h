@@ -25,8 +25,8 @@ namespace sw
         string _announcement{};
         PROPERTY()
         uint64 _masterID{ 0 };
-        PROPERTY()
-        int64 _createdMs{ 0 };
+        PROPERTY( Name = "_createdMs" )
+        UnixMilliseconds _created{};
         PROPERTY( Min = 0 )
         int32 _memberCount{ 0 };
         PROPERTY( Min = 0 )
@@ -44,8 +44,8 @@ namespace sw
         REFLECT_BODY();
         PROPERTY()
         GuildRole _role{ GuildRole::Member };
-        PROPERTY()
-        int64 _joinedMs{ 0 };
+        PROPERTY( Name = "_joinedMs" )
+        UnixMilliseconds _joined{};
 
         ServiceRecordUnknownFields _unknownProperties{};
     };
@@ -57,8 +57,8 @@ namespace sw
         REFLECT_BODY();
         PROPERTY()
         uint64 _inviterID{ 0 };
-        PROPERTY()
-        int64 _expiresMs{ 0 };
+        PROPERTY( Name = "_expiresMs" )
+        UnixMilliseconds _expires{};
 
         ServiceRecordUnknownFields _unknownProperties{};
     };
@@ -68,10 +68,10 @@ namespace sw
     struct GuildApplicationStoreRecord
     {
         REFLECT_BODY();
-        PROPERTY()
-        int64 _appliedMs{ 0 };
-        PROPERTY()
-        int64 _expiresMs{ 0 };
+        PROPERTY( Name = "_appliedMs" )
+        UnixMilliseconds _applied{};
+        PROPERTY( Name = "_expiresMs" )
+        UnixMilliseconds _expires{};
 
         ServiceRecordUnknownFields _unknownProperties{};
     };
@@ -94,8 +94,8 @@ namespace sw
         REFLECT_BODY();
         PROPERTY()
         SocialLinkState _state{ SocialLinkState::None };
-        PROPERTY()
-        int64 _sinceMs{ 0 };
+        PROPERTY( Name = "_sinceMs" )
+        UnixMilliseconds _since{};
 
         ServiceRecordUnknownFields _unknownProperties{};
     };

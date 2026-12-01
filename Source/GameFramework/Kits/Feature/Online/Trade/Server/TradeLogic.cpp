@@ -95,7 +95,7 @@ namespace sw
         , _pLedgerPolicy{ nullptr }
         , _serverID{ 0 }
         , _nextSeed{ 0 }
-        , _recoverAtMs{ 0 }
+        , _recoverAt{}
         , _store{}
     {
     }
@@ -119,7 +119,7 @@ namespace sw
 
     void TradeLogic::recoverOwnedTrades( UnixMilliseconds nowMs )
     {
-        _recoverAtMs       = 0;
+        _recoverAt         = UnixMilliseconds{};
         TradeCallInput job = makeCallInput( TradeOperation::Recover, uint64{ 0 }, nowMs );
         submitCall( std::move( job ) );
     }
@@ -187,11 +187,11 @@ namespace sw
 
     void TradeLogic::update( UnixMilliseconds nowMs )
     {
-        if ( _recoverAtMs != 0 && nowMs.count() >= _recoverAtMs )
+        if ( _recoverAt.count() != 0 && nowMs >= _recoverAt )
             recoverOwnedTrades( nowMs );
         for ( auto tradeIt = _mapTradeToDeadline.begin(); tradeIt != _mapTradeToDeadline.end(); )
         {
-            if ( nowMs.count() < tradeIt->second )
+            if ( nowMs < tradeIt->second )
             {
                 ++tradeIt;
                 continue;
@@ -225,7 +225,7 @@ namespace sw
             if ( bRetryLater && done._completion._operation == TradeOperation::Expire )
                 retryExpiry( tradeID, nowMs );
             if ( bRetryLater && done._completion._operation == TradeOperation::Recover )
-                _recoverAtMs = nowMs.count() + TradeConstant::kExpiryRetryMs;
+                _recoverAt = nowMs + TradeConstant::kExpiryRetryMs;
             applyCompletion( std::move( done._completion ), done._listChanged );
         } );
     }
@@ -245,7 +245,7 @@ namespace sw
 
     void TradeLogic::retryExpiry( uint64 tradeID, UnixMilliseconds nowMs )
     {
-        _mapTradeToDeadline[tradeID] = nowMs.count() + TradeConstant::kExpiryRetryMs; // 잊으면 당사자가 시한을 알림으로 받지 못한다. 저장소가 돌아오면 닫힌다
+        _mapTradeToDeadline[tradeID] = nowMs + TradeConstant::kExpiryRetryMs; // 잊으면 당사자가 시한을 알림으로 받지 못한다. 저장소가 돌아오면 닫힌다
     }
 
     void TradeLogic::submitCommand( TradeOperation operation, uint64 tradeID, const TradeCommand& command, UnixMilliseconds nowMs, uint64 requestTag )
@@ -266,6 +266,6 @@ namespace sw
             return;
         }
         const int64 timeoutMs                  = snapshot._state == TradeState::Invited ? _settings._inviteTimeoutMs : _settings._idleTimeoutMs;
-        _mapTradeToDeadline[snapshot._tradeID] = snapshot._updatedMs + timeoutMs;
+        _mapTradeToDeadline[snapshot._tradeID] = snapshot._updated + timeoutMs;
     }
 } // namespace sw

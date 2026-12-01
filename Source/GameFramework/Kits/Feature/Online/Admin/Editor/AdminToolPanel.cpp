@@ -294,7 +294,7 @@ namespace sw::editor
         {
             ImGui::TableNextRow();
             ImGui::TableSetColumnIndex( 0 );
-            ImGui::TextUnformatted( AdminToolSubsystem::formatClock( entry._time.count() ).c_str() );
+            ImGui::TextUnformatted( AdminToolSubsystem::formatClock( entry._time ).c_str() );
             ImGui::TableSetColumnIndex( 1 );
             ImGui::TextUnformatted( entry._action.c_str() );
             ImGui::TableSetColumnIndex( 2 );
@@ -335,7 +335,7 @@ namespace sw::editor
                 const EditorIDScope idScope( report._reportKey.c_str() );
                 ImGui::TableNextRow();
                 ImGui::TableSetColumnIndex( 0 );
-                ImGui::TextUnformatted( AdminToolSubsystem::formatClock( report._createdMs ).c_str() );
+                ImGui::TextUnformatted( AdminToolSubsystem::formatClock( report._created ).c_str() );
                 ImGui::TableSetColumnIndex( 1 );
                 ImGui::TextUnformatted( report._reason.c_str() );
                 ImGui::TableSetColumnIndex( 2 );

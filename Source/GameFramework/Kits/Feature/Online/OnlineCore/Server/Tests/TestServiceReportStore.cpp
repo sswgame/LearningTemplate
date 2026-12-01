@@ -14,10 +14,11 @@ namespace
 {
     struct ServiceReportStoreTestUtil
     {
-        static constexpr AccountID kReporter = 0x11;
-        static constexpr AccountID kTarget   = 0x22;
-        static constexpr AccountID kGM       = 0x33;
-        static constexpr int64     kNowMs    = 1700000000000ll;
+        static constexpr AccountID        kReporter = 0x11;
+        static constexpr AccountID        kTarget   = 0x22;
+        static constexpr AccountID        kGM       = 0x33;
+        static constexpr int64            kNowMs    = 1700000000000ll;
+        static constexpr UnixMilliseconds kNow{ kNowMs };
 
         static ServiceReport makeReport( int64 createdMs )
         {
@@ -27,12 +28,12 @@ namespace
             report._context         = "ch.1";
             report._reporterID      = kReporter;
             report._targetID        = kTarget;
-            report._createdMs       = createdMs;
+            report._created         = UnixMilliseconds{ createdMs };
             ServiceReportLine& line = report._listLine.emplace_back();
             line._senderName        = "target";
             line._text              = "buy gold";
             line._senderID          = kTarget;
-            line._sentMs            = createdMs - 10;
+            line._sent              = UnixMilliseconds{ createdMs - 10 };
             return report;
         }
 
@@ -92,7 +93,7 @@ SW_TEST_CASE( ServiceReportStoreTest, KeysSortByTimeAndOnlyClosedKeysCarryAReten
     const string          openKey = Util::open( database, 0x1234, 7 );
     ServiceTransaction    transaction;
     ServiceReport         resolved;
-    SW_REQUIRE_TRUE( ServiceReportStore::stageResolve( database, openKey, ServiceReportStatus::Dismissed, Util::kGM, "", Util::kNowMs, transaction, resolved ) ==
+    SW_REQUIRE_TRUE( ServiceReportStore::stageResolve( database, openKey, ServiceReportStatus::Dismissed, Util::kGM, "", Util::kNow, transaction, resolved ) ==
                      ServiceStoreResult::Ok );
 
     ServiceRecord record;
@@ -119,9 +120,9 @@ SW_TEST_CASE( ServiceReportStoreTest, ResolveMovesTheReportOnceEvenWithTwoGMs )
     ServiceTransaction second;
     ServiceReport      firstReport;
     ServiceReport      secondReport;
-    SW_REQUIRE_TRUE( ServiceReportStore::stageResolve( database, openKey, ServiceReportStatus::Resolved, Util::kGM, "muted", Util::kNowMs + 5, first, firstReport ) ==
+    SW_REQUIRE_TRUE( ServiceReportStore::stageResolve( database, openKey, ServiceReportStatus::Resolved, Util::kGM, "muted", Util::kNow + 5, first, firstReport ) ==
                      ServiceStoreResult::Ok );
-    SW_REQUIRE_TRUE( ServiceReportStore::stageResolve( database, openKey, ServiceReportStatus::Dismissed, Util::kGM + 1, "", Util::kNowMs + 6, second, secondReport ) ==
+    SW_REQUIRE_TRUE( ServiceReportStore::stageResolve( database, openKey, ServiceReportStatus::Dismissed, Util::kGM + 1, "", Util::kNow + 6, second, secondReport ) ==
                      ServiceStoreResult::Ok );
     SW_REQUIRE_TRUE( database.commit( first ) == ServiceStoreResult::Ok );
     SW_EXPECT_TRUE( database.commit( second ) == ServiceStoreResult::Conflict );
@@ -140,7 +141,7 @@ SW_TEST_CASE( ServiceReportStoreTest, ResolveMovesTheReportOnceEvenWithTwoGMs )
 
     ServiceTransaction again; // 이미 닫힌 신고를 다시 처리하면 열린 키가 없다
     ServiceReport      againReport;
-    SW_EXPECT_TRUE( ServiceReportStore::stageResolve( database, openKey, ServiceReportStatus::Resolved, Util::kGM, "", Util::kNowMs, again, againReport ) ==
+    SW_EXPECT_TRUE( ServiceReportStore::stageResolve( database, openKey, ServiceReportStatus::Resolved, Util::kGM, "", Util::kNow, again, againReport ) ==
                     ServiceStoreResult::NotFound );
 }
 
@@ -155,19 +156,19 @@ SW_TEST_CASE( ServiceReportStoreTest, ResolveRejectsBadRequestsBeforeReading )
     ServiceTransaction    transaction;
     ServiceReport         report;
 
-    SW_EXPECT_TRUE( ServiceReportStore::stageResolve( database, openKey, ServiceReportStatus::Open, Util::kGM, "", Util::kNowMs, transaction, report ) ==
+    SW_EXPECT_TRUE( ServiceReportStore::stageResolve( database, openKey, ServiceReportStatus::Open, Util::kGM, "", Util::kNow, transaction, report ) ==
                     ServiceStoreResult::Invalid );
     string closedKey{ "closed/" };
     closedKey.append( openKey.substr( 5 ) );
-    SW_EXPECT_TRUE( ServiceReportStore::stageResolve( database, closedKey, ServiceReportStatus::Resolved, Util::kGM, "", Util::kNowMs, transaction,
+    SW_EXPECT_TRUE( ServiceReportStore::stageResolve( database, closedKey, ServiceReportStatus::Resolved, Util::kGM, "", Util::kNow, transaction,
                                                       report ) == ServiceStoreResult::Invalid );
-    SW_EXPECT_TRUE( ServiceReportStore::stageResolve( database, "open/ABC", ServiceReportStatus::Resolved, Util::kGM, "", Util::kNowMs, transaction, report ) ==
+    SW_EXPECT_TRUE( ServiceReportStore::stageResolve( database, "open/ABC", ServiceReportStatus::Resolved, Util::kGM, "", Util::kNow, transaction, report ) ==
                     ServiceStoreResult::Invalid );
-    SW_EXPECT_TRUE( ServiceReportStore::stageResolve( database, openKey, ServiceReportStatus::Resolved, Util::kGM, oversizedMemo, Util::kNowMs, transaction, report ) ==
+    SW_EXPECT_TRUE( ServiceReportStore::stageResolve( database, openKey, ServiceReportStatus::Resolved, Util::kGM, oversizedMemo, Util::kNow, transaction, report ) ==
                     ServiceStoreResult::Invalid );
     SW_EXPECT_TRUE( transaction.isEmpty() );
 
-    SW_EXPECT_TRUE( ServiceReportStore::stageResolve( database, openKey, ServiceReportStatus::Resolved, Util::kGM, atLimitMemo, Util::kNowMs, transaction, report ) ==
+    SW_EXPECT_TRUE( ServiceReportStore::stageResolve( database, openKey, ServiceReportStatus::Resolved, Util::kGM, atLimitMemo, Util::kNow, transaction, report ) ==
                     ServiceStoreResult::Ok );
 }
 
@@ -200,7 +201,7 @@ SW_TEST_CASE( ServiceReportStoreTest, CorruptRecordIsInvalidNotSkipped )
 
     ServiceTransaction transaction;
     ServiceReport      report;
-    SW_EXPECT_TRUE( ServiceReportStore::stageResolve( database, brokenKey, ServiceReportStatus::Resolved, Util::kGM, "", Util::kNowMs, transaction, report ) ==
+    SW_EXPECT_TRUE( ServiceReportStore::stageResolve( database, brokenKey, ServiceReportStatus::Resolved, Util::kGM, "", Util::kNow, transaction, report ) ==
                     ServiceStoreResult::Invalid );
     SW_EXPECT_TRUE( transaction.isEmpty() );
 }

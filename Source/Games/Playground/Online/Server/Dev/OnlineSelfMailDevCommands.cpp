@@ -81,42 +81,42 @@ namespace sw
         struct OnlineSelfMailInternal
         {
             /** @brief 계정 @p accountID 앞으로 금화 우편을 저장소에 맡깁니다. */
-            static void submitMail( ServiceStore& store, PlaygroundOnlineFlow& flow, const string& currency, AccountID accountID, int64 amount, int64 nowMs )
+            static void submitMail( ServiceStore& store, PlaygroundOnlineFlow& flow, const string& currency, AccountID accountID, int64 amount, UnixMilliseconds now )
             {
                 ServiceMailMessage message;
                 message._listAttachment.push_back( ServiceMailAttachment{ currency, amount } );
                 message._titleKey = "mail.reward";
                 StringBuilder<constant::buffer::kMax256> idempotencyKeyBuilder;
-                idempotencyKeyBuilder.appendFormat( "playground.selfmail.%#.%#", accountID, nowMs );
+                idempotencyKeyBuilder.appendFormat( "playground.selfmail.%#.%#", accountID, now.count() );
                 message._idempotencyKey     = string( idempotencyKeyBuilder.view() );
                 message._fundingHolder      = LedgerHolder::makeMint();
                 message._recipientAccountID = accountID;
-                message._createdMs          = nowMs;
+                message._created            = now;
                 message._expiryAction       = ServiceMail::getDefaultExpiryAction( message._fundingHolder );
                 // 서버 키트 없이 기반의 우편 표만 써서 금화 우편 하나를 넣는다
                 store.submit( make_unique<OnlineSelfMailJob>( flow, std::move( message ) ) );
             }
 
             /** @brief 이 프로세스 안에 세운 서버의 저장소에 로그인한 계정 앞으로 금화 우편을 넣습니다. @return 안에 세운 서버가 없거나 로그인 전이면 false 입니다. */
-            static bool sendOnLocalServer( OnlineSessionSubsystem& session, PlaygroundOnlineFlow& flow, int64 amount, int64 nowMs )
+            static bool sendOnLocalServer( OnlineSessionSubsystem& session, PlaygroundOnlineFlow& flow, int64 amount, UnixMilliseconds now )
             {
                 ServiceStore* const  pStore  = session.findLocalServerStore();
                 const AccountClient& account = session.get<AccountClient>();
                 if ( pStore == nullptr || account.isLoggedIn() == false )
                     return false;
-                submitMail( *pStore, flow, session.getGameSettings()._onlineSoftCurrency, account.getIdentity()._accountID, amount, nowMs );
+                submitMail( *pStore, flow, session.getGameSettings()._onlineSoftCurrency, account.getIdentity()._accountID, amount, now );
                 return true;
             }
 
             /** @brief 이 전용 서버에 접속한 계정 @p displayName 앞으로 금화 우편을 넣습니다(운영 콘솔 — 개발 서버만 개발 명령을 받는다). @return 온라인 조립이 없거나 그 이름이 접속해 있지 않으면 false 입니다. */
-            static bool sendOnDedicatedServer( PlaygroundOnlineFlow& flow, const string& currency, string_view displayName, int64 amount, int64 nowMs )
+            static bool sendOnDedicatedServer( PlaygroundOnlineFlow& flow, const string& currency, string_view displayName, int64 amount, UnixMilliseconds now )
             {
                 const optional<OnlineSelfMailKits> kits       = OnlineSelfMailKits::resolve( game::findSubsystem<IServerKitLocator>() );
                 IAccountDirectory* const           pDirectory = kits.has_value() ? kits->find<IAccountDirectory>() : nullptr;
                 AccountIdentity                    identity;
                 if ( pDirectory == nullptr || pDirectory->findIdentityByDisplayName( displayName, identity ) == false )
                     return false;
-                submitMail( kits->get<ServiceStore>(), flow, currency, identity._accountID, amount, nowMs );
+                submitMail( kits->get<ServiceStore>(), flow, currency, identity._accountID, amount, now );
                 return true;
             }
 
@@ -135,9 +135,9 @@ namespace sw
                 const string& currency = pSession->getGameSettings()._onlineSoftCurrency;
                 if ( PlaygroundOnlineFlow::requireSetting( currency, "onlineSoftCurrency" ) == false )
                     return false;
-                const int64 nowMs = WallClock::nowUnixMilliseconds().count();
-                const bool  bSent = listArgument.size() == 2 ? sendOnDedicatedServer( *pFlow, currency, listArgument[1], amount, nowMs ) : sendOnLocalServer( *pSession, *pFlow, amount, nowMs );
-                outReply          = bSent ? "playground.online: mail queued" : "playground.online: needs the in-process server and a login, or a dedicated server and the name of an online account";
+                const UnixMilliseconds now   = WallClock::nowUnixMilliseconds();
+                const bool             bSent = listArgument.size() == 2 ? sendOnDedicatedServer( *pFlow, currency, listArgument[1], amount, now ) : sendOnLocalServer( *pSession, *pFlow, amount, now );
+                outReply                     = bSent ? "playground.online: mail queued" : "playground.online: needs the in-process server and a login, or a dedicated server and the name of an online account";
                 return true;
             }
         };

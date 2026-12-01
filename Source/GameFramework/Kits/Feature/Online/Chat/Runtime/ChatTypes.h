@@ -99,8 +99,8 @@ namespace sw
         AccountID _senderID{ kInvalidAccountID };
         PROPERTY()
         AccountID _recipientID{ kInvalidAccountID }; ///< 귓속말일 때만 쓴다
-        PROPERTY()
-        int64 _sentMs{ 0 };
+        PROPERTY( Name = "_sentMs" )
+        UnixMilliseconds _sent{};
         PROPERTY()
         uint64 _serverID{ 0 };
         PROPERTY()

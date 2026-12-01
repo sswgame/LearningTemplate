@@ -72,7 +72,7 @@ SW_TEST_CASE( TradeStateMachineTest, OnlyTheInviteeAnswersTheInvite )
     SW_EXPECT_TRUE( trade._state == TradeState::Invited );
     SW_EXPECT_TRUE( TradeStateMachine::apply( trade, makeCommand( TradeCommandKind::Accept, kInvitee ), getPolicy(), UnixMilliseconds{ 20 } ) == TradeResult::Ok );
     SW_EXPECT_TRUE( trade._state == TradeState::Open );
-    SW_EXPECT_EQUAL( trade._updatedMs, 20 );
+    SW_EXPECT_EQUAL( trade._updated.count(), 20 );
 
     TradeSnapshot declined = makeTrade( TradeState::Invited );
     SW_EXPECT_TRUE( TradeStateMachine::apply( declined, makeCommand( TradeCommandKind::Decline, kInvitee ), getPolicy(), UnixMilliseconds{ 30 } ) == TradeResult::Ok );
@@ -86,7 +86,7 @@ SW_TEST_CASE( TradeStateMachineTest, StrangersCannotTouchTheTrade )
     TradeSnapshot       trade  = makeTrade( TradeState::Open );
     const TradeSnapshot before = trade;
     SW_EXPECT_TRUE( TradeStateMachine::apply( trade, makeCommand( TradeCommandKind::Cancel, 99 ), getPolicy(), UnixMilliseconds{ 10 } ) == TradeResult::NotParty );
-    SW_EXPECT_TRUE( trade._state == before._state && trade._updatedMs == before._updatedMs );
+    SW_EXPECT_TRUE( trade._state == before._state && trade._updated == before._updated );
 }
 
 /** @brief [TradeStateMachineTest] 양쪽이 잠그고 본 버전으로 확정한다 — 한쪽만 잠갔으면 WrongState, 확정은 두 번 해도 Ok(멱등) */
@@ -151,7 +151,7 @@ SW_TEST_CASE( TradeStateMachineTest, OfferRulesRejectBadLegs )
     TradeSnapshot trade = makeTrade( TradeState::Open );
     SW_EXPECT_TRUE( TradeStateMachine::apply( trade, makeOffer( kInviter, { makeLeg( "xp.level", 1 ) } ), getPolicy(), UnixMilliseconds{ 9 } ) == TradeResult::NotTradable );
     SW_EXPECT_EQUAL( trade._arrSide[0]._offerRevision, 0u );
-    SW_EXPECT_EQUAL( trade._updatedMs, 0 );
+    SW_EXPECT_EQUAL( trade._updated.count(), 0 );
 }
 
 /** @brief [TradeStateMachineTest] 취소는 어느 상태에서든 닫고, 닫은 뒤의 닫기는 이유를 바꾸지 않는다 */
@@ -164,6 +164,6 @@ SW_TEST_CASE( TradeStateMachineTest, CancelClosesOnceAndKeepsTheFirstReason )
     SW_EXPECT_TRUE( trade._state == TradeState::Cancelled && trade._closeReason == TradeCloseReason::PartyLeft );
     TradeStateMachine::close( trade, TradeState::Cancelled, TradeCloseReason::Timeout, UnixMilliseconds{ 9 } );
     SW_EXPECT_TRUE( trade._closeReason == TradeCloseReason::PartyLeft );
-    SW_EXPECT_EQUAL( trade._updatedMs, 5 );
+    SW_EXPECT_EQUAL( trade._updated.count(), 5 );
     SW_EXPECT_TRUE( TradeStateMachine::apply( trade, cancel, getPolicy(), UnixMilliseconds{ 10 } ) == TradeResult::WrongState );
 }

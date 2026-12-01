@@ -76,21 +76,21 @@ namespace sw
                 return string( key.view() );
             }
 
-            static SocialLinkStoreRecord encodeLink( SocialLinkState state, int64 sinceMs )
+            static SocialLinkStoreRecord encodeLink( SocialLinkState state, UnixMilliseconds since )
             {
                 SocialLinkStoreRecord record;
-                record._state   = state;
-                record._sinceMs = sinceMs;
+                record._state = state;
+                record._since = since;
                 return record;
             }
 
-            [[nodiscard]] static bool decodeLink( const ServiceRecord& raw, SocialLinkState& outState, int64& outSinceMs )
+            [[nodiscard]] static bool decodeLink( const ServiceRecord& raw, SocialLinkState& outState, UnixMilliseconds& outSince )
             {
                 SocialLinkStoreRecord record;
                 if ( getLinkTable().decode( raw, record ) == false || record._state == SocialLinkState::Count )
                     return false;
-                outState   = record._state;
-                outSinceMs = record._sinceMs;
+                outState = record._state;
+                outSince = record._since;
                 return true;
             }
 
@@ -151,7 +151,7 @@ namespace sw
                     return;
                 }
                 if ( newState != oldState )
-                    inoutTransaction.put( getLinkTable(), key, encodeLink( newState, nowMs.count() ), record._version );
+                    inoutTransaction.put( getLinkTable(), key, encodeLink( newState, nowMs ), record._version );
             }
 
             /** @brief 개수 변화를 트랜잭션에 붙입니다. 바뀌지 않은 개수(상한 판정의 근거)의 버전 조건은 읽기 집합 연결(`ServiceReadSetConnection`)이 붙인다. */
@@ -192,12 +192,12 @@ namespace sw
                 if ( Internal::readOrAbsent( connection, Internal::getLinkTable(), otherKey, otherLink ) == false ||
                      Internal::readOrAbsent( connection, Internal::getCountTable(), countKey, otherCount ) == false )
                     return ServiceStoreResult::Unavailable;
-                SocialLinkState selfState  = SocialLinkState::None;
-                SocialLinkState otherState = SocialLinkState::None;
-                int64           sinceMs    = 0;
-                if ( pSelfLink != nullptr && Internal::decodeLink( *pSelfLink, selfState, sinceMs ) == false )
+                SocialLinkState  selfState  = SocialLinkState::None;
+                SocialLinkState  otherState = SocialLinkState::None;
+                UnixMilliseconds since;
+                if ( pSelfLink != nullptr && Internal::decodeLink( *pSelfLink, selfState, since ) == false )
                     selfState = SocialLinkState::None;
-                if ( otherLink._version != ServiceRecord::kAbsentVersion && Internal::decodeLink( otherLink, otherState, sinceMs ) == false )
+                if ( otherLink._version != ServiceRecord::kAbsentVersion && Internal::decodeLink( otherLink, otherState, since ) == false )
                     otherState = SocialLinkState::None;
                 SocialCounts counts;
                 if ( otherCount._version != ServiceRecord::kAbsentVersion && Internal::decodeCounts( otherCount, counts ) == false )
@@ -304,14 +304,14 @@ namespace sw
                 if ( bReadOk == false )
                     return ServiceStoreResult::Unavailable;
 
-                SocialLinkState selfState  = SocialLinkState::None;
-                SocialLinkState otherState = SocialLinkState::None;
-                int64           sinceMs    = 0;
-                SocialCounts    selfCounts;
-                SocialCounts    otherCounts;
-                if ( selfLink._version != ServiceRecord::kAbsentVersion && Internal::decodeLink( selfLink, selfState, sinceMs ) == false )
+                SocialLinkState  selfState  = SocialLinkState::None;
+                SocialLinkState  otherState = SocialLinkState::None;
+                UnixMilliseconds since;
+                SocialCounts     selfCounts;
+                SocialCounts     otherCounts;
+                if ( selfLink._version != ServiceRecord::kAbsentVersion && Internal::decodeLink( selfLink, selfState, since ) == false )
                     selfState = SocialLinkState::None;
-                if ( otherLink._version != ServiceRecord::kAbsentVersion && Internal::decodeLink( otherLink, otherState, sinceMs ) == false )
+                if ( otherLink._version != ServiceRecord::kAbsentVersion && Internal::decodeLink( otherLink, otherState, since ) == false )
                     otherState = SocialLinkState::None;
                 if ( selfCount._version != ServiceRecord::kAbsentVersion && Internal::decodeCounts( selfCount, selfCounts ) == false )
                     selfCounts = SocialCounts{};
@@ -358,7 +358,7 @@ namespace sw
                 {
                     SocialLink link;
                     const bool bParsed = ServiceKeyUtil::parseHex64( string_view( record._key ).substr( prefix.size() ), link._otherID ) &&
-                                         SocialLogicInternal::decodeLink( record, link._state, link._sinceMs );
+                                         SocialLogicInternal::decodeLink( record, link._state, link._since );
                     if ( bParsed )
                         read._value.push_back( link );
                 }

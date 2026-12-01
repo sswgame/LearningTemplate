@@ -45,8 +45,8 @@ namespace
         message._idempotencyKey     = string( idempotencyKey );
         message._fundingHolder      = LedgerHolder::makeMint();
         message._recipientAccountID = kRecipient;
-        message._createdMs          = createdMs;
-        message._expiresMs          = expiresMs;
+        message._created            = UnixMilliseconds{ createdMs };
+        message._expires            = UnixMilliseconds{ expiresMs };
         ServiceTransaction transaction;
         string             mailKey;
         bool               bReplayed = false;
@@ -205,8 +205,8 @@ namespace
         message._recipientAccountID = recipientID;
         message._actorID            = senderID;
         message._actorKind          = LedgerActorKind::Player;
-        message._createdMs          = kNowMs;
-        message._expiresMs          = expiresMs;
+        message._created            = UnixMilliseconds{ kNowMs };
+        message._expires            = UnixMilliseconds{ expiresMs };
         message._expiryAction       = ServiceMailExpiryAction::ReturnToSender;
         ServiceTransaction transaction;
         string             mailKey;

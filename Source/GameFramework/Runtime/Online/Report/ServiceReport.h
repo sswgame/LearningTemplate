@@ -13,6 +13,7 @@
 #include "Core/Container/vector.h"
 #include "Core/Foundation/TypeAliases.h"
 #include "Core/String/Name/hashed_string.h"
+#include "Core/Time/TimePoint.h"
 
 #include "Engine/Reflection/ReflectionMacros.h"
 
@@ -46,8 +47,8 @@ namespace sw
         string _text{};
         PROPERTY()
         AccountID _senderID{ kInvalidAccountID };
-        PROPERTY()
-        int64 _sentMs{ 0 };
+        PROPERTY( Name = "_sentMs" )
+        UnixMilliseconds _sent{};
     };
 } // namespace sw
 
@@ -79,10 +80,10 @@ namespace sw
         AccountID _targetID{ kInvalidAccountID };
         PROPERTY()
         AccountID _resolverID{ kInvalidAccountID };
-        PROPERTY()
-        int64 _createdMs{ 0 };
-        PROPERTY()
-        int64 _resolvedMs{ 0 };
+        PROPERTY( Name = "_createdMs" )
+        UnixMilliseconds _created{};
+        PROPERTY( Name = "_resolvedMs" )
+        UnixMilliseconds _resolved{};
         PROPERTY()
         ServiceReportStatus _status{ ServiceReportStatus::Open };
         /// 이 빌드가 모르는 칸(배포 중 새 빌드가 더한 칸)이다. PROPERTY 가 아니다 — 영속 읽기가 담고 쓰기가 그대로 싣는다(`ServiceRecordUtil`).

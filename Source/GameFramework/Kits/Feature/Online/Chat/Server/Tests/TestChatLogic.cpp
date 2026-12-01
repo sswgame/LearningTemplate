@@ -243,7 +243,7 @@ namespace
             ChatReportRequest request;
             request._channelID = message._channelID;
             request._reason    = string( reason );
-            request._sentMs    = message._sentMs;
+            request._sent      = message._sent;
             request._serverID  = message._serverID;
             request._sequence  = message._sequence;
             const uint64 tag   = _nextTag++;
@@ -355,7 +355,7 @@ SW_TEST_CASE( ChatLogicTest, SendDeliversToMembers )
     SW_EXPECT_EQUAL( ChatMethod::Send::kID, sent._method );
     SW_EXPECT_EQUAL( string( "hello" ), sent._message._text );
     SW_EXPECT_EQUAL( string( "user11" ), sent._message._senderName );
-    SW_EXPECT_EQUAL( kNowMs, sent._message._sentMs );
+    SW_EXPECT_EQUAL( kNowMs, sent._message._sent.count() );
     SW_EXPECT_EQUAL( kServerA, sent._message._serverID );
     SW_EXPECT_TRUE( sent._message._kind == ChatChannelKind::World );
 

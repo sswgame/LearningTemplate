@@ -134,7 +134,7 @@ namespace sw
     {
         if ( snapshot._tradeID == 0 )
             return;
-        const bool bNewer = snapshot._tradeID != _snapshot._tradeID || snapshot._updatedMs >= _snapshot._updatedMs;
+        const bool bNewer = snapshot._tradeID != _snapshot._tradeID || snapshot._updated >= _snapshot._updated;
         if ( bNewer )
             _snapshot = snapshot;
     }

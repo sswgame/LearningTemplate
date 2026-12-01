@@ -118,7 +118,7 @@ namespace sw
                 return key;
             }
 
-            static string makeHistoryKey( const ChatMessage& message ) { return makeHistoryKey( message._channelID, message._sentMs, message._serverID, message._sequence ); }
+            static string makeHistoryKey( const ChatMessage& message ) { return makeHistoryKey( message._channelID, message._sent.count(), message._serverID, message._sequence ); }
 
             static bool isClientJoinable( ChatChannelKind kind ) { return kind == ChatChannelKind::World || kind == ChatChannelKind::Custom; }
 
@@ -128,8 +128,8 @@ namespace sw
         /** @brief 제재 상태 읽기가 완료로 넘기는 값입니다. */
         struct ChatSanctionResult
         {
-            int64 _muteUntilMs{ 0 };
-            uint8 _bReadOk{ SW_FALSE };
+            UnixMilliseconds _muteUntil{};
+            uint8            _bReadOk{ SW_FALSE };
         };
 
         /** @brief 기록 쓰기가 완료로 넘기는 값입니다. */
@@ -158,7 +158,7 @@ namespace sw
                 if ( result != ServiceStoreResult::Ok )
                     return read;
                 if ( ServiceSanction::isActive( state, ServiceSanctionKind::ChatMute, nowMs.count() ) )
-                    read._muteUntilMs = state._arrUntilMs[ServiceSanctionKind::ChatMute];
+                    read._muteUntil = UnixMilliseconds{ state._arrUntilMs[ServiceSanctionKind::ChatMute] };
                 read._bReadOk = SW_TRUE;
                 return read;
             }
@@ -182,8 +182,8 @@ namespace sw
                     }
                     if ( message._senderID == kInvalidAccountID )
                         continue; // 시스템 메시지다
-                    transaction.put( ChatLogicInternal::getSenderTable(), ChatLogicInternal::makeSenderKey( message._senderID, message._sentMs, historyKey ) );
-                    const string senderIndexKey = ChatLogicInternal::makeSenderIndexKey( message._senderID, message._sentMs );
+                    transaction.put( ChatLogicInternal::getSenderTable(), ChatLogicInternal::makeSenderKey( message._senderID, message._sent.count(), historyKey ) );
+                    const string senderIndexKey = ChatLogicInternal::makeSenderIndexKey( message._senderID, message._sent.count() );
                     VectorUtil::addUnique( listSenderIndexKey, senderIndexKey );
                 }
                 for ( const string& senderIndexKey : listSenderIndexKey )
@@ -233,8 +233,8 @@ namespace sw
                                                   int32 contextCount )
             {
                 using Internal                                      = ChatLogicInternal;
-                const string                             messageKey = Internal::makeHistoryKey( request._channelID, request._sentMs, request._serverID, request._sequence );
-                const string                             cursorKey  = Internal::makeHistoryKey( request._channelID, request._sentMs, request._serverID, static_cast<uint64>( request._sequence ) + 1 );
+                const string                             messageKey = Internal::makeHistoryKey( request._channelID, request._sent.count(), request._serverID, request._sequence );
+                const string                             cursorKey  = Internal::makeHistoryKey( request._channelID, request._sent.count(), request._serverID, static_cast<uint64>( request._sequence ) + 1 );
                 vector<ServiceRecord>                    listRecord;
                 StringBuilder<constant::buffer::kMax256> channelPrefix;
                 channelPrefix.appendFormat( "%#/", request._channelID );
@@ -252,7 +252,7 @@ namespace sw
                     line._senderName        = std::move( message._senderName );
                     line._text              = std::move( message._text );
                     line._senderID          = message._senderID;
-                    line._sentMs            = message._sentMs;
+                    line._sent              = message._sent;
                 }
                 report._targetID = report._listLine.back()._senderID;
                 if ( report._targetID == reporterID )
@@ -261,7 +261,7 @@ namespace sw
                 report._context    = request._channelID;
                 report._reason     = request._reason;
                 report._reporterID = reporterID;
-                report._createdMs  = nowMs.count();
+                report._created    = nowMs;
                 ServiceTransaction transaction;
                 if ( ServiceReportStore::stageOpen( transaction, report, uniqueID ) == false )
                     return ChatServiceResult::fail( OnlineError::kInvalidRequest );
@@ -413,10 +413,10 @@ namespace sw
         _store.submit( [accountID, nowMs]( IServiceStoreConnection& connection )
         { return ChatStoreRun::readSanction( connection, accountID, nowMs ); },
                        [this, accountID, nowMs]( const ChatSanctionResult& read )
-        { applySanction( accountID, read._muteUntilMs, read._bReadOk == SW_TRUE, nowMs ); } );
+        { applySanction( accountID, read._muteUntil, read._bReadOk == SW_TRUE, nowMs ); } );
     }
 
-    void ChatLogic::applySanction( AccountID accountID, int64 muteUntilMs, bool bReadOk, UnixMilliseconds nowMs )
+    void ChatLogic::applySanction( AccountID accountID, UnixMilliseconds muteUntil, bool bReadOk, UnixMilliseconds nowMs )
     {
         const auto memberIt = _mapAccountToMember.find( accountID );
         if ( memberIt == _mapAccountToMember.end() )
@@ -431,7 +431,7 @@ namespace sw
         }
         if ( bReadOk )
         {
-            member._muteUntilMs    = muteUntilMs;
+            member._muteUntil      = muteUntil;
             member._sanctionReadMs = nowMs.count();
         }
         vector<PendingSend> listPending;
@@ -626,9 +626,9 @@ namespace sw
         outRetryAfter = Duration::zero();
         if ( text.empty() || text.size() > static_cast<size_t>( ChatLimit::kMaxTextSize ) )
             return ChatServiceResult::fail( OnlineError::kInvalidRequest );
-        if ( member._muteUntilMs != 0 && nowMs.count() < member._muteUntilMs )
+        if ( member._muteUntil.count() != 0 && nowMs < member._muteUntil )
         {
-            outRetryAfter = UnixMilliseconds{ member._muteUntilMs } - nowMs;
+            outRetryAfter = member._muteUntil - nowMs;
             return ChatResult::Muted;
         }
         const ChatSpamResult spam = _spamGuard.check( accountID, text, nowMs, outRetryAfter );
@@ -677,7 +677,7 @@ namespace sw
         message._senderName  = member._displayName;
         message._recipientID = send._recipientID;
         message._text        = std::move( filtered );
-        message._sentMs      = send._nowMs.count();
+        message._sent        = send._nowMs;
         message._serverID    = _dependencies._serverID;
         message._sequence    = ++_sequence;
 
@@ -810,9 +810,9 @@ namespace sw
         while ( takeCount < _listHistoryQueue.size() && takeCount < static_cast<size_t>( _settings._historyFlushMax ) )
         {
             const ChatMessage& message    = _listHistoryQueue[takeCount];
-            const string       indexKey   = ChatLogicInternal::makeGroupIndexKey( message._channelID, message._sentMs );
+            const string       indexKey   = ChatLogicInternal::makeGroupIndexKey( message._channelID, message._sent.count() );
             const bool         bNewGroup  = _uniqueIndexedGroupKeys.count( indexKey ) == 0 && VectorUtil::contains( listIndexKey, indexKey ) == false;
-            const string       senderKey  = message._senderID == kInvalidAccountID ? string() : ChatLogicInternal::makeSenderIndexKey( message._senderID, message._sentMs );
+            const string       senderKey  = message._senderID == kInvalidAccountID ? string() : ChatLogicInternal::makeSenderIndexKey( message._senderID, message._sent.count() );
             const bool         bNewSender = senderKey.empty() == false && VectorUtil::contains( listSenderIndexKey, senderKey ) == false;
             const size_t       writeCount = ( takeCount + 1 ) * 2 + listIndexKey.size() + listSenderIndexKey.size() + ( bNewGroup ? 1 : 0 ) + ( bNewSender ? 1 : 0 );
             if ( writeCount > static_cast<size_t>( ServiceTransaction::kMaxWriteCount ) )
@@ -1009,7 +1009,7 @@ namespace sw
     void ChatLogic::reportMessage( AccountID accountID, const ChatReportRequest& request, UnixMilliseconds nowMs, uint64 requestTag )
     {
         ChatChannelKind kind           = ChatChannelKind::World;
-        const bool      bInvalidReport = ChatChannelID::parseKind( request._channelID, kind ) == false || request._sentMs < 0 ||
+        const bool      bInvalidReport = ChatChannelID::parseKind( request._channelID, kind ) == false || request._sent.count() < 0 ||
                                     ServiceReportStore::isValidCode( request._reason, ChatLimit::kMaxReasonSize ) == false;
         if ( bInvalidReport )
         {

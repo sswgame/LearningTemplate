@@ -297,10 +297,10 @@ SW_TEST_CASE( AdminToolSubsystemTest, BalanceShowsDebt )
  */
 SW_TEST_CASE( AdminToolSubsystemTest, ClockIsZeroPaddedUTC )
 {
-    SW_EXPECT_EQUAL( string( "00:00:00" ), AdminToolSubsystem::formatClock( 0 ) );
-    SW_EXPECT_EQUAL( string( "09:05:07" ), AdminToolSubsystem::formatClock( ( 9 * 3600 + 5 * 60 + 7 ) * 1000ll ) );
-    SW_EXPECT_EQUAL( string( "23:59:59" ), AdminToolSubsystem::formatClock( ( 3 * 86400 - 1 ) * 1000ll + 999 ) );
-    SW_EXPECT_EQUAL( string( "23:59:59" ), AdminToolSubsystem::formatClock( -1000 ) );
+    SW_EXPECT_EQUAL( string( "00:00:00" ), AdminToolSubsystem::formatClock( UnixMilliseconds{ 0 } ) );
+    SW_EXPECT_EQUAL( string( "09:05:07" ), AdminToolSubsystem::formatClock( UnixMilliseconds{ ( 9 * 3600 + 5 * 60 + 7 ) * 1000ll } ) );
+    SW_EXPECT_EQUAL( string( "23:59:59" ), AdminToolSubsystem::formatClock( UnixMilliseconds{ ( 3 * 86400 - 1 ) * 1000ll + 999 } ) );
+    SW_EXPECT_EQUAL( string( "23:59:59" ), AdminToolSubsystem::formatClock( UnixMilliseconds{ -1000 } ) );
 }
 
 SW_TEST_CASE( AdminToolSubsystemTest, SanctionStates )
@@ -328,20 +328,21 @@ SW_TEST_CASE( AdminToolSubsystemTest, AdjustFieldTakesAPositiveMagnitude )
 /** @brief 결함: 음수 기간은 0 과 같은 뜻(해제 · 끝날 때까지)이 되었고, 큰 기간은 넘쳐 음수 시각이 되었다. */
 SW_TEST_CASE( AdminToolSubsystemTest, EndTimeRefusesNegativeAndOverflow )
 {
-    int64 endMs = -1;
-    SW_REQUIRE_TRUE( AdminToolSubsystem::tryMakeEndMs( 5000, 0, endMs ) );
-    SW_EXPECT_EQUAL( int64( 0 ), endMs ); // 끝 없음
-    SW_REQUIRE_TRUE( AdminToolSubsystem::tryMakeEndMs( 5000, 60, endMs ) );
-    SW_EXPECT_EQUAL( int64( 65000 ), endMs );
+    constexpr UnixMilliseconds kNow{ 5000 };
+    UnixMilliseconds           end{ -1 };
+    SW_REQUIRE_TRUE( AdminToolSubsystem::tryMakeEnd( kNow, 0, end ) );
+    SW_EXPECT_EQUAL( int64( 0 ), end.count() ); // 끝 없음
+    SW_REQUIRE_TRUE( AdminToolSubsystem::tryMakeEnd( kNow, 60, end ) );
+    SW_EXPECT_EQUAL( int64( 65000 ), end.count() );
 
-    endMs = 123;
-    SW_EXPECT_FALSE( AdminToolSubsystem::tryMakeEndMs( 5000, -1, endMs ) );
-    SW_EXPECT_FALSE( AdminToolSubsystem::tryMakeEndMs( 5000, std::numeric_limits<int64>::min(), endMs ) );
-    SW_EXPECT_FALSE( AdminToolSubsystem::tryMakeEndMs( 5000, std::numeric_limits<int64>::max(), endMs ) );
-    SW_EXPECT_FALSE( AdminToolSubsystem::tryMakeEndMs( 5000, std::numeric_limits<int64>::max() / 1000, endMs ) ); // 곱은 맞아도 더하면 넘친다
-    SW_EXPECT_EQUAL( int64( 123 ), endMs );
+    end = UnixMilliseconds{ 123 };
+    SW_EXPECT_FALSE( AdminToolSubsystem::tryMakeEnd( kNow, -1, end ) );
+    SW_EXPECT_FALSE( AdminToolSubsystem::tryMakeEnd( kNow, std::numeric_limits<int64>::min(), end ) );
+    SW_EXPECT_FALSE( AdminToolSubsystem::tryMakeEnd( kNow, std::numeric_limits<int64>::max(), end ) );
+    SW_EXPECT_FALSE( AdminToolSubsystem::tryMakeEnd( kNow, std::numeric_limits<int64>::max() / 1000, end ) ); // 곱은 맞아도 더하면 넘친다
+    SW_EXPECT_EQUAL( int64( 123 ), end.count() );
     const int64 maxSeconds = ( std::numeric_limits<int64>::max() - 5000 ) / 1000;
-    SW_EXPECT_TRUE( AdminToolSubsystem::tryMakeEndMs( 5000, maxSeconds, endMs ) ); // 경계는 들어간다
+    SW_EXPECT_TRUE( AdminToolSubsystem::tryMakeEnd( kNow, maxSeconds, end ) ); // 경계는 들어간다
 }
 
 SW_TEST_CASE( AdminToolSubsystemTest, MethodNames )

@@ -41,8 +41,8 @@ namespace sw
         int32 _maxDurability{ 0 }; ///< 0 이면 내구도가 없는 아이템이다
         PROPERTY( Min = 0, Max = LedgerItemInstance::kMaxEnhanceLevel )
         int32 _enhanceLevel{ 0 };
-        PROPERTY()
-        int64 _createdMs{ 0 };
+        PROPERTY( Name = "_createdMs" )
+        UnixMilliseconds _created{};
         /// 이 빌드가 모르는 칸(배포 중 새 빌드가 더한 칸)이다. PROPERTY 가 아니다 — 영속 읽기가 담고 쓰기가 그대로 싣는다(`ServiceRecordUtil`).
         ServiceRecordUnknownFields _unknownProperties{};
     };

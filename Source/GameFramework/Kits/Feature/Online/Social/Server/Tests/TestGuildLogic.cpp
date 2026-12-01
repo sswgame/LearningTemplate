@@ -232,7 +232,7 @@ SW_TEST_CASE( GuildLogicTest, CreateRegistersUniqueNames )
     SW_EXPECT_EQUAL( 1, got._info._memberCount );
     SW_REQUIRE_EQUAL( size_t( 1 ), got._info._listMember.size() );
     SW_EXPECT_TRUE( got._info._listMember[0]._role == GuildRole::Master );
-    SW_EXPECT_EQUAL( kNowMs, got._info._listMember[0]._joinedMs );
+    SW_EXPECT_EQUAL( kNowMs, got._info._listMember[0]._joined.count() );
 
     SW_EXPECT_TRUE( rig.run( GuildOperation::Create, kMaster, kInvalidAccountID, "Other" )._result == SocialResult::AlreadyInGuild );
     SW_EXPECT_TRUE( rig.run( GuildOperation::Create, kMember, kInvalidAccountID, "dRAGONS" )._result == SocialResult::GuildNameTaken );
@@ -535,7 +535,7 @@ SW_TEST_CASE( GuildLogicTest, ApplicationsFlow )
     SW_EXPECT_TRUE( rig.run( GuildOperation::ListApplications, kMember )._result == SocialResult::NotAllowed );
     const GuildCompletion listed = rig.run( GuildOperation::ListApplications, kOfficer );
     SW_REQUIRE_EQUAL( size_t( 2 ), listed._listApplication.size() );
-    SW_EXPECT_EQUAL( kNowMs, listed._listApplication[0]._appliedMs );
+    SW_EXPECT_EQUAL( kNowMs, listed._listApplication[0]._applied.count() );
 
     SW_EXPECT_TRUE( rig.run( GuildOperation::Approve, kMember, kOutside )._result == SocialResult::NotAllowed );
     SW_EXPECT_TRUE( rig.run( GuildOperation::Approve, kOfficer, 77 )._result == SocialResult::NotFound );
@@ -1201,8 +1201,8 @@ namespace
         static void putApplication( MemoryServiceDatabase& database, const string& key, int64 appliedMs, int64 expiresMs )
         {
             GuildApplicationStoreRecord record;
-            record._appliedMs = appliedMs;
-            record._expiresMs = expiresMs;
+            record._applied = UnixMilliseconds{ appliedMs };
+            record._expires = UnixMilliseconds{ expiresMs };
             ServiceTransaction transaction;
             transaction.put( getApplicationTable(), key, record );
             commit( database, transaction );
