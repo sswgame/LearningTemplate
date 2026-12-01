@@ -7,6 +7,7 @@
 
 #include "Engine/Content/AssetTypeRegistry.h"
 #include "Engine/Module/ModuleSharedAssetCache.h"
+#include "Engine/Reflection/TypeInfo.h"
 #include "Engine/Reflection/TypeRegistry.h"
 #include "Engine/Serialization/XML/XMLDocument.h"
 #include "Engine/Serialization/XML/XMLFields.h"
@@ -21,12 +22,22 @@ namespace sw
         struct InteractionCatalogInternal
         {
             // <Interaction> 은 상호작용 칸(InteractionDef)과 첫 단계 칸(InteractionStepDef)을 함께 적는다 — 두 스키마가 서로의 칸을 손 읽기로 넘긴다.
-            static constexpr const utf8* kArrStepField[]        = { "prompt", "mode", "duration", "presses", "decay", "maxParticipants", "delayMin", "delayMax", "window", "montage", "pairedAnimation", "interactorRole", "interactableRole" };
-            static constexpr const utf8* kArrInteractionField[] = { "id", "maxDistance", "maxAngle", "cooldown", "lineOfSight", "requiredTags", "forbiddenTags", "alignment", "highlight", "highlightColor", "authority",
-                                                                    "startEffect", "completeEffect", "cancelEffect", "endStartEffect" };
+            // 넘길 이름은 상대 스키마의 PROPERTY 에서 얻는다. 손으로 적은 표는 칸 이름이 바뀔 때 따라오지 않았다.
+            static bool isFieldOf( const TypeInfo& typeInfo, const utf8* pName )
+            {
+                for ( const PropertyInfo& prop : typeInfo.getPropertiesWithBase() )
+                {
+                    if ( XMLNode::isSameName( pName, XMLFields::getAttributeName( prop ).c_str() ) )
+                        return true;
+                }
+                return false;
+            }
 
-            static bool isStepField( const utf8* pName ) { return XMLNode::isKnownName( pName, kArrStepField ); }
-            static bool isInteractionField( const utf8* pName ) { return XMLNode::isKnownName( pName, kArrInteractionField ); }
+            static bool isStepField( const utf8* pName ) { return isFieldOf( *InteractionStepDef::StaticType(), pName ) || XMLNode::isSameName( pName, "pairedAnimation" ); }
+            static bool isInteractionField( const utf8* pName )
+            {
+                return isFieldOf( *InteractionDef::StaticType(), pName ) || XMLNode::isSameName( pName, "requiredTags" ) || XMLNode::isSameName( pName, "forbiddenTags" );
+            }
 
             static void readTags( string_view text, TagContainer& outTags )
             {
@@ -34,7 +45,7 @@ namespace sw
                 { outTags.addTag( TagID::request( token ) ); } );
             }
 
-            /** @brief 단계 속성(mode, prompt, montage, duration, presses, decay, maxParticipants, pairedAnimation, interactorRole, interactableRole)을 읽습니다. 빠진 속성은 @p inoutStep 의 값을 그대로 둡니다. */
+            /** @brief 단계 속성(mode, prompt, montage, durationSeconds, presses, decay, maxParticipants, pairedAnimation, interactorRole, interactableRole)을 읽습니다. 빠진 속성은 @p inoutStep 의 값을 그대로 둡니다. */
             [[nodiscard]] static bool readStep( const XMLNode& node, InteractionStepDef& inoutStep, ValidationContext& context, XMLFields::AcceptAttributeFunction pfnOtherField )
             {
                 // 칸은 InteractionStepDef 의 PROPERTY(적지 않은 칸은 @p inoutStep 의 값 그대로). 페어드 애니메이션 경로 목록만 손으로 푼다.

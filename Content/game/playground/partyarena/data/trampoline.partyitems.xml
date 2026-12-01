@@ -1,7 +1,7 @@
 <?xml version="1.0" encoding="utf-8"?>
 <?asset guid="2348b0e431d001a7e61414692c11bf80"?>
 <!-- 파티 아레나(minigames/partyarena)의 나오는 아이템과 가중치. 아이템의 효과 이름(<PartyItem>)과 수치(<Stats>)는 common/data/items.xml 이고 트램펄린 무대(TrampolineArena)가 읽는다. -->
-<PartyItems minInterval="4" maxInterval="7" lifetime="8" height="1.2" maxActive="2">
+<PartyItems minIntervalSeconds="4" maxIntervalSeconds="7" lifetime="8" height="1.2" maxActive="2">
 	<Spawn item="spring" weight="3"/>
 	<Spawn item="anvil" weight="2"/>
 	<Spawn item="bubble" weight="2"/>

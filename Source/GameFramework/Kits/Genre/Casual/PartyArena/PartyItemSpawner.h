@@ -121,7 +121,7 @@ namespace sw
 {
     /**
      * @class PartyItemSpawner
-     * @brief `<PartyItems minInterval="4" maxInterval="8" lifetime="10" radius="6" height="1.5" maxActive="2"><Spawn item="spring" weight="3"/><Spawn item="anvil" weight="2"/></PartyItems>` 를 읽습니다.
+     * @brief `<PartyItems minIntervalSeconds="4" maxIntervalSeconds="8" lifetime="10" radius="6" height="1.5" maxActive="2"><Spawn item="spring" weight="3"/><Spawn item="anvil" weight="2"/></PartyItems>` 를 읽습니다.
      * @details 아이템의 효과 · 수치는 공통 `ItemCatalog` 의 `PartyItem` 조각과 `<Stats>` 다. 한 아이템을 두 번 적으면 오류이고 뒤의 줄을 넣지 않는다.
      */
     class SW_KIT_API PartyItemSpawner : public XMLCatalog<PartyItemSpawner>
