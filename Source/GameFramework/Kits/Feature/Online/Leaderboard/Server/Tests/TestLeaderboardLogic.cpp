@@ -761,7 +761,7 @@ SW_TEST_CASE( LeaderboardLogicTest, AchievementUnlocksOnce )
     rig._service.readAchievements( 1, "", LeaderboardLimit::kMaxAchievementCount, 77 );
     const LeaderboardCompletion achievements = rig.take( 77 );
     SW_REQUIRE_EQUAL( size_t( 1 ), achievements._listAchievement.size() );
-    SW_EXPECT_EQUAL( kNow.count(), achievements._listAchievement[0]._unlockedMs );
+    SW_EXPECT_TRUE( achievements._listAchievement[0]._unlockedMs == kNow );
 }
 
 /** @brief [LeaderboardLogicTest] 업적 저장이 실패하면 달성도 우편도 없고, 다음 통계 변화에서 다시 시도한다 */
@@ -800,7 +800,7 @@ SW_TEST_CASE( LeaderboardLogicTest, ProgressMasksHiddenAchievements )
     SW_EXPECT_EQUAL( string( "b_open" ), before._listProgress[1]._achievementID );
     SW_EXPECT_EQUAL( int64( 5 ), before._listProgress[1]._progress );
     SW_EXPECT_EQUAL( int64( 10 ), before._listProgress[1]._threshold );
-    SW_EXPECT_EQUAL( int64( 0 ), before._listProgress[1]._unlockedMs );
+    SW_EXPECT_TRUE( before._listProgress[1]._unlockedMs == UnixMilliseconds{} );
 
     (void)rig.stat( 1, "kills", 25, LeaderboardUpdate::Latest );
     rig._service.readAchievementProgress( 1, 78 );
@@ -808,7 +808,7 @@ SW_TEST_CASE( LeaderboardLogicTest, ProgressMasksHiddenAchievements )
     SW_REQUIRE_EQUAL( size_t( 2 ), after._listProgress.size() );
     SW_EXPECT_EQUAL( string( "a_hidden" ), after._listProgress[0]._achievementID );
     SW_EXPECT_EQUAL( int64( 25 ), after._listProgress[0]._progress );
-    SW_EXPECT_EQUAL( kNow.count(), after._listProgress[0]._unlockedMs );
+    SW_EXPECT_TRUE( after._listProgress[0]._unlockedMs == kNow );
 }
 
 /** @brief [LeaderboardLogicTest] 친구 순위: 점수 없는 계정은 빠지고 같은 계정은 한 번이며, 영속 값이라 캐시를 잃어도 같다. 비었거나 상한을 넘으면 Invalid */

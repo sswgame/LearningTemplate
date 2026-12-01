@@ -10,16 +10,17 @@ using namespace sw;
 
 namespace
 {
-    constexpr int64 kMinuteMs = 60 * 1000;
-    constexpr int64 kDayMs    = 24 * 60 * kMinuteMs;
+    constexpr Duration         kMinute = Duration::fromSeconds( constant::time::kSecondsPerMinute );
+    constexpr Duration         kDay    = 24 * 60 * kMinute;
+    constexpr UnixMilliseconds kEpoch{};
 
-    LiveEventDef makeOnce( int64 startMs, int64 endMs )
+    LiveEventDef makeOnce( UnixMilliseconds start, UnixMilliseconds end )
     {
         LiveEventDef definition;
         definition._eventID = "spring.sale";
         definition._kind    = "shop_sale";
-        definition._start   = UnixMilliseconds{ startMs };
-        definition._end     = UnixMilliseconds{ endMs };
+        definition._start   = start;
+        definition._end     = end;
         return definition;
     }
 } // namespace
@@ -27,7 +28,7 @@ namespace
 /** @brief [LiveEventRulesTest] 한 번짜리 이벤트는 시작 시각에 열리고 끝 시각에 닫힌다(반열림), 창의 끝은 정의의 끝이다 */
 SW_TEST_CASE( LiveEventRulesTest, OnceEventIsOpenInsideItsHalfOpenRange )
 {
-    const LiveEventDef definition = makeOnce( 1000, 5000 );
+    const LiveEventDef definition = makeOnce( UnixMilliseconds{ 1000 }, UnixMilliseconds{ 5000 } );
     SW_REQUIRE_TRUE( LiveEventRules::isValid( definition ) );
     UnixMilliseconds windowStart{};
     UnixMilliseconds windowEnd{};
@@ -42,27 +43,27 @@ SW_TEST_CASE( LiveEventRulesTest, OnceEventIsOpenInsideItsHalfOpenRange )
 /** @brief [LiveEventRulesTest] 매일 반복은 UTC 회차(시작 분 · 길이) 안에서만 열리고, 창의 시작 · 끝을 돌려주며, 정의 구간 밖의 회차는 열리지 않는다 */
 SW_TEST_CASE( LiveEventRulesTest, DailyEventOpensOnlyInsideEachOccurrence )
 {
-    LiveEventDef definition       = makeOnce( 0, 10 * kDayMs );
+    LiveEventDef definition       = makeOnce( kEpoch, kEpoch + 10 * kDay );
     definition._recurrence        = LiveEventRecurrence::Daily;
     definition._activeMinuteOfDay = 60; // 01:00 UTC
-    definition._activeDurationMs  = sw::Duration::fromMilliseconds( 30 * kMinuteMs );
+    definition._activeDurationMs  = 30 * kMinute;
     SW_REQUIRE_TRUE( LiveEventRules::isValid( definition ) );
 
-    const UnixMilliseconds dayTwo{ 2 * kDayMs };
+    const UnixMilliseconds dayTwo = kEpoch + 2 * kDay;
     UnixMilliseconds       windowStart{};
     UnixMilliseconds       windowEnd{};
-    SW_EXPECT_FALSE( LiveEventRules::findOpenWindow( definition, dayTwo + sw::Duration::fromMilliseconds( 59 * kMinuteMs ), windowStart, windowEnd ) );
-    SW_REQUIRE_TRUE( LiveEventRules::findOpenWindow( definition, dayTwo + sw::Duration::fromMilliseconds( 70 * kMinuteMs ), windowStart, windowEnd ) );
-    SW_EXPECT_TRUE( windowStart == dayTwo + sw::Duration::fromMilliseconds( 60 * kMinuteMs ) );
-    SW_EXPECT_TRUE( windowEnd == dayTwo + sw::Duration::fromMilliseconds( 90 * kMinuteMs ) );
-    SW_EXPECT_FALSE( LiveEventRules::findOpenWindow( definition, dayTwo + sw::Duration::fromMilliseconds( 90 * kMinuteMs ), windowStart, windowEnd ) );
-    SW_EXPECT_FALSE( LiveEventRules::findOpenWindow( definition, UnixMilliseconds{ 11 * kDayMs + 70 * kMinuteMs }, windowStart, windowEnd ) ); // 정의가 끝났다
+    SW_EXPECT_FALSE( LiveEventRules::findOpenWindow( definition, dayTwo + 59 * kMinute, windowStart, windowEnd ) );
+    SW_REQUIRE_TRUE( LiveEventRules::findOpenWindow( definition, dayTwo + 70 * kMinute, windowStart, windowEnd ) );
+    SW_EXPECT_TRUE( windowStart == dayTwo + 60 * kMinute );
+    SW_EXPECT_TRUE( windowEnd == dayTwo + 90 * kMinute );
+    SW_EXPECT_FALSE( LiveEventRules::findOpenWindow( definition, dayTwo + 90 * kMinute, windowStart, windowEnd ) );
+    SW_EXPECT_FALSE( LiveEventRules::findOpenWindow( definition, kEpoch + 11 * kDay + 70 * kMinute, windowStart, windowEnd ) ); // 정의가 끝났다
 }
 
 /** @brief [LiveEventRulesTest] 대상: 지역 목록이 있으면 그 지역만, 최소 빌드 미만은 안 보이고, 출시 비율 0 은 아무에게도 · 전부는 모두에게 보인다 */
 SW_TEST_CASE( LiveEventRulesTest, AudienceMatchesRegionBuildAndRollout )
 {
-    LiveEventDef definition     = makeOnce( 0, kDayMs );
+    LiveEventDef definition     = makeOnce( kEpoch, kEpoch + kDay );
     definition._listRegion      = { "eu" };
     definition._minBuildVersion = 5;
     SW_EXPECT_TRUE( LiveEventRules::isAudienceMatch( definition, 42, "eu", 5 ) );
@@ -81,15 +82,15 @@ SW_TEST_CASE( LiveEventRulesTest, AudienceMatchesRegionBuildAndRollout )
 /** @brief [LiveEventRulesTest] 정의 검사: id 형식 · 끝이 시작 뒤 · 반복이면 회차 길이 · 출시 비율 범위를 본다 */
 SW_TEST_CASE( LiveEventRulesTest, InvalidDefinitionsAreRejected )
 {
-    SW_EXPECT_TRUE( LiveEventRules::isValid( makeOnce( 0, 1 ) ) );
-    SW_EXPECT_FALSE( LiveEventRules::isValid( makeOnce( 5, 5 ) ) );
-    LiveEventDef badID = makeOnce( 0, 1 );
+    SW_EXPECT_TRUE( LiveEventRules::isValid( makeOnce( UnixMilliseconds{ 0 }, UnixMilliseconds{ 1 } ) ) );
+    SW_EXPECT_FALSE( LiveEventRules::isValid( makeOnce( UnixMilliseconds{ 5 }, UnixMilliseconds{ 5 } ) ) );
+    LiveEventDef badID = makeOnce( UnixMilliseconds{ 0 }, UnixMilliseconds{ 1 } );
     badID._eventID     = "Spring Sale";
     SW_EXPECT_FALSE( LiveEventRules::isValid( badID ) );
-    LiveEventDef noDuration = makeOnce( 0, kDayMs );
+    LiveEventDef noDuration = makeOnce( kEpoch, kEpoch + kDay );
     noDuration._recurrence  = LiveEventRecurrence::Daily;
     SW_EXPECT_FALSE( LiveEventRules::isValid( noDuration ) );
-    LiveEventDef overRollout        = makeOnce( 0, 1 );
+    LiveEventDef overRollout        = makeOnce( UnixMilliseconds{ 0 }, UnixMilliseconds{ 1 } );
     overRollout._rolloutBasisPoints = 10001;
     SW_EXPECT_FALSE( LiveEventRules::isValid( overRollout ) );
 }

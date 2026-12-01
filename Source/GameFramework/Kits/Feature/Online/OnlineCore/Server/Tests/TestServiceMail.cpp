@@ -139,7 +139,7 @@ SW_TEST_CASE( ServiceMailTest, RejectsInvalidMessages )
  */
 SW_TEST_CASE( ServiceMailTest, SentRecordExpiresByRetentionRule )
 {
-    constexpr int64              kRetentionMs = 1000000;
+    constexpr sw::Duration       kRetention = sw::Duration::fromMilliseconds( 1000000 );
     sw::MemoryServiceDatabase    database;
     const sw::ServiceMailMessage reward = makeReward( "reward.sent.ttl", 5 );
     sw::string                   mailKey;
@@ -157,16 +157,16 @@ SW_TEST_CASE( ServiceMailTest, SentRecordExpiresByRetentionRule )
     sw::ServiceStoreTestAccess::putBytes( broken, sw::ServiceMail::getSentTable(), "0000000000000016/broken", sw::vector<uint8>{ 'x' }, sw::ServiceRecord::kAbsentVersion );
     SW_REQUIRE_TRUE( database.commit( broken ) == sw::ServiceStoreResult::Ok );
 
-    sw::ServiceTTLRule        rule = sw::ServiceMail::makeSentTTLRule( sw::Duration::fromMilliseconds( kRetentionMs ) ); // 운영과 같은 TTL 색인 규칙
+    sw::ServiceTTLRule        rule = sw::ServiceMail::makeSentTTLRule( kRetention ); // 운영과 같은 TTL 색인 규칙
     sw::ServiceTTLSweepReport report;
-    SW_REQUIRE_TRUE( sw::ServiceTTLRule::sweep( database, rule, kNow + sw::Duration::fromMilliseconds( kRetentionMs - 1 ), 64, 64, report ) == sw::ServiceStoreResult::Ok );
+    SW_REQUIRE_TRUE( sw::ServiceTTLRule::sweep( database, rule, kNow + kRetention - sw::Duration::fromMilliseconds( 1 ), 64, 64, report ) == sw::ServiceStoreResult::Ok );
     SW_EXPECT_EQUAL( 2, database.countRecords( sw::ServiceMail::getSentTable() ) );
     sw::string again;
     SW_REQUIRE_TRUE( send( database, reward, again, bReplayed ) == sw::LedgerResult::Ok );
     SW_EXPECT_TRUE( bReplayed ); // 보존 기간 안이라 재생이다
 
     rule._cursor.clear();
-    SW_REQUIRE_TRUE( sw::ServiceTTLRule::sweep( database, rule, kNow + sw::Duration::fromMilliseconds( kRetentionMs ), 64, 64, report ) == sw::ServiceStoreResult::Ok );
+    SW_REQUIRE_TRUE( sw::ServiceTTLRule::sweep( database, rule, kNow + kRetention, 64, 64, report ) == sw::ServiceStoreResult::Ok );
     SW_EXPECT_EQUAL( 1, report._deletedCount );
     SW_EXPECT_EQUAL( 1, database.countRecords( sw::ServiceMail::getSentTable() ) ); // 깨진 기록만 남는다
     SW_EXPECT_EQUAL( 1, database.countRecords( sw::ServiceMail::getMailTable() ) ); // 우편은 TTL 규칙이 아니라 우편함 정리가 지운다

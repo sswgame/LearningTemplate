@@ -637,8 +637,12 @@ namespace sw
                                                  {
                     AchievementState achievement;
                     achievement._achievementID = string( achievementID );
-                    if ( LeaderboardLogicInternal::decodeScore( record, achievement._unlockedMs ) )
+                    int64 unlockedCount        = 0; // 업적 표는 점수 표와 같은 정수 값 레코드다
+                    if ( LeaderboardLogicInternal::decodeScore( record, unlockedCount ) )
+                    {
+                        achievement._unlockedMs = UnixMilliseconds{ unlockedCount };
                         read._value._listAchievement.push_back( std::move( achievement ) );
+                    }
                     return true;
                 } );
                 if ( bRead == false )
@@ -676,12 +680,14 @@ namespace sw
                 for ( const OnlineAchievementDef& definition : listDefinition )
                 {
                     AchievementProgress progress;
-                    if ( findValue( listAchievementRecord, prefix.size(), definition._achievementID, progress._unlockedMs ) == false )
+                    int64               unlockedCount = 0;
+                    if ( findValue( listAchievementRecord, prefix.size(), definition._achievementID, unlockedCount ) == false )
                     {
                         read._value.clear();
                         return read;
                     }
-                    if ( definition._bHidden && progress._unlockedMs == 0 )
+                    progress._unlockedMs = UnixMilliseconds{ unlockedCount };
+                    if ( definition._bHidden && progress._unlockedMs == UnixMilliseconds{} )
                     {
                         progress._bHidden = SW_TRUE;
                         read._value.push_back( std::move( progress ) );
@@ -1207,7 +1213,7 @@ namespace sw
                 {
                     _store.submit( [achievement = achievement, accountID, now]( IServiceStoreConnection& connection )
                     { return LeaderboardStoreRun::unlockAchievement( connection, achievement, accountID, now ); },
-                                   [this, accountID, state = AchievementState{ achievement._achievementID, now.count() }]( bool bUnlocked )
+                                   [this, accountID, state = AchievementState{ achievement._achievementID, now }]( bool bUnlocked )
                     { applyAchievementUnlock( accountID, state, bUnlocked ); } );
                 }
             }

@@ -44,11 +44,11 @@ namespace sw
      */
     struct AdminSanctionLimit
     {
-        int64 _supportMaxMs{ 0 };  ///< Support 가 걸 수 있는 최대 길이(채팅 금지)
-        int64 _operatorMaxMs{ 0 }; ///< Operator 가 걸 수 있는 최대 길이(채팅 금지 · 정지)
+        Duration _supportMax{};  ///< Support 가 걸 수 있는 최대 길이(채팅 금지)
+        Duration _operatorMax{}; ///< Operator 가 걸 수 있는 최대 길이(채팅 금지 · 정지)
 
         /** @brief 두 상한이 모두 있으면 true 입니다. */
-        [[nodiscard]] bool isSet() const { return _supportMaxMs > 0 && _operatorMaxMs > 0; }
+        [[nodiscard]] bool isSet() const { return _supportMax > Duration::zero() && _operatorMax > Duration::zero(); }
     };
 
     struct AdminCommand

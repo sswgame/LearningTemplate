@@ -72,7 +72,7 @@ namespace
             registration._providerID   = string( providerID );
             registration._token        = string( token );
             registration._locale       = "ko-KR";
-            registration._registeredMs = registered.count();
+            registration._registeredMs = registered;
             _dispatcher.registerDevice( accountID, registration, 0 );
             poll();
         }

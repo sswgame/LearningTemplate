@@ -63,7 +63,7 @@ namespace sw
             return;
         }
         PushDeviceRegistration registration = request;
-        registration._registeredMs          = context._now.count(); // 등록 시각은 서버 시계로 정한다. 한도를 넘으면 가장 오래된 것을 밀어낸다
+        registration._registeredMs          = context._now; // 등록 시각은 서버 시계로 정한다. 한도를 넘으면 가장 오래된 것을 밀어낸다
         _pDispatcher->registerDevice( context._accountID, registration, call._callID );
     }
 

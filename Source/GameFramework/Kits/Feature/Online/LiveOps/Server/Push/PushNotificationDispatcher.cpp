@@ -147,10 +147,10 @@ namespace sw
                     vector<ServiceRecord> listRecord;
                     if ( Internal::listDevices( connection, accountID, listRecord ) != ServiceStoreResult::Ok )
                         return LiveOpsServiceResult::fail( OnlineError::kUnavailable );
-                    bool          bReplacing  = false;
-                    const string* pOldestKey  = nullptr;
-                    int64         oldestMs    = 0;
-                    int32         deviceCount = 0;
+                    bool             bReplacing = false;
+                    const string*    pOldestKey = nullptr;
+                    UnixMilliseconds oldest{};
+                    int32            deviceCount = 0;
                     for ( const ServiceRecord& record : listRecord )
                     {
                         ++deviceCount;
@@ -158,10 +158,10 @@ namespace sw
                         PushDeviceRegistration registration;
                         if ( PushNotificationDispatcherInternal::getDeviceTable().decode( record, registration ) == false )
                             return LiveOpsServiceResult::fail( OnlineError::kUnavailable ); // 손상된 영속 레코드는 건너뛰지 않고 이 쓰기를 Unavailable 로 끝낸다
-                        if ( record._key != key && ( pOldestKey == nullptr || registration._registeredMs < oldestMs ) )
+                        if ( record._key != key && ( pOldestKey == nullptr || registration._registeredMs < oldest ) )
                         {
                             pOldestKey = &record._key;
-                            oldestMs   = registration._registeredMs;
+                            oldest     = registration._registeredMs;
                         }
                     }
                     const bool bEvictOldestDevice = bReplacing == false && deviceCount >= maxDevicePerAccount && pOldestKey != nullptr;
