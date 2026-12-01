@@ -10,6 +10,7 @@
 #include "Core/Foundation/TypeAliases.h"
 
 #include "Engine/Graphics/RHI/RHICapabilities.h"
+#include "Engine/Graphics/RHI/RHIConstants.h"
 #include "Engine/Graphics/RenderState/RenderState.h"
 #include "Engine/Graphics/Shader/Binding/ShaderBindingSlots.h"
 
@@ -30,10 +31,20 @@ namespace sw
         static constexpr uint32 kMinPerStageStorageBuffers = shaderslot::kSRVSlotCount + shaderslot::kComputeUAVSlotCount;
         /// @brief 파이프라인 레이아웃이 선언하는 푸시 상수 바이트입니다. 명세 최솟값 이하임을 ShaderBindingSlots.h 가 static_assert 로 본다.
         static constexpr uint32 kPushConstantBytes = shaderslot::kRootConstantBytes;
+        /// @brief 슬롯 세트(set 0)의 동적 UBO 수입니다(b 띠, `VulkanRHIDevice::createDescriptorResources`).
+        static constexpr uint32 kMinSetUniformBuffersDynamic = shaderslot::kConstantBufferSlotCount;
+        static_assert( kMinSetUniformBuffersDynamic <= 8, "maxDescriptorSetUniformBuffersDynamic 의 명세 최솟값(8)을 넘으면 장치 고르기가 장치를 건너뛰기 시작한다" );
 
         uint32 _maxComputeWorkGroupInvocations{ 0 };
         uint32 _maxComputeWorkGroupSizeX{ 0 };
         uint32 _maxPerStageDescriptorStorageBuffers{ 0 };
+        /// @name 슬롯 세트의 동적 UBO 한도입니다. 파이프라인 레이아웃에 update-after-bind 세트(텍스처 세트)가 함께 있어 두 한도를 모두 본다
+        ///       (VUID-VkPipelineLayoutCreateInfo-descriptorType-03030 · VUID-VkPipelineLayoutCreateInfo-pSetLayouts-03038).
+        /// @{
+        uint32 _maxSetUniformBuffersDynamic{ 0 };                ///< VkPhysicalDeviceLimits::maxDescriptorSetUniformBuffersDynamic
+        uint32 _maxSetUpdateAfterBindUniformBuffersDynamic{ 0 }; ///< VkPhysicalDeviceVulkan12Properties::maxDescriptorSetUpdateAfterBindUniformBuffersDynamic
+        /// @}
+        uint32 _minUniformBufferOffsetAlignment{ 0 }; ///< VkPhysicalDeviceLimits::minUniformBufferOffsetAlignment(동적 오프셋은 이 배수여야 한다)
         uint32 _maxPushConstantsSize{ 0 };
         uint32 _maxColorAttachments{ 0 };
         /// @name 텍스처 세트(set 1)의 update-after-bind 한도입니다(VkPhysicalDeviceVulkan12Properties). 두 배열이 `shaderslot::bindless` 의 칸 수만큼 선언된다.
@@ -70,6 +81,16 @@ namespace sw
             return ( _subgroupSupportedStages & kShaderStageCompute ) != 0 && ( _subgroupSupportedOperations & kWaveOperations ) == kWaveOperations;
         }
 
+        /**
+         * @brief 상수 버퍼 오프셋(링 칸 · 페이지 구간, 모두 `constant::render::kConstantBufferAlignment` 배수)을 동적 오프셋으로 받는 장치인지입니다.
+         * @details 동적 오프셋은 minUniformBufferOffsetAlignment 의 배수여야 한다(VUID-vkCmdBindDescriptorSets-pDynamicOffsets-01971). 명세가 그 값을 256 이하의 2 의 거듭제곱으로 묶지만
+         *          엔진 정렬이 그것을 나누는지는 장치 값으로 본다(GL 의 GL_UNIFORM_BUFFER_OFFSET_ALIGNMENT 검사와 같은 자리).
+         */
+        [[nodiscard]] bool isConstantBufferAlignmentAccepted() const
+        {
+            return _minUniformBufferOffsetAlignment != 0 && constant::render::kConstantBufferAlignment % _minUniformBufferOffsetAlignment == 0;
+        }
+
         /** @brief 필수에 못 미친 첫 항목의 이름입니다(건너뛴 이유로 로그에 싣는다). 모두 넘으면 nullptr 입니다. */
         [[nodiscard]] const utf8* findMissingRequirement() const
         {
@@ -79,6 +100,10 @@ namespace sw
                 return "maxComputeWorkGroupInvocations / maxComputeWorkGroupSize[0]";
             if ( _maxPerStageDescriptorStorageBuffers < kMinPerStageStorageBuffers )
                 return "maxPerStageDescriptorStorageBuffers";
+            if ( _maxSetUniformBuffersDynamic < kMinSetUniformBuffersDynamic || _maxSetUpdateAfterBindUniformBuffersDynamic < kMinSetUniformBuffersDynamic )
+                return "maxDescriptorSetUniformBuffersDynamic / maxDescriptorSetUpdateAfterBindUniformBuffersDynamic";
+            if ( isConstantBufferAlignmentAccepted() == false )
+                return "minUniformBufferOffsetAlignment";
             if ( _maxPushConstantsSize < kPushConstantBytes )
                 return "maxPushConstantsSize";
             // G버퍼(판 3)가 여섯 장을 함께 쓴다. Vulkan 의 최소 보장은 4 라 장치마다 본다(DX · GL · WebGPU 는 8 을 보장한다).
