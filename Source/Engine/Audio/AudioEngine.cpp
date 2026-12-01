@@ -1140,7 +1140,7 @@ namespace sw
             if ( seconds < 0.0f )
             {
                 const bool bEvent = slot._instanceIndex.has_value() && _listInstance[*slot._instanceIndex]._pDesc != nullptr;
-                seconds           = bEvent ? static_cast<float32>( _listInstance[*slot._instanceIndex]._pDesc->_fadeOutSeconds.toSeconds() ) : 0.0f;
+                seconds           = bEvent ? _listInstance[*slot._instanceIndex]._pDesc->_fadeOutSeconds.toSecondsFloat32() : 0.0f;
             }
             const uint32 fadeFrames            = static_cast<uint32>( seconds * static_cast<float32>( AudioBlockView::kSampleRate ) );
             const bool   bStopVoiceImmediately = slot._bWaitingForClip || fadeFrames == 0 || slot._bVirtual || slot._voice.isPaused(); // 멈춘 보이스는 페이드가 흐르지 않는다
@@ -1198,7 +1198,7 @@ namespace sw
         if ( slot._fadeInSeconds > Duration::zero() )
         {
             slot._voice.setFade( 0.0f, 0, 0, false );
-            slot._voice.setFade( 1.0f, static_cast<uint32>( static_cast<float32>( slot._fadeInSeconds.toSeconds() ) * static_cast<float32>( AudioBlockView::kSampleRate ) ), 0, false );
+            slot._voice.setFade( 1.0f, static_cast<uint32>( slot._fadeInSeconds.toSecondsFloat32() * static_cast<float32>( AudioBlockView::kSampleRate ) ), 0, false );
         }
         slot._bWaitingForClip = false;
     }
@@ -1216,7 +1216,7 @@ namespace sw
     void AudioEngine::updateEmitters()
     {
         // 한 극 추종: 블록마다 남은 차이의 (1 − e^(−블록/τ)) 만큼 다가간다.
-        const float32 smoothing    = static_cast<float32>( _pMixer->getDesc()._occlusion._smoothingSeconds.toSeconds() );
+        const float32 smoothing    = _pMixer->getDesc()._occlusion._smoothingSeconds.toSecondsFloat32();
         const float32 blockSeconds = static_cast<float32>( AudioBlockView::kBlockFrameCount ) / static_cast<float32>( AudioBlockView::kSampleRate );
         const float32 step         = smoothing <= 0.0f ? 1.0f : 1.0f - MathUtil::pow( MathUtil::kEuler, -blockSeconds / smoothing );
         for ( auto& entry : _mapEmitter )
@@ -1401,7 +1401,7 @@ namespace sw
     {
         if ( _pMixer == nullptr )
             return 0;
-        return static_cast<uint32>( static_cast<float32>( _pMixer->getDesc()._voiceStealFadeSeconds.toSeconds() ) * static_cast<float32>( AudioBlockView::kSampleRate ) );
+        return static_cast<uint32>( _pMixer->getDesc()._voiceStealFadeSeconds.toSecondsFloat32() * static_cast<float32>( AudioBlockView::kSampleRate ) );
     }
 
     void AudioEngine::sweepRemovedEmitters()
@@ -1705,7 +1705,7 @@ namespace sw
     bool AudioEngine::tryAcceptEvent( const EventState& state, const AudioEventDef& event )
     {
         // 쿨다운은 오디오 시각(렌더한 프레임)으로 측정한다.
-        const uint64 cooldownFrames = static_cast<uint64>( static_cast<float32>( event._cooldownSeconds.toSeconds() ) * static_cast<float32>( AudioBlockView::kSampleRate ) );
+        const uint64 cooldownFrames = static_cast<uint64>( event._cooldownSeconds.toSecondsFloat32() * static_cast<float32>( AudioBlockView::kSampleRate ) );
         const bool   bInCooldown    = cooldownFrames > 0 && state._bPostedOnce && _renderedFrameCount - state._lastPostFrame < cooldownFrames;
         if ( bInCooldown )
         {
@@ -1727,7 +1727,7 @@ namespace sw
                 }
                 EventInstance& victim = _listInstance[*victimIndex];
                 victim._bStopping     = true;
-                stopVoices( victim._playingID, AudioEmitterID{}, static_cast<float32>( event._fadeOutSeconds.toSeconds() ) );
+                stopVoices( victim._playingID, AudioEmitterID{}, event._fadeOutSeconds.toSecondsFloat32() );
             }
         }
         return true;

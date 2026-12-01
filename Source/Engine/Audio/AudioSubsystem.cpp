@@ -147,7 +147,7 @@ namespace sw
         _pEngine->getClipStore().setBudgetBytes( static_cast<uint64>( config._clipCacheMegabytes ) * constant::memory::kBytesPerMegabyte );
         _reopenBackoff         = ExponentialBackoff::createWithRandomSeed( config._reopenFirstDelayMs );
         _reopenMaxDelay        = config._reopenMaxDelayMs;
-        _musicCrossfadeSeconds = static_cast<float32>( config._musicCrossfadeSeconds.toSeconds() );
+        _musicCrossfadeSeconds = config._musicCrossfadeSeconds.toSecondsFloat32();
         _reopenSecondsLeft     = 0.0; // 장치 없이 시작하면 첫 update 가 바로 다시 열어 본다
 
         // 믹서 그래프는 엔진 데이터가 기준이다. 없거나 틀리면 코드 그래프로 대신하지 않고 기동이 실패한다.

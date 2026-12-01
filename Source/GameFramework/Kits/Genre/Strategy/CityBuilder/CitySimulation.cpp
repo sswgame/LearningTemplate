@@ -612,7 +612,7 @@ namespace sw
                         break;
                     }
                     building._walkerTimer += deltaTime * building._efficiency;
-                    const bool bShouldSpawnServiceWalker = building._walkerTimer >= static_cast<float32>( def._walkerIntervalSeconds.toSeconds() ) && building._activeWalkerCount == 0 && building.hasRoadAccess();
+                    const bool bShouldSpawnServiceWalker = building._walkerTimer >= def._walkerIntervalSeconds.toSecondsFloat32() && building._activeWalkerCount == 0 && building.hasRoadAccess();
                     if ( bShouldSpawnServiceWalker )
                     {
                         building._walkerTimer = 0.0f;
@@ -658,7 +658,7 @@ namespace sw
                         }
                     }
                     building._walkerTimer += deltaTime * building._efficiency;
-                    const bool bShouldSpawnTrader = building._walkerTimer >= static_cast<float32>( def._walkerIntervalSeconds.toSeconds() ) && building._activeWalkerCount == 0 && building._stock.isEmpty() == false &&
+                    const bool bShouldSpawnTrader = building._walkerTimer >= def._walkerIntervalSeconds.toSecondsFloat32() && building._activeWalkerCount == 0 && building._stock.isEmpty() == false &&
                                                     building.hasRoadAccess();
                     if ( bShouldSpawnTrader )
                     {
@@ -954,7 +954,7 @@ namespace sw
     bool CitySimulation::isHouseServed( const CityBuilding& house, int32 serviceIndex ) const
     {
         const bool bKnown = 0 <= serviceIndex && static_cast<size_t>( serviceIndex ) < house._listServiceTime.size();
-        return bKnown && _time - house._listServiceTime[static_cast<size_t>( serviceIndex )] <= static_cast<float32>( _settings._serviceDurationSeconds.toSeconds() );
+        return bKnown && _time - house._listServiceTime[static_cast<size_t>( serviceIndex )] <= _settings._serviceDurationSeconds.toSecondsFloat32();
     }
 
     bool CitySimulation::hasReachedHouseLevel( const CityBuilding& house, int32 level ) const
@@ -988,7 +988,7 @@ namespace sw
             }
             return total;
         }();
-        const float32 evolveDelay = static_cast<float32>( _settings._evolveDelaySeconds.toSeconds() ); // 누적기 _evolveTimer 가 float 라 한 번만 되돌린다
+        const float32 evolveDelay = _settings._evolveDelaySeconds.toSecondsFloat32(); // 누적기 _evolveTimer 가 float 라 한 번만 되돌린다
         const bool    bAttractive = _workforce < jobs + _settings._immigrationJobMargin || ( _workforce > 0 && static_cast<float32>( _workforce - _employed ) / static_cast<float32>( _workforce ) < _settings._immigrationMaxIdleRatio );
         for ( int32 buildingIndex = 0; buildingIndex < static_cast<int32>( _listBuilding.size() ); ++buildingIndex )
         {
@@ -1003,7 +1003,7 @@ namespace sw
             if ( bCanImmigrate )
             {
                 house._immigrationTimer += deltaTime;
-                if ( house._immigrationTimer >= static_cast<float32>( _settings._immigrationIntervalSeconds.toSeconds() ) )
+                if ( house._immigrationTimer >= _settings._immigrationIntervalSeconds.toSecondsFloat32() )
                 {
                     house._immigrationTimer = 0.0f;
                     ++house._population;

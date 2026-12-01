@@ -168,7 +168,7 @@ namespace sw
 
     float32 WeatherState::pickDuration( const WeatherDef& weather, GameRandom& random ) const
     {
-        return random.nextRange( static_cast<float32>( weather._minDurationSeconds.toSeconds() ), static_cast<float32>( weather._maxDurationSeconds.toSeconds() ) + 1.0e-3f );
+        return random.nextRange( weather._minDurationSeconds.toSecondsFloat32(), weather._maxDurationSeconds.toSecondsFloat32() + 1.0e-3f );
     }
 
     bool WeatherState::update( float32 gameSeconds, const hashed_string& season )

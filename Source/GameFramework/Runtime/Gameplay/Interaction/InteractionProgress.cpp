@@ -167,7 +167,7 @@ namespace sw
             resolveSkillCheck( nullptr );
 
         const int32 participantCount = static_cast<int32>( _listParticipant.size() );
-        addProgress( _config.computeParticipantScale( participantCount ) / static_cast<float32>( _config._durationSeconds.toSeconds() ) * deltaTime );
+        addProgress( _config.computeParticipantScale( participantCount ) / _config._durationSeconds.toSecondsFloat32() * deltaTime );
         if ( _bCompleted == SW_TRUE )
             return;
 
@@ -179,7 +179,7 @@ namespace sw
             {
                 const int32 pick    = _random.nextInt( 0, participantCount - 1 );
                 _skillCheckActor    = _listParticipant[static_cast<size_t>( pick )];
-                _skillCheckTarget   = _time + MathUtil::max( 0.0f, static_cast<float32>( _config._skillCheckLeadTimeSeconds.toSeconds() ) );
+                _skillCheckTarget   = _time + MathUtil::max( 0.0f, _config._skillCheckLeadTimeSeconds.toSecondsFloat32() );
                 _bSkillCheckPending = SW_TRUE;
                 pushEvent( InteractionEvent::Kind::SkillCheckStarted, _skillCheckActor, _skillCheckTarget );
             }

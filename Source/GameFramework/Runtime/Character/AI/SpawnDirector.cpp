@@ -153,7 +153,7 @@ namespace sw
     bool SpawnDirector::isEligible( int32 entryIndex ) const
     {
         const SpawnEntryDef& entry       = _pTable->getEntries()[static_cast<size_t>( entryIndex )];
-        const bool           bTimeOk     = static_cast<float32>( entry._minTimeSeconds.toSeconds() ) <= _time;
+        const bool           bTimeOk     = entry._minTimeSeconds.toSecondsFloat32() <= _time;
         const bool           bCountOk    = entry.canSpawnMore( _listAliveCount[static_cast<size_t>( entryIndex )] );
         const bool           bTagOk      = _listAllowedTag.empty() || entry._listTag.empty() || entry.hasAnyTag( _listAllowedTag );
         const bool           bAffordable = _pTable->getPacing() == SpawnPacing::Interval || entry._cost <= _pTable->getMaxBudget();
@@ -202,7 +202,7 @@ namespace sw
     {
         const Duration low  = _pTable->getMinInterval();
         const Duration high = _pTable->getMaxInterval();
-        return high > low ? Duration::fromSeconds( _random.nextRange( static_cast<float32>( low.toSeconds() ), static_cast<float32>( high.toSeconds() ) ) ) : low;
+        return high > low ? Duration::fromSeconds( _random.nextRange( low.toSecondsFloat32(), high.toSecondsFloat32() ) ) : low;
     }
 
     int32 SpawnDirector::updateInterval( float32 deltaTime )

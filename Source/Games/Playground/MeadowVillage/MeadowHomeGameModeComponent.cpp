@@ -145,7 +145,7 @@ namespace sw
             return;
         }
         _stepTimer += deltaTime;
-        if ( _stepTimer < static_cast<float32>( _stepIntervalSeconds.toSeconds() ) )
+        if ( _stepTimer < _stepIntervalSeconds.toSecondsFloat32() )
             return;
         _stepTimer                  = 0.0f;
         const MeadowBuildStep& step = _listStep[static_cast<size_t>( _nextStep )];

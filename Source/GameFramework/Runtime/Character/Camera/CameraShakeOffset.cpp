@@ -62,7 +62,7 @@ namespace sw
 
     float32 CameraImpulse::computeEnvelope() const
     {
-        const float32 duration = static_cast<float32>( _def._durationSeconds.toSeconds() );
+        const float32 duration = _def._durationSeconds.toSecondsFloat32();
         if ( duration <= 0.0f || _elapsed >= duration )
             return 0.0f;
         // 남은 비율이 끝에서 정확히 0 을 보장하고, 감쇠 시간이 있으면 처음이 더 세다.

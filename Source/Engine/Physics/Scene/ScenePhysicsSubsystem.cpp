@@ -433,7 +433,7 @@ namespace sw
         // 미리보기 씬 정책이 덮어쓰면 그 스텝이다(`setFixedStepOverride`).
         const EngineConfig& engineConfig = engine::getSubsystem<EngineConfig>();
         const uint32        subStepCount = pSettings->_subStepCount;
-        const float32       fixedStep    = _fixedStepOverride > Duration::zero() ? static_cast<float32>( _fixedStepOverride.toSeconds() ) : engineConfig._fixedDeltaTime;
+        const float32       fixedStep    = _fixedStepOverride > Duration::zero() ? _fixedStepOverride.toSecondsFloat32() : engineConfig._fixedDeltaTime;
         // 쌓인 시간은 그대로 두고 스텝과 프레임당 상한(스텝 수 × 스텝 길이)만 바꾼다.
         _stepTimer._step         = fixedStep / static_cast<float32>( subStepCount );
         _stepTimer._maxFrameTime = _stepTimer._step * static_cast<float32>( engineConfig._maxFixedStepPerFrame * subStepCount );

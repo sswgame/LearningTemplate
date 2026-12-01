@@ -199,8 +199,8 @@ namespace sw
             _def._virtualCursorStick = params._virtualCursor;
             return true;
         }
-        const bool bTimingRefused = setDoubleClickTime( static_cast<float32>( params._doubleClickSeconds.toSeconds() ) ) == false || setDoubleClickMaxDistance( params._doubleClickMaxDistance ) == false ||
-                                    setHoldThreshold( static_cast<float32>( params._holdThresholdSeconds.toSeconds() ) ) == false || setDragThreshold( params._dragThreshold ) == false;
+        const bool bTimingRefused = setDoubleClickTime( params._doubleClickSeconds.toSecondsFloat32() ) == false || setDoubleClickMaxDistance( params._doubleClickMaxDistance ) == false ||
+                                    setHoldThreshold( params._holdThresholdSeconds.toSecondsFloat32() ) == false || setDragThreshold( params._dragThreshold ) == false;
         if ( bTimingRefused )
             return false;
         _def._virtualCursorStick = params._virtualCursor;

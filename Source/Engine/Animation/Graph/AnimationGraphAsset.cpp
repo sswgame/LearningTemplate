@@ -414,9 +414,9 @@ namespace sw
             link._id              = params._id;
             link._fromNode        = params._from;
             link._toNode          = params._to;
-            link._blendSeconds    = static_cast<float32>( params._blendSeconds.toSeconds() );
+            link._blendSeconds    = params._blendSeconds.toSecondsFloat32();
             link._blendMode       = params._blendMode;
-            link._halfLifeSeconds = static_cast<float32>( params._halfLifeSeconds.toSeconds() );
+            link._halfLifeSeconds = params._halfLifeSeconds.toSecondsFloat32();
             if ( link._blendMode == AnimationBlendMode::Inertialization && link._halfLifeSeconds <= 0.0f )
             {
                 context.addError( "AnimationGraphAsset.AnimationGraphLinkUses", "link %# uses Inertialization without a positive 'halfLifeSeconds'", link._id );
@@ -577,7 +577,7 @@ namespace sw
             layer._maskName        = params._mask;
             layer._weightParameter = params._weightParam;
             layer._weight          = params._weight;
-            layer._halfLifeSeconds = static_cast<float32>( params._halfLifeSeconds.toSeconds() );
+            layer._halfLifeSeconds = params._halfLifeSeconds.toSecondsFloat32();
             layer._maxLODGrade     = params._maxLod;
             layer._blend           = params._blend;
             layer._loopMode        = params._loopMode;

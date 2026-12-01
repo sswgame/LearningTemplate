@@ -79,7 +79,7 @@ namespace sw
         if ( isAutoPlayOn() )
         {
             _autoBuildTimer += deltaTime;
-            if ( _autoBuildTimer >= static_cast<float32>( _autoBuildIntervalSeconds.toSeconds() ) )
+            if ( _autoBuildTimer >= _autoBuildIntervalSeconds.toSecondsFloat32() )
             {
                 _autoBuildTimer = 0.0f;
                 (void)buildCheapestRemaining(); // 돈이 모자라면 다음 차례에 다시 본다

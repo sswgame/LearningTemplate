@@ -119,13 +119,13 @@ namespace sw
 
     void GhostEncounter::chargeStrobe( float32 deltaTime )
     {
-        const float32 chargeTime = _pCatalog != nullptr ? static_cast<float32>( _pCatalog->getFlashlight()._strobeChargeTime.toSeconds() ) : 0.0f;
+        const float32 chargeTime = _pCatalog != nullptr ? _pCatalog->getFlashlight()._strobeChargeTime.toSecondsFloat32() : 0.0f;
         _strobeCharge            = MathUtil::min( chargeTime, _strobeCharge + MathUtil::max( 0.0f, deltaTime ) );
     }
 
     int32 GhostEncounter::releaseStrobe( const float3& eye, const float3& forward )
     {
-        const float32 chargeTime = _pCatalog != nullptr ? static_cast<float32>( _pCatalog->getFlashlight()._strobeChargeTime.toSeconds() ) : 0.0f;
+        const float32 chargeTime = _pCatalog != nullptr ? _pCatalog->getFlashlight()._strobeChargeTime.toSecondsFloat32() : 0.0f;
         const bool    bCharged   = _strobeCharge >= chargeTime - MathUtil::kLooseEpsilon;
         _strobeCharge            = 0.0f;
         if ( bCharged == false )
@@ -190,7 +190,7 @@ namespace sw
         const float32 dragScale      = vacuum._dragSpeed * pGhost->_pDef->_pull * deltaTime * ( bAligned ? 1.0f - vacuum._dragReduction : 1.0f );
         result._drag                 = pGhost->_fleeDirection * dragScale;
         if ( bAligned )
-            _surgeGauge = MathUtil::min( 1.0f, _surgeGauge + deltaTime / static_cast<float32>( vacuum._surgeFillTime.toSeconds() ) );
+            _surgeGauge = MathUtil::min( 1.0f, _surgeGauge + deltaTime / vacuum._surgeFillTime.toSecondsFloat32() );
         const uint32 ghostID = pGhost->_id;
         applySuctionDamage( *pGhost, result._damage );
         if ( _suctionTarget == 0 )
@@ -404,7 +404,7 @@ namespace sw
             return;
         // 상한은 카탈로그가 정한다(칸 사이 검사)
         const int32 lastStage = static_cast<int32>( _pCatalog->getVacuum()._listStagePower.size() ) - 1;
-        io.check( _vacuumStage <= MathUtil::max( 0, lastStage ) && _strobeCharge <= static_cast<float32>( _pCatalog->getFlashlight()._strobeChargeTime.toSeconds() ) );
+        io.check( _vacuumStage <= MathUtil::max( 0, lastStage ) && _strobeCharge <= _pCatalog->getFlashlight()._strobeChargeTime.toSecondsFloat32() );
         io.check( VectorUtil::findDuplicateBy<&GhostInstance::_id>( _listGhost ) == nullptr );
         // 흡입 대상은 흡입 중인 유령 하나이고, 흡입 중인 유령은 대상뿐이다(짝이 없으면 `update` 가 건너뛰어 영영 멈춘다). 다음 번호는 있는 번호와 겹치지 않는다.
         bool bTargetFound = _suctionTarget == 0;

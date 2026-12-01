@@ -141,7 +141,7 @@ namespace sw
         VectorUtil::removeIf( _listFading, isFadeDone );
         // 1) 보이는 알림의 시간: 끝난 것을 내린다(자리는 바로 비고, 위젯은 페이드 뒤에 지운다).
         const auto isTimeUp = []( const Entry& entry )
-        { return ( entry._ageSeconds < static_cast<float32>( entry._desc._durationSeconds.toSeconds() ) ) == false; };
+        { return ( entry._ageSeconds < entry._desc._durationSeconds.toSecondsFloat32() ) == false; };
         for ( Entry& entry : _listVisible )
         {
             entry._ageSeconds += unscaledDeltaTime.count();

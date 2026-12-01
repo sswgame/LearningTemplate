@@ -194,7 +194,7 @@ namespace sw
         };
 
         /** @brief 고정 틱 길이를 float 초로 읽습니다 — 이동 시뮬레이션 · 예측 · 바닥 시각은 float 걸음을 받는다. */
-        float32 getTickSeconds() const { return static_cast<float32>( _tickIntervalSeconds.toSeconds() ); }
+        float32 getTickSeconds() const { return _tickIntervalSeconds.toSecondsFloat32(); }
         /** @brief 바닥 위에 보이는 첫 남의 폰입니다. 없으면 nullptr 입니다. */
         const RemotePawn* findRemoteRider() const;
         /** @brief 넷 걸음 한 프레임입니다(틱 뒤 · 게임 스레드). */

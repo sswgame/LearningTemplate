@@ -311,7 +311,7 @@ namespace sw
                 if ( found == _mapVoice.end() )
                     break;
                 if ( pSound != nullptr )
-                    pSound->releaseHeldEmitter( found->second._emitter, found->second._playing, static_cast<float32>( _pResolver->getConfig()._loopFadeSeconds.toSeconds() ) );
+                    pSound->releaseHeldEmitter( found->second._emitter, found->second._playing, _pResolver->getConfig()._loopFadeSeconds.toSecondsFloat32() );
                 _mapVoice.erase( found );
                 break;
             }

@@ -627,7 +627,7 @@ namespace sw
     void TrampolineArena::ringOut( int32 player )
     {
         TrampolinePlayer&     body    = _listPlayer[static_cast<size_t>( player )];
-        const bool            bCredit = body._lastHitter >= 0 && _time - body._lastHitTime <= static_cast<float32>( _settings._creditWindowSeconds.toSeconds() );
+        const bool            bCredit = body._lastHitter >= 0 && _time - body._lastHitTime <= _settings._creditWindowSeconds.toSecondsFloat32();
         const optional<int32> credit  = bCredit ? optional<int32>( body._lastHitter ) : nullopt;
         _match.reportKill( player, credit );
         if ( credit.has_value() == false && _settings._selfOutPenalty > 0 )
@@ -737,7 +737,7 @@ namespace sw
         const TrampolineSettings& settings = getSettings();
 
         // 점프: 닿는 순간을 겨눈다. 닿기 전에 눌러 둔 입력도 판정 창 안이면 인정된다.
-        const bool bLandingSoon = pBody->_velocity._y < 0.0f && pBody->_position._y <= -pBody->_velocity._y * static_cast<float32>( settings._botJumpLeadSeconds.toSeconds() );
+        const bool bLandingSoon = pBody->_velocity._y < 0.0f && pBody->_position._y <= -pBody->_velocity._y * settings._botJumpLeadSeconds.toSecondsFloat32();
         input._bJumpPressed     = pBody->_state == TrampolinePlayerState::Contact || bLandingSoon ? SW_TRUE : SW_FALSE;
 
         // 가장자리면 먼저 가운데로 — 떠밀리지 않고 스스로 떨어지지 않는다.
@@ -772,7 +772,7 @@ namespace sw
             input._moveX = toTarget._x / flatDistance;
             input._moveZ = toTarget._z / flatDistance;
         }
-        const float32 attackRange = settings._attackDashSpeed * static_cast<float32>( settings._attackDurationSeconds.toSeconds() ) * settings._botAttackRangeRatio + settings._bodyRadius * 2.0f + settings._attackRadius;
+        const float32 attackRange = settings._attackDashSpeed * settings._attackDurationSeconds.toSecondsFloat32() * settings._botAttackRangeRatio + settings._bodyRadius * 2.0f + settings._attackRadius;
         const bool    bAttack     = pTarget->_invulnerableTimer.isActive() == false && distance <= attackRange && pBody->_attackCooldown.isActive() == false;
         input._bAttackPressed     = bAttack ? SW_TRUE : SW_FALSE;
         return input;

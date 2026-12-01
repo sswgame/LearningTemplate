@@ -245,8 +245,8 @@ namespace sw
         role._bRequired         = params._bRequired;
         role._bAnchor           = params._bAnchor;
         role._startSeconds      = params._start;
-        role._enterBlendSeconds = static_cast<float32>( params._enterBlendSeconds.toSeconds() ); // 역할 값은 타임라인 float 로 둔다
-        role._exitBlendSeconds  = static_cast<float32>( params._exitBlendSeconds.toSeconds() );
+        role._enterBlendSeconds = params._enterBlendSeconds.toSecondsFloat32(); // 역할 값은 타임라인 float 로 둔다
+        role._exitBlendSeconds  = params._exitBlendSeconds.toSecondsFloat32();
         PairedAnimationDefInternal::requireNonNegative( reader, node, "start", role._startSeconds );
         PairedAnimationDefInternal::requireNonNegative( reader, node, "enterBlendSeconds", role._enterBlendSeconds );
         PairedAnimationDefInternal::requireNonNegative( reader, node, "exitBlendSeconds", role._exitBlendSeconds );

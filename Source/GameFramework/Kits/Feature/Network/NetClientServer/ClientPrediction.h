@@ -155,7 +155,7 @@ namespace sw
         {
             if ( deltaSeconds <= 0.0f )
                 return;
-            _offset = _offset * MathUtil::pow( 0.5f, deltaSeconds / static_cast<float32>( _settings._halfLifeSeconds.toSeconds() ) );
+            _offset = _offset * MathUtil::pow( 0.5f, deltaSeconds / _settings._halfLifeSeconds.toSecondsFloat32() );
         }
 
         /** @brief 그릴 때 시뮬레이션 자리에 더할 오프셋입니다. */

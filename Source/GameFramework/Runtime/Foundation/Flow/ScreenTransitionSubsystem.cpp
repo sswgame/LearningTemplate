@@ -28,7 +28,7 @@ namespace sw
         // 지금 어둡기에서 잇는다 - 까만 화면에서 새 전환을 걸어도(전환 액션이 또 전환을 건다) 밝아졌다 어두워지지 않는다.
         _phase           = FadePhase::FadingOut;
         _durationSeconds = duration < kMinFadeDuration ? kMinFadeDuration : duration;
-        _elapsed         = _alpha * static_cast<float32>( _durationSeconds.toSeconds() );
+        _elapsed         = _alpha * _durationSeconds.toSecondsFloat32();
         _bFinished       = SW_FALSE;
     }
 
@@ -47,7 +47,7 @@ namespace sw
             return;
 
         _elapsed += deltaTime;
-        const float32 t = MathUtil::saturate( _elapsed / static_cast<float32>( _durationSeconds.toSeconds() ) );
+        const float32 t = MathUtil::saturate( _elapsed / _durationSeconds.toSecondsFloat32() );
 
         if ( _phase == FadePhase::FadingOut )
         {
@@ -99,7 +99,7 @@ namespace sw
         _pendingFadeInDuration = fadeInDuration;
         _phase                 = Phase::FadeOut;
         _fade.beginFadeOut( fadeOutDuration );
-        SW_LOG_INFO_ID( "ScreenTransition.BeginScreenTransitionFadeOutDuration", "Begin ScreenTransition (FadeOut duration=%#s)", static_cast<float32>( fadeOutDuration.toSeconds() ) );
+        SW_LOG_INFO_ID( "ScreenTransition.BeginScreenTransitionFadeOutDuration", "Begin ScreenTransition (FadeOut duration=%#s)", fadeOutDuration.toSecondsFloat32() );
         return {};
     }
 

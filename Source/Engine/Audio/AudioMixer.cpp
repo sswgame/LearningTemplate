@@ -91,8 +91,8 @@ namespace sw
                 duck._sourceIndex    = desc.findBusIndex( duckDesc._sourceBus ).value(); // 위 validate 가 모르는 덕킹 버스를 거른다
                 duck._thresholdDb    = duckDesc._thresholdDb;
                 duck._depthDb        = duckDesc._depthDb;
-                duck._attackSeconds  = static_cast<float32>( duckDesc._attackSeconds.toSeconds() );
-                duck._releaseSeconds = static_cast<float32>( duckDesc._releaseSeconds.toSeconds() );
+                duck._attackSeconds  = duckDesc._attackSeconds.toSecondsFloat32();
+                duck._releaseSeconds = duckDesc._releaseSeconds.toSecondsFloat32();
                 bus._listDuck.push_back( duck );
             }
             for ( const AudioEffectDef& effectDesc : busDesc._listEffect )

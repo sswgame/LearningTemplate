@@ -103,7 +103,7 @@ namespace sw
         const GameObject* pOwner = getOwner();
         if ( pOwner == nullptr || _bStarted == false )
             return false;
-        outPosition = pOwner->getManager()->getWorldOrigin().toLocal( _startPosition ) + computeOffset( _listWaypoint, static_cast<float32>( _segmentSeconds.toSeconds() ), _loopMode, seconds );
+        outPosition = pOwner->getManager()->getWorldOrigin().toLocal( _startPosition ) + computeOffset( _listWaypoint, _segmentSeconds.toSecondsFloat32(), _loopMode, seconds );
         outRotation = quaternion::makeFromYawPitchRoll( _startRotation._y + computeTurn( _turnRate, seconds ), _startRotation._x, _startRotation._z );
         return true;
     }
@@ -121,7 +121,7 @@ namespace sw
         SceneComponent* pScene = pOwner != nullptr ? pOwner->getPrimarySceneComponent() : nullptr;
         if ( pScene == nullptr || _bStarted == false )
             return;
-        const float3 position = pOwner->getManager()->getWorldOrigin().toLocal( _startPosition ) + computeOffset( _listWaypoint, static_cast<float32>( _segmentSeconds.toSeconds() ), _loopMode, seconds );
+        const float3 position = pOwner->getManager()->getWorldOrigin().toLocal( _startPosition ) + computeOffset( _listWaypoint, _segmentSeconds.toSecondsFloat32(), _loopMode, seconds );
         // 첫 자리는 시각이 정한 곳이다(이어 하기 · 늦게 든 서버 · 다시 오른 셀) — 시작 자리에서 걸어간 것으로 두면 키네마틱 바디가 한 프레임에 그 거리를 쓸어 위에 선 것을 날린다.
         if ( _bPlaced == false )
             pScene->teleportTo( position );

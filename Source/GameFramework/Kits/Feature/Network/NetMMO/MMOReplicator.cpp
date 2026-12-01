@@ -668,7 +668,7 @@ namespace sw
                 makeVisible( entityID, entry, staticObjectID );
                 continue;
             }
-            const float32 holdTimeoutSeconds = static_cast<float32>( _settings._cellHoldTimeoutSeconds.toSeconds() ); // 누적기(`_heldSeconds`)와 같은 float 로 견준다
+            const float32 holdTimeoutSeconds = _settings._cellHoldTimeoutSeconds.toSecondsFloat32(); // 누적기(`_heldSeconds`)와 같은 float 로 견준다
             const bool    bCrossedTimeout    = previousHeld < holdTimeoutSeconds && entry._heldSeconds >= holdTimeoutSeconds;
             if ( bCrossedTimeout == false )
                 continue;

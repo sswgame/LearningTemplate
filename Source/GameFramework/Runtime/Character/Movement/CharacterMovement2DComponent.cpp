@@ -87,7 +87,7 @@ namespace sw
         if ( bWasClimbing && intent.wasTriggered( _jumpIndex ) && constraint._bJumpBlocked == SW_FALSE )
         {
             controller.jump( _jumpSpeed );
-            _climbReleaseLeft = static_cast<float32>( _climbReleaseSeconds.toSeconds() );
+            _climbReleaseLeft = _climbReleaseSeconds.toSecondsFloat32();
             return true;
         }
         const float3  axis    = pZone->computeAxis();

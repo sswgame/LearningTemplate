@@ -261,7 +261,7 @@ namespace sw
             _shownSeconds += deltaSeconds;
             _viewModel.setProgress( std::move( loadProgress ) );
             const bool bSkipMinimum = LoadingScreenMinimumTime::current().shouldSkip();
-            if ( bLoading || ( bSkipMinimum == false && _shownSeconds < static_cast<float32>( _settings._minimumSeconds.toSeconds() ) ) )
+            if ( bLoading || ( bSkipMinimum == false && _shownSeconds < _settings._minimumSeconds.toSecondsFloat32() ) )
             {
                 _spinnerAngle = MathUtil::fmod( _spinnerAngle + kSpinnerRadiansPerSecond * deltaSeconds, MathUtil::kPi * 2.0f );
                 static const hashed_string s_spinnerName( kSpinnerWidgetName );

@@ -93,7 +93,7 @@ namespace sw
         /** @brief 체력 원천의 읽기입니다 — 쓰러짐은 `isDead()`. */
         HealthReading getHealthReading() const;
         /** @brief 쓰러진 뒤 시체 시간이 지나 걷어도 되면 true 입니다. */
-        bool              isRemovable() const { return isDead() && _phaseTime >= static_cast<float32>( _corpseSeconds.toSeconds() ); }
+        bool              isRemovable() const { return isDead() && _phaseTime >= _corpseSeconds.toSecondsFloat32(); }
         ShooterEnemyPhase getPhase() const { return _phase; }
         float32           getYaw() const { return _yaw; }
         /** @brief 발 위치입니다(몸 이동의 위치 — 틱마다 옮겨 적는다). */

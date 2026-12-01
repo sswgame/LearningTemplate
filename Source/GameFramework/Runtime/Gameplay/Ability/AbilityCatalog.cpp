@@ -372,9 +372,9 @@ namespace sw
         const utf8* const pID                 = params._id.c_str();
         outDef._id                            = params._id;
         outDef._durationPolicy                = params._durationPolicy;
-        outDef._durationSeconds._baseValue    = static_cast<float32>( params._durationSeconds.toSeconds() );
+        outDef._durationSeconds._baseValue    = params._durationSeconds.toSecondsFloat32();
         outDef._durationSeconds._perLevel     = params._secondsPerLevel;
-        outDef._period                        = static_cast<float32>( params._periodSeconds.toSeconds() );
+        outDef._period                        = params._periodSeconds.toSecondsFloat32();
         outDef._bExecutePeriodicOnApplication = params._bExecuteOnApplication ? SW_TRUE : SW_FALSE;
         outDef._bRefreshDurationOnStack       = params._bRefreshOnStack ? SW_TRUE : SW_FALSE;
         outDef._stackLimit                    = params._stackLimit;
@@ -442,7 +442,7 @@ namespace sw
         outDef._bOnRemoved     = params._bOnRemoved ? SW_TRUE : SW_FALSE;
         outDef._bPositional    = params._bPositional ? SW_TRUE : SW_FALSE;
         outDef._shake          = params._shake;
-        outDef._shakeSeconds   = static_cast<float32>( params._shakeSeconds.toSeconds() );
+        outDef._shakeSeconds   = params._shakeSeconds.toSecondsFloat32();
         outDef._shakeRadius    = params._shakeRadius;
         // 보여 줄 것이 없는 정의는 적은 사람의 실수다 — 조용히 아무것도 하지 않는 큐로 두지 않는다.
         if ( outDef._prefab.empty() && outDef._soundEvent.empty() && outDef._shake <= 0.0f )

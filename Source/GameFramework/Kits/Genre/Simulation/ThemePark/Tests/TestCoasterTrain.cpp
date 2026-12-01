@@ -374,7 +374,7 @@ SW_TEST_CASE( CoasterTrainTest, AnalyzeReportsStallOnUndrivenTrack )
     const CoasterRideStats     stats  = CoasterRideStats::analyze( track, params );
     SW_EXPECT_TRUE( stats._bStalled == SW_TRUE );
     SW_EXPECT_TRUE( stats._bCompleted == SW_FALSE );
-    SW_EXPECT_NEAR( static_cast<float32>( params._stallSeconds.toSeconds() ), stats._lapTime, 0.05f );
+    SW_EXPECT_NEAR( params._stallSeconds.toSecondsFloat32(), stats._lapTime, 0.05f );
     SW_EXPECT_EQUAL( 0.0f, stats._excitement );
 }
 

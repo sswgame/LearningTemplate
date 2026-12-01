@@ -187,7 +187,7 @@ namespace sw
         if ( _listMount.size() > kMaxMount || _listFloor.size() > kMaxFloor || _predictedPawn.initialize( getTickSeconds(), smoothing ) == false )
         {
             SW_LOG_ERROR_ID( "Hub.PawnReplicationSettings", "[Hub] pawn replication settings are not usable (%# mounts of at most %#, smoothing half life %# s, snap %# m) - pawns stay local",
-                             static_cast<uint32>( _listMount.size() ), kMaxMount, static_cast<float32>( _smoothingHalfLifeSeconds.toSeconds() ), _smoothingSnapDistance );
+                             static_cast<uint32>( _listMount.size() ), kMaxMount, _smoothingHalfLifeSeconds.toSecondsFloat32(), _smoothingSnapDistance );
             return;
         }
         if ( bServer )

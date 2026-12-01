@@ -419,7 +419,7 @@ namespace sw
     {
         if ( elapsedSeconds <= 0.0f )
             return;
-        const float32 gained  = elapsedSeconds / static_cast<float32>( _settings._tickIntervalSeconds.toSeconds() ) * ( 1.0f + _settings._inputRateTolerance );
+        const float32 gained  = elapsedSeconds / _settings._tickIntervalSeconds.toSecondsFloat32() * ( 1.0f + _settings._inputRateTolerance );
         const float32 ceiling = static_cast<float32>( _settings._maxInputCatchUpTicks );
         for ( ClientState& client : _clientTable.getSlots() )
         {

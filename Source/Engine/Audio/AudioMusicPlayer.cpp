@@ -124,7 +124,7 @@ namespace sw
         const AudioMusicSync sync     = bAtSegmentEnd ? AudioMusicSync::SegmentEnd : ( pRule != nullptr ? pRule->_sync : _playback._pDesc->_defaultSync );
         const uint64         boundary = computeSyncFrame( now, sync );
         const uint32         delay    = static_cast<uint32>( boundary - now );
-        const uint32         fadeOut  = pRule != nullptr ? static_cast<uint32>( static_cast<float32>( pRule->_fadeOutSeconds.toSeconds() ) * static_cast<float32>( AudioBlockView::kSampleRate ) ) : 0u;
+        const uint32         fadeOut  = pRule != nullptr ? static_cast<uint32>( pRule->_fadeOutSeconds.toSecondsFloat32() * static_cast<float32>( AudioBlockView::kSampleRate ) ) : 0u;
 
         // 옛 구간은 경계에서(샘플 단위) 빠지기 시작한다.
         if ( _playback._segment.has_value() ) // 구간이 끝나 멈춘 음악은 뺄 옛 구간이 없다
@@ -210,7 +210,7 @@ namespace sw
         }
 
         // 세로 레이어: 파라미터 곡선의 게인으로 `_layerFadeSeconds` 동안 옮긴다.
-        const float32 fadeSeconds = static_cast<float32>( _playback._pDesc->_layerFadeSeconds.toSeconds() );
+        const float32 fadeSeconds = _playback._pDesc->_layerFadeSeconds.toSecondsFloat32();
         const float32 maxStep     = fadeSeconds <= 0.0f ? MathUtil::kMaxFloat : AudioBlockView::kBlockSeconds / fadeSeconds;
         voices.stepMusicLayerGains( _playback._playingID, maxStep, *this );
     }

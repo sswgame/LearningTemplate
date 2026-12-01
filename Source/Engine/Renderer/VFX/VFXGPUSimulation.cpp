@@ -600,9 +600,9 @@ namespace sw
         Internal::setRow( _listParamWord, first, SW_VFX_PARAM_ROW_MIXER, Internal::lowWord( RandomMix::kSplitMixMultiplier0 ), Internal::highWord( RandomMix::kSplitMixMultiplier0 ),
                           Internal::lowWord( RandomMix::kSplitMixMultiplier1 ), Internal::highWord( RandomMix::kSplitMixMultiplier1 ) );
         Internal::setRow( _listParamWord, first, SW_VFX_PARAM_ROW_VELOCITY_MIN, BitUtil::floatToBits( def._velocityMin._x ), BitUtil::floatToBits( def._velocityMin._y ),
-                          BitUtil::floatToBits( def._velocityMin._z ), BitUtil::floatToBits( static_cast<float32>( def._lifetimeMinSeconds.toSeconds() ) ) );
+                          BitUtil::floatToBits( def._velocityMin._z ), BitUtil::floatToBits( def._lifetimeMinSeconds.toSecondsFloat32() ) );
         Internal::setRow( _listParamWord, first, SW_VFX_PARAM_ROW_VELOCITY_MAX, BitUtil::floatToBits( def._velocityMax._x ), BitUtil::floatToBits( def._velocityMax._y ),
-                          BitUtil::floatToBits( def._velocityMax._z ), BitUtil::floatToBits( static_cast<float32>( def._lifetimeMaxSeconds.toSeconds() ) ) );
+                          BitUtil::floatToBits( def._velocityMax._z ), BitUtil::floatToBits( def._lifetimeMaxSeconds.toSecondsFloat32() ) );
         Internal::setRow( _listParamWord, first, SW_VFX_PARAM_ROW_GRAVITY, BitUtil::floatToBits( def._gravity._x ), BitUtil::floatToBits( def._gravity._y ), BitUtil::floatToBits( def._gravity._z ),
                           BitUtil::floatToBits( stepTime ) );
         Internal::setRow( _listParamWord, first, SW_VFX_PARAM_ROW_COLLISION, BitUtil::floatToBits( def._collision._restitution ), BitUtil::floatToBits( def._collision._friction ),

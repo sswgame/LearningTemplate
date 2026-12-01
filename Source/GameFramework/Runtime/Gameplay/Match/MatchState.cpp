@@ -81,7 +81,7 @@ namespace sw
     {
         if ( _settings._timeLimitSeconds <= Duration::zero() )
             return 0.0f;
-        return MathUtil::max( 0.0f, static_cast<float32>( _settings._timeLimitSeconds.toSeconds() ) - ( _phase == MatchPhase::InProgress ? _phaseTime : 0.0f ) );
+        return MathUtil::max( 0.0f, _settings._timeLimitSeconds.toSecondsFloat32() - ( _phase == MatchPhase::InProgress ? _phaseTime : 0.0f ) );
     }
 
     void MatchState::update( GameSeconds frameTime )
@@ -94,7 +94,7 @@ namespace sw
         _phaseTime += deltaTime;
         if ( _phase == MatchPhase::Warmup )
         {
-            if ( _phaseTime >= static_cast<float32>( _settings._warmupSeconds.toSeconds() ) )
+            if ( _phaseTime >= _settings._warmupSeconds.toSecondsFloat32() )
                 setPhase( MatchPhase::InProgress );
             return;
         }
@@ -110,7 +110,7 @@ namespace sw
                 pushEvent( MatchEvent::Kind::Respawned, static_cast<int32>( index ), nullopt, participant._team, 0 );
             }
         }
-        if ( _settings._timeLimitSeconds > Duration::zero() && _phaseTime >= static_cast<float32>( _settings._timeLimitSeconds.toSeconds() ) )
+        if ( _settings._timeLimitSeconds > Duration::zero() && _phaseTime >= _settings._timeLimitSeconds.toSecondsFloat32() )
             finishByScore();
     }
 
@@ -154,7 +154,7 @@ namespace sw
         }
         for ( const MatchParticipant::DamageRecord& record : dead._listDamage )
         {
-            if ( killer == record._attacker || _elapsed - record._time > static_cast<float32>( _settings._assistWindowSeconds.toSeconds() ) )
+            if ( killer == record._attacker || _elapsed - record._time > _settings._assistWindowSeconds.toSecondsFloat32() )
                 continue;
             MatchParticipant& helper = _listParticipant[static_cast<size_t>( record._attacker )];
             if ( isHostileTeam( helper._team, dead._team ) == false )

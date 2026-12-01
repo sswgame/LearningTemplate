@@ -147,12 +147,12 @@ namespace sw
         float32 travelled = 0.0f;
         for ( const KillcamHit& hit : shot.getHits() )
         {
-            seconds += Internal::computeFollowSeconds( travelled, hit._distance, settings ) + static_cast<float32>( settings._hitHoldSeconds.toSeconds() );
+            seconds += Internal::computeFollowSeconds( travelled, hit._distance, settings ) + settings._hitHoldSeconds.toSecondsFloat32();
             travelled = MathUtil::max( travelled, hit._distance );
         }
         if ( shot.getHits().empty() )
             seconds = Internal::computeFollowSeconds( 0.0f, Internal::computeEndDistance( shot ), settings );
-        return MathUtil::min( seconds, static_cast<float32>( settings._maxSeconds.toSeconds() ) );
+        return MathUtil::min( seconds, settings._maxSeconds.toSecondsFloat32() );
     }
 
     KillcamPose KillcamShot::sample( const KillcamShot& shot, const KillcamSettings& settings, float32 seconds )
@@ -181,9 +181,9 @@ namespace sw
                 return Internal::makeFollowPose( shot, settings, travelled + left * settings._bulletSpeed, hitIndex );
             left -= followSeconds;
             const bool bLastHit = hitIndex + 1 == static_cast<int32>( listHit.size() );
-            if ( left < static_cast<float32>( settings._hitHoldSeconds.toSeconds() ) || bLastHit )
+            if ( left < settings._hitHoldSeconds.toSecondsFloat32() || bLastHit )
                 return Internal::makeHoldPose( shot, settings, hitIndex );
-            left -= static_cast<float32>( settings._hitHoldSeconds.toSeconds() );
+            left -= settings._hitHoldSeconds.toSecondsFloat32();
             travelled = MathUtil::max( travelled, hit._distance );
         }
         return Internal::makeHoldPose( shot, settings, static_cast<int32>( listHit.size() ) - 1 );

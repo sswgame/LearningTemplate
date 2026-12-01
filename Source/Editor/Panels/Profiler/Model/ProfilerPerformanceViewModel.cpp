@@ -25,7 +25,7 @@ namespace sw::editor
     ProfilerFrameTimeStats ProfilerPerformanceViewModel::sampleFrame()
     {
         const MonotonicNanoseconds now = _pClock->now();
-        const float32              dt  = static_cast<float32>( ( now - _lastSampleTime ).toSeconds() );
+        const float32              dt  = ( now - _lastSampleTime ).toSecondsFloat32();
         _lastSampleTime                = now;
 
         ProfilerFrameTimeStats stats;

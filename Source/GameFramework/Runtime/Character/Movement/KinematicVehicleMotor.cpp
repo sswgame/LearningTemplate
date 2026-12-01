@@ -302,7 +302,7 @@ namespace sw
         int32 tier = 0;
         for ( int32 tierIndex = 0; tierIndex < kVehicleMiniTurboTierCount; ++tierIndex )
         {
-            if ( _driftCharge >= static_cast<float32>( _settings._drift._arrMiniTurboTimeSeconds[tierIndex].toSeconds() ) )
+            if ( _driftCharge >= _settings._drift._arrMiniTurboTimeSeconds[tierIndex].toSecondsFloat32() )
                 tier = tierIndex + 1;
         }
         return tier;

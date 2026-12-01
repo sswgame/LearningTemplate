@@ -261,7 +261,7 @@ namespace sw
                 sendPoses( entry, *pComponent, serverTick, elapsedSeconds );
         }
         _hashTime += elapsedSeconds;
-        if ( _hashTime + MathUtil::kLooseEpsilon >= static_cast<float32>( _settings._hashIntervalSeconds.toSeconds() ) )
+        if ( _hashTime + MathUtil::kLooseEpsilon >= _settings._hashIntervalSeconds.toSecondsFloat32() )
         {
             _hashTime = 0.0f;
             for ( const Entry& entry : _listEntry )
@@ -341,7 +341,7 @@ namespace sw
         using Internal = DestructionReplicationInternal;
         if ( component.isStateReady() == false || component.isFractured() == false )
             return;
-        const float32 period = static_cast<float32>( Internal::computePosePeriod( component ).toSeconds() );
+        const float32 period = Internal::computePosePeriod( component ).toSecondsFloat32();
         entry._poseTime += elapsedSeconds;
         const bool bDue = entry._poseTime + MathUtil::kLooseEpsilon >= period;
         if ( bDue )

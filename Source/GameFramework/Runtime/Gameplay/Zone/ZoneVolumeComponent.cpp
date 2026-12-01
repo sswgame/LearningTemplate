@@ -330,7 +330,7 @@ namespace sw
         _tracker.dispatchOverlapEvents( manager, _compiled, source, deltaTime );
 
         // 수명이 끝난 런타임 영역은 오브젝트째 지운다 — 끝(onEndPlay)이 안의 대상을 내보낸다.
-        if ( _lifetimeSeconds > Duration::zero() && _age >= static_cast<float32>( _lifetimeSeconds.toSeconds() ) && pOwner->isPendingDestroy() == false )
+        if ( _lifetimeSeconds > Duration::zero() && _age >= _lifetimeSeconds.toSecondsFloat32() && pOwner->isPendingDestroy() == false )
             manager.destroyGameObject( pOwner );
     }
 } // namespace sw

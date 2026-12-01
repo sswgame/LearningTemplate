@@ -64,7 +64,7 @@ namespace sw
             _pendingSeconds = 0.0f;
         }
         _pendingSeconds += MathUtil::max( deltaSeconds, 0.0f );
-        if ( _pendingSeconds >= static_cast<float32>( _minHoldSeconds.toSeconds() ) ) // 누적기 _pendingSeconds 가 float 라 견주는 자리에서만 되돌린다
+        if ( _pendingSeconds >= _minHoldSeconds.toSecondsFloat32() ) // 누적기 _pendingSeconds 가 float 라 견주는 자리에서만 되돌린다
         {
             _direction      = candidate;
             _pendingSeconds = 0.0f;

@@ -76,7 +76,7 @@ namespace sw
     {
         SW_ASSERT( result != MatchResult::Ongoing && isMatchEnded() == false );
         _matchResult    = result;
-        _resultHoldLeft = static_cast<float32>( _resultHoldSeconds.toSeconds() );
+        _resultHoldLeft = _resultHoldSeconds.toSecondsFloat32();
         if ( _resultHoldSeconds <= Duration::zero() )
             finishMinigame();
     }

@@ -93,7 +93,7 @@ namespace sw
         if ( context.getDeltaTime().count() <= 0.0f || _lifetimeSeconds <= Duration::zero() )
             return;
         _ageSeconds += context.getDeltaTime().count();
-        if ( _ageSeconds >= static_cast<float32>( _lifetimeSeconds.toSeconds() ) )
+        if ( _ageSeconds >= _lifetimeSeconds.toSecondsFloat32() )
         {
             // 틱(워커) 안에서 오브젝트를 지우지 않는다 — 틱 뒤 게임 스레드에서 핸들로 다시 찾아 정리한다(그 사이 지워졌으면 부르지 않는다).
             context.deferPostTickOnComponent( *this, []( DecalComponent& decal )
@@ -122,8 +122,8 @@ namespace sw
         float32 life = 1.0f;
         if ( _lifetimeSeconds > Duration::zero() )
         {
-            const float32 fadeOutSeconds = static_cast<float32>( _fadeOutSeconds.toSeconds() );
-            const float32 remaining      = static_cast<float32>( _lifetimeSeconds.toSeconds() ) - _ageSeconds;
+            const float32 fadeOutSeconds = _fadeOutSeconds.toSecondsFloat32();
+            const float32 remaining      = _lifetimeSeconds.toSecondsFloat32() - _ageSeconds;
             life                         = fadeOutSeconds > 0.0f ? MathUtil::saturate( remaining / fadeOutSeconds ) : ( remaining > 0.0f ? 1.0f : 0.0f );
         }
         return life * ( 1.0f - _washedRatio );

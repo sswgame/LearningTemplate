@@ -868,7 +868,7 @@ namespace sw
             {
                 // 결정적 해시를 씁니다. 실행마다 같은 이미지여야 비교할 수 있습니다.
                 const uint32 hash = ( index + 1u ) * 2654435761u;
-                pAnimator->setInitialTime( unorm16::fromRaw( static_cast<uint16>( hash >> 16 ) ).toFloat() * static_cast<float32>( _settings._characterStaggerSeconds.toSeconds() ) );
+                pAnimator->setInitialTime( unorm16::fromRaw( static_cast<uint16>( hash >> 16 ) ).toFloat() * _settings._characterStaggerSeconds.toSecondsFloat32() );
             }
             _listBenchExtra.push_back( pMesh->getHandle() );
             spawnCharacterParts( *pObjects, index, pMesh );
@@ -1608,7 +1608,7 @@ namespace sw
         _benchElapsed += deltaTime;
 
         // 에디터 뷰포트 카메라는 게임 onInitialize 보다 늦게 만들어진다. 한 번만 다시 맞춘다.
-        if ( _bRefreshedCameras == SW_FALSE && _benchElapsed > static_cast<float32>( _settings._cameraRefreshDelaySeconds.toSeconds() ) )
+        if ( _bRefreshedCameras == SW_FALSE && _benchElapsed > _settings._cameraRefreshDelaySeconds.toSecondsFloat32() )
         {
             _bRefreshedCameras = SW_TRUE;
             refreshFraming();

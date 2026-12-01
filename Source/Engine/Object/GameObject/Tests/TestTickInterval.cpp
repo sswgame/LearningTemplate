@@ -22,8 +22,8 @@ namespace
     constexpr uint32  kFramesPerSlow    = 32;
     constexpr uint32  kObjectCount      = 64;
     constexpr uint32  kPeriodCount      = 4;
-    constexpr uint32  kMaxTicksPerFrame = 10;                                                                           // 64 개를 여덟 프레임에 고르게 나누면 8 — 황금비 위상의 편차는 둘을 넘지 않는다
-    constexpr float32 kIntervalSeconds  = static_cast<float32>( TickIntervalTestComponent::kTickInterval.toSeconds() ); // 씬 시간(float 초)으로 견주는 주기
+    constexpr uint32  kMaxTicksPerFrame = 10;                                                          // 64 개를 여덟 프레임에 고르게 나누면 8 — 황금비 위상의 편차는 둘을 넘지 않는다
+    constexpr float32 kIntervalSeconds  = TickIntervalTestComponent::kTickInterval.toSecondsFloat32(); // 씬 시간(float 초)으로 견주는 주기
 
     constexpr utf8 kIntervalBatchScopeName[] = "GT.Scene.tickBatch.TickIntervalTestComponent";
 

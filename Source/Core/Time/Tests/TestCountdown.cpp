@@ -91,7 +91,7 @@ SW_TEST_CASE( CountdownTest, CountdownRepeatRateDoesNotDependOnFrameRate )
     const float32  seconds  = 10.0f;
     for ( const float32 framesPerSecond : { 30.0f, 60.0f, 144.0f } )
     {
-        SW_EXPECT_NEAR( seconds / static_cast<float32>( interval.toSeconds() ), static_cast<float32>( countRepeatsFor( interval, framesPerSecond, seconds ) ), 1.0f );
+        SW_EXPECT_NEAR( seconds / interval.toSecondsFloat32(), static_cast<float32>( countRepeatsFor( interval, framesPerSecond, seconds ) ), 1.0f );
     }
     SW_EXPECT_EQUAL( 50, countRepeatsFor( interval, 5.0f, seconds ) );
 }
