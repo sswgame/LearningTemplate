@@ -23,6 +23,7 @@
 #include "Core/Container/string.h"
 #include "Core/Container/vector.h"
 #include "Core/Foundation/Constants.h"
+#include "Core/Foundation/Duration.h"
 #include "Core/Foundation/Macros.h"
 #include "Core/Foundation/TypeAliases.h"
 #include "Core/Math/Math.h"
@@ -131,9 +132,9 @@ namespace sw
         }
         float32 getArenaHalfSize() const { return _arenaHalfSize; }
         uint32  getWave() const { return _wave; }
-        /** @brief 쓰러진 뒤 정리하기까지의 시간(s)입니다. 그동안 모습이 납작해집니다(`ArenaDeathSquashComponent`). */
-        float32 getDeathLifeSpan() const { return _deathLifeSpan; }
-        uint32  getKillCount() const { return _killCount; }
+        /** @brief 쓰러진 뒤 정리하기까지의 시간입니다. 그동안 모습이 납작해집니다(`ArenaDeathSquashComponent`). */
+        Duration getDeathLifeSpan() const { return _deathLifeSpanSeconds; }
+        uint32   getKillCount() const { return _killCount; }
         /** @brief 이 판에서 플레이어 편이 쏜 투사체 수입니다(시나리오 프로브). */
         uint32 getPlayerShotCount() const { return _playerShotCount; }
         /** @brief 플레이어 폰을 지금 자동 전투 AI 가 조종하고 있으면 true 를 반환합니다(시나리오 프로브). */
@@ -246,12 +247,12 @@ namespace sw
         float32 _statScalePerLevel;
         PROPERTY( Category = "Arena", DisplayName = "Hostile Search Radius", Tooltip = "Units look for a hostile within this distance; required (the round does not open at 0)", Min = 0.0, Units = m )
         float32 _hostileSearchRadius;
-        PROPERTY( Category = "Arena", DisplayName = "Death Linger", Tooltip = "Seconds a fallen unit stays (squashing) before it is removed", Min = 0.01, Units = s )
-        float32 _deathLifeSpan;
-        PROPERTY( Category = "Arena", DisplayName = "Player Respawn Delay", Tooltip = "Seconds before a fallen player stands up again", Min = 0.0, Units = s )
-        float32 _playerRespawnDelay;
-        PROPERTY( Category = "Debug", DisplayName = "Status Log Interval", Tooltip = "Seconds between status log lines", Min = 0.1, Units = s )
-        float32 _statusLogInterval;
+        PROPERTY( Category = "Arena", DisplayName = "Death Linger", Tooltip = "Seconds a fallen unit stays (squashing) before it is removed", Min = 0.01 )
+        Duration _deathLifeSpanSeconds;
+        PROPERTY( Category = "Arena", DisplayName = "Player Respawn Delay", Tooltip = "Seconds before a fallen player stands up again", Min = 0.0 )
+        Duration _playerRespawnDelaySeconds;
+        PROPERTY( Category = "Debug", DisplayName = "Status Log Interval", Tooltip = "Seconds between status log lines", Min = 0.1 )
+        Duration _statusLogIntervalSeconds;
         PROPERTY( Category = "Combat", DisplayName = "Unit Radius", Tooltip = "Body radius of a unit: projectiles start outside it and hit within it plus their own radius", Min = 0.0, Units = m )
         float32 _unitRadius;
         PROPERTY( Required, Category = "Sound", DisplayName = "Wave Sound" )

@@ -6381,7 +6381,7 @@
 					                        _autoBattleAIPrefab="guid:76a6bb5b49efa8ed44c30117ccf360e7"
 					                        _arenaHalfSize="14"
 					                        _waveRadius="11"
-					                        _playerRespawnDelay="2.5"
+					                        _playerRespawnDelaySeconds="2.5"
 					                        _bAutoPlay="false" _waveSound="ArenaWaveStart" _playerFellSound="ArenaPlayerFell" _enemyFellSound="ArenaEnemyFell">
 						<_arrAbilitySet>
 							<entry key="Player">ArenaPlayer</entry>

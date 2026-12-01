@@ -23,13 +23,13 @@
 namespace sw
 {
     ActionCombatRoomHUDComponent::ActionCombatRoomHUDComponent()
-        : _notificationSeconds{ 2.5f }
+        : _notificationSeconds{ Duration::fromMilliseconds( 2500 ) }
         , _clearShake{ 0.08f }
         , _bossShakeScale{ 2.0f }
         , _defeatShake{ 0.15f }
         , _damageShake{ 0.03f }
         , _damageShakeRadius{ 12.0f }
-        , _shakeSeconds{ 0.35f }
+        , _shakeSeconds{ Duration::fromMilliseconds( 350 ) }
         , _viewModel{}
         , _gateSubscription{}
         , _clearedSubscription{}
@@ -111,7 +111,7 @@ namespace sw
         shake._origin         = pRoot->getWorldPosition();
         shake._sourceObjectID = pTarget->getObjectID();
         shake._amplitude      = _damageShake;
-        shake._duration       = _shakeSeconds;
+        shake._duration       = static_cast<float32>( _shakeSeconds.toSeconds() );
         shake._falloffRadius  = _damageShakeRadius;
         pManager->getCameraRegistry().getShakeChannel().broadcast( shake );
     }
@@ -119,7 +119,7 @@ namespace sw
     void ActionCombatRoomHUDComponent::showNotification( Notification notification, float32 shakeAmplitude )
     {
         _notification = notification;
-        _notificationLeft.start( _notificationSeconds );
+        _notificationLeft.start( static_cast<float32>( _notificationSeconds.toSeconds() ) );
         GameObject* const        pOwner   = getOwner();
         GameObjectManager* const pManager = pOwner != nullptr ? pOwner->getMutableManager() : nullptr;
         if ( pManager == nullptr || shakeAmplitude <= 0.0f )
@@ -129,7 +129,7 @@ namespace sw
         shake._origin         = pRoot != nullptr ? pRoot->getWorldPosition() : float3{};
         shake._sourceObjectID = pOwner->getObjectID();
         shake._amplitude      = shakeAmplitude;
-        shake._duration       = _shakeSeconds;
+        shake._duration       = static_cast<float32>( _shakeSeconds.toSeconds() );
         pManager->getCameraRegistry().getShakeChannel().broadcast( shake );
     }
 

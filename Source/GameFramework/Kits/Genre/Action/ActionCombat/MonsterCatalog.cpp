@@ -102,9 +102,9 @@ namespace sw
             }
         }
         // 쏘는 종의 공격 간격이 0 이면 프레임마다 쏜다(발사 빈도가 fps 에 묶인다).
-        if ( monsterDef._listShot.empty() == false && monsterDef._ai._attackCoolTime <= 0.0f )
+        if ( monsterDef._listShot.empty() == false && monsterDef._ai._attackCoolTimeSeconds <= Duration::zero() )
         {
-            context.addError( "MonsterCatalog.ShooterNeedsCoolTime", "a monster with <Shot> needs <AI coolTime=\"...\"> above 0" );
+            context.addError( "MonsterCatalog.ShooterNeedsCoolTime", "a monster with <Shot> needs <AI coolTimeSeconds=\"...\"> above 0" );
             bValid = false;
         }
         context.setSource( 0, fileLabel );
