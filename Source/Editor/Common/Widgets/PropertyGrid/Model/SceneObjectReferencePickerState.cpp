@@ -64,7 +64,7 @@ namespace sw::editor
         if ( model.findRowValue( rowID, instance, pProp ) == false )
             return false;
         const PropertyInfo&         prop   = *pProp;
-        const SceneObjectReference* pValue = prop.getValuePtr<SceneObjectReference>( instance.get() );
+        const SceneObjectReference* pValue = prop.getValuePointer<SceneObjectReference>( instance.get() );
         if ( pValue == nullptr )
             return false;
         const SceneSubsystem& sceneManager = editor::getSubsystem<SceneSubsystem>();
@@ -112,7 +112,7 @@ namespace sw::editor
         if ( model.findRowValue( rowID, instance, pProp ) == false )
             return;
         const PropertyInfo&         prop   = *pProp;
-        const SceneObjectReference* pValue = prop.getValuePtr<SceneObjectReference>( instance.get() );
+        const SceneObjectReference* pValue = prop.getValuePointer<SceneObjectReference>( instance.get() );
         if ( pValue == nullptr )
             return;
         for ( const unique_ptr<Scene>& scene : editor::getSubsystem<SceneSubsystem>().getLoadedScenes() )

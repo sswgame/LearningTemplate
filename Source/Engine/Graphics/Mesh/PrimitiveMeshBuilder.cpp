@@ -265,7 +265,7 @@ namespace sw
 
         struct PrimitiveMeshBuilderInternal
         {
-            /** @brief 기준 이름(`canonicalPrimitiveIDVal`)으로 흰색 도형을 짓습니다. */
+            /** @brief 기준 이름(`canonicalPrimitiveIDValue`)으로 흰색 도형을 짓습니다. */
             static shared_ptr<Mesh> createSharedPrimitive( const hashed_string& canonicalID ) { return PrimitiveMeshBuilder::createPrimitive( canonicalID.c_str() ); }
 
             /** @brief 내장 도형 표입니다. 엔진 서비스가 없으면(캐시를 쓸 엔진이 없다) 멈춘다. */
@@ -330,7 +330,7 @@ namespace sw
      *          같은 기하를 여러 철자로 적게 해 캐시 자리와 배치를 가르므로 두지 않는다. 빈 id 는 큐브다(기본 메시).
      *          이름 표는 메시 종류의 내장 이름(`MeshAssetFormat::kArrBuiltinName`) 한 벌이다 — 타입 있는 메시 칸이 받는 이름과 여기서 만드는 이름이 갈라지지 않는다.
      */
-    static const utf8* canonicalPrimitiveIDVal( string_view meshID )
+    static const utf8* canonicalPrimitiveIDValue( string_view meshID )
     {
         if ( meshID.empty() )
             return "Cube";
@@ -345,7 +345,7 @@ namespace sw
     shared_ptr<Mesh> PrimitiveMeshBuilder::createPrimitive( string_view meshID, PrimitiveVertexColor vertexColor )
     {
         const ScopedMemoryTag memoryScope{ kMemoryTag };
-        const utf8*           pCanonical = canonicalPrimitiveIDVal( meshID );
+        const utf8*           pCanonical = canonicalPrimitiveIDValue( meshID );
         if ( pCanonical == nullptr )
             return {};
 
@@ -395,7 +395,7 @@ namespace sw
     shared_ptr<Mesh> PrimitiveMeshBuilder::acquirePrimitive( string_view meshID )
     {
         const ScopedMemoryTag memoryScope{ kMemoryTag };
-        const utf8*           pCanonical = canonicalPrimitiveIDVal( meshID );
+        const utf8*           pCanonical = canonicalPrimitiveIDValue( meshID );
         if ( pCanonical == nullptr )
             return {};
 

@@ -146,7 +146,7 @@ namespace sw
         /** @brief 뷰 @p view 에 따라 달라지는 패스 상수를 채웁니다. 외곽선 텍셀 크기, 카메라 후처리 · 렌즈 값, 패스 플래그(후처리 끄기)가 해당합니다. */
         void applyViewPassConstants( FramePassContext& context, FrameViewTarget& view );
         /**
-         * @brief 뷰 @p view 의 뷰-투영 행렬과 그 역행렬을 함께 적용합니다. 그 뷰의 컬링 입력과 지난 뷰-투영(`_prevViewProj`)도 함께 바꿉니다.
+         * @brief 뷰 @p view 의 뷰-투영 행렬과 그 역행렬을 함께 적용합니다. 그 뷰의 컬링 입력과 지난 뷰-투영(`_previousViewProj`)도 함께 바꿉니다.
          * @details 둘을 따로 채우면 언젠가 한쪽만 갱신된다. 그러면 디퍼드가 복원한 월드 위치가
          *          지난 프레임의 카메라를 가리키고, 증상은 "빛이 한 프레임 늦게 따라온다" 로 나타난다.
          */
@@ -326,10 +326,10 @@ namespace sw
         RHIRenderPassLoadOp getColorLoadFor( const hashed_string& name );
         /**
          * @brief @p targetName 하나에 풀스크린 삼각형을 그립니다. 열지 못하면 아무것도 하지 않습니다.
-         * @param pNamedTexSRV 이름 바인딩 패스가 머티리얼 칸 띠에 차례로 거는 SRV(`shaderslot::kMaterialTextureCount` 개, `bindForDraw` 의 머티리얼 칸 인자). 없으면 nullptr.
+         * @param pNamedTextureSRV 이름 바인딩 패스가 머티리얼 칸 띠에 차례로 거는 SRV(`shaderslot::kMaterialTextureCount` 개, `bindForDraw` 의 머티리얼 칸 인자). 없으면 nullptr.
          */
         void executeFullscreenInto( FramePassContext& context, RHIPipelineStateHandle pso, const hashed_string& targetName, const float4& passClearColor,
-                                    const RHITextureSRVIndex* pNamedTexSRV = nullptr );
+                                    const RHITextureSRVIndex* pNamedTextureSRV = nullptr );
         /**
          * @brief 출력 위에 그리는 풀스크린 패스(안개 · 화면 공간 반사 · 왜곡 적용 · TAA)의 뼈대입니다. 선언 입력을 걸고 첫 컬러 출력을 열어 삼각형 하나를 그립니다.
          * @details PSO 가 없으면 입력도 걸지 않고 패스도 열지 않아 출력은 앞 패스의 그림 그대로다. `executeFullscreenInto` 는 PSO 가 없어도 첫 사용의 Clear 로 출력을 비우므로
@@ -522,7 +522,7 @@ namespace sw
          * @return 그려도 되면 true 입니다. 장치가 없거나 링이 고갈되면 false — 부르는 쪽은 그 드로우를 내지 않습니다.
          */
         [[nodiscard]] bool bindForDraw( FramePassContext& context, RHIPipelineStateHandle pso, RHIBufferSRVIndex materialCb,
-                                        const RHITextureSRVIndex* pMaterialTexSRV = nullptr, uint32 surfaceQuarterTurns = 0 );
+                                        const RHITextureSRVIndex* pMaterialTextureSRV = nullptr, uint32 surfaceQuarterTurns = 0 );
         /** @brief GPUScene 인스턴스 구조 버퍼를 리소스 레지스트리에 "SwInstances" 이름으로 등록합니다. */
         void registerInstanceBuffer( FramePassContext& context );
         /**
@@ -563,18 +563,18 @@ namespace sw
          * @return 그렸으면 true 입니다. 그 보기 모드의 머티리얼 변형이 없으면(만들 때 오류를 남겼다) 그리지 않고 false 입니다.
          */
         bool drawBatchGroup( FramePassContext& context, BatchDrawState& inoutState, uint32 headIndex, uint32 groupCount );
-        /** @brief 슬롯 구간(@p argsBase 원소부터)의 배치 인자 [@p firstArg, +@p groupCount) 를 그립니다. 압축 구간으로 나뉘면 개수 버퍼 간접 그리기(`GPUScene::collectCompactSegments`), 아니면 멀티 드로우 한 번입니다. */
-        void drawGroupArgs( FramePassContext& context, RHIBufferHandle argsBuffer, uint32 argsBase, uint32 firstArg, uint32 groupCount ) const;
+        /** @brief 슬롯 구간(@p argsBase 원소부터)의 배치 인자 [@p firstArgument, +@p groupCount) 를 그립니다. 압축 구간으로 나뉘면 개수 버퍼 간접 그리기(`GPUScene::collectCompactSegments`), 아니면 멀티 드로우 한 번입니다. */
+        void drawGroupArgs( FramePassContext& context, RHIBufferHandle argsBuffer, uint32 argsBase, uint32 firstArgument, uint32 groupCount ) const;
         /** @brief 투명 큐(메시 투명 배치와 입자 그리기를 한 순서로)를 지금 열린 투명 패스에 그립니다. */
         void drawTransparentQueue( FramePassContext& context, RHIPipelineStateHandle pso );
         /** @brief 지금 그리는 뷰의 입자 자리입니다. 추가 뷰는 자기 순서가 있으면 그것, 없으면 주 시점의 것(그 뷰도 주 배치 순서로 그린다)입니다. */
         const vector<GPUTransparentParticleSlot>& findActiveParticleSlots() const;
         /**
          * @brief 풀스크린 삼각형을 그립니다. @p quarterTurns 는 미리 돌린 화면에 쓸 때의 회전 수다(`RHISurfaceRotation::getQuarterTurns`, 루트 상수 g_SwSurfaceQuarterTurns 로 싣는다 — fullscreen.hlsli).
-         * @p pMaterialTexSRV 는 `bindForDraw` 에 그대로 넘긴다. 회전을 앞에 둔 것은 포인터가 정수로 바뀌지 않아 인자를 잘못 넘기면 컴파일 오류가 나서다.
+         * @p pMaterialTextureSRV 는 `bindForDraw` 에 그대로 넘긴다. 회전을 앞에 둔 것은 포인터가 정수로 바뀌지 않아 인자를 잘못 넘기면 컴파일 오류가 나서다.
          * @p passBuffer 는 공통 바인딩 뒤 패스 전용 구조 버퍼 칸(`shaderslot::kPassBuffer`)에 건다. 없으면 kInvalidDescriptorIndex.
          */
-        void drawFullscreen( FramePassContext& context, RHIPipelineStateHandle pso, uint32 quarterTurns = 0, const RHITextureSRVIndex* pMaterialTexSRV = nullptr,
+        void drawFullscreen( FramePassContext& context, RHIPipelineStateHandle pso, uint32 quarterTurns = 0, const RHITextureSRVIndex* pMaterialTextureSRV = nullptr,
                              RHIBufferSRVIndex passBuffer = kInvalidDescriptorIndex );
         /**
          * @brief 입자 그리기 구간 @p listSlot 을 지금 열린 투명 패스에 그 순서로 그립니다.
@@ -719,10 +719,10 @@ namespace sw
         /// @brief 주 시점(`FrameRenderState::getMainView`)입니다 — 인라인 판정(`isRenderingExtraView`)이 FrameRenderState.h 없이 견준다.
         FrameViewTarget* const _pMainView;
         /// @brief 프레임 그래프 리스트와 그것을 만든 디바이스입니다. `_pCmd` 는 프리패스를 기록하는 동안만 그 리스트를 가리킨다.
-        IRHIDevice*                 _pCmdOwnerDevice;
-        unique_ptr<IRHICommandList> _frameCmd;
+        IRHIDevice*                 _pCommandOwnerDevice;
+        unique_ptr<IRHICommandList> _frameCommand;
         /// @brief 프레임 그래프의 비동기 컴퓨트 묶음을 기록하는 리스트입니다(능력이 있고 묶음이 있을 때 처음 만든다). 프레임 리스트와 같은 디바이스의 것이다.
-        unique_ptr<IRHICommandList> _asyncComputeCmd;
+        unique_ptr<IRHICommandList> _asyncComputeCommand;
         IRHICommandList*            _pCmd;
         /**
          * @brief 패스 슬롯별 컨텍스트입니다. 프레임마다 `_frameContext` 를 대입해 씁니다. 용량이 남아 있어 힙을 건드리지 않습니다.

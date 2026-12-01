@@ -102,8 +102,8 @@ SW_TEST_CASE( PropertyGridViewModelTest, RowsCarryValueCopiesAndCommandsWriteByR
     SW_REQUIRE_NOT_NULL( pRow );
     SW_EXPECT_TRUE( pRow->_kind == sw::editor::PropertyRowKind::Builtin );
     SW_EXPECT_TRUE( pRow->_widget == sw::editor::PropertyGridValueWidget::Number );
-    SW_REQUIRE_NOT_NULL( pRow->_value.getPtr<uint32>() );
-    SW_EXPECT_EQUAL( 256u, *pRow->_value.getPtr<uint32>() );
+    SW_REQUIRE_NOT_NULL( pRow->_value.getPointer<uint32>() );
+    SW_EXPECT_EQUAL( 256u, *pRow->_value.getPointer<uint32>() );
 
     // `Max = 8192` — 직접 친 값이 범위 밖이면 모델이 자른다.
     model.setRowNumber( pRow->_rowID, 100000.0 );
@@ -112,20 +112,20 @@ SW_TEST_CASE( PropertyGridViewModelTest, RowsCarryValueCopiesAndCommandsWriteByR
     model.gather( params, state );
     pRow = Internal::findRow( state, "_renderTextureWidth" );
     SW_REQUIRE_NOT_NULL( pRow );
-    SW_EXPECT_EQUAL( 8192u, *pRow->_value.getPtr<uint32>() );
+    SW_EXPECT_EQUAL( 8192u, *pRow->_value.getPointer<uint32>() );
 
     // 체크박스 사본을 고쳐 돌려준다.
     const sw::editor::PropertyValueRow* pShadows = Internal::findRow( state, "_bShadows" );
     SW_REQUIRE_NOT_NULL( pShadows );
-    SW_REQUIRE_NOT_NULL( pShadows->_value.getPtr<bool>() );
-    SW_EXPECT_TRUE( *pShadows->_value.getPtr<bool>() );
+    SW_REQUIRE_NOT_NULL( pShadows->_value.getPointer<bool>() );
+    SW_EXPECT_TRUE( *pShadows->_value.getPointer<bool>() );
     model.setRowValue( pShadows->_rowID, sw::TaskValue{ false } );
     SW_EXPECT_EQUAL( 2u, editCount );
     SW_EXPECT_FALSE( output._bShadows );
     model.gather( params, state );
     pShadows = Internal::findRow( state, "_bShadows" );
     SW_REQUIRE_NOT_NULL( pShadows );
-    SW_EXPECT_FALSE( *pShadows->_value.getPtr<bool>() );
+    SW_EXPECT_FALSE( *pShadows->_value.getPointer<bool>() );
     model.endTarget();
 }
 

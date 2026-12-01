@@ -1,6 +1,6 @@
 // canvas.hlsl — 화면 2D(UI · 월드 글자). 사각형 하나 = 인스턴스 하나, 모서리 여섯을 SV_VertexID 로 만든다(동적 정점 버퍼가 없다).
 // 모양(둥근 모서리 · 테두리 · 그림자 · 둥근 자르기)은 픽셀 셰이더의 부호 거리(SDF)다. 사각 자르기는 일괄의 가위가 한다(C++ CanvasBatch).
-// 출력은 프리멀티플라이 알파다(PSO _bPremultipliedAlpha — One/InvSrcAlpha) — 렌더 텍스처에 그려도 알파가 두 번 곱해지지 않는다.
+// 출력은 프리멀티플라이 알파다(PSO _bPremultipliedAlpha — One/InvSourceAlpha) — 렌더 텍스처에 그려도 알파가 두 번 곱해지지 않는다.
 // 축 정렬 사각형의 꼭짓점은 정점 단계(VSMain)가 화소 경계에 맞춰, 화면 회전과 상관없이 같은 화소를 덮는다.
 // 사각형 원소는 C++ CanvasQuad(Graphics/Canvas/CanvasDrawList.h)와 같은 배치다(CanvasDrawListTest.QuadLayoutMatchesShader).
 // 색각 보정(gv_colorVisionMode)은 여기서 건다 — UI 는 톤맵 뒤에 그리므로 톤맵 쪽 보정이 닿지 않는다. 함수는 톤맵 쪽과 같은 color_vision.hlsli 하나다.

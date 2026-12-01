@@ -242,7 +242,7 @@ namespace sw
     void GPUSceneBuilder::invalidateBuildCache()
     {
         _listBuiltCandidate.clear();
-        _lastCameraPos                 = float3{};
+        _lastCameraPosition            = float3{};
         _lastTransparentSortAxis       = float3{};
         _lastPrimitiveSetGeneration    = 0;
         _lastPrimitiveLayoutGeneration = 0;
@@ -257,7 +257,7 @@ namespace sw
         _snapshot._pListInstanceSlot.reset();
         _bInstanceOrderChanged = SW_TRUE;
         _listSlotSerial.clear();
-        _listInstanceSrcIndex.clear();
+        _listInstanceSourceIndex.clear();
         _snapshot.clearBatches();
         _snapshot.clearParticles();
         _batchElementTable.clear(); // 배치 목록과 나란한 표다. 함께 비운다.
@@ -269,8 +269,8 @@ namespace sw
         _includedCount = 0;
         _listScratchRaw.clear();
         _listScratchOpaqueEntry.clear();
-        _listScratchOpaqueIdx.clear();
-        _listScratchTransparentIdx.clear();
+        _listScratchOpaqueIndex.clear();
+        _listScratchTransparentIndex.clear();
         _opaqueBatchKey.clear();
         _listMaterialPendingSlot.clear();
         _listMaterialRetrySlot.clear();
@@ -310,8 +310,8 @@ namespace sw
         const uint32 count = static_cast<uint32>( _listScratchCandidate.size() );
         _listScratchOpaqueEntry.clear();
         _listScratchOpaqueEntry.reserve( count );
-        _listScratchTransparentIdx.clear();
-        _listScratchTransparentIdx.reserve( count );
+        _listScratchTransparentIndex.clear();
+        _listScratchTransparentIndex.reserve( count );
         _mapShaderRepresentative.clear();
         _mapScratchFirstSlot.clear();
         // 칸을 차례로 도므로 처음 넣은 값이 그 주소를 쓴 가장 작은 칸 번호다.
@@ -332,7 +332,7 @@ namespace sw
             const DrawCandidate& candidate = _listScratchCandidate[instanceIndex];
             if ( static_cast<BlendMode>( candidate._blendMode ) == BlendMode::Transparent )
             {
-                _listScratchTransparentIdx.push_back( instanceIndex );
+                _listScratchTransparentIndex.push_back( instanceIndex );
                 continue;
             }
             const SortKey key = makeOpaqueSortKey( candidate );
@@ -379,10 +379,10 @@ namespace sw
         }
         // 배치 방출은 불투명과 투명이 같은 함수를 쓰고, 그 함수는 후보 인덱스 배열을 받는다. 그래서 정렬된 항목에서 인덱스만 뽑아 둔다.
         _bPartitionStale = SW_FALSE;
-        _listScratchOpaqueIdx.resize( _listScratchOpaqueEntry.size() );
+        _listScratchOpaqueIndex.resize( _listScratchOpaqueEntry.size() );
         for ( size_t entryIndex = 0; entryIndex < _listScratchOpaqueEntry.size(); ++entryIndex )
         {
-            _listScratchOpaqueIdx[entryIndex] = _listScratchOpaqueEntry[entryIndex]._srcIdx;
+            _listScratchOpaqueIndex[entryIndex] = _listScratchOpaqueEntry[entryIndex]._sourceIndex;
         }
     }
 
@@ -401,7 +401,7 @@ namespace sw
         for ( const uint32 candidateIndex : _listMeshSwapCandidate )
         {
             const uint32 slot = candidateIndex < _listCandidateToInstance.size() ? _listCandidateToInstance[candidateIndex] : kInvalidCandidateIndex;
-            if ( slot >= opaqueInstanceCount || _listScratchOpaqueEntry[slot]._srcIdx != candidateIndex )
+            if ( slot >= opaqueInstanceCount || _listScratchOpaqueEntry[slot]._sourceIndex != candidateIndex )
                 return false;
             const uint32 batchIndex = ( *pPrevious )[candidateIndex]._meshBatchIndex;
             if ( batchIndex >= opaqueBatchCount )
@@ -435,7 +435,7 @@ namespace sw
         auto keyAfterSwap = [this]( size_t index )
         {
             SortKey key    = _listScratchOpaqueEntry[index]._key;
-            Mesh*   pNew   = _listScratchCandidate[_listScratchOpaqueEntry[index]._srcIdx]._mesh.get();
+            Mesh*   pNew   = _listScratchCandidate[_listScratchOpaqueEntry[index]._sourceIndex]._mesh.get();
             key._pMesh     = pNew;
             key._meshOrder = pNew != nullptr ? pNew->getSourceAssetHash() : 0u;
             return key;
@@ -449,8 +449,8 @@ namespace sw
         // 머티리얼이 다른 이웃은 머티리얼 값 · 순위가 차례를 정해 메시와 무관하다. 같은 머티리얼 안은 메시 에셋 → 구간 값 순이라 이웃만 보면 된다.
         if ( entryIndex > 0 )
         {
-            const SortKey prevKey = keyAfterSwap( entryIndex - 1 );
-            if ( prevKey._pMaterial == newKey._pMaterial && prevKey.compareDrawOrder( newKey ) >= 0 )
+            const SortKey previousKey = keyAfterSwap( entryIndex - 1 );
+            if ( previousKey._pMaterial == newKey._pMaterial && previousKey.compareDrawOrder( newKey ) >= 0 )
                 return false;
         }
         if ( entryIndex + 1 < _listScratchOpaqueEntry.size() )
@@ -503,7 +503,7 @@ namespace sw
         const uint32               opaqueInstanceCount = _snapshot.getOpaqueInstanceCount();
         // 발행본(칸 순)이 지난 칸 수 이하이고 배치 키 표 · 차례가 지난 방출과 맞아야 한다. 칸 수는 끝에 붙은 칸만큼 늘 수 있다(새 칸은 구멍으로 시작한다).
         const bool bUsable = pPrevious != nullptr && pPrevious->empty() == false && pPrevious->size() <= candidateCount && _opaqueBatchKey.size() == opaqueBatchCount &&
-                             opaqueInstanceCount <= _listInstanceSrcIndex.size() && _listCandidateToInstance.size() <= candidateCount &&
+                             opaqueInstanceCount <= _listInstanceSourceIndex.size() && _listCandidateToInstance.size() <= candidateCount &&
                              _listCandidateMaterialElement.size() <= candidateCount;
         if ( bUsable == false )
             return false;
@@ -518,7 +518,7 @@ namespace sw
         for ( const uint32 candidateIndex : _listMembershipLeave )
         {
             const uint32 order     = candidateIndex < _listCandidateToInstance.size() ? _listCandidateToInstance[candidateIndex] : kInvalidCandidateIndex;
-            const bool   bInOpaque = order < opaqueInstanceCount && _listInstanceSrcIndex[order] == candidateIndex && candidateIndex < listPrevious.size();
+            const bool   bInOpaque = order < opaqueInstanceCount && _listInstanceSourceIndex[order] == candidateIndex && candidateIndex < listPrevious.size();
             if ( bInOpaque == false )
                 return false;
             const uint32 batchIndex = listPrevious[candidateIndex]._meshBatchIndex;
@@ -627,12 +627,12 @@ namespace sw
         }
 
         // 3) 차례 다시 쓰기 — 배치 순서는 그대로 두고 배치마다 남은 구성원 뒤에 들어온 구성원을 붙인다. 배치 표의 차례 · 가시 구간과 원소 표를 함께 다시 쓴다.
-        _membershipPatch.rewriteOrder( listBatch.data(), patchedBatchCount, opaqueBatchCount, _listInstanceSrcIndex, _listScratchPatchOrder, _listCandidateToInstance );
-        _listInstanceSrcIndex.swap( _listScratchPatchOrder );
+        _membershipPatch.rewriteOrder( listBatch.data(), patchedBatchCount, opaqueBatchCount, _listInstanceSourceIndex, _listScratchPatchOrder, _listCandidateToInstance );
+        _listInstanceSourceIndex.swap( _listScratchPatchOrder );
         _bInstanceOrderChanged = SW_TRUE;
         // 새 배치의 머리 원소는 첫 구성원의 것이다(`emitBatch` 와 같다 — 렌더 스레드가 상수 버퍼 · 텍스처 슬롯을 그 원소의 사본으로 채운다).
         for ( uint32 batchIndex = opaqueBatchCount; batchIndex < patchedBatchCount; ++batchIndex )
-            listBatch[batchIndex]._materialIndex = pendingJob[_listInstanceSrcIndex[listBatch[batchIndex]._instanceBase]]._materialIndex;
+            listBatch[batchIndex]._materialIndex = pendingJob[_listInstanceSourceIndex[listBatch[batchIndex]._instanceBase]]._materialIndex;
         // 원소 표는 배치 구간과 나란하다 — 회수 스탬프가 지금 구성원의 원소를 보도록 새 구간으로 다시 쓴다(투명 꼬리는 재방출이 붙인다).
         _batchElementTable.clear();
         for ( uint32 batchIndex = 0; batchIndex < patchedBatchCount; ++batchIndex )
@@ -640,14 +640,14 @@ namespace sw
             const GPUMeshBatch& batch = listBatch[batchIndex];
             _batchElementTable.beginBatch();
             for ( uint32 order = batch._instanceBase; order < batch._instanceBase + batch._instanceCount; ++order )
-                _batchElementTable.appendElement( pendingJob[_listInstanceSrcIndex[order]]._materialIndex );
+                _batchElementTable.appendElement( pendingJob[_listInstanceSourceIndex[order]]._materialIndex );
         }
 
         // 4) 움직인 칸(들고 나지 않은 더티)은 제자리 갱신, 투명 꼬리는 새 차례 뒤에 다시 방출한다(불투명 차례 수가 바뀌었을 수 있다).
         if ( refreshDirtyInstances( listPrevious, pendingJob.size(), bTooManyRuns, _membershipPatch.getFlags().data() ) == false )
             return false; // 표가 어긋났다 — 다시 나누기가 처음부터 쓴다(위에서 쓴 칸 · 차례는 전체 방출이 덮는다)
         // 꼬리 재방출이 투명 칸의 회전 수를 다시 센다 — 지금 든 몫을 먼저 뺀다.
-        for ( const uint32 candidateIndex : _listBuiltTransparentIdx )
+        for ( const uint32 candidateIndex : _listBuiltTransparentIndex )
         {
             if ( candidateIndex < pendingJob.size() && pendingJob[candidateIndex]._spinSeed != 0u && _snapshot._spinInstanceCount > 0u )
                 --_snapshot._spinInstanceCount;
@@ -971,24 +971,24 @@ namespace sw
         _listTransformDirtyPrimitive.resize( keptCount );
     }
 
-    void GPUSceneBuilder::populateFromScene( Scene* pScene, const float3& cameraPos )
+    void GPUSceneBuilder::populateFromScene( Scene* pScene, const float3& cameraPosition )
     {
         SW_PROFILE_SCOPE( "GT.GPUScene.build" );
 
         // 메시 쪽은 "바뀐 것 없음" · "후보 없음" 으로 일찍 끝나는 길이 여럿이다. 입자는 단계마다 움직이므로 그 뒤에 따로, 매 프레임 모은다.
-        populateMeshesFromScene( pScene, cameraPos );
+        populateMeshesFromScene( pScene, cameraPosition );
         updateTextureArrivals();
         // 배치 구성을 그대로 둔 프레임(위 일찍 끝나는 길)에도 머티리얼 값은 바뀔 수 있다(에디터 편집 · 매 틱 넣는 인스턴스 값). 사본은 매 빌드 맞춘다.
         _materialRegistry.refreshMaterialBindings( _snapshot );
         const GameObjectManager* pObjects = pScene != nullptr ? pScene->getObjectManager() : nullptr;
         if ( pObjects != nullptr )
-            populateParticleBatches( *pObjects, cameraPos );
+            populateParticleBatches( *pObjects, cameraPosition );
         else
             _snapshot.clearParticles();
     }
 
     // 길이 유지(긴 함수 정리 기준): 수집 · 압축 · 페이로드 · 배치 단계는 이미 나뉘어 있고, 남은 본문은 단계를 고르는 결정 순서와 그 이유 주석이다.
-    void GPUSceneBuilder::populateMeshesFromScene( Scene* pScene, const float3& cameraPos )
+    void GPUSceneBuilder::populateMeshesFromScene( Scene* pScene, const float3& cameraPosition )
     {
         GameObjectManager* pObjects = pScene != nullptr ? pScene->getObjectManager() : nullptr;
         if ( pObjects == nullptr )
@@ -1025,7 +1025,7 @@ namespace sw
         // 칸 번호가 그대로인지는 배치 세대로 본다. 등록 · 해제는 칸을 옮기지 않고 그 칸만 더티로 올리므로(PrimitiveRegistry 의 고정 칸 · 프리리스트) 집합 세대가 올라도 부분 수집이다.
         input._bSetSame = input._bHasCache && ( layoutGeneration == _lastPrimitiveLayoutGeneration );
         // 정렬 축이 바뀌어도(직교와 원근 카메라 전환) 투명 순서가 바뀐다. 카메라가 그대로인 것으로 보지 않는다.
-        const bool bCamSame = input._bHasCache && ( float3::getDistanceSquared( cameraPos, _lastCameraPos ) <= MathUtil::kEpsilon ) &&
+        const bool bCamSame = input._bHasCache && ( float3::getDistanceSquared( cameraPosition, _lastCameraPosition ) <= MathUtil::kEpsilon ) &&
                               ( float3::getDistanceSquared( _transparentSorter.getAxis(), _lastTransparentSortAxis ) <= MathUtil::kEpsilon );
         // 퍼뮤테이션은 프리미티브를 더럽히지 않는다. 머티리얼이나 인스턴스의 정적 스위치, 키워드, 멀티컴파일을
         // 바꾸면 그릴 셰이더가 달라지는데 씬에서는 아무 일도 일어나지 않은 것처럼 보인다. 세대로 가른다.
@@ -1163,12 +1163,12 @@ namespace sw
                                          ( _listMembershipEnter.empty() == false || _listMembershipLeave.empty() == false );
         if ( bContentSame == false )
             fillPayloadsAndPartition( collect._bPartialDone && bRawKept, bBatchKeysSame || bTryMembershipPatch );
-        rebuildBatches( cameraPos, bBatchKeysSame, collect._bPartialDone, bTryMembershipPatch );
+        rebuildBatches( cameraPosition, bBatchKeysSame, collect._bPartialDone, bTryMembershipPatch );
 
         // scratch 를 기준 집합으로 넘기고 낡은 기준을 scratch 로 돌려받는다. 복사 없이 두 버퍼를
         // 번갈아 쓰므로 프레임당 힙 할당이 생기지 않는다.
         _listBuiltCandidate.swap( _listScratchCandidate );
-        _lastCameraPos                 = cameraPos;
+        _lastCameraPosition            = cameraPosition;
         _lastTransparentSortAxis       = _transparentSorter.getAxis();
         _lastPrimitiveSetGeneration    = setGeneration;
         _lastPrimitiveLayoutGeneration = layoutGeneration;
@@ -1338,8 +1338,8 @@ namespace sw
 
         // 지난 프레임의 "칸에서 후보로" 테이블은 배치 세대가 같을 때만 의미가 있다(영역을 늘리면 인스턴스 항목 칸이 밀린다).
         // 테이블이 그 크기가 아니면 지난 후보와 짝을 지을 수 없으니 전부 "처음 본 것" 으로 처리한다.
-        const bool bPrevAligned = input._bHasCache && input._bSetSame && _listPrimitiveToCandidate.size() == primitiveCount;
-        if ( bPrevAligned == false )
+        const bool bPreviousAligned = input._bHasCache && input._bSetSame && _listPrimitiveToCandidate.size() == primitiveCount;
+        if ( bPreviousAligned == false )
             _listPrimitiveToCandidate.assign( primitiveCount, kInvalidCandidateIndex );
 
         // 워커는 컨테이너를 만지지 않는다(컨테이너 레이스 탐지기가 워커의 인덱싱을 잡는다). 출력(후보 · 표시)은 `parallelFor` 가 건넨 제 구간 조각에만 쓰고,
@@ -1351,9 +1351,9 @@ namespace sw
             PrimitiveComponent* const*    _ppPrimitive{ nullptr };
             const PrimitiveInstanceEntry* _pEntry{ nullptr };
             uint32                        _meshCount{ 0 };
-            const uint32*                 _pPrevMap{ nullptr };
-            const DrawCandidate*          _pPrevCandidate{ nullptr };
-            uint32                        _prevCount{ 0 };
+            const uint32*                 _pPreviousMap{ nullptr };
+            const DrawCandidate*          _pPreviousCandidate{ nullptr };
+            uint32                        _previousCount{ 0 };
             bool                          _bPermutationSame{ false };
 
             /** @brief 칸 [start, end) 의 후보를 채우고 표시를 만듭니다. 출력 조각의 0 번이 칸 @p start 다. */
@@ -1376,10 +1376,10 @@ namespace sw
             /** @brief 채운 후보를 지난 프레임의 같은 슬롯과 비교해 표시를 만듭니다. 셰이더가 같으면 지난 해시를 그대로 쓴다. */
             uint8 compareWithPrevious( uint32 index, DrawCandidate& candidate ) const
             {
-                const uint32 prevIndex = ( _pPrevMap != nullptr ) ? _pPrevMap[index] : kInvalidCandidateIndex;
-                if ( prevIndex >= _prevCount )
+                const uint32 previousIndex = ( _pPreviousMap != nullptr ) ? _pPreviousMap[index] : kInvalidCandidateIndex;
+                if ( previousIndex >= _previousCount )
                     return kCollectIncluded | kCollectNeedsHashRecord;
-                const DrawCandidate& prev = _pPrevCandidate[prevIndex];
+                const DrawCandidate& prev = _pPreviousCandidate[previousIndex];
                 // 해시는 (머티리얼, 인스턴스, 퍼뮤테이션 세대)의 함수다. 셋이 같으면 지난 값이 그대로 맞고,
                 // 그래야 키와 내용 비교도 의미가 있다(해시가 키에 들어 있다).
                 const bool bSameShader = _bPermutationSame && prev._material == candidate._material && prev._instance == candidate._instance &&
@@ -1398,20 +1398,20 @@ namespace sw
             }
         };
         CollectJob job{};
-        job._pBuilder         = this;
-        job._pScene           = input._pScene;
-        job._ppPrimitive      = input._pListPrimitive->data();
-        job._pEntry           = input._pListInstanceEntry->data();
-        job._meshCount        = input._meshCount;
-        job._pPrevMap         = bPrevAligned ? std::as_const( _listPrimitiveToCandidate ).data() : nullptr;
-        job._pPrevCandidate   = std::as_const( _listBuiltCandidate ).data();
-        job._prevCount        = static_cast<uint32>( _listBuiltCandidate.size() );
-        job._bPermutationSame = input._bPermutationSame;
+        job._pBuilder           = this;
+        job._pScene             = input._pScene;
+        job._ppPrimitive        = input._pListPrimitive->data();
+        job._pEntry             = input._pListInstanceEntry->data();
+        job._meshCount          = input._meshCount;
+        job._pPreviousMap       = bPreviousAligned ? std::as_const( _listPrimitiveToCandidate ).data() : nullptr;
+        job._pPreviousCandidate = std::as_const( _listBuiltCandidate ).data();
+        job._previousCount      = static_cast<uint32>( _listBuiltCandidate.size() );
+        job._bPermutationSame   = input._bPermutationSame;
 
         // 후보 배열은 칸 수보다 클 수 있다(제자리에 덮어쓰며 줄이지 않는다) — 앞 `primitiveCount` 칸만 출력이다.
         engine::parallelFor( primitiveCount, ParallelSchedule::serialBelow( kParallelCollectPrimitiveCount ), job, span<DrawCandidate>( _listScratchCandidate ).subspan( 0, primitiveCount ),
                              span<uint8>( _listCollectFlag ) );
-        return compactCollectedCandidates( input, primitiveCount, bPrevAligned );
+        return compactCollectedCandidates( input, primitiveCount, bPreviousAligned );
     }
 
     uint32 GPUSceneBuilder::readSlotSerial( const MeshCollectInput& input, uint32 slot )
@@ -1425,14 +1425,14 @@ namespace sw
         return entryIndex < input._pListInstanceEntry->size() ? ( *input._pListInstanceEntry )[entryIndex]._serial : 0u;
     }
 
-    GPUSceneBuilder::MeshCollectResult GPUSceneBuilder::compactCollectedCandidates( const MeshCollectInput& input, uint32 primitiveCount, bool bPrevAligned )
+    GPUSceneBuilder::MeshCollectResult GPUSceneBuilder::compactCollectedCandidates( const MeshCollectInput& input, uint32 primitiveCount, bool bPreviousAligned )
     {
         // 옮기지 않는다. 후보 번호가 칸 번호라 실리지 않은 칸은 구멍으로 남는다(나누기가 건너뛴다). 그래서 다음 프레임의 부분 수집이 더하기 · 지우기를
         // 그 칸 하나로 끝낸다 — 앞으로 당기면 빠진 칸 뒤의 후보가 모두 자리를 옮겨 전체를 다시 모아야 했다.
         // "지난 프레임과 같다" 는 칸마다의 표시를 여기서 하나로 줄인다. 실렸다가 빠진 칸도 다른 것이다.
         MeshCollectResult result{};
-        bool              bAllKeySame     = bPrevAligned;
-        bool              bAllContentSame = bPrevAligned;
+        bool              bAllKeySame     = bPreviousAligned;
+        bool              bAllContentSame = bPreviousAligned;
         size_t            includedCount   = 0;
         _listSlotSerial.resize( primitiveCount, 0u );
         for ( uint32 slot = 0; slot < primitiveCount; ++slot )
@@ -1515,10 +1515,10 @@ namespace sw
         }
     }
 
-    void GPUSceneBuilder::rebuildBatches( const float3& cameraPos, bool bBatchKeysSame, bool bPartialCollect, bool bTryMembershipPatch )
+    void GPUSceneBuilder::rebuildBatches( const float3& cameraPosition, bool bBatchKeysSame, bool bPartialCollect, bool bTryMembershipPatch )
     {
         SW_PROFILE_SCOPE( "GT.GPUScene.build.batches" );
-        sortTransparent( cameraPos );
+        sortTransparent( cameraPosition );
 
         // 배치 구성이 그대로면 다시 나누지 않는다. 인스턴스 값만 제자리에서 갱신한다.
         // 물체가 움직였다고 인스턴스와 배치 목록을 통째로 다시 만들면 GPUScene 빌드의 절반이 넘는다. 언리얼 GPUScene 도
@@ -1536,7 +1536,7 @@ namespace sw
             {
                 SW_PROFILE_SCOPE( "GT.GPUScene.build.partition" );
                 rebuildPartitionTables();
-                sortTransparent( cameraPos );
+                sortTransparent( cameraPosition );
             }
             instanceJob().clear();
             _snapshot.clearBatches();
@@ -1589,7 +1589,7 @@ namespace sw
         // 배치마다의 강조 비트는 강조 값 · 구성원이 바뀐 빌드만 다시 센다(매 빌드 모든 인스턴스를 훑지 않는다). 비트가 바뀐 배치가 있을 때만 배치 목록을 고친다(공유 중이면 베낀다).
         if ( _bBatchHighlightStale != SW_FALSE )
         {
-            _snapshot._highlightStyleMask = computeBatchHighlightMasks( _snapshot.getOpaqueBatches(), _listInstanceSrcIndex, instanceJob(), _listScratchHighlightMask );
+            _snapshot._highlightStyleMask = computeBatchHighlightMasks( _snapshot.getOpaqueBatches(), _listInstanceSourceIndex, instanceJob(), _listScratchHighlightMask );
 
             const vector_reference<const GPUMeshBatch> listOpaque = _snapshot.getOpaqueBatches();
             bool                                       bChanged   = false;
@@ -1607,7 +1607,7 @@ namespace sw
         // 차례 → 칸 목록은 차례가 바뀐 빌드만 새로 싣는다(공유 목록 — 렌더 스레드가 포인터가 같으면 다시 올리지 않는다). 인스턴스 배열은 칸 순이라 길이가 칸 수(구멍 포함)다.
         if ( _bInstanceOrderChanged != SW_FALSE || _snapshot._pListInstanceSlot == nullptr )
         {
-            _snapshot._pListInstanceSlot = sw::make_shared<const vector<uint32>>( _listInstanceSrcIndex );
+            _snapshot._pListInstanceSlot = sw::make_shared<const vector<uint32>>( _listInstanceSourceIndex );
             _bInstanceOrderChanged       = SW_FALSE;
         }
     }
@@ -1682,29 +1682,29 @@ namespace sw
         _snapshot._bCPUDirty = SW_FALSE;
     }
 
-    void GPUSceneBuilder::sortTransparent( const float3& cameraPos )
+    void GPUSceneBuilder::sortTransparent( const float3& cameraPosition )
     {
-        if ( _listScratchTransparentIdx.size() <= 1 )
+        if ( _listScratchTransparentIndex.size() <= 1 )
             return;
         SW_PROFILE_SCOPE( "GT.GPUScene.build.sortTransparent" );
 
         // 키를 한 번만 구한다. 비교 함수 안에서 거리를 다시 구하면 원소마다 raw 를 무작위로 다시 읽는다(GPUTransparentSorter.h).
         // 정렬 레이어 키 0은 "기본" 표시다. 테이블의 기본 키로 바꿔야 Default 레이어의 스프라이트와 3D 투명 물체가 한 줄에 선다.
-        // 키는 `_listScratchTransparentIdx` 의 지금 순서(나누기를 다시 하지 않은 프레임이면 지난 정렬 결과)로 채운다. 정렬이 그 순서에서 출발한다.
+        // 키는 `_listScratchTransparentIndex` 의 지금 순서(나누기를 다시 하지 않은 프레임이면 지난 정렬 결과)로 채운다. 정렬이 그 순서에서 출발한다.
         const uint32                   defaultSortKey   = engine::getSubsystem<Render2DSettings>().getDefaultSortKey();
-        const size_t                   transparentCount = _listScratchTransparentIdx.size();
+        const size_t                   transparentCount = _listScratchTransparentIndex.size();
         const float3&                  sortAxis         = _transparentSorter.getAxis();
         vector<GPUTransparentSortKey>& listSortKey      = _transparentSorter.resizeKeys( transparentCount );
         for ( size_t sortIndex = 0; sortIndex < transparentCount; ++sortIndex )
         {
-            const uint32 candidateIndex = _listScratchTransparentIdx[sortIndex];
+            const uint32 candidateIndex = _listScratchTransparentIndex[sortIndex];
             const uint32 sortKey        = _listScratchCandidate[candidateIndex]._sortKey;
             const uint32 sortLayer      = ( sortKey == Render2DSettings::kDefaultSortKeyPlaceholder ) ? defaultSortKey : sortKey;
             listSortKey[sortIndex] =
-                GPUTransparentSorter::makeTransparentSortKey( sortLayer, _listScratchRaw[candidateIndex]._boundsCenter, cameraPos, sortAxis, candidateIndex );
+                GPUTransparentSorter::makeTransparentSortKey( sortLayer, _listScratchRaw[candidateIndex]._boundsCenter, cameraPosition, sortAxis, candidateIndex );
             writeCandidateDrawOrder( _listScratchCandidate[candidateIndex], listSortKey[sortIndex] );
         }
-        _transparentSorter.sortKeys( _listScratchTransparentIdx );
+        _transparentSorter.sortKeys( _listScratchTransparentIndex );
     }
 
     void GPUSceneBuilder::setTransparentSortAxis( const float3& axis )
@@ -1746,7 +1746,7 @@ namespace sw
         }
     };
 
-    void GPUSceneBuilder::populateParticleBatches( const GameObjectManager& objects, const float3& cameraPos )
+    void GPUSceneBuilder::populateParticleBatches( const GameObjectManager& objects, const float3& cameraPosition )
     {
         _snapshot.clearParticles();
         _listScratchAgeOrder.clear();
@@ -1760,7 +1760,7 @@ namespace sw
             return;
 
         // 정렬한 순서로 옮겨 담고, 키의 후보 번호를 옮긴 뒤의 번호로 고친다(자리 목록이 그 번호를 싣는다).
-        fillParticleKeys( cameraPos, _transparentSorter.getAxis(), _listScratchParticleKey );
+        fillParticleKeys( cameraPosition, _transparentSorter.getAxis(), _listScratchParticleKey );
         _listScratchParticleBatch.clear();
         for ( uint32 sortIndex = 0; sortIndex < static_cast<uint32>( _listScratchParticleKey.size() ); ++sortIndex )
         {
@@ -1771,12 +1771,12 @@ namespace sw
         listBatch.swap( _listScratchParticleBatch );
 
         // 메시 투명과 한 순서로 섞는다 — 배치마다 첫 인스턴스의 키와 비교해 입자를 그 앞에 끼운다(언리얼 · 유니티의 프리미티브 단위 정렬).
-        fillMainBatchHeadKeys( cameraPos, _listScratchBatchHeadKey );
+        fillMainBatchHeadKeys( cameraPosition, _listScratchBatchHeadKey );
         GPUTransparentSorter::placeParticles( vector_reference<const GPUTransparentSortKey>( _listScratchBatchHeadKey ),
                                               vector_reference<const GPUTransparentSortKey>( _listScratchParticleKey ), _snapshot._listParticleSlot );
         // 방출기 안 입자의 순서(정렬 모드가 있는 방출기만) — 주 시점의 눈과 축으로.
         _listScratchAgeOrder.assign( listBatch.size(), VFXParticleOrder{} );
-        assignParticleOrders( _snapshot._listParticleSlot, cameraPos, _transparentSorter.getAxis() );
+        assignParticleOrders( _snapshot._listParticleSlot, cameraPosition, _transparentSorter.getAxis() );
         _mainParticleOrderSize     = static_cast<uint32>( _snapshot._listParticleOrder.size() );
         _mainGPUSortJobCount       = static_cast<uint32>( _snapshot._listGPUParticleSort.size() );
         _mainGPUParticleOrderCount = _snapshot._gpuParticleOrderCount;
@@ -1857,7 +1857,7 @@ namespace sw
         VectorUtil::sort( outListKey, &GPUTransparentSorter::isDrawnBefore );
     }
 
-    void GPUSceneBuilder::fillMainBatchHeadKeys( const float3& cameraPos, vector<GPUTransparentSortKey>& outListKey ) const
+    void GPUSceneBuilder::fillMainBatchHeadKeys( const float3& cameraPosition, vector<GPUTransparentSortKey>& outListKey ) const
     {
         outListKey.clear();
         const vector<GPUInstance>*                 pInstance = _instanceRing.getPublished();
@@ -1865,9 +1865,9 @@ namespace sw
         if ( pInstance == nullptr || listBatch.empty() )
             return;
         // 주 순서의 배치는 정렬된 꼬리를 차례로 자른 것이라 첫 인스턴스(`_instanceBase`)가 그 배치에서 가장 먼저 그리는 것이다. 발행본은 칸 순이라 차례 → 칸으로 읽는다.
-        const uint32 instanceCount  = static_cast<uint32>( _listInstanceSrcIndex.size() );
+        const uint32 instanceCount  = static_cast<uint32>( _listInstanceSourceIndex.size() );
         const uint32 tailBase       = MathUtil::min( _snapshot.getOpaqueInstanceCount(), instanceCount );
-        const uint32 tailCount      = MathUtil::min( instanceCount - tailBase, static_cast<uint32>( _listBuiltTransparentIdx.size() ) );
+        const uint32 tailCount      = MathUtil::min( instanceCount - tailBase, static_cast<uint32>( _listBuiltTransparentIndex.size() ) );
         const uint32 defaultSortKey = engine::getSubsystem<Render2DSettings>().getDefaultSortKey();
         outListKey.resize( listBatch.size() );
         for ( uint32 batchIndex = 0; batchIndex < static_cast<uint32>( listBatch.size() ); ++batchIndex )
@@ -1881,16 +1881,16 @@ namespace sw
                 continue;
             }
             const uint32 tailIndex = batch._instanceBase - tailBase;
-            const uint32 slot      = _listInstanceSrcIndex[batch._instanceBase];
+            const uint32 slot      = _listInstanceSourceIndex[batch._instanceBase];
             const float3 center    = slot < pInstance->size() ? ( *pInstance )[slot]._boundsCenter : float3{};
-            outListKey[batchIndex] = GPUTransparentSorter::makeTransparentSortKey( resolveTailSortLayer( tailIndex, defaultSortKey ), center, cameraPos, _transparentSorter.getAxis(), batchIndex );
+            outListKey[batchIndex] = GPUTransparentSorter::makeTransparentSortKey( resolveTailSortLayer( tailIndex, defaultSortKey ), center, cameraPosition, _transparentSorter.getAxis(), batchIndex );
             writeTailDrawOrder( tailIndex, outListKey[batchIndex] );
         }
     }
 
     void GPUSceneBuilder::writeTailDrawOrder( uint32 tailIndex, GPUTransparentSortKey& inoutKey ) const
     {
-        const uint32 candidateIndex = _listBuiltTransparentIdx[tailIndex];
+        const uint32 candidateIndex = _listBuiltTransparentIndex[tailIndex];
         if ( candidateIndex < _listBuiltCandidate.size() )
             writeCandidateDrawOrder( _listBuiltCandidate[candidateIndex], inoutKey );
     }
@@ -1909,7 +1909,7 @@ namespace sw
 
     uint32 GPUSceneBuilder::resolveTailSortLayer( uint32 tailIndex, uint32 defaultSortKey ) const
     {
-        const uint32 candidateIndex = _listBuiltTransparentIdx[tailIndex];
+        const uint32 candidateIndex = _listBuiltTransparentIndex[tailIndex];
         const uint32 sortKey        = candidateIndex < _listBuiltCandidate.size() ? _listBuiltCandidate[candidateIndex]._sortKey : 0u;
         return ( sortKey == Render2DSettings::kDefaultSortKeyPlaceholder ) ? defaultSortKey : sortKey;
     }
@@ -1953,11 +1953,11 @@ namespace sw
         const vector<GPUInstance>*                 pInstance     = _instanceRing.getPublished();
         const vector_reference<const GPUMeshBatch> listBatch     = _snapshot.getTransparentBatches();
         const bool                                 bHasParticles = _snapshot._listParticleBatch.empty() == false;
-        const uint32                               instanceCount = pInstance != nullptr ? static_cast<uint32>( _listInstanceSrcIndex.size() ) : 0u; // 차례 수 — 발행본은 칸 순이다
+        const uint32                               instanceCount = pInstance != nullptr ? static_cast<uint32>( _listInstanceSourceIndex.size() ) : 0u; // 차례 수 — 발행본은 칸 순이다
         const uint32                               tailBase      = MathUtil::min( _snapshot.getOpaqueInstanceCount(), instanceCount );
         const uint32                               tailCount     = instanceCount - tailBase;
-        // 꼬리는 투명 후보마다 인스턴스 하나다(`_listBuiltTransparentIdx` 순서). 어긋나면 이 프레임은 주 순서로 그린다(입자도 주 자리로).
-        const bool bTailUsable = listBatch.empty() == false && tailCount != 0 && _listBuiltTransparentIdx.size() == tailCount;
+        // 꼬리는 투명 후보마다 인스턴스 하나다(`_listBuiltTransparentIndex` 순서). 어긋나면 이 프레임은 주 순서로 그린다(입자도 주 자리로).
+        const bool bTailUsable = listBatch.empty() == false && tailCount != 0 && _listBuiltTransparentIndex.size() == tailCount;
         // 메시 투명이 없으면 입자끼리의 순서만 이 뷰의 시점으로 정한다.
         const bool bParticlesOnly = listBatch.empty() && bHasParticles;
         if ( bTailUsable == false && bParticlesOnly == false )
@@ -1989,7 +1989,7 @@ namespace sw
             vector<GPUTransparentSortKey>& listViewSortKey = _transparentSorter.resizeViewKeys( tailCount );
             for ( uint32 tailIndex = 0; tailIndex < tailCount; ++tailIndex )
             {
-                const uint32 slot          = _listInstanceSrcIndex[tailBase + tailIndex];
+                const uint32 slot          = _listInstanceSourceIndex[tailBase + tailIndex];
                 const float3 center        = slot < pInstance->size() ? ( *pInstance )[slot]._boundsCenter : float3{};
                 listViewSortKey[tailIndex] = GPUTransparentSorter::makeTransparentSortKey( resolveTailSortLayer( tailIndex, defaultSortKey ), center, view._position,
                                                                                            view._transparentSortAxis, tailIndex );
@@ -2011,11 +2011,11 @@ namespace sw
             return false;
         // 투명은 카메라 거리로 매 프레임 다시 정렬한다. 그 순서가 바뀌면 투명 인스턴스의 위치가 달라지지만
         // 불투명 접두부는 그대로다. 접두부만 제자리 갱신하고 꼬리는 새 순서로 다시 방출한다.
-        const bool bTransparentOrderChanged = ( _listScratchTransparentIdx != _listBuiltTransparentIdx );
+        const bool bTransparentOrderChanged = ( _listScratchTransparentIndex != _listBuiltTransparentIndex );
         // 불투명 · 투명의 경계는 스냅샷의 불투명 배치 수 하나다. 배치 수와 원소 항목 수는 그 경계로 자르므로 목록 길이를 넘을 수 없고
         // (`GPUSceneSnapshot::appendBatch`, `BatchElementTable::truncateToBatches`), 인스턴스 수만 발행본과 비교한다.
         const uint32 opaqueInstanceCount = _snapshot.getOpaqueInstanceCount();
-        if ( bTransparentOrderChanged && opaqueInstanceCount > _listInstanceSrcIndex.size() )
+        if ( bTransparentOrderChanged && opaqueInstanceCount > _listInstanceSourceIndex.size() )
             return false;
 
         // 바뀐 슬롯만 기록해 둔다. 받는 쪽이 그 구간만 GPU 에 올린다. 구간이 너무 잘게 흩어지면 작은 업로드가 오히려 비싸므로
@@ -2109,7 +2109,7 @@ namespace sw
 
         // 꼬리의 차례는 병렬 구간 안에서 붙으므로 붙일 공간을 먼저 확보한다. 꼬리는 투명 원소마다 차례 하나다.
         if ( bTransparentOrderChanged )
-            _listInstanceSrcIndex.reserve( static_cast<size_t>( _snapshot.getOpaqueInstanceCount() ) + _listScratchTransparentIdx.size() );
+            _listInstanceSourceIndex.reserve( static_cast<size_t>( _snapshot.getOpaqueInstanceCount() ) + _listScratchTransparentIndex.size() );
 
         struct RefreshJob
         {
@@ -2186,7 +2186,7 @@ namespace sw
         // 꼬리는 병렬 구간에서 이미 다시 방출했다 — 투명 칸을 제자리에 새로 썼다. 칸 순이라 투명 칸은 흩어져 있으므로, 발행본과 다른 칸만 구간으로 모은다
         // (정렬 순서만 바뀌고 배치 번호가 그대로인 칸은 올리지 않는다).
         const vector<GPUInstance>& pendingJob = instanceJob();
-        for ( const uint32 slot : _listScratchTransparentIdx )
+        for ( const uint32 slot : _listScratchTransparentIndex )
         {
             if ( ioTooManyRuns )
                 return;
@@ -2311,7 +2311,7 @@ namespace sw
         if ( candidate == kInvalidCandidateIndex || candidate >= _listCandidateToInstance.size() )
             return nullopt;
         const uint32 slot        = _listCandidateToInstance[candidate];
-        const bool   bConsistent = slot != kInvalidCandidateIndex && slot < _listInstanceSrcIndex.size() && _listInstanceSrcIndex[slot] == candidate;
+        const bool   bConsistent = slot != kInvalidCandidateIndex && slot < _listInstanceSourceIndex.size() && _listInstanceSourceIndex[slot] == candidate;
         if ( bConsistent == false || slot >= _snapshot.getOpaqueInstanceCount() )
             return nullopt;
         return candidate; // 칸 순 인스턴스 버퍼의 원소 번호(GPUScene 칸)다 — 차례가 아니다
@@ -2324,8 +2324,8 @@ namespace sw
         _snapshot._listDirtyInstanceRange.clear();
         // 칸 순 배열이다 — 실리지 않은 칸은 구멍으로 남고, 배치 방출이 실린 칸을 제자리에 쓴다.
         instanceJob().assign( _listScratchCandidate.size(), GPUSceneSlotBuffer::makeHole() );
-        _listInstanceSrcIndex.clear();
-        _listInstanceSrcIndex.reserve( _listScratchCandidate.size() );
+        _listInstanceSourceIndex.clear();
+        _listInstanceSourceIndex.reserve( _listScratchCandidate.size() );
         _bInstanceOrderChanged = SW_TRUE;
         // 후보에서 인스턴스 슬롯으로 가는 역매핑이다. 더티 후보의 인스턴스 위치를 바로 찾기 위한 것이다.
         _listCandidateToInstance.assign( _listScratchCandidate.size(), kInvalidCandidateIndex );
@@ -2350,7 +2350,7 @@ namespace sw
                 {
                     // 키의 머티리얼(합치기 대표)이 그룹을 정한다. 상수 버퍼와 텍스처 슬롯은 배치 머리 원소의 것이다(원소 테이블이 인스턴스마다 소유를 가진다).
                     const SortKey& key = _listScratchOpaqueEntry[batchStart]._key;
-                    emitBatch( _listScratchOpaqueIdx.data(), batchStart, entryIndex, BlendMode::Opaque, key._pMaterial );
+                    emitBatch( _listScratchOpaqueIndex.data(), batchStart, entryIndex, BlendMode::Opaque, key._pMaterial );
                     // 구성원 고치기가 키로 배치를 찾는다. LOD 단계 배치(머리 뒤에 붙었다)는 메시가 널인 키라 어떤 후보와도 같지 않다.
                     _opaqueBatchKey.append( key );
                     while ( _opaqueBatchKey.size() < _snapshot.getAllBatches().size() )
@@ -2362,13 +2362,13 @@ namespace sw
 
         // 투명 꼬리를 자르는 위치는 기록하지 않는다. 스냅샷의 불투명 배치 수가 경계이고 인스턴스 · 원소의 위치는 거기서 끌어낸다.
         emitTransparentBatches();
-        _listBuiltTransparentIdx = _listScratchTransparentIdx;
+        _listBuiltTransparentIndex = _listScratchTransparentIndex;
     }
 
     void GPUSceneBuilder::emitTransparentBatches()
     {
         // 먼 것부터 정렬된 투명 인덱스에서 키가 연속으로 같은 것만 합친다(메시, 퍼뮤테이션 해시, 컬 반전, 머티리얼이며 합치기가 꺼져 있으면 인스턴스까지).
-        if ( _listScratchTransparentIdx.empty() == false )
+        if ( _listScratchTransparentIndex.empty() == false )
         {
             uint32 batchStart{ 0 };
 
@@ -2377,15 +2377,15 @@ namespace sw
             // 쪽의 키는 nullptr), 꺼져 있으면 키가 머티리얼 자신이다. 투명 원소마다 대표 맵을 찾으면 투명 2000
             // 개에 해시 조회 2000번이 직렬로 돈다. 이 판정은 맵의 내용과 무관하므로 맵에 넣을 것도 없다(맵은 불투명
             // 나누기가 비우고 다시 채운다).
-            const DrawCandidate* pBatchHead = &_listScratchCandidate[_listScratchTransparentIdx[0]];
+            const DrawCandidate* pBatchHead = &_listScratchCandidate[_listScratchTransparentIndex[0]];
 
-            for ( uint32 entryIndex = 1; entryIndex <= _listScratchTransparentIdx.size(); ++entryIndex )
+            for ( uint32 entryIndex = 1; entryIndex <= _listScratchTransparentIndex.size(); ++entryIndex )
             {
-                const bool bEnd = entryIndex == _listScratchTransparentIdx.size();
+                const bool bEnd = entryIndex == _listScratchTransparentIndex.size();
                 bool       bKeyChange{ false };
                 if ( bEnd == false )
                 {
-                    const DrawCandidate& current            = _listScratchCandidate[_listScratchTransparentIdx[entryIndex]];
+                    const DrawCandidate& current            = _listScratchCandidate[_listScratchTransparentIndex[entryIndex]];
                     const bool           bKeyMaterialChange = ( _bMergeAcrossMaterials == SW_FALSE )
                                                                 ? ( pBatchHead->_material != current._material )
                                                                 : ( ( pBatchHead->_material == nullptr ) != ( current._material == nullptr ) );
@@ -2398,10 +2398,10 @@ namespace sw
                 if ( bEnd || bKeyChange )
                 {
                     // 투명은 머리 후보의 머티리얼과 인스턴스를 그대로 싣는다. 정렬이 깊이순이라 합치기 대표를 쓰지 않는다.
-                    emitBatch( _listScratchTransparentIdx.data(), batchStart, entryIndex, BlendMode::Transparent, pBatchHead->_material.get() );
+                    emitBatch( _listScratchTransparentIndex.data(), batchStart, entryIndex, BlendMode::Transparent, pBatchHead->_material.get() );
                     batchStart = entryIndex;
                     if ( bEnd == false )
-                        pBatchHead = &_listScratchCandidate[_listScratchTransparentIdx[batchStart]];
+                        pBatchHead = &_listScratchCandidate[_listScratchTransparentIndex[batchStart]];
                 }
             }
         }
@@ -2414,15 +2414,15 @@ namespace sw
         // 경계는 스냅샷의 불투명 배치 수 하나다. 인스턴스 수와 원소 항목 수는 거기서 끌어낸다.
         // 인스턴스 배열은 칸 순이라 자르지 않는다. 투명 칸은 다시 방출하며 제자리에 새로 쓴다(배치 번호가 바뀐 칸만 바뀐 것으로 센다, `appendTransparentTailRun`).
         const uint32 opaqueInstanceCount = _snapshot.getOpaqueInstanceCount();
-        _listInstanceSrcIndex.resize( opaqueInstanceCount );
+        _listInstanceSourceIndex.resize( opaqueInstanceCount );
         _bInstanceOrderChanged = SW_TRUE;
         _batchElementTable.truncateToBatches( _snapshot.getOpaqueBatchCount() );
         _snapshot.truncateToOpaqueBatches();
         // 배치 키가 그대로인 프레임에만 오는 경로다. 원소 인덱스는 지난 방출의 것을 그대로 쓴다(영속 ID).
         _bReuseMaterialElement = ( _listCandidateMaterialElement.size() == _listScratchCandidate.size() ) ? SW_TRUE : SW_FALSE;
         emitTransparentBatches();
-        _bReuseMaterialElement   = SW_FALSE;
-        _listBuiltTransparentIdx = _listScratchTransparentIdx;
+        _bReuseMaterialElement     = SW_FALSE;
+        _listBuiltTransparentIndex = _listScratchTransparentIndex;
     }
 
     GPUMeshBatch GPUSceneBuilder::makeBatchHead( const DrawCandidate& headCandidate, BlendMode blendMode, const Material* pGroupMaterial )
@@ -2445,13 +2445,13 @@ namespace sw
         return batch;
     }
 
-    void GPUSceneBuilder::emitBatch( const uint32* pSrcIdx, uint32 begin, uint32 end, BlendMode blendMode, const Material* pGroupMaterial )
+    void GPUSceneBuilder::emitBatch( const uint32* pSourceIndex, uint32 begin, uint32 end, BlendMode blendMode, const Material* pGroupMaterial )
     {
-        const DrawCandidate& headCandidate = _listScratchCandidate[pSrcIdx[begin]];
+        const DrawCandidate& headCandidate = _listScratchCandidate[pSourceIndex[begin]];
 
         GPUMeshBatch         batch      = makeBatchHead( headCandidate, blendMode, pGroupMaterial );
         vector<GPUInstance>& pendingJob = instanceJob();
-        batch._instanceBase             = static_cast<uint32>( _listInstanceSrcIndex.size() ); // 차례 — 인스턴스 배열은 칸 순이다
+        batch._instanceBase             = static_cast<uint32>( _listInstanceSourceIndex.size() ); // 차례 — 인스턴스 배열은 칸 순이다
         batch._instanceCount            = end - begin;
         // LOD 그룹이 없는 배치의 가시 구간은 인스턴스 구간과 같은 길이다(구간 시작만 앞 배치들의 가시 구간 끝에서 이어진다).
         batch._visibleBase     = _snapshot.getNextVisibleBase();
@@ -2464,26 +2464,26 @@ namespace sw
         _batchElementTable.beginBatch();
         for ( uint32 entryIndex = begin; entryIndex < end; ++entryIndex )
         {
-            const uint32         srcIdx      = pSrcIdx[entryIndex];
-            const DrawCandidate& candidate   = _listScratchCandidate[srcIdx];
-            GPUInstance          gpuInstance = _listScratchRaw[srcIdx];
+            const uint32         sourceIndex = pSourceIndex[entryIndex];
+            const DrawCandidate& candidate   = _listScratchCandidate[sourceIndex];
+            GPUInstance          gpuInstance = _listScratchRaw[sourceIndex];
             gpuInstance._meshBatchIndex      = batchIndex;
-            if ( _bReuseMaterialElement != SW_FALSE && srcIdx < _listCandidateMaterialElement.size() )
-                gpuInstance._materialIndex = _listCandidateMaterialElement[srcIdx];
+            if ( _bReuseMaterialElement != SW_FALSE && sourceIndex < _listCandidateMaterialElement.size() )
+                gpuInstance._materialIndex = _listCandidateMaterialElement[sourceIndex];
             else
                 gpuInstance._materialIndex = _materialRegistry.assignMaterialElement( candidate._material, candidate._instance, batch._materialGroup, _snapshot );
-            if ( srcIdx < _listCandidateMaterialElement.size() )
-                _listCandidateMaterialElement[srcIdx] = gpuInstance._materialIndex;
+            if ( sourceIndex < _listCandidateMaterialElement.size() )
+                _listCandidateMaterialElement[sourceIndex] = gpuInstance._materialIndex;
             _batchElementTable.appendElement( gpuInstance._materialIndex );
             if ( entryIndex == begin )
                 batch._materialIndex = gpuInstance._materialIndex;
             if ( gpuInstance._spinSeed != 0 )
                 ++_snapshot._spinInstanceCount;
-            if ( srcIdx < _listCandidateToInstance.size() )
-                _listCandidateToInstance[srcIdx] = static_cast<uint32>( _listInstanceSrcIndex.size() );
-            _listInstanceSrcIndex.push_back( srcIdx );
-            SW_ASSERT( srcIdx < pendingJob.size() ); // 칸 순 배열은 후보 수만큼이다(전체 방출은 구멍으로 채우고, 꼬리 재방출은 발행본 크기다)
-            pendingJob[srcIdx] = gpuInstance;
+            if ( sourceIndex < _listCandidateToInstance.size() )
+                _listCandidateToInstance[sourceIndex] = static_cast<uint32>( _listInstanceSourceIndex.size() );
+            _listInstanceSourceIndex.push_back( sourceIndex );
+            SW_ASSERT( sourceIndex < pendingJob.size() ); // 칸 순 배열은 후보 수만큼이다(전체 방출은 구멍으로 채우고, 꼬리 재방출은 발행본 크기다)
+            pendingJob[sourceIndex] = gpuInstance;
         }
 
         // LOD 그룹은 불투명 배치뿐이다(`applyGPULODGroup`). 머리 배치가 단계 수를 들고, 낮은 단계 배치가 바로 뒤에 붙는다.
@@ -2507,7 +2507,7 @@ namespace sw
         for ( const MeshLOD& lod : listLOD )
         {
             GPUMeshBatch level       = head;
-            level._instanceBase      = static_cast<uint32>( _listInstanceSrcIndex.size() ); // 인스턴스는 머리 배치가 가졌다 — 구간은 비고 시작만 이어 간다
+            level._instanceBase      = static_cast<uint32>( _listInstanceSourceIndex.size() ); // 인스턴스는 머리 배치가 가졌다 — 구간은 비고 시작만 이어 간다
             level._instanceCount     = 0;
             level._visibleBase       = _snapshot.getNextVisibleBase();
             level._visibleCapacity   = head._visibleCapacity;

@@ -103,7 +103,7 @@ int32 main( int32 argc, utf8* argv[] )
     if ( options.isBuiltinsGenMode() )
         return session.emitReflectBuiltinsGen( options._builtinsPath, options._emitBuiltinsGenPath, options._moduleName ) ? 0 : 1;
 
-    if ( session._config.load( options._configPath, options._listTargetArg, options._listTargetOption ) == false || sw::ReflectionParserInternal::loadTables( options, session ) == false )
+    if ( session._config.load( options._configPath, options._listTargetArgument, options._listTargetOption ) == false || sw::ReflectionParserInternal::loadTables( options, session ) == false )
         return 1;
 
     sw::ReflectionPipeline pipeline( options, session );

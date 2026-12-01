@@ -19,9 +19,9 @@ namespace sw::editor
         class AudioAssetTypeActions final : public IEditorAssetTypeActions
         {
         public:
-            bool drawThumbnail( ImDrawList* pDrawList, const float2& minPos, const float2& maxPos ) const override
+            bool drawThumbnail( ImDrawList* pDrawList, const float2& minPosition, const float2& maxPosition ) const override
             {
-                return EditorAssetThumbnailRenderer::drawAudio( pDrawList, minPos, maxPos );
+                return EditorAssetThumbnailRenderer::drawAudio( pDrawList, minPosition, maxPosition );
             }
         };
 

@@ -421,7 +421,7 @@ namespace sw
                                              binding._optionList.getLeafProperty().resolveElementFacts( engine::getSubsystem<TypeRegistry>() )._builtinIndex == ReflectBuiltinOf<string>::kIndex;
                 if ( bTextOptionList )
                 {
-                    vector<string>* pList = binding._optionList.getLeafProperty().getValuePtr<vector<string>>( binding._optionList.findLeafOwner( &widget ) );
+                    vector<string>* pList = binding._optionList.getLeafProperty().getValuePointer<vector<string>>( binding._optionList.findLeafOwner( &widget ) );
                     vector<string>  listText;
                     for ( const UserSettingOption& option : listOption )
                     {

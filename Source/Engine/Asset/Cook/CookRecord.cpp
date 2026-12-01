@@ -258,10 +258,10 @@ namespace sw
         const string_view   textView{ text };
         for ( size_t lineStart = 0; lineStart < textView.size(); )
         {
-            const size_t lineEnd = textView.find( '\n', lineStart );
-            const size_t lineLen = ( lineEnd == string_view::npos ? textView.size() : lineEnd ) - lineStart;
-            listLine.push_back( textView.substr( lineStart, lineLen ) );
-            lineStart += lineLen + 1;
+            const size_t lineEnd    = textView.find( '\n', lineStart );
+            const size_t lineLength = ( lineEnd == string_view::npos ? textView.size() : lineEnd ) - lineStart;
+            listLine.push_back( textView.substr( lineStart, lineLength ) );
+            lineStart += lineLength + 1;
         }
         const string      currentHeader = makeHeader();
         const string_view header        = listLine.empty() ? string_view{} : StringUtil::trim( listLine[0] );

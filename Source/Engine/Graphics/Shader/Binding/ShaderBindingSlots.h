@@ -139,20 +139,20 @@ namespace sw
      */
     enum class EngineStructuredBuffer : uint8
     {
-        Instances,          ///< t4. GPUScene 인스턴스
-        Materials,          ///< t5. 배치의 머티리얼 데이터. 배치마다 등록한다
-        VisibleInstanceIDs, ///< t6. 컬링이 만든 가시 인스턴스 ID 목록
-        MorphVertices,      ///< t7. GPU 가 변형한 정점 풀
-        Lights,             ///< t8. 씬 라이트(lighting.hlsli). 패스당 한 번 건다
-        Batches,            ///< t9. 씬 배치 표. 패스당 한 번 걸고 드로우는 배치 번호만 넘긴다
-        VertexAnimation,    ///< t10. 정점 애니메이션(VAT) 표
-        ShadowTiles,        ///< t11(그림자 패스가 타일을 묶어 그릴 때). 타일마다의 뷰-투영(binding.hlsli ShadowTileView)
-        LightGrid,          ///< t12. 뷰마다의 라이트 그리드 단어. CPU · GPU 생산자 공통
-        LightProbes,        ///< t13. 라이트 프로브 SH9(프로브 하나가 float4 일곱 개). 볼륨이 있는 프레임에만 건다
-        SkinResultOffsets,  ///< t14. 스킨 칸 → 결과 시작 표
-        PrevInstanceWorlds, ///< t15. 인스턴스마다의 지난 월드 행렬
-        Decals,             ///< decal.hlsl 패스 SRV. 원소 DecalData(decal_data.hlsli)
-        LocalFogVolumes,    ///< volumetric_fog.hlsl 패스 SRV. 원소 LocalFogVolumeData(local_fog_volume_data.hlsli)
+        Instances,              ///< t4. GPUScene 인스턴스
+        Materials,              ///< t5. 배치의 머티리얼 데이터. 배치마다 등록한다
+        VisibleInstanceIDs,     ///< t6. 컬링이 만든 가시 인스턴스 ID 목록
+        MorphVertices,          ///< t7. GPU 가 변형한 정점 풀
+        Lights,                 ///< t8. 씬 라이트(lighting.hlsli). 패스당 한 번 건다
+        Batches,                ///< t9. 씬 배치 표. 패스당 한 번 걸고 드로우는 배치 번호만 넘긴다
+        VertexAnimation,        ///< t10. 정점 애니메이션(VAT) 표
+        ShadowTiles,            ///< t11(그림자 패스가 타일을 묶어 그릴 때). 타일마다의 뷰-투영(binding.hlsli ShadowTileView)
+        LightGrid,              ///< t12. 뷰마다의 라이트 그리드 단어. CPU · GPU 생산자 공통
+        LightProbes,            ///< t13. 라이트 프로브 SH9(프로브 하나가 float4 일곱 개). 볼륨이 있는 프레임에만 건다
+        SkinResultOffsets,      ///< t14. 스킨 칸 → 결과 시작 표
+        PreviousInstanceWorlds, ///< t15. 인스턴스마다의 지난 월드 행렬
+        Decals,                 ///< decal.hlsl 패스 SRV. 원소 DecalData(decal_data.hlsli)
+        LocalFogVolumes,        ///< volumetric_fog.hlsl 패스 SRV. 원소 LocalFogVolumeData(local_fog_volume_data.hlsli)
         Count,
     };
 
@@ -166,12 +166,12 @@ namespace sw
     {
         LightViewProj,
         ViewProj,
-        InvViewProj,      ///< 뷰-투영의 역행렬. 디퍼드 조명이 깊이에서 월드 위치를 복원한다
-        PrevViewProj,     ///< 지난번 이 뷰를 그린 뷰-투영(모션 블러가 화면 속도를 구한다, motion_blur.hlsl). 처음 · 컷 프레임은 이번 것과 같다
-        PrevViewPosition, ///< 지난번 이 뷰를 그린 눈의 월드 위치(xyz). 처음 · 컷 프레임은 이번 것과 같다(볼륨 안개가 지난 froxel 의 거리 조각을 찾는다)
-        ViewPosition,     ///< 이번에 이 뷰를 그리는 눈의 월드 위치(xyz, 머티리얼 그래프 CameraPosition 노드)
-        TemporalJitter,   ///< 이번 프레임 투영 지터(xy, NDC). 화면 속도가 뺀다
-        TextureMipBias,   ///< 머티리얼 텍스처 밉 바이어스(x = log2(렌더 높이 / 출력 높이), `FrameRecorder::computeTextureMipBias`)
+        InvViewProj,          ///< 뷰-투영의 역행렬. 디퍼드 조명이 깊이에서 월드 위치를 복원한다
+        PreviousViewProj,     ///< 지난번 이 뷰를 그린 뷰-투영(모션 블러가 화면 속도를 구한다, motion_blur.hlsl). 처음 · 컷 프레임은 이번 것과 같다
+        PreviousViewPosition, ///< 지난번 이 뷰를 그린 눈의 월드 위치(xyz). 처음 · 컷 프레임은 이번 것과 같다(볼륨 안개가 지난 froxel 의 거리 조각을 찾는다)
+        ViewPosition,         ///< 이번에 이 뷰를 그리는 눈의 월드 위치(xyz, 머티리얼 그래프 CameraPosition 노드)
+        TemporalJitter,       ///< 이번 프레임 투영 지터(xy, NDC). 화면 속도가 뺀다
+        TextureMipBias,       ///< 머티리얼 텍스처 밉 바이어스(x = log2(렌더 높이 / 출력 높이), `FrameRecorder::computeTextureMipBias`)
         World,
         KeyLightDirIntensity,
         KeyLightColor,
@@ -199,8 +199,8 @@ namespace sw
         MaterialGlobalWeather, ///< 전역 머티리얼 값(`MaterialGlobals`)
         MaterialGlobalRain,
         MaterialGlobalEnvironment,
-        PrevEnvironmentTime,   ///< 지난번 그린 프레임의 환경 시간(`MaterialGlobals::selectPreviousEnvironmentTime`). 정점 변형의 화면 속도가 지난 위치를 다시 푼다
-        RainOcclusionViewProj, ///< 비 가림 맵의 뷰-투영과 (깊이 바이어스 NDC, 노멀 오프셋 m, 1 / 한 변, 켬)(`FrameRainOcclusion`)
+        PreviousEnvironmentTime, ///< 지난번 그린 프레임의 환경 시간(`MaterialGlobals::selectPreviousEnvironmentTime`). 정점 변형의 화면 속도가 지난 위치를 다시 푼다
+        RainOcclusionViewProj,   ///< 비 가림 맵의 뷰-투영과 (깊이 바이어스 NDC, 노멀 오프셋 m, 1 / 한 변, 켬)(`FrameRainOcclusion`)
         RainOcclusionParams,
         FogDebugParams,       ///< 안개 패스의 진단 보기(`FrameFog::makeDebugParams`, fog.hlsl)
         PostProcessMaterial,  ///< 후처리 머티리얼 그리기마다의 무게(x)
@@ -252,29 +252,29 @@ namespace sw
         OutlineColor,
         OutlineParams,
         SourceTexel,
-        ViewRectScale,            ///< 뷰 사각형 배율(xy 이번, zw 지난 프레임). `FrameRendererUtil::makeViewRectConstants`
-        ViewRectSize,             ///< 뷰 사각형 크기(xy 픽셀)와 풀 텍셀(zw = 1 / 풀 픽셀)
-        OutputRectSize,           ///< 출력 해상도 공간(시간 업스케일 뒤)의 사각형 크기(xy 픽셀)와 출력 풀 텍셀(zw). 업스케일하지 않으면 `ViewRectSize` 와 같다
-        TemporalUpscale,          ///< 시간 업스케일(x 켬 1 · 끔 0, y 렌더 / 출력 배율). taa.hlsl
-        Flags,                    ///< 패스 플래그(`shaderslot::kPassFlag*`)
-        SwInstanceCount,          ///< 인스턴스 버퍼 원소 수. 셰이더 InstanceData::load 가 범위를 제한한다
-        SwVisibleSlotCount,       ///< 가시 인스턴스 ID 목록의 칸 수(가시 구간의 합). 셰이더 InstanceData::resolveID 가 슬롯 범위를 제한한다
-        SwVisiblePerSlot,         ///< 컬링 슬롯 하나의 가시 목록 칸 수(`GPUCullLayout::_visiblePerSlot`). 그림자 패스가 인스턴스의 컬링 슬롯으로 타일을 고른다
-        SwShadowTileCount,        ///< 그림자 타일 표(g_SwShadowTiles)의 원소 수. 머티리얼 데이터 원소 수는 드로우 그룹마다 달라 루트 상수(binding.hlsli g_SwMaterialCount)에 있다
-        SwMorphVertexCount,       ///< 변형 정점 풀(g_SwMorphVertices)의 원소 수
-        SwSkinResultOffsetCount,  ///< 스킨 칸 → 결과 시작 표(g_SwSkinResultOffsets)의 칸 수
-        SwSkinResultShift,        ///< 스킨 결과의 이번 벌 이동(정점, `GPUMeshMorphPool::getSkinCurrentShift`)
-        SwSkinPreviousShift,      ///< 지난 프레임 스킨 결과가 든 벌의 이동(정점, 없으면 무효)
-        SwPrevInstanceWorldCount, ///< 지난 월드 행렬 버퍼(g_SwPrevInstanceWorlds)의 원소 수
-        SwBatchCount,             ///< 씬 배치 표(g_SwBatches)의 원소 수
-        SwLightCount,             ///< 씬 라이트 버퍼의 빛 원소 수. 0 이면 셰이더가 빛을 돌지 않는다(앰비언트만)
-        SwLightElementCount,      ///< 씬 라이트 버퍼의 전체 원소 수(빛 + 그림자 타일 원소). 셰이더가 그 밖을 읽지 않는다(LightBuffer::loadElement)
-        SwLightGridBase,          ///< 지금 뷰의 라이트 그리드 첫 단어. 없으면 constant::invalid_index::kUint32 이고 셰이더는 목록 전체를 돈다
-        SwLightGridWordCount,     ///< 라이트 그리드 버퍼의 단어 수. 셰이더가 그 밖을 읽지 않는다(LightGrid::loadWord)
-        SwLightProbeElementCount, ///< 라이트 프로브 버퍼의 원소(float4) 수. 셰이더가 그 밖을 읽지 않는다
-        SwVertexAnimationCount,   ///< VAT 표(g_SwVertexAnimation)의 원소 수
-        SwVertexAnimationTime,    ///< VAT 시계(초)
-        SwMaterialTime,           ///< 머티리얼 애니메이션 시계(초). VAT 표가 없어도 패스마다 건다(툰 UV 애니메이션)
+        ViewRectScale,                ///< 뷰 사각형 배율(xy 이번, zw 지난 프레임). `FrameRendererUtil::makeViewRectConstants`
+        ViewRectSize,                 ///< 뷰 사각형 크기(xy 픽셀)와 풀 텍셀(zw = 1 / 풀 픽셀)
+        OutputRectSize,               ///< 출력 해상도 공간(시간 업스케일 뒤)의 사각형 크기(xy 픽셀)와 출력 풀 텍셀(zw). 업스케일하지 않으면 `ViewRectSize` 와 같다
+        TemporalUpscale,              ///< 시간 업스케일(x 켬 1 · 끔 0, y 렌더 / 출력 배율). taa.hlsl
+        Flags,                        ///< 패스 플래그(`shaderslot::kPassFlag*`)
+        SwInstanceCount,              ///< 인스턴스 버퍼 원소 수. 셰이더 InstanceData::load 가 범위를 제한한다
+        SwVisibleSlotCount,           ///< 가시 인스턴스 ID 목록의 칸 수(가시 구간의 합). 셰이더 InstanceData::resolveID 가 슬롯 범위를 제한한다
+        SwVisiblePerSlot,             ///< 컬링 슬롯 하나의 가시 목록 칸 수(`GPUCullLayout::_visiblePerSlot`). 그림자 패스가 인스턴스의 컬링 슬롯으로 타일을 고른다
+        SwShadowTileCount,            ///< 그림자 타일 표(g_SwShadowTiles)의 원소 수. 머티리얼 데이터 원소 수는 드로우 그룹마다 달라 루트 상수(binding.hlsli g_SwMaterialCount)에 있다
+        SwMorphVertexCount,           ///< 변형 정점 풀(g_SwMorphVertices)의 원소 수
+        SwSkinResultOffsetCount,      ///< 스킨 칸 → 결과 시작 표(g_SwSkinResultOffsets)의 칸 수
+        SwSkinResultShift,            ///< 스킨 결과의 이번 벌 이동(정점, `GPUMeshMorphPool::getSkinCurrentShift`)
+        SwSkinPreviousShift,          ///< 지난 프레임 스킨 결과가 든 벌의 이동(정점, 없으면 무효)
+        SwPreviousInstanceWorldCount, ///< 지난 월드 행렬 버퍼(g_SwPrevInstanceWorlds)의 원소 수
+        SwBatchCount,                 ///< 씬 배치 표(g_SwBatches)의 원소 수
+        SwLightCount,                 ///< 씬 라이트 버퍼의 빛 원소 수. 0 이면 셰이더가 빛을 돌지 않는다(앰비언트만)
+        SwLightElementCount,          ///< 씬 라이트 버퍼의 전체 원소 수(빛 + 그림자 타일 원소). 셰이더가 그 밖을 읽지 않는다(LightBuffer::loadElement)
+        SwLightGridBase,              ///< 지금 뷰의 라이트 그리드 첫 단어. 없으면 constant::invalid_index::kUint32 이고 셰이더는 목록 전체를 돈다
+        SwLightGridWordCount,         ///< 라이트 그리드 버퍼의 단어 수. 셰이더가 그 밖을 읽지 않는다(LightGrid::loadWord)
+        SwLightProbeElementCount,     ///< 라이트 프로브 버퍼의 원소(float4) 수. 셰이더가 그 밖을 읽지 않는다
+        SwVertexAnimationCount,       ///< VAT 표(g_SwVertexAnimation)의 원소 수
+        SwVertexAnimationTime,        ///< VAT 시계(초)
+        SwMaterialTime,               ///< 머티리얼 애니메이션 시계(초). VAT 표가 없어도 패스마다 건다(툰 UV 애니메이션)
         Count,
     };
 
@@ -412,8 +412,8 @@ namespace sw
          * @brief 인스턴스마다의 지난 월드 행렬(g_SwPrevInstanceWorlds, `float4x4` 배열 — 인스턴스 번호 순서)입니다. 정점 셰이더가 화면 속도의 지난 위치를 만든다.
          * @details 렌더 쪽 움직임 기록(`GPUInstanceMotionHistory`)이 프레임마다 채우고 `GPUScene` 이 올린다. 기록이 없는 칸은 모두 0 이다(binding.hlsli `InstanceData::loadPreviousWorld`).
          */
-        inline constexpr uint32 kPrevInstanceWorldBuffer = SW_SLOT_PREV_INSTANCE_WORLD_SRV;
-        inline constexpr uint32 kSRVSlotCount            = SW_SRV_SLOT_COUNT;
+        inline constexpr uint32 kPreviousInstanceWorldBuffer = SW_SLOT_PREV_INSTANCE_WORLD_SRV;
+        inline constexpr uint32 kSRVSlotCount                = SW_SRV_SLOT_COUNT;
 
         // ------------------------------------------------------------------------------
         // 2-1) 라이트 원소의 타입 값. binding_slots.hlsli 가 기준이다(셰이더와 같은 파일).
@@ -741,135 +741,135 @@ namespace sw
 
         /** @brief PassCB 필드의 셰이더 이름입니다(binding.hlsli `PassCB` 의 선언과 같아야 한다. 쿠킹의 계약 검사가 양쪽으로 본다). */
         inline constexpr EnumArray<PassConstant, const utf8*> kPassConstantNames = makeKeyedEnumTable<PassConstant, const utf8*>( {
-            {            PassConstant::LightViewProj,             "g_LightViewProj"},
-            {                 PassConstant::ViewProj,                  "g_ViewProj"},
-            {              PassConstant::InvViewProj,               "g_InvViewProj"},
-            {             PassConstant::PrevViewProj,              "g_PrevViewProj"},
-            {         PassConstant::PrevViewPosition,          "g_PrevViewPosition"},
-            {             PassConstant::ViewPosition,              "g_ViewPosition"},
-            {           PassConstant::TemporalJitter,            "g_TemporalJitter"},
-            {           PassConstant::TextureMipBias,            "g_TextureMipBias"},
-            {                    PassConstant::World,                     "g_World"},
-            {     PassConstant::KeyLightDirIntensity,      "g_KeyLightDirIntensity"},
-            {            PassConstant::KeyLightColor,             "g_KeyLightColor"},
-            {                PassConstant::SkyZenith,                 "g_SkyZenith"},
-            {               PassConstant::SkyHorizon,                "g_SkyHorizon"},
-            {                PassConstant::SkyGround,                 "g_SkyGround"},
-            {    PassConstant::SkyAtmosphereRayleigh,     "g_SkyAtmosphereRayleigh"},
-            {         PassConstant::SkyAtmosphereMie,          "g_SkyAtmosphereMie"},
-            {    PassConstant::SkyAtmosphereGeometry,     "g_SkyAtmosphereGeometry"},
-            {            PassConstant::SkyCloudShape,             "g_SkyCloudShape"},
-            {             PassConstant::SkyCloudWind,              "g_SkyCloudWind"},
-            {            PassConstant::SkyCloudColor,             "g_SkyCloudColor"},
-            {           PassConstant::SkyCloudVolume,            "g_SkyCloudVolume"},
-            {              PassConstant::SkyCloudSun,               "g_SkyCloudSun"},
-            {          PassConstant::SkyCloudAmbient,           "g_SkyCloudAmbient"},
-            {           PassConstant::SkyCloudGround,            "g_SkyCloudGround"},
-            {           PassConstant::TemporalSample,            "g_TemporalSample"},
-            {                 PassConstant::SkyLight,                  "g_SkyLight"},
-            {          PassConstant::FogColorDensity,           "g_FogColorDensity"},
-            {          PassConstant::FogHeightParams,           "g_FogHeightParams"},
-            {             PassConstant::FogInscatter,              "g_FogInscatter"},
-            {          PassConstant::FogVolumeParams,           "g_FogVolumeParams"},
-            {        PassConstant::FogVolumeTemporal,         "g_FogVolumeTemporal"},
-            {      PassConstant::SurfaceDeformParams,       "g_SurfaceDeformParams"},
-            {    PassConstant::MaterialGlobalWeather,     "g_MaterialGlobalWeather"},
-            {       PassConstant::MaterialGlobalRain,        "g_MaterialGlobalRain"},
-            {PassConstant::MaterialGlobalEnvironment, "g_MaterialGlobalEnvironment"},
-            {      PassConstant::PrevEnvironmentTime,       "g_PrevEnvironmentTime"},
-            {    PassConstant::RainOcclusionViewProj,     "g_RainOcclusionViewProj"},
-            {      PassConstant::RainOcclusionParams,       "g_RainOcclusionParams"},
-            {           PassConstant::FogDebugParams,            "g_FogDebugParams"},
-            {      PassConstant::PostProcessMaterial,       "g_PostProcessMaterial"},
-            {               PassConstant::DecalFirst,                "g_DecalFirst"},
-            {               PassConstant::DecalCount,                "g_DecalCount"},
-            {         PassConstant::LensFlareTexture,          "g_LensFlareTexture"},
-            {           PassConstant::LensFlareFirst,            "g_LensFlareFirst"},
-            {     PassConstant::DeferredTileCapacity,      "g_DeferredTileCapacity"},
-            {             PassConstant::ShadowParams,              "g_ShadowParams"},
-            {      PassConstant::ShadowCascadeLayout,       "g_ShadowCascadeLayout"},
-            {           PassConstant::ShadowCascade0,            "g_ShadowCascade0"},
-            {           PassConstant::ShadowCascade1,            "g_ShadowCascade1"},
-            {           PassConstant::ShadowCascade2,            "g_ShadowCascade2"},
-            {           PassConstant::ShadowCascade3,            "g_ShadowCascade3"},
-            {             PassConstant::ShadowFilter,              "g_ShadowFilter"},
-            {      PassConstant::ContactShadowLights,       "g_ContactShadowLights"},
-            {              PassConstant::BloomParams,               "g_BloomParams"},
-            {              PassConstant::CameraGrade,               "g_CameraGrade"},
-            {              PassConstant::CameraFrame,               "g_CameraFrame"},
-            {            PassConstant::DisplayOutput,             "g_DisplayOutput"},
-            {               PassConstant::CameraLens,                "g_CameraLens"},
-            {      PassConstant::CameraOcclusionHole,       "g_CameraOcclusionHole"},
-            {       PassConstant::GradeWhiteBalance0,        "g_GradeWhiteBalance0"},
-            {       PassConstant::GradeWhiteBalance1,        "g_GradeWhiteBalance1"},
-            {       PassConstant::GradeWhiteBalance2,        "g_GradeWhiteBalance2"},
-            {   PassConstant::GradeShadowsSaturation,    "g_GradeShadowsSaturation"},
-            {     PassConstant::GradeShadowsContrast,      "g_GradeShadowsContrast"},
-            {        PassConstant::GradeShadowsGamma,         "g_GradeShadowsGamma"},
-            {         PassConstant::GradeShadowsGain,          "g_GradeShadowsGain"},
-            {       PassConstant::GradeShadowsOffset,        "g_GradeShadowsOffset"},
-            {  PassConstant::GradeMidtonesSaturation,   "g_GradeMidtonesSaturation"},
-            {    PassConstant::GradeMidtonesContrast,     "g_GradeMidtonesContrast"},
-            {       PassConstant::GradeMidtonesGamma,        "g_GradeMidtonesGamma"},
-            {        PassConstant::GradeMidtonesGain,         "g_GradeMidtonesGain"},
-            {      PassConstant::GradeMidtonesOffset,       "g_GradeMidtonesOffset"},
-            {PassConstant::GradeHighlightsSaturation, "g_GradeHighlightsSaturation"},
-            {  PassConstant::GradeHighlightsContrast,   "g_GradeHighlightsContrast"},
-            {     PassConstant::GradeHighlightsGamma,      "g_GradeHighlightsGamma"},
-            {      PassConstant::GradeHighlightsGain,       "g_GradeHighlightsGain"},
-            {    PassConstant::GradeHighlightsOffset,     "g_GradeHighlightsOffset"},
-            {              PassConstant::GradeParams,               "g_GradeParams"},
-            {                 PassConstant::GradeLUT,                  "g_GradeLUT"},
-            {               PassConstant::LensParams,                "g_LensParams"},
-            {              PassConstant::GrainParams,               "g_GrainParams"},
-            {                PassConstant::BloomLens,                 "g_BloomLens"},
-            {                PassConstant::FlareTint,                 "g_FlareTint"},
-            {                PassConstant::SSRParams,                 "g_SSRParams"},
-            {      PassConstant::ReflectionHZBParams,              "g_SSRHZBParams"},
-            {             PassConstant::OutlineColor,              "g_OutlineColor"},
-            {            PassConstant::OutlineParams,             "g_OutlineParams"},
-            {              PassConstant::SourceTexel,               "g_SourceTexel"},
-            {            PassConstant::ViewRectScale,             "g_ViewRectScale"},
-            {             PassConstant::ViewRectSize,              "g_ViewRectSize"},
-            {           PassConstant::OutputRectSize,            "g_OutputRectSize"},
-            {          PassConstant::TemporalUpscale,           "g_TemporalUpscale"},
-            {                    PassConstant::Flags,                     "g_Flags"},
-            {          PassConstant::SwInstanceCount,           "g_SwInstanceCount"},
-            {       PassConstant::SwVisibleSlotCount,        "g_SwVisibleSlotCount"},
-            {         PassConstant::SwVisiblePerSlot,          "g_SwVisiblePerSlot"},
-            {        PassConstant::SwShadowTileCount,         "g_SwShadowTileCount"},
-            {       PassConstant::SwMorphVertexCount,        "g_SwMorphVertexCount"},
-            {  PassConstant::SwSkinResultOffsetCount,   "g_SwSkinResultOffsetCount"},
-            {        PassConstant::SwSkinResultShift,         "g_SwSkinResultShift"},
-            {      PassConstant::SwSkinPreviousShift,       "g_SwSkinPreviousShift"},
-            { PassConstant::SwPrevInstanceWorldCount,  "g_SwPrevInstanceWorldCount"},
-            {             PassConstant::SwBatchCount,              "g_SwBatchCount"},
-            {             PassConstant::SwLightCount,              "g_SwLightCount"},
-            {      PassConstant::SwLightElementCount,       "g_SwLightElementCount"},
-            {          PassConstant::SwLightGridBase,           "g_SwLightGridBase"},
-            {     PassConstant::SwLightGridWordCount,      "g_SwLightGridWordCount"},
-            { PassConstant::SwLightProbeElementCount,  "g_SwLightProbeElementCount"},
-            {   PassConstant::SwVertexAnimationCount,    "g_SwVertexAnimationCount"},
-            {    PassConstant::SwVertexAnimationTime,     "g_SwVertexAnimationTime"},
-            {           PassConstant::SwMaterialTime,            "g_SwMaterialTime"},
+            {               PassConstant::LightViewProj,             "g_LightViewProj"},
+            {                    PassConstant::ViewProj,                  "g_ViewProj"},
+            {                 PassConstant::InvViewProj,               "g_InvViewProj"},
+            {            PassConstant::PreviousViewProj,              "g_PrevViewProj"},
+            {        PassConstant::PreviousViewPosition,          "g_PrevViewPosition"},
+            {                PassConstant::ViewPosition,              "g_ViewPosition"},
+            {              PassConstant::TemporalJitter,            "g_TemporalJitter"},
+            {              PassConstant::TextureMipBias,            "g_TextureMipBias"},
+            {                       PassConstant::World,                     "g_World"},
+            {        PassConstant::KeyLightDirIntensity,      "g_KeyLightDirIntensity"},
+            {               PassConstant::KeyLightColor,             "g_KeyLightColor"},
+            {                   PassConstant::SkyZenith,                 "g_SkyZenith"},
+            {                  PassConstant::SkyHorizon,                "g_SkyHorizon"},
+            {                   PassConstant::SkyGround,                 "g_SkyGround"},
+            {       PassConstant::SkyAtmosphereRayleigh,     "g_SkyAtmosphereRayleigh"},
+            {            PassConstant::SkyAtmosphereMie,          "g_SkyAtmosphereMie"},
+            {       PassConstant::SkyAtmosphereGeometry,     "g_SkyAtmosphereGeometry"},
+            {               PassConstant::SkyCloudShape,             "g_SkyCloudShape"},
+            {                PassConstant::SkyCloudWind,              "g_SkyCloudWind"},
+            {               PassConstant::SkyCloudColor,             "g_SkyCloudColor"},
+            {              PassConstant::SkyCloudVolume,            "g_SkyCloudVolume"},
+            {                 PassConstant::SkyCloudSun,               "g_SkyCloudSun"},
+            {             PassConstant::SkyCloudAmbient,           "g_SkyCloudAmbient"},
+            {              PassConstant::SkyCloudGround,            "g_SkyCloudGround"},
+            {              PassConstant::TemporalSample,            "g_TemporalSample"},
+            {                    PassConstant::SkyLight,                  "g_SkyLight"},
+            {             PassConstant::FogColorDensity,           "g_FogColorDensity"},
+            {             PassConstant::FogHeightParams,           "g_FogHeightParams"},
+            {                PassConstant::FogInscatter,              "g_FogInscatter"},
+            {             PassConstant::FogVolumeParams,           "g_FogVolumeParams"},
+            {           PassConstant::FogVolumeTemporal,         "g_FogVolumeTemporal"},
+            {         PassConstant::SurfaceDeformParams,       "g_SurfaceDeformParams"},
+            {       PassConstant::MaterialGlobalWeather,     "g_MaterialGlobalWeather"},
+            {          PassConstant::MaterialGlobalRain,        "g_MaterialGlobalRain"},
+            {   PassConstant::MaterialGlobalEnvironment, "g_MaterialGlobalEnvironment"},
+            {     PassConstant::PreviousEnvironmentTime,       "g_PrevEnvironmentTime"},
+            {       PassConstant::RainOcclusionViewProj,     "g_RainOcclusionViewProj"},
+            {         PassConstant::RainOcclusionParams,       "g_RainOcclusionParams"},
+            {              PassConstant::FogDebugParams,            "g_FogDebugParams"},
+            {         PassConstant::PostProcessMaterial,       "g_PostProcessMaterial"},
+            {                  PassConstant::DecalFirst,                "g_DecalFirst"},
+            {                  PassConstant::DecalCount,                "g_DecalCount"},
+            {            PassConstant::LensFlareTexture,          "g_LensFlareTexture"},
+            {              PassConstant::LensFlareFirst,            "g_LensFlareFirst"},
+            {        PassConstant::DeferredTileCapacity,      "g_DeferredTileCapacity"},
+            {                PassConstant::ShadowParams,              "g_ShadowParams"},
+            {         PassConstant::ShadowCascadeLayout,       "g_ShadowCascadeLayout"},
+            {              PassConstant::ShadowCascade0,            "g_ShadowCascade0"},
+            {              PassConstant::ShadowCascade1,            "g_ShadowCascade1"},
+            {              PassConstant::ShadowCascade2,            "g_ShadowCascade2"},
+            {              PassConstant::ShadowCascade3,            "g_ShadowCascade3"},
+            {                PassConstant::ShadowFilter,              "g_ShadowFilter"},
+            {         PassConstant::ContactShadowLights,       "g_ContactShadowLights"},
+            {                 PassConstant::BloomParams,               "g_BloomParams"},
+            {                 PassConstant::CameraGrade,               "g_CameraGrade"},
+            {                 PassConstant::CameraFrame,               "g_CameraFrame"},
+            {               PassConstant::DisplayOutput,             "g_DisplayOutput"},
+            {                  PassConstant::CameraLens,                "g_CameraLens"},
+            {         PassConstant::CameraOcclusionHole,       "g_CameraOcclusionHole"},
+            {          PassConstant::GradeWhiteBalance0,        "g_GradeWhiteBalance0"},
+            {          PassConstant::GradeWhiteBalance1,        "g_GradeWhiteBalance1"},
+            {          PassConstant::GradeWhiteBalance2,        "g_GradeWhiteBalance2"},
+            {      PassConstant::GradeShadowsSaturation,    "g_GradeShadowsSaturation"},
+            {        PassConstant::GradeShadowsContrast,      "g_GradeShadowsContrast"},
+            {           PassConstant::GradeShadowsGamma,         "g_GradeShadowsGamma"},
+            {            PassConstant::GradeShadowsGain,          "g_GradeShadowsGain"},
+            {          PassConstant::GradeShadowsOffset,        "g_GradeShadowsOffset"},
+            {     PassConstant::GradeMidtonesSaturation,   "g_GradeMidtonesSaturation"},
+            {       PassConstant::GradeMidtonesContrast,     "g_GradeMidtonesContrast"},
+            {          PassConstant::GradeMidtonesGamma,        "g_GradeMidtonesGamma"},
+            {           PassConstant::GradeMidtonesGain,         "g_GradeMidtonesGain"},
+            {         PassConstant::GradeMidtonesOffset,       "g_GradeMidtonesOffset"},
+            {   PassConstant::GradeHighlightsSaturation, "g_GradeHighlightsSaturation"},
+            {     PassConstant::GradeHighlightsContrast,   "g_GradeHighlightsContrast"},
+            {        PassConstant::GradeHighlightsGamma,      "g_GradeHighlightsGamma"},
+            {         PassConstant::GradeHighlightsGain,       "g_GradeHighlightsGain"},
+            {       PassConstant::GradeHighlightsOffset,     "g_GradeHighlightsOffset"},
+            {                 PassConstant::GradeParams,               "g_GradeParams"},
+            {                    PassConstant::GradeLUT,                  "g_GradeLUT"},
+            {                  PassConstant::LensParams,                "g_LensParams"},
+            {                 PassConstant::GrainParams,               "g_GrainParams"},
+            {                   PassConstant::BloomLens,                 "g_BloomLens"},
+            {                   PassConstant::FlareTint,                 "g_FlareTint"},
+            {                   PassConstant::SSRParams,                 "g_SSRParams"},
+            {         PassConstant::ReflectionHZBParams,              "g_SSRHZBParams"},
+            {                PassConstant::OutlineColor,              "g_OutlineColor"},
+            {               PassConstant::OutlineParams,             "g_OutlineParams"},
+            {                 PassConstant::SourceTexel,               "g_SourceTexel"},
+            {               PassConstant::ViewRectScale,             "g_ViewRectScale"},
+            {                PassConstant::ViewRectSize,              "g_ViewRectSize"},
+            {              PassConstant::OutputRectSize,            "g_OutputRectSize"},
+            {             PassConstant::TemporalUpscale,           "g_TemporalUpscale"},
+            {                       PassConstant::Flags,                     "g_Flags"},
+            {             PassConstant::SwInstanceCount,           "g_SwInstanceCount"},
+            {          PassConstant::SwVisibleSlotCount,        "g_SwVisibleSlotCount"},
+            {            PassConstant::SwVisiblePerSlot,          "g_SwVisiblePerSlot"},
+            {           PassConstant::SwShadowTileCount,         "g_SwShadowTileCount"},
+            {          PassConstant::SwMorphVertexCount,        "g_SwMorphVertexCount"},
+            {     PassConstant::SwSkinResultOffsetCount,   "g_SwSkinResultOffsetCount"},
+            {           PassConstant::SwSkinResultShift,         "g_SwSkinResultShift"},
+            {         PassConstant::SwSkinPreviousShift,       "g_SwSkinPreviousShift"},
+            {PassConstant::SwPreviousInstanceWorldCount,  "g_SwPrevInstanceWorldCount"},
+            {                PassConstant::SwBatchCount,              "g_SwBatchCount"},
+            {                PassConstant::SwLightCount,              "g_SwLightCount"},
+            {         PassConstant::SwLightElementCount,       "g_SwLightElementCount"},
+            {             PassConstant::SwLightGridBase,           "g_SwLightGridBase"},
+            {        PassConstant::SwLightGridWordCount,      "g_SwLightGridWordCount"},
+            {    PassConstant::SwLightProbeElementCount,  "g_SwLightProbeElementCount"},
+            {      PassConstant::SwVertexAnimationCount,    "g_SwVertexAnimationCount"},
+            {       PassConstant::SwVertexAnimationTime,     "g_SwVertexAnimationTime"},
+            {              PassConstant::SwMaterialTime,            "g_SwMaterialTime"},
         } );
 
         /** @brief 엔진 구조 버퍼의 셰이더 선언 이름입니다(binding.hlsli · lighting.hlsli · decal.hlsl · volumetric_fog.hlsl). 굽기 검사의 예약 목록과 렌더러의 등록 키가 함께 읽는다. */
         inline constexpr EnumArray<EngineStructuredBuffer, const utf8*> kEngineStructuredBufferNames = makeKeyedEnumTable<EngineStructuredBuffer, const utf8*>( {
-            {         EngineStructuredBuffer::Instances,          "g_SwInstances"},
-            {         EngineStructuredBuffer::Materials,          "g_SwMaterials"},
-            {EngineStructuredBuffer::VisibleInstanceIDs, "g_SwVisibleInstanceIDs"},
-            {     EngineStructuredBuffer::MorphVertices,      "g_SwMorphVertices"},
-            {            EngineStructuredBuffer::Lights,             "g_SwLights"},
-            {           EngineStructuredBuffer::Batches,            "g_SwBatches"},
-            {   EngineStructuredBuffer::VertexAnimation,    "g_SwVertexAnimation"},
-            {       EngineStructuredBuffer::ShadowTiles,        "g_SwShadowTiles"},
-            {         EngineStructuredBuffer::LightGrid,          "g_SwLightGrid"},
-            {       EngineStructuredBuffer::LightProbes,        "g_SwLightProbes"},
-            { EngineStructuredBuffer::SkinResultOffsets,  "g_SwSkinResultOffsets"},
-            {EngineStructuredBuffer::PrevInstanceWorlds, "g_SwPrevInstanceWorlds"},
-            {            EngineStructuredBuffer::Decals,             "g_SwDecals"},
-            {   EngineStructuredBuffer::LocalFogVolumes,    "g_SwLocalFogVolumes"},
+            {             EngineStructuredBuffer::Instances,          "g_SwInstances"},
+            {             EngineStructuredBuffer::Materials,          "g_SwMaterials"},
+            {    EngineStructuredBuffer::VisibleInstanceIDs, "g_SwVisibleInstanceIDs"},
+            {         EngineStructuredBuffer::MorphVertices,      "g_SwMorphVertices"},
+            {                EngineStructuredBuffer::Lights,             "g_SwLights"},
+            {               EngineStructuredBuffer::Batches,            "g_SwBatches"},
+            {       EngineStructuredBuffer::VertexAnimation,    "g_SwVertexAnimation"},
+            {           EngineStructuredBuffer::ShadowTiles,        "g_SwShadowTiles"},
+            {             EngineStructuredBuffer::LightGrid,          "g_SwLightGrid"},
+            {           EngineStructuredBuffer::LightProbes,        "g_SwLightProbes"},
+            {     EngineStructuredBuffer::SkinResultOffsets,  "g_SwSkinResultOffsets"},
+            {EngineStructuredBuffer::PreviousInstanceWorlds, "g_SwPrevInstanceWorlds"},
+            {                EngineStructuredBuffer::Decals,             "g_SwDecals"},
+            {       EngineStructuredBuffer::LocalFogVolumes,    "g_SwLocalFogVolumes"},
         } );
         // 등록 키는 앞말 `g_` 를 뗀 이름이다(ShaderBindingLayout 의 canonical 이름과 같은 규칙).
         static_assert( []() constexpr
@@ -963,7 +963,7 @@ namespace sw
             { kEngineStructuredBufferNames[EngineStructuredBuffer::LocalFogVolumes], sizeof( shadermath::LocalFogVolumeData ) },
             // ShadowTileView · InstancePrevWorld(binding.hlsli) ↔ float4x4
             { kEngineStructuredBufferNames[EngineStructuredBuffer::ShadowTiles], sizeof( float4x4 ) },
-            { kEngineStructuredBufferNames[EngineStructuredBuffer::PrevInstanceWorlds], sizeof( float4x4 ) },
+            { kEngineStructuredBufferNames[EngineStructuredBuffer::PreviousInstanceWorlds], sizeof( float4x4 ) },
             // 입자 원소 · 그리기 기록(vfx_simulate.hlsli, 두 언어 공유 선언)
             { resname::kParticles, sizeof( shadermath::GPUParticle ) },
             { "g_VFXParticles", sizeof( shadermath::GPUParticle ) }, // vfx_mesh_instance · vfx_particle_sort
@@ -1043,7 +1043,7 @@ namespace sw
         static_assert( kLightGridBuffer == kPassBuffer + 1, "라이트 그리드는 패스 전용 버퍼 다음이다" );
         static_assert( kLightProbeBuffer == kLightGridBuffer + 1, "라이트 프로브는 라이트 그리드 다음이다" );
         static_assert( kSkinResultOffsetBuffer == kLightProbeBuffer + 1, "스킨 칸 표는 라이트 프로브 다음이다" );
-        static_assert( kPrevInstanceWorldBuffer == kSkinResultOffsetBuffer + 1 && kPrevInstanceWorldBuffer + 1 == kSRVSlotCount, "지난 월드 행렬은 스킨 칸 표 다음이고 SRV 슬롯의 마지막이다" );
+        static_assert( kPreviousInstanceWorldBuffer == kSkinResultOffsetBuffer + 1 && kPreviousInstanceWorldBuffer + 1 == kSRVSlotCount, "지난 월드 행렬은 스킨 칸 표 다음이고 SRV 슬롯의 마지막이다" );
         static_assert( kLightTypeDirectional < kLightTypeCount && kLightTypePoint < kLightTypeCount &&
                            kLightTypeSpot < kLightTypeCount && kLightTypePoint2D < kLightTypeCount && kLightTypeGlobal2D < kLightTypeCount &&
                            kLightTypeFreeform2D < kLightTypeCount && kLightTypeRect < kLightTypeCount && kLightTypeShadow2D >= kLightTypeCount && kLightTypeProbeVolume >= kLightTypeCount &&

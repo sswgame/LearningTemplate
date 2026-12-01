@@ -105,7 +105,7 @@
 					                         _placeAction="Nile.Place"
 					                         _demolishAction="Nile.Demolish"
 					                         _nextToolAction="Nile.NextTool"
-					                         _prevToolAction="Nile.PrevTool"
+					                         _previousToolAction="Nile.PrevTool"
 					                         _roadToolAction="Nile.RoadTool"
 					                         _autoPlanAction="Nile.ToggleAutoPlan"
 					                         _pauseAction="Pause"

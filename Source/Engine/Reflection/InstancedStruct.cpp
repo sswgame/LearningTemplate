@@ -26,7 +26,7 @@ namespace sw
                 const ISequenceContainerWrapper* const pList = PropertySerializer::findTextList( prop, context );
                 if ( pList == nullptr )
                     return PropertySerializer::applyPropertyText( prop, MutableObjectAddress{ pInstance }, token, context );
-                void* const pContainer = prop.getRawPtr( pInstance );
+                void* const pContainer = prop.getRawPointer( pInstance );
                 pList->addElementDefault( pContainer );
                 void* const pElement = pList->getElement( pContainer, pList->getSize( pContainer ) - 1 );
                 return ValueSerializer::parseTextValue( MutableValueAddress{ pElement }, prop._elementTypeName, token, context );
@@ -35,7 +35,7 @@ namespace sw
             /** @brief 목록 칸의 글입니다. 원소를 쉼표로 잇습니다. */
             [[nodiscard]] static string formatList( const PropertyInfo& prop, const ISequenceContainerWrapper& list, const void* pInstance, const SerializeContext& context )
             {
-                void* const  pContainer = prop.getRawPtr( const_cast<void*>( pInstance ) ); // 시퀀스 접근이 비 const 다 - 읽기만 한다
+                void* const  pContainer = prop.getRawPointer( const_cast<void*>( pInstance ) ); // 시퀀스 접근이 비 const 다 - 읽기만 한다
                 string       text;
                 const size_t count = list.getSize( pContainer );
                 for ( size_t index = 0; index < count; ++index )
@@ -147,14 +147,14 @@ namespace sw
         for ( const string_view token : listToken )
         {
             // 이름을 적었으면 그 칸, 아니면 다음 칸이다. 목록 칸은 남은 글을 모두 받으므로 다음 칸으로 넘어가지 않는다. 따옴표 뒤의 `=` 는 글자다.
-            size_t       propIndex = listProperty.size();
-            string_view  value     = token;
-            const size_t equalPos  = token.find( '=' );
-            const bool   bNamed    = equalPos != string_view::npos && equalPos < token.find( kQuote );
+            size_t       propIndex     = listProperty.size();
+            string_view  value         = token;
+            const size_t equalPosition = token.find( '=' );
+            const bool   bNamed        = equalPosition != string_view::npos && equalPosition < token.find( kQuote );
             if ( bNamed )
             {
-                const string_view name = StringUtil::trim( token.substr( 0, equalPos ) );
-                value                  = StringUtil::trim( token.substr( equalPos + 1 ) );
+                const string_view name = StringUtil::trim( token.substr( 0, equalPosition ) );
+                value                  = StringUtil::trim( token.substr( equalPosition + 1 ) );
                 for ( size_t index = 0; index < listProperty.size(); ++index )
                 {
                     if ( XMLFields::getAttributeName( listProperty[index] ) == name )

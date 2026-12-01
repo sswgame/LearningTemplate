@@ -94,11 +94,11 @@ namespace
             random.setSeed( 3 );
             // 판 수 칸은 리플렉션 상태 칸이다. 머리 · 칸 순서 · 열거 폭을 베끼지 않게 전투 하나의 칸을 바꿔 리플렉션 코덱으로 쓴다
             sw::MonsterBattle         reflected;
-            const sw::TypeInfo* const pType                                                    = sw::MonsterBattle::StaticType();
-            *pType->findProperty( "_weatherID" )->getValuePtr<sw::hashed_string>( &reflected ) = _weatherID;
-            *pType->findProperty( "_weatherTurns" )->getValuePtr<int32>( &reflected )          = _weatherTurns;
-            *pType->findProperty( "_escapeAttempts" )->getValuePtr<int32>( &reflected )        = _escapeAttempts;
-            *pType->findProperty( "_result" )->getValuePtr<sw::MatchResult>( &reflected )      = _result;
+            const sw::TypeInfo* const pType                                                        = sw::MonsterBattle::StaticType();
+            *pType->findProperty( "_weatherID" )->getValuePointer<sw::hashed_string>( &reflected ) = _weatherID;
+            *pType->findProperty( "_weatherTurns" )->getValuePointer<int32>( &reflected )          = _weatherTurns;
+            *pType->findProperty( "_escapeAttempts" )->getValuePointer<int32>( &reflected )        = _escapeAttempts;
+            *pType->findProperty( "_result" )->getValuePointer<sw::MatchResult>( &reflected )      = _result;
             sw::Archive reflectedBytes;
             sw::StateIO io( reflectedBytes );
             io.reflected( reflected );
@@ -636,7 +636,7 @@ SW_TEST_CASE_F( MonsterCollectorRulesTest, StorageState )
     {
         // 파티가 partyCount 마리인 보관함의 상태를 리플렉션 칸으로 채워 writeState 로 쓴다(쓰기는 개수 · 값을 검사하지 않는다)
         sw::MonsterStorage               source;
-        sw::vector<sw::MonsterInstance>& listParty = *sw::MonsterStorage::StaticType()->findProperty( "_listParty" )->getValuePtr<sw::vector<sw::MonsterInstance>>( &source );
+        sw::vector<sw::MonsterInstance>& listParty = *sw::MonsterStorage::StaticType()->findProperty( "_listParty" )->getValuePointer<sw::vector<sw::MonsterInstance>>( &source );
         for ( uint32 index = 0; index < partyCount; ++index )
         {
             listParty.push_back( monster );

@@ -49,17 +49,17 @@ namespace sw
 
             /** @brief 폰 버튼 이름입니다. `FarmButton` 순서이며 입력 맵 묶음의 액션 이름과 같습니다. */
             static constexpr auto kArrButtonName = makeKeyedEnumTable<FarmButton, const utf8*>( {
-                {   FarmButton::Tool1,                "Farm.Tool1"},
-                {   FarmButton::Tool2,                "Farm.Tool2"},
-                {   FarmButton::Tool3,                "Farm.Tool3"},
-                {   FarmButton::Tool4,                "Farm.Tool4"},
-                {FarmButton::SeedPrev,             "Farm.SeedPrev"},
-                {FarmButton::SeedNext,             "Farm.SeedNext"},
-                {     FarmButton::Use,                  "Farm.Use"},
-                {    FarmButton::Ship,                 "Farm.Ship"},
-                {     FarmButton::Buy,                  "Farm.Buy"},
-                {   FarmButton::Sleep,                "Farm.Sleep"},
-                {  FarmButton::Status, CommonInputActions::kStatus},
+                {       FarmButton::Tool1,                "Farm.Tool1"},
+                {       FarmButton::Tool2,                "Farm.Tool2"},
+                {       FarmButton::Tool3,                "Farm.Tool3"},
+                {       FarmButton::Tool4,                "Farm.Tool4"},
+                {FarmButton::SeedPrevious,             "Farm.SeedPrev"},
+                {    FarmButton::SeedNext,             "Farm.SeedNext"},
+                {         FarmButton::Use,                  "Farm.Use"},
+                {        FarmButton::Ship,                 "Farm.Ship"},
+                {         FarmButton::Buy,                  "Farm.Buy"},
+                {       FarmButton::Sleep,                "Farm.Sleep"},
+                {      FarmButton::Status, CommonInputActions::kStatus},
             } );
 
             /** @brief 공유 시계의 계절 이름입니다(시계 설정과 작물 카탈로그가 함께 씁니다). */
@@ -381,7 +381,7 @@ namespace sw
                 }
             }
         }
-        if ( wasTriggered( FarmButton::SeedPrev ) )
+        if ( wasTriggered( FarmButton::SeedPrevious ) )
             selectSeed( -1 );
         if ( wasTriggered( FarmButton::SeedNext ) )
             selectSeed( 1 );

@@ -63,13 +63,13 @@ namespace sw::editor
         { return input.postRawEvent( event ); } );
     }
 
-    void GameViewModel::forwardDetachedPointer( bool bDetached, bool bHovered, const EditorPointerState& pointer, float2 mainViewportPos )
+    void GameViewModel::forwardDetachedPointer( bool bDetached, bool bHovered, const EditorPointerState& pointer, float2 mainViewportPosition )
     {
         if ( bDetached == false && _forwardedButtonMask == 0 )
             return; // 주 창에 있으면 주 창의 메시지가 게임으로 간다(`ImGuiEditor::processEvent`)
         InputSubsystem& input    = editor::getSubsystem<InputSubsystem>();
-        const int32     x        = static_cast<int32>( MathUtil::round( pointer._position._x - mainViewportPos._x ) );
-        const int32     y        = static_cast<int32>( MathUtil::round( pointer._position._y - mainViewportPos._y ) );
+        const int32     x        = static_cast<int32>( MathUtil::round( pointer._position._x - mainViewportPosition._x ) );
+        const int32     y        = static_cast<int32>( MathUtil::round( pointer._position._y - mainViewportPosition._y ) );
         const bool      bForward = bDetached && bHovered;
         if ( bForward && ( pointer._delta._x != 0.0f || pointer._delta._y != 0.0f ) )
             (void)input.postRawEvent( RawInputEvent::makeMouseMove( x, y ) ); // 큐가 차면 이 프레임의 이동만 잃는다 — 다음 이동이 위치를 다시 준다

@@ -182,13 +182,13 @@ SW_TEST_CASE( GlobalVariableTest, CommandLineIntegration )
     SW_EXPECT_TRUE( cmd.getArgument( "gv_testInt", parsedInt ) );
     SW_EXPECT_EQUAL( 777, parsedInt );
 
-    sw::string parsedStr;
-    SW_EXPECT_TRUE( cmd.getArgument( "gv_testString", parsedStr ) );
-    SW_EXPECT_EQUAL( sw::string( "FromCLI" ), parsedStr );
+    sw::string parsedString;
+    SW_EXPECT_TRUE( cmd.getArgument( "gv_testString", parsedString ) );
+    SW_EXPECT_EQUAL( sw::string( "FromCLI" ), parsedString );
 
     SW_EXPECT_TRUE( cmd.getParseErrors().empty() );
     SW_EXPECT_TRUE( fixture._manager.setValueFromString( "gv_testInt", sw::to_string( parsedInt ) ) );
-    SW_EXPECT_TRUE( fixture._manager.setValueFromString( "gv_testString", parsedStr ) );
+    SW_EXPECT_TRUE( fixture._manager.setValueFromString( "gv_testString", parsedString ) );
     SW_EXPECT_EQUAL( 777, fixture._intValue );
     SW_EXPECT_EQUAL( sw::string( "FromCLI" ), fixture._stringValue.get() );
 }

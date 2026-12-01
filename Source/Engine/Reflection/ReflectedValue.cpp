@@ -588,7 +588,7 @@ namespace sw
             const ReflectValueInternal::BuiltinRow* pRow = ReflectValueInternal::findRow( ReflectBuiltinInfo::findBuiltinIndex( in._typeName ) );
             if ( pRow != nullptr )
             {
-                pRow->_pReadSource( in._value.getRawPtr(), *this );
+                pRow->_pReadSource( in._value.getRawPointer(), *this );
                 if ( _bText && _bNumber == SW_FALSE )
                     parseTextAsNumber();
                 return _bText || _bNumber;
@@ -596,7 +596,7 @@ namespace sw
             const EnumInfo* pEnumInfo = engine::getSubsystem<TypeRegistry>().findEnum( in._typeName );
             if ( pEnumInfo == nullptr || in._value.getStoredSize() != pEnumInfo->_size )
                 return false;
-            const int64 raw = pEnumInfo->readValueFromMemory( in._value.getRawPtr() );
+            const int64 raw = pEnumInfo->readValueFromMemory( in._value.getRawPointer() );
             setNumber( static_cast<float64>( raw ), true, raw );
             return true;
         }
@@ -709,7 +709,7 @@ namespace sw
             const EnumInfo* pSource = engine::getSubsystem<TypeRegistry>().findEnum( _typeName );
             if ( pSource != pTarget || _value.getStoredSize() != pTarget->_size )
                 return false;
-            outValue = pTarget->readValueFromMemory( _value.getRawPtr() );
+            outValue = pTarget->readValueFromMemory( _value.getRawPointer() );
             return true;
         }
         ReflectSourceValue source;
@@ -722,11 +722,11 @@ namespace sw
             return string();
         const ReflectValueInternal::BuiltinRow* pRow = ReflectValueInternal::findRow( ReflectBuiltinInfo::findBuiltinIndex( _typeName ) );
         if ( pRow != nullptr )
-            return pRow->_pFormat( _value.getRawPtr() );
+            return pRow->_pFormat( _value.getRawPointer() );
         const EnumInfo* pEnumInfo = engine::getSubsystem<TypeRegistry>().findEnum( _typeName );
         if ( pEnumInfo != nullptr && _value.getStoredSize() == pEnumInfo->_size )
         {
-            const int64 raw   = pEnumInfo->readValueFromMemory( _value.getRawPtr() );
+            const int64 raw   = pEnumInfo->readValueFromMemory( _value.getRawPointer() );
             const utf8* pName = pEnumInfo->valueToCString( raw );
             return pName != nullptr ? string( pName ) : to_string( raw );
         }

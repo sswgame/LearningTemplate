@@ -59,8 +59,8 @@ namespace sw::editor
                 float2                       screen{};
                 const bool                   bBillboardNotProjectable =
                     row._bBillboard == false || findWorldPosition( *pObject, *pComponent, position ) == false ||
-                    EditorViewportProjection::projectPoint( *args._pViewProj, position, args._canvasPos, args._canvasSize, screen ) == false;
-                if ( bBillboardNotProjectable || EditorViewportProjection::isInsideCanvas( screen, args._canvasPos, args._canvasSize ) == false )
+                    EditorViewportProjection::projectPoint( *args._pViewProj, position, args._canvasPosition, args._canvasSize, screen ) == false;
+                if ( bBillboardNotProjectable || EditorViewportProjection::isInsideCanvas( screen, args._canvasPosition, args._canvasSize ) == false )
                     return;
                 EditorVisualizerBillboard badge{};
                 badge._objectID    = objectID;

@@ -84,7 +84,7 @@ namespace sw
              * @details 적힌 이름만 쓰면 `vector<AccountID>` 의 원소가 모르는 이름 `AccountID` 로 등록되고, 자기 기술형 바이너리가 그 원소를 읽지 못합니다.
              *          별칭이 없는 인자는 clang 의 철자 그대로입니다.
              */
-            static string resolveTemplateArgName( const CXType argType, const ParserSession& session )
+            static string resolveTemplateArgumentName( const CXType argType, const ParserSession& session )
             {
                 string spelling;
                 (void)ContainerTreeBuilder::tryResolveAliasSpelling( argType, session, spelling ); // 벗겼든 아니든 clang 의 철자를 쓴다
@@ -95,14 +95,14 @@ namespace sw
             static void fillContainerArgs( ParsedContainerNode& node, const CXType type, const ParserSession& session )
             {
                 // 인자는 clang 형식에서만 읽는다 — 형식 철자를 쪼개 읽던 폴백은 인자를 못 얻은 자리를 조용히 다른 길로 넘겼다.
-                const uint32 requiredCount = node._containerKind == ContainerKind::Map ? 2u : 1u;
-                const int32  numClangArgs  = clang_Type_getNumTemplateArguments( type );
-                CXType       arrArgType[2] = {};
-                bool         bArgsValid    = numClangArgs >= static_cast<int32>( requiredCount );
+                const uint32 requiredCount      = node._containerKind == ContainerKind::Map ? 2u : 1u;
+                const int32  numClangArgs       = clang_Type_getNumTemplateArguments( type );
+                CXType       arrArgumentType[2] = {};
+                bool         bArgsValid         = numClangArgs >= static_cast<int32>( requiredCount );
                 for ( uint32 index = 0; bArgsValid && index < requiredCount; ++index )
                 {
-                    arrArgType[index] = clang_Type_getTemplateArgumentAsType( type, index );
-                    bArgsValid        = arrArgType[index].kind != CXType_Invalid;
+                    arrArgumentType[index] = clang_Type_getTemplateArgumentAsType( type, index );
+                    bArgsValid             = arrArgumentType[index].kind != CXType_Invalid;
                 }
                 if ( bArgsValid == false )
                 {
@@ -112,10 +112,10 @@ namespace sw
                     return;
                 }
 
-                const CXType elementType = arrArgType[requiredCount - 1];
+                const CXType elementType = arrArgumentType[requiredCount - 1];
                 if ( node._containerKind == ContainerKind::Map )
-                    node._keyTypeName = resolveTemplateArgName( arrArgType[0], session );
-                node._elementTypeName = resolveTemplateArgName( elementType, session );
+                    node._keyTypeName = resolveTemplateArgumentName( arrArgumentType[0], session );
+                node._elementTypeName = resolveTemplateArgumentName( elementType, session );
                 node._elementNested   = makeNestedContainer( elementType, session );
             }
 
@@ -185,29 +185,29 @@ namespace sw
         if ( bContainer == false || argCount <= 0 )
             return bChanged;
 
-        vector<string> listArgSpelling;
-        bool           bArgChanged = false;
+        vector<string> listArgumentSpelling;
+        bool           bArgumentChanged = false;
         for ( int32 argIndex = 0; argIndex < argCount; ++argIndex )
         {
             const CXType argType = clang_Type_getTemplateArgumentAsType( resolved, static_cast<uint32>( argIndex ) );
             if ( argType.kind == CXType_Invalid )
                 return bChanged;
-            string argSpelling;
-            if ( tryResolveAliasSpelling( argType, session, argSpelling ) )
-                bArgChanged = true;
-            listArgSpelling.push_back( argSpelling );
+            string argumentSpelling;
+            if ( tryResolveAliasSpelling( argType, session, argumentSpelling ) )
+                bArgumentChanged = true;
+            listArgumentSpelling.push_back( argumentSpelling );
         }
-        if ( bArgChanged == false )
+        if ( bArgumentChanged == false )
             return bChanged;
 
         StringBuilder<constant::buffer::kMax256> rebuilt;
         rebuilt.append( string_view( outSpelling ).substr( 0, outSpelling.find( '<' ) ) );
         rebuilt.append( '<' );
-        for ( size_t argIndex = 0; argIndex < listArgSpelling.size(); ++argIndex )
+        for ( size_t argIndex = 0; argIndex < listArgumentSpelling.size(); ++argIndex )
         {
             if ( argIndex > 0 )
                 rebuilt.append( ", " );
-            rebuilt.append( listArgSpelling[argIndex] );
+            rebuilt.append( listArgumentSpelling[argIndex] );
         }
         rebuilt.append( '>' );
         outSpelling = string( rebuilt.view() );

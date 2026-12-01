@@ -37,7 +37,7 @@ namespace sw
             };
 
             /** @brief 태그 조건입니다. 문맥의 태그 칸이 없으면 "모름" 이라 거짓입니다. */
-            static bool hasTag( const GameplayContext& context, const ConditionNameArg& args )
+            static bool hasTag( const GameplayContext& context, const ConditionNameArgument& args )
             {
                 const AssetTagSet* pTags = context.find<AssetTagSlot>();
                 return pTags != nullptr && pTags->contains( args._name.c_str() );
@@ -86,7 +86,7 @@ namespace sw
         };
     } // namespace
 
-    SW_CONDITION( assetTag, ConditionNameArg, &AssetTagsInternal::hasTag );
+    SW_CONDITION( assetTag, ConditionNameArgument, &AssetTagsInternal::hasTag );
 } // namespace sw
 
 namespace sw
@@ -396,7 +396,7 @@ namespace sw
                 error = "it calls a game condition - an asset condition only asks for tags (axis.value)";
                 return;
             }
-            const string_view   tag   = static_cast<const ConditionNameArg*>( pArgs )->_name.c_str();
+            const string_view   tag   = static_cast<const ConditionNameArgument*>( pArgs )->_name.c_str();
             const AssetTagAxis* pAxis = findAxisOfTag( tag );
             if ( pAxis == nullptr )
             {

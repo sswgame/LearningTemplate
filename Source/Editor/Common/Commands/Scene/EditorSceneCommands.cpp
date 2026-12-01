@@ -158,10 +158,10 @@ namespace sw::editor
             return nullptr;
         }
 
-        GameObject*                             pNewObj = listCopy.front();
+        GameObject*                             pNewObject = listCopy.front();
         fixed_string<constant::buffer::kMax256> newName;
         formatstring( newName.data(), newName.capacity(), "%#_Copy", pSrc->getName().c_str() );
-        pNewObj->setName( hashed_string( newName.c_str() ) );
+        pNewObject->setName( hashed_string( newName.c_str() ) );
 
         const bool bEditorActive = editor::isEditorShellActive();
         EditorTransaction::beginTransaction( "Duplicate GameObject" );
@@ -174,8 +174,8 @@ namespace sw::editor
             transaction.recordCreation( listCopy[copyIndex], "Duplicate GameObject" );
         }
         EditorTransaction::endTransaction();
-        select( pNewObj, SelectionMode::Replace );
-        return pNewObj;
+        select( pNewObject, SelectionMode::Replace );
+        return pNewObject;
     }
 
     bool EditorSceneCommands::reparent( EditorTransaction& transaction, GameObject* pChild, GameObject* pNewParent, string_view undoLabel )

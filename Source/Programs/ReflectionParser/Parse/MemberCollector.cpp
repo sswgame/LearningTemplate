@@ -287,18 +287,18 @@ namespace sw
                 const int32 numArgs = clang_Cursor_getNumArguments( cursor );
                 for ( int32 argIndex = 0; argIndex < numArgs; ++argIndex )
                 {
-                    const CXCursor      argCursor = clang_Cursor_getArgument( cursor, static_cast<uint32>( argIndex ) );
+                    const CXCursor      argumentCursor = clang_Cursor_getArgument( cursor, static_cast<uint32>( argIndex ) );
                     ParsedParameterInfo parameter;
-                    parameter._name         = CursorReader::getCursorSpelling( argCursor );
-                    parameter._typeName     = session._typeNameMap.normalize( CursorReader::takeString( clang_getTypeSpelling( clang_getCursorType( argCursor ) ) ) );
-                    parameter._defaultValue = CursorReader::readDefaultArgument( argCursor );
+                    parameter._name         = CursorReader::getCursorSpelling( argumentCursor );
+                    parameter._typeName     = session._typeNameMap.normalize( CursorReader::takeString( clang_getTypeSpelling( clang_getCursorType( argumentCursor ) ) ) );
+                    parameter._defaultValue = CursorReader::readDefaultArgument( argumentCursor );
                     // 타입 핸들 인자는 썽크가 지역 변수로 만들 정규 철자를 함께 적는다(`resolveComponentHandleParameters`). const · 참조는 뗀다.
-                    string canonical = CursorReader::takeString( clang_getTypeSpelling( clang_getCanonicalType( clang_getNonReferenceType( clang_getCursorType( argCursor ) ) ) ) );
+                    string canonical = CursorReader::takeString( clang_getTypeSpelling( clang_getCanonicalType( clang_getNonReferenceType( clang_getCursorType( argumentCursor ) ) ) ) );
                     if ( StringUtil::startsWith( canonical, "const " ) )
                         canonical.erase( 0, 6 );
                     parameter._canonicalTypeName = std::move( canonical );
                     // 타입 핸들은 형식의 정체로 가른다 — 한 값이면 대상 `T` 를 읽고, 컨테이너 안에 들었으면 `_bHoldsTypedHandle` 만 켜 두어 오류가 된다.
-                    const CXType valueType       = clang_getNonReferenceType( clang_getCursorType( argCursor ) );
+                    const CXType valueType       = clang_getNonReferenceType( clang_getCursorType( argumentCursor ) );
                     parameter._bHoldsTypedHandle = CursorReader::containsTypeIdentity( valueType, typeidentity::kTypedComponentHandle );
                     if ( CursorReader::getTypeIdentity( valueType ) == typeidentity::kTypedComponentHandle )
                         parameter._handleTargetTypeName = session._typeNameMap.normalize( CursorReader::getTemplateArgumentSpelling( valueType, 0 ) );
@@ -393,7 +393,7 @@ namespace sw
         };
         for ( const auto& [pAnnotation, declaration] : arrDeclaration )
         {
-            if ( CursorReader::findAnnotateAttr( cursor, pAnnotation ).empty() )
+            if ( CursorReader::findAnnotateAttribute( cursor, pAnnotation ).empty() )
                 continue;
             field._declaration = field._declaration == StateDeclaration::None ? declaration : StateDeclaration::Conflict;
         }
@@ -406,8 +406,8 @@ namespace sw
         const CXCursorKind kind      = clang_getCursorKind( cursor );
         const bool         bFunction = kind == CXCursor_CXXMethod || kind == CXCursor_Constructor || kind == CXCursor_FunctionTemplate ||
                                kind == CXCursor_FunctionDecl || kind == CXCursor_Destructor;
-        const bool bExportAttr = kind == CXCursor_DLLExport || kind == CXCursor_DLLImport || kind == CXCursor_VisibilityAttr;
-        const bool bBusVersion = kind == CXCursor_VarDecl && CursorReader::isStringEqual( clang_getCursorSpelling( cursor ), annotation::kBusVersionMember );
+        const bool bExportAttribute = kind == CXCursor_DLLExport || kind == CXCursor_DLLImport || kind == CXCursor_VisibilityAttr;
+        const bool bBusVersion      = kind == CXCursor_VarDecl && CursorReader::isStringEqual( clang_getCursorSpelling( cursor ), annotation::kBusVersionMember );
         if ( kind == CXCursor_CXXBaseSpecifier )
             collector.collectBase( cursor );
         else if ( kind == CXCursor_FieldDecl )
@@ -419,7 +419,7 @@ namespace sw
             collector.collectFunctionMember( cursor, kind );
         else if ( bBusVersion )
             collector._bBusBody = SW_TRUE;
-        else if ( bExportAttr )
+        else if ( bExportAttribute )
             collector._bExported = SW_TRUE;
         return CXChildVisit_Continue;
     }
@@ -502,7 +502,7 @@ namespace sw
     void MemberCollector::collectField( const CXCursor cursor )
     {
         // 멤버 앞의 속성은 선언에 붙어 AST 에 남는다(형식 앞 매크로만 표식 선언이다) — 자식 속성만 본다.
-        const string spelling = CursorReader::findAnnotateAttr( cursor, annotation::kPropertyPrefix );
+        const string spelling = CursorReader::findAnnotateAttribute( cursor, annotation::kPropertyPrefix );
         if ( spelling.empty() )
             return;
 
@@ -720,16 +720,16 @@ namespace sw
         const int32 numArgs = clang_Cursor_getNumArguments( cursor );
         for ( int32 argIndex = 0; argIndex < numArgs; ++argIndex )
         {
-            const CXCursor argCursor = clang_Cursor_getArgument( cursor, static_cast<uint32>( argIndex ) );
+            const CXCursor argumentCursor = clang_Cursor_getArgument( cursor, static_cast<uint32>( argIndex ) );
             signature._listParameterTypeName.push_back(
-                _pSession->_typeNameMap.normalize( CursorReader::takeString( clang_getTypeSpelling( clang_getCursorType( argCursor ) ) ) ) );
+                _pSession->_typeNameMap.normalize( CursorReader::takeString( clang_getTypeSpelling( clang_getCursorType( argumentCursor ) ) ) ) );
         }
         _listMethodSignature.push_back( std::move( signature ) );
     }
 
     void MemberCollector::collectInterfaceExport( const CXCursor cursor )
     {
-        const string              text         = CursorReader::findAnnotateAttr( cursor, annotation::kReflectInterfacePrefix );
+        const string              text         = CursorReader::findAnnotateAttribute( cursor, annotation::kReflectInterfacePrefix );
         const string_view         view         = text;
         const size_t              head         = view.find( ';' );
         const vector<string_view> listArgument = head == string_view::npos ? vector<string_view>{} : StringUtil::split( view.substr( head + 1 ), "," );

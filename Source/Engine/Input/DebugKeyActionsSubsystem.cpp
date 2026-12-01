@@ -26,8 +26,8 @@ namespace sw
          * @brief 키보드 키 · 단축키 바인딩의 수정 키(`Ctrl+Shift`, 없으면 `None`)입니다. 이 속성이 있으면 수정 키까지 바꾼 재배치다(`InputMap::rebindKeyShortcut`).
          * @details 없는 줄은 방아쇠 키만 바꾼다(`rebindSlot`) — 수정 키를 적기 전에 저장한 파일의 뜻 그대로다.
          */
-        constexpr const utf8* kModifierAttr = "modifier";
-        constexpr const utf8* kNoModifier   = "None";
+        constexpr const utf8* kModifierAttribute = "modifier";
+        constexpr const utf8* kNoModifier        = "None";
     } // namespace
 
     DebugKeyActionsSubsystem::DebugKeyActionsSubsystem()
@@ -133,7 +133,7 @@ namespace sw
                 if ( bKeyboardChord )
                 {
                     const string modifierText = InputRemapSerializer::formatModifierNames( pCurrent->_modifierMask );
-                    bindNode.appendAttribute( kModifierAttr, modifierText.empty() ? kNoModifier : modifierText.c_str() );
+                    bindNode.appendAttribute( kModifierAttribute, modifierText.empty() ? kNoModifier : modifierText.c_str() );
                 }
                 ++changedCount;
             }
@@ -168,7 +168,7 @@ namespace sw
             // `modifier` 는 적지 않음(슬롯만 바꿈) · `None`(수정 키 없음) · 이름 셋이라 스키마 칸이 아니다.
             DebugKeyRebindParams params;
             InputSlot            slot{};
-            if ( XMLFields::readPropertiesAndReport( bindNode, params, filePath.str(), { kModifierAttr } ) == false || InputSlot::tryParse( params._slot, slot ) == false )
+            if ( XMLFields::readPropertiesAndReport( bindNode, params, filePath.str(), { kModifierAttribute } ) == false || InputSlot::tryParse( params._slot, slot ) == false )
             {
                 SW_LOG_WARNING_ID( "DebugKeyActionsSubsystem.DebugKeyUserBindings3", "Debug key user bindings '%#': a <bind> with action '%#' and slot '%#' cannot be read - skipped", filePath.str(), params._action.c_str(),
                                    params._slot.c_str() );
@@ -176,7 +176,7 @@ namespace sw
             }
             const hashed_string& action        = params._action;
             const int32          bindIndex     = params._index;
-            const utf8*          pModifierText = bindNode.findAttribute( kModifierAttr );
+            const utf8*          pModifierText = bindNode.findAttribute( kModifierAttribute );
             bool                 bApplied      = false;
             if ( map.hasAction( action ) && pModifierText == nullptr )
             {

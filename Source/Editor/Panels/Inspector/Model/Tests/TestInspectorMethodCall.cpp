@@ -42,7 +42,7 @@ SW_TEST_CASE( InspectorMethodCallTest, SlotsConvertToArgumentsAndResultCarriesRe
     const sw::FunctionInfo* pHeal = InspectorMethodCallTestInternal::findMethod( "heal" );
     SW_REQUIRE_NOT_NULL( pHeal );
 
-    sw::vector<sw::editor::PropertyGridMethodArgSlot> listSlot;
+    sw::vector<sw::editor::PropertyGridMethodArgumentSlot> listSlot;
     SW_REQUIRE_TRUE( sw::editor::PropertyGridBuiltinValue::prepareMethodArgs( *pHeal, listSlot ) );
     SW_REQUIRE_EQUAL( size_t{ 2 }, listSlot.size() );
     listSlot[0]._value = sw::TaskValue{ int32{ 10 } };

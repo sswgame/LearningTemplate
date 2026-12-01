@@ -95,10 +95,10 @@ namespace sw::editor
         /** @brief 고정 범위의 아래 · 위 끝을 정합니다(`RenderTargetViewOptions::setValueRange`). */
         void setValueRange( float32 low, float32 high );
         /**
-         * @brief 고른 타깃의 스냅샷에서 미리보기 좌표 @p localPos (그린 크기 @p drawSize 안)의 픽셀을 읽어 @p outProbe 에 채웁니다. 마지막 읽은 값으로도 남긴다.
+         * @brief 고른 타깃의 스냅샷에서 미리보기 좌표 @p localPosition (그린 크기 @p drawSize 안)의 픽셀을 읽어 @p outProbe 에 채웁니다. 마지막 읽은 값으로도 남긴다.
          * @return 스냅샷이 없거나 좌표가 밖이면 false 입니다.
          */
-        [[nodiscard]] bool probePixel( const float2& localPos, const float2& drawSize, RenderTargetPixelProbe& outProbe );
+        [[nodiscard]] bool probePixel( const float2& localPosition, const float2& drawSize, RenderTargetPixelProbe& outProbe );
 
     private:
         /** @brief 레지스트리 세대가 바뀌었으면 목록을 다시 가져옵니다. */

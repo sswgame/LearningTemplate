@@ -225,22 +225,22 @@ namespace sw
                     return true;
                 }
 
-                const utf8*  pName   = pRuntimeType->_name.c_str();
-                const uint32 nameLen = ( pName != nullptr ) ? static_cast<uint32>( pRuntimeType->_name.size() ) : 0;
-                ByteOrderCodec::appendUint32( buffer, nameLen );
-                if ( nameLen > 0 )
+                const utf8*  pName      = pRuntimeType->_name.c_str();
+                const uint32 nameLength = ( pName != nullptr ) ? static_cast<uint32>( pRuntimeType->_name.size() ) : 0;
+                ByteOrderCodec::appendUint32( buffer, nameLength );
+                if ( nameLength > 0 )
                 {
                     const uint8* pNameBytes = reinterpret_cast<const uint8*>( pName );
-                    buffer.insert( buffer.end(), pNameBytes, pNameBytes + nameLen );
+                    buffer.insert( buffer.end(), pNameBytes, pNameBytes + nameLength );
                 }
 
-                const size_t sizePos = buffer.size();
+                const size_t sizePosition = buffer.size();
                 ByteOrderCodec::appendUint32( buffer, 0 );
 
                 const size_t bodyStart = buffer.size();
                 const bool   bWritten  = NestedObjectCodec::writeBinary( pObject, *pRuntimeType, buffer, context );
                 const uint32 bodySize  = static_cast<uint32>( buffer.size() - bodyStart );
-                ByteOrderCodec::writeUint32( buffer.data() + sizePos, bodySize );
+                ByteOrderCodec::writeUint32( buffer.data() + sizePosition, bodySize );
                 return bWritten;
             }
 
@@ -255,12 +255,12 @@ namespace sw
             [[nodiscard]] static ContainerReadResult readOwnedPointerBinary( const uint8* pData, size_t dataSize, size_t& inoutOffset, const SerializeContext& context )
             {
                 size_t nameStart{ 0 };
-                uint32 nameLen{ 0 };
-                if ( readSizedBlock( pData, dataSize, inoutOffset, nameStart, nameLen ) == false )
+                uint32 nameLength{ 0 };
+                if ( readSizedBlock( pData, dataSize, inoutOffset, nameStart, nameLength ) == false )
                     return ContainerReadResult::StreamBroken;
 
                 // 스트림 위에서 그대로 intern 한다. 이름 하나 읽자고 string 을 만들지 않는다.
-                const string_view typeNameText( reinterpret_cast<const utf8*>( pData + nameStart ), nameLen );
+                const string_view typeNameText( reinterpret_cast<const utf8*>( pData + nameStart ), nameLength );
 
                 // 어떤 경우로 빠지든 다음 원소 위치는 본문 뒤다.
                 size_t bodyStart{ 0 };
@@ -268,7 +268,7 @@ namespace sw
                 if ( readSizedBlock( pData, dataSize, inoutOffset, bodyStart, bodySize ) == false )
                     return ContainerReadResult::StreamBroken;
 
-                if ( nameLen == 0 )
+                if ( nameLength == 0 )
                     return ContainerReadResult::Read;
 
                 // 찾기만 한다. 파일의 이름을 intern 하면 전역 테이블이 파일 크기만큼 늘어난다(`hashed_string::findInterned`).
@@ -574,12 +574,12 @@ namespace sw
     bool ValueSerializer::serializeValueBinary( ValueAddress value, const hashed_string& typeName, const ReflectValueBinding* pBinding, vector<uint8>& listBuffer,
                                                 const SerializeContext& context )
     {
-        const void* const                      pValuePtr = value.get();
-        const ValueCodecs                      codecs    = findValueCodecs( typeName, pBinding, context );
-        const SerializeContext::BinaryWriteFn* pWriter   = codecs.findBinaryWriter( context );
+        const void* const                      pValuePointer = value.get();
+        const ValueCodecs                      codecs        = findValueCodecs( typeName, pBinding, context );
+        const SerializeContext::BinaryWriteFn* pWriter       = codecs.findBinaryWriter( context );
         if ( pWriter != nullptr )
         {
-            ( *pWriter )( pValuePtr, listBuffer );
+            ( *pWriter )( pValuePointer, listBuffer );
             return true;
         }
 
@@ -592,37 +592,37 @@ namespace sw
 
         if ( const TypeInfo* pStructInfo = codecs.findStructType( context ) )
         {
-            const size_t sizePos = listBuffer.size();
+            const size_t sizePosition = listBuffer.size();
             ByteOrderCodec::appendUint32( listBuffer, 0 );
 
             const size_t structStart = listBuffer.size();
-            const bool   bWritten    = NestedObjectCodec::writeBinary( pValuePtr, *pStructInfo, listBuffer, context );
+            const bool   bWritten    = NestedObjectCodec::writeBinary( pValuePointer, *pStructInfo, listBuffer, context );
             const uint32 structSize  = static_cast<uint32>( listBuffer.size() - structStart );
 
-            ByteOrderCodec::writeUint32( listBuffer.data() + sizePos, structSize );
+            ByteOrderCodec::writeUint32( listBuffer.data() + sizePosition, structSize );
             return bWritten;
         }
 
         const SerializeContext::TextWriteFn* pTextWriter = codecs.findTextWriter( context );
         if ( pTextWriter != nullptr )
         {
-            string       str    = ( *pTextWriter )( pValuePtr );
+            string       str    = ( *pTextWriter )( pValuePointer );
             const uint32 size   = static_cast<uint32>( str.size() );
             const uint8* pBytes = reinterpret_cast<const uint8*>( &size );
             listBuffer.insert( listBuffer.end(), pBytes, pBytes + sizeof( uint32 ) );
-            const uint8* pStrBytes = reinterpret_cast<const uint8*>( str.data() );
-            listBuffer.insert( listBuffer.end(), pStrBytes, pStrBytes + str.size() );
+            const uint8* pStringBytes = reinterpret_cast<const uint8*>( str.data() );
+            listBuffer.insert( listBuffer.end(), pStringBytes, pStringBytes + str.size() );
             return true;
         }
 
         if ( codecs._pStateValue != nullptr )
         {
             // 상태 바이트와 같은 코덱 바이트를 크기 블록에 싣는다 — 값 형식의 규칙(NaN · 범위 · 씨앗 0)이 상태 바이트와 한 벌이다.
-            const size_t sizePos = listBuffer.size();
+            const size_t sizePosition = listBuffer.size();
             ByteOrderCodec::appendUint32( listBuffer, 0 );
             const size_t blockStart = listBuffer.size();
-            StateIO::writeStateValue( codecs._pStateValue, pValuePtr, listBuffer );
-            ByteOrderCodec::writeUint32( listBuffer.data() + sizePos, static_cast<uint32>( listBuffer.size() - blockStart ) );
+            StateIO::writeStateValue( codecs._pStateValue, pValuePointer, listBuffer );
+            ByteOrderCodec::writeUint32( listBuffer.data() + sizePosition, static_cast<uint32>( listBuffer.size() - blockStart ) );
             return true;
         }
 
@@ -639,11 +639,11 @@ namespace sw
     FieldReadResult ValueSerializer::deserializeValueBinary( MutableValueAddress value, const hashed_string& typeName, const ReflectValueBinding* pBinding, const uint8* pData,
                                                              size_t dataSize, size_t& offset, const SerializeContext& context, BinaryWireVersion wireVersion )
     {
-        void* const                           pValuePtr = value.get();
-        const ValueCodecs                     codecs    = findValueCodecs( typeName, pBinding, context );
-        const SerializeContext::BinaryReadFn* pReader   = codecs.findBinaryReader( context );
+        void* const                           pValuePointer = value.get();
+        const ValueCodecs                     codecs        = findValueCodecs( typeName, pBinding, context );
+        const SerializeContext::BinaryReadFn* pReader       = codecs.findBinaryReader( context );
         if ( pReader != nullptr )
-            return ContainerVisitor::makeFieldResult( ( *pReader )( pValuePtr, pData, dataSize, offset ) );
+            return ContainerVisitor::makeFieldResult( ( *pReader )( pValuePointer, pData, dataSize, offset ) );
 
         if ( const EnumInfo* pEnumInfo = codecs.findEnum( context ) )
             return ContainerVisitor::makeFieldResult( ValueSerializerInternal::readEnumBinary( *pEnumInfo, value, pData, dataSize, offset, wireVersion ) );
@@ -655,7 +655,7 @@ namespace sw
             if ( ValueSerializerInternal::readSizedBlock( pData, dataSize, offset, blockStart, blockSize ) == false )
                 return FieldReadResult::FieldFailed;
             // 구조체 안의 객체째 실패(금지된 필드)는 그대로 올린다. bool 로 접으면 부른 쪽이 이 칸만 되돌리고 orphan 으로 넘긴다.
-            return NestedObjectCodec::readBinary( pValuePtr, *pStructInfo, pData + blockStart, blockSize, context );
+            return NestedObjectCodec::readBinary( pValuePointer, *pStructInfo, pData + blockStart, blockSize, context );
         }
 
         const SerializeContext::TextReadFn* pTextReader = codecs.findTextReader( context );
@@ -666,7 +666,7 @@ namespace sw
             if ( ValueSerializerInternal::readSizedBlock( pData, dataSize, offset, blockStart, blockSize ) == false )
                 return FieldReadResult::FieldFailed;
             const string text( reinterpret_cast<const utf8*>( pData + blockStart ), blockSize );
-            return ContainerVisitor::makeFieldResult( ( *pTextReader )( pValuePtr, text ) );
+            return ContainerVisitor::makeFieldResult( ( *pTextReader )( pValuePointer, text ) );
         }
 
         if ( codecs._pStateValue != nullptr )
@@ -675,7 +675,7 @@ namespace sw
             uint32 blockSize{ 0 };
             if ( ValueSerializerInternal::readSizedBlock( pData, dataSize, offset, blockStart, blockSize ) == false )
                 return FieldReadResult::FieldFailed;
-            return ContainerVisitor::makeFieldResult( StateIO::readStateValue( codecs._pStateValue, pValuePtr, pData + blockStart, blockSize ) );
+            return ContainerVisitor::makeFieldResult( StateIO::readStateValue( codecs._pStateValue, pValuePointer, pData + blockStart, blockSize ) );
         }
 
         // 실을 수 없는 타입이다. 바이트를 건너뛰지 않고 실패를 돌려준다. 알림은 부른 쪽의 규칙을 따른다(엄격 읽기는 실패, 소프트 읽기는 orphan).
@@ -707,19 +707,19 @@ namespace sw
     void ValueSerializer::valueToText( StringBuilder<constant::buffer::kMax8192>& ss, ValueAddress value, const hashed_string& typeName, const ReflectValueBinding* pBinding,
                                        const SerializeContext& context )
     {
-        const void* const                    pValPtr     = value.get();
-        const ValueCodecs                    codecs      = findValueCodecs( typeName, pBinding, context );
-        const SerializeContext::TextWriteFn* pTextWriter = codecs.findTextWriter( context );
+        const void* const                    pValuePointer = value.get();
+        const ValueCodecs                    codecs        = findValueCodecs( typeName, pBinding, context );
+        const SerializeContext::TextWriteFn* pTextWriter   = codecs.findTextWriter( context );
         if ( pTextWriter != nullptr )
         {
-            ss.append( ( *pTextWriter )( pValPtr ).c_str() );
+            ss.append( ( *pTextWriter )( pValuePointer ).c_str() );
             return;
         }
 
         const EnumInfo* pEnumInfo = codecs.findEnum( context );
         if ( pEnumInfo != nullptr )
         {
-            const int64 val = pEnumInfo->readValueFromMemory( pValPtr );
+            const int64 val = pEnumInfo->readValueFromMemory( pValuePointer );
             if ( pEnumInfo->_bIsBitFlag )
                 ss.append( pEnumInfo->toStringFlags( val ) );
             else
@@ -729,7 +729,7 @@ namespace sw
 
         if ( const TypeInfo* pStructInfo = codecs.findStructType( context ) )
         {
-            ss.append( NestedObjectCodec::writeJSON( pValPtr, *pStructInfo, context ) );
+            ss.append( NestedObjectCodec::writeJSON( pValuePointer, *pStructInfo, context ) );
             return;
         }
 
@@ -737,7 +737,7 @@ namespace sw
         {
             // 글 꼴을 따로 두지 않는다 — 코덱 바이트의 16 진이라 글 · 바이너리 · 상태 바이트가 같은 규칙으로 읽힌다(RuntimeState 칸은 저작 파일에 오지 않는다).
             vector<uint8> bytes;
-            StateIO::writeStateValue( codecs._pStateValue, pValPtr, bytes );
+            StateIO::writeStateValue( codecs._pStateValue, pValuePointer, bytes );
             ss.append( HexUtil::encodeBytes( bytes.data(), bytes.size() ).c_str() );
             return;
         }
@@ -745,10 +745,10 @@ namespace sw
         ss.append( "null" );
     }
 
-    bool ValueSerializer::parseTextValue( MutableValueAddress value, const hashed_string& typeName, string_view valStr,
+    bool ValueSerializer::parseTextValue( MutableValueAddress value, const hashed_string& typeName, string_view valueString,
                                           const SerializeContext& context )
     {
-        return parseTextValue( value, typeName, nullptr, valStr, context );
+        return parseTextValue( value, typeName, nullptr, valueString, context );
     }
 
     void ValueSerializer::reportUnknownEnumerator( const EnumInfo& info, string_view text )
@@ -761,19 +761,19 @@ namespace sw
             SW_LOG_WARNING_ID( "Serialization.UnknownEnumerator", "'%#' is not a value of enum %# - the field keeps its current value", text, info._fullyQualifiedName.c_str() );
     }
 
-    bool ValueSerializer::parseTextValue( MutableValueAddress value, const hashed_string& typeName, const ReflectValueBinding* pBinding, string_view valStr,
+    bool ValueSerializer::parseTextValue( MutableValueAddress value, const hashed_string& typeName, const ReflectValueBinding* pBinding, string_view valueString,
                                           const SerializeContext& context )
     {
-        void* const                         pValPtr     = value.get();
-        const ValueCodecs                   codecs      = findValueCodecs( typeName, pBinding, context );
-        const SerializeContext::TextReadFn* pTextReader = codecs.findTextReader( context );
+        void* const                         pValuePointer = value.get();
+        const ValueCodecs                   codecs        = findValueCodecs( typeName, pBinding, context );
+        const SerializeContext::TextReadFn* pTextReader   = codecs.findTextReader( context );
         if ( pTextReader != nullptr )
-            return ( *pTextReader )( pValPtr, valStr );
+            return ( *pTextReader )( pValuePointer, valueString );
 
         const EnumInfo* pEnumInfo = codecs.findEnum( context );
         if ( pEnumInfo != nullptr )
         {
-            string_view flagsText    = valStr;
+            string_view flagsText    = valueString;
             const bool  bQuotedFlags = flagsText.size() >= 2 && flagsText.front() == '"' && flagsText.back() == '"';
             if ( bQuotedFlags )
                 flagsText = flagsText.substr( 1, flagsText.size() - 2 );
@@ -784,31 +784,31 @@ namespace sw
                 reportUnknownEnumerator( *pEnumInfo, flagsText );
                 return false;
             }
-            pEnumInfo->writeValueToMemory( pValPtr, parsedValue );
+            pEnumInfo->writeValueToMemory( pValuePointer, parsedValue );
             return true;
         }
 
         if ( const TypeInfo* pStructInfo = codecs.findStructType( context ) )
         {
             {
-                string_view sv            = StringUtil::trim( valStr );
+                string_view sv            = StringUtil::trim( valueString );
                 const bool  bQuotedStruct = sv.size() >= 2 && sv.front() == '"' && sv.back() == '"';
                 if ( bQuotedStruct )
                 {
                     const string unescaped = JSONDocument::unescapeString( sv.substr( 1, sv.size() - 2 ) );
-                    return NestedObjectCodec::readJSON( pValPtr, *pStructInfo, unescaped, context );
+                    return NestedObjectCodec::readJSON( pValuePointer, *pStructInfo, unescaped, context );
                 }
-                return NestedObjectCodec::readJSON( pValPtr, *pStructInfo, sv, context );
+                return NestedObjectCodec::readJSON( pValuePointer, *pStructInfo, sv, context );
             }
         }
 
         if ( codecs._pStateValue != nullptr )
         {
-            string_view hexText = StringUtil::trim( valStr );
+            string_view hexText = StringUtil::trim( valueString );
             if ( hexText.size() >= 2 && hexText.front() == '"' && hexText.back() == '"' )
                 hexText = hexText.substr( 1, hexText.size() - 2 );
             vector<uint8> bytes;
-            return HexUtil::decodeBytes( hexText, bytes ) && StateIO::readStateValue( codecs._pStateValue, pValPtr, bytes.data(), bytes.size() );
+            return HexUtil::decodeBytes( hexText, bytes ) && StateIO::readStateValue( codecs._pStateValue, pValuePointer, bytes.data(), bytes.size() );
         }
 
         return false;

@@ -66,7 +66,7 @@ namespace sw
             }
 
             /** @brief 그냥 이름: `target.<속성>` 은 대상의 어빌리티 속성(current)이고, 없으면 값이 없음(NaN, 어떤 비교에도 거짓)입니다. */
-            static float64 readZoneValue( const GameplayContext& context, const ConditionNameArg& args )
+            static float64 readZoneValue( const GameplayContext& context, const ConditionNameArgument& args )
             {
                 const ZoneSample* pSample = findSample( context );
                 const string_view name    = args._name.view();
@@ -242,7 +242,7 @@ namespace sw
     SW_CONDITION( timeInside, EmptyParams, &ZoneModuleInternal::readTimeInside );
     SW_CONDITION( impactSpeed, EmptyParams, &ZoneModuleInternal::readImpactSpeed );
     SW_CONDITION( contactNormal, EmptyParams, &ZoneModuleInternal::readContactNormal );
-    SW_CONDITION( zoneValue, ConditionNameArg, &ZoneModuleInternal::readZoneValue );
+    SW_CONDITION( zoneValue, ConditionNameArgument, &ZoneModuleInternal::readZoneValue );
 } // namespace sw
 
 namespace sw

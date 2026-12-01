@@ -35,10 +35,10 @@ namespace sw
         /** @brief 축마다 따로 데드존을 적용합니다(Axial). */
         float32 applyAxialDeadzone( float32 val, float32 inDeadzone, float32 deadRange, float32 responseExponent )
         {
-            const float32 absVal = MathUtil::abs( val );
-            if ( absVal <= inDeadzone )
+            const float32 absValue = MathUtil::abs( val );
+            if ( absValue <= inDeadzone )
                 return 0.0f;
-            return ( val > 0.0f ? 1.0f : -1.0f ) * shapeStickMagnitude( absVal, inDeadzone, deadRange, responseExponent );
+            return ( val > 0.0f ? 1.0f : -1.0f ) * shapeStickMagnitude( absValue, inDeadzone, deadRange, responseExponent );
         }
     } // namespace
 
@@ -285,7 +285,7 @@ namespace sw
         if ( _pInput == nullptr )
             return;
 
-        const int2 curMousePos = _pInput->getMousePosition();
+        const int2 currentMousePosition = _pInput->getMousePosition();
 
         // 액션마다 런타임 평가와 ActionPhase 상태 머신을 돌린다
         for ( auto& [actionName, actIndex] : _def._mapAction )
@@ -299,10 +299,10 @@ namespace sw
             ActionFrameAccum accum{};
             for ( size_t bindIndex = 0; bindIndex < bindCount; ++bindIndex )
             {
-                updateBinding( actionEntry._definition._listBinding[bindIndex], actionEntry._state._listBindingState[bindIndex], deltaSeconds, curMousePos, accum );
+                updateBinding( actionEntry._definition._listBinding[bindIndex], actionEntry._state._listBindingState[bindIndex], deltaSeconds, currentMousePosition, accum );
             }
 
-            const bool bPrevDown             = actionEntry._state._bDown == SW_TRUE;
+            const bool bPreviousDown         = actionEntry._state._bDown == SW_TRUE;
             actionEntry._state._bDown        = accum._bAnyDown ? SW_TRUE : SW_FALSE;
             actionEntry._state._bPressed     = accum._bAnyPressed ? SW_TRUE : SW_FALSE;
             actionEntry._state._bReleased    = accum._bAnyReleased ? SW_TRUE : SW_FALSE;
@@ -312,7 +312,7 @@ namespace sw
             // 모디파이어를 적용한다(축 반전, 클램핑 또는 원형 정규화 — 마우스 이동량은 빼고).
             actionEntry._state._currentValue = composeActionValue( accum._totalValue, accum._relativeValue );
 
-            advanceActionPhase( actionEntry, bPrevDown, accum._bAnyHoldReached );
+            advanceActionPhase( actionEntry, bPreviousDown, accum._bAnyHoldReached );
 
             // 접근성 토글 — 누른 프레임이나 켜진 동안만 목록을 본다. 토글에서 빠진 액션은 꺼진다.
             const bool bToggleCandidate = actionEntry._state._bPressed == SW_TRUE || actionEntry._state._bToggleState == SW_TRUE;
@@ -325,11 +325,11 @@ namespace sw
             if ( actionEntry._state._bTriggered == SW_TRUE )
                 _actionBuffer.recordTriggered( actionName );
 
-            dispatchActionCallbacks( actionEntry, bPrevDown );
+            dispatchActionCallbacks( actionEntry, bPreviousDown );
         }
     }
 
-    void InputMap::updateBinding( const ActionBinding& binding, InputBindingState& state, float32 deltaSeconds, const int2& mousePos, ActionFrameAccum& accum ) const
+    void InputMap::updateBinding( const ActionBinding& binding, InputBindingState& state, float32 deltaSeconds, const int2& mousePosition, ActionFrameAccum& accum ) const
     {
         // 꺼진 레이어의 바인딩이나 콘솔이 가린 키도 장치를 읽어 눌림을 추적한다. 다시 보이는 프레임에 이미 눌려 있던 입력을 새 누름으로 읽지 않기 위해서다(`InputTriggerRules::advance`).
         const bool bLayerActive = isBindingLayerActive( binding );
@@ -343,7 +343,7 @@ namespace sw
             bindingValue._y = -bindingValue._y;
         }
         InputBindingSample sample;
-        sample._mousePos      = mousePos;
+        sample._mousePosition = mousePosition;
         sample._bDown         = bRawDown;
         sample._bPhysicalDown = bPhysicalDown;
         // 장치는 눌려 있는데 레이어가 켜진 게임이 안 눌림으로 보면 콘솔 · 포커스가 눌린 키를 가린 것이다.
@@ -373,13 +373,13 @@ namespace sw
         }
     }
 
-    void InputMap::advanceActionPhase( ActionEntry& actionEntry, bool bPrevDown, bool bAnyHoldReached )
+    void InputMap::advanceActionPhase( ActionEntry& actionEntry, bool bPreviousDown, bool bAnyHoldReached )
     {
         if ( actionEntry._state._bTriggered == SW_TRUE )
         {
             actionEntry._state._currentPhase = ActionPhase::Triggered;
         }
-        else if ( actionEntry._state._bPressed == SW_TRUE || ( bPrevDown == false && actionEntry._state._bDown == SW_TRUE ) )
+        else if ( actionEntry._state._bPressed == SW_TRUE || ( bPreviousDown == false && actionEntry._state._bDown == SW_TRUE ) )
         {
             actionEntry._state._currentPhase = ActionPhase::Started;
         }
@@ -399,7 +399,7 @@ namespace sw
         }
     }
 
-    void InputMap::dispatchActionCallbacks( ActionEntry& actionEntry, bool bPrevDown )
+    void InputMap::dispatchActionCallbacks( ActionEntry& actionEntry, bool bPreviousDown )
     {
         // 델리게이트 이벤트 디스패치(Triggered)
         if ( actionEntry._state._bTriggered == SW_TRUE )
@@ -410,7 +410,7 @@ namespace sw
             actionEntry._onPhase.broadcast( actionEntry._state._currentPhase );
 
         // 2D 벡터 델리게이트 디스패치
-        if ( ( actionEntry._state._currentValue._x != 0.0f || actionEntry._state._currentValue._y != 0.0f ) || ( bPrevDown && actionEntry._state._bDown == SW_FALSE ) )
+        if ( ( actionEntry._state._currentValue._x != 0.0f || actionEntry._state._currentValue._y != 0.0f ) || ( bPreviousDown && actionEntry._state._bDown == SW_FALSE ) )
             actionEntry._onVector2D.broadcast( actionEntry._state._currentValue );
     }
 
@@ -426,9 +426,9 @@ namespace sw
             const float32 lenSq = value._x * value._x + value._y * value._y;
             if ( lenSq > 1.0f )
             {
-                const float32 invLen = 1.0f / MathUtil::sqrt( lenSq );
-                value._x *= invLen;
-                value._y *= invLen;
+                const float32 invLength = 1.0f / MathUtil::sqrt( lenSq );
+                value._x *= invLength;
+                value._y *= invLength;
             }
         }
         else
@@ -644,17 +644,17 @@ namespace sw
             return false;
         }
 
-        const int2   curTilePos = _pInput->getMousePosition();
-        const float2 curPos     = curTilePos.toFloat2();
+        const int2   currentTilePosition = _pInput->getMousePosition();
+        const float2 currentPosition     = currentTilePosition.toFloat2();
 
         // 앵커는 고정 좌표가 아니라 활성화 버튼을 처음 누른 지점에 놓는다(모바일 온스크린 스틱에서 흔한 방식).
         if ( binding._bJoystickAnchored == false )
         {
-            binding._joystickAnchor    = curPos;
+            binding._joystickAnchor    = currentPosition;
             binding._bJoystickAnchored = SW_TRUE;
         }
 
-        outValue = VirtualJoystick::computeVector( binding._joystickAnchor, curPos, binding._scale, binding._deadzone, binding._outerDeadzone );
+        outValue = VirtualJoystick::computeVector( binding._joystickAnchor, currentPosition, binding._scale, binding._deadzone, binding._outerDeadzone );
         return ( outValue._x != 0.0f || outValue._y != 0.0f );
     }
 
@@ -720,25 +720,25 @@ namespace sw
             }
             case BindingKind::Vector2DComposite:
             {
-                float2 kbdVec{ 0.0f, 0.0f };
+                float2 kbdVector{ 0.0f, 0.0f };
                 if ( isSlotHeldThisFrame( binding._arrSlot[0], read ) )
-                    kbdVec._y += 1.0f;
+                    kbdVector._y += 1.0f;
                 if ( isSlotHeldThisFrame( binding._arrSlot[1], read ) )
-                    kbdVec._y -= 1.0f;
+                    kbdVector._y -= 1.0f;
                 if ( isSlotHeldThisFrame( binding._arrSlot[2], read ) )
-                    kbdVec._x -= 1.0f;
+                    kbdVector._x -= 1.0f;
                 if ( isSlotHeldThisFrame( binding._arrSlot[3], read ) )
-                    kbdVec._x += 1.0f;
+                    kbdVector._x += 1.0f;
 
-                const float32 lenSq = kbdVec._x * kbdVec._x + kbdVec._y * kbdVec._y;
+                const float32 lenSq = kbdVector._x * kbdVector._x + kbdVector._y * kbdVector._y;
                 if ( getAccessibilitySettings()._digitalNormalization == DigitalNormalization::Circular && lenSq > 1.0f )
                 {
-                    const float32 invLen = 1.0f / MathUtil::sqrt( lenSq );
-                    kbdVec._x *= invLen;
-                    kbdVec._y *= invLen;
+                    const float32 invLength = 1.0f / MathUtil::sqrt( lenSq );
+                    kbdVector._x *= invLength;
+                    kbdVector._y *= invLength;
                 }
-                outValue = kbdVec;
-                return ( kbdVec._x != 0.0f || kbdVec._y != 0.0f );
+                outValue = kbdVector;
+                return ( kbdVector._x != 0.0f || kbdVector._y != 0.0f );
             }
             case BindingKind::GamepadStick2D:
             {

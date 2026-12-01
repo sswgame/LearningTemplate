@@ -332,12 +332,12 @@ namespace sw::editor
             }
 
             /** @brief 선택한 오브젝트를 스폰한 프리팹의 경로입니다. 프리팹 인스턴스가 아니면 비어 있습니다. 놓인 프리팹 테이블은 메인 씬의 것이라 메인 선택을 본다. */
-            static string findSelectedPrefabPath( GameObject*& pOutObj )
+            static string findSelectedPrefabPath( GameObject*& pOutObject )
             {
-                pOutObj = editor::getMainSceneSelection().getPrimaryObject();
-                if ( pOutObj == nullptr )
+                pOutObject = editor::getMainSceneSelection().getPrimaryObject();
+                if ( pOutObject == nullptr )
                     return {};
-                return string{ editor::getSubsystem<EditorWorkspaceSubsystem>().findPrefabPath( pOutObj ) };
+                return string{ editor::getSubsystem<EditorWorkspaceSubsystem>().findPrefabPath( pOutObject ) };
             }
 
             static void commandApplyPrefabOverrides( EditorTransaction& /*transaction*/ )

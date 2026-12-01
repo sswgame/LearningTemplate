@@ -228,7 +228,7 @@ SW_TEST_CASE( ReflectionInnerTypesTest, FindOuterStruct )
     const sw::PropertyInfo* prop = typeInfoFqn->findProperty( sw::hashed_string( "_outerValue" ) );
     SW_EXPECT_TRUE( prop != nullptr );
     if ( prop != nullptr )
-        SW_EXPECT_EQUAL( 123, *prop->getValuePtr<int32>( &instance ) );
+        SW_EXPECT_EQUAL( 123, *prop->getValuePointer<int32>( &instance ) );
 }
 
 /**
@@ -258,8 +258,8 @@ SW_TEST_CASE( ReflectionInnerTypesTest, FindInnerStruct )
 
     if ( propData && propScore )
     {
-        SW_EXPECT_EQUAL( sw::string( "TestNested" ), *propData->getValuePtr<sw::string>( &instance ) );
-        SW_EXPECT_NEAR( 9.5f, *propScore->getValuePtr<float32>( &instance ), 0.001f );
+        SW_EXPECT_EQUAL( sw::string( "TestNested" ), *propData->getValuePointer<sw::string>( &instance ) );
+        SW_EXPECT_NEAR( 9.5f, *propScore->getValuePointer<float32>( &instance ), 0.001f );
     }
 }
 
@@ -286,7 +286,7 @@ SW_TEST_CASE( ReflectionInnerTypesTest, FindInnerClass )
     {
         int64 newID = 8888;
         propID->setValue( &instance, newID );
-        SW_EXPECT_EQUAL( 8888, *propID->getValuePtr<int64>( &instance ) );
+        SW_EXPECT_EQUAL( 8888, *propID->getValuePointer<int64>( &instance ) );
     }
 }
 
@@ -310,8 +310,8 @@ SW_TEST_CASE( ReflectionInnerTypesTest, FindHiddenNestedTypes )
     const sw::InnerNamespaceForTest::HiddenNestedOwner owner;
     const sw::PropertyInfo*                            pCountProp = pRecord->findProperty( sw::hashed_string( "_count" ) );
     SW_REQUIRE_TRUE( pCountProp != nullptr );
-    const void* pRecordValue = pRecordProp->getValuePtr<char>( &owner );
-    SW_EXPECT_EQUAL( 7, *pCountProp->getValuePtr<int32>( pRecordValue ) );
+    const void* pRecordValue = pRecordProp->getValuePointer<char>( &owner );
+    SW_EXPECT_EQUAL( 7, *pCountProp->getValuePointer<int32>( pRecordValue ) );
 }
 
 /**
@@ -332,9 +332,9 @@ SW_TEST_CASE( ReflectionInnerTypesTest, FindInnerEnum )
 
     SW_EXPECT_TRUE( enumInfoFqn->_bIsBitFlag );
     uint32     combined = 1 | 4;
-    sw::string flagStr{ enumInfoFqn->toStringFlags( combined ) };
-    SW_EXPECT_TRUE( flagStr.find( "OptionA" ) != sw::string::npos );
-    SW_EXPECT_TRUE( flagStr.find( "OptionC" ) != sw::string::npos );
+    sw::string flagString{ enumInfoFqn->toStringFlags( combined ) };
+    SW_EXPECT_TRUE( flagString.find( "OptionA" ) != sw::string::npos );
+    SW_EXPECT_TRUE( flagString.find( "OptionC" ) != sw::string::npos );
 }
 
 /**
@@ -355,20 +355,20 @@ SW_TEST_CASE( ReflectionInnerTypesTest, InnerStructSerializationRoundtrip )
     sw::string json = sw::JSONSerializer::serialize( &src, *typeInfo ).value();
     SW_EXPECT_TRUE( json.empty() == false );
 
-    sw::InnerNamespaceForTest::OuterStruct::InnerStruct dstJSON;
-    bool                                                jsonOk = sw::JSONSerializer::deserialize( &dstJSON, *typeInfo, json ).isRead();
+    sw::InnerNamespaceForTest::OuterStruct::InnerStruct destinationJSON;
+    bool                                                jsonOk = sw::JSONSerializer::deserialize( &destinationJSON, *typeInfo, json ).isRead();
     SW_EXPECT_TRUE( jsonOk );
-    SW_EXPECT_EQUAL( sw::string( "SerializationTest" ), dstJSON._innerData );
-    SW_EXPECT_NEAR( 12.34f, dstJSON._score, 0.01f );
+    SW_EXPECT_EQUAL( sw::string( "SerializationTest" ), destinationJSON._innerData );
+    SW_EXPECT_NEAR( 12.34f, destinationJSON._score, 0.01f );
 
     sw::string xml = sw::XMLSerializer::serialize( &src, *typeInfo );
     SW_EXPECT_TRUE( xml.empty() == false );
 
-    sw::InnerNamespaceForTest::OuterStruct::InnerStruct dstXML;
-    bool                                                xmlOk = sw::XMLSerializer::deserialize( &dstXML, *typeInfo, xml ).isRead();
+    sw::InnerNamespaceForTest::OuterStruct::InnerStruct destinationXML;
+    bool                                                xmlOk = sw::XMLSerializer::deserialize( &destinationXML, *typeInfo, xml ).isRead();
     SW_EXPECT_TRUE( xmlOk );
-    SW_EXPECT_EQUAL( sw::string( "SerializationTest" ), dstXML._innerData );
-    SW_EXPECT_NEAR( 12.34f, dstXML._score, 0.01f );
+    SW_EXPECT_EQUAL( sw::string( "SerializationTest" ), destinationXML._innerData );
+    SW_EXPECT_NEAR( 12.34f, destinationXML._score, 0.01f );
 }
 
 /**

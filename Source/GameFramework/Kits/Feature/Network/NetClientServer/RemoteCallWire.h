@@ -95,33 +95,33 @@ namespace sw
             {
                 case ArgumentKind::Bool:
                 {
-                    writer.writeBool( *value.getPtr<bool>() );
+                    writer.writeBool( *value.getPointer<bool>() );
                     return true;
                 }
                 case ArgumentKind::Integer:
                 {
                     int64 integer = 0;
-                    if ( ReflectBuiltinInfo::readInteger( builtinIndex, value.getRawPtr(), integer ) == false )
+                    if ( ReflectBuiltinInfo::readInteger( builtinIndex, value.getRawPointer(), integer ) == false )
                         return false;
                     writer.writeVarInt( integer );
                     return true;
                 }
                 case ArgumentKind::Unsigned:
                 {
-                    writer.writeVarUint( *value.getPtr<uint64>() );
+                    writer.writeVarUint( *value.getPointer<uint64>() );
                     return true;
                 }
                 case ArgumentKind::Float32:
                 {
                     float64 number = 0.0;
-                    if ( ReflectBuiltinInfo::readNumber( builtinIndex, value.getRawPtr(), number ) == false || std::isfinite( number ) == false )
+                    if ( ReflectBuiltinInfo::readNumber( builtinIndex, value.getRawPointer(), number ) == false || std::isfinite( number ) == false )
                         return false;
                     writer.writeFloat( static_cast<float32>( number ) );
                     return true;
                 }
                 case ArgumentKind::Float64:
                 {
-                    const float64 number = *value.getPtr<float64>();
+                    const float64 number = *value.getPointer<float64>();
                     if ( std::isfinite( number ) == false )
                         return false;
                     uint64 bits = 0;
@@ -132,7 +132,7 @@ namespace sw
                 }
                 case ArgumentKind::Text:
                 {
-                    const string text = ReflectBuiltinInfo::formatBuiltin( builtinIndex, value.getRawPtr() );
+                    const string text = ReflectBuiltinInfo::formatBuiltin( builtinIndex, value.getRawPointer() );
                     if ( text.size() > static_cast<size_t>( NetRemoteCallMessage::kMaxArgumentBytes ) )
                         return false;
                     writer.writeBlob( reinterpret_cast<const uint8*>( text.data() ), static_cast<int32>( text.size() ) );
@@ -143,7 +143,7 @@ namespace sw
                     const EnumInfo* pEnumInfo = game::getSubsystem<TypeRegistry>().findEnum( parameter._pType->_pGetTypeName() );
                     if ( pEnumInfo == nullptr )
                         return false;
-                    writer.writeVarInt( pEnumInfo->readValueFromMemory( value.getRawPtr() ) ); // 위의 변환이 이미 이 열거형의 값으로 담았다
+                    writer.writeVarInt( pEnumInfo->readValueFromMemory( value.getRawPointer() ) ); // 위의 변환이 이미 이 열거형의 값으로 담았다
                     return true;
                 }
                 case ArgumentKind::None:
@@ -293,15 +293,15 @@ namespace sw
          * @brief @p function 의 인자 타입대로 인자를 읽습니다.
          * @return 인자가 함수보다 많거나(`hasExtraArguments`), 잘렸거나, 범위 밖이거나, 인자 뒤에 남는 바이트가 있으면 `Invalid` 입니다.
          */
-        [[nodiscard]] static ReadResult readArguments( BitReader& body, const CallHead& head, const FunctionInfo& function, vector<ReflectedValue>& outListArg )
+        [[nodiscard]] static ReadResult readArguments( BitReader& body, const CallHead& head, const FunctionInfo& function, vector<ReflectedValue>& outListArgument )
         {
-            outListArg.clear();
+            outListArgument.clear();
             if ( hasExtraArguments( head, function ) )
                 return ReadResult::Invalid;
-            outListArg.resize( head._argumentCount );
+            outListArgument.resize( head._argumentCount );
             for ( uint32 index = 0; index < head._argumentCount; ++index )
             {
-                if ( readArgument( body, function._listParameter[index], outListArg[index] ) == false )
+                if ( readArgument( body, function._listParameter[index], outListArgument[index] ) == false )
                     return ReadResult::Invalid;
             }
             return head._argumentCount == 0 || body.readEnd() ? ReadResult::Read : ReadResult::Invalid;

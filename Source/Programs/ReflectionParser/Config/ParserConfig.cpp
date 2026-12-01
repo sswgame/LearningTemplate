@@ -70,7 +70,7 @@ namespace sw
             }
 
             /** @brief 타깃 인자의 `-DSW_PLATFORM_*` 로 설정 표(`parser_args.platform`)의 열쇠를 고릅니다. 모르는 플랫폼이면 nullopt 입니다. */
-            [[nodiscard]] static optional<string_view> findTargetPlatformKey( const vector<string>& listTargetArg )
+            [[nodiscard]] static optional<string_view> findTargetPlatformKey( const vector<string>& listTargetArgument )
             {
                 constexpr std::pair<string_view, string_view> kArrPlatform[] = {
                     {"-DSW_PLATFORM_WINDOWS", "windows"},
@@ -78,22 +78,22 @@ namespace sw
                     {"-DSW_PLATFORM_ANDROID", "android"},
                     {    "-DSW_PLATFORM_WEB",     "web"},
                 };
-                for ( const string& targetArg : listTargetArg )
+                for ( const string& targetArgument : listTargetArgument )
                 {
                     for ( const auto& [macro, key] : kArrPlatform )
                     {
-                        if ( targetArg == macro )
+                        if ( targetArgument == macro )
                             return key;
                     }
                 }
                 return nullopt;
             }
 
-            static void appendUnique( vector<string>& inoutListDst, const vector<string>& listSrc )
+            static void appendUnique( vector<string>& inoutListDestination, const vector<string>& listSource )
             {
-                for ( const string& item : listSrc )
+                for ( const string& item : listSource )
                 {
-                    VectorUtil::addUnique( inoutListDst, item );
+                    VectorUtil::addUnique( inoutListDestination, item );
                 }
             }
 
@@ -299,11 +299,11 @@ namespace sw
 
 #if defined( SW_PLATFORM_WINDOWS ) || defined( SW_PLATFORM_LINUX )
                 {
-                    const auto            itPlatform  = argsSection.find( jsonkey::kArgsPlatform );
-                    const nlohmann::json& platformSrc = ( itPlatform != argsSection.end() && itPlatform->is_object() )
-                                                          ? *itPlatform
-                                                          : argsSection;
-                    appendUnique( outList, collectStringArray( platformSrc.value( pPlatformKey, nlohmann::json{} ) ) );
+                    const auto            itPlatform     = argsSection.find( jsonkey::kArgsPlatform );
+                    const nlohmann::json& platformSource = ( itPlatform != argsSection.end() && itPlatform->is_object() )
+                                                             ? *itPlatform
+                                                             : argsSection;
+                    appendUnique( outList, collectStringArray( platformSource.value( pPlatformKey, nlohmann::json{} ) ) );
                 }
 #else
                 (void)pPlatformKey;
@@ -325,11 +325,11 @@ namespace sw
             }
 
             /**
-             * @brief 타깃 컴파일 옵션을 libclang 인자로 바꿔 @p outListArg 에 더합니다. 표 셋 중 하나에 있어야 한다 — 바꾸는 표(`target_options`: 옵션 → 인자),
+             * @brief 타깃 컴파일 옵션을 libclang 인자로 바꿔 @p outListArgument 에 더합니다. 표 셋 중 하나에 있어야 한다 — 바꾸는 표(`target_options`: 옵션 → 인자),
              *        그대로 넘기는 접두어(`target_option_pass_prefixes`: `-march=` 같은 대상 기능), 파싱 뜻이 없어 버리는 접두어(`target_option_ignored_prefixes`: 경고 · 최적화 · `/FI`).
              * @details 어느 표에도 없는 옵션은 생성 오류다. 조용히 버리면 뜻 있는 옵션(매크로를 정의하거나 언어 규칙을 바꾸는 것)이 새로 생겨도 파서만 옛 규칙으로 읽는다.
              */
-            [[nodiscard]] static bool appendTargetOptions( const nlohmann::json& defaultsDoc, const string& defaultsPath, const vector<string>& listTargetOption, vector<string>& outListArg )
+            [[nodiscard]] static bool appendTargetOptions( const nlohmann::json& defaultsDoc, const string& defaultsPath, const vector<string>& listTargetOption, vector<string>& outListArgument )
             {
                 const auto mapIt          = defaultsDoc.find( jsonkey::kTargetOptionMap );
                 const auto passIt         = defaultsDoc.find( jsonkey::kTargetOptionPass );
@@ -354,12 +354,12 @@ namespace sw
                             return false;
                         }
                         for ( const string& arg : collectStringArray( *rowIt ) )
-                            outListArg.push_back( arg );
+                            outListArgument.push_back( arg );
                         continue;
                     }
                     if ( startsWithAnyPrefix( targetOption, *passIt ) )
                     {
-                        outListArg.push_back( targetOption );
+                        outListArgument.push_back( targetOption );
                         continue;
                     }
                     if ( startsWithAnyPrefix( targetOption, *ignoreIt ) )
@@ -384,25 +384,25 @@ namespace sw
             }
 
 #if defined( SW_PLATFORM_POSIX )
-            static bool isMsvcCompatArg( const string& arg, const ParserConfig& config )
+            static bool isMsvcCompatArgument( const string& arg, const ParserConfig& config )
             {
                 if ( arg == config._flagFmsCompatibility || arg == config._flagFmsExtensions )
                     return true;
                 return StringUtil::startsWith( arg, config._flagFmsCompatVersionPrefix );
             }
 
-            static void eraseMsvcCompatArgs( vector<string>& inoutListArg, const ParserConfig& config )
+            static void eraseMsvcCompatArgs( vector<string>& inoutListArgument, const ParserConfig& config )
             {
                 size_t writeIndex = 0;
-                for ( size_t readIndex = 0; readIndex < inoutListArg.size(); ++readIndex )
+                for ( size_t readIndex = 0; readIndex < inoutListArgument.size(); ++readIndex )
                 {
-                    if ( isMsvcCompatArg( inoutListArg[readIndex], config ) )
+                    if ( isMsvcCompatArgument( inoutListArgument[readIndex], config ) )
                         continue;
                     if ( writeIndex != readIndex )
-                        inoutListArg[writeIndex] = inoutListArg[readIndex];
+                        inoutListArgument[writeIndex] = inoutListArgument[readIndex];
                     ++writeIndex;
                 }
-                inoutListArg.resize( writeIndex );
+                inoutListArgument.resize( writeIndex );
             }
 #endif
         };
@@ -412,7 +412,7 @@ namespace sw
 namespace sw
 {
     ParserConfig::ParserConfig() noexcept
-        : _listBaseArg{}
+        : _listBaseArgument{}
         , _listForceInclude{}
         , _flagIncludePrefix{}
         , _flagResourceDir{}
@@ -433,19 +433,19 @@ namespace sw
     {
     }
 
-    bool ParserConfig::load( const AbsolutePath& defaultsPath, const vector<string>& listTargetArg, const vector<string>& listTargetOption )
+    bool ParserConfig::load( const AbsolutePath& defaultsPath, const vector<string>& listTargetArgument, const vector<string>& listTargetOption )
     {
         return StagedRead::into( *this, [&]( ParserConfig& staged )
-        { return staged.readDocuments( defaultsPath, listTargetArg, listTargetOption ); } );
+        { return staged.readDocuments( defaultsPath, listTargetArgument, listTargetOption ); } );
     }
 
-    bool ParserConfig::readDocuments( const AbsolutePath& defaultsPath, const vector<string>& listTargetArg, const vector<string>& listTargetOption )
+    bool ParserConfig::readDocuments( const AbsolutePath& defaultsPath, const vector<string>& listTargetArgument, const vector<string>& listTargetOption )
     {
         // 대상 플랫폼은 CMake 가 넘긴 타깃 매크로가 정한다(교차 빌드에서 파서를 지은 호스트와 다르다). 표에 없는 플랫폼은 오류다.
-        const optional<string_view> platformParserKey = ParserConfigInternal::findTargetPlatformKey( listTargetArg );
+        const optional<string_view> platformParserKey = ParserConfigInternal::findTargetPlatformKey( listTargetArgument );
         if ( platformParserKey.has_value() == false )
         {
-            SW_LOG_ERROR_ID( "ParserConfig.NoTargetPlatform", "%# names no SW_PLATFORM_* macro the parser knows (-DSW_PLATFORM_WINDOWS / LINUX / ANDROID / WEB)", cli::kTargetArg );
+            SW_LOG_ERROR_ID( "ParserConfig.NoTargetPlatform", "%# names no SW_PLATFORM_* macro the parser knows (-DSW_PLATFORM_WINDOWS / LINUX / ANDROID / WEB)", cli::kTargetArgument );
             return false;
         }
         const string kPlatformParserKey{ *platformParserKey };
@@ -468,7 +468,7 @@ namespace sw
         {
             vector<string> listMerged = ParserConfigInternal::loadArgsFromDocument( defaultsDoc, kPlatformParserKey.c_str() );
             ParserConfigInternal::appendUnique( listMerged, ParserConfigInternal::loadArgsFromDocument( localDoc, kPlatformParserKey.c_str() ) );
-            _listBaseArg = std::move( listMerged );
+            _listBaseArgument = std::move( listMerged );
         }
 
         BLOCK( "Load clang_flags / parsing / tuning" )
@@ -482,7 +482,7 @@ namespace sw
 
 #if defined( SW_PLATFORM_POSIX )
         // clang_flags 를 읽고 검사한 뒤에 지운다 — 앞에서 지우면 빈 접두사(`_flagFmsCompatVersionPrefix`)가 모든 인자와 맞아 목록이 통째로 빈다.
-        ParserConfigInternal::eraseMsvcCompatArgs( _listBaseArg, *this );
+        ParserConfigInternal::eraseMsvcCompatArgs( _listBaseArgument, *this );
 #endif
 
         BLOCK( "Load force_include" )
@@ -491,7 +491,7 @@ namespace sw
             ParserConfigInternal::appendUnique( _listForceInclude, ParserConfigInternal::loadForceIncludeFromDocument( localDoc ) );
         }
 
-        if ( _listBaseArg.empty() )
+        if ( _listBaseArgument.empty() )
         {
             SW_LOG_ERROR_ID( "ParserConfig.NoParserArgsAvailable", "No parser_args available (config empty)." );
             return false;
@@ -502,20 +502,20 @@ namespace sw
             // 헤더는 CMake 가 정의하는 타깃 매크로만 읽고 `Core/Foundation/TargetMacroCheck.h` 가 그것을 실제 컴파일러와 대조한다.
             // libclang 은 CMake 를 거치지 않으므로 대상 빌드의 매크로 · 트리플 · 시스템 헤더를 CMake 가 `--target-arg` 로 넘긴다(ReflectionCodeGen.cmake).
             // 파서 자신의 매크로를 쓰지 않는다 — 교차 빌드(웹 · Android)는 호스트에서 지은 파서가 다른 대상을 읽는다. libclang 은 언제나 clang 이다.
-            for ( const string& targetArg : listTargetArg )
-                _listBaseArg.push_back( targetArg );
+            for ( const string& targetArgument : listTargetArgument )
+                _listBaseArgument.push_back( targetArgument );
             // 타깃의 컴파일 옵션(clang-cl 의 `/GR-` · `/EHsc` · `-clang:…` 등)은 표 `target_options` 가 libclang 이 받는 꼴로 바꾼다. 표에 없는 옵션
             // (경고 · 최적화 · 코드 생성 · `/FI`)은 파싱 뜻이 없어 버린다 — 옵션마다 손으로 파서 설정에 다시 적지 않는다.
-            if ( ParserConfigInternal::appendTargetOptions( defaultsDoc, defaultsPath.str(), listTargetOption, _listBaseArg ) == false )
+            if ( ParserConfigInternal::appendTargetOptions( defaultsDoc, defaultsPath.str(), listTargetOption, _listBaseArgument ) == false )
                 return false;
-            _listBaseArg.emplace_back( "-DSW_COMPILER_CLANG" );
+            _listBaseArgument.emplace_back( "-DSW_COMPILER_CLANG" );
         }
 
         if ( appendResourceDir() == false )
             return false;
 
         _bLoaded = SW_TRUE;
-        SW_LOG_TRACE_ID( "ParserConfig.LoadedClangConfigBase", "Loaded clang config (%# base args).", static_cast<uint32>( _listBaseArg.size() ) );
+        SW_LOG_TRACE_ID( "ParserConfig.LoadedClangConfigBase", "Loaded clang config (%# base args).", static_cast<uint32>( _listBaseArgument.size() ) );
         return true;
     }
 
@@ -532,14 +532,14 @@ namespace sw
                              resourceDir.str() );
             return false;
         }
-        _listBaseArg.emplace_back( _flagResourceDir );
-        _listBaseArg.emplace_back( resourceDir.str() );
+        _listBaseArgument.emplace_back( _flagResourceDir );
+        _listBaseArgument.emplace_back( resourceDir.str() );
         return true;
     }
 
     vector<string> ParserConfig::makeArgs( const vector<string>& listIncludePath ) const
     {
-        vector<string> listArg = _listBaseArg;
+        vector<string> listArg = _listBaseArgument;
         listArg.reserve( listArg.size() + listIncludePath.size() + _listForceInclude.size() * 2 );
         for ( const string& includePath : listIncludePath )
         {

@@ -37,7 +37,7 @@ namespace sw
     }
 
     bool ParserContext::parse( const string& filePath, const vector<string>& listIncludePath, const vector<ParserUnsavedFile>& listUnsaved,
-                               const bool bReportErrors, const vector<string>& listExtraArg, const uint32 extraFlags )
+                               const bool bReportErrors, const vector<string>& listExtraArgument, const uint32 extraFlags )
     {
         if ( _index == nullptr )
         {
@@ -51,13 +51,13 @@ namespace sw
             _translationUnit = nullptr;
         }
 
-        vector<string> listArgString = _pConfig->makeArgs( listIncludePath );
-        listArgString.insert( listArgString.end(), listExtraArg.begin(), listExtraArg.end() );
-        vector<const utf8*> listArgPtr;
-        listArgPtr.reserve( listArgString.size() );
-        for ( const string& arg : listArgString )
+        vector<string> listArgumentString = _pConfig->makeArgs( listIncludePath );
+        listArgumentString.insert( listArgumentString.end(), listExtraArgument.begin(), listExtraArgument.end() );
+        vector<const utf8*> listArgumentPointer;
+        listArgumentPointer.reserve( listArgumentString.size() );
+        for ( const string& arg : listArgumentString )
         {
-            listArgPtr.push_back( arg.c_str() );
+            listArgumentPointer.push_back( arg.c_str() );
         }
 
         vector<CXUnsavedFile> listCxUnsaved;
@@ -74,7 +74,7 @@ namespace sw
         // DetailedPreprocessingRecord 는 annotate 매크로 경로에 필요 없고 TU 비용만 크다
         constexpr uint32 kParseFlags = CXTranslationUnit_SkipFunctionBodies | CXTranslationUnit_Incomplete;
         _translationUnit             = clang_parseTranslationUnit(
-            _index, filePath.c_str(), listArgPtr.data(), static_cast<int32>( listArgPtr.size() ),
+            _index, filePath.c_str(), listArgumentPointer.data(), static_cast<int32>( listArgumentPointer.size() ),
             listCxUnsaved.empty() ? nullptr : listCxUnsaved.data(), static_cast<uint32>( listCxUnsaved.size() ), kParseFlags | extraFlags );
 
         if ( _translationUnit == nullptr )

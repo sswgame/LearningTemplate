@@ -18,7 +18,7 @@
 			                        _localScale="1,1,1"
 			                        _attachOwner="None"
 			                        _attachComponent="None"
-			                        _offsetPos="0,0"
+			                        _offsetPosition="0,0"
 			                        _halfExtents="0.5,0.5"
 			                        _layer="Default" />
 		</_listComponent>

@@ -247,17 +247,17 @@ namespace sw::editor
                     MeshVertex entryVertex{};
                     for ( uint32 corner = 0; corner < 3; ++corner )
                     {
-                        const uint32 next      = ( corner + 1 ) % 3;
-                        const bool   bCurKept  = arrDistance[corner] <= 0.0f;
-                        const bool   bNextKept = arrDistance[next] <= 0.0f;
-                        if ( bCurKept )
+                        const uint32 next         = ( corner + 1 ) % 3;
+                        const bool   bCurrentKept = arrDistance[corner] <= 0.0f;
+                        const bool   bNextKept    = arrDistance[next] <= 0.0f;
+                        if ( bCurrentKept )
                             arrPolygon[polygonCount++] = triangle._arrVertex[corner];
-                        if ( bCurKept && bNextKept == false )
+                        if ( bCurrentKept && bNextKept == false )
                         {
                             exitVertex                 = intersect( triangle._arrVertex[corner], arrDistance[corner], triangle._arrVertex[next], arrDistance[next] );
                             arrPolygon[polygonCount++] = exitVertex;
                         }
-                        else if ( bCurKept == false && bNextKept )
+                        else if ( bCurrentKept == false && bNextKept )
                         {
                             entryVertex                = intersect( triangle._arrVertex[corner], arrDistance[corner], triangle._arrVertex[next], arrDistance[next] );
                             arrPolygon[polygonCount++] = entryVertex;

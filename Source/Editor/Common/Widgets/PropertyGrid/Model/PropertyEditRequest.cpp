@@ -34,7 +34,7 @@ namespace sw::editor
             {
                 if ( prop._containerWrapper == nullptr )
                     return nullptr;
-                void* const pContainer = prop.getRawPtr( pInstance );
+                void* const pContainer = prop.getRawPointer( pInstance );
                 if ( pContainer == nullptr )
                     return nullptr;
                 if ( node._step == PropertyPathStep::Element )
@@ -70,7 +70,7 @@ namespace sw::editor
                     if ( node._step == PropertyPathStep::Field )
                     {
                         const TypeInfo*     pFieldType = pProp->_bIsContainer ? nullptr : registry.findType( pProp->_typeName );
-                        void* const         pNested    = pProp->getRawPtr( pInstance );
+                        void* const         pNested    = pProp->getRawPointer( pInstance );
                         const PropertyInfo* pField     = pFieldType != nullptr ? pFieldType->findPropertyInHierarchy( node._name ) : nullptr;
                         if ( pNested == nullptr || pField == nullptr )
                             return false;
@@ -98,14 +98,14 @@ namespace sw::editor
                 const PropertyInfo& prop = *slot._pProp;
                 if ( prop._bIsBitField == SW_TRUE )
                 {
-                    const bool* pValue = value.getStoredSize() == sizeof( bool ) ? value.getPtr<bool>() : nullptr;
+                    const bool* pValue = value.getStoredSize() == sizeof( bool ) ? value.getPointer<bool>() : nullptr;
                     if ( pValue == nullptr )
                         return false;
                     prop.setValue<bool>( slot._instance.get(), *pValue );
                     return true;
                 }
                 const PropertyGridBuiltinValue* pBuiltin = PropertyGridBuiltinValue::findBuiltin( prop._typeName.c_str() );
-                void* const                     pMember  = prop.getValuePtr<void>( slot._instance.get() );
+                void* const                     pMember  = prop.getValuePointer<void>( slot._instance.get() );
                 return pBuiltin != nullptr && pMember != nullptr && pBuiltin->_pWriteValue( value, pMember );
             }
 
@@ -113,7 +113,7 @@ namespace sw::editor
             {
                 const PropertyInfo&             prop          = *slot._pProp;
                 const PropertyGridBuiltinValue* pBuiltin      = PropertyGridBuiltinValue::findBuiltin( prop._typeName.c_str() );
-                void* const                     pMember       = prop.getValuePtr<void>( slot._instance.get() );
+                void* const                     pMember       = prop.getValuePointer<void>( slot._instance.get() );
                 const bool                      bNumberWidget = pBuiltin != nullptr && ( pBuiltin->_widget == PropertyGridValueWidget::Number || pBuiltin->_widget == PropertyGridValueWidget::Duration );
                 if ( bNumberWidget == false || pMember == nullptr )
                     return false;
@@ -135,7 +135,7 @@ namespace sw::editor
             static bool setEnum( const Slot& slot, const TypeRegistry& registry, int64 value )
             {
                 const EnumInfo* pEnumInfo = registry.findEnum( slot._pProp->_typeName );
-                void* const     pMemory   = slot._pProp->getValuePtr<void>( slot._instance.get() );
+                void* const     pMemory   = slot._pProp->getValuePointer<void>( slot._instance.get() );
                 if ( pEnumInfo == nullptr || pMemory == nullptr )
                     return false;
                 // enum 의 실제 크기로 쓴다. int32 로 쓰면 uint8 enum 뒤의 필드를 덮어쓴다(`CameraComponent::_role` 을 고르면 `_bOrthographic` 이 꺼졌다).
@@ -184,7 +184,7 @@ namespace sw::editor
                 const PropertyInfo& prop = *slot._pProp;
                 if ( prop._containerWrapper == nullptr )
                     return false;
-                void* const pContainer = prop.getRawPtr( slot._instance.get() );
+                void* const pContainer = prop.getRawPointer( slot._instance.get() );
                 if ( pContainer == nullptr )
                     return false;
                 const ISequenceContainerWrapper* pSeq    = prop._containerWrapper->asSequence();

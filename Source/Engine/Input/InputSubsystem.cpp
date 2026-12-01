@@ -1186,8 +1186,8 @@ namespace sw
     {
         if ( _pMouse == nullptr || _pMouse->isPointerInside() == false )
             return false;
-        const int2 mousePos = _pMouse->getPosition();
-        return ( x <= mousePos._x && mousePos._x < ( x + width ) && y <= mousePos._y && mousePos._y < ( y + height ) );
+        const int2 mousePosition = _pMouse->getPosition();
+        return ( x <= mousePosition._x && mousePosition._x < ( x + width ) && y <= mousePosition._y && mousePosition._y < ( y + height ) );
     }
 
     bool InputSubsystem::isPointerOwnedByGame() const

@@ -77,7 +77,7 @@ SW_TEST_CASE( GPUMessageTest, RingCountsOverflowAndWraps )
     const GPUMessageRingRead ring = GPUMessageRingRead::read( words.data(), static_cast<uint32>( words.size() ), processed );
     SW_EXPECT_EQUAL( 20u, ring._dropped );
     SW_EXPECT_EQUAL( static_cast<uint32>( SW_GPU_MESSAGE_RING_CAPACITY ), static_cast<uint32>( ring._listRecord.size() ) );
-    SW_EXPECT_EQUAL( 20u, ring._listRecord[0]._arrArg[0] ); // 가장 오래된 살아남은 기록
+    SW_EXPECT_EQUAL( 20u, ring._listRecord[0]._arrArgument[0] ); // 가장 오래된 살아남은 기록
 }
 
 /**
@@ -89,15 +89,15 @@ SW_TEST_CASE( GPUMessageTest, FormatFillsTypedArgs )
         90001u,
         LogLevel::Info,
         "u %# i %# f %# h %#",
-        { GPUMessageArg::Uint, GPUMessageArg::Int, GPUMessageArg::Float, GPUMessageArg::Hex },
+        { GPUMessageArgument::Uint, GPUMessageArgument::Int, GPUMessageArgument::Float, GPUMessageArgument::Hex },
         "test.hlsl"
     };
     SW_EXPECT_TRUE( format.isConsistent() );
     GPUMessageRecord record;
-    record._arrArg[0] = 7u;
-    record._arrArg[1] = static_cast<uint32>( -3 );
-    record._arrArg[2] = BitUtil::floatToBits( 0.5f );
-    record._arrArg[3] = 0xABu;
+    record._arrArgument[0] = 7u;
+    record._arrArgument[1] = static_cast<uint32>( -3 );
+    record._arrArgument[2] = BitUtil::floatToBits( 0.5f );
+    record._arrArgument[3] = 0xABu;
     utf8 arrText[128];
     format.formatArgs( record, arrText, sizeof( arrText ) );
     utf8 arrExpected[128];
@@ -109,10 +109,10 @@ SW_TEST_CASE( GPUMessageTest, FormatFillsTypedArgs )
         90002u,
         LogLevel::Info,
         "only %#",
-        { GPUMessageArg::None, GPUMessageArg::Uint, GPUMessageArg::None, GPUMessageArg::None },
+        { GPUMessageArgument::None, GPUMessageArgument::Uint, GPUMessageArgument::None, GPUMessageArgument::None },
         "test.hlsl"
     };
-    record._arrArg[1] = 42u;
+    record._arrArgument[1] = 42u;
     sparse.formatArgs( record, arrText, sizeof( arrText ) );
     SW_EXPECT_TRUE( string_view( arrText ) == "only 42" );
 
@@ -126,7 +126,7 @@ SW_TEST_CASE( GPUMessageTest, FormatFillsTypedArgs )
         90003u,
         LogLevel::Error,
         "two %# %#",
-        { GPUMessageArg::Uint, GPUMessageArg::None, GPUMessageArg::None, GPUMessageArg::None },
+        { GPUMessageArgument::Uint, GPUMessageArgument::None, GPUMessageArgument::None, GPUMessageArgument::None },
         "test.hlsl"
     };
     SW_EXPECT_FALSE( mismatched.isConsistent() );
@@ -147,7 +147,7 @@ SW_TEST_CASE( GPUMessageTest, RegistryRejectsDuplicateID )
         90010u,
         LogLevel::Warning,
         "value %#",
-        { GPUMessageArg::Uint, GPUMessageArg::None, GPUMessageArg::None, GPUMessageArg::None },
+        { GPUMessageArgument::Uint, GPUMessageArgument::None, GPUMessageArgument::None, GPUMessageArgument::None },
         "test.hlsl"
     };
     SW_EXPECT_TRUE( NamedEntryRegistry<GPUMessageFormat>::registerEntry( &added ) );
@@ -159,7 +159,7 @@ SW_TEST_CASE( GPUMessageTest, RegistryRejectsDuplicateID )
         90010u,
         LogLevel::Error,
         "other %#",
-        { GPUMessageArg::Uint, GPUMessageArg::None, GPUMessageArg::None, GPUMessageArg::None },
+        { GPUMessageArgument::Uint, GPUMessageArgument::None, GPUMessageArgument::None, GPUMessageArgument::None },
         "test.hlsl"
     };
     SW_EXPECT_FALSE( NamedEntryRegistry<GPUMessageFormat>::registerEntry( &duplicate ) );

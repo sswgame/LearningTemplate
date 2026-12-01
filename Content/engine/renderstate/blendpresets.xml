@@ -7,14 +7,14 @@
 <RenderBlendPresetTable>
 	<_listPreset>
 		<RenderBlendPreset _name="Opaque" />
-		<!-- 곧은 알파: 셰이더가 알파를 곱하지 않은 색을 낸다. 언리얼 BLEND_Translucent, 유니티 Blend SrcAlpha OneMinusSrcAlpha. 알파 채널은 합성이 다시 읽을 수 있게 One / InvSrcAlpha 다. -->
-		<RenderBlendPreset _name="Transparent" _bEnableBlend="true" _srcColor="SrcAlpha" _dstColor="InvSrcAlpha" _srcAlpha="One" _dstAlpha="InvSrcAlpha" />
+		<!-- 곧은 알파: 셰이더가 알파를 곱하지 않은 색을 낸다. 언리얼 BLEND_Translucent, 유니티 Blend SrcAlpha OneMinusSrcAlpha. 알파 채널은 합성이 다시 읽을 수 있게 One / InvSourceAlpha 다. -->
+		<RenderBlendPreset _name="Transparent" _bEnableBlend="true" _sourceColor="SrcAlpha" _destinationColor="InvSourceAlpha" _sourceAlpha="One" _destinationAlpha="InvSourceAlpha" />
 		<!-- 프리멀티플라이: 셰이더가 알파를 곱한 색을 낸다. UI · 캔버스 · 안개. 언리얼 BF_One BF_InverseSourceAlpha, 유니티 Blend One OneMinusSrcAlpha. -->
-		<RenderBlendPreset _name="Premultiplied" _bEnableBlend="true" _srcColor="One" _dstColor="InvSrcAlpha" _srcAlpha="One" _dstAlpha="InvSrcAlpha" />
+		<RenderBlendPreset _name="Premultiplied" _bEnableBlend="true" _sourceColor="One" _destinationColor="InvSourceAlpha" _sourceAlpha="One" _destinationAlpha="InvSourceAlpha" />
 		<!-- 가산: 유니티 Blend SrcAlpha One 과 같다(알파로 세기를 조절한다). 대상 알파는 그대로 둔다. -->
-		<RenderBlendPreset _name="Additive" _bEnableBlend="true" _srcColor="SrcAlpha" _dstColor="One" _srcAlpha="Zero" _dstAlpha="One" />
+		<RenderBlendPreset _name="Additive" _bEnableBlend="true" _sourceColor="SrcAlpha" _destinationColor="One" _sourceAlpha="Zero" _destinationAlpha="One" />
 		<!-- 곱: 유니티 Blend DstColor Zero 와 같다. 대상 알파는 그대로 둔다. -->
-		<RenderBlendPreset _name="Multiply" _bEnableBlend="true" _srcColor="DstColor" _dstColor="Zero" _srcAlpha="Zero" _dstAlpha="One" />
+		<RenderBlendPreset _name="Multiply" _bEnableBlend="true" _sourceColor="DstColor" _destinationColor="Zero" _sourceAlpha="Zero" _destinationAlpha="One" />
 		<!-- 색을 쓰지 않는다: 깊이 · 스텐실만 적는 패스(실루엣 마스크). 유니티 ColorMask 0, 언리얼 CW_NONE. -->
 		<RenderBlendPreset _name="NoColorWrite" _colorWriteMask="None" />
 	</_listPreset>

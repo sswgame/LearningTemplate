@@ -932,11 +932,11 @@ namespace sw
                 D3D11_RENDER_TARGET_BLEND_DESC& target = blendDesc.RenderTarget[targetIndex];
                 target.RenderTargetWriteMask           = static_cast<UINT8>( source._colorWriteMask ); // 비트가 같다(ColorWriteMask)
                 target.BlendEnable                     = source._bEnableBlend != SW_FALSE ? TRUE : FALSE;
-                target.SrcBlend                        = RHIDxRenderState::toBlend<D3D11_BLEND>( source._srcColor );
-                target.DestBlend                       = RHIDxRenderState::toBlend<D3D11_BLEND>( source._dstColor );
+                target.SrcBlend                        = RHIDxRenderState::toBlend<D3D11_BLEND>( source._sourceColor );
+                target.DestBlend                       = RHIDxRenderState::toBlend<D3D11_BLEND>( source._destinationColor );
                 target.BlendOp                         = RHIDxRenderState::toBlendOp<D3D11_BLEND_OP>( source._colorOp );
-                target.SrcBlendAlpha                   = RHIDxRenderState::toBlend<D3D11_BLEND>( source._srcAlpha );
-                target.DestBlendAlpha                  = RHIDxRenderState::toBlend<D3D11_BLEND>( source._dstAlpha );
+                target.SrcBlendAlpha                   = RHIDxRenderState::toBlend<D3D11_BLEND>( source._sourceAlpha );
+                target.DestBlendAlpha                  = RHIDxRenderState::toBlend<D3D11_BLEND>( source._destinationAlpha );
                 target.BlendOpAlpha                    = RHIDxRenderState::toBlendOp<D3D11_BLEND_OP>( source._alphaOp );
             }
             D3D11_DEPTH_STENCIL_DESC dsDesc{};

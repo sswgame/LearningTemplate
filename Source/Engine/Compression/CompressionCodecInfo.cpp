@@ -75,10 +75,10 @@ namespace sw
         }
 
         // 대상 용량은 한계까지만 알려 준다(위 decompress 와 같은 이유다).
-        const utf8* pSrcBytes = static_cast<const utf8*>( pSrc );
-        utf8*       pDstBytes = static_cast<utf8*>( pDst );
-        const int32 srcBytes  = static_cast<int32>( srcSize );
-        const int32 dstBytes  = static_cast<int32>( MathUtil::min( dstCapacity, static_cast<size_t>( LZ4_MAX_INPUT_SIZE ) ) );
+        const utf8* pSourceBytes      = static_cast<const utf8*>( pSrc );
+        utf8*       pDestinationBytes = static_cast<utf8*>( pDst );
+        const int32 sourceBytes       = static_cast<int32>( srcSize );
+        const int32 destinationBytes  = static_cast<int32>( MathUtil::min( dstCapacity, static_cast<size_t>( LZ4_MAX_INPUT_SIZE ) ) );
 
         // level 0 = 기본 속도 경로, 1 이상 = HC(고압축). 해제 속도는 둘이 같다.
         int32 written{ 0 };
@@ -88,10 +88,10 @@ namespace sw
             const MemoryBlock state = MemoryBlock::allocate( static_cast<size_t>( LZ4_sizeofStateHC() ) );
             if ( state.isValid() == false )
                 return false;
-            written = LZ4_compress_HC_extStateHC( state.get(), pSrcBytes, pDstBytes, srcBytes, dstBytes, compressionLevel );
+            written = LZ4_compress_HC_extStateHC( state.get(), pSourceBytes, pDestinationBytes, sourceBytes, destinationBytes, compressionLevel );
         }
         else
-            written = LZ4_compress_default( pSrcBytes, pDstBytes, srcBytes, dstBytes );
+            written = LZ4_compress_default( pSourceBytes, pDestinationBytes, sourceBytes, destinationBytes );
 
         if ( written <= 0 )
             return false;
@@ -124,9 +124,9 @@ namespace sw
         // 대해 대상 버퍼 밖으로 쓴다. 팩 · 세이브는 외부에서 오는 바이트다.
         // 대상 용량은 한계까지만 알려 준다. 실제 버퍼보다 좁게 보는 것은 안전한 방향이다
         // (넘치면 LZ4 가 실패로 끝낸다). 그냥 캐스팅하면 음수가 될 수 있다.
-        const int32 dstBytes = static_cast<int32>( MathUtil::min( dstCapacity, static_cast<size_t>( LZ4_MAX_INPUT_SIZE ) ) );
-        const int32 written  = LZ4_decompress_safe( static_cast<const utf8*>( pSrc ), static_cast<utf8*>( pDst ),
-                                                    static_cast<int32>( srcSize ), dstBytes );
+        const int32 destinationBytes = static_cast<int32>( MathUtil::min( dstCapacity, static_cast<size_t>( LZ4_MAX_INPUT_SIZE ) ) );
+        const int32 written          = LZ4_decompress_safe( static_cast<const utf8*>( pSrc ), static_cast<utf8*>( pDst ),
+                                                            static_cast<int32>( srcSize ), destinationBytes );
         if ( written < 0 )
         {
             SW_LOG_ERROR_ID( "Lz4Codec.LZ4DecompressionFailedSrc", "LZ4 decompression failed (src %# -> dst %# bytes).",
@@ -289,17 +289,17 @@ namespace sw
                 if ( result != Z_OK )
                     return result;
 
-                size_t dstLeft  = dstCapacity;
-                size_t srcLeft  = srcSize;
-                stream.next_out = pDst;
-                stream.next_in  = const_cast<Bytef*>( pSrc );
+                size_t destinationLeft = dstCapacity;
+                size_t sourceLeft      = srcSize;
+                stream.next_out        = pDst;
+                stream.next_in         = const_cast<Bytef*>( pSrc );
                 do
                 {
                     if ( stream.avail_out == 0 )
-                        stream.avail_out = takeChunk( dstLeft );
+                        stream.avail_out = takeChunk( destinationLeft );
                     if ( stream.avail_in == 0 )
-                        stream.avail_in = takeChunk( srcLeft );
-                    result = deflate( &stream, srcLeft > 0 ? Z_NO_FLUSH : Z_FINISH );
+                        stream.avail_in = takeChunk( sourceLeft );
+                    result = deflate( &stream, sourceLeft > 0 ? Z_NO_FLUSH : Z_FINISH );
                 } while ( result == Z_OK );
 
                 outWritten = static_cast<size_t>( stream.next_out - pDst );
@@ -316,16 +316,16 @@ namespace sw
                 if ( result != Z_OK )
                     return result;
 
-                size_t dstLeft  = dstCapacity;
-                size_t srcLeft  = srcSize;
-                stream.next_out = pDst;
-                stream.next_in  = const_cast<Bytef*>( pSrc );
+                size_t destinationLeft = dstCapacity;
+                size_t sourceLeft      = srcSize;
+                stream.next_out        = pDst;
+                stream.next_in         = const_cast<Bytef*>( pSrc );
                 do
                 {
                     if ( stream.avail_out == 0 )
-                        stream.avail_out = takeChunk( dstLeft );
+                        stream.avail_out = takeChunk( destinationLeft );
                     if ( stream.avail_in == 0 )
-                        stream.avail_in = takeChunk( srcLeft );
+                        stream.avail_in = takeChunk( sourceLeft );
                     result = inflate( &stream, Z_NO_FLUSH );
                 } while ( result == Z_OK );
 
@@ -336,7 +336,7 @@ namespace sw
                 if ( result == Z_NEED_DICT )
                     return Z_DATA_ERROR;
                 // 출력 칸이 남았는데 더 나아가지 못했으면 입력이 잘린 것이다(대상이 작은 것과 구별한다).
-                const bool bOutputLeft = dstLeft + stream.avail_out > 0;
+                const bool bOutputLeft = destinationLeft + stream.avail_out > 0;
                 if ( result == Z_BUF_ERROR && bOutputLeft )
                     return Z_DATA_ERROR;
                 return result;

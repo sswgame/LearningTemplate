@@ -111,7 +111,7 @@ namespace sw
             return;
         if ( const ISequenceContainerWrapper* const pOptional = findOptional( prop ) )
         {
-            void* const pContainer = prop.getRawPtr( instance.get() );
+            void* const pContainer = prop.getRawPointer( instance.get() );
             if ( pContainer != nullptr )
                 pOptional->clear( pContainer );
             return;
@@ -123,19 +123,19 @@ namespace sw
             prop._metadata->_pApplyDefault( instance.get() );
     }
 
-    bool PropertySerializer::copyPropertyValue( const PropertyInfo& prop, ObjectAddress srcInstance, MutableObjectAddress dstInstance, const SerializeContext& context )
+    bool PropertySerializer::copyPropertyValue( const PropertyInfo& prop, ObjectAddress sourceInstance, MutableObjectAddress destinationInstance, const SerializeContext& context )
     {
-        const void* const pSrcInstance = srcInstance.get();
-        void* const       pDstInstance = dstInstance.get();
-        if ( pSrcInstance == nullptr || pDstInstance == nullptr )
+        const void* const pSourceInstance      = sourceInstance.get();
+        void* const       pDestinationInstance = destinationInstance.get();
+        if ( pSourceInstance == nullptr || pDestinationInstance == nullptr )
             return false;
         if ( prop._bIsBitField == SW_TRUE )
-            return prop.writeBitFieldSilently( pDstInstance, prop.getValue<bool>( pSrcInstance ) );
+            return prop.writeBitFieldSilently( pDestinationInstance, prop.getValue<bool>( pSourceInstance ) );
 
         // 같은 컨텍스트로 방금 쓴 바이트다. 쓰기가 다루지 않는 필드(금지된 필드)는 싣지 않으므로 객체째 실패도 이 값의 실패다.
         vector<uint8> bytes;
-        return writePropertyBinary( prop, srcInstance, bytes, context ) &&
-               applyPropertyBinary( prop, dstInstance, bytes.data(), bytes.size(), context ) == FieldReadResult::Read;
+        return writePropertyBinary( prop, sourceInstance, bytes, context ) &&
+               applyPropertyBinary( prop, destinationInstance, bytes.data(), bytes.size(), context ) == FieldReadResult::Read;
     }
 
     bool PropertySerializer::writePropertyBinary( const PropertyInfo& prop, ObjectAddress instance, vector<uint8>& outBytes, const SerializeContext& context )
@@ -149,7 +149,7 @@ namespace sw
             const bool bValue = prop.getValue<bool>( pInstance );
             return ValueSerializer::serializeValueBinary( ValueAddress{ &bValue }, hashed_string( "bool" ), outBytes, context );
         }
-        const void* pValue = prop.getRawPtr( pInstance );
+        const void* pValue = prop.getRawPointer( pInstance );
         if ( pValue == nullptr )
             return false;
         if ( prop._bIsContainer == SW_TRUE && prop.hasContainerWrapper() )
@@ -166,8 +166,8 @@ namespace sw
         if ( prop._bIsBitField == SW_TRUE )
             return prop.getValue<bool>( pInstanceA ) == prop.getValue<bool>( pInstanceB );
 
-        const void* pA = prop.getRawPtr( pInstanceA );
-        const void* pB = prop.getRawPtr( pInstanceB );
+        const void* pA = prop.getRawPointer( pInstanceA );
+        const void* pB = prop.getRawPointer( pInstanceB );
         if ( pA == nullptr || pB == nullptr )
             return pA == pB;
         if ( prop._bIsContainer == SW_TRUE && prop.hasContainerWrapper() )
@@ -189,7 +189,7 @@ namespace sw
             return false;
         if ( const ISequenceContainerWrapper* const pOptional = findOptional( prop ) )
         {
-            void* const pContainer = prop.getRawPtr( pInstance );
+            void* const pContainer = prop.getRawPointer( pInstance );
             if ( pContainer == nullptr )
                 return false;
             pOptional->clear( pContainer );
@@ -212,7 +212,7 @@ namespace sw
         }
         if ( isKeyUnitDuration( prop ) )
             return readKeyUnitDuration( prop, instance, text );
-        void* pValue = prop.getRawPtr( pInstance );
+        void* pValue = prop.getRawPointer( pInstance );
         return pValue != nullptr && ValueSerializer::parseTextValue( MutableValueAddress{ pValue }, prop._typeName, text, context );
     }
 
@@ -224,7 +224,7 @@ namespace sw
 
     bool PropertySerializer::readKeyUnitDuration( const PropertyInfo& prop, MutableObjectAddress instance, string_view numberText )
     {
-        return readKeyUnitDuration( prop, MutableValueAddress{ instance.get() != nullptr ? prop.getRawPtr( instance.get() ) : nullptr }, numberText );
+        return readKeyUnitDuration( prop, MutableValueAddress{ instance.get() != nullptr ? prop.getRawPointer( instance.get() ) : nullptr }, numberText );
     }
 
     bool PropertySerializer::readKeyUnitDuration( const PropertyInfo& prop, MutableValueAddress value, string_view numberText )
@@ -238,7 +238,7 @@ namespace sw
 
     string PropertySerializer::formatKeyUnitDuration( const PropertyInfo& prop, ObjectAddress instance )
     {
-        return formatKeyUnitDuration( prop, ValueAddress{ instance.get() != nullptr ? prop.getRawPtr( instance.get() ) : nullptr } );
+        return formatKeyUnitDuration( prop, ValueAddress{ instance.get() != nullptr ? prop.getRawPointer( instance.get() ) : nullptr } );
     }
 
     string PropertySerializer::formatKeyUnitDuration( const PropertyInfo& prop, ValueAddress value )
@@ -275,7 +275,7 @@ namespace sw
             prop.setValue<bool>( pInstance, bValue );
             return FieldReadResult::Read;
         }
-        void* pValue = prop.getRawPtr( pInstance );
+        void* pValue = prop.getRawPointer( pInstance );
         if ( pValue == nullptr )
             return FieldReadResult::FieldFailed;
         const FieldReadResult valueResult = ( prop._bIsContainer == SW_TRUE && prop.hasContainerWrapper() )
@@ -311,7 +311,7 @@ namespace sw
     bool PropertySerializer::isOptionalEmpty( const PropertyInfo& prop, ObjectAddress instance )
     {
         const ISequenceContainerWrapper* const pOptional  = findOptional( prop );
-        const void* const                      pContainer = pOptional != nullptr && instance.get() != nullptr ? prop.getRawPtr( instance.get() ) : nullptr;
+        const void* const                      pContainer = pOptional != nullptr && instance.get() != nullptr ? prop.getRawPointer( instance.get() ) : nullptr;
         return pContainer != nullptr && pOptional->getSize( pContainer ) == 0;
     }
 
@@ -340,18 +340,18 @@ namespace sw
         }
     }
 
-    bool PropertySerializer::copySameNamedProperties( const void* pSrc, const TypeInfo& srcType, void* pDst, const TypeInfo& dstType )
+    bool PropertySerializer::copySameNamedProperties( const void* pSrc, const TypeInfo& sourceType, void* pDst, const TypeInfo& destinationType )
     {
         const SerializeContext& context = SerializeContext::getDefault( SerializePurpose::Authoring );
         bool                    bOk     = true;
-        for ( const PropertyInfo& srcProp : srcType.getPropertiesWithBase() )
+        for ( const PropertyInfo& sourceProp : sourceType.getPropertiesWithBase() )
         {
-            for ( const PropertyInfo& dstProp : dstType.getPropertiesWithBase() )
+            for ( const PropertyInfo& destinationProp : destinationType.getPropertiesWithBase() )
             {
-                if ( dstProp._name != srcProp._name )
+                if ( destinationProp._name != sourceProp._name )
                     continue;
-                const string text = formatPropertyText( srcProp, ObjectAddress{ pSrc }, context );
-                bOk               = applyPropertyText( dstProp, MutableObjectAddress{ pDst }, text, context ) && bOk;
+                const string text = formatPropertyText( sourceProp, ObjectAddress{ pSrc }, context );
+                bOk               = applyPropertyText( destinationProp, MutableObjectAddress{ pDst }, text, context ) && bOk;
             }
         }
         return bOk;
@@ -366,7 +366,7 @@ namespace sw
             return prop.getValue<bool>( pInstance ) ? "true" : "false";
         if ( isKeyUnitDuration( prop ) )
             return formatKeyUnitDuration( prop, instance ); // 짝인 applyPropertyText 가 칸 이름의 단위로 읽는다
-        const void* pValue = prop.getRawPtr( pInstance );
+        const void* pValue = prop.getRawPointer( pInstance );
         if ( pValue == nullptr )
             return {};
         if ( const ISequenceContainerWrapper* const pOptional = findOptional( prop ) )

@@ -29,7 +29,7 @@ namespace
         {
             const PropertyInfo* pProperty = TComponent::StaticType()->findProperty( hashed_string( pName ) );
             SW_REQUIRE_NOT_NULL( pProperty );
-            *static_cast<T*>( pProperty->getRawPtr( static_cast<void*>( &component ) ) ) = value;
+            *static_cast<T*>( pProperty->getRawPointer( static_cast<void*>( &component ) ) ) = value;
         }
     };
 } // namespace

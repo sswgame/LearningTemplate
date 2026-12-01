@@ -115,21 +115,21 @@ namespace sw::editor
             return false;
 
         // 1) 프리셋 파싱
-        const JSONValue presetsVal = root.get( "presets" );
-        if ( presetsVal.isObject() )
+        const JSONValue presetsValue = root.get( "presets" );
+        if ( presetsValue.isObject() )
         {
-            const vector<string> listName = presetsVal.getMemberNames();
+            const vector<string> listName = presetsValue.getMemberNames();
             for ( const auto& name : listName )
             {
-                const JSONValue   presetObj = presetsVal.get( name );
+                const JSONValue   presetObject = presetsValue.get( name );
                 TextureImportRule rule;
                 rule._name = name;
-                if ( applyInheritance( presetObj, rule ) == false )
+                if ( applyInheritance( presetObject, rule ) == false )
                     return false;
                 rule._name = name; // 상속이 부모 이름을 덮어썼을 수 있다. 이 프리셋의 이름이 원본이다.
                 fixed_string<constant::buffer::kMax256> presetLabel;
                 formatstring( presetLabel.data(), presetLabel.capacity(), "TextureImportConfig preset '%#'", name );
-                if ( JSONFields::overlayProperties( presetObj, rule, presetLabel ) == false ) // 부모 프리셋 값 위에 읽는다
+                if ( JSONFields::overlayProperties( presetObject, rule, presetLabel ) == false ) // 부모 프리셋 값 위에 읽는다
                     return false;
                 _mapPreset[name] = rule;
             }
@@ -137,17 +137,17 @@ namespace sw::editor
 
         // 2) 규칙 파싱 — 객체 아닌 원소 · 모르는 키 · 모르는 swizzle · 없는 inherits 는 로드 오류다(객체 아닌 원소를 규칙으로 받으면
         //    무엇에나 맞는 규칙이 되어 뒤 규칙을 모두 가린다).
-        const JSONValue rulesVal = root.get( "rules" );
-        if ( rulesVal.isArray() )
+        const JSONValue rulesValue = root.get( "rules" );
+        if ( rulesValue.isArray() )
         {
-            const size_t count = rulesVal.size();
+            const size_t count = rulesValue.size();
             for ( size_t index = 0; index < count; ++index )
             {
-                const JSONValue                        ruleObj = rulesVal.at( index );
+                const JSONValue                        ruleObject = rulesValue.at( index );
                 TextureImportRule                      rule;
                 fixed_string<constant::buffer::kMax64> sourceName;
                 formatstring( sourceName.data(), sourceName.capacity(), "TextureImportConfig rule %#", index );
-                if ( applyInheritance( ruleObj, rule ) == false || JSONFields::overlayProperties( ruleObj, rule, sourceName.view() ) == false )
+                if ( applyInheritance( ruleObject, rule ) == false || JSONFields::overlayProperties( ruleObject, rule, sourceName.view() ) == false )
                     return false;
                 if ( isSRGBWithoutPairInternal( rule ) )
                 {

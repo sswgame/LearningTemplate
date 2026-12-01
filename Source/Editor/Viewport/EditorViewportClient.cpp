@@ -190,8 +190,8 @@ namespace sw::editor
 
     void EditorViewportClient::draw( const void* pTextureID, const float2& canvasSize )
     {
-        _canvasHeight         = canvasSize._y; // 팬이 마우스 픽셀을 월드 길이로 바꾸는 데 쓴다(다음 프레임의 update)
-        const ImVec2 imagePos = ImGui::GetCursorScreenPos();
+        _canvasHeight              = canvasSize._y; // 팬이 마우스 픽셀을 월드 길이로 바꾸는 데 쓴다(다음 프레임의 update)
+        const ImVec2 imagePosition = ImGui::GetCursorScreenPos();
         if ( pTextureID != nullptr )
             ImGui::Image( reinterpret_cast<ImTextureID>( pTextureID ), ImVec2{ canvasSize._x, canvasSize._y } );
         else
@@ -204,7 +204,7 @@ namespace sw::editor
         if ( ImGui::IsWindowFocused( ImGuiFocusedFlags_RootAndChildWindows ) )
             EditorViewportClientScene::focusMainSelection();
 
-        const float2        canvasPos{ imagePos.x, imagePos.y };
+        const float2        canvasPos{ imagePosition.x, imagePosition.y };
         const float32       aspect = canvasSize._x / ( canvasSize._y > 0.0f ? canvasSize._y : 1.0f );
         EditorViewportFrame frame{};
         if ( EditorViewportClientScene::gatherFrame( aspect, frame ) )
@@ -219,8 +219,8 @@ namespace sw::editor
             // 격자, 시각화, 자, 통계, 방향 큐브는 창의 그리기 목록에 그린다. 캔버스로 자르지 않으면 화면 밖으로 뻗은 선(카메라 절두체 등)이
             // 탭과 툴바 위까지 그려진다. 기즈모는 ImGuizmo 가 같은 사각형(SetRect)으로 자른다.
             ImDrawList*  pCanvasDrawList = ImGui::GetWindowDrawList();
-            const ImVec2 canvasMax{ imagePos.x + canvasSize._x, imagePos.y + canvasSize._y };
-            pCanvasDrawList->PushClipRect( imagePos, canvasMax, true );
+            const ImVec2 canvasMax{ imagePosition.x + canvasSize._x, imagePosition.y + canvasSize._y };
+            pCanvasDrawList->PushClipRect( imagePosition, canvasMax, true );
             if ( _overlayBars._bShowGrid )
                 _canvasOverlay.drawAdaptiveGrid( ImGui::GetWindowDrawList(), canvasPos, canvasSize, arrView, arrProj, _camera.getPosition(), _overlayBars._viewDimension );
 
@@ -229,7 +229,7 @@ namespace sw::editor
             EditorViewportClientScene::fillVisualizerScene( visualizerArgs );
             visualizerArgs._pDrawList       = ImGui::GetWindowDrawList();
             visualizerArgs._pViewProj       = &viewProj;
-            visualizerArgs._canvasPos       = canvasPos;
+            visualizerArgs._canvasPosition  = canvasPos;
             visualizerArgs._canvasSize      = canvasSize;
             visualizerArgs._bGizmoDragging  = _gizmo.isDragging();
             visualizerArgs._cameraDimension = frame._cameraDimension;
@@ -247,13 +247,13 @@ namespace sw::editor
             const bool              bGizmoBusy = _gizmo.isMouseOverDrawnGizmo();
             EditorViewportPickInput pickInput{};
             pickInput._viewProj             = viewProj;
-            pickInput._canvasPos            = canvasPos;
+            pickInput._canvasPosition       = canvasPos;
             pickInput._canvasSize           = canvasSize;
             pickInput._skipObjectID         = frame._cameraObjectID;
             pickInput._pListScreenBillboard = &_listScreenBillboard;
             pickInput._viewDimension        = _overlayBars._viewDimension;
             _picker.processClick( pickInput, bCanvasClicked && EditorViewportMouseCapture::isCaptured() == false, bGizmoBusy );
-            pCanvasDrawList->PushClipRect( imagePos, canvasMax, true );
+            pCanvasDrawList->PushClipRect( imagePosition, canvasMax, true );
             _picker.processMarquee( pickInput, pCanvasDrawList );
             pCanvasDrawList->PopClipRect();
             _picker.processHover( pickInput, bCanvasHovered, bGizmoBusy );
@@ -273,7 +273,7 @@ namespace sw::editor
                 }
             }
 
-            pCanvasDrawList->PushClipRect( imagePos, canvasMax, true );
+            pCanvasDrawList->PushClipRect( imagePosition, canvasMax, true );
             // 위쪽이나 오른쪽에 붙은 오버레이 바 아래에 둔다(지난 프레임 위치). 방향 큐브는 HUD 박스 아래다.
             const float2 topRightInset = _overlays.computeTopRightInset();
             if ( _overlayBars._bShowHUD )
@@ -285,7 +285,7 @@ namespace sw::editor
             pCanvasDrawList->PopClipRect();
 
             // 배치 고스트도 캔버스 안에만 그린다
-            pCanvasDrawList->PushClipRect( imagePos, canvasMax, true );
+            pCanvasDrawList->PushClipRect( imagePosition, canvasMax, true );
             _assetPlacement.process( pCanvasDrawList, canvasPos, canvasSize, viewProj, _overlayBars );
             pCanvasDrawList->PopClipRect();
         }
@@ -305,7 +305,7 @@ namespace sw::editor
 
             Ray          mouseRay{};
             const uint32 planeAxis        = _overlayBars._viewDimension == ViewDimension::Flat2D ? 2u : 1u; // 애셋 드롭과 같은 바닥: 2D 는 Z = 0, 3D 는 Y = 0
-            _bContextMenuHasWorldPosition = EditorViewportProjectionUtil::makeMouseRay( pickInput._viewProj.invert(), pickInput._canvasPos, pickInput._canvasSize, mouseRay ) &&
+            _bContextMenuHasWorldPosition = EditorViewportProjectionUtil::makeMouseRay( pickInput._viewProj.invert(), pickInput._canvasPosition, pickInput._canvasSize, mouseRay ) &&
                                             EditorViewportRayPick::rayHitsAxisPlane( mouseRay, planeAxis, _contextMenuWorldPosition );
         }
 

@@ -563,12 +563,12 @@ namespace sw
             // 64KB 를 넘는 큰 문자열은 따로 할당한다.
             if ( requiredBytes > kArenaBlockSize )
             {
-                MemoryBlock largeBlock = MemoryBlock::allocate( requiredBytes );
-                value_type* pLargeBuf  = largeBlock.getAs<value_type>();
-                std::char_traits<value_type>::copy( pLargeBuf, pStr, length );
-                pLargeBuf[length] = static_cast<value_type>( 0 );
+                MemoryBlock largeBlock   = MemoryBlock::allocate( requiredBytes );
+                value_type* pLargeBuffer = largeBlock.getAs<value_type>();
+                std::char_traits<value_type>::copy( pLargeBuffer, pStr, length );
+                pLargeBuffer[length] = static_cast<value_type>( 0 );
                 _listLargeAllocation.push_back( std::move( largeBlock ) );
-                return pLargeBuf;
+                return pLargeBuffer;
             }
 
             // 현재 블록의 공간이 모자라면 새 64KB 블록을 할당한다.
@@ -769,16 +769,16 @@ namespace sw
             info._arrChunk[chunkIndex].store( chunk, std::memory_order_release );
         }
 
-        const value_type* internedStr  = info.allocateString( str, length );
-        const uint32      nameIndex    = bKnownName ? knownNameIndex : newIndex;
-        chunk[offset]._pStr            = internedStr;
-        chunk[offset]._stringLength    = length;
-        chunk[offset]._hash            = hash;
-        chunk[offset]._comparisonIndex = nameIndex;
+        const value_type* internedString = info.allocateString( str, length );
+        const uint32      nameIndex      = bKnownName ? knownNameIndex : newIndex;
+        chunk[offset]._pStr              = internedString;
+        chunk[offset]._stringLength      = length;
+        chunk[offset]._hash              = hash;
+        chunk[offset]._comparisonIndex   = nameIndex;
 
         info._entryCount.store( newIndex + 1, std::memory_order_release );
 
-        StringKey internedKey{ hash, internedStr, length };
+        StringKey internedKey{ hash, internedString, length };
         shard._mapExactKeyToIndex.emplace( internedKey, newIndex );
         if ( bKnownName == false )
             shard._mapKeyToIndex.emplace( internedKey, newIndex );

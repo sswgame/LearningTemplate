@@ -40,11 +40,11 @@ namespace sw::editor
             EditorUICommandQueueSubsystem::postToEditor( EditorUICommand::makeFitViewTarget( kind, width, height ) );
     }
 
-    void EditorViewSurface::markDrawn( EditorViewKind kind, const float2& imageClientPos )
+    void EditorViewSurface::markDrawn( EditorViewKind kind, const float2& imageClientPosition )
     {
         EditorRenderViewSubsystem* const pViews = EditorViewSurfaceInternal::findRenderViews();
         if ( pViews != nullptr )
-            pViews->markViewDrawn( kind, imageClientPos );
+            pViews->markViewDrawn( kind, imageClientPosition );
     }
 
     bool EditorViewSurface::wasViewDrawn( EditorViewKind kind )

@@ -14,7 +14,7 @@ namespace sw
             /** @brief 알파 계수로 쓸 수 없는 색 계수이면 true 입니다. */
             static constexpr bool isColorOnlyFactor( BlendFactor factor )
             {
-                return factor == BlendFactor::SrcColor || factor == BlendFactor::InvSrcColor || factor == BlendFactor::DstColor || factor == BlendFactor::InvDstColor;
+                return factor == BlendFactor::SrcColor || factor == BlendFactor::InvSourceColor || factor == BlendFactor::DstColor || factor == BlendFactor::InvDestinationColor;
             }
 
             /** @brief 형식의 바이트가 @p rhs 와 모두 같으면 true 입니다. 패딩이 없는 형식만 받는다(헤더의 static_assert). */
@@ -44,7 +44,7 @@ namespace sw
             {
                 for ( const BlendTargetState& target : arrTarget )
                 {
-                    hasher.add( target._srcColor ).add( target._dstColor ).add( target._colorOp ).add( target._srcAlpha ).add( target._dstAlpha ).add( target._alphaOp );
+                    hasher.add( target._sourceColor ).add( target._destinationColor ).add( target._colorOp ).add( target._sourceAlpha ).add( target._destinationAlpha ).add( target._alphaOp );
                     hasher.add( target._colorWriteMask ).add( static_cast<uint8>( target._bEnableBlend ) );
                 }
             }
@@ -56,11 +56,11 @@ namespace sw
     } // namespace
 
     BlendTargetState::BlendTargetState() noexcept
-        : _srcColor{ BlendFactor::One }
-        , _dstColor{ BlendFactor::Zero }
+        : _sourceColor{ BlendFactor::One }
+        , _destinationColor{ BlendFactor::Zero }
         , _colorOp{ BlendOp::Add }
-        , _srcAlpha{ BlendFactor::One }
-        , _dstAlpha{ BlendFactor::Zero }
+        , _sourceAlpha{ BlendFactor::One }
+        , _destinationAlpha{ BlendFactor::Zero }
         , _alphaOp{ BlendOp::Add }
         , _colorWriteMask{ ColorWriteMask::RGBA }
         , _bEnableBlend{ SW_FALSE }
@@ -71,22 +71,22 @@ namespace sw
     BlendTargetState BlendTargetState::makeStraightAlpha() noexcept
     {
         BlendTargetState target{};
-        target._bEnableBlend = SW_TRUE;
-        target._srcColor     = BlendFactor::SrcAlpha;
-        target._dstColor     = BlendFactor::InvSrcAlpha;
-        target._srcAlpha     = BlendFactor::One;
-        target._dstAlpha     = BlendFactor::InvSrcAlpha;
+        target._bEnableBlend     = SW_TRUE;
+        target._sourceColor      = BlendFactor::SrcAlpha;
+        target._destinationColor = BlendFactor::InvSourceAlpha;
+        target._sourceAlpha      = BlendFactor::One;
+        target._destinationAlpha = BlendFactor::InvSourceAlpha;
         return target;
     }
 
     BlendTargetState BlendTargetState::makePremultipliedAlpha() noexcept
     {
         BlendTargetState target{};
-        target._bEnableBlend = SW_TRUE;
-        target._srcColor     = BlendFactor::One;
-        target._dstColor     = BlendFactor::InvSrcAlpha;
-        target._srcAlpha     = BlendFactor::One;
-        target._dstAlpha     = BlendFactor::InvSrcAlpha;
+        target._bEnableBlend     = SW_TRUE;
+        target._sourceColor      = BlendFactor::One;
+        target._destinationColor = BlendFactor::InvSourceAlpha;
+        target._sourceAlpha      = BlendFactor::One;
+        target._destinationAlpha = BlendFactor::InvSourceAlpha;
         return target;
     }
 
@@ -97,7 +97,7 @@ namespace sw
 
     const utf8* BlendTargetState::findInvalidReason() const noexcept
     {
-        if ( RenderStateInternal::isColorOnlyFactor( _srcAlpha ) || RenderStateInternal::isColorOnlyFactor( _dstAlpha ) )
+        if ( RenderStateInternal::isColorOnlyFactor( _sourceAlpha ) || RenderStateInternal::isColorOnlyFactor( _destinationAlpha ) )
             return "an alpha blend factor cannot be a color factor (SrcColor, InvSrcColor, DstColor, InvDstColor)";
         return nullptr;
     }

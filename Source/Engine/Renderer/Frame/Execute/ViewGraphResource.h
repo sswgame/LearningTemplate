@@ -45,16 +45,16 @@ namespace sw
             return RenderGraphDepthWrite{ kName };
         }
         /** @brief 같은 자리 후처리 머티리얼의 앞 결과 사본(톤맵 앞)입니다 — 출력을 복사해 다음 머티리얼이 읽는다. */
-        static RenderGraphTextureCopyDest postProcessChainBeforeTonemap()
+        static RenderGraphTextureCopyDestination postProcessChainBeforeTonemap()
         {
             static const hashed_string kName( "PostProcessChainBeforeTonemap" );
-            return RenderGraphTextureCopyDest{ kName };
+            return RenderGraphTextureCopyDestination{ kName };
         }
         /** @brief 같은 자리 후처리 머티리얼의 앞 결과 사본(톤맵 뒤)입니다. */
-        static RenderGraphTextureCopyDest postProcessChainAfterTonemap()
+        static RenderGraphTextureCopyDestination postProcessChainAfterTonemap()
         {
             static const hashed_string kName( "PostProcessChainAfterTonemap" );
-            return RenderGraphTextureCopyDest{ kName };
+            return RenderGraphTextureCopyDestination{ kName };
         }
         /** @brief 뷰의 깊이 사본(R32 — 이번 프레임 장면 깊이를 옮겨 HZB 를 짓는다)입니다. 2 단계 가림의 뒤 단계 · 화면 공간 반사가 그리고(렌더 타깃) RW 텍스처로 읽는다. */
         static RenderGraphRenderTarget depthHistory()

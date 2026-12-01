@@ -26,9 +26,9 @@ namespace sw
         {
             static constexpr const utf8* kRootName        = "MaterialIndex";
             static constexpr const utf8* kEntryName       = "Material";
-            static constexpr const utf8* kAssetAttr       = "asset";
-            static constexpr const utf8* kShaderAttr      = "shader";
-            static constexpr const utf8* kDefineAttr      = "defines";
+            static constexpr const utf8* kAssetAttribute  = "asset";
+            static constexpr const utf8* kShaderAttribute = "shader";
+            static constexpr const utf8* kDefineAttribute = "defines";
             static constexpr string_view kDefineSeparator = " "; // define 글에는 빈칸이 없다(`NAME` · `NAME=VALUE`)
 
             static void sortByReference( vector<MaterialTagEntry>& inoutList )
@@ -132,9 +132,9 @@ namespace sw
                 defines.append( define );
             }
             const XMLNode line = root.appendChild( Internal::kEntryName );
-            line.appendAttribute( Internal::kAssetAttr, string_view{ entry._reference } );
-            line.appendAttribute( Internal::kShaderAttr, string_view{ entry._shaderPath } );
-            line.appendAttribute( Internal::kDefineAttr, string_view{ defines } );
+            line.appendAttribute( Internal::kAssetAttribute, string_view{ entry._reference } );
+            line.appendAttribute( Internal::kShaderAttribute, string_view{ entry._shaderPath } );
+            line.appendAttribute( Internal::kDefineAttribute, string_view{ defines } );
         }
         return document.saveToString();
     }
@@ -153,8 +153,8 @@ namespace sw
         {
             if ( line.isNamed( Internal::kEntryName ) == false )
                 return unexpected( Error{ ErrorKind::InvalidArgument, "a material index line is not <Material asset shader defines>", sourceName } );
-            MaterialTagEntry entry{ string{ line.getAttributeText( Internal::kAssetAttr ) }, string{ line.getAttributeText( Internal::kShaderAttr ) }, {} };
-            for ( const string_view define : StringUtil::split( line.getAttributeText( Internal::kDefineAttr ), Internal::kDefineSeparator ) )
+            MaterialTagEntry entry{ string{ line.getAttributeText( Internal::kAssetAttribute ) }, string{ line.getAttributeText( Internal::kShaderAttribute ) }, {} };
+            for ( const string_view define : StringUtil::split( line.getAttributeText( Internal::kDefineAttribute ), Internal::kDefineSeparator ) )
             {
                 if ( define.empty() == false )
                     entry._listDefine.emplace_back( define );

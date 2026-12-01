@@ -582,11 +582,11 @@ namespace sw
         }
 
         // 지난 월드 행렬 — 패스당 한 번. 화면 속도를 쓰는 패스의 정점 셰이더만 읽는다. 안 걸리면 셰이더가 이번 행렬을 쓴다(속도는 카메라 움직임뿐).
-        const RHIStructuredBuffer& prevWorldBuffer = _state._gpuScene.getPrevInstanceWorldBuffer();
-        if ( prevWorldBuffer._buffer != nullptr && prevWorldBuffer._srv != kInvalidDescriptorIndex )
+        const RHIStructuredBuffer& previousWorldBuffer = _state._gpuScene.getPreviousInstanceWorldBuffer();
+        if ( previousWorldBuffer._buffer != nullptr && previousWorldBuffer._srv != kInvalidDescriptorIndex )
         {
-            context._resourceRegistry.registerBuffer( passConstantNames().get( EngineStructuredBuffer::PrevInstanceWorlds ), prevWorldBuffer._buffer, prevWorldBuffer._srv );
-            context._passValues.setUint( passConstantNames().get( PassConstant::SwPrevInstanceWorldCount ), _state._gpuScene.getPrevInstanceWorldCount() );
+            context._resourceRegistry.registerBuffer( passConstantNames().get( EngineStructuredBuffer::PreviousInstanceWorlds ), previousWorldBuffer._buffer, previousWorldBuffer._srv );
+            context._passValues.setUint( passConstantNames().get( PassConstant::SwPreviousInstanceWorldCount ), _state._gpuScene.getPreviousInstanceWorldCount() );
         }
 
         // 정점 애니메이션(VAT) 표 — 패스당 한 번. 시계는 게임 스레드의 군중 시계(스냅샷)라 인스턴스 시각 오프셋과 더하면 CPU 의 클립 시각이다.
@@ -701,7 +701,7 @@ namespace sw
     }
 
     bool FrameRecorder::bindForDraw( FramePassContext& context, RHIPipelineStateHandle pso, RHIBufferSRVIndex materialCb,
-                                     const RHITextureSRVIndex* pMaterialTexSRV, uint32 surfaceQuarterTurns )
+                                     const RHITextureSRVIndex* pMaterialTextureSRV, uint32 surfaceQuarterTurns )
     {
         if ( _pDevice == nullptr || context._pCmd == nullptr )
             return false;
@@ -756,7 +756,7 @@ namespace sw
         const BindlessIndexCheckSite  indexCheck{ _pDevice, context._passName };
         const BindlessIndexCheckSite* pIndexCheck = &indexCheck;
         ShaderParameterBinder::bindGraphics( *context._pCmd, *pLayout, context._resourceRegistry, context._passValues, context._passCb, context._passCbIndex, materialCb,
-                                             _pDevice->supportsNativeBindlessSampling(), pMaterialTexSRV, bCbUpToDate, bBindUpToDate, pIndexCheck );
+                                             _pDevice->supportsNativeBindlessSampling(), pMaterialTextureSRV, bCbUpToDate, bBindUpToDate, pIndexCheck );
 
         context._lastBindPSO           = pso;
         context._lastCbBuffer          = context._passCb;
@@ -1024,8 +1024,8 @@ namespace sw
         // 루트 상수 = { 머티리얼 원소 수 }. 그룹 안에서 같다.
         registerMaterialBuffer( context, headBinding, batchPSO );
         // 네이티브 bindless 는 배치 텍스처 칸이 비어 있다(번호는 머티리얼 원소에 있고, 생존 검사는 GPUScene::upload 가 한다).
-        const RHITextureSRVIndex* pEmulatedTexSRV = _pDevice->supportsNativeBindlessSampling() ? nullptr : headBinding._emulatedMaterialTextures._arrSRV;
-        if ( bindForDraw( context, batchPSO, headBinding._materialCb, pEmulatedTexSRV ) == false )
+        const RHITextureSRVIndex* pEmulatedTextureSRV = _pDevice->supportsNativeBindlessSampling() ? nullptr : headBinding._emulatedMaterialTextures._arrSRV;
+        if ( bindForDraw( context, batchPSO, headBinding._materialCb, pEmulatedTextureSRV ) == false )
             return false;
 #if !defined( SW_SHIPPING )
         // 렌더링 런타임 디버그(주 시점만 — 렌더 타깃 창이 보는 풀): 프레임 디버거의 멈춤 지점 뒤 드로우는 내지 않고, 통계는 삼각형 상한(GPU 컬링 전)을 센다.
@@ -1064,17 +1064,17 @@ namespace sw
         return true;
     }
 
-    void FrameRecorder::drawGroupArgs( FramePassContext& context, RHIBufferHandle argsBuffer, uint32 argsBase, uint32 firstArg, uint32 groupCount ) const
+    void FrameRecorder::drawGroupArgs( FramePassContext& context, RHIBufferHandle argsBuffer, uint32 argsBase, uint32 firstArgument, uint32 groupCount ) const
     {
         constexpr uint32 kStride = static_cast<uint32>( sizeof( RHIDrawIndexedIndirectCommand ) );
         const GPUScene&  scene   = _state._gpuScene;
         // 묶음이 압축 구간으로 빈틈없이 나뉘면 구간마다 살아남은 인자만 개수 버퍼로 그린다 — 아니면(구간 밖 배치가 섞였거나 패스가 더 잘게 끊었다) 원래 인자를 그대로 그린다.
-        if ( scene.hasCompactSegments() == false || GPUScene::isCompactSegmentSpan( scene.getCompactSegmentCounts(), firstArg, groupCount ) == false )
+        if ( scene.hasCompactSegments() == false || GPUScene::isCompactSegmentSpan( scene.getCompactSegmentCounts(), firstArgument, groupCount ) == false )
         {
-            context._pCmd->drawIndexedIndirect( argsBuffer, ( argsBase + firstArg ) * kStride, groupCount, nullptr, 0 );
+            context._pCmd->drawIndexedIndirect( argsBuffer, ( argsBase + firstArgument ) * kStride, groupCount, nullptr, 0 );
             return;
         }
-        for ( uint32 head = firstArg; head < firstArg + groupCount; head += scene.getCompactSegmentCounts()[head] )
+        for ( uint32 head = firstArgument; head < firstArgument + groupCount; head += scene.getCompactSegmentCounts()[head] )
         {
             context._pCmd->drawIndexedIndirect( argsBuffer, ( argsBase + scene.getCompactArgsElement( head ) ) * kStride, scene.getCompactSegmentCounts()[head], argsBuffer,
                                                 ( argsBase + scene.getCompactCountElement( head ) ) * kStride );
@@ -1263,14 +1263,14 @@ namespace sw
         }
     }
 
-    void FrameRecorder::drawFullscreen( FramePassContext& context, RHIPipelineStateHandle pso, uint32 quarterTurns, const RHITextureSRVIndex* pMaterialTexSRV, RHIBufferSRVIndex passBuffer )
+    void FrameRecorder::drawFullscreen( FramePassContext& context, RHIPipelineStateHandle pso, uint32 quarterTurns, const RHITextureSRVIndex* pMaterialTextureSRV, RHIBufferSRVIndex passBuffer )
     {
         // PSO 가 없으면 그리지 않는다 — 앞서 묶인 파이프라인이나 백엔드 기본 파이프라인으로 대신 그리지 않는다(없는 이유는 셋업이 알렸다).
         if ( context._pCmd == nullptr || pso == nullptr )
             return;
         setIdentityWorld( context );
         context.setPipeline( pso );
-        if ( bindForDraw( context, pso, kInvalidDescriptorIndex, pMaterialTexSRV, quarterTurns ) == false )
+        if ( bindForDraw( context, pso, kInvalidDescriptorIndex, pMaterialTextureSRV, quarterTurns ) == false )
             return;
         // 패스 버퍼는 PSO · 공통 바인딩 뒤에 건다. setPipelineState 가 슬롯 상태를 비운다.
         if ( passBuffer != kInvalidDescriptorIndex )

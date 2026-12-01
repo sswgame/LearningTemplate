@@ -55,7 +55,7 @@ namespace sw::editor
          * @details 그 텍스처는 에디터 UI 캡처에서 뺀다(`EditorUICaptureSubsystem::setTextureExcluded`) — 게임의 사진처럼 개발 겹치기는 캡처 뒤의 층이다.
          *          유니티 게임 뷰의 Stats 겹치기 · 언리얼 PIE 뷰포트의 `stat` 이 게임 화면 위 따로 그려지는 것과 같다.
          */
-        void drawDevOverlay( const float2& imagePos, const float2& imageSize );
+        void drawDevOverlay( const float2& imagePosition, const float2& imageSize );
         /** @brief 개발 겹치기 텍스처의 ImGui 등록을 렌더 텍스처 핸들에 맞춥니다(바뀌었으면 옛 것을 놓고 새로 등록한다). */
         void syncDevOverlayTexture();
         void releaseDevOverlayTexture();

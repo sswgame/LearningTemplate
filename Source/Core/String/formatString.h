@@ -823,9 +823,9 @@ namespace sw
                 if constexpr ( std::is_same_v<std::decay_t<std::remove_pointer_t<DecayT>>, utf8> ||
                                std::is_same_v<std::decay_t<std::remove_pointer_t<DecayT>>, utf16> )
                 {
-                    const string utf8Str = toUTF8String( value );
-                    const uint32 len     = MathUtil::min( static_cast<uint32>( utf8Str.size() ), static_cast<uint32>( kTempBufferSize - 1 ) );
-                    Memory::copy( pBuf, utf8Str.data(), len );
+                    const string utf8String = toUTF8String( value );
+                    const uint32 len        = MathUtil::min( static_cast<uint32>( utf8String.size() ), static_cast<uint32>( kTempBufferSize - 1 ) );
+                    Memory::copy( pBuf, utf8String.data(), len );
                     pBuf[len] = '\0';
                     return len;
                 }
@@ -850,9 +850,9 @@ namespace sw
             }
             else
             {
-                const string utf8Str = toUTF8String( value );
-                const uint32 len     = MathUtil::min( static_cast<uint32>( utf8Str.size() ), static_cast<uint32>( kTempBufferSize - 1 ) );
-                Memory::copy( pBuf, utf8Str.data(), len );
+                const string utf8String = toUTF8String( value );
+                const uint32 len        = MathUtil::min( static_cast<uint32>( utf8String.size() ), static_cast<uint32>( kTempBufferSize - 1 ) );
+                Memory::copy( pBuf, utf8String.data(), len );
                 pBuf[len] = '\0';
                 return len;
             }

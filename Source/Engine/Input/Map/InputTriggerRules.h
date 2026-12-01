@@ -63,7 +63,7 @@ namespace sw
     /** @brief 바인딩 하나를 한 프레임 진행할 때 맵이 읽어 넘기는 눌림입니다. */
     struct InputBindingSample
     {
-        int2 _mousePos{};             ///< 이번 프레임 포인터 위치(연타 거리 · 끌기 문턱)
+        int2 _mousePosition{};        ///< 이번 프레임 포인터 위치(연타 거리 · 끌기 문턱)
         bool _bDown{ false };         ///< 게임이 보는 눌림(레이어가 켜져 있고 가리지 않은 입력)
         bool _bPhysicalDown{ false }; ///< 가림과 상관없는 장치 눌림
         bool _bLive{ false };         ///< 바인딩이 보이는지(레이어가 켜져 있고, 콘솔이 눌린 키를 가리지 않음)
@@ -103,8 +103,8 @@ namespace sw
     private:
         bool evaluateTrigger( const ActionBinding& binding, const InputBindingState& state, float32 deltaSeconds ) const;
         /** @brief 눌림이 시작된 프레임에 연타 횟수를 세어 `_bDoubleClicked` 를 정합니다. */
-        void advanceTapStreak( const ActionBinding& binding, InputBindingState& state, uint32 requiredTaps, float32 doubleWindow, const int2& mousePos ) const;
+        void advanceTapStreak( const ActionBinding& binding, InputBindingState& state, uint32 requiredTaps, float32 doubleWindow, const int2& mousePosition ) const;
         /** @brief 눌린 바인딩의 포인터가 이번 누름 위치(`_lastPress`)에서 끌기 문턱을 넘었는지 갱신합니다(`_bDragged` · `_bDragStarted`). */
-        void advanceDrag( const ActionBinding& binding, InputBindingState& state, const int2& mousePos ) const;
+        void advanceDrag( const ActionBinding& binding, InputBindingState& state, const int2& mousePosition ) const;
     };
 } // namespace sw

@@ -139,22 +139,22 @@ namespace sw
          * @details `requestAsset` 과 `requestAssetData` 가 함께 쓴다. 폴백을 따로 두면 완료를 절반씩만 하게 된다(존재 콜백만,
          *          데이터 콜백만 비우기).
          */
-        void startRequestLocked( const string& pathStr, uint64 generation, bool bFetchData, Priority priority ) SW_REQUIRES_LOCK( _mutex );
+        void startRequestLocked( const string& pathString, uint64 generation, bool bFetchData, Priority priority ) SW_REQUIRES_LOCK( _mutex );
         /**
          * @brief 결과를 기록하고 진행 테이블을 지운 뒤 두 콜백 목록을 완료 큐로 옮깁니다. 태스크 완료, IO 완료, 동기 폴백이 같은 경로를 씁니다. `_mutex` 를 쥔 채 부릅니다.
          * @param bytes 데이터 콜백에 넘길 바이트. 마지막 콜백이 가져가고 나머지는 사본을 받습니다.
          */
-        void completeRequestLocked( const string& pathStr, bool bSuccess, vector<uint8>&& bytes );
+        void completeRequestLocked( const string& pathString, bool bSuccess, vector<uint8>&& bytes );
         /** @brief 에셋을 찾아 바이트 읽기를 비동기 IO 에 요청합니다(찾기 태스크, 워커). `_mutex` 를 쥐지 않고 부릅니다(IO 에 제출한 뒤에는 완료가 이 스레드에서 바로 올 수 있습니다). */
-        void issueDataRead( const string& pathStr, uint64 generation, Priority priority );
+        void issueDataRead( const string& pathString, uint64 generation, Priority priority );
         /** @brief 비동기 IO 가 끝났을 때 부릅니다(태스크 워커). 세대가 맞으면 요청을 끝냅니다. */
-        void onDataRead( const string& pathStr, uint64 generation, bool bSuccess, vector<uint8>& bytes );
+        void onDataRead( const string& pathString, uint64 generation, bool bSuccess, vector<uint8>& bytes );
         /** @brief 완료 항목을 `update` 가 꺼내 갈 큐에 넣습니다. `_mutex` 를 쥔 채 불러도 됩니다(다른 잠금입니다). */
         void pushCompleted( CompletedItem&& item );
         /** @brief 진행 테이블에서 뺀 읽기 핸들을 `shutdown` 이 기다리도록 보관합니다. 끝난 핸들은 이때 버립니다. `_mutex` 를 쥔 채 부릅니다. */
         void retainDetachedIOLocked( const AsyncReadHandle& handle ) SW_REQUIRES_LOCK( _mutex );
         /** @brief 경로 하나의 요청을 통째로 거둡니다 — 남은 요청자 모두 실패, 걸린 읽기 멈춤, 세대 올림. 멈출 읽기 핸들을 @p outIOHandle 에 줍니다. */
-        void cancelPathLocked( const string& pathStr, AsyncReadHandle& outIOHandle ) SW_REQUIRES_LOCK( _mutex );
+        void cancelPathLocked( const string& pathString, AsyncReadHandle& outIOHandle ) SW_REQUIRES_LOCK( _mutex );
 
     private:
         mutable mutex _mutex;

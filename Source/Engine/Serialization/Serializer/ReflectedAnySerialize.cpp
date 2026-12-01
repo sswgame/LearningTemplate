@@ -15,21 +15,21 @@ namespace sw
     {
         struct ReflectAnyInternal
         {
-            static void writeReflectAnyBinary( const void* pPtr, vector<uint8>& listBuf )
+            static void writeReflectAnyBinary( const void* pPtr, vector<uint8>& listBuffer )
             {
                 const ReflectedAny& any        = *static_cast<const ReflectedAny*>( pPtr );
                 const string_view   fqn        = any._typeFqn.view();
-                const uint32        nameLen    = static_cast<uint32>( fqn.size() );
-                const uint32        blobLen    = static_cast<uint32>( any._bytes.size() );
-                const uint8*        pNameBytes = reinterpret_cast<const uint8*>( &nameLen );
-                const uint8*        pBlobBytes = reinterpret_cast<const uint8*>( &blobLen );
+                const uint32        nameLength = static_cast<uint32>( fqn.size() );
+                const uint32        blobLength = static_cast<uint32>( any._bytes.size() );
+                const uint8*        pNameBytes = reinterpret_cast<const uint8*>( &nameLength );
+                const uint8*        pBlobBytes = reinterpret_cast<const uint8*>( &blobLength );
 
-                listBuf.reserve( listBuf.size() + sizeof( uint32 ) * 2 + fqn.size() + any._bytes.size() );
-                listBuf.insert( listBuf.end(), pNameBytes, pNameBytes + sizeof( uint32 ) );
-                listBuf.insert( listBuf.end(), reinterpret_cast<const uint8*>( fqn.data() ),
-                                reinterpret_cast<const uint8*>( fqn.data() ) + fqn.size() );
-                listBuf.insert( listBuf.end(), pBlobBytes, pBlobBytes + sizeof( uint32 ) );
-                listBuf.insert( listBuf.end(), any._bytes.begin(), any._bytes.end() );
+                listBuffer.reserve( listBuffer.size() + sizeof( uint32 ) * 2 + fqn.size() + any._bytes.size() );
+                listBuffer.insert( listBuffer.end(), pNameBytes, pNameBytes + sizeof( uint32 ) );
+                listBuffer.insert( listBuffer.end(), reinterpret_cast<const uint8*>( fqn.data() ),
+                                   reinterpret_cast<const uint8*>( fqn.data() ) + fqn.size() );
+                listBuffer.insert( listBuffer.end(), pBlobBytes, pBlobBytes + sizeof( uint32 ) );
+                listBuffer.insert( listBuffer.end(), any._bytes.begin(), any._bytes.end() );
             }
 
             [[nodiscard]] static bool readReflectAnyBinary( void* pPtr, const uint8* pData, size_t size, size_t& offset )

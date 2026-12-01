@@ -1381,10 +1381,10 @@ namespace sw
             {
                 // 끝나면 "지금 실행 중인 태스크" 를 되돌린다 — 남겨 두면 끝난 태스크가 이 스레드의 현재 태스크로 남아 뒤에 만드는 태스크가 그
                 // 자식이 된다(영영 끝나지 않는다).
-                TaskNode* pPrevRunningTask     = t_pCurrentRunningTask;
-                t_pCurrentRunningTask          = pNode;
-                const Priority prevPriority    = t_threadState._runningPriority;
-                t_threadState._runningPriority = pNode->_priority; // 본문 안의 `parallelFor` 이 물려받는다
+                TaskNode* pPreviousRunningTask  = t_pCurrentRunningTask;
+                t_pCurrentRunningTask           = pNode;
+                const Priority previousPriority = t_threadState._runningPriority;
+                t_threadState._runningPriority  = pNode->_priority; // 본문 안의 `parallelFor` 이 물려받는다
                 const ScopedMemoryTag    taskMemoryTag{ pNode->_memoryTag };
                 const DiskIOAllowedScope allowDiskIO; // 기다리다 돕는 스레드(렌더 스레드)의 금지는 그 스레드의 코드에만 걸린다
                 const TaskProfileZone    zone = TaskProfileHook::beginZone( pNode->getName(), TaskProfileZoneKind::Execute );
@@ -1396,8 +1396,8 @@ namespace sw
                 }
 
                 TaskProfileHook::endZone( zone );
-                t_threadState._runningPriority = prevPriority;
-                t_pCurrentRunningTask          = pPrevRunningTask;
+                t_threadState._runningPriority = previousPriority;
+                t_pCurrentRunningTask          = pPreviousRunningTask;
             }
 
             // 본문 분(1)을 차감한다. 0 이 되면 자식도 모두 끝난 것이고, 아니면 마지막 자식이 완료를 처리한다.

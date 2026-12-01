@@ -738,45 +738,45 @@ namespace sw::editor
         }
 
         /** @brief 붓질 기록을 되돌리기 단계 인자로 씁니다(`UndoStep` — 리로드를 넘는 데이터). */
-        void writeUndoArg( Archive& archive, const TerrainBrushToolInternal::EditRecord& record )
+        void writeUndoArgument( Archive& archive, const TerrainBrushToolInternal::EditRecord& record )
         {
-            editor::writeUndoArg( archive, record._object );
-            editor::writeUndoArg( archive, record._rect );
-            editor::writeUndoArg( archive, record._listHeightBefore );
-            editor::writeUndoArg( archive, record._listHeightAfter );
-            editor::writeUndoArg( archive, record._listWeightBefore );
-            editor::writeUndoArg( archive, record._listWeightAfter );
-            editor::writeUndoArg( archive, record._listHoleBefore );
-            editor::writeUndoArg( archive, record._listHoleAfter );
-            editor::writeUndoArg( archive, record._target );
+            editor::writeUndoArgument( archive, record._object );
+            editor::writeUndoArgument( archive, record._rect );
+            editor::writeUndoArgument( archive, record._listHeightBefore );
+            editor::writeUndoArgument( archive, record._listHeightAfter );
+            editor::writeUndoArgument( archive, record._listWeightBefore );
+            editor::writeUndoArgument( archive, record._listWeightAfter );
+            editor::writeUndoArgument( archive, record._listHoleBefore );
+            editor::writeUndoArgument( archive, record._listHoleAfter );
+            editor::writeUndoArgument( archive, record._target );
         }
 
-        [[nodiscard]] bool readUndoArg( Archive& archive, TerrainBrushToolInternal::EditRecord& outRecord )
+        [[nodiscard]] bool readUndoArgument( Archive& archive, TerrainBrushToolInternal::EditRecord& outRecord )
         {
-            return editor::readUndoArg( archive, outRecord._object ) && editor::readUndoArg( archive, outRecord._rect ) && editor::readUndoArg( archive, outRecord._listHeightBefore ) &&
-                   editor::readUndoArg( archive, outRecord._listHeightAfter ) && editor::readUndoArg( archive, outRecord._listWeightBefore ) &&
-                   editor::readUndoArg( archive, outRecord._listWeightAfter ) && editor::readUndoArg( archive, outRecord._listHoleBefore ) &&
-                   editor::readUndoArg( archive, outRecord._listHoleAfter ) && editor::readUndoArg( archive, outRecord._target );
+            return editor::readUndoArgument( archive, outRecord._object ) && editor::readUndoArgument( archive, outRecord._rect ) && editor::readUndoArgument( archive, outRecord._listHeightBefore ) &&
+                   editor::readUndoArgument( archive, outRecord._listHeightAfter ) && editor::readUndoArgument( archive, outRecord._listWeightBefore ) &&
+                   editor::readUndoArgument( archive, outRecord._listWeightAfter ) && editor::readUndoArgument( archive, outRecord._listHoleBefore ) &&
+                   editor::readUndoArgument( archive, outRecord._listHoleAfter ) && editor::readUndoArgument( archive, outRecord._target );
         }
 
         /** @brief 크기 바꾸기 기록을 되돌리기 단계 인자로 씁니다. */
-        void writeUndoArg( Archive& archive, const TerrainBrushToolInternal::ResizeRecord& record )
+        void writeUndoArgument( Archive& archive, const TerrainBrushToolInternal::ResizeRecord& record )
         {
-            editor::writeUndoArg( archive, record._object );
-            editor::writeUndoArg( archive, record._resolutionBefore );
-            editor::writeUndoArg( archive, record._resolutionAfter );
-            editor::writeUndoArg( archive, record._listHeightBefore );
-            editor::writeUndoArg( archive, record._listHeightAfter );
-            editor::writeUndoArg( archive, record._listHoleBefore );
-            editor::writeUndoArg( archive, record._listHoleAfter );
+            editor::writeUndoArgument( archive, record._object );
+            editor::writeUndoArgument( archive, record._resolutionBefore );
+            editor::writeUndoArgument( archive, record._resolutionAfter );
+            editor::writeUndoArgument( archive, record._listHeightBefore );
+            editor::writeUndoArgument( archive, record._listHeightAfter );
+            editor::writeUndoArgument( archive, record._listHoleBefore );
+            editor::writeUndoArgument( archive, record._listHoleAfter );
         }
 
-        [[nodiscard]] bool readUndoArg( Archive& archive, TerrainBrushToolInternal::ResizeRecord& outRecord )
+        [[nodiscard]] bool readUndoArgument( Archive& archive, TerrainBrushToolInternal::ResizeRecord& outRecord )
         {
-            return editor::readUndoArg( archive, outRecord._object ) && editor::readUndoArg( archive, outRecord._resolutionBefore ) &&
-                   editor::readUndoArg( archive, outRecord._resolutionAfter ) && editor::readUndoArg( archive, outRecord._listHeightBefore ) &&
-                   editor::readUndoArg( archive, outRecord._listHeightAfter ) && editor::readUndoArg( archive, outRecord._listHoleBefore ) &&
-                   editor::readUndoArg( archive, outRecord._listHoleAfter );
+            return editor::readUndoArgument( archive, outRecord._object ) && editor::readUndoArgument( archive, outRecord._resolutionBefore ) &&
+                   editor::readUndoArgument( archive, outRecord._resolutionAfter ) && editor::readUndoArgument( archive, outRecord._listHeightBefore ) &&
+                   editor::readUndoArgument( archive, outRecord._listHeightAfter ) && editor::readUndoArgument( archive, outRecord._listHoleBefore ) &&
+                   editor::readUndoArgument( archive, outRecord._listHoleAfter );
         }
     } // namespace
 

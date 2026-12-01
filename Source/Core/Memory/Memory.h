@@ -464,7 +464,7 @@ namespace sw
     {
         /** @brief 현재 태그를 저장하고 @p tag 로 바꿉니다. */
         explicit ScopedMemoryTag( MemoryTag tag )
-            : _prevTag{ kMemoryTagScopesEnabled ? Memory::getCurrentMemoryTag() : MemoryTag::Unknown }
+            : _previousTag{ kMemoryTagScopesEnabled ? Memory::getCurrentMemoryTag() : MemoryTag::Unknown }
         {
             if constexpr ( kMemoryTagScopesEnabled )
                 Memory::setCurrentMemoryTag( tag );
@@ -479,11 +479,11 @@ namespace sw
         ~ScopedMemoryTag()
         {
             if constexpr ( kMemoryTagScopesEnabled )
-                Memory::setCurrentMemoryTag( _prevTag );
+                Memory::setCurrentMemoryTag( _previousTag );
         }
 
     private:
-        MemoryTag _prevTag;
+        MemoryTag _previousTag;
     };
 
     /**

@@ -23,9 +23,9 @@ namespace sw
             hashed_string( kTypeName ),
             []( const void* pPtr )
         { return static_cast<const CatalogKeyBase*>( pPtr )->toText(); },
-            []( void* pPtr, string_view strView )
+            []( void* pPtr, string_view stringView )
         {
-            static_cast<CatalogKeyBase*>( pPtr )->assignText( strView );
+            static_cast<CatalogKeyBase*>( pPtr )->assignText( stringView );
             return true;
         } );
     }

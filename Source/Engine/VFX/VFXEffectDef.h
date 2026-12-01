@@ -41,7 +41,7 @@ namespace sw
     ENUM()
     enum class VFXBlendMode : uint8
     {
-        Alpha,    ///< SrcAlpha / InvSrcAlpha
+        Alpha,    ///< SrcAlpha / InvSourceAlpha
         Additive, ///< SrcAlpha / One — 불꽃 · 빛줄기
     };
 

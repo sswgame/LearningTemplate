@@ -226,7 +226,7 @@ namespace sw::editor
                         bChanged = true;
                     EditorWidgets::drawTooltip( SW_LOCKEY( "EdCommon", "Vec3AxisDrag" ) );
                 }
-                ImGui::PopItemWidth(); // drawVec3Control 의 PushMultiItemsWidths 가 축마다 넣은 폭 하나
+                ImGui::PopItemWidth(); // drawVector3Control 의 PushMultiItemsWidths 가 축마다 넣은 폭 하나
                 ImGui::SameLine();
                 return bChanged;
             }
@@ -294,7 +294,7 @@ namespace sw::editor
         return bActive ? EditInteraction::Continuous : EditInteraction::Commit;
     }
 
-    bool EditorWidgets::drawVec3Control( const utf8* pLabel, float3& values, float32 resetValue, float32 columnWidth, float32 speed )
+    bool EditorWidgets::drawVector3Control( const utf8* pLabel, float3& values, float32 resetValue, float32 columnWidth, float32 speed )
     {
         const EditorIDScope labelID( pLabel );
 
@@ -733,8 +733,8 @@ namespace sw::editor
                                                                   &EditorWidgetsInternal::resizeStringCallback, &text );
         if ( StringUtil::isNullOrEmpty( pHint ) == false && text.empty() && ImGui::IsItemActive() == false )
         {
-            const ImVec2 hintPos{ ImGui::GetItemRectMin().x + ImGui::GetStyle().FramePadding.x, ImGui::GetItemRectMin().y + ImGui::GetStyle().FramePadding.y };
-            ImGui::GetWindowDrawList()->AddText( hintPos, ImGui::GetColorU32( ImGuiCol_TextDisabled ), pHint );
+            const ImVec2 hintPosition{ ImGui::GetItemRectMin().x + ImGui::GetStyle().FramePadding.x, ImGui::GetItemRectMin().y + ImGui::GetStyle().FramePadding.y };
+            ImGui::GetWindowDrawList()->AddText( hintPosition, ImGui::GetColorU32( ImGuiCol_TextDisabled ), pHint );
         }
         return bChanged;
     }
@@ -1520,7 +1520,7 @@ namespace sw::editor
 
     void EditorStyleScope::push( const EditorStyleTextWrap& wrap )
     {
-        ImGui::PushTextWrapPos( wrap._wrapPosX );
+        ImGui::PushTextWrapPos( wrap._wrapPositionX );
         ++_wrapCount;
     }
 

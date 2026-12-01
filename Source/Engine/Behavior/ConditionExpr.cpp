@@ -144,19 +144,19 @@ namespace sw
         /** @brief 호출 `이름( … )` 의 인자를 읽어 명령을 더합니다. 여는 괄호는 이미 넘겼습니다. */
         void readCall( string_view name )
         {
-            const size_t closePos = _text.find( ')', _position );
-            if ( closePos == string_view::npos )
+            const size_t closePosition = _text.find( ')', _position );
+            if ( closePosition == string_view::npos )
             {
                 fail( "a call has no closing parenthesis" );
                 return;
             }
-            const string_view argumentText = _text.substr( _position, closePos - _position );
+            const string_view argumentText = _text.substr( _position, closePosition - _position );
             if ( argumentText.find( '(' ) != string_view::npos )
             {
                 fail( "call arguments cannot nest" );
                 return;
             }
-            _position                    = closePos + 1;
+            _position                    = closePosition + 1;
             const ConditionEntry* pEntry = ConditionRegistry::find( name );
             if ( pEntry == nullptr )
             {

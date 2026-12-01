@@ -17,12 +17,12 @@ namespace sw
     {
         struct PackChunkManifestInternal
         {
-            static constexpr const utf8* kRootName  = "PackChunks";
-            static constexpr const utf8* kChunkName = "Chunk";
-            static constexpr const utf8* kPackName  = "Pack";
-            static constexpr const utf8* kSceneName = "Scene";
-            static constexpr const utf8* kNameAttr  = "name";
-            static constexpr const utf8* kIDAttr    = "id";
+            static constexpr const utf8* kRootName      = "PackChunks";
+            static constexpr const utf8* kChunkName     = "Chunk";
+            static constexpr const utf8* kPackName      = "Pack";
+            static constexpr const utf8* kSceneName     = "Scene";
+            static constexpr const utf8* kNameAttribute = "name";
+            static constexpr const utf8* kIDAttribute   = "id";
 
             /** @brief 팩은 목록과 같은 폴더의 파일이다 — 폴더를 벗어나는 이름을 받지 않는다. */
             static bool isPlainFileName( string_view name ) { return name.empty() == false && name.find_first_of( "/\\" ) == string_view::npos && name != ".."; }
@@ -51,7 +51,7 @@ namespace sw
         for ( XMLNode chunk = root.findChild( Internal::kChunkName ); chunk.isValid(); chunk = chunk.findNextSibling( Internal::kChunkName ) )
         {
             PackChunkFiles& files = outManifest._listChunk.emplace_back();
-            files._name           = string( chunk.getAttributeText( Internal::kNameAttr ) );
+            files._name           = string( chunk.getAttributeText( Internal::kNameAttribute ) );
             for ( XMLNode pack = chunk.findChild( Internal::kPackName ); pack.isValid(); pack = pack.findNextSibling( Internal::kPackName ) )
             {
                 const string_view packName = pack.getText();
@@ -71,7 +71,7 @@ namespace sw
         for ( XMLNode scene = root.findChild( Internal::kSceneName ); scene.isValid(); scene = scene.findNextSibling( Internal::kSceneName ) )
         {
             PackSceneEntry& entry = outManifest._listScene.emplace_back();
-            entry._sceneID        = PathText::normalizePath( scene.getAttributeText( Internal::kIDAttr ) ).str();
+            entry._sceneID        = PathText::normalizePath( scene.getAttributeText( Internal::kIDAttribute ) ).str();
             for ( XMLNode chunk = scene.findChild( Internal::kChunkName ); chunk.isValid(); chunk = chunk.findNextSibling( Internal::kChunkName ) )
             {
                 entry._listChunk.emplace_back( chunk.getText() ); // 다른 도메인의 청크일 수 있다 — 합친 뒤 씬을 열 때 본다(`appendScenePackFiles`)
@@ -88,7 +88,7 @@ namespace sw
         for ( const PackChunkFiles& files : manifest._listChunk )
         {
             const XMLNode chunk = root.appendChild( Internal::kChunkName );
-            chunk.appendAttribute( Internal::kNameAttr, string_view( files._name ) );
+            chunk.appendAttribute( Internal::kNameAttribute, string_view( files._name ) );
             for ( const string& packName : files._listPackFileName )
             {
                 chunk.appendChild( Internal::kPackName, packName );
@@ -97,7 +97,7 @@ namespace sw
         for ( const PackSceneEntry& entry : manifest._listScene )
         {
             const XMLNode scene = root.appendChild( Internal::kSceneName );
-            scene.appendAttribute( Internal::kIDAttr, string_view( entry._sceneID ) );
+            scene.appendAttribute( Internal::kIDAttribute, string_view( entry._sceneID ) );
             for ( const string& chunkName : entry._listChunk )
             {
                 scene.appendChild( Internal::kChunkName, chunkName );

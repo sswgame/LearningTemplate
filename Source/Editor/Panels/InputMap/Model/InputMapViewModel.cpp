@@ -117,20 +117,20 @@ namespace sw::editor
         GamepadDevice* pGamepad = input.getGamepad( 0 );
         if ( pGamepad != nullptr && pGamepad->isConnected() )
         {
-            const float2 vecLeftStick1 = pGamepad->getLeftStick();
-            lx                         = vecLeftStick1._x;
-            ly                         = vecLeftStick1._y;
-            lt                         = pGamepad->getLeftTrigger();
-            rt                         = pGamepad->getRightTrigger();
+            const float2 vectorLeftStick1 = pGamepad->getLeftStick();
+            lx                            = vectorLeftStick1._x;
+            ly                            = vectorLeftStick1._y;
+            lt                            = pGamepad->getLeftTrigger();
+            rt                            = pGamepad->getRightTrigger();
         }
 
-        const int2   vecMouseDelta1 = input.getMouseDelta();
-        const uint32 offset         = _plot._offset;
+        const int2   vectorMouseDelta1 = input.getMouseDelta();
+        const uint32 offset            = _plot._offset;
 
         _plot._arrLeftStickX[offset]  = lx;
         _plot._arrLeftStickY[offset]  = ly;
-        _plot._arrMouseDeltaX[offset] = static_cast<float32>( vecMouseDelta1._x );
-        _plot._arrMouseDeltaY[offset] = static_cast<float32>( vecMouseDelta1._y );
+        _plot._arrMouseDeltaX[offset] = static_cast<float32>( vectorMouseDelta1._x );
+        _plot._arrMouseDeltaY[offset] = static_cast<float32>( vectorMouseDelta1._y );
         _plot._arrTriggerL[offset]    = lt;
         _plot._arrTriggerR[offset]    = rt;
 

@@ -25,7 +25,7 @@
 		<bind source="Key" code="Digit4"/>
 	</action>
 
-	<action name="Farm.SeedPrev" layer="Farming" trigger="Pressed">
+	<action name="Farm.SeedPrevious" layer="Farming" trigger="Pressed">
 		<bind source="Key" code="Q"/>
 	</action>
 

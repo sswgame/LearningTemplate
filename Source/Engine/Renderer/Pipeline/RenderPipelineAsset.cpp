@@ -243,7 +243,7 @@ namespace sw
     {
         // 규칙은 여기 한 곳이다 — 입력은 읽기(SRV), 출력은 버퍼면 UAV · 텍스처면 렌더 타깃(깊이 히스토리 복사 같은 그리기), 규칙 밖은 세 목록(언리얼 RDG 패스 파라미터의 접근 하나).
         vector<RenderGraphResourceAccess> listAccess;
-        listAccess.reserve( pass._listInput.size() + pass._listOutput.size() + pass._listIndirectArgs.size() + pass._listCopySource.size() + pass._listCopyDest.size() );
+        listAccess.reserve( pass._listInput.size() + pass._listOutput.size() + pass._listIndirectArgs.size() + pass._listCopySource.size() + pass._listCopyDestination.size() );
         const auto append = [this, &listAccess]( const vector<string>& listName, RenderGraphAccess bufferAccess, RenderGraphAccess textureAccess )
         {
             for ( const string& name : listName )
@@ -264,7 +264,7 @@ namespace sw
         append( pass._listOutput, RenderGraphAccess::UnorderedAccess, RenderGraphAccess::RenderTarget );
         append( pass._listIndirectArgs, RenderGraphAccess::IndirectArgs, RenderGraphAccess::IndirectArgs );
         append( pass._listCopySource, RenderGraphAccess::CopySource, RenderGraphAccess::CopySource );
-        append( pass._listCopyDest, RenderGraphAccess::CopyDest, RenderGraphAccess::CopyDest );
+        append( pass._listCopyDestination, RenderGraphAccess::CopyDestination, RenderGraphAccess::CopyDestination );
         return listAccess;
     }
 
@@ -760,7 +760,7 @@ namespace sw
                             report( "RenderPipelineAsset.FramePassOutputNotResource", pass._name, "an output is not in _listResource" );
                     }
                     // 규칙 밖 접근(간접 인자 · 복사)도 선언한 자원이고, 간접 인자는 버퍼다.
-                    for ( const vector<string>* pListName : { &pass._listIndirectArgs, &pass._listCopySource, &pass._listCopyDest } )
+                    for ( const vector<string>* pListName : { &pass._listIndirectArgs, &pass._listCopySource, &pass._listCopyDestination } )
                     {
                         for ( const string& name : *pListName )
                         {
@@ -774,7 +774,7 @@ namespace sw
                     // 한 패스의 한 이름은 접근 하나다 — 둘이면 어느 상태로 둘지 정할 수 없다(그래프의 `Renderer.GraphDuplicateAccess` 와 같은 규칙을 로드에서 먼저 막는다).
                     {
                         vector<const string*> listSeen;
-                        for ( const vector<string>* pListName : { &pass._listInput, &pass._listOutput, &pass._listIndirectArgs, &pass._listCopySource, &pass._listCopyDest } )
+                        for ( const vector<string>* pListName : { &pass._listInput, &pass._listOutput, &pass._listIndirectArgs, &pass._listCopySource, &pass._listCopyDestination } )
                         {
                             for ( const string& name : *pListName )
                             {
@@ -1292,7 +1292,7 @@ namespace sw
                     ++issueCount;
                 }
                 // 간접 인자 · 복사 목록은 프레임 자원의 접근이다 — 뷰 패스의 입출력은 첨부라 규칙 밖 접근이 없다.
-                if ( pass._listIndirectArgs.empty() == false || pass._listCopySource.empty() == false || pass._listCopyDest.empty() == false )
+                if ( pass._listIndirectArgs.empty() == false || pass._listCopySource.empty() == false || pass._listCopyDestination.empty() == false )
                 {
                     SW_LOG_ERROR_ID( "RenderPipelineAsset.PassFrameAccessList", "[%#] pass '%#': _listIndirectArgs, _listCopySource and _listCopyDest are only for frame passes (_listFramePass)", sourcePath,
                                      pass._name );

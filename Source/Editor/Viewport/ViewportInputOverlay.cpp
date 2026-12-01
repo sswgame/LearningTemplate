@@ -21,9 +21,9 @@ namespace sw::editor
             static constexpr float32 kBoxHeight = 130.0f;
 
             /** @brief 설정의 모서리 · 배율 · 불투명도로 상자 자리를 정합니다. */
-            ViewportInputOverlayFrame( ImDrawList* pDrawList, const ViewportInputOverlay& overlay, const ImVec2& viewportScreenPos, const ImVec2& viewportSize )
+            ViewportInputOverlayFrame( ImDrawList* pDrawList, const ViewportInputOverlay& overlay, const ImVec2& viewportScreenPosition, const ImVec2& viewportSize )
                 : _pDrawList{ pDrawList }
-                , _boxMin{ computeBoxMin( overlay, viewportScreenPos, viewportSize ) }
+                , _boxMin{ computeBoxMin( overlay, viewportScreenPosition, viewportSize ) }
                 , _scale{ overlay._scale }
                 , _alpha{ static_cast<float32>( static_cast<uint8>( 255.0f * overlay._opacity ) ) / 255.0f }
             {
@@ -99,15 +99,15 @@ namespace sw::editor
             };
 
             /** @brief 설정의 모서리에 맞춰 상자의 왼쪽 위를 정합니다. */
-            static ImVec2 computeBoxMin( const ViewportInputOverlay& overlay, const ImVec2& viewportScreenPos, const ImVec2& viewportSize )
+            static ImVec2 computeBoxMin( const ViewportInputOverlay& overlay, const ImVec2& viewportScreenPosition, const ImVec2& viewportSize )
             {
                 constexpr float32 kMargin = 15.0f;
                 const float32     boxW    = kBoxWidth * overlay._scale;
                 const float32     boxH    = kBoxHeight * overlay._scale;
-                const float32     left    = viewportScreenPos.x + kMargin;
-                const float32     right   = viewportScreenPos.x + viewportSize.x - boxW - kMargin;
-                const float32     top     = viewportScreenPos.y + kMargin;
-                const float32     bottom  = viewportScreenPos.y + viewportSize.y - boxH - kMargin;
+                const float32     left    = viewportScreenPosition.x + kMargin;
+                const float32     right   = viewportScreenPosition.x + viewportSize.x - boxW - kMargin;
+                const float32     top     = viewportScreenPosition.y + kMargin;
+                const float32     bottom  = viewportScreenPosition.y + viewportSize.y - boxH - kMargin;
                 const bool        bRight  = overlay._position == UICorner::TopRight || overlay._position == UICorner::BottomRight;
                 const bool        bBottom = overlay._position == UICorner::BottomLeft || overlay._position == UICorner::BottomRight;
                 return ImVec2( bRight ? right : left, bBottom ? bottom : top );
@@ -141,13 +141,13 @@ namespace sw::editor
         };
     } // namespace
 
-    void ViewportInputOverlay::draw( ImDrawList* pDrawList, const ImVec2& viewportScreenPos, const ImVec2& viewportSize, const ViewportInputOverlayState& state ) const
+    void ViewportInputOverlay::draw( ImDrawList* pDrawList, const ImVec2& viewportScreenPosition, const ImVec2& viewportSize, const ViewportInputOverlayState& state ) const
     {
         const bool bOverlayHidden = pDrawList == nullptr || _bEnabled == SW_FALSE;
         if ( bOverlayHidden )
             return;
 
-        const ViewportInputOverlayFrame frame{ pDrawList, *this, viewportScreenPos, viewportSize };
+        const ViewportInputOverlayFrame frame{ pDrawList, *this, viewportScreenPosition, viewportSize };
         frame.drawBackground();
         if ( _bShowStick == SW_TRUE )
             frame.drawSticksAndTriggers( state );

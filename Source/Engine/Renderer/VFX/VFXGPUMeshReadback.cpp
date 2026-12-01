@@ -72,7 +72,7 @@ namespace sw
         meta._emitterCount = 0;
         vector<RHIBufferTransition> listBefore;
         vector<RHIBufferTransition> listAfter;
-        listBefore.push_back( RHIBufferTransition{ _probeBuffer._buffer, RHIBufferState::CopyDest } );
+        listBefore.push_back( RHIBufferTransition{ _probeBuffer._buffer, RHIBufferState::CopyDestination } );
         listBefore.push_back( RHIBufferTransition{ mainIndirectArgs, RHIBufferState::CopySource } );
         listAfter.push_back( RHIBufferTransition{ mainIndirectArgs, RHIBufferState::IndirectArgument } ); // 그리기가 읽던 상태로 되돌린다
         for ( const VFXGPUSimulation::MeshProbeSource& source : listSource )
@@ -100,7 +100,7 @@ namespace sw
             ++emitterIndex;
         }
         cmd.transitionBuffers( listAfter.data(), static_cast<uint32>( listAfter.size() ) );
-        if ( _readback.request( cmd, _probeBuffer._buffer, RHIBufferState::CopyDest, next ) )
+        if ( _readback.request( cmd, _probeBuffer._buffer, RHIBufferState::CopyDestination, next ) )
             _readbackSerial = next;
     }
 

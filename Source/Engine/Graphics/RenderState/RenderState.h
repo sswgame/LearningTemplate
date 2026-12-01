@@ -99,13 +99,13 @@ namespace sw
         Zero,
         One,
         SrcColor,
-        InvSrcColor,
+        InvSourceColor,
         SrcAlpha,
-        InvSrcAlpha,
+        InvSourceAlpha,
         DstColor,
-        InvDstColor,
+        InvDestinationColor,
         DstAlpha,
-        InvDstAlpha,
+        InvDestinationAlpha,
         SrcAlphaSaturate,
         Count, ///< 열거자 수(백엔드 변환 표의 크기)
     };
@@ -161,15 +161,15 @@ namespace sw
         REFLECT_BODY();
 
         PROPERTY()
-        BlendFactor _srcColor;
+        BlendFactor _sourceColor;
         PROPERTY()
-        BlendFactor _dstColor;
+        BlendFactor _destinationColor;
         PROPERTY()
         BlendOp _colorOp;
         PROPERTY()
-        BlendFactor _srcAlpha;
+        BlendFactor _sourceAlpha;
         PROPERTY()
-        BlendFactor _dstAlpha;
+        BlendFactor _destinationAlpha;
         PROPERTY()
         BlendOp _alphaOp;
         PROPERTY()
@@ -180,9 +180,9 @@ namespace sw
 
         /** @brief 불투명(블렌드 꺼짐, 모든 채널 쓰기)으로 만듭니다. */
         BlendTargetState() noexcept;
-        /** @brief 곧은 알파입니다(색 SrcAlpha / InvSrcAlpha, 알파 One / InvSrcAlpha). 코드가 짓는 PSO 가 쓰며 데이터의 `Transparent` 프리셋과 같아야 한다(테스트). */
+        /** @brief 곧은 알파입니다(색 SrcAlpha / InvSourceAlpha, 알파 One / InvSourceAlpha). 코드가 짓는 PSO 가 쓰며 데이터의 `Transparent` 프리셋과 같아야 한다(테스트). */
         [[nodiscard]] static BlendTargetState makeStraightAlpha() noexcept;
-        /** @brief 프리멀티플라이 알파입니다(색 · 알파 One / InvSrcAlpha). 코드가 짓는 PSO 가 쓰며 데이터의 `Premultiplied` 프리셋과 같아야 한다(테스트). */
+        /** @brief 프리멀티플라이 알파입니다(색 · 알파 One / InvSourceAlpha). 코드가 짓는 PSO 가 쓰며 데이터의 `Premultiplied` 프리셋과 같아야 한다(테스트). */
         [[nodiscard]] static BlendTargetState makePremultipliedAlpha() noexcept;
 
         /** @brief 칸이 모두 같으면 true 입니다. */

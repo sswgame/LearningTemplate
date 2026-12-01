@@ -103,7 +103,7 @@ namespace sw::editor
             template <typename T>
             static const T* findRowValue( const PropertyValueRow& row )
             {
-                return row._value.getStoredSize() == sizeof( T ) ? row._value.getPtr<T>() : nullptr;
+                return row._value.getStoredSize() == sizeof( T ) ? row._value.getPointer<T>() : nullptr;
             }
 
             /** @brief 비트필드는 포인터를 잡을 수 없으므로 모델이 값으로 읽어 bool 사본을 준다. 정수 계열과 bool 이 같은 체크박스를 씁니다. */
@@ -502,10 +502,10 @@ namespace sw::editor
             return true;
         }
 
-        using DrawMethodArgFn = bool ( * )( EditorWidgetID id, TaskValue& value );
+        using DrawMethodArgumentFn = bool ( * )( EditorWidgetID id, TaskValue& value );
 
         /** @brief 인자 위젯 테이블입니다. 순서는 `PropertyGridBuiltinValue` 테이블과 같습니다. 같은 파일을 같은 순서로 include 합니다. */
-        const DrawMethodArgFn kArrDrawMethodArg[] = {
+        const DrawMethodArgumentFn kArrDrawMethodArgument[] = {
 #define SW_REFLECT_BUILTIN_TYPE( Canon, CppType, TextConv, Ns, ... ) &drawMethodArgument<CppType>,
 #define SW_REFLECT_BUILTIN_CONTAINER( ... )
 #include "Engine/Reflection/ReflectBuiltins.xxx"
@@ -923,12 +923,12 @@ namespace sw::editor
                 else if ( row._scale != 1.0f )
                 {
                     float3 shown = edited * row._scale;
-                    bChanged     = EditorWidgets::drawVec3Control( _pLabel, shown, 0.0f, 100.0f, row._dragSpeed );
+                    bChanged     = EditorWidgets::drawVector3Control( _pLabel, shown, 0.0f, 100.0f, row._dragSpeed );
                     if ( bChanged )
                         edited = shown * ( 1.0f / row._scale );
                 }
                 else
-                    bChanged = EditorWidgets::drawVec3Control( _pLabel, edited, 0.0f, 100.0f, 0.1f );
+                    bChanged = EditorWidgets::drawVector3Control( _pLabel, edited, 0.0f, 100.0f, 0.1f );
                 showTooltipIfHovered( row );
                 if ( bChanged )
                     model.setRowValue( row._rowID, TaskValue{ edited } );
@@ -1037,7 +1037,7 @@ namespace sw::editor
 
         constexpr const utf8* kRegistryLabel = "Inspector property type"; ///< 등록 거절 로그에 나오는 이름
 
-        static_assert( SW_COUNT_OF( kArrDrawMethodArg ) == PropertyGridBuiltinValue::kBuiltinCount,
+        static_assert( SW_COUNT_OF( kArrDrawMethodArgument ) == PropertyGridBuiltinValue::kBuiltinCount,
                        "kArrDrawMethodArg must have one entry per ReflectBuiltins.xxx type" );
 
     } // namespace
@@ -1094,10 +1094,10 @@ namespace sw::editor
         (void)_registry.addLogged( hashed_string( CatalogKeyBase::kTypeName ), make_unique<CatalogKeyProperty>(), kRegistryLabel );
     }
 
-    bool PropertyDrawerSubsystem::drawMethodArg( const utf8* pLabel, PropertyGridMethodArgSlot& slot, const FunctionParameterInfo& parameter, const PropertyGridViewModel& model,
+    bool PropertyDrawerSubsystem::drawMethodArg( const utf8* pLabel, PropertyGridMethodArgumentSlot& slot, const FunctionParameterInfo& parameter, const PropertyGridViewModel& model,
                                                  vector<PropertyGridComponentChoice>& inoutListChoice )
     {
-        if ( slot._value.hasValue() == false || slot._builtinIndex >= SW_COUNT_OF( kArrDrawMethodArg ) )
+        if ( slot._value.hasValue() == false || slot._builtinIndex >= SW_COUNT_OF( kArrDrawMethodArgument ) )
         {
             ImGui::TextDisabled( "%s", SW_LOCKEYFORMAT( "EdFormat", "UnsupportedInUI", TextArgumentList().addText( "label", pLabel ) ).c_str() );
             return false;
@@ -1105,11 +1105,11 @@ namespace sw::editor
         if ( parameter._handleTargetTypeName.empty() )
         {
             EditorWidgets::drawPropertyRowLabel( pLabel ); // 인자 이름은 칸 앞에 — 칸에 보이는 이름표를 주면 오른쪽에 붙는다
-            return kArrDrawMethodArg[slot._builtinIndex]( SW_WIDGET_ID( "##arg" ), slot._value );
+            return kArrDrawMethodArgument[slot._builtinIndex]( SW_WIDGET_ID( "##arg" ), slot._value );
         }
 
         // 타입 핸들 인자 — 프로퍼티와 같은 선택기다. 칸의 값은 타입 없는 핸들이고(`_typeName` 이 `ComponentHandle`), 호출 썽크가 대상 타입을 다시 확인한다.
-        const ComponentHandle*  pCurrent = slot._value.getStoredSize() == sizeof( ComponentHandle ) ? slot._value.getPtr<ComponentHandle>() : nullptr;
+        const ComponentHandle*  pCurrent = slot._value.getStoredSize() == sizeof( ComponentHandle ) ? slot._value.getPointer<ComponentHandle>() : nullptr;
         string                  preview;
         PropertyGridHandleState state{};
         if ( pCurrent == nullptr || model.describeComponentHandle( parameter._handleTargetTypeName, *pCurrent, preview, state ) == false )

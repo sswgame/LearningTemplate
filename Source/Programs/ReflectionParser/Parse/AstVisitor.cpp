@@ -195,7 +195,7 @@ namespace sw
         if ( kind == CXCursor_FieldDecl )
         {
             self->reportUnpairedMarker( marker, cursor );
-            const bool bOrphanProperty = CursorReader::findAnnotateAttr( cursor, annotation::kPropertyPrefix ).empty() == false &&
+            const bool bOrphanProperty = CursorReader::findAnnotateAttribute( cursor, annotation::kPropertyPrefix ).empty() == false &&
                                          DeclarationValidator::isInsideReflectType( cursor, annotation::kPropertyMacro ) == false;
             if ( bOrphanProperty )
                 self->markHeaderError( header );
@@ -206,8 +206,8 @@ namespace sw
         {
             self->reportUnpairedMarker( marker, cursor );
             // REFLECT_BODY 표식 함수는 형식 쪽에서 본다 — REFLECT 와 서로 필수다(`onRecordDeclaration` · `onStructDeclaration`).
-            const bool  bHasFunction = CursorReader::findAnnotateAttr( cursor, annotation::kFunctionPrefix ).empty() == false;
-            const bool  bHasProperty = CursorReader::findAnnotateAttr( cursor, annotation::kPropertyPrefix ).empty() == false;
+            const bool  bHasFunction = CursorReader::findAnnotateAttribute( cursor, annotation::kFunctionPrefix ).empty() == false;
+            const bool  bHasProperty = CursorReader::findAnnotateAttribute( cursor, annotation::kPropertyPrefix ).empty() == false;
             const utf8* pMacroName   = bHasFunction ? annotation::kFunctionMacro : annotation::kPropertyMacro;
             const bool  bOrphanMacro = ( bHasFunction || bHasProperty ) && DeclarationValidator::isInsideReflectType( cursor, pMacroName ) == false;
             if ( bOrphanMacro )
@@ -465,7 +465,7 @@ namespace sw
         for ( size_t index = 0; index < listCursor.size(); ++index )
         {
             // 열거자 뒤의 속성은 그 열거자의 자식 AnnotateAttr 다.
-            const string spelling = CursorReader::findAnnotateAttr( listCursor[index], annotation::kEnumeratorPrefix );
+            const string spelling = CursorReader::findAnnotateAttribute( listCursor[index], annotation::kEnumeratorPrefix );
             if ( spelling.empty() )
                 continue;
             ParsedEnumeratorInfo&                    enumerator = inoutEnum._listEnumerator[index];

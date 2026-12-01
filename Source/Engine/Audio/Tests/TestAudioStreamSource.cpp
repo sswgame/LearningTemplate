@@ -157,15 +157,15 @@ SW_TEST_CASE( AudioStreamTest, WAVRejectsEveryTruncatedLength )
 /** @brief [AudioStreamTest] 청크 길이가 파일 끝을 넘으면(data · fmt) 믿지 않는다 */
 SW_TEST_CASE( AudioStreamTest, ChunkSizePastTheEndIsRejected )
 {
-    static constexpr size_t kFmtSizeOffset  = 16;
-    static constexpr size_t kDataSizeOffset = 40;
-    const vector<uint8>     listFull        = Util::makeSilentMonoWAV( 8, 1000 );
-    vector<uint8>           listData        = listFull;
+    static constexpr size_t kFormatSizeOffset = 16;
+    static constexpr size_t kDataSizeOffset   = 40;
+    const vector<uint8>     listFull          = Util::makeSilentMonoWAV( 8, 1000 );
+    vector<uint8>           listData          = listFull;
     Util::patchUint32( listData, kDataSizeOffset, 0xFFFFFFFFu );
     SW_EXPECT_NULL( AudioStreamSource::tryCreate( "a.wav", listData, Duration::zero() ) );
-    vector<uint8> listFmt = listFull;
-    Util::patchUint32( listFmt, kFmtSizeOffset, 0xFFFFFFFFu );
-    SW_EXPECT_NULL( AudioStreamSource::tryCreate( "a.wav", listFmt, Duration::zero() ) );
+    vector<uint8> listFormat = listFull;
+    Util::patchUint32( listFormat, kFormatSizeOffset, 0xFFFFFFFFu );
+    SW_EXPECT_NULL( AudioStreamSource::tryCreate( "a.wav", listFormat, Duration::zero() ) );
 }
 
 /** @brief [AudioStreamTest] 스트리밍하지 않는 형식과 틀린 머리말은 만들지 않는다(호출자가 통째로 푼다) */

@@ -61,7 +61,7 @@ SW_TEST_CASE( ShaderCookCoverageTest, EngineRequestsCarryOriginsAndCoverEverySha
         if ( property._typeName != hashed_string( "DataPath" ) || name.substr( 0, 7 ) != "_shader" )
             continue;
         ++shaderFieldCount;
-        const DataPath* pPath = property.getValuePtr<DataPath>( static_cast<const void*>( pAssets.get() ) );
+        const DataPath* pPath = property.getValuePointer<DataPath>( static_cast<const void*>( pAssets.get() ) );
         SW_REQUIRE_NOT_NULL( pPath );
         const string normPath = PathText::normalizeSeparators( pPath->get() );
         bool         bCooked  = false;

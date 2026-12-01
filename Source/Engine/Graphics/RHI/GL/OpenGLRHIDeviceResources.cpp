@@ -997,11 +997,11 @@ namespace sw
 
     bool OpenGLRHIDevice::destroyPipelineStateNative( RHIPipelineStateHandle pso, RHIReleasedResource& outReleased )
     {
-        OpenGLRHIDevice::OpenGLPipelineStateRecord* pRecordPtr = _pipelineStates.get( pso );
-        if ( pRecordPtr == nullptr )
+        OpenGLRHIDevice::OpenGLPipelineStateRecord* pRecordPointer = _pipelineStates.get( pso );
+        if ( pRecordPointer == nullptr )
             return false;
 
-        OpenGLRHIDevice::OpenGLPipelineStateRecord& record  = *pRecordPtr;
+        OpenGLRHIDevice::OpenGLPipelineStateRecord& record  = *pRecordPointer;
         const GLuint                                program = record._program;
         const GLuint                                vao     = record._vao;
         _pipelineStates.erase( pso );

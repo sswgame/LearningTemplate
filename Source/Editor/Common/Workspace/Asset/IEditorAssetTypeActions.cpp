@@ -6,7 +6,7 @@
 
 namespace sw::editor
 {
-    bool IEditorAssetTypeActions::drawThumbnail( ImDrawList* /*pDrawList*/, const float2& /*minPos*/, const float2& /*maxPos*/ ) const
+    bool IEditorAssetTypeActions::drawThumbnail( ImDrawList* /*pDrawList*/, const float2& /*minPosition*/, const float2& /*maxPosition*/ ) const
     {
         return false;
     }

@@ -109,12 +109,12 @@ namespace sw::editor
             /** @brief 리플렉션 enum 테이블이 있으면 열거자 콤보, 없으면 정수 드래그입니다. */
             static bool drawEnumWidget( GlobalVariablesViewModel& model, GlobalVariableInfo& info )
             {
-                const int32     currentVal = info.getValue<int32>();
-                const EnumInfo* pEnumInfo  = GlobalVariablesViewModel::findEnumInfo( info._enumType );
+                const int32     currentValue = info.getValue<int32>();
+                const EnumInfo* pEnumInfo    = GlobalVariablesViewModel::findEnumInfo( info._enumType );
                 if ( pEnumInfo == nullptr || pEnumInfo->_listEnumerator.empty() )
                     return drawInt32Widget( model, info );
 
-                int64 value = currentVal;
+                int64 value = currentValue;
                 if ( EditorWidgets::comboEnum( SW_WIDGET_ID( "##val" ), pEnumInfo, value ) == false )
                     return false;
                 model.beginEdit( info._name );
@@ -171,7 +171,7 @@ namespace sw::editor
         : EditorStateDocumentPanel( GlobalVariablesPanelInternal::kInitialSize )
         , _model{ getStateHistory() }
         , _searchFilter{}
-        , _presetNameBuf{}
+        , _presetNameBuffer{}
         , _bGroupByModule{ true }
     {
     }
@@ -268,11 +268,11 @@ namespace sw::editor
         ImGui::TextUnformatted( SW_LOCKEY( "EdText", "GlobalVariablePresets" ) );
         ImGui::Separator();
 
-        EditorWidgets::inputTextWithHint( SW_WIDGET_ID( "##PresetNameInput" ), SW_LOCKEY( "EditorSettings", "PresetNameHint" ), _presetNameBuf.data(),
-                                          _presetNameBuf.capacity() );
+        EditorWidgets::inputTextWithHint( SW_WIDGET_ID( "##PresetNameInput" ), SW_LOCKEY( "EditorSettings", "PresetNameHint" ), _presetNameBuffer.data(),
+                                          _presetNameBuffer.capacity() );
         EditorChrome::sameLineIfFits( EditorChrome::measureSmallButton( SW_LOCKEY( "EdVerb", "Save" ) ) );
-        if ( EditorWidgets::drawButton( { EditorButtonShape::Text, SW_LOCKEY( "EdVerb", "Save" ) } ) && _model.savePreset( _presetNameBuf.c_str() ) )
-            _presetNameBuf.clear();
+        if ( EditorWidgets::drawButton( { EditorButtonShape::Text, SW_LOCKEY( "EdVerb", "Save" ) } ) && _model.savePreset( _presetNameBuffer.c_str() ) )
+            _presetNameBuffer.clear();
 
         ImGui::Separator();
         ImGui::TextDisabled( "%s", SW_LOCKEY( "EdText", "SavedPresets" ) );

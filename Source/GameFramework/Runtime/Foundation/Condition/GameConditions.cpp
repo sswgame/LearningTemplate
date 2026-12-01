@@ -20,13 +20,13 @@ namespace sw
         {
             static constexpr uint32 kChanceSalt = 0x5c4ed01eu; ///< 스케줄의 저장 · 재생 결과를 지키려면 바꾸지 않는다
 
-            static float64 readFlag( const GameplayContext& context, const ConditionNameArg& args )
+            static float64 readFlag( const GameplayContext& context, const ConditionNameArgument& args )
             {
                 const GameFlags* pFlags = context.find<GameFlagsSlot>();
                 return pFlags != nullptr ? static_cast<float64>( pFlags->getFlag( args._name ) ) : 0.0;
             }
 
-            static bool hasTag( const GameplayContext& context, const ConditionTagArg& args )
+            static bool hasTag( const GameplayContext& context, const ConditionTagArgument& args )
             {
                 const TagContainer* pSubject = context.find<SubjectTagsSlot>();
                 const TagContainer* pWorld   = context.find<WorldTagsSlot>();
@@ -35,7 +35,7 @@ namespace sw
                 return bSubject || bWorld;
             }
 
-            static bool rollChance( const GameplayContext& context, const ConditionNumberArg& args )
+            static bool rollChance( const GameplayContext& context, const ConditionNumberArgument& args )
             {
                 return RandomMix::toUnitFloat( context.getSeed() ) < args._value; // 식이 호출 자리 번호를 섞은 씨앗을 넘긴다 — 한 식의 chance 둘은 독립 굴림이다
             }
@@ -110,9 +110,9 @@ namespace sw
         return RandomMix::hashCoord( first, second, GameConditionsInternal::kChanceSalt );
     }
 
-    SW_CONDITION( flag, ConditionNameArg, &GameConditionsInternal::readFlag );
-    SW_CONDITION( tag, ConditionTagArg, &GameConditionsInternal::hasTag );
-    SW_CONDITION( chance, ConditionNumberArg, &GameConditionsInternal::rollChance );
+    SW_CONDITION( flag, ConditionNameArgument, &GameConditionsInternal::readFlag );
+    SW_CONDITION( tag, ConditionTagArgument, &GameConditionsInternal::hasTag );
+    SW_CONDITION( chance, ConditionNumberArgument, &GameConditionsInternal::rollChance );
     SW_CONDITION( bodyShape, ConditionNameListArgs, &GameConditionsInternal::hasBodyShape );
     SW_CONDITION( bodyType, ConditionNameListArgs, &GameConditionsInternal::hasBodyType );
 

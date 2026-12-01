@@ -88,8 +88,8 @@ SW_TEST_CASE( LightComponentTest, LightingChannelsStayWithinTheDeferredBits )
     // 씬 파일을 읽은 것처럼 칸에 채널 0 + 레이어 4 를 바로 쓰면, 로드 검사가 오류를 남기고 채널 0 만 남긴다(그림자 거르기와 GPU 원소가 같은 값을 읽는다).
     const PropertyInfo* pChannels = LightComponent::StaticType()->findProperty( hashed_string( "_lightingChannels" ) );
     SW_REQUIRE_NOT_NULL( pChannels );
-    LightComponent* pBase                                                        = pPoint;
-    *static_cast<uint32*>( pChannels->getRawPtr( static_cast<void*>( pBase ) ) ) = 17u;
+    LightComponent* pBase                                                            = pPoint;
+    *static_cast<uint32*>( pChannels->getRawPointer( static_cast<void*>( pBase ) ) ) = 17u;
     SW_EXPECT_EQUAL( 17u, pPoint->getLightingChannels() );
     pPoint->onPostLoad();
     SW_EXPECT_EQUAL( 1u, pPoint->getLightingChannels() );

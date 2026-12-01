@@ -432,8 +432,8 @@ namespace sw::editor
         /**
          * @brief 레이블, RGB 축 버튼(리셋 기능 포함), 3개의 DragFloat 컨트롤을 가로로 배치합니다.
          */
-        static bool drawVec3Control( const utf8* pLabel, float3& values, float32 resetValue = 0.0f, float32 columnWidth = 100.0f,
-                                     float32 speed = 0.1f );
+        static bool drawVector3Control( const utf8* pLabel, float3& values, float32 resetValue = 0.0f, float32 columnWidth = 100.0f,
+                                        float32 speed = 0.1f );
 
         /**
          * @brief 컴포넌트용 접이식 카드 UI 를 그립니다(패널 형태). 범위가 열린 카드의 `TreePop` 과 카드 id 를 닫습니다.
@@ -928,7 +928,7 @@ namespace sw::editor
     /** @brief `EditorStyleScope` 가 바꿀 글 줄바꿈 위치입니다(창 안 x, `ImGui::PushTextWrapPos`). 0 이면 창 · 열 끝에서 바꾼다. */
     struct EditorStyleTextWrap
     {
-        float32 _wrapPosX;
+        float32 _wrapPositionX;
     };
 
     /**

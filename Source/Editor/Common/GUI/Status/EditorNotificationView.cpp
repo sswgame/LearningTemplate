@@ -26,15 +26,15 @@ namespace sw::editor
         const float32     toastSlotHeight = EditorChrome::resolveTextExtent( EditorTextExtent::ofText( 0.0f, 4.0f ) )._y; ///< 토스트 하나가 쌓이는 세로 간격(글자 줄 4 줄)
 
         // 메인 뷰포트는 ImGui 프레임 안에서 항상 있다 — 없으면 호출 시점이 틀린 것이라 임의 크기로 계속하지 않고 멈춘다
-        float2     viewportPos{};
+        float2     viewportPosition{};
         float2     viewportSize{};
-        const bool bHasViewport = EditorChrome::tryGetMainViewportRect( viewportPos, viewportSize );
+        const bool bHasViewport = EditorChrome::tryGetMainViewportRect( viewportPosition, viewportSize );
         SW_ASSERT( bHasViewport );
         if ( bHasViewport == false )
             return;
         const float32 screenWidth  = viewportSize._x;
         const float32 screenHeight = viewportSize._y;
-        float32       currentY     = viewportPos._y + screenHeight - toastMargin;
+        float32       currentY     = viewportPosition._y + screenHeight - toastMargin;
         string        revealPath; // 명령은 목록을 다 그린 뒤에 부른다 — 실패하면 알림을 쌓아 도는 목록이 다시 할당된다
         string        dismissKey;
         bool          bReloadShaders = false;
@@ -51,20 +51,20 @@ namespace sw::editor
             const Color bgColor   = SW_THEME_COLOR( "Base", "OverlayBg" ).withAlpha( 0.92f * alpha );
             const Color typeColor = EditorThemeUtil::findEnumColor( item._type ).withAlpha( alpha );
 
-            float32 posX = viewportPos._x + screenWidth - EditorChrome::resolveTextExtent( EditorTextExtent::ofText( toastColumns, 0.0f ) )._x - toastMargin;
+            float32 posX = viewportPosition._x + screenWidth - EditorChrome::resolveTextExtent( EditorTextExtent::ofText( toastColumns, 0.0f ) )._x - toastMargin;
             currentY -= toastSlotHeight;
 
             fixed_string<constant::buffer::kMax32> windowID;
             formatstring( windowID.data(), windowID.capacity(), "##Toast_%#", static_cast<uint64>( notificationIndex ) );
 
             editor::EditorOverlayDesc toastDesc{};
-            toastDesc._pID        = windowID.c_str();
-            toastDesc._anchorPos  = float2{ posX, currentY };
-            toastDesc._size       = EditorTextExtent::ofText( toastColumns, 0.0f );
-            toastDesc._rounding   = 6.0f;
-            toastDesc._borderSize = 1.5f;
-            toastDesc._bgAlpha    = bgColor._a;
-            toastDesc._flags      = editor::EditorOverlayFlags::NoDecoration |
+            toastDesc._pID            = windowID.c_str();
+            toastDesc._anchorPosition = float2{ posX, currentY };
+            toastDesc._size           = EditorTextExtent::ofText( toastColumns, 0.0f );
+            toastDesc._rounding       = 6.0f;
+            toastDesc._borderSize     = 1.5f;
+            toastDesc._bgAlpha        = bgColor._a;
+            toastDesc._flags          = editor::EditorOverlayFlags::NoDecoration |
                                editor::EditorOverlayFlags::NoNav | editor::EditorOverlayFlags::AutoResize |
                                editor::EditorOverlayFlags::NoSavedSettings | editor::EditorOverlayFlags::NoFocusOnAppearing;
             // 단추가 있는 토스트만 마우스를 받는다. 나머지는 뒤의 패널로 입력을 통과시킨다.

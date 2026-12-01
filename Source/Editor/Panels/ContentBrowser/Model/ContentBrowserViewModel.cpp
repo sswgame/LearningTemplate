@@ -661,9 +661,9 @@ namespace sw::editor
         _importQueue.openDialog( _importFolderAbs.str() );
     }
 
-    uint32 ContentBrowserViewModel::importDroppedFiles( const vector<string>& listPath, const AbsolutePath& destFolderAbs )
+    uint32 ContentBrowserViewModel::importDroppedFiles( const vector<string>& listPath, const AbsolutePath& destinationFolderAbs )
     {
-        if ( destFolderAbs.empty() )
+        if ( destinationFolderAbs.empty() )
         {
             SW_LOG_WARNING_ID( "ContentBrowserViewModel.ImportCancelledNoDestination", "Import cancelled — no destination folder." );
             return 0;
@@ -682,10 +682,10 @@ namespace sw::editor
         {
             SW_LOG_WARNING_ID( "ContentBrowser.FileDropRejected", "Dropped file not imported (%#): %#", ContentBrowserFileDropPlan::describeRejection( rejected._reason ), rejected._path.c_str() );
         }
-        const uint32 imported = plan._listImport.empty() ? 0u : EditorAssetFileCommands::importFiles( destFolderAbs, plan._listImport );
+        const uint32 imported = plan._listImport.empty() ? 0u : EditorAssetFileCommands::importFiles( destinationFolderAbs, plan._listImport );
         if ( imported > 0 )
             _bFolderDirty = SW_TRUE;
-        SW_LOG_INFO_ID( "ContentBrowser.FileDropImported", "Imported %# of %# dropped file(s) into %#", imported, static_cast<uint64>( listPath.size() ), destFolderAbs.str() );
+        SW_LOG_INFO_ID( "ContentBrowser.FileDropImported", "Imported %# of %# dropped file(s) into %#", imported, static_cast<uint64>( listPath.size() ), destinationFolderAbs.str() );
         return imported;
     }
 

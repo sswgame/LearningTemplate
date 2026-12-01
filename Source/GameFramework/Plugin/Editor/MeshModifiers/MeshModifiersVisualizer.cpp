@@ -54,7 +54,7 @@ namespace sw::editor
             {
                 ImVec2 screenFrom;
                 ImVec2 screenTo;
-                if ( EditorViewportProjectionUtil::projectSegment( *args._pViewProj, from, to, args._canvasPos, args._canvasSize, screenFrom, screenTo ) )
+                if ( EditorViewportProjectionUtil::projectSegment( *args._pViewProj, from, to, args._canvasPosition, args._canvasSize, screenFrom, screenTo ) )
                     args._pDrawList->AddLine( screenFrom, screenTo, color, thickness );
             }
 
@@ -63,7 +63,7 @@ namespace sw::editor
             {
                 ImVec2 screenFrom;
                 ImVec2 screenTo;
-                if ( EditorViewportProjectionUtil::projectSegment( *args._pViewProj, from, to, args._canvasPos, args._canvasSize, screenFrom, screenTo ) == false )
+                if ( EditorViewportProjectionUtil::projectSegment( *args._pViewProj, from, to, args._canvasPosition, args._canvasSize, screenFrom, screenTo ) == false )
                     return;
                 args._pDrawList->AddLine( screenFrom, screenTo, color, thickness );
                 const float32 dx     = screenTo.x - screenFrom.x;
@@ -96,7 +96,7 @@ namespace sw::editor
             static void drawMarker( const EditorViewportVisualizerArgs& args, const float3& point, ImU32 color, float32 thickness )
             {
                 ImVec2 screen;
-                if ( EditorViewportProjectionUtil::projectPoint( *args._pViewProj, point, args._canvasPos, args._canvasSize, screen ) == false )
+                if ( EditorViewportProjectionUtil::projectPoint( *args._pViewProj, point, args._canvasPosition, args._canvasSize, screen ) == false )
                     return;
                 args._pDrawList->AddLine( ImVec2{ screen.x - 6.0f, screen.y }, ImVec2{ screen.x + 6.0f, screen.y }, color, thickness );
                 args._pDrawList->AddLine( ImVec2{ screen.x, screen.y - 6.0f }, ImVec2{ screen.x, screen.y + 6.0f }, color, thickness );
@@ -152,7 +152,7 @@ namespace sw::editor
                     ImVec2 screen;
                     if ( handle._kind != MeshModifierHandleKind::GizmoMove )
                         continue;
-                    if ( EditorViewportProjectionUtil::projectPoint( *args._pViewProj, handle._origin + handle._direction * 0.9f, args._canvasPos, args._canvasSize, screen ) == false )
+                    if ( EditorViewportProjectionUtil::projectPoint( *args._pViewProj, handle._origin + handle._direction * 0.9f, args._canvasPosition, args._canvasSize, screen ) == false )
                         continue;
                     fixed_string<constant::buffer::kMax64> key;
                     formatstring( key.data(), key.capacity(), "meshmodifiers.handle.move.%#", handle._axis );
@@ -182,7 +182,7 @@ namespace sw::editor
                             if ( indexZ + 1 < state._countZ )
                                 drawSegment( args, point, listWorld[static_cast<size_t>( index + state._countX * state._countY )], lineColor, 1.0f );
                             ImVec2 screen;
-                            if ( EditorViewportProjectionUtil::projectPoint( *args._pViewProj, point, args._canvasPos, args._canvasSize, screen ) == false )
+                            if ( EditorViewportProjectionUtil::projectPoint( *args._pViewProj, point, args._canvasPosition, args._canvasSize, screen ) == false )
                                 continue;
                             if ( index == selectedPoint )
                             {
@@ -207,10 +207,10 @@ namespace sw::editor
                 vector<MeshModifierHandleCommand>  listCommand; // 잡기 · 끄는 중에만 찬다(빈 벡터는 할당하지 않는다)
 
                 const ImVec2 mouse        = ImGui::GetMousePos();
-                const bool   bMouseInside = mouse.x >= args._canvasPos._x && mouse.y >= args._canvasPos._y && mouse.x <= args._canvasPos._x + args._canvasSize._x &&
-                                          mouse.y <= args._canvasPos._y + args._canvasSize._y && ImGui::IsWindowHovered();
+                const bool   bMouseInside = mouse.x >= args._canvasPosition._x && mouse.y >= args._canvasPosition._y && mouse.x <= args._canvasPosition._x + args._canvasSize._x &&
+                                          mouse.y <= args._canvasPosition._y + args._canvasSize._y && ImGui::IsWindowHovered();
                 Ray        ray{};
-                const bool bHasRay   = state._bAvailable && EditorViewportProjectionUtil::makeMouseRay( args._pViewProj->invert(), args._canvasPos, args._canvasSize, ray );
+                const bool bHasRay   = state._bAvailable && EditorViewportProjectionUtil::makeMouseRay( args._pViewProj->invert(), args._canvasPosition, args._canvasSize, ray );
                 const bool bDragging = MeshModifierHandleCommand::step( state, ImGui::IsMouseDown( ImGuiMouseButton_Left ), bHasRay ? &ray : nullptr, listCommand );
                 if ( listCommand.empty() == false )
                     MeshModifierHandleCommand::apply( listCommand );
@@ -247,7 +247,7 @@ namespace sw::editor
                 }
                 recordMarks( args, state._listHandle );
                 ImVec2 centerScreen;
-                if ( EditorViewportProjectionUtil::projectPoint( *args._pViewProj, state._centerWorld, args._canvasPos, args._canvasSize, centerScreen ) )
+                if ( EditorViewportProjectionUtil::projectPoint( *args._pViewProj, state._centerWorld, args._canvasPosition, args._canvasSize, centerScreen ) )
                     args._pDrawList->AddCircle( centerScreen, 6.0f, themeColor( SW_THEME_COLOR( "Viewport", "ModifierAxis" ) ), 0, 2.0f );
             }
         };

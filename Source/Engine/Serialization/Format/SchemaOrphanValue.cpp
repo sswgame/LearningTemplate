@@ -265,28 +265,28 @@ namespace sw
         const ReflectPropertyVisitor propertyVisitor{ ReflectVisitOptions{} };
         (void)propertyVisitor.visitProperties( typeInfo, pBase, [&]( const ReflectVisitField& field )
         {
-            const PropertyInfo& prop     = field._property;
-            void* const         pPropPtr = field._pValue;
-            if ( pPropPtr == nullptr )
+            const PropertyInfo& prop         = field._property;
+            void* const         pPropPointer = field._pValue;
+            if ( pPropPointer == nullptr )
                 return ReflectVisitFlow::Continue;
             NestedContainerInfo shape = prop.getContainerShape();
             if ( shape._wrapper != nullptr )
             {
-                shape._wrapper->constructEmpty( pPropPtr );
+                shape._wrapper->constructEmpty( pPropPointer );
             }
             else if ( prop._typeName.isPredefinedType( PredefinedNameType::NameType_string ) )
-                sw_placement_new( pPropPtr ) string();
+                sw_placement_new( pPropPointer ) string();
             else if ( prop._typeName.isPredefinedType( PredefinedNameType::NameType_hashed_string ) )
-                sw_placement_new( pPropPtr ) hashed_string();
+                sw_placement_new( pPropPointer ) hashed_string();
             else if ( prop._typeName.isPredefinedType( PredefinedNameType::NameType_atomic_bool ) )
-                sw_placement_new( pPropPtr ) reflected_atomic<bool>();
+                sw_placement_new( pPropPointer ) reflected_atomic<bool>();
             else if ( prop._typeName.isPredefinedType( PredefinedNameType::NameType_TagID ) )
-                sw_placement_new( pPropPtr ) TagID();
+                sw_placement_new( pPropPointer ) TagID();
             else
             {
                 const TypeInfo* pNested = prop.resolveValueFacts( engine::getSubsystem<TypeRegistry>() )._pType;
                 if ( pNested != nullptr )
-                    SchemaMigrateInternal::constructWithDefaultCtor( pPropPtr, *pNested );
+                    SchemaMigrateInternal::constructWithDefaultCtor( pPropPointer, *pNested );
             }
             return ReflectVisitFlow::Continue;
         } );
@@ -302,28 +302,28 @@ namespace sw
         const ReflectPropertyVisitor propertyVisitor{ ReflectVisitOptions{} };
         (void)propertyVisitor.visitProperties( typeInfo, pInstance, [&]( const ReflectVisitField& field )
         {
-            const PropertyInfo& prop     = field._property;
-            void* const         pPropPtr = field._pValue;
-            if ( pPropPtr == nullptr )
+            const PropertyInfo& prop         = field._property;
+            void* const         pPropPointer = field._pValue;
+            if ( pPropPointer == nullptr )
                 return ReflectVisitFlow::Continue;
             NestedContainerInfo shape = prop.getContainerShape();
             if ( shape._wrapper != nullptr )
             {
-                shape._wrapper->destroyContainer( pPropPtr );
+                shape._wrapper->destroyContainer( pPropPointer );
             }
             else if ( prop._typeName.isPredefinedType( PredefinedNameType::NameType_string ) )
-                std::destroy_at( static_cast<string*>( pPropPtr ) );
+                std::destroy_at( static_cast<string*>( pPropPointer ) );
             else if ( prop._typeName.isPredefinedType( PredefinedNameType::NameType_hashed_string ) )
-                std::destroy_at( static_cast<hashed_string*>( pPropPtr ) );
+                std::destroy_at( static_cast<hashed_string*>( pPropPointer ) );
             else if ( prop._typeName.isPredefinedType( PredefinedNameType::NameType_atomic_bool ) )
-                std::destroy_at( static_cast<reflected_atomic<bool>*>( pPropPtr ) );
+                std::destroy_at( static_cast<reflected_atomic<bool>*>( pPropPointer ) );
             else if ( prop._typeName.isPredefinedType( PredefinedNameType::NameType_TagID ) )
-                std::destroy_at( static_cast<TagID*>( pPropPtr ) );
+                std::destroy_at( static_cast<TagID*>( pPropPointer ) );
             else
             {
                 const TypeInfo* pNested = prop.resolveValueFacts( engine::getSubsystem<TypeRegistry>() )._pType;
                 if ( pNested != nullptr )
-                    SchemaMigrateInternal::destroyIfDefaultConstructed( pPropPtr, *pNested );
+                    SchemaMigrateInternal::destroyIfDefaultConstructed( pPropPointer, *pNested );
             }
             return ReflectVisitFlow::Continue;
         } );
@@ -349,8 +349,8 @@ namespace sw
     FieldReadResult tryCoerceBinaryPayload( MutableValueAddress value, hashed_string targetTypeName, const uint8* pPayload, size_t payloadSize,
                                             const SerializeContext& context, hashed_string wireTypeName, BinaryWireVersion wireVersion )
     {
-        void* const pValPtr = value.get();
-        if ( pValPtr == nullptr || pPayload == nullptr )
+        void* const pValuePointer = value.get();
+        if ( pValuePointer == nullptr || pPayload == nullptr )
             return FieldReadResult::FieldFailed;
 
         // 값으로만 옮기는 쌍이면(`isValueOnlyCoercion`) 기록 값을 텍스트로 만들어 대상 타입으로 다시 읽는다(JSON, XML 과 같은 규칙이다).
@@ -431,7 +431,7 @@ namespace sw
         const SerializeContext::BinaryReadFn* pReader = context.findBinaryReader( targetTypeName );
         if ( pReader != nullptr )
         {
-            if ( ( *pReader )( pValPtr, pPayload, payloadSize, offset ) && offset == payloadSize )
+            if ( ( *pReader )( pValuePointer, pPayload, payloadSize, offset ) && offset == payloadSize )
                 return FieldReadResult::Read;
         }
 
@@ -464,13 +464,13 @@ namespace sw
             }
             return FieldReadResult::ObjectRejected;
         }
-        void* const pValue = prop.getRawPtr( pInstance );
+        void* const pValue = prop.getRawPointer( pInstance );
         if ( pValue == nullptr )
             return FieldReadResult::FieldFailed;
         return tryCoerceBinaryPayload( MutableValueAddress{ pValue }, prop._typeName, pPayload, payloadSize, context, wireTypeName, wireVersion );
     }
 
-    bool applyPropertyTextCoerced( const PropertyInfo& prop, const MutableObjectAddress instance, const string_view valStr, const SerializeContext& context )
+    bool applyPropertyTextCoerced( const PropertyInfo& prop, const MutableObjectAddress instance, const string_view valueString, const SerializeContext& context )
     {
         void* const pInstance = instance.get();
         if ( pInstance == nullptr )
@@ -478,32 +478,32 @@ namespace sw
         if ( prop._bIsBitField == SW_TRUE )
         {
             bool bValue = prop.getValue<bool>( pInstance );
-            if ( parseTextValueCoerced( MutableValueAddress{ &bValue }, hashed_string( "bool" ), valStr, context ) == false )
+            if ( parseTextValueCoerced( MutableValueAddress{ &bValue }, hashed_string( "bool" ), valueString, context ) == false )
                 return false;
             prop.setValue<bool>( pInstance, bValue );
             return true;
         }
-        void* const pValue = prop.getRawPtr( pInstance );
-        return pValue != nullptr && parseTextValueCoerced( MutableValueAddress{ pValue }, prop._typeName, prop.findValueBinding(), valStr, context );
+        void* const pValue = prop.getRawPointer( pInstance );
+        return pValue != nullptr && parseTextValueCoerced( MutableValueAddress{ pValue }, prop._typeName, prop.findValueBinding(), valueString, context );
     }
 
-    bool parseTextValueCoerced( MutableValueAddress value, hashed_string typeName, string_view valStr,
+    bool parseTextValueCoerced( MutableValueAddress value, hashed_string typeName, string_view valueString,
                                 const SerializeContext& context )
     {
-        return parseTextValueCoerced( value, typeName, nullptr, valStr, context );
+        return parseTextValueCoerced( value, typeName, nullptr, valueString, context );
     }
 
-    bool parseTextValueCoerced( MutableValueAddress value, hashed_string typeName, const ReflectValueBinding* pBinding, string_view valStr,
+    bool parseTextValueCoerced( MutableValueAddress value, hashed_string typeName, const ReflectValueBinding* pBinding, string_view valueString,
                                 const SerializeContext& context )
     {
-        void* const pValPtr = value.get();
-        if ( pValPtr == nullptr )
+        void* const pValuePointer = value.get();
+        if ( pValuePointer == nullptr )
             return false;
 
-        const string_view stripped = SchemaMigrateInternal::stripJSONQuotes( valStr );
-        if ( ValueSerializer::parseTextValue( value, typeName, pBinding, valStr, context ) )
+        const string_view stripped = SchemaMigrateInternal::stripJSONQuotes( valueString );
+        if ( ValueSerializer::parseTextValue( value, typeName, pBinding, valueString, context ) )
             return true;
-        if ( stripped.data() != valStr.data() || stripped.size() != valStr.size() )
+        if ( stripped.data() != valueString.data() || stripped.size() != valueString.size() )
         {
             if ( ValueSerializer::parseTextValue( value, typeName, pBinding, stripped, context ) )
                 return true;
@@ -515,11 +515,11 @@ namespace sw
             // `isStringType` 이 미리 정의된 두 이름만 받으므로 같은 이름으로 가른다.
             if ( typeName.isPredefinedType( PredefinedNameType::NameType_hashed_string ) )
             {
-                *static_cast<hashed_string*>( pValPtr ) =
+                *static_cast<hashed_string*>( pValuePointer ) =
                     hashed_string( stripped.data(), static_cast<uint32>( stripped.size() ) );
             }
             else
-                *static_cast<string*>( pValPtr ) = string( stripped );
+                *static_cast<string*>( pValuePointer ) = string( stripped );
             return true;
         }
 

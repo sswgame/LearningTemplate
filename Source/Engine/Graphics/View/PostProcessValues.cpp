@@ -209,7 +209,7 @@ namespace sw
             if ( listOverride[index].getValue<bool>( &overrides ) == false )
                 continue;
             const PropertyInfo& prop   = listValue[index];
-            void*               pValue = prop.getRawPtr( static_cast<void*>( &inoutValues ) );
+            void*               pValue = prop.getRawPointer( static_cast<void*>( &inoutValues ) );
             // 레터박스 0 은 "없음" 이라 0 과 비율 사이를 섞으면 막대가 화면 밖에서 들어온다 — 양쪽에 있을 때만 섞고 아니면 투영처럼 절반에서 바꾼다.
             if ( pValue == &inoutValues._letterboxAspectRatio )
             {
@@ -245,7 +245,7 @@ namespace sw
                 continue;
             }
             // 섞는 함수는 from 을 값으로 읽은 뒤 쓴다 — from 과 결과가 같은 주소여도 된다.
-            const bool bBlended = PropertyRoleUtil::applyInterpolated( prop, MutableObjectAddress( &inoutValues ), ValueAddress( pValue ), ValueAddress( prop.getRawPtr( static_cast<const void*>( &target ) ) ), alpha );
+            const bool bBlended = PropertyRoleUtil::applyInterpolated( prop, MutableObjectAddress( &inoutValues ), ValueAddress( pValue ), ValueAddress( prop.getRawPointer( static_cast<const void*>( &target ) ) ), alpha );
             SW_ASSERT( bBlended ); // 섞을 수 없는 칸은 위에서 주소로 골라 따로 다룬다 — 새 칸 형식이면 여기에 줄을 더한다
             (void)bBlended;
         }

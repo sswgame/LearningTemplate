@@ -173,8 +173,8 @@ namespace sw
 
         // 모서리와 꼭짓점 영역은 광선-구 교차로 다시 보정한다.
         const float3  rayToClosest      = closestOnBox - startCenter;
-        const float32 dotVal            = rayToClosest.dot( displacement );
-        const float32 proj              = dotVal / displacementLengthSq;
+        const float32 dotValue          = rayToClosest.dot( displacement );
+        const float32 proj              = dotValue / displacementLengthSq;
         const float32 clampedProj       = MathUtil::saturate( proj );
         const float3  closestPointOnRay = startCenter + displacement * clampedProj;
 

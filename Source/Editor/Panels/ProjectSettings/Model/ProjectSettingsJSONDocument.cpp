@@ -204,8 +204,8 @@ namespace sw::editor
         _readOnlyReason   = StringUtil::endsWith( absolutePath.str(), Internal::kGeneratedSuffix ) ? ProjectSettingsReadOnlyReason::Generated : ProjectSettingsReadOnlyReason::None;
         _sourceText       = string( text );
         (void)appendNode( document.getRoot(), {} ); // 첫 노드가 루트(`kRootNode`)다
-        size_t sourcePos = 0;
-        if ( locateSourceSpans( kRootNode, sourcePos ) == false || Internal::skipSpace( text, sourcePos ) != text.size() )
+        size_t sourcePosition = 0;
+        if ( locateSourceSpans( kRootNode, sourcePosition ) == false || Internal::skipSpace( text, sourcePosition ) != text.size() )
         {
             for ( ProjectSettingsJSONNode& node : _listNode )
                 node._source = ProjectSettingsJSONSpan{}; // 범위 없이 쓴다 — 아래에서 그 글이 원문과 같은지 본다
@@ -428,11 +428,11 @@ namespace sw::editor
         return node;
     }
 
-    bool ProjectSettingsJSONDocument::locateSourceSpans( uint32 node, size_t& inoutPos )
+    bool ProjectSettingsJSONDocument::locateSourceSpans( uint32 node, size_t& inoutPosition )
     {
         using Internal         = ProjectSettingsJSONDocumentInternal;
         const string_view text = _sourceText;
-        size_t            pos  = Internal::skipSpace( text, inoutPos );
+        size_t            pos  = Internal::skipSpace( text, inoutPosition );
         if ( pos >= text.size() )
             return false;
         // 아래 재귀는 노드 배열을 늘리지 않으므로 참조가 그대로다
@@ -490,7 +490,7 @@ namespace sw::editor
             pos = end;
         }
         value._source._valueEnd = static_cast<uint32>( pos );
-        inoutPos                = pos;
+        inoutPosition           = pos;
         return true;
     }
 

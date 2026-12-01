@@ -196,7 +196,7 @@ namespace sw
             }
 
             // 애노테이션 자리 — 자식 속성 · 형식 앞 표식 선언 · 본문 표식
-            struct AttrSearch
+            struct AttributeSearch
             {
                 string_view _prefix;
                 string      _spelling;
@@ -213,16 +213,16 @@ namespace sw
                 [[maybe_unused]] uint8 _reserved     : 6;
             };
 
-            static CXChildVisitResult attrSearchVisitor( CXCursor cursor, CXCursor, CXClientData data )
+            static CXChildVisitResult attributeSearchVisitor( CXCursor cursor, CXCursor, CXClientData data )
             {
                 const CXCursorKind kind = clang_getCursorKind( cursor );
                 if ( kind != CXCursor_AnnotateAttr && kind != CXCursor_UnexposedAttr )
                     return CXChildVisit_Continue;
 
-                AttrSearch*    pSearch    = static_cast<AttrSearch*>( data );
-                const CXString cxSpelling = clang_getCursorSpelling( cursor );
-                const utf8*    pText      = clang_getCString( cxSpelling );
-                const bool     bMatch     = pText != nullptr && string_view( pText ).find( pSearch->_prefix ) != string_view::npos;
+                AttributeSearch* pSearch    = static_cast<AttributeSearch*>( data );
+                const CXString   cxSpelling = clang_getCursorSpelling( cursor );
+                const utf8*      pText      = clang_getCString( cxSpelling );
+                const bool       bMatch     = pText != nullptr && string_view( pText ).find( pSearch->_prefix ) != string_view::npos;
                 if ( bMatch )
                     pSearch->_spelling = pText;
                 clang_disposeString( cxSpelling );
@@ -325,7 +325,7 @@ namespace sw
             {
                 if ( clang_getCursorKind( cursor ) != CXCursor_CXXMethod || CursorReader::isStringEqual( clang_getCursorSpelling( cursor ), annotation::kReflectBodyMarkerFn ) == false )
                     return CXChildVisit_Continue;
-                *static_cast<bool*>( data ) = CursorReader::findAnnotateAttr( cursor, annotation::kReflectBodyPrefix ).empty() == false;
+                *static_cast<bool*>( data ) = CursorReader::findAnnotateAttribute( cursor, annotation::kReflectBodyPrefix ).empty() == false;
                 return CXChildVisit_Break;
             }
         };
@@ -554,10 +554,10 @@ namespace sw
         return ( bTrailingCount && bIsBitFlag == false ) ? string( annotation::kCountEnumerator ) : string();
     }
 
-    string CursorReader::findAnnotateAttr( const CXCursor cursor, const string_view prefix )
+    string CursorReader::findAnnotateAttribute( const CXCursor cursor, const string_view prefix )
     {
-        CursorReaderInternal::AttrSearch search{ prefix, {} };
-        clang_visitChildren( cursor, CursorReaderInternal::attrSearchVisitor, &search );
+        CursorReaderInternal::AttributeSearch search{ prefix, {} };
+        clang_visitChildren( cursor, CursorReaderInternal::attributeSearchVisitor, &search );
         return std::move( search._spelling );
     }
 

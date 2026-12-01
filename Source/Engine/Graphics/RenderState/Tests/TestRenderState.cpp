@@ -44,7 +44,7 @@ SW_TEST_CASE( RenderStateTest, InvalidCombinationsNameTheirReason )
 
     BlendTargetState blend = BlendTargetState::makeStraightAlpha();
     SW_EXPECT_TRUE( blend.findInvalidReason() == nullptr );
-    blend._srcAlpha = BlendFactor::SrcColor;
+    blend._sourceAlpha = BlendFactor::SrcColor;
     SW_EXPECT_TRUE( blend.findInvalidReason() != nullptr );
 }
 

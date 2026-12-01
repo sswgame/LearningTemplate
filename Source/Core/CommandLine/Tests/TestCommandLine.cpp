@@ -22,18 +22,18 @@ namespace
  */
 SW_TEST_CASE( CommandLineTest, WindowSizeHasNoCommandLineDefault )
 {
-    sw::CommandLine cmdManager;
-    cmdManager.initialize();
+    sw::CommandLine commandManager;
+    commandManager.initialize();
 
     // 창 크기의 기본값은 EngineConfig 가 갖는다. 여기서 기본값을 돌려주면 호출부의
     //   h = config._window._height;  getArgument( HEIGHT, h );
     // 가 설정값을 항상 덮어쓴다 — 1280×720 설정이 무시되고 1280×1280 으로 뜬다.
     int32 width{ -1 };
-    SW_EXPECT_FALSE( cmdManager.getArgument( sw::CommandLineArgument::WIDTH, width ) );
+    SW_EXPECT_FALSE( commandManager.getArgument( sw::CommandLineArgument::WIDTH, width ) );
     SW_EXPECT_EQUAL( -1, width );
 
     int32 height{ -1 };
-    SW_EXPECT_FALSE( cmdManager.getArgument( sw::CommandLineArgument::HEIGHT, height ) );
+    SW_EXPECT_FALSE( commandManager.getArgument( sw::CommandLineArgument::HEIGHT, height ) );
     SW_EXPECT_EQUAL( -1, height );
 }
 
@@ -42,17 +42,17 @@ SW_TEST_CASE( CommandLineTest, WindowSizeHasNoCommandLineDefault )
  */
 SW_TEST_CASE( CommandLineTest, ParseWidthArgument )
 {
-    sw::CommandLine cmdManager;
-    cmdManager.initialize();
+    sw::CommandLine commandManager;
+    commandManager.initialize();
 
     utf8* argv[] = {
         const_cast<utf8*>( "TestApp.exe" ),
         const_cast<utf8*>( "W=1920" ),
     };
-    cmdManager.parse( 2, argv, makeCommandLineTestBaseFolder() );
+    commandManager.parse( 2, argv, makeCommandLineTestBaseFolder() );
 
     int32 width{ 0 };
-    bool  hasWidth = cmdManager.getArgument( sw::CommandLineArgument::WIDTH, width );
+    bool  hasWidth = commandManager.getArgument( sw::CommandLineArgument::WIDTH, width );
     SW_EXPECT_TRUE( hasWidth );
     SW_EXPECT_EQUAL( 1920, width );
 }
@@ -64,8 +64,8 @@ SW_TEST_CASE( CommandLineTest, ParseWidthArgument )
  */
 SW_TEST_CASE( CommandLineTest, EnumeratorNameIsNotACommandLineKey )
 {
-    sw::CommandLine cmdManager;
-    cmdManager.initialize();
+    sw::CommandLine commandManager;
+    commandManager.initialize();
 
     utf8* argv[] = {
         const_cast<utf8*>( "TestApp.exe" ),
@@ -76,14 +76,14 @@ SW_TEST_CASE( CommandLineTest, EnumeratorNameIsNotACommandLineKey )
         const_cast<utf8*>( "-ENABLE_EDITOR" ),
         const_cast<utf8*>( "-COOK_SHADERS" ),
     };
-    cmdManager.parse( 7, argv, makeCommandLineTestBaseFolder() );
-    SW_EXPECT_EQUAL( size_t( 6 ), cmdManager.getParseErrors().size() ); // 프로그램 이름 밖의 여섯 모두 모르는 이름이다
+    commandManager.parse( 7, argv, makeCommandLineTestBaseFolder() );
+    SW_EXPECT_EQUAL( size_t( 6 ), commandManager.getParseErrors().size() ); // 프로그램 이름 밖의 여섯 모두 모르는 이름이다
 
-    SW_EXPECT_FALSE( cmdManager.isArgumentProvided( sw::CommandLineArgument::WIDTH ) );
-    SW_EXPECT_FALSE( cmdManager.isArgumentProvided( sw::CommandLineArgument::LANGUAGE ) );
-    SW_EXPECT_FALSE( cmdManager.isArgumentProvided( sw::CommandLineArgument::VSYNC ) );
-    SW_EXPECT_FALSE( cmdManager.isArgumentProvided( sw::CommandLineArgument::ENABLE_EDITOR ) );
-    SW_EXPECT_FALSE( cmdManager.isArgumentProvided( sw::CommandLineArgument::COOK_SHADERS ) );
+    SW_EXPECT_FALSE( commandManager.isArgumentProvided( sw::CommandLineArgument::WIDTH ) );
+    SW_EXPECT_FALSE( commandManager.isArgumentProvided( sw::CommandLineArgument::LANGUAGE ) );
+    SW_EXPECT_FALSE( commandManager.isArgumentProvided( sw::CommandLineArgument::VSYNC ) );
+    SW_EXPECT_FALSE( commandManager.isArgumentProvided( sw::CommandLineArgument::ENABLE_EDITOR ) );
+    SW_EXPECT_FALSE( commandManager.isArgumentProvided( sw::CommandLineArgument::COOK_SHADERS ) );
 
     utf8* spellingArgv[] = {
         const_cast<utf8*>( "TestApp.exe" ),
@@ -93,17 +93,17 @@ SW_TEST_CASE( CommandLineTest, EnumeratorNameIsNotACommandLineKey )
         const_cast<utf8*>( "-EnableEditor" ),
         const_cast<utf8*>( "--cook-shaders" ),
     };
-    cmdManager.parse( 6, spellingArgv, makeCommandLineTestBaseFolder() );
+    commandManager.parse( 6, spellingArgv, makeCommandLineTestBaseFolder() );
 
     int32 width{ 0 };
-    SW_EXPECT_TRUE( cmdManager.getArgument( sw::CommandLineArgument::WIDTH, width ) );
+    SW_EXPECT_TRUE( commandManager.getArgument( sw::CommandLineArgument::WIDTH, width ) );
     SW_EXPECT_EQUAL( 800, width );
     sw::string language;
-    SW_EXPECT_TRUE( cmdManager.getArgument( sw::CommandLineArgument::LANGUAGE, language ) );
+    SW_EXPECT_TRUE( commandManager.getArgument( sw::CommandLineArgument::LANGUAGE, language ) );
     SW_EXPECT_EQUAL( sw::string( "ko_kr" ), language );
-    SW_EXPECT_TRUE( cmdManager.isArgumentProvided( sw::CommandLineArgument::VSYNC ) );
-    SW_EXPECT_TRUE( cmdManager.isArgumentProvided( sw::CommandLineArgument::ENABLE_EDITOR ) );
-    SW_EXPECT_TRUE( cmdManager.isArgumentProvided( sw::CommandLineArgument::COOK_SHADERS ) );
+    SW_EXPECT_TRUE( commandManager.isArgumentProvided( sw::CommandLineArgument::VSYNC ) );
+    SW_EXPECT_TRUE( commandManager.isArgumentProvided( sw::CommandLineArgument::ENABLE_EDITOR ) );
+    SW_EXPECT_TRUE( commandManager.isArgumentProvided( sw::CommandLineArgument::COOK_SHADERS ) );
 }
 
 /**
@@ -111,11 +111,11 @@ SW_TEST_CASE( CommandLineTest, EnumeratorNameIsNotACommandLineKey )
  */
 SW_TEST_CASE( CommandLineTest, GetArgumentNotFoundReturnsFalse )
 {
-    sw::CommandLine cmdManager;
-    cmdManager.initialize();
+    sw::CommandLine commandManager;
+    commandManager.initialize();
 
     sw::string cookedDir;
-    bool       hasCookedDir = cmdManager.getArgument( sw::CommandLineArgument::COOKED_DIR, cookedDir );
+    bool       hasCookedDir = commandManager.getArgument( sw::CommandLineArgument::COOKED_DIR, cookedDir );
     SW_EXPECT_FALSE( hasCookedDir );
 }
 
@@ -124,8 +124,8 @@ SW_TEST_CASE( CommandLineTest, GetArgumentNotFoundReturnsFalse )
  */
 SW_TEST_CASE( CommandLineTest, MultiWordArgumentAcceptsOnlyHyphenatedSpelling )
 {
-    sw::CommandLine cmdManager;
-    cmdManager.initialize();
+    sw::CommandLine commandManager;
+    commandManager.initialize();
 
     utf8* argv[] = {
         const_cast<utf8*>( "TestApp.exe" ),
@@ -137,16 +137,16 @@ SW_TEST_CASE( CommandLineTest, MultiWordArgumentAcceptsOnlyHyphenatedSpelling )
         const_cast<utf8*>( "-IP=127.0.0.1" ),
         const_cast<utf8*>( "-PORT=7777" ),
     };
-    cmdManager.parse( 8, argv, makeCommandLineTestBaseFolder() );
-    SW_EXPECT_EQUAL( size_t( 7 ), cmdManager.getParseErrors().size() );
+    commandManager.parse( 8, argv, makeCommandLineTestBaseFolder() );
+    SW_EXPECT_EQUAL( size_t( 7 ), commandManager.getParseErrors().size() );
 
-    SW_EXPECT_FALSE( cmdManager.isArgumentProvided( sw::CommandLineArgument::COOK_SHADERS ) );
-    SW_EXPECT_FALSE( cmdManager.isArgumentProvided( sw::CommandLineArgument::COOK_SCENES ) );
-    SW_EXPECT_FALSE( cmdManager.isArgumentProvided( sw::CommandLineArgument::COOKED_DIR ) );
-    SW_EXPECT_FALSE( cmdManager.isArgumentProvided( sw::CommandLineArgument::IMPORT_TEXTURES ) );
-    SW_EXPECT_FALSE( cmdManager.isArgumentProvided( sw::CommandLineArgument::CHECK_TEXTURES ) );
-    SW_EXPECT_FALSE( cmdManager.isArgumentProvided( "IP" ) );
-    SW_EXPECT_FALSE( cmdManager.isArgumentProvided( "PORT" ) );
+    SW_EXPECT_FALSE( commandManager.isArgumentProvided( sw::CommandLineArgument::COOK_SHADERS ) );
+    SW_EXPECT_FALSE( commandManager.isArgumentProvided( sw::CommandLineArgument::COOK_SCENES ) );
+    SW_EXPECT_FALSE( commandManager.isArgumentProvided( sw::CommandLineArgument::COOKED_DIR ) );
+    SW_EXPECT_FALSE( commandManager.isArgumentProvided( sw::CommandLineArgument::IMPORT_TEXTURES ) );
+    SW_EXPECT_FALSE( commandManager.isArgumentProvided( sw::CommandLineArgument::CHECK_TEXTURES ) );
+    SW_EXPECT_FALSE( commandManager.isArgumentProvided( "IP" ) );
+    SW_EXPECT_FALSE( commandManager.isArgumentProvided( "PORT" ) );
 
     utf8* hyphenArgv[] = {
         const_cast<utf8*>( "TestApp.exe" ),
@@ -154,18 +154,18 @@ SW_TEST_CASE( CommandLineTest, MultiWordArgumentAcceptsOnlyHyphenatedSpelling )
         const_cast<utf8*>( "--cooked-dir=out" ),
         const_cast<utf8*>( "--check-textures" ),
     };
-    cmdManager.parse( 4, hyphenArgv, makeCommandLineTestBaseFolder() );
+    commandManager.parse( 4, hyphenArgv, makeCommandLineTestBaseFolder() );
 
     bool bCookShaders{ false };
-    SW_EXPECT_TRUE( cmdManager.getArgument( sw::CommandLineArgument::COOK_SHADERS, bCookShaders ) );
+    SW_EXPECT_TRUE( commandManager.getArgument( sw::CommandLineArgument::COOK_SHADERS, bCookShaders ) );
     SW_EXPECT_TRUE( bCookShaders );
     sw::string cookedDir;
-    SW_EXPECT_TRUE( cmdManager.getArgument( sw::CommandLineArgument::COOKED_DIR, cookedDir ) );
+    SW_EXPECT_TRUE( commandManager.getArgument( sw::CommandLineArgument::COOKED_DIR, cookedDir ) );
     // 디스크 경로 인자는 받을 때 기준 폴더 아래 절대 경로로 푼다.
     const sw::optional<sw::AbsolutePath> expectedCookedDir = sw::AbsolutePath::tryResolve( "out", makeCommandLineTestBaseFolder() );
     SW_REQUIRE_TRUE( expectedCookedDir.has_value() );
     SW_EXPECT_EQUAL( expectedCookedDir->str(), cookedDir );
-    SW_EXPECT_TRUE( cmdManager.isArgumentProvided( sw::CommandLineArgument::CHECK_TEXTURES ) );
+    SW_EXPECT_TRUE( commandManager.isArgumentProvided( sw::CommandLineArgument::CHECK_TEXTURES ) );
 }
 
 /**
@@ -173,17 +173,17 @@ SW_TEST_CASE( CommandLineTest, MultiWordArgumentAcceptsOnlyHyphenatedSpelling )
  */
 SW_TEST_CASE( CommandLineTest, StringKeyAndUTF16Parse )
 {
-    sw::CommandLine cmdManager;
-    cmdManager.initialize();
+    sw::CommandLine commandManager;
+    commandManager.initialize();
 
     utf16* wargv[] = {
         const_cast<utf16*>( L"TestApp.exe" ),
         const_cast<utf16*>( L"W=2560" ),
     };
-    cmdManager.parse( 2, wargv, makeCommandLineTestBaseFolder() );
+    commandManager.parse( 2, wargv, makeCommandLineTestBaseFolder() );
 
     int32 width{ 0 };
-    bool  hasWidth = cmdManager.getArgument( std::string_view( "W" ), width );
+    bool  hasWidth = commandManager.getArgument( std::string_view( "W" ), width );
     SW_EXPECT_TRUE( hasWidth );
     SW_EXPECT_EQUAL( 2560, width );
 }
@@ -194,59 +194,59 @@ SW_TEST_CASE( CommandLineTest, StringKeyAndUTF16Parse )
 SW_TEST_CASE( CommandLineTest, RHIBackendCommandLineFlags )
 {
     {
-        sw::CommandLine cmdManager;
-        cmdManager.initialize();
+        sw::CommandLine commandManager;
+        commandManager.initialize();
         utf8* argv[] = {
             const_cast<utf8*>( "TestApp.exe" ),
             const_cast<utf8*>( "vk" ),
         };
-        cmdManager.parse( 2, argv, makeCommandLineTestBaseFolder() );
+        commandManager.parse( 2, argv, makeCommandLineTestBaseFolder() );
 
         bool bVk{ false };
-        SW_EXPECT_TRUE( cmdManager.getArgument( sw::CommandLineArgument::VULKAN, bVk ) );
+        SW_EXPECT_TRUE( commandManager.getArgument( sw::CommandLineArgument::VULKAN, bVk ) );
         SW_EXPECT_TRUE( bVk );
     }
 
     {
-        sw::CommandLine cmdManager;
-        cmdManager.initialize();
+        sw::CommandLine commandManager;
+        commandManager.initialize();
         utf8* argv[] = {
             const_cast<utf8*>( "TestApp.exe" ),
             const_cast<utf8*>( "vulkan" ),
         };
-        cmdManager.parse( 2, argv, makeCommandLineTestBaseFolder() );
-        SW_EXPECT_EQUAL( size_t( 1 ), cmdManager.getParseErrors().size() );
+        commandManager.parse( 2, argv, makeCommandLineTestBaseFolder() );
+        SW_EXPECT_EQUAL( size_t( 1 ), commandManager.getParseErrors().size() );
 
         bool       bVk{ false };
-        const bool bProvided = cmdManager.getArgument( sw::CommandLineArgument::VULKAN, bVk );
+        const bool bProvided = commandManager.getArgument( sw::CommandLineArgument::VULKAN, bVk );
         SW_EXPECT_FALSE_MSG( bProvided && bVk, "the old spelling 'vulkan' still selects Vulkan" );
     }
 
     {
-        sw::CommandLine cmdManager;
-        cmdManager.initialize();
+        sw::CommandLine commandManager;
+        commandManager.initialize();
         utf8* argv[] = {
             const_cast<utf8*>( "TestApp.exe" ),
             const_cast<utf8*>( "dx11" ),
         };
-        cmdManager.parse( 2, argv, makeCommandLineTestBaseFolder() );
+        commandManager.parse( 2, argv, makeCommandLineTestBaseFolder() );
 
         bool bDx11{ false };
-        SW_EXPECT_TRUE( cmdManager.getArgument( sw::CommandLineArgument::DIRECTX_11, bDx11 ) );
+        SW_EXPECT_TRUE( commandManager.getArgument( sw::CommandLineArgument::DIRECTX_11, bDx11 ) );
         SW_EXPECT_TRUE( bDx11 );
     }
 
     {
-        sw::CommandLine cmdManager;
-        cmdManager.initialize();
+        sw::CommandLine commandManager;
+        commandManager.initialize();
         utf8* argv[] = {
             const_cast<utf8*>( "TestApp.exe" ),
             const_cast<utf8*>( "gl" ),
         };
-        cmdManager.parse( 2, argv, makeCommandLineTestBaseFolder() );
+        commandManager.parse( 2, argv, makeCommandLineTestBaseFolder() );
 
         bool bGl{ false };
-        SW_EXPECT_TRUE( cmdManager.getArgument( sw::CommandLineArgument::OPENGL, bGl ) );
+        SW_EXPECT_TRUE( commandManager.getArgument( sw::CommandLineArgument::OPENGL, bGl ) );
         SW_EXPECT_TRUE( bGl );
     }
 }
@@ -256,12 +256,12 @@ SW_TEST_CASE( CommandLineTest, RHIBackendCommandLineFlags )
  */
 SW_TEST_CASE( CommandLineTest, ComplexPrefixAndCustomArguments )
 {
-    sw::CommandLine cmdManager;
-    cmdManager.initialize();
+    sw::CommandLine commandManager;
+    commandManager.initialize();
 
     // 커스텀 인자 등록
-    cmdManager.addArgument<sw::string>( { "custom_level", "CL" }, sw::string( "DefaultLevel" ) );
-    cmdManager.addArgument<bool>( { "enable_profiler" }, false );
+    commandManager.addArgument<sw::string>( { "custom_level", "CL" }, sw::string( "DefaultLevel" ) );
+    commandManager.addArgument<bool>( { "enable_profiler" }, false );
 
     utf8* argv[] = {
         const_cast<utf8*>( "App.exe" ),
@@ -269,18 +269,18 @@ SW_TEST_CASE( CommandLineTest, ComplexPrefixAndCustomArguments )
         const_cast<utf8*>( "custom_level=DesertStage" ),
         const_cast<utf8*>( "enable_profiler" ),
     };
-    cmdManager.parse( 4, argv, makeCommandLineTestBaseFolder() );
+    commandManager.parse( 4, argv, makeCommandLineTestBaseFolder() );
 
     int32 height{ 0 };
-    SW_EXPECT_TRUE( cmdManager.getArgument( sw::CommandLineArgument::HEIGHT, height ) );
+    SW_EXPECT_TRUE( commandManager.getArgument( sw::CommandLineArgument::HEIGHT, height ) );
     SW_EXPECT_EQUAL( 1080, height );
 
     sw::string customLevel;
-    SW_EXPECT_TRUE( cmdManager.getArgument( std::string_view( "custom_level" ), customLevel ) );
+    SW_EXPECT_TRUE( commandManager.getArgument( std::string_view( "custom_level" ), customLevel ) );
     SW_EXPECT_EQUAL( sw::string( "DesertStage" ), customLevel );
 
     bool enableProfiler{ false };
-    SW_EXPECT_TRUE( cmdManager.getArgument( std::string_view( "enable_profiler" ), enableProfiler ) );
+    SW_EXPECT_TRUE( commandManager.getArgument( std::string_view( "enable_profiler" ), enableProfiler ) );
     SW_EXPECT_TRUE( enableProfiler );
 }
 
@@ -290,30 +290,30 @@ SW_TEST_CASE( CommandLineTest, ComplexPrefixAndCustomArguments )
  */
 SW_TEST_CASE( CommandLineTest, UnprovidedFlagIsNotReadable )
 {
-    sw::CommandLine cmdManager;
-    cmdManager.initialize();
+    sw::CommandLine commandManager;
+    commandManager.initialize();
 
     utf8* argv[] = {
         const_cast<utf8*>( "App.exe" ),
         const_cast<utf8*>( "dx12" ),
     };
-    cmdManager.parse( 2, argv, makeCommandLineTestBaseFolder() );
+    commandManager.parse( 2, argv, makeCommandLineTestBaseFolder() );
 
     bool bFlag{ true };
-    SW_EXPECT_FALSE( cmdManager.getArgument( sw::CommandLineArgument::DIRECTX_11, bFlag ) );
-    SW_EXPECT_FALSE( cmdManager.getArgument( sw::CommandLineArgument::VULKAN, bFlag ) );
-    SW_EXPECT_FALSE( cmdManager.getArgument( sw::CommandLineArgument::OPENGL, bFlag ) );
-    SW_EXPECT_FALSE( cmdManager.getArgument( sw::CommandLineArgument::ENABLE_EDITOR, bFlag ) );
-    SW_EXPECT_FALSE( cmdManager.getArgument( sw::CommandLineArgument::VSYNC, bFlag ) );
+    SW_EXPECT_FALSE( commandManager.getArgument( sw::CommandLineArgument::DIRECTX_11, bFlag ) );
+    SW_EXPECT_FALSE( commandManager.getArgument( sw::CommandLineArgument::VULKAN, bFlag ) );
+    SW_EXPECT_FALSE( commandManager.getArgument( sw::CommandLineArgument::OPENGL, bFlag ) );
+    SW_EXPECT_FALSE( commandManager.getArgument( sw::CommandLineArgument::ENABLE_EDITOR, bFlag ) );
+    SW_EXPECT_FALSE( commandManager.getArgument( sw::CommandLineArgument::VSYNC, bFlag ) );
 
     // 준 것만 읽힌다.
     bool bDx12{ false };
-    SW_EXPECT_TRUE( cmdManager.getArgument( sw::CommandLineArgument::DIRECTX_12, bDx12 ) );
+    SW_EXPECT_TRUE( commandManager.getArgument( sw::CommandLineArgument::DIRECTX_12, bDx12 ) );
     SW_EXPECT_TRUE( bDx12 );
 
     // 단독 플래그에 한해 두 질문의 답이 같다.
-    SW_EXPECT_TRUE( cmdManager.isArgumentProvided( sw::CommandLineArgument::DIRECTX_12 ) );
-    SW_EXPECT_FALSE( cmdManager.isArgumentProvided( sw::CommandLineArgument::DIRECTX_11 ) );
+    SW_EXPECT_TRUE( commandManager.isArgumentProvided( sw::CommandLineArgument::DIRECTX_12 ) );
+    SW_EXPECT_FALSE( commandManager.isArgumentProvided( sw::CommandLineArgument::DIRECTX_11 ) );
 }
 
 /**
@@ -324,29 +324,29 @@ SW_TEST_CASE( CommandLineTest, UnprovidedFlagIsNotReadable )
  */
 SW_TEST_CASE( CommandLineTest, ProvidedIsNotTheSameAsReadable )
 {
-    sw::CommandLine cmdManager;
-    cmdManager.initialize();
-    cmdManager.addArgument<int32>( { "given_value" }, 7 );
-    cmdManager.addArgument<int32>( { "omitted_value" }, 7 );
+    sw::CommandLine commandManager;
+    commandManager.initialize();
+    commandManager.addArgument<int32>( { "given_value" }, 7 );
+    commandManager.addArgument<int32>( { "omitted_value" }, 7 );
 
     utf8* argv[] = {
         const_cast<utf8*>( "App.exe" ),
         const_cast<utf8*>( "given_value=3" ),
     };
-    cmdManager.parse( 2, argv, makeCommandLineTestBaseFolder() );
+    commandManager.parse( 2, argv, makeCommandLineTestBaseFolder() );
 
     // 적은 것만 읽히고, 안 적은 것은 값을 건드리지 않는다.
     int32 given{ 0 };
     int32 omitted{ -1 };
-    SW_EXPECT_TRUE( cmdManager.getArgument( std::string_view( "given_value" ), given ) );
-    SW_EXPECT_FALSE( cmdManager.getArgument( std::string_view( "omitted_value" ), omitted ) );
+    SW_EXPECT_TRUE( commandManager.getArgument( std::string_view( "given_value" ), given ) );
+    SW_EXPECT_FALSE( commandManager.getArgument( std::string_view( "omitted_value" ), omitted ) );
     SW_EXPECT_EQUAL( 3, given );
     SW_EXPECT_EQUAL( -1, omitted );
 
-    SW_EXPECT_TRUE_MSG( cmdManager.isArgumentProvided( "given_value" ), "적은 인자를 안 적었다고 한다" );
-    SW_EXPECT_TRUE_MSG( cmdManager.isArgumentProvided( "omitted_value" ) == false,
+    SW_EXPECT_TRUE_MSG( commandManager.isArgumentProvided( "given_value" ), "적은 인자를 안 적었다고 한다" );
+    SW_EXPECT_TRUE_MSG( commandManager.isArgumentProvided( "omitted_value" ) == false,
                         "안 적은 인자를 적었다고 한다 — 설정 기본값이 커맨드라인을 덮는 판단이 여기서 갈린다" );
-    SW_EXPECT_TRUE_MSG( cmdManager.isArgumentProvided( "no_such_argument" ) == false, "없는 인자를 적었다고 한다" );
+    SW_EXPECT_TRUE_MSG( commandManager.isArgumentProvided( "no_such_argument" ) == false, "없는 인자를 적었다고 한다" );
 }
 
 /**
@@ -357,37 +357,37 @@ SW_TEST_CASE( CommandLineTest, ProvidedIsNotTheSameAsReadable )
  */
 SW_TEST_CASE( CommandLineTest, EnumLookupMatchesStringLookup )
 {
-    sw::CommandLine cmdManager;
-    cmdManager.initialize();
+    sw::CommandLine commandManager;
+    commandManager.initialize();
 
     utf8* argv[] = {
         const_cast<utf8*>( "App.exe" ),
         const_cast<utf8*>( "-H=1440" ),
         const_cast<utf8*>( "-lang=ko" ),
     };
-    cmdManager.parse( 3, argv, makeCommandLineTestBaseFolder() );
+    commandManager.parse( 3, argv, makeCommandLineTestBaseFolder() );
 
     int32 heightByEnum{ 0 };
     int32 heightByName{ 0 };
-    SW_EXPECT_TRUE( cmdManager.getArgument( sw::CommandLineArgument::HEIGHT, heightByEnum ) );
-    SW_EXPECT_TRUE( cmdManager.getArgument( std::string_view( "H" ), heightByName ) );
+    SW_EXPECT_TRUE( commandManager.getArgument( sw::CommandLineArgument::HEIGHT, heightByEnum ) );
+    SW_EXPECT_TRUE( commandManager.getArgument( std::string_view( "H" ), heightByName ) );
     SW_EXPECT_EQUAL( 1440, heightByEnum );
     SW_EXPECT_EQUAL( heightByName, heightByEnum );
 
     sw::string langByEnum;
     sw::string langByName;
-    SW_EXPECT_TRUE( cmdManager.getArgument( sw::CommandLineArgument::LANGUAGE, langByEnum ) );
-    SW_EXPECT_TRUE( cmdManager.getArgument( std::string_view( "lang" ), langByName ) );
+    SW_EXPECT_TRUE( commandManager.getArgument( sw::CommandLineArgument::LANGUAGE, langByEnum ) );
+    SW_EXPECT_TRUE( commandManager.getArgument( std::string_view( "lang" ), langByName ) );
     SW_EXPECT_EQUAL( sw::string( "ko" ), langByEnum );
     SW_EXPECT_EQUAL( langByName, langByEnum );
 
-    SW_EXPECT_TRUE( cmdManager.isArgumentProvided( sw::CommandLineArgument::HEIGHT ) );
-    SW_EXPECT_TRUE( cmdManager.isArgumentProvided( sw::CommandLineArgument::WIDTH ) == false );
+    SW_EXPECT_TRUE( commandManager.isArgumentProvided( sw::CommandLineArgument::HEIGHT ) );
+    SW_EXPECT_TRUE( commandManager.isArgumentProvided( sw::CommandLineArgument::WIDTH ) == false );
 
     // Count 는 인자가 아니다 — 인덱싱이 범위를 넘지 않고 false 로 돌아와야 한다.
     int32 none{ -1 };
-    SW_EXPECT_FALSE( cmdManager.getArgument( sw::CommandLineArgument::Count, none ) );
-    SW_EXPECT_TRUE( cmdManager.isArgumentProvided( sw::CommandLineArgument::Count ) == false );
+    SW_EXPECT_FALSE( commandManager.getArgument( sw::CommandLineArgument::Count, none ) );
+    SW_EXPECT_TRUE( commandManager.isArgumentProvided( sw::CommandLineArgument::Count ) == false );
 }
 
 /**
@@ -398,11 +398,11 @@ SW_TEST_CASE( CommandLineTest, EnumLookupMatchesStringLookup )
  */
 SW_TEST_CASE( CommandLineTest, ValuelessNonBooleanArgumentKeepsItsType )
 {
-    sw::CommandLine cmdManager;
-    cmdManager.initialize();
-    cmdManager.addArgument<int32>( { "gv_benchMeshes" }, 200 );
-    cmdManager.addArgument<sw::string>( { "gv_startupScene" }, sw::string( "default" ) );
-    cmdManager.addArgument<float32>( { "gv_lightRadius" }, 4.5f );
+    sw::CommandLine commandManager;
+    commandManager.initialize();
+    commandManager.addArgument<int32>( { "gv_benchMeshes" }, 200 );
+    commandManager.addArgument<sw::string>( { "gv_startupScene" }, sw::string( "default" ) );
+    commandManager.addArgument<float32>( { "gv_lightRadius" }, 4.5f );
 
     utf8* argv[] = {
         const_cast<utf8*>( "App.exe" ),
@@ -410,23 +410,23 @@ SW_TEST_CASE( CommandLineTest, ValuelessNonBooleanArgumentKeepsItsType )
         const_cast<utf8*>( "-gv_startupScene" ), //
         const_cast<utf8*>( "-gv_lightRadius" ),  //
     };
-    cmdManager.parse( 4, argv, makeCommandLineTestBaseFolder() );
-    SW_EXPECT_EQUAL( size_t( 3 ), cmdManager.getParseErrors().size() ); // 값 없는 비-bool 인자는 거절 이유를 남기고 무시한다
+    commandManager.parse( 4, argv, makeCommandLineTestBaseFolder() );
+    SW_EXPECT_EQUAL( size_t( 3 ), commandManager.getParseErrors().size() ); // 값 없는 비-bool 인자는 거절 이유를 남기고 무시한다
 
     // 값이 없었으므로 적히지 않은 것으로 남는다 — 표에는 기본값이 없고(기본값은 설정이 가진다, 셋째 칸은 형식 견본) 읽기는 false 이며 값을 건드리지 않는다.
     int32 meshCount{ -1 };
-    SW_EXPECT_FALSE( cmdManager.getArgument( std::string_view( "gv_benchMeshes" ), meshCount ) );
+    SW_EXPECT_FALSE( commandManager.getArgument( std::string_view( "gv_benchMeshes" ), meshCount ) );
     SW_EXPECT_EQUAL( -1, meshCount );
 
     sw::string sceneName{ "untouched" };
-    SW_EXPECT_FALSE( cmdManager.getArgument( std::string_view( "gv_startupScene" ), sceneName ) );
+    SW_EXPECT_FALSE( commandManager.getArgument( std::string_view( "gv_startupScene" ), sceneName ) );
     SW_EXPECT_EQUAL( sw::string( "untouched" ), sceneName );
 
     float32 radius{ -1.0f };
-    SW_EXPECT_FALSE( cmdManager.getArgument( std::string_view( "gv_lightRadius" ), radius ) );
+    SW_EXPECT_FALSE( commandManager.getArgument( std::string_view( "gv_lightRadius" ), radius ) );
     SW_EXPECT_TRUE( radius < 0.0f );
 
-    SW_EXPECT_TRUE_MSG( cmdManager.isArgumentProvided( "gv_benchMeshes" ) == false,
+    SW_EXPECT_TRUE_MSG( commandManager.isArgumentProvided( "gv_benchMeshes" ) == false,
                         "값 없이 적은 int 인자를 '주었다' 로 셌습니다" );
 
     // 값을 제대로 준 같은 인자는 당연히 읽힌다 — 위가 "그냥 다 무시" 가 아님을 못박는다.
@@ -452,24 +452,24 @@ SW_TEST_CASE( CommandLineTest, ValuelessNonBooleanArgumentKeepsItsType )
  */
 SW_TEST_CASE( CommandLineTest, BooleanArgumentAcceptsBothForms )
 {
-    sw::CommandLine cmdManager;
-    cmdManager.initialize();
+    sw::CommandLine commandManager;
+    commandManager.initialize();
 
     utf8* argv[] = {
         const_cast<utf8*>( "App.exe" ),
         const_cast<utf8*>( "-EnableEditor" ), // 단독 플래그
         const_cast<utf8*>( "-vsync=0" ),      // 명시적 false
     };
-    cmdManager.parse( 3, argv, makeCommandLineTestBaseFolder() );
+    commandManager.parse( 3, argv, makeCommandLineTestBaseFolder() );
 
     bool bEditor{ false };
-    SW_EXPECT_TRUE( cmdManager.getArgument( sw::CommandLineArgument::ENABLE_EDITOR, bEditor ) );
+    SW_EXPECT_TRUE( commandManager.getArgument( sw::CommandLineArgument::ENABLE_EDITOR, bEditor ) );
     SW_EXPECT_TRUE( bEditor );
 
     bool bVsync{ true };
-    SW_EXPECT_TRUE( cmdManager.getArgument( sw::CommandLineArgument::VSYNC, bVsync ) );
+    SW_EXPECT_TRUE( commandManager.getArgument( sw::CommandLineArgument::VSYNC, bVsync ) );
     SW_EXPECT_FALSE( bVsync );
-    SW_EXPECT_TRUE_MSG( cmdManager.isArgumentProvided( sw::CommandLineArgument::VSYNC ),
+    SW_EXPECT_TRUE_MSG( commandManager.isArgumentProvided( sw::CommandLineArgument::VSYNC ),
                         "`-vsync=0` 은 '적지 않은 것' 이 아니라 'false 로 적은 것' 이다" );
 }
 
@@ -484,19 +484,19 @@ SW_TEST_CASE( CommandLineTest, BooleanArgumentAcceptsBothForms )
  */
 SW_TEST_CASE( CommandLineTest, InitializeIsNotShiftedByEarlierArguments )
 {
-    sw::CommandLine cmdManager;
-    cmdManager.addArgument<int32>( { "early_custom" }, 99 );
-    cmdManager.initialize();
+    sw::CommandLine commandManager;
+    commandManager.addArgument<int32>( { "early_custom" }, 99 );
+    commandManager.initialize();
 
     // 비우지 않았다면 0 번 자리가 early_custom 이고 표 전체가 한 칸씩 밀려, 열거값 인덱싱이 다른 인자를 읽는다.
     int32 width{ -1 };
-    SW_EXPECT_TRUE_MSG( cmdManager.getArgument( sw::CommandLineArgument::WIDTH, width ) == false,
+    SW_EXPECT_TRUE_MSG( commandManager.getArgument( sw::CommandLineArgument::WIDTH, width ) == false,
                         "적지 않은 WIDTH 가 읽힙니다 — 열거값 인덱싱이 다른 인자를 가리킵니다" );
     SW_EXPECT_EQUAL( -1, width );
 
     // 비우기의 대가: 먼저 넣은 커스텀 인자는 함께 사라진다. 문서가 약속한 그대로인지 못박는다.
     int32 custom{ -1 };
-    SW_EXPECT_FALSE( cmdManager.getArgument( std::string_view( "early_custom" ), custom ) );
+    SW_EXPECT_FALSE( commandManager.getArgument( std::string_view( "early_custom" ), custom ) );
 
     // 표가 제자리이므로 평소의 파싱이 그대로 된다.
     utf8* argv[] = {
@@ -504,13 +504,13 @@ SW_TEST_CASE( CommandLineTest, InitializeIsNotShiftedByEarlierArguments )
         const_cast<utf8*>( "-W=1920" ),
         const_cast<utf8*>( "-dx12" ),
     };
-    cmdManager.parse( 3, argv, makeCommandLineTestBaseFolder() );
+    commandManager.parse( 3, argv, makeCommandLineTestBaseFolder() );
 
-    SW_EXPECT_TRUE( cmdManager.getArgument( sw::CommandLineArgument::WIDTH, width ) );
+    SW_EXPECT_TRUE( commandManager.getArgument( sw::CommandLineArgument::WIDTH, width ) );
     SW_EXPECT_EQUAL( 1920, width );
 
     bool bDx12{ false };
-    SW_EXPECT_TRUE( cmdManager.getArgument( sw::CommandLineArgument::DIRECTX_12, bDx12 ) );
+    SW_EXPECT_TRUE( commandManager.getArgument( sw::CommandLineArgument::DIRECTX_12, bDx12 ) );
     SW_EXPECT_TRUE( bDx12 );
 }
 
@@ -566,15 +566,15 @@ SW_TEST_CASE( CommandLineTest, ArgumentNameDropsHyphensAndValue )
  */
 SW_TEST_CASE( CommandLineTest, StageGlobalVariablesCountAsProvided )
 {
-    sw::CommandLine cmdManager;
-    cmdManager.initialize();
-    SW_EXPECT_FALSE( cmdManager.isGlobalVariableProvided( "gv_displayOutput" ) );
+    sw::CommandLine commandManager;
+    commandManager.initialize();
+    SW_EXPECT_FALSE( commandManager.isGlobalVariableProvided( "gv_displayOutput" ) );
 
-    cmdManager.setStageGlobalVariables( { "gv_displayOutput" } );
-    SW_EXPECT_TRUE( cmdManager.isGlobalVariableProvided( "gv_displayOutput" ) );
+    commandManager.setStageGlobalVariables( { "gv_displayOutput" } );
+    SW_EXPECT_TRUE( commandManager.isGlobalVariableProvided( "gv_displayOutput" ) );
 
-    cmdManager.setStageGlobalVariables( {} );
-    SW_EXPECT_FALSE( cmdManager.isGlobalVariableProvided( "gv_displayOutput" ) );
+    commandManager.setStageGlobalVariables( {} );
+    SW_EXPECT_FALSE( commandManager.isGlobalVariableProvided( "gv_displayOutput" ) );
 }
 
 /**
@@ -582,10 +582,10 @@ SW_TEST_CASE( CommandLineTest, StageGlobalVariablesCountAsProvided )
  */
 SW_TEST_CASE( CommandLineTest, ListArgumentCollectsRepeatedValues )
 {
-    sw::CommandLine cmdManager;
-    cmdManager.addArgument( { "define" }, sw::vector<sw::string>{} );
-    cmdManager.addArgument( { "input" }, sw::vector<sw::CommandLineDiskPath>{} );
-    cmdManager.addArgument( { "module" }, sw::string{} );
+    sw::CommandLine commandManager;
+    commandManager.addArgument( { "define" }, sw::vector<sw::string>{} );
+    commandManager.addArgument( { "input" }, sw::vector<sw::CommandLineDiskPath>{} );
+    commandManager.addArgument( { "module" }, sw::string{} );
 
     utf8* argv[] = {
         const_cast<utf8*>( "Tool.exe" ),
@@ -596,17 +596,17 @@ SW_TEST_CASE( CommandLineTest, ListArgumentCollectsRepeatedValues )
         const_cast<utf8*>( "--module=First" ),
         const_cast<utf8*>( "--module=Second" ),
     };
-    cmdManager.parse( 7, argv, makeCommandLineTestBaseFolder() );
-    SW_REQUIRE_TRUE( cmdManager.getParseErrors().empty() );
+    commandManager.parse( 7, argv, makeCommandLineTestBaseFolder() );
+    SW_REQUIRE_TRUE( commandManager.getParseErrors().empty() );
 
     sw::vector<sw::string> listDefine;
-    SW_REQUIRE_TRUE( cmdManager.getArgument( "define", listDefine ) );
+    SW_REQUIRE_TRUE( commandManager.getArgument( "define", listDefine ) );
     SW_REQUIRE_TRUE( listDefine.size() == 2 );
     SW_EXPECT_TRUE( listDefine[0] == "A=1" );
     SW_EXPECT_TRUE( listDefine[1] == "B" );
 
     sw::vector<sw::AbsolutePath> listInput;
-    SW_REQUIRE_TRUE( cmdManager.getArgument( "input", listInput ) );
+    SW_REQUIRE_TRUE( commandManager.getArgument( "input", listInput ) );
     SW_REQUIRE_TRUE( listInput.size() == 2 );
     const sw::optional<sw::AbsolutePath> expectedSecond = sw::AbsolutePath::tryResolve( "sub/b.h", makeCommandLineTestBaseFolder() );
     SW_REQUIRE_TRUE( expectedSecond.has_value() );
@@ -614,10 +614,10 @@ SW_TEST_CASE( CommandLineTest, ListArgumentCollectsRepeatedValues )
 
     // 목록이 아닌 인자는 마지막 값이 남고, 목록을 낱값으로 꺼내지 못한다.
     sw::string moduleName;
-    SW_EXPECT_TRUE( cmdManager.getArgument( "module", moduleName ) );
+    SW_EXPECT_TRUE( commandManager.getArgument( "module", moduleName ) );
     SW_EXPECT_TRUE( moduleName == "Second" );
     sw::string single;
-    SW_EXPECT_FALSE( cmdManager.getArgument( "define", single ) );
+    SW_EXPECT_FALSE( commandManager.getArgument( "define", single ) );
 }
 
 /**
@@ -625,11 +625,11 @@ SW_TEST_CASE( CommandLineTest, ListArgumentCollectsRepeatedValues )
  */
 SW_TEST_CASE( CommandLineTest, SeparateValueTakesNextArgument )
 {
-    sw::CommandLine cmdManager;
-    cmdManager.addArgument( { "target-arg" }, sw::vector<sw::string>{}, sw::CommandLineValueForm::JoinedOrSeparate );
-    cmdManager.addArgument( { "module" }, sw::string{}, sw::CommandLineValueForm::JoinedOrSeparate );
-    cmdManager.addArgument( { "module-local" }, false, sw::CommandLineValueForm::JoinedOrSeparate );
-    cmdManager.addArgument( { "joined" }, sw::string{} );
+    sw::CommandLine commandManager;
+    commandManager.addArgument( { "target-arg" }, sw::vector<sw::string>{}, sw::CommandLineValueForm::JoinedOrSeparate );
+    commandManager.addArgument( { "module" }, sw::string{}, sw::CommandLineValueForm::JoinedOrSeparate );
+    commandManager.addArgument( { "module-local" }, false, sw::CommandLineValueForm::JoinedOrSeparate );
+    commandManager.addArgument( { "joined" }, sw::string{} );
 
     utf8* argv[] = {
         const_cast<utf8*>( "Tool.exe" ),
@@ -640,18 +640,18 @@ SW_TEST_CASE( CommandLineTest, SeparateValueTakesNextArgument )
         const_cast<utf8*>( "Game" ),
         const_cast<utf8*>( "--target-arg=--target=x86_64" ),
     };
-    cmdManager.parse( 7, argv, makeCommandLineTestBaseFolder() );
-    SW_REQUIRE_TRUE( cmdManager.getParseErrors().empty() );
+    commandManager.parse( 7, argv, makeCommandLineTestBaseFolder() );
+    SW_REQUIRE_TRUE( commandManager.getParseErrors().empty() );
 
-    sw::vector<sw::string> listTargetArg;
-    SW_REQUIRE_TRUE( cmdManager.getArgument( "target-arg", listTargetArg ) );
-    SW_REQUIRE_TRUE( listTargetArg.size() == 2 );
-    SW_EXPECT_TRUE( listTargetArg[0] == "-DSW_TAG=\"Tool\"" );
-    SW_EXPECT_TRUE( listTargetArg[1] == "--target=x86_64" );
+    sw::vector<sw::string> listTargetArgument;
+    SW_REQUIRE_TRUE( commandManager.getArgument( "target-arg", listTargetArgument ) );
+    SW_REQUIRE_TRUE( listTargetArgument.size() == 2 );
+    SW_EXPECT_TRUE( listTargetArgument[0] == "-DSW_TAG=\"Tool\"" );
+    SW_EXPECT_TRUE( listTargetArgument[1] == "--target=x86_64" );
     sw::string moduleName;
-    SW_EXPECT_TRUE( cmdManager.getArgument( "module", moduleName ) );
+    SW_EXPECT_TRUE( commandManager.getArgument( "module", moduleName ) );
     SW_EXPECT_TRUE( moduleName == "Game" );
-    SW_EXPECT_TRUE( cmdManager.isArgumentProvided( "module-local" ) );
+    SW_EXPECT_TRUE( commandManager.isArgumentProvided( "module-local" ) );
 
     // `Joined` 는 다음 인자를 가져가지 않는다(값 빠짐 오류 + 다음 글은 모르는 인자). 끝의 `JoinedOrSeparate` 키는 값이 없다.
     sw::CommandLine strict;
@@ -691,11 +691,11 @@ SW_TEST_CASE( CommandLineTest, ResponseFileExpandsOneArgumentPerLine )
         return true;
     };
 
-    sw::CommandLine cmdManager;
-    cmdManager.setResponseFileReader( readResponseFile );
-    cmdManager.addArgument( { "include" }, sw::vector<sw::string>{}, sw::CommandLineValueForm::JoinedOrSeparate );
-    cmdManager.addArgument( { "target-arg" }, sw::vector<sw::string>{}, sw::CommandLineValueForm::JoinedOrSeparate );
-    cmdManager.addArgument( { "module" }, sw::string{}, sw::CommandLineValueForm::JoinedOrSeparate );
+    sw::CommandLine commandManager;
+    commandManager.setResponseFileReader( readResponseFile );
+    commandManager.addArgument( { "include" }, sw::vector<sw::string>{}, sw::CommandLineValueForm::JoinedOrSeparate );
+    commandManager.addArgument( { "target-arg" }, sw::vector<sw::string>{}, sw::CommandLineValueForm::JoinedOrSeparate );
+    commandManager.addArgument( { "module" }, sw::string{}, sw::CommandLineValueForm::JoinedOrSeparate );
 
     const sw::string responseArgument{ "@args.rsp" };
     utf8*            argv[] = {
@@ -703,23 +703,23 @@ SW_TEST_CASE( CommandLineTest, ResponseFileExpandsOneArgumentPerLine )
         const_cast<utf8*>( responseArgument.c_str() ),
         const_cast<utf8*>( "Game" ),
     };
-    cmdManager.parse( 3, argv, makeCommandLineTestBaseFolder() );
-    SW_REQUIRE_TRUE( cmdManager.getParseErrors().empty() );
+    commandManager.parse( 3, argv, makeCommandLineTestBaseFolder() );
+    SW_REQUIRE_TRUE( commandManager.getParseErrors().empty() );
 
     sw::vector<sw::string> listInclude;
-    SW_REQUIRE_TRUE( cmdManager.getArgument( "include", listInclude ) );
+    SW_REQUIRE_TRUE( commandManager.getArgument( "include", listInclude ) );
     SW_REQUIRE_TRUE( listInclude.size() == 1 );
     SW_EXPECT_TRUE( listInclude[0] == "C:/Program Files/LLVM/include" );
-    sw::vector<sw::string> listTargetArg;
-    SW_REQUIRE_TRUE( cmdManager.getArgument( "target-arg", listTargetArg ) );
-    SW_REQUIRE_TRUE( listTargetArg.size() == 2 );
-    SW_EXPECT_TRUE( listTargetArg[0] == "-DSW_TAG=\"Tool\"" );
-    SW_EXPECT_TRUE( listTargetArg[1] == "-DQUOTED=\"a b\"" );
+    sw::vector<sw::string> listTargetArgument;
+    SW_REQUIRE_TRUE( commandManager.getArgument( "target-arg", listTargetArgument ) );
+    SW_REQUIRE_TRUE( listTargetArgument.size() == 2 );
+    SW_EXPECT_TRUE( listTargetArgument[0] == "-DSW_TAG=\"Tool\"" );
+    SW_EXPECT_TRUE( listTargetArgument[1] == "-DQUOTED=\"a b\"" );
     sw::string moduleName;
-    SW_EXPECT_TRUE( cmdManager.getArgument( "module", moduleName ) );
+    SW_EXPECT_TRUE( commandManager.getArgument( "module", moduleName ) );
     SW_EXPECT_TRUE( moduleName == "Game" );
-    SW_REQUIRE_TRUE( cmdManager.getOriginalArguments().size() == 2 );
-    SW_EXPECT_TRUE( cmdManager.getOriginalArguments()[0] == responseArgument );
+    SW_REQUIRE_TRUE( commandManager.getOriginalArguments().size() == 2 );
+    SW_EXPECT_TRUE( commandManager.getOriginalArguments()[0] == responseArgument );
 
     // 읽는 함수가 없거나 못 읽은 응답 파일은 오류다.
     sw::CommandLine withoutReader;
@@ -787,8 +787,8 @@ SW_TEST_CASE( CommandLineTest, ShippingPolicyRejectsDevArguments )
 {
     sw::CommandLineBuildPolicy shipping = sw::CommandLineBuildPolicy::current();
     shipping._bShipping                 = SW_TRUE;
-    sw::CommandLine cmdManager;
-    cmdManager.initialize( shipping );
+    sw::CommandLine commandManager;
+    commandManager.initialize( shipping );
 
     utf8* argv[] = {
         const_cast<utf8*>( "App.exe" ),
@@ -798,19 +798,19 @@ SW_TEST_CASE( CommandLineTest, ShippingPolicyRejectsDevArguments )
         const_cast<utf8*>( "-unattended" ),
         const_cast<utf8*>( "-log-file=App.log" ),
     };
-    cmdManager.parse( 6, argv, makeCommandLineTestBaseFolder() );
+    commandManager.parse( 6, argv, makeCommandLineTestBaseFolder() );
 
-    SW_EXPECT_EQUAL( size_t( 3 ), cmdManager.getParseErrors().size() );
-    for ( const sw::string& error : cmdManager.getParseErrors() )
+    SW_EXPECT_EQUAL( size_t( 3 ), commandManager.getParseErrors().size() );
+    for ( const sw::string& error : commandManager.getParseErrors() )
     {
         SW_EXPECT_TRUE_MSG( sw::StringUtil::startsWith( error, "No argument matches" ), "Dev · Test 인자가 모르는 인자가 아닌 다른 이유로 거절됐다" );
     }
-    SW_EXPECT_TRUE( cmdManager.isArgumentProvided( sw::CommandLineArgument::UNATTENDED ) );
-    SW_EXPECT_TRUE( cmdManager.isArgumentProvided( sw::CommandLineArgument::LOG_FILE ) );
-    SW_EXPECT_FALSE( cmdManager.isArgumentProvided( sw::CommandLineArgument::TEST ) );
-    SW_EXPECT_FALSE( cmdManager.isArgumentProvided( sw::CommandLineArgument::SCENARIO ) );
+    SW_EXPECT_TRUE( commandManager.isArgumentProvided( sw::CommandLineArgument::UNATTENDED ) );
+    SW_EXPECT_TRUE( commandManager.isArgumentProvided( sw::CommandLineArgument::LOG_FILE ) );
+    SW_EXPECT_FALSE( commandManager.isArgumentProvided( sw::CommandLineArgument::TEST ) );
+    SW_EXPECT_FALSE( commandManager.isArgumentProvided( sw::CommandLineArgument::SCENARIO ) );
 
-    const sw::string usage = cmdManager.makeUsageText();
+    const sw::string usage = commandManager.makeUsageText();
     SW_EXPECT_TRUE( sw::StringUtil::contains( usage, "-unattended" ) );
     SW_EXPECT_FALSE( sw::StringUtil::contains( usage, "-EnableEditor" ) );
     SW_EXPECT_FALSE( sw::StringUtil::contains( usage, "-scenario" ) );
@@ -819,8 +819,8 @@ SW_TEST_CASE( CommandLineTest, ShippingPolicyRejectsDevArguments )
 // LoadBot 오류 경로는 `initialize` 전에 도움말을 찍는다. 빈 표에서 범위 밖을 읽지 않고 인자 줄 없이 머리 · 꼬리만 낸다.
 SW_TEST_CASE( CommandLineTest, UsageTextBeforeInitializeHasNoArgumentLines )
 {
-    const sw::CommandLine cmdManager;
-    const sw::string      usage = cmdManager.makeUsageText();
+    const sw::CommandLine commandManager;
+    const sw::string      usage = commandManager.makeUsageText();
     SW_EXPECT_TRUE( sw::StringUtil::startsWith( usage, "Usage:" ) );
     SW_EXPECT_TRUE( sw::StringUtil::contains( usage, "-gv_<name>" ) );
     SW_EXPECT_FALSE( sw::StringUtil::contains( usage, "-unattended" ) );

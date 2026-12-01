@@ -81,7 +81,7 @@ namespace sw
             RenderSceneViewDesc view{};
             view._settings           = request._settings;
             view._viewProj           = request._viewProj;
-            view._cameraPos          = request._cameraPos;
+            view._cameraPosition     = request._cameraPosition;
             view._outputRenderTarget = request._target._renderTarget;
             view._width              = request._target._width;
             view._height             = request._target._height;

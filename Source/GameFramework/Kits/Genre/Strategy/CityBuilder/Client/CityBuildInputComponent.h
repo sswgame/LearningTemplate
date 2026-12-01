@@ -84,7 +84,7 @@ namespace sw
         PROPERTY( Category = "Input Actions", DisplayName = "Next Tool" )
         hashed_string _nextToolAction;
         PROPERTY( Category = "Input Actions", DisplayName = "Previous Tool" )
-        hashed_string _prevToolAction;
+        hashed_string _previousToolAction;
         PROPERTY( Category = "Input Actions", DisplayName = "Road Tool" )
         hashed_string _roadToolAction;
         PROPERTY( Category = "Input Actions", DisplayName = "Toggle Auto Plan" )

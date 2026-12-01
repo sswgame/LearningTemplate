@@ -58,7 +58,7 @@ namespace sw::editor
             {
                 ImDrawList*            _pDrawList;
                 const float4x4&        _viewProj;
-                const float2&          _canvasPos;
+                const float2&          _canvasPosition;
                 const float2&          _canvasSize;
                 const EditorGridLevel& _level;
                 EditorGridStats&       _stats;
@@ -76,15 +76,15 @@ namespace sw::editor
             // 이 둘의 색을 바꿔 쓰면 그리드의 축 색이 오리엔테이션 큐브와 기즈모의 색과 달라진다.
             static void drawGridFamily( const GridDrawContext& ctx, bool bAlongV )
             {
-                const EditorGridLevel& level     = ctx._level;
-                const float32          radius    = level._radius;
-                const float32          center    = bAlongV ? ctx._centerU : ctx._centerV;
-                const float32          across    = bAlongV ? ctx._centerV : ctx._centerU;
-                const int64            firstIdx  = static_cast<int64>( MathUtil::ceil( ( center - radius ) / level._step ) );
-                const int64            lastIdx   = static_cast<int64>( MathUtil::floor( ( center + radius ) / level._step ) );
-                const Color            axisColor = bAlongV ? ( ctx._b2D ? kAxisY : kAxisZ ) : kAxisX;
+                const EditorGridLevel& level      = ctx._level;
+                const float32          radius     = level._radius;
+                const float32          center     = bAlongV ? ctx._centerU : ctx._centerV;
+                const float32          across     = bAlongV ? ctx._centerV : ctx._centerU;
+                const int64            firstIndex = static_cast<int64>( MathUtil::ceil( ( center - radius ) / level._step ) );
+                const int64            lastIndex  = static_cast<int64>( MathUtil::floor( ( center + radius ) / level._step ) );
+                const Color            axisColor  = bAlongV ? ( ctx._b2D ? kAxisY : kAxisZ ) : kAxisX;
 
-                for ( int64 worldIndex = firstIdx; worldIndex <= lastIdx; ++worldIndex )
+                for ( int64 worldIndex = firstIndex; worldIndex <= lastIndex; ++worldIndex )
                 {
                     const float32 coordinate = static_cast<float32>( worldIndex ) * level._step;
                     const float32 offset     = coordinate - center;
@@ -142,7 +142,7 @@ namespace sw::editor
                         const float3 worldA = bAlongV ? toWorld( ctx._b2D, coordinate, across + from ) : toWorld( ctx._b2D, across + from, coordinate );
                         const float3 worldB = bAlongV ? toWorld( ctx._b2D, coordinate, across + to ) : toWorld( ctx._b2D, across + to, coordinate );
                         ImVec2       screenA, screenB;
-                        if ( EditorViewportProjectionUtil::projectSegment( ctx._viewProj, worldA, worldB, ctx._canvasPos, ctx._canvasSize, screenA, screenB ) )
+                        if ( EditorViewportProjectionUtil::projectSegment( ctx._viewProj, worldA, worldB, ctx._canvasPosition, ctx._canvasSize, screenA, screenB ) )
                             ctx._pDrawList->AddLine( screenA, screenB, color, width );
                     }
                 }
@@ -229,7 +229,7 @@ namespace sw::editor
                           []( const AxisItem& a, const AxisItem& b )
         { return a._depth < b._depth; } );
 
-        const ImVec2 mousePos = ImGui::GetMousePos();
+        const ImVec2 mousePosition = ImGui::GetMousePos();
 
         for ( uint32 axisIndex = 0; axisIndex < 6; ++axisIndex )
         {
@@ -241,7 +241,7 @@ namespace sw::editor
 
             // 원판 손잡이
             const float32 handleRadius = ( ax._depth > 0.0f ) ? 6.5f : 4.5f;
-            const float32 distToMouse  = float2::getDistance( float2{ mousePos.x, mousePos.y }, float2{ pt.x, pt.y } );
+            const float32 distToMouse  = float2::getDistance( float2{ mousePosition.x, mousePosition.y }, float2{ pt.x, pt.y } );
             const bool    bHovered     = ( distToMouse <= handleRadius + 2.0f );
 
             pDrawList->AddCircleFilled( pt, handleRadius, bHovered ? EditorColorUtil::toImU32( EditorViewportGuidesInternal::kCubeHandleHovered ) : ax._color );
@@ -275,7 +275,7 @@ namespace sw::editor
 
         EditorGridStats& stats     = _gridStats;
         stats._step                = level._step;
-        stats._cameraPos           = cameraPosition;
+        stats._cameraPosition      = cameraPosition;
         stats._majorLineCount      = 0;
         stats._misplacedMajorCount = 0;
         stats._frame               = ImGui::GetFrameCount();

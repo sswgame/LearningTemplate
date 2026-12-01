@@ -83,12 +83,12 @@ namespace sw
         outFace._bytes.clear();
         // 씬 → 패킷은 이 스레드가, 그리기 · 읽기는 렌더 스레드가 한다(`SceneCapture`). 읽는 것은 후처리 앞의 조명 결과(`LitColor`)다.
         SceneCaptureRequest request{};
-        request._view._settings  = RenderViewCollector::makeMainSettings( &camera, RenderViewCollector::kCaptureAutoScale );
-        request._view._viewProj  = camera.getViewProjectionMatrix( 1.0f );
-        request._view._cameraPos = camera.getCameraPosition();
-        request._view._width     = size;
-        request._view._height    = size;
-        request._attachmentName  = string( Internal::kCaptureAttachment );
+        request._view._settings       = RenderViewCollector::makeMainSettings( &camera, RenderViewCollector::kCaptureAutoScale );
+        request._view._viewProj       = camera.getViewProjectionMatrix( 1.0f );
+        request._view._cameraPosition = camera.getCameraPosition();
+        request._view._width          = size;
+        request._view._height         = size;
+        request._attachmentName       = string( Internal::kCaptureAttachment );
         SceneCaptureResult result;
         if ( _capture.capture( scene, request, result ) == false )
             return unexpected( Error{ ErrorKind::InvalidArgument, "the capture renderer could not draw or read LitColor" } );

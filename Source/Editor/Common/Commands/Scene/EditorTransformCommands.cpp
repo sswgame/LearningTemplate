@@ -138,19 +138,19 @@ namespace sw::editor
         return pasteComponentValues( pTargetComp, workspace.getCopiedComponentXML() );
     }
 
-    Component* EditorTransformCommands::pasteComponentAsNew( GameObject* pTargetObj, string_view typeName, string_view xml )
+    Component* EditorTransformCommands::pasteComponentAsNew( GameObject* pTargetObject, string_view typeName, string_view xml )
     {
         EditorTransaction transaction; // 씬을 바꾸는 기록은 거래 구간 안에서만 한다(`EditorTransaction` 의 기록 함수는 인스턴스 멤버다)
-        if ( pTargetObj == nullptr || typeName.empty() )
+        if ( pTargetObject == nullptr || typeName.empty() )
             return nullptr;
 
-        GameObjectManager* pManager = pTargetObj->getMutableManager();
+        GameObjectManager* pManager = pTargetObject->getMutableManager();
         if ( pManager == nullptr )
             return nullptr;
 
-        const ObjectSnapshot beforeSnapshot = EditorTransaction::captureSnapshot( pTargetObj );
+        const ObjectSnapshot beforeSnapshot = EditorTransaction::captureSnapshot( pTargetObject );
 
-        Component* pNewComp = pManager->addComponentByName( pTargetObj, hashed_string{ typeName } );
+        Component* pNewComp = pManager->addComponentByName( pTargetObject, hashed_string{ typeName } );
         if ( pNewComp != nullptr && pNewComp->getTypeInfo() != nullptr )
         {
             const hashed_string newName  = pNewComp->getComponentName();
@@ -168,16 +168,16 @@ namespace sw::editor
                                    string{ typeName }.c_str() );
             }
 
-            const ObjectSnapshot afterSnapshot = EditorTransaction::captureSnapshot( pTargetObj );
-            transaction.recordModify( pTargetObj, beforeSnapshot, afterSnapshot, "Paste Component as New" );
+            const ObjectSnapshot afterSnapshot = EditorTransaction::captureSnapshot( pTargetObject );
+            transaction.recordModify( pTargetObject, beforeSnapshot, afterSnapshot, "Paste Component as New" );
             return pNewComp;
         }
         return nullptr;
     }
 
-    Component* EditorTransformCommands::pasteCopiedComponentAsNew( const EditorWorkspaceSubsystem& workspace, GameObject* pTargetObj )
+    Component* EditorTransformCommands::pasteCopiedComponentAsNew( const EditorWorkspaceSubsystem& workspace, GameObject* pTargetObject )
     {
-        return pasteComponentAsNew( pTargetObj, workspace.getCopiedComponentTypeName(), workspace.getCopiedComponentXML() );
+        return pasteComponentAsNew( pTargetObject, workspace.getCopiedComponentTypeName(), workspace.getCopiedComponentXML() );
     }
 
     string EditorTransformCommands::makeComponentPresetFileName( const Component* pComp, string_view presetName )
@@ -314,7 +314,7 @@ namespace sw::editor
         else if ( type == AlignKind::Max )
             targetVal = -1e9f;
 
-        float32 sumVal     = 0.0f;
+        float32 sumValue   = 0.0f;
         uint32  validCount = 0;
 
         for ( GameObject* pGo : listSel )
@@ -329,7 +329,7 @@ namespace sw::editor
             else if ( type == AlignKind::Max )
                 targetVal = MathUtil::max( targetVal, val );
 
-            sumVal += val;
+            sumValue += val;
             validCount++;
         }
 
@@ -337,7 +337,7 @@ namespace sw::editor
             return;
 
         if ( type == AlignKind::Center )
-            targetVal = sumVal / static_cast<float32>( validCount );
+            targetVal = sumValue / static_cast<float32>( validCount );
 
         EditorTransaction::beginTransaction( "Align Objects" );
         for ( GameObject* pGo : listSel )
@@ -372,17 +372,17 @@ namespace sw::editor
         sortLess._axis = axis;
         VectorUtil::sort( listSel, sortLess );
 
-        const float3 firstPos = listSel.front()->getPrimarySceneComponent()->getWorldPosition();
-        const float3 lastPos  = listSel.back()->getPrimarySceneComponent()->getWorldPosition();
+        const float3 firstPosition = listSel.front()->getPrimarySceneComponent()->getWorldPosition();
+        const float3 lastPosition  = listSel.back()->getPrimarySceneComponent()->getWorldPosition();
 
-        const float32 minVal = EditorTransformCommandsInternal::getAxisValue( firstPos, axis );
-        const float32 maxVal = EditorTransformCommandsInternal::getAxisValue( lastPos, axis );
-        const float32 step   = ( maxVal - minVal ) / static_cast<float32>( listSel.size() - 1 );
+        const float32 minValue = EditorTransformCommandsInternal::getAxisValue( firstPosition, axis );
+        const float32 maxVal   = EditorTransformCommandsInternal::getAxisValue( lastPosition, axis );
+        const float32 step     = ( maxVal - minValue ) / static_cast<float32>( listSel.size() - 1 );
 
         EditorTransaction::beginTransaction( "Distribute Objects" );
         for ( size_t idx = 0; idx < listSel.size(); ++idx )
         {
-            const float32 targetValue = minVal + step * static_cast<float32>( idx );
+            const float32 targetValue = minValue + step * static_cast<float32>( idx );
             EditorTransformCommandsInternal::moveAlongWorldAxis( listSel[idx], axis, targetValue, "Distribute Objects" );
         }
         EditorTransaction::endTransaction();

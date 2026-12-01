@@ -82,17 +82,17 @@ namespace sw
         }
 
         static constexpr auto kArrBlendFactor = makeKeyedEnumTable<BlendFactor, VkBlendFactor>( {
-            {            BlendFactor::Zero,                VK_BLEND_FACTOR_ZERO},
-            {             BlendFactor::One,                 VK_BLEND_FACTOR_ONE},
-            {        BlendFactor::SrcColor,           VK_BLEND_FACTOR_SRC_COLOR},
-            {     BlendFactor::InvSrcColor, VK_BLEND_FACTOR_ONE_MINUS_SRC_COLOR},
-            {        BlendFactor::SrcAlpha,           VK_BLEND_FACTOR_SRC_ALPHA},
-            {     BlendFactor::InvSrcAlpha, VK_BLEND_FACTOR_ONE_MINUS_SRC_ALPHA},
-            {        BlendFactor::DstColor,           VK_BLEND_FACTOR_DST_COLOR},
-            {     BlendFactor::InvDstColor, VK_BLEND_FACTOR_ONE_MINUS_DST_COLOR},
-            {        BlendFactor::DstAlpha,           VK_BLEND_FACTOR_DST_ALPHA},
-            {     BlendFactor::InvDstAlpha, VK_BLEND_FACTOR_ONE_MINUS_DST_ALPHA},
-            {BlendFactor::SrcAlphaSaturate,  VK_BLEND_FACTOR_SRC_ALPHA_SATURATE},
+            {               BlendFactor::Zero,                VK_BLEND_FACTOR_ZERO},
+            {                BlendFactor::One,                 VK_BLEND_FACTOR_ONE},
+            {           BlendFactor::SrcColor,           VK_BLEND_FACTOR_SRC_COLOR},
+            {     BlendFactor::InvSourceColor, VK_BLEND_FACTOR_ONE_MINUS_SRC_COLOR},
+            {           BlendFactor::SrcAlpha,           VK_BLEND_FACTOR_SRC_ALPHA},
+            {     BlendFactor::InvSourceAlpha, VK_BLEND_FACTOR_ONE_MINUS_SRC_ALPHA},
+            {           BlendFactor::DstColor,           VK_BLEND_FACTOR_DST_COLOR},
+            {BlendFactor::InvDestinationColor, VK_BLEND_FACTOR_ONE_MINUS_DST_COLOR},
+            {           BlendFactor::DstAlpha,           VK_BLEND_FACTOR_DST_ALPHA},
+            {BlendFactor::InvDestinationAlpha, VK_BLEND_FACTOR_ONE_MINUS_DST_ALPHA},
+            {   BlendFactor::SrcAlphaSaturate,  VK_BLEND_FACTOR_SRC_ALPHA_SATURATE},
         } );
         static constexpr auto kArrBlendOp     = makeKeyedEnumTable<BlendOp, VkBlendOp>( {
             {            BlendOp::Add,              VK_BLEND_OP_ADD},

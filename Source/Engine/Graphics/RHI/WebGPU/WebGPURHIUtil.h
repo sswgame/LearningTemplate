@@ -88,17 +88,17 @@ namespace sw
         }
 
         static constexpr auto kArrBlendFactor      = makeKeyedEnumTable<BlendFactor, WGPUBlendFactor>( {
-            {            BlendFactor::Zero,              WGPUBlendFactor_Zero},
-            {             BlendFactor::One,               WGPUBlendFactor_One},
-            {        BlendFactor::SrcColor,               WGPUBlendFactor_Src},
-            {     BlendFactor::InvSrcColor,       WGPUBlendFactor_OneMinusSrc},
-            {        BlendFactor::SrcAlpha,          WGPUBlendFactor_SrcAlpha},
-            {     BlendFactor::InvSrcAlpha,  WGPUBlendFactor_OneMinusSrcAlpha},
-            {        BlendFactor::DstColor,               WGPUBlendFactor_Dst},
-            {     BlendFactor::InvDstColor,       WGPUBlendFactor_OneMinusDst},
-            {        BlendFactor::DstAlpha,          WGPUBlendFactor_DstAlpha},
-            {     BlendFactor::InvDstAlpha,  WGPUBlendFactor_OneMinusDstAlpha},
-            {BlendFactor::SrcAlphaSaturate, WGPUBlendFactor_SrcAlphaSaturated},
+            {               BlendFactor::Zero,              WGPUBlendFactor_Zero},
+            {                BlendFactor::One,               WGPUBlendFactor_One},
+            {           BlendFactor::SrcColor,               WGPUBlendFactor_Src},
+            {     BlendFactor::InvSourceColor,       WGPUBlendFactor_OneMinusSrc},
+            {           BlendFactor::SrcAlpha,          WGPUBlendFactor_SrcAlpha},
+            {     BlendFactor::InvSourceAlpha,  WGPUBlendFactor_OneMinusSrcAlpha},
+            {           BlendFactor::DstColor,               WGPUBlendFactor_Dst},
+            {BlendFactor::InvDestinationColor,       WGPUBlendFactor_OneMinusDst},
+            {           BlendFactor::DstAlpha,          WGPUBlendFactor_DstAlpha},
+            {BlendFactor::InvDestinationAlpha,  WGPUBlendFactor_OneMinusDstAlpha},
+            {   BlendFactor::SrcAlphaSaturate, WGPUBlendFactor_SrcAlphaSaturated},
         } );
         static constexpr auto kArrBlendOperation   = makeKeyedEnumTable<BlendOp, WGPUBlendOperation>( {
             {            BlendOp::Add,             WGPUBlendOperation_Add},

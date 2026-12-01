@@ -372,7 +372,7 @@ namespace sw
         void* pOwner = pRoot;
         for ( uint32 index = 0; index + 1 < static_cast<uint32>( _listProperty.size() ) && pOwner != nullptr; ++index )
         {
-            pOwner = _listProperty[index].get().getRawPtr( pOwner );
+            pOwner = _listProperty[index].get().getRawPointer( pOwner );
         }
         return pOwner;
     }
@@ -467,7 +467,7 @@ namespace sw
             return {};
         if ( leaf._bIsBitField == SW_TRUE )
             return UIBindingValue::makeBool( leaf.getValue<bool>( pOwner ) );
-        const void*               pValue       = leaf.getRawPtr( pOwner );
+        const void*               pValue       = leaf.getRawPointer( pOwner );
         const ReflectBuiltinIndex builtinIndex = leaf.resolveValueFacts( engine::getSubsystem<TypeRegistry>() )._builtinIndex; // 숫자 · 글 갈래만 보고, 그 갈래는 내장 타입에서만 나온다
         return UIBindingValueInternal::getKindOps( path._kind ).pRead( leaf, ObjectAddress{ pOwner }, ValueAddress{ pValue }, builtinIndex );
     }
@@ -488,7 +488,7 @@ namespace sw
             leaf.setValue<bool>( static_cast<uint8*>( pOwner ), bValue );
             return true;
         }
-        void*                     pValue       = leaf.getRawPtr( pOwner );
+        void*                     pValue       = leaf.getRawPointer( pOwner );
         const ReflectBuiltinIndex builtinIndex = leaf.resolveValueFacts( engine::getSubsystem<TypeRegistry>() )._builtinIndex; // 숫자 · 글 갈래만 보고, 그 갈래는 내장 타입에서만 나온다
         return UIBindingValueInternal::getKindOps( path._kind ).pWrite( leaf, MutableObjectAddress{ pOwner }, MutableValueAddress{ pValue }, builtinIndex, value );
     }

@@ -103,8 +103,8 @@ namespace sw::editor
                 if ( table.isOpen() == false )
                     return;
 
-                fixed_string<constant::buffer::kMax32> arrBytesBuf;
-                fixed_string<constant::buffer::kMax32> arrTotalBuf;
+                fixed_string<constant::buffer::kMax32> arrBytesBuffer;
+                fixed_string<constant::buffer::kMax32> arrTotalBuffer;
 
                 // 현재 살아 있는 바이트가 큰 태그부터 표시한다. 한 번도 할당하지 않은 태그는 행을 만들지 않는다. Unknown 은 항상 만든다. 태그가 지정되지 않은 진입점의 할당량이기 때문이다.
                 const uint64 liveBytes = profiler.getLiveAllocatedBytes();
@@ -115,21 +115,21 @@ namespace sw::editor
                         continue;
 
                     const uint64 currentBytes = stats._currentAllocatedBytes;
-                    formatBytes( currentBytes, arrBytesBuf );
-                    formatBytes( stats._totalAllocatedBytes, arrTotalBuf );
+                    formatBytes( currentBytes, arrBytesBuffer );
+                    formatBytes( stats._totalAllocatedBytes, arrTotalBuffer );
 
                     ImGui::TableNextRow();
                     ImGui::TableNextColumn();
                     ImGui::Text( "%s", MemoryProfiler::getMemoryTagName( tag ) );
                     ImGui::TableNextColumn();
-                    ImGui::Text( "%s", arrBytesBuf.c_str() );
+                    ImGui::Text( "%s", arrBytesBuffer.c_str() );
                     ImGui::TableNextColumn();
                     ImGui::Text( "%.1f%%", liveBytes == 0 ? 0.0 : static_cast<float64>( currentBytes ) * 100.0 / static_cast<float64>( liveBytes ) );
                     ImGui::TableNextColumn();
                     ImGui::Text( "%u", static_cast<uint32>( stats._currentAllocationCount ) );
                     ImGui::TableNextColumn();
 
-                    ImGui::Text( "%s", arrTotalBuf.c_str() );
+                    ImGui::Text( "%s", arrTotalBuffer.c_str() );
                 }
             }
 
@@ -171,9 +171,9 @@ namespace sw::editor
                         break;
                     ImGui::TableNextRow();
                     ImGui::TableNextColumn();
-                    fixed_string<constant::buffer::kMax64> sizeBuf;
-                    formatstring( sizeBuf.data(), sizeBuf.capacity(), "%# B (%# blocks)", entry._bytes, entry._blockCount );
-                    ImGui::TextUnformatted( sizeBuf.c_str() );
+                    fixed_string<constant::buffer::kMax64> sizeBuffer;
+                    formatstring( sizeBuffer.data(), sizeBuffer.capacity(), "%# B (%# blocks)", entry._bytes, entry._blockCount );
+                    ImGui::TextUnformatted( sizeBuffer.c_str() );
                     ImGui::TableNextColumn();
                     ImGui::Text( "%u", static_cast<uint32>( entry._bornRound ) );
                     ImGui::TableNextColumn();
@@ -205,9 +205,9 @@ namespace sw::editor
 
                     ImGui::TableNextRow();
                     ImGui::TableNextColumn();
-                    fixed_string<constant::buffer::kMax64> allocBuf;
-                    formatstring( allocBuf.data(), allocBuf.capacity(), "%# B (%# allocs)", info._currentBytes, info._currentCount );
-                    ImGui::TextUnformatted( allocBuf.c_str() );
+                    fixed_string<constant::buffer::kMax64> allocBuffer;
+                    formatstring( allocBuffer.data(), allocBuffer.capacity(), "%# B (%# allocs)", info._currentBytes, info._currentCount );
+                    ImGui::TextUnformatted( allocBuffer.c_str() );
 
                     ImGui::TableNextColumn();
 
@@ -217,8 +217,8 @@ namespace sw::editor
                     string treeLabel{ treeLabelBuilder.view() };
                     if ( const EditorTreeNodeScope node = EditorWidgets::drawTreeNode( { EditorTreeNodeShape::Node, treeLabel.c_str() } ) )
                     {
-                        string stackStr = CallStackCapture::symbolize( info._stack );
-                        ImGui::TextUnformatted( stackStr.c_str() );
+                        string stackString = CallStackCapture::symbolize( info._stack );
+                        ImGui::TextUnformatted( stackString.c_str() );
                     }
                 }
             }
@@ -857,10 +857,10 @@ namespace sw::editor
         }
         const RHIMemorySummary& summary = _gpuMemoryState._summary;
 
-        fixed_string<constant::buffer::kMax32> arrBytesBuf;
-        ProfilerPanelInternal::formatBytes( summary._trackedBytes, arrBytesBuf );
+        fixed_string<constant::buffer::kMax32> arrBytesBuffer;
+        ProfilerPanelInternal::formatBytes( summary._trackedBytes, arrBytesBuffer );
         ImGui::TextUnformatted( SW_LOCKEYFORMAT( "EdFormat", "Size", TextArgumentList().addText( "backendName", _gpuMemoryState._backendName.c_str() ).addText( "sizeBasis", getEnumName( summary._sizeBasis ) ) ).c_str() );
-        ImGui::TextUnformatted( SW_LOCKEYFORMAT( "EdFormat", "TrackedOfUnknownSize", TextArgumentList().addText( "bytesBuf", arrBytesBuf.c_str() ).addInteger( "unknownSizeCount", static_cast<int64>( summary._unknownSizeCount ) ) ).c_str() );
+        ImGui::TextUnformatted( SW_LOCKEYFORMAT( "EdFormat", "TrackedOfUnknownSize", TextArgumentList().addText( "bytesBuf", arrBytesBuffer.c_str() ).addInteger( "unknownSizeCount", static_cast<int64>( summary._unknownSizeCount ) ) ).c_str() );
 
         if ( const EditorTreeNodeScope section = EditorWidgets::drawTreeNode( { EditorTreeNodeShape::Header, SW_LOCKEY( "EdSection", "TrackedMemoryByKind" ), EditorTreeNodeFlags::DefaultOpen } ) )
         {
@@ -872,12 +872,12 @@ namespace sw::editor
                 {
                     const RHIMemoryKind       kind  = row._kind;
                     const RHIMemoryKindStats& stats = row._stats;
-                    ProfilerPanelInternal::formatBytes( stats._liveBytes, arrBytesBuf );
+                    ProfilerPanelInternal::formatBytes( stats._liveBytes, arrBytesBuffer );
                     ImGui::TableNextRow();
                     ImGui::TableNextColumn();
                     ImGui::TextUnformatted( getEnumName( kind ) );
                     ImGui::TableNextColumn();
-                    ImGui::TextUnformatted( arrBytesBuf.c_str() );
+                    ImGui::TextUnformatted( arrBytesBuffer.c_str() );
                     ImGui::TableNextColumn();
                     ImGui::Text( "%.1f%%", summary._trackedBytes == 0 ? 0.0
                                                                       : static_cast<float64>( stats._liveBytes ) * 100.0 / static_cast<float64>( summary._trackedBytes ) );
@@ -893,23 +893,23 @@ namespace sw::editor
         {
             // 드라이버가 응답하지 않은 항목은 "Unknown" 으로 표시하고, 0 으로 대체하지 않는다.
             const RHIMemoryBudget&                 budget = summary._budget;
-            fixed_string<constant::buffer::kMax32> arrUsageBuf;
-            fixed_string<constant::buffer::kMax32> arrBudgetBuf;
-            fixed_string<constant::buffer::kMax32> arrAvailableBuf;
-            ProfilerPanelInternal::formatKnownBytes( budget._usageBytes, budget._bUsageKnown != SW_FALSE, arrUsageBuf );
-            ProfilerPanelInternal::formatKnownBytes( budget._budgetBytes, budget._bBudgetKnown != SW_FALSE, arrBudgetBuf );
-            ProfilerPanelInternal::formatKnownBytes( budget._availableBytes, budget._bAvailableKnown != SW_FALSE, arrAvailableBuf );
+            fixed_string<constant::buffer::kMax32> arrUsageBuffer;
+            fixed_string<constant::buffer::kMax32> arrBudgetBuffer;
+            fixed_string<constant::buffer::kMax32> arrAvailableBuffer;
+            ProfilerPanelInternal::formatKnownBytes( budget._usageBytes, budget._bUsageKnown != SW_FALSE, arrUsageBuffer );
+            ProfilerPanelInternal::formatKnownBytes( budget._budgetBytes, budget._bBudgetKnown != SW_FALSE, arrBudgetBuffer );
+            ProfilerPanelInternal::formatKnownBytes( budget._availableBytes, budget._bAvailableKnown != SW_FALSE, arrAvailableBuffer );
             const utf8* pScope = budget._bUsageKnown == SW_FALSE          ? ""
                                : budget._scope == RHIMemoryScope::Process ? " (this process)"
                                                                           : " (whole device, other processes included)";
-            ImGui::TextUnformatted( SW_LOCKEYFORMAT( "EdFormat", "Usage", TextArgumentList().addText( "usageBuf", arrUsageBuf.c_str() ).addText( "scope", pScope ) ).c_str() );
-            ImGui::TextUnformatted( SW_LOCKEYFORMAT( "EdFormat", "Budget", TextArgumentList().addText( "budgetBuf", arrBudgetBuf.c_str() ) ).c_str() );
-            ImGui::TextUnformatted( SW_LOCKEYFORMAT( "EdFormat", "Available", TextArgumentList().addText( "availableBuf", arrAvailableBuf.c_str() ) ).c_str() );
+            ImGui::TextUnformatted( SW_LOCKEYFORMAT( "EdFormat", "Usage", TextArgumentList().addText( "usageBuf", arrUsageBuffer.c_str() ).addText( "scope", pScope ) ).c_str() );
+            ImGui::TextUnformatted( SW_LOCKEYFORMAT( "EdFormat", "Budget", TextArgumentList().addText( "budgetBuf", arrBudgetBuffer.c_str() ) ).c_str() );
+            ImGui::TextUnformatted( SW_LOCKEYFORMAT( "EdFormat", "Available", TextArgumentList().addText( "availableBuf", arrAvailableBuffer.c_str() ) ).c_str() );
             if ( summary._bOutsideKnown != SW_FALSE )
             {
                 const bool bNegative = summary._outsideBytes < 0;
-                ProfilerPanelInternal::formatBytes( static_cast<uint64>( bNegative ? -summary._outsideBytes : summary._outsideBytes ), arrBytesBuf );
-                ImGui::TextUnformatted( SW_LOCKEYFORMAT( "EdFormat", "OutsideTrackerSwapChain", TextArgumentList().addText( "negative", bNegative ? "-" : "" ).addText( "bytesBuf", arrBytesBuf.c_str() ) ).c_str() );
+                ProfilerPanelInternal::formatBytes( static_cast<uint64>( bNegative ? -summary._outsideBytes : summary._outsideBytes ), arrBytesBuffer );
+                ImGui::TextUnformatted( SW_LOCKEYFORMAT( "EdFormat", "OutsideTrackerSwapChain", TextArgumentList().addText( "negative", bNegative ? "-" : "" ).addText( "bytesBuf", arrBytesBuffer.c_str() ) ).c_str() );
             }
             else
                 ImGui::TextUnformatted( SW_LOCKEY( "EdText", "OutsideTrackerUnknownNoPerProcessDriverUsage" ) );

@@ -9,7 +9,7 @@ namespace sw
 {
     MouseDevice::MouseDevice()
         : _mouse{}
-        , _prevMouse{}
+        , _previousMouse{}
         , _delta{}
         , _rawDelta{}
         , _smoothDelta{}
@@ -100,10 +100,10 @@ namespace sw
         _pressedMask  = 0;
         _releasedMask = 0;
 
-        _delta._x                  = _mouse._x - _prevMouse._x;
-        _delta._y                  = _mouse._y - _prevMouse._y;
-        _prevMouse._x              = _mouse._x;
-        _prevMouse._y              = _mouse._y;
+        _delta._x                  = _mouse._x - _previousMouse._x;
+        _delta._y                  = _mouse._y - _previousMouse._y;
+        _previousMouse._x          = _mouse._x;
+        _previousMouse._y          = _mouse._y;
         _rawDelta._x               = 0.0f;
         _rawDelta._y               = 0.0f;
         _bRawMotionThisFrame       = SW_FALSE;
@@ -116,8 +116,8 @@ namespace sw
 
     void MouseDevice::onFrameEnd()
     {
-        _prevMouse._x              = _mouse._x;
-        _prevMouse._y              = _mouse._y;
+        _previousMouse._x          = _mouse._x;
+        _previousMouse._y          = _mouse._y;
         _pressedMask               = 0;
         _releasedMask              = 0;
         _rawDelta._x               = 0.0f;
@@ -228,20 +228,20 @@ namespace sw
             setPositionWithoutDelta( x, y );
             return;
         }
-        _delta._x = x - _prevMouse._x;
-        _delta._y = y - _prevMouse._y;
+        _delta._x = x - _previousMouse._x;
+        _delta._y = y - _previousMouse._y;
         _mouse._x = x;
         _mouse._y = y;
     }
 
     void MouseDevice::setPositionWithoutDelta( int32 x, int32 y )
     {
-        // 이번 프레임의 `_delta` 는 이미 계산되어 있다. 기준점(`_prevMouse`)도 함께 옮겨야 다음 이동이 되돌린 위치에서부터 측정된다.
-        _mouse._x     = x;
-        _mouse._y     = y;
-        _prevMouse._x = x;
-        _prevMouse._y = y;
-        _bHasPosition = SW_TRUE;
+        // 이번 프레임의 `_delta` 는 이미 계산되어 있다. 기준점(`_previousMouse`)도 함께 옮겨야 다음 이동이 되돌린 위치에서부터 측정된다.
+        _mouse._x         = x;
+        _mouse._y         = y;
+        _previousMouse._x = x;
+        _previousMouse._y = y;
+        _bHasPosition     = SW_TRUE;
     }
 
     void MouseDevice::addRawDelta( float32 dx, float32 dy )

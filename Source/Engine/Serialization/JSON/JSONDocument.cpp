@@ -247,10 +247,10 @@ namespace sw
                 (void)ErrorScanJSON::sax_parse( text.data(), text.data() + text.size(), &recorder );
                 // what() 은 "[json.exception.parse_error.101] parse error at line 3, column 5: <이유>" 다. 줄 · 열은 우리 꼴로 다시 적으므로 이유만 남긴다.
                 std::string_view reason{ recorder._message };
-                const size_t     columnPos = reason.find( "column " );
-                const size_t     reasonPos = columnPos != std::string_view::npos ? reason.find( ": ", columnPos ) : std::string_view::npos;
-                if ( reasonPos != std::string_view::npos )
-                    reason = reason.substr( reasonPos + 2 );
+                const size_t     columnPosition = reason.find( "column " );
+                const size_t     reasonPosition = columnPosition != std::string_view::npos ? reason.find( ": ", columnPosition ) : std::string_view::npos;
+                if ( reasonPosition != std::string_view::npos )
+                    reason = reason.substr( reasonPosition + 2 );
                 // 자리는 읽은 바이트 수다 — 틀린 글자는 그 직전 바이트다.
                 uint32 line   = 0;
                 uint32 column = 0;

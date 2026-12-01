@@ -54,7 +54,7 @@ namespace sw
         {
             if ( prop._typeName != dataPathType )
                 continue;
-            const DataPath* pValue    = prop.getValuePtr<DataPath>( &staged );
+            const DataPath* pValue    = prop.getValuePointer<DataPath>( &staged );
             const bool      bNotSet   = pValue == nullptr || pValue->isSet() == false;
             const bool      bSkipHost = bNotSet || engine::getSubsystem<AssetPaths>().isExcludedForHost( pValue->get() );
             if ( bSkipHost || AssetIO::hasAsset( AssetID{ pValue->get() } ) )

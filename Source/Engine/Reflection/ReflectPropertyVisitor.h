@@ -162,7 +162,7 @@ namespace sw
             {
                 if ( depth == 0 && _options._roleMask.matches( *prop._metadata ) == false )
                     continue;
-                TObject* const                     pValue = pInstance != nullptr ? prop.getRawPtr( pInstance ) : nullptr;
+                TObject* const                     pValue = pInstance != nullptr ? prop.getRawPointer( pInstance ) : nullptr;
                 const ReflectVisitFieldOf<TObject> field{ type, prop, pInstance, pValue, depth };
                 const ReflectVisitFlow             flow = visitor( field );
                 if ( flow == ReflectVisitFlow::Stop )

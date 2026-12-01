@@ -126,7 +126,7 @@ namespace sw
         atomic<uint32> _longLimit; ///< 긴 캡처의 스레드당 사건 수 상한(0 = 꺼짐)
         atomic<uint32> _longEpoch; ///< 긴 캡처를 시작할 때마다 올린다 — 스레드 버퍼가 옛 캡처의 사건을 비운다
         atomic<bool>   _bLongTruncated;
-        atomic<bool>   _bLongPrevRecording;
+        atomic<bool>   _bLongPreviousRecording;
         atomic<bool>   _bLongFrameBusy; ///< 게임 스레드가 `_listLongFrameBegin` 에 덧붙이는 중
         vector<uint64> _listLongFrameBegin;
 #endif

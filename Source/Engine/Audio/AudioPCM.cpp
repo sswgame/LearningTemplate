@@ -38,7 +38,7 @@ namespace sw
         size_t       offset = 12;
         const uint8* pData  = nullptr;
         uint32       dataSize{ 0 };
-        bool         bHaveFmt{ false };
+        bool         bHaveFormat{ false };
         uint16       baseFormatTag{ 0 }; ///< PCM 이나 IEEE float 이다. 확장형이면 하위 형식에서 읽는다.
 
         while ( offset + 8 <= byteCount )
@@ -71,7 +71,7 @@ namespace sw
                         baseFormatTag           = static_cast<uint16>( extension.readUint32() );
                     }
                 }
-                bHaveFmt = true;
+                bHaveFormat = true;
             }
             else if ( Memory::compare( pChunkID, "data", 4 ) == 0 )
             {
@@ -81,7 +81,7 @@ namespace sw
             offset += chunkSize + ( chunkSize & 1u );
         }
 
-        const bool bMissingWaveChunks = bHaveFmt == false || pData == nullptr || dataSize == 0;
+        const bool bMissingWaveChunks = bHaveFormat == false || pData == nullptr || dataSize == 0;
         if ( bMissingWaveChunks )
             return false;
         const bool bUnsupportedWaveFormat = ( baseFormatTag != Internal::kWaveFormatPCM && baseFormatTag != Internal::kWaveFormatIeeeFloat ) || pcm._channelCount == 0 || pcm._sampleRate == 0 ||
@@ -133,17 +133,17 @@ namespace sw
     void AudioWAVEncoder::encodeFloat32( const float32* pInterleaved, uint32 frameCount, uint32 channelCount, uint32 channelMask, uint32 sampleRate, vector<uint8>& outBytes )
     {
         using Internal                  = AudioClipDecoderInternal;
-        constexpr uint32 kFmtSize       = 40; // WAVEFORMATEXTENSIBLE
+        constexpr uint32 kFormatSize    = 40; // WAVEFORMATEXTENSIBLE
         constexpr uint16 kBitsPerSample = 32;
         const uint32     blockAlign     = channelCount * static_cast<uint32>( sizeof( float32 ) );
         const uint32     dataSize       = frameCount * blockAlign;
 
         outBytes.clear();
-        outBytes.reserve( 12 + 8 + kFmtSize + 8 + static_cast<size_t>( dataSize ) );
+        outBytes.reserve( 12 + 8 + kFormatSize + 8 + static_cast<size_t>( dataSize ) );
         outBytes.insert( outBytes.end(), { 'R', 'I', 'F', 'F' } );
-        ByteOrderCodec::appendUint32( outBytes, 4 + 8 + kFmtSize + 8 + dataSize );
+        ByteOrderCodec::appendUint32( outBytes, 4 + 8 + kFormatSize + 8 + dataSize );
         outBytes.insert( outBytes.end(), { 'W', 'A', 'V', 'E', 'f', 'm', 't', ' ' } );
-        ByteOrderCodec::appendUint32( outBytes, kFmtSize );
+        ByteOrderCodec::appendUint32( outBytes, kFormatSize );
         ByteOrderCodec::appendUint16( outBytes, Internal::kWaveFormatExtensible );
         ByteOrderCodec::appendUint16( outBytes, static_cast<uint16>( channelCount ) );
         ByteOrderCodec::appendUint32( outBytes, sampleRate );

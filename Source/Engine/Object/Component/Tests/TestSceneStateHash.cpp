@@ -266,7 +266,7 @@ namespace
         if ( listInner.begin() == listInner.end() )
             return false;
         const PropertyInfo& inner = *listInner.begin();
-        return changeStateValue( registry, inner, pValue, inner._typeName, inner.getRawPtr( pValue ) );
+        return changeStateValue( registry, inner, pValue, inner._typeName, inner.getRawPointer( pValue ) );
     }
 
     uint64 foldComponentState( const Component& component )
@@ -315,7 +315,7 @@ SW_TEST_CASE( StateHashTest, EveryStateFieldChangesTheHash )
             SW_REQUIRE_TRUE_MSG( pInstance != nullptr, typeName.c_str() );
             const uint64 before   = foldComponentState( *pInstance );
             void*        pAddress = static_cast<void*>( pInstance );
-            SW_REQUIRE_TRUE_MSG( changeStateValue( registry, prop, pAddress, prop._typeName, prop.getRawPtr( pAddress ) ), prop._name.c_str() );
+            SW_REQUIRE_TRUE_MSG( changeStateValue( registry, prop, pAddress, prop._typeName, prop.getRawPointer( pAddress ) ), prop._name.c_str() );
             SW_EXPECT_TRUE_MSG( foldComponentState( *pInstance ) != before, prop._name.c_str() );
         }
     }

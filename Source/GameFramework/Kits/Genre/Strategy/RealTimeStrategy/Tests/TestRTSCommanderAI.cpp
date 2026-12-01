@@ -143,7 +143,7 @@ namespace
             Archive written;
             // 리플렉션 상태 칸(공격 횟수)은 AI 하나의 칸을 바꿔 리플렉션 코덱으로 쓴다. 생각 타이머는 private 이고 리플렉션 밖(SW_CODEC_STATE)이라 손 본문으로 남긴다
             RTSCommanderAI reflected;
-            *RTSCommanderAI::StaticType()->findProperty( "_attackWaveCount" )->getValuePtr<int32>( &reflected ) = attackWaveCount;
+            *RTSCommanderAI::StaticType()->findProperty( "_attackWaveCount" )->getValuePointer<int32>( &reflected ) = attackWaveCount;
             StateIO io( written );
             io.reflected( reflected );
             written << thinkTimer;

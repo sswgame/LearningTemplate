@@ -63,10 +63,10 @@ namespace sw
                 if ( listValue.empty() )
                     return;
                 XMLNode list = parent.appendChild( pTag );
-                for ( const string& valueStr : listValue )
+                for ( const string& valueString : listValue )
                 {
                     XMLNode item = list.appendChild( "item" );
-                    item.setValue( valueStr );
+                    item.setValue( valueString );
                 }
             }
         };

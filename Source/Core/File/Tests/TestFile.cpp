@@ -200,14 +200,14 @@ SW_TEST_CASE( FileTest, ReadWritePreservesPathCase )
 {
     const sw::AbsolutePath dir = sw::test::makeScratchPath( "SwPathCaseTestDir" );
     SW_REQUIRE_TRUE( sw::FileUtil::ensureFolderExists( dir ).has_value() );
-    const sw::AbsolutePath pathStr = dir.join( "MixedCaseFile.bin" );
-    const sw::string       content = "case-sensitive-io";
+    const sw::AbsolutePath pathString = dir.join( "MixedCaseFile.bin" );
+    const sw::string       content    = "case-sensitive-io";
 
-    SW_EXPECT_TRUE( sw::FileUtil::writeFile( pathStr, reinterpret_cast<const uint8*>( content.data() ), content.size() ).has_value() );
-    SW_EXPECT_TRUE( sw::FileUtil::exists( pathStr ) );
+    SW_EXPECT_TRUE( sw::FileUtil::writeFile( pathString, reinterpret_cast<const uint8*>( content.data() ), content.size() ).has_value() );
+    SW_EXPECT_TRUE( sw::FileUtil::exists( pathString ) );
 
     sw::vector<uint8> readBuffer;
-    SW_EXPECT_TRUE( sw::FileUtil::readFile( pathStr, readBuffer ).has_value() );
+    SW_EXPECT_TRUE( sw::FileUtil::readFile( pathString, readBuffer ).has_value() );
     SW_EXPECT_EQUAL( content, sw::string( readBuffer.begin(), readBuffer.end() ) );
 }
 

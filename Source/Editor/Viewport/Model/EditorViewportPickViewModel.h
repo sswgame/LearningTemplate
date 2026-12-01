@@ -31,7 +31,7 @@ namespace sw::editor
     struct EditorViewportPickInput
     {
         float4x4                                       _viewProj{};
-        float2                                         _canvasPos{};
+        float2                                         _canvasPosition{};
         float2                                         _canvasSize{};
         uint64                                         _skipObjectID{ 0 };                       ///< 화면을 그리는 에디터 카메라의 오브젝트(상자 선택이 고르지 않는다)
         const vector<EditorVisualizerScreenBillboard>* _pListScreenBillboard{ nullptr };         ///< 이번 프레임에 그은 아이콘 배지(빌보드 시각화를 끄면 비었다)
@@ -55,10 +55,10 @@ namespace sw::editor
         /** @brief 클릭 결과를 메인 선택에 적용합니다. 맞은 것이 있으면 `Replace` 는 그 컴포넌트를 고르고 나머지는 그 모드로 오브젝트를 고른다(범위 모드는 더하기). 빈 곳이면 `Replace` 만 선택을 비운다. */
         static void applyClick( const EditorViewportPickHit& hit, SelectionMode mode );
         /**
-         * @brief 화면 사각형 [@p minPos, @p maxPos] 에 걸친 오브젝트를 고릅니다. 크기를 선언한 오브젝트는 상자의 화면 사각형이 겹치면, 크기가 없으면 피벗이 안이면 걸친 것이다.
+         * @brief 화면 사각형 [@p minPosition, @p maxPosition] 에 걸친 오브젝트를 고릅니다. 크기를 선언한 오브젝트는 상자의 화면 사각형이 겹치면, 크기가 없으면 피벗이 안이면 걸친 것이다.
          * @details 잠근 · 숨긴 오브젝트와 화면을 그리는 에디터 카메라는 고르지 않는다(클릭 선택과 같은 규칙). 언리얼 박스 선택의 기본(걸치면 고름) · 유니티 `HandleUtility.PickRectObjects` 와 같다.
          */
-        static void selectInRect( const EditorViewportPickInput& input, const float2& minPos, const float2& maxPos, SelectionMode mode );
+        static void selectInRect( const EditorViewportPickInput& input, const float2& minPosition, const float2& maxPosition, SelectionMode mode );
         /** @brief @p objectID 가 메인 선택에 들었으면 true 입니다(호버가 이미 고른 것을 강조하지 않는다). */
         [[nodiscard]] static bool isSelected( uint64 objectID );
         /** @brief 메인 선택의 오브젝트 id 들입니다(우클릭 메뉴가 받는다). */

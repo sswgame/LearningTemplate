@@ -1104,21 +1104,21 @@ namespace sw
 
         const float32 maxWindowSeconds = maxWindow.toSecondsFloat32(); // 이력 시각은 누적기와 같은 float
 
-        const size_t seqCount = listSequence.size();
-        size_t       matchIdx = seqCount;
-        float32      lastTime = 0.0f;
+        const size_t seqCount   = listSequence.size();
+        size_t       matchIndex = seqCount;
+        float32      lastTime   = 0.0f;
 
         for ( int32 index = static_cast<int32>( _listCommandHistory.size() ) - 1; index >= 0; --index )
         {
             const CommandHistoryEntry& historyEntry = _listCommandHistory[static_cast<uint32>( index )];
 
-            if ( matchIdx == seqCount )
+            if ( matchIndex == seqCount )
             {
                 if ( historyEntry._action == listSequence[seqCount - 1] )
                 {
                     lastTime = historyEntry._timestamp;
-                    --matchIdx;
-                    if ( matchIdx == 0 )
+                    --matchIndex;
+                    if ( matchIndex == 0 )
                         return true;
                 }
             }
@@ -1127,15 +1127,15 @@ namespace sw
                 if ( ( lastTime - historyEntry._timestamp ) > maxWindowSeconds )
                     return false;
 
-                if ( historyEntry._action == listSequence[matchIdx - 1] )
+                if ( historyEntry._action == listSequence[matchIndex - 1] )
                 {
-                    --matchIdx;
-                    if ( matchIdx == 0 )
+                    --matchIndex;
+                    if ( matchIndex == 0 )
                         return true;
                 }
             }
         }
-        return matchIdx == 0;
+        return matchIndex == 0;
     }
 
     bool InputActionBuffer::wasCommandPatternTriggered( const hashed_string& pattern, Duration maxWindow ) const

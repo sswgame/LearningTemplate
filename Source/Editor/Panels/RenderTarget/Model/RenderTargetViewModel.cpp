@@ -186,13 +186,13 @@ namespace sw::editor
         _bSnapshotImageDirty = SW_TRUE;
     }
 
-    bool RenderTargetViewModel::probePixel( const float2& localPos, const float2& drawSize, RenderTargetPixelProbe& outProbe )
+    bool RenderTargetViewModel::probePixel( const float2& localPosition, const float2& drawSize, RenderTargetPixelProbe& outProbe )
     {
         const RenderTargetInfo* pSelected = findByName( _listTarget, _selectedName );
         if ( pSelected == nullptr || hasSnapshot() == false )
             return false;
         int2 texel{};
-        if ( RenderTargetViewOptions::mapPreviewToTexel( localPos, drawSize, _snapshot._layout._width, _snapshot._layout._height, texel ) == false )
+        if ( RenderTargetViewOptions::mapPreviewToTexel( localPosition, drawSize, _snapshot._layout._width, _snapshot._layout._height, texel ) == false )
             return false;
         float4     value{};
         const bool bDepth = pSelected->_bDepth != SW_FALSE;

@@ -252,7 +252,7 @@ namespace sw
         {
             if ( _value.hasValue() == false || _typeName != getReflectTypeName<T>() )
                 return nullptr;
-            return _value.getPtr<T>();
+            return _value.getPointer<T>();
         }
 
         /** @brief 사람이 읽는 글입니다. 내장 타입 · 열거형만 값이 보이고 나머지는 `<타입 이름>` 입니다. */

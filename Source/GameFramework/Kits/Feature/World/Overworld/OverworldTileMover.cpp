@@ -65,15 +65,15 @@ namespace sw
 
         int32         deltaX{ 0 };
         int32         deltaY{ 0 };
-        const float2  moveVec  = intent._move;
-        const float32 deadZone = _settings._moveDeadZone;
-        if ( moveVec._y > deadZone )
+        const float2  moveVector = intent._move;
+        const float32 deadZone   = _settings._moveDeadZone;
+        if ( moveVector._y > deadZone )
             deltaY = -1;
-        else if ( moveVec._y < -deadZone )
+        else if ( moveVector._y < -deadZone )
             deltaY = 1;
-        else if ( moveVec._x < -deadZone )
+        else if ( moveVector._x < -deadZone )
             deltaX = -1;
-        else if ( moveVec._x > deadZone )
+        else if ( moveVector._x > deadZone )
             deltaX = 1;
 
         if ( deltaX == 0 && deltaY == 0 )

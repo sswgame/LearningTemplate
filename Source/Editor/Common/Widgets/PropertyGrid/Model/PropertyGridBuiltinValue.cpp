@@ -31,7 +31,7 @@ namespace sw::editor
             template <typename T>
             static const void* findTaskValue( const TaskValue& value )
             {
-                return value.getPtr<T>();
+                return value.getPointer<T>();
             }
 
             template <typename T>
@@ -46,7 +46,7 @@ namespace sw::editor
                 // TaskValue 는 담긴 타입 이름을 들지 않는다 — 크기로만 가린다(값 행은 같은 표 줄의 `_pReadValue` 가 만들었다).
                 if ( value.getStoredSize() != sizeof( T ) )
                     return false;
-                const T* pSource = value.getPtr<T>();
+                const T* pSource = value.getPointer<T>();
                 if ( pSource == nullptr )
                     return false;
                 *static_cast<T*>( pValue ) = *pSource;
@@ -55,58 +55,58 @@ namespace sw::editor
 
             /** @brief 내장 타입 값 하나를 글로 씁니다. 타입이 늘었는데 여기 분기가 없으면 컴파일되지 않습니다. */
             template <typename T>
-            static void formatValue( const void* pValue, utf8* pOutBuf, uint32 capacity )
+            static void formatValue( const void* pValue, utf8* pOutBuffer, uint32 capacity )
             {
                 const T& value = *static_cast<const T*>( pValue );
                 if constexpr ( std::is_same_v<T, bool> )
-                    formatstring( pOutBuf, capacity, "%#", value ? "true" : "false" );
+                    formatstring( pOutBuffer, capacity, "%#", value ? "true" : "false" );
                 else if constexpr ( std::is_same_v<T, reflected_atomic<bool>> )
-                    formatstring( pOutBuf, capacity, "%#", value.load( std::memory_order_relaxed ) ? "true" : "false" );
+                    formatstring( pOutBuffer, capacity, "%#", value.load( std::memory_order_relaxed ) ? "true" : "false" );
                 else if constexpr ( std::is_arithmetic_v<T> )
-                    formatstring( pOutBuf, capacity, "%#", value );
+                    formatstring( pOutBuffer, capacity, "%#", value );
                 else if constexpr ( std::is_same_v<T, string> || std::is_same_v<T, hashed_string> )
-                    formatstring( pOutBuf, capacity, "%#", value.c_str() );
+                    formatstring( pOutBuffer, capacity, "%#", value.c_str() );
                 else if constexpr ( std::is_same_v<T, float2> )
-                    formatstring( pOutBuf, capacity, "(%#, %#)", value._x, value._y );
+                    formatstring( pOutBuffer, capacity, "(%#, %#)", value._x, value._y );
                 else if constexpr ( std::is_same_v<T, float3> )
-                    formatstring( pOutBuf, capacity, "(%#, %#, %#)", value._x, value._y, value._z );
+                    formatstring( pOutBuffer, capacity, "(%#, %#, %#)", value._x, value._y, value._z );
                 else if constexpr ( std::is_same_v<T, float4> || std::is_same_v<T, quaternion> )
-                    formatstring( pOutBuf, capacity, "(%#, %#, %#, %#)", value._x, value._y, value._z, value._w );
+                    formatstring( pOutBuffer, capacity, "(%#, %#, %#, %#)", value._x, value._y, value._z, value._w );
                 else if constexpr ( std::is_same_v<T, float4x4> )
                 {
-                    formatstring( pOutBuf, capacity, "[(%#, %#, %#, %#), (%#, %#, %#, %#), (%#, %#, %#, %#), (%#, %#, %#, %#)]",
+                    formatstring( pOutBuffer, capacity, "[(%#, %#, %#, %#), (%#, %#, %#, %#), (%#, %#, %#, %#), (%#, %#, %#, %#)]",
                                   value._11, value._12, value._13, value._14, value._21, value._22, value._23, value._24,
                                   value._31, value._32, value._33, value._34, value._41, value._42, value._43, value._44 );
                 }
                 else if constexpr ( std::is_same_v<T, SlotHandle> )
-                    formatstring( pOutBuf, capacity, "index %# / generation %#", value.index(), value.generation() );
+                    formatstring( pOutBuffer, capacity, "index %# / generation %#", value.index(), value.generation() );
                 else if constexpr ( std::is_same_v<T, ComponentHandle> )
-                    formatstring( pOutBuf, capacity, "object %# / component %#", value.objectID(), value.componentID() );
+                    formatstring( pOutBuffer, capacity, "object %# / component %#", value.objectID(), value.componentID() );
                 else if constexpr ( std::is_same_v<T, GameObjectHandle> )
-                    formatstring( pOutBuf, capacity, "object %#", value.objectID() );
+                    formatstring( pOutBuffer, capacity, "object %#", value.objectID() );
                 else if constexpr ( std::is_same_v<T, TagID> )
-                    formatstring( pOutBuf, capacity, "%#", value.isValid() ? value.getString() : "(none)" );
+                    formatstring( pOutBuffer, capacity, "%#", value.isValid() ? value.getString() : "(none)" );
                 else if constexpr ( std::is_same_v<T, Duration> )
-                    formatstring( pOutBuf, capacity, "%# s", value.toSeconds() ); // 편집 위젯(`Duration`)과 같은 초
+                    formatstring( pOutBuffer, capacity, "%# s", value.toSeconds() ); // 편집 위젯(`Duration`)과 같은 초
                 else if constexpr ( kIsTimePoint<T> )
-                    formatstring( pOutBuf, capacity, "%#", value.count() ); // 편집 위젯(`TimePoint`)과 같은 틱 수
+                    formatstring( pOutBuffer, capacity, "%#", value.count() ); // 편집 위젯(`TimePoint`)과 같은 틱 수
                 else if constexpr ( std::is_same_v<T, OctahedralNormal> )
                 {
                     // 편집 위젯(`Direction`)과 같은 방향으로 보여 준다. 글 직렬화가 쓰는 저장 좌표 (u, v) 는 `ReflectedValue` 의 글이다.
                     const float3 direction = value.toNormal();
-                    formatstring( pOutBuf, capacity, "(%#, %#, %#)", direction._x, direction._y, direction._z );
+                    formatstring( pOutBuffer, capacity, "(%#, %#, %#)", direction._x, direction._y, direction._z );
                 }
                 else if constexpr ( kIsPackedValue<T> )
                 {
                     const PackedFloats floats = PackedValueTraits<T>::toFloats( value );
                     if constexpr ( PackedValueTraits<T>::kComponentCount == 1 )
-                        formatstring( pOutBuf, capacity, "%#", floats._arrValue[0] );
+                        formatstring( pOutBuffer, capacity, "%#", floats._arrValue[0] );
                     else if constexpr ( PackedValueTraits<T>::kComponentCount == 2 )
-                        formatstring( pOutBuf, capacity, "(%#, %#)", floats._arrValue[0], floats._arrValue[1] );
+                        formatstring( pOutBuffer, capacity, "(%#, %#)", floats._arrValue[0], floats._arrValue[1] );
                     else if constexpr ( PackedValueTraits<T>::kComponentCount == 3 )
-                        formatstring( pOutBuf, capacity, "(%#, %#, %#)", floats._arrValue[0], floats._arrValue[1], floats._arrValue[2] );
+                        formatstring( pOutBuffer, capacity, "(%#, %#, %#)", floats._arrValue[0], floats._arrValue[1], floats._arrValue[2] );
                     else
-                        formatstring( pOutBuf, capacity, "(%#, %#, %#, %#)", floats._arrValue[0], floats._arrValue[1], floats._arrValue[2], floats._arrValue[3] );
+                        formatstring( pOutBuffer, capacity, "(%#, %#, %#, %#)", floats._arrValue[0], floats._arrValue[1], floats._arrValue[2], floats._arrValue[3] );
                 }
                 else
                     static_assert( sizeof( T ) == 0, "PropertyGridBuiltinValue: no text format for this builtin type" );
@@ -173,14 +173,14 @@ namespace sw::editor
         return nullptr;
     }
 
-    bool PropertyGridBuiltinValue::prepareMethodArgs( const FunctionInfo& method, vector<PropertyGridMethodArgSlot>& inoutListSlot )
+    bool PropertyGridBuiltinValue::prepareMethodArgs( const FunctionInfo& method, vector<PropertyGridMethodArgumentSlot>& inoutListSlot )
     {
         const size_t paramCount = method._listParameter.size();
-        bool         bAllFilled = paramCount <= kMaxMethodArgCount;
-        inoutListSlot.resize( paramCount < kMaxMethodArgCount ? paramCount : kMaxMethodArgCount );
+        bool         bAllFilled = paramCount <= kMaxMethodArgumentCount;
+        inoutListSlot.resize( paramCount < kMaxMethodArgumentCount ? paramCount : kMaxMethodArgumentCount );
         for ( size_t paramIndex = 0; paramIndex < inoutListSlot.size(); ++paramIndex )
         {
-            PropertyGridMethodArgSlot&      slot = inoutListSlot[paramIndex];
+            PropertyGridMethodArgumentSlot& slot = inoutListSlot[paramIndex];
             const PropertyGridBuiltinValue* pRow = findBuiltin( method._listParameter[paramIndex]._typeName );
             if ( pRow == nullptr )
             {
@@ -198,11 +198,11 @@ namespace sw::editor
         return bAllFilled;
     }
 
-    vector<ReflectedValue> PropertyGridBuiltinValue::makeMethodArgs( const vector<PropertyGridMethodArgSlot>& listSlot )
+    vector<ReflectedValue> PropertyGridBuiltinValue::makeMethodArgs( const vector<PropertyGridMethodArgumentSlot>& listSlot )
     {
         vector<ReflectedValue> listArg;
         listArg.reserve( listSlot.size() );
-        for ( const PropertyGridMethodArgSlot& slot : listSlot )
+        for ( const PropertyGridMethodArgumentSlot& slot : listSlot )
         {
             listArg.emplace_back( hashed_string( getBuiltin( slot._builtinIndex )._pTypeName ), slot._value );
         }

@@ -26,7 +26,7 @@ namespace sw
      * - 소멸 · 복사 · 이동 VTable:
      *   C++ 가상 함수 대신 함수 포인터 3개로 된 정적 VTable 로 수명을 가볍게 관리합니다.
      * - 타입 안전성:
-     *   값은 `getPtr<T>()` 로 읽으며, Debug 빌드에서는 저장 방식(인라인 여부)과 타입 크기를 비교해 잘못된 타입으로 읽으면 바로
+     *   값은 `getPointer<T>()` 로 읽으며, Debug 빌드에서는 저장 방식(인라인 여부)과 타입 크기를 비교해 잘못된 타입으로 읽으면 바로
      *   assert 합니다.
      */
     class TaskValue
@@ -181,7 +181,7 @@ namespace sw
 
         /** @brief 저장된 값의 포인터를 반환합니다. 타입이 맞지 않으면 Debug 에서 assert 합니다. */
         template <typename T>
-        const T* getPtr() const
+        const T* getPointer() const
         {
             using Stored = std::decay_t<T>;
             if ( _pVtable == nullptr )
@@ -201,7 +201,7 @@ namespace sw
          * @brief 타입을 묻지 않고 값의 주소를 돌려줍니다. 비었으면 nullptr 입니다.
          * @details 담긴 타입을 다른 길(리플렉션 타입 이름 · `EnumInfo::_size`)로 아는 쪽만 씁니다 — 크기 검사가 없습니다.
          */
-        const void* getRawPtr() const
+        const void* getRawPointer() const
         {
             if ( _pVtable == nullptr )
                 return nullptr;
@@ -217,7 +217,7 @@ namespace sw
         /** @brief 값을 복사해 반환합니다. 값이 없으면 defaultValue 입니다. */
         T getValue( const T& defaultValue = T{} ) const
         {
-            const T* pVal = getPtr<T>();
+            const T* pVal = getPointer<T>();
             if ( pVal != nullptr )
                 return *pVal;
             return defaultValue;
@@ -269,10 +269,10 @@ namespace sw
         const TaskValue& get( uint32 index ) const { return _listValue[index]; }
 
         template <typename T>
-        const T* getPtr( uint32 index ) const
+        const T* getPointer( uint32 index ) const
         {
             if ( index < _listValue.size() )
-                return _listValue[index].getPtr<T>();
+                return _listValue[index].getPointer<T>();
             return nullptr;
         }
 
@@ -280,7 +280,7 @@ namespace sw
         /** @brief index 번째 인자를 T 로 꺼내 반환합니다. 없으면 defaultVal 입니다. */
         T get( uint32 index, const T& defaultVal = T{} ) const
         {
-            const T* pVal = getPtr<T>( index );
+            const T* pVal = getPointer<T>( index );
             if ( pVal != nullptr )
                 return *pVal;
             return defaultVal;

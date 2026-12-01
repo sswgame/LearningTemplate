@@ -1329,7 +1329,7 @@ SW_TEST_CASE( RenderPipelineAssetTest, BlendDeclarationsFollowTheRules )
     RenderPipelineAsset asset;
     SW_REQUIRE_TRUE( RenderPipelineTestUtil::loadMeshState( asset, "_bEnableDepthWrite=\"false\" _blendPreset=\"Additive\"" ) );
     const BlendTargetState& additive = asset.getGraphPass()[0]._resolvedRenderState._arrBlendTarget[3];
-    SW_EXPECT_TRUE( additive._dstColor == BlendFactor::One );
+    SW_EXPECT_TRUE( additive._destinationColor == BlendFactor::One );
     SW_EXPECT_TRUE( additive._bEnableBlend == SW_TRUE );
     SW_EXPECT_FALSE( RenderPipelineTestUtil::loadMeshState( asset, "_blendPreset=\"Plasma\"" ) );
 
@@ -2096,7 +2096,7 @@ SW_TEST_CASE( RenderPipelineAssetTest, FramePassAccessesFollowTheRules )
     SW_EXPECT_TRUE( findAccess( "CullResults" )._access == RenderGraphAccess::UnorderedAccess );
     SW_EXPECT_TRUE( findAccess( "CullArgs" )._access == RenderGraphAccess::IndirectArgs );
     SW_EXPECT_TRUE( findAccess( "HZB" )._access == RenderGraphAccess::CopySource );
-    SW_EXPECT_TRUE( findAccess( "Readback" )._access == RenderGraphAccess::CopyDest );
+    SW_EXPECT_TRUE( findAccess( "Readback" )._access == RenderGraphAccess::CopyDestination );
 }
 
 /**

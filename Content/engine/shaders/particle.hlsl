@@ -3,7 +3,7 @@
 // 빌보드: 인스턴스 = 입자. 정렬(C++ VFXSpriteAlignment)은 셋이다. 카메라를 보거나(화면 x · y 축의 월드 방향을 g_InvViewProj 로 입자 깊이에서 되돌려 구한다 — 원근 · 직교 모두),
 //         화면에 비친 속도 방향으로 늘이거나, 월드 위쪽을 보는 바닥 평면이다.
 // 띠: 인스턴스 = 이웃 입자 둘(태어난 순서로 놓여 있다 — VFXCPUSimulation::writeParticles)을 잇는 마디. 폭은 입자 크기이고, 마디 방향과 시선의 외적으로 편다.
-// 출력은 프리멀티플라이 알파다(PSO _bPremultipliedAlpha — One/InvSrcAlpha). 더하기 블렌드는 알파를 0 으로 내서 같은 PSO 로 그린다.
+// 출력은 프리멀티플라이 알파다(PSO _bPremultipliedAlpha — One/InvSourceAlpha). 더하기 블렌드는 알파를 0 으로 내서 같은 PSO 로 그린다.
 // 정렬 모드가 있는 방출기(C++ VFXSortMode)는 순서 목록(g_SwParticleOrder)의 이 뷰 구간으로 입자를 고른다 — 입자 데이터는 옮기지 않는다(언리얼 나이아가라의 정렬 인덱스 버퍼와 같다).
 // 방출기마다의 값(입자 구간 · 플립북 · 소프트 파티클 · 속도 늘임)은 그리기 기록(g_SwParticleDraws)에 있고 루트 상수는 그 번호만 싣는다(언리얼 Niagara 스프라이트 정점 팩토리의 유니폼 버퍼 자리).
 

@@ -30,7 +30,7 @@ namespace sw
         {
             if ( prop._metadata->_bRequired == SW_FALSE )
                 continue;
-            const DataPath* pValue = prop.getValuePtr<DataPath>( pTable );
+            const DataPath* pValue = prop.getValuePointer<DataPath>( pTable );
             if ( pValue == nullptr || pValue->isSet() == false )
             {
                 SW_LOG_ERROR_ID( "DefaultAssetTable.RequiredFieldMissing", "%#: required field <%#> is missing", path, prop._name.c_str() );

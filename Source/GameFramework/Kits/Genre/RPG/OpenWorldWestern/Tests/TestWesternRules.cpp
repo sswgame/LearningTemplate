@@ -149,7 +149,7 @@ namespace
             record._wantedLevel = wantedLevel;
             sw::WesternLawState                            reflected;
             const sw::TypeInfo* const                      pType      = sw::WesternLawState::StaticType();
-            sw::vector<sw::WesternLawState::RegionRecord>& listRecord = *pType->findProperty( "_listRecord" )->getValuePtr<sw::vector<sw::WesternLawState::RegionRecord>>( &reflected );
+            sw::vector<sw::WesternLawState::RegionRecord>& listRecord = *pType->findProperty( "_listRecord" )->getValuePointer<sw::vector<sw::WesternLawState::RegionRecord>>( &reflected );
             for ( int32 index = 0; index < ( bTwice ? 2 : 1 ); ++index )
             {
                 listRecord.push_back( record );
@@ -166,7 +166,7 @@ namespace
         {
             sw::WesternLawState reflected;
             // 다음 사건 번호는 칸의 값 그대로 싣는다(`IDAllocator::restore` 는 0 을 거절해서 0 을 못 싣는다)
-            *sw::WesternLawState::StaticType()->findProperty( "_incidentIDAllocator" )->getValuePtr<uint32>( &reflected ) = nextIncidentID;
+            *sw::WesternLawState::StaticType()->findProperty( "_incidentIDAllocator" )->getValuePointer<uint32>( &reflected ) = nextIncidentID;
             sw::Archive written;
             sw::StateIO io( written );
             io.reflected( reflected );
@@ -207,14 +207,14 @@ namespace
             random.setSeed( 7 );
             // 품종 id(손) 뒤에 리플렉션 상태 칸(능력, 코어 둘, 유대, 나머지 수)은 말 하나의 칸을 바꿔 리플렉션 코덱으로 쓴다
             sw::WesternHorse          reflected;
-            const sw::TypeInfo* const pType                                                                  = sw::WesternHorse::StaticType();
-            *pType->findProperty( "_listAbility" )->getValuePtr<sw::vector<sw::hashed_string>>( &reflected ) = listAbility;
-            *pType->findProperty( "_healthCore" )->getValuePtr<float32>( &reflected )                        = healthCore;
-            *pType->findProperty( "_staminaCore" )->getValuePtr<float32>( &reflected )                       = staminaCore;
-            *pType->findProperty( "_hoursSinceBrush" )->getValuePtr<float32>( &reflected )                   = hoursSinceBrush;
+            const sw::TypeInfo* const pType                                                                      = sw::WesternHorse::StaticType();
+            *pType->findProperty( "_listAbility" )->getValuePointer<sw::vector<sw::hashed_string>>( &reflected ) = listAbility;
+            *pType->findProperty( "_healthCore" )->getValuePointer<float32>( &reflected )                        = healthCore;
+            *pType->findProperty( "_staminaCore" )->getValuePointer<float32>( &reflected )                       = staminaCore;
+            *pType->findProperty( "_hoursSinceBrush" )->getValuePointer<float32>( &reflected )                   = hoursSinceBrush;
             sw::LevelProgress bond;
             bond.setLevel( _catalog.getBondCurve(), bondLevel );
-            *pType->findProperty( "_bond" )->getValuePtr<sw::LevelProgress>( &reflected ) = bond;
+            *pType->findProperty( "_bond" )->getValuePointer<sw::LevelProgress>( &reflected ) = bond;
             sw::Archive written;
             sw::StateIO::writeName( written, horseID );
             sw::StateIO io( written );
@@ -238,11 +238,11 @@ namespace
         {
             // 판 수 칸(옷, 표시, 코어, 단계, 켜짐)은 생존 하나의 칸을 바꿔 리플렉션 코덱으로 쓴다
             sw::WesternSurvival       reflected;
-            const sw::TypeInfo* const pType                                                    = sw::WesternSurvival::StaticType();
-            *pType->findProperty( "_listMark" )->getValuePtr<sw::vector<uint64>>( &reflected ) = listMark;
-            *pType->findProperty( "_arrCore" )->getValuePtr<float32>( &reflected )             = healthCore; // 고정 배열의 첫 칸이 체력 코어다
-            *pType->findProperty( "_deadEyeLevel" )->getValuePtr<int32>( &reflected )          = deadEyeLevel;
-            *pType->findProperty( "_bDeadEyeActive" )->getValuePtr<uint8>( &reflected )        = bDeadEyeActive;
+            const sw::TypeInfo* const pType                                                        = sw::WesternSurvival::StaticType();
+            *pType->findProperty( "_listMark" )->getValuePointer<sw::vector<uint64>>( &reflected ) = listMark;
+            *pType->findProperty( "_arrCore" )->getValuePointer<float32>( &reflected )             = healthCore; // 고정 배열의 첫 칸이 체력 코어다
+            *pType->findProperty( "_deadEyeLevel" )->getValuePointer<int32>( &reflected )          = deadEyeLevel;
+            *pType->findProperty( "_bDeadEyeActive" )->getValuePointer<uint8>( &reflected )        = bDeadEyeActive;
             sw::Archive written;
             sw::StateIO io( written );
             io.reflected( reflected );

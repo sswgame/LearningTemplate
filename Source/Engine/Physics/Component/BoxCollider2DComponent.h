@@ -116,8 +116,8 @@ namespace sw
         void setTrigger( bool bTrigger ) { _bTrigger = bTrigger; }
 
         /** @brief 소유자 위치를 기준으로 한 콜라이더 중심 오프셋입니다. */
-        float2 getOffsetPosition() const { return _offsetPos; }
-        void   setOffsetPosition( const float2& offset ) { _offsetPos = offset; }
+        float2 getOffsetPosition() const { return _offsetPosition; }
+        void   setOffsetPosition( const float2& offset ) { _offsetPosition = offset; }
 
         /** @brief 콜라이더 상자의 반 크기입니다(로컬 — 오너의 회전 · 배율을 받는다). */
         float2 getHalfExtents() const { return _halfExtents; }
@@ -174,7 +174,7 @@ namespace sw
          *          씬 뷰 모양 · 손잡이는 반 크기의 선언(`Shape=Box`)이 그린다 — 다른 2D 셰이프와 같은 규칙(Physics2D 배율, 오너 회전)이다.
          */
         PROPERTY( Category = "Collider", DisplayName = "Offset Position", Tooltip = "Collider center offset from the owner" )
-        float2 _offsetPos;
+        float2 _offsetPosition;
         PROPERTY( Category = "Collider", DisplayName = "Half Extents", Tooltip = "Collider box half size (local; follows the owner rotation and scale)", Units = m,
                   Meta = "Shape=Box, ShapeCenter=_offsetPos, ShapeScale=Physics2D" )
         float2 _halfExtents;
@@ -185,18 +185,18 @@ namespace sw
         PROPERTY( Category = "Collider", DisplayName = "Is Trigger", Tooltip = "Reports overlaps but does not block - projectiles and attacks ignore it" )
         bool _bTrigger;
 
-        SW_TRANSIENT PhysicsBodyHandle _body;              ///< 2D 씬의 센서 바디(시작 전 · 꺼짐이면 무효)
-        SW_TRANSIENT float2            _bodyCenter;        ///< 바디에 준 마지막 중심(이번 프레임의 도착점)
-        SW_TRANSIENT float2            _bodyHalfExtent;    ///< 바디를 만든 반 크기(바뀌면 셰이프만 간다)
-        SW_TRANSIENT float2            _bodyAxisX;         ///< 바디에 준 마지막 로컬 X 방향(각) — 쓸기 상자가 같은 회전이다
-        SW_TRANSIENT float2            _sweepOrigin;       ///< 다음 물리 프레임의 출발점 — 시작할 때의 자리, 그 뒤로는 지난 프레임의 중심
-        SW_TRANSIENT float2            _frameFromCenter;   ///< 이번 물리 프레임의 출발점(순간이동했거나 출발점이 없으면 도착점과 같다)
-        SW_TRANSIENT float2            _bodyOffsetPos;     ///< 바디 상자를 잰 때의 `_offsetPos`(세터가 표시를 남기지 않아 값으로 비교한다)
-        SW_TRANSIENT float2            _bodyHalfExtents;   ///< 바디 상자를 잰 때의 `_halfExtents`
-        SW_TRANSIENT hashed_string     _bodyLayerName;     ///< 바디를 만든 프로필 이름(바뀌면 다시 만든다)
-        SW_TRANSIENT uint8             _bodyLayer;         ///< 바디를 만든 프로필의 레이어 번호
-        SW_TRANSIENT bool              _bBodyTrigger;      ///< 바디를 만든 트리거 여부
-        SW_TRANSIENT bool              _bSweepOriginValid; ///< `_sweepOrigin` 이 있는지(시작 전 · 바디를 놓은 뒤에는 없다 — 다시 켠 콜라이더는 꺼진 자리에서 쓸리지 않는다)
-        SW_TRANSIENT uint32            _colliderIndex;     ///< 씬 물리의 콜라이더 목록 자리(`ScenePhysicsSubsystem::registerCollider2D`). 없으면 `kNotRegistered`
+        SW_TRANSIENT PhysicsBodyHandle _body;               ///< 2D 씬의 센서 바디(시작 전 · 꺼짐이면 무효)
+        SW_TRANSIENT float2            _bodyCenter;         ///< 바디에 준 마지막 중심(이번 프레임의 도착점)
+        SW_TRANSIENT float2            _bodyHalfExtent;     ///< 바디를 만든 반 크기(바뀌면 셰이프만 간다)
+        SW_TRANSIENT float2            _bodyAxisX;          ///< 바디에 준 마지막 로컬 X 방향(각) — 쓸기 상자가 같은 회전이다
+        SW_TRANSIENT float2            _sweepOrigin;        ///< 다음 물리 프레임의 출발점 — 시작할 때의 자리, 그 뒤로는 지난 프레임의 중심
+        SW_TRANSIENT float2            _frameFromCenter;    ///< 이번 물리 프레임의 출발점(순간이동했거나 출발점이 없으면 도착점과 같다)
+        SW_TRANSIENT float2            _bodyOffsetPosition; ///< 바디 상자를 잰 때의 `_offsetPosition`(세터가 표시를 남기지 않아 값으로 비교한다)
+        SW_TRANSIENT float2            _bodyHalfExtents;    ///< 바디 상자를 잰 때의 `_halfExtents`
+        SW_TRANSIENT hashed_string     _bodyLayerName;      ///< 바디를 만든 프로필 이름(바뀌면 다시 만든다)
+        SW_TRANSIENT uint8             _bodyLayer;          ///< 바디를 만든 프로필의 레이어 번호
+        SW_TRANSIENT bool              _bBodyTrigger;       ///< 바디를 만든 트리거 여부
+        SW_TRANSIENT bool              _bSweepOriginValid;  ///< `_sweepOrigin` 이 있는지(시작 전 · 바디를 놓은 뒤에는 없다 — 다시 켠 콜라이더는 꺼진 자리에서 쓸리지 않는다)
+        SW_TRANSIENT uint32            _colliderIndex;      ///< 씬 물리의 콜라이더 목록 자리(`ScenePhysicsSubsystem::registerCollider2D`). 없으면 `kNotRegistered`
     };
 } // namespace sw

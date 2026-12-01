@@ -49,14 +49,14 @@ namespace sw
             /** @brief 명령 하나의 최소 바이트입니다(이름표 길이 + 자식 수). */
             static constexpr uint32 kMinCommandBytes = sizeof( uint32 ) * 2;
 
-            [[nodiscard]] static bool readCommand( Archive& archive, CommandStack::Command& outCmd )
+            [[nodiscard]] static bool readCommand( Archive& archive, CommandStack::Command& outCommand )
             {
                 uint32 childCount{ 0 };
                 auto   loadedLabel = archive.readString();
                 if ( archive.isError() )
                     return false;
-                outCmd._label = std::move( loadedLabel );
-                childCount    = archive.readCount( kMinCommandBytes );
+                outCommand._label = std::move( loadedLabel );
+                childCount        = archive.readCount( kMinCommandBytes );
                 if ( archive.isError() )
                     return false;
                 if ( childCount > 0 )
@@ -67,10 +67,10 @@ namespace sw
                         if ( readCommand( archive, child ) == false )
                             return false;
                     }
-                    outCmd._listChild = sw::make_shared<const vector<CommandStack::Command>>( std::move( listChild ) );
+                    outCommand._listChild = sw::make_shared<const vector<CommandStack::Command>>( std::move( listChild ) );
                     return true;
                 }
-                return readStep( archive, outCmd._undo ) && readStep( archive, outCmd._redo );
+                return readStep( archive, outCommand._undo ) && readStep( archive, outCommand._redo );
             }
 
             /** @brief 맡길 수 있는 명령만 쓰고, 위치(@p index)는 그 앞에 남은 수로 맞춰 쓴다. */
@@ -315,21 +315,21 @@ namespace sw
         // 트랜잭션 레이블은 명령이 몇 개든 그 트랜잭션의 이름이다("Move 3 objects" 로 묶었는데 명령이 하나여도 그 이름).
         if ( _listPendingTransactionCommand.size() == 1 )
         {
-            Command singleCmd = std::move( _listPendingTransactionCommand[0] );
+            Command singleCommand = std::move( _listPendingTransactionCommand[0] );
             _listPendingTransactionCommand.clear();
             if ( _transactionLabel.empty() == false )
-                singleCmd._label = _transactionLabel;
-            pushVersioned( std::move( singleCmd ), bDocumentEdit );
+                singleCommand._label = _transactionLabel;
+            pushVersioned( std::move( singleCommand ), bDocumentEdit );
             return;
         }
 
-        Command compoundCmd;
-        compoundCmd._label     = _transactionLabel.empty() == false
-                                   ? _transactionLabel
-                                   : _listPendingTransactionCommand[0]._label;
-        compoundCmd._listChild = sw::make_shared<const vector<Command>>( std::move( _listPendingTransactionCommand ) );
+        Command compoundCommand;
+        compoundCommand._label     = _transactionLabel.empty() == false
+                                       ? _transactionLabel
+                                       : _listPendingTransactionCommand[0]._label;
+        compoundCommand._listChild = sw::make_shared<const vector<Command>>( std::move( _listPendingTransactionCommand ) );
         _listPendingTransactionCommand.clear();
-        pushVersioned( std::move( compoundCmd ), bDocumentEdit );
+        pushVersioned( std::move( compoundCommand ), bDocumentEdit );
     }
 
     void CommandStack::cancelTransaction()

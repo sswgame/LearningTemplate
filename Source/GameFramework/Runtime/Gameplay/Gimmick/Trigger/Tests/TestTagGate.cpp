@@ -25,7 +25,7 @@ SW_TEST_CASE( TagGateTest, InactiveObjectDoesNotOpenTheGate )
     TagGateComponent* const   pGate         = pGateObject->addComponent<TagGateComponent>();
     const PropertyInfo* const pRequiredTags = TagGateComponent::StaticType()->findProperty( hashed_string( "_requiredTags" ) );
     SW_REQUIRE_NOT_NULL( pRequiredTags );
-    static_cast<TagContainer*>( pRequiredTags->getRawPtr( static_cast<void*>( pGate ) ) )->addTag( "Test.Key"_tag );
+    static_cast<TagContainer*>( pRequiredTags->getRawPointer( static_cast<void*>( pGate ) ) )->addTag( "Test.Key"_tag );
     manager.beginPlay();
 
     pKey->setActive( false );

@@ -297,11 +297,11 @@ namespace sw
             const uint64 parentID = pParent->getObjectID();
             pManager->deferHierarchyChange( [pManager, childID, parentID, rule]()
             {
-                GameObject* pChildObj  = pManager->findGameObjectByID( childID );
-                GameObject* pParentObj = pManager->findGameObjectByID( parentID );
+                GameObject* pChildObject  = pManager->findGameObjectByID( childID );
+                GameObject* pParentObject = pManager->findGameObjectByID( parentID );
                 // 미루기 전에 붙일 수 있는지 확인했다(`canAttachTo`). 그사이 부모가 죽어 가면 붙지 않는다.
-                if ( pChildObj != nullptr && pParentObj != nullptr )
-                    (void)pChildObj->attachToParent( pParentObj, rule ); // 거부는 미루기 전에 걸렀다. 남는 실패는 부모가 사라진 경우뿐이다
+                if ( pChildObject != nullptr && pParentObject != nullptr )
+                    (void)pChildObject->attachToParent( pParentObject, rule ); // 거부는 미루기 전에 걸렀다. 남는 실패는 부모가 사라진 경우뿐이다
             } );
             return true;
         }
@@ -329,9 +329,9 @@ namespace sw
             const uint64 childID = _objectID;
             pManager->deferHierarchyChange( [pManager, childID, rule]()
             {
-                GameObject* pChildObj = pManager->findGameObjectByID( childID );
-                if ( pChildObj != nullptr )
-                    pChildObj->detachFromParent( rule );
+                GameObject* pChildObject = pManager->findGameObjectByID( childID );
+                if ( pChildObject != nullptr )
+                    pChildObject->detachFromParent( rule );
             } );
             return;
         }
@@ -402,9 +402,9 @@ namespace sw
                 continue;
             for ( SceneComponent* pChildComp : static_cast<SceneComponent*>( pOwnComp )->getChildren() )
             {
-                GameObject* pChildObj = ( pChildComp != nullptr ) ? pChildComp->getOwner() : nullptr;
-                if ( pChildObj != nullptr && pChildObj != this )
-                    pChildObj->refreshActiveInHierarchy();
+                GameObject* pChildObject = ( pChildComp != nullptr ) ? pChildComp->getOwner() : nullptr;
+                if ( pChildObject != nullptr && pChildObject != this )
+                    pChildObject->refreshActiveInHierarchy();
             }
         }
     }
@@ -413,16 +413,16 @@ namespace sw
     {
         if ( pChildComp == nullptr )
             return nullptr;
-        GameObject* pChildObj = pChildComp->getOwner();
+        GameObject* pChildObject = pChildComp->getOwner();
         // 같은 오브젝트 안의 부착은 자식 오브젝트가 아니다. 한 GameObject 의 SceneComponent 를
         // 다른 SceneComponent 에 붙이는 것은 정상적인 구성인데(`ObjectStateBatch::finish` 가
         // 복원까지 한다), 그러면 그 자식 컴포넌트의 owner 는 자기 자신이라 거르지 않으면 **자신이
         // 자기 자식으로** 나와 `refreshActiveInHierarchy` 가 무한 재귀해 스택을 넘긴다.
-        if ( pChildObj == nullptr || pChildObj == this )
+        if ( pChildObject == nullptr || pChildObject == this )
             return nullptr;
         // 자식 오브젝트는 primary 가 우리에게 붙은 오브젝트다(`getParent` 의 정의). 다른 씬 컴포넌트만 붙인 오브젝트는 자식이 아니고,
         // 이렇게 가려야 한 오브젝트가 두 번 나오지 않는다.
-        return ( pChildObj->getPrimarySceneComponent() == pChildComp ) ? pChildObj : nullptr;
+        return ( pChildObject->getPrimarySceneComponent() == pChildComp ) ? pChildObject : nullptr;
     }
 
     void GameObject::getChildren( vector<GameObject*>& outListChild ) const
@@ -437,9 +437,9 @@ namespace sw
                 continue;
             for ( SceneComponent* pChildComp : static_cast<SceneComponent*>( pOwnComp )->getChildren() )
             {
-                GameObject* pChildObj = findChildObjectAttachedTo( pChildComp );
-                if ( pChildObj != nullptr )
-                    outListChild.push_back( pChildObj );
+                GameObject* pChildObject = findChildObjectAttachedTo( pChildComp );
+                if ( pChildObject != nullptr )
+                    outListChild.push_back( pChildObject );
             }
         }
     }

@@ -8,7 +8,7 @@ namespace sw
 {
     FrameClock::FrameClock()
         : _pClock{ &SystemMonotonicClock::get() }
-        , _prevTime{ 0 }
+        , _previousTime{ 0 }
         , _params{}
         , _stepTimer{}
     {
@@ -21,7 +21,7 @@ namespace sw
 
     FrameClock::FrameClock( const FrameClockParams& params, const IClock& clock )
         : _pClock{ &clock }
-        , _prevTime{ 0 }
+        , _previousTime{ 0 }
         , _params{}
         , _stepTimer{}
     {
@@ -45,15 +45,15 @@ namespace sw
     {
         SW_LOW_LEVEL_ASSERT( isConfigured(), "FrameClock::start before configure - read EngineConfig first" );
         _stepTimer.reset();
-        _prevTime = _pClock->now();
+        _previousTime = _pClock->now();
     }
 
     FrameTime FrameClock::advance( float32 timeScale, float32 overrideFrameSeconds )
     {
         const MonotonicNanoseconds now         = _pClock->now();
-        const Duration             elapsed     = now - _prevTime;
+        const Duration             elapsed     = now - _previousTime;
         const float32              realSeconds = elapsed > Duration::zero() ? elapsed.toSecondsFloat32() : 0.0f;
-        _prevTime                              = now;
+        _previousTime                          = now;
         const float32 elapsedSeconds           = overrideFrameSeconds > 0.0f ? overrideFrameSeconds : realSeconds;
 
         FrameTime frameTime{};

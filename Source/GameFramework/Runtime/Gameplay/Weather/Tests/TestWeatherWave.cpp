@@ -34,7 +34,7 @@ SW_TEST_CASE( WeatherWaveTest, NoWeatherKeepsTheWrittenWaves )
     SW_REQUIRE_NOT_NULL( pWaves );
     const PropertyInfo* pWeatherValue = WeatherWaveComponent::StaticType()->findProperty( hashed_string( "_weatherValue" ) ); // 데이터가 적는 필수 칸이다
     SW_REQUIRE_NOT_NULL( pWeatherValue );
-    *pWeatherValue->getValuePtr<hashed_string>( static_cast<void*>( pWaves ) ) = hashed_string( "wind" );
+    *pWeatherValue->getValuePointer<hashed_string>( static_cast<void*>( pWaves ) ) = hashed_string( "wind" );
     pWater->setMaterialPath( "" );
     pWater->setWaveAmplitudeScale( 3.0f );
     manager.beginPlay();

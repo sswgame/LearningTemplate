@@ -272,8 +272,8 @@ namespace sw
 
         // 2단계: '=' 구분자 찾기
         string_view rawKey = line;
-        string_view valueStr;
-        bool        bHasValue = StringUtil::trySplitKeyValue( line, rawKey, valueStr );
+        string_view valueString;
+        bool        bHasValue = StringUtil::trySplitKeyValue( line, rawKey, valueString );
 
         // 3단계: 앞의 하이픈('-') 제거 — 이름 규칙은 `getArgumentName` 하나다
         const string_view cleanKey = getArgumentName( rawKey );
@@ -294,7 +294,7 @@ namespace sw
             if ( StringUtil::startsWith( cleanKey, kGlobalVariablePrefix ) )
             {
                 // 값 없이 적은 `-gv_flag` 는 플래그다. setValue 와 같은 뜻으로 "true" 를 남긴다.
-                _mapPendingGlobal[string{ cleanKey }] = bHasValue ? string{ valueStr } : string{ "true" };
+                _mapPendingGlobal[string{ cleanKey }] = bHasValue ? string{ valueString } : string{ "true" };
                 return false;
             }
 
@@ -310,7 +310,7 @@ namespace sw
         bool bConsumedNext = false;
         if ( bHasValue == false && argument._bSeparateValue != SW_FALSE && argument.isFlagArgument() == false && pNextArgument != nullptr )
         {
-            valueStr      = *pNextArgument;
+            valueString   = *pNextArgument;
             bHasValue     = true;
             bConsumedNext = true;
         }
@@ -329,7 +329,7 @@ namespace sw
         // 5단계: 타입별로 값을 넣는다. 값 없이 적은 것은 플래그이므로 true 로 켠다.
         if ( bHasValue )
         {
-            const expected<void> result = trySetValue( argument, valueStr, baseFolder );
+            const expected<void> result = trySetValue( argument, valueString, baseFolder );
             if ( result.has_value() == false )
             {
                 StringBuilder<constant::buffer::kMax256> textBuilder;

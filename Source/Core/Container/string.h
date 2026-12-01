@@ -686,9 +686,9 @@ namespace sw
         }
 
         basic_string& insert( size_type index, const basic_string& str ) { return insert( index, str.data(), str.size() ); }
-        basic_string& insert( size_type index, const basic_string& str, size_type indexStr, size_type count = npos )
+        basic_string& insert( size_type index, const basic_string& str, size_type indexString, size_type count = npos )
         {
-            const View source = slice( View( str ), indexStr, count );
+            const View source = slice( View( str ), indexString, count );
             return insert( index, source.data(), source.size() );
         }
 
@@ -847,9 +847,9 @@ namespace sw
 
         basic_string& replace( size_type pos, size_type count, const CharT* pS ) { return replace( pos, count, pS, Traits::length( pS ) ); }
         basic_string& replace( size_type pos, size_type count, const basic_string& str ) { return replace( pos, count, str.data(), str.size() ); }
-        basic_string& replace( size_type pos, size_type count, const basic_string& str, size_type posStr, size_type countStr = npos )
+        basic_string& replace( size_type pos, size_type count, const basic_string& str, size_type positionString, size_type countString = npos )
         {
-            const View source = slice( View( str ), posStr, countStr );
+            const View source = slice( View( str ), positionString, countString );
             return replace( pos, count, source.data(), source.size() );
         }
 
@@ -869,9 +869,9 @@ namespace sw
         }
 
         template <typename T, EnableIfViewLike<T> = 0>
-        basic_string& replace( size_type pos, size_type count, const T& text, size_type posText, size_type countText = npos )
+        basic_string& replace( size_type pos, size_type count, const T& text, size_type positionText, size_type countText = npos )
         {
-            const View source = slice( View( text ), posText, countText );
+            const View source = slice( View( text ), positionText, countText );
             return replace( pos, count, source.data(), source.size() );
         }
 
@@ -891,9 +891,9 @@ namespace sw
         int32 compare( size_type pos, size_type count, const basic_string& str ) const { return slice( View( *this ), pos, count ).compare( View( str ) ); }
         int32 compare( size_type pos, size_type count, const CharT* pS ) const { return slice( View( *this ), pos, count ).compare( View( pS ) ); }
         int32 compare( size_type pos, size_type count, const CharT* pS, size_type countS ) const { return slice( View( *this ), pos, count ).compare( View( pS, countS ) ); }
-        int32 compare( size_type pos, size_type count, const basic_string& str, size_type posStr, size_type countStr = npos ) const
+        int32 compare( size_type pos, size_type count, const basic_string& str, size_type positionString, size_type countString = npos ) const
         {
-            return slice( View( *this ), pos, count ).compare( slice( View( str ), posStr, countStr ) );
+            return slice( View( *this ), pos, count ).compare( slice( View( str ), positionString, countString ) );
         }
 
         template <typename T, EnableIfViewLike<T> = 0>

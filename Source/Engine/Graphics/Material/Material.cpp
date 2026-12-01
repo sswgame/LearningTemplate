@@ -1068,9 +1068,9 @@ namespace sw
                                          uint32 maxShaderLOD, vector<string>& outListDefine )
     {
         outListDefine.clear();
-        for ( const string& defineStr : permutationDesc._listAlwaysDefine )
+        for ( const string& defineString : permutationDesc._listAlwaysDefine )
         {
-            MaterialPermutation::appendUniqueDefine( outListDefine, defineStr );
+            MaterialPermutation::appendUniqueDefine( outListDefine, defineString );
         }
 
         MaterialPermutation::appendSurfaceModelDefines( desc._surfaceModel, outListDefine );

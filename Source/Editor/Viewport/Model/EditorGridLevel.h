@@ -77,7 +77,7 @@ namespace sw::editor
     struct EditorGridStats
     {
         float32         _step{ 0.0f };
-        float3          _cameraPos{};
+        float3          _cameraPosition{};
         uint32          _majorLineCount{ 0 };
         uint32          _misplacedMajorCount{ 0 };
         optional<int32> _frame; ///< 마지막으로 그린 ImGui 프레임(그린 적 없으면 비어 있다)

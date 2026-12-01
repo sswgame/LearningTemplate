@@ -47,11 +47,11 @@ namespace sw::editor
          * @brief 패널이 다른 OS 창(ImGui 보조 뷰포트)에 있으면 그 창의 마우스(이동 · 단추 · 휠)를 주 창 클라이언트 좌표로 옮겨 게임 입력에 넣습니다.
          * @param bDetached 패널 창이 주 뷰포트가 아니다.
          * @param bHovered 포인터가 패널 창(자식 포함) 위에 있다.
-         * @param mainViewportPos 주 뷰포트의 화면 자리 — 입력 장치의 좌표 약속("주 창 클라이언트 픽셀")으로 옮길 때 뺀다.
+         * @param mainViewportPosition 주 뷰포트의 화면 자리 — 입력 장치의 좌표 약속("주 창 클라이언트 픽셀")으로 옮길 때 뺀다.
          * @details 보조 창의 마우스 메시지는 ImGui 백엔드의 창 프로시저만 받아 게임 입력(`InputSubsystem`)에 닿지 않는다. 이미지 자리(`markViewDrawn`)와 같은 기준이라 런타임 UI 포인터가 맞는다.
          *          주 창에 있으면 주 창 메시지가 이미 간다. 넣은 누름의 짝 뗌은 패널 밖이어도 넣는다 — 안 넣으면 게임에서 단추가 눌린 채 남는다.
          */
-        void forwardDetachedPointer( bool bDetached, bool bHovered, const EditorPointerState& pointer, float2 mainViewportPos );
+        void forwardDetachedPointer( bool bDetached, bool bHovered, const EditorPointerState& pointer, float2 mainViewportPosition );
         /**
          * @brief 떼어 낸 창이 포커스일 때 읽은 키 · 글자 사건 @p listEvent 를 게임 입력에 넣습니다(`DetachedKeyForwarder`).
          * @details @p bForward 가 거짓(포커스를 잃었거나 패널을 주 창에 되돌림)이면 누른 채 남은 키를 놓는다.

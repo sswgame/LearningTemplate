@@ -200,10 +200,10 @@ namespace sw
                 target.writeMask               = static_cast<WGPUColorWriteMask>( blend._colorWriteMask ); // 비트가 같다(R 1 · G 2 · B 4 · A 8)
                 if ( blend._bEnableBlend != SW_FALSE && Internal::isBlendable( target.format ) )
                 {
-                    arrBlend[targetIndex].color = WGPUBlendComponent{ WebGPURHIUtil::toBlendOperation( blend._colorOp ), WebGPURHIUtil::toBlendFactor( blend._srcColor ),
-                                                                      WebGPURHIUtil::toBlendFactor( blend._dstColor ) };
-                    arrBlend[targetIndex].alpha = WGPUBlendComponent{ WebGPURHIUtil::toBlendOperation( blend._alphaOp ), WebGPURHIUtil::toBlendFactor( blend._srcAlpha ),
-                                                                      WebGPURHIUtil::toBlendFactor( blend._dstAlpha ) };
+                    arrBlend[targetIndex].color = WGPUBlendComponent{ WebGPURHIUtil::toBlendOperation( blend._colorOp ), WebGPURHIUtil::toBlendFactor( blend._sourceColor ),
+                                                                      WebGPURHIUtil::toBlendFactor( blend._destinationColor ) };
+                    arrBlend[targetIndex].alpha = WGPUBlendComponent{ WebGPURHIUtil::toBlendOperation( blend._alphaOp ), WebGPURHIUtil::toBlendFactor( blend._sourceAlpha ),
+                                                                      WebGPURHIUtil::toBlendFactor( blend._destinationAlpha ) };
                     target.blend                = &arrBlend[targetIndex];
                 }
             }

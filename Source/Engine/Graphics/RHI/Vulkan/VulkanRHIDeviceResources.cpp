@@ -35,13 +35,13 @@ namespace sw
         {
             const VulkanRHIBarrier::Transition transition = VulkanRHIBarrier::Transition::make( VulkanRHIBarrier::requireImageUse( oldLayout ), VulkanRHIBarrier::requireImageUse( newLayout ) );
             const VkImageMemoryBarrier         barrier    = VulkanRHIBarrier::makeImageBarrier( image, oldLayout, newLayout, aspect, transition );
-            vkCmdPipelineBarrier( cmd, transition._srcStages, transition._dstStages, 0, 0, nullptr, 0, nullptr, 1, &barrier );
+            vkCmdPipelineBarrier( cmd, transition._sourceStages, transition._destinationStages, 0, 0, nullptr, 0, nullptr, 1, &barrier );
         }
 
         /** @brief 큐 패밀리 소유권 이전 한쪽(`VulkanRHIBarrier::makeImageRelease` · `makeImageAcquire`)을 @p cmd 에 기록합니다. 1.2 의 레거시 배리어다. */
         void recordQueueTransferBarrier( VkCommandBuffer cmd, const VulkanRHIBarrier::QueueTransferBarrier& queueTransfer )
         {
-            vkCmdPipelineBarrier( cmd, queueTransfer._srcStages, queueTransfer._dstStages, 0, 0, nullptr, 0, nullptr, 1, &queueTransfer._barrier );
+            vkCmdPipelineBarrier( cmd, queueTransfer._sourceStages, queueTransfer._destinationStages, 0, 0, nullptr, 0, nullptr, 1, &queueTransfer._barrier );
         }
 
         /**
@@ -301,13 +301,13 @@ namespace sw
         // 앞 프레임의 읽기(셰이더 · 간접 인자 · 정점 입력 · 컴퓨트 쓰기)가 끝난 뒤에 복사하고, 복사가 끝난 뒤에 이번 프레임이 읽는다.
         // 상태 추적(_state)은 건드리지 않으므로 앞 · 뒤 쓰임은 버퍼가 놓일 수 있는 모든 상태의 합이다(정점 · 인덱스 버퍼도 이 길로 올린다 — R-15).
         constexpr VulkanRHIBarrier::Use        kAnyUse     = VulkanRHIBarrier::anyBufferUse();
-        constexpr VulkanRHIBarrier::Transition kBeforeCopy = VulkanRHIBarrier::Transition::make( kAnyUse, VulkanRHIBarrier::kArrBufferUse[RHIBufferState::CopyDest] );
-        constexpr VulkanRHIBarrier::Transition kAfterCopy  = VulkanRHIBarrier::Transition::make( VulkanRHIBarrier::kArrBufferUse[RHIBufferState::CopyDest], kAnyUse );
+        constexpr VulkanRHIBarrier::Transition kBeforeCopy = VulkanRHIBarrier::Transition::make( kAnyUse, VulkanRHIBarrier::kArrBufferUse[RHIBufferState::CopyDestination] );
+        constexpr VulkanRHIBarrier::Transition kAfterCopy  = VulkanRHIBarrier::Transition::make( VulkanRHIBarrier::kArrBufferUse[RHIBufferState::CopyDestination], kAnyUse );
         const VkBufferMemoryBarrier            beforeCopy  = VulkanRHIBarrier::makeBufferBarrier( pRecord->_buffer, kBeforeCopy );
-        vkCmdPipelineBarrier( cmd, kBeforeCopy._srcStages, kBeforeCopy._dstStages, 0, 0, nullptr, 1, &beforeCopy, 0, nullptr );
+        vkCmdPipelineBarrier( cmd, kBeforeCopy._sourceStages, kBeforeCopy._destinationStages, 0, 0, nullptr, 1, &beforeCopy, 0, nullptr );
         vkCmdCopyBuffer( cmd, stagingBuffer, pRecord->_buffer, static_cast<uint32_t>( listRegion.size() ), listRegion.data() );
         const VkBufferMemoryBarrier afterCopy = VulkanRHIBarrier::makeBufferBarrier( pRecord->_buffer, kAfterCopy );
-        vkCmdPipelineBarrier( cmd, kAfterCopy._srcStages, kAfterCopy._dstStages, 0, 0, nullptr, 1, &afterCopy, 0, nullptr );
+        vkCmdPipelineBarrier( cmd, kAfterCopy._sourceStages, kAfterCopy._destinationStages, 0, 0, nullptr, 1, &afterCopy, 0, nullptr );
         return RHISubmitResult::Accepted;
     }
 
@@ -1379,11 +1379,11 @@ namespace sw
             const bool bBlendable = attachmentFormat == VK_FORMAT_UNDEFINED || ( formatProperties.optimalTilingFeatures & VK_FORMAT_FEATURE_COLOR_ATTACHMENT_BLEND_BIT ) != 0;
 
             arrColorBlendAttachment[blendIndex].blendEnable         = ( source._bEnableBlend != SW_FALSE && bBlendable ) ? VK_TRUE : VK_FALSE;
-            arrColorBlendAttachment[blendIndex].srcColorBlendFactor = VulkanRHIUtil::toVulkanBlendFactor( source._srcColor );
-            arrColorBlendAttachment[blendIndex].dstColorBlendFactor = VulkanRHIUtil::toVulkanBlendFactor( source._dstColor );
+            arrColorBlendAttachment[blendIndex].srcColorBlendFactor = VulkanRHIUtil::toVulkanBlendFactor( source._sourceColor );
+            arrColorBlendAttachment[blendIndex].dstColorBlendFactor = VulkanRHIUtil::toVulkanBlendFactor( source._destinationColor );
             arrColorBlendAttachment[blendIndex].colorBlendOp        = VulkanRHIUtil::toVulkanBlendOp( source._colorOp );
-            arrColorBlendAttachment[blendIndex].srcAlphaBlendFactor = VulkanRHIUtil::toVulkanBlendFactor( source._srcAlpha );
-            arrColorBlendAttachment[blendIndex].dstAlphaBlendFactor = VulkanRHIUtil::toVulkanBlendFactor( source._dstAlpha );
+            arrColorBlendAttachment[blendIndex].srcAlphaBlendFactor = VulkanRHIUtil::toVulkanBlendFactor( source._sourceAlpha );
+            arrColorBlendAttachment[blendIndex].dstAlphaBlendFactor = VulkanRHIUtil::toVulkanBlendFactor( source._destinationAlpha );
             arrColorBlendAttachment[blendIndex].alphaBlendOp        = VulkanRHIUtil::toVulkanBlendOp( source._alphaOp );
         }
         // independentBlend 가 없으면 첨부 상태가 모두 같아야 한다(VUID-VkPipelineColorBlendStateCreateInfo-pAttachments-00605). 섞을 수 없는 형식이 블렌드를 끈 것까지 같이 본다 —

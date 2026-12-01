@@ -91,7 +91,7 @@ SW_TEST_CASE( EditorUIFrameOutputTest, PreviewSubmitsTravelAsValues )
     SW_REQUIRE_EQUAL( 1u, frame._previewCount );
     SW_EXPECT_EQUAL( targetID, frame._arrPreview[0]._id );
     SW_EXPECT_EQUAL( 7u, frame._arrPreview[0]._sceneKey );
-    SW_EXPECT_NEAR( 2.0f, frame._arrPreview[0]._cameraPos._y, 0.0001f );
+    SW_EXPECT_NEAR( 2.0f, frame._arrPreview[0]._cameraPosition._y, 0.0001f );
 
     // 다음 UI 프레임의 앞 정리가 그리는 중인 묶음의 미리보기를 비운다.
     views.clearViewDrawnMarks();

@@ -626,14 +626,14 @@ namespace sw
             }
             case SerializeFormat::JSON:
             {
-                const expected<string> jsonStr = JSONSerializer::serialize( pInstance, typeInfo, options, context );
-                if ( jsonStr.has_value() == false )
+                const expected<string> jsonString = JSONSerializer::serialize( pInstance, typeInfo, options, context );
+                if ( jsonString.has_value() == false )
                 {
-                    SW_LOG_ERROR_ID( "Archive.JSONNotWritable", "Archive JSON object could not be written: %# (%#)", jsonStr.error().message(), jsonStr.error().detail() );
+                    SW_LOG_ERROR_ID( "Archive.JSONNotWritable", "Archive JSON object could not be written: %# (%#)", jsonString.error().message(), jsonString.error().detail() );
                     _bError = SW_TRUE;
                     return false;
                 }
-                ( *this ) << *jsonStr;
+                ( *this ) << *jsonString;
                 return true;
             }
             case SerializeFormat::XML:

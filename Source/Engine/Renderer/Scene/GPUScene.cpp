@@ -517,20 +517,20 @@ namespace sw
     {
         IRHIDevice* const pDevice = &phase.getDevice();
         SW_PROFILE_SCOPE( "RT.GPUScene.motionHistoryUpload" );
-        constexpr RHIBufferUsage kPrevWorldUsage  = RHIBufferUsage::Structured | RHIBufferUsage::ShaderResource;
-        constexpr uint32         kStride          = static_cast<uint32>( sizeof( float4x4 ) );
-        const vector<float4x4>&  listPrevWorld    = _motionHistory.getPreviousWorlds();
-        GPUSceneDirtySlots&      dirty            = _motionHistory.getDirtySlots();
-        const uint32             count            = static_cast<uint32>( listPrevWorld.size() );
-        const uint64             generationBefore = _prevInstanceWorlds._generation; // 세대 번호로 본다 — 다시 만든 버퍼가 같은 핸들 번호를 받을 수 있다
-        if ( _prevInstanceWorlds.ensureCapacity( pDevice, kStride, count, kPrevWorldUsage, true, false, nullptr ) == false )
+        constexpr RHIBufferUsage kPreviousWorldUsage = RHIBufferUsage::Structured | RHIBufferUsage::ShaderResource;
+        constexpr uint32         kStride             = static_cast<uint32>( sizeof( float4x4 ) );
+        const vector<float4x4>&  listPreviousWorld   = _motionHistory.getPreviousWorlds();
+        GPUSceneDirtySlots&      dirty               = _motionHistory.getDirtySlots();
+        const uint32             count               = static_cast<uint32>( listPreviousWorld.size() );
+        const uint64             generationBefore    = _previousInstanceWorlds._generation; // 세대 번호로 본다 — 다시 만든 버퍼가 같은 핸들 번호를 받을 수 있다
+        if ( _previousInstanceWorlds.ensureCapacity( pDevice, kStride, count, kPreviousWorldUsage, true, false, nullptr ) == false )
         {
             if ( count > 0 )
                 SW_LOG_ERROR_ONCE_ID( "GPUScene.FailedCreatePrevInstanceWorld", "Failed to create the previous instance world buffer (%# instances) - objects get camera-only velocity", count );
-            _prevInstanceWorldCount = 0;
+            _previousInstanceWorldCount = 0;
             return;
         }
-        if ( _prevInstanceWorlds._generation != generationBefore )
+        if ( _previousInstanceWorlds._generation != generationBefore )
             dirty.markFullUpload();
         RHISubmitResult result = RHISubmitResult::Accepted;
         if ( dirty.collectRuns( kMaxInstanceScatterRunCount, _listScratchSlotRun ) )
@@ -540,16 +540,16 @@ namespace sw
             {
                 _listScratchCopyRegion.push_back( RHIBufferCopyRegion{ run._start * kStride, run._start * kStride, run._count * kStride } );
             }
-            result = _prevInstanceWorlds.uploadRegions( phase, listPrevWorld.data(), _listScratchCopyRegion );
+            result = _previousInstanceWorlds.uploadRegions( phase, listPreviousWorld.data(), _listScratchCopyRegion );
         }
         else
         {
-            result = _prevInstanceWorlds.upload( phase, listPrevWorld.data(), count * kStride );
+            result = _previousInstanceWorlds.upload( phase, listPreviousWorld.data(), count * kStride );
         }
         dirty.clear();
         if ( result != RHISubmitResult::Accepted )
             dirty.markFullUpload(); // 다음 프레임에 통째로 다시 낸다
-        _prevInstanceWorldCount = count;
+        _previousInstanceWorldCount = count;
     }
 
     void GPUScene::uploadBatchTable( const RHIUploadPhase& phase, uint32 argsCount )
@@ -690,11 +690,11 @@ namespace sw
     void GPUScene::populateIndirectCommands( uint32 argsCount )
     {
         // 압축 구간이 있으면 [배치 수, 3 × 배치 수)에 모은 인자 · 개수 자리가 이어진다 — 0 으로 올려 컬링이 돌지 않은 슬롯이 앞 표의 인자를 그리지 않게 한다.
-        // 끝의 원소 하나는 컬링 통계 자리다(`getCullStatsArgIndex` — 그리기는 읽지 않는다).
-        _listScratchIndirectCmd.assign( getCullStatsArgIndex() + 1u, RHIDrawIndexedIndirectCommand{} );
+        // 끝의 원소 하나는 컬링 통계 자리다(`getCullStatsArgumentIndex` — 그리기는 읽지 않는다).
+        _listScratchIndirectCommand.assign( getCullStatsArgumentIndex() + 1u, RHIDrawIndexedIndirectCommand{} );
         for ( uint32 argIndex = 0; argIndex < argsCount; ++argIndex )
         {
-            RHIDrawIndexedIndirectCommand& cmd = _listScratchIndirectCmd[argIndex];
+            RHIDrawIndexedIndirectCommand& cmd = _listScratchIndirectCommand[argIndex];
             cmd._indexCountPerInstance         = _snapshot.getAllBatches()[argIndex]._indexCount;
             // 컬링 컴퓨트가 개수를 만드는 배치는 0 에서 시작해야 한다. InterlockedAdd 로 보이는 것만 센다.
             // 컬링이 아예 없을 때는 CPU 가 센 개수를 그대로 쓴다.
@@ -733,7 +733,7 @@ namespace sw
         // 간접 인자는 슬롯마다 구간이 따로다. 슬롯마다 개수가 다르게 나오기 때문이다.
         constexpr RHIBufferUsage kArgsUsage =
             RHIBufferUsage::UnorderedAccess | RHIBufferUsage::IndirectArgs | RHIBufferUsage::Raw | RHIBufferUsage::ShaderResource;
-        SW_ASSERT( _listScratchIndirectCmd.size() >= argsCount );
+        SW_ASSERT( _listScratchIndirectCommand.size() >= argsCount );
         fillSlotArgs();
         const uint32 elementCount = _cullLayout.getArgsCount();
         if ( _cullArgs.ensureCapacity( pDevice, static_cast<uint32>( sizeof( RHIDrawIndexedIndirectCommand ) ), elementCount, kArgsUsage, false, true, _listScratchSlotArgs.data() ) )
@@ -742,7 +742,7 @@ namespace sw
 
     void GPUScene::fillSlotArgs()
     {
-        const uint32 perSlot      = static_cast<uint32>( _listScratchIndirectCmd.size() );
+        const uint32 perSlot      = static_cast<uint32>( _listScratchIndirectCommand.size() );
         const uint32 batchCount   = MathUtil::min( static_cast<uint32>( _snapshot.getAllBatches().size() ), perSlot );
         const bool   bSlotOffsets = _bGPUFillsIndirectCounts != SW_FALSE; // CPU 개수 길은 차례 → 칸 목록 하나를 모든 슬롯이 읽는다(`computeStartInstance`)
         _cullLayout._argsPerSlot  = perSlot;
@@ -750,7 +750,7 @@ namespace sw
         for ( uint32 slot = 0; slot < _cullLayout._slotCount; ++slot )
         {
             RHIDrawIndexedIndirectCommand* pSlotArgs = _listScratchSlotArgs.data() + _cullLayout.getArgsBase( slot );
-            Memory::copy( pSlotArgs, _listScratchIndirectCmd.data(), perSlot * sizeof( RHIDrawIndexedIndirectCommand ) );
+            Memory::copy( pSlotArgs, _listScratchIndirectCommand.data(), perSlot * sizeof( RHIDrawIndexedIndirectCommand ) );
             if ( bSlotOffsets == false )
             {
                 // 컬링이 없는 길에서 거르는 슬롯은 자기 (패스, 레이어) 목록의 배치 구간을 그린다(`collectCPUFilteredSlotLists`).
@@ -937,9 +937,9 @@ namespace sw
         _bInstanceOrderUploadPending = SW_TRUE; // 차례 목록도 다시 올린다
         _pUploadedInstanceOrder.reset();
         _batchInfo.release( pDevice );
-        _prevInstanceWorlds.release( pDevice );
+        _previousInstanceWorlds.release( pDevice );
         _motionHistory.getDirtySlots().markFullUpload(); // 버퍼를 다시 만들면 전체를 올린다
-        _prevInstanceWorldCount = 0;
+        _previousInstanceWorldCount = 0;
         for ( GPUMeshVertexPool& pool : _arrVertexPool )
         {
             pool.release( pDevice );

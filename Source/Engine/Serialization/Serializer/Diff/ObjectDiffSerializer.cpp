@@ -25,8 +25,8 @@ namespace sw
             const PropertyInfo& prop = field._property;
             if ( PropertySerializer::shouldSerializeProperty( typeInfo, prop, context ) == false )
                 return ReflectVisitFlow::Continue;
-            const void* pCdoPtr        = prop.getRawPtr( pCdoInstance );
-            const void* pModifiedValue = prop.getRawPtr( pModifiedInstance );
+            const void* pCdoPtr        = prop.getRawPointer( pCdoInstance );
+            const void* pModifiedValue = prop.getRawPointer( pModifiedInstance );
             if ( prop._bIsBitField == SW_FALSE && ( pCdoPtr == nullptr || pModifiedValue == nullptr ) )
                 return ReflectVisitFlow::Continue;
 

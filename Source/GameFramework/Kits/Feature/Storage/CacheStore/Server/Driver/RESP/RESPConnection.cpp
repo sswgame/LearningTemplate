@@ -181,7 +181,7 @@ namespace sw
                 _bAnswered = SW_TRUE;
                 continue;
             }
-            const bool bMessage = _bPushMode == SW_TRUE && value._type == RespType::Array && value._listElement.empty() == false && value._listElement[0].isText( "message" );
+            const bool bMessage = _bPushMode == SW_TRUE && value._type == ResponseType::Array && value._listElement.empty() == false && value._listElement[0].isText( "message" );
             if ( bMessage )
             {
                 _bAnswered = SW_TRUE;

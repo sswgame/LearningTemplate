@@ -80,9 +80,9 @@ namespace sw
             /** @brief 2D 축을 넘패드 방향으로 바꿉니다(가운데 5, 오른쪽 +1, 위 +3). */
             static uint8 toDirection( const float2& move, float32 deadZone )
             {
-                constexpr int32 kCenter = 5;
-                constexpr int32 kRowLen = 3;
-                return static_cast<uint8>( kCenter + toStep( move._x, deadZone ) + kRowLen * toStep( move._y, deadZone ) );
+                constexpr int32 kCenter    = 5;
+                constexpr int32 kRowLength = 3;
+                return static_cast<uint8>( kCenter + toStep( move._x, deadZone ) + kRowLength * toStep( move._y, deadZone ) );
             }
             /** @brief 지금 자세의 몸 높이입니다(대전의 허트 높이와 같은 데이터). */
             static float32 findBodyHeight( const FighterRuntime& fighter, const FightingSettings& rules )

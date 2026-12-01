@@ -32,28 +32,28 @@ namespace sw::editor
             outState._content = BoneHierarchyContent::NoActiveScene;
             return;
         }
-        const GameObject* pSelectedObj = pScene->getObjectManager()->findGameObjectByID( selectedObjectID );
-        if ( pSelectedObj == nullptr )
+        const GameObject* pSelectedObject = pScene->getObjectManager()->findGameObjectByID( selectedObjectID );
+        if ( pSelectedObject == nullptr )
         {
             outState._content = BoneHierarchyContent::ObjectNotFound;
             return;
         }
-        collectObjectRows( *pSelectedObj, 0, outState._listRow );
+        collectObjectRows( *pSelectedObject, 0, outState._listRow );
         outState._content = BoneHierarchyContent::Tree;
     }
 
     void BoneHierarchyViewModel::collectObjectRows( const GameObject& object, uint32 depth, vector<BoneHierarchyRow>& outListRow )
     {
-        const utf8* pObjName = object.getName().c_str();
-        if ( StringUtil::isNullOrEmpty( pObjName ) )
-            pObjName = "GameObject";
+        const utf8* pObjectName = object.getName().c_str();
+        if ( StringUtil::isNullOrEmpty( pObjectName ) )
+            pObjectName = "GameObject";
 
         vector<GameObject*> listChildren;
         object.getChildren( listChildren );
         const SceneComponent* pRootComp = object.getPrimarySceneComponent();
 
         BoneHierarchyRow row{};
-        row._name         = pObjName;
+        row._name         = pObjectName;
         row._id           = object.getObjectID();
         row._depth        = depth;
         row._bHasChildren = ( listChildren.empty() == false || pRootComp != nullptr ) ? SW_TRUE : SW_FALSE;

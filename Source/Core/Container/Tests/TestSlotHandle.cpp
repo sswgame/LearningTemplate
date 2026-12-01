@@ -126,8 +126,8 @@ SW_TEST_CASE( SlotHandleTableTest, ClearAndInvalidHandleSafety )
     // 1) 무효 핸들 접근
     SlotHandle invalidHandle{};
     SW_EXPECT_TRUE( table.get( invalidHandle ) == nullptr );
-    int32 takenVal{ 0 };
-    SW_EXPECT_FALSE( table.take( invalidHandle, takenVal ) );
+    int32 takenValue{ 0 };
+    SW_EXPECT_FALSE( table.take( invalidHandle, takenValue ) );
 
     // 2) 범위 밖의 인덱스 핸들
     SlotHandle outOfRange = SlotHandle::make( 9999u, 1u );

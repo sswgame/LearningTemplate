@@ -285,7 +285,7 @@ namespace ImGui
     [[deprecated( SW_EDITOR_STYLE_GUARD_MESSAGE )]] IMGUI_API void PopTextWrapPos();
     [[deprecated( SW_EDITOR_STYLE_GUARD_MESSAGE )]] IMGUI_API void PushItemWidth( float item_width );
     [[deprecated( SW_EDITOR_STYLE_GUARD_MESSAGE )]] IMGUI_API void PopItemWidth();
-    // imgui_internal.h 의 여러 칸 폭 넣기 — 칸마다 `PopItemWidth` 로 빼는 짝이다. 어댑터(`EditorWidgets::drawVec3Control`)만 쓴다.
+    // imgui_internal.h 의 여러 칸 폭 넣기 — 칸마다 `PopItemWidth` 로 빼는 짝이다. 어댑터(`EditorWidgets::drawVector3Control`)만 쓴다.
     [[deprecated( SW_EDITOR_STYLE_GUARD_MESSAGE )]] IMGUI_API void PushMultiItemsWidths( int components, float width_full );
 } // namespace ImGui
 

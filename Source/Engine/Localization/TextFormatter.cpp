@@ -232,7 +232,7 @@ namespace sw
             /** @brief `{` 에서 시작하는 인자 하나를 짝 `}` 뒤까지 훑습니다. */
             bool parseArgument( uint32 depth, bool bEmit, string& outText )
             {
-                const size_t openPos = _position;
+                const size_t openPosition = _position;
                 ++_position; // '{'
                 skipSpace();
                 const string_view name = readWord();
@@ -247,7 +247,7 @@ namespace sw
                 {
                     ++_position;
                     if ( bEmit && _mode == TextParseMode::Rebuild )
-                        outText.append( _pattern.substr( openPos, _position - openPos ) );
+                        outText.append( _pattern.substr( openPosition, _position - openPosition ) );
                     else if ( bEmit && _mode == TextParseMode::Format )
                         appendSimpleArgument( name, outText );
                     return true;
@@ -265,7 +265,7 @@ namespace sw
                         return fail( "',' expected after plural/select" );
                     ++_position;
                     const TextChoiceKind kind = type == "plural" ? TextChoiceKind::Plural : ( type == "select" ? TextChoiceKind::Select : TextChoiceKind::Ordinal );
-                    return parseOptions( depth, name, kind, openPos, bEmit, outText );
+                    return parseOptions( depth, name, kind, openPosition, bEmit, outText );
                 }
 
                 string_view style;
@@ -287,14 +287,14 @@ namespace sw
                     return fail( message );
                 }
                 if ( bEmit && _mode == TextParseMode::Rebuild )
-                    outText.append( _pattern.substr( openPos, _position - openPos ) );
+                    outText.append( _pattern.substr( openPosition, _position - openPosition ) );
                 else if ( bEmit && _mode == TextParseMode::Format )
                     appendTypedArgument( name, type, style, outText );
                 return true;
             }
 
             /** @brief plural · selectordinal · select 의 분기들을 훑고, Format 이면 맞는 분기 하나만 씁니다. */
-            bool parseOptions( uint32 depth, string_view name, TextChoiceKind kind, size_t openPos, bool bEmit, string& outText )
+            bool parseOptions( uint32 depth, string_view name, TextChoiceKind kind, size_t openPosition, bool bEmit, string& outText )
             {
                 const bool          bPlural   = kind != TextChoiceKind::Select;
                 const bool          bOrdinal  = kind == TextChoiceKind::Ordinal;
@@ -310,7 +310,7 @@ namespace sw
 
                 skipSpace();
                 if ( bRebuild )
-                    outText.append( _pattern.substr( openPos, _position - openPos ) );
+                    outText.append( _pattern.substr( openPosition, _position - openPosition ) );
 
                 float64    offset{ 0.0 };
                 const bool bHasOffsetPrefix = bPlural && bOrdinal == false && _pattern.substr( _position ).substr( 0, 7 ) == "offset:";

@@ -153,7 +153,7 @@ namespace sw::editor
         struct PreviewRequest
         {
             float4x4 _viewProj{};
-            float3   _cameraPos{};
+            float3   _cameraPosition{};
             uint32   _id{ 0 };       ///< 미리보기 타깃 id(`allocatePreviewTarget`)
             uint32   _sceneKey{ 0 }; ///< 그릴 미리보기 씬(`SceneSubsystem::getPreviewSceneKey`)
         };
@@ -271,10 +271,10 @@ namespace sw::editor
         void destroyViewTargets();
         /**
          * @brief 패널이 이번 프레임에 그 뷰를 그렸다고 알립니다(UI 쪽). 셸은 넘긴 묶음에서 그린 뷰만 호스트에 요청합니다.
-         * @param imageClientPos 이미지 왼쪽 위의 주 창 클라이언트 픽셀입니다(ImGui 화면 좌표에서 주 뷰포트 위치를 뺀 값 — 이 모델 층은 ImGui 를 모르므로 패널이 바꿔 넘긴다).
+         * @param imageClientPosition 이미지 왼쪽 위의 주 창 클라이언트 픽셀입니다(ImGui 화면 좌표에서 주 뷰포트 위치를 뺀 값 — 이 모델 층은 ImGui 를 모르므로 패널이 바꿔 넘긴다).
          *        그린 프레임마다 위치가 함께 오므로 낡지 않습니다.
          */
-        void markViewDrawn( EditorViewKind kind, const float2& imageClientPos );
+        void markViewDrawn( EditorViewKind kind, const float2& imageClientPosition );
         /** @brief 이번 UI 프레임에 그 뷰를 그렸으면 true 입니다(UI 쪽 — 그리는 중인 묶음을 읽는다). */
         bool wasViewDrawn( EditorViewKind kind ) const { return _uiFrame.wasViewDrawn( kind ); }
         /** @brief 게임 스레드 쪽 — 마지막으로 넘긴 UI 프레임에서 호스트에 그 뷰의 렌더 타깃을 알릴지입니다(셸과 감시 값이 같은 판정을 쓴다). */
@@ -306,7 +306,7 @@ namespace sw::editor
          * @brief 툴 창이 이번 프레임에 그 타깃을 보였고, 이 씬 · 이 눈으로 그려 달라고 알립니다(UI 쪽). 보인 프레임마다 부릅니다.
          * @details 한 프레임에 `kMaxPreviewSceneView` 개까지 받는다(호스트가 받는 수) — 넘치면 버리고 오류를 한 번 남긴다.
          */
-        void submitPreviewView( uint32 id, uint32 sceneKey, const float4x4& viewProj, const float3& cameraPos );
+        void submitPreviewView( uint32 id, uint32 sceneKey, const float4x4& viewProj, const float3& cameraPosition );
         /** @brief 게임 스레드 쪽 — 넘긴 UI 프레임 @p frame 이 보인 미리보기 뷰를 호스트 형식으로 씁니다. 쓴 개수를 반환합니다(`ImGuiEditor::getPreviewSceneViews`). */
         uint32 collectSceneViews( const EditorUIFrameOutput& frame, PreviewSceneView* pOutView, uint32 capacity ) const;
 

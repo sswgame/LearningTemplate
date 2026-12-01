@@ -1,7 +1,7 @@
 // imgui.hlsl — 에디터 UI(Dear ImGui)의 그리기 목록. 에디터 전용이라 에디터 도메인에 둔다(엔진 · 게임은 쓰지 않는다). 언리얼 Slate 가 제 RHI 렌더러로 UI 를 그리듯 ImGui 렌더러 백엔드 넷 대신 RHI 하나로 그린다(Editor ImGuiRenderer).
 // 정점 버퍼 · 인덱스 버퍼가 없다 — 프레임의 모든 그리기 목록을 uint 구조 버퍼 하나에 싣고(정점 다섯 칸 · 16비트 인덱스는 한 칸에 둘) SV_VertexID 로 꺼낸다(canvas 와 같은 정점 끌어오기).
 // 정점 입력을 받지 않으므로 PSO 의 입력 레이아웃이 비어 한 드로우가 명령 하나의 인덱스를 모두 그린다.
-// 정점 배치는 ImDrawVert(위치 float2 · UV float2 · 색 RGBA8)와 같다(C++ ImGuiRenderer 의 static_assert). 색은 곧은 알파다(PSO 블렌드 SrcAlpha/InvSrcAlpha — ImGui 의 규약).
+// 정점 배치는 ImDrawVert(위치 float2 · UV float2 · 색 RGBA8)와 같다(C++ ImGuiRenderer 의 static_assert). 색은 곧은 알파다(PSO 블렌드 SrcAlpha/InvSourceAlpha — ImGui 의 규약).
 
 // 이 셰이더는 루트 상수 블록을 직접 선언한다(binding.hlsli 의 그래픽스 블록 g_SwMaterialCount 대신).
 #define SW_OWN_ROOT_CONSTANTS 1

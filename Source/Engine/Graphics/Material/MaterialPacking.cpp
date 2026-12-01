@@ -325,24 +325,24 @@ namespace sw
             /** @brief Enum · BitFlag — 열거자 이름(BitFlag 면 `|` 조합)을 값으로 풀어 셰이더 타입(Int · Float · Uint)으로 씁니다. 모르는 이름이면 false 입니다. */
             [[nodiscard]] static bool packEnum( const MaterialProperty& prop, string_view value, MaterialPropertyKind shaderType, bool bFlags, uint8* pDst, uint32 packSize )
             {
-                int64 enumVal{ 0 };
-                if ( tryParseEnumOrFlags( prop, value, bFlags, enumVal ) == false )
+                int64 enumValue{ 0 };
+                if ( tryParseEnumOrFlags( prop, value, bFlags, enumValue ) == false )
                 {
                     SW_LOG_WARNING_ID( "Material.UnknownEnumValue", "Material parameter '%#' has an unknown enum value '%#' - value kept", prop._name, value );
                     return false;
                 }
                 if ( bFlags == false && shaderType == MaterialPropertyKind::Int )
                 {
-                    const int32 intVal = static_cast<int32>( enumVal );
+                    const int32 intVal = static_cast<int32>( enumValue );
                     return writeBoundedValue( pDst, packSize, &intVal, sizeof( intVal ) );
                 }
                 if ( bFlags == false && shaderType == MaterialPropertyKind::Float )
                 {
-                    const float32 floatVal = static_cast<float32>( enumVal );
+                    const float32 floatVal = static_cast<float32>( enumValue );
                     return writeBoundedValue( pDst, packSize, &floatVal, sizeof( floatVal ) );
                 }
-                const uint32 uEnumVal = static_cast<uint32>( enumVal );
-                return writeBoundedValue( pDst, packSize, &uEnumVal, sizeof( uEnumVal ) );
+                const uint32 uEnumValue = static_cast<uint32>( enumValue );
+                return writeBoundedValue( pDst, packSize, &uEnumValue, sizeof( uEnumValue ) );
             }
 
             /** @brief ChannelMask — 셰이더가 float4 면 채널마다 1.0 · 0.0, 아니면 비트 마스크입니다. 읽지 못한 글이면 false 입니다. */

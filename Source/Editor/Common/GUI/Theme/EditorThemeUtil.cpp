@@ -553,18 +553,18 @@ namespace sw::editor
         return EditorThemeInternal::getColorOf( EditorAssetTypeRegistry::findKindInfoForPath( path ) );
     }
 
-    void EditorThemeUtil::drawCenteredGlyph( ImDrawList* pDrawList, const float2& minPos, const float2& maxPos, const utf8* pGlyph, const Color& color, float32 sizeRatio )
+    void EditorThemeUtil::drawCenteredGlyph( ImDrawList* pDrawList, const float2& minPosition, const float2& maxPosition, const utf8* pGlyph, const Color& color, float32 sizeRatio )
     {
         const bool bNothingToDraw = pDrawList == nullptr || pGlyph == nullptr || pGlyph[0] == '\0';
         if ( bNothingToDraw )
             return;
         ImFont*       pFont    = ImGui::GetFont();
-        const float32 boxSize  = MathUtil::min( maxPos._x - minPos._x, maxPos._y - minPos._y );
+        const float32 boxSize  = MathUtil::min( maxPosition._x - minPosition._x, maxPosition._y - minPosition._y );
         const float32 fontSize = boxSize * sizeRatio;
         if ( pFont == nullptr || fontSize <= 0.0f )
             return;
         const ImVec2 glyphSize = pFont->CalcTextSizeA( fontSize, MathUtil::kMaxFloat, 0.0f, pGlyph );
-        const ImVec2 position{ ( minPos._x + maxPos._x - glyphSize.x ) * 0.5f, ( minPos._y + maxPos._y - glyphSize.y ) * 0.5f };
+        const ImVec2 position{ ( minPosition._x + maxPosition._x - glyphSize.x ) * 0.5f, ( minPosition._y + maxPosition._y - glyphSize.y ) * 0.5f };
         pDrawList->AddText( pFont, fontSize, position, EditorColorUtil::toImU32( color ), pGlyph );
     }
 

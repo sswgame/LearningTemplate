@@ -378,9 +378,9 @@ namespace sw
             return false;
         }
         // `-x c++-header` 는 설정의 `-x c++` 뒤에 와서 이긴다. 헤더로 파싱해야 PCH 로 쓸 수 있다.
-        const vector<string> listHeaderArg{ "-x", "c++-header" };
+        const vector<string> listHeaderArgument{ "-x", "c++-header" };
         ParserContext        context( _pSession->_config );
-        if ( context.parse( headerPath.str(), _listIncludePath, {}, true, listHeaderArg, CXTranslationUnit_ForSerialization ) == false )
+        if ( context.parse( headerPath.str(), _listIncludePath, {}, true, listHeaderArgument, CXTranslationUnit_ForSerialization ) == false )
         {
             SW_LOG_ERROR_ID( "ReflectionPipeline.ModulePchNotParsed", "The module PCH (pch.h) did not parse - the .cpp inputs start with it, so fix the errors above." );
             return false;

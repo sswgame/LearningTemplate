@@ -18,13 +18,13 @@ namespace sw::editor
     {
         struct EditorDrawDataSnapshotInternal
         {
-            /** @brief @p src 의 원소를 @p outDst 에 옮겨 담습니다. 담을 공간이 있으면 버퍼를 다시 잡지 않는다(`ImVector::operator=` 는 먼저 해제한다). */
+            /** @brief @p src 의 원소를 @p outDestination 에 옮겨 담습니다. 담을 공간이 있으면 버퍼를 다시 잡지 않는다(`ImVector::operator=` 는 먼저 해제한다). */
             template <typename T>
-            static void copyVector( const ImVector<T>& src, ImVector<T>& outDst )
+            static void copyVector( const ImVector<T>& src, ImVector<T>& outDestination )
             {
-                outDst.resize( src.Size );
+                outDestination.resize( src.Size );
                 if ( src.Size > 0 )
-                    std::memcpy( outDst.Data, src.Data, static_cast<size_t>( src.Size ) * sizeof( T ) );
+                    std::memcpy( outDestination.Data, src.Data, static_cast<size_t>( src.Size ) * sizeof( T ) );
             }
 
             /**
@@ -36,17 +36,17 @@ namespace sw::editor
             {
                 for ( int32 listIndex = 0; listIndex < src.CmdLists.Size; ++listIndex )
                 {
-                    ImDrawList* pSrcList = src.CmdLists[listIndex];
-                    if ( pSrcList == nullptr )
+                    ImDrawList* pSourceList = src.CmdLists[listIndex];
+                    if ( pSourceList == nullptr )
                         continue;
                     if ( inoutUsedCount == outListOwned.size() )
-                        outListOwned.push_back( IM_NEW( ImDrawList )( pSrcList->_Data ) );
+                        outListOwned.push_back( IM_NEW( ImDrawList )( pSourceList->_Data ) );
                     ImDrawList* pClone = outListOwned[inoutUsedCount++];
-                    pClone->_Data      = pSrcList->_Data;
-                    pClone->Flags      = pSrcList->Flags;
-                    copyVector( pSrcList->CmdBuffer, pClone->CmdBuffer );
-                    copyVector( pSrcList->IdxBuffer, pClone->IdxBuffer );
-                    copyVector( pSrcList->VtxBuffer, pClone->VtxBuffer );
+                    pClone->_Data      = pSourceList->_Data;
+                    pClone->Flags      = pSourceList->Flags;
+                    copyVector( pSourceList->CmdBuffer, pClone->CmdBuffer );
+                    copyVector( pSourceList->IdxBuffer, pClone->IdxBuffer );
+                    copyVector( pSourceList->VtxBuffer, pClone->VtxBuffer );
 
                     // ImGui 1.92+ 의 ImDrawData::AddDrawList() 는 PrimReserve 와 실제 쓰기가 맞는지 assert 한다.
                     // CloneOutput() 은 버퍼만 복사하고 내부 쓰기 커서는 맞추지 않으므로(초기값 NULL), "다 쓴 상태" 로 직접 맞춰 준다.
@@ -122,19 +122,19 @@ namespace sw::editor
                 }
                 VectorUtil::sortRange( listViewport.begin() + 1, listViewport.end(), &EditorDrawDataSnapshotInternal::isFocusedEarlier );
 
-                ImVec2 minPos = pMain->DrawData->DisplayPos;
-                ImVec2 maxPos{ minPos.x + pMain->DrawData->DisplaySize.x, minPos.y + pMain->DrawData->DisplaySize.y };
+                ImVec2 minPosition = pMain->DrawData->DisplayPos;
+                ImVec2 maxPosition{ minPosition.x + pMain->DrawData->DisplaySize.x, minPosition.y + pMain->DrawData->DisplaySize.y };
                 for ( const ImGuiViewportP* pViewport : listViewport )
                 {
                     const ImDrawData& drawData = *pViewport->DrawData;
                     const ImVec2      endPos{ drawData.DisplayPos.x + drawData.DisplaySize.x, drawData.DisplayPos.y + drawData.DisplaySize.y };
-                    minPos = ImMin( minPos, drawData.DisplayPos );
-                    maxPos = ImMax( maxPos, endPos );
+                    minPosition = ImMin( minPosition, drawData.DisplayPos );
+                    maxPosition = ImMax( maxPosition, endPos );
                 }
 
                 outDrawData.Valid            = true;
-                outDrawData.DisplayPos       = minPos;
-                outDrawData.DisplaySize      = ImVec2{ maxPos.x - minPos.x, maxPos.y - minPos.y };
+                outDrawData.DisplayPos       = minPosition;
+                outDrawData.DisplaySize      = ImVec2{ maxPosition.x - minPosition.x, maxPosition.y - minPosition.y };
                 outDrawData.FramebufferScale = pMain->DrawData->FramebufferScale;
                 outDrawData.Textures         = nullptr;
                 outDrawData.OwnerViewport    = pMain;

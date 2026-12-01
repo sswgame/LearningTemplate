@@ -81,7 +81,7 @@ namespace sw
             uint64                              _frameNumber{ 0 };
             uint32                              _candidateInstances{ 0 };
             uint32                              _batchCount{ 0 };
-            uint32                              _statsArgIndex{ 0 };       ///< 통계 원소 번호(`GPUScene::getCullStatsArgIndex`)
+            uint32                              _statsArgumentIndex{ 0 };  ///< 통계 원소 번호(`GPUScene::getCullStatsArgumentIndex`)
             uint8                               _hiddenMask{ 0 };          ///< 그 프레임에 뺀 종류(`computeHiddenMask` 가 낸 값)
             uint8                               _bCullReasons{ SW_FALSE }; ///< 그 프레임 컬링이 빠진 수를 셌다
         };

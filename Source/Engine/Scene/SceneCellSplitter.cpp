@@ -308,7 +308,7 @@ namespace sw
                     }
                     if ( arrText[HLODMeshTypes::kStatic] != "true" || arrText[HLODMeshTypes::kVisible] != "true" )
                         continue;
-                    const PrimitiveRenderFlags& renderFlags = *static_cast<const PrimitiveRenderFlags*>( pSource->_pRenderFlagsProp->getRawPtr( pComponent ) );
+                    const PrimitiveRenderFlags& renderFlags = *static_cast<const PrimitiveRenderFlags*>( pSource->_pRenderFlagsProp->getRawPointer( pComponent ) );
                     HLODGroup*                  pGroup      = nullptr;
                     for ( HLODGroup& group : inoutListGroup )
                     {

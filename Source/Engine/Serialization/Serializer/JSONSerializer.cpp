@@ -43,11 +43,11 @@ namespace sw
              * @brief 본문을 소프트로 읽습니다. 본문이 JSON 객체가 아니면 `NotParsed`, 객체를 읽은 뒤의 실패(범위 밖 · orphan 목록 없이 읽지 못한 칸)는 `Rejected` 입니다.
              * @details `readObject` 는 실패해도 모든 키를 지난 뒤 돌아온다. @p pOutVersion 에는 `_schemaVersion` 을 적는다(없으면 0).
              */
-            [[nodiscard]] static SerializeReadResult readSoft( void* pInstance, const TypeInfo& typeInfo, string_view jsonStr, vector<SchemaOrphanValue>* pOutListOrphan,
+            [[nodiscard]] static SerializeReadResult readSoft( void* pInstance, const TypeInfo& typeInfo, string_view jsonString, vector<SchemaOrphanValue>* pOutListOrphan,
                                                                uint32* pOutVersion, const SerializeContext& context )
             {
                 JSONDocument doc;
-                const bool   bNotObject = pInstance == nullptr || doc.parse( jsonStr ) == false || doc.getRoot().isObject() == false;
+                const bool   bNotObject = pInstance == nullptr || doc.parse( jsonString ) == false || doc.getRoot().isObject() == false;
                 if ( bNotObject )
                     return SerializeReadResult::NotParsed;
                 return JSONSerializer::readObject( doc.getRoot(), pInstance, typeInfo, pOutListOrphan, pOutVersion, context ) == FieldReadResult::Read ? SerializeReadResult::Read
@@ -403,8 +403,8 @@ namespace sw
             [[nodiscard]] static FieldReadResult readJSONValue( const MutableValueAddress value, const hashed_string& typeName, const ReflectValueBinding* pBinding, const JSONValue& src,
                                                                 const SerializeContext& context )
             {
-                void* const pValPtr = value.get();
-                if ( pValPtr == nullptr || src.isValid() == false )
+                void* const pValuePointer = value.get();
+                if ( pValuePointer == nullptr || src.isValid() == false )
                     return FieldReadResult::FieldFailed;
 
                 const ValueSerializer::ValueCodecs  codecs      = ValueSerializer::findValueCodecs( typeName, pBinding, context );
@@ -412,9 +412,9 @@ namespace sw
                 if ( pTextReader != nullptr )
                 {
                     if ( src.isString() )
-                        return makeFieldResult( ( *pTextReader )( pValPtr, src.asString() ) );
+                        return makeFieldResult( ( *pTextReader )( pValuePointer, src.asString() ) );
                     const expected<string> text = src.dump();
-                    return makeFieldResult( text.has_value() && ( *pTextReader )( pValPtr, *text ) );
+                    return makeFieldResult( text.has_value() && ( *pTextReader )( pValuePointer, *text ) );
                 }
 
                 const EnumInfo* pEnumInfo = codecs.findEnum( context );
@@ -427,7 +427,7 @@ namespace sw
                                                                                                                   : src.describe(); // 아래 경고에만 쓰인다
                     if ( ( src.isString() || number.has_value() ) && pEnumInfo->tryParseText( text, parsedValue ) )
                     {
-                        pEnumInfo->writeValueToMemory( pValPtr, parsedValue );
+                        pEnumInfo->writeValueToMemory( pValuePointer, parsedValue );
                         return FieldReadResult::Read;
                     }
                     ValueSerializer::reportUnknownEnumerator( *pEnumInfo, text );
@@ -437,9 +437,9 @@ namespace sw
                 if ( const TypeInfo* pStructInfo = codecs.findStructType( context ) )
                 {
                     if ( src.isObject() )
-                        return JSONSerializer::readObject( src, pValPtr, *pStructInfo, nullptr, nullptr, context );
+                        return JSONSerializer::readObject( src, pValuePointer, *pStructInfo, nullptr, nullptr, context );
                     const expected<string> text = src.dump();
-                    return makeFieldResult( text.has_value() && JSONSerializer::deserialize( pValPtr, *pStructInfo, *text, {}, context ).isRead() );
+                    return makeFieldResult( text.has_value() && JSONSerializer::deserialize( pValuePointer, *pStructInfo, *text, {}, context ).isRead() );
                 }
 
                 if ( src.isString() )
@@ -467,7 +467,7 @@ namespace sw
                     parent.set( prop._name.c_str() ).setBool( bVal );
                     return;
                 }
-                const ValueAddress propValue{ prop.getRawPtr( instance.get() ) };
+                const ValueAddress propValue{ prop.getRawPointer( instance.get() ) };
                 if ( const ISequenceContainerWrapper* const pOptional = PropertySerializer::findOptional( prop ) )
                 {
                     // optional 은 원소를 칸의 값으로 쓴다. 빈 값은 키를 쓰지 않는다 — 읽기가 없는 키를 빈 값으로 받는다(`applyPropertyDefault`).
@@ -524,7 +524,7 @@ namespace sw
                     prop.setValue<bool>( instance.get(), bVal );
                     return FieldReadResult::Read;
                 }
-                const MutableValueAddress propValue{ prop.getRawPtr( instance.get() ) };
+                const MutableValueAddress propValue{ prop.getRawPointer( instance.get() ) };
                 if ( const ISequenceContainerWrapper* const pOptional = PropertySerializer::findOptional( prop ) )
                 {
                     if ( propValue.get() == nullptr )
@@ -570,7 +570,7 @@ namespace sw
         return JSONSerializerInternal::dumpDocument( doc, typeInfo, JSONSerializerInternal::toDumpIndent( options ) );
     }
 
-    SerializeRead JSONSerializer::deserialize( void* pInstance, const TypeInfo& typeInfo, string_view jsonStr, const SerializeReadOptions& options,
+    SerializeRead JSONSerializer::deserialize( void* pInstance, const TypeInfo& typeInfo, string_view jsonString, const SerializeReadOptions& options,
                                                const SerializeContext& context )
     {
         if ( options.hasVersionHeader() )
@@ -580,14 +580,14 @@ namespace sw
                                             SW_DELEGATE_LAMBDA( PayloadSoftReadFn,
                                                                 [&]( const MutableObjectAddress target, const TypeInfo& targetType, vector<SchemaOrphanValue>& listOrphan, uint32& outVersion )
             {
-                return JSONSerializerInternal::readSoft( target.get(), targetType, jsonStr, &listOrphan, &outVersion, context );
+                return JSONSerializerInternal::readSoft( target.get(), targetType, jsonString, &listOrphan, &outVersion, context );
             } ) );
         }
         if ( options.getStrictness() == ReadStrictness::Soft )
-            return { JSONSerializerInternal::readSoft( pInstance, typeInfo, jsonStr, options.getOrphanOutput(), nullptr, context ), 0 };
+            return { JSONSerializerInternal::readSoft( pInstance, typeInfo, jsonString, options.getOrphanOutput(), nullptr, context ), 0 };
         JSONDocument     document;
-        const StrictRead read = document.parse( jsonStr ) ? JSONSerializerInternal::readStrictRoot( document.getRoot(), pInstance, typeInfo, context )
-                                                          : StrictRead( typeInfo, SerializeReadResult::NotParsed, {}, {} );
+        const StrictRead read = document.parse( jsonString ) ? JSONSerializerInternal::readStrictRoot( document.getRoot(), pInstance, typeInfo, context )
+                                                             : StrictRead( typeInfo, SerializeReadResult::NotParsed, {}, {} );
         return { read.reportResult( options.getSourceName() ), 0 };
     }
 

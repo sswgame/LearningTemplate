@@ -271,14 +271,14 @@ namespace sw
         [[nodiscard]] bool isTextType() const { return _type == GlobalVariableType::String || _type == GlobalVariableType::DiskPath || _type == GlobalVariableType::Secret; }
 
         /** @brief 문자열을 파싱해 *_pData 에 쓰고 콜백을 부릅니다. */
-        bool setValueFromString( string_view strValue );
+        bool setValueFromString( string_view stringValue );
         /**
          * @brief 명령줄에서 받은 글을 `setValueFromString` 처럼 쓰되, enum 변수는 숫자를 오류로 거절합니다(열거자 이름만 받는다).
          * @details 숫자는 열거자를 더하거나 순서를 바꾸면 뜻이 달라지고, 변수 크기를 넘으면 조용히 잘려 다른 열거자가 된다. 에디터 · 프리셋 ·
          *          사용자 설정이 주고받는 안쪽 글은 `setValueFromString` 이라 숫자를 계속 받는다.
          * @return 거절하면 이유(숫자를 줬다 · 이름 없는 열거자 · 열거자 이름표 없음 · 타입에 안 맞음 — 대상은 변수 이름 · 열거 타입 · 값 타입)입니다. 알리는 일은 부르는 쪽이 한다.
          */
-        [[nodiscard]] expected<void> setValueFromCommandLine( string_view strValue );
+        [[nodiscard]] expected<void> setValueFromCommandLine( string_view stringValue );
         /** @brief *_pData 를 _defaultValue 로 되돌립니다. */
         void resetToDefault();
 
@@ -325,18 +325,18 @@ namespace sw
         void shutdown()
         {
             resetAllToDefault();
-            _pCmdLineManager = nullptr;
+            _pCommandLine = nullptr;
         }
 
         /** @brief 커맨드라인 매니저에 변수들을 인자로 등록합니다. */
-        void registerToCommandLine( class CommandLine* pCmdLineManager );
+        void registerToCommandLine( class CommandLine* pCommandLineManager );
 
         /**
          * @brief 커맨드라인 인자 값으로 전역 변수들을 갱신합니다.
          * @details enum 변수는 열거자 이름만 받는다(숫자는 `applyPendingEnumText` 가 오류로 알린다). 이름은 파서가 등록된 뒤에 적용하므로
          *          그때까지 받아만 둔다. 명령줄은 리플렉션 등록보다 먼저 파싱되기 때문이다.
          */
-        void updateFromCommandLine( const CommandLine* pCmdLineManager );
+        void updateFromCommandLine( const CommandLine* pCommandLineManager );
 
         /**
          * @brief enum 변수의 문자열 값(열거자 이름)을 정수로 바꾸는 파서를 등록합니다. 빈 델리게이트를 주면 해제합니다.
@@ -364,7 +364,7 @@ namespace sw
         void unregisterVariablesByModule( string_view moduleName );
 
         /** @brief 문자열을 파싱해 변수 값을 설정합니다. */
-        bool setValueFromString( string_view name, string_view strValue );
+        bool setValueFromString( string_view name, string_view stringValue );
         /**
          * @brief 디스크 경로 변수(`GlobalDiskPath`)의 상대 경로 기준을 정합니다. 기동 때 한 번 - 명령줄을 읽는 쪽(`CommandLineSubsystem`)이 그 셸의 작업 폴더로 부른다.
          * @details 정하기 전에는 상대 경로 값을 거절한다(절대 경로 · 빈 값은 받는다).
@@ -427,7 +427,7 @@ namespace sw
          * @details 소유하지 않습니다. 둘 다 `Engine` 이 들고 있고, 선언 순서상 이 매니저가 먼저 파괴됩니다. 모듈은
          *          `CommandLine` 을 서비스로 받을 수 없으므로(HostOnly) 보류값을 꺼내는 경로는 이 포인터뿐입니다.
          */
-        class CommandLine* _pCmdLineManager{ nullptr };
+        class CommandLine* _pCommandLine{ nullptr };
         /** @brief 명령줄에서 글로 받아 파서를 기다리는 enum 변수 값입니다(이름 → 글). `applyPendingEnumText` 가 비웁니다. */
         unordered_map<string, string> _mapPendingEnumText;
         /** @brief enum 변수의 글 값 파서입니다(`setEnumTextParser`). 등록한 enum 변수가 이 주소를 가리키므로 매니저는 옮겨지지 않습니다(복사 금지). */

@@ -256,7 +256,7 @@ namespace sw::editor
                 const bool bCheckbox = row._kind == PropertyRowKind::BitField || ( row._kind == PropertyRowKind::Builtin && row._widget == PropertyGridValueWidget::Checkbox );
                 if ( bCheckbox )
                 {
-                    const bool* pValue = row._value.getPtr<bool>();
+                    const bool* pValue = row._value.getPointer<bool>();
                     if ( pValue == nullptr )
                         return false;
                     model.setRowValue( row._rowID, TaskValue{ *pValue == false } );
@@ -272,14 +272,14 @@ namespace sw::editor
                         return false;
                     const PropertyGridBuiltinValue* pBuiltin = PropertyGridBuiltinValue::findBuiltin( pProp->_typeName.c_str() );
                     float64                         value    = 0.0;
-                    if ( pBuiltin == nullptr || ReflectBuiltinInfo::readNumber( static_cast<ReflectBuiltinIndex>( pBuiltin->_index ), pProp->getValuePtr<void>( instance.get() ), value ) == false )
+                    if ( pBuiltin == nullptr || ReflectBuiltinInfo::readNumber( static_cast<ReflectBuiltinIndex>( pBuiltin->_index ), pProp->getValuePointer<void>( instance.get() ), value ) == false )
                         return false;
                     model.setRowNumber( row._rowID, value + delta );
                     return true;
                 }
                 if ( row._widget == PropertyGridValueWidget::Vector3 )
                 {
-                    const float3* pValue = row._value.getPtr<float3>();
+                    const float3* pValue = row._value.getPointer<float3>();
                     if ( pValue == nullptr )
                         return false;
                     model.setRowValue( row._rowID, TaskValue{ *pValue + float3{ static_cast<float32>( delta ) } } );

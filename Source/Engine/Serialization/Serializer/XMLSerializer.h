@@ -43,7 +43,7 @@ namespace sw
         /** @brief 값을 XML 자식 요소로 씁니다. */
         virtual void writeValue( const utf8* pTagName, const utf8* pValueString ) = 0;
         /** @brief 값을 현재 부모 요소의 XML 속성(attribute)으로 씁니다. */
-        virtual void writeAttribute( const utf8* pAttrName, const utf8* pValueString ) = 0;
+        virtual void writeAttribute( const utf8* pAttributeName, const utf8* pValueString ) = 0;
         /** @brief 자식 요소를 열고 그 안으로 들어갑니다. 이후 쓰기는 그 요소에 붙습니다. */
         virtual void beginMap( const utf8* pTagName ) = 0;
         /** @brief beginMap 으로 연 요소를 닫고 부모로 돌아갑니다. */
@@ -61,11 +61,11 @@ namespace sw
          *       `string_view` 를 받아 `load_buffer(data, size)` 로 읽습니다.
          *       루트 이름이 @p pRootTagName 이 아니면 다른 종류의 파일이다 — `Xml.WrongRoot` 를 남기고 false 입니다(첫 루트로 대신 읽지 않는다).
          */
-        [[nodiscard]] virtual bool initializeXMLDeserialization( string_view xmlStr, const utf8* pRootTagName ) = 0;
+        [[nodiscard]] virtual bool initializeXMLDeserialization( string_view xmlString, const utf8* pRootTagName ) = 0;
         /** @brief XML 자식 요소에서 값을 읽습니다. */
         [[nodiscard]] virtual bool readValue( const utf8* pTagName, string& outValue ) = 0;
         /** @brief 현재 부모 요소의 XML 속성을 읽습니다. */
-        [[nodiscard]] virtual bool readAttribute( const utf8* pAttrName, string& outValue ) = 0;
+        [[nodiscard]] virtual bool readAttribute( const utf8* pAttributeName, string& outValue ) = 0;
         /** @brief 현재 부모의 자식 요소로 내려갑니다. 없으면 false 입니다. */
         virtual bool pushChild( const utf8* pTagName )
         {
@@ -134,7 +134,7 @@ namespace sw
         /** @brief 값을 XML 자식 요소로 씁니다. */
         void writeValue( const utf8* pTagName, const utf8* pValueString ) override;
         /** @brief 값을 현재 부모 요소의 XML 속성으로 씁니다. */
-        void writeAttribute( const utf8* pAttrName, const utf8* pValueString ) override;
+        void writeAttribute( const utf8* pAttributeName, const utf8* pValueString ) override;
         /** @brief 자식 요소를 열고 그 안으로 들어갑니다. */
         void beginMap( const utf8* pTagName ) override;
         /** @brief beginMap 으로 연 요소를 닫고 부모로 돌아갑니다. */
@@ -143,13 +143,13 @@ namespace sw
         string endSerialize() override;
 
         /** @brief XML 역직렬화를 시작합니다. */
-        [[nodiscard]] bool initializeXMLDeserialization( string_view xmlStr, const utf8* pRootTagName ) override;
+        [[nodiscard]] bool initializeXMLDeserialization( string_view xmlString, const utf8* pRootTagName ) override;
         /** @brief 부르는 쪽이 이미 찾은 요소를 읽기 시작합니다(이름을 보지 않는다). @p element 의 문서가 읽는 동안 살아 있어야 합니다. 무효 노드면 false 입니다. */
         [[nodiscard]] bool initializeFromElement( const XMLNode& element );
         /** @brief XML 자식 요소에서 값을 읽습니다. */
         [[nodiscard]] bool readValue( const utf8* pTagName, string& outValue ) override;
         /** @brief 현재 부모 요소의 XML 속성을 읽습니다. */
-        [[nodiscard]] bool readAttribute( const utf8* pAttrName, string& outValue ) override;
+        [[nodiscard]] bool readAttribute( const utf8* pAttributeName, string& outValue ) override;
         /** @brief 현재 부모의 자식 요소로 내려갑니다. 없으면 false 입니다. */
         bool pushChild( const utf8* pTagName ) override;
         /** @brief 첫 자식 요소로 내려갑니다. */
@@ -206,7 +206,7 @@ namespace sw
          * @brief XML 문서에서 이름이 @p typeInfo 인 루트를 읽습니다. 모드는 @p options 가 고릅니다.
          * @details 문서를 읽지 못하거나 루트 이름이 타입 이름이 아니면(`Xml.WrongRoot`) `NotParsed` 입니다. 그 밖은 요소 판(`deserialize( …, const XMLNode& … )`)과 같습니다.
          */
-        static SerializeRead deserialize( void* pInstance, const TypeInfo& typeInfo, string_view xmlStr, const SerializeReadOptions& options = {},
+        static SerializeRead deserialize( void* pInstance, const TypeInfo& typeInfo, string_view xmlString, const SerializeReadOptions& options = {},
                                           const SerializeContext& context = SerializeContext::getDefault( SerializePurpose::Authoring ) );
         /**
          * @brief 부르는 쪽이 고른 요소 하나를 읽습니다. 요소의 이름은 보지 않습니다. 한 파일 안의 요소 하나를 소유하는 타입(`PackEngineSettings` 의 `<Engine>`)의 길입니다.

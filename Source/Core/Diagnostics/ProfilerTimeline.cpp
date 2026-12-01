@@ -61,7 +61,7 @@ namespace sw
         , _longLimit{ 0 }
         , _longEpoch{ 0 }
         , _bLongTruncated{ false }
-        , _bLongPrevRecording{ false }
+        , _bLongPreviousRecording{ false }
         , _bLongFrameBusy{ false }
 #endif
     {
@@ -228,7 +228,7 @@ namespace sw
         endLongCapture(); // 진행 중이던 것을 먼저 닫아 쓰는 쪽이 모두 멈춘 뒤에 비운다
         _listLongFrameBegin.clear();
         _bLongTruncated.store( false, std::memory_order_relaxed );
-        _bLongPrevRecording.store( isRecording(), std::memory_order_relaxed );
+        _bLongPreviousRecording.store( isRecording(), std::memory_order_relaxed );
         _longEpoch.fetch_add( 1, std::memory_order_relaxed );
         setRecording( true );
         _longLimit.store( maxEventsPerThread == 0 ? 1 : maxEventsPerThread, std::memory_order_seq_cst );
@@ -252,7 +252,7 @@ namespace sw
         {
             ThreadUtil::yield();
         }
-        setRecording( _bLongPrevRecording.load( std::memory_order_relaxed ) );
+        setRecording( _bLongPreviousRecording.load( std::memory_order_relaxed ) );
     }
 
     bool ProfilerTimeline::collectLongCapture( vector<ProfilerTimelineThread>& outListThread, vector<uint64>& outListFrameBegin,

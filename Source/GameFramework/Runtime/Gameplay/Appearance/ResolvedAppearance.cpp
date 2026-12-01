@@ -465,13 +465,13 @@ namespace sw
                 return pListEntry != nullptr && hasVisibleTag( *pListEntry, &args._target, args._tag );
             }
 
-            static bool readAnyTag( const GameplayContext& context, const ConditionTagArg& args )
+            static bool readAnyTag( const GameplayContext& context, const ConditionTagArgument& args )
             {
                 const vector<Entry>* pListEntry = context.find<AppearanceEntriesSlot>();
                 return pListEntry != nullptr && hasVisibleTag( *pListEntry, nullptr, args._tag );
             }
 
-            static bool readOccupied( const GameplayContext& context, const ConditionNameArg& args )
+            static bool readOccupied( const GameplayContext& context, const ConditionNameArgument& args )
             {
                 const vector<Entry>* pListEntry = context.find<AppearanceEntriesSlot>();
                 return pListEntry != nullptr && findEntry( *pListEntry, args._name, true ).has_value();
@@ -1043,8 +1043,8 @@ namespace sw
     } // namespace
 
     SW_CONDITION( targetTag, AppearanceTargetTagArgs, &AppearanceResolverInternal::readTargetTag );
-    SW_CONDITION( anyTag, ConditionTagArg, &AppearanceResolverInternal::readAnyTag );
-    SW_CONDITION( occupied, ConditionNameArg, &AppearanceResolverInternal::readOccupied );
+    SW_CONDITION( anyTag, ConditionTagArgument, &AppearanceResolverInternal::readAnyTag );
+    SW_CONDITION( occupied, ConditionNameArgument, &AppearanceResolverInternal::readOccupied );
 } // namespace sw
 
 namespace sw

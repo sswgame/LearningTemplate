@@ -238,7 +238,7 @@ namespace sw
             return;
         _listLODView.clear();
         if ( packet._bHasViewProj == SW_TRUE )
-            _listLODView.push_back( LODView::make( packet._viewProj, packet._cameraPos ) );
+            _listLODView.push_back( LODView::make( packet._viewProj, packet._cameraPosition ) );
         for ( const RenderViewRequest& view : packet._listView )
         {
             if ( view._bRender == SW_TRUE )
@@ -262,11 +262,11 @@ namespace sw
         outPacket._viewportWidth      = view._width;
         outPacket._viewportHeight     = view._height;
         outPacket._mainView           = view._settings;
-        outPacket.setMainView( view._viewProj, view._cameraPos );
+        outPacket.setMainView( view._viewProj, view._cameraPosition );
         // 주 화면과 같은 단계다(`RenderPacketBuilder::populateScene`). 안개는 카메라 컴포넌트가 아니라 시점 위치로 고른다.
         const RenderPacketKeyLights lights   = collectLights( outPacket, scene );
         const GameObjectManager*    pObjects = scene.getObjectManager();
-        outPacket._bHasFog                   = ( pObjects != nullptr && pObjects->getSubsystem<SceneEnvironmentSubsystem>().findFog( outPacket._cameraPos, outPacket._fog ) ) ? SW_TRUE : SW_FALSE;
+        outPacket._bHasFog                   = ( pObjects != nullptr && pObjects->getSubsystem<SceneEnvironmentSubsystem>().findFog( outPacket._cameraPosition, outPacket._fog ) ) ? SW_TRUE : SW_FALSE;
         populateShadows( outPacket, lights );
         updateLODViews( outPacket, scene );
         _gpuSceneBuilder->setGPUInstanceLODEnabled( false );
@@ -275,7 +275,7 @@ namespace sw
 
     void RenderPacketSceneCollector::populateSnapshot( RenderFramePacket& packet, Scene* pScene, GPUUploadQueue* pUploadQueue )
     {
-        _gpuSceneBuilder->populateFromScene( pScene, packet._cameraPos );
+        _gpuSceneBuilder->populateFromScene( pScene, packet._cameraPosition );
         // 추가 뷰(CCTV · PiP)는 자기 눈으로 투명을 정렬한다 — 주 카메라 순서로 그리면 반대편을 보는 뷰에서 앞뒤가 뒤집힌다.
         _gpuSceneBuilder->computeViewTransparentOrders( packet._listView );
 

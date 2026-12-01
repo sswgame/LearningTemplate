@@ -114,7 +114,7 @@ namespace sw
             if ( pFound->_bIsContainer == SW_TRUE )
             {
                 const ISequenceContainerWrapper* const pSequence = pFound->_containerWrapper != nullptr ? pFound->_containerWrapper->asSequence() : nullptr;
-                void* const                            pList     = pFound->getRawPtr( this );
+                void* const                            pList     = pFound->getRawPointer( this );
                 if ( pSequence == nullptr || pList == nullptr )
                 {
                     issues.addError( "GameSettings.GameSettingsListNotSequence", "<%#> is a container that is not a list - only list fields can be written in gamesettings", pName );

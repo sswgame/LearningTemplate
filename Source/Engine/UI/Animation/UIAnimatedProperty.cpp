@@ -189,7 +189,7 @@ namespace sw
         if ( pOwner == nullptr )
             return value;
         if ( _kind == UIAnimatedValueKind::Float )
-            UIAnimatedPropertyInternal::readComponents( _builtinIndex, leaf.getRawPtr( pOwner ), value._arrComponent );
+            UIAnimatedPropertyInternal::readComponents( _builtinIndex, leaf.getRawPointer( pOwner ), value._arrComponent );
         else
             value._text = PropertySerializer::formatPropertyText( leaf, ObjectAddress{ pOwner }, SerializeContext::getDefault( SerializePurpose::Authoring ) );
         return value;
@@ -206,7 +206,7 @@ namespace sw
         bool bChanged = false;
         if ( _kind == UIAnimatedValueKind::Float )
         {
-            bChanged = UIAnimatedPropertyInternal::writeComponents( _builtinIndex, leaf.getRawPtr( pOwner ), value._arrComponent );
+            bChanged = UIAnimatedPropertyInternal::writeComponents( _builtinIndex, leaf.getRawPointer( pOwner ), value._arrComponent );
         }
         else
         {

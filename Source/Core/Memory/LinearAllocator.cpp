@@ -65,10 +65,10 @@ namespace sw
             size_t oldOffset = pCurrentBlock->_offset.load( std::memory_order_acquire );
             while ( true )
             {
-                const uintptr_t dataPtr       = reinterpret_cast<uintptr_t>( pCurrentBlock->_data.get() );
-                const uintptr_t basePtr       = dataPtr + oldOffset;
-                const uintptr_t alignedPtr    = MathUtil::align( basePtr, static_cast<uintptr_t>( alignment ) );
-                const size_t    alignedOffset = static_cast<size_t>( alignedPtr - dataPtr );
+                const uintptr_t dataPtr        = reinterpret_cast<uintptr_t>( pCurrentBlock->_data.get() );
+                const uintptr_t basePointer    = dataPtr + oldOffset;
+                const uintptr_t alignedPointer = MathUtil::align( basePointer, static_cast<uintptr_t>( alignment ) );
+                const size_t    alignedOffset  = static_cast<size_t>( alignedPointer - dataPtr );
                 // 뺄셈으로 비교한다. `alignedOffset + size` 로 쓰면 큰 size 에서 합이 오버플로해 검사를 통과하고, 블록 밖을
                 // 가리키는 주소가 정상 할당인 것처럼 반환된다. 정렬 때문에 alignedOffset 이 capacity 를 넘을 수도 있어서 그것도 함께 본다.
                 if ( alignedOffset > pCurrentBlock->_capacity || size > pCurrentBlock->_capacity - alignedOffset )
@@ -77,7 +77,7 @@ namespace sw
                 const size_t newOffset = alignedOffset + size;
 
                 if ( pCurrentBlock->_offset.compare_exchange_weak( oldOffset, newOffset, std::memory_order_acq_rel, std::memory_order_acquire ) )
-                    return reinterpret_cast<void*>( alignedPtr );
+                    return reinterpret_cast<void*>( alignedPointer );
             }
 
             // 블록이 가득 찼다. 이미 가지고 있는 다음 블록부터 본다. reset() 은 오프셋만 되돌리므로 그 뒤의 블록들은 빈

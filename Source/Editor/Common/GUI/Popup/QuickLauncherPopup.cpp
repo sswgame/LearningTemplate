@@ -65,7 +65,7 @@ namespace sw::editor
         struct QuickLauncherLayoutInternal
         {
             static constexpr float32 kRowHeightScale       = 1.5f;  ///< 줄 높이 = 프레임 높이 × 이것
-            static constexpr float32 kDetailColumnPos      = 0.55f; ///< 경로 열 = 이름 열 뒤 남은 폭의 이 비율 지점
+            static constexpr float32 kDetailColumnPosition = 0.55f; ///< 경로 열 = 이름 열 뒤 남은 폭의 이 비율 지점
             static constexpr float32 kQuickOpenColumns     = 83.0f; ///< Quick Open 창 폭(글자 칸)
             static constexpr float32 kQuickOpenRows        = 21.0f; ///< Quick Open 창 높이(줄)
             static constexpr float32 kPaletteColumns       = 77.0f; ///< Command Palette 창 폭(글자 칸)
@@ -84,7 +84,7 @@ namespace sw::editor
         layout._badgeX         = spacing;
         layout._titleX         = layout._badgeX + widestBadgeWidth + spacing * 2.0f;
         const float32 rest     = MathUtil::max( 0.0f, availWidth - layout._titleX );
-        layout._detailX        = layout._titleX + rest * QuickLauncherLayoutInternal::kDetailColumnPos;
+        layout._detailX        = layout._titleX + rest * QuickLauncherLayoutInternal::kDetailColumnPosition;
         layout._titleClipRight = layout._detailX - spacing;
         layout._rowHeight      = frameHeight * QuickLauncherLayoutInternal::kRowHeightScale;
         layout._textOffsetY    = MathUtil::max( 0.0f, ( layout._rowHeight - textHeight ) * 0.5f );
@@ -369,10 +369,10 @@ namespace sw::editor
 
                     const EditorIDScope idScope( itemIndex );
 
-                    fixed_string<constant::buffer::kMax256> labelBuf;
-                    formatstring( labelBuf.data(), labelBuf.capacity(), "[%#] %#", item._category.c_str(), item._title.c_str() );
+                    fixed_string<constant::buffer::kMax256> labelBuffer;
+                    formatstring( labelBuffer.data(), labelBuffer.capacity(), "[%#] %#", item._category.c_str(), item._title.c_str() );
 
-                    if ( EditorWidgets::drawSelectable( { labelBuf.c_str(), bSelected } ) || ( bSelected && bEnterPressed ) )
+                    if ( EditorWidgets::drawSelectable( { labelBuffer.c_str(), bSelected } ) || ( bSelected && bEnterPressed ) )
                     {
                         _selectedIndex.select( itemIndex );
                         bChosen = true;

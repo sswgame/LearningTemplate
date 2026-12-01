@@ -54,7 +54,7 @@ namespace sw
     /**
      * @enum RenderGraphAccess
      * @brief 패스가 자원을 쓰는 방식입니다 — 그래프가 이것에서 RHI 상태를 정한다(SRV → 셰이더 읽기, UAV → UAV, 간접 인자 → IndirectArgument …).
-     * @details 언리얼 RDG 의 `ERHIAccess`(SRVCompute · UAVCompute · RTV · DSVRead · DSVWrite · IndirectArgs · CopySrc · CopyDest), Adria `RGResourceAccess` 자리다.
+     * @details 언리얼 RDG 의 `ERHIAccess`(SRVCompute · UAVCompute · RTV · DSVRead · DSVWrite · IndirectArgs · CopySrc · CopyDestination), Adria `RGResourceAccess` 자리다.
      *          쓰기 접근(`isRenderGraphWriteAccess`)은 컴파일의 출력이고 나머지는 입력이다.
      */
     ENUM()
@@ -68,7 +68,7 @@ namespace sw
         DepthWrite,          ///< 깊이 첨부 쓰기
         IndirectArgs,        ///< 간접 그리기 · 디스패치 인자
         CopySource,          ///< 복사 원본
-        CopyDest,            ///< 복사 대상
+        CopyDestination,     ///< 복사 대상
         Count,               ///< 접근 수(상태 표 크기)
     };
 
@@ -76,7 +76,7 @@ namespace sw
     constexpr bool isRenderGraphWriteAccess( RenderGraphAccess access )
     {
         return access == RenderGraphAccess::UnorderedAccess || access == RenderGraphAccess::RenderTarget || access == RenderGraphAccess::DepthWrite ||
-               access == RenderGraphAccess::CopyDest;
+               access == RenderGraphAccess::CopyDestination;
     }
 
     /** @brief @p access 를 그래픽스 큐만 받으면 true 입니다(첨부) — 비동기 컴퓨트 패스는 선언할 수 없다. */
@@ -134,19 +134,19 @@ namespace sw
         operator RenderGraphResourceAccess() const { return RenderGraphResourceAccess{ _name, kAccess, kViewable }; } // NOLINT(google-explicit-constructor): 선언 목록 `{ srv, uav }` 가 핸들을 그대로 받는다
     };
 
-    using RenderGraphTextureSRV        = RenderGraphHandle<RenderGraphViewableKind::Texture, RenderGraphAccess::ShaderRead>;
-    using RenderGraphTextureUAV        = RenderGraphHandle<RenderGraphViewableKind::Texture, RenderGraphAccess::UnorderedAccess>;
-    using RenderGraphTextureUAVRead    = RenderGraphHandle<RenderGraphViewableKind::Texture, RenderGraphAccess::UnorderedAccessRead>;
-    using RenderGraphRenderTarget      = RenderGraphHandle<RenderGraphViewableKind::Texture, RenderGraphAccess::RenderTarget>;
-    using RenderGraphDepthRead         = RenderGraphHandle<RenderGraphViewableKind::Texture, RenderGraphAccess::DepthRead>;
-    using RenderGraphDepthWrite        = RenderGraphHandle<RenderGraphViewableKind::Texture, RenderGraphAccess::DepthWrite>;
-    using RenderGraphTextureCopySource = RenderGraphHandle<RenderGraphViewableKind::Texture, RenderGraphAccess::CopySource>;
-    using RenderGraphTextureCopyDest   = RenderGraphHandle<RenderGraphViewableKind::Texture, RenderGraphAccess::CopyDest>;
-    using RenderGraphBufferSRV         = RenderGraphHandle<RenderGraphViewableKind::Buffer, RenderGraphAccess::ShaderRead>;
-    using RenderGraphBufferUAV         = RenderGraphHandle<RenderGraphViewableKind::Buffer, RenderGraphAccess::UnorderedAccess>;
-    using RenderGraphIndirectArgs      = RenderGraphHandle<RenderGraphViewableKind::Buffer, RenderGraphAccess::IndirectArgs>;
-    using RenderGraphBufferCopySource  = RenderGraphHandle<RenderGraphViewableKind::Buffer, RenderGraphAccess::CopySource>;
-    using RenderGraphBufferCopyDest    = RenderGraphHandle<RenderGraphViewableKind::Buffer, RenderGraphAccess::CopyDest>;
+    using RenderGraphTextureSRV             = RenderGraphHandle<RenderGraphViewableKind::Texture, RenderGraphAccess::ShaderRead>;
+    using RenderGraphTextureUAV             = RenderGraphHandle<RenderGraphViewableKind::Texture, RenderGraphAccess::UnorderedAccess>;
+    using RenderGraphTextureUAVRead         = RenderGraphHandle<RenderGraphViewableKind::Texture, RenderGraphAccess::UnorderedAccessRead>;
+    using RenderGraphRenderTarget           = RenderGraphHandle<RenderGraphViewableKind::Texture, RenderGraphAccess::RenderTarget>;
+    using RenderGraphDepthRead              = RenderGraphHandle<RenderGraphViewableKind::Texture, RenderGraphAccess::DepthRead>;
+    using RenderGraphDepthWrite             = RenderGraphHandle<RenderGraphViewableKind::Texture, RenderGraphAccess::DepthWrite>;
+    using RenderGraphTextureCopySource      = RenderGraphHandle<RenderGraphViewableKind::Texture, RenderGraphAccess::CopySource>;
+    using RenderGraphTextureCopyDestination = RenderGraphHandle<RenderGraphViewableKind::Texture, RenderGraphAccess::CopyDestination>;
+    using RenderGraphBufferSRV              = RenderGraphHandle<RenderGraphViewableKind::Buffer, RenderGraphAccess::ShaderRead>;
+    using RenderGraphBufferUAV              = RenderGraphHandle<RenderGraphViewableKind::Buffer, RenderGraphAccess::UnorderedAccess>;
+    using RenderGraphIndirectArgs           = RenderGraphHandle<RenderGraphViewableKind::Buffer, RenderGraphAccess::IndirectArgs>;
+    using RenderGraphBufferCopySource       = RenderGraphHandle<RenderGraphViewableKind::Buffer, RenderGraphAccess::CopySource>;
+    using RenderGraphBufferCopyDestination  = RenderGraphHandle<RenderGraphViewableKind::Buffer, RenderGraphAccess::CopyDestination>;
 
     /**
      * @struct RenderGraphBarrier
@@ -223,13 +223,13 @@ namespace sw
          */
         IRHIPassCommandList* getCommandList() const;
         /** @brief 이 패스를 기록할 리스트를 싣습니다 — 그래프 실행(`recordPassBody`) · 실행기 · 테스트가 부른다. 다시 꺼내는 길은 패스 기록 면(`getCommandList`)뿐이다. */
-        void setCommandList( IRHICommandList* pCmdList ) { _pCmdList = pCmdList; }
+        void setCommandList( IRHICommandList* pCmdList ) { _pCommandList = pCmdList; }
         /** @brief 패스 안 전이의 끝 접근을 적을 자리(선언 순서, `RenderGraphNode::_listExitAccess`)를 싣습니다 — 그래프 실행(`recordPassBody`)이 부른다. */
         void setExitAccesses( vector<RenderGraphAccess>* pListExitAccess ) { _pListExitAccess = pListExitAccess; }
         /**
          * @brief 이 패스가 쓰기로 선언한 자원 @p handle(뷰 칸 @p slot)을 패스 안에서 접근 @p access 로 옮깁니다 — 패스 안 왕복(UAV 로 쓰고 같은 패스가 셰이더 읽기로 읽는다).
          * @details 읽기 접근 핸들로는 부를 수 없다(형식 — 읽기 선언은 그래프가 레벨 앞에서 옮긴다). 선언하지 않은 이름은 `getTexture` 와 같은 오류를 남기고 아무것도 내지 않는다.
-         *          전이는 이 패스의 리스트(`_pCmdList`)에 들어가고, 그래프는 이 접근을 자원의 끝 접근으로 이어 받는다(이름마다 하나 — 칸이 여럿이면 모든 칸을 같은 접근으로 남긴다).
+         *          전이는 이 패스의 리스트(`_pCommandList`)에 들어가고, 그래프는 이 접근을 자원의 끝 접근으로 이어 받는다(이름마다 하나 — 칸이 여럿이면 모든 칸을 같은 접근으로 남긴다).
          *          패스 기록 면(`IRHIPassCommandList`)에는 전이가 없어 이 길 하나다.
          */
         template <RenderGraphViewableKind kViewable, RenderGraphAccess kAccess>
@@ -261,7 +261,7 @@ namespace sw
     private:
         /// @brief 실행기의 개발 보기(`FrameRecorder::prepareVisualizedAttachment` — `gpu.show` 가 선언 밖 첨부를 읽는 유일한 길)만 전체 리스트에 닿는다. 패스 몸통은 닿지 않는다.
         friend class FrameRecorder;
-        IRHICommandList*           _pCmdList{ nullptr };        ///< 이 패스의 리스트(전체) — 전이 · UAV 배리어가 쓴다. 밖에는 패스 기록 면으로만 내준다
+        IRHICommandList*           _pCommandList{ nullptr };    ///< 이 패스의 리스트(전체) — 전이 · UAV 배리어가 쓴다. 밖에는 패스 기록 면으로만 내준다
         vector<RenderGraphAccess>* _pListExitAccess{ nullptr }; ///< 선언(`_pListAccess`)마다 이 패스가 남긴 끝 접근. 이 패스를 기록하는 스레드만 쓴다
     };
 } // namespace sw
@@ -282,7 +282,7 @@ namespace sw
         /// @brief 이 레벨 전에 발행해야 할 전이입니다. 중복도, 이미 맞는 상태도 없습니다(그래프가 걸러 냅니다).
         const vector<RenderGraphBarrier>* _pListBarrier{ nullptr };
         /// @brief 배리어를 기록할 커맨드 리스트입니다. 병렬 경로에서는 레벨 첫 패스의 리스트(앞머리)이고, 직렬 경로에서는 그 패스의 리스트입니다.
-        IRHICommandList* _pCmdList{ nullptr };
+        IRHICommandList* _pCommandList{ nullptr };
     };
 } // namespace sw
 

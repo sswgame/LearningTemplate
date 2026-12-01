@@ -353,16 +353,16 @@ namespace sw
         }
     }
 
-    float4x4 SceneComponent::getCameraRelativeWorldMatrix( const double3& cameraWorldPos ) const
+    float4x4 SceneComponent::getCameraRelativeWorldMatrix( const double3& cameraWorldPosition ) const
     {
         ensureWorldCache();
-        const uint32  pageIndex     = getPageIndex();
-        const double3 relativePos64 = _pTransformPage->_arrWorldPositionLwc[pageIndex] - cameraWorldPos;
-        const float3  relativePos32( static_cast<float32>( relativePos64._x ),
-                                     static_cast<float32>( relativePos64._y ),
-                                     static_cast<float32>( relativePos64._z ) );
+        const uint32  pageIndex          = getPageIndex();
+        const double3 relativePosition64 = _pTransformPage->_arrWorldPositionLwc[pageIndex] - cameraWorldPosition;
+        const float3  relativePosition32( static_cast<float32>( relativePosition64._x ),
+                                          static_cast<float32>( relativePosition64._y ),
+                                          static_cast<float32>( relativePosition64._z ) );
         float4x4      cameraRel = _pTransformPage->_arrWorldMatrix[pageIndex];
-        cameraRel.setTranslation( relativePos32 );
+        cameraRel.setTranslation( relativePosition32 );
         return cameraRel;
     }
 

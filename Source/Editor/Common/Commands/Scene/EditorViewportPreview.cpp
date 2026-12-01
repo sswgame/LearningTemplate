@@ -97,13 +97,13 @@ namespace sw::editor
         if ( nodeName.empty() )
             return;
 
-        const string nodeNameStr{ nodeName };
+        const string nodeNameString{ nodeName };
         GameObject*  pPrimary = EditorViewportPreviewInternal::getPrimaryObject();
         if ( pPrimary != nullptr )
         {
             SpriteAnimatorComponent* pPrimaryAnimator = pPrimary->getComponent<SpriteAnimatorComponent>();
             if ( pPrimaryAnimator != nullptr )
-                pPrimaryAnimator->play( nodeNameStr, LoopMode::Once );
+                pPrimaryAnimator->play( nodeNameString, LoopMode::Once );
         }
 
         GameObjectManager* pManager = editor::getActiveObjectManager();
@@ -117,7 +117,7 @@ namespace sw::editor
             SpriteAnimatorComponent* pAnimator = pObject->getComponent<SpriteAnimatorComponent>();
             if ( EditorViewportPreviewInternal::matchesAnimationGraphPath( pAnimator, graphPath ) == false )
                 continue;
-            pAnimator->play( nodeNameStr, LoopMode::Once );
+            pAnimator->play( nodeNameString, LoopMode::Once );
         }
     }
 
@@ -155,7 +155,7 @@ namespace sw::editor
                         continue;
                     }
                     const TaskValue         result = pMethod->_invoker( pComp, TaskArgs{ string{ graphPath }, speakerID, string{ text } } );
-                    const GameObjectHandle* pBound = result.getPtr<GameObjectHandle>();
+                    const GameObjectHandle* pBound = result.getPointer<GameObjectHandle>();
                     if ( speakerObject.isValid() == false && pBound != nullptr && pBound->isValid() )
                         speakerObject = *pBound;
                 }

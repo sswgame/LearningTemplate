@@ -200,14 +200,14 @@ namespace sw
         }
     }
 
-    void IRHICommandContext::setComputeRootConstants( uint32 num32BitValues, const void* pData, uint32 destOffsetIn32BitValues )
+    void IRHICommandContext::setComputeRootConstants( uint32 num32BitValues, const void* pData, uint32 destinationOffsetIn32BitValues )
     {
-        writeRootConstants( RHIBindPoint::Compute, num32BitValues, pData, destOffsetIn32BitValues, "setComputeRootConstants" );
+        writeRootConstants( RHIBindPoint::Compute, num32BitValues, pData, destinationOffsetIn32BitValues, "setComputeRootConstants" );
     }
 
-    void IRHICommandContext::setGraphicsRootConstants( uint32 num32BitValues, const void* pData, uint32 destOffsetIn32BitValues )
+    void IRHICommandContext::setGraphicsRootConstants( uint32 num32BitValues, const void* pData, uint32 destinationOffsetIn32BitValues )
     {
-        writeRootConstants( RHIBindPoint::Graphics, num32BitValues, pData, destOffsetIn32BitValues, "setGraphicsRootConstants" );
+        writeRootConstants( RHIBindPoint::Graphics, num32BitValues, pData, destinationOffsetIn32BitValues, "setGraphicsRootConstants" );
     }
 
     void IRHICommandContext::setPipelineState( RHIPipelineStateHandle pso )
@@ -693,15 +693,15 @@ namespace sw
         const bool              bBackWrite = device.getSurfaceTransform() == RHISurfaceTransform::Identity;
         const RHIPhysicalExtent image      = device.getSurfaceRotation().getPhysicalExtent();
         const RHITextureInfo    backInfo   = RHICheckedTextureBlit::makeBackBufferInfo( device.getBackBufferFormat(), image._width, image._height );
-        RHITextureInfo          srcInfo{};
-        RHITextureInfo          dstInfo{};
+        RHITextureInfo          sourceInfo{};
+        RHITextureInfo          destinationInfo{};
         const auto              describe = [&]( RHITextureHandle texture, RHITextureInfo& outInfo, bool bWrite ) -> const RHITextureInfo*
         {
             if ( texture == kRHIBackBufferTexture )
                 return bWrite == false || bBackWrite ? &backInfo : nullptr;
             return device.describeTexture( texture, outInfo ) ? &outInfo : nullptr;
         };
-        const RHICheckedTextureBlit blit = RHICheckedTextureBlit::check( src, describe( src, srcInfo, false ), dst, describe( dst, dstInfo, true ),
+        const RHICheckedTextureBlit blit = RHICheckedTextureBlit::check( src, describe( src, sourceInfo, false ), dst, describe( dst, destinationInfo, true ),
                                                                          device.getCapabilities()._bBlitChannelSwizzle != SW_FALSE, "blitTexture" );
         if ( blit.isEmpty() )
             return;

@@ -345,9 +345,9 @@ namespace sw
         {
             if ( output._historyResource.empty() || activePool().isForwarded( output._attachment ) )
                 continue;
-            const FrameViewHistory*          pHistory = view.findAttachmentHistory( output._attachment );
-            const RenderGraphTextureCopyDest historyResource{ output._historyResource };
-            const RHITextureHandle           texture = findTransient( output._attachment );
+            const FrameViewHistory*                 pHistory = view.findAttachmentHistory( output._attachment );
+            const RenderGraphTextureCopyDestination historyResource{ output._historyResource };
+            const RHITextureHandle                  texture = findTransient( output._attachment );
             if ( pHistory == nullptr || texture == nullptr || context._pGraphPass->isRegistered( historyResource ) == false )
                 continue;
             context._pCmd->blitTexture( texture, pHistory->getCurrent()._texture );
@@ -390,7 +390,7 @@ namespace sw
             return;
         }
         // 기록은 이 패스가 복사 대상으로 선언한 뷰 자원이다. 읽기 앞에 셰이더 읽기로 옮긴다(지난 프레임이 그 상태로 남겼고 새로 만든 텍스처만 실제로 옮겨진다).
-        const RenderGraphTextureCopyDest historyResource{ output._historyResource };
+        const RenderGraphTextureCopyDestination historyResource{ output._historyResource };
         if ( context._pGraphPass->isRegistered( historyResource ) == false )
             return;
         context._pGraphPass->transition( historyResource, RenderGraphAccess::ShaderRead );
@@ -408,7 +408,7 @@ namespace sw
         const FrameViewHistory* pHistory = findPassHistory( *_pActiveView, passDesc );
         if ( pHistory == nullptr || pHistory->isReadable() == false )
             return nullptr;
-        const RenderGraphTextureCopyDest historyResource{ passDesc._listResolvedColorOutput[0]._historyResource };
+        const RenderGraphTextureCopyDestination historyResource{ passDesc._listResolvedColorOutput[0]._historyResource };
         return context._pGraphPass->isRegistered( historyResource ) ? pHistory : nullptr;
     }
 
@@ -421,11 +421,11 @@ namespace sw
     }
 
     void FrameRecorder::executeFullscreenInto( FramePassContext& context, RHIPipelineStateHandle pso, const hashed_string& targetName, const float4& passClearColor,
-                                               const RHITextureSRVIndex* pNamedTexSRV )
+                                               const RHITextureSRVIndex* pNamedTextureSRV )
     {
         if ( beginColorPass( context, targetName, hashed_string{}, passClearColor, getColorLoadFor( targetName ), RHIRenderPassLoadOp::Load ) == false )
             return;
-        drawFullscreen( context, pso, 0, pNamedTexSRV );
+        drawFullscreen( context, pso, 0, pNamedTextureSRV );
         context.endRenderPass();
     }
 
@@ -732,7 +732,7 @@ namespace sw
             // 출력의 지난 프레임 기록 — 이 패스가 복사 대상으로 쥔다(끝의 `copyOutputHistories`). 버리는 프레임은 무효 번호라 셰이더가 기록 없이 시작한다.
             const FrameViewHistory* pHistory = findReadablePassHistory( context, passDesc );
             if ( pHistory != nullptr )
-                context._pGraphPass->transition( RenderGraphTextureCopyDest{ target._historyResource }, RenderGraphAccess::ShaderRead );
+                context._pGraphPass->transition( RenderGraphTextureCopyDestination{ target._historyResource }, RenderGraphAccess::ShaderRead );
             pushNamed( pHistory != nullptr, pHistory != nullptr ? pHistory->getPrevious()._srv : RHITextureSRVIndex{} );
         }
         for ( const RenderGraphPassDesc::ResolvedAttachment& sourceInput : passDesc._listResolvedInput )
@@ -792,7 +792,7 @@ namespace sw
             // 출력의 지난 프레임 기록 — 이 패스가 복사 대상으로 쥔다(끝의 `copyOutputHistories`). 버리는 프레임은 걸지 않아 셰이더가 kInvalidIndex 로 기록 없이 시작한다.
             const FrameViewHistory* pHistory = findReadablePassHistory( context, passDesc );
             if ( pHistory != nullptr )
-                context._pGraphPass->transition( RenderGraphTextureCopyDest{ target._historyResource }, RenderGraphAccess::ShaderRead );
+                context._pGraphPass->transition( RenderGraphTextureCopyDestination{ target._historyResource }, RenderGraphAccess::ShaderRead );
             bindNamed( target._indexConstant, pHistory != nullptr ? pHistory->getPrevious()._srv : RHITextureSRVIndex{} );
         }
         for ( const RenderPassValue& value : passDesc._listValue )

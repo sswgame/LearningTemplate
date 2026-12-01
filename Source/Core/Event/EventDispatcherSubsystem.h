@@ -122,16 +122,16 @@ namespace sw
             // 자리를 잠금 밖에서 만들면 그 사이 `processEvents` 가 아레나를 되감을 수 있어 복사본을 먼저 만든다.
             T                    eventCopy( event );
             ScopedLock<SpinLock> lock{ _queueSpinLock };
-            const int32          allocIdx = _activeAllocatorIndex.load( std::memory_order_relaxed );
+            const int32          allocIndex = _activeAllocatorIndex.load( std::memory_order_relaxed );
 
-            void* pMem = _arrFrameAllocator[allocIdx].allocate( sizeof( T ), alignof( T ) );
+            void* pMem = _arrFrameAllocator[allocIndex].allocate( sizeof( T ), alignof( T ) );
             if ( pMem == nullptr )
             {
                 MemoryBlock overflowBlock = MemoryBlock::allocate( sizeof( T ) );
                 if ( overflowBlock.isValid() == false )
                     return;
                 pMem = overflowBlock.get();
-                _arrListOverflowAllocation[allocIdx].push_back( std::move( overflowBlock ) );
+                _arrListOverflowAllocation[allocIndex].push_back( std::move( overflowBlock ) );
             }
 
             T* pQueuedEvent = sw_placement_new( pMem ) T( std::move( eventCopy ) );

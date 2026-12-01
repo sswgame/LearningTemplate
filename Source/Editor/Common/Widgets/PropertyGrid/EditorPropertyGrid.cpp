@@ -136,9 +136,9 @@ namespace sw::editor
 {
     EditorPropertyGrid::EditorPropertyGrid()
         : _propertyFilter{}
-        , _mapMethodArgSlot{}
+        , _mapMethodArgumentSlot{}
         , _mapContainerAddText{}
-        , _listMethodArgChoice{}
+        , _listMethodArgumentChoice{}
         , _model{}
         , _viewState{}
         , _listOpenScope{}
@@ -1027,13 +1027,13 @@ namespace sw::editor
         // 키는 타입 · 메서드 이름 원문이다(해시 조합은 부딪히면 다른 메서드의 인자 슬롯을 쓴다).
         StringBuilder<constant::buffer::kMax512> slotKeyBuilder;
         slotKeyBuilder.appendFormat( "%#\x1F%#", pTypeInfo->_fullyQualifiedName.c_str(), method._hashName.c_str() );
-        const string                       slotKey  = string( slotKeyBuilder.view() );
-        vector<PropertyGridMethodArgSlot>& listSlot = _mapMethodArgSlot[slotKey];
-        const bool                         bArgsOk  = PropertyGridBuiltinValue::prepareMethodArgs( method, listSlot );
-        drawMethodArgInputs( method, listSlot );
+        const string                            slotKey  = string( slotKeyBuilder.view() );
+        vector<PropertyGridMethodArgumentSlot>& listSlot = _mapMethodArgumentSlot[slotKey];
+        const bool                              bArgsOk  = PropertyGridBuiltinValue::prepareMethodArgs( method, listSlot );
+        drawMethodArgumentInputs( method, listSlot );
 
-        if ( paramCount > PropertyGridBuiltinValue::kMaxMethodArgCount )
-            ImGui::TextDisabled( "%s", SW_LOCKEYFORMAT( "EdFormat", "TooManyArgumentsMax", TextArgumentList().addInteger( "maxMethodArgCount", static_cast<int64>( PropertyGridBuiltinValue::kMaxMethodArgCount ) ) ).c_str() );
+        if ( paramCount > PropertyGridBuiltinValue::kMaxMethodArgumentCount )
+            ImGui::TextDisabled( "%s", SW_LOCKEYFORMAT( "EdFormat", "TooManyArgumentsMax", TextArgumentList().addInteger( "maxMethodArgCount", static_cast<int64>( PropertyGridBuiltinValue::kMaxMethodArgumentCount ) ) ).c_str() );
 
         if ( bArgsOk == false )
         {
@@ -1055,7 +1055,7 @@ namespace sw::editor
         }
     }
 
-    void EditorPropertyGrid::drawMethodArgInputs( const FunctionInfo& method, vector<PropertyGridMethodArgSlot>& inoutListSlot )
+    void EditorPropertyGrid::drawMethodArgumentInputs( const FunctionInfo& method, vector<PropertyGridMethodArgumentSlot>& inoutListSlot )
     {
         for ( uint32 paramIndex = 0; paramIndex < static_cast<uint32>( inoutListSlot.size() ); ++paramIndex )
         {
@@ -1067,15 +1067,15 @@ namespace sw::editor
                 formatstring( label.data(), label.capacity(), "arg%# (%#)", paramIndex, parameter._typeName.c_str() );
             else
                 formatstring( label.data(), label.capacity(), "%# (%#)", parameter._name.c_str(), parameter._typeName.c_str() );
-            PropertyDrawerSubsystem::drawMethodArg( label.c_str(), inoutListSlot[paramIndex], parameter, _model, _listMethodArgChoice );
+            PropertyDrawerSubsystem::drawMethodArg( label.c_str(), inoutListSlot[paramIndex], parameter, _model, _listMethodArgumentChoice );
             if ( EditorAutomationMarks::isEnabled() )
             {
                 // 시나리오가 인자 입력란을 누른다(핸들 선택기의 콤보가 마지막 항목이다). 인자 레이블 글("mesh (ComponentHandle)")이 오른쪽에 붙어
                 // 좁은 창에서 위젯 사각형의 가운데가 레이블 글 위에 놓이므로 입력 칸만 표식으로 남긴다.
-                StringBuilder<constant::buffer::kMax256> argMarkBuilder;
-                argMarkBuilder.appendFormat( "%#%#.%#", string( "inspector.method.arg." ), method._name.c_str(), paramIndex );
-                const string argMark{ argMarkBuilder.view() };
-                EditorAutomationMarks::recordInputFrame( argMark.c_str() );
+                StringBuilder<constant::buffer::kMax256> argumentMarkBuilder;
+                argumentMarkBuilder.appendFormat( "%#%#.%#", string( "inspector.method.arg." ), method._name.c_str(), paramIndex );
+                const string argumentMark{ argumentMarkBuilder.view() };
+                EditorAutomationMarks::recordInputFrame( argumentMark.c_str() );
             }
         }
     }

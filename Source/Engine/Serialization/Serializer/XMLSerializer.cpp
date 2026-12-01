@@ -91,7 +91,7 @@ namespace sw
                     StringBuilder<constant::buffer::kMax8192> keyText;
                     ValueSerializer::valueToText( keyText, key, keyTypeName, _shape.findBinding( keyTypeName ), _context );
                     _backend.beginMap( kXMLEntryTag );
-                    _backend.writeAttribute( kXMLKeyAttr, keyText.c_str() );
+                    _backend.writeAttribute( kXMLKeyAttribute, keyText.c_str() );
                 }
 
                 void endMapEntry() override { _backend.endMap(); }
@@ -201,7 +201,7 @@ namespace sw
                 ContainerReadResult readMapKey( const MutableValueAddress key, const hashed_string& keyTypeName ) override
                 {
                     string keyText;
-                    (void)_backend.readAttribute( kXMLKeyAttr, keyText ); // 없으면 빈 키 — 아래 파싱이 거른다
+                    (void)_backend.readAttribute( kXMLKeyAttribute, keyText ); // 없으면 빈 키 — 아래 파싱이 거른다
                     return readText( key, keyTypeName, keyText );
                 }
 
@@ -300,7 +300,7 @@ namespace sw
                         return ReflectVisitFlow::Continue;
                     }
 
-                    const ValueAddress propValue{ prop.getRawPtr( pInstance ) };
+                    const ValueAddress propValue{ prop.getRawPointer( pInstance ) };
 
                     if ( PropertySerializer::findOptional( prop ) != nullptr )
                     {
@@ -417,10 +417,10 @@ namespace sw
                 /** @brief 프로퍼티 이름 요소 안에 든 컨테이너 필드를 읽습니다. 요소가 없으면 기본값을 채웁니다. */
                 void readContainerProperty( const PropertyInfo& prop )
                 {
-                    void* const pInstance = _instance.get();
-                    void* const pPropPtr  = prop.getRawPtr( pInstance );
-                    const bool  entered   = tryNameOrAlias( prop, [&]( const utf8* pName )
-                       {
+                    void* const pInstance    = _instance.get();
+                    void* const pPropPointer = prop.getRawPointer( pInstance );
+                    const bool  entered      = tryNameOrAlias( prop, [&]( const utf8* pName )
+                          {
                         return _backend.pushChild( pName );
                     } );
                     if ( entered == false )
@@ -434,7 +434,7 @@ namespace sw
                         const size_t                     orphanCountBefore = pOutListOrphan != nullptr ? pOutListOrphan->size() : 0;
                         ContainerReader                  reader( _backend, _context, _session, _pOutListRestored, prop );
                         // 원소 안의 금지된 필드 · 되돌리지 못한 필드(ObjectRejected)는 칸을 되돌려 orphan 으로 넘기지 않고 객체째 실패한다.
-                        _session.finishField( ContainerVisitor::toFieldResult( ContainerVisitor::read( MutableValueAddress{ pPropPtr }, prop.getContainerShape(), reader, _context ) ), [&]()
+                        _session.finishField( ContainerVisitor::toFieldResult( ContainerVisitor::read( MutableValueAddress{ pPropPointer }, prop.getContainerShape(), reader, _context ) ), [&]()
                         {
                             return keepContainerFieldOrphan( prop, _backend, orphanCountBefore, *pOutListOrphan );
                         } );
@@ -445,10 +445,10 @@ namespace sw
                 /** @brief 중첩 구조체 필드를 읽습니다. 요소가 없으면 기본값을 채웁니다. */
                 void readNestedProperty( const PropertyInfo& prop, const TypeInfo& nestedType )
                 {
-                    void* const pInstance = _instance.get();
-                    void* const pPropPtr  = prop.getRawPtr( pInstance );
-                    const bool  entered   = tryNameOrAlias( prop, [&]( const utf8* pName )
-                       {
+                    void* const pInstance    = _instance.get();
+                    void* const pPropPointer = prop.getRawPointer( pInstance );
+                    const bool  entered      = tryNameOrAlias( prop, [&]( const utf8* pName )
+                          {
                         return _backend.pushChild( pName );
                     } );
                     if ( entered == false )
@@ -457,19 +457,19 @@ namespace sw
                         return;
                     }
                     // 소프트 읽기의 안쪽 실패는 안쪽 필드가 이미 되돌렸으므로 FieldFailed 는 엄격 읽기에서만 온다.
-                    _session.finishNestedField( readNestedXMLIntoInstance( MutableObjectAddress{ pPropPtr }, nestedType, _backend, _context, _session.getOrphanList(), _pOutListRestored ) );
+                    _session.finishNestedField( readNestedXMLIntoInstance( MutableObjectAddress{ pPropPointer }, nestedType, _backend, _context, _session.getOrphanList(), _pOutListRestored ) );
                     _backend.popChild();
                 }
 
                 /** @brief 속성 하나로 적힌 스칼라 필드를 읽습니다. 속성이 없으면 기본값을 채웁니다. */
                 void readScalarProperty( const PropertyInfo& prop )
                 {
-                    void* const pInstance = _instance.get();
-                    void* const pPropPtr  = prop.getRawPtr( pInstance );
-                    string      strValue;
+                    void* const pInstance    = _instance.get();
+                    void* const pPropPointer = prop.getRawPointer( pInstance );
+                    string      stringValue;
                     const bool  readOk = tryNameOrAlias( prop, [&]( const utf8* pName )
                      {
-                        return _backend.readAttribute( pName, strValue );
+                        return _backend.readAttribute( pName, stringValue );
                     } );
                     if ( readOk == false )
                     {
@@ -481,11 +481,11 @@ namespace sw
                     // 비트필드는 그 비트만 쓴다. 불리언이 아닌 글("ture")은 false 로 삼키지 않고 실패로 남긴다.
                     // 비트필드 · 시간 길이 칸(칸 이름의 단위로 읽는다) · optional 칸(원소 하나)은 칸째 읽기를 탄다.
                     const bool bWholeField = prop._bIsBitField == SW_TRUE || PropertySerializer::isKeyUnitDuration( prop ) || PropertySerializer::findOptional( prop ) != nullptr;
-                    const bool bApplied    = bWholeField ? PropertySerializer::applyPropertyText( prop, MutableObjectAddress{ pInstance }, strValue, _context )
-                                                         : parseTextValueCoerced( MutableValueAddress{ pPropPtr }, prop._typeName, prop.findValueBinding(), strValue, _context );
+                    const bool bApplied    = bWholeField ? PropertySerializer::applyPropertyText( prop, MutableObjectAddress{ pInstance }, stringValue, _context )
+                                                         : parseTextValueCoerced( MutableValueAddress{ pPropPointer }, prop._typeName, prop.findValueBinding(), stringValue, _context );
                     _session.finishField( bApplied ? FieldReadResult::Read : FieldReadResult::FieldFailed, [&]()
                     {
-                        _session.keepOrphan( SchemaOrphanValue::makeUnreadableText( prop, strValue ) );
+                        _session.keepOrphan( SchemaOrphanValue::makeUnreadableText( prop, stringValue ) );
                         return true;
                     } );
                 }
@@ -595,23 +595,23 @@ namespace sw
                             appendUnknownNameOrphan( pChildName, repeated.getText(), pOwnerTypeName, *pOutListOrphan );
                         continue;
                     }
-                    const utf8* pNameAttr = child.findAttribute( kXMLPropertyNameAttr );
-                    if ( pNameAttr != nullptr && isNameKnown( typeInfo, pNameAttr ) )
+                    const utf8* pNameAttribute = child.findAttribute( kXMLPropertyNameAttribute );
+                    if ( pNameAttribute != nullptr && isNameKnown( typeInfo, pNameAttribute ) )
                         continue;
                     appendUnknownNameOrphan( pChildName, child.getText(), pOwnerTypeName, *pOutListOrphan );
                 }
 
                 for ( XMLAttribute attr = node.getFirstAttribute(); attr.isValid(); attr = attr.getNext() )
                 {
-                    const utf8* pAttrName = attr.getName();
-                    if ( pAttrName == nullptr )
+                    const utf8* pAttributeName = attr.getName();
+                    if ( pAttributeName == nullptr )
                         continue;
-                    if ( XMLNode::isSameName( pAttrName, kSchemaVersionKey ) )
+                    if ( XMLNode::isSameName( pAttributeName, kSchemaVersionKey ) )
                         continue;
-                    const PropertyInfo* pAttributeProperty = typeInfo.findPropertyByNameText( pAttrName );
+                    const PropertyInfo* pAttributeProperty = typeInfo.findPropertyByNameText( pAttributeName );
                     if ( pAttributeProperty != nullptr && isElementProperty( *pAttributeProperty, context ) == false )
                         continue;
-                    appendUnknownNameOrphan( pAttrName, attr.getValue(), pOwnerTypeName, *pOutListOrphan );
+                    appendUnknownNameOrphan( pAttributeName, attr.getValue(), pOwnerTypeName, *pOutListOrphan );
                 }
             }
 
@@ -705,12 +705,12 @@ namespace sw
             node.setValue( pValueString );
     }
 
-    void XMLDocumentBackend::writeAttribute( const utf8* pAttrName, const utf8* pValueString )
+    void XMLDocumentBackend::writeAttribute( const utf8* pAttributeName, const utf8* pValueString )
     {
         if ( _impl->_currentParent.isValid() == false )
             return;
 
-        string sName = XMLSerializerInternal::sanitizeTag( pAttrName );
+        string sName = XMLSerializerInternal::sanitizeTag( pAttributeName );
         _impl->_currentParent.appendAttribute( sName.c_str(), pValueString != nullptr ? pValueString : "" );
     }
 
@@ -758,13 +758,13 @@ namespace sw
         return _impl->_listNodeStack.front();
     }
 
-    bool XMLDocumentBackend::initializeXMLDeserialization( string_view xmlStr, const utf8* pRootTagName )
+    bool XMLDocumentBackend::initializeXMLDeserialization( string_view xmlString, const utf8* pRootTagName )
     {
         _impl->_doc.clear();
-        if ( xmlStr.empty() )
+        if ( xmlString.empty() )
             return false;
 
-        if ( _impl->_doc.parse( xmlStr ) == false )
+        if ( _impl->_doc.parse( xmlString ) == false )
             return false;
 
         return initializeFromElement( XMLSerializerInternal::findNamedRoot( _impl->_doc, pRootTagName ) );
@@ -794,12 +794,12 @@ namespace sw
         return true;
     }
 
-    bool XMLDocumentBackend::readAttribute( const utf8* pAttrName, string& outValue )
+    bool XMLDocumentBackend::readAttribute( const utf8* pAttributeName, string& outValue )
     {
         if ( _impl->_currentParent.isValid() == false )
             return false;
 
-        string      sName = XMLSerializerInternal::sanitizeTag( pAttrName );
+        string      sName = XMLSerializerInternal::sanitizeTag( pAttributeName );
         const utf8* pVal  = _impl->_currentParent.findAttribute( sName.c_str() );
         if ( pVal == nullptr )
             return false;
@@ -912,18 +912,18 @@ namespace sw
         backend.initializeXMLSerialization( typeInfo._name.c_str() );
         if ( options.hasVersionHeader() )
         {
-            const string verStr = to_string( options.getVersion() );
-            backend.writeAttribute( kSchemaVersionKey, verStr.c_str() );
+            const string verString = to_string( options.getVersion() );
+            backend.writeAttribute( kSchemaVersionKey, verString.c_str() );
         }
         XMLSerializerInternal::writeXMLProperties( ObjectAddress{ pInstance }, typeInfo, backend, context );
         return backend.endSerialize();
     }
 
-    SerializeRead XMLSerializer::deserialize( void* pInstance, const TypeInfo& typeInfo, string_view xmlStr, const SerializeReadOptions& options, const SerializeContext& context )
+    SerializeRead XMLSerializer::deserialize( void* pInstance, const TypeInfo& typeInfo, string_view xmlString, const SerializeReadOptions& options, const SerializeContext& context )
     {
         // 무효 루트(구문 오류 · 다른 이름)도 요소 판으로 넘긴다. 엄격 읽기는 거기서 어느 글인지를 더해 알린다(`Serialization.NotRead`).
         XMLDocument   document;
-        const XMLNode root = xmlStr.empty() || document.parse( xmlStr ) == false ? XMLNode{} : findDocumentRoot( document, typeInfo );
+        const XMLNode root = xmlString.empty() || document.parse( xmlString ) == false ? XMLNode{} : findDocumentRoot( document, typeInfo );
         return deserialize( pInstance, typeInfo, root, options, context );
     }
 
@@ -985,7 +985,7 @@ namespace sw
                 vector<string_view> listWrittenKey;
                 for ( XMLNode entry = child.findChild(); entry.isValid(); entry = entry.findNextSibling() )
                 {
-                    if ( const utf8* const pKey = entry.findAttribute( kXMLKeyAttr ) )
+                    if ( const utf8* const pKey = entry.findAttribute( kXMLKeyAttribute ) )
                         listWrittenKey.push_back( pKey );
                 }
                 PropertyConstraints::collectMissingEnumKeys( prop, listWrittenKey, path, outListPath );

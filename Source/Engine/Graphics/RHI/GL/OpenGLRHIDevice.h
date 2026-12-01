@@ -646,7 +646,7 @@ namespace sw
         atomic<uint8>          _bTimestampReady;
         uint8                  _bInitialized    : 1;
         uint8                  _bNvxMemoryInfo  : 1; ///< GL_NVX_gpu_memory_info 가 있다(총량과 남은 양).
-        uint8                  _bAtiMemInfo     : 1; ///< GL_ATI_meminfo 가 있다(남은 양).
+        uint8                  _bAtiMemoryInfo  : 1; ///< GL_ATI_meminfo 가 있다(남은 양).
         uint8                  _bTextureASTC    : 1; ///< 드라이버가 ASTC 4x4 를 받는다(`supportsTextureFormat`).
         uint8                  _bTextureETC2    : 1; ///< 드라이버가 ETC2 · EAC 를 받는다(GL 4.3 코어지만 소프트웨어 디코드뿐인 드라이버도 있어 묻는다).
         uint8                  _bWaveOperations : 1; ///< GL_KHR_shader_subgroup 이 컴퓨트 단계에 BASIC + BALLOT 을 준다(`RHICapabilities::_bWaveOperations`).

@@ -22,28 +22,28 @@ namespace sw
     {
         string_view inner;
 
-        const size_t equalPos = sig.find( constant::reflection::kSignatureEq );
-        if ( equalPos != string_view::npos )
+        const size_t equalPosition = sig.find( constant::reflection::kSignatureEq );
+        if ( equalPosition != string_view::npos )
         {
-            const size_t eqLength     = StringUtil::strlen( constant::reflection::kSignatureEq );
-            inner                     = sig.substr( equalPos + eqLength );
-            const size_t semicolonPos = inner.find( ';' );
-            const size_t bracketPos   = inner.find( ']' );
-            size_t       end          = inner.size();
-            if ( semicolonPos != string_view::npos )
-                end = semicolonPos;
-            if ( bracketPos != string_view::npos && bracketPos < end )
-                end = bracketPos;
+            const size_t eqLength          = StringUtil::strlen( constant::reflection::kSignatureEq );
+            inner                          = sig.substr( equalPosition + eqLength );
+            const size_t semicolonPosition = inner.find( ';' );
+            const size_t bracketPosition   = inner.find( ']' );
+            size_t       end               = inner.size();
+            if ( semicolonPosition != string_view::npos )
+                end = semicolonPosition;
+            if ( bracketPosition != string_view::npos && bracketPosition < end )
+                end = bracketPosition;
             inner = inner.substr( 0, end );
         }
         else
         {
-            constexpr string_view kMarker       = constant::reflection::kTypeFqnPrefix;
-            const size_t          markerPos     = sig.find( kMarker );
-            const size_t          closeAnglePos = sig.rfind( '>' );
-            const bool            bMarkerFound  = markerPos != string_view::npos && closeAnglePos != string_view::npos && closeAnglePos > markerPos + kMarker.size();
+            constexpr string_view kMarker            = constant::reflection::kTypeFqnPrefix;
+            const size_t          markerPosition     = sig.find( kMarker );
+            const size_t          closeAnglePosition = sig.rfind( '>' );
+            const bool            bMarkerFound       = markerPosition != string_view::npos && closeAnglePosition != string_view::npos && closeAnglePosition > markerPosition + kMarker.size();
             if ( bMarkerFound )
-                inner = sig.substr( markerPos + kMarker.size(), closeAnglePos - markerPos - kMarker.size() );
+                inner = sig.substr( markerPosition + kMarker.size(), closeAnglePosition - markerPosition - kMarker.size() );
         }
 
         inner                                           = StringUtil::trim( inner );

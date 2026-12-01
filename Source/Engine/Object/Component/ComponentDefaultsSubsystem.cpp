@@ -35,10 +35,10 @@ namespace sw
 
             static void collectLookupNames( const TypeInfo& typeInfo, vector<string>& inoutListName )
             {
-                string typeNameStr = typeInfo._name.c_str() ? typeInfo._name.c_str() : "";
-                pushLookupName( inoutListName, typeNameStr );
+                string typeNameString = typeInfo._name.c_str() ? typeInfo._name.c_str() : "";
+                pushLookupName( inoutListName, typeNameString );
 
-                string                stripped    = typeNameStr;
+                string                stripped    = typeNameString;
                 constexpr string_view kCompSuffix = "Component";
                 constexpr string_view kDataSuffix = "Data";
                 if ( StringUtil::endsWith( stripped, kCompSuffix ) )
@@ -245,25 +245,25 @@ namespace sw
             const utf8*         pPropName = prop._name.c_str();
             if ( pPropName == nullptr )
                 return ReflectVisitFlow::Continue;
-            const utf8* pAttrVal = compNode.findAttribute( pPropName );
-            if ( pAttrVal == nullptr )
+            const utf8* pAttributeValue = compNode.findAttribute( pPropName );
+            if ( pAttributeValue == nullptr )
             {
                 for ( const hashed_string& alias : prop._listAlias )
                 {
                     const utf8* pAliasName = alias.c_str();
                     if ( pAliasName == nullptr )
                         continue;
-                    pAttrVal = compNode.findAttribute( pAliasName );
-                    if ( pAttrVal != nullptr )
+                    pAttributeValue = compNode.findAttribute( pAliasName );
+                    if ( pAttributeValue != nullptr )
                         break;
                 }
             }
-            if ( pAttrVal == nullptr )
+            if ( pAttributeValue == nullptr )
                 return ReflectVisitFlow::Continue;
 
             DefaultPatch patch;
             patch._pProperty = &prop;
-            patch._text      = pAttrVal;
+            patch._text      = pAttributeValue;
 
             // POD 는 지금 한 번 파싱해 바이트로 든다. 파싱이 실패하면 인스턴스마다 텍스트 경로로 간다.
             size_t fieldSize = 0;
@@ -285,13 +285,13 @@ namespace sw
         if ( patch._bMemcpy == SW_TRUE )
         {
             // 비트필드는 바이트로 담지 않는다(`isMemcpyProperty`). 값 주소가 없으면 패치를 만들 때 고른 분기와 맞지 않는 것이라 쓰지 않는다.
-            void* const pPropPtr = patch._pProperty->getRawPtr( pInstance );
-            if ( pPropPtr == nullptr )
+            void* const pPropPointer = patch._pProperty->getRawPointer( pInstance );
+            if ( pPropPointer == nullptr )
             {
                 SW_LOG_ERROR_ID( "ComponentDefaultsSubsystem.ComponentDefaultNoValue", "Component default '%#' of '%#' has no value address - the field keeps its constructor value", patch._text, patch._pProperty->_name.c_str() );
                 return;
             }
-            Memory::copy( pPropPtr, patch._arrByte.data(), patch._arrByte.size() );
+            Memory::copy( pPropPointer, patch._arrByte.data(), patch._arrByte.size() );
             return;
         }
         // 프로퍼티 단위로 쓴다. 비트필드는 그 비트만 바뀐다(값 주소로 쓰면 같은 바이트의 다른 플래그를 덮었다).

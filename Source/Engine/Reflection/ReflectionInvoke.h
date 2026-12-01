@@ -91,7 +91,7 @@ namespace sw
             ( ( bConverted = bConverted && ReflectTypeOpsOf<std::decay_t<Args>>::convert( listArg[Index], arrValue[Index] ) ), ... );
             if ( bConverted == false )
                 return ReflectCallResult::ArgumentMismatch;
-            static_cast<EventType*>( pEvent )->broadcast( *arrValue[Index].template getPtr<std::decay_t<Args>>()... );
+            static_cast<EventType*>( pEvent )->broadcast( *arrValue[Index].template getPointer<std::decay_t<Args>>()... );
             return ReflectCallResult::Ok;
         }
     };
@@ -113,7 +113,7 @@ namespace sw
          */
         static ReflectCallResult call( const FunctionInfo& function, void* pInstance, const vector<ReflectedValue>& listArg, ReflectedValue* pOutResult = nullptr );
         /** @brief 인자를 글로 받아 부릅니다(콘솔 명령). 글마다 그 인자 타입으로 읽습니다. */
-        static ReflectCallResult callWithText( const FunctionInfo& function, void* pInstance, const vector<string>& listArgText, ReflectedValue* pOutResult = nullptr );
+        static ReflectCallResult callWithText( const FunctionInfo& function, void* pInstance, const vector<string>& listArgumentText, ReflectedValue* pOutResult = nullptr );
         /** @brief 타입 사슬에서 이름으로 함수를 찾아 부릅니다. 없으면 `NotBound` 입니다. */
         static ReflectCallResult callByName( const TypeInfo& type, void* pInstance, const hashed_string& functionName, const vector<ReflectedValue>& listArg,
                                              ReflectedValue* pOutResult = nullptr );

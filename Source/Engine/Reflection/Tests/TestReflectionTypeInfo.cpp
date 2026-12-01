@@ -366,7 +366,7 @@ SW_TEST_CASE( ReflectionPropertyInfoTest, OffsetCorrectness )
 }
 
 /**
- * @brief [ReflectionPropertyInfoTest] getValuePtr
+ * @brief [ReflectionPropertyInfoTest] getValuePointer
  */
 SW_TEST_CASE( ReflectionPropertyInfoTest, GetValuePtr )
 {
@@ -384,7 +384,7 @@ SW_TEST_CASE( ReflectionPropertyInfoTest, GetValuePtr )
     if ( hpProp == nullptr )
         return;
 
-    const int32* hpPtr = hpProp->getValuePtr<int32>( &subject );
+    const int32* hpPtr = hpProp->getValuePointer<int32>( &subject );
     SW_EXPECT_TRUE( hpPtr != nullptr );
     SW_EXPECT_EQUAL( 42, *hpPtr );
 }
@@ -712,9 +712,9 @@ SW_TEST_CASE( ReflectionMetadataTest, TypeMetadataQuery )
     SW_EXPECT_TRUE( pType->getTooltip() == "Actor for testing rich metadata" );
     SW_EXPECT_TRUE( pType->isHiddenInMenu() );
 
-    const sw::string* pCustomVal = pType->findCustomMeta( sw::hashed_string( "CustomTag" ) );
-    SW_REQUIRE_NOT_NULL( pCustomVal );
-    SW_EXPECT_TRUE( *pCustomVal == "SubjectVal" );
+    const sw::string* pCustomValue = pType->findCustomMeta( sw::hashed_string( "CustomTag" ) );
+    SW_REQUIRE_NOT_NULL( pCustomValue );
+    SW_EXPECT_TRUE( *pCustomValue == "SubjectVal" );
 
     const sw::string* pPriority = pType->findCustomMeta( sw::hashed_string( "Priority" ) );
     SW_REQUIRE_NOT_NULL( pPriority );

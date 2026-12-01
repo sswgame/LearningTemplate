@@ -131,9 +131,9 @@ namespace
             entry._charges = charges;
             sw::MonsterHuntAlchemy    reflected;
             const sw::TypeInfo* const pType = sw::MonsterHuntAlchemy::StaticType();
-            pType->findProperty( "_listCharge" )->getValuePtr<sw::vector<sw::MonsterHuntAlchemy::ChargeEntry>>( &reflected )->push_back( entry );
-            *pType->findProperty( "_oilID" )->getValuePtr<sw::hashed_string>( &reflected ) = oilID;
-            *pType->findProperty( "_oilHits" )->getValuePtr<int32>( &reflected )           = oilHits;
+            pType->findProperty( "_listCharge" )->getValuePointer<sw::vector<sw::MonsterHuntAlchemy::ChargeEntry>>( &reflected )->push_back( entry );
+            *pType->findProperty( "_oilID" )->getValuePointer<sw::hashed_string>( &reflected ) = oilID;
+            *pType->findProperty( "_oilHits" )->getValuePointer<int32>( &reflected )           = oilHits;
             sw::Archive written;
             sw::StateIO io( written );
             io.reflected( reflected );
@@ -173,7 +173,7 @@ namespace
             sw::GameRandom random;
             random.setSeed( 7 );
             sw::MonsterHuntCombat reflected;
-            *sw::MonsterHuntCombat::StaticType()->findProperty( "_adrenaline" )->getValuePtr<float32>( &reflected ) = adrenaline;
+            *sw::MonsterHuntCombat::StaticType()->findProperty( "_adrenaline" )->getValuePointer<float32>( &reflected ) = adrenaline;
             sw::Archive written;
             sw::StateIO io( written );
             io.reflected( reflected );
@@ -203,9 +203,9 @@ namespace
         static bool readFixtureInvestigation( sw::MonsterHuntInvestigation& investigation, const sw::hashed_string& contractID, int32 stepIndex, const sw::vector<sw::hashed_string>& listFound )
         {
             sw::MonsterHuntInvestigation reflected;
-            const sw::TypeInfo* const    pType                                                             = sw::MonsterHuntInvestigation::StaticType();
-            *pType->findProperty( "_listFound" )->getValuePtr<sw::vector<sw::hashed_string>>( &reflected ) = listFound;
-            *pType->findProperty( "_stepIndex" )->getValuePtr<int32>( &reflected )                         = stepIndex;
+            const sw::TypeInfo* const    pType                                                                 = sw::MonsterHuntInvestigation::StaticType();
+            *pType->findProperty( "_listFound" )->getValuePointer<sw::vector<sw::hashed_string>>( &reflected ) = listFound;
+            *pType->findProperty( "_stepIndex" )->getValuePointer<int32>( &reflected )                         = stepIndex;
             sw::Archive written;
             sw::StateIO io( written );
             io.reflected( reflected );
@@ -217,11 +217,11 @@ namespace
         static bool readFixtureHaggle( sw::MonsterHuntHaggle& haggle, const sw::hashed_string& contractID, float32 anger, int32 offer, int32 finalReward, uint8 bClosed )
         {
             sw::MonsterHuntHaggle     reflected;
-            const sw::TypeInfo* const pType                                          = sw::MonsterHuntHaggle::StaticType();
-            *pType->findProperty( "_anger" )->getValuePtr<float32>( &reflected )     = anger;
-            *pType->findProperty( "_offer" )->getValuePtr<int32>( &reflected )       = offer;
-            *pType->findProperty( "_finalReward" )->getValuePtr<int32>( &reflected ) = finalReward;
-            *pType->findProperty( "_bClosed" )->getValuePtr<uint8>( &reflected )     = bClosed;
+            const sw::TypeInfo* const pType                                              = sw::MonsterHuntHaggle::StaticType();
+            *pType->findProperty( "_anger" )->getValuePointer<float32>( &reflected )     = anger;
+            *pType->findProperty( "_offer" )->getValuePointer<int32>( &reflected )       = offer;
+            *pType->findProperty( "_finalReward" )->getValuePointer<int32>( &reflected ) = finalReward;
+            *pType->findProperty( "_bClosed" )->getValuePointer<uint8>( &reflected )     = bClosed;
             sw::Archive written;
             sw::StateIO io( written );
             io.reflected( reflected );
@@ -254,10 +254,10 @@ namespace
             group1._listSkill.push_back( slot10 );
             sw::MonsterHuntMutagens                     source;
             const sw::TypeInfo* const                   pType     = sw::MonsterHuntMutagens::StaticType();
-            sw::vector<sw::MonsterHuntMutagens::Group>& listGroup = *pType->findProperty( "_listGroup" )->getValuePtr<sw::vector<sw::MonsterHuntMutagens::Group>>( &source );
+            sw::vector<sw::MonsterHuntMutagens::Group>& listGroup = *pType->findProperty( "_listGroup" )->getValuePointer<sw::vector<sw::MonsterHuntMutagens::Group>>( &source );
             listGroup.push_back( group0 );
             listGroup.push_back( group1 );
-            *pType->findProperty( "_characterLevel" )->getValuePtr<int32>( &source ) = level;
+            *pType->findProperty( "_characterLevel" )->getValuePointer<int32>( &source ) = level;
             sw::Archive written;
             source.writeState( written );
             sw::Archive reading( written.getData(), written.getSize() );
@@ -580,7 +580,7 @@ SW_TEST_CASE( MonsterHuntBestiaryTest, StateRoundTripsAndRefusesBadEntries )
         entry._knowledge = knowledge;
         entry._killCount = kills;
         sw::MonsterHuntBestiary source;
-        sw::MonsterHuntBestiary::StaticType()->findProperty( "_listEntry" )->getValuePtr<sw::vector<sw::MonsterHuntBestiary::Entry>>( &source )->push_back( entry );
+        sw::MonsterHuntBestiary::StaticType()->findProperty( "_listEntry" )->getValuePointer<sw::vector<sw::MonsterHuntBestiary::Entry>>( &source )->push_back( entry );
         sw::Archive fixture;
         source.writeState( fixture );
         sw::Archive readingFixture( fixture.getData(), fixture.getSize() );

@@ -70,11 +70,11 @@ namespace sw::editor
         _uiFrame._bAnimationRequested = SW_FALSE;
     }
 
-    void EditorRenderViewSubsystem::markViewDrawn( EditorViewKind kind, const float2& imageClientPos )
+    void EditorRenderViewSubsystem::markViewDrawn( EditorViewKind kind, const float2& imageClientPosition )
     {
         EditorUIFrameOutput::ViewMark& mark = _uiFrame._arrView[kind];
-        mark._windowX                       = static_cast<int32>( MathUtil::round( imageClientPos._x ) );
-        mark._windowY                       = static_cast<int32>( MathUtil::round( imageClientPos._y ) );
+        mark._windowX                       = static_cast<int32>( MathUtil::round( imageClientPosition._x ) );
+        mark._windowY                       = static_cast<int32>( MathUtil::round( imageClientPosition._y ) );
         mark._bDrawn                        = SW_TRUE;
     }
 
@@ -161,7 +161,7 @@ namespace sw::editor
         return VectorUtil::findBy<&EditorPreviewViewTarget::_id>( _listPreviewTarget, id );
     }
 
-    void EditorRenderViewSubsystem::submitPreviewView( uint32 id, uint32 sceneKey, const float4x4& viewProj, const float3& cameraPos )
+    void EditorRenderViewSubsystem::submitPreviewView( uint32 id, uint32 sceneKey, const float4x4& viewProj, const float3& cameraPosition )
     {
         if ( id == 0 )
             return;
@@ -177,7 +177,7 @@ namespace sw::editor
         submit._id                                  = id;
         submit._sceneKey                            = sceneKey;
         submit._viewProj                            = viewProj;
-        submit._cameraPos                           = cameraPos;
+        submit._cameraPosition                      = cameraPosition;
     }
 
     uint32 EditorRenderViewSubsystem::collectSceneViews( const EditorUIFrameOutput& frame, PreviewSceneView* pOutView, uint32 capacity ) const
@@ -194,7 +194,7 @@ namespace sw::editor
             view                       = PreviewSceneView{};
             view._sceneKey             = submit._sceneKey;
             view._viewProj             = submit._viewProj;
-            view._cameraPos            = submit._cameraPos;
+            view._cameraPosition       = submit._cameraPosition;
             view._target._renderTarget = pPreview->_target._renderTarget;
             view._target._width        = pPreview->_target._width;
             view._target._height       = pPreview->_target._height;

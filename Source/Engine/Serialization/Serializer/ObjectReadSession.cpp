@@ -57,7 +57,7 @@ namespace sw
         if ( PropertySerializer::applyPropertyBinary( *_pKeptProperty, _instance, _bytesBeforeRead.data(), _bytesBeforeRead.size(), restoreContext ) == FieldReadResult::Read )
         {
             if ( _pKeptProperty->_bIsBitField == SW_FALSE ) // 비트필드는 범위가 없다(주소도 없다)
-                _listRestored.push_back( RestoredPropertyValue{ _pKeptProperty->getRawPtr( _instance.get() ), _pKeptProperty } );
+                _listRestored.push_back( RestoredPropertyValue{ _pKeptProperty->getRawPointer( _instance.get() ), _pKeptProperty } );
             return true;
         }
         SW_LOG_ERROR_ID( "Serialization.RestoreFailed", "%#::%# (%#): the value before the failed read could not be put back - the object is not read", _typeInfo._name.c_str(),

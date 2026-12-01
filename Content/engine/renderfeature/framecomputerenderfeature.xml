@@ -12,7 +12,7 @@
 <RenderFeatureDesc _name="FrameComputePass">
 	<_listResource>
 		<!-- 뷰마다 지난 프레임의 장면 깊이 — 뷰 그래프가 쓰고 프레임 사이에 남은 첨부다(이번 프레임 뷰 그래프 전에 읽는다).
-		     `_viewable` 기본은 버퍼다 — 입력은 SRV, 출력은 UAV(텍스처 출력은 렌더 타깃). 규칙 밖 접근은 패스의 `_listIndirectArgs` · `_listCopySource` · `_listCopyDest`. -->
+		     `_viewable` 기본은 버퍼다 — 입력은 SRV, 출력은 UAV(텍스처 출력은 렌더 타깃). 규칙 밖 접근은 패스의 `_listIndirectArgs` · `_listCopySource` · `_listCopyDestination`. -->
 		<RenderGraphResourceDesc _name="PreviousSceneDepth" _kind="External" _viewable="Texture" />
 		<!-- 지난 프레임의 비 가림 맵 깊이 — 셰이더 읽기에서 시작해 장면 깊이와 이름을 나눈다(그래프는 이름마다 상태 하나). 비 가림 맵이 있는 프레임에만 등록된다. -->
 		<RenderGraphResourceDesc _name="RainOcclusionDepth" _kind="External" _viewable="Texture" />

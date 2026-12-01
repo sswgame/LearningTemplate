@@ -39,9 +39,9 @@ namespace sw
             }
 
             /** @brief 행벡터 규약으로 점을 행렬에 곱하고 w 로 나눕니다(셰이더의 `mul( float4( p, 1 ), m )`). */
-            static float3 projectToNdc( const float3& worldPos, const float4x4& matrix )
+            static float3 projectToNdc( const float3& worldPosition, const float4x4& matrix )
             {
-                const float4 clip = float4::transform( float4{ worldPos._x, worldPos._y, worldPos._z, 1.0f }, matrix );
+                const float4 clip = float4::transform( float4{ worldPosition._x, worldPosition._y, worldPosition._z, 1.0f }, matrix );
                 return float3{ clip._x / clip._w, clip._y / clip._w, clip._z / clip._w };
             }
 
@@ -789,9 +789,9 @@ SW_TEST_CASE( ShadowSetupTest, PointFaceTilesCoverOnlyTheirOwnDirection )
         sw::float3{ 0.0f,  0.0f,  1.0f},
         sw::float3{ 0.0f,  0.0f, -1.0f}
     };
-    const auto isInside = []( const sw::float3& worldPos, const sw::float4x4& viewProj )
+    const auto isInside = []( const sw::float3& worldPosition, const sw::float4x4& viewProj )
     {
-        const sw::float4 clip = sw::float4::transform( sw::float4{ worldPos._x, worldPos._y, worldPos._z, 1.0f }, viewProj );
+        const sw::float4 clip = sw::float4::transform( sw::float4{ worldPosition._x, worldPosition._y, worldPosition._z, 1.0f }, viewProj );
         return clip._w > 0.0f && sw::MathUtil::abs( clip._x ) <= clip._w && sw::MathUtil::abs( clip._y ) <= clip._w && 0.0f <= clip._z && clip._z <= clip._w;
     };
     for ( uint32 face = 0; face < 6; ++face )

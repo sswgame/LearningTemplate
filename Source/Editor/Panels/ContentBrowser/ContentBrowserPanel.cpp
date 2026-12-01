@@ -233,22 +233,22 @@ namespace sw::editor
     SW_AUTOMATION_WATCH( editorReferenceCount, "Editor.ReferenceCount", "Text assets that name gv_editorWatchAsset (the reference index)",
                          &ContentBrowserPanelInternal::readReferenceCount, Simulation );
 
-    void ContentBrowserPanel::drawAssetThumbnail( ImDrawList* pDrawList, const float2& minPos, const float2& maxPos,
+    void ContentBrowserPanel::drawAssetThumbnail( ImDrawList* pDrawList, const float2& minPosition, const float2& maxPosition,
                                                   const AssetEntry& entry )
     {
         if ( pDrawList == nullptr )
             return;
 
-        const ImVec2 minVec{ minPos._x, minPos._y };
-        const ImVec2 maxVec{ maxPos._x, maxPos._y };
+        const ImVec2 minVector{ minPosition._x, minPosition._y };
+        const ImVec2 maxVector{ maxPosition._x, maxPosition._y };
 
         // 카드 썸네일 배경
-        pDrawList->AddRectFilled( minVec, maxVec, EditorColorUtil::toImU32( ContentBrowserPanelInternal::kThumbnailBg ), 4.0f );
+        pDrawList->AddRectFilled( minVector, maxVector, EditorColorUtil::toImU32( ContentBrowserPanelInternal::kThumbnailBg ), 4.0f );
 
         const utf8* pPath = entry._absolutePath.empty() ? entry._name.c_str() : entry._absolutePath.c_str();
         if ( entry._bIsFolder )
         {
-            drawFolderThumbnail( pDrawList, minPos, maxPos );
+            drawFolderThumbnail( pDrawList, minPosition, maxPosition );
         }
         else
         {
@@ -263,39 +263,39 @@ namespace sw::editor
                 if ( pTextureID != nullptr )
                 {
                     // 정사각형으로 가운데에 그린다. 썸네일 영역은 가로가 길다. 텍스처 비율은 보지 않으며, 정사각형이 아니면 늘어난 채 보인다.
-                    const float32 side    = MathUtil::min( maxPos._x - minPos._x, maxPos._y - minPos._y );
-                    const float32 centerX = ( minPos._x + maxPos._x ) * 0.5f;
-                    const float32 centerY = ( minPos._y + maxPos._y ) * 0.5f;
+                    const float32 side    = MathUtil::min( maxPosition._x - minPosition._x, maxPosition._y - minPosition._y );
+                    const float32 centerX = ( minPosition._x + maxPosition._x ) * 0.5f;
+                    const float32 centerY = ( minPosition._y + maxPosition._y ) * 0.5f;
                     pDrawList->AddImage( reinterpret_cast<ImTextureID>( pTextureID ), ImVec2( centerX - side * 0.5f, centerY - side * 0.5f ),
                                          ImVec2( centerX + side * 0.5f, centerY + side * 0.5f ) );
                     bDrawn = true;
                 }
             }
             if ( bDrawn == false && pActions != nullptr )
-                bDrawn = pActions->drawThumbnail( pDrawList, minPos, maxPos );
+                bDrawn = pActions->drawThumbnail( pDrawList, minPosition, maxPosition );
             if ( bDrawn == false )
             {
-                EditorThemeUtil::drawCenteredGlyph( pDrawList, minPos, maxPos, EditorThemeUtil::getAssetIconForPath( entry._name ),
+                EditorThemeUtil::drawCenteredGlyph( pDrawList, minPosition, maxPosition, EditorThemeUtil::getAssetIconForPath( entry._name ),
                                                     EditorThemeUtil::getAssetColorForPath( entry._name ), ContentBrowserPanelInternal::kFallbackGlyphSizeRatio );
                 ++_fallbackGlyphCount;
             }
         }
 
         // 안쪽 테두리
-        pDrawList->AddRect( minVec, maxVec, EditorColorUtil::toImU32( ContentBrowserPanelInternal::kThumbnailBorder ), 4.0f );
+        pDrawList->AddRect( minVector, maxVector, EditorColorUtil::toImU32( ContentBrowserPanelInternal::kThumbnailBorder ), 4.0f );
     }
 
-    void ContentBrowserPanel::drawFolderThumbnail( ImDrawList* pDrawList, const float2& minPos, const float2& maxPos )
+    void ContentBrowserPanel::drawFolderThumbnail( ImDrawList* pDrawList, const float2& minPosition, const float2& maxPosition )
     {
-        const ImVec2  minVec{ minPos._x, minPos._y };
-        const ImVec2  maxVec{ maxPos._x, maxPos._y };
-        const float32 w = maxPos._x - minPos._x;
-        const float32 h = maxPos._y - minPos._y;
+        const ImVec2  minVector{ minPosition._x, minPosition._y };
+        const ImVec2  maxVector{ maxPosition._x, maxPosition._y };
+        const float32 w = maxPosition._x - minPosition._x;
+        const float32 h = maxPosition._y - minPosition._y;
 
         const Color folderColor = EditorThemeUtil::getFolderColor();
 
         // 카드의 옅은 테두리
-        pDrawList->AddRect( minVec, maxVec, EditorColorUtil::toImU32( ContentBrowserPanelInternal::kFolderCardBorder ), 4.0f );
+        pDrawList->AddRect( minVector, maxVector, EditorColorUtil::toImU32( ContentBrowserPanelInternal::kFolderCardBorder ), 4.0f );
 
         // UE5 스타일의 겹친 폴더 아이콘
         // 1) 뒤쪽 탭과 뒤판(짙은 슬레이트)
@@ -317,13 +317,13 @@ namespace sw::editor
             static_cast<int32>( folderColor._b * 255 ),
             220 );
 
-        const float32 fLeft   = minPos._x + w * 0.18f;
-        const float32 fRight  = minPos._x + w * 0.82f;
-        const float32 fTabR   = minPos._x + w * 0.48f;
-        const float32 fTabTop = minPos._y + h * 0.20f;
-        const float32 fTop    = minPos._y + h * 0.28f;
-        const float32 fPktTop = minPos._y + h * 0.38f;
-        const float32 fBottom = minPos._y + h * 0.78f;
+        const float32 fLeft   = minPosition._x + w * 0.18f;
+        const float32 fRight  = minPosition._x + w * 0.82f;
+        const float32 fTabR   = minPosition._x + w * 0.48f;
+        const float32 fTabTop = minPosition._y + h * 0.20f;
+        const float32 fTop    = minPosition._y + h * 0.28f;
+        const float32 fPktTop = minPosition._y + h * 0.38f;
+        const float32 fBottom = minPosition._y + h * 0.78f;
 
         // 뒤쪽 탭
         pDrawList->AddRectFilled( ImVec2( fLeft, fTabTop ), ImVec2( fTabR, fTop + 2.0f ), colorBack, 3.0f );
@@ -1199,9 +1199,9 @@ namespace sw::editor
 
     void ContentBrowserPanel::handleOSFileDrop()
     {
-        const auto isInside = []( const float2& point, const float2& minPos, const float2& maxPos )
+        const auto isInside = []( const float2& point, const float2& minPosition, const float2& maxPosition )
         {
-            return point._x >= minPos._x && point._y >= minPos._y && point._x < maxPos._x && point._y < maxPos._y;
+            return point._x >= minPosition._x && point._y >= minPosition._y && point._x < maxPosition._x && point._y < maxPosition._y;
         };
         const auto findFolder = [this, &isInside]( const float2& point ) -> const AbsolutePath&
         {
@@ -1217,20 +1217,20 @@ namespace sw::editor
         float2 hoverPosition{};
         if ( EditorFileDrop::findHover( hoverPosition ) && isInside( hoverPosition, _assetViewMin, _assetViewMax ) && _model.canImport() )
         {
-            ImDrawList*   pDrawList = ImGui::GetForegroundDrawList();
-            const ImU32   color     = EditorColorUtil::toImU32( SW_THEME_COLOR( "Base", "Accent" ) );
-            const float32 thickness = ContentBrowserPanelInternal::kDropOutlineThickness;
-            float2        minPos    = _assetViewMin;
-            float2        maxPos    = _assetViewMax;
+            ImDrawList*   pDrawList   = ImGui::GetForegroundDrawList();
+            const ImU32   color       = EditorColorUtil::toImU32( SW_THEME_COLOR( "Base", "Accent" ) );
+            const float32 thickness   = ContentBrowserPanelInternal::kDropOutlineThickness;
+            float2        minPosition = _assetViewMin;
+            float2        maxPosition = _assetViewMax;
             for ( const ContentBrowserFolderDropRect& rect : _listFolderDropRect )
             {
                 if ( isInside( hoverPosition, rect._min, rect._max ) )
                 {
-                    minPos = rect._min;
-                    maxPos = rect._max;
+                    minPosition = rect._min;
+                    maxPosition = rect._max;
                 }
             }
-            pDrawList->AddRect( ImVec2{ minPos._x, minPos._y }, ImVec2{ maxPos._x, maxPos._y }, color, 0.0f, 0, thickness );
+            pDrawList->AddRect( ImVec2{ minPosition._x, minPosition._y }, ImVec2{ maxPosition._x, maxPosition._y }, color, 0.0f, 0, thickness );
             requestAnimationFrame(); // 끄는 동안 강조가 포인터를 따라간다
         }
 

@@ -96,12 +96,12 @@ namespace sw::editor
         if ( size.x > 1.0f && size.y > 1.0f )
             EditorViewSurface::fitTargetSize( EditorViewKind::Scene, static_cast<uint32>( size.x ), static_cast<uint32>( size.y ) );
         // 이 패널이 보이는 프레임만 씬 뷰를 그린다(접힘 · 닫힘 · 다른 탭이면 drawContent 가 불리지 않는다).
-        const ImVec2 imagePos = ImGui::GetCursorScreenPos();
-        EditorViewSurface::markDrawn( EditorViewKind::Scene, float2{ imagePos.x - ImGui::GetMainViewport()->Pos.x, imagePos.y - ImGui::GetMainViewport()->Pos.y } );
+        const ImVec2 imagePosition = ImGui::GetCursorScreenPos();
+        EditorViewSurface::markDrawn( EditorViewKind::Scene, float2{ imagePosition.x - ImGui::GetMainViewport()->Pos.x, imagePosition.y - ImGui::GetMainViewport()->Pos.y } );
 
         _viewportClient.draw( EditorViewSurface::getTextureID( EditorViewKind::Scene ), float2{ size.x, size.y } );
 
-        _viewportClient.drawOverlays( float2{ imagePos.x, imagePos.y }, float2{ size.x, size.y } );
+        _viewportClient.drawOverlays( float2{ imagePosition.x, imagePosition.y }, float2{ size.x, size.y } );
     }
 
     void SceneViewPanel::drawDebugCategoryPopup()

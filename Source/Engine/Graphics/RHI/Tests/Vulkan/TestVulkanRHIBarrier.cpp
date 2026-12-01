@@ -21,34 +21,34 @@ namespace
     /** @brief 묶음이 낸 호출 하나입니다. 배리어 대신 번호(int)를 담는다. */
     struct EmittedCall
     {
-        VkPipelineStageFlags _srcStages{ 0 };
-        VkPipelineStageFlags _dstStages{ 0 };
+        VkPipelineStageFlags _sourceStages{ 0 };
+        VkPipelineStageFlags _destinationStages{ 0 };
         vector<int>          _listBarrier;
     };
 
     auto makeRecordingBatch( vector<EmittedCall>& listCall )
     {
-        return Barrier::makeBatch<int>( [&listCall]( VkPipelineStageFlags srcStages, VkPipelineStageFlags dstStages, const int* pBarrier, uint32 count )
+        return Barrier::makeBatch<int>( [&listCall]( VkPipelineStageFlags sourceStages, VkPipelineStageFlags destinationStages, const int* pBarrier, uint32 count )
         {
-            EmittedCall& call = listCall.emplace_back();
-            call._srcStages   = srcStages;
-            call._dstStages   = dstStages;
+            EmittedCall& call       = listCall.emplace_back();
+            call._sourceStages      = sourceStages;
+            call._destinationStages = destinationStages;
             call._listBarrier.assign( pBarrier, pBarrier + count );
         } );
     }
 
-    Barrier::Transition makePair( VkPipelineStageFlags srcStages, VkPipelineStageFlags dstStages )
+    Barrier::Transition makePair( VkPipelineStageFlags sourceStages, VkPipelineStageFlags destinationStages )
     {
-        return Barrier::Transition{ srcStages, dstStages, 0, 0 };
+        return Barrier::Transition{ sourceStages, destinationStages, 0, 0 };
     }
 
     /** @brief 전이 하나가 규칙을 지키는가 — 두 단계가 있고, 앞 접근은 앞 쓰임의 쓰기만, 뒤 접근은 뒤 쓰임 그대로다. */
     bool isWellFormed( const Barrier::Use& before, const Barrier::Use& after )
     {
-        const Barrier::Transition transition = Barrier::Transition::make( before, after );
-        const bool                bStages    = transition._srcStages != 0 && transition._dstStages != 0;
-        const bool                bSrcWrites = ( transition._srcAccess & ~Barrier::kWriteAccess ) == 0 && ( transition._srcAccess & ~before._access ) == 0;
-        return bStages && bSrcWrites && transition._dstAccess == after._access && transition._srcStages == before._stages && transition._dstStages == after._stages;
+        const Barrier::Transition transition    = Barrier::Transition::make( before, after );
+        const bool                bStages       = transition._sourceStages != 0 && transition._destinationStages != 0;
+        const bool                bSourceWrites = ( transition._sourceAccess & ~Barrier::kWriteAccess ) == 0 && ( transition._sourceAccess & ~before._access ) == 0;
+        return bStages && bSourceWrites && transition._destinationAccess == after._access && transition._sourceStages == before._stages && transition._destinationStages == after._stages;
     }
 } // namespace
 
@@ -63,10 +63,10 @@ SW_TEST_CASE( VulkanRHIBarrierTest, BufferTableCoversEveryStatePair )
         }
     }
     const Barrier::Transition readToWrite = Barrier::Transition::make( Barrier::kArrBufferUse[RHIBufferState::ShaderResource], Barrier::kArrBufferUse[RHIBufferState::UnorderedAccess] );
-    SW_EXPECT_EQUAL( readToWrite._srcAccess, 0u );
+    SW_EXPECT_EQUAL( readToWrite._sourceAccess, 0u );
     const Barrier::Transition writeToRead = Barrier::Transition::make( Barrier::kArrBufferUse[RHIBufferState::UnorderedAccess], Barrier::kArrBufferUse[RHIBufferState::IndirectArgument] );
-    SW_EXPECT_EQUAL( writeToRead._srcAccess, static_cast<VkAccessFlags>( VK_ACCESS_SHADER_WRITE_BIT ) );
-    SW_EXPECT_EQUAL( writeToRead._dstStages, static_cast<VkPipelineStageFlags>( VK_PIPELINE_STAGE_DRAW_INDIRECT_BIT ) );
+    SW_EXPECT_EQUAL( writeToRead._sourceAccess, static_cast<VkAccessFlags>( VK_ACCESS_SHADER_WRITE_BIT ) );
+    SW_EXPECT_EQUAL( writeToRead._destinationStages, static_cast<VkPipelineStageFlags>( VK_PIPELINE_STAGE_DRAW_INDIRECT_BIT ) );
 }
 
 /** @brief [VulkanRHIBarrierTest] 이미지 쓰임의 모든 쌍(뒤 쪽 Undefined 제외)이 단계 · 접근을 내고, 레이아웃은 쓰임마다 하나라 레이아웃으로 쓰임을 되찾는다 */
@@ -85,8 +85,8 @@ SW_TEST_CASE( VulkanRHIBarrierTest, ImageTableCoversEveryUsePair )
 
     // 컴퓨트가 쓴 RW 텍스처를 셰이더가 샘플한다(Khronos Synchronization Examples 의 "Dispatch writes into a storage image").
     const Barrier::Transition uavToRead = Barrier::Transition::make( Barrier::kArrImageUse[Barrier::ImageUse::UnorderedAccess]._use, Barrier::kArrImageUse[Barrier::ImageUse::ShaderRead]._use );
-    SW_EXPECT_EQUAL( uavToRead._srcAccess, static_cast<VkAccessFlags>( VK_ACCESS_SHADER_WRITE_BIT ) );
-    SW_EXPECT_EQUAL( uavToRead._dstAccess, static_cast<VkAccessFlags>( VK_ACCESS_SHADER_READ_BIT ) );
+    SW_EXPECT_EQUAL( uavToRead._sourceAccess, static_cast<VkAccessFlags>( VK_ACCESS_SHADER_WRITE_BIT ) );
+    SW_EXPECT_EQUAL( uavToRead._destinationAccess, static_cast<VkAccessFlags>( VK_ACCESS_SHADER_READ_BIT ) );
 }
 
 /** @brief [VulkanRHIBarrierTest] 텍스처 상태는 컬러 · 깊이마다 표의 레이아웃으로 간다. 깊이 RW 만 갈 곳이 없다(부르는 쪽이 건너뛴다) */
@@ -116,18 +116,18 @@ SW_TEST_CASE( VulkanRHIBarrierTest, AnyBufferUseCoversEveryStateButCommon )
     }
     SW_EXPECT_EQUAL( kAny._stages & static_cast<VkPipelineStageFlags>( VK_PIPELINE_STAGE_TOP_OF_PIPE_BIT ), 0u );
     // 복사 앞은 앞 쓰임의 쓰기(셰이더 · 전송)만 넘긴다.
-    const Barrier::Transition beforeCopy = Barrier::Transition::make( kAny, Barrier::kArrBufferUse[RHIBufferState::CopyDest] );
-    SW_EXPECT_EQUAL( beforeCopy._srcAccess, static_cast<VkAccessFlags>( VK_ACCESS_SHADER_WRITE_BIT | VK_ACCESS_TRANSFER_WRITE_BIT ) );
+    const Barrier::Transition beforeCopy = Barrier::Transition::make( kAny, Barrier::kArrBufferUse[RHIBufferState::CopyDestination] );
+    SW_EXPECT_EQUAL( beforeCopy._sourceAccess, static_cast<VkAccessFlags>( VK_ACCESS_SHADER_WRITE_BIT | VK_ACCESS_TRANSFER_WRITE_BIT ) );
 }
 
 /** @brief [VulkanRHIBarrierTest] 앞 앨리어스처럼 앞 쓰임을 모르는 전이는 모든 단계의 쓰기를 기다리고, 뒤 쪽은 새 레이아웃의 쓰임이다 */
 SW_TEST_CASE( VulkanRHIBarrierTest, UnknownUseWaitsForEveryWrite )
 {
     const Barrier::Transition aliasToColor = Barrier::Transition::make( Barrier::kUnknownUse, Barrier::requireImageUse( VK_IMAGE_LAYOUT_COLOR_ATTACHMENT_OPTIMAL ) );
-    SW_EXPECT_EQUAL( aliasToColor._srcStages, static_cast<VkPipelineStageFlags>( VK_PIPELINE_STAGE_ALL_COMMANDS_BIT ) );
-    SW_EXPECT_EQUAL( aliasToColor._srcAccess, static_cast<VkAccessFlags>( VK_ACCESS_MEMORY_WRITE_BIT ) );
-    SW_EXPECT_EQUAL( aliasToColor._dstStages, Barrier::kColorAttachment._stages );
-    SW_EXPECT_EQUAL( aliasToColor._dstAccess, Barrier::kColorAttachment._access );
+    SW_EXPECT_EQUAL( aliasToColor._sourceStages, static_cast<VkPipelineStageFlags>( VK_PIPELINE_STAGE_ALL_COMMANDS_BIT ) );
+    SW_EXPECT_EQUAL( aliasToColor._sourceAccess, static_cast<VkAccessFlags>( VK_ACCESS_MEMORY_WRITE_BIT ) );
+    SW_EXPECT_EQUAL( aliasToColor._destinationStages, Barrier::kColorAttachment._stages );
+    SW_EXPECT_EQUAL( aliasToColor._destinationAccess, Barrier::kColorAttachment._access );
 }
 
 /** @brief [VulkanRHIBarrierTest] 묶음은 단계 쌍이 같은 배리어만 한 호출로 합치고, 쌍은 처음 나온 차례로 낸다 */
@@ -143,14 +143,14 @@ SW_TEST_CASE( VulkanRHIBarrierTest, BatchMergesOnlySameStagePair )
         batch.add( &arrResource[3], Barrier::kWholeResource, makePair( VK_PIPELINE_STAGE_COMPUTE_SHADER_BIT, VK_PIPELINE_STAGE_VERTEX_SHADER_BIT ), 3 );
     } // 소멸이 남은 것을 낸다
     SW_REQUIRE_EQUAL( listCall.size(), static_cast<size_t>( 3 ) );
-    SW_EXPECT_EQUAL( listCall[0]._srcStages, static_cast<VkPipelineStageFlags>( VK_PIPELINE_STAGE_COMPUTE_SHADER_BIT ) );
-    SW_EXPECT_EQUAL( listCall[0]._dstStages, static_cast<VkPipelineStageFlags>( VK_PIPELINE_STAGE_FRAGMENT_SHADER_BIT ) );
+    SW_EXPECT_EQUAL( listCall[0]._sourceStages, static_cast<VkPipelineStageFlags>( VK_PIPELINE_STAGE_COMPUTE_SHADER_BIT ) );
+    SW_EXPECT_EQUAL( listCall[0]._destinationStages, static_cast<VkPipelineStageFlags>( VK_PIPELINE_STAGE_FRAGMENT_SHADER_BIT ) );
     SW_REQUIRE_EQUAL( listCall[0]._listBarrier.size(), static_cast<size_t>( 2 ) );
     SW_EXPECT_EQUAL( listCall[0]._listBarrier[0], 0 );
     SW_EXPECT_EQUAL( listCall[0]._listBarrier[1], 2 );
     SW_REQUIRE_EQUAL( listCall[1]._listBarrier.size(), static_cast<size_t>( 1 ) );
     SW_EXPECT_EQUAL( listCall[1]._listBarrier[0], 1 );
-    SW_EXPECT_EQUAL( listCall[2]._dstStages, static_cast<VkPipelineStageFlags>( VK_PIPELINE_STAGE_VERTEX_SHADER_BIT ) );
+    SW_EXPECT_EQUAL( listCall[2]._destinationStages, static_cast<VkPipelineStageFlags>( VK_PIPELINE_STAGE_VERTEX_SHADER_BIT ) );
 }
 
 /** @brief [VulkanRHIBarrierTest] 같은 자원이 다시 오면 먼저 모은 것을 낸다 — 다른 쌍으로 나뉘어도 그 자원의 두 전이가 차례대로 나간다 */
@@ -245,8 +245,8 @@ SW_TEST_CASE( VulkanRHIBarrierTest, QueueTransferReleaseAndAcquireMatch )
     SW_EXPECT_EQUAL( acquire._barrier.dstAccessMask, static_cast<VkAccessFlags>( VK_ACCESS_SHADER_READ_BIT ) );
     // 전송 전용 큐가 받는 단계만 release 에 적는다. acquire 의 뒤 범위는 한 큐 업로드가 복사 뒤에 내던 전이와 같다.
     constexpr VkPipelineStageFlags kTransferQueueStages = VK_PIPELINE_STAGE_TRANSFER_BIT | VK_PIPELINE_STAGE_TOP_OF_PIPE_BIT | VK_PIPELINE_STAGE_BOTTOM_OF_PIPE_BIT;
-    SW_EXPECT_EQUAL( ( release._srcStages | release._dstStages ) & ~kTransferQueueStages, 0u );
-    SW_EXPECT_EQUAL( acquire._dstStages, Barrier::requireImageUse( VK_IMAGE_LAYOUT_SHADER_READ_ONLY_OPTIMAL )._stages );
+    SW_EXPECT_EQUAL( ( release._sourceStages | release._destinationStages ) & ~kTransferQueueStages, 0u );
+    SW_EXPECT_EQUAL( acquire._destinationStages, Barrier::requireImageUse( VK_IMAGE_LAYOUT_SHADER_READ_ONLY_OPTIMAL )._stages );
 }
 
 /**

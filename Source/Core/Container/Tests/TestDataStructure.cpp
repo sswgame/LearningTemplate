@@ -718,9 +718,9 @@ SW_TEST_CASE( DataStructureTest, WorkStealingDequePushPopSteal )
     sw::WorkStealingDeque<int32> deque( 16 );
 
     // 빈 덱에서 pop / steal 실패 검증
-    int32 outVal = 0;
-    SW_EXPECT_FALSE( deque.pop( outVal ) );
-    SW_EXPECT_FALSE( deque.steal( outVal ) );
+    int32 outValue = 0;
+    SW_EXPECT_FALSE( deque.pop( outValue ) );
+    SW_EXPECT_FALSE( deque.steal( outValue ) );
 
     // 1) 소유자 LIFO push & pop
     SW_EXPECT_TRUE( deque.push( 100 ) );
@@ -728,20 +728,20 @@ SW_TEST_CASE( DataStructureTest, WorkStealingDequePushPopSteal )
     SW_EXPECT_TRUE( deque.push( 300 ) );
 
     // LIFO pop -> 300
-    SW_EXPECT_TRUE( deque.pop( outVal ) );
-    SW_EXPECT_EQUAL( 300, outVal );
+    SW_EXPECT_TRUE( deque.pop( outValue ) );
+    SW_EXPECT_EQUAL( 300, outValue );
 
     // 2) 타 스레드 FIFO steal -> 100
-    SW_EXPECT_TRUE( deque.steal( outVal ) );
-    SW_EXPECT_EQUAL( 100, outVal );
+    SW_EXPECT_TRUE( deque.steal( outValue ) );
+    SW_EXPECT_EQUAL( 100, outValue );
 
     // 마지막 남은 원소 -> 200
-    SW_EXPECT_TRUE( deque.pop( outVal ) );
-    SW_EXPECT_EQUAL( 200, outVal );
+    SW_EXPECT_TRUE( deque.pop( outValue ) );
+    SW_EXPECT_EQUAL( 200, outValue );
 
     // 다시 빈 상태
-    SW_EXPECT_FALSE( deque.pop( outVal ) );
-    SW_EXPECT_FALSE( deque.steal( outVal ) );
+    SW_EXPECT_FALSE( deque.pop( outValue ) );
+    SW_EXPECT_FALSE( deque.steal( outValue ) );
 }
 
 /**
@@ -961,17 +961,17 @@ SW_TEST_CASE( DataStructureTest, ConcurrentQueueMPMCStress )
 
     for ( int32 producerIndex = 0; producerIndex < kProducers; ++producerIndex )
     {
-        const int32 baseVal = producerIndex * kItemsPerProducer;
+        const int32 baseValue = producerIndex * kItemsPerProducer;
         for ( int32 index = 1; index <= kItemsPerProducer; ++index )
         {
-            expectedSum += ( baseVal + index );
+            expectedSum += ( baseValue + index );
         }
 
-        listProducer.emplace_back( ThreadTestAccess::getKey(), [&queue, &activeProducers, baseVal]()
+        listProducer.emplace_back( ThreadTestAccess::getKey(), [&queue, &activeProducers, baseValue]()
         {
             for ( int32 index = 1; index <= kItemsPerProducer; ++index )
             {
-                while ( queue.enqueue( baseVal + index ) == false )
+                while ( queue.enqueue( baseValue + index ) == false )
                 {
                     std::this_thread::yield();
                 }
@@ -1066,16 +1066,16 @@ SW_TEST_CASE( DataStructureTest, RuntimeCapacityConcurrentQueueMPMCStress )
     int64 expectedSum = 0;
     for ( int32 producerIndex = 0; producerIndex < kProducers; ++producerIndex )
     {
-        const int32 baseVal = producerIndex * kItemsPerProducer;
+        const int32 baseValue = producerIndex * kItemsPerProducer;
         for ( int32 index = 1; index <= kItemsPerProducer; ++index )
         {
-            expectedSum += ( baseVal + index );
+            expectedSum += ( baseValue + index );
         }
-        listProducer.emplace_back( ThreadTestAccess::getKey(), [&queue, &activeProducers, baseVal]()
+        listProducer.emplace_back( ThreadTestAccess::getKey(), [&queue, &activeProducers, baseValue]()
         {
             for ( int32 index = 1; index <= kItemsPerProducer; ++index )
             {
-                while ( queue.enqueue( baseVal + index ) == false )
+                while ( queue.enqueue( baseValue + index ) == false )
                 {
                     std::this_thread::yield();
                 }
@@ -1526,11 +1526,11 @@ SW_TEST_CASE( DataStructureTest, StringHashAgreesAcrossKeyFormsAndSeparatesKeys 
         {
             text.push_back( static_cast<utf8>( 'a' + ( ( index * 7 + length ) % 26 ) ) );
         }
-        const size_t fromString = hasher( text );
-        const size_t fromView   = hasher( sw::string_view( text.data(), text.size() ) );
-        const size_t fromCStr   = hasher( text.c_str() );
+        const size_t fromString  = hasher( text );
+        const size_t fromView    = hasher( sw::string_view( text.data(), text.size() ) );
+        const size_t fromCString = hasher( text.c_str() );
         SW_EXPECT_EQUAL( fromString, fromView );
-        SW_EXPECT_EQUAL( fromString, fromCStr );
+        SW_EXPECT_EQUAL( fromString, fromCString );
         setHash.insert( static_cast<uint64>( fromString ) );
     }
     SW_EXPECT_EQUAL( size_t( 40 ), setHash.size() );

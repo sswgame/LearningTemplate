@@ -181,7 +181,7 @@ SW_TEST_CASE( MaterialRenderStateTest, InvalidCombinationsHaveReasons )
 
     BlendTargetState target{};
     SW_EXPECT_TRUE( target.findInvalidReason() == nullptr );
-    target._dstAlpha = BlendFactor::DstColor;
+    target._destinationAlpha = BlendFactor::DstColor;
     SW_EXPECT_TRUE( target.findInvalidReason() != nullptr );
 }
 
@@ -215,7 +215,7 @@ SW_TEST_CASE( MaterialRenderStateTest, PropertiesReachBatchAndDefines )
     SW_EXPECT_TRUE( blended->getBlendMode() == BlendMode::Transparent );
     SW_EXPECT_EQUAL( 5, blended->getRenderQueue() );
     SW_EXPECT_EQUAL( 1, static_cast<int32>( blended->getRenderStateOverride()._blendTargetCount ) );
-    SW_EXPECT_TRUE( blended->getRenderStateOverride()._arrBlendTarget[0]._dstColor == BlendFactor::One );
+    SW_EXPECT_TRUE( blended->getRenderStateOverride()._arrBlendTarget[0]._destinationColor == BlendFactor::One );
     SW_EXPECT_TRUE( blended->getPermutationHash() != plain->getPermutationHash() );
 
     shared_ptr<Material> queued = Material::create();
@@ -269,7 +269,7 @@ SW_TEST_CASE( MaterialRenderStateTest, ImpossibleCombinationsAreLoadErrors )
     expectRejected( "alphaMode=\"Opaque\" blendPreset=\"Transparent\"" );
     expectRejected( "alphaMode=\"Blend\" blendPreset=\"Plasma\"" );
     expectRejected( "alphaMode=\"Blend\" blendPreset=\"Additive\"", "<_listBlendTarget><BlendTargetState enableBlend=\"true\"/></_listBlendTarget>" );
-    expectRejected( "alphaMode=\"Blend\"", "<_listBlendTarget><BlendTargetState enableBlend=\"true\" srcAlpha=\"SrcColor\"/></_listBlendTarget>" );
+    expectRejected( "alphaMode=\"Blend\"", "<_listBlendTarget><BlendTargetState enableBlend=\"true\" sourceAlpha=\"SrcColor\"/></_listBlendTarget>" );
     expectRejected( "twoSidedLighting=\"true\"" );
     expectRejected( "alphaMode=\"Opaque\" alphaCutoff=\"0.25\"" );
     expectRejected( "alphaMode=\"Opaque\"", "<_permutations><_alwaysDefines><item>MATERIAL_TWO_SIDED</item></_alwaysDefines></_permutations>" );

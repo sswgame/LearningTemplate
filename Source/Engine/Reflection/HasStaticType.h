@@ -142,18 +142,18 @@ namespace sw
                 return nullptr;
 
             // 동적 타입. 이름 캐시가 있으면 가상 호출 없이(Component), 없으면 가상 getTypeInfo() 로 얻는다.
-            const TypeInfo* pSrcType = nullptr;
+            const TypeInfo* pSourceType = nullptr;
             if constexpr ( HasFindCachedTypeInfo_v<From> )
-                pSrcType = pSrc->findCachedTypeInfo();
+                pSourceType = pSrc->findCachedTypeInfo();
             else if constexpr ( HasGetTypeInfo_v<From> )
-                pSrcType = pSrc->getTypeInfo();
-            if ( pSrcType == nullptr )
-                pSrcType = findStaticType<From>();
+                pSourceType = pSrc->getTypeInfo();
+            if ( pSourceType == nullptr )
+                pSourceType = findStaticType<From>();
 
             // 파생 검사는 조상 표의 인라인 비교다(`isTypeDerivedFrom`). 측정(2026-10-30, Release, 엔진 컴포넌트): 이 판 약 1.2–1.4 ns,
             // `castTo<T>( p )` 약 2 ns(인라인 `StaticType()` 포함 — 처음 줄 밖 호출 셋일 때는 3.2 · 5.4 ns). 핫패스의 개별 캐스트에 써도 된다.
             // "타입 T 인 것을 모두 돌기" 는 캐스트가 싸도 전체 수에 비례하므로 등록부(`PrimitiveRegistry` 등)를 쓴다.
-            if ( isTypeDerivedFrom( pSrcType, pToType ) == false )
+            if ( isTypeDerivedFrom( pSourceType, pToType ) == false )
                 return nullptr;
             if constexpr ( std::is_base_of_v<From, To> )
                 return static_cast<To*>( pSrc );

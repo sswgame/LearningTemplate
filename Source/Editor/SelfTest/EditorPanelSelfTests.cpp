@@ -549,9 +549,9 @@ namespace sw::editor
                     if ( command.ElemCount == 0 || command.GetTexID() != textureID )
                         continue;
                     ImVec4 rect{ MathUtil::kMaxFloat, MathUtil::kMaxFloat, -MathUtil::kMaxFloat, -MathUtil::kMaxFloat };
-                    for ( uint32 elemIndex = 0; elemIndex < command.ElemCount; ++elemIndex )
+                    for ( uint32 elementIndex = 0; elementIndex < command.ElemCount; ++elementIndex )
                     {
-                        const ImDrawIdx  vertexIndex = pDrawList->IdxBuffer[static_cast<int32>( command.IdxOffset + elemIndex )];
+                        const ImDrawIdx  vertexIndex = pDrawList->IdxBuffer[static_cast<int32>( command.IdxOffset + elementIndex )];
                         const ImDrawVert vertex      = pDrawList->VtxBuffer[static_cast<int32>( command.VtxOffset + vertexIndex )];
                         rect.x                       = MathUtil::min( rect.x, vertex.pos.x );
                         rect.y                       = MathUtil::min( rect.y, vertex.pos.y );

@@ -99,7 +99,7 @@ namespace sw
 
     void XInputGamepadDevice::pollUser( uint32 userIndex, float32 deltaTime )
     {
-        // _prevButtonMask 는 GamepadDevice::onFrameBegin() 이 poll() 을 부르기 직전에 이미 갱신한다.
+        // _previousButtonMask 는 GamepadDevice::onFrameBegin() 이 poll() 을 부르기 직전에 이미 갱신한다.
         const bool bWasConnected = ( _bConnected == SW_TRUE );
 
         if ( bWasConnected == false )

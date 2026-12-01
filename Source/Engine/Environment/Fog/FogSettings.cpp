@@ -21,22 +21,22 @@ namespace sw
 
     float32 FogSettings::computeOpticalDepth( const float3& eye, const float3& point ) const
     {
-        using Internal           = FogSettingsInternal;
-        const float3  delta      = point - eye;
-        const float32 length     = MathUtil::sqrt( delta.dot( delta ) );
-        const float32 clearedLen = MathUtil::max( length - _startDistance, 0.0f );
-        if ( clearedLen <= 0.0f || length <= 0.0f )
+        using Internal              = FogSettingsInternal;
+        const float3  delta         = point - eye;
+        const float32 length        = MathUtil::sqrt( delta.dot( delta ) );
+        const float32 clearedLength = MathUtil::max( length - _startDistance, 0.0f );
+        if ( clearedLength <= 0.0f || length <= 0.0f )
             return 0.0f;
         const float32 directionY = delta._y / length;
         // 안개가 시작되는 점의 높이에서 밀도를 잡고, 거기서 끝점까지 지수 밀도를 적분한다.
         const float32 startHeight = eye._y + directionY * _startDistance;
         const float32 baseExp     = MathUtil::min( -_heightFalloff * ( startHeight - _baseHeight ), Internal::kMaxExponent );
         const float32 baseDensity = _density * MathUtil::exp( baseExp );
-        const float32 exponent    = _heightFalloff * directionY * clearedLen;
+        const float32 exponent    = _heightFalloff * directionY * clearedLength;
         // 지수는 -kMaxExponent 아래로 자른다 — 아주 가파르게 내려가는 시선의 exp 가 넘치지 않는다(fog.hlsl · fog_common.hlsli 와 같다).
         const bool    bSmall  = MathUtil::abs( exponent ) < Internal::kSmallExponent;
         const float32 rate    = _heightFalloff * directionY;
-        const float32 falloff = bSmall ? clearedLen * ( 1.0f - 0.5f * exponent ) : ( 1.0f - MathUtil::exp( -MathUtil::max( exponent, -Internal::kMaxExponent ) ) ) / rate;
+        const float32 falloff = bSmall ? clearedLength * ( 1.0f - 0.5f * exponent ) : ( 1.0f - MathUtil::exp( -MathUtil::max( exponent, -Internal::kMaxExponent ) ) ) / rate;
         return MathUtil::max( baseDensity * falloff, 0.0f );
     }
 

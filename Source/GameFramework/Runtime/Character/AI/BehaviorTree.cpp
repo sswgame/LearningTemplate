@@ -22,14 +22,14 @@ namespace sw
         struct BehaviorTreeInternal
         {
             /** @brief 값이 없으면 NaN 이라 어떤 비교도 참이 아니다 — 없는 키를 0 으로 보지 않는다(있는지는 `hasBlackboard` 로 묻는다). */
-            static float64 readBlackboard( const GameplayContext& context, const ConditionNameArg& args )
+            static float64 readBlackboard( const GameplayContext& context, const ConditionNameArgument& args )
             {
                 const Blackboard*       pBlackboard = context.find<BlackboardSlot>();
                 const optional<float32> value       = pBlackboard != nullptr ? pBlackboard->getFloat( args._name ) : nullopt;
                 return value.has_value() ? static_cast<float64>( *value ) : std::numeric_limits<float64>::quiet_NaN();
             }
 
-            static bool hasBlackboard( const GameplayContext& context, const ConditionNameArg& args )
+            static bool hasBlackboard( const GameplayContext& context, const ConditionNameArgument& args )
             {
                 const Blackboard* pBlackboard = context.find<BlackboardSlot>();
                 return pBlackboard != nullptr && pBlackboard->isSet( args._name );
@@ -74,8 +74,8 @@ namespace sw
         };
     } // namespace
 
-    SW_CONDITION( blackboard, ConditionNameArg, &BehaviorTreeInternal::readBlackboard );
-    SW_CONDITION( hasBlackboard, ConditionNameArg, &BehaviorTreeInternal::hasBlackboard );
+    SW_CONDITION( blackboard, ConditionNameArgument, &BehaviorTreeInternal::readBlackboard );
+    SW_CONDITION( hasBlackboard, ConditionNameArgument, &BehaviorTreeInternal::hasBlackboard );
     SW_GAME_ACTION( BlackboardSet, "blackboard.set", BlackboardSetParams, &BehaviorTreeInternal::runSetBlackboard );
     SW_GAME_ACTION( BlackboardClear, "blackboard.clear", BlackboardClearParams, &BehaviorTreeInternal::runClearBlackboard );
     SW_GAME_ACTION( BlackboardAdd, "blackboard.add", BlackboardAddParams, &BehaviorTreeInternal::runAddBlackboard );

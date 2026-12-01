@@ -180,7 +180,7 @@ namespace sw
         optional<uint32> findNextNode( uint32 nodeID, const DialogueStepInput& input ) const;
         /** @brief 상태를 Finished 로 두고 `_onFinished` 를 부릅니다. */
         void finishDialogue();
-        void executeAction( uint32 nodeID, string actionCmd );
+        void executeAction( uint32 nodeID, string actionCommand );
         /**
          * @brief `_bPostSubtitles` 면 줄을 자막으로 보내고, `_onLine` 을 사본으로 부릅니다. 핸들러가 그 안에서 진행시켜도 안전합니다.
          * @details 델리게이트가 받는 `const string&` 가 이 객체의 멤버를 그대로 가리키면,

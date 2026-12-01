@@ -757,14 +757,14 @@ namespace sw
 
         // 부모는 따로 적지 않는다. 씬 컴포넌트의 부착 필드(`_attachOwnerID`, `_attachComponent`)로 상태 안에 들어 있다.
         // 본문 크기를 앞에 둔다. 세이브 게임은 오브젝트를 이어 붙여 놓고 하나씩 끊어 읽는다.
-        const size_t sizeHeaderPos = writer.getByteCount();
+        const size_t sizeHeaderPosition = writer.getByteCount();
         writer.writePod( static_cast<uint32>( 0 ) );
 
         const size_t                                                bodyStart = writer.getByteCount();
         const ObjectStateSerializerInternal::GameObjectWriteContext writeContext( pGameObject, options );
         if ( BinarySerializer::serialize( pGameObject, *pTypeInfo, outBuffer, SerializeWriteOptions::versioned( kObjectReflectedSchemaVersion ), writeContext.getContext() ) == false )
             return false;
-        writer.writePodAt( sizeHeaderPos, static_cast<uint32>( writer.getByteCount() - bodyStart ) );
+        writer.writePodAt( sizeHeaderPosition, static_cast<uint32>( writer.getByteCount() - bodyStart ) );
 
         return true;
     }

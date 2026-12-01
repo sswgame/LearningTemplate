@@ -655,7 +655,7 @@ namespace sw
             // 목록은 잠금 아래에서 꺼내고 장치 호출(풀 부수기)은 잠금 밖에서 한다(잠금은 잎 잠금, 결정 5-3).
             vector<unique_ptr<VulkanDescriptorPoolSet>> listPoolSet;
             {
-                ScopedLock<mutex> lock{ _cmdListPoolMutex };
+                ScopedLock<mutex> lock{ _commandListPoolMutex };
                 listPoolSet.swap( _listCmdListDescriptorPoolSet );
             }
             for ( unique_ptr<VulkanDescriptorPoolSet>& pPoolSet : listPoolSet )
@@ -696,7 +696,7 @@ namespace sw
                 _defaultSampler = nullptr;
             }
             {
-                ScopedLock<mutex> lock{ _cmdListPoolMutex };
+                ScopedLock<mutex> lock{ _commandListPoolMutex };
                 for ( const VulkanCommandListEntry& entry : _listFreeCmdListEntry )
                 {
                     if ( entry._pool != VK_NULL_HANDLE )
@@ -2973,7 +2973,7 @@ namespace sw
         // 반환 대상은 이 하나다. 이름 있는 반환 객체가 여럿이면 NRVO 가 걸리지 않는다.
         VulkanCommandListEntry entry{};
         {
-            ScopedLock<mutex> lock{ _cmdListPoolMutex };
+            ScopedLock<mutex> lock{ _commandListPoolMutex };
             if ( _listFreeCmdListEntry.empty() == false )
             {
                 entry = _listFreeCmdListEntry.back();
@@ -3011,7 +3011,7 @@ namespace sw
 
         {
             // 풀 묶음은 디바이스가 소유한다. 쌍은 값으로 복사돼 다니므로(지연 반환 람다 캡처) 빌려 쓰는 포인터만 든다.
-            ScopedLock<mutex> lock{ _cmdListPoolMutex };
+            ScopedLock<mutex> lock{ _commandListPoolMutex };
             _listCmdListDescriptorPoolSet.push_back( make_unique<VulkanDescriptorPoolSet>() );
             entry._pDescriptorPoolSet = _listCmdListDescriptorPoolSet.back().get();
         }
@@ -3044,7 +3044,7 @@ namespace sw
         // 끝났다고 확인된 뒤에야 재사용 풀로 돌려보낸다(대기 없음).
         auto recycleCb = [this, entry]()
         {
-            ScopedLock<mutex> lock{ _cmdListPoolMutex };
+            ScopedLock<mutex> lock{ _commandListPoolMutex };
             _listFreeCmdListEntry.push_back( entry );
         };
         enqueueGPURelease( SW_DELEGATE_LAMBDA( RHIResourceReleaseDelegate, recycleCb ) );
@@ -3203,17 +3203,17 @@ namespace sw
             return; // 도착이 그사이 놓였다 — 올릴 곳이 없다
         // 앞 프레임의 읽기가 끝난 뒤 쓰고, 쓴 뒤에 읽는다. 상태를 추적하지 않는 복사라 앞 · 뒤 쓰임은 버퍼가 놓일 수 있는 모든 상태의 합이다(정점 입력 · 셰이더 · 간접 인자 · 풀 복사의 원본).
         constexpr VulkanRHIBarrier::Use        kAnyUse     = VulkanRHIBarrier::anyBufferUse();
-        constexpr VulkanRHIBarrier::Transition kBeforeCopy = VulkanRHIBarrier::Transition::make( kAnyUse, VulkanRHIBarrier::kArrBufferUse[RHIBufferState::CopyDest] );
-        constexpr VulkanRHIBarrier::Transition kAfterCopy  = VulkanRHIBarrier::Transition::make( VulkanRHIBarrier::kArrBufferUse[RHIBufferState::CopyDest], kAnyUse );
+        constexpr VulkanRHIBarrier::Transition kBeforeCopy = VulkanRHIBarrier::Transition::make( kAnyUse, VulkanRHIBarrier::kArrBufferUse[RHIBufferState::CopyDestination] );
+        constexpr VulkanRHIBarrier::Transition kAfterCopy  = VulkanRHIBarrier::Transition::make( VulkanRHIBarrier::kArrBufferUse[RHIBufferState::CopyDestination], kAnyUse );
         const VkBufferMemoryBarrier            beforeCopy  = VulkanRHIBarrier::makeBufferBarrier( pTarget->_buffer, kBeforeCopy );
-        vkCmdPipelineBarrier( cmd, kBeforeCopy._srcStages, kBeforeCopy._dstStages, 0, 0, nullptr, 1, &beforeCopy, 0, nullptr );
+        vkCmdPipelineBarrier( cmd, kBeforeCopy._sourceStages, kBeforeCopy._destinationStages, 0, 0, nullptr, 1, &beforeCopy, 0, nullptr );
         VkBufferCopy region{};
         region.srcOffset = sourceOffset;
         region.dstOffset = destinationOffset;
         region.size      = sizeBytes;
         vkCmdCopyBuffer( cmd, source, pTarget->_buffer, 1, &region );
         const VkBufferMemoryBarrier afterCopy = VulkanRHIBarrier::makeBufferBarrier( pTarget->_buffer, kAfterCopy );
-        vkCmdPipelineBarrier( cmd, kAfterCopy._srcStages, kAfterCopy._dstStages, 0, 0, nullptr, 1, &afterCopy, 0, nullptr );
+        vkCmdPipelineBarrier( cmd, kAfterCopy._sourceStages, kAfterCopy._destinationStages, 0, 0, nullptr, 1, &afterCopy, 0, nullptr );
     }
 
     VulkanRHIDevice::UploadStagingBlock VulkanRHIDevice::createStagingBlock( uint64 capacity, bool bDedicated )
@@ -4414,9 +4414,9 @@ namespace sw
             return;
 
         bool bReported{ false };
-        auto batch = VulkanRHIBarrier::makeBatch<VkImageMemoryBarrier>( [cmd]( VkPipelineStageFlags srcStage, VkPipelineStageFlags dstStage, const VkImageMemoryBarrier* pBarrier, uint32 barrierCount )
+        auto batch = VulkanRHIBarrier::makeBatch<VkImageMemoryBarrier>( [cmd]( VkPipelineStageFlags sourceStage, VkPipelineStageFlags destinationStage, const VkImageMemoryBarrier* pBarrier, uint32 barrierCount )
         {
-            vkCmdPipelineBarrier( cmd, srcStage, dstStage, 0, 0, nullptr, 0, nullptr, barrierCount, pBarrier );
+            vkCmdPipelineBarrier( cmd, sourceStage, destinationStage, 0, 0, nullptr, 0, nullptr, barrierCount, pBarrier );
             SW_PROFILE_COUNT( "RT.Barrier.vkCalls", 1 );
             SW_PROFILE_COUNT( "RT.Barrier.transitions", barrierCount );
         } );
@@ -4437,7 +4437,7 @@ namespace sw
               {
                 VulkanRHIBarrier::Transition transition{};
                 VkImageMemoryBarrier         barrier{};
-                fillImageLayoutBarrier( pRecord->_image, layoutBefore, request._targetLayout, request._aspect, barrier, transition._srcStages, transition._dstStages );
+                fillImageLayoutBarrier( pRecord->_image, layoutBefore, request._targetLayout, request._aspect, barrier, transition._sourceStages, transition._destinationStages );
                 VulkanRHIBarrier::narrowToSubresource( barrier, subresource, mipLevels );
                 batch.add( pRecord->_image, subresource, transition, barrier );
             } );
@@ -4482,15 +4482,15 @@ namespace sw
         constexpr VulkanRHIBarrier::Transition kAliasMemory = VulkanRHIBarrier::Transition::make( VulkanRHIBarrier::kUnknownUse, VulkanRHIBarrier::kUnknownUse );
         VkMemoryBarrier                        memoryBarrier{};
         memoryBarrier.sType         = VK_STRUCTURE_TYPE_MEMORY_BARRIER;
-        memoryBarrier.srcAccessMask = kAliasMemory._srcAccess;
-        memoryBarrier.dstAccessMask = kAliasMemory._dstAccess;
-        vkCmdPipelineBarrier( cmd, kAliasMemory._srcStages, kAliasMemory._dstStages, 0, 1, &memoryBarrier, 0, nullptr, 0, nullptr );
+        memoryBarrier.srcAccessMask = kAliasMemory._sourceAccess;
+        memoryBarrier.dstAccessMask = kAliasMemory._destinationAccess;
+        vkCmdPipelineBarrier( cmd, kAliasMemory._sourceStages, kAliasMemory._destinationStages, 0, 1, &memoryBarrier, 0, nullptr, 0, nullptr );
         SW_PROFILE_COUNT( "RT.Barrier.vkCalls", 1 );
 
         // 추적 레이아웃(서브리소스마다일 수 있다)으로 UNDEFINED 에서 옮겨 내용을 버린다. UNDEFINED 인 서브리소스는 다음 전이가 이미 거기서 출발한다.
-        auto         batch     = VulkanRHIBarrier::makeBatch<VkImageMemoryBarrier>( [cmd]( VkPipelineStageFlags srcStage, VkPipelineStageFlags dstStage, const VkImageMemoryBarrier* pBarrier, uint32 barrierCount )
+        auto         batch     = VulkanRHIBarrier::makeBatch<VkImageMemoryBarrier>( [cmd]( VkPipelineStageFlags sourceStage, VkPipelineStageFlags destinationStage, const VkImageMemoryBarrier* pBarrier, uint32 barrierCount )
         {
-            vkCmdPipelineBarrier( cmd, srcStage, dstStage, 0, 0, nullptr, 0, nullptr, barrierCount, pBarrier );
+            vkCmdPipelineBarrier( cmd, sourceStage, destinationStage, 0, 0, nullptr, 0, nullptr, barrierCount, pBarrier );
             SW_PROFILE_COUNT( "RT.Barrier.vkCalls", 1 );
             SW_PROFILE_COUNT( "RT.Barrier.transitions", barrierCount );
         } );
@@ -4515,20 +4515,20 @@ namespace sw
     void VulkanRHIDevice::recordHostReadBarrier( VkCommandBuffer cmd, VkBuffer readback, uint64 offset, uint64 size )
     {
         // 복사가 쓴 바이트를 호스트가 읽게 한다(`VulkanRHIBarrier::kHostRead`). 받는 구간만 건다.
-        constexpr VulkanRHIBarrier::Transition kCopyToHost = VulkanRHIBarrier::Transition::make( VulkanRHIBarrier::kArrBufferUse[RHIBufferState::CopyDest], VulkanRHIBarrier::kHostRead );
+        constexpr VulkanRHIBarrier::Transition kCopyToHost = VulkanRHIBarrier::Transition::make( VulkanRHIBarrier::kArrBufferUse[RHIBufferState::CopyDestination], VulkanRHIBarrier::kHostRead );
         VkBufferMemoryBarrier                  hostBarrier = VulkanRHIBarrier::makeBufferBarrier( readback, kCopyToHost );
         hostBarrier.offset                                 = offset;
         hostBarrier.size                                   = size;
-        vkCmdPipelineBarrier( cmd, kCopyToHost._srcStages, kCopyToHost._dstStages, 0, 0, nullptr, 1, &hostBarrier, 0, nullptr );
+        vkCmdPipelineBarrier( cmd, kCopyToHost._sourceStages, kCopyToHost._destinationStages, 0, 0, nullptr, 1, &hostBarrier, 0, nullptr );
     }
 
     void VulkanRHIDevice::recordLayoutDetour( VkCommandBuffer cmd, const VulkanTextureRecord& record, uint32 aspect, uint32 detourLayout, bool bLeave )
     {
         // 앞 · 뒤 쓰임은 서브리소스마다 추적 레이아웃의 쓰임과 들른 레이아웃의 쓰임이다(`VulkanRHIBarrier::kArrImageUse`). 전송 리스트는 큐에서 앞 프레임 뒤 · 다음 프레임 앞이라,
         // 추적 레이아웃이 그 앞 · 뒤 일이 그 이미지를 만지는 단계다(레이아웃 자체를 추적 값에서 출발시키는 것과 같은 가정).
-        auto         batch     = VulkanRHIBarrier::makeBatch<VkImageMemoryBarrier>( [cmd]( VkPipelineStageFlags srcStage, VkPipelineStageFlags dstStage, const VkImageMemoryBarrier* pBarrier, uint32 barrierCount )
+        auto         batch     = VulkanRHIBarrier::makeBatch<VkImageMemoryBarrier>( [cmd]( VkPipelineStageFlags sourceStage, VkPipelineStageFlags destinationStage, const VkImageMemoryBarrier* pBarrier, uint32 barrierCount )
         {
-            vkCmdPipelineBarrier( cmd, srcStage, dstStage, 0, 0, nullptr, 0, nullptr, barrierCount, pBarrier );
+            vkCmdPipelineBarrier( cmd, sourceStage, destinationStage, 0, 0, nullptr, 0, nullptr, barrierCount, pBarrier );
         } );
         const uint32 mipLevels = record._mipLevels > 0 ? record._mipLevels : 1u;
         record._layout.forEachState( [&]( uint32 subresource, uint32 tracked )
@@ -4540,7 +4540,7 @@ namespace sw
                 return;
             VulkanRHIBarrier::Transition transition{};
             VkImageMemoryBarrier         barrier{};
-            fillImageLayoutBarrier( record._image, oldLayout, newLayout, aspect, barrier, transition._srcStages, transition._dstStages );
+            fillImageLayoutBarrier( record._image, oldLayout, newLayout, aspect, barrier, transition._sourceStages, transition._destinationStages );
             VulkanRHIBarrier::narrowToSubresource( barrier, subresource, mipLevels );
             batch.add( record._image, subresource, transition, barrier );
         } );
@@ -4573,27 +4573,27 @@ namespace sw
         if ( bNoLayoutTransition )
             return true;
         VkImageMemoryBarrier barrier{};
-        VkPipelineStageFlags srcStage{ 0 };
-        VkPipelineStageFlags dstStage{ 0 };
-        fillImageLayoutBarrier( image, oldLayoutU32, newLayoutU32, aspectU32, barrier, srcStage, dstStage );
+        VkPipelineStageFlags sourceStage{ 0 };
+        VkPipelineStageFlags destinationStage{ 0 };
+        fillImageLayoutBarrier( image, oldLayoutU32, newLayoutU32, aspectU32, barrier, sourceStage, destinationStage );
         // 이 길은 스왑체인 이미지만 지난다. UNDEFINED 에서 옮기는 이미지는 프레젠테이션 엔진이 놓은 것이라, 획득 세마포어가 기다리는 단계(COLOR_ATTACHMENT_OUTPUT —
         // `_listSubmitWaitStage`)를 첫 범위에 넣어야 그 대기와 의존이 이어진다(TOP_OF_PIPE 만이면 첫 범위가 비어 블릿이 표시 읽기와 겹친다).
         if ( oldLayoutU32 == static_cast<uint32>( VK_IMAGE_LAYOUT_UNDEFINED ) )
-            srcStage |= VulkanRHIBarrier::kColorAttachment._stages;
-        vkCmdPipelineBarrier( cmd, srcStage, dstStage, 0, 0, nullptr, 0, nullptr, 1, &barrier );
+            sourceStage |= VulkanRHIBarrier::kColorAttachment._stages;
+        vkCmdPipelineBarrier( cmd, sourceStage, destinationStage, 0, 0, nullptr, 0, nullptr, 1, &barrier );
         SW_PROFILE_COUNT( "RT.Barrier.vkCalls", 1 );
         SW_PROFILE_COUNT( "RT.Barrier.transitions", 1 );
         return true;
     }
 
-    void VulkanRHIDevice::fillImageLayoutBarrier( VkImage image, uint32 oldLayoutU32, uint32 newLayoutU32, uint32 aspectU32, VkImageMemoryBarrier& barrier, VkPipelineStageFlags& srcStage,
-                                                  VkPipelineStageFlags& dstStage )
+    void VulkanRHIDevice::fillImageLayoutBarrier( VkImage image, uint32 oldLayoutU32, uint32 newLayoutU32, uint32 aspectU32, VkImageMemoryBarrier& barrier, VkPipelineStageFlags& sourceStage,
+                                                  VkPipelineStageFlags& destinationStage )
     {
         // 레이아웃마다 쓰임이 하나다(`VulkanRHIBarrier::kArrImageUse`, 표에 없으면 멈춘다). 서브리소스 하나만 옮길 때는 부르는 쪽이 범위를 좁힌다.
         const VulkanRHIBarrier::Transition transition = VulkanRHIBarrier::Transition::make( VulkanRHIBarrier::requireImageUse( oldLayoutU32 ), VulkanRHIBarrier::requireImageUse( newLayoutU32 ) );
         barrier                                       = VulkanRHIBarrier::makeImageBarrier( image, oldLayoutU32, newLayoutU32, aspectU32, transition );
-        srcStage                                      = transition._srcStages;
-        dstStage                                      = transition._dstStages;
+        sourceStage                                   = transition._sourceStages;
+        destinationStage                              = transition._destinationStages;
     }
 
     VkRenderPass VulkanRHIDevice::createRenderPassFromKey( const VulkanRHIRenderPassCache::VulkanRenderPassKey& passKey ) const
@@ -4710,20 +4710,20 @@ namespace sw
             key._colorCount = kMaxColorAttachments;
         for ( uint32 colorIndex = 0; colorIndex < key._colorCount; ++colorIndex )
         {
-            VkFormat colorFmt = VulkanRHIUtil::toVulkanTextureFormat( desc._arrRTVFormat[colorIndex] );
-            if ( colorFmt == VK_FORMAT_UNDEFINED )
-                colorFmt = VK_FORMAT_R8G8B8A8_UNORM;
-            key._arrColorFormat[colorIndex] = static_cast<uint32>( colorFmt );
+            VkFormat colorFormat = VulkanRHIUtil::toVulkanTextureFormat( desc._arrRTVFormat[colorIndex] );
+            if ( colorFormat == VK_FORMAT_UNDEFINED )
+                colorFormat = VK_FORMAT_R8G8B8A8_UNORM;
+            key._arrColorFormat[colorIndex] = static_cast<uint32>( colorFormat );
         }
         if ( desc._renderState._bEnableDepthTest != 0 )
         {
             // FrameRenderer 는 RHI D24 를 요청하지만 GPU 가 지원하지 않을 수 있다 → 디바이스가 고른 포맷을 쓴다.
-            VkFormat   depthFmt              = VulkanRHIUtil::toVulkanTextureFormat( desc._depthStencilFormat );
+            VkFormat   depthFormat           = VulkanRHIUtil::toVulkanTextureFormat( desc._depthStencilFormat );
             const bool bUseDeviceDepthFormat = desc._depthStencilFormat == sw::RHIFormat::D24_UNORM_S8_UINT ||
-                                               depthFmt == VK_FORMAT_D24_UNORM_S8_UINT || depthFmt == VK_FORMAT_UNDEFINED;
+                                               depthFormat == VK_FORMAT_D24_UNORM_S8_UINT || depthFormat == VK_FORMAT_UNDEFINED;
             if ( bUseDeviceDepthFormat )
-                depthFmt = static_cast<VkFormat>( _depthFormat );
-            key._depthFormat = static_cast<uint32>( depthFmt );
+                depthFormat = static_cast<VkFormat>( _depthFormat );
+            key._depthFormat = static_cast<uint32>( depthFormat );
         }
 
         // PSO 호환용. 파이프라인은 이 RP 와 "호환되는" RP 어디에서든 쓰인다(포맷 · 개수 · 샘플 수만 같으면 된다).

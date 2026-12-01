@@ -80,8 +80,8 @@ namespace sw
         void                setPipelineState( RHIPipelineStateHandle pso ) final;
         void                setVertexBuffer( uint32 slot, RHIBufferHandle buffer, uint32 stride, uint32 offset ) final;
         void                setIndexBuffer( RHIBufferHandle buffer, uint32 indexStride, uint32 offset ) final;
-        void                setComputeRootConstants( uint32 num32BitValues, const void* pData, uint32 destOffsetIn32BitValues ) final;
-        void                setGraphicsRootConstants( uint32 num32BitValues, const void* pData, uint32 destOffsetIn32BitValues ) final;
+        void                setComputeRootConstants( uint32 num32BitValues, const void* pData, uint32 destinationOffsetIn32BitValues ) final;
+        void                setGraphicsRootConstants( uint32 num32BitValues, const void* pData, uint32 destinationOffsetIn32BitValues ) final;
         void                bindConstantBuffer( RHIBufferSRVIndex constantBufferIndex, uint32 slot ) final;
         void                bindStructuredBuffer( RHIBufferSRVIndex index, uint32 slot ) final;
         RHIShaderTextureRef bindTextureParameter( RHITextureParameter parameter, RHITextureSRVIndex srv ) final;

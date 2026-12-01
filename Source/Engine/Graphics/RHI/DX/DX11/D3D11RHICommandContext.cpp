@@ -139,13 +139,13 @@ namespace sw
             const D3D11RHIDevice::TextureRecord* const pRecord = _pDevice->resolveTexture( texture );
             return pRecord != nullptr ? pRecord->_texture : nullptr;
         };
-        const Microsoft::WRL::ComPtr<ID3D11Texture2D> srcTexture = resolve( blit.getSource() );
-        const Microsoft::WRL::ComPtr<ID3D11Texture2D> dstTexture = resolve( blit.getDestination() );
-        if ( srcTexture == nullptr || dstTexture == nullptr )
+        const Microsoft::WRL::ComPtr<ID3D11Texture2D> sourceTexture      = resolve( blit.getSource() );
+        const Microsoft::WRL::ComPtr<ID3D11Texture2D> destinationTexture = resolve( blit.getDestination() );
+        if ( sourceTexture == nullptr || destinationTexture == nullptr )
             return;
         // 밉 0 · 면 0 만 옮긴다. CopyResource 는 밉 수까지 같아야 하고 나머지 밉도 옮겨 다른 백엔드와 결과가 갈린다.
         // https://learn.microsoft.com/en-us/windows/win32/api/d3d11/nf-d3d11-id3d11devicecontext-copysubresourceregion
-        _pContext->CopySubresourceRegion( dstTexture.Get(), 0, 0, 0, 0, srcTexture.Get(), 0, nullptr );
+        _pContext->CopySubresourceRegion( destinationTexture.Get(), 0, 0, 0, 0, sourceTexture.Get(), 0, nullptr );
     }
 
     void D3D11RHICommandContext::beginRecording()
@@ -234,11 +234,11 @@ namespace sw
         ID3D11DepthStencilView* pDSV{ nullptr };
         if ( beginInfo._depthTarget != nullptr )
         {
-            D3D11RHIDevice::TextureRecord* pDepthTex = _pDevice->resolveTexture( beginInfo._depthTarget );
-            if ( pDepthTex != nullptr )
-                pDSV = pDepthTex->findSliceDSV( beginInfo._depthTargetSlice, beginInfo._depthTargetMip );
-            if ( pDepthTex != nullptr && beginInfo._bBindColor == SW_FALSE )
-                outTargetExtent = pDepthTex->getMipExtent( beginInfo._depthTargetMip );
+            D3D11RHIDevice::TextureRecord* pDepthTexture = _pDevice->resolveTexture( beginInfo._depthTarget );
+            if ( pDepthTexture != nullptr )
+                pDSV = pDepthTexture->findSliceDSV( beginInfo._depthTargetSlice, beginInfo._depthTargetMip );
+            if ( pDepthTexture != nullptr && beginInfo._bBindColor == SW_FALSE )
+                outTargetExtent = pDepthTexture->getMipExtent( beginInfo._depthTargetMip );
         }
 
         if ( beginInfo._depthLoadOp == RHIRenderPassLoadOp::Clear && pDSV != nullptr )
@@ -317,7 +317,7 @@ namespace sw
             case RHIBufferState::Common:
             case RHIBufferState::ShaderResource:
             case RHIBufferState::IndirectArgument:
-            case RHIBufferState::CopyDest:
+            case RHIBufferState::CopyDestination:
             case RHIBufferState::VertexOrConstant:
             case RHIBufferState::Index:
             case RHIBufferState::CopySource:

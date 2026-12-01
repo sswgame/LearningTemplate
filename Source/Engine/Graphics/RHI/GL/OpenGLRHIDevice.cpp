@@ -66,7 +66,7 @@ namespace sw
         , _bTimestampReady{ SW_FALSE }
         , _bInitialized{ SW_FALSE }
         , _bNvxMemoryInfo{ SW_FALSE }
-        , _bAtiMemInfo{ SW_FALSE }
+        , _bAtiMemoryInfo{ SW_FALSE }
         , _bTextureASTC{ SW_FALSE }
         , _bTextureETC2{ SW_FALSE }
         , _bWaveOperations{ SW_FALSE }
@@ -86,7 +86,7 @@ namespace sw
 
     bool OpenGLRHIDevice::queryGPUMemoryBudgetInternal( RHIMemoryBudget& outBudget )
     {
-        if ( _bInitialized == SW_FALSE || ( _bNvxMemoryInfo == SW_FALSE && _bAtiMemInfo == SW_FALSE ) )
+        if ( _bInitialized == SW_FALSE || ( _bNvxMemoryInfo == SW_FALSE && _bAtiMemoryInfo == SW_FALSE ) )
             return false;
 
         // 확장 값은 KB 단위이고, 다른 프로세스가 쓰는 양까지 포함한 디바이스 전체 값이다. 그래서 추적기를 빼 "엔진 밖"을 내지 않는다(Scope Device).
@@ -506,7 +506,7 @@ namespace sw
 
             // GPU 메모리 총량 · 남은 양은 벤더 확장에만 있다. 없으면 드라이버 값은 "모름" 이다(queryGPUMemoryBudgetInternal).
             _bNvxMemoryInfo = OpenGLRHIUtil::hasGlExtension( "GL_NVX_gpu_memory_info" ) ? SW_TRUE : SW_FALSE;
-            _bAtiMemInfo    = OpenGLRHIUtil::hasGlExtension( "GL_ATI_meminfo" ) ? SW_TRUE : SW_FALSE;
+            _bAtiMemoryInfo = OpenGLRHIUtil::hasGlExtension( "GL_ATI_meminfo" ) ? SW_TRUE : SW_FALSE;
 
             // 정점 스테이지의 SSBO 한도를 실제로 물어본다. GL 4.3 스펙이 요구하는 최소값은 0 이다.
             // 정점 셰이더에서 구조버퍼를 읽는 것이 보장된 기능이 아니다. 이 엔진은 정점 셰이더에서
@@ -617,15 +617,15 @@ namespace sw
             glGenVertexArrays( 1, &_meshVao ); // 속성은 드로우 때 PSO 의 형식 표대로 켠다 — 사본과 다른 칸만(bindVertexInputsForDraw)
             _meshVaoAttribShadow.reset();
 
-            GLuint defaultTex{ 0 };
-            glGenTextures( 1, &defaultTex );
-            glBindTexture( GL_TEXTURE_2D, defaultTex );
+            GLuint defaultTexture{ 0 };
+            glGenTextures( 1, &defaultTexture );
+            glBindTexture( GL_TEXTURE_2D, defaultTexture );
             const uint32 whitePixel = 0xFFFFFFFF;
             glTexImage2D( GL_TEXTURE_2D, 0, GL_RGBA8, 1, 1, 0, GL_RGBA, GL_UNSIGNED_BYTE, &whitePixel );
             glTexParameteri( GL_TEXTURE_2D, GL_TEXTURE_MIN_FILTER, GL_NEAREST );
             glTexParameteri( GL_TEXTURE_2D, GL_TEXTURE_MAG_FILTER, GL_NEAREST );
             glBindTexture( GL_TEXTURE_2D, 0 );
-            _defaultTexture = defaultTex;
+            _defaultTexture = defaultTexture;
 
             // 유닛에 거는 샘플러 셋도 정적 샘플러 서술 표(RHIStaticSamplerDesc)에서 필터 · 주소를 읽는다. GL 만 정하는 것은 축소 필터의 밉 모드다.
             constexpr auto kArrMagFilter    = makeKeyedEnumTable<RHISamplerFilter, GLint>( {
@@ -674,7 +674,7 @@ namespace sw
                 const bool bMaterialUnit = ( shaderslot::kMaterialTexture0 <= unit && unit < shaderslot::kMaterialTexture0 + shaderslot::kMaterialTextureCount );
                 // 엔진 텍스처 칸의 GL 유닛은 레지스터 번호 그대로다(t32..).
                 const bool bEngineUnit = ( shaderslot::kEngineTexture0 <= unit && unit < shaderslot::kEngineTexture0 + shaderslot::kEngineTextureCount );
-                glBindTextureUnit( unit, defaultTex );
+                glBindTextureUnit( unit, defaultTexture );
                 if ( bMaterialUnit )
                     glBindSampler( unit, materialSampler );
                 else if ( bEngineUnit )

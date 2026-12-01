@@ -116,13 +116,13 @@ SW_TEST_CASE( RestaurantGameModeTest, RestaurantWithoutShopsDoesNotOpen )
     GameObjectManager            manager;
     RestaurantGameModeComponent* pGameMode = manager.createGameObject( hashed_string( "Director" ) )->addComponent<RestaurantGameModeComponent>();
     SW_REQUIRE_NOT_NULL( pGameMode );
-    const TypeInfo* const pType                                                      = RestaurantGameModeComponent::StaticType(); // 가게 카탈로그만 빠진 디렉터 — 필수 소리 칸은 씬과 같은 값이다
-    *pType->findProperty( "_buySound" )->getValuePtr<hashed_string>( pGameMode )     = hashed_string( "RestaurantBuy" );
-    *pType->findProperty( "_stationSound" )->getValuePtr<hashed_string>( pGameMode ) = hashed_string( "RestaurantStation" );
-    *pType->findProperty( "_openSound" )->getValuePtr<hashed_string>( pGameMode )    = hashed_string( "RestaurantOpen" );
-    *pType->findProperty( "_closeSound" )->getValuePtr<hashed_string>( pGameMode )   = hashed_string( "RestaurantClose" );
-    *pType->findProperty( "_wonSound" )->getValuePtr<hashed_string>( pGameMode )     = hashed_string( "RestaurantWon" );
-    *pType->findProperty( "_lostSound" )->getValuePtr<hashed_string>( pGameMode )    = hashed_string( "RestaurantLost" );
+    const TypeInfo* const pType                                                          = RestaurantGameModeComponent::StaticType(); // 가게 카탈로그만 빠진 디렉터 — 필수 소리 칸은 씬과 같은 값이다
+    *pType->findProperty( "_buySound" )->getValuePointer<hashed_string>( pGameMode )     = hashed_string( "RestaurantBuy" );
+    *pType->findProperty( "_stationSound" )->getValuePointer<hashed_string>( pGameMode ) = hashed_string( "RestaurantStation" );
+    *pType->findProperty( "_openSound" )->getValuePointer<hashed_string>( pGameMode )    = hashed_string( "RestaurantOpen" );
+    *pType->findProperty( "_closeSound" )->getValuePointer<hashed_string>( pGameMode )   = hashed_string( "RestaurantClose" );
+    *pType->findProperty( "_wonSound" )->getValuePointer<hashed_string>( pGameMode )     = hashed_string( "RestaurantWon" );
+    *pType->findProperty( "_lostSound" )->getValuePointer<hashed_string>( pGameMode )    = hashed_string( "RestaurantLost" );
     manager.beginPlay();
     SW_EXPECT_FALSE( pGameMode->isStarted() );
     manager.endPlay();
