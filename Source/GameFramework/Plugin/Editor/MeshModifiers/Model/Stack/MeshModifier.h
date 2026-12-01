@@ -147,6 +147,19 @@ namespace sw::editor
 namespace sw::editor
 {
     /**
+     * @struct MeshModifierParamRange
+     * @brief 수 매개변수의 [하한, 상한]입니다. 여러 모디파이어가 함께 쓰는 범위는 `MeshModifier::k*Range` 에 이름을 두고 가져다 씁니다.
+     */
+    struct MeshModifierParamRange
+    {
+        float32 _min{ 0.0f }; ///< 수 종류의 하한(NumberList 는 원소마다)
+        float32 _max{ 1.0f }; ///< 수 종류의 상한. 목록 종류(`CurveList` · `ReferenceList`)는 항목 수 상한
+    };
+} // namespace sw::editor
+
+namespace sw::editor
+{
+    /**
      * @brief 매개변수 하나의 선언입니다. 모디파이어 생성자가 `addParam` 으로 냅니다.
      * @details `_pHint` 뒤의 칸은 모두 패널 표시용 선택 칸이다(기본값이 있어 기존 선언은 고치지 않는다). 저장 문서 · 값 구조에는 영향이 없다.
      *          긴 위치 초기화 대신 `with*` 함수로 이어 붙인다 — `MeshModifierParamDef{ … }.withLayout( "Shape", "Bend angle", "deg" )`.
@@ -157,8 +170,7 @@ namespace sw::editor
 
         const utf8*                   _pName{ nullptr }; ///< 저장 문서의 키이자 패널 표시 이름(영문, 모디파이어 안에서 유일)
         MeshModifierParamKind         _kind{ MeshModifierParamKind::Float };
-        float32                       _min{ 0.0f };                       ///< 수 종류의 하한(NumberList 는 원소마다)
-        float32                       _max{ 1.0f };                       ///< 수 종류의 상한
+        MeshModifierParamRange        _range{};                           ///< 수 종류의 범위(`MeshModifier::k*Range` 나 그 자리의 하한 · 상한 두 값)
         float3                        _default{ 0.0f, 0.0f, 0.0f };       ///< 스칼라 종류는 `_x` 만 씁니다. 곡선은 (0, `_x`) → (1, `_y`) 직선입니다
         uint32                        _stride{ 1 };                       ///< NumberList 의 항목 하나 원소 수
         const utf8*                   _pHint{ nullptr };                  ///< 참조 · 경로 · 목록의 뜻(영문, 패널 도움말 — 예: "Spline object", "x y z radius strength")
@@ -170,8 +182,8 @@ namespace sw::editor
         const utf8*                   _pRequiredComponentHint{ nullptr }; ///< Reference 고르기에서 걸러 볼 컴포넌트 타입 이름(예: "SplineComponent")
         const utf8*                   _pAssetFilterHint{ nullptr };       ///< AssetPath 슬롯이 받을 확장자(예: ".pc2"). 없으면 모두 받습니다
 
-        /** @brief 목록 종류(`CurveList` · `ReferenceList`)가 받는 항목 수 상한입니다. `_max` 가 1 이상이면 그 값, 아니면 안전한 기본값입니다. */
-        size_t getListLimit() const { return _max >= 1.0f ? static_cast<size_t>( _max ) : kDefaultListLimit; }
+        /** @brief 목록 종류(`CurveList` · `ReferenceList`)가 받는 항목 수 상한입니다. `_range._max` 가 1 이상이면 그 값, 아니면 안전한 기본값입니다. */
+        size_t getListLimit() const { return _range._max >= 1.0f ? static_cast<size_t>( _range._max ) : kDefaultListLimit; }
 
         /** @brief 구역 · 툴팁 · 단위를 넣은 사본을 냅니다. */
         MeshModifierParamDef withLayout( const utf8* pGroup, const utf8* pTooltip, const utf8* pUnit = nullptr ) const
@@ -388,6 +400,27 @@ namespace sw::editor
         static constexpr uint32 kGPUTextureResolution = SW_MODIFIER_TEXTURE_RESOLUTION;
         /** @brief 스플라인 입력의 GPU 표본 구간 수입니다(표본은 하나 더 - 위치 · 접선 · 단면 축을 싣는다). */
         static constexpr uint32 kGPUPathSegmentCount = SW_MODIFIER_PATH_SEGMENTS;
+        // 여러 모디파이어가 함께 쓰는 매개변수 범위. 한 모디파이어만 쓰는 범위는 선언 자리에 두 값으로 둔다
+        static constexpr MeshModifierParamRange kAngleRange{ -360.0f, 360.0f };               ///< 각도 한 바퀴 안(deg)
+        static constexpr MeshModifierParamRange kDirectionRange{ -180.0f, 180.0f };           ///< 방향 각도(deg)
+        static constexpr MeshModifierParamRange kMultiTurnRange{ -3600.0f, 3600.0f };         ///< 여러 바퀴 각도 · 초당 각속도(deg, deg/s)
+        static constexpr MeshModifierParamRange kWavelengthRange{ 0.001f, 1000.0f };          ///< 0 이 될 수 없는 길이(파장 · 반경, m)
+        static constexpr MeshModifierParamRange kFrequencyRange{ 0.001f, 100.0f };            ///< 0 이 될 수 없는 주파수
+        static constexpr MeshModifierParamRange kStretchRange{ 0.01f, 100.0f };               ///< 0 이 될 수 없는 배율
+        static constexpr MeshModifierParamRange kExponentRange{ 0.1f, 8.0f };                 ///< 감쇠 · 곡률 지수
+        static constexpr MeshModifierParamRange kGrowthRange{ -1.0f, 10.0f };                 ///< 비율 증감(-1 이면 0 으로 줄어든다)
+        static constexpr MeshModifierParamRange kFactorRange{ 0.0f, 10.0f };                  ///< 0 이상 배율
+        static constexpr MeshModifierParamRange kSignedFactorRange{ -10.0f, 10.0f };          ///< 부호 있는 배율 · 세기
+        static constexpr MeshModifierParamRange kAmountRange{ 0.0f, 100.0f };                 ///< 0 이상 크기(반경 · 진폭 · 감쇠)
+        static constexpr MeshModifierParamRange kSignedAmountRange{ -100.0f, 100.0f };        ///< 부호 있는 크기(진폭 · 오프셋 · 세기)
+        static constexpr MeshModifierParamRange kPositionRange{ -1000.0f, 1000.0f };          ///< 모디파이어 공간 위치(m)
+        static constexpr MeshModifierParamRange kDistanceRange{ 0.0f, 10000.0f };             ///< 0 이상 거리(m)
+        static constexpr MeshModifierParamRange kSignedDistanceRange{ -10000.0f, 10000.0f };  ///< 부호 있는 거리(m)
+        static constexpr MeshModifierParamRange kFarDistanceRange{ 0.0f, 100000.0f };         ///< 0 이상 먼 거리(m)
+        static constexpr MeshModifierParamRange kWorldPositionRange{ -100000.0f, 100000.0f }; ///< 월드 좌표(m)
+        static constexpr MeshModifierParamRange kSeedRange{ 0.0f, 65535.0f };                 ///< 난수 씨앗(Int)
+        static constexpr MeshModifierParamRange kTextureChannelRange{ 0.0f, 4.0f };           ///< `packGPUTextureGrid` 채널(0 R · 1 G · 2 B · 3 A · 4 밝기)
+
         /** @brief 패널 추가 메뉴의 툴팁으로 보일 설명 한 줄(영문)입니다. 기본은 빈 글입니다. */
         virtual const utf8* getDescription() const { return ""; }
 

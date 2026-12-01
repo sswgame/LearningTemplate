@@ -58,7 +58,7 @@ SW_TEST_CASE( TerrainAssetBytesTest, LayerWeightsRefuseTruncationAndCraftedSize 
     LayerWeightsAsset source;
     source._width  = 1;
     source._height = 1;
-    source._bytes.assign( LayerWeightsAsset::kLayerCount, uint8{ 7 } );
+    source._bytes.assign( SurfaceLayerWeights::kLayerCount, uint8{ 7 } );
     vector<uint8> bytes;
     source.saveToMemory( bytes );
 
@@ -103,10 +103,10 @@ SW_TEST_CASE( TerrainAssetBytesTest, EditorSaveRoundTripKeepsBytes )
     LayerWeightsAsset splat;
     splat._width  = 2;
     splat._height = 1;
-    splat._bytes.assign( static_cast<size_t>( splat._width ) * splat._height * LayerWeightsAsset::kLayerCount, uint8{ 0 } );
-    splat._bytes[0]                                  = 255;
-    splat._bytes[LayerWeightsAsset::kLayerCount]     = 128;
-    splat._bytes[LayerWeightsAsset::kLayerCount + 3] = 127;
+    splat._bytes.assign( static_cast<size_t>( splat._width ) * splat._height * SurfaceLayerWeights::kLayerCount, uint8{ 0 } );
+    splat._bytes[0]                                    = 255;
+    splat._bytes[SurfaceLayerWeights::kLayerCount]     = 128;
+    splat._bytes[SurfaceLayerWeights::kLayerCount + 3] = 127;
     vector<uint8> splatBytes;
     splat.saveToMemory( splatBytes );
 

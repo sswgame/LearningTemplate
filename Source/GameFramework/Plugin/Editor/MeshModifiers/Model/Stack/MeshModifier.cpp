@@ -471,9 +471,9 @@ namespace sw::editor
         else if ( def._kind == MeshModifierParamKind::Axis )
             clamped = MathUtil::clamp( MathUtil::floor( value + 0.5f ), 0.0f, 2.0f );
         else if ( def._kind == MeshModifierParamKind::Int )
-            clamped = MathUtil::clamp( MathUtil::floor( value + 0.5f ), def._min, def._max );
+            clamped = MathUtil::clamp( MathUtil::floor( value + 0.5f ), def._range._min, def._range._max );
         else
-            clamped = MathUtil::clamp( value, def._min, def._max );
+            clamped = MathUtil::clamp( value, def._range._min, def._range._max );
         _listParamValue[paramIndex]._value._x = clamped;
     }
 
@@ -485,8 +485,8 @@ namespace sw::editor
         const bool bFinite = value.isFinite();
         if ( bFinite == false )
             return;
-        _listParamValue[paramIndex]._value = float3{ MathUtil::clamp( value._x, def._min, def._max ), MathUtil::clamp( value._y, def._min, def._max ),
-                                                     MathUtil::clamp( value._z, def._min, def._max ) };
+        _listParamValue[paramIndex]._value = float3{ MathUtil::clamp( value._x, def._range._min, def._range._max ), MathUtil::clamp( value._y, def._range._min, def._range._max ),
+                                                     MathUtil::clamp( value._z, def._range._min, def._range._max ) };
     }
 
     void MeshModifier::setCurveKeys( uint32 paramIndex, const vector<float2>& listKey )
@@ -515,7 +515,7 @@ namespace sw::editor
         for ( size_t index = 0; index < count; ++index )
         {
             const float32 value = listNumber[index];
-            outListNumber.push_back( MathUtil::isFinite( value ) ? MathUtil::clamp( value, def._min, def._max ) : 0.0f );
+            outListNumber.push_back( MathUtil::isFinite( value ) ? MathUtil::clamp( value, def._range._min, def._range._max ) : 0.0f );
         }
     }
 
