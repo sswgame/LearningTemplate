@@ -61,7 +61,7 @@ namespace
             return settings;
         }
 
-        /** @brief 새로 보임 하나(엔티티 하나)를 씁니다 — 머리는 보내는 쪽과 같은 칸 선언(`MMOEntityEnterHeader`)이다. */
+        /** @brief 새로 보임 하나(엔티티 하나)를 씁니다 — 머리는 보내는 쪽과 같은 칸 선언(`MMONetObjectEnterHeader`)이다. */
         static vector<uint8> writeEnter( uint32 tick, uint32 entityID, uint64 staticID, const float3& position )
         {
             BitWriter writer;
@@ -69,7 +69,7 @@ namespace
             writer.writeBits( 0, 8 ); // 월드 세대
             writer.writeVarUint( tick );
             writer.writeBool( true );
-            MMOEntityEnterHeader header;
+            MMONetObjectEnterHeader header;
             header._header._entityID = entityID;
             header._header._position = position;
             header._typeID           = 1;
@@ -81,7 +81,7 @@ namespace
             return writer.getBytes();
         }
 
-        /** @brief 갱신 하나(엔티티 하나)를 씁니다 — 머리는 `MMOEntityUpdateHeader` 다. */
+        /** @brief 갱신 하나(엔티티 하나)를 씁니다 — 머리는 `MMONetObjectUpdateHeader` 다. */
         static vector<uint8> writeUpdate( uint32 tick, uint32 entityID, const float3& position )
         {
             BitWriter writer;
@@ -89,7 +89,7 @@ namespace
             writer.writeBits( 0, 8 ); // 월드 세대
             writer.writeVarUint( tick );
             writer.writeBool( true );
-            MMOEntityUpdateHeader header;
+            MMONetObjectUpdateHeader header;
             header._entityID    = entityID;
             header._position    = position;
             const bool bWritten = ReplicatedLayout::writeFull( header, writer );
@@ -152,7 +152,7 @@ SW_TEST_CASE( NetMMOStreamingTest, ClientHoldsEnterUntilCellStreamed )
 
     SW_EXPECT_TRUE( NetHandleResult::Handled == view.handleMessage( 0, Internal::writeEnter( 7, 42, 0, float3{ 1.0f, 0.0f, 1.0f } ) ) );
     SW_EXPECT_EQUAL( 0, view.getEntityCount() );
-    SW_EXPECT_EQUAL( 1, view.getHeldEntityCount() );
+    SW_EXPECT_EQUAL( 1, view.getHeldNetObjectCount() );
     // 보류 중 갱신: 새 틱은 받아 두고 오래된 틱은 버린다. 사건은 없다.
     (void)view.handleMessage( 0, Internal::writeUpdate( 9, 42, float3{ 3.0f, 0.0f, 3.0f } ) );
     (void)view.handleMessage( 0, Internal::writeUpdate( 8, 42, float3{ 2.0f, 0.0f, 2.0f } ) );
@@ -167,14 +167,14 @@ SW_TEST_CASE( NetMMOStreamingTest, ClientHoldsEnterUntilCellStreamed )
     view.pollEvents( listEvent );
     SW_REQUIRE_EQUAL( static_cast<size_t>( 1 ), listEvent.size() );
     SW_EXPECT_TRUE( listEvent[0]._kind == MMOClientEvent::Kind::Entered && listEvent[0]._entityID == 42u );
-    SW_EXPECT_EQUAL( 0, view.getHeldEntityCount() );
-    const MMOEntity* pEntity = view.findEntity( 42 );
+    SW_EXPECT_EQUAL( 0, view.getHeldNetObjectCount() );
+    const MMONetObject* pEntity = view.findNetObject( 42 );
     SW_REQUIRE_TRUE( pEntity != nullptr );
     SW_EXPECT_EQUAL( 3.0f, pEntity->_position._value._x );
 
     // 셀이 이미 올라 있으면 보류 없이 곧바로 보인다. 보류 중 사라짐은 사건 없이 버린다.
     SW_EXPECT_TRUE( NetHandleResult::Handled == view.handleMessage( 0, Internal::writeEnter( 10, 43, 0, float3{} ) ) );
-    SW_EXPECT_TRUE( view.findEntity( 43 ) != nullptr );
+    SW_EXPECT_TRUE( view.findNetObject( 43 ) != nullptr );
     world._bStreamed = SW_FALSE;
     (void)view.handleMessage( 0, Internal::writeEnter( 11, 44, 0, float3{} ) );
     (void)view.handleMessage( 0, Internal::writeLeave( 44 ) );
@@ -183,7 +183,7 @@ SW_TEST_CASE( NetMMOStreamingTest, ClientHoldsEnterUntilCellStreamed )
     SW_EXPECT_EQUAL( 1, Internal::countEvents( listEvent, MMOClientEvent::Kind::Entered, 43 ) );
     SW_EXPECT_EQUAL( 0, Internal::countEvents( listEvent, MMOClientEvent::Kind::Entered, 44 ) );
     SW_EXPECT_EQUAL( 0, Internal::countEvents( listEvent, MMOClientEvent::Kind::Left, 44 ) );
-    SW_EXPECT_EQUAL( 0, view.getHeldEntityCount() );
+    SW_EXPECT_EQUAL( 0, view.getHeldNetObjectCount() );
 }
 
 /** @brief [NetMMOStreamingTest] 셀이 끝내 오르지 않으면 시한 뒤 경고하고 동적 엔티티는 보이고 정적 엔티티는 사라짐이 올 때까지 계속 보류한다(경고는 한 번) — 시한 전에는 그대로 보류한다 */
@@ -197,18 +197,18 @@ SW_TEST_CASE( NetMMOStreamingTest, ClientHoldTimesOutWithWarning )
     (void)view.handleMessage( 0, Internal::writeEnter( 1, 50, 0, float3{} ) );
     (void)view.handleMessage( 0, Internal::writeEnter( 1, 51, 9, float3{} ) );
     view.update( Internal::kTimeoutSeconds * 0.5f );
-    SW_EXPECT_EQUAL( 2, view.getHeldEntityCount() );
+    SW_EXPECT_EQUAL( 2, view.getHeldNetObjectCount() );
     view.update( Internal::kTimeoutSeconds * 0.5f );
     view.update( Internal::kTimeoutSeconds ); // 시한을 이미 넘겼다 — 경고를 되풀이하지 않는다
-    SW_EXPECT_EQUAL( 1, view.getHeldEntityCount() );
-    SW_EXPECT_TRUE( view.findEntity( 50 ) != nullptr );
-    SW_EXPECT_TRUE( view.findEntity( 51 ) == nullptr );
+    SW_EXPECT_EQUAL( 1, view.getHeldNetObjectCount() );
+    SW_EXPECT_TRUE( view.findNetObject( 50 ) != nullptr );
+    SW_EXPECT_TRUE( view.findNetObject( 51 ) == nullptr );
     vector<MMOClientEvent> listEvent;
     view.pollEvents( listEvent );
     SW_EXPECT_EQUAL( 1, Internal::countEvents( listEvent, MMOClientEvent::Kind::Entered, 50 ) );
     SW_EXPECT_EQUAL( 1, static_cast<int32>( listEvent.size() ) ); // 정적 엔티티는 스폰하지도 묶지도 않는다
     (void)view.handleMessage( 0, Internal::writeLeave( 51 ) );
-    SW_EXPECT_EQUAL( 0, view.getHeldEntityCount() );
+    SW_EXPECT_EQUAL( 0, view.getHeldNetObjectCount() );
     SW_EXPECT_EQUAL( 1, view.getEntityCount() );
 }
 
@@ -223,7 +223,7 @@ SW_TEST_CASE( NetMMOStreamingTest, StaticEntityBindsToCellObjectWithoutSpawn )
     MMOClientView view;
     SW_REQUIRE_TRUE( view.setWorld( world, Internal::makeViewConfig() ) );
     (void)view.handleMessage( 0, Internal::writeEnter( 1, 60, kFileID, float3{} ) );
-    SW_EXPECT_EQUAL( 1, view.getHeldEntityCount() );
+    SW_EXPECT_EQUAL( 1, view.getHeldNetObjectCount() );
     world._mapStaticObject[kFileID] = kObjectID;
     view.update( Internal::kTickSeconds );
     (void)view.handleMessage( 0, Internal::writeUpdate( 2, 60, float3{ 1.0f, 0.0f, 0.0f } ) );
@@ -240,7 +240,7 @@ SW_TEST_CASE( NetMMOStreamingTest, StaticEntityBindsToCellObjectWithoutSpawn )
     MMOClientView noWorld;
     SW_EXPECT_TRUE( NetHandleResult::Handled == noWorld.handleMessage( 0, Internal::writeEnter( 1, 61, kFileID, float3{} ) ) );
     SW_EXPECT_EQUAL( 0, noWorld.getEntityCount() );
-    SW_EXPECT_EQUAL( 1, noWorld.getHeldEntityCount() );
+    SW_EXPECT_EQUAL( 1, noWorld.getHeldNetObjectCount() );
 }
 
 /** @brief [NetMMOStreamingTest] 보류 시한이 없는 설정(기본값 0)은 거절된다 — 기본값으로 메우지 않는다. 월드를 떼면 보류한 동적 엔티티는 보이고 정적 엔티티는 계속 보류한다 */
@@ -253,11 +253,11 @@ SW_TEST_CASE( NetMMOStreamingTest, WorldRequiresTimeoutAndDetachReleasesDynamic 
     SW_REQUIRE_TRUE( view.setWorld( world, Internal::makeViewConfig() ) );
     (void)view.handleMessage( 0, Internal::writeEnter( 1, 70, 0, float3{} ) );
     (void)view.handleMessage( 0, Internal::writeEnter( 1, 71, 9, float3{} ) );
-    SW_EXPECT_EQUAL( 2, view.getHeldEntityCount() );
+    SW_EXPECT_EQUAL( 2, view.getHeldNetObjectCount() );
     view.detachWorld();
-    SW_EXPECT_EQUAL( 1, view.getHeldEntityCount() );
-    SW_EXPECT_TRUE( view.findEntity( 70 ) != nullptr );
-    SW_EXPECT_TRUE( view.findEntity( 71 ) == nullptr );
+    SW_EXPECT_EQUAL( 1, view.getHeldNetObjectCount() );
+    SW_EXPECT_TRUE( view.findNetObject( 70 ) != nullptr );
+    SW_EXPECT_TRUE( view.findNetObject( 71 ) == nullptr );
 }
 
 /**
@@ -272,18 +272,18 @@ SW_TEST_CASE( NetMMOStreamingTest, ReenterOfVisibleEntityNeverSplitsOrDoublesEve
     (void)view.handleMessage( 0, Internal::writeEnter( 1, 80, 0, float3{} ) );
     world._bStreamed = SW_TRUE;
     view.update( Internal::kTickSeconds );
-    SW_REQUIRE_TRUE( view.findEntity( 80 ) != nullptr );
+    SW_REQUIRE_TRUE( view.findNetObject( 80 ) != nullptr );
 
     world._bStreamed = SW_FALSE; // 다시 온 새로 보임의 자리 셀은 오르지 않았다
     (void)view.handleMessage( 0, Internal::writeEnter( 2, 80, 0, float3{ 4.0f, 0.0f, 0.0f } ) );
-    SW_EXPECT_EQUAL( 0, view.getHeldEntityCount() );
+    SW_EXPECT_EQUAL( 0, view.getHeldNetObjectCount() );
     SW_EXPECT_EQUAL( 1, view.getEntityCount() );
-    SW_EXPECT_EQUAL( 4.0f, view.findEntity( 80 )->_position._value._x );
+    SW_EXPECT_EQUAL( 4.0f, view.findNetObject( 80 )->_position._value._x );
     (void)view.handleMessage( 0, Internal::writeLeave( 80 ) );
     world._bStreamed = SW_TRUE;
     view.update( Internal::kTickSeconds ); // 남은 보류가 없어 다시 보이지 않는다
     SW_EXPECT_EQUAL( 0, view.getEntityCount() );
-    SW_EXPECT_EQUAL( 0, view.getHeldEntityCount() );
+    SW_EXPECT_EQUAL( 0, view.getHeldNetObjectCount() );
 
     vector<MMOClientEvent> listEvent;
     view.pollEvents( listEvent );
@@ -303,14 +303,14 @@ SW_TEST_CASE( NetMMOStreamingTest, SecondBindToSameCellObjectIsRefused )
     SW_REQUIRE_TRUE( view.setWorld( world, Internal::makeViewConfig() ) );
     (void)view.handleMessage( 0, Internal::writeEnter( 1, 90, kFileID, float3{} ) );
     (void)view.handleMessage( 0, Internal::writeEnter( 1, 91, kFileID, float3{} ) );
-    SW_EXPECT_TRUE( view.findEntity( 90 ) != nullptr );
-    SW_EXPECT_EQUAL( 1, view.getHeldEntityCount() );
+    SW_EXPECT_TRUE( view.findNetObject( 90 ) != nullptr );
+    SW_EXPECT_EQUAL( 1, view.getHeldNetObjectCount() );
     view.update( Internal::kTimeoutSeconds );
-    SW_EXPECT_TRUE( view.findEntity( 91 ) == nullptr );
+    SW_EXPECT_TRUE( view.findNetObject( 91 ) == nullptr );
 
     (void)view.handleMessage( 0, Internal::writeLeave( 90 ) );
     view.update( Internal::kTickSeconds );
-    SW_EXPECT_TRUE( view.findEntity( 91 ) != nullptr );
+    SW_EXPECT_TRUE( view.findNetObject( 91 ) != nullptr );
     vector<MMOClientEvent> listEvent;
     view.pollEvents( listEvent );
     SW_EXPECT_EQUAL( 1, Internal::countEvents( listEvent, MMOClientEvent::Kind::Bound, 90 ) );
@@ -341,29 +341,29 @@ SW_TEST_CASE( NetMMOStreamingTest, ObserverStreamingSourceIsValidated )
     SW_REQUIRE_TRUE( StreamingCellGrid::tryCreate( cellGridDef, cellGrid ) );
     MMOReplicator server;
     SW_REQUIRE_TRUE( server.initialize( &cluster.getServer(), mmoSettings, cellGrid ) );
-    MMOEntity avatar;
+    MMONetObject avatar;
     avatar._entityID = 1;
     avatar._position = AbsolutePosition{
         float3{ 5.0f, 0.0f, 10.0f }
     };
-    server.setEntity( avatar );
+    server.setNetObject( avatar );
     avatar._entityID = 2;
     avatar._position = AbsolutePosition{
         float3{ 150.0f, 0.0f, 10.0f }
     };
-    server.setEntity( avatar );
+    server.setNetObject( avatar );
     server.setObserver( 0, 1 );
     server.setObserver( 1, 2 );
 
     SW_EXPECT_FALSE( server.setObserverStreaming( 1, 200.0f, Priority::High ) ); // 상한을 주지 않았다
     mmoSettings._maxStreamingRadius = 300.0f;
     SW_REQUIRE_TRUE( server.initialize( &cluster.getServer(), mmoSettings, cellGrid ) );
-    server.setEntity( avatar );
+    server.setNetObject( avatar );
     avatar._entityID = 1;
     avatar._position = AbsolutePosition{
         float3{ 5.0f, 0.0f, 10.0f }
     };
-    server.setEntity( avatar );
+    server.setNetObject( avatar );
     server.setObserver( 0, 1 );
     server.setObserver( 1, 2 );
     SW_EXPECT_TRUE( server.setObserverStreaming( 1, 200.0f, Priority::High ) );
@@ -496,15 +496,15 @@ namespace
                 const uint32 entityID = kStaticBase + static_cast<uint32>( fileID );
                 if ( serverWorld.findStaticObject( fileID ) == 0 )
                 {
-                    _server.removeEntity( entityID );
+                    _server.removeNetObject( entityID );
                     continue;
                 }
-                MMOEntity crate;
+                MMONetObject crate;
                 crate._entityID = entityID;
                 crate._typeID   = 3;
                 crate._staticID = fileID;
                 crate._position = AbsolutePosition{ getCratePosition( x ) };
-                _server.setEntity( crate );
+                _server.setNetObject( crate );
             }
         }
 
@@ -518,11 +518,11 @@ namespace
             {
                 for ( int32 index = 0; index < kClientCount; ++index )
                 {
-                    MMOEntity avatar;
+                    MMONetObject avatar;
                     avatar._entityID = index == 0 ? kAvatarA : kAvatarB;
                     avatar._typeID   = 1;
                     avatar._position = AbsolutePosition{ _arrAvatar[index] };
-                    _server.setEntity( avatar );
+                    _server.setNetObject( avatar );
                 }
                 syncStaticEntities();
                 _server.updateAndFeedStreaming( NetMMOStreamingTestInternal::kTickSeconds, getStreaming( _serverScene ) );
@@ -582,9 +582,9 @@ SW_TEST_CASE( NetMMOStreamingTest, TwoClientsAcrossCellsReplicateOnlyRelevantWit
     SW_EXPECT_EQUAL( ( 1u << 0 ) | ( 1u << 1 ) | ( 1u << 6 ) | ( 1u << 7 ) | ( 1u << 8 ), Rig::collectLoadedMask( rig._serverScene ) );
     SW_EXPECT_EQUAL( 2, rig._server.getVisibleCount( 0 ) ); // 자기 + 셀 0 상자
     SW_EXPECT_EQUAL( 2, rig._server.getVisibleCount( 1 ) ); // 자기 + 셀 7 상자
-    SW_EXPECT_TRUE( rig._arrView[0].findEntity( Rig::kAvatarA ) != nullptr );
-    SW_EXPECT_TRUE( rig._arrView[0].findEntity( Rig::kAvatarB ) == nullptr ); // 다른 셀 — 보이지 않는다
-    const MMOEntity* pCrate0 = rig._arrView[0].findEntity( Rig::kStaticBase + 1 );
+    SW_EXPECT_TRUE( rig._arrView[0].findNetObject( Rig::kAvatarA ) != nullptr );
+    SW_EXPECT_TRUE( rig._arrView[0].findNetObject( Rig::kAvatarB ) == nullptr ); // 다른 셀 — 보이지 않는다
+    const MMONetObject* pCrate0 = rig._arrView[0].findNetObject( Rig::kStaticBase + 1 );
     SW_REQUIRE_TRUE( pCrate0 != nullptr );
     SW_EXPECT_EQUAL( 1, NetMMOStreamingTestInternal::countEvents( rig._arrListEvent[0], MMOClientEvent::Kind::Bound, Rig::kStaticBase + 1 ) );
     // 묶인 것은 클라이언트 A 씬이 셀 0 에서 지은 그 상자다(새 오브젝트가 아니다).
@@ -592,14 +592,14 @@ SW_TEST_CASE( NetMMOStreamingTest, TwoClientsAcrossCellsReplicateOnlyRelevantWit
     SW_EXPECT_EQUAL( worldA.findStaticObject( 1 ), NetMMOStreamingTestInternal::findBoundObject( rig._arrListEvent[0], Rig::kStaticBase + 1 ) );
     // B 는 셀 7 이 오르지 않아 자기 아바타 · 셀 7 상자를 보류 중이다.
     SW_EXPECT_EQUAL( 0, rig._arrView[1].getEntityCount() );
-    SW_EXPECT_EQUAL( 2, rig._arrView[1].getHeldEntityCount() );
+    SW_EXPECT_EQUAL( 2, rig._arrView[1].getHeldNetObjectCount() );
 
     // 2) B 의 셀이 오르면 보류가 풀려 보인다.
     rig._arrClientStreams[1] = true;
     rig.runTicks( 3 );
-    SW_EXPECT_EQUAL( 0, rig._arrView[1].getHeldEntityCount() );
-    SW_EXPECT_TRUE( rig._arrView[1].findEntity( Rig::kAvatarB ) != nullptr );
-    SW_EXPECT_TRUE( rig._arrView[1].findEntity( Rig::kAvatarA ) == nullptr );
+    SW_EXPECT_EQUAL( 0, rig._arrView[1].getHeldNetObjectCount() );
+    SW_EXPECT_TRUE( rig._arrView[1].findNetObject( Rig::kAvatarB ) != nullptr );
+    SW_EXPECT_TRUE( rig._arrView[1].findNetObject( Rig::kAvatarA ) == nullptr );
     SW_EXPECT_EQUAL( 1, NetMMOStreamingTestInternal::countEvents( rig._arrListEvent[1], MMOClientEvent::Kind::Entered, Rig::kAvatarB ) );
     SW_EXPECT_EQUAL( 1, NetMMOStreamingTestInternal::countEvents( rig._arrListEvent[1], MMOClientEvent::Kind::Bound, Rig::kStaticBase + 8 ) );
 
@@ -607,9 +607,9 @@ SW_TEST_CASE( NetMMOStreamingTest, TwoClientsAcrossCellsReplicateOnlyRelevantWit
     rig._arrAvatar[1] = float3{ 14.0f, 0.0f, 10.0f };
     rig.runTicks( 10 );
     SW_EXPECT_EQUAL( ( 1u << 0 ) | ( 1u << 1 ), Rig::collectLoadedMask( rig._serverScene ) );
-    SW_EXPECT_TRUE( rig._arrView[0].findEntity( Rig::kAvatarB ) != nullptr );
-    SW_EXPECT_TRUE( rig._arrView[1].findEntity( Rig::kAvatarA ) != nullptr );
-    SW_EXPECT_TRUE( rig._arrView[1].findEntity( Rig::kStaticBase + 8 ) == nullptr );
+    SW_EXPECT_TRUE( rig._arrView[0].findNetObject( Rig::kAvatarB ) != nullptr );
+    SW_EXPECT_TRUE( rig._arrView[1].findNetObject( Rig::kAvatarA ) != nullptr );
+    SW_EXPECT_TRUE( rig._arrView[1].findNetObject( Rig::kStaticBase + 8 ) == nullptr );
     SW_EXPECT_EQUAL( 1, NetMMOStreamingTestInternal::countEvents( rig._arrListEvent[1], MMOClientEvent::Kind::Unbound, Rig::kStaticBase + 8 ) );
     SW_EXPECT_EQUAL( 1, NetMMOStreamingTestInternal::countEvents( rig._arrListEvent[1], MMOClientEvent::Kind::Bound, Rig::kStaticBase + 1 ) );
     SW_EXPECT_EQUAL( worldB.findStaticObject( 1 ), NetMMOStreamingTestInternal::findBoundObject( rig._arrListEvent[1], Rig::kStaticBase + 1 ) );

@@ -173,7 +173,7 @@ SW_TEST_CASE( HubNetSessionTest, ServerAuthorityLoopReachesTheClient )
     SW_REQUIRE_TRUE( agent._avatarID != 0u );
     SW_EXPECT_EQUAL( 1, agent._shownLevel );
     SW_EXPECT_EQUAL( 1, rig._server.getOnlineCount() );
-    SW_EXPECT_TRUE( rig._arrClient[0].getView().findEntity( kNearCreatureID ) != nullptr );
+    SW_EXPECT_TRUE( rig._arrClient[0].getView().findNetObject( kNearCreatureID ) != nullptr );
 
     rig.defeat( rig._server, 0, kNearCreatureID );
     SW_EXPECT_EQUAL( 3, agent._resultCount );
@@ -182,7 +182,7 @@ SW_TEST_CASE( HubNetSessionTest, ServerAuthorityLoopReachesTheClient )
     SW_EXPECT_EQUAL( 5, agent._shownCoins );
     SW_EXPECT_EQUAL( 1, agent._shownDefeatCount );
     SW_EXPECT_EQUAL( uint64{ 3 }, rig._server.getRemoteCallStats()._invokedCount );
-    SW_EXPECT_TRUE( rig._arrClient[0].getView().findEntity( kNearCreatureID ) == nullptr ); // 쓰러진 짐승은 복제에서 빠진다
+    SW_EXPECT_TRUE( rig._arrClient[0].getView().findNetObject( kNearCreatureID ) == nullptr ); // 쓰러진 짐승은 복제에서 빠진다
 
     // 재사용 대기 중의 공격은 서버가 결과로 거절한다(끊지 않는다).
     SW_EXPECT_NOT_EQUAL( 0u, rig._arrClient[0].callServerFunction( "attackCreature", { ReflectedValue::make( kSideCreatureID ) } ) );

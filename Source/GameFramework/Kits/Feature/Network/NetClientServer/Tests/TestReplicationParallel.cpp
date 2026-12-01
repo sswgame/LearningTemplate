@@ -10,6 +10,7 @@
 
 #include "GameFramework/Kits/Feature/Network/NetClientServer/ReplicationClient.h"
 #include "GameFramework/Kits/Feature/Network/NetClientServer/ReplicationServer.h"
+#include "GameFramework/Kits/Feature/Network/NetClientServer/Tests/ReplicationTestKind.h"
 
 // 권위 서버의 연결별 스냅샷을 작업 스레드에 나눠도 결과가 같은가 — 결정적인 루프백 망에서 한 스레드 · 여러 스레드로 같은 판을 돌려
 // 클라이언트가 받은 바이트를 비교한다(연결마다 독립이라 보낸 내용이 바이트까지 같아야 한다).
@@ -31,11 +32,11 @@ namespace
         class StripedPolicy final : public IReplicationPolicy
         {
         public:
-            bool isRelevant( int32 connectionID, const NetEntityState& entity ) const override
+            bool isRelevant( int32 connectionID, const NetObjectState& entity ) const override
             {
                 return ( entity._entityID + static_cast<uint32>( connectionID ) ) % 3 != 0;
             }
-            float32 computePriority( int32 connectionID, const NetEntityState& entity ) const override
+            float32 computePriority( int32 connectionID, const NetObjectState& entity ) const override
             {
                 return static_cast<float32>( ( entity._entityID * 7u + static_cast<uint32>( connectionID ) * 13u ) % 31u );
             }
@@ -88,7 +89,7 @@ namespace
                 {
                     BitWriter writer;
                     writer.writeVarUint( ( entityID * 31u + tick * ( entityID % 5u ) ) % 1000u );
-                    server.setEntity( entityID, entityID % 4u, writer.getBytes() );
+                    server.setNetObject( entityID, test::kArrIndexedTestType[entityID % 4u], writer.getBytes() );
                 }
                 server.endTick();
                 server.sendSnapshots();

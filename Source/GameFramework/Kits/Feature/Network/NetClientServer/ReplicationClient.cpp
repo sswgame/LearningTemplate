@@ -158,13 +158,13 @@ namespace sw
         outRatio = NetSampleRatio::make( pOutFrom->_tick, pOutTo->_tick, renderTick );
     }
 
-    bool ReplicationClient::findSample( uint32 entityID, uint32 typeID, const NetEntityState*& pOutFrom, const NetEntityState*& pOutTo, NetSampleRatio& outRatio ) const
+    bool ReplicationClient::findSample( uint32 entityID, NetObjectTypeID typeID, const NetObjectState*& pOutFrom, const NetObjectState*& pOutTo, NetSampleRatio& outRatio ) const
     {
         const NetSnapshot* pFrom = nullptr;
         const NetSnapshot* pTo   = nullptr;
         findBracket( pFrom, pTo, outRatio );
-        pOutFrom = pFrom != nullptr ? pFrom->findEntity( entityID ) : nullptr;
-        pOutTo   = pTo != nullptr ? pTo->findEntity( entityID ) : nullptr;
+        pOutFrom = pFrom != nullptr ? pFrom->findNetObject( entityID ) : nullptr;
+        pOutTo   = pTo != nullptr ? pTo->findNetObject( entityID ) : nullptr;
         // 같은 번호를 다른 종류가 다시 쓰면 앞의 것이 사라지고 새것이 생긴 것이다.
         if ( pOutFrom != nullptr && pOutFrom->_typeID != typeID )
             pOutFrom = nullptr;
@@ -181,7 +181,7 @@ namespace sw
         return true;
     }
 
-    void ReplicationClient::collectVisibleEntities( vector<uint32>& outListEntity ) const
+    void ReplicationClient::collectVisibleNetObjects( vector<uint32>& outListEntity ) const
     {
         outListEntity.clear();
         const NetSnapshot* pFrom = nullptr;
@@ -190,7 +190,7 @@ namespace sw
         findBracket( pFrom, pTo, ratio );
         if ( pFrom == nullptr )
             return;
-        for ( const NetEntityState& entity : pFrom->_listEntity )
+        for ( const NetObjectState& entity : pFrom->_listEntity )
         {
             outListEntity.push_back( entity._entityID );
         }

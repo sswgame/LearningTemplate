@@ -4,7 +4,7 @@
  * @details 어떤 엔티티를 보낼지는 관련성 정책과 우선도 정책으로 정한다.
  *          휴면: `_dormancyTicks` 동안 판이 오르지 않은 엔티티는 연결마다의 관련성 · 우선도 평가에서 빠진다(언리얼 Dormancy 자리). 연결은 휴면 직전의 판단을 들고 가며,
  *          받는 쪽이 이미 지금 판을 가진 휴면 엔티티는 기준에서 그대로 둔다(평가 · 우선도 · 델타를 모두 건너뛴다). 깨우는 자리는 판을 올리는 `endTick` 과
- *          정책의 관련 여부 바뀜 알림(`IReplicationPolicy::collectWokenEntities`) 둘뿐이다 — 상태를 쓰는 쪽은 깨우는 함수를 따로 부르지 않는다.
+ *          정책의 관련 여부 바뀜 알림(`IReplicationPolicy::collectWokenNetObjects`) 둘뿐이다 — 상태를 쓰는 쪽은 깨우는 함수를 따로 부르지 않는다.
  *          새 연결은 첫 스냅샷에서 휴면 엔티티까지 한 번 평가한다(언리얼 `HandleConnectionAdded` 가 휴면 목록을 되살리는 자리).
  *          받은 입력은 틱 순서로 꺼내 주고, "빈틈없이 받은 다음 틱" 을 스냅샷에 실어 돌려준다. 클라이언트는 그 틱부터 입력을 다시 보낸다.
  */
@@ -23,6 +23,7 @@
 #include "Core/Network/Replication/NetParallelFor.h"
 #include "Core/Network/Replication/NetPrioritizer.h"
 
+#include "Engine/Network/NetObjectTypeID.h"
 #include "Engine/Reflection/ReflectionMacros.h"
 
 #include "GameFramework/GameFrameworkExports.h"
@@ -37,7 +38,7 @@ namespace sw
     class INetPeers;
 
     /** @brief 연결 하나에 보낼 엔티티 하나 — 월드 목록(`NetSnapshot::_listEntity`, id 순) 안의 번호와 이번 스냅샷의 우선도입니다. */
-    struct NetRelevantEntity
+    struct NetRelevantObject
     {
         uint32  _worldIndex{ 0 };
         float32 _priority{ 0.0f };
@@ -61,7 +62,7 @@ namespace sw
         IReplicationPolicy& operator=( const IReplicationPolicy& ) = default;
 
         /** @brief 이 클라이언트에게 이 엔티티를 보내야 하면 true 를 반환합니다. 보내지 않으면 클라이언트에서 그 엔티티가 사라집니다. */
-        virtual bool isRelevant( int32 connectionID, const NetEntityState& entity ) const
+        virtual bool isRelevant( int32 connectionID, const NetObjectState& entity ) const
         {
             (void)connectionID;
             (void)entity;
@@ -73,7 +74,7 @@ namespace sw
          *          예산이 항상 차 있어도 낮은 우선도가 계속 쌓이므로 언젠가는 전송된다(`NetPrioritizer`).
          *          우선도 1인 엔티티는 우선도 10인 엔티티가 예산을 채우는 틱 열 번에 한 번쯤 전송된다.
          */
-        virtual float32 computePriority( int32 connectionID, const NetEntityState& entity ) const
+        virtual float32 computePriority( int32 connectionID, const NetObjectState& entity ) const
         {
             (void)connectionID;
             (void)entity;
@@ -84,7 +85,7 @@ namespace sw
          * @details 엔티티 × 연결마다 불리므로 두 질문이 같은 표를 찾는 정책은 한 번에 답하게 재정의한다(`InterestReplicationPolicy`).
          * @return 관련 있으면 true 이고 @p outPriority 를 채웁니다.
          */
-        virtual bool evaluateEntity( int32 connectionID, const NetEntityState& entity, float32& outPriority ) const
+        virtual bool evaluateNetObject( int32 connectionID, const NetObjectState& entity, float32& outPriority ) const
         {
             if ( isRelevant( connectionID, entity ) == false )
                 return false;
@@ -95,20 +96,20 @@ namespace sw
          * @brief 이번 틱 스냅샷을 보내기 전에 한 번 불립니다(게임 스레드, `ReplicationServer::sendSnapshots` 가 연결을 나눠 돌기 전). 연결이 함께 쓰는 표를 세운다.
          * @param listWorldEntity 이번 틱 월드 엔티티(id 오름차순, `ReplicationServer::endTick` 이 정렬했다)
          */
-        virtual void prepareSnapshots( const vector<NetEntityState>& listWorldEntity ) { (void)listWorldEntity; }
+        virtual void prepareSnapshots( const vector<NetObjectState>& listWorldEntity ) { (void)listWorldEntity; }
         /**
          * @brief 엔티티 상태 밖의 까닭(관찰자 이동 · 자리 지움 등)으로 관련 여부가 바뀐 엔티티 id 를 @p outListEntityID 에 더하고 잊습니다(게임 스레드, `prepareSnapshots` 뒤 한 번).
          * @details 서버는 이 엔티티를 휴면에서 깨워 연결마다 다시 평가한다. 관련 여부가 엔티티 상태와 이 알림 말고 다른 것으로 바뀌는 정책은 휴면 엔티티의 판단이 굳는다.
          */
-        virtual void collectWokenEntities( vector<uint32>& outListEntityID ) { (void)outListEntityID; }
+        virtual void collectWokenNetObjects( vector<uint32>& outListEntityID ) { (void)outListEntityID; }
         /**
          * @brief 연결 하나에 보낼 엔티티를 @p listCandidate 안에서 골라 월드 목록 차례(번호 오름차순)로 @p outList 에 지우고 채웁니다.
          * @param listCandidate 평가할 엔티티의 월드 번호(오름차순)입니다. 보통 깨어 있는 엔티티이고, 새 연결의 첫 스냅샷에는 전부다. 밖의 엔티티는 묻지 않는다(휴면).
-         * @details 기본은 후보마다 `evaluateEntity` 를 묻는다(후보 × 연결). 관찰자마다 보이는 목록을 아는 정책은 그 목록만 돌게 재정의한다(`InterestReplicationPolicy`).
+         * @details 기본은 후보마다 `evaluateNetObject` 를 묻는다(후보 × 연결). 관찰자마다 보이는 목록을 아는 정책은 그 목록만 돌게 재정의한다(`InterestReplicationPolicy`).
          *          재정의한 결과는 기본 구현과 같아야 한다 — 차례 · 우선도가 같으면 스냅샷 바이트가 같다(테스트 `InterestReplicationPolicyTest` 가 바이트로 대조한다).
          */
-        virtual void collectRelevantEntities( int32 connectionID, const vector<NetEntityState>& listWorldEntity, const vector<uint32>& listCandidate,
-                                              vector<NetRelevantEntity>& outList ) const;
+        virtual void collectRelevantNetObjects( int32 connectionID, const vector<NetObjectState>& listWorldEntity, const vector<uint32>& listCandidate,
+                                                vector<NetRelevantObject>& outList ) const;
     };
 } // namespace sw
 
@@ -149,7 +150,7 @@ namespace sw
      * @class ReplicationServer
      * @code
      *     server.beginTick( tick );
-     *     for ( each entity ) server.setEntity( id, typeID, bytes );
+     *     for ( each entity ) server.setNetObject( id, typeID, bytes );
      *     server.endTick();
      *     server.sendSnapshots();
      *     // 받은 메시지와 연결 이벤트: router.registerHandler( &server ) 가 돌려준 구독을 쥔 뒤 매 틱 router.poll( host ) 를 부른다.
@@ -168,11 +169,11 @@ namespace sw
          */
         [[nodiscard]] bool initialize( INetPeers* pHost, const ReplicationServerConfig& settings, IReplicationPolicy* pPolicy = nullptr );
         void               beginTick( uint32 tick );
-        /** @brief 이 틱의 엔티티를 등록합니다. 상태가 `NetSnapshot::kMaxEntityBytes` 를 넘으면 복제하지 않으며, 처음 한 번 오류를 남기고(상태 스키마의 결함이다 — 테스트 · 시나리오가 멈춘다) 그 뒤로는 횟수만 셉니다. */
-        void setEntity( uint32 entityID, uint32 typeID, const vector<uint8>& buffer );
+        /** @brief 이 틱의 엔티티를 등록합니다. 상태가 `NetSnapshot::kMaxNetObjectBytes` 를 넘으면 복제하지 않으며, 처음 한 번 오류를 남기고(상태 스키마의 결함이다 — 테스트 · 시나리오가 멈춘다) 그 뒤로는 횟수만 셉니다. */
+        void setNetObject( uint32 entityID, NetObjectTypeID typeID, const vector<uint8>& buffer );
         /**
          * @brief 이 틱의 엔티티를 확정하고 id 순으로 정렬합니다. 그 전까지 월드에는 지난 틱의 엔티티가 남아 있으므로 `sendSnapshots` 와 `getWorldSnapshot` 은 이 함수 뒤에 씁니다.
-         * @details 지난 틱과 종류나 바이트가 다른 엔티티는 새 판 번호(`NetEntityState::_revision`)를 받는다 — 판을 올리는 자리는 여기 하나다.
+         * @details 지난 틱과 종류나 바이트가 다른 엔티티는 새 판 번호(`NetObjectState::_revision`)를 받는다 — 판을 올리는 자리는 여기 하나다.
          *          값이 A → B → A 로 돌아와도 새 판이다(지난 틱하고만 비교한다). 그만큼 다시 실을 뿐 받는 쪽 상태는 맞다.
          */
         void endTick();
@@ -219,13 +220,13 @@ namespace sw
         [[nodiscard]] optional<uint32> popNextIntent( int32 connectionID, ControlIntent& outIntent, uint32& outPawnEntityID, vector<MeleeHitClaim>& outListClaim );
         /**
          * @brief 이 클라이언트가 조종하는 엔티티의 상태를, 그 상태를 만든 마지막 입력 틱과 함께 정합니다. 다음 스냅샷부터 예산과 관련 정책에 상관없이 통째로 싣습니다.
-         * @details 틱과 상태는 늘 한 번에 정한다. 상태가 `NetSnapshot::kMaxEntityBytes` 를 넘으면 오류를 남기고 정하지 않으며 false 를 반환한다.
+         * @details 틱과 상태는 늘 한 번에 정한다. 상태가 `NetSnapshot::kMaxNetObjectBytes` 를 넘으면 오류를 남기고 정하지 않으며 false 를 반환한다.
          */
         [[nodiscard]] bool setOwnerState( int32 connectionID, uint32 inputTick, const vector<uint8>& buffer );
         uint32             getAckedTick( int32 connectionID ) const;
         const NetSnapshot& getWorldSnapshot() const { return _world; }
-        /** @brief 상한을 넘어서 복제하지 않은 `setEntity` 호출 수입니다. */
-        uint64 getOversizedEntityCount() const;
+        /** @brief 상한을 넘어서 복제하지 않은 `setNetObject` 호출 수입니다. */
+        uint64 getOversizedNetObjectCount() const;
 
     private:
         /** @brief 연결이 지난 스냅샷에서 관련 있다고 본 엔티티 하나 — 휴면 엔티티는 다시 묻지 않고 이 판단을 들고 간다. */
@@ -260,8 +261,8 @@ namespace sw
             vector<uint32>            _listOrderEntity{};
             vector<int32>             _listOrder{};    ///< 위 순서를 `_listRelevantIndex` 의 인덱스로 바꾼 것
             vector<uint8>             _listCurrent{};  ///< `_listRelevantIndex` 의 항목마다 `writeDelta` 가 낸 결과(`NetSnapshot::kEntity*`)
-            vector<NetRelevantEntity> _listRelevant{}; ///< 정책이 고른 이 연결의 엔티티(`IReplicationPolicy::collectRelevantEntities`)
-            vector<NetRelevantEntity> _listMerged{};   ///< 위에 지난 판단을 이어 가는 휴면 엔티티를 월드 차례로 합친 것
+            vector<NetRelevantObject> _listRelevant{}; ///< 정책이 고른 이 연결의 엔티티(`IReplicationPolicy::collectRelevantNetObjects`)
+            vector<NetRelevantObject> _listMerged{};   ///< 위에 지난 판단을 이어 가는 휴면 엔티티를 월드 차례로 합친 것
             NetMessageWriter          _messageWriter{};
         };
 
@@ -272,14 +273,14 @@ namespace sw
         void               resolveUnconfirmedSends( ClientState& client, const vector<uint32>& listRelevantIndex ) const;
         [[nodiscard]] bool handleInput( ClientState& client, BitReader& reader );
         /** @brief 지금 틱에 휴면인가입니다 — 깨어난 틱에서 `_dormancyTicks` 가 지났다. 틱이 뒤로 갔으면 깨어 있다고 본다. */
-        bool isEntityDormant( const NetEntityState& entity ) const;
+        bool isNetObjectDormant( const NetObjectState& entity ) const;
         /** @brief 정책이 알린 엔티티를 깨우고 이번 틱의 후보 목록(깨어 있는 것 · 전부)을 세웁니다(게임 스레드, 나눠 돌기 전). */
         void prepareCandidates( bool bNeedsAllIndex );
 
     private:
         NetConnectionTable<ClientState>     _clientTable;
         NetSnapshot                         _world;             ///< 확정한 월드(id 순, 판 번호 포함)
-        vector<NetEntityState>              _listPendingEntity; ///< 이번 틱에 `setEntity` 로 받는 엔티티. `endTick` 이 지난 월드와 비교해 판을 정한 뒤 `_world` 와 맞바꾼다(버퍼 용량은 두 목록이 돌려 쓴다)
+        vector<NetObjectState>              _listPendingEntity; ///< 이번 틱에 `setNetObject` 로 받는 엔티티. `endTick` 이 지난 월드와 비교해 판을 정한 뒤 `_world` 와 맞바꾼다(버퍼 용량은 두 목록이 돌려 쓴다)
         ReplicationServerConfig             _settings;
         INetPeers*                          _pHost;
         IReplicationPolicy*                 _pPolicy; ///< 틱마다 `prepareSnapshots` 를 부르므로 const 가 아니다
@@ -291,7 +292,7 @@ namespace sw
         vector<uint32>                      _listWokenScratch;      ///< 정책이 알린 깨울 엔티티 id
         vector<int32>                       _listConnectionScratch; ///< 이번 틱에 보낼 연결
         vector<ClientState*>                _listClientScratch;     ///< 위 연결의 상태. 나눠 실행하기 전에 모두 찾아 두어, 실행 중에 목록이 커지지 않게 한다
-        size_t                              _pendingEntityCount;    ///< 이 틱에 `setEntity` 를 호출한 수. 엔티티 버퍼는 틱을 넘어 재사용하므로 용량을 남겨 둔다
+        size_t                              _pendingEntityCount;    ///< 이 틱에 `setNetObject` 를 호출한 수. 엔티티 버퍼는 틱을 넘어 재사용하므로 용량을 남겨 둔다
         uint64                              _lastRevision;          ///< 마지막으로 나눠 준 판 번호. 0 은 "판 없음" 이라 1 부터 준다
         uint64                              _oversizedEntityCount;
         const int32*                        _pRangeConnection; ///< 나눠 실행하는 본문이 읽는 `_listConnectionScratch.data()`. 워커는 컨테이너를 직접 만지지 않는다

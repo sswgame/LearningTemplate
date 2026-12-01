@@ -9,6 +9,7 @@
 #include "GameFramework/Kits/Feature/Network/NetClientServer/GimmickSnapshotCodec.h"
 #include "GameFramework/Kits/Feature/Network/NetClientServer/ReplicationClient.h"
 #include "GameFramework/Kits/Feature/Network/NetClientServer/ReplicationServer.h"
+#include "GameFramework/Kits/Feature/Network/NetClientServer/Tests/ReplicationTestKind.h"
 #include "GameFramework/Runtime/Gameplay/Gimmick/Gimmick.h"
 
 // 기믹 상태 ↔ 스냅샷 엔티티 — 작은 회로는 조각 하나, 큰 회로는 여러 조각으로 실리고 모아 읽으면 같은 상태다. 조각이 빠진 회로 · 다른 종류 번호의 엔티티 · 읽지 못하는 조각은 건너뛴다.
@@ -20,9 +21,9 @@ namespace
 {
     struct GimmickSnapshotCodecTestInternal
     {
-        static constexpr uint32 kFirstEntityID = 1000;
-        static constexpr uint32 kTypeID        = 7;
-        static constexpr uint32 kOtherTypeID   = 8;
+        static constexpr uint32          kFirstEntityID = 1000;
+        static constexpr NetObjectTypeID kTypeID        = test::ReplicationTestTypes::get<test::ReplicationTestKind::Gimmick>();
+        static constexpr NetObjectTypeID kOtherTypeID   = test::ReplicationTestTypes::get<test::ReplicationTestKind::Other>();
 
         /** @brief 노드 @p nodeCount 개짜리 회로 상태입니다. 노드마다 값이 달라 바이트가 조각 경계를 넘는다. */
         static GimmickStateEntry makeEntry( uint64 ownerKey, uint32 stepIndex, uint32 nodeCount )
@@ -44,7 +45,7 @@ namespace
         }
 
         /** @brief 호스트 없는 서버의 틱 하나에 묶음을 내고 그 틱의 월드 스냅샷을 돌려줍니다. */
-        static NetSnapshot encodeTick( const GimmickStateSnapshot& state, uint32 typeID )
+        static NetSnapshot encodeTick( const GimmickStateSnapshot& state, NetObjectTypeID typeID )
         {
             ReplicationServer server;
             SW_EXPECT_TRUE( server.initialize( nullptr, ReplicationServerConfig{} ) );
@@ -58,7 +59,7 @@ namespace
         {
             const uint32 begin = kFirstEntityID + circuitIndex * GimmickSnapshotCodec::kMaxChunksPerCircuit;
             size_t       count = 0;
-            for ( const NetEntityState& entity : snapshot._listEntity )
+            for ( const NetObjectState& entity : snapshot._listEntity )
             {
                 if ( begin <= entity._entityID && entity._entityID < begin + GimmickSnapshotCodec::kMaxChunksPerCircuit )
                     ++count;
@@ -117,7 +118,7 @@ namespace
             _server.beginTick( tick );
             SW_EXPECT_EQUAL( 0u, GimmickSnapshotCodec::encode( _server, state, Internal::kFirstEntityID, Internal::kTypeID ) );
             if ( pExtraChunk != nullptr )
-                _server.setEntity( Internal::kFirstEntityID + GimmickSnapshotCodec::kMaxChunksPerCircuit * 8u, Internal::kTypeID, *pExtraChunk );
+                _server.setNetObject( Internal::kFirstEntityID + GimmickSnapshotCodec::kMaxChunksPerCircuit * 8u, Internal::kTypeID, *pExtraChunk );
             _server.endTick();
             _server.sendSnapshots();
             vector<uint8>  buffer;
@@ -193,12 +194,12 @@ SW_TEST_CASE( GimmickSnapshotCodecTest, OtherTypeAndOutOfRangeEntitiesAreIgnored
     GimmickStateSnapshot state;
     state._listEntry.push_back( Internal::makeEntry( 11, 3, 1 ) );
     NetSnapshot    snapshot = Internal::encodeTick( state, Internal::kOtherTypeID );
-    NetEntityState outside;
+    NetObjectState outside;
     outside._entityID = Internal::kFirstEntityID - 1;
-    outside._typeID   = Internal::kTypeID;
+    outside._typeID   = Internal::kTypeID.getValue();
     outside._buffer.assign( GimmickSnapshotCodec::kChunkHeaderBytes + 4, 0 );
     snapshot._listEntity.push_back( outside );
-    snapshot.sortEntities();
+    snapshot.sortNetObjects();
 
     GimmickStateSnapshot received;
     SW_EXPECT_EQUAL( 0u, GimmickSnapshotCodec::decode( snapshot, Internal::kFirstEntityID, Internal::kTypeID, received ) );

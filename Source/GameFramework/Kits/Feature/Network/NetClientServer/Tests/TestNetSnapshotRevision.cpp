@@ -8,6 +8,7 @@
 #include "GameFramework/Kits/Feature/Network/NetClientServer/NetSnapshot.h"
 #include "GameFramework/Kits/Feature/Network/NetClientServer/ReplicationClient.h"
 #include "GameFramework/Kits/Feature/Network/NetClientServer/ReplicationServer.h"
+#include "GameFramework/Kits/Feature/Network/NetClientServer/Tests/ReplicationTestKind.h"
 
 #include <type_traits>
 
@@ -19,9 +20,9 @@ namespace
 {
     struct NetSnapshotRevisionTestInternal
     {
-        static NetEntityState makeEntity( uint32 entityID, uint32 typeID, uint8 value, uint64 revision )
+        static NetObjectState makeEntity( uint32 entityID, uint32 typeID, uint8 value, uint64 revision )
         {
-            NetEntityState entity;
+            NetObjectState entity;
             entity._entityID = entityID;
             entity._typeID   = typeID;
             entity._buffer.assign( 4, value );
@@ -33,7 +34,7 @@ namespace
 
         static uint64 findRevision( const ReplicationServer& server, uint32 entityID )
         {
-            const NetEntityState* pEntity = server.getWorldSnapshot().findEntity( entityID );
+            const NetObjectState* pEntity = server.getWorldSnapshot().findNetObject( entityID );
             return pEntity != nullptr ? pEntity->_revision : 0u;
         }
     };
@@ -86,7 +87,7 @@ namespace
             for ( uint32 entityID = 1; entityID <= 10; ++entityID )
             {
                 const uint8 value = entityID == changedEntityID ? changedValue : static_cast<uint8>( entityID );
-                _server.setEntity( entityID, 7, NetSnapshotRevisionTestInternal::makeBytes( value, 32 ) );
+                _server.setNetObject( entityID, test::ReplicationTestTypes::get<test::ReplicationTestKind::Gimmick>(), NetSnapshotRevisionTestInternal::makeBytes( value, 32 ) );
             }
             _server.endTick();
             _server.sendSnapshots();
@@ -98,45 +99,47 @@ namespace
 /** @brief [NetSnapshotRevisionTest] 종류 · 바이트가 같으면 판을 물려받고, 바뀌거나 지웠다 다시 만든 엔티티는 겹치지 않는 새 판을 받는다. */
 SW_TEST_CASE( NetSnapshotRevisionTest, EndTickRevisesOnlyChangedEntities )
 {
-    ReplicationServer server;
+    static constexpr NetObjectTypeID kFirst  = test::ReplicationTestTypes::get<test::ReplicationTestKind::First>();
+    static constexpr NetObjectTypeID kSecond = test::ReplicationTestTypes::get<test::ReplicationTestKind::Second>();
+    ReplicationServer                server;
     SW_REQUIRE_TRUE( server.initialize( nullptr, ReplicationServerConfig{} ) );
-    const auto setTick = [&server]( uint32 tick, uint8 secondValue, uint32 secondType, bool bWithThird )
+    const auto setTick = [&server]( uint32 tick, uint8 secondValue, NetObjectTypeID secondType, bool bWithThird )
     {
         server.beginTick( tick );
-        server.setEntity( 3, 1, NetSnapshotRevisionTestInternal::makeBytes( 30, 8 ) );
-        server.setEntity( 2, secondType, NetSnapshotRevisionTestInternal::makeBytes( secondValue, 8 ) );
+        server.setNetObject( 3, kFirst, NetSnapshotRevisionTestInternal::makeBytes( 30, 8 ) );
+        server.setNetObject( 2, secondType, NetSnapshotRevisionTestInternal::makeBytes( secondValue, 8 ) );
         if ( bWithThird )
-            server.setEntity( 1, 1, NetSnapshotRevisionTestInternal::makeBytes( 10, 8 ) );
+            server.setNetObject( 1, kFirst, NetSnapshotRevisionTestInternal::makeBytes( 10, 8 ) );
         server.endTick();
     };
-    setTick( 1, 20, 1, true );
+    setTick( 1, 20, kFirst, true );
     const uint64 first  = NetSnapshotRevisionTestInternal::findRevision( server, 1 );
     const uint64 second = NetSnapshotRevisionTestInternal::findRevision( server, 2 );
     const uint64 third  = NetSnapshotRevisionTestInternal::findRevision( server, 3 );
     SW_EXPECT_TRUE( first != 0 && second != 0 && third != 0 );
     SW_EXPECT_TRUE( first != second && second != third && first != third );
 
-    setTick( 2, 21, 1, true ); // 2 의 바이트만 바뀐다
+    setTick( 2, 21, kFirst, true ); // 2 의 바이트만 바뀐다
     SW_EXPECT_EQUAL( first, NetSnapshotRevisionTestInternal::findRevision( server, 1 ) );
     SW_EXPECT_EQUAL( third, NetSnapshotRevisionTestInternal::findRevision( server, 3 ) );
     const uint64 secondChanged = NetSnapshotRevisionTestInternal::findRevision( server, 2 );
     SW_EXPECT_TRUE( secondChanged > second );
 
-    setTick( 3, 21, 2, true ); // 2 의 종류만 바뀐다
+    setTick( 3, 21, kSecond, true ); // 2 의 종류만 바뀐다
     SW_EXPECT_TRUE( NetSnapshotRevisionTestInternal::findRevision( server, 2 ) > secondChanged );
 
-    setTick( 4, 21, 2, false ); // 1 이 사라진다
-    SW_EXPECT_TRUE( server.getWorldSnapshot().findEntity( 1 ) == nullptr );
-    setTick( 5, 21, 2, true ); // 같은 바이트로 다시 만들어도 옛 판과 겹치지 않는다
+    setTick( 4, 21, kSecond, false ); // 1 이 사라진다
+    SW_EXPECT_TRUE( server.getWorldSnapshot().findNetObject( 1 ) == nullptr );
+    setTick( 5, 21, kSecond, true ); // 같은 바이트로 다시 만들어도 옛 판과 겹치지 않는다
     SW_EXPECT_TRUE( NetSnapshotRevisionTestInternal::findRevision( server, 1 ) > first );
 }
 
 /** @brief [NetSnapshotRevisionTest] 델타는 기준과 판이 다른 엔티티만 싣고, 기록은 (엔티티, 판)만 들며, 받는 쪽은 같은 상태를 복원한다. */
 SW_TEST_CASE( NetSnapshotRevisionTest, WriteDeltaSendsOnlyRevisedEntities )
 {
-    static_assert( std::is_trivially_copyable<NetSentEntity>::value && sizeof( NetSentEntity ) <= 16, "보낸 기록은 상태 바이트 없이 (엔티티, 판)만 든다" );
+    static_assert( std::is_trivially_copyable<NetSentObject>::value && sizeof( NetSentObject ) <= 16, "보낸 기록은 상태 바이트 없이 (엔티티, 판)만 든다" );
     using Internal = NetSnapshotRevisionTestInternal;
-    vector<NetEntityState> listWorld;
+    vector<NetObjectState> listWorld;
     listWorld.push_back( Internal::makeEntity( 1, 1, 11, 10 ) ); // 기준과 같은 판
     listWorld.push_back( Internal::makeEntity( 2, 1, 22, 21 ) ); // 판이 바뀌었다
     listWorld.push_back( Internal::makeEntity( 3, 1, 33, 30 ) ); // 새 엔티티
@@ -145,9 +148,9 @@ SW_TEST_CASE( NetSnapshotRevisionTest, WriteDeltaSendsOnlyRevisedEntities )
     const NetOwnerState  ownerState;
     NetSentSnapshot      baseline;
     baseline._tick = 5;
-    baseline._listEntity.push_back( NetSentEntity{ 10, 1 } );
-    baseline._listEntity.push_back( NetSentEntity{ 20, 2 } );
-    baseline._listEntity.push_back( NetSentEntity{ 90, 9 } ); // 사라진 엔티티
+    baseline._listEntity.push_back( NetSentObject{ 10, 1 } );
+    baseline._listEntity.push_back( NetSentObject{ 20, 2 } );
+    baseline._listEntity.push_back( NetSentObject{ 90, 9 } ); // 사라진 엔티티
 
     const NetDeltaSource source{ listWorld, listRelevant, listOrder, ownerState, 6, 0 };
     BitWriter            writer;
@@ -155,9 +158,9 @@ SW_TEST_CASE( NetSnapshotRevisionTest, WriteDeltaSendsOnlyRevisedEntities )
     vector<uint8>        listCurrent;
     NetSnapshot::writeDelta( writer, source, &baseline, 1000, written, listCurrent );
     SW_REQUIRE_EQUAL( size_t{ 3 }, listCurrent.size() );
-    SW_EXPECT_EQUAL( NetSnapshot::kEntityAlreadyCurrent, listCurrent[0] );
-    SW_EXPECT_EQUAL( NetSnapshot::kEntityWritten, listCurrent[1] );
-    SW_EXPECT_EQUAL( NetSnapshot::kEntityWritten, listCurrent[2] );
+    SW_EXPECT_EQUAL( NetSnapshot::kNetObjectAlreadyCurrent, listCurrent[0] );
+    SW_EXPECT_EQUAL( NetSnapshot::kNetObjectWritten, listCurrent[1] );
+    SW_EXPECT_EQUAL( NetSnapshot::kNetObjectWritten, listCurrent[2] );
     SW_EXPECT_EQUAL( uint32{ 6 }, written._tick );
     SW_REQUIRE_EQUAL( size_t{ 3 }, written._listEntity.size() );
     SW_EXPECT_TRUE( written._listEntity[0]._entityID == 1 && written._listEntity[0]._revision == 10 );
@@ -190,11 +193,11 @@ SW_TEST_CASE( NetSnapshotRevisionTest, AckedBaselineCarriesOnlyChangedChunks )
     const auto                 send  = [&rig, &bytes]( uint32 tick )
     {
         rig._server.beginTick( tick );
-        rig._server.setEntity( 1, 7, bytes );
+        rig._server.setNetObject( 1, test::ReplicationTestTypes::get<test::ReplicationTestKind::Gimmick>(), bytes );
         rig._server.endTick();
         rig._server.sendSnapshots();
         rig.pollUntilDelivered();
-        const NetEntityState* pEntity = rig._client.getLatest() != nullptr ? rig._client.getLatest()->findEntity( 1 ) : nullptr;
+        const NetObjectState* pEntity = rig._client.getLatest() != nullptr ? rig._client.getLatest()->findNetObject( 1 ) : nullptr;
         SW_REQUIRE_NOT_NULL( pEntity );
         SW_EXPECT_TRUE( pEntity->_buffer == bytes );
     };
@@ -211,7 +214,7 @@ SW_TEST_CASE( NetSnapshotRevisionTest, AckedBaselineCarriesOnlyChangedChunks )
     // 보내지 않은 틱 사이에 다른 조각 둘이 차례로 바뀌어도 기준 뒤에 바뀐 조각을 모두 싣는다.
     bytes[0] = 1;
     rig._server.beginTick( 4 );
-    rig._server.setEntity( 1, 7, bytes );
+    rig._server.setNetObject( 1, test::ReplicationTestTypes::get<test::ReplicationTestKind::Gimmick>(), bytes );
     rig._server.endTick();
     bytes[20] = 2;
     send( 5 );
@@ -251,7 +254,7 @@ SW_TEST_CASE( NetSnapshotRevisionTest, ChunkDeltaNeedsItsBaseline )
     };
     NetSnapshot restored;
     SW_REQUIRE_TRUE( read( 2, false, restored ) );
-    SW_EXPECT_TRUE( restored.findEntity( 2 )->_buffer == ( vector<uint8>{ 1, 2, 3, 4 } ) );
+    SW_EXPECT_TRUE( restored.findNetObject( 2 )->_buffer == ( vector<uint8>{ 1, 2, 3, 4 } ) );
     SW_EXPECT_FALSE( read( 3, false, restored ) );
     SW_EXPECT_FALSE( read( 2, true, restored ) );
 }
@@ -277,7 +280,7 @@ SW_TEST_CASE( NetSnapshotRevisionTest, AckedBaselineCarriesOnlyChangedEntity )
     SW_EXPECT_TRUE( fullBytes > idleBytes + 10 * 32 );    // 첫 스냅샷은 기준 없이 열 개 모두
     const NetSnapshot* pLatest = rig._client.getLatest();
     SW_REQUIRE_NOT_NULL( pLatest );
-    const NetEntityState* pChanged = pLatest->findEntity( 4 );
+    const NetObjectState* pChanged = pLatest->findNetObject( 4 );
     SW_REQUIRE_NOT_NULL( pChanged );
     SW_EXPECT_TRUE( pChanged->_buffer == NetSnapshotRevisionTestInternal::makeBytes( 200, 32 ) );
     SW_EXPECT_EQUAL( size_t{ 10 }, pLatest->_listEntity.size() );
@@ -287,7 +290,7 @@ SW_TEST_CASE( NetSnapshotRevisionTest, AckedBaselineCarriesOnlyChangedEntity )
 SW_TEST_CASE( NetSnapshotRevisionTest, OneEntityGoesEvenWhenTheOwnerStateFillsTheBudget )
 {
     using Internal = NetSnapshotRevisionTestInternal;
-    vector<NetEntityState> listWorld;
+    vector<NetObjectState> listWorld;
     listWorld.push_back( Internal::makeEntity( 1, 1, 11, 10 ) );
     listWorld.push_back( Internal::makeEntity( 2, 1, 22, 21 ) );
     const vector<uint32> listRelevant{ 0, 1 };

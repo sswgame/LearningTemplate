@@ -191,7 +191,7 @@ namespace sw
             /** @brief 첫 짐승(`HubSimulation::kPlacementIDBase`)의 복제된 체력입니다. 보이지 않거나 쓰러졌으면 값이 없습니다. */
             [[nodiscard]] static bool readFirstCreatureHealth( const HubSimulationComponent& hub, float64& outValue )
             {
-                const MMOEntity* pEntity = hub.getClient().isActive() ? hub.getClient().getView().findEntity( HubSimulation::kPlacementIDBase ) : nullptr;
+                const MMONetObject* pEntity = hub.getClient().isActive() ? hub.getClient().getView().findNetObject( HubSimulation::kPlacementIDBase ) : nullptr;
                 if ( pEntity == nullptr )
                     return false;
                 BitReader         reader( pEntity->_listState.data(), static_cast<int32>( pEntity->_listState.size() ) );

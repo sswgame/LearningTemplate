@@ -10,8 +10,9 @@
 #include "GameFramework/Kits/Feature/Network/NetClientServer/InterestReplicationPolicy.h"
 #include "GameFramework/Kits/Feature/Network/NetClientServer/ReplicationClient.h"
 #include "GameFramework/Kits/Feature/Network/NetClientServer/ReplicationServer.h"
+#include "GameFramework/Kits/Feature/Network/NetClientServer/Tests/ReplicationTestKind.h"
 
-// 관심 영역 정책이 관찰자의 보이는 목록만 돌아도(collectRelevantEntities 재정의) 모든 엔티티에 묻는 기본 구현과 같은 스냅샷을 내는가 —
+// 관심 영역 정책이 관찰자의 보이는 목록만 돌아도(collectRelevantNetObjects 재정의) 모든 엔티티에 묻는 기본 구현과 같은 스냅샷을 내는가 —
 // 같은 판을 두 정책으로 돌려 클라이언트가 받은 바이트를 비교한다(네트 바이트가 같아야 한다).
 
 using namespace sw;
@@ -26,8 +27,8 @@ namespace
         static constexpr uint32 kTickCount   = 50;
 
         /**
-         * @brief 기본 구현(모든 엔티티에 `evaluateEntity`)으로 답하는 정책입니다. 판단은 감싼 관심 영역 정책에 그대로 묻는다 — 비교의 기준이다.
-         * @details `collectRelevantEntities` 를 재정의하지 않으므로 `IReplicationPolicy` 의 길(엔티티 × 연결)로 돈다.
+         * @brief 기본 구현(모든 엔티티에 `evaluateNetObject`)으로 답하는 정책입니다. 판단은 감싼 관심 영역 정책에 그대로 묻는다 — 비교의 기준이다.
+         * @details `collectRelevantNetObjects` 를 재정의하지 않으므로 `IReplicationPolicy` 의 길(엔티티 × 연결)로 돈다.
          */
         class AllEntityReference final : public IReplicationPolicy
         {
@@ -36,12 +37,12 @@ namespace
                 : _policy{ policy }
             {
             }
-            void    collectWokenEntities( vector<uint32>& outListEntityID ) override { _policy.collectWokenEntities( outListEntityID ); } // 휴면 깨움은 같은 판단을 따른다
-            bool    isRelevant( int32 connectionID, const NetEntityState& entity ) const override { return _policy.isRelevant( connectionID, entity ); }
-            float32 computePriority( int32 connectionID, const NetEntityState& entity ) const override { return _policy.computePriority( connectionID, entity ); }
-            bool    evaluateEntity( int32 connectionID, const NetEntityState& entity, float32& outPriority ) const override
+            void    collectWokenNetObjects( vector<uint32>& outListEntityID ) override { _policy.collectWokenNetObjects( outListEntityID ); } // 휴면 깨움은 같은 판단을 따른다
+            bool    isRelevant( int32 connectionID, const NetObjectState& entity ) const override { return _policy.isRelevant( connectionID, entity ); }
+            float32 computePriority( int32 connectionID, const NetObjectState& entity ) const override { return _policy.computePriority( connectionID, entity ); }
+            bool    evaluateNetObject( int32 connectionID, const NetObjectState& entity, float32& outPriority ) const override
             {
-                return _policy.evaluateEntity( connectionID, entity, outPriority );
+                return _policy.evaluateNetObject( connectionID, entity, outPriority );
             }
 
         private:
@@ -106,13 +107,13 @@ namespace
                 {
                     BitWriter writer;
                     writer.writeVarUint( ( entityID * 31u + tick * ( entityID % 5u ) ) % 1000u );
-                    server.setEntity( entityID, entityID % 4u, writer.getBytes() );
+                    server.setNetObject( entityID, test::kArrIndexedTestType[entityID % 4u], writer.getBytes() );
                     // 자리를 알린 엔티티 몇은 중간에 자리를 지운다 — 보이는 목록에 남은 채 자리 없는 엔티티가 되는 길까지 같아야 한다.
                     const bool bDropped = entityID % 11u == 0u && tick >= 20u;
                     if ( entityID < kPositioned && bDropped == false )
-                        interest.setEntityPosition( entityID, AbsolutePosition{ makePosition( entityID, tick ) } );
+                        interest.setNetObjectPosition( entityID, AbsolutePosition{ makePosition( entityID, tick ) } );
                     else if ( entityID < kPositioned && tick == 20u )
-                        interest.removeEntity( entityID );
+                        interest.removeNetObject( entityID );
                 }
                 // 관찰자는 연결마다 다른 자리 — 하나(마지막 연결)는 관찰자를 두지 않는다(자리 없는 엔티티만 간다).
                 for ( size_t index = 0; index + 1 < listConnection.size(); ++index )
@@ -165,16 +166,16 @@ SW_TEST_CASE( InterestReplicationPolicyTest, VisibleListWalkSendsTheSameSnapshot
 
 SW_TEST_CASE( InterestReplicationPolicyTest, CollectMatchesEvaluateForEveryEntity )
 {
-    // 같은 입력에서 재정의한 모으기와 기본 구현(모든 엔티티에 evaluateEntity)이 차례 · 우선도까지 같다.
+    // 같은 입력에서 재정의한 모으기와 기본 구현(모든 엔티티에 evaluateNetObject)이 차례 · 우선도까지 같다.
     InterestReplicationPolicy policy;
     SW_REQUIRE_TRUE( policy.initialize( 16.0f, 40.0f, 48.0f ) );
-    vector<NetEntityState> listWorld;
+    vector<NetObjectState> listWorld;
     for ( uint32 entityID = 0; entityID < 60; ++entityID )
     {
-        NetEntityState& entity = listWorld.emplace_back();
+        NetObjectState& entity = listWorld.emplace_back();
         entity._entityID       = entityID * 2u + 1u; // 이빠진 id
         if ( entityID < 45 )
-            policy.setEntityPosition( entity._entityID, AbsolutePosition{ InterestReplicationPolicyTestInternal::makePosition( entityID, 3u ) } );
+            policy.setNetObjectPosition( entity._entityID, AbsolutePosition{ InterestReplicationPolicyTestInternal::makePosition( entityID, 3u ) } );
     }
     policy.setObserver( 0, AbsolutePosition{
                                float3{ -20.0f, 0.0f, 0.0f }
@@ -183,7 +184,7 @@ SW_TEST_CASE( InterestReplicationPolicyTest, CollectMatchesEvaluateForEveryEntit
                                float3{ 60.0f, 0.0f, 10.0f }
     } );
     policy.updateRelevancy();
-    policy.removeEntity( listWorld[4]._entityID ); // 보이는 목록에 남은 채 자리를 지운 엔티티
+    policy.removeNetObject( listWorld[4]._entityID ); // 보이는 목록에 남은 채 자리를 지운 엔티티
     policy.prepareSnapshots( listWorld );
     vector<uint32> listAllIndex;
     vector<uint32> listOddIndex; // 휴면으로 후보가 줄어든 틱 — 후보 밖은 묻지도 넣지도 않는다
@@ -193,14 +194,14 @@ SW_TEST_CASE( InterestReplicationPolicyTest, CollectMatchesEvaluateForEveryEntit
         if ( worldIndex % 2u == 1u )
             listOddIndex.push_back( worldIndex );
     }
-    vector<NetRelevantEntity> listVisible;
-    vector<NetRelevantEntity> listAll;
+    vector<NetRelevantObject> listVisible;
+    vector<NetRelevantObject> listAll;
     for ( const vector<uint32>* pCandidate : { &listAllIndex, &listOddIndex } )
     {
         for ( int32 connectionID = 0; connectionID < 4; ++connectionID ) // 1 · 3 은 관찰자가 없다
         {
-            policy.collectRelevantEntities( connectionID, listWorld, *pCandidate, listVisible );
-            policy.IReplicationPolicy::collectRelevantEntities( connectionID, listWorld, *pCandidate, listAll );
+            policy.collectRelevantNetObjects( connectionID, listWorld, *pCandidate, listVisible );
+            policy.IReplicationPolicy::collectRelevantNetObjects( connectionID, listWorld, *pCandidate, listAll );
             SW_REQUIRE_EQUAL( listAll.size(), listVisible.size() );
             for ( size_t index = 0; index < listAll.size(); ++index )
             {

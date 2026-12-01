@@ -18,8 +18,8 @@ namespace sw
         struct NetSnapshotInternal
         {
             /** @brief id 오름차순 목록에서 @p entityID 를 찾는 `lower_bound` 비교자입니다. */
-            static bool isEntityBefore( const NetEntityState& entity, uint32 entityID ) { return entity._entityID < entityID; }
-            static bool isSentEntityBefore( const NetSentEntity& entity, uint32 entityID ) { return entity._entityID < entityID; }
+            static bool isEntityBefore( const NetObjectState& entity, uint32 entityID ) { return entity._entityID < entityID; }
+            static bool isSentEntityBefore( const NetSentObject& entity, uint32 entityID ) { return entity._entityID < entityID; }
 
             /**
              * @brief 사라진 엔티티 id 를 예산이 허락하는 만큼 앞에서부터 씁니다. 개수 필드는 가장 큰 값으로 잡습니다.
@@ -48,7 +48,7 @@ namespace sw
             }
 
             /** @brief 받는 쪽 판이 @p baselineRevision 일 때 조각 델타의 비트 수입니다(마스크 + 바뀐 조각). 조각으로 이을 수 없으면(모양이 바뀌었다 · 조각 판이 없다) 비어 있습니다. */
-            static optional<int32> computeChunkDeltaBits( const NetEntityState& entity, uint64 baselineRevision )
+            static optional<int32> computeChunkDeltaBits( const NetObjectState& entity, uint64 baselineRevision )
             {
                 const size_t chunkCount = NetSnapshot::computeChunkCount( entity._buffer.size() );
                 if ( baselineRevision < entity._shapeRevision || entity._listChunkRevision.size() != chunkCount || chunkCount == 0 )
@@ -62,7 +62,7 @@ namespace sw
                 return static_cast<int32>( bits );
             }
 
-            static void writeChunkDelta( BitWriter& writer, const NetEntityState& entity, uint64 baselineRevision )
+            static void writeChunkDelta( BitWriter& writer, const NetObjectState& entity, uint64 baselineRevision )
             {
                 const size_t chunkCount = entity._listChunkRevision.size();
                 for ( size_t chunkIndex = 0; chunkIndex < chunkCount; ++chunkIndex )
@@ -101,32 +101,32 @@ namespace sw
         private:
             static constexpr size_t kBitsPerByte     = 8;
             static constexpr size_t kBitsPerMaskWord = sizeof( uint64 ) * kBitsPerByte;
-            /// 상태 바이트 상한(`kMaxEntityBytes`)의 조각을 모두 담는다 — 복원본에는 상한을 넘는 엔티티가 없다(`readBlob` 이 막는다).
-            static constexpr size_t kMaskWordCount = ( NetSnapshot::kMaxEntityBytes / NetSnapshot::kDeltaChunkBytes + kBitsPerMaskWord ) / kBitsPerMaskWord;
+            /// 상태 바이트 상한(`kMaxNetObjectBytes`)의 조각을 모두 담는다 — 복원본에는 상한을 넘는 엔티티가 없다(`readBlob` 이 막는다).
+            static constexpr size_t kMaskWordCount = ( NetSnapshot::kMaxNetObjectBytes / NetSnapshot::kDeltaChunkBytes + kBitsPerMaskWord ) / kBitsPerMaskWord;
         };
     } // namespace
 } // namespace sw
 
 namespace sw
 {
-    const NetEntityState* NetSnapshot::findEntity( uint32 entityID ) const
+    const NetObjectState* NetSnapshot::findNetObject( uint32 entityID ) const
     {
         const auto entityIter = std::lower_bound( _listEntity.begin(), _listEntity.end(), entityID, &NetSnapshotInternal::isEntityBefore );
         return entityIter != _listEntity.end() && entityIter->_entityID == entityID ? &*entityIter : nullptr;
     }
 
-    void NetSnapshot::sortEntities()
+    void NetSnapshot::sortNetObjects()
     {
-        VectorUtil::sort( _listEntity, Ascending<&NetEntityState::_entityID>{} );
+        VectorUtil::sort( _listEntity, Ascending<&NetObjectState::_entityID>{} );
     }
 
-    const NetSentEntity* NetSentSnapshot::findEntity( uint32 entityID ) const
+    const NetSentObject* NetSentSnapshot::findNetObject( uint32 entityID ) const
     {
         const auto entityIter = std::lower_bound( _listEntity.begin(), _listEntity.end(), entityID, &NetSnapshotInternal::isSentEntityBefore );
         return entityIter != _listEntity.end() && entityIter->_entityID == entityID ? &*entityIter : nullptr;
     }
 
-    void NetSnapshot::updateChunkRevision( NetEntityState& inoutEntity, NetEntityState* pPrevious )
+    void NetSnapshot::updateChunkRevision( NetObjectState& inoutEntity, NetObjectState* pPrevious )
     {
         const size_t byteCount  = inoutEntity._buffer.size();
         const size_t chunkCount = computeChunkCount( byteCount );
@@ -153,12 +153,12 @@ namespace sw
     void NetSnapshot::writeDelta( BitWriter& writer, const NetDeltaSource& source, const NetSentSnapshot* pBaseline, int32 maxBytes, NetSentSnapshot& outWritten,
                                   vector<uint8>& outListCurrent )
     {
-        const vector<NetEntityState>& listWorld    = source._listWorld;
+        const vector<NetObjectState>& listWorld    = source._listWorld;
         const vector<uint32>&         listRelevant = source._listRelevant;
         const NetOwnerState&          ownerState   = source._ownerState;
-        outListCurrent.assign( listRelevant.size(), kEntityNotSent );
+        outListCurrent.assign( listRelevant.size(), kNetObjectNotSent );
         SW_ASSERT( pBaseline != &outWritten );
-        SW_ASSERT( static_cast<int32>( ownerState._buffer.size() ) <= kMaxEntityBytes ); // `ReplicationServer::setOwnerState` 가 넘는 상태를 거절한다
+        SW_ASSERT( static_cast<int32>( ownerState._buffer.size() ) <= kMaxNetObjectBytes ); // `ReplicationServer::setOwnerState` 가 넘는 상태를 거절한다
         outWritten._tick = source._tick;
         writer.writeVarUint( source._tick );
         writer.writeVarUint( pBaseline != nullptr ? pBaseline->_tick + 1u : 0u ); // 0이면 기준이 없다
@@ -180,7 +180,7 @@ namespace sw
         if ( pBaseline != nullptr )
         {
             size_t relevantCursor = 0;
-            for ( const NetSentEntity& old : pBaseline->_listEntity )
+            for ( const NetSentObject& old : pBaseline->_listEntity )
             {
                 while ( relevantCursor < listRelevant.size() && listWorld[listRelevant[relevantCursor]]._entityID < old._entityID )
                     ++relevantCursor;
@@ -193,11 +193,11 @@ namespace sw
 
         // 기록의 시작은 기준에서 지금도 있는 엔티티와, 사라졌지만 이번에 못 실은 엔티티이다. 못 실은 엔티티는 받는 쪽이 아직 가지고 있다.
         // 항목은 16 바이트 값이라 덮어써도 용량만 다시 쓴다(틱마다 할당하지 않는다).
-        vector<NetSentEntity>& listWritten = outWritten._listEntity;
+        vector<NetSentObject>& listWritten = outWritten._listEntity;
         listWritten.clear();
         if ( pBaseline != nullptr )
         {
-            for ( const NetSentEntity& old : pBaseline->_listEntity )
+            for ( const NetSentObject& old : pBaseline->_listEntity )
             {
                 const bool bRemovalSent = std::binary_search( listRemoved.begin(), listRemoved.begin() + static_cast<ptrdiff_t>( removedCount ), old._entityID );
                 if ( bRemovalSent == false )
@@ -211,19 +211,19 @@ namespace sw
         for ( const int32 orderIndex : source._listOrder )
         {
             const size_t          relevantIndex = static_cast<size_t>( orderIndex );
-            const NetEntityState& entity        = listWorld[listRelevant[relevantIndex]];
+            const NetObjectState& entity        = listWorld[listRelevant[relevantIndex]];
             // 붙이면 저장 공간이 옮겨질 수 있으므로 시작 위치는 매번 다시 읽는다. 엔티티는 순서에 한 번만 나오므로 찾은 항목의 판은 아직 기준의 판이다.
-            NetSentEntity* const pBegin      = listWritten.data();
-            NetSentEntity* const pEnd        = pBegin + baselineCount;
-            NetSentEntity* const pFound      = std::lower_bound( pBegin, pEnd, entity._entityID, &NetSnapshotInternal::isSentEntityBefore );
+            NetSentObject* const pBegin      = listWritten.data();
+            NetSentObject* const pEnd        = pBegin + baselineCount;
+            NetSentObject* const pFound      = std::lower_bound( pBegin, pEnd, entity._entityID, &NetSnapshotInternal::isSentEntityBefore );
             const bool           bInBaseline = pFound != pEnd && pFound->_entityID == entity._entityID;
             if ( bInBaseline && pFound->_revision == entity._revision )
             {
-                outListCurrent[relevantIndex] = kEntityAlreadyCurrent;
+                outListCurrent[relevantIndex] = kNetObjectAlreadyCurrent;
                 continue;
             }
             const int32 size = static_cast<int32>( entity._buffer.size() );
-            if ( size > kMaxEntityBytes )
+            if ( size > kMaxNetObjectBytes )
                 continue; // 받는 쪽이 읽지 않는 크기이므로 싣지도, 기록에 넣지도 않는다
             // 받는 쪽이 기준 판을 가졌으면 그 뒤에 바뀐 조각만, 아니면(새 엔티티 · 모양이 바뀜) 통째로 싣는다. 조각이 더 크면 통째다.
             const int32           fullBits   = BitMath::computeVarUintBits( entity._typeID ) + BitMath::computeBlobBits( size );
@@ -244,7 +244,7 @@ namespace sw
                 writer.writeVarUint( entity._typeID );
                 writer.writeBlob( entity._buffer.data(), size );
             }
-            outListCurrent[relevantIndex] = kEntityWritten;
+            outListCurrent[relevantIndex] = kNetObjectWritten;
             // 기준에 있던 엔티티는 그 항목의 판을 바꾸고, 새 엔티티는 뒤에 붙인 뒤 끝에서 한 번 정렬한다.
             if ( bInBaseline )
             {
@@ -252,13 +252,13 @@ namespace sw
             }
             else
             {
-                listWritten.push_back( NetSentEntity{ entity._revision, entity._entityID } );
+                listWritten.push_back( NetSentObject{ entity._revision, entity._entityID } );
                 bAppended = true;
             }
         }
         writer.writeBool( false );
         if ( bAppended )
-            VectorUtil::sort( listWritten, Ascending<&NetSentEntity::_entityID>{} );
+            VectorUtil::sort( listWritten, Ascending<&NetSentObject::_entityID>{} );
     }
 
     bool NetSnapshot::readDelta( BitReader& reader, const NetSnapshot* pBaseline, NetSnapshot& outSnapshot )
@@ -271,7 +271,7 @@ namespace sw
         if ( ownerState._bPresent == SW_TRUE )
         {
             ownerState._inputTick = reader.readVarUint<uint32>();
-            if ( reader.readBlob( ownerState._buffer, kMaxEntityBytes ) == false )
+            if ( reader.readBlob( ownerState._buffer, kMaxNetObjectBytes ) == false )
                 return false;
         }
         else
@@ -301,7 +301,7 @@ namespace sw
             if ( reader.hasOverflowed() )
                 return false;
             VectorUtil::sort( listRemoved );
-            VectorUtil::removeIf( outSnapshot._listEntity, [&listRemoved]( const NetEntityState& entity )
+            VectorUtil::removeIf( outSnapshot._listEntity, [&listRemoved]( const NetObjectState& entity )
             { return std::binary_search( listRemoved.begin(), listRemoved.end(), entity._entityID ); } );
         }
         // 기준에 있던 엔티티는 그 항목의 버퍼에 바로 읽고(id 순이므로 이분 탐색), 새 엔티티는 뒤에 붙인 뒤 끝에서 한 번 정렬한다.
@@ -310,9 +310,9 @@ namespace sw
         {
             const uint32          entityID    = reader.readVarUint<uint32>();
             const bool            bChunks     = reader.readBool();
-            NetEntityState* const pBegin      = outSnapshot._listEntity.data();
-            NetEntityState* const pEnd        = pBegin + baselineCount;
-            NetEntityState*       pEntity     = std::lower_bound( pBegin, pEnd, entityID, &NetSnapshotInternal::isEntityBefore );
+            NetObjectState* const pBegin      = outSnapshot._listEntity.data();
+            NetObjectState* const pEnd        = pBegin + baselineCount;
+            NetObjectState*       pEntity     = std::lower_bound( pBegin, pEnd, entityID, &NetSnapshotInternal::isEntityBefore );
             const bool            bInBaseline = pEntity != pEnd && pEntity->_entityID == entityID;
             if ( bChunks )
             {
@@ -325,14 +325,14 @@ namespace sw
                 pEntity = &outSnapshot._listEntity.emplace_back();
             pEntity->_entityID = entityID;
             pEntity->_typeID   = typeID;
-            if ( reader.readBlob( pEntity->_buffer, kMaxEntityBytes ) == false )
+            if ( reader.readBlob( pEntity->_buffer, kMaxNetObjectBytes ) == false )
                 return false;
             if ( reader.hasOverflowed() )
                 return false;
         }
         if ( reader.hasOverflowed() )
             return false;
-        outSnapshot.sortEntities();
+        outSnapshot.sortNetObjects();
         return true;
     }
 } // namespace sw
