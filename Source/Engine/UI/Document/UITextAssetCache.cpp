@@ -13,7 +13,7 @@ namespace sw
 {
     UITextAssetCache::UITextAssetCache( const utf8* pAssetKindName, const utf8* pAssetLabel, UITextAssetParseFunction pParse )
         : AssetCacheBase{ CacheTracking::counted( pAssetKindName ) } // 캐시는 엔진 범위마다 있어(엔진을 다시 세우면 새 캐시) 같은 이름의 칸을 이어 쓴다
-        , _mapKeyToEntry{}
+        , _table{}
         , _mapPathToMemoryText{}
         , _onReloaded{}
         , _pAssetKindName{ pAssetKindName }
@@ -45,13 +45,13 @@ namespace sw
 
     expected<shared_ptr<const void>> UITextAssetCache::acquireAsset( string_view path, const AssetTagSet& tagOverride )
     {
-        const string normalized = AssetIndex::toCacheKey( path );
-        const string key        = makeKey( normalized, tagOverride );
-        const auto   iter       = _mapKeyToEntry.find( key );
-        if ( iter != _mapKeyToEntry.end() )
+        const string                  normalized = AssetIndex::toCacheKey( path );
+        const string                  key        = makeKey( normalized, tagOverride );
+        const shared_ptr<const Entry> pHeld      = _table.findLive( key );
+        if ( pHeld != nullptr )
         {
             getCacheStats().recordHit();
-            return iter->second._asset;
+            return pHeld->_asset;
         }
 
         getCacheStats().recordMiss();
@@ -60,37 +60,36 @@ namespace sw
             return unexpected( Error{ ErrorKind::NotFound, "the UI text asset was not found", path }.appendDetail( " (" ).appendDetail( _pAssetLabel ).appendDetail( ")" ) );
         expected<shared_ptr<const void>> asset = parseText( text, path, tagOverride );
         if ( asset.has_value() )
-            _mapKeyToEntry[key] = Entry{ normalized, tagOverride, *asset };
+            hold( key, Entry{ normalized, tagOverride, *asset } );
         return asset;
+    }
+
+    void UITextAssetCache::hold( const string& key, Entry entry )
+    {
+        // 게임 스레드 전용이라 읽는 사이 표를 비우는 쪽이 없다 — 지금 세대로 넣는다.
+        (void)_table.finishLoad( key, sw::make_shared<Entry>( std::move( entry ) ), 0, _table.getGeneration() );
     }
 
     void UITextAssetCache::registerMemoryText( string_view path, string_view text )
     {
         const string key          = AssetIndex::toCacheKey( path );
         _mapPathToMemoryText[key] = string( text );
-        for ( auto iter = _mapKeyToEntry.begin(); iter != _mapKeyToEntry.end(); )
-        {
-            if ( iter->second._path == key )
-                iter = _mapKeyToEntry.erase( iter );
-            else
-                ++iter;
-        }
+        (void)_table.eraseIf( [&key]( const string& /*entryKey*/, const Entry& entry )
+        { return entry._path == key; } );
     }
 
     bool UITextAssetCache::isCached( string_view relativePath ) const
     {
-        const string key = AssetIndex::toCacheKey( relativePath );
-        for ( const auto& [entryKey, entry] : _mapKeyToEntry )
-        {
-            if ( entry._path == key )
-                return true;
-        }
-        return false;
+        const string key     = AssetIndex::toCacheKey( relativePath );
+        bool         bCached = false;
+        _table.forEachLive( [&key, &bCached]( const string& /*entryKey*/, const Entry& entry, uint32 /*referenceCount*/ )
+        { bCached = bCached || entry._path == key; } );
+        return bCached;
     }
 
     void UITextAssetCache::clear()
     {
-        _mapKeyToEntry.clear();
+        _table.clear();
         _mapPathToMemoryText.clear();
         getCacheStats().recordClear();
     }
@@ -119,11 +118,11 @@ namespace sw
         }
         // 그 경로의 엔진 판과 변형을 모두 다시 읽는다(글은 하나다). 들고 있지 않으면 엔진 판을 읽어 둔다 — 예전 규칙 그대로다.
         vector<AssetTagSet> listTagOverride;
-        for ( const auto& [entryKey, entry] : _mapKeyToEntry )
+        _table.forEachLive( [&key, &listTagOverride]( const string& /*entryKey*/, const Entry& entry, uint32 /*referenceCount*/ )
         {
             if ( entry._path == key )
                 listTagOverride.push_back( entry._tagOverride );
-        }
+        } );
         if ( listTagOverride.empty() )
             listTagOverride.emplace_back();
         bool bReplaced = false;
@@ -135,8 +134,11 @@ namespace sw
                 SW_LOG_ERROR_ID( "UITextAssetCache.ReloadFailedKeepingOld", "[UI] %# reload failed, keeping the old one: %# (%#)", _pAssetLabel, asset.error().message(), asset.error().detail() );
                 continue;
             }
-            _mapKeyToEntry[makeKey( key, tagOverride )] = Entry{ key, tagOverride, *asset };
-            bReplaced                                   = true;
+            // 강한 표는 칸을 떼고 새로 넣어 바꾼다(`AssetLoadTable::reloadShared` 는 약한 표의 판 사슬이다). 옛 에셋을 쥔 화면은 알림을 받고 다시 짓는다.
+            const string entryKey = makeKey( key, tagOverride );
+            _table.erase( entryKey );
+            hold( entryKey, Entry{ key, tagOverride, *asset } );
+            bReplaced = true;
         }
         if ( bReplaced == false )
             return ReloadResult::Failed; // 판마다 오류를 남겼고 옛 판을 그대로 쓴다
