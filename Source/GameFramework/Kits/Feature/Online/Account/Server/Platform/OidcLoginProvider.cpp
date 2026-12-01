@@ -68,8 +68,8 @@ namespace sw
             ++_fetchGeneration;
         }
 
-        const bool bStale     = _keyCache.hasKeys() && ( nowMs - _keyCache.getFetchedAt() ).toMilliseconds() >= _settings._jwksRefreshMs;
-        const bool bMayFetch  = _jwksFetchCount == 0 || ( nowMs - _lastFetchStartMs ).toMilliseconds() >= _settings._minRefetchMs;
+        const bool bStale     = _keyCache.hasKeys() && nowMs - _keyCache.getFetchedAt() >= _settings._jwksRefreshInterval;
+        const bool bMayFetch  = _jwksFetchCount == 0 || nowMs - _lastFetchStartMs >= _settings._minRefetchInterval;
         const bool bWantFirst = _keyCache.hasKeys() == false && _listPending.empty() == false;
         const bool bFetchKeys = _jwksRequestID == 0 && ( bStale || bWantFirst ) && bMayFetch;
         if ( bFetchKeys )
@@ -89,7 +89,7 @@ namespace sw
             if ( evaluate( pending, nowMs, verification ) == Decision::NeedKey )
             {
                 const bool bAlreadyWaited = pending._waitedFetchGeneration != 0;
-                const bool bCanRefetch    = _jwksRequestID != 0 || _jwksFetchCount == 0 || ( nowMs - _lastFetchStartMs ).toMilliseconds() >= _settings._minRefetchMs;
+                const bool bCanRefetch    = _jwksRequestID != 0 || _jwksFetchCount == 0 || nowMs - _lastFetchStartMs >= _settings._minRefetchInterval;
                 if ( bAlreadyWaited == false && bCanRefetch )
                 {
                     if ( _jwksRequestID == 0 )
@@ -113,7 +113,7 @@ namespace sw
     {
         HTTPClientRequest request;
         request._url       = _settings._jwksURL;
-        request._timeoutMs = _settings._requestTimeoutMs;
+        request._timeoutMs = _settings._requestTimeout.toMilliseconds();
         request._listHeader.push_back( HTTPHeader{ "Accept", "application/json" } );
         _jwksRequestID    = _pHTTPClient->submitRequest( request );
         _lastFetchStartMs = nowMs;
@@ -133,7 +133,7 @@ namespace sw
             return Decision::NeedKey;
         // 서명과 iss · aud · exp · iat 는 `verify` 가 한 번에 본다. 여기서는 제공자마다 다른 nonce · subject 만 본다.
         const optional<JWTVerified> token =
-            std::move( unverified ).verify( *_pProvider, *pKey, JWTClaimRule::makeIDToken( _settings._issuer, _settings._listClientID, now.count(), _settings._clockSkewMs ) );
+            std::move( unverified ).verify( *_pProvider, *pKey, JWTClaimRule::makeIDToken( _settings._issuer, _settings._listClientID, now.count(), _settings._clockSkew ) );
         if ( token.has_value() == false )
         {
             outVerification._bRejected = SW_TRUE;

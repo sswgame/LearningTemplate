@@ -6,8 +6,8 @@
  *          - 상태 대응: `Succeeded` · `PartialRefund` · `PartialRefundSuspected` Valid(돌려준 품목은 환불 보고가 거둔다), `Refunded` · `Chargedback` · `RefundedSuspected` · `RefundedFraudulent` Refunded,
  *            `Init` · `Approved`(아직 마무리되지 않음) Retry, `Failed` 와 그 밖의 값 · 결과가 `OK` 가 아님 Invalid.
  *            거래 id 는 주문 번호이고 상품 id 는 첫 항목의 `itemid`(십진 글)이다 — 상점 카탈로그의 상품 id 를 그 값으로 적는다. 구매자는 답의 `steamid` 다(`ReceiptBuyerBinding::LinkedLogin`).
- *          - 환불은 `ISteamMicroTxn/GetReport` 를 주기적으로 조회해(`_reportPollIntervalMs`) 환불 상태가 된 주문을 알린다. 부분 환불 주문은 돌려준 품목 줄마다 그 품목 id 를 환불 id 로 알린다. 한 번에 1000 건까지 읽고, 지난 조회 시각에서
- *            `_reportLookbackMs` 만큼 겹쳐 읽는다. 결과가 `OK` 인 답만 구간을 옮긴다. 1000 건에서 잘리면 쪽 토큰이 없으므로 읽은 줄의 가장 늦은 시각에서 바로 잇는다.
+ *          - 환불은 `ISteamMicroTxn/GetReport` 를 주기적으로 조회해(`_reportPollInterval`) 환불 상태가 된 주문을 알린다. 부분 환불 주문은 돌려준 품목 줄마다 그 품목 id 를 환불 id 로 알린다. 한 번에 1000 건까지 읽고, 지난 조회 시각에서
+ *            `_reportLookback` 만큼 겹쳐 읽는다. 결과가 `OK` 인 답만 구간을 옮긴다. 1000 건에서 잘리면 쪽 토큰이 없으므로 읽은 줄의 가장 늦은 시각에서 바로 잇는다.
  *          - 샌드박스 인터페이스(`ISteamMicroTxnSandbox`)를 쓰는 설정이면 결과가 샌드박스 결제로 표시된다 — 서비스가 스테이징 서버가 아니면 거절한다.
  *          시계를 읽지 않는다 — HTTP 시한 · 조회 주기 · 보고서 구간을 모두 서버 루프가 넘긴 `now`(유닉스 밀리초)로 잰다. 서비스 스레드 하나에서 쓴다.
  */
@@ -27,7 +27,7 @@ namespace sw
     class HTTPClient;
     class JSONValue;
 
-    /** @brief 스팀 제공자의 설정입니다. 시간은 밀리초입니다. */
+    /** @brief 스팀 제공자의 설정입니다. */
     struct SW_KIT_SERVER_API SteamReceiptSettings
     {
         static constexpr const utf8* kDefaultBaseURL = "https://partner.steam-api.com";
@@ -36,9 +36,9 @@ namespace sw
         SecretText       _key{};                                                  ///< 퍼블리셔 웹 API 키(쿼리에 실을 수 있는 글). 사라질 때 지워진다
         SecureURL        _baseURL{ SecureURL::parse( kDefaultBaseURL ).value() }; ///< 출판사 키를 싣는 주소라 https 만(개발 빌드는 루프백 평문도)
         ReceiptBuyerRule _buyerRule{};                                            ///< 설정의 `buyerBinding`(`ReceiptProviderManager`). 스팀은 `LinkedLogin` 이나 명시적 `None` 이다
-        int64            _requestTimeoutMs{ HTTPConstant::kDefaultTimeoutMs };
-        int64            _reportPollIntervalMs{ 3600000 };
-        int64            _reportLookbackMs{ 172800000 }; ///< 보고서를 지난 조회 시각보다 이만큼 앞에서부터 읽는다(2 일)
+        Duration         _requestTimeout{ Duration::fromMilliseconds( HTTPConstant::kDefaultTimeoutMs ) };
+        Duration         _reportPollInterval{ Duration::fromSeconds( constant::time::kSecondsPerHour ) };
+        Duration         _reportLookback{ Duration::fromSeconds( 2 * constant::time::kSecondsPerDay ) }; ///< 보고서를 지난 조회 시각보다 이만큼 앞에서부터 읽는다
         uint8            _bSandbox{ SW_FALSE };
     };
 } // namespace sw

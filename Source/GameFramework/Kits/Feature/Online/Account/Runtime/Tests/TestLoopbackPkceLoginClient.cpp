@@ -100,7 +100,7 @@ namespace
             settings._tokenURL    = SecureURL::parseFromConfig( tokenURL.view() ).value(); // 평문 루프백은 개발 빌드만 받는다
             settings._clientID    = "desktop-client";
             settings._scope       = "openid profile";
-            settings._timeoutMs   = 5000;
+            settings._timeout     = Duration::fromMilliseconds( 5000 );
             settings._bUseIDToken = bUseIDToken ? SW_TRUE : SW_FALSE;
             SW_EXPECT_TRUE( _login.initialize( _network.createTransport(), _network.createTransport(), transportSettings, &_security, &_browser, { settings }, kRequestTimeout ) );
         }

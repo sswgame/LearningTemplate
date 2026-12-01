@@ -27,14 +27,14 @@ namespace sw
     /** @brief 티켓 받기 요청입니다. 모든 칸이 필수입니다(빈 값으로 조용히 시도하지 않는다). */
     struct AccountTicketRequest
     {
-        string _loginAddress{}; ///< 로그인 서비스 포트 `host:port`(서버 설정 `_servicePort`)
-        string _loginName{};
-        string _password{};
-        string _serverID{};                   ///< 티켓을 받을 게임 서버 이름(서버 조립 `gameConnect` 의 `serverName` 과 같아야 한다)
-        string _gameBuild{};                  ///< Hello 와 로그인에 싣는 게임 빌드 글
-        string _platform{};                   ///< 로그인에 싣는 플랫폼 글(`[a-z0-9_]`)
-        string _tlsTrustFile{};               ///< 로그인 서버의 TLS 인증서를 믿을 CA 번들 PEM(프로젝트 루트 기준). 비면 Dev 만 `Saved/Certificates/` 의 개발용 인증서를 못 박아 믿는다(서버 서비스 스트림은 늘 TLS 이다)
-        int64  _timeoutMilliseconds{ 10000 }; ///< 연결부터 티켓까지 통틀어 기다리는 시한
+        string   _loginAddress{}; ///< 로그인 서비스 포트 `host:port`(서버 설정 `_servicePort`)
+        string   _loginName{};
+        string   _password{};
+        string   _serverID{};                             ///< 티켓을 받을 게임 서버 이름(서버 조립 `gameConnect` 의 `serverName` 과 같아야 한다)
+        string   _gameBuild{};                            ///< Hello 와 로그인에 싣는 게임 빌드 글
+        string   _platform{};                             ///< 로그인에 싣는 플랫폼 글(`[a-z0-9_]`)
+        string   _tlsTrustFile{};                         ///< 로그인 서버의 TLS 인증서를 믿을 CA 번들 PEM(프로젝트 루트 기준). 비면 Dev 만 `Saved/Certificates/` 의 개발용 인증서를 못 박아 믿는다(서버 서비스 스트림은 늘 TLS 이다)
+        Duration _timeout{ Duration::fromSeconds( 10 ) }; ///< 연결부터 티켓까지 통틀어 기다리는 시한
     };
 
     /** @brief 막지 않는 티켓 받기(`AccountTicketSubsystem::poll`)의 한 걸음 결과입니다. 실패는 `expected` 의 오류입니다. */

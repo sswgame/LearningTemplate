@@ -16,6 +16,7 @@
 #include "Core/Container/deque.h"
 #include "Core/Container/string.h"
 #include "Core/Container/vector.h"
+#include "Core/Foundation/Duration.h"
 #include "Core/Foundation/Macros.h"
 #include "Core/Foundation/TypeAliases.h"
 #include "Core/Foundation/expected.h"
@@ -118,10 +119,10 @@ namespace sw
         /** @brief 끝난 해시를 @p outListCompletion 뒤에 옮기고 기다리던 일을 돌 자리에 올립니다. 옮긴 수를 돌려줍니다. 주인 스레드에서 부릅니다. */
         int32 pollCompletions( vector<PasswordHashCompletion>& outListCompletion );
         /**
-         * @brief 도는 해시가 없거나 @p timeoutMs 가 지날 때까지 기다립니다(작업 풀 일을 돕지 않고 잔다 — 해시가 주인 스레드에서 돌지 않게). 기다릴 것이 없으면 true 입니다.
+         * @brief 도는 해시가 없거나 @p timeout 이 지날 때까지 기다립니다(작업 풀 일을 돕지 않고 잔다 — 해시가 주인 스레드에서 돌지 않게). 기다릴 것이 없으면 true 입니다.
          * @details 테스트 · 종료 드레인이 완료를 기다리는 데 쓴다. 완료는 그 뒤 `pollCompletions` 가 거둔다.
          */
-        bool waitForRunning( int64 timeoutMs );
+        bool waitForRunning( Duration timeout );
         /** @brief 잡힌 자리 수입니다(도는 + 기다리는 + 쓰지 않은 티켓 + 거두지 않은 완료). 서비스의 `getPendingCount` 에 더한다. */
         int32 getOpenCount() const { return _reservedCount; }
         int32 getRunningCount() const { return _runningCount; }

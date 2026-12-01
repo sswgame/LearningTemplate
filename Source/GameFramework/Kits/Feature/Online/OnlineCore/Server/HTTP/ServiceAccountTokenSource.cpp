@@ -65,13 +65,13 @@ namespace sw
     }
 
     ServiceAccountTokenSource::ServiceAccountTokenSource( ServiceAccountCredentials credentials, string scope, INetSecurityProvider* pSecurity, HTTPClient* pHTTPClient,
-                                                          int64 requestTimeoutMs )
+                                                          Duration requestTimeout )
         : _credentials{ std::move( credentials ) }
         , _scope{ std::move( scope ) }
         , _accessToken{}
         , _pSecurity{ pSecurity }
         , _pHTTPClient{ pHTTPClient }
-        , _requestTimeoutMs{ requestTimeoutMs }
+        , _requestTimeout{ requestTimeout }
         , _expires{ 0 }
         , _requestID{ 0 }
     {
@@ -87,7 +87,7 @@ namespace sw
         if ( _requestID != 0 )
             return true;
         const int64 issuedAtSec = now.toSeconds();
-        const int64 expiresSec  = issuedAtSec + kJWTLifetimeMs / constant::time::kMillisecondsPerSecond;
+        const int64 expiresSec  = ( now + kJWTLifetime ).toSeconds();
         JSONWriter  writer;
         writer.beginObject();
         writer.key( "iss" );
@@ -116,7 +116,7 @@ namespace sw
         HTTPClientRequest httpRequest;
         httpRequest._method    = HTTPMethod::Post;
         httpRequest._url       = _credentials._tokenURL;
-        httpRequest._timeoutMs = _requestTimeoutMs;
+        httpRequest._timeoutMs = _requestTimeout.toMilliseconds();
         HTTPHeader::encodeForm( listForm, httpRequest._bodyBytes );
         httpRequest._listHeader.push_back( HTTPHeader{ "Content-Type", "application/x-www-form-urlencoded" } );
         _requestID = _pHTTPClient->submitRequest( httpRequest );

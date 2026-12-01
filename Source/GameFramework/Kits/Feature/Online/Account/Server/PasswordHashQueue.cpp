@@ -15,8 +15,8 @@ namespace sw
     {
         struct PasswordHashQueueInternal
         {
-            static constexpr const utf8* kStageName            = "PasswordHashQueue";
-            static constexpr int64       kWaitStepMilliseconds = 1; ///< `waitForRunning` 이 한 번 자는 폭
+            static constexpr const utf8* kStageName = "PasswordHashQueue";
+            static constexpr Duration    kWaitStep  = Duration::fromMilliseconds( 1 ); ///< `waitForRunning` 이 한 번 자는 폭
         };
     } // namespace
 } // namespace sw
@@ -171,10 +171,10 @@ namespace sw
         return static_cast<int32>( listFinished.size() );
     }
 
-    bool PasswordHashQueue::waitForRunning( int64 timeoutMs )
+    bool PasswordHashQueue::waitForRunning( Duration timeout )
     {
         // 해시 워커의 실제 끝을 기다린다 — 가짜 시각으로 재면 끝나지 않는 일에 영영 선다.
-        const Deadline deadline = Deadline::after( SystemMonotonicClock::get(), Duration::fromMilliseconds( timeoutMs ) );
+        const Deadline deadline = Deadline::after( SystemMonotonicClock::get(), timeout );
         while ( true )
         {
             size_t finishedCount = 0;
@@ -186,7 +186,7 @@ namespace sw
                 return true;
             if ( deadline.isExpired() )
                 return false;
-            SystemMonotonicClock::sleep( Duration::fromMilliseconds( PasswordHashQueueInternal::kWaitStepMilliseconds ) );
+            SystemMonotonicClock::sleep( PasswordHashQueueInternal::kWaitStep );
         }
     }
 

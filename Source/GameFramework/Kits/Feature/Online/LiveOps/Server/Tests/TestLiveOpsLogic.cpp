@@ -178,7 +178,7 @@ SW_TEST_CASE( LiveOpsLogicTest, StoreFailuresKeepPreviousState )
     SW_EXPECT_EQUAL( size_t( 1 ), rig.active( "kr", kStartMs ).size() );
 
     rig._database.armFault( ServiceStoreFault::RejectRead );
-    rig.update( kStartMs + LiveOpsBus::kReloadPeriodMs );
+    rig.update( kStartMs + LiveOpsBus::kReloadPeriod.toMilliseconds() );
     SW_EXPECT_EQUAL( size_t( 1 ), rig.active( "kr", kStartMs ).size() );
     SW_EXPECT_EQUAL( 0, rig._service.getPendingCount() );
 }
@@ -197,7 +197,7 @@ SW_TEST_CASE( LiveOpsLogicTest, StateChangeFiresOnOpenAndClose )
     rig.update( kStartMs );
     SW_EXPECT_TRUE( rig._service.takeStateChange() );
     SW_EXPECT_FALSE( rig._service.takeStateChange() );
-    rig.update( kStartMs + LiveOpsBus::kReloadPeriodMs );
+    rig.update( kStartMs + LiveOpsBus::kReloadPeriod.toMilliseconds() );
     SW_EXPECT_FALSE( rig._service.takeStateChange() );
 
     rig.update( kEndMs );

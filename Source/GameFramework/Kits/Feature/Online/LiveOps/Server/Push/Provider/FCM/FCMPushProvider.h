@@ -29,7 +29,7 @@ namespace sw
     class HTTPClient;
     class INetSecurityProvider;
 
-    /** @brief FCM 제공자의 설정입니다. 시간은 밀리초입니다. */
+    /** @brief FCM 제공자의 설정입니다. */
     struct SW_KIT_SERVER_API FCMPushSettings
     {
         static constexpr const utf8* kDefaultSendBaseURL = "https://fcm.googleapis.com";
@@ -37,7 +37,7 @@ namespace sw
 
         ServiceAccountCredentials _credentials{};                                                  ///< `_tokenURL` 은 서비스 계정의 `token_uri` 이고 설정이 덮어쓸 수 있다(가짜 서버)
         SecureURL                 _sendBaseURL{ SecureURL::parse( kDefaultSendBaseURL ).value() }; ///< 설정이 덮어쓸 수 있다(가짜 서버). https 만(개발 빌드는 루프백 평문도)
-        int64                     _requestTimeoutMs{ HTTPConstant::kDefaultTimeoutMs };
+        Duration                  _requestTimeout{ Duration::fromMilliseconds( HTTPConstant::kDefaultTimeoutMs ) };
     };
 } // namespace sw
 
@@ -93,6 +93,6 @@ namespace sw
         EventBuffer<PushDeliveryResult> _resultBuffer;
         unordered_map<uint64, uint64>   _mapRequestToDelivery;
         HTTPClient*                     _pHTTPClient;
-        int64                           _requestTimeoutMs;
+        Duration                        _requestTimeout;
     };
 } // namespace sw

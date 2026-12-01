@@ -17,8 +17,8 @@ namespace sw
     {
         struct AppleLoginProviderInternal
         {
-            static constexpr int64 kSecretLifetimeMs      = 24 * constant::time::kSecondsPerHour * constant::time::kMillisecondsPerSecond;
-            static constexpr int64 kSecretRefreshMarginMs = constant::time::kSecondsPerHour * constant::time::kMillisecondsPerSecond;
+            static constexpr Duration kSecretLifetime      = Duration::fromSeconds( 24 * constant::time::kSecondsPerHour );
+            static constexpr Duration kSecretRefreshMargin = Duration::fromSeconds( constant::time::kSecondsPerHour );
         };
     } // namespace
 } // namespace sw
@@ -90,19 +90,19 @@ namespace sw
     string AppleLoginProvider::makeClientSecret( UnixMilliseconds now )
     {
         using Internal = AppleLoginProviderInternal;
-        if ( _clientSecret.empty() == false && now + Internal::kSecretRefreshMarginMs < _secretExpires )
+        if ( _clientSecret.empty() == false && now + Internal::kSecretRefreshMargin < _secretExpires )
             return string( _clientSecret.reveal() );
-        const int64  issuedAtSec = now.toSeconds();
-        const int64  expiresAtMs = now.count() + Internal::kSecretLifetimeMs;
-        const string clientID    = _settings._listClientID.empty() ? string() : _settings._listClientID.front();
-        JSONWriter   writer;
+        const int64            issuedAtSec = now.toSeconds();
+        const UnixMilliseconds expiresAt   = now + Internal::kSecretLifetime;
+        const string           clientID    = _settings._listClientID.empty() ? string() : _settings._listClientID.front();
+        JSONWriter             writer;
         writer.beginObject();
         writer.key( "iss" );
         writer.valueString( _settings._teamID );
         writer.key( "iat" );
         writer.valueInt( issuedAtSec );
         writer.key( "exp" );
-        writer.valueInt( expiresAtMs / constant::time::kMillisecondsPerSecond );
+        writer.valueInt( expiresAt.toSeconds() );
         writer.key( "aud" );
         writer.valueString( kAudience );
         writer.key( "sub" );
@@ -118,7 +118,7 @@ namespace sw
             return {};
         }
         _clientSecret  = SecretText( secret );
-        _secretExpires = UnixMilliseconds{ expiresAtMs };
+        _secretExpires = expiresAt;
         return secret;
     }
 
@@ -127,7 +127,7 @@ namespace sw
         HTTPClientRequest request;
         request._method    = HTTPMethod::Post;
         request._url       = url;
-        request._timeoutMs = _settings._requestTimeoutMs;
+        request._timeoutMs = _settings._requestTimeout.toMilliseconds();
         HTTPHeader::encodeForm( listForm, request._bodyBytes );
         request._listHeader.push_back( HTTPHeader{ "Content-Type", "application/x-www-form-urlencoded" } );
         request._listHeader.push_back( HTTPHeader{ "Accept", "application/json" } );

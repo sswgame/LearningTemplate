@@ -3,6 +3,7 @@
 #include "Core/Algorithm/VectorUtil.h"
 #include "Core/Container/string.h"
 #include "Core/Container/vector.h"
+#include "Core/Foundation/Duration.h"
 #include "Core/Foundation/TypeAliases.h"
 #include "Core/String/StringUtil.h"
 #include "Core/Time/WallClock.h"
@@ -42,12 +43,12 @@ namespace sw
         /** @brief 닫힌 거래 레코드의 TTL 입니다. TTL 쓸기가 닫은 뒤 이 기간이 지난 거래를 지웁니다(분쟁 조회 기간). */
         PROPERTY( Required )
         ServiceTTLConfig _closedSessionTTL{};
-        /** @brief 신청이 답을 기다리는 시간(ms)입니다. 지나면 거래가 닫힌다. */
+        /** @brief 신청이 답을 기다리는 시간입니다. 지나면 거래가 닫힌다. */
         PROPERTY( Required, Min = 1000, Max = 600000 )
-        int64 _inviteTimeoutMs{ 0 };
-        /** @brief 수락한 거래가 움직임 없이 열려 있을 수 있는 시간(ms)입니다. 지나면 거래가 닫힌다. */
+        Duration _inviteTimeoutMs{};
+        /** @brief 수락한 거래가 움직임 없이 열려 있을 수 있는 시간입니다. 지나면 거래가 닫힌다. */
         PROPERTY( Required, Min = 1000, Max = 3600000 )
-        int64 _idleTimeoutMs{ 0 };
+        Duration _idleTimeoutMs{};
     };
 
     namespace
@@ -94,10 +95,10 @@ namespace sw
                     return result;
                 if ( kitConfig._listTradablePrefix.empty() )
                     return unexpected( Error{ ErrorKind::InvalidArgument, "the trade kit needs at least one _listTradablePrefix entry (an asset id prefix)" } );
-                _policy._listTradablePrefix       = std::move( kitConfig._listTradablePrefix );
-                _policy._maxLegsPerSide           = kitConfig._maxLegsPerSide;
-                _serviceSettings._inviteTimeoutMs = kitConfig._inviteTimeoutMs;
-                _serviceSettings._idleTimeoutMs   = kitConfig._idleTimeoutMs;
+                _policy._listTradablePrefix     = std::move( kitConfig._listTradablePrefix );
+                _policy._maxLegsPerSide         = kitConfig._maxLegsPerSide;
+                _serviceSettings._inviteTimeout = kitConfig._inviteTimeoutMs;
+                _serviceSettings._idleTimeout   = kitConfig._idleTimeoutMs;
                 if ( expected<void> result = registerServerService( context, entry, &_server ); result.has_value() == false )
                     return result;
                 return addTTLRule( context, entry,

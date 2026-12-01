@@ -120,7 +120,7 @@ namespace sw
             finish( pending, false, false, "could not open the system browser", SecretBuffer{} );
             return requestID;
         }
-        pending._deadlineMs = nowMs + pSettings->_timeoutMs;
+        pending._deadlineMs = nowMs + pSettings->_timeout;
         _listPending.push_back( std::move( pending ) );
         return requestID;
     }

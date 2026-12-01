@@ -10,6 +10,7 @@
 #pragma once
 #include "Core/Container/string.h"
 #include "Core/Container/vector.h"
+#include "Core/Foundation/Duration.h"
 #include "Core/Foundation/TypeAliases.h"
 #include "Core/Memory/Memory.h"
 
@@ -52,32 +53,32 @@ namespace sw
 
 namespace sw
 {
-    /** @brief 제공자 하나의 설정입니다. 시간은 밀리초입니다. */
+    /** @brief 제공자 하나의 설정입니다. */
     struct SW_KIT_SERVER_API PlatformLoginProviderConfig
     {
-        vector<string>            _listClientID{};         ///< Oidc 에서 `aud` 로, AccessTokenProfile 에서 `_audiencePath` 의 값으로 받아들이는 client(앱) id 이다. 플랫폼마다 다를 수 있다
-        string                    _name{};                 ///< `[a-z0-9_]` 형식이며 16자 이하이다. 저장 키에 들어간다
-        string                    _issuer{};               ///< Oidc 에서 `iss` 와 같아야 한다
-        SecureURL                 _jwksURL{};              ///< Oidc. 네 주소 칸은 설정을 읽을 때 한 번 검사한다(`SecureURL::parseFromConfig`)
-        SecureURL                 _profileURL{};           ///< AccessTokenProfile · TicketQuery. TicketQuery 의 요청 주소는 이 주소의 `parseSameOrigin` 으로만 만든다
-        string                    _subjectPath{ "sub" };   ///< 프로필 응답 JSON 이나 Oidc 토큰 본문에서 주체 id 를 찾는 점 경로이다(예: "response.id")
-        string                    _displayNamePath{};      ///< 표시 이름 힌트의 점 경로이다. 비우면 힌트가 없다
-        string                    _audiencePath{};         ///< AccessTokenProfile(필수) — 응답에서 토큰을 받은 앱 id 의 점 경로(카카오 "app_id")
-        string                    _ticketParam{};          ///< TicketQuery — 티켓을 싣는 쿼리 인자 이름
-        string                    _keyParam{};             ///< TicketQuery — 서버 비밀 키를 싣는 쿼리 인자 이름
-        string                    _keySecretEnvironment{}; ///< TicketQuery — 서버 비밀 키를 담은 환경 변수 이름(키는 설정 파일에 쓰지 않는다)
-        string                    _identityParam{};        ///< TicketQuery — 티켓을 받을 서비스의 이름을 싣는 쿼리 인자 이름(스팀 AuthenticateUserTicket 의 `identity`, 필수)
-        string                    _identity{};             ///< TicketQuery 의 서비스 이름. 클라이언트가 티켓을 만들 때 같은 글을 넘긴다(스팀 `GetAuthTicketForWebApi( pchIdentity )` — 다르면 확인이 실패한다)
-        string                    _resultPath{};           ///< TicketQuery — 확인 결과 글의 점 경로(예: "response.params.result")
-        string                    _resultValue{};          ///< TicketQuery — 성공일 때 그 경로의 글(예: "OK")
-        string                    _teamID{};               ///< AppleSignIn — 개발자 팀 id(client secret 의 `iss`)
-        string                    _signingKeyID{};         ///< AppleSignIn — 서명 키 id(client secret 헤더의 `kid`). 서명 키 PEM 은 `_keySecretEnvironment` 의 환경 변수에서 읽는다
-        SecureURL                 _tokenURL{};             ///< AppleSignIn — 인가 코드 교환 주소. 비우면 제공자의 공식 주소이고 가짜 서버(테스트)를 가리킬 때만 쓴다
-        SecureURL                 _revokeURL{};            ///< AppleSignIn — 토큰 철회 주소. 비우면 제공자의 공식 주소
-        int64                     _clockSkewMs{ 60000 };   ///< exp 와 iat 의 허용 오차이다
-        int64                     _jwksRefreshMs{ 3600000 };
-        int64                     _minRefetchMs{ 30000 }; ///< 모르는 kid 때문에 JWKS 를 다시 받는 최소 간격이다. 키 회전에 대응하면서 요청이 몰리는 것을 막는다
-        int64                     _requestTimeoutMs{ HTTPConstant::kDefaultTimeoutMs };
+        vector<string>            _listClientID{};                           ///< Oidc 에서 `aud` 로, AccessTokenProfile 에서 `_audiencePath` 의 값으로 받아들이는 client(앱) id 이다. 플랫폼마다 다를 수 있다
+        string                    _name{};                                   ///< `[a-z0-9_]` 형식이며 16자 이하이다. 저장 키에 들어간다
+        string                    _issuer{};                                 ///< Oidc 에서 `iss` 와 같아야 한다
+        SecureURL                 _jwksURL{};                                ///< Oidc. 네 주소 칸은 설정을 읽을 때 한 번 검사한다(`SecureURL::parseFromConfig`)
+        SecureURL                 _profileURL{};                             ///< AccessTokenProfile · TicketQuery. TicketQuery 의 요청 주소는 이 주소의 `parseSameOrigin` 으로만 만든다
+        string                    _subjectPath{ "sub" };                     ///< 프로필 응답 JSON 이나 Oidc 토큰 본문에서 주체 id 를 찾는 점 경로이다(예: "response.id")
+        string                    _displayNamePath{};                        ///< 표시 이름 힌트의 점 경로이다. 비우면 힌트가 없다
+        string                    _audiencePath{};                           ///< AccessTokenProfile(필수) — 응답에서 토큰을 받은 앱 id 의 점 경로(카카오 "app_id")
+        string                    _ticketParam{};                            ///< TicketQuery — 티켓을 싣는 쿼리 인자 이름
+        string                    _keyParam{};                               ///< TicketQuery — 서버 비밀 키를 싣는 쿼리 인자 이름
+        string                    _keySecretEnvironment{};                   ///< TicketQuery — 서버 비밀 키를 담은 환경 변수 이름(키는 설정 파일에 쓰지 않는다)
+        string                    _identityParam{};                          ///< TicketQuery — 티켓을 받을 서비스의 이름을 싣는 쿼리 인자 이름(스팀 AuthenticateUserTicket 의 `identity`, 필수)
+        string                    _identity{};                               ///< TicketQuery 의 서비스 이름. 클라이언트가 티켓을 만들 때 같은 글을 넘긴다(스팀 `GetAuthTicketForWebApi( pchIdentity )` — 다르면 확인이 실패한다)
+        string                    _resultPath{};                             ///< TicketQuery — 확인 결과 글의 점 경로(예: "response.params.result")
+        string                    _resultValue{};                            ///< TicketQuery — 성공일 때 그 경로의 글(예: "OK")
+        string                    _teamID{};                                 ///< AppleSignIn — 개발자 팀 id(client secret 의 `iss`)
+        string                    _signingKeyID{};                           ///< AppleSignIn — 서명 키 id(client secret 헤더의 `kid`). 서명 키 PEM 은 `_keySecretEnvironment` 의 환경 변수에서 읽는다
+        SecureURL                 _tokenURL{};                               ///< AppleSignIn — 인가 코드 교환 주소. 비우면 제공자의 공식 주소이고 가짜 서버(테스트)를 가리킬 때만 쓴다
+        SecureURL                 _revokeURL{};                              ///< AppleSignIn — 토큰 철회 주소. 비우면 제공자의 공식 주소
+        Duration                  _clockSkew{ Duration::fromSeconds( 60 ) }; ///< exp 와 iat 의 허용 오차이다
+        Duration                  _jwksRefreshInterval{ Duration::fromSeconds( 3600 ) };
+        Duration                  _minRefetchInterval{ Duration::fromSeconds( 30 ) }; ///< 모르는 kid 때문에 JWKS 를 다시 받는 최소 간격이다. 키 회전에 대응하면서 요청이 몰리는 것을 막는다
+        Duration                  _requestTimeout{ Duration::fromMilliseconds( HTTPConstant::kDefaultTimeoutMs ) };
         PlatformLoginProviderKind _kind{ PlatformLoginProviderKind::Oidc };
         uint8                     _bRequireNonce{ SW_FALSE }; ///< Oidc 에서 티켓에 `|<nonce>` 가 있고 토큰의 `nonce` 와 같아야 한다
 

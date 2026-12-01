@@ -47,9 +47,9 @@ namespace sw
     {
         REFLECT_BODY();
         PROPERTY( Required, Min = 1 )
-        int64 _ttlMs{ 0 }; ///< 캐시 키의 시한이다
+        Duration _ttlMs{}; ///< 캐시 키의 시한이다
         PROPERTY( Required, Min = 1 )
-        int64 _refreshIntervalMs{ 0 }; ///< 캐시에 다시 기록하는 간격이다. 시한의 절반이다
+        Duration _refreshIntervalMs{}; ///< 캐시에 다시 기록하는 간격이다. 시한의 절반이다
     };
 
     /** @brief 계정 서버가 도는 주기와 한 번에 다루는 수입니다. 코드 기본값이 없다. */
@@ -58,9 +58,9 @@ namespace sw
     {
         REFLECT_BODY();
         PROPERTY( Required, Min = 1 )
-        int64 _purgeIntervalMs{ 0 }; ///< 탈퇴 계정을 정리하는 간격이다
+        Duration _purgeIntervalMs{}; ///< 탈퇴 계정을 정리하는 간격이다
         PROPERTY( Required, Min = 1 )
-        int64 _refreshIntervalMs{ 0 }; ///< 접속해 있는 세션을 다시 읽는 간격이다. 서버가 여러 대일 때 버스 알림을 놓친 변경을 찾아낸다
+        Duration _refreshIntervalMs{}; ///< 접속해 있는 세션을 다시 읽는 간격이다. 서버가 여러 대일 때 버스 알림을 놓친 변경을 찾아낸다
         PROPERTY( Required, Min = 1 )
         int32 _refreshCount{ 0 };
         PROPERTY( Required, Min = 1 )

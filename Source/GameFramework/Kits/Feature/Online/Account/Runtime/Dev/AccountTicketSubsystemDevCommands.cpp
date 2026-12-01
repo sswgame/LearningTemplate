@@ -27,7 +27,7 @@ namespace sw
     {
         struct AccountTicketSubsystemCommandDevInternal
         {
-            static constexpr int64 kTimeoutMilliseconds = 10000;
+            static constexpr Duration kTimeout = Duration::fromSeconds( 10 );
 
             static bool run( const vector<string>& listArgument, string& outReply )
             {
@@ -69,7 +69,7 @@ namespace sw
 #else
     #error "Unsupported platform"
 #endif
-                request._timeoutMilliseconds = kTimeoutMilliseconds;
+                request._timeout = kTimeout;
                 NetConnectCredentials credentials;
                 // 티켓이 계정 세션에 묶여 있어 로그인 연결을 쥔 도우미는 키트의 모듈 서브시스템이다(엔진 범위 — 명령은 한 번에 하나만 성공한다).
                 AccountTicketSubsystem& connector = game::getSubsystem<AccountTicketSubsystem>();

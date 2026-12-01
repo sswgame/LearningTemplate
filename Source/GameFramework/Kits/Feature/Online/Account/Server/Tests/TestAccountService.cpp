@@ -67,12 +67,12 @@ namespace
         uint32 _counter{ 0 };
     };
 
-    constexpr int64 kHashWaitMs = 10000; ///< 테스트가 해시 하나를 기다리는 상한(실패해도 멈추지 않게)
+    constexpr Duration kHashWait = Duration::fromSeconds( 10 ); ///< 테스트가 해시 하나를 기다리는 상한(실패해도 멈추지 않게)
 
     /**
      * @brief 결정적인 가짜 비밀번호 해시입니다. 부른 수와 "작업 풀 워커가 아닌 스레드에서 불렸다" 를 셉니다(스레드 안전 — 워커가 부른다).
      * @details 메모리 저장소는 맡긴 스레드(테스트 스레드)에서 일을 돌리므로, 해시가 저장소 일 안에서 돌면 워커가 아닌 스레드에서 불린다(감사 O-3 이전 모양).
-     *          `_bHeld` 가 참인 동안 해시는 끝나지 않는다(상한 `kHashWaitMs`). 로그인이 커밋 앞 어느 단계에 있는지를 워커 속도와 상관없이 정할 때 쓴다.
+     *          `_bHeld` 가 참인 동안 해시는 끝나지 않는다(상한 `kHashWait`). 로그인이 커밋 앞 어느 단계에 있는지를 워커 속도와 상관없이 정할 때 쓴다.
      */
     class FakeWorkerHasher final : public IPasswordHasher
     {
@@ -84,7 +84,7 @@ namespace
         bool computePasswordHash( string_view password, const uint8* pSalt, int32 saltSize, const NetPasswordHashParams& params, uint8* pOut, int32 outSize ) override
         {
             (void)params;
-            const Deadline deadline = Deadline::after( SystemMonotonicClock::get(), Duration::fromMilliseconds( kHashWaitMs ) );
+            const Deadline deadline = Deadline::after( SystemMonotonicClock::get(), kHashWait );
             while ( _bHeld.load( std::memory_order_acquire ) && deadline.isExpired() == false )
             {
                 SystemMonotonicClock::sleep( Duration::fromMilliseconds( 1 ) );
@@ -128,12 +128,12 @@ namespace
     AccountServiceConfig makeAccountServiceSettings()
     {
         AccountServiceConfig settings;
-        settings._purgeIntervalMs             = 60000;
-        settings._refreshIntervalMs           = 10000;
+        settings._purgeIntervalMs             = Duration::fromMilliseconds( 60000 );
+        settings._refreshIntervalMs           = Duration::fromMilliseconds( 10000 );
         settings._refreshCount                = 64;
         settings._purgeCount                  = 32;
-        settings._presence._ttlMs             = 60000;
-        settings._presence._refreshIntervalMs = 30000;
+        settings._presence._ttlMs             = Duration::fromMilliseconds( 60000 );
+        settings._presence._refreshIntervalMs = Duration::fromMilliseconds( 30000 );
         return settings;
     }
 
@@ -208,7 +208,7 @@ namespace
             for ( int32 round = 0; round < 4; ++round )
             {
                 test::updateAll( { &_pRig->_server }, _pRig->_clients, kNowMs, 4 );
-                (void)_loginLogic.waitForPasswordHashes( kHashWaitMs );
+                (void)_loginLogic.waitForPasswordHashes( kHashWait );
             }
             test::updateAll( { &_pRig->_server }, _pRig->_clients, kNowMs, 4 );
         }

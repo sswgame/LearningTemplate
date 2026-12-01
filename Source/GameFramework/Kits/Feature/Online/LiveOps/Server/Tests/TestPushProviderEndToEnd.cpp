@@ -332,9 +332,9 @@ namespace
             LiveOpsKitConfig dispatcherConfig;
             dispatcherConfig._pushMaxDevicePerAccount     = 10;
             dispatcherConfig._pushMaxRetry                = 5;
-            dispatcherConfig._pushFirstBackoffMs          = 1000;
+            dispatcherConfig._pushFirstBackoffMs          = Duration::fromMilliseconds( 1000 );
             dispatcherConfig._pushAccountBurst            = 6;
-            dispatcherConfig._pushAccountRefillIntervalMs = 600000;
+            dispatcherConfig._pushAccountRefillIntervalMs = Duration::fromMilliseconds( 600000 );
             dispatcherConfig._pushMaxTrackedAccountCount  = 100000;
             SW_EXPECT_TRUE( _dispatcher.initialize( &_store, dispatcherConfig ) );
             for ( int32 index = 0; index < _providers.getProviderCount(); ++index )
