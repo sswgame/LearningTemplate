@@ -40,7 +40,7 @@ namespace sw
             static constexpr float32 kPreEmphasis = 0.97f;
             /// 파열음 터짐을 측정하는 창(초)입니다 — 터짐은 수 ms 안에 오르고 모음의 시작은 수십 ms 에 걸쳐 오른다. 성대 한 주기(남성 약 8 ms)보다 길어야
             /// 유성음의 주기마다 출렁이는 에너지를 터짐으로 보지 않는다(2 ms 창은 합성 모음의 첫 프레임을 파열음으로 봤다).
-            static constexpr float32 kOnsetWindowSeconds = 0.01f;
+            static constexpr Duration kOnsetWindowSeconds = Duration::fromMilliseconds( 10 );
 
             /** @brief 표본 [begin, end) 의 RMS 입니다. */
             static float32 computeRangeRms( const vector<float32>& listSample, size_t begin, size_t end )
@@ -450,13 +450,13 @@ namespace sw
         return MathUtil::saturate( ( rms - settings._silenceRms ) / MathUtil::max( settings._fullRms - settings._silenceRms, MathUtil::kEpsilon ) );
     }
 
-    float32 VisemeTrack::computeRms( const vector<float32>& listSample, uint32 sampleRate, float32 time, float32 windowSeconds )
+    float32 VisemeTrack::computeRms( const vector<float32>& listSample, uint32 sampleRate, float32 time, Duration windowSeconds )
     {
         const bool bNoRmsWindow = listSample.empty() || sampleRate == 0 || time < 0.0f;
         if ( bNoRmsWindow )
             return 0.0f;
         const size_t center = static_cast<size_t>( time * static_cast<float32>( sampleRate ) );
-        const size_t half   = MathUtil::max<size_t>( static_cast<size_t>( windowSeconds * 0.5f * static_cast<float32>( sampleRate ) ), 1u );
+        const size_t half   = MathUtil::max<size_t>( static_cast<size_t>( windowSeconds.toSecondsFloat32() * 0.5f * static_cast<float32>( sampleRate ) ), 1u );
         if ( center >= listSample.size() )
             return 0.0f;
         const size_t begin = center > half ? center - half : 0u;
@@ -563,7 +563,7 @@ namespace sw
         }
         const size_t    frameSamples = MathUtil::max<size_t>( static_cast<size_t>( static_cast<float32>( sampleRate ) / settings._frameRate ), 1u );
         const size_t    frameCount   = ( listSample.size() + frameSamples - 1 ) / frameSamples;
-        const size_t    onsetSamples = MathUtil::max<size_t>( static_cast<size_t>( LipSyncInternal::kOnsetWindowSeconds * static_cast<float32>( sampleRate ) ), 1u );
+        const size_t    onsetSamples = MathUtil::max<size_t>( static_cast<size_t>( LipSyncInternal::kOnsetWindowSeconds.toSecondsFloat32() * static_cast<float32>( sampleRate ) ), 1u );
         vector<float32> listScore( visemeCount );
         outTrack._listWeight.assign( frameCount * visemeCount, 0.0f );
         float32 previousFrameRms = 0.0f; // 클립 앞은 무음이다

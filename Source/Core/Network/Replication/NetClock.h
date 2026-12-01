@@ -1,7 +1,7 @@
 /**
  * @file NetClock.h
  * @brief 월드 하나의 서버 시계(`NetClock`)와, 기능마다 그 시계를 보간 지연만큼 뒤에서 따라가는 화면 시계(`NetRenderClock`)입니다.
- * @details 서버 틱은 월드에 수열 하나다 — `NetClock::kTickSeconds` 간격이고 월드를 열 때 0 에서 시작한다. 주기가 긴 기능(30 Hz 이동 복제)은 자기 번호를 만들지 않고
+ * @details 서버 틱은 월드에 수열 하나다 — `NetClock::kTickStep` 간격이고 월드를 열 때 0 에서 시작한다. 주기가 긴 기능(30 Hz 이동 복제)은 자기 번호를 만들지 않고
  *          이 수열의 배수(`computeStride`)에서 돈다. 예전에는 사격장 · 허브 · 파괴가 저마다 다른 간격으로 처음부터 세고 클라이언트도 저마다 추정해, 같은 순간이 기능마다 다른 시각이었다.
  *          - 서버(`Authority`): 흐른 게임 시간이 곧 시각이다.
  *          - 클라이언트(`Replica`): 받은 틱을 하한으로 둔다. 받은 틱은 서버가 적어도 거기까지 왔다는 뜻이므로, 추정이 그보다 작으면 끌어올리고 그 사이에는 흐른 시간만큼 흐른다.
@@ -35,7 +35,7 @@ namespace sw
     class SW_API NetClock
     {
     public:
-        static constexpr float32  kTickSeconds        = constant::time::kDefaultFixedStepSeconds;
+        static constexpr float32  kTickStep           = constant::time::kDefaultFixedStepSeconds;
         static constexpr Duration kMaxLeadSeconds     = Duration::fromMilliseconds( 250 ); ///< 클라이언트 추정은 받은 가장 새 틱보다 이만큼까지만 앞선다
         static constexpr uint32   kMaxTicksPerAdvance = 15;                                ///< 서버: 한 번에 흐르는 상한(0.25 초). 넘는 시간은 버려 몰아 돌린 틱이 다음 프레임을 또 밀지 않게 한다
 

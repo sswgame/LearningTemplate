@@ -199,7 +199,7 @@ namespace sw
         const optional<uint32> stride = NetClock::computeStride( _tickIntervalSeconds );
         if ( stride.has_value() == false )
         {
-            SW_LOG_ERROR_ID( "ShooterNetPawn.TickIntervalNotMultiple", "Shooter net pawn: tick interval %# s is not a multiple of the server tick (%# s) - the networked movement stays off", getTickSeconds(), NetClock::kTickSeconds );
+            SW_LOG_ERROR_ID( "ShooterNetPawn.TickIntervalNotMultiple", "Shooter net pawn: tick interval %# s is not a multiple of the server tick (%# s) - the networked movement stays off", getTickSeconds(), NetClock::kTickStep );
             return;
         }
         _stride = *stride;
@@ -1051,7 +1051,7 @@ namespace sw
             ShooterReplicatedEnemy&     enemy = outListEnemy.emplace_back();
             enemy._netEntityID                = entityID;
             enemy._position                   = AbsolutePosition{ sample->_ratio.interpolate( from._position, to._position ) };
-            enemy._velocity                   = sample->_ratio.computeVelocity( from._position, to._position, getTickSeconds() );
+            enemy._velocity                   = sample->_ratio.computeVelocity( from._position, to._position, _tickIntervalSeconds );
             enemy._yaw                        = sample->_ratio.interpolateAngle( from._yaw, to._yaw );
             enemy._phase                      = static_cast<ShooterEnemyPhase>( sample->_ratio.choose( from._phase, to._phase ) );
             enemy._kindIndex                  = sample->_ratio.choose( from._kindIndex, to._kindIndex );
@@ -1084,7 +1084,7 @@ namespace sw
             pose._bAlive          = ratio.choose( from._bAlive, to._bAlive );
             pose._bOnGround       = ratio.choose( from._bOnGround, to._bOnGround );
             pose._bTwoHanded      = pSelf->getWeapon( weaponIndex ).getDef()._bTwoHanded;
-            const float3 velocity = ratio.computeVelocity( from._position, to._position, getTickSeconds() );
+            const float3 velocity = ratio.computeVelocity( from._position, to._position, _tickIntervalSeconds );
             // 바닥 위의 남은 이 화면의 바닥에 얹는다 — 바닥은 예측 시각에 그려진다.
             const uint8                     floorNumber = ratio.choose( from._floorNumber, to._floorNumber );
             const optional<int64>           floorTick   = findDisplayFloorTick();

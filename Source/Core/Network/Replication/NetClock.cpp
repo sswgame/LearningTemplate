@@ -23,7 +23,7 @@ namespace sw
     optional<uint32> NetClock::computeStride( Duration interval )
     {
         constexpr float32 kStrideTolerance = 1.0e-2f;
-        const float32     stride           = interval.toSecondsFloat32() / kTickSeconds;
+        const float32     stride           = interval.toSecondsFloat32() / kTickStep;
         const float32     rounded          = MathUtil::round( stride );
         if ( rounded < 1.0f || MathUtil::abs( stride - rounded ) > kStrideTolerance )
             return nullopt;
@@ -44,14 +44,14 @@ namespace sw
         const float32 deltaTime = frameTime.count();
         if ( deltaTime <= 0.0f || hasServerTick() == false )
             return;
-        const float64 elapsed = static_cast<float64>( deltaTime ) / static_cast<float64>( kTickSeconds );
+        const float64 elapsed = static_cast<float64>( deltaTime ) / static_cast<float64>( kTickStep );
         if ( _side == NetClockSide::Authority )
         {
             _serverTick += MathUtil::min( elapsed, static_cast<float64>( kMaxTicksPerAdvance ) );
             return;
         }
         _newestAge += elapsed;
-        const float64 ceiling = static_cast<float64>( _newestTick ) + ( kMaxLeadSeconds.toSeconds() / static_cast<float64>( kTickSeconds ) );
+        const float64 ceiling = static_cast<float64>( _newestTick ) + ( kMaxLeadSeconds.toSeconds() / static_cast<float64>( kTickStep ) );
         _serverTick           = MathUtil::max( _serverTick, MathUtil::min( _serverTick + elapsed, ceiling ) );
     }
 
@@ -120,7 +120,7 @@ namespace sw
     {
         if ( _bHasSample == SW_FALSE || clock.hasServerTick() == false )
             return;
-        const float64 delayTicks = computeInterpolationDelay().toSeconds() / static_cast<float64>( NetClock::kTickSeconds );
+        const float64 delayTicks = computeInterpolationDelay().toSeconds() / static_cast<float64>( NetClock::kTickStep );
         const float64 behind     = ( clock.getServerTick() - delayTicks ) / static_cast<float64>( _settings._stride );
         const float64 target     = MathUtil::min( behind, static_cast<float64>( _newestTick ) ); // 받은 표본을 지나치지 않는다(내다보지 않는다)
         _renderTick              = _bRendering == SW_TRUE ? MathUtil::max( _renderTick, target ) : target;

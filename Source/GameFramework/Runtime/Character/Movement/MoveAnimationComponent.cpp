@@ -48,7 +48,7 @@ namespace sw
         _bHasLast                  = SW_TRUE;
         if ( bCounts == false )
             return;
-        _speed = smoothSpeed( _speed, stepDistance, context.getDeltaTime().count(), _smoothingSeconds.toSecondsFloat32() );
+        _speed = smoothSpeed( _speed, stepDistance, context.getDeltaTime().count(), _smoothingSeconds );
 
         SkeletalAnimatorComponent* pAnimator = pOwner->getComponent<SkeletalAnimatorComponent>();
         if ( pAnimator != nullptr )
@@ -67,14 +67,14 @@ namespace sw
         _lastPosition += delta;
     }
 
-    float32 MoveAnimationComponent::smoothSpeed( float32 previousSpeed, float32 stepDistance, float32 deltaTime, float32 smoothingSeconds )
+    float32 MoveAnimationComponent::smoothSpeed( float32 previousSpeed, float32 stepDistance, float32 deltaTime, Duration smoothingSeconds )
     {
         if ( deltaTime <= 0.0f )
             return previousSpeed;
         const float32 stepSpeed = stepDistance / deltaTime;
-        if ( smoothingSeconds <= 0.0f )
+        if ( smoothingSeconds <= Duration::zero() )
             return stepSpeed;
-        const float32 blend = 1.0f - MathUtil::exp( -deltaTime / smoothingSeconds );
+        const float32 blend = 1.0f - MathUtil::exp( -deltaTime / smoothingSeconds.toSecondsFloat32() );
         return previousSpeed + ( stepSpeed - previousSpeed ) * blend;
     }
 

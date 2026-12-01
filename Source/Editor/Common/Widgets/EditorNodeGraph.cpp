@@ -55,7 +55,7 @@ namespace sw::editor
             static float2 toNodePosition( const ImVec2& canvasPoint ) { return float2{ MathUtil::floor( canvasPoint.x ), MathUtil::floor( canvasPoint.y ) }; }
 
             /// @brief 맞춤 · 미니맵 이동의 보기 움직임 시간(초) — 라이브러리 기본 스크롤 시간과 같은 결로 짧게 둔다.
-            static constexpr float32 kNavigateSeconds = 0.2f;
+            static constexpr Duration kNavigateSeconds = Duration::fromMilliseconds( 200 );
             /// @brief 핀에서 고른 노드가 나타나기를 기다리는 프레임 — 패널은 고른 프레임에 노드를 넣고 다음 프레임에 그린다. 넣지 못했으면(한도) 요청을 버린다.
             static constexpr uint32 kAutoLinkWaitFrames = 3;
             /// @brief 미니맵의 기본 크기(글자 줄 높이 배) — 언리얼 · Godot 미니맵처럼 캔버스 구석의 작은 판이다.
@@ -317,16 +317,16 @@ namespace sw::editor
         {
             // 언리얼 그래프의 Zoom to Fit(Home) 과 고른 노드로 가기(F)를 한 단추로 둔다 — 고른 노드가 있으면 그 노드로.
             if ( ed::GetSelectedObjectCount() > 0 )
-                ed::NavigateToSelection( false, EditorNodeGraphInternal::kNavigateSeconds );
+                ed::NavigateToSelection( false, EditorNodeGraphInternal::kNavigateSeconds.toSecondsFloat32() );
             else
-                ed::NavigateToContent( EditorNodeGraphInternal::kNavigateSeconds, 1.0f );
+                ed::NavigateToContent( EditorNodeGraphInternal::kNavigateSeconds.toSecondsFloat32(), 1.0f );
             _bPendingNavigate = SW_FALSE;
         }
         if ( _pendingFocusNodeID.has_value() )
         {
             const ImVec2 position = ed::GetNodePosition( EditorNodeGraphID::toNodeID( *_pendingFocusNodeID ) );
             const ImVec2 size     = ed::GetNodeSize( EditorNodeGraphID::toNodeID( *_pendingFocusNodeID ) );
-            ed::NavigateToRect( position, ImVec2{ position.x + size.x, position.y + size.y }, false, EditorNodeGraphInternal::kNavigateSeconds );
+            ed::NavigateToRect( position, ImVec2{ position.x + size.x, position.y + size.y }, false, EditorNodeGraphInternal::kNavigateSeconds.toSecondsFloat32() );
             _pendingFocusNodeID.reset();
         }
         if ( _pendingAlign == EditorGraphAlign::Count )

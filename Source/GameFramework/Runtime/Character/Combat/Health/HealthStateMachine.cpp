@@ -22,9 +22,9 @@ namespace sw
         constexpr int32 kNoInstigator = constant::invalid_index::kInt32;
 
         /** @brief 이번 걸음 중 지연이 끝난 뒤의 시간입니다(@p elapsed 는 이번 걸음을 더한 뒤의 값). */
-        float32 computeRegenTime( float32 elapsed, float32 delay, float32 deltaTime )
+        float32 computeRegenTime( float32 elapsed, Duration delay, float32 deltaTime )
         {
-            return MathUtil::clamp( elapsed - delay, 0.0f, deltaTime );
+            return MathUtil::clamp( elapsed - delay.toSecondsFloat32(), 0.0f, deltaTime );
         }
     } // namespace
 } // namespace sw
@@ -236,9 +236,9 @@ namespace sw
         }
 
         _timeSinceDamage += deltaTime;
-        const float32 shieldRegenTime = computeRegenTime( _timeSinceDamage, _settings._shieldRegenDelaySeconds.toSecondsFloat32(), deltaTime );
+        const float32 shieldRegenTime = computeRegenTime( _timeSinceDamage, _settings._shieldRegenDelaySeconds, deltaTime );
         _shield                       = MathUtil::min( _settings._maxShield, _shield + _settings._shieldRegenRate * shieldRegenTime );
-        const float32 healthRegenTime = computeRegenTime( _timeSinceDamage, _settings._healthRegenDelaySeconds.toSecondsFloat32(), deltaTime );
+        const float32 healthRegenTime = computeRegenTime( _timeSinceDamage, _settings._healthRegenDelaySeconds, deltaTime );
         _health                       = MathUtil::min( _settings._maxHealth, _health + _settings._healthRegenRate * healthRegenTime );
 
         if ( _settings._poiseMax <= 0.0f )
@@ -254,7 +254,7 @@ namespace sw
             return;
         }
         _timeSincePoiseDamage += deltaTime;
-        const float32 poiseRegenTime = computeRegenTime( _timeSincePoiseDamage, _settings._poiseRegenDelaySeconds.toSecondsFloat32(), deltaTime );
+        const float32 poiseRegenTime = computeRegenTime( _timeSincePoiseDamage, _settings._poiseRegenDelaySeconds, deltaTime );
         _poise                       = MathUtil::min( _settings._poiseMax, _poise + _settings._poiseRegenRate * poiseRegenTime );
     }
 

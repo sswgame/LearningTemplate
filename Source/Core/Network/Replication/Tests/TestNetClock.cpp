@@ -15,7 +15,7 @@ static_assert( std::is_invocable_v<decltype( &NetClock::advance ), NetClock&, fl
 
 namespace
 {
-    constexpr float32 kClockFrame = NetClock::kTickSeconds;
+    constexpr float32 kClockFrame = NetClock::kTickStep;
 
     NetRenderClock makeRenderClock( uint32 stride, Duration sampleInterval )
     {
@@ -102,7 +102,7 @@ SW_TEST_CASE( NetClockTest, ReplicaFollowsTheNewestReceivedTick )
     {
         clock.advance( GameSeconds{ kClockFrame } );
     }
-    SW_EXPECT_NEAR( 110.0 + NetClock::kMaxLeadSeconds.toSeconds() / static_cast<float64>( NetClock::kTickSeconds ), clock.getServerTick(), 1.0e-3 );
+    SW_EXPECT_NEAR( 110.0 + NetClock::kMaxLeadSeconds.toSeconds() / static_cast<float64>( NetClock::kTickStep ), clock.getServerTick(), 1.0e-3 );
     clock.reset( NetClockSide::Replica );
     SW_EXPECT_FALSE( clock.hasServerTick() );
     clock.observe( 5 ); // 새 서버 — 옛 것보다 작은 틱에서 다시

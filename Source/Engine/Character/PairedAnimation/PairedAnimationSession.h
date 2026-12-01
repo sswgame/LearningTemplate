@@ -98,7 +98,7 @@ namespace sw
     {
     public:
         /** @brief 시각 비교의 허용치(초)입니다. 같은 dt 의 같은 덧셈이면 0 이고, 늦은 진입의 뺄셈 오차만 덮는다. */
-        static constexpr float32 kTimeToleranceSeconds = 1.0e-3f;
+        static constexpr float32 kTimeEpsilon = 1.0e-3f;
         /** @brief `Warp` 창이 닫힐 때 목표에 닿았다고 보는 거리(m)입니다. 넘으면 오류 로그(루트 모션을 뽑지 않는 애니메이터 등)입니다. */
         static constexpr float32 kWarpReachToleranceMeters = 1.0e-2f;
 

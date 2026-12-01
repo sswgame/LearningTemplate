@@ -256,12 +256,12 @@ SW_TEST_CASE( LipSyncTest, RmsReadsTheWindowAroundTheTime )
     {
         listSample[index] = 0.5f;
     }
-    SW_EXPECT_EQUAL( VisemeTrack::computeRms( listSample, 16000, 0.02f, 0.01f ), 0.0f );
-    SW_EXPECT_NEAR( VisemeTrack::computeRms( listSample, 16000, 0.08f, 0.01f ), 0.5f, 1e-5f );
-    SW_EXPECT_EQUAL( VisemeTrack::computeRms( listSample, 16000, 1.0f, 0.01f ), 0.0f ); // 끝 뒤
-    SW_EXPECT_EQUAL( VisemeTrack::computeRms( listSample, 16000, -1.0f, 0.01f ), 0.0f );
-    SW_EXPECT_EQUAL( VisemeTrack::computeRms( listSample, 0, 0.08f, 0.01f ), 0.0f );
-    SW_EXPECT_EQUAL( VisemeTrack::computeRms( {}, 16000, 0.08f, 0.01f ), 0.0f );
+    SW_EXPECT_EQUAL( VisemeTrack::computeRms( listSample, 16000, 0.02f, sw::Duration::fromMilliseconds( 10 ) ), 0.0f );
+    SW_EXPECT_NEAR( VisemeTrack::computeRms( listSample, 16000, 0.08f, sw::Duration::fromMilliseconds( 10 ) ), 0.5f, 1e-5f );
+    SW_EXPECT_EQUAL( VisemeTrack::computeRms( listSample, 16000, 1.0f, sw::Duration::fromMilliseconds( 10 ) ), 0.0f ); // 끝 뒤
+    SW_EXPECT_EQUAL( VisemeTrack::computeRms( listSample, 16000, -1.0f, sw::Duration::fromMilliseconds( 10 ) ), 0.0f );
+    SW_EXPECT_EQUAL( VisemeTrack::computeRms( listSample, 0, 0.08f, sw::Duration::fromMilliseconds( 10 ) ), 0.0f );
+    SW_EXPECT_EQUAL( VisemeTrack::computeRms( {}, 16000, 0.08f, sw::Duration::fromMilliseconds( 10 ) ), 0.0f );
 }
 
 SW_TEST_CASE( LipSyncTest, FormantsOfASyntheticVowelAreFound )

@@ -637,7 +637,7 @@ namespace sw
             {
                 const LipSyncSettings& lipSync       = *_pLipSync;
                 const float32          windowSeconds = 1.0f / MathUtil::max( lipSync._frameRate, 1.0f );
-                const float32          openness      = VisemeTrack::computeOpenness( VisemeTrack::computeRms( _listSpeechSample, _speechSampleRate, _speechTime, windowSeconds ), lipSync );
+                const float32          openness      = VisemeTrack::computeOpenness( VisemeTrack::computeRms( _listSpeechSample, _speechSampleRate, _speechTime, Duration::fromSeconds( windowSeconds ) ), lipSync );
                 const optional<uint32> visemeIndex   = getFacialRig().findVisemeIndex( lipSync._fallbackViseme ); // 없음은 `speakSamples` 가 알렸다
                 if ( visemeIndex.has_value() )
                     addPose( skeletalMesh, _listVisemeTarget[*visemeIndex], listViseme[*visemeIndex], openness );

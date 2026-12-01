@@ -501,7 +501,7 @@ namespace sw::editor
                     float32                    morphDuration = 0.0f;
                     AnimationRawClip           rawClip;
                     task._bChannelsRead = ModelImportAnimation::readMorphWeightCurves( *task._pAnimation, rule._animationSampleRate, listMorphCurve, morphDuration ) &&
-                                          ModelImportAnimation::resampleAnimation( *task._pAnimation, skeleton, mapJointBone, listRest, listParentOffset, rule._animationSampleRate, morphDuration, rawClip );
+                                          ModelImportAnimation::resampleAnimation( *task._pAnimation, skeleton, mapJointBone, listRest, listParentOffset, rule._animationSampleRate, Duration::fromSeconds( morphDuration ), rawClip );
                     if ( task._bChannelsRead == false )
                         return;
                     for ( const AnimationClipCurve& curve : listMorphCurve )

@@ -11,6 +11,7 @@
  */
 #pragma once
 #include "Core/Container/deque.h"
+#include "Core/Foundation/Duration.h"
 #include "Core/Foundation/Macros.h"
 #include "Core/Foundation/TypeAliases.h"
 #include "Core/Math/Math.h"
@@ -70,9 +71,9 @@ namespace sw
         /** @brief 그 시각에 있는가입니다 — 생겨남 · 사라짐도 이산 칸이다. */
         bool isPresent( bool bInFrom, bool bInTo ) const { return choose( bInFrom, bInTo ); }
         /** @brief 두 자리 사이의 속도(초당)입니다. 멈춘 표본이거나 이어지지 않으면 0 입니다 — 화면 자리의 차이로 재면 첫 프레임 · 순간 이동에 튄다. */
-        float3 computeVelocity( const float3& from, const float3& to, float32 tickInterval ) const
+        float3 computeVelocity( const float3& from, const float3& to, Duration tickInterval ) const
         {
-            return _bContinuous && _spanTicks > 0.0f && tickInterval > 0.0f ? ( to - from ) * ( 1.0f / ( _spanTicks * tickInterval ) ) : float3{ 0.0f, 0.0f, 0.0f };
+            return _bContinuous && _spanTicks > 0.0f && tickInterval > Duration::zero() ? ( to - from ) * ( 1.0f / ( _spanTicks * tickInterval.toSecondsFloat32() ) ) : float3{ 0.0f, 0.0f, 0.0f };
         }
 
     private:

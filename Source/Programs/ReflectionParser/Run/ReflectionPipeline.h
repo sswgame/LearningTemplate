@@ -41,7 +41,7 @@ namespace sw
          * @param setupSeconds 프로세스 시작부터 이 파이프라인을 세우기까지 걸린 시간(단계 시간 로그의 `setup`)
          * @return 실패한 수(우산 쓰기 실패 포함). 0 이면 성공입니다.
          */
-        int32 run( float32 setupSeconds );
+        int32 run( Duration setupSeconds );
 
     private:
         /**

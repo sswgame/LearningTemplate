@@ -118,7 +118,7 @@ namespace sw
     private:
         static constexpr uint32   kMaxBufferedActions    = 16;
         static constexpr uint32   kMaxCommandHistory     = 32;
-        static constexpr float32  kHistorySeconds        = 2.0f;                          ///< 이보다 오래된 커맨드 이력은 판정에 쓰지 않는다
+        static constexpr Duration kHistorySeconds        = Duration::fromSeconds( 2 );    ///< 이보다 오래된 커맨드 이력은 판정에 쓰지 않는다
         static constexpr Duration kDefaultBuffer         = Duration::fromSeconds( 0.2 );  ///< `bufferAction` 의 기본 선입력 유예
         static constexpr Duration kDefaultSequenceWindow = Duration::fromSeconds( 0.35 ); ///< `wasCommandSequenceTriggered` 의 기본 시간 창
         static constexpr Duration kDefaultPatternWindow  = Duration::fromSeconds( 0.8 );  ///< `wasCommandPatternTriggered` 의 기본 시간 창
