@@ -45,6 +45,11 @@ namespace sw
         /** @brief 표본 @p sampleIndex(0 부터 — 바퀴는 부르는 쪽이 돈다)의 픽셀 오프셋입니다. 각 성분은 -0.5 .. 0.5 입니다(Halton(2, 3) 의 sampleIndex + 1 번째). */
         [[nodiscard]] static float2 getPixelOffset( uint32 sampleIndex );
         /**
+         * @brief 표본 @p sampleIndex 에서 디더 문턱을 옮길 값(0 ~ 1)입니다. Halton(2) 의 sampleIndex 번째라 첫 표본은 0 이고, 8 표본이 1/8 칸을 고르게 덮는다.
+         * @details 셰이더가 `g_TemporalJitter.z` 로 받아 Bayer 문턱에 더한다(binding.hlsli `Appearance::clipDither`). 누적이 프레임마다 다른 픽셀을 섞어 디더가 반투명처럼 보인다(언리얼 DitherTemporalAA).
+         */
+        [[nodiscard]] static float32 getDitherOffset( uint32 sampleIndex );
+        /**
          * @brief 뷰-투영 @p viewProj 에 NDC 오프셋 @p ndcOffset 을 싣습니다(클립 xy 에 오프셋 × 클립 w 를 더한다 — 원근 · 직교 모두 화면에서 같은 거리만큼 옮겨진다).
          * @details 행벡터 규약(`mul( v, M )`)이라 클립 x · y 는 M 의 0 · 1 열과의 내적, w 는 3 열과의 내적이다.
          */

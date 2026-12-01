@@ -270,7 +270,8 @@ SW_DECLARE_CBUFFER( PassCB, SW_SLOT_PASS_CB )
     float4 g_PrevViewPosition;
     // 이번에 이 뷰를 그리는 눈의 월드 위치(xyz, w 0). 머티리얼 그래프의 CameraPosition 노드가 읽는다. 시선 방향은 직교 카메라 때문에 View::computeToView 로 구한다.
     float4 g_ViewPosition;
-    // 이번 프레임의 TAA 투영 지터 — xy 는 NDC 오프셋(g_ViewProj · g_InvViewProj 에만 들었다, g_PrevViewProj 에는 없다), zw 는 0. TAA 가 돌지 않는 뷰는 0 이다(C++ TemporalJitterSequence).
+    // 이번 프레임의 TAA 투영 지터 — xy 는 NDC 오프셋(g_ViewProj · g_InvViewProj 에만 들었다, g_PrevViewProj 에는 없다), z 는 디더 문턱 오프셋(0 ~ 1, Appearance::clipDither), w 는 0.
+    // TAA 가 돌지 않는 뷰는 모두 0 이다(C++ TemporalJitterSequence).
     float4 g_TemporalJitter;
     // 머티리얼 텍스처의 밉 바이어스 — x = log2(렌더 높이 / 출력 높이)(배율 1 이면 0, 업스케일하면 음수). 픽셀 단계 머티리얼 샘플만 더한다(binding_texture.hlsli MaterialTexture::sampleIndexTexture)
     float4   g_TextureMipBias;
@@ -998,6 +999,8 @@ static float4x4 InstanceData::loadPreviousWorld( uint instanceSlot, float4x4 cur
 //      조기 깊이 검사를 잃지 않는다(배치 키가 퍼뮤테이션 해시라 등장 중인 것만 따로 배치된다, GPUSceneBuilder). 문턱은 화면 픽셀의 4x4 Bayer 행렬이라
 //      깊이 프리패스 · 그림자 · 기본 패스가 **같은 픽셀**을 버린다 — 프리패스가 쓴 깊이와 기본 패스가 남긴 픽셀이 어긋나 구멍이 나지 않는다.
 //      TAA 가 꺼진 품질 단계에서도 그대로 디더다: 등장 시간이 짧고(MeshComponent `_appearSeconds`), 알파 페이드는 불투명 정렬 · 깊이 쓰기를 깨기 때문이다.
+//      TAA 가 도는 뷰는 문턱을 프레임마다 옮긴다(g_TemporalJitter.z). 같은 픽셀이 프레임마다 남거나 버려져 누적이 반투명처럼 섞는다(언리얼 DitherTemporalAA).
+//      한 프레임 안의 패스들은 같은 값을 읽으므로 프리패스 · 기본 패스가 같은 픽셀을 버리는 것과 LOD 상보 패턴은 그대로다. 그림자 패스는 옮기지 않는다(뷰 화면의 누적과 무관하다).
 //
 //      쓰는 셰이더: VS 출력 구조체에 `SW_APPEARANCE_VARYING`, VS 끝에 `SW_APPEARANCE_WRITE( output, Appearance::makeVarying( instance._appearance, instance._cameraFade ) )`, PS 의 출력을 다 만든 **뒤**(반환 직전)에
 //      `SW_APPEARANCE_CLIP( input )`. Vulkan 1.2 타깃의 `clip` 은 OpKill 이라 버린 픽셀이 쿼드 이웃의 미분(ddx · Sample 의 밉)에서 빠진다 — 텍스처 읽기 앞에서
@@ -1025,8 +1028,12 @@ static float Appearance::computeDitherThreshold( float2 pixelPosition )
  */
 static void Appearance::clipDither( float2 fade, float2 pixelPosition )
 {
+#if defined( SW_PASS_SHADOW )
     const float threshold = Appearance::computeDitherThreshold( pixelPosition );
-    float       kept      = fade.x >= 0.0f ? fade.x - threshold : threshold - ( fade.x + 1.0f );
+#else
+    const float threshold = frac( Appearance::computeDitherThreshold( pixelPosition ) + g_TemporalJitter.z ); // TAA 가 없으면 z 가 0 이라 고정 Bayer 다
+#endif
+    float kept = fade.x >= 0.0f ? fade.x - threshold : threshold - ( fade.x + 1.0f );
 #if !defined( SW_PASS_SHADOW )
     const float removed = fade.y >= 0.0f ? fade.y : -fade.y * Appearance::computeHoleMask( pixelPosition );
     kept                = min( kept, ( 1.0f - removed ) - threshold );

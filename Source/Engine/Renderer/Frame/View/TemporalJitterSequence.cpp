@@ -47,6 +47,12 @@ namespace sw
         return float2{ computeHaltonValue( haltonIndex, 2u ) - 0.5f, computeHaltonValue( haltonIndex, 3u ) - 0.5f };
     }
 
+    float32 TemporalJitterSequence::getDitherOffset( uint32 sampleIndex )
+    {
+        // 지터와 달리 0 번부터 쓴다. 바퀴의 첫 표본(사진 앞 정착이 놓는 위상)은 TAA 없는 문턱과 같다.
+        return computeHaltonValue( sampleIndex, 2u );
+    }
+
     uint32 TemporalJitterSequence::computePhaseCount( float32 renderScale )
     {
         if ( renderScale >= 1.0f || renderScale <= 0.0f )

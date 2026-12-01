@@ -98,8 +98,11 @@ SW_TEST_CASE( CameraOcclusionTest, FaderFadesInAndOutOverItsDuration )
     fader.step( def, listWall, 0.25f ); // 0.75 의 절반을 내려갔다
     SW_EXPECT_NEAR( 0.625f, fader.findOpacity( 7u ), 1.0e-5f );
     SW_EXPECT_TRUE( fader.makeFade( fader.getOccluders()[0] )._mode == CameraOcclusionMode::Fade );
+    const uint32 enteredVersion = fader.getSetVersion();
+    SW_EXPECT_NOT_EQUAL( uint32( 0 ), enteredVersion ); // 들어온 물체가 집합 번호를 올린다
     fader.step( def, listWall, 1.0f );
     SW_EXPECT_NEAR( 0.25f, fader.findOpacity( 7u ), 1.0e-5f ); // 바닥에서 멈춘다
+    SW_EXPECT_EQUAL( enteredVersion, fader.getSetVersion() );  // 집합이 그대로면 번호도 그대로다(디렉터가 계층을 다시 걷지 않는다)
 
     fader.step( def, listClear, 0.25f );
     SW_EXPECT_NEAR( 0.625f, fader.findOpacity( 7u ), 1.0e-5f );
@@ -108,6 +111,7 @@ SW_TEST_CASE( CameraOcclusionTest, FaderFadesInAndOutOverItsDuration )
     SW_EXPECT_TRUE( fader.makeFade( fader.getOccluders()[0] )._mode == CameraOcclusionMode::None );
     fader.step( def, listClear, 0.0f );
     SW_EXPECT_TRUE( fader.getOccluders().empty() );
+    SW_EXPECT_NOT_EQUAL( enteredVersion, fader.getSetVersion() );
 }
 
 /** @brief [CameraOcclusionTest] 방식이 None 인 프리셋으로 바뀌면 새로 가린 물체는 받지 않고, 흐린 물체는 지난 방식(Hole)으로 돌아온다. 시간이 0 이면 바로 끝 값이다 */
@@ -174,10 +178,15 @@ SW_TEST_CASE( CameraOcclusionTest, DirectorFadesOccludingMeshesAndSetsTheHole )
     SW_REQUIRE_NOT_NULL( pPlayer );
     SW_REQUIRE_NOT_NULL( pWall );
     SW_REQUIRE_NOT_NULL( pRig );
+    GameObject* pTrim = manager.createGameObject( hashed_string( "WallTrim" ) ); // 벽의 자식(장식) — 질의는 벽만 준다
+    SW_REQUIRE_NOT_NULL( pTrim );
     MeshComponent*   pWallMesh = pWall->addComponent<MeshComponent>();
+    MeshComponent*   pTrimMesh = pTrim->addComponent<MeshComponent>();
     CameraComponent* pCamera   = pRig->addComponent<CameraComponent>();
     SW_REQUIRE_NOT_NULL( pWallMesh );
+    SW_REQUIRE_NOT_NULL( pTrimMesh );
     SW_REQUIRE_NOT_NULL( pCamera );
+    SW_REQUIRE_TRUE( pTrim->attachToParent( pWall ) );
     CameraDirectorComponent* pDirector = pRig->addComponent<CameraDirectorComponent>();
     SW_REQUIRE_NOT_NULL( pDirector );
     SW_REQUIRE_TRUE( XMLSerializer::deserialize( pDirector, *CameraDirectorComponent::StaticType(), text.view() ).isRead() );
@@ -191,6 +200,7 @@ SW_TEST_CASE( CameraOcclusionTest, DirectorFadesOccludingMeshesAndSetsTheHole )
     pDirector->updateCamera( 0.25f );
     SW_EXPECT_NEAR( 0.5f, pWallMesh->getCameraFade()._opacity, 1.0e-4f );
     SW_EXPECT_TRUE( pWallMesh->getCameraFade()._mode == CameraOcclusionMode::Hole );
+    SW_EXPECT_TRUE( pTrimMesh->getCameraFade() == pWallMesh->getCameraFade() ); // 자식 계층도 같은 값이다
     SW_EXPECT_NEAR( 0.2f, pCamera->getOcclusionHole()._z, 1.0e-6f );
     SW_EXPECT_TRUE( pCamera->getOcclusionHole()._x > 0.0f && pCamera->getOcclusionHole()._x < 1.0f ); // 대상은 화면 안이다
     pDirector->updateCamera( 0.5f );
@@ -199,6 +209,7 @@ SW_TEST_CASE( CameraOcclusionTest, DirectorFadesOccludingMeshesAndSetsTheHole )
     probe._objectID = 0;
     pDirector->updateCamera( 0.5f );
     SW_EXPECT_FALSE( pWallMesh->getCameraFade().isActive() );
+    SW_EXPECT_FALSE( pTrimMesh->getCameraFade().isActive() );
     pDirector->updateCamera( 0.0f );
     SW_EXPECT_TRUE( pDirector->getOcclusionFader().getOccluders().empty() );
     SW_EXPECT_NEAR( 0.0f, pCamera->getOcclusionHole()._z, 1.0e-6f ); // 흐린 물체가 없으면 원을 뗀다

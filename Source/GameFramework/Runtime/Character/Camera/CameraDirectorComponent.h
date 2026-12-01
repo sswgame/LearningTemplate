@@ -61,7 +61,7 @@ namespace sw
      *          대상은 오브젝트 하나(`_target`)이거나 그룹(`_listGroupTarget`, 프레이밍의 그룹 맞추기)이다. 초점은 월드 위치이고, 요와 피치는 그 오브젝트가 보는 쪽이다.
      *          입력(`<Input>` 이 있는 프리셋)은 `InputSubsystem` 에서 읽는다.
      *          암 충돌(`<Collision>`)은 따로 준 질의(`setCollisionProbe`)가 없으면 씬의 물리(`SceneCameraProbe`)에 쓸어 본다. 대상 자신은 뺀다.
-     *          가림(`<Occlusion>`)은 같은 질의로 피벗 높이의 대상 초점에서 카메라까지 가린 물체를 모아 그 메시를 디더로 흐린다(`CameraOcclusionFader`, `MeshComponent::setCameraFade`).
+     *          가림(`<Occlusion>`)은 같은 질의로 피벗 높이의 대상 초점에서 카메라까지 가린 물체를 모아 그 물체와 자식 계층의 메시를 디더로 흐린다(`CameraOcclusionFader`, `MeshComponent::setCameraFade`).
      *          입력 맵 액션 `_cycleAction` 이 발동하면 카탈로그 순서로 다음 프리셋을 켠다(상황 프리셋은 건너뛴다). 순환 액션이 있는 디렉터는 플레이어가 시점을 고르는 카메라라서,
      *          고른 프리셋을 사용자 설정(`CameraUserSettings::saveChosenPreset`)에 쓰고 다음 시작에 그 프리셋에서 시작한다.
      *          선택 프리셋과 상황. 플레이어 · 코드가 고른 프리셋(`_selectedPreset`) 위에 켜진 상황(카탈로그 `<Context>` — 조준 · 탈것 · 실내)이 보일 프리셋을 정한다
@@ -315,17 +315,19 @@ namespace sw
         Subscription                        _shakeSubscription; ///< 흔들림 채널 구독(플레이 동안)
         SW_TRANSIENT vector<uint8>   _pendingStateBytes;        ///< 시작 전에 받은 상태(`restoreState`). 카탈로그를 읽은 뒤 적용한다
         const ICameraCollisionProbe* _pExternalProbe;
-        SW_TRANSIENT unique_ptr<SceneCameraProbe> _pSceneProbe;    ///< 씬 물리 질의(따로 준 질의가 없을 때). 쥐고 프레임마다 다시 걸어 닿음 버퍼를 다시 쓴다
-        SW_TRANSIENT CameraOcclusionFader         _occlusionFader; ///< 가림 페이드(`<Occlusion>`)
-        SW_TRANSIENT vector<uint64>  _listOccluderID;              ///< 이번 프레임 가린 오브젝트 id(다시 쓴다)
-        SW_TRANSIENT hashed_string   _inputCheckedPresetID;        ///< 액션을 입력 맵에 대어 본 마지막 프리셋(`warnMissingPresetActions`)
-        SW_CODEC_STATE hashed_string _selectedPreset;              ///< 플레이어 · 코드가 고른 프리셋(상황 적용 전)
-        SW_TRANSIENT hashed_string   _contextPreset;               ///< 상황을 적용해 마지막으로 켠 프리셋. 바뀔 때만 켠다(직접 켠 프리셋과 다투지 않는다)
-        SW_CODEC_STATE vector<hashed_string> _listContext;         ///< 코드가 켠 상황(`setContext`)
-        SW_TRANSIENT vector<hashed_string> _listHeldContext;       ///< 이번 프레임 액션을 누르고 있는 상황
-        SW_TRANSIENT GameObjectHandle      _teleportTarget;        ///< `_targetTeleport` 이 마지막에 본 대상
-        SW_TRANSIENT SceneTeleportCursor   _targetTeleport;        ///< 대상이 순간이동했는지 읽는 자리
-        SW_TRANSIENT float32               _pendingDeltaTime;      ///< 틱이 모은 시간. 미룬 계산이 쓴다
-        SW_TRANSIENT bool                  _bResolvePending;       ///< 틱 안에서 계산을 미뤘다 — 카메라 시스템이 늦은 틱 뒤에 푼다
+        SW_TRANSIENT unique_ptr<SceneCameraProbe> _pSceneProbe;           ///< 씬 물리 질의(따로 준 질의가 없을 때). 쥐고 프레임마다 다시 걸어 닿음 버퍼를 다시 쓴다
+        SW_TRANSIENT CameraOcclusionFader         _occlusionFader;        ///< 가림 페이드(`<Occlusion>`)
+        SW_TRANSIENT vector<uint64> _listOccluderID;                      ///< 이번 프레임 가린 오브젝트 id(다시 쓴다)
+        SW_TRANSIENT vector<CameraOccluderObject> _listOccluderObject;    ///< 흐린 물체와 그 자식 계층의 오브젝트(`_occluderObjectVersion` 이 페이드의 집합 번호와 다를 때만 다시 모은다)
+        SW_TRANSIENT uint32                       _occluderObjectVersion; ///< `_listOccluderObject` 를 모은 때의 `CameraOcclusionFader::getSetVersion`
+        SW_TRANSIENT hashed_string                _inputCheckedPresetID;  ///< 액션을 입력 맵에 대어 본 마지막 프리셋(`warnMissingPresetActions`)
+        SW_CODEC_STATE hashed_string              _selectedPreset;        ///< 플레이어 · 코드가 고른 프리셋(상황 적용 전)
+        SW_TRANSIENT hashed_string                _contextPreset;         ///< 상황을 적용해 마지막으로 켠 프리셋. 바뀔 때만 켠다(직접 켠 프리셋과 다투지 않는다)
+        SW_CODEC_STATE vector<hashed_string> _listContext;                ///< 코드가 켠 상황(`setContext`)
+        SW_TRANSIENT vector<hashed_string> _listHeldContext;              ///< 이번 프레임 액션을 누르고 있는 상황
+        SW_TRANSIENT GameObjectHandle      _teleportTarget;               ///< `_targetTeleport` 이 마지막에 본 대상
+        SW_TRANSIENT SceneTeleportCursor   _targetTeleport;               ///< 대상이 순간이동했는지 읽는 자리
+        SW_TRANSIENT float32               _pendingDeltaTime;             ///< 틱이 모은 시간. 미룬 계산이 쓴다
+        SW_TRANSIENT bool                  _bResolvePending;              ///< 틱 안에서 계산을 미뤘다 — 카메라 시스템이 늦은 틱 뒤에 푼다
     };
 } // namespace sw
