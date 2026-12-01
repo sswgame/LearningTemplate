@@ -62,10 +62,11 @@ namespace sw
 
     float32 CameraImpulse::computeEnvelope() const
     {
-        if ( _def._duration <= 0.0f || _elapsed >= _def._duration )
+        const float32 duration = static_cast<float32>( _def._durationSeconds.toSeconds() );
+        if ( duration <= 0.0f || _elapsed >= duration )
             return 0.0f;
         // 남은 비율이 끝에서 정확히 0 을 보장하고, 감쇠 시간이 있으면 처음이 더 세다.
-        const float32 remaining = MathUtil::saturate( 1.0f - _elapsed / _def._duration );
+        const float32 remaining = MathUtil::saturate( 1.0f - _elapsed / duration );
         const float32 decay     = _def._decayTime > 0.0f ? ::expf( -_elapsed / _def._decayTime ) : 1.0f;
         return remaining * decay;
     }
@@ -94,7 +95,7 @@ namespace sw
 
     void CameraImpulseListener::addImpulse( const CameraImpulseDef& def, const float3& origin )
     {
-        if ( def._duration <= 0.0f || def._amplitude <= 0.0f )
+        if ( def._durationSeconds <= Duration::zero() || def._amplitude <= 0.0f )
             return;
         CameraImpulse impulse;
         impulse._def    = def;
@@ -105,10 +106,10 @@ namespace sw
     void CameraImpulseListener::addRequest( const CameraShakeRequest& request )
     {
         CameraImpulseDef def;
-        def._amplitude     = request._amplitude;
-        def._duration      = request._duration;
-        def._frequency     = request._frequency;
-        def._falloffRadius = request._falloffRadius;
+        def._amplitude       = request._amplitude;
+        def._durationSeconds = request._durationSeconds;
+        def._frequency       = request._frequency;
+        def._falloffRadius   = request._falloffRadius;
         addImpulse( def, request._origin );
     }
 

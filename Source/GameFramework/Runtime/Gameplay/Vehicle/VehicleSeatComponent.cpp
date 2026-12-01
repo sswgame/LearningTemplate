@@ -244,11 +244,11 @@ namespace sw
             if ( _pendingBumpShake > 0.0f )
             {
                 CameraImpulseDef impulse;
-                impulse._amplitude     = _pendingBumpShake;
-                impulse._duration      = Internal::kBumpDuration;
-                impulse._frequency     = Internal::kBumpFrequency;
-                impulse._decayTime     = Internal::kBumpDecay;
-                impulse._rotationScale = Internal::kBumpRotationScale;
+                impulse._amplitude       = _pendingBumpShake;
+                impulse._durationSeconds = Duration::fromSeconds( Internal::kBumpDuration );
+                impulse._frequency       = Internal::kBumpFrequency;
+                impulse._decayTime       = Internal::kBumpDecay;
+                impulse._rotationScale   = Internal::kBumpRotationScale;
                 pDirector->addImpulse( impulse, _lastSeatPosition );
             }
         }
