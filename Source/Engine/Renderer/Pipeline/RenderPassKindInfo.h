@@ -56,6 +56,10 @@ namespace sw
 
     /** @brief 감각 모드 강조 패스가 강조 셰이더(highlight_outline.hlsl)에 추가하는 define 입니다. Sense 인스턴스만 남기는 퍼뮤테이션을 고릅니다. */
     inline constexpr const utf8* kPassHighlightSenseDefine = "SW_PASS_HIGHLIGHT_SENSE=1";
+    /** @brief 실루엣 마스크 패스의 define 입니다. 실루엣 인스턴스를 껍질 없이 그리고 외곽선 실루엣은 가장 가까운 깊이를 낸다. */
+    inline constexpr const utf8* kPassHighlightOccludedMaskDefine = "SW_PASS_HIGHLIGHT_OCCLUDED_MASK=1";
+    /** @brief 실루엣 그리기 패스의 define 입니다. 단색 실루엣은 몸 그대로, 외곽선 실루엣은 껍질을 밀어 불투명도와 함께 그린다. */
+    inline constexpr const utf8* kPassHighlightOccludedDefine = "SW_PASS_HIGHLIGHT_OCCLUDED=1";
 
     /**
      * @brief 블룸 다운샘플 패스가 블룸 셰이더(post_bloom.hlsl)에 추가하는 define 입니다. 합성 대신 반해상도의 밝은 부분만 내는 퍼뮤테이션을 고릅니다.

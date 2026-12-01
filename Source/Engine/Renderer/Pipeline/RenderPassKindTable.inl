@@ -340,6 +340,17 @@ namespace sw
                     .shader( &EngineDefaultAssets::_shaderHighlightOutline )
                     .passDefine( kPassHighlightSenseDefine )
                     .flags( Flag::kDrawsSceneMeshes | Flag::kCullFront | Flag::kDrawsDeclaredColor | Flag::kRequiresPassDesc ),
+                // 실루엣 두 패스 — 같은 셰이더의 퍼뮤테이션이다. 깊이 비교 · 스텐실 · 블렌드는 패스 서술(XML)이 정한다. 스텐실을 쓰므로 깊이 첨부가 있어야 한다.
+                Row( RenderPassKind::HighlightOccludedMask )
+                    .scope( Scope::View )
+                    .shader( &EngineDefaultAssets::_shaderHighlightOutline )
+                    .passDefine( kPassHighlightOccludedMaskDefine )
+                    .flags( Flag::kDepthTest | Flag::kDrawsSceneMeshes | Flag::kDrawsDeclaredColor | Flag::kRequiresPassDesc ),
+                Row( RenderPassKind::HighlightOccluded )
+                    .scope( Scope::View )
+                    .shader( &EngineDefaultAssets::_shaderHighlightOutline )
+                    .passDefine( kPassHighlightOccludedDefine )
+                    .flags( Flag::kDepthTest | Flag::kDrawsSceneMeshes | Flag::kDrawsDeclaredColor | Flag::kRequiresPassDesc ),
                 // 안개 — 장면 깊이로 시선 위 광학 두께를 구해 선언한 컬러 출력(앞 패스가 칠한 색) 위에 프리멀티플라이 블렌드한다(색 = 안개색 × 불투명도, 알파 = 불투명도).
                 // 색 첨부를 읽지 않으므로 입력은 장면 깊이와 공중 원근 LUT 다 — 읽으면서 쓰는 첨부가 없다. 전용 실행(안개도 공중 원근도 없는 뷰 · 표면 값 보기는 그리지 않는다).
                 // 볼륨 안개(VolumetricFogIntegrate 출력)는 선택이다. 그 패스가 돌지 않은 뷰는 걸지 않아 평범한 안개다.

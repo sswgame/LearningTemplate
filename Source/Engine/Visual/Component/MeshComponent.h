@@ -180,11 +180,11 @@ namespace sw
         void setStatic( bool bStatic );
 
         /**
-         * @brief 강조(상호작용 외곽선 · 감각 모드)를 정합니다. 빌더가 `GPUInstance::_highlight` 로 옮기고 강조 패스(highlight_outline.hlsl)가 그립니다.
-         * @details 배치 키가 아니라 인스턴스 내용이라 켜고 꺼도 배치를 다시 나누지 않는다. 저장하지 않는 런타임 값이다 — 상호작용 쪽(`InteractionHighlightComponent`)이 매 프레임 정한다.
-         *          불투명 배치만 그린다(반투명 메시는 강조 패스가 보지 않는다).
+         * @brief 강조(상호작용 외곽선 · 감각 모드 · 가려진 실루엣)를 정합니다. 빌더가 `GPUInstance::_highlight` 로 옮기고 강조 패스(highlight_outline.hlsl)가 그립니다.
+         * @details 배치 키가 아니라 인스턴스 내용이라 켜고 꺼도 배치를 다시 나누지 않는다. 저장하지 않는 런타임 값이다 — 상호작용 쪽(`InteractableComponent`)과
+         *          실루엣 쪽(`OcclusionSilhouetteComponent`)이 정한다. @p color 는 선형, @p opacity 는 실루엣만 쓴다. 불투명 배치만 그린다(반투명 메시는 강조 패스가 보지 않는다).
          */
-        void setHighlight( InstanceHighlightStyle style, const float3& color );
+        void setHighlight( InstanceHighlightStyle style, const float3& color, float32 opacity = 1.0f );
         /** @brief `setHighlight` 로 정한 값입니다. GPU 칸으로 담는 일은 렌더러가 한다(`GPUInstanceHighlight::pack`). */
         const InstanceHighlight& getHighlight() const { return _highlight; }
 

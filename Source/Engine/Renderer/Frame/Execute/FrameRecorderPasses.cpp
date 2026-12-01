@@ -253,6 +253,8 @@ namespace sw
                 { RenderPassKind::MeshOutline,           &FrameRecorder::executeMeshOutlinePass },
                 { RenderPassKind::HighlightOutline,      &FrameRecorder::executeHighlightPass },
                 { RenderPassKind::HighlightSense,        &FrameRecorder::executeHighlightPass },
+                { RenderPassKind::HighlightOccludedMask, &FrameRecorder::executeHighlightPass },
+                { RenderPassKind::HighlightOccluded,     &FrameRecorder::executeHighlightPass },
                 { RenderPassKind::Sky,                   &FrameRecorder::executeSkyPass },
                 { RenderPassKind::Fog,                   &FrameRecorder::executeFogPass },
                 { RenderPassKind::ScreenSpaceReflection, &FrameRecorder::executeScreenSpaceReflectionPass },
@@ -967,8 +969,11 @@ namespace sw
         if ( ( viewModeInfo._bWireframe && viewModeInfo._bOverlay == false ) || viewModeInfo._bShowsBuffer )
             return;
         // 이 패스의 방식으로 강조된 인스턴스가 없으면 그리지 않는다 — 그려도 정점 셰이더가 모두 버린다(씬의 모든 정점을 헛돈다).
-        const InstanceHighlightStyle style = input._passType == RenderPassKind::HighlightSense ? InstanceHighlightStyle::Sense : InstanceHighlightStyle::Outline;
-        if ( _state._gpuScene.hasHighlightStyle( style ) == false )
+        const GPUScene& gpuScene  = _state._gpuScene;
+        const bool      bOccluded = input._passType == RenderPassKind::HighlightOccludedMask || input._passType == RenderPassKind::HighlightOccluded;
+        const bool      bAnyStyle = bOccluded ? ( gpuScene.hasHighlightStyle( InstanceHighlightStyle::OccludedFill ) || gpuScene.hasHighlightStyle( InstanceHighlightStyle::OccludedOutline ) )
+                                              : gpuScene.hasHighlightStyle( input._passType == RenderPassKind::HighlightSense ? InstanceHighlightStyle::Sense : InstanceHighlightStyle::Outline );
+        if ( bAnyStyle == false )
             return;
         FramePassContext&            context     = input._context;
         const hashed_string&         passDepth   = input._passDepth;
