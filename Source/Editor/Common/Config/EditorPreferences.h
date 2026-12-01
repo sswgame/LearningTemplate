@@ -140,6 +140,6 @@ namespace sw::editor
         REFLECT_BODY();
 
         PROPERTY( Min = 1.0, Tooltip = "Seconds the Sync tab waits for a client's answer before it shows a timeout error (a client answers an invalid question with an error line, which is never counted as an answer)" )
-        float32 _clientReplyTimeoutSeconds{ 10.0f };
+        Duration _clientReplyTimeoutSeconds{ Duration::fromSeconds( 10 ) };
     };
 } // namespace sw::editor

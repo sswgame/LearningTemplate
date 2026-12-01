@@ -261,7 +261,7 @@ namespace sw
             _shownSeconds += deltaSeconds;
             _viewModel.setProgress( std::move( loadProgress ) );
             const bool bSkipMinimum = LoadingScreenMinimumTime::current().shouldSkip();
-            if ( bLoading || ( bSkipMinimum == false && _shownSeconds < _settings._minimumSeconds ) )
+            if ( bLoading || ( bSkipMinimum == false && _shownSeconds < static_cast<float32>( _settings._minimumSeconds.toSeconds() ) ) )
             {
                 _spinnerAngle = MathUtil::fmod( _spinnerAngle + kSpinnerRadiansPerSecond * deltaSeconds, MathUtil::kPi * 2.0f );
                 static const hashed_string s_spinnerName( kSpinnerWidgetName );
@@ -277,7 +277,7 @@ namespace sw
             {
                 // 닫고 검은 화면에서 씬으로 돌아온다 — 페이드는 Overlay 층이라 입력을 막지 않는다.
                 _loadingScreen.reset();
-                transition.fadeInFromBlack( Duration::fromSeconds( _settings._fadeInSeconds ) );
+                transition.fadeInFromBlack( _settings._fadeInSeconds );
             }
         }
         syncFadeOverlay( transition.fade().getOverlayAlpha() );
