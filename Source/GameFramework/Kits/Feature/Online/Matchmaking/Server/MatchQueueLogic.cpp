@@ -334,7 +334,7 @@ namespace sw
     {
         if ( state._bLeasePending != SW_FALSE )
             return; // 응답을 기다린다
-        if ( state._bLeaseAttempted != SW_FALSE && nowMs - state._leaseAttempt < _dependencies._policy._leaseRenewMs )
+        if ( state._bLeaseAttempted != SW_FALSE && ( nowMs - state._leaseAttempt ).toMilliseconds() < _dependencies._policy._leaseRenewMs )
             return;
         const CacheValue   selfValue = CacheValue::makeID( _dependencies._serverID );
         const CacheRequest request   = state._bAuthority != SW_FALSE
@@ -518,7 +518,7 @@ namespace sw
             {
                 bLoaded = bLoaded && ( pMode == nullptr || isRatingLoaded( *pMode, accountID ) ); // 모르는 모드는 기다리지 않고 `submitTicket` 이 거절한다
             }
-            if ( bLoaded == false && nowMs - wait._join._now < _dependencies._policy._ratingWaitMs )
+            if ( bLoaded == false && ( nowMs - wait._join._now ).toMilliseconds() < _dependencies._policy._ratingWaitMs )
             {
                 ++index;
                 continue;
@@ -647,7 +647,7 @@ namespace sw
         for ( size_t index = 0; index < state._listUnplaced.size(); )
         {
             const UnplacedMatch& unplaced = state._listUnplaced[index];
-            const bool           bGiveUp  = nowMs - unplaced._formed >= _dependencies._policy._noServerGiveUpMs;
+            const bool           bGiveUp  = ( nowMs - unplaced._formed ).toMilliseconds() >= _dependencies._policy._noServerGiveUpMs;
             // 배정할 서버가 없으면 다음 틱에 다시 시도한다. 서버 목록이 바뀌기를 기다리는 것이며, 오래 기다렸으면 NoServer 로 끝낸다
             if ( placeMatch( state, unplaced._match, bGiveUp ? MatchQueueResult::NoServer : MatchQueueResult::Count, nowMs ) == false && bGiveUp == false )
             {
