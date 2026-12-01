@@ -515,13 +515,13 @@ namespace sw
     void PartyLobbyLogic::createLobby( AccountID accountID, const LobbySnapshot& lobbyRequest, UnixMilliseconds nowMs, uint64 requestTag )
     {
         Request request;
-        request._operation        = PartyLobbyOperation::LobbyCreate;
-        request._actorID          = accountID;
-        request._lobby            = lobbyRequest;
-        request._lobby._createdMs = nowMs.count();
-        request._lobbyID          = allocateID();
-        request._nowMs            = nowMs;
-        request._requestTag       = requestTag;
+        request._operation      = PartyLobbyOperation::LobbyCreate;
+        request._actorID        = accountID;
+        request._lobby          = lobbyRequest;
+        request._lobby._created = nowMs;
+        request._lobbyID        = allocateID();
+        request._nowMs          = nowMs;
+        request._requestTag     = requestTag;
         if ( PartyLobbyLogicInternal::isValidLobbyRequest( lobbyRequest ) == false )
         {
             completeLobby( request, MatchmakingServiceResult::fail( OnlineError::kInvalidRequest ), LobbySnapshot{} );
@@ -859,7 +859,7 @@ namespace sw
                 case PartyLobbyOperation::LobbyCreate:
                 {
                     const string listKey = makeLobbyListKey( lobby._modeID );
-                    submitFireAndForget( CacheRequest::makeScoreSet( listKey, ServiceKeyUtil::makeHex64( lobby._lobbyID ), lobby._createdMs ) );
+                    submitFireAndForget( CacheRequest::makeScoreSet( listKey, ServiceKeyUtil::makeHex64( lobby._lobbyID ), lobby._created.count() ) );
                     moveAccountToLobby( request._actorID, lobby._lobbyID );
                     break;
                 }

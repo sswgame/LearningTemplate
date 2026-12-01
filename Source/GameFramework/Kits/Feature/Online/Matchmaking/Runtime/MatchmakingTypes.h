@@ -6,6 +6,7 @@
 #include "Core/Container/string.h"
 #include "Core/Container/vector.h"
 #include "Core/Foundation/TypeAliases.h"
+#include "Core/Time/TimePoint.h"
 
 #include "Engine/Reflection/ReflectionMacros.h"
 
@@ -117,8 +118,8 @@ namespace sw
         uint64 _partyID{ 0 }; ///< 0이면 혼자이다
         PROPERTY()
         uint64 _originServerID{ 0 }; ///< 티켓을 낸 서버이다. 결과를 그 서버로 돌려보낸다
-        PROPERTY()
-        int64 _enqueuedMs{ 0 };
+        PROPERTY( Name = "_enqueuedMs" )
+        UnixMilliseconds _enqueued{};
 
         /** @brief 멤버 실력의 평균입니다. 멤버가 없으면 0입니다. */
         int32 computeAverageRating() const;
@@ -155,8 +156,8 @@ namespace sw
         string _region{}; ///< 앵커(가장 오래 기다린 티켓)의 지역이다. 전용 서버 배정이 먼저 확인한다
         PROPERTY()
         uint64 _matchID{ 0 };
-        PROPERTY()
-        int64 _placedMs{ 0 }; ///< 이 명단을 서버에 배정한 시각(UTC 밀리초)이다. 게임 서버가 같은 계정의 두 명단 중 새것을 고른다. 이 칸이 없는 빌드의 명단은 0 이라 가장 오래된 것이 된다
+        PROPERTY( Name = "_placedMs" )
+        UnixMilliseconds _placed{}; ///< 이 명단을 서버에 배정한 시각(UTC 밀리초)이다. 게임 서버가 같은 계정의 두 명단 중 새것을 고른다. 이 칸이 없는 빌드의 명단은 0 이라 가장 오래된 것이 된다
         PROPERTY()
         int32 _averageRating{ 0 };
     };
@@ -186,8 +187,8 @@ namespace sw
         uint64 _matchID{ 0 };
         PROPERTY()
         uint64 _serverID{ 0 }; ///< 요청한 게임 서버이다. 채운 사람의 배정을 이 서버의 배정 주제로 보낸다
-        PROPERTY()
-        int64 _requestedMs{ 0 };
+        PROPERTY( Name = "_requestedMs" )
+        UnixMilliseconds _requested{};
         PROPERTY()
         int32 _averageRating{ 0 }; ///< 남은 사람들의 평균 실력이다
         PROPERTY()
@@ -315,8 +316,8 @@ namespace sw
         string _modeID{};
         PROPERTY()
         uint64 _lobbyID{ 0 };
-        PROPERTY()
-        int64 _createdMs{ 0 };
+        PROPERTY( Name = "_createdMs" )
+        UnixMilliseconds _created{};
         PROPERTY( Min = 0, Max = PartyLobbyLimit::kMaxLobbySize )
         int32 _maxMemberCount{ 8 };
         PROPERTY()
