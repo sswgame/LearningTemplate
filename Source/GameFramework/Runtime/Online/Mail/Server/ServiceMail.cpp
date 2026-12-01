@@ -179,7 +179,7 @@ namespace sw
             if ( LedgerJournalKey::makeFromToken( "mail.send", ServiceMailInternal::makeMailToken( mailKey ), request._journalKey ) == false )
                 return LedgerResult::Invalid;
             request._reason           = "mail.send";
-            request._timeMs           = message._createdMs;
+            request._time             = UnixMilliseconds{ message._createdMs };
             request._actorID          = message._actorID;
             request._actorKind        = message._actorKind;
             const LedgerHolder escrow = makeEscrowHolder( mailKey );

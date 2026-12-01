@@ -169,8 +169,8 @@ namespace sw
         uint8 _arrToken[kTokenSize]{};
         PROPERTY()
         Secret32 _secret{};
-        PROPERTY()
-        int64 _expiresAtMs{ 0 };
+        PROPERTY( Name = "_expiresAtMs" )
+        UnixMilliseconds _expiresAt{};
     };
 } // namespace sw
 
@@ -254,8 +254,8 @@ namespace sw
         REFLECT_BODY();
         PROPERTY( MaxCount = LoginConstant::kMaxProviderCount )
         vector<AccountLinkedProvider> _listProvider{}; ///< 연동한 외부 제공자이다. 이름 순으로 정렬한다
-        PROPERTY()
-        int64 _deletionDueMs{ 0 }; ///< 탈퇴 예약 시각이다. 0이면 예약이 없다
+        PROPERTY( Name = "_deletionDueMs" )
+        UnixMilliseconds _deletionDue{}; ///< 탈퇴 예약 시각이다. 기준점(0)이면 예약이 없다
         PROPERTY( Min = 0, Max = 1 )
         uint8 _bHasCredential{ SW_FALSE }; ///< 이름과 비밀번호가 있다
         PROPERTY( Min = 0, Max = 1 )

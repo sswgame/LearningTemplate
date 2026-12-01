@@ -6,6 +6,7 @@
 #include "Core/Container/string.h"
 #include "Core/Foundation/TypeAliases.h"
 #include "Core/Network/Security/NetSecurity.h"
+#include "Core/Time/TimePoint.h"
 
 #include "Engine/Reflection/ReflectionMacros.h"
 #include "Engine/Serialization/Serializer/SecretText.h"
@@ -36,8 +37,8 @@ namespace sw
         uint32 _hashParallelism{ 0 };
         PROPERTY( Min = 0 )
         int32 _failedCount{ 0 };
-        PROPERTY()
-        int64 _lockedUntilMs{ 0 };
+        PROPERTY( Name = "_lockedUntilMs" )
+        UnixMilliseconds _lockedUntil{};
 
         ServiceRecordUnknownFields _unknownProperties{};
 
@@ -68,8 +69,8 @@ namespace sw
         string _displayName{};
         PROPERTY( MaxCount = LoginConstant::kDigestHexSize )
         string _guestDigestHex{}; ///< 게스트 장치 다이제스트이다. 지울 때 그 레코드를 찾는 데 쓰며, 없으면 빈 문자열이다
-        PROPERTY()
-        int64 _deletionDueMs{ 0 };
+        PROPERTY( Name = "_deletionDueMs" )
+        UnixMilliseconds _deletionDue{};
         PROPERTY( Min = 0, Max = 1 )
         uint8 _bGuest{ SW_FALSE };
 
@@ -84,12 +85,12 @@ namespace sw
         REFLECT_BODY();
         PROPERTY()
         uint64 _accountID{ 0 };
-        PROPERTY()
-        int64 _issuedAtMs{ 0 };
-        PROPERTY()
-        int64 _expiresAtMs{ 0 };
-        PROPERTY()
-        int64 _resumeDeadlineMs{ 0 }; ///< 0이면 접속해 있다
+        PROPERTY( Name = "_issuedAtMs" )
+        UnixMilliseconds _issuedAt{};
+        PROPERTY( Name = "_expiresAtMs" )
+        UnixMilliseconds _expiresAt{};
+        PROPERTY( Name = "_resumeDeadlineMs" )
+        UnixMilliseconds _resumeDeadline{}; ///< 기준점(0)이면 접속해 있다
         PROPERTY()
         uint32 _rotation{ 0 };
         PROPERTY()

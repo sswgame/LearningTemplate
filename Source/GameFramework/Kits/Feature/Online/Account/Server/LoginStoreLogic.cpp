@@ -118,9 +118,9 @@ namespace sw
             {
                 if ( session._revokeReason != LoginRevokeReason::None )
                     return LoginResult::Revoked;
-                if ( nowMs >= session._expiresAtMs )
+                if ( nowMs >= session._expiresAt.count() )
                     return LoginResult::Expired;
-                if ( session._resumeDeadlineMs != 0 && nowMs >= session._resumeDeadlineMs )
+                if ( session._resumeDeadline != UnixMilliseconds{} && nowMs >= session._resumeDeadline.count() )
                     return LoginResult::Expired;
                 return LoginResult::Ok;
             }
@@ -156,7 +156,7 @@ namespace sw
             static void stageSession( ServiceTransaction& inoutTransaction, string_view sessionKey, const SessionRecord& session, uint64 expectedVersion )
             {
                 inoutTransaction.put( getSessionTable(), sessionKey, session, expectedVersion );
-                inoutTransaction.put( getSessionExpiryTable(), ServiceTTLRule::makeTTLIndexKey( session._expiresAtMs, sessionKey ), ServiceRecord::kAnyVersion );
+                inoutTransaction.put( getSessionExpiryTable(), ServiceTTLRule::makeTTLIndexKey( session._expiresAt.count(), sessionKey ), ServiceRecord::kAnyVersion );
             }
 
             /** @brief 세션 레코드의 만료 시각을 읽습니다(TTL 쓸기). 읽지 못하면 지우지 않는다. */
@@ -165,7 +165,7 @@ namespace sw
                 SessionRecord session;
                 if ( decodeSession( record, session ) == false )
                     return false;
-                outTimeMs = session._expiresAtMs;
+                outTimeMs = session._expiresAt.count();
                 return true;
             }
 
@@ -372,7 +372,7 @@ namespace sw
                 outGrant._token             = token;
                 outGrant._expiresAt         = UnixMilliseconds{ expiresAtMs };
                 outGrant._replacedSessionID = replacedSessionID;
-                outGrant._deletionDue       = UnixMilliseconds{ profile._deletionDueMs };
+                outGrant._deletionDue       = profile._deletionDue;
             }
 
             static ServiceAuditEntry makeAuditEntry( uint64 accountID, const utf8* pAction, int64 nowMs )
@@ -467,9 +467,9 @@ namespace sw
         Internal::AccountRecord account;
         if ( Internal::decodeAccount( accountRaw, account ) == false )
             return LoginServiceResult::fail( OnlineError::kUnavailable );
-        if ( account._lockedUntilMs > nowMs )
+        if ( account._lockedUntil.count() > nowMs )
         {
-            outGrant._retryAfterMs = account._lockedUntilMs - nowMs;
+            outGrant._retryAfterMs = account._lockedUntil.count() - nowMs;
             return LoginResult::AccountLocked; // 잠긴 계정에는 해시를 치르지 않는다(지금과 같다)
         }
         outChallenge._params = account.getHashParams();
@@ -507,9 +507,9 @@ namespace sw
                 outbHashStale = true;
                 return LoginServiceResult::fail( OnlineError::kUnavailable );
             }
-            if ( account._lockedUntilMs > nowMs )
+            if ( account._lockedUntil.count() > nowMs )
             {
-                outGrant._retryAfterMs = account._lockedUntilMs - nowMs;
+                outGrant._retryAfterMs = account._lockedUntil.count() - nowMs;
                 return LoginResult::AccountLocked;
             }
             if ( SecureUtil::equalsConstantTime( hashResult._arrHash, account._passwordHash.reveal(), LoginConstant::kPasswordHashSize ) == false )
@@ -525,7 +525,7 @@ namespace sw
             ServiceTransaction transaction;
             // 매개변수가 바뀐 계정이면 해시 단계가 새 솔트 · 설정 매개변수로 계산해 두었다 — 그 값으로 바꾼다. 그사이 설정이 또 바뀌었으면 다음 로그인이 한다.
             const bool bRehash         = hashResult._bHasRehash == SW_TRUE && hashResult._rehash._params == _settings._passwordHashParams && account.getHashParams() != _settings._passwordHashParams;
-            const bool bAccountChanged = bRehash || account._failedCount != 0 || account._lockedUntilMs != 0;
+            const bool bAccountChanged = bRehash || account._failedCount != 0 || account._lockedUntil != UnixMilliseconds{};
             if ( bRehash )
             {
                 account.setHashParams( hashResult._rehash._params );
@@ -534,8 +534,8 @@ namespace sw
             }
             if ( bAccountChanged )
             {
-                account._failedCount   = 0;
-                account._lockedUntilMs = 0;
+                account._failedCount = 0;
+                account._lockedUntil = UnixMilliseconds{};
                 transaction.put( Internal::getAccountTable(), nameKey, account, accountRaw._version );
             }
 
@@ -720,7 +720,7 @@ namespace sw
             const bool bSecretMade = _crypto.fillRandom( rotated._secret.reveal(), LoginConstant::kTokenSecretSize );
             if ( bSecretMade == false || Internal::computeTokenDigest( _crypto, rotated._secret.reveal(), session._tokenDigest.reveal() ) == false )
                 return LoginServiceResult::fail( OnlineError::kUnavailable );
-            session._resumeDeadlineMs = 0;
+            session._resumeDeadline = UnixMilliseconds{};
             ++session._rotation;
             ServiceTransaction transaction;
             Internal::stageSession( transaction, sessionKey, session, sessionRaw._version );
@@ -733,9 +733,9 @@ namespace sw
             _result._listOnline.push_back( LoginSessionRef{ session._accountID, token._sessionID, LoginRevokeReason::None } );
             _result._listEvent.push_back( LoginEvent{ session._accountID, token._sessionID, LoginRevokeReason::None, LoginEvent::Kind::Resumed } );
             outGrant._identity    = Internal::makeIdentity( session._accountID, profile );
-            outGrant._deletionDue = UnixMilliseconds{ profile._deletionDueMs };
+            outGrant._deletionDue = profile._deletionDue;
             outGrant._token       = rotated;
-            outGrant._expiresAt   = UnixMilliseconds{ session._expiresAtMs };
+            outGrant._expiresAt   = session._expiresAt;
             return LoginResult::Ok;
         } );
     }
@@ -815,9 +815,9 @@ namespace sw
             if ( bReported == false )
                 _result._listDisconnected.push_back( LoginSessionRef{ session._accountID, sessionID, LoginRevokeReason::None } );
             bReported = true;
-            if ( session._revokeReason != LoginRevokeReason::None || session._resumeDeadlineMs != 0 )
+            if ( session._revokeReason != LoginRevokeReason::None || session._resumeDeadline != UnixMilliseconds{} )
                 return ServiceStoreResult::Ok;
-            session._resumeDeadlineMs = nowMs + _settings._reconnectGraceMs;
+            session._resumeDeadline = UnixMilliseconds{ nowMs + _settings._reconnectGraceMs };
             ServiceTransaction transaction;
             Internal::stageSession( transaction, sessionKey, session, sessionRaw._version );
             const ServiceStoreResult commitResult = attempt.commit( transaction );
@@ -1047,7 +1047,7 @@ namespace sw
         }
         outSummary._bHasCredential = profile._nameKey.empty() ? SW_FALSE : SW_TRUE;
         outSummary._bGuest         = profile._bGuest;
-        outSummary._deletionDueMs  = profile._deletionDueMs;
+        outSummary._deletionDue    = profile._deletionDue;
         return LoginResult::Ok;
     }
 
@@ -1065,17 +1065,17 @@ namespace sw
             if ( Internal::readProfile( _connection, identity._accountID, profile ) != ServiceStoreResult::Ok )
                 return LoginServiceResult::fail( OnlineError::kUnavailable );
             const uint64 profileVersion = profile._version;
-            if ( profile._deletionDueMs == 0 )
-                profile._deletionDueMs = nowMs + _settings._deletionGraceMs;
+            if ( profile._deletionDue == UnixMilliseconds{} )
+                profile._deletionDue = UnixMilliseconds{ nowMs + _settings._deletionGraceMs };
             ServiceTransaction transaction;
             transaction.put( Internal::getAccountIDTable(), ServiceKeyUtil::makeHex64( identity._accountID ), profile, profileVersion );
-            transaction.put( Internal::getDeletionTable(), Internal::makeDeletionKey( profile._deletionDueMs, identity._accountID ) );
+            transaction.put( Internal::getDeletionTable(), Internal::makeDeletionKey( profile._deletionDue.count(), identity._accountID ) );
             uint64                   sessionID = 0;
             const LoginServiceResult staged    = stageSessionRevoke( identity._accountID, LoginRevokeReason::AccountDeleted, nowMs, transaction, sessionID );
             if ( staged != LoginResult::Ok )
                 return staged;
             ServiceAuditEntry audit = Internal::makeAuditEntry( identity._accountID, "account.delete.request", nowMs );
-            ServiceAuditLog::stageEntry( transaction, audit, identity._accountID, static_cast<uint64>( profile._deletionDueMs ) );
+            ServiceAuditLog::stageEntry( transaction, audit, identity._accountID, static_cast<uint64>( profile._deletionDue.count() ) );
             const ServiceStoreResult commitResult = attempt.commit( transaction );
             if ( commitResult == ServiceStoreResult::Conflict )
                 return nullopt;
@@ -1083,7 +1083,7 @@ namespace sw
                 return LoginServiceResult::fail( OnlineError::kUnavailable );
             if ( sessionID != 0 )
                 _result._listRevoked.push_back( LoginSessionRef{ identity._accountID, sessionID, LoginRevokeReason::AccountDeleted } );
-            outDueMs = profile._deletionDueMs;
+            outDueMs = profile._deletionDue.count();
             return LoginResult::Ok;
         } );
     }
@@ -1100,11 +1100,11 @@ namespace sw
             Internal::ProfileRecord profile;
             if ( Internal::readProfile( _connection, identity._accountID, profile ) != ServiceStoreResult::Ok )
                 return LoginServiceResult::fail( OnlineError::kUnavailable );
-            if ( profile._deletionDueMs == 0 )
+            if ( profile._deletionDue == UnixMilliseconds{} )
                 return LoginResult::Ok;
             const uint64 profileVersion = profile._version;
-            const int64  dueMs          = profile._deletionDueMs;
-            profile._deletionDueMs      = 0;
+            const int64  dueMs          = profile._deletionDue.count();
+            profile._deletionDue        = UnixMilliseconds{};
             ServiceTransaction transaction;
             transaction.put( Internal::getAccountIDTable(), ServiceKeyUtil::makeHex64( identity._accountID ), profile, profileVersion );
             transaction.erase( Internal::getDeletionTable(), Internal::makeDeletionKey( dueMs, identity._accountID ) );
@@ -1187,7 +1187,7 @@ namespace sw
         using Internal = LoginStoreLogicInternal;
         Internal::ProfileRecord  profile;
         const ServiceStoreResult profileRead = Internal::readProfile( _connection, accountID, profile );
-        const bool               bStale      = profileRead == ServiceStoreResult::NotFound || ( profileRead == ServiceStoreResult::Ok && profile._deletionDueMs == 0 );
+        const bool               bStale      = profileRead == ServiceStoreResult::NotFound || ( profileRead == ServiceStoreResult::Ok && profile._deletionDue == UnixMilliseconds{} );
         if ( bStale )
         {
             // 취소했거나 이미 지운 계정의 낡은 인덱스이므로 인덱스만 지운다.
@@ -1237,7 +1237,7 @@ namespace sw
         transaction.put( Internal::getAfterDeleteTable(), accountKey ); // 키트 훅은 커밋 뒤 대기열로 돈다(`runAfterDeleteAccount`)
         ServiceAuditEntry audit = Internal::makeAuditEntry( accountID, "account.delete", nowMs );
         audit._actor            = ServiceAuditLog::kSystemActor;
-        ServiceAuditLog::stageEntry( transaction, audit, accountID, static_cast<uint64>( profile._deletionDueMs ) );
+        ServiceAuditLog::stageEntry( transaction, audit, accountID, static_cast<uint64>( profile._deletionDue.count() ) );
         const ServiceStoreResult commitResult = ServiceCommitRunner::commitOnce( _connection, transaction );
         if ( commitResult == ServiceStoreResult::Conflict )
             return LoginResult::NotLinked; // 그사이 취소했거나 로그인했으므로 다음 정리에서 다시 본다
@@ -1342,10 +1342,9 @@ namespace sw
         const LoginServiceResult counted = ServiceCommitRunner::run<LoginServiceResult>( _connection, "Account.RecordFailure", [&]( ServiceCommitAttempt& attempt ) -> optional<LoginServiceResult>
         {
             Internal::AccountRecord account = current;
-            const UnixMilliseconds  lockedUntil{ account._lockedUntilMs };
-            if ( lockedUntil > now )
+            if ( account._lockedUntil > now )
             {
-                outGrant._retryAfterMs = ( lockedUntil - now ).toMilliseconds(); // 겹친 시도가 먼저 잠갔다
+                outGrant._retryAfterMs = ( account._lockedUntil - now ).toMilliseconds(); // 겹친 시도가 먼저 잠갔다
                 return LoginResult::AccountLocked;
             }
             ++account._failedCount;
@@ -1353,7 +1352,7 @@ namespace sw
             if ( account._failedCount >= _settings._maxFailedCount )
             {
                 account._failedCount   = 0;
-                account._lockedUntilMs = ( now + Duration::fromMilliseconds( _settings._lockoutMs ) ).count();
+                account._lockedUntil   = now + Duration::fromMilliseconds( _settings._lockoutMs );
                 outGrant._retryAfterMs = _settings._lockoutMs;
                 result                 = LoginResult::AccountLocked;
             }
@@ -1408,13 +1407,13 @@ namespace sw
             Internal::SessionRecord oldSession;
             const bool              bOldReadable = readResult == ServiceStoreResult::Ok && Internal::decodeSession( oldSessionRaw, oldSession );
             const bool              bOldLive     = bOldReadable && Internal::evaluateSession( oldSession, nowMs ) == LoginResult::Ok;
-            const bool              bReject      = bOldLive && _settings._duplicatePolicy == LoginDuplicatePolicy::RejectNew && oldSession._resumeDeadlineMs == 0;
+            const bool              bReject      = bOldLive && _settings._duplicatePolicy == LoginDuplicatePolicy::RejectNew && oldSession._resumeDeadline == UnixMilliseconds{};
             if ( bReject )
                 return LoginResult::AlreadyLoggedIn;
             if ( bOldLive )
             {
                 oldSession._revokeReason = LoginRevokeReason::DuplicateLogin;
-                oldSession._expiresAtMs  = MathUtil::min( oldSession._expiresAtMs, nowMs + _settings._tombstoneLifetimeMs );
+                oldSession._expiresAt    = MathUtil::min( oldSession._expiresAt, UnixMilliseconds{ nowMs + _settings._tombstoneLifetimeMs } );
                 Internal::stageSession( inoutTransaction, oldSessionKey, oldSession, oldSessionRaw._version );
                 outReplacedSessionID = oldSessionID;
             }
@@ -1424,14 +1423,14 @@ namespace sw
         if ( bIDMade == false || _crypto.fillRandom( outToken._secret.reveal(), LoginConstant::kTokenSecretSize ) == false )
             return LoginServiceResult::fail( OnlineError::kUnavailable );
         Internal::SessionRecord session;
-        session._accountID   = accountID;
-        session._issuedAtMs  = nowMs;
-        session._expiresAtMs = nowMs + _settings._sessionLifetimeMs;
+        session._accountID = accountID;
+        session._issuedAt  = UnixMilliseconds{ nowMs };
+        session._expiresAt = UnixMilliseconds{ nowMs + _settings._sessionLifetimeMs };
         if ( Internal::computeTokenDigest( _crypto, outToken._secret.reveal(), session._tokenDigest.reveal() ) == false )
             return LoginServiceResult::fail( OnlineError::kUnavailable );
         Internal::stageSession( inoutTransaction, ServiceKeyUtil::makeHex64( outToken._sessionID ), session, ServiceRecord::kAbsentVersion );
         inoutTransaction.put( Internal::getAccountSessionTable(), accountKey, outToken._sessionID, linkRaw._version );
-        outExpiresAtMs = session._expiresAtMs;
+        outExpiresAtMs = session._expiresAt.count();
         return LoginResult::Ok;
     }
 
@@ -1471,7 +1470,7 @@ namespace sw
         if ( Internal::decodeSession( sessionRaw, session ) == false )
             return LoginServiceResult::fail( OnlineError::kUnavailable );
         session._revokeReason = reason;
-        session._expiresAtMs  = MathUtil::min( session._expiresAtMs, nowMs + _settings._tombstoneLifetimeMs );
+        session._expiresAt    = MathUtil::min( session._expiresAt, UnixMilliseconds{ nowMs + _settings._tombstoneLifetimeMs } );
         Internal::stageSession( inoutTransaction, sessionKey, session, sessionRaw._version );
         inoutTransaction.erase( Internal::getAccountSessionTable(), accountKey, linkRaw._version );
         outSessionID = sessionID;

@@ -444,7 +444,7 @@ namespace sw
                 outRequest._reason         = "shop.buy";
                 outRequest._memo           = offer._id;
                 outRequest._pPolicy        = &currencies.getLedgerPolicy();
-                outRequest._timeMs         = input._nowMs;
+                outRequest._time           = UnixMilliseconds{ input._nowMs };
                 outRequest._actorID        = input._accountID;
                 outRequest._actorKind      = LedgerActorKind::Player;
                 for ( const OfferPrice& price : offer._listPrice )
@@ -601,7 +601,7 @@ namespace sw
             return EconomyStoreLogicInternal::finish( outReply, EconomyResult::ReceiptInvalid );
         request._reason    = "iap.redeem";
         request._pPolicy   = &currencies.getLedgerPolicy();
-        request._timeMs    = input._nowMs;
+        request._time      = UnixMilliseconds{ input._nowMs };
         request._actorID   = input._accountID;
         request._actorKind = LedgerActorKind::Player;
         LedgerTransferResult       serviceResult;
@@ -802,7 +802,7 @@ namespace sw
             request._reason               = "refund.revoke";
             request._memo                 = redeem._memo;
             request._pPolicy              = &currencies.getLedgerPolicy();
-            request._timeMs               = nowMs;
+            request._time                 = UnixMilliseconds{ nowMs };
             request._actorKind            = LedgerActorKind::System;
             request._bAllowDebt           = recovery == EconomyRefundRecoveryMode::Debt ? SW_TRUE : SW_FALSE; // 빚은 환불 회수의 Debt 정책만 허용한다
             const LedgerHolder    account = redeem._listPosting.front()._to;                                  // 지급 분개의 다리는 모두 받은 계정으로 간다
@@ -875,7 +875,7 @@ namespace sw
                 return Internal::finish( outReply, EconomyResult::WithdrawalExpired ); // 분개 보존 기간은 철회 기한보다 훨씬 길다
             if ( found != ServiceStoreResult::Ok )
                 return Internal::finish( outReply, EconomyServiceResult::fail( OnlineError::kUnavailable ) );
-            if ( input._nowMs - redeem._timeMs > input._windowMs )
+            if ( input._nowMs - redeem._time.count() > input._windowMs )
                 return Internal::finish( outReply, EconomyResult::WithdrawalExpired );
             LedgerTransferRequest                   request;
             StringBuilder<constant::buffer::kMax64> scope;
@@ -885,7 +885,7 @@ namespace sw
             request._reason    = "iap.withdraw";
             request._memo      = redeem._memo;
             request._pPolicy   = &currencies.getLedgerPolicy();
-            request._timeMs    = input._nowMs;
+            request._time      = UnixMilliseconds{ input._nowMs };
             request._actorID   = input._accountID;
             request._actorKind = LedgerActorKind::Player;
             outReply._listWithdrawn.clear();
@@ -964,7 +964,7 @@ namespace sw
             EconomyHistoryEntry& historyEntry = outReply._listHistory.emplace_back();
             historyEntry._reason              = entry._reason;
             historyEntry._memo                = entry._memo;
-            historyEntry._timeMs              = entry._timeMs;
+            historyEntry._time                = entry._time;
             for ( const LedgerPosting& posting : entry._listPosting )
             {
                 const int64 sign = posting._to == account ? 1 : ( posting._from == account ? -1 : 0 );

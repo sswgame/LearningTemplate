@@ -28,7 +28,7 @@ namespace
         request.addPosting( LedgerHolder::makeMint(), LedgerHolder::makeAccount( kAccountID ), LedgerAssetID::parseOrEmpty( kGold ), amount );
         request._journalKey = string( journalKey );
         request._reason     = "test.grant";
-        request._timeMs     = 1700000000000ll;
+        request._time       = UnixMilliseconds{ 1700000000000ll };
         return request;
     }
 

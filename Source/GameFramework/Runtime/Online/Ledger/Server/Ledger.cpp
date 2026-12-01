@@ -69,7 +69,7 @@ namespace sw
             static LedgerJournalRecord encodeJournal( const LedgerTransferRequest& request, uint64 contentHash, const vector<LedgerTransferResult::HolderBalance>& listHolderBalance )
             {
                 LedgerJournalRecord record;
-                record._timeMs      = request._timeMs;
+                record._time        = request._time;
                 record._actorKind   = request._actorKind;
                 record._actorID     = request._actorID;
                 record._contentHash = contentHash;
@@ -99,7 +99,7 @@ namespace sw
                     if ( balance._holder.isValid() == false )
                         return false;
                 }
-                outEntry._timeMs      = record._timeMs;
+                outEntry._time        = record._time;
                 outEntry._actorKind   = record._actorKind;
                 outEntry._actorID     = record._actorID;
                 outEntry._contentHash = record._contentHash;
@@ -126,7 +126,7 @@ namespace sw
                 LedgerJournalEntry entry;
                 if ( decodeJournal( record, entry, nullptr ) == false )
                     return false;
-                outTimeMs = entry._timeMs;
+                outTimeMs = entry._time.count();
                 return true;
             }
 
@@ -158,7 +158,7 @@ namespace sw
                 {
                     if ( pLastHolderKey != nullptr && *pLastHolderKey == delta._holderKey )
                         continue;
-                    inoutTransaction.erase( Ledger::getHistoryTable(), makeHistoryKey( delta._holderKey, entry._timeMs, journalKey ) );
+                    inoutTransaction.erase( Ledger::getHistoryTable(), makeHistoryKey( delta._holderKey, entry._time.count(), journalKey ) );
                     pLastHolderKey = &delta._holderKey;
                 }
             }
@@ -308,7 +308,7 @@ namespace sw
                     outResult._listHolderBalance.clear();
                     return finish( outResult, LedgerResult::JournalKeyReused );
                 }
-                outResult._timeMs    = entry._timeMs;
+                outResult._time      = entry._time;
                 outResult._bReplayed = SW_TRUE;
                 return finish( outResult, LedgerResult::Ok );
             }
@@ -350,7 +350,7 @@ namespace sw
             {
                 outResult                    = LedgerTransferResult{};
                 outResult._journalKey        = request._journalKey;
-                outResult._timeMs            = request._timeMs;
+                outResult._time              = request._time;
                 const LedgerResult validated = validate( request, outResult._failedPostingIndex );
                 if ( validated != LedgerResult::Ok )
                     return finish( outResult, validated );
@@ -412,14 +412,14 @@ namespace sw
                 pending.put( Ledger::getJournalTable(), request._journalKey, encodeJournal( request, contentHash, outResult._listHolderBalance ),
                              ServiceRecord::kAbsentVersion );
                 // 소각 분개(`burnAccount`)도 이 길을 지나 같은 TTL 색인 줄을 넣는다 - 기간 뒤 분개 쓸기가 이월 · 내역과 함께 지운다
-                pending.put( getJournalExpiryTable(), ServiceTTLRule::makeTTLIndexKey( request._timeMs, request._journalKey ), ServiceRecord::kAnyVersion );
+                pending.put( getJournalExpiryTable(), ServiceTTLRule::makeTTLIndexKey( request._time.count(), request._journalKey ), ServiceRecord::kAnyVersion );
                 const string* pLastHolderKey = nullptr;
                 for ( const Delta& delta : listDelta )
                 {
                     const bool bSameHolder = pLastHolderKey != nullptr && *pLastHolderKey == delta._holderKey;
                     if ( bSameHolder )
                         continue;
-                    pending.put( Ledger::getHistoryTable(), makeHistoryKey( delta._holderKey, request._timeMs, request._journalKey ),
+                    pending.put( Ledger::getHistoryTable(), makeHistoryKey( delta._holderKey, request._time.count(), request._journalKey ),
                                  ServiceRecord::kAbsentVersion );
                     pLastHolderKey = &delta._holderKey;
                 }
@@ -451,7 +451,7 @@ namespace sw
                 journalKey.appendFormat( "%#/delete.%#", LedgerJournalKey::makeAccountScope( accountID ), listBalance.front()._assetID );
                 request._journalKey    = string( journalKey.view() );
                 request._reason        = "account.delete";
-                request._timeMs        = timeMs;
+                request._time          = UnixMilliseconds{ timeMs };
                 request._actorKind     = LedgerActorKind::System;
                 const size_t burnCount = std::min( listBalance.size(), static_cast<size_t>( LedgerConstant::kMaxPostingCount ) );
                 for ( size_t balanceIndex = 0; balanceIndex < burnCount; ++balanceIndex )
@@ -562,7 +562,7 @@ namespace sw
     void Ledger::stageAccountDeletion( uint64 accountID, int64 timeMs, ServiceTransaction& inoutTransaction )
     {
         const string key = LedgerHolder::makeAccount( accountID ).makeKey();
-        inoutTransaction.put( getTombstoneTable(), key, LedgerTombstoneRecord{ timeMs, {} } );
+        inoutTransaction.put( getTombstoneTable(), key, LedgerTombstoneRecord{ UnixMilliseconds{ timeMs }, {} } );
         inoutTransaction.put( getDeletionQueueTable(), key );
     }
 

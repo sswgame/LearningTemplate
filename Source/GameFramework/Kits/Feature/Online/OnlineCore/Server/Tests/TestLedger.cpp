@@ -21,7 +21,7 @@ namespace
         request.addPosting( from, to, sw::LedgerAssetID::parseOrEmpty( kGold ), amount );
         request._journalKey = sw::string( journalKey );
         request._reason     = "test.move";
-        request._timeMs     = 1700000000000ll;
+        request._time       = sw::UnixMilliseconds{ 1700000000000ll };
         return request;
     }
 
@@ -157,7 +157,7 @@ SW_TEST_CASE( LedgerTest, AuditStaysBalancedAfterJournalSweep )
 
     sw::ServiceTTLRule        rule = sw::Ledger::makeJournalTTLRule( kRetentionMs );
     sw::ServiceTTLSweepReport sweepReport;
-    SW_REQUIRE_TRUE( sw::ServiceTTLRule::sweep( database, rule, grant._timeMs + kRetentionMs, 100, 100, sweepReport ) == sw::ServiceStoreResult::Ok );
+    SW_REQUIRE_TRUE( sw::ServiceTTLRule::sweep( database, rule, grant._time.count() + kRetentionMs, 100, 100, sweepReport ) == sw::ServiceStoreResult::Ok );
     SW_EXPECT_EQUAL( 2, sweepReport._deletedCount );
     sw::vector<sw::ServiceRecord> listJournal;
     SW_REQUIRE_TRUE( database.listRecords( sw::Ledger::getJournalTable(), { "", "", 100 }, listJournal ) == sw::ServiceStoreResult::Ok );
@@ -175,10 +175,10 @@ SW_TEST_CASE( LedgerTest, AuditStaysBalancedAfterJournalSweep )
 
     // 남은 분개 + 이월이 함께 맞고, 다음 쓸기는 이월에 더한다
     sw::LedgerTransferRequest later = makeMove( sw::LedgerHolder::makeMint(), sw::LedgerHolder::makeAccount( kBob ), 5, "test/grant.later" );
-    later._timeMs                   = grant._timeMs + kRetentionMs * 2;
+    later._time                     = grant._time + kRetentionMs * 2;
     SW_REQUIRE_TRUE( move( database, later, result ) == sw::LedgerResult::Ok );
     expectAuditBalanced( database );
-    SW_REQUIRE_TRUE( sw::ServiceTTLRule::sweep( database, rule, later._timeMs + kRetentionMs, 100, 100, sweepReport ) == sw::ServiceStoreResult::Ok );
+    SW_REQUIRE_TRUE( sw::ServiceTTLRule::sweep( database, rule, later._time.count() + kRetentionMs, 100, 100, sweepReport ) == sw::ServiceStoreResult::Ok );
     SW_EXPECT_EQUAL( 1, sweepReport._deletedCount );
     SW_REQUIRE_TRUE( sw::LedgerAuditReport::computeReport( database, report ) == sw::ServiceStoreResult::Ok );
     SW_EXPECT_TRUE( report.isBalanced() );

@@ -114,7 +114,7 @@ namespace sw
                 transfer._reason     = bGrant ? "admin.grant" : ( bRefund ? "refund.revoke" : "admin.revoke" );
                 transfer._memo       = request._memo.substr( 0, static_cast<size_t>( LedgerConstant::kMaxMemoSize ) );
                 transfer._pPolicy    = command._pPolicy;
-                transfer._timeMs     = command._nowMs.count();
+                transfer._time       = command._nowMs;
                 transfer._actorID    = command._adminID;
                 transfer._actorKind  = LedgerActorKind::Admin;
                 transfer._bAllowDebt = bRefund ? SW_TRUE : SW_FALSE; // 환불 회수만 빚을 허용한다. 이미 쓴 재화도 회수한다
@@ -448,7 +448,7 @@ namespace sw
                     AdminJournalLine& line = outReply._listJournal.emplace_back();
                     line._reason           = entry._reason;
                     line._memo             = entry._memo;
-                    line._timeMs           = entry._timeMs;
+                    line._time             = entry._time;
                     line._actorID          = entry._actorID;
                     line._actorKind        = entry._actorKind;
                     for ( const LedgerPosting& posting : entry._listPosting )

@@ -61,7 +61,7 @@ namespace
         static vector<uint8> makeTicketBody()
         {
             AccountTicketReply reply;
-            reply._ticket._expiresAtMs = kNowMs + 1000;
+            reply._ticket._expiresAt = UnixMilliseconds{ kNowMs + 1000 };
             BitWriter writer;
             SW_EXPECT_TRUE( AccountProtocol::MessageTypes::write( writer, reply ) );
             return toBytes( writer );
@@ -269,7 +269,7 @@ SW_TEST_CASE( AccountClientTest, BodyOfAnotherTypeIsRefused )
     (void)rig._account.issueGameTicket( "game" );
     const AccountClientReply ticket = rig.take();
     SW_EXPECT_TRUE( ticket._result.hasError( OnlineError::kUnavailable ) );
-    SW_EXPECT_EQUAL( int64( 0 ), ticket._ticket._expiresAtMs );
+    SW_EXPECT_EQUAL( int64( 0 ), ticket._ticket._expiresAt.count() );
 
     rig._service.setBody( AccountMethod::ListLinks::kID, AccountClientTestUtil::makeGrantBody( LoginResult::Ok ) );
     (void)rig._account.listLinks();
@@ -282,7 +282,7 @@ SW_TEST_CASE( AccountClientTest, TicketAndLinkRepliesFillTheirProperties )
     AccountClientFixture rig;
     rig._service.setBody( AccountMethod::IssueGameTicket::kID, AccountClientTestUtil::makeTicketBody() );
     (void)rig._account.issueGameTicket( "game" );
-    SW_EXPECT_EQUAL( kNowMs + 1000, rig.take()._ticket._expiresAtMs );
+    SW_EXPECT_EQUAL( kNowMs + 1000, rig.take()._ticket._expiresAt.count() );
 
     rig._service.setBody( AccountMethod::ListLinks::kID, AccountClientTestUtil::makeLinkBody() );
     (void)rig._account.listLinks();

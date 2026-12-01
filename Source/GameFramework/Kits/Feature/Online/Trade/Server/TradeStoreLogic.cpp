@@ -462,7 +462,7 @@ namespace sw
             return TradeServiceResult::fail( OnlineError::kInvalidRequest );
         request._reason    = "trade.settle";
         request._pPolicy   = _pLedgerPolicy;
-        request._timeMs    = nowMs;
+        request._time      = UnixMilliseconds{ nowMs };
         request._actorKind = LedgerActorKind::Player;
         request._actorID   = command._actorID; // 마지막 확정이다. 분개는 두 계정 모두의 내역에 들어간다
         for ( int32 sideIndex = 0; sideIndex < 2; ++sideIndex )

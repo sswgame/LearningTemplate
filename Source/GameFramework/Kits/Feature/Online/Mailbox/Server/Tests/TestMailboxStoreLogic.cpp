@@ -193,7 +193,7 @@ namespace
         journalKey.appendFormat( "test/grant.%#", idempotencyKey );
         grant._journalKey = string( journalKey.view() );
         grant._reason     = "test.grant";
-        grant._timeMs     = kNowMs;
+        grant._time       = UnixMilliseconds{ kNowMs };
         LedgerTransferResult grantResult;
         SW_EXPECT_TRUE( Ledger::executeTransfer( database, grant, grantResult ) == LedgerResult::Ok );
         ServiceMailMessage message;

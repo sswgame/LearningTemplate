@@ -80,8 +80,8 @@ namespace sw
         if ( computeTag( pBody, arrTag ) == false || computeSecret( pBody, ticket._secret.reveal() ) == false )
             return false;
         Memory::copy( pBody + NetGameTicket::kBodySize, arrTag, NetGameTicket::kTagSize );
-        ticket._expiresAtMs = expiresAtMs;
-        outTicket           = ticket;
+        ticket._expiresAt = UnixMilliseconds{ expiresAtMs };
+        outTicket         = ticket;
         return true;
     }
 
@@ -96,22 +96,22 @@ namespace sw
         if ( SecureUtil::equalsConstantTime( arrTag, pToken + NetGameTicket::kBodySize, NetGameTicket::kTagSize ) == false )
             return false;
         // 본문은 계정 id · 세션 id · 만료 시각 · 서버 해시(각 uint64)다. 길이는 위에서 kTokenSize 로 맞췄다.
-        ByteReader   body( pToken, static_cast<size_t>( tokenSize ) );
-        const uint64 accountID   = body.readUint64();
-        const uint64 sessionID   = body.readUint64();
-        const int64  expiresAtMs = body.readInt64();
-        const uint64 serverHash  = body.readUint64();
-        if ( now >= UnixMilliseconds{ expiresAtMs } )
+        ByteReader             body( pToken, static_cast<size_t>( tokenSize ) );
+        const uint64           accountID = body.readUint64();
+        const uint64           sessionID = body.readUint64();
+        const UnixMilliseconds expiresAt{ body.readInt64() };
+        const uint64           serverHash = body.readUint64();
+        if ( now >= expiresAt )
             return false;
         if ( serverHash != LoginTicketAuthorityInternal::computeServerHash( serverID ) )
             return false;
         NetGameTicketClaim claim;
         if ( computeSecret( pToken, claim._secret.reveal() ) == false )
             return false;
-        claim._accountID   = accountID;
-        claim._sessionID   = sessionID;
-        claim._expiresAtMs = expiresAtMs;
-        outClaim           = claim;
+        claim._accountID = accountID;
+        claim._sessionID = sessionID;
+        claim._expiresAt = expiresAt;
+        outClaim         = claim;
         return true;
     }
 

@@ -33,7 +33,7 @@ namespace sw
                 LedgerTransferRequest request;
                 request._journalKey = string( journalKey );
                 request._reason     = string( reason );
-                request._timeMs     = nowMs;
+                request._time       = UnixMilliseconds{ nowMs };
                 request._actorKind  = LedgerActorKind::System;
                 request.addPosting( from, to, *parsed, 1 );
                 return request;
