@@ -275,7 +275,8 @@ namespace sw
         }
         for ( IOnlineServerService* pService : _listService )
         {
-            if ( expected<void> exposure = OnlineServiceHostInternal::validateExposure( *pService, _listenerTransport->hasAdminListener() ); exposure.has_value() == false )
+            expected<void> exposure = OnlineServiceHostInternal::validateExposure( *pService, _listenerTransport->hasAdminListener() );
+            if ( exposure.has_value() == false )
             {
                 releaseTransportSide();
                 return exposure;
@@ -363,7 +364,8 @@ namespace sw
         }
         if ( _bInitialized == SW_TRUE )
         {
-            if ( const expected<void> exposure = OnlineServiceHostInternal::validateExposure( *pService, _listenerTransport->hasAdminListener() ); exposure.has_value() == false )
+            const expected<void> exposure = OnlineServiceHostInternal::validateExposure( *pService, _listenerTransport->hasAdminListener() );
+            if ( exposure.has_value() == false )
             {
                 SW_LOG_ERROR_ID( "OnlineHost.ExposureRefused", "%# (%#)", exposure.error().message(), exposure.error().detail() );
                 return false;

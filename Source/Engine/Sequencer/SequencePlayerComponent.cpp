@@ -530,7 +530,9 @@ namespace sw
         vector<const SequenceTrackItem*> listEnteredSpan;
         SequenceTimelineUtil::applySpans( pManager, _player.getAsset(), view, _player.getCurrentFrame(), _framesPerSecond, _player.getPlayRate(), _state._listSpan, &listEnteredSpan );
         for ( const SequenceTrackItem* pItem : listEnteredSpan )
+        {
             _history.record( SequenceHistoryKind::Span, _player.getCurrentFrame(), pItem->_binding, pItem->_name );
+        }
 
         // 카메라 신호는 듣는 쪽이 있거나 기록할 때만 모은다(신호도 사본이라 핸들러가 시퀀스를 바꿔도 안전하다).
         if ( _cameraSignalMulticast.isBound() || build::kShipping == false )

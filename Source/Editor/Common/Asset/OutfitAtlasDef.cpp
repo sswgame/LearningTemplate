@@ -209,7 +209,8 @@ namespace sw::editor
                         }
                     }
                 }
-                if ( const expected<void> packed = OutfitAtlasLayout::pack( listSource, atlasSize, padding, outListRect ); packed.has_value() == false )
+                const expected<void> packed = OutfitAtlasLayout::pack( listSource, atlasSize, padding, outListRect );
+                if ( packed.has_value() == false )
                 {
                     SW_LOG_ERROR_ID( "OutfitAtlasBaker.OutfitAtlasLayout", "Outfit atlas layout: %# '%#'", packed.error().message(), packed.error().detail() );
                     return false;

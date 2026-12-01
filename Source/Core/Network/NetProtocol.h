@@ -149,6 +149,6 @@ namespace sw
         /** @brief 라우터가 스스로 읽는 종류면 true 입니다. 처리기 · 메시지 표가 쓰지 못한다. */
         static constexpr bool isRouterKind( int32 kind ) { return kind == kRouterWireVersionKind || kind == kRouterWorldKind || kind == kRouterDeliveryFailedKind || kind == kRouterClockKind || kind == kRouterPresenceKind; }
 
-        static constexpr bool isInRange( uint8 kind, uint8 rangeBase ) { return kind >= rangeBase && kind < rangeBase + kSize; }
+        static constexpr bool isInRange( uint8 kind, uint8 rangeBase ) { return rangeBase <= kind && kind < rangeBase + kSize; }
     };
 } // namespace sw

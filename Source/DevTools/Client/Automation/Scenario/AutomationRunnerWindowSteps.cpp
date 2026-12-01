@@ -310,8 +310,9 @@ namespace sw
                     return true;
                 }
                 // 팝업을 눌러 팝업이 전경일 수 있다 — 전경 창이 같은 프로세스의 것이면 우리 화면이다.
-                DWORD foregroundProcess = 0;
-                if ( const HWND foreground = GetForegroundWindow(); foreground != nullptr )
+                DWORD      foregroundProcess = 0;
+                const HWND foreground        = GetForegroundWindow();
+                if ( foreground != nullptr )
                     GetWindowThreadProcessId( foreground, &foregroundProcess );
                 if ( foregroundProcess != GetCurrentProcessId() || IsIconic( hwnd ) != FALSE )
                 {
@@ -390,7 +391,7 @@ namespace sw
                         bool        bInside = false;
                         for ( const RECT& rect : context._listRect )
                         {
-                            if ( screenX >= rect.left && screenX < rect.right && screenY >= rect.top && screenY < rect.bottom )
+                            if ( rect.left <= screenX && screenX < rect.right && rect.top <= screenY && screenY < rect.bottom )
                             {
                                 bInside = true;
                                 break;

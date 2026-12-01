@@ -125,12 +125,14 @@ namespace sw
             [[nodiscard]] static expected<void> migrateSelection( const AppearanceDatabase& database, AppearanceSelection& inoutSelection )
             {
                 vector<hashed_string> listDropped;
-                if ( expected<void> result = migrateInPlace( database.getSchemas().findSchema( inoutSelection._schema ), inoutSelection._customization, &listDropped ); result.has_value() == false )
-                    return result;
+                expected<void>        migrateInPlaceResult = migrateInPlace( database.getSchemas().findSchema( inoutSelection._schema ), inoutSelection._customization, &listDropped );
+                if ( migrateInPlaceResult.has_value() == false )
+                    return migrateInPlaceResult;
                 for ( AppearanceSlotRequest& request : inoutSelection._listSlot )
                 {
                     const CustomizationSchemaDef* pSchema = findVisualSchema( database, findShownVisual( database, request._itemID, request._visibleVisual ) );
-                    if ( expected<void> result = migrateInPlace( pSchema, request._customization, &listDropped ); result.has_value() == false )
+                    expected<void>                result  = migrateInPlace( pSchema, request._customization, &listDropped );
+                    if ( result.has_value() == false )
                         return result;
                 }
                 for ( const hashed_string& dropped : listDropped )
@@ -145,7 +147,8 @@ namespace sw
             static CustomizationValueSet migrateForWrite( const CustomizationSchemaDef* pSchema, const CustomizationValueSet& values )
             {
                 CustomizationValueSet upgraded = values;
-                if ( const expected<void> result = migrateInPlace( pSchema, upgraded ); result.has_value() == false )
+                const expected<void>  result   = migrateInPlace( pSchema, upgraded );
+                if ( result.has_value() == false )
                 {
                     SW_LOG_WARNING_ID( "AppearanceSelection.ValuesNotWritten", "Customization values of schema '%#' (version %#) cannot be written: %# - written as defaults", pSchema->_id.c_str(), values.getSchemaVersion().value_or( 0 ),
                                        result.error().message() );
@@ -551,7 +554,8 @@ namespace sw
         const CustomizationSchemaDef* pSchema = database.getSchemas().findSchema( selection._schema );
         CustomizationValueSet         values  = selection._customization;
         vector<hashed_string>         listDropped;
-        if ( expected<void> upgraded = AppearanceSelectionInternal::migrateInPlace( pSchema, values, &listDropped ); upgraded.has_value() == false )
+        expected<void>                upgraded = AppearanceSelectionInternal::migrateInPlace( pSchema, values, &listDropped );
+        if ( upgraded.has_value() == false )
             return upgraded;
         if ( listDropped.empty() == false ) // 프리셋이 담지 못하는 값 — 조용히 버리지 않는다
         {
@@ -773,7 +777,9 @@ namespace sw
         }
         vector<hashed_string> listLayerID;
         for ( const SkinLayerDef& layer : database.getSkinLayers().getLayers() )
+        {
             listLayerID.push_back( layer._id );
+        }
         uint32 layerCount = 0;
         if ( Internal::readVarCount( reader, layerCount ) == false )
             return false;

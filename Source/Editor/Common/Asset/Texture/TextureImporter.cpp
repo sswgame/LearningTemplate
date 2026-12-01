@@ -164,7 +164,9 @@ namespace sw::editor
                 else
                 {
                     for ( uint32 bandIndex = 0; bandIndex < bandCount; ++bandIndex )
+                    {
                         job( bandIndex, listBand[bandIndex] );
+                    }
                 }
                 SW_LOG_INFO_ID( "TextureImporter.CompressedXMipsFormat", "Compressed %#x%# (%# mips, format %#) in %# bands on %# workers: %# ms", static_cast<uint32>( metadata.width ), static_cast<uint32>( metadata.height ),
                                 static_cast<uint32>( metadata.mipLevels ), static_cast<uint32>( format ), bandCount,
@@ -207,7 +209,8 @@ namespace sw::editor
             const DirectX::TexMetadata& metadata        = finalImage.GetMetadata();
             const uint32                mipCount        = static_cast<uint32>( metadata.mipLevels );
             uint64                      outputSizeBytes = 0;
-            if ( FileStat outputStat{}; FileUtil::getFileStat( outputPath, outputStat ) )
+            FileStat                    outputStat{};
+            if ( FileUtil::getFileStat( outputPath, outputStat ) )
                 outputSizeBytes = outputStat._sizeBytes;
             else
                 SW_LOG_WARNING_ID( "TextureImporter.ImportedTextureButCannot", "Imported texture %# but cannot read its size", outputPath.str() );
@@ -220,8 +223,9 @@ namespace sw::editor
                 pOutResult->_outputSizeBytes    = outputSizeBytes;
                 pOutResult->_bSuccess           = SW_TRUE;
             }
-            uint64 sourceSizeBytes = 0;
-            if ( FileStat sourceStat{}; FileUtil::getFileStat( sourcePath, sourceStat ) ) // 로그 한 줄의 숫자다 - 읽은 원본이라 늘 있다
+            uint64   sourceSizeBytes = 0;
+            FileStat sourceStat{};
+            if ( FileUtil::getFileStat( sourcePath, sourceStat ) ) // 로그 한 줄의 숫자다 - 읽은 원본이라 늘 있다
                 sourceSizeBytes = sourceStat._sizeBytes;
             SW_LOG_INFO_ID( "TextureImporter.ImportedTextureFormatMips", "Imported texture: %# -> %# (Format: %#, Mips: %#, %# -> %# bytes)", sourcePath.str(), outputPath.str(),
                             static_cast<uint32>( metadata.format ), mipCount, sourceSizeBytes, outputSizeBytes );
@@ -258,14 +262,18 @@ namespace sw::editor
                 return DirectX::EvaluateImage( image, [&outAlpha]( const DirectX::XMVECTOR* pPixels, size_t width, size_t )
                 {
                     for ( size_t x = 0; x < width; ++x )
+                    {
                         outAlpha.push_back( DirectX::XMVectorGetW( pPixels[x] ) );
+                    }
                 } );
             };
             vector<float32> listAlpha;
             HRESULT         hr           = collectAlpha( *inoutMipChain.GetImage( 0, 0, 0 ), listAlpha );
             size_t          coveredCount = 0;
             for ( const float32 alpha : listAlpha )
+            {
                 coveredCount += alpha >= alphaRef ? 1 : 0;
+            }
             const float64 targetCoverage = listAlpha.empty() ? 0.0 : static_cast<float64>( coveredCount ) / static_cast<float64>( listAlpha.size() );
             for ( size_t level = 1; SUCCEEDED( hr ) && level < inoutMipChain.GetMetadata().mipLevels; ++level )
             {
@@ -284,7 +292,9 @@ namespace sw::editor
                 hr = DirectX::TransformImage( mip, [scale]( DirectX::XMVECTOR* pOut, const DirectX::XMVECTOR* pIn, size_t width, size_t )
                 {
                     for ( size_t x = 0; x < width; ++x )
+                    {
                         pOut[x] = DirectX::XMVectorSetW( pIn[x], std::min( DirectX::XMVectorGetW( pIn[x] ) * scale, 1.0f ) );
+                    }
                 }, scaled );
                 if ( SUCCEEDED( hr ) )
                     std::memcpy( mip.pixels, scaled.GetImage( 0, 0, 0 )->pixels, mip.slicePitch );
@@ -908,7 +918,8 @@ namespace sw::editor
             pOutResult->_sourcePath = string( sourcePath.str() );
             pOutResult->_outputPath = string( outputPath.str() );
             pOutResult->_bSuccess   = SW_FALSE;
-            if ( FileStat sourceStat{}; FileUtil::getFileStat( sourcePath, sourceStat ) ) // 실패 보고다 - 원본이 없으면 크기 칸은 처음 값(0) 그대로
+            FileStat sourceStat{};
+            if ( FileUtil::getFileStat( sourcePath, sourceStat ) ) // 실패 보고다 - 원본이 없으면 크기 칸은 처음 값(0) 그대로
                 pOutResult->_sourceSizeBytes = sourceStat._sizeBytes;
         }
 

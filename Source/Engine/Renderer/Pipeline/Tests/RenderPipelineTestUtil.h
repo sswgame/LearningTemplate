@@ -78,7 +78,9 @@ namespace sw::test
                 vector<AbsolutePath> listFile;
                 SW_EXPECT_TRUE( FileUtil::collectFiles( folder, ".xml", listFile, ScanDepth::TopOnly ) );
                 for ( const AbsolutePath& file : listFile )
+                {
                     listID.push_back( paths.toAssetID( file ) );
+                }
             }
             SW_EXPECT_TRUE( listID.empty() == false );
             return listID;

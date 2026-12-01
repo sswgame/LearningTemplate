@@ -203,7 +203,8 @@ namespace sw
             {
                 hashed_string name;
                 reader.reportUnknownAttributes( axisNode, BodyShapeInternal::kArrUnsupportedAttribute );
-                if ( const utf8* pName = axisNode.findAttribute( "name" ); pName != nullptr && pName[0] != '\0' )
+                const utf8* pName = axisNode.findAttribute( "name" );
+                if ( pName != nullptr && pName[0] != '\0' )
                     name = hashed_string( pName );
                 if ( name.empty() || VectorUtil::contains( _listUnsupported, name ) )
                     reader.addError( "Character.BodyUnsupportedInvalid", axisNode, "needs a unique non-empty 'name'" );

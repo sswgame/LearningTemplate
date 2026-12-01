@@ -159,7 +159,9 @@ SW_TEST_CASE( TriggerComponentTest, CooldownDelaysTheNextFire )
     SW_EXPECT_TRUE( rig._pVolume->activate( rig._pWalker ) );
     SW_EXPECT_FALSE( rig._pVolume->activate( rig._pWalker ) );
     for ( uint32 frame = 0; frame < 40; ++frame )
+    {
         rig._manager.update( 1.0f / 60.0f );
+    }
     SW_EXPECT_TRUE( rig._pVolume->activate( rig._pWalker ) );
     SW_EXPECT_EQUAL( 2, rig._pVolume->getFireCount() );
 }

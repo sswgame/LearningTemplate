@@ -217,7 +217,8 @@ namespace sw
             const optional<AbsolutePath> candidate = AbsolutePath::isStrictAbsolute( includeName ) ? nullopt : AbsolutePath::tryResolve( includeName, root );
             if ( candidate.has_value() == false )
                 continue;
-            if ( const optional<DiskPath> found = readInclude( *candidate, outBytes ); found.has_value() )
+            const optional<DiskPath> found = readInclude( *candidate, outBytes );
+            if ( found.has_value() )
                 return found;
         }
         return nullopt;

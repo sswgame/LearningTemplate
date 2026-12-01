@@ -754,7 +754,9 @@ namespace sw
             return unexpected( Error{ ErrorKind::ExternalFailure, "kill(SIGABRT) failed on the child process" } );
         const MonotonicNanoseconds deadline = MonotonicClock::now() + kCrashReportWait;
         while ( isRunning() && MonotonicClock::now() < deadline )
+        {
             SystemMonotonicClock::sleep( kPoll );
+        }
         return string( "the child's crash report (SIGABRT - see its CrashReports folder and log)" );
     }
         #endif

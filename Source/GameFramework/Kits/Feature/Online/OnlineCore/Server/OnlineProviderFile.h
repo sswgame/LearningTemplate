@@ -37,11 +37,13 @@ namespace sw
             outListConfig.clear();
             JSONDocument      document;
             vector<JSONValue> listEntry;
-            if ( expected<void> entries = readEntries( providersFile, trustFile, pProvidersOption, pTrustOption, document, listEntry ); entries.has_value() == false )
+            expected<void>    entries = readEntries( providersFile, trustFile, pProvidersOption, pTrustOption, document, listEntry );
+            if ( entries.has_value() == false )
                 return entries;
             for ( const JSONValue& entry : listEntry )
             {
-                if ( expected<void> read = readEntry( entry, outListConfig.emplace_back() ); read.has_value() == false )
+                expected<void> read = readEntry( entry, outListConfig.emplace_back() );
+                if ( read.has_value() == false )
                     return read;
             }
             return {};

@@ -56,7 +56,9 @@ namespace sw
         if ( item._pListFailure != nullptr )
         {
             for ( const string& failure : *item._pListFailure )
+            {
                 _writer.valueString( failure );
+            }
         }
         _writer.endArray();
     }

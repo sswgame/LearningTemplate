@@ -224,246 +224,251 @@ namespace sw
             _impl->_qualityLevel = level;
             _impl->_maxShaderLOD = maxShaderLOD;
             for ( const auto& [key, entry] : _impl->_entryTable )
+            {
                 listMaterial.push_back( entry._material );
+            }
         }
-        for ( const shared_ptr<Material>& material : listMaterial )
-            material->setQualityCap( level, maxShaderLOD );
     }
-
-    void MaterialCache::release( string_view relativePath )
+    for ( const shared_ptr<Material>& material : listMaterial )
     {
-        if ( relativePath.empty() || _impl == nullptr )
-            return;
+        material->setQualityCap( level, maxShaderLOD );
+    }
+}
 
-        const string key = AssetIndex::toCacheKey( relativePath );
+void MaterialCache::release( string_view relativePath )
+{
+    if ( relativePath.empty() || _impl == nullptr )
+        return;
 
-        // 지우는 머티리얼은 잠금을 놓은 뒤 사라진다 — 소멸자가 텍스처 캐시 · 장치를 부른다(잠금은 잎 잠금). 로그도 놓은 뒤에 쓴다.
-        shared_ptr<Material>     pErased;
+    const string key = AssetIndex::toCacheKey( relativePath );
+
+    // 지우는 머티리얼은 잠금을 놓은 뒤 사라진다 — 소멸자가 텍스처 캐시 · 장치를 부른다(잠금은 잎 잠금). 로그도 놓은 뒤에 쓴다.
+    shared_ptr<Material>     pErased;
+    UniqueLock<shared_mutex> lock{ _impl->_mutex };
+    if ( _impl->_entryTable.releaseReference( key, pErased ) == AssetReferenceRelease::OverReleased )
+    {
+        lock.unlock();
+        SW_LOG_WARNING_ID( "MaterialCache.MaterialReleasedMoreTimes", "Material '%#' was released more times than acquired - ignoring.", key.c_str() );
+    }
+}
+
+size_t MaterialCache::getCachedCount() const
+{
+    if ( _impl == nullptr )
+        return 0;
+    ScopedSharedLock<shared_mutex> lock{ _impl->_mutex };
+    return _impl->_entryTable.size();
+}
+
+void MaterialCache::collectMemoryEntries( vector<AssetMemoryEntry>& outListEntry ) const
+{
+    if ( _impl == nullptr )
+        return;
+    ScopedSharedLock<shared_mutex> lock{ _impl->_mutex };
+    for ( const auto& [key, entry] : _impl->_entryTable )
+    {
+        outListEntry.push_back( AssetMemoryEntry{ key, entry.computeCPUBytes(), 0, entry.getRefCount() } );
+    }
+}
+
+void MaterialCache::requestInitialize( string_view relativePath )
+{
+    if ( relativePath.empty() || _impl == nullptr )
+        return;
+
+    const string             key = AssetIndex::toCacheKey( relativePath );
+    UniqueLock<shared_mutex> lock{ _impl->_mutex };
+    const auto               it = _impl->_entryTable.find( key );
+    // 이미 올라갔거나(`Ready`) 올리려다 실패했거나(`Failed`, 핫 리로드만 다시 시도한다) 줄에 든(`Pending`) 것은 다시 넣지 않는다.
+    if ( it == _impl->_entryTable.end() || it->second._material->getInitState() != AsyncLoadState::Idle )
+        return;
+    it->second._material->setInitState( AsyncLoadState::Pending );
+    _impl->_listPendingKey.push_back( key );
+    _impl->_pendingCount.store( static_cast<uint32>( _impl->_listPendingKey.size() ), std::memory_order_release );
+}
+
+void MaterialCache::initializePending( IRHIDevice* pDevice, const FrameCountLimit limit )
+{
+    const uint32          maxCount = limit.getMaxCount();
+    const ScopedMemoryTag memoryScope{ kMemoryTag };
+    if ( pDevice == nullptr || _impl == nullptr )
+        return;
+    promoteReadyPSOWarmKeys(); // 지난 프레임까지 초기화를 마친 고정 머티리얼
+    // 로드가 끝난(성공 · 실패) 덮어쓴 텍스처의 주인을 렌더 값 변경 기록에 적는다 — 장면 빌더가 그 원소를 다시 맞춘다(실패면 부모 텍스처로 다시 패킹).
+    const uint32 completedLoadCount = _completionWatch.pollAll( _renderValueLog ); // 계측 매크로 밖에서 부른다 — 계측을 끈 빌드에서도 돈다
+    SW_PROFILE_COUNT( "GT.Material.textureLoadsCompleted", completedLoadCount );
+    if ( _impl->_pendingCount.load( std::memory_order_acquire ) == 0 )
+        return;
+
+    // 호출처는 모두 게임 스레드다(엔진 프레임 · 초상 스튜디오 · 프로브 베이커) — 다른 스레드가 쥐었으면 구간이 오류로 멈춘다.
+    const Impl::DeviceInitScope initScope{ *_impl };
+
+    vector<string> listKey;
+    {
         UniqueLock<shared_mutex> lock{ _impl->_mutex };
-        if ( _impl->_entryTable.releaseReference( key, pErased ) == AssetReferenceRelease::OverReleased )
+        listKey.swap( _impl->_listPendingKey );
+        _impl->_pendingCount.store( 0, std::memory_order_release );
+    }
+
+    // 초기화하는 동안(파일 읽기와 버퍼 생성)에는 잠그지 않는다. 소유권을 하나 빌려 그 사이 참조가 0 이 되어도 머티리얼이 살아 있게 한다.
+    // 프레임당 상한을 넘는 키는 줄 앞에 되돌려 다음 프레임이 이어 한다(게임 스레드가 한 프레임에 파일을 여럿 읽지 않게 한다).
+    size_t processed = 0;
+    for ( ; processed < listKey.size() && processed < maxCount; ++processed )
+    {
+        const string&        key = listKey[processed];
+        shared_ptr<Material> material;
         {
-            lock.unlock();
-            SW_LOG_WARNING_ID( "MaterialCache.MaterialReleasedMoreTimes", "Material '%#' was released more times than acquired - ignoring.", key.c_str() );
+            ScopedSharedLock<shared_mutex> lock{ _impl->_mutex };
+            const auto                     it = _impl->_entryTable.find( key );
+            if ( it == _impl->_entryTable.end() )
+                continue; // 그 사이에 해제됐다
+            material = it->second._material;
         }
-    }
-
-    size_t MaterialCache::getCachedCount() const
-    {
-        if ( _impl == nullptr )
-            return 0;
-        ScopedSharedLock<shared_mutex> lock{ _impl->_mutex };
-        return _impl->_entryTable.size();
-    }
-
-    void MaterialCache::collectMemoryEntries( vector<AssetMemoryEntry>& outListEntry ) const
-    {
-        if ( _impl == nullptr )
-            return;
-        ScopedSharedLock<shared_mutex> lock{ _impl->_mutex };
-        for ( const auto& [key, entry] : _impl->_entryTable )
+        if ( material->getInitState() == AsyncLoadState::Ready )
+            continue;
+        // 실패는 `Material::initialize` 가 `Failed` 로 남긴다 — 오류는 여기서 한 번만 낸다(패킷 빌더는 그 머티리얼을 건너뛴다).
+        if ( _impl->initializeMaterial( *material, key, pDevice ) == false )
         {
-            outListEntry.push_back( AssetMemoryEntry{ key, entry.computeCPUBytes(), 0, entry.getRefCount() } );
+            SW_LOG_ERROR_ID( "MaterialCache.FailedInitializeMaterial", "Failed to initialize Material %#", key.c_str() );
+            continue;
         }
+        appendRuntimeSwitchWarmEntries( *material );
     }
-
-    void MaterialCache::requestInitialize( string_view relativePath )
+    if ( processed < listKey.size() )
     {
-        if ( relativePath.empty() || _impl == nullptr )
-            return;
-
-        const string             key = AssetIndex::toCacheKey( relativePath );
         UniqueLock<shared_mutex> lock{ _impl->_mutex };
-        const auto               it = _impl->_entryTable.find( key );
-        // 이미 올라갔거나(`Ready`) 올리려다 실패했거나(`Failed`, 핫 리로드만 다시 시도한다) 줄에 든(`Pending`) 것은 다시 넣지 않는다.
-        if ( it == _impl->_entryTable.end() || it->second._material->getInitState() != AsyncLoadState::Idle )
-            return;
-        it->second._material->setInitState( AsyncLoadState::Pending );
-        _impl->_listPendingKey.push_back( key );
+        _impl->_listPendingKey.insert( _impl->_listPendingKey.begin(), listKey.begin() + static_cast<std::ptrdiff_t>( processed ), listKey.end() );
         _impl->_pendingCount.store( static_cast<uint32>( _impl->_listPendingKey.size() ), std::memory_order_release );
     }
+}
 
-    void MaterialCache::initializePending( IRHIDevice* pDevice, const FrameCountLimit limit )
+void MaterialCache::appendRuntimeSwitchWarmEntries( const Material& material )
+{
+    // 런타임 스위치(`bShaderFeature="0"`)를 가진 머티리얼은 지금 상태 밖의 조합 PSO 도 낮은 우선순위로 미리 만든다(언리얼 PSO 프리캐시) — `setStaticSwitch` 가 바꾼 프레임에
+    // 새 변형이 이미 있다. 조합은 쿠커와 같은 함수다. 지금 상태(0 번)는 배치가 그릴 때 만든다.
+    vector<vector<string>> listDefine;
+    vector<uint64>         listPermutationHash;
+    material.collectRuntimeSwitchVariants( listDefine, listPermutationHash );
+    if ( listDefine.size() <= 1 )
+        return;
+    vector<string> listBaseDefine;
+    material.computeBaseShaderDefines( listBaseDefine );
+    UniqueLock<shared_mutex> lock{ _impl->_mutex };
+    for ( size_t variantIndex = 1; variantIndex < listDefine.size(); ++variantIndex )
     {
-        const uint32          maxCount = limit.getMaxCount();
-        const ScopedMemoryTag memoryScope{ kMemoryTag };
-        if ( pDevice == nullptr || _impl == nullptr )
-            return;
-        promoteReadyPSOWarmKeys(); // 지난 프레임까지 초기화를 마친 고정 머티리얼
-        // 로드가 끝난(성공 · 실패) 덮어쓴 텍스처의 주인을 렌더 값 변경 기록에 적는다 — 장면 빌더가 그 원소를 다시 맞춘다(실패면 부모 텍스처로 다시 패킹).
-        const uint32 completedLoadCount = _completionWatch.pollAll( _renderValueLog ); // 계측 매크로 밖에서 부른다 — 계측을 끈 빌드에서도 돈다
-        SW_PROFILE_COUNT( "GT.Material.textureLoadsCompleted", completedLoadCount );
-        if ( _impl->_pendingCount.load( std::memory_order_acquire ) == 0 )
-            return;
-
-        // 호출처는 모두 게임 스레드다(엔진 프레임 · 초상 스튜디오 · 프로브 베이커) — 다른 스레드가 쥐었으면 구간이 오류로 멈춘다.
-        const Impl::DeviceInitScope initScope{ *_impl };
-
-        vector<string> listKey;
-        {
-            UniqueLock<shared_mutex> lock{ _impl->_mutex };
-            listKey.swap( _impl->_listPendingKey );
-            _impl->_pendingCount.store( 0, std::memory_order_release );
-        }
-
-        // 초기화하는 동안(파일 읽기와 버퍼 생성)에는 잠그지 않는다. 소유권을 하나 빌려 그 사이 참조가 0 이 되어도 머티리얼이 살아 있게 한다.
-        // 프레임당 상한을 넘는 키는 줄 앞에 되돌려 다음 프레임이 이어 한다(게임 스레드가 한 프레임에 파일을 여럿 읽지 않게 한다).
-        size_t processed = 0;
-        for ( ; processed < listKey.size() && processed < maxCount; ++processed )
-        {
-            const string&        key = listKey[processed];
-            shared_ptr<Material> material;
-            {
-                ScopedSharedLock<shared_mutex> lock{ _impl->_mutex };
-                const auto                     it = _impl->_entryTable.find( key );
-                if ( it == _impl->_entryTable.end() )
-                    continue; // 그 사이에 해제됐다
-                material = it->second._material;
-            }
-            if ( material->getInitState() == AsyncLoadState::Ready )
-                continue;
-            // 실패는 `Material::initialize` 가 `Failed` 로 남긴다 — 오류는 여기서 한 번만 낸다(패킷 빌더는 그 머티리얼을 건너뛴다).
-            if ( _impl->initializeMaterial( *material, key, pDevice ) == false )
-            {
-                SW_LOG_ERROR_ID( "MaterialCache.FailedInitializeMaterial", "Failed to initialize Material %#", key.c_str() );
-                continue;
-            }
-            appendRuntimeSwitchWarmEntries( *material );
-        }
-        if ( processed < listKey.size() )
-        {
-            UniqueLock<shared_mutex> lock{ _impl->_mutex };
-            _impl->_listPendingKey.insert( _impl->_listPendingKey.begin(), listKey.begin() + static_cast<std::ptrdiff_t>( processed ), listKey.end() );
-            _impl->_pendingCount.store( static_cast<uint32>( _impl->_listPendingKey.size() ), std::memory_order_release );
-        }
+        MaterialPSOWarmEntry entry{};
+        entry._bBaseVariant        = listDefine[variantIndex] == listBaseDefine;
+        entry._shaderPath          = material.getShaderPath();
+        entry._listDefine          = std::move( listDefine[variantIndex] );
+        entry._shaderPathHash      = material.getShaderPathHash();
+        entry._permutationHash     = listPermutationHash[variantIndex];
+        entry._renderStateOverride = material.getRenderStateOverride();
+        entry._bTransparent        = material.getBlendMode() == BlendMode::Transparent;
+        _impl->_listPSOWarmEntry.push_back( std::move( entry ) );
     }
+    _impl->_psoWarmEntryCount.store( static_cast<uint32>( _impl->_listPSOWarmEntry.size() ), std::memory_order_release );
+}
 
-    void MaterialCache::appendRuntimeSwitchWarmEntries( const Material& material )
+void MaterialCache::promoteReadyPSOWarmKeys()
+{
+    if ( _impl->_psoWarmCount.load( std::memory_order_acquire ) == 0 )
+        return;
+    const ScopedDeferredLog  deferredLog;
+    UniqueLock<shared_mutex> lock{ _impl->_mutex };
+    auto                     itKey = _impl->_uniquePSOWarmKey.begin();
+    while ( itKey != _impl->_uniquePSOWarmKey.end() )
     {
-        // 런타임 스위치(`bShaderFeature="0"`)를 가진 머티리얼은 지금 상태 밖의 조합 PSO 도 낮은 우선순위로 미리 만든다(언리얼 PSO 프리캐시) — `setStaticSwitch` 가 바꾼 프레임에
-        // 새 변형이 이미 있다. 조합은 쿠커와 같은 함수다. 지금 상태(0 번)는 배치가 그릴 때 만든다.
-        vector<vector<string>> listDefine;
-        vector<uint64>         listPermutationHash;
-        material.collectRuntimeSwitchVariants( listDefine, listPermutationHash );
-        if ( listDefine.size() <= 1 )
-            return;
-        vector<string> listBaseDefine;
-        material.computeBaseShaderDefines( listBaseDefine );
-        UniqueLock<shared_mutex> lock{ _impl->_mutex };
-        for ( size_t variantIndex = 1; variantIndex < listDefine.size(); ++variantIndex )
+        const auto           it    = _impl->_entryTable.find( *itKey );
+        const AsyncLoadState state = it != _impl->_entryTable.end() ? it->second._material->getInitState() : AsyncLoadState::Failed;
+        if ( state == AsyncLoadState::Idle || state == AsyncLoadState::Pending )
         {
+            ++itKey; // 아직 초기화 전이다 — 셰이더를 모른다
+            continue;
+        }
+        if ( state == AsyncLoadState::Ready ) // 실패(`Failed`)한 것과 캐시에서 빠진 것은 버린다
+        {
+            const Material&      material = *it->second._material;
             MaterialPSOWarmEntry entry{};
-            entry._bBaseVariant        = listDefine[variantIndex] == listBaseDefine;
-            entry._shaderPath          = material.getShaderPath();
-            entry._listDefine          = std::move( listDefine[variantIndex] );
+            entry._shaderPath = material.getShaderPath();
+            entry._listDefine = material.getCachedShaderDefines();
+            vector<string> listBaseDefine;
+            material.computeBaseShaderDefines( listBaseDefine );
+            entry._bBaseVariant        = entry._listDefine == listBaseDefine;
             entry._shaderPathHash      = material.getShaderPathHash();
-            entry._permutationHash     = listPermutationHash[variantIndex];
+            entry._permutationHash     = material.getPermutationHash();
             entry._renderStateOverride = material.getRenderStateOverride();
             entry._bTransparent        = material.getBlendMode() == BlendMode::Transparent;
             _impl->_listPSOWarmEntry.push_back( std::move( entry ) );
         }
-        _impl->_psoWarmEntryCount.store( static_cast<uint32>( _impl->_listPSOWarmEntry.size() ), std::memory_order_release );
+        itKey = _impl->_uniquePSOWarmKey.erase( itKey );
     }
+    _impl->_psoWarmCount.store( static_cast<uint32>( _impl->_uniquePSOWarmKey.size() ), std::memory_order_release );
+    _impl->_psoWarmEntryCount.store( static_cast<uint32>( _impl->_listPSOWarmEntry.size() ), std::memory_order_release );
+}
 
-    void MaterialCache::promoteReadyPSOWarmKeys()
+bool MaterialCache::isCached( string_view relativePath ) const
+{
+    if ( relativePath.empty() || _impl == nullptr )
+        return false;
+
+    const string                   key = AssetIndex::toCacheKey( relativePath );
+    ScopedSharedLock<shared_mutex> lock{ _impl->_mutex };
+    return _impl->_entryTable.find( key ) != _impl->_entryTable.end();
+}
+
+AssetPin MaterialCache::pinAsset( string_view relativePath )
+{
+    if ( AssetTypeRegistry::isPathOfType( relativePath, Material::kAssetType ) == false )
+        return {};
+    // 확보는 항목만 만든다(실패는 빈 경로뿐인데 접미사가 맞았으니 비지 않았다).
+    const Material* pMaterial = acquire( relativePath );
+    SW_ASSERT( pMaterial != nullptr );
+    requestInitialize( relativePath );
+    const string key = AssetIndex::toCacheKey( relativePath );
     {
-        if ( _impl->_psoWarmCount.load( std::memory_order_acquire ) == 0 )
-            return;
-        const ScopedDeferredLog  deferredLog;
         UniqueLock<shared_mutex> lock{ _impl->_mutex };
-        auto                     itKey = _impl->_uniquePSOWarmKey.begin();
-        while ( itKey != _impl->_uniquePSOWarmKey.end() )
-        {
-            const auto           it    = _impl->_entryTable.find( *itKey );
-            const AsyncLoadState state = it != _impl->_entryTable.end() ? it->second._material->getInitState() : AsyncLoadState::Failed;
-            if ( state == AsyncLoadState::Idle || state == AsyncLoadState::Pending )
-            {
-                ++itKey; // 아직 초기화 전이다 — 셰이더를 모른다
-                continue;
-            }
-            if ( state == AsyncLoadState::Ready ) // 실패(`Failed`)한 것과 캐시에서 빠진 것은 버린다
-            {
-                const Material&      material = *it->second._material;
-                MaterialPSOWarmEntry entry{};
-                entry._shaderPath = material.getShaderPath();
-                entry._listDefine = material.getCachedShaderDefines();
-                vector<string> listBaseDefine;
-                material.computeBaseShaderDefines( listBaseDefine );
-                entry._bBaseVariant        = entry._listDefine == listBaseDefine;
-                entry._shaderPathHash      = material.getShaderPathHash();
-                entry._permutationHash     = material.getPermutationHash();
-                entry._renderStateOverride = material.getRenderStateOverride();
-                entry._bTransparent        = material.getBlendMode() == BlendMode::Transparent;
-                _impl->_listPSOWarmEntry.push_back( std::move( entry ) );
-            }
-            itKey = _impl->_uniquePSOWarmKey.erase( itKey );
-        }
+        (void)_impl->_uniquePSOWarmKey.insert( key ); // 이미 기다리면 그대로다
         _impl->_psoWarmCount.store( static_cast<uint32>( _impl->_uniquePSOWarmKey.size() ), std::memory_order_release );
-        _impl->_psoWarmEntryCount.store( static_cast<uint32>( _impl->_listPSOWarmEntry.size() ), std::memory_order_release );
     }
+    // 읽기는 게임 스레드의 초기화(`initializePending`)가 한 번 한다 — 내줄 로드가 없다.
+    return AssetPin{ shared_ptr<const void>( pMaterial, MaterialCachePinRelease{ this, key } ), {} };
+}
 
-    bool MaterialCache::isCached( string_view relativePath ) const
+void MaterialCache::takePSOWarmEntries( vector<MaterialPSOWarmEntry>& outListEntry )
+{
+    outListEntry.clear();
+    if ( _impl == nullptr || _impl->_psoWarmEntryCount.load( std::memory_order_acquire ) == 0 )
+        return;
+    UniqueLock<shared_mutex> lock{ _impl->_mutex };
+    outListEntry.swap( _impl->_listPSOWarmEntry );
+    _impl->_psoWarmEntryCount.store( 0, std::memory_order_release );
+}
+
+/**
+ * @brief 캐시를 통째로 비웁니다. GPU 자원을 돌려주지는 않습니다.
+ * @warning 디바이스가 죽은 뒤에만 부를 수 있습니다. 이유는 `TextureCache::clear()` 와 같습니다.
+ *          `AssetCacheBase::clear()` 는 디바이스를 인자로 받지 않습니다. 캐시가 디바이스를 보관하면 백엔드를 교체할 때
+ *          죽은 포인터가 되기 때문입니다(이 파일 헤더의 머리말 참고). 캐시도 디바이스를 보관하지 않으므로
+ *          여기서 `releaseRHI` 를 부를 방법이 없습니다.
+ *
+ *          지금 이 함수가 불리는 경로는 `AssetManager::shutdown` → `clearAssetCaches()` 하나뿐입니다.
+ *          `Engine::shutdown` 이 그보다 먼저 `_rhi->shutdown()` 을 불러 레지스트리 전체에
+ *          `releaseRHI` 를 전달해 둡니다. 평소에는 참조가 0 이 되는 `release()` 쪽이 정리합니다.
+ */
+void MaterialCache::clear()
+{
+    if ( _impl != nullptr )
     {
-        if ( relativePath.empty() || _impl == nullptr )
-            return false;
-
-        const string                   key = AssetIndex::toCacheKey( relativePath );
-        ScopedSharedLock<shared_mutex> lock{ _impl->_mutex };
-        return _impl->_entryTable.find( key ) != _impl->_entryTable.end();
-    }
-
-    AssetPin MaterialCache::pinAsset( string_view relativePath )
-    {
-        if ( AssetTypeRegistry::isPathOfType( relativePath, Material::kAssetType ) == false )
-            return {};
-        // 확보는 항목만 만든다(실패는 빈 경로뿐인데 접미사가 맞았으니 비지 않았다).
-        const Material* pMaterial = acquire( relativePath );
-        SW_ASSERT( pMaterial != nullptr );
-        requestInitialize( relativePath );
-        const string key = AssetIndex::toCacheKey( relativePath );
-        {
-            UniqueLock<shared_mutex> lock{ _impl->_mutex };
-            (void)_impl->_uniquePSOWarmKey.insert( key ); // 이미 기다리면 그대로다
-            _impl->_psoWarmCount.store( static_cast<uint32>( _impl->_uniquePSOWarmKey.size() ), std::memory_order_release );
-        }
-        // 읽기는 게임 스레드의 초기화(`initializePending`)가 한 번 한다 — 내줄 로드가 없다.
-        return AssetPin{ shared_ptr<const void>( pMaterial, MaterialCachePinRelease{ this, key } ), {} };
-    }
-
-    void MaterialCache::takePSOWarmEntries( vector<MaterialPSOWarmEntry>& outListEntry )
-    {
-        outListEntry.clear();
-        if ( _impl == nullptr || _impl->_psoWarmEntryCount.load( std::memory_order_acquire ) == 0 )
-            return;
+        const CacheStatsHandle&  stats = getMaterialCacheStats();
         UniqueLock<shared_mutex> lock{ _impl->_mutex };
-        outListEntry.swap( _impl->_listPSOWarmEntry );
+        _impl->_entryTable.clear();
+        _impl->_uniquePSOWarmKey.clear();
+        _impl->_listPSOWarmEntry.clear();
+        _impl->_psoWarmCount.store( 0, std::memory_order_release );
         _impl->_psoWarmEntryCount.store( 0, std::memory_order_release );
+        stats.recordClear();
     }
-
-    /**
-     * @brief 캐시를 통째로 비웁니다. GPU 자원을 돌려주지는 않습니다.
-     * @warning 디바이스가 죽은 뒤에만 부를 수 있습니다. 이유는 `TextureCache::clear()` 와 같습니다.
-     *          `AssetCacheBase::clear()` 는 디바이스를 인자로 받지 않습니다. 캐시가 디바이스를 보관하면 백엔드를 교체할 때
-     *          죽은 포인터가 되기 때문입니다(이 파일 헤더의 머리말 참고). 캐시도 디바이스를 보관하지 않으므로
-     *          여기서 `releaseRHI` 를 부를 방법이 없습니다.
-     *
-     *          지금 이 함수가 불리는 경로는 `AssetManager::shutdown` → `clearAssetCaches()` 하나뿐입니다.
-     *          `Engine::shutdown` 이 그보다 먼저 `_rhi->shutdown()` 을 불러 레지스트리 전체에
-     *          `releaseRHI` 를 전달해 둡니다. 평소에는 참조가 0 이 되는 `release()` 쪽이 정리합니다.
-     */
-    void MaterialCache::clear()
-    {
-        if ( _impl != nullptr )
-        {
-            const CacheStatsHandle&  stats = getMaterialCacheStats();
-            UniqueLock<shared_mutex> lock{ _impl->_mutex };
-            _impl->_entryTable.clear();
-            _impl->_uniquePSOWarmKey.clear();
-            _impl->_listPSOWarmEntry.clear();
-            _impl->_psoWarmCount.store( 0, std::memory_order_release );
-            _impl->_psoWarmEntryCount.store( 0, std::memory_order_release );
-            stats.recordClear();
-        }
-    }
+}
 } // namespace sw
 
 namespace sw

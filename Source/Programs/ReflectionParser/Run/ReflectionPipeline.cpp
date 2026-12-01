@@ -178,7 +178,9 @@ namespace sw
                 {
                     bool bFound = false;
                     for ( size_t index = 0; index < ownCount && bFound == false; ++index )
+                    {
                         bFound = inoutList[index]._path == extra._path;
+                    }
                     if ( bFound == false )
                         inoutList.push_back( extra );
                 }

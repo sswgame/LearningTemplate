@@ -226,7 +226,8 @@ namespace sw
             outMessage = string( text.view() );
             return true;
         }
-        if ( const string* pOppositeOf = step.findAttribute( "oppositeOf" ); pOppositeOf != nullptr )
+        const string* pOppositeOf = step.findAttribute( "oppositeOf" );
+        if ( pOppositeOf != nullptr )
         {
             // 기억한 수의 부호를 뒤집은 값과 허용 폭 안이다(미러가 좌우 본의 X 를 뒤집었는지). 수끼리 보므로 글 비교(sameAs)의 자릿수 차이에 지지 않는다.
             const string* pStored    = _stored.find( *pOppositeOf );
@@ -246,7 +247,8 @@ namespace sw
             outMessage = string( text.view() );
             return true;
         }
-        if ( const string* pIncreaseFrom = step.findAttribute( "increaseFrom" ); pIncreaseFrom != nullptr )
+        const string* pIncreaseFrom = step.findAttribute( "increaseFrom" );
+        if ( pIncreaseFrom != nullptr )
         {
             // 기억한 수에서 increaseBy 이상 늘었다(그린 프레임 수 같은 누적 값 — "앞으로 N 장 더" 를 고정 대기 대신 센다).
             const string*        pStored       = _stored.find( *pIncreaseFrom );
@@ -289,27 +291,31 @@ namespace sw
             ruleText.appendFormat( "is asset '%#'", asset );
             rule = string( ruleText.view() );
         }
-        else if ( const string* pIsOneOf = step.findAttribute( "isOneOf" ); pIsOneOf != nullptr )
-        {
-            // 쉼표로 가른 글 가운데 하나다(앞뒤 공백을 뗀다) — 열거 감시가 여러 상태 중 어디로든 끝날 수 있을 때(준비됨 또는 실패) 번호 크기 비교 대신 쓴다.
-            bOk = false;
-            for ( const string_view choice : StringUtil::split( *pIsOneOf, ",", { ._bTrim = true, ._bDropEmpty = true } ) )
-            {
-                bOk = bOk || string_view{ valueText } == choice;
-            }
-            StringBuilder<constant::buffer::kMax256> ruleText;
-            ruleText.appendFormat( "is one of '%#'", *pIsOneOf );
-            rule = string( ruleText.view() );
-        }
         else
         {
             const expected<Internal::NumberComparison> comparison = Internal::parseNumberComparison( step, MathUtil::kLooseEpsilon );
             if ( comparison.has_value() == false )
             {
-                outMessage = AutomationStep::describeReason( comparison.error() ); // 검사 뒤 단계가 바뀌었다(핫 리로드)
-                return false;
+                // 쉼표로 가른 글 가운데 하나다(앞뒤 공백을 뗀다) — 열거 감시가 여러 상태 중 어디로든 끝날 수 있을 때(준비됨 또는 실패) 번호 크기 비교 대신 쓴다.
+                bOk = false;
+                for ( const string_view choice : StringUtil::split( *pIsOneOf, ",", { ._bTrim = true, ._bDropEmpty = true } ) )
+                {
+                    bOk = bOk || string_view{ valueText } == choice;
+                }
+                StringBuilder<constant::buffer::kMax256> ruleText;
+                ruleText.appendFormat( "is one of '%#'", *pIsOneOf );
+                rule = string( ruleText.view() );
             }
-            bOk = Internal::matchesNumber( *comparison, value._number, rule );
+            else
+            {
+                const expected<Internal::NumberComparison> comparison = Internal::parseNumberComparison( step, Internal::kWatchNearTolerance );
+                if ( comparison.has_value() == false )
+                {
+                    outMessage = AutomationStep::describeReason( comparison.error() ); // 검사 뒤 단계가 바뀌었다(핫 리로드)
+                    return false;
+                }
+                bOk = Internal::matchesNumber( *comparison, value._number, rule );
+            }
         }
         outMatched = bOk;
         text.appendFormat( "%# %#, got %#", subject, rule, valueText );

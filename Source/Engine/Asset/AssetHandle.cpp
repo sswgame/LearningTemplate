@@ -112,7 +112,8 @@ namespace sw
                 SW_PROFILE_SCOPE( "GT.Load.sync" );
                 const Stopwatch watch;
                 pOperation->runLoadIfUnclaimed();
-                if ( AssetLoadProfilerSubsystem* const pLoadProfiler = engine::findSubsystem<AssetLoadProfilerSubsystem>(); pLoadProfiler != nullptr && placement == ExecutionPlacement::CallingThread )
+                AssetLoadProfilerSubsystem* const pLoadProfiler = engine::findSubsystem<AssetLoadProfilerSubsystem>();
+                if ( pLoadProfiler != nullptr && placement == ExecutionPlacement::CallingThread )
                     pLoadProfiler->recordSyncLoad( pOperation->getKindName(), pOperation->getPath(), static_cast<uint64>( watch.getElapsed().toNanoseconds() ) );
                 return;
             }

@@ -45,7 +45,7 @@ SW_TEST_CASE( ChatModerationTest, SpamGuardLimitsBurstsAndRefillsPerInterval )
     SW_EXPECT_TRUE( guard.check( 7, "two", UnixMilliseconds{ 0 }, retryAfter ) == ChatSpamResult::Allowed );
     SW_EXPECT_TRUE( guard.check( 7, "three", UnixMilliseconds{ 0 }, retryAfter ) == ChatSpamResult::Allowed );
     SW_EXPECT_TRUE( guard.check( 7, "four", UnixMilliseconds{ 0 }, retryAfter ) == ChatSpamResult::RateLimited );
-    SW_EXPECT_TRUE( retryAfter > Duration::zero() && retryAfter <= Duration::fromSeconds( 1 ) );
+    SW_EXPECT_TRUE( Duration::zero() < retryAfter && retryAfter <= Duration::fromSeconds( 1 ) );
     SW_EXPECT_TRUE( guard.check( 8, "other account", UnixMilliseconds{ 0 }, retryAfter ) == ChatSpamResult::Allowed ); // 버킷은 계정마다다
     SW_EXPECT_TRUE( guard.check( 7, "four", UnixMilliseconds{ 1000 }, retryAfter ) == ChatSpamResult::Allowed );
     SW_EXPECT_TRUE( guard.check( 7, "five", UnixMilliseconds{ 1000 }, retryAfter ) == ChatSpamResult::RateLimited );

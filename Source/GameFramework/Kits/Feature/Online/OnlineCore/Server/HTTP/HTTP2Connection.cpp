@@ -192,8 +192,9 @@ namespace sw
                 return failConnection( "frame is larger than the advertised maximum" ); // 우리는 MAX_FRAME_SIZE 를 올리지 않았다
             if ( _inBytes.size() - offset < HTTP2FrameHeader::kHeaderSize + header._length )
                 break;
-            const uint8* pBody = _inBytes.data() + offset + HTTP2FrameHeader::kHeaderSize;
-            if ( expected<void> handled = handleFrame( header, pBody, outBytes ); handled.has_value() == false )
+            const uint8*   pBody   = _inBytes.data() + offset + HTTP2FrameHeader::kHeaderSize;
+            expected<void> handled = handleFrame( header, pBody, outBytes );
+            if ( handled.has_value() == false )
                 return handled;
             offset += HTTP2FrameHeader::kHeaderSize + header._length;
         }
@@ -410,7 +411,7 @@ namespace sw
             failStream( _headerStreamID, "response has no :status", true, HTTP2ErrorCode::kProtocolError, outBytes );
             return {};
         }
-        if ( status >= HTTP2ConnectionInternal::kStatusInformationalBegin && status < HTTP2ConnectionInternal::kStatusInformationalEnd )
+        if ( HTTP2ConnectionInternal::kStatusInformationalBegin <= status && status < HTTP2ConnectionInternal::kStatusInformationalEnd )
             return {}; // 1xx — 최종 응답이 아니다
         stream._statusCode = status;
         stream._listHeader = std::move( listRegular );

@@ -35,7 +35,9 @@ namespace
                 vertex._arrUV[0]       = arrPosition[index][0] + 0.5f;
                 vertex._arrUV[1]       = 0.5f - arrPosition[index][1];
                 for ( float32& channel : vertex._arrColor )
+                {
                     channel = 1.0f;
+                }
             }
             data._listIndex = vector<uint32>{ 0, 1, 2, 0, 2, 3 };
             return data;
@@ -91,7 +93,9 @@ SW_TEST_CASE( MeshImpostorTest, SelectFramesBlendsNearestThree )
             const MeshImpostor::FrameBlend blend = impostor.selectFrames( impostor.computeFrameDirection( frameX, frameY ) );
             float32                        own   = 0.0f;
             for ( uint32 slot = 0; slot < 3; ++slot )
+            {
                 own += ( blend._arrFrameX[slot] == frameX && blend._arrFrameY[slot] == frameY ) ? blend._arrWeight[slot] : 0.0f;
+            }
             SW_EXPECT_NEAR( 1.0f, own, 1.0e-4f );
         }
     }

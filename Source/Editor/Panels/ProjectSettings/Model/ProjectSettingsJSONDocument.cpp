@@ -31,7 +31,9 @@ namespace sw::editor
                     return kSingleLineIndent;
                 int32 spaces = 0;
                 for ( size_t index = lineBreak + 1; index < text.size() && text[index] == ' '; ++index )
+                {
                     ++spaces;
+                }
                 return spaces;
             }
 
@@ -70,7 +72,9 @@ namespace sw::editor
                         writer.beginArray();
                         bool bWritten = true;
                         for ( const uint32 child : value._listChild )
+                        {
                             bWritten = bWritten && writeNode( document, child, writer );
+                        }
                         writer.endArray();
                         return bWritten;
                     }
@@ -93,7 +97,9 @@ namespace sw::editor
             static size_t skipSpace( string_view text, size_t position )
             {
                 while ( position < text.size() && CharUtil::isSpace( text[position] ) )
+                {
                     ++position;
+                }
                 return position;
             }
 
@@ -114,7 +120,9 @@ namespace sw::editor
             static size_t skipScalar( string_view text, size_t position )
             {
                 while ( position < text.size() && CharUtil::isSpace( text[position] ) == false && text[position] != ',' && text[position] != ']' && text[position] != '}' )
+                {
                     ++position;
+                }
                 return position;
             }
 
@@ -135,7 +143,9 @@ namespace sw::editor
                 const size_t begin     = lineStart == string_view::npos ? 0 : lineStart + 1;
                 size_t       end       = begin;
                 while ( end < position && ( text[end] == ' ' || text[end] == '\t' ) )
+                {
                     ++end;
+                }
                 return text.substr( begin, end - begin );
             }
 
@@ -148,7 +158,9 @@ namespace sw::editor
                     return 1;
                 uint32 count = 0;
                 for ( const uint32 child : value._listChild )
+                {
                     count += countLeaves( document, child );
+                }
                 return count;
             }
         };
@@ -208,7 +220,9 @@ namespace sw::editor
         if ( recordSourceSpans( kRootNode, sourcePosition ) == false || Internal::skipSpace( text, sourcePosition ) != text.size() )
         {
             for ( ProjectSettingsJSONNode& node : _listNode )
+            {
                 node._source = ProjectSettingsJSONSpan{}; // 범위 없이 쓴다 — 아래에서 그 글이 원문과 같은지 본다
+            }
         }
         const string writtenText = makeText();
         // 쓴 글이 읽은 글과 다르면(원문 범위를 찾지 못했고 다시 쓴 글도 그 모양이 아니다) 고치지 않는다 — 저장이 파일 모양을 조용히 바꾼다.

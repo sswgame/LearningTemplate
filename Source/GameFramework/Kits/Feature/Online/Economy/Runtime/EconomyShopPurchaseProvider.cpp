@@ -242,7 +242,7 @@ namespace sw
         for ( const LedgerBalance& after : result._reply._listBalance )
         {
             const LedgerBalance* pChange  = Internal::findBalance( listChange, after._assetID.getText() );
-            const bool           bInRange = after._amount >= -LedgerConstant::kMaxAmount && after._amount <= LedgerConstant::kMaxAmount;
+            const bool           bInRange = -LedgerConstant::kMaxAmount <= after._amount && after._amount <= LedgerConstant::kMaxAmount;
             if ( pChange == nullptr || bInRange == false )
                 return ShopPurchaseStatus::Unverified; // 이 상품과 무관한 자산 · 범위 밖 잔액
             if ( result._reply._bReplayed == SW_TRUE )

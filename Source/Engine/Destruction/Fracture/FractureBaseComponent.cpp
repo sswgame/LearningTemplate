@@ -713,7 +713,8 @@ namespace sw
         if ( listDestroy.empty() == false )
             _physics->destroyBodies( listDestroy );
         // 장부의 이 주인 몫을 한 번에 내린다(씬이 이미 없으면 장부도 없다).
-        if ( ScenePhysicsSubsystem* pScene = getScenePhysics(); pScene != nullptr && _debrisOwner != DebrisOwnerID::None )
+        ScenePhysicsSubsystem* pScene = getScenePhysics();
+        if ( pScene != nullptr && _debrisOwner != DebrisOwnerID::None )
             pScene->getDebrisBudget().removeOwner( _debrisOwner );
         _debrisOwner = DebrisOwnerID::None;
         _physics->releaseLeafShapes();
@@ -1294,7 +1295,8 @@ namespace sw
     {
         bool bMoved = false;
         // 씬 예산: 장부가 씬 전체에서 고른(프레임 끝 훅 앞 — `ScenePhysicsSubsystem`) 이 오브젝트 몫을 지운다. 먼저 틱한 오브젝트가 남의 몫까지 치르지 않는다(감사 S-11).
-        if ( ScenePhysicsSubsystem* pScene = getScenePhysics(); pScene != nullptr && _debrisOwner != DebrisOwnerID::None )
+        ScenePhysicsSubsystem* pScene = getScenePhysics();
+        if ( pScene != nullptr && _debrisOwner != DebrisOwnerID::None )
         {
             vector<uint32> listEvictGroup;
             pScene->getDebrisBudget().takeRemovals( _debrisOwner, listEvictGroup );

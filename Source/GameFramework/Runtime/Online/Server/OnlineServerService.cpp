@@ -114,8 +114,9 @@ namespace sw
     {
         if ( _bStarted == SW_TRUE )
             return {};
-        _context = context;
-        if ( expected<void> launched = launchRuntime(); launched.has_value() == false )
+        _context                = context;
+        expected<void> launched = launchRuntime();
+        if ( launched.has_value() == false )
         {
             stopService();
             return launched;
@@ -170,8 +171,9 @@ namespace sw
         if ( _bRestartAfterReload == SW_TRUE )
         {
             // 리로드가 끝났다(취소됐어도 런타임은 내려가 있다). 새 모듈의 키트 팩토리로 다시 세운다.
-            _bRestartAfterReload = SW_FALSE;
-            if ( const expected<void> launched = launchRuntime(); launched.has_value() == false )
+            _bRestartAfterReload          = SW_FALSE;
+            const expected<void> launched = launchRuntime();
+            if ( launched.has_value() == false )
                 SW_LOG_ERROR_ID( "OnlineServerService.RestartFailed", "Online services could not be restarted after the module reload - fix the error and reload again: %# (%#)", launched.error().message(),
                                  launched.error().detail() );
         }
@@ -230,7 +232,8 @@ namespace sw
                 return unexpected( Error{ ErrorKind::InvalidArgument, "server config _adminListenAddress must be loopback or a private address (the GM port is never public)", serverConfig._adminListenAddress } );
             settings._bAdminListener = SW_TRUE;
         }
-        if ( expected<void> stores = OnlineServerRuntime::resolveStores( serverConfig, settings._config, settings ); stores.has_value() == false )
+        expected<void> stores = OnlineServerRuntime::resolveStores( serverConfig, settings._config, settings );
+        if ( stores.has_value() == false )
             return stores;
         // 서비스 스트림은 TLS 1.3 이다. 인증서와 키 경로는 서버 설정에 있고, 키 암호는 환경 변수에서 읽는다.
         settings._bTLS               = SW_TRUE;
@@ -240,7 +243,8 @@ namespace sw
         if ( ServerSecret::read( serverConfig._tlsPrivateKeySecretEnvironment, passphrase ) == false )
             return unexpected( Error{ ErrorKind::NotFound, "the TLS private key passphrase environment variable is not set", serverConfig._tlsPrivateKeySecretEnvironment } );
         settings._tlsPrivateKeyPassphrase = string( passphrase.reveal() );
-        if ( expected<void> started = _runtime.initialize( std::move( settings ), WallClock::nowUnixMilliseconds() ); started.has_value() == false ) // 예외 — 호스트 최상위(서버 서비스의 뿌리)가 시각을 정한다
+        expected<void> started            = _runtime.initialize( std::move( settings ), WallClock::nowUnixMilliseconds() );
+        if ( started.has_value() == false ) // 예외 — 호스트 최상위(서버 서비스의 뿌리)가 시각을 정한다
             return started;
         _pKitDirectory = context._pKitDirectory;
         if ( _pKitDirectory != nullptr )

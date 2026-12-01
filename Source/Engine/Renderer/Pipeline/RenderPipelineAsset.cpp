@@ -559,7 +559,9 @@ namespace sw
             static void resolveDiscardedAttachments( RenderPipelineDesc& desc )
             {
                 for ( RenderGraphPassDesc& pass : desc._listPass )
+                {
                     pass._listDiscardedAttachment.clear();
+                }
                 vector<size_t> listOpener;
                 for ( RenderPassAttachment& attachment : desc._listAttachment )
                 {

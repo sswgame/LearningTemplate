@@ -127,7 +127,9 @@ namespace sw
             {
                 outText.assign( pData, pData + size );
                 while ( outText.empty() == false && outText.back() == 0 )
+                {
                     outText.pop_back();
+                }
             }
 
             /** @brief 컴퓨트 스테이지에만 넣는 매크로입니다(binding.hlsli "텍스처 읽기" 절의 RW 자원 스위치). FXC 와 그 명령줄 인자(`makeCommandLineArguments`)가 함께 쓴다. */
@@ -156,7 +158,9 @@ namespace sw
             {
                 UINT flags = 0;
                 for ( const FxcFlagArgument& row : kArrFxcFlagArgument )
+                {
                     flags |= row._flag;
+                }
                 return flags;
             }
 
@@ -447,7 +451,9 @@ namespace sw
                 } );
                 vector<string> listTintArgument;
                 for ( const utf8* pArgument : kArrTintArgument )
+                {
                     listTintArgument.push_back( pArgument );
+                }
                 listTintArgument.push_back( "-o" );
                 listTintArgument.push_back( wgslPath.str() );
                 listTintArgument.push_back( spirvPath.str() );
@@ -705,7 +711,9 @@ namespace sw
             listArgument.push_back( "/T" );
             listArgument.push_back( getTargetProfile( stage, targetFormat ) );
             for ( const Internal::FxcFlagArgument& row : Internal::kArrFxcFlagArgument )
+            {
                 listArgument.push_back( row._pArgument );
+            }
             for ( const utf8* pMacro : { Internal::kFxcBackendMacro, Internal::kFxcNoWaveOperationsMacro, stage == ShaderStage::Compute ? Internal::kComputeStageMacro : nullptr } )
             {
                 if ( pMacro == nullptr )
@@ -731,7 +739,9 @@ namespace sw
         {
             string text; // 인자는 모두 ASCII 다(정적 글 · 숫자)
             for ( const wchar_t* pChar = pWide; *pChar != 0; ++pChar )
+            {
                 text.push_back( static_cast<utf8>( *pChar ) );
+            }
             listArgument.push_back( std::move( text ) );
         }
 #endif
@@ -742,7 +752,9 @@ namespace sw
     {
         vector<string> listArgument;
         for ( const utf8* pArgument : ShaderCompilerBackendInternal::kArrTintArgument )
+        {
             listArgument.push_back( pArgument );
+        }
         return listArgument;
     }
 
@@ -755,7 +767,7 @@ namespace sw
             utf16         arrPath[MAX_PATH]{};
             const DWORD   length = hModule != nullptr ? ::GetModuleFileNameW( hModule, arrPath, MAX_PATH ) : 0;
             vector<uint8> bytes;
-            const bool    bRead = length > 0 && length < MAX_PATH && FileUtil::readFile( FileUtil::toDiskPath( StringUtil::utf16ToUTF8( arrPath ) ), bytes ).has_value() && bytes.empty() == false;
+            const bool    bRead = 0 < length && length < MAX_PATH && FileUtil::readFile( FileUtil::toDiskPath( StringUtil::utf16ToUTF8( arrPath ) ), bytes ).has_value() && bytes.empty() == false;
             if ( bRead == false )
             {
                 SW_LOG_ERROR_ID( "ShaderCompiler.FxcVersionUnreadable", "The loaded d3dcompiler library could not be read - DXBC compiles skip the shader cache" );

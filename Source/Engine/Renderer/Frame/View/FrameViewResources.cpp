@@ -401,7 +401,9 @@ namespace sw
         // 출력 공간 첨부가 없는 파이프라인(2D)은 두 공간이 늘 같다.
         bool bHasOutputSpace = false;
         for ( const RenderPassAttachment& attachment : _pipeline.getDesc()._listAttachment )
+        {
             bHasOutputSpace = bHasOutputSpace || attachment._resolutionSpace == RenderResolutionSpace::Output;
+        }
         // 키우는 패스는 TAA 다. TAA 패스가 없는 파이프라인(모바일 — 첨부 묶음의 출력 공간 첨부는 쓰는 패스가 없다)과 TAA 를 끈 프레임은 1 이다.
         // 꺼지면 렌더 공간 원본이 출력 공간 첨부 자리로 그대로 이어진다.
         if ( bHasOutputSpace == false || _frameSettings.resolveAntiAliasing( _pipeline.findTemporalJitterPass() != nullptr ) != AntiAliasingMethod::TAA )
@@ -514,7 +516,9 @@ namespace sw
                 if ( bSame == false )
                 {
                     for ( size_t index = matched; index < listHistory.size(); ++index )
+                    {
                         listHistory[index]._history.release( _pDevice );
+                    }
                     listHistory.resize( matched );
                     FrameAttachmentHistory& added = listHistory.emplace_back();
                     added._attachment             = output._attachment;
@@ -524,7 +528,9 @@ namespace sw
             }
         }
         for ( size_t index = matched; index < listHistory.size(); ++index )
+        {
             listHistory[index]._history.release( _pDevice );
+        }
         listHistory.resize( matched );
     }
 
@@ -582,7 +588,9 @@ namespace sw
             view._deferredTileCapacity = 0;
             view._transientPool.clear();
             for ( FrameAttachmentHistory& attachmentHistory : view._listAttachmentHistory )
+            {
                 attachmentHistory._history.release( nullptr );
+            }
             view._depthHistory.release( nullptr );
             view._bLastFrameDepthValid = SW_FALSE;
             return;
@@ -599,7 +607,9 @@ namespace sw
         // 기록은 출력의 복사본이라 크기가 정확히 같아야 한다(CopyResource 제약). 트랜지언트가
         // 새 크기로 다시 잡히면 이것도 같이 버려야 updateOutputHistory 가 새 크기로 다시 만든다.
         for ( FrameAttachmentHistory& attachmentHistory : view._listAttachmentHistory )
+        {
             attachmentHistory._history.release( _pDevice );
+        }
         view._transientPool.release( _pDevice );
     }
 

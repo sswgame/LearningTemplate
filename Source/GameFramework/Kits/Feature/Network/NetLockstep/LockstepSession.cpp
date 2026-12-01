@@ -40,7 +40,7 @@ namespace sw
         _playerCount = 0;
         _listNextInputTick.clear();
         _listLeaveTick.clear();
-        const bool   bPlayersValid = playerCount >= 1 && localPlayer >= 0 && localPlayer < playerCount;
+        const bool   bPlayersValid = playerCount >= 1 && 0 <= localPlayer && localPlayer < playerCount;
         const string rangeError    = ConfigRangeUtil::describeRangeErrors( settings );
         if ( bPlayersValid == false || rangeError.empty() == false )
         {

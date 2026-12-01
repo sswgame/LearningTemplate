@@ -1029,7 +1029,8 @@ namespace sw
             return false;
 #if !defined( SW_SHIPPING )
         // 렌더링 런타임 디버그(주 시점만 — 렌더 타깃 창이 보는 풀): 프레임 디버거의 멈춤 지점 뒤 드로우는 내지 않고, 통계는 삼각형 상한(GPU 컬링 전)을 센다.
-        if ( RenderDebugRegistrySubsystem* const pDebug = _state._pRenderDebug; pDebug != nullptr && pDebug->isRecording() && isRenderingExtraView() == false )
+        RenderDebugRegistrySubsystem* const pDebug = _state._pRenderDebug;
+        if ( pDebug != nullptr && pDebug->isRecording() && isRenderingExtraView() == false )
         {
             uint64 triangleCount = 0;
             for ( uint32 groupIndex = 0; groupIndex < groupCount; ++groupIndex )

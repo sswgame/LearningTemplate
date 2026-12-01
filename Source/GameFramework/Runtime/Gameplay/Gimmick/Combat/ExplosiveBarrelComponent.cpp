@@ -111,7 +111,9 @@ namespace sw
         };
         const ComponentRegistry& registry = manager.getComponentRegistry();
         for ( FractureBaseComponent* pFracture : registry.getAll<FractureBaseComponent>() )
+        {
             consider( pFracture->getOwner(), pFracture );
+        }
         for ( GimmickTriggerComponent* pTrigger : registry.getAll<GimmickTriggerComponent>() )
         {
             GameObject* const pObject = pTrigger->getOwner();

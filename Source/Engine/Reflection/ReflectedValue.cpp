@@ -333,7 +333,7 @@ namespace sw
                 constexpr float64 kInt64Bound = 9223372036854775808.0;
                 if ( std::isfinite( value ) == false )
                     return;
-                if ( value >= -kInt64Bound && value < kInt64Bound )
+                if ( -kInt64Bound <= value && value < kInt64Bound )
                 {
                     const int64 intValue = static_cast<int64>( value );
                     setNumber( value, value == static_cast<float64>( intValue ), intValue );

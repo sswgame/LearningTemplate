@@ -2190,8 +2190,9 @@ namespace sw
     bool StressTestSceneSettings::loadForGame( StressTestSceneSettings& outSettings )
     {
         outSettings = StressTestSceneSettings{};
-        string path;
-        if ( const expected<void> found = GamePackDataUtil::tryMakeKindPath( game::getSubsystem<const GameConfig>()._packRoot.get(), kDataKind, path ); found.has_value() == false )
+        string               path;
+        const expected<void> found = GamePackDataUtil::tryMakeKindPath( game::getSubsystem<const GameConfig>()._packRoot.get(), kDataKind, path );
+        if ( found.has_value() == false )
         {
             SW_LOG_ERROR_ID( "StressTestScene.NoSettingsPath", "[Bench] the game has no bench settings path: %# (%#)", found.error().message(), found.error().detail() );
             return false;

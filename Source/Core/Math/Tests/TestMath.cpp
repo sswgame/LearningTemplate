@@ -28,7 +28,7 @@ SW_TEST_CASE( MathTest, WrapAngleEndsForHugeAndNonFiniteValues )
     SW_EXPECT_EQUAL( MathUtil::kPi, MathUtil::wrapAngle( MathUtil::kPi ) );
     SW_EXPECT_NEAR( -MathUtil::kPi + 0.5f, MathUtil::wrapAngle( MathUtil::kPi + 0.5f ), 1e-5 );
     const float32 huge = MathUtil::wrapAngle( 1e10f );
-    SW_EXPECT_TRUE( huge >= -MathUtil::kPi && huge <= MathUtil::kPi );
+    SW_EXPECT_TRUE( -MathUtil::kPi <= huge && huge <= MathUtil::kPi );
     SW_EXPECT_TRUE( MathUtil::isNan( MathUtil::wrapAngle( std::numeric_limits<float32>::infinity() ) ) );
     SW_EXPECT_TRUE( MathUtil::isNan( MathUtil::wrapAngle( std::numeric_limits<float32>::quiet_NaN() ) ) );
 }

@@ -310,7 +310,9 @@ namespace sw
             emitter._seenTransformVersion   = version;
         } );
         for ( uint32 index = 0; index < count; ++index )
+        {
             audioEngine.setEmitter( arrEmitter[index]->getEmitterID(), _listEmitterMotion[index]._position, _listEmitterMotion[index]._velocity );
+        }
     }
 
     void SceneAudioSubsystem::updateOcclusion( AudioEngine& audioEngine, const IPhysicsScene3D* pScene3D, const IPhysicsScene2D* pScene2D )

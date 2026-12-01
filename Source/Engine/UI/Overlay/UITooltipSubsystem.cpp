@@ -82,7 +82,8 @@ namespace sw
             const Widget* pWidget = tree.findWidgetByID( *it );
             if ( pWidget == nullptr )
                 continue;
-            if ( const optional<CursorShape> shape = pWidget->getCursorShape(); shape.has_value() )
+            const optional<CursorShape> shape = pWidget->getCursorShape();
+            if ( shape.has_value() )
                 return *shape;
         }
         return CursorShape::Arrow; // 루트까지 모두 부모를 따르면 화살표다(규칙 — CSS `cursor: auto`)

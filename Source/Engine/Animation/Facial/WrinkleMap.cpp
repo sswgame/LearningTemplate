@@ -50,7 +50,9 @@ namespace sw
             {
                 bool bFound = false;
                 for ( const hashed_string& name : listExpressionName )
+                {
                     bFound = bFound || name == source._expression;
+                }
                 if ( bFound )
                     continue;
                 bValid = false;

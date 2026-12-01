@@ -587,7 +587,9 @@ namespace sw
     {
         outListTypeHash.clear();
         for ( const Entry& entry : _listEntry )
+        {
             outListTypeHash.push_back( entry._typeHash );
+        }
     }
 
     void SubsystemCollection::unregisterBorrowed( uint64 typeHash )

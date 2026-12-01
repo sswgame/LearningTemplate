@@ -816,7 +816,9 @@ namespace sw
         vector<uint32> listLeft;
         listLeft.reserve( count );
         for ( uint32 index = 0; index < count && reader.hasOverflowed() == false; ++index )
+        {
             listLeft.push_back( reader.readVarUint<uint32>() );
+        }
         if ( reader.readEnd() == false )
             return NetHandleResult::Malformed;
         for ( const uint32 netObjectID : listLeft )

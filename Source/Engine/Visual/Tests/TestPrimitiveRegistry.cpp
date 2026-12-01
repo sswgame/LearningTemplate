@@ -45,7 +45,9 @@ namespace
             }
             uint32 liveEntryCount = 0;
             for ( const PrimitiveInstanceEntry& entry : listEntry )
+            {
                 liveEntryCount += entry._pBatch != nullptr ? 1u : 0u;
+            }
             return expected == liveEntryCount;
         }
     };
@@ -192,7 +194,9 @@ SW_TEST_CASE( PrimitiveRegistryTest, ReusedEntrySlotGetsNewSerial )
     PrimitiveRegistry                     registry;
     vector<unique_ptr<MeshInstanceBatch>> listBatch;
     for ( uint32 batchIndex = 0; batchIndex < 3; ++batchIndex )
+    {
         listBatch.push_back( make_unique<MeshInstanceBatch>( nullptr, nullptr, nullptr, 4u, ProcessorKind::CPU ) );
+    }
     registry.addInstanceBatch( listBatch[0].get() );
     registry.addInstanceBatch( listBatch[1].get() );
     const uint32 firstOfRemoved = listBatch[0]->getFirstEntrySlot();
@@ -241,7 +245,9 @@ SW_TEST_CASE( PrimitiveRegistryTest, DirtySlotTrackingMatchesFullReread )
     PrimitiveRegistry                     registry;
     vector<unique_ptr<MeshInstanceBatch>> listBatch;
     for ( uint32 batchIndex = 0; batchIndex < kBatchCount; ++batchIndex )
+    {
         listBatch.push_back( make_unique<MeshInstanceBatch>( nullptr, nullptr, nullptr, TestPrimitiveRegistryInternal::getEntryCountOf( batchIndex ), ProcessorKind::CPU ) );
+    }
 
     vector<SlotContent> listTracked;
     uint64              trackedLayout = 0;

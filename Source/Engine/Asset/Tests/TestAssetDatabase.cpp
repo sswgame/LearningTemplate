@@ -505,7 +505,9 @@ SW_TEST_CASE( AssetMetaTest, StoredSourceAddressIsOneOfTwoForms )
     SW_EXPECT_FALSE( AssetSourceAddress::tryParse( Util::makeStoredText( 'a', "/" ) ).has_value() );
     SW_EXPECT_FALSE( AssetSourceAddress::tryParse( Util::makeStoredText( 'a', "/a/horse.glb" ) ).has_value() );
     for ( const string_view wrong : { "store:0a/horse.glb", "a/horse.glb", "..", "C:horse.glb", "" } )
+    {
         SW_EXPECT_FALSE( AssetSourceAddress::tryParse( wrong ).has_value() );
+    }
 
     AssetMeta    meta;
     const string text = Util::makeMetaText( storedText, "<_listImportOverride><AssetImportOverride _key=\"generateMips\" _value=\"false\"/></_listImportOverride>" );
@@ -685,13 +687,17 @@ SW_TEST_CASE( AssetDatabaseTest, SharedCasesMatchThePythonTool )
         const JSONValue           files    = testCase.get( "_listFile" );
         vector<AssetIdentityFile> listFile;
         for ( size_t fileIndex = 0; fileIndex < files.size(); ++fileIndex )
+        {
             listFile.push_back( AssetIdentityFile{ files.at( fileIndex ).get( "_assetID" ).asString(), files.at( fileIndex ).get( "_text" ).asString() } );
+        }
 
         vector<AssetIdentityIssue> listIssue;
         const AssetDatabase        database = AssetDatabase::build( listFile, rules, listIssue );
         vector<string>             listActual;
         for ( const AssetIdentityIssue& issue : listIssue )
+        {
             listActual.push_back( AssetIdentityCasesTestUtil::makeIssueLine( AssetIdentityCasesTestUtil::getKindName( issue._kind ), issue._assetID, issue._otherAssetID ) );
+        }
         const JSONValue issues = testCase.get( "_listIssue" );
         vector<string>  listExpected;
         for ( size_t issueIndex = 0; issueIndex < issues.size(); ++issueIndex )

@@ -149,7 +149,8 @@ namespace sw
             return false;
         }
 
-        if ( const expected<void> head = kPackFormat.check( _header._magic, _header._formatVersion ); head.has_value() == false )
+        const expected<void> head = kPackFormat.check( _header._magic, _header._formatVersion );
+        if ( head.has_value() == false )
         {
             closeLocked();
             lock.unlock();
@@ -715,7 +716,7 @@ namespace sw
             return false;
         }
 
-        const bool bBlockSizeValid = _header._blockSize >= kPackMinBlockSize && _header._blockSize <= kPackMaxBlockSize && ( _header._blockSize & ( _header._blockSize - 1 ) ) == 0;
+        const bool bBlockSizeValid = kPackMinBlockSize <= _header._blockSize && _header._blockSize <= kPackMaxBlockSize && ( _header._blockSize & ( _header._blockSize - 1 ) ) == 0;
         if ( bBlockSizeValid == false )
         {
             SW_LOG_ERROR_ID( "PackReader.PackBlockSizeInvalid", "Pack block size %# is not a power of two within the format limits: %#", static_cast<uint32>( _header._blockSize ), _packFilePath.str() );

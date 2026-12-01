@@ -187,7 +187,7 @@ namespace sw
                         const Vec     offset   = sub( point, lerp( _arrPoint[0], _arrPoint[1], clamped ) );
                         const float64 distance = length( offset );
                         hit._distance          = cross( edge, offset ) >= 0.0 ? distance : -distance;
-                        hit._orthogonality     = ( t > 0.0 && t < 1.0 ) ? 0.0 : MathUtil::abs( dot( normalize( edge ), normalize( offset ) ) );
+                        hit._orthogonality     = ( 0.0 < t && t < 1.0 ) ? 0.0 : MathUtil::abs( dot( normalize( edge ), normalize( offset ) ) );
                         hit._param             = t;
                         return hit;
                     }

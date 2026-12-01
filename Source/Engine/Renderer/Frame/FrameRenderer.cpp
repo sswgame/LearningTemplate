@@ -134,17 +134,23 @@ namespace sw
                 return request; // 계열 파일을 읽지 못한 것은 그 오류다 — 다음 변형으로 넘어가면 기본 파일의 고장을 가린다
             bool bSupportsAll = true;
             for ( const RenderPipelineFeature feature : choice._listRequiredFeature )
+            {
                 bSupportsAll = bSupportsAll && request._asset->supportsFeature( feature );
+            }
             if ( bSupportsAll )
                 return request;
         }
 
         StringBuilder<constant::buffer::kMax512> familyBuilder;
         for ( const string_view path : listPath )
+        {
             familyBuilder.appendFormat( familyBuilder.view().empty() ? "%#" : ", %#", path );
+        }
         StringBuilder<constant::buffer::kMax256> featureBuilder;
         for ( const RenderPipelineFeature feature : choice._listRequiredFeature )
+        {
             featureBuilder.appendFormat( featureBuilder.view().empty() ? "%#" : ", %#", getEnumName( feature ) );
+        }
         SW_LOG_ERROR_ID( "FrameRenderer.NoPipelineSupportsFeatures", "No render pipeline in the family [%#] provides the features the game requires [%#] - add a variant to _listRenderPipeline or drop the requirement",
                          familyBuilder.view(), featureBuilder.view() );
         RenderPipelineRequest failed{};
@@ -1422,9 +1428,13 @@ namespace sw
         const ViewShadowData& mainShadow     = _state.getMainView()._shadow;
         uint32                shadowChannels = 0;
         for ( uint32 cascadeIndex = 0; cascadeIndex < mainShadow._cascadeCount && cascadeIndex < shaderslot::kShadowCascadeMax; ++cascadeIndex )
+        {
             shadowChannels |= mainShadow._arrCascadeTile[cascadeIndex]._lightingChannels;
+        }
         for ( const ShadowTileDraw& tile : frame._listLocalTile )
+        {
             shadowChannels |= tile._lightingChannels;
+        }
         for ( const unique_ptr<FrameViewTarget>& pView : _state._listView )
         {
             // 렌더 텍스처 뷰(CCTV · 백미러)는 캡처 패스다(언리얼 bHiddenInSceneCapture 자리). 나머지(주 시점 · 화면 사각형 · 에디터 뷰)는 메인 패스다.
@@ -1433,9 +1443,13 @@ namespace sw
             setSlot( pView->_shadowCullSlot, GPUCullSlotVisibility::makeShadow( shadowChannels ) );
         }
         for ( uint32 cascadeIndex = 0; cascadeIndex < _state._cascadeCullCount; ++cascadeIndex )
+        {
             setSlot( _state._cascadeCullSlotBase + cascadeIndex, GPUCullSlotVisibility::makeShadow( mainShadow._arrCascadeTile[cascadeIndex]._lightingChannels ) );
+        }
         for ( uint32 tileIndex = 0; tileIndex < _state._localShadowCullCount; ++tileIndex )
+        {
             setSlot( _state._localShadowCullSlotBase + tileIndex, GPUCullSlotVisibility::makeShadow( frame._listLocalTile[tileIndex]._lightingChannels ) );
+        }
         // 비 가림 맵은 보이는 물체가 비를 막으므로 메인 패스 비트를 본다(그림자만 드리우는 대역은 막지 않는다). 뷰에 매이지 않은 맵이라 레이어는 모두다.
         if ( _state._rainOcclusion.isActive() )
             setSlot( _state._rainOcclusion.getCullSlot(), GPUCullSlotVisibility::makeView( GPUInstance::Flag::MainPass, GPUInstance::kAllLayers ) );

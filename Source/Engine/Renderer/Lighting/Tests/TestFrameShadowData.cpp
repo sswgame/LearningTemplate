@@ -824,7 +824,9 @@ SW_TEST_CASE( ShadowSetupTest, TileViewTableKeepsLocalTilesThenCascadesPerView )
     {
         arrView[viewIndex]._cascadeCount = 2;
         for ( uint32 cascadeIndex = 0; cascadeIndex < 2; ++cascadeIndex )
+        {
             arrView[viewIndex]._arrCascadeTile[cascadeIndex]._viewProj._41 = static_cast<float32>( 100u * ( viewIndex + 1u ) + cascadeIndex );
+        }
     }
     sw::vector<sw::float4x4> listView;
     sw::FrameShadowData::collectLocalTileViews( frame._listLocalTile, listView );
@@ -999,7 +1001,9 @@ SW_TEST_CASE( ShadowSetupTest, LocalTilesCarryTheLightingChannelsOfTheirLight )
     sw::FrameShadowData::populateFrame( nullptr, nullptr, Internal::kAtlasResolution, Internal::makeRenderSettings(), listShadowLight, atlas, listLight, frame );
     SW_REQUIRE_EQUAL( frame._listLocalTile.size(), static_cast<size_t>( sw::shaderslot::kPointShadowFaceCount + 1u ) );
     for ( uint32 faceIndex = 0; faceIndex < sw::shaderslot::kPointShadowFaceCount; ++faceIndex )
+    {
         SW_EXPECT_EQUAL( 1u << 2, frame._listLocalTile[faceIndex]._lightingChannels );
+    }
     SW_EXPECT_EQUAL( 1u, frame._listLocalTile[sw::shaderslot::kPointShadowFaceCount]._lightingChannels );
 }
 

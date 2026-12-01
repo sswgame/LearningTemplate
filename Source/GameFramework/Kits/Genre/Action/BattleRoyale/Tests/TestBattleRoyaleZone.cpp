@@ -359,8 +359,8 @@ SW_TEST_CASE( BattleRoyaleDropTest, RandomPathsCrossTheMap )
         const sw::float2 arrEnd[] = { path._start, path._end };
         for ( const sw::float2& point : arrEnd )
         {
-            SW_EXPECT_TRUE( point._x >= -kZoneTolerance && point._x <= kMapSize + kZoneTolerance );
-            SW_EXPECT_TRUE( point._y >= -kZoneTolerance && point._y <= kMapSize + kZoneTolerance );
+            SW_EXPECT_TRUE( -kZoneTolerance <= point._x && point._x <= kMapSize + kZoneTolerance );
+            SW_EXPECT_TRUE( -kZoneTolerance <= point._y && point._y <= kMapSize + kZoneTolerance );
             const float32 toEdge = sw::MathUtil::min( sw::MathUtil::min( point._x, kMapSize - point._x ), sw::MathUtil::min( point._y, kMapSize - point._y ) );
             SW_EXPECT_TRUE( sw::MathUtil::abs( toEdge ) <= 0.1f );
         }

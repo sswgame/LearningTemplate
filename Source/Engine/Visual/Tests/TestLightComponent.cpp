@@ -41,7 +41,9 @@ SW_TEST_CASE( LightComponentTest, ShadowSettingsMatchTheContactShadowAbility )
         ++arrSeenCount[kind];
     } );
     for ( const LightKind kind : EnumRange<LightKind>{} )
+    {
         SW_EXPECT_TRUE( arrSeenCount[kind] > 0u ); // 종류마다 컴포넌트가 하나 이상 돌았다(리플렉션이 놓친 종류가 없다)
+    }
 
     const RectLightComponent* pRect = manager.createGameObject( hashed_string( "Rect" ) )->addComponent<RectLightComponent>();
     SW_REQUIRE_NOT_NULL( pRect );

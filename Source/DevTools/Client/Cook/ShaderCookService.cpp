@@ -92,7 +92,9 @@ namespace sw
                         }
                         bool bSupportsAll = true;
                         for ( const RenderPipelineFeature feature : listRequired )
+                        {
                             bSupportsAll = bSupportsAll && pipelineIt->second->supportsFeature( feature );
+                        }
                         if ( bSupportsAll )
                         {
                             pChosen    = pipelineIt->second.get();

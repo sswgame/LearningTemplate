@@ -118,7 +118,9 @@ SW_TEST_CASE( TradeStateMachineTest, ChangingAnOfferUnlocksBothSidesAndStalesCon
     SW_EXPECT_TRUE( TradeStateMachine::apply( trade, makeOffer( kInviter, { makeLeg( "cur.gold", 1 ) } ), getPolicy(), UnixMilliseconds{ 4 } ) == TradeResult::Ok );
     SW_EXPECT_EQUAL( trade._arrSide[0]._offerRevision, 2u );
     for ( const TradeSide& side : trade._arrSide )
+    {
         SW_EXPECT_TRUE( side._bLocked == SW_FALSE && side._bConfirmed == SW_FALSE );
+    }
 
     SW_EXPECT_TRUE( TradeStateMachine::apply( trade, makeCommand( TradeCommandKind::Lock, kInviter ), getPolicy(), UnixMilliseconds{ 5 } ) == TradeResult::Ok );
     SW_EXPECT_TRUE( TradeStateMachine::apply( trade, makeCommand( TradeCommandKind::Lock, kInvitee ), getPolicy(), UnixMilliseconds{ 6 } ) == TradeResult::Ok );

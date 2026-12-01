@@ -415,12 +415,16 @@ namespace sw
                 return;
             uint8 packed = 0;
             for ( uint8 bitIndex = 0; isWriting() && bitIndex < bitRunCount; ++bitIndex )
+            {
                 packed = static_cast<uint8>( packed | ( arrBitRun[bitIndex]->getValue<bool>( pObject ) ? 1u << bitIndex : 0u ) );
+            }
             value( packed );
             if ( isReading() && check( ( packed >> bitRunCount ) == 0 ) ) // 칸이 없는 높은 비트가 선 바이트는 다른 배치다
             {
                 for ( uint8 bitIndex = 0; bitIndex < bitRunCount; ++bitIndex )
+                {
                     arrBitRun[bitIndex]->setValue<bool>( pObject, ( ( packed >> bitIndex ) & 1u ) != 0 );
+                }
             }
             bitRunCount = 0;
         };

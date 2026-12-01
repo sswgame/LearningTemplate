@@ -269,7 +269,9 @@ namespace sw
         _state._boundRenderPSO = nullptr;
         // 열어 둔 패스 사이에 온 명령 인코더 일(시각 · 그룹 닫기)을 이제 낸다. 온 차례 그대로다(시각은 그 패스의 그룹 안이었다).
         for ( const uint32 slotIndex : _listDeferredTimestampSlot )
+        {
             writeTimestamp( slotIndex );
+        }
         _listDeferredTimestampSlot.clear();
         if ( _deferredDebugGroupPopCount == 0 )
             return;

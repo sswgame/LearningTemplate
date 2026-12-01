@@ -23,7 +23,7 @@ namespace sw
 
     void HexUtil::appendUint64( string& inoutText, uint64 value, uint32 digitCount, HexCase hexCase )
     {
-        SW_ASSERT( digitCount >= 1 && digitCount <= 16 );
+        SW_ASSERT( 1 <= digitCount && digitCount <= 16 );
         const size_t begin = inoutText.size();
         inoutText.resize( begin + digitCount );
         CharUtil::writeHexDigits( inoutText.data() + begin, value, digitCount, hexCase );

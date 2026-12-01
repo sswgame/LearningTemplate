@@ -246,7 +246,8 @@ namespace sw
             if ( pInjector == nullptr )
                 return DevCommandFailure::make( "XTest unavailable: no engine scope" );
             XTestInputInjectorSubsystem& injector = *pInjector;
-            if ( const expected<void> opened = injector.open(); opened.has_value() == false )
+            const expected<void>         opened   = injector.open();
+            if ( opened.has_value() == false )
             {
                 StringBuilder<constant::buffer::kMax256> reply;
                 reply.appendFormat( "XTest unavailable: %#", opened.error().message() );

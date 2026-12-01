@@ -540,7 +540,7 @@ namespace sw
         if ( pUnits == nullptr || count == 0 )
             return 0;
         const uint32 last         = static_cast<uint32>( pUnits[count - 1] );
-        const bool   bHighPending = last >= StringUtilInternal::kSurrogateBegin && last < StringUtilInternal::kLowSurrogateBegin;
+        const bool   bHighPending = StringUtilInternal::kSurrogateBegin <= last && last < StringUtilInternal::kLowSurrogateBegin;
         return bHighPending ? count - 1 : count;
     }
 
@@ -1365,14 +1365,14 @@ namespace sw
         uint32 value{ 0 };
         for ( const utf8 ch : text.substr( kPrefix.size() ) )
         {
-            const bool bDigit = ch >= '0' && ch <= '9';
-            const bool bUpper = ch >= 'A' && ch <= 'F';
+            const bool bDigit = '0' <= ch && ch <= '9';
+            const bool bUpper = 'A' <= ch && ch <= 'F';
             if ( bDigit == false && bUpper == false )
                 return false;
             value = value * 16 + static_cast<uint32>( bDigit ? ch - '0' : ch - 'A' + 10 );
         }
         constexpr uint32 kMaxCodepoint = 0x10FFFFu;
-        const bool       bSurrogate    = value >= 0xD800u && value <= 0xDFFFu;
+        const bool       bSurrogate    = 0xD800u <= value && value <= 0xDFFFu;
         if ( value > kMaxCodepoint || bSurrogate )
             return false;
         outCodepoint = value;
@@ -1457,7 +1457,7 @@ namespace sw
         while ( offset < text.size() )
         {
             const uint8 byte   = static_cast<uint8>( text[offset] );
-            const bool  bPlain = byte >= 0x20 && byte < 0x80 && byte != '"' && byte != '\\';
+            const bool  bPlain = 0x20 <= byte && byte < 0x80 && byte != '"' && byte != '\\';
             if ( bPlain )
             {
                 ++offset;

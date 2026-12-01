@@ -641,7 +641,9 @@ namespace sw
         Hasher hasher;
         hasher.add( settingsHash );
         for ( const SceneRenderFeatureGap& gap : _listGap )
+        {
             hasher.add( static_cast<uint64>( gap._feature ) + 1u );
+        }
         return hasher.add( shouldCheck( assetID ) ? uint64{ 1 } : uint64{ 2 } ).finish();
     }
 

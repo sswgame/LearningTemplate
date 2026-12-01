@@ -110,7 +110,9 @@ SW_TEST_CASE( RenderDebuggerViewModelTest, FrameDebuggerStepsThroughRecordedDraw
     {
         registry.beginFrame( { gbuffer } );
         for ( uint32 draw = 0; draw < 3; ++draw )
+        {
             (void)registry.allowDraw( gbuffer, 1, nullptr, 6, 1, 2 );
+        }
         registry.endFrame();
     };
     renderFrame();

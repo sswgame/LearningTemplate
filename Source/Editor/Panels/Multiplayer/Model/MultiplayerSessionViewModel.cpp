@@ -44,7 +44,9 @@ namespace sw::editor
                 const EditorNetPlaySessionSubsystem* pSession = MultiplayerSessionViewModel::findSession();
                 uint32                               reports  = 0;
                 for ( int32 processIndex = 0; pSession != nullptr && processIndex < pSession->getProcessCount(); ++processIndex )
+                {
                     reports += pSession->getProcessStatus( processIndex )._objectHashReportCount;
+                }
                 outValue = static_cast<float64>( reports );
                 return true;
             }
@@ -107,7 +109,9 @@ namespace sw::editor
                 const EditorNetPlaySessionSubsystem* pSession = MultiplayerSessionViewModel::findSession();
                 uint64                               exited   = 0;
                 for ( int32 processIndex = 0; pSession != nullptr && processIndex < pSession->getProcessCount(); ++processIndex )
+                {
                     exited += pSession->getProcessStatus( processIndex )._bRunning ? 0u : 1u;
+                }
                 return exited;
             }
 

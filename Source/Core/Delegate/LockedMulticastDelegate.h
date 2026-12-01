@@ -150,7 +150,9 @@ namespace sw
             if ( listPending.empty() )
                 return;
             for ( const shared_ptr<Snapshot>& pSnapshot : listPending )
+            {
                 waitForBroadcasts( *pSnapshot );
+            }
             listPending.clear();
             ScopedLock<mutex> lock{ _mutex };
             pruneRetired(); // 다 끝난 사본을 놓아 풀린 리스너의 사본(붙잡은 값)을 바로 지운다

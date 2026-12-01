@@ -91,16 +91,18 @@ namespace sw
             [[nodiscard]] expected<void> initialize( OnlineServerKitContext& context, const OnlineServerKitEntry& entry, const Dependencies& ) override
             {
                 TradeKitConfig kitConfig;
-                if ( expected<void> result = entry.readSettings( kitConfig ); result.has_value() == false )
+                expected<void> result = entry.readSettings( kitConfig );
+                if ( result.has_value() == false )
                     return result;
                 if ( kitConfig._listTradablePrefix.empty() )
                     return unexpected( Error{ ErrorKind::InvalidArgument, "the trade kit needs at least one _listTradablePrefix entry (an asset id prefix)" } );
-                _policy._listTradablePrefix     = std::move( kitConfig._listTradablePrefix );
-                _policy._maxLegsPerSide         = kitConfig._maxLegsPerSide;
-                _serviceSettings._inviteTimeout = kitConfig._inviteTimeoutMs;
-                _serviceSettings._idleTimeout   = kitConfig._idleTimeoutMs;
-                if ( expected<void> result = registerServerService( context, entry, &_server ); result.has_value() == false )
-                    return result;
+                _policy._listTradablePrefix                = std::move( kitConfig._listTradablePrefix );
+                _policy._maxLegsPerSide                    = kitConfig._maxLegsPerSide;
+                _serviceSettings._inviteTimeout            = kitConfig._inviteTimeoutMs;
+                _serviceSettings._idleTimeout              = kitConfig._idleTimeoutMs;
+                expected<void> registerServerServiceResult = registerServerService( context, entry, &_server );
+                if ( registerServerServiceResult.has_value() == false )
+                    return registerServerServiceResult;
                 return addTTLRule( context, entry,
                                    TradeStoreLogic::makeTTLRule( kitConfig._closedSessionTTL.getExpireAfter() ), kitConfig._closedSessionTTL );
             }

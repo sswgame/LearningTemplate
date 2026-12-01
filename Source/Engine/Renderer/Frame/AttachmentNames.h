@@ -57,7 +57,9 @@ namespace sw
         {
             EnumArray<EngineTextureRole, hashed_string> arrName{};
             for ( const EngineTextureRole role : EnumRange<EngineTextureRole>{} )
+            {
                 arrName[role] = hashed_string( shaderslot::emulated::kEngineTextureNames[role] );
+            }
             return arrName;
         }
     };
@@ -100,14 +102,18 @@ namespace sw
         {
             EnumArray<PassConstant, hashed_string> arrName{};
             for ( const PassConstant constant : EnumRange<PassConstant>{} )
+            {
                 arrName[constant] = hashed_string( shaderslot::kPassConstantNames[constant] );
+            }
             return arrName;
         }
         static EnumArray<EngineStructuredBuffer, hashed_string> makeStructuredBufferKeys()
         {
             EnumArray<EngineStructuredBuffer, hashed_string> arrKey{};
             for ( const EngineStructuredBuffer buffer : EnumRange<EngineStructuredBuffer>{} )
+            {
                 arrKey[buffer] = hashed_string( string_view( shaderslot::kEngineStructuredBufferNames[buffer] ).substr( 2 ) ); // 앞말 g_ 는 표의 static_assert 가 본다
+            }
             return arrKey;
         }
     };

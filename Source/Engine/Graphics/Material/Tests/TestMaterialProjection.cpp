@@ -62,8 +62,8 @@ SW_TEST_CASE( MaterialProjectionTest, TileVariationIsDeterministicAndSpread )
         for ( int32 tileX = -8; tileX < 8; ++tileX )
         {
             const MaterialProjection::TileVariation variation = MaterialProjection::computeTileVariation( tileX, tileY, 11u );
-            SW_EXPECT_TRUE( variation._offset._x >= 0.0f && variation._offset._x < 1.0f );
-            SW_EXPECT_TRUE( variation._offset._y >= 0.0f && variation._offset._y < 1.0f );
+            SW_EXPECT_TRUE( 0.0f <= variation._offset._x && variation._offset._x < 1.0f );
+            SW_EXPECT_TRUE( 0.0f <= variation._offset._y && variation._offset._y < 1.0f );
             SW_EXPECT_TRUE( variation._rotation < 4u );
             ++arrRotationCount[variation._rotation];
             brightnessSum += variation._brightness;

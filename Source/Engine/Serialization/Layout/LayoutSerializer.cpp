@@ -790,7 +790,8 @@ namespace sw
         const LayoutSchema* pCodec = type._pLayoutSchema;
         if ( pCodec == nullptr )
             return unexpected( Error{ ErrorKind::NotFound, "type has no generated layout schema", type._name.c_str() } );
-        if ( expected<void> valid = validateSchema( *pCodec ); valid.has_value() == false )
+        expected<void> valid = validateSchema( *pCodec );
+        if ( valid.has_value() == false )
             return unexpected( valid.error() );
         return pCodec;
     }
@@ -803,7 +804,8 @@ namespace sw
             return {};
 
         vector<const LayoutSchema*> listVisited;
-        if ( expected<void> dependencies = LayoutSerializerInternal::isEveryDependencyValid( schema, listVisited ); dependencies.has_value() == false )
+        expected<void>              dependencies = LayoutSerializerInternal::isEveryDependencyValid( schema, listVisited );
+        if ( dependencies.has_value() == false )
             return unexpected( dependencies.error() );
         schema._dependencyState.store( LayoutSchemaDependencyState::Valid, std::memory_order_release );
         return {};

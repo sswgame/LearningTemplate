@@ -81,7 +81,8 @@ namespace sw
         if ( pEntry == nullptr )
             return unexpected( Error{ ErrorKind::NotFound, "unknown action", name }.appendDetail( " (registered: " ).appendDetail( ActionRegistry::joinNames() ).appendDetail( ")" ) );
         InstancedStruct params( *pEntry->_pParamsOps );
-        if ( expected<void> read = InstancedStructText::read( params.getInstance(), *params.getType(), InstancedStructText::splitList( arguments, ',' ) ); read.has_value() == false )
+        expected<void>  read = InstancedStructText::read( params.getInstance(), *params.getType(), InstancedStructText::splitList( arguments, ',' ) );
+        if ( read.has_value() == false )
             return read;
         outEntry  = pEntry;
         outParams = std::move( params );
@@ -105,7 +106,8 @@ namespace sw
         const uint32       generation = ActionRegistry::getRemovalGeneration(); // 찾기 전에 읽는다 — 사이에 빠지면 다음 부르기가 본다
         const ActionEntry* pEntry     = nullptr;
         InstancedStruct    params;
-        if ( expected<void> read = tryReadProperties( text, pEntry, params ); read.has_value() == false )
+        expected<void>     read = tryReadProperties( text, pEntry, params );
+        if ( read.has_value() == false )
             return read;
         outCall._pEntry = pEntry;
         outCall._params = RegisteredParams{ params.share(), pEntry, ActionEntry::getEntries(), generation };

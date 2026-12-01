@@ -41,15 +41,17 @@ namespace sw
             return unexpected( found.error() );
         ISQLDriver&          driver = **found;
         vector<SQLMigration> listMigration;
-        if ( expected<void> result = SQLMigrationRunner::loadMigrations( kMigrationFolder, driver.getName(), listMigration ); result.has_value() == false )
+        expected<void>       result = SQLMigrationRunner::loadMigrations( kMigrationFolder, driver.getName(), listMigration );
+        if ( result.has_value() == false )
             return result;
         if ( databasePath != kMemoryDatabasePath )
             (void)FileUtil::ensureParentFolderExists( FileUtil::toDiskPath( databasePath ) ); // 못 만들면 ensure 가 알리고 바로 뒤 openConnection 이 오류로 답한다
         expected<unique_ptr<ISQLConnection>> connection = driver.openConnection( databasePath, "" );
         if ( connection.has_value() == false )
             return unexpected( connection.error() );
-        _connection = std::move( *connection );
-        if ( expected<void> applied = SQLMigrationRunner::apply( *_connection, listMigration, WallClock::nowUnixMilliseconds() ); applied.has_value() == false )
+        _connection            = std::move( *connection );
+        expected<void> applied = SQLMigrationRunner::apply( *_connection, listMigration, WallClock::nowUnixMilliseconds() );
+        if ( applied.has_value() == false )
         {
             _connection.reset();
             return applied;
@@ -123,7 +125,8 @@ namespace sw
         const bool                       bMemory      = location.getKind() == LocalStoreLocation::Kind::Memory;
         const string                     databasePath = bMemory ? string( kMemoryDatabasePath ) : location.resolveDiskPath( gameName ).join( kDatabaseFileName ).str();
         unique_ptr<SQLLocalStoreBackend> storage      = sw::make_unique<SQLLocalStoreBackend>();
-        if ( expected<void> initialized = storage->initialize( databasePath ); initialized.has_value() == false )
+        expected<void>                   initialized  = storage->initialize( databasePath );
+        if ( initialized.has_value() == false )
             return unexpected( initialized.error() );
         return unique_ptr<ILocalStoreBackend>( std::move( storage ) );
     }

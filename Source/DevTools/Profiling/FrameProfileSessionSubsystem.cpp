@@ -270,7 +270,8 @@ namespace sw
                     SW_LOG_WARNING_ID( "FrameProfileSessionSubsystem.TraceCaptureNotStarted", "[Profile] trace capture not started: %#", started.error()._reason );
             }
             // 할당 횟수도 같은 측정 구간에서 센다. 시간 표에는 보이지 않는 비용이다. 프로파일러가 없는 구성도 있다.
-            if ( MemoryProfiler* pMemory = MemoryProfiler::getActive(); pMemory != nullptr )
+            MemoryProfiler* pMemory = MemoryProfiler::getActive();
+            if ( pMemory != nullptr )
             {
                 pMemory->setTrackingEnabled( true );
                 pMemory->resetPeaks();

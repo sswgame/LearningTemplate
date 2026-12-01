@@ -317,7 +317,8 @@ namespace sw
         setLocalization( &engine::getSubsystem<LocalizationSubsystem>() );
         setUserSettings( &userSettings );
         // UI 행동(일시정지 · 확인 · 뒤로 …)도 키 바인딩 설정의 대상이다 — 사용자 파일의 UI 키를 지금 넣고, 옵션 메뉴가 바꿀 수 있게 한다.
-        if ( InputMap* pUIInputMap = _input.getUIInputMap(); pUIInputMap != nullptr )
+        InputMap* pUIInputMap = _input.getUIInputMap();
+        if ( pUIInputMap != nullptr )
             _uiKeyBindingRegistration = userSettings.addKeyBindingInputMap( *pUIInputMap );
         // 엔진 UI 문서(행 견본 · 확인 창 · 알림 · 자막 · 디버그 HUD)는 엔진 기본 에셋 표가 기준이다.
         // 메뉴(옵션 · 일시정지)는 팩 설정이 덮어쓰므로 resolve 한 곳에서만 고른다. 일시정지 메뉴는 게임이 켤 때만.

@@ -86,7 +86,9 @@ SW_TEST_CASE( ImportConfigReadTest, SRGBNeedsAFormatWithAnSRGBPair )
     SW_EXPECT_TRUE( TextureImportFormatTable::hasSRGBPair( TextureImportFormat::B8G8R8A8 ) );
     const TextureImportFormat arrNoPair[] = { TextureImportFormat::BC4, TextureImportFormat::BC5, TextureImportFormat::BC6H, TextureImportFormat::R8, TextureImportFormat::R16G16B16A16Float };
     for ( const TextureImportFormat format : arrNoPair )
+    {
         SW_EXPECT_FALSE( TextureImportFormatTable::hasSRGBPair( format ) );
+    }
 
     sw::editor::TextureImportConfig config;
     SW_EXPECT_LOG( "TextureImportConfig.SRGBWithoutPair" );

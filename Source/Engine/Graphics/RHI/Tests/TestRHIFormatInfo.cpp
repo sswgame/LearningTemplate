@@ -59,7 +59,9 @@ namespace
     {
         EnumArray<RHIFormat, SRGBNativeRow> table;
         for ( const RHIFormat format : EnumRange<RHIFormat>{} )
+        {
             table[format]._native = 200u + static_cast<uint32>( format );
+        }
         table[RHIFormat::ASTC_4x4_UNORM]._native      = 0u;
         table[RHIFormat::ASTC_4x4_UNORM_SRGB]._native = 0u;
         if ( bReuseLinear )
@@ -135,7 +137,9 @@ namespace
     {
         EnumArray<RHIFormat, NativeFormatRow> table;
         for ( const RHIFormat format : EnumRange<RHIFormat>{} )
+        {
             table[format]._native = 100u + static_cast<uint32>( format );
+        }
         table[RHIFormat::Unknown]._native        = 0u;
         table[RHIFormat::R8G8B8A8_UNORM]._native = 37u;
         table[RHIFormat::B8G8R8A8_UNORM]._native = 44u;

@@ -46,7 +46,8 @@ namespace sw
         template <typename T>
         [[nodiscard]] bool registerMessage( NetMessageKindID kind )
         {
-            if ( const expected<const LayoutSchema*> schema = LayoutSerializer::findSchema<T>(); schema.has_value() == false )
+            const expected<const LayoutSchema*> schema = LayoutSerializer::findSchema<T>();
+            if ( schema.has_value() == false )
             {
                 logMissingSchema( typeFqn<T>(), schema.error() );
                 return false;
@@ -60,7 +61,8 @@ namespace sw
         template <typename T>
         [[nodiscard]] bool registerReplicatedType( NetObjectTypeID kind )
         {
-            if ( const expected<const LayoutSchema*> schema = ReplicatedLayout::findSchema<T>(); schema.has_value() == false )
+            const expected<const LayoutSchema*> schema = ReplicatedLayout::findSchema<T>();
+            if ( schema.has_value() == false )
             {
                 logMissingSchema( typeFqn<T>(), schema.error() );
                 return false;

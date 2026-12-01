@@ -235,14 +235,18 @@ namespace sw::editor
                 float32           endX           = ImGui::GetItemRectMax().x;
                 float32           allEndX        = endX;
                 for ( const float32 width : getState()._arrSectionWidth )
+                {
                     allEndX += separatorWidth + width;
+                }
                 size_t firstOverflow = kSectionCount;
                 if ( allEndX > rightX )
                 {
                     // 넘치면 "»" 단추 자리를 남기고 든 데까지만 줄에 둔다.
                     firstOverflow = 0;
                     while ( firstOverflow < kSectionCount && endX + separatorWidth + getState()._arrSectionWidth[static_cast<Section>( firstOverflow )] + overflowWidth <= rightX )
+                    {
                         endX += separatorWidth + getState()._arrSectionWidth[static_cast<Section>( firstOverflow++ )];
+                    }
                 }
                 for ( size_t i = 0; i < firstOverflow; ++i )
                 {
@@ -263,7 +267,9 @@ namespace sw::editor
                 if ( popupScope.isOpen() == false )
                     return;
                 for ( size_t i = firstOverflow; i < kSectionCount; ++i )
+                {
                     drawSection( state, static_cast<Section>( i ) );
+                }
             }
 
             /** @brief 미저장 씬에서 Play 를 눌렀을 때의 확인 모달입니다. */

@@ -1660,22 +1660,25 @@ namespace sw
         };
         remapPath( _baseScenePath );
         for ( auto& [objectID, prefabPath] : _mapPrefabSource )
-            remapPath( prefabPath );
-        for ( auto& [objectID, scenePath] : _mapSceneInstancePath )
-            remapPath( scenePath );
-        for ( SceneDocument::SceneObjectNode& node : _listUnresolvedSceneObject )
         {
-            remapPath( node._prefab );
-            remapPath( node._sceneInstance );
+            remapPath( prefabPath );
         }
-        return changedCount;
-    }
+        for ( auto& [objectID, scenePath] : _mapSceneInstancePath )
+        {
+            remapPath( scenePath );
+            for ( SceneDocument::SceneObjectNode& node : _listUnresolvedSceneObject )
+            {
+                remapPath( node._prefab );
+                remapPath( node._sceneInstance );
+            }
+            return changedCount;
+        }
 
-    string_view Scene::getSceneObjectPrefabPath( uint64 objectID ) const
-    {
-        const auto it = _mapPrefabSource.find( objectID );
-        if ( it != _mapPrefabSource.end() )
-            return it->second;
-        return {};
-    }
-} // namespace sw
+        string_view Scene::getSceneObjectPrefabPath( uint64 objectID ) const
+        {
+            const auto it = _mapPrefabSource.find( objectID );
+            if ( it != _mapPrefabSource.end() )
+                return it->second;
+            return {};
+        }
+    } // namespace sw

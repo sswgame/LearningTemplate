@@ -399,7 +399,8 @@ namespace sw
                 const bool bAssetID = lowerRel.empty() == false && PathText::isAbsolutePath( lowerRel ) == false;
                 if ( bAssetID )
                 {
-                    if ( optional<DomainLocation> mounted = findMountedDiskDomain( state, lowerRel ); mounted.has_value() )
+                    optional<DomainLocation> mounted = findMountedDiskDomain( state, lowerRel );
+                    if ( mounted.has_value() )
                         return mounted;
                 }
                 // 에셋 id 구간 판정은 접은 키 형식으로 한다(`PathKey` — 이미 접은 글이라 다시 접어도 같다).
@@ -486,9 +487,10 @@ namespace sw
              */
             static AbsolutePath resolveLoose( State& state, [[maybe_unused]] string_view assetID, const string& lowerFile, bool bCookedOverlay )
             {
-                const AssetPathTable& table = getTable( state ); // 표 하나를 잡아 그 안에서 읽는다
-                AbsolutePath          found;
-                if ( const optional<DomainLocation> location = mapGlobalIDToRoot( state, lowerFile ); location.has_value() )
+                const AssetPathTable&          table = getTable( state ); // 표 하나를 잡아 그 안에서 읽는다
+                AbsolutePath                   found;
+                const optional<DomainLocation> location = mapGlobalIDToRoot( state, lowerFile );
+                if ( location.has_value() )
                 {
                     found = bCookedOverlay ? findInCookedOverlay( table, location->_root, location->_key ) : AbsolutePath{};
                     if ( found.empty() )
@@ -506,7 +508,8 @@ namespace sw
                     // 콘텐츠 트리의 도메인은 소문자 규칙이라 훑지 않는다(없는 파일을 묻는 호출이 훑기를 부르지 않게).
                     if ( found.empty() )
                     {
-                        if ( const optional<DomainLocation> mounted = findMountedDiskDomain( state, lowerFile ); mounted.has_value() )
+                        const optional<DomainLocation> mounted = findMountedDiskDomain( state, lowerFile );
+                        if ( mounted.has_value() )
                         {
                             const AbsolutePath hit = FileUtil::findPathIgnoringCase( mounted->_root, mounted->_key );
                             if ( hit.empty() == false && FileUtil::exists( hit ) )
@@ -852,7 +855,8 @@ namespace sw
         // 있는 성분은 디스크 표기를 쓰고 없는 성분부터는 id 의 표기를 쓴다. 콘텐츠 트리의 도메인은 소문자 규칙이라 훑지 않고 새 성분도 소문자다(Windows 도 그대로 소문자로 잇는다).
         if constexpr ( AssetPathsInternal::kCaseSensitiveFileSystem )
         {
-            if ( const optional<DomainLocation> mounted = AssetPathsInternal::findMountedDiskDomain( *_pState, id ); mounted.has_value() )
+            const optional<DomainLocation> mounted = AssetPathsInternal::findMountedDiskDomain( *_pState, id );
+            if ( mounted.has_value() )
                 result = FileUtil::makePathIgnoringCase( mounted->_root, mounted->_key );
         }
         if ( result.empty() )

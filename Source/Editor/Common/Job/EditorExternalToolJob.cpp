@@ -54,7 +54,9 @@ namespace sw::editor
     {
         ScopedLock<mutex> lock{ _pLiveOutput->_mutex };
         for ( string& line : _pLiveOutput->_listLine )
+        {
             inoutListLine.push_back( std::move( line ) );
+        }
         _pLiveOutput->_listLine.clear();
     }
 

@@ -619,7 +619,8 @@ namespace sw
             {
                 if ( name.empty() || clash.empty() == false )
                     return;
-                if ( const expected<void> assigned = index.assign( name.view(), name.getHash() ); assigned.has_value() == false )
+                const expected<void> assigned = index.assign( name.view(), name.getHash() );
+                if ( assigned.has_value() == false )
                     clash = string( assigned.error().detail() );
             };
             const PropertyListView listProp = pType->getPropertiesWithBase();

@@ -354,7 +354,9 @@ namespace sw
                             return false;
                         }
                         for ( const string& argument : collectStringArray( *rowIt ) )
+                        {
                             outListArgument.push_back( argument );
+                        }
                         continue;
                     }
                     if ( startsWithAnyPrefix( targetOption, *passIt ) )
@@ -503,7 +505,9 @@ namespace sw
             // libclang 은 CMake 를 거치지 않으므로 대상 빌드의 매크로 · 트리플 · 시스템 헤더를 CMake 가 `--target-argument` 로 넘긴다(ReflectionCodeGen.cmake).
             // 파서 자신의 매크로를 쓰지 않는다 — 교차 빌드(웹 · Android)는 호스트에서 지은 파서가 다른 대상을 읽는다. libclang 은 언제나 clang 이다.
             for ( const string& targetArgument : listTargetArgument )
+            {
                 _listBaseArgument.push_back( targetArgument );
+            }
             // 타깃의 컴파일 옵션(clang-cl 의 `/GR-` · `/EHsc` · `-clang:…` 등)은 표 `target_options` 가 libclang 이 받는 꼴로 바꾼다. 표에 없는 옵션
             // (경고 · 최적화 · 코드 생성 · `/FI`)은 파싱 뜻이 없어 버린다 — 옵션마다 손으로 파서 설정에 다시 적지 않는다.
             if ( ParserConfigInternal::appendTargetArgs( defaultsDoc, defaultsPath.str(), listTargetOption, _listBaseArgument ) == false )

@@ -41,7 +41,7 @@ namespace sw
         // 실패하면 시작하지 않은 세션으로 남긴다. 값을 범위 안으로 맞춰 돌지 않는다.
         // 설정 칸의 범위는 `RollbackDesc` 의 `PROPERTY( Min · Max )` 가 원본이다. 여기서는 칸 사이의 관계(내 번호 < 플레이어 수)만 따로 본다.
         _pGame                     = nullptr;
-        const bool   bPlayersValid = playerCount >= 1 && localPlayer >= 0 && localPlayer < playerCount;
+        const bool   bPlayersValid = playerCount >= 1 && 0 <= localPlayer && localPlayer < playerCount;
         const string rangeError    = ConfigRangeUtil::describeRangeErrors( settings );
         const bool   bCanStart     = pGame != nullptr && bPlayersValid && rangeError.empty();
         if ( bCanStart == false )
@@ -100,7 +100,7 @@ namespace sw
     {
         (void)hostTick; // 롤백의 같은 시각은 호스트 틱이 아니라 프레임 번호다
         const int32        frame   = getConfirmedFrame();
-        const FrameRecord* pRecord = _pGame != nullptr && frame >= 0 && frame < _frame ? _listRecord.find( static_cast<uint32>( frame ) ) : nullptr;
+        const FrameRecord* pRecord = _pGame != nullptr && 0 <= frame && frame < _frame ? _listRecord.find( static_cast<uint32>( frame ) ) : nullptr;
         if ( pRecord == nullptr || pRecord->_listState.empty() )
             return false;
         Hasher builder;

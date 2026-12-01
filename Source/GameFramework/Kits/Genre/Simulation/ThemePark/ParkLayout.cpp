@@ -27,9 +27,10 @@ namespace sw
 
     bool ParkLayout::loadFromAsset( const AssetID& assetID )
     {
-        const string& layoutPath = assetID.str();
-        string        coasterPath;
-        if ( const expected<void> path = GamePackDataUtil::tryMakeSiblingKindPath( layoutPath, kDataKind, CoasterLayoutCatalog::kDataKind, coasterPath ); path.has_value() == false )
+        const string&        layoutPath = assetID.str();
+        string               coasterPath;
+        const expected<void> path = GamePackDataUtil::tryMakeSiblingKindPath( layoutPath, kDataKind, CoasterLayoutCatalog::kDataKind, coasterPath );
+        if ( path.has_value() == false )
         {
             SW_LOG_ERROR_ID( "ParkLayout.CoasterLayoutsNoPath", "%#: the coaster layouts have no path - %# (%#)", layoutPath.c_str(), path.error().message(), path.error().detail() );
             return false;

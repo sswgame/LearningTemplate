@@ -117,7 +117,7 @@ namespace sw
         /** @brief `RenderTemporalAccumulation` 의 문턱 — 가만히 있던 프레임 수(1 이상 정수, TAA 기록 섞는 비율의 역수 몇 배). */
         expected<void> configureTemporalAccumulation( float64 threshold )
         {
-            const uint32 minStillFrames = threshold >= 1.0 && threshold <= static_cast<float64>( MathUtil::kMaxInt32 ) ? static_cast<uint32>( threshold ) : 0u;
+            const uint32 minStillFrames = 1.0 <= threshold && threshold <= static_cast<float64>( MathUtil::kMaxInt32 ) ? static_cast<uint32>( threshold ) : 0u;
             if ( minStillFrames == 0 || static_cast<float64>( minStillFrames ) != threshold )
                 return unexpected( Error{ ErrorKind::InvalidArgument, "the threshold is a frame count (a whole number, 1 or more)", "RenderTemporalAccumulation" } );
             RenderConvergenceSample::setMinStillFramesThreshold( minStillFrames );

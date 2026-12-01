@@ -161,7 +161,9 @@ SW_TEST_CASE( FileTest, LongPathBeyondMaxPathIsWrittenAndRead )
 {
     sw::string dir = sw::test::makeScratchPath( "SwLongPathRoot" ).str();
     while ( dir.size() < 300 )
+    {
         dir += "/segment_padding_for_long_path";
+    }
     SW_REQUIRE_TRUE( sw::FileUtil::ensureFolderExists( sw::FileUtil::toDiskPath( dir ) ).has_value() );
     sw::StringBuilder<sw::constant::buffer::kMax1024> filePathBuilder;
     filePathBuilder.appendFormat( "%#/long.txt", dir );
@@ -189,7 +191,9 @@ SW_TEST_CASE( FileTest, PathQueriesBeyond4096CharactersSucceed )
 {
     sw::string dir = sw::test::makeScratchPath( "SwVeryLongPathRoot" ).str();
     while ( dir.size() < 4300 )
+    {
         dir += "/segment_padding_for_a_path_longer_than_the_old_fixed_buffer";
+    }
     SW_REQUIRE_TRUE( sw::FileUtil::ensureFolderExists( sw::FileUtil::toDiskPath( dir ) ).has_value() );
 
     sw::string absolutePath;

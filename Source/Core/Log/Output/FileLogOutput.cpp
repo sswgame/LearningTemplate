@@ -68,7 +68,8 @@ namespace sw
         SW_ASSERT( fixedAbsPath.empty() == false || PathText::isPathUnderRoot( ProcessRoots::get()._content.str(), logFolderPath.str(), RootInclusion::IncludeRoot ) == false );
         if ( fixedAbsPath.empty() == false )
         {
-            if ( const optional<AbsolutePath> lockedPath = FileWritePolicy::findNotOpenForEdit( fixedAbsPath ); lockedPath.has_value() )
+            const optional<AbsolutePath> lockedPath = FileWritePolicy::findNotOpenForEdit( fixedAbsPath );
+            if ( lockedPath.has_value() )
             {
                 SW_LOG_ERROR_ID( "FileLogOutput.LogFileNotOpenForEdit", "The log file '%#' is a checked-in read-only file - not written", lockedPath->str() );
                 return false;

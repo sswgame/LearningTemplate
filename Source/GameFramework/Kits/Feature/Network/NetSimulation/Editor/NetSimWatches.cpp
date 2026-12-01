@@ -155,7 +155,8 @@ namespace sw::editor
                 }
                 settings._gameName             = string( gameName.view() );
                 NetSimEditorSubsystem& session = editor::getSubsystem<NetSimEditorSubsystem>();
-                if ( const expected<void> started = session.start( settings ); started.has_value() == false )
+                const expected<void>   started = session.start( settings );
+                if ( started.has_value() == false )
                 {
                     StringBuilder<constant::buffer::kMax512> errorBuilder;
                     errorBuilder.appendFormat( "netsim.start: %# (%#)", started.error().message(), started.error().detail() );

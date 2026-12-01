@@ -14,7 +14,7 @@ namespace sw
     {
         struct InventoryCommandInternal
         {
-            static bool isBagSlot( const Inventory& bag, int32 slot ) { return slot >= 0 && slot < bag.getSlotCount(); }
+            static bool isBagSlot( const Inventory& bag, int32 slot ) { return 0 <= slot && slot < bag.getSlotCount(); }
 
             static bool hasEquipSlot( const Equipment& equipment, const hashed_string& name )
             {
@@ -85,7 +85,7 @@ namespace sw
             }
             case InventoryCommandKind::Drop:
             {
-                return _count >= 1 && _count <= from._count ? InventoryCommandResult::Ok : InventoryCommandResult::InvalidCount;
+                return 1 <= _count && _count <= from._count ? InventoryCommandResult::Ok : InventoryCommandResult::InvalidCount;
             }
             case InventoryCommandKind::Equip:
             {

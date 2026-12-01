@@ -101,7 +101,7 @@ namespace sw
     Key InputKeyTable::mapAndroidKeyCode( int32 code )
     {
         const auto isInRange = [code]( int32 first, int32 last )
-        { return code >= first && code <= last; };
+        { return first <= code && code <= last; };
         const auto offsetKey = [code]( Key firstKey, int32 firstCode )
         { return static_cast<Key>( static_cast<uint32>( firstKey ) + static_cast<uint32>( code - firstCode ) ); };
         if ( isInRange( AndroidKeyCode::kA, AndroidKeyCode::kZ ) )

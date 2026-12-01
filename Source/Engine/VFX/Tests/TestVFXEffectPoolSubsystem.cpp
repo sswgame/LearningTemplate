@@ -28,7 +28,9 @@ SW_TEST_CASE( VFXEffectPoolTest, PlaysUpToTheLimitThenReusesTheOldest )
     }
     SW_EXPECT_FALSE( pool.play( splashKey, float3{ 0.0f, 0.0f, 0.0f }, 0 ) ); // 상한 0 은 틀 자리가 없다
     for ( uint32 index = 0; index < 4; ++index )
+    {
         SW_EXPECT_TRUE( pool.play( splashKey, float3{ static_cast<float32>( index ), 0.0f, 0.0f }, kLimit ) );
+    }
     SW_EXPECT_EQUAL( 4u, pool.getPlayCount( splashKey ) );
     SW_EXPECT_EQUAL( kLimit, pool.getPoolSize( splashKey ) );
     SW_EXPECT_TRUE( pool.play( otherKey, float3{ 0.0f, 0.0f, 0.0f }, kLimit ) );

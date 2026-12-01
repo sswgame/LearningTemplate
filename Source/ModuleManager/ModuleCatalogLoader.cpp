@@ -24,7 +24,8 @@ namespace sw
                     SW_LOG_ERROR_ID( "ModuleCatalog.ModuleCatalogCannotRead", "Module catalog: cannot read %#", manifestPath.c_str() );
                     return false;
                 }
-                if ( const expected<void> parsed = ModuleCatalog::parseManifest( text, manifestPath.str(), outManifest ); parsed.has_value() == false )
+                const expected<void> parsed = ModuleCatalog::parseManifest( text, manifestPath.str(), outManifest );
+                if ( parsed.has_value() == false )
                 {
                     SW_LOG_ERROR_ID( "ModuleCatalog.ModuleCatalog", "Module catalog: %# (%#)", parsed.error().message(), parsed.error().detail() );
                     return false;
@@ -74,7 +75,8 @@ namespace sw
 
         for ( ModuleManifest& manifest : listManifest )
         {
-            if ( const expected<void> added = outCatalog.addManifest( std::move( manifest ) ); added.has_value() == false )
+            const expected<void> added = outCatalog.addManifest( std::move( manifest ) );
+            if ( added.has_value() == false )
             {
                 SW_LOG_ERROR_ID( "ModuleCatalog.ModuleCatalog", "Module catalog: %# (%#)", added.error().message(), added.error().detail() );
                 return false;
@@ -84,7 +86,8 @@ namespace sw
         resolveContext._platform      = ModuleCatalog::getCurrentPlatform();
         resolveContext._configuration = ModuleCatalog::getCurrentConfiguration();
         resolveContext._targetMask    = targetMask;
-        if ( const expected<void> resolved = outCatalog.resolve( resolveContext, outResolution ); resolved.has_value() == false )
+        const expected<void> resolved = outCatalog.resolve( resolveContext, outResolution );
+        if ( resolved.has_value() == false )
         {
             SW_LOG_ERROR_ID( "ModuleCatalog.ModuleManifests", "Module manifests: %# (%#)", resolved.error().message(), resolved.error().detail() );
             return false;

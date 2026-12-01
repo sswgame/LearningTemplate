@@ -198,7 +198,9 @@ SW_TEST_CASE( ShaderEngineDefinesTest, StageMacroIsUniquePerStage )
         const utf8* pFirst = ShaderStageInfo::find( static_cast<ShaderStage>( first ) )._pStageMacro;
         SW_REQUIRE_TRUE( pFirst != nullptr );
         for ( uint32 second = first + 1; second < static_cast<uint32>( ShaderStage::Count ); ++second )
+        {
             SW_EXPECT_FALSE( StringUtil::equals( string_view( pFirst ), string_view( ShaderStageInfo::find( static_cast<ShaderStage>( second ) )._pStageMacro ) ) );
+        }
     }
 }
 

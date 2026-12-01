@@ -47,7 +47,13 @@ C++ 모양 규칙 중 컴파일러가 보지 않는 열을 본다. 규칙 문서
 16. 시간 길이는 `Duration`(`docs/agents/CppStyle.md` Constants 시간 형식 경계): 이름이 …Seconds · …Delay · …Timeout · …Duration · …Interval · …Cooldown 인
    실수(float32 · float · float64 · double) 멤버 칸(PROPERTY 이든 아니든) · constexpr 상수 · 함수 인자 · 반환형. 매 프레임 deltaTime 과 그 누적 · 남은 시간 · 시간 위치는
    실수가 맞아 이름 낱말 표 `_durationFloatNames`(정규식) 로 뺀다. 줄 머리의 `_` 없는 선언은 지역 변수라 보지 않는다.
-17. PROPERTY 칸의 상수 기본값은 선언 자리(`docs/agents/CppStyle.md` Constants "Tuning values are data"): 생성자 초기화 목록이 PROPERTY 칸에 상수를 넣으면 짚는다.
+17. 반복문은 늘 중괄호(`docs/agents/CppStyle.md` Braces): `for` · `while` 몸통이 `{` 로 열리지 않으면 짚는다. clang-format InsertBraces 는 `if` 까지 감싸
+   "한 줄 if 는 중괄호 없음" 과 부딪히고, clang-tidy readability-braces-around-statements 도 같은 까닭으로 껐다. `do { } while ( … );` 꼬리는 몸통이 `;` 라 빠진다.
+18. 범위 검사 차례(`docs/agents/CppStyle.md` Layout and branches): `v >= lo && v <= hi` 를 짚는다. 수직선 차례 `lo <= v && v <= hi` 로 읽게 한다.
+   왼쪽 값 앞이 연산자(`a + v >= lo`)면 묶음이 달라 보지 않는다.
+19. `if` 초기식 금지(`docs/agents/CppStyle.md` Layout and branches): `if ( init; cond )` 의 머리 괄호 깊이 0 에 `;` 가 있으면 짚는다. 초기식은 앞 줄 지역 변수로 두고,
+   `else if` 는 else 를 중괄호로 감싼다. 합법 C++17 이라 컴파일러가 막지 않는다.
+20. PROPERTY 칸의 상수 기본값은 선언 자리(`docs/agents/CppStyle.md` Constants "Tuning values are data"): 생성자 초기화 목록이 PROPERTY 칸에 상수를 넣으면 짚는다.
    생성자는 비트필드와 인자로 계산한 값만 넣는다. 선언 기본값이 있는 칸은 초기화된 것으로 보고, 그와 다른 상수는 생성자마다 다른 값으로 둔다.
    `.cpp` 는 같은 이름 헤더의 클래스까지 본다(헤더는 `evaluate` 가 `index_cache` 색인으로 읽는다). 어느 칸이 PROPERTY 인지는 리플렉션 매크로라 C++ 형식으로 못 막는다.
 
@@ -686,6 +692,101 @@ def find_duration_float_problems(code: str, relative: str, allowed_names: re.Pat
     return list_finding
 
 
+CONTROL_HEAD = re.compile(r"(?<![\w.])(if|for|while|switch)\s*(?:constexpr\s*)?\(|(?<![\w.])do\b")
+LOOP_HEAD = re.compile(r"(?<![\w.:])(for|while)\s*\(")
+
+
+def find_statement_end(code: str, index: int) -> int:
+    """@p index 에서 시작하는 문장 하나(블록 · 제어문 · 식 문장)가 끝난 바로 뒤 자리입니다. 제어문은 몸통까지, `if` 는 `else` 갈래까지 넣는다."""
+    while index < len(code) and code[index].isspace():
+        index += 1
+    if index >= len(code):
+        return index
+    if code[index] == "{":
+        return match_brace(code, index) + 1
+    head = CONTROL_HEAD.match(code, index)
+    if head is not None and head.group(1) is not None:
+        end = find_statement_end(code, find_param_list_end(code, head.end()) + 1)
+        if head.group(1) == "if":
+            after = re.compile(r"\s*else\b").match(code, end)
+            if after is not None:
+                end = find_statement_end(code, after.end())
+        return end
+    if head is not None:   # do 몸통 while ( … );
+        end = find_statement_end(code, head.end())
+        tail = re.compile(r"\s*while\s*\(").match(code, end)
+        return code.index(";", find_param_list_end(code, tail.end())) + 1 if tail else end
+    depth = 0
+    for position in range(index, len(code)):
+        char = code[position]
+        if char in "([{":
+            depth += 1
+        elif char in ")]}":
+            depth -= 1
+            if depth < 0:
+                return position
+        elif char == ";" and depth == 0:
+            return position + 1
+    return len(code)
+
+
+def find_loops_without_braces(code: str) -> list[tuple[int, int]]:
+    """중괄호 없는 반복문 몸통의 (머리 `)` 바로 뒤, 몸통 끝) 자리입니다(규칙 17). `do { } while ( … );` 의 꼬리는 몸통이 `;` 라 빠진다."""
+    spans = []
+    for match in LOOP_HEAD.finditer(code):
+        close = find_param_list_end(code, match.end())
+        body = close + 1
+        while body < len(code) and code[body].isspace():
+            body += 1
+        if body >= len(code) or code[body] in "{;":
+            continue
+        spans.append((close + 1, find_statement_end(code, body)))
+    return spans
+
+
+def find_loop_brace_problems(code: str) -> list[tuple[int, str]]:
+    """반복문은 늘 중괄호를 둔다(규칙 17)."""
+    return [(get_line_of(code, start), "반복문 몸통은 한 줄이어도 중괄호로 감싼다(CppStyle.md Braces)") for start, _ in find_loops_without_braces(code)]
+
+
+IF_HEAD = re.compile(r"(?<![\w.])if\s*(?:constexpr\s*)?\(")
+
+
+def find_if_init_statements(code: str) -> list[tuple[int, int, int]]:
+    """`if ( init; cond )` 의 (`if` 자리, 초기식 끝 `;` 자리, 머리를 닫는 `)` 자리)입니다(규칙 19). 괄호 · 중괄호 안(람다)의 `;` 는 세지 않는다."""
+    found = []
+    for match in IF_HEAD.finditer(code):
+        close = find_param_list_end(code, match.end())
+        depth = 0
+        for position in range(match.end(), close):
+            char = code[position]
+            if char in "([{":
+                depth += 1
+            elif char in ")]}":
+                depth -= 1
+            elif char == ";" and depth == 0:
+                found.append((match.start(), position, close))
+                break
+    return found
+
+
+def find_if_init_problems(code: str) -> list[tuple[int, str]]:
+    """`if` 초기식을 짚는다(규칙 19)."""
+    return [(get_line_of(code, start), "`if` 초기식 대신 앞 줄의 지역 변수로 둔다(`else if` 면 else 를 중괄호로 감싼다, CppStyle.md Layout and branches)")
+            for start, _, _ in find_if_init_statements(code)]
+
+
+RANGE_OPERAND = r"(?:[^&|()?:;{}<>=]|::|->|<[\w:\s,*&]*>|\((?:[^()]|\([^()]*\))*\))+?"
+RANGE_CHECK = re.compile(r"(?:(?<=[(=,?:;{!])|(?<=&&)|(?<=\|\|)|(?<=\breturn))(?P<lead>\s*)(?P<value>[A-Za-z_][\w.\[\]]*(?:->[\w.\[\]]+)*)\s*(?P<op>>=|>)\s*(?P<low>"
+                         + RANGE_OPERAND + r")\s*&&\s*(?P=value)\s*(?:<=|<)(?!<)")
+
+
+def find_range_check_problems(code: str) -> list[tuple[int, str]]:
+    """범위 검사 `value >= kMin && value <= kMax` 를 짚는다(규칙 18). 읽는 차례대로 `kMin <= value && value <= kMax` 로 쓴다."""
+    return [(get_line_of(code, match.start("value")), f"범위 검사는 `{match.group('low').strip()} {'<=' if match.group('op') == '>=' else '<'} {match.group('value')} && {match.group('value')} …` 차례로 쓴다"
+                                                      "(CppStyle.md Layout and branches)") for match in RANGE_CHECK.finditer(code)]
+
+
 def find_inline_browser_js_problems(code: str) -> list[tuple[int, str]]:
     """브라우저 JS 를 C++ 매크로 본문에 쓰지 않는다 — 포맷터가 JS 연산자를 띄운다. `Web/*.js` 라이브러리로 옮긴다(규칙 11)."""
     return [(get_line_of(code, match.start()), f"`{match.group(1)}` — 브라우저 JS 는 기능 옆 Web/*.js(addToLibrary)에 두고 C++ 는 extern \"C\" 로 선언한다") for match in INLINE_BROWSER_JS.finditer(code)]
@@ -868,7 +969,7 @@ def find_state_mutator_problems(code: str, relative: str, minimum: int) -> list[
 class CppStyleRule(LintRule):
     id = "cpp-style"
     group = "모양"
-    blocks = "선언 순서 · 깃발 칸 · 익명 네임스페이스 · 주인 우선 · 기반 하나 · 델리게이트 매크로 · 패스키 바탕 · 형식이 보이는 auto · `!` 부정 · 실수 시간 길이 · PROPERTY 기본값 자리"
+    blocks = "선언 순서 · 깃발 칸 · 익명 네임스페이스 · 주인 우선 · 기반 하나 · 델리게이트 매크로 · 패스키 바탕 · 형식이 보이는 auto · `!` 부정 · 실수 시간 길이 · 반복문 중괄호 · 범위 검사 차례 · if 초기식 · PROPERTY 기본값 자리"
     why_not_type = "합법 C++ 의 배치 규칙이다"
     tables = ("",)
 
@@ -913,6 +1014,9 @@ class CppStyleRule(LintRule):
             list_plain += list_local
             list_finding += list_pending
         list_finding += find_duration_float_problems(code, file.path, self.duration_float_names)
+        list_plain += find_loop_brace_problems(code)
+        list_plain += find_range_check_problems(code)
+        list_plain += find_if_init_problems(code)
         return list_finding + [(line, message, "", "") for line, message in list_plain]
 
     def evaluate(self, scope: LintScope, found: Mapping[str, list[Finding]]) -> list[str]:

@@ -113,7 +113,9 @@ namespace sw::editor
                     {
                         bool bRemoved = true;
                         for ( const AbsolutePath& created : collectFilled( step ) )
+                        {
                             bRemoved = FileUtil::removeFile( created ).has_value() && bRemoved;
+                        }
                         return bRemoved;
                     }
                 }
@@ -177,7 +179,9 @@ namespace sw::editor
                     }
                 }
                 for ( const string& folder : listFolder )
+                {
                     bFlushed = FileUtil::flushToStorage( AbsolutePath{ FileUtil::toDiskPath( folder ) } ).has_value() && bFlushed;
+                }
                 return bFlushed;
             }
 
@@ -271,7 +275,9 @@ namespace sw::editor
                     if ( bRead == false )
                         return false;
                     for ( size_t partIndex = kPartCount; partIndex < listPart.size(); ++partIndex )
+                    {
                         step._listKeep.push_back( string( listPart[partIndex] ) );
+                    }
                     outListStep.push_back( std::move( step ) );
                 }
                 return true;
@@ -281,8 +287,10 @@ namespace sw::editor
             [[nodiscard]] static bool readOwnerProcessID( string_view fileName, int32& outProcessID )
             {
                 size_t digitEnd = 0;
-                while ( digitEnd < fileName.size() && fileName[digitEnd] >= '0' && fileName[digitEnd] <= '9' )
+                while ( digitEnd < fileName.size() && '0' <= fileName[digitEnd] && fileName[digitEnd] <= '9' )
+                {
                     ++digitEnd;
+                }
                 uint64 processID = 0;
                 if ( digitEnd == 0 || StringUtil::parseUint64( fileName.substr( 0, digitEnd ), processID ) == false )
                     return false;
@@ -424,7 +432,9 @@ namespace sw::editor
         SW_ASSERT( _bOpen == SW_TRUE );
         bool bWritable = Internal::hasSeparator( step._path.str() ) == false && Internal::hasSeparator( step._target.str() ) == false;
         for ( const string& keep : step._listKeep )
+        {
             bWritable = bWritable && keep.empty() == false && Internal::hasSeparator( keep ) == false;
+        }
         // 줄은 단계가 디스크를 바꾸기 전에 저장 장치까지 내린다(쓰기 앞 기록) — 전원이 나가도 바뀐 것은 모두 줄이 있다.
         if ( _bOpen == SW_FALSE || bWritable == false || FileUtil::writeFile( _journalPath, Internal::makeLine( step ), FileWriteParams{ FileWritePlacement::Append, FileSyncMode::Durable } ).has_value() == false )
         {

@@ -194,7 +194,8 @@ namespace sw
         next.removeAxis( axisName );
         for ( const string& value : listValue )
         {
-            if ( const expected<void> valid = AssetTagsInternal::isValidValue( *pAxis, value ); valid.has_value() == false )
+            const expected<void> valid = AssetTagsInternal::isValidValue( *pAxis, value );
+            if ( valid.has_value() == false )
             {
                 SW_LOG_ERROR_ID( "AssetTags.InvalidValue2", "Asset tags not set: %# '%#'", valid.error().message(), valid.error().detail() );
                 return false;
@@ -210,7 +211,8 @@ namespace sw
         const AssetTagAxis* pAxis = AssetTagsInternal::findAxisFor( axisName, AssetTagArity::Multi );
         if ( pAxis == nullptr )
             return false;
-        if ( const expected<void> valid = AssetTagsInternal::isValidValue( *pAxis, value ); valid.has_value() == false )
+        const expected<void> valid = AssetTagsInternal::isValidValue( *pAxis, value );
+        if ( valid.has_value() == false )
         {
             SW_LOG_ERROR_ID( "AssetTags.InvalidValue3", "Asset tag not set: %# '%#'", valid.error().message(), valid.error().detail() );
             return false;
@@ -253,7 +255,8 @@ namespace sw
             const AssetTagAxis* pAxis = AssetTagsInternal::findAxisFor( string_view( tag ).substr( 0, separator ), AssetTagArity::Single );
             if ( pAxis == nullptr )
                 return false;
-            if ( const expected<void> valid = AssetTagsInternal::isValidValue( *pAxis, string_view( tag ).substr( separator + 1 ) ); valid.has_value() == false )
+            const expected<void> valid = AssetTagsInternal::isValidValue( *pAxis, string_view( tag ).substr( separator + 1 ) );
+            if ( valid.has_value() == false )
             {
                 SW_LOG_ERROR_ID( "AssetTags.InvalidValue4", "Asset tags not set: %# '%#'", valid.error().message(), valid.error().detail() );
                 return false;
@@ -338,7 +341,8 @@ namespace sw
         Contribution contribution;
         for ( const string& value : listValue )
         {
-            if ( const expected<void> valid = AssetTagsInternal::isValidValue( *pAxis, value ); valid.has_value() == false )
+            const expected<void> valid = AssetTagsInternal::isValidValue( *pAxis, value );
+            if ( valid.has_value() == false )
             {
                 SW_LOG_ERROR_ID( "AssetTags.InvalidValue5", "Asset tags not added: %# '%#'", valid.error().message(), valid.error().detail() );
                 return {};
@@ -416,7 +420,8 @@ namespace sw
                 error = string( errorBuilder.view() );
                 return;
             }
-            if ( const expected<void> valid = AssetTagsInternal::isValidValue( *pAxis, tag.substr( string_view( pAxis->_pName ).size() + 1 ) ); valid.has_value() == false )
+            const expected<void> valid = AssetTagsInternal::isValidValue( *pAxis, tag.substr( string_view( pAxis->_pName ).size() + 1 ) );
+            if ( valid.has_value() == false )
             {
                 StringBuilder<constant::buffer::kMax256> errorBuilder;
                 errorBuilder.appendFormat( "%# '%#'", valid.error().message(), valid.error().detail() );

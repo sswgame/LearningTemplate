@@ -270,7 +270,9 @@ namespace sw
                     const float32            foliageRadius = context._entry.getFloatParam( s_foliage );
                     GameObjectManager* const pManager      = context._owner.getMutableManager();
                     for ( size_t pointIndex = 0; foliageRadius > 0.0f && pManager != nullptr && pointIndex < listCurrent.size(); ++pointIndex )
+                    {
                         (void)FoliageComponent::cutAll( *pManager, listCurrent[pointIndex], foliageRadius );
+                    }
                     for ( const MeleeHit& melee : listHit )
                     {
                         record( context, melee._hit._zone, melee._hit._point, melee._target.objectID(), context._fired._phase );
@@ -308,7 +310,8 @@ namespace sw
                     request._frequency       = context._entry.getFloatParam( s_frequency );
                     request._falloffRadius   = context._entry.getFloatParam( s_radius );
                     // 같은 씬의 카메라만 받는다. 매니저가 없는 오브젝트(씬 밖)는 들을 카메라도 없다.
-                    if ( GameObjectManager* pManager = context._owner.getMutableManager(); pManager != nullptr )
+                    GameObjectManager* pManager = context._owner.getMutableManager();
+                    if ( pManager != nullptr )
                         pManager->getCameraRegistry().getShakeChannel().broadcast( request );
                     record( context, hashed_string{}, request._origin, 0, AnimationNotifyPhase::Instant );
                 }

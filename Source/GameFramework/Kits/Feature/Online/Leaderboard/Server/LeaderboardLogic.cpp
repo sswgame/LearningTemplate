@@ -967,10 +967,12 @@ namespace sw
         const string                             accountHex = ServiceKeyUtil::makeHex64( accountID );
         StringBuilder<constant::buffer::kMax128> accountPrefixBuilder;
         accountPrefixBuilder.appendFormat( "%#/", accountHex );
-        const string accountPrefix( accountPrefixBuilder.view() );
-        if ( const ServiceStoreResult stats = ServiceCommitRunner::erasePrefix( connection, Internal::getStatTable(), accountPrefix ); stats != ServiceStoreResult::Ok )
+        const string             accountPrefix( accountPrefixBuilder.view() );
+        const ServiceStoreResult stats = ServiceCommitRunner::erasePrefix( connection, Internal::getStatTable(), accountPrefix );
+        if ( stats != ServiceStoreResult::Ok )
             return stats;
-        if ( const ServiceStoreResult achievements = ServiceCommitRunner::erasePrefix( connection, Internal::getAchievementTable(), accountPrefix ); achievements != ServiceStoreResult::Ok )
+        const ServiceStoreResult achievements = ServiceCommitRunner::erasePrefix( connection, Internal::getAchievementTable(), accountPrefix );
+        if ( achievements != ServiceStoreResult::Ok )
             return achievements;
         // 점수 · 시즌 결과는 키가 보드 · 기간 앞이라 접두어로 찾지 못한다. 남아 있을 수 있는 기간마다 키를 만들어 지운다(없는 키 지우기는 할 일이 없다).
         ServiceTransaction transaction;
@@ -988,7 +990,8 @@ namespace sw
             keyBuilder.appendFormat( "%#%#", Internal::makeScorePrefix( board._boardID, periodID ), accountHex );
             const string key( keyBuilder.view() );
             transaction.erase( Internal::getScoreTable(), key );
-            if ( const optional<UnixMilliseconds> expiryBase = Internal::computeScoreExpiryBase( board, periodID ); expiryBase.has_value() )
+            const optional<UnixMilliseconds> expiryBase = Internal::computeScoreExpiryBase( board, periodID );
+            if ( expiryBase.has_value() )
                 transaction.erase( Internal::getScoreExpiryTable(), ServiceTTLRule::makeTTLIndexKey( *expiryBase, key ) );
             return flush();
         };
@@ -1013,7 +1016,8 @@ namespace sw
                 {
                     for ( const LeaderboardSeason& season : board._listSeason )
                     {
-                        if ( erased = removeScore( board, season._seasonID ); erased != ServiceStoreResult::Ok )
+                        erased = removeScore( board, season._seasonID );
+                        if ( erased != ServiceStoreResult::Ok )
                             break;
                         const string resultKey = Internal::makeSeasonResultKey( board._boardID, season._seasonID, accountID );
                         transaction.erase( Internal::getSeasonResultTable(), resultKey );

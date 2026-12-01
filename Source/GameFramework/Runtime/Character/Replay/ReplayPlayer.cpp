@@ -324,9 +324,13 @@ namespace sw
         size_t       rightIndex = 0;
         // 두 목록을 틱 순으로 함께 걷는다. 함께 덮는 구간 앞의 해시는 건너뛴다.
         while ( leftIndex < listLeft.size() && listLeft[leftIndex]._tick < firstTick )
+        {
             ++leftIndex;
+        }
         while ( rightIndex < listRight.size() && listRight[rightIndex]._tick < firstTick )
+        {
             ++rightIndex;
+        }
         while ( leftIndex < listLeft.size() && rightIndex < listRight.size() )
         {
             const ReplayPlayerInternal::TickHash& leftHash  = listLeft[leftIndex];

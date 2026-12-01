@@ -174,8 +174,9 @@ namespace sw
                     _pAsset->_listNode.push_back( std::move( node ) );
                     for ( const XMLNode& child : listChildWidget )
                     {
-                        uint32 childIndex{ 0 };
-                        if ( expected<void> parsed = parseWidget( child, childIndex ); parsed.has_value() == false )
+                        uint32         childIndex{ 0 };
+                        expected<void> parsed = parseWidget( child, childIndex );
+                        if ( parsed.has_value() == false )
                             return parsed;
                         _pAsset->_listNode[outIndex]._listChildIndex.push_back( childIndex );
                     }
@@ -223,8 +224,9 @@ namespace sw
                     vector<SchemaOrphanValue>                 listOrphan;
                     StringBuilder<constant::buffer::kMax4096> text;
                     text.appendFormat( "<UIAnimationList>%#</UIAnimationList>", element.toString() );
-                    const SerializeReadResult result = XMLSerializer::deserialize( &list, *UIAnimationList::StaticType(), text.view(), SerializeReadParams::soft( listOrphan ) )._result;
-                    if ( expected<void> accepted = acceptSoftRead( element, "_listAnimation", result, listOrphan ); accepted.has_value() == false )
+                    const SerializeReadResult result   = XMLSerializer::deserialize( &list, *UIAnimationList::StaticType(), text.view(), SerializeReadParams::soft( listOrphan ) )._result;
+                    expected<void>            accepted = acceptSoftRead( element, "_listAnimation", result, listOrphan );
+                    if ( accepted.has_value() == false )
                         return accepted;
                     vector<UIAnimation>& listAnimation = _pAsset->_listAnimation;
                     for ( UIAnimation& animation : list._listAnimation )
@@ -518,20 +520,23 @@ namespace sw
             {
                 if ( bScreenDesc )
                     return context.fail( child, "UIDocument has more than one UIScreenDef" );
-                bScreenDesc = true;
-                if ( expected<void> parsed = context.parseScreenDesc( child ); parsed.has_value() == false )
+                bScreenDesc           = true;
+                expected<void> parsed = context.parseScreenDesc( child );
+                if ( parsed.has_value() == false )
                     return parsed;
                 continue;
             }
             if ( XMLNode::isSameName( pName, Internal::kStyleSheetListElement ) )
             {
-                if ( expected<void> parsed = context.parseStyleSheetList( child ); parsed.has_value() == false )
+                expected<void> parsed = context.parseStyleSheetList( child );
+                if ( parsed.has_value() == false )
                     return parsed;
                 continue;
             }
             if ( XMLNode::isSameName( pName, Internal::kAnimationListElement ) )
             {
-                if ( expected<void> parsed = context.parseAnimationList( child ); parsed.has_value() == false )
+                expected<void> parsed = context.parseAnimationList( child );
+                if ( parsed.has_value() == false )
                     return parsed;
                 continue;
             }
@@ -544,9 +549,10 @@ namespace sw
             if ( bRootWidget )
                 return context.fail( child, "UIDocument has more than one root widget" );
             bRootWidget = true;
-            uint32 rootIndex{ 0 };
-            if ( expected<void> parsed = context.parseWidget( child, rootIndex ); parsed.has_value() == false )
-                return parsed;
+            uint32         rootIndex{ 0 };
+            expected<void> parseWidgetResult = context.parseWidget( child, rootIndex );
+            if ( parseWidgetResult.has_value() == false )
+                return parseWidgetResult;
         }
         if ( bRootWidget == false )
             return context.fail( root, "UIDocument has no root widget" );

@@ -153,7 +153,7 @@ namespace sw
         static constexpr uint32 kSlotStateMinBytes = 28;
 
     private:
-        bool isValidSlot( int32 slot ) const { return slot >= 0 && slot < static_cast<int32>( _listSlot.size() ); }
+        bool isValidSlot( int32 slot ) const { return 0 <= slot && slot < static_cast<int32>( _listSlot.size() ); }
         /** @brief @p stack 을 첫 빈 슬롯에 그대로 둡니다. 빈 슬롯이 없으면 false 입니다. */
         bool    placeInEmptySlot( const InventorySlot& stack );
         int32   computeWeightRoom( const hashed_string& itemID, int32 count ) const;

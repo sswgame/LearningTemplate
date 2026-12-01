@@ -51,7 +51,9 @@ namespace sw
             static size_t skipSpace( string_view text, size_t position )
             {
                 while ( position < text.size() && ( text[position] == ' ' || text[position] == '\t' || text[position] == '\n' || text[position] == '\r' ) )
+                {
                     ++position;
+                }
                 return position;
             }
 

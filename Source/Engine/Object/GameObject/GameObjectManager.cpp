@@ -355,7 +355,7 @@ namespace sw
             {
                 const SceneSubsystemRegistration& other         = *_pState->_listSceneSubsystem[otherIndex]._pRegistration;
                 const bool                        bAfterLaunch  = other._frameStep == registration._frameStep && otherIndex > serviceIndex;
-                const bool                        bInsideWindow = other._frameStep > registration._frameStep && other._frameStep < registration._completeStep;
+                const bool                        bInsideWindow = registration._frameStep < other._frameStep && other._frameStep < registration._completeStep;
                 if ( otherIndex == serviceIndex || ( bAfterLaunch == false && bInsideWindow == false ) || other._updateAccess.hasConflictWith( registration._jobAccess ) == false )
                     continue;
                 SW_LOG_ERROR_ID( "GameObjectManager.ServiceUpdateDuringFrameJob", "Scene service '%#' updates at step %# while the frame job of '%#' runs with conflicting scene data access - move the update or the job's completion step",
@@ -744,7 +744,8 @@ namespace sw
     void GameObjectManager::notifyWorldOriginShifted( const float3& delta )
     {
         // 남은 디버그 도형은 옛 원점 기준 자리다 — 세계와 함께 옮긴다.
-        if ( IDebugDrawQueue* const pDebugDraw = engine::findSubsystem<IDebugDrawQueue>(); pDebugDraw != nullptr )
+        IDebugDrawQueue* const pDebugDraw = engine::findSubsystem<IDebugDrawQueue>();
+        if ( pDebugDraw != nullptr )
             pDebugDraw->shiftOrigin( delta );
         for ( SceneSubsystemEntry& entry : _pState->_listSceneSubsystem )
         {

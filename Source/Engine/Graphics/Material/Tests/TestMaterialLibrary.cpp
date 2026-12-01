@@ -80,7 +80,9 @@ SW_TEST_CASE( MaterialLibraryTest, EveryPresetLoadsWithTheRootLayout )
         SW_EXPECT_TRUE_MSG( MaterialLibraryTestUtil::needsForwardShading( material ) == MaterialLibraryTestUtil::hasDefine( material, "MATERIAL_FORWARD_ONLY" ), loaded._id.c_str() );
         SW_EXPECT_EQUAL( root->getProperties().size(), material.getProperties().size() );
         for ( size_t index = 0; index < root->getProperties().size() && index < material.getProperties().size(); ++index )
+        {
             SW_EXPECT_TRUE_MSG( root->getProperties()[index]._name == material.getProperties()[index]._name, loaded._id.c_str() );
+        }
     }
 }
 
@@ -103,7 +105,9 @@ SW_TEST_CASE( MaterialLibraryTest, FeatureCombinationsMatchTheirRenderState )
         // 무늬 define 은 하나만 — 둘이면 셰이더의 #elif 가 첫째만 고른다.
         int32 patternCount = 0;
         for ( const string& define : material.getPermutations()._listAlwaysDefine )
+        {
             patternCount += StringUtil::startsWith( define, "MATERIAL_PATTERN_" ) ? 1 : 0;
+        }
         SW_EXPECT_TRUE_MSG( patternCount <= 1, loaded._id.c_str() );
     }
 }
@@ -145,7 +149,9 @@ SW_TEST_CASE( MaterialLibraryTest, RootDeclaresSkinLayerSurfaceMap )
     SW_REQUIRE_TRUE( root->loadFromAsset( AssetID{ MaterialLibraryTestUtil::kRootID } ) );
     bool bDeclared = false;
     for ( const MaterialProperty& property : root->getProperties() )
+    {
         bDeclared = bDeclared || ( property._name == "_skinLayerSurfaceMap" && property._type == MaterialPropertyKind::Texture2D ); // GameFramework 의 이름 — Engine 테스트라 글로 적는다
+    }
     SW_EXPECT_TRUE( bDeclared );
 }
 

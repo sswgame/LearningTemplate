@@ -260,14 +260,18 @@ namespace sw
                 waitWriteFence();
                 *static_cast<T*>( iter->second.get() ) = std::move( *newConfig );
             }
-            else if ( unique_ptr<IConfig>* pHostSlot = findHostSlot( *T::StaticType() ); pHostSlot != nullptr )
-            {
-                *static_cast<T*>( pHostSlot->get() ) = std::move( *newConfig ); // 서비스 표가 이 주소를 쥐고 있다 — 새 객체로 바꾸지 않고 자리에 담는다
-                _mapConfig[key]                      = std::move( *pHostSlot );
-            }
             else
             {
-                _mapConfig[key] = std::move( newConfig );
+                unique_ptr<IConfig>* pHostSlot = findHostSlot( *T::StaticType() );
+                if ( pHostSlot != nullptr )
+                {
+                    *static_cast<T*>( pHostSlot->get() ) = std::move( *newConfig ); // 서비스 표가 이 주소를 쥐고 있다 — 새 객체로 바꾸지 않고 자리에 담는다
+                    _mapConfig[key]                      = std::move( *pHostSlot );
+                }
+                else
+                {
+                    _mapConfig[key] = std::move( newConfig );
+                }
             }
             SW_LOG_INFO_ID( "ConfigSubsystem.ConfigLoadedSuccessfully", "Config loaded successfully from %#", pSourceLabel );
             return true;
@@ -386,7 +390,8 @@ namespace sw
                 return unexpected( Error{ ErrorKind::InvalidArgument, "the config has an unknown key, a missing key or a bad value (the log names it)", pSourceLabel } );
             if constexpr ( HasConfigValidate<T>::value )
             {
-                if ( const expected<void> valid = validateConfig( &config, &ConfigSubsystem::callValidate<T>, pSourceLabel ); valid.has_value() == false )
+                const expected<void> valid = validateConfig( &config, &ConfigSubsystem::callValidate<T>, pSourceLabel );
+                if ( valid.has_value() == false )
                     return unexpected( valid.error() );
             }
             return config;

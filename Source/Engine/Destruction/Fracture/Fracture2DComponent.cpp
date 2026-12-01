@@ -91,12 +91,13 @@ namespace sw
         vector<float2> listBorder;
         makeBorder( listBorder );
         FractureSettings settings;
-        settings._pieceCount            = _pieceCount;
-        settings._seed                  = _fractureSeed;
-        settings._pattern               = _pattern;
-        settings._listLevelCount        = _listLevelCount;
-        shared_ptr<FractureAsset> asset = make_shared<FractureAsset>();
-        if ( const expected<void> fractured = PolygonFractureUtil::fracture( listBorder, settings, *asset ); fractured.has_value() == false )
+        settings._pieceCount                = _pieceCount;
+        settings._seed                      = _fractureSeed;
+        settings._pattern                   = _pattern;
+        settings._listLevelCount            = _listLevelCount;
+        shared_ptr<FractureAsset> asset     = make_shared<FractureAsset>();
+        const expected<void>      fractured = PolygonFractureUtil::fracture( listBorder, settings, *asset );
+        if ( fractured.has_value() == false )
         {
             SW_LOG_ERROR_ID( "Fracture2DComponent.DFractureFailed", "'%#': 2D fracture failed: %# (%#)", getOwner() != nullptr ? getOwner()->getName().c_str() : "?", fractured.error().message(),
                              fractured.error().detail() );

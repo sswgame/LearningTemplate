@@ -900,7 +900,8 @@ namespace sw
         }
 
         // 파편 예산은 씬 전체에서 한 번 고른다 — 프레임 끝 훅에서 주인마다 자기 몫만 지운다(먼저 틱한 오브젝트가 값을 치르지 않는다, 감사 S-11).
-        if ( const PhysicsSettings* pSettings = findSettings(); pSettings != nullptr )
+        const PhysicsSettings* pSettings = findSettings();
+        if ( pSettings != nullptr )
             _debrisBudget.planRemovals( pSettings->_maxDebrisBodyCount );
         (void)_manager.tickFixedStepGroup( FixedStepGroup::FrameEnd, FixedStepContext{ *this, deltaTime, fixedStep, 0, stepCount, _stepTimer.getAlpha() }, freeze );
         applyPoseWrites( freeze );
@@ -993,7 +994,9 @@ namespace sw
         for ( const PhysicsContactEvent3D& event : listEvent3D )
         {
             while ( _listStepEventEnd3D[stepIndex] <= eventIndex )
+            {
                 ++stepIndex;
+            }
             ++eventIndex;
             recordLog( event._userDataA, event._userDataB, event._point, event._normal, event._impulse, event._phase, event.isOverlap(), false );
             const bool bTriggerA = event._bTriggerA == SW_TRUE;
@@ -1024,7 +1027,9 @@ namespace sw
         for ( const PhysicsContactEvent2D& event : listEvent2D )
         {
             while ( _listStepEventEnd2D[stepIndex] <= eventIndex )
+            {
                 ++stepIndex;
+            }
             ++eventIndex;
             const float3 point{ event._point._x, event._point._y, 0.0f };
             const float3 normal{ event._normal._x, event._normal._y, 0.0f };

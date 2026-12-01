@@ -268,7 +268,9 @@ namespace sw
             SW_LOG_ERROR_ID( "AsyncFileIOSubsystem.IoUringAbandonedReads", "io_uring failed with %# read(s) still in the kernel - closing the ring and failing them", _listOperation.size() );
             releaseRing();
             while ( _listOperation.empty() == false )
+            {
                 finishOperation( _listOperation.back(), AsyncIOStatus::ReadFailed );
+            }
         }
 
         /** @brief 걸린 연산을 목록에서 빼고 지운 뒤 요청을 @p status 로 끝냅니다. */

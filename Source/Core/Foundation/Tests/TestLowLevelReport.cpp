@@ -109,7 +109,9 @@ namespace
         {
             uint32 count = 0;
             for ( size_t at = text.find( pPart ); at != string::npos; at = text.find( pPart, at + 1 ) )
+            {
                 ++count;
+            }
             return count;
         }
     };
@@ -173,7 +175,9 @@ namespace
             utf8   arrChunk[constant::buffer::kMax256];
             size_t readCount = 0;
             while ( ( readCount = std::fread( arrChunk, 1, sizeof( arrChunk ), LowLevelReportTestInternal::_s_pCapture ) ) > 0 )
+            {
                 text.append( arrChunk, readCount );
+            }
             return text;
         }
 

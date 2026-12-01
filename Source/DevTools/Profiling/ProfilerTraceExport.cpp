@@ -703,10 +703,14 @@ namespace sw
                     int32         number{ 0 };
                     if ( argument.find_first_not_of( "0123456789" ) == string::npos && StringUtil::parseInt( argument, number ) )
                         budget = static_cast<uint32>( number );
-                    else if ( expected<AbsolutePath, DevCommandFailure> read = DevCommandRegistrySubsystem::readDiskPathArgument( argument ); read.has_value() )
-                        recordPath = std::move( *read );
                     else
-                        return DevCommandFailure::make( read.error()._reason );
+                    {
+                        expected<AbsolutePath, DevCommandFailure> read = DevCommandRegistrySubsystem::readDiskPathArgument( argument );
+                        if ( read.has_value() )
+                            recordPath = std::move( *read );
+                        else
+                            return DevCommandFailure::make( read.error()._reason );
+                    }
                 }
                 float64  seconds{ 0.0 };
                 Duration length; // 큰 초는 나노초로 바꾸면 int64 를 넘으므로 범위를 보는 길로 바꾼다
@@ -724,10 +728,14 @@ namespace sw
                 int32         number{ 0 };
                 if ( argument.find_first_not_of( "0123456789" ) == string::npos && StringUtil::parseInt( argument, number ) )
                     frameCount = static_cast<uint32>( number );
-                else if ( expected<AbsolutePath, DevCommandFailure> read = DevCommandRegistrySubsystem::readDiskPathArgument( argument ); read.has_value() )
-                    path = std::move( *read );
                 else
-                    return DevCommandFailure::make( read.error()._reason );
+                {
+                    expected<AbsolutePath, DevCommandFailure> read = DevCommandRegistrySubsystem::readDiskPathArgument( argument );
+                    if ( read.has_value() )
+                        path = std::move( *read );
+                    else
+                        return DevCommandFailure::make( read.error()._reason );
+                }
             }
             return ProfilerTraceExport::saveRecentFrames( engine::getSubsystem<FrameProfilerSubsystem>(), frameCount, path, "Game" );
         }
@@ -942,8 +950,9 @@ namespace sw
         ProfilerTraceMeta meta = makeCurrentMeta( session._longRecordingProcessName );
         meta._bTruncated       = bTruncated;
 
-        const AbsolutePath savedPath = session._longRecordingPath.empty() ? makeDefaultTracePath( "trace", meta._wallUnixMilliseconds ) : session._longRecordingPath;
-        if ( const DevCommandResult written = writeTraceFile( savedPath, listThread, listFrameBegin, collectSlotNames( profiler ), meta ); written.has_value() == false )
+        const AbsolutePath     savedPath = session._longRecordingPath.empty() ? makeDefaultTracePath( "trace", meta._wallUnixMilliseconds ) : session._longRecordingPath;
+        const DevCommandResult written   = writeTraceFile( savedPath, listThread, listFrameBegin, collectSlotNames( profiler ), meta );
+        if ( written.has_value() == false )
         {
             SW_LOG_ERROR_ID( "ProfilerTraceExport.TraceRecordingCouldNot", "Trace recording could not be written: %#", written.error()._reason );
             return false;
@@ -1048,7 +1057,8 @@ namespace sw
         for ( size_t index = 0; index < listInput.size(); ++index )
         {
             unique_ptr<MergeSource> pSource = make_unique<MergeSource>();
-            if ( const expected<void> read = Internal::readMergeSource( listInput[index], index, *pSource ); read.has_value() == false )
+            const expected<void>    read    = Internal::readMergeSource( listInput[index], index, *pSource );
+            if ( read.has_value() == false )
             {
                 StringBuilder<constant::buffer::kMax32> inputBuilder;
                 inputBuilder.appendFormat( "input %#: ", index );

@@ -245,7 +245,9 @@ SW_TEST_CASE( MaterialPackingTest, FallbackElementStaysInsideStride )
     const vector<uint8> bytesShort = MaterialPacking::makeFallbackElement( listMember, 15 );
     SW_REQUIRE_EQUAL( size_t{ 15 }, bytesShort.size() );
     for ( const uint8 byte : bytesShort )
+    {
         SW_EXPECT_EQUAL( uint8{ 0 }, byte );
+    }
 
     SW_EXPECT_TRUE( MaterialPacking::makeFallbackElement( listMember, 0 ).empty() );
 }

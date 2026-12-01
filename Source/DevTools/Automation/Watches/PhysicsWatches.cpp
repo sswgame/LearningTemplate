@@ -97,22 +97,26 @@ namespace sw
                 const GameObject* pTarget = query.findTargetObject( outValue );
                 if ( pTarget == nullptr )
                     return false;
-                if ( const RigidBodyComponent* pBody = pTarget->getComponent<RigidBodyComponent>(); pBody != nullptr )
+                const RigidBodyComponent* pBody = pTarget->getComponent<RigidBodyComponent>();
+                if ( pBody != nullptr )
                 {
                     outValue.setNumber( static_cast<float64>( pBody->getLinearVelocity().getLength() ) );
                     return true;
                 }
-                if ( const RigidBody2DComponent* pBody2D = pTarget->getComponent<RigidBody2DComponent>(); pBody2D != nullptr )
+                const RigidBody2DComponent* pBody2D = pTarget->getComponent<RigidBody2DComponent>();
+                if ( pBody2D != nullptr )
                 {
                     outValue.setNumber( static_cast<float64>( pBody2D->getLinearVelocity().getLength() ) );
                     return true;
                 }
-                if ( const CharacterControllerComponent* pCharacter = pTarget->getComponent<CharacterControllerComponent>(); pCharacter != nullptr )
+                const CharacterControllerComponent* pCharacter = pTarget->getComponent<CharacterControllerComponent>();
+                if ( pCharacter != nullptr )
                 {
                     outValue.setNumber( static_cast<float64>( pCharacter->getVelocity().getLength() ) );
                     return true;
                 }
-                if ( const CharacterController2DComponent* pCharacter2D = pTarget->getComponent<CharacterController2DComponent>(); pCharacter2D != nullptr )
+                const CharacterController2DComponent* pCharacter2D = pTarget->getComponent<CharacterController2DComponent>();
+                if ( pCharacter2D != nullptr )
                 {
                     outValue.setNumber( static_cast<float64>( pCharacter2D->getVelocity().getLength() ) );
                     return true;
@@ -207,7 +211,9 @@ namespace sw
             }
             float3 offset{};
             for ( size_t column = 0; column < columns; ++column )
+            {
                 offset += listVertex[listVertex.size() - columns + column] - listVertex[column];
+            }
             outValue.setNumber( static_cast<float64>( float2{ offset._x, offset._z }.getLength() / static_cast<float32>( columns ) ) );
             return true;
         }

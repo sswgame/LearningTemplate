@@ -309,7 +309,7 @@ namespace sw
         bool    isEnded() const { return _match.getPhase() == MatchPhase::Ended; }
 
     private:
-        bool isValidPilot( int32 pilot ) const { return pilot >= 0 && pilot < static_cast<int32>( _listPilot.size() ); }
+        bool isValidPilot( int32 pilot ) const { return 0 <= pilot && pilot < static_cast<int32>( _listPilot.size() ); }
         void step( StepSeconds step );
         void spawnPilot( int32 pilot, bool bRespawn );
         void stepPilot( int32 pilot, StepSeconds step );

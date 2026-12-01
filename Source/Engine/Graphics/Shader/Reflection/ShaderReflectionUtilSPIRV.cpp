@@ -802,7 +802,7 @@ namespace sw
                 bStores = bStores || isStorage( pInst[1] ); // (포인터, …)
             else
             {
-                const bool bAtomic = op == SPIRVOp::AtomicLoad || ( op >= SPIRVOp::AtomicExchange && op <= SPIRVOp::AtomicXor ) || op == SPIRVOp::AtomicFlagTestAndSet ||
+                const bool bAtomic = op == SPIRVOp::AtomicLoad || ( SPIRVOp::AtomicExchange <= op && op <= SPIRVOp::AtomicXor ) || op == SPIRVOp::AtomicFlagTestAndSet ||
                                      op == SPIRVOp::AtomicFMinEXT || op == SPIRVOp::AtomicFMaxEXT || op == SPIRVOp::AtomicFAddEXT;
                 if ( bAtomic && count >= 4 )
                     bStores = bStores || isStorage( pInst[3] ); // (결과 타입, 결과, 포인터, …)

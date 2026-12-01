@@ -714,7 +714,7 @@ namespace sw
             if ( bBound == false )
             {
                 // 컴퓨트 쓰기 슬롯은 비워 두지 않는다 — 다시 받은 세트에 남은 디스크립터(놓은 버퍼)에 쓴다. 레이아웃이 partially-bound 라 검증 레이어도 보지 못한다.
-                const bool bComputeWrite = bCompute && bindingIndex >= vk::kUShift && bindingIndex < vk::kUShift + shaderslot::kComputeUAVSlotCount;
+                const bool bComputeWrite = bCompute && vk::kUShift <= bindingIndex && bindingIndex < vk::kUShift + shaderslot::kComputeUAVSlotCount;
                 const bool bDummyUniform = bUniform && bindingIndex < shaderslot::kConstantBufferSlotCount;
                 if ( bDummyUniform == false && bComputeWrite == false )
                     continue;

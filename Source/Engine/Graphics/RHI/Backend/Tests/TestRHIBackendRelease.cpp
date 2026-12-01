@@ -424,7 +424,9 @@ SW_TEST_CASE( RHIBindlessRegistryTest, DestroyDoesNotScanWholeTable )
 
     RHIBindlessRegistry<RHITextureHandle, RHIBindlessTextureOwnerOf> registry;
     for ( uint32 index = 0; index < kOwnerCount * kIndexPerOwner; ++index )
+    {
         SW_EXPECT_NOT_EQUAL( kInvalidDescriptorIndex, registry.allocate( static_cast<RHITextureHandle>( index % kOwnerCount + 1 ) ) );
+    }
 
     uint32          releasedCount{ 0 };
     const Stopwatch stopwatch;

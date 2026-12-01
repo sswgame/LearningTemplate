@@ -652,7 +652,9 @@ namespace sw
         {
             vector<T> listGathered;
             for ( ; first != last; ++first )
+            {
                 listGathered.emplace_back( *first );
+            }
             assign( std::make_move_iterator( listGathered.begin() ), std::make_move_iterator( listGathered.end() ) );
         }
         else
@@ -1044,7 +1046,9 @@ namespace sw
         {
             vector<T> listGathered;
             for ( ; first != last; ++first )
+            {
                 listGathered.emplace_back( *first );
+            }
             return insert( position, std::make_move_iterator( listGathered.begin() ), std::make_move_iterator( listGathered.end() ) );
         }
         else
@@ -1053,7 +1057,7 @@ namespace sw
             if constexpr ( std::is_pointer_v<InputIt> && std::is_same_v<std::remove_cv_t<std::remove_pointer_t<InputIt>>, T> )
             {
                 const T* pFirst = first;
-                if ( _size > 0 && pFirst >= _pData && pFirst < _pData + _size )
+                if ( _size > 0 && _pData <= pFirst && pFirst < _pData + _size )
                 {
                     vector<T> listCopy( first, last );
                     return insert( _pData + offset, std::make_move_iterator( listCopy.begin() ), std::make_move_iterator( listCopy.end() ) );
@@ -1076,7 +1080,9 @@ namespace sw
                 openGapInternal( offset, count );
                 T* pTarget = _pData + offset;
                 for ( ; first != last; ++first, ++pTarget )
+                {
                     sw_placement_new( pTarget ) T( *first );
+                }
             }
             else
             {

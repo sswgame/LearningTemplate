@@ -16,11 +16,11 @@ namespace sw
             /** @brief 16진 한 글자의 값입니다. 16진이 아니면 -1 입니다. */
             static int32 readHexDigit( utf8 character )
             {
-                if ( character >= '0' && character <= '9' )
+                if ( '0' <= character && character <= '9' )
                     return character - '0';
-                if ( character >= 'a' && character <= 'f' )
+                if ( 'a' <= character && character <= 'f' )
                     return character - 'a' + kDecimalDigitCount;
-                if ( character >= 'A' && character <= 'F' )
+                if ( 'A' <= character && character <= 'F' )
                     return character - 'A' + kDecimalDigitCount;
                 return kNotHexDigit;
             }

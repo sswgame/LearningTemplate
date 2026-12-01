@@ -195,6 +195,7 @@ namespace sw::editor
         const EditorSearchQuery query = EditorSearchQuery::parse( pattern );
         const string_view       text  = query._text;
         for ( const vector<EditorSearchItem>* pListItem : listSource )
+        {
             for ( const EditorSearchItem& item : *pListItem )
             {
                 if ( query.matchesFacets( item ) == false )
@@ -204,6 +205,7 @@ namespace sw::editor
                 else if ( matchesScattered( item._title, text ) || matchesScattered( item._category, text ) || matchesScattered( item._detail, text ) )
                     listScattered.push_back( &item );
             }
+        }
         outListFiltered.insert( outListFiltered.end(), listScattered.begin(), listScattered.end() );
     }
 

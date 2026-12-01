@@ -385,7 +385,9 @@ SW_TEST_CASE( RenderPipelineAssetTest, RequiredCapabilitiesMatchBackendTables )
         RenderPipelineAsset shipped;
         SW_REQUIRE_TRUE_MSG( shipped.load( AssetID{ string_view( id ) }, SerializeFormat::XML ), id.c_str() );
         for ( const RHIBackendInfo& info : RHIBackendInfoTable::kArrInfo )
+        {
             SW_EXPECT_TRUE_MSG( shipped.findUnsupportedCapabilities( info._capabilities ) == kNone, id.c_str() );
+        }
     }
 
     SW_EXPECT_LOG( "RenderPipelineAsset.PassCapabilityNotDeclared" );
@@ -484,10 +486,14 @@ SW_TEST_CASE( RenderPipelineAssetTest, UnreadAttachmentIsDiscardedAfterItsLastOp
         for ( const RenderGraphPassDesc& shippedPass : shipped.getGraphPass() )
         {
             for ( const hashed_string& name : shippedPass._listDiscardedAttachment )
+            {
                 SW_EXPECT_TRUE_MSG( false, name.c_str() ); // 읽는 쪽이 없어진 첨부다 — 의도한 것이면 골든으로 그림이 같은지 본다
+            }
         }
         for ( const RenderPassAttachment& attachment : shipped.getDesc()._listAttachment )
+        {
             SW_EXPECT_TRUE_MSG( attachment._bRenderPassLocal == SW_FALSE, attachment._name.c_str() );
+        }
     }
 }
 
@@ -505,7 +511,9 @@ SW_TEST_CASE( RenderPipelineAssetTest, ChildPipelineMergesItsBase )
     SW_REQUIRE_TRUE( pPresent != nullptr );
     // 부모가 나중에 더한 define(FXAA 등)은 물려받으니 개수가 아니라 지운 것 · 더한 것만 본다.
     for ( const utf8* pRemoved : { "SW_POST_BLOOM=1", "SW_POST_OUTLINE=1", "SW_POST_TONEMAP=1" } )
+    {
         SW_EXPECT_FALSE_MSG( VectorUtil::contains( pPresent->_listPermutation, string( pRemoved ) ), pRemoved );
+    }
     SW_EXPECT_TRUE( VectorUtil::contains( pPresent->_listPermutation, string( "SW_POST_DISPLAY_ENCODE=1" ) ) );
     SW_EXPECT_EQUAL( string( "engine/shaders/post_chain.hlsl" ), pPresent->_shaderPath.path() ); // 적지 않은 칸은 부모 것
 }
@@ -619,8 +627,10 @@ SW_TEST_CASE( RenderPipelineAssetTest, ViewPassTypeIsDeclaredOnce )
                 "<RenderPassAttachment _name=\"SceneColor\" _format=\"R16G16B16A16_FLOAT\" _clearColor=\"0,0,0,1\" _loadOp=\"Clear\"/>"
                 "<RenderPassAttachment _name=\"SceneDepth\" _format=\"D24_UNORM_S8_UINT\" _clearDepth=\"1\" _loadOp=\"Clear\"/></_listAttachment><_listPass>" );
     for ( const utf8* pName : { "First", "Second" } )
+    {
         xml.appendFormat( "<RenderGraphPassDesc _name=\"%#\" _type=\"ForwardOpaque\" _depthAttachment=\"SceneDepth\" %#><_listOutput><item>SceneColor</item></_listOutput></RenderGraphPassDesc>", pName,
                           RenderPipelineTestUtil::kOpaqueState );
+    }
     xml.append( "</_listPass></RenderPipelineDesc>" );
     RenderPipelineAsset opaque;
     SW_EXPECT_FALSE( RenderPipelineTestUtil::load( opaque, string( xml.view() ) ) );
@@ -938,7 +948,9 @@ SW_TEST_CASE( RenderPipelineAssetTest, NamedComputeBindingTakesValues )
         xml.appendFormat( "<RenderGraphPassDesc _name=\"Pass\" _type=\"%#\" _inputBinding=\"%#\" %#><_listInput>%#</_listInput><_listOutput><item>Out</item></_listOutput><_listValue>", type, binding,
                           ComputePassTestUtil::withShader(), inputs );
         for ( uint32 index = 0; index < valueCount; ++index )
+        {
             xml.appendFormat( "<RenderPassValue _name=\"g_Value%#\" _value=\"0.5\"/>", index );
+        }
         xml.append( "</_listValue></RenderGraphPassDesc></_listPass></RenderPipelineDesc>" );
         return string( xml.view() );
     };
@@ -981,7 +993,9 @@ SW_TEST_CASE( RenderPipelineAssetTest, FullscreenPassBindsByName )
         xml.appendFormat( "<RenderGraphPassDesc _name=\"Pass\" _type=\"Fullscreen\" _inputBinding=\"%#\" %# %#><_listInput>%#</_listInput><_listOutput><item>Out</item></_listOutput><_listValue>",
                           binding, shader, ComputePassTestUtil::kNoState, inputs );
         for ( uint32 index = 0; index < valueCount; ++index )
+        {
             xml.appendFormat( "<RenderPassValue _name=\"Value%#\" _value=\"0.25\" _space=\"%#\"/>", index, index == 1 ? "SRGB" : "Linear" ); // 둘째 값은 적는 색 채널
+        }
         xml.append( "</_listValue></RenderGraphPassDesc></_listPass></RenderPipelineDesc>" );
         return string( xml.view() );
     };
@@ -1841,7 +1855,7 @@ SW_TEST_CASE( RenderPipelineAssetTest, DecalPassWritesTheDBuffer )
         size_t dbufferReadCount = 0;
         for ( const RenderGraphPassDesc::ResolvedAttachment& input : listPass[baseIndex]._listResolvedInput )
         {
-            dbufferReadCount += ( input._role >= EngineTextureRole::DBufferA && input._role <= EngineTextureRole::DBufferC ) ? 1u : 0u;
+            dbufferReadCount += ( EngineTextureRole::DBufferA <= input._role && input._role <= EngineTextureRole::DBufferC ) ? 1u : 0u;
         }
         SW_EXPECT_EQUAL( size_t( 3 ), dbufferReadCount );
     }
@@ -1870,13 +1884,17 @@ SW_TEST_CASE( RenderPipelineAssetTest, VolumetricCloudsFeedTheSkyPass )
         const hashed_string& output    = listPass[cloudIndex]._listResolvedColorOutput[0]._attachment;
         bool                 bSkyReads = false;
         for ( const RenderGraphPassDesc::ResolvedAttachment& input : listPass[skyIndex]._listResolvedInput )
+        {
             bSkyReads = bSkyReads || ( input._attachment == output && input._role == EngineTextureRole::SkyClouds );
+        }
         SW_EXPECT_TRUE( bSkyReads );
     }
     RenderPipelineAsset flat;
     SW_REQUIRE_TRUE( flat.load( AssetID{ "engine/pipeline/forward2dpipeline.xml" }, SerializeFormat::XML ) );
     for ( const RenderGraphPassDesc& pass : flat.getGraphPass() )
+    {
         SW_EXPECT_TRUE( pass._type != RenderPassKind::VolumetricClouds );
+    }
 }
 
 /**
@@ -1915,11 +1933,15 @@ SW_TEST_CASE( RenderPipelineAssetTest, SkyAtmosphereLutsFeedSkyAndFog )
         SW_REQUIRE_TRUE( viewIndex < skyIndex && aerialIndex < fogIndex && fogIndex < listPass.size() );
         bool bSkyReadsView = false;
         for ( const RenderGraphPassDesc::ResolvedAttachment& input : listPass[skyIndex]._listResolvedInput )
+        {
             bSkyReadsView = bSkyReadsView || input._role == EngineTextureRole::SkyView;
+        }
         SW_EXPECT_TRUE( bSkyReadsView );
         bool bFogReadsAerial = false;
         for ( const RenderGraphPassDesc::ResolvedAttachment& input : listPass[fogIndex]._listResolvedInput )
+        {
             bFogReadsAerial = bFogReadsAerial || input._role == EngineTextureRole::SkyAerialPerspective;
+        }
         SW_EXPECT_TRUE( bFogReadsAerial );
     }
 }

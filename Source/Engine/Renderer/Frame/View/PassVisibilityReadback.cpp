@@ -111,7 +111,9 @@ namespace sw
         meta._batchCount   = batchCount;
         uint32 candidates  = 0;
         for ( const GPUMeshBatch& batch : listBatch )
+        {
             candidates += batch._instanceCount;
+        }
         meta._candidateInstances = candidates;
         meta._hiddenMask         = _hiddenMaskFrame == frameNumber ? _hiddenMask : 0u;
         meta._bCullReasons       = bCullReasons ? SW_TRUE : SW_FALSE;

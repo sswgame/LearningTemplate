@@ -321,8 +321,11 @@ namespace sw
             /** @brief 받기 쉼 · 연결 시한 · 우아한 종료 상한을 넘었으면 닫습니다(잠금 안, 주기 점검). */
             void closeIfExpiredLocked( MonotonicNanoseconds now, Duration idleTimeout, HANDLE completionPort )
             {
-                if ( const optional<StreamCloseReason> reason = findExpiredCloseLocked( now, idleTimeout ); reason.has_value() )
-                    closeSocketLocked( *reason, true, completionPort );
+                {
+                    const optional<StreamCloseReason> reason = findExpiredCloseLocked( now, idleTimeout );
+                    if ( reason.has_value() )
+                        closeSocketLocked( *reason, true, completionPort );
+                }
             }
 
             /** @brief 보낼 바이트를 큐에 넣고 보내기를 겁니다(잠금 안). 살아 있는 열린 · 연결 중 연결이 아니면 닫힘이다. */

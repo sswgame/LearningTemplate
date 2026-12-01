@@ -207,7 +207,8 @@ namespace sw
 
                 ServiceStoreResult applyWrites( const ServiceTransaction& transaction, ServiceCommitInfo& outInfo )
                 {
-                    if ( const ServiceStoreResult ranged = validateRanges( transaction.getWrites(), outInfo ); ranged != ServiceStoreResult::Ok )
+                    const ServiceStoreResult ranged = validateRanges( transaction.getWrites(), outInfo );
+                    if ( ranged != ServiceStoreResult::Ok )
                         return ranged;
                     SQLResult  result                    = _connection.execute( _connection.getDialect()._pNextCommitVersion, nullptr, 0, &_rowSet );
                     const bool bCommitVersionUnavailable = result != SQLResult::Ok || _rowSet._listRow.empty() || _rowSet._listRow[0].empty();
@@ -342,13 +343,15 @@ namespace sw
             return unexpected( driver.error() );
         ISQLDriver* const    pDriver = *driver;
         vector<SQLMigration> listMigration;
-        if ( expected<void> result = SQLMigrationRunner::loadMigrations( migrationFolder, pDriver->getName(), listMigration ); result.has_value() == false )
+        expected<void>       result = SQLMigrationRunner::loadMigrations( migrationFolder, pDriver->getName(), listMigration );
+        if ( result.has_value() == false )
             return result;
         expected<unique_ptr<ISQLConnection>> connection = pDriver->openConnection( settings._connection, settings._secret );
         if ( connection.has_value() == false )
             return unexpected( connection.error() );
-        if ( expected<void> result = SQLMigrationRunner::apply( **connection, listMigration, now ); result.has_value() == false )
-            return result;
+        expected<void> applyResult = SQLMigrationRunner::apply( **connection, listMigration, now );
+        if ( applyResult.has_value() == false )
+            return applyResult;
         connection->reset();
         return _pool.initialize( pDriver, settings );
     }

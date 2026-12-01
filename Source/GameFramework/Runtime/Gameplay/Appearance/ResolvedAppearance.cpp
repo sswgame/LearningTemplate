@@ -329,7 +329,9 @@ namespace sw
                 VectorUtil::removeIf( out._listBoneProportion, []( const ResolvedBoneProportion& proportion )
                 { return proportion._owner.empty(); } );
                 for ( const BodyChannelValue& value : listValue )
+                {
                     out._listBoneProportion.push_back( ResolvedBoneProportion{ hashed_string{}, value._channel, value._value } );
+                }
             }
 
             /**

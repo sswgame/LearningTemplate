@@ -112,7 +112,9 @@ namespace sw
         {
             // 플레이 중에 세션이 닫혔다 — 닫힌 창구로 보내지 않고, 부지가 오지 않을 답을 기다리지 않게 한다(뒤에 낸 편집도 여기서 버린다).
             for ( HousingPlotComponent* pPlot : _listPlotComponent )
+            {
                 pPlot->abandonNetRequests();
+            }
             return;
         }
         // 붙기 전에 낸 요청(첫 프레임의 차지)은 버리지 않고 부지에 남겨 둔다 — 버리면 답이 없어 남의 부지로 읽힌다(nethousing).

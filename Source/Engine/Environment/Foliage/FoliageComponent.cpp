@@ -140,7 +140,9 @@ namespace sw
                     vertex._arrUV[0]       = arrCorner[corner][0] * 0.5f + 0.5f;
                     vertex._arrUV[1]       = 0.5f - arrCorner[corner][1] * 0.5f;
                     for ( float32& channel : vertex._arrColor )
+                    {
                         channel = 1.0f;
+                    }
                 }
                 shared_ptr<Mesh> card = Mesh::create( MeshCPUAccess::Keep );
                 return card->setGeometry( std::move( listVertex ), vector<uint32>{ 0, 1, 2, 0, 2, 3 } ) ? card : nullptr;
@@ -186,7 +188,9 @@ namespace sw
                 }
                 uint64 visibleEntryCount = 0;
                 for ( uint32 entry = 0; entry < entryCount; ++entry )
+                {
                     visibleEntryCount += batch.isEntryVisible( entry ) ? 1u : 0u;
+                }
                 return static_cast<uint64>( indexCount / 3u ) * visibleEntryCount;
             }
 
@@ -335,7 +339,9 @@ namespace sw
         for ( Cell& cell : _listCell )
         {
             for ( const unique_ptr<MeshInstanceBatch>& pBatch : cell._listBatch )
+            {
                 pBatch->setOwnerComponent( this, _renderFlags );
+            }
         }
         // 켜고 끄기는 배치를 바꾸지 않는다. 셀을 다시 만들지 않고 빌더가 다시 확인하게만 한다.
         if ( propertyName == getActivePropertyName() )
@@ -377,7 +383,9 @@ namespace sw
         for ( Cell& cell : _listCell )
         {
             for ( const unique_ptr<MeshInstanceBatch>& pBatch : cell._listBatch )
+            {
                 pBatch->markAllEntriesDirty();
+            }
         }
     }
 
@@ -579,7 +587,9 @@ namespace sw
             for ( Cell& cell : _listCell )
             {
                 for ( const unique_ptr<MeshInstanceBatch>& pBatch : cell._listBatch )
+                {
                     listBatch.push_back( pBatch.get() );
+                }
             }
             _pPrimitiveRegistry->removeInstanceBatches( vector_reference<PrimitiveBatch* const>( listBatch.data(), listBatch.size() ) );
         }
@@ -666,7 +676,9 @@ namespace sw
             for ( size_t meshIndex = 0; meshIndex < layer._listMesh.size(); ++meshIndex )
             {
                 for ( const FoliageSection& section : layer._listMesh[meshIndex]._listSection )
+                {
                     materials._listMeshSection[meshIndex].push_back( FoliageComponentInternal::makeLayerMaterial( section._materialPath, layer._tint ) );
+                }
                 // 카드 · 머티리얼은 `applyLayerInstances` 가 같은 로드의 메시로 만든다 — 견줄 값도 같은 로드에서 읽는다.
                 if ( meshIndex < _listLayerMeshLoad[layerIndex].size() )
                     materials._listBuiltImpostor[meshIndex] = FoliageComponentInternal::findLoadedImpostor( _listLayerMeshLoad[layerIndex][meshIndex] );
@@ -730,7 +742,9 @@ namespace sw
         if ( pTerrain == nullptr )
         {
             for ( uint32 layerIndex = 0; layerIndex < layerCount; ++layerIndex )
+            {
                 computeLayerInstances( layerIndex, nullptr, pDirtyArea, nullptr, outListLayerInstance[layerIndex] );
+            }
             return;
         }
         // 포크-조인이다 — 스테이지를 만들고 레이어마다 태스크를 내어 기다리는 대신 병렬 for 하나로 낸다(부르는 스레드도 함께 돈다, 언리얼 ParallelFor).
@@ -848,9 +862,13 @@ namespace sw
             const float32   height = layer._swayHeight * float3{ world._21, world._22, world._23 }.getLength(); // 흔들림이 다 차는 높이가 식물의 키다
             bool            bCut   = false;
             for ( const CutArea& area : _listCutArea )
+            {
                 bCut = bCut || isTouchedByCut( world.getTranslation(), height, origin + area._offset, area._radius );
+            }
             for ( const unique_ptr<MeshInstanceBatch>& pBatch : cell._listBatch )
+            {
                 pBatch->setEntryVisible( entry, bCut == false );
+            }
         }
     }
 
@@ -860,7 +878,9 @@ namespace sw
         for ( const Cell& cell : _listCell )
         {
             for ( uint32 entry = 0; entry < cell._instanceCount && cell._listBatch.empty() == false; ++entry )
+            {
                 _cutInstanceCount += cell._listBatch.front()->isEntryVisible( entry ) ? 0u : 1u;
+            }
         }
     }
 
@@ -882,7 +902,9 @@ namespace sw
                 if ( isTouchedByCut( world.getTranslation(), height, center, radius ) == false )
                     continue;
                 for ( const unique_ptr<MeshInstanceBatch>& pBatch : cell._listBatch )
+                {
                     pBatch->setEntryVisible( entry, false );
+                }
                 ++newlyCutCount;
             }
         }
@@ -914,7 +936,9 @@ namespace sw
         if ( readState( archive ) == false )
             return; // 까닭은 읽기가 남겼다
         for ( Cell& cell : _listCell )
+        {
             applyCuts( cell );
+        }
         countCutInstances();
     }
 
@@ -944,7 +968,9 @@ namespace sw
             return;
         _listCutArea.resize( keptCount );
         for ( Cell& cell : _listCell )
+        {
             applyCuts( cell );
+        }
         countCutInstances();
     }
 
@@ -979,7 +1005,9 @@ namespace sw
             cell._bHasImpostor = SW_TRUE;
         }
         for ( const unique_ptr<MeshInstanceBatch>& pBatch : cell._listBatch )
+        {
             pBatch->setOwnerComponent( this, _renderFlags );
+        }
         float3  minimum{ MathUtil::kMaxFloat, MathUtil::kMaxFloat, MathUtil::kMaxFloat };
         float3  maximum{ MathUtil::kMinFloat, MathUtil::kMinFloat, MathUtil::kMinFloat };
         float32 maxScale{ 0.0f };
@@ -1009,7 +1037,9 @@ namespace sw
         if ( _listCutArea.empty() == false )
             applyCuts( cell ); // 지형 편집 · 다시 읽기로 다시 만든 셀도 벤 자리는 벤 채다
         for ( const unique_ptr<MeshInstanceBatch>& pBatch : cell._listBatch )
+        {
             _pPrimitiveRegistry->addInstanceBatch( pBatch.get() );
+        }
         return cell;
     }
 
@@ -1023,7 +1053,9 @@ namespace sw
                 if ( _listCell[cellIndex]._layerIndex != layerIndex || listKeep[cellIndex] == SW_TRUE )
                     continue;
                 for ( const unique_ptr<MeshInstanceBatch>& pBatch : _listCell[cellIndex]._listBatch )
+                {
                     listRemoved.push_back( pBatch.get() );
+                }
             }
             _pPrimitiveRegistry->removeInstanceBatches( vector_reference<PrimitiveBatch* const>( listRemoved.data(), listRemoved.size() ) );
         }
@@ -1097,7 +1129,9 @@ namespace sw
             for ( vector<unique_ptr<EnvironmentMaterial>>& listSectionMaterial : materials._listMeshSection )
             {
                 for ( unique_ptr<EnvironmentMaterial>& pMaterial : listSectionMaterial )
+                {
                     applyLayerView( *pMaterial );
+                }
             }
             // 임포스터는 흔들리지 않는다(먼 거리). 페이드와 뿌리 그늘 높이(메시의 흔들림 높이 — 메시 LOD 와 같은 밝기)만 레이어 값이다.
             for ( unique_ptr<EnvironmentMaterial>& pImpostor : materials._listMeshImpostor )
@@ -1112,7 +1146,9 @@ namespace sw
     {
         uint32 count{ 0 };
         for ( const Cell& cell : _listCell )
+        {
             count += ( cell._bHasImpostor == SW_TRUE && cell._listBatch.back()->isVisible() ) ? 1u : 0u;
+        }
         return count;
     }
 
@@ -1122,7 +1158,9 @@ namespace sw
         for ( const Cell& cell : _listCell )
         {
             for ( const unique_ptr<MeshInstanceBatch>& pBatch : cell._listBatch )
+            {
                 count += FoliageComponentInternal::countBatchTriangles( *pBatch, cell._instanceCount );
+            }
         }
         return count;
     }
@@ -1133,7 +1171,9 @@ namespace sw
         for ( const Cell& cell : _listCell )
         {
             for ( const unique_ptr<MeshInstanceBatch>& pBatch : cell._listBatch )
+            {
                 count += pBatch->isVisible() ? 1u : 0u;
+            }
         }
         return count;
     }

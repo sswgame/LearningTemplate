@@ -35,7 +35,9 @@ SW_TEST_CASE( GPUInstanceRingTest, ShrinkThenGrowCatchesUpTheTail )
     // 발행 1 — 슬롯 A, 길이 5. 손잡이를 쥐어 다음 두 발행이 다른 슬롯을 고르게 한다.
     vector<GPUInstance>& first = ring.acquireWrite();
     for ( uint32 slot = 0; slot < 5u; ++slot )
+    {
         first.push_back( Util::makeInstance( static_cast<float32>( slot ) ) );
+    }
     shared_ptr<const vector<GPUInstance>> pFirst = ring.publish( true, {} );
 
     // 발행 2 — 슬롯 B, 길이 3(바뀐 구간 없음).
@@ -72,7 +74,9 @@ SW_TEST_CASE( GPUInstanceRingTest, SameLengthCopiesOnlyDirtyRuns )
 
     vector<GPUInstance>& first = ring.acquireWrite();
     for ( uint32 slot = 0; slot < 4u; ++slot )
+    {
         first.push_back( Util::makeInstance( static_cast<float32>( slot ) ) );
+    }
     (void)ring.publish( true, {} );
 
     // 발행 2 — 새 슬롯(통째로 맞춘 뒤) 칸 2 만 바꾼다.

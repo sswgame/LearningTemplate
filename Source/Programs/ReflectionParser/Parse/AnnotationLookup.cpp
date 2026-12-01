@@ -107,7 +107,9 @@ namespace sw
             static void appendNameList( vector<string>& outList, const string_view value )
             {
                 for ( const string_view token : splitList( value ) )
+                {
                     outList.emplace_back( token );
+                }
             }
 
             /** @brief 쉼표 · 세미콜론으로 나눈 별칭(이름을 바꾸기 전의 이름)들을 붙입니다. `Alias = "OldA, OldB"`. */
@@ -680,7 +682,9 @@ namespace sw
         // 따옴표 안의 `\"` 는 따옴표를 닫지 않는다. 닫는 것으로 세면 그 뒤의 쉼표에서 토큰이 갈라진다(뒷조각은 "모르는 토큰").
         vector<string> listToken;
         for ( const string_view token : StringUtil::split( args, ",", { ._bTrim = true, ._bDropEmpty = true, ._quote = '"', ._bQuoteEscape = true } ) )
+        {
             listToken.emplace_back( token );
+        }
         return listToken;
     }
 

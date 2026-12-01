@@ -32,7 +32,7 @@ namespace sw
 
     const CityHouseLevelDef* CityCatalog::findHouseLevel( int32 level ) const
     {
-        return level >= 0 && level < static_cast<int32>( _listHouseLevel.size() ) ? &_listHouseLevel[static_cast<size_t>( level )] : nullptr;
+        return 0 <= level && level < static_cast<int32>( _listHouseLevel.size() ) ? &_listHouseLevel[static_cast<size_t>( level )] : nullptr;
     }
 
     bool CityCatalog::loadRules( const XMLNode& node, ValidationContext& context )

@@ -491,7 +491,8 @@ namespace sw::editor
             {
                 decl._kindMask = static_cast<uint16>( decl._kindMask | Internal::toKindBit( kind ) );
             }
-            if ( const string* pSelector = prop.findCustomMeta( s_selectorKey ); pSelector != nullptr )
+            const string* pSelector = prop.findCustomMeta( s_selectorKey );
+            if ( pSelector != nullptr )
             {
                 const PropertyInfo* pSelectorProp = type.findPropertyInHierarchy( hashed_string{ pSelector->c_str() } );
                 const EnumInfo*     pEnum         = pSelectorProp != nullptr ? editor::getSubsystem<TypeRegistry>().findEnum( pSelectorProp->_typeName ) : nullptr;
@@ -519,27 +520,31 @@ namespace sw::editor
             {
                 return unexpected( Error{ ErrorKind::InvalidArgument, "ShapeRange is only for Shape=Cone/Capsule/Rect", prop._name.view() } );
             }
-            if ( const string* pAxes = prop.findCustomMeta( s_axesKey ); pAxes != nullptr )
+            const string* pAxes = prop.findCustomMeta( s_axesKey );
+            if ( pAxes != nullptr )
             {
                 const optional<PropertyShapeAxes> axes = Internal::findAxes( *pAxes );
                 if ( axes.has_value() == false )
                     return unexpected( Error{ ErrorKind::InvalidArgument, "ShapeAxes is Local, World or Yaw", prop._name.view() } );
                 decl._axes = *axes;
             }
-            if ( const string* pOrigin = prop.findCustomMeta( s_originKey ); pOrigin != nullptr )
+            const string* pOrigin = prop.findCustomMeta( s_originKey );
+            if ( pOrigin != nullptr )
             {
                 if ( decl._kind != PropertyShapeKind::Capsule || bSelected || ( *pOrigin != "Base" && *pOrigin != "Center" ) )
                     return unexpected( Error{ ErrorKind::InvalidArgument, "ShapeOrigin is Base or Center, only for a single Shape=Capsule", prop._name.view() } );
                 decl._bBaseOrigin = *pOrigin == "Base" ? 1 : 0;
             }
-            if ( const string* pCenter = prop.findCustomMeta( s_centerKey ); pCenter != nullptr )
+            const string* pCenter = prop.findCustomMeta( s_centerKey );
+            if ( pCenter != nullptr )
             {
                 const PropertyInfo* pCenterProp = type.findPropertyInHierarchy( hashed_string{ pCenter->c_str() } );
                 if ( pCenterProp == nullptr || Internal::isVectorType( *pCenterProp ) == false )
                     return unexpected( Error{ ErrorKind::InvalidArgument, "ShapeCenter needs a float3 or float2 property of the same type", prop._name.view() } );
                 decl._pCenterProperty = pCenterProp;
             }
-            if ( const string* pRotation = prop.findCustomMeta( s_rotationKey ); pRotation != nullptr )
+            const string* pRotation = prop.findCustomMeta( s_rotationKey );
+            if ( pRotation != nullptr )
             {
                 const PropertyInfo* pRotationProp = type.findPropertyInHierarchy( hashed_string{ pRotation->c_str() } );
                 const bool          bAccepted     = pRotationProp != nullptr && ( Internal::isSpatialType( *pRotationProp ) || Internal::isPlainType( *pRotationProp, Internal::getAngleTypeName() ) );
@@ -547,7 +552,8 @@ namespace sw::editor
                     return unexpected( Error{ ErrorKind::InvalidArgument, "ShapeRotation needs a float3 (Euler angles in radians) or Radians (turn about local Z) property of the same type", prop._name.view() } );
                 decl._pRotationProperty = pRotationProp;
             }
-            if ( const string* pScale = prop.findCustomMeta( s_scaleKey ); pScale != nullptr )
+            const string* pScale = prop.findCustomMeta( s_scaleKey );
+            if ( pScale != nullptr )
             {
                 const optional<PropertyShapeScaleRule> rule      = Internal::findScaleRule( *pScale );
                 const bool                             bScalable = VectorUtil::containsIf( listKind, []( PropertyShapeKind kind ) // 반각 · 방향은 배율과 상관없다

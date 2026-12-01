@@ -200,7 +200,9 @@ namespace sw::editor
                 VectorUtil::addUnique( listPath, span._listPath[index] );
             }
             for ( const string& path : listPath )
+            {
                 PropertyGridEditRecorderInternal::recordPath( transaction, span, listChanged, listAfter, path );
+            }
         }
         inoutListSpan.clear();
     }

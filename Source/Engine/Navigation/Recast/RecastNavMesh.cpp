@@ -254,7 +254,7 @@ namespace sw
                         continue;
                     // Detour 는 링크의 끝을 이 타일과 여덟 이웃에서만 찾는다(`connectExtOffMeshLinks`) — 더 먼 끝은 조용히 이어지지 않는다. 스트리밍 월드의 다리 · 문도 같은 규칙이다.
                     const float32 tileSize    = tileBounds._max._x - tileBounds._min._x;
-                    const bool    bEndInReach = link._end._x >= tileBounds._min._x - tileSize && link._end._x < tileBounds._max._x + tileSize && link._end._z >= tileBounds._min._z - tileSize &&
+                    const bool    bEndInReach = tileBounds._min._x - tileSize <= link._end._x && link._end._x < tileBounds._max._x + tileSize && tileBounds._min._z - tileSize <= link._end._z &&
                                              link._end._z < tileBounds._max._z + tileSize;
                     if ( bEndInReach == false )
                     {

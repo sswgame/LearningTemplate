@@ -151,7 +151,8 @@ namespace sw
 
     expected<void> AutomationScratchWorkspace::prepare( const AutomationScratchFolder& folder )
     {
-        if ( expected<void> valid = ValidationContext::validateToExpected( folder, {} ); valid.has_value() == false )
+        expected<void> valid = ValidationContext::validateToExpected( folder, {} );
+        if ( valid.has_value() == false )
             return valid;
         const AssetPaths&  assetPaths = engine::getSubsystem<AssetPaths>();
         const AbsolutePath sourceDir  = assetPaths.getRootFolderPath().join( folder._sourceID );
@@ -210,7 +211,9 @@ namespace sw
             }
         }
         for ( const AutomationScratchWorkspaceInternal::CopiedIdentity& identity : listIdentity )
+        {
             AssetIndex::record( identity._guid, identity._assetID ); // 사본끼리의 GUID 참조가 파일 감시를 기다리지 않고 풀린다
+        }
         if ( AutomationScratchSubsystem* const pCounter = engine::findSubsystem<AutomationScratchSubsystem>() )
             (void)pCounter->_prepareCount.fetch_add( 1 );
         return {};
@@ -227,7 +230,9 @@ namespace sw
         {
             size_t end = cursor;
             while ( end < text.size() && isWordCharacter( text[end] ) )
+            {
                 ++end;
+            }
             const string_view         word = text.substr( cursor, end - cursor );
             const optional<AssetGUID> guid = AssetGUID::tryParse( word );
             const auto                copy = guid.has_value() ? mapGUID.find( *guid ) : mapGUID.end();

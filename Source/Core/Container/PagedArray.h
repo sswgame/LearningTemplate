@@ -239,20 +239,26 @@ namespace sw
         explicit PagedArray( size_type count )
         {
             for ( size_type index = 0; index < count; ++index )
+            {
                 emplace_back();
+            }
         }
 
         PagedArray( size_type count, const T& value )
         {
             for ( size_type index = 0; index < count; ++index )
+            {
                 emplace_back( value );
+            }
         }
 
         template <class InputIt, typename = std::enable_if_t<kIsInputIterator<InputIt>>>
         PagedArray( InputIt first, InputIt last )
         {
             for ( ; first != last; ++first )
+            {
                 emplace_back( *first );
+            }
         }
 
         PagedArray( std::initializer_list<T> init )
@@ -417,7 +423,9 @@ namespace sw
         void releaseChunks()
         {
             for ( T* pChunk : _listChunk )
+            {
                 AllocTraits::deallocate( _allocator, pChunk, kElementPerChunk );
+            }
             _listChunk.clear();
         }
 

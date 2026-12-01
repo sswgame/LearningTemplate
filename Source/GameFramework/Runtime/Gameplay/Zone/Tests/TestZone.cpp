@@ -173,7 +173,9 @@ SW_TEST_CASE( ZoneTest, RiderRoleFollowsMountingInside )
                                                                                      {"do", "ability.removeEffect()"}
     } ) );
     for ( ZoneModuleDef& module : profile._listModule )
+    {
         module._target = ZoneTargetRole::Riders;
+    }
     ZoneCompiledProfile compiled;
     SW_REQUIRE_TRUE( compiled.compile( profile, "test", &fixture._catalog ) );
 
@@ -547,14 +549,18 @@ SW_TEST_CASE( ZoneTest, TagPostProcessFadesWithTag )
     pSystem->runFramePass( fixture._manager, 0.0f );
     SW_EXPECT_NEAR( 0.2f, pScreen->getWeight(), 1.0e-5f ); // 일시정지 — 옮기지 않는다
     for ( int32 index = 0; index < 10; ++index )
+    {
         pSystem->runFramePass( fixture._manager, step );
+    }
     SW_EXPECT_NEAR( 1.0f, pScreen->getWeight(), 1.0e-6f );
 
     fixture._pHero->getOwnedTagCounts().updateCount( "State.Poisoned"_tag, -1 );
     pSystem->runFramePass( fixture._manager, step );
     SW_EXPECT_NEAR( 0.9f, pScreen->getWeight(), 1.0e-5f ); // 0.1 / 1
     for ( int32 index = 0; index < 20; ++index )
+    {
         pSystem->runFramePass( fixture._manager, step );
+    }
     SW_EXPECT_NEAR( 0.0f, pScreen->getWeight(), 1.0e-6f );
 }
 
@@ -825,7 +831,9 @@ SW_TEST_CASE( ZoneTest, StreamingHeldBodyIsNotAnOccupant )
     ZoneOccupantIndex::addLayerReader( objects );           // 볼륨 하나가 읽는 자리
     objects.beginPlay();
     for ( uint32 frame = 0; frame < 60; ++frame )
+    {
         objects.update( 1.0f / 60.0f );
+    }
 
     vector<Component*>            listKey;
     vector<ZoneOccupantCandidate> listCandidate;
@@ -835,7 +843,9 @@ SW_TEST_CASE( ZoneTest, StreamingHeldBodyIsNotAnOccupant )
 
     setSource( float3{ 5.0f, 0.0f, 5.0f } ); // 셀이 올라 풀린다
     for ( uint32 frame = 0; frame < 60; ++frame )
+    {
         objects.update( 1.0f / 60.0f );
+    }
     SW_REQUIRE_FALSE( pCrate->isStreamingHeld() );
     ZoneOccupantIndex::queryCandidates( objects, 4.0f, 4.0f, 4.0f, 6.0f, 6.0f, listKey, listCandidate );
     SW_REQUIRE_EQUAL( static_cast<size_t>( 1 ), listCandidate.size() );

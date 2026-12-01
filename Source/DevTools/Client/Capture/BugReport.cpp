@@ -138,7 +138,9 @@ namespace sw
             {
                 StringBuilder<constant::buffer::kMax256> note;
                 for ( const string& word : listArgument )
+                {
                     note.appendFormat( "%#%#", note.size() == 0 ? "" : " ", word );
+                }
                 AbsolutePath directory;
                 if ( BugReport::capture( BugReport::makeInputs( note.view() ), directory ) == false )
                 {
@@ -194,14 +196,17 @@ namespace sw
                 if ( listArgument.size() > 1 || pHost == nullptr )
                     return DevCommandFailure::invalidArguments();
                 const AbsolutePath folder = listArgument.empty() ? BugReport::findLatestFolder( BugReport::getRoot() ) : FileUtil::toDiskPath( listArgument[0] );
-                if ( DevCommandResult moved = BugReport::goTo( engine::getSubsystem<SceneSubsystem>(), folder.str() ); moved.has_value() == false )
+                DevCommandResult   moved  = BugReport::goTo( engine::getSubsystem<SceneSubsystem>(), folder.str() );
+                if ( moved.has_value() == false )
                     return moved;
                 BugReport recorded;
                 if ( BugReport::readInfo( folder, recorded ) == false )
                     return DevCommandFailure::make( "bugreport.replay: could not read the report info (see the log)" );
                 const BugReportInputs current = BugReport::makeInputs( string_view{} );
                 for ( const string& line : BugReport::findEnvironmentMismatches( recorded, current._report ) )
+                {
                     SW_LOG_WARNING_ID( "BugReport.ReplayEnvironmentDiffers", "bugreport.replay: environment differs - %#", line );
+                }
                 if ( pHost->playSessionInput( engine::getSubsystem<InputSubsystem>(), folder.join( BugReport::kInputFileName ) ) == false )
                 {
                     StringBuilder<constant::buffer::kMax1024> reply;
@@ -391,7 +396,8 @@ namespace sw
 
         // 로거는 비동기다 — 비우지 않으면 bugreport 직전 줄이 사본에 없다.
         Logger::flushGlobalForCrash();
-        if ( ILogBackend* pSink = Logger::getGlobalBackend(); pSink != nullptr )
+        ILogBackend* pSink = Logger::getGlobalBackend();
+        if ( pSink != nullptr )
             inputs._logFilePath = FileUtil::toDiskPath( pSink->getLogFilePath() );
 
         if ( engine::isEveryEngineSubsystemBound() == false )
@@ -406,7 +412,8 @@ namespace sw
             inputs._backendFlag = pFlag != nullptr ? pFlag : "";
         }
         SceneSubsystem& sceneManager = engine::getSubsystem<SceneSubsystem>();
-        if ( Scene* pScene = sceneManager.getActiveScene(); pScene != nullptr )
+        Scene*          pScene       = sceneManager.getActiveScene();
+        if ( pScene != nullptr )
         {
             inputs._pSceneManager          = &sceneManager;
             inputs._report._scenePath      = pScene->getSourcePath();

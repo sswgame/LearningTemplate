@@ -52,7 +52,7 @@ namespace sw
                 if ( XMLFields::readProperties( node, forced, context ) == false )
                     return false;
                 const int32 index        = forced._index < 0 ? forced._index + _settings._floorCount : forced._index; // −1 은 마지막 층이다
-                const bool  bInsideFloor = index >= 0 && index < _settings._floorCount;
+                const bool  bInsideFloor = 0 <= index && index < _settings._floorCount;
                 if ( bInsideFloor == false )
                 {
                     context.addError( "RunMap.FloorIndexOutsideFloors", "<Floor index=\"%#\"> is outside the %# floors", forced._index, _settings._floorCount );
@@ -116,7 +116,7 @@ namespace sw
         float32 total = 0.0f;
         for ( const RunNodeRule& rule : settings._listRule )
         {
-            const bool bAllowed = floor >= rule._minFloor && floor <= rule._maxFloor && ( rule._bNoRepeat == SW_FALSE || rule._kind != previousKind );
+            const bool bAllowed = rule._minFloor <= floor && floor <= rule._maxFloor && ( rule._bNoRepeat == SW_FALSE || rule._kind != previousKind );
             total += bAllowed ? rule._weight : 0.0f;
         }
         if ( total <= 0.0f )
@@ -124,7 +124,7 @@ namespace sw
         float32 pick = random.nextFloat() * total;
         for ( const RunNodeRule& rule : settings._listRule )
         {
-            const bool bAllowed = floor >= rule._minFloor && floor <= rule._maxFloor && ( rule._bNoRepeat == SW_FALSE || rule._kind != previousKind );
+            const bool bAllowed = rule._minFloor <= floor && floor <= rule._maxFloor && ( rule._bNoRepeat == SW_FALSE || rule._kind != previousKind );
             if ( bAllowed == false )
                 continue;
             if ( pick < rule._weight )
@@ -246,7 +246,7 @@ namespace sw
 
     const RunNode* RunMap::findNode( int32 nodeIndex ) const
     {
-        return nodeIndex >= 0 && nodeIndex < static_cast<int32>( _listNode.size() ) ? &_listNode[static_cast<size_t>( nodeIndex )] : nullptr;
+        return 0 <= nodeIndex && nodeIndex < static_cast<int32>( _listNode.size() ) ? &_listNode[static_cast<size_t>( nodeIndex )] : nullptr;
     }
 
     bool RunMap::isFinished() const

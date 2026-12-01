@@ -187,7 +187,7 @@ namespace sw
     float32 DeterministicMathUtil::asin( float32 x ) noexcept
     {
         using Internal       = DeterministicMathUtilInternal;
-        const bool bInDomain = x >= -1.0f && x <= 1.0f; // NaN 도 여기서 걸린다
+        const bool bInDomain = -1.0f <= x && x <= 1.0f; // NaN 도 여기서 걸린다
         if ( bInDomain == false )
             return std::numeric_limits<float32>::quiet_NaN();
         const float64 angle = Internal::asinUnit( std::fabs( static_cast<float64>( x ) ) );
@@ -197,11 +197,11 @@ namespace sw
     float32 DeterministicMathUtil::acos( float32 x ) noexcept
     {
         using Internal       = DeterministicMathUtilInternal;
-        const bool bInDomain = x >= -1.0f && x <= 1.0f; // NaN 도 여기서 걸린다
+        const bool bInDomain = -1.0f <= x && x <= 1.0f; // NaN 도 여기서 걸린다
         if ( bInDomain == false )
             return std::numeric_limits<float32>::quiet_NaN();
         const float64 value = static_cast<float64>( x );
-        if ( value >= -0.5 && value <= 0.5 )
+        if ( -0.5 <= value && value <= 0.5 )
             return static_cast<float32>( Internal::kHalfPi - Internal::asinSeries( value ) );
         // 끝 쪽은 반각 공식으로 급수 범위(|z| <= 0.5) 안에 넣는다 — acos(x) = 2 asin(sqrt((1 - x) / 2)).
         if ( value > 0.0 )

@@ -260,12 +260,16 @@ SW_TEST_CASE( MeshPrimitiveTest, PrimitiveTangentsAreOrthonormalToNormals )
     // 이음매 표시: 평면은 이음매가 없고, 면마다 노멀이 갈린 큐브의 정점은 모두 이음매다.
     const sw::shared_ptr<sw::Mesh> flatPlane = sw::PrimitiveMeshBuilder::createPrimitive( "Plane" ); // 도는 동안 메시가 산다(범위 for 의 임시 값은 첫 바퀴 전에 사라진다)
     for ( const sw::MeshVertex& vertex : flatPlane->getCPUView().getVertices() )
+    {
         SW_EXPECT_FALSE( vertex.isOnSeam() );
+    }
     const sw::shared_ptr<sw::Mesh>    cube           = sw::PrimitiveMeshBuilder::createPrimitive( "Cube" );
     const sw::vector<sw::MeshVertex>& listCubeVertex = cube->getCPUView().getVertices();
     const sw::vector<uint32>&         listCubeIndex  = cube->getIndices();
     for ( const sw::MeshVertex& vertex : listCubeVertex )
+    {
         SW_EXPECT_TRUE( vertex.isOnSeam() );
+    }
     // 이음매 변: 큐브의 모서리(길이 1)만 이음매다 — 면의 대각선은 두 끝이 이음매여도 아니다.
     uint32 wrongEdgeCount = 0;
     for ( size_t corner = 0; corner < listCubeIndex.size(); ++corner )

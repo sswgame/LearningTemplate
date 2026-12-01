@@ -244,7 +244,8 @@ namespace sw
         scenarioArgument                    = scenarioList.has_value() ? string_view( *scenarioList ) : scenarioArgument;
         _reportPath                         = reportPath;
         _workingFolder                      = FileUtil::getCurrentPath();
-        if ( const GenericWindow* const pWindow = MainWindowSubsystem::findMainWindow(); pWindow != nullptr )
+        const GenericWindow* const pWindow  = MainWindowSubsystem::findMainWindow();
+        if ( pWindow != nullptr )
         {
             _startWindowWidth  = pWindow->getWidth();
             _startWindowHeight = pWindow->getHeight();
@@ -267,7 +268,9 @@ namespace sw
         vector<GlobalVariableInfo*> listVariable;
         engine::getSubsystem<GlobalVariableManager>().collectVariables( listVariable );
         for ( const GlobalVariableInfo* pVariable : listVariable )
+        {
             _listStartVariable.emplace_back( pVariable->_name, pVariable->getValueAsString() );
+        }
         // 대기 정책(`Config/Dev/DevConfig.json:_scenarioRun`)의 반복 실패 한도. 읽지 못하면 단계마다 읽기 오류로 끝낸다(`startStage`) — 그때 한도는 쓰이지 않는다
         // (읽기 오류에는 반복 열쇠가 없다). 1 은 그 자리를 채우는 값일 뿐이다.
         const expected<AutomationRunPolicy> runPolicy = AutomationRunPolicy::load();
@@ -321,7 +324,9 @@ namespace sw
             (void)AutomationStageResetRegistry::resetAll();
             // 앞 단계의 사본 폴더를 거둔다 — 패널 · 문서를 새로 만든 뒤라 연 파일이 없다. 남기면 이 프로세스의 색인 · Quick Open 이 원본과 같은 이름의 사본을 집는다.
             for ( const AutomationScratchFolder& folder : _pRunner->getScenario().getTestParams()._listScratchFolder )
+            {
                 (void)AutomationScratchWorkspace::discard( folder ); // 못 지우면 경고가 남는다 — 다음 단계의 prepare 는 자기 사본만 새로 만든다
+            }
             // 뷰 대상(풀 · 시간 누적 기록)은 여기서 버리지 않는다. 앞 단계의 기록도 이 단계의 로딩 프레임도 시나리오 시작 프레임에 한 번 버린다(`onFrameBegin`).
             // 단계 사이 초기화가 든 시간이다 - 다음 시나리오가 시작하기까지의 프레임(새 게임 · 첫 씬)은 그 실행의 timeline `start` 가 센다.
             SW_LOG_INFO_ID( "AutomationSessionSubsystem.StageResetTookMs", "[Scenario] stage reset took %#ms", static_cast<uint32>( ( SystemMonotonicClock::get().now() - resetStart ).toMilliseconds() ) );
@@ -332,10 +337,13 @@ namespace sw
         _pRunner->armHangWatchdog(); // 실제 프로세스를 구동하는 세션만 행 감시를 켠다(상한 + 유예 뒤 보고를 쓰고 종료 코드 12 로 끝낸다)
         _pRunner->startFromPath( AssetID{ _pChain->getCurrentPath() }, AutomationScenarioChain::makeStageReportPath( _reportPath, _pChain->getStageIndex(), _pChain->getStageCount() ) );
         // 겹친 정적 등록(감시 값 · 단계 · 차단 조건 …)이 있으면 단계를 돌리지 않는다 — 뒤의 등록이 조용히 빠진 채 도는 단계는 그 등록을 본 적이 없다. 단계마다 본다(뒤에 오른 모듈의 등록도).
-        if ( const vector<string> listRejected = collectRejectedStaticRegistrations(); listRejected.empty() == false && _pRunner->isActive() )
+        const vector<string> listRejected = collectRejectedStaticRegistrations();
+        if ( listRejected.empty() == false && _pRunner->isActive() )
         {
             for ( const string& rejectedLine : listRejected )
+            {
                 SW_LOG_ERROR_ID( "AutomationSessionSubsystem.RejectedRegistration", "[Scenario] %#", rejectedLine.c_str() );
+            }
             StringBuilder<constant::buffer::kMax256> reason;
             reason.appendFormat( "a static registration was rejected at startup: %#", listRejected.front() );
             _pRunner->finish( AutomationRunResult::failed( AutomationFailureKind::LoadError, reason.view(), {} ) );
@@ -354,7 +362,9 @@ namespace sw
             // 이 단계의 `<Launch>` 는 이 단계의 명령줄이다 — 아래 재시작의 사용자 설정 적용(`GameInstance` → `reapplyAll`)이 설정에 묶인 변수를 기본값으로 덮지 않게 한다.
             vector<string> listStageGlobal;
             for ( const AutomationAttribute& variable : _pRunner->getScenario().getTestParams()._listLaunchVariable )
+            {
                 listStageGlobal.push_back( variable._name );
+            }
             engine::getSubsystem<CommandLine>().setStageGlobalVariables( std::move( listStageGlobal ) );
             for ( const AutomationAttribute& variable : _pRunner->getScenario().getTestParams()._listLaunchVariable )
             {
@@ -607,7 +617,9 @@ namespace sw
                             static_cast<uint32>( _pChain->getSkippedResultCount() ), static_cast<uint32>( _pChain->getSkippedStageCount() ) );
             // 체인 끝 표 — 진 단계마다 판정 값 한 줄(실행기의 끝 줄 · 보고와 같은 값이다).
             for ( const string& failedLine : _pChain->describeFailedStages() )
+            {
                 SW_LOG_INFO_ID( "AutomationSessionSubsystem.ChainFailedStage", "[Scenario] chain failed stage %#", failedLine.c_str() );
+            }
         }
         return getAutomationExitCode( _pChain->getFinalResult() );
     }
@@ -746,7 +758,8 @@ namespace sw
             return;
         }
         // 상태 자리 변수(`-gv_editorStateDir` 등)를 그대로 넘기면 자식 모두가 한 자리를 함께 쓴다 — 사용자 데이터 뿌리와 같은 결함이라 띄우지 않는다.
-        if ( const optional<string> shared = AutomationUserDataRoot::findSharedStateArgument( params._listPassThroughArgument ); shared.has_value() )
+        const optional<string> shared = AutomationUserDataRoot::findSharedStateArgument( params._listPassThroughArgument );
+        if ( shared.has_value() )
         {
             SW_LOG_ERROR_ID( "AutomationUserData.SharedStateArgument", "[Scenario] -scenario-backends would hand '%#' to every backend child - they would share one state folder; drop it",
                              shared->c_str() );

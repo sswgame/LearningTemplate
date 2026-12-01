@@ -612,7 +612,9 @@ namespace sw::editor
                     {
                         listRunChain[chainIndex] = chainIndex;
                         for ( const uint32 fileIndex : ( *_pListChain )[chainIndex] )
+                        {
                             listChainBytes[chainIndex] += ( *_pListFile )[fileIndex]._byteCount;
+                        }
                     }
                     const auto isHeavier = [&listChainBytes]( uint32 lhs, uint32 rhs )
                     { return listChainBytes[lhs] != listChainBytes[rhs] ? listChainBytes[lhs] > listChainBytes[rhs] : lhs < rhs; };
@@ -879,7 +881,9 @@ namespace sw::editor
                     if ( bLiveAncestorBuilt == false )
                     {
                         for ( const auto& [importedKey, ownerPath] : folder._mapImportedOwner )
+                        {
                             collectFootprintAncestors( importedKey, uniqueLiveAncestor );
+                        }
                         bLiveAncestorBuilt = true;
                     }
                     removeOrphanedResult( importer, importedPath, uniqueLiveAncestor, inoutSummary );
@@ -898,7 +902,9 @@ namespace sw::editor
             {
                 const string key = makeFootprintKey( importedPath );
                 for ( size_t slash = key.rfind( '/' ); slash != string::npos && slash > 0; slash = key.rfind( '/', slash - 1 ) )
+                {
                     outUniqueAncestor.insert( key.substr( 0, slash ) );
+                }
             }
 
             /**
@@ -990,11 +996,15 @@ namespace sw::editor
                 if ( pListScopePath != nullptr )
                 {
                     for ( const string& assetPath : *pListScopePath )
+                    {
                         uniqueScope.insert( makeScopeKey( assetPath ) );
+                    }
                     vector<AbsolutePath> listScopeFolder;
                     collectScopeFolders( rootDir, *pListScopePath, importer.getRawFolderName(), listScopeFolder );
                     for ( const AbsolutePath& rawFolder : listScopeFolder )
+                    {
                         (void)EditorContentScan::collectTreeFiles( rawFolder, AbsolutePath{}, mapRawFolder[rawFolder.str()] ); // 폴더가 있는 것을 방금 보았다 — 도중에 멈춘 목록은 훑기가 알린다
+                    }
                 }
                 else if ( collectRawFolders( rootDir, importer.getRawFolderName(), mapRawFolder ) == false )
                 {
@@ -1008,7 +1018,9 @@ namespace sw::editor
                 vector<RawFolder>                  listFolder;
                 vector<SourceFile>                 listFile;
                 for ( const auto& [rawFolder, listContentFile] : mapRawFolder )
+                {
                     collectRawFolder( rootDir.str(), FileUtil::toDiskPath( rawFolder ), listContentFile, importer, pScope, listFolder, listFile );
+                }
 
                 vector<vector<uint32>> listChain;
                 makeChains( listFile, listChain );
@@ -1029,10 +1041,14 @@ namespace sw::editor
                 {
                     mergeRawFolder( rootDir.str(), folder, listFile, listFileResult, importer, mode, pScope, summary );
                     for ( const string& rejectedPath : folder._uniqueRejected )
+                    {
                         summary._listSourcePath.push_back( folder._path.join( rejectedPath ).str().substr( rootDir.str().size() + 1 ) );
+                    }
                 }
                 for ( const SourceFile& file : listFile )
+                {
                     summary._listSourcePath.push_back( file._assetPath );
+                }
                 VectorUtil::sort( summary._listSourcePath );
                 return summary;
             }
@@ -1170,7 +1186,9 @@ namespace sw::editor
             }
             unordered_set<string> uniqueSkipped;
             for ( const string& skippedPath : summary._listSkippedPath )
+            {
                 uniqueSkipped.insert( Internal::makeScopeKey( skippedPath ) );
+            }
             for ( const AssetSourceBatchEntry& entry : listEntry )
             {
                 AssetSourceBatchItem& item = batch._listItem[entry._itemIndex];

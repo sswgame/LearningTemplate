@@ -171,7 +171,9 @@ namespace sw::editor
                     }
                 };
                 for ( const ZoneModuleDef& presetModule : pPreset->_listModule )
+                {
                     drawRow( presetModule._name, merged.findModule( presetModule._name ), true );
+                }
                 for ( const ZoneModuleDef& over : listOverride )
                 {
                     if ( pPreset->findModule( over._name ) == nullptr )

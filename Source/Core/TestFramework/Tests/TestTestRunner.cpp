@@ -186,7 +186,9 @@ SW_TEST_CASE( TestRunnerTest, FilterGrammarRejectsOtherSeparators )
         SW_EXPECT_TRUE_MSG( error.find( "separate patterns with a comma" ) != string::npos, string( pBad ) );
     }
     for ( const utf8* pGood : { "*", "A.*,B.c", "A.*,-A.b", "[slow]", "*,-[slow]", "Suite.Name/alpha", "A.?b", "TestRunnerTest.*," } )
+    {
         SW_EXPECT_TRUE_MSG( TestRunner::findFilterError( pGood ).empty(), string( pGood ) );
+    }
 }
 
 /** @brief [TestRunnerTest] 등록된 케이스에 맞지 않는 더하기 패턴은 이름으로 나온다(빼기 패턴은 보지 않는다) — `A.*,Typo.*` 가 A 만 돌고 통과하지 않는다 */

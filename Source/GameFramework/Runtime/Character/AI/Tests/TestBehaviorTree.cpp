@@ -308,7 +308,7 @@ SW_TEST_CASE( BehaviorTreeTest, PausedTicksDoNotAdvanceChance )
         SW_EXPECT_TRUE( paused.tick() == expected );
         successCount += expected == ActionResult::Succeeded ? 1u : 0u;
     }
-    SW_EXPECT_TRUE( successCount > 0 && successCount < 32 ); // 굴림이 실제로 갈린다
+    SW_EXPECT_TRUE( 0 < successCount && successCount < 32 ); // 굴림이 실제로 갈린다
 }
 
 SW_TEST_CASE( BehaviorTreeTest, CooldownFailsUntilItsTimePassed )

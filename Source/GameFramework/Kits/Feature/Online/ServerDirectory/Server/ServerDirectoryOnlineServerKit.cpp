@@ -35,7 +35,8 @@ namespace sw
             [[nodiscard]] expected<void> initialize( OnlineServerKitContext& context, const OnlineServerKitEntry& entry, const Dependencies& ) override
             {
                 ServerDirectoryKitConfig kitConfig;
-                if ( expected<void> result = entry.readSettings( kitConfig ); result.has_value() == false )
+                expected<void>           result = entry.readSettings( kitConfig );
+                if ( result.has_value() == false )
                     return result;
                 static_cast<ServerDirectoryPolicy&>( _settings ) = kitConfig._refresh;
                 _settings._listServerKind                        = std::move( kitConfig._listServerKind );

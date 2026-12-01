@@ -655,7 +655,8 @@ namespace sw
             SW_LOG_ERROR_ID( "Server.ServerServiceMissing", "Server config _bOnlineServices is on but this server has no server service (GameFramework's online server subsystem is not built in)" );
             return false;
         }
-        if ( const expected<void> started = pService->startService( _serverServiceContext ); started.has_value() == false )
+        const expected<void> started = pService->startService( _serverServiceContext );
+        if ( started.has_value() == false )
         {
             SW_LOG_ERROR_ID( "Server.ServerServiceFailedStart", "Server service failed to start: %# (%#)", started.error().message(), started.error().detail() );
             return false;

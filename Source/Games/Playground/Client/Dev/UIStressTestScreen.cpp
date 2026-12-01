@@ -177,7 +177,8 @@ namespace sw
         {
             const uint32 cell = _churnCursor;
             _churnCursor      = ( _churnCursor + 1 ) % window;
-            if ( TextWidget* pText = castTo<TextWidget>( tree.findWidgetByID( _listCellText[cell] ) ); pText != nullptr )
+            TextWidget* pText = castTo<TextWidget>( tree.findWidgetByID( _listCellText[cell] ) );
+            if ( pText != nullptr )
             {
                 StringBuilder<constant::buffer::kMax256> textBuilder;
                 textBuilder.appendFormat( "Cell %# #%#", cell, _frameIndex );

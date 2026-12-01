@@ -732,7 +732,9 @@ namespace sw::editor
             ImGui::TextColored( EditorColorUtil::toImVec4( SW_THEME_COLOR( "Signal", "Error" ) ), "%s",
                                 SW_LOCKEYFORMAT( "EdFormat", "MoveRefused", TextArgumentList().addText( "reason", plan._failure.c_str() ) ).c_str() );
             for ( const string& unfixed : plan._listUnfixedReferrer )
+            {
                 ImGui::BulletText( "%s", unfixed.c_str() );
+            }
         }
         else
         {
@@ -747,7 +749,9 @@ namespace sw::editor
                 // 게임 전용 에셋을 common 으로, 공통 에셋을 한 팩 아래로 옮길 때 누가 쓰는지 본다
                 ImGui::TextDisabled( "%s", SW_LOCKEY( "EdText", "UsedOutsideTheMovedFilesBy" ) );
                 for ( const string& domain : plan._listOutsideDomain )
+                {
                     ImGui::BulletText( "%s", domain.c_str() );
+                }
             }
         }
         ImGui::Separator();

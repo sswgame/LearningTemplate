@@ -74,7 +74,7 @@ SW_TEST_CASE( PostProcessVolumeTest, OverrideFlagsPairEveryValue )
         const string_view valueName = listValue[index]._name.view();
         SW_REQUIRE_TRUE( valueName.size() > 1 && valueName[0] == '_' );
         string expected = "_b";
-        expected.push_back( static_cast<char>( valueName[1] >= 'a' && valueName[1] <= 'z' ? valueName[1] - 'a' + 'A' : valueName[1] ) );
+        expected.push_back( static_cast<char>( 'a' <= valueName[1] && valueName[1] <= 'z' ? valueName[1] - 'a' + 'A' : valueName[1] ) );
         expected.append( valueName.substr( 2 ) );
         SW_EXPECT_EQUAL( string_view( expected ), listOverride[index]._name.view() );
         SW_EXPECT_TRUE( listOverride[index]._bIsBitField == SW_TRUE );

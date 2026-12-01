@@ -25,7 +25,7 @@ namespace sw
         for ( size_t index = 0; index < _listKey.size(); ++index )
         {
             const HapticKeyDef& key        = _listKey[index];
-            const bool          bInRange   = key._low >= 0.0f && key._low <= 1.0f && key._high >= 0.0f && key._high <= 1.0f;
+            const bool          bInRange   = 0.0f <= key._low && key._low <= 1.0f && 0.0f <= key._high && key._high <= 1.0f;
             const bool          bTimeOrder = index == 0 || key._time > _listKey[index - 1]._time;
             if ( bInRange == false || bTimeOrder == false )
             {

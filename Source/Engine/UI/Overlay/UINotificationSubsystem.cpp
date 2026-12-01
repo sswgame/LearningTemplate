@@ -99,7 +99,8 @@ namespace sw
             return;
         if ( desc._bMergeSameText )
         {
-            if ( Entry* pSame = findSameText( desc._text ); pSame != nullptr )
+            Entry* pSame = findSameText( desc._text );
+            if ( pSame != nullptr )
             {
                 ++pSame->_count;
                 pSame->_ageSeconds     = 0.0f;
@@ -256,16 +257,19 @@ namespace sw
         widget->setStyleClass( Internal::getKindClass( entry._desc._kind ) );
         // 같은 조각을 항목마다 붙이므로 붙이기 전에 이름을 항목 번호로 가른다(붙은 뒤에는 "name is used twice" 경고가 난다).
         widget->setName( getEntryWidgetName( entry._order ) );
-        if ( Widget* pMessage = widget->findDescendant( Internal::kMessageName ); pMessage != nullptr )
+        Widget* pMessage = widget->findDescendant( Internal::kMessageName );
+        if ( pMessage != nullptr )
             pMessage->setName( getEntryWidgetName( entry._order, Internal::kMessageName ) );
-        if ( Widget* pCount = widget->findDescendant( Internal::kCountName ); pCount != nullptr )
+        Widget* pCount = widget->findDescendant( Internal::kCountName );
+        if ( pCount != nullptr )
             pCount->setName( getEntryWidgetName( entry._order, Internal::kCountName ) );
         entry._widget = widget->getID();
         widget->setOpacity( 0.0f ); // 페이드로 들어온다(움직임 줄이기이면 아래 트윈이 바로 1 을 쓴다)
         (void)pStack->addChild( std::move( widget ) );
         if ( pScreen->getAnimationPlayer().tween( entry._widget, "_opacity", "1", kFadeSeconds, BlendCurve::EaseOut ) == false )
         {
-            if ( Widget* pAdded = pScreen->getTree().findWidgetByID( entry._widget ); pAdded != nullptr )
+            Widget* pAdded = pScreen->getTree().findWidgetByID( entry._widget );
+            if ( pAdded != nullptr )
                 pAdded->setOpacity( 1.0f ); // 트윈을 걸지 못하면 보이지 않는 채로 남지 않게 한다
         }
         refreshEntry( entry );
@@ -279,9 +283,11 @@ namespace sw
         Widget*   pEntry  = pScreen != nullptr ? pScreen->getTree().findWidgetByID( entry._widget ) : nullptr;
         if ( pEntry == nullptr )
             return; // 아직 기다리는 중이다
-        if ( TextWidget* pMessage = castTo<TextWidget>( pEntry->findDescendant( getEntryWidgetName( entry._order, Internal::kMessageName ) ) ); pMessage != nullptr )
+        TextWidget* pMessage = castTo<TextWidget>( pEntry->findDescendant( getEntryWidgetName( entry._order, Internal::kMessageName ) ) );
+        if ( pMessage != nullptr )
             pMessage->setText( entry._desc._text );
-        if ( TextWidget* pCount = castTo<TextWidget>( pEntry->findDescendant( getEntryWidgetName( entry._order, Internal::kCountName ) ) ); pCount != nullptr )
+        TextWidget* pCount = castTo<TextWidget>( pEntry->findDescendant( getEntryWidgetName( entry._order, Internal::kCountName ) ) );
+        if ( pCount != nullptr )
         {
             StringBuilder<constant::buffer::kMax256> textBuilder;
             textBuilder.appendFormat( "x%#", entry._count );

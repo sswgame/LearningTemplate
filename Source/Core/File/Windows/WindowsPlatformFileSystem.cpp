@@ -357,7 +357,9 @@ namespace sw
         const DWORD length                                = FormatMessageW( FORMAT_MESSAGE_FROM_SYSTEM | FORMAT_MESSAGE_IGNORE_INSERTS, nullptr, code, 0, arrMessage, constant::buffer::kMax512, nullptr );
         string      message                               = length > 0 ? StringUtil::utf16ToUTF8( arrMessage ) : string( "unknown error" );
         while ( message.empty() == false && ( message.back() == '\n' || message.back() == '\r' || message.back() == ' ' ) )
+        {
             message.pop_back();
+        }
         utf8 arrCode[constant::buffer::kMax64];
         formatstring( arrCode, constant::buffer::kMax64, " (%#)", static_cast<uint32>( code ) );
         message.append( arrCode );

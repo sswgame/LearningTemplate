@@ -30,7 +30,9 @@ namespace
         sw::RigSpringChain chain;
         sw::RigSolveSpace  space;
         for ( int32 frame = 0; frame < 120; ++frame )
+        {
             chain.simulate( buffer, arrBone, settings, listCollider, sw::float4x4::Identity, sw::float3{ 0.0f, -9.8f, 0.0f }, 1.0f / 60.0f, space );
+        }
         return buffer.getModelPosition( 2 );
     }
 } // namespace

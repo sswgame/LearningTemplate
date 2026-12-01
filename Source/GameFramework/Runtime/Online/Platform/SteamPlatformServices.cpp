@@ -13,7 +13,8 @@ namespace sw
             SW_LOG_ERROR_ID( "SteamPlatformServices.SteamPlatformServicesNeed", "Steam platform services need an ISteamAPIBridge - none was given" );
             return unexpected( Error{ ErrorKind::InvalidArgument, "no Steam API bridge was given (the plugin that links the Steam SDK provides it)" } );
         }
-        if ( expected<void> initialized = pBridge->initialize(); initialized.has_value() == false )
+        expected<void> initialized = pBridge->initialize();
+        if ( initialized.has_value() == false )
         {
             SW_LOG_ERROR_ID( "SteamPlatformServices.SteamSDKInitializationFailed", "Steam SDK initialization failed: %# (%#)", initialized.error().message(), initialized.error().detail() );
             return unexpected( initialized.error() );

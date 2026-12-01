@@ -82,7 +82,9 @@ namespace sw
                 StringBuilder<constant::buffer::kMax512> builder;
                 builder.appendFormat( "%#\n%#\n%#", shaderPath, entryPoint, static_cast<uint64>( stage ) );
                 for ( const string& define : listPermutation )
+                {
                     builder.appendFormat( "\n%#", define );
+                }
                 return string( builder.view() );
             }
 
@@ -110,7 +112,9 @@ namespace sw
             {
                 StringBuilder<constant::buffer::kMax512> builder;
                 for ( const string& origin : listOrigin )
+                {
                     builder.appendFormat( "%#\n", origin );
+                }
                 return string( builder.view() );
             }
 
@@ -143,7 +147,9 @@ namespace sw
                     outListRequest._list[rawIt->second]._readableRoleMask &= readableRoleMask; // 같은 바이너리를 쓰는 패스 종류 모두의 계약을 지킨다
                     mergePipelineUse( outListRequest._list[rawIt->second], use );
                     for ( const OriginGroup& group : listOriginGroup )
+                    {
                         addOrigin( outListRequest, rawIt->second, group );
+                    }
                     return;
                 }
                 const uint64 permutationHash = ShaderCooker::computePermutationHash( listPermutation );
@@ -156,7 +162,9 @@ namespace sw
                     outListRequest._list[indexIt->second]._readableRoleMask &= readableRoleMask;
                     mergePipelineUse( outListRequest._list[indexIt->second], use );
                     for ( const OriginGroup& group : listOriginGroup )
+                    {
                         addOrigin( outListRequest, indexIt->second, group );
+                    }
                     return;
                 }
 
@@ -174,7 +182,9 @@ namespace sw
                 outListRequest._mapRawIndex.emplace( std::move( rawKey ), index );
                 outListRequest._list.push_back( std::move( request ) );
                 for ( const OriginGroup& group : listOriginGroup )
+                {
                     addOrigin( outListRequest, index, group );
+                }
             }
 
             /** @brief 씬 메시를 그리는 패스 하나입니다. 머티리얼과 곱해 변형을 만들 대상입니다. */
@@ -285,7 +295,9 @@ namespace sw
                 // 패스 XML 이 지오메트리 · 헐 · 도메인을 적은 PSO 는 그 스테이지가 없는 백엔드가 만들지 않으니 VS · PS 도 그 형식에 굽지 않는다.
                 PipelineUse use;
                 for ( const RenderPassShaderStage& stage : stages._listStage )
+                {
                     use._stages |= ShaderStageInfo::toFlag( stage._stage );
+                }
                 for ( const RenderPassShaderStage& stage : stages._listStage )
                 {
                     appendRequestUnique( outListRequest, stage._shaderPath, stage._entryPoint, stage._stage, stage._listDefine, listOrigin, roleMask, use );
@@ -448,7 +460,9 @@ namespace sw
                     {
                         RenderPassShaderStages noWaveStages = tableStages;
                         for ( RenderPassShaderStage& stage : noWaveStages._listStage )
+                        {
                             RenderPassKindInfo::appendWaveOperationDefine( passType, false, stage._listDefine );
+                        }
                         appendPassStages( outListRequest, noWaveStages, {}, info.getReadableRoleMask() );
                     }
                 }
@@ -604,7 +618,9 @@ namespace sw
                     StringBuilder<constant::buffer::kMax512> originKeyBuilder;
                     originKeyBuilder.appendFormat( "%#%#", kind, static_cast<uint64>( index ) );
                     for ( const string& origin : listOrigin )
+                    {
                         originKeyBuilder.appendFormat( "\n%#", origin );
+                    }
                     if ( uniqueOriginKey.insert( string( originKeyBuilder.view() ) ).second )
                         inoutListOrigin.push_back( listOrigin );
                 };
@@ -615,7 +631,9 @@ namespace sw
                                              passInfo._bUsesMaterialShader ? "M" : "-", passInfo._bAppliesViewMode ? "V" : "-", passInfo._bHasPixelStage ? "P" : "-", passInfo._materialFilter._requiredDefine,
                                              passInfo._materialFilter._excludedDefine );
                     for ( const string& define : passInfo._listPermutation )
+                    {
                         keyBuilder.appendFormat( "\n%#", define );
+                    }
                     const auto [passIt, bInserted] = mapPassIndex.emplace( string( keyBuilder.view() ), listUniquePass.size() );
                     if ( bInserted )
                     {
@@ -633,7 +651,9 @@ namespace sw
                     StringBuilder<constant::buffer::kMax512> keyBuilder;
                     keyBuilder.append( variant._shaderPath );
                     for ( const string& define : variant._listDefine )
+                    {
                         keyBuilder.appendFormat( "\n%#", define );
+                    }
                     const auto [variantIt, bInserted] = mapVariantIndex.emplace( string( keyBuilder.view() ), listUniqueVariant.size() );
                     if ( bInserted )
                     {
@@ -651,7 +671,9 @@ namespace sw
                     vector<MeshDrawVariant>      listDrawVariant;
                     vector<OriginGroup>          listPassGroup;
                     for ( const vector<string>& passOrigin : listPassOrigin )
+                    {
                         listPassGroup.push_back( makeOriginGroup( outListRequest, passOrigin ) );
+                    }
                     listDrawVariant.push_back( MeshDrawVariant{ passInfo._shaderPath, passInfo._listPermutation, passInfo._bHasPixelStage, false, std::move( listPassGroup ) } );
                     for ( size_t variantIndex = 0; variantIndex < listUniqueVariant.size(); ++variantIndex )
                     {
@@ -675,7 +697,9 @@ namespace sw
                         for ( const vector<string>& passOrigin : listPassOrigin )
                         {
                             for ( const vector<string>& variantOrigin : listVariantOrigins[variantIndex] )
+                            {
                                 listOriginGroup.push_back( makeOriginGroup( outListRequest, mergeDefines( passOrigin, variantOrigin ) ) );
+                            }
                         }
                         listDrawVariant.push_back( MeshDrawVariant{ shaderPath, mergeDefines( passInfo._listPermutation, variant._listDefine ), bHasPixelStage, bTessellates,
                                                                     std::move( listOriginGroup ) } );
@@ -751,7 +775,9 @@ namespace sw
                 const AssetReferenceFields& rules = AssetReferenceFields::getProjectRules();
                 unordered_set<string>       setRequestedShader; // 1) ~ 5) 가 요청한 원본만 — 여기서 더한 원본도 다른 글 에셋의 출처를 받는다
                 for ( const ShaderCookRequest& request : outListRequest._list )
+                {
                     setRequestedShader.insert( request._shaderPath );
+                }
                 bool bAllRead = true;
                 for ( const string& extension : rules.getTextExtensions() )
                 {
@@ -801,7 +827,9 @@ namespace sw
                     const ShaderCookRequest& existing = outListRequest[index];
                     requests._mapIndex.emplace( makeRequestKey( existing._shaderPath, existing._entryPoint, existing._stage, existing._permutationHash ), index );
                     for ( const ShaderCookRequest::OriginAssets& pOrigin : existing._listOrigin )
+                    {
                         requests._setRequestOrigin.insert( makeRequestOriginKey( index, findOrAddOriginGroupID( requests, *pOrigin ) ) );
+                    }
                 }
                 if ( collectPipelinePassRequests( rootDir, *loadedAssets, listMeshPass, requests ) == false )
                     return false;

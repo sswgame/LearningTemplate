@@ -118,7 +118,8 @@ namespace
         {
             (void)context;
             OnlineRuntimeTestKitConfig kitConfig;
-            if ( expected<void> settings = entry.readSettings( kitConfig ); settings.has_value() == false )
+            expected<void>             settings = entry.readSettings( kitConfig );
+            if ( settings.has_value() == false )
                 return settings;
             const string& failStage = kitConfig._failStage;
             if ( failStage == "init" )

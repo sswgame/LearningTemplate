@@ -69,7 +69,7 @@ namespace sw::test
                 {
                     // 앞 글자가 대문자 · `_` 면 다른 앞말의 꼬리다(`EDITOR_TEST_RESULT=` 안의 `TEST_RESULT=`).
                     const utf8 before = found == 0 ? ' ' : output[found - 1];
-                    if ( ( before >= 'A' && before <= 'Z' ) || before == '_' )
+                    if ( ( 'A' <= before && before <= 'Z' ) || before == '_' )
                         continue;
                     if ( at == string_view::npos || found > at )
                         at = found;

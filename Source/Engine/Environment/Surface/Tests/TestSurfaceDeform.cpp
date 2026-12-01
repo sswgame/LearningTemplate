@@ -39,7 +39,9 @@ namespace
         {
             const shared_ptr<SurfaceKindDef> pSilent = make_shared<SurfaceKindDef>( kind );
             for ( SurfaceReactionDef& reaction : pSilent->_listReaction )
+            {
                 reaction._sound = hashed_string{};
+            }
             SurfaceSample sample;
             sample._pKind    = pSilent;
             sample._material = kind._name;
@@ -291,12 +293,14 @@ SW_TEST_CASE( SurfaceDeformSystemTest, WetFeetLeaveFadingWetPrintsThatDry )
     SW_EXPECT_EQUAL( 0u, footprints.getWetPrintCount() );
     const uint32 steps = pTable->_wetFeetSteps + 2;
     for ( uint32 step = 0; step < steps; ++step )
+    {
         footprints.addFootstep( SurfaceDeformTestUtil::makeSample( *pStone, float3{ 0.0f, 0.0f, 1.0f + static_cast<float32>( step ) }, 0.0f ), 0.0f, ownerObjectID );
+    }
     SW_EXPECT_EQUAL( pTable->_wetFeetSteps - 1, footprints.getWetPrintCount() );
     const float32 first = deform.getGrid().findWetnessAt( 0.0f, 1.0f );
     const float32 later = deform.getGrid().findWetnessAt( 0.0f, 2.0f );
     SW_EXPECT_TRUE( first > 0.0f );
-    SW_EXPECT_TRUE( later > 0.0f && later < first );
+    SW_EXPECT_TRUE( 0.0f < later && later < first );
     SW_EXPECT_NEAR( 0.0f, deform.getGrid().findWetnessAt( 0.0f, 1.0f + static_cast<float32>( steps - 1 ) ), 1.0e-6f );
     // 모르는 오브젝트(id 0)는 젖은 발이 없다.
     footprints.addFootstep( SurfaceDeformTestUtil::makeSample( *pStone, float3{ 3.0f, 0.0f, 0.0f }, 0.0f ), 0.0f, 0 );
@@ -304,7 +308,9 @@ SW_TEST_CASE( SurfaceDeformSystemTest, WetFeetLeaveFadingWetPrintsThatDry )
     // 마름: 가장 젖은 자국(≤ 1)도 1 / _wetPrintDrySpeed 초 뒤면 마른다.
     const uint32 frames = static_cast<uint32>( 60.0f / pTable->_wetPrintDrySpeed ) + 2;
     for ( uint32 frame = 0; frame < frames; ++frame )
+    {
         deform.update( 1.0f / 60.0f );
+    }
     SW_EXPECT_EQUAL( 0u, deform.getGrid().countWetTexels() );
 }
 

@@ -714,8 +714,8 @@ namespace sw
             if ( pPart->getParent() != nullptr )
                 partParams._omitAttachToObjectID = pPart->getParent()->getObjectID(); // 부모는 노드의 자리가 정한다
             const expected<string> partState = ObjectStateSerializer::save( pPart, SerializeFormat::XML, partParams );
-            if ( const expected<void> overrides = partState.has_value() ? PrefabOverrides::computeOverrides( *partState, baseIt->second, part._overrideXML ) : expected<void>{ unexpected( partState.error() ) };
-                 overrides.has_value() == false )
+            const expected<void>   overrides = partState.has_value() ? PrefabOverrides::computeOverrides( *partState, baseIt->second, part._overrideXML ) : expected<void>{ unexpected( partState.error() ) };
+            if ( overrides.has_value() == false )
             {
                 SW_LOG_WARNING_ID( "PrefabAsset.NestedPartOverridesCould", "Nested part '%#' overrides could not be computed: %# (%#)", partPath.c_str(), overrides.error().message(), overrides.error().detail() );
                 return false;

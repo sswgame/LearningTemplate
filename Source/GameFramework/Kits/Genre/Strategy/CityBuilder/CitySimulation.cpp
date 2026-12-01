@@ -415,8 +415,8 @@ namespace sw
             {
                 if ( isRoad( x, y ) == false )
                     continue;
-                const bool bInsideX     = x >= building._origin._x && x < building._origin._x + size;
-                const bool bInsideY     = y >= building._origin._y && y < building._origin._y + size;
+                const bool bInsideX     = building._origin._x <= x && x < building._origin._x + size;
+                const bool bInsideY     = building._origin._y <= y && y < building._origin._y + size;
                 const bool bNotEntrance = building.isHouse() == false && bInsideX == false && bInsideY == false;
                 if ( bNotEntrance )
                     continue; // 대각선 모서리는 입구가 아니다
@@ -893,7 +893,7 @@ namespace sw
         if ( walker._bAlive == SW_FALSE )
             return;
         walker._bAlive = SW_FALSE;
-        if ( walker._homeBuilding >= 0 && walker._homeBuilding < static_cast<int32>( _listBuilding.size() ) )
+        if ( 0 <= walker._homeBuilding && walker._homeBuilding < static_cast<int32>( _listBuilding.size() ) )
         {
             CityBuilding& home      = _listBuilding[static_cast<size_t>( walker._homeBuilding )];
             home._activeWalkerCount = MathUtil::max( 0, home._activeWalkerCount - 1 );

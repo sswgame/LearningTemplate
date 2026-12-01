@@ -148,7 +148,9 @@ namespace sw::editor
         vector<ProjectSettingsEntry> listTable;
         (void)ProjectSettingsEntry::collectTables( ProcessRoots::get()._project, listEntry, listTable ); // 못 훑으면 오류를 남겼다 — 형식 페이지는 그대로 보인다
         for ( ProjectSettingsEntry& table : listTable )
+        {
             listEntry.push_back( std::move( table ) );
+        }
         for ( ProjectSettingsEntry& entry : listEntry )
         {
             unique_ptr<ProjectSettingsPage> pPage = make_unique<ProjectSettingsPage>( stack, readInteraction );

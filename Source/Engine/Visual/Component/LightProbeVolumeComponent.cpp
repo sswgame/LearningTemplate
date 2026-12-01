@@ -156,7 +156,8 @@ namespace sw
         _probeData.clear();
         if ( _probeDataPath.empty() )
             return;
-        if ( const expected<void> loaded = _probeData.loadFromAsset( _probeDataPath.id() ); loaded.has_value() == false )
+        const expected<void> loaded = _probeData.loadFromAsset( _probeDataPath.id() );
+        if ( loaded.has_value() == false )
         {
             SW_LOG_ERROR_ID( "LightProbeVolume.LightProbeDataCould", "Light probe data '%#' could not be loaded (%#) - the volume gives no indirect light until it is baked again", _probeDataPath.c_str(),
                              loaded.error().message() );

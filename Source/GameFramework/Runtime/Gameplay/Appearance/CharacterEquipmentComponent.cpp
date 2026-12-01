@@ -261,7 +261,8 @@ namespace sw
         if ( io.isOk() == false )
             return;
         // 읽은 인스턴스 값을 그 아이템 스키마의 지금 판으로 올린다(패치 뒤 첫 불러오기) — 뜻이 없는 값은 그 값만 빼고 알린다. 더 새 판(다운그레이드)이면 읽지 않는다.
-        if ( const AppearanceDatabase* pDatabase = game::findSubsystem<AppearanceDatabase>(); pDatabase != nullptr )
+        const AppearanceDatabase* pDatabase = game::findSubsystem<AppearanceDatabase>();
+        if ( pDatabase != nullptr )
         {
             for ( EquipmentSlot& slot : listWorn )
             {

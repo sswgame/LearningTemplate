@@ -72,19 +72,25 @@ namespace sw::editor
 
         map<string, vector<const EditorComponentTypeItem*>> mapCategorized;
         for ( const EditorComponentTypeItem& item : listItem )
+        {
             mapCategorized[string{ item._category.empty() ? string_view{ "General" } : item._category }].push_back( &item );
+        }
         for ( const auto& [category, items] : mapCategorized )
         {
             if ( category == "General" )
             {
                 for ( const EditorComponentTypeItem* pItem : items )
+                {
                     drawItem( *pItem );
+                }
                 continue;
             }
             if ( const EditorMenuScope menu = EditorWidgets::beginMenu( category.c_str() ) )
             {
                 for ( const EditorComponentTypeItem* pItem : items )
+                {
                     drawItem( *pItem );
+                }
             }
         }
         return picked;

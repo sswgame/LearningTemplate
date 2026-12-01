@@ -60,7 +60,8 @@ namespace sw::editor
         settings._gameName    = listGame[static_cast<size_t>( gameIndex )]->_name;
         settings._clientCount = clientCount;
         _lastError.clear();
-        if ( const expected<void> started = session.start( settings ); started.has_value() )
+        const expected<void> started = session.start( settings );
+        if ( started.has_value() )
             (void)session.setInputFocus( 1 ); // 첫 클라이언트가 입력을 받으며 시작한다
         else
         {

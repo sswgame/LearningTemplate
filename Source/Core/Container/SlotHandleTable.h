@@ -547,7 +547,8 @@ namespace sw
         /** @brief 키 @p key 의 값을 칸과 넘침 맵에서 찾습니다. 없으면 nullptr 입니다. 부르는 쪽 잠금 아래에서 부릅니다. */
         T* find( uint64 key ) const
         {
-            if ( T* pValue = findInSlot( key ); pValue != nullptr )
+            T* pValue = findInSlot( key );
+            if ( pValue != nullptr )
                 return pValue;
             const auto it = _mapOverflow.find( key );
             return it != _mapOverflow.end() ? it->second : nullptr;

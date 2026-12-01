@@ -318,8 +318,11 @@ namespace sw
                 const bool bLive = getPhaseLocked() != StreamConnectionPhase::Free && isClosedLocked() == false;
                 if ( bStopping && bLive )
                     closeFdLocked( StreamCloseReason::Shutdown, true );
-                if ( const optional<StreamCloseReason> reason = findExpiredCloseLocked( now, idleTimeout ); reason.has_value() )
-                    closeFdLocked( *reason, true );
+                {
+                    const optional<StreamCloseReason> reason = findExpiredCloseLocked( now, idleTimeout );
+                    if ( reason.has_value() )
+                        closeFdLocked( *reason, true );
+                }
             }
 
             /** @brief 수송을 닫을 때 살아 있는 연결을 끊습니다(잠금 안). 끊었으면 루프가 닫힘을 내도록 true 다. */

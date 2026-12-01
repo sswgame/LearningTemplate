@@ -1056,7 +1056,9 @@ namespace sw
                         _storage.reserve( required > grown ? required : grown );
                 }
                 for ( ; first != last; ++first )
+                {
                     push_back( static_cast<CharT>( *first ) );
+                }
             }
         }
 

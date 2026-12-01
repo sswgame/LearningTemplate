@@ -160,7 +160,9 @@ namespace sw::editor
             _pJob->takeLines( _listLine );
             _liveLineCount += static_cast<uint32>( _listLine.size() - lineCountBefore );
             for ( size_t lineIndex = lineCountBefore; lineIndex < _listLine.size(); ++lineIndex )
+            {
                 (void)PackagingProgress::parseLine( _listLine[lineIndex], _progress ); // 진입점이 찍지 않은 줄(빌드 · 쿠커 출력)은 지나친다
+            }
             if ( _progress._state != PackagingState::Running )
                 _progress._state = PackagingState::Running; // 판정(성공 · 실패)은 종료 코드와 함께 끝난 결과가 한다
             return;

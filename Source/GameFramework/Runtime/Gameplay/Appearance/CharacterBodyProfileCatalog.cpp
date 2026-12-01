@@ -168,7 +168,9 @@ namespace sw
     {
         float32 length = 0.0f;
         for ( size_t index = 1; index < _listPathPoint.size(); ++index )
+        {
             length += ( _listPathPoint[index] - _listPathPoint[index - 1] ).getLength();
+        }
         return length;
     }
 

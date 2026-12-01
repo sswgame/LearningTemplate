@@ -1159,7 +1159,9 @@ namespace sw
             return;
         const bool bSucceeded = _completedReloadCount > completedBefore;
         for ( const string& moduleName : listSubgraphName )
+        {
             pTracker->record( HotReloadKind::Module, moduleName, bSucceeded ? ReloadResult::Reloaded : ReloadResult::Failed, "the module swap failed - see the ModuleHotReloadManager log" );
+        }
         pTracker->recordElapsed( HotReloadKind::Module, MonotonicClock::now() - start );
         pTracker->recordModulePhases( _cascadePhases );
         SW_LOG_INFO_ID( "ModuleHotReloadManager.CascadePhasesMs", "Module reload phases: wait %# ms, prepare %# ms, suspend %# ms, commit %# ms", _cascadePhases._waitMs, _cascadePhases._prepareMs,

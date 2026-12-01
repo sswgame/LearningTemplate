@@ -259,14 +259,16 @@ namespace sw
         CacheStats::collect( sources._listCacheStats );
         if ( engine::isEveryEngineSubsystemBound() == false )
             return sources;
-        if ( const AssetManager* pAssets = engine::findSubsystem<AssetManager>(); pAssets != nullptr )
+        const AssetManager* pAssets = engine::findSubsystem<AssetManager>();
+        if ( pAssets != nullptr )
         {
             for ( AssetCacheBase* pCache : pAssets->getAllAssetCache() )
             {
                 sources._listAssetCache.push_back( pCache );
             }
         }
-        if ( const SceneSubsystem* pScenes = engine::findSubsystem<SceneSubsystem>(); pScenes != nullptr )
+        const SceneSubsystem* pScenes = engine::findSubsystem<SceneSubsystem>();
+        if ( pScenes != nullptr )
         {
             vector<Scene*> listScene;
             pScenes->collectAllScenes( listScene );

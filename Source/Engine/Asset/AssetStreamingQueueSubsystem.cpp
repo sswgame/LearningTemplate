@@ -328,7 +328,9 @@ namespace sw
             };
             // 마지막 콜백만 바이트를 옮겨 간다. 64 KB 항목을 콜백마다 복사하지 않는다.
             for ( size_t index = 0; index + 1 < listCallback.size(); ++index )
+            {
                 pushData( listCallback[index], vector<uint8>( bytes ) );
+            }
             if ( listCallback.empty() == false )
                 pushData( listCallback.back(), std::move( bytes ) );
             _mapInFlightDataCallback.erase( itDataCallbacks );

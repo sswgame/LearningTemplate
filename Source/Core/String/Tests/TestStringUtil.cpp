@@ -23,7 +23,9 @@ SW_TEST_CASE( StringUtilTest, CodepointNotationParsesUPlusHex )
     SW_EXPECT_TRUE( StringUtil::tryParseCodepointNotation( "U+10FFFF", codepoint ) && codepoint == 0x10FFFFu );
     codepoint = 7;
     for ( const utf8* pBad : { "E003", "U+e003", "U+12", "U+1234567", "U+110000", "U+D800", "u+E003", "U+E00G", "" } )
+    {
         SW_EXPECT_FALSE_MSG( StringUtil::tryParseCodepointNotation( pBad, codepoint ), pBad );
+    }
     SW_EXPECT_EQUAL( uint32( 7 ), codepoint );
 }
 

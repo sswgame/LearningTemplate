@@ -185,7 +185,9 @@ namespace sw::editor
         else
         {
             for ( Internal::Band& band : listBand )
+            {
                 encodeBand( 0, band );
+            }
         }
         for ( const Internal::Band& band : listBand )
         {

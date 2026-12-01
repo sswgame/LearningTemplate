@@ -441,7 +441,9 @@ namespace sw
             }
         }
         for ( const string& problem : listProblem )
+        {
             context.addError( problem );
+        }
         // 부지 경계: 같은 씬의 다른 부지와 겹치거나 같은 id 를 쓰면 세이브가 남의 부지에 들어간다.
         const GameObject* pOwner = getOwner();
         if ( pOwner == nullptr )

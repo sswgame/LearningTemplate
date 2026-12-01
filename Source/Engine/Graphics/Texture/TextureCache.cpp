@@ -816,10 +816,14 @@ namespace sw
             {
                 ScopedLock<mutex> lock{ _impl->_streamingMutex };
                 for ( const Impl::StreamingRead& reading : _impl->_listReading )
+                {
                     listHandle.push_back( reading._handle );
+                }
             }
             for ( const AsyncReadHandle& handle : listHandle )
+            {
                 handle.wait();
+            }
         }
         vector<Impl::StreamingRead> listRead;
         {
@@ -1103,7 +1107,9 @@ namespace sw
             ScopedLock<mutex>            lock{ _impl->_streamingMutex };
             unordered_map<string, uint8> mapQueued;
             for ( const TextureMipRequest& request : _impl->_listStreamingUpgrade )
+            {
                 mapQueued[request._key] = SW_TRUE;
+            }
             for ( const TextureStreamingDecision& decision : listDecision )
             {
                 const TextureStreamingCandidate& candidate = listCandidate[decision._candidateIndex];

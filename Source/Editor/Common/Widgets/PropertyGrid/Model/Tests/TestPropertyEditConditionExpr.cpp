@@ -31,7 +31,9 @@ SW_TEST_CASE( PropertyEditConditionTest, EditConditionFollowsTheOtherProperty )
     const sw::TypeInfo&    type = *pType;
     sw::DisplayMetaSubject subject;
     for ( const utf8* pName : { "_speed", "_fallback", "_orbitRadius", "_blend", "_height" } )
+    {
         SW_REQUIRE_NOT_NULL( type.findPropertyInHierarchy( sw::hashed_string( pName ) ) );
+    }
 
     SW_EXPECT_TRUE( getState( type, subject, "_speed" ) == sw::PropertyEditState::Disabled );
     SW_EXPECT_TRUE( getState( type, subject, "_fallback" ) == sw::PropertyEditState::Enabled );

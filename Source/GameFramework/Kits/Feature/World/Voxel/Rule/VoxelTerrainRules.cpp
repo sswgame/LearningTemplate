@@ -22,7 +22,7 @@ namespace sw
 
             bool contains( int32 x, int32 y, int32 z ) const
             {
-                return x >= _originX && z >= _originZ && x < _originX + kVoxelChunkSize && z < _originZ + kVoxelChunkSize && y >= 0 && y < kVoxelChunkHeight;
+                return x >= _originX && z >= _originZ && x < _originX + kVoxelChunkSize && z < _originZ + kVoxelChunkSize && 0 <= y && y < kVoxelChunkHeight;
             }
             size_t computeIndex( int32 x, int32 y, int32 z ) const
             {

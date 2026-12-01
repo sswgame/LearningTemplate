@@ -217,7 +217,8 @@ namespace sw::editor
             _status = "No write path for this asset";
             return false;
         }
-        if ( const expected<void> saved = _model.saveDocument( writer, *writePath ); saved.has_value() == false )
+        const expected<void> saved = _model.saveDocument( writer, *writePath );
+        if ( saved.has_value() == false )
         {
             _status = EditorDisplayNameUtil::makeStatusText( saved.error() );
             return false;

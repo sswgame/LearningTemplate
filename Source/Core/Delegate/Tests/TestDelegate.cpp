@@ -662,7 +662,9 @@ SW_TEST_CASE( DelegateTest, LockedMulticastOverlappingReleasesWaitForEarlierBroa
             return;
         bBlocked.store( true );
         while ( latch.load() == 0 )
+        {
             sw::Futex::wait( latch, 0u );
+        }
     } ) );
     const auto                                 makeListener         = [&calledAfterDestroy]( sw::atomic<bool>& bAlive, sw::atomic<uint32>* pCallCount )
     {
@@ -737,7 +739,9 @@ SW_TEST_CASE( DelegateTest, LockedMulticastReleaseInsideAnotherBroadcastWaitsFor
     {
         bBlocked.store( true );
         while ( latch.load() == 0 )
+        {
             sw::Futex::wait( latch, 0u );
+        }
     } ) );
     sw::Subscription                           listenerSubscription = other.add( sw::Delegate<void( int32 )>::create( [&]( int32 )
     {

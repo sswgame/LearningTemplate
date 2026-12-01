@@ -65,7 +65,7 @@ SW_TEST_CASE( RectLightTest, TableIsFiniteAndSymmetricAtNormalIncidence )
             const float4 matrix    = LTCTable::getElement( element );
             const float4 amplitude = LTCTable::getElement( element + 1u );
             SW_EXPECT_TRUE( std::isfinite( matrix._x ) && std::isfinite( matrix._y ) && std::isfinite( matrix._z ) && std::isfinite( matrix._w ) );
-            SW_EXPECT_TRUE( amplitude._y >= 0.0f && amplitude._y <= amplitude._x && amplitude._x <= 1.05f );
+            SW_EXPECT_TRUE( 0.0f <= amplitude._y && amplitude._y <= amplitude._x && amplitude._x <= 1.05f );
             SW_EXPECT_TRUE( matrix._x * matrix._w - matrix._y * matrix._z > 0.0f ); // M⁻¹ 이 감은 차례를 뒤집지 않는다
         }
     }

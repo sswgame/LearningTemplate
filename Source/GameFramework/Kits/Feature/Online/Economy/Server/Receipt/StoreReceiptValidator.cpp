@@ -251,9 +251,10 @@ namespace sw
     void StoreReceiptValidator::submitValidation( const ReceiptValidationRequest& request, UnixMilliseconds now )
     {
         ReceiptCall call;
-        call._kind    = ReceiptCall::Kind::Validate;
-        call._request = request;
-        if ( const expected<void> read = readPayload( request._payload, call._query ); read.has_value() == false )
+        call._kind                = ReceiptCall::Kind::Validate;
+        call._request             = request;
+        const expected<void> read = readPayload( request._payload, call._query );
+        if ( read.has_value() == false )
         {
             // 요청에 실을 수 없는 영수증은 스토어에 묻지 않고 거절한다(다른 인자를 끼워 넣는 길을 막는다).
             ReceiptValidationResult result = makeResult( call );
@@ -406,11 +407,12 @@ namespace sw
     void StoreReceiptValidator::confirmDelivery( const ReceiptDeliveryTask& task, UnixMilliseconds now )
     {
         ReceiptCall call;
-        call._kind               = ReceiptCall::Kind::ConfirmDelivery;
-        call._recordKey          = task._recordKey;
-        call._request._storeName = task._storeName;
-        call._request._payload   = task._deliveryKey;
-        if ( const expected<void> read = readPayload( task._deliveryKey, call._query ); read.has_value() == false )
+        call._kind                = ReceiptCall::Kind::ConfirmDelivery;
+        call._recordKey           = task._recordKey;
+        call._request._storeName  = task._storeName;
+        call._request._payload    = task._deliveryKey;
+        const expected<void> read = readPayload( task._deliveryKey, call._query );
+        if ( read.has_value() == false )
         {
             SW_LOG_ERROR_ID( "StoreReceiptValidator.DeliveryKeyUnreadable", "A %# delivery record has an unreadable key (%#) - it is dropped, the store refunds that purchase when its deadline passes", getStoreName(),
                              read.error().message() );

@@ -48,7 +48,9 @@ namespace sw
             static size_t skipSpace( string_view text, size_t position )
             {
                 while ( position < text.size() && CharUtil::isSpace( text[position] ) )
+                {
                     ++position;
+                }
                 return position;
             }
 

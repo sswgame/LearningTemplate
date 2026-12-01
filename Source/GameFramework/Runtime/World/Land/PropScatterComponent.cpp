@@ -241,7 +241,8 @@ namespace sw
         GameObjectManager* pManager = pOwner != nullptr ? pOwner->getMutableManager() : nullptr;
         if ( pManager == nullptr )
             return;
-        if ( const expected<void> models = PropScatterPlacement::validateModels( _listModel, _materialPath ); models.has_value() == false )
+        const expected<void> models = PropScatterPlacement::validateModels( _listModel, _materialPath );
+        if ( models.has_value() == false )
         {
             SW_LOG_ERROR_ID( "PropScatter.InvalidModels", "Prop scatter '%#' is not spawned: %# (%#)", _propName.c_str(), models.error().message(), models.error().detail() );
             return;

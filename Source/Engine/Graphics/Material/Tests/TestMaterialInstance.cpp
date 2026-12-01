@@ -353,7 +353,9 @@ SW_TEST_CASE( MaterialInstanceTest, QualityDefineFollowsTheLowerOfAssetAndPlatfo
     material->collectRuntimeSwitchVariants( listVariant, listHash );
     SW_REQUIRE_TRUE( listVariant.size() == 2 );
     for ( const vector<string>& listDefine : listVariant )
+    {
         SW_EXPECT_TRUE( MaterialInstanceTestUtil::hasDefine( listDefine, "MATERIAL_QUALITY=1" ) );
+    }
     vector<string> listBaseDefine;
     material->computeBaseShaderDefines( listBaseDefine );
     SW_EXPECT_TRUE( MaterialInstanceTestUtil::hasDefine( listBaseDefine, "MATERIAL_QUALITY=1" ) );
@@ -395,7 +397,9 @@ SW_TEST_CASE( MaterialInstanceTest, ShaderLODDefineFollowsTheLowerOfAssetAndPlat
     material->collectRuntimeSwitchVariants( listVariant, listHash );
     SW_REQUIRE_TRUE( listVariant.size() == 2 );
     for ( const vector<string>& listDefine : listVariant )
+    {
         SW_EXPECT_TRUE( MaterialInstanceTestUtil::hasDefine( listDefine, "SHADER_LOD=200" ) );
+    }
     vector<string> listBaseDefine;
     material->computeBaseShaderDefines( listBaseDefine );
     SW_EXPECT_TRUE( MaterialInstanceTestUtil::hasDefine( listBaseDefine, "SHADER_LOD=200" ) );

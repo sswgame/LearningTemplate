@@ -450,7 +450,9 @@ namespace sw::editor
         unordered_set<string> uniqueEqual; // 칸마다 같은 경로 목록을 훑지 않는다(맵 칸이 늘면 칸 수의 제곱)
         uniqueEqual.reserve( listEqual.size() );
         for ( const string& path : listEqual )
+        {
             uniqueEqual.insert( path );
+        }
         JSONDocument    document;
         const JSONValue root = document.makeObject();
         ProjectSettingsDocumentInternal::copyDifference( fullDocument.getRoot(), root, string(), uniqueEqual );

@@ -51,14 +51,18 @@ namespace sw
                     const string name{ PathText::getFileNamePart( entry._path ) };
                     bool         bBucket = false;
                     for ( uint32 index = 0; index < static_cast<uint32>( DerivedDataBucket::Count ); ++index )
+                    {
                         bBucket = bBucket || name == getEnumName( static_cast<DerivedDataBucket>( index ) );
+                    }
                     if ( entry._bFolder && bBucket == false )
                         listForeign.push_back( entry.makePath() );
                     return true;
                 } ); // 도중에 멈추면 남은 폴더는 다음 정리가 지운다
                 uint32 removed = 0;
                 for ( const AbsolutePath& folder : listForeign )
+                {
                     removed += FileUtil::removeFolder( folder ).has_value() ? 1u : 0u;
+                }
                 if ( removed > 0 )
                     SW_LOG_INFO_ID( "DDC.ForeignFoldersRemoved", "DDC '%#': removed %# folders that belong to no bucket", root.str(), removed );
                 return removed;
@@ -413,7 +417,9 @@ namespace sw
             if ( bucketIndex == 0 )
             {
                 for ( const DerivedDataLayer& layer : cache->_listLayer )
+                {
                     removed += CookRecordInternal::removeForeignFolders( layer );
+                }
             }
             removed += cache->evictUnusedEntries();
         }

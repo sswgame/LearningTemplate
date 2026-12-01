@@ -100,7 +100,7 @@ namespace sw
     template <typename TVector, typename TScalar, size_t N>
     struct VectorBase
     {
-        static_assert( N >= 2 && N <= 4, "a vector has two to four components" );
+        static_assert( 2 <= N && N <= 4, "a vector has two to four components" );
 
         /** @brief 성분 형식입니다. `Hasher::add` 는 이 별칭을 보고 성분마다 -0 · NaN 을 맞춰 섞고, 바이트열 `Hash::compute` 는 실수 성분이면 받지 않는다. */
         using ComponentType = TScalar;

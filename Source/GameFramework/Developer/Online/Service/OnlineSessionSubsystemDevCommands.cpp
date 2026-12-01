@@ -75,7 +75,8 @@ namespace sw
                 OnlineSessionSubsystem* const pSession = game::findSubsystem<OnlineSessionSubsystem>();
                 if ( pSession == nullptr )
                     return DevCommandFailure::make( "online: no game instance" );
-                if ( const expected<void> started = pSession->startLocalServer( listArgument[0] ); started.has_value() == false )
+                const expected<void> started = pSession->startLocalServer( listArgument[0] );
+                if ( started.has_value() == false )
                 {
                     SW_LOG_ERROR_ID( "OnlineSessionSubsystem.LocalServerFailed", "The local online server did not start: %# (%#)", started.error().message(), started.error().detail() );
                     StringBuilder<constant::buffer::kMax512> reply;

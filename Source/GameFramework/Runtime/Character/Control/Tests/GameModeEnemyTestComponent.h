@@ -34,28 +34,23 @@ namespace sw
         static constexpr uint32 kEnemySpawnKind  = 0;
         static constexpr uint32 kEffectSpawnKind = 1;
 
+        PROPERTY( RuntimeState )
+        vector<uint32> _listEnemyNumber{}; ///< 살아 있는 적의 스폰 번호(상태 차례, 지우면 맨 끝 원소가 그 칸을 메운다)
+        PROPERTY( RuntimeState )
+        uint32 _nextEnemyNumber{ 1 }; ///< 다음 적의 스폰 번호(늘기만 한다)
+        PROPERTY()
+        string _enemyPrefab{}; ///< 바디 있는 적 프리팹(씬에 실려 복원한 디렉터도 같은 것을 세운다)
+        PROPERTY()
+        string                   _effectPrefab{}; ///< 바디 없는 효과 프리팹
+        vector<GameObjectHandle> _listEnemy{};    ///< 세운 적(`_listEnemyNumber` 와 같은 칸)
+        uint8                    _bEffectPending : 1;
+        [[maybe_unused]] uint8   _reserved       : 7;
+
         GameModeEnemyTestComponent()
-            : _listEnemyNumber{}
-            , _nextEnemyNumber{ 1 }
-            , _enemyPrefab{}
-            , _effectPrefab{}
-            , _listEnemy{}
-            , _bEffectPending{ SW_FALSE }
+            : _bEffectPending{ SW_FALSE }
             , _reserved{ 0 }
         {
         }
-
-        PROPERTY( RuntimeState )
-        vector<uint32> _listEnemyNumber; ///< 살아 있는 적의 스폰 번호(상태 차례, 지우면 맨 끝 원소가 그 칸을 메운다)
-        PROPERTY( RuntimeState )
-        uint32 _nextEnemyNumber; ///< 다음 적의 스폰 번호(늘기만 한다)
-        PROPERTY()
-        string _enemyPrefab; ///< 바디 있는 적 프리팹(씬에 실려 복원한 디렉터도 같은 것을 세운다)
-        PROPERTY()
-        string                   _effectPrefab; ///< 바디 없는 효과 프리팹
-        vector<GameObjectHandle> _listEnemy;    ///< 세운 적(`_listEnemyNumber` 와 같은 칸)
-        uint8                    _bEffectPending : 1;
-        [[maybe_unused]] uint8   _reserved       : 7;
 
         /** @brief 적을 하나 더합니다. 틱 밖이면 그 자리에서 세운다. */
         void addEnemy()

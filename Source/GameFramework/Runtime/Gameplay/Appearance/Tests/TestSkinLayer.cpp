@@ -72,7 +72,9 @@ namespace
             vector<uint8> bytes = writer.releaseBytes();
             const uint32  crc   = Hash::compute<HashAlgorithm::CRC32>( bytes.data(), bytes.size() );
             for ( uint32 byteIndex = 0; byteIndex < 4; ++byteIndex )
+            {
                 bytes.push_back( static_cast<uint8>( ( crc >> ( byteIndex * 8 ) ) & 0xffu ) );
+            }
             return Base64Util::encode( bytes.data(), bytes.size(), Base64Alphabet::URLSafe );
         }
     };
@@ -162,7 +164,7 @@ SW_TEST_CASE( SkinLayerTest, SmearTransportsDilutesAndRespectsResistance )
     smear.advect( eye, float2{ 0.0f, 1.0f }, 0.05f, 0.8f, 0.0f, 0.5f );
     SW_EXPECT_TRUE( smear.sampleOffset( eye )._y > 0.0f );
     const float32 dilution = smear.sampleDilution( eye ); // 0.8 × 0.5 × 가운데 칸의 감쇠(칸 중심이 점에서 조금 떨어져 1 보다 작다)
-    SW_EXPECT_TRUE( dilution > 0.3f && dilution <= 0.4f );
+    SW_EXPECT_TRUE( 0.3f < dilution && dilution <= 0.4f );
     SW_EXPECT_NEAR( 0.0f, smear.sampleDilution( float2{ 0.9f, 0.9f } ), 1e-6f );
 
     SkinLayerSmearState waterproof;

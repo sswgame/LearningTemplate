@@ -965,7 +965,9 @@ namespace sw
         for ( const vector<PlanPass>& listLevelPass : _listPlan[_activePlanIndex]._listLevel )
         {
             for ( const PlanPass& pass : listLevelPass )
+            {
                 _listScratchPlanPassByNode[pass._nodeIndex] = &pass;
+            }
         }
         for ( size_t orderIndex = 0; orderIndex < _listCompiledExecutionOrder.size(); ++orderIndex )
         {

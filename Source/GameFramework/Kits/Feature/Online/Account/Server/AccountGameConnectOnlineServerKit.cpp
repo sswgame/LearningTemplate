@@ -47,14 +47,16 @@ namespace sw
             {
                 (void)context;
                 AccountGameConnectKitConfig kitConfig;
-                if ( expected<void> result = entry.readSettings( kitConfig ); result.has_value() == false )
+                expected<void>              result = entry.readSettings( kitConfig );
+                if ( result.has_value() == false )
                     return result;
                 if ( kitConfig._serverName.empty() )
                     return unexpected( Error{ ErrorKind::InvalidArgument, "gameConnect needs _serverName - the name game tickets are issued for" } );
                 _serverName = std::move( kitConfig._serverName );
-                uint8 arrTicketKey[LoginTicketAuthority::kMasterKeySize];
-                if ( expected<void> result = LoginTicketAuthority::readMasterKey( kitConfig._ticketKeySecretEnvironment, arrTicketKey ); result.has_value() == false )
-                    return result;
+                uint8          arrTicketKey[LoginTicketAuthority::kMasterKeySize];
+                expected<void> readMasterKeyResult = LoginTicketAuthority::readMasterKey( kitConfig._ticketKeySecretEnvironment, arrTicketKey );
+                if ( readMasterKeyResult.has_value() == false )
+                    return readMasterKeyResult;
                 _ticketAuthority.initialize( &_crypto, arrTicketKey );
                 Memory::wipe( arrTicketKey, sizeof( arrTicketKey ) );
                 return {};

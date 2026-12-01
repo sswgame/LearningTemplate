@@ -69,7 +69,8 @@ namespace sw::editor
     {
         refreshTargetsIfStale();
         commitSelection();
-        if ( const RenderTargetInfo* pSelected = findByName( _listTarget, _selectedName ); pSelected != nullptr && _mip >= pSelected->_mipCount )
+        const RenderTargetInfo* pSelected = findByName( _listTarget, _selectedName );
+        if ( pSelected != nullptr && _mip >= pSelected->_mipCount )
             _mip = 0;
         // 고른 타깃이 바뀌면 읽어 둔 픽셀 값은 다른 이미지의 것이다.
         if ( _snapshot._texture != nullptr && hasSnapshot() == false )
@@ -218,7 +219,9 @@ namespace sw::editor
         const GBufferAttachmentDesc* pDesc = GBufferLayout::findAttachment( pSelected->_name );
         outProbe._channelCount             = RenderTargetReadback::getChannelCount( pSelected->_format, false );
         for ( uint32 channelIndex = 0; channelIndex < 4; ++channelIndex )
+        {
             outProbe._arrMeaning[channelIndex] = ( pDesc != nullptr && channelIndex < pDesc->_channelCount ) ? pDesc->_arrChannel[channelIndex]._pMeaning : nullptr;
+        }
         if ( pDesc != nullptr )
         {
             outProbe._bGBuffer = SW_TRUE;

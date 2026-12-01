@@ -614,7 +614,7 @@ namespace sw
 
     constexpr bool RenderPassAttachment::isSupportedResolutionDivisor( uint32 divisor )
     {
-        return divisor >= 1u && divisor <= kMaxResolutionDivisor && ( divisor & ( divisor - 1u ) ) == 0u;
+        return 1u <= divisor && divisor <= kMaxResolutionDivisor && ( divisor & ( divisor - 1u ) ) == 0u;
     }
 
     /**

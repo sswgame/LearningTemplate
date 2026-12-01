@@ -255,7 +255,9 @@ namespace sw::editor
         vector<string> listAssetID;
         _document.collectFilesToSave( listAssetID );
         for ( const string& assetID : listAssetID )
+        {
             appendFileToSave( assetID, outListPath );
+        }
     }
 
     bool CharacterEditorPanel::hasUnsavedEditsOutsideStack() const

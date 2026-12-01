@@ -43,7 +43,8 @@ namespace sw
             [[nodiscard]] expected<void> initialize( OnlineServerKitContext& context, const OnlineServerKitEntry& entry, const Dependencies& ) override
             {
                 LeaderboardKitConfig kitConfig;
-                if ( expected<void> result = entry.readSettings( kitConfig ); result.has_value() == false )
+                expected<void>       result = entry.readSettings( kitConfig );
+                if ( result.has_value() == false )
                     return result;
                 _listInlineBoardID = std::move( kitConfig._listBoardID );
                 _pCatalog          = kitConfig._catalog.acquire();
@@ -83,7 +84,8 @@ namespace sw
                 dependencies._pNameIndex = interfaces.find<const IAccountNameIndex>();
                 _service.initialize( dependencies );
                 _service.setScheduler( context._pScheduler ); // 보드 등록 전 — 시즌 보드의 정산 작업이 예약 테이블에 걸린다
-                if ( expected<void> definitions = registerDefinitions(); definitions.has_value() == false )
+                expected<void> definitions = registerDefinitions();
+                if ( definitions.has_value() == false )
                 {
                     _service.shutdown(); // 실패한 start 는 `stop` · `shutdown` 이 보지 않으므로 세운 서비스를 여기서 내린다
                     return definitions;

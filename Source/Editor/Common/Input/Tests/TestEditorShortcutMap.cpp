@@ -98,7 +98,9 @@ SW_TEST_CASE( EditorShortcutMapTest, ActionMismatchesNameTyposAndMissingCodeActi
     // 명령의 액션도 코드 액션도 아닌 줄(오타)과, 입력 맵에 없는 코드 액션을 모은다 — 에디터가 명령 표를 맞출 때 오류로 낸다.
     vector<hashed_string> listMapAction{ hashed_string( "cmd.undo" ), hashed_string( "cmd.undoo" ), hashed_string( editorinput::kViewportFlyForward ) };
     for ( const utf8* pBookmark : editorinput::kArrViewportBookmark )
+    {
         listMapAction.push_back( hashed_string( pBookmark ) );
+    }
     const vector<EditorCommandDesc> listCommand{ EditorShortcutMapTestInternal::makeCommand( "edit.undo", "cmd.undo" ) };
 
     vector<string> listUnknown;

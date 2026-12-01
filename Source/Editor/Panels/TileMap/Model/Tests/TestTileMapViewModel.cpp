@@ -62,7 +62,7 @@ SW_TEST_CASE( TileMapViewModelCellTest, LineVisitsEveryCellBetweenTheEnds )
     {
         const int32 stepX = listCell[index]._x - listCell[index - 1]._x;
         const int32 stepY = listCell[index]._y - listCell[index - 1]._y;
-        SW_EXPECT_TRUE( stepX >= -1 && stepX <= 1 && stepY >= -1 && stepY <= 1 );
+        SW_EXPECT_TRUE( -1 <= stepX && stepX <= 1 && -1 <= stepY && stepY <= 1 );
     }
 }
 

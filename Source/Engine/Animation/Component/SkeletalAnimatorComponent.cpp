@@ -941,7 +941,7 @@ namespace sw
         }
         const float32 playLength = pPlaying->getPlayLength();
         const bool    bFinite    = MathUtil::isNan( seconds ) == false && MathUtil::isInfinite( seconds ) == false;
-        const bool    bInRange   = seconds >= 0.0f && seconds <= playLength;
+        const bool    bInRange   = 0.0f <= seconds && seconds <= playLength;
         if ( bFinite == false || bInRange == false )
         {
             SW_LOG_ERROR_ID( "SkeletalAnimator.CannotSeekTimeMust", "Cannot seek to %# s - the time must be within 0..%# s", seconds, playLength );
@@ -1488,7 +1488,8 @@ namespace sw
     BoneTransform SkeletalAnimatorComponent::computePlayableRootMotion( const IAnimationPlayable& playable, const AnimationTimeStep& step ) const
     {
         // 포즈 노드는 입력마다 그 입력의 시각 구간으로 옮겨 다시 묻고 자기 규칙으로 합친다(섞기 · 비추기 · 섹션 잇기).
-        if ( const IAnimationPoseNode* pPoseNode = playable.findPoseNode(); pPoseNode != nullptr )
+        const IAnimationPoseNode* pPoseNode = playable.findPoseNode();
+        if ( pPoseNode != nullptr )
             return pPoseNode->computeRootMotion( _parameters, step, PoseNodeRootMotionSource( *this ) );
         const SkeletalBlendSpaceState* pState = findBlendSpaceState( &playable );
         if ( pState == nullptr )
@@ -1514,7 +1515,8 @@ namespace sw
     void SkeletalAnimatorComponent::accumulatePlayableCurves( const IAnimationPlayable& playable, float32 time, float32 weight )
     {
         // 포즈 노드는 입력마다 그 입력의 시각 · 포즈와 같은 가중치로 커브를 더한다.
-        if ( const IAnimationPoseNode* pPoseNode = playable.findPoseNode(); pPoseNode != nullptr )
+        const IAnimationPoseNode* pPoseNode = playable.findPoseNode();
+        if ( pPoseNode != nullptr )
         {
             PoseNodeCurveSink sink( *this );
             pPoseNode->accumulateCurves( _parameters, time, weight, sink );

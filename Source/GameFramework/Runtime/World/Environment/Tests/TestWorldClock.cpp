@@ -170,7 +170,9 @@ SW_TEST_CASE( WorldClockTest, AdvancesAcrossEveryHourForAnyDayLength )
         WorldClock clock;
         SW_REQUIRE_TRUE( clock.initialize( settings ) );
         for ( int32 minute = 0; minute < 24 * 60; ++minute )
+        {
             clock.advanceMinutes( 1.0f );
+        }
         vector<WorldClockEvent> listEvent;
         clock.pollEvents( listEvent );
         SW_EXPECT_EQUAL( 24u, WorldClockTestUtil::countEvents( listEvent, WorldClockEvent::Kind::HourChanged ) );

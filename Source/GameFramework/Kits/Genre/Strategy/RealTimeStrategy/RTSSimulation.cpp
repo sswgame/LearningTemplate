@@ -372,7 +372,7 @@ namespace sw
 
     const RTSPlayer* RTSSimulation::findPlayer( int32 player ) const
     {
-        return player >= 0 && player < static_cast<int32>( _listPlayer.size() ) ? &_listPlayer[static_cast<size_t>( player )] : nullptr;
+        return 0 <= player && player < static_cast<int32>( _listPlayer.size() ) ? &_listPlayer[static_cast<size_t>( player )] : nullptr;
     }
 
     float3 RTSSimulation::computeFootprintCenter( const int2& cell, int32 footprint ) const

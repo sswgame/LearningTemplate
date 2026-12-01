@@ -119,10 +119,11 @@ namespace sw::editor
                 const bool bServer = side == "server";
                 if ( bServer == false && side != "client" )
                     return DevCommandFailure::invalidArguments();
-                EditorStateHashCompare& compare = getCompare();
-                bool                    bDone   = false;
-                if ( const expected<void> loaded = loadSessionServer( 0 ); loaded.has_value() == false )
-                    return DevCommandFailure::make( makeReply( loaded.error() ) );
+                EditorStateHashCompare& compare                 = getCompare();
+                bool                    bDone                   = false;
+                const expected<void>    loadSessionServerResult = loadSessionServer( 0 );
+                if ( loadSessionServerResult.has_value() == false )
+                    return DevCommandFailure::make( makeReply( loadSessionServerResult.error() ) );
                 if ( bServer )
                 {
                     const expected<void> loaded = loadSessionServer( 1 );
@@ -185,7 +186,8 @@ namespace sw::editor
                     return DevCommandFailure::make( readFilePath.error()._reason );
                 const AbsolutePath&     filePath = *readFilePath;
                 EditorStateHashCompare& compare  = getCompare();
-                if ( const expected<void> loaded = loadSessionServer( 0 ); loaded.has_value() == false )
+                const expected<void>    loaded   = loadSessionServer( 0 );
+                if ( loaded.has_value() == false )
                     return DevCommandFailure::make( makeReply( loaded.error() ) );
                 if ( bSave )
                 {

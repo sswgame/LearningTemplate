@@ -636,9 +636,13 @@ namespace sw
                 return kAnyRoleMask;
             uint64 mask = 0;
             for ( uint32 index = 0; index < _inputContract._requiredCount; ++index )
+            {
                 mask |= uint64{ 1 } << static_cast<uint32>( _inputContract._arrRequired[index] );
+            }
             for ( uint32 index = 0; index < _inputContract._optionalCount; ++index )
+            {
                 mask |= uint64{ 1 } << static_cast<uint32>( _inputContract._arrOptional[index] );
+            }
             if ( historyRole != EngineTextureRole::Invalid )
                 mask |= uint64{ 1 } << static_cast<uint32>( historyRole );
             return mask;

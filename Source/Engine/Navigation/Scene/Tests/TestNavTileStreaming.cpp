@@ -449,7 +449,7 @@ SW_TEST_CASE( NavTileStreamingTest, ServerObserversLeaveGapsTheAgentCrossesVirtu
         bSawVirtualMove = bSawVirtualMove || pAgent->isInVirtualMove();
         // 가상 이동 뒤 둘째 관찰자 둘레(타일 4 · 5 — x 33.4 ~ 52.6)에서 군중으로 걷는다.
         const float32 x  = pAgent->getAgentPosition()._x;
-        bReturnedToCrowd = bReturnedToCrowd || ( bSawVirtualMove && pAgent->isInVirtualMove() == false && pAgent->isOnNavMesh() && x > 33.4f && x < 52.6f );
+        bReturnedToCrowd = bReturnedToCrowd || ( bSawVirtualMove && pAgent->isInVirtualMove() == false && pAgent->isOnNavMesh() && 33.4f < x && x < 52.6f );
     }
     SW_EXPECT_TRUE( bSawVirtualMove );
     SW_EXPECT_TRUE( bReturnedToCrowd );

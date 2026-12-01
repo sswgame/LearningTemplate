@@ -183,7 +183,9 @@ namespace sw
                 runResult._kind     = item.get( AutomationReportKey::kFailureKind ).asString();
                 runResult._reason   = item.get( AutomationReportKey::kReason ).asString();
                 for ( size_t i = 0; i < records.size(); ++i )
+                {
                     runResult._listRecordLine.push_back( records.at( i ).asString() );
+                }
                 return runResult;
             }
 
@@ -309,12 +311,16 @@ namespace sw
                 writer.key( AutomationReportKey::kRecordMismatches ); // 백엔드 사이에 다른 기록 · 읽지 못한 자식 보고(`compareChildRecords`)
                 writer.beginArray();
                 for ( const string& mismatch : listRecordMismatch )
+                {
                     writer.valueString( mismatch );
+                }
                 writer.endArray();
                 writer.key( AutomationReportKey::kStageFailures ); // 진 단계를 백엔드로 접은 요약(`foldFailures`)
                 writer.beginArray();
                 for ( const string& line : listFailureLine )
+                {
                     writer.valueString( line );
+                }
                 writer.endArray();
                 // 항목은 백엔드 자식 하나다 — 이름은 백엔드, 결과는 종료 코드의 이름(아직 돌면 unfinished), 시간은 띄운 때부터 거둔 때까지.
                 report.beginItems();
@@ -524,7 +530,9 @@ namespace sw
             return listMismatch;
         size_t lineCount = 0;
         for ( const AutomationBackendRecords& records : listRecords )
+        {
             lineCount = MathUtil::max( lineCount, records._listRecordLine.size() );
+        }
         for ( size_t lineIndex = 0; lineIndex < lineCount; ++lineIndex )
         {
             const auto lineAt = [lineIndex]( const AutomationBackendRecords& records ) -> optional<string_view>
@@ -620,7 +628,9 @@ namespace sw
             // 앞 실행이 같은 경로에 남긴 단계 보고를 지운다 — 이번에 돌지 않은 단계의 낡은 기록을 견주지 않게. 없으면 지울 것이 없다(결과는 보지 않는다).
             const size_t stageCountOfChild = AutomationScenarioChain::splitList( scenarioList ).size();
             for ( size_t stage = 0; stage < stageCountOfChild; ++stage )
+            {
                 (void)FileUtil::removeFile( AutomationScenarioChain::makeStageReportPath( pChild->_reportPath, stage, stageCountOfChild ) );
+            }
 
             vector<string>                            listArgument;
             StringBuilder<constant::buffer::kMax1024> argument;
@@ -652,7 +662,9 @@ namespace sw
             }
             listArgument.insert( listArgument.end(), params._listPassThroughArgument.begin(), params._listPassThroughArgument.end() );
             for ( string& launchArgument : makeLaunchArguments( scenarioList, params._listPassThroughArgument ) )
+            {
                 listArgument.push_back( std::move( launchArgument ) );
+            }
 
             pChild->_command = params._executablePath.empty() ? ProcessCommand{} : ProcessCommand::at( params._executablePath, std::move( listArgument ) );
             // 자식마다 제 실행 뿌리(`<이 실행 뿌리>/<백엔드>`)를 준다. 사용자 데이터 · 에디터 상태 · 시나리오 사본이 그 아래라 자식끼리 한 폴더를 다투지 않는다
@@ -721,13 +733,17 @@ namespace sw
                     text.appendFormat( "could not create the run root %#", child._runRoot.str() );
                     where = string( text.view() );
                 }
-                else if ( const expected<string> dump = child._process.requestDump( child._runRoot.join( Internal::kKillDumpFileName ).str() ); dump.has_value() )
-                    where = *dump;
                 else
                 {
-                    StringBuilder<constant::buffer::kMax1024> text;
-                    text.appendFormat( "%#: %#", dump.error().message(), dump.error().detail() );
-                    where = string( text.view() );
+                    const expected<string> dump = child._process.requestDump( child._runRoot.join( Internal::kKillDumpFileName ).str() );
+                    if ( dump.has_value() )
+                        where = *dump;
+                    else
+                    {
+                        StringBuilder<constant::buffer::kMax1024> text;
+                        text.appendFormat( "%#: %#", dump.error().message(), dump.error().detail() );
+                        where = string( text.view() );
+                    }
                 }
                 // POSIX 는 덤프 요청(SIGABRT)으로 이미 끝났을 수 있다 — 그때는 죽일 것이 없다
                 const bool bTaken = child._process.isRunning() == false || child._process.terminate( getAutomationExitStatus( AutomationResult::TimedOut ) );
@@ -802,7 +818,9 @@ namespace sw
         // 백엔드 사이의 기록 대조 — 게임 상태는 CPU 에서만 정해지므로 같은 시나리오의 `<Record>` 는 모든 백엔드에서 같아야 한다.
         const vector<string> listRecordMismatch = Internal::compareChildRecords( listScenarioList, listChild );
         for ( const string& mismatch : listRecordMismatch )
+        {
             SW_LOG_ERROR_ID( "ScenarioPerBackend.PerBackendRecordMismatch", "[Scenario] per-backend: record mismatch - %#", mismatch.c_str() );
+        }
         if ( listRecordMismatch.empty() == false && firstFailure == 0 )
             firstFailure = getAutomationExitStatus( AutomationResult::Failed );
 
@@ -812,7 +830,9 @@ namespace sw
         const Internal::FailureSummary summary         = Internal::collectStageFailures( listScenarioList, listChild );
         const vector<string>           listFailureLine = foldFailures( summary._listStageFailure );
         for ( const string& line : listFailureLine )
+        {
             SW_LOG_INFO_ID( "ScenarioPerBackend.StageFailure", "[Scenario] per-backend failure: %#", line.c_str() );
+        }
         // 보고 인자가 없어도 기본 폴더에 쓴다. 이력 쌓기 · 진 단계 다시 돌기가 띄운 실행을 이 보고에서 읽는다(자식 보고가 생긴 폴더로 세면 죽은 자식이 빠진다).
         const AbsolutePath parentReportPath = params._reportPath.empty() ? defaultFolder.join( "parent" ).appendSuffix( ".json" ) : params._reportPath;
         Internal::writeReport( params, parentReportPath, listScenarioList, listStageName, listChild, listRecordMismatch, listFailureLine, exitCode );

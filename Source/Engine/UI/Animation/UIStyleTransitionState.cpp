@@ -179,7 +179,8 @@ namespace sw
         {
             if ( item.empty() )
                 return unexpected( Error{ ErrorKind::InvalidArgument, "a transition has an empty item", text } );
-            if ( expected<void> parsed = UIStyleTransitionInternal::parseEntry( item, outTransition ); parsed.has_value() == false )
+            expected<void> parsed = UIStyleTransitionInternal::parseEntry( item, outTransition );
+            if ( parsed.has_value() == false )
                 return parsed;
         }
         return {};

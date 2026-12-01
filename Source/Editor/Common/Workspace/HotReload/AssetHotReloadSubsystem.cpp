@@ -340,7 +340,9 @@ namespace sw::editor
             vector<string> listPendingPath;
             takePendingPaths( *pStore, listPendingPath );
             for ( string& pendingPath : listPendingPath )
+            {
                 routeChangedFile( std::move( pendingPath ) );
+            }
         }
         return _assetWatch.isActive();
     }
@@ -374,11 +376,17 @@ namespace sw::editor
         // 끝내지 못한 것을 먼저 적는다 — 아래 취소가 도는 원본의 나머지를 건너뛴다(끝난 원본을 다시 올려도 내용 해시가 같아 할 일이 없다).
         vector<string> listPendingPath;
         for ( const ImportRequest& request : _listRunningImport )
+        {
             VectorUtil::addUnique( listPendingPath, request._relativePath );
+        }
         for ( const ImportRequest& request : _listQueuedImport )
+        {
             VectorUtil::addUnique( listPendingPath, request._relativePath );
+        }
         for ( const string& deferredPath : _listDeferredFile )
+        {
             VectorUtil::addUnique( listPendingPath, deferredPath );
+        }
         IModuleStateTable* const pStore = listPendingPath.empty() ? nullptr : editor::findSubsystem<IModuleStateTable>(); // 종료 경로라 이미 없을 수 있다
         if ( pStore != nullptr )
             storePendingPaths( *pStore, listPendingPath );
@@ -505,7 +513,9 @@ namespace sw::editor
                 _pIdentityJob->request( std::move( input ) );
         }
         for ( const AssetIdentityRecord& record : listRecord )
+        {
             AssetIndex::record( record._guid, record._assetID );
+        }
     }
 
     bool AssetHotReloadSubsystem::takeChangedPaths( vector<string>& outListPath )

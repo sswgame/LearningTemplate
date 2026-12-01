@@ -387,7 +387,8 @@ namespace sw::editor
 
         // 바는 부르는 패널의 뷰포트에 묶는다. 묶지 않으면 패널 밖으로 넘친 바를 멀티 뷰포트가 자기 OS 창으로 분리해 화면 아무 데나 띄운다.
         ImGui::SetNextWindowViewport( ImGui::GetWindowViewport()->ID );
-        if ( const float32 maxWidth = desc._maxWidth.toImGui(); maxWidth > 0.0f )
+        const float32 maxWidth = desc._maxWidth.toImGui();
+        if ( maxWidth > 0.0f )
         {
             ImGui::SetNextWindowSizeConstraints( ImVec2{ 0.0f, 0.0f }, ImVec2{ maxWidth, MathUtil::kMaxFloat } );
             flags &= ~ImGuiWindowFlags_NoScrollbar;

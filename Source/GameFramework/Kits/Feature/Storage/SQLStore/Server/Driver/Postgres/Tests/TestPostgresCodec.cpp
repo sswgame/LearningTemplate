@@ -37,7 +37,9 @@ SW_TEST_CASE( PostgresCodecTest, RemoteHostNeedsVerifyFull )
     SW_EXPECT_TRUE( PostgresCodec::validateTransportSecurity( "db.example", "127.0.0.1", "" ).has_value() ); // 망 주소는 hostaddr 다
 
     for ( const utf8* pMode : { "", "prefer", "require", "verify-ca", "disable" } )
+    {
         SW_EXPECT_TRUE_MSG( PostgresCodec::validateTransportSecurity( "db.example", "", pMode ).has_value() == false, pMode );
+    }
     SW_EXPECT_FALSE( PostgresCodec::validateTransportSecurity( "127.0.0.1,db.example", "", "require" ).has_value() ); // 하나라도 밖이면
     SW_EXPECT_FALSE( PostgresCodec::validateTransportSecurity( "127.0.0.1.example", "", "" ).has_value() );           // 이름이지 루프백이 아니다
     SW_EXPECT_FALSE( PostgresCodec::validateTransportSecurity( "localhost", "10.0.0.5", "" ).has_value() );           // hostaddr 가 밖이다

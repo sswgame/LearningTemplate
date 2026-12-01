@@ -41,7 +41,7 @@ namespace sw
         {
             const float32 previousTime = previous._environment._w;
             const float32 currentTime  = current._environment._w;
-            return ( previousTime > 0.0f && previousTime <= currentTime ) ? previousTime : currentTime;
+            return ( 0.0f < previousTime && previousTime <= currentTime ) ? previousTime : currentTime;
         }
     };
 } // namespace sw

@@ -49,12 +49,16 @@ SW_TEST_CASE( ScreenStabilityStateTest, PendingJobsResetIdleMovement )
 {
     ScreenStabilityState stability;
     for ( uint32 frame = 0; frame < ScreenStabilityState::kMaxIdleMovingFrames; ++frame )
+    {
         (void)stability.advance( false, true );
+    }
     SW_REQUIRE_FALSE( stability.isStalled() );
     (void)stability.advance( false, false );
     SW_REQUIRE_EQUAL( 0u, stability.getIdleMovingFrames() );
     for ( uint32 frame = 0; frame < ScreenStabilityState::kMaxIdleMovingFrames; ++frame )
+    {
         (void)stability.advance( false, true );
+    }
     SW_REQUIRE_FALSE( stability.isStalled() );
     (void)stability.advance( false, true );
     SW_EXPECT_TRUE( stability.isStalled() );

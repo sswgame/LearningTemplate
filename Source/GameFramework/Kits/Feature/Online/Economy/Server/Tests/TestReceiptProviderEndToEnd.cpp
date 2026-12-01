@@ -214,7 +214,8 @@ namespace
         {
             const optional<AbsolutePath> providersFile = AbsolutePath::tryMake( _secrets.writeProvidersFile( _endpoint.makeBaseURL() ) );
             const optional<AbsolutePath> trustFile     = AbsolutePath::tryMake( _endpoint._trustFile );
-            if ( expected<void> providers = _providers.initialize( providersFile, trustFile, _clock ); providers.has_value() == false )
+            expected<void>               providers     = _providers.initialize( providersFile, trustFile, _clock );
+            if ( providers.has_value() == false )
                 return providers;
             for ( int32 index = 0; index < _providers.getProviderCount(); ++index )
             {

@@ -132,7 +132,7 @@ namespace sw
     bool AudioStreamWindow::refill( uint32 retainFrames )
     {
         const uint32 retained = MathUtil::min( retainFrames, _windowFrames );
-        if ( retained > 0 && retained < _windowFrames )
+        if ( 0 < retained && retained < _windowFrames )
         {
             // 지나간 프레임을 버리고 마지막 몇 프레임만 앞으로 옮긴다.
             const uint32 dropped = _windowFrames - retained;

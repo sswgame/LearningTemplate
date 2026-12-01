@@ -63,7 +63,9 @@ namespace sw::test
         void renderBlocks( uint32 blockCount )
         {
             for ( uint32 blockIndex = 0; blockIndex < blockCount; ++blockIndex )
+            {
                 _engine.render( _listOutput.data(), AudioBlockView::kBlockFrameCount );
+            }
         }
 
         /** @brief 마지막 블록에 살아 있던 이벤트 인스턴스 수입니다. */
