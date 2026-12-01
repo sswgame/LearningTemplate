@@ -125,7 +125,7 @@ namespace sw::editor
         float32                      _testVibrationLeft;
         float32                      _testVibrationRight;
         float2                       _simStick;
-        int32                        _newActionValueType; ///< 콤보 번호 — `InputActionValueType` 과 같은 순서다
+        InputActionValueType         _newActionValueType;
         int32                        _newLayerPriority;
         int32                        _simKeyToInject;
         uint8                        _bSelectFirstTab : 1; ///< 새 인스턴스의 첫 그리기 — ImGui 가 탭 막대 id 로 기억한 앞 인스턴스의 탭이 아니라 Mappings 로 연다

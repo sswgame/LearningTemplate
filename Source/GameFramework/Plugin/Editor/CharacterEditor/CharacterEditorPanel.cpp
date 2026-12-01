@@ -457,10 +457,10 @@ namespace sw::editor
         if ( ImGui::IsItemDeactivatedAfterEdit() )
             sockets.endContinuousEdit();
 
-        int32 anchorIndex = socket._anchor == SocketAnchor::Surface ? 1 : 0;
+        SocketAnchor anchor = socket._anchor;
         EditorWidgets::drawPropertyRowLabel( SW_LOCKEY( "EdPluginField", "Anchor" ) );
-        if ( EditorWidgets::combo( SW_WIDGET_ID( "##Anchor" ), &anchorIndex, "Bone\0Surface\0" ) )
-            _document.reportEdit( sockets.setAnchor( name, anchorIndex == 1 ? SocketAnchor::Surface : SocketAnchor::Bone ) );
+        if ( EditorWidgets::comboEnum( SW_WIDGET_ID( "##Anchor" ), anchor ) )
+            _document.reportEdit( sockets.setAnchor( name, anchor ) );
 
         fixed_string<constant::file::kMaxPathSize> previewMesh;
         previewMesh = string_view( socket._previewMesh );

@@ -130,8 +130,6 @@ namespace sw::editor
         struct RetargetPanelInternal
         {
             static constexpr EditorPanelSize kInitialSize = EditorPanelSize::ofText( 120.0f, 47.0f ); ///< 떠 있는 창으로 처음 열 때의 크기(글자 칸 · 줄)
-            /** @brief `RetargetTranslationMode` 순서의 표기입니다(파일 표기와 같다). */
-            static constexpr const utf8* kArrTranslationMode[] = { "ScaleByPelvisHeight", "Copy", "None" };
             /** @brief 글 칸 오른쪽에 붙는 이름의 너비(96 DPI 픽셀)입니다 — 원본 · 대상 두 칸을 가른다. */
             static constexpr float32 kLabelWidth = 150.0f;
             /** @brief 미리보기 뷰포트 높이(96 DPI 픽셀)입니다. */
@@ -474,12 +472,12 @@ namespace sw::editor
 
     void RetargetPanel::drawOptionRows()
     {
-        int32 mode = static_cast<int32>( _model.getProfile().getTranslationMode() );
+        RetargetTranslationMode mode = _model.getProfile().getTranslationMode();
         EditorWidgets::drawInlineLabel( SW_LOCKEY( "EdPluginField", "Translation" ) );
         EditorChrome::setNextItemWidthColumns( 27.0f );
-        if ( EditorWidgets::combo( SW_WIDGET_ID( "##Translation" ), &mode, RetargetPanelInternal::kArrTranslationMode, static_cast<int32>( SW_COUNT_OF( RetargetPanelInternal::kArrTranslationMode ) ) ) )
+        if ( EditorWidgets::comboEnum( SW_WIDGET_ID( "##Translation" ), mode ) )
         {
-            _model.setTranslationMode( static_cast<RetargetTranslationMode>( mode ) );
+            _model.setTranslationMode( mode );
             refreshAfterEdit();
         }
         EditorWidgets::drawTooltip( SW_LOCKEY( "EdPluginTip", "HowRootAndPelvisMovementIsCarried" ) );
