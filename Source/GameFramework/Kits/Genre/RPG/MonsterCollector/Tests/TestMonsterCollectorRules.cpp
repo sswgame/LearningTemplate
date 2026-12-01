@@ -3,7 +3,9 @@
 #include "Core/Algorithm/VectorUtil.h"
 #include "Core/TestFramework/TestCaseRegistration.h"
 
+#include "Engine/Reflection/PropertyInfo.h"
 #include "Engine/Reflection/TypeFqn.h"
+#include "Engine/Reflection/TypeInfo.h"
 #include "Engine/Serialization/Serializer/Archive.h"
 #include "Engine/Serialization/Serializer/StateIO.h"
 #include "Engine/Serialization/Serializer/Tests/StateBytesTestUtil.h"
@@ -67,7 +69,7 @@ namespace
         }
     };
 
-    /** @brief 전투 상태 바이트를 손으로 씁니다. 플레이어 편의 칸만 망칩니다(같은 규칙을 두 편에 쓴다). */
+    /** @brief 전투 상태를 만듭니다. 플레이어 편의 칸만 망칩니다(같은 규칙을 두 편에 쓴다). */
     struct MonsterFixtureBattle
     {
         sw::vector<sw::MonsterInstance> _listPlayer{};
@@ -82,7 +84,7 @@ namespace
         int32                           _escapeAttempts{ 0 };
         uint8                           _actionKind{ 0 };
         uint8                           _needsSwitch{ 0 };
-        uint8                           _result{ 0 };
+        sw::MatchResult                 _result{ sw::MatchResult::Ongoing };
         uint8                           _wild{ 1 };
 
         void write( sw::Archive& written ) const
@@ -90,13 +92,20 @@ namespace
             sw::TurnOrder  order;
             sw::GameRandom random;
             random.setSeed( 3 );
-            // 리플렉션 상태 칸(선언 순서 — 열거는 int64) 뒤에 손 본문(양쪽, 턴 순서, 난수, 잡은 개체)이다
-            sw::StateIO::writeReflectedHeader<sw::MonsterBattle>( written );
-            sw::StateIO::writeName( written, _weatherID );
-            written << _weatherTurns;
-            written << _escapeAttempts;
-            written << static_cast<int64>( _result );
+            // 판 수 칸은 리플렉션 상태 칸이다. 머리 · 칸 순서 · 열거 폭을 베끼지 않게 전투 하나의 칸을 바꿔 리플렉션 코덱으로 쓴다
+            sw::MonsterBattle         reflected;
+            const sw::TypeInfo* const pType                                                    = sw::MonsterBattle::StaticType();
+            *pType->findProperty( "_weatherID" )->getValuePtr<sw::hashed_string>( &reflected ) = _weatherID;
+            *pType->findProperty( "_weatherTurns" )->getValuePtr<int32>( &reflected )          = _weatherTurns;
+            *pType->findProperty( "_escapeAttempts" )->getValuePtr<int32>( &reflected )        = _escapeAttempts;
+            *pType->findProperty( "_result" )->getValuePtr<sw::MatchResult>( &reflected )      = _result;
+            sw::Archive reflectedBytes;
+            sw::StateIO io( reflectedBytes );
+            io.reflected( reflected );
+            // 리플렉션 코덱은 bool 을 0 · 1 로 맞춰 쓴다. 마지막 칸 `_bWild` 의 한 바이트만 깨진 값(2)을 실으려고 직접 쓴다
+            written.writeBytes( reflectedBytes.getData(), reflectedBytes.getSize() - sizeof( uint8 ) );
             written << _wild;
+            // 양쪽 · 턴 순서 · 난수 · 잡은 개체는 private 이고 리플렉션 밖(SW_CODEC_STATE)이라 테스트가 바꿀 길이 없어 손 본문으로 남긴다
             written << static_cast<uint32>( _listPlayer.size() );
             for ( const sw::MonsterInstance& monster : _listPlayer )
             {
@@ -625,20 +634,15 @@ SW_TEST_CASE_F( MonsterCollectorRulesTest, StorageState )
 
     const auto refuses = [this]( const sw::MonsterInstance& monster, uint32 partyCount )
     {
-        // 보관함은 리플렉션 머리 뒤에 파티 · 박스를 안쪽 구조체 칸(개체마다 머리 없이 칸만)으로 싣는다 — 개체 바이트는 개체 머리 길이만큼 건너뛴 writeState 바이트다
-        sw::Archive monsterBytes;
-        sw::Archive monsterHeader;
-        monster.writeState( monsterBytes );
-        sw::StateIO::writeReflectedHeader<sw::MonsterInstance>( monsterHeader );
-        const uint64 fieldBytes = monsterBytes.getSize() - monsterHeader.getSize();
-        sw::Archive  fixture;
-        sw::StateIO::writeReflectedHeader<sw::MonsterStorage>( fixture );
-        fixture << partyCount;
+        // 파티가 partyCount 마리인 보관함의 상태를 리플렉션 칸으로 채워 writeState 로 쓴다(쓰기는 개수 · 값을 검사하지 않는다)
+        sw::MonsterStorage               source;
+        sw::vector<sw::MonsterInstance>& listParty = *sw::MonsterStorage::StaticType()->findProperty( "_listParty" )->getValuePtr<sw::vector<sw::MonsterInstance>>( &source );
         for ( uint32 index = 0; index < partyCount; ++index )
         {
-            fixture.writeBytes( monsterBytes.getData() + monsterHeader.getSize(), fieldBytes );
+            listParty.push_back( monster );
         }
-        fixture << static_cast<uint32>( 0 );
+        sw::Archive fixture;
+        source.writeState( fixture );
         sw::Archive        readingFixture( fixture.getData(), fixture.getSize() );
         sw::MonsterStorage target;
         return target.initialize( _catalog, 8 ) && target.readState( readingFixture ) == false && target.getParty().empty();
@@ -1318,7 +1322,7 @@ SW_TEST_CASE_F( MonsterCollectorRulesTest, BattleStateRefusals )
     SW_EXPECT_TRUE( refuses( []( MonsterFixtureBattle& fixture )
     { fixture._wild = 2; } ) );
     SW_EXPECT_TRUE( refuses( []( MonsterFixtureBattle& fixture )
-    { fixture._result = 9; } ) );
+    { fixture._result = static_cast<sw::MatchResult>( 9 ); } ) );
     SW_EXPECT_TRUE( refuses( []( MonsterFixtureBattle& fixture )
     { fixture._escapeAttempts = -1; } ) );
     SW_EXPECT_TRUE( refuses( []( MonsterFixtureBattle& fixture )

@@ -5,7 +5,9 @@
 
 #include "Engine/Console/DebugHUDRegistrySubsystem.h"
 #include "Engine/Object/GameObject/Tests/SceneIterationTestAccess.h"
+#include "Engine/Reflection/PropertyInfo.h"
 #include "Engine/Reflection/TypeFqn.h"
+#include "Engine/Reflection/TypeInfo.h"
 #include "Engine/Serialization/Serializer/Archive.h"
 #include "Engine/Serialization/Serializer/StateIO.h"
 #include "Engine/Serialization/Serializer/Tests/StateBytesTestUtil.h"
@@ -27,7 +29,7 @@
 #include <limits>
 
 // 위쳐 키트의 규칙: 연금술(독성 상한 · 묶인 독성 · 오일 · 명상), 도감(지식 단계), 전투(스태미나 · 표식 · 아드레날린), 계약 조사(순서 · 단서 없는 단계), 흥정(분노 · 한도 · 큰 요구),
-// 변이 슬롯, 스킬 트리(층 되짚기), 카탈로그 오류, 상태 바이트의 범위 검사. 상태 바이트는 형식을 맞춰 손으로 쓴 뒤(정상 값이 읽히는 것을 함께 본다) 범위 밖 값만 바꿔 넣는다. 키트 GF_MonsterHuntRPG(nogpu).
+// 변이 슬롯, 스킬 트리(층 되짚기), 카탈로그 오류, 상태 바이트의 범위 검사. 상태 바이트는 객체의 리플렉션 칸 하나만 범위 밖 값으로 바꿔 `writeState` 로 쓴다(정상 값이 읽히는 것을 함께 본다). 키트 GF_MonsterHuntRPG(nogpu).
 
 namespace
 {
@@ -120,18 +122,22 @@ namespace
 
         void brew( const sw::hashed_string& recipeID ) { SW_EXPECT_EQUAL( sw::CraftResult::Ok, _alchemy.brew( recipeID, _inventory, sw::hashed_string{}, 1 ) ); }
 
-        /** @brief 묶음 하나씩(충전 · 효과)을 손으로 쓴 상태를 읽습니다. 형식이 맞으면 결과는 값의 범위만 가른다. */
+        /** @brief 묶음 하나씩(충전 · 효과)을 쓴 상태를 읽습니다. 형식이 맞으면 결과는 값의 범위만 가른다. */
         bool readFixture( int32 charges, float32 lockedToxicity, const sw::hashed_string& oilID, int32 oilHits )
         {
+            // 판 수 칸(충전, 오일, 묶이지 않은 독성, 오일 적중)은 연금술 하나의 칸을 바꿔 리플렉션 코덱으로 쓴다. 머리 · 칸 순서를 베끼지 않는다
+            sw::MonsterHuntAlchemy::ChargeEntry entry;
+            entry._itemID  = "swallow";
+            entry._charges = charges;
+            sw::MonsterHuntAlchemy    reflected;
+            const sw::TypeInfo* const pType = sw::MonsterHuntAlchemy::StaticType();
+            pType->findProperty( "_listCharge" )->getValuePtr<sw::vector<sw::MonsterHuntAlchemy::ChargeEntry>>( &reflected )->push_back( entry );
+            *pType->findProperty( "_oilID" )->getValuePtr<sw::hashed_string>( &reflected ) = oilID;
+            *pType->findProperty( "_oilHits" )->getValuePtr<int32>( &reflected )           = oilHits;
             sw::Archive written;
-            // 리플렉션 상태 칸(충전, 오일, 묶이지 않은 독성, 오일 적중) 뒤에 손 본문(제작기, 효과)이다
-            sw::StateIO::writeReflectedHeader<sw::MonsterHuntAlchemy>( written );
-            written << static_cast<uint32>( 1 );
-            sw::StateIO::writeName( written, "swallow" );
-            written << charges;
-            sw::StateIO::writeName( written, oilID );
-            written << 0.0f;
-            written << oilHits;
+            sw::StateIO io( written );
+            io.reflected( reflected );
+            // 제작기 · 도는 효과는 private 이고 리플렉션 밖(SW_CODEC_STATE)이라 테스트가 바꿀 길이 없어 손 본문으로 남긴다
             _alchemy.getCrafter().writeState( written );
             written << static_cast<uint32>( 1 );
             sw::StateIO::writeName( written, "decoct" );
@@ -166,9 +172,12 @@ namespace
         {
             sw::GameRandom random;
             random.setSeed( 7 );
+            sw::MonsterHuntCombat reflected;
+            *sw::MonsterHuntCombat::StaticType()->findProperty( "_adrenaline" )->getValuePtr<float32>( &reflected ) = adrenaline;
             sw::Archive written;
-            sw::StateIO::writeReflectedHeader<sw::MonsterHuntCombat>( written );
-            written << adrenaline;
+            sw::StateIO io( written );
+            io.reflected( reflected );
+            // 스태미나 · 난수는 private 이고 리플렉션 밖(SW_CODEC_STATE)이라 손 본문으로 남긴다
             _combat.getStamina().writeState( written );
             sw::StateIO::writeRandom( written, random );
             sw::Archive reading( written.getData(), written.getSize() );
@@ -193,28 +202,30 @@ namespace
 
         static bool readFixtureInvestigation( sw::MonsterHuntInvestigation& investigation, const sw::hashed_string& contractID, int32 stepIndex, const sw::vector<sw::hashed_string>& listFound )
         {
+            sw::MonsterHuntInvestigation reflected;
+            const sw::TypeInfo* const    pType                                                             = sw::MonsterHuntInvestigation::StaticType();
+            *pType->findProperty( "_listFound" )->getValuePtr<sw::vector<sw::hashed_string>>( &reflected ) = listFound;
+            *pType->findProperty( "_stepIndex" )->getValuePtr<int32>( &reflected )                         = stepIndex;
             sw::Archive written;
-            sw::StateIO::writeReflectedHeader<sw::MonsterHuntInvestigation>( written );
-            written << static_cast<uint32>( listFound.size() );
-            for ( const sw::hashed_string& clueID : listFound )
-            {
-                sw::StateIO::writeName( written, clueID );
-            }
-            written << stepIndex;
-            sw::StateIO::writeName( written, contractID );
+            sw::StateIO io( written );
+            io.reflected( reflected );
+            sw::StateIO::writeName( written, contractID ); // 계약 id 는 private 이고 리플렉션 밖이라 손 본문으로 남긴다
             sw::Archive reading( written.getData(), written.getSize() );
             return investigation.readState( reading );
         }
 
         static bool readFixtureHaggle( sw::MonsterHuntHaggle& haggle, const sw::hashed_string& contractID, float32 anger, int32 offer, int32 finalReward, uint8 bClosed )
         {
+            sw::MonsterHuntHaggle     reflected;
+            const sw::TypeInfo* const pType                                          = sw::MonsterHuntHaggle::StaticType();
+            *pType->findProperty( "_anger" )->getValuePtr<float32>( &reflected )     = anger;
+            *pType->findProperty( "_offer" )->getValuePtr<int32>( &reflected )       = offer;
+            *pType->findProperty( "_finalReward" )->getValuePtr<int32>( &reflected ) = finalReward;
+            *pType->findProperty( "_bClosed" )->getValuePtr<uint8>( &reflected )     = bClosed;
             sw::Archive written;
-            sw::StateIO::writeReflectedHeader<sw::MonsterHuntHaggle>( written );
-            written << anger;
-            written << offer;
-            written << finalReward;
-            written << bClosed;
-            sw::StateIO::writeName( written, contractID );
+            sw::StateIO io( written );
+            io.reflected( reflected );
+            sw::StateIO::writeName( written, contractID ); // 계약 id 는 private 이고 리플렉션 밖이라 손 본문으로 남긴다
             sw::Archive reading( written.getData(), written.getSize() );
             return haggle.readState( reading );
         }
@@ -234,17 +245,21 @@ namespace
 
         bool readFixture( int32 level, const sw::hashed_string& slot00, const sw::hashed_string& slot01, const sw::hashed_string& slot10, const sw::hashed_string& mutagen0 )
         {
+            // 상태는 전부 리플렉션 칸(그룹 · 캐릭터 레벨)이라 변이 슬롯 하나의 칸을 바꿔 writeState 로 쓴다
+            sw::MonsterHuntMutagens::Group group0;
+            group0._listSkill.push_back( slot00 );
+            group0._listSkill.push_back( slot01 );
+            group0._mutagenID = mutagen0;
+            sw::MonsterHuntMutagens::Group group1;
+            group1._listSkill.push_back( slot10 );
+            sw::MonsterHuntMutagens                     source;
+            const sw::TypeInfo* const                   pType     = sw::MonsterHuntMutagens::StaticType();
+            sw::vector<sw::MonsterHuntMutagens::Group>& listGroup = *pType->findProperty( "_listGroup" )->getValuePtr<sw::vector<sw::MonsterHuntMutagens::Group>>( &source );
+            listGroup.push_back( group0 );
+            listGroup.push_back( group1 );
+            *pType->findProperty( "_characterLevel" )->getValuePtr<int32>( &source ) = level;
             sw::Archive written;
-            sw::StateIO::writeReflectedHeader<sw::MonsterHuntMutagens>( written );
-            written << static_cast<uint32>( 2 );
-            written << static_cast<uint32>( 2 );
-            sw::StateIO::writeName( written, slot00 );
-            sw::StateIO::writeName( written, slot01 );
-            sw::StateIO::writeName( written, mutagen0 );
-            written << static_cast<uint32>( 1 );
-            sw::StateIO::writeName( written, slot10 );
-            sw::StateIO::writeName( written, sw::hashed_string{} );
-            written << level;
+            source.writeState( written );
             sw::Archive reading( written.getData(), written.getSize() );
             return _mutagens.readState( reading );
         }
@@ -560,12 +575,14 @@ SW_TEST_CASE( MonsterHuntBestiaryTest, StateRoundTripsAndRefusesBadEntries )
 
     const auto readFixture = [&restored]( const sw::hashed_string& monsterID, int32 knowledge, int32 kills )
     {
+        sw::MonsterHuntBestiary::Entry entry;
+        entry._monsterID = monsterID;
+        entry._knowledge = knowledge;
+        entry._killCount = kills;
+        sw::MonsterHuntBestiary source;
+        sw::MonsterHuntBestiary::StaticType()->findProperty( "_listEntry" )->getValuePtr<sw::vector<sw::MonsterHuntBestiary::Entry>>( &source )->push_back( entry );
         sw::Archive fixture;
-        sw::StateIO::writeReflectedHeader<sw::MonsterHuntBestiary>( fixture );
-        fixture << static_cast<uint32>( 1 );
-        sw::StateIO::writeName( fixture, monsterID );
-        fixture << knowledge;
-        fixture << kills;
+        source.writeState( fixture );
         sw::Archive readingFixture( fixture.getData(), fixture.getSize() );
         return restored.readState( readingFixture );
     };
