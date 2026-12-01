@@ -1,6 +1,6 @@
 #include "pch.h"
 
-#include "GameFramework/Kits/Feature/Online/LiveOps/Server/Push/PushProviderManager.h"
+#include "GameFramework/Kits/Feature/Online/LiveOps/Server/Push/PushProviderConfig.h"
 
 #include "Core/Algorithm/VectorUtil.h"
 #include "Core/Foundation/Constants.h"
@@ -12,7 +12,7 @@
 #include "GameFramework/Kits/Feature/Online/LiveOps/Server/Push/Provider/APNS/APNSPushProvider.h"
 #include "GameFramework/Kits/Feature/Online/LiveOps/Server/Push/Provider/FCM/FCMPushProvider.h"
 #include "GameFramework/Kits/Feature/Online/OnlineCore/Server/HTTP/OwnedHTTP2Client.h"
-#include "GameFramework/Kits/Feature/Online/OnlineCore/Server/OnlineProviderFile.h"
+#include "GameFramework/Kits/Feature/Online/OnlineCore/Server/OnlineProviderGroup.h"
 #include "GameFramework/Runtime/Foundation/Subsystem/GameSubsystems.h"
 #include "GameFramework/Runtime/Online/HTTP/OwnedHTTPClient.h"
 #include "GameFramework/Runtime/Online/Security/NetSecurity.h"
@@ -21,7 +21,7 @@ namespace sw
 {
     namespace
     {
-        struct PushProviderManagerInternal
+        struct PushProviderConfigInternal
         {
             static constexpr const utf8* kKindFCM  = "fcm";
             static constexpr const utf8* kKindAPNS = "apns";
@@ -50,9 +50,9 @@ namespace sw
                                                .and_then( [&]
                 { return settings._sendBaseURL.overrideFromConfig( config._sendBaseURL ); } )
                                                .and_then( [&]
-                { return httpClient.registerHostTLS( settings._credentials._tokenURL, trustFile, "pushTrustFile" ); } )
+                { return httpClient.registerHostTLS( settings._credentials._tokenURL, trustFile, PushProviderConfig::kTrustOption ); } )
                                                .and_then( [&]
-                { return httpClient.registerHostTLS( settings._sendBaseURL, trustFile, "pushTrustFile" ); } );
+                { return httpClient.registerHostTLS( settings._sendBaseURL, trustFile, PushProviderConfig::kTrustOption ); } );
                 if ( tls.has_value() == false )
                     return unexpected( tls.error() );
                 if ( const expected<SecureURL> sendURL = FCMPushProvider::makeSendURL( settings._sendBaseURL, settings._credentials._projectID ); sendURL.has_value() == false )
@@ -84,7 +84,7 @@ namespace sw
                 vector<uint8>        probeSignature;
                 const uint8          probe      = 0;
                 const bool           bKeyUsable = game::getSubsystem<INetSecurityProvider>().signData( NetSignatureAlgorithm::EcdsaP256Sha256, settings._privateKeyPem.reveal(), &probe, 1, probeSignature );
-                const expected<void> ready      = bKeyUsable ? httpClient.registerHostTLS( settings._baseURL, trustFile, "pushTrustFile" ) // 실패 이유는 등록이 채운다
+                const expected<void> ready      = bKeyUsable ? httpClient.registerHostTLS( settings._baseURL, trustFile, PushProviderConfig::kTrustOption ) // 실패 이유는 등록이 채운다
                                                              : expected<void>{ unexpected( Error{ ErrorKind::InvalidArgument, "the APNs authentication key is not a usable ES256 private key (.p8 PEM)",
                                                                                              config._keyEnvironment } ) };
                 if ( ready.has_value() == false )
@@ -97,19 +97,9 @@ namespace sw
 
 namespace sw
 {
-    PushProviderManager::PushProviderManager()
-        : _listEntry{}
+    expected<void> PushProviderConfig::readEntry( const JSONValue& entry, PushProviderConfig& outConfig )
     {
-    }
-
-    PushProviderManager::~PushProviderManager()
-    {
-        shutdown();
-    }
-
-    expected<void> PushProviderManager::readEntry( const JSONValue& entry, PushProviderConfig& outConfig )
-    {
-        using Internal  = PushProviderManagerInternal;
+        using Internal  = PushProviderConfigInternal;
         outConfig._kind = OnlineProviderFile::readText( entry, "kind" );
         const bool bFCM = outConfig._kind == Internal::kKindFCM;
         if ( bFCM == false && outConfig._kind != Internal::kKindAPNS )
@@ -149,52 +139,13 @@ namespace sw
         return {};
     }
 
-    expected<void> PushProviderManager::initialize( const vector<PushProviderConfig>& listSettings, string_view trustFile, const IClock& clock )
+    expected<unique_ptr<IPushNotificationProvider>> PushProviderConfig::createProvider( const PushProviderConfig& config, string_view trustFile, OnlineProviderClients& clients )
     {
-        using Internal = PushProviderManagerInternal;
-        shutdown();
-        for ( const PushProviderConfig& config : listSettings )
-        {
-            Entry&     entry        = _listEntry.emplace_back();
-            const bool bFCM         = config._kind == Internal::kKindFCM;
-            bool       bHTTPStarted = false;
-            if ( bFCM )
-            {
-                entry._httpClient = make_unique<OwnedHTTPClient>( clock );
-                bHTTPStarted      = entry._httpClient->initialize();
-            }
-            else
-            {
-                entry._http2Client = make_unique<OwnedHTTP2Client>( clock );
-                bHTTPStarted       = entry._http2Client->initialize();
-            }
-            if ( bHTTPStarted == false )
-            {
-                shutdown();
-                return unexpected( Error{ ErrorKind::ExternalFailure, "cannot start the HTTP client of the push provider", config._kind } );
-            }
-            expected<unique_ptr<IPushNotificationProvider>> provider =
-                bFCM ? Internal::createFCM( config, trustFile, *entry._httpClient ) : Internal::createAPNS( config, trustFile, *entry._http2Client );
-            if ( provider.has_value() == false )
-            {
-                const Error error = OnlineProviderFile::makeProviderError( provider.error(), config._kind );
-                shutdown();
-                return unexpected( error );
-            }
-            entry._provider = std::move( *provider );
-        }
-        return {};
-    }
-
-    void PushProviderManager::shutdown()
-    {
-        for ( Entry& entry : _listEntry )
-        {
-            if ( entry._httpClient != nullptr )
-                entry._httpClient->shutdown(); // 날아가던 요청을 끝내고 TLS 컨텍스트를 놓는다
-            if ( entry._http2Client != nullptr )
-                entry._http2Client->shutdown();
-        }
-        _listEntry.clear();
+        using Internal = PushProviderConfigInternal;
+        if ( config._kind == Internal::kKindFCM )
+            return clients.startHTTPClient().and_then( [&]( OwnedHTTPClient* pClient )
+            { return Internal::createFCM( config, trustFile, *pClient ); } );
+        return clients.startHTTP2Client().and_then( [&]( OwnedHTTP2Client* pClient )
+        { return Internal::createAPNS( config, trustFile, *pClient ); } );
     }
 } // namespace sw

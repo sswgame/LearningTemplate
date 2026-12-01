@@ -1,6 +1,6 @@
 #include "pch.h"
 
-#include "GameFramework/Kits/Feature/Online/Economy/Server/Receipt/ReceiptProviderManager.h"
+#include "GameFramework/Kits/Feature/Online/Economy/Server/Receipt/ReceiptProviderConfig.h"
 
 #include "Core/Algorithm/VectorUtil.h"
 #include "Core/File/FileUtil.h"
@@ -13,7 +13,7 @@
 #include "GameFramework/Kits/Feature/Online/Economy/Server/Receipt/Provider/Apple/AppleReceiptValidator.h"
 #include "GameFramework/Kits/Feature/Online/Economy/Server/Receipt/Provider/Google/GoogleReceiptValidator.h"
 #include "GameFramework/Kits/Feature/Online/Economy/Server/Receipt/Provider/Steam/SteamReceiptValidator.h"
-#include "GameFramework/Kits/Feature/Online/OnlineCore/Server/OnlineProviderFile.h"
+#include "GameFramework/Kits/Feature/Online/OnlineCore/Server/OnlineProviderGroup.h"
 #include "GameFramework/Runtime/Foundation/Subsystem/GameSubsystems.h"
 #include "GameFramework/Runtime/Online/HTTP/OwnedHTTPClient.h"
 #include "GameFramework/Runtime/Online/Security/NetSecurity.h"
@@ -22,7 +22,7 @@ namespace sw
 {
     namespace
     {
-        struct ReceiptProviderManagerInternal
+        struct ReceiptProviderConfigInternal
         {
             static constexpr const utf8* kKindSteam  = "steam";
             static constexpr const utf8* kKindGoogle = "google";
@@ -56,7 +56,7 @@ namespace sw
                 settings._bSandbox           = config._bSandbox;
                 settings._reportPollInterval = config._pollInterval;
                 if ( expected<void> tls = settings._baseURL.overrideFromConfig( config._baseURL ).and_then( [&]
-                { return httpClient.registerHostTLS( settings._baseURL, trustFile, "receiptTrustFile" ); } );
+                { return httpClient.registerHostTLS( settings._baseURL, trustFile, ReceiptProviderConfig::kTrustOption ); } );
                      tls.has_value() == false )
                     return unexpected( tls.error() );
                 return ValidatorResult( make_unique<SteamReceiptValidator>( std::move( settings ), &httpClient.get() ) );
@@ -84,7 +84,7 @@ namespace sw
                 settings._bSandboxServer      = config._bSandbox;
                 settings._historyPollInterval = config._pollInterval;
                 if ( expected<void> tls = settings._baseURL.overrideFromConfig( config._baseURL ).and_then( [&]
-                { return httpClient.registerHostTLS( settings._baseURL, trustFile, "receiptTrustFile" ); } );
+                { return httpClient.registerHostTLS( settings._baseURL, trustFile, ReceiptProviderConfig::kTrustOption ); } );
                      tls.has_value() == false )
                     return unexpected( tls.error() );
                 return ValidatorResult( make_unique<AppleReceiptValidator>( std::move( settings ), &game::getSubsystem<INetSecurityProvider>(), &httpClient.get() ) );
@@ -106,9 +106,9 @@ namespace sw
                                                .and_then( [&]
                 { return settings._baseURL.overrideFromConfig( config._baseURL ); } )
                                                .and_then( [&]
-                { return httpClient.registerHostTLS( settings._credentials._tokenURL, trustFile, "receiptTrustFile" ); } )
+                { return httpClient.registerHostTLS( settings._credentials._tokenURL, trustFile, ReceiptProviderConfig::kTrustOption ); } )
                                                .and_then( [&]
-                { return httpClient.registerHostTLS( settings._baseURL, trustFile, "receiptTrustFile" ); } );
+                { return httpClient.registerHostTLS( settings._baseURL, trustFile, ReceiptProviderConfig::kTrustOption ); } );
                 if ( tls.has_value() == false )
                     return unexpected( tls.error() );
                 return ValidatorResult( make_unique<GoogleReceiptValidator>( std::move( settings ), &game::getSubsystem<INetSecurityProvider>(), &httpClient.get() ) );
@@ -200,19 +200,9 @@ namespace sw
 
 namespace sw
 {
-    ReceiptProviderManager::ReceiptProviderManager()
-        : _listEntry{}
+    expected<void> ReceiptProviderConfig::readEntry( const JSONValue& entry, ReceiptProviderConfig& outConfig )
     {
-    }
-
-    ReceiptProviderManager::~ReceiptProviderManager()
-    {
-        shutdown();
-    }
-
-    expected<void> ReceiptProviderManager::readEntry( const JSONValue& entry, ReceiptProviderConfig& outConfig )
-    {
-        using Internal = ReceiptProviderManagerInternal;
+        using Internal = ReceiptProviderConfigInternal;
         for ( const string& key : entry.getMemberNames() )
         {
             if ( VectorUtil::contains( Internal::kKnownKeys, key ) == false )
@@ -242,42 +232,18 @@ namespace sw
         return Internal::readGoogleEntry( entry, outConfig );
     }
 
-    expected<void> ReceiptProviderManager::initialize( const vector<ReceiptProviderConfig>& listSettings, string_view trustFile, const IClock& clock )
+    expected<unique_ptr<IReceiptValidator>> ReceiptProviderConfig::createProvider( const ReceiptProviderConfig& config, string_view trustFile, OnlineProviderClients& clients )
     {
-        using Internal = ReceiptProviderManagerInternal;
-        shutdown();
-        for ( const ReceiptProviderConfig& config : listSettings )
+        using Internal = ReceiptProviderConfigInternal;
+        if ( config._buyerRule._binding == ReceiptBuyerBinding::None )
+            SW_LOG_WARNING_ID( "ReceiptProviderConfig.ReceiptProviderHasNoBuyerBinding", "Receipt provider '%#' does not bind receipts to buyers - the first account to submit a receipt receives it", config._kind );
+        return clients.startHTTPClient().and_then( [&]( OwnedHTTPClient* pClient )
         {
-            if ( config._buyerRule._binding == ReceiptBuyerBinding::None )
-                SW_LOG_WARNING_ID( "ReceiptProviderManager.ReceiptProviderHasNoBuyerBinding", "Receipt provider '%#' does not bind receipts to buyers - the first account to submit a receipt receives it", config._kind );
-            Entry& entry      = _listEntry.emplace_back();
-            entry._httpClient = make_unique<OwnedHTTPClient>( clock );
-            if ( entry._httpClient->initialize() == false )
-            {
-                shutdown();
-                return unexpected( Error{ ErrorKind::ExternalFailure, "cannot start the HTTP client of the receipt provider", config._kind } );
-            }
-            Internal::ValidatorResult provider = config._kind == Internal::kKindSteam ? Internal::createSteam( config, trustFile, *entry._httpClient )
-                                               : config._kind == Internal::kKindApple ? Internal::createApple( config, trustFile, *entry._httpClient )
-                                                                                      : Internal::createGoogle( config, trustFile, *entry._httpClient );
-            if ( provider.has_value() == false )
-            {
-                const Error error = OnlineProviderFile::makeProviderError( provider.error(), config._kind );
-                shutdown();
-                return unexpected( error );
-            }
-            entry._provider = std::move( *provider );
-        }
-        return {};
-    }
-
-    void ReceiptProviderManager::shutdown()
-    {
-        for ( Entry& entry : _listEntry )
-        {
-            if ( entry._httpClient != nullptr )
-                entry._httpClient->shutdown(); // 날아가던 요청을 끝내고 TLS 컨텍스트를 놓는다
-        }
-        _listEntry.clear();
+            if ( config._kind == Internal::kKindSteam )
+                return Internal::createSteam( config, trustFile, *pClient );
+            if ( config._kind == Internal::kKindApple )
+                return Internal::createApple( config, trustFile, *pClient );
+            return Internal::createGoogle( config, trustFile, *pClient );
+        } );
     }
 } // namespace sw
