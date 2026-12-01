@@ -252,7 +252,7 @@ namespace sw
         , _currentState{}
         , _stateTime{ 0.0f }
         , _playRate{ 1.0f }
-        , _blendSeconds{ 0.2f }
+        , _blendSeconds{ Duration::fromMilliseconds( 200 ) }
         , _syncGroup{}
         , _syncWeight{ 1.0f }
         , _clipSource{ *this }
@@ -336,7 +336,7 @@ namespace sw
     {
         Component::onBeginPlay();
         _clipReload.markSeen(); // 받기 전에 적는다 — 받는 도중의 다시 읽기를 놓치지 않는다
-        _graphPlayer.setDefaultBlendSeconds( _blendSeconds );
+        _graphPlayer.setDefaultBlendSeconds( static_cast<float32>( _blendSeconds.toSeconds() ) );
         bindToUnit();
         // 스폰이 디스크를 기다리지 않게 클립은 워커가 읽는다. 다 읽힐 때까지 유닛은 그리지 않고(캐릭터는 애니메이션이 준비된 뒤 나타난다),
         // 씬 프레임의 도착 단계가 유닛을 통해 마무리를 묻는다(`pollAnimationAssetsReady`). 묻는 쪽(유닛)이 없으면 그 자리에서 읽는다.
@@ -576,7 +576,7 @@ namespace sw
         }
         else if ( propertyName == s_blendName )
         {
-            _graphPlayer.setDefaultBlendSeconds( _blendSeconds );
+            _graphPlayer.setDefaultBlendSeconds( static_cast<float32>( _blendSeconds.toSeconds() ) );
         }
         else if ( propertyName == s_linkedLayerName )
         {
@@ -729,7 +729,7 @@ namespace sw
                 bPlayable = false;
                 continue;
             }
-            linked->_player.setDefaultBlendSeconds( _blendSeconds );
+            linked->_player.setDefaultBlendSeconds( static_cast<float32>( _blendSeconds.toSeconds() ) );
             linked->_player.setGraph( &linked->_graph );
         }
         return bPlayable;
@@ -926,7 +926,7 @@ namespace sw
             updateBlendSpaceWeights( _listBlendSpace, _graphPlayer.getPlayer() );
         else if ( pNode == nullptr || pNode->hasPoseNode() == false )                          // 포즈 노드는 그래프를 읽을 때 지었다
             (void)preloadClip( pNode != nullptr ? hashed_string( pNode->_name ) : stateName ); // 못 찾으면 아래 play 가 오류를 남긴다
-        const bool bFound = _graphPlayer.play( stateName, loopMode, blendSeconds < 0.0f ? _blendSeconds : blendSeconds );
+        const bool bFound = _graphPlayer.play( stateName, loopMode, blendSeconds < 0.0f ? static_cast<float32>( _blendSeconds.toSeconds() ) : blendSeconds );
         _currentState     = _graphPlayer.getCurrentStateName().c_str();
         _stateTime        = 0.0f;
         if ( bFound == false && stateName.empty() == false )

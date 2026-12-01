@@ -19,7 +19,7 @@ namespace
             settings._listRateLevel.push_back( makeLevel( 0.25f, 1, false ) );
             settings._listRateLevel.push_back( makeLevel( 0.10f, 2, true ) );
             settings._listRateLevel.push_back( makeLevel( 0.0f, 4, false ) );
-            settings._nodeFadeSeconds = 0.2f;
+            settings._nodeFadeSeconds = Duration::fromMilliseconds( 200 );
             return settings;
         }
 

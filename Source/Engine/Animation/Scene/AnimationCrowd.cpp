@@ -376,7 +376,7 @@ namespace sw
                 ++bucketIndex;
                 continue;
             }
-            if ( _clock - bucket._idleStartTime < static_cast<float64>( _settings._bucketKeepSeconds ) )
+            if ( _clock - bucket._idleStartTime < _settings._bucketKeepSeconds.toSeconds() )
             {
                 ++bucketIndex;
                 continue;

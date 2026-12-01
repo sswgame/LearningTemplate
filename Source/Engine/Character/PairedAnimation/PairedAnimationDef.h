@@ -6,10 +6,10 @@
  *          빠진 필수 값, 규칙 위반(앵커가 하나가 아님, 정렬 방식에 맞지 않는 속성, 타임라인 밖 알림)은 모두 읽기 오류다 — 조용히 기본값이 되지 않는다.
  *          @code
  *          <PairedAnimation duration="1.6">
- *            <Role name="Archer" anchor="true" required="true" clip="Bow_Shoot_Archer" enterBlend="0.15" exitState="Idle" exitBlend="0.2"/>
- *            <Role name="Bow" required="true" clip="Bow_Shoot_Bow" align="None" enterBlend="0" exitState="Bow_Idle" exitBlend="0.1"/>
+ *            <Role name="Archer" anchor="true" required="true" clip="Bow_Shoot_Archer" enterBlendSeconds="0.15" exitState="Idle" exitBlendSeconds="0.2"/>
+ *            <Role name="Bow" required="true" clip="Bow_Shoot_Bow" align="None" enterBlendSeconds="0" exitState="Bow_Idle" exitBlendSeconds="0.1"/>
  *            <Role name="Victim" required="true" clip="Grab_Victim" align="Warp" offset="0 0 1" yaw="180" warpEnd="0.3" maxAlignDistance="1.5"
- *                  enterBlend="0.1" exitState="Idle" exitBlend="0.2"/>
+ *                  enterBlendSeconds="0.1" exitState="Idle" exitBlendSeconds="0.2"/>
  *            <Notify name="ReleaseArrow" time="0.9" role="Bow"/>
  *            <Select role="Victim" minAngle="-45" maxAngle="45" maxDistance="2"/>
  *          </PairedAnimation>
@@ -19,6 +19,7 @@
 #pragma once
 #include "Core/Container/string.h"
 #include "Core/Container/vector.h"
+#include "Core/Foundation/Duration.h"
 #include "Core/Foundation/Macros.h"
 #include "Core/Foundation/TypeAliases.h"
 #include "Core/Foundation/expected.h"
@@ -139,10 +140,10 @@ namespace sw
         bool _bAnchor{ false }; ///< NOLINT(sw-bool-flag): 집합체다(중괄호 · 지정 초기화로 만든다) — C++17 비트필드는 기본값을 둘 수 없어 `T x;` 가 값을 남기지 않는다
         PROPERTY( Units = s )
         float32 _start{ 0.0f };
-        PROPERTY( Required, Units = s )
-        float32 _enterBlend{ 0.0f };
-        PROPERTY( Required, Units = s )
-        float32 _exitBlend{ 0.0f };
+        PROPERTY( Required )
+        Duration _enterBlendSeconds{};
+        PROPERTY( Required )
+        Duration _exitBlendSeconds{};
         PROPERTY()
         string _align{};
         PROPERTY( Units = m )

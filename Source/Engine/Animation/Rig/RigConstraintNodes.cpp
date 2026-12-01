@@ -120,9 +120,9 @@ namespace sw
         };
 
         /**
-         * @brief 부모 바꾸기(공간 전환)입니다. 키는 `bone`, `parents`(대상 이름들), `initial`(처음 부모 번호), `settle_seconds`(바꾼 뒤 새 부모 위치로
+         * @brief 부모 바꾸기(공간 전환)입니다. 키는 `bone`, `parents`(대상 이름들), `initial`(처음 부모 번호), `settleSeconds`(바꾼 뒤 새 부모 위치로
          *        옮겨 가는 시간이며, 0 이면 오프셋을 끝까지 유지)입니다. 조절 `parent` 는 부모 번호입니다.
-         * @details 바꾸는 순간 지난 프레임의 출력 위치를 새 부모 기준으로 다시 측정해서 그대로 시작한다(튀지 않는다). `settle_seconds` 동안 그 오프셋을
+         * @details 바꾸는 순간 지난 프레임의 출력 위치를 새 부모 기준으로 다시 측정해서 그대로 시작한다(튀지 않는다). `settleSeconds` 동안 그 오프셋을
          *          단위로 부드럽게 줄여서 본이 새 부모(소켓) 위치에 자리 잡는다. 무기를 손에서 등으로 옮기는 경우가 그렇다. 처음 평가는 첫 부모 기준으로 현재 위치를 측정한다.
          */
         class RigParentSwitchNode final : public RigNode
@@ -193,13 +193,14 @@ namespace sw
                     _bSwitchPending                                       = SW_FALSE;
                 }
                 RigConstraintNodesInternal::RigidTransform relative = _offset;
-                if ( _params._settleSeconds > 0.0f )
+                if ( _params._settleSeconds > Duration::zero() )
                 {
-                    _settleElapsed      = MathUtil::min( _settleElapsed + context._deltaSeconds, _params._settleSeconds );
-                    const float32 ratio = _settleElapsed / _params._settleSeconds;
-                    const float32 eased = ratio * ratio * ( 3.0f - 2.0f * ratio );
-                    relative._position  = float3::lerp( _offset._position, float3::Zero, eased );
-                    relative._rotation  = quaternion::slerp( _offset._rotation, quaternion::Identity, eased );
+                    const float32 settleSeconds = static_cast<float32>( _params._settleSeconds.toSeconds() ); // 누적기가 float 라 분모만 초로 바꾼다
+                    _settleElapsed              = MathUtil::min( _settleElapsed + context._deltaSeconds, settleSeconds );
+                    const float32 ratio         = _settleElapsed / settleSeconds;
+                    const float32 eased         = ratio * ratio * ( 3.0f - 2.0f * ratio );
+                    relative._position          = float3::lerp( _offset._position, float3::Zero, eased );
+                    relative._rotation          = quaternion::slerp( _offset._rotation, quaternion::Identity, eased );
                 }
                 _lastOutput = parent.compose( relative );
                 pose.setModelRotation( _bone, _lastOutput._rotation );

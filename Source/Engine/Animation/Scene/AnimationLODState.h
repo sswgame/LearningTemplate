@@ -9,6 +9,7 @@
 #pragma once
 #include "Core/Container/string.h"
 #include "Core/Container/vector.h"
+#include "Core/Foundation/Duration.h"
 #include "Core/Foundation/Macros.h"
 #include "Core/Foundation/TypeAliases.h"
 #include "Core/Math/MatrixMath.h"
@@ -161,8 +162,8 @@ namespace sw
         float32 _meshCostMicroseconds{ 0.0f };
         PROPERTY( Min = 0.0, Tooltip = "Crowd skeletalMeshes smaller than this on screen are drawn with vertex animation (0: never)" )
         float32 _vertexAnimationScreenSize{ 0.0f };
-        PROPERTY( Min = 0.0, Units = s, Tooltip = "Seconds a graph layer, blend branch or rig node takes to fade out or back in when the LOD grade crosses its max_lod (0: switch at once)" )
-        float32 _nodeFadeSeconds{ 0.0f };
+        PROPERTY( Min = 0.0, Tooltip = "Time a graph layer, blend branch or rig node takes to fade out or back in when the LOD grade crosses its max_lod (0: switch at once)" )
+        Duration _nodeFadeSeconds{};
 
         /** @brief XML 을 읽고 검사합니다. 모르는 속성 · 자식 · 순서가 틀린 단계는 오류이고 false 입니다(내용은 기본값으로 돌아갑니다). */
         [[nodiscard]] bool loadFromDetachedText( string_view xml, string_view sourceLabel );

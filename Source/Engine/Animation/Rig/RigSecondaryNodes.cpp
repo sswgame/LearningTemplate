@@ -81,7 +81,7 @@ namespace sw
         };
 
         /**
-         * @brief 스프링 체인(꼬리, 머리 가닥, 망토)입니다. 키는 `bones`, `stiffness`, `axis_pull`, `damping`, `gravity`, `particle_radius`, `fixed_step`, `max_substeps`,
+         * @brief 스프링 체인(꼬리, 머리 가닥, 망토)입니다. 키는 `bones`, `stiffness`, `axis_pull`, `damping`, `gravity`, `particle_radius`, `fixedStepSeconds`,`max_substeps`,
          *        `joints`(`[{ "stiffness", "axis_pull", "damping", "gravity", "radius" }]` — 본 수 − 1 개, 입자마다 값),
          *        `teleport_distance`, `colliders`(`[{ "bone" 또는 "target", "shape", "a", "b", "radius" }]` — `target` 은 리그 목표라 다른 유닛의 본(망토가 몸의 엉덩이 · 다리)에 붙는다),
          *        `use_shared_colliders`(호스트가 준 충돌체, 즉 물리 에셋의 구와 캡슐도 사용)입니다. 멀리서 끄는 것은 공통 키 `max_lod`(LOD 등급, 꺼지고 켜질 때 페이드)입니다.
@@ -106,7 +106,7 @@ namespace sw
                 _settings._axisPull         = _params._axisPull;
                 _settings._gravityScale     = _params._gravityScale;
                 _settings._particleRadius   = _params._particleRadius;
-                _settings._fixedStep        = _params._fixedStep;
+                _settings._fixedStep        = static_cast<float32>( _params._fixedStepSeconds.toSeconds() );
                 _settings._maxSubStep       = _params._maxSubsteps;
                 _settings._teleportDistance = _params._teleportDistance;
                 // "gravity" 는 적었는지가 뜻이다 — 적으면 월드 중력 대신 그 값(덮어쓰기), 없으면 월드 중력 × gravity_scale.

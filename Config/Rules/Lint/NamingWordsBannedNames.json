@@ -1,6 +1,11 @@
 {
   "_comment": "전수 개명한 옛 이름 → 새 이름 · 까닭(Scripts/lint/rules/naming_words.py 의 naming-words 규칙이 되살린 옛 이름을 막는다). 언리얼 CoreRedirects 의 옛 이름 → 새 이름 자리이되 고쳐 주지 않고 막는다. 개명 도구(py -3 -m Scripts rename-symbol)가 줄을 더한다 — 키(옛 이름)는 개명 도구가 바꾸지 않는다.",
   "_bannedNames": {
+    "_capturePeriod": "PoseAfterimageComponent::_capturePeriodSeconds — 길이 칸은 Duration 이고 이름이 단위로 끝난다(2026-12-01)",
+    "_saccadeMinInterval": "FacialGazeDef::_saccadeMinIntervalSeconds — 길이 칸은 Duration 이다(2026-12-01)",
+    "_saccadeMaxInterval": "FacialGazeDef::_saccadeMaxIntervalSeconds — 길이 칸은 Duration 이다(2026-12-01)",
+    "_enterBlend": "PairedAnimationRoleParams::_enterBlendSeconds — 길이 칸은 Duration 이다(2026-12-01)",
+    "_exitBlend": "PairedAnimationRoleParams::_exitBlendSeconds — 길이 칸은 Duration 이다(2026-12-01)",
     "nowSeconds": "MonotonicClock::now — 시각은 MonotonicNanoseconds, 두 시각의 차는 Duration 이다. 초 실수가 필요한 표시 값만 Duration::toSeconds 로 꺼낸다(2026-12-01)",
     "getHubReconnectSeconds": "OnlineSessionSubsystem::getHubReconnectTimeout — 다시 붙기 한도는 Duration 으로 돌려준다(2026-12-01)",
     "_shieldRegenDelay": "HealthSettings::_shieldRegenDelaySeconds. Duration 칸 이름은 단위 접미가 있어야 한다(2026-12-01)",

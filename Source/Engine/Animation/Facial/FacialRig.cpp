@@ -55,13 +55,13 @@ namespace sw
         bool bValid = hasUniquePoseNames( _listExpression, "_listExpression", sourceLabel );
         if ( hasUniquePoseNames( _listViseme, "_listViseme", sourceLabel ) == false )
             bValid = false;
-        const bool bInvalidBlinkSettings = _blink._minInterval <= 0.0f || _blink._maxInterval < _blink._minInterval || _blink._duration <= 0.0f;
+        const bool bInvalidBlinkSettings = _blink._minIntervalSeconds <= Duration::zero() || _blink._maxIntervalSeconds < _blink._minIntervalSeconds || _blink._durationSeconds <= Duration::zero();
         if ( bInvalidBlinkSettings )
         {
-            SW_LOG_ERROR_ID( "FacialRig.FacialRigBlinkIntervals", "Facial rig '%#': _blink intervals must be positive and ordered, _duration positive", sourceLabel );
+            SW_LOG_ERROR_ID( "FacialRig.FacialRigBlinkIntervals", "Facial rig '%#': _blink intervals must be positive and ordered, _durationSeconds positive", sourceLabel );
             bValid = false;
         }
-        if ( _gaze._saccadeMinInterval <= 0.0f || _gaze._saccadeMaxInterval < _gaze._saccadeMinInterval )
+        if ( _gaze._saccadeMinIntervalSeconds <= Duration::zero() || _gaze._saccadeMaxIntervalSeconds < _gaze._saccadeMinIntervalSeconds )
         {
             SW_LOG_ERROR_ID( "FacialRig.FacialRigGazeSaccade", "Facial rig '%#': _gaze saccade intervals must be positive and ordered", sourceLabel );
             bValid = false;

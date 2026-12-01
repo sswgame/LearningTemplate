@@ -127,9 +127,9 @@ namespace sw
             }
             if ( role._bAnchor == false && role._align == PairedAnimationAlign::Warp )
                 node.appendAttribute( "warpEnd", CharacterDataReader::formatFloat( role._warpEndSeconds ).c_str() );
-            node.appendAttribute( "enterBlend", CharacterDataReader::formatFloat( role._enterBlendSeconds ).c_str() );
+            node.appendAttribute( "enterBlendSeconds", CharacterDataReader::formatFloat( role._enterBlendSeconds ).c_str() );
             node.appendAttribute( "exitState", role._exitState.view() );
-            node.appendAttribute( "exitBlend", CharacterDataReader::formatFloat( role._exitBlendSeconds ).c_str() );
+            node.appendAttribute( "exitBlendSeconds", CharacterDataReader::formatFloat( role._exitBlendSeconds ).c_str() );
         }
         for ( const PairedAnimationNotifyDef& notify : content._listNotify )
         {
@@ -245,11 +245,11 @@ namespace sw
         role._bRequired         = params._bRequired;
         role._bAnchor           = params._bAnchor;
         role._startSeconds      = params._start;
-        role._enterBlendSeconds = params._enterBlend;
-        role._exitBlendSeconds  = params._exitBlend;
+        role._enterBlendSeconds = static_cast<float32>( params._enterBlendSeconds.toSeconds() ); // 역할 값은 타임라인 float 로 둔다
+        role._exitBlendSeconds  = static_cast<float32>( params._exitBlendSeconds.toSeconds() );
         PairedAnimationDefInternal::requireNonNegative( reader, node, "start", role._startSeconds );
-        PairedAnimationDefInternal::requireNonNegative( reader, node, "enterBlend", role._enterBlendSeconds );
-        PairedAnimationDefInternal::requireNonNegative( reader, node, "exitBlend", role._exitBlendSeconds );
+        PairedAnimationDefInternal::requireNonNegative( reader, node, "enterBlendSeconds", role._enterBlendSeconds );
+        PairedAnimationDefInternal::requireNonNegative( reader, node, "exitBlendSeconds", role._exitBlendSeconds );
 
         // 앵커는 기준이라 정렬을 적지 않는다. 앵커 밖의 역할은 정렬 방식을 꼭 적는다(적지 않음 = 맞추지 않음으로 두지 않는다).
         const bool bHasAlign = node.hasAttribute( "align" );
@@ -301,7 +301,7 @@ namespace sw
             PairedAnimationDefInternal::requireFinite( reader, node, "warpEnd", role._warpEndSeconds );
             // 크로스페이드가 끝나야 루트 모션 프레임의 클립이 이 역할의 클립이 된다 — 그 전에 창이 끝나면 한 번도 휘지 않는다.
             if ( role._warpEndSeconds <= role._enterBlendSeconds )
-                reader.addError( "Character.PairedWarpEndOrder", node, "attribute 'warpEnd' must be after 'enterBlend'" );
+                reader.addError( "Character.PairedWarpEndOrder", node, "attribute 'warpEnd' must be after 'enterBlendSeconds'" );
         }
         else if ( node.hasAttribute( "warpEnd" ) )
         {

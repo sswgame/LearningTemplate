@@ -18,8 +18,8 @@ namespace
                                        "<node id=\"3\" name=\"Wave\"><pose_node type=\"BlendPoses\" weight=\"WaveWeight\"><inputs><item>Idle</item><item>Hello</item></inputs></pose_node></node>"
                                        "</nodes>"
                                        "<links>"
-                                       "<link id=\"1\" from=\"1\" to=\"2\" blend=\"0.2\"><condition param=\"Speed\" op=\"GreaterEqual\" value=\"0.5\"/></link>"
-                                       "<link id=\"2\" from=\"2\" to=\"1\" blend_mode=\"Inertialization\" half_life=\"0.1\"><trigger param=\"Hit\"/></link>"
+                                       "<link id=\"1\" from=\"1\" to=\"2\" blendSeconds=\"0.2\"><condition param=\"Speed\" op=\"GreaterEqual\" value=\"0.5\"/></link>"
+                                       "<link id=\"2\" from=\"2\" to=\"1\" blend_mode=\"Inertialization\" halfLifeSeconds=\"0.1\"><trigger param=\"Hit\"/></link>"
                                        "</links>"
                                        "<bone_masks><bone_mask name=\"Upper\"><roots><entry bone=\"spine\" weight=\"1\"/></roots></bone_mask></bone_masks>"
                                        "<layers><layer name=\"Aim\" clip=\"AimPose\" mask=\"Upper\" weight=\"0.5\" blend=\"Additive\" loopMode=\"Once\" weight_param=\"AimWeight\"/></layers>"
@@ -29,7 +29,7 @@ namespace
     /** @brief 차이 파일의 부모입니다. 상태 둘 · 전이 하나 · 레이어 둘(클립 · 슬롯)입니다. */
     constexpr sw::string_view kBaseGraph = "<AnimationGraphAsset>"
                                            "<nodes><node id=\"1\" name=\"Idle\" loopMode=\"Loop\"/><node id=\"2\" name=\"Move\"><blend_space x=\"Speed\" min_x=\"0\" max_x=\"1\"><samples><sample clip=\"Walk\" x=\"1\"/></samples></blend_space></node></nodes>"
-                                           "<links><link id=\"1\" from=\"1\" to=\"2\" blend=\"0.2\"><condition param=\"Speed\" op=\"Greater\" value=\"0.5\"/></link></links>"
+                                           "<links><link id=\"1\" from=\"1\" to=\"2\" blendSeconds=\"0.2\"><condition param=\"Speed\" op=\"Greater\" value=\"0.5\"/></link></links>"
                                            "<layers><layer name=\"Breath\" clip=\"Breathe\" weight=\"0.5\" blend=\"Additive\"/><layer name=\"Upper\" slot=\"UpperBody\" weight=\"1\" blend=\"Override\"/></layers>"
                                            "</AnimationGraphAsset>";
 
@@ -127,7 +127,7 @@ SW_TEST_CASE( AnimationGraphAssetTest, ChildMergesByKeys )
     sw::AnimationGraphAsset             graph;
     SW_REQUIRE_TRUE( AnimationGraphTestUtil::parseChild( graph, domain,
                                                          "<nodes><node name=\"Move\"><blend_space x=\"Pace\" min_x=\"0\" max_x=\"2\"><samples><sample clip=\"Run\" x=\"2\"/></samples></blend_space></node><node id=\"3\" name=\"Dance\"/></nodes>"
-                                                         "<links><link id=\"1\" blend=\"0.4\"/><link id=\"2\" from=\"2\" to=\"3\"/></links>"
+                                                         "<links><link id=\"1\" blendSeconds=\"0.4\"/><link id=\"2\" from=\"2\" to=\"3\"/></links>"
                                                          "<layers><layer name=\"Breath\" _op=\"Remove\"/><layer name=\"Upper\" weight=\"0.25\"/></layers>" ) );
     SW_REQUIRE_EQUAL( size_t{ 3 }, graph._listNode.size() );
     SW_EXPECT_TRUE( graph._listNode[0]._loopMode == sw::optional<sw::LoopMode>( sw::LoopMode::Loop ) ); // 물려받음
@@ -208,7 +208,7 @@ SW_TEST_CASE( AnimationGraphAssetTest, SaveWritesOnlyTheDifference )
 {
     const sw::test::ScopedScratchDomain domain;
     sw::AnimationGraphAsset             graph;
-    SW_REQUIRE_TRUE( AnimationGraphTestUtil::parseChild( graph, domain, "<links><link id=\"1\" blend=\"0.4\"/></links>" ) );
+    SW_REQUIRE_TRUE( AnimationGraphTestUtil::parseChild( graph, domain, "<links><link id=\"1\" blendSeconds=\"0.4\"/></links>" ) );
 
     const sw::AbsolutePath               childPath = domain.makeDiskPath( "child.animgraph.xml" );
     const sw::optional<sw::AbsolutePath> absPath   = sw::AbsolutePath::tryMake( childPath.str() );

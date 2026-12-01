@@ -10,6 +10,7 @@
 #pragma once
 #include "Core/Container/string.h"
 #include "Core/Container/vector.h"
+#include "Core/Foundation/Duration.h"
 #include "Core/Foundation/TypeAliases.h"
 #include "Core/Math/Math.h"
 
@@ -81,10 +82,10 @@ namespace sw
         FloatCurve _opacityOverLife;
         PROPERTY( Category = "Afterimage", DisplayName = "Color", Tooltip = "Tint and starting alpha" )
         float4 _color;
-        PROPERTY( Category = "Afterimage", DisplayName = "Capture Period", Min = 0.01, Units = s, Tooltip = "Seconds between afterimages while capturing" )
-        float32 _capturePeriod;
-        PROPERTY( Category = "Afterimage", DisplayName = "Lifetime", Min = 0.05, Units = s, Tooltip = "Seconds an afterimage takes to fade out" )
-        float32 _lifetime;
+        PROPERTY( Category = "Afterimage", DisplayName = "Capture Period", Min = 0.01, Tooltip = "Time between afterimages while capturing" )
+        Duration _capturePeriodSeconds;
+        PROPERTY( Category = "Afterimage", DisplayName = "Lifetime", Min = 0.05, Tooltip = "Time an afterimage takes to fade out" )
+        Duration _lifetimeSeconds;
         PROPERTY( Category = "Afterimage", DisplayName = "Max Ghosts", Min = 1, Max = 16, Tooltip = "Afterimages alive at once (pool size; the oldest is reused)" )
         uint32 _maxGhosts;
         PROPERTY( Category = "Afterimage", DisplayName = "Capture On Begin Play", Tooltip = "Start capturing when play begins" )

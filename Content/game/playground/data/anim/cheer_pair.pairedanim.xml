@@ -5,6 +5,6 @@
   클립은 두 오브젝트의 애니메이션 셋(common/models/kaykit/knight/knight.animset.xml)에서 이름으로 찾는다.
 -->
 <PairedAnimation duration="1.6666666">
-  <Role name="Lead" anchor="true" required="true" clip="Cheer" enterBlend="0.1" exitState="Idle" exitBlend="0.2"/>
-  <Role name="Partner" required="true" clip="Interact" align="None" enterBlend="0.1" exitState="Idle" exitBlend="0.2"/>
+  <Role name="Lead" anchor="true" required="true" clip="Cheer" enterBlendSeconds="0.1" exitState="Idle" exitBlendSeconds="0.2"/>
+  <Role name="Partner" required="true" clip="Interact" align="None" enterBlendSeconds="0.1" exitState="Idle" exitBlendSeconds="0.2"/>
 </PairedAnimation>

@@ -19,8 +19,8 @@ namespace sw
         : _materialPath{}
         , _opacityOverLife{}
         , _color{ 1.0f, 1.0f, 1.0f, 0.5f }
-        , _capturePeriod{ 0.1f }
-        , _lifetime{ 0.5f }
+        , _capturePeriodSeconds{ Duration::fromMilliseconds( 100 ) }
+        , _lifetimeSeconds{ Duration::fromMilliseconds( 500 ) }
         , _maxGhosts{ 6 }
         , _bCaptureOnBeginPlay{ SW_FALSE }
         , _bCapturing{ SW_FALSE }
@@ -89,8 +89,10 @@ namespace sw
 
     void PoseAfterimageComponent::advanceGhosts( GameObjectManager& manager )
     {
-        const float32 step = _pendingGhostStep;
-        _pendingGhostStep  = 0.0f;
+        const float32 step          = _pendingGhostStep;
+        const float32 lifetime      = static_cast<float32>( _lifetimeSeconds.toSeconds() ); // 나이는 float 누적기라 비교 쪽을 초로 바꾼다
+        const float32 capturePeriod = static_cast<float32>( _capturePeriodSeconds.toSeconds() );
+        _pendingGhostStep           = 0.0f;
         for ( Ghost& ghost : _listGhost )
         {
             if ( ghost._bVisible == false )
@@ -99,7 +101,7 @@ namespace sw
             GameObject* pGhost = manager.resolveGameObject( ghost._object );
             if ( pGhost == nullptr )
                 continue;
-            if ( ghost._age >= _lifetime )
+            if ( ghost._age >= lifetime )
             {
                 ghost._bVisible = false;
                 pGhost->setActive( false );
@@ -108,14 +110,14 @@ namespace sw
             SkeletalMeshComponent* pMesh = pGhost->getComponent<SkeletalMeshComponent>();
             if ( pMesh != nullptr )
             {
-                const float32 opacity = computeOpacity( _opacityOverLife, ghost._age / _lifetime, _color._w );
+                const float32 opacity = computeOpacity( _opacityOverLife, ghost._age / lifetime, _color._w );
                 pMesh->setCustomData( 0, float4{ _color._x, _color._y, _color._z, opacity } );
             }
         }
         if ( _bCapturing == SW_FALSE )
             return;
         _sinceCapture += step;
-        if ( _sinceCapture >= _capturePeriod )
+        if ( _sinceCapture >= capturePeriod )
         {
             _sinceCapture = 0.0f;
             capture();
