@@ -295,6 +295,7 @@ namespace sw
     };
 
     class JoltJobManager;
+    class ByteReader;
 
     /** @class JoltPhysicsScene @brief Jolt 로 도는 3D 물리 씬입니다. 파일 머리말 참고. */
     class JoltPhysicsScene final : public IPhysicsScene3D
@@ -522,6 +523,48 @@ namespace sw
          * @details shortcut: 한 사용자 값의 바디 여럿(래그돌 · 파편)은 핸들 차례로 짝짓는다 — 다시 지을 때 같은 차례로 지어야 맞고, 다르면 바디 종류 대조가 아니라 상태가 엇갈린다. 바디마다 안정 열쇠가 생기면 그것으로 바꾼다.
          */
         void collectSimulationBodies( vector<SimulationBody>& outListBody ) const;
+        /**
+         * @brief 상태를 싣는 구속 하나입니다(관절 · 바퀴 차). 두 바디의 짝 표 자리와 같은 쌍 안의 핸들 차례로 짝짓는다.
+         * @details Jolt `SaveState( Constraints )` 는 시스템 안 구속 차례로 짝지어, 컴포넌트가 관절을 다른 차례로 다시 지은 씬에서 엇갈린다. 그래서 구속마다 `Constraint::SaveState` 로 따로 뜬다.
+         */
+        struct SimulationConstraint
+        {
+            uint32           _bodyIndexA{ 0 };
+            uint32           _bodyIndexB{ 0 }; ///< 월드에 건 관절은 `kNoBodyIndex`, 바퀴 차는 `kVehicleBodyIndex`
+            uint32           _ordinal{ 0 };
+            JPH::Constraint* _pConstraint{ nullptr };
+        };
+        /** @brief 바퀴 차의 둘째 바디 자리입니다(차는 차체 하나에 건 구속이다). */
+        static constexpr uint32 kVehicleBodyIndex = 0xFFFFFFFEu;
+        /**
+         * @brief 상태를 싣는 구속을 (A 자리, B 자리, 차례) 순으로 채웁니다(비우고 채운다). @p mapBodyIndex 는 핸들 → 짝 표 자리입니다.
+         * @details 짝 표에 없는 바디(꺼진 바디 · 캐릭터 속 바디)에 걸린 구속은 싣지 않는다 — 뜨는 쪽과 되돌리는 쪽이 같은 규칙이라 수가 맞는다.
+         */
+        void collectSimulationConstraints( const unordered_map<uint64, uint32>& mapBodyIndex, vector<SimulationConstraint>& outListConstraint ) const;
+        /** @brief 상태를 싣는 캐릭터 하나입니다(바디와 같은 (사용자 값, 차례) 열쇠). */
+        struct SimulationCharacter
+        {
+            uint64                 _userData{ 0 };
+            uint32                 _ordinal{ 0 };
+            PhysicsCharacterHandle _character{};
+        };
+        /** @brief 캐릭터를 (사용자 값, 차례) 순으로 채웁니다(비우고 채운다). */
+        void collectSimulationCharacters( vector<SimulationCharacter>& outListCharacter ) const;
+        /** @brief 상태 바이트의 캐릭터 한 칸입니다(사용자 값은 지금 id 로 옮긴 값). `_bytes` 는 상태 바이트 안을 가리킨다. */
+        struct SavedSimulationCharacter
+        {
+            uint64            _userData{ 0 };
+            uint32            _ordinal{ 0 };
+            float3            _velocity{};
+            float3            _carriedVelocity{};
+            float32           _groundYawRate{ 0.0f };
+            span<const uint8> _bytes{};
+        };
+        /** @brief 구속 칸을 읽어 @p listConstraint 와 자리마다 견주고, 구속마다 Jolt 바이트를 @p outListBytes 에 냅니다. 수 · 열쇠가 다르거나 모자라면 오류를 남기고 false 입니다. */
+        static bool readSimulationConstraints( ByteReader& reader, const vector<SimulationConstraint>& listConstraint, vector<span<const uint8>>& outListBytes );
+        /** @brief 캐릭터 칸을 읽어 사용자 값을 @p mapUserData 로 옮기고 @p listCharacter 와 자리마다 견줍니다. 다르거나 모자라면 오류를 남기고 false 입니다. */
+        static bool readSimulationCharacters( ByteReader& reader, const unordered_map<uint64, uint64>& mapUserData, const vector<SimulationCharacter>& listCharacter,
+                                              vector<SavedSimulationCharacter>& outListSaved );
         /** @brief 바디 @p body 에 관절이 걸려 있는지입니다(다시 지으면 구속이 옛 바디를 가리킨다). */
         bool hasJoint( PhysicsBodyHandle body ) const;
         /**

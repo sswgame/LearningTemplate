@@ -1059,6 +1059,159 @@ SW_TEST_CASE( PhysicsScene3DTest, SimulationStateRefusesUnmappedUserData )
 
 namespace
 {
+    struct PhysicsJointStateTestInternal
+    {
+        static constexpr uint32  kLinkCount   = 3;
+        static constexpr uint64  kFloorID     = 100;
+        static constexpr uint64  kCharacterID = 50;
+        static constexpr float32 kWalkSpeed   = 1.5f;
+
+        static uint64 toRunUserData( uint64 userData, bool bOtherRun ) { return PhysicsSimulationStateTestInternal::toRunUserData( userData, bOtherRun ); }
+
+        static unordered_map<uint64, uint64> makeUserDataMap( bool bOtherRun )
+        {
+            unordered_map<uint64, uint64> mapUserData;
+            for ( const uint64 userData : { kFloorID, kCharacterID, uint64{ 1 }, uint64{ 2 }, uint64{ 3 } } )
+            {
+                mapUserData[userData] = toRunUserData( userData, bOtherRun );
+            }
+            return mapUserData;
+        }
+
+        /**
+         * @brief 바닥, 비스듬히 매단 고리 셋(월드 → 고리 1 · 고리 1 → 고리 2 경첩, 고리 2 → 고리 3 거리), 사슬 쪽으로 걸어갈 캐릭터를 짓습니다(처음 실행의 사용자 값: 고리 1 ~ 3, 캐릭터 50, 바닥 100).
+         * @param bOtherRun 참이면 사용자 값을 바꾸고 관절을 거꾸로 짓는다(Jolt 시스템 안 구속 차례가 달라진다). 바디 차례는 같다 — 관절이 걸린 바디는 다른 번호로 다시 짓지 못한다.
+         */
+        static bool buildChain( IPhysicsScene3D& scene, bool bOtherRun, vector<PhysicsBodyHandle>& outListLink, PhysicsCharacterHandle& outCharacter )
+        {
+            PhysicsBodyDesc3D floor;
+            floor._listShape.push_back( PhysicsShapeDesc3D{} );
+            floor._listShape[0]._type        = PhysicsShapeType3D::Box;
+            floor._listShape[0]._halfExtents = float3{ 20.0f, 0.5f, 20.0f };
+            floor._position                  = float3{ 0.0f, -0.5f, 0.0f };
+            floor._type                      = PhysicsBodyType::Static;
+            floor._userData                  = toRunUserData( kFloorID, bOtherRun );
+            if ( scene.createBody( floor ).isValid() == false )
+                return false;
+            outListLink.assign( kLinkCount, PhysicsBodyHandle{} );
+            for ( uint32 index = 0; index < kLinkCount; ++index )
+            {
+                PhysicsBodyDesc3D link          = floor;
+                link._listShape[0]._halfExtents = float3{ 0.2f, 0.4f, 0.2f };
+                link._position                  = float3{ 0.3f * static_cast<float32>( index + 1 ), 3.5f - static_cast<float32>( index ), 0.0f };
+                link._type                      = PhysicsBodyType::Dynamic;
+                link._mass                      = 1.0f;
+                link._userData                  = toRunUserData( index + 1, bOtherRun );
+                outListLink[index]              = scene.createBody( link );
+                if ( outListLink[index].isValid() == false )
+                    return false;
+            }
+            vector<PhysicsJointDesc3D> listJoint( kLinkCount );
+            listJoint[0]._bodyA   = outListLink[0];
+            listJoint[0]._anchor  = float3{ 0.0f, 4.0f, 0.0f };
+            listJoint[0]._axis    = float3{ 0.0f, 0.0f, 1.0f };
+            listJoint[0]._type    = PhysicsJointType::Hinge;
+            listJoint[1]          = listJoint[0];
+            listJoint[1]._bodyA   = outListLink[0];
+            listJoint[1]._bodyB   = outListLink[1];
+            listJoint[1]._anchor  = float3{ 0.45f, 3.0f, 0.0f };
+            listJoint[2]._bodyA   = outListLink[1];
+            listJoint[2]._bodyB   = outListLink[2];
+            listJoint[2]._anchor  = float3{ 0.6f, 2.5f, 0.0f };
+            listJoint[2]._anchorB = float3{ 0.9f, 1.5f, 0.0f };
+            listJoint[2]._type    = PhysicsJointType::Distance;
+            if ( bOtherRun )
+                std::reverse( listJoint.begin(), listJoint.end() );
+            for ( const PhysicsJointDesc3D& joint : listJoint )
+            {
+                if ( scene.createJoint( joint ).isValid() == false )
+                    return false;
+            }
+            PhysicsCharacterDesc3D character;
+            character._position = float3{ -3.0f, 0.0f, 0.0f };
+            character._userData = toRunUserData( kCharacterID, bOtherRun );
+            outCharacter        = scene.createCharacter( character );
+            return outCharacter.isValid();
+        }
+
+        /** @brief @p stepCount 스텝 동안 캐릭터를 사슬 쪽으로 걸리고 스텝마다 고리 자리 · 캐릭터 자리를 @p outListPosition 끝에 붙입니다. */
+        static void walkAndRecord( IPhysicsScene3D& scene, const vector<PhysicsBodyHandle>& listLink, PhysicsCharacterHandle character, uint32 stepCount, vector<float3>& outListPosition )
+        {
+            for ( uint32 step = 0; step < stepCount; ++step )
+            {
+                (void)scene.moveCharacter( character, float3{ kWalkSpeed, 0.0f, 0.0f }, PhysicsSimulationStateTestInternal::kFrame );
+                scene.step( PhysicsSimulationStateTestInternal::kFrame );
+                for ( const PhysicsBodyHandle link : listLink )
+                {
+                    float3     position{};
+                    quaternion rotation{};
+                    (void)scene.getBodyTransform( link, position, rotation );
+                    outListPosition.push_back( position );
+                }
+                PhysicsCharacterState3D state{};
+                (void)scene.getCharacterState( character, state );
+                outListPosition.push_back( state._position );
+            }
+        }
+    };
+} // namespace
+
+/**
+ * @brief [PhysicsScene3DTest] 관절 · 캐릭터가 있는 씬도 뜬 상태를 다른 실행처럼 지은 씬(관절을 거꾸로 짓고 오브젝트 id 가 다르다)에 되돌리면 다음 300 스텝이 비트까지 같다
+ * @details 사슬은 비스듬히 매달려 흔들리고, 캐릭터가 걸어와 아래 고리를 민다. 관절의 누적 충격량(웜스타트)이 빠지거나 Jolt 의 구속 차례로 짝지으면 첫 스텝부터 고리 자리가 갈리고,
+ *          캐릭터 상태(디딤 · 접촉)가 빠지면 캐릭터 자리가 갈린다.
+ */
+SW_TEST_CASE( PhysicsScene3DTest, SimulationStateWithJointsAndCharacterReplaysExactly )
+{
+    using Internal                              = PhysicsJointStateTestInternal;
+    const PhysicsSubsystem&           system    = engine::getSubsystem<PhysicsSubsystem>();
+    const unique_ptr<IPhysicsScene3D> pRecorded = system.createScene3D( system.getSettings() );
+    SW_REQUIRE_TRUE( pRecorded != nullptr );
+    vector<PhysicsBodyHandle> listRecordedLink;
+    PhysicsCharacterHandle    recordedCharacter{};
+    SW_REQUIRE_TRUE( Internal::buildChain( *pRecorded, false, listRecordedLink, recordedCharacter ) );
+    vector<float3> listBeforeSave;
+    Internal::walkAndRecord( *pRecorded, listRecordedLink, recordedCharacter, 30, listBeforeSave );
+    vector<uint8> state;
+    SW_REQUIRE_TRUE( pRecorded->saveSimulationState( state ) );
+    vector<float3> listExpected;
+    Internal::walkAndRecord( *pRecorded, listRecordedLink, recordedCharacter, 300, listExpected );
+
+    const unique_ptr<IPhysicsScene3D> pReplay = system.createScene3D( system.getSettings() );
+    SW_REQUIRE_TRUE( pReplay != nullptr );
+    vector<PhysicsBodyHandle> listReplayLink;
+    PhysicsCharacterHandle    replayCharacter{};
+    SW_REQUIRE_TRUE( Internal::buildChain( *pReplay, true, listReplayLink, replayCharacter ) );
+    SW_REQUIRE_TRUE( pReplay->restoreSimulationState( span<const uint8>{ state.data(), state.size() }, Internal::makeUserDataMap( true ) ) );
+    vector<float3> listActual;
+    Internal::walkAndRecord( *pReplay, listReplayLink, replayCharacter, 300, listActual );
+    SW_REQUIRE_TRUE( listActual.size() == listExpected.size() );
+    SW_EXPECT_EQUAL( PhysicsSimulationStateTestInternal::countDiffering( listActual, listExpected ), 0u );
+}
+
+/** @brief [PhysicsScene3DTest] 관절 수가 뜰 때와 다르면 되돌리기는 오류를 남기고 거절한다(구속 상태를 엇갈린 관절에 얹지 않는다) */
+SW_TEST_CASE( PhysicsScene3DTest, SimulationStateRefusesDifferentJoints )
+{
+    SW_EXPECT_LOG( "PhysicsScene.SimulationStateConstraintCount" );
+    using Internal                           = PhysicsJointStateTestInternal;
+    const PhysicsSubsystem&           system = engine::getSubsystem<PhysicsSubsystem>();
+    const unique_ptr<IPhysicsScene3D> pSaved = system.createScene3D( system.getSettings() );
+    SW_REQUIRE_TRUE( pSaved != nullptr );
+    vector<PhysicsBodyHandle> listLink;
+    PhysicsCharacterHandle    character{};
+    SW_REQUIRE_TRUE( Internal::buildChain( *pSaved, false, listLink, character ) );
+    vector<uint8> state;
+    SW_REQUIRE_TRUE( pSaved->saveSimulationState( state ) );
+    PhysicsJointDesc3D extra;
+    extra._bodyA  = listLink[2];
+    extra._anchor = float3{ 0.9f, 1.0f, 0.0f };
+    extra._type   = PhysicsJointType::Fixed;
+    SW_REQUIRE_TRUE( pSaved->createJoint( extra ).isValid() );
+    SW_EXPECT_FALSE( pSaved->restoreSimulationState( span<const uint8>{ state.data(), state.size() }, Internal::makeUserDataMap( false ) ) );
+}
+
+namespace
+{
     struct SceneReplayHashTestInternal
     {
         static constexpr uint32 kTickCount   = 300;

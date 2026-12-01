@@ -58,6 +58,13 @@ namespace sw
             { bAttached = bAttached || record._chassis == body; } );
             return bAttached;
         }
+        /** @brief 차마다 @p function( 차체, 구속 ) 을 핸들 차례로 부릅니다(씬의 시뮬레이션 상태 뜨기 · 되돌리기). */
+        template <typename TFunction>
+        void forEachConstraint( TFunction&& function ) const
+        {
+            _vehicles.forEachHandle( [&function]( auto /*handle*/, const Record& record )
+            { function( record._chassis, record._pConstraint.GetPtr() ); } );
+        }
         /** @brief 모든 차를 시스템에서 빼고 지웁니다(씬이 바디를 지우기 전에 부른다). */
         void clear();
 
