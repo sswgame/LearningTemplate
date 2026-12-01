@@ -53,8 +53,8 @@ namespace sw
         hashed_string _id{};
         PROPERTY()
         float32 _scale{ 1.0f };
-        PROPERTY( Tooltip = "Cap of what this signal adds at once (Impulse), per second (Rate) or as a floor (Level); negative is none" )
-        float32 _max{ -1.0f };
+        PROPERTY( Min = 0.0, Tooltip = "Cap of what this signal adds at once (Impulse), per second (Rate) or as a floor (Level); unset is none" )
+        optional<float32> _max{};
         PROPERTY( Required )
         AIDirectorSignalKind _kind{ AIDirectorSignalKind::Impulse };
         PROPERTY( Tooltip = "A combat signal resets the time since combat and stops the decay" )
@@ -93,10 +93,10 @@ namespace sw
         optional<int32> _toIndex{}; ///< 읽을 때 푼 `_to` 의 단계 번호(`resolveReferences` — 모르는 이름이면 읽기 실패)
         PROPERTY( Min = 0.0, Tooltip = "Time spent in the phase is at least this" )
         Duration _minTimeSeconds{};
-        PROPERTY( Tooltip = "Intensity is at least this; negative is no clause" )
-        float32 _intensityAbove{ -1.0f };
-        PROPERTY( Tooltip = "Intensity is at most this; negative is no clause" )
-        float32 _intensityBelow{ -1.0f };
+        PROPERTY( Min = 0.0, Tooltip = "Intensity is at least this; unset is no clause" )
+        optional<float32> _intensityAbove{};
+        PROPERTY( Min = 0.0, Tooltip = "Intensity is at most this; unset is no clause" )
+        optional<float32> _intensityBelow{};
         PROPERTY( Min = 0.0, Tooltip = "This long has passed since the last combat" )
         Duration _calmForSeconds{};
     };
@@ -171,26 +171,21 @@ namespace sw
         Duration _minTimeSeconds{};
         PROPERTY()
         float32 _minIntensity{ 0.0f };
-        /** @brief `_maxIntensity` 가 이 값이면(음수) 긴장도 위 끝이 없다. */
-        static constexpr float32 kNoIntensityCap = -1.0f;
-        /** @brief `_maxCount` 가 이 값이면 한 판에 나오는 수에 상한이 없다. */
-        static constexpr int32 kUnlimitedCount = -1;
-
-        PROPERTY( Tooltip = "Negative is no upper bound" )
-        float32 _maxIntensity{ kNoIntensityCap };
+        PROPERTY( Min = 0.0, Tooltip = "Unset is no upper bound" )
+        optional<float32> _maxIntensity{};
         PROPERTY( Tooltip = "Value handed to the game (strength, size)" )
         float32 _scale{ 1.0f };
         PROPERTY( Min = 0, Tooltip = "Count handed to the game (how many to spawn)" )
         int32 _count{ 1 };
-        PROPERTY( Min = -1, Tooltip = "Cap per run; -1 is none" )
-        int32 _maxCount{ kUnlimitedCount };
+        PROPERTY( Min = 0, Tooltip = "Cap per run; unset is none" )
+        optional<int32> _maxCount{};
         PROPERTY( Min = 0, Tooltip = "Pacing cycles completed (returns to the start phase) before this can appear" )
         int32 _minCycle{ 0 };
 
         /** @brief 한 판에 이미 @p count 번 나왔을 때 더 나올 수 있는지입니다(상한이 없으면 늘 된다). */
-        bool canTriggerAgain( int32 count ) const { return _maxCount == kUnlimitedCount || count < _maxCount; }
-        /** @brief 긴장도 @p intensity 가 위 끝을 넘었는지입니다(위 끝이 없으면 늘 아니다 — 음수가 위 끝 없음이다). */
-        bool isAboveMaxIntensity( float32 intensity ) const { return _maxIntensity >= 0.0f && intensity > _maxIntensity; }
+        bool canTriggerAgain( int32 count ) const { return _maxCount.has_value() == false || count < *_maxCount; }
+        /** @brief 긴장도 @p intensity 가 위 끝을 넘었는지입니다(위 끝이 없으면 늘 아니다). */
+        bool isAboveMaxIntensity( float32 intensity ) const { return _maxIntensity.has_value() && intensity > *_maxIntensity; }
     };
 } // namespace sw
 

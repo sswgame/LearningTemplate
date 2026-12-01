@@ -170,8 +170,8 @@ namespace sw
         {
             const AIDirectorExitDef& exit               = listExit[exitIndex];
             const bool               bTime              = static_cast<float32>( exit._minTimeSeconds.toSeconds() ) <= _phaseTime;
-            const bool               bAbove             = exit._intensityAbove < 0.0f || _intensity >= exit._intensityAbove;
-            const bool               bBelow             = exit._intensityBelow < 0.0f || _intensity <= exit._intensityBelow;
+            const bool               bAbove             = exit._intensityAbove.has_value() == false || _intensity >= *exit._intensityAbove;
+            const bool               bBelow             = exit._intensityBelow.has_value() == false || _intensity <= *exit._intensityBelow;
             const bool               bCalm              = static_cast<float32>( exit._calmForSeconds.toSeconds() ) <= calmSeconds;
             const bool               bTarget            = exit._toIndex.has_value();
             const bool               bExitConditionsMet = bTime && bAbove && bBelow && bCalm && bTarget;

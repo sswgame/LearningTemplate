@@ -20,7 +20,7 @@ namespace sw
             /** @brief 싸움을 한 번도 하지 않았을 때의 "싸움 뒤 지난 시간" 입니다 — 처음부터 식은 상태로 시작한다. */
             static constexpr float32 kNeverFought = 1.0e6f;
 
-            static float32 clampContribution( const AIDirectorSignalDef& signal, float32 value ) { return signal._max >= 0.0f ? MathUtil::min( signal._max, value ) : value; }
+            static float32 clampContribution( const AIDirectorSignalDef& signal, float32 value ) { return signal._max.has_value() ? MathUtil::min( *signal._max, value ) : value; }
         };
     } // namespace
 } // namespace sw
