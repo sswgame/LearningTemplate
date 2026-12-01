@@ -56,6 +56,7 @@ namespace
          * @brief 전역 텍스처 캐시에 가짜 장치를 걸고, 끝날 때(단언이 중간에 져도) 앞서 붙어 있던 장치로 되돌립니다.
          * @details 캐시를 통째로 비우지 않는다. 같은 프로세스의 다른 테스트가 넣은 항목이 남아야 한다. 이 테스트의 렌더 타깃은 핸들 · 머티리얼이 놓아 내려가고,
          *          머티리얼의 워커 요청이 이 장치로 올린 자리 텍스처(`TextureCache::ensureStandInTextures`)만 장치를 떼기 전에 놓는다.
+         *          테스트가 한 렌더 타깃 선언도 지운다. 남으면 같은 프로세스의 다음 실행에서 텍스처가 처음부터 색 공간을 알아 "알림 대기" 단언이 진다.
          */
         struct ScopedCacheDevice
         {
@@ -70,6 +71,7 @@ namespace
             }
             ~ScopedCacheDevice()
             {
+                _textures.removeRenderTargetDeclaration( kTargetPath );
                 _textures.releaseStandInTextures();
                 _textures.bindDevice( _pPreviousDevice );
             }

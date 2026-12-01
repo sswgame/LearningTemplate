@@ -1302,6 +1302,15 @@ namespace sw
             it->second._texture->setRenderTargetColorSpace( colorSpace );
     }
 
+    void TextureCache::removeRenderTargetDeclaration( string_view relativePath )
+    {
+        if ( _impl == nullptr || isRenderTargetPath( relativePath ) == false )
+            return;
+        const string                   key = AssetRegistry::toCacheKey( relativePath );
+        const UniqueLock<shared_mutex> lock{ _impl->_mutex };
+        _impl->_mapRenderTargetDeclaration.erase( key );
+    }
+
     bool TextureCache::resizeRenderTarget( string_view relativePath, uint32 width, uint32 height, IRHIDevice* pDevice )
     {
         const ScopedMemoryTag memoryScope{ kMemoryTag };
