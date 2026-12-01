@@ -274,7 +274,7 @@ namespace sw
 
     bool AIDirector::isPoolCooledDown( const AIDirectorPoolDef& pool, const PoolState& state ) const
     {
-        return state._lastPickTime < 0.0f || _time - state._lastPickTime >= pool._cooldownSeconds.toSecondsFloat32();
+        return state._lastPickTime.has_value() == false || _time - *state._lastPickTime >= pool._cooldownSeconds.toSecondsFloat32();
     }
 
     void AIDirector::updatePools( float32 deltaTime )
@@ -362,7 +362,7 @@ namespace sw
             mask |= AIDirectorBlock::kWeight;
         if ( encounter._listPacing.empty() == false && VectorUtil::contains( encounter._listPacing, getPhase() ) == false )
             mask |= AIDirectorBlock::kPacing;
-        if ( state._lastTime >= 0.0f && _time - state._lastTime < encounter._cooldownSeconds.toSecondsFloat32() )
+        if ( state._lastTime.has_value() && _time - *state._lastTime < encounter._cooldownSeconds.toSecondsFloat32() )
             mask |= AIDirectorBlock::kCooldown;
         if ( encounter.canTriggerAgain( state._count ) == false )
             mask |= AIDirectorBlock::kMaxCount;
@@ -458,11 +458,11 @@ namespace sw
         {
             builder.add( state._timer );
             builder.add( state._budget );
-            builder.add( state._lastPickTime );
+            builder.add( state._lastPickTime.value_or( -1.0f ) ); // 빈 값은 -1 로 넣는다
             builder.add( state._pendingIndex );
             for ( const EncounterState& encounter : state._listEncounter )
             {
-                builder.add( encounter._lastTime );
+                builder.add( encounter._lastTime.value_or( -1.0f ) );
                 builder.add( encounter._count );
             }
         }

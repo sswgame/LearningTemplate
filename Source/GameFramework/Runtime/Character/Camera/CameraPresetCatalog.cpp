@@ -65,10 +65,8 @@ namespace sw
             /** @brief 제한 상자를 읽습니다. `bounds` 를 켰으면 두 모서리를 모두 적어야 하고, 피치 범위는 뒤집히지 않아야 합니다. */
             [[nodiscard]] static bool readConfiner( const XMLNode& node, CameraConfinerDef& outConfiner, ValidationContext& context )
             {
-                bool       bValid      = XMLFields::readProperties( node, outConfiner, context );
-                const bool bBothCorner = XMLFields::findFieldAttribute( node, outConfiner, outConfiner._boundsMin ) != nullptr &&
-                                         XMLFields::findFieldAttribute( node, outConfiner, outConfiner._boundsMax ) != nullptr;
-                if ( outConfiner._bBounds && bBothCorner == false )
+                bool bValid = XMLFields::readProperties( node, outConfiner, context );
+                if ( outConfiner._bBounds && ( outConfiner._boundsMin.has_value() == false || outConfiner._boundsMax.has_value() == false ) )
                 {
                     context.addError( "CameraPreset.ConfinerBoundsTrueNeeds", "<Confiner bounds=\"true\"> needs both boundsMin and boundsMax" );
                     bValid = false;

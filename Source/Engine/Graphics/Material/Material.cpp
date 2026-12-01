@@ -1264,8 +1264,13 @@ namespace sw
         rootParams._bTwoSidedLighting = _desc._bTwoSidedLighting != SW_FALSE;
         rootParams._blendPreset       = _desc._blendPreset;
         // 문턱값의 정본은 프로퍼티다(에디터가 고친다). Mask 가 아니면 칸은 쓰지 않는 값이라 기본값으로 둔다(읽을 때 다른 값은 오류다).
-        if ( _desc._alphaMode == MaterialAlphaMode::Mask && getScalarParameter( hashed_string( kAlphaCutoffProperty ), rootParams._alphaCutoff ) == false )
-            rootParams._alphaCutoff = _desc._alphaCutoff;
+        if ( _desc._alphaMode == MaterialAlphaMode::Mask )
+        {
+            float32 cutoff = _desc._alphaCutoff;
+            if ( getScalarParameter( hashed_string( kAlphaCutoffProperty ), cutoff ) == false )
+                cutoff = _desc._alphaCutoff;
+            rootParams._alphaCutoff = cutoff;
+        }
         XMLFields::writeEveryField( root, rootParams );
         MaterialXML::appendRenderProperties( root, _desc );
 
@@ -1396,7 +1401,7 @@ namespace sw
             }
 
             // 적은 문턱값은 셰이더가 읽는 프로퍼티로 간다. 프로퍼티가 없는 셰이더(문턱이 코드에 있다)에는 기본값 밖의 값을 받아 줄 곳이 없다.
-            if ( XMLFields::findFieldAttribute( root, rootParams, rootParams._alphaCutoff ) != nullptr )
+            if ( rootParams._alphaCutoff.has_value() )
             {
                 bool bApplied = false;
                 for ( MaterialProperty& prop : listProperty )
@@ -1406,7 +1411,7 @@ namespace sw
                     prop._value = to_string( desc._alphaCutoff );
                     bApplied    = true;
                 }
-                if ( bApplied == false && desc._alphaCutoff != MaterialRootParams{}._alphaCutoff )
+                if ( bApplied == false && desc._alphaCutoff != MaterialDef{}._alphaCutoff )
                 {
                     SW_LOG_ERROR_ID( "Material.AlphaCutoffNoProperty", "%#: alphaCutoff has nowhere to go - the material has no %# property", sourceName, kAlphaCutoffProperty );
                     return false;

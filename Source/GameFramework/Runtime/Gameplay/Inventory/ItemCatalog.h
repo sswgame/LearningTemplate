@@ -103,13 +103,13 @@ namespace sw
         REFLECT_BODY();
 
         PROPERTY()
-        hashed_string _set{};
+        optional<hashed_string> _set{};
         PROPERTY( Min = 0 )
         int32 _pieces{ 0 }; ///< 적지 않으면 세트를 다 갖춘 조건이다
         PROPERTY()
-        string _equippedTag{};
+        optional<string> _equippedTag{};
         PROPERTY()
-        string _characterTag{};
+        optional<string> _characterTag{};
     };
 
     REFLECT()

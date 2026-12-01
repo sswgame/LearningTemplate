@@ -240,9 +240,9 @@ namespace sw
         PROPERTY( Min = 0.0, Tooltip = "Farthest distance / largest ortho height; 0 has no limit", Units = m )
         float32 _zoomMax{ 0.0f };
         PROPERTY( Tooltip = "Lowest corner of the box the camera stays in", Units = m )
-        float3 _boundsMin{};
+        optional<float3> _boundsMin{};
         PROPERTY( Tooltip = "Highest corner of the box the camera stays in", Units = m )
-        float3 _boundsMax{};
+        optional<float3> _boundsMax{};
         PROPERTY( Tooltip = "Keep the camera (ortho: the focus X and Z) inside the box" )
         bool _bBounds{ false };
     };

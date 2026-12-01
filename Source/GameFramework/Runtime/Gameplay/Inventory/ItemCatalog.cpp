@@ -26,23 +26,20 @@ namespace sw
             [[nodiscard]] static bool readRequires( const XMLNode& node, EquipmentCondition& outCondition, ValidationContext& context, const utf8* pItemID )
             {
                 EquipmentRequiresParams params;
-                const utf8*             pSet          = XMLFields::findFieldAttribute( node, params, params._set );
-                const utf8*             pEquippedTag  = XMLFields::findFieldAttribute( node, params, params._equippedTag );
-                const utf8*             pCharacterTag = XMLFields::findFieldAttribute( node, params, params._characterTag );
-                const utf8*             pBodyShape    = node.findAttribute( "bodyShape" ); // 칸이 아니라 손으로 푸는 이름 목록이다
-                const int32             kindCount     = ( pSet != nullptr ? 1 : 0 ) + ( pEquippedTag != nullptr ? 1 : 0 ) + ( pCharacterTag != nullptr ? 1 : 0 ) + ( pBodyShape != nullptr ? 1 : 0 );
+                if ( XMLFields::readProperties( node, params, context, { "bodyShape" } ) == false ) // 모르는 속성 · 깨진 pieces 는 오류다
+                    return false;
+                const utf8* pBodyShape = node.findAttribute( "bodyShape" ); // 칸이 아니라 손으로 푸는 이름 목록이다
+                const int32 kindCount  = ( params._set.has_value() ? 1 : 0 ) + ( params._equippedTag.has_value() ? 1 : 0 ) + ( params._characterTag.has_value() ? 1 : 0 ) + ( pBodyShape != nullptr ? 1 : 0 );
                 if ( kindCount != 1 )
                 {
                     context.addWarning( "ItemCatalog.ItemRequiresNeedsExactly", "item '%#' <Requires> needs exactly one of set / equippedTag / characterTag / bodyShape", pItemID );
                     return false;
                 }
-                if ( XMLFields::readProperties( node, params, context, { "bodyShape" } ) == false ) // 모르는 속성 · 깨진 pieces 는 오류다
-                    return false;
                 // 속성은 공통 조건 · 동작의 줄임말이다. 칸은 읽기 때의 정적 검사(조건 순환 · 없는 세트)가 읽는다.
                 StringBuilder<constant::buffer::kMax256> text;
-                if ( pSet != nullptr )
+                if ( params._set.has_value() )
                 {
-                    outCondition._setID = params._set;
+                    outCondition._setID = *params._set;
                     outCondition._kind  = params._pieces > 0 ? EquipmentConditionKind::SetPieces : EquipmentConditionKind::SetComplete;
                     if ( outCondition._setID.empty() )
                         return false;
@@ -51,14 +48,15 @@ namespace sw
                     else
                         text.appendFormat( "setComplete(%#)", outCondition._setID.c_str() );
                 }
-                else if ( pEquippedTag != nullptr || pCharacterTag != nullptr )
+                else if ( params._equippedTag.has_value() || params._characterTag.has_value() )
                 {
-                    const string_view tagText = pEquippedTag != nullptr ? string_view( params._equippedTag ) : string_view( params._characterTag );
-                    outCondition._kind        = pEquippedTag != nullptr ? EquipmentConditionKind::EquippedTag : EquipmentConditionKind::CharacterTag;
-                    outCondition._tag         = TagID::request( tagText );
+                    const bool        bEquipped = params._equippedTag.has_value();
+                    const string_view tagText   = bEquipped ? string_view( *params._equippedTag ) : string_view( *params._characterTag );
+                    outCondition._kind          = bEquipped ? EquipmentConditionKind::EquippedTag : EquipmentConditionKind::CharacterTag;
+                    outCondition._tag           = TagID::request( tagText );
                     if ( outCondition._tag.isValid() == false )
                         return false;
-                    text.appendFormat( "%#(%#)", pEquippedTag != nullptr ? "equippedTag" : "tag", tagText );
+                    text.appendFormat( "%#(%#)", bEquipped ? "equippedTag" : "tag", tagText );
                 }
                 else
                 {
