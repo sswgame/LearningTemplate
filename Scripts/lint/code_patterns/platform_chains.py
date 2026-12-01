@@ -200,8 +200,10 @@ class PlatformChainsPart(RulePart):
     def evaluate(self, scope: LintScope, found: Mapping[str, list[str]]) -> list[str]:
         table = self.load_exceptions("_exemptPaths")
         platform_folders = list_platform_folders(self.root)
-        list_problem = [problem for path, list_found in found.items() if is_build_file(path) or not is_exempt(path, table, platform_folders) for problem in list_found]
-        return list_problem + table.list_problems(scope.whole_repo, stale_sections=())   # 앞머리 예외는 낡은 줄을 세지 않는다
+        # 예외는 걸린 것이 있는 파일에만 묻는다 — 그래야 아무것도 막지 않는 앞머리 줄이 낡은 줄로 남는다
+        list_problem = [problem for path, list_found in found.items() if list_found and (is_build_file(path) or not is_exempt(path, table, platform_folders))
+                        for problem in list_found]
+        return list_problem + table.list_problems(scope.whole_repo)
 
     def self_check(self) -> None:
         table = ExceptionTable.make(self.id, _exemptPaths={"Source/Editor/": "이유"})

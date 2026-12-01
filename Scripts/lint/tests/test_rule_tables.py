@@ -68,9 +68,9 @@ class ExceptionTableTest(unittest.TestCase):
         table = self.make(_owners={"Source/A": "까닭"})
         self.assertEqual([], table.list_problems(whole_repo=False))
 
-    def test_stale_check_takes_chosen_sections(self) -> None:
+    def test_stale_check_covers_every_section(self) -> None:
         table = self.make(_owners={"Source/A": "까닭"}, _paths={"Source/": "까닭"})
-        self.assertEqual(1, len(table.list_problems(whole_repo=True, stale_sections=("_owners",))))
+        self.assertEqual(2, len(table.list_problems(whole_repo=True)))
 
     def test_empty_reason_is_a_problem_even_for_a_partial_run(self) -> None:
         table = self.make(_owners={"Source/A": " "}, _limits={"A.h": {"_limit": 3, "_reason": ""}, "B.h": {"_limit": 2, "_reason": "까닭"}})

@@ -144,7 +144,6 @@
     "AssetReferenceFields": "도구 이름 — 칸 이름 표 자체를 다룬다(파생 이름은 _keepTerms)",
     "JSONLogFields": "도구 이름 — 칸 이름 표 자체를 다룬다(파생 이름은 _keepTerms)",
     "PackPathFields": "도구 이름 — 칸 이름 표 자체를 다룬다(파생 이름은 _keepTerms)",
-    "find_fields": "RequiredNameFields 린트가 PROPERTY 칸 자체를 찾는다(NamingCpp.md: Fields 는 칸을 다루는 도구 이름만)",
     "do_POST": "http.server.BaseHTTPRequestHandler 덮어쓰기(표준 라이브러리 이름)",
     "do_GET": "http.server.BaseHTTPRequestHandler 덮어쓰기(표준 라이브러리 이름)",
     "setUp": "unittest.TestCase 덮어쓰기(표준 라이브러리 이름)",
@@ -8263,7 +8262,6 @@
     "dwProcessId": "바깥 이름(서드파티 · OS · SDK 헤더의 철자 — ImGui · Win32 · UIA · Box2D · D3D/DXC · Emscripten)",
     "findGetDpiForMonitor": "바깥 함수 GetDpiForMonitor 를 찾는 함수 — 바깥 철자",
     "kMdtEffectiveDpi": "바깥 상수 MDT_EFFECTIVE_DPI 의 거울 — 바깥 철자",
-    "kOpExecutionModeId": "바깥 이름(SPIR-V OpExecutionModeId)",
     "maxLod": "바깥 이름(서드파티 · OS · SDK 헤더의 철자 — ImGui · Win32 · UIA · Box2D · D3D/DXC · Emscripten)",
     "pId": "바깥 이름(서드파티 · OS · SDK 헤더의 철자 — ImGui · Win32 · UIA · Box2D · D3D/DXC · Emscripten)",
     "pMessageIdName": "바깥 이름(서드파티 · OS · SDK 헤더의 철자 — ImGui · Win32 · UIA · Box2D · D3D/DXC · Emscripten)",
@@ -8278,10 +8276,6 @@
     "visitorShapeId": "바깥 이름(서드파티 · OS · SDK 헤더의 철자 — ImGui · Win32 · UIA · Box2D · D3D/DXC · Emscripten)"
   },
   "_timingAccessorKeep": {
-    "getElapsedNanoseconds": "Stopwatch(Core/Time/MonotonicClock.h) — 시계 형식 자체의 읽기다(감시 값 칸이 아니다)",
-    "getElapsedMicroseconds": "Stopwatch(Core/Time/MonotonicClock.h) — 시계 형식 자체의 읽기다(감시 값 칸이 아니다)",
-    "getElapsedMilliseconds": "Stopwatch(Core/Time/MonotonicClock.h) — 시계 형식 자체의 읽기다(감시 값 칸이 아니다)",
-    "getBusyNanoseconds": "BusyTimeAccumulator(Core/Time/BusyTimeAccumulator.h) — 바쁜 시간 누산기 형식 자체의 읽기다",
     "getExpectedEvaluationMicroseconds": "AnimationSubsystem — LOD 예산 배분(AnimationLODState::allocateBudget)이 계산한 예상 비용이다(시계로 잰 값이 아니다)"
   },
   "_bannedPhrases": {

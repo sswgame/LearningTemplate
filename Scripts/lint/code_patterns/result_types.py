@@ -78,11 +78,11 @@ def count_kinds(code: str) -> dict[str, int]:
     return {kind: count for kind, count in counts.items() if count > 0}
 
 
-def find_problems(found: Mapping[str, Mapping[str, int]], table: ExceptionTable) -> list[str]:
+def find_problems(found: Mapping[str, Mapping[str, int]], table: ExceptionTable, whole_repo: bool) -> list[str]:
     """어느 파일이나 0 이어야 한다(예외 `경로|종류` 말고)."""
     list_problem = [f"{path}: {kind} {count} — 0 이어야 한다: {ADVICE[kind]}" for path, counts in found.items() for kind, count in counts.items()
                     if not table.allows("_exemptions", f"{path}|{kind}")]
-    return list_problem + table.list_problems(whole_repo=False)   # 예외의 낡은 줄은 세지 않는다
+    return list_problem + table.list_problems(whole_repo)
 
 
 class ResultTypesPart(RulePart):
@@ -96,7 +96,7 @@ class ResultTypesPart(RulePart):
         return count_kinds(file.code)
 
     def evaluate(self, scope: LintScope, found: Mapping[str, Mapping[str, int]]) -> list[str]:
-        return find_problems(found, self.load_exceptions("_exemptions"))
+        return find_problems(found, self.load_exceptions("_exemptions"), scope.whole_repo)
 
     def self_check(self) -> None:
         def count_text(text: str) -> dict[str, int]:
@@ -121,8 +121,8 @@ class ResultTypesPart(RulePart):
         assert count_text("bool run( string& outReply ) { if ( a ) { outReply = \"no\"; return false; } return inner( outReply ); }") == {}, "a text output passed on is not counted"
         assert count_text("bool run( string& outReply );") == {}, "a declaration is not counted"
         exemptions = ExceptionTable.make(self.id, _exemptions={"Source/Core/Foundation/expected.h|std-optional": "bridge"})
-        assert find_problems({"Source/Engine/A.cpp": {}}, exemptions) == [], "zero passes"
-        assert len(find_problems({"Source/Engine/A.cpp": {"std-optional": 1}}, exemptions)) == 1, "any count outside Core fails"
-        assert len(find_problems({"Source/Core/X.h": {"out-error-pointer": 2}}, exemptions)) == 1, "any count in Core fails"
-        assert find_problems({"Source/Core/Foundation/expected.h": {"std-optional": 4}}, exemptions) == [], "an exempt kind passes"
-        assert len(find_problems({"Source/Core/Foundation/expected.h": {"out-error": 1}}, exemptions)) == 1, "an exemption covers only its kind"
+        assert find_problems({"Source/Engine/A.cpp": {}}, exemptions, False) == [], "zero passes"
+        assert len(find_problems({"Source/Engine/A.cpp": {"std-optional": 1}}, exemptions, False)) == 1, "any count outside Core fails"
+        assert len(find_problems({"Source/Core/X.h": {"out-error-pointer": 2}}, exemptions, False)) == 1, "any count in Core fails"
+        assert find_problems({"Source/Core/Foundation/expected.h": {"std-optional": 4}}, exemptions, False) == [], "an exempt kind passes"
+        assert len(find_problems({"Source/Core/Foundation/expected.h": {"out-error": 1}}, exemptions, False)) == 1, "an exemption covers only its kind"

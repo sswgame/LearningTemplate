@@ -311,8 +311,10 @@ class KillOrderPart(RulePart):
                              want=want, contribute=fold_functions)
 
         list_row = [parse_row(token) for token in open_functions(()).summary]
-        result_path = get_cache_root(self.root) / "shaders-kill-order" / "result.json"   # 판정 열쇠가 본문 해시라 워크트리끼리 함께 써도 된다
         version = compute_version([__file__])   # 판정 글이 바뀌면 캐시한 판정을 버린다
+        # 판 폴더 안에 둔다(사실 조각과 같은 판). 판마다 한 파일이면 이 파일이 다른 워크트리와 판이 갈릴 때 서로 덮어써 매번 모두 다시 판정했다.
+        # 확장자가 .json 이 아닌 것은 판 폴더 청소(`remove_stale_files`)가 조각으로 보고 지우지 않게 하려는 것이다.
+        result_path = get_cache_root(self.root) / "shaders-kill-order" / version / "results.cache"
         with lock_shared_file(result_path):   # 워크트리끼리 같은 파일을 읽고 고쳐 쓴다. 잠금 밖이면 겹친 실행이 서로 더한 판정을 지운다
             try:
                 document = read_json(result_path)

@@ -162,7 +162,11 @@ def evaluate_summary(list_token: Iterable[str], table: ExceptionTable) -> list[s
     dict_component = define("component")
     set_component_reference = collect("componentReference")
     for name, path in sorted(dict_component.items()):
-        if name in set_component_reference or table.allows("_components", name) or any(path.startswith(folder + "/") for folder in table.get("_folders")):
+        if name in set_component_reference or table.allows("_components", name):
+            continue
+        folder = next((folder for folder in table.get("_folders") if path.startswith(folder + "/")), None)
+        if folder is not None:
+            table.mark_used("_folders", folder)
             continue
         list_problem.append(f"{path}: 컴포넌트 {name} 를 콘텐츠도 코드도 쓰지 않는다 — 배치하거나 {table.hint('_components')}")
 
@@ -184,8 +188,8 @@ def evaluate_summary(list_token: Iterable[str], table: ExceptionTable) -> list[s
             list_problem.append(f"{path}: 기대 로그 id {name} 를 내는 코드가 없다(바꿨거나 지웠다) — 지금 id 로 고치거나 기대를 지우거나 {table.hint('_logIDs')}")
     for path, _, name in sorted(list_lost):
         list_problem.append(f"{path}: 명령 함수 {name} 를 등록(SW_DEV_COMMAND)도 호출도 하지 않는다 — 등록 줄을 되살리거나 함수를 지운다")
-    # 참조는 어느 파일에서 와도 되므로 판정은 늘 전체 요약이다. 낡은 줄(이제 참조 · 정의가 생겼거나 이름이 사라진 줄)도 늘 센다. 폴더 줄은 예전처럼 세지 않는다.
-    return list_problem + table.list_problems(whole_repo=True, stale_sections=("_components", "_watches", "_devCommands", "_logIDs"))
+    # 참조는 어느 파일에서 와도 되므로 판정은 늘 전체 요약이다. 낡은 줄(이제 참조 · 정의가 생겼거나 이름이 사라진 줄)도 늘 센다.
+    return list_problem + table.list_problems(whole_repo=True)
 
 
 def find_problems(sources: Sources, table: ExceptionTable) -> list[str]:

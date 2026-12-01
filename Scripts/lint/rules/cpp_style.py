@@ -757,7 +757,7 @@ class CppStyleRule(LintRule):
         table = self.load_exceptions("_stateMutator", "_multipleBase", "_staticOwner", "_passKey", "_durationFloat")
         list_problem = [f"{path}:{line}: {message}" for path, list_finding in found.items() for line, message in
                         sorted({(line, message) for line, message, section, key in list_finding if not (section and table.allows(section, key))})]
-        return list_problem + table.list_problems(scope.whole_repo, stale_sections=("_stateMutator", "_multipleBase", "_passKey", "_durationFloat"))   # 주인 우선 예외는 낡은 줄을 세지 않는다
+        return list_problem + table.list_problems(scope.whole_repo)
 
     def self_check(self) -> None:
         helper = ("struct CapState\n{\n    vector<int32> _listGroup;\n    int32 _count = 0;\n};\n"
