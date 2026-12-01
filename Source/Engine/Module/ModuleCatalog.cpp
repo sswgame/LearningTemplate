@@ -105,10 +105,12 @@ namespace sw
                     StringBuilder<constant::buffer::kMax128> expectedFileName;
                     expectedFileName.appendFormat( "%#%#", inoutManifest._name, ModuleCatalog::kManifestExtension );
                     if ( StringUtil::equals( fileName, expectedFileName.view(), TextCase::Exact ) == false )
+                    {
                         return unexpected( Error{ ErrorKind::InvalidArgument, "the manifest file must be named after the module", where }
                                                .appendDetail( " -> " )
                                                .appendDetail( inoutManifest._name )
                                                .appendDetail( ModuleCatalog::kManifestExtension ) );
+                    }
                 }
                 return {};
             }
@@ -188,9 +190,11 @@ namespace sw
                     bDependsOnEditor = bDependsOnEditor || dependency._name == config::kTargetEditorModule;
                 }
                 if ( bDependsOnEditor == false )
+                {
                     return unexpected( Error{ ErrorKind::InvalidArgument, "an EditorExtension module must list the editor module in _listDependency", errorContext }
                                            .appendDetail( ": " )
                                            .appendDetail( config::kTargetEditorModule ) );
+                }
                 return {};
             }
 
@@ -289,17 +293,22 @@ namespace sw
                     {
                         const ModuleManifest* pDependency = catalog.findManifest( dependency._name );
                         if ( pDependency == nullptr )
+                        {
                             return unexpected( Error{ ErrorKind::NotFound, "a module depends on a module that has no manifest (missing module)", manifest._name }
                                                    .appendDetail( " -> " )
                                                    .appendDetail( dependency._name ) );
+                        }
                         const size_t dependencyIndex = getIndexOf( catalog, pDependency );
                         if ( listActive[dependencyIndex] == SW_FALSE )
+                        {
                             return unexpected( Error{ ErrorKind::NotFound, "a module depends on an inactive module", manifest._name }
                                                    .appendDetail( " -> " )
                                                    .appendDetail( dependency._name )
                                                    .appendDetail( ": " )
                                                    .appendDetail( listReason[dependencyIndex] ) );
+                        }
                         if ( pDependency->_version.isAtLeast( dependency._minVersion ) == false )
+                        {
                             return unexpected( Error{ ErrorKind::Unsupported, "a module needs a newer version of its dependency", manifest._name }
                                                    .appendDetail( " needs " )
                                                    .appendDetail( dependency._name )
@@ -308,6 +317,7 @@ namespace sw
                                                    .appendDetail( " or later, " )
                                                    .appendDetail( pDependency->_version.toString() )
                                                    .appendDetail( " is present" ) );
+                        }
                         outListDependency[index].push_back( static_cast<uint32>( dependencyIndex ) );
                     }
                 }
@@ -462,12 +472,14 @@ namespace sw
     {
         const ModuleManifest* pExisting = findManifest( manifest._name );
         if ( pExisting != nullptr )
+        {
             return unexpected( Error{ ErrorKind::AlreadyExists, "a module is declared twice", manifest._name }
                                    .appendDetail( " (" )
                                    .appendDetail( pExisting->_sourcePath )
                                    .appendDetail( ", " )
                                    .appendDetail( manifest._sourcePath )
                                    .appendDetail( ")" ) );
+        }
         _listManifest.push_back( std::move( manifest ) );
         return {};
     }
@@ -580,13 +592,9 @@ namespace sw
     {
         uint8 mask = 0;
         if constexpr ( build::kWithClientCode )
-        {
             mask |= static_cast<uint8>( ModuleTarget::Client );
-        }
         if constexpr ( build::kWithServerCode )
-        {
             mask |= static_cast<uint8>( ModuleTarget::Server );
-        }
         return mask;
     }
 } // namespace sw

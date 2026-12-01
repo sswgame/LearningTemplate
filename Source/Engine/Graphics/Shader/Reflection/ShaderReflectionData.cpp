@@ -64,6 +64,7 @@ namespace sw
         {
             case RHIBackend::DirectX11:
             case RHIBackend::DirectX12:
+            {
 #if defined( SW_PLATFORM_WINDOWS )
                 return ShaderReflectionUtil::reflectDx( bytecode, targetFormat );
 #elif defined( SW_PLATFORM_POSIX )
@@ -71,13 +72,20 @@ namespace sw
 #else
     #error "Unsupported platform"
 #endif
+            }
             case RHIBackend::Vulkan:
             case RHIBackend::OpenGL:
+            {
                 return ShaderReflectionUtil::reflectSPIRV( bytecode );
+            }
             case RHIBackend::WebGPU:
+            {
                 return ShaderReflectionInternal::reflectWebGPU( bytecode );
+            }
             case RHIBackend::Count:
+            {
                 break;
+            }
         }
         return unexpected( Error{ ErrorKind::InvalidArgument, "reflect called with an unknown shader target format" } );
     }

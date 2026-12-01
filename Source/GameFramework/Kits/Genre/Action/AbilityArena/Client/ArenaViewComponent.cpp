@@ -162,8 +162,10 @@ namespace sw
         }
         MeshComponent* const pMesh = pObject->getComponent<MeshComponent>();
         if ( pMesh != nullptr )
+        {
             if ( _tintCache.apply( *pMesh, _projectileTint ) == false )
                 SW_LOG_ERROR_ONCE_ID( "ArenaView.ProjectileWithoutMaterial", "[Arena]: prefab '%#' has a mesh without a material - it keeps the prefab colour", _projectilePrefab.c_str() );
+        }
         pView->assignProjectile( director.getOwner()->getHandle(), projectile._id, projectile._position );
     }
 } // namespace sw

@@ -265,8 +265,10 @@ namespace sw
             return;
         }
         if ( prop._metadata->hasAllowedRange() )
+        {
             Internal::appendRangeError( path, prop, prop.resolveValueFacts( context.getTypeRegistry() )._builtinIndex, ValueAddress{ pValue }, prop._metadata->computeAllowedRange( pInstance ),
                                         outListError );
+        }
     }
 
     bool PropertyConstraints::isWithinDeclaredRanges( const TypeInfo& typeInfo, const ObjectAddress instance, const vector<RestoredPropertyValue>& listRestored )

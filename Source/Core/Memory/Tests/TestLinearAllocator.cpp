@@ -1,6 +1,8 @@
 #include "pch.h"
 
 #include "Core/Algorithm/VectorUtil.h"
+#include "Core/Concurrency/ScopedLock.h"
+#include "Core/Concurrency/mutex.h"
 #include "Core/Memory/LinearAllocator.h"
 #include "Core/TestFramework/TestCaseRegistration.h"
 
@@ -136,7 +138,7 @@ SW_TEST_CASE( LinearAllocatorTest, ConcurrentAllocateNeverHandsOutOverlappingMem
 
     LinearAllocator     allocator{ 1024 };
     vector<std::thread> listWorker;
-    std::mutex          collectMutex;
+    sw::mutex           collectMutex;
     vector<Chunk>       listAll;
 
     for ( uint32 threadIndex = 0; threadIndex < kThreadCount; ++threadIndex )
@@ -158,7 +160,7 @@ SW_TEST_CASE( LinearAllocatorTest, ConcurrentAllocateNeverHandsOutOverlappingMem
                 listLocal.push_back( Chunk{ pChunk, pattern } );
             }
 
-            std::scoped_lock<std::mutex> lock{ collectMutex };
+            ScopedLock<sw::mutex> lock{ collectMutex };
             for ( const Chunk& chunk : listLocal )
             {
                 listAll.push_back( chunk );

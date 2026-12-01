@@ -134,6 +134,7 @@ namespace sw::editor
         }
         ImGui::SameLine();
         if ( state._stopEvent.has_value() )
+        {
             ImGui::TextUnformatted( SW_LOCKEYFORMAT( "EditorRenderDebug", "StopAt",
                                                      TextArgumentList()
                                                          .addInteger( "event", static_cast<int64>( *state._stopEvent ) + 1 )
@@ -141,8 +142,11 @@ namespace sw::editor
                                                          .addText( "pass", state._frameDebugger._stopPass.c_str() )
                                                          .addInteger( "draw", static_cast<int64>( state._frameDebugger._stopDraw ) ) )
                                         .c_str() );
+        }
         else if ( bEnabled )
+        {
             ImGui::TextDisabled( "%s", SW_LOCKEYFORMAT( "EditorRenderDebug", "WholeFrame", TextArgumentList().addInteger( "eventCount", static_cast<int64>( state._listEvent.size() ) ) ).c_str() );
+        }
         if ( bEnabled == false )
         {
             EditorWidgets::drawEmptyHint( SW_LOCKEY( "EditorRenderDebug", "FrameDebuggerHint" ) );
@@ -355,6 +359,7 @@ namespace sw::editor
             listTableColumn.push_back( EditorTableColumn{ layout._listColumnName[column].c_str() } );
         }
         if ( rowCount > 0 )
+        {
             if ( const EditorTableScope table = EditorWidgets::beginHeaderTable( "##bufferRows", listTableColumn, RenderDebuggerPanelInternal::kTableFlags, EditorSize::inherit() ) )
             {
                 vector<string>    listCell;
@@ -379,6 +384,7 @@ namespace sw::editor
                     }
                 }
             }
+        }
     }
 
     // ------------------------------------------------------------------------------
@@ -405,8 +411,10 @@ namespace sw::editor
         // 주 시점 GPU 컬링 — 몇 프레임 늦게 되읽은 배치마다의 그린 수(PassVisibilityReadback). 후보와 그린 수의 차이가 절두체 밖 · 가림 · LOD 로 빠진 인스턴스다.
         const RenderCullCounters& cull = state._cull;
         if ( cull._bValid != SW_FALSE )
+        {
             ImGui::TextDisabled( "GPU cull  drawn %u / %u instances  culled %u  batches %u", cull._visibleInstances, cull._candidateInstances,
                                  cull._candidateInstances > cull._visibleInstances ? cull._candidateInstances - cull._visibleInstances : 0u, cull._batchCount );
+        }
         // 빠진 수를 가른 값 — 창이 그려지는 동안만 컬링이 센다(RenderDebuggerViewModel::findEditorSources 가 요청한다).
         if ( cull._bValid != SW_FALSE && cull._bCullReasonsValid != SW_FALSE )
             ImGui::TextDisabled( "Culled by frustum %u  by occlusion %u", cull._frustumCulled, cull._occluded );

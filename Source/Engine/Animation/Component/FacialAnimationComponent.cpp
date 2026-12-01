@@ -377,8 +377,10 @@ namespace sw
         {
             const optional<uint32> visemeIndex = getFacialRig().findVisemeIndex( visemeName );
             if ( visemeIndex.has_value() == false && _pRig != nullptr )
+            {
                 SW_LOG_WARNING_ID( "FacialAnimation.TrackVisemeNotInRig", "'%#': viseme track names viseme '%#' the facial rig does not have - it is skipped", getFacialRigPath().c_str(),
                                    visemeName.c_str() );
+            }
             _listTrackToRigViseme.push_back( visemeIndex );
         }
     }
@@ -394,8 +396,10 @@ namespace sw
         // 진폭 립싱크는 표의 대체 비즘 하나를 연다 — 리그에 없으면 여기서 한 번 알리고 적용(`applyFace`)이 건너뛴다.
         const bool bFallbackMissing = _bSpeaking == SW_TRUE && _pLipSync != nullptr && _pRig != nullptr && getFacialRig().findVisemeIndex( _pLipSync->_fallbackViseme ).has_value() == false;
         if ( bFallbackMissing )
+        {
             SW_LOG_WARNING_ID( "FacialAnimation.FallbackVisemeNotInRig", "'%#': lip sync fallback viseme '%#' is not in the facial rig - amplitude lip sync does not open the mouth", getFacialRigPath().c_str(),
                                _pLipSync->_fallbackViseme.c_str() );
+        }
     }
 
     void FacialAnimationComponent::stopSpeaking()

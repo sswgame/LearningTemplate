@@ -512,17 +512,11 @@ namespace sw::editor
         if ( const EditorTabScope tabBar = EditorWidgets::beginTabBar( "##AudioEventTabs" ) )
         {
             if ( const EditorTabScope tab = EditorWidgets::beginTabItem( SW_LOCKEY( "EditorAudioEvents", "TabProperties" ) ) )
-            {
                 drawEventDetail();
-            }
             if ( const EditorTabScope tab = EditorWidgets::beginTabItem( SW_LOCKEY( "EditorAudioEvents", "TabPlaying" ) ) )
-            {
                 drawPlayingInstances();
-            }
             if ( const EditorTabScope tab = EditorWidgets::beginTabItem( SW_LOCKEY( "EditorAudioEvents", "TabVoices" ) ) )
-            {
                 drawVoiceProfiler( stats );
-            }
         }
     }
 

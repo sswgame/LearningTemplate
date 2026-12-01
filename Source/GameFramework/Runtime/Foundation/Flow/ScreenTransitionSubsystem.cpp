@@ -70,7 +70,9 @@ namespace sw
             }
         }
         else if ( _phase == FadePhase::HoldBlack )
+        {
             _alpha = 1.0f;
+        }
     }
 
     bool ScreenFade::isFinished() const

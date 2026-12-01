@@ -92,7 +92,9 @@ namespace sw
                     writer.addLine( "bt leaf", pLeaf != nullptr && pLeaf[0] != '\0' ? string( pLeaf ) : string( "-" ) );
                 }
                 else
+                {
                     writer.addLine( "bt leaf", "no behavior tree runner" );
+                }
                 vector<hashed_string> listKey;
                 pController->getBlackboard().collectKeys( listKey );
                 uint32 lineCount = 0;

@@ -226,7 +226,9 @@ namespace sw
                 (void)_localCalls.finish( callID, local );
             }
             else if ( finishCall( callID, serviceResult, reply ) == false ) // 스토어 대기는 `EconomyRedeemReply::isRetryable` 이 정한다
+            {
                 _calls.warnUnknownCall( callID );
+            }
         }
         /** @brief 호출을 공통 범주 @p errorCode 로 끝냅니다. 원격이면 공통 오류, 같은 프로세스면 `OnlineResult::_errorCode` 입니다. 공통 범주는 기억하지 않는다. */
         void  failCallByID( uint64 callID, uint16 errorCode );

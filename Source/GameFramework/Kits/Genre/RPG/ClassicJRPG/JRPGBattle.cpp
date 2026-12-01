@@ -756,9 +756,7 @@ namespace sw
         io.value( stepsSinceEncounter );
         io.value( totalSteps );
         if ( io.isReading() && io.isOk() )
-        {
             io.check( _counter.restore( stepsSinceEncounter, totalSteps ) );
-        }
     }
 
 } // namespace sw

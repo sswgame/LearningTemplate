@@ -83,7 +83,9 @@ namespace sw
                 GameObjectManager* pManager = runner.findActiveObjectManager();
                 GameObject*        pObject  = pManager != nullptr ? pManager->findGameObjectByName( hashed_string( objectName ) ) : nullptr;
                 if ( pObject == nullptr && pManager == nullptr )
+                {
                     runner.recordFailure( step, "there is no active scene" );
+                }
                 else if ( pObject == nullptr )
                 {
                     fixed_string<constant::buffer::kMax256> message;
@@ -151,7 +153,9 @@ namespace sw
                         runner.recordFailure( step, message.view() );
                     }
                     else
+                    {
                         intent.setButton( buttonIndex, true );
+                    }
                 }
 
                 vector<ControlIntent> listIntent( params._frames, intent );

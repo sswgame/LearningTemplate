@@ -425,7 +425,9 @@ namespace sw
         {
             case AssetIdentityKind::Skipped:
             case AssetIdentityKind::Sidecar:
+            {
                 return true;
+            }
             case AssetIdentityKind::Header:
             {
                 const AbsolutePath diskPath = absPath;
@@ -573,29 +575,45 @@ namespace sw
         switch ( _kind )
         {
             case AssetIdentityIssueKind::DuplicateGUID:
+            {
                 builder.appendFormat( "%#: has the same GUID as %# - a copy needs a new GUID (py -3 -m Scripts asset-ids --fix)", _assetID, _otherAssetID );
                 return string( builder.view() );
+            }
             case AssetIdentityIssueKind::MissingHeader:
+            {
                 builder.appendFormat( "%#: has no <?asset guid?> header (py -3 -m Scripts asset-ids --fix)", _assetID );
                 return string( builder.view() );
+            }
             case AssetIdentityIssueKind::InvalidHeader:
+            {
                 builder.appendFormat( "%#: the <?asset guid?> header is unreadable, misplaced or repeated", _assetID );
                 return string( builder.view() );
+            }
             case AssetIdentityIssueKind::MissingMeta:
+            {
                 builder.appendFormat( "%#: has no .meta beside it (py -3 -m Scripts asset-ids --fix)", _assetID );
                 return string( builder.view() );
+            }
             case AssetIdentityIssueKind::OrphanMeta:
+            {
                 builder.appendFormat( "%#: its source file is missing - move the .meta with the file or let asset-ids --fix reattach it", _assetID );
                 return string( builder.view() );
+            }
             case AssetIdentityIssueKind::InvalidMeta:
+            {
                 builder.appendFormat( "%#: the .meta is unreadable or names another source file", _assetID );
                 return string( builder.view() );
+            }
             case AssetIdentityIssueKind::InvalidRedirect:
+            {
                 builder.appendFormat( "%#: an <IdentityRedirect> row of the redirect table is malformed (see the log)", _assetID );
                 return string( builder.view() );
+            }
             case AssetIdentityIssueKind::Unreadable:
+            {
                 builder.appendFormat( "%#: could not be read", _assetID );
                 return string( builder.view() );
+            }
         }
         return _assetID;
     }
@@ -637,7 +655,9 @@ namespace sw
             switch ( rules.classify( assetID ) )
             {
                 case AssetIdentityKind::Skipped:
+                {
                     break;
+                }
                 case AssetIdentityKind::Header:
                 {
                     if ( AssetRedirect::isTable( assetID ) && AssetRedirect::makeTableID( assetID, rules._listPackDomain ) == assetID )
@@ -718,6 +738,7 @@ namespace sw
                     break;
                 }
                 case AssetIdentityKind::Source:
+                {
                     if ( ContainerUtil::contains( setSidecarID, AssetIDKey( AssetMeta::makePath( assetID ) ) ) )
                         break;
                     if ( rules.isUnderDerivedFolder( assetID ) )
@@ -725,6 +746,7 @@ namespace sw
                     else
                         outListIssue.push_back( AssetIdentityIssue{ AssetIdentityIssueKind::MissingMeta, assetID, {} } );
                     break;
+                }
             }
         }
         for ( const DerivedHeader& derived : listDerivedHeader )
@@ -744,8 +766,10 @@ namespace sw
                 // 표의 줄은 서술을 읽을 때 이미 올렸다. 줄이 없는 산출물(표를 쓰지 않은 자동 실행의 임포트 · 새 산출물 종류)은 임포트가 그 줄에 적을 값으로 오른다.
                 const optional<AssetGUID> derivedGUID = itMeta->second.findOutputGUID( source._outputName );
                 if ( itMeta->second.hasOutputRow( source._outputName ) == false && derivedGUID.has_value() )
+                {
                     Internal::registerGUID( database._mapGUIDToPath, database._mapPathToGUID, *derivedGUID, *pOutputID,
                                             AssetIdentityIssue{ AssetIdentityIssueKind::InvalidMeta, AssetMeta::makePath( source._sourceID ), {} }, outListIssue );
+                }
                 break;
             }
         }

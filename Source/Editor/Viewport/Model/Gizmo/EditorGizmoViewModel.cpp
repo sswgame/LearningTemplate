@@ -64,6 +64,7 @@ namespace sw::editor
             switch ( command._kind )
             {
                 case EditorDragCommandKind::Capture:
+                {
                     endDrag(); // 앞 드래그의 스냅샷을 새 대상에 커밋하지 않는다
                     _pTarget = &selection;
                     for ( const EditorGizmoTarget& target : command._listTarget )
@@ -75,14 +76,19 @@ namespace sw::editor
                         _pUndo->_listBefore.push_back( EditorTransaction::captureSnapshot( pObject ) );
                     }
                     break;
+                }
                 case EditorDragCommandKind::Drag:
+                {
                     _bDragged = true;
                     openStackInteraction();
                     applyWorlds( command );
                     break;
+                }
                 case EditorDragCommandKind::End:
+                {
                     endDrag();
                     break;
+                }
             }
         }
     }

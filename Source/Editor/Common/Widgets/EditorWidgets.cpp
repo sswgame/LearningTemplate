@@ -463,11 +463,15 @@ namespace sw::editor
                     break;
                 }
                 case EditorButtonShape::Text:
+                {
                     bPressed = ImGui::Button( desc._pID, desc._size.toImGui() );
                     break;
+                }
                 case EditorButtonShape::SmallText:
+                {
                     bPressed = ImGui::SmallButton( desc._pID );
                     break;
+                }
                 case EditorButtonShape::Small:
                 {
                     EditorChrome::sameLineIfFits( EditorChrome::measureSmallButton( desc._pIcon ) );
@@ -494,8 +498,10 @@ namespace sw::editor
                     break;
                 }
                 case EditorButtonShape::Arrow:
+                {
                     bPressed = ImGui::ArrowButton( desc._pID, desc._arrowDir );
                     break;
+                }
             }
         }
         EditorWidgetsInternal::drawItemTooltip( desc._pDisabledReason, bStateIcon && desc._bOn == false ? desc._pTooltipOff : desc._pTooltip, desc._pTooltipDetail, desc._shortcut );
@@ -595,7 +601,9 @@ namespace sw::editor
 
         const EditorIDScope searchID( pID != nullptr ? pID : "##search" );
         if ( width.isFill() == false )
+        {
             width.applyToNextItem();
+        }
         else
         {
             const float32     avail          = ImGui::GetContentRegionAvail().x - width.getTrailing();
@@ -1069,8 +1077,10 @@ namespace sw::editor
     EditorWidgetID EditorWidgetID::fromString( const utf8* pHiddenID )
     {
         if ( pHiddenID == nullptr || pHiddenID[0] != '#' || pHiddenID[1] != '#' )
+        {
             reportFatalError( "Editor widget id '%#' would show its label on the right of the field - draw the label first (EditorWidgets::drawPropertyRowLabel / drawInlineLabel) and pass a '##' id",
                               pHiddenID != nullptr ? pHiddenID : "(null)" );
+        }
         return EditorWidgetID{ pHiddenID };
     }
 

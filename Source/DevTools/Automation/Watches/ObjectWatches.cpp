@@ -135,13 +135,21 @@ namespace sw
             int64                     integer{ 0 };
             // 비트필드는 주소가 없어(pValue == nullptr) 읽는 함수가 모두 false 다.
             if ( pProperty->readNumber( builtinIndex, pValue, number ) ) // 시간 길이는 칸 단위로 센 수다
+            {
                 outValue.setNumber( number );
+            }
             else if ( builtinClass == ReflectBuiltinClass::Bool && ReflectBuiltinInfo::readInteger( builtinIndex, pValue, integer ) )
+            {
                 outValue.setNumber( static_cast<float64>( integer ) );
+            }
             else if ( builtinClass == ReflectBuiltinClass::Text && pValue != nullptr )
+            {
                 outValue.setText( ReflectBuiltinInfo::formatBuiltin( builtinIndex, pValue ) );
+            }
             else if ( pProperty->_typeName == hashed_string( CatalogKeyBase::kTypeName ) && pValue != nullptr )
+            {
                 outValue.setText( static_cast<const CatalogKeyBase*>( pValue )->toText() ); // 카탈로그 키는 항목 id 글이다(인스펙터 · XML 과 같은 글)
+            }
             else
             {
                 fixed_string<constant::buffer::kMax256> text;

@@ -245,7 +245,9 @@ namespace sw
             }
             const bool bUsable = connection != nullptr && connection->isAlive() && bStopping == false;
             if ( bUsable )
+            {
                 job->run( *connection );
+            }
             else
             {
                 if ( bStopping )

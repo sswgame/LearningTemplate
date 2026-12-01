@@ -192,8 +192,10 @@ namespace sw
         }
         document.wipe(); // 응답 DOM 의 토큰(액세스 · 갱신 · id) 사본을 지운다
         if ( verified._linkSecret.empty() )
+        {
             SW_LOG_WARNING_ID( "AppleLoginProvider.LoginProviderCouldNot", "Login provider '%#' could not exchange the authorization code (status %#) - the account has no token to revoke later", _settings._name.c_str(),
                                response.getStatusCode() );
+        }
         _verificationBuffer.push( std::move( verified ) );
     }
 

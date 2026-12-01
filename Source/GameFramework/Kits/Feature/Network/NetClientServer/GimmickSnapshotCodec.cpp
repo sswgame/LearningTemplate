@@ -65,8 +65,10 @@ namespace sw
             }
         }
         if ( notSent > 0 )
+        {
             SW_LOG_ERROR_ONCE_ID( "GimmickSnapshotCodec.CircuitNotReplicated", "GimmickSnapshotCodec: %# gimmick circuits are not replicated (state over %# bytes, a value outside its declared range, or more than %# circuits) - clients keep their own state for them",
                                   notSent, kMaxCircuitBytes, kMaxCircuitCount );
+        }
         return notSent;
     }
 

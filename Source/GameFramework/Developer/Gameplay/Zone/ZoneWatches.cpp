@@ -237,17 +237,29 @@ namespace sw
                 }
                 const PhysicsFieldSample& field = pController != nullptr ? pController->getPhysicsField() : pBody->getPhysicsField();
                 if ( query._key == "gravityScale" )
+                {
                     outValue.setNumber( field._gravityScale );
+                }
                 else if ( query._key == "drag" )
+                {
                     outValue.setNumber( field._drag );
+                }
                 else if ( query._key == "fluidDensity" )
+                {
                     outValue.setNumber( field._fluidDensity );
+                }
                 else if ( query._key == "friction" )
+                {
                     outValue.setNumber( field._friction );
+                }
                 else if ( query._key == "immersion" )
+                {
                     outValue.setNumber( field._immersion );
+                }
                 else if ( query._key == "flowSpeed" )
+                {
                     outValue.setNumber( field._flowVelocity.getLength() );
+                }
                 else
                 {
                     outValue.setText( "key must be gravityScale, drag, fluidDensity, friction, immersion or flowSpeed" );

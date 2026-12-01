@@ -186,14 +186,20 @@ namespace sw::editor
         switch ( tool )
         {
             case LocalizationTool::GatherText:
+            {
                 listArgument.push_back( "--gather-text" );
                 break;
+            }
             case LocalizationTool::CheckText:
+            {
                 listArgument.push_back( "--check-text" );
                 break;
+            }
             case LocalizationTool::ExportPo:
+            {
                 listArgument.push_back( "--export-po" );
                 break;
+            }
             case LocalizationTool::ImportPo:
             {
                 if ( cultureIndex >= _localizationSheet._listCulture.size() )
@@ -255,7 +261,9 @@ namespace sw::editor
             LocalizationTools::collectProjectPaths( listProject ); // 현지화 도구와 같은 목록(엔진 · 에디터 UI · 활성 게임)
             setLocalizationProjects( std::move( listProject ) );
             if ( _listLocalizationProject.empty() )
+            {
                 _bLocalizationLoaded = SW_TRUE; // 프로젝트가 없다 — 빈 안내를 보인다
+            }
             else
             {
                 _requestedProjectIndex = _selectedProjectIndex.get();
@@ -266,9 +274,7 @@ namespace sw::editor
         vector<GameDataFileEntry> listGameData;
         const EditorJobPoll       gameDataPoll = _gameDataJob.take( listGameData );
         if ( gameDataPoll == EditorJobPoll::Ready )
-        {
             setGameDataFiles( std::move( listGameData ) );
-        }
         else if ( _bGameDataLoaded == false && gameDataPoll == EditorJobPoll::Idle )
             _gameDataJob.request();
     }

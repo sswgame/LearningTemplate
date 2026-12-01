@@ -111,17 +111,29 @@ namespace sw::editor
             }
             const bool bConflict = indexState == 'U' || worktreeState == 'U' || ( indexState == 'A' && worktreeState == 'A' ) || ( indexState == 'D' && worktreeState == 'D' );
             if ( indexState == '?' && worktreeState == '?' )
+            {
                 change._kind = SourceControlChangeKind::Untracked;
+            }
             else if ( bConflict )
+            {
                 change._kind = SourceControlChangeKind::Conflicted;
+            }
             else if ( indexState == 'R' || indexState == 'C' )
+            {
                 change._kind = SourceControlChangeKind::Renamed;
+            }
             else if ( indexState == 'A' )
+            {
                 change._kind = SourceControlChangeKind::Added;
+            }
             else if ( indexState == 'D' || worktreeState == 'D' )
+            {
                 change._kind = SourceControlChangeKind::Deleted;
+            }
             else if ( indexState == 'M' || worktreeState == 'M' || indexState == 'T' || worktreeState == 'T' )
+            {
                 change._kind = SourceControlChangeKind::Modified;
+            }
             else
             {
                 outListChange.clear();

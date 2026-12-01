@@ -103,9 +103,11 @@ namespace sw
                     SW_ASSERT( bKnown ); // `compileRule` 이 모르는 범주를 거절했다
                     (void)bKnown;
                     if ( ruleSet.countSamples( category ) == 0 )
+                    {
                         return unexpected( Error{ ErrorKind::InvalidArgument, "a category has no @integer / @decimal samples - paste the whole CLDR rule text", pFieldName }
                                                .appendDetail( ": " )
                                                .appendDetail( keyword ) );
+                    }
                     bHasOther = bHasOther || category == PluralCategory::Other;
                 }
                 if ( mapRule.empty() == false && bHasOther == false )
@@ -148,9 +150,11 @@ namespace sw
                     XMLSerializer::collectMissingRequired( element, type, listMissing );
                 const StrictRead read( type, softResult, std::move( listOrphan ), std::move( listMissing ) );
                 if ( read.isRead() == false )
+                {
                     return unexpected( Error{ ErrorKind::InvalidArgument, "a culture field is unknown, unreadable or missing - the root of the _base chain writes the required ones", rawCode }
                                            .appendDetail( ": " )
                                            .appendDetail( read.describe() ) );
+                }
                 const string code = CultureTable::normalizeCode( info._code );
                 if ( code != info._code )
                     return unexpected( Error{ ErrorKind::InvalidArgument, "a culture code must be written in its normalized form", info._code }.appendDetail( " -> " ).appendDetail( code ) );
@@ -604,10 +608,12 @@ namespace sw
                 unknownPart = attribute.getName();
         }
         if ( unknownPart.empty() == false )
+        {
             return unexpected( Error{ ErrorKind::InvalidArgument, "root must be <CultureTable formatVersion>[<numberingSystems>][<currencies>]<CultureInfo _code=\"…\" …/>…</CultureTable>", sourceName }
                                    .appendDetail( ": unknown <" )
                                    .appendDetail( unknownPart )
                                    .appendDetail( ">" ) );
+        }
 
         // 숫자 체계 · 통화를 먼저 사본에 얹는다 — 문화권이 id 로 가리키고, 어느 하나라도 틀리면 표를 바꾸지 않는다.
         map<string, vector<string>> mapNumberingSystem = _mapNumberingSystem;

@@ -409,18 +409,26 @@ namespace sw
         const bool bExportAttribute = kind == CXCursor_DLLExport || kind == CXCursor_DLLImport || kind == CXCursor_VisibilityAttr;
         const bool bBusVersion      = kind == CXCursor_VarDecl && CursorReader::isStringEqual( clang_getCursorSpelling( cursor ), annotation::kBusVersionMember );
         if ( kind == CXCursor_CXXBaseSpecifier )
+        {
             collector.collectBase( cursor );
+        }
         else if ( kind == CXCursor_FieldDecl )
         {
             collector.recordField( cursor );
             collector.collectField( cursor );
         }
         else if ( bFunction )
+        {
             collector.collectFunctionMember( cursor, kind );
+        }
         else if ( bBusVersion )
+        {
             collector._bBusBody = SW_TRUE;
+        }
         else if ( bExportAttribute )
+        {
             collector._bExported = SW_TRUE;
+        }
         return CXChildVisit_Continue;
     }
 

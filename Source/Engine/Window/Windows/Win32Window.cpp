@@ -378,9 +378,13 @@ namespace sw
                 setMinimizedState( false );
         }
         else if ( windowMessage == WM_ACTIVATEAPP )
+        {
             setFocusState( wParam != FALSE );
+        }
         else if ( windowMessage == WM_DISPLAYCHANGE || windowMessage == WM_DPICHANGED || ( windowMessage == WM_SETTINGCHANGE && wParam == SPI_SETWORKAREA ) )
+        {
             notifyMonitorsChanged();
+        }
         else if ( windowMessage == WM_MOVE )
         {
             // 창이 다른 모니터로 옮겨졌다(최소화한 창은 화면 밖이라 모니터가 없다 — 그때는 그대로 둔다). 화면 출력 능력(HDR)이 모니터마다 다르다.
@@ -464,7 +468,9 @@ namespace sw
             pThis->_hWnd = hWnd;
         }
         else
+        {
             pThis = reinterpret_cast<Win32Window*>( GetWindowLongPtrW( hWnd, GWLP_USERDATA ) );
+        }
 
         if ( pThis != nullptr )
         {

@@ -61,11 +61,15 @@ namespace
                 break;
             }
             case GPUSortStageKind::Flip:
+            {
                 flip( listValue, stage._span, stage._threadCount );
                 break;
+            }
             case GPUSortStageKind::Distance:
+            {
                 exchangeDistance( listValue, stage._span, stage._threadCount );
                 break;
+            }
             case GPUSortStageKind::Merge:
             {
                 for ( uint32 distance = kBlock >> 1u; distance > 0; distance >>= 1u )
@@ -75,8 +79,10 @@ namespace
                 break;
             }
             case GPUSortStageKind::Resolve:
+            {
                 SW_EXPECT_TRUE( stage._threadCount >= static_cast<uint32>( listValue.size() ) );
                 break;
+            }
         }
     }
 } // namespace

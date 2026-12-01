@@ -60,10 +60,14 @@ namespace sw
                 void complete() override
                 {
                     if ( _completion._result == ServiceStoreResult::Ok )
+                    {
                         SW_LOG_INFO_ID( "Hub.ProfileSaved", "[Hub] profile of account %# saved", _completion._accountID );
+                    }
                     else if ( isCancelled() == false ) // 종료 중 취소는 저장소가 내려가는 길이다 — 고장과 가른다
+                    {
                         SW_LOG_ERROR_ID( "Hub.ProfileSaveFailed", "[Hub] profile of account %# was not saved (store result %#)", _completion._accountID,
                                          static_cast<int32>( _completion._result ) );
+                    }
                     _pInbox->push( std::move( _completion ) );
                 }
 
@@ -118,8 +122,10 @@ namespace sw
     {
         ServiceStore* const pStore = _source.isBound() ? _source() : nullptr;
         if ( pStore == nullptr )
+        {
             SW_LOG_ERROR_ID( "Hub.ProfileStoreMissing", "[Hub] no profile store for the %# of account %# - the dedicated server's online services (store) are not running", pPurpose,
                              accountID );
+        }
         return pStore;
     }
 
@@ -275,7 +281,9 @@ namespace sw
             HubProfileLoad load;
             load._accountID = completion._accountID;
             if ( completion._result == ServiceStoreResult::NotFound )
+            {
                 load._bOk = SW_TRUE; // 새 계정 — 기본 진행
+            }
             else if ( completion._result == ServiceStoreResult::Ok )
             {
                 load._bOk     = SW_TRUE; // 읽은 일이 표 형식으로 읽었다(깨졌으면 Corrupt 로 온다)
@@ -290,8 +298,10 @@ namespace sw
                 state._storedBytes  = std::move( completion._bytes );
             }
             if ( load._bOk == SW_FALSE )
+            {
                 SW_LOG_ERROR_ID( "Hub.ProfileLoadFailed", "[Hub] profile of account %# could not be read (store result %#) - the login is refused so the stored progress is not overwritten",
                                  load._accountID, static_cast<int32>( completion._result ) );
+            }
             outListLoad.push_back( load );
         }
     }

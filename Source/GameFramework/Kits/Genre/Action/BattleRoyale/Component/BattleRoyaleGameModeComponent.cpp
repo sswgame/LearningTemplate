@@ -363,8 +363,10 @@ namespace sw
             const bool                 bUsable     = pProjectile != nullptr && pWeapon->canAccept( *pProjectile ) && _pItemCatalog->find( pWeapon->_itemID.key() ) != nullptr &&
                                  _pItemCatalog->find( pWeapon->_ammoID.key() ) != nullptr;
             if ( bUsable == false )
+            {
                 SW_LOG_ERROR_ID( "BattleRoyale.WeaponRefused", "Battle royale game mode: weapon '%#' needs a projectile it accepts, an item and an ammo item in the tables - the match does not open",
                                  weaponID.c_str() );
+            }
             bValid = bValid && bUsable;
         }
         if ( _listWeaponID.empty() )
@@ -532,7 +534,9 @@ namespace sw
         const bool bReviving = _match.findPlayer( kPlayer )->_revivingTarget >= 0;
         const bool bMoving   = _commandMove.getLength() >= BattleRoyaleGameModeComponentInternal::kMinDirection;
         if ( bReviving && ( bMoving || _bUseHeld == SW_FALSE ) )
+        {
             _match.endRevive( kPlayer );
+        }
         else if ( bReviving == false && _bUseHeld == SW_TRUE && bMoving == false )
         {
             const optional<int32> mate = findDownedMate( kPlayer, _reviveRange );
@@ -641,11 +645,17 @@ namespace sw
             if ( event._player.has_value() )
                 queuePersonSound( _arrEventSound[event._kind], *event._player );
             if ( event._kind == BattleRoyaleEvent::Kind::PlayerDowned )
+            {
                 SW_LOG_INFO_ID( "BattleRoyale.Downed", "[BattleRoyale] person %# is down", event._player.value() );
+            }
             else if ( event._kind == BattleRoyaleEvent::Kind::PlayerRevived )
+            {
                 SW_LOG_INFO_ID( "BattleRoyale.Revived", "[BattleRoyale] person %# is up again", event._player.value() );
+            }
             else if ( event._kind == BattleRoyaleEvent::Kind::TeamEliminated )
+            {
                 SW_LOG_INFO_ID( "BattleRoyale.SquadEliminated", "[BattleRoyale] squad %# takes place %#", event._team.value(), event._value );
+            }
             else if ( event._kind == BattleRoyaleEvent::Kind::SupplyDropLanded )
             {
                 const vector<BattleRoyaleGroundItem>& listDropped = _match.getSupplyDrops()[static_cast<size_t>( event._value )]._listItem;

@@ -59,19 +59,33 @@ namespace sw::editor
             {
                 const T& value = *static_cast<const T*>( pValue );
                 if constexpr ( std::is_same_v<T, bool> )
+                {
                     formatstring( pOutBuffer, capacity, "%#", value ? "true" : "false" );
+                }
                 else if constexpr ( std::is_same_v<T, reflected_atomic<bool>> )
+                {
                     formatstring( pOutBuffer, capacity, "%#", value.load( std::memory_order_relaxed ) ? "true" : "false" );
+                }
                 else if constexpr ( std::is_arithmetic_v<T> )
+                {
                     formatstring( pOutBuffer, capacity, "%#", value );
+                }
                 else if constexpr ( std::is_same_v<T, string> || std::is_same_v<T, hashed_string> )
+                {
                     formatstring( pOutBuffer, capacity, "%#", value.c_str() );
+                }
                 else if constexpr ( std::is_same_v<T, float2> )
+                {
                     formatstring( pOutBuffer, capacity, "(%#, %#)", value._x, value._y );
+                }
                 else if constexpr ( std::is_same_v<T, float3> )
+                {
                     formatstring( pOutBuffer, capacity, "(%#, %#, %#)", value._x, value._y, value._z );
+                }
                 else if constexpr ( std::is_same_v<T, float4> || std::is_same_v<T, quaternion> )
+                {
                     formatstring( pOutBuffer, capacity, "(%#, %#, %#, %#)", value._x, value._y, value._z, value._w );
+                }
                 else if constexpr ( std::is_same_v<T, float4x4> )
                 {
                     formatstring( pOutBuffer, capacity, "[(%#, %#, %#, %#), (%#, %#, %#, %#), (%#, %#, %#, %#), (%#, %#, %#, %#)]",
@@ -79,17 +93,29 @@ namespace sw::editor
                                   value._31, value._32, value._33, value._34, value._41, value._42, value._43, value._44 );
                 }
                 else if constexpr ( std::is_same_v<T, SlotHandle> )
+                {
                     formatstring( pOutBuffer, capacity, "index %# / generation %#", value.index(), value.generation() );
+                }
                 else if constexpr ( std::is_same_v<T, ComponentHandle> )
+                {
                     formatstring( pOutBuffer, capacity, "object %# / component %#", value.objectID(), value.componentID() );
+                }
                 else if constexpr ( std::is_same_v<T, GameObjectHandle> )
+                {
                     formatstring( pOutBuffer, capacity, "object %#", value.objectID() );
+                }
                 else if constexpr ( std::is_same_v<T, TagID> )
+                {
                     formatstring( pOutBuffer, capacity, "%#", value.isValid() ? value.getString() : "(none)" );
+                }
                 else if constexpr ( std::is_same_v<T, Duration> )
+                {
                     formatstring( pOutBuffer, capacity, "%# s", value.toSeconds() ); // 편집 위젯(`Duration`)과 같은 초
+                }
                 else if constexpr ( kIsTimePoint<T> )
+                {
                     formatstring( pOutBuffer, capacity, "%#", value.count() ); // 편집 위젯(`TimePoint`)과 같은 틱 수
+                }
                 else if constexpr ( std::is_same_v<T, OctahedralNormal> )
                 {
                     // 편집 위젯(`Direction`)과 같은 방향으로 보여 준다. 글 직렬화가 쓰는 저장 좌표 (u, v) 는 `ReflectedValue` 의 글이다.
@@ -109,7 +135,9 @@ namespace sw::editor
                         formatstring( pOutBuffer, capacity, "(%#, %#, %#, %#)", floats._arrValue[0], floats._arrValue[1], floats._arrValue[2], floats._arrValue[3] );
                 }
                 else
+                {
                     static_assert( sizeof( T ) == 0, "PropertyGridBuiltinValue: no text format for this builtin type" );
+                }
             }
 
             template <typename T>

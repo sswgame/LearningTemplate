@@ -128,10 +128,14 @@ namespace sw
                     if ( bDeclared == false )
                     {
                         if ( pType != nullptr )
+                        {
                             context.addError( "ItemCatalog.UndeclaredFragment", "item '%#' uses fragment <%#> that is registered but missing from the declared fragment table (ItemCatalog.cpp kArrDeclaredFragment)",
                                               outDef._id.c_str(), child.getName() );
+                        }
                         else
+                        {
                             context.addError( "ItemCatalog.UnknownFragment", "item '%#' has an unknown element <%#> (declared fragments: %#)", outDef._id.c_str(), child.getName(), joinDeclaredNames() );
+                        }
                         bValid = false;
                         continue;
                     }

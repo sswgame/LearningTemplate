@@ -637,8 +637,10 @@ namespace sw
                 return true;
             }
             case SerializeFormat::XML:
+            {
                 ( *this ) << XMLSerializer::serialize( pInstance, typeInfo, params, context );
                 return true;
+            }
         }
         _bError = SW_TRUE;
         return false;

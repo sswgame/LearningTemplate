@@ -106,8 +106,10 @@ namespace sw
         _bLaidOut                    = SW_TRUE;
         const CityPlaceResult result = getMutableCity().placeBuilding( _landmarkBuilding.key(), _landmarkX, _landmarkY );
         if ( result != CityPlaceResult::Ok )
+        {
             SW_LOG_ERROR_ID( "City.LandmarkRefused", "[City] landmark '%#' at (%#, %#) was refused (%#) - check the scene layout and the city catalog", _landmarkBuilding.c_str(), _landmarkX, _landmarkY,
                              static_cast<int32>( result ) );
+        }
         const int32 roadCount = getMutableCity().placeRoadLine( int2{ _roadFromX, _roadFromY }, int2{ _roadToX, _roadToY } );
         if ( roadCount == 0 )
             SW_LOG_ERROR_ID( "City.RoadLaidNoTile", "[City] the road (%#, %#) -> (%#, %#) laid no tile - check the scene layout", _roadFromX, _roadFromY, _roadToX, _roadToY );

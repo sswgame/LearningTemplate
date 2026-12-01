@@ -60,8 +60,10 @@ namespace sw::editor
 
         // 오른쪽 버튼을 누른 채 휠로 비행 속도를 바꾼다(언리얼과 유니티). 툴바 슬라이더와 같은 값이다.
         if ( MathUtil::abs( pointer._wheel ) > 0.01f )
+        {
             inoutCameraSpeed = MathUtil::clamp( inoutCameraSpeed * MathUtil::pow( EditorViewportCameraInternal::kFlySpeedWheelRatio, pointer._wheel ), EditorViewportCameraInternal::kFlySpeedMin,
                                                 EditorViewportCameraInternal::kFlySpeedMax );
+        }
         // 직교 보기에서 비행을 시작하면 원근 보기로 돌아간다. Godot 의 직교 보기와 같다. 직교로 둘러보는 것은 의미가 적기 때문이다.
         _bOrthographicView = SW_FALSE;
 

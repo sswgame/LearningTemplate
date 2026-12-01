@@ -18,9 +18,7 @@ namespace
         {
             document.selectAction( pAction );
             if ( document.getInputMap().hasAction( hashed_string( pAction ) ) == false )
-            {
                 SW_REQUIRE_TRUE( document.createAction( pAction, InputActionValueType::Boolean ) );
-            }
             document.beginNewBindingCapture();
             SW_REQUIRE_TRUE( document.finishKeyCapture( key, modifierMask ) );
         }

@@ -258,11 +258,17 @@ namespace sw::editor
                     const bool bIsDown = ( pEvent->type == ButtonPress );
                     int32      button  = ImGuiMouseButton_Left;
                     if ( pEvent->xbutton.button == Button1 )
+                    {
                         button = ImGuiMouseButton_Left;
+                    }
                     else if ( pEvent->xbutton.button == Button3 )
+                    {
                         button = ImGuiMouseButton_Right;
+                    }
                     else if ( pEvent->xbutton.button == Button2 )
+                    {
                         button = ImGuiMouseButton_Middle;
+                    }
                     else if ( pEvent->xbutton.button == Button4 )
                     {
                         if ( bIsDown )
@@ -283,11 +289,17 @@ namespace sw::editor
                         return io.WantCaptureMouse;
                     }
                     else if ( pEvent->xbutton.button == kX11ButtonBack )
+                    {
                         button = kImGuiMouseBack;
+                    }
                     else if ( pEvent->xbutton.button == kX11ButtonForward )
+                    {
                         button = kImGuiMouseForward;
+                    }
                     else
+                    {
                         return false; // 모르는 버튼을 왼쪽 단추로 알리지 않는다(Wayland `mapButton` 과 같다)
+                    }
                     io.AddMouseButtonEvent( button, bIsDown );
 
                     return io.WantCaptureMouse;

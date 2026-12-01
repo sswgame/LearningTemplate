@@ -316,7 +316,9 @@ namespace sw
             const bool           bShareable = storedSize > 0 && _desc._layoutMode == PackLayoutMode::Sorted;
             const StoredPayload* pShared    = bShareable ? findStoredPayload( storedHash, payload, &listSlot[slotIndex], blockCount ) : nullptr;
             if ( pShared != nullptr )
+            {
                 dataOffset = pShared->_offset;
+            }
             else if ( bKeepSlot == false && storedSize > 0 )
             {
                 const expected<void> padded = padToSector();
@@ -398,7 +400,9 @@ namespace sw
                 _contentHash = ContentHash::appendBytes( _contentHash, pData, size );
         }
         else
+        {
             written = _file.writeAt( offset, pData, size );
+        }
         _stats._writeNanos += writeWatch.getElapsed().toNanoseconds();
         return written;
     }

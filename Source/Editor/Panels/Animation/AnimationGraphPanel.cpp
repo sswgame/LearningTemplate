@@ -640,9 +640,7 @@ namespace sw::editor
         EditorWidgets::drawTooltip( SW_LOCKEY( "EditorAnimationGraph", "StateClipTip" ) );
         const bool bStateNameCommitted = ImGui::IsItemDeactivatedAfterEdit() && _nameEditBuffer.empty() == false && _nameEditBuffer != pNode->_name;
         if ( bStateNameCommitted )
-        {
             AnimationGraphEditModel::renameState( pNode->_name, getDocumentEditRecorder(), _nameEditBuffer );
-        }
         ImGui::TextUnformatted( "Loop" );
         ImGui::SameLine();
         EditorWidth::fill().applyToNextItem();

@@ -326,11 +326,15 @@ SW_TEST_CASE( ReflectionPropertyRoleTest, BuiltinLayoutGivesComponentCountAndSiz
             }
             case sw::ReflectBuiltinLayout::Number:
             case sw::ReflectBuiltinLayout::Angle:
+            {
                 SW_EXPECT_TRUE_MSG( count == 1, typeName.c_str() );
                 break;
+            }
             case sw::ReflectBuiltinLayout::None:
+            {
                 SW_EXPECT_TRUE_MSG( count == 0, typeName.c_str() );
                 break;
+            }
             case sw::ReflectBuiltinLayout::Ticks: // 성분으로 섞지 않는 int64 틱 하나다
             {
                 const sw::TypeInfo* pType = registry.findType( typeName );

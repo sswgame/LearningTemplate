@@ -166,13 +166,9 @@ namespace sw
             if ( _listChannel.size() == channelCount )
                 return;
             if ( _subscribeConnection.getState() == RESPConnectionState::Closed )
-            {
                 (void)ensureSubscribeConnection(); // 열리면 모든 채널을 다시 구독한다. 이 채널도 포함한다
-            }
             else
-            {
                 sendSubscribeCommand( RESPCommand{ "SUBSCRIBE" }.addText( makeKey( channel ) ) );
-            }
         }
         waitForSubscriptionAck();
     }

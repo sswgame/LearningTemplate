@@ -76,8 +76,10 @@ namespace sw
     void QuestObjectiveMarkerComponent::onBeginPlay()
     {
         if ( isConfigured() == false )
+        {
             SW_LOG_ERROR_ID( "QuestObjectiveMarkerComponent.QuestObjectiveMarkerNeeds", "Quest objective marker needs a quest, a kind and a target (quest '%#', kind '%#', target '%#') - hidden", _quest.c_str(), _kind.c_str(),
                              _target.c_str() );
+        }
         ObjectiveMarkerComponent::onBeginPlay();
     }
 

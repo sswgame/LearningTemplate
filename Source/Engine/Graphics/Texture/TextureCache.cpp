@@ -750,7 +750,9 @@ namespace sw
                     it->second._framesSinceChange = 0;
                 }
                 else
+                {
                     it->second._streamingReservation.abandonChange(); // 옛 밉 그대로다 — 새 크기의 예약만 돌려주고 지금 크기는 그대로 센다
+                }
                 (void)_impl->_entryTable.eraseIfUnused( it, pErased );
             }
             if ( pErased != nullptr )
@@ -1429,17 +1431,25 @@ namespace sw
             switch ( _impl->submitRegionUpdate( update, pDevice ) )
             {
                 case Impl::RegionFlushResult::Uploaded:
+                {
                     ++uploadedCount;
                     break;
+                }
                 case Impl::RegionFlushResult::RetryBusy:
+                {
                     bBusy = true;
                     listRetry.push_back( std::move( update ) );
                     break;
+                }
                 case Impl::RegionFlushResult::Retry:
+                {
                     listRetry.push_back( std::move( update ) );
                     break;
+                }
                 case Impl::RegionFlushResult::Dropped:
+                {
                     break;
+                }
             }
         }
         _impl->_listFlushingRegion.clear();
@@ -1851,9 +1861,7 @@ namespace sw
         }
         cache.finishLoad( getPath(), bReady );
         if ( bReady == false )
-        {
             return unexpected( Error{ ErrorKind::ExternalFailure, "the texture could not be loaded", _loadError } );
-        }
         _bHoldsReference = SW_TRUE;
         return AssetCompletionStep::Done;
     }
@@ -1862,9 +1870,7 @@ namespace sw
     {
         const shared_ptr<TextureCache::Impl> pCache = _pCache.lock();
         if ( pCache == nullptr )
-        {
             return unexpected( Error{ ErrorKind::NotFound, "the texture cache was shut down before the upload" } );
-        }
         removeFromPollLists( *pCache );
         if ( _loadError.empty() == false )
             return concludeCompletion( *pCache, false );
@@ -1921,9 +1927,7 @@ namespace sw
     {
         const shared_ptr<TextureCache::Impl> pCache = _pCache.lock();
         if ( pCache == nullptr )
-        {
             return unexpected( Error{ ErrorKind::NotFound, "the texture cache was shut down before the upload" } );
-        }
         IRHIDevice* const pDevice = _pDevice.load( std::memory_order_acquire );
         // 올리는 사이 장치가 바뀌었으면 낸 업로드는 옛 장치와 함께 갔다. 장치 통보(`Texture2D::initRHI`)가 이미 되살렸으면 끝난 것이고, 아니면 이 장치에 다시 낸다.
         if ( _pTexture->hasUploadInFlight() == false )

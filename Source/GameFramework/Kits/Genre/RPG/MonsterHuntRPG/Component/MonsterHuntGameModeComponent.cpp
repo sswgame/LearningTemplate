@@ -90,8 +90,10 @@ namespace sw
             return false;
         }
         if ( bPacked == false )
+        {
             SW_LOG_ERROR_ID( "MonsterHunt.BagNotPacked", "Monster hunt game mode: oil '%#', potion '%#' and the first alcohol of the catalog do not fit %# slots - the contract does not open", _oil.c_str(),
                              _potion.c_str(), _bagSlotCount );
+        }
         return bPacked;
     }
 
@@ -439,7 +441,9 @@ namespace sw
                     break;
                 }
                 case MonsterHuntInvestigationEvent::Kind::Count:
+                {
                     break;
+                }
             }
         }
         _listQuestEvent.clear();

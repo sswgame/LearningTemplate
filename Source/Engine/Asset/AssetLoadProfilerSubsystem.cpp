@@ -121,8 +121,10 @@ namespace sw
             bReport = elapsedNanoseconds >= kSyncLoadLogNanoseconds && _setSyncLoadPath.insert( string( path ) ).second;
         }
         if ( bReport )
+        {
             SW_LOG_INFO_ID( "AssetLoad.SyncInSceneUpdate", "[AssetLoad] %# '%#' was loaded synchronously on the game thread during the scene update (%# ms) - request it ahead (preload list) or asynchronously",
                             pKind, path, AssetLoadProfilerInternal::toMilliseconds( elapsedNanoseconds ) );
+        }
     }
 
     AssetLoadProfilerSubsystem::SyncLoadTotal AssetLoadProfilerSubsystem::getSceneUpdateSyncLoads() const

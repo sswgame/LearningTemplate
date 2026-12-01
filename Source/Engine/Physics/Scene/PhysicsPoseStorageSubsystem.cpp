@@ -24,8 +24,10 @@ namespace sw
         // 서비스 범위가 내려갈 때 칸이 남았으면 그 강체 · 컨트롤러 · 차가 새었다(`SceneTransformStorageSubsystem` 와 같은 경고). 페이지는 그래도 놓는다.
         const uint32 liveSlotCount = _pool3D.getLiveSlotCount() + _pool2D.getLiveSlotCount() + _commandPool3D.getLiveSlotCount() + _commandPool2D.getLiveSlotCount() + _vehicleInputPool.getLiveSlotCount();
         if ( liveSlotCount != 0 )
+        {
             SW_LOG_WARNING_ID( "PhysicsPoseStorageSubsystem.LiveSlotsAtShutdown", "Physics pose store still has %# live slots at shutdown - a rigid body, character controller or vehicle component leaked",
                                liveSlotCount );
+        }
     }
 } // namespace sw
 

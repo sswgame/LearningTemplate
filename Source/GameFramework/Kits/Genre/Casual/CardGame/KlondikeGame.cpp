@@ -47,9 +47,7 @@ namespace sw
                 io.value( state._recycleCount );
                 io.value( state._moveCount );
                 if ( io.isReading() && io.isOk() )
-                {
                     io.check( isBoardValid( state, settings ) );
-                }
             }
 
             /** @brief 읽은 판이 규칙으로 나올 수 있는 판인지 봅니다. 파운데이션은 무늬별로 에이스부터 하나씩 쌓이고, 카드는 트럼프 52장이며 겹치지 않습니다. */

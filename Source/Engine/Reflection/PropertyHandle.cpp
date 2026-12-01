@@ -35,8 +35,10 @@ namespace sw
     {
         const PropertyInfo* pProperty = find();
         if ( pProperty == nullptr )
+        {
             reportFatalError( "PropertyHandle: the declaring type %# was unloaded or registered again - the property reference is stale",
                               _pType != nullptr ? _pType->_fullyQualifiedName.c_str() : "(none)" );
+        }
         return *pProperty;
     }
 } // namespace sw

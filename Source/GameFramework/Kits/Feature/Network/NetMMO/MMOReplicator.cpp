@@ -181,8 +181,10 @@ namespace sw
         if ( static_cast<int32>( netObject._listState.size() ) > NetMMOMessage::kMaxStateBytes )
         {
             if ( _oversizedNetObjectCount == 0 )
+            {
                 SW_LOG_ERROR_ID( "MMOReplicator.MMOReplicatorEntityStateBytes", "MMOReplicator: entity %# has %# state bytes, more than the limit %# - ignored (a state schema defect: shrink or quantize the state; further ones are only counted)", netObject._netObjectID,
                                  static_cast<int32>( netObject._listState.size() ), NetMMOMessage::kMaxStateBytes );
+            }
             ++_oversizedNetObjectCount;
             return;
         }
@@ -191,8 +193,10 @@ namespace sw
         if ( ReplicatedLayout::writeFull( MMOReplicatorInternal::makeEnterHeader( netObject ), _headerScratch ) == false )
         {
             if ( _outOfRangeNetObjectCount == 0 )
+            {
                 SW_LOG_ERROR_ID( "MMOReplicator.EntityHeaderOutOfRange", "MMOReplicator: entity %# at (%#, %#, %#) is outside the replicated header range - ignored (further ones are only counted)", netObject._netObjectID,
                                  netObject._position._value._x, netObject._position._value._y, netObject._position._value._z );
+            }
             ++_outOfRangeNetObjectCount;
             return;
         }
@@ -791,8 +795,10 @@ namespace sw
                 continue;
             }
             if ( _pWorld == nullptr && netObject._staticID != 0 )
+            {
                 SW_LOG_ERROR_ID( "MMOClientView.StaticEntityWithoutWorld", "MMOClientView: entity %# is placed in a cell (static id %#) but no client world is set - held until a world or its leave",
                                  netObjectID, netObject._staticID );
+            }
             ClientNetObject& entry = _mapNetObject.try_emplace( netObjectID, ClientNetObject{ std::move( netObject ) } ).first->second;
             entry._tick            = tick;
             entry._state           = ClientNetObjectState::Held;

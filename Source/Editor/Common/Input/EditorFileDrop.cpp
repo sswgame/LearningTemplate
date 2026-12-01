@@ -60,8 +60,10 @@ namespace sw::editor
             case WindowFileDropPhase::Drop:
             {
                 if ( state._bDropPending != SW_FALSE )
+                {
                     SW_LOG_WARNING_ID( "EditorFileDrop.UntakenDropReplaced", "A file drop was not taken by any panel (the Content Browser was closed or the drop missed it) - %# file(s) ignored",
                                        static_cast<uint64>( state._listDroppedPath.size() ) );
+                }
                 state._bHovering       = SW_FALSE;
                 state._bDropPending    = SW_TRUE;
                 state._listDroppedPath = listPath;

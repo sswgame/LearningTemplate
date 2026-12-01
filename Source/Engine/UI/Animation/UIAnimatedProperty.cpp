@@ -38,11 +38,15 @@ namespace sw
                 switch ( traits._layout )
                 {
                     case ReflectBuiltinLayout::Number:
+                    {
                         // 정수 칸은 성분으로 섞지 않고 끝에서 바꾼다(Discrete) — 반올림한 중간값은 UI 에 뜻이 없고, int64 · uint64 는 float32 성분을 거치면 2^24 넘는 값이 깨진다.
                         // 시퀀서 값 트랙(`PropertyRoleUtil`)은 그 타입 그대로 섞는다.
                         return ReflectBuiltinInfo::isBuiltinInteger( builtinIndex ) ? 0 : 1;
+                    }
                     case ReflectBuiltinLayout::Angle:
+                    {
                         return 1;
+                    }
                     case ReflectBuiltinLayout::Float32:
                     {
                         const uint8 count = ReflectBuiltinInfo::getBuiltinComponentCount( builtinIndex );
@@ -51,7 +55,9 @@ namespace sw
                     case ReflectBuiltinLayout::None:
                     case ReflectBuiltinLayout::Int32:
                     case ReflectBuiltinLayout::Ticks:
+                    {
                         break;
+                    }
                 }
                 return 0;
             }
@@ -69,8 +75,10 @@ namespace sw
                         return;
                     }
                     case ReflectBuiltinLayout::Angle:
+                    {
                         outArrComponent[0] = static_cast<const Radians*>( pValue )->radians(); // 성분은 라디안으로 섞는다(키 글은 도로 읽힌다)
                         return;
+                    }
                     case ReflectBuiltinLayout::Float32:
                     {
                         const float32* pComponent = static_cast<const float32*>( pValue ); // f32 Layout 은 빈틈 없는 float32 성분이다(`ReflectedValue.cpp` 가 컴파일 때 본다)
@@ -84,7 +92,9 @@ namespace sw
                     case ReflectBuiltinLayout::None:
                     case ReflectBuiltinLayout::Int32:
                     case ReflectBuiltinLayout::Ticks:
+                    {
                         return;
+                    }
                 }
             }
 
@@ -104,10 +114,14 @@ namespace sw
                 switch ( ReflectBuiltinTraitTable::get( builtinIndex )._layout )
                 {
                     case ReflectBuiltinLayout::Number:
+                    {
                         return ReflectBuiltinInfo::writeNumber( builtinIndex, pValue, static_cast<float64>( arrComponent[0] ) );
+                    }
                     case ReflectBuiltinLayout::Angle:
+                    {
                         *static_cast<Radians*>( pValue ) = Radians::fromRadians( arrComponent[0] );
                         return true;
+                    }
                     case ReflectBuiltinLayout::Float32:
                     {
                         float32* pComponent = static_cast<float32*>( pValue );
@@ -120,7 +134,9 @@ namespace sw
                     case ReflectBuiltinLayout::None:
                     case ReflectBuiltinLayout::Int32:
                     case ReflectBuiltinLayout::Ticks:
+                    {
                         break;
+                    }
                 }
                 return false;
             }

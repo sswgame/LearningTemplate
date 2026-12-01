@@ -103,9 +103,7 @@ namespace sw
 
         ParkFlatRideDef def;
         if ( XMLFields::readProperties( node, def, context ) == false )
-        {
             return false;
-        }
         ParkRidePlacement placement;
         ParkRide&         ride     = placement._ride;
         ride._id                   = hashed_string( def._id );
@@ -133,9 +131,7 @@ namespace sw
 
         ParkCoasterDef def;
         if ( XMLFields::readProperties( node, def, context ) == false )
-        {
             return false;
-        }
         const CoasterLayoutDef* pLayout = layouts.find( def._layout );
         if ( pLayout == nullptr )
         {

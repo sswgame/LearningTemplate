@@ -386,9 +386,7 @@ namespace sw::editor
         {
             const EditorChromeScope groupScope = EditorChrome::beginGroup(); // 슬롯은 항목 여럿이라 툴팁을 그룹 전체에 붙인다
             if ( EditorWidgets::drawAssetSlot( SW_LOCKEY( "EdWidget", "Shader" ), shaderPath, ShaderSourceAsset::kFileSuffix ) )
-            {
                 _model.setShaderPath( shaderPath );
-            }
         }
         EditorWidgets::drawTooltip( SW_LOCKEY( "EditorMaterial", "ShaderTip" ) );
 

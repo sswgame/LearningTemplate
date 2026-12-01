@@ -426,7 +426,9 @@ namespace sw::editor
     void UIPreviewPanel::setDocumentDirty( bool bDirty )
     {
         if ( bDirty )
+        {
             markDocumentDirty();
+        }
         else
         {
             clearDocumentDirty();

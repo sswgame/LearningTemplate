@@ -74,10 +74,14 @@ namespace sw
                 {
                     Component* pKeyed = ComponentStableKey::findComponent( pParent, attachKey );
                     if ( pKeyed != nullptr && pKeyed->isSceneComponent() )
+                    {
                         pTarget = static_cast<SceneComponent*>( pKeyed );
+                    }
                     else
+                    {
                         SW_LOG_WARNING_ID( "PrefabAsset.NestedPrefabInstanceAttaches", "Nested prefab instance '%#' attaches to '%#', which '%#' does not have - it is attached to the primary scene component",
                                            pChild->getName().c_str(), attachKey, pParent->getName().c_str() );
+                    }
                 }
                 if ( pTarget == nullptr )
                 {
@@ -276,9 +280,7 @@ namespace sw
         // 결과가 표에 든 뒤에 진행 중 표에서 빠진다(`AssetLoadTable::finishLoad` — `loadAndCache` 의 끝).
         _pAsset = _pCache->loadAndCache( getPath() );
         if ( _pAsset == nullptr )
-        {
             return unexpected( Error{ ErrorKind::InvalidArgument, "the prefab could not be loaded (the loader logged why)", getPath() } );
-        }
         return {};
     }
 
@@ -547,8 +549,10 @@ namespace sw
                 continue;
             }
             if ( VectorUtil::contains( listSpawnedPath, part._partPath ) == false )
+            {
                 SW_LOG_WARNING_ID( "Prefab.NestedPartOverrideDropped", "Override of nested prefab part '%#' in '%#' is dropped - '%#' no longer spawns that part", part._partPath,
                                    pRoot != nullptr ? pRoot->getName().c_str() : "?", asset.getName() );
+            }
         }
         return createdCount;
     }

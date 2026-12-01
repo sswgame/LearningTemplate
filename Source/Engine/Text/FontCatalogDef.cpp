@@ -38,34 +38,24 @@ namespace sw
             for ( size_t other = index + 1; other < listName.size(); ++other )
             {
                 if ( StringUtil::equals( listName[index], listName[other], TextCase::IgnoreCase ) )
-                {
                     context.addError( "FontCatalog.FontCatalogNamesFamily", "[Text] Font catalog names family '%#' twice", listName[index].c_str() );
-                }
             }
         }
         for ( const FontFamilyDef& family : _listFamily )
         {
             if ( family._listFace.empty() )
-            {
                 context.addError( "FontCatalog.FontFamilyNoFaces", "[Text] Font family '%#' has no faces", family._name.c_str() );
-            }
             for ( const FontFaceDef& face : family._listFace )
             {
                 if ( face._path.empty() )
-                {
                     context.addError( "FontCatalog.FontFamilyFaceWithout", "[Text] Font family '%#' has a face without a path", family._name.c_str() );
-                }
             }
         }
         if ( findFamily( _defaultFamily ) == nullptr )
-        {
             context.addError( "FontCatalog.FontCatalogDefaultFamily", "[Text] Font catalog default family '%#' is not a shipped family", _defaultFamily.c_str() );
-        }
         // 폴백 없음 — 빠진 값은 0 이라 여기서 걸린다(1024² × 8 상수였던 자리, 감사 RN-14).
         if ( GlyphAtlasLayout{ _glyphAtlasPageSize, _glyphAtlasMaxPageCount, _glyphRetainFrameCount }.isValid() == false )
-        {
             context.addError( "FontCatalog.GlyphAtlasLayoutOutOfRange", "[Text] Font catalog glyph atlas page size %# (%#..%#), max page count %# (1..%#) or retain frame count %# (1..%#) is missing or out of range", _glyphAtlasPageSize, GlyphAtlasLayout::kMinPageSize, GlyphAtlasLayout::kMaxPageSize, _glyphAtlasMaxPageCount, GlyphAtlasLayout::kMaxPageCount, _glyphRetainFrameCount, GlyphAtlasLayout::kMaxRetainFrameCount );
-        }
     }
 
     const FontFamilyDef* FontCatalogDef::findFamily( string_view name ) const

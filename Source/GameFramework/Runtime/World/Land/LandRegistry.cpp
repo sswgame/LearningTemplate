@@ -191,9 +191,7 @@ namespace sw
             []( const Cell& cell )
         { return cell._owner == kNoOwner; } );
         if ( io.isReading() && io.isOk() )
-        {
             ++_revision;
-        }
     }
 
 } // namespace sw

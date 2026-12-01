@@ -56,10 +56,14 @@ namespace sw
         [[nodiscard]] static auto find( TContainer& container, const K& key ) -> decltype( container.begin() )
         {
             if constexpr ( HasFind<TContainer, K>::value )
+            {
                 return container.find( key );
+            }
 #if defined( SW_ENABLE_STL_CONTAINER )
             else if constexpr ( std::is_constructible_v<typename TContainer::key_type, const K&> )
+            {
                 return container.find( typename TContainer::key_type( key ) );
+            }
             else
             {
                 // shortcut: 키로 만들 수 없는 조회 형식(`RegistrationNameQuery` 처럼 비교 규칙을 든 것)은 C++17 std 해시 컨테이너에서 찾을 길이 없어 key_eq 로 차례로 훑는다(std 구성만 O(n)). C++20 으로 올리면 멤버 find 로 바꾼다.

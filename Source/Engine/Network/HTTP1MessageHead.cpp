@@ -189,16 +189,22 @@ namespace sw
         const bool bNoBodyStatus = kind == HTTPMessageKind::Response &&
                                    ( out._statusCode < Internal::kFirstFinal || out._statusCode == Internal::kNoContent || out._statusCode == Internal::kNotModified );
         if ( bNoBodyStatus )
+        {
             out._framing = HTTPBodyFraming::None;
+        }
         else if ( bChunked )
+        {
             out._framing = HTTPBodyFraming::Chunked;
+        }
         else if ( contentLength.has_value() )
         {
             out._framing       = HTTPBodyFraming::ContentLength;
             out._contentLength = *contentLength;
         }
         else
+        {
             out._framing = kind == HTTPMessageKind::Request ? HTTPBodyFraming::None : HTTPBodyFraming::UntilClose;
+        }
         return true;
     }
 

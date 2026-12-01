@@ -224,11 +224,17 @@ namespace sw
     bool ElementRuleCatalog::readStepRule( const XMLNode& node, ElementStepRule& outRule, ValidationContext& context ) const
     {
         if ( node.isNamed( "Expire" ) )
+        {
             outRule._kind = ElementStepRuleKind::Expire;
+        }
         else if ( node.isNamed( "Convert" ) )
+        {
             outRule._kind = ElementStepRuleKind::Convert;
+        }
         else if ( node.isNamed( "Spread" ) )
+        {
             outRule._kind = ElementStepRuleKind::Spread;
+        }
         else
         {
             context.addWarning( "ElementRuleCatalog.UnknownStepRuleExpire", "unknown step rule <%#> (Expire, Convert, Spread)", node.getName() );

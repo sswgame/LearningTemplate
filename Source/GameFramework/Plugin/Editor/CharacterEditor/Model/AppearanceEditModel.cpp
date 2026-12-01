@@ -379,7 +379,9 @@ namespace sw::editor
                     continue;
                 AppearanceSlotRequest* pExisting = AppearanceEditModelInternal::findSlot( _selection, piece._slot );
                 if ( pExisting != nullptr )
+                {
                     pExisting->_itemID = piece._listItem.front();
+                }
                 else
                 {
                     AppearanceSlotRequest request;

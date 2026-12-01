@@ -1,5 +1,5 @@
 """
-cpp-style 회귀 검사: 반복문 중괄호(규칙 17) · 범위 검사 차례(규칙 18) · if 초기식(규칙 19) · PROPERTY 칸의 상수 기본값은 선언 자리(규칙 20).
+cpp-style 회귀 검사: 반복문 중괄호(규칙 17) · 범위 검사 차례(규칙 18) · if 초기식(규칙 19) · PROPERTY 칸의 상수 기본값은 선언 자리(규칙 20) · if/else 중괄호(규칙 21) · case 중괄호(규칙 22) · 시설 대신 쓴 표준 함수(규칙 23).
 생성자 초기화 목록이 PROPERTY 칸에 상수를 넣으면 걸리고, 인자 값 · 비트필드 · 선언 기본값과 다른 값은 안 걸린다.
 
 실행: python -X utf8 Scripts/lint/tests/test_cpp_style.py (CTest `Scripts.CppStyle`). 저장소 파일을 읽지 않는다.
@@ -14,7 +14,8 @@ from pathlib import Path
 sys.path.insert(0, str(Path(__file__).resolve().parents[2]))   # Scripts
 
 from common.cpp_text import strip_code  # noqa: E402
-from lint.rules.cpp_style import find_if_init_problems, find_loop_brace_problems, find_range_check_problems, find_statement_end  # noqa: E402
+from lint.rules.cpp_style import (find_case_brace_problems, find_facility_ban_problems, find_if_brace_problems, find_if_init_problems,  # noqa: E402
+                                  find_loop_brace_problems, find_range_check_problems, find_statement_end)
 from lint.rules.cpp_style import (collect_classes, extract_header_property_defaults, find_bit_field_run_problems, find_declaration_order_problems,  # noqa: E402
                                   find_property_ctor_problems, inspect_property_ctor_constants)
 
@@ -156,6 +157,50 @@ class IfInitTest(unittest.TestCase):
         code = strip_code("void f()\n{\n    if ( run( [] { step(); return 1; } ) ) {}\n    if ( a; ) {}\n    log( \"if ( a; b )\" );\n"
                           "    if ( c == L'\"' && d ) {}\n    for ( int32 i = 0; i < n; ++i ) {}\n}\n")
         self.assertEqual(lines_of(find_if_init_problems(code)), [4])
+
+
+class IfBraceTest(unittest.TestCase):
+    @staticmethod
+    def find(text: str) -> list[int]:
+        return lines_of(find_if_brace_problems(strip_code(text), text))
+
+    def test_mixed_chains_and_single_line_blocks_are_flagged(self) -> None:
+        text = ("void f()\n{\n    if ( a )\n        x();\n    else\n    {\n        y();\n        z();\n    }\n"
+                "    if ( b )\n    {\n        w();\n    }\n    if ( c )\n        log( 1,\n             2 );\n}\n")
+        self.assertEqual(self.find(text), [4, 11, 15])
+
+    def test_consistent_chains_pass(self) -> None:
+        text = ("void f()\n{\n    if ( a )\n        x();\n    else if ( b )\n        y();\n    else\n        z();\n"
+                "    if ( c )\n    {\n        // 까닭\n        w();\n    }\n    if ( d )\n    {\n        if ( e ) v();\n    }\n    if ( g ) {}\n}\n")
+        self.assertEqual(self.find(text), [])
+
+    def test_open_head_at_file_end_does_not_hang(self) -> None:
+        self.assertEqual(self.find("void f()\n{\n    if ( a"), [])
+
+
+class CaseBraceTest(unittest.TestCase):
+    def test_cases_without_blocks_next_to_blocks_are_flagged(self) -> None:
+        code = strip_code("void f()\n{\n    switch ( k )\n    {\n        case A:\n            x();\n            break;\n        case B:\n            y();\n            z();\n            break;\n"
+                          "        case C:\n        {\n            w();\n            break;\n        }\n        default:\n            break;\n    }\n}\n")
+        self.assertEqual(lines_of(find_case_brace_problems(code)), [5, 8, 17])
+
+    def test_single_statement_cases_and_nested_switches_pass(self) -> None:
+        code = strip_code("void f()\n{\n    switch ( k )\n    {\n        case A:\n        case B:\n            x();\n            break;\n        case C:\n            return Foo::kBar;\n"
+                          "        default:\n            switch ( j )\n            {\n                case D:\n                    return 1;\n            }\n            break;\n    }\n}\n")
+        self.assertEqual(find_case_brace_problems(code), [])
+
+
+class FacilityBanTest(unittest.TestCase):
+    def test_banned_calls_are_flagged(self) -> None:
+        code = strip_code("void f()\n{\n    std::function<void()> g;\n    const auto now = std::chrono::steady_clock::now();\n    const char* p = getenv( \"HOME\" );\n"
+                          "    int32 n = atoi( p );\n    std::abort();\n    std::scoped_lock<mutex> lock{ m };\n}\n")
+        self.assertEqual([line for line, *_ in find_facility_ban_problems(code, "Source/A.cpp")], [3, 4, 5, 6, 7, 8])
+
+    def test_comments_strings_and_member_calls_pass(self) -> None:
+        code = strip_code("void f()\n{\n    // std::function 은 쓰지 않는다\n    log( \"std::abort()\" );\n    request.abort();\n    reader.atoi( x );\n"
+                          "    ScopedLock<mutex> lock{ m };\n    const Duration d = std::chrono::milliseconds( 3 );\n}\n")
+        self.assertEqual(find_facility_ban_problems(code, "Source/A.cpp"), [])
+
 
 if __name__ == "__main__":
     unittest.main()

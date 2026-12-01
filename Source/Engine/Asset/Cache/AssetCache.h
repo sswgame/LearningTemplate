@@ -122,7 +122,9 @@ namespace sw
         bool isCached( string_view relativePath ) const override
         {
             if constexpr ( kSource == AssetCacheSource::File )
+            {
                 return _table.findLive( string{ relativePath } ) != nullptr;
+            }
             else
             {
                 (void)relativePath;

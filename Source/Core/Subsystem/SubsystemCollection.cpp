@@ -404,9 +404,7 @@ namespace sw
         for ( uint32 nodeIndex = 0; nodeIndex < nodeCount; ++nodeIndex )
         {
             if ( SubsystemCollectionInternal::findNodeIndex( listNode, listNode[nodeIndex]._pName ) != nodeIndex )
-            {
                 return unexpected( Error{ ErrorKind::AlreadyExists, "Subsystem is declared twice", listNode[nodeIndex]._pName } );
-            }
             expected<void> resolved = SubsystemCollectionInternal::resolveDependencies( listNode, nodeIndex, subsystemGraph._listDependency[nodeIndex] );
             if ( resolved.has_value() == false )
                 return unexpected( std::move( resolved ).error() );

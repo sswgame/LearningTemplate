@@ -38,9 +38,7 @@ namespace sw
                     return DevCommandFailure::make( "online: no game instance" );
                 const expected<void> connected = pSession->connect();
                 if ( connected.has_value() )
-                {
                     return "online: connecting";
-                }
                 StringBuilder<constant::buffer::kMax512> reply;
                 reply.appendFormat( "online: %# (%#)", connected.error().message(), connected.error().detail() );
                 return string( reply.view() );

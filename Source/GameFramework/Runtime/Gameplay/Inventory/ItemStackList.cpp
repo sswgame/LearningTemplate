@@ -40,9 +40,7 @@ namespace sw
             restored.addItem( itemID, amount );
         }
         if ( io.isReading() )
-        {
             _listStack = std::move( restored._listStack );
-        }
     }
 
     void ItemStackList::addItem( const hashed_string& itemID, int32 count )

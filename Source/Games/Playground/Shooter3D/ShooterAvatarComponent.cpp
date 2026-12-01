@@ -123,8 +123,10 @@ namespace sw
                     bFound = instance.getNode( nodeIndex ).getWeightSlot() == slot;
                 }
                 if ( bFound == false )
+                {
                     SW_LOG_ERROR_ID( "ShooterAvatar.RigNoNodeWeight", "[Shooter] rig '%#' has no node with weight_slot '%#' - first person head or two-handed hold does not work", pRig->getRigPath().c_str(),
                                      slot.c_str() );
+                }
             }
             // 슬롯 가중치 1 = ScaleBone 이 머리를 0 으로 모은다, 0 = 그대로.
             pRig->setSlotWeight( _firstPersonHeadSlot, bFirstPerson ? 1.0f : 0.0f );

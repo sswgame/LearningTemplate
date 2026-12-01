@@ -114,9 +114,7 @@ namespace sw
         const UIScreenHandle dialog     = ConfirmDialogScreen::open( *pUI, desc, SW_DELEGATE_LAMBDA( ConfirmDialogScreen::ResultDelegate, [pUI, shop, offerIndex]( ConfirmDialogResult result )
             { onConfirmed( *pUI, shop, offerIndex, result ); } ) );
         if ( dialog != kInvalidUIScreenHandle )
-        {
             _bBusy = SW_TRUE;
-        }
         return true;
     }
 

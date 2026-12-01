@@ -112,25 +112,33 @@ namespace sw
             switch ( _transform )
             {
                 case RHISurfaceTransform::Rotate90:
+                {
                     mapped._x      = physicalWidth - viewport._height - viewport._y;
                     mapped._y      = viewport._x;
                     mapped._width  = viewport._height;
                     mapped._height = viewport._width;
                     return mapped;
+                }
                 case RHISurfaceTransform::Rotate180:
+                {
                     mapped._x      = physicalWidth - viewport._width - viewport._x;
                     mapped._y      = physicalHeight - viewport._height - viewport._y;
                     mapped._width  = viewport._width;
                     mapped._height = viewport._height;
                     return mapped;
+                }
                 case RHISurfaceTransform::Rotate270:
+                {
                     mapped._x      = viewport._y;
                     mapped._y      = physicalHeight - viewport._width - viewport._x;
                     mapped._width  = viewport._height;
                     mapped._height = viewport._width;
                     return mapped;
+                }
                 case RHISurfaceTransform::Identity:
+                {
                     break;
+                }
             }
             mapped._x      = viewport._x;
             mapped._y      = viewport._y;

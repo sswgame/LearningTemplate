@@ -588,8 +588,10 @@ namespace sw
                 Component*          pComponent{ nullptr };
                 const PropertyInfo* pProperty{ nullptr };
                 if ( findTrackProperty( pTarget, track, pComponent, pProperty ) )
+                {
                     (void)pProperty->writeNumber( SequenceTimelineUtilInternal::findPropertyBuiltinIndex( *pProperty ), pProperty->getRawPointer( static_cast<void*>( pComponent ) ),
                                                   static_cast<float64>( pArrValue[0] ) ); // findTrackProperty 가 숫자 갈래를 확인했다
+                }
                 return;
             }
             case SequenceTrackKind::Count:

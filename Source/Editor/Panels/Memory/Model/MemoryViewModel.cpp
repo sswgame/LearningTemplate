@@ -121,7 +121,9 @@ namespace sw::editor
         {
             const expected<MemoryExportResult> result = MemorySnapshotExport::writeSnapshot( *input._pSnapshot, input._folder );
             if ( result.has_value() )
+            {
                 jobResult._fileCount = static_cast<uint32>( result->_listFile.size() );
+            }
             else
             {
                 StringBuilder<constant::buffer::kMax512> errorBuilder;
@@ -133,7 +135,9 @@ namespace sw::editor
         {
             const expected<MemoryExportFile> file = MemorySnapshotExport::writeTable( input._table, input._folder.join( input._fileName ) );
             if ( file.has_value() )
+            {
                 jobResult._fileCount = 1;
+            }
             else
             {
                 StringBuilder<constant::buffer::kMax512> errorBuilder;
@@ -225,7 +229,9 @@ namespace sw::editor
                     }
                 }
                 else
+                {
                     row._listCell.push_back( Internal::SortCell{ Internal::formatValue( columnSchema._kind, cell._value ), static_cast<int64>( cell._value ) } );
+                }
             }
             if ( schema._filterColumn != kMemoryNoColumn )
                 row._filterText = source._listCell[schema._filterColumn]._text;

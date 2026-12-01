@@ -86,7 +86,9 @@ namespace sw::editor
 
         const string path = std::move( captureState._waitPath );
         if ( state != ScreenshotTicketState::Written )
+        {
             editor::getSubsystem<EditorNotificationSubsystem>().push( { SW_LOCKEY( "EdCommon", "NotifyScreenshotTitle" ), SW_LOCKEY( "EdCommon", "NotifyScreenshotFailed" ), NotificationKind::Error } );
+        }
         else
         {
             EditorNotificationDesc desc{ SW_LOCKEY( "EdCommon", "NotifyScreenshotSaved" ), path, NotificationKind::Success };

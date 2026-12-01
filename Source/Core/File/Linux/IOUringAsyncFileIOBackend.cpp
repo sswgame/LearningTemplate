@@ -375,7 +375,9 @@ namespace sw
                 const int32 result       = LinuxAsyncFileIOBackendInternal::enterRing( _ringFd, _pendingSubmitCount, 0, 0 );
                 const bool  bEnterFailed = result < 0 && errno != EINTR && errno != EAGAIN && errno != EBUSY;
                 if ( result > 0 )
+                {
                     _pendingSubmitCount -= static_cast<uint32>( result ) < _pendingSubmitCount ? static_cast<uint32>( result ) : _pendingSubmitCount;
+                }
                 else if ( bEnterFailed )
                 {
                     SW_LOG_ERROR_ID( "AsyncFileIOSubsystem.IoUringEnterFailed", "io_uring_enter failed while the submission ring was full (errno %#)", errno );

@@ -428,8 +428,10 @@ namespace sw
                 const bool bUnknownFrom = map._from != any && find( map._from ) == nullptr;
                 const bool bUnknownTo   = find( map._to ) == nullptr;
                 if ( bUnknownFrom || bUnknownTo )
+                {
                     SW_LOG_ERROR_ID( "CameraPreset.ContextUnknownPreset", "%#: context '%#' maps '%#' -> '%#', which is not a preset here - line skipped", sourceName, context._name.c_str(),
                                      map._from.c_str(), map._to.c_str() );
+                }
                 return bUnknownFrom || bUnknownTo;
             } );
         }

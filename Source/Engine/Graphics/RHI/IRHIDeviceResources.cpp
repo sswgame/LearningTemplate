@@ -203,8 +203,10 @@ namespace sw
             return buffer;
         // shortcut: 첫 내용을 못 올린 버퍼도 핸들을 돌려준다(내용은 다음 갱신까지 정해지지 않는다). 만들기 실패로 돌리려면 trackCreated 전에 놓는 길이 백엔드마다 필요하다.
         if ( updateBuffer( buffer, desc._pInitialData, desc._sizeBytes ) != RHISubmitResult::Accepted )
+        {
             SW_LOG_ERROR_ID( "RHI.BufferInitialContentFailed", "createBuffer: could not upload the initial %# bytes of buffer %#; its content is undefined until the next update", desc._sizeBytes,
                              buffer.getPacked() );
+        }
         return buffer;
     }
 
@@ -244,7 +246,9 @@ namespace sw
                 return bValid ? trackCreated( createBufferNative( desc ), RHIBufferKind::Constant ) : RHIBufferHandle{ 0 };
             }
             case RHIBufferKind::ConstantPage:
+            {
                 return Internal::isValidBytes( sizeBytes, "createBuffer(ConstantPage)" ) ? trackCreated( createBufferNative( desc ), RHIBufferKind::Constant ) : RHIBufferHandle{ 0 };
+            }
             case RHIBufferKind::Structured:
             {
                 const bool bValid = isValidBufferDesc( desc, "createBuffer" ) &&
@@ -275,8 +279,10 @@ namespace sw
                 return recordContent( trackCreated( buffer, RHIBufferKind::Index ), desc._pInitialData );
             }
             case RHIBufferKind::Readback:
+            {
                 return Internal::isValidElements( desc._elementSize, desc._elementCount, "createBuffer(Readback)" ) ? trackCreated( createBufferNative( desc ), RHIBufferKind::Readback )
                                                                                                                     : RHIBufferHandle{ 0 };
+            }
         }
         SW_LOG_ERROR_ID( "RHI.BufferDescUnknownKind", "createBuffer: unknown buffer kind %#", static_cast<uint32>( desc._kind ) );
         return RHIBufferHandle{ 0 };

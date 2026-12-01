@@ -614,9 +614,7 @@ namespace sw
         io.value( _random );
         io.check( _activeUnit < static_cast<int32>( _listUnit.size() ) ); // 칸 사이 검사만 손으로
         if ( io.isReading() )
-        {
             _eventBuffer.clear();
-        }
     }
 
     void SRPGBattlefield::collectDevelopChoices( int32 unitIndex, vector<hashed_string>& outListUnitID ) const

@@ -26,13 +26,13 @@ namespace sw
                     return DevCommandFailure::invalidArguments();
                 const GameObjectManager* const pManager = GameplayDebugTarget::findActiveObjectManager();
                 if ( listArgument.empty() == false && listArgument[0] == "clear" )
+                {
                     GameplayDebugTarget::setTarget( GameObjectHandle{} );
+                }
                 else if ( listArgument.empty() == false )
                 {
                     if ( pManager == nullptr )
-                    {
                         return DevCommandFailure::make( "debug.target: no active scene" );
-                    }
                     const expected<GameObjectHandle> target = GameplayDebugTarget::resolveTargetArgument( *pManager, listArgument[0] );
                     if ( target.has_value() == false )
                     {
@@ -44,9 +44,7 @@ namespace sw
                 }
                 const GameObject* const pTarget = pManager != nullptr ? GameplayDebugTarget::findTargetObject( *pManager ) : nullptr;
                 if ( pTarget == nullptr )
-                {
                     return "debug.target: none (each section shows the first object that has its component)";
-                }
                 StringBuilder<constant::buffer::kMax256> replyBuilder;
                 replyBuilder.appendFormat( "debug.target: %# #%#", pTarget->getName().c_str(), pTarget->getObjectID() );
                 return string( replyBuilder.view() );

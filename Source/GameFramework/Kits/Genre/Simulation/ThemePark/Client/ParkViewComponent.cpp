@@ -162,7 +162,9 @@ namespace sw
     void ParkViewComponent::toggleCoasterRide( const ParkGameModeComponent& director )
     {
         if ( _ridingCoaster >= 0 )
+        {
             _ridingCoaster = constant::invalid_index::kInt32;
+        }
         else if ( director.findCoasterTrain( 0 ) != nullptr )
         {
             const optional<int32> selectedCoaster = director.findCoasterIndex( _selectedPlacement );

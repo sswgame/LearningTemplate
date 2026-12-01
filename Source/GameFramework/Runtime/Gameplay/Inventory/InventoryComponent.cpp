@@ -57,8 +57,10 @@ namespace sw
     {
         Component::onTick( context );
         if ( _catalog.get() != _pBoundCatalog.get() )
+        {
             context.deferPostTickOnComponent( *this, []( InventoryComponent& bag )
             { bag.relinkCatalog(); } );
+        }
     }
 
     void InventoryComponent::relinkCatalog()

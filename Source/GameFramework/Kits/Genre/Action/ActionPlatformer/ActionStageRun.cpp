@@ -190,9 +190,7 @@ namespace sw
             return;
         // 확정한 비밀, 지닌 비밀 순서로 읽는다. 비밀은 이 스테이지의 것이고 두 목록을 통틀어 한 번만 있어야 한다(겹치면 수집 점수가 1 을 넘는다).
         if ( io.isReading() )
-        {
             _listSecretPending.clear();
-        }
         const auto isNewSecret = [this]( const hashed_string& secretID )
         { return _pStage != nullptr && VectorUtil::contains( _pStage->_listSecret, secretID ) && isSecretFound( secretID ) == false; };
         io.nameList( _listSecretCommitted, isNewSecret );

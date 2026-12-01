@@ -122,7 +122,9 @@ namespace sw
         bool   bMatched = false;
         string message;
         if ( compareWatch( context, step, bMatched, message ) == false )
+        {
             context.recordFailure( step, message );
+        }
         else if ( bMatched == false )
         {
             StringBuilder<constant::buffer::kMax256> text;
@@ -466,13 +468,9 @@ namespace sw
         string       text = AutomationStepArgsUtil::makeValueText( value );
         // 여러 줄 글(오브젝트별 해시)은 로그에 통째로 싣지 않고 바이트 수만 적는다.
         if ( AutomationEvaluatorInternal::isMultiLine( text ) )
-        {
             SW_LOG_INFO_ID( "Automation.FrameStore", "[Scenario] frame %# store %# = <%# bytes of lines> (%#)", context.getFrameIndex(), name.c_str(), static_cast<uint64>( text.size() ), message.c_str() );
-        }
         else
-        {
             SW_LOG_INFO_ID( "Automation.FrameStore", "[Scenario] frame %# store %# = %# (%#)", context.getFrameIndex(), name.c_str(), text.c_str(), message.c_str() );
-        }
         _stored.set( name, std::move( text ) );
     }
 
@@ -677,7 +675,9 @@ namespace sw
               { return referenced._goldenID == goldenID; } );
         const bool bOwnsGolden = owner == _listReferencedGolden.end();
         if ( bOwnsGolden )
+        {
             _listReferencedGolden.push_back( ReferencedGolden{ goldenID, args._region } );
+        }
         else if ( owner->_region._x0 != args._region._x0 || owner->_region._y0 != args._region._y0 || owner->_region._x1 != args._region._x1 || owner->_region._y1 != args._region._y1 )
         {
             StringBuilder<constant::buffer::kMax256> text;

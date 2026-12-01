@@ -314,7 +314,9 @@ namespace sw::editor
                 bSaved  = false;
             }
             else
+            {
                 SW_LOG_INFO_ID( "CharacterEditorViewModel.SocketFileSaved", "Socket file saved to %#", writePath->c_str() );
+            }
         }
         if ( _pose.isUnsaved() )
         {
@@ -380,9 +382,13 @@ namespace sw::editor
     {
         const auto readPath = editor::getSubsystem<AssetPaths>().findLooseFile( string_view( _paths._refPosePath.c_str() ) );
         if ( readPath.has_value() == false )
+        {
             _status = "Reference pose file was not found - edit bones and Save to create it";
+        }
         else if ( _pose.loadFromFile( *readPath ) == false )
+        {
             _status = "Reference pose file could not be loaded (see log)";
+        }
         else
         {
             _writer.capture( *readPath );
@@ -682,7 +688,9 @@ namespace sw::editor
         }
         AppearanceDatabase* pGameData = game::findSubsystem<AppearanceDatabase>();
         if ( pGameData == nullptr )
+        {
             SW_LOG_WARNING_ID( "CharacterEditorViewModel.ExportedAppearancePresetGame", "Exported appearance preset '%#' - this game has no AppearanceDatabase service, so scenes use it after the game loads it", presetID.c_str() );
+        }
         else if ( pGameData->loadPresetFile( AssetID{ assetID } ) == false )
         {
             StringBuilder<constant::buffer::kMax1024> status;

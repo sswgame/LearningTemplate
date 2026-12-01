@@ -242,15 +242,11 @@ namespace sw::editor
         using Internal = TileSetPanelInternal;
         ImGui::SeparatorText( SW_LOCKEY( "EditorTileSet", "Brushes" ) );
         if ( EditorWidgets::drawButton( { EditorButtonShape::Text, SW_LOCKEY( "EditorTileSet", "AddTile" ) } ) )
-        {
             _model.addBrush( false ); // 모델이 "Add Tile Brush" 로 알린다(감사 E-16)
-        }
         EditorAutomationMarks::record( "tileSet.addTile" );
         EditorChrome::sameLineIfFits( EditorChrome::measureSmallButton( SW_LOCKEY( "EditorTileSet", "AddRuleTile" ) ) );
         if ( EditorWidgets::drawButton( { EditorButtonShape::Text, SW_LOCKEY( "EditorTileSet", "AddRuleTile" ) } ) )
-        {
             _model.addBrush( true ); // 모델이 "Add Rule Tile Brush" 로 알린다
-        }
         EditorAutomationMarks::record( "tileSet.addRuleTile" );
         EditorChrome::sameLineIfFits( EditorChrome::measureSmallButton( SW_LOCKEY( "EdVerb", "Remove" ) ) );
         {

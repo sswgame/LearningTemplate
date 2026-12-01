@@ -745,11 +745,15 @@ namespace sw
         _run._waitReported         = now;
         const uint32 waitedSeconds = static_cast<uint32>( ( now - start ).toSeconds() );
         if ( bClockHeld )
+        {
             SW_LOG_INFO_ID( "Automation.StillWaiting", "[Scenario] %# has held the clock for %# s (%# frame(s)) - active blockers: %#", _run._clockHolderName.c_str(), waitedSeconds,
                             _run._clockHoldFrameCount, AutomationBlocker::describeActiveBlockers().c_str() );
+        }
         else
+        {
             SW_LOG_INFO_ID( "Automation.StillWaiting", "[Scenario] step %# %# has waited %# s (%# frame(s)) for %# - active blockers: %#", _run._currentStepNumber,
                             _run._currentStepKind.c_str(), waitedSeconds, _run._holdFrameCount, _run._waitingFor.c_str(), AutomationBlocker::describeActiveBlockers().c_str() );
+        }
     }
 
     Duration AutomationRunner::computeWallLimit( const AutomationScenario& scenario )
@@ -782,9 +786,11 @@ namespace sw
             const expected<AutomationStepArgsUtil::WaitTimeoutArgs> timeout =
                 bDeclaresWait ? AutomationStepArgsUtil::parseWaitTimeout( step ) : expected<AutomationStepArgsUtil::WaitTimeoutArgs>( unexpected( Error{ ErrorKind::NotFound, "declares no wait" } ) );
             if ( timeout.has_value() ) // 틀린 시한은 시작 때 검사가 읽기 오류로 멈춘다 — 여기서는 더하지 않는다
+            {
                 limit += timeout->_bWallSeconds ? timeout->_wallTimeout
                        : timeout->_bSeconds     ? timeout->_gameTimeout
                                                 : Duration::fromSeconds( scenario.getFixedDelta() ) * static_cast<int64>( timeout->_timeoutFrames );
+            }
         }
         return scaleWall( limit ); // 기계가 느린 만큼(소프트웨어 렌더러) 데이터로 늘린다 — 시나리오마다 시한을 고치지 않는다
     }
@@ -940,9 +946,13 @@ namespace sw
                     finish( AutomationRunResult::failed( AutomationFailureKind::Assertion, failure.view(), {} ) );
                 }
                 else if ( now <= *_run._exitDeadline )
+                {
                     finish( AutomationRunResult::passed() );
+                }
                 else
+                {
                     finish( AutomationRunResult::failed( AutomationFailureKind::Assertion, "the window closed after the ExpectExitWithin deadline", {} ) );
+                }
             }
             else
             {

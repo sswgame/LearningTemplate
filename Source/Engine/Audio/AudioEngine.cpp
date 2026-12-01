@@ -757,7 +757,9 @@ namespace sw
         {
             ScopedLock<mutex> lock{ _stagingMutex };
             if ( _listPendingCommand.empty() )
+            {
                 _listPendingCommand.swap( _listStagedCommand );
+            }
             else
             {
                 for ( Command& staged : _listStagedCommand )
@@ -1541,12 +1543,12 @@ namespace sw
                 found->second = command._pLibrary;
         }
         else if ( command._pLibrary != nullptr )
+        {
             _mapLibrary.emplace( command._name, command._pLibrary );
+        }
 
         if ( command._pLibrary != nullptr )
-        {
             applyLibraryParameters( *command._pLibrary );
-        }
         rebuildEventTable();
         rebuildAttenuationTable();
         command._pLibrary = std::move( pPrevious ); // 새 라이브러리는 표가 쥔다 — 명령의 사본 대신 옛 것을 돌려보낸다

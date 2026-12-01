@@ -273,7 +273,9 @@ namespace sw::editor
                     _importEditKey = row._key;
                 }
                 else if ( bEditing )
+                {
                     _importEditKey.clear();
+                }
                 EditorAutomationMarks::recordFormat( "inspector.import.%#", row._key.c_str() );
                 ImGui::TableNextColumn();
                 if ( row._bOverride != SW_FALSE )
@@ -537,7 +539,9 @@ namespace sw::editor
             EditorWidgets::drawTooltip( SW_LOCKEY( "EditorInspector", "Unparent" ) );
         }
         else
+        {
             ImGui::TextDisabled( "%s", SW_LOCKEY( "EdText", "ParentRoot" ) );
+        }
 
         if ( _state._listTag.empty() == false )
         {

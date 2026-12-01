@@ -134,8 +134,10 @@ namespace sw
         InputSubsystem*      pInput   = pSystem != nullptr ? pSystem->findInputManager() : nullptr;
         InputMap* const      pUserMap = pInput != nullptr ? pInput->findUserMap( _playerIndex ) : nullptr;
         if ( pInput != nullptr && pUserMap == nullptr )
+        {
             SW_LOG_WARNING_ID( "Control.NoLocalUser", "Player %# possessed '%#' but only %# local users are open (InputSubsystem::openLocalUsers) - it has no input", _playerIndex, pPawnOwner->getName().c_str(),
                                pInput->getLocalUserCount() );
+        }
         _listPawnLayer.clear();
         if ( pUserMap != nullptr )
         {
@@ -182,8 +184,10 @@ namespace sw
         {
             const hashed_string layer = inputMap.findBindingLayer( name, 0 );
             if ( bOwnLayers && layer.empty() == false && inputMap.isLayerEnabled( layer ) == false )
+            {
                 SW_LOG_WARNING_ID( "Control.ActionLayerNotInPawnLayers", "Pawn '%#' action '%#' is in the input layer '%#' that the pawn's input layers leave off - a player cannot use it", pPawnName, name.c_str(),
                                    layer.c_str() );
+            }
         };
         for ( const hashed_string& name : pawn.getButtonNames() )
         {

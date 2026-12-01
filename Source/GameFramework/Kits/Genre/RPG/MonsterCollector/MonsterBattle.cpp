@@ -571,8 +571,10 @@ namespace sw
                     }
                 }
                 if ( bImmune == false )
+                {
                     applyDamage( team, MathUtil::max( 1, getActive( team ).getMaxHP() / pWeather->_chipDivisor ), MonsterBattleEvent::Kind::WeatherDamage,
                                  _weatherID );
+                }
             }
 
             MonsterInstance& monster = getActiveMutable( team );
@@ -784,9 +786,7 @@ namespace sw
             {
                 io.value( monster );
                 if ( io.isReading() && io.isOk() )
-                {
                     io.check( monster.isKnownTo( *_pCatalog ) );
-                }
             } );
             for ( int32& stage : team._arrStage )
             {
@@ -802,9 +802,7 @@ namespace sw
             if ( io.isOk() == false )
                 return;
             if ( io.isReading() )
-            {
                 team._bNeedsSwitch = bNeedsSwitch == SW_TRUE;
-            }
         }
         io.value( _turnOrder ); // 리플렉션 밖 값 — 턴 순서 · 난수는 손 코덱, 잡은 개체는 제 본문(머리 · 칸 사이 검사)으로 싣는다
         io.value( _random );

@@ -234,11 +234,17 @@ namespace sw
         switch ( wsiKind )
         {
             case VulkanWsiKind::Wayland:
+            {
                 return VulkanRHISwapChainInternal::createWaylandSurface( instance, pWindowHandle, pDisplayHandle, _surface );
+            }
             case VulkanWsiKind::Xlib:
+            {
                 return VulkanRHISwapChainInternal::createXlibSurface( instance, pDisplay, window, _surface );
+            }
             case VulkanWsiKind::Xcb:
+            {
                 return VulkanRHISwapChainInternal::createXcbSurface( instance, pDisplay, window, _surface );
+            }
             case VulkanWsiKind::None:
             case VulkanWsiKind::Win32:
             case VulkanWsiKind::Android:

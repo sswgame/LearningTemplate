@@ -109,7 +109,9 @@ namespace sw
             // 형제 목록 끝에 붙인다 — 더한 순서가 우선순위다.
             BehaviorNode& parentNode = _listNode[static_cast<size_t>( *parent )];
             if ( parentNode._firstChild.has_value() == false )
+            {
                 parentNode._firstChild = index;
+            }
             else
             {
                 int32 sibling = *parentNode._firstChild;
@@ -456,9 +458,7 @@ namespace sw
             abortNode( *child );
         }
         if ( node._type == BehaviorNodeKind::Action && node._function != nullptr )
-        {
             (void)invokeTask( node._function, index, false, true ); // 뒷정리만 — 결과는 쓰지 않는다
-        }
         if ( node._type == BehaviorNodeKind::Action && node._action.isValid() )
         {
             _actionContext._bJustStarted = SW_FALSE;
@@ -609,13 +609,9 @@ namespace sw
             case BehaviorNodeKind::Condition:
             {
                 if ( node._function != nullptr )
-                {
                     status = invokeTask( node._function, index, true, false ) == ActionResult::Succeeded ? ActionResult::Succeeded : ActionResult::Failed;
-                }
                 else
-                {
                     status = node._condition.evaluate( _actionContext._world ) ? ActionResult::Succeeded : ActionResult::Failed;
-                }
                 break;
             }
             case BehaviorNodeKind::Action:
@@ -672,9 +668,7 @@ namespace sw
     ActionResult BehaviorTreeRunner::runAction( const BehaviorNode& node, int32 index, bool bJustStarted )
     {
         if ( node._function != nullptr )
-        {
             return invokeTask( node._function, index, bJustStarted, false );
-        }
         _actionContext._bJustStarted = bJustStarted ? SW_TRUE : SW_FALSE;
         return node._action.invoke( _actionContext );
     }

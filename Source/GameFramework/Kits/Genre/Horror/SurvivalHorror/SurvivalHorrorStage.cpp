@@ -18,9 +18,13 @@ namespace sw
             switch ( spot._kind )
             {
                 case SurvivalHorrorSpotKind::Pickup:
+                {
                     return items.find( spot._item ) != nullptr;
+                }
                 case SurvivalHorrorSpotKind::Document:
+                {
                     return catalog.findDocument( spot._id ) != nullptr;
+                }
                 case SurvivalHorrorSpotKind::SequenceStep:
                 {
                     // 걸음 `_answer` 는 걸음 회로의 버튼 노드 id 다 — 없으면 누를 때마다 Unknown 이라 풀 수 없는 퍼즐이 된다.
@@ -33,14 +37,22 @@ namespace sw
                     return pLock != nullptr && pLock->isDial();
                 }
                 case SurvivalHorrorSpotKind::Deduction:
+                {
                     return catalog.findDeduction( spot._id ) != nullptr;
+                }
                 case SurvivalHorrorSpotKind::Monster:
+                {
                     return catalog.findMonster( spot._id ) != nullptr;
+                }
                 case SurvivalHorrorSpotKind::SavePoint:
                 case SurvivalHorrorSpotKind::ItemBox:
+                {
                     return true;
+                }
                 case SurvivalHorrorSpotKind::Count:
+                {
                     return false;
+                }
             }
             return false; // 열거자는 여덟뿐이다(covered-switch) — 닿지 않는다
         }

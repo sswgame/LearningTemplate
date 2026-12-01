@@ -302,9 +302,7 @@ namespace sw
             {
                 io.value( unitID );
                 if ( io.isReading() )
-                {
                     io.check( VectorUtil::contains( building._pDef->_listTrainable, unitID ) && _pCatalog->findUnit( unitID ) != nullptr );
-                }
             } );
             io.value( building._cycleProgress );
             io.value( building._trainProgress );
@@ -325,9 +323,7 @@ namespace sw
             hashed_string unitID = io.isWriting() ? unit._pDef->_id : hashed_string{};
             io.value( unitID );
             if ( io.isReading() )
-            {
                 unit._pDef = _pCatalog->findUnit( unitID );
-            }
             io.value( unit._x );
             io.value( unit._health );
             io.value( unit._attackCooldown );
@@ -651,7 +647,9 @@ namespace sw
                 moveToward( goalX );
             }
             else
+            {
                 moveToward( computeFormationX( unit ) );
+            }
             return;
         }
         if ( MathUtil::abs( target._x - unit._x ) > def._range )
@@ -1011,17 +1009,13 @@ namespace sw
         if ( site._gateHealth > 0.0f )
         {
             if ( DepletingValue::take( site._gateHealth, damage )._bDepleted == SW_TRUE )
-            {
                 pushEvent( ConquestEvent::Kind::GateBroken, site._pDef->_id, 0, attacker );
-            }
             return;
         }
         if ( site._wallHealth > 0.0f )
         {
             if ( DepletingValue::take( site._wallHealth, damage )._bDepleted == SW_TRUE )
-            {
                 pushEvent( ConquestEvent::Kind::WallBroken, site._pDef->_id, 0, attacker );
-            }
         }
     }
 

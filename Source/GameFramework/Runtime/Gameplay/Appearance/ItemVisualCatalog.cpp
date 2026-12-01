@@ -79,8 +79,10 @@ namespace sw
                 forEachAssetField( def, [&]( const auto& field, AppearancePartKind owner )
                 {
                     if ( owner != kind && field.empty() == false )
+                    {
                         context.addError( "Appearance.PartAttributeNotAllowed", "%#: visual '%#' <%#> of kind %# cannot have '%#'", sourceName, visualID.c_str(), node.getName(), getEnumName( kind ),
                                           XMLFields::getFieldAttributeName( def, field ).c_str() );
+                    }
                 } );
             }
 
@@ -129,10 +131,14 @@ namespace sw
                     {
                         const AppearanceMaterialValueDef value = readMaterialValue( child, context, sourceName );
                         if ( value._part.empty() == false )
+                        {
                             context.addError( "Appearance.VariantMaterialPart", "%#: visual '%#' part '%#' variant '%#' <Material> cannot name a part - it applies to its own part", sourceName,
                                               visualID.c_str(), part._name.c_str(), inoutVariant._name.c_str() );
+                        }
                         else
+                        {
                             inoutVariant._listMaterialValue.push_back( value );
+                        }
                     }
                     else
                     {
@@ -147,14 +153,18 @@ namespace sw
                 for ( const AppearanceSectionDef& section : variant._listSection )
                 {
                     if ( part.findSection( section._name ) == nullptr )
+                    {
                         context.addError( "Appearance.SectionUnknown", "%#: visual '%#' part '%#' variant '%#' names section '%#' the part does not list", sourceName, visualID.c_str(), part._name.c_str(),
                                           variant._name.c_str(), section._name.c_str() );
+                    }
                 }
                 for ( const AppearanceMaterialValueDef& value : variant._listMaterialValue )
                 {
                     if ( value._section.empty() == false && part.findSection( value._section ) == nullptr )
+                    {
                         context.addError( "Appearance.SectionUnknown", "%#: visual '%#' part '%#' variant '%#' <Material> names section '%#' the part does not list", sourceName, visualID.c_str(),
                                           part._name.c_str(), variant._name.c_str(), value._section.c_str() );
+                    }
                 }
             }
 
@@ -183,8 +193,10 @@ namespace sw
                     readVariantChildren( child, inoutPart, variant, context, sourceName, visualID );
                     // 에셋 칸은 메시 변형(`<Variant>`)의 것이다 — 머티리얼 변형이 적으면 읽히고 쓰이지 않으므로 오류다.
                     if ( variant._meshAsset.empty() == false || variant._prefabAsset.empty() == false || variant._spriteAsset.empty() == false )
+                    {
                         context.addError( "Appearance.MaterialVariantAsset", "%#: visual '%#' part '%#' material variant '%#' cannot name an asset (mesh · prefab · sprite)", sourceName, visualID.c_str(),
                                           inoutPart._name.c_str(), variant._name.c_str() );
+                    }
                     // 머티리얼 변형은 머티리얼 · 구간 머티리얼 · 머티리얼 값 가운데 하나는 바꿔야 한다(아무것도 바꾸지 않는 변형은 철자 실수다).
                     const bool bChangesNothing = variant._material.empty() && variant._listSection.empty() && variant._listMaterialValue.empty();
                     const bool bInvalidVariant = variant._name.empty() || bChangesNothing || variant._skeleton.empty() == false || inoutPart.findMaterialVariant( variant._name ) != nullptr;
@@ -213,10 +225,14 @@ namespace sw
                     if ( AppearanceXMLUtil::readProperties( child, channelMaterial, context, sourceName, {} ) == false )
                         return; // 빠진 칸은 위 읽기가 보고서에 남겼다
                     if ( channelMaterial._channelMax <= channelMaterial._channelMin )
+                    {
                         context.addError( "Appearance.ChannelMaterialRange", "%#: visual '%#' part '%#' <ChannelMaterial channel='%#'> needs channelMax > channelMin", sourceName, visualID.c_str(),
                                           inoutPart._name.c_str(), channelMaterial._channel.c_str() );
+                    }
                     else
+                    {
                         inoutPart._listChannelMaterial.push_back( channelMaterial );
+                    }
                 }
                 else if ( XMLNode::isSameName( pName, "HideRegion" ) && bModification )
                 {
@@ -251,11 +267,15 @@ namespace sw
                     context.addError( "Appearance.PartRigNeedsSkeleton", "%#: visual '%#' part '%#' has a 'rig' but is not a Skinned part with its own 'skeleton'", sourceName, inoutVisual._id.c_str(), part._name.c_str() );
                 const bool bFitOnRigidPart = ( part._fit.empty() == false || part._fitTables.empty() == false ) && part._kind != AppearancePartKind::Skinned;
                 if ( bFitOnRigidPart )
+                {
                     context.addError( "Appearance.PartFitNotAllowed", "%#: visual '%#' part '%#' of kind %# cannot have 'fit' or 'fitTables' (only Skinned parts are fitted)", sourceName, inoutVisual._id.c_str(),
                                       part._name.c_str(), getEnumName( part._kind ) );
+                }
                 if ( part._bodyShapes.empty() == false && part._kind != AppearancePartKind::Skinned )
+                {
                     context.addError( "Appearance.PartFitNotAllowed", "%#: visual '%#' part '%#' of kind %# cannot have 'bodyShapes' (only the Skinned body has body shape axes)", sourceName, inoutVisual._id.c_str(),
                                       part._name.c_str(), getEnumName( part._kind ) );
+                }
                 // 적지 않으면 스킨 파츠만 변형하고, 부서지는 단계를 적은 파츠만 떨어진다(이 파츠의 데이터에서 온 값).
                 part._bDeforms   = part._kind == AppearancePartKind::Skinned ? SW_TRUE : SW_FALSE;
                 part._bBreakable = part._breakStage.empty() == false ? SW_TRUE : SW_FALSE;
@@ -264,17 +284,23 @@ namespace sw
                 // 휘는 것은 스킨드 메시뿐이다(2D 스프라이트 스키닝 · 프리팹 변형은 없다). 휘지 않는 스킨드는 소켓(본 이름 포함) 하나를 따르는 단단한 조각이라
                 // 몸 스켈레톤으로 피팅 · 리그하지 않는다 — 언리얼 소켓에 붙인 Static Mesh, 유니티 본 아래 둔 MeshRenderer 의 자리.
                 if ( part._bDeforms == SW_TRUE && part._kind != AppearancePartKind::Skinned )
+                {
                     context.addError( "Appearance.PartDeformsInvalid", "%#: visual '%#' part '%#' of kind %# cannot deform - only Skinned parts skin", sourceName, inoutVisual._id.c_str(), part._name.c_str(),
                                       getEnumName( part._kind ) );
+                }
                 const bool bRigidSkinned = part._kind == AppearancePartKind::Skinned && part._bDeforms == SW_FALSE;
                 const bool bRigidFitted  = part._rig.empty() == false || part._fit.empty() == false || part._fitTables.empty() == false || part._bodyShapes.empty() == false;
                 if ( bRigidSkinned && bRigidFitted )
+                {
                     context.addError( "Appearance.PartDeformsInvalid", "%#: visual '%#' part '%#' does not deform - it cannot have 'rig', 'fit', 'fitTables' or 'bodyShapes'", sourceName, inoutVisual._id.c_str(),
                                       part._name.c_str() );
+                }
                 // 그리기 순서는 스프라이트만 가진다(3D 메시는 깊이 · 정렬 레이어로 정한다).
                 if ( part._layer != 0 && part._kind != AppearancePartKind::Sprite )
+                {
                     context.addError( "Appearance.PartAttributeNotAllowed", "%#: visual '%#' part '%#' of kind %# cannot have 'layer' (only Sprite parts have a draw order)", sourceName,
                                       inoutVisual._id.c_str(), part._name.c_str(), getEnumName( part._kind ) );
+                }
                 AppearanceXMLUtil::readAttribute( node, "impulse", Requirement::Optional, part._breakImpulse, context, sourceName );
                 AppearanceXMLUtil::readPlacement( node, "socket", part._placement, context, sourceName );
                 const string assetAttribute = getAssetAttributeName( part._kind, part );
@@ -292,11 +318,15 @@ namespace sw
                 }
                 const bool bLODRuleOnUnmerged = ( part._lodDetail != 1.0f || part._lodDropLevel != 0 ) && part._kind != AppearancePartKind::Skinned;
                 if ( bLODRuleOnUnmerged )
+                {
                     context.addError( "Appearance.LODRuleNotAllowed", "%#: visual '%#' part '%#' of kind %# cannot have lodDetail / lodDropLevel (only merged Skinned parts)", sourceName, inoutVisual._id.c_str(),
                                       part._name.c_str(), getEnumName( part._kind ) );
+                }
                 if ( part._listSection.empty() == false && part._material.empty() == false )
+                {
                     context.addError( "Appearance.SectionWithPartMaterial", "%#: visual '%#' part '%#' has both 'material' and <Section> - give each section its material", sourceName,
                                       inoutVisual._id.c_str(), part._name.c_str() );
+                }
                 // 구간은 변형보다 뒤에 적을 수 있다 — 다 읽은 뒤 변형이 짚는 구간을 본다.
                 for ( const AppearancePartVariantDef& variant : part._listVariant )
                 {
@@ -369,10 +399,14 @@ namespace sw
                         AppearanceXMLUtil::readAttribute( child, "name", Requirement::Required, entry._variant, context, sourceName );
                         const AppearancePartDef* pPart = inoutVisual.findPart( entry._part );
                         if ( pPart == nullptr || pPart->findVariant( entry._variant ) == nullptr )
+                        {
                             context.addError( "Appearance.PartUnknown", "%#: visual '%#' damage stage '%#' names unknown part/variant '%#'/'%#'", sourceName, inoutVisual._id.c_str(), stage._name.c_str(), entry._part.c_str(),
                                               entry._variant.c_str() );
+                        }
                         else
+                        {
                             stage._listVariant.push_back( entry );
+                        }
                     }
                     else if ( child.isNamed( "Material" ) )
                     {

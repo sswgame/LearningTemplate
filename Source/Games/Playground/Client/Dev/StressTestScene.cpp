@@ -761,7 +761,9 @@ namespace sw
             meshVariantCount = MathUtil::min( static_cast<uint32>( _listMeshVariant.size() ), meshCount );
         }
         else if ( createMeshVariants( meshVariantCount, shapeCount ) == false )
+        {
             return;
+        }
 
         // 정사각에 가까운 격자로 흩어 놓습니다. 전부 같은 메시와 머티리얼이라 배치가 하나로 합쳐지는데,
         // 이것이 지금 렌더러의 기본 경로(배치당 drawInstanced 한 번)를 측정하는 조건입니다.
@@ -2076,8 +2078,10 @@ namespace sw
         // `-gv_stressTestAnimate=0` 이면 화면을 멈춰 둡니다(스크린샷 비교용). 시선 목표와 몸 돌리기를 움직이지 않습니다.
         const float32 time = ( gv_stressTestAnimate != 0 ) ? _benchElapsed : _settings._rigStillSeconds.toSecondsFloat32();
         if ( MeshComponent* pBall = pObjects->resolveComponent( _rigLookTarget ) )
+        {
             pBall->setLocalPosition( float3{ _settings._rigLookSwing * MathUtil::sin( time * _settings._rigLookSwingRate ),
                                              _settings._rigLookHeight + _settings._rigLookBob * MathUtil::sin( time * _settings._rigLookBobRate ), _settings._rigLookDepth } );
+        }
         // 몸을 좌우로 틀어 망토가 관성으로 흔들리게 한다(스프링 본은 월드 공간 입자라 몸이 돌면 뒤처진다).
         const float32 yaw = MathUtil::kPi + ( ( gv_stressTestAnimate != 0 ) ? _settings._rigSwayAngle.radians() * MathUtil::sin( time * _settings._rigSwayRate ) : 0.0f );
         for ( const TComponentHandle<SkeletalMeshComponent> handle : _listRigBody )

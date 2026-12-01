@@ -475,9 +475,7 @@ namespace sw
             io.value( combatant._defIndex );
             SW_STATE_BITFLAG( io, combatant._bAlive );
             if ( io.check( combatant._defIndex < defCount ) )
-            {
                 io.check( 0.0f <= combatant._hp && combatant._hp <= static_cast<float32>( _listMonsterDef[combatant._defIndex]._stats._maxHP ) );
-            }
         } );
 
         // 탄 수치(유한 · 음수 아닌 반지름 · 수명)는 시뮬레이션이 보고, 룸 평면과 피해는 여기서 본다.

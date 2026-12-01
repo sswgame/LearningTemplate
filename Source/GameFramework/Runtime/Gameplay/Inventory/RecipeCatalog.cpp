@@ -342,9 +342,7 @@ namespace sw
         if ( io.isOk() == false )
             return;
         if ( io.isReading() )
-        {
             _listJob.clear();
-        }
         for ( uint32 index = 0; index < jobCount; ++index )
         {
             CraftJob job = io.isWriting() ? _listJob[index] : CraftJob{};
@@ -359,9 +357,7 @@ namespace sw
             if ( io.check( unitCount == 0 || unitCount == static_cast<uint32>( job._count ) ) == false )
                 return;
             if ( io.isReading() )
-            {
                 job._listUnitInput.assign( unitCount, vector<InventorySlot>{} );
-            }
             for ( vector<InventorySlot>& listPiece : job._listUnitInput )
             {
                 uint32 pieceCount = static_cast<uint32>( listPiece.size() );
@@ -369,9 +365,7 @@ namespace sw
                 if ( io.isOk() == false )
                     return;
                 if ( io.isReading() )
-                {
                     listPiece.assign( pieceCount, InventorySlot{} );
-                }
                 for ( InventorySlot& piece : listPiece )
                 {
                     Inventory::serializeSlot( io, piece );
@@ -380,9 +374,7 @@ namespace sw
                 }
             }
             if ( io.isReading() )
-            {
                 _listJob.push_back( job );
-            }
         }
     }
 

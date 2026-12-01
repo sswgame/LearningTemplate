@@ -537,7 +537,9 @@ namespace sw::editor
                     return;
                 vector<float3>& listPoint = bStage ? _listStagePoint : _listSegmentPoint; // 프레임마다 다시 채우는 재사용 버퍼
                 if ( bStage )
+                {
                     pSession->makeStagePreviewSegments( listPoint );
+                }
                 else
                 {
                     pSession->refreshPreview();

@@ -59,11 +59,15 @@ namespace sw
             switch ( action._kind )
             {
                 case AndroidTextActionKind::Composition:
+                {
                     queueTextInput( WindowTextInputKind::Composition, action._text );
                     break;
+                }
                 case AndroidTextActionKind::Commit:
+                {
                     queueTextInput( WindowTextInputKind::Commit, action._text );
                     break;
+                }
                 case AndroidTextActionKind::BackspaceKey:
                 case AndroidTextActionKind::DeleteKey:
                 {

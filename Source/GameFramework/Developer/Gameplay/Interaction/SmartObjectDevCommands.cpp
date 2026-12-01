@@ -46,9 +46,7 @@ namespace sw
                 const GameObject*     pClaimant = engine::findActiveObject( hashed_string( listArgument[0] ) );
                 SmartObjectComponent* pSmart    = findSmartObject( listArgument[1] );
                 if ( pClaimant == nullptr || pSmart == nullptr )
-                {
                     return DevCommandFailure::make( makeMissingReply( listArgument ) );
-                }
                 TagContainer required;
                 required.addTag( TagID::request( listArgument[2] ) );
                 const optional<int32>                    slot = pSmart->claimFreeSlot( *pClaimant, required );
@@ -68,9 +66,7 @@ namespace sw
                 const GameObject*     pClaimant = engine::findActiveObject( hashed_string( listArgument[0] ) );
                 SmartObjectComponent* pSmart    = findSmartObject( listArgument[1] );
                 if ( pClaimant == nullptr || pSmart == nullptr )
-                {
                     return DevCommandFailure::make( makeMissingReply( listArgument ) );
-                }
                 return pSmart->releaseSlot( *pClaimant ) ? "released" : "held no slot";
             }
         };

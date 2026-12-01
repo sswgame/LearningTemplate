@@ -107,9 +107,7 @@ namespace sw
                     return DevCommandFailure::invalidArguments();
                 HousingPlotComponent* pPlot = findPlot( listArgument[0] );
                 if ( pPlot == nullptr )
-                {
                     return DevCommandFailure::make( makeNoPlotReply( listArgument[0] ) );
-                }
                 candidate._partID                              = hashed_string( listArgument[1] );
                 const HousingPlaceCheck                  check = pPlot->previewPlacement( candidate );
                 StringBuilder<constant::buffer::kMax256> replyBuilder;
@@ -125,9 +123,7 @@ namespace sw
                     return DevCommandFailure::invalidArguments();
                 HousingPlotComponent* pPlot = findPlot( listArgument[0] );
                 if ( pPlot == nullptr )
-                {
                     return DevCommandFailure::make( makeNoPlotReply( listArgument[0] ) );
-                }
                 candidate._partID                               = hashed_string( listArgument[1] );
                 uint32                                   newID  = 0;
                 const HousingPlaceResult                 result = pPlot->place( candidate, newID );
@@ -147,9 +143,7 @@ namespace sw
                     return DevCommandFailure::invalidArguments();
                 HousingPlotComponent* pPlot = findPlot( listArgument[0] );
                 if ( pPlot == nullptr )
-                {
                     return DevCommandFailure::make( makeNoPlotReply( listArgument[0] ) );
-                }
                 const HousingPlotDesc&    settings = pPlot->getLayout().getSettings();
                 const HousingPartCatalog& catalog  = *pPlot->getLayout().getCatalog(); // 열린 부지는 카탈로그가 있다(findPlot 이 본다)
                 const HousingPartDef*     pPart    = catalog.findPart( hashed_string( listArgument[1] ) );
@@ -225,9 +219,7 @@ namespace sw
                 const AbsolutePath&   path  = *readPath;
                 HousingPlotComponent* pPlot = findPlot( listArgument[0] );
                 if ( pPlot == nullptr )
-                {
                     return DevCommandFailure::make( makeNoPlotReply( listArgument[0] ) );
-                }
                 if ( pPlot->saveToFile( path ) == false )
                     return DevCommandFailure::make( "housing: save failed (see the log)" );
                 StringBuilder<constant::buffer::kMax512> replyBuilder;
@@ -246,9 +238,7 @@ namespace sw
                 const AbsolutePath&   path  = *readPath;
                 HousingPlotComponent* pPlot = findPlot( listArgument[0] );
                 if ( pPlot == nullptr )
-                {
                     return DevCommandFailure::make( makeNoPlotReply( listArgument[0] ) );
-                }
                 if ( pPlot->loadFromFile( path ) == false )
                     return DevCommandFailure::make( "housing: load failed (see the log)" );
                 StringBuilder<constant::buffer::kMax512> replyBuilder;

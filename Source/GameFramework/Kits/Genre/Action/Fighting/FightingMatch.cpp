@@ -560,8 +560,10 @@ namespace sw
         fighter._stanceIndex  = constant::invalid_index::kInt32;
         fighter._stanceFrames = 0;
         if ( fighter._bAirborne == SW_FALSE )
+        {
             fighter._posture = move.allowsPosture( FighterPosture::Crouching ) && fighter._posture == FighterPosture::Crouching ? FighterPosture::Crouching
                                                                                                                                 : FighterPosture::Standing;
+        }
         aimAtOpponent( player ); // 공격 방향은 여기서 고정한다(추적 기술만 다시 겨눈다)
         pushEvent( FightingEvent::Kind::MoveStarted, player, moveIndex, move._frame._id );
         if ( move._bRageArt )
@@ -1174,9 +1176,7 @@ namespace sw
         // 세이브에 없는 필드(정의 포인터, 설정)는 사본에서 이어진다. 선언된 `Min` · `Max` 와 읽기 검사(이 타입과 값으로 든 고리 버퍼 · 라운드 시리즈의 `ReadValidate`)는
         // 읽기 공통 끝이 본다(`PropertyConstraints::isReadAccepted`).
         if ( io.check( BinarySerializer::deserialize( this, *StaticType(), io.getArchive(), SerializeReadParams::versioned( StaticType()->_metadata->getVersion(), ReadStrictness::Soft ) ).isRead() ) )
-        {
             completeLoad();
-        }
     }
 
     void FightingMatch::validateState( ValidationContext& context ) const

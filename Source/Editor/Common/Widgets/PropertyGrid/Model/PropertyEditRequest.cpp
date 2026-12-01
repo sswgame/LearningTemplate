@@ -194,36 +194,52 @@ namespace sw::editor
                 switch ( request._kind )
                 {
                     case PropertyEditKind::AddElement:
+                    {
                         if ( pSeq != nullptr )
                             pSeq->addElementDefault( pContainer );
                         return true;
+                    }
                     case PropertyEditKind::ClearElements:
+                    {
                         if ( pSeq != nullptr )
                             pSeq->clear( pContainer );
                         return true;
+                    }
                     case PropertyEditKind::RemoveMapEntry:
+                    {
                         if ( const IMapContainerWrapper* pMap = prop._containerWrapper->asMap() )
                             (void)pMap->eraseAt( pContainer, request._ordinal );
                         return true;
+                    }
                     case PropertyEditKind::AddMapEntry:
+                    {
                         return addMapEntry( prop, pContainer, request._text );
+                    }
                     case PropertyEditKind::ReplaceKeyedElement:
+                    {
                         if ( pSeq != nullptr )
                             (void)pSeq->replaceElement( pContainer, request._ordinal, SW_DELEGATE_LAMBDA( ElementFillDelegate, fill ) );
                         return true;
+                    }
                     case PropertyEditKind::RemoveKeyedElement:
+                    {
                         if ( pSeq != nullptr )
                             (void)pSeq->eraseAt( pContainer, request._ordinal );
                         return true;
+                    }
                     case PropertyEditKind::AddKeyedElement:
+                    {
                         if ( pSeq != nullptr )
                             (void)pSeq->appendElement( pContainer, pSeq->getSize( pContainer ), SW_DELEGATE_LAMBDA( ElementFillDelegate, fill ) );
                         return true;
+                    }
                     case PropertyEditKind::SetValue:
                     case PropertyEditKind::SetNumber:
                     case PropertyEditKind::SetText:
                     case PropertyEditKind::SetEnum:
+                    {
                         return false;
+                    }
                 }
                 return false;
             }

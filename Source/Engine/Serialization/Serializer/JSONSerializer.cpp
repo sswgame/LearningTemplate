@@ -520,7 +520,9 @@ namespace sw
                         bFlag = flag.has_value() ? *flag : *number != 0;
                     }
                     else if ( field.isString() == false || StringUtil::tryParseBool( field.asString(), bFlag ) == false )
+                    {
                         return FieldReadResult::FieldFailed;
+                    }
                     prop.setValue<bool>( instance.get(), bFlag );
                     return FieldReadResult::Read;
                 }

@@ -145,8 +145,10 @@ namespace sw
         for ( const unique_ptr<AnimationCrowdBucket>& bucket : animation.getCrowd().getBuckets() )
         {
             if ( bucket->getReferenceCount() > 0 && bucket->getMesh() != nullptr )
+            {
                 appendPalette( inoutSnapshot, *listRow, *listWeight, bucket->getMesh(), bucket->getSkinSlotKey(), constant::invalid_index::kUint32, bucket->getSkinPalette(), nullptr,
                                bucket->getSkinningMethod(), nullptr ); // 멤버마다 단계가 다르다 — 모든 단계. 방식은 열쇠라 멤버가 같다
+            }
         }
         _paletteRowCountHint               = listRow->size();
         _morphWeightCountHint              = listWeight->size();
@@ -678,8 +680,10 @@ namespace sw
     {
         // 채널 밖 비트는 어느 빛과도 겹칠 수 없다. 조용히 빛을 잃지 않게 알리고 버린다(빛 쪽은 LightComponent 가 같은 범위로 거절한다).
         if ( ( renderFlags._lightingChannels & ~GPUInstance::kAllChannels ) != 0u )
+        {
             SW_LOG_ERROR_ONCE_ID( "PrimitiveRenderFlags.LightingChannelOutOfRange", "Primitive lighting channels 0x%# use bits outside the channel mask 0x%# the deferred G-buffer carries - the extra bits are dropped",
                                   Fmt( renderFlags._lightingChannels, Format().hex() ), Fmt( GPUInstance::kAllChannels, Format().hex() ) );
+        }
         return GPUInstance::makeFlags( renderFlags._bRenderInMainPass, renderFlags._bCastShadow, renderFlags._bRenderInCapture, renderFlags._renderLayerMask, renderFlags._lightingChannels );
     }
 

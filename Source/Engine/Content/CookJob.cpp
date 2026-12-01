@@ -142,7 +142,9 @@ namespace sw
                 return FileUtil::isRegularFile( diskFile ) ? ContentHash::computeFile( diskFile ) : 0;
             }
             case CookInputKind::Listing:
+            {
                 return CookJob::computeListingHash( FileUtil::toDiskPath( _source ), _extension );
+            }
         }
         return 0;
     }

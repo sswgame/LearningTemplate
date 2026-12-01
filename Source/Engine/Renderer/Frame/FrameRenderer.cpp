@@ -955,8 +955,10 @@ namespace sw
         const Frustum                          mainFrustum    = Frustum::fromViewProjection( mainViewProj );
         FrameViewResources::ViewPassSceneState mainSceneState = narrowSceneStateToView( sceneState, mainFrustum, _state.getMainView()._settings._renderLayerMask );
         if ( _pDevice != nullptr )
+        {
             mainSceneState._hiddenBatchMask = _state._passVisibility.computeHiddenMask( _state._gpuScene, mainFrustum, _pDevice->getFrameNumber(),
                                                                                         engine::getSubsystem<EngineConfig>()._render._passVisibilityHoldFrames );
+        }
         const FrameViewResources::PassSelectionResult selection = _viewResources.applyViewPassSelection( _state.getMainView(), mainViewProj, mainSceneState, _state._transientAliasPlan, _extensionHost.getPasses() );
         _publishedVisibilitySkippedPasses.store( selection._visibilitySkippedCount );
         _publishedUnreadCulledPasses.store( selection._unreadCulledCount );

@@ -175,13 +175,9 @@ namespace sw
         for ( const SequenceBinding& binding : _listBinding )
         {
             if ( binding._id == kSequenceNoBinding || binding._id >= _nextBindingID )
-            {
                 context.addError( "SequenceAsset.BindingIDRange", "binding '%#' id %# must be 1 or more and below _nextBindingID %#", binding._name, binding._id, _nextBindingID );
-            }
             if ( setID.insert( binding._id ).second == false )
-            {
                 context.addError( "SequenceAsset.BindingIDDuplicate", "binding id %# appears twice ('%#')", binding._id, binding._name );
-            }
         }
     }
 
@@ -193,18 +189,14 @@ namespace sw
         validateFrameLimit( _cameraPrerollFrames, context, "_cameraPrerollFrames" );
         validateBindings( context );
         if ( _frameMax <= _frameMin )
-        {
             context.addError( "Sequence.FrameOrder", "_frameMax %# must be after _frameMin %#", _frameMax, _frameMin );
-        }
         for ( const SequenceTrackItem& item : _listItem )
         {
             validateFrameLimit( item._start, context, "_start" );
             validateFrameLimit( item._end, context, "_end" );
             validateFrameLimit( item._prerollFrames, context, "_prerollFrames" );
             if ( item._prerollFrames < SequenceTrackItem::kUseSequencePreroll )
-            {
                 context.addError( "SequenceAsset.SequenceItemPrerollFramesMust", "item '%#' _prerollFrames %# must be 0 or more (-1: the sequence value)", item._name, item._prerollFrames );
-            }
             SequenceItemField            field = SequenceItemField::Count;
             const SequenceItemFieldIssue issue = item.findFieldIssue( &field );
             switch ( issue )
@@ -226,9 +218,7 @@ namespace sw
                 }
             }
             if ( item._binding != kSequenceNoBinding && findBinding( item._binding ) == nullptr )
-            {
                 context.addError( "SequenceAsset.ItemBindingUnknown", "item '%#' refers to binding %# that the sequence does not have", item._name, item._binding );
-            }
         }
         // 스폰 바인딩은 시퀀스가 채운다 — 둘이 같은 바인딩을 스폰하면 어느 오브젝트가 그 바인딩인지 정할 수 없다.
         unordered_set<uint32> setSpawned;
@@ -238,21 +228,15 @@ namespace sw
             if ( pInfo == nullptr || pInfo->_bSpawns == false || item._binding == kSequenceNoBinding )
                 continue;
             if ( setSpawned.insert( item._binding ).second == false )
-            {
                 context.addError( "SequenceAsset.SpawnBindingTwice", "two spawn items fill binding %# - each spawned object needs its own binding", item._binding );
-            }
         }
         for ( const SequenceKeyTrack& track : _listTrack )
         {
             const uint32 channelCount = SequenceKeyTrack::getChannelCount( track._kind );
             if ( channelCount == 0 || track._listChannel.size() != channelCount )
-            {
                 context.addError( "SequenceAsset.SequenceTrackNeedsChannel", "track '%#' needs %# channel(s) for its kind, has %#", track._name, channelCount, track._listChannel.size() );
-            }
             if ( findBinding( track._binding ) == nullptr )
-            {
                 context.addError( "SequenceAsset.TrackBindingUnknown", "track '%#' refers to binding %# that the sequence does not have", track._name, track._binding );
-            }
             for ( const FloatCurve& channel : track._listChannel )
             {
                 for ( const FloatCurveKey& key : channel._listKey )
@@ -654,8 +638,10 @@ namespace sw
                 if ( clipPath.empty() == false )
                     context._pState->_clip = SharedAssetCache<AnimationClip>::acquire( clipPath );
                 if ( context._pState->_clip == nullptr )
+                {
                     SW_LOG_ERROR_ID( "SequenceSpan.AnimationClipMissing", "Sequence animation '%#' - clip '%#' is not in the bound animation set or could not be read", context._pItem->_name,
                                      context._pItem->_clip );
+                }
             }
 
             static void updateAnimation( const SequenceSpanContext& context )

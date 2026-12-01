@@ -391,8 +391,10 @@ namespace sw
                 if ( bOverridesMade == false )
                 {
                     if ( overrides.has_value() == false )
+                    {
                         SW_LOG_WARNING_ID( "Scene.PrefabInstanceSavedFull", "Prefab instance '%#' is saved with its full state because its overrides could not be computed: %# (%#)", outNode._name,
                                            overrides.error().message(), overrides.error().detail() );
+                    }
                     outNode._prefabOverrideXML.clear();
                     outNode._embeddedXML = state;
                 }
@@ -1510,7 +1512,9 @@ namespace sw
             GameObject*      pNamed       = _objectManager->findGameObjectByName( hashed_string( "GameCamera" ) );
             CameraComponent* pNamedCamera = ( pNamed != nullptr ) ? pNamed->getComponent<CameraComponent>() : nullptr;
             if ( pNamedCamera != nullptr && pNamedCamera->isPendingDestroy() == false )
+            {
                 pCamera = pNamedCamera;
+            }
             else
             {
                 _objectManager->flushSceneTransforms();

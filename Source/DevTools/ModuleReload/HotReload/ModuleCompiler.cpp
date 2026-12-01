@@ -171,8 +171,10 @@ namespace sw
         const float64 durationSec = _buildTimer.getElapsed().toSeconds();
 
         if ( waited.has_value() == false )
+        {
             SW_LOG_ERROR_ID( "ModuleCompiler.BuildWaitFailed", "Could not wait for the build process (target: %#): %# %#", targetDisplayName.c_str(), string( waited.error().message() ),
                              string( waited.error().detail() ) );
+        }
         // `IModuleCompiler::getLastExitCode` 는 C-ABI 계약이라 정수다 — 기다리지 못한 빌드는 `kNoExitCode` 로 알린다(로그가 까닭을 남겼다).
         const int32 exitCode = waited.has_value() ? *waited : kNoExitCode;
         _lastDurationSec.store( static_cast<float32>( durationSec ), std::memory_order_relaxed );

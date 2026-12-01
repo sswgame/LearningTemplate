@@ -290,10 +290,14 @@ namespace sw
         StringBuilder<constant::buffer::kMax512> wrapper;
         const ContainerTypeRule*                 pRule = _session._containerTypeMap.findByWrapperStem( prop._containerType );
         if ( pRule != nullptr )
+        {
             wrapper.appendFormat( "ContainerWrapperOf<%#>::getChecked<%#, %#, %#>()", wrapperType, toCppExpr( pRule->_kind ), pRule->_bState == SW_TRUE ? "true" : "false",
                                   pRule->_bFixed == SW_TRUE ? "true" : "false" );
+        }
         else
+        {
             wrapper.appendFormat( "ContainerWrapperOf<%#>::getOfKind<%#>()", wrapperType, toCppExpr( prop._containerKind ) );
+        }
         const auto textOrNull = []( const string& text )
         { return text.empty() ? string( "nullptr" ) : CodeEmit::quoted( text ); };
         StringBuilder<constant::buffer::kMax64> nested;
@@ -337,10 +341,14 @@ namespace sw
         {
             StringBuilder<constant::buffer::kMax512> b;
             if ( prop._bRepNotifyTakesOldValue == SW_TRUE )
+            {
                 b.appendFormat( "[]( void* pInstance, const void* pOldValue ) { static_cast<Self*>( pInstance )->%#( *static_cast<const %#*>( pOldValue ) ); }", prop._repNotify,
                                 CodeGeneratorPropertyInternal::makePropertyDeclType( prop ) );
+            }
             else
+            {
                 b.appendFormat( "[]( void* pInstance, const void* ) { static_cast<Self*>( pInstance )->%#(); }", prop._repNotify );
+            }
             repNotify = string( b.view() );
         }
         // 파서가 측정한 바이트를 박지 않는다 — 파서는 Debug 정의를 모르고 측정한다(`PropertyInfo::resolveBitField` 설명).

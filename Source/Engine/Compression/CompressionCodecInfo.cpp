@@ -91,7 +91,9 @@ namespace sw
             written = LZ4_compress_HC_extStateHC( state.get(), pSourceBytes, pDestinationBytes, sourceBytes, destinationBytes, compressionLevel );
         }
         else
+        {
             written = LZ4_compress_default( pSourceBytes, pDestinationBytes, sourceBytes, destinationBytes );
+        }
 
         if ( written <= 0 )
             return false;

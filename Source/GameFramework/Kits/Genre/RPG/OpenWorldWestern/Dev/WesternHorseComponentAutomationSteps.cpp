@@ -49,7 +49,9 @@ namespace sw
                 const expected<GameObject*> found     = AutomationTarget::find( context.findActiveObjectManager(), horseName );
                 WesternHorseComponent*      pHorse    = found.has_value() ? ( *found )->getComponent<WesternHorseComponent>() : nullptr;
                 if ( found.has_value() == false )
+                {
                     context.recordFailure( step, AutomationTarget::describe( found.error() ) );
+                }
                 else if ( pHorse == nullptr )
                 {
                     fixed_string<constant::buffer::kMax256> message;

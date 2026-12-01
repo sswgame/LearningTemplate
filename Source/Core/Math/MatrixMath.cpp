@@ -590,9 +590,7 @@ namespace sw
         // 합성 한 번이 약 3 배 빨라진다(~24 -> ~9 ns). 회전이 있는 경우는 비교 세 번만큼(~2 ns) 늘어난다.
         const bool bNoRotation = rotation._x == 0.f && rotation._y == 0.f && rotation._z == 0.f;
         if ( bNoRotation )
-        {
             return float4x4{ scale._x, 0.f, 0.f, 0.f, 0.f, scale._y, 0.f, 0.f, 0.f, 0.f, scale._z, 0.f, position._x, position._y, position._z, 1.f };
-        }
         return makeTrs( position, quaternion::makeFromYawPitchRoll( rotation._y, rotation._x, rotation._z ), scale );
     }
 

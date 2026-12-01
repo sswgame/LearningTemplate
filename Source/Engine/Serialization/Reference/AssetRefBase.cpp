@@ -42,13 +42,9 @@ namespace sw
         if ( target.has_value() == false )
         {
             if ( target.error().kind() == ErrorKind::InvalidArgument )
-            {
                 SW_LOG_ERROR_ID( "AssetRef.InvalidGUID", "'%#' (%# asset) is %# - the reference keeps '%#'", target.error().detail(), _pTargetType->_name, target.error().message(), _path );
-            }
             else
-            {
                 SW_LOG_ERROR_ID( "AssetRef.UnknownGUID", "'%#' (%# asset) is %#; the reference keeps '%#'", target.error().detail(), _pTargetType->_name, target.error().message(), _path );
-            }
             return false;
         }
         if ( target->_path.empty() == false && isPathOfTarget( target->_path, *_pTargetType ) == false )

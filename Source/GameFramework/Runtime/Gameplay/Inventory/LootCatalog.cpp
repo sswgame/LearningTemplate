@@ -81,9 +81,7 @@ namespace sw
         // 테이블 판정은 문맥에 적는다.
         const utf8* pID = XMLReadUtil::findRequiredID( node, context );
         if ( pID == nullptr )
-        {
             return false;
-        }
         // 기본값 · 범위는 스키마(LootTableRowDef · LootEntryRowDef)가 정한다. 오류가 있는 테이블 · 항목은 넣지 않는다(오류는 readProperties 가 남긴다).
         LootTableRowDef row;
         if ( XMLFields::readProperties( node, row, context, { "id" } ) == false )

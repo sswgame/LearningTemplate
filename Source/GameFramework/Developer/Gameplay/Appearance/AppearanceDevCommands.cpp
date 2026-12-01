@@ -58,13 +58,9 @@ namespace sw
                 AppearanceSelection                 selection;
                 pAppearance->captureSelection( selection );
                 if ( selection._basePresetID.empty() )
-                {
                     return DevCommandFailure::make( kNotDressedReply );
-                }
                 if ( pDatabase == nullptr )
-                {
                     return DevCommandFailure::make( "no AppearanceDatabase game service" );
-                }
                 if ( FileUtil::writeFile( path, AppearanceSelection::encode( selection, *pDatabase ) ).has_value() == false )
                 {
                     StringBuilder<constant::buffer::kMax256> replyBuilder;

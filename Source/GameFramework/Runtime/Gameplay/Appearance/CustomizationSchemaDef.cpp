@@ -178,8 +178,10 @@ namespace sw
                 for ( const hashed_string& option : condition._listOption )
                 {
                     if ( pTarget->findOption( option ) == nullptr )
+                    {
                         context.addError( "Appearance.OptionUnknown", "%#: schema '%#' parameter '%#' condition names unknown option '%#' of '%#'", sourceName, schema._id.c_str(), inoutParam._name.c_str(), option.c_str(),
                                           condition._parameter.c_str() );
+                    }
                 }
                 inoutParam._listCondition.push_back( condition );
             }
@@ -221,12 +223,18 @@ namespace sw
                 {
                     (void)XMLReadUtil::readAttribute( node, "default", Requirement::Optional, context, param._defaultOption ); // 적지 않으면 첫 선택지(오류는 문맥에 남는다)
                     if ( param._listOption.empty() )
+                    {
                         context.addError( "Appearance.ParameterNoOption", "%#: schema '%#' parameter '%#' has no <Option>", sourceName, inoutSchema._id.c_str(), param._name.c_str() );
+                    }
                     else if ( param._defaultOption.empty() )
+                    {
                         param._defaultOption = param._listOption.front()._name;
+                    }
                     else if ( param.findOption( param._defaultOption ) == nullptr )
+                    {
                         context.addError( "Appearance.DefaultNotAnOption", "%#: schema '%#' parameter '%#' default '%#' is not one of its options", sourceName, inoutSchema._id.c_str(), param._name.c_str(),
                                           param._defaultOption.c_str() );
+                    }
                 }
                 inoutSchema._listParameter.push_back( param );
             }
@@ -473,16 +481,20 @@ namespace sw
             }
             // 판 n 의 값은 판 n+1 .. 지금 판의 단계를 모두 지나야 한다 — 빠진 판이 있으면 그 판의 세이브를 올릴 수 없다.
             if ( schema._listMigration.size() + CustomizationMigrationDef::kFirstVersion != static_cast<size_t>( schema._version ) + 1 )
+            {
                 context.addError( "Appearance.MigrationMissing", "%#: schema '%#' is version %# but has %# <Migration> step(s) - versions 1..%# each need one", sourceName, schema._id.c_str(), schema._version,
                                   schema._listMigration.size(), schema._version );
+            }
             // 공유 코드와 네트워크는 매개변수 이름을 32 비트 해시로 싣는다. 한 스키마 안에서 해시가 겹치면 안 된다.
             for ( size_t lhs = 0; lhs < schema._listParameter.size(); ++lhs )
             {
                 for ( size_t rhs = lhs + 1; rhs < schema._listParameter.size(); ++rhs )
                 {
                     if ( static_cast<uint32>( schema._listParameter[lhs]._name.getHash() ) == static_cast<uint32>( schema._listParameter[rhs]._name.getHash() ) )
+                    {
                         context.addError( "Appearance.IDHashClash", "%#: schema '%#' parameters '%#' and '%#' share a 32-bit name hash - rename one", sourceName, schema._id.c_str(),
                                           schema._listParameter[lhs]._name.c_str(), schema._listParameter[rhs]._name.c_str() );
+                    }
                 }
             }
             _listSchema.push_back( schema );
@@ -498,10 +510,14 @@ namespace sw
                         continue;
                     const Palette* pPalette = findPalette( op._palette );
                     if ( pPalette == nullptr )
+                    {
                         context.addError( "Appearance.PaletteUnknown", "%#: schema '%#' migration to version %# names unknown palette '%#'", sourceName, schema._id.c_str(), migration._toVersion,
                                           op._palette.c_str() );
+                    }
                     else
+                    {
                         op._listSwatch = pPalette->_listSwatch;
+                    }
                 }
             }
             for ( CustomizationParamDef& param : schema._listParameter )
@@ -513,8 +529,10 @@ namespace sw
                         continue;
                     const CustomizationParamDef* pOwner = schema.findParameter( drive._owner );
                     if ( pOwner == nullptr || pOwner->_kind != CustomizationKind::Choice )
+                    {
                         context.addError( "Appearance.DriveOwnerInvalid", "%#: schema '%#' parameter '%#' drive owner '%#' is not a <Choice> of the schema", sourceName, schema._id.c_str(),
                                           param._name.c_str(), drive._owner.c_str() );
+                    }
                 }
                 if ( param._palette.empty() )
                     continue;

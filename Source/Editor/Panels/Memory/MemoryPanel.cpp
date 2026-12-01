@@ -61,15 +61,21 @@ namespace sw::editor
                 {
                     case MemoryDiffStatus::New:
                     case MemoryDiffStatus::Grown:
+                    {
                         EditorThemeUtil::textWarning( text.c_str() );
                         return;
+                    }
                     case MemoryDiffStatus::Shrunk:
                     case MemoryDiffStatus::Gone:
+                    {
                         EditorThemeUtil::textSuccess( text.c_str() );
                         return;
+                    }
                     case MemoryDiffStatus::Same:
+                    {
                         EditorThemeUtil::textMuted( text.c_str() );
                         return;
+                    }
                 }
             }
         };
@@ -259,7 +265,9 @@ namespace sw::editor
                 EditorThemeUtil::textWarning( row._fragmentationText.c_str() );
             }
             else
+            {
                 MemoryPanelInternal::textRightAligned( row._fragmentationText );
+            }
         }
     }
 
@@ -344,9 +352,7 @@ namespace sw::editor
         }
         const EditorTableScope table = EditorWidgets::beginHeaderTable( "##memoryTable", listTableColumn, kFlags, EditorSize::fill() );
         if ( table.isOpen() == false )
-        {
             return;
-        }
         ImGuiTableSortSpecs* pSortSpecs = ImGui::TableGetSortSpecs();
         if ( pSortSpecs != nullptr && pSortSpecs->SpecsDirty && pSortSpecs->SpecsCount > 0 )
         {

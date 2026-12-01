@@ -151,7 +151,9 @@ namespace sw
                 SW_LOG_INFO_ID( "PartyArena.Round", "[PartyArena] round %#", event._value );
             }
             else if ( event._kind == PartySeriesEvent::Kind::RoundRanked && event._player.has_value() )
+            {
                 SW_LOG_INFO_ID( "PartyArena.Ranked", "[PartyArena] player %# took place %# for %# points", *event._player, event._value, event._points );
+            }
         }
     }
 
@@ -163,7 +165,9 @@ namespace sw
         {
             const int32 total = _series.getTotal( player );
             if ( player > 0 && total == best )
+            {
                 leader = kNoWinner;
+            }
             else if ( player == 0 || total > best )
             {
                 leader = player;

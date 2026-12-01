@@ -57,9 +57,13 @@ namespace sw
                     plain.append( wide.substr( 8 ) );
                 }
                 else if ( wide.substr( 0, 4 ) == L"\\\\?\\" )
+                {
                     plain = wstring( wide.substr( 4 ) );
+                }
                 else
+                {
                     plain = wstring( wide );
+                }
                 string result = StringUtil::utf16ToUTF8( plain.c_str() );
                 StringUtil::replaceChar( result, '\\', '/' );
                 return result;

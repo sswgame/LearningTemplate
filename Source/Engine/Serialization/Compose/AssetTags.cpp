@@ -410,9 +410,7 @@ namespace sw
                 for ( const string& axis : listAxis )
                 {
                     if ( axisText.empty() == false )
-                    {
                         axisText += ", ";
-                    }
                     axisText += axis;
                 }
                 StringBuilder<constant::buffer::kMax256> errorBuilder;

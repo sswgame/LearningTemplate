@@ -263,14 +263,10 @@ namespace sw
             {
                 AnimationSubsystem* pSystem = findActiveAnimationSystem();
                 if ( pSystem == nullptr )
-                {
                     return DevCommandFailure::make( "no active scene" );
-                }
                 AnimationRewindRecorder* const pRewind = AnimationRewindRecorder::find( *pSystem );
                 if ( pRewind == nullptr )
-                {
                     return DevCommandFailure::make( "the active scene's animation system has no rewind observer" );
-                }
                 AnimationRewindRecorder& rewind = *pRewind;
                 if ( listArgument.size() == 1 && StringUtil::equals( listArgument[0], "resume", TextCase::IgnoreCase ) )
                 {
@@ -282,9 +278,7 @@ namespace sw
                 if ( bInvalidRewindArguments )
                     return DevCommandFailure::invalidArguments();
                 if ( rewind.getTracks().empty() )
-                {
                     return DevCommandFailure::make( "nothing recorded - turn on with 'anim.rewind on'" );
-                }
                 rewind.setScrubTime( rewind.getLatestTime() - static_cast<float64>( secondsAgo ) );
                 return describeRewind( rewind );
             }
@@ -587,9 +581,11 @@ namespace sw
                                              AnimationRewindInternal::dequantize( reader.readInt16(), frame._translationRange ),
                                              AnimationRewindInternal::dequantize( reader.readInt16(), frame._translationRange ) };
             if ( bScaled )
+            {
                 transform._scale = float3{ AnimationRewindInternal::dequantize( reader.readInt16(), frame._scaleRange ),
                                            AnimationRewindInternal::dequantize( reader.readInt16(), frame._scaleRange ),
                                            AnimationRewindInternal::dequantize( reader.readInt16(), frame._scaleRange ) };
+            }
             outPose.setBoneTransform( boneIndex, transform );
         }
     }

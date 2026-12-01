@@ -174,7 +174,9 @@ namespace sw
                     }
                 }
                 else if ( result == QuestStartResult::LevelTooLow )
+                {
                     text.appendFormat( " (needs %#)", quest._requiredLevel );
+                }
             }
             add( quest._id.c_str(), text.view() );
         }

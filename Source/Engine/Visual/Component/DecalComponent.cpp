@@ -120,7 +120,9 @@ namespace sw
         if ( pOwner == nullptr )
             return;
         if ( pOwner->getPrimarySceneComponent() == this )
+        {
             pOwner->destroy(); // 데칼 액터 — 오브젝트째(언리얼 DecalActor LifeSpan)
+        }
         else
         {
             GameObjectManager* const pManager = pOwner->getMutableManager();

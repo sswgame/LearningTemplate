@@ -222,21 +222,15 @@ namespace sw
         {
             const AudioParameterDef& parameter = _listParameter[parameterIndex];
             if ( parameter._name.empty() )
-            {
                 context.addError( "AudioEventLibrary.ParameterNoName", "parameter %# has no name", parameterIndex );
-            }
             for ( size_t otherIndex = parameterIndex + 1; otherIndex < _listParameter.size(); ++otherIndex )
             {
                 if ( _listParameter[otherIndex]._name == parameter._name )
-                {
                     context.addError( "AudioEventLibrary.ParameterDeclaredTwice", "parameter '%#' is declared twice", parameter._name.c_str() );
-                }
             }
             const bool bRangeOrdered = parameter._minValue <= parameter._defaultValue && parameter._defaultValue <= parameter._maxValue;
             if ( bRangeOrdered == false )
-            {
                 context.addError( "AudioEventLibrary.ParameterNeedsMinDefault", "parameter '%#' needs min <= default <= max", parameter._name.c_str() );
-            }
         }
 
         for ( size_t eventIndex = 0; eventIndex < _listEvent.size(); ++eventIndex )
@@ -251,9 +245,7 @@ namespace sw
             for ( size_t otherIndex = eventIndex + 1; otherIndex < _listEvent.size(); ++otherIndex )
             {
                 if ( _listEvent[otherIndex]._name == event._name )
-                {
                     context.addError( "AudioEventLibrary.EventDeclaredTwice", "event '%#' is declared twice", pName );
-                }
             }
             if ( event._parentEvent.empty() == false )
             {
@@ -266,45 +258,29 @@ namespace sw
                     ++chainCount;
                 }
                 if ( pParent == nullptr || pParent == &event || chainCount > _listEvent.size() )
-                {
                     context.addError( "AudioEventLibrary.EventPresetParentInvalid", "event '%#' has preset parent '%#' that is missing or loops back", pName, event._parentEvent.c_str() );
-                }
             }
             if ( event._listClip.empty() )
-            {
                 context.addError( "AudioEventLibrary.EventNoClips", "event '%#' has no clips", pName );
-            }
             bool bHasSubtitle = false;
             for ( const AudioClipEntry& clip : event._listClip )
             {
                 if ( clip._path.empty() )
-                {
                     context.addError( "AudioEventLibrary.EventClipNoPath", "event '%#' has a clip with no path", pName );
-                }
                 bHasSubtitle = bHasSubtitle || clip._subtitleKey.empty() == false;
             }
             if ( event._subtitleSpeakerKey.empty() == false && bHasSubtitle == false )
-            {
                 context.addError( "AudioEventLibrary.EventNamesSubtitleSpeaker", "event '%#' names a subtitle speaker but no clip has a subtitle key", pName );
-            }
             if ( event._loopMode == LoopMode::PingPong )
-            {
                 context.addError( "AudioEventLibrary.EventLoopModePingPong", "event '%#' uses PingPong, which audio cannot play", pName );
-            }
             if ( event._volumeDbMax < event._volumeDbMin || event._pitchMax < event._pitchMin )
-            {
                 context.addError( "AudioEventLibrary.EventVolumePitchRange", "event '%#' has a volume or pitch range with max below min", pName );
-            }
             for ( const AudioParameterMapping& mapping : event._listParameterMap )
             {
                 if ( findParameter( mapping._parameter ) == nullptr )
-                {
                     context.addError( "AudioEventLibrary.EventMapsUnknownParameter", "event '%#' maps unknown parameter '%#'", pName, mapping._parameter.c_str() );
-                }
                 if ( mapping._listPoint.empty() || AudioMixerDef::isCurveSorted( mapping._listPoint ) == false )
-                {
                     context.addError( "AudioEventLibrary.EventParameterCurveEmpty", "event '%#' parameter curve '%#' is empty or out of order", pName, mapping._parameter.c_str() );
-                }
             }
         }
     }

@@ -493,7 +493,9 @@ namespace sw
                     ServiceTransaction transaction;
                     bDone = listBalance.empty();
                     if ( bDone )
+                    {
                         transaction.erase( Ledger::getDeletionQueueTable(), account.makeKey() );
+                    }
                     else
                     {
                         const ServiceStoreResult staged = stageBurn( attempt, accountID, listBalance, timeMs, transaction );

@@ -500,7 +500,9 @@ namespace sw
         // 미룬 서버는 소켓만 묶었다. 핸드셰이크는 읽지 않고 소켓에 쌓여 `startListening` 뒤에 인증기를 지난다.
         const bool bDeferred = bServer && params._bDeferListen;
         if ( bDeferred )
+        {
             _deferredListen = params;
+        }
         else if ( startShards( params ) == false )
         {
             shutdown();
@@ -610,7 +612,9 @@ namespace sw
         switch ( makeLaunchParams( params ) )
         {
             case GameNetLaunch::None:
+            {
                 return true;
+            }
             case GameNetLaunch::Open:
             {
                 if ( initialize( params ) == false )
@@ -622,7 +626,9 @@ namespace sw
                 return true;
             }
             case GameNetLaunch::Invalid:
+            {
                 return false;
+            }
         }
         return false;
     }
@@ -733,10 +739,14 @@ namespace sw
             if ( _role == GameNetRole::Server )
             {
                 if ( event._kind == NetEndpointEvent::Kind::Connected )
+                {
                     SW_LOG_INFO_ID( "Net.ClientConnected", "Net session client %# connected from %# (%# connected)", event._connectionID,
                                     _peers.getConnectionAddress( event._connectionID ).toMaskedString(), _peers.getConnectedCount() );
+                }
                 else
+                {
                     SW_LOG_INFO_ID( "GameNetSessionSubsystem.NetSessionClientDisconnected", "Net session client %# disconnected (%#, %# connected)", event._connectionID, toString( event._reason ), _peers.getConnectedCount() );
+                }
             }
             else if ( event._kind == NetEndpointEvent::Kind::Disconnected && phase == EventPhase::Running )
             {
@@ -1226,7 +1236,9 @@ namespace sw
             SW_LOG_WARNING_ID( "GameNetSessionSubsystem.NetSessionCouldNot5", "Net session could not connect to %# (%#)%#", _serverAddress.toString(), toString( result._reason ), bRetry ? " - retrying" : "" );
         _bConnectFailureReported = SW_TRUE;
         if ( bRetry )
+        {
             _connectFuture = startClientConnect();
+        }
         else
         {
             _credentials = NetConnectCredentials{}; // 거절된 티켓은 다시 내밀지 않는다 — 새 티켓이 필요하다

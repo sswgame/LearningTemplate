@@ -167,7 +167,9 @@ namespace sw
                     break;
                 }
                 case Kind::Count:
+                {
                     break;
+                }
             }
         }
     }

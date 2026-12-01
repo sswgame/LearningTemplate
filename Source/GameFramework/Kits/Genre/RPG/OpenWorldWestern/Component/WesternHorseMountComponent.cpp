@@ -48,8 +48,10 @@ namespace sw
         const GameObject*          pOwner   = getOwner();
         const GameObjectManager*   pManager = pOwner != nullptr ? pOwner->getManager() : nullptr;
         if ( reaction == WesternHorseReaction::Bucked && pManager != nullptr )
+        {
             pManager->executeOrDeferPostTickOnComponent( *this, []( WesternHorseMountComponent& component )
             { component.throwRiders(); } );
+        }
         return reaction;
     }
 

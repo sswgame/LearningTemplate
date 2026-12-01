@@ -180,13 +180,17 @@ namespace sw
             if ( count >= kMaxReportedDraw )
                 return false;
             if ( binding._buffer == nullptr )
+            {
                 SW_LOG_ERROR_ID( "RHI.DrawSkippedVertexSlotUnbound",
                                  "%# draw skipped: its vertex shader reads vertex buffer slot %# but no buffer is bound - bind the mesh streams (slots 0 and 2) or instance slot stream (slot 1), or drop VertexInput from a shader that builds its vertices",
                                  getBackendName(), slot );
+            }
             else
+            {
                 SW_LOG_ERROR_ID( "RHI.DrawSkippedVertexStrideMismatch",
                                  "%# draw skipped: vertex buffer slot %# has %#-byte elements but the PSO's mesh vertex format (%#) reads %#-byte elements - build the PSO with the mesh's vertex format",
                                  getBackendName(), slot, binding._stride, static_cast<uint32>( meshVertexFormat ), expectedStride );
+            }
             return false;
         }
         return true;

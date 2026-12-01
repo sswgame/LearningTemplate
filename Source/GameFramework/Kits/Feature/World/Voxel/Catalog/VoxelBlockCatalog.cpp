@@ -108,8 +108,10 @@ namespace sw
         const bool bSame = atlasGrid._x == static_cast<float32>( _atlasColumns ) && atlasGrid._y == static_cast<float32>( _atlasRows ) &&
                            atlasGrid._z == static_cast<float32>( _tileTexels );
         if ( bSame == false )
+        {
             SW_LOG_ERROR_ID( "VoxelBlockCatalog.AtlasGridMismatch", "VoxelBlockCatalog: material '%#' _atlasGrid (%#, %#, %#) differs from the catalog atlas %# x %# with %# texel tiles",
                              materialName, atlasGrid._x, atlasGrid._y, atlasGrid._z, _atlasColumns, _atlasRows, _tileTexels );
+        }
         return bSame;
     }
 

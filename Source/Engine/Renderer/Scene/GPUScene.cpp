@@ -173,9 +173,7 @@ namespace sw
 
         const uint32 argsCount = static_cast<uint32>( _snapshot.getAllBatches().size() );
         if ( bCPUDirty )
-        {
             uploadInstanceAndVisibleBuffers( phase );
-        }
 
         SW_PROFILE_SCOPE( "RT.GPUScene.batchTables" );
         uploadBatchTable( phase, argsCount );
@@ -279,7 +277,9 @@ namespace sw
                     gpu._indexStride     = batch._mesh->getRenderData().getIndexStride();
                 }
                 else
+                {
                     SW_LOG_ERROR_ONCE_ID( "GPUScene.MeshNotCreatedBeforeHandoff", "A mesh in the snapshot has no vertex buffer although the upload queue owns its creation - it is not drawn" );
+                }
                 continue;
             }
             if ( batch._mesh->getRenderData().initRHI( pDevice ) )

@@ -37,9 +37,11 @@ namespace sw::editor
                     // 경고 색은 콤보 칸에만 입힌다 — 펼친 목록이 닫히기 전에 색을 빼야 해서 범위가 엇갈린다(떼어 낸 넣기 · 빼기).
                     EditorStyleScope::Pushed textColor{};
                     if ( bWarn )
+                    {
                         textColor = EditorStyleScope::pushDetached( {
                             EditorStyleColor{ ImGuiCol_Text, SW_THEME_COLOR( "Signal", "Warning" ) }
                         } );
+                    }
                     // 씬 오브젝트 목록은 길다(기본 높이는 8 줄이라 이름 순으로 뒤에 있는 오브젝트가 스크롤 아래로 가려져 눌 수 없다) — 큰 높이로 연다.
                     const EditorMenuScope combo = EditorWidgets::beginCombo( "##sceneObjectReference", _choices._preview.c_str(), ImGuiComboFlags_HeightLarge );
                     EditorStyleScope::popDetached( textColor );

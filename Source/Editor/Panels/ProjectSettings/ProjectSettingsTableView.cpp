@@ -198,7 +198,9 @@ namespace sw::editor
                     if ( _draftText != value._text )
                     {
                         if ( document.setLeafText( node, _draftText ) )
+                        {
                             _bEdited = 1;
+                        }
                         else
                         {
                             StringBuilder<constant::buffer::kMax512> statusBuilder;
@@ -220,8 +222,10 @@ namespace sw::editor
             case JSONType::Null:
             case JSONType::Array:
             case JSONType::Object:
+            {
                 EditorThemeUtil::textMuted( "null" );
                 break;
+            }
         }
         EditorAutomationMarks::record( mark.c_str() );
     }
@@ -248,9 +252,13 @@ namespace sw::editor
         switch ( edit )
         {
             case PendingEdit::None:
+            {
                 return false;
+            }
             case PendingEdit::AddItem:
+            {
                 return document.addArrayItem( _pendingNode ).has_value();
+            }
             case PendingEdit::AddMember:
             {
                 if ( document.addObjectMember( _pendingNode, _pendingKey ) )
@@ -261,8 +269,10 @@ namespace sw::editor
                 return false;
             }
             case PendingEdit::Remove:
+            {
                 _draftNode = kNoNode; // 뺀 칸의 초안을 남기지 않는다
                 return document.removeChild( _pendingNode, _pendingIndex );
+            }
         }
         return false;
     }

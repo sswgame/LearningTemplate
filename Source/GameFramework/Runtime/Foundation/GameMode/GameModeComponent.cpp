@@ -446,8 +446,10 @@ namespace sw
     {
         const GameObject* const pPlayerState = findPlayerState();
         if ( pPlayerState == nullptr )
+        {
             SW_LOG_ERROR_ID( "GameMode.PlayerStateMissing", "GameMode '%#': Player State does not point at an object (the player controller object with the wallet) - the game cannot start",
                              getTypeName().c_str() );
+        }
         return pPlayerState;
     }
 

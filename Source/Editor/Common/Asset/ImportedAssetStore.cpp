@@ -258,7 +258,9 @@ namespace sw::editor
                     continue;
                 // 키가 내용 해시라 파일 이름만으로 가른다. 저장소 안 파일끼리는 가리키지 않는다.
                 if ( FileUtil::removeFile( stored ).has_value() )
+                {
                     ++removedCount;
+                }
                 else
                 {
                     StringBuilder<constant::buffer::kMax512> problemBuilder;

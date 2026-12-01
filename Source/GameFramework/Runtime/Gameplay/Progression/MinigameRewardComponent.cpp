@@ -125,10 +125,14 @@ namespace sw
                 bInTable                       = true;
                 WalletComponent* const pWallet = findOnPlayerState<WalletComponent>( result, value );
                 if ( pWallet != nullptr && value._amount > 0 )
+                {
                     pWallet->getWallet().add( reward._currency, value._amount );
+                }
                 else if ( pWallet != nullptr )
+                {
                     SW_LOG_ERROR_ID( "MinigameReward.AmountNotPositive", "Minigame '%#' result value '%#' is %# - a currency reward must be above 0", result._minigame.c_str(), value._name.c_str(),
                                      value._amount );
+                }
                 count( pWallet != nullptr && value._amount > 0 );
             }
             const int32 amount = static_cast<int32>( MathUtil::clamp<int64>( value._amount, -MathUtil::kMaxInt32, MathUtil::kMaxInt32 ) );

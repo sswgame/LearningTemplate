@@ -97,7 +97,9 @@ namespace sw
                 _listEntry.push_back( std::move( entry ) );
             }
             else if ( link._state == SocialLinkState::Incoming )
+            {
                 ++_pendingRequestCount;
+            }
         }
     }
 

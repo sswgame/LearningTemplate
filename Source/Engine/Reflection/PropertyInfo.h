@@ -271,7 +271,9 @@ namespace sw
                     return;
             }
             else if ( *pPointer == newValue )
+            {
                 return;
+            }
 
             *pPointer = newValue;
             if constexpr ( std::is_base_of_v<IPropertyObserver, ObjectType> )

@@ -1585,17 +1585,11 @@ namespace sw
         // "먼저" 도 "나중" 도 보장하지 못한다.
         const uintptr_t item = TaskQueueItem::fromNode( pNode );
         if ( pNode->_priority == Priority::High )
-        {
             _globalHighQueue.enqueue( item );
-        }
         else if ( pNode->_priority == Priority::Low )
-        {
             _globalLowQueue.enqueue( item );
-        }
         else
-        {
             pushToNormalQueue( item );
-        }
 
         if ( bWakeWorker )
             wakeSleepingWorkers( 1 );

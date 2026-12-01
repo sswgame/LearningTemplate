@@ -142,9 +142,7 @@ namespace sw
         }
         io.value( _backpackID );
         if ( io.isReading() )
-        {
             io.check( _backpackID.empty() || _pItemCatalog->findFragment<BattleRoyaleBackpackFragment>( _backpackID ) != nullptr );
-        }
     }
 
 } // namespace sw

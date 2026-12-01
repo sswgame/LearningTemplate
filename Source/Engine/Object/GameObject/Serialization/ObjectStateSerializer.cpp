@@ -564,8 +564,10 @@ namespace sw
                     _context.setSchemaLayout( params._bSchemaLayout == SW_TRUE );
                     const SerializeContext::BinaryReadFn* pComponentBinaryReader = _context.findBinaryReader( getComponentHandleTypeName() );
                     if ( pComponentBinaryReader != nullptr )
+                    {
                         _context.registerBinaryHandler( getComponentHandleTypeName(), SW_DELEGATE_METHOD( SerializeContext::BinaryWriteFn, &ReferenceWriter::writeComponentBinary, &_writer ),
                                                         *pComponentBinaryReader );
+                    }
 
                     const SerializeContext::TextReadFn* pReader = _context.findTextReader( getObjectHandleTypeName() );
                     if ( pReader == nullptr )

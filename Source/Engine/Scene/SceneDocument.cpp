@@ -296,10 +296,14 @@ namespace sw
                 return loadChained( assetID, listChain );
             }
             case SerializeFormat::Binary:
+            {
                 return StagedRead::into( *this, [&assetID]( SceneDocument& staged )
                 { return staged.readBinary( assetID ); } );
+            }
             case SerializeFormat::JSON:
+            {
                 break;
+            }
         }
         SW_LOG_ERROR_ID( "SceneDocument.UnsupportedLoadFormat", "Scene '%#' is not loaded - scenes are XML or binary, not JSON", assetID.view() );
         return false;
@@ -803,8 +807,10 @@ namespace sw
 
         const bool bOk = file.saveToFile( absPath );
         if ( bOk )
+        {
             SW_LOG_INFO_ID( "SceneDocument.SavedBinaryEntitiesStreaming", "Saved binary '%#' (%# entities, %# streaming cells) -> %#", _name, static_cast<uint32>( computeTotalSceneObjectCount() ),
                             static_cast<uint32>( _listStreamingCell.size() ), absPath.str() );
+        }
         return bOk;
     }
 

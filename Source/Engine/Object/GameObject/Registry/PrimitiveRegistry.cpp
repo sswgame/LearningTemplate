@@ -54,7 +54,9 @@ namespace sw
         const uint64 generation = _setGeneration.fetch_add( 1, std::memory_order_relaxed ) + 1u;
         const size_t ringIndex  = static_cast<size_t>( _meshSetChangeTotal % kMeshSetChangeLogCapacity );
         if ( _listMeshSetChange.size() < kMeshSetChangeLogCapacity )
+        {
             _listMeshSetChange.push_back( MeshSetChange{ generation, slot } );
+        }
         else
         {
             // 가장 오랜 기록을 덮는다 — 그 세대까지는 더 이상 거슬러 갈 수 없다.

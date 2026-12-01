@@ -401,7 +401,9 @@ namespace sw::editor
         if ( const EditorTreeNodeScope section = EditorWidgets::drawTreeNode( { EditorTreeNodeShape::Header, SW_LOCKEY( "EditorAudioGraph", "ProcessingOrder" ) } ) )
         {
             if ( _model.refreshProcessingOrder() == false )
+            {
                 EditorThemeUtil::textMuted( SW_LOCKEY( "EditorAudioGraph", "BrokenLinks" ) );
+            }
             else
             {
                 const AudioGraphDef& graph = _model.getGraph();

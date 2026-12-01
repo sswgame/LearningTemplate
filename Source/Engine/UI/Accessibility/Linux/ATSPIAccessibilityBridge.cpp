@@ -531,7 +531,9 @@ namespace sw
                         appendInt( &variant, static_cast<int32>( ( target._bRoot || getNodeOf( target )._info._bLeaf == false ) ? listChildren( target ).size() : 0 ) );
                     }
                     else
+                    {
                         return false;
+                    }
                 }
                 else if ( iface == kIfaceAction && name == "NActions" )
                 {
@@ -561,7 +563,9 @@ namespace sw
                     appendString( &variant, kToolkitName );
                 }
                 else
+                {
                     return false;
+                }
                 dbus_message_iter_close_container( pIter, &variant );
                 return true;
             }
@@ -630,9 +634,13 @@ namespace sw
                 const AccessibleRole role = target._bRoot ? AccessibleRole::Group : getNodeOf( target )._info._role;
                 bool                 bOk  = true;
                 if ( member == "GetRole" )
+                {
                     appendUint( &iter, target._bRoot ? kRoleApp : ATSPIMapping::getRole( role ) );
+                }
                 else if ( member == "GetRoleName" || member == "GetLocalizedRoleName" )
+                {
                     appendString( &iter, target._bRoot ? "application" : ATSPIMapping::getRoleName( role ) );
+                }
                 else if ( member == "GetState" )
                 {
                     const ATSPIStateSet set = ATSPIMapping::makeStateSet( role, target._bRoot ? 0u : getNodeOf( target )._info._states );
@@ -688,7 +696,9 @@ namespace sw
                     dbus_message_iter_close_container( &iter, &array );
                 }
                 else if ( member == "GetApplication" )
+                {
                     appendRef( &iter, _busName, kRootPath );
+                }
                 else if ( member == "GetInterfaces" )
                 {
                     DBusMessageIter array;
@@ -706,7 +716,9 @@ namespace sw
                     dbus_message_iter_close_container( &iter, &array );
                 }
                 else
+                {
                     bOk = false;
+                }
                 if ( bOk )
                     dbus_connection_send( _pBus, pRep, nullptr );
                 dbus_message_unref( pRep );
@@ -781,7 +793,9 @@ namespace sw
                     dbus_message_iter_close_container( &iter, &sub );
                 }
                 else
+                {
                     bOk = false;
+                }
                 if ( bOk )
                     dbus_connection_send( _pBus, pRep, nullptr );
                 dbus_message_unref( pRep );

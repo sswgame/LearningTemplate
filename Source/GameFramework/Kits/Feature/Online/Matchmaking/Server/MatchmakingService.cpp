@@ -201,9 +201,13 @@ namespace sw
         for ( const PartyLobbyNotification& notification : _listPartyNotificationScratch )
         {
             if ( notification._pushKind == MatchmakingMethod::PartyInvited::kKind )
+            {
                 push( host, notification._recipientID, notification._pushKind, notification._invite );
+            }
             else if ( notification._pushKind == MatchmakingMethod::Lobby::kKind )
+            {
                 push( host, notification._recipientID, notification._pushKind, notification._lobby );
+            }
             else
             {
                 push( host, notification._recipientID, notification._pushKind, notification._party );

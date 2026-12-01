@@ -230,9 +230,13 @@ namespace sw
         for ( XMLNode child = node.findChild(); child; child = child.findNextSibling() )
         {
             if ( child.isNamed( "Learn" ) )
+            {
                 bValid = GameDataXML::readInto( child, context, def._listLearn ) && bValid;
+            }
             else if ( child.isNamed( "Evolve" ) )
+            {
                 bValid = GameDataXML::readInto( child, context, def._listEvolution ) && bValid;
+            }
             else
             {
                 context.addError( "MonsterCollectorCatalog.SpeciesUnknownChild", "species '%#' has an unknown child <%#>", def._id.c_str(), child.getName() );

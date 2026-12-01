@@ -197,11 +197,17 @@ namespace sw
                 SW_LOG_INFO_ID( "KartRacing.Go", "[KartRacing] go" );
             }
             else if ( event._kind == KartRaceEvent::Kind::LapCompleted && event._racer.has_value() )
+            {
                 SW_LOG_INFO_ID( "KartRacing.Lap", "[KartRacing] kart %# finished lap %# in %# s", *event._racer, event._value, event._time );
+            }
             else if ( event._kind == KartRaceEvent::Kind::Finished && event._racer.has_value() )
+            {
                 SW_LOG_INFO_ID( "KartRacing.Finished", "[KartRacing] kart %# took place %# in %# s", *event._racer, event._value, event._time );
+            }
             else if ( event._kind == KartRaceEvent::Kind::RaceEnded )
+            {
                 SW_LOG_INFO_ID( "KartRacing.Ended", "[KartRacing] race over - the player took place %#", getPlayerFinishPlace() );
+            }
         }
     }
 

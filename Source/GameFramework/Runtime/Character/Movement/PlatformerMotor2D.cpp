@@ -549,9 +549,7 @@ namespace sw
         io.value( _dashCooldown );
         io.value( _dropThrough );
         if ( io.isReading() )
-        {
             _events = 0;
-        }
     }
 
 } // namespace sw

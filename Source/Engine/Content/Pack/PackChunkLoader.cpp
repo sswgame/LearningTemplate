@@ -56,7 +56,9 @@ namespace sw
                 if ( state == FileState::Unknown )
                 {
                     if ( IContentFileSource::getCurrent().isFile( _packs.makePackPath( packName ) ) )
+                    {
                         state = FileState::Local;
+                    }
                     else if ( _pSource != nullptr )
                     {
                         state = FileState::Fetching;

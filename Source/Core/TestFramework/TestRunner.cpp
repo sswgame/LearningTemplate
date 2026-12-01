@@ -801,7 +801,9 @@ namespace sw::test
         }
         const expected<int32> waited = process.waitForExit();
         if ( waited.has_value() )
+        {
             result._exitCode = *waited;
+        }
         else
         {
             StringBuilder<constant::buffer::kMax512> waitError;
@@ -1328,7 +1330,9 @@ namespace sw::test
                 }
                 ++ranCount;
                 if ( bSkipped )
+                {
                     ++skippedCount;
+                }
                 else if ( bPassed == false )
                 {
                     ++failedCount;

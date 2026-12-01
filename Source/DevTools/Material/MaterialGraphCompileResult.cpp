@@ -949,7 +949,9 @@ namespace sw
                         const string             shadingModelText = readSettingText( kind, node, "ShadingModel" );
                         const ShadingModelEntry* pShadingModel    = findShadingModel( shadingModelText );
                         if ( pShadingModel != nullptr )
+                        {
                             _pShadingModel = pShadingModel;
+                        }
                         else
                         {
                             string message{ "ShadingModel '" };
@@ -1342,16 +1344,21 @@ namespace sw
                         switch ( kind.getRole() )
                         {
                             case MaterialGraphNodeRole::Snippet:
+                            {
                                 // 화면 입력(장면 색 · 깊이 · G버퍼)은 후처리 그래프만 읽는다 — 표면 셰이더에는 그 입력이 없어 컴파일이 멈춘다. 펼침은 그대로 해 등록 오타도 잡는다.
                                 if ( _bPostProcess == false && string_view( kind.getCategory() ) == "Post Process" )
                                     report( scope, node._name, "DomainMismatch", "a Post Process input node needs a PostProcessOutput graph" );
                                 emitSnippet( graph, listResult, node, kind, scope, listResult[nodeIndex] );
                                 break;
+                            }
                             case MaterialGraphNodeRole::Output:
+                            {
                                 emitOutput( graph, listResult, node, kind, scope );
                                 _bLayerPhase = true; // 뒤에 오는 노드는 층과 그 마스크뿐이다(뿌리 차례)
                                 break;
+                            }
                             case MaterialGraphNodeRole::Layer:
+                            {
                                 // 층은 표면 칸(BaseColor · Roughness …) 위에 쌓는다 — 후처리 출력에는 그 칸이 없다.
                                 if ( _bPostProcess )
                                 {
@@ -1360,12 +1367,17 @@ namespace sw
                                 }
                                 emitLayer( graph, listResult, node, kind, scope );
                                 break;
+                            }
                             case MaterialGraphNodeRole::Subgraph:
+                            {
                                 emitSubgraph( graph, listResult, node, scope, listResult[nodeIndex] );
                                 break;
+                            }
                             case MaterialGraphNodeRole::Custom:
+                            {
                                 emitCustom( graph, listResult, node, kind, scope, listResult[nodeIndex] );
                                 break;
+                            }
                             case MaterialGraphNodeRole::GraphInput:
                             {
                                 const string pinName = readSettingText( kind, node, "Name" );

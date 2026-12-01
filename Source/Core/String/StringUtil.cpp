@@ -224,7 +224,9 @@ namespace sw
             static void appendUTF8( string& out, const uint32 codepoint )
             {
                 if ( codepoint <= 0x7F )
+                {
                     out.push_back( static_cast<utf8>( codepoint ) );
+                }
                 else if ( codepoint <= 0x7FF )
                 {
                     out.push_back( static_cast<utf8>( 0xC0 | ( codepoint >> 6 ) ) );

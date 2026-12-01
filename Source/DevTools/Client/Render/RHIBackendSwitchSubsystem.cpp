@@ -87,7 +87,9 @@ namespace sw
                     }
                 }
                 else
+                {
                     (void)AutomationBackendSteps::tryParseBackend( requested, backend ); // 검사에서 확인했다
+                }
                 if ( committed == backend && pSwitcher->isSwapPending() == false )
                 {
                     SW_LOG_INFO_ID( "RHIBackendSwitchSubsystem.Already", "%# -> already on %#", step.describe().c_str(), RHI::getBackendTypeName( backend ) );
@@ -125,17 +127,13 @@ namespace sw
                         return DevCommandFailure::make( replyBuilder.view() );
                     }
                     if ( pSwitcher == nullptr || pSwitcher->removeDeviceAfterDriverWaitForTest( static_cast<uint32>( waitMilliseconds ) ) == false )
-                    {
                         return DevCommandFailure::make( "no backend switcher or render thread in this run" );
-                    }
                     StringBuilder<constant::buffer::kMax256> replyBuilder;
                     replyBuilder.appendFormat( "next render frame waits %# ms where the fence wait is, then removes the device", waitMilliseconds );
                     return string( replyBuilder.view() );
                 }
                 if ( pSwitcher == nullptr || pSwitcher->removeDeviceForTest() == false )
-                {
                     return DevCommandFailure::make( "this backend cannot remove its device on request (DirectX 12 only)" );
-                }
                 return "device removed";
             }
 

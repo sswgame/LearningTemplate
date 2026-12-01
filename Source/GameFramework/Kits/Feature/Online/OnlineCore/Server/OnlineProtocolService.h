@@ -463,7 +463,9 @@ namespace sw
         static int32 getResultIndex( const TReply& reply )
         {
             if constexpr ( OnlineReplyHasResult<TReply>::value )
+            {
                 return static_cast<int32>( reply._result );
+            }
             else
             {
                 (void)reply;

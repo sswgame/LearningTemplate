@@ -106,8 +106,10 @@ namespace sw
             if ( _listEntry[index]._name != name || _listEntry[index]._bReleased == SW_TRUE )
                 continue;
             if ( _listPending[index]._listConnection.empty() == false )
+            {
                 SW_LOG_WARNING_ID( "MinigameReplication.NotEveryoneReady", "Minigame '%#' starts while %# connections have not read its map - they add it when they have", name,
                                    static_cast<uint32>( _listPending[index]._listConnection.size() ) );
+            }
             _listPending[index]._listConnection.clear();
             _listEntry[index]._bReleased = SW_TRUE;
             _bChanged                    = SW_TRUE;
@@ -120,7 +122,9 @@ namespace sw
             return;
         writeState();
         if ( _bChanged == SW_TRUE )
+        {
             (void)_writer.send( *_pPeers, NetSendTarget::all() ); // 방금 들어온 연결도 월드 안이라 함께 받는다
+        }
         else
         {
             for ( const int32 connectionID : _joining.getConnections() )

@@ -127,7 +127,9 @@ namespace sw
             state._lodGrade          = 0;
         }
         else if ( pBoneLOD != nullptr )
+        {
             state._boneLODLevel = static_cast<uint8>( pBoneLOD->selectLevel( state._screenSize ) );
+        }
         state._bVertexAnimation = ( settings._vertexAnimationScreenSize > 0.0f && state._screenSize < settings._vertexAnimationScreenSize ) ? SW_TRUE : SW_FALSE;
         return state;
     }

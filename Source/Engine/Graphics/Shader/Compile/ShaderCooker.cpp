@@ -114,7 +114,9 @@ namespace sw
                 listSorted.push_back( string( defineBuilder.view() ) );
             }
             else
+            {
                 listSorted.push_back( define );
+            }
         }
         VectorUtil::sort( listSorted );
         return listSorted;

@@ -65,9 +65,13 @@ namespace sw
             switch ( ReflectBuiltinInfo::getBuiltinClass( builtinIndex ) )
             {
                 case ReflectBuiltinClass::Bool:
+                {
                     return ArgumentKind::Bool;
+                }
                 case ReflectBuiltinClass::Text:
+                {
                     return ArgumentKind::Text;
+                }
                 case ReflectBuiltinClass::Number:
                 {
                     if ( builtinIndex == ReflectBuiltinIndex::kuint64 )
@@ -78,7 +82,9 @@ namespace sw
                 }
                 case ReflectBuiltinClass::None:
                 case ReflectBuiltinClass::Other:
+                {
                     break;
+                }
             }
             return ArgumentKind::None;
         }
@@ -147,7 +153,9 @@ namespace sw
                     return true;
                 }
                 case ArgumentKind::None:
+                {
                     break;
+                }
             }
             return false;
         }
@@ -196,7 +204,9 @@ namespace sw
                     return true;
                 }
                 case ArgumentKind::None:
+                {
                     break;
+                }
             }
             return false;
         }

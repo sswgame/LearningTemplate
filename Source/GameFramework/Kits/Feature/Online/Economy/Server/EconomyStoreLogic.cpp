@@ -723,7 +723,9 @@ namespace sw
             {
                 // 지급 전에 환불이 왔다. 상태(부분 환불이면 돌려준 수)만 남겨 뒤에 온 지급을 막거나 그 수를 빼게 한다. 지급도 이 레코드를 읽은 버전으로 쓰므로 먼저 커밋한 쪽이 이기고 다른 쪽은 다시 읽는다
                 if ( bUnits == false )
+                {
                     next = Internal::makeReceipt( Internal::ReceiptState::RefundedFirst );
+                }
                 else
                 {
                     next._state                   = Internal::ReceiptState::PartialRefundFirst;
@@ -833,7 +835,9 @@ namespace sw
                     serviceResult = LedgerTransferResult{};
                 }
                 else if ( staged != LedgerResult::Ok )
+                {
                     return Ledger::toRequestResult<EconomyResult>( staged );
+                }
             }
             const ServiceStoreResult committed = attempt.commit( transaction );
             if ( committed == ServiceStoreResult::Ok )

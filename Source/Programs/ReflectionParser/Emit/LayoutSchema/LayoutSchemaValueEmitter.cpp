@@ -432,13 +432,9 @@ namespace sw
                 const bool                                bVector = type._kind == LayoutValueKind::Vector;
                 StringBuilder<constant::buffer::kMax2048> call;
                 if ( bVector )
-                {
                     call.appendFormat( "::sw::LayoutFieldDesc::makeVector( %#, %#u, &::sw::LayoutVectorOpsOf< %# >::kInstance", site._offsetExpr, site._pProp->_maxCount, site._typeExpr );
-                }
                 else
-                {
                     call.appendFormat( "::sw::LayoutFieldDesc::makeStaticArray( %#, &::sw::LayoutArrayOpsOf< %# >::kInstance", site._offsetExpr, site._typeExpr );
-                }
                 LayoutSchemaNode node( string( call.view() ), LayoutSchemaNode::ChildArgs::Element );
                 outCanonical.append( bVector ? "vec<" : "arr<" );
                 emitValue( state, makeElementSite( site ), *type._element, outCanonical, node._listChild );

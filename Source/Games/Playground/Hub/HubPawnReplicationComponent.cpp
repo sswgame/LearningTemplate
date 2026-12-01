@@ -389,7 +389,9 @@ namespace sw
                 pRemote->receiveIntent( inputTick, bOwnPawn ? input._intent : input._intent.makeLookOnly() );                                        // 상호작용(타기 · 내리기)은 이 의도로 서버의 폰이 한다
             state = simulateTick( manager, hub, *pObject, state, input, pawn._avatarID, CharacterMotionPass::Live, std::move( previousFloorTick ) ); // 바닥은 앞 명령의 바닥 틱에서 싣는다
             if ( hub.findServer()->moveAvatar( pawn._avatarID, Internal::getPosition( state ), StepSeconds{ getTickDeltaTime() }, state._mountNumber != 0 ) == HubActionResult::Ok )
+            {
                 pawn._acceptedPosition = Internal::getPosition( state );
+            }
             else
             {
                 Internal::placeAtRest( state, pawn._acceptedPosition ); // 이동기 밖에서 옮겨졌다(순간이동 · 발사) — 규칙이 받은 마지막 자리로 되돌린다
@@ -402,10 +404,14 @@ namespace sw
         if ( lastTick.has_value() == false )
             return; // 입력이 오지 않았다 — 언리얼 서버처럼 원격 폰은 입력이 올 때까지 그 자리다
         if ( writeState( state, _bytesScratch ) )
+        {
             (void)_server.setOwnerState( pawn._connectionID, *lastTick, _bytesScratch ); // 상태는 상한(작은 고정 크기) 안이다
+        }
         else
+        {
             SW_LOG_ERROR_ID( "Hub.PawnStateOutOfRange", "[Hub] the pawn of avatar %# is outside the replicated range (%#, %#, %#) - not sent this tick", pawn._avatarID,
                              Internal::getPosition( state )._value._x, Internal::getPosition( state )._value._y, Internal::getPosition( state )._value._z );
+        }
     }
 
     void HubPawnReplicationComponent::publishPoses( GameObjectManager& manager )
@@ -683,9 +689,13 @@ namespace sw
                 yaw      = MathUtil::wrapAngle( yaw + floorRotation.getEulerAngles()._y );
             }
             else if ( floorNumber == 0 )
+            {
                 position = manager.getWorldOrigin().toLocal( position );
+            }
             else
+            {
                 continue; // 이 씬에 없는 바닥이다 — 데이터가 어긋났다(번호는 씬의 같은 목록이다)
+            }
             if ( bMount )
             {
                 const uint32            mountIndex = netObjectID - kMountNetObjectIDBase;

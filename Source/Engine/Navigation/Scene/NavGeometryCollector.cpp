@@ -63,8 +63,10 @@ namespace sw
                             bAreaSet                   = true;
                             const optional<uint8> area = settings.findAreaIndex( pModifier->getAreaName() );
                             if ( area.has_value() == false )
+                            {
                                 SW_LOG_ERROR_ID( "SceneNavigationSubsystem.NavMeshModifierNamesUnknown", "NavMesh modifier on '%#' names unknown area '%#' - baked as plain ground", pCurrent->getName().c_str(),
                                                  pModifier->getAreaName().c_str() );
+                            }
                             result._area = area.value_or( uint8{ 0 } );
                         }
                     }
@@ -271,7 +273,9 @@ namespace sw
                             mesh = load.get();
                         }
                         else
+                        {
                             mesh = MeshCache::acquire( sourceID, MeshCPUAccess::Keep );
+                        }
                         if ( mesh == nullptr )
                             return; // 파일을 다시 읽지 못했다(캐시가 알렸다)
                     }

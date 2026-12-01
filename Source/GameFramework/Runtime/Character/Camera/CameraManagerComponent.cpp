@@ -60,8 +60,10 @@ namespace sw
         GameObject*        pOwner   = getOwner();
         GameObjectManager* pManager = pOwner != nullptr ? pOwner->getMutableManager() : nullptr;
         if ( pManager != nullptr )
+        {
             _shakeSubscription = pManager->getCameraRegistry().getShakeChannel().add(
                 SW_DELEGATE_METHOD( CameraShakeRequestCallback, &CameraManagerComponent::onCameraShakeRequested, this ) );
+        }
     }
 
     void CameraManagerComponent::onEndPlay()

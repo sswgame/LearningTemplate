@@ -194,9 +194,7 @@ namespace sw
         io.value( _turnOrder ); // 리플렉션 밖 값 — 자기 `serializeState` 가 있는 차례와 난수
         io.value( _random );
         if ( io.isReading() && io.isOk() )
-        {
             io.check( hasValidCombatantIDs( _listInvestigator ) && isStateConsistent() );
-        }
     }
 
 } // namespace sw

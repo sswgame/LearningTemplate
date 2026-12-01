@@ -474,7 +474,9 @@ namespace sw
                     ++pMessage->_backoffShift;
             }
             else if ( pMessage->_channel == NetChannelKind::ReliableUnordered )
+            {
                 recordFlow( pMessage->_channel, messageID, pMessage->_buffer.data(), pMessage->_buffer.size(), NetFlowDirection::Send ); // 재전송은 같은 메시지라 처음만 찍는다
+            }
             pMessage->_lastSentTime                    = body._time;
             pMessage->_bResendNow                      = SW_FALSE;
             sent._arrReliableID[sent._reliableCount++] = messageID;

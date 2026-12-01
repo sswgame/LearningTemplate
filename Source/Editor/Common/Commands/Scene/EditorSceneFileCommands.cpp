@@ -82,9 +82,13 @@ namespace sw::editor
                 ws.clearPendingSceneAction();
                 // 실패는 각 함수가 알린다. 씬을 읽지 못했거나 플레이 중일 때가 해당한다.
                 if ( action == EditorPendingSceneAction::Load )
+                {
                     (void)EditorSceneFileCommands::loadSceneWithoutPrompt( path ); // 실패는 loadSceneWithoutPrompt 가 알린다
+                }
                 else if ( action == EditorPendingSceneAction::New )
+                {
                     (void)EditorSceneFileCommands::tryCreateNewScene(); // 실패는 tryCreateNewScene 이 알린다(플레이 중)
+                }
                 else if ( action == EditorPendingSceneAction::Quit )
                 {
                     // 선택(②): 창 호스트는 헤드리스 실행에 없다. 닫을 창이 없으면 종료 요청도 할 일이 없다.
@@ -396,17 +400,23 @@ namespace sw::editor
                     switch ( request._kind )
                     {
                         case EditorSceneFileRequestKind::Open:
+                        {
                             (void)EditorSceneFileCommands::tryOpenScene( request._path ); // 실패는 tryOpenScene 이 알린다
                             break;
+                        }
                         case EditorSceneFileRequestKind::SaveAs:
+                        {
                             EditorSceneFileCommandsInternal::saveSceneAsRequested( request._path );
                             break;
+                        }
                         case EditorSceneFileRequestKind::UnsavedChoice:
+                        {
                             // 저장 · 버리기 · 이어지는 동작(열기 · 새 씬 · 종료)은 모두 편집 씬의 일이다 — 플레이 중(창을 띄운 뒤의 Play, 플레이 중 종료)이면 먼저 멈춰 되돌린다.
                             if ( EditorSessionPolicy::shouldProceedWithAction( request._choice ) )
                                 EditorPlaySessionSubsystem::stop( key );
                             EditorSceneFileCommands::applyUnsavedSceneChoice( request._choice );
                             break;
+                        }
                     }
                 }
             }

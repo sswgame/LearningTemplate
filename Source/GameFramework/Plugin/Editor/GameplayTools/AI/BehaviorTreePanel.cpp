@@ -344,27 +344,37 @@ namespace sw::editor
         // 캔버스의 한 줄 요약. 칸은 종류의 스키마 값에 있다.
         const BehaviorConditionDecoratorParams* pDecorator = node._params.find<BehaviorConditionDecoratorParams>();
         if ( pDecorator != nullptr )
+        {
             ImGui::TextDisabled( "%s", pDecorator->_test.c_str() );
+        }
         else
         {
             const BehaviorConditionParams* pCondition = node._params.find<BehaviorConditionParams>();
             if ( pCondition != nullptr )
+            {
                 ImGui::TextDisabled( "%s", pCondition->_test.c_str() );
+            }
             else
             {
                 const BehaviorTimedParams* pTimed = node._params.find<BehaviorTimedParams>();
                 if ( pTimed != nullptr )
+                {
                     ImGui::TextDisabled( "%.2f s", pTimed->_durationSeconds.toSeconds() );
+                }
                 else
                 {
                     const BehaviorRepeatParams* pRepeat = node._params.find<BehaviorRepeatParams>();
                     if ( pRepeat != nullptr )
+                    {
                         ImGui::TextDisabled( "x%d", pRepeat->_count );
+                    }
                     else
                     {
                         const BehaviorMoveToParams* pMove = node._params.find<BehaviorMoveToParams>();
                         if ( pMove != nullptr )
+                        {
                             ImGui::TextDisabled( "-> %s", pMove->_key.c_str() );
+                        }
                         else
                         {
                             const BehaviorSubTreeParams* pSubTree = node._params.find<BehaviorSubTreeParams>();

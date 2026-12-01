@@ -307,7 +307,9 @@ namespace sw
                     return true;
                 }
                 else
+                {
                     return false;
+                }
             }
             if ( in._typeName == getReflectTypeName<T>() )
             {
@@ -315,7 +317,9 @@ namespace sw
                 return true;
             }
             if constexpr ( ReflectBuiltinOf<T>::kIndex != ReflectBuiltinIndex::kNone )
+            {
                 return ReflectBuiltinInfo::convertToBuiltin( in, ReflectBuiltinOf<T>::kIndex, outValue );
+            }
             else if constexpr ( std::is_enum_v<T> )
             {
                 int64 raw{ 0 };
@@ -325,7 +329,9 @@ namespace sw
                 return true;
             }
             else
+            {
                 return false;
+            }
         }
 
         static constexpr ReflectTypeOps kOps{ &getReflectTypeName<T>, &convert, ReflectBuiltinOf<T>::kIndex, std::is_enum_v<T> ? SW_TRUE : SW_FALSE };

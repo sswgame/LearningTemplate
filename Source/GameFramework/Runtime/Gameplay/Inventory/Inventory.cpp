@@ -497,9 +497,7 @@ namespace sw
         InventorySlot& slot = inoutSlot;
         {
             if ( io.isReading() )
-            {
                 slot = InventorySlot{};
-            }
             io.value( slot._itemID );
             io.value( slot._count );
             io.value( slot._durability );
@@ -516,9 +514,7 @@ namespace sw
                 io.value( value._option );
                 io.value( value._number );
                 if ( io.isReading() )
-                {
                     values.setValue( value );
-                }
             }
             io.list( slot._listDetachedPart );
             if ( io.isReading() )

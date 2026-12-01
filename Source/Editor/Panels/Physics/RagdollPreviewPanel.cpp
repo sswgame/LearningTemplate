@@ -472,7 +472,9 @@ namespace sw::editor
                     ImGui::Text( "%.2f %s", body._weight, body._bDynamic != SW_FALSE ? "dynamic" : "kinematic" );
                 }
                 else
+                {
                     ImGui::TextDisabled( "-" );
+                }
             }
         }
         EditorAutomationMarks::record( "ragdoll.bodyTable" );

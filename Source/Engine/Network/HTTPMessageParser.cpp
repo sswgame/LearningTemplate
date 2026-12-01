@@ -359,9 +359,13 @@ namespace sw
         else
         {
             if ( head._method == "GET" )
+            {
                 _method = HTTPMethod::Get;
+            }
             else if ( head._method == "POST" )
+            {
                 _method = HTTPMethod::Post;
+            }
             else
             {
                 fail( "unsupported method", HTTPConstant::kStatusMethodNotAllowed );
@@ -383,14 +387,20 @@ namespace sw
         switch ( head._framing )
         {
             case HTTPBodyFraming::None:
+            {
                 _phase = Phase::Done;
                 break;
+            }
             case HTTPBodyFraming::Chunked:
+            {
                 _phase = Phase::ChunkSize;
                 break;
+            }
             case HTTPBodyFraming::UntilClose:
+            {
                 _phase = Phase::UntilClose;
                 break;
+            }
             case HTTPBodyFraming::ContentLength:
             {
                 if ( head._contentLength > static_cast<uint64>( _maxBodyBytes ) )

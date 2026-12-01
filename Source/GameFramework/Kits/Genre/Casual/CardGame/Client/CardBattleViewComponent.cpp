@@ -127,10 +127,12 @@ namespace sw
 
         _enemyViews.begin();
         if ( battle.getPhase() != MatchResult::Win )
+        {
             (void)_enemyViews.show( manager, _enemyPrefab, AbsolutePosition{
                                                                float3{ 0.0f, 0.0f, Internal::kEnemyZ }
             },
                                     float3{ 1.0f, 1.0f, 1.0f }, MathUtil::kPi, _enemyColor );
+        }
         _enemyViews.end( manager );
     }
 

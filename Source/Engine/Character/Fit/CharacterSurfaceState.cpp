@@ -71,7 +71,9 @@ namespace sw
                 reader.addError( "Character.SurfaceChannelRepeated", child, message );
             }
             else
+            {
                 _listChannel.push_back( channel );
+            }
         }
     }
 

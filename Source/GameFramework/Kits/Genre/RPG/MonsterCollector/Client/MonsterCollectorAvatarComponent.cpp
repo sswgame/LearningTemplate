@@ -194,11 +194,17 @@ namespace sw
         updateMoveSlot( director, input.getVector2D( _moveAction )._x );
         // 쓸 수 없는 명령(빈 볼 · 교체 대기 중의 기술)은 디렉터가 거절하고 판은 그대로다.
         if ( input.wasActionTriggered( _attackAction ) )
+        {
             (void)director.submitAttack( _moveSlot );
+        }
         else if ( input.wasActionTriggered( _ballAction ) )
+        {
             (void)director.submitBall();
+        }
         else if ( input.wasActionTriggered( _runAction ) )
+        {
             (void)director.submitRun();
+        }
         else if ( input.wasActionTriggered( _switchAction ) )
         {
             const int32 active    = director.getBattle().getActiveIndex( MonsterBattle::kPlayerTeam );

@@ -30,9 +30,7 @@ namespace sw::editor
                 if ( StringUtil::parseFloat( listArgument[0], durationSec ) == false )
                     durationSec = 0.0f; // 숫자가 아니면 아래 검사가 양수가 아니라고 답한다
                 if ( durationSec <= 0.0f )
-                {
                     return DevCommandFailure::make( "the duration must be a positive number of seconds" );
-                }
                 StringBuilder<constant::buffer::kMax512> message;
                 message.append( listArgument[1] );
                 for ( size_t index = 2; index < listArgument.size(); ++index )

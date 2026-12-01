@@ -109,20 +109,28 @@ namespace sw::editor
         switch ( result )
         {
             case EditorPlacementDropResult::Opened:
+            {
                 ++inoutStats._openedCount;
                 break;
+            }
             case EditorPlacementDropResult::Refused:
+            {
                 inoutStats._surface = ghost._hit._surface;
                 ++inoutStats._refusedCount;
                 break;
+            }
             case EditorPlacementDropResult::Placed:
+            {
                 inoutStats._surface      = ghost._hit._surface;
                 inoutStats._lastPosition = ghost._hit._position;
                 inoutStats._lastYaw      = inoutStats._yaw;
                 ++inoutStats._placedCount;
                 break;
+            }
             case EditorPlacementDropResult::Blocked:
+            {
                 break;
+            }
         }
     }
 

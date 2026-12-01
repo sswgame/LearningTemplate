@@ -131,20 +131,28 @@ namespace sw
                 switch ( pInfo->_type )
                 {
                     case GlobalVariableType::Int32:
+                    {
                         outValue.setNumber( static_cast<float64>( pInfo->getValue<int32>() ) );
                         return true;
+                    }
                     case GlobalVariableType::Float:
+                    {
                         outValue.setNumber( static_cast<float64>( pInfo->getValue<float32>() ) );
                         return true;
+                    }
                     case GlobalVariableType::Boolean:
                     case GlobalVariableType::Enum:
                     case GlobalVariableType::String:
                     case GlobalVariableType::DiskPath:
+                    {
                         outValue.setText( pInfo->getValueAsString() );
                         return true;
+                    }
                     case GlobalVariableType::Secret:
                     case GlobalVariableType::Count:
+                    {
                         break;
+                    }
                 }
                 outValue.setText( "a secret variable has no readable value" );
                 return false;

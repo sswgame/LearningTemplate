@@ -559,13 +559,9 @@ namespace sw
         {
             string pendingText;
             if ( GlobalVariableTypeTable::getRow( pInfo->_type )._readCommandLineArgument( *pCommandLineManager, *pInfo, pendingText ) )
-            {
                 pInfo->notifyValueChanged();
-            }
             else if ( pendingText.empty() == false )
-            {
                 listPendingText.emplace_back( name, std::move( pendingText ) );
-            }
         }
         if ( listPendingText.empty() )
             return;

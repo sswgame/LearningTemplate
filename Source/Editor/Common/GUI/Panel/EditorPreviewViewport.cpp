@@ -57,7 +57,9 @@ namespace sw::editor
                 _freeEye += forward * ( pointer._wheel * EditorPreviewViewportViewInternal::kFreeMoveMetersPerWheel );
             }
             else if ( pointer._wheel != 0.0f )
+            {
                 _orbitDistance = EditorOrbitMath::dolly( _orbitDistance, pointer._wheel, EditorPreviewViewportViewInternal::kMinDistance );
+            }
             if ( pointer.isDown( EditorMouseButton::Middle ) )
             {
                 // 시선 f 는 눈에서 대상으로, 오른쪽은 위쪽 축과 f 의 외적(왼손 좌표계), 카메라 위쪽은 f 와 오른쪽의 외적이다.

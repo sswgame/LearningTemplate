@@ -95,7 +95,9 @@ namespace sw::editor
             }
             const expected<int32> waited = pProcess->waitForExit();
             if ( waited.has_value() )
+            {
                 result._exitCode = *waited;
+            }
             else // 종료 코드는 없음으로 두고 까닭을 출력 끝 줄에 남긴다
             {
                 StringBuilder<constant::buffer::kMax256> lineBuilder;

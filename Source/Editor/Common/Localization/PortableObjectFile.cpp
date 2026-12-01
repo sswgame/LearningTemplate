@@ -96,7 +96,9 @@ namespace sw
                     _projectName = PortableObjectFileInternal::findHeaderField( _current._translation, "X-Localization-Project" );
                 }
                 else if ( _bHasSource )
+                {
                     _listEntry.push_back( std::move( _current ) );
+                }
                 _current         = PortableObjectEntry{};
                 _bHasSource      = false;
                 _bHasTranslation = false;
@@ -128,7 +130,9 @@ namespace sw
                             return "bad #| msgid";
                     }
                     else if ( _field == PortableObjectField::PreviousSource && PortableObjectFileInternal::appendQuoted( rest, _current._previousSource ) == false )
+                    {
                         return "bad #| continuation";
+                    }
                 }
                 else if ( StringUtil::startsWith( line, "#." ) )
                 {
@@ -148,7 +152,9 @@ namespace sw
                     _field = PortableObjectField::None;
                 }
                 else if ( StringUtil::startsWith( line, "msgid_plural" ) || StringUtil::startsWith( line, "msgstr[" ) )
+                {
                     return "msgid_plural is not used - plurals are ICU {n, plural, ...} inside one msgid";
+                }
                 else if ( StringUtil::startsWith( line, "msgctxt " ) )
                 {
                     _field = PortableObjectField::Context;
@@ -182,7 +188,9 @@ namespace sw
                         return "string continuation without a keyword";
                 }
                 else
+                {
                     return "unknown line";
+                }
                 return nullptr;
             }
         };

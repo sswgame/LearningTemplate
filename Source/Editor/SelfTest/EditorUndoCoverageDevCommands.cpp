@@ -150,8 +150,10 @@ namespace sw::editor
                     return false;
                 }
                 if ( indexAfter > indexBefore + 1 )
+                {
                     SW_LOG_ERROR_ID( "Editor.UndoCoverageSteps", "Undo coverage: '%#' pushed %# undo steps for one run (its transaction did not group them)", commandID.c_str(),
                                      static_cast<uint64>( indexAfter - indexBefore ) );
+                }
                 while ( stack.getCurrentIndex() > indexBefore && stack.undo() ) // 거절되면(열린 편집) 멈춘다 — 아래 해시 비교가 실패로 알린다
                 {
                 }
@@ -172,9 +174,7 @@ namespace sw::editor
             {
                 GameObjectManager* pManager = editor::getActiveObjectManager();
                 if ( pManager == nullptr )
-                {
                     return DevCommandFailure::make( "no edited scene" );
-                }
                 CommandStack&           stack    = editor::getSubsystem<CommandStack>(); // 필수 - 에디터 서브시스템이다
                 EditorCommandSubsystem& registry = EditorCommandSubsystem::getInEditorScope();
 
@@ -416,9 +416,7 @@ namespace sw::editor
                 GameObjectManager* pManager = editor::getActiveObjectManager();
                 uint64             count    = 0;
                 if ( pManager == nullptr || listArgument.size() != 1 || StringUtil::parseUint64( listArgument[0], count ) == false || count == 0 )
-                {
                     return DevCommandFailure::make( "usage: editor.undoScaleScene <count> (needs an edited scene)" );
-                }
                 const hashed_string name( "UndoScale" );
                 vector<GameObject*> listObject;
                 listObject.reserve( static_cast<size_t>( count ) );

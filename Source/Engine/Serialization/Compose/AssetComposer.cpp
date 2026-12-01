@@ -553,10 +553,12 @@ namespace sw
                         return DataCatalogInheritance::flattenIfListed( text, id, source, outbComposed, outText );
                     }
                     case AssetComposeContext::ParentRule::KnownSchema:
+                    {
                         if ( DataInheritance::findBasePath( text ).empty() )
                             return true;
                         outbComposed = true;
                         return flattenFromAssets( text, id, context._pfnMakeSchema(), outText );
+                    }
                     case AssetComposeContext::ParentRule::KnownType:
                     {
                         if ( DataInheritance::findBasePath( text ).empty() )
@@ -588,11 +590,13 @@ namespace sw
                         return context._pfnMerge( text, id, source, outText );
                     }
                     case AssetComposeContext::ParentRule::RootName:
+                    {
                         if ( DataCatalogInheritance::flattenIfListed( text, id, *context._pSource, outbComposed, outText ) == false )
                             return false;
                         if ( outbComposed || DataInheritance::findBasePath( text ).empty() )
                             return true;
                         return flattenByRootName( text, id, *context._pSource, outText, outbComposed );
+                    }
                 }
                 return false;
             }
@@ -607,11 +611,17 @@ namespace sw
                 switch ( context._parentRule )
                 {
                     case AssetComposeContext::ParentRule::KnownSchema:
+                    {
                         return DataInheritance::flatten( layerText, layerID, context._pfnMakeSchema(), source, outText );
+                    }
                     case AssetComposeContext::ParentRule::KnownType:
+                    {
                         return DataInheritance::flatten( layerText, layerID, DataInheritanceSchema::makeFromType( *context._pTypeInfo ), source, outText );
+                    }
                     case AssetComposeContext::ParentRule::KnownMerge:
+                    {
                         return context._pfnMerge( layerText, layerID, source, outText );
+                    }
                     case AssetComposeContext::ParentRule::CatalogTable:
                     {
                         XMLDocument doc;
@@ -636,7 +646,9 @@ namespace sw
                         return false;
                     }
                     case AssetComposeContext::ParentRule::RootName:
+                    {
                         break;
+                    }
                 }
                 SW_LOG_ERROR_ID( "AssetLayer.CookContext", "Asset layer '%#' reached the pack cook - layers are composed at load", layerID );
                 return false;

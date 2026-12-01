@@ -147,8 +147,10 @@ namespace sw
         const bool        bConstants = constants.create( &device, Internal::kConstantBytes );
         expect( bConstants, "the constant buffer could not be created" );
         if ( bConstants )
+        {
             expect( factory.registerBindlessBufferSRV( RHIBufferSlice{ constants._buffer, Internal::kPastThePage, Internal::kConstantBytes } ) == kInvalidDescriptorIndex,
                     "a constant buffer slice past the page was registered (RHI.BadConstantBufferSlice)" );
+        }
         constants.release( &device );
 
         RHIGeometryBuffer empty;

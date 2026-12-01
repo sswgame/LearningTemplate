@@ -329,8 +329,10 @@ namespace sw
         }
         MaterialCache* const pCache = MaterialCache::findBound();
         if ( _bAwaitingColorSpace != SW_FALSE && pCache != nullptr )
+        {
             pCache->getCompletionWatch().watch( this, []( void* pOwner )
             { return static_cast<const Material*>( pOwner )->hasTextureAwaitingColorSpace() ? MaterialCompletionWatch::PollResult::Pending : MaterialCompletionWatch::PollResult::Complete; } );
+        }
         return true;
     }
 
@@ -744,7 +746,9 @@ namespace sw
             // 칸 형식은 셰이더가 정한다 — `.material` 에는 적지 않는다(언리얼 머티리얼 파라미터 · 유니티 ShaderLab Properties 도 칸 형식을 셰이더에서 얻는다). 리플렉션 전의 기본 형식(`getDefaultShaderTypeFor`)은 여기서 바뀐다.
             const MaterialPropertyKind reflected = MaterialPacking::shaderTypeFromReflectionName( var._type, var._size );
             if ( reflected != MaterialPropertyKind::Unknown )
+            {
                 prop._shaderType = reflected;
+            }
             else if ( MaterialPacking::computePackedSizeOf( prop._shaderType ) != 0 && MaterialPacking::computePackedSizeOf( prop._shaderType ) != var._size )
             {
                 SW_LOG_ERROR_ID( "Material.MaterialPropertySizeMismatch", "Material '%#' property '%#' size mismatch (shaderType %# bytes vs shader %#, %#)",
@@ -1096,7 +1100,9 @@ namespace sw
                     MaterialPermutation::appendUniqueDefine( outListDefine, entry._keyword );
             }
             else if ( entry._keywordOff.empty() == false )
+            {
                 MaterialPermutation::appendUniqueDefine( outListDefine, entry._keywordOff );
+            }
         }
 
         for ( const MaterialMultiCompile& mc : permutationDesc._listMultiCompile )

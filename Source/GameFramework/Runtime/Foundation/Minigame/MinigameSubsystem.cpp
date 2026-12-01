@@ -407,7 +407,9 @@ namespace sw
         deactivateScope();
         MinigameReturnPoint returnPoint{ MinigameEntranceReturn{} };
         if ( definition._entry == MinigameEntry::SubLevel )
+        {
             returnPoint = MinigameSubLevelReturn{ pScene->getSourcePath(), definition._name };
+        }
         else if ( makeSceneReturn( definition, returnPoint ) == false )
         {
             activateTop();
@@ -545,9 +547,13 @@ namespace sw
         {
             using T = std::decay_t<decltype( returnPoint )>;
             if constexpr ( std::is_same_v<T, MinigameSuspendedScene> )
+            {
                 return returnPoint._scenePath;
+            }
             else if constexpr ( std::is_same_v<T, MinigameEntranceReturn> )
+            {
                 return game::getSubsystem<GameSceneSubsystem>().getEntranceScene();
+            }
             else
             {
                 static_assert( std::is_same_v<T, MinigameSubLevelReturn>, "every return point kind has a way back" );
@@ -749,8 +755,10 @@ namespace sw
         // 같은 정의는 덮이기 전까지 켜져 있었다 — 다시 켜지 않으면(그 사이 기능 모듈이 내려갔다) 칸은 남기고 켜진 미니게임 없이 둔다(나가기는 그대로 된다).
         _pActive = activate( pTop->_definition, ActivationRole::Player );
         if ( _pActive == nullptr )
+        {
             SW_LOG_ERROR_ID( "MinigameSubsystem.CoveredNotActivated", "Minigame '%#' could not be activated again (see the messages above) - it stays stacked without its features",
                              pTop->_definition._name.c_str() );
+        }
     }
 
     void MinigameSubsystem::deactivateScope()

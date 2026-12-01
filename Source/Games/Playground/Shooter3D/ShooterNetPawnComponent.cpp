@@ -905,10 +905,14 @@ namespace sw
                 record._teleportCount                          = view._teleportCount;
                 collectBodyPoses( manager, *pObject, record._listBody );
                 if ( ShooterNetPawnComponentInternal::writeEnemy( view, _bytesScratch ) )
+                {
                     _server.setNetObject( view._netObjectID, kEnemyTypeID, _bytesScratch );
+                }
                 else
+                {
                     SW_LOG_ERROR_ID( "ShooterNetPawn.EnemyOutOfRange", "Enemy %# is outside the replicated range (%#, %#, %#) - not replicated this tick", view._netObjectID,
                                      view._position._value._x, view._position._value._y, view._position._value._z );
+                }
                 _interest.setNetObjectPosition( view._netObjectID, view._position );
                 _listNetObjectScratch.push_back( view._netObjectID );
             }

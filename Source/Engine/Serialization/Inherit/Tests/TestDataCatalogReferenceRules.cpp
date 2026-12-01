@@ -501,7 +501,9 @@ SW_TEST_CASE( DataCatalogReferencesTest, FieldTableMatchesReflection )
                 bGrown = true;
             }
             else if ( pRow != nullptr )
+            {
                 continue;
+            }
             if ( pRow == nullptr || pRow->_base != parentName )
             {
                 problem.clear();

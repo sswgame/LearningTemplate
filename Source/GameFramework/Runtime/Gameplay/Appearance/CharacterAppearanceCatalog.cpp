@@ -120,7 +120,9 @@ namespace sw
                         context.addError( "Appearance.ValueInvalid", "%#: preset '%#' slot '%#' item value '%#' has an invalid value", sourceName, presetID.c_str(), inoutSlot._slot.c_str(), parameter.c_str() );
                 }
                 else
+                {
                     context.addError( "Appearance.PresetItemValueShape", "%#: preset '%#' slot '%#' item value '%#' needs value / color / option", sourceName, presetID.c_str(), inoutSlot._slot.c_str(), parameter.c_str() );
+                }
             }
 
             static void readEquip( const XMLNode& node, CharacterAppearanceDef& inoutDef, ValidationContext& context, string_view sourceName )
@@ -257,16 +259,22 @@ namespace sw
                 const XMLNode node = parent.appendChild( "Value" );
                 node.appendAttribute( "name", value._parameter.c_str() );
                 if ( value._bHasNumber == SW_TRUE && value._min == value._max )
+                {
                     node.appendAttribute( "value", value._min );
+                }
                 else if ( value._bHasNumber == SW_TRUE )
                 {
                     node.appendAttribute( "min", value._min );
                     node.appendAttribute( "max", value._max );
                 }
                 else if ( value._listOption.size() == 1 )
+                {
                     node.appendAttribute( "option", value._listOption[0].c_str() );
+                }
                 else if ( value._listOption.empty() == false )
+                {
                     node.appendAttribute( "options", string_view( joinNames( value._listOption ) ) );
+                }
                 else
                 {
                     string colors;
@@ -359,8 +367,10 @@ namespace sw
                         case CustomizationKind::Color:
                         {
                             if ( value._listColor.empty() == false )
+                            {
                                 inoutSpec._customization.setColor( value._parameter,
                                                                    value._listColor[CharacterAppearanceCatalog::pickIndex( seed, key, static_cast<uint32>( value._listColor.size() ) )] );
+                            }
                             break;
                         }
                         case CustomizationKind::Choice:

@@ -188,8 +188,10 @@ namespace sw::editor
                             maxDiffer = MathUtil::max( maxDiffer, MathUtil::abs( ( &existing._11 )[element] - ( &inverseBind._11 )[element] ) );
                         }
                         if ( maxDiffer > 1e-3f )
+                        {
                             SW_LOG_WARNING_ID( "ModelImporter.GlTFJointDifferentBind", "glTF '%#': joint '%#' has different bind matrices in two skins - the first is used", sourcePath,
                                                ModelImportUtil::makeNodeName( data, *skin.joints[jointIndex] ).c_str() );
+                        }
                     }
                 }
 
@@ -512,7 +514,9 @@ namespace sw::editor
                     task._bCompressed = task._imported._clip.compressFrom( rawClip, *pCodec, animationCodecSettings, &task._imported._stats );
                 };
                 if ( pTaskManager != nullptr )
+                {
                     TaskSubsystem::parallelFor( pTaskManager, span<ClipTask>( listTask ), ParallelSchedule::serialBelow( 2 ), importClip );
+                }
                 else
                 {
                     for ( ClipTask& task : listTask )

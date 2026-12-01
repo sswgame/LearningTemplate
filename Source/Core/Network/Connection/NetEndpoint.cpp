@@ -919,10 +919,14 @@ namespace sw
                     {
                         // 챌린지를 받았으면 응답을, 아니면 요청을 다시 보낸다.
                         if ( slot._serverSalt != 0 )
+                        {
                             sendChallengeResponse( slot );
+                        }
                         else
+                        {
                             sendControl( slot, PacketKind::ConnectRequest, slot._clientSalt,
                                          ( static_cast<uint64>( _settings._gameID ) << 32 ) | _protocolID );
+                        }
                         slot._lastSendTime = now;
                     }
                     break;
@@ -1046,7 +1050,9 @@ namespace sw
         switch ( classifyPayloadToken( _role, PacketKind::Payload, pSlot, token, false ) )
         {
             case PayloadTokenResult::Accept:
+            {
                 break;
+            }
             case PayloadTokenResult::ResendResponse:
             {
                 // 이 패킷에 든 신뢰 메시지는 확인하지 않았으므로 서버가 다시 보낸다.
@@ -1282,7 +1288,9 @@ namespace sw
         switch ( classifyPayloadToken( _role, type, pSlot, token, true ) )
         {
             case PayloadTokenResult::Accept:
+            {
                 break;
+            }
             case PayloadTokenResult::ResendResponse:
             {
                 sendChallengeResponse( *pSlot );
@@ -1644,7 +1652,9 @@ namespace sw
                 const bool       bLinger  = slot.isEstablished() && linger.getTimeout() > Duration::zero() && slot._connection->getPendingReliableCount() > 0;
                 const bool       bEarlier = slot._state == NetConnectionState::Disconnecting && slot._linger <= linger.getTimeout();
                 if ( bLinger == false )
+                {
                     closeSlot( connectionID, NetDisconnectReason::Requested, true );
+                }
                 else if ( bEarlier == false )
                 {
                     slot._state          = NetConnectionState::Disconnecting;

@@ -204,9 +204,7 @@ namespace sw
             {
                 DebugHUDSubsystem* pHUD = DebugHUDInternal::findEngineHUD();
                 if ( pHUD == nullptr )
-                {
                     return DevCommandFailure::make( "no debug HUD in this run (no runtime UI)" );
-                }
                 bool bShown = pHUD->isShown() == false;
                 if ( readOptionalBoolArgument( listArgument, 0, bShown ) ) // 인자가 없으면 뒤집고, 불리언이 아니면 아래 낱말(list · corner …)로 간다
                 {
@@ -966,7 +964,9 @@ namespace sw
                 bNeedsProfiler = bNeedsProfiler || pRegistration->hasFlag( DebugHUDSectionFlag::kUsesFrameProfiler );
             }
             else if ( pRegistration->hasFlag( DebugHUDSectionFlag::kDrawsWhileHidden ) )
+            {
                 _listHiddenSection.push_back( pRegistration );
+            }
         }
         _bSectionsNeedProfiler = bNeedsProfiler ? SW_TRUE : SW_FALSE;
         _seenSectionRevision   = revision;

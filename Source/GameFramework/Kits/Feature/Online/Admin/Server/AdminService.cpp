@@ -180,7 +180,9 @@ namespace sw
             (void)_localCalls.finish( callID, local );
         }
         else if ( finishCall( callID, serviceResult, reply ) == false ) // 모르는 번호를 조용히 넘기지 않는다
+        {
             _calls.warnUnknownCall( callID );
+        }
     }
 
     bool AdminService::forwardDirectoryCall( uint64 callID, const AdminCallRecord& pending )
