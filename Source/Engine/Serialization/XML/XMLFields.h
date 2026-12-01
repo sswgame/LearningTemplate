@@ -33,18 +33,10 @@ namespace sw
         /** @brief 칸 @p prop 의 속성 이름입니다(`readProperties` 의 이름 규칙 — 직접 적은 `Name` 은 그대로, C++ 이름은 앞의 `_` · 불리언 `b` 를 뗀다). */
         static string getAttributeName( const PropertyInfo& prop );
         /**
-         * @brief 리플렉션 칸 @p field(@p def 의 멤버)를 적은 속성 글입니다. 적지 않았으면 nullptr 입니다.
-         * @details 그 칸을 적었는지 물을 때 칸 이름을 글자로 다시 적지 않으려고 멤버로 받는다. 칸을 개명해도 속성 이름이 따라온다.
-         *          @p field 가 @p def 의 PROPERTY 가 아니면 단언이 멈춘다(배포 구성은 nullptr).
+         * @brief 리플렉션 칸 @p field(@p def 의 멤버)의 속성 이름입니다. 오류 글에 칸 이름을 적을 때 글자로 다시 적지 않으려고 쓴다.
+         * @details 칸을 적었는지는 여기서 묻지 않는다. 필수면 `PROPERTY( Required )`, 적었는지가 뜻을 가르면 `optional<T>` 칸이다.
+         *          @p field 가 @p def 의 PROPERTY 가 아니면 단언이 멈춘다(배포 구성은 빈 글).
          */
-        template <typename TDef, typename TField>
-        [[nodiscard]] static const utf8* findFieldAttribute( const XMLNode& node, const TDef& def, const TField& field )
-        {
-            return findFieldAttribute( node, &def, *TDef::StaticType(), &field );
-        }
-        /** @brief `findFieldAttribute` 의 몸통입니다(@p pField 는 @p pInstance 안 칸 하나의 주소). */
-        [[nodiscard]] static const utf8* findFieldAttribute( const XMLNode& node, const void* pInstance, const TypeInfo& typeInfo, const void* pField );
-        /** @brief 리플렉션 칸 @p field(@p def 의 멤버)의 속성 이름입니다. 오류 글에 칸 이름을 적을 때 글자로 다시 적지 않으려고 쓴다. 칸이 아니면 `findFieldAttribute` 처럼 멈춘다(배포 구성은 빈 글). */
         template <typename TDef, typename TField>
         [[nodiscard]] static string getFieldAttributeName( const TDef& def, const TField& field )
         {
