@@ -123,7 +123,8 @@ namespace sw::editor
             static void drawUsageBar( const utf8* pLabel, uint32 count, uint32 limit, float32 usage, bool bLimitReached )
             {
                 ImGui::TextUnformatted( pLabel );
-                ImGui::SameLine( 160.0f * EditorThemeUtil::getDPIScale() );
+                constexpr float32 kLabelColumns = 23.0f; ///< 이름표 열의 글자 칸 수
+                ImGui::SameLine( EditorChrome::measureColumns( kLabelColumns ) );
                 fixed_string<constant::buffer::kMax64> overlay;
                 if ( limit == 0 )
                     formatstring( overlay.data(), overlay.capacity(), "%# / -", count );
@@ -132,7 +133,7 @@ namespace sw::editor
                 const EditorStyleScope colors{
                     { ImGuiCol_PlotHistogram, bLimitReached ? SW_THEME_COLOR( "Signal", "Warning" ) : SW_THEME_COLOR( "Signal", "Success" ) }
                 };
-                ImGui::ProgressBar( usage, ImVec2{ -1.0f, 0.0f }, overlay.c_str() );
+                EditorWidgets::progressBar( usage, EditorSize{ EditorWidth::fill(), EditorHeight::inherit() }, overlay.c_str() );
             }
 
             /** @brief 열린 오디오 이벤트 창입니다. 닫혔으면 nullptr 입니다(감시 값이 읽는다). */
@@ -319,7 +320,7 @@ namespace sw::editor
 
     void AudioEventBrowserPanel::drawEventList()
     {
-        (void)EditorWidgets::drawSearchField( "##AudioEventFilter", _filter, nullptr, -1.0f );
+        (void)EditorWidgets::drawSearchField( "##AudioEventFilter", _filter, nullptr, EditorWidth::fill() );
         // 이름 목록이나 검색 글이 바뀐 프레임에만 거르고 정렬한다.
         if ( _bVisibleEventStale || _visibleEventFilter != _filter.c_str() )
         {
@@ -403,7 +404,8 @@ namespace sw::editor
         AudioEventEditModel::makeEventFieldRows( eventDesc, attenuation, _listFieldRow );
         if ( const EditorTableScope table = EditorWidgets::beginTable( "##AudioEventParams",
                                                                        {
-                                                                           { SW_LOCKEY( "EditorAudioEvents", "ColumnField" ), ImGuiTableColumnFlags_WidthFixed, 140.0f },
+                                                                           EditorTableColumn::fixed( SW_LOCKEY( "EditorAudioEvents", "ColumnField" ), EditorWidth::px( EditorPx{ 140.0f }
+                                                                                 ) ),
                                                                            { SW_LOCKEY( "EditorAudioEvents", "ColumnValue" ), ImGuiTableColumnFlags_WidthStretch }
         },
                                                                        ImGuiTableFlags_RowBg | ImGuiTableFlags_BordersInnerV ) )
@@ -502,11 +504,11 @@ namespace sw::editor
         AudioEventEditModel::collectInstanceStatuses( _listInstanceStatus );
 
         {
-            const EditorChildScope childScope = EditorWidgets::beginChild( "##AudioEventList", EditorChrome::measureTextExtent( EditorTextExtent::ofText( 29.0f, 0.0f ) ), ImGuiChildFlags_Borders | ImGuiChildFlags_ResizeX );
+            const EditorChildScope childScope = EditorWidgets::beginChild( "##AudioEventList", EditorSize{ EditorWidth::columns( 29.0f ), EditorHeight::inherit() }, ImGuiChildFlags_Borders | ImGuiChildFlags_ResizeX );
             drawEventList();
         }
         ImGui::SameLine();
-        const EditorChildScope childScope = EditorWidgets::beginChild( "##AudioEventRight", ImVec2{ 0.0f, 0.0f } );
+        const EditorChildScope childScope = EditorWidgets::beginChild( "##AudioEventRight", EditorSize::inherit() );
         if ( const EditorTabScope tabBar = EditorWidgets::beginTabBar( "##AudioEventTabs" ) )
         {
             if ( const EditorTabScope tab = EditorWidgets::beginTabItem( SW_LOCKEY( "EditorAudioEvents", "TabProperties" ) ) )

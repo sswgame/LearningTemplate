@@ -148,7 +148,7 @@ namespace sw::editor
             _viewModel.reconnect( targetIndex, _bApplyToAll );
         EditorWidgets::drawTooltip( SW_LOCKEY( "EditorMultiplayer", "ConditionsReconnect" ) );
         ImGui::SameLine();
-        ImGui::SetNextItemWidth( ImGui::GetFontSize() * SW_THEME_METRIC( "Layout", "FieldNumberEm" ) );
+        EditorWidth::measured( ImGui::GetFontSize() * SW_THEME_METRIC( "Layout", "FieldNumberEm" ) ).applyToNextItem();
         EditorWidgets::dragDuration( SW_WIDGET_ID( "##SpikeSeconds" ), _spikeSeconds, Duration::zero(), Duration::zero(), "%.1f s" );
         if ( _spikeSeconds < Duration::zero() )
             _spikeSeconds = Duration::zero();

@@ -138,11 +138,12 @@ namespace sw::editor
         drawAnimationToolbar();
 
         // 캔버스 오른쪽에 상태 · 전이 편집(언리얼 AnimBP 상태 기계 · 유니티 Animator 의 전이 인스펙터).
-        const float32             availWidth = ImGui::GetContentRegionAvail().x;
-        const float32             sideWidth  = MathUtil::min( 300.0f * EditorThemeUtil::getDPIScale(), availWidth * 0.4f );
+        const float32             availWidth        = ImGui::GetContentRegionAvail().x;
+        constexpr float32         kSidePanelColumns = 43.0f; ///< 글자 칸 수
+        const float32             sideWidth         = MathUtil::min( EditorChrome::measureColumns( kSidePanelColumns ), availWidth * 0.4f );
         editor::EditorSectionDesc canvasDesc{};
         canvasDesc._pID       = "AnimationGraphCanvasRegion";
-        canvasDesc._childSize = float2{ availWidth - sideWidth - ImGui::GetStyle().ItemSpacing.x, 0.0f };
+        canvasDesc._childSize = EditorSize{ EditorWidth::measured( availWidth - sideWidth - ImGui::GetStyle().ItemSpacing.x ), EditorHeight::inherit() };
         canvasDesc._flags     = editor::EditorSectionFlags::NoScrollbar | editor::EditorSectionFlags::NoScrollWithMouse;
         {
             const EditorChildScope canvas = EditorChrome::beginSection( canvasDesc );
@@ -632,7 +633,7 @@ namespace sw::editor
             _nameEditBuffer = pNode->_name;
         ImGui::TextUnformatted( SW_LOCKEY( "EdText", "Clip" ) );
         ImGui::SameLine();
-        ImGui::SetNextItemWidth( -FLT_MIN );
+        EditorWidth::fill().applyToNextItem();
         EditorWidgets::drawTextField( "##stateName", _nameEditBuffer );
         EditorAutomationMarks::record( "animationGraph.state.name" );
         EditorWidgets::drawTooltip( SW_LOCKEY( "EditorAnimationGraph", "StateClipTip" ) );
@@ -643,7 +644,7 @@ namespace sw::editor
         }
         ImGui::TextUnformatted( "Loop" );
         ImGui::SameLine();
-        ImGui::SetNextItemWidth( -FLT_MIN );
+        EditorWidth::fill().applyToNextItem();
         {
             // 첫 칸 "Default" 는 값 없음(클립의 반복 방식을 따른다)이고, 나머지는 LoopMode 열거자를 리플렉션에서 읽어 열거자가 늘어도 따라온다.
             const EnumInfo*       pLoopInfo = findEnumInfo<LoopMode>();
@@ -674,7 +675,7 @@ namespace sw::editor
         if ( bEditing == false )
             _nameFieldShown = string( inoutName.view() );
         string& text = bEditing ? _nameFieldBuffer : _nameFieldShown;
-        (void)EditorWidgets::drawTextField( pID, text, -FLT_MIN );
+        (void)EditorWidgets::drawTextField( pID, text, EditorWidth::fill() );
         if ( ImGui::IsItemActivated() )
         {
             _nameFieldID     = fieldID;
@@ -719,7 +720,7 @@ namespace sw::editor
         if ( edited._mirrorAxis != AnimationMirrorAxis::None )
         {
             EditorWidgets::drawPropertyRowLabel( SW_LOCKEY( "EditorAnimationGraph", "PoseNodeMirrorAxis" ), SW_LOCKEY( "EditorAnimationGraph", "PoseNodeMirrorAxisTip" ) );
-            ImGui::SetNextItemWidth( -FLT_MIN );
+            EditorWidth::fill().applyToNextItem();
             if ( const EditorMenuScope combo = EditorWidgets::beginCombo( "##poseMirrorAxis", getEnumName( edited._mirrorAxis ) ) )
             {
                 for ( const AnimationMirrorAxis axis : { AnimationMirrorAxis::X, AnimationMirrorAxis::Y, AnimationMirrorAxis::Z } )
@@ -747,7 +748,7 @@ namespace sw::editor
                 EditorWidgets::drawPropertyRowLabel( SW_LOCKEY( "EditorAnimationGraph", "SectionName" ) );
                 bEdited = drawNameField( "##sectionName", section._name ) || bEdited;
                 EditorWidgets::drawPropertyRowLabel( SW_LOCKEY( "EditorAnimationGraph", "SectionStart" ), SW_LOCKEY( "EditorAnimationGraph", "SectionStartTip" ) );
-                ImGui::SetNextItemWidth( -FLT_MIN );
+                EditorWidth::fill().applyToNextItem();
                 bDraftChanged = EditorWidgets::dragFloat( SW_WIDGET_ID( "##sectionStart" ), &section._startSeconds, AnimationGraphPanelInternal::kSectionStartDragSpeed, 0.0f, AnimationGraphPanelInternal::kSectionStartMax, "%.2f s" ) || bDraftChanged;
                 bEdited       = ImGui::IsItemDeactivatedAfterEdit() || bEdited;
                 EditorAutomationMarks::recordFormat( "animationGraph.pose.sectionStart.%#", static_cast<uint64>( sectionIndex ) );
@@ -840,7 +841,7 @@ namespace sw::editor
             _parameterEditBuffer = pLink->_parameter.view(); // 빈 이름은 빈 칸이다("None" 이 아니다)
         ImGui::TextUnformatted( SW_LOCKEY( "EdText", "Param" ) );
         ImGui::SameLine();
-        ImGui::SetNextItemWidth( -FLT_MIN );
+        EditorWidth::fill().applyToNextItem();
         EditorWidgets::drawTextField( "##conditionParam", _parameterEditBuffer );
         EditorAutomationMarks::record( "animationGraph.condition.param" );
         EditorWidgets::drawTooltip( SW_LOCKEY( "EditorAnimationGraph", "ConditionParamTip" ) );
@@ -864,7 +865,7 @@ namespace sw::editor
                                                                                        : static_cast<int32>( pLink->_compare ) + 1;
         ImGui::TextUnformatted( "Op" );
         ImGui::SameLine();
-        ImGui::SetNextItemWidth( -FLT_MIN );
+        EditorWidth::fill().applyToNextItem();
         {
             const EditorMenuScope combo = EditorWidgets::beginCombo( "##conditionOp", getChoiceName( choiceIndex ) );
             EditorAutomationMarks::record( "animationGraph.condition.op" );
@@ -887,7 +888,7 @@ namespace sw::editor
         }
         ImGui::TextUnformatted( SW_LOCKEY( "EdText", "Value" ) );
         ImGui::SameLine();
-        ImGui::SetNextItemWidth( -FLT_MIN );
+        EditorWidth::fill().applyToNextItem();
         EditorWidgets::dragFloat( SW_WIDGET_ID( "##conditionValue" ), &pLink->_threshold, 0.05f );
         EditorAutomationMarks::record( "animationGraph.condition.value" );
         EditorWidgets::drawTooltip( SW_LOCKEY( "EditorAnimationGraph", "ConditionValueTip" ) );

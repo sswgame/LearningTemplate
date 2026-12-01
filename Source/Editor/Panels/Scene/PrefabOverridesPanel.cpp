@@ -166,11 +166,14 @@ namespace sw::editor
     {
         if ( const EditorTableScope table = EditorWidgets::beginHeaderTable( "PrefabOverridesTable",
                                                                              {
-                                                                                 { "Component", ImGuiTableColumnFlags_WidthFixed, 140.0f },
-                                                                                 { "Property", ImGuiTableColumnFlags_WidthFixed, 120.0f },
+                                                                                 EditorTableColumn::fixed( "Component", EditorWidth::px( EditorPx{ 140.0f }
+                                                                                    ) ),
+                                                                                 EditorTableColumn::fixed( "Property", EditorWidth::px( EditorPx{ 120.0f }
+                                                                                    ) ),
                                                                                  { "Template Default", ImGuiTableColumnFlags_WidthStretch },
                                                                                  { "Instance Value", ImGuiTableColumnFlags_WidthStretch },
-                                                                                 { "Action", ImGuiTableColumnFlags_WidthFixed, 80.0f }
+                                                                                 EditorTableColumn::fixed( "Action", EditorWidth::px( EditorPx{ 80.0f }
+                                                                                    ) )
         },
                                                                              ImGuiTableFlags_Borders | ImGuiTableFlags_RowBg | ImGuiTableFlags_Resizable ) )
         {

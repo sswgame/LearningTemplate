@@ -509,7 +509,7 @@ namespace sw::editor
             if ( popupScope.isOpen() == false )
                 continue;
             const bool bSaveSearch = pPopup == kSaveSearchPopup;
-            (void)EditorWidgets::drawTextField( "Name###cb_collectionName", _collectionNameBuffer, -1.0f ); // 값은 칸이 바로 바꾼다
+            (void)EditorWidgets::drawTextField( "Name###cb_collectionName", _collectionNameBuffer, EditorWidth::fill() ); // 값은 칸이 바로 바꾼다
             const bool bEntered = EditorInputGUI::wasEditKeyPressed( EditorEditKey::Enter );
             EditorAutomationMarks::record( "contentBrowser.collectionName" );
             bool bShared = _bNewEntryShared == SW_TRUE;
@@ -775,7 +775,7 @@ namespace sw::editor
     void ContentBrowserPanel::drawRenameField( float32 width )
     {
         if ( width > 0.0f )
-            ImGui::SetNextItemWidth( width );
+            EditorWidth::measured( width ).applyToNextItem();
         if ( _bFocusRenameInput == SW_TRUE )
         {
             ImGui::SetKeyboardFocusHere();
@@ -856,9 +856,10 @@ namespace sw::editor
             const float32             tableHeight  = ImGui::GetTextLineHeightWithSpacing() * static_cast<float32>( visibleCount + 2 );
             if ( const EditorTableScope table = EditorWidgets::beginHeaderTable( "##cb_references", {
                                                                                                         { "Asset", ImGuiTableColumnFlags_WidthStretch },
-                                                                                                        { "Line", ImGuiTableColumnFlags_WidthFixed, 48.0f }
+                                                                                                        EditorTableColumn::fixed( "Line", EditorWidth::px( EditorPx{ 48.0f }
+                                                                                                        ) )
             },
-                                                                                 kTableFlags, ImVec2( EditorChrome::measureTextExtent( EditorTextExtent::ofText( 75.0f, 0.0f ) ).x, tableHeight ) ) )
+                                                                                 kTableFlags, EditorSize{ EditorWidth::columns( 75.0f ), EditorHeight::measured( tableHeight ) } ) )
             {
                 for ( size_t rowIndex = 0; rowIndex < listReferenceResult.size(); ++rowIndex )
                 {
@@ -980,7 +981,8 @@ namespace sw::editor
         EditorWidgets::drawTooltip( SW_LOCKEY( "EditorContentBrowser", "FindSelectedTip" ) );
 
         ImGui::SameLine();
-        EditorWidgets::drawSearchField( "##cb_search", _searchBuffer, SW_LOCKEY( "EditorContentBrowser", "SearchHint" ), 160.0f, false, "contentBrowser.search" );
+        constexpr float32 kSearchColumns = 23.0f; ///< 검색 칸의 글자 칸 수
+        EditorWidgets::drawSearchField( "##cb_search", _searchBuffer, SW_LOCKEY( "EditorContentBrowser", "SearchHint" ), EditorWidth::columns( kSearchColumns ), false, "contentBrowser.search" );
         EditorWidgets::drawTooltip( SW_LOCKEY( "EditorContentBrowser", "SearchTooltip" ) );
     }
 
@@ -1046,7 +1048,7 @@ namespace sw::editor
     {
         editor::EditorSectionDesc sourcesDesc{};
         sourcesDesc._pID       = "##cb_sources";
-        sourcesDesc._childSize = float2{ 220.0f, 0.0f };
+        sourcesDesc._childSize = EditorSize{ EditorWidth::columns( 31.0f ), EditorHeight::inherit() }; // 출처 이름 목록이라 글자 칸 수
         // 오른쪽 Assets 영역과 같은 높이로 맞춰서 아래의 개수 행(drawCountLabel)이 창 안에 남게 한다. 높이가 0(남은 전부)이면 그 행이 창 밖으로 밀려 패널 전체가 스크롤된다.
         sourcesDesc._flags             = editor::EditorSectionFlags::Border | editor::EditorSectionFlags::ResizeX | editor::EditorSectionFlags::FillRemaining;
         const EditorChildScope sources = EditorChrome::beginSection( sourcesDesc );
@@ -1309,7 +1311,7 @@ namespace sw::editor
         const float32 rowHeight = cell + ImGui::GetTextLineHeight() * static_cast<float32>( ContentBrowserPanelInternal::kTileLabelLineCount ) +
                                   ImGui::GetStyle().ItemSpacing.y + paddingY;
 
-        EditorVirtualList virtualList( rowCount, rowHeight );
+        EditorVirtualList virtualList( rowCount, EditorHeight::measured( rowHeight ) );
         while ( virtualList.step() )
         {
             for ( int32 row = virtualList.getBegin(); row < virtualList.getEnd(); ++row )
@@ -1338,7 +1340,7 @@ namespace sw::editor
                         {
                             const EditorChromeScope groupScope = EditorChrome::beginGroup();
                             const ImVec2            cursor     = ImGui::GetCursorScreenPos();
-                            if ( EditorWidgets::drawButton( EditorButtonDesc::sizedText( "##tile", cell, cell ) ) )
+                            if ( EditorWidgets::drawButton( EditorButtonDesc::sizedText( "##tile", EditorSize::measured( cell, cell ) ) ) )
                                 _model.selectAsset( entry );
                             EditorAutomationMarks::recordFormat( "contentBrowser.asset.%#", entry._name );
                             drawAssetContextMenu( entry );
@@ -1361,14 +1363,15 @@ namespace sw::editor
                             // 메인 씬에서 고른 오브젝트의 애셋은 테두리 하나(고른 타일의 채움과 겹쳐도 구분된다 — 언리얼 Sync to Content Browser · 유니티 Ping 의 표시).
                             if ( _syncedAssetID.empty() == false && entry._bIsFolder == false && PathText::normalizePath( entry._relativePath ) == PathText::normalizePath( _syncedAssetID ) )
                             {
-                                pDrawList->AddRect( cursor, ImVec2( cursor.x + cell, cursor.y + cell ), EditorColorUtil::toImU32( accent ), 0.0f, 0, 2.0f * EditorThemeUtil::getDPIScale() );
+                                constexpr EditorPx kSelectionOutline{ 2.0f };
+                                pDrawList->AddRect( cursor, ImVec2( cursor.x + cell, cursor.y + cell ), EditorColorUtil::toImU32( accent ), 0.0f, 0, kSelectionOutline.toScreen() );
                                 EditorAutomationMarks::record( "contentBrowser.synced" );
                             }
 
                             if ( _model.isRenaming( entry ) )
                                 drawRenameField( cell );
                             else
-                                EditorWidgets::drawClampedLabel( entry._name, cell, ContentBrowserPanelInternal::kTileLabelLineCount );
+                                EditorWidgets::drawClampedLabel( entry._name, EditorWidth::measured( cell ), ContentBrowserPanelInternal::kTileLabelLineCount );
                         }
                     }
                 }
@@ -1384,10 +1387,11 @@ namespace sw::editor
         if ( const EditorTableScope table = EditorWidgets::beginHeaderTable( "##cb_list",
                                                                              {
                                                                                  { "Name", ImGuiTableColumnFlags_WidthStretch },
-                                                                                 { "Type", ImGuiTableColumnFlags_WidthFixed, 90.0f },
+                                                                                 EditorTableColumn::fixed( "Type", EditorWidth::px( EditorPx{ 90.0f }
+                                                                                 ) ),
                                                                                  { "Path", ImGuiTableColumnFlags_WidthStretch }
         },
-                                                                             flags, ImGui::GetContentRegionAvail() ) )
+                                                                             flags, EditorSize::fill() ) )
         {
 
             EditorVirtualList virtualList( static_cast<int32>( listVisible.size() ) );

@@ -192,11 +192,8 @@ namespace sw::editor
 
         drawAtlasRows();
         constexpr ImGuiTableFlags kSplitFlags = ImGuiTableFlags_Resizable | ImGuiTableFlags_BordersInnerV;
-        if ( const EditorTableScope table = EditorWidgets::beginTable( "##TileSetSplit", {
-                                                                                             {"##Brushes", ImGuiTableColumnFlags_WidthStretch, 0.45f},
-                                                                                             {  "##Atlas", ImGuiTableColumnFlags_WidthStretch, 0.55f}
-        },
-                                                                       kSplitFlags, ImVec2{ 0.0f, ImGui::GetContentRegionAvail().y - ImGui::GetFrameHeightWithSpacing() } ) )
+        if ( const EditorTableScope table = EditorWidgets::beginTable( "##TileSetSplit", { EditorTableColumn::stretch( "##Brushes", 0.45f ), EditorTableColumn::stretch( "##Atlas", 0.55f ) },
+                                                                       kSplitFlags, EditorSize{ EditorWidth::inherit(), EditorHeight::fillLeaving( ImGui::GetFrameHeightWithSpacing() ) } ) )
         {
             ImGui::TableNextColumn();
             drawBrushList();
@@ -269,7 +266,7 @@ namespace sw::editor
             EditorWidgets::drawEmptyHint( SW_LOCKEY( "EditorTileSet", "NoBrushesHint" ) );
             return;
         }
-        if ( const EditorChildScope childScope = EditorWidgets::beginChild( "##TileSetBrushes", ImVec2{ 0.0f, ImGui::GetTextLineHeightWithSpacing() * Internal::kListLines }, ImGuiChildFlags_Borders ) )
+        if ( const EditorChildScope childScope = EditorWidgets::beginChild( "##TileSetBrushes", EditorSize{ EditorWidth::inherit(), EditorHeight::lines( Internal::kListLines ) }, ImGuiChildFlags_Borders ) )
         {
             for ( int32 brushIndex = 0; brushIndex < static_cast<int32>( listBrush.size() ); ++brushIndex )
             {
@@ -300,7 +297,7 @@ namespace sw::editor
             _nameBrush  = _model.getSelectedBrush();
         }
         EditorWidgets::drawPropertyRowLabel( SW_LOCKEY( "EdWidget", "Name" ) );
-        EditorWidgets::drawTextField( "##TileSetBrushName", _nameBuffer, -1.0f );
+        EditorWidgets::drawTextField( "##TileSetBrushName", _nameBuffer, EditorWidth::fill() );
         if ( ImGui::IsItemDeactivatedAfterEdit() )
         {
             if ( _model.renameSelectedBrush( _nameBuffer ) == false ) // 바꿨으면 모델이 "Rename Tile Brush" 로 알린다(감사 E-16)
@@ -399,7 +396,7 @@ namespace sw::editor
             }
             const EditorIDScope idScope( 2000 + neighbor );
             const utf8          arrLabel[2] = { TileRule::getPatternCharacter( rule._arrNeighbor[neighbor] ), 0 }; // 파일의 패턴 글자 그대로라 파일과 화면이 같은 말이다
-            if ( EditorWidgets::drawButton( EditorButtonDesc::sizedText( arrLabel, buttonSide, buttonSide ) ) )
+            if ( EditorWidgets::drawButton( EditorButtonDesc::sizedText( arrLabel, EditorSize::measured( buttonSide, buttonSide ) ) ) )
                 (void)_model.cycleNeighbor( neighbor ); // 바꿨으면 모델이 되돌리기 이름으로 알린다(감사 E-16)
             EditorAutomationMarks::recordFormat( "tileSet.neighbor.%#", neighbor );
         }
@@ -443,12 +440,12 @@ namespace sw::editor
             // 그림이 없으면 셀 번호를 같은 크기 칸에 적는다 — 빈 칸만 남기지 않는다.
             fixed_string<constant::buffer::kMax32> label;
             formatstring( label.data(), label.capacity(), "%#", cell );
-            (void)EditorWidgets::drawButton( EditorButtonDesc::sizedText( label.c_str(), side, side ) );
+            (void)EditorWidgets::drawButton( EditorButtonDesc::sizedText( label.c_str(), EditorSize::measured( side, side ) ) );
             return;
         }
         // 런타임과 같은 셀 해석(`TileSetAsset::computeCellUVRect`)으로 자른다.
         const float4 uv = TileSetAsset::computeCellUVRect( content, cell );
-        ImGui::Image( reinterpret_cast<ImTextureID>( pTexture ), ImVec2{ side, side }, ImVec2{ uv._x, uv._y }, ImVec2{ uv._x + uv._z, uv._y + uv._w } );
+        EditorWidgets::image( pTexture, EditorSize::measured( side, side ), uv );
     }
 
     void TileSetPanel::drawAtlasGrid()
@@ -461,14 +458,14 @@ namespace sw::editor
             EditorWidgets::drawEmptyHint( content._atlasPath.empty() ? SW_LOCKEY( "EditorTileSet", "NoAtlasHint" ) : SW_LOCKEY( "EditorTileSet", "LoadingAtlasHint" ) );
             return;
         }
-        if ( const EditorChildScope childScope = EditorWidgets::beginChild( "##TileSetAtlas", ImVec2{ 0.0f, 0.0f }, ImGuiChildFlags_Borders, ImGuiWindowFlags_HorizontalScrollbar ) )
+        if ( const EditorChildScope childScope = EditorWidgets::beginChild( "##TileSetAtlas", EditorSize::inherit(), ImGuiChildFlags_Borders, ImGuiWindowFlags_HorizontalScrollbar ) )
         {
             // 셀은 정사각형으로 본다(타일 아틀라스) — 폭에 맞추고 높이는 행 수만큼이다. 넘치면 창이 스크롤한다.
             const float32 width    = ImGui::GetContentRegionAvail().x;
             const float32 cellSide = width / static_cast<float32>( MathUtil::max( content._columnCount, 1 ) );
             const float32 height   = cellSide * static_cast<float32>( MathUtil::max( content._rowCount, 1 ) );
             const ImVec2  imageMin = ImGui::GetCursorScreenPos();
-            ImGui::Image( reinterpret_cast<ImTextureID>( pTexture ), ImVec2{ width, height } );
+            EditorWidgets::image( pTexture, EditorSize::measured( width, height ) );
             const bool bHovered = ImGui::IsItemHovered();
             EditorAutomationMarks::recordRect( "tileSet.atlas", float2{ imageMin.x, imageMin.y }, float2{ imageMin.x + width, imageMin.y + height } );
             EditorWidgets::drawTooltip( SW_LOCKEY( "EditorTileSet", "AtlasCellTip" ) );

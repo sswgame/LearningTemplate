@@ -259,7 +259,7 @@ namespace sw::editor
                 if ( bEditing == false )
                     shown = row._valueText.c_str();
                 fixed_string<constant::buffer::kMax256>& buffer = bEditing ? _importEditBuffer : shown;
-                ImGui::SetNextItemWidth( -FLT_MIN );
+                EditorWidth::fill().applyToNextItem();
                 EditorWidgets::inputText( SW_WIDGET_ID( "##value" ), buffer.data(), buffer.capacity() );
                 if ( ImGui::IsItemDeactivatedAfterEdit() && string_view{ buffer.c_str() } != string_view{ row._valueText } )
                 {
@@ -448,12 +448,13 @@ namespace sw::editor
 
     void InspectorPanel::drawAddComponentButton()
     {
-        static constexpr const utf8* kPopupID    = "InspectorAddComponent";
-        static constexpr const utf8* kMarkPrefix = "inspector.addComponent";
-        const EditorIconLabel        label       = EditorThemeUtil::makeIconLabel( SW_EDITOR_ICON( "Plus" ), SW_LOCKEY( "EdButton", "AddComponent" ), "Add Component" ); // 자기 버퍼를 든 값이라 그리는 동안 붙잡아 둔다
-        const float32                buttonWidth = MathUtil::min( ImGui::GetContentRegionAvail().x, 220.0f * EditorThemeUtil::getDPIScale() );
+        static constexpr const utf8* kPopupID          = "InspectorAddComponent";
+        static constexpr const utf8* kMarkPrefix       = "inspector.addComponent";
+        const EditorIconLabel        label             = EditorThemeUtil::makeIconLabel( SW_EDITOR_ICON( "Plus" ), SW_LOCKEY( "EdButton", "AddComponent" ), "Add Component" ); // 자기 버퍼를 든 값이라 그리는 동안 붙잡아 둔다
+        constexpr float32            kMaxButtonColumns = 31.0f;                                                                                                                ///< 글자 칸 수
+        const float32                buttonWidth       = MathUtil::min( ImGui::GetContentRegionAvail().x, EditorChrome::measureColumns( kMaxButtonColumns ) );
         ImGui::SetCursorPosX( ImGui::GetCursorPosX() + ( ImGui::GetContentRegionAvail().x - buttonWidth ) * 0.5f );
-        const bool bOpen = EditorWidgets::drawButton( EditorButtonDesc::sizedText( label, buttonWidth ) );
+        const bool bOpen = EditorWidgets::drawButton( EditorButtonDesc::sizedText( label, EditorSize{ EditorWidth::measured( buttonWidth ), EditorHeight::inherit() } ) );
         EditorAutomationMarks::record( kMarkPrefix );
         if ( bOpen )
         {

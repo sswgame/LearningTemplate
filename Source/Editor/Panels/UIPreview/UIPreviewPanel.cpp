@@ -181,7 +181,7 @@ namespace sw::editor
             static constexpr float32         kIndentPerLevel       = 12.0f;
             static constexpr float32         kTreeRatio            = 0.28f; ///< 왼쪽 영역에서 위젯 트리가 차지하는 높이 비율
             static constexpr float32         kPaletteRatio         = 0.22f; ///< 팔레트가 차지하는 높이 비율(나머지는 인스펙터)
-            static constexpr float32         kHandleSize           = 9.0f;  ///< 슬롯 손잡이 한 변(96 DPI 픽셀)
+            static constexpr EditorPx        kHandleSize{ 9.0f };           ///< 슬롯 손잡이 한 변(96 DPI 픽셀)
             /** @brief 레이아웃 사각형 · 안전 영역 선의 색입니다(테마 토큰 — 정보색 · 오류색을 반투명으로). */
             static Color getLayoutColor() { return SW_THEME_COLOR( "Signal", "Info" ).withAlpha( 0.45f ); }
             static Color getSafeZoneColor() { return SW_THEME_COLOR( "Signal", "Error" ).withAlpha( 0.8f ); }
@@ -755,12 +755,12 @@ namespace sw::editor
             EditorWidgets::drawTooltip( button._pTip );
         }
         ImGui::SameLine();
-        ImGui::SetNextItemWidth( -1.0f );
+        EditorWidth::fill().applyToNextItem();
         (void)EditorWidgets::drawTextField( "##uipreviewpalettefilter", _paletteFilter );
         EditorAutomationMarks::record( "uipreview.palette.filter" );
 
         const EditorListFilter paletteFilter{ string_view{ _paletteFilter } };
-        const EditorChildScope childScope = EditorWidgets::beginChild( "##uipreviewpalettelist", ImVec2{ 0.0f, 0.0f }, ImGuiChildFlags_None );
+        const EditorChildScope childScope = EditorWidgets::beginChild( "##uipreviewpalettelist", EditorSize::inherit(), ImGuiChildFlags_None );
         uint32                 shownCount{ 0 };
         for ( const TypeInfo* pType : _model.getPaletteTypes() )
         {
@@ -796,7 +796,7 @@ namespace sw::editor
             return;
         const UIViewport& viewport = _model.getViewport();
         const UIRect      box      = UIPreviewLogic::mapUIToImage( pWidget->getGeometry().computeScreenBounds(), drawSize, viewport );
-        const float32     half     = Internal::kHandleSize * EditorThemeUtil::getDPIScale() * 0.5f;
+        const float32     half     = Internal::kHandleSize.toScreen() * 0.5f;
         struct HandleRow
         {
             UIPreviewSlotHandle _handle;
@@ -815,7 +815,7 @@ namespace sw::editor
             const ImVec2 corner{ origin._x + center._x - half, origin._y + center._y - half };
             ImGui::SetCursorScreenPos( corner );
             const EditorIDScope idScope( row._pMark );
-            ImGui::InvisibleButton( "##handle", ImVec2{ half * 2.0f, half * 2.0f } );
+            EditorWidgets::invisibleButton( "##handle", EditorSize::measured( half * 2.0f, half * 2.0f ) );
             EditorAutomationMarks::recordFormat( "uipreview.handle.%#", row._pMark );
             ImGui::GetWindowDrawList()->AddRectFilled( corner, ImVec2{ corner.x + half * 2.0f, corner.y + half * 2.0f }, EditorColorUtil::toImU32( SW_THEME_COLOR( "Base", "Highlight" ) ) );
             if ( ImGui::IsItemActivated() )
@@ -849,14 +849,14 @@ namespace sw::editor
             return;
         const UIViewport& viewport = _model.getViewport();
         const UIRect      box      = UIPreviewLogic::mapUIToImage( pWidget->getGeometry().computeScreenBounds(), drawSize, viewport );
-        const float32     half     = Internal::kHandleSize * EditorThemeUtil::getDPIScale() * 0.5f;
+        const float32     half     = Internal::kHandleSize.toScreen() * 0.5f;
         const ImVec2      center{ origin._x + ( box._left + box._right ) * 0.5f, origin._y + ( box._top + box._bottom ) * 0.5f };
         const ImU32       color = EditorColorUtil::toImU32( SW_THEME_COLOR( "Base", "Highlight" ) );
         ImGui::SetCursorScreenPos( ImVec2{ center.x - half, center.y - half } );
         bool bDropped{};
         {
             const EditorIDScope idScope( "layouthandle" );
-            ImGui::InvisibleButton( "##reorder", ImVec2{ half * 2.0f, half * 2.0f } );
+            EditorWidgets::invisibleButton( "##reorder", EditorSize::measured( half * 2.0f, half * 2.0f ) );
             EditorAutomationMarks::record( "uipreview.handle.reorder" );
             ImGui::GetWindowDrawList()->AddCircleFilled( center, half, color );
             if ( ImGui::IsItemActivated() )
@@ -1068,7 +1068,7 @@ namespace sw::editor
         {
             const UIPreviewWidgetRow& row = listRow[ordinal];
             const EditorIDScope       idScope( reinterpret_cast<const void*>( static_cast<uintptr_t>( row._widget.getKey() ) ) ); // 위젯 토큰 키 — 줄이 토큰을 들고 있어 유일하다
-            const EditorChromeScope   indentScope = EditorChrome::beginIndent( Internal::kIndentPerLevel * static_cast<float32>( row._depth ) + 0.001f );
+            const EditorChromeScope   indentScope = EditorChrome::beginIndent( EditorPx{ Internal::kIndentPerLevel * static_cast<float32>( row._depth ) + 0.001f } );
             if ( EditorWidgets::drawSelectable( { row._label.c_str(), row._widget == _model.getSelected() } ) )
                 _model.select( row._widget, ordinal );
             if ( EditorAutomationMarks::isEnabled() )
@@ -1121,7 +1121,7 @@ namespace sw::editor
     void UIPreviewPanel::drawImage( UIScreen& screen )
     {
         using Internal                    = UIPreviewPanelInternal;
-        const EditorChildScope childScope = EditorWidgets::beginChild( "##uipreviewimage", ImVec2{ 0.0f, 0.0f }, ImGuiChildFlags_Borders );
+        const EditorChildScope childScope = EditorWidgets::beginChild( "##uipreviewimage", EditorSize::inherit(), ImGuiChildFlags_Borders );
         const UIViewport&      viewport   = _model.getViewport();
         const bool             bInteract  = _model.isInteracting();
         const Widget*          pSelected  = screen.getTree().findWidgetByID( _model.getSelected() );
@@ -1153,7 +1153,7 @@ namespace sw::editor
         const float2 drawSize = UIPreviewLogic::fitImage( viewport._physicalSize, float2{ avail.x, avail.y } );
         const ImVec2 cursor   = ImGui::GetCursorScreenPos();
         const float2 origin{ cursor.x, cursor.y };
-        ImGui::Image( reinterpret_cast<ImTextureID>( _pTextureID ), ImVec2{ drawSize._x, drawSize._y } );
+        EditorWidgets::image( _pTextureID, EditorSize::measured( drawSize._x, drawSize._y ) );
         const bool bImageHovered = ImGui::IsItemHovered();
         EditorAutomationMarks::record( "uipreview.image" );
         string draggedType;
@@ -1247,19 +1247,19 @@ namespace sw::editor
 
         // 왼쪽 영역: 위젯 트리, 팔레트, 고른 위젯의 프로퍼티(인스펙터)를 위에서 아래로. 오른쪽: 미리보기 이미지.
         {
-            const EditorChildScope leftScope     = EditorWidgets::beginChild( "##uipreviewleft", EditorChrome::measureTextExtent( EditorTextExtent::ofText( Internal::kLeftColumns, 0.0f ) ), ImGuiChildFlags_None );
+            const EditorChildScope leftScope     = EditorWidgets::beginChild( "##uipreviewleft", EditorSize{ EditorWidth::columns( Internal::kLeftColumns ), EditorHeight::inherit() }, ImGuiChildFlags_None );
             const float32          treeHeight    = ImGui::GetContentRegionAvail().y * Internal::kTreeRatio;
             const float32          paletteHeight = ImGui::GetContentRegionAvail().y * Internal::kPaletteRatio;
             {
-                const EditorChildScope childScope = EditorWidgets::beginChild( "##uipreviewtree", ImVec2{ 0.0f, treeHeight }, ImGuiChildFlags_Borders );
+                const EditorChildScope childScope = EditorWidgets::beginChild( "##uipreviewtree", EditorSize{ EditorWidth::inherit(), EditorHeight::measured( treeHeight ) }, ImGuiChildFlags_Borders );
                 drawWidgetList( *pScreen );
             }
             {
-                const EditorChildScope childScope = EditorWidgets::beginChild( "##uipreviewpalette", ImVec2{ 0.0f, paletteHeight }, ImGuiChildFlags_Borders );
+                const EditorChildScope childScope = EditorWidgets::beginChild( "##uipreviewpalette", EditorSize{ EditorWidth::inherit(), EditorHeight::measured( paletteHeight ) }, ImGuiChildFlags_Borders );
                 drawPalette( *pScreen );
             }
             {
-                const EditorChildScope childScope = EditorWidgets::beginChild( "##uipreviewinspector", ImVec2{ 0.0f, 0.0f }, ImGuiChildFlags_Borders );
+                const EditorChildScope childScope = EditorWidgets::beginChild( "##uipreviewinspector", EditorSize::inherit(), ImGuiChildFlags_Borders );
                 drawInspector( *pScreen );
             }
         }

@@ -59,7 +59,7 @@ namespace sw::editor
         EditorAutomationMarks::record( "shortcuts.resetAll" );
         EditorWidgets::drawTooltip( SW_LOCKEY( "EditorSettings", "ResetAllShortcuts" ) );
         ImGui::SameLine();
-        EditorWidgets::drawSearchField( "##ShortcutFilter", _filter, SW_LOCKEY( "EditorSettings", "SearchShortcutsHint" ), 0.0f, false );
+        EditorWidgets::drawSearchField( "##ShortcutFilter", _filter, SW_LOCKEY( "EditorSettings", "SearchShortcutsHint" ), EditorWidth::fill(), false );
 
         drawConflictPrompt( bindings );
         drawShortcutTable( shortcuts, bindings );
@@ -99,12 +99,10 @@ namespace sw::editor
         const float32 actionsWidth = EditorChrome::measureSmallButton( SW_LOCKEY( "EdText", "Set" ) ) + ImGui::GetStyle().ItemSpacing.x +
                                      EditorChrome::measureSmallButton( SW_LOCKEY( "EdVerb", "Reset" ) );
         const EditorTableScope table = EditorWidgets::beginHeaderTable( "##Shortcuts",
-                                                                        {
-                                                                            { "Command", ImGuiTableColumnFlags_WidthStretch, 2.0f },
-                                                                            { "Category", ImGuiTableColumnFlags_WidthStretch, 1.0f },
-                                                                            { "Shortcut", ImGuiTableColumnFlags_WidthStretch, 1.5f },
-                                                                            { "##Actions", ImGuiTableColumnFlags_WidthFixed, 0.0f, 0, actionsWidth }
-        },
+                                                                        { EditorTableColumn::stretch( "Command", 2.0f ),
+                                                                          EditorTableColumn::stretch( "Category", 1.0f ),
+                                                                          EditorTableColumn::stretch( "Shortcut", 1.5f ),
+                                                                          EditorTableColumn::fixed( "##Actions", EditorWidth::measured( actionsWidth ) ) },
                                                                         ImGuiTableFlags_RowBg | ImGuiTableFlags_Borders | ImGuiTableFlags_ScrollY );
         if ( table.isOpen() == false )
             return;
@@ -127,14 +125,14 @@ namespace sw::editor
         if ( _capture.isConflictRow( desc._inputAction ) )
             ImGui::TableSetBgColor( ImGuiTableBgTarget_RowBg0, ImGui::GetColorU32( EditorColorUtil::toImVec4( ShortcutsPanelInternal::kConflictRowBg ) ) );
         ImGui::TableSetColumnIndex( 0 );
-        EditorWidgets::drawClampedLabel( desc._label, ImGui::GetContentRegionAvail().x, 1 ); // 좁으면 말줄임 + 호버에 전체
+        EditorWidgets::drawClampedLabel( desc._label, EditorWidth::fill(), 1 ); // 좁으면 말줄임 + 호버에 전체
         ImGui::TableSetColumnIndex( 1 );
         ImGui::TextDisabled( "%s", desc._category.c_str() );
         ImGui::TableSetColumnIndex( 2 );
         if ( _capture.isCapturing( desc._inputAction ) )
             EditorThemeUtil::textAccent( SW_LOCKEY( "EditorSettings", "PressKeyCombo" ) );
         else
-            EditorWidgets::drawClampedLabel( shortcutLabel, ImGui::GetContentRegionAvail().x, 1 );
+            EditorWidgets::drawClampedLabel( shortcutLabel, EditorWidth::fill(), 1 );
         ImGui::TableSetColumnIndex( 3 );
         if ( EditorWidgets::drawButton( { EditorButtonShape::SmallText, SW_LOCKEY( "EdText", "Set" ) } ) )
             _capture.beginCapture( bindings, desc._inputAction );

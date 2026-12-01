@@ -132,9 +132,9 @@ namespace sw::editor
         {
             static constexpr EditorPanelSize kInitialSize = EditorPanelSize::ofText( 120.0f, 47.0f ); ///< 떠 있는 창으로 처음 열 때의 크기(글자 칸 · 줄)
             /** @brief 글 칸 오른쪽에 붙는 이름의 너비(96 DPI 픽셀)입니다 — 원본 · 대상 두 칸을 가른다. */
-            static constexpr float32 kLabelWidth = 150.0f;
+            static constexpr float32 kLabelColumns = 21.0f;
             /** @brief 미리보기 뷰포트 높이(96 DPI 픽셀)입니다. */
-            static constexpr float32 kPreviewHeight = 300.0f;
+            static constexpr EditorPx kPreviewHeight{ 300.0f };
             /** @brief 리타깃 포즈 돌림을 끄는 속도(도 / 픽셀)입니다. */
             static constexpr float32 kPoseDragSpeed = 0.5f;
             /** @brief 리타깃 포즈 돌림의 범위(도)입니다. */
@@ -387,10 +387,10 @@ namespace sw::editor
 
     void RetargetPanel::drawSkeletonRows()
     {
-        const float32 fieldWidth = -RetargetPanelInternal::kLabelWidth * EditorThemeUtil::getDPIScale();
-        ImGui::SetNextItemWidth( fieldWidth );
+        const float32 fieldWidth = -EditorChrome::measureColumns( RetargetPanelInternal::kLabelColumns );
+        EditorWidth::measured( fieldWidth ).applyToNextItem();
         const bool bSourceDone = EditorWidgets::drawAssetPathField( "Source skeleton", _sourceSkeleton.data(), _sourceSkeleton.max_size(), "*.skeleton.xml", ".skeleton.xml", "retarget.sourceSkeleton" )._bDeactivatedAfterEdit;
-        ImGui::SetNextItemWidth( fieldWidth );
+        EditorWidth::measured( fieldWidth ).applyToNextItem();
         const bool bTargetDone = EditorWidgets::drawAssetPathField( "Target skeleton", _targetSkeleton.data(), _targetSkeleton.max_size(), "*.skeleton.xml", ".skeleton.xml", "retarget.targetSkeleton" )._bDeactivatedAfterEdit;
         if ( bSourceDone || bTargetDone )
         {
@@ -421,7 +421,7 @@ namespace sw::editor
         ImGui::SameLine();
         ImGui::TextDisabled( "target reference" );
         const float2 available = float2{ ImGui::GetContentRegionAvail().x, ImGui::GetContentRegionAvail().y };
-        drawPreviewViewport( float2{ available._x, RetargetPanelInternal::kPreviewHeight * EditorThemeUtil::getDPIScale() }, false );
+        drawPreviewViewport( float2{ available._x, RetargetPanelInternal::kPreviewHeight.toScreen() }, false );
         EditorAutomationMarks::record( "retarget.preview" );
         drawSkeletonLines();
     }
@@ -502,7 +502,7 @@ namespace sw::editor
 
     bool RetargetPanel::drawChainBoneField( const utf8* pID, string& inoutText, vector<hashed_string>& inoutListBone )
     {
-        (void)EditorWidgets::drawTextField( pID, inoutText, -1.0f );
+        (void)EditorWidgets::drawTextField( pID, inoutText, EditorWidth::fill() );
         const bool bCommitted = ImGui::IsItemDeactivatedAfterEdit();
         EditorWidgets::drawTooltip( RetargetPanelInternal::kBoneListHint );
         if ( bCommitted == false )
@@ -531,7 +531,7 @@ namespace sw::editor
             const EditorIDScope idScope( static_cast<int32>( chainIndex ) );
             ImGui::SeparatorText( chain._name.c_str() );
             EditorWidgets::drawPropertyRowLabel( SW_LOCKEY( "EdPlugin", "Name" ) );
-            (void)EditorWidgets::drawTextField( "##ChainName", text._name, -1.0f );
+            (void)EditorWidgets::drawTextField( "##ChainName", text._name, EditorWidth::fill() );
             if ( ImGui::IsItemDeactivatedAfterEdit() )
             {
                 // 빈 이름 · 겹친 이름은 다시 읽을 때 오류다 — 받지 않고 칸을 되돌린다.
@@ -572,10 +572,10 @@ namespace sw::editor
         EditorChrome::setNextItemWidthColumns( 21.0f );
         EditorWidgets::inputText( SW_WIDGET_ID( "##NewChain" ), _newChainName.data(), _newChainName.max_size() );
         EditorWidgets::drawPropertyRowLabel( SW_LOCKEY( "EdPluginField", "SourceBones" ) );
-        (void)EditorWidgets::drawTextField( "##NewChainSource", _newChainSource, -1.0f );
+        (void)EditorWidgets::drawTextField( "##NewChainSource", _newChainSource, EditorWidth::fill() );
         EditorWidgets::drawTooltip( RetargetPanelInternal::kBoneListHint );
         EditorWidgets::drawPropertyRowLabel( SW_LOCKEY( "EdPluginField", "TargetBones" ) );
-        (void)EditorWidgets::drawTextField( "##NewChainTarget", _newChainTarget, -1.0f );
+        (void)EditorWidgets::drawTextField( "##NewChainTarget", _newChainTarget, EditorWidth::fill() );
         EditorWidgets::drawTooltip( RetargetPanelInternal::kBoneListHint );
         RetargetChain newChain{};
         // 빈 본 목록 · 겹친 이름은 다시 읽을 때 오류다 — 다 채워야 더한다.
@@ -600,21 +600,23 @@ namespace sw::editor
 
     void RetargetPanel::drawTargetPoseRows()
     {
-        using Internal                       = RetargetPanelInternal;
-        vector<RetargetPoseBone> listPose    = _model.getProfile().getTargetPose(); // 사본을 고쳐 바뀌었을 때 넣는다
-        uint32                   removeIndex = constant::invalid_index::kUint32;
-        bool                     bChanged    = false;
-        bool                     bDragged    = false;
-        const float32            fieldWidth  = 220.0f * EditorThemeUtil::getDPIScale();
+        using Internal                            = RetargetPanelInternal;
+        vector<RetargetPoseBone> listPose         = _model.getProfile().getTargetPose(); // 사본을 고쳐 바뀌었을 때 넣는다
+        uint32                   removeIndex      = constant::invalid_index::kUint32;
+        bool                     bChanged         = false;
+        bool                     bDragged         = false;
+        constexpr float32        kFieldColumns    = 31.0f; ///< 각도 칸의 글자 칸 수
+        constexpr float32        kBoneNameColumns = 28.0f; ///< 뼈 이름 열의 글자 칸 수
+        const float32            fieldWidth       = EditorChrome::measureColumns( kFieldColumns );
         for ( uint32 poseIndex = 0; poseIndex < static_cast<uint32>( listPose.size() ); ++poseIndex )
         {
             RetargetPoseBone&   poseBone = listPose[poseIndex];
             const EditorIDScope idScope( static_cast<int32>( poseIndex ) );
             ImGui::Text( "%s", poseBone._bone.c_str() );
-            ImGui::SameLine( 200.0f * EditorThemeUtil::getDPIScale() );
+            ImGui::SameLine( EditorChrome::measureColumns( kBoneNameColumns ) );
             const float3 degrees      = poseBone._rotation.degrees();
             float32      arrDegree[3] = { degrees._x, degrees._y, degrees._z };
-            ImGui::SetNextItemWidth( fieldWidth );
+            EditorWidth::measured( fieldWidth ).applyToNextItem();
             if ( EditorWidgets::dragFloat3( SW_WIDGET_ID( "##Rotation" ), arrDegree, Internal::kPoseDragSpeed, -Internal::kPoseDegreeLimit, Internal::kPoseDegreeLimit, "%.1f" ) )
             {
                 poseBone._rotation = EulerAngles::fromDegrees( float3{ arrDegree[0], arrDegree[1], arrDegree[2] } );

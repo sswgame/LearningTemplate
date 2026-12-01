@@ -37,6 +37,36 @@
         "Source/Editor/Panels/OutputLog/Model/EditorSourceLocation.cpp": "엔진이 아닌 도구(사람이 고른 소스 편집기)다",
         "Source/Editor/Panels/Profiler/Model/EditorTracyLauncher.cpp": "엔진이 아닌 도구(Tracy 프로파일러)다"
     },
+    "_dpiScale": {
+        "Source/Editor/Common/GUI/Theme/EditorThemeUtil.h": "EditorPx::toScreen 이 배율을 곱하는 자리다",
+        "Source/Editor/Common/GUI/Theme/EditorThemeUtil.cpp": "배율의 정의다",
+        "Source/Editor/Common/GUI/Theme/EditorThemeWatches.cpp": "테마 감시 값이 배율 자체를 내보인다",
+        "Source/Editor/Common/Widgets/EditorWidgets.cpp": "위젯 안이다(표 고정 열 폭 · 이름표 열 토큰 PropertyLabelWidth 는 96 DPI 값이라 여기서 곱한다)",
+        "Source/Editor/ImGuiEditor.cpp": "모니터 DPI 를 받아 배율을 정하고 그 값을 기록하는 쪽이다"
+    },
+    "_imguiSize": {},
+    "_widgetFloatSize": {
+        "Source/Editor/Common/GUI/EditorChrome.h|itemWidth": "sameLineIfFits 는 measure… 가 이번 프레임에 잰 화면 px 를 받는다(요청이 아니라 잰 폭)",
+        "Source/Editor/Common/GUI/EditorChrome.h|screenHeight": "EditorSize::measured 의 인자다 — 잰 화면 px 를 형식으로 싣는 입구 자신",
+        "Source/Editor/Common/GUI/EditorChrome.h|screenWidth": "EditorSize::measured 의 인자다 — 잰 화면 px 를 형식으로 싣는 입구 자신",
+        "Source/Editor/Common/GUI/Model/EditorMenuBarViewModel.h|_statusAreaWidth": "지난 프레임에 잰 상태 영역 폭을 든 상태다",
+        "Source/Editor/Common/GUI/Panel/EditorDockLayout.h|_lastDockspaceHeight": "마지막으로 맞춘 도크스페이스 크기를 든 상태다(잰 값)",
+        "Source/Editor/Common/GUI/Panel/EditorDockLayout.h|_lastDockspaceWidth": "마지막으로 맞춘 도크스페이스 크기를 든 상태다(잰 값)",
+        "Source/Editor/Common/GUI/Panel/EditorPreviewViewport.h|_floorHeight": "바닥 높이(월드 미터)다 — 화면 크기가 아니다",
+        "Source/Editor/Common/GUI/Panel/EditorPreviewViewport.h|_floorSize": "바닥 평면 한 변(월드 미터)이다 — 화면 크기가 아니다",
+        "Source/Editor/Common/GUI/Popup/QuickLauncherPopup.h|_badgeFontSize": "배지 폭을 잰 글꼴 크기를 든 비공개 상태다",
+        "Source/Editor/Common/GUI/Popup/QuickLauncherPopup.h|_widestBadgeWidth": "잰 배지 폭을 든 비공개 상태다",
+        "Source/Editor/Common/GUI/Popup/QuickLauncherPopup.h|overlayWidth": "비공개 함수가 이번 프레임에 잰 오버레이 폭을 받는다",
+        "Source/Editor/Common/GUI/Theme/EditorFontSetup.h|emSize": "글꼴 크기(em)다 — 배치 크기가 아니다",
+        "Source/Editor/Common/Widgets/EditorTimeline.h|width": "drawRowLabel 은 위젯이 잰 이름 열 화면 px 를 패널에 내주는 콜백 인자다",
+        "Source/Editor/Common/Widgets/EditorWidgets.h|_size": "EditorStyleFont 의 글꼴 기준 크기(ImGui::PushFont 인자)다 — 배치 크기가 아니다",
+        "Source/Editor/Common/Widgets/PropertyGrid/EditorPropertyGrid.h|minHeight": "비공개 함수가 지난 프레임에 잰 행 높이를 받는다",
+        "Source/Editor/Common/Widgets/PropertyGrid/Model/PropertyGridViewModel.h|defaultHeight": "잰 적 없는 행에 쓸, 이번 프레임에 잰 높이다",
+        "Source/Editor/Common/Widgets/PropertyGrid/Model/PropertyGridViewModel.h|height": "그린 뒤 잰 행 높이를 기록한다(가상화용 잰 값)",
+        "Source/Editor/Common/Widgets/PropertyGrid/Model/PropertyGridViewState.h|_headerHeight": "잰 카테고리 머리 높이를 든 상태다",
+        "Source/Editor/Common/Widgets/PropertyGrid/Model/PropertyGridViewState.h|_height": "건너뛴 행의 지난 프레임에 잰 높이를 든 상태다",
+        "Source/Editor/Common/Widgets/PropertyGrid/Model/PropertyGridViewState.h|_rowHeight": "잰 적 없는 행의 높이(잰 값)를 든 상태다"
+    },
     "_editorContentScan": {
         "Source/Editor/Common/Asset/EditorContentScan.cpp|folder": "입구 자신이다(훑은 뒤 남의 시나리오 사본을 뺀다)",
         "Source/Editor/Common/Job/EditorFileCollectJob.cpp|input._folder": "프리셋 폴더 하나(인스펙터 · 전역 변수 프리셋, 재귀 아님)를 훑는 일반 잡이다 — 트리를 걷지 않는다. 콘텐츠 트리를 훑는 곳은 EditorContentScan 을 쓴다",

@@ -93,7 +93,8 @@ namespace sw::editor
             _selectedCategory.select( static_cast<int32>( categoryIndex ) );
             userSettings.collectSettings( category._id, listDef );
             if ( const EditorTableScope table = EditorWidgets::beginTable( "##UserSettingsTable", {
-                                                                                                      { "Setting", ImGuiTableColumnFlags_WidthFixed, 240.0f },
+                                                                                                      EditorTableColumn::fixed( "Setting", EditorWidth::px( EditorPx{ 240.0f }
+                                                                                                         ) ),
                                                                                                       { "Value", ImGuiTableColumnFlags_WidthStretch }
             },
                                                                            ImGuiTableFlags_RowBg | ImGuiTableFlags_ScrollY ) )
@@ -182,7 +183,7 @@ namespace sw::editor
             const EditorChromeScope disabledScope = EditorChrome::beginDisabled( bEnabled == false );
 
             const string value( userSettings.getValue( def._id ) );
-            ImGui::SetNextItemWidth( -1.0f );
+            EditorWidth::fill().applyToNextItem();
             switch ( def._type )
             {
                 // 아래 세 칸의 핸들은 스키마에서 꺼낸 정의(`def`)로 풀어 언제나 풀린다 — 못 풀면 `resolveKey` 가 오류를 남기고 칸을 그리지 않는다.

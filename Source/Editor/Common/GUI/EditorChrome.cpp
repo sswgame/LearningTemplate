@@ -92,7 +92,7 @@ namespace sw::editor
         : _pID{ "##FloatingBar" }
         , _anchorPosition{ 0.0f, 0.0f }
         , _pivot{ 0.5f, 0.0f }
-        , _maxWidth{ 0.0f }
+        , _maxWidth{ EditorWidth::inherit() }
         , _flags{ EditorFloatingBarFlags::AutoResize | EditorFloatingBarFlags::NoMove |
                   EditorFloatingBarFlags::PassThroughWhenDisabled }
         , _bEnabled{ SW_TRUE }
@@ -130,7 +130,7 @@ namespace sw::editor
             // 여백 0 은 창 하나에만 건다 — `Begin` 바로 뒤에 범위가 끝난다
             EditorStyleScope noPadding;
             if ( ( flags & EditorPanelFlags::NoPadding ) != EditorPanelFlags::None )
-                noPadding.push( EditorStyleVar{ ImGuiStyleVar_WindowPadding, 0.0f, 0.0f } );
+                noPadding.push( EditorStyleVar{ ImGuiStyleVar_WindowPadding, EditorPx{ 0.0f }, EditorPx{ 0.0f } } );
             // 창 이름은 "보이는 이름###제목" — 탭은 지금 언어로 보이고 ID(도킹 · 포커스 · 테스트가 찾는 이름)는 제목으로 고정이다.
             bVisible = ImGui::Begin( EditorPanelTitles::makeWindowName( pTitle ).c_str(), pOpen, EditorChromeInternal::toImGuiPanelFlags( flags ) );
         }
@@ -149,6 +149,70 @@ namespace sw::editor
         if ( pContext == nullptr || pContext->NavWindow == nullptr )
             return 0;
         return static_cast<uint32>( pContext->NavWindow->RootWindow->ID ); // 도킹된 창의 뿌리는 그 창이다(도크 노드를 넘지 않는다) — `IsWindowFocused( RootAndChildWindows )` 와 같은 판정
+    }
+
+    EditorWidth EditorWidth::px( const EditorPx& width )
+    {
+        return EditorWidth{ Kind::Screen, width.toScreen() };
+    }
+
+    float32 EditorWidth::toImGui() const
+    {
+        switch ( _kind )
+        {
+            case Kind::Inherit:
+                return 0.0f;
+            case Kind::FillLeaving:
+                return _value > 0.0f ? -_value : -FLT_MIN; // ImGui 의 음수 크기는 끝에서 그만큼 남긴다(-FLT_MIN 은 끝까지)
+            case Kind::Columns:
+                return EditorChrome::measureColumns( _value );
+            case Kind::Screen:
+                return _value;
+        }
+        return 0.0f;
+    }
+
+    float32 EditorWidth::computeScreen() const
+    {
+        const float32 width = toImGui();
+        return width > 0.0f ? width : MathUtil::max( ImGui::GetContentRegionAvail().x + width, 0.0f ); // 0 · 음수는 ImGui 규칙대로 남은 폭에서 그만큼 뺀다
+    }
+
+    void EditorWidth::applyToNextItem() const
+    {
+        if ( _kind != Kind::Inherit )
+            ImGui::SetNextItemWidth( toImGui() );
+    }
+
+    EditorHeight EditorHeight::px( const EditorPx& height )
+    {
+        return EditorHeight{ Kind::Screen, height.toScreen() };
+    }
+
+    float32 EditorHeight::toImGui() const
+    {
+        switch ( _kind )
+        {
+            case Kind::Inherit:
+                return 0.0f;
+            case Kind::FillLeaving:
+                return _value > 0.0f ? -_value : -FLT_MIN;
+            case Kind::Lines:
+                return _value * ImGui::GetTextLineHeightWithSpacing();
+            case Kind::Screen:
+                return _value;
+        }
+        return 0.0f;
+    }
+
+    ImVec2 EditorSize::toImGui() const
+    {
+        return ImVec2{ _width.toImGui(), _height.toImGui() };
+    }
+
+    EditorSize EditorSize::measured( const ImVec2& screenSize )
+    {
+        return measured( screenSize.x, screenSize.y );
     }
 
     float2 EditorChrome::resolveTextExtent( const EditorTextExtent& extent )
@@ -271,9 +335,9 @@ namespace sw::editor
     EditorChildScope EditorChrome::beginSection( const EditorSectionDesc& desc )
     {
         SW_ASSERT( desc._pID != nullptr ); // id 는 필수다 — 기본 id 를 주면 서로 다른 섹션이 같은 창으로 겹친다
-        ImVec2 childSize{ desc._childSize._x, desc._childSize._y };
-        if ( ( desc._flags & EditorSectionFlags::FillRemaining ) != EditorSectionFlags::None )
-            childSize.y = -ImGui::GetFrameHeightWithSpacing();
+        const EditorSize childSize = ( desc._flags & EditorSectionFlags::FillRemaining ) != EditorSectionFlags::None
+                                       ? desc._childSize.withHeight( EditorHeight::fillLeaving( ImGui::GetFrameHeightWithSpacing() ) )
+                                       : desc._childSize;
 
         ImGuiChildFlags childFlags = 0;
         if ( ( desc._flags & EditorSectionFlags::Border ) != EditorSectionFlags::None )
@@ -297,7 +361,7 @@ namespace sw::editor
         SW_ASSERT( pID != nullptr );
         const EditorStyleScope::Pushed pushed = EditorStyleScope::pushDetached( {
         },
-                                                                                { { ImGuiStyleVar_FrameRounding, 3.0f }, { ImGuiStyleVar_ItemSpacing, 4.0f, 2.0f } } );
+                                                                                { { ImGuiStyleVar_FrameRounding, EditorPx{ 3.0f } }, { ImGuiStyleVar_ItemSpacing, EditorPx{ 4.0f }, EditorPx{ 2.0f } } } );
         EditorChromeScope              scope  = beginGroup();
         scope._styleVarCount                  = pushed._varCount;
         return scope;
@@ -323,9 +387,9 @@ namespace sw::editor
 
         // 바는 부르는 패널의 뷰포트에 묶는다. 묶지 않으면 패널 밖으로 넘친 바를 멀티 뷰포트가 자기 OS 창으로 분리해 화면 아무 데나 띄운다.
         ImGui::SetNextWindowViewport( ImGui::GetWindowViewport()->ID );
-        if ( desc._maxWidth > 0.0f )
+        if ( const float32 maxWidth = desc._maxWidth.toImGui(); maxWidth > 0.0f )
         {
-            ImGui::SetNextWindowSizeConstraints( ImVec2{ 0.0f, 0.0f }, ImVec2{ desc._maxWidth, MathUtil::kMaxFloat } );
+            ImGui::SetNextWindowSizeConstraints( ImVec2{ 0.0f, 0.0f }, ImVec2{ maxWidth, MathUtil::kMaxFloat } );
             flags &= ~ImGuiWindowFlags_NoScrollbar;
             flags |= ImGuiWindowFlags_HorizontalScrollbar;
         }
@@ -356,10 +420,13 @@ namespace sw::editor
         if ( desc._bgAlpha >= 0.0f )
             ImGui::SetNextWindowBgAlpha( desc._bgAlpha );
 
-        // 둥글기 · 테두리는 쓰지 않을 때(0) 기본값을 그대로 둔다
-        const EditorStyleScope::Pushed pushed = EditorStyleScope::pushDetached( {
-        },
-                                                                                { { ImGuiStyleVar_WindowRounding, desc._rounding > 0.0f ? desc._rounding : ImGui::GetStyle().WindowRounding }, { ImGuiStyleVar_WindowBorderSize, desc._borderSize > 0.0f ? desc._borderSize : ImGui::GetStyle().WindowBorderSize } } );
+        // 둥글기 · 테두리는 쓰지 않을 때(0) 넣지 않아 테마 값이 남는다
+        EditorStyleScope overlayStyle;
+        if ( desc._rounding.toScreen() > 0.0f )
+            overlayStyle.push( EditorStyleVar{ ImGuiStyleVar_WindowRounding, desc._rounding } );
+        if ( desc._borderSize.toScreen() > 0.0f )
+            overlayStyle.push( EditorStyleVar{ ImGuiStyleVar_WindowBorderSize, desc._borderSize } );
+        const EditorStyleScope::Pushed pushed = overlayStyle.detach();
         EditorChromeScope              scope{ EditorChromeScope::Kind::Window, ImGui::Begin( pID, desc._pOpen, EditorChromeInternal::toImGuiOverlayFlags( desc._flags ) ) };
         scope._styleVarCount = pushed._varCount;
         return scope;

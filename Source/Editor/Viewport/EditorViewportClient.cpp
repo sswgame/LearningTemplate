@@ -193,9 +193,9 @@ namespace sw::editor
         _canvasHeight              = canvasSize._y; // 팬이 마우스 픽셀을 월드 길이로 바꾸는 데 쓴다(다음 프레임의 update)
         const ImVec2 imagePosition = ImGui::GetCursorScreenPos();
         if ( pTextureID != nullptr )
-            ImGui::Image( reinterpret_cast<ImTextureID>( pTextureID ), ImVec2{ canvasSize._x, canvasSize._y } );
+            EditorWidgets::image( pTextureID, EditorSize::measured( canvasSize._x, canvasSize._y ) );
         else
-            ImGui::Dummy( ImVec2{ canvasSize._x, canvasSize._y } );
+            EditorWidgets::dummy( EditorSize::measured( canvasSize._x, canvasSize._y ) );
         EditorAutomationMarks::record( "sceneView.canvas" ); // 시나리오가 씬 뷰 가운데를 누른다. 뷰포트 피킹과 카메라 비행에 쓴다
         // 캔버스(이미지)의 호버와 클릭은 지금 읽는다. 뒤에서 시각화가 레이블 위치에 항목을 추가하면(빌보드) "마지막 항목" 이 바뀐다.
         const bool bCanvasHovered = ImGui::IsItemHovered();

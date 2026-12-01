@@ -179,11 +179,13 @@ namespace sw::editor
         constexpr ImGuiTableFlags kFlags      = ImGuiTableFlags_BordersInnerH | ImGuiTableFlags_NoBordersInBody | ImGuiTableFlags_Resizable | ImGuiTableFlags_ScrollY | ImGuiTableFlags_SizingStretchProp; // 줄 전체가 고르기다 — 몸의 칸 경계가 누름을 먹지 않게 칸 폭은 머리에서만 끈다
         if ( const EditorTableScope table = EditorWidgets::beginHeaderTable( "##scc_changes",
                                                                              {
-                                                                                 { "Status", ImGuiTableColumnFlags_WidthFixed, 120.0f },
+                                                                                 EditorTableColumn::fixed( "Status", EditorWidth::px( EditorPx{ 120.0f }
+                                                                                    ) ),
                                                                                  { "Path", ImGuiTableColumnFlags_WidthStretch },
-                                                                                 { "Staged", ImGuiTableColumnFlags_WidthFixed, 60.0f }
+                                                                                 EditorTableColumn::fixed( "Staged", EditorWidth::px( EditorPx{ 60.0f }
+                                                                                    ) )
         },
-                                                                             kFlags, ImVec2( 0.0f, tableHeight ) ) )
+                                                                             kFlags, EditorSize{ EditorWidth::inherit(), EditorHeight::measured( tableHeight ) } ) )
         {
             for ( uint32 rowIndex = 0; rowIndex < static_cast<uint32>( listChange.size() ); ++rowIndex )
             {

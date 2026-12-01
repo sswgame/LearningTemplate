@@ -622,7 +622,7 @@ namespace sw::editor
             { ImGuiCol_ChildBg, SW_THEME_COLOR( "Base", "PanelBg" ) }
         };
         const ImGuiChildFlags childFlags = ImGuiChildFlags_Borders | ImGuiChildFlags_AutoResizeX | ImGuiChildFlags_AutoResizeY | ImGuiChildFlags_AlwaysUseWindowPadding;
-        if ( const EditorChildScope childScope = EditorWidgets::beginChild( "##graphViewBar", ImVec2{ 0.0f, 0.0f }, childFlags, ImGuiWindowFlags_NoScrollbar | ImGuiWindowFlags_NoScrollWithMouse | ImGuiWindowFlags_NoSavedSettings ) )
+        if ( const EditorChildScope childScope = EditorWidgets::beginChild( "##graphViewBar", EditorSize::inherit(), childFlags, ImGuiWindowFlags_NoScrollbar | ImGuiWindowFlags_NoScrollWithMouse | ImGuiWindowFlags_NoSavedSettings ) )
         {
             if ( EditorWidgets::drawButton( { EditorButtonShape::SmallText, EditorThemeUtil::makeStableLabel( SW_LOCKEY( "EdCommon", "GraphFit" ), "Fit" ) } ) )
                 _bPendingNavigate = SW_TRUE;
@@ -705,7 +705,7 @@ namespace sw::editor
         const EditorStyleScope colors{
             { ImGuiCol_ChildBg, SW_THEME_COLOR( "Base", "PanelBg" ) }
         };
-        if ( const EditorChildScope childScope = EditorWidgets::beginChild( "##graphMinimap", ImVec2{ width, height }, ImGuiChildFlags_Borders, ImGuiWindowFlags_NoScrollbar | ImGuiWindowFlags_NoScrollWithMouse | ImGuiWindowFlags_NoSavedSettings ) )
+        if ( const EditorChildScope childScope = EditorWidgets::beginChild( "##graphMinimap", EditorSize{ EditorWidth::measured( width ), EditorHeight::measured( height ) }, ImGuiChildFlags_Borders, ImGuiWindowFlags_NoScrollbar | ImGuiWindowFlags_NoScrollWithMouse | ImGuiWindowFlags_NoSavedSettings ) )
         {
             const float2                inset{ ImGui::GetStyle().WindowPadding.x, ImGui::GetStyle().WindowPadding.y };
             const float2                inner{ width - inset._x * 2.0f, height - inset._y * 2.0f };

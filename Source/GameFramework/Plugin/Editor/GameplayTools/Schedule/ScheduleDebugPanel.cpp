@@ -160,7 +160,7 @@ namespace sw::editor
                 _model.selectSystem( systemIndex ); // 다음 프레임부터 그 시스템을 보인다
         }
 
-        if ( const EditorChildScope childScope = EditorWidgets::beginChild( "##NPCScheduleList", EditorChrome::measureTextExtent( EditorTextExtent::ofText( 27.0f, 0.0f ) ), ImGuiChildFlags_Borders | ImGuiChildFlags_ResizeX ) )
+        if ( const EditorChildScope childScope = EditorWidgets::beginChild( "##NPCScheduleList", EditorSize{ EditorWidth::columns( 27.0f ), EditorHeight::inherit() }, ImGuiChildFlags_Borders | ImGuiChildFlags_ResizeX ) )
             drawNPCList();
         ImGui::SameLine();
 
@@ -227,7 +227,7 @@ namespace sw::editor
                                                                                { SW_LOCKEY( "EdSchedule", "ColumnPlace" ) },
                                                                                { SW_LOCKEY( "EdSchedule", "ColumnActivity" ) },
                                                                                { SW_LOCKEY( "EdSchedule", "ColumnSource" ) } },
-                                                                             flags, EditorChrome::measureTextExtent( EditorTextExtent::ofText( 0.0f, 14.0f ) ) ) )
+                                                                             flags, EditorSize{ EditorWidth::inherit(), EditorHeight::lines( 14.0f ) } ) )
         {
             for ( const ScheduleTimelineRow& row : listRow )
             {

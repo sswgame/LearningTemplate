@@ -144,7 +144,7 @@ namespace sw::editor
             listTableColumn.push_back( EditorTableColumn{ channel._name.c_str() } );
         }
         {
-            const EditorTableScope table = EditorWidgets::beginHeaderTable( "##CollisionResponses", listTableColumn, kFlags, ImVec2{ 0.0f, 0.0f } );
+            const EditorTableScope table = EditorWidgets::beginHeaderTable( "##CollisionResponses", listTableColumn, kFlags, EditorSize::inherit() );
             if ( table.isOpen() == false )
                 return;
             const Color& mutedColor = SW_THEME_COLOR( "Base", "TextMuted" );
@@ -208,7 +208,7 @@ namespace sw::editor
         {
             listTableColumn.push_back( EditorTableColumn{ profile._name.c_str() } );
         }
-        const EditorTableScope table = EditorWidgets::beginHeaderTable( "##CollisionPairs", listTableColumn, kFlags, ImVec2{ 0.0f, 0.0f } );
+        const EditorTableScope table = EditorWidgets::beginHeaderTable( "##CollisionPairs", listTableColumn, kFlags, EditorSize::inherit() );
         if ( table.isOpen() == false )
             return;
         for ( int32 row = 0; row < count; ++row )

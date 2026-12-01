@@ -90,7 +90,7 @@ namespace sw::editor
 
             static constexpr Color kPreviewBg{ Color::fromBytes( 38, 38, 44, 255 ) };
             /// @brief 미리보기 한 변(96 DPI 기준 픽셀)입니다. CPU 구와 미리보기 씬 뷰포트의 높이가 같다.
-            static constexpr float32 kPreviewSide = 160.0f;
+            static constexpr EditorPx kPreviewSide{ 160.0f };
             /// @brief 미리보기 씬 뷰포트의 가로 / 세로 비율입니다.
             static constexpr float32 kPreviewSceneAspect = 1.5f;
             /**
@@ -369,7 +369,7 @@ namespace sw::editor
         // 렌더러가 그리는 미리보기 씬의 구 — 메인 뷰포트의 선택 오브젝트를 빌리지 않는다.
         syncPreviewSubjectMaterial();
         ImGui::SameLine();
-        const float32 previewSide = MaterialPanelInternal::kPreviewSide * EditorThemeUtil::getDPIScale();
+        const float32 previewSide = MaterialPanelInternal::kPreviewSide.toScreen();
         drawPreviewViewport( float2{ previewSide * MaterialPanelInternal::kPreviewSceneAspect, previewSide }, false ); // 기즈모가 없다
         EditorAutomationMarks::record( "material.previewScene" );
 
@@ -403,7 +403,7 @@ namespace sw::editor
         // 머티리얼은 프로퍼티가 수십 개라 이름으로 찾는 칸을 둔다(언리얼 머티리얼 인스턴스 에디터 · 유니티 머티리얼 인스펙터의 검색과 같은 자리).
         ImGui::TextUnformatted( SW_LOCKEY( "EdText", "Properties" ) );
         ImGui::SameLine();
-        EditorWidgets::drawSearchField( "##materialPropFilter", _propertyFilter, SW_LOCKEY( "EditorInspector", "SearchPropertiesHint" ), 0.0f, false, "material.propertyFilter" );
+        EditorWidgets::drawSearchField( "##materialPropFilter", _propertyFilter, SW_LOCKEY( "EditorInspector", "SearchPropertiesHint" ), EditorWidth::fill(), false, "material.propertyFilter" );
 
         const EditorListFilter          filter{ _propertyFilter.c_str() };
         const Material&                 material = _model.getMaterial();
@@ -462,9 +462,9 @@ namespace sw::editor
         constexpr int32 kSegmentCount = 48;
 
         const MaterialPreviewInputs inputs      = MaterialPreviewInputs::readInputs( _model.getMaterial().getProperties() );
-        const float32               side        = MaterialPanelInternal::kPreviewSide * EditorThemeUtil::getDPIScale();
+        const float32               side        = MaterialPanelInternal::kPreviewSide.toScreen();
         const ImVec2                minPosition = ImGui::GetCursorScreenPos();
-        ImGui::Dummy( ImVec2( side, side ) );
+        EditorWidgets::dummy( EditorSize::measured( side, side ) );
         EditorAutomationMarks::record( "material.preview" );
         EditorWidgets::drawTooltip( SW_LOCKEY( "EditorMaterial", "PreviewTip" ) );
 

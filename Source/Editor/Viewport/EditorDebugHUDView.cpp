@@ -29,12 +29,12 @@ namespace sw::editor
             static constexpr Color kGraphBar{ Color::fromBytes( 80, 200, 120, 200 ) };
             static constexpr Color kNote{ Color::fromBytes( 150, 150, 160, 200 ) };
 
-            /** @brief 상자 여백 · 열 간격 · 바깥 여백(픽셀, DPI 전)입니다. */
-            static constexpr float32 kPadding   = 8.0f;
-            static constexpr float32 kColumnGap = 12.0f;
-            static constexpr float32 kMargin    = 12.0f;
-            /** @brief 그래프 높이(픽셀)입니다. */
-            static constexpr float32 kGraphHeight = 24.0f;
+            /** @brief 상자 여백 · 열 간격 · 바깥 여백입니다. */
+            static constexpr EditorPx kPadding{ 8.0f };
+            static constexpr EditorPx kColumnGap{ 12.0f };
+            static constexpr EditorPx kMargin{ 12.0f };
+            /** @brief 그래프 높이입니다. */
+            static constexpr EditorPx kGraphHeight{ 24.0f };
         };
     } // namespace
 
@@ -48,9 +48,8 @@ namespace sw::editor
         const uint32               skippedProfilerSectionCount = model.getSkippedProfilerSectionCount();
 
         // 크기를 먼저 측정한다 — 제목 줄 · 이름 열 · 값 열 · 그래프.
-        const float32                          dpiScale   = EditorThemeUtil::getDPIScale();
         const float32                          lineHeight = ImGui::GetTextLineHeight();
-        const float32                          padding    = EditorDebugHUDViewInternal::kPadding * dpiScale;
+        const float32                          padding    = EditorDebugHUDViewInternal::kPadding.toScreen();
         fixed_string<constant::buffer::kMax64> viewLine;
         formatstring( viewLine.data(), viewLine.capacity(), "%# x %#", Fmt( static_cast<float64>( canvasSize._x ), Format().precision( 0 ) ),
                       Fmt( static_cast<float64>( canvasSize._y ), Format().precision( 0 ) ) );
@@ -71,18 +70,18 @@ namespace sw::editor
                 valueWidth = MathUtil::max( valueWidth, ImGui::CalcTextSize( writer.getLineAt( index )._value.c_str() ).x );
                 height += lineHeight;
             }
-            height += writer.hasGraph() ? EditorDebugHUDViewInternal::kGraphHeight * dpiScale : 0.0f;
+            height += writer.hasGraph() ? EditorDebugHUDViewInternal::kGraphHeight.toScreen() : 0.0f;
         }
         if ( skippedProfilerSectionCount > 0 )
             height += lineHeight;
-        const float32 width = padding * 2.0f + labelWidth + EditorDebugHUDViewInternal::kColumnGap * dpiScale + valueWidth;
-        const float32 x0    = canvasPos._x + canvasSize._x - topRightInset._x - width - EditorDebugHUDViewInternal::kMargin * dpiScale;
-        const float32 y0    = canvasPos._y + topRightInset._y + EditorDebugHUDViewInternal::kMargin * dpiScale;
+        const float32 width = padding * 2.0f + labelWidth + EditorDebugHUDViewInternal::kColumnGap.toScreen() + valueWidth;
+        const float32 x0    = canvasPos._x + canvasSize._x - topRightInset._x - width - EditorDebugHUDViewInternal::kMargin.toScreen();
+        const float32 y0    = canvasPos._y + topRightInset._y + EditorDebugHUDViewInternal::kMargin.toScreen();
         const float32 boxH  = height + padding * 2.0f;
         pDrawList->AddRectFilled( ImVec2{ x0, y0 }, ImVec2{ x0 + width, y0 + boxH }, EditorColorUtil::toImU32( EditorDebugHUDViewInternal::kBackground ), 6.0f );
         pDrawList->AddRect( ImVec2{ x0, y0 }, ImVec2{ x0 + width, y0 + boxH }, EditorColorUtil::toImU32( EditorDebugHUDViewInternal::kBorder ), 6.0f );
 
-        const float32 valueX = x0 + padding + labelWidth + EditorDebugHUDViewInternal::kColumnGap * dpiScale;
+        const float32 valueX = x0 + padding + labelWidth + EditorDebugHUDViewInternal::kColumnGap.toScreen();
         float32       y      = y0 + padding;
         pDrawList->AddText( ImVec2{ x0 + padding, y }, EditorColorUtil::toImU32( EditorDebugHUDViewInternal::kViewText ), "view" );
         pDrawList->AddText( ImVec2{ valueX, y }, EditorColorUtil::toImU32( EditorDebugHUDViewInternal::kViewText ), viewLine.c_str() );
@@ -105,7 +104,7 @@ namespace sw::editor
             {
                 // 막대 그래프 — 값이 끝(getGraphMax)을 넘으면 꽉 찬 막대다.
                 const vector<float32>& listValue = writer.getGraph();
-                const float32          graphH    = EditorDebugHUDViewInternal::kGraphHeight * dpiScale;
+                const float32          graphH    = EditorDebugHUDViewInternal::kGraphHeight.toScreen();
                 const float32          barWidth  = ( width - padding * 2.0f ) / static_cast<float32>( MathUtil::max( listValue.size(), size_t( 1 ) ) );
                 const float32          maxValue  = MathUtil::max( writer.getGraphMax(), 0.001f );
                 for ( size_t index = 0; index < listValue.size(); ++index )
@@ -124,6 +123,6 @@ namespace sw::editor
             formatstring( note.data(), note.capacity(), "%# section(s) need the profiler", skippedProfilerSectionCount );
             pDrawList->AddText( ImVec2{ x0 + padding, y }, EditorColorUtil::toImU32( EditorDebugHUDViewInternal::kNote ), note.c_str() );
         }
-        return topRightInset._y + boxH + EditorDebugHUDViewInternal::kMargin * dpiScale;
+        return topRightInset._y + boxH + EditorDebugHUDViewInternal::kMargin.toScreen();
     }
 } // namespace sw::editor

@@ -25,7 +25,7 @@ namespace sw::editor
             static constexpr float32 kFrameRadius = 2.0f;
             /// @brief 뷰포트의 최소 한 변(96 DPI 기준 픽셀)입니다.
             static constexpr float32 kMinViewportSide = 160.0f;
-            /// @brief 자식 목록의 들여쓰기 한 단계(픽셀)입니다.
+            /// @brief 자식 목록의 들여쓰기 한 단계(96 DPI 논리 px)입니다.
             static constexpr float32 kChildIndent = 12.0f;
         };
     } // namespace
@@ -122,7 +122,7 @@ namespace sw::editor
     {
         for ( const PrefabEditorChildRow& row : _viewState._listChildRow )
         {
-            const float32           indent = PrefabEditorPanelInternal::kChildIndent * static_cast<float32>( row._depth );
+            const EditorPx          indent{ PrefabEditorPanelInternal::kChildIndent * static_cast<float32>( row._depth ) };
             const EditorIDScope     idScope( static_cast<int32>( row._objectID ) );
             const EditorChromeScope indentScope = EditorChrome::beginIndent( indent );
             if ( EditorWidgets::drawSelectable( { row._name.c_str(), row._bSelected != SW_FALSE } ) )
@@ -178,7 +178,7 @@ namespace sw::editor
         if ( _viewState._listChildRow.empty() == false )
         {
             ImGui::Separator();
-            const EditorChildScope childScope = EditorWidgets::beginChild( "##PrefabChildren", ImVec2( 0.0f, 0.0f ), ImGuiChildFlags_None );
+            const EditorChildScope childScope = EditorWidgets::beginChild( "##PrefabChildren", EditorSize::inherit(), ImGuiChildFlags_None );
             drawChildRows();
         }
         EditorWidgets::drawPanelStatus( _viewModel.getStatus().c_str() );

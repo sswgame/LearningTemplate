@@ -29,7 +29,7 @@ namespace sw::editor
             static constexpr float32     kArrPreviewSpeed[] = { 0.1f, 0.25f, 0.5f, 1.0f, 2.0f };
             static constexpr const utf8* kArrSpeedLabel[]   = { "0.1x", "0.25x", "0.5x", "1x", "2x" };
             /// @brief 뷰포트 최소 높이(96 DPI 픽셀) - 창이 낮아도 미리보기가 이 높이 아래로 줄지 않는다. 패널마다 160 · 200 · 220 으로 따로 두던 값을 하나로 합쳤다.
-            static constexpr float32 kMinViewportHeight = 200.0f;
+            static constexpr EditorPx kMinViewportHeight{ 200.0f };
         };
     } // namespace
 
@@ -40,7 +40,7 @@ namespace sw::editor
 
     float2 EditorPreviewPanel::computeViewportFillSize() const
     {
-        const float32 minHeight  = EditorPreviewPanelViewInternal::kMinViewportHeight * EditorThemeUtil::getDPIScale();
+        const float32 minHeight  = EditorPreviewPanelViewInternal::kMinViewportHeight.toScreen();
         const ImVec2  available  = ImGui::GetContentRegionAvail();
         const bool    bScrollbar = ImGui::GetScrollMaxY() > 0.0f; // 이 창에 지금 세로 스크롤바가 있다 — 그 폭은 이미 빠졌다
         const float32 width      = available.x - ( bScrollbar ? 0.0f : ImGui::GetStyle().ScrollbarSize );
@@ -85,7 +85,7 @@ namespace sw::editor
             { ImGuiCol_ChildBg, SW_THEME_COLOR( "Base", "PanelBg" ) }
         };
         const ImGuiChildFlags childFlags = ImGuiChildFlags_Borders | ImGuiChildFlags_AutoResizeX | ImGuiChildFlags_AutoResizeY | ImGuiChildFlags_AlwaysUseWindowPadding;
-        if ( const EditorChildScope childScope = EditorWidgets::beginChild( "##previewBar", ImVec2{ 0.0f, 0.0f }, childFlags, ImGuiWindowFlags_NoScrollbar | ImGuiWindowFlags_NoScrollWithMouse | ImGuiWindowFlags_NoSavedSettings ) )
+        if ( const EditorChildScope childScope = EditorWidgets::beginChild( "##previewBar", EditorSize::inherit(), childFlags, ImGuiWindowFlags_NoScrollbar | ImGuiWindowFlags_NoScrollWithMouse | ImGuiWindowFlags_NoSavedSettings ) )
         {
             const Color& toggleOn  = SW_THEME_COLOR( "Base", "ToggleActive" );
             const Color& toggleOff = SW_THEME_COLOR( "Base", "ToggleInactive" );
@@ -123,18 +123,19 @@ namespace sw::editor
                 ImGui::SameLine();
                 fixed_string<constant::buffer::kMax128> scrubMark;
                 formatstring( scrubMark.data(), scrubMark.capacity(), "%#.scrub", scope );
+                const float32  labelWidth = ImGui::CalcTextSize( "00.00 s" ).x + ImGui::GetStyle().FramePadding.x * 2.0f;
                 EditorTimeline ruler;
                 ruler._pID              = "##previewScrub";
                 ruler._viewEnd          = static_cast<float64>( duration );
                 ruler._rangeEnd         = static_cast<float64>( duration );
                 ruler._time             = static_cast<float64>( time );
-                ruler._labelWidth       = ImGui::CalcTextSize( "00.00 s" ).x + ImGui::GetStyle().FramePadding.x * 2.0f;
+                ruler._labelWidth       = EditorWidth::measured( labelWidth );
                 ruler._pValueFormat     = "%.2f";
                 ruler._pTimeLabelFormat = "%.2f s";
                 ruler._pMark            = scrubMark.c_str();
                 ruler._pTooltip         = SW_LOCKEY( "EdCommon", "PreviewScrubTip" );
                 EditorChrome::setNextItemWidthColumns( 16.0f );
-                ruler._width                      = ruler._labelWidth + ImGui::CalcItemWidth(); // 막대 폭은 앞 슬라이더와 같은 16 칸
+                ruler._width                      = EditorWidth::measured( labelWidth + ImGui::CalcItemWidth() ); // 막대 폭은 앞 슬라이더와 같은 16 칸
                 const EditorTimelineResult result = ruler.drawRuler( _scrubTimeline );
                 if ( result._bTimeChanged != SW_FALSE )
                 {

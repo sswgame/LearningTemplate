@@ -168,12 +168,9 @@ namespace sw::editor
 
     void EditorPropertyGrid::drawSearchBarWithOptions( const utf8* pFieldTooltip )
     {
-        const float32 buttonWidth = ImGui::GetFrameHeight();
-        const float32 spacing     = ImGui::GetStyle().ItemSpacing.x;
-        // drawSearchField 는 width 뒤에 지우기 단추(22 * dpi)를 더 그린다 — 둘을 빼야 보기 옵션 단추가 패널 오른쪽 밖으로 밀려나지 않는다.
-        const float32 clearWidth = 22.0f * EditorThemeUtil::getDPIScale();
-        const float32 fieldWidth = MathUtil::max( ImGui::GetContentRegionAvail().x - buttonWidth - clearWidth - spacing * 2.0f, 1.0f );
-        EditorWidgets::drawSearchField( "##propFilter", _propertyFilter, SW_LOCKEY( "EditorInspector", "SearchPropertiesHint" ), fieldWidth );
+        // 보기 옵션 단추(한 변이 프레임 높이)와 그 앞 간격을 줄 끝에 남긴다. 지우기 단추 자리는 검색 칸이 스스로 뺀다.
+        const float32 viewMenuButtonWidth = ImGui::GetFrameHeight() + ImGui::GetStyle().ItemSpacing.x;
+        EditorWidgets::drawSearchField( "##propFilter", _propertyFilter, SW_LOCKEY( "EditorInspector", "SearchPropertiesHint" ), EditorWidth::fillLeaving( viewMenuButtonWidth ) );
         if ( pFieldTooltip != nullptr )
             EditorWidgets::drawTooltip( pFieldTooltip );
         ImGui::SameLine();
@@ -206,7 +203,7 @@ namespace sw::editor
     {
         if ( pMarkKey != nullptr )
         {
-            EditorWidgets::drawSearchField( "##propFilter", _propertyFilter, SW_LOCKEY( "EditorInspector", "SearchPropertiesHint" ), 0.0f, false, pMarkKey );
+            EditorWidgets::drawSearchField( "##propFilter", _propertyFilter, SW_LOCKEY( "EditorInspector", "SearchPropertiesHint" ), EditorWidth::fill(), false, pMarkKey );
             return;
         }
         EditorWidgets::drawSearchField( "##propFilter", _propertyFilter, SW_LOCKEY( "EditorInspector", "SearchPropertiesHint" ) );
@@ -384,7 +381,8 @@ namespace sw::editor
         // 줄무늬 바탕은 두지 않는다(앱 화면 규칙 — 행은 간격으로 가른다)
         EditorTableScope table = bOpen ? EditorWidgets::beginTable( row._label.c_str(),
                                                                     {
-                                                                        { "Name", ImGuiTableColumnFlags_WidthFixed, 150.0f },
+                                                                        EditorTableColumn::fixed( "Name", EditorWidth::px( EditorPx{ 150.0f }
+                                                                           ) ),
                                                                         { "Value", ImGuiTableColumnFlags_WidthStretch }
         },
                                                                     ImGuiTableFlags_BordersInnerV | ImGuiTableFlags_Resizable )
@@ -998,7 +996,7 @@ namespace sw::editor
                 drawMethodFavoriteToggle( pTypeInfo, method );
                 fixed_string<constant::buffer::kMax128> buttonLabel;
                 formatstring( buttonLabel.data(), buttonLabel.capacity(), "Run %#", pLabelName );
-                if ( EditorWidgets::drawButton( EditorButtonDesc::sizedText( buttonLabel.c_str(), -FLT_MIN ) ) )
+                if ( EditorWidgets::drawButton( EditorButtonDesc::sizedText( buttonLabel.c_str(), EditorSize{ EditorWidth::fill(), EditorHeight::inherit() } ) ) )
                 {
                     _model.invokeMethod( method, {} );
                 }

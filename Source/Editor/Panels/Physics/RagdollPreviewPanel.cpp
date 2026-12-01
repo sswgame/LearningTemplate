@@ -107,7 +107,7 @@ namespace sw::editor
             /// @brief 화면에 담을 반지름(미터)입니다.
             static constexpr float32 kFrameRadius = 2.5f;
             /// @brief 바디 표의 높이(96 DPI 기준 픽셀)입니다.
-            static constexpr float32 kTableHeight = 120.0f;
+            static constexpr EditorPx kTableHeight{ 120.0f };
             /// @brief 충격 슬라이더의 위쪽 끝(N*s)입니다 — 사람 크기 몸이 눈에 띄게 날아가는 값이다.
             static constexpr float32 kMaxImpulse = 400.0f;
             /// @brief 물리의 고정 스텝(초)입니다 — 엔진 기본보다 촘촘해 관절 한계가 덜 뚫린다(정책 `_fixedStepOverride`).
@@ -356,7 +356,7 @@ namespace sw::editor
         EditorWidgets::drawTooltip( SW_LOCKEY( "EdTip", "ReadThePhysicsAssetFileAgainAfter" ) );
 
         ImGui::TextUnformatted( SW_LOCKEY( "EdText", "BodyPrefabSkeletalMeshOnItsRoot" ) );
-        (void)EditorWidgets::drawTextField( "##ragdollPreview.body", _model.editBodyPrefabPath(), -1.0f );
+        (void)EditorWidgets::drawTextField( "##ragdollPreview.body", _model.editBodyPrefabPath(), EditorWidth::fill() );
         EditorAutomationMarks::record( "ragdoll.bodyField" );
         if ( EditorWidgets::drawButton( { EditorButtonShape::Text, SW_LOCKEY( "EdText", "Spawn" ) } ) )
             _model.spawnFromField();
@@ -394,7 +394,7 @@ namespace sw::editor
             EditorAutomationMarks::record( "ragdoll.reset" );
             EditorWidgets::drawTooltip( SW_LOCKEY( "EdTip", "PlaceTheBodyAgainInItsStart" ) );
             EditorWidgets::drawInlineLabel( SW_LOCKEY( "EdField", "ImpulseNS" ) );
-            ImGui::SetNextItemWidth( ImGui::GetContentRegionAvail().x * 0.5f );
+            EditorWidth::measured( ImGui::GetContentRegionAvail().x * 0.5f ).applyToNextItem();
             (void)EditorWidgets::sliderFloat( SW_WIDGET_ID( "##ImpulseNs" ), &_model.editImpulse(), 0.0f, RagdollPreviewPanelInternal::kMaxImpulse );
             ImGui::TextUnformatted( SW_LOCKEYFORMAT( "EdFormat", "StateBuiltBodiesAsleep", TextArgumentList().addText( "state", _ragdollState._pStateName ).addInteger( "bodyCount", static_cast<int64>( _ragdollState._listBuiltBody.size() ) ).addText( "settled", _ragdollState._bAsleep != SW_FALSE ? "yes" : "no" ) ).c_str() );
         }
@@ -424,7 +424,7 @@ namespace sw::editor
         if ( bSideBySide )
             ImGui::SameLine();
         {
-            const EditorChildScope childScope = EditorWidgets::beginChild( "##ragdollBodyEditor", ImVec2{ 0.0f, viewSize._y }, ImGuiChildFlags_Borders );
+            const EditorChildScope childScope = EditorWidgets::beginChild( "##ragdollBodyEditor", EditorSize{ EditorWidth::inherit(), EditorHeight::measured( viewSize._y ) }, ImGuiChildFlags_Borders );
             drawBodyEditor();
         }
         EditorWidgets::drawPanelStatus( _model.getStatus().c_str() );
@@ -435,11 +435,11 @@ namespace sw::editor
         const vector<RagdollPreviewBodyRow>& listBodyRow = _model.getBodyRows();
         if ( listBodyRow.empty() )
             return;
-        const float32 height = RagdollPreviewPanelInternal::kTableHeight * EditorThemeUtil::getDPIScale();
+        const float32 height = RagdollPreviewPanelInternal::kTableHeight.toScreen();
         // 줄 전체가 고르기다 — 몸의 칸 경계(양쪽 4 px × 모니터 DPI)가 누름을 먹지 않게 칸 폭은 머리에서만 끈다.
         constexpr ImGuiTableFlags kTableFlags = ImGuiTableFlags_RowBg | ImGuiTableFlags_NoBordersInBody | ImGuiTableFlags_ScrollY | ImGuiTableFlags_Resizable | ImGuiTableFlags_SizingStretchProp;
         if ( const EditorTableScope table = EditorWidgets::beginHeaderTable( "##ragdollPreview.bodies", { { "Bone" }, { "Shapes" }, { "Mass" }, { "Joint" }, { "Hit zone" }, { "Physics" } }, kTableFlags,
-                                                                             ImVec2( 0.0f, height ) ) )
+                                                                             EditorSize{ EditorWidth::inherit(), EditorHeight::measured( height ) } ) )
         {
             for ( size_t rowIndex = 0; rowIndex < listBodyRow.size(); ++rowIndex )
             {

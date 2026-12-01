@@ -11,6 +11,7 @@
 #include "Core/Memory/Memory.h"
 
 #include "Editor/Common/EditorExports.h"
+#include "Editor/Common/GUI/EditorChrome.h"
 
 struct ImGuiListClipper;
 
@@ -24,8 +25,8 @@ namespace sw::editor
     class SW_EDITOR_API EditorVirtualList final
     {
     public:
-        /** @param rowHeight 줄 높이(픽셀). 0 이면 첫 줄을 그려 잰다 — 타일 격자처럼 한 줄이 여러 항목이면 넘긴다. */
-        explicit EditorVirtualList( int32 rowCount, float32 rowHeight = 0.0f );
+        /** @param rowHeight 줄 높이. `inherit` 면 첫 줄을 그려 잰다 — 타일 격자처럼 한 줄이 여러 항목이면 넘긴다. */
+        explicit EditorVirtualList( int32 rowCount, const EditorHeight& rowHeight = EditorHeight::inherit() );
         ~EditorVirtualList();
         EditorVirtualList( const EditorVirtualList& )            = delete;
         EditorVirtualList& operator=( const EditorVirtualList& ) = delete;

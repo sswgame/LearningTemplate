@@ -83,7 +83,7 @@ namespace sw::editor
         const auto   it     = _mapEditBuffer.find( itemID );
         string       shown{ pCurrent };
         string&      text = it != _mapEditBuffer.end() ? it->second : shown;
-        EditorWidgets::drawTextField( pID, text, -1.0f );
+        EditorWidgets::drawTextField( pID, text, EditorWidth::fill() );
         if ( ImGui::IsItemActivated() )
             _mapEditBuffer[itemID] = text;
         if ( ImGui::IsItemDeactivated() == false )
@@ -390,10 +390,10 @@ namespace sw::editor
             size_t                  removeIndex = inoutMask._listEntry.size();
             if ( const EditorTableScope table = EditorWidgets::beginHeaderTable( "##maskEntries",
                                                                                  {
-                                                                                     { "Bone", ImGuiTableColumnFlags_WidthStretch, 3.0f },
-                                                                                     { "Weight", ImGuiTableColumnFlags_WidthStretch, 2.0f },
-                                                                                     { "Children", ImGuiTableColumnFlags_WidthFixed },
-                                                                                     { "##remove", ImGuiTableColumnFlags_WidthFixed }
+                                                                                     EditorTableColumn::stretch( "Bone", 3.0f ),
+                                                                                     EditorTableColumn::stretch( "Weight", 2.0f ),
+                                                                                     {"Children", ImGuiTableColumnFlags_WidthFixed},
+                                                                                     {"##remove", ImGuiTableColumnFlags_WidthFixed}
             },
                                                                                  ImGuiTableFlags_SizingStretchProp | ImGuiTableFlags_RowBg ) )
             {
@@ -416,7 +416,7 @@ namespace sw::editor
                         }
                     }
                     ImGui::TableNextColumn();
-                    ImGui::SetNextItemWidth( -FLT_MIN );
+                    EditorWidth::fill().applyToNextItem();
                     EditorWidgets::sliderFloat( SW_WIDGET_ID( "##weight" ), &entry._weight, 0.0f, 1.0f, "%.2f", ImGuiSliderFlags_AlwaysClamp );
                     if ( ImGui::IsItemDeactivatedAfterEdit() )
                         pInoutEdit = "Edit Bone Mask";
@@ -522,7 +522,7 @@ namespace sw::editor
             ImGui::TextWrapped( "%s", SW_LOCKEYFORMAT( "EdFormat", "MaskMissingBones", TextArgumentList().addText( "bones", names.c_str() ) ).c_str() );
         }
         const float32 treeHeight = ImGui::GetTextLineHeightWithSpacing() * Internal::kBoneTreeLines;
-        if ( const EditorChildScope childScope = EditorWidgets::beginChild( "##maskBones", ImVec2( 0.0f, treeHeight ), ImGuiChildFlags_Borders ) )
+        if ( const EditorChildScope childScope = EditorWidgets::beginChild( "##maskBones", EditorSize{ EditorWidth::inherit(), EditorHeight::measured( treeHeight ) }, ImGuiChildFlags_Borders ) )
         {
             for ( uint32 rowIndex = 0; rowIndex < static_cast<uint32>( _listBoneRow.size() ); ++rowIndex )
             {

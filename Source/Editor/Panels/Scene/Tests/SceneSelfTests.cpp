@@ -387,7 +387,7 @@ namespace sw::editor
 
                 EditorSelfTestProbe::beginProbeWindow();
                 if ( view._pTextureID != nullptr )
-                    ImGui::Image( reinterpret_cast<ImTextureID>( view._pTextureID ), ImVec2{ static_cast<float32>( width ) * 0.5f, static_cast<float32>( height ) * 0.5f } );
+                    EditorWidgets::image( view._pTextureID, EditorSize::measured( static_cast<float32>( width ) * 0.5f, static_cast<float32>( height ) * 0.5f ) );
                 ImGui::End();
                 return test::TestStep::Continue;
             }

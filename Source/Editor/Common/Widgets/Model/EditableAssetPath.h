@@ -11,7 +11,7 @@
  *
  *          쓰는 법:
  *            EditableAssetPath _documentPath{ defaults._uiPreviewDocument };   // 처음 값은 데이터에서
- *            if ( EditorWidgets::drawEditableAssetPath( "##doc", _documentPath, 320.0f ) ) reopen();   // 확정됐을 때만(View)
+ *            if ( EditorWidgets::drawEditableAssetPath( "##doc", _documentPath, EditorWidth::fill() ) ) reopen();   // 확정됐을 때만(View)
  *            load( _documentPath.get() );
  */
 #pragma once

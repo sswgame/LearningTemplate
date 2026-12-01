@@ -71,9 +71,11 @@ namespace sw::editor
         {
             static constexpr EditorPanelSize kInitialSize = EditorPanelSize::ofText( 96.0f, 22.0f ); ///< 떠 있는 창으로 처음 열 때의 크기(글자 칸 · 줄)
             /** @brief 미터가 이 dB 보다 크면 노랑, kClipDb 보다 크면 빨강으로 그립니다. */
-            static constexpr float32 kMeterWarnDb = -18.0f;
-            static constexpr float32 kClipDb      = -3.0f;
-            static constexpr float32 kStripHeight = 150.0f;
+            static constexpr float32  kMeterWarnDb = -18.0f;
+            static constexpr float32  kClipDb      = -3.0f;
+            static constexpr EditorPx kStripHeight{ 150.0f };
+            static constexpr EditorPx kStripWidth{ 28.0f }; ///< 볼륨 슬라이더 폭
+            static constexpr EditorPx kMeterWidth{ 10.0f };
 
             static Color getMeterColor( float32 decibel )
             {
@@ -182,7 +184,6 @@ namespace sw::editor
     {
         using Internal               = AudioMixerPanelInternal;
         const AudioBusStatus& status = _model.getBusStatuses()[busIndex];
-        const float32         dpi    = EditorThemeUtil::getDPIScale();
         const string          name   = status._name.c_str();
 
         const float32 heldDb = _model.getHeldPeakDecibel( busIndex );
@@ -198,15 +199,15 @@ namespace sw::editor
                 ImGui::Text( "%.1f dB", static_cast<float64>( heldDb ) );
 
             float32 volume = status._userVolume;
-            if ( EditorWidgets::vSliderFloat( SW_WIDGET_ID( "##Volume" ), ImVec2{ 28.0f * dpi, Internal::kStripHeight * dpi }, &volume, 0.0f, 1.0f, "" ) )
+            if ( EditorWidgets::vSliderFloat( SW_WIDGET_ID( "##Volume" ), EditorSize::px( Internal::kStripWidth, Internal::kStripHeight ), &volume, 0.0f, 1.0f, "" ) )
                 _model.setBusVolume( busIndex, volume );
             EditorAutomationMarks::recordFormat( "audiomixer.volume.%#", name );
             EditorWidgets::drawTooltip( SW_LOCKEY( "EdTip", "UserVolumeTheOptionsMenuValueCtrl" ) );
 
             ImGui::SameLine();
             const ImVec2 meterMin  = ImGui::GetCursorScreenPos();
-            const ImVec2 meterSize = ImVec2{ 10.0f * dpi, Internal::kStripHeight * dpi };
-            ImGui::Dummy( meterSize );
+            const ImVec2 meterSize = ImVec2{ Internal::kMeterWidth.toScreen(), Internal::kStripHeight.toScreen() };
+            EditorWidgets::dummy( EditorSize::measured( meterSize ) );
             ImDrawList*  pDrawList = ImGui::GetWindowDrawList();
             const ImVec2 meterMax{ meterMin.x + meterSize.x, meterMin.y + meterSize.y };
             pDrawList->AddRectFilled( meterMin, meterMax, EditorColorUtil::toImU32( SW_THEME_COLOR( "Base", "FrameBg" ) ) );
@@ -223,7 +224,7 @@ namespace sw::editor
                 const EditorStyleScope colors{
                     { ImGuiCol_Button, status._bMuted ? SW_THEME_COLOR( "Signal", "Error" ) : SW_THEME_COLOR( "Base", "ToggleInactive" ) }
                 };
-                if ( EditorWidgets::drawButton( EditorButtonDesc::sizedText( "M", toggleSize.x, toggleSize.y ) ) )
+                if ( EditorWidgets::drawButton( EditorButtonDesc::sizedText( "M", EditorSize::measured( toggleSize ) ) ) )
                     _model.setBusMuted( busIndex, status._bMuted == false );
             }
             EditorAutomationMarks::recordFormat( "audiomixer.mute.%#", name );
@@ -233,7 +234,7 @@ namespace sw::editor
                 const EditorStyleScope colors{
                     { ImGuiCol_Button, status._bSolo ? SW_THEME_COLOR( "Signal", "Warning" ) : SW_THEME_COLOR( "Base", "ToggleInactive" ) }
                 };
-                if ( EditorWidgets::drawButton( EditorButtonDesc::sizedText( "S", toggleSize.x, toggleSize.y ) ) )
+                if ( EditorWidgets::drawButton( EditorButtonDesc::sizedText( "S", EditorSize::measured( toggleSize ) ) ) )
                     _model.setBusSolo( busIndex, status._bSolo == false );
             }
             EditorAutomationMarks::recordFormat( "audiomixer.solo.%#", name );
@@ -257,7 +258,7 @@ namespace sw::editor
 
         drawPreviewBar();
         ImGui::Separator();
-        const EditorChildScope childScope = EditorWidgets::beginChild( "##AudioMixerStrips", ImVec2{ 0.0f, 0.0f }, ImGuiChildFlags_None, ImGuiWindowFlags_HorizontalScrollbar );
+        const EditorChildScope childScope = EditorWidgets::beginChild( "##AudioMixerStrips", EditorSize::inherit(), ImGuiChildFlags_None, ImGuiWindowFlags_HorizontalScrollbar );
         const uint32           busCount   = static_cast<uint32>( _model.getBusStatuses().size() );
         for ( uint32 busIndex = 0; busIndex < busCount; ++busIndex )
         {
@@ -265,7 +266,8 @@ namespace sw::editor
                 const EditorIDScope idScope( static_cast<int32>( busIndex ) );
                 drawBusStrip( busIndex );
             }
-            ImGui::SameLine( 0.0f, 18.0f * EditorThemeUtil::getDPIScale() );
+            constexpr EditorPx kStripSpacing{ 18.0f };
+            ImGui::SameLine( 0.0f, kStripSpacing.toScreen() );
         }
     }
 

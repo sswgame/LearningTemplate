@@ -41,7 +41,7 @@ namespace sw::editor
             static constexpr const utf8*     kCanvasID           = "BehaviorTreeCanvas";
             static constexpr string_view     kClipboardKind      = "BehaviorTree"; ///< 그래프 복사 버퍼의 종류 열쇠 — 다른 그래프에는 붙지 않는다
             static constexpr const utf8*     kCanvasSettingsFile = "BehaviorTreeCanvas.json";
-            static constexpr float32         kSidePanelWidth     = 340.0f; ///< 96 DPI 기준입니다
+            static constexpr float32         kSidePanelColumns   = 49.0f;  ///< 글자 칸 수
             static constexpr float32         kColumnSpacing      = 260.0f; ///< 깊이마다 오른쪽으로 벌리는 간격(캔버스 좌표)
             static constexpr float32         kRowSpacing         = 110.0f; ///< 잎 하나마다 아래로 벌리는 간격(캔버스 좌표)
 
@@ -254,10 +254,10 @@ namespace sw::editor
 
     void BehaviorTreePanel::drawCanvasArea()
     {
-        const float32     sideWidth = BehaviorTreePanelInternal::kSidePanelWidth * EditorThemeUtil::getDPIScale();
+        const float32     sideWidth = EditorChrome::measureColumns( BehaviorTreePanelInternal::kSidePanelColumns );
         EditorSectionDesc canvasDesc{};
         canvasDesc._pID               = "BehaviorTreeCanvasRegion";
-        canvasDesc._childSize         = float2{ ImGui::GetContentRegionAvail().x - sideWidth - ImGui::GetStyle().ItemSpacing.x, 0.0f };
+        canvasDesc._childSize         = EditorSize{ EditorWidth::measured( ImGui::GetContentRegionAvail().x - sideWidth - ImGui::GetStyle().ItemSpacing.x ), EditorHeight::inherit() };
         canvasDesc._flags             = EditorSectionFlags::NoScrollbar | EditorSectionFlags::NoScrollWithMouse;
         const EditorChildScope canvas = EditorChrome::beginSection( canvasDesc );
 
@@ -603,11 +603,11 @@ namespace sw::editor
         bool   bEdited = false;
         string name    = node._name;
         ImGui::TextUnformatted( SW_LOCKEY( "EdPlugin", "Name" ) );
-        if ( EditorWidgets::drawTextField( "##behaviorTree.name", name, -1.0f ) )
+        if ( EditorWidgets::drawTextField( "##behaviorTree.name", name, EditorWidth::fill() ) )
             bEdited = _model.setNodeName( node._id, name ) || bEdited;
         string inheritID = node._inheritID;
         ImGui::TextUnformatted( "Id" );
-        if ( EditorWidgets::drawTextField( "##behaviorTree.id", inheritID, -1.0f ) ) // 자식 트리가 이 노드를 짚는 열쇠
+        if ( EditorWidgets::drawTextField( "##behaviorTree.id", inheritID, EditorWidth::fill() ) ) // 자식 트리가 이 노드를 짚는 열쇠
             bEdited = _model.setNodeInheritID( node._id, inheritID ) || bEdited;
 
         // 칸은 스키마와 등록에서 온다 — 칸이나 동작을 더해도 이 패널을 고치지 않는다.

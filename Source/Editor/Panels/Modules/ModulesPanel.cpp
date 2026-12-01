@@ -71,7 +71,7 @@ namespace sw::editor
             _model.requestReload();
         EditorWidgets::drawTooltip( SW_LOCKEY( "EditorSettings", "RefreshModules" ) );
         ImGui::SameLine();
-        EditorWidgets::drawSearchField( "##ModuleFilter", _filter, SW_LOCKEY( "EditorSettings", "SearchModulesHint" ), 0.0f, false, "modules.search" );
+        EditorWidgets::drawSearchField( "##ModuleFilter", _filter, SW_LOCKEY( "EditorSettings", "SearchModulesHint" ), EditorWidth::fill(), false, "modules.search" );
         drawFilters();
         const EditorListFilter filter{ _filter.c_str() };
 
@@ -80,7 +80,7 @@ namespace sw::editor
         const ModuleResolution& resolution = _model.getResolution();
         const float32           listHeight = _model.getSelectedModule().empty() ? 0.0f : ImGui::GetContentRegionAvail().y * 0.6f;
         {
-            const EditorChildScope childScope = EditorWidgets::beginChild( "##ModuleList", ImVec2( 0.0f, listHeight ) );
+            const EditorChildScope childScope = EditorWidgets::beginChild( "##ModuleList", EditorSize{ EditorWidth::inherit(), EditorHeight::measured( listHeight ) } );
             uint32                 shownCount{ 0 };
             for ( const ModuleKind kind : ModulesViewModel::kArrKindOrder )
             {
@@ -90,12 +90,10 @@ namespace sw::editor
                 if ( section.isOpen() == false )
                     continue;
                 const EditorTableScope table = EditorWidgets::beginTable( LocalizedText::findEnum( kind ),
-                                                                          {
-                                                                              { "On", ImGuiTableColumnFlags_WidthFixed, 32.0f },
-                                                                              { "Module" },
-                                                                              { "Version", ImGuiTableColumnFlags_WidthFixed, 64.0f },
-                                                                              { "Status" }
-                },
+                                                                          { EditorTableColumn::fixed( "On", EditorWidth::px( EditorPx{ 32.0f } ) ),
+                                                                            { "Module" },
+                                                                            EditorTableColumn::fixed( "Version", EditorWidth::px( EditorPx{ 64.0f } ) ),
+                                                                            { "Status" } },
                                                                           ImGuiTableFlags_RowBg | ImGuiTableFlags_BordersInnerV );
                 if ( table.isOpen() == false )
                     continue;
@@ -190,8 +188,9 @@ namespace sw::editor
 
     void ModulesPanel::drawFilters()
     {
-        const float32 comboWidth = 140.0f * EditorThemeUtil::getDPIScale();
-        ImGui::SetNextItemWidth( comboWidth );
+        constexpr float32 kComboColumns = 20.0f; ///< 글자 칸 수
+        const float32     comboWidth    = EditorChrome::measureColumns( kComboColumns );
+        EditorWidth::measured( comboWidth ).applyToNextItem();
         const int32 kindFilter   = _model.getKindFilter();
         const utf8* pKindPreview = kindFilter < 0 ? SW_LOCKEY( "EditorSettings", "ModuleKindAll" ) : LocalizedText::findEnum( static_cast<ModuleKind>( kindFilter ) );
         if ( const EditorMenuScope combo = EditorWidgets::beginCombo( "##ModuleKindFilter", pKindPreview ) )
@@ -208,7 +207,7 @@ namespace sw::editor
         ImGui::SameLine();
         const utf8* arrStateName[] = { SW_LOCKEY( "EditorSettings", "ModuleStateAll" ), SW_LOCKEY( "EditorSettings", "ModuleStateOn" ),
                                        SW_LOCKEY( "EditorSettings", "ModuleStateOff" ) };
-        ImGui::SetNextItemWidth( comboWidth );
+        EditorWidth::measured( comboWidth ).applyToNextItem();
         const uint32 stateFilter = static_cast<uint32>( _model.getStateFilter() );
         if ( const EditorMenuScope combo = EditorWidgets::beginCombo( "##ModuleStateFilter", arrStateName[stateFilter] ) )
         {

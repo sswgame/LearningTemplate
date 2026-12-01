@@ -62,13 +62,11 @@ namespace sw::editor
 
         constexpr ImGuiTableFlags kTableFlags = ImGuiTableFlags_Borders | ImGuiTableFlags_RowBg | ImGuiTableFlags_Resizable | ImGuiTableFlags_ScrollY | ImGuiTableFlags_SizingStretchProp;
         const EditorTableScope    table       = EditorWidgets::beginHeaderTable( "##data_layers",
-                                                                                 {
-                                                                            {     "Layer", ImGuiTableColumnFlags_WidthStretch, 1.0f},
-                                                                            {     "Shown", ImGuiTableColumnFlags_WidthStretch, 0.4f},
-                                                                            {"On at load", ImGuiTableColumnFlags_WidthStretch, 0.4f},
-                                                                            {   "Objects", ImGuiTableColumnFlags_WidthStretch, 0.4f}
-        },
-                                                                                 kTableFlags, ImGui::GetContentRegionAvail() );
+                                                                                 { EditorTableColumn::stretch( "Layer", 1.0f ),
+                                                                                   EditorTableColumn::stretch( "Shown", 0.4f ),
+                                                                                   EditorTableColumn::stretch( "On at load", 0.4f ),
+                                                                                   EditorTableColumn::stretch( "Objects", 0.4f ) },
+                                                                                 kTableFlags, EditorSize::fill() );
         if ( table.isOpen() == false )
             return;
         for ( const DataLayerRow& row : _viewState._listRow )

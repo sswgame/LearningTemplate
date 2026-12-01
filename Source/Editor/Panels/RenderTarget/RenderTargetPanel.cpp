@@ -80,7 +80,8 @@ namespace sw::editor
 
     void RenderTargetPanel::drawToolbar()
     {
-        EditorWidgets::drawSearchField( "##rtsearch", _searchFilter, SW_LOCKEY( "EditorRenderTarget", "SearchHint" ), 260.0f );
+        constexpr float32 kSearchColumns = 37.0f; ///< 검색 칸의 글자 칸 수
+        EditorWidgets::drawSearchField( "##rtsearch", _searchFilter, SW_LOCKEY( "EditorRenderTarget", "SearchHint" ), EditorWidth::columns( kSearchColumns ) );
         ImGui::SameLine();
         ImGui::TextDisabled( "%s", SW_LOCKEYFORMAT( "EdFormat", "Targets", TextArgumentList().addInteger( "targetCount", static_cast<int64>( _viewState._listTarget.size() ) ) ).c_str() );
 
@@ -109,7 +110,7 @@ namespace sw::editor
     {
         const EditorListFilter filter{ _searchFilter.c_str() };
 
-        const EditorChildScope childScope = EditorWidgets::beginChild( "##rtlist", EditorChrome::measureTextExtent( EditorTextExtent::ofText( kListColumns, 0.0f ) ), ImGuiChildFlags_Borders );
+        const EditorChildScope childScope = EditorWidgets::beginChild( "##rtlist", EditorSize{ EditorWidth::columns( kListColumns ), EditorHeight::inherit() }, ImGuiChildFlags_Borders );
         uint32                 shownCount = 0;
         for ( const RenderTargetInfo& info : _viewState._listTarget )
         {
@@ -246,8 +247,8 @@ namespace sw::editor
             arrHeight[bucket] = static_cast<float32>( histogram._arrBucket[bucket] );
         }
         const ImVec2 size{ ImGui::GetContentRegionAvail().x, ImGui::GetTextLineHeight() * kHistogramLines };
-        ImGui::PlotHistogram( "##rthistogram", arrHeight, static_cast<int32>( RenderTargetHistogram::kBucketCount ), 0, nullptr, 0.0f,
-                              static_cast<float32>( MathUtil::max( histogram._peakCount, 1u ) ), size );
+        EditorWidgets::plotHistogram( "##rthistogram", arrHeight, static_cast<int32>( RenderTargetHistogram::kBucketCount ), 0, nullptr, 0.0f,
+                                      static_cast<float32>( MathUtil::max( histogram._peakCount, 1u ) ), EditorSize::measured( size ) );
         EditorAutomationMarks::record( "renderTargets.histogram" );
         EditorWidgets::drawTooltip( SW_LOCKEY( "EditorRenderTarget", "HistogramTip" ) );
         ImGui::TextDisabled( "%s", SW_LOCKEYFORMAT( "EditorRenderTarget", "Histogram",
@@ -338,7 +339,7 @@ namespace sw::editor
 
     void RenderTargetPanel::drawPreview()
     {
-        const EditorChildScope childScope = EditorWidgets::beginChild( "##rtpreview", ImVec2{ 0.0f, 0.0f }, ImGuiChildFlags_Borders );
+        const EditorChildScope childScope = EditorWidgets::beginChild( "##rtpreview", EditorSize::inherit(), ImGuiChildFlags_Borders );
 
         const RenderTargetInfo* pSelected = findByName( _viewState._listTarget, _viewState._selectedName );
         if ( pSelected == nullptr )
@@ -433,7 +434,7 @@ namespace sw::editor
         }
 
         const ImVec2 imageMin = ImGui::GetCursorScreenPos();
-        ImGui::Image( reinterpret_cast<ImTextureID>( pTextureID ), ImVec2{ drawWidth, drawHeight } );
+        EditorWidgets::image( pTextureID, EditorSize::measured( drawWidth, drawHeight ) );
         EditorAutomationMarks::record( "renderTargets.preview" );
         probeHoveredPixel( float2{ imageMin.x, imageMin.y }, float2{ drawWidth, drawHeight } );
     }

@@ -50,13 +50,17 @@ namespace sw::editor
             {
                 return EditorWidgets::beginHeaderTable( pID,
                                                         {
-                                                            { "Pin", ImGuiTableColumnFlags_WidthFixed, 30.0f },
-                                                            { "Name", ImGuiTableColumnFlags_WidthFixed, 180.0f },
-                                                            { "Type", ImGuiTableColumnFlags_WidthFixed, 60.0f },
+                                                            EditorTableColumn::fixed( "Pin", EditorWidth::px( EditorPx{ 30.0f }
+                                                               ) ),
+                                                            EditorTableColumn::fixed( "Name", EditorWidth::px( EditorPx{ 180.0f }
+                                                               ) ),
+                                                            EditorTableColumn::fixed( "Type", EditorWidth::px( EditorPx{ 60.0f }
+                                                               ) ),
                                                             { "Value", ImGuiTableColumnFlags_WidthStretch },
-                                                            { "Reset", ImGuiTableColumnFlags_WidthFixed, 50.0f }
+                                                            EditorTableColumn::fixed( "Reset", EditorWidth::px( EditorPx{ 50.0f }
+                                                               ) )
                 },
-                                                        flags, ImVec2( 0.0f, outerHeight ) );
+                                                        flags, EditorSize{ EditorWidth::inherit(), EditorHeight::measured( outerHeight ) } );
             }
 
             static bool drawBooleanWidget( GlobalVariablesViewModel& model, GlobalVariableInfo& info )
@@ -145,7 +149,7 @@ namespace sw::editor
 
             static bool drawVariableWidget( GlobalVariablesViewModel& model, GlobalVariableInfo& info )
             {
-                ImGui::SetNextItemWidth( -1.0f );
+                EditorWidth::fill().applyToNextItem();
                 if ( info._pData == nullptr )
                 {
                     ImGui::TextDisabled( "(null data)" );
@@ -229,7 +233,8 @@ namespace sw::editor
         // 1) 상단 툴바. 검색, 모듈 그룹화, 기본값 리셋, 프리셋 메뉴가 있다
         if ( const EditorChromeScope toolbar = EditorChrome::beginToolbar( "##GvToolbar" ) )
         {
-            EditorWidgets::drawSearchField( "##GvSearch", _searchFilter, SW_LOCKEY( "EditorSettings", "FilterVariablesHint" ), 200.0f, true, "globalVariables.search" );
+            constexpr float32 kSearchColumns = 28.0f; ///< 검색 칸의 글자 칸 수
+            EditorWidgets::drawSearchField( "##GvSearch", _searchFilter, SW_LOCKEY( "EditorSettings", "FilterVariablesHint" ), EditorWidth::columns( kSearchColumns ), true, "globalVariables.search" );
 
             EditorChrome::sameLineIfFits( EditorChrome::measureCheckbox( SW_LOCKEY( "EdLabel", "GroupByModule" ) ) );
             (void)EditorWidgets::drawToggle( { EditorToggleShape::Checkbox, SW_LOCKEY( "EdLabel", "GroupByModule" ), &_bGroupByModule } );

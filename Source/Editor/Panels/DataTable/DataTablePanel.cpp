@@ -254,7 +254,7 @@ namespace sw::editor
             overlay.appendFormat( "%#  %#/%#", listCulture[cultureIndex], progress._currentCount, totalCount );
             const string  overlayText{ overlay.view() };
             const float32 fraction = totalCount > 0 ? static_cast<float32>( progress._currentCount ) / static_cast<float32>( totalCount ) : 0.0f;
-            ImGui::ProgressBar( fraction, ImVec2{ EditorChrome::measureTextExtent( EditorTextExtent::ofText( DataTablePanelInternal::kProgressColumns, 0.0f ) ).x, 0.0f }, overlayText.c_str() );
+            EditorWidgets::progressBar( fraction, EditorSize{ EditorWidth::columns( DataTablePanelInternal::kProgressColumns ), EditorHeight::inherit() }, overlayText.c_str() );
             ImGui::SameLine();
             ImGui::TextUnformatted( SW_LOCKEYFORMAT( "EditorDataTable", "CultureProgress",
                                                      TextArgumentList()
@@ -295,8 +295,9 @@ namespace sw::editor
                     }
                 }
             }
-            EditorChrome::sameLineIfFits( 240.0f ); // 검색 칸 폭(아래 인자와 같다)
-            EditorWidgets::drawSearchField( "##locFilter", _localizationFilter, SW_LOCKEY( "EditorDataTable", "SearchHint" ), 240.0f, false, "dataTable.search" );
+            constexpr float32 kSearchColumns = 34.0f; ///< 검색 칸의 글자 칸 수
+            EditorChrome::sameLineIfFits( EditorChrome::measureColumns( kSearchColumns ) );
+            EditorWidgets::drawSearchField( "##locFilter", _localizationFilter, SW_LOCKEY( "EditorDataTable", "SearchHint" ), EditorWidth::columns( kSearchColumns ), false, "dataTable.search" );
             EditorChrome::sameLineIfFits( EditorChrome::measureCheckbox( SW_LOCKEY( "EditorDataTable", "NeedsWorkOnly" ) ) );
             (void)EditorWidgets::drawToggle( { EditorToggleShape::Checkbox, SW_LOCKEY( "EditorDataTable", "NeedsWorkOnly" ), &_bNeedsWorkOnly } );
             EditorWidgets::drawTooltip( SW_LOCKEY( "EditorDataTable", "NeedsWorkOnlyTip" ) );
@@ -341,8 +342,8 @@ namespace sw::editor
             if ( bTooLong )
                 cellStyle.push( EditorStyleColor{ ImGuiCol_Border, SW_THEME_COLOR( "Signal", "Error" ) } );
             // 확인 단추 자리를 남기고 칸이 나머지 폭을 채운다(폭 인자 0 은 이 값을 쓴다).
-            ImGui::SetNextItemWidth( bConfirmable ? -( EditorChrome::measureSmallButton( SW_LOCKEY( "EditorDataTable", "ConfirmTranslation" ) ) + ImGui::GetStyle().ItemSpacing.x ) : -1.0f );
-            bChanged = EditorWidgets::drawTextField( "##tr", text, 0.0f );
+            ( bConfirmable ? EditorWidth::fillLeaving( EditorChrome::measureSmallButton( SW_LOCKEY( "EditorDataTable", "ConfirmTranslation" ) ) + ImGui::GetStyle().ItemSpacing.x ) : EditorWidth::fill() ).applyToNextItem();
+            bChanged = EditorWidgets::drawTextField( "##tr", text );
             if ( ImGui::IsItemActivated() )
                 _model.beginRecordEdit( record ); // 활성이 된 프레임에는 아직 글이 바뀌지 않았다
         }
@@ -414,14 +415,14 @@ namespace sw::editor
         }
         vector<EditorTableColumn> listColumn;
         listColumn.reserve( cultureCount + 3 );
-        listColumn.push_back( EditorTableColumn{ "Key", ImGuiTableColumnFlags_WidthStretch, 0.22f } );
-        listColumn.push_back( EditorTableColumn{ sourceHeader.c_str(), ImGuiTableColumnFlags_WidthStretch, 0.28f } );
+        listColumn.push_back( EditorTableColumn::stretch( "Key", 0.22f ) );
+        listColumn.push_back( EditorTableColumn::stretch( sourceHeader.c_str(), 0.28f ) );
         for ( const string& cultureHeader : listCultureHeader )
         {
-            listColumn.push_back( EditorTableColumn{ cultureHeader.c_str(), ImGuiTableColumnFlags_WidthStretch, 0.5f / static_cast<float32>( cultureCount ) } );
+            listColumn.push_back( EditorTableColumn::stretch( cultureHeader.c_str(), 0.5f / static_cast<float32>( cultureCount ) ) );
         }
-        listColumn.push_back( EditorTableColumn{ "Action", ImGuiTableColumnFlags_WidthFixed, 50.0f } );
-        if ( const EditorTableScope table = EditorWidgets::beginHeaderTable( "##locTable", listColumn, flags, ImGui::GetContentRegionAvail() ) )
+        listColumn.push_back( EditorTableColumn::fixed( "Action", EditorWidth::px( EditorPx{ 50.0f } ) ) );
+        if ( const EditorTableScope table = EditorWidgets::beginHeaderTable( "##locTable", listColumn, flags, EditorSize::fill() ) )
         {
 
             // 수천 줄의 입력칸을 프레임마다 그리지 않는다. 줄 높이가 같아 보이는 줄만 그린다.
@@ -464,7 +465,7 @@ namespace sw::editor
             }
 
             ImGui::TableSetColumnIndex( 1 );
-            const bool bSourceChanged = EditorWidgets::drawTextField( "##source", record._source, -1.0f );
+            const bool bSourceChanged = EditorWidgets::drawTextField( "##source", record._source, EditorWidth::fill() );
             if ( ImGui::IsItemActivated() )
                 _model.beginRecordEdit( record );
             EditorAutomationMarks::recordFormat( "dataTable.source.%#", record._key.c_str() );
@@ -499,7 +500,7 @@ namespace sw::editor
 
             editor::EditorSectionDesc listDesc{};
             listDesc._pID       = "##DataFileList";
-            listDesc._childSize = float2{ 200.0f, 0.0f };
+            listDesc._childSize = EditorSize{ EditorWidth::columns( 29.0f ), EditorHeight::inherit() }; // 표 이름 목록이라 글자 칸 수
             listDesc._flags     = editor::EditorSectionFlags::Border | editor::EditorSectionFlags::ResizeX;
             if ( const EditorChildScope list = EditorChrome::beginSection( listDesc ) )
             {

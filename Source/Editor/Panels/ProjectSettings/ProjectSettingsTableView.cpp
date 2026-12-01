@@ -138,7 +138,7 @@ namespace sw::editor
         {
             // 맵 키는 칸에 치고 Enter 로 더한다(프로퍼티 그리드의 맵 더하기 행과 같다). 값은 빈 글이다 — 형식이 다르면 파일을 고친 뒤 되돌리기로 다시 읽는다.
             fixed_string<constant::buffer::kMax256>& newKey = _mapNewKeyText[node];
-            ImGui::SetNextItemWidth( -FLT_MIN );
+            EditorWidth::fill().applyToNextItem();
             if ( EditorWidgets::inputTextWithHint( SW_WIDGET_ID( "##addkey" ), "New key, then Enter", newKey.data(), newKey.capacity(), ImGuiInputTextFlags_EnterReturnsTrue ) && newKey.empty() == false )
             {
                 _pendingEdit = PendingEdit::AddMember;
@@ -176,7 +176,7 @@ namespace sw::editor
                 string     text      = value._text;
                 const bool bLong     = text.size() > Internal::kSingleLineLimit || StringUtil::contains( text, "\n" );
                 const auto lineCount = MathUtil::clamp( static_cast<uint32>( text.size() / Internal::kCharactersPerLine ) + 1u, Internal::kMinLines, Internal::kMaxLines );
-                const bool bChanged  = bLong ? EditorWidgets::drawTextFieldMultiline( "##value", text, lineCount ) : EditorWidgets::drawTextField( "##value", text, -1.0f );
+                const bool bChanged  = bLong ? EditorWidgets::drawTextFieldMultiline( "##value", text, lineCount ) : EditorWidgets::drawTextField( "##value", text, EditorWidth::fill() );
                 if ( bChanged && document.setLeafText( node, text ) )
                     _bEdited = 1;
                 break;
@@ -185,7 +185,7 @@ namespace sw::editor
             {
                 // 고치는 동안은 초안에 둔다 — 칸을 떠날 때 JSON 수인지 보고 넣는다.
                 string     shown    = _draftNode == node ? _draftText : value._text;
-                const bool bChanged = EditorWidgets::drawTextField( "##value", shown, -1.0f );
+                const bool bChanged = EditorWidgets::drawTextField( "##value", shown, EditorWidth::fill() );
                 if ( ImGui::IsItemActivated() )
                 {
                     _draftNode = node;

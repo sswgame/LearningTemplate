@@ -105,7 +105,7 @@ namespace sw::editor
 
             ImGui::TableNextColumn();
             float32 weight = node._weight;
-            ImGui::SetNextItemWidth( -1.0f );
+            EditorWidth::fill().applyToNextItem();
             if ( EditorWidgets::sliderFloat( SW_WIDGET_ID( "##weight" ), &weight, 0.0f, 1.0f, "%.2f" ) )
                 _viewModel.setNodeWeight( nodeIndex, weight );
             if ( ImGui::IsItemActivated() )

@@ -12,6 +12,7 @@
 #include "Core/String/fixed_string.h"
 
 #include "Editor/Common/EditorExports.h"
+#include "Editor/Common/GUI/EditorChrome.h"
 #include "Editor/Common/Workspace/GizmoOperation.h"
 #include "Editor/Common/Workspace/Play/EditorSessionPolicy.h"
 #include "Editor/Common/Workspace/Undo/EditInteraction.h"
@@ -81,6 +82,7 @@ enum ImGuiDir : int; // imgui.h 도 같은 꼴로 앞서 선언한다(밑 형식
 namespace sw
 {
     struct float3;
+    struct float4;
 } // namespace sw
 
 namespace sw::editor
@@ -89,15 +91,36 @@ namespace sw::editor
 
     /**
      * @brief 머리 줄 있는 표의 열 하나입니다(`EditorWidgets::beginHeaderTable`). 이름만 주면(`{ "Name" }`) 폭은 표의 크기 정하기(`ImGuiTableFlags_Sizing*`)를 따른다.
-     * @details @p _width 는 늘어남 열이면 가중치, 고정 열이면 96 DPI 기준 폭이다. 고정 폭의 DPI 배율은 표가 곱한다(부르는 쪽마다 곱하면 빠뜨리는 곳이 생긴다).
+     * @details 폭은 `fixed`(`EditorWidth`)와 `stretch`(가중치)로만 정한다. 맨 float 하나가 가중치 · 96 DPI 폭 · 잰 화면 px 를 함께 뜻하면
+     *          부르는 곳마다 배율을 곱하거나 빠뜨린다. 가중치와 폭을 다른 칸에 두고 폭은 `EditorWidth` 로만 받는다(언리얼 `SHeaderRow::Column` 의 `FillWidth` · `FixedWidth` 자리).
      */
-    struct EditorTableColumn
+    struct SW_EDITOR_API EditorTableColumn
     {
-        const utf8* _pLabel        = nullptr;
-        int32       _flags         = 0;    ///< `ImGuiTableColumnFlags_` 값
-        float32     _width         = 0.0f; ///< 가중치 또는 96 DPI 기준 고정 폭. 0 이면 ImGui 기본
-        uint32      _userID        = 0;    ///< 정렬 명세(`TableGetSortSpecs`)가 돌려주는 열 id(`ColumnUserID`)
-        float32     _measuredWidth = 0.0f; ///< 글 · 단추 너비로 이미 화면 픽셀로 잰 고정 폭. 0 이 아니면 `_width` 대신 배율 없이 쓴다
+        const utf8* _pLabel;
+        int32       _flags;                                  ///< `ImGuiTableColumnFlags_` 값
+        EditorWidth _width         = EditorWidth::inherit(); ///< 고정 열의 폭. `inherit` 면 ImGui 기본(내용에 맞춤)
+        float32     _stretchWeight = 0.0f;                   ///< 늘어남 열의 가중치. 0 이면 ImGui 기본(1)
+        uint32      _userID        = 0;                      ///< 정렬 명세가 돌려주는 열 id
+
+        /** @brief 이름과 `ImGuiTableColumnFlags_` 값 @p flags 만 정한 열입니다. 폭은 표의 크기 정하기나 내용을 따른다. */
+        EditorTableColumn( const utf8* pLabel, int32 flags = 0 )
+            : _pLabel( pLabel )
+            , _flags( flags )
+        {
+        }
+
+        /** @brief 남은 폭을 가중치 @p weight 의 비율로 나눠 갖는 열입니다. @p flags 는 폭 밖의 `ImGuiTableColumnFlags_` 값입니다. */
+        static EditorTableColumn stretch( const utf8* pLabel, float32 weight, int32 flags = 0 );
+        /** @brief 폭 @p width 로 고정한 열입니다. @p flags 는 폭 밖의 `ImGuiTableColumnFlags_` 값입니다. */
+        static EditorTableColumn fixed( const utf8* pLabel, const EditorWidth& width, int32 flags = 0 );
+
+        /** @brief 정렬 명세(`TableGetSortSpecs`)가 돌려줄 열 id(`ColumnUserID`)를 @p userID 로 정한 열입니다. */
+        [[nodiscard]] EditorTableColumn withUserID( uint32 userID ) const
+        {
+            EditorTableColumn column{ *this };
+            column._userID = userID;
+            return column;
+        }
     };
 
     /**
@@ -157,9 +180,9 @@ namespace sw::editor
         const utf8*           _pLabel          = nullptr;
         bool                  _bSelected       = false;
         EditorSelectableFlags _flags           = EditorSelectableFlags::None;
-        float32               _width           = 0.0f;    ///< 0 이면 남은 폭 전부(ImGui 규칙). 높이는 늘 글 줄 높이다
-        const utf8*           _pDisabledReason = nullptr; ///< nullptr 가 아니면 행을 막는다. 글이 있으면 툴팁으로 보인다
-        EditorButtonShortcut  _shortcut{};                ///< 툴팁에 흐리게 붙일 단축키. 툴팁을 띄울 때만 글을 짓는다
+        EditorWidth           _width           = EditorWidth::inherit(); ///< `inherit` 면 남은 폭 전부(ImGui 규칙). ImGui `Selectable` 은 음수 폭을 채우기로 읽지 않아 `fill` 꼴은 쓰지 않는다. 높이는 늘 글 줄 높이다
+        const utf8*           _pDisabledReason = nullptr;                ///< nullptr 가 아니면 행을 막는다. 글이 있으면 툴팁으로 보인다
+        EditorButtonShortcut  _shortcut{};                               ///< 툴팁에 흐리게 붙일 단축키. 툴팁을 띄울 때만 글을 짓는다
     };
 
     /**
@@ -181,26 +204,24 @@ namespace sw::editor
     struct SW_EDITOR_API EditorButtonDesc
     {
         EditorButtonShape    _shape           = EditorButtonShape::Icon;
-        const utf8*          _pID             = nullptr; ///< 아이콘 · Small 은 PushID 할 id(대개 `##…`), Chip · Text 는 보이는 이름표
-        bool                 _bOn             = false;   ///< 토글 상태. 눌림만 있는 단추는 false
-        const utf8*          _pIcon           = nullptr; ///< 아이콘 글자(`SW_EDITOR_ICON`). Chip 은 쓰지 않는다
-        const utf8*          _pTooltip        = nullptr; ///< 툴팁. `StateIcon` · `RowStateIcon` 은 켜졌을 때의 툴팁
-        const utf8*          _pIconOff        = nullptr; ///< `StateIcon` · `RowStateIcon` 의 꺼짐 아이콘
-        const utf8*          _pTooltipOff     = nullptr; ///< `StateIcon` · `RowStateIcon` 의 꺼짐 툴팁
-        bool                 _bDefaultOn      = false;   ///< `RowStateIcon` 의 기본 상태
-        const utf8*          _pDisabledReason = nullptr; ///< nullptr 가 아니면 단추를 막는다. 글이 있으면 툴팁 대신 이 까닭을 보이고, 빈 글이면 툴팁을 그대로 보인다
-        EditorButtonShortcut _shortcut{};                ///< 툴팁 아래에 흐리게 붙일 단축키(명령 단추). 까닭 툴팁에는 붙이지 않는다
-        const utf8*          _pTooltipDetail = nullptr;  ///< 툴팁 둘째 줄(명령 설명). 툴팁을 띄울 때만 그리므로 이름과 매 프레임 이어 붙이지 않는다
-        float32              _width          = 0.0f;     ///< `Text` 의 폭. 0 이면 이름표에 맞추고 음수면 오른쪽 끝에서 그만큼 뗀다(`ImGui::Button` 크기 규칙)
-        float32              _height         = 0.0f;     ///< `Text` 의 높이. 0 이면 줄 높이
-        ImGuiDir             _arrowDir{};                ///< `Arrow` 의 방향
+        const utf8*          _pID             = nullptr;              ///< 아이콘 · Small 은 PushID 할 id(대개 `##…`), Chip · Text 는 보이는 이름표
+        bool                 _bOn             = false;                ///< 토글 상태. 눌림만 있는 단추는 false
+        const utf8*          _pIcon           = nullptr;              ///< 아이콘 글자(`SW_EDITOR_ICON`). Chip 은 쓰지 않는다
+        const utf8*          _pTooltip        = nullptr;              ///< 툴팁. `StateIcon` · `RowStateIcon` 은 켜졌을 때의 툴팁
+        const utf8*          _pIconOff        = nullptr;              ///< `StateIcon` · `RowStateIcon` 의 꺼짐 아이콘
+        const utf8*          _pTooltipOff     = nullptr;              ///< `StateIcon` · `RowStateIcon` 의 꺼짐 툴팁
+        bool                 _bDefaultOn      = false;                ///< `RowStateIcon` 의 기본 상태
+        const utf8*          _pDisabledReason = nullptr;              ///< nullptr 가 아니면 단추를 막는다. 글이 있으면 툴팁 대신 이 까닭을 보이고, 빈 글이면 툴팁을 그대로 보인다
+        EditorButtonShortcut _shortcut{};                             ///< 툴팁 아래에 흐리게 붙일 단축키(명령 단추). 까닭 툴팁에는 붙이지 않는다
+        const utf8*          _pTooltipDetail = nullptr;               ///< 툴팁 둘째 줄(명령 설명). 툴팁을 띄울 때만 그리므로 이름과 매 프레임 이어 붙이지 않는다
+        EditorSize           _size           = EditorSize::inherit(); ///< `Text` 의 크기. `inherit` 축은 이름표 폭 · 줄 높이에 맞춘다
+        ImGuiDir             _arrowDir{};                             ///< `Arrow` 의 방향
 
         /** @brief 크기를 정한 `Text` 단추입니다(정사각 칸 · 폭 고정 단추). 크기 칸이 뒤에 있어 중괄호 초기화로는 길어진다. */
-        static EditorButtonDesc sizedText( const utf8* pLabel, float32 width, float32 height = 0.0f )
+        static EditorButtonDesc sizedText( const utf8* pLabel, const EditorSize& size )
         {
             EditorButtonDesc desc{ EditorButtonShape::Text, pLabel };
-            desc._width  = width;
-            desc._height = height;
+            desc._size = size;
             return desc;
         }
         /** @brief 화살표 단추입니다. 방향 칸이 맨 뒤라 `sizedText` 처럼 따로 만든다. */
@@ -431,8 +452,9 @@ namespace sw::editor
 
         /**
          * @brief 레이블, RGB 축 버튼(리셋 기능 포함), 3개의 DragFloat 컨트롤을 가로로 배치합니다.
+         * @param labelWidth 이름표 열 폭입니다. 글을 담으니 `EditorWidth::columns` 로 넘긴다.
          */
-        static bool drawVector3Control( const utf8* pLabel, float3& values, float32 resetValue = 0.0f, float32 columnWidth = 100.0f,
+        static bool drawVector3Control( const utf8* pLabel, float3& values, float32 resetValue = 0.0f, EditorWidth labelWidth = EditorWidth::columns( 14.0f ),
                                         float32 speed = 0.1f );
 
         /**
@@ -468,11 +490,11 @@ namespace sw::editor
          */
         static bool drawButton( const EditorButtonDesc& desc );
         /**
-         * @brief @p width 안에 이름을 최대 @p maxLineCount 줄로 그립니다. 넘치면 마지막 줄 끝을 말줄임표로 줄이고 툴팁에 전체를 보여 줍니다.
+         * @brief @p labelWidth 안에 이름을 최대 @p maxLineCount 줄로 그립니다. 넘치면 마지막 줄 끝을 말줄임표로 줄이고 툴팁에 전체를 보여 줍니다.
          * @details 줄 바꿈은 공백, '_', '-', '.' 뒤에서 먼저 찾고, 없을 때만 글자 단위로 나눈다(`EditorLabelLayoutUtil::breakLines`).
          *          높이는 항상 @p maxLineCount 줄이다. 이름마다 높이가 달라져 타일 격자가 흐트러지는 것을 막는다.
          */
-        static void drawClampedLabel( string_view text, float32 width, uint32 maxLineCount );
+        static void drawClampedLabel( string_view text, const EditorWidth& labelWidth, uint32 maxLineCount );
 
         /** @brief 흐린 글씨의 안내 문구를 그립니다. */
         static void drawEmptyHint( const utf8* pText );
@@ -523,19 +545,19 @@ namespace sw::editor
         static void drawPanelStatus( const utf8* pText );
 
         /**
-         * @brief C 버퍼를 쓰는 검색 필드를 그립니다. width 가 0 이면 사용 가능한 너비, 음수면 한 줄 전체입니다.
-         * @details @p pHint 가 nullptr 이면 현재 로케일의 "Search..." 를 쓴다.
+         * @brief C 버퍼를 쓰는 검색 필드를 그립니다.
+         * @details @p pHint 가 nullptr 이면 현재 로케일의 "Search..." 를 쓴다. 채우기 폭이면 지우기 단추 자리를 빼고 채운다.
          * @param pMark 시나리오가 누를 레이블입니다. 입력 칸에 찍는다 - 부르는 쪽이 뒤에 찍으면 마지막 항목인 지우기 단추에 찍힌다.
          */
         static bool drawSearchField( const utf8* pID, utf8* pBuffer, uint32 bufferBytes, const utf8* pHint = nullptr,
-                                     float32 width = 0.0f, bool bShowClear = true, const utf8* pMark = nullptr );
+                                     EditorWidth width = EditorWidth::fill(), bool bShowClear = true, const utf8* pMark = nullptr );
 
         /**
          * @brief fixed_string 검색 필드 오버로드입니다.
          */
         template <uint32 N>
         static bool drawSearchField( const utf8* pID, fixed_string<N>& str, const utf8* pHint = nullptr,
-                                     float32 width = 0.0f, bool bShowClear = true, const utf8* pMark = nullptr )
+                                     EditorWidth width = EditorWidth::fill(), bool bShowClear = true, const utf8* pMark = nullptr )
         {
             return drawSearchField( pID, str.data(), str.capacity(), pHint, width, bShowClear, pMark );
         }
@@ -566,9 +588,9 @@ namespace sw::editor
          *          복사해 편집한 뒤 되쓰면 그 크기를 넘는 문자열이 잘려서 긴 대사의 뒷부분이 사라진다.
          * @param pLabel ImGui 라벨입니다. `##` 로 시작하면 라벨을 감추고, 보이는 부분이 있으면 칸 앞(왼쪽)에 흐린 이름표로 그립니다(ImGui 기본은 오른쪽).
          * @param text   편집 대상입니다. 값이 바뀔 때만 갱신됩니다.
-         * @param width  0 이면 ImGui 기본 폭, 음수면 남은 폭 전부, 양수면 그 폭입니다.
+         * @param width  칸 폭입니다. 기본은 부르는 쪽이 정한 폭을 그대로 쓴다(`EditorWidth::inherit`).
          */
-        static bool drawTextField( const utf8* pLabel, string& text, float32 width = 0.0f );
+        static bool drawTextField( const utf8* pLabel, string& text, EditorWidth width = EditorWidth::inherit() );
         /**
          * @brief `drawTextField` 의 여러 줄 버전입니다(`PROPERTY( Multiline )`). 높이는 @p lineCount 줄만큼이고 폭은 남은 폭 전부입니다.
          * @param pHint 비어 있고 치는 중이 아닐 때 칸 안에 흐리게 보일 안내입니다(ImGui 여러 줄 칸에는 힌트가 없어 빈 상자만 남았다). nullptr 이면 없다.
@@ -585,20 +607,20 @@ namespace sw::editor
          * @details 열 수를 따로 받지 않는다 — `BeginTable` 의 열 수와 `TableSetupColumn` 줄 수가 갈리면 ImGui 가 단언으로 멈춘다. 세로 스크롤 표는 머리 줄을 위에 고정한다(언리얼 `SHeaderRow`).
          */
         [[nodiscard]] static EditorTableScope beginHeaderTable( const utf8* pID, std::initializer_list<EditorTableColumn> listColumn, int32 flags );
-        /** @brief 바깥 크기 @p outerSize 를 정한 `beginHeaderTable` 입니다(0 은 ImGui 기본, 음수는 남은 자리에서 뺀 크기). */
-        [[nodiscard]] static EditorTableScope beginHeaderTable( const utf8* pID, std::initializer_list<EditorTableColumn> listColumn, int32 flags, const ImVec2& outerSize );
+        /** @brief 바깥 크기 @p outerSize 를 정한 `beginHeaderTable` 입니다. */
+        [[nodiscard]] static EditorTableScope beginHeaderTable( const utf8* pID, std::initializer_list<EditorTableColumn> listColumn, int32 flags, const EditorSize& outerSize );
         /** @brief 열 수가 데이터를 따라 열 목록을 실행 중에 모으는 표의 `beginHeaderTable` 입니다. */
-        [[nodiscard]] static EditorTableScope beginHeaderTable( const utf8* pID, span<const EditorTableColumn> listColumn, int32 flags, const ImVec2& outerSize );
+        [[nodiscard]] static EditorTableScope beginHeaderTable( const utf8* pID, span<const EditorTableColumn> listColumn, int32 flags, const EditorSize& outerSize );
         /**
          * @brief 머리 줄 없이 @p listColumn 만큼 열을 세운 표를 엽니다(나눔 표 · 키-값 표, 고정 칸이 다른 표). 열렸으면 범위 끝에서 닫힌다.
          * @details 머리 줄이 필요하면 부르는 쪽이 `TableSetupScrollFreeze` 뒤에 `TableHeadersRow` 를 부른다. 에디터 코드는 `ImGui::BeginTable` · `TableSetupColumn` 을 직접 부르지 못한다(`EditorImGuiInputGuard.h`).
          */
         [[nodiscard]] static EditorTableScope beginTable( const utf8* pID, std::initializer_list<EditorTableColumn> listColumn, int32 flags );
-        [[nodiscard]] static EditorTableScope beginTable( const utf8* pID, std::initializer_list<EditorTableColumn> listColumn, int32 flags, const ImVec2& outerSize );
-        [[nodiscard]] static EditorTableScope beginTable( const utf8* pID, span<const EditorTableColumn> listColumn, int32 flags, const ImVec2& outerSize );
+        [[nodiscard]] static EditorTableScope beginTable( const utf8* pID, std::initializer_list<EditorTableColumn> listColumn, int32 flags, const EditorSize& outerSize );
+        [[nodiscard]] static EditorTableScope beginTable( const utf8* pID, span<const EditorTableColumn> listColumn, int32 flags, const EditorSize& outerSize );
         /** @brief 열 설정 없이 @p columnCount 열로 여는 표입니다(폭은 표의 크기 정하기를 따른다). 열 설정은 위 판들만 하므로 열 수와 설정 줄 수가 갈리지 않는다. */
         [[nodiscard]] static EditorTableScope beginTable( const utf8* pID, int32 columnCount, int32 flags );
-        [[nodiscard]] static EditorTableScope beginTable( const utf8* pID, int32 columnCount, int32 flags, const ImVec2& outerSize );
+        [[nodiscard]] static EditorTableScope beginTable( const utf8* pID, int32 columnCount, int32 flags, const EditorSize& outerSize );
 
         // ------------------------------------------------------------------------------
         // ImGui 입력 위젯 — 에디터가 부르는 유일한 길이다(`EditorImGuiInputGuard.h` 가 ImGui 의 것을 막는다). id 는 숨은 id 형식이라 이름표를 오른쪽에 둘 수 없다.
@@ -621,7 +643,7 @@ namespace sw::editor
         static bool inputScalarN( EditorWidgetID id, int32 dataType, void* pData, int32 components, const void* pStep = nullptr, const void* pStepFast = nullptr,
                                   const utf8* pFormat = nullptr, int32 flags = 0 );
         static bool inputText( EditorWidgetID id, utf8* pBuffer, size_t bufferSize, int32 flags = 0, InputTextCallback pfnCallback = nullptr, void* pUserData = nullptr );
-        static bool inputTextMultiline( EditorWidgetID id, utf8* pBuffer, size_t bufferSize, const ImVec2& size, int32 flags = 0, InputTextCallback pfnCallback = nullptr,
+        static bool inputTextMultiline( EditorWidgetID id, utf8* pBuffer, size_t bufferSize, const EditorSize& size, int32 flags = 0, InputTextCallback pfnCallback = nullptr,
                                         void* pUserData = nullptr );
         static bool inputTextWithHint( EditorWidgetID id, const utf8* pHint, utf8* pBuffer, size_t bufferSize, int32 flags = 0, InputTextCallback pfnCallback = nullptr,
                                        void* pUserData = nullptr );
@@ -651,7 +673,7 @@ namespace sw::editor
         static bool sliderFloat( EditorWidgetID id, float32* pValue, float32 minValue, float32 maxValue, const utf8* pFormat = "%.3f", int32 flags = 0 );
         static bool sliderInt( EditorWidgetID id, int32* pValue, int32 minValue, int32 maxValue, const utf8* pFormat = "%d", int32 flags = 0 );
         static bool sliderScalar( EditorWidgetID id, int32 dataType, void* pData, const void* pMin, const void* pMax, const utf8* pFormat = nullptr, int32 flags = 0 );
-        static bool vSliderFloat( EditorWidgetID id, const ImVec2& size, float32* pValue, float32 minValue, float32 maxValue, const utf8* pFormat = "%.3f", int32 flags = 0 );
+        static bool vSliderFloat( EditorWidgetID id, const EditorSize& size, float32* pValue, float32 minValue, float32 maxValue, const utf8* pFormat = "%.3f", int32 flags = 0 );
         static bool combo( EditorWidgetID id, int32* pCurrent, const utf8* const* arrItem, int32 itemCount, int32 popupMaxHeightInItems = kImGuiDefaultPopupHeight );
         static bool combo( EditorWidgetID id, int32* pCurrent, const utf8* pItemsSeparatedByZeros, int32 popupMaxHeightInItems = kImGuiDefaultPopupHeight );
         static bool combo( EditorWidgetID id, int32* pCurrent, ComboItemGetter pfnGetter, void* pUserData, int32 itemCount, int32 popupMaxHeightInItems = kImGuiDefaultPopupHeight );
@@ -675,7 +697,25 @@ namespace sw::editor
         static bool        colorEdit3( EditorWidgetID id, float32* arrColor, int32 flags = 0 );
         static bool        colorEdit4( EditorWidgetID id, float32* arrColor, int32 flags = 0 );
         /** @brief 목록 상자를 엽니다. 열렸으면 범위 끝에서 닫힌다. */
-        [[nodiscard]] static EditorMenuScope beginListBox( EditorWidgetID id, const ImVec2& size );
+        [[nodiscard]] static EditorMenuScope beginListBox( EditorWidgetID id, const EditorSize& size );
+
+        // ------------------------------------------------------------------------------
+        // 크기를 받는 ImGui 그리기. 위젯 밖은 이 판만 부른다(code-patterns `_imguiSize`). 크기가 `EditorSize` 라 배율 없는 리터럴이 들어오지 않는다.
+        // ------------------------------------------------------------------------------
+        /** @brief 진행 막대입니다. @p pOverlay 가 nullptr 이면 백분율을 보인다. */
+        static void progressBar( float32 fraction, const EditorSize& size, const utf8* pOverlay = nullptr );
+        /** @brief 꺾은선 그래프입니다. 값은 @p offset 부터 돌아 읽는다(고리 버퍼). */
+        static void plotLines( const utf8* pLabel, const float32* pValues, int32 count, int32 offset, const utf8* pOverlay, float32 minValue, float32 maxValue, const EditorSize& size );
+        /** @brief 막대 그래프입니다. 인자는 `plotLines` 와 같다. */
+        static void plotHistogram( const utf8* pLabel, const float32* pValues, int32 count, int32 offset, const utf8* pOverlay, float32 minValue, float32 maxValue, const EditorSize& size );
+        /** @brief 아무것도 그리지 않고 @p size 만큼 자리를 차지합니다. */
+        static void dummy( const EditorSize& size );
+        /** @brief 보이지 않는 맞힘 영역(캔버스 · 손잡이)입니다. 눌렸으면 true 입니다. @p flags 는 `ImGuiButtonFlags_` 값이다. */
+        static bool invisibleButton( const utf8* pID, const EditorSize& size, int32 flags = 0 );
+        /** @brief 텍스처 전체를 @p size 로 그립니다. */
+        static void image( const void* pTextureID, const EditorSize& size );
+        /** @brief 텍스처의 @p uvRect(x, y 는 시작, z, w 는 폭 · 높이) 부분을 @p size 로 그립니다. */
+        static void image( const void* pTextureID, const EditorSize& size, const float4& uvRect );
 
         /** @brief 힌트 글 입력 칸 하나의 결과입니다. */
         struct HintFieldResult
@@ -708,9 +748,9 @@ namespace sw::editor
         /**
          * @brief @p path 의 고치는 글 칸을 그립니다. 사용자가 칸을 떠나거나 Enter 를 눌러 글이 확정 경로로 바뀌었을 때만 true 입니다.
          * @details 확정을 거절하면(`EditableAssetPath::commit`) 글은 남겨 사용자가 고치게 하고 로그로 이유를 알린다. 칸을 고치지 않는 동안은 확정 경로를 보인다.
-         * @param width 0 이면 ImGui 기본 폭, 음수면 남은 폭 전부입니다(`drawTextField` 와 같다).
+         * @param width 칸 폭입니다(`drawTextField` 와 같다).
          */
-        [[nodiscard]] static bool drawEditableAssetPath( const utf8* pID, EditableAssetPath& path, float32 width );
+        [[nodiscard]] static bool drawEditableAssetPath( const utf8* pID, EditableAssetPath& path, EditorWidth width );
 
         /**
          * @brief 애셋 경로 표시, 드래그앤드롭 수신(Payload), 클리어/찾아보기 버튼을 지원하는 애셋 슬롯을 그립니다.
@@ -804,7 +844,7 @@ namespace sw::editor
          * @brief 자식 창(스크롤 영역 · 칸막이 띠) 하나를 엽니다. 돌려준 범위가 보이는지 알리고, 범위 끝에서 늘 닫힙니다.
          * @param childFlags `ImGuiChildFlags_` 값입니다. @param windowFlags `ImGuiWindowFlags_` 값입니다.
          */
-        [[nodiscard]] static EditorChildScope beginChild( const utf8* pID, const ImVec2& size, int32 childFlags = 0, int32 windowFlags = 0 );
+        [[nodiscard]] static EditorChildScope beginChild( const utf8* pID, const EditorSize& size, int32 childFlags = 0, int32 windowFlags = 0 );
         /** @brief 남은 영역을 채우는 자식 창입니다(크기 0, 깃발 없음). */
         [[nodiscard]] static EditorChildScope beginChild( const utf8* pID );
         /**
@@ -895,26 +935,39 @@ namespace sw::editor
         Color _color;
     };
 
-    /** @brief `EditorStyleScope` 가 바꿀 스타일 값 하나입니다. 값이 하나면 float 칸, 둘이면 ImVec2 칸이다(ImGui 가 칸 종류가 다르면 단언한다). */
+    /**
+     * @brief `EditorStyleScope` 가 바꿀 스타일 값 하나입니다. 값이 하나면 float 칸, 둘이면 ImVec2 칸이다(ImGui 가 칸 종류가 다르면 단언한다).
+     * @details 크기 · 여백 · 간격 · 둥글기 · 테두리 같은 px 값은 `EditorPx` 로 받고 만들 때 DPI 배율을 곱한다. 맨 float 는 받지 않는다.
+     *          ImGui 기본 스타일에는 배율이 곱해져 있어서, 넣는 값만 96 DPI 숫자이면 높은 DPI 에서 그 자리만 작아진다.
+     *          알파 · 글자 정렬처럼 단위가 없는 값은 `ratio` 로 만든다.
+     */
     struct EditorStyleVar
     {
         int32   _index; ///< `ImGuiStyleVar_` 값
-        float32 _x;
+        float32 _x;     ///< 화면 px(배율을 곱한 값) 또는 비율
         float32 _y;
         uint8   _bVec2 : 1;
 
-        constexpr EditorStyleVar( int32 index, float32 value )
-            : _index( index )
-            , _x( value )
-            , _y( 0.0f )
-            , _bVec2( SW_FALSE )
+        EditorStyleVar( int32 index, const EditorPx& value )
+            : EditorStyleVar( index, value.toScreen(), 0.0f, SW_FALSE )
         {
         }
-        constexpr EditorStyleVar( int32 index, float32 x, float32 y )
+        EditorStyleVar( int32 index, const EditorPx& x, const EditorPx& y )
+            : EditorStyleVar( index, x.toScreen(), y.toScreen(), SW_TRUE )
+        {
+        }
+
+        /** @brief 단위 없는 값(`ImGuiStyleVar_Alpha` · `DisabledAlpha`)입니다. 배율을 곱하지 않는다. */
+        static EditorStyleVar ratio( int32 index, float32 value ) { return EditorStyleVar{ index, value, 0.0f, SW_FALSE }; }
+        /** @brief 단위 없는 두 값(`ImGuiStyleVar_ButtonTextAlign` · `SelectableTextAlign` 같은 정렬)입니다. */
+        static EditorStyleVar ratio( int32 index, float32 x, float32 y ) { return EditorStyleVar{ index, x, y, SW_TRUE }; }
+
+    private:
+        EditorStyleVar( int32 index, float32 x, float32 y, uint8 bVec2 )
             : _index( index )
             , _x( x )
             , _y( y )
-            , _bVec2( SW_TRUE )
+            , _bVec2( bVec2 )
         {
         }
     };
@@ -936,7 +989,7 @@ namespace sw::editor
      * @class EditorStyleScope
      * @brief ImGui 스타일 색 · 값 · 글꼴 · 줄바꿈 위치를 범위 동안 바꾸고, 범위 끝에서 넣은 개수만큼 되돌립니다. 에디터의 `PushStyleColor` · `PushStyleVar` · `PushFont` · `PushTextWrapPos` 입구입니다.
      * @details `PopStyleColor( n )` 의 n 을 손으로 세면 넣은 수와 어긋나 ImGui 가 단언으로 멈추거나 다른 위젯 색이 샜다. 개수는 범위가 든다.
-     *          쓰는 꼴: `const EditorStyleScope style{ { ImGuiCol_Text, color }, { ImGuiCol_Border, border } };`, 값은 `{ { ImGuiStyleVar_ItemSpacing, 4.0f, 2.0f } }`.
+     *          쓰는 꼴: `const EditorStyleScope style{ { ImGuiCol_Text, color }, { ImGuiCol_Border, border } };`, 값은 `{ { ImGuiStyleVar_ItemSpacing, EditorPx{ 4.0f }, EditorPx{ 2.0f } } }`.
      *          색과 값을 함께 바꾸면 `EditorStyleScope style( { 색… }, { 값… } )`. 글꼴은 `const EditorStyleScope mono( EditorFontSetup::getMonoFont() );`.
      *          조건에 따라 넣는 것은 빈 범위에 `push` 한다. 힙을 쓰지 않는다. 창 하나에만 걸 값(창 여백 · 테두리)은 `ImGui::Begin` 바로 뒤에 범위가 끝나게 블록으로 감싼다.
      */
@@ -970,6 +1023,8 @@ namespace sw::editor
          */
         [[nodiscard]] static Pushed pushDetached( std::initializer_list<EditorStyleColor> listColor, std::initializer_list<EditorStyleVar> listVar = {} );
         static void                 popDetached( const Pushed& pushed );
+        /** @brief 조건에 따라 `push` 한 범위를 떼어 냅니다. 범위가 사라져도 되돌리지 않고, 돌려받은 개수를 `popDetached` 에 넘긴다. 글꼴 · 줄바꿈을 넣은 범위는 떼지 못한다. */
+        [[nodiscard]] Pushed detach();
 
     private:
         uint8 _colorCount = 0;

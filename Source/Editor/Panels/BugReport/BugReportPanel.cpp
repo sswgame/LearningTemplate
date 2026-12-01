@@ -102,12 +102,10 @@ namespace sw::editor
         constexpr ImGuiTableFlags kTableFlags =
             ImGuiTableFlags_Borders | ImGuiTableFlags_RowBg | ImGuiTableFlags_Resizable | ImGuiTableFlags_ScrollY | ImGuiTableFlags_SizingStretchProp;
         const EditorTableScope table = EditorWidgets::beginHeaderTable( "##bugreport_rows",
-                                                                        {
-                                                                            {"Folder", ImGuiTableColumnFlags_WidthStretch,  1.0f},
-                                                                            {  "Note", ImGuiTableColumnFlags_WidthStretch,  2.0f},
-                                                                            {      "",   ImGuiTableColumnFlags_WidthFixed, 96.0f}
-        },
-                                                                        kTableFlags, ImGui::GetContentRegionAvail() );
+                                                                        { EditorTableColumn::stretch( "Folder", 1.0f ),
+                                                                          EditorTableColumn::stretch( "Note", 2.0f ),
+                                                                          EditorTableColumn::fixed( "", EditorWidth::px( EditorPx{ 96.0f } ) ) },
+                                                                        kTableFlags, EditorSize::fill() );
         if ( table.isOpen() == false )
             return;
         for ( uint32 rowIndex = 0; rowIndex < static_cast<uint32>( listRow.size() ); ++rowIndex )

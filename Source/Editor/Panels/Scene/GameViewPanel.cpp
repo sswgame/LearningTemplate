@@ -122,14 +122,14 @@ namespace sw::editor
         const bool  bCanDrawGameImage = pTextureID != nullptr && imageSize.x > 1.0f && imageSize.y > 1.0f;
         if ( bCanDrawGameImage )
         {
-            ImGui::Image( reinterpret_cast<ImTextureID>( pTextureID ), imageSize );
+            EditorWidgets::image( pTextureID, EditorSize::measured( imageSize ) );
             // 에디터에서는 ImGui 가 OS 커서를 쥐어 엔진이 창에 건 커서가 덮이므로, 게임 UI 가 호버한 위젯의 모양(손 · 글 상자 …)을 ImGui 커서로 낸다.
             CursorShape cursorShape{};
             if ( ImGui::IsItemHovered() && GameViewModel::readGameCursorShape( cursorShape ) )
                 ImGui::SetMouseCursor( ImGuiCursorShape::kArrImGuiCursor[cursorShape] );
         }
         else
-            ImGui::Dummy( ImVec2{ MathUtil::max( imageSize.x, 1.0f ), MathUtil::max( imageSize.y, 1.0f ) } );
+            EditorWidgets::dummy( EditorSize::measured( MathUtil::max( imageSize.x, 1.0f ), MathUtil::max( imageSize.y, 1.0f ) ) );
         if ( bCanDrawGameImage )
             drawDevOverlay( float2{ imagePosition.x, imagePosition.y }, float2{ imageSize.x, imageSize.y } );
         EditorAutomationMarks::record( "gameView.canvas" );
@@ -160,7 +160,7 @@ namespace sw::editor
         if ( const EditorChromeScope toolbar = EditorChrome::beginToolbar( "##GameViewToolbar" ) )
         {
             const utf8* pCurrentLabel = LocalizedText::findEnum( _model.getAspect() );
-            ImGui::SetNextItemWidth( ImGui::GetFontSize() * SW_THEME_METRIC( "Layout", "FieldComboEm" ) );
+            EditorWidth::measured( ImGui::GetFontSize() * SW_THEME_METRIC( "Layout", "FieldComboEm" ) ).applyToNextItem();
             if ( const EditorMenuScope combo = EditorWidgets::beginCombo( "##GameViewAspect", pCurrentLabel ) )
             {
                 for ( uint32 aspectIndex = 0; aspectIndex < static_cast<uint32>( EditorGameViewAspect::Count ); ++aspectIndex )

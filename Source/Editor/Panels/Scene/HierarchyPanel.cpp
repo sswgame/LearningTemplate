@@ -274,7 +274,7 @@ namespace sw::editor
             }
 
             ImGui::SameLine();
-            EditorWidgets::drawSearchField( "##HierarchyFilter", _filterBuffer, SW_LOCKEY( "EditorScene", "HierarchySearchHint" ), 0.0f, false, "hierarchy.filter" );
+            EditorWidgets::drawSearchField( "##HierarchyFilter", _filterBuffer, SW_LOCKEY( "EditorScene", "HierarchySearchHint" ), EditorWidth::fill(), false, "hierarchy.filter" );
             EditorWidgets::drawTooltip( SW_LOCKEY( "EditorScene", "HierarchySearch" ) );
         }
     }
@@ -292,7 +292,7 @@ namespace sw::editor
         {
             if ( pendingHeight <= 0.0f )
                 return;
-            ImGui::Dummy( ImVec2( 0.0f, pendingHeight - rowSpacing ) ); // Dummy 도 줄 간격을 더한다
+            EditorWidgets::dummy( EditorSize{ EditorWidth::inherit(), EditorHeight::measured( pendingHeight - rowSpacing ) } ); // Dummy 도 줄 간격을 더한다
             pendingHeight = 0.0f;
         };
         for ( const HierarchyRowEntry& entry : _state._listEntry )

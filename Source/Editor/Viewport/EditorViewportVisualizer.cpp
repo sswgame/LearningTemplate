@@ -26,10 +26,10 @@ namespace sw::editor
             /** @brief 아이콘 배지 바탕색입니다. */
             static constexpr Color kBillboardBackground{ Color::fromBytes( 20, 22, 28, 190 ) };
             /** @brief 아이콘 배지 지름(픽셀, 배율 1)입니다. */
-            static constexpr float32 kBillboardDiameter     = 26.0f;
-            static constexpr float32 kBillboardRimAlpha     = 0.9f;  ///< 배지 테두리 알파
-            static constexpr float32 kBillboardRimThickness = 1.5f;  ///< 배지 테두리 굵기(픽셀)
-            static constexpr float32 kBillboardGlyphScale   = 1.15f; ///< 글리프 크기 ÷ 배지 반지름
+            static constexpr EditorPx kBillboardDiameter{ 26.0f };
+            static constexpr float32  kBillboardRimAlpha     = 0.9f;  ///< 배지 테두리 알파
+            static constexpr float32  kBillboardRimThickness = 1.5f;  ///< 배지 테두리 굵기(픽셀)
+            static constexpr float32  kBillboardGlyphScale   = 1.15f; ///< 글리프 크기 ÷ 배지 반지름
 
             /** @brief 글자 그림자 색입니다(밝은 배경에서도 읽히게). */
             static constexpr Color kTextShadow{ Color::fromBytes( 0, 0, 0, 200 ) };
@@ -126,7 +126,7 @@ namespace sw::editor
             {
                 if ( drawList._listBillboard.empty() )
                     return;
-                const float32 radius   = kBillboardDiameter * EditorThemeUtil::getDPIScale() * 0.5f;
+                const float32 radius   = kBillboardDiameter.toScreen() * 0.5f;
                 ImFont*       pFont    = ImGui::GetFont();
                 const float32 fontSize = radius * kBillboardGlyphScale;
                 for ( const EditorVisualizerBillboard& badge : drawList._listBillboard )

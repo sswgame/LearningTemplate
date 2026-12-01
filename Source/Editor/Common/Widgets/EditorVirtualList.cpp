@@ -6,13 +6,14 @@
 
 namespace sw::editor
 {
-    EditorVirtualList::EditorVirtualList( int32 rowCount, float32 rowHeight )
+    EditorVirtualList::EditorVirtualList( int32 rowCount, const EditorHeight& rowHeight )
         : _pClipper{ make_unique<ImGuiListClipper>() }
         , _rowCount{ rowCount }
         , _begin{ 0 }
         , _end{ 0 }
     {
-        _pClipper->Begin( rowCount, rowHeight > 0.0f ? rowHeight : -1.0f );
+        const float32 screenRowHeight = rowHeight.toImGui();
+        _pClipper->Begin( rowCount, screenRowHeight > 0.0f ? screenRowHeight : -1.0f );
     }
 
     EditorVirtualList::~EditorVirtualList()

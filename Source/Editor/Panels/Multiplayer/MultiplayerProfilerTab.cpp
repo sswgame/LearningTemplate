@@ -92,8 +92,8 @@ namespace sw::editor
                           Fmt( graph._peak, Format().precision( 1 ) ) );
             ImGui::TextUnformatted( LocalizedText::findEnum( channel ) );
             const EditorIDScope idScope( static_cast<int32>( channel ) );
-            ImGui::PlotLines( "##Graph", graph._listValue.data(), static_cast<int32>( graph._listValue.size() ), 0, overlay.c_str(), 0.0f, graph._peak > 0.0f ? graph._peak : 1.0f,
-                              ImVec2( -1.0f, height ) );
+            EditorWidgets::plotLines( "##Graph", graph._listValue.data(), static_cast<int32>( graph._listValue.size() ), 0, overlay.c_str(), 0.0f, graph._peak > 0.0f ? graph._peak : 1.0f,
+                                      EditorSize{ EditorWidth::fill(), EditorHeight::measured( height ) } );
         }
     }
 
@@ -118,7 +118,7 @@ namespace sw::editor
                 (void)StringUtil::formatNumber( arrNumber, constant::buffer::kMax32, share._byteCount );
                 ImGui::TextUnformatted( arrNumber );
                 ImGui::TableNextColumn();
-                ImGui::ProgressBar( share._share, ImVec2( -1.0f, 0.0f ) );
+                EditorWidgets::progressBar( share._share, EditorSize{ EditorWidth::fill(), EditorHeight::inherit() } );
             }
         }
     }
@@ -141,7 +141,7 @@ namespace sw::editor
                 ImGui::TableNextColumn();
                 ImGui::Text( "%.1f", static_cast<float64>( rate._bytesPerSecond ) );
                 ImGui::TableNextColumn();
-                ImGui::ProgressBar( rate._share, ImVec2( -1.0f, 0.0f ) );
+                EditorWidgets::progressBar( rate._share, EditorSize{ EditorWidth::fill(), EditorHeight::inherit() } );
             }
         }
     }

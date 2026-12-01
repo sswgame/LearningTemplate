@@ -75,7 +75,7 @@ namespace sw::editor
                 return true;
             }
 
-            static constexpr float32 kFileListWidth = 300.0f; ///< 96 DPI 기준입니다
+            static constexpr float32 kFileListColumns = 43.0f; ///< 파일 목록 폭(글자 칸 수)
         };
     } // namespace
 } // namespace sw::editor
@@ -152,7 +152,7 @@ namespace sw::editor
 
     void CatalogPanel::drawCatalogList()
     {
-        EditorWidgets::drawSearchField( "##catalogFilter", _filter, SW_LOCKEY( "EditorCatalog", "FilterHint" ), -1.0f, false );
+        EditorWidgets::drawSearchField( "##catalogFilter", _filter, SW_LOCKEY( "EditorCatalog", "FilterHint" ), EditorWidth::fill(), false );
         EditorAutomationMarks::record( "catalog.filter" );
         if ( _bIndexLoaded == false )
         {

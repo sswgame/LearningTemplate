@@ -38,18 +38,17 @@ namespace sw::editor
     {
         struct CharacterEditorPanelInternal
         {
-            static constexpr float32 kDragSpeed            = 0.005f;
-            static constexpr float32 kRotationDragSpeed    = 0.5f;
-            static constexpr int32   kLayerUp              = 1;  ///< 피부 층 한 칸 위(목록 뒤가 위다)
-            static constexpr int32   kLayerDown            = -1; ///< 피부 층 한 칸 아래
-            static constexpr float32 kPathButtonsColumns   = 32.0f;
-            static constexpr float32 kBoneTreeLines        = 10.0f;
-            static constexpr float32 kPresetListLines      = 5.0f;
-            static constexpr float32 kExplanationListLines = 7.0f;
-            static constexpr float32 kPreviewHeight        = 260.0f; ///< 미리보기 뷰포트 높이(96 DPI 픽셀)
-            static constexpr float32 kCustomizationReserve = 150.0f; ///< 꾸미기 머리글이 펼쳐졌을 때 뷰포트 아래에 남기는 높이(머리글 + 슬라이더 몇 줄, 96 DPI 픽셀)
-            static constexpr float32 kUVDragSpeed          = 0.002f; ///< 체액 경로 점을 끄는 빠르기(UV)
-            static constexpr float32 kFillWidth            = -1.0f;  ///< ImGui 다음 칸 폭 "남은 폭 모두"
+            static constexpr float32  kDragSpeed            = 0.005f;
+            static constexpr float32  kRotationDragSpeed    = 0.5f;
+            static constexpr int32    kLayerUp              = 1;  ///< 피부 층 한 칸 위(목록 뒤가 위다)
+            static constexpr int32    kLayerDown            = -1; ///< 피부 층 한 칸 아래
+            static constexpr float32  kPathButtonsColumns   = 32.0f;
+            static constexpr float32  kBoneTreeLines        = 10.0f;
+            static constexpr float32  kPresetListLines      = 5.0f;
+            static constexpr float32  kExplanationListLines = 7.0f;
+            static constexpr EditorPx kPreviewHeight{ 260.0f };        ///< 미리보기 뷰포트 높이(96 DPI 픽셀)
+            static constexpr EditorPx kCustomizationReserve{ 150.0f }; ///< 꾸미기 머리글이 펼쳐졌을 때 뷰포트 아래에 남기는 높이(머리글 + 슬라이더 몇 줄, 96 DPI 픽셀)
+            static constexpr float32  kUVDragSpeed = 0.002f;           ///< 체액 경로 점을 끄는 빠르기(UV)
 
             /** @brief 입력칸 글 버퍼입니다(별칭 · 묶음 — 그리기마다 데이터 값으로 채우고 놓을 때 쓴다). */
             using TextBuffer = fixed_string<constant::buffer::kMax128>;
@@ -210,9 +209,9 @@ namespace sw::editor
         const AppearanceSelection& selection = _document.getAppearanceModel().getSelection();
         ImGui::TextDisabled( "%s", SW_LOCKEYFORMAT( "EdPluginFormat", "WearingOnBasePreset", TextArgumentList().addText( "wearing", selection._listSlot.empty() ? "none" : "selection" ).addText( "basePresetID", selection._basePresetID.empty() ? _document.getPreviewPresetID().c_str() : selection._basePresetID.c_str() ).addInteger( "appearance", static_cast<int64>( preview._assembleCount ) ) ).c_str() );
         const float2  available = float2{ ImGui::GetContentRegionAvail().x, ImGui::GetContentRegionAvail().y };
-        const float32 minHeight = CharacterEditorPanelInternal::kPreviewHeight * EditorThemeUtil::getDPIScale();
+        const float32 minHeight = CharacterEditorPanelInternal::kPreviewHeight.toScreen();
         // 뷰포트가 남은 높이를 모두 차지하면 슬라이더가 늘 접힌 아래로 밀려 스크롤 없이는 닿지 못한다 — 펼쳐졌을 때는 아래 몇 줄 자리를 남긴다.
-        const float32 reserve        = _bCustomizationOpen ? CharacterEditorPanelInternal::kCustomizationReserve * EditorThemeUtil::getDPIScale() : 0.0f;
+        const float32 reserve        = _bCustomizationOpen ? CharacterEditorPanelInternal::kCustomizationReserve.toScreen() : 0.0f;
         const float32 viewportHeight = available._y - reserve;
         syncPreviewGizmo();
         drawPreviewViewport( float2{ available._x, viewportHeight > minHeight ? viewportHeight : minHeight }, _gizmo.hasMouse() );
@@ -350,11 +349,8 @@ namespace sw::editor
         // 목록(왼쪽) · 고른 소켓의 상세(오른쪽) 두 칸이 남은 높이를 모두 쓴다 — 언리얼 스켈레톤 에디터의 소켓 트리 · 디테일 배치. 예전에는 7 줄 고정 목록 아래에 상세를 쌓아
         // 소켓이 많으면 목록이 잘리고 창 아래 반이 비었다(uiaudit 36).
         constexpr ImGuiTableFlags kSplitFlags = ImGuiTableFlags_Resizable | ImGuiTableFlags_BordersInnerV;
-        const EditorTableScope    table       = EditorWidgets::beginTable( "##SocketSplit", {
-                                                                                       {  "##List", ImGuiTableColumnFlags_WidthStretch, 0.35f},
-                                                                                       {"##Detail", ImGuiTableColumnFlags_WidthStretch, 0.65f}
-        },
-                                                                           kSplitFlags, ImVec2{ 0.0f, ImGui::GetContentRegionAvail().y } );
+        const EditorTableScope    table       = EditorWidgets::beginTable( "##SocketSplit", { EditorTableColumn::stretch( "##List", 0.35f ), EditorTableColumn::stretch( "##Detail", 0.65f ) },
+                                                                           kSplitFlags, EditorSize{ EditorWidth::inherit(), EditorHeight::fill() } );
         if ( table.isOpen() == false )
             return;
         ImGui::TableNextColumn();
@@ -388,13 +384,13 @@ namespace sw::editor
     void CharacterEditorPanel::drawSocketList()
     {
         const utf8* const pAdd = SW_LOCKEY( "EditorCharacterEditor", "AddSocketButton" );
-        ImGui::SetNextItemWidth( ImGui::GetContentRegionAvail().x - EditorChrome::measureSmallButton( pAdd ) - ImGui::GetStyle().ItemSpacing.x );
+        EditorWidth::fillLeaving( EditorChrome::measureSmallButton( pAdd ) + ImGui::GetStyle().ItemSpacing.x ).applyToNextItem();
         EditorWidgets::inputTextWithHint( SW_WIDGET_ID( "##NewSocketName" ), SW_LOCKEY( "EditorCharacterEditor", "NewSocketHint" ), _newName.data(), _newName.max_size() );
         ImGui::SameLine();
         if ( EditorWidgets::drawButton( { EditorButtonShape::Text, pAdd } ) )
             _document.addSocket( CharacterEditorPanelInternal::makeName( _newName.c_str() ) );
 
-        if ( const EditorChildScope childScope = EditorWidgets::beginChild( "##SocketList", ImVec2{ 0.0f, 0.0f }, ImGuiChildFlags_Borders ) )
+        if ( const EditorChildScope childScope = EditorWidgets::beginChild( "##SocketList", EditorSize::inherit(), ImGuiChildFlags_Borders ) )
         {
             bool bFirst = true;
             for ( const SocketDef& socket : _document.getSocketModel().getSockets().getSockets() )
@@ -502,7 +498,7 @@ namespace sw::editor
             ImGui::TextDisabled( "%s", SW_LOCKEY( "EdPlugin", "LoadASkeletonToSeeItsBonesThe" ) );
             return;
         }
-        if ( const EditorChildScope childScope = EditorWidgets::beginChild( "##BoneTree", EditorChrome::measureTextExtent( EditorTextExtent::ofText( 0.0f, CharacterEditorPanelInternal::kBoneTreeLines ) ), ImGuiChildFlags_Borders ) )
+        if ( const EditorChildScope childScope = EditorWidgets::beginChild( "##BoneTree", EditorSize{ EditorWidth::inherit(), EditorHeight::lines( CharacterEditorPanelInternal::kBoneTreeLines ) }, ImGuiChildFlags_Borders ) )
         {
             vector<uint32> listRoot;
             pose.collectChildren( constant::invalid_index::kInt32, listRoot );
@@ -785,13 +781,13 @@ namespace sw::editor
             {
                 const EditorChromeScope disabledScope = EditorChrome::beginDisabled( visuals.isOpen() == false );
                 Internal::TextBuffer    alias{ row._alias.c_str() };
-                ImGui::SetNextItemWidth( Internal::kFillWidth );
+                EditorWidth::fill().applyToNextItem();
                 EditorWidgets::inputText( SW_WIDGET_ID( "##alias" ), alias.data(), alias.max_size() );
                 if ( ImGui::IsItemDeactivatedAfterEdit() )
                     (void)BodyCustomizationViewModel::setSectionAlias( visuals, row, alias.c_str() );
                 ImGui::TableNextColumn();
                 Internal::TextBuffer groups{ row._groups.c_str() };
-                ImGui::SetNextItemWidth( Internal::kFillWidth );
+                EditorWidth::fill().applyToNextItem();
                 EditorWidgets::inputText( SW_WIDGET_ID( "##groups" ), groups.data(), groups.max_size() );
                 if ( ImGui::IsItemDeactivatedAfterEdit() )
                     (void)BodyCustomizationViewModel::setSectionGroups( visuals, row, StringUtil::replace( groups.c_str(), " ", "" ) );
@@ -1064,7 +1060,7 @@ namespace sw::editor
             {
                 // 표면 집기 배치 — 켜고 미리보기 탭에서 몸을 누르고 끈다(맞은 UV 가 층 가운데가 된다).
                 const bool bPlacing = _bBodyPicking == SW_TRUE && _bodyPickLayer == index;
-                if ( EditorWidgets::drawSelectable( { SW_LOCKEY( "EdPlugin", "PickPlaceLayer" ), bPlacing, EditorSelectableFlags::None, ImGui::CalcTextSize( SW_LOCKEY( "EdPlugin", "PickPlaceLayer" ) ).x } ) )
+                if ( EditorWidgets::drawSelectable( { SW_LOCKEY( "EdPlugin", "PickPlaceLayer" ), bPlacing, EditorSelectableFlags::None, EditorWidth::measured( ImGui::CalcTextSize( SW_LOCKEY( "EdPlugin", "PickPlaceLayer" ) ).x ) } ) )
                 {
                     _bBodyPicking  = bPlacing ? SW_FALSE : SW_TRUE;
                     _bodyPickLayer = bPlacing ? constant::invalid_index::kUint32 : index;
@@ -1395,7 +1391,7 @@ namespace sw::editor
         {
             EditorThemeUtil::textWarning( SW_LOCKEYFORMAT( "EdPluginFormat", "Slot", TextArgumentList().addText( "slot", fallback._slot.c_str() ).addText( "requestedItem", fallback._requestedItem.c_str() ).addText( "fallbackItem", fallback._fallbackItem.c_str() ).addText( "reason", getEnumName( fallback._reason ) ) ).c_str() );
         }
-        if ( const EditorChildScope childScope = EditorWidgets::beginChild( "##RuleTrace", EditorChrome::measureTextExtent( EditorTextExtent::ofText( 0.0f, CharacterEditorPanelInternal::kExplanationListLines ) ), ImGuiChildFlags_Borders ) )
+        if ( const EditorChildScope childScope = EditorWidgets::beginChild( "##RuleTrace", EditorSize{ EditorWidth::inherit(), EditorHeight::lines( CharacterEditorPanelInternal::kExplanationListLines ) }, ImGuiChildFlags_Borders ) )
         {
             if ( resolved._listTrace.empty() )
                 ImGui::TextDisabled( "%s", SW_LOCKEY( "EdPlugin", "NoRuleFired" ) );
@@ -1463,7 +1459,7 @@ namespace sw::editor
         EditorAutomationMarks::record( "charactereditor.saveThumbnail" );
         EditorWidgets::drawTooltip( SW_LOCKEY( "EdPluginTip", "StoresThePreviewTabSPictureIn" ) );
 
-        if ( const EditorChildScope childScope = EditorWidgets::beginChild( "##PresetList", EditorChrome::measureTextExtent( EditorTextExtent::ofText( 0.0f, CharacterEditorPanelInternal::kPresetListLines ) ), ImGuiChildFlags_Borders ) )
+        if ( const EditorChildScope childScope = EditorWidgets::beginChild( "##PresetList", EditorSize{ EditorWidth::inherit(), EditorHeight::lines( CharacterEditorPanelInternal::kPresetListLines ) }, ImGuiChildFlags_Borders ) )
         {
             for ( const UserAppearancePresetRecord& preset : _document.getPresetStore().getPresets() )
             {

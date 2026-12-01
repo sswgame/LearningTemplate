@@ -436,9 +436,9 @@ namespace sw::editor
         {
             bVisible = true;
             if ( bQuickOpen )
-                EditorWidgets::drawSearchField( "##qlSearch", _searchBuffer, SW_LOCKEY( "EdCommon", "QuickOpenHint" ), -1.0f, true );
+                EditorWidgets::drawSearchField( "##qlSearch", _searchBuffer, SW_LOCKEY( "EdCommon", "QuickOpenHint" ), EditorWidth::fill(), true );
             else
-                EditorWidgets::drawSearchField( "##PaletteSearch", _searchBuffer, SW_LOCKEY( "EdCommon", "CommandPaletteHint" ), -1.0f, false );
+                EditorWidgets::drawSearchField( "##PaletteSearch", _searchBuffer, SW_LOCKEY( "EdCommon", "CommandPaletteHint" ), EditorWidth::fill(), false );
 
             // 에셋 색인이 오기 전에는 Quick Open 의 명령 · 창을 섞지 않는다. 파일 이름을 치고 바로 누른 Enter 가 명령을 실행하지 않고 색인을 기다린다(`resolvePendingExecute`).
             if ( bIndexOutstanding )

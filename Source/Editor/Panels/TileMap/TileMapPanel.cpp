@@ -191,14 +191,14 @@ namespace sw::editor
         // 왼쪽은 파일 · 레이어 · 팔레트, 오른쪽은 캔버스다(유니티 Tile Palette 와 씬 뷰를 한 창에).
         const float32 statusHeight = ImGui::GetFrameHeightWithSpacing();
         const float32 sideWidth    = EditorChrome::measureTextExtent( EditorTextExtent::ofText( 40.0f, 0.0f ) ).x;
-        if ( const EditorChildScope childScope = EditorWidgets::beginChild( "##tileMapSide", ImVec2( sideWidth, -statusHeight ), ImGuiChildFlags_Borders | ImGuiChildFlags_ResizeX ) )
+        if ( const EditorChildScope childScope = EditorWidgets::beginChild( "##tileMapSide", EditorSize{ EditorWidth::measured( sideWidth ), EditorHeight::fillLeaving( statusHeight ) }, ImGuiChildFlags_Borders | ImGuiChildFlags_ResizeX ) )
         {
             drawTileMapFileControls();
             ImGui::Separator();
             drawLayerControls();
         }
         ImGui::SameLine();
-        if ( const EditorChildScope childScope = EditorWidgets::beginChild( "##tileMapCanvasArea", ImVec2( 0.0f, -statusHeight ) ) )
+        if ( const EditorChildScope childScope = EditorWidgets::beginChild( "##tileMapCanvasArea", EditorSize{ EditorWidth::inherit(), EditorHeight::fillLeaving( statusHeight ) } ) )
         {
             drawToolBar();
             drawCanvas();
@@ -263,14 +263,14 @@ namespace sw::editor
         ImVec2       canvasSize = ImGui::GetContentRegionAvail();
         canvasSize.x            = MathUtil::max( canvasSize.x, 64.0f );
         canvasSize.y            = MathUtil::max( canvasSize.y, 64.0f );
-        ImGui::InvisibleButton( "##tilegrid", canvasSize, ImGuiButtonFlags_MouseButtonLeft | ImGuiButtonFlags_MouseButtonMiddle | ImGuiButtonFlags_MouseButtonRight );
+        EditorWidgets::invisibleButton( "##tilegrid", EditorSize::measured( canvasSize ), ImGuiButtonFlags_MouseButtonLeft | ImGuiButtonFlags_MouseButtonMiddle | ImGuiButtonFlags_MouseButtonRight );
         EditorAutomationMarks::record( "tileMap.canvas" );
         const bool bHovered = ImGui::IsItemHovered();
         const bool bActive  = ImGui::IsItemActive();
 
         updateCanvasView( canvasMin, bHovered, bActive );
 
-        const float32 cell = _canvasView.computeCellSize( EditorThemeUtil::getDPIScale() );
+        const float32 cell = _canvasView.computeCellSize( EditorPx{ 1.0f }.toScreen() ); // 논리 1 px 의 화면 px 가 곧 DPI 배율이다(모델은 ImGui · 테마를 모른다)
         const float2& pan  = _canvasView.getPan();
         const ImVec2  origin( canvasMin.x + pan._x, canvasMin.y + pan._y );
         const ImVec2  canvasMax( canvasMin.x + canvasSize.x, canvasMin.y + canvasSize.y );
@@ -563,7 +563,7 @@ namespace sw::editor
         {
             fixed_string<constant::buffer::kMax256>& tileSetInput = _document.editTileSetInput();
             EditorWidgets::drawPropertyRowLabel( SW_LOCKEY( "EdField", "TileSet" ) );
-            ImGui::SetNextItemWidth( ImGui::GetContentRegionAvail().x - EditorChrome::measureSmallButton( SW_LOCKEY( "EdText", "Use" ) ) - ImGui::GetStyle().ItemSpacing.x );
+            EditorWidth::fillLeaving( EditorChrome::measureSmallButton( SW_LOCKEY( "EdText", "Use" ) ) + ImGui::GetStyle().ItemSpacing.x ).applyToNextItem();
             (void)EditorWidgets::drawAssetPathField( "##TileSet", tileSetInput, "tile set", ".tileset.xml", "tileMap.tileSet" ); // 콘텐츠 브라우저에서 끌어 놓을 수 있다
             EditorWidgets::drawTooltip( SW_LOCKEY( "EditorTileMap", "TileSetTip" ) );
             EditorChrome::sameLineIfFits( EditorChrome::measureSmallButton( SW_LOCKEY( "EdText", "Use" ) ) );
@@ -588,15 +588,15 @@ namespace sw::editor
             ImGui::AlignTextToFramePadding();
             ImGui::TextDisabled( "%s", edges[edgeIndex] );
             ImGui::SameLine( EditorChrome::measureColumns( 2.0f ) + ImGui::GetStyle().ItemSpacing.x ); // 글자 폭(N · W)과 무관하게 칸 시작을 맞춘다
-            ImGui::SetNextItemWidth( ImGui::GetContentRegionAvail().x - 2.0f * ( numberWidth + style.ItemSpacing.x ) - EditorChrome::measureSmallButton( SW_LOCKEY( "EdVerb", "Apply" ) ) - style.ItemSpacing.x );
+            EditorWidth::fillLeaving( 2.0f * ( numberWidth + style.ItemSpacing.x ) + EditorChrome::measureSmallButton( SW_LOCKEY( "EdVerb", "Apply" ) ) + style.ItemSpacing.x ).applyToNextItem();
             EditorWidgets::inputText( SW_WIDGET_ID( "##target" ), preset._target.data(), preset._target.capacity() );
             EditorWidgets::drawTooltip( SW_LOCKEY( "EditorTileMap", "EdgeTargetTip" ) );
             ImGui::SameLine();
-            ImGui::SetNextItemWidth( numberWidth );
+            EditorWidth::measured( numberWidth ).applyToNextItem();
             EditorWidgets::inputInt( SW_WIDGET_ID( "##tx" ), &preset._tileX, 0, 0 );
             EditorWidgets::drawTooltip( SW_LOCKEY( "EditorTileMap", "EdgeTargetXTip" ) );
             ImGui::SameLine();
-            ImGui::SetNextItemWidth( numberWidth );
+            EditorWidth::measured( numberWidth ).applyToNextItem();
             EditorWidgets::inputInt( SW_WIDGET_ID( "##ty" ), &preset._tileY, 0, 0 );
             EditorWidgets::drawTooltip( SW_LOCKEY( "EditorTileMap", "EdgeTargetYTip" ) );
             ImGui::SameLine();
@@ -631,9 +631,10 @@ namespace sw::editor
             return;
         }
         // 브러시마다 아틀라스 이미지의 그 셀을 보인다(유니티 Tile Palette). 이미지를 아직 못 읽었으면 이름만.
-        void*         pAtlasTexture   = tileSet.getAtlasPath().empty() ? nullptr : _atlasThumbnail.findTexture( tileSet.getAtlasPath() );
-        const float32 swatchSide      = 32.0f * EditorThemeUtil::getDPIScale();
-        int32&        selectedBrushID = _document.editBrushIndex();
+        void*              pAtlasTexture = tileSet.getAtlasPath().empty() ? nullptr : _atlasThumbnail.findTexture( tileSet.getAtlasPath() );
+        constexpr EditorPx kSwatchSide{ 32.0f };
+        const float32      swatchSide      = kSwatchSide.toScreen();
+        int32&             selectedBrushID = _document.editBrushIndex();
         for ( int32 brushIndex = 0; brushIndex < static_cast<int32>( listBrush.size() ); ++brushIndex )
         {
             const TileBrush&    brush = listBrush[static_cast<size_t>( brushIndex )];
@@ -641,8 +642,7 @@ namespace sw::editor
             if ( pAtlasTexture != nullptr && brush._defaultVisual._listFrameCell.empty() == false )
             {
                 const float4 uvRect = tileSet.computeCellUVRect( brush._defaultVisual._listFrameCell.front() );
-                ImGui::Image( reinterpret_cast<ImTextureID>( pAtlasTexture ), ImVec2( swatchSide, swatchSide ), ImVec2( uvRect._x, uvRect._y ),
-                              ImVec2( uvRect._x + uvRect._z, uvRect._y + uvRect._w ) );
+                EditorWidgets::image( pAtlasTexture, EditorSize::measured( swatchSide, swatchSide ), uvRect );
                 ImGui::SameLine();
             }
             fixed_string<constant::buffer::kMax256> label;

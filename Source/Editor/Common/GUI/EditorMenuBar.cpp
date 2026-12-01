@@ -281,8 +281,11 @@ namespace sw::editor
             return;
         }
         const ImGuiViewport* const pMain = ImGui::GetMainViewport();
-        ImGui::SetWindowPos( pWindow, ImVec2( pMain->Pos.x + pMain->Size.x + 40.0f, pMain->Pos.y + 40.0f ), ImGuiCond_Always );
-        ImGui::SetWindowSize( pWindow, ImVec2( 480.0f, 360.0f ), ImGuiCond_Always );
+        constexpr EditorPx         kFloatOffset{ 40.0f };                                 ///< 메인 창 오른쪽 위에서 뗀 거리
+        constexpr EditorTextExtent kFloatSize = EditorTextExtent::ofText( 69.0f, 22.0f ); ///< 글자 칸 · 줄
+        const float32              offset     = kFloatOffset.toScreen();
+        ImGui::SetWindowPos( pWindow, ImVec2( pMain->Pos.x + pMain->Size.x + offset, pMain->Pos.y + offset ), ImGuiCond_Always );
+        ImGui::SetWindowSize( pWindow, EditorChrome::measureTextExtent( kFloatSize ), ImGuiCond_Always );
     }
 
     void EditorMenuBar::processSceneSession()

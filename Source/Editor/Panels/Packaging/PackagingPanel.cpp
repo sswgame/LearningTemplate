@@ -75,13 +75,14 @@ namespace sw::editor
         {
             static constexpr EditorPanelSize kInitialSize = EditorPanelSize::ofText( 96.0f, 27.0f ); ///< 떠 있는 창으로 처음 열 때의 크기(글자 칸 · 줄)
             /** @brief 짧은 이름 콤보(플랫폼 · 타깃)의 폭입니다(DPI 배율 전). */
-            static constexpr float32 kShortComboWidth = 120.0f;
+            static constexpr float32 kShortComboColumns = 17.0f;
+            static constexpr float32 kRHIComboColumns   = 21.0f; ///< 가장 긴 백엔드 이름("Vulkan · D3D12" 류)이 들어가는 칸 수
 
             /** @brief 이름 목록에서 하나를 고르는 콤보입니다. @p getName 이 순번의 이름을 돌려주고, 고르면 @p inoutIndex 를 바꿉니다. */
             template <typename GetName>
-            static void drawOptionCombo( const utf8* pLabel, float32 width, const utf8* pPreview, uint32 count, GetName&& getName, uint32& inoutIndex )
+            static void drawOptionCombo( const utf8* pLabel, EditorWidth width, const utf8* pPreview, uint32 count, GetName&& getName, uint32& inoutIndex )
             {
-                ImGui::SetNextItemWidth( width );
+                width.applyToNextItem();
                 const EditorMenuScope combo = EditorWidgets::beginCombo( pLabel, pPreview );
                 if ( combo.isOpen() == false )
                     return;
@@ -157,12 +158,11 @@ namespace sw::editor
 
     void PackagingPanel::drawOptionRows( bool bBusy )
     {
-        using Internal         = PackagingPanelInternal;
-        const float32 dpiScale = EditorThemeUtil::getDPIScale();
+        using Internal = PackagingPanelInternal;
 
         {
             const EditorChromeScope disabledScope = EditorChrome::beginDisabled( bBusy );
-            Internal::drawOptionCombo( EditorThemeUtil::makeStableLabel( SW_LOCKEY( "EdWidget", "Platform" ), "Platform" ), Internal::kShortComboWidth * dpiScale, PackagingViewModel::getPlatformName( _model.getPlatformIndex() ),
+            Internal::drawOptionCombo( EditorThemeUtil::makeStableLabel( SW_LOCKEY( "EdWidget", "Platform" ), "Platform" ), EditorWidth::columns( Internal::kShortComboColumns ), PackagingViewModel::getPlatformName( _model.getPlatformIndex() ),
                                        PackagingViewModel::getPlatformCount(), []( uint32 index )
             { return PackagingViewModel::getPlatformName( index ); }, _model.editPlatformIndex() );
             EditorAutomationMarks::record( "packaging.platform" );
@@ -171,7 +171,7 @@ namespace sw::editor
             const bool bDesktop = _model.isDesktopPlatform();
             {
                 const EditorChromeScope disabledInnerScope = EditorChrome::beginDisabled( bDesktop == false ); // 웹 · Android 는 클라이언트뿐이다
-                Internal::drawOptionCombo( EditorThemeUtil::makeStableLabel( SW_LOCKEY( "EdWidget", "Target" ), "Target" ), Internal::kShortComboWidth * dpiScale, bDesktop ? PackagingViewModel::getTargetName( _model.getTargetIndex() ) : PackagingViewModel::getTargetName( 0 ), PackagingViewModel::getTargetCount(),
+                Internal::drawOptionCombo( EditorThemeUtil::makeStableLabel( SW_LOCKEY( "EdWidget", "Target" ), "Target" ), EditorWidth::columns( Internal::kShortComboColumns ), bDesktop ? PackagingViewModel::getTargetName( _model.getTargetIndex() ) : PackagingViewModel::getTargetName( 0 ), PackagingViewModel::getTargetCount(),
                                            []( uint32 index )
                 { return PackagingViewModel::getTargetName( index ); }, _model.editTargetIndex() );
             }
@@ -179,7 +179,7 @@ namespace sw::editor
             ImGui::SameLine();
             {
                 const EditorChromeScope disabledInnerScope = EditorChrome::beginDisabled( bDesktop == false ); // 다른 플랫폼의 백엔드는 그 프리셋이 정한다
-                Internal::drawOptionCombo( "RHI", 150.0f * dpiScale, PackagingViewModel::getBackendName( bDesktop ? _model.getRHIIndex() : 0u ), PackagingViewModel::getBackendCount(),
+                Internal::drawOptionCombo( "RHI", EditorWidth::columns( Internal::kRHIComboColumns ), PackagingViewModel::getBackendName( bDesktop ? _model.getRHIIndex() : 0u ), PackagingViewModel::getBackendCount(),
                                            []( uint32 index )
                 { return PackagingViewModel::getBackendName( index ); }, _model.editRHIIndex() );
             }
@@ -251,7 +251,7 @@ namespace sw::editor
                 break;
             }
         }
-        ImGui::ProgressBar( fraction, ImVec2( -1.0f, 0.0f ), overlay.c_str() );
+        EditorWidgets::progressBar( fraction, EditorSize{ EditorWidth::fill(), EditorHeight::inherit() }, overlay.c_str() );
         if ( progress._state == PackagingState::Failed && progress._failure.empty() == false )
             EditorThemeUtil::textError( progress._failure.c_str() );
         else if ( progress._state == PackagingState::Succeeded )
@@ -275,7 +275,7 @@ namespace sw::editor
     void PackagingPanel::drawLogList()
     {
         ImGui::Separator();
-        if ( const EditorChildScope childScope = EditorWidgets::beginChild( "##packaging_log", ImVec2( 0.0f, 0.0f ), ImGuiChildFlags_Borders ) )
+        if ( const EditorChildScope childScope = EditorWidgets::beginChild( "##packaging_log", EditorSize::inherit(), ImGuiChildFlags_Borders ) )
         {
             const vector<string>& listLine = _model.getLines();
             drawNextAction();

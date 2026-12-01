@@ -192,7 +192,8 @@ namespace sw::editor
             _selfTests.setCases( test::TestRunner::collectMatchingCaseNames( EditorSelfTestCase::kDefaultFilter, EditorSelfTestCase::kSourceFolder ) );
         }
 
-        ImGui::SetNextItemWidth( 220.0f * EditorThemeUtil::getDPIScale() );
+        constexpr float32 kFilterColumns = 31.0f; ///< 글자 칸 수
+        EditorChrome::setNextItemWidthColumns( kFilterColumns );
         (void)EditorWidgets::drawHintField( "##SelfTestFilter", _arrFilter, sizeof( _arrFilter ), "Filter tests...", "testRunner.filter" );
         _selfTests.setFilter( _arrFilter );
 
@@ -216,7 +217,7 @@ namespace sw::editor
             ImGui::TextDisabled( "%s", SW_LOCKEYFORMAT( "EdFormat", "Tests", TextArgumentList().addInteger( "registryCount", static_cast<int64>( _selfTests.getCases().size() ) ) ).c_str() );
 
         const vector_reference<const EditorSelfTestResult> listResult = EditorSelfTestRunner::getResults();
-        if ( const EditorChildScope childScope = EditorWidgets::beginChild( "##SelfTestList", ImVec2{ 0.0f, 0.0f }, ImGuiChildFlags_Borders ) )
+        if ( const EditorChildScope childScope = EditorWidgets::beginChild( "##SelfTestList", EditorSize::inherit(), ImGuiChildFlags_Borders ) )
         {
             for ( const EditorTestGroup& group : _selfTests.getGroups() )
             {
@@ -283,7 +284,7 @@ namespace sw::editor
         ImGui::SameLine();
         ImGui::TextDisabled( "%s", bBusy ? "Running in a new process..." : "Runs App with -scenario in a new process (-unattended)" );
 
-        if ( const EditorChildScope childScope = EditorWidgets::beginChild( "##ScenarioList", ImVec2{ 0.0f, ImGui::GetContentRegionAvail().y * 0.5f }, ImGuiChildFlags_Borders ) )
+        if ( const EditorChildScope childScope = EditorWidgets::beginChild( "##ScenarioList", EditorSize{ EditorWidth::inherit(), EditorHeight::measured( ImGui::GetContentRegionAvail().y * 0.5f ) }, ImGuiChildFlags_Borders ) )
         {
             for ( const string& path : _scenarios.getPaths() )
             {
@@ -318,7 +319,7 @@ namespace sw::editor
 
     void TestRunnerPanel::drawUnitTestList()
     {
-        if ( const EditorChildScope childScope = EditorWidgets::beginChild( "##UnitTestList", ImVec2{ 0.0f, ImGui::GetContentRegionAvail().y * 0.5f }, ImGuiChildFlags_Borders ) )
+        if ( const EditorChildScope childScope = EditorWidgets::beginChild( "##UnitTestList", EditorSize{ EditorWidth::inherit(), EditorHeight::measured( ImGui::GetContentRegionAvail().y * 0.5f ) }, ImGuiChildFlags_Borders ) )
         {
             for ( const EditorTestGroup& group : _unitTests.getGroups() )
             {
@@ -402,7 +403,7 @@ namespace sw::editor
         // 실행기의 끝 줄(판정 값 한 줄) — 종료 코드만으로는 인자 오류 · 로드 오류 · 돈 수가 보이지 않는다. 결과 색은 위 줄이 이미 쓴다.
         if ( const string_view resultLine = TestRunOutputParser::findResultLine( _listExternalLine ); resultLine.empty() == false )
             ImGui::TextUnformatted( resultLine.data(), resultLine.data() + resultLine.size() );
-        if ( const EditorChildScope childScope = EditorWidgets::beginChild( "##ExternalOutput", ImVec2{ 0.0f, 0.0f }, ImGuiChildFlags_Borders, ImGuiWindowFlags_HorizontalScrollbar ) )
+        if ( const EditorChildScope childScope = EditorWidgets::beginChild( "##ExternalOutput", EditorSize::inherit(), ImGuiChildFlags_Borders, ImGuiWindowFlags_HorizontalScrollbar ) )
         {
             const size_t first = _listExternalLine.size() > TestRunnerPanelInternal::kVisibleTailLineCount
                                    ? _listExternalLine.size() - TestRunnerPanelInternal::kVisibleTailLineCount

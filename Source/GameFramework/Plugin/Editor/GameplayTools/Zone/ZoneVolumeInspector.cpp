@@ -95,7 +95,7 @@ namespace sw::editor
                     fixed_string<constant::buffer::kMax128> label;
                     formatstring( label.data(), label.capacity(), "%###value", param._name.c_str() );
                     string value = param._value;
-                    if ( EditorWidgets::drawTextField( label.c_str(), value, bRevertable ? -revertWidth : -1.0f ) && value != param._value )
+                    if ( EditorWidgets::drawTextField( label.c_str(), value, EditorWidth::fillLeaving( bRevertable ? revertWidth : 0.0f ) ) && value != param._value )
                     {
                         outEdit    = PendingParamEdit{ merged._name, param._name, value, false };
                         outbEdited = true;

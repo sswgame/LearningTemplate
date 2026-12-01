@@ -159,7 +159,7 @@ namespace sw::editor
 
                     // 선택 팝업이다(언리얼의 에셋 피커, 유니티의 Object Picker). 그 칸이 받는 종류만 모델이 모아 주고(`collectAssetEntries`), 여기서는 검색으로 거른다.
                     EditorChrome::sameLineIfFits( kButtonWidth );
-                    if ( EditorWidgets::drawButton( EditorButtonDesc::sizedText( SW_EDITOR_ICON( "Search" ), kButtonWidth ) ) )
+                    if ( EditorWidgets::drawButton( EditorButtonDesc::sizedText( SW_EDITOR_ICON( "Search" ), EditorSize{ EditorWidth::measured( kButtonWidth ), EditorHeight::inherit() } ) ) )
                     {
                         _assetPicker._search.clear();
                         model.collectAssetEntries( row._rowID, _assetPicker._listEntry );
@@ -176,7 +176,7 @@ namespace sw::editor
                         const bool             bEnter = EditorWidgets::drawHintField( "##pickerSearch", picker._search, SW_LOCKEY( "EditorInspector", "SearchAssetsHint" ), "inspector.assetPicker.search", true )._bSubmitted;
                         const EditorListFilter filter{ picker._search.c_str() };
                         uint32                 shownCount{ 0 };
-                        const EditorChildScope childScope = EditorWidgets::beginChild( "##pickerList", EditorChrome::measureTextExtent( EditorTextExtent::ofText( 43.0f, 14.0f ) ) );
+                        const EditorChildScope childScope = EditorWidgets::beginChild( "##pickerList", EditorSize{ EditorWidth::columns( 43.0f ), EditorHeight::lines( 14.0f ) } );
                         for ( const EditorAssetIndexEntry& entry : picker._listEntry )
                         {
                             if ( filter.matchesAny( { string_view{ entry._path }, string_view{ entry._title } } ) == false )
@@ -198,13 +198,13 @@ namespace sw::editor
                     EditorChrome::sameLineIfFits( kButtonWidth );
                     {
                         const EditorChromeScope disabledScope = EditorChrome::beginDisabled( currentPath.empty() );
-                        if ( EditorWidgets::drawButton( EditorButtonDesc::sizedText( SW_EDITOR_ICON( "FolderOpen" ), kButtonWidth ) ) )
+                        if ( EditorWidgets::drawButton( EditorButtonDesc::sizedText( SW_EDITOR_ICON( "FolderOpen" ), EditorSize{ EditorWidth::measured( kButtonWidth ), EditorHeight::inherit() } ) ) )
                             revealInContentBrowser( currentPath );
                     }
                     EditorWidgets::drawTooltip( SW_LOCKEY( "EditorInspector", "ShowInContentBrowser" ) );
 
                     EditorChrome::sameLineIfFits( kButtonWidth );
-                    if ( EditorWidgets::drawButton( EditorButtonDesc::sizedText( "x##clear", kButtonWidth ) ) )
+                    if ( EditorWidgets::drawButton( EditorButtonDesc::sizedText( "x##clear", EditorSize{ EditorWidth::measured( kButtonWidth ), EditorHeight::inherit() } ) ) )
                         action = AssetFieldAction::Cleared;
                     EditorWidgets::drawTooltip( SW_LOCKEY( "EditorInspector", "ClearAssetReference" ) );
                 }
@@ -923,12 +923,12 @@ namespace sw::editor
                 else if ( row._scale != 1.0f )
                 {
                     float3 shown = edited * row._scale;
-                    bChanged     = EditorWidgets::drawVector3Control( _pLabel, shown, 0.0f, 100.0f, row._dragSpeed );
+                    bChanged     = EditorWidgets::drawVector3Control( _pLabel, shown, 0.0f, EditorWidth::columns( 14.0f ), row._dragSpeed );
                     if ( bChanged )
                         edited = shown * ( 1.0f / row._scale );
                 }
                 else
-                    bChanged = EditorWidgets::drawVector3Control( _pLabel, edited, 0.0f, 100.0f, 0.1f );
+                    bChanged = EditorWidgets::drawVector3Control( _pLabel, edited );
                 showTooltipIfHovered( row );
                 if ( bChanged )
                     model.setRowValue( row._rowID, TaskValue{ edited } );

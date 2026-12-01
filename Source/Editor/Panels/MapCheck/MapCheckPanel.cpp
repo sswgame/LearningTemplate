@@ -152,7 +152,7 @@ namespace sw::editor
         if ( bFixAll )
             (void)_viewModel.applyAllFixes(); // 고친 결과는 표에서 빠지고 다음 gather 가 줄을 다시 만든다
         ImGui::SameLine();
-        EditorWidgets::drawSearchField( "##mapcheck_search", _searchBuffer, SW_LOCKEY( "EditorMapCheck", "SearchHint" ), 0.0f, false );
+        EditorWidgets::drawSearchField( "##mapcheck_search", _searchBuffer, SW_LOCKEY( "EditorMapCheck", "SearchHint" ), EditorWidth::fill(), false );
         _viewModel.setSearch( _searchBuffer.c_str() ); // 다음 gather 가 줄을 다시 만든다
     }
 
@@ -180,15 +180,13 @@ namespace sw::editor
         uint32 fixRowIndex = MathUtil::kMaxUInt32;                                                                                                                                       // 이번 그리기에 누른 고침 줄 — 그린 뒤에 적용한다(적용이 줄 목록을 바꾼다)
         {
             const EditorTableScope table = EditorWidgets::beginHeaderTable( "##mapcheck_rows",
-                                                                            {
-                                                                                {        "",   ImGuiTableColumnFlags_WidthFixed, 24.0f},
-                                                                                {  "Object", ImGuiTableColumnFlags_WidthStretch,  1.0f},
-                                                                                {    "Type", ImGuiTableColumnFlags_WidthStretch,  1.0f},
-                                                                                {"Property", ImGuiTableColumnFlags_WidthStretch,  0.8f},
-                                                                                { "Message", ImGuiTableColumnFlags_WidthStretch,  2.4f},
-                                                                                {     "Fix",   ImGuiTableColumnFlags_WidthFixed, 48.0f}
-            },
-                                                                            kTableFlags, ImGui::GetContentRegionAvail() );
+                                                                            { EditorTableColumn::fixed( "", EditorWidth::px( EditorPx{ 24.0f } ) ),
+                                                                              EditorTableColumn::stretch( "Object", 1.0f ),
+                                                                              EditorTableColumn::stretch( "Type", 1.0f ),
+                                                                              EditorTableColumn::stretch( "Property", 0.8f ),
+                                                                              EditorTableColumn::stretch( "Message", 2.4f ),
+                                                                              EditorTableColumn::fixed( "Fix", EditorWidth::px( EditorPx{ 48.0f } ) ) },
+                                                                            kTableFlags, EditorSize::fill() );
             if ( table.isOpen() == false )
                 return;
 

@@ -71,11 +71,11 @@ namespace sw::editor
             }
 
             /** @brief 스레드 이름 영역의 폭입니다. UI 단위이며 DPI 배율을 곱합니다. */
-            static constexpr float32 kTimelineLabelWidth = 120.0f;
+            static constexpr float32 kTimelineLabelColumns = 17.0f;
             /** @brief 겹 하나의 높이에서 글자 줄 위에 더하는 여백입니다. UI 단위이며 DPI 배율을 곱합니다. */
-            static constexpr float32 kTimelineLanePadding = 4.0f;
+            static constexpr EditorPx kTimelineLanePadding{ 4.0f };
             /** @brief 구간 이름을 사각형 안쪽으로 들이는 폭입니다. UI 단위이며 DPI 배율을 곱합니다. */
-            static constexpr float32 kTimelineLabelInset = 2.0f;
+            static constexpr EditorPx kTimelineLabelInset{ 2.0f };
 
             /** @brief 슬롯마다 다른 색을 냅니다. 슬롯 번호로 색상환을 돌려 고릅니다. */
             static ImU32 computeSlotColor( uint32 slot )
@@ -350,7 +350,7 @@ namespace sw::editor
         EditorAutomationMarks::record( "profiler.capture.pauseOnSpike" );
         EditorWidgets::drawTooltip( SW_LOCKEY( "EditorProfiler", "PauseOnSpike" ) );
         EditorChrome::sameLineIfFits( ImGui::GetFontSize() * SW_THEME_METRIC( "Layout", "FieldNumberEm" ) );
-        ImGui::SetNextItemWidth( ImGui::GetFontSize() * SW_THEME_METRIC( "Layout", "FieldNumberEm" ) );
+        EditorWidth::measured( ImGui::GetFontSize() * SW_THEME_METRIC( "Layout", "FieldNumberEm" ) ).applyToNextItem();
         EditorWidgets::dragFloat( SW_WIDGET_ID( "##spikeMs" ), &_capture.editSpikeThresholdMs(), 0.1f, 0.1f, 1000.0f, "%.1f ms" );
         EditorAutomationMarks::record( "profiler.capture.spikeMs" );
         EditorWidgets::drawTooltip( SW_LOCKEY( "EditorProfiler", "SpikeThreshold" ) );
@@ -491,7 +491,8 @@ namespace sw::editor
             EditorWidgets::drawTooltip( SW_LOCKEY( "EditorProfiler", "UnloadTrace" ) );
         }
         ImGui::SameLine();
-        EditorWidgets::drawSearchField( "##traceSearch", _timeline.editTraceSearch(), constant::buffer::kMax128, SW_LOCKEY( "EditorProfiler", "FindScopeHint" ), 140.0f * EditorThemeUtil::getDPIScale(), false, "profiler.timeline.traceSearch" );
+        constexpr float32 kTraceSearchColumns = 20.0f; ///< 글자 칸 수
+        EditorWidgets::drawSearchField( "##traceSearch", _timeline.editTraceSearch(), constant::buffer::kMax128, SW_LOCKEY( "EditorProfiler", "FindScopeHint" ), EditorWidth::columns( kTraceSearchColumns ), false, "profiler.timeline.traceSearch" );
         if ( _timeline.getTraceStatus().empty() == false )
             ImGui::TextDisabled( "%s", _timeline.getTraceStatus().c_str() );
     }
@@ -536,7 +537,7 @@ namespace sw::editor
                 const vector<ProfilerTimelineRect>& listRect   = _timeline.getRects();
                 const uint32                        thread     = static_cast<uint32>( row );
                 const float32                       laneHeight = ( area._bottom - area._top ) / static_cast<float32>( _timeline.getLaneCounts()[static_cast<size_t>( row )] );
-                const float32                       inset      = ProfilerPanelInternal::kTimelineLabelInset * EditorThemeUtil::getDPIScale();
+                const float32                       inset      = ProfilerPanelInternal::kTimelineLabelInset.toScreen();
                 const bool                          bHovered   = ImGui::IsItemHovered();
                 const ImVec2                        mouse      = ImGui::GetMousePos();
                 ImDrawList*                         pDrawList  = ImGui::GetWindowDrawList();
@@ -606,20 +607,21 @@ namespace sw::editor
 
     void ProfilerPanel::drawTimelineCanvas( const vector<ProfilerTimelineThread>& listThread, const vector<string>* pLoadedSlotName )
     {
-        const float32  dpiScale = EditorThemeUtil::getDPIScale();
         EditorTimeline timeline;
-        timeline._pID        = "##profilerTimeline";
-        timeline._drag       = EditorTimelineDrag::Pan;
-        timeline._labelWidth = ProfilerPanelInternal::kTimelineLabelWidth * dpiScale;
-        timeline._width      = MathUtil::max( ImGui::GetContentRegionAvail().x, timeline._labelWidth + 1.0f );
+        timeline._pID            = "##profilerTimeline";
+        timeline._drag           = EditorTimelineDrag::Pan;
+        timeline._labelWidth     = EditorWidth::columns( ProfilerPanelInternal::kTimelineLabelColumns );
+        timeline._width          = EditorWidth::fill();
+        const float32 labelWidth = timeline._labelWidth.toImGui();
+        const float32 totalWidth = MathUtil::max( ImGui::GetContentRegionAvail().x, labelWidth + 1.0f );
         // 위젯 단위는 보이는 범위 시작에서 잰 나노초다. 범위(uint64 나노초)는 모델이 들고, 위젯이 돌려준 확대 · 이동 요청을 픽셀로 바꿔 모델에 준다.
         const float64 span       = static_cast<float64>( _timeline.getViewEnd() - _timeline.getViewBegin() );
-        const float32 trackWidth = timeline._width - timeline._labelWidth;
+        const float32 trackWidth = totalWidth - labelWidth;
         timeline._viewEnd        = span;
         _timeline.layout( trackWidth );
 
         const float32              lineHeight = ImGui::GetTextLineHeight();
-        ProfilerThreadTracks       tracks{ _timeline, listThread, pLoadedSlotName, ( lineHeight + ProfilerPanelInternal::kTimelineLanePadding * dpiScale ) / lineHeight };
+        ProfilerThreadTracks       tracks{ _timeline, listThread, pLoadedSlotName, ( lineHeight + ProfilerPanelInternal::kTimelineLanePadding.toScreen() ) / lineHeight };
         const EditorTimelineResult result = timeline.drawTracks( _timelineState, tracks );
 #if !defined( SW_SHIPPING )
         _timeline.setTraceSearchMatchCount( tracks._searchMatched );
@@ -663,9 +665,9 @@ namespace sw::editor
             // 이름은 그래프 안 머리글(overlay)에만 둔다 — ImGui 이름표를 주면 오른쪽에 같은 이름이 한 번 더 붙고 그래프가 창 폭의 2/3 에서 멈췄다.
             fixed_string<constant::buffer::kMax64> plotID{ "##" };
             plotID.append( pSeriesName );
-            ImGui::SetNextItemWidth( -1.0f );
-            ImGui::PlotLines( plotID.c_str(), _listScratchSeries.data(), static_cast<int32>( _listScratchSeries.size() ), 0, overlay.c_str(), 0.0f,
-                              maxMs, EditorChrome::measureTextExtent( EditorTextExtent::ofText( 0.0f, 2.5f ) ) );
+            EditorWidth::fill().applyToNextItem();
+            EditorWidgets::plotLines( plotID.c_str(), _listScratchSeries.data(), static_cast<int32>( _listScratchSeries.size() ), 0, overlay.c_str(), 0.0f,
+                                      maxMs, EditorSize::measured( EditorChrome::measureTextExtent( EditorTextExtent::ofText( 0.0f, 2.5f ) ) ) );
             // 그래프의 한 프레임을 누르면 테이블의 "Last" 가 그 프레임 값이 된다. 유니티 Profiler 의 프레임 선택과 같다. 선택한 프레임에는 세로줄을 그린다.
             const ImVec2  plotMin    = ImGui::GetItemRectMin();
             const ImVec2  plotMax    = ImGui::GetItemRectMax();
@@ -712,17 +714,14 @@ namespace sw::editor
         formatstring( p99Header.data(), p99Header.capacity(), "p99%#", pUnit );
         formatstring( maxHeader.data(), maxHeader.capacity(), "Max%#", pUnit );
         const EditorTableScope table = EditorWidgets::beginHeaderTable( "##profilerScopes",
-                                                                        {
-                                                                            { "Scope", ImGuiTableColumnFlags_WidthStretch, 3.0f, static_cast<uint32>( ProfilerSortColumn::Name ) },
-                                                                            { lastHeader.c_str(), 0, 1.0f, static_cast<uint32>( ProfilerSortColumn::Last ) },
-                                                                            { averageHeader.c_str(), 0, 1.0f, static_cast<uint32>( ProfilerSortColumn::Average ) },
-                                                                            { p50Header.c_str(), 0, 1.0f, static_cast<uint32>( ProfilerSortColumn::P50 ) },
-                                                                            { p99Header.c_str(), ImGuiTableColumnFlags_DefaultSort | ImGuiTableColumnFlags_PreferSortDescending, 1.0f,
-                                                                             static_cast<uint32>( ProfilerSortColumn::P99 ) },
-                                                                            { maxHeader.c_str(), 0, 1.0f, static_cast<uint32>( ProfilerSortColumn::Max ) },
-                                                                            { "Frames", ImGuiTableColumnFlags_NoSort, 0.8f }
-        },
-                                                                        flags, ImGui::GetContentRegionAvail() );
+                                                                        { EditorTableColumn::stretch( "Scope", 3.0f ).withUserID( static_cast<uint32>( ProfilerSortColumn::Name ) ),
+                                                                          EditorTableColumn::stretch( lastHeader.c_str(), 1.0f ).withUserID( static_cast<uint32>( ProfilerSortColumn::Last ) ),
+                                                                          EditorTableColumn::stretch( averageHeader.c_str(), 1.0f ).withUserID( static_cast<uint32>( ProfilerSortColumn::Average ) ),
+                                                                          EditorTableColumn::stretch( p50Header.c_str(), 1.0f ).withUserID( static_cast<uint32>( ProfilerSortColumn::P50 ) ),
+                                                                          EditorTableColumn::stretch( p99Header.c_str(), 1.0f, ImGuiTableColumnFlags_DefaultSort | ImGuiTableColumnFlags_PreferSortDescending ).withUserID( static_cast<uint32>( ProfilerSortColumn::P99 ) ),
+                                                                          EditorTableColumn::stretch( maxHeader.c_str(), 1.0f ).withUserID( static_cast<uint32>( ProfilerSortColumn::Max ) ),
+                                                                          EditorTableColumn::stretch( "Frames", 0.8f, ImGuiTableColumnFlags_NoSort ) },
+                                                                        flags, EditorSize::fill() );
         if ( table.isOpen() == false )
             return;
 
@@ -768,9 +767,9 @@ namespace sw::editor
         ImGui::TextUnformatted( SW_LOCKEYFORMAT( "EdFormat", "Current", TextArgumentList().addDecimal( "currentFPS", static_cast<float64>( stats._currentFPS ), 1 ).addDecimal( "currentMs", static_cast<float64>( stats._currentMs ), 2 ) ).c_str() );
         ImGui::TextUnformatted( SW_LOCKEYFORMAT( "EdFormat", "AverageAvgMinMax", TextArgumentList().addDecimal( "averageFPS", static_cast<float64>( stats._averageFPS ), 1 ).addDecimal( "averageMs", static_cast<float64>( stats._averageMs ), 2 ).addDecimal( "minMs", static_cast<float64>( stats._minMs ), 2 ).addDecimal( "maxMs", static_cast<float64>( stats._maxMs ), 2 ) ).c_str() );
 
-        ImGui::SetNextItemWidth( -1.0f );
-        ImGui::PlotLines( "##frameTime", _performance.getHistory(), static_cast<int32>( ProfilerPerformanceViewModel::kHistoryCount ), static_cast<int32>( _performance.getHistoryOffset() ),
-                          "Frame Time (ms)", 0.0f, 33.3f, EditorChrome::measureTextExtent( EditorTextExtent::ofText( 0.0f, 4.0f ) ) );
+        EditorWidth::fill().applyToNextItem();
+        EditorWidgets::plotLines( "##frameTime", _performance.getHistory(), static_cast<int32>( ProfilerPerformanceViewModel::kHistoryCount ), static_cast<int32>( _performance.getHistoryOffset() ),
+                                  "Frame Time (ms)", 0.0f, 33.3f, EditorSize::measured( EditorChrome::measureTextExtent( EditorTextExtent::ofText( 0.0f, 4.0f ) ) ) );
 
         ImGui::Separator();
 
@@ -971,14 +970,12 @@ namespace sw::editor
 
         const ImGuiTableFlags  flags = ImGuiTableFlags_Resizable | ImGuiTableFlags_RowBg | ImGuiTableFlags_ScrollY | ImGuiTableFlags_BordersInnerV | ImGuiTableFlags_SizingStretchProp;
         const EditorTableScope table = EditorWidgets::beginHeaderTable( "##profilerCallTree",
-                                                                        {
-                                                                            {     "Scope", ImGuiTableColumnFlags_WidthStretch, 4.0f},
-                                                                            {"Total (ms)",                                  0, 1.0f},
-                                                                            { "Self (ms)",                                  0, 1.0f},
-                                                                            {     "Calls",                                  0, 0.8f}
-        },
+                                                                        { EditorTableColumn::stretch( "Scope", 4.0f ),
+                                                                          EditorTableColumn::stretch( "Total (ms)", 1.0f ),
+                                                                          EditorTableColumn::stretch( "Self (ms)", 1.0f ),
+                                                                          EditorTableColumn::stretch( "Calls", 0.8f ) },
                                                                         flags,
-                                                                        ImGui::GetContentRegionAvail() );
+                                                                        EditorSize::fill() );
         if ( table.isOpen() == false )
             return;
         const vector<ProfilerCallNode>& listNode       = callTree.getNodes();

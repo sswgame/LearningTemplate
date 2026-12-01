@@ -381,7 +381,7 @@ namespace sw::editor
                 { pModifier->setEnabled( bEnabled ); } );
             }
             ImGui::SameLine();
-            if ( EditorWidgets::drawSelectable( { pModifier->getName().c_str(), selected == index, EditorSelectableFlags::None, ImGui::GetContentRegionAvail().x - buttonWidth } ) )
+            if ( EditorWidgets::drawSelectable( { pModifier->getName().c_str(), selected == index, EditorSelectableFlags::None, EditorWidth::measured( ImGui::GetContentRegionAvail().x - buttonWidth ) } ) )
                 selected = index;
             MeshModifiersPanelInternal::recordMark( pMarkPrefix, static_cast<size_t>( index ) );
             EditorChrome::sameLineIfFits( EditorChrome::measureSmallButton( "^" ) );
@@ -787,7 +787,7 @@ namespace sw::editor
     {
         const MeshModifierParamDef& def = modifier.getParamDefs()[paramIndex];
         // 매개변수의 곡선은 편집기와 같은 FloatCurve(보간 · 접선 포함)라 그대로 넘기고 그대로 받는다
-        const bool bOpen = EditorCurveEditorState::drawPreview( "##CurvePreview", curve, ImGui::GetFrameHeight() * 2.0f );
+        const bool bOpen = EditorCurveEditorState::drawPreview( "##CurvePreview", curve, EditorHeight::measured( ImGui::GetFrameHeight() * 2.0f ) );
         if ( itemIndex < 0 )
             EditorAutomationMarks::record( "meshmodifiers.curve" );
         else
@@ -952,11 +952,11 @@ namespace sw::editor
         {
             const utf8* pColumnName = bHasColumns ? def._pColumn[column]._pName : Internal::getGenericColumnName( column );
             const bool  bWide       = bHasColumns && def._pColumn[column]._kind == MeshModifierListColumnKind::Vector3;
-            listTableColumn.push_back( EditorTableColumn{ pColumnName != nullptr ? pColumnName : "", ImGuiTableColumnFlags_WidthStretch, bWide ? 3.0f : 1.0f } );
+            listTableColumn.push_back( EditorTableColumn::stretch( pColumnName != nullptr ? pColumnName : "", bWide ? 3.0f : 1.0f ) );
         }
         listTableColumn.push_back( EditorTableColumn{ "##Actions", ImGuiTableColumnFlags_WidthFixed } );
         if ( rowCount > 0 )
-            if ( const EditorTableScope table = EditorWidgets::beginHeaderTable( "##Rows", listTableColumn, tableFlags, ImVec2{ 0.0f, 0.0f } ) )
+            if ( const EditorTableScope table = EditorWidgets::beginHeaderTable( "##Rows", listTableColumn, tableFlags, EditorSize::inherit() ) )
             {
 
                 for ( size_t row = 0; row < rowCount; ++row )
@@ -971,7 +971,7 @@ namespace sw::editor
                         ImGui::TableNextColumn();
                         {
                             const EditorIDScope idScope2( static_cast<int32>( column ) );
-                            ImGui::SetNextItemWidth( -1.0f );
+                            EditorWidth::fill().applyToNextItem();
                             bChanged |= drawNumberCell( def, bHasColumns, column, &listNumber[element] );
                         }
                         element += bHasColumns ? MeshModifierParamEdit::getColumnWidth( def._pColumn[column] ) : 1;

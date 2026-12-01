@@ -131,9 +131,10 @@ namespace sw::editor
          */
         struct DialogueGraphPanelInternal
         {
-            static constexpr Color kSelectedNodeText{ 0.2f, 0.8f, 1.0f, 1.0f };
-            static constexpr Color kTrueBranchText{ 0.3f, 1.0f, 0.4f, 1.0f };
-            static constexpr Color kFalseBranchText{ 1.0f, 0.4f, 0.4f, 1.0f };
+            static constexpr Color   kSelectedNodeText{ 0.2f, 0.8f, 1.0f, 1.0f };
+            static constexpr float32 kTextFieldLines = 6.0f; ///< 대사 칸 높이(줄 수)
+            static constexpr Color   kTrueBranchText{ 0.3f, 1.0f, 0.4f, 1.0f };
+            static constexpr Color   kFalseBranchText{ 1.0f, 0.4f, 0.4f, 1.0f };
 
             static uint32 pinIn( uint32 nodeID )
             {
@@ -268,7 +269,7 @@ namespace sw::editor
     {
         editor::EditorSectionDesc canvasDesc{};
         canvasDesc._pID               = "DialogueCanvasRegion";
-        canvasDesc._childSize         = float2{ canvasWidth, 0.0f };
+        canvasDesc._childSize         = EditorSize{ EditorWidth::measured( canvasWidth ), EditorHeight::inherit() };
         canvasDesc._flags             = editor::EditorSectionFlags::NoScrollbar | editor::EditorSectionFlags::NoScrollWithMouse;
         const EditorChildScope canvas = EditorChrome::beginSection( canvasDesc );
 
@@ -735,7 +736,7 @@ namespace sw::editor
             {
                 fixed_string<constant::buffer::kMax512> textBuffer{ node._text.c_str() };
                 ImGui::TextDisabled( "%s", SW_LOCKEY( "EdText", "Text" ) ); // 폭 전체 칸이라 이름표는 위에
-                if ( EditorWidgets::inputTextMultiline( SW_WIDGET_ID( "##Text" ), textBuffer.data(), textBuffer.capacity(), ImVec2( -1, 100 ) ) )
+                if ( EditorWidgets::inputTextMultiline( SW_WIDGET_ID( "##Text" ), textBuffer.data(), textBuffer.capacity(), EditorSize{ EditorWidth::fill(), EditorHeight::lines( DialogueGraphPanelInternal::kTextFieldLines ) } ) )
                     DialogueGraphEditModel::setNodeText( node, getDocumentEditRecorder(), textBuffer.c_str() );
                 EditorWidgets::drawTooltip( SW_LOCKEY( "EditorDialogueGraph", "TextTip" ) );
                 break;

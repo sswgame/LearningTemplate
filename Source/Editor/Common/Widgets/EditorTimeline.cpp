@@ -21,22 +21,22 @@ namespace sw::editor
     {
         struct EditorTimelineInternal
         {
-            static constexpr float32 kKeyRadius         = 4.0f;  ///< 키 마름모 반지름(픽셀, DPI 전). 누름 판정도 이 반지름 안이다
-            static constexpr float32 kSelectedKeyScale  = 1.25f; ///< 고른 키는 조금 크게
-            static constexpr float32 kWheelZoom         = 0.8f;  ///< 휠 한 칸에 폭이 0.8 배(유니티 Timeline 과 비슷한 걸음)
-            static constexpr float32 kWheelScroll       = 0.1f;  ///< 휠 한 칸에 보이는 폭의 1/10 만큼 이동
-            static constexpr float32 kMinTickSpacing    = 64.0f; ///< 눈금 글 사이 최소 폭(픽셀, DPI 전)
-            static constexpr float32 kMajorTickRatio    = 0.4f;  ///< 큰 눈금 길이(눈금자 높이 비)
-            static constexpr float32 kMinorTickRatio    = 0.2f;  ///< 작은 눈금 길이
-            static constexpr int32   kMinorTickCount    = 5;     ///< 큰 눈금 사이를 나누는 수
-            static constexpr int32   kMaxTickCount      = 512;   ///< 폭이 망가져도 눈금을 끝없이 그리지 않는다
-            static constexpr uint32  kInputFocusFrames  = 3;     ///< 입력 칸이 이만큼 지나도록 포커스를 받지 못하면 닫는다
-            static constexpr float32 kSelectionAlpha    = 0.35f;
-            static constexpr float64 kMinSpan           = 1e-9; ///< 0 으로 나누지 않게 하는 가장 좁은 보이는 범위
-            static constexpr float64 kTickBase          = 10.0; ///< 눈금 걸음의 자릿수 밑
-            static constexpr float64 kTickHalfBase      = 5.0;
-            static constexpr float64 kArrTickMultiple[] = { 1.0, 2.0, kTickHalfBase, kTickBase }; ///< 눈금 걸음은 1 · 2 · 5 × 10^n
-            static constexpr size_t  kTextCapacity      = 64;
+            static constexpr EditorPx kKeyRadius{ 4.0f };        ///< 키 마름모 반지름(픽셀, DPI 전). 누름 판정도 이 반지름 안이다
+            static constexpr float32  kSelectedKeyScale = 1.25f; ///< 고른 키는 조금 크게
+            static constexpr float32  kWheelZoom        = 0.8f;  ///< 휠 한 칸에 폭이 0.8 배(유니티 Timeline 과 비슷한 걸음)
+            static constexpr float32  kWheelScroll      = 0.1f;  ///< 휠 한 칸에 보이는 폭의 1/10 만큼 이동
+            static constexpr EditorPx kMinTickSpacing{ 64.0f };  ///< 눈금 글 사이 최소 폭(픽셀, DPI 전)
+            static constexpr float32  kMajorTickRatio    = 0.4f; ///< 큰 눈금 길이(눈금자 높이 비)
+            static constexpr float32  kMinorTickRatio    = 0.2f; ///< 작은 눈금 길이
+            static constexpr int32    kMinorTickCount    = 5;    ///< 큰 눈금 사이를 나누는 수
+            static constexpr int32    kMaxTickCount      = 512;  ///< 폭이 망가져도 눈금을 끝없이 그리지 않는다
+            static constexpr uint32   kInputFocusFrames  = 3;    ///< 입력 칸이 이만큼 지나도록 포커스를 받지 못하면 닫는다
+            static constexpr float32  kSelectionAlpha    = 0.35f;
+            static constexpr float64  kMinSpan           = 1e-9; ///< 0 으로 나누지 않게 하는 가장 좁은 보이는 범위
+            static constexpr float64  kTickBase          = 10.0; ///< 눈금 걸음의 자릿수 밑
+            static constexpr float64  kTickHalfBase      = 5.0;
+            static constexpr float64  kArrTickMultiple[] = { 1.0, 2.0, kTickHalfBase, kTickBase }; ///< 눈금 걸음은 1 · 2 · 5 × 10^n
+            static constexpr size_t   kTextCapacity      = 64;
 
             struct Strip
             {
@@ -66,11 +66,15 @@ namespace sw::editor
 
             static float32 computeTextTop( float32 top, float32 height ) { return top + ( height - ImGui::GetTextLineHeight() ) * 0.5f; }
 
+            /** @brief 이름 열의 화면 px 폭입니다. 0 이면 이름 열이 없습니다. */
+            static float32 computeLabelWidth( const EditorTimeline& desc ) { return MathUtil::max( desc._labelWidth.toImGui(), 0.0f ); }
+
             /** @brief 이름 열을 뺀 시각 열의 자리입니다. 커서가 행(또는 눈금자) 왼쪽에 있을 때 부른다. */
             static Strip layoutStrip( const EditorTimeline& desc, float32 originX )
             {
-                const float32 total = desc._width > 0.0f ? desc._width : MathUtil::max( ImGui::GetContentRegionAvail().x, desc._labelWidth + 1.0f );
-                return Strip{ originX + desc._labelWidth, MathUtil::max( total - desc._labelWidth, 1.0f ) };
+                const float32 labelWidth = computeLabelWidth( desc );
+                const float32 total      = MathUtil::max( desc._width.computeScreen(), labelWidth + 1.0f );
+                return Strip{ originX + labelWidth, MathUtil::max( total - labelWidth, 1.0f ) };
             }
 
             /** @brief 직전 항목(시각 열 칸) 위의 Ctrl+휠(끌기 = 이동이면 그냥 휠)은 확대 · 축소, Shift+휠(가로 휠)은 이동 요청입니다. */
@@ -102,7 +106,7 @@ namespace sw::editor
             /** @brief 1 · 2 · 5 × 10^n 가운데 눈금 글이 겹치지 않는 가장 작은 걸음입니다(맞춤 걸음보다 작지 않다). */
             static float64 chooseTickStep( const EditorTimeline& desc, const Strip& strip )
             {
-                float64 minStep = computeSpan( desc ) * static_cast<float64>( kMinTickSpacing * EditorThemeUtil::getDPIScale() / strip._width );
+                float64 minStep = computeSpan( desc ) * static_cast<float64>( kMinTickSpacing.toScreen() / strip._width );
                 minStep         = MathUtil::max( minStep, desc._snap );
                 if ( desc._pScale != nullptr && desc._pScale->_tickStepCount > 0 )
                 {
@@ -374,7 +378,7 @@ namespace sw::editor
             const float32         bottom    = origin.y + height;
             ImDrawList*           pDrawList = ImGui::GetWindowDrawList();
 
-            if ( _labelWidth > 0.0f && _pTimeLabelFormat != nullptr )
+            if ( Internal::computeLabelWidth( *this ) > 0.0f && _pTimeLabelFormat != nullptr )
             {
                 utf8 arrText[Internal::kTextCapacity]{};
                 ImFormatString( arrText, sizeof( arrText ), _pTimeLabelFormat, _time );
@@ -422,7 +426,8 @@ namespace sw::editor
             const EditorIDScope   idScope( _pID );
             const ImVec2          groupOrigin = ImGui::GetCursorScreenPos();
             const Internal::Strip strip       = Internal::layoutStrip( *this, groupOrigin.x );
-            const float32         radius      = Internal::kKeyRadius * EditorThemeUtil::getDPIScale();
+            const float32         radius      = Internal::kKeyRadius.toScreen();
+            const float32         labelWidth  = Internal::computeLabelWidth( *this );
             const float64         span        = Internal::computeSpan( *this );
             ImDrawList*           pDrawList   = ImGui::GetWindowDrawList();
             float32               groupBottom = groupOrigin.y;
@@ -434,8 +439,8 @@ namespace sw::editor
                 const float32       height    = MathUtil::max( source.getRowHeightLines( row ), 1.0f ) * ImGui::GetTextLineHeight();
                 const float32       top       = rowOrigin.y;
                 const float32       bottom    = top + height;
-                if ( _labelWidth > 0.0f )
-                    source.drawRowLabel( row, _labelWidth - ImGui::GetStyle().ItemSpacing.x );
+                if ( labelWidth > 0.0f )
+                    source.drawRowLabel( row, labelWidth - ImGui::GetStyle().ItemSpacing.x );
                 ImGui::SetCursorScreenPos( ImVec2( strip._left, top ) );
                 listKey.clear();
                 listSection.clear();

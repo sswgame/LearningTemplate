@@ -122,7 +122,8 @@ namespace sw::editor
             ImGui::SetKeyboardFocusHere();
         fixed_string<constant::buffer::kMax256> searchMark;
         formatstring( searchMark.data(), searchMark.capacity(), "%#search", markPrefix );
-        EditorWidgets::drawSearchField( "##DocumentOpenSearch", _openFilter, SW_LOCKEY( "EdCommon", "SearchAssetsHint" ), 360.0f * EditorThemeUtil::getDPIScale(), false, searchMark.c_str() );
+        constexpr float32 kSearchFieldColumns = 52.0f; ///< 글자 칸 수
+        EditorWidgets::drawSearchField( "##DocumentOpenSearch", _openFilter, SW_LOCKEY( "EdCommon", "SearchAssetsHint" ), EditorWidth::columns( kSearchFieldColumns ), false, searchMark.c_str() );
 
         const EditorListFilter filter{ _openFilter.c_str() };
         string                 openPath;

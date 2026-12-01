@@ -44,6 +44,18 @@ namespace sw::editor
             static constexpr Color           kStickRing{ Color::fromBytes( 100, 100, 100, 255 ) };
             static constexpr Color           kStickDeadzone{ Color::fromBytes( 80, 40, 40, 255 ) };
             static constexpr Color           kStickDot{ Color::fromBytes( 50, 200, 50, 255 ) };
+            static constexpr EditorPx        kStickRadius{ 50.0f };
+            static constexpr EditorPx        kStickDotRadius{ 6.0f };
+            /** @brief 마우스 모니터 두 줄이 같이 쓰는 둘째 · 셋째 열의 시작(글자 칸 수)입니다. */
+            static constexpr float32 kMouseSecondColumn = 28.0f;
+            static constexpr float32 kMouseThirdColumn  = 50.0f;
+            /** @brief 이름 칸의 글자 칸 수입니다. */
+            static constexpr float32 kNameFieldColumns    = 28.0f;
+            static constexpr float32 kPatternFieldColumns = 21.0f;
+            static constexpr float32 kReplayFileColumns   = 37.0f;
+            /** @brief 레이어 표의 Active · Priority 열과 Stack Status 열 폭입니다. */
+            static constexpr EditorPx kLayerFlagColumnWidth{ 60.0f };
+            static constexpr EditorPx kLayerStatusColumnWidth{ 110.0f };
 
             /** @brief 마우스 버튼 상태 문구의 색입니다. 눌림과 뗌에 따라 다릅니다. */
             static constexpr Color kButtonDownText{ 0.2f, 1.0f, 0.2f, 1.0f };
@@ -147,14 +159,14 @@ namespace sw::editor
 
         const float32 availWidth = ImGui::GetContentRegionAvail().x;
         const float32 listWidth  = MathUtil::max( availWidth * 0.42f, EditorChrome::measureTextExtent( EditorTextExtent::ofText( 27.0f, 0.0f ) ).x );
-        if ( const EditorChildScope childScope = EditorWidgets::beginChild( "InputMapLeft", ImVec2{ listWidth, 0.0f }, ImGuiChildFlags_Borders | ImGuiChildFlags_ResizeX ) )
+        if ( const EditorChildScope childScope = EditorWidgets::beginChild( "InputMapLeft", EditorSize{ EditorWidth::measured( listWidth ), EditorHeight::inherit() }, ImGuiChildFlags_Borders | ImGuiChildFlags_ResizeX ) )
         {
             drawActionList();
             drawLayerList();
             drawAddActionSection();
         }
         ImGui::SameLine();
-        if ( const EditorChildScope childScope = EditorWidgets::beginChild( "InputMapRight", ImVec2{ 0.0f, 0.0f }, ImGuiChildFlags_Borders ) )
+        if ( const EditorChildScope childScope = EditorWidgets::beginChild( "InputMapRight", EditorSize::inherit(), ImGuiChildFlags_Borders ) )
             drawActionDetails();
     }
 
@@ -177,7 +189,7 @@ namespace sw::editor
     void InputMapPanel::drawActionList()
     {
         ImGui::SeparatorText( SW_LOCKEY( "EdSection", "Actions" ) );
-        EditorWidgets::drawSearchField( "##inputMapActionFilter", _arrActionFilter, constant::buffer::kMax64, SW_LOCKEY( "EditorInputMap", "FilterActionsHint" ), 0.0f, true, "inputMap.filter" );
+        EditorWidgets::drawSearchField( "##inputMapActionFilter", _arrActionFilter, constant::buffer::kMax64, SW_LOCKEY( "EditorInputMap", "FilterActionsHint" ), EditorWidth::fill(), true, "inputMap.filter" );
         const EditorListFilter filter{ string_view( _arrActionFilter ) };
         const InputMap&        inputMap = _document.getInputMap();
         _document.collectVisibleActions( filter, _listVisibleAction );
@@ -307,7 +319,7 @@ namespace sw::editor
         const InputMap&     inputMap = _document.getInputMap();
         const hashed_string current  = inputMap.findBindingLayer( action, bindIndex );
         // 레이어 열과 다음 열 사이를 채운다. 다음 열 앞에 한 칸을 띄운다.
-        ImGui::SetNextItemWidth( ImGui::GetFontSize() * ( SW_THEME_METRIC( "Layout", "InputMapActionColumnEm" ) - SW_THEME_METRIC( "Layout", "InputMapLayerColumnEm" ) - 0.5f ) );
+        EditorWidth::measured( ImGui::GetFontSize() * ( SW_THEME_METRIC( "Layout", "InputMapActionColumnEm" ) - SW_THEME_METRIC( "Layout", "InputMapLayerColumnEm" ) - 0.5f ) ).applyToNextItem();
         const EditorMenuScope combo = EditorWidgets::beginCombo( "##layer", current.c_str() );
         EditorWidgets::drawTooltip( SW_LOCKEY( "EditorInputMap", "BindingLayerTip" ) );
         if ( combo.isOpen() == false )
@@ -322,7 +334,7 @@ namespace sw::editor
     void InputMapPanel::drawTriggerCombo( const hashed_string& action, uint32 bindIndex )
     {
         // 가장 긴 트리거 이름(HoldThreshold · HoldAndRelease)이 잘리지 않을 만큼 — 고정 8 em 이면 "HoldThresho" 로 끊긴다.
-        ImGui::SetNextItemWidth( ImGui::CalcTextSize( "HoldAndRelease" ).x + ImGui::GetFrameHeight() + ImGui::GetStyle().FramePadding.x * 2.0f );
+        EditorWidth::measured( ImGui::CalcTextSize( "HoldAndRelease" ).x + ImGui::GetFrameHeight() + ImGui::GetStyle().FramePadding.x * 2.0f ).applyToNextItem();
         const InputMap&       inputMap = _document.getInputMap();
         const ActionTrigger   trigger  = inputMap.getBindingTrigger( action, bindIndex );
         const utf8*           pCurrent = getEnumName( trigger );
@@ -363,7 +375,7 @@ namespace sw::editor
             if ( bLineStart == false )
                 ImGui::SameLine();
             bLineStart = false;
-            ImGui::SetNextItemWidth( ImGui::GetFontSize() * SW_THEME_METRIC( "Layout", "FieldNumberEm" ) );
+            EditorWidth::measured( ImGui::GetFontSize() * SW_THEME_METRIC( "Layout", "FieldNumberEm" ) ).applyToNextItem();
             if ( EditorWidgets::dragFloat( SW_WIDGET_ID( "##time" ), &editTime, 0.01f, 0.01f, 10.0f, "%.2f s" ) )
                 (void)_document.setBindingTriggerTime( action, bindIndex, Duration::fromSeconds( editTime ) );
         }
@@ -374,7 +386,7 @@ namespace sw::editor
             if ( bLineStart == false )
                 ImGui::SameLine();
             bLineStart = false;
-            ImGui::SetNextItemWidth( ImGui::GetFontSize() * SW_THEME_METRIC( "Layout", "FieldTinyEm" ) );
+            EditorWidth::measured( ImGui::GetFontSize() * SW_THEME_METRIC( "Layout", "FieldTinyEm" ) ).applyToNextItem();
             if ( EditorWidgets::dragInt( SW_WIDGET_ID( "##taps" ), &editTaps, 0.1f, 2, 9, "%d taps" ) )
                 (void)_document.setBindingTapCount( action, bindIndex, static_cast<uint8>( MathUtil::clamp( editTaps, 2, 9 ) ) );
         }
@@ -439,7 +451,7 @@ namespace sw::editor
 
     void InputMapPanel::drawCommandPatternTester()
     {
-        EditorWidgets::drawTextField( EditorThemeUtil::makeStableLabel( SW_LOCKEY( "EdWidget", "PatternNumpadNotation" ), "Pattern (numpad notation)" ), _testComboPattern, 150.0f );
+        EditorWidgets::drawTextField( EditorThemeUtil::makeStableLabel( SW_LOCKEY( "EdWidget", "PatternNumpadNotation" ), "Pattern (numpad notation)" ), _testComboPattern, EditorWidth::columns( InputMapPanelInternal::kPatternFieldColumns ) );
         EditorWidgets::drawTooltip( SW_LOCKEY( "EditorInputMap", "PatternTip" ) );
         ImGui::SameLine();
         if ( _document.getInputMap().getActionBuffer().wasCommandPatternTriggered( sw::hashed_string( _testComboPattern.c_str() ), sw::Duration::fromSeconds( 0.8 ) ) )
@@ -456,13 +468,14 @@ namespace sw::editor
 
         if ( const EditorTreeNodeScope section = EditorWidgets::drawTreeNode( { EditorTreeNodeShape::Header, SW_LOCKEY( "EdSection", "InputLayers" ) } ) )
         {
-            static constexpr EditorTableColumn kArrLayerColumn[] = {
-                { "Layer Name", ImGuiTableColumnFlags_WidthStretch },
-                { "Active", ImGuiTableColumnFlags_WidthFixed, 60.0f },
-                { "Priority", ImGuiTableColumnFlags_WidthFixed, 60.0f },
-                { "Stack Status", ImGuiTableColumnFlags_WidthFixed, 110.0f },
-            };
-            if ( const EditorTableScope table = EditorWidgets::beginHeaderTable( "LayerTable", kArrLayerColumn, ImGuiTableFlags_Borders | ImGuiTableFlags_RowBg, ImVec2{ 0.0f, 0.0f } ) )
+            if ( const EditorTableScope table = EditorWidgets::beginHeaderTable( "LayerTable",
+                                                                                 {
+                                                                                     { "Layer Name", ImGuiTableColumnFlags_WidthStretch },
+                                                                                     EditorTableColumn::fixed( "Active", EditorWidth::px( InputMapPanelInternal::kLayerFlagColumnWidth ) ),
+                                                                                     EditorTableColumn::fixed( "Priority", EditorWidth::px( InputMapPanelInternal::kLayerFlagColumnWidth ) ),
+                                                                                     EditorTableColumn::fixed( "Stack Status", EditorWidth::px( InputMapPanelInternal::kLayerStatusColumnWidth ) ),
+            },
+                                                                                 ImGuiTableFlags_Borders | ImGuiTableFlags_RowBg ) )
             {
                 for ( const hashed_string& layerName : listLayer )
                 {
@@ -497,7 +510,7 @@ namespace sw::editor
     {
         if ( const EditorTreeNodeScope section = EditorWidgets::drawTreeNode( { EditorTreeNodeShape::Header, SW_LOCKEY( "EdSection", "AddNewActionLayer" ) } ) )
         {
-            EditorWidgets::drawTextField( EditorThemeUtil::makeStableLabel( SW_LOCKEY( "EdWidget", "NewActionName" ), "New Action Name" ), _newActionName, 200.0f );
+            EditorWidgets::drawTextField( EditorThemeUtil::makeStableLabel( SW_LOCKEY( "EdWidget", "NewActionName" ), "New Action Name" ), _newActionName, EditorWidth::columns( InputMapPanelInternal::kNameFieldColumns ) );
             EditorWidgets::drawTooltip( SW_LOCKEY( "EditorInputMap", "NewActionNameTip" ) );
 
             ImGui::SameLine();
@@ -516,7 +529,7 @@ namespace sw::editor
             }
             EditorWidgets::drawTooltip( SW_LOCKEY( "EditorInputMap", "CreateActionTip" ) );
 
-            EditorWidgets::drawTextField( EditorThemeUtil::makeStableLabel( SW_LOCKEY( "EdWidget", "NewLayerName" ), "New Layer Name" ), _newLayerName, 200.0f );
+            EditorWidgets::drawTextField( EditorThemeUtil::makeStableLabel( SW_LOCKEY( "EdWidget", "NewLayerName" ), "New Layer Name" ), _newLayerName, EditorWidth::columns( InputMapPanelInternal::kNameFieldColumns ) );
             EditorWidgets::drawTooltip( SW_LOCKEY( "EditorInputMap", "NewLayerNameTip" ) );
             ImGui::SameLine();
             EditorWidgets::drawInlineLabel( SW_LOCKEY( "EdField", "Priority" ) );
@@ -560,7 +573,7 @@ namespace sw::editor
 
             // 키를 누를 수 없는 키(Esc · 창이 먼저 받는 키)는 버튼 목록으로 고른다
             {
-                const EditorChildScope childScope = EditorWidgets::beginChild( "KeyGrid", EditorChrome::measureTextExtent( EditorTextExtent::ofText( 60.0f, 11.0f ) ), ImGuiChildFlags_Borders );
+                const EditorChildScope childScope = EditorWidgets::beginChild( "KeyGrid", EditorSize{ EditorWidth::columns( 60.0f ), EditorHeight::lines( 11.0f ) }, ImGuiChildFlags_Borders );
                 for ( int32 keyIndex = 1; keyIndex < static_cast<int32>( Key::Count ); ++keyIndex )
                 {
                     const Key   key      = static_cast<Key>( keyIndex );
@@ -568,7 +581,7 @@ namespace sw::editor
                     if ( StringUtil::isNullOrEmpty( pKeyName ) == false )
                     {
                         const ImVec2 keySize = EditorChrome::measureTextExtent( EditorTextExtent::ofText( 11.0f, 1.25f ) );
-                        if ( EditorWidgets::drawButton( EditorButtonDesc::sizedText( pKeyName, keySize.x, keySize.y ) ) )
+                        if ( EditorWidgets::drawButton( EditorButtonDesc::sizedText( pKeyName, EditorSize::measured( keySize ) ) ) )
 
                         {
                             (void)_document.finishKeyCapture( key );
@@ -582,7 +595,7 @@ namespace sw::editor
             }
 
             const ImVec2 cancelSize = EditorChrome::measureTextExtent( EditorTextExtent::ofText( 16.0f, 0.0f ) );
-            if ( EditorWidgets::drawButton( EditorButtonDesc::sizedText( SW_LOCKEY( "EdVerb", "Cancel" ), cancelSize.x, cancelSize.y ) ) )
+            if ( EditorWidgets::drawButton( EditorButtonDesc::sizedText( SW_LOCKEY( "EdVerb", "Cancel" ), EditorSize::measured( cancelSize ) ) ) )
             {
                 _document.cancelKeyCapture();
                 ImGui::CloseCurrentPopup();
@@ -650,13 +663,13 @@ namespace sw::editor
             const float32 smoothDy = state._mouseSmoothDelta._y;
 
             ImGui::TextUnformatted( SW_LOCKEYFORMAT( "EdFormat", "Position", TextArgumentList().addInteger( "mx", static_cast<int64>( mx ) ).addInteger( "my", static_cast<int64>( my ) ) ).c_str() );
-            ImGui::SameLine( 200.0f );
+            ImGui::SameLine( EditorChrome::measureColumns( InputMapPanelInternal::kMouseSecondColumn ) );
             ImGui::TextUnformatted( SW_LOCKEYFORMAT( "EdFormat", "Delta", TextArgumentList().addInteger( "dx", static_cast<int64>( dx ) ).addInteger( "dy", static_cast<int64>( dy ) ) ).c_str() );
-            ImGui::SameLine( 350.0f );
+            ImGui::SameLine( EditorChrome::measureColumns( InputMapPanelInternal::kMouseThirdColumn ) );
             ImGui::TextUnformatted( SW_LOCKEYFORMAT( "EdFormat", "SmoothDelta", TextArgumentList().addDecimal( "smoothDx", static_cast<float64>( smoothDx ), 2 ).addDecimal( "smoothDy", static_cast<float64>( smoothDy ), 2 ) ).c_str() );
 
             ImGui::TextUnformatted( SW_LOCKEYFORMAT( "EdFormat", "Wheel", TextArgumentList().addDecimal( "mouseWheel", static_cast<float64>( state._mouseWheel ), 2 ) ).c_str() );
-            ImGui::SameLine( 200.0f );
+            ImGui::SameLine( EditorChrome::measureColumns( InputMapPanelInternal::kMouseSecondColumn ) );
             ImGui::TextUnformatted( SW_LOCKEY( "EdText", "Buttons" ) );
             ImGui::SameLine();
             ImGui::TextColored( EditorColorUtil::toImVec4( state._bMouseLeftDown ? InputMapPanelInternal::kButtonDownText : InputMapPanelInternal::kButtonUpText ), "[L]" );
@@ -677,16 +690,17 @@ namespace sw::editor
                 ImGui::TextUnformatted( SW_LOCKEYFORMAT( "EdFormat", "Battery", TextArgumentList().addText( "level", state._pBatteryName ) ).c_str() );
 
                 drawGamepadStickVisualizer( SW_LOCKEY( "EdWidget", "LeftStick" ), state._leftStick._x, state._leftStick._y, 0.15f );
-                ImGui::SameLine( 180.0f );
+                // 스틱 그림은 DPI 배율을 따르는 그룹이라 고정 x 대신 앞 그룹 끝에 잇는다.
+                ImGui::SameLine();
                 drawGamepadStickVisualizer( SW_LOCKEY( "EdWidget", "RightStick" ), state._rightStick._x, state._rightStick._y, 0.15f );
 
-                ImGui::SameLine( 360.0f );
+                ImGui::SameLine();
                 {
                     const EditorChromeScope groupScope = EditorChrome::beginGroup();
                     ImGui::TextUnformatted( SW_LOCKEYFORMAT( "EdFormat", "LeftTrigger", TextArgumentList().addDecimal( "leftTrigger", static_cast<float64>( state._leftTrigger ), 2 ) ).c_str() );
-                    ImGui::ProgressBar( state._leftTrigger, EditorChrome::measureTextExtent( EditorTextExtent::ofText( 20.0f, 0.75f ) ) );
+                    EditorWidgets::progressBar( state._leftTrigger, EditorSize::measured( EditorChrome::measureTextExtent( EditorTextExtent::ofText( 20.0f, 0.75f ) ) ) );
                     ImGui::TextUnformatted( SW_LOCKEYFORMAT( "EdFormat", "RightTrigger", TextArgumentList().addDecimal( "rightTrigger", static_cast<float64>( state._rightTrigger ), 2 ) ).c_str() );
-                    ImGui::ProgressBar( state._rightTrigger, EditorChrome::measureTextExtent( EditorTextExtent::ofText( 20.0f, 0.75f ) ) );
+                    EditorWidgets::progressBar( state._rightTrigger, EditorSize::measured( EditorChrome::measureTextExtent( EditorTextExtent::ofText( 20.0f, 0.75f ) ) ) );
                 }
 
                 ImGui::Separator();
@@ -722,7 +736,7 @@ namespace sw::editor
             const EditorChromeScope groupScope = EditorChrome::beginGroup();
             ImGui::Text( "%s", pLabel );
             const ImVec2  position = ImGui::GetCursorScreenPos();
-            const float32 radius   = 50.0f * EditorThemeUtil::getDPIScale();
+            const float32 radius   = InputMapPanelInternal::kStickRadius.toScreen();
             const ImVec2  center   = ImVec2( position.x + radius, position.y + radius );
 
             ImDrawList* pDraw = ImGui::GetWindowDrawList();
@@ -731,9 +745,9 @@ namespace sw::editor
             pDraw->AddCircle( center, radius * deadzone, EditorColorUtil::toImU32( InputMapPanelInternal::kStickDeadzone ) );
 
             const ImVec2 dotPosition = ImVec2( center.x + stickX * radius, center.y - stickY * radius );
-            pDraw->AddCircleFilled( dotPosition, 6.0f * EditorThemeUtil::getDPIScale(), EditorColorUtil::toImU32( InputMapPanelInternal::kStickDot ) );
+            pDraw->AddCircleFilled( dotPosition, InputMapPanelInternal::kStickDotRadius.toScreen(), EditorColorUtil::toImU32( InputMapPanelInternal::kStickDot ) );
 
-            ImGui::Dummy( ImVec2( radius * 2.0f, radius * 2.0f ) );
+            EditorWidgets::dummy( EditorSize::measured( radius * 2.0f, radius * 2.0f ) );
             ImGui::Text( "X: %+.2f  Y: %+.2f", static_cast<float64>( stickX ), static_cast<float64>( stickY ) );
         }
     }
@@ -741,7 +755,7 @@ namespace sw::editor
     void InputMapPanel::drawInputGraphTab()
     {
         ImGui::TextUnformatted( SW_LOCKEY( "EdText", "RealTimeInputGraphsLast120Frames" ) );
-        ImGui::SameLine( 450.0f );
+        ImGui::SameLine();
         bool bPaused = _document.isPlotPaused();
         if ( EditorWidgets::drawToggle( { EditorToggleShape::Checkbox, SW_LOCKEY( "EdLabel", "PauseGraph" ), &bPaused } ) )
             _document.setPlotPaused( bPaused );
@@ -753,18 +767,18 @@ namespace sw::editor
         const int32                sampleCount = static_cast<int32>( InputMapPlotSamples::kSampleCount );
         const int32                plotOffset  = static_cast<int32>( plot._offset );
         ImGui::TextUnformatted( SW_LOCKEY( "EdText", "GamepadLeftStickXY" ) );
-        ImGui::PlotLines( "Stick X", plot._arrLeftStickX, sampleCount, plotOffset, "X [-1.0 ~ +1.0]", -1.0f, 1.0f, EditorChrome::measureTextExtent( EditorTextExtent::ofText( 0.0f, 3.5f ) ) );
-        ImGui::PlotLines( "Stick Y", plot._arrLeftStickY, sampleCount, plotOffset, "Y [-1.0 ~ +1.0]", -1.0f, 1.0f, EditorChrome::measureTextExtent( EditorTextExtent::ofText( 0.0f, 3.5f ) ) );
+        EditorWidgets::plotLines( "Stick X", plot._arrLeftStickX, sampleCount, plotOffset, "X [-1.0 ~ +1.0]", -1.0f, 1.0f, EditorSize::measured( EditorChrome::measureTextExtent( EditorTextExtent::ofText( 0.0f, 3.5f ) ) ) );
+        EditorWidgets::plotLines( "Stick Y", plot._arrLeftStickY, sampleCount, plotOffset, "Y [-1.0 ~ +1.0]", -1.0f, 1.0f, EditorSize::measured( EditorChrome::measureTextExtent( EditorTextExtent::ofText( 0.0f, 3.5f ) ) ) );
 
         ImGui::Separator();
         ImGui::TextUnformatted( SW_LOCKEY( "EdText", "AnalogTriggersLTRT" ) );
-        ImGui::PlotLines( "LT", plot._arrTriggerL, sampleCount, plotOffset, "Left [0.0 ~ 1.0]", 0.0f, 1.0f, EditorChrome::measureTextExtent( EditorTextExtent::ofText( 0.0f, 3.0f ) ) );
-        ImGui::PlotLines( "RT", plot._arrTriggerR, sampleCount, plotOffset, "Right [0.0 ~ 1.0]", 0.0f, 1.0f, EditorChrome::measureTextExtent( EditorTextExtent::ofText( 0.0f, 3.0f ) ) );
+        EditorWidgets::plotLines( "LT", plot._arrTriggerL, sampleCount, plotOffset, "Left [0.0 ~ 1.0]", 0.0f, 1.0f, EditorSize::measured( EditorChrome::measureTextExtent( EditorTextExtent::ofText( 0.0f, 3.0f ) ) ) );
+        EditorWidgets::plotLines( "RT", plot._arrTriggerR, sampleCount, plotOffset, "Right [0.0 ~ 1.0]", 0.0f, 1.0f, EditorSize::measured( EditorChrome::measureTextExtent( EditorTextExtent::ofText( 0.0f, 3.0f ) ) ) );
 
         ImGui::Separator();
         ImGui::TextUnformatted( SW_LOCKEY( "EdText", "MouseDeltaSpeedDXDY" ) );
-        ImGui::PlotLines( "dX", plot._arrMouseDeltaX, sampleCount, plotOffset, "Delta X", -100.0f, 100.0f, EditorChrome::measureTextExtent( EditorTextExtent::ofText( 0.0f, 3.0f ) ) );
-        ImGui::PlotLines( "dY", plot._arrMouseDeltaY, sampleCount, plotOffset, "Delta Y", -100.0f, 100.0f, EditorChrome::measureTextExtent( EditorTextExtent::ofText( 0.0f, 3.0f ) ) );
+        EditorWidgets::plotLines( "dX", plot._arrMouseDeltaX, sampleCount, plotOffset, "Delta X", -100.0f, 100.0f, EditorSize::measured( EditorChrome::measureTextExtent( EditorTextExtent::ofText( 0.0f, 3.0f ) ) ) );
+        EditorWidgets::plotLines( "dY", plot._arrMouseDeltaY, sampleCount, plotOffset, "Delta Y", -100.0f, 100.0f, EditorSize::measured( EditorChrome::measureTextExtent( EditorTextExtent::ofText( 0.0f, 3.0f ) ) ) );
     }
 
     void InputMapPanel::drawInputSimulatorTab()
@@ -822,7 +836,7 @@ namespace sw::editor
         ImGui::TextDisabled( "%s", SW_LOCKEY( "EditorInputMap", "ReplayHint" ) );
         ImGui::Separator();
 
-        (void)EditorWidgets::drawEditableAssetPath( "##ReplayFile", _document.editReplayFilePath(), 260.0f ); // 확정한 경로만 Save · Load 가 쓴다
+        (void)EditorWidgets::drawEditableAssetPath( "##ReplayFile", _document.editReplayFilePath(), EditorWidth::columns( InputMapPanelInternal::kReplayFileColumns ) ); // 확정한 경로만 Save · Load 가 쓴다
         EditorWidgets::drawTooltip( SW_LOCKEY( "EditorInputMap", "ReplayFileTip" ) );
 
         EditorChrome::sameLineIfFits( EditorChrome::measureSmallButton( SW_LOCKEY( "EdText", "SaveReplay" ) ) );
