@@ -41,7 +41,7 @@ namespace sw
         string           _baseURL{};                     ///< 비우면 제공자의 공식 주소
         string           _tokenURL{};                    ///< google — 비우면 서비스 계정의 `token_uri`
         ReceiptBuyerRule _buyerRule{};                   ///< 구매자를 계정과 어떻게 잇는가(`buyerBinding` · `buyerLoginProvider`, 필수)
-        int64            _pollSeconds{ 3600 };           ///< 환불 조회 주기(steam 보고서, google 무효 구매 목록, apple 알림 기록)
+        Duration         _pollInterval{};                ///< 환불 조회 주기(steam 보고서, google 무효 구매 목록, apple 알림 기록). `readEntry` 가 채운다(키가 없으면 1 시간)
         uint8            _bSandbox{ SW_FALSE };          ///< steam · apple — 샌드박스 서버를 쓴다
     };
 } // namespace sw

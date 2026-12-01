@@ -161,10 +161,10 @@ namespace sw
 
     bool RemoteCallServer::initialize( INetPeers* pPeers, const NetMessageRouter* pRouter, const RemoteCallServerConfig& config )
     {
-        if ( config._callBurstCount <= 0 || config._callRefillIntervalMs <= 0 )
+        if ( config._callBurstCount <= 0 || config._callRefillInterval <= Duration::zero() )
         {
             SW_LOG_ERROR_ID( "RemoteCall.RateLimitMissing", "Remote call server needs a call rate limit - burst %# and refill interval %# ms must both be positive (set them in the game data)",
-                             config._callBurstCount, config._callRefillIntervalMs );
+                             config._callBurstCount, config._callRefillInterval.toMilliseconds() );
             return false;
         }
         _pPeers  = pPeers;
@@ -199,7 +199,7 @@ namespace sw
         if ( bucketIt == _mapCallBucket.end() )
         {
             CallBucket bucket;
-            bucket.initialize( _config._callBurstCount, Duration::fromMilliseconds( _config._callRefillIntervalMs ), now );
+            bucket.initialize( _config._callBurstCount, _config._callRefillInterval, now );
             bucketIt = _mapCallBucket.emplace( connectionID, bucket ).first;
         }
         return bucketIt->second.tryConsume( now );

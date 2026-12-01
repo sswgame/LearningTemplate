@@ -67,8 +67,8 @@ namespace sw
                 loginSettings._maxConcurrentPasswordHashes = kitConfig._maxConcurrentPasswordHashes;
                 loginSettings._maxQueuedPasswordHashes     = kitConfig._maxQueuedPasswordHashes;
                 loginSettings._sharedAttemptLimit          = kitConfig._sharedAttemptLimit;
-                loginSettings._sharedAttemptWindow         = Duration::fromSeconds( kitConfig._sharedAttemptWindowSeconds );
-                loginSettings._loginNonceLifetime          = Duration::fromSeconds( kitConfig._loginNonceLifetimeSeconds );
+                loginSettings._sharedAttemptWindow         = kitConfig._sharedAttemptWindowSeconds;
+                loginSettings._loginNonceLifetime          = kitConfig._loginNonceLifetimeSeconds;
                 // 개발 설정은 DevOnline 단위가 있을 때만 받는다 — 그 단위가 없는 구성(배포)은 기동 오류다.
                 const bool bDevOption = kitConfig._bLightPasswordHash || kitConfig._listSeedTestAccount.empty() == false;
                 if ( bDevOption )

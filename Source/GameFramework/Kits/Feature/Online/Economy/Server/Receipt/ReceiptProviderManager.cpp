@@ -33,7 +33,8 @@ namespace sw
                                                           "keyId", "bundleId", "signingKeySecretEnvironment", "rootCertificateFile", "historyPollSeconds", "buyerBinding",
                                                           "buyerLoginProvider" };
 
-            static constexpr int64 kMinPollSeconds = 60;
+            static constexpr int64 kMinPollSeconds     = 60;
+            static constexpr int64 kDefaultPollSeconds = 3600;
 
             static constexpr const utf8* kBuyerNone         = "none";
             static constexpr const utf8* kBuyerLinkedLogin  = "linkedLogin";
@@ -53,7 +54,7 @@ namespace sw
                 settings._appID              = config._appID;
                 settings._buyerRule          = config._buyerRule;
                 settings._bSandbox           = config._bSandbox;
-                settings._reportPollInterval = Duration::fromSeconds( config._pollSeconds );
+                settings._reportPollInterval = config._pollInterval;
                 if ( expected<void> tls = settings._baseURL.overrideFromConfig( config._baseURL ).and_then( [&]
                 { return httpClient.registerHostTLS( settings._baseURL, trustFile, "receiptTrustFile" ); } );
                      tls.has_value() == false )
@@ -81,7 +82,7 @@ namespace sw
                 settings._buyerRule           = config._buyerRule;
                 settings._baseURL             = SecureURL::parse( config._bSandbox == SW_TRUE ? AppleReceiptSettings::kSandboxBaseURL : AppleReceiptSettings::kProductionBaseURL ).value();
                 settings._bSandboxServer      = config._bSandbox;
-                settings._historyPollInterval = Duration::fromSeconds( config._pollSeconds );
+                settings._historyPollInterval = config._pollInterval;
                 if ( expected<void> tls = settings._baseURL.overrideFromConfig( config._baseURL ).and_then( [&]
                 { return httpClient.registerHostTLS( settings._baseURL, trustFile, "receiptTrustFile" ); } );
                      tls.has_value() == false )
@@ -100,7 +101,7 @@ namespace sw
                     return unexpected( read.error() );
                 settings._packageName        = config._packageName;
                 settings._buyerRule          = config._buyerRule;
-                settings._voidedPollInterval = Duration::fromSeconds( config._pollSeconds );
+                settings._voidedPollInterval = config._pollInterval;
                 const expected<void> tls     = settings._credentials._tokenURL.overrideFromConfig( config._tokenURL )
                                                .and_then( [&]
                 { return settings._baseURL.overrideFromConfig( config._baseURL ); } )
@@ -225,13 +226,15 @@ namespace sw
         const bool bKnownKind = bSteam || bGoogle || bApple;
         if ( bKnownKind == false )
             return unexpected( Error{ ErrorKind::InvalidArgument, "the receipt provider kind is unknown (steam, google, apple)", outConfig._kind } );
-        const utf8* pPollKey = bSteam ? "reportPollSeconds" : ( bGoogle ? "voidedPollSeconds" : "historyPollSeconds" );
-        if ( entry.readMember( pPollKey, Requirement::Optional, outConfig._pollSeconds ) == false || outConfig._pollSeconds < Internal::kMinPollSeconds )
+        const utf8* pPollKey    = bSteam ? "reportPollSeconds" : ( bGoogle ? "voidedPollSeconds" : "historyPollSeconds" );
+        int64       pollSeconds = Internal::kDefaultPollSeconds;
+        if ( entry.readMember( pPollKey, Requirement::Optional, pollSeconds ) == false || pollSeconds < Internal::kMinPollSeconds )
         {
             StringBuilder<constant::buffer::kMax128> detailBuilder;
             detailBuilder.appendFormat( "%# needs %# of at least %#", outConfig._kind, pPollKey, Internal::kMinPollSeconds );
             return unexpected( Error{ ErrorKind::InvalidArgument, "the receipt provider poll interval is too short or not a number", detailBuilder.view() } );
         }
+        outConfig._pollInterval = Duration::fromSeconds( pollSeconds );
         if ( bSteam )
             return Internal::readSteamEntry( entry, outConfig );
         if ( bApple )

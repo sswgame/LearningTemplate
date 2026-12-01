@@ -119,8 +119,8 @@ namespace sw
     /** @brief 서버의 호출률 상한입니다. 기본값이 없다 — 게임 데이터가 정하고, 0 이하면 `RemoteCallServer::initialize` 가 오류로 멈춘다. */
     struct RemoteCallServerConfig
     {
-        int32 _callBurstCount{ 0 };       ///< 연결 하나가 몰아 부를 수 있는 호출 수(버킷 크기)
-        int64 _callRefillIntervalMs{ 0 }; ///< 호출 하나가 다시 차는 간격(밀리초) — 지속 상한은 초당 1000 / 이 값이다
+        int32    _callBurstCount{ 0 };  ///< 연결 하나가 몰아 부를 수 있는 호출 수(버킷 크기)
+        Duration _callRefillInterval{}; ///< 호출 하나가 다시 차는 간격. 지속 상한은 1 초를 이 값으로 나눈 수다
     };
 } // namespace sw
 

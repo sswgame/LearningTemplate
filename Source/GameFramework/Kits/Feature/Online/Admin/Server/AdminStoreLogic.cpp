@@ -238,7 +238,6 @@ namespace sw
                 if ( role >= AdminRole::Super || command._request._until <= command._now )
                     return true;
                 const Duration maxLength = role == AdminRole::Support ? command._sanctionLimit._supportMax : command._sanctionLimit._operatorMax;
-                // 시각끼리 견준다. 기한 − 지금을 나노초 길이로 빼면 INT64_MAX 기한(영구 정지 대신)이 넘쳐 음수가 되고 상한을 지나친다.
                 return command._request._until <= command._now + maxLength; // 상한이 없으면(0) 어떤 기한도 넘는다 — 설정이 빠진 조립은 기한 있는 제재를 걸지 못한다
             }
 

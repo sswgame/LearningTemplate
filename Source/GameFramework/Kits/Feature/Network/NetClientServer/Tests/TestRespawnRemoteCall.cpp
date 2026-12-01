@@ -27,7 +27,7 @@ namespace
     const hashed_string kGold{ "gold" };
 
     /** @brief 테스트가 넘기지 않는 한 연결 상한에 닿지 않는 호출률입니다(함수 상한만 본다). */
-    constexpr RemoteCallServerConfig kRoomyCallLimit{ 1000, 1000 };
+    constexpr RemoteCallServerConfig kRoomyCallLimit{ 1000, Duration::fromSeconds( 1 ) };
 
     /** @brief 땅이 x 0..10 · 높이 1 인 서버 세계입니다. */
     class RespawnRemoteCallWorld final : public IRespawnWorld

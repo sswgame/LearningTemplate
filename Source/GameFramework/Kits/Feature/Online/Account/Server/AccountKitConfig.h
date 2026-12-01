@@ -111,10 +111,10 @@ namespace sw
         int32 _sharedAttemptLimit{ 0 };
         /** @brief 위 시도 창의 길이(초)입니다. */
         PROPERTY( Required, Min = 1, Max = 86400 )
-        int32 _sharedAttemptWindowSeconds{ 0 };
+        Duration _sharedAttemptWindowSeconds{};
         /** @brief 서버가 낸 외부 로그인 nonce 의 수명(초)입니다. 이 안에 제공자 로그인을 마쳐야 합니다(감사 O-13). */
         PROPERTY( Required, Min = 1, Max = 3600 )
-        int32 _loginNonceLifetimeSeconds{ 0 };
+        Duration _loginNonceLifetimeSeconds{};
         /** @brief 가벼운 Argon2id 를 씁니다(테스트 · 부하 봇 — DevOnline 단위만, 실제 비용을 재려면 끕니다). */
         PROPERTY()
         bool _bLightPasswordHash{ false };

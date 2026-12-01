@@ -27,15 +27,15 @@ namespace sw
     /** @brief 푸시 제공자 하나의 설정입니다. */
     struct PushProviderConfig
     {
-        string _kind{};                      ///< 제공자 종류(`fcm` · `apns`)
-        string _serviceAccountEnvironment{}; ///< `fcm`: 서비스 계정 JSON 을 담은 환경 변수 이름(키는 설정 파일에 쓰지 않는다)
-        string _tokenURL{};                  ///< `fcm`: 비우면 서비스 계정의 `token_uri`
-        string _sendBaseURL{};               ///< 비우면 제공자의 공식 주소(`apns` 는 개발 환경 주소를 여기에 쓴다)
-        string _keyEnvironment{};            ///< `apns`: 인증 키(.p8 PEM)를 담은 환경 변수 이름
-        string _keyID{};                     ///< `apns`: 인증 키 id
-        string _teamID{};                    ///< `apns`: 팀 id
-        string _topic{};                     ///< `apns`: 번들 id(`apns-topic`)
-        int64  _tokenRefreshMinSeconds{ 0 }; ///< `apns`: 필수 — 403 뒤 제공자 토큰을 다시 서명하기까지 지켜야 할 최소 간격(초, 키 `tokenRefreshMinSeconds`)
+        string   _kind{};                      ///< 제공자 종류(`fcm` · `apns`)
+        string   _serviceAccountEnvironment{}; ///< `fcm`: 서비스 계정 JSON 을 담은 환경 변수 이름(키는 설정 파일에 쓰지 않는다)
+        string   _tokenURL{};                  ///< `fcm`: 비우면 서비스 계정의 `token_uri`
+        string   _sendBaseURL{};               ///< 비우면 제공자의 공식 주소(`apns` 는 개발 환경 주소를 여기에 쓴다)
+        string   _keyEnvironment{};            ///< `apns`: 인증 키(.p8 PEM)를 담은 환경 변수 이름
+        string   _keyID{};                     ///< `apns`: 인증 키 id
+        string   _teamID{};                    ///< `apns`: 팀 id
+        string   _topic{};                     ///< `apns`: 번들 id(`apns-topic`)
+        Duration _tokenRefreshMin{};           ///< `apns`: 필수 — 403 뒤 제공자 토큰을 다시 서명하기까지 지켜야 할 최소 간격(키 `tokenRefreshMinSeconds`)
     };
 } // namespace sw
 
