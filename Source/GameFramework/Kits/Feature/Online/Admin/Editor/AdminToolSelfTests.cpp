@@ -80,7 +80,7 @@ namespace sw::editor
                 context.expect( session.getLastResult() == AdminResult::Ok && AdminToolSelfTestsInternal::findGold( session.getLookup() ) == 150,
                                 "a grant should raise the refreshed balance" );
                 session.requestAdjust( playerID, "cur.gold", -1000, false, "selftest" );
-                context.expect( session.getLastResult() == AdminResult::InsufficientFunds, "a revoke above the balance must be rejected" );
+                context.expect( session.getLastResult().hasError( OnlineError::kInsufficientFunds ), "a revoke above the balance must be rejected" );
 
                 session.requestSanction( playerID, ServiceSanctionKind::ChatMute, 600, "gm.notice", "selftest" );
                 context.expect( session.getLastResult() == AdminResult::Ok && session.getLookup()._sanction._arrUntil[ServiceSanctionKind::ChatMute] != UnixMilliseconds{}, "a chat mute should be set" );

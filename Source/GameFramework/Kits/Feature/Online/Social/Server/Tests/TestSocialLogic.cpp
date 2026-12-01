@@ -229,7 +229,7 @@ SW_TEST_CASE( SocialLogicTest, RequestAndAcceptNotifyBothSides )
     SW_EXPECT_EQUAL( 0, rig._service.getPendingCount() );
 }
 
-/** @brief [SocialLogicTest] 이름으로 신청: 찾으면 그 계정에 신청하고 완료에 계정을 싣는다. 없으면 NotFound, 자신은 Invalid, 빈 이름은 Invalid, 저장소 실패는 Unavailable 이다 */
+/** @brief [SocialLogicTest] 이름으로 신청: 찾으면 그 계정에 신청하고 완료에 계정을 싣는다. 없으면 kNotFound, 자신은 Invalid, 빈 이름은 Invalid, 저장소 실패는 Unavailable 이다 */
 SW_TEST_CASE( SocialLogicTest, RequestByName )
 {
     SocialWorld    world;
@@ -241,7 +241,7 @@ SW_TEST_CASE( SocialLogicTest, RequestByName )
     SW_EXPECT_EQUAL( size_t( 1 ), rig.links( kBob ).size() );
 
     rig._service.requestFriendByName( kAlice, "nobody", kNow, 2 );
-    SW_EXPECT_TRUE( rig.take()._result == SocialResult::NotFound );
+    SW_EXPECT_TRUE( rig.take()._result.hasError( OnlineError::kNotFound ) );
     rig._service.requestFriendByName( kAlice, "alice", kNow, 3 );
     SW_EXPECT_TRUE( rig.take()._result.hasError( OnlineError::kInvalidRequest ) );
     rig._service.requestFriendByName( kAlice, "", kNow, 4 );

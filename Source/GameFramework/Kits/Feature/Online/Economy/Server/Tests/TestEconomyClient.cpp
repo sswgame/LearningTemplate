@@ -250,7 +250,7 @@ SW_TEST_CASE( EconomyClientTest, FailedReplyChangesNothing )
 {
     EconomyClientFixture rig;
     EconomyReplyRecorder recorder;
-    rig._service._reply._result      = EconomyResult::InsufficientFunds;
+    rig._service._reply._result      = EconomyResult::LimitReached;
     rig._service._reply._listBalance = {
         LedgerBalance{ LedgerAssetID::parseOrEmpty( "cur.gold" ), 99 }
     };
@@ -259,7 +259,7 @@ SW_TEST_CASE( EconomyClientTest, FailedReplyChangesNothing )
     (void)rig._economy.call<EconomyMethod::Purchase>( purchase, recorder.makeDelegate<EconomyMethod::Purchase>(), NetIdempotencyKey{} );
     rig.poll();
     SW_REQUIRE_EQUAL( size_t( 1 ), recorder._listReply.size() );
-    SW_EXPECT_TRUE( recorder._listReply[0]._result == EconomyResult::InsufficientFunds );
+    SW_EXPECT_TRUE( recorder._listReply[0]._result == EconomyResult::LimitReached );
     SW_EXPECT_EQUAL( int64( 0 ), rig._economy.getBalance( "cur.gold" ) );
 }
 

@@ -85,39 +85,35 @@ namespace sw
             {
                 // 줄 순서는 `EconomyResult` 열거자 순서다. 열거자를 더하면 항목 수가 어긋나 컴파일이 멈춘다.
                 static constexpr auto kArrStatus = makeKeyedEnumTable<EconomyResult, ShopPurchaseStatus>( {
-                    {               EconomyResult::Ok,      ShopPurchaseStatus::Succeeded},
+                    {               EconomyResult::Ok,    ShopPurchaseStatus::Succeeded},
                     // Ok
-                    {     EconomyResult::UnknownOffer,       ShopPurchaseStatus::Rejected},
+                    {     EconomyResult::UnknownOffer,     ShopPurchaseStatus::Rejected},
                     // UnknownOffer
-                    {        EconomyResult::NotOnSale,       ShopPurchaseStatus::Rejected},
+                    {        EconomyResult::NotOnSale,     ShopPurchaseStatus::Rejected},
                     // NotOnSale
-                    {   EconomyResult::NotPurchasable,       ShopPurchaseStatus::Rejected},
+                    {   EconomyResult::NotPurchasable,     ShopPurchaseStatus::Rejected},
                     // NotPurchasable
-                    {     EconomyResult::LimitReached,   ShopPurchaseStatus::LimitReached},
+                    {     EconomyResult::LimitReached, ShopPurchaseStatus::LimitReached},
                     // LimitReached
-                    {EconomyResult::InsufficientFunds, ShopPurchaseStatus::NotEnoughMoney},
-                    // InsufficientFunds
-                    {      EconomyResult::CapExceeded,       ShopPurchaseStatus::Rejected},
-                    // CapExceeded
-                    {   EconomyResult::UnknownProduct,       ShopPurchaseStatus::Rejected},
+                    {   EconomyResult::UnknownProduct,     ShopPurchaseStatus::Rejected},
                     // UnknownProduct
-                    {   EconomyResult::ReceiptInvalid,       ShopPurchaseStatus::Rejected},
+                    {   EconomyResult::ReceiptInvalid,     ShopPurchaseStatus::Rejected},
                     // ReceiptInvalid
-                    {  EconomyResult::ReceiptRefunded,       ShopPurchaseStatus::Rejected},
+                    {  EconomyResult::ReceiptRefunded,     ShopPurchaseStatus::Rejected},
                     // ReceiptRefunded
-                    {   EconomyResult::ReceiptPending,       ShopPurchaseStatus::Rejected},
+                    {   EconomyResult::ReceiptPending,     ShopPurchaseStatus::Rejected},
                     // ReceiptPending
-                    {  EconomyResult::AlreadyRedeemed,       ShopPurchaseStatus::Rejected},
+                    {  EconomyResult::AlreadyRedeemed,     ShopPurchaseStatus::Rejected},
                     // AlreadyRedeemed
-                    {  EconomyResult::AlreadyRefunded,       ShopPurchaseStatus::Rejected},
+                    {  EconomyResult::AlreadyRefunded,     ShopPurchaseStatus::Rejected},
                     // AlreadyRefunded
-                    {EconomyResult::WithdrawalExpired,       ShopPurchaseStatus::Rejected},
+                    {EconomyResult::WithdrawalExpired,     ShopPurchaseStatus::Rejected},
                     // WithdrawalExpired
-                    {     EconomyResult::NotPurchaser,       ShopPurchaseStatus::Rejected},
+                    {     EconomyResult::NotPurchaser,     ShopPurchaseStatus::Rejected},
                     // NotPurchaser
-                    {EconomyResult::NothingToWithdraw,       ShopPurchaseStatus::Rejected},
+                    {EconomyResult::NothingToWithdraw,     ShopPurchaseStatus::Rejected},
                     // NothingToWithdraw
-                    {EconomyResult::BuyerTokenMissing,       ShopPurchaseStatus::Rejected},
+                    {EconomyResult::BuyerTokenMissing,     ShopPurchaseStatus::Rejected},
                 } ); // BuyerTokenMissing
                 return kArrStatus[result];
             }
@@ -231,6 +227,10 @@ namespace sw
     ShopPurchaseStatus EconomyShopPurchaseProvider::evaluateReply( const OfferDef& def, int32 count, const vector<LedgerBalance>& listBefore, const OnlineResult<EconomyPurchaseReply>& result )
     {
         using Internal = EconomyShopPurchaseProviderInternal;
+        if ( result._errorCode == OnlineError::kInsufficientFunds )
+            return ShopPurchaseStatus::NotEnoughMoney;
+        if ( result._errorCode == OnlineError::kCapExceeded )
+            return ShopPurchaseStatus::Rejected;
         if ( result._errorCode != OnlineError::kOk )
             return ShopPurchaseStatus::ServerError;
         const ShopPurchaseStatus status = Internal::toStatus( result._reply._result );

@@ -51,11 +51,9 @@ namespace sw
     {
         Ok = 0,
         UnknownOffer,
-        NotOnSale,      ///< 판매 기간이 아니다
-        NotPurchasable, ///< 결제 상품이라 화폐로 살 수 없다
-        LimitReached,   ///< 계정당 구매 한도에 도달했다
-        InsufficientFunds,
-        CapExceeded,       ///< 받으면 잔액 상한을 넘는다
+        NotOnSale,         ///< 판매 기간이 아니다
+        NotPurchasable,    ///< 결제 상품이라 화폐로 살 수 없다
+        LimitReached,      ///< 계정당 구매 한도에 도달했다
         UnknownProduct,    ///< 영수증의 상품이 카탈로그에 없다
         ReceiptInvalid,    ///< 서명, 형식, 상품이 맞지 않거나 모르는 스토어이거나 허락하지 않은 샌드박스이다
         ReceiptRefunded,   ///< 환불되었거나 취소된 거래이다
@@ -71,7 +69,8 @@ namespace sw
 
     /**
      * @brief 경제 결과입니다. 업무 결과(`EconomyResult`) 또는 공통 범주(`OnlineError`)입니다.
-     * @details 규칙 밖 값 · 다른 구매에 쓴 멱등 키는 `kInvalidRequest`, 버전 충돌이 상한을 넘으면 `kBusy`, 저장소 · 전송 장애는 `kUnavailable`(적용됐는지 모르므로 같은 키로 다시 한다),
+     * @details 잔액 부족(재원에 빚이 있을 때 포함)은 `kInsufficientFunds`, 받으면 잔액 상한을 넘으면 `kCapExceeded`,
+     *          규칙 밖 값 · 다른 구매에 쓴 멱등 키는 `kInvalidRequest`, 버전 충돌이 상한을 넘으면 `kBusy`, 저장소 · 전송 장애는 `kUnavailable`(적용됐는지 모르므로 같은 키로 다시 한다),
      *          로그인 없음은 `kUnauthenticated` 이다. 서버 로직과 같은 프로세스의 호출(`EconomyService::submitCall`)이 이 형식을 쓴다.
      */
     using EconomyServiceResult = OnlineServiceResult<EconomyResult>;

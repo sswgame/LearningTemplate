@@ -275,7 +275,7 @@ namespace sw::editor
     {
         StringBuilder<constant::buffer::kMax128> line;
         if ( reply._errorCode != OnlineError::kOk )
-            line.appendFormat( "%#: %# (%#)", AdminToolSubsystem::getMethodName( reply._method ), AdminToolSubsystem::getErrorName( reply._errorCode ), reply._errorCode ); // 공통 범주(권한 · 형식 · 장애)는 업무 결과가 없다
+            line.appendFormat( "%#: %# (%#)", AdminToolSubsystem::getMethodName( reply._method ), OnlineError::getName( reply._errorCode ), reply._errorCode ); // 공통 범주(권한 · 형식 · 장애)는 업무 결과가 없다
         else
             line.appendFormat( "%#: %#", AdminToolSubsystem::getMethodName( reply._method ), getEnumName( reply._reply._result ) );
         return string( line.view() );
@@ -433,39 +433,6 @@ namespace sw::editor
             return false;
         outEnd = now + Duration::fromSeconds( durationSeconds );
         return true;
-    }
-
-    const utf8* AdminToolSubsystem::getErrorName( uint16 errorCode )
-    {
-        switch ( errorCode )
-        {
-            case OnlineError::kUnauthenticated:
-                return "Unauthenticated";
-            case OnlineError::kForbidden:
-                return "Forbidden";
-            case OnlineError::kRateLimited:
-                return "RateLimited";
-            case OnlineError::kInvalidRequest:
-                return "InvalidRequest";
-            case OnlineError::kUnavailable:
-                return "Unavailable";
-            case OnlineError::kVersionMismatch:
-                return "VersionMismatch";
-            case OnlineError::kUpdateRequired:
-                return "UpdateRequired";
-            case OnlineError::kNotFound:
-                return "NotFound";
-            case OnlineError::kConflict:
-                return "Conflict";
-            case OnlineError::kFeatureDisabled:
-                return "FeatureDisabled";
-            case OnlineError::kBusy:
-                return "Busy";
-            case OnlineError::kInternal:
-                return "Internal";
-            default:
-                return "Error";
-        }
     }
 
     const utf8* AdminToolSubsystem::getMethodName( uint16 method )

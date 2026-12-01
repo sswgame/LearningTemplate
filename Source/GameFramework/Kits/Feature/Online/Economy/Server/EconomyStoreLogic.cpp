@@ -379,7 +379,7 @@ namespace sw
                 return string( key.view() );
             }
 
-            /** @brief 가격 항목을 붙입니다. 가상 화폐이면 재원 잔액을 순서대로 씁니다. 모자라거나 재원에 빚이 있으면 InsufficientFunds 입니다. */
+            /** @brief 가격 항목을 붙입니다. 가상 화폐이면 재원 잔액을 순서대로 씁니다. 모자라거나 재원에 빚이 있으면 `OnlineError::kInsufficientFunds` 입니다. */
             static EconomyServiceResult appendPriceLegs( IServiceStoreConnection& connection, const CurrencyCatalog& currencies, const OfferPrice& price, int64 totalAmount,
                                                          const LedgerHolder& account, LedgerTransferRequest& inoutRequest )
             {
@@ -397,7 +397,7 @@ namespace sw
                     if ( read != ServiceStoreResult::Ok )
                         return EconomyServiceResult::fail( OnlineError::kUnavailable );
                     if ( balance.isDebt() )
-                        return EconomyResult::InsufficientFunds; // 빚이 있는 동안은 그 재원의 가상 화폐를 쓸 수 없다
+                        return EconomyServiceResult::fail( OnlineError::kInsufficientFunds ); // 빚이 있는 동안은 그 재원의 가상 화폐를 쓸 수 없다
                     const int64 take = balance._amount < remaining ? balance._amount : remaining;
                     if ( take > 0 )
                     {
@@ -405,7 +405,7 @@ namespace sw
                         remaining -= take;
                     }
                 }
-                return remaining == 0 ? EconomyResult::Ok : EconomyResult::InsufficientFunds;
+                return remaining == 0 ? EconomyServiceResult{ EconomyResult::Ok } : EconomyServiceResult::fail( OnlineError::kInsufficientFunds );
             }
 
             /**

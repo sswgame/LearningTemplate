@@ -287,7 +287,7 @@ namespace sw
                 else if ( completion._result == LiveEventControlResult::Forbidden )
                     result = AdminServiceResult::fail( OnlineError::kForbidden );
                 else if ( completion._result == LiveEventControlResult::NotFound )
-                    result = AdminResult::NotFound;
+                    result = AdminServiceResult::fail( OnlineError::kNotFound );
                 finishForwardedCall( completion._requestTag, result );
             }
         }
@@ -305,7 +305,7 @@ namespace sw
             else if ( completion._result == ServerDirectoryControlResult::Forbidden )
                 result = AdminServiceResult::fail( OnlineError::kForbidden );
             else if ( completion._result == ServerDirectoryControlResult::NotFound )
-                result = AdminResult::NotFound;
+                result = AdminServiceResult::fail( OnlineError::kNotFound );
             finishForwardedCall( completion._requestTag, result );
         }
     }

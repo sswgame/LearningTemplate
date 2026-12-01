@@ -453,7 +453,7 @@ namespace sw
                 const bool    bGuildOk = connection.readRecord( Internal::getGuildTable(), guildKey, guildRecord ) == ServiceStoreResult::Ok &&
                                       Internal::decodeGuild( guildRecord, _request._guildID, info );
                 if ( bGuildOk == false )
-                    return fail( SocialResult::NotFound );
+                    return fail( SocialServiceResult::fail( OnlineError::kNotFound ) );
                 if ( info._bOpenToApply == SW_FALSE )
                     return fail( SocialResult::GuildClosed );
                 if ( info._memberCount >= _policy._maxMember )
@@ -512,7 +512,7 @@ namespace sw
                 const bool    bGuildOk = connection.readRecord( Internal::getGuildTable(), guildKey, guildRecord ) == ServiceStoreResult::Ok &&
                                       Internal::decodeGuild( guildRecord, _request._guildID, info );
                 if ( bGuildOk == false )
-                    return fail( SocialResult::NotFound );
+                    return fail( SocialServiceResult::fail( OnlineError::kNotFound ) );
                 const bool bReachesCap = _request._amount >= Internal::kMaxExperience - info._experience;
                 info._experience       = bReachesCap ? Internal::kMaxExperience : info._experience + _request._amount;
                 ServiceTransaction transaction;
@@ -538,13 +538,13 @@ namespace sw
                 const bool       bInvited  = connection.readRecord( Internal::getInviteTable(), inviteKey, inviteRecord ) == ServiceStoreResult::Ok &&
                                       Internal::decodeInviteExpiry( inviteRecord, expires );
                 if ( bInvited == false )
-                    return fail( SocialResult::NotFound );
+                    return fail( SocialServiceResult::fail( OnlineError::kNotFound ) );
                 if ( _request._now >= expires )
                     return fail( SocialResult::InviteExpired );
                 const bool bGuildOk = connection.readRecord( Internal::getGuildTable(), guildKey, guildRecord ) == ServiceStoreResult::Ok &&
                                       Internal::decodeGuild( guildRecord, _request._guildID, info );
                 if ( bGuildOk == false )
-                    return fail( SocialResult::NotFound ); // 해산된 길드이다
+                    return fail( SocialServiceResult::fail( OnlineError::kNotFound ) ); // 해산된 길드이다
                 if ( info._memberCount >= _policy._maxMember )
                     return fail( SocialResult::GuildFull );
                 ++info._memberCount;
@@ -787,7 +787,7 @@ namespace sw
             /**
              * @brief 떠나거나 내보내지는 @p depositorID 의 몫을 그 계정으로 돌려주는 원장 이동과, 그의 맡긴 사람 기록 · 그가 준 허용을 지우는 쓰기를 @p inoutTransaction 에 붙입니다.
              * @details 몫이 남은 채 멤버가 아니게 되면 아무도 꺼낼 수 없으므로 같은 트랜잭션에서 돌려준다. 분개 키는 요청(떠나기 · 내보내기)의 멱등 키이며 몫이 있을 때만 필요하다.
-             *          계정 상한을 넘으면 떠나기 · 내보내기가 CapExceeded 로 멈춘다 — 재화를 버리지 않는다.
+             *          계정 상한을 넘으면 떠나기 · 내보내기가 `OnlineError::kCapExceeded` 로 멈춘다 — 재화를 버리지 않는다.
              */
             ServiceStoreResult stageShareRefund( IServiceStoreConnection& connection, uint64 guildID, AccountID depositorID, ServiceTransaction& inoutTransaction )
             {
@@ -940,7 +940,7 @@ namespace sw
                 const bool       bApplicationRead = connection.readRecord( Internal::getApplicationTable(), applicationKey, applicationRecord ) == ServiceStoreResult::Ok &&
                                               Internal::decodeApplication( applicationRecord, applied, expires );
                 if ( bApplicationRead == false )
-                    return fail( SocialResult::NotFound );
+                    return fail( SocialServiceResult::fail( OnlineError::kNotFound ) );
                 ServiceTransaction transaction;
                 transaction.erase( Internal::getApplicationTable(), applicationKey, applicationRecord._version );
                 transaction.erase( Internal::getAccountApplicationTable(), Internal::makeApplicationReverseKey( applicationKey ) );
@@ -982,7 +982,7 @@ namespace sw
                                        connection.readRecord( Internal::getMemberTable(), targetMemberKey, targetMemberRecord ) == ServiceStoreResult::Ok &&
                                        Internal::decodeMember( targetMemberRecord, targetMember );
                 if ( bTargetOk == false )
-                    return fail( SocialResult::NotFound );
+                    return fail( SocialServiceResult::fail( OnlineError::kNotFound ) );
                 ServiceTransaction transaction;
                 if ( _request._operation == GuildOperation::Kick )
                 {
@@ -1184,7 +1184,7 @@ namespace sw
                 const bool    bTargetOk       = connection.readRecord( Internal::getMemberTable(), targetMemberKey, targetMemberRecord ) == ServiceStoreResult::Ok &&
                                        Internal::decodeMember( targetMemberRecord, targetMember );
                 if ( bTargetOk == false )
-                    return fail( SocialResult::NotFound );
+                    return fail( SocialServiceResult::fail( OnlineError::kNotFound ) );
                 if ( bExists == false )
                 {
                     vector<ServiceRecord>                    listGrantRecord;

@@ -448,7 +448,9 @@ SW_TEST_CASE( TradeServiceTest, CraftedValuesAreRefused )
     const uint64 tradeID = rig.invite( kAliceSlot, "bob" )._snapshot._tradeID;
     SW_EXPECT_TRUE( rig.respond( kBobSlot, tradeID )._result == TradeResult::Ok );
 
-    SW_EXPECT_TRUE( rig.lock( kBobSlot, tradeID + 1000 )._result == TradeResult::NotFound );
+    TradeIDRequest missing;
+    missing._tradeID = tradeID + 1000;
+    SW_EXPECT_EQUAL( OnlineError::kNotFound, rig.send( kBobSlot, TradeMethod::Lock::kID, missing )._errorCode );
     SW_EXPECT_TRUE( rig.lock( kBobSlot, 0 )._result != TradeResult::Ok );
     const auto carolLock = rig.lock( kCarolSlot, tradeID );
     SW_EXPECT_TRUE( carolLock._result == TradeResult::NotParty );

@@ -55,7 +55,7 @@ SW_TEST_CASE( SocialLinkRulesTest, MutualRequestBecomesFriendsLikeAccept )
         SW_EXPECT_TRUE( decision._bNotifyBothAdded == SW_TRUE );
         expectPairedDelta( decision );
     }
-    SW_EXPECT_TRUE( decide( Op::Accept, State::None, State::None )._result == SocialResult::NotFound ); // 받은 신청이 없다
+    SW_EXPECT_TRUE( decide( Op::Accept, State::None, State::None )._result.hasError( OnlineError::kNotFound ) ); // 받은 신청이 없다
 }
 
 /** @brief [SocialLinkRulesTest] 나를 막은 사람에게 신청하면 아무것도 쓰지 않고 Ok 다(막힌 사실을 알리지 않는다). 내가 막은 사람이면 YouBlocked 다 */
@@ -117,8 +117,8 @@ SW_TEST_CASE( SocialLinkRulesTest, RemoveAndDeclineDeleteTheRightRows )
     const SocialLinkDecision decline = decide( Op::Decline, State::Incoming, State::Outgoing );
     SW_EXPECT_EQUAL( decline._selfDelta._incomingCount, -1 );
     expectPairedDelta( decline );
-    SW_EXPECT_TRUE( decide( Op::Decline, State::Outgoing, State::Incoming )._result == SocialResult::NotFound ); // 보낸 신청은 거절하는 것이 아니다
-    SW_EXPECT_TRUE( decide( Op::Remove, State::None, State::None )._result == SocialResult::NotFound );
+    SW_EXPECT_TRUE( decide( Op::Decline, State::Outgoing, State::Incoming )._result.hasError( OnlineError::kNotFound ) ); // 보낸 신청은 거절하는 것이 아니다
+    SW_EXPECT_TRUE( decide( Op::Remove, State::None, State::None )._result.hasError( OnlineError::kNotFound ) );
 }
 
 /** @brief [SocialLinkRulesTest] 막으면 있던 관계를 지우고 막음 하나를 세며, 상대가 이미 나를 막았으면 그 줄은 둔다(서로 막음). 이미 막았으면 쓰지 않는 Ok 다 */
@@ -146,7 +146,7 @@ SW_TEST_CASE( SocialLinkRulesTest, UnblockLeavesTheOtherRowAlone )
     SW_EXPECT_TRUE( unblock._result == SocialResult::Ok );
     SW_EXPECT_TRUE( unblock._newSelfState == State::None && unblock._newOtherState == State::Blocked );
     SW_EXPECT_EQUAL( unblock._selfDelta._blockedCount, -1 );
-    SW_EXPECT_TRUE( decide( Op::Unblock, State::Friend, State::Friend )._result == SocialResult::NotFound );
+    SW_EXPECT_TRUE( decide( Op::Unblock, State::Friend, State::Friend )._result.hasError( OnlineError::kNotFound ) );
 }
 
 /** @brief [SocialLinkRulesTest] 상한은 설정이 정한다 — 친구 상한을 1 로 낮추면 친구 한 명인 계정의 수락이 거절되고, 기본 테스트 값에서는 받아들여진다 */

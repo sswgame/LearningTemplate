@@ -23,17 +23,19 @@ namespace sw
 
             /** @brief 서비스가 낼 수 있는 공통 범주의 라벨입니다. 키트 결과 라벨과 겹치지 않게 앞에 `error_` 를 붙입니다. 맨 끝은 표에 없는 코드가 드는 자리입니다. */
             static constexpr ErrorLabel kArrErrorLabel[] = {
-                {OnlineError::kUnauthenticated,  "error_unauthenticated"},
-                {      OnlineError::kForbidden,        "error_forbidden"},
-                {    OnlineError::kRateLimited,     "error_rate_limited"},
-                { OnlineError::kInvalidRequest,  "error_invalid_request"},
-                {    OnlineError::kUnavailable,      "error_unavailable"},
-                {           OnlineError::kBusy,             "error_busy"},
-                { OnlineError::kUpdateRequired,  "error_update_required"},
-                {       OnlineError::kNotFound,        "error_not_found"},
-                {       OnlineError::kConflict,         "error_conflict"},
-                {OnlineError::kFeatureDisabled, "error_feature_disabled"},
-                {       OnlineError::kInternal,         "error_internal"},
+                {  OnlineError::kUnauthenticated,    "error_unauthenticated"},
+                {        OnlineError::kForbidden,          "error_forbidden"},
+                {      OnlineError::kRateLimited,       "error_rate_limited"},
+                {   OnlineError::kInvalidRequest,    "error_invalid_request"},
+                {      OnlineError::kUnavailable,        "error_unavailable"},
+                {             OnlineError::kBusy,               "error_busy"},
+                {   OnlineError::kUpdateRequired,    "error_update_required"},
+                {         OnlineError::kNotFound,          "error_not_found"},
+                {         OnlineError::kConflict,           "error_conflict"},
+                {  OnlineError::kFeatureDisabled,   "error_feature_disabled"},
+                {OnlineError::kInsufficientFunds, "error_insufficient_funds"},
+                {      OnlineError::kCapExceeded,       "error_cap_exceeded"},
+                {         OnlineError::kInternal,           "error_internal"},
             };
         };
     } // namespace

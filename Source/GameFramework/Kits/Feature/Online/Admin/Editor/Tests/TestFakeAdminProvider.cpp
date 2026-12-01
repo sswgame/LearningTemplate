@@ -133,7 +133,7 @@ SW_TEST_CASE( FakeAdminProviderTest, MutatingCommandsNeedAMemo )
 SW_TEST_CASE( FakeAdminProviderTest, RevokeStopsAtTheBalanceUnlessRefund )
 {
     FakeAdminProvider provider{ kNow };
-    SW_EXPECT_TRUE( FakeAdminProviderTestUtil::send( provider, AdminMethod::AdjustAsset::kID, FakeAdminProviderTestUtil::makeAdjust( -101 ) ) == AdminResult::InsufficientFunds );
+    SW_EXPECT_TRUE( FakeAdminProviderTestUtil::send( provider, AdminMethod::AdjustAsset::kID, FakeAdminProviderTestUtil::makeAdjust( -101 ) ).hasError( OnlineError::kInsufficientFunds ) );
     SW_EXPECT_EQUAL( int64( 100 ), FakeAdminProviderTestUtil::findGold( provider ) );
     SW_EXPECT_TRUE( FakeAdminProviderTestUtil::send( provider, AdminMethod::AdjustAsset::kID, FakeAdminProviderTestUtil::makeAdjust( -100 ) ) == AdminResult::Ok ); // 잔액까지는 된다
     SW_EXPECT_EQUAL( int64( 0 ), FakeAdminProviderTestUtil::findGold( provider ) );
@@ -152,10 +152,10 @@ SW_TEST_CASE( FakeAdminProviderTest, AmountLimits )
 {
     FakeAdminProvider provider{ kNow };
     SW_EXPECT_TRUE( FakeAdminProviderTestUtil::send( provider, AdminMethod::AdjustAsset::kID, FakeAdminProviderTestUtil::makeAdjust( 0 ) ).hasError( OnlineError::kInvalidRequest ) );
-    SW_EXPECT_TRUE( FakeAdminProviderTestUtil::send( provider, AdminMethod::AdjustAsset::kID, FakeAdminProviderTestUtil::makeAdjust( FakeAdminProvider::kMaxAdjustAmount + 1 ) ) == AdminResult::CapExceeded );
-    SW_EXPECT_TRUE( FakeAdminProviderTestUtil::send( provider, AdminMethod::AdjustAsset::kID, FakeAdminProviderTestUtil::makeAdjust( -FakeAdminProvider::kMaxAdjustAmount - 1 ) ) == AdminResult::CapExceeded );
-    SW_EXPECT_TRUE( FakeAdminProviderTestUtil::send( provider, AdminMethod::AdjustAsset::kID, FakeAdminProviderTestUtil::makeAdjust( std::numeric_limits<int64>::min() ) ) == AdminResult::CapExceeded );
-    SW_EXPECT_TRUE( FakeAdminProviderTestUtil::send( provider, AdminMethod::AdjustAsset::kID, FakeAdminProviderTestUtil::makeAdjust( std::numeric_limits<int64>::max() ) ) == AdminResult::CapExceeded );
+    SW_EXPECT_TRUE( FakeAdminProviderTestUtil::send( provider, AdminMethod::AdjustAsset::kID, FakeAdminProviderTestUtil::makeAdjust( FakeAdminProvider::kMaxAdjustAmount + 1 ) ).hasError( OnlineError::kCapExceeded ) );
+    SW_EXPECT_TRUE( FakeAdminProviderTestUtil::send( provider, AdminMethod::AdjustAsset::kID, FakeAdminProviderTestUtil::makeAdjust( -FakeAdminProvider::kMaxAdjustAmount - 1 ) ).hasError( OnlineError::kCapExceeded ) );
+    SW_EXPECT_TRUE( FakeAdminProviderTestUtil::send( provider, AdminMethod::AdjustAsset::kID, FakeAdminProviderTestUtil::makeAdjust( std::numeric_limits<int64>::min() ) ).hasError( OnlineError::kCapExceeded ) );
+    SW_EXPECT_TRUE( FakeAdminProviderTestUtil::send( provider, AdminMethod::AdjustAsset::kID, FakeAdminProviderTestUtil::makeAdjust( std::numeric_limits<int64>::max() ) ).hasError( OnlineError::kCapExceeded ) );
     SW_EXPECT_TRUE( FakeAdminProviderTestUtil::send( provider, AdminMethod::AdjustAsset::kID, FakeAdminProviderTestUtil::makeAdjust( FakeAdminProvider::kMaxAdjustAmount ) ) == AdminResult::Ok );
 }
 

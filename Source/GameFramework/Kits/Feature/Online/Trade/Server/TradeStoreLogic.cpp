@@ -88,7 +88,7 @@ namespace sw
                 if ( trade._state == TradeState::Settled )
                     return TradeResult::Ok;
                 if ( trade._state == TradeState::Failed )
-                    return trade._closeReason == TradeCloseReason::CapExceeded ? TradeResult::CapExceeded : TradeResult::InsufficientFunds;
+                    return TradeServiceResult::fail( trade._closeReason == TradeCloseReason::CapExceeded ? OnlineError::kCapExceeded : OnlineError::kInsufficientFunds );
                 return TradeResult::WrongState;
             }
 
@@ -198,7 +198,7 @@ namespace sw
                     return TradeServiceResult::fail( OnlineError::kUnavailable );
                 SessionRead              stale;
                 const TradeServiceResult staleRead = readSession( linkedTradeID, stale );
-                const bool               bOrphan   = staleRead == TradeResult::NotFound;
+                const bool               bOrphan   = staleRead.hasError( OnlineError::kNotFound );
                 const bool               bExpired  = staleRead == TradeResult::Ok && ( stale._snapshot.isClosed() || isIdleExpired( stale._snapshot, _settings, now ) );
                 if ( bOrphan == false && bExpired == false )
                     return staleRead == TradeResult::Ok ? ( sideIndex == 0 ? TradeResult::AlreadyTrading : TradeResult::PeerBusy ) : TradeServiceResult::fail( OnlineError::kUnavailable );
@@ -351,7 +351,7 @@ namespace sw
             ServiceRecord            linkRaw;
             const ServiceStoreResult linkRead = _connection.readRecord( getActiveTable(), ServiceKeyUtil::makeHex64( accountID ), linkRaw );
             if ( linkRead == ServiceStoreResult::NotFound )
-                return TradeResult::NotFound;
+                return TradeServiceResult::fail( OnlineError::kNotFound );
             if ( linkRead != ServiceStoreResult::Ok )
                 return TradeServiceResult::fail( OnlineError::kUnavailable );
             uint64 linkedTradeID = 0;
@@ -407,7 +407,7 @@ namespace sw
         {
             SessionRead              session;
             const TradeServiceResult read = readSession( tradeID, session );
-            if ( read == TradeResult::NotFound || ( read == TradeResult::Ok && session._snapshot.isClosed() ) )
+            if ( read.hasError( OnlineError::kNotFound ) || ( read == TradeResult::Ok && session._snapshot.isClosed() ) )
             {
                 ServiceTransaction transaction;
                 transaction.erase( getOwnerTable(), owned._key );
@@ -432,7 +432,7 @@ namespace sw
         ServiceRecord            raw;
         const ServiceStoreResult read = _connection.readRecord( getSessionTable(), ServiceKeyUtil::makeHex64( tradeID ), raw );
         if ( read == ServiceStoreResult::NotFound )
-            return TradeResult::NotFound;
+            return TradeServiceResult::fail( OnlineError::kNotFound );
         if ( read != ServiceStoreResult::Ok )
             return TradeServiceResult::fail( OnlineError::kUnavailable );
         if ( TradeStoreLogicInternal::decodeSession( raw, outSession._snapshot, outSession._ownerServerID ) == false )
@@ -540,7 +540,7 @@ namespace sw
             if ( assetID.has_value() == false || Ledger::readBalance( _connection, LedgerHolder::makeAccount( side._accountID ), *assetID, balance ) != ServiceStoreResult::Ok )
                 return TradeServiceResult::fail( OnlineError::kUnavailable );
             if ( balance._amount < leg._amount )
-                return TradeResult::InsufficientFunds;
+                return TradeServiceResult::fail( OnlineError::kInsufficientFunds );
         }
         return TradeResult::Ok;
     }

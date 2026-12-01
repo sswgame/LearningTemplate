@@ -73,9 +73,14 @@ SW_TEST_CASE( EconomyShopProviderTest, SucceededOnlyWhenTheReplyMatchesTheOffer 
 SW_TEST_CASE( EconomyShopProviderTest, BusinessResultsAndErrorsMapToStatus )
 {
     const OfferDef def = makeGemOffer();
-    SW_EXPECT_TRUE( EconomyShopPurchaseProvider::evaluateReply( def, 1, makeBefore(), makeReply( {}, EconomyResult::InsufficientFunds ) ) == ShopPurchaseStatus::NotEnoughMoney );
     SW_EXPECT_TRUE( EconomyShopPurchaseProvider::evaluateReply( def, 1, makeBefore(), makeReply( {}, EconomyResult::LimitReached ) ) == ShopPurchaseStatus::LimitReached );
     SW_EXPECT_TRUE( EconomyShopPurchaseProvider::evaluateReply( def, 1, makeBefore(), makeReply( {}, EconomyResult::NotOnSale ) ) == ShopPurchaseStatus::Rejected );
+    OnlineResult<EconomyPurchaseReply> insufficient = makeReply( {} );
+    insufficient._errorCode                         = OnlineError::kInsufficientFunds;
+    SW_EXPECT_TRUE( EconomyShopPurchaseProvider::evaluateReply( def, 1, makeBefore(), insufficient ) == ShopPurchaseStatus::NotEnoughMoney );
+    OnlineResult<EconomyPurchaseReply> overCap = makeReply( {} );
+    overCap._errorCode                         = OnlineError::kCapExceeded;
+    SW_EXPECT_TRUE( EconomyShopPurchaseProvider::evaluateReply( def, 1, makeBefore(), overCap ) == ShopPurchaseStatus::Rejected );
     OnlineResult<EconomyPurchaseReply> unavailable = makeReply( {} );
     unavailable._errorCode                         = OnlineError::kUnavailable;
     SW_EXPECT_TRUE( EconomyShopPurchaseProvider::evaluateReply( def, 1, makeBefore(), unavailable ) == ShopPurchaseStatus::ServerError );

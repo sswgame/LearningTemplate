@@ -1,5 +1,5 @@
 // AdminStoreLogicTest — GM 명령 저장 규칙(메모리 저장소): 등급이 모자라면 Forbidden 이고 아무것도 바꾸지 않으며, 지급 · 회수는 같은 멱등 키로 한 번만 적용되고,
-// 회수는 잔액 아래로 내려가지 않으며(InsufficientFunds), 상태를 바꾸는 명령은 메모와 멱등 키가 필수다. 온라인 키트라 `UnitTests.OnlineKits` 가 돌린다(nogpu).
+// 회수는 잔액 아래로 내려가지 않으며(kInsufficientFunds), 상태를 바꾸는 명령은 메모와 멱등 키가 필수다. 온라인 키트라 `UnitTests.OnlineKits` 가 돌린다(nogpu).
 #include "pch.h"
 
 #include "Core/TestFramework/TestCaseRegistration.h"
@@ -160,13 +160,13 @@ SW_TEST_CASE( AdminStoreLogicTest, AdjustIsIdempotent )
     SW_EXPECT_EQUAL( getGoldOf( fixture.database ), int64( 100 ) );
 }
 
-/** @brief [AdminStoreLogicTest] 회수는 잔액 아래로 내려가지 않는다 — 넘치는 회수는 InsufficientFunds 이고 잔액은 그대로다 */
+/** @brief [AdminStoreLogicTest] 회수는 잔액 아래로 내려가지 않는다 — 넘치는 회수는 kInsufficientFunds 이고 잔액은 그대로다 */
 SW_TEST_CASE( AdminStoreLogicTest, RevokeCannotGoNegative )
 {
     Fixture    fixture;
     AdminReply reply;
     SW_REQUIRE_TRUE( AdminStoreLogic::execute( fixture.database, makeAdjust( kOperator, 50, 4 ), reply ) == AdminResult::Ok );
-    SW_EXPECT_TRUE( AdminStoreLogic::execute( fixture.database, makeAdjust( kOperator, -80, 5 ), reply ) == AdminResult::InsufficientFunds );
+    SW_EXPECT_TRUE( AdminStoreLogic::execute( fixture.database, makeAdjust( kOperator, -80, 5 ), reply ).hasError( OnlineError::kInsufficientFunds ) );
     SW_EXPECT_EQUAL( getGoldOf( fixture.database ), int64( 50 ) );
     SW_EXPECT_TRUE( AdminStoreLogic::execute( fixture.database, makeAdjust( kOperator, -50, 6 ), reply ) == AdminResult::Ok );
     SW_EXPECT_EQUAL( getGoldOf( fixture.database ), int64( 0 ) );

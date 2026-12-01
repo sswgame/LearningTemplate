@@ -208,16 +208,16 @@ namespace sw::editor
             return AdminServiceResult::fail( OnlineError::kInvalidRequest );
         // 부호를 뒤집지 않고 비교한다 - INT64_MIN 의 부호 반전은 정의되지 않은 동작이다.
         if ( request._amount > kMaxAdjustAmount || request._amount < -kMaxAdjustAmount )
-            return AdminResult::CapExceeded;
+            return AdminServiceResult::fail( OnlineError::kCapExceeded );
 
         LedgerBalance* pBalance = AdminCommandProviderInternal::findBalance( pAccount->_listBalance, request._assetID.getText() );
         const int64    before   = pBalance != nullptr ? pBalance->_amount : 0;
         const int64    after    = before + request._amount;
         const bool     bRefund  = request._bRefund == SW_TRUE;
         if ( after < 0 && bRefund == false )
-            return AdminResult::InsufficientFunds;
+            return AdminServiceResult::fail( OnlineError::kInsufficientFunds );
         if ( after > LedgerConstant::kMaxBalance )
-            return AdminResult::CapExceeded;
+            return AdminServiceResult::fail( OnlineError::kCapExceeded );
 
         if ( pBalance == nullptr )
         {

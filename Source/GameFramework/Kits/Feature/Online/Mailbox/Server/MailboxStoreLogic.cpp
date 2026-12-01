@@ -48,11 +48,11 @@ namespace sw
             {
                 uint64 recipient = 0;
                 if ( ServiceMail::parseRecipient( mailKey, recipient ) == false || recipient != accountID )
-                    return MailboxResult::NotFound;
+                    return MailboxServiceResult::fail( OnlineError::kNotFound );
                 ServiceRecord            record;
                 const ServiceStoreResult read = connection.readRecord( ServiceMail::getMailTable(), mailKey, record );
                 if ( read == ServiceStoreResult::NotFound )
-                    return MailboxResult::NotFound;
+                    return MailboxServiceResult::fail( OnlineError::kNotFound );
                 if ( read != ServiceStoreResult::Ok || ServiceMail::decodeRecord( record, outRecord ) == false )
                     return MailboxServiceResult::fail( OnlineError::kUnavailable );
                 outRecord._mailKey = string( mailKey );
@@ -68,7 +68,7 @@ namespace sw
                     // Ok
                     {LedgerResult::InsufficientFunds,    MailboxServiceResult::fail( OnlineError::kUnavailable )},
                     // InsufficientFunds
-                    {      LedgerResult::CapExceeded,                                 MailboxResult::CapExceeded},
+                    {      LedgerResult::CapExceeded,    MailboxServiceResult::fail( OnlineError::kCapExceeded )},
                     // CapExceeded
                     { LedgerResult::JournalKeyReused,    MailboxServiceResult::fail( OnlineError::kUnavailable )},
                     // JournalKeyReused
@@ -113,7 +113,7 @@ namespace sw
                     ServiceRecord            campaignRecord;
                     const ServiceStoreResult read = attempt.readRecord( ServiceMailCampaign::getCampaignTable(), ServiceKeyUtil::makeHex64( campaignID ), campaignRecord );
                     if ( read == ServiceStoreResult::NotFound )
-                        return MailboxResult::NotFound;
+                        return MailboxServiceResult::fail( OnlineError::kNotFound );
                     ServiceMailCampaign campaign;
                     if ( read != ServiceStoreResult::Ok || ServiceMailCampaign::decode( campaignRecord, campaign ) == false )
                         return MailboxServiceResult::fail( OnlineError::kUnavailable );
@@ -333,7 +333,7 @@ namespace sw
         {
             uint64 campaignID = 0;
             if ( ServiceKeyUtil::parseHex64( mailKey.substr( string_view( MailboxProtocol::kCampaignPrefix ).size() ), campaignID ) == false )
-                return MailboxResult::NotFound;
+                return MailboxServiceResult::fail( OnlineError::kNotFound );
             return MailboxStoreLogicInternal::claimCampaign( connection, campaignID, input, outReply );
         }
         return ServiceCommitRunner::run<MailboxServiceResult>( connection, "Mailbox.Claim", [&]( ServiceCommitAttempt& attempt ) -> optional<MailboxServiceResult>

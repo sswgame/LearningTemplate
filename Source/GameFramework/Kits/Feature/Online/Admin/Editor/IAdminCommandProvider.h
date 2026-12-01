@@ -81,7 +81,7 @@ namespace sw::editor
         /** @brief 처음 들어 있는 계정입니다(`kSeedPlayerID` 의 "Player One" 은 cur.gold 100). */
         static constexpr AccountID kSeedPlayerID = 0x100;
         static constexpr AccountID kSeedOtherID  = 0x101;
-        /** @brief 한 번에 지급하거나 회수할 수 있는 양의 상한입니다. 넘으면 `CapExceeded` 입니다. */
+        /** @brief 한 번에 지급하거나 회수할 수 있는 양의 상한입니다. 넘으면 `OnlineError::kCapExceeded` 입니다. */
         static constexpr int64 kMaxAdjustAmount = 1000000000ll;
 
         /** @param now 처음 시각입니다. 시계를 읽지 않으므로 그 뒤로는 `setNow` 로만 흐릅니다. */

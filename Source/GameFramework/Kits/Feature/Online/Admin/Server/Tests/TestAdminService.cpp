@@ -413,7 +413,7 @@ SW_TEST_CASE( AdminServiceTest, DirectoryCommandsForwardAndFinishOnCompletion )
     SW_EXPECT_EQUAL( uint64( 5 ), rig._directoryControl._removedAnnouncementID );
     rig._directoryControl.finishLast( ServerDirectoryControlResult::NotFound );
     rig.update();
-    SW_EXPECT_TRUE( rig.take()._serviceResult == AdminResult::NotFound );
+    SW_EXPECT_TRUE( rig.take()._serviceResult.hasError( OnlineError::kNotFound ) );
 
     rig.send( kOperator, AdminMethod::ClearMaintenance::kID, maintenance );
     SW_EXPECT_EQUAL( string( "game" ), rig._directoryControl._clearedScope );
@@ -452,7 +452,7 @@ SW_TEST_CASE( AdminServiceTest, LiveEventCommandsForward )
     SW_EXPECT_EQUAL( string( "b" ), rig._liveControl._removedEventID );
     rig._liveControl.finishLast( LiveEventControlResult::NotFound );
     rig.update();
-    SW_EXPECT_TRUE( rig.take()._serviceResult == AdminResult::NotFound );
+    SW_EXPECT_TRUE( rig.take()._serviceResult.hasError( OnlineError::kNotFound ) );
 }
 
 /** @brief [AdminServiceTest] 넘길 키트가 없으면 등급이 맞아도 Unavailable 이고 기다리는 호출이 남지 않는다 */
