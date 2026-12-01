@@ -387,8 +387,7 @@ namespace
             settings._cache._driver                     = OnlineServerStoreConfig::kMemoryDriverName;
             for ( const utf8* pName : listKitName )
             {
-                OnlineServerKitEntry& entry = settings._config._listKit.emplace_back();
-                entry._name                 = pName;
+                settings._config._mapKit[string( pName )] = string(); // 설정을 적지 않은 키트는 빈 객체로 읽는다
             }
             return settings;
         }
@@ -577,8 +576,8 @@ SW_TEST_CASE_F( OnlineServerRuntimeTest, UnorderedInterfaceIsFoundAtStartWithout
 SW_TEST_CASE_F( OnlineServerRuntimeTest, KitInitializeFailureSkipsItsOwnShutdown )
 {
     {
-        OnlineServerRuntimeConfig settings     = makeSettings( { ProviderTestKit::kName, ConsumerTestKit::kName } );
-        settings._config._listKit[1]._settings = R"({ "_failStage": "init" })";
+        OnlineServerRuntimeConfig settings                         = makeSettings( { ProviderTestKit::kName, ConsumerTestKit::kName } );
+        settings._config._mapKit[string( ConsumerTestKit::kName )] = R"({ "_failStage": "init" })";
         OnlineServerRuntime runtime;
         const auto          failed1 = runtime.initialize( settings, UnixMilliseconds{ 1000 } );
         SW_REQUIRE_FALSE( failed1.has_value() );
@@ -614,9 +613,9 @@ SW_TEST_CASE_F( OnlineServerRuntimeTest, UnknownKitStopsStartup )
 SW_TEST_CASE_F( OnlineServerRuntimeTest, KitStartFailureUnwindsEveryKit )
 {
     {
-        OnlineServerRuntimeConfig settings     = makeSettings( { ProviderTestKit::kName, ConsumerTestKit::kName } );
-        settings._config._listKit[1]._settings = R"({ "_failStage": "start" })";
-        settings._listenAddress                = NetAddress::makeLoopback( 7452 );
+        OnlineServerRuntimeConfig settings                         = makeSettings( { ProviderTestKit::kName, ConsumerTestKit::kName } );
+        settings._config._mapKit[string( ConsumerTestKit::kName )] = R"({ "_failStage": "start" })";
+        settings._listenAddress                                    = NetAddress::makeLoopback( 7452 );
         OnlineServerRuntime runtime;
         const auto          failed1 = runtime.initialize( settings, UnixMilliseconds{ 1000 } );
         SW_REQUIRE_FALSE( failed1.has_value() );

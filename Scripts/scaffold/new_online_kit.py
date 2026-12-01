@@ -363,6 +363,6 @@ def add_kit_name(text: str, name: str) -> str:
 
 
 #: 키트를 놓은 뒤 사람이 할 일(`new-kit` 이 찍는다).
-NEXT_STEP = "add the kit to the server config `_listKit` (and Programs/OnlineLoadBot to run its tests)"
+NEXT_STEP = "add the kit to the online config `_mapKit` (and Programs/OnlineLoadBot to run its tests)"
 #: 키트마다 한 줄씩 더하는 중앙 표 — (저장소 기준 경로, 줄을 더하는 함수).
 LIST_TABLE = ((RANGE_HEADER, add_method_range), (KIT_NAME_HEADER, add_kit_name))

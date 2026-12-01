@@ -4,13 +4,17 @@
  */
 #include "pch.h"
 
+#include "Core/Foundation/expected.h"
 #include "Core/Network/NetAddress.h"
+#include "Core/String/StringBuilder.h"
 #include "Core/String/StringUtil.h"
 
 #include "Engine/Automation/Watch/AutomationWatchRegistry.h"
+#include "Engine/Config/ConfigSubsystem.h"
 #include "Engine/Console/DevCommandRegistrySubsystem.h"
 #include "Engine/Object/GameObject/GameObject.h"
 #include "Engine/Object/GameObject/GameObjectManager.h"
+#include "Engine/Serialization/JSON/JSONDocument.h"
 
 #include "GameFramework/Kits/Feature/Online/Economy/Runtime/EconomyClient.h"
 #include "GameFramework/Kits/Feature/Online/Leaderboard/Runtime/LeaderboardClient.h"
@@ -28,8 +32,21 @@ namespace sw
         /** @brief 개발 명령과 감시 값입니다. 세션과 흐름은 게임 범위에서 찾습니다. */
         struct PlaygroundOnlineDevCommandsInternal
         {
-            static constexpr const utf8* kArrDevLoginName[2] = { "playground_dev", "playground_dev2" }; ///< `Config/Server/Online/Playground.online.json` 의 시드 계정
-            static constexpr const utf8* kArrDevPassword[2]  = { "playground_dev_pw", "playground_dev2_pw" };
+            /** @brief 개발 계정을 시드하는 온라인 설정입니다. 이름 · 비밀번호는 이 파일의 계정 키트 `_listSeedTestAccount` 가 정본이다(코드에 사본을 두지 않는다). */
+            static constexpr const utf8* kSeedConfigPath = "Config/Server/Online/Playground.online.json";
+
+            /** @brief 시드 계정 @p number(1 부터)의 이름 · 비밀번호를 설정 파일에서 읽습니다. 파일 · 키트 · 계정이 없으면 오류입니다(다른 계정으로 대신하지 않는다). */
+            [[nodiscard]] static expected<void> readSeedAccount( int32 number, string& outLoginName, string& outPassword )
+            {
+                JSONDocument document;
+                if ( document.loadFromFile( ConfigSubsystem::resolveConfigPath( kSeedConfigPath ) ) == false )
+                    return unexpected( Error{ ErrorKind::NotFound, "cannot read the seed account config", document.getLastError() } );
+                const JSONValue account = document.getRoot().get( "_mapKit" ).get( "account" ).get( "_listSeedTestAccount" ).at( static_cast<size_t>( number - 1 ) );
+                if ( account.isObject() == false || account.readMember( "_loginName", Requirement::Required, outLoginName ) == false ||
+                     account.readMember( "_password", Requirement::Required, outPassword ) == false )
+                    return unexpected( Error{ ErrorKind::NotFound, "the config has no such seed account (_mapKit.account._listSeedTestAccount)", kSeedConfigPath } );
+                return {};
+            }
 
             /** @brief 세션 · 흐름이 없을 때의 명령 답입니다. */
             static constexpr const utf8* kNoGameReply = "playground.online: no Playground game instance";
@@ -54,7 +71,16 @@ namespace sw
                     outReply = kNoGameReply;
                     return true;
                 }
-                pFlow->requestLogin( *pSession, kArrDevLoginName[number - 1], kArrDevPassword[number - 1] );
+                string loginName;
+                string password;
+                if ( const expected<void> read = readSeedAccount( number, loginName, password ); read.has_value() == false )
+                {
+                    StringBuilder<constant::buffer::kMax512> reply;
+                    reply.appendFormat( "playground.online: %# (%#)", read.error().message(), read.error().detail() );
+                    outReply = string( reply.view() );
+                    return true; // 명령 꼴은 맞았다. 까닭은 답에 있다
+                }
+                pFlow->requestLogin( *pSession, loginName, password );
                 outReply = "playground.online: login sent";
                 return true;
             }
