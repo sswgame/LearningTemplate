@@ -26,7 +26,8 @@ namespace sw::editor
 {
     class AssetWriter;
 
-    class EditorGraphEditSession;
+    class DocumentEditRecorder;
+
     /**
      * @struct AnimationGraphEditModel
      * @brief 애니메이션 그래프 문서 명령 묶음입니다.
@@ -34,22 +35,22 @@ namespace sw::editor
     struct AnimationGraphEditModel
     {
         // ------------------------------------------------------------------------------
-        // 편집 명령: 고친 뒤 이 명령이 정한 되돌리기 이름으로 @p session 에 알린다(감사 E-16, 창은 알림 · 이름을 모른다)
+        // 편집 명령: 고친 뒤 이 명령이 정한 되돌리기 이름으로 @p recorder 에 알린다(감사 E-16, 창은 알림 · 이름을 모른다)
         // ------------------------------------------------------------------------------
         /** @brief 레이어 편집(`AnimationGraphLayerEditModel` — 이름은 그 모델이 정했다)을 알립니다. */
-        static void commitLayerEdit( const EditorGraphEditSession& session, const utf8* pLayerEditLabel );
+        static void commitLayerEdit( const DocumentEditRecorder& recorder, const utf8* pLayerEditLabel );
         /** @brief 창이 노드를 하나 더했습니다 — "Add Animation Graph Node". */
-        static void commitNodeAdded( const EditorGraphEditSession& session );
+        static void commitNodeAdded( const DocumentEditRecorder& recorder );
         /** @brief 링크 @p link 를 더하고 "Link Animation Graph Nodes" 로 알립니다. */
-        static void addLink( AnimationGraphAsset& inoutGraph, const EditorGraphEditSession& session, const AnimationGraphLink& link );
+        static void addLink( AnimationGraphAsset& inoutGraph, const DocumentEditRecorder& recorder, const AnimationGraphLink& link );
         /** @brief 상태 이름을 @p name 으로 바꾸고 "Rename Animation State" 로 알립니다. */
-        static void renameState( string& inoutStateName, const EditorGraphEditSession& session, string_view name );
+        static void renameState( string& inoutStateName, const DocumentEditRecorder& recorder, string_view name );
         /** @brief 상태의 반복(비면 클립을 따른다)을 정하고 "Edit Animation State" 로 알립니다. */
-        static void setStateLoopMode( optional<LoopMode>& inoutLoopMode, const EditorGraphEditSession& session, const optional<LoopMode>& loopMode );
+        static void setStateLoopMode( optional<LoopMode>& inoutLoopMode, const DocumentEditRecorder& recorder, const optional<LoopMode>& loopMode );
         /** @brief 포즈 노드 칸을 @p edited 로 바꾸고 "Edit Animation Pose Node" 로 알립니다(계약 검사는 부른 쪽이 먼저 했다). */
-        static void setPoseNode( AnimationGraphPoseNodeDef& inoutPoseNode, const EditorGraphEditSession& session, AnimationGraphPoseNodeDef&& edited );
+        static void setPoseNode( AnimationGraphPoseNodeDef& inoutPoseNode, const DocumentEditRecorder& recorder, AnimationGraphPoseNodeDef&& edited );
         /** @brief 전이 칸(조건 · 블렌드)을 다 고쳤습니다 — "Edit Animation Transition". */
-        static void commitTransitionEdit( const EditorGraphEditSession& session );
+        static void commitTransitionEdit( const DocumentEditRecorder& recorder );
         /** @brief Resource 상대 경로 @p path 의 애니메이션 그래프 문서를 읽습니다(`EditorToolAssetCommands::loadToolDocument`). */
         static ToolAssetLoadResult loadGraph( AnimationGraphAsset& outGraph, string_view path );
         /** @brief 애니메이션 그래프 문서를 @p path 에 씁니다. 실패하면 커맨드가 오류를 남기고 false 입니다. */
