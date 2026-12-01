@@ -95,7 +95,7 @@ namespace sw
                 for ( const auto& [keyword, ruleText] : mapRule )
                 {
                     if ( const expected<void> compiled = ruleSet.compileRule( keyword, ruleText ); compiled.has_value() == false )
-                        return unexpected( Error{ compiled.error().kind(), compiled.error().message().data(), pFieldName }.appendDetail( ": " ).appendDetail( compiled.error().detail() ) );
+                        return unexpected( Error{ compiled.error().kind(), compiled.error().messageText(), pFieldName }.appendDetail( ": " ).appendDetail( compiled.error().detail() ) );
                     // 규칙 글은 CLDR 글을 보기째 붙여 넣은 것이어야 한다 — 보기가 규칙과 CLDR plurals.xml 의 대조다(`PluralRuleSet::verifySamples`).
                     PluralCategory category = PluralCategory::Other;
                     const bool     bKnown   = CultureInfo::tryParsePluralKeyword( keyword, category );
@@ -111,7 +111,7 @@ namespace sw
                     return unexpected( Error{ ErrorKind::InvalidArgument, "other samples are missing - paste every category of the CLDR rules, other included", pFieldName } );
                 const expected<void> samplesMatch = ruleSet.verifySamples();
                 if ( samplesMatch.has_value() == false )
-                    return unexpected( Error{ samplesMatch.error().kind(), samplesMatch.error().message().data(), pFieldName }.appendDetail( ": " ).appendDetail( samplesMatch.error().detail() ) );
+                    return unexpected( Error{ samplesMatch.error().kind(), samplesMatch.error().messageText(), pFieldName }.appendDetail( ": " ).appendDetail( samplesMatch.error().detail() ) );
                 outRules = std::move( ruleSet );
                 return {};
             }
@@ -157,7 +157,7 @@ namespace sw
                 if ( checked.has_value() )
                     checked = compileRuleSet( info._ordinalRules, "_ordinalRules", info._ordinalRuleSet );
                 if ( checked.has_value() == false )
-                    return unexpected( Error{ checked.error().kind(), checked.error().message().data(), code }.appendDetail( ": " ).appendDetail( checked.error().detail() ) );
+                    return unexpected( Error{ checked.error().kind(), checked.error().messageText(), code }.appendDetail( ": " ).appendDetail( checked.error().detail() ) );
                 const auto systemIt = mapNumberingSystem.find( info._numberingSystem );
                 if ( systemIt == mapNumberingSystem.end() )
                     return unexpected( Error{ ErrorKind::NotFound, "unknown _numberingSystem (declare it in <numberingSystems>)", code }.appendDetail( ": " ).appendDetail( info._numberingSystem ) );

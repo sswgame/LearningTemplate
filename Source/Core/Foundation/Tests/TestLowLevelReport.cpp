@@ -133,7 +133,7 @@ namespace
             LowLevelReportTestInternal::_s_pCapture = std::fopen( capturePath.c_str(), "w+b" );
             if ( LowLevelReportTestInternal::_s_pCapture == nullptr )
                 return;
-            std::fflush( stderr );
+            (void)std::fflush( stderr );
             _savedStderr = LowLevelReportTestInternal::duplicateDescriptor( LowLevelReportTestInternal::getDescriptorOf( stderr ) );
             LowLevelReportTestInternal::redirectDescriptor( LowLevelReportTestInternal::getDescriptorOf( LowLevelReportTestInternal::_s_pCapture ),
                                                             LowLevelReportTestInternal::getDescriptorOf( stderr ) );
@@ -145,10 +145,10 @@ namespace
             if ( LowLevelReportTestInternal::_s_pCapture != nullptr )
             {
                 _registration.reset(); // 떼어 둔 로그 보고자는 범위가 끝날 때(멤버 소멸) 돌아온다
-                std::fflush( stderr );
+                (void)std::fflush( stderr );
                 LowLevelReportTestInternal::redirectDescriptor( _savedStderr, LowLevelReportTestInternal::getDescriptorOf( stderr ) );
                 LowLevelReportTestInternal::closeDescriptor( _savedStderr );
-                std::fclose( LowLevelReportTestInternal::_s_pCapture );
+                (void)std::fclose( LowLevelReportTestInternal::_s_pCapture );
                 LowLevelReportTestInternal::_s_pCapture = nullptr;
             }
             // 받은 글(파일 · 메시지)은 보고자를 되돌린 뒤 놓는다 — 정적 칸에 남으면 종료 누수 보고에 찍힌다. `= {}` 는 libstdc++ 에서 버퍼를 남긴다(짧은 글의 이동 대입).
@@ -167,8 +167,8 @@ namespace
         /** @brief 지금까지 stderr 로 간 글을 전부 읽습니다(케이스당 한 번 — 읽으면 쓰기 위치가 끝으로 옮겨진다). */
         string readStderr() const
         {
-            std::fflush( stderr );
-            std::fseek( LowLevelReportTestInternal::_s_pCapture, 0, SEEK_SET );
+            (void)std::fflush( stderr );
+            (void)std::fseek( LowLevelReportTestInternal::_s_pCapture, 0, SEEK_SET );
             string text;
             utf8   arrChunk[constant::buffer::kMax256];
             size_t readCount = 0;
@@ -283,7 +283,7 @@ SW_TEST_CASE( LowLevelReportTest, WithoutReporterWarningGoesToStderr )
     SW_LOW_LEVEL_WARNING( "no reporter %d", 5 );
 
     utf8 arrExpectedSite[constant::buffer::kMax64];
-    std::snprintf( arrExpectedSite, sizeof( arrExpectedSite ), "TestLowLevelReport.cpp:%d", expectedLine );
+    (void)std::snprintf( arrExpectedSite, sizeof( arrExpectedSite ), "TestLowLevelReport.cpp:%d", expectedLine );
     const string stderrText = capture.readStderr();
     SW_EXPECT_TRUE_MSG( LowLevelReportTestInternal::contains( stderrText, "[Warning] " ), stderrText );
     SW_EXPECT_TRUE_MSG( LowLevelReportTestInternal::contains( stderrText, arrExpectedSite ), stderrText );

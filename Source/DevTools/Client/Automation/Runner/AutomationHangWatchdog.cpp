@@ -272,10 +272,10 @@ namespace sw
             _settings._pCrashHandler->reportHang( "ScenarioHang" ); // 컨텍스트 + (Windows) 모든 스레드의 미니덤프 — 어디서 멈췄는지는 덤프가 말한다
         }
         // 로거를 거치지 않는다(비동기 로거는 크래시 직전 줄을 잃는다) — stderr 에 직접 적고 비운다.
-        std::fputs( "\n[Scenario] ERROR hang watchdog: the runner did not end the scenario in time - report written, exiting. Last position: ", stderr );
-        std::fputs( payload._lastStep, stderr );
-        std::fputs( "\n", stderr );
-        std::fflush( stderr );
+        (void)std::fputs( "\n[Scenario] ERROR hang watchdog: the runner did not end the scenario in time - report written, exiting. Last position: ", stderr );
+        (void)std::fputs( payload._lastStep, stderr );
+        (void)std::fputs( "\n", stderr );
+        (void)std::fflush( stderr );
         const int32 exitCode = _settings._exitCode;
         if ( _settings._pTerminate != nullptr )
             _settings._pTerminate( exitCode );

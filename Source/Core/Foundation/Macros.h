@@ -116,8 +116,8 @@ namespace sw::internal
      */
     inline void printAssertFailure( const utf8* pExpression, const utf8* pFile, int32 line, const utf8* pFunction ) noexcept
     {
-        std::fprintf( stderr, "\n[SW_ASSERT] %s\n  at %s:%d\n  in %s\n", pExpression, pFile, line, pFunction );
-        std::fflush( stderr );
+        (void)std::fprintf( stderr, "\n[SW_ASSERT] %s\n  at %s:%d\n  in %s\n", pExpression, pFile, line, pFunction );
+        (void)std::fflush( stderr );
     }
 } // namespace sw::internal
 

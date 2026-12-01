@@ -515,7 +515,7 @@ namespace sw
         WGPURequestAdapterCallbackInfo adapterCallback{};
         adapterCallback.mode      = WGPUCallbackMode_WaitAnyOnly;
         adapterCallback.callback  = &WebGPURHIDeviceInternal::onAdapter;
-        adapterCallback.userdata1 = &_adapter;
+        adapterCallback.userdata1 = static_cast<void*>( &_adapter );
         if ( waitForFuture( wgpuInstanceRequestAdapter( _instance, &adapterOptions, adapterCallback ), "requestAdapter" ) == false || _adapter == nullptr )
         {
             _initResult = RHIInitResult::DriverUnsupported; // 브라우저 · 드라이버가 WebGPU 를 주지 않는다 — 환경 탓이다
@@ -659,7 +659,7 @@ namespace sw
         WGPURequestDeviceCallbackInfo deviceCallback{};
         deviceCallback.mode      = WGPUCallbackMode_WaitAnyOnly;
         deviceCallback.callback  = &WebGPURHIDeviceInternal::onDevice;
-        deviceCallback.userdata1 = &_device;
+        deviceCallback.userdata1 = static_cast<void*>( &_device );
         if ( waitForFuture( wgpuAdapterRequestDevice( _adapter, &deviceDesc, deviceCallback ), "requestDevice" ) == false || _device == nullptr )
             return false;
         _queue = wgpuDeviceGetQueue( _device );

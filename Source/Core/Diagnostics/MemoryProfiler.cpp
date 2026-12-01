@@ -70,8 +70,8 @@ namespace sw
             {
                 utf8 arrBuf[constant::buffer::kMax1024]{};
                 formatstring( arrBuf, static_cast<uint32>( sizeof( arrBuf ) ), pFormat, std::forward<Args>( args )... );
-                std::fputs( arrBuf, stderr );
-                std::fputc( '\n', stderr );
+                (void)std::fputs( arrBuf, stderr );
+                (void)std::fputc( '\n', stderr );
             }
 
             /** @brief `MemoryTag` 값 순서의 표시 이름입니다. */

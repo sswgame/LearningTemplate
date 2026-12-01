@@ -94,8 +94,9 @@ namespace sw::editor
             // 문자열도 함께 넘긴다. `isSubtagOf` 가 문자열을 보므로 `tag:Faction` 이 `Faction.Player` 까지
             // 찾는다. 리터럴 태그는 역조회 테이블에 등록되지 않아, ID 만 가진 TagID 로는 계층 비교를 할 수
             // 없다. 필터 버퍼는 이 호출 동안 유효하다.
-            const string_view tagFilter{ pFilter + 4 };
-            return pObj->hasTag( TagID{ TagID::computeID( tagFilter.data(), tagFilter.size() ), tagFilter.data() } );
+            const utf8* const pTagFilter = pFilter + 4; // 필터 글의 꼬리라 널로 끝난다
+            const string_view tagFilter{ pTagFilter };
+            return pObj->hasTag( TagID{ TagID::computeID( tagFilter.data(), tagFilter.size() ), pTagFilter } );
         }
 
         // 3) 일반 이름 매칭

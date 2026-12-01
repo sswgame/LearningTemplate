@@ -54,7 +54,8 @@ namespace sw
                 utf8    arrMessage[constant::buffer::kMax1024];
                 va_list arguments;
                 va_start( arguments, pFormat );
-                ::vsnprintf( arrMessage, sizeof( arrMessage ), pFormat, arguments );
+                if ( ::vsnprintf( arrMessage, sizeof( arrMessage ), pFormat, arguments ) < 0 )
+                    arrMessage[0] = '\0'; // 형식 오류면 버퍼 내용이 정해지지 않는다
                 va_end( arguments );
                 SW_LOG_INFO_ID( "PhysicsBackend.Trace", "%#", arrMessage );
             }

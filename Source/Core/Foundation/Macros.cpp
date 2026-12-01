@@ -36,10 +36,10 @@ namespace sw::internal
             {
                 const utf8* pLevel = level == LowLevelReportLevel::Error ? "Error" : "Warning";
                 if ( pID != nullptr ) // 로그 줄과 같은 꼴(`[id:…] `) — stderr 줄도 로그 판정이 id 로 가른다
-                    std::fprintf( stderr, "[%s] [id:%s] %s:%d: %s\n", pLevel, pID, pFile, line, pMessage );
+                    (void)std::fprintf( stderr, "[%s] [id:%s] %s:%d: %s\n", pLevel, pID, pFile, line, pMessage );
                 else
-                    std::fprintf( stderr, "[%s] %s:%d: %s\n", pLevel, pFile, line, pMessage );
-                std::fflush( stderr );
+                    (void)std::fprintf( stderr, "[%s] %s:%d: %s\n", pLevel, pFile, line, pMessage );
+                (void)std::fflush( stderr );
             }
         };
     } // namespace
@@ -64,7 +64,7 @@ namespace sw::internal
         if ( written < 0 )
         {
             // 서식 자체가 어긋났다(인코딩 오류 등) — 빈 글로 두면 보고가 의미 없어지므로 사실을 남긴다.
-            std::snprintf( pBuffer, capacity, "(low-level message could not be formatted)" );
+            (void)std::snprintf( pBuffer, capacity, "(low-level message could not be formatted)" );
             return;
         }
         if ( static_cast<size_t>( written ) >= capacity && capacity >= sizeof( LowLevelReportInternal::kTruncatedSuffix ) )
@@ -88,7 +88,7 @@ namespace sw::internal
     void reportLowLevelAssert( const utf8* pExpression, const utf8* pMessage, const utf8* pFile, int32 line ) noexcept
     {
         utf8 arrText[LowLevelReportInternal::kAssertTextCapacity];
-        std::snprintf( arrText, sizeof( arrText ), "ASSERT failed\nExpression : %s\nMessage    : %s\nFileName   : %s\nLine       : %d", pExpression, pMessage, pFile, line );
+        (void)std::snprintf( arrText, sizeof( arrText ), "ASSERT failed\nExpression : %s\nMessage    : %s\nFileName   : %s\nLine       : %d", pExpression, pMessage, pFile, line );
         reportLowLevel( LowLevelReportLevel::Error, pFile, line, arrText, SW_ASSERT_LOG_ID );
     }
 
@@ -252,8 +252,8 @@ namespace sw::internal
         utf8 arrMessage[kLowLevelMessageCapacity];
         formatLowLevelMessage( arrMessage, kLowLevelMessageCapacity, "index %zu out of range (size %zu)", index, size );
         // `printAssertFailure` 와 같은 꼴로 stderr 에만 동기로 남긴다 — 멈추기 전에 글이 남아야 하고, 로그로 보내지 않는 것도 `SW_ASSERT` 와 같다.
-        std::fprintf( stderr, "\n[SW_CHECK_INDEX] %s: %s\n  at %s:%d\n", pExpression, arrMessage, pFile, line );
-        std::fflush( stderr );
+        (void)std::fprintf( stderr, "\n[SW_CHECK_INDEX] %s: %s\n  at %s:%d\n", pExpression, arrMessage, pFile, line );
+        (void)std::fflush( stderr );
         return tryCaptureAssert() == false && shouldBreakOnAssert( pExpression, arrMessage, pFile, line );
     }
 } // namespace sw::internal

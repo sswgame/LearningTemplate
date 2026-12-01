@@ -394,7 +394,7 @@ namespace sw
         {
             if ( last - first >= kMinBulkInitializeCount )
             {
-                std::memset( _pData + first, 0, ( last - first ) * sizeof( T ) );
+                std::memset( static_cast<void*>( _pData + first ), 0, ( last - first ) * sizeof( T ) );
                 return;
             }
         }

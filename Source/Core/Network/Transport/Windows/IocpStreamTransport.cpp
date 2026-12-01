@@ -93,7 +93,7 @@ namespace sw
             {
                 TFunction pFunction = nullptr;
                 DWORD     bytes     = 0;
-                if ( WSAIoctl( socket, SIO_GET_EXTENSION_FUNCTION_POINTER, &guid, sizeof( guid ), &pFunction, sizeof( pFunction ), &bytes, nullptr, nullptr ) != 0 )
+                if ( WSAIoctl( socket, SIO_GET_EXTENSION_FUNCTION_POINTER, &guid, sizeof( guid ), static_cast<void*>( &pFunction ), sizeof( pFunction ), &bytes, nullptr, nullptr ) != 0 )
                     return nullptr;
                 return pFunction;
             }

@@ -103,7 +103,7 @@ namespace sw
             {
                 fixed_string<constant::buffer::kMax512> detail;
                 formatstring( detail.data(), detail.capacity(), "%#: %#", layer._sourceName, checked.error().detail() );
-                return unexpected( Error{ checked.error().kind(), checked.error().message().data(), detail } );
+                return unexpected( Error{ checked.error().kind(), checked.error().messageText(), detail } );
             }
             for ( const AssetRegistryEntry& entry : layer._listEntry )
             {

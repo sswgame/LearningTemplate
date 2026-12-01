@@ -93,8 +93,8 @@ namespace sw
         ScopedLock<mutex> lock{ _mutex };
         if ( _pFile != nullptr )
         {
-            std::fflush( _pFile );
-            std::fclose( _pFile );
+            (void)std::fflush( _pFile );
+            (void)std::fclose( _pFile );
             _pFile = nullptr;
         }
         _lastLogHour = -1;
@@ -133,7 +133,7 @@ namespace sw
         {
             if ( _pFile != nullptr )
             {
-                std::fclose( _pFile );
+                (void)std::fclose( _pFile );
                 _pFile = nullptr;
             }
 
@@ -149,9 +149,9 @@ namespace sw
         if ( _pFile == nullptr )
             return;
 
-        std::fputs( record._formatted.c_str(), _pFile );
+        (void)std::fputs( record._formatted.c_str(), _pFile );
         if ( record._level == LogLevel::Error )
-            std::fflush( _pFile );
+            (void)std::fflush( _pFile );
     }
 
     string FileLogOutput::getCurrentLogFilePath()
@@ -169,7 +169,7 @@ namespace sw
         if ( _mutex.try_lock() == false )
             return;
         if ( _pFile != nullptr )
-            std::fflush( _pFile );
+            (void)std::fflush( _pFile );
         _mutex.unlock();
     }
 } // namespace sw

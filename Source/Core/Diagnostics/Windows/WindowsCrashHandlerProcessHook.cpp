@@ -466,10 +466,10 @@ namespace sw
     {
         SetUnhandledExceptionFilter( s_pPreviousFilter );
         s_pPreviousFilter = nullptr;
-        std::signal( SIGABRT, s_pPreviousAbortHandler );
+        (void)std::signal( SIGABRT, s_pPreviousAbortHandler );
         _set_purecall_handler( s_pPreviousPureCallHandler );
         _set_invalid_parameter_handler( s_pPreviousInvalidParameterHandler );
-        _set_abort_behavior( s_previousAbortBehavior & _WRITE_ABORT_MSG, _WRITE_ABORT_MSG );
+        (void)_set_abort_behavior( s_previousAbortBehavior & _WRITE_ABORT_MSG, _WRITE_ABORT_MSG );
 
         if ( s_hReportThread != nullptr )
         {

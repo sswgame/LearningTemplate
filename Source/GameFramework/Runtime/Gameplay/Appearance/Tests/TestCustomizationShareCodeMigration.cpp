@@ -148,7 +148,7 @@ SW_TEST_CASE_F( CustomizationShareCodeMigrationTest, OlderCodesReachCurrentSchem
 {
     AppearanceSelection  upgraded;
     const expected<void> result = AppearanceSelection::decode( makeCode( 0, 0 ), _database, upgraded );
-    SW_REQUIRE_TRUE_MSG( result.has_value(), result.has_value() ? "" : result.error().message().data() );
+    SW_REQUIRE_TRUE_MSG( result.has_value(), result.has_value() ? "" : result.error().messageText() );
     expectUpgraded( upgraded );
     // 음성 대조 — 스키마 판 2 값: Split(→2) 은 지난 판이라 Dye 를 옮기지 않는다(그 판에 Dye 는 없던 이름이다)
     SW_EXPECT_LOG( "AppearanceSelection.SavedValueDropped" ); // 판 1 의 HairTint · 판 2 의 Tint · Dye 는 그 판에 없는 이름이다

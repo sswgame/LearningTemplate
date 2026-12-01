@@ -146,7 +146,7 @@ namespace sw
                 out.appendFormat( "  %# = %#\n", enumerator._name, enumerator._value );
             }
         }
-        std::fwrite( out.c_str(), 1, out.size(), stdout );
-        std::fflush( stdout );
+        (void)std::fwrite( out.c_str(), 1, out.size(), stdout );
+        (void)std::fflush( stdout );
     }
 } // namespace sw

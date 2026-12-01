@@ -128,8 +128,8 @@ namespace sw
 
     void Logger::printAssertFailureToStderr( const utf8* pExpression, const utf8* pMessage, const utf8* pFile, int32 line, [[maybe_unused]] const utf8* pFunction ) noexcept
     {
-        std::fprintf( stderr, "\n[SW_LOG_ASSERT] %s\n  %s\n  at %s:%d\n  in %s\n", pExpression, pMessage, pFile, line, pFunction );
-        std::fflush( stderr );
+        (void)std::fprintf( stderr, "\n[SW_LOG_ASSERT] %s\n  %s\n  at %s:%d\n  in %s\n", pExpression, pMessage, pFile, line, pFunction );
+        (void)std::fflush( stderr );
     }
 
     bool Logger::reportAssertFailure( const utf8* pTag, const utf8* pExpression, const utf8* pMessage, const utf8* pFile, int32 line, [[maybe_unused]] const utf8* pFunction ) noexcept
@@ -184,8 +184,8 @@ namespace sw
             const utf8* pLevelName = event._level == LogLevel::Error ? "Error" : event._level == LogLevel::Warning ? "Warning"
                                                                            : event._level == LogLevel::Info        ? "Info"
                                                                                                                    : "Trace";
-            std::fprintf( stderr, "[%s][%s] %s:%d: %s\n", pLevelName, event._pTag != nullptr ? event._pTag : "", event._pFile != nullptr ? event._pFile : "", event._line, event._pMessage != nullptr ? event._pMessage : "" );
-            std::fflush( stderr );
+            (void)std::fprintf( stderr, "[%s][%s] %s:%d: %s\n", pLevelName, event._pTag != nullptr ? event._pTag : "", event._pFile != nullptr ? event._pFile : "", event._line, event._pMessage != nullptr ? event._pMessage : "" );
+            (void)std::fflush( stderr );
 
             ScopedLock<mutex> lock{ s_backlogMutex };
             pBackend = s_globalBackend.get();

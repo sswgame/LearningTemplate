@@ -478,7 +478,7 @@ namespace sw
         const bool bWritten = pollLocked( session ); // 연결 오류로 끝난 요청의 실패 응답도 여기서 회수한다
         if ( fed.has_value() == false || bWritten == false )
         {
-            failSessionLocked( session, fed.has_value() ? "could not send the request" : fed.error().message().data() ); // 문장은 리터럴이라 널로 끝난다
+            failSessionLocked( session, fed.has_value() ? "could not send the request" : fed.error().messageText() );
             _transport->close( handle, StreamCloseMode::Abort );
             return;
         }

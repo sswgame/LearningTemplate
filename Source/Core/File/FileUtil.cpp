@@ -585,7 +585,7 @@ namespace sw
                 outText.append( arrChunk, readBytes );
         }
         const bool bReadError = std::ferror( pFile ) != 0;
-        std::fclose( pFile );
+        (void)std::fclose( pFile );
         if ( bReadError || bWithinLimit == false )
         {
             outText.clear();
@@ -889,7 +889,7 @@ namespace sw
             FILE* pFile = PlatformFileUtil::openFile( path, "wbx" );
             if ( pFile != nullptr )
             {
-                std::fclose( pFile );
+                (void)std::fclose( pFile );
                 FileUtilInternal::bumpCreationEpoch();
                 PlatformFileUtil::recordFileWritten( path );
                 return path;
