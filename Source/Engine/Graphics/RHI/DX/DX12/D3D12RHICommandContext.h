@@ -83,8 +83,8 @@ namespace sw
         void prepareTextureForUnorderedAccessNative( RHITextureHandle texture ) override;
         /** @brief 텍스처 전이를 `ResourceBarrier` 한 번으로 냅니다(배열 크기만큼씩). 단일 `prepareTextureFor*Native` 도 원소 하나로 이 길을 지난다. */
         void transitionTexturesNative( const RHITextureTransition* pTransition, uint32 count ) override;
-        void drawNative( uint32 vertexCount, uint32 startVertex = 0 ) override;
-        void drawInstancedNative( uint32 vertexCount, uint32 instanceCount, uint32 startVertex = 0, uint32 startInstance = 0 ) override;
+        void drawNative( uint32 vertexCount, uint32 startVertex ) override;
+        void drawInstancedNative( uint32 vertexCount, uint32 instanceCount, uint32 startVertex, uint32 startInstance ) override;
         /** @brief 버퍼의 이번 프레임 슬롯에 씁니다. 이 백엔드의 커맨드 스트림은 버퍼 버전을 갖지 않습니다. */
         void                     updateConstantBufferNative( const RHICheckedBufferWrite& write ) override;
         void                     dispatchComputeNative( uint32 threadGroupCountX, uint32 threadGroupCountY, uint32 threadGroupCountZ ) override;
@@ -92,7 +92,7 @@ namespace sw
         void                     setScissorRectNative( const RHIScissorRect& rect ) override;
         void                     drawIndirectNative( const RHICheckedIndirectArgs& args ) override;
         void                     drawIndexedIndirectNative( const RHICheckedIndirectArgs& args ) override;
-        void                     drawIndexedInstancedNative( uint32 indexCount, uint32 instanceCount, uint32 startIndex = 0, int32 baseVertex = 0, uint32 startInstance = 0 ) override;
+        void                     drawIndexedInstancedNative( uint32 indexCount, uint32 instanceCount, uint32 startIndex, int32 baseVertex, uint32 startInstance ) override;
         void                     dispatchIndirectNative( const RHICheckedIndirectArgs& args ) override;
         void                     beginEventMarker( const utf8* pName ) override;
         void                     writeBreadcrumb( uint32 markerID ) override;

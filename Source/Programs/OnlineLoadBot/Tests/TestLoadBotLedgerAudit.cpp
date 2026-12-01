@@ -57,7 +57,7 @@ namespace
             }
             return ServiceRecordReader::readPage( _inner, table, query._keyPrefix, query._cursorKey, query._maxCount, query._order, outListRecord )._result;
         }
-        ServiceStoreResult commit( const ServiceTransaction& transaction, ServiceCommitInfo* pOutInfo = nullptr ) override { return ServiceCommitRunner::commitOnce( _inner, transaction, pOutInfo ); }
+        ServiceStoreResult commit( const ServiceTransaction& transaction, ServiceCommitInfo* pOutInfo ) override { return ServiceCommitRunner::commitOnce( _inner, transaction, pOutInfo ); }
 
     private:
         IServiceStoreConnection& _inner;

@@ -953,7 +953,7 @@ namespace sw
         const uint32 sourceIndex = cmd.bindTextureParameter( EngineTextureRole::SceneDepth, sourceSRV );
         static_assert( sizeof( sourceIndex ) == shaderslot::GPUStructSize::findBytes( "engine/shaders/depth_history.hlsl", shaderslot::cbname::kRootConstants ),
                        "depth_history.hlsl 의 루트 상수와 크기가 같아야 한다(shaderslot::kGPUStructSizes)" );
-        cmd.setGraphicsRootConstants( 1, &sourceIndex );
+        cmd.setGraphicsRootConstants( 1, &sourceIndex, 0 );
         cmd.draw( 3, 0 );
         cmd.endRenderPass();
     }
@@ -1175,7 +1175,7 @@ namespace sw
                 // 앞 단계가 쓴 목록을 다음 단계가 읽는다(상태는 그대로 UAV).
                 graphContext.uavBarrier( RenderGraphBufferUAV{ FrameResource::cullVisibleInstances() }, 0 );
                 const RootConstants constants{ batch._batchIndex, static_cast<uint32>( stage._kind ), stage._span };
-                _pCmd->setComputeRootConstants( sizeof( constants ) / sizeof( uint32 ), &constants );
+                _pCmd->setComputeRootConstants( sizeof( constants ) / sizeof( uint32 ), &constants, 0 );
                 _pCmd->dispatchThreads( stage._threadCount, 1, 1 );
             }
         }

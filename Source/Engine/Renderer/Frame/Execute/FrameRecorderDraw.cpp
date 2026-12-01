@@ -727,7 +727,7 @@ namespace sw
         // 끝 칸은 화면 회전 수(g_SwSurfaceQuarterTurns, fullscreen.hlsli)다. 미리 돌린 백버퍼에 쓰는 풀스크린 그리기만 0 이 아니다.
         const uint32 arrDrawRootConstant[] = { context._drawMaterialCount, constant::invalid_index::kUint32, 0u, surfaceQuarterTurns };
         context._pCmd->setGraphicsRootConstants( static_cast<uint32>( sizeof( arrDrawRootConstant ) / sizeof( arrDrawRootConstant[0] ) ),
-                                                 arrDrawRootConstant );
+                                                 arrDrawRootConstant, 0 );
 
         // 앞 드로우가 이미 올린 슬롯에 다른 값을 다시 쓰지 않는다 — GPU 가 나중에 읽는 DX12 · Vulkan 에서는 그 패스의 모든 드로우가 마지막 값을 본다
         // (데칼 여럿이 마지막 데칼의 상자로 그려졌다). 그리기마다 값이 바뀌는 반복(데칼 · 후처리 머티리얼 · 그림자 타일)은 여기서 새 슬롯을 받는다.
@@ -1069,7 +1069,7 @@ namespace sw
         // 묶음이 압축 구간으로 빈틈없이 나뉘면 구간마다 살아남은 인자만 개수 버퍼로 그린다 — 아니면(구간 밖 배치가 섞였거나 패스가 더 잘게 끊었다) 원래 인자를 그대로 그린다.
         if ( scene.hasCompactSegments() == false || GPUScene::isCompactSegmentSpan( scene.getCompactSegmentCounts(), firstArg, groupCount ) == false )
         {
-            context._pCmd->drawIndexedIndirect( argsBuffer, ( argsBase + firstArg ) * kStride, groupCount );
+            context._pCmd->drawIndexedIndirect( argsBuffer, ( argsBase + firstArg ) * kStride, groupCount, nullptr, 0 );
             return;
         }
         for ( uint32 head = firstArg; head < firstArg + groupCount; head += scene.getCompactSegmentCounts()[head] )
@@ -1248,7 +1248,7 @@ namespace sw
                 }
                 static_assert( sizeof( constants._arrDword ) == shaderslot::GPUStructSize::findBytes( "engine/shaders/layer_bake.hlsl", shaderslot::cbname::kRootConstants ),
                                "layer_bake.hlsl 의 루트 상수와 크기가 같아야 한다(shaderslot::kGPUStructSizes)" );
-                _pCmd->setGraphicsRootConstants( TextureLayerBakeConstants::kRootDwordCount, constants._arrDword );
+                _pCmd->setGraphicsRootConstants( TextureLayerBakeConstants::kRootDwordCount, constants._arrDword, 0 );
                 _pCmd->draw( 3, 0 );
                 _pCmd->endRenderPass();
                 pSourceAlbedo  = arrTarget[targetSet][0];

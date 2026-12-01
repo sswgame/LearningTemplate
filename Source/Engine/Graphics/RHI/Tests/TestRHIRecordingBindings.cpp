@@ -104,7 +104,7 @@ SW_TEST_CASE( RHIRecordingBindingsTest, AnotherPipelineClearsTheSlots )
     context.bindStructuredBuffer( RHIBufferSRVIndex{ 7 }, 4 );
     (void)context.bindTextureParameter( RHITextureParameter::materialSlot( 0 ), RHITextureSRVIndex{ 9 } );
     context.bindConstantBuffer( RHIBufferSRVIndex{ 3 }, 0 );
-    context.setVertexBuffer( 0, RHIBufferHandle{ 5 }, 12 );
+    context.setVertexBuffer( 0, RHIBufferHandle{ 5 }, 12, 0 );
     SW_EXPECT_EQUAL( size_t{ 2 }, takeChanges( slots, RHIShaderSlotKind::ShaderResource ).size() );
 
     context.setPipelineState( RHIPipelineStateHandle{ 10 } );
@@ -153,12 +153,12 @@ SW_TEST_CASE( RHIRecordingBindingsTest, RootConstantOverflowIsRejected )
     }
     RHIRootConstants& constants = context.getBindings().getRootConstants( RHIBindPoint::Graphics );
 
-    context.setGraphicsRootConstants( shaderslot::kRootConstantDwords, arrValue ); // 꽉 찬 블록은 된다
+    context.setGraphicsRootConstants( shaderslot::kRootConstantDwords, arrValue, 0 ); // 꽉 찬 블록은 된다
     SW_EXPECT_EQUAL( 0x5Au, constants._arrDword[0] );
     constants.markFlushed();
     arrValue[0] = 1u;
     SW_EXPECT_LOG( "RHI.RootConstantsOverflow" );
-    context.setGraphicsRootConstants( shaderslot::kRootConstantDwords + 1u, arrValue );
+    context.setGraphicsRootConstants( shaderslot::kRootConstantDwords + 1u, arrValue, 0 );
     context.setGraphicsRootConstants( 2, arrValue, shaderslot::kRootConstantDwords - 1u );
     context.setGraphicsRootConstants( 1, arrValue, 0xFFFFFFFFu );
     SW_EXPECT_EQUAL( 0x5Au, constants._arrDword[0] );
@@ -224,11 +224,11 @@ SW_TEST_CASE( RHIRecordingBindingsTest, DrawReportsRootConstantsTheShaderDoesNot
     const uint32 arrValue[2]{ 3u, 4u };
 
     graphics.beginPipeline( 2 ); // 두 칸을 읽는 셰이더를 건 것과 같다(가짜 팩토리는 리플렉션이 없다)
-    context.setGraphicsRootConstants( 2, arrValue );
+    context.setGraphicsRootConstants( 2, arrValue, 0 );
     context.draw( 3, 0 ); // 맞으면 알리지 않는다
 
     graphics.beginPipeline( 3 );
-    context.setGraphicsRootConstants( 2, arrValue );
+    context.setGraphicsRootConstants( 2, arrValue, 0 );
     SW_EXPECT_LOG( "RHI.RootConstantsMismatch" );
     context.draw( 3, 0 );
 }
@@ -324,9 +324,9 @@ SW_TEST_CASE( RHIRecordingBindingsTest, IndirectIndexedDrawNeedsZeroIndexOffset 
     context.beginRenderPass( makeBackBufferPass() );
     SW_EXPECT_LOG( "RHI.IndirectIndexOffset" );
     context.setIndexBuffer( RHIBufferHandle{ 3 }, 4, 64 );
-    context.drawIndexedIndirect( RHIBufferHandle{ 5 } );
+    context.drawIndexedIndirect( RHIBufferHandle{ 5 }, 0, 1, nullptr, 0 );
     SW_EXPECT_EQUAL( 0u, context._drawNativeCount );
     context.setIndexBuffer( RHIBufferHandle{ 3 }, 4, 0 );
-    context.drawIndexedIndirect( RHIBufferHandle{ 5 } );
+    context.drawIndexedIndirect( RHIBufferHandle{ 5 }, 0, 1, nullptr, 0 );
     SW_EXPECT_EQUAL( 1u, context._drawNativeCount );
 }
