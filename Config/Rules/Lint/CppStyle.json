@@ -6,9 +6,6 @@
                             "rebase", "budget", "^milliseconds$", "^kGraphMaxMilliseconds$", "^kMax(?:Latency|Jitter)Milliseconds$", "^kBlockSeconds$", "^clipSeconds$",
                             "^kSmoothingReferenceSeconds$", "^kFinishTimedWaitSeconds$", "^kIntervalSeconds$", "^interval$", "^tickInterval$", "^tickSeconds$", "^emitSeconds$"],
     "_durationFloat": {
-        "Source/Engine/Animation/": "Duration 이전 전 (1 곳) — 칸 · 상수 · 인자를 Duration 으로 옮기면 줄을 지운다",
-        "Source/Engine/Animation/Component/": "Duration 이전 전 (1 곳) — 칸 · 상수 · 인자를 Duration 으로 옮기면 줄을 지운다",
-        "Source/Engine/Animation/Scene/": "Duration 이전 전 (4 곳) — 칸 · 상수 · 인자를 Duration 으로 옮기면 줄을 지운다",
         "Source/Engine/Character/PairedAnimation/": "Duration 이전 전 (1 곳) — 칸 · 상수 · 인자를 Duration 으로 옮기면 줄을 지운다",
         "Source/GameFramework/Kits/Genre/Horror/AsymmetricHorror/": "Duration 이전 전 (2 곳) — 칸 · 상수 · 인자를 Duration 으로 옮기면 줄을 지운다",
         "Source/GameFramework/Kits/Genre/Simulation/ThemePark/": "Duration 이전 전 (3 곳) — 칸 · 상수 · 인자를 Duration 으로 옮기면 줄을 지운다",

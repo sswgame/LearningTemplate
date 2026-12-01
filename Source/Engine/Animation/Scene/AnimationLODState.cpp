@@ -3,6 +3,7 @@
 #include "Engine/Animation/Scene/AnimationLODState.h"
 
 #include "Core/Algorithm/VectorUtil.h"
+#include "Core/Foundation/Duration.h"
 #include "Core/Log/Logger.h"
 #include "Core/Math/Frustum.h"
 #include "Core/Math/MathUtil.h"
@@ -106,7 +107,7 @@ namespace sw
         state._bVisible        = bVisible ? SW_TRUE : SW_FALSE;
         state._screenSize      = bVisible ? screenSize : 0.0f;
         state._significance    = state._screenSize;
-        state._nodeFadeSeconds = settings._nodeFadeSeconds.toSecondsFloat32(); // 상태는 프레임마다 float 로 읽는다
+        state._nodeFadeSeconds = settings._nodeFadeSeconds;
         if ( settings._listRateLevel.empty() == false )
         {
             const uint32                 levelIndex = settings.selectRateLevel( state._screenSize );
@@ -145,15 +146,15 @@ namespace sw
         _updateRateDivisor = budgetedDivisor;
     }
 
-    void AnimationLODFade::update( bool bOn, float32 deltaSeconds, float32 fadeSeconds )
+    void AnimationLODFade::update( bool bOn, float32 deltaSeconds, Duration fadeSeconds )
     {
         const float32 target = bOn ? 1.0f : 0.0f;
-        if ( fadeSeconds <= 0.0f )
+        if ( fadeSeconds <= Duration::zero() )
         {
             _weight = target;
             return;
         }
-        const float32 step = MathUtil::max( deltaSeconds, 0.0f ) / fadeSeconds;
+        const float32 step = MathUtil::max( deltaSeconds, 0.0f ) / fadeSeconds.toSecondsFloat32(); // 가중치 누적이 deltaTime(float) 걸음이라 여기서 초로 바꾼다
         _weight            = bOn ? MathUtil::min( _weight + step, target ) : MathUtil::max( _weight - step, target );
     }
 
