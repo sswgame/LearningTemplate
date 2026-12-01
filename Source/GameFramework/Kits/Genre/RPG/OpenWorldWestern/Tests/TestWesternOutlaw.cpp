@@ -30,7 +30,7 @@ namespace
 {
     constexpr const utf8* kOutlawXML = R"(<WesternCatalog currency="Dollar" extraHitPenalty="1">
   <Crime id="theft" reportTimeSeconds="1" bounty="25" wanted="1" honor="-20"/>
-  <Region id="frontier" wantedCooldown="2" disguiseScale="2" maskedBountyScale="0.5" bountyDecayPerDay="5" maxWanted="3"/>
+  <Region id="frontier" wantedCooldownSeconds="2" disguiseScale="2" maskedBountyScale="0.5" bountyDecayPerDay="5" maxWanted="3"/>
   <Pursuit level="1" name="Search" lawmen="2"/>
   <Honor min="-1000" max="1000" start="0">
     <Tier name="Outlaw" min="-1000" discount="-0.1" flag="honor_low"/>

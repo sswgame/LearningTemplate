@@ -259,7 +259,7 @@ namespace sw
         PROPERTY( Required, Min = 0.0 )
         float32 _repeatRideChoicePenalty{ 1.5f }; ///< 방금 탄 놀이기구의 점수 감점(같은 것만 타지 않게)
         PROPERTY( Required, Min = 0.0 )
-        float32 _minWalkSeconds{ 0.5f }; ///< 아무리 가까워도 걷는 데 드는 시간(s)
+        Duration _minWalkSeconds{ Duration::fromMilliseconds( 500 ) }; ///< 아무리 가까워도 걷는 데 드는 시간
         PROPERTY( Required, Min = 0.0 )
         float32 _ratingPerOpenRide{ 25.0f }; ///< 열린 놀이기구 하나가 평가에 더하는 점수
         PROPERTY( Required, Min = 0 )

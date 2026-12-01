@@ -612,7 +612,7 @@ namespace sw
                         break;
                     }
                     building._walkerTimer += deltaTime * building._efficiency;
-                    const bool bShouldSpawnServiceWalker = building._walkerTimer >= def._walkerInterval && building._activeWalkerCount == 0 && building.hasRoadAccess();
+                    const bool bShouldSpawnServiceWalker = building._walkerTimer >= static_cast<float32>( def._walkerIntervalSeconds.toSeconds() ) && building._activeWalkerCount == 0 && building.hasRoadAccess();
                     if ( bShouldSpawnServiceWalker )
                     {
                         building._walkerTimer = 0.0f;
@@ -658,7 +658,7 @@ namespace sw
                         }
                     }
                     building._walkerTimer += deltaTime * building._efficiency;
-                    const bool bShouldSpawnTrader = building._walkerTimer >= def._walkerInterval && building._activeWalkerCount == 0 && building._stock.isEmpty() == false &&
+                    const bool bShouldSpawnTrader = building._walkerTimer >= static_cast<float32>( def._walkerIntervalSeconds.toSeconds() ) && building._activeWalkerCount == 0 && building._stock.isEmpty() == false &&
                                                     building.hasRoadAccess();
                     if ( bShouldSpawnTrader )
                     {
@@ -954,7 +954,7 @@ namespace sw
     bool CitySimulation::isHouseServed( const CityBuilding& house, int32 serviceIndex ) const
     {
         const bool bKnown = 0 <= serviceIndex && static_cast<size_t>( serviceIndex ) < house._listServiceTime.size();
-        return bKnown && _time - house._listServiceTime[static_cast<size_t>( serviceIndex )] <= _settings._serviceDuration;
+        return bKnown && _time - house._listServiceTime[static_cast<size_t>( serviceIndex )] <= static_cast<float32>( _settings._serviceDurationSeconds.toSeconds() );
     }
 
     bool CitySimulation::hasReachedHouseLevel( const CityBuilding& house, int32 level ) const
@@ -988,7 +988,8 @@ namespace sw
             }
             return total;
         }();
-        const bool bAttractive = _workforce < jobs + _settings._immigrationJobMargin || ( _workforce > 0 && static_cast<float32>( _workforce - _employed ) / static_cast<float32>( _workforce ) < _settings._immigrationMaxIdleRatio );
+        const float32 evolveDelay = static_cast<float32>( _settings._evolveDelaySeconds.toSeconds() ); // 누적기 _evolveTimer 가 float 라 한 번만 되돌린다
+        const bool    bAttractive = _workforce < jobs + _settings._immigrationJobMargin || ( _workforce > 0 && static_cast<float32>( _workforce - _employed ) / static_cast<float32>( _workforce ) < _settings._immigrationMaxIdleRatio );
         for ( int32 buildingIndex = 0; buildingIndex < static_cast<int32>( _listBuilding.size() ); ++buildingIndex )
         {
             CityBuilding& house = _listBuilding[static_cast<size_t>( buildingIndex )];
@@ -1002,7 +1003,7 @@ namespace sw
             if ( bCanImmigrate )
             {
                 house._immigrationTimer += deltaTime;
-                if ( house._immigrationTimer >= _settings._immigrationInterval )
+                if ( house._immigrationTimer >= static_cast<float32>( _settings._immigrationIntervalSeconds.toSeconds() ) )
                 {
                     house._immigrationTimer = 0.0f;
                     ++house._population;
@@ -1013,7 +1014,7 @@ namespace sw
 
             const bool bCanEvolve = hasReachedHouseLevel( house, house._level + 1 );
             house._evolveTimer    = bCanEvolve ? house._evolveTimer + deltaTime : 0.0f;
-            if ( house._evolveTimer >= _settings._evolveDelay )
+            if ( house._evolveTimer >= evolveDelay )
             {
                 ++house._level;
                 house._evolveTimer = 0.0f;
@@ -1022,7 +1023,7 @@ namespace sw
             }
             const bool bLosing  = house._level > 0 && hasReachedHouseLevel( house, house._level ) == false;
             house._devolveTimer = bLosing ? house._devolveTimer + deltaTime : 0.0f;
-            if ( house._devolveTimer >= _settings._evolveDelay )
+            if ( house._devolveTimer >= evolveDelay )
             {
                 --house._level;
                 house._devolveTimer = 0.0f;

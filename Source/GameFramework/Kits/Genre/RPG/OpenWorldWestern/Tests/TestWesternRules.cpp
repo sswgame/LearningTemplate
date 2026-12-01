@@ -31,7 +31,7 @@ namespace
   <Crime id="theft" reportTimeSeconds="10" bounty="5" wanted="1" honor="-5"/>
   <Crime id="murder" reportTimeSeconds="20" bounty="51" wanted="2" honor="-40"/>
   <Crime id="littering" reportTimeSeconds="0" bounty="1" wanted="0"/>
-  <Region id="lemoyne" wantedCooldown="60" disguiseScale="2" maskedBountyScale="0.5" bountyDecayPerDay="1" maxWanted="3"/>
+  <Region id="lemoyne" wantedCooldownSeconds="60" disguiseScale="2" maskedBountyScale="0.5" bountyDecayPerDay="1" maxWanted="3"/>
   <Pursuit level="3" name="Manhunt" lawmen="8" shootOnSight="true"/>
   <Pursuit level="1" name="Search" lawmen="2"/>
   <Honor min="-1000" max="1000" start="0">

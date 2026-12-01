@@ -6,6 +6,7 @@
 #include "Core/Container/string.h"
 #include "Core/Container/vector.h"
 #include "Core/Foundation/Constants.h"
+#include "Core/Foundation/Duration.h"
 #include "Core/Foundation/Macros.h"
 #include "Core/Foundation/TypeAliases.h"
 #include "Core/Math/Math.h"
@@ -129,7 +130,7 @@ namespace sw
         PROPERTY( Min = 0.01, Units = m )
         float32 _blockHeight{ 1.0f }; ///< 모델이 없는 건물을 그리는 색 상자의 높이(집은 빈 땅의 높이 — 사는 집은 단계가 정한다)
         PROPERTY( Min = 0.5 )
-        float32 _walkerInterval{ 6.0f }; ///< 일꾼을 내보내는 간격(초)
+        Duration _walkerIntervalSeconds{ Duration::fromSeconds( 6 ) }; ///< 일꾼을 내보내는 간격
         PROPERTY( Min = 1, Max = 6 )
         int32 _size{ 1 };
         PROPERTY( Min = 0 )
@@ -204,9 +205,9 @@ namespace sw
         PROPERTY( Required, Min = 0.0, Max = 1.0 )
         float32 _workerRatio{}; ///< 인구 중 일하는 사람의 비율
         PROPERTY( Required, Min = 0.0 )
-        float32 _serviceDuration{}; ///< 서비스를 받은 뒤 그 효과가 남아 있는 시간(초)
+        Duration _serviceDurationSeconds{}; ///< 서비스를 받은 뒤 그 효과가 남아 있는 시간
         PROPERTY( Required, Min = 0.0 )
-        float32 _immigrationInterval{}; ///< 빈 집 하나에 한 사람이 들어오는 간격
+        Duration _immigrationIntervalSeconds{}; ///< 빈 집 하나에 한 사람이 들어오는 간격
         PROPERTY( Required, Min = 0 )
         int32 _immigrationJobMargin{}; ///< 일할 사람이 일자리 + 이 수보다 적으면 사람이 온다
         PROPERTY( Required, Min = 0.0, Max = 1.0 )
@@ -218,7 +219,7 @@ namespace sw
         PROPERTY( Required, Min = 0.0 )
         float32 _floodFertilityMax{}; ///< 범람 한 번이 정하는 땅 힘의 상한
         PROPERTY( Required, Min = 0.0 )
-        float32 _evolveDelay{}; ///< 조건이 이만큼 이어져야 집 단계가 오르내린다
+        Duration _evolveDelaySeconds{}; ///< 조건이 이만큼 이어져야 집 단계가 오르내린다
         PROPERTY( Required, Min = 0.0 )
         float32 _wagePerWorkerPerMonth{};
         PROPERTY( Required, Min = 0.001 )

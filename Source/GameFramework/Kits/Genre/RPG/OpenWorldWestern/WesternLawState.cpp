@@ -153,11 +153,12 @@ namespace sw
             const WesternRegionDef* pRegion = _pCatalog->findRegion( record._regionID );
             if ( pRegion == nullptr )
                 continue;
-            const float32 scale = _bDisguised != SW_FALSE ? pRegion->_disguiseScale : 1.0f;
+            const float32 scale    = _bDisguised != SW_FALSE ? pRegion->_disguiseScale : 1.0f;
+            const float32 cooldown = static_cast<float32>( pRegion->_wantedCooldownSeconds.toSeconds() ); // 누적기 _unseenTime 이 float 라 이 한 자리에서만 되돌린다
             record._unseenTime += deltaTime * scale;
-            while ( record._wantedLevel > 0 && record._unseenTime >= pRegion->_wantedCooldown )
+            while ( record._wantedLevel > 0 && record._unseenTime >= cooldown )
             {
-                record._unseenTime -= pRegion->_wantedCooldown;
+                record._unseenTime -= cooldown;
                 setWantedLevel( record, record._wantedLevel - 1 );
                 pushEvent( WesternLawEvent::Kind::WantedLowered, record._regionID, record._wantedLevel );
             }

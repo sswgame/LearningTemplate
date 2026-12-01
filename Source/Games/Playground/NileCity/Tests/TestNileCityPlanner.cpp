@@ -19,7 +19,7 @@ using namespace sw;
 namespace
 {
     constexpr const utf8* kNileCityXML = R"(<CityCatalog roadCost="1">
-  <Rules walkerSpeed="2.5" workerRatio="0.4" serviceDuration="30" immigrationInterval="1.5" immigrationJobMargin="4" immigrationMaxIdleRatio="0.25" floodFertilityStart="0.8" floodFertilityMin="0.4" floodFertilityMax="1" evolveDelay="3" wagePerWorkerPerMonth="0.5" fixedStep="0.25" serviceReach="2" goodsPerFourPeople="1" randomSeed="3100" currency="Deben"/>
+  <Rules walkerSpeed="2.5" workerRatio="0.4" serviceDurationSeconds="30" immigrationIntervalSeconds="1.5" immigrationJobMargin="4" immigrationMaxIdleRatio="0.25" floodFertilityStart="0.8" floodFertilityMin="0.4" floodFertilityMax="1" evolveDelaySeconds="3" wagePerWorkerPerMonth="0.5" fixedStep="0.25" serviceReach="2" goodsPerFourPeople="1" randomSeed="3100" currency="Deben"/>
   <Terrain id="Grass" name="Grass" color="1,1,1,1"/>
   <Terrain id="Sand" name="Sand" color="1,1,1,1"/>
   <Terrain id="Floodplain" name="Floodplain" color="1,1,1,1" flood="true"/>
