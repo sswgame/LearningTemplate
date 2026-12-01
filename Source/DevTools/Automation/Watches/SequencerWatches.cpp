@@ -10,7 +10,6 @@
 #include "Core/Math/MathUtil.h"
 #include "Core/String/StringUtil.h"
 
-#include "Engine/Automation/Scenario/ScenarioPlayback.h"
 #include "Engine/Automation/Watch/AutomationWatchComponent.h"
 #include "Engine/Automation/Watch/AutomationWatchRegistry.h"
 #include "Engine/Config/EngineConfig.h"

@@ -535,11 +535,6 @@
 		<entry source="Save pose" text="포즈 저장" />
 		<entry source="Save thumbnail" text="썸네일 저장" />
 		<entry source="Scale" text="크기" />
-		<entry source="Scenario" text="시나리오" />
-		<entry source="Scenario played when the start frame is crossed. Type its asset id or drop it from the content browser."
-		       text="시작 프레임을 지날 때 재생할 시나리오입니다. 에셋 id 를 치거나 콘텐츠 브라우저에서 끌어다 놓습니다." />
-		<entry source="Scenario played when the start frame is crossed. Type its resource id or drop it from the content browser."
-		       text="시작 프레임을 지날 때 재생할 시나리오입니다. 리소스 id 를 치거나 콘텐츠 브라우저에서 끌어다 놓습니다." />
 		<entry source="Schedule system" text="일정 시스템" />
 		<entry source="Scope (all or server kind)" text="범위(all 또는 서버 종류)" />
 		<entry source="Seconds" text="초" />

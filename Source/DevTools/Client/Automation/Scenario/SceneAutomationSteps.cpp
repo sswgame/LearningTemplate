@@ -1,13 +1,12 @@
 /**
  * @file SceneAutomationSteps.cpp
- * @brief 시나리오가 씬과 연출을 다루는 단계입니다 — 데모 · 어트랙트 · 튜토리얼 재생(`ScenarioPlayback`)이 쓰는 것.
+ * @brief 시나리오가 씬과 연출을 다루는 단계입니다.
  * @details - `<LoadScene path="game/x/maps/a.scene.xml" timeoutFrames="600"/>`: 씬 로드를 요청하고 그 씬이 활성이 될 때까지 시나리오 시계를 붙잡는다(못 열면 실패).
  *          - 감시 값 `Scene.ActivePath`: 활성 씬이 온 에셋 경로다. `<Expect watch="Scene.ActivePath" isAsset="guid:…"/>` 로 세이브 불러오기가 찍은 씬으로 옮겼는지 본다(감사 G-7).
  *          - `<PlaySequence object="Intro"/>`: 활성 씬의 그 이름 오브젝트에 붙은 시퀀스(`SequencePlayerComponent`)를 처음부터 재생한다.
  *            재생 칸 `rate`(0 보다 큰 속도) · `direction`(Forward · Reverse = 끝에서 거꾸로) · `loop`(Once · Loop · PingPong) · `movement`(Free · Blocked · Confined) · `rangeStart` · `rangeEnd` 는 그 재생에 건다(비우면 씬 값).
  *          - `<WaitSequence object="Intro" timeoutFrames="1800"/>`: 그 시퀀스가 끝날 때까지 붙잡는다(언리얼 Sequencer 의 Play → Wait 같은 쌍).
  *          - `<SkipSequence object="Intro"/>`: 재생 중인 그 시퀀스를 끝으로 건너뛴다(언리얼 `GoToEndAndStop` — 끝 상태 적용, 정상 끝). 재생 중이 아니면 실패다.
- *          시퀀스 안에서 게임 행동을 끼우는 쪽(시퀀서 이벤트 트랙이 시나리오를 부르는 것)은 `ScenarioPlayback::play` 를 부른다.
  */
 #include "pch.h"
 

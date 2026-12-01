@@ -105,10 +105,6 @@
 		<entry key="Enum.SequenceItemField.Preset.Tooltip"
 		       text="対象オブジェクトが着る外見プリセットの ID です。"
 		       sourceHash="8925b878bba0302e" />
-		<entry key="Enum.SequenceItemField.Scenario" text="シナリオ" sourceHash="8a0834f3db621caf" />
-		<entry key="Enum.SequenceItemField.Scenario.Tooltip"
-		       text="開始フレームを過ぎたときに再生するシナリオです。アセット ID を入力するか、コンテンツブラウザーからドロップしてください。"
-		       sourceHash="6e73bcd742ef07f9" />
 		<entry key="Enum.SequenceItemField.Sound" text="サウンド" sourceHash="2593d0c70a1c5074" />
 		<entry key="Enum.SequenceItemField.Sound.Tooltip"
 		       text="開始フレームを過ぎたときに送り、区間が終わると止めるオーディオイベントです。"

@@ -30,6 +30,16 @@ namespace sw
     class GameInstance;
     class ReplayPlayer;
 
+    /** @brief 마지막 재생이 멈춘 까닭입니다(`ReplaySubsystem::getLastPlaybackEnd`). 시나리오 `<ReplayPlay>` 가 판정에 쓴다. */
+    enum class ReplayPlaybackEnd : uint8
+    {
+        None,         ///< 멈춘 재생이 없다(틀고 있거나 튼 적이 없다)
+        Finished,     ///< 끝 틱까지 기록과 같았다
+        Diverged,     ///< 상태 해시가 기록과 갈라졌다(`Replay.Diverged`)
+        SceneChanged, ///< 활성 장면이 바뀌었다
+        Stopped,      ///< 부른 쪽이 멈췄다(`stopPlayback` · 새 재생 · 종료)
+    };
+
     /**
      * @class ReplaySubsystem
      * @brief 게임 인스턴스 하나의 리플레이 기록 세션입니다(`game::findSubsystem<ReplaySubsystem>()`).
@@ -69,6 +79,8 @@ namespace sw
         uint32 getRecordingStartTick() const;
         /** @brief 지금까지 기록한 덩이 수입니다. 기록 중이 아니면 0 입니다. */
         size_t getRecordedChunkCount() const;
+        /** @brief 기록을 시작한 뒤 돈 조종 틱 수입니다. 기록 중이 아니면 0 입니다(시나리오 `<ReplayRecord ticks>` 가 기다린다). */
+        uint32 getRecordedTickCount() const;
 
         /**
          * @brief @p file 을 활성 장면에 틉니다(언리얼 `UReplaySubsystem::PlayReplay` 자리). 기록을 시작한 틱의 키로 되돌린 뒤 프레임마다 기록 틱 하나를 기록 dt 로 돈다.
@@ -100,6 +112,8 @@ namespace sw
         bool isPlaying() const { return _pPlayback != nullptr; }
         /** @brief 트는 재생기입니다. 틀고 있지 않으면 nullptr 입니다. */
         const ReplayPlayer* findPlayer() const;
+        /** @brief 마지막 재생이 멈춘 까닭입니다. 새 재생을 시작하면 `None` 으로 돌아간다. */
+        ReplayPlaybackEnd getLastPlaybackEnd() const { return _lastPlaybackEnd; }
 
         /**
          * @brief 디스크의 `.swreplay` 를 이 빌드의 리플레이로 읽습니다(빌드 id 대조, `ReplayFile::read`). 재생 막대의 불러오기와 개발 명령 `replay.play` 가 쓴다.
@@ -125,6 +139,8 @@ namespace sw
         void recordSeed( uint32 seed );
         /** @brief 재생 프레임 하나입니다. 끝 · 갈라짐 · 장면 바뀜이면 재생을 멈춥니다. */
         void updatePlayback();
+        /** @brief 틀고 있으면 멈추고 그 까닭을 @p end 로 남깁니다. */
+        void endPlayback( ReplayPlaybackEnd end );
         /**
          * @brief 첫 씬이 서고 맡긴 씬 이동이 없으면 명령줄 요청을 겁니다(기록 시작 또는 파일을 읽어 재생). 아직이면 다음 프레임에 다시 본다.
          * @details 요청을 지키지 못하면(파일 거절 · 시작 실패) 오류를 남기고 프로세스를 끝낸다 — 재생 파일 거절은 `LoadError`, 기록 시작 실패는 `Failed`.
@@ -142,7 +158,8 @@ namespace sw
         unique_ptr<Recording> _pRecording; ///< 기록 중이 아니면 비었다
         unique_ptr<Playback>  _pPlayback;  ///< 틀고 있지 않으면 비었다
         WorldSeedSink         _seedSink;
-        AbsolutePath          _launchRecordPath;   ///< 명령줄 기록을 시작했으면 끝날 때 쓸 파일(`-replayRecord`)이다. 아니면 비었다
+        AbsolutePath          _launchRecordPath; ///< 명령줄 기록을 시작했으면 끝날 때 쓸 파일(`-replayRecord`)이다. 아니면 비었다
+        ReplayPlaybackEnd     _lastPlaybackEnd;
         uint8                 _bLaunchPending : 1; ///< 명령줄 요청을 아직 걸지 않았다(첫 씬을 기다린다)
         uint8                 _bExitAfterPlay : 1; ///< 명령줄 재생이 끝나면 프로세스를 끝낸다(`-replayExit`)
     };
