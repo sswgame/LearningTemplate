@@ -164,8 +164,7 @@ namespace sw
         };
     } // namespace
 
-    // 일반 풀스크린 패스는 테이블의 플래그로 고르고, 전용 실행 코드가 있는 패스만 아래 switch 의 case 를 가진다(짧은 디스패처라 나누지 않는다).
-    // 열거자를 추가하고 case 를 빠뜨리면 -Wswitch-enum 이 이 함수를 알려 준다.
+    // 실행 함수는 종류 → 함수 표(`PassExecutorTable`)에서 배열 칸 하나로 찾는다. 뷰 패스 종류를 더하고 칸을 빠뜨리면 `findPassExecutor` 의 static_assert 가 멈춘다.
     void FrameRecorder::executePass( FramePassContext& context, const RenderGraphPassDesc& passDesc )
     {
         SW_PROFILE_SCOPE( "RT.Pass.execute" );
@@ -215,202 +214,123 @@ namespace sw
         if ( bMissingDeclaredColor )
             return;
         const PassExecuteInput input{ context, passType, passDesc, declaredColor, passDepth, info.usesTransparentBatch() };
-        if ( info.isGenericFullscreen() )
-        {
-            executeGenericFullscreenPass( input );
-        }
+        const PassExecutor     executor = findPassExecutor( passType );
+        if ( executor != nullptr )
+            ( this->*executor )( input );
         else
-        {
-            switch ( passType )
-            {
-                case RenderPassKind::Shadow:
-                {
-                    // 클리어 값은 실제로 바인딩하는 뎁스 첨부의 선언에서 읽는다(이름 ShadowMap 으로 찾지 않는다).
-                    // 깊이 첨부의 역할이 그릴 타일을 고른다 — ShadowMap 이면 방향광 캐스케이드, LocalShadowMap 이면 점광 · 스폿 타일(아틀라스 둘, 감사 RN-4).
-                    // 그림자 캐시 층은 점광 · 스폿 아틀라스 패스 앞에 다시 그리고(다른 깊이 대상이다) 셰이더 읽기로 돌린다 — 렌더 패스 안에서는 상태를 바꿀 수 없다.
-                    const bool bShadows     = _pActiveView->_settings._bShadows == SW_TRUE;
-                    const bool bLocalShadow = passDesc._resolvedDepthRole == EngineTextureRole::LocalShadowMap;
-                    const bool bCacheLayer  = bShadows && bLocalShadow && prepareShadowCacheLayer( context, passDepth, input._bTransparentBatch );
-                    beginDepthOnlyPass( context, passDepth, getColorLoadFor( passDepth ) );
-                    // 그림자를 끈 뷰는 지우기만 한다. 깊이 1(가장 멀다)이면 모두 빛을 받는다.
-                    if ( bShadows && bLocalShadow )
-                        drawLocalShadowTiles( context, input._bTransparentBatch, bCacheLayer );
-                    else if ( bShadows )
-                        drawCascadeShadowTiles( context, input._bTransparentBatch );
-                    context.endRenderPass();
-                    break;
-                }
-                case RenderPassKind::DepthPrepass:
-                {
-                    beginDepthOnlyPass( context, passDepth, getColorLoadFor( passDepth ) );
-                    drawSceneMeshes( context, _psoManager.getPassPSO( passDesc ), input._bTransparentBatch );
-                    context.endRenderPass();
-                    _bHasExecutedDepthPrepass.store( 1 );
-                    break;
-                }
-                case RenderPassKind::LateOcclusion:
-                {
-                    // 2 단계 가림의 뒤 단계 — 깊이 프리패스가 그린 깊이로 HZB 를 다시 짓고 앞 단계에서 가려졌던 것만 다시 컬링해 이 뒤 불투명 패스가 함께 그린다.
-                    // 자원은 모두 이 패스의 선언이다 — 돌지 않는 뷰 · 프레임은 등록이 없어 아무것도 기록하지 않는다(`FramePassRecorder::registerViewGraphResources`).
-                    _framePassRecorder.recordLateOcclusion( *context._pGraphPass, *_pActiveView );
-                    break;
-                }
-                case RenderPassKind::ForwardOpaque:
-                case RenderPassKind::ForwardOnlyOpaque:
-                {
-                    executeForwardOpaquePass( input );
-                    break;
-                }
-                case RenderPassKind::GBuffer:
-                {
-                    executeGBufferPass( input );
-                    break;
-                }
-                case RenderPassKind::Transparent:
-                {
-                    executeTransparentPass( input );
-                    break;
-                }
-                case RenderPassKind::Compute:
-                {
-                    executeComputePass( input );
-                    break;
-                }
-                case RenderPassKind::Fullscreen:
-                {
-                    executeFullscreenPass( input );
-                    break;
-                }
-                case RenderPassKind::SceneColorCopy:
-                {
-                    executeSceneColorCopyPass( input );
-                    break;
-                }
-                case RenderPassKind::MeshOutline:
-                {
-                    executeMeshOutlinePass( input );
-                    break;
-                }
-                case RenderPassKind::HighlightOutline:
-                case RenderPassKind::HighlightSense:
-                {
-                    executeHighlightPass( input );
-                    break;
-                }
-                case RenderPassKind::Sky:
-                {
-                    executeSkyPass( input );
-                    break;
-                }
-                case RenderPassKind::Fog:
-                {
-                    executeFogPass( input );
-                    break;
-                }
-                case RenderPassKind::ScreenSpaceReflection:
-                {
-                    executeScreenSpaceReflectionPass( input );
-                    break;
-                }
-                case RenderPassKind::LensFlare:
-                {
-                    executeLensFlarePass( input );
-                    break;
-                }
-                case RenderPassKind::PostProcessMaterial:
-                {
-                    executePostProcessMaterialPass( input );
-                    break;
-                }
-                case RenderPassKind::Decal:
-                {
-                    executeDecalPass( input );
-                    break;
-                }
-                case RenderPassKind::TAA:
-                {
-                    executeTAAPass( input );
-                    break;
-                }
-                case RenderPassKind::Distortion:
-                {
-                    executeDistortionPass( input );
-                    break;
-                }
-                case RenderPassKind::DistortionApply:
-                {
-                    executeDistortionApplyPass( input );
-                    break;
-                }
-                case RenderPassKind::Present:
-                {
-                    executePresentPass( input );
-                    break;
-                }
-                case RenderPassKind::Canvas:
-                {
-                    executeCanvasPass( input );
-                    break;
-                }
-                // 실행 코드가 없는 타입이다. 패스 서술이 없는 일반 풀스크린 패스이거나, PSO 슬롯만 있는 엔진 내부 타입이다.
-                case RenderPassKind::Invalid:
-                case RenderPassKind::Lighting:
-                case RenderPassKind::SSAO:
-                case RenderPassKind::ScreenSpaceGI:
-                case RenderPassKind::ContactShadow:
-                case RenderPassKind::Bloom:
-                case RenderPassKind::BloomDownsample:
-                case RenderPassKind::BloomUpsample:
-                case RenderPassKind::Outline:
-                case RenderPassKind::Tonemap:
-                case RenderPassKind::DepthOfField:
-                case RenderPassKind::MotionBlur:
-                case RenderPassKind::MotionBlurTileMax:
-                case RenderPassKind::MotionBlurNeighborMax:
-                case RenderPassKind::SceneDepthCopy:
-                case RenderPassKind::VolumetricClouds:
-                case RenderPassKind::SkyTransmittanceLUT:
-                case RenderPassKind::SkyMultiScatteringLUT:
-                case RenderPassKind::SkyViewLUT:
-                case RenderPassKind::SkyAerialPerspective:
-                case RenderPassKind::CloudShadow:
-                case RenderPassKind::VolumetricFog:
-                case RenderPassKind::VolumetricFogIntegrate:
-                case RenderPassKind::ForwardOpaqueNoDepthWrite:
-                case RenderPassKind::GPUCull:
-                case RenderPassKind::InstanceAnimation:
-                case RenderPassKind::InstanceSort:
-                case RenderPassKind::InstanceSortMultiPass:
-                case RenderPassKind::MeshMorph:
-                case RenderPassKind::MeshSkin:
-                case RenderPassKind::LightGrid:
-                case RenderPassKind::VFXSimulation:
-                case RenderPassKind::VFXMeshInstance:
-                case RenderPassKind::VFXParticleSort:
-                case RenderPassKind::DepthHistory:
-                case RenderPassKind::AutoExposure:
-                case RenderPassKind::UpscaleEasu:
-                case RenderPassKind::UpscaleRcas:
-                case RenderPassKind::HZBBuild:
-                case RenderPassKind::CanvasMarker:
-                case RenderPassKind::ShadowCacheRestore:
-                case RenderPassKind::NanCheck:
-                case RenderPassKind::IndirectArgsReset:
-                case RenderPassKind::IndirectArgsCompact:
-                case RenderPassKind::SceneVoxelize:
-                case RenderPassKind::ProbeUpdate:
-                case RenderPassKind::DeferredTileClassify:
-                case RenderPassKind::AutoExposureHistogram:
-                case RenderPassKind::DisplayEncodeHDR10:
-                case RenderPassKind::DisplayEncodeScRGB:
-                case RenderPassKind::DisplayCompositeUI:
-                {
-                    SW_LOG_WARNING_ID( "FrameRecorder.UnknownPassType", "Unknown pass type '%#' in '%#'", passType, passName );
-                    break;
-                }
-            }
-        }
+            SW_LOG_WARNING_ID( "FrameRecorder.UnknownPassType", "Unknown pass type '%#' in '%#'", passType, passName );
         copyOutputHistories( context, passDesc );
+    }
+
+    /**
+     * @brief 종류 → 실행 함수 표입니다. 일반 풀스크린 종류는 패스 종류 표의 깃발(`kGenericFullscreen`)이 고르고, 전용 실행이 있는 종류만 `make` 에 줄을 둔다.
+     * @details 패스 종류 표(`RenderPassKindInfo`)는 파이프라인 층이라 실행기 멤버를 모른다. 그래서 칸은 실행기 쪽 표에 두고, 어느 종류가 칸을 가져야 하는지는 그 표의 범위가 정한다.
+     */
+    struct FrameRecorder::PassExecutorTable
+    {
+        PassExecutor _arrExecutor[kRenderPassKindCount]{};
+        bool         _bValid{ true }; ///< 뷰 패스 종류마다 실행 함수가 하나이고 다른 종류는 칸이 비었다
+
+        static constexpr PassExecutorTable make()
+        {
+            struct Row
+            {
+                RenderPassKind _type;
+                PassExecutor   _executor;
+            };
+            // clang-format off
+            const Row arrRow[] = {
+                { RenderPassKind::Shadow,                &FrameRecorder::executeShadowPass },
+                { RenderPassKind::DepthPrepass,          &FrameRecorder::executeDepthPrepass },
+                { RenderPassKind::LateOcclusion,         &FrameRecorder::executeLateOcclusionPass },
+                { RenderPassKind::ForwardOpaque,         &FrameRecorder::executeForwardOpaquePass },
+                { RenderPassKind::ForwardOnlyOpaque,     &FrameRecorder::executeForwardOpaquePass },
+                { RenderPassKind::GBuffer,               &FrameRecorder::executeGBufferPass },
+                { RenderPassKind::Transparent,           &FrameRecorder::executeTransparentPass },
+                { RenderPassKind::Compute,               &FrameRecorder::executeComputePass },
+                { RenderPassKind::Fullscreen,            &FrameRecorder::executeFullscreenPass },
+                { RenderPassKind::SceneColorCopy,        &FrameRecorder::executeSceneColorCopyPass },
+                { RenderPassKind::MeshOutline,           &FrameRecorder::executeMeshOutlinePass },
+                { RenderPassKind::HighlightOutline,      &FrameRecorder::executeHighlightPass },
+                { RenderPassKind::HighlightSense,        &FrameRecorder::executeHighlightPass },
+                { RenderPassKind::Sky,                   &FrameRecorder::executeSkyPass },
+                { RenderPassKind::Fog,                   &FrameRecorder::executeFogPass },
+                { RenderPassKind::ScreenSpaceReflection, &FrameRecorder::executeScreenSpaceReflectionPass },
+                { RenderPassKind::LensFlare,             &FrameRecorder::executeLensFlarePass },
+                { RenderPassKind::PostProcessMaterial,   &FrameRecorder::executePostProcessMaterialPass },
+                { RenderPassKind::Decal,                 &FrameRecorder::executeDecalPass },
+                { RenderPassKind::TAA,                   &FrameRecorder::executeTAAPass },
+                { RenderPassKind::Distortion,            &FrameRecorder::executeDistortionPass },
+                { RenderPassKind::DistortionApply,       &FrameRecorder::executeDistortionApplyPass },
+                { RenderPassKind::Present,               &FrameRecorder::executePresentPass },
+                { RenderPassKind::Canvas,                &FrameRecorder::executeCanvasPass },
+            };
+            // clang-format on
+            PassExecutorTable table{};
+            for ( uint32 index = 0; index < kRenderPassKindCount; ++index )
+            {
+                if ( RenderPassKindInfo::find( static_cast<RenderPassKind>( index ) ).isGenericFullscreen() )
+                    table._arrExecutor[index] = &FrameRecorder::executeGenericFullscreenPass;
+            }
+            for ( const Row& row : arrRow )
+            {
+                PassExecutor& cell = table._arrExecutor[static_cast<uint32>( row._type )];
+                table._bValid      = table._bValid && cell == nullptr && row._executor != nullptr;
+                cell               = row._executor;
+            }
+            for ( uint32 index = 0; index < kRenderPassKindCount; ++index )
+            {
+                const bool bViewPass = RenderPassKindInfo::find( static_cast<RenderPassKind>( index ) ).isViewPass();
+                table._bValid        = table._bValid && ( table._arrExecutor[index] != nullptr ) == bViewPass;
+            }
+            return table;
+        }
+    };
+
+    FrameRecorder::PassExecutor FrameRecorder::findPassExecutor( RenderPassKind type )
+    {
+        static constexpr PassExecutorTable kTable = PassExecutorTable::make();
+        static_assert( kTable._bValid, "뷰 패스 종류마다 실행 함수가 하나 있어야 하고 다른 종류는 칸이 없어야 한다(FrameRecorder::PassExecutorTable::make)" );
+        return kTable._arrExecutor[static_cast<uint32>( RenderPassKindInfo::find( type ).getType() )];
+    }
+
+    bool FrameRecorder::hasPassExecutor( RenderPassKind type )
+    {
+        return findPassExecutor( type ) != nullptr;
+    }
+
+    void FrameRecorder::executeShadowPass( const PassExecuteInput& input )
+    {
+        // 클리어 값은 실제로 바인딩하는 뎁스 첨부의 선언에서 읽는다(이름 ShadowMap 으로 찾지 않는다).
+        // 깊이 첨부의 역할이 그릴 타일을 고른다 — ShadowMap 이면 방향광 캐스케이드, LocalShadowMap 이면 점광 · 스폿 타일(아틀라스 둘, 감사 RN-4).
+        // 그림자 캐시 층은 점광 · 스폿 아틀라스 패스 앞에 다시 그리고(다른 깊이 대상이다) 셰이더 읽기로 돌린다 — 렌더 패스 안에서는 상태를 바꿀 수 없다.
+        FramePassContext&    context      = input._context;
+        const hashed_string& passDepth    = input._passDepth;
+        const bool           bShadows     = _pActiveView->_settings._bShadows == SW_TRUE;
+        const bool           bLocalShadow = input._passDesc._resolvedDepthRole == EngineTextureRole::LocalShadowMap;
+        const bool           bCacheLayer  = bShadows && bLocalShadow && prepareShadowCacheLayer( context, passDepth, input._bTransparentBatch );
+        beginDepthOnlyPass( context, passDepth, getColorLoadFor( passDepth ) );
+        // 그림자를 끈 뷰는 지우기만 한다. 깊이 1(가장 멀다)이면 모두 빛을 받는다.
+        if ( bShadows && bLocalShadow )
+            drawLocalShadowTiles( context, input._bTransparentBatch, bCacheLayer );
+        else if ( bShadows )
+            drawCascadeShadowTiles( context, input._bTransparentBatch );
+        context.endRenderPass();
+    }
+
+    void FrameRecorder::executeDepthPrepass( const PassExecuteInput& input )
+    {
+        beginDepthOnlyPass( input._context, input._passDepth, getColorLoadFor( input._passDepth ) );
+        drawSceneMeshes( input._context, _psoManager.getPassPSO( input._passDesc ), input._bTransparentBatch );
+        input._context.endRenderPass();
+        _bHasExecutedDepthPrepass.store( 1 );
+    }
+
+    void FrameRecorder::executeLateOcclusionPass( const PassExecuteInput& input )
+    {
+        // 깊이 프리패스가 그린 깊이로 HZB 를 다시 짓고 앞 단계에서 가려졌던 것만 다시 컬링해 이 뒤 불투명 패스가 함께 그린다.
+        // 자원은 모두 이 패스의 선언이다. 돌지 않는 뷰 · 프레임은 등록이 없어 아무것도 기록하지 않는다(`FramePassRecorder::registerViewGraphResources`).
+        _framePassRecorder.recordLateOcclusion( *input._context._pGraphPass, *_pActiveView );
     }
 
     void FrameRecorder::copyOutputHistories( FramePassContext& context, const RenderGraphPassDesc& passDesc )

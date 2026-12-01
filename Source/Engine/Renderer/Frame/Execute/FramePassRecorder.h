@@ -67,6 +67,8 @@ namespace sw
          * @details 같은 종류를 두 번 선언할 수 없다(검증) — 컬링 · 그리드는 프레임에 한 번 모든 뷰를 돈다. 등록한 자원은 문맥의 접근 핸들로 받는다(`RenderGraphPassContext::getBuffer`).
          */
         void executePass( RenderPassKind type, const RenderGraphPassContext& graphContext );
+        /** @brief 패스 종류 @p type 이 실행 함수 표에 칸을 가졌는지 반환합니다. 프레임 패스 종류(`RenderPassKindInfo::isFramePass`)만 칸이 있다(테스트가 불러 공개). */
+        [[nodiscard]] static bool hasPassExecutor( RenderPassKind type );
         /** @brief 프레임 그래프가 끝난 뒤 부릅니다. 되읽기 복사(메시지가 켜진 디스패치의 링 · 주 시점 가림 타일 · GPU 메시 입자)를 @p cmd 에 요청합니다. */
         void endFrame( IRHICommandList& cmd );
         /** @brief 이번 프레임에 그린 뷰마다 그 뷰-투영과 눈 위치를 적어 둡니다(다음 프레임의 깊이 히스토리가 짝이 된다). 모든 뷰를 그린 뒤 부릅니다. */
@@ -132,6 +134,23 @@ namespace sw
         VFXSimulationFrameInput makeVFXSimulationInput() const;
 
     private:
+        /** @brief 프레임 패스 종류 하나의 실행 함수입니다(종류 → 실행 함수 표의 칸). */
+        using PassExecutor = void ( FramePassRecorder::* )( const RenderGraphPassContext& );
+        struct PassExecutorTable; ///< FramePassRecorder.cpp — 프레임 패스 종류마다 칸 하나
+        /** @brief 종류 @p type 의 실행 함수입니다(배열 칸 하나). 프레임 패스 종류가 아니면 nullptr 입니다. */
+        static PassExecutor findPassExecutor( RenderPassKind type );
+        /** @brief GPU 입자 시뮬레이션을 기록합니다(`VFXGPUSimulation::recordSimulation`). */
+        void recordVFXSimulation( const RenderGraphPassContext& graphContext );
+        /** @brief GPU 입자 정렬을 기록합니다(`VFXGPUSimulation::recordSort`). */
+        void recordVFXParticleSort( const RenderGraphPassContext& graphContext );
+        /** @brief 메시 입자의 인스턴스 쓰기를 기록합니다(`VFXGPUSimulation::recordMeshInstances`). */
+        void recordVFXMeshInstances( const RenderGraphPassContext& graphContext );
+        /** @brief 프레임 패스 `GPUCull` 입니다. 이번 프레임 차례 수로 `dispatchCullAndSort` 를 부른다. */
+        void dispatchGPUCull( const RenderGraphPassContext& graphContext );
+        /** @brief 장면 복셀 칠하기를 기록합니다. 칠하는 프레임에만 버퍼를 등록했다(`beginFrame`). */
+        void dispatchSceneVoxelize( const RenderGraphPassContext& graphContext );
+        /** @brief 화면 마커 투영을 기록합니다. 마커가 있는 프레임에만 버퍼를 등록했다(`beginFrame`). */
+        void dispatchCanvasMarkers( const RenderGraphPassContext& graphContext );
         /**
          * @brief 인스턴스 애니메이션 컴퓨트를 기록합니다(instance_animation.hlsl).
          * @details 컬링보다 먼저여야 한다 — XML 에서 둘 다 `InstanceBuffer` 를 쓰고(애니메이션) 읽어(컬링) 그래프가 순서를 정한다. 회전을 요청한 인스턴스가 없으면 통째로 건너뛴다.
