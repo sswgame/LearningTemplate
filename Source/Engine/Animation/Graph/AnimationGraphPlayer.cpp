@@ -101,10 +101,8 @@ namespace sw
 
     bool AnimationGraphPlayer::enterNodeThroughLink( const AnimationGraphNode& node, const AnimationGraphLink& link, optional<LoopMode> loopWhenUnspecified )
     {
-        // 링크 칸은 에디터 슬라이더가 고치는 float 초다. 크로스페이드 길이가 음수면 링크가 적지 않은 것이라 기본값을 쓴다.
-        const float32 seconds = link._blendMode == AnimationBlendMode::Inertialization ? link._halfLifeSeconds : link._blendSeconds;
-        const bool    bUnset  = link._blendMode == AnimationBlendMode::Crossfade && seconds < 0.0f;
-        return enterNode( node, loopWhenUnspecified, link._blendMode, bUnset ? optional<Duration>{} : optional<Duration>{ Duration::fromSeconds( seconds ) } );
+        const optional<Duration> blendSeconds = link._blendMode == AnimationBlendMode::Inertialization ? optional<Duration>{ link._halfLifeSeconds } : link._blendSeconds;
+        return enterNode( node, loopWhenUnspecified, link._blendMode, blendSeconds );
     }
 
     bool AnimationGraphPlayer::enterNode( const AnimationGraphNode& node, optional<LoopMode> loopWhenUnspecified, AnimationBlendMode blendMode, optional<Duration> blendSeconds )
