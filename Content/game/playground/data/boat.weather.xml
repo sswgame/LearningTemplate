@@ -6,10 +6,10 @@
 <WeatherCatalog transition="3" materialCollection="guid:d4a6dcfaefbfafcfd96263788f8a8e54">
 	<MaterialBinding parameter="Weather" valueX="wetness"/>
 	<MaterialBinding parameter="Rain" valueX="wetness"/>
-	<Weather id="calm" weight="1" minDuration="100000" maxDuration="100000">
+	<Weather id="calm" weight="1" minDurationSeconds="100000" maxDurationSeconds="100000">
 		<Values wind="0"/>
 	</Weather>
-	<Weather id="storm" weight="0" minDuration="100000" maxDuration="100000">
+	<Weather id="storm" weight="0" minDurationSeconds="100000" maxDurationSeconds="100000">
 		<Values wind="1" wetness="1"/>
 	</Weather>
 </WeatherCatalog>

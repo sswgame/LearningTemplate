@@ -4,6 +4,7 @@
  * @details 3인칭 슈터처럼 몸이 시점을 따라 돌고 다리는 이동 방향을 따르는 캐릭터(옆걸음 · 뒷걸음)가 씁니다. 좌표는 엔진과 같습니다(+Y 위, +Z 앞, 요는 +Z 에서 +X 쪽).
  */
 #pragma once
+#include "Core/Foundation/Duration.h"
 #include "Core/Foundation/Macros.h"
 #include "Core/Foundation/TypeAliases.h"
 #include "Core/Math/Math.h"
@@ -54,7 +55,7 @@ namespace sw
     class SW_GF_API LocomotionDirectionFilter
     {
     public:
-        explicit LocomotionDirectionFilter( float32 minHoldSeconds = 0.25f );
+        explicit LocomotionDirectionFilter( Duration minHoldSeconds = Duration::fromSeconds( 0.25f ) );
 
         /** @brief 이번 프레임의 후보를 넣고 받아들인 방향을 돌려줍니다. */
         LocomotionDirection update( LocomotionDirection candidate, float32 deltaSeconds );
@@ -63,7 +64,7 @@ namespace sw
         void reset();
 
     private:
-        float32             _minHoldSeconds;
+        Duration            _minHoldSeconds;
         float32             _pendingSeconds; ///< 후보가 지금과 다르게 이어진 시간
         LocomotionDirection _direction;
         LocomotionDirection _pending;

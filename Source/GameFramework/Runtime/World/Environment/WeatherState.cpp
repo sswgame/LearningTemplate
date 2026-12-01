@@ -59,9 +59,9 @@ namespace sw
         WeatherDef  weather;
         bool        bValid = XMLFields::readProperties( node, weather, context, { "seasons" } ); // 칸 · 범위는 WeatherDef 의 PROPERTY
         const utf8* pID    = weather._id.c_str();
-        if ( bValid && weather._maxDuration < weather._minDuration )
+        if ( bValid && weather._maxDurationSeconds < weather._minDurationSeconds )
         {
-            context.addError( "WeatherState.WeatherDurationOrder", "weather '%#' needs maxDuration >= minDuration", pID );
+            context.addError( "WeatherState.WeatherDurationOrder", "weather '%#' needs maxDurationSeconds >= minDurationSeconds", pID );
             bValid = false;
         }
         // "Spring:3,Summer:1" — 계절:가중치(가중치를 빼면 그 날씨의 `weight`). 읽히지 않거나 음수인 가중치는 오류다.
@@ -168,7 +168,7 @@ namespace sw
 
     float32 WeatherState::pickDuration( const WeatherDef& weather, GameRandom& random ) const
     {
-        return random.nextRange( weather._minDuration, weather._maxDuration + 1.0e-3f );
+        return random.nextRange( static_cast<float32>( weather._minDurationSeconds.toSeconds() ), static_cast<float32>( weather._maxDurationSeconds.toSeconds() ) + 1.0e-3f );
     }
 
     bool WeatherState::update( float32 gameSeconds, const hashed_string& season )

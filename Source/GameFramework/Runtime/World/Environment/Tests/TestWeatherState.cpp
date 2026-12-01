@@ -27,8 +27,8 @@ namespace
         static void loadTwoWeathers( WeatherCatalog& outCatalog )
         {
             SW_REQUIRE_TRUE( outCatalog.loadFromDetachedText( R"(<WeatherCatalog transition="10">
-                <Weather id="Clear" minDuration="100" maxDuration="100"><Values wetness="0"/></Weather>
-                <Weather id="Rain" seasons="Summer:1" minDuration="50" maxDuration="50"><Values wetness="1"/></Weather>
+                <Weather id="Clear" minDurationSeconds="100" maxDurationSeconds="100"><Values wetness="0"/></Weather>
+                <Weather id="Rain" seasons="Summer:1" minDurationSeconds="50" maxDurationSeconds="50"><Values wetness="1"/></Weather>
             </WeatherCatalog>)",
                                                               "weather" ) );
         }
@@ -37,9 +37,9 @@ namespace
         static void loadThreeWeathers( WeatherCatalog& outCatalog )
         {
             SW_REQUIRE_TRUE( outCatalog.loadFromDetachedText( R"(<WeatherCatalog transition="1">
-                <Weather id="A" minDuration="10" maxDuration="20"/>
-                <Weather id="B" minDuration="10" maxDuration="20"/>
-                <Weather id="C" minDuration="10" maxDuration="20"/>
+                <Weather id="A" minDurationSeconds="10" maxDurationSeconds="20"/>
+                <Weather id="B" minDurationSeconds="10" maxDurationSeconds="20"/>
+                <Weather id="C" minDurationSeconds="10" maxDurationSeconds="20"/>
             </WeatherCatalog>)",
                                                               "weather" ) );
         }
@@ -273,7 +273,7 @@ SW_TEST_CASE( WeatherStateTest, MaterialBindingsMapWeatherValuesToChannels )
     WeatherCatalog catalog;
     SW_REQUIRE_TRUE( catalog.loadFromDetachedText( R"(<WeatherCatalog transition="10" materialCollection="engine/materials/weather.matparams.xml">
         <MaterialBinding parameter="Weather" valueX="wetness" valueY="puddle"/>
-        <Weather id="Rain" minDuration="50" maxDuration="50"><Values wetness="1" puddle="0.5"/></Weather>
+        <Weather id="Rain" minDurationSeconds="50" maxDurationSeconds="50"><Values wetness="1" puddle="0.5"/></Weather>
     </WeatherCatalog>)",
                                                    "weather" ) );
     SW_REQUIRE_EQUAL( 1u, static_cast<uint32>( catalog.getMaterialBindings().size() ) );
@@ -291,7 +291,7 @@ SW_TEST_CASE( WeatherStateTest, MaterialBindingsMapWeatherValuesToChannels )
 
     WeatherCatalog broken;
     SW_EXPECT_LOG( "WeatherState.MaterialBindingNoCollection" );
-    (void)broken.loadFromDetachedText( R"(<WeatherCatalog><MaterialBinding parameter="Weather" valueX="wetness"/><Weather id="Clear" minDuration="100" maxDuration="100"/></WeatherCatalog>)", "weather" );
+    (void)broken.loadFromDetachedText( R"(<WeatherCatalog><MaterialBinding parameter="Weather" valueX="wetness"/><Weather id="Clear" minDurationSeconds="100" maxDurationSeconds="100"/></WeatherCatalog>)", "weather" );
     SW_EXPECT_TRUE( broken.getMaterialBindings().empty() );
 }
 
@@ -304,7 +304,7 @@ SW_TEST_CASE( WeatherStateTest, SceneBindingsScaleSceneValues )
         <SceneBinding target="WindSpeed" value="wind" atZero="1" atOne="4"/>
         <SceneBinding target="WindSpeed" value="gale" atZero="1" atOne="2"/>
         <SoundBinding event="Weather.Rain" value="rain" parameter="WeatherRain" opennessParameter="WeatherOpenness"/>
-        <Weather id="Storm" minDuration="50" maxDuration="50"><Values skyLight="0" wind="0.5" gale="1" rain="1"/></Weather>
+        <Weather id="Storm" minDurationSeconds="50" maxDurationSeconds="50"><Values skyLight="0" wind="0.5" gale="1" rain="1"/></Weather>
     </WeatherCatalog>)",
                                                    "weather" ) );
     SW_REQUIRE_EQUAL( 3u, static_cast<uint32>( catalog.getSceneBindings().size() ) );
@@ -324,7 +324,7 @@ SW_TEST_CASE( WeatherStateTest, SceneWriterScalesAndRestoresTheScene )
         <SceneBinding target="SunIntensity" value="skyLight" atZero="0.25" atOne="1"/>
         <SceneBinding target="WindSpeed" value="wind" atZero="1" atOne="3"/>
         <SoundBinding event="Weather.Rain" value="rain" parameter="WeatherRain"/>
-        <Weather id="Storm" minDuration="50" maxDuration="50"><Values skyLight="0" wind="1" rain="1"/></Weather>
+        <Weather id="Storm" minDurationSeconds="50" maxDurationSeconds="50"><Values skyLight="0" wind="1" rain="1"/></Weather>
     </WeatherCatalog>)",
                                                    "weather" ) );
     WeatherState weather;
