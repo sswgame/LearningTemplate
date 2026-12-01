@@ -141,10 +141,10 @@ namespace sw
             SW_LOG_ERROR_ID( "LocalizationSubsystem.CultureTableCannotRead", "Culture table '%#' cannot be read", assetPath );
             return false;
         }
-        return loadCultureTableXML( text );
+        return loadCultureTableFromDetachedText( text );
     }
 
-    bool LocalizationSubsystem::loadCultureTableXML( string_view xmlText )
+    bool LocalizationSubsystem::loadCultureTableFromDetachedText( string_view xmlText )
     {
         CultureTable loaded;
         if ( const expected<void> read = loaded.loadFromDetachedText( xmlText, "<cultures>" ); read.has_value() == false )
@@ -488,7 +488,7 @@ namespace sw
         notifyLanguageChanged( oldLanguage, currentLanguage );
     }
 
-    bool LocalizationSubsystem::loadLanguageXML( string_view languageCode, string_view xmlText )
+    bool LocalizationSubsystem::loadLanguageFromDetachedText( string_view languageCode, string_view xmlText )
     {
         TranslationTable     table;
         const expected<void> read = languageCode.empty() ? expected<void>{ unexpected( Error{ ErrorKind::InvalidArgument, "the language code is empty" } ) } : table.loadFromDetachedText( xmlText, "<memory>" );
@@ -571,7 +571,7 @@ namespace sw
         notifyLanguageChanged( language, language );
     }
 
-    bool LocalizationSubsystem::loadBinaryTable( const uint8* pData, size_t size )
+    bool LocalizationSubsystem::loadCookedTable( const uint8* pData, size_t size )
     {
         LocalizationBinaryTable table;
         if ( const expected<void> parsed = table.parse( pData, size ); parsed.has_value() == false )
@@ -602,7 +602,7 @@ namespace sw
         return true;
     }
 
-    bool LocalizationSubsystem::loadBinaryTableAsset( const AssetID& assetID )
+    bool LocalizationSubsystem::loadCookedTable( const AssetID& assetID )
     {
         const string_view assetPath = assetID.view();
         vector<uint8>     bytes;
@@ -611,7 +611,7 @@ namespace sw
             SW_LOG_WARNING_ID( "LocalizationSubsystem.BinaryLocalizationTableCannot", "Binary localization table '%#' cannot be read", assetPath );
             return false;
         }
-        return loadBinaryTable( bytes.data(), bytes.size() );
+        return loadCookedTable( bytes.data(), bytes.size() );
     }
 
     bool LocalizationSubsystem::cookBinaryTable( string_view languageCode, vector<uint8>& outBytes ) const

@@ -66,7 +66,7 @@ SW_TEST_CASE( WaterSurfaceCookTest, BakedSurfaceMatchesPreview )
     const string outputID = pTransform->makeOutputID( cookedScene.view() );
 
     SceneDocument doc{};
-    SW_REQUIRE_TRUE( doc.loadXMLFromDiskFile( scenePath ) );
+    SW_REQUIRE_TRUE( doc.loadFromDiskFile( scenePath ) );
     Scene built{ "WaterCook" };
     SW_REQUIRE_TRUE( built.instantiate( doc ) );
     vector<SceneCookObject> listObject;

@@ -82,7 +82,7 @@ SW_TEST_CASE( StreamingHLODCookTest, SplitBuildsProxyPerFragmentWithStaticMeshes
     const test::ScopedScratchDomain domain;
     Util::writeScene( domain );
     SceneDocument doc{};
-    SW_REQUIRE_TRUE( doc.loadXMLFromDiskFile( domain.makeDiskPath( "hlod.scene.xml" ) ) );
+    SW_REQUIRE_TRUE( doc.loadFromDiskFile( domain.makeDiskPath( "hlod.scene.xml" ) ) );
     SW_REQUIRE_TRUE( SceneCellSplitter::split( SceneEngineSubsystems::makeFromBoundEngine(), doc, "hlod.scene.xml" ) );
 
     SW_REQUIRE_EQUAL( size_t{ 3 }, doc._listStreamingCell.size() );
@@ -117,7 +117,7 @@ SW_TEST_CASE( StreamingHLODCookTest, ProxyInstancesUseWorldPlacement )
     const test::ScopedScratchDomain domain;
     Util::writeScene( domain );
     SceneDocument doc{};
-    SW_REQUIRE_TRUE( doc.loadXMLFromDiskFile( domain.makeDiskPath( "hlod.scene.xml" ) ) );
+    SW_REQUIRE_TRUE( doc.loadFromDiskFile( domain.makeDiskPath( "hlod.scene.xml" ) ) );
     SW_REQUIRE_TRUE( SceneCellSplitter::split( SceneEngineSubsystems::makeFromBoundEngine(), doc, "hlod.scene.xml" ) );
 
     Scene scene{ "HLODCook" };
@@ -153,7 +153,7 @@ SW_TEST_CASE( StreamingHLODCookTest, RareMeshesMergeByMaterial )
     const test::ScopedScratchDomain domain;
     Util::writeScene( domain, 2 );
     SceneDocument doc{};
-    SW_REQUIRE_TRUE( doc.loadXMLFromDiskFile( domain.makeDiskPath( "hlod.scene.xml" ) ) );
+    SW_REQUIRE_TRUE( doc.loadFromDiskFile( domain.makeDiskPath( "hlod.scene.xml" ) ) );
     SW_REQUIRE_TRUE( SceneCellSplitter::split( SceneEngineSubsystems::makeFromBoundEngine(), doc, "hlod.scene.xml" ) );
 
     Scene scene{ "HLODCook" };
@@ -241,7 +241,7 @@ SW_TEST_CASE( StreamingHLODCookTest, InstancedMeshesJoinTheProxy )
     settings._loadingRadius                = 10;
     SW_REQUIRE_TRUE( FileUtil::writeFile( domain.makeDiskPath( "hlodinstanced.scene.xml" ), test::makeMinimalSceneXML( "HLODInstanced", text.view(), settings ) ).has_value() );
     SceneDocument doc{};
-    SW_REQUIRE_TRUE( doc.loadXMLFromDiskFile( domain.makeDiskPath( "hlodinstanced.scene.xml" ) ) );
+    SW_REQUIRE_TRUE( doc.loadFromDiskFile( domain.makeDiskPath( "hlodinstanced.scene.xml" ) ) );
     SW_REQUIRE_TRUE( SceneCellSplitter::split( SceneEngineSubsystems::makeFromBoundEngine(), doc, "hlodinstanced.scene.xml" ) );
 
     Scene scene{ "HLODInstanced" };
@@ -286,7 +286,7 @@ SW_TEST_CASE( StreamingHLODCookTest, ProxyKeepsSourceRenderFlags )
         settings._extraAttributes              = mergeAttribute.view();
         SW_REQUIRE_TRUE( FileUtil::writeFile( domain.makeDiskPath( "hlodflags.scene.xml" ), test::makeMinimalSceneXML( "HLODFlags", text.view(), settings ) ).has_value() );
         SceneDocument doc{};
-        SW_REQUIRE_TRUE( doc.loadXMLFromDiskFile( domain.makeDiskPath( "hlodflags.scene.xml" ) ) );
+        SW_REQUIRE_TRUE( doc.loadFromDiskFile( domain.makeDiskPath( "hlodflags.scene.xml" ) ) );
         SW_REQUIRE_TRUE( SceneCellSplitter::split( SceneEngineSubsystems::makeFromBoundEngine(), doc, "hlodflags.scene.xml" ) );
 
         Scene scene{ "HLODFlags" };

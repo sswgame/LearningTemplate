@@ -113,7 +113,7 @@ SW_TEST_CASE( TileMapXMLTest, RoundTripKeepsEveryField )
     SW_REQUIRE_TRUE( xml.empty() == false );
 
     sw::TileMapXMLData loaded;
-    SW_REQUIRE_TRUE( loaded.loadFromXML( xml ) );
+    SW_REQUIRE_TRUE( loaded.loadFromDetachedText( xml ) );
     expectSameMap( source, loaded );
 }
 
@@ -130,7 +130,7 @@ SW_TEST_CASE( TileMapXMLTest, SavingTwiceProducesTheSameBytes )
     SW_EXPECT_TRUE_MSG( first == second, "같은 맵을 두 번 썼는데 바이트가 달라졌다" );
 
     sw::TileMapXMLData loaded;
-    SW_REQUIRE_TRUE( loaded.loadFromXML( first ) );
+    SW_REQUIRE_TRUE( loaded.loadFromDetachedText( first ) );
     const sw::string reSaved = loaded.toXML();
     SW_EXPECT_TRUE_MSG( first == reSaved, "읽고 다시 쓰면 바이트가 달라졌다 — 왕복이 고정점이 아니다" );
 }
@@ -154,7 +154,7 @@ SW_TEST_CASE( TileMapXMLTest, SavingWithShortTileArraysStaysInsideTheArrays )
     SW_REQUIRE_TRUE( xml.empty() == false );
 
     sw::TileMapXMLData loaded;
-    SW_REQUIRE_TRUE( loaded.loadFromXML( xml ) );
+    SW_REQUIRE_TRUE( loaded.loadFromDetachedText( xml ) );
     SW_EXPECT_EQUAL( 4, loaded._width );
     SW_EXPECT_EQUAL( 4, loaded._height );
     SW_REQUIRE_EQUAL( size_t( 16 ), loaded.getFlagLayer( sw::TileFlagLayer::Walkable ).size() );
@@ -182,11 +182,11 @@ SW_TEST_CASE( TileMapXMLTest, MissingOrNegativeSizeIsALoadError )
     sw::TileMapXMLData loaded;
     SW_EXPECT_LOG( "XMLFields.RequiredFieldMissing" );
     SW_EXPECT_LOG( "TileMap.InvalidSize" );
-    SW_EXPECT_FALSE( loaded.loadFromXML( "<TileMap name=\"NoSize\" />" ) );
+    SW_EXPECT_FALSE( loaded.loadFromDetachedText( "<TileMap name=\"NoSize\" />" ) );
     SW_EXPECT_EQUAL( 0, loaded._width );
     SW_EXPECT_TRUE( loaded.getFlagLayer( sw::TileFlagLayer::Walkable ).empty() );
 
-    SW_EXPECT_FALSE( loaded.loadFromXML( "<TileMap width=\"-3\" height=\"0\" />" ) );
+    SW_EXPECT_FALSE( loaded.loadFromDetachedText( "<TileMap width=\"-3\" height=\"0\" />" ) );
     SW_EXPECT_EQUAL( 0, loaded._width );
     SW_EXPECT_TRUE( loaded.getFlagLayer( sw::TileFlagLayer::PassThrough ).empty() );
 }
@@ -205,7 +205,7 @@ SW_TEST_CASE( TileMapXMLTest, ExtraTilesBeyondTheDeclaredCountAreIgnored )
     xml += "</tiles></TileMap>";
 
     sw::TileMapXMLData loaded;
-    SW_REQUIRE_TRUE( loaded.loadFromXML( xml ) );
+    SW_REQUIRE_TRUE( loaded.loadFromDetachedText( xml ) );
     SW_EXPECT_EQUAL( size_t( 2 ), loaded.getFlagLayer( sw::TileFlagLayer::Walkable ).size() );
     SW_EXPECT_EQUAL( size_t( 2 ), loaded._listVisual.size() );
     SW_EXPECT_EQUAL( uint32( 0 ), uint32( loaded.getFlagLayer( sw::TileFlagLayer::Walkable )[0] ) );
@@ -225,13 +225,13 @@ SW_TEST_CASE( TileMapXMLTest, MalformedDocumentFailsAndKeepsThePreviousMap )
 
     SW_EXPECT_LOG( "Xml.ParseError" ); // 아래 자료는 모두 일부러 깨져 있다
     SW_EXPECT_LOG( "TileMap.MissingRoot" );
-    SW_EXPECT_FALSE( loaded.loadFromXML( "<TileMap><width>2</width>" ) );
+    SW_EXPECT_FALSE( loaded.loadFromDetachedText( "<TileMap><width>2</width>" ) );
     SW_EXPECT_EQUAL( size_t( 6 ), loaded.getFlagLayer( sw::TileFlagLayer::Walkable ).size() );
     SW_EXPECT_TRUE( loaded._name == name );
     SW_EXPECT_EQUAL( width, loaded._width );
 
     // 루트 이름이 다르면 파싱은 되지만 타일맵이 아니다.
-    SW_EXPECT_FALSE( loaded.loadFromXML( "<Level><width>2</width><height>2</height></Level>" ) );
+    SW_EXPECT_FALSE( loaded.loadFromDetachedText( "<Level><width>2</width><height>2</height></Level>" ) );
     SW_EXPECT_EQUAL( size_t( 6 ), loaded.getFlagLayer( sw::TileFlagLayer::Walkable ).size() );
 
     // 빈 경로는 파일을 뒤지지 않고 거절한다.
@@ -255,12 +255,12 @@ SW_TEST_CASE( TileMapXMLTest, SizeBeyondTheTileLimitIsRejected )
 
     sw::TileMapXMLData loaded;
     SW_EXPECT_LOG( "TileMap.InvalidSize" );
-    SW_EXPECT_FALSE( loaded.loadFromXML( "<TileMap width=\"100000\" height=\"100000\" />" ) );
+    SW_EXPECT_FALSE( loaded.loadFromDetachedText( "<TileMap width=\"100000\" height=\"100000\" />" ) );
     SW_EXPECT_TRUE( loaded.getFlagLayer( sw::TileFlagLayer::Walkable ).empty() );
     SW_EXPECT_EQUAL( 0, loaded._width );
 
     // 상한 안쪽은 그대로 열린다.
-    SW_REQUIRE_TRUE( loaded.loadFromXML( "<TileMap width=\"64\" height=\"64\" />" ) );
+    SW_REQUIRE_TRUE( loaded.loadFromDetachedText( "<TileMap width=\"64\" height=\"64\" />" ) );
     SW_EXPECT_EQUAL( size_t( 4096 ), loaded.getFlagLayer( sw::TileFlagLayer::Walkable ).size() );
 }
 
@@ -274,10 +274,10 @@ SW_TEST_CASE( TileMapXMLTest, OutOfRangeByteAttributesAreALoadError )
     sw::TileMapXMLData loaded;
     SW_EXPECT_LOG( "Xml.AttributeOutOfRange" );
     SW_EXPECT_LOG( "TileMap.InvalidAttributes" );
-    SW_EXPECT_FALSE( loaded.loadFromXML( "<TileMap width=\"1\" height=\"1\"><tiles>"
-                                         "<t h=\"999\" tr=\"300\" tg=\"-1\" tb=\"128\">1</t></tiles></TileMap>" ) );
-    SW_REQUIRE_TRUE( loaded.loadFromXML( "<TileMap width=\"1\" height=\"1\"><tiles>"
-                                         "<t h=\"255\" tr=\"255\" tg=\"0\" tb=\"128\">1</t></tiles></TileMap>" ) );
+    SW_EXPECT_FALSE( loaded.loadFromDetachedText( "<TileMap width=\"1\" height=\"1\"><tiles>"
+                                                  "<t h=\"999\" tr=\"300\" tg=\"-1\" tb=\"128\">1</t></tiles></TileMap>" ) );
+    SW_REQUIRE_TRUE( loaded.loadFromDetachedText( "<TileMap width=\"1\" height=\"1\"><tiles>"
+                                                  "<t h=\"255\" tr=\"255\" tg=\"0\" tb=\"128\">1</t></tiles></TileMap>" ) );
     SW_REQUIRE_EQUAL( size_t( 1 ), loaded._listVisual.size() );
     const sw::TileMapXMLData::Visual& visual = loaded._listVisual[0];
     SW_EXPECT_EQUAL( 255, static_cast<int32>( visual._height ) );
@@ -323,7 +323,7 @@ SW_TEST_CASE( TileMapXMLTest, EveryFlagLayerRoundTripsAlone )
         source.getFlagLayer( info._layer )[4] = flipped;
 
         sw::TileMapXMLData loaded;
-        SW_REQUIRE_TRUE( loaded.loadFromXML( source.toXML() ) );
+        SW_REQUIRE_TRUE( loaded.loadFromDetachedText( source.toXML() ) );
         for ( const sw::TileFlagLayerInfo& other : sw::kArrTileFlagLayerInfo )
         {
             const sw::vector<uint8>& listFlag = loaded.getFlagLayer( other._layer );
@@ -363,7 +363,7 @@ SW_TEST_CASE( TileMapXMLTest, SavedBytesMatchTheExistingFormat )
     SW_EXPECT_TRUE_MSG( makeSampleMap().toXML() == kSampleXML, "레이어 표로 쓴 바이트가 기존 형식과 다르다" );
 
     sw::TileMapXMLData sample;
-    SW_REQUIRE_TRUE( sample.loadFromXML( kSampleXML ) );
+    SW_REQUIRE_TRUE( sample.loadFromDetachedText( kSampleXML ) );
     SW_EXPECT_TRUE_MSG( sample.toXML() == kSampleXML, "기존 형식 파일을 읽고 다시 쓰면 바이트가 달라진다" );
 
     const sw::string_view kLegacyInput = "<TileMap name=\"Legacy\" width=\"3\" height=\"2\"><spawn x=\"1\" y=\"0\"/><tiles>"
@@ -383,7 +383,7 @@ SW_TEST_CASE( TileMapXMLTest, SavedBytesMatchTheExistingFormat )
 </TileMap>
 )";
     sw::TileMapXMLData    legacy;
-    SW_REQUIRE_TRUE( legacy.loadFromXML( kLegacyInput ) );
+    SW_REQUIRE_TRUE( legacy.loadFromDetachedText( kLegacyInput ) );
     SW_EXPECT_TRUE_MSG( legacy.toXML() == kLegacyXML, "옛 손글 맵을 읽어 쓴 바이트가 기존 형식과 다르다" );
 }
 
@@ -408,7 +408,7 @@ SW_TEST_CASE( TileMapXMLTest, DataLayersRoundTripAndRejectBrokenLayers )
     SW_EXPECT_FALSE( data.setCellData( 5, 0, 0, 9 ) );         // 없는 레이어
 
     sw::TileMapXMLData restored;
-    SW_REQUIRE_TRUE( restored.loadFromXML( data.toXML() ) );
+    SW_REQUIRE_TRUE( restored.loadFromDetachedText( data.toXML() ) );
     SW_REQUIRE_EQUAL( size_t( 2 ), restored._listDataLayer.size() );
     int32 value = 0;
     SW_EXPECT_TRUE( restored.findDataLayer( "cost" ) == 0u );
@@ -436,7 +436,7 @@ SW_TEST_CASE( TileMapXMLTest, DataLayersRoundTripAndRejectBrokenLayers )
         sw::TileMapXMLData                               map;
         sw::StringBuilder<sw::constant::buffer::kMax512> xml;
         xml.appendFormat( "%#%#</dataLayers></TileMap>", kHead, broken );
-        SW_EXPECT_FALSE( map.loadFromXML( xml.view() ) );
+        SW_EXPECT_FALSE( map.loadFromDetachedText( xml.view() ) );
         SW_EXPECT_TRUE( map._listDataLayer.empty() && map._width == 0 );
     }
 }

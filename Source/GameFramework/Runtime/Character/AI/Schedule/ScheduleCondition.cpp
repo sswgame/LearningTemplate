@@ -283,7 +283,7 @@ namespace sw
         return mask;
     }
 
-    bool ScheduleCondition::loadFromXML( const XMLNode& node, const ScheduleConditionSchema& conditionSchema, ValidationContext& context, string_view ownerName )
+    bool ScheduleCondition::load( const XMLNode& node, const ScheduleConditionSchema& conditionSchema, ValidationContext& context, string_view ownerName )
     {
         using Internal = ScheduleConditionInternal;
         _listClause.clear();

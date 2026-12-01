@@ -322,7 +322,7 @@ SW_TEST_CASE( MaterialGraphCompilerTest, ParameterBecomesMaterialField )
 
     const string               text     = MaterialGraphCompileResult::makeMaterialText( result, "test", "game/x/shaders/matgraph/test_00000000.hlsl", MaterialGraphTestUtil::kSource );
     const shared_ptr<Material> material = Material::create();
-    SW_REQUIRE_TRUE( material->loadFromXML( text ) );
+    SW_REQUIRE_TRUE( material->loadFromDetachedText( text ) );
     const MaterialProperty* pTint = material->findProperty( hashed_string( "_tint" ) );
     SW_REQUIRE_TRUE( pTint != nullptr );
     SW_EXPECT_TRUE( pTint->_type == MaterialPropertyKind::Color );
@@ -589,7 +589,7 @@ SW_TEST_CASE( MaterialGraphCompilerTest, SubgraphIsInlined )
     MaterialGraphDef selfGraph;
     SW_REQUIRE_TRUE( selfGraph.loadFromDetachedText( MaterialGraphTestUtil::wrapGraph( selfNodes ), "self" ) );
     selfGraph._listNode[0]._subgraph = subgraphID;
-    SW_REQUIRE_TRUE( FileUtil::writeFile( domain.makeDiskPath( "sub.matgraph.xml" ), selfGraph.saveToXMLText() ).has_value() );
+    SW_REQUIRE_TRUE( FileUtil::writeFile( domain.makeDiskPath( "sub.matgraph.xml" ), selfGraph.saveToString() ).has_value() );
     MaterialGraphCompileResult cycleResult;
     SW_EXPECT_FALSE( MaterialGraphCompileResult::compile( graph, MaterialGraphTestUtil::kSource, cycleResult ) );
     SW_EXPECT_TRUE( MaterialGraphTestUtil::hasIssue( cycleResult, "SubgraphCycle", "Sub/Self" ) );
@@ -685,7 +685,7 @@ SW_TEST_CASE( MaterialGraphCompilerTest, LayerBlendsOverOutput )
 
     const string               text     = MaterialGraphCompileResult::makeMaterialText( result, "test", "game/x/shaders/matgraph/test_00000000.hlsl", MaterialGraphTestUtil::kSource );
     const shared_ptr<Material> material = Material::create();
-    SW_REQUIRE_TRUE( material->loadFromXML( text ) );
+    SW_REQUIRE_TRUE( material->loadFromDetachedText( text ) );
     float32 weight = 0.0f;
     SW_EXPECT_TRUE( material->getScalarParameter( hashed_string( "_DirtWeight" ), weight ) );
     SW_EXPECT_NEAR( 0.75f, weight, 1e-5f );

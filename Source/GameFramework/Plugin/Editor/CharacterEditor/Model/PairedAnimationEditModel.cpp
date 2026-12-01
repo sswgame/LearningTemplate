@@ -77,7 +77,7 @@ namespace sw::editor
     void PairedAnimationEditModel::applyDocument( string_view /*path*/, PairedAnimationContentDef&& staged, ToolAssetLoadResult /*result*/ ) noexcept
     {
         _content = std::move( staged );
-        _state.reset( saveToXMLText() );
+        _state.reset( saveToString() );
         _scrubTime = 0.0f;
     }
 
@@ -85,7 +85,7 @@ namespace sw::editor
     {
         if ( isValid() == false )
             return unexpected( Error{ ErrorKind::InvalidArgument, "The paired animation breaks a rule (see the log) - fix it before saving" } );
-        const string           text         = saveToXMLText();
+        const string           text         = saveToString();
         const string           completeText = PairedAnimationDef::makeXMLText( _content, AssetFieldWrite::WriteAll );
         const AssetWriteResult saved        = writer.save( path, [&text, &completeText]( const AbsolutePath& writable )
                { return AssetComposer::saveText( writable, AssetSaveText::makeWithComplete( text, completeText ) ); } );
@@ -101,7 +101,7 @@ namespace sw::editor
     bool PairedAnimationEditModel::isValid() const
     {
         PairedAnimationDef check;
-        return check.loadFromDetachedText( saveToXMLText(), "paired animation editor" );
+        return check.loadFromDetachedText( saveToString(), "paired animation editor" );
     }
 
     expected<void> PairedAnimationEditModel::setDuration( float32 seconds, EditInteraction interaction )

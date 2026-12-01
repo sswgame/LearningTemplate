@@ -116,7 +116,7 @@ namespace sw
         const XMLNode             circuitNode = node.findChild( "Gimmick" );
         // 회로 검증(노드 id · 종류 · 배선 · 매개변수)은 회로가 맡는다. 세션이 같은 기본 레지스트리로 짓는다(`SurvivalHorrorSession::initialize`).
         if ( circuitNode )
-            bValid = sequence._circuit.loadFromXML( circuitNode, context ) && Gimmick::validate( sequence._circuit, game::getSubsystem<GimmickNodeRegistrySubsystem>().getRegistry(), context ) && bValid;
+            bValid = sequence._circuit.load( circuitNode, context ) && Gimmick::validate( sequence._circuit, game::getSubsystem<GimmickNodeRegistrySubsystem>().getRegistry(), context ) && bValid;
         // 결과(Solved · Progress · Wrong)를 읽을 `Sequence` 노드가 꼭 하나여야 한다. 둘이면 어느 쪽이 퍼즐인지 정할 수 없다.
         const int32 orderCount = static_cast<int32>( VectorUtil::countBy<&GimmickNodeDef::_kind>( sequence._circuit.getNodes(), hashed_string( "Sequence" ) ) );
         if ( orderCount != 1 )

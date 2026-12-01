@@ -189,7 +189,7 @@ namespace sw
             static CookOutputResult cookTransformOutput( const SceneEngineSubsystems& services, const SceneCookTransform& transform, const AbsolutePath& scenePath, const AbsolutePath& outputPath )
             {
                 SceneDocument doc{};
-                if ( doc.loadXMLFromDiskFile( scenePath ) == false )
+                if ( doc.loadFromDiskFile( scenePath ) == false )
                 {
                     SW_LOG_ERROR_ID( "SceneCooker.TransformOutputFailedRead", "Scene cook transform '%#' failed to read '%#'.", transform._name, scenePath.str() );
                     return CookOutputResult::Failed;
@@ -215,7 +215,7 @@ namespace sw
                 const string&       relativeScene = source.getAssetID();
                 SceneDocument       doc{};
                 // 디스크로 훑은 원본이다 — 디스크 입구로 읽는다(에셋 id 입구는 팩 전용 구성에서 콘텐츠 루트 안 절대 경로를 거절한다).
-                if ( doc.loadXMLFromDiskFile( scenePath ) == false )
+                if ( doc.loadFromDiskFile( scenePath ) == false )
                 {
                     SW_LOG_ERROR_ID( "SceneCooker.SceneCookFailedRead", "Scene cook failed to read '%#'.", scenePath.str() );
                     return CookOutputResult::Failed;
@@ -266,7 +266,7 @@ namespace sw
                     return CookOutputResult::Failed;
                 // 쿠킹본은 펼친 결과만 싣는다 — 런타임의 짓는 길이 하나다.
                 doc.stripAuthoringInstanceData();
-                if ( doc.saveBinary( outputPath ) == false )
+                if ( doc.save( outputPath, SerializeFormat::Binary ) == false )
                 {
                     SW_LOG_ERROR_ID( "SceneCooker.SceneCookFailedWrite", "Scene cook failed to write '%#'.", outputPath.str() );
                     return CookOutputResult::Failed;
@@ -287,7 +287,7 @@ namespace sw
                 if ( AssetIO::readTextFile( scenePath, text ) == false || text.find( SceneHLODMeshCooker::kSettingMarker.data() ) == string::npos )
                     return CookOutputResult::Skipped;
                 SceneDocument doc{};
-                if ( doc.loadXMLFromDiskFile( scenePath ) == false )
+                if ( doc.loadFromDiskFile( scenePath ) == false )
                 {
                     SW_LOG_ERROR_ID( "SceneCooker.SceneHLODMeshCookFailedRead", "Scene HLOD mesh cook failed to read '%#'.", scenePath.str() );
                     return CookOutputResult::Failed;
@@ -315,7 +315,7 @@ namespace sw
             static CookOutputResult cookPreloadList( const SceneIterationKey& key, const SceneEngineSubsystems& services, const AbsolutePath& scenePath, const AbsolutePath& outputPath )
             {
                 SceneDocument doc{};
-                if ( doc.loadXMLFromDiskFile( scenePath ) == false )
+                if ( doc.loadFromDiskFile( scenePath ) == false )
                 {
                     SW_LOG_ERROR_ID( "SceneCooker.ScenePreloadCookFailed", "Scene preload cook failed to read '%#'.", scenePath.str() );
                     return CookOutputResult::Failed;

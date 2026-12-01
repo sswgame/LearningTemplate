@@ -98,7 +98,7 @@ SW_TEST_CASE( TileSetTest, TileLayerRoundTripsByBrushName )
     SW_EXPECT_EQUAL( 2u, static_cast<uint32>( map._listPaletteName.size() ) );
 
     sw::TileMapXMLData reread;
-    SW_REQUIRE_TRUE( reread.loadFromXML( map.toXML() ) );
+    SW_REQUIRE_TRUE( reread.loadFromDetachedText( map.toXML() ) );
     SW_EXPECT_EQUAL( sw::string( "engine/tilesets/test.tileset.xml" ), reread._tileSetPath );
     SW_EXPECT_TRUE( reread.getTileBrushName( 0, 1 ) == "ground" );
     SW_EXPECT_TRUE( reread.getTileBrushName( 2, 1 ) == "water" );
@@ -163,7 +163,7 @@ SW_TEST_CASE_EACH( TileSetTest, MalformedTileLayerIsALoadError, kArrBadTileLayer
 {
     SW_EXPECT_LOG( "TileMap.InvalidTileLayer" );
     sw::TileMapXMLData map;
-    SW_EXPECT_FALSE_MSG( map.loadFromXML( param ), param );
+    SW_EXPECT_FALSE_MSG( map.loadFromDetachedText( param ), param );
 }
 
 /**
@@ -198,13 +198,13 @@ SW_TEST_CASE( TileSetTest, SharedCacheGivesOneObjectAndReloadDetaches )
 
 /**
  * @brief [TileSetTest] 내용을 글로 쓰고 다시 읽으면 같은 타일셋이다 — 에디터가 저장한 파일을 런타임이 같은 브러시 · 규칙 · 모습으로 읽는다
- * @details 쓰기(`TileSetContent::saveToXMLText`)는 읽기의 짝이다. 기본값 칸(navCost 1 · solid 거짓 · outside empty)은 적지 않아도 같은 값으로 읽힌다.
+ * @details 쓰기(`TileSetContent::saveToString`)는 읽기의 짝이다. 기본값 칸(navCost 1 · solid 거짓 · outside empty)은 적지 않아도 같은 값으로 읽힌다.
  */
 SW_TEST_CASE( TileSetTest, ContentRoundTripsThroughText )
 {
     sw::TileSetAsset original;
     SW_REQUIRE_TRUE( original.loadFromDetachedText( kTileSetXML, "<test>" ) );
-    const sw::string text = original.getContent().saveToXMLText();
+    const sw::string text = original.getContent().saveToString();
     sw::TileSetAsset reread;
     SW_REQUIRE_TRUE( reread.loadFromDetachedText( text, "<saved>" ) );
 
@@ -257,5 +257,5 @@ SW_TEST_CASE( TileSetTest, IssuesPointAtTheBrushAndRule )
 
     SW_EXPECT_LOG( "TileSet.Invalid" );
     sw::TileSetAsset rejected;
-    SW_EXPECT_FALSE( rejected.loadFromDetachedText( content.saveToXMLText(), "<bad>" ) );
+    SW_EXPECT_FALSE( rejected.loadFromDetachedText( content.saveToString(), "<bad>" ) );
 }

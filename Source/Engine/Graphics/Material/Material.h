@@ -135,7 +135,7 @@ namespace sw
         /** @brief 현재 디스크립터를 XML 문자열로 만듭니다. */
         string saveToString() const;
         /** @brief XML 텍스트에서 머티리얼을 로드합니다. */
-        [[nodiscard]] bool loadFromXML( string_view xmlText );
+        [[nodiscard]] bool loadFromDetachedText( string_view xmlText );
         /**
          * @brief 셰이더 리플렉션에 맞춰 프로퍼티 목록을 조정합니다.
          * @return 모든 프로퍼티를 셰이더 칸에 맞췄고, 셰이더 구조체의 필드를 머티리얼이 모두 적었으면 true 입니다. 스키마가 없거나 적지 않은 필드가 있으면
@@ -156,7 +156,7 @@ namespace sw
         [[nodiscard]] bool ensureShaderLayout( RHIBackend backend, const MaterialRenderInputs& inputs );
         /**
          * @brief 프로퍼티 오프셋과 stride 가 지금 이 백엔드의 셰이더 레이아웃에 맞춰져 있는지 나타냅니다.
-         * @details 다시 로드하면(`loadFromXML`, 에셋 핫 리로드, 에디터 미리보기) XML 순서로 다시 쌓이므로 풀리고, 셰이더 리플렉션 캐시가
+         * @details 다시 로드하면(`loadFromDetachedText`, 에셋 핫 리로드, 에디터 미리보기) XML 순서로 다시 쌓이므로 풀리고, 셰이더 리플렉션 캐시가
          *          비워지면(다시 쿠킹, 라이브 셰이더 편집) 낡은 값이 된다. 마지막으로 맞춘 백엔드와 다른 백엔드로 물어도 false 다.
          *          리플렉션을 얻지 못한 시도도 "맞춰 봤다" 로 기록한다. 매 프레임 같은 오류를 내지 않기 위해서다.
          */

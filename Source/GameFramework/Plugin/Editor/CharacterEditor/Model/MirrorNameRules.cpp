@@ -101,7 +101,7 @@ namespace sw::editor
         return true;
     }
 
-    string MirrorNameRules::saveToXMLText() const
+    string MirrorNameRules::saveToString() const
     {
         XMLDocument document;
         XMLNode     root = document.appendRoot( "MirrorNames" );

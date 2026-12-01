@@ -40,7 +40,7 @@ namespace
             <Choice name="Finish" default="Plain"><Option name="Plain"/><Option name="Gold" materialVariant="Gold"/></Choice>
         </Schema></CustomizationSchemaCatalog>)";
 
-        static void load( AppearanceDatabase& database, const utf8* pXML ) { SW_REQUIRE_TRUE( database.loadSectionFromXMLText( pXML, "test" ) ); }
+        static void load( AppearanceDatabase& database, const utf8* pXML ) { SW_REQUIRE_TRUE( database.loadSectionFromDetachedText( pXML, "test" ) ); }
 
         static void loadAll( AppearanceDatabase& database )
         {
@@ -74,7 +74,7 @@ namespace
             XMLDocument document;
             if ( document.parse( pText ) == false )
                 return false;
-            return outCatalog.loadFromXML( document.getRoot( "ItemVisualCatalog" ), outContext, "test" );
+            return outCatalog.load( document.getRoot( "ItemVisualCatalog" ), outContext, "test" );
         }
     };
 } // namespace

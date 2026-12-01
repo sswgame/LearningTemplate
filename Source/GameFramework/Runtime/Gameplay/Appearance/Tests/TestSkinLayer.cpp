@@ -38,7 +38,7 @@ namespace
             SW_REQUIRE_TRUE( _database.finishLoad( nullptr ) );
         }
 
-        void load( const utf8* pXML ) { SW_REQUIRE_TRUE( _database.loadSectionFromXMLText( pXML, "test" ) ); }
+        void load( const utf8* pXML ) { SW_REQUIRE_TRUE( _database.loadSectionFromDetachedText( pXML, "test" ) ); }
 
         AppearanceSelection makeSelection() const
         {

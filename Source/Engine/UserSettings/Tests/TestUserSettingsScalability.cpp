@@ -37,16 +37,16 @@ SW_TEST_CASE( UserSettingsScalabilityTest, MissingBundledSettingFollowsSavedPres
 {
     {
         sw::UserSettingsSubsystem manager;
-        SW_REQUIRE_TRUE( manager.loadSchemaFromXMLText( kSchemaXML, "test" ) );
-        SW_REQUIRE_TRUE( manager.loadUserJSON( R"({ "versions": { "engine": 1 }, "values": { "graphics.quality": "low", "graphics.shadowQuality": "low" } })", "old" ) ==
+        SW_REQUIRE_TRUE( manager.loadSchemaFromDetachedText( kSchemaXML, "test" ) );
+        SW_REQUIRE_TRUE( manager.loadUserFromDetachedText( R"({ "versions": { "engine": 1 }, "values": { "graphics.quality": "low", "graphics.shadowQuality": "low" } })", "old" ) ==
                          sw::UserSettingsFileReadResult::Read );
         SW_EXPECT_TRUE( manager.getValue( sw::hashed_string( "graphics.renderQuality" ) ) == "low" );
         SW_EXPECT_TRUE( manager.getValue( sw::hashed_string( "graphics.quality" ) ) == "low" );
     }
     {
         sw::UserSettingsSubsystem manager;
-        SW_REQUIRE_TRUE( manager.loadSchemaFromXMLText( kSchemaXML, "test" ) );
-        SW_REQUIRE_TRUE( manager.loadUserJSON( R"({ "versions": { "engine": 1 }, "values": { "graphics.quality": "custom", "graphics.shadowQuality": "low" } })", "custom" ) ==
+        SW_REQUIRE_TRUE( manager.loadSchemaFromDetachedText( kSchemaXML, "test" ) );
+        SW_REQUIRE_TRUE( manager.loadUserFromDetachedText( R"({ "versions": { "engine": 1 }, "values": { "graphics.quality": "custom", "graphics.shadowQuality": "low" } })", "custom" ) ==
                          sw::UserSettingsFileReadResult::Read );
         SW_EXPECT_TRUE( manager.getValue( sw::hashed_string( "graphics.renderQuality" ) ) == "high" );
         SW_EXPECT_TRUE( manager.getValue( sw::hashed_string( "graphics.quality" ) ) == "custom" );

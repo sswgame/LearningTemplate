@@ -336,7 +336,7 @@ namespace sw::editor
 
 namespace sw::editor
 {
-    expected<uint32> BehaviorTreeEditModel::loadNodeFromXML( const XMLNode& node, uint32 parentID, uint32 depth )
+    expected<uint32> BehaviorTreeEditModel::loadNode( const XMLNode& node, uint32 parentID, uint32 depth )
     {
         using Internal = BehaviorTreeEditModelInternal;
         BehaviorNodeKind type{};
@@ -372,7 +372,7 @@ namespace sw::editor
         }
         for ( XMLNode child = node.findChild(); child.isValid(); child = child.findNextSibling() )
         {
-            if ( const expected<uint32> loaded = loadNodeFromXML( child, id, depth + 1 ); loaded.has_value() == false )
+            if ( const expected<uint32> loaded = loadNode( child, id, depth + 1 ); loaded.has_value() == false )
                 return loaded;
         }
         return id;
@@ -401,7 +401,7 @@ namespace sw::editor
         {
             if ( first.findNextSibling().isValid() )
                 return unexpected( Error{ ErrorKind::InvalidArgument, "The tree has more than one root node - wrap them in a <Selector> or <Sequence>" } );
-            if ( const expected<uint32> loaded = next.loadNodeFromXML( first, kNoNode, 0 ); loaded.has_value() == false )
+            if ( const expected<uint32> loaded = next.loadNode( first, kNoNode, 0 ); loaded.has_value() == false )
                 return unexpected( loaded.error() );
         }
         next._baseID = DataInheritance::findBasePath( xmlText );

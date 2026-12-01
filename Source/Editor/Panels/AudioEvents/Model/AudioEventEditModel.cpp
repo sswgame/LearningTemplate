@@ -83,7 +83,7 @@ namespace sw::editor
 
     string AudioEventEditModel::captureText() const
     {
-        return isEditingAny() ? _library.saveToXMLText() : string{};
+        return isEditingAny() ? _library.saveToString() : string{};
     }
 
     bool AudioEventEditModel::applyText( string_view text )

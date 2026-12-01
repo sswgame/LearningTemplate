@@ -17,7 +17,7 @@ namespace
         sw::XMLDocument document;
         if ( document.parse( pText ) == false )
             return false;
-        return outCatalog.loadFromXML( document.getRoot( "ItemVisualCatalog" ), outContext, "test" );
+        return outCatalog.load( document.getRoot( "ItemVisualCatalog" ), outContext, "test" );
     }
 } // namespace
 

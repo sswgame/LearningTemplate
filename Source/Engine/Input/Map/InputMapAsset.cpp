@@ -526,7 +526,7 @@ namespace sw
         return true;
     }
 
-    bool InputMap::saveToXMLText( string& outText ) const
+    bool InputMap::saveToString( string& outText ) const
     {
         XMLDocument doc;
         if ( fillMapDocument( doc ) == false )

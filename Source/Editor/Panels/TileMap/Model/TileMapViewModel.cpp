@@ -121,7 +121,7 @@ namespace sw::editor
     void TileMapViewModel::applyText( string_view text )
     {
         TileMapXMLData restored;
-        if ( text.empty() == false && restored.loadFromXML( text ) == false )
+        if ( text.empty() == false && restored.loadFromDetachedText( text ) == false )
             SW_LOG_WARNING_ID( "TileMapViewModel.TileMapUndoSnapshot", "Tile map undo snapshot could not be read - showing an empty map" );
         applyMapData( restored );
     }

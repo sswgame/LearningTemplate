@@ -1,7 +1,7 @@
 /**
  * @file TileSetEditModel.h
  * @brief 타일셋 편집 창의 모델 — 런타임 내용(`TileSetContent`) 한 벌, 고른 브러시 · 규칙, 브러시 · 규칙 · 이웃 패턴 · 모습(셀 · 프레임) 편집, 규칙 위반 목록, 상태 줄. ImGui 를 모릅니다.
- * @details 런타임이 읽는 `.tileset.xml` 을 그대로 고친다(새 형식 · 별도 사본 없음). 읽기 · 쓰기 · 검증은 엔진의 짝(`TileSetAsset::loadFromDetachedText` · `TileSetContent::saveToXMLText` ·
+ * @details 런타임이 읽는 `.tileset.xml` 을 그대로 고친다(새 형식 · 별도 사본 없음). 읽기 · 쓰기 · 검증은 엔진의 짝(`TileSetAsset::loadFromDetachedText` · `TileSetContent::saveToString` ·
  *          `validate`)이라 에디터가 보이는 문제와 로드 오류가 같다. 유니티 Tile Palette · Rule Tile 인스펙터, Godot TileSet 편집기의 아틀라스 셀 고르기와 같은 일을 한다.
  *          패널(`TileSetPanel`)은 그리기와 dirty · 되돌리기 기록만 한다(스프라이트 클립 창과 같은 선). 편집 명령은 바뀌었으면 true 를 돌려준다.
  */
@@ -41,7 +41,7 @@ namespace sw::editor
         /** @brief @p path 에 씁니다. 규칙 위반이 있으면 쓰지 않고 상태 줄에 첫 문제를 남기며 false 입니다(런타임이 읽지 못할 파일을 쓰지 않는다). */
         [[nodiscard]] bool saveDocument( AssetWriter& writer, string_view path );
         /** @brief 되돌리기 기록용 글입니다(파일과 같은 글). */
-        string captureText() const { return _content.saveToXMLText(); }
+        string captureText() const { return _content.saveToString(); }
         /** @brief 되돌리기 기록 글로 돌립니다. 규칙 위반이 든 글도 받는다(편집 중의 상태) — 읽기 규칙을 건너뛰지 않으려 글을 형식만 읽고 위반은 목록으로 보인다. */
         void applyText( string_view text );
 

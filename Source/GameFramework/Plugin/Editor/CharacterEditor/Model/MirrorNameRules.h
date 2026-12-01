@@ -47,7 +47,7 @@ namespace sw::editor
         /** @brief 에셋 경로(또는 절대 경로)의 파일을 읽습니다. */
         [[nodiscard]] bool loadFromAsset( const AssetID& assetID );
         /** @brief 현재 표를 XML 텍스트로 씁니다. */
-        string saveToXMLText() const;
+        string saveToString() const;
 
         /** @brief 쌍을 끝에 더합니다. 어느 쪽이든 비어 있거나 두 토큰이 같으면 무시하고 false 입니다. */
         [[nodiscard]] bool addPair( string_view first, string_view second );

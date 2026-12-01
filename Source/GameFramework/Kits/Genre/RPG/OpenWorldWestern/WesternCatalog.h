@@ -354,7 +354,7 @@ namespace sw
         static constexpr const utf8* kFragmentName = "WesternHuntWeapon";
 
         /** @brief 스키마 칸과 `sizes`(손 읽기, 크기 이름 목록)를 읽습니다. 모르는 크기는 오류이고 false 입니다. */
-        [[nodiscard]] bool loadFromXML( const XMLNode& node, ValidationContext& context );
+        [[nodiscard]] bool load( const XMLNode& node, ValidationContext& context );
 
         uint8 _sizeMask{ 0x7 }; ///< 알맞은 크기(비트는 `WesternAnimalSize`)이며, 아니면 한 단계 떨어진다
         PROPERTY()

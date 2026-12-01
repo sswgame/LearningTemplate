@@ -284,7 +284,7 @@ namespace sw
         return result;
     }
 
-    bool SkinLayerCatalog::loadFromXML( const XMLNode& root, ValidationContext& context, string_view sourceName )
+    bool SkinLayerCatalog::load( const XMLNode& root, ValidationContext& context, string_view sourceName )
     {
         clear();
         const size_t errorCountBefore = context.getIssues().size();

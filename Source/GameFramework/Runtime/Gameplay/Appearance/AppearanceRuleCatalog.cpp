@@ -260,7 +260,7 @@ namespace sw
         return _name == other._name && _value == other._value && _weight == other._weight && _placement == other._placement && _materialValue == other._materialValue;
     }
 
-    bool AppearanceRuleCatalog::loadFromXML( const XMLNode& root, ValidationContext& context, string_view sourceName )
+    bool AppearanceRuleCatalog::load( const XMLNode& root, ValidationContext& context, string_view sourceName )
     {
         clear();
         const size_t errorCountBefore = context.getIssues().size();

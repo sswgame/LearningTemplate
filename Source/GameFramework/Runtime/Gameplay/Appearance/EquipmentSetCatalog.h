@@ -83,7 +83,7 @@ namespace sw
     class SW_GF_API EquipmentSetCatalog : public IEquipmentSetLookup
     {
     public:
-        [[nodiscard]] bool loadFromXML( const XMLNode& root, ValidationContext& context, string_view sourceName );
+        [[nodiscard]] bool load( const XMLNode& root, ValidationContext& context, string_view sourceName );
         void               clear() { _listSet.clear(); }
 
         const EquipmentSetDef*         findSet( const hashed_string& id ) const;

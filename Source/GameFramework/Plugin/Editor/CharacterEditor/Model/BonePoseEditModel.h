@@ -81,7 +81,7 @@ namespace sw::editor
         [[nodiscard]] bool loadFromFile( const DiskPath& absolutePath );
         /** @brief 덮어쓰기를 비웁니다. 기록을 지우고 "저장된 상태" 로 맞춥니다. */
         void   clear();
-        string saveToXMLText() const { return _override.saveToXMLText(); }
+        string saveToString() const { return _override.saveToString(); }
         /** @brief 파일에 씁니다. 성공하면 "저장된 상태" 로 맞춥니다. */
         [[nodiscard]] bool saveDocument( AssetWriter& writer, const DiskPath& path );
         /** @brief 이 파일의 편집 단계가 저장 지점과 다르면 true 입니다(`EditorDocumentState::isUnsaved` — 창 스택의 다른 파일 편집과 가른다). */

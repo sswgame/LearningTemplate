@@ -20,7 +20,7 @@ namespace sw
         _listOccupancy.clear();
     }
 
-    bool SlotCatalog::loadFromXML( const XMLNode& root, ValidationContext& context, string_view sourceName )
+    bool SlotCatalog::load( const XMLNode& root, ValidationContext& context, string_view sourceName )
     {
         clear();
         const uint32 errorCountBefore = static_cast<uint32>( context.getIssues().size() );

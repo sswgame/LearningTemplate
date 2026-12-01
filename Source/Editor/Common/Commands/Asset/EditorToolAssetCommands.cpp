@@ -134,7 +134,7 @@ namespace sw::editor
 
             [[nodiscard]] static bool writeDocument( const TileSetContent& data, const AbsolutePath& resolved )
             {
-                return FileUtil::writeFile( resolved, data.saveToXMLText() ).has_value();
+                return FileUtil::writeFile( resolved, data.saveToString() ).has_value();
             }
 
             [[nodiscard]] static bool writeDocument( const TileMapXMLData& data, const AbsolutePath& resolved )

@@ -199,7 +199,7 @@ namespace sw
         return scale;
     }
 
-    bool CharacterBodyProfileCatalog::loadFromXML( const XMLNode& root, ValidationContext& context, string_view sourceName )
+    bool CharacterBodyProfileCatalog::load( const XMLNode& root, ValidationContext& context, string_view sourceName )
     {
         clear();
         const size_t errorCountBefore = context.getIssues().size();

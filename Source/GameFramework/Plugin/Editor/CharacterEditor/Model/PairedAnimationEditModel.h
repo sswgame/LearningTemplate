@@ -63,7 +63,7 @@ namespace sw::editor
         // --- 읽기 · 쓰기 ---------------------------------------------------------------------------------------------
 
         /** @brief 현재 내용을 파일 형식으로 씁니다. */
-        string saveToXMLText() const { return PairedAnimationDef::makeXMLText( _content, AssetFieldWrite::OmitDefaults ); }
+        string saveToString() const { return PairedAnimationDef::makeXMLText( _content, AssetFieldWrite::OmitDefaults ); }
         /** @brief 규칙을 본 뒤 파일에 씁니다. 규칙에 어긋나거나 쓰지 못하면 쓰지 않고 이유(`Error`)를 돌려줍니다. 성공하면 "저장된 상태" 로 맞춥니다. */
         [[nodiscard]] expected<void> saveDocument( AssetWriter& writer, const DiskPath& path );
 

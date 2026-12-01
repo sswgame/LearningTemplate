@@ -85,7 +85,7 @@ namespace sw
         return bLoaded;
     }
 
-    bool GimmickDef::loadFromXML( const XMLNode& element, ValidationContext& context )
+    bool GimmickDef::load( const XMLNode& element, ValidationContext& context )
     {
         _sourceName = context.getSourceLabel();
         return loadRoot( XMLCatalogRoot{ element }, context );

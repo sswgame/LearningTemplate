@@ -583,7 +583,7 @@ SW_TEST_CASE( TileMapViewModelTest, ShrinkingKeepsTheMapReadable )
     SW_EXPECT_EQUAL( 0, document.getMap()._spawnX );
     SW_EXPECT_EQUAL( 0, document.getMap()._spawnY );
     TileMapXMLData readBack;
-    SW_EXPECT_TRUE( readBack.loadFromXML( document.captureText() ) );
+    SW_EXPECT_TRUE( readBack.loadFromDetachedText( document.captureText() ) );
 }
 
 SW_TEST_CASE( TileMapViewModelTest, SpawnInputRefusesCellsOutsideTheMap )
@@ -603,7 +603,7 @@ SW_TEST_CASE( TileMapViewModelTest, SpawnInputRefusesCellsOutsideTheMap )
     SW_EXPECT_FALSE( document.applyInputSpawn() ); // 그대로다
 
     TileMapXMLData readBack;
-    SW_REQUIRE_TRUE( readBack.loadFromXML( document.captureText() ) );
+    SW_REQUIRE_TRUE( readBack.loadFromDetachedText( document.captureText() ) );
     SW_EXPECT_EQUAL( 7, readBack._spawnX );
     document.applyText( document.captureText() );
     SW_EXPECT_EQUAL( 7, document.editInputSpawnX() );

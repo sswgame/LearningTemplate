@@ -313,7 +313,7 @@ namespace sw
          */
         [[nodiscard]] bool parseRoot( const XMLNode& root, ValidationContext& context );
         /** @brief "nodes" 의 노드를 읽어 목록에 더합니다. 깨진 노드는 @p context 에 오류를 적고 건너뛰며 false 를 돌려줍니다. */
-        [[nodiscard]] bool loadNodesFromXML( const XMLNode& root, ValidationContext& context );
+        [[nodiscard]] bool loadNodes( const XMLNode& root, ValidationContext& context );
         /** @brief "comments" 의 주석 상자를 읽어 목록에 더합니다. id 가 1 미만이거나 겹치면 @p context 에 오류를 적고 false 를 돌려줍니다. */
         [[nodiscard]] bool parseComments( const XMLNode& root, ValidationContext& context );
         /** @brief "links" 의 링크를 읽어 목록에 더합니다. 깨진 링크는 @p context 에 오류를 적고 건너뛰며 false 를 돌려줍니다. */

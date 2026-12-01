@@ -209,7 +209,7 @@ namespace sw
         }
         for ( size_t index = 0; index < nodes.size(); ++index )
         {
-            if ( loadNodeFromXML( nodes.at( index ), issues ) == false )
+            if ( loadNode( nodes.at( index ), issues ) == false )
                 return false;
         }
         return true;
@@ -275,7 +275,7 @@ namespace sw
         return true;
     }
 
-    bool RigAsset::loadNodeFromXML( const XMLNode& value, ValidationContext& issues )
+    bool RigAsset::loadNode( const XMLNode& value, ValidationContext& issues )
     {
         RigXMLReader  reader( value, issues );
         hashed_string typeName{};

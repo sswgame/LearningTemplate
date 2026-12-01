@@ -177,7 +177,7 @@ SW_TEST_CASE( MaterialXMLTest, ChildInheritsParentAndOverridesOnlyWrittenValues 
     SW_EXPECT_TRUE( saved.find( "_roughness" ) == sw::string::npos );
     SW_EXPECT_TRUE( saved.find( "_permutations" ) == sw::string::npos );
     sw::shared_ptr<sw::Material> reread = sw::Material::create();
-    SW_REQUIRE_TRUE( reread->loadFromXML( saved ) );
+    SW_REQUIRE_TRUE( reread->loadFromDetachedText( saved ) );
     const sw::MaterialProperty* pRereadColor = reread->findProperty( sw::hashed_string( "_color" ) );
     SW_REQUIRE_TRUE( pRereadColor != nullptr );
     SW_EXPECT_EQUAL( sw::string( "0.2 0.4 0.6 1" ), pRereadColor->_defaultValue );
@@ -249,7 +249,7 @@ SW_TEST_CASE( MaterialXMLTest, ChildPermutationsMergeByName )
     expectMerged( *material );
 
     sw::shared_ptr<sw::Material> reread = sw::Material::create();
-    SW_REQUIRE_TRUE( reread->loadFromXML( material->saveToString() ) );
+    SW_REQUIRE_TRUE( reread->loadFromDetachedText( material->saveToString() ) );
     expectMerged( *reread );
 }
 

@@ -34,7 +34,7 @@ namespace sw
         const string_view sceneAssetPath = assetID.view();
         outAsset                         = NavMeshAsset{};
         SceneDocument document;
-        if ( document.loadXML( assetID ) == false )
+        if ( document.load( assetID, SerializeFormat::XML ) == false )
         {
             SW_LOG_ERROR_ID( "SceneNavigationCooker.NavmeshCookCouldNot", "Navmesh cook could not read scene '%#'", sceneAssetPath );
             return false;

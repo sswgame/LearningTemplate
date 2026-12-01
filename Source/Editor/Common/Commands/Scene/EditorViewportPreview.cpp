@@ -211,7 +211,7 @@ namespace sw::editor
 
                     if ( pMaterial != nullptr )
                     {
-                        if ( pCached->loadFromXML( pMaterial->saveToString() ) == false )
+                        if ( pCached->loadFromDetachedText( pMaterial->saveToString() ) == false )
                             SW_LOG_WARNING_ID( "EditorViewportPreview.MaterialPreviewCouldNot", "Material preview could not copy the edited material - the preview shows the cached one" );
                         pCached->rebuildPackedBuffer();
                         pMaterial = pCached;
