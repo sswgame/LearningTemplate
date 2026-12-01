@@ -274,12 +274,12 @@ namespace sw
         return true;
     }
 
-    ServiceTTLRule PushNotificationDispatcher::makeTopicClaimTTLRule( int64 expireAfterMs )
+    ServiceTTLRule PushNotificationDispatcher::makeTopicClaimTTLRule( Duration expireAfter )
     {
         ServiceTTLRule rule;
-        rule._table         = PushNotificationDispatcherInternal::getTopicClaimTable();
-        rule._expireAfterMs = expireAfterMs;
-        rule._pfnReadTime   = &PushNotificationDispatcherInternal::readClaimWindowEndMs;
+        rule._table       = PushNotificationDispatcherInternal::getTopicClaimTable();
+        rule._expireAfter = expireAfter;
+        rule._pfnReadTime = &PushNotificationDispatcherInternal::readClaimWindowEndMs;
         return rule;
     }
 

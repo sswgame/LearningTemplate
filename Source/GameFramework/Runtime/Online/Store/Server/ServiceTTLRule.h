@@ -1,7 +1,7 @@
 /**
  * @file ServiceTTLRule.h
- * @brief 레코드의 기준 시각에서 `_expireAfterMs` 가 지나면 지우는 TTL 쓸기입니다.
- * @details 이름은 업계 TTL 계열을 따른다 — 기준 시각 칸 + `_expireAfterMs` 는 MongoDB TTL 인덱스의 `expireAfterSeconds`, 커서 훑기는 DynamoDB Time to Live 의
+ * @brief 레코드의 기준 시각에서 `_expireAfter` 가 지나면 지우는 TTL 쓸기입니다.
+ * @details 이름은 업계 TTL 계열을 따른다 — 기준 시각 칸 + `_expireAfter` 는 MongoDB TTL 인덱스의 `expireAfterSeconds`, 커서 훑기는 DynamoDB Time to Live 의
  *          배경 훑기, 색인 표(`_ttlIndexTable`)는 MongoDB TTL 인덱스, 매일 쓸기(`ServiceTTLMonitor`)는 MongoDB TTL monitor 자리다. 감사 · 원장처럼 기간을 정해 두는
  *          보존(retention)은 설정 이름에만 남는다(`OnlineServerConfig`).
  *
@@ -25,7 +25,7 @@
  *          키트는 자기 레코드를 쓰는 트랜잭션에 색인 줄을 함께 넣고, 규칙은 키트 조립이 내놓는다(`IOnlineServerKit::addTTLRule`).
  *          - 색인보다 먼저 쓴 레코드(색인 줄이 없다)는 백필(`_pBackfillSource`)이 채운다. 색인 규칙의 쓸기는 범위 읽기 전에 `_table`(`_keyPrefix` 아래)을
  *            커서로 훑어 레코드마다 색인 키를 만들어 넣고, 진행(판 · 시작 · 커서 · 끝)은 `service_ttl_backfill` 에 같은 트랜잭션으로 적는다.
- *            진행은 색인 판(`_backfillVersion`)마다다 — 쓰는 쪽의 색인 줄 모양을 바꾸면 판을 올려 다시 훑는다. 배포 창(`_backfillRolloutMs`) 안에 끝난 바퀴는
+ *            진행은 색인 판(`_backfillVersion`)마다다 — 쓰는 쪽의 색인 줄 모양을 바꾸면 판을 올려 다시 훑는다. 배포 창(`_backfillRollout`) 안에 끝난 바퀴는
  *            끝으로 치지 않고 처음부터 다시 돈다 — 순차 배포 중 아직 옛 판으로 도는 서버가 색인 줄 없이 쓴 레코드를, 창이 지난 뒤 시작한 마지막 바퀴가 줍는다.
  *            색인 키는 레코드에서 정해지므로(시각 + 키) 쓰는 쪽이 넣은 줄과 같고, 겹쳐 넣어도 한 줄이다. MongoDB 가 TTL 인덱스를 만들 때 기존 문서까지
  *            색인을 짓는 것(index build), DynamoDB GSI 의 backfill 과 같은 자리다.
@@ -34,6 +34,7 @@
 #pragma once
 #include "Core/Container/string.h"
 #include "Core/Container/vector.h"
+#include "Core/Foundation/Duration.h"
 #include "Core/Foundation/TypeAliases.h"
 #include "Core/Memory/Memory.h"
 #include "Core/String/Name/hashed_string.h"
@@ -112,12 +113,12 @@ namespace sw
         hashed_string                               _table{};
         ServiceIndexTable                           _ttlIndexTable{}; ///< 비우면 `_table` 을 커서로 훑는다. 값이 있으면 이 TTL 색인을 시각 순으로 범위 읽기한다
         string                                      _keyPrefix{};     ///< 비우면 테이블 전체. 값이 있으면 이 접두어의 레코드만 훑는다(색인 규칙은 백필이 훑을 범위다)
-        int64                                       _expireAfterMs{ 0 };
+        Duration                                    _expireAfter{};
         ServiceTTLTimeFn                            _pfnReadTime{ nullptr };   ///< 색인 규칙은 비워도 된다(색인의 시각을 믿는다). 커서 규칙은 필수다
         ServiceTTLStageFn                           _pfnStageErase{ nullptr }; ///< 비우면 지우기만 한다. 값이 있으면 지우는 트랜잭션에 이 쓰기를 함께 넣는다
         shared_ptr<const IServiceTTLBackfillSource> _pBackfillSource{};        ///< 색인 규칙만. 값이 있으면 색인 없는 기존 레코드를 훑어 줄을 채운다(`_keyPrefix` 가 훑을 범위다)
         optional<uint32>                            _backfillVersion{};        ///< 색인 줄 모양의 판. 백필이 있으면 적어야 하고, 쓰는 쪽의 줄 모양을 바꾸면 올려 다시 훑게 한다
-        int64                                       _backfillRolloutMs{ 0 };   ///< 판을 처음 본 뒤 이 시간 안에 끝난 바퀴는 다시 돈다(순차 배포 창, 운영 설정 `_ttlBackfillRolloutHours`)
+        Duration                                    _backfillRollout{};        ///< 판을 처음 본 뒤 이 시간 안에 끝난 바퀴는 다시 돈다(순차 배포 창, 운영 설정 `_ttlBackfillRolloutHours`)
         string                                      _cursor{};                 ///< 다음 회차가 이어서 훑을 위치. 쓸기가 채운다
         int32                                       _maxScanPerSweep{ 0 };     ///< 예약 쓸기 한 회차에 훑는 레코드 상한(Config JSON `ServiceTTLConfig`). 0 이면 예약 쓸기에 올리지 못한다
         int32                                       _maxDeletePerSweep{ 0 };   ///< 예약 쓸기 한 회차에 지우는 레코드 상한(Config JSON `ServiceTTLConfig`)

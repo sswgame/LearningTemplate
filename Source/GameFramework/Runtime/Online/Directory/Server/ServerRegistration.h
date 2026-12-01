@@ -2,7 +2,7 @@
  * @file ServerRegistration.h
  * @brief 이 서버 프로세스를 등록합니다. 하트비트 주기마다(상태나 부하가 바뀌면 바로) 기록(시한)과 종류 색인을 다시 쓰고, 정상 종료 때 지웁니다.
  * @details 서비스 스레드 하나(라우터와 같은 스레드)에서 쓴다. 쓰기의 답은 보지 않는다. 놓친 쓰기는 다음 하트비트가 메운다.
- *          프로세스가 죽으면 기록은 시한(`kRecordTTLMs`) 뒤 사라지고 색인의 낡은 멤버는 읽는 쪽(`ServerDirectoryReader`)이 지운다.
+ *          프로세스가 죽으면 기록은 시한(`kRecordTTL`) 뒤 사라지고 색인의 낡은 멤버는 읽는 쪽(`ServerDirectoryReader`)이 지운다.
  *          오케스트레이터(Agones, 쿠버네티스) 없이 두 플랫폼에서 도는 "서버가 스스로 보내는 하트비트" 구조다. 오케스트레이터를 연결하면 등록만 그쪽 상태로 바꾼다.
  */
 #pragma once
@@ -23,8 +23,8 @@ namespace sw
     class SW_GF_API ServerRegistration
     {
     public:
-        static constexpr int64 kHeartbeatPeriodMs = 5000;
-        static constexpr int64 kRecordTTLMs       = 15000; ///< 하트비트 셋을 놓치면 사라진다
+        static constexpr Duration kHeartbeatPeriod = Duration::fromSeconds( 5 );
+        static constexpr Duration kRecordTTL       = Duration::fromSeconds( 15 ); ///< 하트비트 셋을 놓치면 사라진다
 
         ServerRegistration();
 
@@ -41,10 +41,10 @@ namespace sw
         /** @brief 정원을 바꿉니다(게임 서버가 씬을 연 뒤 자리 수를 정하는 매치 서버 — Agones SDK `SetPlayerCapacity` 와 같은 자리). */
         void setCapacity( int32 capacity );
         /**
-         * @brief 예약된 좌석 @p seatCount 개가 들어와 부하(`setLoad`)에 잡혔음을 알립니다 — 서버 사이의 예약 셈에서 뺍니다. 예약 창(@p reservationTTLMs)이 지났으면 셈은 이미 없다.
+         * @brief 예약된 좌석 @p seatCount 개가 들어와 부하(`setLoad`)에 잡혔음을 알립니다 — 서버 사이의 예약 셈에서 뺍니다. 예약 창(@p reservationTTL)이 지났으면 셈은 이미 없다.
          * @details 부하와 예약을 둘 다 세면 같은 사람이 두 번 자리를 차지한다. 부하를 올린 뒤 부른다.
          */
-        void confirmSeats( int32 seatCount, int64 reservationTTLMs );
+        void confirmSeats( int32 seatCount, Duration reservationTTL );
 
         const ServerStatus& getStatus() const { return _status; }
 

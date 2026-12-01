@@ -101,7 +101,7 @@ namespace sw
                 if ( expected<void> result = registerServerService( context, entry, &_server ); result.has_value() == false )
                     return result;
                 return addTTLRule( context, entry,
-                                   TradeStoreLogic::makeTTLRule( kitConfig._closedSessionTTL.getExpireAfterMs() ), kitConfig._closedSessionTTL );
+                                   TradeStoreLogic::makeTTLRule( kitConfig._closedSessionTTL.getExpireAfter() ), kitConfig._closedSessionTTL );
             }
 
             expected<void> start( OnlineServerKitContext& context, const Dependencies& interfaces, const UnorderedDependencies& ) override

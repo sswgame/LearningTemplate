@@ -316,7 +316,7 @@ SW_TEST_CASE( PushDispatcherTest, TopicClaimsExpireAfterWindow )
     const hashed_string claimTable{ "liveops_push" };
     SW_REQUIRE_EQUAL( 2, rig._database.countRecords( claimTable ) );
 
-    ServiceTTLRule        rule = PushNotificationDispatcher::makeTopicClaimTTLRule( 1000 );
+    ServiceTTLRule        rule = PushNotificationDispatcher::makeTopicClaimTTLRule( sw::Duration::fromSeconds( 1 ) );
     ServiceTTLSweepReport report;
     SW_REQUIRE_TRUE( ServiceTTLRule::sweep( rig._database, rule, kNowMs + 500, 100, 100, report ) == ServiceStoreResult::Ok );
     SW_EXPECT_EQUAL( 2, rig._database.countRecords( claimTable ) );

@@ -757,7 +757,7 @@ SW_TEST_CASE( OnlineServiceHostTest, AdminServiceWithoutAnAdminListenerFailsToSt
 SW_TEST_CASE( OnlineServiceHostTest, SilentAndExcessConnectionsAreClosed )
 {
     OnlineServiceHostConfig settings  = HostFixture::makeSettings();
-    settings._helloTimeoutMs          = 200;
+    settings._helloTimeout            = Duration::fromMilliseconds( 200 );
     settings._maxConnectionsPerRemote = 2;
     HostFixture rig( settings );
     {

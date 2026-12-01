@@ -269,7 +269,7 @@ SW_TEST_CASE( GuildLogicTest, ExpiredInvitesAreSwept )
     SW_REQUIRE_EQUAL( 1, rig._database.countRecords( inviteTable ) );
     SW_REQUIRE_EQUAL( 4, rig._database.countRecords( expiryTable ) );
 
-    ServiceTTLRule        rule = GuildLogic::makeInviteTTLRule( 1000 );
+    ServiceTTLRule        rule = GuildLogic::makeInviteTTLRule( sw::Duration::fromSeconds( 1 ) );
     ServiceTTLSweepReport report;
     const int64           firstExpiryMs = kNowMs + test::SocialTestPolicy::kWeekMs;
     SW_REQUIRE_TRUE( ServiceTTLRule::sweep( rig._database, rule, firstExpiryMs + 1500, 100, 100, report ) == ServiceStoreResult::Ok );
@@ -299,7 +299,7 @@ SW_TEST_CASE( GuildLogicTest, ExpiredApplicationsAreSwept )
     SW_REQUIRE_EQUAL( 2, rig._database.countRecords( reverseTable ) );
     SW_REQUIRE_EQUAL( 3, rig._database.countRecords( expiryTable ) );
 
-    ServiceTTLRule        rule = GuildLogic::makeApplicationTTLRule( 1000 );
+    ServiceTTLRule        rule = GuildLogic::makeApplicationTTLRule( sw::Duration::fromSeconds( 1 ) );
     ServiceTTLSweepReport report;
     const int64           firstExpiryMs = kNowMs + test::SocialTestPolicy::kWeekMs;
     SW_REQUIRE_TRUE( ServiceTTLRule::sweep( rig._database, rule, firstExpiryMs + 1500, 100, 100, report ) == ServiceStoreResult::Ok );

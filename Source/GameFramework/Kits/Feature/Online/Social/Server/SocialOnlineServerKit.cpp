@@ -92,9 +92,9 @@ namespace sw
                     .and_then( [&]
                 { return exposeInterface<IAccountBlockList>( context, entry, _blockList ); } )
                     .and_then( [&]
-                { return addTTLRule( context, entry, GuildLogic::makeInviteTTLRule( kitConfig._expiredInviteTTL.getExpireAfterMs() ), kitConfig._expiredInviteTTL ); } )
+                { return addTTLRule( context, entry, GuildLogic::makeInviteTTLRule( kitConfig._expiredInviteTTL.getExpireAfter() ), kitConfig._expiredInviteTTL ); } )
                     .and_then( [&]
-                { return addTTLRule( context, entry, GuildLogic::makeApplicationTTLRule( kitConfig._expiredApplicationTTL.getExpireAfterMs() ), kitConfig._expiredApplicationTTL ); } );
+                { return addTTLRule( context, entry, GuildLogic::makeApplicationTTLRule( kitConfig._expiredApplicationTTL.getExpireAfter() ), kitConfig._expiredApplicationTTL ); } );
             }
 
             expected<void> start( OnlineServerKitContext& context, const Dependencies& interfaces, const UnorderedDependencies& unordered ) override

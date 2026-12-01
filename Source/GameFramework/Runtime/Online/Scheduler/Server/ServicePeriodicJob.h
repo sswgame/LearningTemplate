@@ -22,16 +22,16 @@ namespace sw
         ServicePeriodicJob()
             : _run{}
             , _nextDueMs{ 0 }
-            , _periodMs{ 0 }
+            , _period{}
             , _bRequested{ SW_FALSE }
             , _bRunning{ SW_FALSE }
             , _bRunHeld{ SW_FALSE }
         {
         }
 
-        /** @brief 주기(ms)를 정합니다. 0 이면 요청으로만 돈다. */
-        void  setPeriod( int64 periodMs ) { _periodMs = periodMs; }
-        int64 getPeriod() const { return _periodMs; }
+        /** @brief 주기를 정합니다. 0 이면 요청으로만 돈다. */
+        void     setPeriod( Duration period ) { _period = period; }
+        Duration getPeriod() const { return _period; }
 
         /** @brief 다음 틱에 돌게 합니다(다른 서버가 바꿨다는 알림 · 상한까지 채워 남은 것이 있다). */
         void request() { _bRequested = SW_TRUE; }
@@ -52,12 +52,12 @@ namespace sw
         {
             if ( _bRunning == SW_TRUE )
                 return false;
-            const bool bDue = _bRequested == SW_TRUE || ( _periodMs > 0 && nowMs >= _nextDueMs );
+            const bool bDue = _bRequested == SW_TRUE || ( _period > Duration::zero() && nowMs >= _nextDueMs );
             if ( bDue == false )
                 return false;
             _bRequested = SW_FALSE;
             _bRunning   = SW_TRUE;
-            _nextDueMs  = nowMs + _periodMs;
+            _nextDueMs  = nowMs + _period;
             return true;
         }
 
@@ -79,7 +79,7 @@ namespace sw
     private:
         ScheduledRun     _run;       ///< 차지한 회차이다
         UnixMilliseconds _nextDueMs; ///< 주기로 다음에 돌 시각이다
-        int64            _periodMs;
+        Duration         _period;
         uint8            _bRequested : 1;
         uint8            _bRunning   : 1;
         uint8            _bRunHeld   : 1; ///< 예약 회차를 차지해 도는 중이다

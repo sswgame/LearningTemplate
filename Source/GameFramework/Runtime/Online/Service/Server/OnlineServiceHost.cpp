@@ -22,8 +22,8 @@ namespace sw
     {
         struct OnlineServiceHostInternal
         {
-            static constexpr size_t kMaxTrackedBucketCount = 100000;
-            static constexpr int64  kHelloSweepIntervalMs  = 250; ///< Hello 기한을 넘긴 연결을 찾는 간격 — 연결 표를 틱마다 돌지 않는다
+            static constexpr size_t   kMaxTrackedBucketCount = 100000;
+            static constexpr Duration kHelloSweepInterval    = Duration::fromMilliseconds( 250 ); ///< Hello 기한을 넘긴 연결을 찾는 간격 — 연결 표를 틱마다 돌지 않는다
 
             /**
              * @brief 주소마다의 도배 제한 단위: 포트는 빼고 IP 만(포트를 바꿔 새 연결로 우회하지 못하게). IPv6 는 앞 64 비트(/64)다. 가입자 하나가 /64 를 통째로 받으므로
@@ -576,11 +576,11 @@ namespace sw
         // Hello 를 끝내지 않은 연결은 짧은 기한 안에 닫는다 — 전송의 쉼 시한(60 초)까지 슬롯을 잡아 두는 열기만 하는 연결을 막는다.
         if ( _nowMs.count() < _nextHelloSweepMs )
             return;
-        _nextHelloSweepMs = _nowMs.count() + OnlineServiceHostInternal::kHelloSweepIntervalMs;
+        _nextHelloSweepMs = ( _nowMs + OnlineServiceHostInternal::kHelloSweepInterval ).count();
         _listHandleScratch.clear();
         for ( auto& [packed, connection] : _mapConnection )
         {
-            const bool bExpired = connection._bHelloDone == SW_FALSE && connection._bClosing == SW_FALSE && _nowMs.count() - connection._openedMs > _settings._helloTimeoutMs;
+            const bool bExpired = connection._bHelloDone == SW_FALSE && connection._bClosing == SW_FALSE && Duration::fromMilliseconds( _nowMs.count() - connection._openedMs ) > _settings._helloTimeout;
             if ( bExpired == false )
                 continue;
             connection._bClosing = SW_TRUE;

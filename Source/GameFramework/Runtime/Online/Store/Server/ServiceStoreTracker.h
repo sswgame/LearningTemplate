@@ -143,7 +143,7 @@ namespace sw
         int32 getOpenCount() const { return _openCount; }
         bool  isIdle() const { return _openCount == 0; }
 
-        /** @brief @p isIdle() 이 true 가 되거나 시간 제한(`ServiceStore::kShutdownWaitMilliseconds`)이 지날 때까지 완료를 거둡니다. 저장소가 없으면 바로 돌아갑니다. 서비스 종료가 부릅니다. */
+        /** @brief @p isIdle() 이 true 가 되거나 시간 제한(`ServiceStore::kShutdownWait`)이 지날 때까지 완료를 거둡니다. 저장소가 없으면 바로 돌아갑니다. 서비스 종료가 부릅니다. */
         template <typename TIsIdle>
         void flushUntilIdle( TIsIdle&& isIdle )
         {

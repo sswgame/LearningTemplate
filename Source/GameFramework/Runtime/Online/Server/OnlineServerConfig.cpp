@@ -25,9 +25,9 @@ namespace sw
 
 namespace sw
 {
-    int64 ServiceTTLConfig::getExpireAfterMs() const
+    Duration ServiceTTLConfig::getExpireAfter() const
     {
-        return static_cast<int64>( _expireAfterDays ) * constant::time::kSecondsPerDay * constant::time::kMillisecondsPerSecond;
+        return Duration::fromSeconds( static_cast<int64>( _expireAfterDays ) * constant::time::kSecondsPerDay );
     }
 
     void ServiceTTLConfig::applySweepLimits( ServiceTTLRule& inoutRule ) const
