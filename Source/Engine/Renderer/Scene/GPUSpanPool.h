@@ -5,7 +5,7 @@
  * [무엇을 모으는가]
  * 구간 풀은 프레임마다 같은 일을 한다. 이번 프레임 목록을 키(내용 토큰)로 표시하고, 못 본 항목은 쓸어 구간을 펜스 값과 함께 미뤄 돌려주고(`RHIFence`),
  * 새 항목에 구간을 주고, 자리가 없으면 살아 있는 양의 1.5 배로 다시 꾸린다. 그 집합 비교 · 구간 할당기 · 펜스 지연 반납 · 늘림 규칙을 여기 하나에 둔다.
- * 지금 쓰는 곳은 정점 풀(`GPUMeshVertexPool`)이다.
+ * 쓰는 곳은 정점 풀(`GPUMeshVertexPool`), 모프 풀의 모프 구간 · 스킨 원본(`GPUMeshMorphPool`), 정점 애니메이션 풀(`GPUVertexAnimationPool`)이다.
  *
  * [정책 인자]
  * `TPolicy` 가 키 형식(`Key`), 항목마다 풀이 따로 드는 값(`Payload`), 항목 하나가 받는 구간 수(`kSpanCount`)와 할당기 수(`kAllocatorCount`),
@@ -19,7 +19,6 @@
 #include "Core/Foundation/Constants.h"
 #include "Core/Foundation/TypeAliases.h"
 
-#include "Engine/Graphics/RHI/RHIFence.h"
 #include "Engine/Graphics/RHI/SpanAllocator.h"
 
 namespace sw
@@ -47,6 +46,7 @@ namespace sw
         {
             Payload _payload{};
             uint64  _seenUpdate{ 0 };        ///< 이 키를 마지막으로 본 `beginUpdate` 의 번호
+            uint32  _markCount{ 0 };         ///< 이번 갱신에서 이 키를 표시한 수(같은 스킨 원본 · 정점 애니메이션 테이블을 나눠 쓰는 메시 수)
             uint32  _arrBase[kSpanCount]{};  ///< 구간 시작. 크기 0 인 구간은 할당하지 않고 0 이다
             uint32  _arrCount[kSpanCount]{}; ///< 구간 크기(그 할당기의 단위)
             bool    isPlaced() const { return _arrBase[0] != kInvalidBase; }
@@ -82,6 +82,7 @@ namespace sw
             {
                 Entry entry{};
                 entry._seenUpdate = _updateCount;
+                entry._markCount  = 1;
                 for ( uint32 span = 0; span < kSpanCount; ++span )
                 {
                     entry._arrBase[span]  = kInvalidBase;
@@ -95,9 +96,11 @@ namespace sw
             if ( entry._seenUpdate != _updateCount )
             {
                 entry._seenUpdate = _updateCount;
+                entry._markCount  = 0;
                 if ( entry.isPlaced() == false )
                     _listRetry.push_back( key ); // 예산 때문에 못 들어간 항목
             }
+            ++entry._markCount;
             return entry;
         }
 
@@ -242,8 +245,6 @@ namespace sw
         const SpanAllocator& getAllocator( uint32 index ) const { return _arrAllocator[index]; }
         /** @brief 마지막 `beginUpdate` 가 낸 반납 키입니다. */
         uint64 getRetireFenceValue() const { return _gpuFence.getLastSignalValue(); }
-        /** @brief GPU 가 끝낸 펜스 값입니다. 같은 펜스로 구간을 돌려받는 다른 할당기(모프 풀의 스킨 원본)가 쓴다. */
-        uint64 getCompletedFenceValue() const { return _gpuFence.getCompletedValue(); }
 
     private:
         [[nodiscard]] bool allocate( Entry& inoutEntry )

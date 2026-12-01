@@ -163,7 +163,7 @@ SW_TEST_CASE( GPUSpanPoolUploadTest, VertexPoolUploadBytesAndRepacks )
 /**
  * @brief [GPUSpanPoolUploadTest] 모프 풀: 메시 0 → 2000(한 프레임에 하나씩)과 셀 교체에서 올린 바이트와 다시 꾸린 횟수
  * @details 메시 하나는 정점 64, 레스트 정점 하나는 48 B 다. 최소 용량 4096 에서 시작해 1.5 배씩 열 번 다시 꾸린다(메시 1 · 65 · 98 · 148 · 223 · 335 · 503 · 755 · 1133 · 1700 번째).
- *          다시 꾸리면 레스트 버퍼를 새로 만들며 용량 전체를 두 번 올린다(만들 때의 첫 내용 + 올리기). 나머지 1990 개는 자기 구간만 올린다.
+ *          다시 꾸리면 레스트 버퍼를 새로 만들어 용량 전체를 한 번 올린다(첫 내용은 만들기에 싣지 않는다). 나머지 1990 개는 자기 구간만 올린다.
  *          용량 합 480256 정점. 셀 교체는 빈 꼬리 35200 정점에 200 개가 들어 그 구간만 올린다.
  */
 SW_TEST_CASE( GPUSpanPoolUploadTest, MorphPoolUploadBytesAndRepacks )
@@ -192,7 +192,7 @@ SW_TEST_CASE( GPUSpanPoolUploadTest, MorphPoolUploadBytesAndRepacks )
     }
     SW_EXPECT_EQUAL( 10u, repackCount );
     SW_EXPECT_EQUAL( 163200u, pool.getMorphVertexCount() );
-    SW_EXPECT_EQUAL( 2u * 480256u * restBytes + 1990u * Util::kVertexCount * restBytes, device._bufferUpdateBytes );
+    SW_EXPECT_EQUAL( 480256u * restBytes + 1990u * Util::kVertexCount * restBytes, device._bufferUpdateBytes );
 
     const uint64                   bytesBefore = device._bufferUpdateBytes;
     const vector<shared_ptr<Mesh>> listNew     = Util::makeMeshes( 200 );
@@ -208,17 +208,45 @@ SW_TEST_CASE( GPUSpanPoolUploadTest, MorphPoolUploadBytesAndRepacks )
 }
 
 /**
+ * @brief [GPUSpanPoolUploadTest] 모프 풀: 같은 용량으로 다시 꾸려도 레스트 버퍼를 새로 만든다 — 펜스를 기다리던 반납 구간을 덮지 않는다
+ * @details 메시 40 개(2560 정점)는 최소 용량 4096 에 든다. 40 개를 모두 새 메시로 바꾸면 옛 구간은 펜스 대기 중이라 남은 1536 정점에 다 들지 못해 다시 꾸린다.
+ *          새 용량도 4096 이라 옛 버퍼에 들어가지만, 옛 버퍼를 그대로 쓰면 앞 프레임이 아직 읽는 옛 구간을 0 번부터 덮는다.
+ */
+SW_TEST_CASE( GPUSpanPoolUploadTest, MorphPoolRepackAllocatesANewRestBuffer )
+{
+    test::FakeRHIDevice  device;
+    const RHIUploadPhase phase = RHIUploadPhaseTestAccess::open( device );
+
+    const vector<shared_ptr<Mesh>> listOld = Util::makeMeshes( 40 );
+    vector<Mesh*>                  listMesh;
+    GPUMeshMorphPool               pool;
+    for ( const shared_ptr<Mesh>& mesh : listOld )
+    {
+        listMesh.push_back( mesh.get() );
+        pool.update( phase, listMesh, Util::kMaxPoolVertices );
+    }
+    SW_REQUIRE_EQUAL( 4096u, pool.getMorphVertexCount() );
+    const RHIBufferHandle oldRest = pool.getRestBuffer()._buffer;
+
+    const vector<shared_ptr<Mesh>> listNew = Util::makeMeshes( 40 );
+    pool.update( phase, Util::toPointers( listNew ), Util::kMaxPoolVertices );
+    SW_EXPECT_EQUAL( 4096u, pool.getMorphVertexCount() ); // 새 용량이 옛 버퍼에 들어가는 경우다
+    SW_EXPECT_TRUE( pool.getRestBuffer()._buffer != oldRest );
+    pool.release( &device );
+}
+
+/**
  * @brief [GPUSpanPoolUploadTest] 정점 애니메이션 풀: 테이블 A → B 교체(다시 둠), C 더하기(구간만), 같은 목록(아무것도 안 함)
- * @details 테이블 W 단어의 첫 용량은 W × 1.5 + 1024 다. A 를 B 로 바꾸면 A 구간이 펜스를 기다려 남은 자리가 W 보다 작아 새 버퍼로 다시 둔다.
- *          C(W 의 절반 남짓)는 남은 자리 W / 2 + 1024 에 든다. 바이트는 둔 테이블마다 한 번(단어 × 4)이다.
+ * @details 테이블 W 단어(프레임 400, 19210 단어)의 첫 용량은 W × 1.5 다(최소 16384 보다 크다). A 를 B 로 바꾸면 A 구간이 펜스를 기다려 남은 자리가 W 보다 작아 새 버퍼로 다시 둔다.
+ *          C(프레임 100, 4810 단어)는 남은 자리 W / 2 에 든다. 바이트는 둔 테이블마다 한 번(단어 × 4)이다.
  */
 SW_TEST_CASE( GPUSpanPoolUploadTest, VertexAnimationPoolUploadBytesAndRepacks )
 {
     test::FakeRHIDevice    device;
     const RHIUploadPhase   phase = RHIUploadPhaseTestAccess::open( device );
-    const shared_ptr<Mesh> meshA = Util::makeAnimatedCube( 100 );
-    const shared_ptr<Mesh> meshB = Util::makeAnimatedCube( 100 );
-    const shared_ptr<Mesh> meshC = Util::makeAnimatedCube( 50 );
+    const shared_ptr<Mesh> meshA = Util::makeAnimatedCube( 400 );
+    const shared_ptr<Mesh> meshB = Util::makeAnimatedCube( 400 );
+    const shared_ptr<Mesh> meshC = Util::makeAnimatedCube( 100 );
     SW_REQUIRE_NOT_NULL( meshA.get() );
     SW_REQUIRE_NOT_NULL( meshB.get() );
     SW_REQUIRE_NOT_NULL( meshC.get() );
