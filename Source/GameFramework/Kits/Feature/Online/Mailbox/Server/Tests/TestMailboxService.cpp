@@ -244,11 +244,11 @@ SW_TEST_CASE( MailboxServiceTest, CampaignsAppearInFirstPage )
     MailboxFixture rig( settings );
 
     ServiceMailCampaign campaign;
-    campaign._campaignID = 1;
-    campaign._actorID    = 7;
-    campaign._titleKey   = "mail.campaign";
-    campaign._start      = kNow - Duration::fromMilliseconds( 1 );
-    campaign._end        = kNow + Duration::fromMilliseconds( 10000 );
+    campaign._campaignID   = 1;
+    campaign._instigatorID = 7;
+    campaign._titleKey     = "mail.campaign";
+    campaign._start        = kNow - Duration::fromMilliseconds( 1 );
+    campaign._end          = kNow + Duration::fromMilliseconds( 10000 );
     campaign._listAttachment.push_back( ServiceMailAttachment{ *LedgerAssetID::tryParse( "cur.gold" ), 3 } );
     ServiceTransaction transaction;
     SW_REQUIRE_TRUE( ServiceMailCampaign::stageCreate( campaign, transaction ) );
@@ -271,11 +271,11 @@ SW_TEST_CASE( MailboxServiceTest, EndedCampaignsAndClaimsExpire )
 {
     MemoryServiceDatabase database;
     ServiceMailCampaign   campaign;
-    campaign._campaignID = 1;
-    campaign._actorID    = 7;
-    campaign._titleKey   = "mail.campaign";
-    campaign._start      = kNow - Duration::fromMilliseconds( 1 );
-    campaign._end        = kNow + Duration::fromMilliseconds( 10000 );
+    campaign._campaignID   = 1;
+    campaign._instigatorID = 7;
+    campaign._titleKey     = "mail.campaign";
+    campaign._start        = kNow - Duration::fromMilliseconds( 1 );
+    campaign._end          = kNow + Duration::fromMilliseconds( 10000 );
     campaign._listAttachment.push_back( ServiceMailAttachment{ *LedgerAssetID::tryParse( "cur.gold" ), 3 } );
     ServiceTransaction created;
     SW_REQUIRE_TRUE( ServiceMailCampaign::stageCreate( campaign, created ) );

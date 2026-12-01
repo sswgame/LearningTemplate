@@ -361,7 +361,7 @@ SW_TEST_CASE( DialogueRunnerTest, StopClearsAndNotifiesOnce )
 SW_TEST_CASE( DialogueRunnerTest, SpeakerSlotBindsTheSceneObject )
 {
     GameObjectManager        manager;
-    GameObject*              pActor  = manager.createGameObject( hashed_string( "Villager_03" ) ); // 화자 표시 이름(Elder)과 다른 오브젝트 이름
+    GameObject*              pObject = manager.createGameObject( hashed_string( "Villager_03" ) ); // 화자 표시 이름(Elder)과 다른 오브젝트 이름
     GameObject*              pOwner  = manager.createGameObject( hashed_string( "Talk" ) );
     DialogueRunnerComponent* pRunner = pOwner->addComponent<DialogueRunnerComponent>();
     SW_REQUIRE_NOT_NULL( pRunner );
@@ -369,14 +369,14 @@ SW_TEST_CASE( DialogueRunnerTest, SpeakerSlotBindsTheSceneObject )
     pRunner->_graphPath = string( "game/test/elder.dialogue.xml" );
     SW_EXPECT_NULL( pRunner->findSpeakerObject( 1 ) ); // 묶이지 않았다 — 이름 "Elder" 로 찾지 않는다
 
-    pRunner->setSpeakerObject( 1, pActor->getHandle() );
-    SW_EXPECT_TRUE( pRunner->findSpeakerObject( 1 ) == pActor );
+    pRunner->setSpeakerObject( 1, pObject->getHandle() );
+    SW_EXPECT_TRUE( pRunner->findSpeakerObject( 1 ) == pObject );
     SW_REQUIRE_TRUE( pRunner->startDialogue() );
     SW_EXPECT_EQUAL( 1u, pRunner->getCurrentSpeakerID() );
     SW_EXPECT_EQUAL( string( "Elder" ), pRunner->getCurrentSpeaker() );
 
     const GameObjectHandle previewed = pRunner->previewLine( "game/test/elder.dialogue.xml", 1, "Hi" );
-    SW_EXPECT_TRUE( previewed == pActor->getHandle() );
+    SW_EXPECT_TRUE( previewed == pObject->getHandle() );
     SW_EXPECT_EQUAL( string( "Elder" ), pRunner->getCurrentSpeaker() );
     SW_EXPECT_FALSE( pRunner->previewLine( "game/test/other.dialogue.xml", 1, "Hi" ).isValid() );
 

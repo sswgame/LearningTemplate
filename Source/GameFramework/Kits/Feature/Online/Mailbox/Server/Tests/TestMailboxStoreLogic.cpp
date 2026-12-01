@@ -202,8 +202,8 @@ namespace
         message._idempotencyKey     = string( idempotencyKey );
         message._fundingHolder      = LedgerHolder::makeAccount( senderID );
         message._recipientAccountID = recipientID;
-        message._actorID            = senderID;
-        message._actorKind          = LedgerActorKind::Player;
+        message._instigatorID       = senderID;
+        message._instigatorKind     = LedgerInstigatorKind::Player;
         message._created            = kNow;
         message._expires            = expires;
         message._expiryAction       = ServiceMailExpiryAction::ReturnToSender;

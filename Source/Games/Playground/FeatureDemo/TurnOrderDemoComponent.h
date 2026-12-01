@@ -32,15 +32,15 @@ namespace sw
         /** @brief 다음 차례로 넘깁니다. */
         void advanceTurn();
         /** @brief 행위자의 차례를 @p amount(한 차례의 비율)만큼 늦춥니다(타임라인제). */
-        void delayActor( int32 actorID, float32 amount );
+        void delayCombatant( int32 combatantID, float32 amount );
         /** @brief 이번 라운드의 우선도를 정하고 순서를 다시 정합니다(라운드제). */
-        void setPriority( int32 actorID, int32 priority );
+        void setPriority( int32 combatantID, int32 priority );
         /** @brief 쓰러진 행위자를 뺍니다. */
-        void removeActor( int32 actorID );
+        void removeCombatant( int32 combatantID );
         /** @brief 이 번호의 행위자가 있으면 true 입니다. */
-        bool hasActor( int32 actorID ) const { return _order.hasActor( actorID ); }
+        bool hasCombatant( int32 combatantID ) const { return _order.hasCombatant( combatantID ); }
 
-        int32         getCurrentActor() const { return _currentActor; }
+        int32         getCurrentCombatant() const { return _currentCombatant; }
         const string& getOrderText() const { return _orderText; }
 
     protected:
@@ -63,7 +63,7 @@ namespace sw
         uint32 _seed;
 
         PROPERTY( RuntimeState, Min = -1 )
-        int32 _currentActor; ///< 지금 차례(-1 은 아직 없음)
+        int32 _currentCombatant; ///< 지금 차례(-1 은 아직 없음)
         PROPERTY( RuntimeState, Min = 0 )
         int32 _round;
         PROPERTY( RuntimeState )

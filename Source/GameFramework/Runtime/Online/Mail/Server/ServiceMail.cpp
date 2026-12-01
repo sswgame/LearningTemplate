@@ -179,8 +179,8 @@ namespace sw
                 return LedgerResult::Invalid;
             request._reason           = "mail.send";
             request._time             = message._created;
-            request._actorID          = message._actorID;
-            request._actorKind        = message._actorKind;
+            request._instigatorID     = message._instigatorID;
+            request._instigatorKind   = message._instigatorKind;
             const LedgerHolder escrow = makeEscrowHolder( mailKey );
             if ( addAttachmentLegs( message._listAttachment, message._fundingHolder, escrow, request ) == false )
                 return LedgerResult::Invalid;
@@ -287,7 +287,7 @@ namespace sw
             return false;
         const ServiceMailMessage& message  = stored._message;
         const bool                bStateOk = stored._state != ServiceMailState::Count && message._expiryAction != ServiceMailExpiryAction::Count &&
-                              message._actorKind != LedgerActorKind::Count && message._fundingHolder.isValid();
+                              message._instigatorKind != LedgerInstigatorKind::Count && message._fundingHolder.isValid();
         if ( bStateOk == false )
             return false; // 누구도 가질 수 없는 값 · 규칙 밖 보유자다
         outRecord._message = std::move( stored._message );

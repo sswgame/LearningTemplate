@@ -275,13 +275,13 @@ namespace sw::editor
     void FakeAdminProvider::appendAudit( const utf8* pAction, const AdminRequest& request, string_view before, string_view after )
     {
         ServiceAuditEntry entry;
-        entry._actor   = "gm.fake";
-        entry._action  = pAction;
-        entry._subject = AdminCommandProviderInternal::makeAccountSubject( request._accountID );
-        entry._before  = string( before );
-        entry._after   = string( after );
-        entry._memo    = request._memo;
-        entry._time    = _now;
+        entry._instigator = "gm.fake";
+        entry._action     = pAction;
+        entry._subject    = AdminCommandProviderInternal::makeAccountSubject( request._accountID );
+        entry._before     = string( before );
+        entry._after      = string( after );
+        entry._memo       = request._memo;
+        entry._time       = _now;
         _listAudit.push_back( std::move( entry ) );
     }
 } // namespace sw::editor

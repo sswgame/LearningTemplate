@@ -72,7 +72,7 @@ SW_TEST_CASE( NetMessageChannelTest, ReplicatedSchemaMismatchIsRefusedAtHandshak
     NetMessageChannel other;
     SW_REQUIRE_TRUE( current.registerReplicatedType<ReplicatedLayoutSample>( kPawnTypeForTest ) );
     SW_REQUIRE_TRUE( same.registerReplicatedType<ReplicatedLayoutSample>( kPawnTypeForTest ) );
-    SW_REQUIRE_TRUE( other.registerReplicatedType<PropertyRoleActor>( kPawnTypeForTest ) ); // 같은 번호, 다른 칸
+    SW_REQUIRE_TRUE( other.registerReplicatedType<PropertyRoleSubject>( kPawnTypeForTest ) ); // 같은 번호, 다른 칸
     SW_EXPECT_EQUAL( current.computeSchemaHash(), same.computeSchemaHash() );
     SW_EXPECT_TRUE( current.computeSchemaHash() != other.computeSchemaHash() );
     SW_EXPECT_EQUAL( NetMessageChannel{}.computeSchemaHash(), uint64{ 0 } ); // 등록이 없으면 와이어 버전이 바뀌지 않는다
@@ -130,8 +130,8 @@ SW_TEST_CASE( NetMessageChannelTest, ReplicatedSchemaMismatchIsRefusedAtHandshak
     BitReader              reader( bytes.data(), static_cast<int32>( bytes.size() ) );
     SW_REQUIRE_TRUE( same.readReplicated( kPawnTypeForTest, reader, received, nullptr ) == LayoutReadResult::Ok );
     SW_EXPECT_EQUAL( received._health, 9 );
-    PropertyRoleActor wrongType;
-    BitReader         wrongReader( bytes.data(), static_cast<int32>( bytes.size() ) );
+    PropertyRoleSubject wrongType;
+    BitReader           wrongReader( bytes.data(), static_cast<int32>( bytes.size() ) );
     SW_EXPECT_LOG( "NetMessageChannel.MessageKindXNot" );
     SW_EXPECT_TRUE( current.readReplicated( kPawnTypeForTest, wrongReader, wrongType, nullptr ) == LayoutReadResult::SchemaMismatch );
 }

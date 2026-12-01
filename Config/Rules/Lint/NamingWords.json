@@ -21,7 +21,8 @@
     "Dirtied": "Dirty — markDirty(언리얼 MarkRenderStateDirty)",
     "Fingerprint": "Digest(내용 해시 — 한 개념에 낱말 하나, 2026-11-27 N10)",
     "Bundle": "내용 이름으로(원본 파일 차례 SourceList, 함께 묶인 것 Bundled — 2026-12-01)",
-    "Ephemeral": "Cache(캐시 낱말은 하나). IANA 임시 포트만 _keepTerms"
+    "Ephemeral": "Cache(캐시 낱말은 하나). IANA 임시 포트만 _keepTerms",
+    "Actor": "뜻 이름으로(전투원 Combatant · 턴 참가자 Participant · 행위자 Instigator · 대상 Subject, NamingCpp.md 객체 줄 — 엔진 객체는 GameObject)"
   },
   "_keepTerms": [
     "WorkGroup",

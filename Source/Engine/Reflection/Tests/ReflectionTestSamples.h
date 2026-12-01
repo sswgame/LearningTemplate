@@ -138,7 +138,7 @@ namespace sw
 {
     /** @brief 역할 플래그 · 검증 함수가 하나도 없는 평범한 샘플입니다. */
     REFLECT()
-    struct SampleTestActor
+    struct SampleTestSubject
     {
         REFLECT_BODY();
 
@@ -162,7 +162,7 @@ namespace sw
 {
     /** @brief 이름으로 부르기 · 기본 인자 · 이벤트 샘플입니다(`ReflectionInvokeTest` · `ReflectionDocWriterTest`). */
     REFLECT()
-    struct SW_API InvokeDemoActor
+    struct SW_API InvokeDemoSubject
     {
         REFLECT_BODY();
 
@@ -212,7 +212,7 @@ namespace sw
 {
     /** @brief 역할 플래그(복제 · 세이브 · 보간) 샘플입니다(`ReflectionPropertyRoleTest`). */
     REFLECT()
-    struct PropertyRoleActor
+    struct PropertyRoleSubject
     {
         REFLECT_BODY();
 
@@ -335,7 +335,7 @@ namespace sw
      * @details 편집 조건 판정은 편집기 단위 테스트가 본다 — 그래서 내보낸다(편집기 모듈이 `StaticType()` 을 부른다).
      */
     REFLECT()
-    struct SW_API DisplayMetaActor
+    struct SW_API DisplayMetaSubject
     {
         REFLECT_BODY();
 
@@ -404,7 +404,7 @@ namespace sw
 {
     /** @brief 검증 샘플 — 프로퍼티 검증 · 값 구조체 · 그 시퀀스입니다(`ReflectionValidationTest`). 읽기 검사는 `ValidatedRecord` 가 든다. */
     REFLECT()
-    struct ValidatedActor
+    struct ValidatedSubject
     {
         REFLECT_BODY();
 
@@ -426,15 +426,15 @@ namespace sw
         /** @brief 이름은 비지 않는다(경고). */
         static void validateName( const void* pInstance, ValidationContext& context )
         {
-            if ( static_cast<const ValidatedActor*>( pInstance )->_name.empty() )
+            if ( static_cast<const ValidatedSubject*>( pInstance )->_name.empty() )
                 context.addWarning( "name is empty" );
         }
 
         /** @brief 아래 경계가 위 경계를 넘지 않는다. */
         static void validateRange( const void* pInstance, ValidationContext& context )
         {
-            const ValidatedActor& actor = *static_cast<const ValidatedActor*>( pInstance );
-            if ( actor._max < actor._min )
+            const ValidatedSubject& subject = *static_cast<const ValidatedSubject*>( pInstance );
+            if ( subject._max < subject._min )
                 context.addError( "min is greater than max" );
         }
     };
@@ -457,7 +457,7 @@ namespace sw
 {
     /** @brief 검증 함수는 상속된다 — 이 타입은 자기 것이 없어도 기반의 것이 돈다. */
     REFLECT()
-    struct ValidatedChildActor : public ValidatedActor
+    struct ValidatedChildSubject : public ValidatedSubject
     {
         REFLECT_BODY();
 
@@ -510,7 +510,7 @@ namespace sw
 {
     /** @brief 프로퍼티 셋을 가진 `DummyBase` 의 자식입니다(`ReflectionTypeInfoTest` · `ReflectionPropertyInfoTest`). */
     REFLECT()
-    struct DummyActor : public DummyBase
+    struct DummySubject : public DummyBase
     {
         REFLECT_BODY();
 
@@ -566,7 +566,7 @@ namespace sw
 {
     /** @brief 프로퍼티 별칭(옛 키 읽기)과 필드 순서 바뀜 샘플입니다. */
     REFLECT()
-    struct AliasAndReorderTestActor
+    struct AliasAndReorderTestSubject
     {
         REFLECT_BODY();
 
@@ -580,9 +580,9 @@ namespace sw
 
 namespace sw
 {
-    /** @brief 타입 개명 호환 — 옛 FQN `sw::LegacyRenameActor` 로 `findType` 한다. */
-    REFLECT( Alias = LegacyRenameActor )
-    struct RenameCompatActor
+    /** @brief 타입 개명 호환 — 옛 FQN `sw::LegacyRenameSubject` 로 `findType` 한다. */
+    REFLECT( Alias = LegacyRenameSubject )
+    struct RenameCompatSubject
     {
         REFLECT_BODY();
 
@@ -595,7 +595,7 @@ namespace sw
 {
     /** @brief 파일에 없는 필드는 `Default` 를 쓴다(클래스 초기값이 아니라) — 샘플입니다. */
     REFLECT()
-    struct DefaultValueTestActor
+    struct DefaultValueTestSubject
     {
         REFLECT_BODY();
 
@@ -625,7 +625,7 @@ namespace sw
 {
     /** @brief 중첩 컨테이너(시퀀스의 시퀀스 · 맵의 시퀀스 · 맵의 맵 · 구조체 원소) 샘플입니다. */
     REFLECT()
-    struct NestedContainerActor
+    struct NestedContainerSubject
     {
         REFLECT_BODY();
 
@@ -656,7 +656,7 @@ namespace sw
 {
     /** @brief RPC 함수 샘플입니다. */
     REFLECT()
-    struct RPCDemoActor
+    struct RPCDemoSubject
     {
         REFLECT_BODY();
 
@@ -718,7 +718,7 @@ namespace sw
 {
     /** @brief 글 · 다형 값 프로퍼티 샘플입니다. */
     REFLECT()
-    struct AnyValueActor
+    struct AnyValueSubject
     {
         REFLECT_BODY();
 
@@ -769,7 +769,7 @@ namespace sw
 {
     /** @brief 프로퍼티 · 함수 플래그를 모두 `X = true` 로 적은 표본입니다. */
     REFLECT()
-    struct AssignedFlagActor
+    struct AssignedFlagSubject
     {
         REFLECT_BODY();
 
@@ -793,7 +793,7 @@ namespace sw
 {
     /** @brief 명시적 생성자 — 코드젠이 `$ctor` / `$ctor(int32)` 를 낸다. */
     REFLECT()
-    struct CtorDemoActor
+    struct CtorDemoSubject
     {
         REFLECT_BODY();
 
@@ -801,13 +801,13 @@ namespace sw
         int32 _value = -1;
 
         /** @brief `_value` 를 0 으로 두는 기본 생성자. */
-        CtorDemoActor()
+        CtorDemoSubject()
             : _value{ 0 }
         {
         }
 
         /** @brief `_value` 를 인자로 초기화합니다. */
-        explicit CtorDemoActor( int32 value )
+        explicit CtorDemoSubject( int32 value )
             : _value{ value }
         {
         }
@@ -818,7 +818,7 @@ namespace sw
 {
     /** @brief 코드젠이 내는 PROPERTY 어노테이션 메타 샘플입니다. */
     REFLECT()
-    struct MetadataDemoActor
+    struct MetadataDemoSubject
     {
         REFLECT_BODY();
 
@@ -831,7 +831,7 @@ namespace sw
 {
     /** @brief 비트필드(uint8 : 1) 샘플입니다. */
     REFLECT()
-    struct BitfieldTestActor
+    struct BitfieldTestSubject
     {
         REFLECT_BODY();
 
@@ -848,7 +848,7 @@ namespace sw
         PROPERTY()
         int32 _score;
 
-        BitfieldTestActor()
+        BitfieldTestSubject()
             : _bActive{ SW_FALSE }
             , _bInvulnerable{ SW_FALSE }
             , _bCanJump{ SW_FALSE }
@@ -863,7 +863,7 @@ namespace sw
 {
     /** @brief uint16 · uint32 · uint64 비트필드 플래그(: 1) 샘플입니다. */
     REFLECT()
-    struct WideBitfieldTestActor
+    struct WideBitfieldTestSubject
     {
         REFLECT_BODY();
 
@@ -890,7 +890,7 @@ namespace sw
         uint64                  _bFlag64_B  : 1;
         [[maybe_unused]] uint64 _reserved64 : 62;
 
-        WideBitfieldTestActor()
+        WideBitfieldTestSubject()
             : _bFlag16_A{ SW_FALSE }
             , _bFlag16_B{ SW_FALSE }
             , _reserved16{ 0 }
@@ -990,7 +990,7 @@ namespace sw
 {
     /** @brief 직렬화가 덜 다루던 컨테이너 모양 — set · 정수 · 열거형 키 맵 · 맵 안의 set · 시퀀스 안의 맵 · 세 겹(`ReflectionSerializationTest`). */
     REFLECT()
-    struct ContainerShapeActor
+    struct ContainerShapeSubject
     {
         REFLECT_BODY();
 
@@ -1023,8 +1023,8 @@ namespace sw
 namespace sw
 {
     /** @brief 타입 · 프로퍼티 · 함수의 풍부한 메타 샘플입니다(`ReflectionMetadataTest`). */
-    REFLECT( Category = "Gameplay", DisplayName = "Meta Test Actor", Tooltip = "Actor for testing rich metadata", HideInMenu, Meta = "CustomTag=ActorVal, Priority=10" )
-    struct MetaTestActor
+    REFLECT( Category = "Gameplay", DisplayName = "Meta Test Actor", Tooltip = "Actor for testing rich metadata", HideInMenu, Meta = "CustomTag=SubjectVal, Priority=10" )
+    struct MetaTestSubject
     {
         REFLECT_BODY();
 
@@ -1048,7 +1048,7 @@ namespace sw
      *          `_level` 은 보통 필드입니다. 둘이 한 타입에 섞여도 선언 순서대로 등록되는지, 직렬화가 두 자리를 다 따라가는지 봅니다.
      */
     REFLECT()
-    struct ExternalStorageTestActor
+    struct ExternalStorageTestSubject
     {
         REFLECT_BODY();
 
@@ -1069,7 +1069,7 @@ namespace sw
 
 namespace sw
 {
-    /// @brief 별칭으로 적은 컨테이너 — 파서가 벗겨서 컨테이너로 알아봐야 한다(`AliasContainerActor`).
+    /// @brief 별칭으로 적은 컨테이너 — 파서가 벗겨서 컨테이너로 알아봐야 한다(`AliasContainerSubject`).
     using TestAliasScoreList = sw::vector<int32>;
     /// @brief 별칭으로 적은 스칼라 — 이름(int32 의 별칭)이 그대로여야 한다.
     using TestAliasCount = int32;
@@ -1078,7 +1078,7 @@ namespace sw
 
     /** @brief 별칭으로 적은 컨테이너 · 스칼라 · 원소 프로퍼티 샘플입니다(`ReflectionTest.AliasedContainerPropertyIsAContainer`). */
     REFLECT()
-    struct AliasContainerActor
+    struct AliasContainerSubject
     {
         REFLECT_BODY();
 
@@ -1097,7 +1097,7 @@ namespace sw
 {
     /** @brief 고정 배열 프로퍼티 샘플입니다(`ReflectionSerializationTest.FixedArrayPropertyRoundTripsInEveryFormat`). */
     REFLECT()
-    struct FixedArrayActor
+    struct FixedArraySubject
     {
         REFLECT_BODY();
 
@@ -1113,7 +1113,7 @@ namespace sw
 {
     /** @brief 열거자로 색인하는 배열 프로퍼티 샘플입니다(`ReflectionContainersTest.EnumArrayRoundTripsAsEnumeratorMap`). 텍스트 키는 열거자 이름이다. */
     REFLECT()
-    struct EnumArrayActor
+    struct EnumArraySubject
     {
         REFLECT_BODY();
 
@@ -1126,7 +1126,7 @@ namespace sw
 
     /** @brief 필수 열거자 표 샘플입니다(`ReflectionContainersTest.RequiredEnumArrayNeedsEveryKey`). 키를 적고 값을 비우면 "없음", 키가 빠지면 RequiredMissing 이다. */
     REFLECT()
-    struct RequiredEnumArrayActor
+    struct RequiredEnumArraySubject
     {
         REFLECT_BODY();
 
@@ -1136,7 +1136,7 @@ namespace sw
 
     /** @brief optional 칸 샘플입니다(`ReflectionContainersTest.Optional…`). 빈 값 · 0 · 값이 세 형식 모두에서 서로 다르게 왕복해야 한다. */
     REFLECT()
-    struct OptionalFieldActor
+    struct OptionalFieldSubject
     {
         REFLECT_BODY();
 

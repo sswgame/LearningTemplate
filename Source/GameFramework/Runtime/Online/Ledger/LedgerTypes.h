@@ -166,7 +166,7 @@ namespace sw
 {
     /** @brief 이동을 요청한 쪽입니다. 감사와 내역 표시에 쓰며, 저장 값이라 순서를 바꾸면 안 됩니다. */
     ENUM()
-    enum class LedgerActorKind : uint8
+    enum class LedgerInstigatorKind : uint8
     {
         System = 0, ///< 서버 로직(보상, 만료, 예약 작업)
         Player,     ///< 플레이어 요청(구매, 거래, 수령)
@@ -253,8 +253,8 @@ namespace sw
         string                _memo{};   ///< 자유 글(GM 메모 · 티켓 번호), UTF-8
         const ILedgerPolicy*  _pPolicy{ nullptr };
         UnixMilliseconds      _time{}; ///< 서버 벽시계
-        uint64                _actorID{ 0 };
-        LedgerActorKind       _actorKind{ LedgerActorKind::System };
+        uint64                _instigatorID{ 0 };
+        LedgerInstigatorKind  _instigatorKind{ LedgerInstigatorKind::System };
         uint8                 _bAllowDebt{ SW_FALSE };
 
         /**
@@ -300,9 +300,9 @@ namespace sw
         string                _reason{};
         string                _memo{};
         UnixMilliseconds      _time{};
-        uint64                _actorID{ 0 };
+        uint64                _instigatorID{ 0 };
         uint64                _contentHash{ 0 }; ///< 레그, 사유, 빚 허용의 해시. 같은 키의 다른 내용을 판정한다
-        LedgerActorKind       _actorKind{ LedgerActorKind::System };
+        LedgerInstigatorKind  _instigatorKind{ LedgerInstigatorKind::System };
     };
 } // namespace sw
 

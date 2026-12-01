@@ -174,18 +174,18 @@ namespace sw
             _listDefending[memberIndex] = _listCommand[memberIndex]._kind == JRPGCommandKind::Defend ? SW_TRUE : SW_FALSE;
         }
 
-        syncActors();
+        syncCombatant();
         _turnOrder.restartRound();
         const int32 roundBefore = _turnOrder.getRound();
         while ( _result == MatchResult::Ongoing )
         {
-            const optional<int32> actor = _turnOrder.next();
-            if ( actor.has_value() == false || _turnOrder.getRound() != roundBefore + 1 )
+            const optional<int32> combatant = _turnOrder.next();
+            if ( combatant.has_value() == false || _turnOrder.getRound() != roundBefore + 1 )
                 break; // 이번 라운드의 차례가 다 돌았다(남은 큐는 다음 라운드의 restartRound 가 버린다)
-            if ( *actor >= kEnemyActorBase )
-                executeEnemy( *actor - kEnemyActorBase );
+            if ( *combatant >= kEnemyCombatantBase )
+                executeEnemy( *combatant - kEnemyCombatantBase );
             else
-                executeMember( *actor );
+                executeMember( *combatant );
             finishIfDecided();
         }
         for ( size_t memberIndex = 0; memberIndex < _listCommand.size(); ++memberIndex )
@@ -256,34 +256,34 @@ namespace sw
         return MathUtil::max( 1, JRPGBattleInternal::applyVariance( base, settings._physicalVarianceMin, settings._physicalVarianceMax, random ) );
     }
 
-    void JRPGBattle::syncActors()
+    void JRPGBattle::syncCombatant()
     {
         for ( int32 memberIndex = 0; memberIndex < _pParty->getMemberCount(); ++memberIndex )
         {
             const JRPGMember& member = _pParty->getMember( memberIndex );
             if ( member.isAlive() == false )
             {
-                _turnOrder.removeActor( memberIndex );
+                _turnOrder.removeCombatant( memberIndex );
                 continue;
             }
             const float32 agility = static_cast<float32>( member.getStat( JRPGStat::Agility ) );
-            _turnOrder.addActor( memberIndex, agility );
+            _turnOrder.addCombatant( memberIndex, agility );
             _turnOrder.setSpeed( memberIndex, agility );
             _turnOrder.setPriority( memberIndex, _listDefending[static_cast<size_t>( memberIndex )] != SW_FALSE ? kDefendPriority : 0 );
         }
         for ( int32 enemyIndex = 0; enemyIndex < static_cast<int32>( _listEnemy.size() ); ++enemyIndex )
         {
-            const int32 actor = kEnemyActorBase + enemyIndex;
+            const int32 combatant = kEnemyCombatantBase + enemyIndex;
             if ( _listEnemy[static_cast<size_t>( enemyIndex )].isAlive() == false )
             {
-                _turnOrder.removeActor( actor );
+                _turnOrder.removeCombatant( combatant );
                 continue;
             }
             const JRPGEnemyDef* pEnemy  = _pCatalog->findEnemy( _listEnemy[static_cast<size_t>( enemyIndex )]._enemyID );
             const float32       agility = pEnemy != nullptr ? static_cast<float32>( pEnemy->_arrStat[static_cast<size_t>( JRPGStat::Agility )] ) : 1.0f;
-            _turnOrder.addActor( actor, agility );
-            _turnOrder.setSpeed( actor, agility );
-            _turnOrder.setPriority( actor, 0 );
+            _turnOrder.addCombatant( combatant, agility );
+            _turnOrder.setSpeed( combatant, agility );
+            _turnOrder.setPriority( combatant, 0 );
         }
     }
 
@@ -565,7 +565,7 @@ namespace sw
         {
             enemy._castTurnsLeft = 0;
             enemy._listLock.clear();
-            _turnOrder.removeActor( kEnemyActorBase + enemyIndex );
+            _turnOrder.removeCombatant( kEnemyCombatantBase + enemyIndex );
             pushEvent( JRPGBattleEvent::Kind::Defeated, kJRPGPartyTeam, memberIndex, enemyIndex, 0, enemy._enemyID );
         }
     }
@@ -587,7 +587,7 @@ namespace sw
         pushEvent( JRPGBattleEvent::Kind::Damage, kJRPGEnemyTeam, enemyIndex, memberIndex, dealt );
         if ( member.isAlive() == false )
         {
-            _turnOrder.removeActor( memberIndex );
+            _turnOrder.removeCombatant( memberIndex );
             pushEvent( JRPGBattleEvent::Kind::Defeated, kJRPGEnemyTeam, enemyIndex, memberIndex, 0, member._id );
             return; // 쓰러지는 타격에는 내공이 차지 않는다
         }
@@ -655,15 +655,15 @@ namespace sw
         (void)_pParty->distributeRewards( _rewardExp, _rewardGold ); // 멤버의 몫은 파티가 알린다(`ExpGained`)
     }
 
-    void JRPGBattle::pushEvent( JRPGBattleEvent::Kind kind, int32 actorTeam, optional<int32> actor, optional<int32> target, int32 value, const hashed_string& id )
+    void JRPGBattle::pushEvent( JRPGBattleEvent::Kind kind, int32 combatantTeam, optional<int32> combatant, optional<int32> target, int32 value, const hashed_string& id )
     {
         JRPGBattleEvent event;
-        event._kind      = kind;
-        event._actorTeam = actorTeam;
-        event._actor     = std::move( actor );
-        event._target    = std::move( target );
-        event._value     = value;
-        event._id        = id;
+        event._kind          = kind;
+        event._combatantTeam = combatantTeam;
+        event._combatant     = std::move( combatant );
+        event._target        = std::move( target );
+        event._value         = value;
+        event._id            = id;
         _eventBuffer.push( event );
     }
 

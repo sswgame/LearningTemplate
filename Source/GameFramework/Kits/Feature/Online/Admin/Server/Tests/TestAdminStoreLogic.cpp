@@ -71,7 +71,7 @@ namespace
         vector<ServiceAuditEntry>               listEntry;
         string                                  nextCursor;
         StringBuilder<constant::buffer::kMax32> subjectPrefix;
-        subjectPrefix.appendFormat( "%#/", ServiceAuditLog::makeOperatorActor( adminID ) );
+        subjectPrefix.appendFormat( "%#/", ServiceAuditLog::makeOperatorInstigator( adminID ) );
         SW_EXPECT_TRUE( ServiceAuditLog::listEntries( database, subjectPrefix.view(), "", 16, listEntry, nextCursor ) == ServiceStoreResult::Ok );
         int32 count = 0;
         for ( const ServiceAuditEntry& entry : listEntry )
@@ -237,11 +237,11 @@ SW_TEST_CASE( AdminStoreLogicTest, OperatorWriteFailsWhenDemotedBeforeCommit )
     ServiceAuditedWrite write;
     write._pGuard = AdminStoreLogic::makeRoleGuard( kOperator, AdminRole::Operator );
     write._change.put( AdminStoreLogic::getRoleTable(), "spring.sale", AdminRoleRecord{ AdminRole::Viewer, {} } ); // 가드 판정만 본다 — 어느 표의 값이든 같다
-    write._auditEntry._actor   = ServiceAuditLog::makeOperatorActor( kOperator );
-    write._auditEntry._action  = "liveops.event.put";
-    write._auditEntry._subject = "liveops/spring.sale";
-    write._auditEntry._memo    = "ticket-1";
-    write._auditEntry._time    = kNow;
+    write._auditEntry._instigator = ServiceAuditLog::makeOperatorInstigator( kOperator );
+    write._auditEntry._action     = "liveops.event.put";
+    write._auditEntry._subject    = "liveops/spring.sale";
+    write._auditEntry._memo       = "ticket-1";
+    write._auditEntry._time       = kNow;
 
     InterleavingConnection   interleaving( fixture.database, kOperator );
     ServiceReadSetConnection readSet( interleaving ); // 저장소 입구(`ServiceStoreJob::execute`)가 거는 것과 같은 포장

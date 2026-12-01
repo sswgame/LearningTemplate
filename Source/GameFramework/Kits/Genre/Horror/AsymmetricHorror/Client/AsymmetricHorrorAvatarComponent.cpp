@@ -227,7 +227,7 @@ namespace sw
         constexpr int32                  kPlayer   = 0; // 이 화면의 HUD 는 생존자 0 을 보인다
         const AsymmetricHorrorMatch&     match     = director.getMatch();
         const InteractionProgress* const pProgress = match.findActivityProgress( kPlayer );
-        const bool                       bCheck    = pProgress != nullptr && pProgress->hasPendingSkillCheck() && pProgress->getSkillCheckActor() == static_cast<uint32>( kPlayer );
+        const bool                       bCheck    = pProgress != nullptr && pProgress->hasPendingSkillCheck() && pProgress->getSkillCheckParticipant() == static_cast<uint32>( kPlayer );
         const MatchResult                result    = director.getMatchResult();
         outViewModel.setRemainingGenerators( director.countRemainingGenerators() );
         outViewModel.setActivityRatio( pProgress != nullptr ? pProgress->getProgress() : 0.0f );

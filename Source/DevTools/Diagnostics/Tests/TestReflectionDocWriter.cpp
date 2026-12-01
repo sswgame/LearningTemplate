@@ -26,14 +26,14 @@ SW_TEST_CASE( ReflectionDocWriterTest, WritesModulePagesAndIndexDeterministicall
 
     sw::string index;
     SW_REQUIRE_TRUE( sw::FileUtil::readTextFile( firstDir.join( "index.md" ), index ).has_value() );
-    SW_EXPECT_TRUE_MSG( index.find( "[`sw::InvokeDemoActor`](Engine.md#sw-invokedemoactor)" ) != sw::string::npos, index.c_str() );
+    SW_EXPECT_TRUE_MSG( index.find( "[`sw::InvokeDemoSubject`](Engine.md#sw-invokedemoactor)" ) != sw::string::npos, index.c_str() );
 
-    const sw::TypeInfo* pType = sw::InvokeDemoActor::StaticType();
+    const sw::TypeInfo* pType = sw::InvokeDemoSubject::StaticType();
     SW_REQUIRE_NOT_NULL( pType );
     const sw::string pageName = sw::ReflectionDocWriter::makeModuleFileName( pType->_moduleName );
     sw::string       page;
     SW_REQUIRE_TRUE( sw::FileUtil::readTextFile( firstDir.join( pageName ), page ).has_value() );
-    SW_EXPECT_TRUE( page.find( "## sw::InvokeDemoActor" ) != sw::string::npos );
+    SW_EXPECT_TRUE( page.find( "## sw::InvokeDemoSubject" ) != sw::string::npos );
     SW_EXPECT_TRUE( page.find( "- `int32 heal(int32 amount, float32 multiplier = 1.5f)`" ) != sw::string::npos );
     SW_EXPECT_TRUE( page.find( "- `_onHpChanged(int32 newHp, string reason)`" ) != sw::string::npos );
     SW_EXPECT_TRUE( page.find( "| `_health` | `int32` |" ) != sw::string::npos );

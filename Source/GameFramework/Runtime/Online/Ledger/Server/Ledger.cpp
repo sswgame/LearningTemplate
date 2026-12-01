@@ -69,13 +69,13 @@ namespace sw
             static LedgerJournalRecord encodeJournal( const LedgerTransferRequest& request, uint64 contentHash, const vector<LedgerTransferResult::HolderBalance>& listHolderBalance )
             {
                 LedgerJournalRecord record;
-                record._time        = request._time;
-                record._actorKind   = request._actorKind;
-                record._actorID     = request._actorID;
-                record._contentHash = contentHash;
-                record._reason      = request._reason;
-                record._memo        = request._memo;
-                record._listPosting = request._listPosting;
+                record._time           = request._time;
+                record._instigatorKind = request._instigatorKind;
+                record._instigatorID   = request._instigatorID;
+                record._contentHash    = contentHash;
+                record._reason         = request._reason;
+                record._memo           = request._memo;
+                record._listPosting    = request._listPosting;
                 for ( const LedgerTransferResult::HolderBalance& holderBalance : listHolderBalance )
                 {
                     record._listHolderBalance.push_back( LedgerJournalBalance{ holderBalance._holder, holderBalance._balance._assetID, holderBalance._balance._amount } );
@@ -87,7 +87,7 @@ namespace sw
             [[nodiscard]] static bool decodeJournal( const ServiceRecord& raw, LedgerJournalEntry& outEntry, vector<LedgerTransferResult::HolderBalance>* pOutListHolderBalance )
             {
                 LedgerJournalRecord record;
-                if ( Ledger::getJournalTable().decode( raw, record ) == false || record._actorKind == LedgerActorKind::Count )
+                if ( Ledger::getJournalTable().decode( raw, record ) == false || record._instigatorKind == LedgerInstigatorKind::Count )
                     return false;
                 for ( const LedgerPosting& posting : record._listPosting )
                 {
@@ -99,13 +99,13 @@ namespace sw
                     if ( balance._holder.isValid() == false )
                         return false;
                 }
-                outEntry._time        = record._time;
-                outEntry._actorKind   = record._actorKind;
-                outEntry._actorID     = record._actorID;
-                outEntry._contentHash = record._contentHash;
-                outEntry._reason      = std::move( record._reason );
-                outEntry._memo        = std::move( record._memo );
-                outEntry._listPosting = std::move( record._listPosting );
+                outEntry._time           = record._time;
+                outEntry._instigatorKind = record._instigatorKind;
+                outEntry._instigatorID   = record._instigatorID;
+                outEntry._contentHash    = record._contentHash;
+                outEntry._reason         = std::move( record._reason );
+                outEntry._memo           = std::move( record._memo );
+                outEntry._listPosting    = std::move( record._listPosting );
                 if ( pOutListHolderBalance != nullptr )
                 {
                     pOutListHolderBalance->clear();
@@ -449,11 +449,11 @@ namespace sw
                 LedgerTransferRequest                    request;
                 StringBuilder<constant::buffer::kMax128> journalKey;
                 journalKey.appendFormat( "%#/delete.%#", LedgerJournalKey::makeAccountScope( accountID ), listBalance.front()._assetID.getText() );
-                request._journalKey    = string( journalKey.view() );
-                request._reason        = "account.delete";
-                request._time          = UnixMilliseconds{ timeMs };
-                request._actorKind     = LedgerActorKind::System;
-                const size_t burnCount = std::min( listBalance.size(), static_cast<size_t>( LedgerConstant::kMaxPostingCount ) );
+                request._journalKey     = string( journalKey.view() );
+                request._reason         = "account.delete";
+                request._time           = UnixMilliseconds{ timeMs };
+                request._instigatorKind = LedgerInstigatorKind::System;
+                const size_t burnCount  = std::min( listBalance.size(), static_cast<size_t>( LedgerConstant::kMaxPostingCount ) );
                 for ( size_t balanceIndex = 0; balanceIndex < burnCount; ++balanceIndex )
                 {
                     const LedgerBalance& balance = listBalance[balanceIndex]; // 잔액 목록이 읽을 때 자산 id 규칙을 이미 검사했다(`listBalancePage`)

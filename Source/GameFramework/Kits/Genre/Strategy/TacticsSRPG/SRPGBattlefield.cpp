@@ -170,7 +170,7 @@ namespace sw
                 if ( unit._bAlive == SW_FALSE )
                     continue;
                 const int32 speed = unit.computeStat( SRPGPilotStat::Reaction ) + unit._pDef->_mobility;
-                _turnOrder.addActor( static_cast<int32>( index ), static_cast<float32>( MathUtil::max( 1, speed ) ) );
+                _turnOrder.addCombatant( static_cast<int32>( index ), static_cast<float32>( MathUtil::max( 1, speed ) ) );
             }
             activateNextUnit();
             return;
@@ -277,7 +277,7 @@ namespace sw
         if ( isBattleDecided() )
             return; // 페이즈 진행과 같은 규칙 — 승부가 난 뒤로는 차례 · 턴이 넘어가지 않는다
         _activeUnit = constant::invalid_index::kInt32;
-        while ( _turnOrder.getActorCount() > 0 )
+        while ( _turnOrder.getCombatantCount() > 0 )
         {
             const int32 unitIndex = _turnOrder.next().value(); // 행위자가 있는 동안만 돈다
             SRPGUnit*   pUnit     = findUnit( unitIndex );
@@ -285,7 +285,7 @@ namespace sw
                 _turn = _turnOrder.getRound();
             if ( pUnit == nullptr || pUnit->_bAlive == SW_FALSE )
             {
-                _turnOrder.removeActor( unitIndex );
+                _turnOrder.removeCombatant( unitIndex );
                 continue;
             }
             resetUnitTurn( *pUnit );
@@ -531,7 +531,7 @@ namespace sw
             return false;
         pUnit->_bAlive = SW_FALSE;
         if ( _settings._turnMode == SRPGTurnMode::Individual )
-            _turnOrder.removeActor( unitIndex );
+            _turnOrder.removeCombatant( unitIndex );
         pushEvent( SRPGEvent{ unitIndex, attackerIndex, 0, SRPGEvent::Kind::Destroyed, pUnit->_team } );
         return true;
     }

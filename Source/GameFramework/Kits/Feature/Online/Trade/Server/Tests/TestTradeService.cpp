@@ -651,10 +651,10 @@ SW_TEST_CASE( TradeServiceTest, FeatureFlagBlocksRequests )
     value._type    = RemoteConfigValueKind::Flag;
     value._integer = 0;
     ServiceAuditEntry audit;
-    audit._actor   = "gm.0000000000000001";
-    audit._action  = "config.set";
-    audit._subject = "config";
-    audit._time    = UnixMilliseconds{ 1 };
+    audit._instigator = "gm.0000000000000001";
+    audit._action     = "config.set";
+    audit._subject    = "config";
+    audit._time       = UnixMilliseconds{ 1 };
     rig._remoteConfig.submitSet( rig._pRig->_server._store, TradeService::kFeatureFlag, value, audit );
     rig.poll();
 
