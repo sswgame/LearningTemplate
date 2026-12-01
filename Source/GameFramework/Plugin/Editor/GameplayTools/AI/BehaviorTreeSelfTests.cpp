@@ -4,10 +4,10 @@
  */
 #include "pch.h"
 
+#include "Editor/Common/EditorSelfTestCase.h"
 #include "Editor/Common/GUI/Panel/EditorPanelRegistrySubsystem.h"
 #include "Editor/Common/Workspace/EditorSubsystems.h"
 #include "Editor/Common/Workspace/Undo/DocumentEditRecorder.h"
-#include "Editor/SelfTest/EditorSelfTest.h"
 
 #include "Engine/Reflection/TypeInfo.h"
 
