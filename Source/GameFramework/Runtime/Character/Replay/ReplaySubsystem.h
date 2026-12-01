@@ -1,6 +1,6 @@
 /**
  * @file ReplaySubsystem.h
- * @brief 리플레이 기록 세션입니다. 활성 장면 하나를 세계(`ControlSceneRewindWorld`)로 세우고 기록기(`ReplayRecorder`)를 쥐어 조종 시스템에 붙이며, 프레임 앞 키 찍기 · 씨앗 · 도착 · 저장을 맡습니다.
+ * @brief 리플레이 기록 · 재생 세션입니다(재생은 `startPlayback`). 활성 장면 하나를 세계(`ControlSceneRewindWorld`)로 세우고 기록기(`ReplayRecorder`)를 쥐어 조종 시스템에 붙이며, 프레임 앞 키 찍기 · 씨앗 · 도착 · 저장을 맡습니다.
  * @details 언리얼 `UReplaySubsystem`(게임 인스턴스 서브시스템, `RecordReplay` · `StopReplay`) 자리다. 패킷을 받는 `UDemoNetDriver` 몫은 조종 시스템이 틱 안에서 넣는 의도 · dt · 해시다.
  *          - 프레임 앞: 게임 인스턴스의 `update` 끝(씬 틱 바로 앞, 같은 게임 dt)에서 `captureKeyIfDue` 를 부르고, 지난 프레임에 오른 스트리밍 조각을 도착으로 적는다.
  *            도착은 다음에 돌 틱에 적힌다. 재생도 같은 자리에서 그 틱의 도착을 내놓으면 같은 틱에 드러난다.
@@ -25,6 +25,7 @@
 namespace sw
 {
     class GameInstance;
+    class ReplayPlayer;
 
     /**
      * @class ReplaySubsystem
@@ -43,7 +44,11 @@ namespace sw
         ReplaySubsystem& operator=( const ReplaySubsystem& ) = delete;
 
         const utf8* getSubsystemName() const override { return kSubsystemName; }
-        void        shutdownSubsystem() override { stopRecording(); }
+        void        shutdownSubsystem() override
+        {
+            stopRecording();
+            stopPlayback();
+        }
 
         /**
          * @brief 활성 장면의 기록을 시작합니다. 첫 키를 지금 틱에서 찍고 조종 시스템에 기록기를 붙입니다.
@@ -65,6 +70,21 @@ namespace sw
         /** @brief 지금까지 기록한 덩이 수입니다. 기록 중이 아니면 0 입니다. */
         size_t getRecordedChunkCount() const;
 
+        /**
+         * @brief @p file 을 활성 장면에 틉니다(언리얼 `UReplaySubsystem::PlayReplay` 자리). 기록을 시작한 틱의 키로 되돌린 뒤 프레임마다 기록 틱 하나를 기록 dt 로 돈다.
+         * @details 트는 동안 게임 시간 정지(`GamePauseReason::Host`)를 쥐어 호스트의 씬 틱은 dt 0 으로 지나가고(조종 틱이 오르지 않는다) 장면은 이 세션이 돌린다.
+         *          끝에 닿거나 해시가 갈라지거나(`Replay.Diverged`) 활성 장면이 바뀌면 멈추고 정지를 푼다. 장면은 멈춘 자리의 상태로 남는다. 앞에 틀던 것은 먼저 멈춘다.
+         * @return 기록 중이거나, 활성 장면 · 게임 시간 서비스가 없거나, 재생기가 파일을 열지 못하면 실패입니다.
+         */
+        [[nodiscard]] expected<void> startPlayback( ReplayFile file );
+        /** @brief 트는 기록의 틱 @p tick 으로 탐색합니다(`ReplayPlayer::seek`). 프레임마다 정한 틱 수만큼 나눠 돈다. 틀고 있지 않거나 탐색하지 못하면 실패입니다. */
+        [[nodiscard]] expected<void> seekPlayback( uint32 tick );
+        /** @brief 재생을 멈추고 게임 시간 정지를 풉니다. 틀고 있지 않으면 할 일이 없습니다. */
+        void stopPlayback();
+        bool isPlaying() const { return _pPlayback != nullptr; }
+        /** @brief 트는 재생기입니다. 틀고 있지 않으면 nullptr 입니다. */
+        const ReplayPlayer* findPlayer() const;
+
         /** @brief 서버 씨앗을 받는 칸입니다. 게임 범위에 `WorldSeedSink` 로 드러낸다(`GameInstance` 생성자). 받은 씨앗은 지금 틱에 적는다. */
         WorldSeedSink& getWorldSeedSink() { return _seedSink; }
         /**
@@ -76,13 +96,18 @@ namespace sw
     private:
         /** @brief 기록 하나(세계 · 기록기 · 스트리밍 번호). 기록기가 세계 주소를 빌리므로 힙에 둔다(정의는 .cpp). */
         struct Recording;
+        /** @brief 재생 하나(파일 · 세계 · 재생기 · 시간 정지). 재생기가 파일과 세계 주소를 빌리므로 힙에 둔다(정의는 .cpp). */
+        struct Playback;
 
         /** @brief 서버가 뽑은 씨앗을 지금 틱에 적습니다(`_seedSink` 가 부른다). 기록 중이 아니면 할 일이 없습니다. */
         void recordSeed( uint32 seed );
+        /** @brief 재생 프레임 하나입니다. 끝 · 갈라짐 · 장면 바뀜이면 재생을 멈춥니다. */
+        void updatePlayback();
 
     private:
         GameInstance&         _instance;
         unique_ptr<Recording> _pRecording; ///< 기록 중이 아니면 비었다
+        unique_ptr<Playback>  _pPlayback;  ///< 틀고 있지 않으면 비었다
         WorldSeedSink         _seedSink;
     };
 } // namespace sw

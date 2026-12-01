@@ -88,6 +88,11 @@ namespace sw
         return manager.findFrameSystem<ControlSystem>();
     }
 
+    void ControlSystem::collectStateObjects( const GameObjectManager& manager, vector<SceneObjectHash>& outListObject )
+    {
+        SceneObjectHash::collectObjects( GameFrameworkSceneIterationAccess::getKey(), manager, outListObject );
+    }
+
     void ControlSystem::releaseIfUnused( GameObjectManager& manager )
     {
         const ComponentRegistry& registry = manager.getComponentRegistry();
