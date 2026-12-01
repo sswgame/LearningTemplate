@@ -114,9 +114,9 @@ namespace sw
         {
             settings._listSeason.push_back( hashed_string( pMonth ) );
         }
-        settings._daysPerSeason = 1;
-        settings._startHour     = 0.0f; // 첫 달도 꼭 한 달
-        settings._secondsPerDay = static_cast<float32>( _monthLengthSeconds.toSeconds() );
+        settings._daysPerSeason    = 1;
+        settings._startHour        = 0.0f; // 첫 달도 꼭 한 달
+        settings._dayLengthSeconds = _monthLengthSeconds;
         return settings;
     }
 

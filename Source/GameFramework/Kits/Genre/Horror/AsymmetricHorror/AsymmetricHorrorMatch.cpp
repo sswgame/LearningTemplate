@@ -1679,7 +1679,7 @@ namespace sw
                 {
                     // 몸부림 단계에서는 멈추면 희생이 앞당겨진다.
                     survivor._struggleIdle = survivor._bStruggling == SW_TRUE ? 0.0f : survivor._struggleIdle + deltaTime;
-                    if ( survivor._struggleIdle > rules._hook._struggleGrace )
+                    if ( survivor._struggleIdle > static_cast<float32>( rules._hook._struggleGraceSeconds.toSeconds() ) )
                     {
                         sacrifice( survivorIndex, false );
                         return;

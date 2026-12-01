@@ -6,6 +6,8 @@
     "_holdThreshold": "InputTriggerRules::_holdThresholdSeconds. 길이 칸은 Duration 이다(2026-12-01)",
     "_navRepeatDelay": "InputTriggerRules::_navRepeatDelaySeconds. 길이 칸은 Duration 이다(2026-12-01)",
     "_navRepeatRate": "InputTriggerRules::_navRepeatRateSeconds. 길이 칸은 Duration 이다(2026-12-01)",
+    "_productionTime": "CityBuildingDef::_productionSeconds. 길이 칸은 Duration 이다(2026-12-01)",
+    "_struggleGrace": "AsymmetricHorrorHookDef::_struggleGraceSeconds. 길이 칸은 Duration 이다(2026-12-01)",
     "_transitionTime": "WeatherCatalog::_transitionSeconds. 길이 칸은 Duration 이다(2026-12-01)",
     "getTransitionTime": "WeatherCatalog::getTransitionSeconds. 날씨 전환 길이는 Duration 으로 돌려준다(2026-12-01)",
     "_deferredPlayBlend": "SkeletalAnimatorComponent::_deferredPlayBlendSeconds. 길이 칸은 Duration 이다(2026-12-01)",
