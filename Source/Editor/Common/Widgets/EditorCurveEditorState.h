@@ -8,6 +8,7 @@
 #include "Core/Math/VectorMath.h"
 
 #include "Editor/Common/EditorExports.h"
+#include "Editor/Common/GUI/EditorChrome.h"
 #include "Editor/Common/Widgets/EditorCurveView.h"
 #include "Editor/Common/Workspace/Selection/ListSelection.h"
 
@@ -47,7 +48,7 @@ namespace sw::editor
 
         // 언리얼 Curve Editor 와 유니티 CurveField 에 해당합니다. 미리보기는 프로퍼티 행이, 편집기는 그 행에서 여는 팝업이 그립니다.
         /** @brief 폭 전체와 높이 @p height 의 미리보기(꺾은선)를 그립니다. 눌렀으면 true 입니다. */
-        static bool drawPreview( const utf8* pID, const FloatCurve& curve, float32 height );
+        static bool drawPreview( const utf8* pID, const FloatCurve& curve, const EditorHeight& height );
         /**
          * @brief 편집기 본문을 그립니다. 위쪽 행의 숫자 입력란과 남은 영역 전체의 캔버스로 이루어집니다.
          * @return 작업 복사본의 편집을 마쳤으면 true 입니다. 드래그를 놓았거나, 메뉴 동작을 했거나, 숫자 입력을 마친 경우입니다. 호출하는 쪽이 `_working` 을 값에 적용합니다.

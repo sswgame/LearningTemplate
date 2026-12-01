@@ -660,7 +660,7 @@ namespace sw::editor
         timeline._rangeEnd   = static_cast<float64>( _document._asset._frameMax );
         timeline._time       = static_cast<float64>( _currentFrame );
         timeline._snap       = 1.0; // 정수 프레임
-        timeline._labelWidth = EditorChrome::measureColumns( SequencerPanelInternal::kTrackLabelColumns );
+        timeline._labelWidth = EditorWidth::columns( SequencerPanelInternal::kTrackLabelColumns );
         return timeline;
     }
 

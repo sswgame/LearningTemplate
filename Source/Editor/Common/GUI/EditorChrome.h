@@ -9,6 +9,7 @@
 #include "Core/Math/VectorMath.h"
 
 #include "Editor/Common/EditorExports.h"
+#include "Editor/Common/GUI/Theme/EditorThemeUtil.h"
 
 #include "Engine/Reflection/ReflectionMacros.h"
 
@@ -50,8 +51,6 @@ struct ImVec2;
 
 namespace sw::editor
 {
-    class EditorPx; // Common/GUI/Theme/EditorThemeUtil.h
-
     /**
      * @class EditorWidth
      * @brief 입력 칸 · 영역(`EditorSize` 의 가로)의 폭입니다. 글자 칸 수 · 논리 px(`EditorPx`) · 남은 폭 채우기 가운데 하나를 이름으로 고릅니다.
@@ -83,6 +82,8 @@ namespace sw::editor
         [[nodiscard]] float32 getTrailing() const { return _kind == Kind::FillLeaving ? _value : 0.0f; }
         /** @brief ImGui 크기 인자 꼴의 화면 px 입니다(0 은 위젯 기본, 음수는 그만큼 남기고 채우기). */
         [[nodiscard]] float32 toImGui() const;
+        /** @brief 화면 px 로 푼 폭입니다. `inherit` 와 채우기는 지금 커서 줄의 남은 폭이고, `fillLeaving` 은 거기서 남길 몫을 뺍니다. */
+        [[nodiscard]] float32 computeScreen() const;
 
     private:
         enum class Kind : uint8
@@ -243,7 +244,7 @@ namespace sw::editor
         const utf8*            _pID;
         float2                 _anchorPos;
         float2                 _pivot;
-        float32                _maxWidth; ///< 0 보다 크면 이 너비로 자르고 가로 스크롤로 넘긴다. 호출하는 패널보다 넓어지지 않게 하기 위해서다
+        EditorWidth            _maxWidth; ///< 정하면(`inherit` 가 아니면) 이 너비로 자르고 가로 스크롤로 넘긴다. 호출하는 패널보다 넓어지지 않게 하기 위해서다
         EditorFloatingBarFlags _flags;
         uint8                  _bEnabled : 1;
 
@@ -281,8 +282,8 @@ namespace sw::editor
         float2             _pivot{ 0.0f, 0.0f };
         EditorTextExtent   _size{ EditorTextExtent::ofText( 0.0f, 0.0f ) }; ///< 0 이면 그 축은 정하지 않는다(내용 크기)
         EditorOverlayFlags _flags{ EditorOverlayFlags::NoSavedSettings };
-        float32            _rounding{ 0.0f };
-        float32            _borderSize{ 0.0f };
+        EditorPx           _rounding{ 0.0f };   ///< 0 이면 테마 값
+        EditorPx           _borderSize{ 0.0f }; ///< 0 이면 테마 값
         float32            _bgAlpha{ -1.0f };
     };
 } // namespace sw::editor
@@ -299,8 +300,8 @@ namespace sw::editor
         bool*            _pOpen{ nullptr };
         EditorTextExtent _size{ EditorTextExtent::ofText( 77.0f, 19.0f ) };
         float32          _viewportYFrac{ 0.28f };
-        float32          _rounding{ 8.0f };
-        float32          _borderSize{ 1.5f };
+        EditorPx         _rounding{ 8.0f };
+        EditorPx         _borderSize{ 1.5f };
         float32          _bgAlpha{ 0.96f };     ///< 바탕은 테마 오버레이 색(`getOverlayBgColor`)에 이 알파를 곱한다
         float32          _borderAlpha{ 0.75f }; ///< 테두리는 테마 강조색에 이 알파를 곱한다
         bool*            _pFocusOnOpen{ nullptr };
@@ -445,7 +446,7 @@ namespace sw::editor
          */
         [[nodiscard]] static EditorChromeScope beginDisabled( bool bDisabled = true );
         /** @brief 범위 끝까지 커서 시작 x 를 @p width 만큼 들여씁니다(`ImGui::Indent` 자리, 0 이면 스타일의 `IndentSpacing`). 깊이 있는 목록 행이 쓴다. id 는 바뀌지 않는다. */
-        [[nodiscard]] static EditorChromeScope beginIndent( float32 width );
+        [[nodiscard]] static EditorChromeScope beginIndent( const EditorPx& width );
 
         /** @brief 플로팅 바를 엽니다. */
         [[nodiscard]] static EditorChromeScope beginFloatingBar( const EditorFloatingBarDesc& desc );

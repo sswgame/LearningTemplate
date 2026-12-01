@@ -489,11 +489,11 @@ namespace sw::editor
          */
         static bool drawButton( const EditorButtonDesc& desc );
         /**
-         * @brief @p width 안에 이름을 최대 @p maxLineCount 줄로 그립니다. 넘치면 마지막 줄 끝을 말줄임표로 줄이고 툴팁에 전체를 보여 줍니다.
+         * @brief @p labelWidth 안에 이름을 최대 @p maxLineCount 줄로 그립니다. 넘치면 마지막 줄 끝을 말줄임표로 줄이고 툴팁에 전체를 보여 줍니다.
          * @details 줄 바꿈은 공백, '_', '-', '.' 뒤에서 먼저 찾고, 없을 때만 글자 단위로 나눈다(`EditorLabelLayoutUtil::breakLines`).
          *          높이는 항상 @p maxLineCount 줄이다. 이름마다 높이가 달라져 타일 격자가 흐트러지는 것을 막는다.
          */
-        static void drawClampedLabel( string_view text, float32 width, uint32 maxLineCount );
+        static void drawClampedLabel( string_view text, const EditorWidth& labelWidth, uint32 maxLineCount );
 
         /** @brief 흐린 글씨의 안내 문구를 그립니다. */
         static void drawEmptyHint( const utf8* pText );

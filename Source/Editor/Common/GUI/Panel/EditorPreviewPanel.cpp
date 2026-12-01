@@ -123,18 +123,19 @@ namespace sw::editor
                 ImGui::SameLine();
                 fixed_string<constant::buffer::kMax128> scrubMark;
                 formatstring( scrubMark.data(), scrubMark.capacity(), "%#.scrub", scope );
+                const float32  labelWidth = ImGui::CalcTextSize( "00.00 s" ).x + ImGui::GetStyle().FramePadding.x * 2.0f;
                 EditorTimeline ruler;
                 ruler._pID              = "##previewScrub";
                 ruler._viewEnd          = static_cast<float64>( duration );
                 ruler._rangeEnd         = static_cast<float64>( duration );
                 ruler._time             = static_cast<float64>( time );
-                ruler._labelWidth       = ImGui::CalcTextSize( "00.00 s" ).x + ImGui::GetStyle().FramePadding.x * 2.0f;
+                ruler._labelWidth       = EditorWidth::measured( labelWidth );
                 ruler._pValueFormat     = "%.2f";
                 ruler._pTimeLabelFormat = "%.2f s";
                 ruler._pMark            = scrubMark.c_str();
                 ruler._pTooltip         = SW_LOCKEY( "EdCommon", "PreviewScrubTip" );
                 EditorChrome::setNextItemWidthColumns( 16.0f );
-                ruler._width                      = ruler._labelWidth + ImGui::CalcItemWidth(); // 막대 폭은 앞 슬라이더와 같은 16 칸
+                ruler._width                      = EditorWidth::measured( labelWidth + ImGui::CalcItemWidth() ); // 막대 폭은 앞 슬라이더와 같은 16 칸
                 const EditorTimelineResult result = ruler.drawRuler( _scrubTimeline );
                 if ( result._bTimeChanged != SW_FALSE )
                 {

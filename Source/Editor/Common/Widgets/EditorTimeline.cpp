@@ -66,11 +66,15 @@ namespace sw::editor
 
             static float32 computeTextTop( float32 top, float32 height ) { return top + ( height - ImGui::GetTextLineHeight() ) * 0.5f; }
 
+            /** @brief 이름 열의 화면 px 폭입니다. 0 이면 이름 열이 없습니다. */
+            static float32 computeLabelWidth( const EditorTimeline& desc ) { return MathUtil::max( desc._labelWidth.toImGui(), 0.0f ); }
+
             /** @brief 이름 열을 뺀 시각 열의 자리입니다. 커서가 행(또는 눈금자) 왼쪽에 있을 때 부른다. */
             static Strip layoutStrip( const EditorTimeline& desc, float32 originX )
             {
-                const float32 total = desc._width > 0.0f ? desc._width : MathUtil::max( ImGui::GetContentRegionAvail().x, desc._labelWidth + 1.0f );
-                return Strip{ originX + desc._labelWidth, MathUtil::max( total - desc._labelWidth, 1.0f ) };
+                const float32 labelWidth = computeLabelWidth( desc );
+                const float32 total      = MathUtil::max( desc._width.computeScreen(), labelWidth + 1.0f );
+                return Strip{ originX + labelWidth, MathUtil::max( total - labelWidth, 1.0f ) };
             }
 
             /** @brief 직전 항목(시각 열 칸) 위의 Ctrl+휠은 확대 · 축소, Shift+휠(가로 휠)은 이동 요청입니다. */
@@ -332,7 +336,7 @@ namespace sw::editor
             const float32         bottom    = origin.y + height;
             ImDrawList*           pDrawList = ImGui::GetWindowDrawList();
 
-            if ( _labelWidth > 0.0f && _pTimeLabelFormat != nullptr )
+            if ( Internal::computeLabelWidth( *this ) > 0.0f && _pTimeLabelFormat != nullptr )
             {
                 utf8 arrText[Internal::kTextCapacity]{};
                 ImFormatString( arrText, sizeof( arrText ), _pTimeLabelFormat, _time );
@@ -378,6 +382,7 @@ namespace sw::editor
             const ImVec2          groupOrigin = ImGui::GetCursorScreenPos();
             const Internal::Strip strip       = Internal::layoutStrip( *this, groupOrigin.x );
             const float32         radius      = Internal::kKeyRadius.toScreen();
+            const float32         labelWidth  = Internal::computeLabelWidth( *this );
             const float64         span        = Internal::computeSpan( *this );
             ImDrawList*           pDrawList   = ImGui::GetWindowDrawList();
             float32               groupBottom = groupOrigin.y;
@@ -389,8 +394,8 @@ namespace sw::editor
                 const float32       height    = MathUtil::max( source.getRowHeightLines( row ), 1.0f ) * ImGui::GetTextLineHeight();
                 const float32       top       = rowOrigin.y;
                 const float32       bottom    = top + height;
-                if ( _labelWidth > 0.0f )
-                    source.drawRowLabel( row, _labelWidth - ImGui::GetStyle().ItemSpacing.x );
+                if ( labelWidth > 0.0f )
+                    source.drawRowLabel( row, labelWidth - ImGui::GetStyle().ItemSpacing.x );
                 ImGui::SetCursorScreenPos( ImVec2( strip._left, top ) );
                 listKey.clear();
                 listSection.clear();

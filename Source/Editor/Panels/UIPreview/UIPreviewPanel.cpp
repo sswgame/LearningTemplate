@@ -1050,7 +1050,7 @@ namespace sw::editor
         {
             const UIPreviewWidgetRow& row = listRow[ordinal];
             const EditorIDScope       idScope( reinterpret_cast<const void*>( static_cast<uintptr_t>( row._widget.getKey() ) ) ); // 위젯 토큰 키 — 줄이 토큰을 들고 있어 유일하다
-            const EditorChromeScope   indentScope = EditorChrome::beginIndent( Internal::kIndentPerLevel * static_cast<float32>( row._depth ) + 0.001f );
+            const EditorChromeScope   indentScope = EditorChrome::beginIndent( EditorPx{ Internal::kIndentPerLevel * static_cast<float32>( row._depth ) + 0.001f } );
             if ( EditorWidgets::drawSelectable( { row._label.c_str(), row._widget == _model.getSelected() } ) )
                 _model.select( row._widget, ordinal );
             if ( EditorAutomationMarks::isEnabled() )

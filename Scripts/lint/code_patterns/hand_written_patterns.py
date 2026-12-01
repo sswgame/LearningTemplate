@@ -51,6 +51,11 @@ Scripts/lint/code_patterns/hand_written_patterns.py
    `EditorWidth::applyToNextItem` 과 `EditorWidgets::progressBar` · `plotLines` · `plotHistogram` · `dummy` · `invisibleButton` · `image` 가 `EditorWidth` · `EditorSize` 로 받는다.
    형식으로 못 막는 까닭: 입력 가드(`EditorImGuiInputGuard.h`)를 받지 않는 파일은 `EditorWidgets.cpp` 하나인데, 같은 함수를 `Common/Widgets` · `Common/GUI` 의 다른 위젯 파일
    (타임라인 · 곡선 · 노드 그래프 · 속성 그리드 · 크롬)도 부른다. 가드로 막으려면 그 파일들을 모두 어댑터로 묶어야 해서 폴더로 가른다.
+14. 위젯 공개 헤더의 맨 float 크기: `Common/Widgets` · `Common/GUI` 의 헤더(.h)에서 이름이 width · height · size · padding · rounding 으로 끝나는 `float32` 칸 · 인자.
+   크기를 받는 설명 구조체 칸과 함수 인자는 `EditorPx` · `EditorWidth` · `EditorHeight` · `EditorSize` 로 받는다. 맨 float 하나는 논리 px · 화면 px · 가중치를 가리지 못해
+   부르는 곳이 배율을 빠뜨렸다(토스트 둥글기 6 · 검색 오버레이 둥글기 8 · 들여쓰기 12 가 배율 없이 ImGui 로 갔다). 지난 프레임에 잰 값을 든 상태 · 바깥으로 내주는 콜백 인자 ·
+   글꼴 크기 · 월드 단위처럼 크기 요청이 아닌 칸은 예외 표에 `경로|이름` 과 까닭으로 둔다.
+   형식으로 못 막는 까닭: `float32` 는 칸 · 인자에 쓸 수 있는 형식이고, 걸리는 것은 그 이름이 화면 크기를 뜻하는지다.
 
 예외는 `Config/Rules/Lint/CodePatterns.json` 의 판정 칸(`_<판정>`)에 까닭과 함께 적는다. 까닭 빈 줄 · 낡은 예외(더는 없는 자리)는 표 형식(`rule_tables`)이 낸다.
 `py -3 -m Scripts lint code-patterns [--self-check]` 로 돌리고, 커밋 훅이 돌린다.
@@ -69,7 +74,7 @@ from lint.lint_scope import LintScope
 from lint.rule_tables import ExceptionTable
 
 SECTIONS = ("_enumNameSwitch", "_firstComponent", "_oneLineValidator", "_savedText", "_makeDelta", "_assetEntrance", "_engineChildCommand", "_nameHashKey",
-            "_editorContentScan", "_statePair", "_frameIntern", "_clearBeforeRead", "_dpiScale", "_imguiSize")   # 판정(`collect_violations` 의 규칙)마다 예외 칸 하나
+            "_editorContentScan", "_statePair", "_frameIntern", "_clearBeforeRead", "_dpiScale", "_imguiSize", "_widgetFloatSize")   # 판정(`collect_violations` 의 규칙)마다 예외 칸 하나
 SKIP_PARTS = ("ThirdParty",)
 COMMENT_PATTERN = re.compile(r"//[^\n]*|/\*.*?\*/", re.S)
 
@@ -86,6 +91,8 @@ ENGINE_CHILD_PATTERN = re.compile(r"\bProcessCommand::at\(")
 DPI_SCALE_PATTERN = re.compile(r"\bEditorThemeUtil::getDPIScale\(")
 IMGUI_SIZE_PATTERN = re.compile(r"\bImGui::(SetNextItemWidth|PushItemWidth|ProgressBar|PlotLines|PlotHistogram|Dummy|InvisibleButton|Image|ImageWithBg)\(")
 IMGUI_SIZE_OWNERS = ("Source/Editor/Common/Widgets/", "Source/Editor/Common/GUI/")   # 크기 형식을 ImGui 인자로 바꾸는 위젯 · 크롬
+# 함수 이름(뒤에 `(`)은 아니다 — 잰 값을 돌려주는 `measure…` · `get…Width()` 는 화면 px 를 내준다.
+WIDGET_FLOAT_SIZE_PATTERN = re.compile(r"\bfloat32\s+(_?\w*(?:[Ww]idth|[Hh]eight|[Ss]ize|[Pp]adding|[Rr]ounding))\b(?!\s*\()")
 EDITOR_SCAN_PATTERN = re.compile(r"\bFileUtil::collect(?:Files|Folders)\(\s*((?:sw::)?FileUtil::toDiskPath\(\s*)?([^,]+?)\s*,")
 # 첨자는 getHash() 로 끝나는 안쪽만(`list[ i ]._id.getHash()` 의 앞 첨자는 아니다), 호출은 첫 인자 안의 getHash() 만 본다.
 NAME_HASH_KEY_PATTERN = re.compile(r"\[\s*[^\[\]\n]*\bgetHash\(\s*\)\s*\]|\b(?:emplace|try_emplace|insert|insert_or_assign|find|count|contains|tryClaim)\(\s*[^;\n]*?\bgetHash\(\s*\)|\b\w*(?:[Kk]ey|_id)\s*=\s*[^;=\n]*\bgetHash\(\s*\)")
@@ -199,6 +206,9 @@ def collect_violations(file: SourceFile) -> list[tuple[str, str, str]]:
     if "/Editor/" in path and not path.startswith(IMGUI_SIZE_OWNERS):
         for function in sorted(set(IMGUI_SIZE_PATTERN.findall(code))):
             list_violation.append(("imguiSize", f"{path}|{function}", f"위젯 밖 ImGui::{function} — 크기는 EditorWidth::applyToNextItem · EditorWidgets 의 EditorSize 판으로 넘긴다"))
+    if path.startswith(IMGUI_SIZE_OWNERS) and path.endswith(".h"):
+        for name in sorted(set(WIDGET_FLOAT_SIZE_PATTERN.findall(code))):
+            list_violation.append(("widgetFloatSize", f"{path}|{name}", f"위젯 공개 헤더의 맨 float 크기({name}) — EditorPx · EditorWidth · EditorHeight · EditorSize 로 받는다"))
     if NAME_HASH_KEY_PATTERN.search(code):
         list_violation.append(("nameHashKey", path, "getHash() 를 손으로 키로 쓴다 — 저장 · 조회 키는 NameHashIndex(같은 해시의 다른 이름을 거절)"))
     if "/Editor/" in path:
@@ -280,6 +290,9 @@ class HandWrittenPart(RulePart):
         sized = "ImGui::ProgressBar( value, ImVec2( -1.0f, 0.0f ) );"
         assert [v[1] for v in violations("Source/Editor/Panels/a.cpp", sized)] == ["Source/Editor/Panels/a.cpp|ProgressBar"]
         assert violations("Source/Editor/Common/Widgets/a.cpp", sized) == [] and violations("Source/Engine/a.cpp", sized) == [], "위젯 안 · 에디터 밖은 보지 않는다"
+        floatSize = "struct D { float32 _rounding{ 8.0f }; float32 measureWidth( float32 columns ); void f( float32 maxWidth ); float32 sizeRatio; };"
+        assert [v[1] for v in violations("Source/Editor/Common/GUI/a.h", floatSize)] == ["Source/Editor/Common/GUI/a.h|_rounding", "Source/Editor/Common/GUI/a.h|maxWidth"]
+        assert violations("Source/Editor/Common/GUI/a.cpp", floatSize) == [] and violations("Source/Editor/Panels/a.h", floatSize) == [], "위젯 폴더의 헤더만 본다"
         # 손으로 짝지은 상태 읽기 · 쓰기(옛 state-shape)
         assert len(find_state_pairs(strip_code("void A::writeState( Archive& outArchive ) const\n{\n}\n"))) == 1
         assert len(find_state_pairs(strip_code("bool A::readState( sw::Archive& archive )\n{\n}\n"))) == 1

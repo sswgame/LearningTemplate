@@ -38,7 +38,7 @@ namespace sw::editor
             {
                 if ( readCurve( row ) == false )
                     return false;
-                if ( EditorCurveEditorState::drawPreview( "##curvePreview", _curve, ImGui::GetFrameHeight() * 2.0f ) )
+                if ( EditorCurveEditorState::drawPreview( "##curvePreview", _curve, EditorHeight::measured( ImGui::GetFrameHeight() * 2.0f ) ) )
                 {
                     _state                = EditorCurveEditorState{};
                     _state._working       = _curve;

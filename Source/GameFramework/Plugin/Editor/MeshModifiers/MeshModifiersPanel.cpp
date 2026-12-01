@@ -776,7 +776,7 @@ namespace sw::editor
     {
         const MeshModifierParamDef& def = modifier.getParamDefs()[paramIndex];
         // 매개변수의 곡선은 편집기와 같은 FloatCurve(보간 · 접선 포함)라 그대로 넘기고 그대로 받는다
-        const bool bOpen = EditorCurveEditorState::drawPreview( "##CurvePreview", curve, ImGui::GetFrameHeight() * 2.0f );
+        const bool bOpen = EditorCurveEditorState::drawPreview( "##CurvePreview", curve, EditorHeight::measured( ImGui::GetFrameHeight() * 2.0f ) );
         if ( itemIndex < 0 )
             EditorAutomationMarks::record( "meshmodifiers.curve" );
         else

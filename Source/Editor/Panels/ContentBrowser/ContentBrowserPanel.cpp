@@ -1310,7 +1310,7 @@ namespace sw::editor
         const float32 rowHeight = cell + ImGui::GetTextLineHeight() * static_cast<float32>( ContentBrowserPanelInternal::kTileLabelLineCount ) +
                                   ImGui::GetStyle().ItemSpacing.y + paddingY;
 
-        EditorVirtualList virtualList( rowCount, rowHeight );
+        EditorVirtualList virtualList( rowCount, EditorHeight::measured( rowHeight ) );
         while ( virtualList.step() )
         {
             for ( int32 row = virtualList.getBegin(); row < virtualList.getEnd(); ++row )
@@ -1370,7 +1370,7 @@ namespace sw::editor
                             if ( _model.isRenaming( entry ) )
                                 drawRenameField( cell );
                             else
-                                EditorWidgets::drawClampedLabel( entry._name, cell, ContentBrowserPanelInternal::kTileLabelLineCount );
+                                EditorWidgets::drawClampedLabel( entry._name, EditorWidth::measured( cell ), ContentBrowserPanelInternal::kTileLabelLineCount );
                         }
                     }
                 }

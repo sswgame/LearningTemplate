@@ -573,7 +573,7 @@ namespace sw::editor
         const FloatCurve preview = CatalogCurve::makeFloatCurve( curve );
         if ( preview._listKey.empty() == false )
         {
-            if ( EditorCurveEditorState::drawPreview( "##plot", preview, EditorChrome::measureTextExtent( EditorTextExtent::ofText( 0.0f, 3.0f ) ).y ) )
+            if ( EditorCurveEditorState::drawPreview( "##plot", preview, EditorHeight::lines( 3.0f ) ) )
             {
                 _graphCurve              = curve._elementIndex; // 보기 상태 — 문서는 그래프를 놓을 때 바뀐다
                 _graphState              = EditorCurveEditorState{};

@@ -92,7 +92,7 @@ namespace sw::editor
         : _pID{ "##FloatingBar" }
         , _anchorPos{ 0.0f, 0.0f }
         , _pivot{ 0.5f, 0.0f }
-        , _maxWidth{ 0.0f }
+        , _maxWidth{ EditorWidth::inherit() }
         , _flags{ EditorFloatingBarFlags::AutoResize | EditorFloatingBarFlags::NoMove |
                   EditorFloatingBarFlags::PassThroughWhenDisabled }
         , _bEnabled{ SW_TRUE }
@@ -170,6 +170,12 @@ namespace sw::editor
                 return _value;
         }
         return 0.0f;
+    }
+
+    float32 EditorWidth::computeScreen() const
+    {
+        const float32 width = toImGui();
+        return width > 0.0f ? width : MathUtil::max( ImGui::GetContentRegionAvail().x + width, 0.0f ); // 0 · 음수는 ImGui 규칙대로 남은 폭에서 그만큼 뺀다
     }
 
     void EditorWidth::applyToNextItem() const
@@ -381,9 +387,9 @@ namespace sw::editor
 
         // 바는 부르는 패널의 뷰포트에 묶는다. 묶지 않으면 패널 밖으로 넘친 바를 멀티 뷰포트가 자기 OS 창으로 분리해 화면 아무 데나 띄운다.
         ImGui::SetNextWindowViewport( ImGui::GetWindowViewport()->ID );
-        if ( desc._maxWidth > 0.0f )
+        if ( const float32 maxWidth = desc._maxWidth.toImGui(); maxWidth > 0.0f )
         {
-            ImGui::SetNextWindowSizeConstraints( ImVec2{ 0.0f, 0.0f }, ImVec2{ desc._maxWidth, MathUtil::kMaxFloat } );
+            ImGui::SetNextWindowSizeConstraints( ImVec2{ 0.0f, 0.0f }, ImVec2{ maxWidth, MathUtil::kMaxFloat } );
             flags &= ~ImGuiWindowFlags_NoScrollbar;
             flags |= ImGuiWindowFlags_HorizontalScrollbar;
         }
@@ -415,9 +421,11 @@ namespace sw::editor
             ImGui::SetNextWindowBgAlpha( desc._bgAlpha );
 
         // 둥글기 · 테두리는 쓰지 않을 때(0) 기본값을 그대로 둔다
-        const EditorStyleScope::Pushed pushed = EditorStyleScope::pushDetached( {
+        const float32                  rounding   = desc._rounding.toScreen();
+        const float32                  borderSize = desc._borderSize.toScreen();
+        const EditorStyleScope::Pushed pushed     = EditorStyleScope::pushDetached( {
         },
-                                                                                { { ImGuiStyleVar_WindowRounding, desc._rounding > 0.0f ? desc._rounding : ImGui::GetStyle().WindowRounding }, { ImGuiStyleVar_WindowBorderSize, desc._borderSize > 0.0f ? desc._borderSize : ImGui::GetStyle().WindowBorderSize } } );
+                                                                                    { { ImGuiStyleVar_WindowRounding, rounding > 0.0f ? rounding : ImGui::GetStyle().WindowRounding }, { ImGuiStyleVar_WindowBorderSize, borderSize > 0.0f ? borderSize : ImGui::GetStyle().WindowBorderSize } } );
         EditorChromeScope              scope{ EditorChromeScope::Kind::Window, ImGui::Begin( pID, desc._pOpen, EditorChromeInternal::toImGuiOverlayFlags( desc._flags ) ) };
         scope._styleVarCount = pushed._varCount;
         return scope;

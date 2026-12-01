@@ -61,8 +61,8 @@ namespace sw::editor
             toastDesc._pID        = windowID.c_str();
             toastDesc._anchorPos  = float2{ posX, currentY };
             toastDesc._size       = EditorTextExtent::ofText( toastColumns, 0.0f );
-            toastDesc._rounding   = 6.0f;
-            toastDesc._borderSize = 1.5f;
+            toastDesc._rounding   = EditorPx{ 6.0f };
+            toastDesc._borderSize = EditorPx{ 1.5f };
             toastDesc._bgAlpha    = bgColor._a;
             toastDesc._flags      = editor::EditorOverlayFlags::NoDecoration |
                                editor::EditorOverlayFlags::NoNav | editor::EditorOverlayFlags::AutoResize |

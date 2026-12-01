@@ -316,10 +316,10 @@ namespace sw::editor
         };
     } // namespace
 
-    bool EditorCurveEditorState::drawPreview( const utf8* pID, const FloatCurve& curve, float32 height )
+    bool EditorCurveEditorState::drawPreview( const utf8* pID, const FloatCurve& curve, const EditorHeight& height )
     {
         const float32 width = MathUtil::max( ImGui::GetContentRegionAvail().x, 32.0f );
-        const ImVec2  size{ width, MathUtil::max( height, 8.0f ) };
+        const ImVec2  size{ width, MathUtil::max( height.toImGui(), 8.0f ) };
         const bool    bClicked = ImGui::InvisibleButton( pID, size );
         const ImVec2  minPoint = ImGui::GetItemRectMin();
         ImDrawList&   drawList = *ImGui::GetWindowDrawList();

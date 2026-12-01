@@ -489,8 +489,9 @@ namespace sw::editor
         return bPressed && bDisabled == false;
     }
 
-    void EditorWidgets::drawClampedLabel( string_view text, float32 width, uint32 maxLineCount )
+    void EditorWidgets::drawClampedLabel( string_view text, const EditorWidth& labelWidth, uint32 maxLineCount )
     {
+        const float32       width = labelWidth.computeScreen();
         vector<string_view> listLine;
         EditorLabelLayoutUtil::breakLines( text, width, maxLineCount, &EditorWidgetsInternal::measureImGuiText, nullptr, listLine );
         ImDrawList*   pDrawList  = ImGui::GetWindowDrawList();
@@ -1590,11 +1591,12 @@ namespace sw::editor
         return EditorChromeScope{ EditorChromeScope::Kind::Group, true };
     }
 
-    EditorChromeScope EditorChrome::beginIndent( float32 width )
+    EditorChromeScope EditorChrome::beginIndent( const EditorPx& width )
     {
-        ImGui::Indent( width );
+        const float32 screenWidth = width.toScreen();
+        ImGui::Indent( screenWidth );
         EditorChromeScope scope{ EditorChromeScope::Kind::Indent, true };
-        scope._indent = width;
+        scope._indent = screenWidth;
         return scope;
     }
 
