@@ -189,7 +189,11 @@ namespace sw
                 const PlaygroundOnlineFlow* const pFlow = game::findSubsystem<PlaygroundOnlineFlow>();
                 if ( pFlow == nullptr )
                     return false;
-                outValue.setEnum( pFlow->getLastTradeRefusal() );
+                const TradeServiceResult& refusal = pFlow->getLastTradeRefusal();
+                if ( refusal.isFailed() )
+                    outValue.setText( OnlineError::getName( refusal._errorCode ) );
+                else
+                    outValue.setEnum( refusal._result );
                 return true;
             }
         };
@@ -206,7 +210,7 @@ namespace sw
     SW_AUTOMATION_WATCH( playgroundTradePeerOffer, "Playground.TradePeerOffer", "Gold the other player offers in the trade (no value without a trade)", &OnlinePeopleInternal::readPeerOffer, Simulation );
     SW_AUTOMATION_WATCH( playgroundTradeLockedCount, "Playground.TradeLockedCount", "Sides of the trade that locked their offer (0 to 2)", &OnlinePeopleInternal::readTradeLockedCount, Simulation );
     SW_AUTOMATION_QUERY_WATCH( playgroundTradeState, "Playground.TradeState", "State of the last trade the server sent (none, Invited, Open, Settled, Failed, Cancelled)", &OnlinePeopleInternal::readTradeState, false, false, Simulation );
-    SW_AUTOMATION_QUERY_WATCH( playgroundTradeRefusal, "Playground.TradeRefusal", "Business result of the last refused trade call (Ok before one)", &OnlinePeopleInternal::readTradeRefusal, false, false, Simulation );
+    SW_AUTOMATION_QUERY_WATCH( playgroundTradeRefusal, "Playground.TradeRefusal", "Result of the last refused trade call: a TradeResult name or an OnlineError name (Ok before one)", &OnlinePeopleInternal::readTradeRefusal, false, false, Simulation );
     SW_AUTOMATION_WATCH( playgroundPeopleRefusedCount, "Playground.PeopleRefusedCount", "Friend requests and trade calls the server refused", &OnlinePeopleInternal::readRefusedCount, Simulation );
     SW_AUTOMATION_WATCH( playgroundTradeSettledCount, "Playground.TradeSettledCount", "Trades the server has settled for this player", &OnlinePeopleInternal::readTradeSettledCount, Simulation );
 } // namespace sw

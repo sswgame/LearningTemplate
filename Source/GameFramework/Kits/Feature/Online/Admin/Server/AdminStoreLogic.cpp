@@ -219,7 +219,7 @@ namespace sw
                 const ServiceStoreResult staged = ServiceReportStore::stageResolve( connection, request._reportKey, request._reportStatus, command._adminID, request._memo,
                                                                                     command._now, inoutTransaction, report );
                 if ( staged == ServiceStoreResult::NotFound )
-                    return AdminResult::NotFound;
+                    return AdminServiceResult::fail( OnlineError::kNotFound );
                 if ( staged == ServiceStoreResult::Invalid )
                     return AdminServiceResult::fail( OnlineError::kInvalidRequest );
                 if ( staged != ServiceStoreResult::Ok )

@@ -1,5 +1,5 @@
 // MailboxStoreLogicTest — 우편함 저장 규칙(메모리 저장소): 수령은 원장을 한 번만 움직이고(두 번째는 AlreadyClaimed), 받지 않은 첨부가 있는 우편은 지울 수 없고,
-// 상한을 넘는 수령은 우편을 그대로 두며(CapExceeded), 남의 우편은 NotFound, 모두 받기는 상한에 걸린 우편만 남기고, 받은 우편은 보관 기간 뒤 만료 정리가 지운다. 온라인 키트라 `UnitTests.OnlineKits` 가 돌린다(nogpu).
+// 상한을 넘는 수령은 우편을 그대로 두며(kCapExceeded), 남의 우편은 kNotFound, 모두 받기는 상한에 걸린 우편만 남기고, 받은 우편은 보관 기간 뒤 만료 정리가 지운다. 온라인 키트라 `UnitTests.OnlineKits` 가 돌린다(nogpu).
 #include "pch.h"
 
 #include "Core/TestFramework/TestCaseRegistration.h"
@@ -92,8 +92,8 @@ SW_TEST_CASE( MailboxStoreLogicTest, OtherAccountsSeeNotFound )
     MemoryServiceDatabase database;
     const FixedCapPolicy  policy{ 0 };
     const string          mailKey = sendReward( database, "reward.other", "gold", 5 );
-    SW_EXPECT_TRUE( claim( database, kStranger, mailKey, policy ) == MailboxResult::NotFound );
-    SW_EXPECT_TRUE( MailboxStoreLogic::deleteMail( database, kStranger, mailKey ) == MailboxResult::NotFound );
+    SW_EXPECT_TRUE( claim( database, kStranger, mailKey, policy ).hasError( OnlineError::kNotFound ) );
+    SW_EXPECT_TRUE( MailboxStoreLogic::deleteMail( database, kStranger, mailKey ).hasError( OnlineError::kNotFound ) );
     SW_EXPECT_EQUAL( readBalance( database, kStranger, "gold" ), int64( 0 ) );
 }
 
@@ -111,7 +111,7 @@ SW_TEST_CASE( MailboxStoreLogicTest, DeleteRefusesUnclaimedAttachments )
     SW_EXPECT_EQUAL( database.countRecords( ServiceMail::getMailTable() ), 0 );
 }
 
-/** @brief [MailboxStoreLogicTest] 상한을 넘는 수령은 CapExceeded 이고 우편 · 잔액이 그대로다. 모두 받기는 상한 안의 우편만 받고 나머지를 남긴다 */
+/** @brief [MailboxStoreLogicTest] 상한을 넘는 수령은 kCapExceeded 이고 우편 · 잔액이 그대로다. 모두 받기는 상한 안의 우편만 받고 나머지를 남긴다 */
 SW_TEST_CASE( MailboxStoreLogicTest, CapExceededLeavesTheMail )
 {
     MemoryServiceDatabase database;
@@ -120,7 +120,7 @@ SW_TEST_CASE( MailboxStoreLogicTest, CapExceededLeavesTheMail )
     const string          large = sendReward( database, "reward.large", "gold", 90 );
     SW_EXPECT_TRUE( claim( database, kRecipient, small, policy ) == MailboxResult::Ok );
     const uint64 hashBefore = database.computeContentHash();
-    SW_EXPECT_TRUE( claim( database, kRecipient, large, policy ) == MailboxResult::CapExceeded );
+    SW_EXPECT_TRUE( claim( database, kRecipient, large, policy ).hasError( OnlineError::kCapExceeded ) );
     SW_EXPECT_EQUAL( database.computeContentHash(), hashBefore );
     SW_EXPECT_EQUAL( readBalance( database, kRecipient, "gold" ), int64( 60 ) );
 
@@ -157,7 +157,7 @@ SW_TEST_CASE( MailboxStoreLogicTest, SweepRemovesClaimedMailAfterRetention )
     SW_EXPECT_EQUAL( database.countRecords( ServiceMail::getMailTable() ), 0 );
     SW_EXPECT_EQUAL( database.countRecords( ServiceMail::getExpiryTable() ), 0 );
     SW_EXPECT_EQUAL( readBalance( database, kRecipient, "gold" ), int64( 12 ) );
-    SW_EXPECT_TRUE( claim( database, kRecipient, expiring, policy ) == MailboxResult::NotFound );
+    SW_EXPECT_TRUE( claim( database, kRecipient, expiring, policy ).hasError( OnlineError::kNotFound ) );
     SW_EXPECT_EQUAL( readBalance( database, kRecipient, "gold" ), int64( 12 ) );
 }
 

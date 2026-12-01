@@ -72,15 +72,16 @@ namespace sw
 
 namespace sw
 {
-    /** @brief GM 명령 결과입니다. 와이어 값이므로 새 값은 끝에만 추가합니다. */
+    /**
+     * @brief GM 명령 결과입니다. 와이어 값이므로 새 값은 끝에만 추가합니다.
+     * @details 회수가 잔액보다 크면 `OnlineError::kInsufficientFunds`(환불 회수가 아니면 음수가 되지 않게 막는다), 상한을 넘으면 `kCapExceeded`,
+     *          처리하려는 대상(열린 신고 · 공지 · 점검)이 없으면 `kNotFound` 이다.
+     */
     ENUM()
     enum class AdminResult : uint8
     {
         Ok = 0, ///< 0 이어야 한다 — 멱등 기록이 결과 한 바이트(`Ok`)를 저장소에 남긴다(`AdminStoreLogic::execute`)
         UnknownAccount,
-        InsufficientFunds, ///< 회수가 잔액보다 크다. 환불 회수가 아니면 음수가 되지 않게 막는다
-        CapExceeded,
-        NotFound, ///< 처리하려는 대상(열린 신고, 공지, 점검)이 없다
         Count
     };
 

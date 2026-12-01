@@ -274,7 +274,7 @@ namespace sw
                                                                         : ServiceStoreResult::NotFound;
                 if ( found != ServiceStoreResult::Ok )
                 {
-                    _decision._result = found == ServiceStoreResult::NotFound ? SocialResult::NotFound : SocialServiceResult::fail( OnlineError::kUnavailable );
+                    _decision._result = SocialServiceResult::fail( found == ServiceStoreResult::NotFound ? OnlineError::kNotFound : OnlineError::kUnavailable );
                     return false;
                 }
                 _otherID = identity._accountID;

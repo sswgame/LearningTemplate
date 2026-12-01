@@ -46,16 +46,18 @@ namespace sw
 
 namespace sw
 {
-    /** @brief 우편함 업무 결과입니다. 공통 범주(로그인 · 충돌 · 일시 장애 · 버전)는 `OnlineError` 이고 여기 적지 않습니다. 와이어 값이므로 새 값은 끝에만 추가합니다. */
+    /**
+     * @brief 우편함 업무 결과입니다. 와이어 값이므로 새 값은 끝에만 추가합니다.
+     * @details 공통 범주(로그인 · 충돌 · 일시 장애 · 버전)와 키트가 함께 쓰는 실패는 `OnlineError` 이고 여기 적지 않는다. 없는 우편 · 남의 우편은 `kNotFound`,
+     *          받으면 상한을 넘는 수령은 `kCapExceeded`(우편은 그대로 남는다)이다.
+     */
     ENUM()
     enum class MailboxResult : uint8
     {
         Ok = 0,
-        NotFound, ///< 없는 우편이거나 다른 사람의 우편이다
         AlreadyClaimed,
         Expired,
         HasAttachments, ///< 받지 않은 첨부가 있어서 지울 수 없다
-        CapExceeded,    ///< 받으면 상한을 넘는다. 우편은 그대로 남는다
         Count
     };
 } // namespace sw

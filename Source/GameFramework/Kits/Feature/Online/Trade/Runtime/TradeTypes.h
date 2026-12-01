@@ -80,7 +80,6 @@ namespace sw
     enum class TradeResult : uint8
     {
         Ok = 0,
-        NotFound,
         NotParty,
         AlreadyTrading, ///< 신청한 쪽이 이미 다른 거래 중이다
         PeerOffline,
@@ -89,14 +88,13 @@ namespace sw
         StaleOffer,  ///< 확정이 본 버전이 지금 버전과 다르다. 그사이 제시가 바뀌었다
         NotTradable, ///< 거래할 수 없는 자산이다
         TooManyLegs,
-        InsufficientFunds,
-        CapExceeded,
         Count
     };
 
     /**
      * @brief 거래 결과입니다. 업무 결과(`TradeResult`) 또는 공통 범주(`OnlineError`)입니다.
-     * @details 규칙 밖 값(자기 자신 · 0 · 범위 밖 양 · 겹친 자산)은 `kInvalidRequest`, 저장소 장애는 `kUnavailable`(같은 멱등 키로 다시 한다)이다.
+     * @details 없는 거래는 `kNotFound`, 잠금 · 정산 때 잔액이 모자라면 `kInsufficientFunds`, 받으면 상한을 넘으면 `kCapExceeded` 이다(정산 실패는 거래를 그 까닭으로 닫는다).
+     *          규칙 밖 값(자기 자신 · 0 · 범위 밖 양 · 겹친 자산)은 `kInvalidRequest`, 저장소 장애는 `kUnavailable`(같은 멱등 키로 다시 한다)이다.
      */
     using TradeServiceResult = OnlineServiceResult<TradeResult>;
 } // namespace sw

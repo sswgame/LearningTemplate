@@ -11,10 +11,12 @@
 #include "Core/Math/VectorMath.h"
 
 #include "Engine/Environment/Placement/SurfaceLayerWeights.h"
+#include "Engine/Reflection/ReflectionEnumMacros.h"
 
 namespace sw::editor
 {
-    /** @brief 브러시가 하는 일입니다. */
+    /** @brief 브러시가 하는 일입니다. 콤보와 `terrain.brush` 명령이 열거자 이름을 그대로 쓴다. */
+    ENUM()
     enum class TerrainBrushMode : uint8
     {
         Raise,      ///< 높이를 올린다

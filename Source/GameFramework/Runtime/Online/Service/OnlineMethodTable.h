@@ -175,22 +175,64 @@ namespace sw
     /** @brief 응답 오류 코드입니다. `NetRequestStatus::ApplicationError` 본문의 첫 2 바이트(리틀 엔디언)이고, 뒤는 자세한 본문입니다. */
     struct OnlineError
     {
-        static constexpr uint16 kOk              = 0;
-        static constexpr uint16 kUnauthenticated = 1; ///< 로그인이 필요한 메서드
-        static constexpr uint16 kForbidden       = 2; ///< 제재 · 권한
-        static constexpr uint16 kRateLimited     = 3; ///< 몸: varuint 기다릴 ms
-        static constexpr uint16 kInvalidRequest  = 4; ///< Hello 전 요청, 깨진 본문, 상한 초과
-        static constexpr uint16 kUnavailable     = 5; ///< 저장소나 캐시 오류. 멱등 키로 다시 한다
-        static constexpr uint16 kVersionMismatch = 6; ///< 온라인 스키마 해시가 다르다. 몸: 서버 해시 u64 리틀 엔디언(`kSchemaHashSize`). 클라이언트는 다시 접속하지 않는다
-        static constexpr uint16 kUpdateRequired  = 7; ///< 클라이언트 빌드가 최소 판보다 낮다(계정 키트가 낸다)
-        static constexpr uint16 kNotFound        = 8;
-        static constexpr uint16 kConflict        = 9;
-        static constexpr uint16 kFeatureDisabled = 10; ///< 원격 기능 플래그가 껐다
-        static constexpr uint16 kBusy            = 11; ///< 저장소 버전 충돌을 재시도 안에 풀지 못했다. 같은 멱등 키로 다시 한다
-        static constexpr uint16 kInternal        = 255;
+        static constexpr uint16 kOk                = 0;
+        static constexpr uint16 kUnauthenticated   = 1; ///< 로그인이 필요한 메서드
+        static constexpr uint16 kForbidden         = 2; ///< 제재 · 권한
+        static constexpr uint16 kRateLimited       = 3; ///< 몸: varuint 기다릴 ms
+        static constexpr uint16 kInvalidRequest    = 4; ///< Hello 전 요청, 깨진 본문, 상한 초과
+        static constexpr uint16 kUnavailable       = 5; ///< 저장소나 캐시 오류. 멱등 키로 다시 한다
+        static constexpr uint16 kVersionMismatch   = 6; ///< 온라인 스키마 해시가 다르다. 몸: 서버 해시 u64 리틀 엔디언(`kSchemaHashSize`). 클라이언트는 다시 접속하지 않는다
+        static constexpr uint16 kUpdateRequired    = 7; ///< 클라이언트 빌드가 최소 판보다 낮다(계정 키트가 낸다)
+        static constexpr uint16 kNotFound          = 8; ///< 요청이 가리킨 대상(우편 · 거래 · 길드 · 신고 등)이 없거나 남의 것이다. 키트 결과 열거에 같은 값을 두지 않는다
+        static constexpr uint16 kConflict          = 9;
+        static constexpr uint16 kFeatureDisabled   = 10; ///< 원격 기능 플래그가 껐다
+        static constexpr uint16 kBusy              = 11; ///< 저장소 버전 충돌을 재시도 안에 풀지 못했다. 같은 멱등 키로 다시 한다
+        static constexpr uint16 kInsufficientFunds = 12; ///< 원장 이동의 잔액이 모자라거나 빚이 있는 재화를 쓰려 했다(`LedgerResult::InsufficientFunds`)
+        static constexpr uint16 kCapExceeded       = 13; ///< 받으면 계정 잔액 상한을 넘는다(`LedgerResult::CapExceeded`)
+        static constexpr uint16 kInternal          = 255;
 
         /** @brief 같은 멱등 키로 다시 시도할 오류(`kRateLimited` · `kUnavailable` · `kBusy`)인지입니다. 서버는 이 오류를 멱등 응답으로 기억하지 않는다(`OnlineServiceHost::respondError`). */
         static constexpr bool isRetryable( uint16 errorCode ) { return errorCode == kRateLimited || errorCode == kUnavailable || errorCode == kBusy; }
+
+        /** @brief @p errorCode 의 이름(상수 이름에서 `k` 를 뺀 글)입니다. GM 도구 로그 · 시나리오 감시 값이 씁니다. 표에 없으면 "Error" 입니다. */
+        static constexpr const utf8* getName( uint16 errorCode )
+        {
+            switch ( errorCode )
+            {
+                case kOk:
+                    return "Ok";
+                case kUnauthenticated:
+                    return "Unauthenticated";
+                case kForbidden:
+                    return "Forbidden";
+                case kRateLimited:
+                    return "RateLimited";
+                case kInvalidRequest:
+                    return "InvalidRequest";
+                case kUnavailable:
+                    return "Unavailable";
+                case kVersionMismatch:
+                    return "VersionMismatch";
+                case kUpdateRequired:
+                    return "UpdateRequired";
+                case kNotFound:
+                    return "NotFound";
+                case kConflict:
+                    return "Conflict";
+                case kFeatureDisabled:
+                    return "FeatureDisabled";
+                case kBusy:
+                    return "Busy";
+                case kInsufficientFunds:
+                    return "InsufficientFunds";
+                case kCapExceeded:
+                    return "CapExceeded";
+                case kInternal:
+                    return "Internal";
+                default:
+                    return "Error";
+            }
+        }
     };
 } // namespace sw
 

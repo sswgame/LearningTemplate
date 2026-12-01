@@ -47,7 +47,7 @@
 	<Screenshot file="flowterrain_before.ppm" stability="Assets"/>
 	<!-- 높이를 올린다 — 붓질 하나가 되돌리기 하나 -->
 	<EditorWaitStable/>
-	<DevCommand line="terrain.brush raise 15 120"/>
+	<DevCommand line="terrain.brush Raise 15 120"/>
 	<EditorWaitStable/>
 	<EditorDrag mark="sceneView.canvas" dx="0" dy="60"/>
 	<WaitUntil watch="Editor.TerrainBrushStrokeCount" equals="1" timeoutFrames="150"/>

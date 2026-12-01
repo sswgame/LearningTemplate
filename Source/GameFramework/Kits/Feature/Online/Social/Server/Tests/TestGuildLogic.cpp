@@ -326,7 +326,7 @@ SW_TEST_CASE( GuildLogicTest, InviteAndAccept )
     SW_EXPECT_TRUE( rig.run( GuildOperation::Invite, kOfficer, kMember )._result == SocialResult::AlreadyInGuild );
     SW_EXPECT_TRUE( rig.run( GuildOperation::Invite, kOutside, kMember )._result == SocialResult::NotInGuild );
 
-    SW_EXPECT_TRUE( rig.run( GuildOperation::Accept, kOutside, kInvalidAccountID, "", guildID )._result == SocialResult::NotFound );
+    SW_EXPECT_TRUE( rig.run( GuildOperation::Accept, kOutside, kInvalidAccountID, "", guildID )._result.hasError( OnlineError::kNotFound ) );
 
     SW_EXPECT_TRUE( rig.run( GuildOperation::Invite, kOfficer, kOutside )._result == SocialResult::Ok );
     vector<SocialNotification> listNotification;
@@ -394,7 +394,7 @@ SW_TEST_CASE( GuildLogicTest, LeaveAndDissolve )
     SW_EXPECT_TRUE( rig.run( GuildOperation::Leave, kOfficer )._result == SocialResult::Ok );
     SW_EXPECT_TRUE( rig.run( GuildOperation::Leave, kMaster )._result == SocialResult::Ok );
     SW_EXPECT_TRUE( rig.run( GuildOperation::Get, kMaster )._result == SocialResult::NotInGuild );
-    SW_EXPECT_TRUE( rig.run( GuildOperation::Accept, kOutside, kInvalidAccountID, "", guildID )._result == SocialResult::NotFound );
+    SW_EXPECT_TRUE( rig.run( GuildOperation::Accept, kOutside, kInvalidAccountID, "", guildID )._result.hasError( OnlineError::kNotFound ) );
     SW_EXPECT_TRUE( rig.run( GuildOperation::Create, kMember, kInvalidAccountID, "Guild" )._result == SocialResult::Ok ); // 이름이 풀렸다
 }
 
@@ -406,8 +406,8 @@ SW_TEST_CASE( GuildLogicTest, KickFollowsRoleOrder )
 
     SW_EXPECT_TRUE( rig.run( GuildOperation::Kick, kMember, kOfficer )._result == SocialResult::NotAllowed );
     SW_EXPECT_TRUE( rig.run( GuildOperation::Kick, kOfficer, kMaster )._result == SocialResult::NotAllowed );
-    SW_EXPECT_TRUE( rig.run( GuildOperation::Kick, kMaster, kMaster )._result == SocialResult::NotFound );
-    SW_EXPECT_TRUE( rig.run( GuildOperation::Kick, kMaster, kOutside )._result == SocialResult::NotFound );
+    SW_EXPECT_TRUE( rig.run( GuildOperation::Kick, kMaster, kMaster )._result.hasError( OnlineError::kNotFound ) );
+    SW_EXPECT_TRUE( rig.run( GuildOperation::Kick, kMaster, kOutside )._result.hasError( OnlineError::kNotFound ) );
 
     rig.clearSignals();
     SW_EXPECT_TRUE( rig.run( GuildOperation::Kick, kOfficer, kMember )._result == SocialResult::Ok );
@@ -434,7 +434,7 @@ SW_TEST_CASE( GuildLogicTest, RoleChangesAndMasterTransfer )
     (void)rig.makeGuild();
 
     SW_EXPECT_TRUE( rig.setRole( kOfficer, kMember, GuildRole::Officer ) == SocialResult::NotAllowed );
-    SW_EXPECT_TRUE( rig.setRole( kMaster, kMaster, GuildRole::Member ) == SocialResult::NotFound );
+    SW_EXPECT_TRUE( rig.setRole( kMaster, kMaster, GuildRole::Member ).hasError( OnlineError::kNotFound ) );
     SW_EXPECT_TRUE( rig.setRole( kMaster, kMember, GuildRole::Count ).hasError( OnlineError::kInvalidRequest ) );
     SW_EXPECT_TRUE( rig.setRole( kMaster, kMember, static_cast<GuildRole>( 200 ) ).hasError( OnlineError::kInvalidRequest ) );
     SW_EXPECT_TRUE( rig.run( GuildOperation::Get, kMember )._result == SocialResult::Ok ); // 레코드가 그대로 읽힌다
@@ -464,7 +464,7 @@ SW_TEST_CASE( GuildLogicTest, AnnouncementIsValidatedAndShared )
     SW_EXPECT_EQUAL( string( "hello\nworld" ), rig.run( GuildOperation::Get, kMember )._info._announcement );
 }
 
-/** @brief [GuildLogicTest] 창고: 맡기기는 누구나, 꺼내기는 임원 이상. 잔액이 모자라면 InsufficientFunds, 분개 키가 없으면 Invalid, 같은 키로 다시 와도 한 번만 움직인다 */
+/** @brief [GuildLogicTest] 창고: 맡기기는 누구나, 꺼내기는 임원 이상. 잔액이 모자라면 kInsufficientFunds, 분개 키가 없으면 Invalid, 같은 키로 다시 와도 한 번만 움직인다 */
 SW_TEST_CASE( GuildLogicTest, StorageMovesFundsOnce )
 {
     GuildFixture rig;
@@ -484,13 +484,13 @@ SW_TEST_CASE( GuildLogicTest, StorageMovesFundsOnce )
     SW_EXPECT_EQUAL( int64( 40 ), rig.getBalanceOf( kMember ) );
 
     SW_EXPECT_TRUE( rig.transfer( GuildOperation::Deposit, kMember, 61, "test/dep.1" )._result.hasError( OnlineError::kInvalidRequest ) ); // 같은 키에 다른 내용
-    SW_EXPECT_TRUE( rig.transfer( GuildOperation::Deposit, kMember, 41, "test/dep.2" )._result == SocialResult::InsufficientFunds );
+    SW_EXPECT_TRUE( rig.transfer( GuildOperation::Deposit, kMember, 41, "test/dep.2" )._result.hasError( OnlineError::kInsufficientFunds ) );
     SW_EXPECT_TRUE( rig.transfer( GuildOperation::Deposit, kMember, 1, "" )._result.hasError( OnlineError::kInvalidRequest ) );
     SW_EXPECT_TRUE( rig.transfer( GuildOperation::Deposit, kMember, 0, "test/dep.3" )._result.hasError( OnlineError::kInvalidRequest ) );
     SW_EXPECT_TRUE( rig.transfer( GuildOperation::Deposit, kOutside, 1, "test/dep.4" )._result == SocialResult::NotInGuild );
 
     SW_EXPECT_TRUE( rig.transfer( GuildOperation::Withdraw, kMember, 1, "test/wd.1" )._result == SocialResult::NotAllowed );
-    SW_EXPECT_TRUE( rig.transfer( GuildOperation::Withdraw, kOfficer, 61, "test/wd.2" )._result == SocialResult::InsufficientFunds );
+    SW_EXPECT_TRUE( rig.transfer( GuildOperation::Withdraw, kOfficer, 61, "test/wd.2" )._result.hasError( OnlineError::kInsufficientFunds ) );
     const GuildCompletion withdrawn = rig.transfer( GuildOperation::Withdraw, kOfficer, 10, "test/wd.3" );
     SW_REQUIRE_EQUAL( size_t( 1 ), withdrawn._listStorage.size() );
     SW_EXPECT_EQUAL( int64( 50 ), withdrawn._listStorage[0]._amount );
@@ -527,7 +527,7 @@ SW_TEST_CASE( GuildLogicTest, ApplicationsFlow )
     SW_EXPECT_TRUE( rig.setOpen( kOfficer, true ) == SocialResult::Ok );
     SW_EXPECT_TRUE( rig.run( GuildOperation::Get, kMember )._info._bOpenToApply == SW_TRUE );
 
-    SW_EXPECT_TRUE( rig.run( GuildOperation::Apply, kOutside, kInvalidAccountID, "", 999 )._result == SocialResult::NotFound );
+    SW_EXPECT_TRUE( rig.run( GuildOperation::Apply, kOutside, kInvalidAccountID, "", 999 )._result.hasError( OnlineError::kNotFound ) );
     SW_EXPECT_TRUE( rig.run( GuildOperation::Apply, kMember, kInvalidAccountID, "", guildID )._result == SocialResult::AlreadyInGuild );
     SW_EXPECT_TRUE( rig.run( GuildOperation::Apply, kOutside, kInvalidAccountID, "", guildID )._result == SocialResult::Ok );
     SW_EXPECT_TRUE( rig.run( GuildOperation::Apply, kOther, kInvalidAccountID, "", guildID )._result == SocialResult::Ok );
@@ -538,7 +538,7 @@ SW_TEST_CASE( GuildLogicTest, ApplicationsFlow )
     SW_EXPECT_EQUAL( kNow.count(), listed._listApplication[0]._applied.count() );
 
     SW_EXPECT_TRUE( rig.run( GuildOperation::Approve, kMember, kOutside )._result == SocialResult::NotAllowed );
-    SW_EXPECT_TRUE( rig.run( GuildOperation::Approve, kOfficer, 77 )._result == SocialResult::NotFound );
+    SW_EXPECT_TRUE( rig.run( GuildOperation::Approve, kOfficer, 77 )._result.hasError( OnlineError::kNotFound ) );
     rig.clearSignals();
     SW_EXPECT_TRUE( rig.run( GuildOperation::Approve, kOfficer, kOutside )._result == SocialResult::Ok );
     SW_REQUIRE_EQUAL( size_t( 1 ), rig._sink._listEvent.size() );
@@ -700,7 +700,7 @@ SW_TEST_CASE( GuildLogicTest, NonTransferableShareNeedsDepositorGrant )
     SW_EXPECT_TRUE( rig.transfer( GuildOperation::Withdraw, kMaster, 5, "test/gem.wd3", "cur.gem", kMember )._result == SocialResult::NotAllowed );
 
     // 허용의 규칙: 맡긴 사람이 지금 멤버에게만, 이전 불가 자산에만, 자기 자신은 아니다
-    SW_EXPECT_TRUE( rig.setGrant( GuildOperation::GrantWithdrawal, kMember, kOutside, 10, 101 ) == SocialResult::NotFound );
+    SW_EXPECT_TRUE( rig.setGrant( GuildOperation::GrantWithdrawal, kMember, kOutside, 10, 101 ).hasError( OnlineError::kNotFound ) );
     SW_EXPECT_TRUE( rig.setGrant( GuildOperation::GrantWithdrawal, kMember, kOfficer, 10, 102, "cur.gold" ).hasError( OnlineError::kInvalidRequest ) );
     SW_EXPECT_TRUE( rig.setGrant( GuildOperation::GrantWithdrawal, kMember, kMember, 10, 103 ).hasError( OnlineError::kInvalidRequest ) );
     SW_EXPECT_TRUE( rig.setGrant( GuildOperation::GrantWithdrawal, kMember, kOfficer, 10, 0 ).hasError( OnlineError::kInvalidRequest ) );

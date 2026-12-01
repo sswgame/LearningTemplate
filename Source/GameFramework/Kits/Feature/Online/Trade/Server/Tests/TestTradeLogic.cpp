@@ -192,7 +192,7 @@ SW_TEST_CASE( TradeLogicTest, InviteRules )
     SW_EXPECT_TRUE( declined._snapshot.isClosed() );
     SW_EXPECT_TRUE( rig.invite( kAlice, kCarol )._result == TradeResult::Ok );
 
-    SW_EXPECT_TRUE( rig.respond( kBob, 999 )._result == TradeResult::NotFound );
+    SW_EXPECT_TRUE( rig.respond( kBob, 999 )._result.hasError( OnlineError::kNotFound ) );
 }
 
 /** @brief [TradeLogicTest] 정산: 양쪽이 확정하면 재화가 서로에게 옮겨지고, 닫힌 뒤 또 확정해도 결과만 돌려주며 두 번 옮기지 않는다 */
@@ -245,7 +245,7 @@ SW_TEST_CASE( TradeLogicTest, FundsAreCheckedAtLockAndSettlement )
     const uint64  tradeID = rig.invite( kAlice, kBob )._snapshot._tradeID;
     SW_EXPECT_TRUE( rig.respond( kBob, tradeID )._result == TradeResult::Ok );
     SW_EXPECT_TRUE( rig.offer( kAlice, tradeID, "cur.gold", 101 )._result == TradeResult::Ok ); // 제시는 잔액을 보지 않는다
-    SW_EXPECT_TRUE( rig.lock( kAlice, tradeID )._result == TradeResult::InsufficientFunds );
+    SW_EXPECT_TRUE( rig.lock( kAlice, tradeID )._result.hasError( OnlineError::kInsufficientFunds ) );
     rig._service.cancel( kAlice, tradeID, rig._now, 90 );
     SW_EXPECT_TRUE( rig.take( 90 )._result == TradeResult::Ok );
 
@@ -254,13 +254,13 @@ SW_TEST_CASE( TradeLogicTest, FundsAreCheckedAtLockAndSettlement )
     world.spend( kAlice, "cur.gold", 90 ); // 잠근 뒤 다른 곳에서 썼다
 
     const TradeCompletion failed = rig.confirm( kBob, first );
-    SW_EXPECT_TRUE( failed._result == TradeResult::InsufficientFunds );
+    SW_EXPECT_TRUE( failed._result.hasError( OnlineError::kInsufficientFunds ) );
     SW_EXPECT_TRUE( failed._snapshot._state == TradeState::Failed );
     SW_EXPECT_TRUE( failed._snapshot._closeReason == TradeCloseReason::InsufficientFunds );
     SW_EXPECT_EQUAL( int64( 10 ), world.getBalanceOf( kAlice, "cur.gold" ) );
     SW_EXPECT_EQUAL( int64( 50 ), world.getBalanceOf( kBob, "cur.gem" ) );
 
-    SW_EXPECT_TRUE( rig.confirm( kBob, first )._result == TradeResult::InsufficientFunds ); // 재시도도 같은 답이다
+    SW_EXPECT_TRUE( rig.confirm( kBob, first )._result.hasError( OnlineError::kInsufficientFunds ) ); // 재시도도 같은 답이다
     SW_EXPECT_TRUE( rig.invite( kAlice, kBob )._result == TradeResult::Ok );
 }
 

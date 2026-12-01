@@ -641,14 +641,25 @@ namespace sw::editor
         {
             AnimationGraphEditModel::renameState( pNode->_name, getDocumentEditRecorder(), _nameEditBuffer );
         }
-        const utf8* const arrLoop[] = { "Default", "Loop", "Once" };
-        int32             loopIndex = pNode->_loopMode.has_value() == false ? 0 : ( *pNode->_loopMode == LoopMode::Loop ? 1 : 2 );
         ImGui::TextUnformatted( "Loop" );
         ImGui::SameLine();
         ImGui::SetNextItemWidth( -FLT_MIN );
-        if ( EditorWidgets::combo( SW_WIDGET_ID( "##stateLoop" ), &loopIndex, arrLoop, 3 ) )
         {
-            AnimationGraphEditModel::setStateLoopMode( pNode->_loopMode, getDocumentEditRecorder(), loopIndex == 0 ? optional<LoopMode>{} : optional<LoopMode>( loopIndex == 1 ? LoopMode::Loop : LoopMode::Once ) );
+            // 첫 칸 "Default" 는 값 없음(클립의 반복 방식을 따른다)이고, 나머지는 LoopMode 열거자를 리플렉션에서 읽어 열거자가 늘어도 따라온다.
+            const EnumInfo*       pLoopInfo = findEnumInfo<LoopMode>();
+            const utf8*           pPreview  = pNode->_loopMode.has_value() ? EditorWidgets::findEnumLabel( pLoopInfo, static_cast<int64>( *pNode->_loopMode ) ) : "Default";
+            const EditorMenuScope combo     = EditorWidgets::beginCombo( "##stateLoop", pPreview );
+            if ( combo.isOpen() && pLoopInfo != nullptr )
+            {
+                if ( EditorWidgets::drawSelectable( { "Default", pNode->_loopMode.has_value() == false } ) )
+                    AnimationGraphEditModel::setStateLoopMode( pNode->_loopMode, getDocumentEditRecorder(), optional<LoopMode>{} );
+                for ( const EnumeratorInfo& enumerator : pLoopInfo->_listEnumerator )
+                {
+                    const LoopMode mode = static_cast<LoopMode>( enumerator._value );
+                    if ( EditorWidgets::drawSelectable( { EditorWidgets::findEnumLabel( pLoopInfo, enumerator._value ), pNode->_loopMode.has_value() && *pNode->_loopMode == mode } ) )
+                        AnimationGraphEditModel::setStateLoopMode( pNode->_loopMode, getDocumentEditRecorder(), optional<LoopMode>( mode ) );
+                }
+            }
         }
         EditorWidgets::drawTooltip( SW_LOCKEY( "EditorAnimationGraph", "StateLoopTip" ) );
         if ( pNode->hasPoseNode() )

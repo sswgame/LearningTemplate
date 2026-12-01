@@ -83,7 +83,7 @@ namespace sw
                 const bool bDeclinable = selfState == SocialLinkState::Incoming;
                 const bool bRemovable  = selfState == SocialLinkState::Friend || selfState == SocialLinkState::Outgoing || selfState == SocialLinkState::Incoming;
                 if ( ( operation == SocialLinkOperation::Decline ? bDeclinable : bRemovable ) == false )
-                    return makeResult( SocialResult::NotFound );
+                    return makeResult( SocialServiceResult::fail( OnlineError::kNotFound ) );
                 SocialLinkDecision decision;
                 decision._bWrite              = SW_TRUE;
                 decision._bNotifyOtherRemoved = selfState == SocialLinkState::Friend ? SW_TRUE : SW_FALSE;
@@ -110,7 +110,7 @@ namespace sw
             static SocialLinkDecision decideUnblock( SocialLinkState selfState, SocialLinkState otherState )
             {
                 if ( selfState != SocialLinkState::Blocked )
-                    return makeResult( SocialResult::NotFound );
+                    return makeResult( SocialServiceResult::fail( OnlineError::kNotFound ) );
                 SocialLinkDecision decision;
                 decision._bWrite                  = SW_TRUE;
                 decision._newSelfState            = SocialLinkState::None;
@@ -133,7 +133,7 @@ namespace sw
             case SocialLinkOperation::Request:
                 return Internal::decideRequest( policy, selfState, otherState, selfCounts, otherCounts );
             case SocialLinkOperation::Accept:
-                return selfState == SocialLinkState::Incoming ? Internal::makeFriends( policy, selfCounts, otherCounts ) : Internal::makeResult( SocialResult::NotFound );
+                return selfState == SocialLinkState::Incoming ? Internal::makeFriends( policy, selfCounts, otherCounts ) : Internal::makeResult( SocialServiceResult::fail( OnlineError::kNotFound ) );
             case SocialLinkOperation::Decline:
             case SocialLinkOperation::Remove:
                 return Internal::decideRemove( operation, selfState );

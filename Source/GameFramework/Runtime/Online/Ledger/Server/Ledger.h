@@ -197,8 +197,8 @@ namespace sw
         [[nodiscard]] static LedgerResult executeTransfer( IServiceStoreConnection& connection, const LedgerTransferRequest& request, LedgerTransferResult& outResult );
 
         /**
-         * @brief 요청이 다리를 정한 이동(GM 지급 · 구매 · 길드 창고)의 원장 결과를 키트 결과로 옮깁니다. @p TResult 는 `Ok` · `InsufficientFunds` · `CapExceeded` 를 가진다.
-         * @details 잔액 부족 · 상한은 업무 결과, 충돌은 `kBusy`, 저장소 장애는 `kUnavailable`, 나머지(규칙 위반 · 다른 내용에 다시 쓴 멱등 키 · 탈퇴 계정)는 `kInvalidRequest` 다.
+         * @brief 요청이 다리를 정한 이동(GM 지급 · 구매 · 길드 창고)의 원장 결과를 키트 결과로 옮깁니다. @p TResult 는 `Ok` 를 가진다.
+         * @details 잔액 부족은 `kInsufficientFunds`, 상한은 `kCapExceeded`, 충돌은 `kBusy`, 저장소 장애는 `kUnavailable`, 나머지(규칙 위반 · 다른 내용에 다시 쓴 멱등 키 · 탈퇴 계정)는 `kInvalidRequest` 다.
          *          우편 수령처럼 서버가 다리를 정하는 이동은 잔액 부족 · 규칙 위반을 요청 탓으로 돌리지 않아 자기 표를 둔다(`MailboxStoreLogic`).
          */
         template <typename TResult>
@@ -207,21 +207,21 @@ namespace sw
             using ServiceResult = OnlineServiceResult<TResult>;
             // 줄 순서는 `LedgerResult` 열거자 순서다. 열거자를 더하면 항목 수가 어긋나 컴파일이 멈춘다.
             static constexpr auto kArrResult = makeKeyedEnumTable<LedgerResult, ServiceResult>( {
-                {               LedgerResult::Ok,                                         TResult::Ok},
+                {               LedgerResult::Ok,                                            TResult::Ok},
                 // Ok
-                {LedgerResult::InsufficientFunds,                          TResult::InsufficientFunds},
+                {LedgerResult::InsufficientFunds, ServiceResult::fail( OnlineError::kInsufficientFunds )},
                 // InsufficientFunds
-                {      LedgerResult::CapExceeded,                                TResult::CapExceeded},
+                {      LedgerResult::CapExceeded,       ServiceResult::fail( OnlineError::kCapExceeded )},
                 // CapExceeded
-                { LedgerResult::JournalKeyReused, ServiceResult::fail( OnlineError::kInvalidRequest )},
+                { LedgerResult::JournalKeyReused,    ServiceResult::fail( OnlineError::kInvalidRequest )},
                 // JournalKeyReused
-                {         LedgerResult::Conflict,           ServiceResult::fail( OnlineError::kBusy )},
+                {         LedgerResult::Conflict,              ServiceResult::fail( OnlineError::kBusy )},
                 // Conflict
-                {          LedgerResult::Invalid, ServiceResult::fail( OnlineError::kInvalidRequest )},
+                {          LedgerResult::Invalid,    ServiceResult::fail( OnlineError::kInvalidRequest )},
                 // Invalid
-                {      LedgerResult::Unavailable,    ServiceResult::fail( OnlineError::kUnavailable )},
+                {      LedgerResult::Unavailable,       ServiceResult::fail( OnlineError::kUnavailable )},
                 // Unavailable
-                {   LedgerResult::AccountDeleted, ServiceResult::fail( OnlineError::kInvalidRequest )},
+                {   LedgerResult::AccountDeleted,    ServiceResult::fail( OnlineError::kInvalidRequest )},
             } ); // AccountDeleted
             return kArrResult[result];
         }

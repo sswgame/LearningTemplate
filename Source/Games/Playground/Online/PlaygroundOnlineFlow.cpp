@@ -623,7 +623,7 @@ namespace sw
             if ( reply._errorCode == OnlineError::kOk && reply._result == TradeResult::Ok )
                 continue;
             ++_peopleRefusedCount;
-            _lastTradeRefusal = reply._result;
+            _lastTradeRefusal = reply._errorCode != OnlineError::kOk ? TradeServiceResult::fail( reply._errorCode ) : TradeServiceResult{ reply._result };
             SW_LOG_INFO_ID( "Playground.TradeRefused", "[Playground] trade call refused (error %#, result %#)", reply._errorCode, static_cast<int32>( reply._result ) );
         }
         for ( const TradeClientUpdate& update : _listTradeUpdateScratch )

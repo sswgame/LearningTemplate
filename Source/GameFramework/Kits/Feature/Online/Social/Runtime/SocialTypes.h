@@ -25,7 +25,6 @@ namespace sw
     enum class SocialResult : uint8
     {
         Ok = 0,
-        NotFound, ///< 그런 관계, 신청, 계정이 없다
         AlreadyFriend,
         AlreadyRequested,
         FriendLimit,
@@ -38,17 +37,16 @@ namespace sw
         NotAllowed, ///< 길드 역할이 부족하다
         GuildFull,
         InviteExpired,
-        InsufficientFunds, ///< 길드 창고 — 맡기는 계정이나 꺼낼 창고의 잔액이 모자란다
-        CapExceeded,       ///< 길드 창고 — 꺼내면 계정 잔액 상한을 넘는다
-        StorageNotEmpty,   ///< 길드 창고에 남은 것이 있어 길드를 해산할 수 없다(먼저 꺼낸다)
-        GuildClosed,       ///< 가입 신청을 받지 않는 길드이다
-        StorageLimit,      ///< 길드 창고 — 맡긴 사람별 몫의 자산 종류(`GuildLimit::kMaxDepositorAsset`)나 그가 준 꺼내기 허용 수(`kMaxStorageGrant`)가 상한이다
+        StorageNotEmpty, ///< 길드 창고에 남은 것이 있어 길드를 해산할 수 없다(먼저 꺼낸다)
+        GuildClosed,     ///< 가입 신청을 받지 않는 길드이다
+        StorageLimit,    ///< 길드 창고 — 맡긴 사람별 몫의 자산 종류(`GuildLimit::kMaxDepositorAsset`)나 그가 준 꺼내기 허용 수(`kMaxStorageGrant`)가 상한이다
         Count
     };
 
     /**
      * @brief 친구 · 길드 결과입니다. 업무 결과(`SocialResult`) 또는 공통 범주(`OnlineError`)입니다.
-     * @details 자기 자신 · 0 · 규칙 밖 값은 `kInvalidRequest`, 저장소 · 캐시 장애는 `kUnavailable`, 다시 해도 경합이면 `kBusy`, 로그인 없음은 `kUnauthenticated` 이다.
+     * @details 그런 관계 · 신청 · 계정 · 길드가 없으면 `kNotFound`, 길드 창고의 잔액이 모자라면(맡기는 계정 · 꺼낼 창고) `kInsufficientFunds`,
+     *          꺼내면 계정 잔액 상한을 넘으면 `kCapExceeded` 이다. 자기 자신 · 0 · 규칙 밖 값은 `kInvalidRequest`, 저장소 · 캐시 장애는 `kUnavailable`, 다시 해도 경합이면 `kBusy`, 로그인 없음은 `kUnauthenticated` 이다.
      */
     using SocialServiceResult = OnlineServiceResult<SocialResult>;
 } // namespace sw

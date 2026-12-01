@@ -138,7 +138,7 @@ SW_TEST_CASE( EconomyPurchaseTest, RefusalsChangeNothing )
 {
     Fixture      fixture;
     const uint64 hashBefore = fixture.database.computeContentHash();
-    SW_EXPECT_TRUE( buy( fixture.database, fixture.currencies, fixture.offers, "castle", 3 ) == EconomyResult::InsufficientFunds );
+    SW_EXPECT_TRUE( buy( fixture.database, fixture.currencies, fixture.offers, "castle", 3 ).hasError( OnlineError::kInsufficientFunds ) );
     SW_EXPECT_TRUE( buy( fixture.database, fixture.currencies, fixture.offers, "expired", 4 ) == EconomyResult::NotOnSale );
     SW_EXPECT_TRUE( buy( fixture.database, fixture.currencies, fixture.offers, "no_such_offer", 5 ) == EconomyResult::UnknownOffer );
     SW_EXPECT_EQUAL( fixture.database.computeContentHash(), hashBefore );
