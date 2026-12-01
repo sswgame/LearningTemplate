@@ -11,7 +11,7 @@
 				<item>Source/GameFramework/Kits/Feature/Online/Chat/Client/ChatScreen.cpp</item>
 			</origins>
 		</entry>
-		<entry key="Chat.SignIn"source="Sign in to chat">
+		<entry key="Chat.SignIn" source="Sign in to chat">
 			<origins>
 				<item>Source/GameFramework/Kits/Feature/Online/Chat/Client/ChatScreen.cpp</item>
 			</origins>

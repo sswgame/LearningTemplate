@@ -5,7 +5,7 @@
 		       text="메시지가 비었거나 올바르지 않습니다"
 		       sourceHash="90852f96d275f811" />
 		<entry key="Chat.MessageNotFound" text="메시지를 찾을 수 없습니다" sourceHash="9e5e30bbb5ad2ca9" />
-		<entry key="Chat.SignIn"text="채팅하려면 로그인하세요" sourceHash="3e1a44cdd263dd1e" />
+		<entry key="Chat.SignIn" text="채팅하려면 로그인하세요" sourceHash="3e1a44cdd263dd1e" />
 		<entry key="Chat.TooFast"
 		       text="너무 빠릅니다. 잠시 뒤에 다시 시도하세요"
 		       sourceHash="51ec7c4fa8414af5" />
