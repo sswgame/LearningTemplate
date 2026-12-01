@@ -87,7 +87,7 @@ namespace sw
      *            장비 · 데이터 · 입력의 버전이 그대로이면 다시 해석하지 않는다. 지난 해석에 붙어 있다가 떨어져 나간 소켓 부품은 지우지 않고 물리로 뗀다
      *            (`SocketBindingComponent::release( Physics )`, 해석의 충격 힌트가 시작 속도). 물리 바디가 없는 부품은 알리고 지운다.
      *          - 틱 안 호출: 구조를 바꾸는 일(스폰, 부착)은 틱 뒤로 미룬다. 그래서 바꾸는 함수는 언제 불러도 된다.
-     *          - 스폰한 부품은 현재 상태의 결과일 뿐이므로, 상태를 저장하기 전에 `despawnParts` 로 정리한다. 다시 시작하면 다시 조립한다.
+     *          - 스폰한 부품과 조립이 붙인 구간 컴포넌트는 상태의 파생이라 세이브 · 스냅숏에 싣지 않는다(`setTransient`). 불러오면 받은 상태로 다시 조립한다.
      */
     REFLECT( Category = "Character", DisplayName = "Character Appearance", Tooltip = "Assembles an appearance preset: body mesh, equipment on sockets and dye" )
     class SW_GF_API CharacterAppearanceComponent : public Component
@@ -196,14 +196,15 @@ namespace sw
         FUNCTION( Category = "Appearance", Exec )
         void                         setSlotHidden( const hashed_string& slot, bool bHidden );
         const vector<hashed_string>& getHiddenSlots() const { return _listHiddenSlot; }
-        /** @brief 스폰한 부품 오브젝트를 모두 지웁니다. 상태를 저장하기 전에 부릅니다(풀에도 남기지 않는다). 다음 조립에서 다시 스폰합니다. */
+        /** @brief 스폰한 부품 오브젝트를 모두 지웁니다(풀에도 남기지 않는다). 다음 조립에서 다시 스폰합니다. */
         void despawnParts();
         /**
-         * @brief 상태 스냅샷이 저장 전에 부릅니다(`StatefulComponentRegistrar` — 모든 게임): 스폰한 부품과 합친 구간 컴포넌트를 걷고, 계속 도는 실행은 틱 뒤에 다시 조립합니다.
-         * @details 조립 결과는 프리셋 · 장비의 파생이라 세이브에 실으면 불러온 뒤 다시 조립한 것과 겹친다 — 합친 구간 컴포넌트는 합친 메시가 아직 없는 몸에서
-         *          되살아나 없는 구간을 찾았다(game.playground.harvestvalley_slice 의 저장 · 불러오기, `MeshComponent.MeshNoSectionComponent`).
+         * @brief 스폰한 부품 오브젝트를 해석의 부품 차례로 더합니다(`Component::appendDerivedObjects`). 합친 부품은 오브젝트가 없어 빠진다.
+         * @details 부품 오브젝트(`GameObject::setTransient`)와 조립이 붙인 구간 컴포넌트(`Component::setTransient`)는 세이브 · 스냅숏에 실리지 않아, 상태를 실을 때 걷지 않는다.
+         *          걷고 다시 세우면 찍는 순간 강체 부품(소켓 무기 · 방패)이 새 바디로 바뀌어 리플레이 키의 물리 상태가 옛 바디를 들었다.
+         *          복원은 다시 세운 이 컴포넌트를 그 자리에서 시작하고(`onBeginPlay` 가 받은 상태로 조립한다) 이 목록으로 찍은 부품과 짝짓는다.
          */
-        void despawnViews();
+        void appendDerivedObjects( vector<GameObjectHandle>& inoutListObject ) const override;
         /**
          * @brief 캐릭터 오브젝트(이 컴포넌트의 주인)를 지웁니다. 지우기 전에 소켓 부품을 씬의 부품 풀(`SocketPartPoolSubsystem`)에 쉬게 하고(다음 캐릭터의 조립이 같은
          *        에셋을 꺼내 쓴다), 나머지(스킨드 부품, 물리로 떨어진 부품)는 지웁니다. 틱 안이면 둘 다 틱 뒤에 합니다.

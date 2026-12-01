@@ -46,6 +46,8 @@ namespace sw
         void onBeginPlay() override;
         /** @brief 세운 입구를 지웁니다. */
         void onEndPlay() override;
+        /** @brief 세운 입구 · 미리 읽기 볼륨(트리거 바디)을 세운 차례로 더합니다(`Component::appendDerivedObjects`). 차례는 정의 목록이 정해 복원의 시작이 같은 차례로 다시 세운다. */
+        void appendDerivedObjects( vector<GameObjectHandle>& inoutListObject ) const override;
 
         /** @brief 자리 @p slot 의 월드 위치입니다(0 부터). */
         float3 computeSlotPosition( int32 slot ) const;

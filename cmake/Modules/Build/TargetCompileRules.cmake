@@ -363,6 +363,20 @@ function(sw_add_layer_guards PART LAYER MODULE)
 	target_include_directories(${PART} BEFORE PRIVATE "${CMAKE_BINARY_DIR}/generated/sw/${MODULE}LayerGuards/layer${LAYER}")
 endfunction()
 
+# sw_add_folder_guards: 층 표의 `[folderGuard]` 줄(`<VAR_PREFIX>_FOLDER_GUARD_<번호>_DIR` · `_SOURCES`, 모듈 폴더 ROOT_DIR 기준)마다 그 폴더의 .cpp 에만 가드 폴더를 둔다.
+#   같은 층 부분 안의 폴더 하나(물리)가 아래 층 헤더(OS 시계)를 읽지 못하게 하는 자리다 — 층 가드는 위 층만 막는다. 소스의 include 자리는 타깃의 것보다 앞이라
+#   가드의 `#error` 파일이 진짜 헤더보다 먼저 잡힌다(`sw_allow_dev_headers` 와 같은 소스 속성). 소스 속성이 다른 파일은 유니티 묶음에서 빠진다.
+#   층 부분을 만드는 디렉터리에서 부른다(소스 속성은 디렉터리 범위다).
+function(sw_add_folder_guards VAR_PREFIX ROOT_DIR)
+	foreach(guard_index IN LISTS ${VAR_PREFIX}_FOLDER_GUARD_LIST)
+		list(TRANSFORM ${VAR_PREFIX}_FOLDER_GUARD_${guard_index}_SOURCES PREPEND "${ROOT_DIR}/" OUTPUT_VARIABLE list_guarded_source)
+		sw_normalize_source_paths(list_guarded_source)
+		if(list_guarded_source)
+			set_property(SOURCE ${list_guarded_source} APPEND PROPERTY INCLUDE_DIRECTORIES "${CMAKE_BINARY_DIR}/generated/sw/${${VAR_PREFIX}_FOLDER_GUARD_${guard_index}_DIR}")
+		endif()
+	endforeach()
+endfunction()
+
 # ------------------------------------------------------------------------------
 # 타깃 경계 가드 — 위 층 가드와 같은 틀을 타깃 단위로 넓힌다. `Source/` 가 모든 타깃의 include 루트라 층 표 밖(Core → Engine, Engine → GameFramework, 키트 → 매니페스트 밖 키트)은
 # 헤더만 쓰면 컴파일 · 링크가 되었다. 가드는 configure 의 `Scripts/generate/target_guards.py` 가 표(`Config/Rules/Layers/TargetLayers.toml`)와 매니페스트로 쓴다.

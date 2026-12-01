@@ -1,7 +1,9 @@
 // PhysicsSoftBodyTest: 3D 씬의 소프트 바디(`IPhysicsScene`: 천 · 헤어 카드): 서술 거절, 고정 정점은 움직이지 않고 자세를 따르고 나머지는 떨어진다, 늘어나지 않는 변,
-// 바닥 충돌, 뼈 스킨 구속, 지운 핸들. 디바이스 없음(nogpu).
+// 바닥 충돌, 뼈 스킨 구속, 지운 핸들, 시뮬레이션 상태 왕복. 디바이스 없음(nogpu).
 #include "pch.h"
 
+#include "Core/Container/span.h"
+#include "Core/Container/unordered_map.h"
 #include "Core/Container/vector.h"
 #include "Core/Math/MathUtil.h"
 #include "Core/Memory/Memory.h"
@@ -234,6 +236,75 @@ SW_TEST_CASE( PhysicsSoftBodyTest, SkinnedVerticesFollowTheJoint )
     SW_EXPECT_TRUE( listVertex[Internal::kLastVertex]._y < 5.8f ); // 나머지는 매달린다
 
     pScene->setSoftBodySkinningPose( softBody, vector<float4x4>{}, false ); // 뼈 수가 다르다
+}
+
+/**
+ * @brief [PhysicsSoftBodyTest] 떨어지는 천을 뜬 시뮬레이션 상태를 다른 실행처럼 지은 새 씬(다른 사용자 값 · 다른 바닥 번호)에 되돌리면 다음 120 스텝의 정점이 기록과 비트까지 같다
+ * @details 리플레이 키(`ScenePhysicsSubsystem::writeSimulationState`)가 천을 싣는 길이다. 정점 위치 · 속도가 빠지면 되돌린 천이 지은 자리에서 다시 떨어져 첫 스텝부터 갈린다.
+ *          뜬 뒤 천이 바닥에 닿아 바닥과의 충돌도 지난다.
+ */
+SW_TEST_CASE( PhysicsSoftBodyTest, SimulationStateReplaysClothExactly )
+{
+    constexpr uint64 kRecordedFloor = 100;
+    constexpr uint64 kRecordedCloth = 7;
+    constexpr uint64 kReplayFloor   = 200;
+    constexpr uint64 kReplayCloth   = 9;
+    const auto       build          = []( IPhysicsScene3D& scene, uint64 floorUserData, uint64 clothUserData, bool bOtherRun )
+    {
+        PhysicsBodyDesc3D floor;
+        floor._listShape.push_back( PhysicsShapeDesc3D{} );
+        floor._listShape[0]._type        = PhysicsShapeType3D::Box;
+        floor._listShape[0]._halfExtents = float3{ 20.0f, 0.5f, 20.0f };
+        floor._position                  = float3{ 0.0f, -0.5f, 0.0f };
+        floor._type                      = PhysicsBodyType::Static;
+        floor._userData                  = floorUserData;
+        if ( bOtherRun )
+            scene.destroyBody( scene.createBody( floor ) );                                   // 바닥의 Jolt 번호를 바꾼다 — 되돌리기가 바닥을 저장된 번호로 다시 짓는다
+        PhysicsSoftBodyDesc cloth = Internal::makeSheet( float3{ 0.0f, 3.0f, 0.0f }, false ); // 아랫줄이 2 m 위다
+        cloth._userData           = clothUserData;
+        return scene.createBody( floor ).isValid() ? scene.createSoftBody( cloth ) : PhysicsSoftBodyHandle{};
+    };
+    const auto record = []( IPhysicsScene3D& scene, PhysicsSoftBodyHandle softBody, uint32 stepCount, vector<float3>& outListVertex )
+    {
+        vector<float3> listVertex;
+        for ( uint32 step = 0; step < stepCount; ++step )
+        {
+            scene.step( Internal::kFrame );
+            SW_REQUIRE_TRUE( scene.getSoftBodyVertices( softBody, listVertex ) );
+            outListVertex.insert( outListVertex.end(), listVertex.begin(), listVertex.end() );
+        }
+    };
+
+    const unique_ptr<IPhysicsScene3D> pRecorded = Internal::createScene();
+    SW_REQUIRE_NOT_NULL( pRecorded.get() );
+    const PhysicsSoftBodyHandle recordedCloth = build( *pRecorded, kRecordedFloor, kRecordedCloth, false );
+    SW_REQUIRE_TRUE( recordedCloth.isValid() );
+    Internal::step( *pRecorded, 20 ); // 떨어지는 중(아직 바닥 위)에 뜬다
+    vector<uint8> state;
+    SW_REQUIRE_TRUE( pRecorded->saveSimulationState( state ) );
+    vector<float3> listExpected;
+    record( *pRecorded, recordedCloth, 120, listExpected );
+
+    const unique_ptr<IPhysicsScene3D> pReplay = Internal::createScene();
+    SW_REQUIRE_NOT_NULL( pReplay.get() );
+    const PhysicsSoftBodyHandle replayCloth = build( *pReplay, kReplayFloor, kReplayCloth, true );
+    SW_REQUIRE_TRUE( replayCloth.isValid() );
+    const unordered_map<uint64, uint64> mapUserData{
+        {kRecordedFloor, kReplayFloor},
+        {kRecordedCloth, kReplayCloth}
+    };
+    SW_REQUIRE_TRUE( pReplay->restoreSimulationState( span<const uint8>{ state.data(), state.size() }, mapUserData ) );
+    vector<float3> listActual;
+    record( *pReplay, replayCloth, 120, listActual );
+    SW_REQUIRE_EQUAL( listExpected.size(), listActual.size() );
+    uint32 differingCount = 0;
+    for ( size_t index = 0; index < listExpected.size(); ++index )
+    {
+        const bool bSame = listActual[index]._x == listExpected[index]._x && listActual[index]._y == listExpected[index]._y && listActual[index]._z == listExpected[index]._z;
+        differingCount += bSame ? 0u : 1u;
+    }
+    SW_EXPECT_EQUAL( 0u, differingCount );
+    SW_EXPECT_TRUE( listExpected.back()._y < 0.5f ); // 기록한 구간에 바닥까지 내려왔다
 }
 
 /** @brief [PhysicsSoftBodyTest] 지운 핸들은 무효이고 정점을 주지 않는다. 다시 만든 바디가 같은 칸을 써도 옛 핸들은 살아나지 않는다. 반복 수는 1 이상이다 */

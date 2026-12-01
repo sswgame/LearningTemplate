@@ -3,6 +3,7 @@
 #define SW_TEST_INTERNAL // 임시 콘텐츠 도메인 픽스처가 엔진 서비스(`AssetPaths`)를 직접 쓴다
 
 #include "Core/File/FileUtil.h"
+#include "Core/Subsystem/SubsystemCollection.h"
 #include "Core/TestFramework/TestCaseRegistration.h"
 
 #include "Engine/Animation/Component/SkeletalMeshComponent.h"
@@ -14,8 +15,17 @@
 #include "Engine/Object/GameObject/GameObject.h"
 #include "Engine/Object/GameObject/GameObjectManager.h"
 #include "Engine/Object/GameObject/Serialization/ObjectStateSerializer.h"
+#include "Engine/Physics/Component/RigidBodyComponent.h"
 #include "Engine/Reflection/TypeInfo.h"
+#include "Engine/Scene/Scene.h"
+#include "Engine/Scene/SceneSubsystem.h"
 
+#include "GameFramework/Runtime/Character/Control/ControlSystem.h"
+#include "GameFramework/Runtime/Character/Control/Controller/ControlSceneRewindWorld.h"
+#include "GameFramework/Runtime/Foundation/Flow/GameInstance.h"
+#include "GameFramework/Runtime/Foundation/Save/Local/MemoryLocalStore.h"
+#include "GameFramework/Runtime/Foundation/Save/LocalStoreSubsystem.h"
+#include "GameFramework/Runtime/Foundation/Subsystem/GameSubsystems.h"
 #include "GameFramework/Runtime/Gameplay/Dismemberment/DismemberResult.h"
 #include "GameFramework/Runtime/Gameplay/Dismemberment/SkeletalDismembermentComponent.h"
 
@@ -74,6 +84,51 @@ namespace
             return mesh;
         }
 
+        /** @brief 몸 삼각형 하나(본 0)와 닫힌 손 상자(본 1, 0.2 m)의 스킨 메시입니다. 손을 자르면 조각이 부피 있는 볼록 껍질이 된다. */
+        static shared_ptr<Mesh> makeBoxHandMesh()
+        {
+            vector<MeshVertex>     listVertex;
+            vector<MeshSkinVertex> listSkin;
+            const auto             addCorner = [&listVertex, &listSkin]( const float3& position, uint16 joint )
+            {
+                MeshVertex vertex{};
+                vertex._arrPosition[0] = position._x;
+                vertex._arrPosition[1] = position._y;
+                vertex._arrPosition[2] = position._z;
+                vertex._arrNormal[1]   = 1.0f;
+                listVertex.push_back( vertex );
+                MeshSkinVertex skin{};
+                skin._arrJoint[0]  = joint;
+                skin._arrWeight[0] = 1.0f;
+                listSkin.push_back( skin );
+            };
+            addCorner( float3{ -1.0f, 0.0f, 0.0f }, 0 );
+            addCorner( float3{ -1.0f, 0.0f, 1.0f }, 0 );
+            addCorner( float3{ -0.5f, 0.0f, 0.0f }, 0 );
+            constexpr float32 kHalf = 0.1f;
+            float3            arrCorner[8];
+            for ( uint32 corner = 0; corner < 8; ++corner )
+            {
+                arrCorner[corner] = float3{ ( corner & 1u ) != 0 ? kHalf : -kHalf, ( corner & 2u ) != 0 ? kHalf : -kHalf, ( corner & 4u ) != 0 ? kHalf : -kHalf };
+            }
+            constexpr uint32 kArrBoxIndex[36] = { 0, 2, 1, 1, 2, 3, 4, 5, 6, 5, 7, 6, 0, 1, 4, 1, 5, 4, 2, 6, 3, 3, 6, 7, 0, 4, 2, 2, 4, 6, 1, 3, 5, 3, 7, 5 };
+            for ( const uint32 index : kArrBoxIndex )
+            {
+                addCorner( arrCorner[index], 1 );
+            }
+            shared_ptr<Mesh> mesh = Mesh::create( MeshCPUAccess::Keep );
+            mesh->setVertices( std::move( listVertex ) );
+            mesh->setSkin( std::move( listSkin ), MeshSkinBinding::makeIdentity( 2u ) );
+            return mesh;
+        }
+
+        /** @brief @p pObject 의 첫 강체의 월드 자리입니다. 강체가 없으면 (-1e9, -1e9, -1e9) 입니다. */
+        static float3 readBodyPosition( const GameObject* pObject )
+        {
+            const RigidBodyComponent* pBody = pObject != nullptr ? pObject->getComponent<RigidBodyComponent>() : nullptr;
+            return pBody != nullptr ? pBody->getWorldPosition() : float3{ -1.0e9f, -1.0e9f, -1.0e9f };
+        }
+
         /** @brief @p mesh 를 임시 도메인의 `.mesh` 로 쓰고 그 에셋 id 를 돌려줍니다. */
         static string writeMesh( const test::ScopedScratchDomain& domain, const utf8* pFileName, const Mesh& mesh )
         {
@@ -86,6 +141,16 @@ namespace
             MeshAssetFormat::makeBytes( data, bytes );
             SW_EXPECT_TRUE( FileUtil::writeFile( domain.makeDiskPath( pFileName ), bytes.data(), bytes.size() ).has_value() );
             return test::ScopedScratchDomain::makeID( pFileName ).str();
+        }
+    };
+
+    /** @brief 세이브 슬롯이 메모리 저장소인 게임 인스턴스입니다. 기동하지 않고 리플레이 키 찍기 · 되돌리기만 쓴다(활성 씬은 테스트의 지역 씬 매니저). */
+    class DismembermentKeyTestGame final : public GameInstance
+    {
+    public:
+        explicit DismembermentKeyTestGame( MemoryLocalStoreBackend& database )
+            : GameInstance( make_unique<LocalStoreSubsystem>( make_unique<MemoryLocalStore>( &database, LocalSealContext{} ) ) )
+        {
         }
     };
 } // namespace
@@ -205,7 +270,7 @@ SW_TEST_CASE( SkeletalDismembermentTest, MeshIDChangeStaysSevered )
     manager.endPlay();
 }
 
-/** @brief [SkeletalDismembermentTest] 잘린 영역은 상태에 실리고, 다시 지은 몸은 메시가 서는 대로 잘려 있다 — 조각은 다시 띄우지 않고, 떨어진 조각은 저장되지 않는다 */
+/** @brief [SkeletalDismembermentTest] 잘린 영역은 오브젝트 상태에 실리고, 다시 지은 몸은 메시가 서는 대로 잘려 있다. 조각은 오브젝트 상태가 아니라 컴포넌트 상태(코덱)에 실려 여기서는 없다 */
 SW_TEST_CASE( SkeletalDismembermentTest, RestoredBodyIsSeveredAgain )
 {
     SW_EXPECT_LOG( "SkeletalDismemberment.AppearanceSurfaceMissing" ); // 외형 없는 몸이다(피는 이 테스트의 일이 아니다)
@@ -227,7 +292,7 @@ SW_TEST_CASE( SkeletalDismembermentTest, RestoredBodyIsSeveredAgain )
     SW_REQUIRE_TRUE( pDismemberment->severRegion( hashed_string( "Hand" ), float3{} ) );
     const uint32 severedCount = pUnit->getMesh()->getIndexCount();
     SW_REQUIRE_EQUAL( size_t{ 1 }, pDismemberment->getPieces().size() );
-    SW_EXPECT_TRUE( manager.resolveGameObject( pDismemberment->getPieces()[0] )->isTransient() );
+    SW_EXPECT_TRUE( manager.resolveGameObject( pDismemberment->getPieces()[0]._object )->isTransient() );
     vector<uint8> bytes;
     SW_REQUIRE_TRUE( ObjectStateSerializer::save( pBody, bytes, ObjectSaveOptions{ SerializePurpose::Snapshot } ) );
 
@@ -245,5 +310,86 @@ SW_TEST_CASE( SkeletalDismembermentTest, RestoredBodyIsSeveredAgain )
     SW_EXPECT_EQUAL( severedCount, pRestoredUnit->getMesh()->getIndexCount() );
     SW_EXPECT_EQUAL( size_t{ 1 }, pRestoredCut->getSeveredRegions().size() );
     SW_EXPECT_TRUE( pRestoredCut->getPieces().empty() );
+    manager.endPlay();
+}
+
+/**
+ * @brief [SkeletalDismembermentTest] 결함: 날아가는 조각(파생 오브젝트)이 있는 리플레이 키는 조각 바디에 짝이 없어 물리 상태를 거절했다(`PhysicsScene.SimulationStateUserDataUnmapped`).
+ *        키를 되돌리면 조각이 새 id 로 다시 서서 (몸, 차례)로 짝지어지고, 그 뒤 300 스텝의 조각 자리가 키를 찍은 뒤의 300 스텝과 비트까지 같다.
+ */
+SW_TEST_CASE( SkeletalDismembermentTest, SeveredPieceKeyReplaysExactly )
+{
+    SW_EXPECT_LOG( "SkeletalDismemberment.AppearanceSurfaceMissing" ); // 외형 없는 몸이다(피는 이 테스트의 일이 아니다)
+    constexpr uint32                kStepCount = 300;
+    constexpr float32               kStep      = 1.0f / 60.0f;
+    const test::ScopedScratchDomain domain;
+    SW_REQUIRE_TRUE( FileUtil::writeFile( domain.makeDiskPath( "body.fit.xml" ), R"(<FitTables><Region name="Hand" bones="hand" minWeight="0.5"/></FitTables>)" ).has_value() );
+    shared_ptr<Skeleton> skeleton = make_shared<Skeleton>();
+    (void)skeleton->addBone( hashed_string( "spine" ), -1, BoneTransform{} );
+    (void)skeleton->addBone( hashed_string( "hand" ), 0, BoneTransform{} );
+
+    SubsystemCollection scope;
+    SceneSubsystem&     sceneManager = scope.emplaceSubsystem<SceneSubsystem>();
+    SW_REQUIRE_TRUE( sceneManager.initializeSubsystem() == SubsystemInitResult::Succeeded );
+    const game::ScopedGameScope scoped{ scope };
+    Scene* const                pScene = sceneManager.createEmptyActiveScene( "scenes/dismemberment.scene" );
+    SW_REQUIRE_NOT_NULL( pScene );
+    pScene->setSourcePath( "scenes/dismemberment.scene" );
+    GameObjectManager& manager = *pScene->getObjectManager();
+
+    RigidBodyComponent* pFloor = manager.createGameObject( hashed_string( "Floor" ) )->addComponent<RigidBodyComponent>();
+    SW_REQUIRE_NOT_NULL( pFloor );
+    PhysicsShapeDesc3D floorShape;
+    floorShape._halfExtents = float3{ 20.0f, 0.5f, 20.0f };
+    pFloor->setShape( floorShape );
+    pFloor->setBodyType( PhysicsBodyType::Static );
+    pFloor->setLocalPosition( float3{ 0.0f, -0.5f, 0.0f } );
+    GameObject*                     pBody          = manager.createGameObject( hashed_string( "Body" ) );
+    SkeletalMeshComponent*          pUnit          = pBody->addComponent<SkeletalMeshComponent>();
+    SkeletalDismembermentComponent* pDismemberment = pBody->addComponent<SkeletalDismembermentComponent>();
+    SW_REQUIRE_TRUE( pUnit != nullptr && pDismemberment != nullptr );
+    SkeletalDismembermentTestUtil::fillSeveredChannel( *pDismemberment );
+    pDismemberment->setRegionTablePath( test::ScopedScratchDomain::makeID( "body.fit.xml" ).str() );
+    pUnit->setLocalPosition( float3{ 0.0f, 2.0f, 0.0f } );
+    if ( manager.hasBegunPlay() == false )
+        manager.beginPlay();
+    pUnit->setSkeleton( skeleton );
+    pUnit->setSkinSourceMesh( SkeletalDismembermentTestUtil::makeBoxHandMesh() );
+    manager.update( kStep );
+    SW_REQUIRE_TRUE( pDismemberment->severRegion( hashed_string( "Hand" ), float3{ 1.0f, 2.0f, 0.5f } ) );
+    for ( uint32 step = 0; step < 10; ++step )
+    {
+        manager.update( kStep ); // 키는 조각이 날아가는 중에 찍는다
+    }
+
+    MemoryLocalStoreBackend  database;
+    DismembermentKeyTestGame instance{ database };
+    ControlSceneRewindWorld  world{ instance, manager, kStep };
+    ControlSystem::getOrCreate( manager ).setTick( 0 );
+    vector<uint8> key;
+    SW_REQUIRE_TRUE( world.captureKey( key ) );
+    SW_REQUIRE_EQUAL( size_t{ 1 }, pDismemberment->getPieces().size() );
+    const GameObjectHandle capturedPiece = pDismemberment->getPieces()[0]._object;
+    vector<float3>         listRecorded;
+    for ( uint32 step = 0; step < kStepCount; ++step )
+    {
+        world.stepTick();
+        listRecorded.push_back( SkeletalDismembermentTestUtil::readBodyPosition( manager.resolveGameObject( capturedPiece ) ) );
+    }
+
+    SW_REQUIRE_TRUE( world.restoreKey( 0, key ) );
+    const GameObject* const                     pRestoredBody = manager.findGameObjectByName( hashed_string( "Body" ) );
+    const SkeletalDismembermentComponent* const pRestoredCut  = pRestoredBody != nullptr ? pRestoredBody->getComponent<SkeletalDismembermentComponent>() : nullptr;
+    SW_REQUIRE_NOT_NULL( pRestoredCut );
+    SW_REQUIRE_EQUAL( size_t{ 1 }, pRestoredCut->getPieces().size() );
+    const GameObjectHandle restoredPiece = pRestoredCut->getPieces()[0]._object;
+    SW_REQUIRE_NOT_NULL( manager.resolveGameObject( restoredPiece ) );
+    SW_EXPECT_TRUE( restoredPiece.objectID() != capturedPiece.objectID() ); // 새 id 로 섰다. 짝은 (몸, 차례)가 맺는다
+    for ( uint32 step = 0; step < kStepCount; ++step )
+    {
+        world.stepTick();
+        const float3 position = SkeletalDismembermentTestUtil::readBodyPosition( manager.resolveGameObject( restoredPiece ) );
+        SW_EXPECT_TRUE( position._x == listRecorded[step]._x && position._y == listRecorded[step]._y && position._z == listRecorded[step]._z );
+    }
     manager.endPlay();
 }

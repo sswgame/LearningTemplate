@@ -89,6 +89,7 @@ foreach(layer IN LISTS SW_GAMEFRAMEWORK_LAYER_LIST)
 	)
 	sw_add_layer_guards(GameFrameworkLayer${layer} ${layer} GameFramework)
 endforeach()
+sw_add_folder_guards(SW_GAMEFRAMEWORK_LAYER "${CMAKE_CURRENT_SOURCE_DIR}/Runtime") # 층 표의 [folderGuard] — AI 는 벽시계를 읽지 못한다
 
 add_subdirectory(Kits)
 

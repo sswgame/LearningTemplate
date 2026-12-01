@@ -98,6 +98,12 @@ Module = 11
 "HeadlessSubsystem.h" = 11
 "HeadlessSubsystem.cpp" = 11
 
+# 폴더 하나의 .cpp 가 include 하지 못하는 헤더(Source 기준) — 층 가드는 위 층만 막아, 같은 부분 안에서 아래 층 헤더를 읽는 것은 이 줄로 막는다(`sw_add_folder_guards`).
+[folderGuard]
+# 물리는 시뮬레이션이다. 시간은 고정 스텝 길이로 받는다 — OS 시계를 읽으면 리플레이 · 롤백이 실행마다 갈린다(Jolt · Box2D 도 스텝 길이만 받는다).
+# 렌더러 · 오디오 · IO 와 같은 Engine 타깃 · 같은 층이라 타깃 가드(TargetLayers.toml)로는 가를 수 없다.
+"Physics" = ["Core/Time/MonotonicClock.h", "Core/Time/WallClock.h"]
+
 # 층 안 순환이 아직 남은 층 — "층" = "까닭 · 끊을 곳". 적지 않은 층(6 위 전부와 4)은 린트 `layers` 가 검사한다. 끊으면 줄을 지운다.
 [sameLayerCycle]
 "0" = "EngineMinimal.h ↔ Foundation(1/1) — 묶음 헤더끼리. Foundation.h 가 EngineMinimal.h 를 묶는 쪽 하나로 정하면 끊긴다"

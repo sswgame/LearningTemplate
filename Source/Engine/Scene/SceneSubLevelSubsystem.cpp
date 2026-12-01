@@ -287,8 +287,20 @@ namespace sw
         }
 
         // 2. 짓기 — 더한 순서대로, 셀과 같은 시간 예산. 결정적 실행은 읽기를 그 프레임에 기다리고 예산(`FrameTimeBudget`)도 무제한이라 다 짓는다.
-        const bool      bFinishEachFrame = FrameJobCompletion::current().shouldFinishThisFrame();
-        FrameTimeBudget budget           = FrameTimeBudget::fromDuration( Duration::fromMicroseconds( static_cast<int64>( _pScene->getSceneSettings()._addToWorldBudgetMicroseconds ) ) );
+        FrameTimeBudget budget = FrameTimeBudget::fromDuration( Duration::fromMicroseconds( static_cast<int64>( _pScene->getSceneSettings()._addToWorldBudgetMicroseconds ) ) );
+        buildSubLevels( budget, FrameJobCompletion::current().shouldFinishThisFrame() );
+    }
+
+    void SceneSubLevelSubsystem::buildRestoredSubLevels()
+    {
+        if ( _pScene == nullptr )
+            return;
+        FrameTimeBudget unlimited{};
+        buildSubLevels( unlimited, true ); // 예산이 없어 한 번에 끝난다
+    }
+
+    void SceneSubLevelSubsystem::buildSubLevels( FrameTimeBudget& budget, const bool bWaitRead )
+    {
         budget.start();
         bool bProgressed{ false };
         for ( const unique_ptr<SubLevel>& pSubLevel : _listSubLevel )
@@ -296,8 +308,8 @@ namespace sw
             SubLevel& subLevel = *pSubLevel;
             if ( subLevel._state == SubLevelState::Loading )
             {
-                if ( bFinishEachFrame && _readStage.isValid() )
-                    engine::getSubsystem<TaskSubsystem>().waitStage( _readStage, "SceneSubLevelSubsystem (deterministic run)" );
+                if ( bWaitRead && _readStage.isValid() )
+                    engine::getSubsystem<TaskSubsystem>().waitStage( _readStage, "SceneSubLevelSubsystem (wait for document read)" );
                 collectDocument( subLevel );
             }
             if ( subLevel._state == SubLevelState::Queued && subLevel._start == SubLevelBuildStart::WhenRead )

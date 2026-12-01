@@ -51,6 +51,11 @@ namespace sw
         SceneComponent::onEndPlay();
     }
 
+    void MinigamePortalSpawnerComponent::appendDerivedObjects( vector<GameObjectHandle>& inoutListObject ) const
+    {
+        inoutListObject.insert( inoutListObject.end(), _listPortal.begin(), _listPortal.end() );
+    }
+
     float3 MinigamePortalSpawnerComponent::computeSlotPosition( int32 slot ) const
     {
         const int32  column = slot % _columnCount;

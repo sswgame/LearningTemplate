@@ -23,6 +23,7 @@
 #include "Engine/Physics/Component/RigidBodyComponent.h"
 #include "Engine/Visual/Component/MeshComponent.h"
 
+#include "GameFramework/Runtime/Foundation/Save/StatefulComponentRegistrar.h"
 #include "GameFramework/Runtime/Foundation/Subsystem/GameSubsystems.h"
 #include "GameFramework/Runtime/Gameplay/Appearance/CharacterAppearanceComponent.h"
 #include "GameFramework/Runtime/Gameplay/Dismemberment/DismemberResult.h"
@@ -235,7 +236,31 @@ namespace sw
                 }
                 return center;
             }
+
+            /** @brief 되돌린 조각 가운데 @p region 의 것이 아직 메시가 없으면 @p inoutPieces(그 영역을 자른 정점)를 자른 순간의 포즈로 옮겨 겁니다. 셰이프는 상태가 든 것이다. */
+            static void attachRestoredPieceMesh( const GameObjectManager* pManager, const vector<SkeletalDismembermentComponent::SeveredPiece>& listPiece, const hashed_string& region,
+                                                 SeverPieces& inoutPieces )
+            {
+                if ( pManager == nullptr || inoutPieces._listVertex.empty() )
+                    return;
+                for ( const SkeletalDismembermentComponent::SeveredPiece& piece : listPiece )
+                {
+                    const GameObject* const pPiece = piece._region == region ? pManager->resolveGameObject( piece._object ) : nullptr;
+                    MeshComponent* const    pDraw  = pPiece != nullptr ? pPiece->getComponent<MeshComponent>() : nullptr;
+                    if ( pDraw == nullptr || pDraw->getMesh() != nullptr )
+                        continue;
+                    PhysicsShapeDesc3D unusedHull;
+                    (void)poseAndCenterPiece( inoutPieces._listVertex, inoutPieces._listSkin, piece._listPalette, piece._unitWorld, unusedHull );
+                    shared_ptr<Mesh> mesh = Mesh::create( MeshCPUAccess::Keep );
+                    mesh->setVertices( std::move( inoutPieces._listVertex ) );
+                    pDraw->setMesh( std::move( mesh ) );
+                    return;
+                }
+            }
         };
+
+        /** @brief 떨어뜨린 조각을 모든 게임의 상태 스냅샷에 싣습니다(게임마다 올리지 않는다). */
+        const StatefulComponentRegistrar<SkeletalDismembermentComponent> s_skeletalDismembermentComponentStateRegistration{ "SkeletalDismembermentComponent" };
     } // namespace
 } // namespace sw
 
@@ -318,13 +343,85 @@ namespace sw
     {
         GameObject*        pOwner   = getOwner();
         GameObjectManager* pManager = pOwner != nullptr ? pOwner->getMutableManager() : nullptr;
-        for ( const GameObjectHandle& piece : _listPiece )
+        for ( const SeveredPiece& piece : _listPiece )
         {
-            GameObject* pPiece = pManager != nullptr ? pManager->resolveGameObject( piece ) : nullptr;
+            GameObject* pPiece = pManager != nullptr ? pManager->resolveGameObject( piece._object ) : nullptr;
             if ( pPiece != nullptr && pPiece->isPendingDestroy() == false )
                 pManager->destroyGameObject( pPiece );
         }
         _listPiece.clear();
+    }
+
+    void SkeletalDismembermentComponent::serializeState( StateIO& io )
+    {
+        io.header( kStateFormat );
+        if ( io.isOk() == false )
+            return;
+        // 읽기는 지역 목록에 받아 끝까지 맞을 때만 조각을 다시 세운다. 반쯤 읽은 목록으로 바디를 세우지 않는다.
+        vector<SeveredPiece>  listRead;
+        vector<SeveredPiece>& listPiece   = io.isWriting() ? _listPiece : listRead;
+        constexpr uint32      kPieceBytes = sizeof( uint32 ) + sizeof( float3 ) + sizeof( uint32 ) * 2 + sizeof( float4x4 );
+        io.list( listPiece, kPieceBytes, [&io]( SeveredPiece& piece )
+        {
+            io.value( piece._region );
+            io.value( piece._center );
+            io.list( piece._listHullPoint );
+            io.list( piece._listPalette );
+            io.value( piece._unitWorld );
+        } );
+        if ( io.isWriting() || io.isOk() == false )
+            return;
+        // 같은 차례로 지금 세운다. 리플레이 키의 물리 상태는 다음 물리 프레임에 이 바디를 (주인, 차례)로 짝짓는다(`appendDerivedObjects`).
+        destroyPieces();
+        for ( SeveredPiece& piece : listRead )
+        {
+            spawnPiece( piece, nullptr, float3{} );
+        }
+        _listPiece = std::move( listRead );
+    }
+
+    void SkeletalDismembermentComponent::appendDerivedObjects( vector<GameObjectHandle>& inoutListObject ) const
+    {
+        for ( const SeveredPiece& piece : _listPiece )
+        {
+            inoutListObject.push_back( piece._object );
+        }
+    }
+
+    void SkeletalDismembermentComponent::spawnPiece( SeveredPiece& inoutPiece, shared_ptr<Mesh> mesh, const float3& impulse )
+    {
+        GameObject* const                  pOwner   = getOwner();
+        GameObjectManager* const           pManager = pOwner != nullptr ? pOwner->getMutableManager() : nullptr;
+        const SkeletalMeshComponent* const pUnit    = pOwner != nullptr ? pOwner->getComponent<SkeletalMeshComponent>() : nullptr;
+        if ( pManager == nullptr )
+            return;
+        StringBuilder<constant::buffer::kMax256> pieceName;
+        pieceName.appendFormat( "%#_%#", pOwner->getName().c_str(), inoutPiece._region.c_str() );
+        GameObject*         pPiece = pManager->createGameObject( hashed_string( pieceName.view() ) );
+        RigidBodyComponent* pBody  = pPiece != nullptr ? pPiece->addComponent<RigidBodyComponent>() : nullptr;
+        MeshComponent*      pDraw  = pPiece != nullptr ? pPiece->addComponent<MeshComponent>() : nullptr;
+        if ( pPiece != nullptr )
+            pPiece->setTransient( true ); // 자른 순간의 포즈로 만든 파생이다(그 메시는 파일이 아니다). 상태에는 셰이프 · 포즈가 실리고 복원이 다시 세운다
+        if ( pBody == nullptr || pDraw == nullptr )
+            return;
+        PhysicsShapeDesc3D hull;
+        hull._type      = PhysicsShapeType3D::ConvexHull;
+        hull._listPoint = inoutPiece._listHullPoint;
+        pBody->setShape( hull );
+        pBody->setLayer( _pieceLayer );
+        pBody->setMaterial( _pieceMaterial );
+        pBody->setMass( _pieceMass );
+        pBody->setBodyType( PhysicsBodyType::Dynamic );
+        pBody->setWorldPosition( inoutPiece._center );
+        if ( impulse.getLengthSquared() > 0.0f )
+            pBody->addImpulse( impulse );
+        if ( mesh != nullptr )
+            pDraw->setMesh( std::move( mesh ) );
+        if ( pUnit != nullptr && pUnit->getMaterialPath().empty() == false )
+            pDraw->setMaterialPath( pUnit->getMaterialPath().view() );
+        else if ( pUnit != nullptr )
+            pDraw->setMaterial( pUnit->getMaterial() );
+        inoutPiece._object = pPiece->getHandle();
     }
 
     SpawnStateReset SkeletalDismembermentComponent::resetToSpawnState()
@@ -439,6 +536,7 @@ namespace sw
             Internal::SeverPieces  pieces;
             if ( regionIndex.has_value() )
                 current = Internal::severMesh( current, unit.getSkeleton(), *_pRegionTable, *regionIndex, pieces ); // 새 메시에 그 영역이 없으면 그대로다
+            Internal::attachRestoredPieceMesh( getOwner()->getManager(), _listPiece, region, pieces );
         }
         _pSeveredMesh = current;
         unit.setMesh( std::move( current ) );
@@ -495,35 +593,18 @@ namespace sw
         vector<MeshSkinVertex>& listPieceSkin   = pieces._listSkin;
         pUnit->setMesh( std::move( kept ) );
 
-        // 3) 떨어진 조각: 현재 포즈로 스키닝해 정적 메시로 만들고, 그 정점의 볼록 껍질로 강체를 만든다.
+        // 3) 떨어진 조각: 현재 포즈로 스키닝해 정적 메시로 만들고, 그 정점의 볼록 껍질로 강체를 만든다. 포즈는 되돌린 뒤 메시를 다시 만들려고 함께 둔다.
+        SeveredPiece piece;
+        piece._region      = region;
+        piece._listPalette = pUnit->getSkinPalette();
+        piece._unitWorld   = pUnit->getWorldMatrix();
         PhysicsShapeDesc3D hull;
-        const float3       center    = Internal::poseAndCenterPiece( listPieceVertex, listPieceSkin, pUnit->getSkinPalette(), pUnit->getWorldMatrix(), hull );
-        shared_ptr<Mesh>   pieceMesh = Mesh::create( MeshCPUAccess::Keep );
+        piece._center              = Internal::poseAndCenterPiece( listPieceVertex, listPieceSkin, piece._listPalette, piece._unitWorld, hull );
+        piece._listHullPoint       = std::move( hull._listPoint );
+        shared_ptr<Mesh> pieceMesh = Mesh::create( MeshCPUAccess::Keep );
         pieceMesh->setVertices( std::move( listPieceVertex ) );
-
-        StringBuilder<constant::buffer::kMax256> pieceName;
-        pieceName.appendFormat( "%#_%#", pOwner->getName().c_str(), region.c_str() );
-        GameObject*         pPiece = pManager->createGameObject( hashed_string( pieceName.view() ) );
-        RigidBodyComponent* pBody  = pPiece != nullptr ? pPiece->addComponent<RigidBodyComponent>() : nullptr;
-        MeshComponent*      pDraw  = pPiece != nullptr ? pPiece->addComponent<MeshComponent>() : nullptr;
-        if ( pPiece != nullptr )
-            pPiece->setTransient( true ); // 자른 순간의 포즈로 만든 파생 — 저장 · 상태 해시에 넣지 않는다(그 메시는 파일이 아니다). 실리는 것은 잘린 영역이다
-        if ( pBody != nullptr && pDraw != nullptr )
-        {
-            pBody->setShape( hull );
-            pBody->setLayer( _pieceLayer );
-            pBody->setMaterial( _pieceMaterial );
-            pBody->setMass( _pieceMass );
-            pBody->setBodyType( PhysicsBodyType::Dynamic );
-            pBody->setWorldPosition( center );
-            pBody->addImpulse( impulse );
-            pDraw->setMesh( std::move( pieceMesh ) );
-            if ( pUnit->getMaterialPath().empty() == false )
-                pDraw->setMaterialPath( pUnit->getMaterialPath().view() );
-            else
-                pDraw->setMaterial( pUnit->getMaterial() );
-            _listPiece.push_back( pPiece->getHandle() );
-        }
+        spawnPiece( piece, std::move( pieceMesh ), impulse );
+        _listPiece.push_back( std::move( piece ) );
 
         applySeveredRegion( *foundRegion );
         _listSeveredRegion.push_back( region );
