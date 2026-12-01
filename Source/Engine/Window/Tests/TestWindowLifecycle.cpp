@@ -30,7 +30,7 @@ SW_TEST_CASE( WindowLifecycleTest, NotifiesOnlyOnStateChange )
 {
     FakeWindow                   window;
     vector<WindowLifecycleEvent> listEvent;
-    const Subscription           subscription = window.bindLifecycleCallback( SW_DELEGATE_LAMBDA( WindowLifecycleDelegate, [&listEvent]( WindowLifecycleEvent event )
+    const Subscription           subscription = window.registerLifecycleCallback( SW_DELEGATE_LAMBDA( WindowLifecycleDelegate, [&listEvent]( WindowLifecycleEvent event )
               { listEvent.push_back( event ); } ) );
 
     window.notifyLifecycleEvent( WindowLifecycleEvent::SurfaceLost );
@@ -65,7 +65,7 @@ SW_TEST_CASE( WindowLifecycleTest, ListenersRunBeforeRendererCallback )
 {
     FakeWindow         window;
     vector<int32>      listOrder;
-    const Subscription renderer = window.bindLifecycleCallback( SW_DELEGATE_LAMBDA( WindowLifecycleDelegate, [&listOrder]( WindowLifecycleEvent )
+    const Subscription renderer = window.registerLifecycleCallback( SW_DELEGATE_LAMBDA( WindowLifecycleDelegate, [&listOrder]( WindowLifecycleEvent )
     { listOrder.push_back( 0 ); } ) );
     const Subscription listener = window.registerLifecycleListener( SW_DELEGATE_LAMBDA( WindowLifecycleDelegate, [&listOrder]( WindowLifecycleEvent )
     { listOrder.push_back( 1 ); } ) );
@@ -86,7 +86,7 @@ SW_TEST_CASE( WindowLifecycleTest, ResizeIsAppliedOncePerFrameWithTheLastSize )
     FakeWindow         window;
     vector<uint32>     listWidth;
     uint32             lastHeight = 0;
-    const Subscription resize     = window.bindResizeCallback( SW_DELEGATE_LAMBDA( WindowResizeDelegate, [&listWidth, &lastHeight]( uint32 width, uint32 height )
+    const Subscription resize     = window.registerResizeCallback( SW_DELEGATE_LAMBDA( WindowResizeDelegate, [&listWidth, &lastHeight]( uint32 width, uint32 height )
         {
         listWidth.push_back( width );
         lastHeight = height;
@@ -119,7 +119,7 @@ SW_TEST_CASE( WindowLifecycleTest, ModalLoopUpdateDoesNotReenter )
     FakeWindow         window;
     uint32             tickCount     = 0;
     bool               bInTickInside = false;
-    const Subscription tick          = window.bindModalLoopUpdateCallback( SW_DELEGATE_LAMBDA( WindowModalLoopUpdateDelegate, [&window, &tickCount, &bInTickInside]()
+    const Subscription tick          = window.registerModalLoopUpdateCallback( SW_DELEGATE_LAMBDA( WindowModalLoopUpdateDelegate, [&window, &tickCount, &bInTickInside]()
              {
         ++tickCount;
         bInTickInside = window.isInModalLoopUpdate();

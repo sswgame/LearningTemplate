@@ -12,9 +12,9 @@ namespace sw
         /** @brief 프로세스에 하나인 쓰기 정책 칸 묶음입니다. 모두 상수 초기화된다(정적 초기화 중의 쓰기도 읽는다). */
         struct FileWritePolicySlots
         {
-            ObserverSlot<FileWritePolicy::RuleSignature>         _writeFilter{};  ///< `bindWriteFilter`
-            ObserverSlot<FileWritePolicy::RuleSignature>         _createRule{};   ///< `bindCreateRule`
-            ObserverSlot<FileWritePolicy::CheckoutRuleSignature> _checkoutRule{}; ///< `bindCheckoutRule`
+            ObserverSlot<FileWritePolicy::RuleSignature>         _writeFilter{};  ///< `registerWriteFilter`
+            ObserverSlot<FileWritePolicy::RuleSignature>         _createRule{};   ///< `registerCreateRule`
+            ObserverSlot<FileWritePolicy::CheckoutRuleSignature> _checkoutRule{}; ///< `registerCheckoutRule`
         };
 
         struct FileWritePolicyInternal
@@ -33,17 +33,17 @@ namespace sw
         };
     } // namespace
 
-    FileWritePolicy::RuleSubscription FileWritePolicy::bindWriteFilter( RuleSignature* filter )
+    FileWritePolicy::RuleSubscription FileWritePolicy::registerWriteFilter( RuleSignature* filter )
     {
         return FileWritePolicyInternal::s_policySlots._writeFilter.bind( filter );
     }
 
-    FileWritePolicy::RuleSubscription FileWritePolicy::bindCreateRule( RuleSignature* rule )
+    FileWritePolicy::RuleSubscription FileWritePolicy::registerCreateRule( RuleSignature* rule )
     {
         return FileWritePolicyInternal::s_policySlots._createRule.bind( rule );
     }
 
-    FileWritePolicy::CheckoutRuleSubscription FileWritePolicy::bindCheckoutRule( CheckoutRuleSignature* rule )
+    FileWritePolicy::CheckoutRuleSubscription FileWritePolicy::registerCheckoutRule( CheckoutRuleSignature* rule )
     {
         return FileWritePolicyInternal::s_policySlots._checkoutRule.bind( rule );
     }

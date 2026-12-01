@@ -128,7 +128,7 @@ namespace sw::editor
          * @brief 되돌리기 · 다시 하기가 트리를 넣은 뒤 부를 일 @p onApplied 를 겁니다(창의 미저장 표시 · 초안 칸 맞추기). 하나만 건다.
          * @details 되돌리기는 받은 스택에만 있다(Ctrl+Z · History 창 · 단추). 넣기 콜백에서 돌아 어느 입구로 되돌려도 뒤처리가 같다.
          */
-        void bindUndoApplied( Delegate<void()> onApplied ) { _onUndoApplied = std::move( onApplied ); }
+        void registerUndoApplied( Delegate<void()> onApplied ) { _onUndoApplied = std::move( onApplied ); }
         /**
          * @brief 배열 @p arrayNode 끝에 원소를 더하고 그 번호를 돌려줍니다. 원소 모양은 마지막 원소와 같고(말단은 빈 값 — 글 "", 수 0, 불 false; 객체는 같은 키에 빈 값; 배열은 빈 배열),
          *        빈 배열이면 빈 글입니다. 배열이 아니거나 읽기 전용이면 없음입니다.
@@ -163,7 +163,7 @@ namespace sw::editor
         string                          _sourceText; ///< 열 때 읽은 글 — 노드 범위(`_source`)가 가리킨다
         /// 마지막으로 읽거나 저장한 글과 트리 스냅숏 되돌리기 기록(창 스택에 오른다). 노드가 원문 범위를 들어 되돌린 트리도 바뀐 범위만 고쳐 쓴다. 미저장은 이 문서의 편집 단계 번호로 본다
         EditorDocumentState<vector<ProjectSettingsJSONNode>> _state;
-        Delegate<void()>                                     _onUndoApplied; ///< `bindUndoApplied`
+        Delegate<void()>                                     _onUndoApplied; ///< `registerUndoApplied`
         int32                                                _indent;
         ProjectSettingsReadOnlyReason                        _readOnlyReason;
         uint8                                                _bTrailingNewLine : 1;

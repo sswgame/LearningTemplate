@@ -112,7 +112,7 @@ namespace sw
                 // 순서가 없어도 되고, 찾기는 모든 키트의 `initialize` 뒤인 여기서 한다.
                 _pGroupChannels = unordered.find<IGroupChannelMembership>();
                 if ( _pGroupChannels != nullptr )
-                    _guildEventSubscription = _guildLogic.bindEventDelegate( SW_DELEGATE_METHOD( GuildEventDelegate, &SocialOnlineServerKit::onGuildEvent, this ) );
+                    _guildEventSubscription = _guildLogic.registerEventDelegate( SW_DELEGATE_METHOD( GuildEventDelegate, &SocialOnlineServerKit::onGuildEvent, this ) );
                 _socialService.initialize( &_socialLogic, &_guildLogic, interfaces.find<AccountPresence>(), context._pMetricRegistry );
                 return {};
             }

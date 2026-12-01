@@ -212,7 +212,7 @@ namespace sw::editor
         , _listHandleCommand{}
         , _bHandleCapturing{ false }
     {
-        _model.bindDocumentEditRecorder( getDocumentEditRecorder() );
+        _model.registerDocumentEditRecorder( getDocumentEditRecorder() );
     }
 
     bool RagdollPreviewPanel::saveDocument( AssetWriter& writer )

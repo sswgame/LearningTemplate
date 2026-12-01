@@ -343,7 +343,7 @@ namespace sw
         [[nodiscard]] bool initialize( const GameNetSessionParams& requested );
         /**
          * @brief `_bDeferListen` 으로 연 서버가 접속을 받기 시작합니다(샤드마다 `NetEndpoint::listen` 과 네트워크 스레드). 그 전에 온 패킷은 소켓에 쌓였다가 이때 읽힌다.
-         * @details 기다리는 서버가 없거나, 티켓 게임 포트인데 인증기가 묶이지 않았으면(`GameConnectSecurity::bindAuthenticator`) 오류 로그와 false 이고 받지 않는다.
+         * @details 기다리는 서버가 없거나, 티켓 게임 포트인데 인증기가 묶이지 않았으면(`GameConnectSecurity::registerAuthenticator`) 오류 로그와 false 이고 받지 않는다.
          *          묶이기 전에 받으면 모든 접속을 거절하는 포트가 되기 때문이다. 샤드를 시작하지 못하면 세션을 닫고 false 다.
          */
         [[nodiscard]] bool startListening();

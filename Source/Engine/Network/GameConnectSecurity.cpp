@@ -36,7 +36,7 @@ namespace sw
         return _pProvider;
     }
 
-    bool GameConnectSecurity::bindAuthenticator( INetConnectAuthenticator* pAuthenticator )
+    bool GameConnectSecurity::registerAuthenticator( INetConnectAuthenticator* pAuthenticator )
     {
         const ScopedDeferredLog deferredLog;
         ScopedLock<mutex>       lock{ _mutex };
@@ -51,7 +51,7 @@ namespace sw
         return true;
     }
 
-    void GameConnectSecurity::unbindAuthenticator( INetConnectAuthenticator* pAuthenticator )
+    void GameConnectSecurity::unregisterAuthenticator( INetConnectAuthenticator* pAuthenticator )
     {
         ScopedLock<mutex> lock{ _mutex };
         if ( _pAuthenticator == pAuthenticator )

@@ -69,7 +69,7 @@ namespace
             , _eventSubscription{}
         {
             _service.initialize( &_store, test::SocialTestPolicy::makeGuild() );
-            _eventSubscription = _service.bindEventDelegate( SW_DELEGATE_METHOD( GuildEventDelegate, &GuildEventSink::onEvent, &_sink ) );
+            _eventSubscription = _service.registerEventDelegate( SW_DELEGATE_METHOD( GuildEventDelegate, &GuildEventSink::onEvent, &_sink ) );
         }
 
         GuildCompletion run( GuildOperation operation, AccountID accountID, AccountID targetID = kInvalidAccountID, string_view text = "", uint64 guildID = 0, UnixMilliseconds now = kNow )

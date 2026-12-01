@@ -43,7 +43,7 @@ SW_TEST_CASE( TileSetEditModelTest, NeighborCyclesAndTheRuntimeFollows )
 {
     const DocumentEditRecorder modelRecorder{ SW_DELEGATE_LAMBDA( DocumentEditRecorder::RecordDelegate, []( string_view ) {} ) }; // 편집 연산은 알린다 — 문서 패널 대신 받는다
     TileSetEditModel           model;
-    model.bindDocumentEditRecorder( modelRecorder );
+    model.registerDocumentEditRecorder( modelRecorder );
     Util::load( model );
     SW_REQUIRE_TRUE( model.addRule() );
     SW_EXPECT_TRUE( model.getSelectedRule() == 1 );
@@ -68,7 +68,7 @@ SW_TEST_CASE( TileSetEditModelTest, AppendedFramesStayLoadable )
 {
     const DocumentEditRecorder modelRecorder{ SW_DELEGATE_LAMBDA( DocumentEditRecorder::RecordDelegate, []( string_view ) {} ) }; // 편집 연산은 알린다 — 문서 패널 대신 받는다
     TileSetEditModel           model;
-    model.bindDocumentEditRecorder( modelRecorder );
+    model.registerDocumentEditRecorder( modelRecorder );
     Util::load( model );
     SW_REQUIRE_TRUE( model.pickCell( 2, true ) );
     SW_REQUIRE_TRUE( model.pickCell( 3, true ) );
@@ -90,7 +90,7 @@ SW_TEST_CASE( TileSetEditModelTest, BrushNamesStayUnique )
 {
     const DocumentEditRecorder modelRecorder{ SW_DELEGATE_LAMBDA( DocumentEditRecorder::RecordDelegate, []( string_view ) {} ) }; // 편집 연산은 알린다 — 문서 패널 대신 받는다
     TileSetEditModel           model;
-    model.bindDocumentEditRecorder( modelRecorder );
+    model.registerDocumentEditRecorder( modelRecorder );
     Util::load( model );
     model.addBrush( false );
     model.addBrush( false );
@@ -109,7 +109,7 @@ SW_TEST_CASE( TileSetEditModelTest, ViolationsAreShownNotSaved )
 {
     const DocumentEditRecorder modelRecorder{ SW_DELEGATE_LAMBDA( DocumentEditRecorder::RecordDelegate, []( string_view ) {} ) }; // 편집 연산은 알린다 — 문서 패널 대신 받는다
     TileSetEditModel           model;
-    model.bindDocumentEditRecorder( modelRecorder );
+    model.registerDocumentEditRecorder( modelRecorder );
     Util::load( model );
     model.selectRule( 0 );
     SW_EXPECT_FALSE( model.removeSelectedRule() );
@@ -121,7 +121,7 @@ SW_TEST_CASE( TileSetEditModelTest, ViolationsAreShownNotSaved )
     // 되돌리기 글은 위반이 든 채로 돌아온다(편집 중의 상태).
     const DocumentEditRecorder restoredRecorder{ SW_DELEGATE_LAMBDA( DocumentEditRecorder::RecordDelegate, []( string_view ) {} ) }; // 편집 연산은 알린다 — 문서 패널 대신 받는다
     TileSetEditModel           restored;
-    restored.bindDocumentEditRecorder( restoredRecorder );
+    restored.registerDocumentEditRecorder( restoredRecorder );
     restored.applyText( model.captureText() );
     SW_EXPECT_EQUAL( 2, restored.getContent()._columnCount );
     AssetWriter writer;
@@ -140,7 +140,7 @@ SW_TEST_CASE( TileSetEditModelTest, EditOperationNotifiesOnceWithModelName )
         lastLabel = string{ label };
     } ) };
     TileSetEditModel           editModel;
-    editModel.bindDocumentEditRecorder( recorder );
+    editModel.registerDocumentEditRecorder( recorder );
     editModel.addBrush( true );
     SW_EXPECT_EQUAL( count, 1u );
     SW_EXPECT_TRUE( lastLabel == "Add Rule Tile Brush" );

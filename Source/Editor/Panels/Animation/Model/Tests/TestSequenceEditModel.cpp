@@ -47,7 +47,7 @@ namespace
         static SequenceEditModel makeDocument()
         {
             SequenceEditModel document;
-            document.bindDocumentEditRecorder( getIgnoredRecorder() );
+            document.registerDocumentEditRecorder( getIgnoredRecorder() );
             (void)document.addBinding( "Hero" );
             return document;
         }
@@ -550,7 +550,7 @@ SW_TEST_CASE( SequenceEditModelTest, BindingsAreRemovedOnlyWhenUnused )
     SW_EXPECT_EQUAL( 3u, document.addBinding( "Again" ) ); // 지운 id 2 는 다시 주지 않는다
 
     SequenceEditModel empty;
-    empty.bindDocumentEditRecorder( SequenceEditModelTestUtil::getIgnoredRecorder() );
+    empty.registerDocumentEditRecorder( SequenceEditModelTestUtil::getIgnoredRecorder() );
     SW_EXPECT_FALSE( empty.addTrack( SequenceTrackKind::Transform ) ); // 고른 바인딩이 없으면 트랙을 더할 대상이 없다
     SW_EXPECT_FALSE( empty.addItem( SequenceItemKind::Clip, "Clip" ).has_value() );
     SW_EXPECT_TRUE( empty.isDraftingItem() );
@@ -861,7 +861,7 @@ SW_TEST_CASE( SequenceEditModelTest, EditOperationNotifiesOnceWithModelName )
         lastLabel = string{ label };
     } ) };
     SequenceEditModel          document;
-    document.bindDocumentEditRecorder( recorder );
+    document.registerDocumentEditRecorder( recorder );
     SW_EXPECT_EQUAL( document.addBinding( "" ), 0u );
     SW_EXPECT_EQUAL( count, 0u );
     SW_EXPECT_TRUE( document.addBinding( "Hero" ) != 0u );
@@ -890,7 +890,7 @@ SW_TEST_CASE( SequenceEditModelTest, ChannelDragIsOneUndoStep )
         if ( span.notifyEdited( label, interaction, capture ).has_value() )
             ++stepCount;
     } ) };
-    document.bindDocumentEditRecorder( recorder );
+    document.registerDocumentEditRecorder( recorder );
 
     SequenceKeyTrack& track = document._asset._listTrack[0];
     for ( uint32 frameIndex = 1; frameIndex <= 5; ++frameIndex ) // 끄는 프레임마다 값이 바뀐다

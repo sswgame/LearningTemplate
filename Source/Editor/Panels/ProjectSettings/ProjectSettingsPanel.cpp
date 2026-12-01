@@ -170,8 +170,8 @@ namespace sw::editor
         ProjectSettingsPage::collectPages( getDocumentCommandStack(), readInteraction, _listPage ); // 사라진 페이지의 단계는 그 문서와 함께 스택에서 빠진다
         for ( const unique_ptr<Page>& pPage : _listPage )
         {
-            pPage->_tableDocument.bindUndoApplied( SW_DELEGATE_METHOD( Delegate<void()>, &ProjectSettingsPanel::onUndoMoved, this ) );
-            pPage->_document.bindUndoApplied( SW_DELEGATE_METHOD( Delegate<void()>, &ProjectSettingsPanel::onUndoMoved, this ) );
+            pPage->_tableDocument.registerUndoApplied( SW_DELEGATE_METHOD( Delegate<void()>, &ProjectSettingsPanel::onUndoMoved, this ) );
+            pPage->_document.registerUndoApplied( SW_DELEGATE_METHOD( Delegate<void()>, &ProjectSettingsPanel::onUndoMoved, this ) );
         }
     }
 

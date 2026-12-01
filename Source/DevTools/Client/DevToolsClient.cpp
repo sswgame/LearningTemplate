@@ -273,7 +273,7 @@ namespace sw
 #if defined( SW_DO_CHECKS ) && defined( SW_PLATFORM_WINDOWS )
             // 다시 불려도(호스트 모듈을 다시 세움) 이미 건 주인이면 다시 걸지 않는다 — 대화상자 칸은 하나라 둘째 등록은 단언이다.
             if ( s_assertDialogRegistration.isActive() == false && commandLine.isAutomatedRun() == false )
-                s_assertDialogRegistration = internal::bindAssertDialog( &AssertDialogInternal::showAssertDialog );
+                s_assertDialogRegistration = internal::registerAssertDialog( &AssertDialogInternal::showAssertDialog );
 #endif
         }
     } // namespace
@@ -361,7 +361,7 @@ namespace sw
              * @brief 사람이 지켜보는 에디터 실행(단언 창과 같은 판정)이면 셰이더 컴파일 실패의 다시 컴파일 창을 @p pShaderCache 에 겁니다. 아니면 빈 토큰입니다.
              * @details 기동 단계를 세우는 자리에서 건다 — 첫 셰이더 컴파일(렌더러 기동)보다 먼저다. Linux 는 단언 창도 없어 Windows 만 건다.
              */
-            static ShaderCompileRetrySubscription bindShaderCompileRetryDialog( const CommandLine* pCommandLine, ShaderCacheSubsystem* pShaderCache )
+            static ShaderCompileRetrySubscription registerShaderCompileRetryDialog( const CommandLine* pCommandLine, ShaderCacheSubsystem* pShaderCache )
             {
                 bool       bEditor      = false;
                 const bool bInteractive = pCommandLine != nullptr && pCommandLine->getArgument( CommandLineArgument::ENABLE_EDITOR, bEditor ) && bEditor && pCommandLine->isAutomatedRun() == false;
@@ -401,7 +401,7 @@ namespace sw
                 if ( pFrameRenderer != nullptr && pRenderThread != nullptr )
                 {
                     (void)startup.emplaceSubsystem<ShaderHotReloadSubsystem>(
-                        *pFrameRenderer, *pRenderThread, DevToolsClientInternal::bindShaderCompileRetryDialog( findSubsystemFrom<CommandLine>( &startup ), startup.find<ShaderCacheSubsystem>() ) );
+                        *pFrameRenderer, *pRenderThread, DevToolsClientInternal::registerShaderCompileRetryDialog( findSubsystemFrom<CommandLine>( &startup ), startup.find<ShaderCacheSubsystem>() ) );
                     (void)startup.emplaceSubsystem<CrashInjectionSubsystem>(); // `-gv_crashTest` — 렌더러 뒤에 죽어 백엔드 이름까지 보고에 든다
                     (void)startup.emplaceSubsystem<StartupCaptureSubsystem>(); // `-gv_screenshot` · `-gv_screenshotQuit` — 렌더 스레드의 실행 중 요청 창구로 찍는다
                 }

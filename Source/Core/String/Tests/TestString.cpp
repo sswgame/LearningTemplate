@@ -1556,7 +1556,7 @@ namespace
         sw::Logger::GlobalBackendSubscription _subscription; ///< 떼어 둔 동안 건 시험 백엔드(먼저 풀린다)
         explicit ScopedGlobalLogBackendInternal( sw::ILogBackend& sink )
             : _suspension{ sw::Logger::suspendGlobalBackend() }
-            , _subscription{ sw::Logger::bindGlobalBackend( &sink ) }
+            , _subscription{ sw::Logger::registerGlobalBackend( &sink ) }
         {
         }
         ScopedGlobalLogBackendInternal( const ScopedGlobalLogBackendInternal& )            = delete;

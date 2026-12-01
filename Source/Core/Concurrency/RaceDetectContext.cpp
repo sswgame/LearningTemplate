@@ -37,7 +37,7 @@ namespace sw
 
 namespace sw
 {
-    RaceDetectContext::ReportFunctionSubscription RaceDetectContext::bindReportFunction( DataRaceReportFunction pFunction )
+    RaceDetectContext::ReportFunctionSubscription RaceDetectContext::registerReportFunction( DataRaceReportFunction pFunction )
     {
         return s_reportFunctionSlot.bind( pFunction );
     }

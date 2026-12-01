@@ -177,7 +177,7 @@ namespace sw::editor
         , _newDataLayerName{}
         , _newDataLayerDefault{ 0 }
     {
-        _document.bindDocumentEditRecorder( getDocumentEditRecorder() ); // 문서 편집 알림은 모델이 낸다(감사 E-16)
+        _document.registerDocumentEditRecorder( getDocumentEditRecorder() ); // 문서 편집 알림은 모델이 낸다(감사 E-16)
     }
 
     void TileMapPanel::drawDocumentContent()

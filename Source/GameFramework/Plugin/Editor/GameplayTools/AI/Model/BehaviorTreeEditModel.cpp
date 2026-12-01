@@ -551,7 +551,7 @@ namespace sw::editor
 
     const DocumentEditRecorder& BehaviorTreeEditModel::getEditRecorder() const
     {
-        SW_ASSERT( _pEditRecorder != nullptr ); // 문서 패널이 만들 때 건다(`bindDocumentEditRecorder`)
+        SW_ASSERT( _pEditRecorder != nullptr ); // 문서 패널이 만들 때 건다(`registerDocumentEditRecorder`)
         return *_pEditRecorder;
     }
 

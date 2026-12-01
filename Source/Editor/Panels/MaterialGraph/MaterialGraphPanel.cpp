@@ -118,7 +118,7 @@ namespace sw::editor
         , _removal{}
         , _kindGeneration{ 0 }
     {
-        _model.bindDocumentEditRecorder( getDocumentEditRecorder() ); // 문서 편집 알림은 모델이 낸다(감사 E-16)
+        _model.registerDocumentEditRecorder( getDocumentEditRecorder() ); // 문서 편집 알림은 모델이 낸다(감사 E-16)
         _nodeGraph.setCommentsEnabled( true );
         // 색은 데이터(값의 형식)에만 쓴다 — float · float2 · float3 · float4 순서다.
         _nodeGraph.setPinTypeColors( { SW_THEME_COLOR( "Graph", "FlowPin" ), SW_THEME_COLOR( "Graph", "Trigger" ), SW_THEME_COLOR( "Graph", "Operator" ), SW_THEME_COLOR( "Graph", "Actuator" ) } );

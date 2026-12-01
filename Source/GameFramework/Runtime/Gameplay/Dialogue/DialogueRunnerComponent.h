@@ -152,10 +152,10 @@ namespace sw
         const vector<string>& getCurrentChoices() const;
 
         // 대화 알림 칸은 칸마다 주인이 하나다(대화 UI) — 거는 쪽이 구독을 쥐고, 놓으면 칸이 빈다(이미 차 있으면 단언, `DelegateSlot`).
-        [[nodiscard]] Subscription bindOnDialogueLine( OnDialogueLineFunc func ) { return _onLine.bind( std::move( func ) ); }
-        [[nodiscard]] Subscription bindOnDialogueChoices( OnDialogueChoicesFunc func ) { return _onChoices.bind( std::move( func ) ); }
-        [[nodiscard]] Subscription bindOnDialogueEvent( OnDialogueEventFunc func ) { return _onEvent.bind( std::move( func ) ); }
-        [[nodiscard]] Subscription bindOnDialogueFinished( OnDialogueFinishedFunc func ) { return _onFinished.bind( std::move( func ) ); }
+        [[nodiscard]] Subscription registerOnDialogueLine( OnDialogueLineFunc func ) { return _onLine.bind( std::move( func ) ); }
+        [[nodiscard]] Subscription registerOnDialogueChoices( OnDialogueChoicesFunc func ) { return _onChoices.bind( std::move( func ) ); }
+        [[nodiscard]] Subscription registerOnDialogueEvent( OnDialogueEventFunc func ) { return _onEvent.bind( std::move( func ) ); }
+        [[nodiscard]] Subscription registerOnDialogueFinished( OnDialogueFinishedFunc func ) { return _onFinished.bind( std::move( func ) ); }
 
     private:
         /** @brief `_graph` 의 Branch · Action 노드를 컴파일합니다. 틀린 글이 하나라도 있으면(오류는 로그에 남는다) 그래프를 비우고 false 입니다. 대화가 틀린 분기를 타지 않게 로드에서 멈춘다. */

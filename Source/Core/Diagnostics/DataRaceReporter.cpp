@@ -50,6 +50,6 @@ namespace sw
         // 정적 초기화와 파서(`ReflectionParser` 는 Core 를 정적 링크해 초기화가 빠질 수 있어 직접 부른다)가 함께 부를 수 있다 — 이미 건 주인이면 다시 걸지 않는다.
         if ( s_reportFunctionRegistration.isActive() )
             return;
-        s_reportFunctionRegistration = RaceDetectContext::bindReportFunction( &report );
+        s_reportFunctionRegistration = RaceDetectContext::registerReportFunction( &report );
     }
 } // namespace sw

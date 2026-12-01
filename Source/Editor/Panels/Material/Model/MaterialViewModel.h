@@ -36,7 +36,7 @@ namespace sw::editor
     {
     public:
         /** @brief 편집 알림 창구를 겁니다 — 문서 패널이 만들 때 한 번 건다(`EditorDocumentPanel::getDocumentEditRecorder`). 창구는 패널이 쥐어 이 모델보다 먼저 사라지지 않는다. */
-        void bindDocumentEditRecorder( const DocumentEditRecorder& recorder ) { _pEditRecorder = &recorder; }
+        void registerDocumentEditRecorder( const DocumentEditRecorder& recorder ) { _pEditRecorder = &recorder; }
         MaterialViewModel();
 
         // ------------------------------------------------------------------------------
@@ -108,6 +108,6 @@ namespace sw::editor
         string                                  _previewMaterialPath;      ///< 미리보기 구에 건 머티리얼 경로(비면 다음 `syncPreviewSubject` 가 다시 건다)
         float32                                 _previewRedMinusBlue;      ///< 지난 그리기의 미리보기 평균 (R - B)
         uint8                                   _bPreviewDrawn : 1;        ///< 지난 그리기에서 미리보기를 그렸다
-        const DocumentEditRecorder*             _pEditRecorder{ nullptr }; ///< 편집 알림 창구(`bindDocumentEditRecorder` — 문서 패널이 쥔다)
+        const DocumentEditRecorder*             _pEditRecorder{ nullptr }; ///< 편집 알림 창구(`registerDocumentEditRecorder` — 문서 패널이 쥔다)
     };
 } // namespace sw::editor

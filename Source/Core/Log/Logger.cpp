@@ -17,11 +17,11 @@ namespace sw
 {
     namespace
     {
-        /** @brief 프로세스 전역 활성 로그 백엔드 칸입니다(`Logger::bindGlobalBackend`). 상수 초기화된다. */
+        /** @brief 프로세스 전역 활성 로그 백엔드 칸입니다(`Logger::registerGlobalBackend`). 상수 초기화된다. */
         ObserverSlot<ILogBackend> s_globalBackend{};
 
         /**
-         * @brief 백엔드가 서기 전에 남은 줄 하나입니다(기동 초기 — 명령줄이 로거보다 먼저 선다). 백엔드가 등록되면 넘긴다(`Logger::bindGlobalBackend`).
+         * @brief 백엔드가 서기 전에 남은 줄 하나입니다(기동 초기 — 명령줄이 로거보다 먼저 선다). 백엔드가 등록되면 넘긴다(`Logger::registerGlobalBackend`).
          * @details 언리얼 FOutputDeviceRedirector 의 backlog 와 같다. 힙을 쓰지 않는다 — 메모리 계층이 서기 전일 수 있다. 본문만 사본을 두고, 사건(시각 · 순번 · 글자 상수 포인터)은 남긴 순간의 것을 넘긴다.
          */
         struct BacklogLine
@@ -71,7 +71,7 @@ namespace sw
         }
 
         /// @brief 기동 때 건 보고자의 등록이다. 칸이 상수 초기화돼 정적 초기화 순서를 타지 않고, 프로세스가 끝날 때 토큰이 떼어 낸다(그 뒤 보고는 stderr).
-        internal::LowLevelReporterSubscription s_lowLevelReporterRegistration = internal::bindLowLevelReporter( &forwardLowLevelReport );
+        internal::LowLevelReporterSubscription s_lowLevelReporterRegistration = internal::registerLowLevelReporter( &forwardLowLevelReport );
     } // namespace
 } // namespace sw
 
@@ -218,7 +218,7 @@ namespace sw
         return pBackend->registerLogWrittenListener( listener );
     }
 
-    Logger::GlobalBackendSubscription Logger::bindGlobalBackend( ILogBackend* pBackend )
+    Logger::GlobalBackendSubscription Logger::registerGlobalBackend( ILogBackend* pBackend )
     {
         if ( pBackend == nullptr )
             return {};

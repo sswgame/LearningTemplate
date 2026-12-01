@@ -79,7 +79,7 @@ namespace sw
         _frameHistory->initialize( static_cast<uint32>( config._frameHistoryTicks ) );
         // 크래시 때 이력을 새 파일로 쓰지 않고, 크래시 핸들러가 문맥 파일을 쓰며 이 링 버퍼를 읽어 끝에 싣는다(풀기는 `shutdown`).
         if ( _frameHistory->getCapacity() > 0 )
-            _crashExtraTextSubscription = engine::getSubsystem<CrashHandler>().bindExtraTextWriter( &ServerObservability::writeFrameCrashTail, this );
+            _crashExtraTextSubscription = engine::getSubsystem<CrashHandler>().registerExtraTextWriter( &ServerObservability::writeFrameCrashTail, this );
         _processMetrics = make_unique<ProcessMetrics>();
         _processMetrics->initialize( _metricRegistry.get(), WallClock::nowUnixMilliseconds() - ( MonotonicClock::now() - processStart ) );
         if ( config._opsPort == 0 )

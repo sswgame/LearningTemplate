@@ -24,7 +24,7 @@ namespace sw::internal
     using LowLevelReporterSuspension = LowLevelReporterSlot::Suspension;
 
     /** @brief 보고자를 겁니다. 보고자는 하나라 이미 걸려 있으면 이중 등록 단언이고 빈 토큰입니다. nullptr 이면 빈 토큰입니다. */
-    [[nodiscard]] SW_API LowLevelReporterSubscription bindLowLevelReporter( LowLevelReporterFunc pfnReporter ) noexcept;
+    [[nodiscard]] SW_API LowLevelReporterSubscription registerLowLevelReporter( LowLevelReporterFunc pfnReporter ) noexcept;
     /** @brief 걸린 보고자를 범위 동안 떼어 둡니다 — 테스트만 쓴다. 범위가 끝날 때 칸이 비어 있어야 되돌린다. */
     [[nodiscard]] SW_API LowLevelReporterSuspension suspendLowLevelReporter() noexcept;
 } // namespace sw::internal

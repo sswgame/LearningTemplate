@@ -287,7 +287,7 @@ namespace sw::editor
         , _bExpanded{ true }
         , _bRulerVisible{ SW_FALSE }
     {
-        _document.bindDocumentEditRecorder( getDocumentEditRecorder() ); // 문서 편집 알림은 모델이 낸다(감사 E-16)
+        _document.registerDocumentEditRecorder( getDocumentEditRecorder() ); // 문서 편집 알림은 모델이 낸다(감사 E-16)
         (void)_document.addItem( SequenceItemKind::Event, "Event" );
         _document._asset._listItem[0]._name = "Intro";
     }

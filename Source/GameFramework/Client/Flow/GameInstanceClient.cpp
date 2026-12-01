@@ -41,7 +41,7 @@ namespace sw
         public:
             ILoadingScreen* emplaceLoadingScreen( SubsystemCollection& gameScope ) override { return &gameScope.emplaceSubsystem<LoadingScreenSubsystem>().getLoadingScreen(); }
 
-            void bindSessionCommands( GameSceneSubsystem& flow ) override
+            void registerSessionCommands( GameSceneSubsystem& flow ) override
             {
                 // 창이 없는 클라이언트 호스트(헤드리스)에는 UI 가 없다 — UI 전역 명령 표도 쓰지 않는다.
                 if ( game::findSubsystem<UISubsystem>() == nullptr )

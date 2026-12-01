@@ -209,10 +209,10 @@ SW_TEST_CASE( WindowTextInputTest, CompositionThenCommitReachesTheFocusOwner )
     util._pInput = &input;
 
     FakeInputMethodWindow window;
-    const Subscription    windowSubscription = window.bindCustomMessageHandler( SW_DELEGATE_METHOD( WindowMessageHandlerDelegate, &WindowTextInputTestUtil::onWindowMessage, &util ) );
+    const Subscription    windowSubscription = window.registerCustomMessageHandler( SW_DELEGATE_METHOD( WindowMessageHandlerDelegate, &WindowTextInputTestUtil::onWindowMessage, &util ) );
     const Subscription    compositionSubscription =
-        input.bindTextCompositionCallback( SW_DELEGATE_METHOD( InputSubsystem::TextInputDelegate, &WindowTextInputTestUtil::onComposition, &util ), InputKeyboardFocus::UI );
-    const Subscription commitSubscription = input.bindTextInputCallback( SW_DELEGATE_METHOD( InputSubsystem::TextInputDelegate, &WindowTextInputTestUtil::onCommit, &util ), InputKeyboardFocus::UI );
+        input.registerTextCompositionCallback( SW_DELEGATE_METHOD( InputSubsystem::TextInputDelegate, &WindowTextInputTestUtil::onComposition, &util ), InputKeyboardFocus::UI );
+    const Subscription commitSubscription = input.registerTextInputCallback( SW_DELEGATE_METHOD( InputSubsystem::TextInputDelegate, &WindowTextInputTestUtil::onCommit, &util ), InputKeyboardFocus::UI );
     Subscription       keyboardFocus      = input.claimKeyboardFocus( InputKeyboardFocus::UI );
 
     window.imeEdit( 0, 0, "\xE3\x85\x8E" ); // ㅎ
@@ -247,7 +247,7 @@ SW_TEST_CASE( WindowTextInputTest, LongCommitIsSplitOnCharacterBoundaries )
     SW_REQUIRE_TRUE( input.initialize() );
     WindowTextInputTestUtil util;
     util._pInput                          = &input;
-    const Subscription commitSubscription = input.bindTextInputCallback( SW_DELEGATE_METHOD( InputSubsystem::TextInputDelegate, &WindowTextInputTestUtil::onCommit, &util ), InputKeyboardFocus::Game );
+    const Subscription commitSubscription = input.registerTextInputCallback( SW_DELEGATE_METHOD( InputSubsystem::TextInputDelegate, &WindowTextInputTestUtil::onCommit, &util ), InputKeyboardFocus::Game );
 
     string longText;
     for ( int32 index = 0; index < 40; ++index )
@@ -277,7 +277,7 @@ SW_TEST_CASE( WindowTextInputTest, LongCompositionArrivesWholeOnce )
     WindowTextInputTestUtil util;
     util._pInput = &input;
     const Subscription compositionSubscription =
-        input.bindTextCompositionCallback( SW_DELEGATE_METHOD( InputSubsystem::TextInputDelegate, &WindowTextInputTestUtil::onComposition, &util ), InputKeyboardFocus::Game );
+        input.registerTextCompositionCallback( SW_DELEGATE_METHOD( InputSubsystem::TextInputDelegate, &WindowTextInputTestUtil::onComposition, &util ), InputKeyboardFocus::Game );
 
     string longText;
     for ( int32 index = 0; index < 40; ++index )
@@ -311,10 +311,10 @@ SW_TEST_CASE( WindowTextInputTest, AndroidConnectionReachesTheFocusOwner )
     util._pInput = &input;
 
     FakeAndroidTextWindow window;
-    const Subscription    windowSubscription = window.bindCustomMessageHandler( SW_DELEGATE_METHOD( WindowMessageHandlerDelegate, &WindowTextInputTestUtil::onWindowMessage, &util ) );
+    const Subscription    windowSubscription = window.registerCustomMessageHandler( SW_DELEGATE_METHOD( WindowMessageHandlerDelegate, &WindowTextInputTestUtil::onWindowMessage, &util ) );
     const Subscription    compositionSubscription =
-        input.bindTextCompositionCallback( SW_DELEGATE_METHOD( InputSubsystem::TextInputDelegate, &WindowTextInputTestUtil::onComposition, &util ), InputKeyboardFocus::UI );
-    const Subscription commitSubscription = input.bindTextInputCallback( SW_DELEGATE_METHOD( InputSubsystem::TextInputDelegate, &WindowTextInputTestUtil::onCommit, &util ), InputKeyboardFocus::UI );
+        input.registerTextCompositionCallback( SW_DELEGATE_METHOD( InputSubsystem::TextInputDelegate, &WindowTextInputTestUtil::onComposition, &util ), InputKeyboardFocus::UI );
+    const Subscription commitSubscription = input.registerTextInputCallback( SW_DELEGATE_METHOD( InputSubsystem::TextInputDelegate, &WindowTextInputTestUtil::onCommit, &util ), InputKeyboardFocus::UI );
     Subscription       keyboardFocus      = input.claimKeyboardFocus( InputKeyboardFocus::UI );
 
     using Connection = AndroidInputConnectionState;

@@ -74,7 +74,7 @@ namespace sw::editor
     {
         const utf8* pRefusal = nullptr;
         if ( _onCredentials.isBound() == false )
-            pRefusal = "no login handler is bound - the tool assembly must bind one (bindCredentialsHandler)";
+            pRefusal = "no login handler is registered - the tool assembly must register one (registerCredentialsHandler)";
         else if ( loginName.empty() || password.empty() )
             pRefusal = "the account name and the password are required";
         else if ( _onCredentials.get()( loginName, password ) == false )

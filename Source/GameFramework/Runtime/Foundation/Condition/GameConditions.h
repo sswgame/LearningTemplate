@@ -157,7 +157,7 @@ namespace sw
         int32 _delta{ 1 };
     };
 
-    /** @brief `event` 의 칸입니다. 실행기의 알림(대화의 `bindOnDialogueEvent`)으로만 나가고 세계를 바꾸지 않습니다. */
+    /** @brief `event` 의 칸입니다. 실행기의 알림(대화의 `registerOnDialogueEvent`)으로만 나가고 세계를 바꾸지 않습니다. */
     REFLECT()
     struct SW_GF_API GameEventParams
     {

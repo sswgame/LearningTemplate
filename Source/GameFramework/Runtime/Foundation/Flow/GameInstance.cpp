@@ -181,7 +181,7 @@ namespace sw
         _bStarted = SW_TRUE;
         // 창이 없는 호스트에는 UI 가 없다 — UI 전역 명령 표도 쓰지 않는다. 파생 초기화 뒤에 건다("타이틀로" 는 첫 씬을 요청한 뒤의 일이다).
         if ( IGameInstanceClientHook* const pClientHook = IGameInstanceClientHook::find() )
-            pClientHook->bindSessionCommands( getSubsystem<GameSceneSubsystem>() );
+            pClientHook->registerSessionCommands( getSubsystem<GameSceneSubsystem>() );
 
         // 플레이어 설정을 다시 넣는다. 언어 팩과 입력 맵(키 바인딩, 누르기/토글)은 위에서 막 생겼고, 엔진 기동 때의 적용은 그 대상이 없을 때 한 것이다.
         // 액션을 더 늦게(컴포넌트 시작 때) 만드는 게임은 그 뒤에 `UserSettingsSubsystem::reapplyAll` 을 부른다. 창이 없는 호스트(전용 서버 · 테스트 하네스)는 플레이어 설정을

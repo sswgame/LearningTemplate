@@ -118,8 +118,8 @@ namespace sw::editor
         , _nodeGrid{}
         , _removal{}
     {
-        _model.bindDocumentEditRecorder( getDocumentEditRecorder() ); // 문서 편집 알림은 모델이 낸다(감사 E-16)
-        _nodeGraph.setCommentsEnabled( true );                        // 주석 상자는 그래프 파일에 실린다(`AudioGraphDef::_listComment`)
+        _model.registerDocumentEditRecorder( getDocumentEditRecorder() ); // 문서 편집 알림은 모델이 낸다(감사 E-16)
+        _nodeGraph.setCommentsEnabled( true );                            // 주석 상자는 그래프 파일에 실린다(`AudioGraphDef::_listComment`)
     }
 
     bool AudioGraphPanel::canAcceptDocumentPath( string_view assetPath ) const

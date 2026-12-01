@@ -74,7 +74,7 @@ namespace sw
          * @brief 문맥 파일 끝에 글을 붙일 함수를 걸고 그 구독을 돌려줍니다(칸은 하나 — 다시 걸면 바꾸고 옛 구독은 아무것도 풀지 않는다).
          * @details 소유자는 @p pUser 와 같은 수명으로 구독을 든다 — 구독이 사라지면 풀리므로 지운 버퍼를 크래시 경로가 읽을 수 없다.
          */
-        [[nodiscard]] Subscription bindExtraTextWriter( CrashExtraTextWriter pWriter, void* pUser );
+        [[nodiscard]] Subscription registerExtraTextWriter( CrashExtraTextWriter pWriter, void* pUser );
 
         /**
          * @brief 멈춘 프로세스를 보고합니다 — 컨텍스트 · 빵부스러기 파일과, Windows 는 프로세스 스냅샷 미니덤프(모든 스레드의 스택)를 씁니다. 프로세스는 끝내지 않습니다.

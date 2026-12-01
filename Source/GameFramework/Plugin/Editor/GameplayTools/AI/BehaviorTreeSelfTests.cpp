@@ -45,7 +45,7 @@ namespace sw::editor
             {
                 const DocumentEditRecorder recorder{ SW_DELEGATE_LAMBDA( DocumentEditRecorder::RecordDelegate, []( string_view ) {} ) }; // 편집 연산은 알린다 — 문서 패널 대신 받는다
                 BehaviorTreeEditModel      model;
-                model.bindDocumentEditRecorder( recorder );
+                model.registerDocumentEditRecorder( recorder );
                 const expected<uint32> root = model.addNode( BehaviorTreeEditModel::kNoNode, BehaviorNodeKind::Selector );
                 const expected<uint32> wait = root.has_value() ? model.addNode( *root, BehaviorNodeKind::Wait ) : root;
                 context.expect( wait.has_value(), "the model rejected a Selector with a Wait child" );

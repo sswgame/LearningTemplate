@@ -563,7 +563,7 @@ namespace sw
 
         // 다 지었으면 앞 프레임에 숨긴 것을 대기 목록으로 되돌리고 잇는다. 늘 올라 있는 오브젝트는 이을 때 씬에 묻는다. 짓는 사이에 지워진 오브젝트를 배치가 들지 않는다.
         manager.releaseStagedGameObjects( span<const uint64>( inoutListObjectID.data(), firstObjectIndex ) );
-        bindReferenceResolver( build._context );
+        registerReferenceResolver( build._context );
         const bool bFinished = finishNodeBuild( listNode, build._context );
         build._bDone         = true;
         // 셀이 든 등록 줄을 미룬 줄 뒤에 붙인다 — 바깥 짝이 끝날 때(보통 바로 아래) 붙은 순서로 부른다.
@@ -800,7 +800,7 @@ namespace sw
             } deferScope{ *_objectManager };
             // 레이어 묶음은 이미 지은 늘 올라 있는 엔티티를 파일 id 로 가리킨다 — 배치에 없는 id 는 씬에 묻는다.
             if ( build != NodeBuild::Document )
-                bindReferenceResolver( context );
+                registerReferenceResolver( context );
 
             for ( const SceneDocument::SceneObjectNode& entity : listNode )
             {
@@ -819,7 +819,7 @@ namespace sw
         return true;
     }
 
-    void Scene::bindReferenceResolver( NodeBuildContext& context ) const
+    void Scene::registerReferenceResolver( NodeBuildContext& context ) const
     {
         context._batch.setExternalResolver( SW_DELEGATE_LAMBDA( SavedObjectResolver, [this]( uint64 fileID, hashed_string name )
         { return findReferenceTarget( fileID, name ); } ) );

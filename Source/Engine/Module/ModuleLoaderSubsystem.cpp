@@ -13,7 +13,7 @@ namespace sw
     {
     }
 
-    Subscription ModuleLoaderSubsystem::bindScenesReleasedHook( Delegate<void()> hook )
+    Subscription ModuleLoaderSubsystem::registerScenesReleasedHook( Delegate<void()> hook )
     {
         return _scenesReleasedHook.bind( std::move( hook ) );
     }

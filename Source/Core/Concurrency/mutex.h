@@ -26,7 +26,7 @@ namespace sw
     //    mutex · thread 는 이 표만 안다. 검출기는 컨테이너 · 호출 스택을 쓰므로 위층(Diagnostics)에 있다
     // ------------------------------------------------------------------------------
     /**
-     * @brief 대기 사건을 받는 함수 표입니다. `mutex` 의 잠금과 `thread` 의 합류(스레드가 자기 합류 키를 잡고 있다가 끝날 때 놓는다)를 받는다. `mutex::bindLockObserver` 로 겁니다(돌려받은 토큰이 사라지면 뗀다).
+     * @brief 대기 사건을 받는 함수 표입니다. `mutex` 의 잠금과 `thread` 의 합류(스레드가 자기 합류 키를 잡고 있다가 끝날 때 놓는다)를 받는다. `mutex::registerLockObserver` 로 겁니다(돌려받은 토큰이 사라지면 뗀다).
      * @details 구현이 검출기 하나뿐이라 가상 인터페이스 대신 함수 포인터 표 + `_pUser` 다(`TaskProfileHook` 과 같은 모양). 배포에는 검출기가 없어 표도 칸도 짓지 않는다.
      *          `mutex` 는 잠금 추적을 켠 실행(`mutex::enableLockTracking`)에서만 부르고, `thread` 는 늘 부른다(시작 · 끝 · 합류는 드물다).
      *          재진입 가드(`MutexReentryGuard`) 안에서 불리므로 구현이 자기 `mutex` 를 잡아도 다시 불리지 않습니다. 키 `pLock` 은 주소로만 쓴다.
@@ -84,7 +84,7 @@ namespace sw
          * @brief 잠금 관찰자를 겁니다. 관찰자는 하나라 이미 걸려 있으면 이중 등록 단언이고 빈 토큰입니다.
          * @param pObserver 돌려준 토큰이 사라질 때까지 살아 있어야 합니다.
          */
-        [[nodiscard]] static LockObserverSubscription bindLockObserver( const LockObserver* pObserver );
+        [[nodiscard]] static LockObserverSubscription registerLockObserver( const LockObserver* pObserver );
         /** @brief 걸린 관찰자를 범위 동안 떼어 둡니다. 테스트만 쓴다. 범위가 끝날 때 칸이 비어 있어야 되돌린다. */
         [[nodiscard]] static LockObserverSuspension suspendLockObserver();
         /** @brief 걸린 잠금 관찰자입니다. 없으면 nullptr 입니다. */

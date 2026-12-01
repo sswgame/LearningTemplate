@@ -44,7 +44,7 @@ namespace sw
 
         CallStackCapture::initialize();
 
-        _lockObserverRegistration = mutex::bindLockObserver( &_lockObserver );
+        _lockObserverRegistration = mutex::registerLockObserver( &_lockObserver );
     }
 
     /**

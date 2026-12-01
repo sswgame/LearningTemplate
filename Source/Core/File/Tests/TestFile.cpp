@@ -25,7 +25,7 @@
 
 namespace
 {
-    /** @brief 모든 쓰기를 거절하는 쓰기 게이트입니다(`FileWritePolicy::bindWriteFilter`). */
+    /** @brief 모든 쓰기를 거절하는 쓰기 게이트입니다(`FileWritePolicy::registerWriteFilter`). */
     sw::expected<void> refuseEveryWrite( sw::string_view path )
     {
         return sw::unexpected( sw::Error{ sw::ErrorKind::Unsupported, "test gate refuses every write", path } );
@@ -639,7 +639,7 @@ SW_TEST_CASE( FileTest, CheckedInReadOnlyFileIsNotRemovedOrMoved )
     SW_REQUIRE_TRUE( sw::FileUtil::setWritable( loose, false ).has_value() );
 
     const sw::FileWritePolicy::CheckoutRuleSuspension hostRule = sw::FileWritePolicy::suspendCheckoutRule(); // 엔진 호스트가 건 규칙(`AssetPaths`)은 케이스 동안 떼어 둔다
-    sw::FileWritePolicy::CheckoutRuleSubscription     rule     = sw::FileWritePolicy::bindCheckoutRule( []( sw::string_view path )
+    sw::FileWritePolicy::CheckoutRuleSubscription     rule     = sw::FileWritePolicy::registerCheckoutRule( []( sw::string_view path )
     { return path.find( "/controlled/" ) != sw::string_view::npos; } );
     SW_REQUIRE_TRUE( rule.isActive() );
     const sw::optional<sw::AbsolutePath> found = sw::FileWritePolicy::findNotOpenForEdit( controlled );
@@ -802,7 +802,7 @@ SW_TEST_CASE( FileTest, WriteFilterRefusesEveryMutatingEntry )
     bool bRemoved  = false;
     {
         SW_EXPECT_LOG( "File.WriteRefused" ); // 게이트가 거절한 쓰기는 오류로 남는다
-        sw::FileWritePolicy::RuleSubscription filter = sw::FileWritePolicy::bindWriteFilter( &refuseEveryWrite );
+        sw::FileWritePolicy::RuleSubscription filter = sw::FileWritePolicy::registerWriteFilter( &refuseEveryWrite );
         bWritten                                     = isDenied( sw::FileUtil::writeFile( path, "changed" ) );
         bAppended                                    = isDenied( sw::FileUtil::writeFile( path, "more", sw::FileWriteParams{ sw::FileWritePlacement::Append } ) );
         bTrashed                                     = isDenied( sw::FileUtil::moveToRecycleBin( sw::vector<sw::AbsolutePath>{ path } ) );
@@ -986,19 +986,19 @@ SW_TEST_CASE( FileTest, SecondFileObserverOrWriteFilterBindAsserts )
     sw::test::ScopedAssertCapture capture;
     SW_EXPECT_LOG( SW_ASSERT_LOG_ID ); // 이중 등록 단언은 이 테스트가 보려는 대상이다
     {
-        const sw::PlatformFileUtil::ReadObserverSubscription  read   = sw::PlatformFileUtil::bindReadObserver( &firstRead );
-        const sw::PlatformFileUtil::WriteObserverSubscription write  = sw::PlatformFileUtil::bindWriteObserver( &firstWrite );
-        const sw::FileWritePolicy::RuleSubscription           filter = sw::FileWritePolicy::bindWriteFilter( &allowEveryWriteForTest );
+        const sw::PlatformFileUtil::ReadObserverSubscription  read   = sw::PlatformFileUtil::registerReadObserver( &firstRead );
+        const sw::PlatformFileUtil::WriteObserverSubscription write  = sw::PlatformFileUtil::registerWriteObserver( &firstWrite );
+        const sw::FileWritePolicy::RuleSubscription           filter = sw::FileWritePolicy::registerWriteFilter( &allowEveryWriteForTest );
         SW_EXPECT_TRUE( read.isActive() && write.isActive() && filter.isActive() );
 
-        SW_EXPECT_FALSE( sw::PlatformFileUtil::bindReadObserver( &secondRead ).isActive() );
-        SW_EXPECT_FALSE( sw::PlatformFileUtil::bindWriteObserver( &secondWrite ).isActive() );
-        SW_EXPECT_FALSE( sw::FileWritePolicy::bindWriteFilter( &allowEveryWriteForTest ).isActive() );
+        SW_EXPECT_FALSE( sw::PlatformFileUtil::registerReadObserver( &secondRead ).isActive() );
+        SW_EXPECT_FALSE( sw::PlatformFileUtil::registerWriteObserver( &secondWrite ).isActive() );
+        SW_EXPECT_FALSE( sw::FileWritePolicy::registerWriteFilter( &allowEveryWriteForTest ).isActive() );
         if ( sw::test::ScopedAssertCapture::kAssertsAreActive )
             SW_EXPECT_EQUAL( 3u, capture.getCount() );
     }
     // 토큰이 사라져 칸이 비었다 — 다시 걸린다(앞 등록이 남아 있으면 단언이 하나 더 센다)
-    const sw::PlatformFileUtil::ReadObserverSubscription again = sw::PlatformFileUtil::bindReadObserver( &secondRead );
+    const sw::PlatformFileUtil::ReadObserverSubscription again = sw::PlatformFileUtil::registerReadObserver( &secondRead );
     SW_EXPECT_TRUE( again.isActive() );
     if ( sw::test::ScopedAssertCapture::kAssertsAreActive )
         SW_EXPECT_EQUAL( 3u, capture.getCount() );
@@ -1032,9 +1032,9 @@ SW_TEST_CASE( FileTest, SecondCheckoutRuleBindAssertsAndTokenReleasesRule )
     sw::test::ScopedAssertCapture capture;
     SW_EXPECT_LOG( SW_ASSERT_LOG_ID ); // 이중 등록 단언은 이 테스트가 보려는 대상이다
     {
-        const sw::FileWritePolicy::CheckoutRuleSubscription first = sw::FileWritePolicy::bindCheckoutRule( &lockEveryPathForTest );
+        const sw::FileWritePolicy::CheckoutRuleSubscription first = sw::FileWritePolicy::registerCheckoutRule( &lockEveryPathForTest );
         SW_EXPECT_TRUE( first.isActive() );
-        SW_EXPECT_FALSE( sw::FileWritePolicy::bindCheckoutRule( &lockNoPathForTest ).isActive() );
+        SW_EXPECT_FALSE( sw::FileWritePolicy::registerCheckoutRule( &lockNoPathForTest ).isActive() );
         SW_EXPECT_TRUE( sw::FileWritePolicy::findNotOpenForEdit( locked ).has_value() ); // 거절된 둘째 토큰이 사라져도 앞 규칙은 그대로다
         if ( sw::test::ScopedAssertCapture::kAssertsAreActive )
             SW_EXPECT_EQUAL( 1u, capture.getCount() );

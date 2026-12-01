@@ -243,7 +243,7 @@ namespace sw
 
     FileWritePolicy::RuleSubscription AutomationScratchWorkspace::acquireWriteFilter()
     {
-        return FileWritePolicy::bindWriteFilter( &AutomationScratchWorkspaceInternal::allowWrite );
+        return FileWritePolicy::registerWriteFilter( &AutomationScratchWorkspaceInternal::allowWrite );
     }
 
     uint64 AutomationScratchWorkspace::getPrepareCount()

@@ -188,7 +188,7 @@ namespace sw::editor
         , _bAtlasPress{ SW_FALSE }
         , _bEdgeMoved{ SW_FALSE }
     {
-        _model.bindDocumentEditRecorder( getDocumentEditRecorder() ); // 문서 편집 알림은 모델이 낸다(감사 E-16)
+        _model.registerDocumentEditRecorder( getDocumentEditRecorder() ); // 문서 편집 알림은 모델이 낸다(감사 E-16)
     }
 
     void SpriteClipPanel::drawDocumentContent()

@@ -77,7 +77,7 @@ namespace sw::editor
         , _bOpenRequested{ SW_FALSE }
         , _reserved{ 0 }
     {
-        _model.bindDocumentEditRecorder( getDocumentEditRecorder() ); // 문서 편집 알림은 모델이 낸다
+        _model.registerDocumentEditRecorder( getDocumentEditRecorder() ); // 문서 편집 알림은 모델이 낸다
     }
 
     bool CollisionResponsePanel::canAcceptDocumentPath( string_view assetPath ) const

@@ -68,7 +68,7 @@ namespace sw
         void updateEverySecond( MonotonicNanoseconds now, int32 connectionCount );
 
     private:
-        /** @brief 크래시 핸들러가 부르는 글쓰기(`CrashHandler::bindExtraTextWriter`, @p pUser 는 이 객체)입니다. 이력과 설정의 꼬리 틱 수를 함께 읽어야 해 멤버다. */
+        /** @brief 크래시 핸들러가 부르는 글쓰기(`CrashHandler::registerExtraTextWriter`, @p pUser 는 이 객체)입니다. 이력과 설정의 꼬리 틱 수를 함께 읽어야 해 멤버다. */
         static uint32 writeFrameCrashTail( void* pUser, utf8* pOutText, uint32 capacity );
         /** @brief 초마다 부릅니다 — 틱 사용률 지표 · 경고(O5)를 갱신합니다. */
         void updateLoad( MonotonicNanoseconds now );

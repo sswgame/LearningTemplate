@@ -234,13 +234,13 @@ SW_TEST_CASE( GameNetSessionTicketLinkTest, TicketPortListensOnlyAfterTheAuthent
     SW_EXPECT_TRUE( session.isListenPending() );
 
     UnknownTokenAuthenticator authenticator;
-    SW_REQUIRE_TRUE( session.getConnectSecurity().bindAuthenticator( &authenticator ) );
+    SW_REQUIRE_TRUE( session.getConnectSecurity().registerAuthenticator( &authenticator ) );
     SW_EXPECT_TRUE( session.startListening() );
     SW_EXPECT_FALSE( session.isListenPending() );
     SW_EXPECT_FALSE( session.startListening() ); // 두 번 시작하지 않는다
     SW_EXPECT_EQUAL( uint64{ 0 }, session.getConnectSecurity().getRefusedWhileUnboundCount() );
     session.shutdown();
-    session.getConnectSecurity().unbindAuthenticator( &authenticator );
+    session.getConnectSecurity().unregisterAuthenticator( &authenticator );
     session.getConnectSecurity().setProvider( nullptr );
 }
 

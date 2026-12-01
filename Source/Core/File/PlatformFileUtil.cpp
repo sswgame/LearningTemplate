@@ -39,10 +39,10 @@ namespace sw
             /** @brief 읽으려고 연 파일 수입니다(`recordFileOpenedForRead`). */
             inline static atomic<uint64> s_fileOpenCount{ 0 };
 #if !defined( SW_SHIPPING )
-            /** @brief 걸린 읽기 관찰자입니다(`bindReadObserver`). */
+            /** @brief 걸린 읽기 관찰자입니다(`registerReadObserver`). */
             inline static ObserverSlot<const FileReadObserver> s_readObserverSlot{};
 #endif
-            /** @brief 걸린 쓰기 관찰자입니다(`bindWriteObserver`). */
+            /** @brief 걸린 쓰기 관찰자입니다(`registerWriteObserver`). */
             inline static ObserverSlot<const FileWriteObserver> s_writeObserverSlot{};
 
 #if defined( SW_PLATFORM_LINUX )
@@ -220,7 +220,7 @@ namespace sw
             pObserver->_pRecordFileOpenedForRead( pObserver->_pUser, filePath, byteCount );
     }
 
-    PlatformFileUtil::ReadObserverSubscription PlatformFileUtil::bindReadObserver( const FileReadObserver* pObserver )
+    PlatformFileUtil::ReadObserverSubscription PlatformFileUtil::registerReadObserver( const FileReadObserver* pObserver )
     {
         return PlatformFileUtilInternal::s_readObserverSlot.bind( pObserver );
     }
@@ -246,7 +246,7 @@ namespace sw
             pObserver->_pRecordFileWritten( pObserver->_pUser, filePath );
     }
 
-    PlatformFileUtil::WriteObserverSubscription PlatformFileUtil::bindWriteObserver( const FileWriteObserver* pObserver )
+    PlatformFileUtil::WriteObserverSubscription PlatformFileUtil::registerWriteObserver( const FileWriteObserver* pObserver )
     {
         return PlatformFileUtilInternal::s_writeObserverSlot.bind( pObserver );
     }

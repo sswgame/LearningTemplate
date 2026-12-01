@@ -356,7 +356,7 @@ namespace sw
          */
         void collectCellGroup( const vector<uint64>& listObjectID, vector<uint64>& outListObjectID ) const;
         /** @brief 배치가 자기에게 없는 파일 id 를 이 씬에 묻게 합니다 — 셀 · 레이어 묶음이 늘 올라 있는 엔티티를 파일 id 로 가리킨다. 가리킨 것만 찾아 씬 크기와 무관하다. */
-        void bindReferenceResolver( NodeBuildContext& context ) const;
+        void registerReferenceResolver( NodeBuildContext& context ) const;
         /** @brief 파일 id(0 이면 이름)의 살아 있는 오브젝트입니다. 이름은 파일 id 를 가진 오브젝트만 받습니다(저장된 이름은 파일 안의 것만 뜻한다). 없으면 nullptr 입니다. */
         GameObject* findReferenceTarget( uint64 fileID, const hashed_string& name ) const;
         /** @brief 엔티티 하나의 오브젝트를 만들고 상태를 배치에 읽습니다(연결은 `finishNodeBuild`). 프리팹을 찾지 못하면 만들지 않습니다. */

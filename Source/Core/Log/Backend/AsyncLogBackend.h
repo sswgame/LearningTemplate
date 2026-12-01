@@ -28,7 +28,7 @@ namespace sw
     class ILogOutput;
 
     // ------------------------------------------------------------------------------
-    // 1) AsyncLogBackend — 기본 백엔드. 만들면 전역 백엔드가 비어 있을 때 자신을 등록한다(`Logger::bindGlobalBackend`)
+    // 1) AsyncLogBackend — 기본 백엔드. 만들면 전역 백엔드가 비어 있을 때 자신을 등록한다(`Logger::registerGlobalBackend`)
     // ------------------------------------------------------------------------------
     /**
      * @class AsyncLogBackend

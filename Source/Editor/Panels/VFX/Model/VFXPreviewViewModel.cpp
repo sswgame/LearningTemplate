@@ -84,9 +84,9 @@ namespace sw::editor
 
     VFXPreviewViewModel::~VFXPreviewViewModel() = default;
 
-    void VFXPreviewViewModel::bindDocumentEditRecorder( const DocumentEditRecorder& recorder )
+    void VFXPreviewViewModel::registerDocumentEditRecorder( const DocumentEditRecorder& recorder )
     {
-        _pDocument->bindDocumentEditRecorder( recorder );
+        _pDocument->registerDocumentEditRecorder( recorder );
     }
 
     string VFXPreviewViewModel::captureText() const

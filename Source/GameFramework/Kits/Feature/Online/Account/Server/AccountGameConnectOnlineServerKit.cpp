@@ -80,7 +80,7 @@ namespace sw
                     return unexpected( Error{ ErrorKind::InvalidArgument, "gameConnect needs the engine net session service to bind the game connect authenticator" } );
                 }
                 GameConnectSecurity& security = pNetSession->getConnectSecurity();
-                if ( security.bindAuthenticator( _pAuthenticator.get() ) == false )
+                if ( security.registerAuthenticator( _pAuthenticator.get() ) == false )
                 {
                     _pAuthenticator.reset();
                     return unexpected( Error{ ErrorKind::InvalidArgument, "gameConnect could not bind the game connect authenticator (another assembly already did)" } );
@@ -102,7 +102,7 @@ namespace sw
             {
                 // 풀고 나면 엔진 자리가 이 인증기를 부르지 않는다(자리의 잠금) — 그다음에 내린다.
                 if ( _pSecurity != nullptr )
-                    _pSecurity->unbindAuthenticator( _pAuthenticator.get() );
+                    _pSecurity->unregisterAuthenticator( _pAuthenticator.get() );
                 _pSecurity = nullptr;
                 _pAuthenticator.reset();
             }

@@ -95,7 +95,7 @@ namespace sw::editor
         , _bIndexLoaded{ SW_FALSE }
         , _bRawMode{ false }
     {
-        _session.editDocument().bindUndoApplied( SW_DELEGATE_LAMBDA( Delegate<void()>, [this]()
+        _session.editDocument().registerUndoApplied( SW_DELEGATE_LAMBDA( Delegate<void()>, [this]()
         { _tableEditor.reset(); } ) ); // 되돌린 원문에서 표 편집기의 열린 칸 · 고른 곡선이 낡는다. Ctrl+Z · History 창 · 단추 어느 입구든 돈다
     }
 

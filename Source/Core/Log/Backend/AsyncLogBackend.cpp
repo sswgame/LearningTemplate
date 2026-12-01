@@ -153,7 +153,7 @@ namespace sw
         _listOutput.push_back( make_unique<ConsoleLogOutput>() );
         _listOutput.push_back( std::move( fileOutput ) );
 
-        _globalBackendSubscription = Logger::bindGlobalBackend( this );
+        _globalBackendSubscription = Logger::registerGlobalBackend( this );
     }
 
     AsyncLogBackend::~AsyncLogBackend()

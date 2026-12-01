@@ -117,7 +117,7 @@ namespace sw::editor
             EditorAutomationMarks::record( "admin.role" );
         }
 
-        // 서버의 GM 포트(서버 설정 `_adminServicePort`)에 연결한다. 로그인은 `getConnection().bindLoginHook` 으로 끼운 쪽이 한다.
+        // 서버의 GM 포트(서버 설정 `_adminServicePort`)에 연결한다. 로그인은 `getConnection().registerLoginHook` 으로 끼운 쪽이 한다.
         EditorWidgets::drawTextField( "GM port (host:port)", _gmAddressText, 200.0f * EditorThemeUtil::getDPIScale() );
         // 계정 이름 · 비밀번호는 로그인을 맡은 쪽(조립)이 처리기를 걸었을 때만 받는다. 없으면 로그인 없이 연결하고 서버가 GM 명령을 거절한다는 것을 알린다.
         const bool bNeedsLogin = session.hasCredentialsHandler();

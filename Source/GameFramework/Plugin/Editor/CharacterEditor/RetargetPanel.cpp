@@ -243,7 +243,7 @@ namespace sw::editor
         , _newPoseBone{}
         , _published{}
     {
-        _model.bindDocumentEditRecorder( getDocumentEditRecorder() ); // 문서 편집 알림은 모델 연산이 낸다(감사 E-16)
+        _model.registerDocumentEditRecorder( getDocumentEditRecorder() ); // 문서 편집 알림은 모델 연산이 낸다(감사 E-16)
     }
 
     void RetargetPanel::drawDocumentContent()

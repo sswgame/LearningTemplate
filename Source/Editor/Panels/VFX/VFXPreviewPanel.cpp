@@ -208,7 +208,7 @@ namespace sw::editor
         , _grid{}
         , _autoReloadCount{ 0 }
     {
-        _model.bindDocumentEditRecorder( getDocumentEditRecorder() );
+        _model.registerDocumentEditRecorder( getDocumentEditRecorder() );
     }
 
     bool VFXPreviewPanel::saveDocument( AssetWriter& writer )

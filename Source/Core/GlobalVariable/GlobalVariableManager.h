@@ -227,7 +227,7 @@ namespace sw
          * @details 구독이 풀리면 칸이 빈다. 변수가 먼저 사라져도(모듈 내리기 · 매니저 종료) 구독은 무효가 될 뿐 사라진 칸을 건드리지 않는다 — 예전에는 거는 쪽이
          *          `{}` 대입으로 떼다가 남이 건 것까지 지울 수 있었고, 떼는 일을 잊으면 사라진 객체를 가리켰다.
          */
-        [[nodiscard]] Subscription bindOnValueChanged( GlobalVariableChangedDelegate delegate ) { return _onValueChanged.bind( std::move( delegate ) ); }
+        [[nodiscard]] Subscription registerOnValueChanged( GlobalVariableChangedDelegate delegate ) { return _onValueChanged.bind( std::move( delegate ) ); }
 
         /**
          * @brief *_pData 를 @p T 로 읽습니다. bool(Boolean) · int32(Int32 · Enum) · float32(Float)이고, 변수 형식이 맞지 않으면 T{} 입니다(.cpp 에서 구체화).
@@ -289,7 +289,7 @@ namespace sw
         void notifyValueChanged();
 
     private:
-        DelegateSlot<GlobalVariableChangedDelegate> _onValueChanged; ///< 값 변경 콜백 칸(`bindOnValueChanged`)
+        DelegateSlot<GlobalVariableChangedDelegate> _onValueChanged; ///< 값 변경 콜백 칸(`registerOnValueChanged`)
     };
 
     // 몸통은 .cpp 에 있다(처리 표 · enum 쓰기가 .cpp 안쪽이다) — 형식 넷만 구체화한다.
