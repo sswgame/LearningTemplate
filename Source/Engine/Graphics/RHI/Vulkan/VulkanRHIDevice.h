@@ -94,7 +94,7 @@ namespace sw
 
 namespace sw
 {
-    /// @brief 슬롯 세트의 원소 하나입니다. 어떤 버퍼의 어느 구간이 바인딩되어 있는지 나타냅니다.
+    /// @brief 슬롯 세트의 원소 하나입니다. 어떤 버퍼의 어느 구간이 바인딩되어 있는지 나타냅니다. 상수 칸(b)의 오프셋은 디스크립터에 쓰지 않고 동적 오프셋으로 겁니다.
     struct VulkanSlotBinding
     {
         VkBuffer _buffer{ nullptr };
@@ -116,8 +116,12 @@ namespace sw
         VulkanSlotBinding _arrSlot[shaderslot::vk::kSlotBindingCount]{};
         /// @brief _arrSlot 중 바인딩된 슬롯의 비트입니다(binding 번호가 비트 위치입니다).
         uint64 _slotSetMask{ 0 };
-        /// @brief 마지막으로 확정한 세트 이후 바뀌었는지 여부입니다.
+        /// @brief 마지막으로 확정한 세트 이후 디스크립터(버퍼 · 구간 크기)가 바뀌었는지 여부입니다. 참이면 세트를 새로 받아 씁니다.
         uint8 _bDirty{ SW_TRUE };
+        /// @brief 상수 칸의 오프셋만 바뀌었는지 여부입니다. 세트는 그대로 두고 동적 오프셋만 바꿔 다시 겁니다.
+        uint8 _bOffsetDirty{ SW_FALSE };
+        /// @brief 마지막으로 쓴 세트입니다. 오프셋만 바뀐 드로우가 이 세트를 다시 겁니다(상태가 커맨드 버퍼와 함께 비워지므로 풀 리셋 뒤에 남지 않는다).
+        VkDescriptorSet _set{ nullptr };
     };
 } // namespace sw
 

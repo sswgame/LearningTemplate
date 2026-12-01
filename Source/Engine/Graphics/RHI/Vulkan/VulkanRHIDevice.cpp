@@ -880,22 +880,25 @@ namespace sw
                 probe._maxComputeWorkGroupInvocations      = limits.maxComputeWorkGroupInvocations;
                 probe._maxComputeWorkGroupSizeX            = limits.maxComputeWorkGroupSize[0];
                 probe._maxPerStageDescriptorStorageBuffers = limits.maxPerStageDescriptorStorageBuffers;
+                probe._maxSetUniformBuffersDynamic         = limits.maxDescriptorSetUniformBuffersDynamic;
+                probe._minUniformBufferOffsetAlignment     = static_cast<uint32>( limits.minUniformBufferOffsetAlignment );
                 probe._maxPushConstantsSize                = limits.maxPushConstantsSize;
                 probe._maxColorAttachments                 = limits.maxColorAttachments;
                 // 텍스처 세트 한도는 1.2 속성 구조체에 있다(VkPhysicalDeviceDescriptorIndexingProperties 와 같은 칸).
-                probe._maxPerStageUpdateAfterBindSampledImages = properties12.maxPerStageDescriptorUpdateAfterBindSampledImages;
-                probe._maxSetUpdateAfterBindSampledImages      = properties12.maxDescriptorSetUpdateAfterBindSampledImages;
-                probe._maxPerStageUpdateAfterBindStorageImages = properties12.maxPerStageDescriptorUpdateAfterBindStorageImages;
-                probe._maxSetUpdateAfterBindStorageImages      = properties12.maxDescriptorSetUpdateAfterBindStorageImages;
-                probe._limits._maxComputeSharedMemoryBytes     = limits.maxComputeSharedMemorySize;
-                probe._limits._maxConstantBufferBytes          = limits.maxUniformBufferRange;
-                probe._limits._maxStorageBufferBytes           = limits.maxStorageBufferRange;
-                probe._limits._maxTextureDimension2D           = MathUtil::min( limits.maxImageDimension2D, limits.maxImageDimensionCube );
-                probe._limits._maxTextureArrayLayers           = limits.maxImageArrayLayers;
-                probe._subgroupSupportedStages                 = properties11.subgroupSupportedStages;
-                probe._subgroupSupportedOperations             = properties11.subgroupSupportedOperations;
-                probe._driverID                                = static_cast<uint32>( properties12.driverID );
-                probe._bMultiDrawIndirect                      = features.multiDrawIndirect == VK_TRUE ? SW_TRUE : SW_FALSE;
+                probe._maxPerStageUpdateAfterBindSampledImages    = properties12.maxPerStageDescriptorUpdateAfterBindSampledImages;
+                probe._maxSetUpdateAfterBindSampledImages         = properties12.maxDescriptorSetUpdateAfterBindSampledImages;
+                probe._maxPerStageUpdateAfterBindStorageImages    = properties12.maxPerStageDescriptorUpdateAfterBindStorageImages;
+                probe._maxSetUpdateAfterBindStorageImages         = properties12.maxDescriptorSetUpdateAfterBindStorageImages;
+                probe._maxSetUpdateAfterBindUniformBuffersDynamic = properties12.maxDescriptorSetUpdateAfterBindUniformBuffersDynamic;
+                probe._limits._maxComputeSharedMemoryBytes        = limits.maxComputeSharedMemorySize;
+                probe._limits._maxConstantBufferBytes             = limits.maxUniformBufferRange;
+                probe._limits._maxStorageBufferBytes              = limits.maxStorageBufferRange;
+                probe._limits._maxTextureDimension2D              = MathUtil::min( limits.maxImageDimension2D, limits.maxImageDimensionCube );
+                probe._limits._maxTextureArrayLayers              = limits.maxImageArrayLayers;
+                probe._subgroupSupportedStages                    = properties11.subgroupSupportedStages;
+                probe._subgroupSupportedOperations                = properties11.subgroupSupportedOperations;
+                probe._driverID                                   = static_cast<uint32>( properties12.driverID );
+                probe._bMultiDrawIndirect                         = features.multiDrawIndirect == VK_TRUE ? SW_TRUE : SW_FALSE;
                 for ( uint32 typeIndex = 0; typeIndex < memory.memoryTypeCount; ++typeIndex )
                 {
                     if ( ( memory.memoryTypes[typeIndex].propertyFlags & VK_MEMORY_PROPERTY_LAZILY_ALLOCATED_BIT ) != 0 )
@@ -3803,7 +3806,8 @@ namespace sw
             }
         }
 
-        // 2) set 0 = 슬롯 세트. binding 0..15 = b# (UBO), 16..31 = t# (SSBO), 32..47 = u# (SSBO). 모두 partially-bound 라
+        // 2) set 0 = 슬롯 세트. binding 0..15 = b# (동적 UBO), 16..31 = t# (SSBO), 32..47 = u# (SSBO). b 가 동적이라 링 칸 · 페이지 구간이 바뀌어도
+        //    세트를 새로 쓰지 않고 vkCmdBindDescriptorSets 의 동적 오프셋만 바꾼다(Vulkan 1.0 코어, 언리얼 Vulkan RHI 의 동적 UB 와 같은 자리). 모두 partially-bound 라
         //    드로우마다 실제로 쓰인 슬롯만 쓴다(셰이더가 정적으로 참조하는 슬롯은 반드시 걸려 있어야 한다: b0/b1 은 더미로 채운다).
         //    띠 안에서 슬롯 수(kConstantBufferSlotCount · kSRVSlotCount · kComputeUAVSlotCount)를 넘는 자리는 descriptorCount 0 으로 비운다. 단계당 저장 버퍼 한도는
         //    선언한 수로 재므로(VUID-VkPipelineLayoutCreateInfo-descriptorType-03018) 장치 고르기의 하한(`VulkanPhysicalDeviceProbe::kMinPerStageStorageBuffers`)과 같은 수만 선언한다.
@@ -3817,7 +3821,7 @@ namespace sw
                 const uint32 bandSlot                    = bindingIndex - ( bUniform ? vk::kBShift : ( bindingIndex < vk::kUShift ? vk::kTShift : vk::kUShift ) );
                 const uint32 bandCount                   = bUniform ? shaderslot::kConstantBufferSlotCount : ( bindingIndex < vk::kUShift ? shaderslot::kSRVSlotCount : shaderslot::kComputeUAVSlotCount );
                 arrBinding[bindingIndex].binding         = bindingIndex;
-                arrBinding[bindingIndex].descriptorType  = bUniform ? VK_DESCRIPTOR_TYPE_UNIFORM_BUFFER : VK_DESCRIPTOR_TYPE_STORAGE_BUFFER;
+                arrBinding[bindingIndex].descriptorType  = bUniform ? VK_DESCRIPTOR_TYPE_UNIFORM_BUFFER_DYNAMIC : VK_DESCRIPTOR_TYPE_STORAGE_BUFFER;
                 arrBinding[bindingIndex].descriptorCount = bandSlot < bandCount ? 1u : 0u;
                 arrBinding[bindingIndex].stageFlags      = allStages;
                 arrFlags[bindingIndex]                   = VK_DESCRIPTOR_BINDING_PARTIALLY_BOUND_BIT;
@@ -4162,8 +4166,8 @@ namespace sw
     {
         // 세트 하나가 b/t/u 슬롯을 모두 걸 수 있게 잡는다. 종류별로 덜 잡으면 컴퓨트 패스가 많을 때 maxSets 전에 바닥난다.
         VkDescriptorPoolSize arrPoolSize[] = {
-            {VK_DESCRIPTOR_TYPE_UNIFORM_BUFFER,                             kSlotSetsPerPool * shaderslot::kConstantBufferSlotCount},
-            {VK_DESCRIPTOR_TYPE_STORAGE_BUFFER, kSlotSetsPerPool * ( shaderslot::kSRVSlotCount + shaderslot::kComputeUAVSlotCount )},
+            {VK_DESCRIPTOR_TYPE_UNIFORM_BUFFER_DYNAMIC,                             kSlotSetsPerPool * shaderslot::kConstantBufferSlotCount},
+            {        VK_DESCRIPTOR_TYPE_STORAGE_BUFFER, kSlotSetsPerPool * ( shaderslot::kSRVSlotCount + shaderslot::kComputeUAVSlotCount )},
         };
         VkDescriptorPoolCreateInfo poolInfo{};
         poolInfo.sType         = VK_STRUCTURE_TYPE_DESCRIPTOR_POOL_CREATE_INFO;

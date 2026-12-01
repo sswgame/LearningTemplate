@@ -576,20 +576,23 @@ namespace
     {
         using Probe = VulkanPhysicalDeviceProbe;
         Probe probe;
-        probe._maxComputeWorkGroupInvocations          = RHICapabilities::kMinComputeWorkGroupInvocations;
-        probe._maxComputeWorkGroupSizeX                = RHICapabilities::kMinComputeWorkGroupInvocations;
-        probe._maxPerStageDescriptorStorageBuffers     = Probe::kMinPerStageStorageBuffers;
-        probe._maxPushConstantsSize                    = Probe::kPushConstantBytes;
-        probe._maxColorAttachments                     = kMaxColorAttachments;
-        probe._maxPerStageUpdateAfterBindSampledImages = shaderslot::bindless::kVkTextureCount;
-        probe._maxSetUpdateAfterBindSampledImages      = shaderslot::bindless::kVkTextureCount;
-        probe._maxPerStageUpdateAfterBindStorageImages = shaderslot::bindless::kVkStorageImageCount;
-        probe._maxSetUpdateAfterBindStorageImages      = shaderslot::bindless::kVkStorageImageCount;
-        probe._limits                                  = RHIDeviceLimits{}; // 기본값이 하한이다
-        probe._subgroupSupportedStages                 = Probe::kShaderStageCompute;
-        probe._subgroupSupportedOperations             = Probe::kSubgroupBasic | Probe::kSubgroupBallot;
-        probe._driverID                                = 1; // VK_DRIVER_ID_AMD_PROPRIETARY
-        probe._bMultiDrawIndirect                      = SW_TRUE;
+        probe._maxComputeWorkGroupInvocations             = RHICapabilities::kMinComputeWorkGroupInvocations;
+        probe._maxComputeWorkGroupSizeX                   = RHICapabilities::kMinComputeWorkGroupInvocations;
+        probe._maxPerStageDescriptorStorageBuffers        = Probe::kMinPerStageStorageBuffers;
+        probe._maxSetUniformBuffersDynamic                = Probe::kMinSetUniformBuffersDynamic;
+        probe._maxSetUpdateAfterBindUniformBuffersDynamic = Probe::kMinSetUniformBuffersDynamic;
+        probe._minUniformBufferOffsetAlignment            = constant::render::kConstantBufferAlignment; // 명세 상한 256
+        probe._maxPushConstantsSize                       = Probe::kPushConstantBytes;
+        probe._maxColorAttachments                        = kMaxColorAttachments;
+        probe._maxPerStageUpdateAfterBindSampledImages    = shaderslot::bindless::kVkTextureCount;
+        probe._maxSetUpdateAfterBindSampledImages         = shaderslot::bindless::kVkTextureCount;
+        probe._maxPerStageUpdateAfterBindStorageImages    = shaderslot::bindless::kVkStorageImageCount;
+        probe._maxSetUpdateAfterBindStorageImages         = shaderslot::bindless::kVkStorageImageCount;
+        probe._limits                                     = RHIDeviceLimits{}; // 기본값이 하한이다
+        probe._subgroupSupportedStages                    = Probe::kShaderStageCompute;
+        probe._subgroupSupportedOperations                = Probe::kSubgroupBasic | Probe::kSubgroupBallot;
+        probe._driverID                                   = 1; // VK_DRIVER_ID_AMD_PROPRIETARY
+        probe._bMultiDrawIndirect                         = SW_TRUE;
         return probe;
     }
 } // namespace
@@ -615,6 +618,26 @@ SW_TEST_CASE( VulkanPhysicalDeviceProbeTest, RejectsDeviceBelowFloor )
     probe                                      = makeFloorProbe();
     probe._maxPerStageDescriptorStorageBuffers = Probe::kMinPerStageStorageBuffers - 1;
     SW_EXPECT_TRUE( probe.findMissingRequirement() != nullptr );
+
+    // 상수 칸은 동적 UBO 다. 세트당 동적 UBO 수가 b 칸 수보다 적거나, 엔진 정렬(256)이 장치 정렬의 배수가 아니면 동적 오프셋을 걸 수 없다.
+    probe                              = makeFloorProbe();
+    probe._maxSetUniformBuffersDynamic = Probe::kMinSetUniformBuffersDynamic - 1;
+    SW_EXPECT_TRUE( probe.findMissingRequirement() != nullptr );
+    probe                                             = makeFloorProbe();
+    probe._maxSetUpdateAfterBindUniformBuffersDynamic = Probe::kMinSetUniformBuffersDynamic - 1;
+    SW_EXPECT_TRUE( probe.findMissingRequirement() != nullptr );
+
+    probe                                  = makeFloorProbe();
+    probe._minUniformBufferOffsetAlignment = 16; // 데스크톱 GPU 흔한 값 — 256 을 나눈다
+    SW_EXPECT_TRUE( probe.isConstantBufferAlignmentAccepted() );
+    SW_EXPECT_TRUE( probe.findMissingRequirement() == nullptr );
+    probe._minUniformBufferOffsetAlignment = 512;
+    SW_EXPECT_FALSE( probe.isConstantBufferAlignmentAccepted() );
+    SW_EXPECT_TRUE( probe.findMissingRequirement() != nullptr );
+    probe._minUniformBufferOffsetAlignment = 96; // 256 을 나누지 않는다
+    SW_EXPECT_FALSE( probe.isConstantBufferAlignmentAccepted() );
+    probe._minUniformBufferOffsetAlignment = 0; // 질의하지 않은 값
+    SW_EXPECT_FALSE( probe.isConstantBufferAlignmentAccepted() );
 
     probe                                      = makeFloorProbe();
     probe._limits._maxComputeSharedMemoryBytes = RHIDeviceLimits::kMinComputeSharedMemoryBytes - 4; // 쿠커가 허락한 groupshared 를 다 받지 못한다
