@@ -279,14 +279,14 @@ namespace sw
         /** @brief 칸이 모두 같으면 true 입니다. */
         [[nodiscard]] bool operator==( const RenderState& other ) const noexcept;
         [[nodiscard]] bool operator!=( const RenderState& other ) const noexcept { return ( *this == other ) == false; }
-        /** @brief 칸 전체의 해시입니다. 칸을 더해도 따라온다. */
+        /** @brief 칸마다 접은 해시입니다. 실수 칸은 -0 · NaN 을 맞추고 남는 비트는 넣지 않는다. 칸을 더하면 `RenderStateInternal::foldFixedExceptFloat` 에도 더한다. */
         [[nodiscard]] uint64 computeHash() const noexcept;
         /** @brief 모든 렌더 타깃의 블렌드를 @p target 으로 둡니다. */
         void setAllBlendTargets( const BlendTargetState& target ) noexcept;
         /** @brief 한 타깃이라도 블렌드가 켜져 있으면 true 입니다. */
         [[nodiscard]] bool isAnyBlendEnabled() const noexcept;
     };
-    static_assert( sizeof( RenderState ) == sizeof( FixedRenderState ) + sizeof( BlendTargetState ) * kMaxColorAttachments, "RenderState is hashed as bytes - it must have no padding" );
+    static_assert( sizeof( RenderState ) == sizeof( FixedRenderState ) + sizeof( BlendTargetState ) * kMaxColorAttachments, "RenderState is compared as bytes - it must have no padding" );
 
     /**
      * @enum OpaqueDrawBand
@@ -305,7 +305,7 @@ namespace sw
      * @struct RenderStateOverride
      * @brief 패스의 렌더 상태 위에 머티리얼이 적은 칸만 덮는 값입니다. 적지 않은 칸은 패스의 것이 남습니다.
      * @details 어느 칸을 적었는지는 칸마다 "적지 않음" 값을 두는 대신 비트 마스크로 든다. 같은 XML 을 0 으로 채운 값과 1 로 채운 값 위에 읽어 두 값이 같은 비트가 곧 적은 칸이다
-     *          (`makeFromReads`). 그래서 enum 에 `Inherit` 같은 값이 들어가 백엔드까지 새지 않고, 칸을 더해도 읽기 · 합치기 · 해시 · 쓰기가 그대로 따라온다.
+     *          (`makeFromReads`). 그래서 enum 에 `Inherit` 같은 값이 들어가 백엔드까지 새지 않고, 칸을 더해도 읽기 · 합치기 · 쓰기가 그대로 따라온다(해시는 칸마다 접으므로 `computeHash` 에 더한다).
      *          언리얼 머티리얼 인스턴스의 Base Property Overrides(칸마다 켜는 체크) 자리다.
      */
     struct SW_API RenderStateOverride

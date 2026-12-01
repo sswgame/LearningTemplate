@@ -20,7 +20,6 @@
 - 적은 색 경계 남은 칸: 정점 색으로 굽는 `FractureSettings::_interiorColor`(모델 meta 3 곳 · 임포트 해시가 바뀌어 다시 굽는다), `ProjectileDef::_tracerColor` · `InteractionCatalog.h` 의 `_highlightColor` · `ShooterPlayerComponent::_muzzleFlashColor` · `PoseAfterimageComponent::_color` · `SurfaceKindTable::_effectColor` · `LensFlareAsset::_color` · `SkinLayerCatalog` 두 칸. 칸마다 읽는 곳이 sRGB 를 푸는지(머티리얼 색 매개변수 · 인스턴스 색) HDR 선형인지 보고 Meta=Color 를 달거나 툴팁에 선형이라 적는다.
 - `.meta` 산출물 표 쓰기를 사람이 돌린 임포트로 좁힌다(읽기 쪽 파생 GUID 는 끝). `syncOutputTable` 의 Apply 쓰기를 `AssetImportSummary` 의 대기 줄로 바꾸고, `AssetImportEntry` 는 `CommandLine::isAutomatedRun()` 이 아닐 때만 쓴다(고정 단계 `Import.assets` 는 `-unattended` 라 쓰지 않고 `ToolCheck.imports` 가 모자란 표를 알린다). 에디터 핫 리로드(`importSources`)는 그대로 쓴다. 단위 테스트: 자동 실행 Apply 임포트 뒤 `.meta` 바이트가 그대로다.
 - 결정성: passvisibility · serializepasses(단계 둘짜리 프로세스에서만 4 화소), shooter3d_hitdecals, hitdecalbody · skycloudshadow, 같은 입력의 넷 교전 결과 차이. 후보: GPUTransparentSorter 동률 처리, 포인터 키 `unordered_map` 을 도는 렌더 경로. GPUSceneBuilder 정렬 단위 테스트를 더한다.
-- 상태 해시 남은 틈: 실수 성분 구조체(float3 · quaternion · `PlacementInstance` · `RenderState`)의 주소는 바이트열 `Hash::compute` 를 지난다. 형식으로 가려낼 표지(벡터 형식의 성분 형식 별칭)를 세우거나 쓰는 곳(Foliage · RenderState)을 칸마다 섞는다.
 
 ### 0.3 단일화(묶음마다 착수 전에 코드로 다시 센다)
 

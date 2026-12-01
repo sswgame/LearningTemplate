@@ -106,12 +106,20 @@ namespace sw
         static constexpr uint32 kSeed32 = 2166136261u;
 
         /**
-         * @brief 바이트열의 해시입니다. 바이트를 낮은 주소부터 하나씩 섞는다.
-         * @details 객체의 바이트가 곧 입력이라 패딩이 있는 구조체에는 쓰지 않는다. FNV 는 `float32*` · `float64*` 와 포인터 칸의 주소(`T**`)를 받지 않는다
-         *          (실수는 `Hasher::add` 가 -0 · NaN 을 맞춰 섞는다). CRC32 는 깨짐 검사라 바이트를 가리지 않는다. 빈 입력 · 널은 빈 입력의 해시다.
-         *          빈틈: 실수 성분 구조체(float3 같은)의 주소는 형식으로 가려내지 못해 받는다. 결정성 해시에는 `Hasher::add` 로 성분을 넣는다.
+         * @brief 바이트열 FNV 해시가 받는 형식이면 true 입니다. 같은 값이 늘 같은 바이트인 형식(정수 · 열거 · 패딩 없는 정수 구조체)이고 포인터가 아니다.
+         * @details `std::has_unique_object_representations` 는 실수와 실수 칸 · 패딩이 있는 구조체에서 false 다. `void` 도 false 라 바이트는 `uint8*` 로 넘긴다.
          */
-        template <HashAlgorithm Algorithm = HashAlgorithm::FNV1a64, typename T, std::enable_if_t<Algorithm != HashAlgorithm::Local, int> = 0>
+        template <typename T>
+        static constexpr bool kHasUniqueBytes = std::has_unique_object_representations_v<T> && std::is_pointer_v<T> == false;
+
+        /**
+         * @brief 바이트열의 해시입니다. 바이트를 낮은 주소부터 하나씩 섞는다.
+         * @details FNV 는 같은 값이 같은 바이트인 형식(`kHasUniqueBytes`)만 받는다. 실수 · 실수 성분 구조체(float3 · quaternion)는 -0/+0 과 NaN 비트가,
+         *          패딩이 있는 구조체는 채움 바이트가 값과 무관하게 해시를 가르므로 컴파일되지 않는다. 그런 형식은 `Hasher::add` 로 칸마다 넣는다.
+         *          포인터 칸의 주소(`T**`)도 받지 않는다(값이 프로세스마다 다르다). CRC32 는 깨짐 검사라 바이트를 가리지 않는다. 빈 입력 · 널은 빈 입력의 해시다.
+         */
+        template <HashAlgorithm Algorithm                                                                                                                 = HashAlgorithm::FNV1a64, typename T,
+                  std::enable_if_t<Algorithm != HashAlgorithm::Local && (Algorithm == HashAlgorithm::CRC32 || kHasUniqueBytes<std::remove_cv_t<T>>), int> = 0>
         [[nodiscard]] static ValueType<Algorithm> compute( const T* pData, const size_t byteCount ) noexcept
         {
             if constexpr ( Algorithm == HashAlgorithm::CRC32 )
@@ -128,8 +136,6 @@ namespace sw
             }
             else
             {
-                static_assert( std::is_floating_point_v<std::remove_cv_t<T>> == false && std::is_pointer_v<std::remove_cv_t<T>> == false,
-                               "실수는 Hasher::add 로 -0 · NaN 을 맞춰 섞고, 포인터 값은 프로세스마다 달라 바이트로 섞지 않는다" );
                 return rawBytes<ValueType<Algorithm>>( pData, byteCount, kSeed<Algorithm> );
             }
         }
