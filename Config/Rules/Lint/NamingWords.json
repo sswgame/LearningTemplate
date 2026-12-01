@@ -8191,45 +8191,19 @@
     },
     "msg": {
       "paths": [
-        "Source/Core/TestFramework/TestCaseRegistration.h",
-        "Source/Engine/Window/Windows/Win32Window.cpp",
-        "Source/EngineDev/Config/Tests/TestGameAutoplay.cpp",
-        "Source/GameFramework/Kits/Feature/Online/Account/Server/Tests/TestAccountServiceDesc.cpp"
+        "Source/Core/TestFramework/TestCaseRegistration.h"
       ],
       "hint": "줄임말은 풀어 쓴다(message) — 표준 · 바깥 철자(std 별칭 · ImGui · SPIR-V · 블렌드 계수 · D-Bus)와 테스트 매크로 · 서식 도우미 Fmt 가 든 파일만(낱말 통일 줄임말)"
     },
     "src": {
       "paths": [
-        "Source/Engine/Graphics/RenderState/RenderState.h",
-        "Source/Editor/Common/Commands/Scene/EditorSceneCommands.cpp",
-        "Source/Engine/Graphics/RHI/DX/DX12/D3D12RHICommandContext.cpp",
-        "Source/Engine/Graphics/RHI/DX/DX12/D3D12RHIDeviceResources.cpp",
-        "Source/Engine/Graphics/RHI/IRHICommandContext.cpp",
-        "Source/Engine/Graphics/RHI/IRHICommandContext.h",
-        "Source/Engine/Graphics/RHI/IRHICommandList.h",
-        "Source/Engine/Graphics/RHI/RHIBufferDesc.h",
-        "Source/Engine/Graphics/RHI/RHICheckedTextureBlit.cpp",
-        "Source/Engine/Graphics/RHI/RHICheckedTextureBlit.h",
-        "Source/Engine/Graphics/RHI/Vulkan/VulkanRHICommandContext.cpp",
-        "Source/Engine/Reflection/Tests/TestReflectionLayout.cpp",
-        "Source/Engine/Renderer/Frame/Execute/FrameRecorderPasses.cpp",
-        "Source/Engine/Serialization/Compose/AssetComposer.cpp",
-        "Source/Engine/Serialization/Inherit/DataCatalogInheritance.cpp",
-        "Source/Engine/Serialization/XML/XMLDocument.cpp",
-        "Source/Core/Network/Message/Tests/TestNetCompressionDesc.cpp"
+        "Source/Engine/Graphics/RenderState/RenderState.h"
       ],
       "hint": "줄임말은 풀어 쓴다(source) — 표준 · 바깥 철자(std 별칭 · ImGui · SPIR-V · 블렌드 계수 · D-Bus)와 테스트 매크로 · 서식 도우미 Fmt 가 든 파일만(낱말 통일 줄임말)"
     },
     "dst": {
       "paths": [
-        "Source/Engine/Graphics/RenderState/RenderState.h",
-        "Source/Engine/Graphics/RHI/IRHICommandContext.cpp",
-        "Source/Engine/Graphics/RHI/IRHICommandContext.h",
-        "Source/Engine/Graphics/RHI/IRHICommandList.h",
-        "Source/Engine/Graphics/RHI/RHIBufferDesc.h",
-        "Source/Engine/Graphics/RHI/RHICheckedTextureBlit.cpp",
-        "Source/Engine/Graphics/RHI/RHICheckedTextureBlit.h",
-        "Source/Core/Network/Message/Tests/TestNetCompressionDesc.cpp"
+        "Source/Engine/Graphics/RenderState/RenderState.h"
       ],
       "hint": "줄임말은 풀어 쓴다(destination) — 표준 · 바깥 철자(std 별칭 · ImGui · SPIR-V · 블렌드 계수 · D-Bus)와 테스트 매크로 · 서식 도우미 Fmt 가 든 파일만(낱말 통일 줄임말)"
     },
@@ -8243,21 +8217,7 @@
     },
     "pos": {
       "paths": [
-        "Source/Editor/Common/Input/EditorImGuiInputGuard.h",
-        "Source/Core/Math/Tests/TestMath.cpp",
-        "Source/Core/String/fixed_string.h",
-        "Source/Core/String/formatString.h",
-        "Source/Editor/Common/Input/EditorAutomationInput.cpp",
-        "Source/Engine/Object/Component/SceneComponent.cpp",
-        "Source/Engine/Object/Component/SceneComponent.h",
-        "Source/GameFramework/Client/Marker/DamageNumberComponent.cpp",
-        "Source/GameFramework/Kits/Genre/Action/ActionCombat/ActionCombatRoom.h",
-        "Source/Editor/Common/GUI/Tests/EditorGUISelfTests.cpp",
-        "Source/Editor/Common/GUI/Tests/EditorSelfTestProbe.cpp",
-        "Source/Editor/Common/Input/Tests/EditorAutomationInputSelfTests.cpp",
-        "Source/Editor/Panels/Scene/Tests/EditorDevToolsSelfTests.cpp",
-        "Source/Editor/Panels/Scene/Tests/SceneSelfTests.cpp",
-        "Source/Editor/Panels/Tests/PanelToolWindowSelfTests.cpp"
+        "Source/Editor/Common/Input/EditorImGuiInputGuard.h"
       ],
       "hint": "줄임말은 풀어 쓴다(position) — 표준 · 바깥 철자(std 별칭 · ImGui · SPIR-V · 블렌드 계수 · D-Bus)와 테스트 매크로 · 서식 도우미 Fmt 가 든 파일만(낱말 통일 줄임말)"
     },
@@ -8272,11 +8232,7 @@
       "hint": "줄임말은 풀어 쓴다(argument) — 표준 · 바깥 철자(std 별칭 · ImGui · SPIR-V · 블렌드 계수 · D-Bus)와 테스트 매크로 · 서식 도우미 Fmt 가 든 파일만(낱말 통일 줄임말)"
     },
     "idx": {
-      "paths": [
-        "Source/Core/Diagnostics/MemoryProfiler.cpp",
-        "Source/Editor/Panels/ContentBrowser/ContentBrowserPanel.cpp",
-        "Source/Editor/Panels/Scene/Tests/SceneSelfTests.cpp"
-      ],
+      "paths": [],
       "hint": "줄임말은 풀어 쓴다(index) — 낱말 하나인 지역 이름 · 표준 · 바깥 이름이 든 파일만(낱말 통일 줄임말)"
     },
     "buf": {
@@ -8295,24 +8251,7 @@
       "hint": "줄임말은 풀어 쓴다(pointer) — 표준 · 바깥 철자(std 별칭 · ImGui · SPIR-V · 블렌드 계수 · D-Bus)와 테스트 매크로 · 서식 도우미 Fmt 가 든 파일만(낱말 통일 줄임말)"
     },
     "obj": {
-      "paths": [
-        "Source/Editor/Automation/EditorWorkspaceWatches.cpp",
-        "Source/Editor/Common/GUI/Panel/Model/EditorPreviewPanelScene.cpp",
-        "Source/Editor/Common/Workspace/EditorWorkspaceSubsystem.cpp",
-        "Source/Editor/Common/Workspace/EditorWorkspaceSubsystem.h",
-        "Source/Editor/Common/Workspace/Play/EditorPlaySessionSubsystem.cpp",
-        "Source/Editor/Common/Workspace/Selection/EditorSelectionSubsystem.cpp",
-        "Source/Editor/Common/Workspace/Selection/EditorSelectionSubsystem.h",
-        "Source/Editor/Panels/Scene/Model/HierarchyViewModel.cpp",
-        "Source/Editor/Viewport/Model/EditorViewportPickViewModel.cpp",
-        "Source/Engine/Object/GameObject/GameObjectManager.cpp",
-        "Source/Engine/Object/GameObject/GameObjectManager.inl",
-        "Source/Engine/Object/GameObject/GameObjectRegistry.cpp",
-        "Source/Engine/Object/GameObject/GameObjectRegistry.h",
-        "Source/Engine/Scene/Scene.cpp",
-        "Source/GameFramework/Runtime/Foundation/Save/GameStateSnapshot.cpp",
-        "Source/Programs/ReflectionParser/Config/ParserConfig.cpp"
-      ],
+      "paths": [],
       "hint": "줄임말은 풀어 쓴다(object) — 낱말 하나인 지역 이름 · 표준 · 바깥 이름이 든 파일만(낱말 통일 줄임말)"
     },
     "mem": {
@@ -8324,20 +8263,11 @@
       "hint": "줄임말은 풀어 쓴다(current) — 모두 풀었다. 어디서도 받지 않는다(낱말 통일 줄임말)"
     },
     "elem": {
-      "paths": [
-        "Source/Editor/Panels/Scene/Tests/EditorDevToolsSelfTests.cpp",
-        "Source/Editor/Panels/Scene/Tests/SceneSelfTests.cpp"
-      ],
+      "paths": [],
       "hint": "줄임말은 풀어 쓴다(element) — 낱말 하나인 지역 이름 · 표준 · 바깥 이름이 든 파일만(낱말 통일 줄임말)"
     },
     "tex": {
-      "paths": [
-        "Source/Engine/Graphics/RHI/GL/OpenGLRHIDeviceResources.cpp",
-        "Source/Engine/Graphics/RHI/Vulkan/VulkanRHIDevice.cpp",
-        "Source/Engine/Renderer/Frame/Execute/FrameRecorderDraw.cpp",
-        "Source/Editor/Panels/Scene/Tests/EditorDevToolsSelfTests.cpp",
-        "Source/Editor/Panels/Scene/Tests/SceneSelfTests.cpp"
-      ],
+      "paths": [],
       "hint": "줄임말은 풀어 쓴다(texture) — 낱말 하나인 지역 이름 · 표준 · 바깥 이름이 든 파일만(낱말 통일 줄임말)"
     }
   },
