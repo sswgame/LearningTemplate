@@ -45,7 +45,6 @@
 - 낱말 통일 물결: 낱말 표 `_concepts` 를 개념마다 한 낱말로 넓혀(D19) 허용 낱말끼리의 겹침을 막고, NamingCpp "용어" 표 · 조사 D2~D16 대로 바꾼다(흐름 동사 · 지우기 · 찾기 · 감시 값 `read…` 536 · 갱신 · 등록 · set/apply · `are` → is · 설정 접미 · folder 대 directory · 줄임말 약 680).
 - 에디터 Job 파일 · Commands 값 형식을 층 껍데기에 맞는 자리로 옮긴다.
 - 원장 자산 id string 칸(`LedgerBalance` · `GuildStorageItem` 과 그 아래 칸 · `TradeSessionRecord` · 리더보드 보상 등급 · `LedgerAuditReport` · `Ledger.h` 레코드)을 `LedgerAssetID` 로, SRPG 리터럴을 상수로 옮긴다(R6).
-- FrameClock 후보를 정리한다(R3). test_tool_policy.py 가 Verify.json 을 직접 읽지 않게 한다(R5).
 
 ## 4. 리플레이
 
