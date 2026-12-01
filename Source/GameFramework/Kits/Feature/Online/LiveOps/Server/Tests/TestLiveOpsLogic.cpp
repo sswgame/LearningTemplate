@@ -15,10 +15,10 @@ using namespace sw;
 
 namespace
 {
-    constexpr int64     kStartMs = 1700000000000ll;
-    constexpr int64     kEndMs   = kStartMs + 3600000;
-    constexpr AccountID kGM      = 7;
-    constexpr AccountID kPlayer  = 11;
+    constexpr UnixMilliseconds kStart{ 1700000000000ll };
+    constexpr UnixMilliseconds kEnd    = kStart + Duration::fromMilliseconds( 3600000 );
+    constexpr AccountID        kGM     = 7;
+    constexpr AccountID        kPlayer = 11;
 
     /** @brief 늘 허락하는 가드입니다(등급 확인은 Admin 키트의 테스트가 본다). */
     class AllowGuard final : public IServiceWriteGuard
@@ -60,15 +60,15 @@ namespace
         }
 
         /** @brief 틱 하나를 돌리고 저장소 완료를 받습니다. */
-        void update( int64 nowMs )
+        void update( UnixMilliseconds nowMs )
         {
-            _service.update( UnixMilliseconds{ nowMs } );
+            _service.update( nowMs );
             poll();
         }
 
-        LiveOpsServiceResult put( const LiveEventDef& definition, int64 nowMs = kStartMs )
+        LiveOpsServiceResult put( const LiveEventDef& definition, UnixMilliseconds nowMs = kStart )
         {
-            _service.putEvent( definition, makeGM(), "memo", UnixMilliseconds{ nowMs }, 5 );
+            _service.putEvent( definition, makeGM(), "memo", nowMs, 5 );
             poll();
             return takeResult();
         }
@@ -81,10 +81,10 @@ namespace
             return listCompletion.empty() ? LiveOpsServiceResult::fail( OnlineError::kUnavailable ) : listCompletion[0]._result;
         }
 
-        vector<LiveEventState> active( string_view region, int64 nowMs, bool bClientOnly = true ) const
+        vector<LiveEventState> active( string_view region, UnixMilliseconds nowMs, bool bClientOnly = true ) const
         {
             vector<LiveEventState> listEvent;
-            _service.computeActiveEvents( kPlayer, region, 0, UnixMilliseconds{ nowMs }, bClientOnly, listEvent );
+            _service.computeActiveEvents( kPlayer, region, 0, nowMs, bClientOnly, listEvent );
             return listEvent;
         }
 
@@ -124,8 +124,8 @@ namespace
             LiveEventDef definition;
             definition._eventID = string( eventID );
             definition._kind    = "shop_sale";
-            definition._start   = UnixMilliseconds{ kStartMs };
-            definition._end     = UnixMilliseconds{ kEndMs };
+            definition._start   = kStart;
+            definition._end     = kEnd;
             return definition;
         }
 
@@ -139,15 +139,15 @@ SW_TEST_CASE( LiveOpsLogicTest, PutReloadRemove )
     LiveOpsFixture rig;
     SW_EXPECT_TRUE( rig.put( LiveOpsTestUtil::makeEvent() ) == LiveOpsResult::Ok );
     SW_EXPECT_EQUAL( 1, rig._database.countRecords( ServiceAuditLog::getTable() ) );
-    rig.update( kStartMs );
-    const vector<LiveEventState> listOpen = rig.active( "kr", kStartMs );
+    rig.update( kStart );
+    const vector<LiveEventState> listOpen = rig.active( "kr", kStart );
     SW_REQUIRE_EQUAL( size_t( 1 ), listOpen.size() );
     SW_EXPECT_EQUAL( string( "spring.sale" ), listOpen[0]._eventID );
-    SW_EXPECT_EQUAL( kEndMs, listOpen[0]._windowEnd.count() );
-    SW_EXPECT_TRUE( rig.active( "kr", kStartMs - 1 ).empty() );
-    SW_EXPECT_TRUE( rig.active( "kr", kEndMs ).empty() ); // 반열림이다
-    SW_EXPECT_TRUE( rig._service.isEventActive( "spring.sale", kPlayer, "kr", 0, UnixMilliseconds{ kStartMs } ) );
-    SW_EXPECT_FALSE( rig._service.isEventActive( "none", kPlayer, "kr", 0, UnixMilliseconds{ kStartMs } ) );
+    SW_EXPECT_EQUAL( kEnd, listOpen[0]._windowEnd.count() );
+    SW_EXPECT_TRUE( rig.active( "kr", kStart - Duration::fromMilliseconds( 1 ) ).empty() );
+    SW_EXPECT_TRUE( rig.active( "kr", kEnd ).empty() ); // 반열림이다
+    SW_EXPECT_TRUE( rig._service.isEventActive( "spring.sale", kPlayer, "kr", 0, kStart ) );
+    SW_EXPECT_FALSE( rig._service.isEventActive( "none", kPlayer, "kr", 0, kStart ) );
 
     const uint64 hashBefore = rig._database.computeContentHash();
     LiveEventDef bad        = LiveOpsTestUtil::makeEvent();
@@ -155,16 +155,16 @@ SW_TEST_CASE( LiveOpsLogicTest, PutReloadRemove )
     SW_EXPECT_TRUE( rig.put( bad ).hasError( OnlineError::kInvalidRequest ) );
     SW_EXPECT_EQUAL( hashBefore, rig._database.computeContentHash() );
 
-    rig._service.removeEvent( "none", makeGM(), "m", UnixMilliseconds{ kStartMs }, 6 );
+    rig._service.removeEvent( "none", makeGM(), "m", kStart, 6 );
     rig.poll();
     SW_EXPECT_TRUE( rig.takeResult() == LiveOpsResult::NotFound );
-    rig._service.removeEvent( "Bad Id", makeGM(), "m", UnixMilliseconds{ kStartMs }, 6 );
+    rig._service.removeEvent( "Bad Id", makeGM(), "m", kStart, 6 );
     SW_EXPECT_TRUE( rig.takeResult().hasError( OnlineError::kInvalidRequest ) );
-    rig._service.removeEvent( "spring.sale", makeGM(), "m", UnixMilliseconds{ kStartMs }, 6 );
+    rig._service.removeEvent( "spring.sale", makeGM(), "m", kStart, 6 );
     rig.poll();
     SW_EXPECT_TRUE( rig.takeResult() == LiveOpsResult::Ok );
-    rig.update( kStartMs );
-    SW_EXPECT_TRUE( rig.active( "kr", kStartMs ).empty() );
+    rig.update( kStart );
+    SW_EXPECT_TRUE( rig.active( "kr", kStart ).empty() );
 }
 
 /** @brief [LiveOpsLogicTest] 저장소 실패: 쓰기는 Unavailable 이고, 읽기 실패는 이전 목록을 둔 채 다음 주기에 다시 읽는다 */
@@ -174,12 +174,12 @@ SW_TEST_CASE( LiveOpsLogicTest, StoreFailuresKeepPreviousState )
     rig._database.armFault( ServiceStoreFault::RejectCommit );
     SW_EXPECT_TRUE( rig.put( LiveOpsTestUtil::makeEvent() ).hasError( OnlineError::kUnavailable ) );
     SW_EXPECT_TRUE( rig.put( LiveOpsTestUtil::makeEvent() ) == LiveOpsResult::Ok );
-    rig.update( kStartMs );
-    SW_EXPECT_EQUAL( size_t( 1 ), rig.active( "kr", kStartMs ).size() );
+    rig.update( kStart );
+    SW_EXPECT_EQUAL( size_t( 1 ), rig.active( "kr", kStart ).size() );
 
     rig._database.armFault( ServiceStoreFault::RejectRead );
-    rig.update( kStartMs + LiveOpsBus::kReloadPeriod.toMilliseconds() );
-    SW_EXPECT_EQUAL( size_t( 1 ), rig.active( "kr", kStartMs ).size() );
+    rig.update( kStart + LiveOpsBus::kReloadPeriod );
+    SW_EXPECT_EQUAL( size_t( 1 ), rig.active( "kr", kStart ).size() );
     SW_EXPECT_EQUAL( 0, rig._service.getPendingCount() );
 }
 
@@ -187,20 +187,20 @@ SW_TEST_CASE( LiveOpsLogicTest, StoreFailuresKeepPreviousState )
 SW_TEST_CASE( LiveOpsLogicTest, StateChangeFiresOnOpenAndClose )
 {
     LiveOpsFixture rig;
-    rig.update( kStartMs - 2 );
+    rig.update( kStart - Duration::fromMilliseconds( 2 ) );
     SW_EXPECT_FALSE( rig._service.takeStateChange() ); // 빈 상태는 알리지 않는다
 
     SW_EXPECT_TRUE( rig.put( LiveOpsTestUtil::makeEvent() ) == LiveOpsResult::Ok );
-    rig.update( kStartMs - 1 );
+    rig.update( kStart - Duration::fromMilliseconds( 1 ) );
     SW_EXPECT_FALSE( rig._service.takeStateChange() ); // 아직 창 밖이다
 
-    rig.update( kStartMs );
+    rig.update( kStart );
     SW_EXPECT_TRUE( rig._service.takeStateChange() );
     SW_EXPECT_FALSE( rig._service.takeStateChange() );
-    rig.update( kStartMs + LiveOpsBus::kReloadPeriod.toMilliseconds() );
+    rig.update( kStart + LiveOpsBus::kReloadPeriod );
     SW_EXPECT_FALSE( rig._service.takeStateChange() );
 
-    rig.update( kEndMs );
+    rig.update( kEnd );
     SW_EXPECT_TRUE( rig._service.takeStateChange() );
 }
 
@@ -214,19 +214,19 @@ SW_TEST_CASE( LiveOpsLogicTest, StartPushOncePerWindow )
     SW_EXPECT_TRUE( rig.put( withPush ) == LiveOpsResult::Ok );
     SW_EXPECT_TRUE( rig.put( LiveOpsTestUtil::makeEvent( "no.push" ) ) == LiveOpsResult::Ok );
 
-    rig.update( kStartMs );
-    rig.update( kStartMs + 1 );
+    rig.update( kStart );
+    rig.update( kStart + Duration::fromMilliseconds( 1 ) );
     vector<LiveEventStart> listStart;
     rig._service.takeStartedEvents( listStart );
     SW_REQUIRE_EQUAL( size_t( 1 ), listStart.size() );
     SW_EXPECT_EQUAL( string( "with.push" ), listStart[0]._eventID );
     SW_EXPECT_EQUAL( string( "push.title.key" ), listStart[0]._message._titleKey );
-    SW_EXPECT_EQUAL( kEndMs, listStart[0]._windowEnd.count() );
+    SW_EXPECT_EQUAL( kEnd, listStart[0]._windowEnd.count() );
     SW_REQUIRE_EQUAL( size_t( 1 ), listStart[0]._listRegion.size() );
 
     LiveOpsFixture late;
     SW_EXPECT_TRUE( late.put( withPush ) == LiveOpsResult::Ok );
-    late.update( kStartMs + LiveOpsPush::kStartGrace.toMilliseconds() + 1 );
+    late.update( kStart + LiveOpsPush::kStartGrace + Duration::fromMilliseconds( 1 ) );
     listStart.clear();
     late._service.takeStartedEvents( listStart );
     SW_EXPECT_TRUE( listStart.empty() );
@@ -242,11 +242,11 @@ SW_TEST_CASE( LiveOpsLogicTest, AudienceFilters )
     hidden._bClientVisible = SW_FALSE;
     SW_EXPECT_TRUE( rig.put( regional ) == LiveOpsResult::Ok );
     SW_EXPECT_TRUE( rig.put( hidden ) == LiveOpsResult::Ok );
-    rig.update( kStartMs );
+    rig.update( kStart );
 
-    SW_EXPECT_EQUAL( size_t( 1 ), rig.active( "kr", kStartMs ).size() );
-    SW_EXPECT_TRUE( rig.active( "eu", kStartMs ).empty() );
-    SW_EXPECT_EQUAL( size_t( 2 ), rig.active( "kr", kStartMs, false ).size() );
+    SW_EXPECT_EQUAL( size_t( 1 ), rig.active( "kr", kStart ).size() );
+    SW_EXPECT_TRUE( rig.active( "eu", kStart ).empty() );
+    SW_EXPECT_EQUAL( size_t( 2 ), rig.active( "kr", kStart, false ).size() );
 }
 
 /** @brief [LiveOpsLogicTest] '@' 값: 원격 설정의 글로 풀고, 없는 키는 경고하고 그대로 둔다. 일반 값은 그대로다 */
@@ -260,7 +260,7 @@ SW_TEST_CASE( LiveOpsLogicTest, ParametersResolveRemoteConfig )
     definition._listParameter.push_back( LiveOpsTestUtil::makeParameter( "missing", "@no.such.key" ) );
     definition._listParameter.push_back( LiveOpsTestUtil::makeParameter( "plain", "literal" ) );
     SW_EXPECT_TRUE( rig.put( definition ) == LiveOpsResult::Ok );
-    rig.update( kStartMs );
+    rig.update( kStart );
 
     string value;
     SW_REQUIRE_TRUE( rig._service.findParameter( "spring.sale", "percent", value ) );
@@ -278,19 +278,19 @@ SW_TEST_CASE( LiveOpsLogicTest, KillSwitchHidesEverything )
 {
     LiveOpsFixture rig;
     SW_EXPECT_TRUE( rig.put( LiveOpsTestUtil::makeEvent() ) == LiveOpsResult::Ok );
-    rig.update( kStartMs );
+    rig.update( kStart );
     (void)rig._service.takeStateChange();
 
     rig.setKillSwitch( false );
-    rig.update( kStartMs + 1 );
+    rig.update( kStart + Duration::fromMilliseconds( 1 ) );
     SW_EXPECT_TRUE( rig._service.takeStateChange() );
-    SW_EXPECT_TRUE( rig.active( "kr", kStartMs + 1 ).empty() );
-    SW_EXPECT_FALSE( rig._service.isEventActive( "spring.sale", kPlayer, "kr", 0, UnixMilliseconds{ kStartMs + 1 } ) );
+    SW_EXPECT_TRUE( rig.active( "kr", kStart + Duration::fromMilliseconds( 1 ) ).empty() );
+    SW_EXPECT_FALSE( rig._service.isEventActive( "spring.sale", kPlayer, "kr", 0, kStart + Duration::fromMilliseconds( 1 ) ) );
 
     rig.setKillSwitch( true );
-    rig.update( kStartMs + 2 );
+    rig.update( kStart + Duration::fromMilliseconds( 2 ) );
     SW_EXPECT_TRUE( rig._service.takeStateChange() );
-    SW_EXPECT_EQUAL( size_t( 1 ), rig.active( "kr", kStartMs + 2 ).size() );
+    SW_EXPECT_EQUAL( size_t( 1 ), rig.active( "kr", kStart + Duration::fromMilliseconds( 2 ) ).size() );
 }
 
 /** @brief [LiveOpsLogicTest] JSON 입구: 같은 규칙으로 저장하고 내보낸 JSON 을 다시 넣어도 같다. 깨진 JSON 은 Invalid 다 */
@@ -300,16 +300,16 @@ SW_TEST_CASE( LiveOpsLogicTest, JSONRoundTrip )
     SW_EXPECT_LOG( "Serialization.NotRead" ); // 깨진 JSON 은 엄격한 읽기가 어느 형식인지 더해 알린다
     LiveOpsFixture rig;
     SW_EXPECT_TRUE( rig.put( LiveOpsTestUtil::makeEvent() ) == LiveOpsResult::Ok );
-    rig.update( kStartMs );
+    rig.update( kStart );
     vector<string> listJSON;
     rig._service.collectEventJSON( listJSON );
     SW_REQUIRE_EQUAL( size_t( 1 ), listJSON.size() );
 
-    rig._service.putEventJSON( listJSON[0], makeGM(), "m", UnixMilliseconds{ kStartMs }, 6 );
+    rig._service.putEventJSON( listJSON[0], makeGM(), "m", kStart, 6 );
     rig.poll();
     SW_EXPECT_TRUE( rig.takeResult() == LiveOpsResult::Ok );
 
-    rig._service.putEventJSON( "{ not json", makeGM(), "m", UnixMilliseconds{ kStartMs }, 7 );
+    rig._service.putEventJSON( "{ not json", makeGM(), "m", kStart, 7 );
     SW_EXPECT_TRUE( rig.takeResult().hasError( OnlineError::kInvalidRequest ) );
 }
 

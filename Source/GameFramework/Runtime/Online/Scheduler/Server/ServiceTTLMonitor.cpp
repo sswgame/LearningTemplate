@@ -93,9 +93,9 @@ namespace sw
         if ( _store.hasStore() == false || _sweepJob.isRunning() )
             return;
         _sweepJob.holdRun( run );
-        if ( _sweepJob.tryStart( run._occurrenceMs ) == false )
+        if ( _sweepJob.tryStart( run._occurrence ) == false )
             return;
-        _store.submit( [listRule = _listRule, now = run._occurrenceMs]( IServiceStoreConnection& connection )
+        _store.submit( [listRule = _listRule, now = run._occurrence]( IServiceStoreConnection& connection )
         { return sweepRules( connection, listRule, now ); },
                        [this]( ServiceTTLSweepResult& sweep, ServiceStoreCompletion completion )
         {

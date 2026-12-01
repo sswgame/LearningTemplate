@@ -204,7 +204,7 @@ namespace sw
         /** @brief 로그인을 막는 제재(정지, 영구 정지)가 있으면 `AccountSuspended` 와 종료 시각, 사유를 @p outGrant 에 채웁니다. 읽지 못하면 `StoreUnavailable` 입니다. */
         LoginServiceResult evaluateSanction( uint64 accountID, UnixMilliseconds nowMs, LoginGrant& outGrant );
         /** @brief 이전 세션을 정책대로 거절하거나 묘비로 바꾸고, 새 세션과 계정에서 세션으로 가는 연결을 @p inoutTransaction 에 붙입니다. */
-        LoginServiceResult stageSessionOpen( uint64 accountID, UnixMilliseconds nowMs, ServiceTransaction& inoutTransaction, LoginSessionToken& outToken, int64& outExpiresAtMs,
+        LoginServiceResult stageSessionOpen( uint64 accountID, UnixMilliseconds nowMs, ServiceTransaction& inoutTransaction, LoginSessionToken& outToken, UnixMilliseconds& outExpiresAt,
                                              uint64& outReplacedSessionID );
         /** @brief 커밋된 새 세션을 결과(밀려남, 온라인, 이벤트)에 적습니다. */
         void recordSessionOpened( uint64 accountID, const LoginSessionToken& token, uint64 replacedSessionID );

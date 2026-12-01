@@ -128,7 +128,7 @@ namespace sw
         finished._end      = now;
         finished._state    = bSucceeded ? ServiceSchedulerInternal::kStateSucceeded : ServiceSchedulerInternal::kStateFailed;
         ServiceTransaction transaction;
-        ServiceSchedulerInternal::stageRun( transaction, ServiceSchedulerInternal::makeKey( run._jobID, run._occurrenceMs ), finished, run._runToken );
+        ServiceSchedulerInternal::stageRun( transaction, ServiceSchedulerInternal::makeKey( run._jobID, run._occurrence ), finished, run._runToken );
         return ServiceCommitRunner::commitOnce( connection, transaction );
     }
 } // namespace sw
@@ -317,9 +317,9 @@ namespace sw
             {
                 job._handledOccurrence = occurrence;
                 ScheduledRun run;
-                run._jobID        = job._definition._jobID;
-                run._occurrenceMs = occurrence;
-                run._runToken     = runToken;
+                run._jobID      = job._definition._jobID;
+                run._occurrence = occurrence;
+                run._runToken   = runToken;
                 job._function( run );
                 break;
             }

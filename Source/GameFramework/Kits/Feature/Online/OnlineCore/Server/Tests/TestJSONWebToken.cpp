@@ -11,9 +11,9 @@
 
 namespace
 {
-    constexpr int64       kNowMs    = 1700000000000ll;
-    constexpr const utf8* kIssuer   = "https://issuer.test";
-    constexpr const utf8* kAudience = "game-client";
+    constexpr sw::UnixMilliseconds kNow{ 1700000000000ll };
+    constexpr const utf8*          kIssuer   = "https://issuer.test";
+    constexpr const utf8*          kAudience = "game-client";
 
     /** @brief 클레임을 담은 본문입니다. */
     sw::JSONText makePayload( sw::string_view issuer, sw::string_view audience, int64 expSeconds )
@@ -85,7 +85,7 @@ namespace
         sw::JWTUnverified                   token;
         if ( token.parse( compact ) == false )
             return sw::nullopt;
-        return std::move( token ).verify( provider, publicKey, sw::JWTClaimRule::makeIDToken( kIssuer, s_listAudience, sw::UnixMilliseconds{ kNowMs }, sw::Duration::fromMilliseconds( 60000 ) ) );
+        return std::move( token ).verify( provider, publicKey, sw::JWTClaimRule::makeIDToken( kIssuer, s_listAudience, kNow, sw::Duration::fromMilliseconds( 60000 ) ) );
     }
 } // namespace
 
@@ -96,7 +96,7 @@ SW_TEST_CASE( JSONWebTokenTest, AcceptsAValidToken )
 {
     sw::INetSecurityProvider& provider = sw::game::getSubsystem<sw::INetSecurityProvider>(); // 키트는 공급자 구현을 모르므로 게임 범위의 공급자      provider = sw::game::getSubsystem<sw::INetSecurityProvider>(); // 키트는 공급자 구현을 모른다 — 게임 범위의 공급자를 쓴다
     const SigningKey          key      = makeKey( provider );
-    const sw::string          compact  = sign( provider, key, makePayload( kIssuer, kAudience, kNowMs / 1000 + 3600 ) );
+    const sw::string          compact  = sign( provider, key, makePayload( kIssuer, kAudience, kNow.toSeconds() + 3600 ) );
 
     const sw::optional<sw::JWTVerified> verified = verifyIDToken( provider, compact, key._publicKey );
     SW_REQUIRE_TRUE( verified.has_value() );
@@ -114,12 +114,12 @@ SW_TEST_CASE( JSONWebTokenTest, RejectsCraftedOrStaleTokens )
     sw::INetSecurityProvider& provider = sw::game::getSubsystem<sw::INetSecurityProvider>(); // 키트는 공급자 구현을 모르므로 게임 범위의 공급자      provider = sw::game::getSubsystem<sw::INetSecurityProvider>(); // 키트는 공급자 구현을 모른다 — 게임 범위의 공급자를 쓴다
     const SigningKey          key      = makeKey( provider );
     const SigningKey          other    = makeKey( provider );
-    const sw::string          valid    = sign( provider, key, makePayload( kIssuer, kAudience, kNowMs / 1000 + 3600 ) );
+    const sw::string          valid    = sign( provider, key, makePayload( kIssuer, kAudience, kNow.toSeconds() + 3600 ) );
 
     SW_EXPECT_FALSE( verifyIDToken( provider, valid, other._publicKey ).has_value() );
 
     // 본문을 다른 토큰의 본문으로 바꿔 끼운다(서명은 그대로) — 서명이 본문을 덮지 않으면 통과한다.
-    const sw::string                                  otherBody = sign( provider, key, makePayload( kIssuer, kAudience, kNowMs / 1000 + 7200 ) );
+    const sw::string                                  otherBody = sign( provider, key, makePayload( kIssuer, kAudience, kNow.toSeconds() + 7200 ) );
     const size_t                                      firstDot  = valid.find( '.' );
     const size_t                                      lastDot   = valid.rfind( '.' );
     const sw::string_view                             validView( valid );
@@ -129,9 +129,9 @@ SW_TEST_CASE( JSONWebTokenTest, RejectsCraftedOrStaleTokens )
     const sw::string swapped( swappedBuilder.view() );
     SW_EXPECT_FALSE( verifyIDToken( provider, swapped, key._publicKey ).has_value() );
 
-    SW_EXPECT_FALSE( verifyIDToken( provider, sign( provider, key, makePayload( "https://evil.test", kAudience, kNowMs / 1000 + 3600 ) ), key._publicKey ).has_value() );
-    SW_EXPECT_FALSE( verifyIDToken( provider, sign( provider, key, makePayload( kIssuer, "other-client", kNowMs / 1000 + 3600 ) ), key._publicKey ).has_value() );
-    SW_EXPECT_FALSE( verifyIDToken( provider, sign( provider, key, makePayload( kIssuer, kAudience, kNowMs / 1000 - 3600 ) ), key._publicKey ).has_value() );
+    SW_EXPECT_FALSE( verifyIDToken( provider, sign( provider, key, makePayload( "https://evil.test", kAudience, kNow.toSeconds() + 3600 ) ), key._publicKey ).has_value() );
+    SW_EXPECT_FALSE( verifyIDToken( provider, sign( provider, key, makePayload( kIssuer, "other-client", kNow.toSeconds() + 3600 ) ), key._publicKey ).has_value() );
+    SW_EXPECT_FALSE( verifyIDToken( provider, sign( provider, key, makePayload( kIssuer, kAudience, kNow.toSeconds() - 3600 ) ), key._publicKey ).has_value() );
 }
 
 /**
@@ -142,7 +142,7 @@ SW_TEST_CASE( JSONWebTokenTest, RejectsOutOfRangeNumericClaims )
 {
     sw::INetSecurityProvider&   provider = sw::game::getSubsystem<sw::INetSecurityProvider>();
     const SigningKey            key      = makeKey( provider );
-    const float64               validExp = static_cast<float64>( kNowMs / 1000 + 3600 );
+    const float64               validExp = static_cast<float64>( kNow.toSeconds() + 3600 );
     const sw::optional<float64> noIssued = sw::nullopt;
 
     SW_EXPECT_TRUE( verifyIDToken( provider, sign( provider, key, makeNumberPayload( validExp + 0.5, noIssued, 1.0 ) ), key._publicKey ).has_value() );
@@ -150,7 +150,7 @@ SW_TEST_CASE( JSONWebTokenTest, RejectsOutOfRangeNumericClaims )
     SW_EXPECT_FALSE( verifyIDToken( provider, sign( provider, key, makeNumberPayload( -1e19, noIssued, 1.0 ) ), key._publicKey ).has_value() );
     SW_EXPECT_FALSE( verifyIDToken( provider, sign( provider, key, makeNumberPayload( 1.5, noIssued, 1.0 ) ), key._publicKey ).has_value() );   // 1970 년 — 지났다
     SW_EXPECT_FALSE( verifyIDToken( provider, sign( provider, key, makeNumberPayload( validExp, -1e19, 1.0 ) ), key._publicKey ).has_value() ); // 있는 iat 가 범위 밖
-    SW_EXPECT_TRUE( verifyIDToken( provider, sign( provider, key, makeNumberPayload( validExp, static_cast<float64>( kNowMs / 1000 ), 1.0 ) ), key._publicKey ).has_value() );
+    SW_EXPECT_TRUE( verifyIDToken( provider, sign( provider, key, makeNumberPayload( validExp, static_cast<float64>( kNow.toSeconds() ), 1.0 ) ), key._publicKey ).has_value() );
 
     const auto readQuantity = [&]( float64 quantity, int64& outQuantity )
     {

@@ -17,8 +17,8 @@ using namespace sw;
 
 namespace
 {
-    constexpr uint64 kBuyer = 42;
-    constexpr int64  kNowMs = 1700000000000ll;
+    constexpr uint64           kBuyer = 42;
+    constexpr UnixMilliseconds kNow{ 1700000000000ll };
 
     const utf8* const kCurrencyXML = R"(<CurrencyCatalog>
   <Currency id="cur.gold"/>
@@ -69,7 +69,7 @@ namespace
         input._offerID    = string( offerID );
         input._journalKey = LedgerJournalKey::makeFromIdempotency( LedgerJournalKey::makeAccountScope( kBuyer ), 7, idempotencyLow );
         input._accountID  = kBuyer;
-        input._now        = UnixMilliseconds{ kNowMs };
+        input._now        = kNow;
         EconomyPurchaseReply reply;
         return EconomyStoreLogic::purchase( database, currencies, offers, input, reply );
     }
