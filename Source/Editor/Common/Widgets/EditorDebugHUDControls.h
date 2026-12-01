@@ -3,10 +3,13 @@
  * @brief 런타임 디버그 HUD(`DebugHUDSubsystem`)를 에디터에서 고치는 위젯입니다 — 게임 뷰 · 씬 뷰 툴바의 섹션 팝업과 환경설정의 Debug HUD 쪽이 같이 쓴다.
  */
 #pragma once
+#include "Core/Container/vector.h"
 #include "Core/Foundation/TypeAliases.h"
 
 namespace sw
 {
+    struct DebugHUDSectionRegistration;
+
     class DebugHUDSubsystem;
 } // namespace sw
 
@@ -34,5 +37,7 @@ namespace sw::editor
     private:
         /** @brief 게임 디버그 HUD 입니다(개발 도구의 기동 단계 서브시스템). 없으면(UI 없는 실행 · 테스트 호스트) nullptr 입니다. 찾기는 Model 반쪽(`Widgets/Model/EditorDebugHUDControlsTarget.cpp`)이다. */
         static DebugHUDSubsystem* findTarget();
+        /** @brief 등록된 HUD 섹션입니다(엔진 등록표). 표가 없으면 빈 목록입니다. View 는 엔진 서브시스템 헤더를 보지 않아 Model 반쪽이 읽는다. */
+        static vector<const DebugHUDSectionRegistration*> listSections();
     };
 } // namespace sw::editor

@@ -34,7 +34,7 @@ namespace sw::editor
     };
 
     /** @brief 행의 키 하나입니다. */
-    struct EditorTimelineKey
+    struct SW_EDITOR_API EditorTimelineKey
     {
         float64                _time;
         uint8                  _bSelected : 1; ///< 선택 색으로 그리고, 끌면 고른 키가 모든 행에서 함께 움직인다
@@ -44,7 +44,7 @@ namespace sw::editor
     };
 
     /** @brief 행의 구간(섹션) 하나입니다. [`_begin`, `_end`) 를 칠한다. */
-    struct EditorTimelineSection
+    struct SW_EDITOR_API EditorTimelineSection
     {
         float64                _begin;
         float64                _end;

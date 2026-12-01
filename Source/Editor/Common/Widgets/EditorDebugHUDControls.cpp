@@ -15,7 +15,6 @@
 #include "Editor/Common/Widgets/EditorWidgets.h"
 
 #include "Engine/Console/DebugHUDRegistrySubsystem.h"
-#include "Engine/Foundation/EngineSubsystems.h"
 #include "Engine/Localization/LocalizedText.h"
 
 #include <imgui.h>
@@ -47,7 +46,7 @@ namespace sw::editor
             EditorWidgets::drawEmptyHint( SW_LOCKEY( "EdCommon", "DebugHUDNotRunning" ) );
             return;
         }
-        for ( const DebugHUDSectionRegistration* pSection : engine::getSubsystem<DebugHUDRegistrySubsystem>().getSections() )
+        for ( const DebugHUDSectionRegistration* pSection : listSections() )
         {
             bool                bShown = DebugHUDSubsystem::isSectionShown( *pSection );
             const EditorIDScope idScope( pSection->_pName );

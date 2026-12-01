@@ -6,10 +6,18 @@
 #include "Editor/Common/Widgets/EditorDebugHUDControls.h"
 #include "Editor/Common/Workspace/EditorSubsystems.h"
 
+#include "Engine/Console/DebugHUDRegistrySubsystem.h"
+
 namespace sw::editor
 {
     DebugHUDSubsystem* EditorDebugHUDControls::findTarget()
     {
         return editor::findSubsystem<DebugHUDSubsystem>();
+    }
+
+    vector<const DebugHUDSectionRegistration*> EditorDebugHUDControls::listSections()
+    {
+        const DebugHUDRegistrySubsystem* pRegistry = editor::findSubsystem<DebugHUDRegistrySubsystem>();
+        return pRegistry != nullptr ? pRegistry->getSections() : vector<const DebugHUDSectionRegistration*>{};
     }
 } // namespace sw::editor

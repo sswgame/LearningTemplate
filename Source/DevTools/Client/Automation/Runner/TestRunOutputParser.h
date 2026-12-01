@@ -7,6 +7,8 @@
 #include "Core/Container/vector.h"
 #include "Core/Foundation/TypeAliases.h"
 
+#include "DevTools/DevToolsAPI.h"
+
 namespace sw
 {
     /** @brief 테스트 케이스 하나의 상태입니다. */
@@ -22,7 +24,7 @@ namespace sw
 namespace sw
 {
     /** @brief 케이스 하나의 결과입니다. `--test_repeat` 실행은 반복마다 한 줄입니다. */
-    struct TestRunCaseResult
+    struct SW_DEVTOOLS_API TestRunCaseResult
     {
         string           _name;              ///< `Suite.Case`
         float32          _milliseconds{ 0 }; ///< 끝 줄의 걸린 시간(없으면 0)
@@ -39,7 +41,7 @@ namespace sw
 namespace sw
 {
     /** @brief 테스트 실행 파일의 출력 읽기입니다. */
-    struct TestRunOutputParser
+    struct SW_DEVTOOLS_API TestRunOutputParser
     {
         /** @brief 실행 출력을 케이스 결과로 바꿉니다. 반복 줄(`Repeating all tests (iteration k / n)`)이 반복 번호를 정합니다. */
         static void collectResults( const vector<string>& listLine, vector<TestRunCaseResult>& outListResult );
