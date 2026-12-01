@@ -27,6 +27,8 @@ namespace sw::editor
         vector<AssetSourceBatchImporterFunc> listImporter;
         for ( uint32 itemIndex = 0; itemIndex < static_cast<uint32>( listItem.size() ); ++itemIndex )
         {
+            if ( listItem[itemIndex]._pfnImport == nullptr )
+                continue;
             const optional<size_t> found = VectorUtil::findIndex( listImporter, listItem[itemIndex]._pfnImport );
             if ( found.has_value() == false )
             {
@@ -83,8 +85,15 @@ namespace sw::editor
         AssetImportInputIndex& inputIndex = *input._pInputIndex;
         if ( inputIndex.isBuilt() == false && inputIndex.build( *input._pAssetPaths, stopToken ) == false )
             SW_LOG_INFO_ID( "EditorAssetImportJob.InputIndexPartial", "Import input index stopped before reading every import stamp - sources that read a changed input may wait for a full import" );
-        for ( const EditorAssetImportItem& item : input._listItem )
-            inputIndex.findDependents( item._relativePath, result._listDependent );
+        for ( size_t index = 0; index < input._listItem.size(); ++index )
+        {
+            inputIndex.findDependents( input._listItem[index]._relativePath, result._listDependent );
+            if ( input._listItem[index]._pfnImport != nullptr )
+                continue;
+            // 바뀐 입력은 역참조를 찾으면 끝이다(묶음에 들지 않는다). 캐시는 올린 쪽이 이미 다시 읽었다.
+            result._listItem[index]._bRan     = true;
+            result._listItem[index]._bHandled = true;
+        }
 
         for ( const vector<uint32>& listBatchItem : planBatches( input._listItem ) )
         {
