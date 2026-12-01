@@ -147,8 +147,12 @@ namespace sw::editor
                 _model.requestReplay(); // 다음 그리기가 처음부터 다시 재생한다
             EditorSelfTestMarks::record( "clip.restart" );
             EditorChrome::sameLineIfFits( EditorChrome::measureSmallButton( SW_LOCKEY( "EdLabel", "Loop" ) ) );
-            if ( EditorWidgets::drawToggle( { EditorToggleShape::Checkbox, SW_LOCKEY( "EdLabel", "Loop" ), &_model.editLoop() } ) )
+            bool bLoop = _model.getLoopMode() == LoopMode::Loop; // 체크 상자는 Once · Loop 둘만 고른다
+            if ( EditorWidgets::drawToggle( { EditorToggleShape::Checkbox, SW_LOCKEY( "EdLabel", "Loop" ), &bLoop } ) )
+            {
+                _model.setLoopMode( bLoop ? LoopMode::Loop : LoopMode::Once );
                 _model.requestReplay();
+            }
         }
 
         if ( isDocumentLoadFailed() == false ) // 읽지 못한 클립은 걸지 않는다
@@ -171,7 +175,7 @@ namespace sw::editor
         AnimationClipPreviewInfo info;
         if ( _model.gatherClipInfo( getPreviewScene(), getLoadedAssetPath(), info ) == false )
             return; // 읽지 못했다 — 상태 줄이 알렸다
-        ImGui::TextUnformatted( SW_LOCKEYFORMAT( "EdFormat", "DurationSTracksCurves", TextArgumentList().addDecimal( "duration", static_cast<float64>( info._durationSeconds ), 2 ).addInteger( "trackCount", static_cast<int64>( info._trackCount ) ).addInteger( "curvesCount", static_cast<int64>( info._curveCount ) ).addText( "loopingByDefault", info._bLoopingByDefault != SW_FALSE ? "yes" : "no" ).addText( "rootMotionTrack", info._bHasRootMotion != SW_FALSE ? "yes" : "no" ).addText( "findNotifyTrack", info._bHasNotifyTrack != SW_FALSE ? "yes" : "no" ) ).c_str() );
+        ImGui::TextUnformatted( SW_LOCKEYFORMAT( "EdFormat", "DurationSTracksCurves", TextArgumentList().addDecimal( "duration", static_cast<float64>( info._durationSeconds ), 2 ).addInteger( "trackCount", static_cast<int64>( info._trackCount ) ).addInteger( "curvesCount", static_cast<int64>( info._curveCount ) ).addText( "loopingByDefault", info._defaultLoopMode == LoopMode::Loop ? "yes" : "no" ).addText( "rootMotionTrack", info._bHasRootMotion != SW_FALSE ? "yes" : "no" ).addText( "findNotifyTrack", info._bHasNotifyTrack != SW_FALSE ? "yes" : "no" ) ).c_str() );
     }
 
     bool AnimationClipPreviewPanel::findPreviewClipDuration( float32& outSeconds ) const

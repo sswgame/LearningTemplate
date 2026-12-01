@@ -10,6 +10,7 @@
 #include "Core/Foundation/TypeAliases.h"
 
 #include "Engine/Foundation/GameObjectHandle.h"
+#include "Engine/Foundation/LoopMode.h"
 
 namespace sw
 {
@@ -23,12 +24,12 @@ namespace sw::editor
     /** @brief 몸이 읽은 클립의 요약입니다(값만 — 창은 이 값만 그린다, MVVM 계약). */
     struct AnimationClipPreviewInfo
     {
-        float32 _durationSeconds{ 0.0f };
-        uint32  _trackCount{ 0 };
-        uint32  _curveCount{ 0 };
-        uint8   _bLoopingByDefault{ SW_FALSE };
-        uint8   _bHasRootMotion{ SW_FALSE };
-        uint8   _bHasNotifyTrack{ SW_FALSE };
+        float32  _durationSeconds{ 0.0f };
+        uint32   _trackCount{ 0 };
+        uint32   _curveCount{ 0 };
+        LoopMode _defaultLoopMode{ LoopMode::Once };
+        uint8    _bHasRootMotion{ SW_FALSE };
+        uint8    _bHasNotifyTrack{ SW_FALSE };
     };
 
     /**
@@ -71,8 +72,9 @@ namespace sw::editor
         const string& getStatus() const { return _status; }
         /** @brief 입력란이 직접 고치는 몸 프리팹 경로입니다(Spawn 을 눌러야 적용한다). */
         string& editBodyPrefabPath() { return _bodyPrefabPath; }
-        /** @brief 반복 체크 상자가 직접 고치는 값입니다. 바꿨으면 `requestReplay` 를 부릅니다(재생할 때 건다). */
-        bool& editLoop() { return _bLoop; }
+        /** @brief 미리보기 재생의 반복 방식입니다. 바꿨으면 `requestReplay` 를 부릅니다(재생할 때 건다). */
+        LoopMode getLoopMode() const { return _loopMode; }
+        void     setLoopMode( LoopMode mode ) { _loopMode = mode; }
 
     private:
         /** @brief 몸 루트의 애니메이터에 클립 @p clipPath 를 읽혀 재생합니다. 읽지 못하면 상태 줄이 알린다. */
@@ -86,6 +88,6 @@ namespace sw::editor
         string           _status;
         GameObjectHandle _body;
         float32          _clipSeconds;
-        bool             _bLoop; ///< NOLINT(sw-bool-flag): 참조(`bool&`)로 넘긴다
+        LoopMode         _loopMode;
     };
 } // namespace sw::editor
