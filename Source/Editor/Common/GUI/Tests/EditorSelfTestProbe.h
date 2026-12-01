@@ -43,5 +43,27 @@ namespace sw::editor
 
         /** @brief 이름이 `pTabName` 인 탭을 가진 탭 바를 찾아 그 탭을 다음 프레임에 선택하게 합니다. 찾으면 true 입니다. */
         static bool queueTabFocus( const utf8* pTabName );
+
+        /** @brief 패널 · 로그 줄이 그려지기를 기다리는 프레임 상한입니다(조건 대기의 끝). */
+        static constexpr uint32 kMaxWaitFrame = 60;
+        /** @brief 테스트 하나가 레이블 조준을 기다리는 프레임 수의 합 상한입니다(누를 때마다 보통 두세 프레임). */
+        static constexpr uint32 kMaxHoverSteps = 60;
+
+        /** @brief 레이블을 누르는 한 걸음의 결과입니다(`pressOnMark`). */
+        enum class PressStep : uint8
+        {
+            Hovering, ///< 포인터가 닿은 프레임의 판정이 아직이다 — 같은 단계를 다음 프레임에 다시 부른다
+            Pressed,  ///< 누르는 이벤트를 넣었다 — 다음 단계에서 `releaseOnMark` 로 놓는다
+            Failed,   ///< 레이블이 없거나 가려졌거나 끝내 닿지 않았다(실패는 적었고 포인터는 치웠다)
+        };
+
+        /**
+         * @brief 자체 테스트가 레이블을 누르는 입구입니다. 시나리오 단계와 같은 판정(`EditorAutomationInput::hoverMark` · `pressMark`)을 지나, 누를 점이 레이블에 닿을 때만 왼쪽 버튼을 누릅니다.
+         * @details @p inoutHoverSteps 는 테스트가 조준에 쓴 프레임 수다(줄지 않는다). 단계 번호로 진행하는 테스트는 이것을 빼서 같은 단계에 머문다.
+         */
+        static PressStep pressOnMark( test::TestStepContext& context, const utf8* pKey, uint32& inoutHoverSteps );
+
+        /** @brief `pressOnMark` 로 누른 왼쪽 버튼을 레이블 위에서 놓습니다(버튼은 놓을 때 눌린다). 레이블이 사라졌으면 그 자리에서 놓습니다. */
+        static void releaseOnMark( const utf8* pKey );
     };
 } // namespace sw::editor

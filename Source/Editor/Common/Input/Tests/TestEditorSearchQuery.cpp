@@ -3,7 +3,7 @@
 
 #include "Core/TestFramework/TestCaseRegistration.h"
 
-#include "Editor/Common/Input/EditorSearchItem.h"
+#include "Editor/Common/Input/Model/EditorSearchItem.h"
 
 using namespace sw;
 using namespace sw::editor;

@@ -8,7 +8,7 @@
 
 #include "Editor/Common/GUI/Panel/EditorPanel.h"
 #include "Editor/Common/GUI/Panel/EditorPanelRegistrySubsystem.h"
-#include "Editor/Common/GUI/Panel/EditorPanelTitles.h"
+#include "Editor/Common/GUI/Panel/Model/EditorPanelTitles.h"
 
 #include <imgui.h>
 #include <imgui_internal.h>

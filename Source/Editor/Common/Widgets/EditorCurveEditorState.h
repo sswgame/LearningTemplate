@@ -8,7 +8,7 @@
 #include "Core/Math/VectorMath.h"
 
 #include "Editor/Common/EditorExports.h"
-#include "Editor/Common/Widgets/EditorCurveView.h"
+#include "Editor/Common/Widgets/Model/EditorCurveView.h"
 #include "Editor/Common/Workspace/Selection/ListSelection.h"
 
 #include "Engine/Curve/FloatCurve.h"

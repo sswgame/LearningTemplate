@@ -1,6 +1,6 @@
 #include "pch.h"
 
-#include "Editor/Common/GUI/Panel/EditorPanelTitles.h"
+#include "Editor/Common/GUI/Panel/Model/EditorPanelTitles.h"
 
 #include "Core/Algorithm/VectorUtil.h"
 
