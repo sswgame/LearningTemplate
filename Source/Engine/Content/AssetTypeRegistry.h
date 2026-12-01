@@ -182,6 +182,15 @@ namespace sw
             copy._builtinNameCount = Count;
             return copy;
         }
+        /**
+         * @brief 종류 이름의 널 끝 글입니다. 이름은 늘 문자열 리터럴 전체를 본다(`kAssetType` · 등록 줄). C 문자열을 받는 칸(에디터 등록 id · 캐시 종류 이름 상수)에 넘길 때 쓴다.
+         * @details 리터럴의 일부를 이름으로 주면 단언에 걸리고, 상수식(`static constexpr kAssetKindName`)에서는 컴파일 오류가 난다.
+         */
+        [[nodiscard]] constexpr const utf8* getNameText() const
+        {
+            SW_ASSERT( _name.data() != nullptr && _name.data()[_name.size()] == '\0' );
+            return _name.data();
+        }
         /** @brief @p path 끝에 맞는 이 종류의 접미사입니다(가장 긴 것, 대소문자 무시). 없으면 nullptr 입니다. 표에 올라오지 않은 정의도 읽는다(도구 · 테스트). */
         [[nodiscard]] SW_API const AssetSuffix* findSuffix( string_view path ) const;
         /** @brief @p name 이 이 종류의 내장 에셋 이름이면 true 입니다(철자 그대로). */

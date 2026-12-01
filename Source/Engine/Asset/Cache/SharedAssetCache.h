@@ -95,7 +95,7 @@ namespace sw
          * @brief 레지스트리의 종류 이름이자 계측 칸 이름입니다(`SharedAssetCacheLookup` · `AssetManager::getAssetCache<T>()` 가 찾는다).
          * @details 에셋 헤더의 종류 정의(`AssetType::kAssetType`) 이름 하나에서 나온다. 등록 줄의 정의가 다른 이름이면 인스턴스화가 멈춘다(`SharedAssetCacheType`).
          */
-        static constexpr const utf8* kAssetKindName = AssetType::kAssetType._name.data();
+        static constexpr const utf8* kAssetKindName = AssetType::kAssetType.getNameText();
 
         /** @brief 빈 표를 만들고 종류 이름의 계측 칸을 올립니다(`CacheTracking::counted`). 정의는 `SharedAssetCacheDefinition.h` 라 인스턴스화하는 .cpp 에만 있습니다. */
         SharedAssetCache();

@@ -50,6 +50,6 @@ namespace sw::editor
         };
     } // namespace
 
-    SW_EDITOR_ASSET_TYPE( Mesh, MeshAssetFormat::kAssetType._name.data(), 1200, "Mesh", "Meshes", nullptr, SW_EDITOR_ICON_NAME( "Cube" ), SW_THEME_COLOR_KEY( "Asset", "Mesh" ), true, true, kArrMeshRule,
+    SW_EDITOR_ASSET_TYPE( Mesh, MeshAssetFormat::kAssetType.getNameText(), 1200, "Mesh", "Meshes", nullptr, SW_EDITOR_ICON_NAME( "Cube" ), SW_THEME_COLOR_KEY( "Asset", "Mesh" ), true, true, kArrMeshRule,
                           SW_COUNT_OF( kArrMeshRule ), nullptr, &s_meshActions );
 } // namespace sw::editor
