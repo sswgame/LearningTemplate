@@ -637,7 +637,7 @@ namespace sw
                                    enumInfo._fullyQualifiedName, inputFile.str() );
         }
         const string sourceText = paths.isInline() ? generator.makeInlineText() : generator.makeSourceText();
-        for ( size_t section = 0; section < _arrEmitBytes.size(); ++section )
+        for ( size_t section = 0; section < SW_COUNT_OF( _arrEmitBytes ); ++section )
         {
             _arrEmitBytes[section].fetch_add( generator.getEmitBytes()._arrBytes[section], std::memory_order_relaxed );
         }
@@ -788,7 +788,7 @@ namespace sw
             return;
         // 한 줄에 구역마다 `이름=바이트(백분율)` — 표로 바꿀 후보는 합계의 25 % 를 넘는 구역이다. 이번 실행이 다시 만든 헤더만 센다.
         StringBuilder<constant::buffer::kMax1024> text;
-        for ( size_t section = 0; section < _arrEmitBytes.size(); ++section )
+        for ( size_t section = 0; section < SW_COUNT_OF( _arrEmitBytes ); ++section )
         {
             const uint64 bytes = _arrEmitBytes[section].load( std::memory_order_relaxed );
             text.appendFormat( " %#=%#(%#", CodeEmitByteReport::toString( static_cast<CodeEmitSection>( section ) ), bytes, bytes * ReflectionPipelineInternal::kPercentScale / total );

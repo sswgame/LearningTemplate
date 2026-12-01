@@ -5,6 +5,7 @@
 #include "Core/Concurrency/atomic.h"
 #include "Core/Container/DynamicBitset.h"
 #include "Core/Container/SlotHandle.h"
+#include "Core/Container/array.h"
 #include "Core/Foundation/Duration.h"
 #include "Core/Math/Color.h"
 #include "Core/Math/MatrixMath.h"
@@ -541,10 +542,10 @@ namespace sw
     {
         static constexpr size_t kCount = static_cast<size_t>( ReflectBuiltinIndex::kCount );
 
-        std::array<BinaryWriteFn, kCount> _arrBinaryWriter{};
-        std::array<BinaryReadFn, kCount>  _arrBinaryReader{};
-        std::array<TextWriteFn, kCount>   _arrTextWriter{};
-        std::array<TextReadFn, kCount>    _arrTextReader{};
+        array<BinaryWriteFn, kCount> _arrBinaryWriter{};
+        array<BinaryReadFn, kCount>  _arrBinaryReader{};
+        array<TextWriteFn, kCount>   _arrTextWriter{};
+        array<TextReadFn, kCount>    _arrTextReader{};
 
         /** @brief 정규 이름 그대로인 내장형 자리입니다. 별칭은 받지 않는다 — 처리기는 정규 이름으로 등록하고, 등록이 레지스트리를 묻지 않게(기본 문맥은 엔진보다 먼저 만들 수 있다). */
         static ReflectBuiltinIndex findExactIndex( const hashed_string& typeName )

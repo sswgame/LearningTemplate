@@ -227,14 +227,8 @@ namespace sw
         const utf8*              pError{ nullptr };
         uint32                   lineNumber{ 0 };
 
-        size_t lineStart = 0;
-        while ( lineStart <= text.size() && pError == nullptr )
+        for ( string_view line : StringUtil::split( text, "\n" ) )
         {
-            size_t lineEnd = text.find( '\n', lineStart );
-            if ( lineEnd == string_view::npos )
-                lineEnd = text.size();
-            string_view line = text.substr( lineStart, lineEnd - lineStart );
-            lineStart        = lineEnd + 1;
             ++lineNumber;
             if ( lineNumber == 1 )
                 line = StringUtil::skipUTF8Bom( line );
@@ -243,14 +237,11 @@ namespace sw
             {
                 if ( state._bHasTranslation )
                     state.flush();
-                if ( lineEnd == text.size() )
-                    break;
                 continue;
             }
 
             pError = state.consumeLine( line ); // 고정 글(리터럴)이다
-
-            if ( lineEnd == text.size() )
+            if ( pError != nullptr )
                 break;
         }
         const bool bMissingTranslation = pError == nullptr && state._bHasSource && state._bHasTranslation == false;
@@ -279,14 +270,9 @@ namespace sw
             text.push_back( '\n' );
             if ( entry._translatorComment.empty() == false )
             {
-                size_t lineStart = 0;
-                while ( lineStart <= entry._translatorComment.size() )
+                for ( const string_view line : StringUtil::split( entry._translatorComment, "\n" ) )
                 {
-                    size_t lineEnd = entry._translatorComment.find( '\n', lineStart );
-                    if ( lineEnd == string::npos )
-                        lineEnd = entry._translatorComment.size();
-                    text.append( "# " ).append( string_view( entry._translatorComment ).substr( lineStart, lineEnd - lineStart ) ).append( "\n" );
-                    lineStart = lineEnd + 1;
+                    text.append( "# " ).append( line ).append( "\n" );
                 }
             }
             for ( const string& comment : entry._listExtractedComment )

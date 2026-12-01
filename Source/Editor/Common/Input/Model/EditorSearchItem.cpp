@@ -125,25 +125,19 @@ namespace sw::editor
     EditorSearchQuery EditorSearchQuery::parse( string_view pattern )
     {
         EditorSearchQuery query;
-        size_t            start = 0;
-        while ( start < pattern.size() )
+        for ( const string_view word : StringUtil::split( pattern, " ", { ._bDropEmpty = true } ) )
         {
-            size_t end = pattern.find( ' ', start );
-            if ( end == string_view::npos )
-                end = pattern.size();
-            const string_view word  = pattern.substr( start, end - start );
-            const size_t      colon = word.find( ':' );
+            const size_t colon = word.find( ':' );
             if ( colon != string_view::npos && colon > 0 && colon + 1 < word.size() )
             {
                 query._listFacet.emplace_back( StringUtil::toLower( word.substr( 0, colon ) ), string( word.substr( colon + 1 ) ) );
             }
-            else if ( word.empty() == false )
+            else
             {
                 if ( query._text.empty() == false )
                     query._text += ' ';
                 query._text += word;
             }
-            start = end + 1;
         }
         return query;
     }

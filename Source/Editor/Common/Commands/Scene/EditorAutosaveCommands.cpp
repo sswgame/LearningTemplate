@@ -789,16 +789,10 @@ namespace sw::editor
 
     string EditorAutosaveCommands::findMetaValue( string_view metaText, string_view key )
     {
-        size_t lineStart = 0;
-        while ( lineStart < metaText.size() )
+        for ( const string_view line : StringUtil::split( metaText, "\n" ) )
         {
-            size_t lineEnd = metaText.find( '\n', lineStart );
-            if ( lineEnd == string_view::npos )
-                lineEnd = metaText.size();
-            const string_view line = metaText.substr( lineStart, lineEnd - lineStart );
             if ( line.size() > key.size() && line.substr( 0, key.size() ) == key && line[key.size()] == '=' )
                 return string( line.substr( key.size() + 1 ) );
-            lineStart = lineEnd + 1;
         }
         return string();
     }

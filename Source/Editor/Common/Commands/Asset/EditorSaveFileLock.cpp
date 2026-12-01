@@ -122,16 +122,11 @@ namespace sw::editor
             const bool bStale  = bParsed && ( processID == Process::getCurrentProcessID() || Process::isProcessAlive( processID ) == false );
             if ( bStale == false || FileUtil::readOptionalTextFile( ledgerPath, ledger ) != ReadResult::Read )
                 continue; // 살아 있는 다른 프로세스의 잠금이거나 그사이 지워졌다(못 읽은 것은 읽기가 알렸다)
-            size_t lineStart = 0;
-            while ( lineStart < ledger.size() )
+            for ( const string_view line : StringUtil::split( ledger, "\n", { ._bDropEmpty = true } ) )
             {
-                size_t lineEnd = ledger.find( '\n', lineStart );
-                if ( lineEnd == string::npos )
-                    lineEnd = ledger.size();
-                const AbsolutePath path = FileUtil::toDiskPath( ledger.substr( lineStart, lineEnd - lineStart ) );
+                const AbsolutePath path = FileUtil::toDiskPath( line );
                 if ( path.empty() == false && FileUtil::isRegularFile( path ) )
                     (void)FileUtil::setWritable( path, true );
-                lineStart = lineEnd + 1;
             }
             SW_LOG_INFO_ID( "EditorSaveFileLock.RestoredLeftovers", "Made the files of a lock ledger left by an earlier run writable again (%#)", ledgerPath.str() );
             (void)FileUtil::removeFile( ledgerPath );

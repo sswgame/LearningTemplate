@@ -117,14 +117,8 @@ namespace sw
     bool SceneObjectHash::parseObjectReport( string_view text, vector<SceneObjectHash>& outListObject )
     {
         outListObject.clear();
-        size_t lineStart = 0;
-        while ( lineStart < text.size() )
+        for ( string_view line : StringUtil::split( text, "\n" ) )
         {
-            size_t lineEnd = text.find( '\n', lineStart );
-            if ( lineEnd == string_view::npos )
-                lineEnd = text.size();
-            string_view line = text.substr( lineStart, lineEnd - lineStart );
-            lineStart        = lineEnd + 1;
             while ( line.empty() == false && ( line.back() == '\r' ) )
             {
                 line.remove_suffix( 1 );
@@ -556,16 +550,8 @@ namespace sw
     bool StateHashHistorySubsystem::parseReport( string_view text, vector<StateHashSample>& outListSample )
     {
         outListSample.clear();
-        size_t lineStart = 0;
-        while ( lineStart < text.size() )
+        for ( const string_view line : StringUtil::split( text, "\n", { ._bTrim = true, ._bDropEmpty = true } ) )
         {
-            size_t lineEnd = text.find( '\n', lineStart );
-            if ( lineEnd == string_view::npos )
-                lineEnd = text.size();
-            const string_view line = StringUtil::trim( text.substr( lineStart, lineEnd - lineStart ) );
-            lineStart              = lineEnd + 1;
-            if ( line.empty() )
-                continue;
             const size_t    space = line.find( ' ' );
             StateHashSample sample;
             const bool      bHasTick = space != string_view::npos && StringUtil::parseUint64( line.substr( 0, space ), sample._tick );

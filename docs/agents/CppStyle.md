@@ -74,7 +74,7 @@ C++ 를 쓸 때의 규칙. 린트 · 컴파일이 강제하는 줄은 "강제" �
 - Branch on `kind()`, never on text. `message()` is a fixed English literal; log where reported with `SW_LOG_ERROR_ID`; add context with `prependDetail`.
 - No output parameter for the reason (`string& outError`); a multi-problem check fills a caller's list or returns a report. A reply that is text on success and reason on failure is `expected<string, E>` too (dev commands `DevCommandResult`, console `DevConsoleReply`, debug channel `DebugChannelReply`), never a bool · enum result with a `string&` output that is also written on the failure path, whatever its name (`outReply` · `outBody` · `outDescription`), or a pointer finder with `outReply` (린트 `code-patterns` out-text-on-failure). A value output written only on success (`readTextFile( …, string& outText )`) stays.
 - No sentinel for "none": lookups return `sw::optional<uint32>`; closed slot sets are scoped enums with a none enumerator. Only a stored or wire format keeps `-1`, named and written with `value_or`.
-- No `std::optional`; no `value_or` fallback for a required value ([Constants](#constants)).
+- No `std::optional` (린트 cpp-style 이 잡는다); no `value_or` fallback for a required value ([Constants](#constants)).
 - Inside `namespace sw` write `unexpected( … )`; with only `using namespace sw;` write `sw::unexpected( … )` (MSVC `<eh.h>`).
 
 ## Helpers
@@ -136,15 +136,15 @@ C++ 를 쓸 때의 규칙. 린트 · 컴파일이 강제하는 줄은 "강제" �
 
 새로 짜기 전에 이 장치를 쓴다. 없는 기능은 Core · Engine 에 하나 더한다. 목록 밖은 graphify 로 찾는다.
 
-- Log `SW_LOG_*_ID` (`"Area.Event"`, once `*_ONCE_ID`), command-line output `Process::writeStandardOutput`; assert `SW_ASSERT`. Never `printf` · `assert`.
-- Time `MonotonicClock` · `Stopwatch` · `Deadline` · `WallClock`; random: simulation takes a seeded `DeterministicRandom32` · `GameRandom` (seed from `WorldSeed`), unique ids take `SecureRandom`; there is no global random. Simulation transcendentals (sin · cos · acos · atan2) go through `DeterministicMathUtil`. Never `std::chrono` clocks · `rand`. (`std::chrono` 시계는 린트 cpp-style 이 잡는다)
+- Log `SW_LOG_*_ID` (`"Area.Event"`, once `*_ONCE_ID`), command-line output `Process::writeStandardOutput`; assert `SW_ASSERT`. Never `printf` · `assert`. (린트 cpp-style 이 잡는다)
+- Time `MonotonicClock` · `Stopwatch` · `Deadline` · `WallClock`; random: simulation takes a seeded `DeterministicRandom32` · `GameRandom` (seed from `WorldSeed`), unique ids take `SecureRandom`; there is no global random. Simulation transcendentals (sin · cos · acos · atan2) go through `DeterministicMathUtil`. Never `std::chrono` clocks · `rand`. (린트 cpp-style 이 잡는다)
 - Files only through `FileUtil` (`[[nodiscard]]`, writes pass `isWriteAllowed`) and `AsyncFileIOSubsystem`; disk I/O takes `const AbsolutePath&` (string overloads are private). Path rules: [AssetLoading](AssetLoading.md) "경로 · 리소스 신원".
-- Environment `Process::tryReadEnvironment`, child process `Process::execute`, shared library `DynamicLibrary::loadAt`. Never `getenv` · `system` · `dlopen` · Python `subprocess`. (`getenv` 는 린트 cpp-style 이 잡는다)
-- Text `StringUtil` · `HexUtil` · `Base64Util` · `hashed_string`; never `atoi` · `sscanf` · hand split loops. (`atoi` 류는 린트 cpp-style 이 잡는다)
+- Environment `Process::tryReadEnvironment`, child process `Process::execute`, shared library `DynamicLibrary::loadAt`. Never `getenv` · `system` · `dlopen` · Python `subprocess` (Scripts 는 `common/run_process.py`). (린트 cpp-style 이 잡고, Python `subprocess` 는 린트 code-patterns 가 잡는다)
+- Text `StringUtil` · `HexUtil` · `Base64Util` · `hashed_string`; never `atoi` · `sscanf` · hand split loops (`StringUtil::split` · `forEachToken` · `forEachLine`). (린트 cpp-style 이 잡는다)
 - Binary `ByteReader` · `Archive` · `BitReader` return values, no output parameter (the old overloads do not exist); a target outside the function gets a local moved in only after the failure check. Never a hand cursor or `.resize( countFromFile )`.
 - Diagnostics: `SW_PROFILE_*` per frame, `DevCounter` cumulative — never a counter field + getter on a runtime class.
-- Callbacks `Delegate` · `MulticastDelegate`, events `EventDispatcherSubsystem`, background work `TaskSubsystem`, threads `sw::thread`. Never `std::function` · `std::async`. (`std::function` 은 린트 cpp-style 이 잡는다)
-- Containers `Core/Container/`; handles `SlotHandleTable` · `GameObjectHandle`; identity `IdentityToken::make`; memory `MemoryBlock` · `LinearAllocator` · `PoolAllocator`. Never `std::` containers · `malloc` · raw `new`.
+- Callbacks `Delegate` · `MulticastDelegate`, events `EventDispatcherSubsystem`, background work `TaskSubsystem`, threads `sw::thread`. Never `std::function` · `std::async`. (린트 cpp-style 이 잡는다)
+- Containers `Core/Container/`; handles `SlotHandleTable` · `GameObjectHandle`; identity `IdentityToken::make`; memory `MemoryBlock` · `LinearAllocator` · `PoolAllocator`. Never `std::` containers · `malloc` · raw `new`; a fixed buffer several threads touch at once is a C array (`Core/Container/array.h`). (린트 cpp-style 이 잡는다)
 - Settings `ConfigSubsystem::getConfig<T>`, console variables `SW_GLOBAL_VARIABLE`, user text `LocalizationSubsystem`. Player input through `InputSubsystem` actions.
 - GPU: `SW_GPU_PRINT` · `SW_GPU_ASSERT`, `GPUPassScope`, `dispatchThreads`, `RHIMeshVertexStreams`, `VertexInput`.
 - Lint exceptions through `rule_tables.py` `ExceptionTable` · `Baseline`; App arguments from scripts through `app_arguments.py`.

@@ -42,7 +42,7 @@ namespace sw
         /** @brief 실행 수를 스레드 슬롯(`getCurrentThreadScratchSlot`)마다 센다. */
         struct ExecutionCounter
         {
-            std::array<atomic<uint32>, kMaxSlotCount> _arrCount{};
+            atomic<uint32> _arrCount[kMaxSlotCount]{}; ///< 여러 스레드가 쓴다 — 레이스 탐지기가 붙은 sw::array 대신 C 배열(Core/Container/array.h 머리말)
 
             void record( TaskSubsystem& manager ) { _arrCount[manager.getCurrentThreadScratchSlot()].fetch_add( 1, std::memory_order_relaxed ); }
         };

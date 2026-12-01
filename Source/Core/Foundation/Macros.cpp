@@ -131,10 +131,10 @@ namespace sw::internal
         {
             static constexpr uint32 kMaxIgnoredSiteCount = 256;
 
-            std::mutex                                          _mutex;
-            std::array<IgnoredAssertSite, kMaxIgnoredSiteCount> _arrIgnoredSite{};
-            uint32                                              _ignoredSiteCount{ 0 };
-            ObserverSlot<AssertDialogSignature>                 _dialogSlot{}; ///< 대화상자 하나(`registerAssertDialog`) — 둘째 등록은 단언
+            std::mutex                          _mutex;
+            IgnoredAssertSite                   _arrIgnoredSite[kMaxIgnoredSiteCount]{}; ///< Foundation 층이라 위 층 Core/Container 의 sw::array 를 쓸 수 없다
+            uint32                              _ignoredSiteCount{ 0 };
+            ObserverSlot<AssertDialogSignature> _dialogSlot{}; ///< 대화상자 하나(`registerAssertDialog`) — 둘째 등록은 단언
         };
 
         /**

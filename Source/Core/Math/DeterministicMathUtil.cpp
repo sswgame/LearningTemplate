@@ -59,9 +59,9 @@ namespace sw
             /** @brief 작은 각도 축약(Cody-Waite)이 정확한 |x| 상한입니다 — 몫이 2^20 미만이라 앞 조각(33 비트)과의 곱이 정확하다(2^20 · π/2 ≈ 1.647e6 아래로 둔다). */
             static constexpr float64 kSmallAngleLimit = 1.6e6;
             /** @brief 2/π 의 소수 비트(앞에서부터 32 비트씩, fdlibm `ipio2` 와 같은 수). float32 지수 상한(2^104 · 24 비트 가수)의 축약 창(96 비트)까지 덮는다. */
-            static constexpr std::array<uint32, 8> kArrTwoOverPiBits = { 0xA2F9836Eu, 0x4E441529u, 0xFC2757D1u, 0xF534DDC0u, 0xDB629599u, 0x3C439041u, 0xFE5163ABu, 0xDEBBC561u };
-            static constexpr int32                 kWordBits         = 32;
-            static constexpr int32                 kWordIndexMask    = kWordBits - 1;
+            static constexpr uint32 kArrTwoOverPiBits[8] = { 0xA2F9836Eu, 0x4E441529u, 0xFC2757D1u, 0xF534DDC0u, 0xDB629599u, 0x3C439041u, 0xFE5163ABu, 0xDEBBC561u };
+            static constexpr int32  kWordBits            = 32;
+            static constexpr int32  kWordIndexMask       = kWordBits - 1;
             /** @brief float32 비트 배치 — 가수 23 비트, 숨은 1, 가수를 정수로 볼 때의 지수 치우침(127 + 23). */
             static constexpr int32  kFloatMantissaBits = 23;
             static constexpr uint32 kFloatMantissaMask = ( 1u << kFloatMantissaBits ) - 1u;

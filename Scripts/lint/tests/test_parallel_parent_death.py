@@ -13,6 +13,7 @@ from pathlib import Path
 
 sys.path.insert(0, str(Path(__file__).resolve().parents[2]))   # Scripts
 
+from common.run_process import spawn_process  # noqa: E402
 from lint.parallel import flat_map_in_processes  # noqa: E402
 
 SLEEP_SECONDS = 600
@@ -26,7 +27,7 @@ def sleep_item(item: int) -> list[int]:
 
 class ParallelParentDeathTest(unittest.TestCase):
     def test_children_exit_with_killed_parent(self) -> None:
-        process = subprocess.Popen([sys.executable, "-X", "utf8", __file__, "--run"], stdout=subprocess.PIPE, stderr=subprocess.STDOUT)
+        process = spawn_process([sys.executable, "-X", "utf8", __file__, "--run"], stdout=subprocess.PIPE, stderr=subprocess.STDOUT)
         self.assertEqual(process.stdout.readline().strip(), b"started")
         process.kill()
         # 자식이 하나라도 남으면 물려받은 표준 출력을 쥐고 있어 끝(EOF)이 오지 않는다.

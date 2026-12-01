@@ -4,6 +4,7 @@
 
 #include "Core/Algorithm/VectorUtil.h"
 #include "Core/Container/EnumArray.h"
+#include "Core/Container/deque.h"
 #include "Core/Foundation/EnumUtil.h"
 #include "Core/Log/LogOnce.h"
 #include "Core/Math/MathUtil.h"
@@ -20,7 +21,6 @@
 
 #include <algorithm>
 #include <atomic>
-#include <queue>
 
 namespace sw
 {
@@ -175,11 +175,11 @@ namespace sw
             static void scheduleLevels( const vector<RenderGraphNode>& listNode, const vector<size_t>& listActiveIndex, DependencyGraph& graph,
                                         vector<hashed_string>& outListOrder, vector<vector<hashed_string>>& outListLevel )
             {
-                std::queue<size_t> queueReady;
+                deque<size_t> queueReady;
                 for ( size_t nodeIndex : listActiveIndex )
                 {
                     if ( graph._mapInDegree[nodeIndex] == 0 )
-                        queueReady.push( nodeIndex );
+                        queueReady.push_back( nodeIndex );
                 }
 
                 outListOrder.reserve( listActiveIndex.size() );
@@ -192,7 +192,7 @@ namespace sw
                     for ( size_t levelSlot = 0; levelSlot < levelSize; ++levelSlot )
                     {
                         const size_t nodeIndex = queueReady.front();
-                        queueReady.pop();
+                        queueReady.pop_front();
                         outListOrder.push_back( listNode[nodeIndex]._name );
                         level.push_back( listNode[nodeIndex]._name );
 
@@ -206,7 +206,7 @@ namespace sw
                             if ( degree > 0 )
                                 --degree;
                             if ( degree == 0 )
-                                queueReady.push( consumerIndex );
+                                queueReady.push_back( consumerIndex );
                         }
                     }
                 }

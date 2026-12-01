@@ -5,6 +5,7 @@
 #include "Core/Algorithm/VectorUtil.h"
 #include "Core/File/FileUtil.h"
 #include "Core/Foundation/StdHeaders.h"
+#include "Core/String/StringUtil.h"
 
 namespace sw::editor
 {
@@ -45,14 +46,13 @@ namespace sw::editor
         outListBreadcrumb.push_back( ContentBrowserBreadcrumb{ string{ rootLabel }, root } );
         // 루트 뒤의 폴더마다 한 조각 — 조각의 경로는 원래 경로의 그 위치까지다(대소문자 · 구분자 그대로).
         const string_view folderView{ folder.str() };
-        size_t            start = root.str().size() + 1;
-        while ( start < folderView.size() )
+        const size_t      rootSize = root.str().size();
+        if ( folderView.size() <= rootSize + 1 )
+            return;
+        for ( const string_view segment : StringUtil::split( folderView.substr( rootSize + 1 ), "/", { ._bDropEmpty = true } ) )
         {
-            size_t slash = folderView.find( '/', start );
-            if ( slash == string_view::npos )
-                slash = folderView.size();
-            outListBreadcrumb.push_back( ContentBrowserBreadcrumb{ string{ folderView.substr( start, slash - start ) }, root.join( folderView.substr( root.str().size(), slash - root.str().size() ) ) } );
-            start = slash + 1;
+            const size_t segmentEnd = static_cast<size_t>( segment.data() - folderView.data() ) + segment.size();
+            outListBreadcrumb.push_back( ContentBrowserBreadcrumb{ string{ segment }, root.join( folderView.substr( rootSize, segmentEnd - rootSize ) ) } );
         }
     }
 

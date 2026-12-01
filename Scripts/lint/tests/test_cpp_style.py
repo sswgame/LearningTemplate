@@ -201,6 +201,39 @@ class FacilityBanTest(unittest.TestCase):
                           "    ScopedLock<mutex> lock{ m };\n    const Duration d = std::chrono::milliseconds( 3 );\n}\n")
         self.assertEqual(find_facility_ban_problems(code, "Source/A.cpp"), [])
 
+    def test_never_list_calls_are_flagged(self) -> None:
+        code = strip_code("void f()\n{\n    std::fprintf( stderr, \"x\" );\n    assert( p );\n    int32 r = rand();\n    std::system( \"ls\" );\n"
+                          "    void* h = dlopen( \"a.so\", 0 );\n    sscanf( s, \"%d\", &n );\n    auto f = std::async( g );\n"
+                          "    void* m = ::malloc( 4 );\n    Foo* q = new Foo();\n}\n")
+        self.assertEqual([line for line, *_ in find_facility_ban_problems(code, "Source/A.cpp")], [3, 4, 5, 6, 7, 8, 9, 10, 11])
+
+    def test_never_list_member_calls_and_engine_macros_pass(self) -> None:
+        code = strip_code("void f()\n{\n    // printf( \"x\" ) 는 쓰지 않는다\n    static_assert( kOk );\n    SW_ASSERT( p );\n    (void)std::snprintf( buf, 4, \"x\" );\n"
+                          "    random.rand();\n    library.dlopen( x );\n    sw_placement_new( pSlot ) Foo();\n    void* operator new( size_t size );\n    const char* t = \"new Foo\";\n}\n")
+        self.assertEqual(find_facility_ban_problems(code, "Source/A.cpp"), [])
+
+    def test_std_containers_are_flagged(self) -> None:
+        code = strip_code("void f()\n{\n    std::vector<int32> a;\n    std::array<int32, 2> b;\n    std::unordered_multimap<int32, int32> c;\n"
+                          "    std::queue<size_t> d;\n    const std::string& e = j.key();\n    std::basic_string<utf8> g;\n}\n")
+        self.assertEqual([line for line, *_ in find_facility_ban_problems(code, "Source/A.cpp")], [3, 4, 5, 6, 7, 8])
+
+    def test_engine_containers_and_std_views_pass(self) -> None:
+        code = strip_code("void f()\n{\n    // std::vector 와 같다\n    vector<int32> a;\n    sw::array<int32, 2> b;\n    std::string_view c;\n"
+                          "    std::pair<int32, int32> d;\n    std::vector_like e;\n    const char* t = \"std::map\";\n}\n")
+        self.assertEqual(find_facility_ban_problems(code, "Source/A.cpp"), [])
+
+    def test_hand_split_loops_and_std_optional_are_flagged(self) -> None:
+        code = strip_code("void f()\n{\n    size_t start = 0;\n    while ( start < text.size() )\n    {\n        size_t end = text.find( '\\n', start );\n"
+                          "        if ( end == string_view::npos )\n            end = text.size();\n        use( text.substr( start, end - start ) );\n        start = end + 1;\n    }\n"
+                          "    std::optional<int32> o;\n}\n")
+        self.assertEqual(sorted(line for line, *_ in find_facility_ban_problems(code, "Source/A.cpp")), [4, 12])
+
+    def test_one_shot_token_reads_and_engine_split_pass(self) -> None:
+        code = strip_code("void f()\n{\n    for ( size_t i = 0; i < n; )\n    {\n        size_t keyEnd = i + 1;\n        const size_t close = tpl.find( '}', keyEnd );\n"
+                          "        key = tpl.substr( keyEnd, close - keyEnd );\n        keyEnd = close + 1;\n    }\n"
+                          "    for ( const string_view line : StringUtil::split( text, \"\\n\" ) )\n    {\n        use( line );\n    }\n    sw::optional<int32> o;\n}\n")
+        self.assertEqual(find_facility_ban_problems(code, "Source/A.cpp"), [])
+
 
 if __name__ == "__main__":
     unittest.main()

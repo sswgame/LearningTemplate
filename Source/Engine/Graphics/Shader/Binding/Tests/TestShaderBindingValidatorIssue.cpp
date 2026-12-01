@@ -2,6 +2,7 @@
 
 #include "Core/File/FileUtil.h"
 #include "Core/File/ProcessRoots.h"
+#include "Core/String/StringUtil.h"
 #include "Core/TestFramework/TestCaseRegistration.h"
 
 #include "Engine/Graphics/RHI/RHIFormat.h"
@@ -97,18 +98,12 @@ namespace
         /** @brief 셰이더 글 @p block 의 어느 줄이 주석(//) 앞에 ` <이름>;` 선언을 가지면 true 입니다. 주석이 이름을 말하는 줄은 세지 않는다. */
         static bool hasFieldDeclaration( string_view block, string_view name )
         {
-            size_t lineStart = 0;
-            while ( lineStart < block.size() )
+            for ( string_view line : StringUtil::split( block, "\n" ) )
             {
-                size_t lineEnd = block.find( '\n', lineStart );
-                if ( lineEnd == string_view::npos )
-                    lineEnd = block.size();
-                string_view line = block.substr( lineStart, lineEnd - lineStart );
-                line             = line.substr( 0, line.find( "//" ) );
-                const size_t at  = line.find( name );
+                line            = line.substr( 0, line.find( "//" ) );
+                const size_t at = line.find( name );
                 if ( at != string_view::npos && at > 0 && line[at - 1] == ' ' && line.substr( at + name.size(), 1 ) == ";" )
                     return true;
-                lineStart = lineEnd + 1;
             }
             return false;
         }

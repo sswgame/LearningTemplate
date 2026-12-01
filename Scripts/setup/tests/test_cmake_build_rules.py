@@ -20,7 +20,6 @@ from __future__ import annotations
 
 import json
 import os
-import subprocess
 import sys
 import tempfile
 import unittest
@@ -30,6 +29,7 @@ PROJECT_ROOT = Path(__file__).resolve().parents[3]
 sys.path.insert(0, str(PROJECT_ROOT / "Scripts"))
 
 from common import project_constants  # noqa: E402
+from common.run_process import run_process  # noqa: E402
 from common.cook_contract_config import COOK_CONTRACT_CONFIG_RELATIVE, CookContractConfig  # noqa: E402
 from generate.cmake_constants import generate_cmake_constants  # noqa: E402
 from generate.cook_contract import generate_cook_contract  # noqa: E402
@@ -43,9 +43,9 @@ def run_cmake_script(body: str) -> dict[str, str]:
     with tempfile.TemporaryDirectory() as folder:
         script = Path(folder) / "Probe.cmake"
         script.write_text(body, encoding="utf-8")
-        result = subprocess.run([CMAKE, "-P", str(script)], capture_output=True, text=True, cwd=PROJECT_ROOT)
-    if result.returncode != 0:
-        raise AssertionError(f"cmake -P failed ({result.returncode}):\n{result.stderr}")
+        result = run_process([CMAKE, "-P", script], cwd=PROJECT_ROOT)
+    if result.return_code != 0:
+        raise AssertionError(f"cmake -P failed ({result.return_code}):\n{result.stderr}")
     values: dict[str, str] = {}
     for line in result.stderr.splitlines():
         name, separator, rest = line.partition("=[")

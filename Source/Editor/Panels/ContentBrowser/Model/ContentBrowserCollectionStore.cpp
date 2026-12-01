@@ -23,24 +23,6 @@ namespace sw::editor
             static constexpr utf8 kSearchKind     = 's'; ///< 바꾼 항목 표지의 머리 — 저장 검색
             static constexpr utf8 kCollectionKind = 'c'; ///< 바꾼 항목 표지의 머리 — 컬렉션
 
-            /** @brief 탭으로 나눈 칸을 @p outListField 에 담습니다(빈 칸 포함). */
-            static void splitProperties( string_view line, vector<string_view>& outListField )
-            {
-                outListField.clear();
-                size_t start = 0;
-                while ( true )
-                {
-                    const size_t end = line.find( kSeparator, start );
-                    if ( end == string_view::npos )
-                    {
-                        outListField.push_back( line.substr( start ) );
-                        return;
-                    }
-                    outListField.push_back( line.substr( start, end - start ) );
-                    start = end + 1;
-                }
-            }
-
             /** @brief 칸 안의 탭 · 줄바꿈은 공백으로 바꿉니다(줄 형식이 깨지지 않게). */
             static string sanitize( string_view text )
             {
@@ -275,19 +257,13 @@ namespace sw::editor
                                _listCollection.end() );
         vector<string_view> listField;
         bool                bAllKnown = true;
-        size_t              lineStart = 0;
-        while ( lineStart < text.size() )
+        for ( string_view line : StringUtil::split( text, "\n" ) )
         {
-            size_t lineEnd = text.find( '\n', lineStart );
-            if ( lineEnd == string_view::npos )
-                lineEnd = text.size();
-            string_view line = text.substr( lineStart, lineEnd - lineStart );
-            lineStart        = lineEnd + 1;
             if ( line.empty() == false && line.back() == '\r' )
                 line = line.substr( 0, line.size() - 1 );
             if ( line.empty() )
                 continue;
-            ContentBrowserCollectionStoreInternal::splitProperties( line, listField );
+            listField = StringUtil::split( line, string_view( &ContentBrowserCollectionStoreInternal::kSeparator, 1 ) ); // 빈 칸도 남는다
             if ( listField.size() == 4 && listField[0] == "search" && listField[1].empty() == false )
             {
                 (void)saveSearch( ContentBrowserSavedSearch{ string( listField[1] ), string( listField[2] ), string( listField[3] ), bShared } );

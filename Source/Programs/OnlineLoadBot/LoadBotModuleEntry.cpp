@@ -25,6 +25,7 @@
 #include "Core/Network/Transport/IStreamTransport.h"
 #include "Core/Path/AbsolutePath.h"
 #include "Core/String/StringBuilder.h"
+#include "Core/String/StringUtil.h"
 #include "Core/Time/IClock.h"
 #include "Core/Time/MonotonicClock.h"
 #include "Core/Time/WallClock.h"
@@ -159,18 +160,13 @@ namespace sw
 
             static void logLines( LogLevel level, const string& text )
             {
-                size_t lineStart = 0;
-                while ( lineStart < text.size() )
+                StringUtil::forEachLine( text, [level]( const string_view line )
                 {
-                    size_t lineEnd = text.find( '\n', lineStart );
-                    if ( lineEnd == string::npos )
-                        lineEnd = text.size();
                     if ( level == LogLevel::Error )
-                        SW_LOG_ERROR_ID( "OnlineLoadBot.OnlineLoadBot", "OnlineLoadBot: %#", text.substr( lineStart, lineEnd - lineStart ) );
+                        SW_LOG_ERROR_ID( "OnlineLoadBot.OnlineLoadBot", "OnlineLoadBot: %#", line );
                     else
-                        SW_LOG_INFO_ID( "OnlineLoadBot.Output", "%#", text.substr( lineStart, lineEnd - lineStart ) );
-                    lineStart = lineEnd + 1;
-                }
+                        SW_LOG_INFO_ID( "OnlineLoadBot.Output", "%#", line );
+                } );
             }
 
             /** @brief 인자를 읽고 시나리오 · 서버 · 봇을 세워 끝까지 돌립니다. 종료 코드는 `LoadBotModuleEntry` 의 것입니다. */

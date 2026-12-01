@@ -652,16 +652,8 @@ namespace sw
     AbsolutePath FileUtil::findPathIgnoringCase( const AbsolutePath& root, string_view lowerRelative )
     {
         AbsolutePath current = root.join( {} );
-        size_t       start   = 0;
-        while ( start < lowerRelative.size() )
+        for ( const string_view component : StringUtil::split( lowerRelative, "/", { ._bDropEmpty = true } ) )
         {
-            size_t end = lowerRelative.find( '/', start );
-            if ( end == string_view::npos )
-                end = lowerRelative.size();
-            const string_view component = lowerRelative.substr( start, end - start );
-            start                       = end + 1;
-            if ( component.empty() )
-                continue;
             string match;
             if ( FileUtilInternal::findEntryIgnoringCase( current, component, match ) == false )
                 return {};
@@ -674,16 +666,8 @@ namespace sw
     {
         AbsolutePath current  = root.join( {} );
         bool         bPresent = true; // 앞 성분까지 디스크에 있다 — 없는 성분 아래는 있을 수 없어 더 훑지 않는다
-        size_t       start    = 0;
-        while ( start < relative.size() )
+        for ( const string_view component : StringUtil::split( relative, "/\\", { ._bDropEmpty = true } ) )
         {
-            size_t end = relative.find_first_of( "/\\", start );
-            if ( end == string_view::npos )
-                end = relative.size();
-            const string_view component = relative.substr( start, end - start );
-            start                       = end + 1;
-            if ( component.empty() )
-                continue;
             string match;
             if ( bPresent && FileUtilInternal::findEntryIgnoringCase( current, component, match ) )
             {

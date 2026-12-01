@@ -8,13 +8,16 @@
 from __future__ import annotations
 
 import os
-import subprocess
 import sys
 import tempfile
 import unittest
 from pathlib import Path
 
 ROOT = Path(__file__).resolve().parents[3]
+sys.path.insert(0, str(ROOT / "Scripts"))
+
+from common.run_process import run_process  # noqa: E402
+
 MODULE_FILE = ROOT / "cmake/Modules/Build/NinjaBuildLogs.cmake"
 CMAKE_ENVIRONMENT = "SW_CMAKE_COMMAND"  # IntegrationTests/CMakeLists.txt 가 스크립트 테스트 모두에 ${CMAKE_COMMAND} 를 준다
 CMAKE = ""
@@ -23,7 +26,9 @@ CMAKE = ""
 def restore(binary_dir: Path) -> None:
     script = binary_dir / "Probe.cmake"
     script.write_text(f'include("{MODULE_FILE.as_posix()}")\nsw_restore_ninja_build_logs("{binary_dir.as_posix()}")\n', encoding="utf-8")
-    subprocess.run([CMAKE, "-P", str(script)], capture_output=True, text=True, check=True)
+    result = run_process([CMAKE, "-P", script])
+    if result.succeeded is False:
+        raise AssertionError(f"cmake -P failed ({result.return_code}):\n{result.stderr}")
 
 
 class NinjaBuildLogsTest(unittest.TestCase):
