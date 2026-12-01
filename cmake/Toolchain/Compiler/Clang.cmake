@@ -51,6 +51,9 @@ target_compile_options(sw_compiler_clang INTERFACE
 	# -Wswitch 가 빌드를 세운다. 다 다뤘는데 default: 가 있으면 그 검사가 꺼지므로 그것도 오류다. 일부만 다루는 switch 는 default: 를 쓴다.
 	-Werror=switch
 	-Werror=covered-switch-default
+	# case 끝에 break · return 없이 다음 case 로 흐르면 빌드가 선다. 일부러 흐를 때는 `[[fallthrough]];` 를 적는다(빈 case 라벨을 잇는 묶음은 대상 밖).
+	# 큰 switch 표에서 끝줄을 빠뜨리면 다음 case 의 값으로 덮인 채 지나간다. 크로미엄 · 언리얼도 엔진 전체에 건다. C17 에는 그 속성이 없어 C++ 에만 건다.
+	$<$<COMPILE_LANGUAGE:CXX>:-Werror=implicit-fallthrough>
 	# 프로젝트 include("...") 철자의 대소문자가 디스크와 다르면 빌드가 선다. Windows 는 대소문자를 가리지 않아 지나가고 Linux 에서야 "없는 파일" 이 된다.
 	# 시스템 include(<...>)는 보지 않는다 — Windows SDK 의 이름이 대소문자가 제각각이고(<ShlObj.h> · shlobj.h) 그 파일들은 Windows 에서만 짓는다.
 	-Werror=nonportable-include-path
