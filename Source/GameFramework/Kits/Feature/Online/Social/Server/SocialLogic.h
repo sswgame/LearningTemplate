@@ -42,6 +42,11 @@ namespace sw
     class CacheStoreRouter;
     class IAccountNameIndex;
     class ServiceStore;
+    class ServiceIndexTable;
+    template <typename TRecord>
+    class ServiceRecordTable;
+    struct SocialCountStoreRecord;
+    struct SocialLinkStoreRecord;
     class ServerBus;
     class ServerBusMessage;
 
@@ -88,6 +93,10 @@ namespace sw
     class SW_KIT_SERVER_API SocialLogic
     {
     public:
+        static const ServiceRecordTable<SocialLinkStoreRecord>&  getLinkTable();      ///< "social_link" 이다
+        static const ServiceRecordTable<SocialCountStoreRecord>& getCountTable();     ///< "social_count" 이다
+        static const ServiceIndexTable&                          getBlockedByTable(); ///< "social_blocked_by" 이다. 막음의 역색인 `<막힌 사람>/<막은 사람>`(값 없음)입니다. 막힌 쪽 줄은 없으므로 탈퇴 정리가 "나를 막은 사람" 을 여기서 찾는다.
+
         SocialLogic();
         ~SocialLogic();
 

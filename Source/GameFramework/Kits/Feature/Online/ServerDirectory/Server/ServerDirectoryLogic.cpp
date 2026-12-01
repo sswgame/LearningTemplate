@@ -28,23 +28,11 @@ namespace sw
             static constexpr int32 kMaxMaintenanceRowRead = 1024; ///< 점검 표를 다 읽는 상한이다. 넘으면 이전 상태를 둔다(뒤의 점검을 조용히 버리면 그 범위가 열린다)
             static constexpr int32 kPercentScale          = 100;
 
-            static const ServiceRecordTable<MaintenanceWindow>& getMaintenanceTable()
-            {
-                static const ServiceRecordTable<MaintenanceWindow> s_table{ "sd_maintenance" };
-                return s_table;
-            }
-
-            static const ServiceRecordTable<ServiceAnnouncement>& getAnnouncementTable()
-            {
-                static const ServiceRecordTable<ServiceAnnouncement> s_table{ "sd_notice" };
-                return s_table;
-            }
-
             /** @brief 공지의 끝 시각을 읽습니다. 끝이 없는 공지(0)는 false 라 지우지 않는다. */
             [[nodiscard]] static bool readAnnouncementEndMs( const ServiceRecord& record, UnixMilliseconds& outTime )
             {
                 ServiceAnnouncement announcement;
-                if ( ServerDirectoryLogicInternal::getAnnouncementTable().decode( record, announcement ) == false || announcement._end.count() == 0 )
+                if ( ServerDirectoryLogic::getAnnouncementTable().decode( record, announcement ) == false || announcement._end.count() == 0 )
                     return false;
                 outTime = announcement._end;
                 return true;
@@ -54,7 +42,7 @@ namespace sw
             [[nodiscard]] static bool readMaintenanceEndMs( const ServiceRecord& record, UnixMilliseconds& outTime )
             {
                 MaintenanceWindow window;
-                if ( ServerDirectoryLogicInternal::getMaintenanceTable().decode( record, window ) == false || window._end.count() == 0 )
+                if ( ServerDirectoryLogic::getMaintenanceTable().decode( record, window ) == false || window._end.count() == 0 )
                     return false;
                 outTime = window._end;
                 return true;
@@ -115,7 +103,7 @@ namespace sw
             vector<ServiceRecord>                   listRecord;
             // 점검은 막는 규칙이라 다 읽는다 — 첫 쪽만 읽으면 그 뒤 범위의 점검이 조용히 빠져 열렸다(감사 O-18 의 fail-open)
             const ServiceRecordRead maintenance =
-                ServiceRecordReader::readAll( connection, Internal::getMaintenanceTable(), "", Internal::kMaxMaintenanceRow, Internal::kMaxMaintenanceRowRead, SortOrder::Ascending, listRecord );
+                ServiceRecordReader::readAll( connection, ServerDirectoryLogic::getMaintenanceTable(), "", Internal::kMaxMaintenanceRow, Internal::kMaxMaintenanceRowRead, SortOrder::Ascending, listRecord );
             read._result = maintenance._result;
             if ( read._result != ServiceStoreResult::Ok )
                 return read;
@@ -128,7 +116,7 @@ namespace sw
             for ( const ServiceRecord& record : listRecord )
             {
                 MaintenanceWindow window;
-                const bool        bDecoded = ServerDirectoryLogicInternal::getMaintenanceTable().decode( record, window );
+                const bool        bDecoded = ServerDirectoryLogic::getMaintenanceTable().decode( record, window );
                 if ( bDecoded && Internal::isValidWindow( window ) == false )
                     SW_LOG_ERROR_ID( "ServerDirectoryLogic.ServerDirectoryMaintenanceRecord", "Server directory maintenance record '%#' breaks the write rules", record._key );
                 if ( bDecoded == false || Internal::isValidWindow( window ) == false )
@@ -139,7 +127,7 @@ namespace sw
                 read._value._listMaintenance.push_back( std::move( window ) );
             }
             listRecord.clear();
-            const ServiceRecordRead announcementRead = ServiceRecordReader::readAll( connection, Internal::getAnnouncementTable(), "", ServerDirectoryLimit::kMaxAnnouncementCount,
+            const ServiceRecordRead announcementRead = ServiceRecordReader::readAll( connection, ServerDirectoryLogic::getAnnouncementTable(), "", ServerDirectoryLimit::kMaxAnnouncementCount,
                                                                                      ServerDirectoryLimit::kMaxAnnouncementCount * 4, SortOrder::Ascending, listRecord );
             read._result                             = announcementRead._result;
             if ( read._result != ServiceStoreResult::Ok )
@@ -155,7 +143,7 @@ namespace sw
             for ( const ServiceRecord& record : listRecord )
             {
                 ServiceAnnouncement announcement;
-                const bool          bDecoded = ServerDirectoryLogicInternal::getAnnouncementTable().decode( record, announcement );
+                const bool          bDecoded = ServerDirectoryLogic::getAnnouncementTable().decode( record, announcement );
                 if ( bDecoded && Internal::isValidAnnouncement( announcement ) == false )
                     SW_LOG_ERROR_ID( "ServerDirectoryLogic.ServerDirectoryAnnouncementRecord", "Server directory notice record '%#' breaks the write rules", record._key );
                 if ( bDecoded == false || Internal::isValidAnnouncement( announcement ) == false )
@@ -481,7 +469,7 @@ namespace sw
             return;
         }
         ServiceAuditedWrite pendingJob;
-        pendingJob._change.put( Internal::getMaintenanceTable(), window._scope, window );
+        pendingJob._change.put( ServerDirectoryLogic::getMaintenanceTable(), window._scope, window );
         if ( pendingJob._change.isWellFormed() == false )
         {
             _completionBuffer.push( ServerDirectoryCompletion{ requestTag, ServerDirectoryServiceResult::fail( OnlineError::kInvalidRequest ) } ); // 표가 오류 로그를 남겼다
@@ -502,7 +490,7 @@ namespace sw
             return;
         }
         ServiceAuditedWrite pendingJob;
-        pendingJob._change.erase( Internal::getMaintenanceTable(), scope );
+        pendingJob._change.erase( ServerDirectoryLogic::getMaintenanceTable(), scope );
         StringBuilder<constant::buffer::kMax128> subject;
         subject.appendFormat( "sd/%#", scope );
         pendingJob.setOperatorAudit( instigator, "sd.maintenance.clear", subject.view(), now, memo );
@@ -519,7 +507,7 @@ namespace sw
         }
         const string        announcementKey = ServiceKeyUtil::makeHex64( announcement._announcementID );
         ServiceAuditedWrite pendingJob;
-        pendingJob._change.put( Internal::getAnnouncementTable(), announcementKey, announcement );
+        pendingJob._change.put( ServerDirectoryLogic::getAnnouncementTable(), announcementKey, announcement );
         if ( pendingJob._change.isWellFormed() == false )
         {
             _completionBuffer.push( ServerDirectoryCompletion{ requestTag, ServerDirectoryServiceResult::fail( OnlineError::kInvalidRequest ) } ); // 표가 오류 로그를 남겼다
@@ -536,7 +524,7 @@ namespace sw
     {
         // 표가 작아 색인 없이 커서로 훑는다(liveops_push 와 같다). 읽기가 앞 128 줄만 보므로, 끝난 공지가 쌓이면 새 공지가 목록에서 빠졌다
         ServiceTTLRule rule;
-        rule._table       = ServerDirectoryLogicInternal::getAnnouncementTable();
+        rule._table       = ServerDirectoryLogic::getAnnouncementTable();
         rule._expireAfter = expireAfter;
         rule._pfnReadTime = &ServerDirectoryLogicInternal::readAnnouncementEndMs;
         return rule;
@@ -545,7 +533,7 @@ namespace sw
     ServiceTTLRule ServerDirectoryLogic::makeMaintenanceTTLRule( Duration expireAfter )
     {
         ServiceTTLRule rule; // 읽기가 앞 kMaxMaintenanceRow 줄만 본다 - 끝난 점검이 쌓이면 새 점검이 빠진다
-        rule._table       = ServerDirectoryLogicInternal::getMaintenanceTable();
+        rule._table       = ServerDirectoryLogic::getMaintenanceTable();
         rule._expireAfter = expireAfter;
         rule._pfnReadTime = &ServerDirectoryLogicInternal::readMaintenanceEndMs;
         return rule;
@@ -556,7 +544,7 @@ namespace sw
         using Internal                      = ServerDirectoryLogicInternal;
         const string        announcementKey = ServiceKeyUtil::makeHex64( announcementID );
         ServiceAuditedWrite pendingJob;
-        pendingJob._change.erase( Internal::getAnnouncementTable(), announcementKey );
+        pendingJob._change.erase( ServerDirectoryLogic::getAnnouncementTable(), announcementKey );
         StringBuilder<constant::buffer::kMax128> subject;
         subject.appendFormat( "sd/notice/%#", announcementKey );
         pendingJob.setOperatorAudit( instigator, "sd.notice.remove", subject.view(), now );
@@ -620,5 +608,20 @@ namespace sw
         _reloadJob.request(); // 이 서버는 다음 tick 에 다시 읽고 알린다
         if ( _dependencies._pBus != nullptr )
             (void)ServerDirectoryBus::kChangedTopic.publish( *_dependencies._pBus, ServerDirectoryChanged{} ); // 실패는 발행이 로그로 남겼다. 다른 서버는 주기로 다시 읽는다
+    }
+} // namespace sw
+
+namespace sw
+{
+    const ServiceRecordTable<MaintenanceWindow>& ServerDirectoryLogic::getMaintenanceTable()
+    {
+        static const ServiceRecordTable<MaintenanceWindow> s_table{ "sd_maintenance" };
+        return s_table;
+    }
+
+    const ServiceRecordTable<ServiceAnnouncement>& ServerDirectoryLogic::getAnnouncementTable()
+    {
+        static const ServiceRecordTable<ServiceAnnouncement> s_table{ "sd_notice" };
+        return s_table;
     }
 } // namespace sw

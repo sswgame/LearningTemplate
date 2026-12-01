@@ -42,6 +42,8 @@ namespace sw
 {
     class CacheStoreRouter;
     class ServiceStore;
+    template <typename TRecord>
+    class ServiceRecordTable;
     class ServerBus;
 
     /** @brief 서버 디렉터리 설정입니다. */
@@ -138,6 +140,9 @@ namespace sw
     class SW_KIT_SERVER_API ServerDirectoryLogic final : public IServerDirectoryControl
     {
     public:
+        static const ServiceRecordTable<MaintenanceWindow>&   getMaintenanceTable();  ///< "sd_maintenance" 이다
+        static const ServiceRecordTable<ServiceAnnouncement>& getAnnouncementTable(); ///< "sd_notice" 이다
+
         ServerDirectoryLogic();
         ~ServerDirectoryLogic() override;
 
