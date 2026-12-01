@@ -3,11 +3,14 @@
 #include "GameFramework/Kits/Feature/Network/NetClientServer/GimmickSnapshotCodec.h"
 
 #include "Core/Algorithm/VectorUtil.h"
+#include "Core/Log/LogOnce.h"
 #include "Core/Math/MathUtil.h"
 #include "Core/Serialization/BitWriter.h"
 #include "Core/Serialization/ByteReader.h"
 
 #include "Engine/Serialization/Layout/LayoutSerializer.h"
+
+#include "GameFramework/Kits/Feature/Network/NetClientServer/ReplicationServer.h"
 
 #include <algorithm>
 
@@ -28,9 +31,10 @@ namespace sw
 
 namespace sw
 {
-    uint32 GimmickSnapshotCodec::encode( NetSnapshot& inoutSnapshot, const GimmickStateSnapshot& state, uint32 firstEntityID, uint32 typeID )
+    uint32 GimmickSnapshotCodec::encode( ReplicationServer& server, const GimmickStateSnapshot& state, uint32 firstEntityID, uint32 typeID )
     {
-        uint32 notSent = 0;
+        uint32        notSent = 0;
+        vector<uint8> chunk;
         for ( size_t circuitIndex = 0; circuitIndex < state._listEntry.size(); ++circuitIndex )
         {
             const GimmickStateEntry& entry = state._listEntry[circuitIndex];
@@ -50,19 +54,19 @@ namespace sw
             const uint32 chunkCount = MathUtil::max( 1u, static_cast<uint32>( ( bytes.size() + kChunkPayloadBytes - 1 ) / kChunkPayloadBytes ) );
             for ( uint32 chunkIndex = 0; chunkIndex < chunkCount; ++chunkIndex )
             {
-                const size_t   offset  = static_cast<size_t>( chunkIndex ) * kChunkPayloadBytes;
-                const size_t   payload = MathUtil::min( static_cast<size_t>( kChunkPayloadBytes ), bytes.size() - offset );
-                NetEntityState state;
-                state._entityID = firstEntityID + static_cast<uint32>( circuitIndex ) * kMaxChunksPerCircuit + chunkIndex;
-                state._typeID   = typeID;
-                ByteOrderCodec::appendUint64( state._buffer, entry._ownerKey );
-                state._buffer.push_back( static_cast<uint8>( chunkIndex ) );
-                state._buffer.push_back( static_cast<uint8>( chunkCount ) );
-                state._buffer.insert( state._buffer.end(), bytes.begin() + static_cast<ptrdiff_t>( offset ), bytes.begin() + static_cast<ptrdiff_t>( offset + payload ) );
-                inoutSnapshot._listEntity.push_back( std::move( state ) );
+                const size_t offset  = static_cast<size_t>( chunkIndex ) * kChunkPayloadBytes;
+                const size_t payload = MathUtil::min( static_cast<size_t>( kChunkPayloadBytes ), bytes.size() - offset );
+                chunk.clear();
+                ByteOrderCodec::appendUint64( chunk, entry._ownerKey );
+                chunk.push_back( static_cast<uint8>( chunkIndex ) );
+                chunk.push_back( static_cast<uint8>( chunkCount ) );
+                chunk.insert( chunk.end(), bytes.begin() + static_cast<ptrdiff_t>( offset ), bytes.begin() + static_cast<ptrdiff_t>( offset + payload ) );
+                server.setEntity( firstEntityID + static_cast<uint32>( circuitIndex ) * kMaxChunksPerCircuit + chunkIndex, typeID, chunk );
             }
         }
-        inoutSnapshot.sortEntities();
+        if ( notSent > 0 )
+            SW_LOG_ERROR_ONCE_ID( "GimmickSnapshotCodec.CircuitNotReplicated", "GimmickSnapshotCodec: %# gimmick circuits are not replicated (state over %# bytes, a value outside its declared range, or more than %# circuits) - clients keep their own state for them",
+                                  notSent, kMaxCircuitBytes, kMaxCircuitCount );
         return notSent;
     }
 
@@ -123,5 +127,19 @@ namespace sw
             begin = end;
         }
         return skipped;
+    }
+
+    void GimmickSnapshotCodec::encodeScene( ReplicationServer& server, const GameObjectManager& manager, uint32 firstEntityID, uint32 typeID )
+    {
+        GimmickStateSnapshot state;
+        state.collect( manager );
+        (void)encode( server, state, firstEntityID, typeID ); // 싣지 못한 회로는 encode 가 알렸다
+    }
+
+    uint32 GimmickSnapshotCodec::applyToScene( const NetSnapshot& snapshot, GameObjectManager& manager, uint32 firstEntityID, uint32 typeID )
+    {
+        GimmickStateSnapshot state;
+        (void)decode( snapshot, firstEntityID, typeID, state );
+        return state.apply( manager );
     }
 } // namespace sw

@@ -137,6 +137,9 @@ namespace sw
         static constexpr uint32 kMaxFloor           = 16; ///< 씬에 둘 수 있는 움직이는 바닥 수(`_floorNumber` 의 Max)
         /** @brief 말 n 의 엔티티 id 는 이 수 + n 입니다. 아바타 번호(`HubSimulation::kPlacementIDBase` 아래) 위다. */
         static constexpr uint32 kMountEntityIDBase = 200000;
+        static constexpr uint32 kGimmickTypeID     = 7; ///< 기믹 상태 조각 엔티티(`GimmickSnapshotCodec`)
+        /** @brief 기믹 조각 엔티티 id 범위의 시작입니다. 말 번호 위이고 `GimmickSnapshotCodec::kMaxCircuitCount * kMaxChunksPerCircuit` 칸을 쓴다. */
+        static constexpr uint32 kGimmickEntityIDBase = 300000;
 
         HubPawnReplicationComponent();
         ~HubPawnReplicationComponent() override;
@@ -300,6 +303,7 @@ namespace sw
         SW_TRANSIENT uint32           _stride;              ///< 이 컴포넌트의 틱 하나가 월드의 서버 틱 몇 개인지
         SW_TRANSIENT uint32           _tick;                ///< 서버는 월드의 서버 시계에서 낸 시뮬레이션 틱, 클라이언트는 예측한 입력 틱
         SW_TRANSIENT uint32           _localAvatarID;       ///< 클라이언트 — 예측하는 자기 아바타(0 이면 아직 없다)
+        SW_TRANSIENT uint32           _gimmickTick;         ///< 클라이언트 — 기믹 상태를 마지막으로 적용한 스냅샷 틱
         SW_TRANSIENT GameNetRole      _role;
         SW_TRANSIENT uint8            _floorNumber;     ///< 클라이언트 — 디딘 바닥(밀림 감시)
         SW_TRANSIENT uint8            _bFloorTickKnown; ///< 클라이언트 — `_floorTickOffset` 을 받았다

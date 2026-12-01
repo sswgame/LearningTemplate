@@ -25,6 +25,7 @@
 #include "Engine/Scene/Scene.h"
 #include "Engine/Serialization/Layout/ReplicatedLayout.h"
 
+#include "GameFramework/Kits/Feature/Network/NetClientServer/GimmickSnapshotCodec.h"
 #include "GameFramework/Runtime/Character/Control/ControlSystem.h"
 #include "GameFramework/Runtime/Character/Control/Controller/RemoteControllerComponent.h"
 #include "GameFramework/Runtime/Character/Control/Pawn/PawnComponent.h"
@@ -45,6 +46,8 @@ namespace sw
         static_assert( HubPawnReplicationComponent::kMaxFloor == HubPawnReplicationComponent::kMaxMount * 2u, "HubPawnPose::_floorNumber 의 Max 를 kMaxFloor 와 맞춘다" );
         static_assert( HubPawnReplicationComponent::kMaxMount == 8, "HubPawnState · HubPawnPose 의 _mountNumber Max 를 kMaxMount 와 맞춘다" );
         static_assert( static_cast<uint8>( MountGait::Gallop ) == 4, "HubPawnPose::_gait 의 Max 를 열거의 끝 값과 맞춘다" );
+        static_assert( HubPawnReplicationComponent::kGimmickEntityIDBase >= HubPawnReplicationComponent::kMountEntityIDBase + HubPawnReplicationComponent::kMaxMount,
+                       "기믹 조각 엔티티 id 는 말 엔티티 id 와 겹치지 않는다" );
 
         struct HubPawnReplicationComponentInternal
         {
@@ -109,6 +112,7 @@ namespace sw
         , _stride{ 1 }
         , _tick{ 0 }
         , _localAvatarID{ 0 }
+        , _gimmickTick{ 0 }
         , _role{ GameNetRole::None }
         , _floorNumber{ 0 }
         , _bFloorTickKnown{ SW_FALSE }
@@ -278,6 +282,7 @@ namespace sw
                 stepServerPawn( manager, hub, pawn );
             }
             publishPoses( manager );
+            GimmickSnapshotCodec::encodeScene( _server, manager, kGimmickEntityIDBase, kGimmickTypeID ); // 문 · 엘리베이터는 서버가 정한다(언리얼 액터 복제 자리)
             _server.endTick();
             _interest.updateRelevancy();
             _server.sendSnapshots();
@@ -472,6 +477,12 @@ namespace sw
     // ------------------------------------------------------------------------------
     void HubPawnReplicationComponent::runClientFrame( GameObjectManager& manager, const HubSimulationComponent& hub, float32 seconds )
     {
+        const NetSnapshot* pLatest = _client.getLatest();
+        if ( pLatest != nullptr && pLatest->_tick != _gimmickTick )
+        {
+            _gimmickTick = pLatest->_tick;
+            (void)GimmickSnapshotCodec::applyToScene( *pLatest, manager, kGimmickEntityIDBase, kGimmickTypeID );
+        }
         const uint32 avatarID = hub.getClient().getAgent()._avatarID;
         if ( avatarID == 0 )
             return; // 서버가 아직 계정 진행을 읽는 중이다
