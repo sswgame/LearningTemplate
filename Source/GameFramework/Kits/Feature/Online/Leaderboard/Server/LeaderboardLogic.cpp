@@ -74,16 +74,16 @@ namespace sw
     {
         struct LeaderboardLogicInternal
         {
-            static constexpr int32       kRebuildBatch         = 256;
-            static constexpr int32       kPlayersPerPage       = 600; ///< 정산 저장소 일 하나가 쓰는 사람 수(커밋 50 번). 페이지 사이에 다른 요청이 저장소 워커를 쓴다
-            static constexpr int64       kDayMs                = 86400000;
-            static constexpr int64       kWeekMs               = 604800000;
-            static constexpr int64       kRankRetentionGraceMs = 86400000;  ///< 기간이 끝난 뒤 캐시 순위를 남기는 시간(시계 차이와 경계 직후 읽기를 흡수한다)
-            static constexpr int64       kSettlementWindowMs   = 604800000; ///< 7일이다. 시즌이 끝난 뒤 이 안에 정산이 돈다
-            static constexpr int64       kSettlementLeaseMs    = 600000;    ///< 10분이다. 돌던 서버가 죽으면 다른 서버가 이어받는다
-            static constexpr const utf8* kSettlementJobPrefix  = "lb.settle.";
-            static constexpr const utf8* kAchievementSender    = "system.achievement";
-            static constexpr const utf8* kSeasonSender         = "system.season";
+            static constexpr int32       kRebuildBatch        = 256;
+            static constexpr int32       kPlayersPerPage      = 600; ///< 정산 저장소 일 하나가 쓰는 사람 수(커밋 50 번). 페이지 사이에 다른 요청이 저장소 워커를 쓴다
+            static constexpr Duration    kDay                 = Duration::fromSeconds( 86400 );
+            static constexpr Duration    kWeek                = 7 * kDay;
+            static constexpr Duration    kRankRetentionGrace  = kDay;                         ///< 기간이 끝난 뒤 캐시 순위를 남기는 시간(시계 차이와 경계 직후 읽기를 흡수한다)
+            static constexpr Duration    kSettlementWindow    = 7 * kDay;                     ///< 7일이다. 시즌이 끝난 뒤 이 안에 정산이 돈다
+            static constexpr Duration    kSettlementLease     = Duration::fromSeconds( 600 ); ///< 10분이다. 돌던 서버가 죽으면 다른 서버가 이어받는다
+            static constexpr const utf8* kSettlementJobPrefix = "lb.settle.";
+            static constexpr const utf8* kAchievementSender   = "system.achievement";
+            static constexpr const utf8* kSeasonSender        = "system.season";
 
             static const ServiceRecordTable<LeaderboardValueRecord>& getAchievementTable()
             {
@@ -119,18 +119,18 @@ namespace sw
                 {
                     case LeaderboardReset::Daily:
                     {
-                        return static_cast<int64>( periodID ) + kDayMs;
+                        return static_cast<int64>( periodID ) + kDay.toMilliseconds();
                     }
                     case LeaderboardReset::Weekly:
                     {
-                        return static_cast<int64>( periodID ) + kWeekMs;
+                        return static_cast<int64>( periodID ) + kWeek.toMilliseconds();
                     }
                     case LeaderboardReset::Season:
                     {
                         for ( const LeaderboardSeason& season : definition._listSeason )
                         {
                             if ( season._seasonID == periodID )
-                                return season._end.count() + kSettlementWindowMs;
+                                return ( season._end + kSettlementWindow ).count();
                         }
                         return 0;
                     }
@@ -391,7 +391,7 @@ namespace sw
                     for ( const LeaderboardSeason& season : pBoard->_listSeason )
                     {
                         if ( season._seasonID == periodID )
-                            baseMs = season._end.count() + LeaderboardLogicInternal::kSettlementWindowMs; // 쓰는 쪽(`stageSeasonResult`)과 같은 시각이다
+                            baseMs = ( season._end + LeaderboardLogicInternal::kSettlementWindow ).count(); // 쓰는 쪽(`stageSeasonResult`)과 같은 시각이다
                     }
                 }
                 if ( baseMs <= 0 )
@@ -814,7 +814,7 @@ namespace sw
                 if ( read != ServiceStoreResult::NotFound )
                     return false;
                 inoutTransaction.put( Internal::getSeasonResultTable(), key, LeaderboardSeasonResultRecord{ row._score, rank, {} }, ServiceRecord::kAbsentVersion );
-                inoutTransaction.put( Internal::getSeasonResultExpiryTable(), ServiceTTLRule::makeTTLIndexKey( season._end.count() + Internal::kSettlementWindowMs, key ),
+                inoutTransaction.put( Internal::getSeasonResultExpiryTable(), ServiceTTLRule::makeTTLIndexKey( ( season._end + Internal::kSettlementWindow ).count(), key ),
                                       ServiceRecord::kAnyVersion ); // 정산 창이 닫힌 뒤부터 잰다 - 창 안에서는 이 결과가 다시 돌기의 멱등이다
                 const LeaderboardRewardTier* pTier = findTier( season, rank );
                 if ( pTier == nullptr )
@@ -843,8 +843,8 @@ namespace sw
 {
     LeaderboardLogic::LeaderboardLogic()
         : _boardCatalog{}
-        , _pastScoreRetentionMs{ 0 }
-        , _nameCacheTTLMs{ 0 }
+        , _pastScoreRetention{}
+        , _nameCacheTTL{}
         , _maxAroundRadius{ 0 }
         , _mapRankKeyToWaitingRead{}
         , _mapRankKeyToLateWrite{}
@@ -924,8 +924,8 @@ namespace sw
             job._jobID       = makeSettlementJobID( definition._boardID, season._seasonID );
             job._kind        = ScheduleKind::Window;
             job._windowStart = season._end;
-            job._windowEnd   = season._end + LeaderboardLogicInternal::kSettlementWindowMs;
-            job._lease       = Duration::fromMilliseconds( LeaderboardLogicInternal::kSettlementLeaseMs );
+            job._windowEnd   = season._end + LeaderboardLogicInternal::kSettlementWindow;
+            job._lease       = LeaderboardLogicInternal::kSettlementLease;
             if ( _pScheduler->registerJob( job, SW_DELEGATE_METHOD( ScheduledJobFunction, &LeaderboardLogic::onScheduledRun, this ) ) == false )
                 return false;
         }
@@ -995,9 +995,9 @@ namespace sw
                 case LeaderboardReset::Weekly:
                 {
                     // 기간 끝 + 보존 기간이 지나지 않은 기간을 지금부터 거꾸로 걷는다(기간 시작은 초기화 시각마다다)
-                    const int64 periodMs = board._reset == LeaderboardReset::Daily ? Internal::kDayMs : Internal::kWeekMs;
+                    const int64 periodMs = ( board._reset == LeaderboardReset::Daily ? Internal::kDay : Internal::kWeek ).toMilliseconds();
                     for ( int64 periodStartMs = static_cast<int64>( computePeriodID( board, nowMs ) );
-                          periodStartMs > 0 && periodStartMs + periodMs + _pastScoreRetentionMs >= nowMs.count() && erased == ServiceStoreResult::Ok; periodStartMs -= periodMs )
+                          periodStartMs > 0 && periodStartMs + periodMs + _pastScoreRetention.toMilliseconds() >= nowMs.count() && erased == ServiceStoreResult::Ok; periodStartMs -= periodMs )
                     {
                         erased = eraseScore( board, static_cast<uint64>( periodStartMs ) );
                     }
@@ -1011,7 +1011,7 @@ namespace sw
                             break;
                         const string resultKey = Internal::makeSeasonResultKey( board._boardID, season._seasonID, accountID );
                         transaction.erase( Internal::getSeasonResultTable(), resultKey );
-                        transaction.erase( Internal::getSeasonResultExpiryTable(), ServiceTTLRule::makeTTLIndexKey( season._end.count() + Internal::kSettlementWindowMs, resultKey ) );
+                        transaction.erase( Internal::getSeasonResultExpiryTable(), ServiceTTLRule::makeTTLIndexKey( ( season._end + Internal::kSettlementWindow ).count(), resultKey ) );
                         erased = flush();
                     }
                     break;
@@ -1219,18 +1219,18 @@ namespace sw
         const string rankKey = makeRankKey( boardID, periodID );
         submitCacheScore( rankKey, accountID, toCacheScore( pBoard->_order, finalScore ) );
         // 기간 보드의 정렬 집합은 기간이 끝나면 캐시가 지우게 한다. 기간마다 이 프로세스에서 한 번만 건다(점수 쓰기마다 요청이 늘지 않게).
-        const int64 expireAfterMs = computeRankRetentionMs( *pBoard, periodID, nowMs );
-        if ( expireAfterMs > 0 && _uniqueExpiringRankKeys.insert( rankKey ).second )
-            _dependencies._pRouter->submit( CacheRequest::makeExpire( rankKey, expireAfterMs ) );
+        const Duration expireAfter = computeRankRetention( *pBoard, periodID, nowMs );
+        if ( expireAfter > Duration::zero() && _uniqueExpiringRankKeys.insert( rankKey ).second )
+            _dependencies._pRouter->submit( CacheRequest::makeExpire( rankKey, expireAfter.toMilliseconds() ) );
         if ( displayName.empty() == false )
         {
             CacheValue nameValue;
             if ( CacheRecordTable<LeaderboardNameCacheRecord>{}.makeValue( LeaderboardNameCacheRecord{ string( displayName ) }, nameValue ) )
-                _dependencies._pRouter->submit( CacheRequest::makeSet( LeaderboardLogicInternal::makeNameKey( accountID ), std::move( nameValue ), _nameCacheTTLMs ) );
+                _dependencies._pRouter->submit( CacheRequest::makeSet( LeaderboardLogicInternal::makeNameKey( accountID ), std::move( nameValue ), _nameCacheTTL.toMilliseconds() ) );
         }
     }
 
-    int64 LeaderboardLogic::computeRankRetentionMs( const LeaderboardDef& definition, uint64 periodID, UnixMilliseconds nowMs ) const
+    Duration LeaderboardLogic::computeRankRetention( const LeaderboardDef& definition, uint64 periodID, UnixMilliseconds nowMs ) const
     {
         using Internal    = LeaderboardLogicInternal;
         int64 periodEndMs = 0;
@@ -1238,12 +1238,12 @@ namespace sw
         {
             case LeaderboardReset::Daily:
             {
-                periodEndMs = static_cast<int64>( periodID ) + Internal::kDayMs; // 기간 id 는 기간 시작 시각이다
+                periodEndMs = static_cast<int64>( periodID ) + Internal::kDay.toMilliseconds(); // 기간 id 는 기간 시작 시각이다
                 break;
             }
             case LeaderboardReset::Weekly:
             {
-                periodEndMs = static_cast<int64>( periodID ) + Internal::kWeekMs;
+                periodEndMs = static_cast<int64>( periodID ) + Internal::kWeek.toMilliseconds();
                 break;
             }
             case LeaderboardReset::Season:
@@ -1257,12 +1257,12 @@ namespace sw
             }
             default:
             {
-                return 0; // 초기화가 없는 보드의 순위는 하나뿐이다 — 지우지 않는다
+                return Duration::zero(); // 초기화가 없는 보드의 순위는 하나뿐이다 — 지우지 않는다
             }
         }
         if ( periodEndMs <= 0 )
-            return 0;
-        return MathUtil::max<int64>( 1, periodEndMs + Internal::kRankRetentionGraceMs - nowMs.count() );
+            return Duration::zero();
+        return Duration::fromMilliseconds( MathUtil::max<int64>( 1, periodEndMs + Internal::kRankRetentionGrace.toMilliseconds() - nowMs.count() ) );
     }
 
     void LeaderboardLogic::submitCacheScore( const string& rankKey, AccountID accountID, int64 cacheScore )
@@ -1399,10 +1399,10 @@ namespace sw
             _dependencies._pRouter->submit( CacheRequest::makeScoreSet( rankKey, LeaderboardLogicInternal::makeRankMember( row._accountID ), row._score ) );
         }
         // 기간 보드면 다시 채운 집합과 준비 표시도 기간이 끝나면 사라지게 한다(0 이면 만료 없음).
-        const int64 expireAfterMs = pBoard != nullptr ? computeRankRetentionMs( *pBoard, listWaiting.front()._periodID, listWaiting.front()._nowMs ) : 0;
-        if ( expireAfterMs > 0 )
-            _dependencies._pRouter->submit( CacheRequest::makeExpire( rankKey, expireAfterMs ) );
-        _dependencies._pRouter->submit( CacheRequest::makeSet( LeaderboardLogicInternal::makeReadyKey( rankKey ), CacheValue::makeMarker(), expireAfterMs ) );
+        const Duration expireAfter = pBoard != nullptr ? computeRankRetention( *pBoard, listWaiting.front()._periodID, listWaiting.front()._nowMs ) : Duration::zero();
+        if ( expireAfter > Duration::zero() )
+            _dependencies._pRouter->submit( CacheRequest::makeExpire( rankKey, expireAfter.toMilliseconds() ) );
+        _dependencies._pRouter->submit( CacheRequest::makeSet( LeaderboardLogicInternal::makeReadyKey( rankKey ), CacheValue::makeMarker(), expireAfter.toMilliseconds() ) );
         // 캐시는 맡긴 순서대로 응답한다. 아래 읽기는 위 쓰기 뒤에 처리된다
         for ( const PendingRead& read : listWaiting )
         {

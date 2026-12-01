@@ -5,6 +5,7 @@
 #pragma once
 #include "Core/Container/string.h"
 #include "Core/Container/vector.h"
+#include "Core/Foundation/Duration.h"
 #include "Core/Foundation/TypeAliases.h"
 
 #include "Engine/Asset/AssetRef.h"
@@ -35,8 +36,8 @@ namespace sw
         /** @brief 둘레 읽기(내 순위 위아래)의 반지름 상한입니다. 요청의 와이어 상한을 넘지 못합니다. */
         PROPERTY( Required, Min = 0, Max = LeaderboardLimit::kMaxPage )
         int32 _maxAroundRadius{ 0 };
-        /** @brief 표시 이름 캐시의 시한(밀리초)입니다. */
+        /** @brief 표시 이름 캐시의 시한입니다. */
         PROPERTY( Required, Min = 1000 )
-        int64 _nameCacheTTLMs{ 0 };
+        Duration _nameCacheTTLMs{};
     };
 } // namespace sw

@@ -123,12 +123,12 @@ namespace sw
     struct ChatSpamConfig
     {
         REFLECT_BODY();
-        /** @brief 토큰 하나가 다시 차는 간격(ms)입니다. */
+        /** @brief 토큰 하나가 다시 차는 간격입니다. */
         PROPERTY( Required, Min = 1, Max = 3600000 )
-        int64 _refillIntervalMs{ 0 };
-        /** @brief 같은 글 반복을 세는 창(ms)입니다. */
+        Duration _refillIntervalMs{};
+        /** @brief 같은 글 반복을 세는 창입니다. */
         PROPERTY( Required, Min = 1, Max = 3600000 )
-        int64 _repeatWindowMs{ 0 };
+        Duration _repeatWindowMs{};
         /** @brief 한꺼번에 보낼 수 있는 글 수(버킷 크기)입니다. */
         PROPERTY( Required, Min = 1, Max = 1000 )
         int32 _burstCount{ 0 };
@@ -140,7 +140,7 @@ namespace sw
         int32 _maxTrackedAccount{ 0 };
 
         /** @brief 모든 칸이 채워졌는가(코드로 만든 설정이 빈 채로 서비스를 세우지 않게). */
-        bool isComplete() const { return _refillIntervalMs > 0 && _repeatWindowMs > 0 && _burstCount > 0 && _maxRepeatCount > 0 && _maxTrackedAccount > 0; }
+        bool isComplete() const { return _refillIntervalMs > Duration::zero() && _repeatWindowMs > Duration::zero() && _burstCount > 0 && _maxRepeatCount > 0 && _maxTrackedAccount > 0; }
     };
 
     /** @brief 도배 판정 결과입니다. */

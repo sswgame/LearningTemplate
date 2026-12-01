@@ -56,7 +56,7 @@ namespace sw
         return handle;
     }
 
-    string ChatScreen::makeStatusText( const ChatServiceResult& result, int64 retryAfterMs )
+    string ChatScreen::makeStatusText( const ChatServiceResult& result, Duration retryAfter )
     {
         switch ( result._errorCode )
         {
@@ -89,7 +89,7 @@ namespace sw
         if ( result._result == ChatResult::Ok )
             return "";
         // 글이 쓰지 않는 인자는 무시된다(`ChatResult` 의 DisplayName 이 고른다). 와이어에서 온 모르는 값은 공통 키 `Enum.Unknown` 이다
-        return LocalizedMessage( LocalizedText::makeEnumKey( result._result ) ).addInteger( "seconds", retryAfterMs / 1000 ).addInteger( "milliseconds", retryAfterMs ).str();
+        return LocalizedMessage( LocalizedText::makeEnumKey( result._result ) ).addInteger( "seconds", retryAfter.toMilliseconds() / 1000 ).addInteger( "milliseconds", retryAfter.toMilliseconds() ).str();
     }
 
     bool ChatScreen::onCommand( const hashed_string& command, Widget& source )
@@ -174,7 +174,7 @@ namespace sw
             (void)pLines->addChild( std::move( row ) );
             ++rowIndex;
         }
-        _viewModel.setStatus( makeStatusText( pModel->getLastResult(), pModel->getRetryAfterMs() ) );
+        _viewModel.setStatus( makeStatusText( pModel->getLastResult(), pModel->getRetryAfter() ) );
         _shownRevision = pModel->getRevision();
         _bBuilt        = SW_TRUE;
     }

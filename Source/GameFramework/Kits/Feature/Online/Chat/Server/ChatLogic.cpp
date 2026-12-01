@@ -28,7 +28,7 @@ namespace sw
         struct ChatLogicInternal
         {
             static constexpr const utf8* kWhisperPrefix = "whisper.";
-            static constexpr int64       kIndexDayMs    = constant::time::kSecondsPerDay * constant::time::kMillisecondsPerSecond; ///< TTL 색인 줄 하나가 맡는 날짜 폭
+            static constexpr Duration    kIndexDay      = Duration::fromSeconds( constant::time::kSecondsPerDay ); ///< TTL 색인 줄 하나가 맡는 날짜 폭
 
             static const ServiceRecordTable<ChatMessage>& getHistoryTable()
             {
@@ -56,7 +56,7 @@ namespace sw
                 return s_table;
             }
 
-            static int64 getDayEndMs( int64 sentMs ) { return ( MathUtil::max<int64>( 0, sentMs ) / kIndexDayMs + 1 ) * kIndexDayMs; }
+            static int64 getDayEndMs( int64 sentMs ) { return ( MathUtil::max<int64>( 0, sentMs ) / kIndexDay.toMilliseconds() + 1 ) * kIndexDay.toMilliseconds(); }
 
             static string makeSenderPrefix( AccountID senderID )
             {
@@ -331,13 +331,13 @@ namespace sw
             return false;
         }
         const bool bReportContextOk = 0 < settings._reportContextCount && settings._reportContextCount <= ServiceReportConstant::kMaxLineCount;
-        const bool bReportRateOk    = settings._reportBurst > 0 && settings._reportRefillIntervalMs > 0 && settings._sanctionCacheMs > 0;
-        const bool bQueueOk         = settings._maxQueuedHistory > 0 && settings._maxPendingSendPerMember > 0 && settings._pendingSendRetryAfterMs > 0;
+        const bool bReportRateOk    = settings._reportBurst > 0 && settings._reportRefillIntervalMs > Duration::zero() && settings._sanctionCacheMs > Duration::zero();
+        const bool bQueueOk         = settings._maxQueuedHistory > 0 && settings._maxPendingSendPerMember > 0 && settings._pendingSendRetryAfterMs > Duration::zero();
         if ( settings._maxChannelPerMember <= 0 || bReportContextOk == false || bReportRateOk == false || bQueueOk == false )
         {
             SW_LOG_ERROR_ID( "ChatLogic.ChatLogicNoLimits", "ChatLogic needs _maxChannelPerMember above zero (%#), _reportContextCount in 1..%# (%#), and _reportBurst (%#), _reportRefillIntervalMs (%#), _sanctionCacheMs (%#) above zero from the chat kit settings",
-                             settings._maxChannelPerMember, static_cast<int32>( ServiceReportConstant::kMaxLineCount ), settings._reportContextCount, settings._reportBurst, settings._reportRefillIntervalMs,
-                             settings._sanctionCacheMs );
+                             settings._maxChannelPerMember, static_cast<int32>( ServiceReportConstant::kMaxLineCount ), settings._reportContextCount, settings._reportBurst, settings._reportRefillIntervalMs.toMilliseconds(),
+                             settings._sanctionCacheMs.toMilliseconds() );
             return false;
         }
         _dependencies = dependencies;
@@ -350,7 +350,7 @@ namespace sw
         if ( normalizer.loadFromFile( settings._ignoredCharactersPath ) == false )
             return false;
         _spamGuard.initialize( settings._spam, normalizer );
-        _reportGuard.initialize( settings._reportBurst, Duration::fromMilliseconds( settings._reportRefillIntervalMs ), static_cast<size_t>( settings._spam._maxTrackedAccount ) );
+        _reportGuard.initialize( settings._reportBurst, settings._reportRefillIntervalMs, static_cast<size_t>( settings._spam._maxTrackedAccount ) );
         // 금칙어 파일을 고른 서버가 그것을 못 읽으면 서지 않는다 - 예전에는 경고만 남기고 거르지 않은 채 열렸다(fail-open). 거르지 않으려면 옵션을 'none' 으로 밝힌다.
         if ( settings._bannedWordsPath.empty() == false && _wordFilter.loadFromFile( settings._bannedWordsPath, settings._filterMode, normalizer ) == false )
         {
@@ -402,7 +402,7 @@ namespace sw
 
     bool ChatLogic::isSanctionFresh( const Member& member, UnixMilliseconds nowMs ) const
     {
-        return member._sanctionReadMs >= 0 && nowMs.count() - member._sanctionReadMs < _settings._sanctionCacheMs;
+        return member._sanctionReadMs >= 0 && nowMs.count() - member._sanctionReadMs < _settings._sanctionCacheMs.toMilliseconds();
     }
 
     void ChatLogic::startSanctionRead( AccountID accountID, Member& member, UnixMilliseconds nowMs )
@@ -608,7 +608,7 @@ namespace sw
         {
             if ( static_cast<int32>( pMember->_listPendingSend.size() ) >= _settings._maxPendingSendPerMember )
             {
-                completeSimple( method, send._requestTag, ChatResult::RateLimited, Duration::fromMilliseconds( _settings._pendingSendRetryAfterMs ) );
+                completeSimple( method, send._requestTag, ChatResult::RateLimited, _settings._pendingSendRetryAfterMs );
                 return;
             }
             const UnixMilliseconds nowMs = send._nowMs;
