@@ -5,12 +5,14 @@
 #include "Core/TestFramework/TestCaseRegistration.h"
 #include "Core/Time/Countdown.h"
 #include "Core/Time/FixedStepTimer.h"
+#include "Core/Time/TimePoint.h"
 
 #include "Engine/Serialization/Format/FormatDesc.h"
 #include "Engine/Serialization/Serializer/Archive.h"
 #include "Engine/Serialization/Serializer/StateIO.h"
 
 #include <cstring>
+#include <limits>
 
 // StateIOTest — 상태 구간: 기대한 표의 구간만 읽히고(옛 판은 판 올림 사슬로 올리고, 단계가 없거나 새 판이면 거절), 표로 갈라 읽는 쪽은 아무 구간이나 받는다.
 // 머리(`header`)의 판 올림: 옛 판 바이트 → 단계를 차례로 → 새 판 값, 바깥 형식의 남은 칸은 그대로(감사 A-6).
@@ -105,6 +107,57 @@ SW_TEST_CASE( StateIOTest, IDAllocatorRoundTripsNextID )
         SW_EXPECT_FALSE( io.isOk() );
     }
     SW_EXPECT_EQUAL( 5u, kept.getNextValue() );
+}
+
+/**
+ * @brief [StateIOTest] 시간 길이는 int64 나노초, 시각은 int64 틱 수 한 칸으로 놓이고 0 · 음수 · int64 양 끝이 그대로 왕복한다
+ */
+SW_TEST_CASE( StateIOTest, DurationAndTimePointRoundTripAsOneInt64 )
+{
+    constexpr int64                kMax = std::numeric_limits<int64>::max();
+    constexpr int64                kMin = std::numeric_limits<int64>::min();
+    const sw::Duration             listDuration[]{ sw::Duration::zero(), sw::Duration::fromMilliseconds( -250 ), sw::Duration::fromNanoseconds( kMax ), sw::Duration::fromNanoseconds( kMin ) };
+    const sw::MonotonicNanoseconds listMonotonic[]{ sw::MonotonicNanoseconds{}, sw::MonotonicNanoseconds{ -7 }, sw::MonotonicNanoseconds::min(), sw::MonotonicNanoseconds::max() };
+    const sw::UnixMilliseconds     unixTime{ 1700000000123 };
+
+    sw::Archive written;
+    {
+        sw::StateIO io( written );
+        for ( sw::Duration duration : listDuration )
+            io.value( duration );
+        for ( sw::MonotonicNanoseconds time : listMonotonic )
+            io.value( time );
+        sw::UnixMilliseconds copy = unixTime;
+        io.value( copy );
+    }
+    sw::Archive byHand;
+    for ( const sw::Duration& duration : listDuration )
+        byHand << duration.toNanoseconds();
+    for ( const sw::MonotonicNanoseconds& time : listMonotonic )
+        byHand << time.count();
+    byHand << unixTime.count(); // 밀리초 틱 수 그대로다(나노초로 바꾸지 않는다)
+    SW_REQUIRE_TRUE( written.getSize() == byHand.getSize() );
+    SW_EXPECT_TRUE( std::memcmp( written.getData(), byHand.getData(), written.getSize() ) == 0 );
+
+    sw::Archive reading( written.getData(), written.getSize() );
+    sw::StateIO io( reading );
+    for ( const sw::Duration& expected : listDuration )
+    {
+        sw::Duration restored = sw::Duration::fromSeconds( 1 );
+        io.value( restored );
+        SW_EXPECT_TRUE( restored == expected );
+    }
+    for ( const sw::MonotonicNanoseconds& expected : listMonotonic )
+    {
+        sw::MonotonicNanoseconds restored{ 1 };
+        io.value( restored );
+        SW_EXPECT_TRUE( restored == expected );
+    }
+    sw::UnixMilliseconds restoredUnix{};
+    io.value( restoredUnix );
+    SW_EXPECT_TRUE( restoredUnix == unixTime );
+    io.end();
+    SW_EXPECT_TRUE( io.isOk() );
 }
 
 namespace

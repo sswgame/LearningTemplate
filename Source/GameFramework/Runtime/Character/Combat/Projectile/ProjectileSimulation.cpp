@@ -337,9 +337,7 @@ namespace sw
             io.value( projectile._damage );
             io.value( projectile._age );
             io.value( projectile._travelled );
-            int64 lifetimeNanoseconds = projectile._lifetimeSeconds.toNanoseconds();
-            io.value( lifetimeNanoseconds );
-            projectile._lifetimeSeconds = Duration::fromNanoseconds( lifetimeNanoseconds );
+            io.value( projectile._lifetimeSeconds );
             io.value( projectile._range );
             io.value( projectile._gravity );
             io.value( projectile._drag );
