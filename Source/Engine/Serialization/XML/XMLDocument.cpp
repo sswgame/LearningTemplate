@@ -224,7 +224,7 @@ namespace sw
             string result;
             result.reserve( xml.size() + xml.size() / 4 );
 
-            vector<size_t> listAttrEnd;
+            vector<size_t> listAttributeEnd;
             size_t         lineStart  = 0;
             bool           bInRawText = false; // CDATA 의 글은 `<` 를 이스케이프하지 않는다 — 글 속 줄을 시작 태그로 보고 접지 않는다
             while ( lineStart <= xml.size() )
@@ -236,15 +236,15 @@ namespace sw
                 const string_view line      = xml.substr( lineStart, lineEnd - lineStart );
                 const bool        bLastLine = ( lineEnd >= xml.size() );
 
-                size_t indentLen = 0;
-                while ( indentLen < line.size() && ( line[indentLen] == '\t' || line[indentLen] == ' ' ) )
+                size_t indentLength = 0;
+                while ( indentLength < line.size() && ( line[indentLength] == '\t' || line[indentLength] == ' ' ) )
                 {
-                    ++indentLen;
+                    ++indentLength;
                 }
 
                 // 접을 대상: 충분히 길고, 여는 태그이며, 속성이 둘 이상인 줄.
-                const bool bOpenTag = bInRawText == false && ( indentLen + 1 < line.size() ) && line[indentLen] == '<' &&
-                                      line[indentLen + 1] != '/' && line[indentLen + 1] != '!' && line[indentLen + 1] != '?';
+                const bool bOpenTag = bInRawText == false && ( indentLength + 1 < line.size() ) && line[indentLength] == '<' &&
+                                      line[indentLength + 1] != '/' && line[indentLength + 1] != '!' && line[indentLength + 1] != '?';
                 size_t boundPosition = line.find( bInRawText ? kRawTextEnd : kRawTextBegin );
                 while ( boundPosition != string_view::npos ) // 나눠 담은 글은 한 줄에 CDATA 가 여럿이다
                 {
@@ -252,16 +252,16 @@ namespace sw
                     bInRawText    = bInRawText == false;
                     boundPosition = line.find( bInRawText ? kRawTextEnd : kRawTextBegin, boundPosition );
                 }
-                const size_t firstSpace = line.find( ' ', indentLen );
-                const size_t tagEnd     = bOpenTag ? findStartTagEnd( line, indentLen ) : string_view::npos;
+                const size_t firstSpace = line.find( ' ', indentLength );
+                const size_t tagEnd     = bOpenTag ? findStartTagEnd( line, indentLength ) : string_view::npos;
 
                 // 속성은 시작 태그 안에서만 찾는다(`findStartTagEnd` 설명). 태그 이름 뒤 첫 공백이 태그 밖이면 속성이 없는 요소다.
-                listAttrEnd.clear();
+                listAttributeEnd.clear();
                 const bool bWrapAttributes = line.size() > kXMLWrapColumn && bOpenTag && firstSpace != string_view::npos && tagEnd != string_view::npos && firstSpace < tagEnd;
                 if ( bWrapAttributes )
-                    collectAttributeEnds( line.substr( 0, tagEnd ), firstSpace, listAttrEnd );
+                    collectAttributeEnds( line.substr( 0, tagEnd ), firstSpace, listAttributeEnd );
 
-                if ( listAttrEnd.size() < 2 )
+                if ( listAttributeEnd.size() < 2 )
                 {
                     result.append( line.data(), line.size() );
                     if ( bLastLine == false )
@@ -273,15 +273,15 @@ namespace sw
                 // 태그 + 첫 속성은 같은 줄에 둔다. 무슨 요소인지가 먼저 보여야 한다.
                 // 길이를 함께 넘기므로 널 종단이 필요 없다(검사기가 (ptr, count) 오버로드를 모른다).
                 // NOLINTNEXTLINE(bugprone-suspicious-stringview-data-usage)
-                result.append( line.data(), listAttrEnd[0] );
+                result.append( line.data(), listAttributeEnd[0] );
 
                 // 이어지는 속성은 첫 속성과 같은 열에 세운다. `<TagName ` 만큼의 폭을 들여쓰기
                 // 뒤부터 측정해서 공백으로 메우므로, 탭 폭이 몇이든 세로줄이 맞는다.
-                const size_t alignColumn = firstSpace + 1 - indentLen;
+                const size_t alignColumn = firstSpace + 1 - indentLength;
 
-                for ( size_t attrIndex = 1; attrIndex < listAttrEnd.size(); ++attrIndex )
+                for ( size_t attributeIndex = 1; attributeIndex < listAttributeEnd.size(); ++attributeIndex )
                 {
-                    size_t tokenStart = listAttrEnd[attrIndex - 1];
+                    size_t tokenStart = listAttributeEnd[attributeIndex - 1];
                     while ( tokenStart < line.size() && line[tokenStart] == ' ' )
                     {
                         ++tokenStart;
@@ -289,13 +289,13 @@ namespace sw
 
                     result.push_back( '\n' );
                     // NOLINTNEXTLINE(bugprone-suspicious-stringview-data-usage) — 길이를 함께 넘긴다(위 첫 속성과 같다)
-                    result.append( line.data(), indentLen );
+                    result.append( line.data(), indentLength );
                     result.append( alignColumn, ' ' );
-                    result.append( line.data() + tokenStart, listAttrEnd[attrIndex] - tokenStart );
+                    result.append( line.data() + tokenStart, listAttributeEnd[attributeIndex] - tokenStart );
                 }
 
                 // 마지막 속성 뒤의 꼬리( "/>" 또는 ">" )는 그대로 붙인다.
-                const size_t tailStart = listAttrEnd.back();
+                const size_t tailStart = listAttributeEnd.back();
                 if ( tailStart < line.size() )
                     result.append( line.data() + tailStart, line.size() - tailStart );
 
@@ -845,8 +845,8 @@ namespace sw
         }
         else
         {
-            const string valStr( value );
-            pAttr.set_value( valStr.c_str() );
+            const string valueString( value );
+            pAttr.set_value( valueString.c_str() );
         }
     }
 
@@ -914,8 +914,8 @@ namespace sw
         pugi::xml_node pNode = XMLDocumentInternal::asNode( _pNode );
         if ( pNode.empty() )
             return;
-        const string valStr( value );
-        setElementText( pNode, valStr.c_str() );
+        const string valueString( value );
+        setElementText( pNode, valueString.c_str() );
     }
 
     void XMLNode::setValue( bool value ) const

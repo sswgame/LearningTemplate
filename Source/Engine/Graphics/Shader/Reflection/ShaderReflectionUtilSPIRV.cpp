@@ -120,27 +120,27 @@ namespace sw
                     const auto& memberNameMap   = _mapMemberName[structTypeID];
                     const auto& memberOffsetMap = _mapMemberOffset[structTypeID];
 
-                    uint32 memberIdx{ 0 };
+                    uint32 memberIndex{ 0 };
                     for ( uint32 memberTypeID : pStruct->_listMemberTypeID )
                     {
                         ShaderVariableInfo varInfo{};
-                        auto               mNameIt = memberNameMap.find( memberIdx );
+                        auto               mNameIt = memberNameMap.find( memberIndex );
                         if ( mNameIt != memberNameMap.end() )
                             varInfo._name = mNameIt->second;
                         else
                         {
                             StringBuilder<constant::buffer::kMax32> nameBuilder;
-                            nameBuilder.appendFormat( "member_%#", memberIdx );
+                            nameBuilder.appendFormat( "member_%#", memberIndex );
                             varInfo._name = string( nameBuilder.view() );
                         }
 
-                        auto mOffIt     = memberOffsetMap.find( memberIdx );
+                        auto mOffIt     = memberOffsetMap.find( memberIndex );
                         varInfo._offset = baseOffset + ( ( mOffIt != memberOffsetMap.end() ) ? mOffIt->second : 0 );
                         varInfo._type   = resolveSPIRVTypeName( memberTypeID, _mapType, varInfo._size, 0 );
 
                         outBuffer._listVariable.push_back( varInfo );
                         outBuffer._totalSize = MathUtil::max( outBuffer._totalSize, varInfo._offset + varInfo._size );
-                        ++memberIdx;
+                        ++memberIndex;
                     }
                 }
 
@@ -448,11 +448,11 @@ namespace sw
                     case SPIRVType::Kind::Array:
                     {
                         // 배열 크기 = (원소 수 - 1) * stride + 원소 크기(마지막 원소 뒤 패딩 없음. DX 리플렉션과 같은 규칙).
-                        uint32       elemSize = 4;
-                        const string elemName = resolveSPIRVTypeName( spirvType._subTypeID, mapType, elemSize, depth + 1 );
-                        const uint32 stride   = spirvType._arrayStride > 0 ? spirvType._arrayStride : elemSize;
-                        outSize               = spirvType._count > 0 ? ( spirvType._count - 1 ) * stride + elemSize : elemSize;
-                        return elemName;
+                        uint32       elementSize = 4;
+                        const string elementName = resolveSPIRVTypeName( spirvType._subTypeID, mapType, elementSize, depth + 1 );
+                        const uint32 stride      = spirvType._arrayStride > 0 ? spirvType._arrayStride : elementSize;
+                        outSize                  = spirvType._count > 0 ? ( spirvType._count - 1 ) * stride + elementSize : elementSize;
+                        return elementName;
                     }
                     case SPIRVType::Kind::Unknown:
                     case SPIRVType::Kind::Struct:
@@ -482,14 +482,14 @@ namespace sw
                 else if ( opcode == SPIRVOp::Name && wordCount >= 3 )
                 {
                     const utf8*  pStr         = reinterpret_cast<const utf8*>( &pInst[2] );
-                    const size_t maxLen       = static_cast<size_t>( wordCount - 2 ) * 4;
-                    module._mapName[pInst[1]] = string( pStr, strnlen( pStr, maxLen ) );
+                    const size_t maxLength    = static_cast<size_t>( wordCount - 2 ) * 4;
+                    module._mapName[pInst[1]] = string( pStr, strnlen( pStr, maxLength ) );
                 }
                 else if ( opcode == SPIRVOp::MemberName && wordCount >= 4 )
                 {
                     const utf8*  pStr                         = reinterpret_cast<const utf8*>( &pInst[3] );
-                    const size_t maxLen                       = static_cast<size_t>( wordCount - 3 ) * 4;
-                    module._mapMemberName[pInst[1]][pInst[2]] = string( pStr, strnlen( pStr, maxLen ) );
+                    const size_t maxLength                    = static_cast<size_t>( wordCount - 3 ) * 4;
+                    module._mapMemberName[pInst[1]][pInst[2]] = string( pStr, strnlen( pStr, maxLength ) );
                 }
                 else if ( opcode == SPIRVOp::Decorate && wordCount >= 3 )
                 {

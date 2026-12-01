@@ -25,10 +25,10 @@ namespace sw
 
 #define REGISTER_NAME( index, name )                               \
     {                                                              \
-        const string strKey        = #name;                        \
+        const string stringKey     = #name;                        \
         const uint32 expectedIndex = static_cast<uint32>( index ); \
-        _listString.push_back( strKey );                           \
-        _mapStringToID.emplace( strKey, expectedIndex );           \
+        _listString.push_back( stringKey );                        \
+        _mapStringToID.emplace( stringKey, expectedIndex );        \
     }
 #include "Core/Predefined/PredefinedNameType.xxx"
 #undef REGISTER_NAME
@@ -85,7 +85,7 @@ namespace sw
         _listString.reserve( kPredefinedCount + static_cast<size_t>( dynamicCount ) );
         _mapStringToID.reserve( kPredefinedCount + static_cast<size_t>( dynamicCount ) );
 
-        for ( uint64 strIndex = 0; strIndex < dynamicCount; ++strIndex )
+        for ( uint64 stringIndex = 0; stringIndex < dynamicCount; ++stringIndex )
         {
             string str;
             str = inArchive.readString();
@@ -120,7 +120,7 @@ namespace sw
         _mapStringToID.reserve( kPredefinedCount + static_cast<size_t>( dynamicCount ) );
 
         ByteReader reader( pData + inoutOffset, dataSize - inoutOffset ); // 위의 개수 읽기가 자리를 dataSize 안에 둔다
-        for ( uint64 strIndex = 0; strIndex < dynamicCount; ++strIndex )
+        for ( uint64 stringIndex = 0; stringIndex < dynamicCount; ++stringIndex )
         {
             string str = reader.readString();
             if ( reader.hasOverflowed() )

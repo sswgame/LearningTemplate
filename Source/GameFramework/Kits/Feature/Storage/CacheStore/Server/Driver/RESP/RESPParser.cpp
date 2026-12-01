@@ -51,18 +51,18 @@ namespace sw
 
     bool RESPValue::isText( string_view text ) const
     {
-        const bool bTextual = _type == RespType::SimpleString || _type == RespType::BulkString;
+        const bool bTextual = _type == ResponseType::SimpleString || _type == ResponseType::BulkString;
         return bTextual && getText() == text;
     }
 
     bool RESPValue::tryReadIntegerText( int64& outValue ) const
     {
-        if ( _type == RespType::Integer )
+        if ( _type == ResponseType::Integer )
         {
             outValue = _integer;
             return true;
         }
-        if ( _type != RespType::BulkString && _type != RespType::SimpleString )
+        if ( _type != ResponseType::BulkString && _type != ResponseType::SimpleString )
             return false;
         const string_view text         = getText();
         int64             integerValue = 0;
@@ -196,7 +196,7 @@ namespace sw
             case '+':
             case '-':
             {
-                outValue._type = marker == '+' ? RespType::SimpleString : RespType::Error;
+                outValue._type = marker == '+' ? ResponseType::SimpleString : ResponseType::Error;
                 outValue._bytes.assign( pLineBody, static_cast<size_t>( pLineEnd - pLineBody ) );
                 inoutOffset = afterLine;
                 return StreamParseResult::Complete;
@@ -205,7 +205,7 @@ namespace sw
             {
                 if ( RESPCodecInternal::parseLineInteger( pLineBody, pLineEnd, outValue._integer ) == false )
                     return fail( "RESP integer is not a number" );
-                outValue._type = RespType::Integer;
+                outValue._type = ResponseType::Integer;
                 inoutOffset    = afterLine;
                 return StreamParseResult::Complete;
             }
@@ -216,7 +216,7 @@ namespace sw
                     return fail( "RESP bulk length is malformed" );
                 if ( size == -1 )
                 {
-                    outValue._type = RespType::Null;
+                    outValue._type = ResponseType::Null;
                     inoutOffset    = afterLine;
                     return StreamParseResult::Complete;
                 }
@@ -227,7 +227,7 @@ namespace sw
                     return StreamParseResult::NeedMore;
                 if ( pBuffer[bodyEnd] != '\r' || pBuffer[bodyEnd + 1] != '\n' )
                     return fail( "RESP bulk string is not terminated by CRLF" );
-                outValue._type = RespType::BulkString;
+                outValue._type = ResponseType::BulkString;
                 outValue._bytes.assign( pBuffer + afterLine, static_cast<size_t>( size ) );
                 inoutOffset = bodyEnd + 2;
                 return StreamParseResult::Complete;
@@ -239,7 +239,7 @@ namespace sw
                     return fail( "RESP array length is malformed" );
                 if ( count == -1 )
                 {
-                    outValue._type = RespType::Null;
+                    outValue._type = ResponseType::Null;
                     inoutOffset    = afterLine;
                     return StreamParseResult::Complete;
                 }
@@ -260,7 +260,7 @@ namespace sw
                         return elementResult;
                     listElement.push_back( std::move( element ) );
                 }
-                outValue._type        = RespType::Array;
+                outValue._type        = ResponseType::Array;
                 outValue._listElement = std::move( listElement );
                 inoutOffset           = elementOffset;
                 return StreamParseResult::Complete;

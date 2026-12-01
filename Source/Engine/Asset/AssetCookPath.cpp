@@ -142,7 +142,7 @@ namespace sw
 
     optional<AssetFormatVersion> AssetXMLFormat::readXMLVersion( XMLNode root )
     {
-        const utf8* pAttr = root.isValid() ? root.findAttribute( kXMLAttrName ) : nullptr;
+        const utf8* pAttr = root.isValid() ? root.findAttribute( kXMLAttributeName ) : nullptr;
         if ( StringUtil::isNullOrEmpty( pAttr ) )
             return nullopt;
         // 읽지 못했거나 버전 타입에 담기지 않으면 가장 큰 버전으로 본다 — "지원하는 것보다 새 형식" 으로 거절된다. 잘라 담으면
@@ -158,14 +158,14 @@ namespace sw
         if ( root.isValid() == false )
             return;
 
-        const string versionStr = sw::to_string( static_cast<uint32>( version ) );
+        const string versionString = sw::to_string( static_cast<uint32>( version ) );
 
-        if ( root.findAttribute( kXMLAttrName ) != nullptr )
+        if ( root.findAttribute( kXMLAttributeName ) != nullptr )
         {
-            root.setAttribute( kXMLAttrName, versionStr.c_str() );
+            root.setAttribute( kXMLAttributeName, versionString.c_str() );
             return;
         }
-        root.appendAttribute( kXMLAttrName, versionStr.c_str() );
+        root.appendAttribute( kXMLAttributeName, versionString.c_str() );
     }
 
     bool AssetXMLFormat::upgradeToCurrentXMLVersion( const AssetTypeDef& type, XMLNode root )
@@ -175,7 +175,7 @@ namespace sw
         const optional<AssetFormatVersion> version = readXMLVersion( root );
         if ( version.has_value() == false )
         {
-            SW_LOG_ERROR_ID( "AssetFormat.AssetFormatVersionMissing", "%# asset has no '%#' - write the current version (%#) on the root", type._name, kXMLAttrName, type._formatVersion );
+            SW_LOG_ERROR_ID( "AssetFormat.AssetFormatVersionMissing", "%# asset has no '%#' - write the current version (%#) on the root", type._name, kXMLAttributeName, type._formatVersion );
             return false;
         }
         if ( *version == type._formatVersion )

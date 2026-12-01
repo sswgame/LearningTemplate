@@ -33,14 +33,14 @@ namespace sw
         _globalVariables->registerPendingVariables( GlobalVariableRegistrar::getChain().takeAll() );
         _globalVariables->registerToCommandLine( _commandLine.get() );
         // 경로 인자의 상대 경로 기준은 기동 때 이 프로세스가 받은 작업 폴더다(그 셸에서 적은 상대 경로의 뜻) - 여기서 한 번 읽고 다시 읽지 않는다.
-        const optional<AbsolutePath> baseDirectory = AbsolutePath::tryMake( FileUtil::getCurrentPath().str() );
-        if ( baseDirectory.has_value() == false )
+        const optional<AbsolutePath> baseFolder = AbsolutePath::tryMake( FileUtil::getCurrentPath().str() );
+        if ( baseFolder.has_value() == false )
         {
             SW_LOW_LEVEL_ERROR( "Cannot read the startup directory - command-line paths cannot be resolved" ); // 로거는 명령줄 다음에 선다 - stderr 로 바로 쓴다
             return SubsystemInitResult::Failed;
         }
-        GlobalVariableManager::setPathBaseDirectory( *baseDirectory ); // 경로 전역 변수(콘솔 · 에디터 · 보류 값)도 같은 기준으로 푼다
-        _commandLine->parse( _argc, _ppArgv, *baseDirectory );
+        GlobalVariableManager::setPathBaseFolder( *baseFolder ); // 경로 전역 변수(콘솔 · 에디터 · 보류 값)도 같은 기준으로 푼다
+        _commandLine->parse( _argc, _ppArgv, *baseFolder );
         // 인자는 부른 쪽의 것이다(테스트 하네스는 지역 목록을 넘긴다) — 초기화 뒤로는 들지 않는다.
         _argc   = 0;
         _ppArgv = nullptr;

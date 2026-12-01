@@ -234,10 +234,10 @@ namespace sw::editor
         _logListenerSubscription.reset(); // 멤버가 사라지기 전에 — 다른 스레드의 방송이 끝나기를 기다린다
     }
 
-    void OutputLogPanel::updateFilteredEntries( const string& filterStr )
+    void OutputLogPanel::updateFilteredEntries( const string& filterString )
     {
         _uiThread.assumeHeld(); // 패널을 그리는 UI 스레드에서 불린다
-        const EditorListFilter filter{ filterStr };
+        const EditorListFilter filter{ filterString };
 
         _listVisible.clear();
         _listVisible.reserve( _listDrawSnapshot.size() );
@@ -260,7 +260,7 @@ namespace sw::editor
         OutputLogRows::populate( _listVisible, _bCollapse == SW_TRUE, _listRow );
         _bRowsChanged = SW_TRUE;
 
-        _cachedFilter      = filterStr;
+        _cachedFilter      = filterString;
         _cachedTagRevision = _tagFilter.getRevision();
         for ( int32 levelIndex = 0; levelIndex < 4; ++levelIndex )
         {
@@ -303,7 +303,7 @@ namespace sw::editor
 
         ImGui::Separator();
 
-        const string filterStr{ StringUtil::trim( _filterBuffer.c_str() ) };
+        const string filterString{ StringUtil::trim( _filterBuffer.c_str() ) };
 
         // 필터나 레벨 설정이 바뀌었거나 새 로그가 들어왔을 때만 다시 계산한다
         bool bLevelChanged{ false };
@@ -316,11 +316,11 @@ namespace sw::editor
             }
         }
 
-        const bool bFilterChanged = ( filterStr != _cachedFilter ) || _cachedTagRevision != _tagFilter.getRevision();
+        const bool bFilterChanged = ( filterString != _cachedFilter ) || _cachedTagRevision != _tagFilter.getRevision();
 
         const bool bRefreshFilteredEntries = bNewLogs || bFilterChanged || bLevelChanged || bCollapseChanged;
         if ( bRefreshFilteredEntries )
-            updateFilteredEntries( filterStr );
+            updateFilteredEntries( filterString );
 
         drawLogList( bNewLogs );
     }

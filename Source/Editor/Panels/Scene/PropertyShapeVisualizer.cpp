@@ -68,7 +68,7 @@ namespace sw::editor
                 PropertyShapeHandleEdit::gather( tracker.isDragging() ? tracker.getObject() : GameObjectHandle{}, session._state );
                 const bool bAvailable = session._state._bAvailable && args._pViewProj != nullptr && args._pDrawList != nullptr;
                 Ray        ray{};
-                const bool bRay   = bAvailable && EditorViewportProjectionUtil::makeMouseRay( args._pViewProj->invert(), args._canvasPos, args._canvasSize, ray );
+                const bool bRay   = bAvailable && EditorViewportProjectionUtil::makeMouseRay( args._pViewProj->invert(), args._canvasPosition, args._canvasSize, ray );
                 const bool bDrawn = tracker.step( bAvailable, ImGui::IsMouseDown( ImGuiMouseButton_Left ), bRay ? &ray : nullptr, session._listCommand );
                 if ( session._listCommand.empty() == false )
                 {
@@ -85,15 +85,15 @@ namespace sw::editor
                     EditorViewportMouseCapture::acquire( &session );
 
                 const ImVec2 mouse        = ImGui::GetMousePos();
-                const bool   bMouseInside = mouse.x >= args._canvasPos._x && mouse.y >= args._canvasPos._y && mouse.x <= args._canvasPos._x + args._canvasSize._x &&
-                                          mouse.y <= args._canvasPos._y + args._canvasSize._y && ImGui::IsWindowHovered();
+                const bool   bMouseInside = mouse.x >= args._canvasPosition._x && mouse.y >= args._canvasPosition._y && mouse.x <= args._canvasPosition._x + args._canvasSize._x &&
+                                          mouse.y <= args._canvasPosition._y + args._canvasSize._y && ImGui::IsWindowHovered();
                 const PropertyShapeHandle& active          = tracker.getActive();
                 const PropertyShapeHandle* pHovered        = nullptr;
                 float32                    hoveredDistance = kPickRadius;
                 for ( const PropertyShapeHandle& handle : session._state._listHandle )
                 {
                     ImVec2 screen;
-                    if ( EditorViewportProjectionUtil::projectHandle( *args._pViewProj, handle._center, handle._direction, handle._position, args._canvasPos, args._canvasSize, screen ) == false )
+                    if ( EditorViewportProjectionUtil::projectHandle( *args._pViewProj, handle._center, handle._direction, handle._position, args._canvasPosition, args._canvasSize, screen ) == false )
                         continue;
                     ++session._drawnHandleCount;
                     recordHandle( handle, screen );

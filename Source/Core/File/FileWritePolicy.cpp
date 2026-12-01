@@ -90,12 +90,12 @@ namespace sw
             return nullopt; // 없는 자리는 지우거나 옮길 것이 없다
         if ( status._kind == PlatformFileSystem::FileKind::File )
             return status._bReadOnly && rule( path.str() ) ? optional<AbsolutePath>{ path } : nullopt;
-        if ( status._kind != PlatformFileSystem::FileKind::Directory || status._bLink )
+        if ( status._kind != PlatformFileSystem::FileKind::Folder || status._bLink )
             return nullopt; // 폴더 링크는 링크만 지운다(가리키는 폴더는 그대로다)
         optional<AbsolutePath> found;
-        (void)FileUtil::forEachDirectoryEntry( path, ScanDepth::Recursive, [&found, rule]( const DirectoryEntry& entry )
+        (void)FileUtil::forEachFolderEntry( path, ScanDepth::Recursive, [&found, rule]( const FolderEntry& entry )
         {
-            if ( entry._bDirectory == false && FileUtil::isReadOnlyFile( entry.makePath() ) && rule( entry._path ) )
+            if ( entry._bFolder == false && FileUtil::isReadOnlyFile( entry.makePath() ) && rule( entry._path ) )
             {
                 found = entry.makePath();
                 return false;

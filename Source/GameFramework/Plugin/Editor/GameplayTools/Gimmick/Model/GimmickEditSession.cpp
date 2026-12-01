@@ -162,12 +162,12 @@ namespace sw::editor
         const bool          bMissingProperty = pNode == nullptr || pTarget == nullptr || pWire == nullptr || pComment == nullptr;
         if ( bMissingProperty )
             return false;
-        const vector<GimmickNodeDesc>*  pListNode        = pNode->getValuePtr<vector<GimmickNodeDesc>>( static_cast<const void*>( &component ) );
-        const vector<GameObjectHandle>* pListTarget      = pTarget->getValuePtr<vector<GameObjectHandle>>( static_cast<const void*>( &component ) );
-        const vector<GimmickWireDesc>*  pListWire        = pWire->getValuePtr<vector<GimmickWireDesc>>( static_cast<const void*>( &component ) );
-        const vector<GraphCommentBox>*  pListComment     = pComment->getValuePtr<vector<GraphCommentBox>>( static_cast<const void*>( &component ) );
-        const bool                      bMissingValuePtr = pListNode == nullptr || pListTarget == nullptr || pListWire == nullptr || pListComment == nullptr;
-        if ( bMissingValuePtr )
+        const vector<GimmickNodeDesc>*  pListNode            = pNode->getValuePointer<vector<GimmickNodeDesc>>( static_cast<const void*>( &component ) );
+        const vector<GameObjectHandle>* pListTarget          = pTarget->getValuePointer<vector<GameObjectHandle>>( static_cast<const void*>( &component ) );
+        const vector<GimmickWireDesc>*  pListWire            = pWire->getValuePointer<vector<GimmickWireDesc>>( static_cast<const void*>( &component ) );
+        const vector<GraphCommentBox>*  pListComment         = pComment->getValuePointer<vector<GraphCommentBox>>( static_cast<const void*>( &component ) );
+        const bool                      bMissingValuePointer = pListNode == nullptr || pListTarget == nullptr || pListWire == nullptr || pListComment == nullptr;
+        if ( bMissingValuePointer )
             return false;
         outModel.populate( *pListNode, *pListTarget, *pListWire, *pListComment );
         return true;
@@ -190,12 +190,12 @@ namespace sw::editor
         const bool          bMissingProperty = pNode == nullptr || pTarget == nullptr || pWire == nullptr || pComment == nullptr;
         if ( bMissingProperty )
             return false;
-        vector<GimmickNodeDesc>*  pListNode        = pNode->getValuePtr<vector<GimmickNodeDesc>>( static_cast<void*>( &component ) );
-        vector<GameObjectHandle>* pListTarget      = pTarget->getValuePtr<vector<GameObjectHandle>>( static_cast<void*>( &component ) );
-        vector<GimmickWireDesc>*  pListWire        = pWire->getValuePtr<vector<GimmickWireDesc>>( static_cast<void*>( &component ) );
-        vector<GraphCommentBox>*  pListComment     = pComment->getValuePtr<vector<GraphCommentBox>>( static_cast<void*>( &component ) );
-        const bool                bMissingValuePtr = pListNode == nullptr || pListTarget == nullptr || pListWire == nullptr || pListComment == nullptr;
-        if ( bMissingValuePtr )
+        vector<GimmickNodeDesc>*  pListNode            = pNode->getValuePointer<vector<GimmickNodeDesc>>( static_cast<void*>( &component ) );
+        vector<GameObjectHandle>* pListTarget          = pTarget->getValuePointer<vector<GameObjectHandle>>( static_cast<void*>( &component ) );
+        vector<GimmickWireDesc>*  pListWire            = pWire->getValuePointer<vector<GimmickWireDesc>>( static_cast<void*>( &component ) );
+        vector<GraphCommentBox>*  pListComment         = pComment->getValuePointer<vector<GraphCommentBox>>( static_cast<void*>( &component ) );
+        const bool                bMissingValuePointer = pListNode == nullptr || pListTarget == nullptr || pListWire == nullptr || pListComment == nullptr;
+        if ( bMissingValuePointer )
             return false;
         model.exportTo( *pListNode, *pListTarget, *pListWire, *pListComment );
         component.onPropertyChanged( hashed_string( "_listNode" ) ); // 인스펙터가 속성을 고쳤을 때와 같은 알림 - 회로를 다시 짓는다

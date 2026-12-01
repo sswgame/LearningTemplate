@@ -27,8 +27,8 @@ namespace sw
         /** @brief 직전 세대 파일의 뒷이름입니다(`<슬롯>.swls.prev`). 나열(`listSlots`)은 확장자가 달라 보지 않는다. */
         static constexpr const utf8* kPreviousGenerationSuffix = ".prev";
 
-        /** @brief @p rootDirectory(`LocalStoreLocation::resolveDiskPath` 가 낸 경로)를 만들고 남은 임시 파일을 지웁니다. */
-        explicit FileLocalStoreBackend( const AbsolutePath& rootDirectory );
+        /** @brief @p rootFolder(`LocalStoreLocation::resolveDiskPath` 가 낸 경로)를 만들고 남은 임시 파일을 지웁니다. */
+        explicit FileLocalStoreBackend( const AbsolutePath& rootFolder );
 
         LocalStoreResult readSlot( const string& slot, vector<uint8>& outEnvelopeBytes ) override;
         LocalStoreResult readPreviousSlot( const string& slot, vector<uint8>& outEnvelopeBytes ) override;
@@ -39,6 +39,6 @@ namespace sw
         AbsolutePath makeSlotPath( const string& slot ) const;
 
     private:
-        AbsolutePath _rootDirectory;
+        AbsolutePath _rootFolder;
     };
 } // namespace sw

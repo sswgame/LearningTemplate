@@ -147,9 +147,9 @@ namespace sw
         uint32     _transientAliasGeneration{ 0 };                      ///< 풀을 만들 때 따른 앨리어싱 계획의 세대(`FrameRenderState::_transientAliasGeneration`). 다르면 풀을 다시 만든다.
         uint32     _lightGridIndex{ constant::invalid_index::kUint32 }; ///< 이번 프레임 이 뷰의 라이트 그리드 번호(`GPULightBuffer::getGridBase`). 없으면 셰이더는 목록 전체를 돈다
         /// @brief 지난번 이 뷰를 그린 뷰-투영입니다(모션 블러의 `g_PrevViewProj`). 지터 없는 것이다. 기록을 버리는 프레임(`_bHistoryReset`)은 이번 것으로 둔다(속도 0).
-        float4x4 _prevViewProj{};
-        /// @brief 지난번 이 뷰를 그린 눈의 월드 위치입니다(`g_PrevViewPosition`). `_prevViewProj` 와 같은 때 바뀐다.
-        float3 _prevViewPosition{};
+        float4x4 _previousViewProj{};
+        /// @brief 지난번 이 뷰를 그린 눈의 월드 위치입니다(`g_PrevViewPosition`). `_previousViewProj` 와 같은 때 바뀐다.
+        float3 _previousViewPosition{};
         /// @brief TAA 서브픽셀 지터 순서입니다. 지터 패스(`_bTemporalJitter`)가 도는 프레임(그 출력의 기록을 쓰는 프레임)만 한 칸 넘기고 래스터 뷰-투영에 싣는다(`FrameRecorder::applyViewProjection`).
         /// 순번은 뷰 대상과 함께 처음부터 시작한다. 시나리오는 시작 프레임에 뷰 대상을 새로 만든다(`FrameRenderer::discardViewTargets`).
         TemporalJitterSequence _temporalJitter{};
@@ -197,7 +197,7 @@ namespace sw
         uint8                _bHasTransparentRank{ SW_FALSE }; ///< 이번 프레임에 `_transparentRank` 로 정렬한다.
         uint8                _bUsesViewSlotStream{ SW_FALSE }; ///< 이번 프레임에 `_instanceSlotStream` 으로 그린다.
         /**
-         * @brief 지금 풀로 이 뷰를 한 번 이상 그렸다 — 시간 누적 기록(TAA 히스토리 · `_prevViewProj` · 자동 노출 EV)에 지난 프레임 값이 있다.
+         * @brief 지금 풀로 이 뷰를 한 번 이상 그렸다 — 시간 누적 기록(TAA 히스토리 · `_previousViewProj` · 자동 노출 EV)에 지난 프레임 값이 있다.
          * @details 풀을 새로 만들면(`updateViewTransients`) 기록도 새것이라 내린다.
          */
         uint8 _bHasHistory{ SW_FALSE };

@@ -255,18 +255,18 @@ namespace sw
         {
             listLevel.push_back( Level{ toCppExpr( prop._containerKind ), prop._containerTree->_typeName, _session._typeNameMap.normalize( prop._elementTypeName ),
                                         _session._typeNameMap.normalize( prop._keyTypeName ), wrapperType } );
-            const ParsedContainerNode* node     = prop._containerTree->_elementNested.get();
-            ContainerKind              prevKind = prop._containerKind;
-            int32                      depth    = 1;
+            const ParsedContainerNode* node         = prop._containerTree->_elementNested.get();
+            ContainerKind              previousKind = prop._containerKind;
+            int32                      depth        = 1;
             // 깊이 한도는 두지 않는다 — 단계마다 앞 단계의 원소 형식 별칭(`NestC<프로퍼티>_<깊이>`)을 잇는 반복이라 몇 겹이든 같다. 예전 한도(3)는 넘는 단계를 조용히 잘랐다.
             while ( node != nullptr && node->_bIsContainer )
             {
-                emit.linef( "using NestC%#_%# = typename NestC%#_%#::%#;", propIndex, depth, propIndex, depth - 1, containerElementTypeMember( prevKind ) );
+                emit.linef( "using NestC%#_%# = typename NestC%#_%#::%#;", propIndex, depth, propIndex, depth - 1, containerElementTypeMember( previousKind ) );
                 // 안쪽 단계의 키 이름은 정규화하지 않는다(예전 출력과 같다).
                 listLevel.push_back( Level{ toCppExpr( node->_containerKind ), node->_typeName, _session._typeNameMap.normalize( node->_elementTypeName ), node->_keyTypeName,
                                             makeWrapperType( node->_containerType, depth ) } );
-                prevKind = node->_containerKind;
-                node     = node->_elementNested.get();
+                previousKind = node->_containerKind;
+                node         = node->_elementNested.get();
                 ++depth;
             }
         }
@@ -321,7 +321,7 @@ namespace sw
         StringBuilder<constant::buffer::kMax64> aliasCount;
         aliasCount.appendFormat( "%#u", static_cast<uint32>( prop._listAlias.size() ) );
 
-        // 값 자리는 메서드가 안다. 인자는 오프셋이 기준으로 삼는 객체 주소다(`PropertyInfo::getRawPtr`).
+        // 값 자리는 메서드가 안다. 인자는 오프셋이 기준으로 삼는 객체 주소다(`PropertyInfo::getRawPointer`).
         string accessor( "nullptr" );
         if ( prop._bIsAccessor == SW_TRUE )
         {

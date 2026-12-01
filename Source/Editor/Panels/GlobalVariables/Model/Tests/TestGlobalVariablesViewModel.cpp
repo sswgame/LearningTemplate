@@ -142,7 +142,7 @@ SW_TEST_CASE( GlobalVariablesViewModelPresetTest, NameWithPathCharacterIsRejecte
 SW_TEST_CASE_F( GlobalVariablesViewModelTest, ScanListsOnlyPresetFiles )
 {
     const AbsolutePath folder = test::makeScratchPath( "presets" );
-    SW_REQUIRE_TRUE( FileUtil::ensureDirectoryExists( folder ).has_value() );
+    SW_REQUIRE_TRUE( FileUtil::ensureFolderExists( folder ).has_value() );
     SW_REQUIRE_TRUE( FileUtil::writeFile( folder.join( "a.gvpreset.xml" ), "<GlobalVariablesPreset/>" ).has_value() );
     SW_REQUIRE_TRUE( FileUtil::writeFile( folder.join( "b.xml" ), "<Other/>" ).has_value() );
 
@@ -155,7 +155,7 @@ SW_TEST_CASE_F( GlobalVariablesViewModelTest, ScanListsOnlyPresetFiles )
 SW_TEST_CASE_F( GlobalVariablesViewModelTest, CleanListIsNotScannedAgain )
 {
     const AbsolutePath folder = test::makeScratchPath( "presets" );
-    SW_REQUIRE_TRUE( FileUtil::ensureDirectoryExists( folder ).has_value() );
+    SW_REQUIRE_TRUE( FileUtil::ensureFolderExists( folder ).has_value() );
     SW_REQUIRE_TRUE( waitForPresetScan( folder ) );
     SW_EXPECT_TRUE( _model.getPresetFiles().empty() );
 
@@ -172,7 +172,7 @@ SW_TEST_CASE_F( GlobalVariablesViewModelTest, CleanListIsNotScannedAgain )
 SW_TEST_CASE_F( GlobalVariablesViewModelTest, PresetSavedDuringScanIsListed )
 {
     const AbsolutePath folder = test::makeScratchPath( "presets" );
-    SW_REQUIRE_TRUE( FileUtil::ensureDirectoryExists( folder ).has_value() );
+    SW_REQUIRE_TRUE( FileUtil::ensureFolderExists( folder ).has_value() );
     SW_REQUIRE_TRUE( FileUtil::writeFile( folder.join( "first.gvpreset.xml" ), "<GlobalVariablesPreset/>" ).has_value() );
 
     SW_EXPECT_TRUE( _model.pollPresetFilesIn( folder ) ); // 훑기를 건다 — 결과는 아직 받지 않았다

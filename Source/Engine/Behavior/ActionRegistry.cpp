@@ -23,15 +23,15 @@ namespace sw
             /** @brief 글을 이름과 괄호 안으로 나눕니다. 괄호가 틀리면 false 입니다. */
             [[nodiscard]] static bool splitCall( string_view text, string_view& outName, string_view& outArguments )
             {
-                const string_view trimmed = StringUtil::trim( text );
-                const size_t      openPos = trimmed.find( '(' );
-                outName                   = StringUtil::trim( trimmed.substr( 0, openPos ) );
-                outArguments              = {};
-                if ( openPos == string_view::npos )
+                const string_view trimmed      = StringUtil::trim( text );
+                const size_t      openPosition = trimmed.find( '(' );
+                outName                        = StringUtil::trim( trimmed.substr( 0, openPosition ) );
+                outArguments                   = {};
+                if ( openPosition == string_view::npos )
                     return true;
                 if ( trimmed.back() != ')' )
                     return false;
-                outArguments = trimmed.substr( openPos + 1, trimmed.size() - openPos - 2 );
+                outArguments = trimmed.substr( openPosition + 1, trimmed.size() - openPosition - 2 );
                 return true;
             }
         };

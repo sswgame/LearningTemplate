@@ -217,16 +217,16 @@ namespace sw
          * @brief main 함수가 받은 UTF-8 인자 목록을 파싱합니다(Linux 또는 표준 C++).
          * @param argc 인자 개수
          * @param pPpArgv 문자열 포인터 배열(UTF-8)
-         * @param baseDirectory 디스크 경로 인자(`CommandLineDiskPath`)의 상대 경로 기준 - 기동 때 한 번 정한 폴더다.
+         * @param baseFolder 디스크 경로 인자(`CommandLineDiskPath`)의 상대 경로 기준 - 기동 때 한 번 정한 폴더다.
          * @details 틀린 인자(모르는 이름 · 빠진 값 · 정수 아닌 정수 · 빈 경로)는 값을 추측해 넣지 않고 `getParseErrors` 에 모은다 - 호스트가 기동을 멈춘다.
          *          `@파일` 인자는 응답 파일이다. 줄 하나가 인자 하나이고(빈 줄은 건너뜀), 줄 전체를 `"…"` 로 감쌌으면 따옴표를 떼고 `\"` · `\\` 를 푼다.
          *          clang · MSVC 의 공백 나누기는 따르지 않는다. CMake 가 쓰는 줄은 공백 있는 경로와 `-DTAG="Tool"` 같은 따옴표를 그대로 담기 때문이다.
-         *          상대 경로는 @p baseDirectory 기준이고, 응답 파일 안의 `@` 줄은 다시 펼치지 않는다. 읽는 함수(`setResponseFileReader`)가 없으면 `@` 인자를 거절한다.
+         *          상대 경로는 @p baseFolder 기준이고, 응답 파일 안의 `@` 줄은 다시 펼치지 않는다. 읽는 함수(`setResponseFileReader`)가 없으면 `@` 인자를 거절한다.
          */
-        void parse( int32 argc, utf8* pPpArgv[], const AbsolutePath& baseDirectory );
+        void parse( int32 argc, utf8* pPpArgv[], const AbsolutePath& baseFolder );
 
         /** @brief main 함수가 받은 UTF-16 인자 목록을 파싱합니다(Windows). 나머지는 UTF-8 판과 같습니다. */
-        void parse( int32 argc, utf16* pPpArgv[], const AbsolutePath& baseDirectory );
+        void parse( int32 argc, utf16* pPpArgv[], const AbsolutePath& baseFolder );
 
         /** @brief 응답 파일 하나를 글로 읽는 함수입니다. 못 읽으면 false 입니다. */
         using ResponseFileReader = bool ( * )( const AbsolutePath& filePath, string& outText );
@@ -352,15 +352,15 @@ namespace sw
         /** @brief 보류표에 담을 키의 접두어입니다. 이것으로 시작하는 미등록 키만 남깁니다. */
         static constexpr const utf8* kGlobalVariablePrefix = "gv_";
         /** @brief `_listOriginalArgument` 의 @p firstIndex 부터를 응답 파일을 펼쳐 차례로 파싱합니다(두 `parse` 가 같이 쓴다). */
-        void parseArguments( size_t firstIndex, const AbsolutePath& baseDirectory );
+        void parseArguments( size_t firstIndex, const AbsolutePath& baseFolder );
         /** @brief 응답 파일 @p filePath 의 줄들을 @p outListArgument 에 더합니다. 못 읽으면 `_listParseError` 에 이유를 더합니다. */
-        void appendResponseFileArguments( string_view filePath, const AbsolutePath& baseDirectory, vector<string>& outListArgument );
+        void appendResponseFileArguments( string_view filePath, const AbsolutePath& baseFolder, vector<string>& outListArgument );
         /**
          * @brief 인자 한 줄(예: "--width=1280", "-fullscreen")을 파싱해 표에 반영합니다. 거절하면 `_listParseError` 에 이유를 더합니다.
          * @param pNextArgument 다음 인자(없으면 nullptr) — `JoinedOrSeparate` 인자가 `=` 없이 적혔으면 이것이 값이다.
          * @return 다음 인자를 값으로 가져갔으면 true
          */
-        bool parseArgumentLine( string_view argumentLine, const string* pNextArgument, const AbsolutePath& baseDirectory );
+        bool parseArgumentLine( string_view argumentLine, const string* pNextArgument, const AbsolutePath& baseFolder );
 
         /** @brief 등록된 명령줄 철자로 인자를 찾습니다. 없으면 nullptr 입니다. */
         const ArgumentInfo* findArgument( string_view key ) const;
@@ -369,7 +369,7 @@ namespace sw
         const ArgumentInfo* findArgument( CommandLineArgument argument ) const;
 
         /** @brief 인자 값을 등록된 기본값의 타입에 맞춰 변환해 넣습니다. 변환하지 못하면 `ErrorKind::InvalidArgument`(대상은 받은 값)이고 값을 바꾸지 않는다. */
-        [[nodiscard]] static expected<void> trySetValue( ArgumentInfo& argument, string_view newValue, const AbsolutePath& baseDirectory );
+        [[nodiscard]] static expected<void> trySetValue( ArgumentInfo& argument, string_view newValue, const AbsolutePath& baseFolder );
 
         /** @brief 도움말 한 줄(철자들과 값 모양)을 @p inoutText 에 붙입니다. */
         static void appendUsageLine( string& inoutText, const std::initializer_list<string_view>& listAlias, const ArgumentInfo& argument );

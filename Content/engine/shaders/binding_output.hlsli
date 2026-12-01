@@ -332,7 +332,7 @@ static float3 ViewMode::computeShadowCascadeColor( float3 worldPosition, float3 
 
 /**
  * @brief 보기 모드가 바꾼 표면 색이다. Lit 에서는 부르지 않는다(SW_VIEWMODE_SKIPS_LIGHTING 이 0).
- * @details Overdraw 는 알파 0 을 낸다 — PSO 가 프리멀티플라이 블렌드(색 One / InvSrcAlpha)라 알파 0 이 더하기가 된다.
+ * @details Overdraw 는 알파 0 을 낸다 — PSO 가 프리멀티플라이 블렌드(색 One / InvSourceAlpha)라 알파 0 이 더하기가 된다.
  *          Depth 는 클립 w(원근 카메라의 뷰 공간 깊이)다. 직교 카메라는 w 가 1 이라 한 색이다.
  */
 #if defined( SW_VIEWMODE_ROUGHNESS )

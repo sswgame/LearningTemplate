@@ -126,12 +126,12 @@ namespace sw
             static bool isWeldLinkLess( const WeldLink& lhs, const WeldLink& rhs ) { return lhs._from != rhs._from ? lhs._from < rhs._from : lhs._to < rhs._to; }
 
             /** @brief 두 모서리 사이 각도(라디안)입니다. 길이가 0 인 모서리는 0 입니다. */
-            static float32 computeCornerAngle( const float3& toNext, const float3& toPrev )
+            static float32 computeCornerAngle( const float3& toNext, const float3& toPrevious )
             {
-                const float32 lengthProduct = MathUtil::sqrt( toNext.getLengthSquared() * toPrev.getLengthSquared() );
+                const float32 lengthProduct = MathUtil::sqrt( toNext.getLengthSquared() * toPrevious.getLengthSquared() );
                 if ( lengthProduct <= 0.0f || MathUtil::isFinite( lengthProduct ) == false )
                     return 0.0f;
-                return MathUtil::acos( MathUtil::clamp( toNext.dot( toPrev ) / lengthProduct, -1.0f, 1.0f ) );
+                return MathUtil::acos( MathUtil::clamp( toNext.dot( toPrevious ) / lengthProduct, -1.0f, 1.0f ) );
             }
 
             /** @brief 정점 하나가 받은 면들의 손잡이입니다. 0 은 오른손(cross( N, T ) 와 바이탄젠트가 같은 쪽), 1 은 왼손입니다. */
@@ -646,9 +646,9 @@ namespace sw
             const float3 unitBitangent = faceBitangent / faceBitangent.getLength();
             for ( uint32 corner = 0; corner < 3; ++corner )
             {
-                const float3  toNext = arrPosition[( corner + 1 ) % 3] - arrPosition[corner];
-                const float3  toPrev = arrPosition[( corner + 2 ) % 3] - arrPosition[corner];
-                const float32 angle  = MeshInternal::computeCornerAngle( toNext, toPrev );
+                const float3  toNext     = arrPosition[( corner + 1 ) % 3] - arrPosition[corner];
+                const float3  toPrevious = arrPosition[( corner + 2 ) % 3] - arrPosition[corner];
+                const float32 angle      = MeshInternal::computeCornerAngle( toNext, toPrevious );
                 listTangent[arrCorner[corner]] += unitTangent * angle;
                 listBitangent[arrCorner[corner]] += unitBitangent * angle;
             }

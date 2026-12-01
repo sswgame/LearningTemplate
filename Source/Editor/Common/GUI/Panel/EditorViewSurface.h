@@ -26,8 +26,8 @@ namespace sw::editor
         static void* getTextureID( EditorViewKind kind );
         /** @brief 뷰 @p kind 의 렌더 타깃을 @p width x @p height 로 맞추라고 보냅니다 — 이 UI 프레임 뒤 게임 틱 시작에 적용된다(`EditorUICommandQueueSubsystem`). 1 픽셀 차이는 무시한다(`EditorViewRect::needsResize`). */
         static void fitTargetSize( EditorViewKind kind, uint32 width, uint32 height );
-        /** @brief 이번 프레임에 뷰 @p kind 를 그렸고 이미지 왼쪽 위가 주 창 클라이언트 픽셀 @p imageClientPos 에 놓였다고 알립니다(호스트가 포인터를 뷰 픽셀로 옮긴다). */
-        static void markDrawn( EditorViewKind kind, const float2& imageClientPos );
+        /** @brief 이번 프레임에 뷰 @p kind 를 그렸고 이미지 왼쪽 위가 주 창 클라이언트 픽셀 @p imageClientPosition 에 놓였다고 알립니다(호스트가 포인터를 뷰 픽셀로 옮긴다). */
+        static void markDrawn( EditorViewKind kind, const float2& imageClientPosition );
         /** @brief 이번 UI 프레임에 뷰 @p kind 를 그렸으면 true 입니다(그 패널 탭이 앞에 있다). */
         static bool wasViewDrawn( EditorViewKind kind );
         /** @brief 마지막으로 넘긴 UI 프레임에서 셸이 호스트에 뷰 @p kind 의 렌더 타깃을 알렸으면 true 입니다(`ImGuiEditor::getSceneViewport` · `getGameViewport` 와 같은 판정, 타깃이 있어야 한다). */

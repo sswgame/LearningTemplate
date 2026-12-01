@@ -95,7 +95,7 @@ namespace sw
          * @brief 이 뷰가 이번 프레임에 기록할 풀스크린 패스를 고릅니다. 꺼진 효과는 출력이 원본을 가리키거나(`kBypassesToSource`) 없고(`kOmittedWhenOff`),
          *        읽는 패스가 모두 빠진 풀스크린 패스(블룸이 꺼진 뷰의 BloomDownsample)도 빠집니다. 도는 패스가 쓰는 첨부는 처음이면 만들고, 오래 쓰지 않은 첨부는 놓습니다.
          * @details 셋업 단계에서(기록 전) 뷰마다 한 번 부른다. 빠질 수 있는 것은 출력을 혼자 쓰는 일반 풀스크린 패스뿐이고, 파이프라인에 읽는 패스가 하나도 없는 출력의 패스는 그대로 돈다.
-         * @param viewProj 이번 프레임 이 뷰의 뷰-투영입니다(지난번 것 `_prevViewProj` 와 같고 물체도 서 있으면 모션 블러는 꺼진 것이다). `_bHistoryReset` 을 정한 뒤 부른다.
+         * @param viewProj 이번 프레임 이 뷰의 뷰-투영입니다(지난번 것 `_previousViewProj` 와 같고 물체도 서 있으면 모션 블러는 꺼진 것이다). `_bHistoryReset` 을 정한 뒤 부른다.
          *          패스마다 이번 뷰에 할 일이 있는지는 판정 하나(`isPassEnabledInView` — 꺼진 효과 · 그릴 것 없는 덧그리기)가 정하고, 할 일이 없는 패스와 읽는 쪽이 모두 빠진 패스는
          *          `FrameViewTarget::_listPassDisabled` 에 적는다. 실행 입구(`FrameRecorder::executePass`)가 그 목록 하나만 보고 기록하지 않는다.
          *          비활성인 덧그리는 패스는 출력이 그대로라 입력을 필요로 하지 않으므로, 그것만 읽는 사본(장면 색 · 깊이)이 빠진다.

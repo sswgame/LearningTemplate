@@ -20,8 +20,8 @@ SW_TEST_CASE( EditorAssetCreateTest, FailedImportLeavesNoReservedFile )
     SW_EXPECT_LOG( "EditorAssetFileCommands.FailedImport" );
     const AbsolutePath source      = test::makeScratchPath( "outside/pack.png" ); // 폴더라 복사가 진다
     const AbsolutePath destination = test::makeScratchPath( "content" );
-    SW_REQUIRE_TRUE( FileUtil::ensureDirectoryExists( source ).has_value() );
-    SW_REQUIRE_TRUE( FileUtil::ensureDirectoryExists( destination ).has_value() );
+    SW_REQUIRE_TRUE( FileUtil::ensureFolderExists( source ).has_value() );
+    SW_REQUIRE_TRUE( FileUtil::ensureFolderExists( destination ).has_value() );
 
     SW_EXPECT_EQUAL( 0u, EditorAssetFileCommands::importFiles( destination, { source } ) );
     SW_EXPECT_FALSE( FileUtil::exists( destination.join( "pack.png" ) ) );

@@ -33,17 +33,17 @@ namespace
     {
         PackConfig config;
         config._bExcludeRawShaderSource = true;
-        config._listGlobalExcludeDirectory.push_back( "temp" );
+        config._listGlobalExcludeFolder.push_back( "temp" );
         config._listGlobalExcludePattern.push_back( "*.psd" );
 
         PackExcludeRule& topRule = config._listRule.emplace_back();
         topRule._name            = "editor";
-        topRule._listExcludeDirectory.push_back( "editor" );
+        topRule._listExcludeFolder.push_back( "editor" );
         topRule._bRecursive = SW_FALSE;
 
         PackExcludeRule& deepRule = config._listRule.emplace_back();
         deepRule._name            = "sources";
-        deepRule._listExcludeDirectory.push_back( "source" );
+        deepRule._listExcludeFolder.push_back( "source" );
         deepRule._listExcludePattern.push_back( "docs/*.md" );
         deepRule._bRecursive = SW_TRUE;
         return config;
@@ -299,7 +299,7 @@ SW_TEST_CASE( PackCookerTest, OrphanDomainPacksAreRemovedWithTheirChunkList )
     const AbsolutePath root       = test::makeScratchPath( "PackOrphanDomains" );
     const AbsolutePath content    = root.join( "Content" );
     const AbsolutePath packFolder = root.join( "Packs" );
-    SW_REQUIRE_TRUE( FileUtil::ensureDirectoryExists( content.join( "game/playground" ) ).has_value() && FileUtil::ensureDirectoryExists( packFolder ).has_value() );
+    SW_REQUIRE_TRUE( FileUtil::ensureFolderExists( content.join( "game/playground" ) ).has_value() && FileUtil::ensureFolderExists( packFolder ).has_value() );
     for ( const utf8* pName : { "engine.pack", "game_playground.pack", "game_empty.pack", "game_empty.scene_empty_a.0.pack", "packchunks.game_empty.xml", "handmade.pack" } )
     {
         SW_REQUIRE_TRUE( FileUtil::writeFile( packFolder.join( pName ), "x" ).has_value() );
@@ -313,5 +313,5 @@ SW_TEST_CASE( PackCookerTest, OrphanDomainPacksAreRemovedWithTheirChunkList )
     SW_EXPECT_FALSE( FileUtil::exists( packFolder.join( "packchunks.game_empty.xml" ) ) );
     SW_EXPECT_TRUE( FileUtil::exists( packFolder.join( "game_playground.pack" ) ) );
     SW_EXPECT_TRUE( FileUtil::exists( packFolder.join( "handmade.pack" ) ) ); // 쿠커가 쓰지 않은 파일
-    SW_EXPECT_TRUE( FileUtil::removeDirectory( root ).has_value() );
+    SW_EXPECT_TRUE( FileUtil::removeFolder( root ).has_value() );
 }

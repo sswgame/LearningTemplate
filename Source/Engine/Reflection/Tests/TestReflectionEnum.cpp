@@ -265,11 +265,11 @@ SW_TEST_CASE( ReflectionEnumInfoTest, TextParseRejectsUnknownNamesInsteadOfZero 
     SW_EXPECT_TRUE( fromJSON._mode == sw::NarrowEnum::One );
 
     sw::NarrowEnumHost source;
-    source._mode         = sw::NarrowEnum::Two;
-    sw::string   xml     = sw::XMLSerializer::serialize( &source, *pHostType );
-    const size_t namePos = xml.find( "\"Two\"" );
-    SW_REQUIRE_TRUE_MSG( namePos != sw::string::npos, xml.c_str() );
-    xml.replace( namePos, 5, "\"Bogus\"" );
+    source._mode              = sw::NarrowEnum::Two;
+    sw::string   xml          = sw::XMLSerializer::serialize( &source, *pHostType );
+    const size_t namePosition = xml.find( "\"Two\"" );
+    SW_REQUIRE_TRUE_MSG( namePosition != sw::string::npos, xml.c_str() );
+    xml.replace( namePosition, 5, "\"Bogus\"" );
     sw::NarrowEnumHost fromXML;
     fromXML._mode = sw::NarrowEnum::One;
     (void)sw::XMLSerializer::deserialize( &fromXML, *pHostType, xml ).isRead(); // 거절이 기대값 — 아래 단언이 원래 값이 남았는지 본다

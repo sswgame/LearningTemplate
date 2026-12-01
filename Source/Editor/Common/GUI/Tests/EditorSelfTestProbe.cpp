@@ -40,9 +40,9 @@ namespace sw::editor
     {
         GameObjectManager* pManager = editor::getActiveObjectManager();
         editor::getSubsystem<EditorWorkspaceSubsystem>().clearSelection();
-        GameObject* pObj = ( pManager != nullptr ) ? pManager->findGameObjectByID( objectID ) : nullptr;
-        if ( pObj != nullptr )
-            pManager->destroyGameObject( pObj );
+        GameObject* pObject = ( pManager != nullptr ) ? pManager->findGameObjectByID( objectID ) : nullptr;
+        if ( pObject != nullptr )
+            pManager->destroyGameObject( pObject );
     }
 
     ImGuiTable* EditorSelfTestProbe::findActiveTable( const utf8* pFirstColumn, const utf8* pLastColumn, int32 columnCount )

@@ -126,20 +126,20 @@ namespace
             command._kind = _commandKind;
             sw::JRPGBattle            battle;
             const sw::TypeInfo* const pType = sw::JRPGBattle::StaticType();
-            pType->findProperty( "_listEnemy" )->getValuePtr<sw::vector<sw::JRPGEnemyState>>( &battle )->push_back( enemy );
-            sw::vector<sw::JRPGCommand>& listCommand   = *pType->findProperty( "_listCommand" )->getValuePtr<sw::vector<sw::JRPGCommand>>( &battle );
-            sw::vector<uint8>&           listDefending = *pType->findProperty( "_listDefending" )->getValuePtr<sw::vector<uint8>>( &battle );
+            pType->findProperty( "_listEnemy" )->getValuePointer<sw::vector<sw::JRPGEnemyState>>( &battle )->push_back( enemy );
+            sw::vector<sw::JRPGCommand>& listCommand   = *pType->findProperty( "_listCommand" )->getValuePointer<sw::vector<sw::JRPGCommand>>( &battle );
+            sw::vector<uint8>&           listDefending = *pType->findProperty( "_listDefending" )->getValuePointer<sw::vector<uint8>>( &battle );
             for ( int32 index = 0; index < _commandCount; ++index )
             {
                 listCommand.push_back( command );
                 listDefending.push_back( _defending );
             }
-            *pType->findProperty( "_rewardExp" )->getValuePtr<int64>( &battle )        = _rewardExp;
-            *pType->findProperty( "_rewardGold" )->getValuePtr<int64>( &battle )       = _rewardGold;
-            *pType->findProperty( "_comboPoints" )->getValuePtr<int32>( &battle )      = _comboPoints;
-            *pType->findProperty( "_round" )->getValuePtr<int32>( &battle )            = _round;
-            *pType->findProperty( "_fleeAttempts" )->getValuePtr<int32>( &battle )     = _fleeAttempts;
-            *pType->findProperty( "_result" )->getValuePtr<sw::MatchResult>( &battle ) = _result;
+            *pType->findProperty( "_rewardExp" )->getValuePointer<int64>( &battle )        = _rewardExp;
+            *pType->findProperty( "_rewardGold" )->getValuePointer<int64>( &battle )       = _rewardGold;
+            *pType->findProperty( "_comboPoints" )->getValuePointer<int32>( &battle )      = _comboPoints;
+            *pType->findProperty( "_round" )->getValuePointer<int32>( &battle )            = _round;
+            *pType->findProperty( "_fleeAttempts" )->getValuePointer<int32>( &battle )     = _fleeAttempts;
+            *pType->findProperty( "_result" )->getValuePointer<sw::MatchResult>( &battle ) = _result;
             battle.writeState( written );
         }
     };

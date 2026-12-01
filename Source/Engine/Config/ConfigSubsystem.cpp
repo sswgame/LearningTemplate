@@ -192,10 +192,10 @@ namespace sw
         return context.report();
     }
 
-    bool ConfigSubsystem::readConfigJSON( void* pInstance, const TypeInfo& typeInfo, string_view jsonStr, const utf8* pSourceLabel )
+    bool ConfigSubsystem::readConfigJSON( void* pInstance, const TypeInfo& typeInfo, string_view jsonString, const utf8* pSourceLabel )
     {
         // 키는 대소문자를 무시해 찾고, 철자가 갈린 키(`_Width`)는 경고를 남긴다(`hashed_string::matchesWrittenName`). 문제는 모두 알린다(`SerializeReadParams::reportAs`).
-        return JSONSerializer::deserialize( pInstance, typeInfo, jsonStr, SerializeReadParams().reportAs( pSourceLabel ), SerializeContext::deriveFromDefault( SerializePurpose::Authoring ) ).isRead();
+        return JSONSerializer::deserialize( pInstance, typeInfo, jsonString, SerializeReadParams().reportAs( pSourceLabel ), SerializeContext::deriveFromDefault( SerializePurpose::Authoring ) ).isRead();
     }
 
     bool ConfigSubsystem::readConfigXMLDocument( void* pInstance, const TypeInfo& typeInfo, string_view documentXML, const utf8* pSourceLabel )
@@ -209,14 +209,14 @@ namespace sw
         return XMLSerializer::deserialize( pInstance, typeInfo, element, SerializeReadParams().reportAs( pSourceLabel ), SerializeContext::deriveFromDefault( SerializePurpose::Authoring ) ).isRead();
     }
 
-    bool ConfigSubsystem::collectEqualKeys( const void* pLeft, const void* pRight, const TypeInfo& typeInfo, string_view jsonStr, vector<string>& outListKey )
+    bool ConfigSubsystem::collectEqualKeys( const void* pLeft, const void* pRight, const TypeInfo& typeInfo, string_view jsonString, vector<string>& outListKey )
     {
         JSONDocument           fileDoc;
         JSONDocument           leftDoc;
         JSONDocument           rightDoc;
         const expected<string> leftText     = JSONSerializer::serialize( pLeft, typeInfo );
         const expected<string> rightText    = JSONSerializer::serialize( pRight, typeInfo );
-        const bool             bParseFailed = leftText.has_value() == false || rightText.has_value() == false || fileDoc.parse( jsonStr ) == false ||
+        const bool             bParseFailed = leftText.has_value() == false || rightText.has_value() == false || fileDoc.parse( jsonString ) == false ||
                                   leftDoc.parse( *leftText ) == false || rightDoc.parse( *rightText ) == false;
         if ( bParseFailed )
             return false;

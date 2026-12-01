@@ -138,58 +138,58 @@ namespace sw::editor
                     case MaterialPropertyKind::Float:
                     case MaterialPropertyKind::Range:
                     {
-                        float32 arrVal[1]{};
-                        if ( MaterialPreviewInputs::parseFloats( prop._value, arrVal ) == false )
+                        float32 arrValue[1]{};
+                        if ( MaterialPreviewInputs::parseFloats( prop._value, arrValue ) == false )
                             return drawUnreadableValue( pLabel, prop );
                         bool bChanged{ false };
                         EditorWidgets::drawPropertyRowLabel( pLabel );
                         if ( prop._type == MaterialPropertyKind::Range && prop._min < prop._max )
-                            bChanged = EditorWidgets::sliderFloat( widgetID, &arrVal[0], prop._min, prop._max );
+                            bChanged = EditorWidgets::sliderFloat( widgetID, &arrValue[0], prop._min, prop._max );
                         else
-                            bChanged = EditorWidgets::dragFloat( widgetID, &arrVal[0], 0.01f );
+                            bChanged = EditorWidgets::dragFloat( widgetID, &arrValue[0], 0.01f );
                         if ( bChanged )
-                            MaterialViewModel::writeFloats( prop._value, arrVal, 1 );
+                            MaterialViewModel::writeFloats( prop._value, arrValue, 1 );
                         return bChanged;
                     }
                     case MaterialPropertyKind::Float2:
                     {
-                        float32 arrVal[2]{};
-                        if ( MaterialPreviewInputs::parseFloats( prop._value, arrVal ) == false )
+                        float32 arrValue[2]{};
+                        if ( MaterialPreviewInputs::parseFloats( prop._value, arrValue ) == false )
                             return drawUnreadableValue( pLabel, prop );
                         EditorWidgets::drawPropertyRowLabel( pLabel );
-                        const bool bChanged = EditorWidgets::dragFloat2( widgetID, arrVal, 0.01f );
+                        const bool bChanged = EditorWidgets::dragFloat2( widgetID, arrValue, 0.01f );
                         if ( bChanged )
-                            MaterialViewModel::writeFloats( prop._value, arrVal, 2 );
+                            MaterialViewModel::writeFloats( prop._value, arrValue, 2 );
                         return bChanged;
                     }
                     case MaterialPropertyKind::Float3:
                     {
-                        float32 arrVal[3]{};
-                        if ( MaterialPreviewInputs::parseFloats( prop._value, arrVal ) == false )
+                        float32 arrValue[3]{};
+                        if ( MaterialPreviewInputs::parseFloats( prop._value, arrValue ) == false )
                             return drawUnreadableValue( pLabel, prop );
                         EditorWidgets::drawPropertyRowLabel( pLabel );
-                        const bool bChanged = EditorWidgets::dragFloat3( widgetID, arrVal, 0.01f );
+                        const bool bChanged = EditorWidgets::dragFloat3( widgetID, arrValue, 0.01f );
                         if ( bChanged )
-                            MaterialViewModel::writeFloats( prop._value, arrVal, 3 );
+                            MaterialViewModel::writeFloats( prop._value, arrValue, 3 );
                         return bChanged;
                     }
                     case MaterialPropertyKind::Color:
                     case MaterialPropertyKind::Float4:
                     {
-                        float32    arrVal[4]{};
-                        const bool bRead = prop._type == MaterialPropertyKind::Color ? MaterialPreviewInputs::parseColor( prop._value, arrVal )
-                                                                                     : MaterialPreviewInputs::parseFloats( prop._value, arrVal );
+                        float32    arrValue[4]{};
+                        const bool bRead = prop._type == MaterialPropertyKind::Color ? MaterialPreviewInputs::parseColor( prop._value, arrValue )
+                                                                                     : MaterialPreviewInputs::parseFloats( prop._value, arrValue );
                         if ( bRead == false )
                             return drawUnreadableValue( pLabel, prop );
-                        Color      color{ arrVal[0], arrVal[1], arrVal[2], arrVal[3] };
+                        Color      color{ arrValue[0], arrValue[1], arrValue[2], arrValue[3] };
                         const bool bChanged = EditorWidgets::drawColorEdit( pLabel, color );
                         if ( bChanged )
                         {
-                            arrVal[0] = color._r;
-                            arrVal[1] = color._g;
-                            arrVal[2] = color._b;
-                            arrVal[3] = color._a;
-                            MaterialViewModel::writeFloats( prop._value, arrVal, 4 );
+                            arrValue[0] = color._r;
+                            arrValue[1] = color._g;
+                            arrValue[2] = color._b;
+                            arrValue[3] = color._a;
+                            MaterialViewModel::writeFloats( prop._value, arrValue, 4 );
                         }
                         return bChanged;
                     }
@@ -461,17 +461,17 @@ namespace sw::editor
         constexpr int32 kRingCount    = 20;
         constexpr int32 kSegmentCount = 48;
 
-        const MaterialPreviewInputs inputs = MaterialPreviewInputs::readInputs( _model.getMaterial().getProperties() );
-        const float32               side   = MaterialPanelInternal::kPreviewSide * EditorThemeUtil::getDPIScale();
-        const ImVec2                minPos = ImGui::GetCursorScreenPos();
+        const MaterialPreviewInputs inputs      = MaterialPreviewInputs::readInputs( _model.getMaterial().getProperties() );
+        const float32               side        = MaterialPanelInternal::kPreviewSide * EditorThemeUtil::getDPIScale();
+        const ImVec2                minPosition = ImGui::GetCursorScreenPos();
         ImGui::Dummy( ImVec2( side, side ) );
         EditorAutomationMarks::record( "material.preview" );
         EditorWidgets::drawTooltip( SW_LOCKEY( "EditorMaterial", "PreviewTip" ) );
 
         ImDrawList*   pDrawList = ImGui::GetWindowDrawList();
         const float32 radius    = side * 0.5f - 2.0f;
-        const ImVec2  center( minPos.x + side * 0.5f, minPos.y + side * 0.5f );
-        pDrawList->AddRectFilled( minPos, ImVec2( minPos.x + side, minPos.y + side ), EditorColorUtil::toImU32( MaterialPanelInternal::kPreviewBg ), 4.0f );
+        const ImVec2  center( minPosition.x + side * 0.5f, minPosition.y + side * 0.5f );
+        pDrawList->AddRectFilled( minPosition, ImVec2( minPosition.x + side, minPosition.y + side ), EditorColorUtil::toImU32( MaterialPanelInternal::kPreviewBg ), 4.0f );
 
         auto toColor = [&inputs]( float32 nx, float32 ny )
         {
@@ -479,10 +479,10 @@ namespace sw::editor
             return EditorColorUtil::toImU32( Color{ color._x, color._y, color._z, 1.0f } );
         };
 
-        const ImVec2 whiteUV  = ImGui::GetFontTexUvWhitePixel();
-        const int32  vtxCount = 1 + kRingCount * kSegmentCount;
-        const int32  idxCount = 3 * kSegmentCount + 6 * kSegmentCount * ( kRingCount - 1 );
-        pDrawList->PrimReserve( idxCount, vtxCount );
+        const ImVec2 whiteUV    = ImGui::GetFontTexUvWhitePixel();
+        const int32  vtxCount   = 1 + kRingCount * kSegmentCount;
+        const int32  indexCount = 3 * kSegmentCount + 6 * kSegmentCount * ( kRingCount - 1 );
+        pDrawList->PrimReserve( indexCount, vtxCount );
         const ImDrawIdx baseIndex = static_cast<ImDrawIdx>( pDrawList->_VtxCurrentIdx );
         pDrawList->PrimWriteVtx( center, whiteUV, toColor( 0.0f, 0.0f ) );
         for ( int32 ring = 1; ring <= kRingCount; ++ring )

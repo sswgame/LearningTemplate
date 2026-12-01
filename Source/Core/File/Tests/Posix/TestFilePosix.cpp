@@ -32,30 +32,30 @@ SW_TEST_CASE( FileTest, RemovingASymlinkKeepsTheTarget )
     const sw::AbsolutePath target = root.join( "target" );
     const sw::AbsolutePath keep   = target.join( "keep.txt" );
     const sw::AbsolutePath link   = root.join( "link" );
-    SW_REQUIRE_TRUE( sw::FileUtil::ensureDirectoryExists( target ).has_value() );
+    SW_REQUIRE_TRUE( sw::FileUtil::ensureFolderExists( target ).has_value() );
     SW_REQUIRE_TRUE( sw::FileUtil::writeFile( keep, "keep" ).has_value() );
     SW_REQUIRE_TRUE( TestFilePosixInternal::makeSymlink( link, target ) );
 
-    SW_EXPECT_TRUE( sw::FileUtil::isDirectory( link ) ); // 종류는 따라간 쪽이다
+    SW_EXPECT_TRUE( sw::FileUtil::isFolder( link ) ); // 종류는 따라간 쪽이다
     const sw::optional<sw::AbsolutePath> canonicalLink   = sw::FileUtil::makeCanonicalPath( link );
     const sw::optional<sw::AbsolutePath> canonicalTarget = sw::FileUtil::makeCanonicalPath( target );
     SW_REQUIRE_TRUE( canonicalLink.has_value() && canonicalTarget.has_value() );
     SW_EXPECT_EQUAL( canonicalTarget->str(), canonicalLink->str() );
 
-    SW_EXPECT_TRUE( sw::FileUtil::removeDirectory( link ).has_value() );
+    SW_EXPECT_TRUE( sw::FileUtil::removeFolder( link ).has_value() );
     SW_EXPECT_FALSE( TestFilePosixInternal::hasEntry( link ) );
     SW_EXPECT_TRUE( sw::FileUtil::isRegularFile( keep ) );
 
     const sw::AbsolutePath holder = root.join( "holder" );
-    SW_REQUIRE_TRUE( sw::FileUtil::ensureDirectoryExists( holder ).has_value() );
+    SW_REQUIRE_TRUE( sw::FileUtil::ensureFolderExists( holder ).has_value() );
     SW_REQUIRE_TRUE( TestFilePosixInternal::makeSymlink( holder.join( "inner" ), target ) );
-    SW_EXPECT_TRUE( sw::FileUtil::removeDirectory( holder ).has_value() );
+    SW_EXPECT_TRUE( sw::FileUtil::removeFolder( holder ).has_value() );
     SW_EXPECT_FALSE( TestFilePosixInternal::hasEntry( holder ) );
     SW_EXPECT_TRUE( sw::FileUtil::isRegularFile( keep ) );
 
     const sw::AbsolutePath brokenLink = root.join( "brokenLink" );
     SW_REQUIRE_TRUE( TestFilePosixInternal::makeSymlink( brokenLink, root.join( "gone" ) ) );
-    SW_EXPECT_TRUE( sw::FileUtil::removeDirectory( brokenLink ).has_value() );
+    SW_EXPECT_TRUE( sw::FileUtil::removeFolder( brokenLink ).has_value() );
     SW_EXPECT_FALSE( TestFilePosixInternal::hasEntry( brokenLink ) );
 
     const sw::AbsolutePath fileLink = root.join( "file-link.txt" );

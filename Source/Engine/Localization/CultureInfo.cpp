@@ -63,8 +63,8 @@ namespace sw
                     inoutPosition += 2;
                     return;
                 }
-                const size_t closePos = pattern.find( '\'', inoutPosition + 1 );
-                const size_t endPos   = closePos == string_view::npos ? pattern.size() : closePos;
+                const size_t closePosition = pattern.find( '\'', inoutPosition + 1 );
+                const size_t endPos        = closePosition == string_view::npos ? pattern.size() : closePosition;
                 outText.append( pattern.substr( inoutPosition + 1, endPos - inoutPosition - 1 ) );
                 inoutPosition = endPos == pattern.size() ? endPos : endPos + 1;
             }
@@ -347,11 +347,11 @@ namespace sw
         utf8         arrBuffer[constant::buffer::kMax512]{};
         const uint32 length = StringUtil::formatNumber( arrBuffer, constant::buffer::kMax512, value < 0.0 ? -value : value, static_cast<int32>( maxFraction ) );
         string_view  text( arrBuffer, length );
-        const size_t dotPos = text.find( '.' );
-        if ( dotPos == string_view::npos )
+        const size_t dotPosition = text.find( '.' );
+        if ( dotPosition == string_view::npos )
             return 0;
-        uint32 visible = static_cast<uint32>( text.size() - dotPos - 1 );
-        while ( visible > minFraction && text[dotPos + visible] == '0' )
+        uint32 visible = static_cast<uint32>( text.size() - dotPosition - 1 );
+        while ( visible > minFraction && text[dotPosition + visible] == '0' )
         {
             --visible;
         }
@@ -365,8 +365,8 @@ namespace sw
         utf8              arrBuffer[constant::buffer::kMax512]{};
         const uint32      length = StringUtil::formatNumber( arrBuffer, constant::buffer::kMax512, magnitude, static_cast<int32>( maxFraction ) );
         string_view       digits( arrBuffer, length );
-        const size_t      dotPos      = digits.find( '.' );
-        const string_view integerPart = dotPos == string_view::npos ? digits : digits.substr( 0, dotPos );
+        const size_t      dotPosition = digits.find( '.' );
+        const string_view integerPart = dotPosition == string_view::npos ? digits : digits.substr( 0, dotPosition );
 
         // 정수부는 정수로 되읽지 않고 글자 그대로 모은다. int64 를 넘는 값(≥ 9.2e18)도 자릿수가 그대로 남는다. inf 와 nan 은 숫자가 아니므로 그대로 쓴다.
         const bool bAllDigit = integerPart.empty() == false && integerPart.find_first_not_of( "0123456789" ) == string_view::npos;
@@ -378,10 +378,10 @@ namespace sw
             appendGroupedDigits( text, integerPart );
         else
             text.append( integerPart );
-        if ( visible > 0 && dotPos != string_view::npos )
+        if ( visible > 0 && dotPosition != string_view::npos )
         {
             text.append( _decimalSeparator );
-            appendDigits( text, digits.substr( dotPos + 1, visible ) );
+            appendDigits( text, digits.substr( dotPosition + 1, visible ) );
         }
         return text;
     }
@@ -574,10 +574,10 @@ namespace sw
 
     string CultureTable::makeParentCode( string_view normalizedCode )
     {
-        const size_t separatorPos = normalizedCode.rfind( '_' );
-        if ( separatorPos == string_view::npos || separatorPos == 0 )
+        const size_t separatorPosition = normalizedCode.rfind( '_' );
+        if ( separatorPosition == string_view::npos || separatorPosition == 0 )
             return {};
-        return string( normalizedCode.substr( 0, separatorPos ) );
+        return string( normalizedCode.substr( 0, separatorPosition ) );
     }
 
     expected<void> CultureTable::loadFromDetachedText( string_view xmlText, string_view sourceName )
@@ -599,7 +599,7 @@ namespace sw
         }
         for ( XMLAttribute attribute = root.getFirstAttribute(); attribute.isValid() && unknownPart.empty(); attribute = attribute.getNext() )
         {
-            if ( attribute.isNamed( AssetXMLFormat::kXMLAttrName ) == false )
+            if ( attribute.isNamed( AssetXMLFormat::kXMLAttributeName ) == false )
                 unknownPart = attribute.getName();
         }
         if ( unknownPart.empty() == false )

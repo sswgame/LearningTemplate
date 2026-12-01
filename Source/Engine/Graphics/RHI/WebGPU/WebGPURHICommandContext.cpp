@@ -585,16 +585,16 @@ namespace sw
             const WebGPUTextureRecord* const pRecord = _pDevice->findTexture( handle );
             return pRecord != nullptr ? pRecord->_texture : nullptr;
         };
-        const WGPUTexture srcTexture = resolve( blit.getSource() );
-        const WGPUTexture dstTexture = resolve( blit.getDestination() );
-        if ( srcTexture == nullptr || dstTexture == nullptr )
+        const WGPUTexture sourceTexture      = resolve( blit.getSource() );
+        const WGPUTexture destinationTexture = resolve( blit.getDestination() );
+        if ( sourceTexture == nullptr || destinationTexture == nullptr )
             return;
         // 형식 · 크기가 같은 밉 0 · 면 0 전체다(공용 입구가 맞췄다). 겹치는 부분만 자르지 않는다.
         // https://www.w3.org/TR/webgpu/#dom-gpucommandencoder-copytexturetotexture
         WGPUTexelCopyTextureInfo source{};
-        source.texture = srcTexture;
+        source.texture = sourceTexture;
         WGPUTexelCopyTextureInfo target{};
-        target.texture = dstTexture;
+        target.texture = destinationTexture;
         const WGPUExtent3D extent{ blit.getWidth(), blit.getHeight(), 1 };
         wgpuCommandEncoderCopyTextureToTexture( encoder, &source, &target, &extent );
     }

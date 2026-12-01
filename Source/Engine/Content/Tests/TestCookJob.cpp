@@ -19,7 +19,7 @@ SW_TEST_CASE( CookJobTest, RecordsDiskReadsAsAbsoluteDiskInputs )
 {
     const AbsolutePath folder   = test::makeScratchPath( "Source" );
     const AbsolutePath filePath = folder.join( "a.txt" );
-    SW_REQUIRE_TRUE( FileUtil::ensureDirectoryExists( folder ).has_value() && FileUtil::writeFile( filePath, "one" ).has_value() );
+    SW_REQUIRE_TRUE( FileUtil::ensureFolderExists( folder ).has_value() && FileUtil::writeFile( filePath, "one" ).has_value() );
 
     CookJob              job( CookJobDesc{ ._cookerName = "Fake", ._codeDigest = 1, ._target = "Test", ._settingsHash = 0 } );
     vector<uint8>        bytes;

@@ -8,7 +8,7 @@ namespace sw
 {
     void InputTriggerRules::advance( const ActionBinding& binding, InputBindingState& state, float32 deltaSeconds, const InputBindingSample& sample ) const
     {
-        const int2& mousePos = sample._mousePos;
+        const int2& mousePosition = sample._mousePosition;
         // 바인딩마다 시간(`_triggerSeconds`)이 있으면 홀드 판정과 더블 판정 창도 그 시간을 쓴다. 다른 트리거는 맵 값 그대로다.
         const bool    bHoldTrigger   = binding._trigger == ActionTrigger::HoldThreshold || binding._trigger == ActionTrigger::HoldAndRelease;
         const uint32  requiredTaps   = getRequiredTapCount( binding );
@@ -44,8 +44,8 @@ namespace sw
         }
 
         if ( state._bPressed == SW_TRUE )
-            advanceTapStreak( binding, state, requiredTaps, doubleWindow, mousePos );
-        advanceDrag( binding, state, mousePos );
+            advanceTapStreak( binding, state, requiredTaps, doubleWindow, mousePosition );
+        advanceDrag( binding, state, mousePosition );
 
         const bool bTriggerFired = evaluateTrigger( binding, state, deltaSeconds );
         state._bTriggered        = bTriggerFired ? SW_TRUE : SW_FALSE;
@@ -126,14 +126,14 @@ namespace sw
         return binding._arrSlot[0]._deviceKind == InputDeviceKind::Mouse;
     }
 
-    void InputTriggerRules::advanceDrag( const ActionBinding& binding, InputBindingState& state, const int2& mousePos ) const
+    void InputTriggerRules::advanceDrag( const ActionBinding& binding, InputBindingState& state, const int2& mousePosition ) const
     {
         state._bDragStarted = SW_FALSE;
         // 포인터가 없는 슬롯(키 · 패드)은 끌 수 없다 — 누름 위치는 그 누름의 마우스 위치가 아니다.
         const bool bUndraggedPointerHeld = state._bDown == SW_TRUE && state._bDragged == SW_FALSE && isPointerBinding( binding );
         if ( bUndraggedPointerHeld == false )
             return;
-        const int2    moved  = mousePos - state._lastPress;
+        const int2    moved  = mousePosition - state._lastPress;
         const float32 distSq = static_cast<float32>( moved._x * moved._x + moved._y * moved._y );
         if ( distSq <= _dragThreshold * _dragThreshold )
             return;
@@ -141,7 +141,7 @@ namespace sw
         state._bDragStarted = SW_TRUE;
     }
 
-    void InputTriggerRules::advanceTapStreak( const ActionBinding& binding, InputBindingState& state, uint32 requiredTaps, float32 doubleWindow, const int2& mousePos ) const
+    void InputTriggerRules::advanceTapStreak( const ActionBinding& binding, InputBindingState& state, uint32 requiredTaps, float32 doubleWindow, const int2& mousePosition ) const
     {
         const bool bIsMouseBinding  = isPointerBinding( binding );
         bool       bContinuesStreak = false;
@@ -150,7 +150,7 @@ namespace sw
         {
             if ( bIsMouseBinding )
             {
-                const int2    pressDelta = mousePos - state._lastPress;
+                const int2    pressDelta = mousePosition - state._lastPress;
                 const float32 distSq     = static_cast<float32>( pressDelta._x * pressDelta._x + pressDelta._y * pressDelta._y );
                 if ( distSq <= ( _doubleClickMaxDistance * _doubleClickMaxDistance ) )
                     bContinuesStreak = true;
@@ -175,7 +175,7 @@ namespace sw
         {
             state._timeSinceLastPress = 0.0f;
         }
-        state._lastPress = mousePos;
+        state._lastPress = mousePosition;
     }
 
     bool InputTriggerRules::evaluateTrigger( const ActionBinding& binding, const InputBindingState& state, float32 deltaSeconds ) const
@@ -221,8 +221,8 @@ namespace sw
                     return false;
                 const float32 pulseInterval = getEffectiveTriggerTime( binding );
                 const int32   stepNow       = static_cast<int32>( state._pulseTimer / pulseInterval );
-                const int32   stepPrev      = static_cast<int32>( MathUtil::max( state._pulseTimer - deltaSeconds, 0.0f ) / pulseInterval );
-                return stepNow > stepPrev;
+                const int32   stepPrevious  = static_cast<int32>( MathUtil::max( state._pulseTimer - deltaSeconds, 0.0f ) / pulseInterval );
+                return stepNow > stepPrevious;
             }
             case ActionTrigger::Repeat:
             {
@@ -232,13 +232,13 @@ namespace sw
                 const float32 navRate  = _navRepeatRateSeconds.toSecondsFloat32();
                 if ( state._bDown == SW_TRUE && state._heldSeconds >= navDelay )
                 {
-                    const float32 repeatTime     = state._heldSeconds - navDelay;
-                    const float32 prevRepeatTime = ( state._heldSeconds - deltaSeconds ) - navDelay;
-                    if ( prevRepeatTime < 0.0f )
+                    const float32 repeatTime         = state._heldSeconds - navDelay;
+                    const float32 previousRepeatTime = ( state._heldSeconds - deltaSeconds ) - navDelay;
+                    if ( previousRepeatTime < 0.0f )
                         return true;
-                    const int32 stepNow  = static_cast<int32>( repeatTime / navRate );
-                    const int32 stepPrev = static_cast<int32>( prevRepeatTime / navRate );
-                    return stepNow > stepPrev;
+                    const int32 stepNow      = static_cast<int32>( repeatTime / navRate );
+                    const int32 stepPrevious = static_cast<int32>( previousRepeatTime / navRate );
+                    return stepNow > stepPrevious;
                 }
                 return false;
             }

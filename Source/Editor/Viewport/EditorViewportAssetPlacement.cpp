@@ -105,22 +105,22 @@ namespace sw::editor
     {
         const EditorPlacementHit& hit = ghost._hit;
         using Internal                = EditorViewportAssetPlacementInternal;
-        const ImVec2 mousePos         = ImGui::GetMousePos();
-        const ImVec2 labelPos{ mousePos.x + 16.0f * EditorThemeUtil::getDPIScale(), mousePos.y + 16.0f * EditorThemeUtil::getDPIScale() };
+        const ImVec2 mousePosition    = ImGui::GetMousePos();
+        const ImVec2 labelPosition{ mousePosition.x + 16.0f * EditorThemeUtil::getDPIScale(), mousePosition.y + 16.0f * EditorThemeUtil::getDPIScale() };
         const string fileName{ PathText::getFileNamePart( assetPath ) };
         EditorAutomationMarks::record( "sceneView.placementGhost" );
 
         if ( ghost._bPlaceable == false )
         {
             const string text = SW_LOCKEYFORMAT( "EdFormat", "PlacementOpensInstead", TextArgumentList().addText( "asset", fileName.c_str() ) );
-            pDrawList->AddText( labelPos, EditorColorUtil::toImU32( SW_THEME_COLOR( "Viewport", "Label" ) ), text.c_str() );
+            pDrawList->AddText( labelPosition, EditorColorUtil::toImU32( SW_THEME_COLOR( "Viewport", "Label" ) ), text.c_str() );
             return;
         }
         if ( ghost._bFound == false )
         {
             // 색만으로 알리지 않는다 — 이유와 할 일을 글로 적는다
             const string text = SW_LOCKEYFORMAT( "EdFormat", "PlacementNoSurface", TextArgumentList().addText( "asset", fileName.c_str() ) );
-            pDrawList->AddText( labelPos, EditorColorUtil::toImU32( SW_THEME_COLOR( "Signal", "Error" ) ), text.c_str() );
+            pDrawList->AddText( labelPosition, EditorColorUtil::toImU32( SW_THEME_COLOR( "Signal", "Error" ) ), text.c_str() );
             return;
         }
 
@@ -157,8 +157,8 @@ namespace sw::editor
         const string text       = SW_LOCKEYFORMAT( "EdFormat", "PlacementOnSurface",
                                                    TextArgumentList().addText( "asset", fileName.c_str() ).addText( "surface", ghost._pSurfaceName ) );
         const ImU32  labelColor = EditorColorUtil::toImU32( SW_THEME_COLOR( "Viewport", "Label" ) );
-        pDrawList->AddText( labelPos, labelColor, text.c_str() );
+        pDrawList->AddText( labelPosition, labelColor, text.c_str() );
         const string rotation = SW_LOCKEYFORMAT( "EdFormat", "PlacementRotation", TextArgumentList().addInteger( "degrees", MathUtil::roundToInt<int64>( MathUtil::toDegree( _stats._yaw ) ) ) );
-        pDrawList->AddText( ImVec2{ labelPos.x, labelPos.y + ImGui::GetTextLineHeightWithSpacing() }, labelColor, rotation.c_str() );
+        pDrawList->AddText( ImVec2{ labelPosition.x, labelPosition.y + ImGui::GetTextLineHeightWithSpacing() }, labelColor, rotation.c_str() );
     }
 } // namespace sw::editor

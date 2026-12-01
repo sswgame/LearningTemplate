@@ -43,7 +43,7 @@ namespace sw
 
     /** @brief 이름 하나를 받는 조건의 칸입니다(`flag(hasKey)`). */
     REFLECT()
-    struct SW_API ConditionNameArg
+    struct SW_API ConditionNameArgument
     {
         REFLECT_BODY();
 
@@ -63,7 +63,7 @@ namespace sw
 
     /** @brief 수 하나를 받는 조건의 칸입니다(`chance(0.5)`). */
     REFLECT()
-    struct SW_API ConditionNumberArg
+    struct SW_API ConditionNumberArgument
     {
         REFLECT_BODY();
 

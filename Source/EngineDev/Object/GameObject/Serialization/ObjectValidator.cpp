@@ -42,7 +42,7 @@ namespace sw
                     if ( prop._metadata->_bRequired == SW_FALSE || prop._bIsContainer == SW_TRUE || PropertyConstraints::isNameValueType( prop._typeName ) == false )
                         continue;
                     StringBuilder<constant::buffer::kMax8192> text;
-                    ValueSerializer::valueToText( text, ValueAddress{ prop.getRawPtr( static_cast<const void*>( pComp ) ) }, prop._typeName, serialize );
+                    ValueSerializer::valueToText( text, ValueAddress{ prop.getRawPointer( static_cast<const void*>( pComp ) ) }, prop._typeName, serialize );
                     const string_view written = text.view();
                     if ( PropertyConstraints::isRequiredValueMissing( prop, true, &written, RequiredScope::Root ) == false )
                         continue;

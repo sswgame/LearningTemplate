@@ -46,7 +46,7 @@ namespace sw
 
     bool DiskContentFileSource::isFolder( const DiskPath& path ) const
     {
-        return FileUtil::isDirectory( path );
+        return FileUtil::isFolder( path );
     }
 
     bool DiskContentFileSource::collectFiles( const DiskPath& folder, vector<DiskPath>& outListPath ) const

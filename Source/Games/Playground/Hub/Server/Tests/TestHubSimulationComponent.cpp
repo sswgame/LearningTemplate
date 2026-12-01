@@ -66,8 +66,8 @@ namespace
         game::ScopedGameScope   scopedScope( scope );
         GameObjectManager       manager;
         SceneNetLinkTestBinding link( manager, NetPeerRole::Server, bTicketRequired );
-        HubSimulationComponent* pHub                                                                   = manager.createGameObject( hashed_string( "HubServer" ) )->addComponent<HubSimulationComponent>();
-        *HubSimulationComponent::StaticType()->findProperty( "_rules" )->getValuePtr<HubRules>( pHub ) = rules;
+        HubSimulationComponent* pHub                                                                       = manager.createGameObject( hashed_string( "HubServer" ) )->addComponent<HubSimulationComponent>();
+        *HubSimulationComponent::StaticType()->findProperty( "_rules" )->getValuePointer<HubRules>( pHub ) = rules;
         manager.beginPlay();
         manager.update( 1.0f / 60.0f );
         SW_EXPECT_EQUAL( 1, pHub->getRulesValid() );

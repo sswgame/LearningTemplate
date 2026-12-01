@@ -36,9 +36,9 @@
 				<item>DBufferC</item>
 			</_listOutput>
 			<_listBlendTarget>
-				<BlendTargetState _srcColor="One" _dstColor="InvSrcAlpha" _colorOp="Add" _srcAlpha="Zero" _dstAlpha="InvSrcAlpha" _alphaOp="Add" _colorWriteMask="RGBA" _bEnableBlend="true" />
-				<BlendTargetState _srcColor="One" _dstColor="InvSrcAlpha" _colorOp="Add" _srcAlpha="Zero" _dstAlpha="InvSrcAlpha" _alphaOp="Add" _colorWriteMask="RGBA" _bEnableBlend="true" />
-				<BlendTargetState _srcColor="One" _dstColor="InvSrcAlpha" _colorOp="Add" _srcAlpha="Zero" _dstAlpha="InvSrcAlpha" _alphaOp="Add" _colorWriteMask="RGBA" _bEnableBlend="true" />
+				<BlendTargetState _sourceColor="One" _destinationColor="InvSourceAlpha" _colorOp="Add" _sourceAlpha="Zero" _destinationAlpha="InvSourceAlpha" _alphaOp="Add" _colorWriteMask="RGBA" _bEnableBlend="true" />
+				<BlendTargetState _sourceColor="One" _destinationColor="InvSourceAlpha" _colorOp="Add" _sourceAlpha="Zero" _destinationAlpha="InvSourceAlpha" _alphaOp="Add" _colorWriteMask="RGBA" _bEnableBlend="true" />
+				<BlendTargetState _sourceColor="One" _destinationColor="InvSourceAlpha" _colorOp="Add" _sourceAlpha="Zero" _destinationAlpha="InvSourceAlpha" _alphaOp="Add" _colorWriteMask="RGBA" _bEnableBlend="true" />
 			</_listBlendTarget>
 			<_listPermutation />
 		</RenderGraphPassDesc>

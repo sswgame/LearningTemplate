@@ -24,7 +24,7 @@ namespace sw::editor
         cancelAndWait();
     }
 
-    bool EditorExternalToolJob::request( ProcessCommand command, string_view workingDirectory )
+    bool EditorExternalToolJob::request( ProcessCommand command, string_view workingFolder )
     {
         if ( isPending() )
             return false;
@@ -33,7 +33,7 @@ namespace sw::editor
 
         EditorExternalToolInput input;
         input._command          = std::move( command );
-        input._workingDirectory = string{ workingDirectory };
+        input._workingFolder    = string{ workingFolder };
         const uint32 generation = beginRequest( std::move( input ) );
         _pProcess               = sw::make_shared<Process>();
         _pLiveOutput            = sw::make_shared<EditorExternalToolLiveOutput>();
@@ -70,9 +70,9 @@ namespace sw::editor
             return;
         EditorExternalToolResult result;
         ProcessParams            params;
-        params._workingDirectory = input._workingDirectory;
-        params._releaseMode      = ProcessReleaseMode::Terminate; // 놓는 것이 곧 취소다 — `cancelAndWait` 의 terminate 는 끝나기를 기다리지 않아, 바로 놓으면 아직 도는 자식으로 보인다
-        result._bLaunched        = pProcess->launch( input._command, params );
+        params._workingFolder = input._workingFolder;
+        params._releaseMode   = ProcessReleaseMode::Terminate; // 놓는 것이 곧 취소다 — `cancelAndWait` 의 terminate 는 끝나기를 기다리지 않아, 바로 놓으면 아직 도는 자식으로 보인다
+        result._bLaunched     = pProcess->launch( input._command, params );
         if ( result._bLaunched )
         {
             string line;

@@ -484,20 +484,20 @@ namespace sw
             UniqueLock<shared_mutex> lock{ _mutex };
             ++_batchDepth;
         }
-        TypeRegistrar* pCurrClass = pClassHead;
-        while ( pCurrClass != nullptr )
+        TypeRegistrar* pCurrentClass = pClassHead;
+        while ( pCurrentClass != nullptr )
         {
-            registerType( pCurrClass->_pGetDesc() );
+            registerType( pCurrentClass->_pGetDesc() );
             ++classCount;
-            pCurrClass = pCurrClass->_pNext;
+            pCurrentClass = pCurrentClass->_pNext;
         }
 
-        EnumRegistrar* pCurrEnum = pEnumHead;
-        while ( pCurrEnum != nullptr )
+        EnumRegistrar* pCurrentEnum = pEnumHead;
+        while ( pCurrentEnum != nullptr )
         {
-            registerEnum( pCurrEnum->_pGetDesc() );
+            registerEnum( pCurrentEnum->_pGetDesc() );
             ++enumCount;
-            pCurrEnum = pCurrEnum->_pNext;
+            pCurrentEnum = pCurrentEnum->_pNext;
         }
 
         // 이 배치의 마지막 삽입까지 끝난 지금, 바뀐 타입과 그 자손의 캐시를 한 번에 다시 짓는다. 여기는 아직 단일 스레드다.

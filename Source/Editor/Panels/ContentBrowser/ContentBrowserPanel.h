@@ -200,11 +200,11 @@ namespace sw::editor
         /** @brief 바로 앞 위젯을 에셋 드롭 대상으로 만듭니다. 에셋을 놓으면 @p folderAbs 로 옮깁니다. */
         void acceptMoveDrop( const AbsolutePath& folderAbs );
         /** @brief 애셋 항목의 썸네일이나 아이콘을 그립니다. */
-        void drawAssetThumbnail( ImDrawList* pDrawList, const float2& minPos, const float2& maxPos,
+        void drawAssetThumbnail( ImDrawList* pDrawList, const float2& minPosition, const float2& maxPosition,
                                  const AssetEntry& entry );
 
         /** @brief 폴더 카드 아이콘을 그립니다. */
-        void drawFolderThumbnail( ImDrawList* pDrawList, const float2& minPos, const float2& maxPos );
+        void drawFolderThumbnail( ImDrawList* pDrawList, const float2& minPosition, const float2& maxPosition );
         /** @brief 잠긴 파일이나 읽기 전용 파일이면 타일 오른쪽 위에 자물쇠를 그리고, 툴팁에 이유를 보여 줍니다. */
         static void drawSourceControlBadge( ImDrawList* pDrawList, const float2& topRight, const AssetEntry& entry );
 

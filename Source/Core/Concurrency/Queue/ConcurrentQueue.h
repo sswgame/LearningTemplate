@@ -273,8 +273,8 @@ namespace sw
          */
         SW_INLINE uint32 size() const
         {
-            const uint32 head  = _dequeuePos.load( std::memory_order_relaxed );
-            const uint32 tail  = _enqueuePos.load( std::memory_order_relaxed );
+            const uint32 head  = _dequeuePosition.load( std::memory_order_relaxed );
+            const uint32 tail  = _enqueuePosition.load( std::memory_order_relaxed );
             const int32  count = static_cast<int32>( tail - head );
             return ( count > 0 ? static_cast<uint32>( count ) : 0u ) + _overflow.getCount();
         }
@@ -317,7 +317,7 @@ namespace sw
         SW_INLINE bool dequeueFromRing( T& outItem )
         {
             Cell*  pCell{ nullptr };
-            uint32 pos = _dequeuePos.load( std::memory_order_relaxed );
+            uint32 pos = _dequeuePosition.load( std::memory_order_relaxed );
 
             for ( ;; )
             {
@@ -329,16 +329,16 @@ namespace sw
                 {
                     if constexpr ( kSingleProducerSingleConsumer )
                     {
-                        _dequeuePos.store( pos + 1, std::memory_order_relaxed );
+                        _dequeuePosition.store( pos + 1, std::memory_order_relaxed );
                         break;
                     }
-                    else if ( _dequeuePos.compare_exchange_weak( pos, pos + 1, std::memory_order_relaxed ) )
+                    else if ( _dequeuePosition.compare_exchange_weak( pos, pos + 1, std::memory_order_relaxed ) )
                         break;
                 }
                 else if ( diff < 0 )
                     return false;
                 else
-                    pos = _dequeuePos.load( std::memory_order_relaxed );
+                    pos = _dequeuePosition.load( std::memory_order_relaxed );
             }
 
             outItem = std::move( pCell->_data );
@@ -355,17 +355,17 @@ namespace sw
             {
                 pCells[slotIndex]._sequence.store( slotIndex, std::memory_order_relaxed );
             }
-            _enqueuePos.store( 0, std::memory_order_relaxed );
-            _dequeuePos.store( 0, std::memory_order_relaxed );
+            _enqueuePosition.store( 0, std::memory_order_relaxed );
+            _dequeuePosition.store( 0, std::memory_order_relaxed );
         }
 
         /**
          * @brief 넣을 슬롯 하나를 CAS 로 예약합니다. 가득 차 있으면 nullptr 입니다.
-         * @note 예약한 슬롯은 호출한 쪽이 값을 쓴 뒤 `_sequence` 를 `outPos + 1` 로 release 저장해야 소비자에게 보입니다.
+         * @note 예약한 슬롯은 호출한 쪽이 값을 쓴 뒤 `_sequence` 를 `outPosition + 1` 로 release 저장해야 소비자에게 보입니다.
          */
-        SW_INLINE Cell* reserveEnqueueCell( uint32& outPos )
+        SW_INLINE Cell* reserveEnqueueCell( uint32& outPosition )
         {
-            uint32 pos = _enqueuePos.load( std::memory_order_relaxed );
+            uint32 pos = _enqueuePosition.load( std::memory_order_relaxed );
             for ( ;; )
             {
                 Cell*        pCell = &this->getCells()[pos & this->getMask()];
@@ -376,26 +376,26 @@ namespace sw
                 {
                     if constexpr ( kSingleProducerSingleConsumer )
                     {
-                        _enqueuePos.store( pos + 1, std::memory_order_relaxed );
-                        outPos = pos;
+                        _enqueuePosition.store( pos + 1, std::memory_order_relaxed );
+                        outPosition = pos;
                         return pCell;
                     }
-                    else if ( _enqueuePos.compare_exchange_weak( pos, pos + 1, std::memory_order_relaxed ) )
+                    else if ( _enqueuePosition.compare_exchange_weak( pos, pos + 1, std::memory_order_relaxed ) )
                     {
-                        outPos = pos;
+                        outPosition = pos;
                         return pCell;
                     }
                 }
                 else if ( diff < 0 )
                     return nullptr;
                 else
-                    pos = _enqueuePos.load( std::memory_order_relaxed );
+                    pos = _enqueuePosition.load( std::memory_order_relaxed );
             }
         }
 
     private:
         ConcurrentQueueInternal::OverflowList<T, TFull> _overflow; ///< 넘침 큐가 아니면 빈 형식이다
-        alignas( 64 ) atomic<uint32> _enqueuePos{ 0 };
-        alignas( 64 ) atomic<uint32> _dequeuePos{ 0 };
+        alignas( 64 ) atomic<uint32> _enqueuePosition{ 0 };
+        alignas( 64 ) atomic<uint32> _dequeuePosition{ 0 };
     };
 } // namespace sw

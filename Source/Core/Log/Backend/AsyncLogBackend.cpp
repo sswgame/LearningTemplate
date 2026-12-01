@@ -495,9 +495,9 @@ namespace sw
         // 1단계: 사건의 시각을 글로 바꾼다(같은 초 안에서는 캐시한 문자열을 재사용한다). 시각 · 시계 · 문맥은 남긴 순간의 것이다 — 여기서 재지 않는다
         const Internal::DateText dateText = Internal::makeDateText( event._metadata._time );
 
-        const utf8* pEffectiveTag  = ( StringUtil::isNullOrEmpty( event._pTag ) ) ? constant::log::kDefaultLogTag : event._pTag;
-        const utf8* pEffectiveFile = ( StringUtil::isNullOrEmpty( event._pFile ) ) ? constant::log::kDefaultLogFile : event._pFile;
-        const utf8* pEffectiveMsg  = ( event._pMessage != nullptr ) ? event._pMessage : "";
+        const utf8* pEffectiveTag     = ( StringUtil::isNullOrEmpty( event._pTag ) ) ? constant::log::kDefaultLogTag : event._pTag;
+        const utf8* pEffectiveFile    = ( StringUtil::isNullOrEmpty( event._pFile ) ) ? constant::log::kDefaultLogFile : event._pFile;
+        const utf8* pEffectiveMessage = ( event._pMessage != nullptr ) ? event._pMessage : "";
 
         // 문맥이 없으면 꼬리표가 빈 글이다.
         utf8 arrContextTag[LogContext::kMaxTagSize];
@@ -507,7 +507,7 @@ namespace sw
         // 2단계: 스택의 8KB fixed_string 버퍼에 한 번만 포맷한다(힙 할당 없음)
         fixed_string<constant::buffer::kMax8192> formattedBuffer{};
         const fixed_string<128>                  idTag = Internal::makeIDTag( event._pID );
-        Internal::formatLine( formattedBuffer, dateText, event._level, pEffectiveTag, tickTag.c_str(), arrContextTag, idTag.c_str(), pEffectiveMsg, pEffectiveFile, event._line );
+        Internal::formatLine( formattedBuffer, dateText, event._level, pEffectiveTag, tickTag.c_str(), arrContextTag, idTag.c_str(), pEffectiveMessage, pEffectiveFile, event._line );
 
         // 3단계: 64비트 SWAR 로 UTF-8 인지 빠르게 검증하고, 아니면 잘못된 바이트만 `\xNN` 으로 바꾼다. 줄 전체를 로캘 변환하면
         //        C 로캘(아무도 `setlocale` 을 부르지 않는다)이라 멀쩡한 한글까지 깨지거나(Windows) 줄이 빈다(glibc).
@@ -525,7 +525,7 @@ namespace sw
             LogEntry entry;
             entry._level    = event._level;
             entry._tag      = pEffectiveTag;
-            entry._message  = pEffectiveMsg;
+            entry._message  = pEffectiveMessage;
             entry._file     = pEffectiveFile;
             entry._line     = event._line;
             entry._pID      = event._pID;
@@ -546,8 +546,8 @@ namespace sw
         {
             // 메시지만 UTF-8 이 아닐 수 있다(태그 · 파일은 소스의 글자 상수). 잘못된 바이트는 줄 전체와 같은 방식으로 바꾼다.
             string      escapedMessage;
-            string_view message{ pEffectiveMsg };
-            if ( StringUtil::isValidUTF8( pEffectiveMsg ) == false )
+            string_view message{ pEffectiveMessage };
+            if ( StringUtil::isValidUTF8( pEffectiveMessage ) == false )
             {
                 escapedMessage = StringUtil::escapeInvalidUTF8( message );
                 message        = escapedMessage;

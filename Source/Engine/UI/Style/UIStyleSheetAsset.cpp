@@ -161,7 +161,7 @@ namespace sw
                         return fail( node, message );
                     }
                     WidgetStyle scratch{};
-                    void*       pTarget = pNested != nullptr ? property.getRawPtr( &scratch ) : &scratch;
+                    void*       pTarget = pNested != nullptr ? property.getRawPointer( &scratch ) : &scratch;
                     const bool  bRead   = PropertySerializer::applyPropertyText( pNested != nullptr ? *pNested : property, MutableObjectAddress{ pTarget }, assignment._text, SerializeContext::getDefault( SerializePurpose::Authoring ) );
                     if ( bRead == false )
                     {
@@ -247,15 +247,15 @@ namespace sw
 
             static bool isIdentifierChar( utf8 ch ) { return CharUtil::isIdentifierChar( ch ) || ch == '-'; }
 
-            /** @brief @p text 의 @p inoutPos 부터 이름 글자를 읽습니다. 하나도 없으면 빈 글입니다. */
-            static string_view readIdentifier( string_view text, size_t& inoutPos )
+            /** @brief @p text 의 @p inoutPosition 부터 이름 글자를 읽습니다. 하나도 없으면 빈 글입니다. */
+            static string_view readIdentifier( string_view text, size_t& inoutPosition )
             {
-                const size_t start = inoutPos;
-                while ( inoutPos < text.size() && isIdentifierChar( text[inoutPos] ) )
+                const size_t start = inoutPosition;
+                while ( inoutPosition < text.size() && isIdentifierChar( text[inoutPosition] ) )
                 {
-                    ++inoutPos;
+                    ++inoutPosition;
                 }
-                return text.substr( start, inoutPos - start );
+                return text.substr( start, inoutPosition - start );
             }
 
             /** @brief 복합 선택자 하나를 읽습니다. */
@@ -479,7 +479,7 @@ namespace sw
         const PropertyInfo* pNestedProperty = assignment._nestedProperty.find();
         if ( pNestedProperty == nullptr )
             return;
-        void* pNested = pProperty->getRawPtr( &inoutStyle );
+        void* pNested = pProperty->getRawPointer( &inoutStyle );
         (void)PropertySerializer::applyPropertyText( *pNestedProperty, MutableObjectAddress{ pNested }, assignment._text, SerializeContext::getDefault( SerializePurpose::Authoring ) ); // 읽을 때 이미 확인했다
     }
 } // namespace sw

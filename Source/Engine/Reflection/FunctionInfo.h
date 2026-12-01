@@ -96,9 +96,9 @@ namespace sw
         void setOps( const ReflectEventOps* pOps );
 
         /** @brief 인스턴스 안 델리게이트 필드의 주소입니다. */
-        void* getEventPtr( void* pInstance ) const noexcept { return reinterpret_cast<utf8*>( pInstance ) + _offset; }
+        void* getEventPointer( void* pInstance ) const noexcept { return reinterpret_cast<utf8*>( pInstance ) + _offset; }
         /** @brief 인스턴스 안 델리게이트 필드의 주소입니다. */
-        const void* getEventPtr( const void* pInstance ) const noexcept { return reinterpret_cast<const utf8*>( pInstance ) + _offset; }
+        const void* getEventPointer( const void* pInstance ) const noexcept { return reinterpret_cast<const utf8*>( pInstance ) + _offset; }
         /** @brief 인자 개수입니다. */
         uint32 getParameterCount() const noexcept { return static_cast<uint32>( _listParameter.size() ); }
     };

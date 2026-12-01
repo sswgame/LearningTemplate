@@ -81,7 +81,7 @@ SW_TEST_CASE( CookRecordStalenessTest, EachInputKindGoesStaleWhenItsSourceChange
     {
         const AbsolutePath folder   = test::makeScratchPath( "Disk" );
         const AbsolutePath diskPath = folder.join( "disk.bin" );
-        SW_REQUIRE_TRUE( FileUtil::ensureDirectoryExists( folder ).has_value() && FileUtil::writeFile( diskPath, "one" ).has_value() );
+        SW_REQUIRE_TRUE( FileUtil::ensureFolderExists( folder ).has_value() && FileUtil::writeFile( diskPath, "one" ).has_value() );
         CookRecord record;
         {
             CookJob       job( Internal::makeDesc() );
@@ -97,7 +97,7 @@ SW_TEST_CASE( CookRecordStalenessTest, EachInputKindGoesStaleWhenItsSourceChange
     // 목록: 읽은 파일은 그대로여도 같은 확장자의 파일이 하나 더 생기면 낡는다(폴더를 훑어 정한 출력).
     {
         const AbsolutePath folder = test::makeScratchPath( "Listing" );
-        SW_REQUIRE_TRUE( FileUtil::ensureDirectoryExists( folder ).has_value() && FileUtil::writeFile( folder.join( "a.entry" ), "a" ).has_value() );
+        SW_REQUIRE_TRUE( FileUtil::ensureFolderExists( folder ).has_value() && FileUtil::writeFile( folder.join( "a.entry" ), "a" ).has_value() );
         CookRecord record;
         {
             CookJob              job( Internal::makeDesc() );

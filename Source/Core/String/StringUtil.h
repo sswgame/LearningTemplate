@@ -254,9 +254,9 @@ namespace sw
         static string toSnakeCase( string_view pascalName, bool bUpper );
 
         /** @brief 문자열 안의 특정 문자를 다른 문자로 바꿉니다. */
-        static void replaceChar( string& inoutStr, utf8 fromChar, utf8 toChar );
+        static void replaceChar( string& inoutString, utf8 fromChar, utf8 toChar );
         /** @brief 문자열 안의 특정 문자를 다른 문자로 바꿉니다(UTF-16). */
-        static void replaceChar( wstring& inoutStr, utf16 fromChar, utf16 toChar );
+        static void replaceChar( wstring& inoutString, utf16 fromChar, utf16 toChar );
         /** @brief 부분 문자열 from 을 to 로 바꾼 새 문자열을 반환합니다. */
         static string replace( string_view input, string_view from, string_view to );
 
@@ -419,9 +419,9 @@ namespace sw
          *          들어가지 않으면 목적지를 빈 문자열로 만들고 잘못된 매개변수 핸들러를 부르고, `::strncpy` 는 `length` 글자를
          *          복사하고 종료 문자를 붙이지 않습니다. 잘라 낼 때도 반드시 끝을 맺는 하나의 규칙으로 맞춥니다.
          */
-        static void strncpy( utf8* pOutDest, const utf8* pSource, uint32 length );
+        static void strncpy( utf8* pOutDestination, const utf8* pSource, uint32 length );
         /** @brief 위와 같습니다. 항상 NUL 로 끝나고, 들어가지 않으면 자릅니다. */
-        static void strncpy( utf16* pOutDest, const utf16* pSource, uint32 length );
+        static void strncpy( utf16* pOutDestination, const utf16* pSource, uint32 length );
 
         /** @brief 부분 문자열이 처음 나오는 위치를 반환합니다. */
         static const utf8* strstr( const utf8* pStr, const utf8* pSubstr );

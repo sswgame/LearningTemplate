@@ -123,7 +123,7 @@ namespace sw
 {
     /** @brief 태그 하나를 받는 조건의 칸입니다(`tag(Quest.Done)`). 주체나 세계가 그 태그(하위 태그 포함)를 가지면 참입니다. */
     REFLECT()
-    struct SW_GF_API ConditionTagArg
+    struct SW_GF_API ConditionTagArgument
     {
         REFLECT_BODY();
 

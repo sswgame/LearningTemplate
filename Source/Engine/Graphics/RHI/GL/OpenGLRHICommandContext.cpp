@@ -29,17 +29,17 @@ namespace sw
         struct OpenGLRenderStateInternal
         {
             static constexpr auto kArrBlendFactor = makeKeyedEnumTable<BlendFactor, GLenum>( {
-                {            BlendFactor::Zero,                GL_ZERO},
-                {             BlendFactor::One,                 GL_ONE},
-                {        BlendFactor::SrcColor,           GL_SRC_COLOR},
-                {     BlendFactor::InvSrcColor, GL_ONE_MINUS_SRC_COLOR},
-                {        BlendFactor::SrcAlpha,           GL_SRC_ALPHA},
-                {     BlendFactor::InvSrcAlpha, GL_ONE_MINUS_SRC_ALPHA},
-                {        BlendFactor::DstColor,           GL_DST_COLOR},
-                {     BlendFactor::InvDstColor, GL_ONE_MINUS_DST_COLOR},
-                {        BlendFactor::DstAlpha,           GL_DST_ALPHA},
-                {     BlendFactor::InvDstAlpha, GL_ONE_MINUS_DST_ALPHA},
-                {BlendFactor::SrcAlphaSaturate,  GL_SRC_ALPHA_SATURATE},
+                {               BlendFactor::Zero,                GL_ZERO},
+                {                BlendFactor::One,                 GL_ONE},
+                {           BlendFactor::SrcColor,           GL_SRC_COLOR},
+                {     BlendFactor::InvSourceColor, GL_ONE_MINUS_SRC_COLOR},
+                {           BlendFactor::SrcAlpha,           GL_SRC_ALPHA},
+                {     BlendFactor::InvSourceAlpha, GL_ONE_MINUS_SRC_ALPHA},
+                {           BlendFactor::DstColor,           GL_DST_COLOR},
+                {BlendFactor::InvDestinationColor, GL_ONE_MINUS_DST_COLOR},
+                {           BlendFactor::DstAlpha,           GL_DST_ALPHA},
+                {BlendFactor::InvDestinationAlpha, GL_ONE_MINUS_DST_ALPHA},
+                {   BlendFactor::SrcAlphaSaturate,  GL_SRC_ALPHA_SATURATE},
             } );
             static constexpr auto kArrBlendOp     = makeKeyedEnumTable<BlendOp, GLenum>( {
                 {            BlendOp::Add,              GL_FUNC_ADD},
@@ -140,7 +140,7 @@ namespace sw
                         continue;
                     }
                     glEnablei( GL_BLEND, targetIndex );
-                    glBlendFuncSeparatei( targetIndex, toBlendFactor( target._srcColor ), toBlendFactor( target._dstColor ), toBlendFactor( target._srcAlpha ), toBlendFactor( target._dstAlpha ) );
+                    glBlendFuncSeparatei( targetIndex, toBlendFactor( target._sourceColor ), toBlendFactor( target._destinationColor ), toBlendFactor( target._sourceAlpha ), toBlendFactor( target._destinationAlpha ) );
                     glBlendEquationSeparatei( targetIndex, toBlendOp( target._colorOp ), toBlendOp( target._alphaOp ) );
                 }
             }
@@ -152,7 +152,7 @@ namespace sw
             {  RHIBufferState::ShaderResource, GL_SHADER_STORAGE_BARRIER_BIT | GL_SHADER_IMAGE_ACCESS_BARRIER_BIT},
             { RHIBufferState::UnorderedAccess,                                      GL_SHADER_STORAGE_BARRIER_BIT},
             {RHIBufferState::IndirectArgument,             GL_SHADER_STORAGE_BARRIER_BIT | GL_COMMAND_BARRIER_BIT},
-            {        RHIBufferState::CopyDest,                                       GL_BUFFER_UPDATE_BARRIER_BIT},
+            { RHIBufferState::CopyDestination,                                       GL_BUFFER_UPDATE_BARRIER_BIT},
             // 정점 가져오기와 유니폼 읽기는 SSBO 배리어 비트로 덮이지 않는다(GL 사양 7.11.2) — Vulkan 의 VERTEX_ATTRIBUTE_READ · UNIFORM_READ 와 같은 접근이다.
             {RHIBufferState::VertexOrConstant,        GL_VERTEX_ATTRIB_ARRAY_BARRIER_BIT | GL_UNIFORM_BARRIER_BIT},
             {           RHIBufferState::Index,                                       GL_ELEMENT_ARRAY_BARRIER_BIT},
@@ -233,25 +233,25 @@ namespace sw
     {
         if ( _pDevice->_bInitialized == SW_FALSE )
             return;
-        const bool bSrcBack = blit.getSource() == kRHIBackBufferTexture;
-        const bool bDstBack = blit.getDestination() == kRHIBackBufferTexture;
+        const bool bSourceBack      = blit.getSource() == kRHIBackBufferTexture;
+        const bool bDestinationBack = blit.getDestination() == kRHIBackBufferTexture;
         // 기본 프레임버퍼(fbo 0)는 걸린 창의 것이다. 앞 패스가 다른 창을 걸어 두었으면 메인 창으로 돌아온 뒤 옮긴다.
-        const OpenGLRHISwapChain* const pMainWindow = ( bSrcBack || bDstBack ) ? _pDevice->useSwapChain( nullptr ) : nullptr;
-        if ( ( bSrcBack || bDstBack ) && pMainWindow == nullptr )
+        const OpenGLRHISwapChain* const pMainWindow = ( bSourceBack || bDestinationBack ) ? _pDevice->useSwapChain( nullptr ) : nullptr;
+        if ( ( bSourceBack || bDestinationBack ) && pMainWindow == nullptr )
             return;
         // 강제 회전 중이면 메인 창의 백버퍼는 돌린 크기의 FBO 다. FBO 는 0 행이 위라 뒤집지 않는다.
-        const GLuint backFbo     = pMainWindow != nullptr ? _pDevice->getBackBufferFramebuffer( *pMainWindow ) : 0;
-        const bool   bFlipSource = bSrcBack && backFbo == 0;
-        const bool   bFlipDest   = bDstBack && backFbo == 0;
+        const GLuint backFbo          = pMainWindow != nullptr ? _pDevice->getBackBufferFramebuffer( *pMainWindow ) : 0;
+        const bool   bFlipSource      = bSourceBack && backFbo == 0;
+        const bool   bFlipDestination = bDestinationBack && backFbo == 0;
         // 공용 입구가 둘 다 컬러 렌더 타깃임을 봤으므로 텍스처마다 복사용 FBO 가 있다(createTextureNative).
         const auto findFbo = [this]( RHITextureHandle texture ) -> GLuint
         {
             const OpenGLRHIDevice::OpenGLTextureRecord* const pRecord = _pDevice->resolveTexture( texture );
             return pRecord != nullptr ? pRecord->_fbo : 0;
         };
-        const GLuint srcFbo = bSrcBack ? backFbo : findFbo( blit.getSource() );
-        const GLuint dstFbo = bDstBack ? backFbo : findFbo( blit.getDestination() );
-        if ( ( bSrcBack == false && srcFbo == 0 ) || ( bDstBack == false && dstFbo == 0 ) )
+        const GLuint sourceFbo      = bSourceBack ? backFbo : findFbo( blit.getSource() );
+        const GLuint destinationFbo = bDestinationBack ? backFbo : findFbo( blit.getDestination() );
+        if ( ( bSourceBack == false && sourceFbo == 0 ) || ( bDestinationBack == false && destinationFbo == 0 ) )
             return;
 
         // 행 순서: FBO 는 UPPER_LEFT 로 그려 0 행이 화면 위다(beginRenderPass). 창(기본 프레임버퍼)은 0 행이 아래라 창 쪽의 y 를 뒤집는다 — 결과 텍스처의 0 행은 늘 화면 위다.
@@ -260,9 +260,9 @@ namespace sw
         const GLint                width  = static_cast<GLint>( blit.getWidth() );
         const GLint                height = static_cast<GLint>( blit.getHeight() );
         const ScopedScissorTestOff scissorOff{ _pDevice->_recordingState };
-        glBindFramebuffer( GL_READ_FRAMEBUFFER, srcFbo );
-        glBindFramebuffer( GL_DRAW_FRAMEBUFFER, dstFbo );
-        glBlitFramebuffer( 0, bFlipSource ? height : 0, width, bFlipSource ? 0 : height, 0, bFlipDest ? height : 0, width, bFlipDest ? 0 : height, GL_COLOR_BUFFER_BIT, GL_NEAREST );
+        glBindFramebuffer( GL_READ_FRAMEBUFFER, sourceFbo );
+        glBindFramebuffer( GL_DRAW_FRAMEBUFFER, destinationFbo );
+        glBlitFramebuffer( 0, bFlipSource ? height : 0, width, bFlipSource ? 0 : height, 0, bFlipDestination ? height : 0, width, bFlipDestination ? 0 : height, GL_COLOR_BUFFER_BIT, GL_NEAREST );
         glBindFramebuffer( GL_FRAMEBUFFER, 0 );
     }
 

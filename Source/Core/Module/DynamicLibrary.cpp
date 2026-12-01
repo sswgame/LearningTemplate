@@ -22,14 +22,14 @@ namespace sw
         {
 #if defined( SW_PLATFORM_WINDOWS )
             /** @brief `Bin` 과 `Bin/Modules` 를 DLL 사용자 검색 폴더에 한 번 더 추가합니다(`LOAD_LIBRARY_SEARCH_USER_DIRS`, 프로세스 전체에 남습니다). */
-            static void addBinarySearchDirectories()
+            static void addBinarySearchFolders()
             {
                 static const bool s_bAdded = []()
                 {
-                    for ( const AbsolutePath& directory : { ProcessRoots::get()._binary, DynamicLibrary::getModuleDirectory() } )
+                    for ( const AbsolutePath& folder : { ProcessRoots::get()._binary, DynamicLibrary::getModuleFolder() } )
                     {
-                        if ( FileUtil::isDirectory( directory ) )
-                            (void)AddDllDirectory( StringUtil::utf8ToUTF16( PathText::toNativeSeparators( directory.str() ).c_str() ).c_str() ); // 실패하면 그 폴더의 의존 DLL 로드가 실패로 알린다
+                        if ( FileUtil::isFolder( folder ) )
+                            (void)AddDllDirectory( StringUtil::utf8ToUTF16( PathText::toNativeSeparators( folder.str() ).c_str() ).c_str() ); // 실패하면 그 폴더의 의존 DLL 로드가 실패로 알린다
                     }
                     return true;
                 }();
@@ -146,7 +146,7 @@ namespace sw
 #if defined( SW_PLATFORM_WINDOWS )
         // `LOAD_LIBRARY_SEARCH_DLL_LOAD_DIR` 은 경로의 폴더를 `\` 로 자른다 - `/` 경로면 그 폴더를 못 찾아 의존 DLL 이 ERROR_MOD_NOT_FOUND(126) 가 된다.
         // 경로는 UTF-8 이라 W 판에 넘긴다(A 판은 ANSI 코드 페이지로 읽어 한글 경로가 깨진다).
-        DynamicLibraryInternal::addBinarySearchDirectories();
+        DynamicLibraryInternal::addBinarySearchFolders();
         const wstring widePath = StringUtil::utf8ToUTF16( PathText::toNativeSeparators( libraryPath.str() ).c_str() );
         const HMODULE hModule  = LoadLibraryExW( widePath.c_str(), nullptr, LOAD_LIBRARY_SEARCH_DLL_LOAD_DIR | LOAD_LIBRARY_SEARCH_DEFAULT_DIRS );
         if ( hModule == nullptr )
@@ -222,7 +222,7 @@ namespace sw
         return string( sb.view() );
     }
 
-    AbsolutePath DynamicLibrary::getModuleDirectory()
+    AbsolutePath DynamicLibrary::getModuleFolder()
     {
         return ProcessRoots::get()._binary.join( kModuleFolder );
     }
@@ -230,7 +230,7 @@ namespace sw
     AbsolutePath DynamicLibrary::findModuleLibraryPath( string_view baseName )
     {
         const string fileName   = formatSharedLibraryName( baseName );
-        AbsolutePath modulePath = getModuleDirectory().join( fileName );
+        AbsolutePath modulePath = getModuleFolder().join( fileName );
         if ( FileUtil::exists( modulePath ) == false )
         {
             const AbsolutePath binaryPath = ProcessRoots::get()._binary.join( fileName );

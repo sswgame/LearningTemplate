@@ -1278,11 +1278,11 @@ SW_TEST_CASE( SRPGRunMapTest, ReadStateChecksCells )
         node._column = column;
         sw::RunMap                source;
         const sw::TypeInfo* const pType = sw::RunMap::StaticType();
-        pType->findProperty( "_listNode" )->getValuePtr<sw::vector<sw::RunNode>>( &source )->push_back( node );
-        pType->findProperty( "_listCell" )->getValuePtr<sw::vector<int32>>( &source )->push_back( cell );
-        *pType->findProperty( "_floorCount" )->getValuePtr<int32>( &source )  = 1;
-        *pType->findProperty( "_columnCount" )->getValuePtr<int32>( &source ) = 1;
-        *pType->findProperty( "_current" )->getValuePtr<int32>( &source )     = current;
+        pType->findProperty( "_listNode" )->getValuePointer<sw::vector<sw::RunNode>>( &source )->push_back( node );
+        pType->findProperty( "_listCell" )->getValuePointer<sw::vector<int32>>( &source )->push_back( cell );
+        *pType->findProperty( "_floorCount" )->getValuePointer<int32>( &source )  = 1;
+        *pType->findProperty( "_columnCount" )->getValuePointer<int32>( &source ) = 1;
+        *pType->findProperty( "_current" )->getValuePointer<int32>( &source )     = current;
         sw::Archive fixture;
         source.writeState( fixture );
         sw::Archive readingFixture( fixture.getData(), fixture.getSize() );
@@ -1435,9 +1435,9 @@ SW_TEST_CASE_F( SRPGRulesTest, CampaignState )
     const sw::TypeInfo* const pType       = sw::SRPGCampaign::StaticType();
     const auto                readFixture = [&]( uint8 bInMission, sw::MatchResult result )
     {
-        sw::SRPGCampaign broken                                                    = campaign;
-        *pType->findProperty( "_bInMission" )->getValuePtr<uint8>( &broken )       = bInMission;
-        *pType->findProperty( "_result" )->getValuePtr<sw::MatchResult>( &broken ) = result;
+        sw::SRPGCampaign broken                                                        = campaign;
+        *pType->findProperty( "_bInMission" )->getValuePointer<uint8>( &broken )       = bInMission;
+        *pType->findProperty( "_result" )->getValuePointer<sw::MatchResult>( &broken ) = result;
         sw::Archive writtenFixture;
         broken.writeState( writtenFixture );
         sw::Archive readingFixture( writtenFixture.getData(), writtenFixture.getSize() );

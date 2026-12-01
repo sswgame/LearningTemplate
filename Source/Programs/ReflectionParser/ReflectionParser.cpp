@@ -43,7 +43,7 @@ namespace sw
             /** @brief 템플릿 디렉터리를 읽습니다. 두 모드 모두 필요합니다. */
             [[nodiscard]] static bool loadTemplates( const ParserParams& params, ParserSession& session )
             {
-                if ( session._emitTemplateStore.loadDirectory( params._emitTemplatesDir, sw::config::kExtReflectionTemplate ) )
+                if ( session._emitTemplateStore.loadFolder( params._emitTemplatesDir, sw::config::kExtReflectionTemplate ) )
                     return true;
                 SW_LOG_ERROR_ID( "ReflectionParser.FailedLoad", "Failed to load %#: %#", cli::kEmitTemplates, params._emitTemplatesDir.str() );
                 return false;
@@ -103,7 +103,7 @@ int32 main( int32 argc, utf8* argv[] )
     if ( params.isBuiltinsGenMode() )
         return session.emitReflectBuiltinsGen( params._builtinsPath, params._emitBuiltinsGenPath, params._moduleName ) ? 0 : 1;
 
-    if ( session._config.load( params._configPath, params._listTargetArg, params._listTargetOption ) == false || sw::ReflectionParserInternal::loadTables( params, session ) == false )
+    if ( session._config.load( params._configPath, params._listTargetArgument, params._listTargetOption ) == false || sw::ReflectionParserInternal::loadTables( params, session ) == false )
         return 1;
 
     sw::ReflectionPipeline pipeline( params, session );

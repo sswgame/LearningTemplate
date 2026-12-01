@@ -89,31 +89,31 @@ namespace sw
 #if defined( SW_HAS_DXC_API )
     #if defined( SW_PLATFORM_WINDOWS )
             template <typename T>
-            using DxcComPtr = Microsoft::WRL::ComPtr<T>;
+            using DxcComPointer = Microsoft::WRL::ComPtr<T>;
 
             template <typename T>
-            static T** getDxcAddressOf( DxcComPtr<T>& ptr )
+            static T** getDxcAddressOf( DxcComPointer<T>& ptr )
             {
                 return ptr.GetAddressOf();
             }
 
             template <typename T>
-            static T* dxcGet( const DxcComPtr<T>& ptr )
+            static T* dxcGet( const DxcComPointer<T>& ptr )
             {
                 return ptr.Get();
             }
     #elif defined( SW_PLATFORM_POSIX )
             template <typename T>
-            using DxcComPtr = CComPtr<T>;
+            using DxcComPointer = CComPtr<T>;
 
             template <typename T>
-            static T** getDxcAddressOf( DxcComPtr<T>& ptr )
+            static T** getDxcAddressOf( DxcComPointer<T>& ptr )
             {
                 return &ptr;
             }
 
             template <typename T>
-            static T* dxcGet( const DxcComPtr<T>& ptr )
+            static T* dxcGet( const DxcComPointer<T>& ptr )
             {
                 return ptr;
             }
@@ -234,12 +234,12 @@ namespace sw
              * @details DXC 기본 처리기(`CreateDefaultIncludeHandler`)는 자기 파일 API 로 디스크를 읽는다 - 엔진 파일 입구(경로 · 진단 · 디스크 흉내)를 건너뛰므로 쓰지 않는다.
              * @details 컴파일 호출마다 하나를 만든다. 기록은 이 객체 안이고 전역 · static 이 아니라서 컴파일을 병렬로 돌려도 섞이지 않는다.
              *          전이 include 도 DXC 가 이 처리기를 거쳐 읽으므로 모두 잡힌다. 참조 수로 사는 COM 객체다 — `make_unique(...).release()` 로 만들어
-             *          `Attach` 로 소유권을 `DxcComPtr` 에 넘기고, 마지막 `Release()` 가 푼다. 기록은 소유자가 살아 있는 동안 읽는다. 해석기는 컴파일 호출보다 오래 산다.
+             *          `Attach` 로 소유권을 `DxcComPointer` 에 넘기고, 마지막 `Release()` 가 푼다. 기록은 소유자가 살아 있는 동안 읽는다. 해석기는 컴파일 호출보다 오래 산다.
              */
             class ResolverDXCInclude final : public IDxcIncludeHandler
             {
             public:
-                ResolverDXCInclude( DxcComPtr<IDxcUtils> pUtils, const ShaderIncludeResolver& resolver )
+                ResolverDXCInclude( DxcComPointer<IDxcUtils> pUtils, const ShaderIncludeResolver& resolver )
                     : _pUtils{ std::move( pUtils ) }
                     , _resolver{ resolver }
                     , _refCount{ 1 }
@@ -261,8 +261,8 @@ namespace sw
                     const optional<DiskPath>     found     = candidate.has_value() ? _resolver.readInclude( *candidate, bytes ) : nullopt;
                     if ( found.has_value() == false )
                         return E_FAIL; // 연 파일 · 없던 후보는 include 규칙이 작업(`CookJob`)에 적었다
-                    DxcComPtr<IDxcBlobEncoding> blob;
-                    const HRESULT               hr = _pUtils->CreateBlob( bytes.data(), static_cast<UINT32>( bytes.size() ), DXC_CP_UTF8, getDxcAddressOf( blob ) );
+                    DxcComPointer<IDxcBlobEncoding> blob;
+                    const HRESULT                   hr = _pUtils->CreateBlob( bytes.data(), static_cast<UINT32>( bytes.size() ), DXC_CP_UTF8, getDxcAddressOf( blob ) );
                     if ( FAILED( hr ) )
                         return hr;
                     *ppIncludeSource = blob.Detach();
@@ -293,7 +293,7 @@ namespace sw
                 }
 
             private:
-                DxcComPtr<IDxcUtils>         _pUtils;
+                DxcComPointer<IDxcUtils>     _pUtils;
                 const ShaderIncludeResolver& _resolver;
                 atomic<uint32>               _refCount;
             };
@@ -433,9 +433,9 @@ namespace sw
                 const uint64                           hash = Hash::compute( inoutBytecode.data(), inoutBytecode.size() );
                 fixed_string<constant::buffer::kMax32> tintStem;
                 formatstring( tintStem.data(), tintStem.capacity(), "sw_tint_%#", hash );
-                const AbsolutePath spirvPath = FileUtil::reserveUniquePath( FileUtil::getTempDirectory().join( tintStem ), ".spv", FileEntryKind::File );
+                const AbsolutePath spirvPath = FileUtil::reserveUniquePath( FileUtil::getTempFolder().join( tintStem ), ".spv", FileEntryKind::File );
                 if ( spirvPath.empty() )
-                    return unexpected( Error{ ErrorKind::ExternalFailure, "could not reserve a temporary SPIR-V file for Tint", FileUtil::getTempDirectory().str() } );
+                    return unexpected( Error{ ErrorKind::ExternalFailure, "could not reserve a temporary SPIR-V file for Tint", FileUtil::getTempFolder().str() } );
                 const AbsolutePath wgslPath = spirvPath.removeExtension().appendSuffix( ".wgsl" ); // 잡은 이름에서 나온다 — 다른 작업과 겹치지 않는다
                 if ( FileUtil::writeFile( spirvPath, inoutBytecode.data(), inoutBytecode.size() ).has_value() == false )
                     return unexpected( Error{ ErrorKind::ExternalFailure, "could not write the SPIR-V for Tint", spirvPath.str() } );
@@ -550,9 +550,9 @@ namespace sw
                 ScopedLock<mutex> dxcSerialLock{ s_mutexDXCSerial };
     #endif
 
-                DxcComPtr<IDxcUtils>     utils;
-                DxcComPtr<IDxcCompiler3> compiler;
-                HRESULT                  hrInit = fnDXCCreateInstance( CLSID_DxcUtils, IID_PPV_ARGS( getDxcAddressOf( utils ) ) );
+                DxcComPointer<IDxcUtils>     utils;
+                DxcComPointer<IDxcCompiler3> compiler;
+                HRESULT                      hrInit = fnDXCCreateInstance( CLSID_DxcUtils, IID_PPV_ARGS( getDxcAddressOf( utils ) ) );
                 if ( SUCCEEDED( hrInit ) )
                     fnDXCCreateInstance( CLSID_DxcCompiler, IID_PPV_ARGS( getDxcAddressOf( compiler ) ) );
                 else
@@ -560,7 +560,7 @@ namespace sw
                 if ( utils == nullptr || compiler == nullptr )
                     return ShaderBackendRunResult::NoOutput;
 
-                DxcComPtr<IDxcIncludeHandler> includeHandler;
+                DxcComPointer<IDxcIncludeHandler> includeHandler;
                 includeHandler.Attach( make_unique<ResolverDXCInclude>( utils, *call._pIncludeResolver ).release() );
 
                 // 소스는 엔진 파일 입구로 읽는다(DXC `LoadFile` 은 자기 파일 API 다). 실패 로그는 readFile 이 남긴다.
@@ -574,8 +574,8 @@ namespace sw
 
                 // 인자 글의 수명: 아래 지역 벡터(경로 · 매크로)와 정적 글이 Compile 이 끝날 때까지 산다.
                 vector<LPCWSTR> listArgument;
-                vector<wstring> listDefineArg;
-                listDefineArg.reserve( desc._listDefine.size() );
+                vector<wstring> listDefineArgument;
+                listDefineArgument.reserve( desc._listDefine.size() );
 
                 listArgument.push_back( wPath.c_str() );
                 listArgument.push_back( L"-E" );
@@ -600,9 +600,9 @@ namespace sw
                         continue;
                     StringBuilder<constant::buffer::kMax256> defineBuilder;
                     defineBuilder.appendFormat( "%#=%#", def._name, def._value );
-                    listDefineArg.push_back( StringUtil::utf8ToUTF16( defineBuilder.c_str() ) );
+                    listDefineArgument.push_back( StringUtil::utf8ToUTF16( defineBuilder.c_str() ) );
                     listArgument.push_back( L"-D" );
-                    listArgument.push_back( listDefineArg.back().c_str() );
+                    listArgument.push_back( listDefineArgument.back().c_str() );
                 }
 
                 // 디버그 코드젠은 빌드 구성이 아니라 요청이 정한다 (ShaderCompileDesc::_bDebugCodegen).
@@ -620,8 +620,8 @@ namespace sw
                 sourceBuffer.Size     = inoutText.size();
                 sourceBuffer.Encoding = DXC_CP_UTF8;
 
-                DxcComPtr<IDxcResult> compileResult;
-                HRESULT               hrCompile = compiler->Compile(
+                DxcComPointer<IDxcResult> compileResult;
+                HRESULT                   hrCompile = compiler->Compile(
                     &sourceBuffer,
                     listArgument.data(),
                     static_cast<uint32>( listArgument.size() ),
@@ -636,7 +636,7 @@ namespace sw
                 HRESULT status = S_OK;
                 compileResult->GetStatus( &status );
 
-                DxcComPtr<IDxcBlobUtf8> errors;
+                DxcComPointer<IDxcBlobUtf8> errors;
                 compileResult->GetOutput( DXC_OUT_ERRORS, IID_PPV_ARGS( getDxcAddressOf( errors ) ), nullptr );
                 // 성공해도 경고 글이 담긴다. 받아 줄지는 경고 목록(`ShaderWarningPolicy`)이 컴파일러 위에서 가른다.
                 if ( errors != nullptr && errors->GetStringLength() > 0 )
@@ -647,7 +647,7 @@ namespace sw
                     return ShaderBackendRunResult::Rejected;
                 }
 
-                DxcComPtr<IDxcBlob> shaderBlob;
+                DxcComPointer<IDxcBlob> shaderBlob;
                 compileResult->GetOutput( step == ShaderBackendStep::Preprocess ? DXC_OUT_HLSL : DXC_OUT_OBJECT, IID_PPV_ARGS( getDxcAddressOf( shaderBlob ) ), nullptr );
                 if ( shaderBlob == nullptr || shaderBlob->GetBufferSize() == 0 )
                     return ShaderBackendRunResult::NoOutput;

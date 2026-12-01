@@ -106,8 +106,8 @@ namespace sw::editor
             platformIO.Platform_DestroyWindow      = destroyWindowThunk;
             platformIO.Platform_ShowWindow         = showWindowThunk;
             platformIO.Platform_UpdateWindow       = updateWindowThunk;
-            platformIO.Platform_SetWindowPos       = setWindowPosThunk;
-            platformIO.Platform_GetWindowPos       = getWindowPosThunk;
+            platformIO.Platform_SetWindowPos       = setWindowPositionThunk;
+            platformIO.Platform_GetWindowPos       = getWindowPositionThunk;
             platformIO.Platform_SetWindowSize      = setWindowSizeThunk;
             platformIO.Platform_GetWindowSize      = getWindowSizeThunk;
             platformIO.Platform_SetWindowFocus     = setWindowFocusThunk;
@@ -175,7 +175,7 @@ namespace sw::editor
             {
                 // 바뀔 때만 알린다(Win32 · Wayland 의 이벤트와 같다). 매 프레임 알리면 움직이지 않은 실제 포인터가 시나리오의 가상 입력(`EditorAutomationInput`)을 덮는다.
                 const uint32 buttonMask = maskReturn & ( Button1Mask | Button2Mask | Button3Mask );
-                // 뷰포트가 켜지면 ImGui 좌표는 화면 기준이다(주 뷰포트의 Pos 도 getWindowPos 의 화면 좌표다) - imgui_impl_win32 와 같다. 창 기준으로 넘기면 창이 (0, 0) 이 아닐 때 그만큼 빗나간다.
+                // 뷰포트가 켜지면 ImGui 좌표는 화면 기준이다(주 뷰포트의 Pos 도 getWindowPosition 의 화면 좌표다) - imgui_impl_win32 와 같다. 창 기준으로 넘기면 창이 (0, 0) 이 아닐 때 그만큼 빗나간다.
                 const bool bScreenSpace  = ( io.ConfigFlags & ImGuiConfigFlags_ViewportsEnable ) != 0;
                 const int2 pointer       = bScreenSpace ? int2{ rootX, rootY } : int2{ winX, winY };
                 const bool bPointerMoved = _bPointerRead == SW_FALSE || pointer != _lastPointer;
@@ -340,16 +340,16 @@ namespace sw::editor
             if ( getActive() != nullptr )
                 getActive()->updateWindow( pViewport );
         }
-        static void setWindowPosThunk( ImGuiViewport* pViewport, ImVec2 pos )
+        static void setWindowPositionThunk( ImGuiViewport* pViewport, ImVec2 pos )
         {
             if ( getActive() != nullptr )
-                getActive()->setWindowPos( pViewport, pos );
+                getActive()->setWindowPosition( pViewport, pos );
         }
-        static ImVec2 getWindowPosThunk( ImGuiViewport* pViewport )
+        static ImVec2 getWindowPositionThunk( ImGuiViewport* pViewport )
         {
             if ( getActive() == nullptr )
                 return ImVec2( 0, 0 );
-            return getActive()->getWindowPos( pViewport );
+            return getActive()->getWindowPosition( pViewport );
         }
         static void setWindowSizeThunk( ImGuiViewport* pViewport, ImVec2 size )
         {
@@ -644,7 +644,7 @@ namespace sw::editor
             }
         }
 
-        void setWindowPos( ImGuiViewport* pViewport, ImVec2 pos )
+        void setWindowPosition( ImGuiViewport* pViewport, ImVec2 pos )
         {
             ViewportData* pData            = static_cast<ViewportData*>( pViewport->PlatformUserData );
             const bool    bWindowAvailable = pData != nullptr && _pDisplay != nullptr && pData->_windowHandle != 0;
@@ -652,7 +652,7 @@ namespace sw::editor
                 XMoveWindow( _pDisplay, pData->_windowHandle, static_cast<int32>( pos.x ), static_cast<int32>( pos.y ) );
         }
 
-        ImVec2 getWindowPos( ImGuiViewport* pViewport )
+        ImVec2 getWindowPosition( ImGuiViewport* pViewport )
         {
             ViewportData* pData              = static_cast<ViewportData*>( pViewport->PlatformUserData );
             const bool    bWindowUnavailable = pData == nullptr || _pDisplay == nullptr || pData->_windowHandle == 0;

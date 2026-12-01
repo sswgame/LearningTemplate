@@ -31,7 +31,7 @@ namespace
 
         [[nodiscard]] bool create() const
         {
-            return FileUtil::ensureDirectoryExists( _ownShaders ).has_value() && FileUtil::ensureDirectoryExists( _engineShaders ).has_value() && FileUtil::ensureDirectoryExists( _commonShaders ).has_value() &&
+            return FileUtil::ensureFolderExists( _ownShaders ).has_value() && FileUtil::ensureFolderExists( _engineShaders ).has_value() && FileUtil::ensureFolderExists( _commonShaders ).has_value() &&
                    FileUtil::writeFile( _commonShaders.join( "x.hlsli" ), "float4 x() { return 1; }\n" ).has_value();
         }
         ShaderIncludeResolver makeResolver() const

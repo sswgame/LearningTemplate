@@ -28,13 +28,13 @@ namespace sw::editor
                 atomic<uint64> _scanCount{ 0 }; ///< `collectChildFolders` 가 디스크를 읽은 횟수. `getChildFolderScanCount` 가 반환한다
             };
 
-            static void appendFolderListingEntry( vector<EditorFolderListingEntry>& outList, const AbsolutePath& path, bool bIsDirectory, const AssetPaths& assetPaths )
+            static void appendFolderListingEntry( vector<EditorFolderListingEntry>& outList, const AbsolutePath& path, bool bIsFolder, const AssetPaths& assetPaths )
             {
                 EditorFolderListingEntry item;
                 item._absolutePath = path;
                 item._name         = PathText::getFileNamePart( item._absolutePath.str() );
-                item._bIsDirectory = bIsDirectory;
-                if ( item._bIsDirectory == false )
+                item._bIsFolder    = bIsFolder;
+                if ( item._bIsFolder == false )
                 {
                     item._extension = PathText::getExtension( item._name );
                     item._bReadOnly = FileUtil::isReadOnlyFile( item._absolutePath );
@@ -57,7 +57,7 @@ namespace sw::editor
                                                     const StopToken& stopToken )
     {
         outList.clear();
-        if ( folderAbs.empty() || FileUtil::isDirectory( folderAbs ) == false )
+        if ( folderAbs.empty() || FileUtil::isFolder( folderAbs ) == false )
             return;
 
         // 워커(`EditorFolderListingJob`)에서 돈다 — 경로 상태는 부른 쪽이 넘긴 @p assetPaths 다(읽기만 한다).
@@ -82,7 +82,7 @@ namespace sw::editor
         vector<string> listCompanion;
         for ( const EditorFolderListingEntry& entry : outList )
         {
-            if ( entry._bIsDirectory == false )
+            if ( entry._bIsFolder == false )
                 AssetCompanionRule::appendCompanionPaths( entry._relativePath, listCompanion );
         }
         unordered_set<string> uniqueCompanion; // 파일마다 곁 파일 목록을 훑지 않는다(폴더 파일 수 × 곁 파일 후보 수)
@@ -91,14 +91,14 @@ namespace sw::editor
             uniqueCompanion.insert( PathText::normalizePath( companion ).str() );
         }
         (void)VectorUtil::removeIf( outList, [&uniqueCompanion]( const EditorFolderListingEntry& entry )
-        { return entry._bIsDirectory == false && ContainerUtil::contains( uniqueCompanion, PathText::normalizePath( entry._relativePath ).str() ); } );
+        { return entry._bIsFolder == false && ContainerUtil::contains( uniqueCompanion, PathText::normalizePath( entry._relativePath ).str() ); } );
     }
 
     void EditorFolderListing::collectChildFolders( const AbsolutePath& folderAbs, vector<AbsolutePath>& outList )
     {
         outList.clear();
         ++getEditorState<EditorFolderListingInternal::ScanStats>()._scanCount;
-        if ( folderAbs.empty() || FileUtil::isDirectory( folderAbs ) == false )
+        if ( folderAbs.empty() || FileUtil::isFolder( folderAbs ) == false )
             return;
 
         // 표시용 목록 — 도중에 멈춘 것은 collectFolders 가 알리고 모은 데까지 보인다.

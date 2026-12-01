@@ -107,7 +107,7 @@ namespace sw
         /** @brief 디버그 심볼 폴더 이름입니다(`Bin/Symbols`). */
         static constexpr const utf8* kSymbolFolder = "Symbols";
         /** @brief 모듈 폴더(`<Bin>/Modules`)입니다. */
-        static AbsolutePath getModuleDirectory();
+        static AbsolutePath getModuleFolder();
         /**
          * @brief 모듈 이름 @p baseName 의 라이브러리 경로를 찾습니다. `Bin/Modules` 에 있으면 그 경로를, 없으면 `Bin` 의 경로를 반환합니다(GameFramework 처럼 Bin 에 남는 공유 라이브러리).
          * @details 둘 다 없으면 `Bin/Modules` 의 경로를 반환한다. 부르는 쪽은 이 경로로 "없다"를 알린다.

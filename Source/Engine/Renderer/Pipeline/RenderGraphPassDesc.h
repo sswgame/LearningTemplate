@@ -656,7 +656,7 @@ namespace sw
         vector<string> _listCopySource;
 
         PROPERTY( SkipIfEmpty )
-        vector<string> _listCopyDest;
+        vector<string> _listCopyDestination;
 
         /**
          * @brief 이 패스가 바인딩할 뎁스 첨부 이름입니다. 비어 있으면 뎁스 없이 엽니다.

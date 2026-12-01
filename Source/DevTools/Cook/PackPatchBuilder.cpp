@@ -32,19 +32,19 @@ namespace sw
             };
 
             /** @brief 폴더의 기본 팩을 모두 열어 파일마다 전체 경로 · 내용 해시 · 있는 팩을 모읍니다. 패치 목록이 있는 폴더는 거절합니다. */
-            [[nodiscard]] static bool scanPacks( const AbsolutePath& packsDirectory, vector<AbsolutePath>& outListPackPath, vector<Source>& outListSource )
+            [[nodiscard]] static bool scanPacks( const AbsolutePath& packsFolder, vector<AbsolutePath>& outListPackPath, vector<Source>& outListSource )
             {
                 outListPackPath.clear();
                 outListSource.clear();
-                if ( packsDirectory.empty() || FileUtil::isDirectory( packsDirectory ) == false )
+                if ( packsFolder.empty() || FileUtil::isFolder( packsFolder ) == false )
                 {
-                    SW_LOG_ERROR_ID( "PackPatchBuilder.PackFolderDoesNot", "Pack folder '%#' does not exist", packsDirectory.str() );
+                    SW_LOG_ERROR_ID( "PackPatchBuilder.PackFolderDoesNot", "Pack folder '%#' does not exist", packsFolder.str() );
                     return false;
                 }
                 vector<AbsolutePath> listFile;
-                if ( FileUtil::collectFiles( packsDirectory, "", listFile, ScanDepth::TopOnly ) == false )
+                if ( FileUtil::collectFiles( packsFolder, "", listFile, ScanDepth::TopOnly ) == false )
                 {
-                    SW_LOG_ERROR_ID( "PackPatchBuilder.PackFolderCouldNot", "Pack folder '%#' could not be listed completely", packsDirectory.str() );
+                    SW_LOG_ERROR_ID( "PackPatchBuilder.PackFolderCouldNot", "Pack folder '%#' could not be listed completely", packsFolder.str() );
                     return false;
                 }
                 VectorUtil::sort( listFile );
@@ -52,7 +52,7 @@ namespace sw
                 {
                     if ( StringUtil::endsWith( file.str(), PackPatchManifest::kManifestExtension, TextCase::IgnoreCase ) )
                     {
-                        SW_LOG_ERROR_ID( "PackPatchBuilder.PackFolderHoldsPatch", "Pack folder '%#' holds the patch %# - give the base packs of the build, not a patched install", packsDirectory.str(), file.str() );
+                        SW_LOG_ERROR_ID( "PackPatchBuilder.PackFolderHoldsPatch", "Pack folder '%#' holds the patch %# - give the base packs of the build, not a patched install", packsFolder.str(), file.str() );
                         return false;
                     }
                     if ( StringUtil::endsWith( file.str(), kPackExtension, TextCase::IgnoreCase ) )
@@ -93,7 +93,7 @@ namespace sw
                         source._pathInPack  = pathInPack;
                         if ( mapFullPathToPack.emplace( source._fullPath, packIndex ).second == false )
                         {
-                            SW_LOG_ERROR_ID( "PackPatchBuilder.PathMoreOnePack", "Path '%#' is in more than one pack of '%#' - a build lists each path once", source._fullPath, packsDirectory.str() );
+                            SW_LOG_ERROR_ID( "PackPatchBuilder.PathMoreOnePack", "Path '%#' is in more than one pack of '%#' - a build lists each path once", source._fullPath, packsFolder.str() );
                             return false;
                         }
                         outListSource.push_back( std::move( source ) );
@@ -121,7 +121,7 @@ namespace sw
              */
             [[nodiscard]] static bool readPreviousRecord( const PackPatchBuildParams& params, PackBuildRecord& outPrevious )
             {
-                const bool bMissingParam = params._packsDirectory.empty() || params._previousRecordPath.empty() || params._outputDirectory.empty();
+                const bool bMissingParam = params._packsFolder.empty() || params._previousRecordPath.empty() || params._outputFolder.empty();
                 if ( bMissingParam )
                 {
                     SW_LOG_ERROR_ID( "PackPatchBuilder.MakingPatchNeedsNew", "Making a patch needs the new pack folder, the previous build record and an output folder" );
@@ -188,7 +188,7 @@ namespace sw
                     const auto    sourceIt    = mapFullPathToSource.find( changedPath );
                     if ( sourceIt == mapFullPathToSource.end() )
                     {
-                        SW_LOG_ERROR_ID( "PackPatchBuilder.ChangedPathNotPacks", "Changed path '%#' is not in the packs of '%#' (internal mismatch)", changedPath, params._packsDirectory.str() );
+                        SW_LOG_ERROR_ID( "PackPatchBuilder.ChangedPathNotPacks", "Changed path '%#' is not in the packs of '%#' (internal mismatch)", changedPath, params._packsFolder.str() );
                         return false;
                     }
                     const Source& source = listSource[sourceIt->second];
@@ -249,18 +249,18 @@ namespace sw
         return build != "." && build != "..";
     }
 
-    bool PackPatchBuilder::collectBuildEntries( const AbsolutePath& packsDirectory, vector<PackContentEntry>& outListEntry )
+    bool PackPatchBuilder::collectBuildEntries( const AbsolutePath& packsFolder, vector<PackContentEntry>& outListEntry )
     {
         vector<AbsolutePath>                     listPackPath;
         vector<PackPatchBuilderInternal::Source> listSource;
         outListEntry.clear();
-        if ( PackPatchBuilderInternal::scanPacks( packsDirectory, listPackPath, listSource ) == false )
+        if ( PackPatchBuilderInternal::scanPacks( packsFolder, listPackPath, listSource ) == false )
             return false;
         outListEntry = PackPatchBuilderInternal::makeEntries( listSource );
         return true;
     }
 
-    bool PackPatchBuilder::writeBuildRecord( const AbsolutePath& packsDirectory, string_view build, const AbsolutePath& recordPath )
+    bool PackPatchBuilder::writeBuildRecord( const AbsolutePath& packsFolder, string_view build, const AbsolutePath& recordPath )
     {
         if ( isValidBuildName( build ) == false )
         {
@@ -269,7 +269,7 @@ namespace sw
         }
         PackBuildRecord record;
         record._build = string( build );
-        if ( collectBuildEntries( packsDirectory, record._listEntry ) == false )
+        if ( collectBuildEntries( packsFolder, record._listEntry ) == false )
             return false;
         if ( FileUtil::writeFile( recordPath, PackBuildRecord::makeText( record ) ).has_value() == false )
         {
@@ -302,7 +302,7 @@ namespace sw
 
         vector<AbsolutePath>     listPackPath;
         vector<Internal::Source> listSource;
-        if ( Internal::scanPacks( params._packsDirectory, listPackPath, listSource ) == false )
+        if ( Internal::scanPacks( params._packsFolder, listPackPath, listSource ) == false )
             return false;
         PackBuildRecord current;
         current._build     = params._newBuild;
@@ -321,11 +321,11 @@ namespace sw
         manifest._toBuild                                     = params._newBuild;
         manifest._packFileName                                = makePatchPackFileName( params._newBuild );
         manifest._listRemovedPath                             = delta._listRemovedPath;
-        const AbsolutePath                       packPath     = params._outputDirectory.join( manifest._packFileName );
-        const AbsolutePath                       manifestPath = params._outputDirectory.join( makeManifestFileName( params._newBuild ) );
+        const AbsolutePath                       packPath     = params._outputFolder.join( manifest._packFileName );
+        const AbsolutePath                       manifestPath = params._outputFolder.join( makeManifestFileName( params._newBuild ) );
         StringBuilder<constant::buffer::kMax128> recordFileName;
         recordFileName.appendFormat( "%#%#", params._newBuild, PackBuildRecord::kExtension );
-        const AbsolutePath recordPath = params._outputDirectory.join( recordFileName.view() );
+        const AbsolutePath recordPath = params._outputFolder.join( recordFileName.view() );
         PackWriteResult    writeResult;
         if ( Internal::writeChangedFiles( params, listPackPath, listSource, delta, packPath, writeResult ) == false )
             return false;
@@ -344,7 +344,7 @@ namespace sw
                               FileUtil::writeFile( recordPath, PackBuildRecord::makeText( current ) ).has_value();
         if ( bWritten == false )
         {
-            SW_LOG_ERROR_ID( "PackPatchBuilder.PatchFilesCouldNot", "Patch files could not be written to '%#'", params._outputDirectory.str() );
+            SW_LOG_ERROR_ID( "PackPatchBuilder.PatchFilesCouldNot", "Patch files could not be written to '%#'", params._outputFolder.str() );
             return false;
         }
         SW_LOG_INFO_ID( "PackPatchBuilder.PackPatchChangedRemoved", "Pack patch %# -> %#: %# changed, %# removed -> %#", previous._build, params._newBuild, delta._listChangedPath.size(), delta._listRemovedPath.size(), packPath.str() );

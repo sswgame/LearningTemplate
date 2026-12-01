@@ -36,7 +36,7 @@ namespace sw
     class RHIUploadPhase;
 
     /** @brief 인자 칸 하나의 비트를 어떻게 읽는지입니다. `None` 은 쓰지 않는 칸이다(서식의 `%#` 수와 쓰는 칸 수가 같아야 등록된다). */
-    enum class GPUMessageArg : uint8
+    enum class GPUMessageArgument : uint8
     {
         None,
         Uint,
@@ -51,7 +51,7 @@ namespace sw
         uint32 _id{ 0 };
         uint32 _x{ SW_GPU_MESSAGE_NO_COORD }; ///< 픽셀 x 또는 스레드
         uint32 _y{ SW_GPU_MESSAGE_NO_COORD }; ///< 픽셀 y — 스레드 기록이면 `SW_GPU_MESSAGE_NO_COORD`
-        uint32 _arrArg[SW_GPU_MESSAGE_ARG_COUNT]{};
+        uint32 _arrArgument[SW_GPU_MESSAGE_ARG_COUNT]{};
 
         /** @brief 픽셀 셰이더의 기록이면 true 입니다(아니면 스레드 기록이거나 좌표를 정하지 않았다). */
         bool isPixel() const { return _y != SW_GPU_MESSAGE_NO_COORD; }
@@ -65,11 +65,11 @@ namespace sw
      */
     struct SW_API GPUMessageFormat
     {
-        uint32        _id;
-        LogLevel      _severity; ///< 로그 수준(`Info` 는 `SW_GPU_PRINT` · `SW_GPU_LOG`, `Warning` · `Error` 는 대개 `SW_GPU_ASSERT`). `Trace` 는 `Info` 로 낸다
-        const utf8*   _pFormat;  ///< 영어 한 줄 — 쓰는 인자 칸마다 `%#`
-        GPUMessageArg _arrArg[SW_GPU_MESSAGE_ARG_COUNT];
-        const utf8*   _pSource; ///< 이 메시지를 적는 셰이더 파일(로그에 싣는다)
+        uint32             _id;
+        LogLevel           _severity; ///< 로그 수준(`Info` 는 `SW_GPU_PRINT` · `SW_GPU_LOG`, `Warning` · `Error` 는 대개 `SW_GPU_ASSERT`). `Trace` 는 `Info` 로 낸다
+        const utf8*        _pFormat;  ///< 영어 한 줄 — 쓰는 인자 칸마다 `%#`
+        GPUMessageArgument _arrArgument[SW_GPU_MESSAGE_ARG_COUNT];
+        const utf8*        _pSource; ///< 이 메시지를 적는 셰이더 파일(로그에 싣는다)
 
         /** @brief 서식의 `%#` 수와 쓰는 인자 칸 수가 같은지입니다(등록 검사). */
         [[nodiscard]] bool isConsistent() const;
@@ -183,7 +183,7 @@ namespace sw
 /**
  * @brief 메시지 id 하나의 서식을 표에 올립니다(.cpp 의 파일 범위, `namespace sw` 안). @p tag 는 정적 이름을 만드는 식별자입니다.
  * @details 예: `SW_GPU_MESSAGE_FORMAT( presentPixel, SW_GPU_MESSAGE_ID_PRESENT_PIXEL, LogLevel::Info, "present pixel color %# %# %#",
- *          GPUMessageArg::Float, GPUMessageArg::Float, GPUMessageArg::Float, GPUMessageArg::None, "present_output.hlsli" );`
+ *          GPUMessageArgument::Float, GPUMessageArgument::Float, GPUMessageArgument::Float, GPUMessageArgument::None, "present_output.hlsli" );`
  */
 #define SW_GPU_MESSAGE_FORMAT( tag, id, severity, pFormat, arg0, arg1, arg2, arg3, pSource ) \
     SW_STATIC_REGISTRATION( gpuMessageFormat, ::sw::GPUMessageFormat, ::sw::GPUMessageFormatRegistrar, tag, id, severity, pFormat, { arg0, arg1, arg2, arg3 }, pSource )

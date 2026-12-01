@@ -43,22 +43,22 @@ namespace sw
             static uint32 removeForeignFolders( const DerivedDataLayer& layer )
             {
                 const AbsolutePath root = layer._rootPath.getParent();
-                if ( layer._evictionPolicy.has_value() == false || FileUtil::isDirectory( root ) == false )
+                if ( layer._evictionPolicy.has_value() == false || FileUtil::isFolder( root ) == false )
                     return 0;
                 vector<AbsolutePath> listForeign;
-                (void)FileUtil::forEachDirectoryEntry( root, ScanDepth::TopOnly, [&listForeign]( const DirectoryEntry& entry )
+                (void)FileUtil::forEachFolderEntry( root, ScanDepth::TopOnly, [&listForeign]( const FolderEntry& entry )
                 {
                     const string name{ PathText::getFileNamePart( entry._path ) };
                     bool         bBucket = false;
                     for ( uint32 index = 0; index < static_cast<uint32>( DerivedDataBucket::Count ); ++index )
                         bBucket = bBucket || name == getEnumName( static_cast<DerivedDataBucket>( index ) );
-                    if ( entry._bDirectory && bBucket == false )
+                    if ( entry._bFolder && bBucket == false )
                         listForeign.push_back( entry.makePath() );
                     return true;
                 } ); // 도중에 멈추면 남은 폴더는 다음 정리가 지운다
                 uint32 removed = 0;
                 for ( const AbsolutePath& folder : listForeign )
-                    removed += FileUtil::removeDirectory( folder ).has_value() ? 1u : 0u;
+                    removed += FileUtil::removeFolder( folder ).has_value() ? 1u : 0u;
                 if ( removed > 0 )
                     SW_LOG_INFO_ID( "DDC.ForeignFoldersRemoved", "DDC '%#': removed %# folders that belong to no bucket", root.str(), removed );
                 return removed;
@@ -152,7 +152,7 @@ namespace sw
                 constexpr int64 kTouchIntervalTicks = constant::time::kSecondsPerDay * FileUtil::kFileTimeTicksPerSecond;
                 const int64     now                 = FileUtil::getCurrentFileWriteTime();
                 FileStat        entryStat{};
-                if ( layer._evictionPolicy.has_value() && FileUtil::getFileStat( path, entryStat, FileStatTarget::FileOrDirectory ) && now - static_cast<int64>( entryStat._writeTime ) > kTouchIntervalTicks )
+                if ( layer._evictionPolicy.has_value() && FileUtil::getFileStat( path, entryStat, FileStatTarget::FileOrFolder ) && now - static_cast<int64>( entryStat._writeTime ) > kTouchIntervalTicks )
                     (void)FileUtil::setFileWriteTime( path, now ); // 실패는 setFileWriteTime 이 알린다 — 히트를 무르지 않는다(다음 정리에 일찍 지워질 뿐)
             }
 
@@ -258,10 +258,10 @@ namespace sw
         const string_view   textView{ text };
         for ( size_t lineStart = 0; lineStart < textView.size(); )
         {
-            const size_t lineEnd = textView.find( '\n', lineStart );
-            const size_t lineLen = ( lineEnd == string_view::npos ? textView.size() : lineEnd ) - lineStart;
-            listLine.push_back( textView.substr( lineStart, lineLen ) );
-            lineStart += lineLen + 1;
+            const size_t lineEnd    = textView.find( '\n', lineStart );
+            const size_t lineLength = ( lineEnd == string_view::npos ? textView.size() : lineEnd ) - lineStart;
+            listLine.push_back( textView.substr( lineStart, lineLength ) );
+            lineStart += lineLength + 1;
         }
         const string      currentHeader = makeHeader();
         const string_view header        = listLine.empty() ? string_view{} : StringUtil::trim( listLine[0] );
@@ -432,14 +432,14 @@ namespace sw
         const int64 now          = FileUtil::getCurrentFileWriteTime();
         for ( const DerivedDataLayer& layer : _listLayer )
         {
-            if ( layer._evictionPolicy.has_value() == false || FileUtil::isDirectory( layer._rootPath ) == false )
+            if ( layer._evictionPolicy.has_value() == false || FileUtil::isFolder( layer._rootPath ) == false )
                 continue;
             vector<Entry> listEntry;
             uint64        totalBytes = 0;
-            const bool    bScanned   = FileUtil::forEachDirectoryEntry( layer._rootPath, ScanDepth::Recursive, [&]( const DirectoryEntry& entry )
+            const bool    bScanned   = FileUtil::forEachFolderEntry( layer._rootPath, ScanDepth::Recursive, [&]( const FolderEntry& entry )
                  {
                 FileStat fileStat;
-                if ( entry._bDirectory == false && FileUtil::getFileStat( entry.makePath(), fileStat ) )
+                if ( entry._bFolder == false && FileUtil::getFileStat( entry.makePath(), fileStat ) )
                 {
                     listEntry.push_back( Entry{ entry.makePath(), fileStat._sizeBytes, fileStat._writeTime } );
                     totalBytes += fileStat._sizeBytes;
@@ -447,7 +447,7 @@ namespace sw
                 return true;
             } );
             if ( bScanned == false )
-                continue; // forEachDirectoryEntry 가 경고했다 — 반만 본 목록으로 상한을 재지 않는다
+                continue; // forEachFolderEntry 가 경고했다 — 반만 본 목록으로 상한을 재지 않는다
             VectorUtil::sort<SortStability::Stable>( listEntry, []( const Entry& lhs, const Entry& rhs )
             { return lhs._writeTime < rhs._writeTime; } ); // 같은 시각은 순회 순서(이름 순) — 지우는 항목이 실행마다 같다
             const int64 ageTicks   = int64{ layer._evictionPolicy->_unusedFileAgeDays } * constant::time::kSecondsPerDay * FileUtil::kFileTimeTicksPerSecond;

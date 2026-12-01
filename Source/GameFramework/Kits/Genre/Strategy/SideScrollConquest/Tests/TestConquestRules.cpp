@@ -194,12 +194,12 @@ namespace
             sw::StateIO::writeStepTimer( written, timer );
             // 판 수 칸은 리플렉션 상태 칸이다. 머리 · 칸 순서 · 열거 폭을 베끼지 않게 판 하나의 칸을 바꿔 리플렉션 코덱으로 쓴다
             sw::ConquestSimulation    reflected;
-            const sw::TypeInfo* const pType                                               = sw::ConquestSimulation::StaticType();
-            *pType->findProperty( "_elapsed" )->getValuePtr<float32>( &reflected )        = _elapsed;
-            *pType->findProperty( "_incomeTimer" )->getValuePtr<float32>( &reflected )    = _incomeTimer;
-            *pType->findProperty( "_waveTimer" )->getValuePtr<float32>( &reflected )      = _waveTimer;
-            *pType->findProperty( "_nextUnitID" )->getValuePtr<uint32>( &reflected )      = _nextUnitID;
-            *pType->findProperty( "_result" )->getValuePtr<sw::MatchResult>( &reflected ) = _result;
+            const sw::TypeInfo* const pType                                                   = sw::ConquestSimulation::StaticType();
+            *pType->findProperty( "_elapsed" )->getValuePointer<float32>( &reflected )        = _elapsed;
+            *pType->findProperty( "_incomeTimer" )->getValuePointer<float32>( &reflected )    = _incomeTimer;
+            *pType->findProperty( "_waveTimer" )->getValuePointer<float32>( &reflected )      = _waveTimer;
+            *pType->findProperty( "_nextUnitID" )->getValuePointer<uint32>( &reflected )      = _nextUnitID;
+            *pType->findProperty( "_result" )->getValuePointer<sw::MatchResult>( &reflected ) = _result;
             sw::StateIO io( written );
             io.reflected( reflected );
         }

@@ -73,7 +73,7 @@ namespace sw::editor
     private:
         GlobalVariablesViewModel                _model;
         fixed_string<constant::buffer::kMax128> _searchFilter;
-        fixed_string<constant::buffer::kMax64>  _presetNameBuf;
+        fixed_string<constant::buffer::kMax64>  _presetNameBuffer;
         bool                                    _bGroupByModule; ///< NOLINT(sw-bool-flag): 주소(`&`)를 넘긴다
     };
 } // namespace sw::editor

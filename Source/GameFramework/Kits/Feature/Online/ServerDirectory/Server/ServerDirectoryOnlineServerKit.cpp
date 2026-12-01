@@ -97,5 +97,5 @@ namespace sw
 
 namespace sw
 {
-    SW_REGISTER_ONLINE_SERVER_KIT( ServerDirectoryOnlineServerKit, OnlineServerKitName::kDirectory );
+    SW_REGISTER_ONLINE_SERVER_KIT( ServerDirectoryOnlineServerKit, OnlineServerKitName::kFolder );
 } // namespace sw

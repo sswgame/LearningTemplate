@@ -19,14 +19,14 @@ namespace sw
              * @brief 태그 id → 이름 풀 글자입니다. 엔진 수명 범위가 소유합니다 — 글자를 든 이름 풀(`HashedStringPool::shutdown`)보다 먼저 닫히고,
              *        기동 뒤에 새 태그(`tag.add` 등)가 키운 표가 종료 누수 보고 전에 돌아갑니다.
              */
-            static inline ScopeOwned<unordered_map<uint64, const utf8*>> s_mapIDToStr;
+            static inline ScopeOwned<unordered_map<uint64, const utf8*>> s_mapIDToString;
 
             static void registerTag( uint64 tagID, const hashed_string& name )
             {
                 const utf8* const pStr = name.c_str();
                 if ( tagID == 0 || pStr == nullptr )
                     return;
-                unordered_map<uint64, const utf8*>* const pMap = s_mapIDToStr.getOrCreate();
+                unordered_map<uint64, const utf8*>* const pMap = s_mapIDToString.getOrCreate();
                 if ( pMap == nullptr )
                     return;
                 UniqueLock<shared_mutex> lock{ s_mutex };
@@ -40,7 +40,7 @@ namespace sw
 
             static const utf8* findString( uint64 tagID )
             {
-                const unordered_map<uint64, const utf8*>* const pMap = s_mapIDToStr.find();
+                const unordered_map<uint64, const utf8*>* const pMap = s_mapIDToString.find();
                 if ( tagID == 0 || pMap == nullptr )
                     return nullptr;
                 ScopedSharedLock<shared_mutex> lock{ s_mutex };

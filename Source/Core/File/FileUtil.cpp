@@ -69,15 +69,15 @@ namespace sw
             static inline FileWriteCounters s_writeCounters{};
 
             /**
-             * @brief 폴더 @p directory 안에서 이름이 @p component 와 대소문자만 다른 항목의 디스크 표기를 찾습니다.
+             * @brief 폴더 @p folder 안에서 이름이 @p component 와 대소문자만 다른 항목의 디스크 표기를 찾습니다.
              * @details 이름만 대소문자가 다른 항목이 여럿이어도 같은 답이 나오게, 소문자가 같은 항목 중 정렬 순으로 앞선 것을 고른다.
              * @return 찾으면 true 이고 @p outName 이 디스크 표기입니다. 폴더를 열지 못했거나 항목이 없으면 false 입니다.
              */
-            [[nodiscard]] static bool findEntryIgnoringCase( const DiskPath& directory, string_view component, string& outName )
+            [[nodiscard]] static bool findEntryIgnoringCase( const DiskPath& folder, string_view component, string& outName )
             {
                 const PathKey lowerComponent = PathText::normalizePath( component );
                 outName.clear();
-                (void)FileUtil::forEachDirectoryEntry( directory, ScanDepth::TopOnly, [&outName, &lowerComponent]( const DirectoryEntry& entry )
+                (void)FileUtil::forEachFolderEntry( folder, ScanDepth::TopOnly, [&outName, &lowerComponent]( const FolderEntry& entry )
                 {
                     const size_t      nameStart = entry._path.rfind( '/' );
                     const string_view name      = nameStart == string_view::npos ? entry._path : entry._path.substr( nameStart + 1 );
@@ -175,7 +175,7 @@ namespace sw
                 if ( FileUtil::isReadOnlyFile( filePath ) )
                     return false;
                 // 부모 폴더는 쓰기가 만든다 — 부르는 쪽마다 먼저 만들게 하면 빠뜨린 자리가 첫 실행에서만 진다. 게이트 뒤라 거절된 쓰기가 빈 폴더를 남기지 않는다.
-                if ( FileUtil::ensureParentDirectoryExists( filePath ).has_value() == false )
+                if ( FileUtil::ensureParentFolderExists( filePath ).has_value() == false )
                     return false;
                 outTempPath = FileUtil::makeWriteTempPath( filePath );
                 return true;
@@ -199,7 +199,7 @@ namespace sw
                 {
                     if ( PlatformFileUtil::replaceFile( tempPath, filePath ) )
                     {
-                        if ( durability == FileSyncMode::Durable && PlatformFileUtil::flushDirectoryToStorage( filePath.getParent() ) == false )
+                        if ( durability == FileSyncMode::Durable && PlatformFileUtil::flushFolderToStorage( filePath.getParent() ) == false )
                             SW_LOG_WARNING_ID( "File.DirectoryFlushFailed", "Replaced %# but could not flush its folder entry to storage", filePath.c_str() );
                         bumpCreationEpoch();
                         PlatformFileUtil::recordFileWritten( filePath );
@@ -238,7 +238,7 @@ namespace sw
                 if ( const expected<void> allowed = FileWritePolicy::requireWriteAllowed( fileName ); allowed.has_value() == false )
                     return allowed;
                 requireDiskIOAllowed( fileName.str() );
-                if ( FileUtil::ensureParentDirectoryExists( fileName ).has_value() == false )
+                if ( FileUtil::ensureParentFolderExists( fileName ).has_value() == false )
                     return failIO( "writeFile", fileName.str() );
                 const bool bDurable = durability == FileSyncMode::Durable;
                 const bool bCreated = bDurable && FileUtil::exists( fileName ) == false;
@@ -253,7 +253,7 @@ namespace sw
                     return failIO( "writeFile", fileName.str() );
                 bumpCreationEpoch();
                 // 새 파일이면 그 이름이 든 폴더 항목도 내린다. 파일의 fsync 는 폴더 항목을 내리지 않는다(POSIX fsync(2)).
-                return toIOResult( bCreated == false || PlatformFileUtil::flushDirectoryToStorage( fileName.getParent() ), "writeFile", fileName.str() );
+                return toIOResult( bCreated == false || PlatformFileUtil::flushFolderToStorage( fileName.getParent() ), "writeFile", fileName.str() );
             }
 
             /**
@@ -324,18 +324,18 @@ namespace sw
             /** @brief 재귀 순회가 폴더마다 쓰는 상태입니다. */
             struct WalkContext
             {
-                string                _directory; ///< `/` 구분, 끝에 구분자 없음
-                ScanDepth             _depth{ ScanDepth::TopOnly };
-                DirectoryEntryVisitFn _visit{ nullptr };
-                void*                 _pContext{ nullptr };
-                bool                  _bStopped{ SW_FALSE }; ///< 콜백이 멈췄다
+                string             _folder; ///< `/` 구분, 끝에 구분자 없음
+                ScanDepth          _depth{ ScanDepth::TopOnly };
+                FolderEntryVisitFn _visit{ nullptr };
+                void*              _pContext{ nullptr };
+                bool               _bStopped{ SW_FALSE }; ///< 콜백이 멈췄다
             };
 
             /** @brief 폴더 안 이름들을 모으는 상태입니다. */
             struct CollectContext
             {
                 vector<string> _listName;
-                vector<uint8>  _listDirectory; ///< `_listName` 과 같은 순서, 링크가 아닌 폴더면 1
+                vector<uint8>  _listFolder; ///< `_listName` 과 같은 순서, 링크가 아닌 폴더면 1
             };
 
             /** @brief 경로를 구간으로 나눕니다(빈 구간 제외). 글을 가리키는 뷰라 @p path 가 살아 있는 동안만 유효합니다. */
@@ -376,45 +376,45 @@ namespace sw
             }
 
             /** @brief 폴더 하나와 그 아래를 만듭니다. 이 호출이 하나라도 만들었으면 true 입니다(이미 있거나 다른 스레드가 먼저 만들었으면 false). */
-            static bool createDirectoryTree( const AbsolutePath& path )
+            static bool createFolderTree( const AbsolutePath& path )
             {
-                if ( PlatformFileSystem::createDirectory( path.str() ) )
+                if ( PlatformFileSystem::createFolder( path.str() ) )
                     return true;
-                if ( FileUtil::isDirectory( path ) )
+                if ( FileUtil::isFolder( path ) )
                     return false;
                 const AbsolutePath parent = path.getParent();
                 if ( parent.empty() || parent == path )
                     return false;
-                const bool bParentCreated = createDirectoryTree( parent );
-                return PlatformFileSystem::createDirectory( path.str() ) || bParentCreated;
+                const bool bParentCreated = createFolderTree( parent );
+                return PlatformFileSystem::createFolder( path.str() ) || bParentCreated;
             }
 
             static bool collectChild( void* pContext, string_view name, const PlatformFileSystem::FileStatus& status )
             {
                 CollectContext& context = *static_cast<CollectContext*>( pContext );
                 context._listName.push_back( string{ name } );
-                context._listDirectory.push_back( status._kind == PlatformFileSystem::FileKind::Directory && status._bLink == false ? 1 : 0 );
+                context._listFolder.push_back( status._kind == PlatformFileSystem::FileKind::Folder && status._bLink == false ? 1 : 0 );
                 return true;
             }
 
             /** @brief 폴더 안을 비우고 폴더 자신도 지웁니다(링크는 따라가지 않고 링크만 지운다). 지운 항목 수를 돌려주고, 폴더 자신을 지웠으면 @p bOutRemovedSelf 가 true 입니다. */
-            static size_t removeTree( const string& directory, bool& bOutRemovedSelf )
+            static size_t removeTree( const string& folder, bool& bOutRemovedSelf )
             {
                 bool           bChildRemovedSelf = false;
                 CollectContext collected;
-                (void)PlatformFileSystem::forEachChild( directory, collectChild, &collected ); // 못 열면 폴더 지우기가 실패로 알린다 - 이유는 호출한 쪽이 로그
+                (void)PlatformFileSystem::forEachChild( folder, collectChild, &collected ); // 못 열면 폴더 지우기가 실패로 알린다 - 이유는 호출한 쪽이 로그
                 size_t removedCount = 0;
                 for ( size_t index = 0; index < collected._listName.size(); ++index )
                 {
-                    string child = directory;
+                    string child = folder;
                     child.push_back( '/' );
                     child.append( collected._listName[index] );
-                    if ( collected._listDirectory[index] != 0 )
+                    if ( collected._listFolder[index] != 0 )
                         removedCount += removeTree( child, bChildRemovedSelf );
                     else if ( PlatformFileSystem::removeEntry( child ) )
                         ++removedCount;
                 }
-                bOutRemovedSelf = PlatformFileSystem::removeEntry( directory );
+                bOutRemovedSelf = PlatformFileSystem::removeEntry( folder );
                 if ( bOutRemovedSelf )
                     ++removedCount;
                 return removedCount;
@@ -442,7 +442,7 @@ namespace sw
             {
                 vector<WalkChild> listChild;
                 // 도중에 멈춘 폴더도 모은 데까지 걷는다(부분 목록과 false — 전과 같은 계약이다)
-                const bool bOpened = PlatformFileSystem::forEachChild( walk._directory, collectWalkChild, &listChild );
+                const bool bOpened = PlatformFileSystem::forEachChild( walk._folder, collectWalkChild, &listChild );
                 VectorUtil::sort( listChild, []( const WalkChild& lhs, const WalkChild& rhs )
                 { return lhs._name < rhs._name; } );
                 for ( const WalkChild& child : listChild )
@@ -455,15 +455,15 @@ namespace sw
 
             static bool walkChild( void* pContext, string_view name, const PlatformFileSystem::FileStatus& status )
             {
-                WalkContext& walk       = *static_cast<WalkContext*>( pContext );
-                const bool   bDirectory = status._kind == PlatformFileSystem::FileKind::Directory;
-                string       path       = walk._directory;
+                WalkContext& walk    = *static_cast<WalkContext*>( pContext );
+                const bool   bFolder = status._kind == PlatformFileSystem::FileKind::Folder;
+                string       path    = walk._folder;
                 path.push_back( '/' );
                 path.append( name.data(), name.size() );
 
-                DirectoryEntry entry{};
-                entry._path       = string_view{ path };
-                entry._bDirectory = bDirectory;
+                FolderEntry entry{};
+                entry._path    = string_view{ path };
+                entry._bFolder = bFolder;
                 if ( status._kind == PlatformFileSystem::FileKind::File )
                     entry._fileStat = FileStat{ status._size, static_cast<uint64>( status._writeTicks ) };
                 if ( walk._visit( walk._pContext, entry ) == false )
@@ -471,13 +471,13 @@ namespace sw
                     walk._bStopped = SW_TRUE;
                     return false;
                 }
-                if ( walk._depth == ScanDepth::Recursive && bDirectory && status._bLink == false )
+                if ( walk._depth == ScanDepth::Recursive && bFolder && status._bLink == false )
                 {
                     WalkContext child;
-                    child._directory = path;
-                    child._depth     = ScanDepth::Recursive;
-                    child._visit     = walk._visit;
-                    child._pContext  = walk._pContext;
+                    child._folder   = path;
+                    child._depth    = ScanDepth::Recursive;
+                    child._visit    = walk._visit;
+                    child._pContext = walk._pContext;
                     // 들어갈 수 없는 하위 폴더는 멈추지 않고 건너뛴다(권한 없음).
                     (void)walkSorted( child );
                     if ( child._bStopped )
@@ -491,10 +491,10 @@ namespace sw
         };
     } // namespace
 
-    expected<void> FileUtil::ensureParentDirectoryExists( const AbsolutePath& filePath )
+    expected<void> FileUtil::ensureParentFolderExists( const AbsolutePath& filePath )
     {
-        // 구분자 정규화까지 `ensureDirectoryExists` 와 같게 한다.
-        return ensureDirectoryExists( filePath.getParent() );
+        // 구분자 정규화까지 `ensureFolderExists` 와 같게 한다.
+        return ensureFolderExists( filePath.getParent() );
     }
 
     AbsolutePath FileUtil::getExecutablePath()
@@ -618,8 +618,8 @@ namespace sw
 
     expected<void> FileUtil::flushToStorage( const AbsolutePath& path )
     {
-        if ( isDirectory( path ) )
-            return FileUtilInternal::toIOResult( PlatformFileUtil::flushDirectoryToStorage( path ), "flushToStorage", path.str() );
+        if ( isFolder( path ) )
+            return FileUtilInternal::toIOResult( PlatformFileUtil::flushFolderToStorage( path ), "flushToStorage", path.str() );
         if ( isRegularFile( path ) == false )
             return {};
         FileUtilInternal::requireDiskIOAllowed( path.str() );
@@ -695,10 +695,10 @@ namespace sw
     }
 
     template <typename PathType>
-    bool FileUtil::collectFilesInto( const DiskPath& directory, const string_view* pFilterExtension, const size_t filterCount, vector<PathType>& outListFilePath, const ScanDepth depth,
+    bool FileUtil::collectFilesInto( const DiskPath& folder, const string_view* pFilterExtension, const size_t filterCount, vector<PathType>& outListFilePath, const ScanDepth depth,
                                      const StopToken& stopToken )
     {
-        if ( isDirectory( directory ) == false )
+        if ( isFolder( folder ) == false )
             return false;
 
         const auto isWanted = [pFilterExtension, filterCount]( string_view path )
@@ -710,68 +710,68 @@ namespace sw
             }
             return filterCount == 0;
         };
-        const bool bWalked  = forEachDirectoryEntry( directory, depth, [&outListFilePath, &isWanted, stopToken]( const DirectoryEntry& entry )
+        const bool bWalked  = forEachFolderEntry( folder, depth, [&outListFilePath, &isWanted, stopToken]( const FolderEntry& entry )
          {
             if ( stopToken.isStopRequested() )
                 return false;
-            if ( entry._bDirectory || isWanted( entry._path ) == false )
+            if ( entry._bFolder || isWanted( entry._path ) == false )
                 return true;
             outListFilePath.push_back( PathType{ string( entry._path ) } ); // 절대 폴더 아래의 `/` 구분 항목이라 다시 검사하지 않는다
             return true;
         } );
         const bool bStopped = stopToken.isStopRequested();
         if ( bWalked == false && bStopped == false )
-            SW_LOG_WARNING_ID( "FileUtil.CollectingFilesUnderStopped", "Collecting files under '%#' stopped partway - the list is incomplete", directory.str() );
+            SW_LOG_WARNING_ID( "FileUtil.CollectingFilesUnderStopped", "Collecting files under '%#' stopped partway - the list is incomplete", folder.str() );
         return bWalked;
     }
 
     template <typename PathType>
-    bool FileUtil::collectFoldersInto( const DiskPath& directory, vector<PathType>& outListFolder, const ScanDepth depth )
+    bool FileUtil::collectFoldersInto( const DiskPath& folder, vector<PathType>& outListFolder, const ScanDepth depth )
     {
-        if ( isDirectory( directory ) == false )
+        if ( isFolder( folder ) == false )
             return false;
 
-        const bool bWalked = forEachDirectoryEntry( directory, depth, [&outListFolder]( const DirectoryEntry& entry )
+        const bool bWalked = forEachFolderEntry( folder, depth, [&outListFolder]( const FolderEntry& entry )
         {
-            if ( entry._bDirectory )
+            if ( entry._bFolder )
                 outListFolder.push_back( PathType{ string( entry._path ) } );
             return true;
         } );
         if ( bWalked == false )
-            SW_LOG_WARNING_ID( "FileUtil.CollectingFoldersUnderStopped", "Collecting folders under '%#' stopped partway - the list is incomplete", directory.str() );
+            SW_LOG_WARNING_ID( "FileUtil.CollectingFoldersUnderStopped", "Collecting folders under '%#' stopped partway - the list is incomplete", folder.str() );
         return bWalked;
     }
 
-    bool FileUtil::collectFiles( const AbsolutePath& directory, string_view filterExtension, vector<AbsolutePath>& outListFilePath, const ScanDepth depth, const StopToken& stopToken )
+    bool FileUtil::collectFiles( const AbsolutePath& folder, string_view filterExtension, vector<AbsolutePath>& outListFilePath, const ScanDepth depth, const StopToken& stopToken )
     {
-        return collectFilesInto( directory, &filterExtension, filterExtension.empty() ? 0u : 1u, outListFilePath, depth, stopToken );
+        return collectFilesInto( folder, &filterExtension, filterExtension.empty() ? 0u : 1u, outListFilePath, depth, stopToken );
     }
 
-    bool FileUtil::collectFiles( const DiskPath& directory, string_view filterExtension, vector<DiskPath>& outListFilePath, const ScanDepth depth, const StopToken& stopToken )
+    bool FileUtil::collectFiles( const DiskPath& folder, string_view filterExtension, vector<DiskPath>& outListFilePath, const ScanDepth depth, const StopToken& stopToken )
     {
-        return collectFilesInto( directory, &filterExtension, filterExtension.empty() ? 0u : 1u, outListFilePath, depth, stopToken );
+        return collectFilesInto( folder, &filterExtension, filterExtension.empty() ? 0u : 1u, outListFilePath, depth, stopToken );
     }
 
-    bool FileUtil::collectFiles( const AbsolutePath& directory, const string_view* pFilterExtension, const size_t filterCount, vector<AbsolutePath>& outListFilePath, const ScanDepth depth,
+    bool FileUtil::collectFiles( const AbsolutePath& folder, const string_view* pFilterExtension, const size_t filterCount, vector<AbsolutePath>& outListFilePath, const ScanDepth depth,
                                  const StopToken& stopToken )
     {
-        return collectFilesInto( directory, pFilterExtension, filterCount, outListFilePath, depth, stopToken );
+        return collectFilesInto( folder, pFilterExtension, filterCount, outListFilePath, depth, stopToken );
     }
 
-    bool FileUtil::collectFiles( const DiskPath& directory, const string_view* pFilterExtension, const size_t filterCount, vector<DiskPath>& outListFilePath, const ScanDepth depth,
+    bool FileUtil::collectFiles( const DiskPath& folder, const string_view* pFilterExtension, const size_t filterCount, vector<DiskPath>& outListFilePath, const ScanDepth depth,
                                  const StopToken& stopToken )
     {
-        return collectFilesInto( directory, pFilterExtension, filterCount, outListFilePath, depth, stopToken );
+        return collectFilesInto( folder, pFilterExtension, filterCount, outListFilePath, depth, stopToken );
     }
 
-    bool FileUtil::collectFolders( const AbsolutePath& directory, vector<AbsolutePath>& outListFolder, const ScanDepth depth )
+    bool FileUtil::collectFolders( const AbsolutePath& folder, vector<AbsolutePath>& outListFolder, const ScanDepth depth )
     {
-        return collectFoldersInto( directory, outListFolder, depth );
+        return collectFoldersInto( folder, outListFolder, depth );
     }
 
-    bool FileUtil::collectFolders( const DiskPath& directory, vector<DiskPath>& outListFolder, const ScanDepth depth )
+    bool FileUtil::collectFolders( const DiskPath& folder, vector<DiskPath>& outListFolder, const ScanDepth depth )
     {
-        return collectFoldersInto( directory, outListFolder, depth );
+        return collectFoldersInto( folder, outListFolder, depth );
     }
 
 } // namespace sw
@@ -833,30 +833,30 @@ namespace sw
         return PlatformFileSystem::makeCanonical( path.str(), canonical ) ? AbsolutePath::tryMake( canonical ) : nullopt;
     }
 
-    expected<void> FileUtil::ensureDirectoryExists( const AbsolutePath& directoryPath )
+    expected<void> FileUtil::ensureFolderExists( const AbsolutePath& folderPath )
     {
-        if ( directoryPath.empty() || isDirectory( directoryPath ) )
+        if ( folderPath.empty() || isFolder( folderPath ) )
             return {};
 
-        const AbsolutePath directory = directoryPath.join( {} );
+        const AbsolutePath folder = folderPath.join( {} );
         // 새 폴더도 새 자리라 이름 규칙(콘텐츠 트리는 소문자)을 지난다. 자동화 쓰기 게이트는 보지 않는다. 이미 있는 폴더에 흔히 부르는 입구다(`FileWritePolicy::bindWriteFilter`).
-        if ( const expected<void> allowed = FileWritePolicy::requireCreateAllowed( directory ); allowed.has_value() == false )
+        if ( const expected<void> allowed = FileWritePolicy::requireCreateAllowed( folder ); allowed.has_value() == false )
             return allowed;
-        if ( FileUtilInternal::createDirectoryTree( directory ) )
+        if ( FileUtilInternal::createFolderTree( folder ) )
             FileUtilInternal::bumpCreationEpoch(); // 폴더를 만들었다(없는 폴더를 기억한 캐시가 버린다)
         // 성공은 "폴더가 있는가" 로만 가른다. 병렬 쿠킹 · 임포트가 같은 폴더를 동시에 만들 때 다른 스레드가 먼저 만든 경쟁은 실패가 아니다.
         // 같은 이름의 파일이 막고 있으면 여전히 실패다.
-        if ( isDirectory( directory ) == false )
+        if ( isFolder( folder ) == false )
         {
-            SW_LOG_ERROR_ID( "File.CreateDirectoryFailed", "Could not create directory '%#': %#", directoryPath.str(), PlatformFileSystem::describeLastError().c_str() );
-            return FileUtilInternal::failIO( "ensureDirectoryExists", directoryPath.str() );
+            SW_LOG_ERROR_ID( "File.CreateDirectoryFailed", "Could not create directory '%#': %#", folderPath.str(), PlatformFileSystem::describeLastError().c_str() );
+            return FileUtilInternal::failIO( "ensureFolderExists", folderPath.str() );
         }
         return {};
     }
 
     AbsolutePath FileUtil::reserveUniquePath( const AbsolutePath& basePath, string_view extension, const FileEntryKind kind, uint32 maxAttempt, string_view numberSeparator )
     {
-        if ( basePath.empty() || ensureParentDirectoryExists( basePath ).has_value() == false )
+        if ( basePath.empty() || ensureParentFolderExists( basePath ).has_value() == false )
             return {};
         // 만들기가 실패했는데 그 이름이 없으면 막 지워지는 중인 같은 이름(Windows 의 지우기 대기 항목은 만들기를 액세스 거부로 막는다)이거나 그새 지워진 것이다.
         // 그 이름은 남이 쥐고 있는 것과 같으니 다음 번호로 간다. 부모 폴더 권한처럼 계속되는 실패는 모든 번호가 지므로 끝의 오류가 마지막 OS 답과 함께 알린다.
@@ -873,10 +873,10 @@ namespace sw
             path = path.appendSuffix( extension );
             if ( FileWritePolicy::requireWriteAllowed( path ).has_value() == false )
                 return {};
-            if ( kind == FileEntryKind::Directory )
+            if ( kind == FileEntryKind::Folder )
             {
-                // createDirectory 는 이 호출이 만들었을 때만 true 다 - 이미 있으면(다른 프로세스가 먼저 잡았으면) 다음 번호로.
-                if ( PlatformFileSystem::createDirectory( path.str() ) )
+                // createFolder 는 이 호출이 만들었을 때만 true 다 - 이미 있으면(다른 프로세스가 먼저 잡았으면) 다음 번호로.
+                if ( PlatformFileSystem::createFolder( path.str() ) )
                 {
                     FileUtilInternal::bumpCreationEpoch();
                     return path;
@@ -908,10 +908,10 @@ namespace sw
         return PlatformFileSystem::queryStatus( path.str(), status );
     }
 
-    bool FileUtil::isDirectory( const DiskPath& path )
+    bool FileUtil::isFolder( const DiskPath& path )
     {
         PlatformFileSystem::FileStatus status;
-        return PlatformFileSystem::queryStatus( path.str(), status ) && status._kind == PlatformFileSystem::FileKind::Directory;
+        return PlatformFileSystem::queryStatus( path.str(), status ) && status._kind == PlatformFileSystem::FileKind::Folder;
     }
 
     bool FileUtil::isRegularFile( const DiskPath& path )
@@ -939,7 +939,7 @@ namespace sw
     AbsolutePath FileUtil::getCurrentPath()
     {
         string current;
-        if ( PlatformFileSystem::getCurrentDirectory( current ) == false )
+        if ( PlatformFileSystem::getCurrentFolder( current ) == false )
         {
             SW_LOG_WARNING_ID( "FileUtil.CouldNotReadCurrent", "Could not read the current directory: %#", PlatformFileSystem::describeLastError().c_str() );
             return {};
@@ -949,7 +949,7 @@ namespace sw
 
     expected<void> FileUtil::setCurrentPath( const DiskPath& path )
     {
-        if ( PlatformFileSystem::setCurrentDirectory( path.str() ) == false )
+        if ( PlatformFileSystem::setCurrentFolder( path.str() ) == false )
         {
             SW_LOG_WARNING_ID( "FileUtil.CouldNotChangeCurrent", "Could not change the current directory to '%#': %#", path.str(), PlatformFileSystem::describeLastError().c_str() );
             return FileUtilInternal::failIO( "setCurrentPath", path.str() );
@@ -1086,7 +1086,7 @@ namespace sw
         return {};
     }
 
-    expected<void> FileUtil::removeDirectory( const AbsolutePath& path )
+    expected<void> FileUtil::removeFolder( const AbsolutePath& path )
     {
         if ( path.empty() )
             return {};
@@ -1095,16 +1095,16 @@ namespace sw
 
         // 링크(정션 포함)는 링크만 지운다. 끊어진 링크는 질의가 없는 것으로 답하므로 그때도 항목 하나 지우기를 해 본다(없으면 조용히 실패한다).
         PlatformFileSystem::FileStatus status;
-        const bool                     bFound         = PlatformFileSystem::queryStatus( path.str(), status );
-        const string                   directory      = PathText::trimTrailingSlashes( path.str() );
-        const bool                     bRealDirectory = bFound && status._kind == PlatformFileSystem::FileKind::Directory && status._bLink == false;
-        bool                           bRemovedSelf   = false;
-        size_t                         removedCount   = 0;
-        if ( bRealDirectory )
-            removedCount = FileUtilInternal::removeTree( directory, bRemovedSelf );
+        const bool                     bFound       = PlatformFileSystem::queryStatus( path.str(), status );
+        const string                   folder       = PathText::trimTrailingSlashes( path.str() );
+        const bool                     bRealFolder  = bFound && status._kind == PlatformFileSystem::FileKind::Folder && status._bLink == false;
+        bool                           bRemovedSelf = false;
+        size_t                         removedCount = 0;
+        if ( bRealFolder )
+            removedCount = FileUtilInternal::removeTree( folder, bRemovedSelf );
         else
         {
-            bRemovedSelf = PlatformFileSystem::removeEntry( directory );
+            bRemovedSelf = PlatformFileSystem::removeEntry( folder );
             removedCount = bRemovedSelf ? 1 : 0;
         }
         if ( removedCount > 0 )
@@ -1113,30 +1113,30 @@ namespace sw
             PlatformFileUtil::recordFileWritten( path );
         }
         // 성공은 OS 의 지우기 답으로 정한다(`removeFile` 과 같다). 지운 뒤 경로를 다시 물으면 그새 다른 스레드가 같은 이름으로 만든 폴더(풀린 번호를 잡은 트랜잭션)를 못 지운 것으로 본다.
-        if ( bRemovedSelf || isDirectory( path ) == false )
+        if ( bRemovedSelf || isFolder( path ) == false )
             return {};
         SW_LOG_WARNING_ID( "FileUtil.CouldNotRemoveDirectory", "Could not remove directory '%#': %#", path.str(), PlatformFileSystem::describeLastError().c_str() );
-        return FileUtilInternal::failIO( "removeDirectory", path.str() );
+        return FileUtilInternal::failIO( "removeFolder", path.str() );
     }
 
-    AbsolutePath FileUtil::getTempDirectory()
+    AbsolutePath FileUtil::getTempFolder()
     {
         string temp;
-        if ( PlatformFileSystem::getTempDirectory( temp ) == false )
+        if ( PlatformFileSystem::getTempFolder( temp ) == false )
             return {};
         return toDiskPath( PathText::trimTrailingSlashes( temp ) ); // OS 가 준 끝 구분자는 여기서 한 규칙으로 뗀다(드라이브 루트는 남긴다)
     }
 
-    bool FileUtil::forEachDirectoryEntry( const DiskPath& directory, const ScanDepth depth, const DirectoryEntryVisitFn visit, void* pContext )
+    bool FileUtil::forEachFolderEntry( const DiskPath& folder, const ScanDepth depth, const FolderEntryVisitFn visit, void* pContext )
     {
-        if ( visit == nullptr || directory.empty() )
+        if ( visit == nullptr || folder.empty() )
             return false;
 
         FileUtilInternal::WalkContext walk;
-        walk._directory = PathText::trimTrailingSlashes( directory.str() );
-        walk._depth     = depth;
-        walk._visit     = visit;
-        walk._pContext  = pContext;
+        walk._folder   = PathText::trimTrailingSlashes( folder.str() );
+        walk._depth    = depth;
+        walk._visit    = visit;
+        walk._pContext = pContext;
         return FileUtilInternal::walkSorted( walk );
     }
 } // namespace sw

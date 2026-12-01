@@ -61,7 +61,7 @@ namespace sw
     {
         /**
          * @brief 값이 객체 밖에 있는 프로퍼티의 값 주소를 반환하는 함수입니다. 참조를 반환하는 메서드에 `PROPERTY` 를 붙이면 생성됩니다.
-         * @details 인자는 오프셋의 기준이 되는 객체 주소(`getRawPtr` 의 인자와 같다)이고, 반환값은 그 인스턴스의 값 주소다.
+         * @details 인자는 오프셋의 기준이 되는 객체 주소(`getRawPointer` 의 인자와 같다)이고, 반환값은 그 인스턴스의 값 주소다.
          *          씬 컴포넌트의 로컬 TRS 가 첫 번째 예다. 값은 트랜스폼 저장소의 슬롯에 있지만 이름(`_localPosition`)은 그대로라서,
          *          직렬화기, 인스펙터, 비교 도구가 코드를 바꾸지 않고 그 위치를 읽고 쓴다.
          */
@@ -229,7 +229,7 @@ namespace sw
                     return static_cast<T>( bVal ? 1 : 0 );
             }
 
-            const T* pPtr = static_cast<const T*>( getRawPtr( static_cast<const void*>( pInstance ) ) );
+            const T* pPtr = static_cast<const T*>( getRawPointer( static_cast<const void*>( pInstance ) ) );
             return *pPtr;
         }
 
@@ -264,7 +264,7 @@ namespace sw
                 return;
             }
 
-            T* pPtr = static_cast<T*>( getRawPtr( static_cast<void*>( pInstance ) ) );
+            T* pPtr = static_cast<T*>( getRawPointer( static_cast<void*>( pInstance ) ) );
             if constexpr ( std::is_same_v<T, float32> || std::is_same_v<T, float64> )
             {
                 if ( MathUtil::nearEqual( *pPtr, newValue ) )
@@ -278,18 +278,18 @@ namespace sw
                 pInstance->onPropertyChanged( _name );
         }
 
-        /** @brief 프로퍼티 값의 포인터입니다. 비트필드는 nullptr 입니다. 위치는 `getRawPtr` 가 정합니다. */
+        /** @brief 프로퍼티 값의 포인터입니다. 비트필드는 nullptr 입니다. 위치는 `getRawPointer` 가 정합니다. */
         template <typename T>
-        T* getValuePtr( void* pInstance ) const
+        T* getValuePointer( void* pInstance ) const
         {
-            return static_cast<T*>( getRawPtr( pInstance ) );
+            return static_cast<T*>( getRawPointer( pInstance ) );
         }
 
-        /** @brief 프로퍼티 값의 포인터입니다. 비트필드는 nullptr 입니다. 위치는 `getRawPtr` 가 정합니다. */
+        /** @brief 프로퍼티 값의 포인터입니다. 비트필드는 nullptr 입니다. 위치는 `getRawPointer` 가 정합니다. */
         template <typename T>
-        const T* getValuePtr( const void* pInstance ) const
+        const T* getValuePointer( const void* pInstance ) const
         {
-            return static_cast<const T*>( getRawPtr( pInstance ) );
+            return static_cast<const T*>( getRawPointer( pInstance ) );
         }
 
         /** @brief 값이 객체 밖에 있으면(`_pValueAccessor`) true 입니다. 이런 프로퍼티의 오프셋은 0 이고 의미가 없습니다. */
@@ -298,11 +298,11 @@ namespace sw
         /**
          * @brief 인스턴스 기준 프로퍼티 값의 원시 메모리 시작 포인터를 반환합니다. 비트필드는 nullptr 입니다.
          * @details 보통은 `인스턴스 + _offset` 이다. 값이 객체 밖에 있는 프로퍼티는 `_pValueAccessor` 가 찾은 주소다.
-         *          `getValue`, `setValue`, `getValuePtr`, 직렬화기는 모두 이 함수를 거쳐 값에 접근한다.
+         *          `getValue`, `setValue`, `getValuePointer`, 직렬화기는 모두 이 함수를 거쳐 값에 접근한다.
          *          비트필드는 값 주소가 없다. 예전에는 그 비트가 든 바이트 주소를 줘서, 그 주소를 값 주소로 받은 쓰기(스키마 이관의 점 경로,
          *          컴포넌트 기본값 패치)가 bool 을 통째로 써 같은 바이트의 다른 비트필드를 지웠다. 비트필드는 `getValue` · `setValue` 로만 읽고 쓴다.
          */
-        [[nodiscard]] void* getRawPtr( void* pInstance ) const noexcept
+        [[nodiscard]] void* getRawPointer( void* pInstance ) const noexcept
         {
             if ( _bIsBitField == SW_TRUE )
                 return nullptr;
@@ -312,7 +312,7 @@ namespace sw
         }
 
         /** @brief 인스턴스 기준 프로퍼티 값의 원시 메모리 const 시작 포인터를 반환합니다. 비트필드는 nullptr 입니다. */
-        [[nodiscard]] const void* getRawPtr( const void* pInstance ) const noexcept
+        [[nodiscard]] const void* getRawPointer( const void* pInstance ) const noexcept
         {
             if ( _bIsBitField == SW_TRUE )
                 return nullptr;
@@ -369,7 +369,7 @@ namespace sw
 
         /**
          * @brief 객체 안 오프셋입니다. 비트필드는 그 비트가 든 바이트 번호입니다. 레이아웃 확인 · 덤프에만 씁니다.
-         * @details 값 주소는 `getRawPtr` 로 얻는다. 오프셋을 직접 더하면 접근자(`_pValueAccessor`)를 건너뛰고, 비트필드는 같은 바이트의 다른 플래그를 덮는다.
+         * @details 값 주소는 `getRawPointer` 로 얻는다. 오프셋을 직접 더하면 접근자(`_pValueAccessor`)를 건너뛰고, 비트필드는 같은 바이트의 다른 플래그를 덮는다.
          */
         [[nodiscard]] size_t getOffset() const noexcept { return _offset; }
         /** @brief 비트필드의 그 비트 마스크입니다. 비트필드가 아니면 `0xFF` 입니다(레이아웃 확인 · 덤프용). */
@@ -390,7 +390,7 @@ namespace sw
 
     private:
         /**
-         * @brief 오프셋과 비트 마스크는 이 형식 안에서만 씁니다(`getRawPtr` · `getValue` · `setValue` · `writeBitFieldSilently`).
+         * @brief 오프셋과 비트 마스크는 이 형식 안에서만 씁니다(`getRawPointer` · `getValue` · `setValue` · `writeBitFieldSilently`).
          * @details 밖에서 `인스턴스 + _offset` 을 만들면 비트필드는 그 바이트 주소가 되어 같은 바이트의 다른 플래그를 덮고, 접근자 프로퍼티는 엉뚱한 곳을 가리킨다.
          */
         size_t _offset;

@@ -65,7 +65,7 @@ namespace sw
         [[nodiscard]] static bool readImportDLLNames( const vector<uint8>& bytes, ImportTable table, vector<string>& outListDLLName );
 
         /** @brief PE32+ 라이브러리 @p bytes 의 데이터 디렉터리에 @p table 이 있으면(RVA 가 0 이 아니면) true 입니다. 담긴 서술자 수와 무관합니다. */
-        [[nodiscard]] static bool hasImportDirectory( const vector<uint8>& bytes, ImportTable table );
+        [[nodiscard]] static bool hasImportFolder( const vector<uint8>& bytes, ImportTable table );
 
         /**
          * @brief PE32+ 라이브러리의 일반 import 표에서 DLL 이름이 @p from 인 항목(대소문자 무시)을 @p to 로 바꾸고, 바꾼 항목 수를 반환합니다.

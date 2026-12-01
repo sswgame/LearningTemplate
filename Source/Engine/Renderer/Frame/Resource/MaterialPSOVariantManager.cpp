@@ -65,7 +65,7 @@ namespace sw
                 // 겹쳐 그린 수를 세려면 가려진 것도 그려야 한다. 깊이를 쓰지 않고 단색을 더한다(유니티 Overdraw 와 같다).
                 // 깊이 테스트는 남긴다. 패스가 깊이를 클리어(1)하고 아무도 쓰지 않으니 모든 면이 통과한다. 테스트를 끄면 백엔드가 깊이 첨부 없는
                 // PSO 로 만들어(Vulkan 렌더 패스 호환) 깊이를 바인딩한 패스에서 검증 오류가 난다. 깊이 프리패스가 있는 파이프라인에서는 보이는 면만 센다.
-                // 프리멀티플라이(색 One / InvSrcAlpha)에 셰이더가 알파 0을 내면 그것이 더하기다.
+                // 프리멀티플라이(색 One / InvSourceAlpha)에 셰이더가 알파 0을 내면 그것이 더하기다.
                 desc._renderState.setAllBlendTargets( BlendTargetState::makePremultipliedAlpha() );
                 desc._renderState._bEnableDepthWrite = SW_FALSE;
                 desc._renderState._cullMode          = CullMode::None;
@@ -266,11 +266,11 @@ namespace sw
                     bChanged = true;
                 }
                 // 같은 이름은 머티리얼 값으로 바꾼다(패스의 MATERIAL_TEXTURE_COUNT=0 → 머티리얼 칸 수) — 쿠커와 같은 함수(MaterialPermutation::mergeDefine).
-                for ( const string& defineStr : pPermutation->_listDefine )
+                for ( const string& defineString : pPermutation->_listDefine )
                 {
-                    if ( VectorUtil::contains( desc._listShaderDefine, defineStr ) )
+                    if ( VectorUtil::contains( desc._listShaderDefine, defineString ) )
                         continue;
-                    MaterialPermutation::mergeDefine( desc._listShaderDefine, defineStr );
+                    MaterialPermutation::mergeDefine( desc._listShaderDefine, defineString );
                     bChanged = true;
                 }
             }

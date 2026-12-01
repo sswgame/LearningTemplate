@@ -95,7 +95,7 @@ SW_TEST_CASE( EditorTexturePipelineTest, BlockCompressedImportAlignsTheTopLevelT
     SW_EXPECT_EQUAL( 8u, result._width );
     SW_EXPECT_EQUAL( 8u, result._height );
 
-    SW_EXPECT_TRUE( FileUtil::removeDirectory( root ).has_value() );
+    SW_EXPECT_TRUE( FileUtil::removeFolder( root ).has_value() );
 }
 
 namespace
@@ -209,7 +209,7 @@ SW_TEST_CASE( EditorTexturePipelineTest, MipCoveragePreservesTheCoveredFraction 
     {
         SW_EXPECT_NEAR( topCoverage, measureCoverage( keptMips, level ), 0.05f );
     }
-    SW_EXPECT_TRUE( FileUtil::removeDirectory( root ).has_value() );
+    SW_EXPECT_TRUE( FileUtil::removeFolder( root ).has_value() );
 }
 
 /**
@@ -296,7 +296,7 @@ SW_TEST_CASE( EditorTexturePipelineTest, ChannelPackRoundTripsGrayMaps )
     SW_EXPECT_LOG( "TextureImporter.ChannelSourceUnusable" );
     SW_EXPECT_FALSE( TextureImporter::importTexture( rawFolder.join( "packed.tga" ), outputPath, rule ) );
 
-    SW_EXPECT_TRUE( FileUtil::removeDirectory( root ).has_value() );
+    SW_EXPECT_TRUE( FileUtil::removeFolder( root ).has_value() );
 }
 
 /**
@@ -343,7 +343,7 @@ SW_TEST_CASE( EditorTexturePipelineTest, NormalVarianceRaisesMipRoughness )
     SW_EXPECT_LOG( "TextureImporter.NormalRoughnessSourceUnusable" );
     SW_EXPECT_FALSE( TextureImporter::importTexture( rawFolder.join( "crate_orm.tga" ), root.join( "textures/crate_orm.dds" ), rule ) );
 
-    SW_EXPECT_TRUE( FileUtil::removeDirectory( root ).has_value() );
+    SW_EXPECT_TRUE( FileUtil::removeFolder( root ).has_value() );
 }
 
 /**
@@ -363,5 +363,5 @@ SW_TEST_CASE( EditorTexturePipelineTest, HeightfieldCompanionsAreRecordedInputs 
     SW_REQUIRE_TRUE( writeUncompressedImage( rawFolder.join( "hill_splat.png" ), 2, 2, gray, 1 ) );
     (void)HeightfieldImporter::computeSourceHash( rawFolder.join( "hill_splat.png" ), listInput );
     SW_EXPECT_TRUE( ( listInput == vector<AbsolutePath>{ rawFolder.join( "hill_splat1.png" ) } ) );
-    SW_EXPECT_TRUE( FileUtil::removeDirectory( root ).has_value() );
+    SW_EXPECT_TRUE( FileUtil::removeFolder( root ).has_value() );
 }

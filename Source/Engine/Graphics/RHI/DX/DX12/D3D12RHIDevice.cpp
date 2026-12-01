@@ -74,7 +74,7 @@ namespace sw
         , _arrCommandAllocator{}
         , _commandList{ nullptr }
         , _pActiveFrameList{ nullptr }
-        , _cmdListPoolMutex{}
+        , _commandListPoolMutex{}
         , _listFreeCmdListEntry{}
         , _listFreeComputeCmdListEntry{}
         , _onlineBlockMutex{}
@@ -113,7 +113,7 @@ namespace sw
         , _arrBindlessReadSlot{ makeFixedCountArray<BindlessReadSlot, kBindlessDescriptorCapacity>() }
         , _rtvDescriptorSize{ 0 }
         , _cbvDescriptorSize{ 0 }
-        , _cmdListEntryCreated{ 0 }
+        , _commandListEntryCreated{ 0 }
         , _fence{ nullptr }
         , _transferFence{ nullptr }
         , _transferFenceValue{ 0 }
@@ -1342,7 +1342,7 @@ namespace sw
             allocator.Reset();
         }
         {
-            ScopedLock<mutex> lock{ _cmdListPoolMutex };
+            ScopedLock<mutex> lock{ _commandListPoolMutex };
             _listFreeCmdListEntry.clear();
             _listFreeComputeCmdListEntry.clear();
         }
@@ -1943,7 +1943,7 @@ namespace sw
         D3D12CommandListEntry entry;
         entry._type = type;
         {
-            ScopedLock<mutex>              lock{ _cmdListPoolMutex };
+            ScopedLock<mutex>              lock{ _commandListPoolMutex };
             vector<D3D12CommandListEntry>& listFree = ( type == D3D12_COMMAND_LIST_TYPE_COMPUTE ) ? _listFreeComputeCmdListEntry : _listFreeCmdListEntry;
             if ( listFree.empty() == false )
             {
@@ -1966,7 +1966,7 @@ namespace sw
                 SW_LOG_ERROR_ONCE_ID( "D3D12.AcquireCommandListEntryCreateCommandAllocatorFailedHr", "acquireCommandListEntry: CreateCommandAllocator failed hr=0x%# removed=0x%# pooled=%#",
                                       static_cast<uint32>( allocHr ),
                                       static_cast<uint32>( _device->GetDeviceRemovedReason() ),
-                                      static_cast<uint32>( _cmdListEntryCreated ) );
+                                      static_cast<uint32>( _commandListEntryCreated ) );
             flushDebugMessages( "acquireCommandListEntry" );
             entry = D3D12CommandListEntry{};
             return entry;
@@ -1979,11 +1979,11 @@ namespace sw
                 SW_LOG_ERROR_ONCE_ID( "D3D12.AcquireCommandListEntryCreateCommandListFailedHr", "acquireCommandListEntry: CreateCommandList failed hr=0x%# removed=0x%# pooled=%#",
                                       static_cast<uint32>( listHr ),
                                       static_cast<uint32>( _device->GetDeviceRemovedReason() ),
-                                      static_cast<uint32>( _cmdListEntryCreated ) );
+                                      static_cast<uint32>( _commandListEntryCreated ) );
             entry = D3D12CommandListEntry{};
             return entry;
         }
-        const uint32 entryIndex = _cmdListEntryCreated++;
+        const uint32 entryIndex = _commandListEntryCreated++;
         utf16        arrName[constant::buffer::kMax64]{};
         (void)swprintf_s( arrName, L"PoolAllocator%u", entryIndex );
         entry._allocator->SetName( arrName );
@@ -2006,7 +2006,7 @@ namespace sw
         // 컴퓨트 큐 쌍도 같은 프레임 펜스를 기다린다 — 프레임 끝이 컴퓨트 큐의 일을 모두 기다린 뒤 프레임 펜스를 신호한다(`endFrameInternal`).
         auto recycleCb = [this, entry]()
         {
-            ScopedLock<mutex> lock{ _cmdListPoolMutex };
+            ScopedLock<mutex> lock{ _commandListPoolMutex };
             if ( entry._type == D3D12_COMMAND_LIST_TYPE_COMPUTE )
                 _listFreeComputeCmdListEntry.push_back( entry );
             else
@@ -2559,35 +2559,35 @@ namespace sw
         _rootSignatureHash      = Hash::compute( static_cast<const uint8*>( signatureBlob->GetBufferPointer() ), signatureBlob->GetBufferSize() );
         _bBindlessRootSignature = SW_TRUE;
 
-        D3D12_INDIRECT_ARGUMENT_DESC drawArg{};
-        drawArg.Type = D3D12_INDIRECT_ARGUMENT_TYPE_DRAW;
+        D3D12_INDIRECT_ARGUMENT_DESC drawArgument{};
+        drawArgument.Type = D3D12_INDIRECT_ARGUMENT_TYPE_DRAW;
 
-        D3D12_COMMAND_SIGNATURE_DESC drawCmdSigDesc{};
-        drawCmdSigDesc.ByteStride       = sizeof( D3D12_DRAW_ARGUMENTS );
-        drawCmdSigDesc.NumArgumentDescs = 1;
-        drawCmdSigDesc.pArgumentDescs   = &drawArg;
+        D3D12_COMMAND_SIGNATURE_DESC drawCommandSigDesc{};
+        drawCommandSigDesc.ByteStride       = sizeof( D3D12_DRAW_ARGUMENTS );
+        drawCommandSigDesc.NumArgumentDescs = 1;
+        drawCommandSigDesc.pArgumentDescs   = &drawArgument;
         // 간접 드로우 · 디스패치 서명은 장치 초기화의 필수 조건이다. 못 만들면 간접 호출이 조용히 빠지지 않게 초기화를 실패시킨다.
-        if ( isHrSuccess( _device->CreateCommandSignature( &drawCmdSigDesc, nullptr, IID_PPV_ARGS( _drawCommandSignature.GetAddressOf() ) ), "CreateCommandSignature (draw)" ) == false )
+        if ( isHrSuccess( _device->CreateCommandSignature( &drawCommandSigDesc, nullptr, IID_PPV_ARGS( _drawCommandSignature.GetAddressOf() ) ), "CreateCommandSignature (draw)" ) == false )
             return false;
 
-        D3D12_INDIRECT_ARGUMENT_DESC drawIndexedArg{};
-        drawIndexedArg.Type = D3D12_INDIRECT_ARGUMENT_TYPE_DRAW_INDEXED;
+        D3D12_INDIRECT_ARGUMENT_DESC drawIndexedArgument{};
+        drawIndexedArgument.Type = D3D12_INDIRECT_ARGUMENT_TYPE_DRAW_INDEXED;
 
-        D3D12_COMMAND_SIGNATURE_DESC drawIndexedCmdSigDesc{};
-        drawIndexedCmdSigDesc.ByteStride       = sizeof( D3D12_DRAW_INDEXED_ARGUMENTS );
-        drawIndexedCmdSigDesc.NumArgumentDescs = 1;
-        drawIndexedCmdSigDesc.pArgumentDescs   = &drawIndexedArg;
-        if ( isHrSuccess( _device->CreateCommandSignature( &drawIndexedCmdSigDesc, nullptr, IID_PPV_ARGS( _drawIndexedCommandSignature.GetAddressOf() ) ), "CreateCommandSignature (drawIndexed)" ) == false )
+        D3D12_COMMAND_SIGNATURE_DESC drawIndexedCommandSigDesc{};
+        drawIndexedCommandSigDesc.ByteStride       = sizeof( D3D12_DRAW_INDEXED_ARGUMENTS );
+        drawIndexedCommandSigDesc.NumArgumentDescs = 1;
+        drawIndexedCommandSigDesc.pArgumentDescs   = &drawIndexedArgument;
+        if ( isHrSuccess( _device->CreateCommandSignature( &drawIndexedCommandSigDesc, nullptr, IID_PPV_ARGS( _drawIndexedCommandSignature.GetAddressOf() ) ), "CreateCommandSignature (drawIndexed)" ) == false )
             return false;
 
-        D3D12_INDIRECT_ARGUMENT_DESC dispatchArg{};
-        dispatchArg.Type = D3D12_INDIRECT_ARGUMENT_TYPE_DISPATCH;
+        D3D12_INDIRECT_ARGUMENT_DESC dispatchArgument{};
+        dispatchArgument.Type = D3D12_INDIRECT_ARGUMENT_TYPE_DISPATCH;
 
-        D3D12_COMMAND_SIGNATURE_DESC dispatchCmdSigDesc{};
-        dispatchCmdSigDesc.ByteStride       = sizeof( D3D12_DISPATCH_ARGUMENTS );
-        dispatchCmdSigDesc.NumArgumentDescs = 1;
-        dispatchCmdSigDesc.pArgumentDescs   = &dispatchArg;
-        if ( isHrSuccess( _device->CreateCommandSignature( &dispatchCmdSigDesc, nullptr, IID_PPV_ARGS( _dispatchCommandSignature.GetAddressOf() ) ), "CreateCommandSignature (dispatch)" ) == false )
+        D3D12_COMMAND_SIGNATURE_DESC dispatchCommandSigDesc{};
+        dispatchCommandSigDesc.ByteStride       = sizeof( D3D12_DISPATCH_ARGUMENTS );
+        dispatchCommandSigDesc.NumArgumentDescs = 1;
+        dispatchCommandSigDesc.pArgumentDescs   = &dispatchArgument;
+        if ( isHrSuccess( _device->CreateCommandSignature( &dispatchCommandSigDesc, nullptr, IID_PPV_ARGS( _dispatchCommandSignature.GetAddressOf() ) ), "CreateCommandSignature (dispatch)" ) == false )
             return false;
 
         // cbuffer 하나의 상한(64 KB)만큼이라 어떤 선언도 버퍼 밖을 읽지 않는다.

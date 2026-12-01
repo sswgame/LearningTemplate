@@ -34,7 +34,7 @@ namespace sw
             const string executablePath = FileUtil::getExecutablePath().str();
             if ( executablePath.empty() )
                 return;
-            const wstring executableFolder  = StringUtil::utf8ToUTF16( PathText::toNativeSeparators( PathText::getDirectoryPart( executablePath ) ).c_str() );
+            const wstring executableFolder  = StringUtil::utf8ToUTF16( PathText::toNativeSeparators( PathText::getFolderPart( executablePath ) ).c_str() );
             const utf16*  pExecutableFolder = executableFolder.c_str();
             // SymGetSearchPathW 는 필요한 크기를 알리지 않는다 - 끝 0 앞까지 꽉 차면 잘렸을 수 있어 버퍼를 키워 다시 묻는다.
             // 예전 4096 자 버퍼는 긴 `_NT_SYMBOL_PATH` 에서 우리 폴더를 소리 없이 빼먹었다.

@@ -186,7 +186,7 @@ SW_TEST_CASE( JRPGGameModeTest, TrailWithoutSceneDataDoesNotOpen )
     {
         const PropertyInfo* const pProperty = JRPGGameModeComponent::StaticType()->findProperty( hashed_string( soundProperty[0] ) );
         SW_REQUIRE_NOT_NULL( pProperty );
-        *pProperty->getValuePtr<hashed_string>( pGameMode ) = hashed_string( soundProperty[1] );
+        *pProperty->getValuePointer<hashed_string>( pGameMode ) = hashed_string( soundProperty[1] );
     }
     manager.beginPlay();
     SW_EXPECT_FALSE( pGameMode->isStarted() );

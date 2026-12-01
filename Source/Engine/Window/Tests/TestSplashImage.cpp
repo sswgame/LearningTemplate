@@ -37,14 +37,14 @@ SW_TEST_CASE( SplashImageTest, DownscaleAveragesTheCoveredPixels )
     writeBgraPixel( listSource, 2, 200, 200, 200, 255 );
     writeBgraPixel( listSource, 3, 0, 0, 0, 255 );
 
-    sw::vector<uint8> listDest( 1 * 1 * 4, 0xAB );
-    sw::SplashWindow::scaleBgraImage( listSource.data(), 2, 2, listDest.data(), 1, 1 );
+    sw::vector<uint8> listDestination( 1 * 1 * 4, 0xAB );
+    sw::SplashWindow::scaleBgraImage( listSource.data(), 2, 2, listDestination.data(), 1, 1 );
 
     // (0 + 100 + 200 + 0) / 4 = 75
-    SW_EXPECT_EQUAL( 75, static_cast<int32>( listDest[0] ) );
-    SW_EXPECT_EQUAL( 75, static_cast<int32>( listDest[1] ) );
-    SW_EXPECT_EQUAL( 75, static_cast<int32>( listDest[2] ) );
-    SW_EXPECT_EQUAL( 255, static_cast<int32>( listDest[3] ) );
+    SW_EXPECT_EQUAL( 75, static_cast<int32>( listDestination[0] ) );
+    SW_EXPECT_EQUAL( 75, static_cast<int32>( listDestination[1] ) );
+    SW_EXPECT_EQUAL( 75, static_cast<int32>( listDestination[2] ) );
+    SW_EXPECT_EQUAL( 255, static_cast<int32>( listDestination[3] ) );
 }
 
 /**
@@ -54,22 +54,22 @@ SW_TEST_CASE( SplashImageTest, DownscaleAveragesTheCoveredPixels )
  */
 SW_TEST_CASE( SplashImageTest, DownscaleFillsEveryDestinationPixel )
 {
-    constexpr uint32 kSourceWidth  = 137;
-    constexpr uint32 kSourceHeight = 76;
-    constexpr uint32 kDestWidth    = 48;
-    constexpr uint32 kDestHeight   = 28;
+    constexpr uint32 kSourceWidth       = 137;
+    constexpr uint32 kSourceHeight      = 76;
+    constexpr uint32 kDestinationWidth  = 48;
+    constexpr uint32 kDestinationHeight = 28;
 
     // 원본은 전부 불투명한 흰색이다 — 평균도 흰색이므로 "손대지 않은 곳" 과 확실히 구분된다.
     sw::vector<uint8> listSource( static_cast<size_t>( kSourceWidth ) * kSourceHeight * 4, 0xFF );
-    sw::vector<uint8> listDest( static_cast<size_t>( kDestWidth ) * kDestHeight * 4, 0x00 );
+    sw::vector<uint8> listDestination( static_cast<size_t>( kDestinationWidth ) * kDestinationHeight * 4, 0x00 );
 
     sw::SplashWindow::scaleBgraImage( listSource.data(), kSourceWidth, kSourceHeight,
-                                      listDest.data(), kDestWidth, kDestHeight );
+                                      listDestination.data(), kDestinationWidth, kDestinationHeight );
 
     size_t untouchedCount = 0;
-    for ( size_t byteIndex = 0; byteIndex < listDest.size(); ++byteIndex )
+    for ( size_t byteIndex = 0; byteIndex < listDestination.size(); ++byteIndex )
     {
-        if ( listDest[byteIndex] != 0xFF )
+        if ( listDestination[byteIndex] != 0xFF )
             ++untouchedCount;
     }
     SW_EXPECT_TRUE_MSG( untouchedCount == 0, "목적지에 손대지 않은 픽셀이 남았습니다 — 창의 일부만 그려집니다" );
@@ -85,15 +85,15 @@ SW_TEST_CASE( SplashImageTest, UpscaleReplicatesSourcePixels )
     sw::vector<uint8> listSource( 1 * 1 * 4, 0 );
     writeBgraPixel( listSource, 0, 10, 20, 30, 40 );
 
-    sw::vector<uint8> listDest( 3 * 2 * 4, 0 );
-    sw::SplashWindow::scaleBgraImage( listSource.data(), 1, 1, listDest.data(), 3, 2 );
+    sw::vector<uint8> listDestination( 3 * 2 * 4, 0 );
+    sw::SplashWindow::scaleBgraImage( listSource.data(), 1, 1, listDestination.data(), 3, 2 );
 
     for ( size_t pixelIndex = 0; pixelIndex < size_t{ 3 } * 2; ++pixelIndex )
     {
-        SW_EXPECT_EQUAL( 10, static_cast<int32>( listDest[pixelIndex * 4 + 0] ) );
-        SW_EXPECT_EQUAL( 20, static_cast<int32>( listDest[pixelIndex * 4 + 1] ) );
-        SW_EXPECT_EQUAL( 30, static_cast<int32>( listDest[pixelIndex * 4 + 2] ) );
-        SW_EXPECT_EQUAL( 40, static_cast<int32>( listDest[pixelIndex * 4 + 3] ) );
+        SW_EXPECT_EQUAL( 10, static_cast<int32>( listDestination[pixelIndex * 4 + 0] ) );
+        SW_EXPECT_EQUAL( 20, static_cast<int32>( listDestination[pixelIndex * 4 + 1] ) );
+        SW_EXPECT_EQUAL( 30, static_cast<int32>( listDestination[pixelIndex * 4 + 2] ) );
+        SW_EXPECT_EQUAL( 40, static_cast<int32>( listDestination[pixelIndex * 4 + 3] ) );
     }
 }
 
@@ -104,15 +104,15 @@ SW_TEST_CASE( SplashImageTest, UpscaleReplicatesSourcePixels )
  */
 SW_TEST_CASE( SplashImageTest, EmptyInputIsLeftAlone )
 {
-    sw::vector<uint8>       listDest( 2 * 2 * 4, 0x7F );
-    const sw::vector<uint8> listExpected = listDest;
+    sw::vector<uint8>       listDestination( 2 * 2 * 4, 0x7F );
+    const sw::vector<uint8> listExpected = listDestination;
 
-    sw::SplashWindow::scaleBgraImage( nullptr, 4, 4, listDest.data(), 2, 2 );
+    sw::SplashWindow::scaleBgraImage( nullptr, 4, 4, listDestination.data(), 2, 2 );
     sw::vector<uint8> listSource( 4 * 4 * 4, 0xFF );
-    sw::SplashWindow::scaleBgraImage( listSource.data(), 0, 4, listDest.data(), 2, 2 );
-    sw::SplashWindow::scaleBgraImage( listSource.data(), 4, 4, listDest.data(), 0, 2 );
+    sw::SplashWindow::scaleBgraImage( listSource.data(), 0, 4, listDestination.data(), 2, 2 );
+    sw::SplashWindow::scaleBgraImage( listSource.data(), 4, 4, listDestination.data(), 0, 2 );
 
-    SW_EXPECT_TRUE_MSG( listDest == listExpected, "빈 입력인데 목적지를 건드렸습니다" );
+    SW_EXPECT_TRUE_MSG( listDestination == listExpected, "빈 입력인데 목적지를 건드렸습니다" );
 }
 
 // 실제 에셋으로 재 보는 케이스는 두지 않는다 — 이 버그를 구분하지 못한다. 좌상단만 그리는 변이에도

@@ -125,7 +125,7 @@ SW_TEST_CASE( ImportedAssetStoreTest, WriteIfAbsentSharesAndRefusesOtherBytes )
     string text;
     SW_REQUIRE_TRUE( FileUtil::readTextFile( path, text ).has_value() );
     SW_EXPECT_EQUAL( bytes, text );
-    SW_EXPECT_TRUE( FileUtil::removeDirectory( root ).has_value() );
+    SW_EXPECT_TRUE( FileUtil::removeFolder( root ).has_value() );
 }
 
 /**
@@ -234,7 +234,7 @@ SW_TEST_CASE( ImportedAssetStoreTest, ReferencesResolveAndMissingOnesMeanNoResul
     SW_EXPECT_TRUE( ImportedAssetStore::hasReferencedOutputs( mesh, text ) );
     SW_REQUIRE_TRUE( FileUtil::removeFile( two ).has_value() );
     SW_EXPECT_FALSE( ImportedAssetStore::hasReferencedOutputs( mesh, text ) );
-    SW_EXPECT_TRUE( FileUtil::removeDirectory( root ).has_value() );
+    SW_EXPECT_TRUE( FileUtil::removeFolder( root ).has_value() );
 }
 
 /**
@@ -258,7 +258,7 @@ SW_TEST_CASE( ImportedAssetStoreTest, MissingExtractedImageMeansNoResult )
     SW_EXPECT_TRUE( ImportedAssetStore::hasReferencedOutputs( mesh, slotText ) );
     SW_REQUIRE_TRUE( FileUtil::removeFile( image ).has_value() );
     SW_EXPECT_FALSE( ImportedAssetStore::hasReferencedOutputs( mesh, slotText ) );
-    SW_EXPECT_TRUE( FileUtil::removeDirectory( root ).has_value() );
+    SW_EXPECT_TRUE( FileUtil::removeFolder( root ).has_value() );
 }
 
 /**
@@ -280,7 +280,7 @@ SW_TEST_CASE( ImportedAssetStoreTest, RemovesOnlyUnreferencedFiles )
     SW_EXPECT_TRUE( listProblem.empty() );
     SW_EXPECT_TRUE( FileUtil::exists( kept ) );
     SW_EXPECT_FALSE( FileUtil::exists( stale ) );
-    SW_EXPECT_TRUE( FileUtil::removeDirectory( root ).has_value() );
+    SW_EXPECT_TRUE( FileUtil::removeFolder( root ).has_value() );
 }
 
 /**
@@ -308,7 +308,7 @@ SW_TEST_CASE( ImportedAssetStoreTest, StoresOfDomainsWithoutSourcesAreSwept )
     SW_EXPECT_EQUAL( uint32{ 1 }, ImportedAssetStore::removeUnreferenced( listDomain, listProblem ) );
     SW_EXPECT_FALSE( FileUtil::exists( common ) );
     SW_EXPECT_TRUE( listProblem.empty() );
-    SW_EXPECT_TRUE( FileUtil::removeDirectory( root ).has_value() );
+    SW_EXPECT_TRUE( FileUtil::removeFolder( root ).has_value() );
 }
 
 /**

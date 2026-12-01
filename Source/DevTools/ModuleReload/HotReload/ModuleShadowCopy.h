@@ -66,8 +66,8 @@ namespace sw
 {
     /**
      * @struct ModuleShadowCopy
-     * @brief 섀도 복사본 파일을 만들고 지웁니다. 복사본은 실행 뿌리 아래 이 프로세스의 폴더(`getCopyDirectory`)에 `<모듈>_<번호>` 이름으로 둡니다.
-     * @details 원본을 한 번 읽어 엔진 ABI 다이제스트와 지연 import 를 대조하고, 세대 이름을 붙여(`ModuleLibraryPatch`) 이 프로세스의 섀도 폴더(`ModuleShadowCopy::getCopyDirectory`)에 씁니다.
+     * @brief 섀도 복사본 파일을 만들고 지웁니다. 복사본은 실행 뿌리 아래 이 프로세스의 폴더(`getCopyFolder`)에 `<모듈>_<번호>` 이름으로 둡니다.
+     * @details 원본을 한 번 읽어 엔진 ABI 다이제스트와 지연 import 를 대조하고, 세대 이름을 붙여(`ModuleLibraryPatch`) 이 프로세스의 섀도 폴더(`ModuleShadowCopy::getCopyFolder`)에 씁니다.
      *          Windows 는 복사본마다 제 폴더(`<모듈>_<번호>/<세대 이름>.dll`)를 쓰고, 리눅스는 파일 하나(`<모듈>_<번호>.so`)입니다.
      *          복사본 이름의 일련번호와 세대 번호는 프로세스 하나에 하나씩 오릅니다.
      */
@@ -82,13 +82,13 @@ namespace sw
          *          같은 뿌리에서 pid 가 다시 쓰여도 겹치지 않는다: 동시에 살아 있는 두 프로세스는 pid 가 다르고, 앞 프로세스는 이미 끝나 사본이 매핑돼 있지 않으므로
          *          새 프로세스의 매니저가 시작할 때 `removeCopies` 로 지우고(못 지워도 쓰기가 덮는다) 번호를 1 부터 다시 쓴다.
          */
-        static AbsolutePath getCopyDirectory();
+        static AbsolutePath getCopyFolder();
 
         /**
-         * @brief @p directoryPath 아래의 복사본(파일 · Windows 의 복사본 폴더 · 디버그 심볼 · 쓰다 만 임시 파일)을 지우고, 지운 수를 반환합니다.
+         * @brief @p folderPath 아래의 복사본(파일 · Windows 의 복사본 폴더 · 디버그 심볼 · 쓰다 만 임시 파일)을 지우고, 지운 수를 반환합니다.
          * @details 아직 올라와 있는 복사본은 OS 가 지우기를 거절하므로(Windows) 남는다 — 실행 뿌리째 주인이 거둔다.
          */
-        static uint32 removeCopies( const AbsolutePath& directoryPath );
+        static uint32 removeCopies( const AbsolutePath& folderPath );
 
         /**
          * @brief 라이브러리 옆에 있는 디버그 심볼 파일의 경로를 반환합니다(섀도 복사본의 심볼 위치).

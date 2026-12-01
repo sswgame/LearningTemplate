@@ -205,7 +205,7 @@ namespace sw::editor
         for ( const string& domain : listDomain )
         {
             const AbsolutePath folder = contentRoot.join( domain );
-            if ( FileUtil::isDirectory( folder.join( kModelFolderName ).join( kStoreFolderName ) ) )
+            if ( FileUtil::isFolder( folder.join( kModelFolderName ).join( kStoreFolderName ) ) )
                 VectorUtil::addUnique( inoutListDomainFolder, folder );
         }
         return bListed;
@@ -217,7 +217,7 @@ namespace sw::editor
         for ( const AbsolutePath& domainFolder : listDomainFolder )
         {
             const AbsolutePath store = domainFolder.join( kModelFolderName ).join( kStoreFolderName );
-            if ( FileUtil::isDirectory( store ) == false )
+            if ( FileUtil::isFolder( store ) == false )
                 continue;
             // 같은 도메인의 임포트 결과(`<x>/models/**`)가 가리키는 파일만 남긴다. 손 데이터는 저장소를 직접 가리키지 않는다(키가 내용과 함께 바뀐다) — 셋의 이름으로 찾는다.
             vector<AbsolutePath> listResult;

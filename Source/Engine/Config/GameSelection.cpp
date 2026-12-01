@@ -31,7 +31,7 @@ namespace sw
                     return string{ config::kShippingGameName };
 
                 string             text;
-                const AbsolutePath path = DynamicLibrary::getModuleDirectory().join( config::kFileActiveGame );
+                const AbsolutePath path = DynamicLibrary::getModuleFolder().join( config::kFileActiveGame );
                 if ( FileUtil::readTextFile( path, text ).has_value() == false )
                     return {};
                 return string{ StringUtil::trim( text ) };

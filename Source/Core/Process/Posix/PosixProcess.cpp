@@ -319,7 +319,7 @@ namespace sw
          *          뮤텍스는 통째로 복사되므로, 다른 스레드가 잡고 있던 락(로거의 락이 대표적이다)은 영원히 잠긴 채로 남는다.
          *          여기서 로그를 찍거나 할당을 하면 그대로 멈춘다.
          */
-        [[noreturn]] void runLaunchedChild( const int32 ( &arrPipeFd )[2], const int32 ( &arrInputFd )[2], int32 errorFd, int32 descriptorMax, const utf8* pWorkingDirectory,
+        [[noreturn]] void runLaunchedChild( const int32 ( &arrPipeFd )[2], const int32 ( &arrInputFd )[2], int32 errorFd, int32 descriptorMax, const utf8* pWorkingFolder,
                                             const PosixExecImage& image, pid_t endWithParentPid )
         {
         #if defined( SW_PLATFORM_LINUX ) || defined( SW_PLATFORM_ANDROID )
@@ -354,7 +354,7 @@ namespace sw
             // 멈춘다. 자식만 죽이면 손자는 계속 돌면서 파이프를 붙들고 있다.
             setpgid( 0, 0 );
 
-            if ( pWorkingDirectory != nullptr && chdir( pWorkingDirectory ) != 0 )
+            if ( pWorkingFolder != nullptr && chdir( pWorkingFolder ) != 0 )
                 exitWithExecError( errorFd );
 
             execImage( image );
@@ -424,9 +424,9 @@ namespace sw
         PosixExecImage image;
         if ( preparePosixExec( command, image ) == false || prepareEnvironmentOverride( params._listEnvironment, image ) == false )
             return false;
-        const string commandLine       = command.toCommandLine(); // 로그용
-        const utf8*  pCommand          = commandLine.c_str();
-        const utf8*  pWorkingDirectory = params._workingDirectory.empty() ? nullptr : params._workingDirectory.c_str();
+        const string commandLine    = command.toCommandLine(); // 로그용
+        const utf8*  pCommand       = commandLine.c_str();
+        const utf8*  pWorkingFolder = params._workingFolder.empty() ? nullptr : params._workingFolder.c_str();
 
         int32 arrPipeFd[2];
         int32 arrInputFd[2];
@@ -458,7 +458,7 @@ namespace sw
         if ( childPid == 0 )
         {
             close( arrErrorFd[0] );
-            runLaunchedChild( arrPipeFd, arrInputFd, arrErrorFd[1], descriptorMax, pWorkingDirectory, image, endWithParentPid );
+            runLaunchedChild( arrPipeFd, arrInputFd, arrErrorFd[1], descriptorMax, pWorkingFolder, image, endWithParentPid );
         }
 
         // ---- 부모 ----
@@ -518,10 +518,10 @@ namespace sw
         PosixExecImage image;
         if ( preparePosixExec( command, image ) == false )
             return nullopt;
-        const string commandLine       = command.toCommandLine(); // 로그용
-        const utf8*  pCommand          = commandLine.c_str();
-        const utf8*  pWorkingDirectory = params._workingDirectory.empty() ? nullptr : params._workingDirectory.c_str();
-        const int32  descriptorMax     = getDescriptorLimit();
+        const string commandLine    = command.toCommandLine(); // 로그용
+        const utf8*  pCommand       = commandLine.c_str();
+        const utf8*  pWorkingFolder = params._workingFolder.empty() ? nullptr : params._workingFolder.c_str();
+        const int32  descriptorMax  = getDescriptorLimit();
 
         int32 arrErrorFd[2];
         if ( openExecErrorPipe( arrErrorFd ) == false )
@@ -575,7 +575,7 @@ namespace sw
             }
             closeDescriptorsAboveStandardInChild( descriptorMax, arrErrorFd[1] );
 
-            if ( pWorkingDirectory != nullptr && chdir( pWorkingDirectory ) != 0 )
+            if ( pWorkingFolder != nullptr && chdir( pWorkingFolder ) != 0 )
                 exitWithExecError( arrErrorFd[1] );
             execv( image._path.c_str(), const_cast<utf8* const*>( image._listArgumentPointer.data() ) );
             exitWithExecError( arrErrorFd[1] );

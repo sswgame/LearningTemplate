@@ -60,7 +60,7 @@ namespace sw::editor
          *          여기에 있다. 사람이 고쳐서 커밋하는 `Config/` 와 나눈다. 언리얼의 `Saved/`, 유니티의 `UserSettings/` 와 같다.
          * @return 디스크 경로 형식입니다(I/O 에 그대로 넘기고 `join` 으로 잇는다).
          */
-        [[nodiscard]] static AbsolutePath getEditorStateDirectory();
+        [[nodiscard]] static AbsolutePath getEditorStateFolder();
 
         /**
          * @brief Saved/Editor 아래 상태 파일의 절대 경로를 반환합니다.

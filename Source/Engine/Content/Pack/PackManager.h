@@ -163,22 +163,22 @@ namespace sw
 
         /**
          * @brief 디렉터리 안의 .pack 파일을 훑어 표준 우선순위로 마운트하고, 패치 목록(`*.packpatch.xml`)이 있으면 그 패치를 사슬 순서로 적용합니다.
-         * @param packsDirectory .pack 파일들이 있는 디렉터리(예: "Bin/Packs")
+         * @param packsFolder .pack 파일들이 있는 디렉터리(예: "Bin/Packs")
          * @return 팩을 하나 이상 마운트하면 true 입니다.
          * @details 패치 목록이 가리키는 팩은 기본 팩으로 마운트하지 않는다. 설치된 빌드는 같은 폴더의 `PackBuildRecord::kFileName` 이 밝히고, 거기서 이어지는 패치를
          *          모두 적용한다(`mountPatchChain`). 목록을 못 읽거나 · 빌드 기록이 없거나 · 사슬이 끊기거나 갈리거나 · 패치 팩이 없으면 이 호출이 마운트한 팩을 모두 해제하고 false 다 —
          *          패치가 덜 적용된 채 돌지 않는다.
          */
-        bool scanAndMountPacks( const AbsolutePath& packsDirectory );
+        bool scanAndMountPacks( const AbsolutePath& packsFolder );
         /**
          * @brief `scanAndMountPacks` 가 읽은 청크 목록(도메인마다의 `packchunks.<도메인>.xml` 을 모두 합친 것)입니다. 목록 파일이 없는 폴더면 빈 목록이다(미루는 청크가 없다).
          * @details 목록에 든 팩은 기동 때 마운트하지 않았다 — 씬을 열 때 `PackChunkLoader` 가 마운트한다.
          */
         const PackChunkManifest& getChunkManifest() const { return _chunkManifest; }
         /** @brief `scanAndMountPacks` 가 훑은 팩 폴더입니다(아직 훑지 않았으면 빈 글). */
-        const AbsolutePath& getPacksDirectory() const { return _packsDirectory; }
+        const AbsolutePath& getPacksFolder() const { return _packsFolder; }
         /** @brief 팩 폴더의 파일 @p fileName(이름)의 경로입니다. 콘텐츠 소스(`IContentFileSource::getCurrent`)가 이 경로로 찾는다. 팩 폴더를 아직 훑지 않았으면 빈 경로다. */
-        [[nodiscard]] AbsolutePath makePackPath( string_view fileName ) const { return _packsDirectory.join( fileName ); }
+        [[nodiscard]] AbsolutePath makePackPath( string_view fileName ) const { return _packsFolder.join( fileName ); }
 
         /**
          * @brief 패치 목록의 서명을 마운트 전에 확인하게 합니다. `scanAndMountPacks` 보다 먼저, 기동 스레드에서 한 번 부릅니다.
@@ -232,7 +232,7 @@ namespace sw
         Subscription                         _trustRetiring;  ///< 제공자가 내려가기 전의 알림(`onTrustProviderRetiring`)
         uint8                                _bTrustRetired;  ///< 서명을 보는 채널의 제공자가 내려갔다 — 더는 확인할 수 없다
         PackChunkManifest                    _chunkManifest;  ///< 기동 스레드가 `scanAndMountPacks` 에서 한 번 읽는다 — 그 뒤로는 읽기만 한다
-        AbsolutePath                         _packsDirectory; ///< 같다. 받는 청크(`PackChunkLoader`)가 이 폴더에 쓰므로 쓰기 형식이다
+        AbsolutePath                         _packsFolder;    ///< 같다. 받는 청크(`PackChunkLoader`)가 이 폴더에 쓰므로 쓰기 형식이다
 
         SW_SUBSYSTEM_SLOT( PackManager, Optional );
     };

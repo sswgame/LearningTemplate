@@ -1329,7 +1329,7 @@ SW_TEST_CASE( RenderPipelineAssetTest, BlendDeclarationsFollowTheRules )
     RenderPipelineAsset asset;
     SW_REQUIRE_TRUE( RenderPipelineTestUtil::loadMeshState( asset, "_bEnableDepthWrite=\"false\" _blendPreset=\"Additive\"" ) );
     const BlendTargetState& additive = asset.getGraphPass()[0]._resolvedRenderState._arrBlendTarget[3];
-    SW_EXPECT_TRUE( additive._dstColor == BlendFactor::One );
+    SW_EXPECT_TRUE( additive._destinationColor == BlendFactor::One );
     SW_EXPECT_TRUE( additive._bEnableBlend == SW_TRUE );
     SW_EXPECT_FALSE( RenderPipelineTestUtil::loadMeshState( asset, "_blendPreset=\"Plasma\"" ) );
 
@@ -1345,14 +1345,14 @@ SW_TEST_CASE( RenderPipelineAssetTest, BlendDeclarationsFollowTheRules )
             xml.clear();
         return xml;
     };
-    constexpr string_view kTarget = "<BlendTargetState _bEnableBlend=\"true\" _srcColor=\"One\" _dstColor=\"One\" _colorWriteMask=\"RGB\"/>";
+    constexpr string_view kTarget = "<BlendTargetState _bEnableBlend=\"true\" _sourceColor=\"One\" _destinationColor=\"One\" _colorWriteMask=\"RGB\"/>";
     SW_REQUIRE_TRUE( RenderPipelineTestUtil::load( asset, makeWithTargets( "", kTarget ) ) );
     SW_EXPECT_TRUE( asset.getGraphPass()[0]._resolvedRenderState._arrBlendTarget[2]._colorWriteMask == ColorWriteMask::RGB ); // 하나면 모든 타깃이다
     SW_EXPECT_FALSE( RenderPipelineTestUtil::load( asset, makeWithTargets( "_blendPreset=\"Opaque\"", kTarget ) ) );
     StringBuilder<constant::buffer::kMax256> twoTargets;
     twoTargets.appendFormat( "%#%#", kTarget, kTarget );
     SW_EXPECT_FALSE( RenderPipelineTestUtil::load( asset, makeWithTargets( "", twoTargets.view() ) ) ); // 컬러 출력은 하나다
-    SW_EXPECT_FALSE( RenderPipelineTestUtil::load( asset, makeWithTargets( "", "<BlendTargetState _bEnableBlend=\"true\" _srcAlpha=\"SrcColor\"/>" ) ) );
+    SW_EXPECT_FALSE( RenderPipelineTestUtil::load( asset, makeWithTargets( "", "<BlendTargetState _bEnableBlend=\"true\" _sourceAlpha=\"SrcColor\"/>" ) ) );
 }
 
 /** @brief [RenderPipelineAssetTest] 스텐실은 깊이 첨부가 있어야 하고, 스텐실 칸은 PSO 값까지 간다 */
@@ -2096,7 +2096,7 @@ SW_TEST_CASE( RenderPipelineAssetTest, FramePassAccessesFollowTheRules )
     SW_EXPECT_TRUE( findAccess( "CullResults" )._access == RenderGraphAccess::UnorderedAccess );
     SW_EXPECT_TRUE( findAccess( "CullArgs" )._access == RenderGraphAccess::IndirectArgs );
     SW_EXPECT_TRUE( findAccess( "HZB" )._access == RenderGraphAccess::CopySource );
-    SW_EXPECT_TRUE( findAccess( "Readback" )._access == RenderGraphAccess::CopyDest );
+    SW_EXPECT_TRUE( findAccess( "Readback" )._access == RenderGraphAccess::CopyDestination );
 }
 
 /**

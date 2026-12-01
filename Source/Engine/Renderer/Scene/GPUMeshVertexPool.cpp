@@ -36,17 +36,17 @@ namespace sw
 
     RHISubmitResult GPUMeshVertexPool::queueMeshFill( IRHIDevice& device, const Mesh& mesh, uint32 firstVertex, uint32 vertexCapacity )
     {
-        const uint32          count           = mesh.getDrawVertexCount();
-        const uint32          attributeStride = constant::render::getMeshAttributeStride( _format );
-        const uint64          dstPosition     = static_cast<uint64>( firstVertex ) * constant::render::kMeshPositionStride;
-        const uint64          dstAttribute    = RHIMeshVertexStreams::computeAttributeOffset( vertexCapacity ) + static_cast<uint64>( firstVertex ) * attributeStride;
-        const MeshRenderData& proxy           = mesh.getRenderData();
+        const uint32          count                = mesh.getDrawVertexCount();
+        const uint32          attributeStride      = constant::render::getMeshAttributeStride( _format );
+        const uint64          destinationPosition  = static_cast<uint64>( firstVertex ) * constant::render::kMeshPositionStride;
+        const uint64          destinationAttribute = RHIMeshVertexStreams::computeAttributeOffset( vertexCapacity ) + static_cast<uint64>( firstVertex ) * attributeStride;
+        const MeshRenderData& proxy                = mesh.getRenderData();
         if ( proxy.isRHIValid() )
         {
             // GPU 원본 — 렌더 프록시 버퍼는 [위치 구간(그릴 정점 수 칸)][속성 구간] 이다(`Mesh::getAttributeStreamOffset`). CPU 정점을 읽지 않는다(R-15).
             const RHIBufferHandle source = proxy.getVertexBuffer();
-            _listPendingCopy.push_back( PendingCopy{ _vertexBuffer._buffer, dstPosition, source, 0, static_cast<uint64>( count ) * constant::render::kMeshPositionStride, firstVertex } );
-            _listPendingCopy.push_back( PendingCopy{ _vertexBuffer._buffer, dstAttribute, source, mesh.getAttributeStreamOffset(), static_cast<uint64>( count ) * attributeStride, firstVertex } );
+            _listPendingCopy.push_back( PendingCopy{ _vertexBuffer._buffer, destinationPosition, source, 0, static_cast<uint64>( count ) * constant::render::kMeshPositionStride, firstVertex } );
+            _listPendingCopy.push_back( PendingCopy{ _vertexBuffer._buffer, destinationAttribute, source, mesh.getAttributeStreamOffset(), static_cast<uint64>( count ) * attributeStride, firstVertex } );
             return RHISubmitResult::Accepted;
         }
         // 프록시가 없는 동적 메시(프레임마다 새 메시, 예: 천). CPU 정점을 쥔 메시만 여기 온다(절차 메시는 CPU 정점을 놓지 않는다). GPU 전용 버퍼라 스테이징으로 올린다.
@@ -59,8 +59,8 @@ namespace sw
         _listScratchByte.resize( RHIMeshVertexStreams::computeBufferBytes( _format, count ) );
         writeDrawVertices( mesh, 0, count );
         const RHIBufferCopyRegion arrRegion[2] = {
-            RHIBufferCopyRegion{                                                    0,  static_cast<uint32>( dstPosition ), count * constant::render::kMeshPositionStride},
-            RHIBufferCopyRegion{RHIMeshVertexStreams::computeAttributeOffset( count ), static_cast<uint32>( dstAttribute ),                       count * attributeStride},
+            RHIBufferCopyRegion{                                                    0,  static_cast<uint32>( destinationPosition ), count * constant::render::kMeshPositionStride},
+            RHIBufferCopyRegion{RHIMeshVertexStreams::computeAttributeOffset( count ), static_cast<uint32>( destinationAttribute ),                       count * attributeStride},
         };
         return device.updateBufferRegions( _vertexBuffer._buffer, _listScratchByte.data(), arrRegion, 2 );
     }
@@ -91,8 +91,8 @@ namespace sw
         for ( const PendingCopy& copy : _listPendingCopy )
         {
             const RHIBufferTransition arrBefore[2] = {
-                RHIBufferTransition{     copy._source, RHIBufferState::CopySource},
-                RHIBufferTransition{copy._destination,   RHIBufferState::CopyDest}
+                RHIBufferTransition{     copy._source,      RHIBufferState::CopySource},
+                RHIBufferTransition{copy._destination, RHIBufferState::CopyDestination}
             };
             cmd.transitionBuffers( arrBefore, 2 );
             cmd.copyBufferRegion( copy._destination, copy._destinationOffset, copy._source, copy._sourceOffset, copy._sizeBytes );

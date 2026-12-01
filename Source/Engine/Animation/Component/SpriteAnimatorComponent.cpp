@@ -185,9 +185,9 @@ namespace sw
             _pNotifyListener->onAnimationNotifiesFired( frame );
         }
 
-        const AnimationPlayer& player    = _graphPlayer.getPlayer();
-        const int32            prevFrame = _currentFrame;
-        _currentFrame                    = _playable.findFrameAtTime( player.getCurrentTime() );
+        const AnimationPlayer& player        = _graphPlayer.getPlayer();
+        const int32            previousFrame = _currentFrame;
+        _currentFrame                        = _playable.findFrameAtTime( player.getCurrentTime() );
         if ( player.hasFinished() )
         {
             // 반복하지 않는 구간이 끝났고 그래프에 다음이 없다 — 마지막 프레임에서 멈춘다.
@@ -200,11 +200,11 @@ namespace sw
         const bool   bOnRate    = AnimationLODState::isOnUpdateFrame( frameIndex, _updatePhase, MathUtil::max( _lodState._updateRateDivisor, 1u ) );
         if ( _lodState._bVisible == SW_FALSE || bOnRate == false )
         {
-            if ( _currentFrame != prevFrame )
+            if ( _currentFrame != previousFrame )
                 _bFrameStale = SW_TRUE;
             return;
         }
-        if ( _currentFrame != prevFrame || _bFrameStale == SW_TRUE )
+        if ( _currentFrame != previousFrame || _bFrameStale == SW_TRUE )
             updateSpriteFrame();
         _bFrameStale = SW_FALSE;
         // 키는 프레임 사이에서도 보간된다 — 프레임이 그대로여도 매 틱 다시 읽는다.

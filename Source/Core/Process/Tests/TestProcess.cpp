@@ -264,7 +264,7 @@ SW_TEST_CASE( ProcessTest, DetachedLaunchReturnsWithoutWaiting )
     const sw::AbsolutePath releasePath = sw::test::makeScratchPath( "detached_release.txt" );
     // 셸 줄에 경로를 넣지 않는다 — 작업 폴더를 표식의 폴더로 두고 파일 이름만 쓴다(셸 인용을 이 테스트가 떠안지 않게).
     sw::ProcessParams params;
-    params._workingDirectory = sw::PathText::getDirectoryPart( markerPath.str() );
+    params._workingFolder = sw::PathText::getFolderPart( markerPath.str() );
     // 놓아 주기를 1 초 간격으로 10 번 본다(케이스 시한 30 초 안) — 그 안에 오지 않으면 timeout(분리 실행이 기다렸다는 뜻).
 #if defined( SW_PLATFORM_WINDOWS )
     const sw::ProcessCommand command = sw::ProcessCommand::fromSearchPath(

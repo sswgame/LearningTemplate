@@ -97,7 +97,7 @@ test('the SW profile on this repository: every macro call under Source is in the
         const directoryPath = listPending.pop();
         for (const dirent of fs.readdirSync(directoryPath, { withFileTypes: true })) {
             const entryPath = path.join(directoryPath, dirent.name);
-            if (dirent.isDirectory()) {
+            if (dirent.isFolder()) {
                 listPending.push(entryPath);
                 continue;
             }

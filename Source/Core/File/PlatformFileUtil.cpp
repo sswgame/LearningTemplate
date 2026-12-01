@@ -149,8 +149,8 @@ namespace sw
                         name.appendFormat( ".%#", attempt );
                     StringBuilder<constant::buffer::kMax1024> infoPath;
                     infoPath.appendFormat( "%#/info/%#.trashinfo", trashFolder, name.view() );
-                    StringBuilder<constant::buffer::kMax1024> destPath;
-                    destPath.appendFormat( "%#/files/%#", trashFolder, name.view() );
+                    StringBuilder<constant::buffer::kMax1024> destinationPath;
+                    destinationPath.appendFormat( "%#/files/%#", trashFolder, name.view() );
                     const int32 file = ::open( infoPath.c_str(), O_CREAT | O_EXCL | O_WRONLY | O_CLOEXEC, 0600 );
                     if ( file < 0 )
                     {
@@ -162,8 +162,8 @@ namespace sw
                     text.appendFormat( "[Trash Info]\nPath=%#\nDeletionDate=%#\n", PercentUtil::encode( path, &PercentUtil::isUnreservedOrSlash ), arrDate ); // freedesktop `.trashinfo` 의 Path 는 URL 퍼센트 인코딩이다
                     const bool bWritten = ::write( file, text.c_str(), text.size() ) == static_cast<ssize_t>( text.size() );
                     ::close( file );
-                    const bool bNameTaken = ::access( destPath.c_str(), F_OK ) == 0; // rename 은 있는 파일을 덮어쓴다
-                    if ( bWritten && bNameTaken == false && ::rename( path.c_str(), destPath.c_str() ) == 0 )
+                    const bool bNameTaken = ::access( destinationPath.c_str(), F_OK ) == 0; // rename 은 있는 파일을 덮어쓴다
+                    if ( bWritten && bNameTaken == false && ::rename( path.c_str(), destinationPath.c_str() ) == 0 )
                         return true;
                     ::unlink( infoPath.c_str() );
                     if ( bWritten == false || bNameTaken == false )
@@ -413,18 +413,18 @@ namespace sw
 #endif
     }
 
-    bool PlatformFileUtil::flushDirectoryToStorage( const DiskPath& directoryPath )
+    bool PlatformFileUtil::flushFolderToStorage( const DiskPath& folderPath )
     {
-        if ( directoryPath.empty() )
+        if ( folderPath.empty() )
             return false;
 #if defined( SW_PLATFORM_WINDOWS )
         return true;
 #elif defined( SW_PLATFORM_POSIX )
-        const int32 directoryFd = ::open( directoryPath.c_str(), O_RDONLY | O_DIRECTORY | O_CLOEXEC );
-        if ( directoryFd < 0 )
+        const int32 folderFd = ::open( folderPath.c_str(), O_RDONLY | O_DIRECTORY | O_CLOEXEC );
+        if ( folderFd < 0 )
             return false;
-        const bool bSynced = ::fsync( directoryFd ) == 0;
-        ::close( directoryFd );
+        const bool bSynced = ::fsync( folderFd ) == 0;
+        ::close( folderFd );
         return bSynced;
 #else
     #error "Unsupported platform"

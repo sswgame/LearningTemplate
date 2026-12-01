@@ -1057,9 +1057,9 @@ namespace sw
             return true;
         }
 
-        const string fullBody = ( _stateFormat == SerializeFormat::JSON ) ? _stateData : convertState( SerializeFormat::JSON );
-        string       jsonStr  = PrefabAssetInternal::makeBodyWithoutDefaults( *this, fullBody, SerializeFormat::JSON );
-        if ( jsonStr.empty() )
+        const string fullBody   = ( _stateFormat == SerializeFormat::JSON ) ? _stateData : convertState( SerializeFormat::JSON );
+        string       jsonString = PrefabAssetInternal::makeBodyWithoutDefaults( *this, fullBody, SerializeFormat::JSON );
+        if ( jsonString.empty() )
         {
             // 상태를 읽지 못했다(타입이 빠진 본문 등). 로더가 읽을 수 없는 파일을 쓰지 않는다 — XML 로는 그대로 저장할 수 있다.
             SW_LOG_ERROR_ID( "PrefabAsset.PrefabStateCouldNot", "Prefab '%#' state could not be converted to JSON; nothing written: %#", _name, absPath.str() );
@@ -1068,7 +1068,7 @@ namespace sw
         if ( _listNestedInstance.empty() == false )
         {
             JSONDocument doc;
-            if ( doc.parse( jsonStr ) == false || doc.getRoot().isObject() == false )
+            if ( doc.parse( jsonString ) == false || doc.getRoot().isObject() == false )
             {
                 SW_LOG_ERROR_ID( "PrefabAsset.PrefabStateNotJSON", "Prefab '%#' state is not a JSON object; nothing written: %#", _name, absPath.str() );
                 return false;
@@ -1081,10 +1081,10 @@ namespace sw
                                  nestedText.error().detail(), absPath.str() );
                 return false;
             }
-            jsonStr = *nestedText;
+            jsonString = *nestedText;
         }
 
-        const bool writeOk = FileUtil::writeFile( absPath, reinterpret_cast<const uint8*>( jsonStr.data() ), jsonStr.size() ).has_value();
+        const bool writeOk = FileUtil::writeFile( absPath, reinterpret_cast<const uint8*>( jsonString.data() ), jsonString.size() ).has_value();
         if ( writeOk == false )
         {
             SW_LOG_ERROR_ID( "PrefabAsset.FailedWritePrefabJSON", "Failed to write prefab JSON: %#", absPath.str() );

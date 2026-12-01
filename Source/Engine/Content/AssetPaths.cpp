@@ -186,7 +186,7 @@ namespace sw
                      PathText::tryMakePathUnderRoot( table._contentRootFolderPath.str(), root.str(), underContent ) == false )
                     return {};
                 const AbsolutePath cooked = table._cookedOverlayFolder.join( PathText::normalizeSeparators( underContent ) ).join( key );
-                return FileUtil::exists( cooked ) && FileUtil::isDirectory( cooked ) == false ? cooked : AbsolutePath{};
+                return FileUtil::exists( cooked ) && FileUtil::isFolder( cooked ) == false ? cooked : AbsolutePath{};
             }
 
             /** @brief @p root 아래 도메인의 디스크 폴더입니다. 없으면 빈 경로입니다(새 표를 짓는 동안 그 표의 루트로 푼다). */
@@ -195,7 +195,7 @@ namespace sw
                 if ( root.empty() || domainName.empty() )
                     return {};
                 AbsolutePath domainDir = root.join( domainName );
-                return FileUtil::isDirectory( domainDir ) ? domainDir : AbsolutePath{};
+                return FileUtil::isFolder( domainDir ) ? domainDir : AbsolutePath{};
             }
 
             /** @brief @p root 와 우선순위 @p listPriority 로 검색 루트 목록을 짓습니다(디스크를 본다 — 잠금 밖에서 부른다). */
@@ -419,7 +419,7 @@ namespace sw
                     const string   rest  = key.getSuffixAfterComponent( constant::path::kGamePack );
                     const size_t   slash = rest.find( '/' );
                     DomainLocation location{ contentRoot.join( constant::path::kGamePack ).join( rest.substr( 0, slash ) ), slash == string::npos ? string{} : rest.substr( slash + 1 ) };
-                    if ( FileUtil::isDirectory( location._root ) == false )
+                    if ( FileUtil::isFolder( location._root ) == false )
                         return nullopt;
                     return location;
                 }
@@ -430,7 +430,7 @@ namespace sw
                 if ( bBareDomain )
                 {
                     DomainLocation location{ contentRoot.join( lowerRel ), {} };
-                    if ( FileUtil::isDirectory( location._root ) )
+                    if ( FileUtil::isFolder( location._root ) )
                         return location;
                 }
                 const size_t firstSlash = lowerRel.find( '/' );
@@ -440,7 +440,7 @@ namespace sw
                     if ( domain.find( ':' ) == string_view::npos )
                     {
                         DomainLocation location{ contentRoot.join( domain ), string( lowerRel.substr( firstSlash + 1 ) ) };
-                        if ( FileUtil::isDirectory( location._root ) )
+                        if ( FileUtil::isFolder( location._root ) )
                             return location;
                     }
                 }
@@ -613,7 +613,7 @@ namespace sw
      * @details 거르지 않으면 `engine/../../x` 같은 id 가 도메인 루트에 붙어 루트 밖 파일을 읽는다(언리얼은 경로를 가상
      *          경로 · 팩 마운트 지점 안으로 가둔다). 저장소의 데이터 · 코드에는 `..` 를 쓰는 id 가 없다.
      */
-    bool AssetPaths::hasParentDirectoryComponent( string_view path )
+    bool AssetPaths::hasParentFolderComponent( string_view path )
     {
         size_t start{ 0 };
         while ( start <= path.size() )
@@ -671,7 +671,7 @@ namespace sw
         SW_LOG_INFO_ID( "AssetPaths.RootFolder", "RootFolder : %#", rootPath.str() );
         // Content/ 최상위 루트. 모든 도메인은 이 아래에서 이름으로 푼다.
         // 패키지에는 `Content` 가 없다(팩만) - 그때 느슨한 콘텐츠 루트는 비어 있다.
-        const AbsolutePath contentRootFolderPath = FileUtil::isDirectory( ProcessRoots::get()._content ) ? ProcessRoots::get()._content : AbsolutePath{};
+        const AbsolutePath contentRootFolderPath = FileUtil::isFolder( ProcessRoots::get()._content ) ? ProcessRoots::get()._content : AbsolutePath{};
 
         vector<string> listSearchPriority = AssetPathsInternal::getTable( *_pState )._listSearchPriority;
         if ( listSearchPriority.empty() )
@@ -710,7 +710,7 @@ namespace sw
     {
         // 에셋 id 만 받는다 - 디스크 경로를 받아 있으면 그대로 돌려주던 길은 "id 인가 디스크 경로인가" 를 추측하게 했다(디스크 경로는 `AbsolutePath::tryMake`).
         // 루트 밖으로 나가는 id 는 풀지 않는다(`readAssetCommon` 과 같은 규칙).
-        if ( assetID.empty() || PathText::isAbsolutePath( assetID ) || hasParentDirectoryComponent( assetID ) )
+        if ( assetID.empty() || PathText::isAbsolutePath( assetID ) || hasParentFolderComponent( assetID ) )
             return nullopt;
 
         State& state = *_pState;
@@ -746,7 +746,7 @@ namespace sw
     void AssetPaths::collectLooseFolders( string_view folderID, vector<DiskPath>& outListFolder ) const
     {
         outListFolder.clear();
-        if ( folderID.empty() || PathText::isAbsolutePath( folderID ) || hasParentDirectoryComponent( folderID ) )
+        if ( folderID.empty() || PathText::isAbsolutePath( folderID ) || hasParentFolderComponent( folderID ) )
             return;
         State&       state       = *_pState;
         const string lowerFolder = PathText::normalizePath( folderID ).str();
@@ -754,7 +754,7 @@ namespace sw
         {
             // 도메인이 정해진 id 는 폴더가 하나다 — 대소문자 처리까지 하는 `findLooseFile` 로 푼다.
             const optional<DiskPath> found = findLooseFile( folderID );
-            if ( found.has_value() && FileUtil::isDirectory( *found ) )
+            if ( found.has_value() && FileUtil::isFolder( *found ) )
                 outListFolder.push_back( *found );
             return;
         }
@@ -765,7 +765,7 @@ namespace sw
             AbsolutePath found = AssetPathsInternal::tryUnderRoot( root, lowerFolder );
             if ( found.empty() && rawFolder != lowerFolder )
                 found = AssetPathsInternal::tryUnderRoot( root, rawFolder );
-            if ( found.empty() == false && FileUtil::isDirectory( found ) )
+            if ( found.empty() == false && FileUtil::isFolder( found ) )
                 outListFolder.push_back( std::move( found ) );
         }
     }
@@ -873,7 +873,7 @@ namespace sw
             return false;
         }
         const AbsolutePath folder = diskFolder.empty() ? AbsolutePath{} : diskFolder.join( {} );
-        if ( folder.empty() || FileUtil::isDirectory( folder ) == false )
+        if ( folder.empty() || FileUtil::isFolder( folder ) == false )
         {
             SW_LOG_ERROR_ID( "AssetPaths.MountFolderMissing", "Cannot mount disk domain '%#' - '%#' is not an existing absolute folder", domainName, diskFolder.str() );
             return false;
@@ -1061,7 +1061,7 @@ namespace sw
     bool AssetPaths::collectGamePackDomains( const AbsolutePath& contentRoot, vector<string>& outListDomain )
     {
         const AbsolutePath gameRoot = contentRoot.join( constant::path::kGamePack );
-        if ( FileUtil::isDirectory( gameRoot ) == false )
+        if ( FileUtil::isFolder( gameRoot ) == false )
             return true;
         vector<AbsolutePath> listPackFolder;
         if ( FileUtil::collectFolders( gameRoot, listPackFolder, ScanDepth::TopOnly ) == false )

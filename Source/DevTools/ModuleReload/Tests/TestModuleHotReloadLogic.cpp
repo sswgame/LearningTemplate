@@ -101,17 +101,17 @@ SW_TEST_CASE( ModuleHotReloadLogicTest, CycleFailsSort )
 SW_TEST_CASE( ModuleHotReloadLogicTest, ShadowCopyNames )
 {
     SW_EXPECT_EQUAL( string( "SWGame_3" ), ModuleShadowCopy::makeCopyName( "SWGame", 3 ) );
-    SW_EXPECT_TRUE( PathText::isPathUnderRoot( ProcessRoots::get()._run.str(), ModuleShadowCopy::getCopyDirectory().str(), RootInclusion::ExcludeRoot ) );
+    SW_EXPECT_TRUE( PathText::isPathUnderRoot( ProcessRoots::get()._run.str(), ModuleShadowCopy::getCopyFolder().str(), RootInclusion::ExcludeRoot ) );
 
-    const AbsolutePath directory = test::makeScratchPath( "ShadowCopies" );
-    SW_REQUIRE_TRUE( FileUtil::ensureDirectoryExists( directory.join( "SWGame_1" ) ).has_value() );
-    SW_REQUIRE_TRUE( FileUtil::writeFile( directory.join( "SWGame_1/SWGame.g1.dll" ), "copy" ).has_value() );
-    SW_REQUIRE_TRUE( FileUtil::writeFile( directory.join( "SWGame_2.so" ), "copy" ).has_value() );
-    SW_EXPECT_EQUAL( 2u, ModuleShadowCopy::removeCopies( directory ) );
+    const AbsolutePath folder = test::makeScratchPath( "ShadowCopies" );
+    SW_REQUIRE_TRUE( FileUtil::ensureFolderExists( folder.join( "SWGame_1" ) ).has_value() );
+    SW_REQUIRE_TRUE( FileUtil::writeFile( folder.join( "SWGame_1/SWGame.g1.dll" ), "copy" ).has_value() );
+    SW_REQUIRE_TRUE( FileUtil::writeFile( folder.join( "SWGame_2.so" ), "copy" ).has_value() );
+    SW_EXPECT_EQUAL( 2u, ModuleShadowCopy::removeCopies( folder ) );
     vector<AbsolutePath> listLeft;
-    SW_EXPECT_TRUE( FileUtil::collectFiles( directory, "", listLeft, ScanDepth::Recursive ) );
+    SW_EXPECT_TRUE( FileUtil::collectFiles( folder, "", listLeft, ScanDepth::Recursive ) );
     SW_EXPECT_TRUE( listLeft.empty() );
-    SW_EXPECT_EQUAL( 0u, ModuleShadowCopy::removeCopies( directory.join( "Missing" ) ) );
+    SW_EXPECT_EQUAL( 0u, ModuleShadowCopy::removeCopies( folder.join( "Missing" ) ) );
 }
 
 namespace

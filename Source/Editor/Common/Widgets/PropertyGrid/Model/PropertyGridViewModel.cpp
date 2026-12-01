@@ -600,7 +600,7 @@ namespace sw::editor
         {
             // 확장(`IPropertyDrawer`)이 맡는 타입 — 값은 글로 넘긴다(확장이 자기 형식으로 읽는다).
             row._kind             = PropertyRowKind::Text;
-            const void* pAssetRef = PropertyGridViewModelInternal::isAssetReference( prop._typeName ) ? prop.getValuePtr<void>( instance.get() ) : nullptr;
+            const void* pAssetRef = PropertyGridViewModelInternal::isAssetReference( prop._typeName ) ? prop.getValuePointer<void>( instance.get() ) : nullptr;
             row._valueText        = pAssetRef != nullptr ? PropertyGridViewModelInternal::formatValueText( pAssetRef, prop._typeName )
                                                          : PropertySerializer::formatPropertyText( prop, instance, SerializeContext::getDefault( SerializePurpose::Authoring ) );
             row._bAssetPath       = prop._metadata->_bAssetPath;
@@ -612,7 +612,7 @@ namespace sw::editor
         if ( pEnumInfo != nullptr )
         {
             // enum 의 실제 크기(`EnumInfo::_size` 와 부호)로 읽는다. 항상 int32 로 읽으면 이웃 바이트가 섞여 멀쩡한 값이 "<Unknown>" 으로 보인다.
-            const void* pEnumMemory = prop.getValuePtr<void>( instance.get() );
+            const void* pEnumMemory = prop.getValuePointer<void>( instance.get() );
             if ( pEnumMemory == nullptr )
                 return;
             row._kind      = pEnumInfo->_bIsBitFlag ? PropertyRowKind::BitFlagEnum : PropertyRowKind::Enum;
@@ -633,7 +633,7 @@ namespace sw::editor
         if ( prop._bIsContainer && prop._containerWrapper != nullptr )
         {
             // 모든 분기가 무언가를 보인다. 아무것도 보이지 않으면 값이 비었는지, 그리지 못하는 것인지 화면만 보고는 구분할 수 없다.
-            void* pContainer = prop.getRawPtr( instance.get() );
+            void* pContainer = prop.getRawPointer( instance.get() );
             if ( pContainer == nullptr )
             {
                 fixed_string<constant::buffer::kMax256> text;
@@ -682,7 +682,7 @@ namespace sw::editor
                 row._valueText = Internal::makeNoInspectorText( prop );
                 return;
             }
-            if ( prop.getRawPtr( instance.get() ) == nullptr )
+            if ( prop.getRawPointer( instance.get() ) == nullptr )
                 return;
             row._kind = PropertyRowKind::Struct;
             fixed_string<constant::buffer::kMax128> header;
@@ -712,7 +712,7 @@ namespace sw::editor
         if ( prop._bIsContainer == false || prop._containerWrapper == nullptr )
         {
             const TypeInfo* pFieldType = getTypeRegistry().findType( prop._typeName );
-            void*           pNestedPtr = prop.getRawPtr( instance.get() );
+            void*           pNestedPtr = prop.getRawPointer( instance.get() );
             if ( pFieldType == nullptr || pNestedPtr == nullptr )
                 return;
             pFieldType->forEachProperty( [&]( const PropertyInfo& nestedProp )
@@ -730,7 +730,7 @@ namespace sw::editor
             return;
         }
 
-        void* const pContainer = prop.getRawPtr( instance.get() );
+        void* const pContainer = prop.getRawPointer( instance.get() );
         if ( pContainer == nullptr )
             return;
         // 원소 위젯도 같은 규칙을 받아야 한다. `ReadOnly` 가 단추만 가리면 `ReadOnly` 컨테이너의 원소가 그대로 편집된다.
@@ -766,17 +766,17 @@ namespace sw::editor
         if ( pSeq->allowsInPlaceElementWrite() == false )
         {
             // 원소는 글 입력란이다. 고치면 컨테이너 행 번호로 지우고 다시 넣는다(원소가 곧 정렬 키라 제자리에 쓰면 트리가 깨진다).
-            for ( size_t elemIndex = 0; elemIndex < count; ++elemIndex )
+            for ( size_t elementIndex = 0; elementIndex < count; ++elementIndex )
             {
-                PropertyValueRow& element = appendRow( outState, PropertyRowKind::KeyedElement, childDepth, Hash::compute<HashAlgorithm::Local>( parentKey, static_cast<uint64>( elemIndex ) ) );
+                PropertyValueRow& element = appendRow( outState, PropertyRowKind::KeyedElement, childDepth, Hash::compute<HashAlgorithm::Local>( parentKey, static_cast<uint64>( elementIndex ) ) );
                 RowBinding&       bind    = _listBinding.back();
                 bind._instance            = instance;
                 bind._pProp               = &prop;
                 bind._rootRowID           = rootRowID;
                 bind._parentRowID         = rowID; // 값 자리가 컨테이너 행과 같다 — 경로 마디가 없다(`_child` 는 None)
                 element._parentRowID      = rowID;
-                element._ordinal          = static_cast<uint32>( elemIndex );
-                element._valueText        = Internal::formatValueText( pSeq->getElementConst( pContainer, elemIndex ), prop._elementTypeName );
+                element._ordinal          = static_cast<uint32>( elementIndex );
+                element._valueText        = Internal::formatValueText( pSeq->getElementConst( pContainer, elementIndex ), prop._elementTypeName );
                 element._typeName         = prop._elementTypeName;
                 element._propName         = prop._name;
                 element._bRemovable       = bReadOnly ? SW_FALSE : SW_TRUE;
@@ -786,24 +786,24 @@ namespace sw::editor
             return;
         }
 
-        const PropertyInfo& elemProp = appendElementProperty( prop );
-        for ( size_t elemIndex = 0; elemIndex < count; ++elemIndex )
+        const PropertyInfo& elementProp = appendElementProperty( prop );
+        for ( size_t elementIndex = 0; elementIndex < count; ++elementIndex )
         {
-            void* pElem = pSeq->getElement( pContainer, elemIndex );
+            void* pElem = pSeq->getElement( pContainer, elementIndex );
             if ( pElem == nullptr )
                 continue;
             // 원소 프로퍼티는 오프셋 0 이라 원소의 값 주소가 곧 그 프로퍼티를 가진 객체 주소다.
             const uint32 childRowID = outState._rowCount;
-            appendValueRow( outState, MutableObjectAddress{ pElem }, elemProp, childDepth, rootRowID, Hash::compute<HashAlgorithm::Local>( parentKey, static_cast<uint64>( elemIndex ) ), PropertyRowChild::Element,
+            appendValueRow( outState, MutableObjectAddress{ pElem }, elementProp, childDepth, rootRowID, Hash::compute<HashAlgorithm::Local>( parentKey, static_cast<uint64>( elementIndex ) ), PropertyRowChild::Element,
                             bElementDisabled, nullptr );
             PropertyValueRow&                      element = outState._listRow[childRowID];
             fixed_string<constant::buffer::kMax32> label;
-            formatstring( label.data(), label.capacity(), "[%#]", elemIndex );
+            formatstring( label.data(), label.capacity(), "[%#]", elementIndex );
             element._label                        = pSeq->isOptional() ? "value" : label.c_str(); // optional 의 원소는 번호가 없는 칸의 값이다
             element._parentRowID                  = rowID;
-            element._ordinal                      = static_cast<uint32>( elemIndex );
+            element._ordinal                      = static_cast<uint32>( elementIndex );
             _listBinding[childRowID]._parentRowID = rowID;
-            _listBinding[childRowID]._ordinal     = static_cast<uint32>( elemIndex );
+            _listBinding[childRowID]._ordinal     = static_cast<uint32>( elementIndex );
         }
     }
 
@@ -819,7 +819,7 @@ namespace sw::editor
             row._valueText    = bValue ? "true" : "false";
             return;
         }
-        const void* pValue = prop.getValuePtr<void>( instance.get() );
+        const void* pValue = prop.getValuePointer<void>( instance.get() );
         if ( pValue == nullptr )
             return;
         row._kind         = PropertyRowKind::Builtin;
@@ -1084,7 +1084,7 @@ namespace sw::editor
         const PropertyInfo& prop = *pBinding->_pProp;
         if ( prop._typeName == hashed_string( AssetRefBase::kTypeName ) )
         {
-            const AssetRefBase* pRef = prop.getValuePtr<AssetRefBase>( pBinding->_instance.get() );
+            const AssetRefBase* pRef = prop.getValuePointer<AssetRefBase>( pBinding->_instance.get() );
             return pRef != nullptr && AssetRefBase::isPathOfTarget( path, pRef->getTargetType() );
         }
         return PropertyGridLayout::matchesFileFilter( prop._metadata->getEditor()._fileFilter, path );
@@ -1403,7 +1403,7 @@ namespace sw::editor
         EditorAssetClassifier::collectEntriesOnUIThread( EditorPaths::getAssetPaths(), outListEntry );
         // 타입 있는 참조는 대상 종류가 거른다(언리얼 `TSoftObjectPtr<T>` 의 선택기와 같다). 그 밖의 경로 칸은 `FileFilter` 를 본다.
         const PropertyInfo& prop = *pBinding->_pProp;
-        const AssetRefBase* pRef = prop._typeName == hashed_string( AssetRefBase::kTypeName ) ? prop.getValuePtr<AssetRefBase>( pBinding->_instance.get() ) : nullptr;
+        const AssetRefBase* pRef = prop._typeName == hashed_string( AssetRefBase::kTypeName ) ? prop.getValuePointer<AssetRefBase>( pBinding->_instance.get() ) : nullptr;
         const string_view   fileFilter{ prop._metadata->getEditor()._fileFilter };
         VectorUtil::removeIf( outListEntry, [pRef, fileFilter]( const EditorAssetIndexEntry& entry )
         { return ( pRef != nullptr ? AssetRefBase::isPathOfTarget( entry._path, pRef->getTargetType() ) : PropertyGridLayout::matchesFileFilter( fileFilter, entry._path ) ) == false; } );
@@ -1434,7 +1434,7 @@ namespace sw::editor
         // (언리얼 임시 마운트 지점의 패키지도 에셋 레지스트리에 오른다). 폴더가 없으면 고를 것이 없다.
         vector<AbsolutePath> listScratchFile;
         const AbsolutePath&  scratchFolder = AssetPaths::getScratchFolderPath();
-        if ( FileUtil::isDirectory( scratchFolder ) && EditorContentScan::collectFiles( scratchFolder, EditorContentScan::kArrDataXMLExtension, SW_COUNT_OF( EditorContentScan::kArrDataXMLExtension ), listScratchFile, ScanDepth::Recursive ) )
+        if ( FileUtil::isFolder( scratchFolder ) && EditorContentScan::collectFiles( scratchFolder, EditorContentScan::kArrDataXMLExtension, SW_COUNT_OF( EditorContentScan::kArrDataXMLExtension ), listScratchFile, ScanDepth::Recursive ) )
         {
             for ( const AbsolutePath& filePath : listScratchFile )
             {

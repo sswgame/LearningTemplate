@@ -416,7 +416,7 @@ class CatalogScanner {
                 }
                 for (const dirent of listDirent) {
                     const entryPath = path.join(directoryPath, dirent.name);
-                    if (dirent.isDirectory()) {
+                    if (dirent.isFolder()) {
                         if (kSkippedFolderNameSet.has(dirent.name) === false)
                             listPending.push(entryPath);
                         continue;

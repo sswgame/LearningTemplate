@@ -162,8 +162,8 @@ SW_TEST_CASE( EditorFileTransactionTest, ConcurrentTransactionsNeverShareAJourna
     vector<vector<string>> listPerThread( kThreadCount ); // 스레드마다 제 칸에만 쓴다(라운드마다 저널 경로 하나)
     atomic<int32>          arrivedCount{ 0 };
     atomic<int32>          failedCount{ 0 };
-    SW_REQUIRE_TRUE( FileUtil::ensureDirectoryExists( journalRoot ).has_value() );
-    SW_REQUIRE_TRUE( FileUtil::ensureDirectoryExists( root ).has_value() );
+    SW_REQUIRE_TRUE( FileUtil::ensureFolderExists( journalRoot ).has_value() );
+    SW_REQUIRE_TRUE( FileUtil::ensureFolderExists( root ).has_value() );
     {
         vector<thread> listThread;
         for ( int32 threadIndex = 0; threadIndex < kThreadCount; ++threadIndex )

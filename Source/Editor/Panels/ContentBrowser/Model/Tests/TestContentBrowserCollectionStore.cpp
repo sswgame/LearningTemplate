@@ -128,7 +128,7 @@ SW_TEST_CASE( ContentBrowserCollectionStoreTest, PartlyReadFileIsNotOverwritten 
     const AbsolutePath root   = test::makeScratchPath( "CollectionsUnread" );
     const AbsolutePath local  = root.join( "local.txt" );
     const AbsolutePath shared = root.join( "shared.txt" );
-    SW_REQUIRE_TRUE( FileUtil::ensureDirectoryExists( root ).has_value() );
+    SW_REQUIRE_TRUE( FileUtil::ensureFolderExists( root ).has_value() );
     constexpr string_view kConflicted = "collection\tKit\ta.mesh\n<<<<<<< HEAD\ncollection\tKit\tb.mesh\n";
     SW_REQUIRE_TRUE( FileUtil::writeFile( shared, kConflicted ).has_value() );
 
@@ -146,7 +146,7 @@ SW_TEST_CASE( ContentBrowserCollectionStoreTest, PartlyReadFileIsNotOverwritten 
     collections.loadFiles( local, shared );
     SW_EXPECT_TRUE( collections.saveFile( shared, true ) );
 
-    SW_EXPECT_TRUE( FileUtil::removeDirectory( root ).has_value() );
+    SW_EXPECT_TRUE( FileUtil::removeFolder( root ).has_value() );
 }
 
 /**
@@ -157,7 +157,7 @@ SW_TEST_CASE( ContentBrowserCollectionStoreTest, OutsideChangesAreMergedOrRefuse
     const AbsolutePath root   = test::makeScratchPath( "CollectionsOutside" );
     const AbsolutePath local  = root.join( "local.txt" );
     const AbsolutePath shared = root.join( "shared.txt" );
-    SW_REQUIRE_TRUE( FileUtil::ensureDirectoryExists( root ).has_value() );
+    SW_REQUIRE_TRUE( FileUtil::ensureFolderExists( root ).has_value() );
     SW_REQUIRE_TRUE( FileUtil::writeFile( shared, "collection\tKit\t\ncollection\tKit\ta.mesh\n" ).has_value() );
 
     ContentBrowserCollectionStore collections;
@@ -179,5 +179,5 @@ SW_TEST_CASE( ContentBrowserCollectionStoreTest, OutsideChangesAreMergedOrRefuse
     SW_REQUIRE_TRUE( FileUtil::readTextFile( shared, text ).has_value() );
     SW_EXPECT_TRUE( text == kTheirKit );
 
-    SW_EXPECT_TRUE( FileUtil::removeDirectory( root ).has_value() );
+    SW_EXPECT_TRUE( FileUtil::removeFolder( root ).has_value() );
 }

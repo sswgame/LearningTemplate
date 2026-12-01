@@ -173,8 +173,8 @@ namespace sw
         static constexpr size_t kButtonCount = static_cast<size_t>( MouseButton::Count );
 
         int2          _mouse;                     /**< 현재 프레임의 마우스 화면 좌표입니다(창 클라이언트 기준). */
-        int2          _prevMouse;                 /**< 직전 프레임의 마우스 좌표입니다. 델타 계산에 씁니다. */
-        int2          _delta;                     /**< 이번 프레임의 좌표 이동량(_mouse - _prevMouse)입니다. 화면 경계에 막히면 실제 이동보다 작습니다. */
+        int2          _previousMouse;             /**< 직전 프레임의 마우스 좌표입니다. 델타 계산에 씁니다. */
+        int2          _delta;                     /**< 이번 프레임의 좌표 이동량(_mouse - _previousMouse)입니다. 화면 경계에 막히면 실제 이동보다 작습니다. */
         float2        _rawDelta;                  /**< OS 원시(Raw Input) 델타 누적값입니다. 화면 경계에 막히지 않는 실제 이동량이라 FPS 카메라 룩에 알맞습니다. */
         float2        _smoothDelta;               /**< 가속과 스무딩(EMA)을 적용한 이번 프레임 이동량입니다. getSmoothDelta() 가 반환하는 값입니다. */
         float2        _smoothVelocity;            /**< 스무딩한 속도(픽셀/초)입니다. EMA 를 속도에 걸기 때문에 프레임 길이가 달라도 단위가 섞이지 않습니다. */

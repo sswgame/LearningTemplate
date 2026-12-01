@@ -61,15 +61,15 @@ namespace sw::editor
     void BugReportPanel::drawRowActions( const BugReportRow& row )
     {
         if ( EditorWidgets::drawButton( { EditorButtonShape::SmallText, SW_EDITOR_ICON( "FolderOpen" ) } ) )
-            BugReportViewModel::showInFileExplorer( row._directory );
+            BugReportViewModel::showInFileExplorer( row._folder );
         EditorWidgets::drawTooltip( SW_LOCKEY( "EditorBugReport", "ShowInExplorer" ) );
         EditorChrome::sameLineIfFits( EditorChrome::measureSmallButton( SW_EDITOR_ICON( "Copy" ) ) );
         if ( EditorWidgets::drawButton( { EditorButtonShape::SmallText, SW_EDITOR_ICON( "Copy" ) } ) )
-            ImGui::SetClipboardText( row._directory.c_str() );
+            ImGui::SetClipboardText( row._folder.c_str() );
         EditorWidgets::drawTooltip( SW_LOCKEY( "EditorBugReport", "CopyPath" ) );
         EditorChrome::sameLineIfFits( EditorChrome::measureSmallButton( SW_EDITOR_ICON( "Camera" ) ) );
         if ( EditorWidgets::drawButton( { EditorButtonShape::SmallText, SW_EDITOR_ICON( "Camera" ) } ) )
-            BugReportViewModel::goTo( row._directory );
+            BugReportViewModel::goTo( row._folder );
         EditorWidgets::drawTooltip( SW_LOCKEY( "EditorBugReport", "GoTo" ) );
     }
 

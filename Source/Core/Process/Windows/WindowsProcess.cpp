@@ -67,16 +67,16 @@ namespace sw
                 size_t        start    = 0;
                 while ( start <= widePath.size() )
                 {
-                    const size_t end       = MathUtil::min( widePath.find( L';', start ), widePath.size() );
-                    wstring      directory = widePath.substr( start, end - start );
-                    start                  = end + 1;
-                    if ( directory.size() >= 2 && directory.front() == L'"' && directory.back() == L'"' )
-                        directory = directory.substr( 1, directory.size() - 2 );
-                    if ( isAbsoluteWindowsPath( directory ) == false )
+                    const size_t end    = MathUtil::min( widePath.find( L';', start ), widePath.size() );
+                    wstring      folder = widePath.substr( start, end - start );
+                    start               = end + 1;
+                    if ( folder.size() >= 2 && folder.front() == L'"' && folder.back() == L'"' )
+                        folder = folder.substr( 1, folder.size() - 2 );
+                    if ( isAbsoluteWindowsPath( folder ) == false )
                         continue; // 빈 칸 · `.` · 상대 경로는 작업 폴더 기준이다 — 뒤지지 않는다
-                    if ( directory.back() != L'\\' && directory.back() != L'/' )
-                        directory.push_back( L'\\' );
-                    wstring fullPath = std::move( directory );
+                    if ( folder.back() != L'\\' && folder.back() != L'/' )
+                        folder.push_back( L'\\' );
+                    wstring fullPath = std::move( folder );
                     fullPath += candidate;
                     const DWORD attributes = GetFileAttributesW( fullPath.c_str() );
                     if ( attributes != INVALID_FILE_ATTRIBUTES && ( attributes & FILE_ATTRIBUTE_DIRECTORY ) == 0 )
@@ -174,12 +174,12 @@ namespace sw
              */
             [[nodiscard]] static bool createStdPipes( bool bPipeStandardInput, StdPipes& outPipes )
             {
-                SECURITY_ATTRIBUTES saAttr{};
-                saAttr.nLength              = sizeof( SECURITY_ATTRIBUTES );
-                saAttr.bInheritHandle       = TRUE;
-                saAttr.lpSecurityDescriptor = nullptr;
+                SECURITY_ATTRIBUTES saAttribute{};
+                saAttribute.nLength              = sizeof( SECURITY_ATTRIBUTES );
+                saAttribute.bInheritHandle       = TRUE;
+                saAttribute.lpSecurityDescriptor = nullptr;
 
-                if ( CreatePipe( &outPipes._hOutRead, &outPipes._hOutWrite, &saAttr, 0 ) == FALSE )
+                if ( CreatePipe( &outPipes._hOutRead, &outPipes._hOutWrite, &saAttribute, 0 ) == FALSE )
                 {
                     SW_LOG_ERROR_ID( "WindowsProcess.CreatePipeFailed", "CreatePipe failed!" );
                     return false;
@@ -189,7 +189,7 @@ namespace sw
                 // 표준 입력: 파이프(쓰는 끝은 이 프로세스만) 또는 NUL.
                 if ( bPipeStandardInput )
                 {
-                    if ( CreatePipe( &outPipes._hInRead, &outPipes._hInWrite, &saAttr, 0 ) == FALSE )
+                    if ( CreatePipe( &outPipes._hInRead, &outPipes._hInWrite, &saAttribute, 0 ) == FALSE )
                     {
                         outPipes.closeAll();
                         SW_LOG_ERROR_ID( "WindowsProcess.CreatePipeStdinFailed", "CreatePipe (stdin) failed!" );
@@ -199,7 +199,7 @@ namespace sw
                 }
                 else
                 {
-                    outPipes._hInRead = CreateFileW( L"NUL", GENERIC_READ, FILE_SHARE_READ | FILE_SHARE_WRITE, &saAttr, OPEN_EXISTING, 0, nullptr );
+                    outPipes._hInRead = CreateFileW( L"NUL", GENERIC_READ, FILE_SHARE_READ | FILE_SHARE_WRITE, &saAttribute, OPEN_EXISTING, 0, nullptr );
                     if ( outPipes._hInRead == INVALID_HANDLE_VALUE )
                         outPipes._hInRead = nullptr;
                 }
@@ -340,15 +340,15 @@ namespace sw
         if ( Internal::createStdPipes( params._bPipeStandardInput, pipes ) == false )
             return false;
 
-        const string cmdStr     = command.toCommandLine();
-        wstring      wsCmdLine  = StringUtil::utf8ToUTF16( cmdStr.c_str() );
-        wstring      wsBuildDir = StringUtil::utf8ToUTF16( params._workingDirectory.c_str() );
+        const string commandString = command.toCommandLine();
+        wstring      wsCommandLine = StringUtil::utf8ToUTF16( commandString.c_str() );
+        wstring      wsBuildDir    = StringUtil::utf8ToUTF16( params._workingFolder.c_str() );
 
         Internal::InheritedHandleList inheritedHandles;
         if ( inheritedHandles.initialize( pipes ) == false )
         {
             pipes.closeAll();
-            SW_LOG_ERROR_ID( "WindowsProcess.FailedRestrictInheritedHandles", "Failed to restrict inherited handles for: %#", cmdStr.c_str() );
+            SW_LOG_ERROR_ID( "WindowsProcess.FailedRestrictInheritedHandles", "Failed to restrict inherited handles for: %#", commandString.c_str() );
             return false;
         }
 
@@ -371,16 +371,16 @@ namespace sw
         PROCESS_INFORMATION pi{};
         // 실행 파일은 늘 전체 경로로 넘긴다 — 명령줄만 주면 작업 폴더까지 뒤진다(`resolveApplicationName`). 못 찾았으면 띄우지 않은 것으로 간다.
         const wstring wsApplication = WindowsProcessInternal::resolveApplicationName( command );
-        const BOOL    bCreated      = wsApplication.empty() ? FALSE : CreateProcessW( wsApplication.c_str(), wsCmdLine.data(), nullptr, nullptr, TRUE, creationFlags,
+        const BOOL    bCreated      = wsApplication.empty() ? FALSE : CreateProcessW( wsApplication.c_str(), wsCommandLine.data(), nullptr, nullptr, TRUE, creationFlags,
                                                                               listEnvironmentBlock.empty() ? nullptr : listEnvironmentBlock.data(), // nullptr 이면 이 프로세스의 환경을 그대로 물려준다
-                                                                              params._workingDirectory.empty() ? nullptr : wsBuildDir.c_str(), &startupInfo.StartupInfo, &pi );
+                                                                              params._workingFolder.empty() ? nullptr : wsBuildDir.c_str(), &startupInfo.StartupInfo, &pi );
 
         pipes.closeChildEnds();
 
         if ( bCreated == FALSE )
         {
             pipes.closeAll();
-            SW_LOG_ERROR_ID( "Process.LaunchFailed", "Failed to launch command: %#", cmdStr.c_str() );
+            SW_LOG_ERROR_ID( "Process.LaunchFailed", "Failed to launch command: %#", commandString.c_str() );
             return false;
         }
 
@@ -399,7 +399,7 @@ namespace sw
             if ( hJob != nullptr )
                 CloseHandle( hJob );
             pipes.closeAll();
-            SW_LOG_ERROR_ID( "WindowsProcess.JobAssignFailed", "Failed to put the child in a job object (error %#): %#", static_cast<uint32>( error ), cmdStr.c_str() );
+            SW_LOG_ERROR_ID( "WindowsProcess.JobAssignFailed", "Failed to put the child in a job object (error %#): %#", static_cast<uint32>( error ), commandString.c_str() );
             return false;
         }
         ResumeThread( pi.hThread );
@@ -434,9 +434,9 @@ namespace sw
             SW_LOG_ERROR_ID( "Process.DetachedEnvironment", "Detached process launch does not take environment overrides - use Process::launch" );
             return nullopt;
         }
-        const string  cmdStr      = command.toCommandLine();
-        wstring       wsCmdLine   = StringUtil::utf8ToUTF16( cmdStr.c_str() );
-        const wstring wsDirectory = StringUtil::utf8ToUTF16( params._workingDirectory.c_str() );
+        const string  commandString = command.toCommandLine();
+        wstring       wsCommandLine = StringUtil::utf8ToUTF16( commandString.c_str() );
+        const wstring wsFolder      = StringUtil::utf8ToUTF16( params._workingFolder.c_str() );
 
         STARTUPINFOW startupInfo{};
         startupInfo.cb = sizeof( STARTUPINFOW );
@@ -444,10 +444,10 @@ namespace sw
         // 핸들을 하나도 물려주지 않는다(bInheritHandles = FALSE) — 띄운 프로그램이 이 프로세스의 파이프 · 파일을 붙들지 않는다.
         PROCESS_INFORMATION pi{};
         const wstring       wsApplication = WindowsProcessInternal::resolveApplicationName( command );
-        const BOOL          bCreated      = wsApplication.empty() ? FALSE : CreateProcessW( wsApplication.c_str(), wsCmdLine.data(), nullptr, nullptr, FALSE, params._bCreateWindow ? 0 : CREATE_NO_WINDOW, nullptr, params._workingDirectory.empty() ? nullptr : wsDirectory.c_str(), &startupInfo, &pi );
+        const BOOL          bCreated      = wsApplication.empty() ? FALSE : CreateProcessW( wsApplication.c_str(), wsCommandLine.data(), nullptr, nullptr, FALSE, params._bCreateWindow ? 0 : CREATE_NO_WINDOW, nullptr, params._workingFolder.empty() ? nullptr : wsFolder.c_str(), &startupInfo, &pi );
         if ( bCreated == FALSE )
         {
-            SW_LOG_ERROR_ID( "Process.LaunchDetachedFailed", "Failed to launch detached command: %#", cmdStr.c_str() );
+            SW_LOG_ERROR_ID( "Process.LaunchDetachedFailed", "Failed to launch detached command: %#", commandString.c_str() );
             return nullopt;
         }
 

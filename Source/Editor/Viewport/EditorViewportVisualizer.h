@@ -73,7 +73,7 @@ namespace sw::editor
     {
         ImDrawList*      _pDrawList{ nullptr };
         const float4x4*  _pViewProj{ nullptr };
-        float2           _canvasPos{};
+        float2           _canvasPosition{};
         float2           _canvasSize{};
         CameraComponent* _pActiveCamera{ nullptr }; ///< 자기 자신의 프러스텀은 그리지 않는다
         /** @brief 씬의 카메라 레지스트리 목록입니다. 프러스텀 시각화가 씬 전체를 스캔하지 않게 합니다. 매니저가 없으면 nullptr 입니다. */

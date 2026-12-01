@@ -98,7 +98,7 @@ namespace sw
                 PFN_MFCreateMediaType                  _pfnMFCreateMediaType{ nullptr };
                 PFN_MFCreateSourceReaderFromByteStream _pfnMFCreateSourceReaderFromByteStream{ nullptr };
                 PFN_MFCreateMFByteStreamOnStream       _pfnMFCreateMFByteStreamOnStream{ nullptr };
-                PFN_SHCreateMemStream                  _pfnSHCreateMemStream{ nullptr };
+                PFN_SHCreateMemStream                  _pfnSHCreateMemoryStream{ nullptr };
                 PFN_XAudio2Create                      _pfnXAudio2Create{ nullptr };
                 DynamicLibraryView                     _mfPlat{};      ///< mfplat.dll 참조(프로세스 끝까지)
                 DynamicLibraryView                     _mfReadWrite{}; ///< mfreadwrite.dll 참조
@@ -109,7 +109,7 @@ namespace sw
                 bool hasMediaFoundation() const
                 {
                     return _pfnMFStartup != nullptr && _pfnMFShutdown != nullptr && _pfnMFCreateMediaType != nullptr && _pfnMFCreateSourceReaderFromByteStream != nullptr &&
-                           _pfnMFCreateMFByteStreamOnStream != nullptr && _pfnSHCreateMemStream != nullptr;
+                           _pfnMFCreateMFByteStreamOnStream != nullptr && _pfnSHCreateMemoryStream != nullptr;
                 }
             };
 
@@ -134,7 +134,7 @@ namespace sw
                 api._pfnMFCreateSourceReaderFromByteStream =
                     findSystemFunction<SystemAudioAPI::PFN_MFCreateSourceReaderFromByteStream>( api._mfReadWrite, "MFCreateSourceReaderFromByteStream" );
                 api._pfnMFCreateMFByteStreamOnStream = findSystemFunction<SystemAudioAPI::PFN_MFCreateMFByteStreamOnStream>( api._mfPlat, "MFCreateMFByteStreamOnStream" );
-                api._pfnSHCreateMemStream            = findSystemFunction<SystemAudioAPI::PFN_SHCreateMemStream>( api._shlwapi, "SHCreateMemStream" );
+                api._pfnSHCreateMemoryStream         = findSystemFunction<SystemAudioAPI::PFN_SHCreateMemStream>( api._shlwapi, "SHCreateMemStream" );
                 api._pfnXAudio2Create                = findSystemFunction<SystemAudioAPI::PFN_XAudio2Create>( api._xAudio2, "XAudio2Create" );
                 return api;
             }
@@ -192,7 +192,7 @@ namespace sw
                 if ( AssetIO::readBinaryAsset( assetID, ByteRange::whole(), bytes ) == false || bytes.empty() )
                     return false;
                 ScopedThreadComAndMf threadComScope;
-                IStream*             pMemoryStream = api._pfnSHCreateMemStream( bytes.data(), static_cast<UINT>( bytes.size() ) );
+                IStream*             pMemoryStream = api._pfnSHCreateMemoryStream( bytes.data(), static_cast<UINT>( bytes.size() ) );
                 if ( pMemoryStream == nullptr )
                     return false;
                 IMFByteStream* pByteStream{ nullptr };

@@ -33,7 +33,7 @@ namespace sw
                 builder._listPrimitiveToCandidate.push_back( slot );
             }
             builder.rebuildPartitionTables();
-            return builder._listScratchOpaqueIdx;
+            return builder._listScratchOpaqueIndex;
         }
         /**
          * @brief @p listMeshPerSlot 을 나눈 뒤 정렬 항목 @p entryIndex 의 후보 메시를 @p pNewMesh 로 바꾸고, 메시 바꾸기가 차례를 지킨다고 보는지 돌려줍니다.
@@ -46,7 +46,7 @@ namespace sw
             builder._listScratchCandidate[listBefore[entryIndex]]._mesh = pNewMesh;
             const bool bKeeps                                           = builder.canSwapMeshInPlace( entryIndex );
             builder.rebuildPartitionTables();
-            outFreshKeepsOrder = builder._listScratchOpaqueIdx == listBefore;
+            outFreshKeepsOrder = builder._listScratchOpaqueIndex == listBefore;
             return bKeeps;
         }
         /** @brief 지난 나누기에서 순위가 차례를 가른 주소(`_setRankTieAddress`)에 @p pMesh 가 있으면 true 입니다. 구성원 고치기는 이 메시의 칸이 드나들면 다시 나눈다. */

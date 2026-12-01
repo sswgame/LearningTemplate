@@ -19,7 +19,7 @@ namespace
     {
     public:
         /** @brief 감시 루트를 정해 둡니다. 합성 리스캔 이벤트가 이 값을 답니다. */
-        explicit StubFileWatcher( const sw::AbsolutePath& watchRoot ) { _directoryPath = watchRoot; }
+        explicit StubFileWatcher( const sw::AbsolutePath& watchRoot ) { _folderPath = watchRoot; }
 
         [[nodiscard]] bool startWatching( const sw::DiskPath&, sw::ScanDepth ) override { return true; }
         void               stopWatching() override {}
@@ -28,13 +28,13 @@ namespace
         /** @brief 보호된 `pushChange` 를 테스트에서 부를 수 있게 엽니다. */
         void push( sw::FileWatcherAction action, sw::string_view filename )
         {
-            pushChange( action, _directoryPath.str(), filename );
+            pushChange( action, _folderPath.str(), filename );
         }
 
         /** @brief 디렉터리까지 직접 정해 넣습니다 — 이벤트마다 그 파일의 디렉터리를 주는 워처의 모양입니다. */
-        void pushFrom( sw::FileWatcherAction action, sw::string_view directory, sw::string_view filename )
+        void pushFrom( sw::FileWatcherAction action, sw::string_view folder, sw::string_view filename )
         {
-            pushChange( action, directory, filename );
+            pushChange( action, folder, filename );
         }
 
         /** @brief 보호된 `reportWatchLost` 를 엽니다 — 워커가 OS 오류로 멈춘 모양입니다. */
@@ -114,7 +114,7 @@ SW_TEST_CASE( FileWatcherTest, QueueCapCollapsesIntoSingleRescan )
     const sw::FileChangeEvent& rescanEvent = listEvent.back();
     SW_EXPECT_TRUE_MSG( rescanEvent._filename.empty(), "the synthetic rescan has a file name - consumers would read it as an ordinary change" );
     SW_EXPECT_TRUE( rescanEvent._action == sw::FileWatcherAction::Modified );
-    SW_EXPECT_EQUAL( sw::test::makeScratchPath( "root" ).str(), rescanEvent._directory );
+    SW_EXPECT_EQUAL( sw::test::makeScratchPath( "root" ).str(), rescanEvent._folder );
 
     // 리스캔은 한 번만 알린다 — 다음 폴링에는 남아 있지 않다.
     listEvent.clear();
@@ -123,7 +123,7 @@ SW_TEST_CASE( FileWatcherTest, QueueCapCollapsesIntoSingleRescan )
 
 /**
  * @brief [FileWatcherTest] 디렉터리가 다르면 이름이 같아도 접지 않는다
- * @details Windows · Linux 는 감시 루트 하나를 `directory` 로 주고 하위 경로를 `filename` 에 담지만,
+ * @details Windows · Linux 는 감시 루트 하나를 `folder` 로 주고 하위 경로를 `filename` 에 담지만,
  *          이벤트마다 그 파일이 있는 디렉터리를 주는 워처라면 서로 다른 폴더의 같은 이름이 잇달아 온다 —
  *          `_action` 과 `_filename` 만 보면 뒤엣것이 조용히 사라진다.
  */
@@ -139,8 +139,8 @@ SW_TEST_CASE( FileWatcherTest, SameNameInDifferentDirectoriesIsNotCollapsed )
 
     SW_REQUIRE_EQUAL( 2u, count );
     SW_REQUIRE_EQUAL( size_t( 2 ), listEvent.size() );
-    SW_EXPECT_EQUAL( sw::string( "assets/ui" ), listEvent[0]._directory );
-    SW_EXPECT_EQUAL( sw::string( "assets/audio" ), listEvent[1]._directory );
+    SW_EXPECT_EQUAL( sw::string( "assets/ui" ), listEvent[0]._folder );
+    SW_EXPECT_EQUAL( sw::string( "assets/audio" ), listEvent[1]._folder );
 
     // 같은 디렉터리의 같은 이름은 그대로 접힌다.
     sw::vector<sw::FileChangeEvent> listSecond;

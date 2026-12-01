@@ -92,7 +92,7 @@ namespace sw
 
         vector<hashed_string> listName;
         pSource->_pCollect( listName );
-        const void* pValue = prop.getRawPtr( pInstance );
+        const void* pValue = prop.getRawPointer( pInstance );
         if ( bSingle )
         {
             PropertyNameSourceInternal::validateName( prop, *pSource, listName, *static_cast<const hashed_string*>( pValue ), true, context );

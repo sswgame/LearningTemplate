@@ -129,9 +129,9 @@ namespace sw
         , _frameGraphContext{}
         , _pActiveView{ &state.getMainView() }
         , _pMainView{ &state.getMainView() }
-        , _pCmdOwnerDevice{ nullptr }
-        , _frameCmd{}
-        , _asyncComputeCmd{}
+        , _pCommandOwnerDevice{ nullptr }
+        , _frameCommand{}
+        , _asyncComputeCommand{}
         , _pCmd{ nullptr }
         , _listPassContext{}
         , _graphContext{}
@@ -172,11 +172,11 @@ namespace sw
         // 지우지 않으면 첫 프레임이 "이미 렌더 타깃 상태" 로 믿고 배리어를 건너뛴다.
         _graphContext.reset();
         _frameGraphContext.reset();
-        _frameCmd.reset();
-        _asyncComputeCmd.reset();
+        _frameCommand.reset();
+        _asyncComputeCommand.reset();
         _frameEndCommandList.reset();
-        _pCmdOwnerDevice = nullptr;
-        _pCmd            = nullptr;
+        _pCommandOwnerDevice = nullptr;
+        _pCmd                = nullptr;
     }
 
     void FrameRecorder::resetViewRecordState()
@@ -187,22 +187,22 @@ namespace sw
 
     bool FrameRecorder::prepareCommandList( IRHIDevice* pDevice, [[maybe_unused]] const utf8* pCallerName )
     {
-        if ( _frameCmd && _pCmdOwnerDevice != pDevice )
+        if ( _frameCommand && _pCommandOwnerDevice != pDevice )
         {
             // 리스트는 만든 디바이스의 것이다. 뷰마다의 리스트도 함께 버린다.
-            _frameCmd.reset();
-            _asyncComputeCmd.reset();
+            _frameCommand.reset();
+            _asyncComputeCommand.reset();
             for ( unique_ptr<FrameViewTarget>& pView : _state._listView )
             {
                 pView->_commandList.reset();
             }
         }
 
-        if ( _frameCmd == nullptr )
-            _frameCmd = pDevice->createCommandList();
+        if ( _frameCommand == nullptr )
+            _frameCommand = pDevice->createCommandList();
 
-        _pCmdOwnerDevice = pDevice;
-        _pCmd            = _frameCmd.get();
+        _pCommandOwnerDevice = pDevice;
+        _pCmd                = _frameCommand.get();
         // 패스 컨텍스트 시드도 같은 리스트를 가리키게 한다(직렬 경로가 이것을 쓴다).
         _state._frameContext._pCmd = _pCmd;
 
@@ -378,13 +378,13 @@ namespace sw
         // 직렬 경로도 그래프가 추론한 배리어를 쓴다. 패스가 기록하는 리스트와 같은 것을 넘긴다.
         if ( _state.getMainView()._commandList == nullptr )
             _state.getMainView()._commandList = pDevice->createCommandList();
-        IRHICommandList* pMainCmd = _state.getMainView()._commandList.get();
-        if ( pMainCmd == nullptr )
+        IRHICommandList* pMainCommand = _state.getMainView()._commandList.get();
+        if ( pMainCommand == nullptr )
             return false;
         // 직렬 경로도 그래프가 패스 문맥에 이 리스트를 싣는다(`RenderGraph::execute` — 병렬과 같은 `recordPassBody`).
-        pMainCmd->beginCommandList();
-        const bool bOk = _state._graph.execute( _graphContext, pMainCmd );
-        pDevice->executeCommandList( pMainCmd->closeCommandList() );
+        pMainCommand->beginCommandList();
+        const bool bOk = _state._graph.execute( _graphContext, pMainCommand );
+        pDevice->executeCommandList( pMainCommand->closeCommandList() );
         return bOk;
     }
 
@@ -659,13 +659,13 @@ namespace sw
 
         // 시간 누적 기록을 버릴지는 셋업이 뷰마다 프레임에 한 번 정했다(`beginViewHistory` — 처음 그리는 프레임과 컷). TAA · 모션 블러 · 자동 노출 · 가림 판정이
         // 모두 `_bHistoryReset` 하나를 본다 — 모션 블러는 지난 뷰-투영을 이번 것으로 둬 속도가 0 이다.
-        context._passValues.setMatrix( passConstantNames().get( PassConstant::PrevViewProj ), view._bHistoryReset == SW_TRUE ? viewProj : view._prevViewProj );
-        view._prevViewProj = viewProj;
-        const float3& eye  = view._cullInput._position;
-        const float3& prev = view._bHistoryReset == SW_TRUE ? eye : view._prevViewPosition;
-        context._passValues.setFloat4( passConstantNames().get( PassConstant::PrevViewPosition ), float4{ prev._x, prev._y, prev._z, 0.0f } );
+        context._passValues.setMatrix( passConstantNames().get( PassConstant::PreviousViewProj ), view._bHistoryReset == SW_TRUE ? viewProj : view._previousViewProj );
+        view._previousViewProj = viewProj;
+        const float3& eye      = view._cullInput._position;
+        const float3& prev     = view._bHistoryReset == SW_TRUE ? eye : view._previousViewPosition;
+        context._passValues.setFloat4( passConstantNames().get( PassConstant::PreviousViewPosition ), float4{ prev._x, prev._y, prev._z, 0.0f } );
         context._passValues.setFloat4( passConstantNames().get( PassConstant::ViewPosition ), float4{ eye._x, eye._y, eye._z, 0.0f } );
-        view._prevViewPosition = eye;
+        view._previousViewPosition = eye;
     }
 
     void FrameRecorder::setIdentityWorld( FramePassContext& context )
@@ -939,7 +939,7 @@ namespace sw
         for ( const RenderGraphPassDesc::ResolvedAttachment& output : pass._listResolvedColorOutput )
         {
             if ( output._historyResource.empty() == false )
-                inoutListAccess.push_back( RenderGraphTextureCopyDest{ output._historyResource } );
+                inoutListAccess.push_back( RenderGraphTextureCopyDestination{ output._historyResource } );
         }
         // 패스 종류가 스스로 쓰는 엔진 자원을 그 종류가 선언한다(XML 은 첨부만 적는다) — 패스 안 왕복(UAV ↔ 셰이더 읽기)은 쓰기로 선언한 자원만 `RenderGraphPassContext::transition` 으로 한다.
         // 자동 노출 — 톤맵하는 패스가 지난 칸을 읽고 이번 칸에 쓴 뒤 같은 패스가 읽는다.
@@ -1099,10 +1099,10 @@ namespace sw
         if ( frameGraph.getNodeCount() > 0 && frameGraph.getAsyncBatchCount() > 0 )
         {
             // 비동기 묶음이 있다 — 컴퓨트 큐 리스트를 그래프가 포크마다 열고 닫는다. 프리패스 리스트는 포크 · 조인에서 잘려 큐에 나가고 다시 열린다.
-            if ( _asyncComputeCmd == nullptr )
-                _asyncComputeCmd = pDevice->createAsyncComputeCommandList();
+            if ( _asyncComputeCommand == nullptr )
+                _asyncComputeCommand = pDevice->createAsyncComputeCommandList();
             const IRHIDevice::PassRecordingScope recordingScope{ *pDevice };
-            bOk = _asyncComputeCmd != nullptr && frameGraph.executeOnQueues( _frameGraphContext, *pDevice, *_pCmd, _asyncComputeCmd.get() );
+            bOk = _asyncComputeCommand != nullptr && frameGraph.executeOnQueues( _frameGraphContext, *pDevice, *_pCmd, _asyncComputeCommand.get() );
         }
         else if ( frameGraph.getNodeCount() > 0 )
         {
@@ -1159,7 +1159,7 @@ namespace sw
 
     void FrameRecorder::issueLevelBarriers( const RenderGraphLevelContext& levelContext, const RenderGraphImportedResourceTable& table )
     {
-        if ( _pDevice == nullptr || levelContext._pCmdList == nullptr )
+        if ( _pDevice == nullptr || levelContext._pCommandList == nullptr )
             return;
 
         if ( levelContext._pListBarrier == nullptr )
@@ -1170,7 +1170,7 @@ namespace sw
         // 이 뷰에서 빠진 패스는 실행 계획에 없고 꺼진 효과의 출력을 읽는 접근은 계획이 원본 이름으로 바꿨다(`selectGraphPlan`) — 이름은 늘 그 이름으로 만든 텍스처다.
         // 등록 자원(프레임 그래프는 `_importedResourceTable`, 뷰 그래프는 지금 뷰의 `_viewResourceTable`)은 이름의 모든 칸을 버퍼는 `transitionBuffers` 한 번으로, UAV → UAV 는 UAV 배리어로 낸다.
         // 큐: 그래프가 그 패스의 리스트를 넘긴다 — 비동기 컴퓨트 패스의 전이는 컴퓨트 리스트에 들어간다(D3D12 는 그 큐가 받는 상태로 접는다).
-        IRHICommandList&                                                   cmd = *levelContext._pCmdList;
+        IRHICommandList&                                                   cmd = *levelContext._pCommandList;
         vector<RHITextureTransition, FrameAllocator<RHITextureTransition>> listTransition{ FrameAllocator<RHITextureTransition>{ _frameArena } };
         listTransition.reserve( levelContext._pListBarrier->size() );
         uint32 uavBarrierCount = 0;
@@ -1247,7 +1247,7 @@ namespace sw
                 // 힙에 겹쳐 놓은 텍스처는 같은 바이트의 앞 텍스처 일이 끝난 뒤에 쓴다(앨리어싱 배리어). 묶음보다 먼저 낸다 — 앨리어싱 시작이 내용을 버린 뒤에 첫 쓰기 전이가 온다.
                 // 쓰기 전이마다 내도 맞다 — 첫 쓰기만 골라내는 표를 두지 않는다.
                 if ( activePool().isPlaced( barrier._resource ) )
-                    levelContext._pCmdList->beginTextureAlias( texture );
+                    levelContext._pCommandList->beginTextureAlias( texture );
                 listTransition.push_back( RHITextureTransition{ texture, RHITextureState::RenderTarget } );
             }
             else if ( bShaderRead )
@@ -1311,8 +1311,8 @@ namespace sw
         const RenderGraphPassDesc& passDesc = listPass[passIndex];
         // 개발 보기 `gpu.show <첨부>` 는 Present 가 선언 밖 첨부를 읽는 유일한 길이다 — 무엇을 보일지가 실행 중에 바뀌어(개발 명령) 선언으로 적을 수 없다.
         // 패스 몸통은 전체 리스트에 닿지 않으므로 실행기(그래프 문맥의 friend — 이 한 자리)가 몸통 앞에서 이 패스의 리스트로 옮긴다(개발 전용).
-        if ( passDesc._type == RenderPassKind::Present && graphContext._pCmdList != nullptr )
-            prepareVisualizedAttachment( *graphContext._pCmdList );
+        if ( passDesc._type == RenderPassKind::Present && graphContext._pCommandList != nullptr )
+            prepareVisualizedAttachment( *graphContext._pCommandList );
 
 #if SW_PROFILE_COMPILED
         // GPU 시간은 패스 인덱스로 고정된 슬롯 쌍에 기록한다. 패스는 병렬로 기록될 수 있어

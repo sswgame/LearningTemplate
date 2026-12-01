@@ -26,8 +26,8 @@ namespace sw::editor
                 GameObjectManager* pManager = editor::getActiveObjectManager();
                 if ( context.expect( pManager != nullptr, "no active scene" ) == false )
                     return test::TestStep::Done;
-                GameObject* pObj = pManager->createGameObject( hashed_string( "EditorSelfTestNotAPrefab" ) );
-                if ( context.expect( pObj != nullptr, "could not create the probe object" ) == false )
+                GameObject* pObject = pManager->createGameObject( hashed_string( "EditorSelfTestNotAPrefab" ) );
+                if ( context.expect( pObject != nullptr, "could not create the probe object" ) == false )
                     return test::TestStep::Done;
 
                 EditorWorkspaceSubsystem& workspace  = editor::getSubsystem<EditorWorkspaceSubsystem>();
@@ -38,17 +38,17 @@ namespace sw::editor
                 string                     instanceName;
                 vector<PrefabOverrideItem> listOverride;
                 vector<string>             listNestedPrefab;
-                EditorToolAssetCommands::collectPrefabOverrides( pObj, {}, prefabPath, instanceName, listOverride, listNestedPrefab );
+                EditorToolAssetCommands::collectPrefabOverrides( pObject, {}, prefabPath, instanceName, listOverride, listNestedPrefab );
                 (void)context.expect( prefabPath.empty(), "a focused material was taken as the prefab of a non-prefab object" );
                 (void)context.expect( listOverride.empty(), "a non-prefab object has prefab overrides" );
                 // 프리팹에 포커스가 있어도 그 프리팹의 인스턴스가 아닌 오브젝트는 비교하지 않는다 — 비교하면 "모두 적용" 이 이 오브젝트로 프리팹 파일을 덮었다.
-                EditorToolAssetCommands::collectPrefabOverrides( pObj, kFocusedPrefabPath, prefabPath, instanceName, listOverride, listNestedPrefab );
+                EditorToolAssetCommands::collectPrefabOverrides( pObject, kFocusedPrefabPath, prefabPath, instanceName, listOverride, listNestedPrefab );
                 (void)context.expect( prefabPath == kFocusedPrefabPath, "a focused prefab is not shown" );
                 (void)context.expect( instanceName.empty() && listOverride.empty(), "a non-prefab object was compared with the focused prefab" );
-                (void)context.expect( EditorToolAssetCommands::applyPrefabOverridesToTemplate( pObj ) == false, "a non-prefab object was applied to a prefab" );
+                (void)context.expect( EditorToolAssetCommands::applyPrefabOverridesToTemplate( pObject ) == false, "a non-prefab object was applied to a prefab" );
 
                 workspace.setFocusedAssetPath( savedFocus.c_str() );
-                pManager->destroyGameObject( pObj );
+                pManager->destroyGameObject( pObject );
                 return test::TestStep::Done;
             }
         };

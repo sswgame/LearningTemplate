@@ -750,9 +750,9 @@ namespace sw
         const AbsolutePath            root     = contentRoot;
         const AbsolutePath            rootPath = root;
         vector<Internal::ScannedFile> listScanned;
-        auto                          collectEntry = [&rootPath, &listScanned]( const DirectoryEntry& entry )
+        auto                          collectEntry = [&rootPath, &listScanned]( const FolderEntry& entry )
         {
-            if ( entry._bDirectory || entry._path.size() <= rootPath.str().size() + 1 )
+            if ( entry._bFolder || entry._path.size() <= rootPath.str().size() + 1 )
                 return true;
             string assetID{ entry._path.substr( rootPath.str().size() + 1 ) };
             // 작업 도메인(시나리오 · 테스트 사본 — 실행이 쓰고 지운다)은 기동 색인에 넣지 않는다: 원본을 머리째 복사해 GUID 가 겹친다. 정체성 규칙(`classify`)은
@@ -761,7 +761,7 @@ namespace sw
                 listScanned.push_back( Internal::ScannedFile{ std::move( assetID ), entry._fileStat } );
             return true;
         };
-        if ( FileUtil::isDirectory( rootPath ) == false || FileUtil::forEachDirectoryEntry( rootPath, ScanDepth::Recursive, collectEntry ) == false )
+        if ( FileUtil::isFolder( rootPath ) == false || FileUtil::forEachFolderEntry( rootPath, ScanDepth::Recursive, collectEntry ) == false )
         {
             outListIssue.push_back( AssetIdentityIssue{ AssetIdentityIssueKind::Unreadable, root.str(), {} } );
             return AssetDatabase{};

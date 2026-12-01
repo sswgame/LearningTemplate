@@ -60,7 +60,7 @@ namespace sw
         return destination;
     }
 
-    RHICheckedTextureBlit RHICheckedTextureBlit::check( RHITextureHandle src, const RHITextureInfo* pSrcInfo, RHITextureHandle dst, const RHITextureInfo* pDstInfo, bool bChannelSwizzle,
+    RHICheckedTextureBlit RHICheckedTextureBlit::check( RHITextureHandle src, const RHITextureInfo* pSourceInfo, RHITextureHandle dst, const RHITextureInfo* pDestinationInfo, bool bChannelSwizzle,
                                                         const utf8* pCaller )
     {
         using Internal = RHICheckedTextureBlitInternal;
@@ -70,31 +70,31 @@ namespace sw
             Internal::report( pCaller, src, dst, "the destination", "the source itself" );
             return blit;
         }
-        if ( const utf8* pProblem = Internal::findSideProblem( pSrcInfo ) )
+        if ( const utf8* pProblem = Internal::findSideProblem( pSourceInfo ) )
         {
             Internal::report( pCaller, src, dst, "the source", pProblem );
             return blit;
         }
-        if ( const utf8* pProblem = Internal::findSideProblem( pDstInfo ) )
+        if ( const utf8* pProblem = Internal::findSideProblem( pDestinationInfo ) )
         {
             Internal::report( pCaller, src, dst, "the destination", pProblem );
             return blit;
         }
-        const bool bFormatAllowed = isFormatPairAllowed( pSrcInfo->_format, pDstInfo->_format, bChannelSwizzle );
-        if ( bFormatAllowed == false || pSrcInfo->_width != pDstInfo->_width || pSrcInfo->_height != pDstInfo->_height )
+        const bool bFormatAllowed = isFormatPairAllowed( pSourceInfo->_format, pDestinationInfo->_format, bChannelSwizzle );
+        if ( bFormatAllowed == false || pSourceInfo->_width != pDestinationInfo->_width || pSourceInfo->_height != pDestinationInfo->_height )
         {
             SW_LOG_ERROR_ID( "RHI.BlitNotAllowed",
                              "%#: blit %# -> %# needs the same size and the same format (or RGBA8 <-> BGRA8 where the device swizzles: %#) (format %# %#x%# -> format %# %#x%#); skipped", pCaller,
-                             src.getPacked(), dst.getPacked(), bChannelSwizzle, static_cast<uint32>( pSrcInfo->_format ), pSrcInfo->_width, pSrcInfo->_height,
-                             static_cast<uint32>( pDstInfo->_format ), pDstInfo->_width, pDstInfo->_height );
+                             src.getPacked(), dst.getPacked(), bChannelSwizzle, static_cast<uint32>( pSourceInfo->_format ), pSourceInfo->_width, pSourceInfo->_height,
+                             static_cast<uint32>( pDestinationInfo->_format ), pDestinationInfo->_width, pDestinationInfo->_height );
             return blit;
         }
         blit._src             = src;
         blit._dst             = dst;
-        blit._format          = pSrcInfo->_format;
-        blit._width           = pSrcInfo->_width;
-        blit._height          = pSrcInfo->_height;
-        blit._bChannelSwizzle = pSrcInfo->_format != pDstInfo->_format ? SW_TRUE : SW_FALSE;
+        blit._format          = pSourceInfo->_format;
+        blit._width           = pSourceInfo->_width;
+        blit._height          = pSourceInfo->_height;
+        blit._bChannelSwizzle = pSourceInfo->_format != pDestinationInfo->_format ? SW_TRUE : SW_FALSE;
         return blit;
     }
 } // namespace sw

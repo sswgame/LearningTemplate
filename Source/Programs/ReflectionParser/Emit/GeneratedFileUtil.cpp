@@ -253,7 +253,7 @@ namespace sw
         // libclang 판이 바뀌면(LLVM 올림) 같은 헤더도 AST · 형식 철자가 달라질 수 있다 — 파서 실행 파일 시각만으로는 공유 라이브러리 교체를 모른다.
         hasher.add( libclangVersion, TextCase::Exact );
         // 목록은 개수부터 섞는다 — 인자가 다른 목록으로 옮겨 가도(`--include X` → `--target-arg X`) 같은 해시가 되지 않게.
-        hasher.addEach( params._listIncludePath, TextCase::Exact ).addEach( params._listTargetOption, TextCase::Exact ).addEach( params._listTargetArg, TextCase::Exact );
+        hasher.addEach( params._listIncludePath, TextCase::Exact ).addEach( params._listTargetOption, TextCase::Exact ).addEach( params._listTargetArgument, TextCase::Exact );
         return hasher.finish();
     }
 
@@ -268,7 +268,7 @@ namespace sw
         {
             listToolFile.push_back( configFile );
         }
-        const bool bTemplateDir = params._emitTemplatesDir.empty() == false && FileUtil::isDirectory( params._emitTemplatesDir );
+        const bool bTemplateDir = params._emitTemplatesDir.empty() == false && FileUtil::isFolder( params._emitTemplatesDir );
         const bool bListFailed  = bTemplateDir && FileUtil::collectFiles( params._emitTemplatesDir, sw::config::kExtReflectionTemplate, listToolFile, ScanDepth::TopOnly ) == false;
 
         for ( const AbsolutePath& toolFile : listToolFile )

@@ -1119,7 +1119,7 @@ namespace sw
             // 셰이더는 인스턴스 번호로 정렬한다(정렬 기준은 CPU 한 곳이며 정렬 레이어와 시선 축을 쓴다). 추가 뷰는 CPU 가 그 뷰의 시점으로 다시 정한 순번(t2)으로 정렬한다.
             // 카메라 위치는 상수 버퍼 레이아웃을 지키려고 그대로 싣는다.
             const bool bViewRank            = pView != nullptr && pView->_bHasTransparentRank == SW_TRUE;
-            sortParams._cameraPos           = float4{ renderView._position, 0.0f };
+            sortParams._cameraPosition      = float4{ renderView._position, 0.0f };
             sortParams._instanceCount       = instanceCount;
             sortParams._batchCount          = batchCount;
             sortParams._bUseViewRank        = bViewRank ? 1u : 0u;
@@ -1226,7 +1226,7 @@ namespace sw
         if ( pView == &_state.getMainView() && _state._passVisibility.isCountingCullReasons() )
         {
             outParams._cullStats[0] = 1u;
-            outParams._cullStats[1] = _state._gpuScene.getCullStatsArgIndex();
+            outParams._cullStats[1] = _state._gpuScene.getCullStatsArgumentIndex();
         }
     }
 

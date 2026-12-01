@@ -741,8 +741,8 @@ namespace sw
         /** @brief 이미지 레이아웃을 배리어로 전환합니다. */
         bool transitionImageLayout( VkCommandBuffer cmd, VkImage image, uint32 oldLayout, uint32 newLayout, uint32 aspect );
         /** @brief 레이아웃 전이 하나의 이미지 배리어(모든 밉 · 면)와 그 앞뒤 단계를 쓰임 표(`VulkanRHIBarrier::kArrImageUse`)에서 채웁니다. 표에 없는 레이아웃이면 멈춘다. */
-        static void fillImageLayoutBarrier( VkImage image, uint32 oldLayoutU32, uint32 newLayoutU32, uint32 aspectU32, VkImageMemoryBarrier& barrier, VkPipelineStageFlags& srcStage,
-                                            VkPipelineStageFlags& dstStage );
+        static void fillImageLayoutBarrier( VkImage image, uint32 oldLayoutU32, uint32 newLayoutU32, uint32 aspectU32, VkImageMemoryBarrier& barrier, VkPipelineStageFlags& sourceStage,
+                                            VkPipelineStageFlags& destinationStage );
         /** @brief 프레임 밖 기록이면 @p cmd 가 처음 바꾼 @p image 의 옛 레이아웃을 버린 프레임 기록에 적습니다(다음 `beginFrame` 이 되돌린다). 프레임 안이면 아무것도 하지 않는다. */
         void rememberDroppedFrameLayout( VkCommandBuffer cmd, VkImage image, const RHITrackedSubresourceState<uint32>& layoutBefore );
         /**
@@ -752,7 +752,7 @@ namespace sw
         void recordLayoutDetour( VkCommandBuffer cmd, const VulkanTextureRecord& record, uint32 aspect, uint32 detourLayout, bool bLeave );
         /**
          * @brief 되읽기 버퍼로 가는 복사를 @p cmd 에 기록하고, 그 바이트를 호스트가 읽게 하는 TRANSFER → HOST 장벽까지 잇습니다. 버퍼 · 텍스처 되읽기가 모두 이 함수를 지난다.
-         * @details 펜스 신호의 두 번째 접근 범위에는 호스트 읽기가 들지 않아 펜스 대기만으로는 복사 결과가 호스트에 보인다는 보장이 없다. 장벽이 dstStage HOST · dstAccess HOST_READ 를 준다.
+         * @details 펜스 신호의 두 번째 접근 범위에는 호스트 읽기가 들지 않아 펜스 대기만으로는 복사 결과가 호스트에 보인다는 보장이 없다. 장벽이 destinationStage HOST · dstAccess HOST_READ 를 준다.
          *          @p recordCopy 가 복사 명령(`vkCmdCopyBuffer` · `vkCmdCopyImageToBuffer`)을 기록한다.
          *          https://registry.khronos.org/vulkan/specs/latest/html/vkspec.html#synchronization-fences-signaling
          */
@@ -1044,8 +1044,8 @@ namespace sw
          */
         vector<VulkanPendingLayout> _listDroppedFrameLayout;
         /// @brief 리스트에 빌려주는 (풀, 버퍼) 쌍의 재사용 풀입니다. 펜스를 통과한 것만 들어 있습니다.
-        mutable mutex                                        _cmdListPoolMutex;
-        vector<VulkanCommandListEntry> _listFreeCmdListEntry SW_GUARDED_BY( _cmdListPoolMutex );
+        mutable mutex                                        _commandListPoolMutex;
+        vector<VulkanCommandListEntry> _listFreeCmdListEntry SW_GUARDED_BY( _commandListPoolMutex );
         /**
          * @brief 살아 있는 커맨드 리스트입니다(소유하지 않습니다). 종료할 때 연결을 끊어 줍니다.
          * @details 렌더 그래프가 리스트를 프레임을 넘겨 가지고 있으므로 디바이스가 먼저 종료될 수 있다. 끊지 않으면
@@ -1212,7 +1212,7 @@ namespace sw
         /// @brief 디바이스 프레임 스트림의 링 슬롯별 풀 묶음입니다. beginFrame 이 그 슬롯의 펜스를 기다린 뒤 통째로 리셋합니다.
         VulkanDescriptorPoolSet _arrFrameDescriptorPoolSet[constant::render::kMaxFrameCountInFlight];
         /// @brief 리스트 쌍(VulkanCommandListEntry)이 빌려 쓰는 풀 묶음들의 소유자입니다. 쌍과 수명이 같으며(재사용 풀에 남고 shutdown 에서 파괴됩니다).
-        vector<unique_ptr<VulkanDescriptorPoolSet>> _listCmdListDescriptorPoolSet SW_GUARDED_BY( _cmdListPoolMutex );
+        vector<unique_ptr<VulkanDescriptorPoolSet>> _listCmdListDescriptorPoolSet SW_GUARDED_BY( _commandListPoolMutex );
         VkImage                                                                   _bindlessDummyImage;
         VkImageView                                                               _bindlessDummyView;
         VulkanAllocation                                                          _bindlessDummyMemory;

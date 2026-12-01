@@ -202,10 +202,10 @@ SW_TEST_CASE_F( CustomizationShareCodeMigrationTest, PresetTheContentCannotDecod
     const string           futureCode      = makeCode( 2, 3 ); // 몸 스키마 판 2 는 이 콘텐츠(판 1)보다 새것이다
     const expected<string> written         = store.saveToText();
     SW_REQUIRE_TRUE( written.has_value() );
-    string       text    = *written;
-    const size_t codePos = text.find( placeholderCode );
-    SW_REQUIRE_TRUE( codePos != string::npos );
-    text.replace( codePos, placeholderCode.size(), futureCode );
+    string       text         = *written;
+    const size_t codePosition = text.find( placeholderCode );
+    SW_REQUIRE_TRUE( codePosition != string::npos );
+    text.replace( codePosition, placeholderCode.size(), futureCode );
 
     UserAppearancePresetStore loaded;
     SW_REQUIRE_TRUE( loaded.loadFromDetachedText( text ) );

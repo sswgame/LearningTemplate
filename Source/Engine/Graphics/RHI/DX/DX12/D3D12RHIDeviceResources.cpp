@@ -393,13 +393,13 @@ namespace sw
         const D3D12_RESOURCE_STATES     readState        = bTracked ? pBufferRecord->_uploadReadState : kShaderReadState;
         if ( stateBefore != D3D12_RESOURCE_STATE_COPY_DEST )
         {
-            D3D12_RESOURCE_BARRIER toCopyDest{};
-            toCopyDest.Type                   = D3D12_RESOURCE_BARRIER_TYPE_TRANSITION;
-            toCopyDest.Transition.pResource   = pDest;
-            toCopyDest.Transition.StateBefore = stateBefore;
-            toCopyDest.Transition.StateAfter  = D3D12_RESOURCE_STATE_COPY_DEST;
-            toCopyDest.Transition.Subresource = D3D12_RESOURCE_BARRIER_ALL_SUBRESOURCES;
-            pList->ResourceBarrier( 1, &toCopyDest );
+            D3D12_RESOURCE_BARRIER toCopyDestination{};
+            toCopyDestination.Type                   = D3D12_RESOURCE_BARRIER_TYPE_TRANSITION;
+            toCopyDestination.Transition.pResource   = pDest;
+            toCopyDestination.Transition.StateBefore = stateBefore;
+            toCopyDestination.Transition.StateAfter  = D3D12_RESOURCE_STATE_COPY_DEST;
+            toCopyDestination.Transition.Subresource = D3D12_RESOURCE_BARRIER_ALL_SUBRESOURCES;
+            pList->ResourceBarrier( 1, &toCopyDestination );
         }
 
         cursor = stagingOffset;
@@ -467,13 +467,13 @@ namespace sw
         uint8* const pRingBase = ring.getSpanBuffer( span )._pMapped;
         for ( uint32 mip = 0; mip < mipCount; ++mip )
         {
-            const RHITextureMipSpan&                  mipSpan   = upload.getMip( mip );
-            const D3D12_PLACED_SUBRESOURCE_FOOTPRINT& footprint = arrFootprint[mip];
-            uint8*                                    pDstBase  = pRingBase + footprint.Offset;
-            const uint32                              rowBytes  = MathUtil::min( mipSpan._rowBytes, static_cast<uint32>( arrRowSize[mip] ) );
+            const RHITextureMipSpan&                  mipSpan          = upload.getMip( mip );
+            const D3D12_PLACED_SUBRESOURCE_FOOTPRINT& footprint        = arrFootprint[mip];
+            uint8*                                    pDestinationBase = pRingBase + footprint.Offset;
+            const uint32                              rowBytes         = MathUtil::min( mipSpan._rowBytes, static_cast<uint32>( arrRowSize[mip] ) );
             for ( uint32 row = 0; row < arrRowCount[mip]; ++row )
             {
-                Memory::copy( pDstBase + static_cast<uint64>( row ) * footprint.Footprint.RowPitch, mipSpan._pData + static_cast<uint64>( row ) * mipSpan._rowBytes, rowBytes );
+                Memory::copy( pDestinationBase + static_cast<uint64>( row ) * footprint.Footprint.RowPitch, mipSpan._pData + static_cast<uint64>( row ) * mipSpan._rowBytes, rowBytes );
             }
         }
 
@@ -537,11 +537,11 @@ namespace sw
         if ( allocateResult != RHISubmitResult::Accepted )
             return RHITransferSubmit::fromUnaccepted( allocateResult );
 
-        uint8*       pDstBase = ring.getSpanBuffer( span )._pMapped + span.getOffsetBytes();
-        const uint8* pSrcBase = static_cast<const uint8*>( desc._pData );
+        uint8*       pDestinationBase = ring.getSpanBuffer( span )._pMapped + span.getOffsetBytes();
+        const uint8* pSourceBase      = static_cast<const uint8*>( desc._pData );
         for ( uint32 row = 0; row < desc._height; ++row )
         {
-            Memory::copy( pDstBase + static_cast<uint64>( row ) * rowPitch, pSrcBase + static_cast<uint64>( row ) * rowBytes, rowBytes );
+            Memory::copy( pDestinationBase + static_cast<uint64>( row ) * rowPitch, pSourceBase + static_cast<uint64>( row ) * rowBytes, rowBytes );
         }
 
         return RHITextureTransferDriver::runJob<D3D12RHIDevice::D3D12TransferJob>(
@@ -875,15 +875,15 @@ namespace sw
     RHITextureHandle D3D12RHIDevice::createTextureResource( const RHITextureDesc& desc, D3D12MA::Allocation* pHeap, uint64 offsetBytes )
     {
         const bool                bDepth       = desc._bIsDepthStencil != SW_FALSE;
-        const DXGI_FORMAT         dsvFmt       = DXGIFormatRow::toNative( constant::render::kDepthStencilFormat );
-        const DXGI_FORMAT         colorFmt     = DXGIFormatRow::toNative( desc._format );
+        const DXGI_FORMAT         dsvFormat    = DXGIFormatRow::toNative( constant::render::kDepthStencilFormat );
+        const DXGI_FORMAT         colorFormat  = DXGIFormatRow::toNative( desc._format );
         const D3D12_RESOURCE_DESC resourceDesc = D3D12TextureInternal::makeResourceDesc( desc );
 
         D3D12_CLEAR_VALUE  clearValue{};
         D3D12_CLEAR_VALUE* pClearValue{ nullptr };
         if ( desc._bIsRenderTarget )
         {
-            clearValue.Format   = colorFmt;
+            clearValue.Format   = colorFormat;
             clearValue.Color[0] = desc._clearColor._x;
             clearValue.Color[1] = desc._clearColor._y;
             clearValue.Color[2] = desc._clearColor._z;
@@ -892,7 +892,7 @@ namespace sw
         }
         else if ( bDepth )
         {
-            clearValue.Format               = dsvFmt;
+            clearValue.Format               = dsvFormat;
             clearValue.DepthStencil.Depth   = desc._clearDepth;
             clearValue.DepthStencil.Stencil = desc._clearStencil;
             pClearValue                     = &clearValue;
@@ -913,7 +913,7 @@ namespace sw
         const RHITextureHandle                 handle  = storeTexture( texture );
         ID3D12Resource*                        pNative = resolveTexture( handle );
         D3D12RHIDevice::OffscreenTextureRecord record{};
-        record._format           = bDepth ? dsvFmt : colorFmt;
+        record._format           = bDepth ? dsvFormat : colorFormat;
         record._width            = desc._width;
         record._height           = desc._height;
         record._arraySize        = desc._arraySize;
@@ -945,7 +945,7 @@ namespace sw
                     break;
                 }
                 D3D12_RENDER_TARGET_VIEW_DESC rtvDesc{};
-                rtvDesc.Format = colorFmt;
+                rtvDesc.Format = colorFormat;
                 if ( bSliced )
                 {
                     rtvDesc.ViewDimension                  = D3D12_RTV_DIMENSION_TEXTURE2DARRAY;
@@ -986,7 +986,7 @@ namespace sw
                     break;
                 }
                 D3D12_DEPTH_STENCIL_VIEW_DESC dsvDesc{};
-                dsvDesc.Format = dsvFmt;
+                dsvDesc.Format = dsvFormat;
                 dsvDesc.Flags  = D3D12_DSV_FLAG_NONE;
                 if ( bSliced )
                 {
@@ -1469,11 +1469,11 @@ namespace sw
                 rtBlend.RenderTargetWriteMask   = static_cast<UINT8>( source._colorWriteMask ); // 비트가 같다(ColorWriteMask)
                 psoDesc.RTVFormats[rtvIndex]    = DXGIFormatRow::toNative( desc._arrRTVFormat[rtvIndex] );
                 rtBlend.BlendEnable             = source._bEnableBlend != SW_FALSE ? TRUE : FALSE;
-                rtBlend.SrcBlend                = RHIDxRenderState::toBlend<D3D12_BLEND>( source._srcColor );
-                rtBlend.DestBlend               = RHIDxRenderState::toBlend<D3D12_BLEND>( source._dstColor );
+                rtBlend.SrcBlend                = RHIDxRenderState::toBlend<D3D12_BLEND>( source._sourceColor );
+                rtBlend.DestBlend               = RHIDxRenderState::toBlend<D3D12_BLEND>( source._destinationColor );
                 rtBlend.BlendOp                 = RHIDxRenderState::toBlendOp<D3D12_BLEND_OP>( source._colorOp );
-                rtBlend.SrcBlendAlpha           = RHIDxRenderState::toBlend<D3D12_BLEND>( source._srcAlpha );
-                rtBlend.DestBlendAlpha          = RHIDxRenderState::toBlend<D3D12_BLEND>( source._dstAlpha );
+                rtBlend.SrcBlendAlpha           = RHIDxRenderState::toBlend<D3D12_BLEND>( source._sourceAlpha );
+                rtBlend.DestBlendAlpha          = RHIDxRenderState::toBlend<D3D12_BLEND>( source._destinationAlpha );
                 rtBlend.BlendOpAlpha            = RHIDxRenderState::toBlendOp<D3D12_BLEND_OP>( source._alphaOp );
             }
             if ( renderState._bEnableDepthTest != SW_FALSE )

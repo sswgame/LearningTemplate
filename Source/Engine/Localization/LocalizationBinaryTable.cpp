@@ -77,13 +77,13 @@ namespace sw
         if ( pData == nullptr || size < Internal::kHeaderFixedBytes + Internal::kCountBytes + Internal::kChecksumBytes )
             return unexpected( Error{ ErrorKind::InvalidArgument, "locres is too small" } );
         // 끝의 체크섬을 뺀 앞부분만 읽는다 — 표가 체크섬 자리를 읽지 못한다.
-        const size_t checksumPos = size - Internal::kChecksumBytes;
-        ByteReader   reader{ pData, checksumPos };
-        ByteReader   checksumReader{ pData + checksumPos, Internal::kChecksumBytes };
+        const size_t checksumPosition = size - Internal::kChecksumBytes;
+        ByteReader   reader{ pData, checksumPosition };
+        ByteReader   checksumReader{ pData + checksumPosition, Internal::kChecksumBytes };
         if ( expected<void> head = kFormat.check( reader ); head.has_value() == false )
             return unexpected( std::move( head.error() ) );
 
-        if ( checksumReader.readUint64() != Internal::computeChecksum( pData, checksumPos ) )
+        if ( checksumReader.readUint64() != Internal::computeChecksum( pData, checksumPosition ) )
             return unexpected( Error{ ErrorKind::InvalidArgument, "locres checksum mismatch" } );
 
         string_view cultureView;

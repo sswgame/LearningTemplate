@@ -28,7 +28,7 @@ namespace
         {
             string     certificatePem;
             string     privateKeyPem;
-            const bool bMade = FileUtil::ensureDirectoryExists( _folder ).has_value() && _provider.createSelfSignedCertificate( "localhost", 1, certificatePem, privateKeyPem );
+            const bool bMade = FileUtil::ensureFolderExists( _folder ).has_value() && _provider.createSelfSignedCertificate( "localhost", 1, certificatePem, privateKeyPem );
             SW_EXPECT_TRUE( bMade );
             _certificateFile = writeFile( "server.crt", certificatePem );
             _privateKeyFile  = writeFile( "server.key", privateKeyPem );

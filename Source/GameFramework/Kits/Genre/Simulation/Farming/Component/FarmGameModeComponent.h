@@ -56,7 +56,7 @@ namespace sw
         Tool2,     ///< 물뿌리개
         Tool3,     ///< 씨앗
         Tool4,     ///< 손
-        SeedPrev,
+        SeedPrevious,
         SeedNext,
         Use,    ///< 바라보는 타일에 도구를 쓴다.
         Ship,   ///< 출하함에 수확물을 모두 넣는다.

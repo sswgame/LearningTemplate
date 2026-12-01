@@ -46,16 +46,16 @@ namespace sw::editor
 
         // 클릭 피킹 — 왼쪽 끌기는 오빗이라 끌지 않고 놓은 클릭만 집는다. 기즈모 위의 클릭은 기즈모의 것이다.
         const EditorPointerState pointer        = EditorInputGUI::readPointer();
-        const float2&            imagePos       = viewport.getImagePosition();
+        const float2&            imagePosition  = viewport.getImagePosition();
         const float2&            mouse          = pointer._position;
-        const bool               bInsideImage   = imagePos._x <= mouse._x && mouse._x < imagePos._x + imageSize._x && imagePos._y <= mouse._y && mouse._y < imagePos._y + imageSize._y;
+        const bool               bInsideImage   = imagePosition._x <= mouse._x && mouse._x < imagePosition._x + imageSize._x && imagePosition._y <= mouse._y && mouse._y < imagePosition._y + imageSize._y;
         const bool               bClickToPick   = pointer.wasClickedWithoutDrag( EditorMouseButton::Left ) && hasMouse() == false; // 끌었으면 오빗이었다(입력 맵의 끌기 문턱)
         const bool               bPickThisClick = bClickToPick && bInsideImage && ImGui::IsWindowHovered( ImGuiHoveredFlags_RootAndChildWindows );
         if ( bPickThisClick == false )
             return;
         const float4x4 invViewProj = ( view * projection ).invert();
         Ray            ray{};
-        if ( EditorViewportProjectionUtil::makeMouseRay( invViewProj, imagePos, imageSize, ray ) )
+        if ( EditorViewportProjectionUtil::makeMouseRay( invViewProj, imagePosition, imageSize, ray ) )
             pick( panel, ray, SelectionModeInfo::fromModifiers( pointer._modifierMask ) ); // 빈 곳이면 비운다 — 결과는 선택에 남는다
     }
 } // namespace sw::editor

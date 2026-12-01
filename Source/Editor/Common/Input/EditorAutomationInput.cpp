@@ -73,7 +73,7 @@ namespace sw::editor
             /** @brief 한 프레임의 포인터 자리와 그 점의 최상위 창입니다(`evaluateMarkHit` 의 재료). 그 프레임이 끝난 뒤, 다음 입력을 넣기 전에 뜬다. */
             struct HitSample
             {
-                float2 _mousePos{};
+                float2 _mousePosition{};
                 uint32 _hoveredWindowID{ 0 };   ///< 0 이면 그 점에서 입력을 받는 창이 없다(모달이 막는다)
                 uint32 _frame{ 0 };             ///< 표본이 그린 ImGui 프레임
                 uint8  _bMouseDown{ SW_FALSE }; ///< 버튼이 눌린 채였다 — ImGui 는 누른 동안 호버 창을 누른 곳에 묶으므로 판정하지 않는다
@@ -325,7 +325,7 @@ namespace sw::editor
                 const float2     target    = computeHoverPoint( mark, anchor );
                 const ImVec2     mouse     = ImGui::GetIO().MousePos;
                 const bool       bFresh    = sample._bValid != SW_FALSE && sample._frame + 1 >= static_cast<uint32>( ImGui::GetFrameCount() );
-                const bool       bOnTarget = isSamePixel( float2{ mouse.x, mouse.y }, target ) && isSamePixel( sample._mousePos, target );
+                const bool       bOnTarget = isSamePixel( float2{ mouse.x, mouse.y }, target ) && isSamePixel( sample._mousePosition, target );
                 if ( bFresh == false || bOnTarget == false )
                     return EditorMarkHit::Pending;
                 if ( sample._bMouseDown != SW_FALSE )

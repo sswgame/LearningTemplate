@@ -143,10 +143,10 @@ namespace sw
         pHeader->_uncompressedSize       = static_cast<uint64>( srcSize );
         pHeader->_checksum               = computeChecksum( pSrc, srcSize );
 
-        uint8* const pDstPayload    = outBytes.data() + sizeof( CompressionHeader );
-        size_t       compressedSize = 0;
+        uint8* const pDestinationPayload = outBytes.data() + sizeof( CompressionHeader );
+        size_t       compressedSize      = 0;
 
-        const bool bSuccess = pCodec->compress( pSrc, srcSize, pDstPayload, bound, compressedSize, compressionLevel );
+        const bool bSuccess = pCodec->compress( pSrc, srcSize, pDestinationPayload, bound, compressedSize, compressionLevel );
         if ( bSuccess == false )
         {
             outBytes.clear();
@@ -219,10 +219,10 @@ namespace sw
         if ( pCodec == nullptr )
             return false;
 
-        const uint8* const pSrcPayload    = static_cast<const uint8*>( pSrc ) + sizeof( CompressionHeader );
-        const size_t       srcPayloadSize = static_cast<size_t>( header._compressedSize );
+        const uint8* const pSourcePayload    = static_cast<const uint8*>( pSrc ) + sizeof( CompressionHeader );
+        const size_t       sourcePayloadSize = static_cast<size_t>( header._compressedSize );
 
-        const bool bSuccess = pCodec->decompress( pSrcPayload, srcPayloadSize, pDst, dstCapacity, outUncompressedSize );
+        const bool bSuccess = pCodec->decompress( pSourcePayload, sourcePayloadSize, pDst, dstCapacity, outUncompressedSize );
         if ( bSuccess == false )
         {
             SW_LOG_ERROR_ID( "Compression.DecompressFailed", "Decompression failed using codec: %#", pCodec->getCodecName() );

@@ -130,7 +130,7 @@ namespace sw
             // Other 가 아닌 갈래는 내장 타입에서만 나오므로 아래 갈래 안에서는 자리가 있다.
             const ReflectBuiltinIndex builtinIndex = pProperty->resolveValueFacts( engine::getSubsystem<TypeRegistry>() )._builtinIndex;
             const ReflectBuiltinClass builtinClass = ReflectBuiltinInfo::getBuiltinClass( builtinIndex );
-            const void* const         pValue       = pProperty->getRawPtr( static_cast<const void*>( pComponent ) );
+            const void* const         pValue       = pProperty->getRawPointer( static_cast<const void*>( pComponent ) );
             float64                   number{ 0.0 };
             int64                     integer{ 0 };
             // 비트필드는 주소가 없어(pValue == nullptr) 읽는 함수가 모두 false 다.

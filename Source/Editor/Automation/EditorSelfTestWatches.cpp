@@ -54,7 +54,7 @@ namespace sw::editor
                 const EnumInfo* pEnum = registry.findEnum( pProperty->_typeName );
                 if ( pEnum == nullptr )
                     return false;
-                const void* pMemory = pProperty->getValuePtr<void>( pComponent );
+                const void* pMemory = pProperty->getValuePointer<void>( pComponent );
                 if ( pMemory == nullptr )
                     return false;
                 outValue = static_cast<float64>( pEnum->readValueFromMemory( pMemory ) );

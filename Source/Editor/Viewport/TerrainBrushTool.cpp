@@ -114,7 +114,7 @@ namespace sw::editor
             static void drawParamsWindow( const EditorViewportVisualizerArgs& args, const TerrainBrushViewState& state, vector<TerrainBrushCommand>& outListCommand )
             {
                 TerrainBrushParams& params = TerrainBrushViewModel::getParams();
-                ImGui::SetNextWindowPos( ImVec2{ args._canvasPos._x + 12.0f, args._canvasPos._y + 48.0f }, ImGuiCond_FirstUseEver );
+                ImGui::SetNextWindowPos( ImVec2{ args._canvasPosition._x + 12.0f, args._canvasPosition._y + 48.0f }, ImGuiCond_FirstUseEver );
                 if ( ImGui::Begin( "Terrain Brush###TerrainBrushTool", nullptr, ImGuiWindowFlags_AlwaysAutoResize ) )
                 {
                     EditorWidgets::drawPropertyRowLabel( SW_LOCKEY( "EdField", "Mode" ) );
@@ -152,7 +152,7 @@ namespace sw::editor
                 TerrainBrushViewState       state{};
                 const bool                  bUsable = args._pObjectManager != nullptr && args._pViewProj != nullptr && args._cameraDimension == ViewDimension::Scene3D;
                 Ray                         ray{};
-                const bool                  bRay = bUsable && EditorViewportProjectionUtil::makeMouseRay( args._pViewProj->invert(), args._canvasPos, args._canvasSize, ray );
+                const bool                  bRay = bUsable && EditorViewportProjectionUtil::makeMouseRay( args._pViewProj->invert(), args._canvasPosition, args._canvasSize, ray );
                 TerrainBrushViewModel::gather( bRay ? &ray : nullptr, state );
 
                 TerrainBrushStrokeInput input{};
@@ -167,7 +167,7 @@ namespace sw::editor
 
                 if ( state._bHit )
                 {
-                    EditorProjectedLineRenderer renderer{ args._pDrawList, *args._pViewProj, args._canvasPos, args._canvasSize };
+                    EditorProjectedLineRenderer renderer{ args._pDrawList, *args._pViewProj, args._canvasPosition, args._canvasSize };
                     const float4                color{ 1.0f, 0.85f, 0.2f, 1.0f };
                     drawCircle( renderer, state._listCircle, color );
                     drawCircle( renderer, state._listInnerCircle, float4{ color._x, color._y, color._z, kInnerCircleAlpha } );
@@ -175,8 +175,8 @@ namespace sw::editor
 
                 // 지형 위에 있거나 칠하는 중이면 마우스를 가져간다 — 클릭 선택과 기즈모가 물러난다.
                 const ImVec2 mouse        = ImGui::GetMousePos();
-                const bool   bInsideX     = mouse.x >= args._canvasPos._x && mouse.x <= args._canvasPos._x + args._canvasSize._x;
-                const bool   bInsideY     = mouse.y >= args._canvasPos._y && mouse.y <= args._canvasPos._y + args._canvasSize._y;
+                const bool   bInsideX     = mouse.x >= args._canvasPosition._x && mouse.x <= args._canvasPosition._x + args._canvasSize._x;
+                const bool   bInsideY     = mouse.y >= args._canvasPosition._y && mouse.y <= args._canvasPosition._y + args._canvasSize._y;
                 const bool   bMouseInside = bInsideX && bInsideY && ImGui::IsWindowHovered();
                 const bool   bClaim       = state._bEditable && ( state._bStroking || ( bMouseInside && state._bHit && args._bGizmoDragging == false ) );
                 if ( bClaim )

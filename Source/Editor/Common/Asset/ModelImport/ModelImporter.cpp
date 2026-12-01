@@ -795,7 +795,7 @@ namespace sw::editor
                     return true;
                 const AbsolutePath albedoPath = FileUtil::toDiskPath( MeshImpostor::makeAlbedoPath( outputPath.str() ) );
                 const AbsolutePath normalPath = FileUtil::toDiskPath( MeshImpostor::makeNormalDepthPath( outputPath.str() ) );
-                if ( FileUtil::ensureParentDirectoryExists( albedoPath ).has_value() == false || impostor.writeAtlasTextures( atlas, albedoPath, normalPath ) == false )
+                if ( FileUtil::ensureParentFolderExists( albedoPath ).has_value() == false || impostor.writeAtlasTextures( atlas, albedoPath, normalPath ) == false )
                 {
                     SW_LOG_ERROR_ID( "ModelImporter.FailedWriteImpostor", "Failed to write impostor atlas %#", albedoPath.c_str() );
                     return false;
@@ -902,7 +902,7 @@ namespace sw::editor
                 StringBuilder<constant::buffer::kMax512> rawFolder;
                 rawFolder.appendFormat( "%#/%#/%#", string_view( sideFolder ).substr( 0, folderAt ), ModelImporter::kRawFolder, string_view( sideFolder ).substr( folderAt + marker.size() ) );
                 const AbsolutePath rawPath = FileUtil::toDiskPath( rawFolder.view() ); // 폴더 이름 조각을 바꾼 글이다
-                if ( FileUtil::isDirectory( rawPath ) == false )
+                if ( FileUtil::isFolder( rawPath ) == false )
                     return uniqueFootprint;
                 vector<AbsolutePath> listSource;
                 (void)EditorContentScan::collectFiles( rawPath, "", listSource, ScanDepth::Recursive ); // 도중에 멈춘 목록은 훑기가 알린다
@@ -1381,7 +1381,7 @@ namespace sw::editor
     {
         outListPath.clear();
         const AbsolutePath sideFolder = makeImportedSideFolder( importedMeshPath );
-        if ( FileUtil::isDirectory( sideFolder ) == false )
+        if ( FileUtil::isFolder( sideFolder ) == false )
             return;
         (void)FileUtil::collectFiles( sideFolder, "", outListPath, ScanDepth::Recursive ); // 폴더는 위에서 확인했다 — 도중에 멈춘 목록은 collectFiles 가 알리고 해시가 달라져 다음 대조가 다시 임포트한다
         const unordered_set<string> uniqueNested = ModelImporterInternal::collectNestedFootprints( importedMeshPath );

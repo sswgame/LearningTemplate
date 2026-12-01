@@ -210,12 +210,12 @@ namespace sw
         // 스튜디오 씬 → 패킷은 게임 스레드가, 그리기 · 읽기는 렌더 스레드가 한다(`SceneCapture`).
         pManager->flushSceneTransforms(); // 방금 둔 카메라 · 빛의 월드 행렬을 시점을 구하기 전에 반영한다
         SceneCaptureRequest capture{};
-        capture._view._settings  = RenderViewCollector::makeMainSettings( pCamera, RenderViewCollector::kCaptureAutoScale );
-        capture._view._viewProj  = pCamera->getViewProjectionMatrix( RenderViewCollector::computeAspect( capture._view._settings, request._width, request._height ) );
-        capture._view._cameraPos = pCamera->getCameraPosition();
-        capture._view._width     = request._width;
-        capture._view._height    = request._height;
-        capture._clearColor      = request._backgroundColor;
+        capture._view._settings       = RenderViewCollector::makeMainSettings( pCamera, RenderViewCollector::kCaptureAutoScale );
+        capture._view._viewProj       = pCamera->getViewProjectionMatrix( RenderViewCollector::computeAspect( capture._view._settings, request._width, request._height ) );
+        capture._view._cameraPosition = pCamera->getCameraPosition();
+        capture._view._width          = request._width;
+        capture._view._height         = request._height;
+        capture._clearColor           = request._backgroundColor;
         SceneCaptureResult result;
         if ( _capture.capture( studio, capture, result ) == false )
         {
@@ -237,11 +237,11 @@ namespace sw
         return true;
     }
 
-    bool PortraitStudio::renderPrefabList( RenderThread& renderThread, const SceneEngineSubsystems& services, string_view prefabList, const AbsolutePath& outputDirectory, uint32 size )
+    bool PortraitStudio::renderPrefabList( RenderThread& renderThread, const SceneEngineSubsystems& services, string_view prefabList, const AbsolutePath& outputFolder, uint32 size )
     {
         if ( prefabList.empty() )
             return false;
-        const AbsolutePath directory = outputDirectory.empty() ? ProcessRoots::get()._saved.join( "Portraits" ) : outputDirectory;
+        const AbsolutePath folder = outputFolder.empty() ? ProcessRoots::get()._saved.join( "Portraits" ) : outputFolder;
 
         // 그리기 · 읽기(GPU)는 이 스레드가 차례로 하고, 옮기기(RGBA8) · 인코딩 · 쓰기(DDS · PNG)는 읽은 장이 상한(`kMaxHeldCaptureBytes`)에 닿거나 끝나면 장마다 워커가 제 칸에 한다(`WriteJob`).
         PortraitStudio          portrait;
@@ -255,7 +255,7 @@ namespace sw
             listBase.reserve( listPath.size() );
             for ( const string& path : listPath )
             {
-                listBase.push_back( directory.join( makeFileStem( path ) ).appendSuffix( ".portrait" ) );
+                listBase.push_back( folder.join( makeFileStem( path ) ).appendSuffix( ".portrait" ) );
             }
             vector<uint8>                          listWritten( listCapture.size(), 0 ); // 장마다 제 칸(워커가 쓴다) - 아래 직렬 단계가 정해진 차례로 모은다
             const PortraitStudioInternal::WriteJob job{ listCapture.data(), listBase.data() };

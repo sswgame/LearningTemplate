@@ -35,7 +35,7 @@ namespace sw
     SubsystemInitResult ConfigHotReloadSubsystem::initializeSubsystem()
     {
         const AbsolutePath configFolder = ProcessRoots::get()._project.join( config::kDirConfig );
-        if ( FileUtil::isDirectory( configFolder ) == false )
+        if ( FileUtil::isFolder( configFolder ) == false )
         {
             SW_LOG_INFO_ID( "ConfigReload.ConfigReloadOffNo", "Config reload is off - no config folder at %#", configFolder.c_str() );
             return SubsystemInitResult::Succeeded;

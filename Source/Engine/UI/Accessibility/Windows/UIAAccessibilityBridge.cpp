@@ -205,10 +205,10 @@ namespace sw
                 }
 
                 // --- IRawElementProviderSimple -------------------------------------------------
-                HRESULT STDMETHODCALLTYPE get_ProviderOptions( ProviderOptions* pRetVal ) override
+                HRESULT STDMETHODCALLTYPE get_ProviderOptions( ProviderOptions* pRetValue ) override
                 {
                     // 메인 스레드로 옮겨 불린다(UI 상태는 게임 스레드만 만진다).
-                    *pRetVal = static_cast<ProviderOptions>( ProviderOptions_ServerSideProvider | ProviderOptions_UseComThreading );
+                    *pRetValue = static_cast<ProviderOptions>( ProviderOptions_ServerSideProvider | ProviderOptions_UseComThreading );
                     return S_OK;
                 }
 
@@ -255,14 +255,14 @@ namespace sw
                     return S_OK;
                 }
 
-                HRESULT STDMETHODCALLTYPE GetPropertyValue( PROPERTYID propertyID, VARIANT* pRetVal ) override
+                HRESULT STDMETHODCALLTYPE GetPropertyValue( PROPERTYID propertyID, VARIANT* pRetValue ) override
                 {
-                    VariantInit( pRetVal );
+                    VariantInit( pRetValue );
                     if ( _bRoot )
                     {
                         // 창 자체의 속성(이름, 클래스, 창 핸들)은 호스트 제공자가 답한다. 프레임워크 이름만 우리가 말한다.
                         if ( propertyID == UIA_FrameworkIdPropertyId )
-                            setBstr( *pRetVal, "SW" );
+                            setBstr( *pRetValue, "SW" );
                         return S_OK;
                     }
                     AccessibleInfo info{};
@@ -272,43 +272,43 @@ namespace sw
                     {
                         case UIA_ControlTypePropertyId:
                         {
-                            setInt( *pRetVal, UIAAccessibility::getControlType( info._role ) );
+                            setInt( *pRetValue, UIAAccessibility::getControlType( info._role ) );
                             break;
                         }
                         case UIA_NamePropertyId:
                         {
-                            setBstr( *pRetVal, info._name );
+                            setBstr( *pRetValue, info._name );
                             break;
                         }
                         case UIA_IsEnabledPropertyId:
                         {
-                            setBool( *pRetVal, ( info._states & AccessibleState::kDisabled ) == 0 );
+                            setBool( *pRetValue, ( info._states & AccessibleState::kDisabled ) == 0 );
                             break;
                         }
                         case UIA_HasKeyboardFocusPropertyId:
                         {
-                            setBool( *pRetVal, ( info._states & AccessibleState::kFocused ) != 0 );
+                            setBool( *pRetValue, ( info._states & AccessibleState::kFocused ) != 0 );
                             break;
                         }
                         case UIA_IsKeyboardFocusablePropertyId:
                         {
-                            setBool( *pRetVal, ( info._states & AccessibleState::kFocusable ) != 0 );
+                            setBool( *pRetValue, ( info._states & AccessibleState::kFocusable ) != 0 );
                             break;
                         }
                         case UIA_IsControlElementPropertyId:
                         case UIA_IsContentElementPropertyId:
                         {
-                            setBool( *pRetVal, true );
+                            setBool( *pRetValue, true );
                             break;
                         }
                         case UIA_FrameworkIdPropertyId:
                         {
-                            setBstr( *pRetVal, "SW" );
+                            setBstr( *pRetValue, "SW" );
                             break;
                         }
                         case UIA_ProviderDescriptionPropertyId:
                         {
-                            setBstr( *pRetVal, "SW Engine runtime UI" );
+                            setBstr( *pRetValue, "SW Engine runtime UI" );
                             break;
                         }
                         default:
@@ -413,9 +413,9 @@ namespace sw
                     return S_OK;
                 }
 
-                HRESULT STDMETHODCALLTYPE get_BoundingRectangle( UiaRect* pRetVal ) override
+                HRESULT STDMETHODCALLTYPE get_BoundingRectangle( UiaRect* pRetValue ) override
                 {
-                    *pRetVal        = UiaRect{};
+                    *pRetValue      = UiaRect{};
                     const HWND hwnd = _pCore->getHwnd();
                     if ( _bRoot )
                     {
@@ -424,7 +424,7 @@ namespace sw
                             return S_OK;
                         POINT origin{ 0, 0 };
                         (void)ClientToScreen( hwnd, &origin );
-                        *pRetVal = UiaRect{ static_cast<float64>( origin.x ), static_cast<float64>( origin.y ), static_cast<float64>( client.right ), static_cast<float64>( client.bottom ) };
+                        *pRetValue = UiaRect{ static_cast<float64>( origin.x ), static_cast<float64>( origin.y ), static_cast<float64>( client.right ), static_cast<float64>( client.bottom ) };
                         return S_OK;
                     }
                     const UIAccessibilitySnapshot* pSnapshot = _pCore->findSnapshot();
@@ -434,7 +434,7 @@ namespace sw
                     const float4 client = _pCore->_pUI->getViewport().toClientRect( pSnapshot->_listNode[*node]._bounds );
                     POINT        topLeft{ static_cast<LONG>( client._x ), static_cast<LONG>( client._y ) };
                     (void)ClientToScreen( hwnd, &topLeft );
-                    *pRetVal = UiaRect{ static_cast<float64>( topLeft.x ), static_cast<float64>( topLeft.y ), static_cast<float64>( client._z ), static_cast<float64>( client._w ) };
+                    *pRetValue = UiaRect{ static_cast<float64>( topLeft.x ), static_cast<float64>( topLeft.y ), static_cast<float64>( client._z ), static_cast<float64>( client._w ) };
                     return S_OK;
                 }
 
@@ -491,33 +491,33 @@ namespace sw
                 // --- IInvokeProvider · IToggleProvider ------------------------------------------------
                 HRESULT STDMETHODCALLTYPE Invoke() override { return runAction(); }
                 HRESULT STDMETHODCALLTYPE Toggle() override { return runAction(); }
-                HRESULT STDMETHODCALLTYPE get_ToggleState( ToggleState* pRetVal ) override
+                HRESULT STDMETHODCALLTYPE get_ToggleState( ToggleState* pRetValue ) override
                 {
                     AccessibleInfo info{};
                     if ( copyInfo( info ) == false )
                         return makeElementNotAvailable();
-                    *pRetVal = ( info._states & AccessibleState::kChecked ) != 0 ? ToggleState_On : ToggleState_Off;
+                    *pRetValue = ( info._states & AccessibleState::kChecked ) != 0 ? ToggleState_On : ToggleState_Off;
                     return S_OK;
                 }
 
                 // --- IValueProvider(읽기 전용) --------------------------------------------------------
                 HRESULT STDMETHODCALLTYPE SetValue( LPCWSTR /*val*/ ) override { return makeNotSupported(); }
-                HRESULT STDMETHODCALLTYPE get_Value( BSTR* pRetVal ) override
+                HRESULT STDMETHODCALLTYPE get_Value( BSTR* pRetValue ) override
                 {
-                    *pRetVal = nullptr;
+                    *pRetValue = nullptr;
                     AccessibleInfo info{};
                     if ( copyInfo( info ) == false )
                         return makeElementNotAvailable();
-                    *pRetVal = makeBstr( info._value );
+                    *pRetValue = makeBstr( info._value );
                     return S_OK;
                 }
-                HRESULT STDMETHODCALLTYPE get_IsReadOnly( BOOL* pRetVal ) override
+                HRESULT STDMETHODCALLTYPE get_IsReadOnly( BOOL* pRetValue ) override
                 {
                     // IValueProvider 와 IRangeValueProvider 가 같은 이름이라 한 구현이 둘 다 맡는다. 값 패턴은 늘 읽기 전용, 범위 패턴은 진행 막대만 읽기 전용이다.
                     AccessibleInfo info{};
                     if ( copyInfo( info ) == false )
                         return makeElementNotAvailable();
-                    *pRetVal = ( info._bHasRange == false || ( info._states & AccessibleState::kReadOnly ) != 0 ) ? TRUE : FALSE;
+                    *pRetValue = ( info._bHasRange == false || ( info._states & AccessibleState::kReadOnly ) != 0 ) ? TRUE : FALSE;
                     return S_OK;
                 }
 
@@ -528,16 +528,16 @@ namespace sw
                         return makeElementNotAvailable();
                     return UIAccessibilityActions::setRangeValue( *_pCore->_pUI, _screen, _widget, static_cast<float32>( val ) ) ? S_OK : makeElementNotAvailable();
                 }
-                HRESULT STDMETHODCALLTYPE get_Value( float64* pRetVal ) override { return readRange( pRetVal, &AccessibleInfo::_rangeValue ); }
-                HRESULT STDMETHODCALLTYPE get_Maximum( float64* pRetVal ) override { return readRange( pRetVal, &AccessibleInfo::_rangeMax ); }
-                HRESULT STDMETHODCALLTYPE get_Minimum( float64* pRetVal ) override { return readRange( pRetVal, &AccessibleInfo::_rangeMin ); }
-                HRESULT STDMETHODCALLTYPE get_SmallChange( float64* pRetVal ) override { return readRange( pRetVal, &AccessibleInfo::_rangeStep ); }
-                HRESULT STDMETHODCALLTYPE get_LargeChange( float64* pRetVal ) override
+                HRESULT STDMETHODCALLTYPE get_Value( float64* pRetValue ) override { return readRange( pRetValue, &AccessibleInfo::_rangeValue ); }
+                HRESULT STDMETHODCALLTYPE get_Maximum( float64* pRetValue ) override { return readRange( pRetValue, &AccessibleInfo::_rangeMax ); }
+                HRESULT STDMETHODCALLTYPE get_Minimum( float64* pRetValue ) override { return readRange( pRetValue, &AccessibleInfo::_rangeMin ); }
+                HRESULT STDMETHODCALLTYPE get_SmallChange( float64* pRetValue ) override { return readRange( pRetValue, &AccessibleInfo::_rangeStep ); }
+                HRESULT STDMETHODCALLTYPE get_LargeChange( float64* pRetValue ) override
                 {
                     AccessibleInfo info{};
                     if ( copyInfo( info ) == false )
                         return makeElementNotAvailable();
-                    *pRetVal = static_cast<float64>( info._rangeMax - info._rangeMin ) * kLargeChangeFraction;
+                    *pRetValue = static_cast<float64>( info._rangeMax - info._rangeMin ) * kLargeChangeFraction;
                     return S_OK;
                 }
 
@@ -553,12 +553,12 @@ namespace sw
                     return true;
                 }
 
-                HRESULT readRange( float64* pRetVal, float32 AccessibleInfo::* pMember )
+                HRESULT readRange( float64* pRetValue, float32 AccessibleInfo::* pMember )
                 {
                     AccessibleInfo info{};
                     if ( copyInfo( info ) == false )
                         return makeElementNotAvailable();
-                    *pRetVal = static_cast<float64>( info.*pMember );
+                    *pRetValue = static_cast<float64>( info.*pMember );
                     return S_OK;
                 }
 

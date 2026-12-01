@@ -72,11 +72,11 @@ namespace sw
         _statsBatchCount.store( meta._batchCount );
         _bStatsValid.store( 1 );
         // 컬링이 센 빠진 수(gpu_cull.hlsl `countCulled` — `_indexCountPerInstance` 절두체 밖, `_instanceCount` 가림)
-        const bool bCullReasons = meta._bCullReasons != SW_FALSE && bytes.size() >= ( static_cast<size_t>( meta._statsArgIndex ) + 1 ) * Internal::kArgsSize;
+        const bool bCullReasons = meta._bCullReasons != SW_FALSE && bytes.size() >= ( static_cast<size_t>( meta._statsArgumentIndex ) + 1 ) * Internal::kArgsSize;
         if ( bCullReasons )
         {
             RHIDrawIndexedIndirectCommand command{};
-            Memory::copy( &command, bytes.data() + static_cast<size_t>( meta._statsArgIndex ) * Internal::kArgsSize, Internal::kArgsSize );
+            Memory::copy( &command, bytes.data() + static_cast<size_t>( meta._statsArgumentIndex ) * Internal::kArgsSize, Internal::kArgsSize );
             _packedCullReasons.store( static_cast<uint64>( command._indexCountPerInstance ) | ( static_cast<uint64>( command._instanceCount ) << 32 ) );
         }
         _bCullReasonsValid.store( bCullReasons ? 1u : 0u );
@@ -97,9 +97,9 @@ namespace sw
         }
         // 앞 구간 [0, 배치 수) 가 컬링이 쓴 배치마다의 인자다(압축 구간은 그 뒤 — gpu_cull.hlsl). 나눈 수를 세는 동안은 끝의 통계 원소까지 읽는다.
         // 읽는 원소 수가 바뀌면 고리를 다시 만든다.
-        const bool   bCullReasons  = isCountingCullReasons();
-        const uint32 statsArgIndex = gpuScene.getCullStatsArgIndex();
-        const uint32 elementCount  = bCullReasons ? statsArgIndex + 1u : batchCount;
+        const bool   bCullReasons       = isCountingCullReasons();
+        const uint32 statsArgumentIndex = gpuScene.getCullStatsArgumentIndex();
+        const uint32 elementCount       = bCullReasons ? statsArgumentIndex + 1u : batchCount;
         if ( _readback.isInitialized() && _readback.getElementCount() != elementCount )
             _readback.shutdown();
         if ( _readback.isInitialized() == false && _readback.initialize( &device, Internal::kArgsSize, elementCount ) == false )
@@ -115,7 +115,7 @@ namespace sw
         meta._candidateInstances = candidates;
         meta._hiddenMask         = _hiddenMaskFrame == frameNumber ? _hiddenMask : 0u;
         meta._bCullReasons       = bCullReasons ? SW_TRUE : SW_FALSE;
-        meta._statsArgIndex      = statsArgIndex;
+        meta._statsArgumentIndex = statsArgumentIndex;
         if ( _readback.request( cmd, args, RHIBufferState::IndirectArgument, next ) )
             _readbackSerial = next;
     }

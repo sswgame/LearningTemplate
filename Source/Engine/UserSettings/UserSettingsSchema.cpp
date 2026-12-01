@@ -67,11 +67,11 @@ namespace sw
                     inoutDef._targetKind = UserSettingTargetKind::None;
                     return true;
                 }
-                const size_t colonPos = text.find( ':' );
-                if ( colonPos != string_view::npos && colonPos + 1 < text.size() )
+                const size_t colonPosition = text.find( ':' );
+                if ( colonPosition != string_view::npos && colonPosition + 1 < text.size() )
                 {
-                    const string_view kind = text.substr( 0, colonPos );
-                    const string_view name = text.substr( colonPos + 1 );
+                    const string_view kind = text.substr( 0, colonPosition );
+                    const string_view name = text.substr( colonPosition + 1 );
                     if ( StringUtil::equals( kind, "gv" ) )
                     {
                         inoutDef._targetKind = UserSettingTargetKind::GlobalVariable;
@@ -96,23 +96,23 @@ namespace sw
                 for ( const string_view part : InstancedStructText::splitList( text, ';' ) )
                 {
                     UserSettingCondition condition;
-                    const string_view    head        = part.substr( 0, part.find( InstancedStructText::kQuote ) ); // 연산자는 따옴표 값 앞에서만 찾는다
-                    size_t               operatorPos = head.find( "!=" );
-                    size_t               valuePos    = operatorPos + 2;
-                    condition._bNotEqual             = SW_TRUE;
-                    if ( operatorPos == string_view::npos )
+                    const string_view    head             = part.substr( 0, part.find( InstancedStructText::kQuote ) ); // 연산자는 따옴표 값 앞에서만 찾는다
+                    size_t               operatorPosition = head.find( "!=" );
+                    size_t               valuePosition    = operatorPosition + 2;
+                    condition._bNotEqual                  = SW_TRUE;
+                    if ( operatorPosition == string_view::npos )
                     {
-                        operatorPos          = head.find( '=' );
-                        valuePos             = operatorPos + 1;
+                        operatorPosition     = head.find( '=' );
+                        valuePosition        = operatorPosition + 1;
                         condition._bNotEqual = SW_FALSE;
                     }
-                    if ( operatorPos == string_view::npos || operatorPos == 0 || InstancedStructText::unquote( StringUtil::trim( part.substr( valuePos ) ), condition._value ) == false )
+                    if ( operatorPosition == string_view::npos || operatorPosition == 0 || InstancedStructText::unquote( StringUtil::trim( part.substr( valuePosition ) ), condition._value ) == false )
                     {
                         context.addError( "UserSettingsSchema.SettingEnabledWhenPartNot", "setting '%#' has an enabledWhen part '%#' that is not 'id=value' or 'id!=value'", inoutDef._id.c_str(), part );
                         bOk = false;
                         continue;
                     }
-                    condition._settingID = hashed_string( StringUtil::trim( part.substr( 0, operatorPos ) ) );
+                    condition._settingID = hashed_string( StringUtil::trim( part.substr( 0, operatorPosition ) ) );
                     inoutDef._listEnabledCondition.push_back( condition );
                 }
                 return bOk;

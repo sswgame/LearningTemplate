@@ -23,12 +23,12 @@ namespace sw
 {
     bool InputSlot::tryParse( string_view text, InputSlot& outSlot )
     {
-        const size_t dotPos             = text.find( '.' );
-        const bool   bMalformedSlotText = dotPos == string_view::npos || dotPos == 0 || dotPos + 1 >= text.size();
+        const size_t dotPosition        = text.find( '.' );
+        const bool   bMalformedSlotText = dotPosition == string_view::npos || dotPosition == 0 || dotPosition + 1 >= text.size();
         if ( bMalformedSlotText )
             return false;
-        const string_view device = text.substr( 0, dotPos );
-        const string_view name   = text.substr( dotPos + 1 );
+        const string_view device = text.substr( 0, dotPosition );
+        const string_view name   = text.substr( dotPosition + 1 );
 
         if ( StringUtil::equals( device, InputSlotInternal::kKeyPrefix ) )
         {

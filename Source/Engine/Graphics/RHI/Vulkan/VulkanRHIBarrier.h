@@ -56,8 +56,8 @@ namespace sw
             // UnorderedAccess
             {RHIBufferState::IndirectArgument,                                                                             { VK_PIPELINE_STAGE_DRAW_INDIRECT_BIT, VK_ACCESS_INDIRECT_COMMAND_READ_BIT }},
             // IndirectArgument
-            {        RHIBufferState::CopyDest,                                                                                         { VK_PIPELINE_STAGE_TRANSFER_BIT, VK_ACCESS_TRANSFER_WRITE_BIT }},
-            // CopyDest
+            { RHIBufferState::CopyDestination,                                                                                         { VK_PIPELINE_STAGE_TRANSFER_BIT, VK_ACCESS_TRANSFER_WRITE_BIT }},
+            // CopyDestination
             // 컴퓨트가 읽는 상수 버퍼(`bindComputeConstantBuffer`)와 모프 · 스킨 컴퓨트가 저장 버퍼로 읽는 정점 풀도 이 상태다(DX12 의 VERTEX_AND_CONSTANT_BUFFER | SRV 와 같다).
             {RHIBufferState::VertexOrConstant, { VK_PIPELINE_STAGE_VERTEX_INPUT_BIT | kShaderReadStages, VK_ACCESS_VERTEX_ATTRIBUTE_READ_BIT | VK_ACCESS_UNIFORM_READ_BIT | VK_ACCESS_SHADER_READ_BIT }},
             // VertexOrConstant
@@ -76,9 +76,9 @@ namespace sw
             DepthAttachment,
             DepthRead, ///< 깊이 샘플링(그림자 맵)
             ShaderRead,
-            CopySource, ///< 블릿 원본
-            CopyDest,   ///< 블릿 도착
-            Present,    ///< 스왑체인 이미지. 렌더 패스가 컬러 첨부로 써서 이 레이아웃으로 끝낸다
+            CopySource,      ///< 블릿 원본
+            CopyDestination, ///< 블릿 도착
+            Present,         ///< 스왑체인 이미지. 렌더 패스가 컬러 첨부로 써서 이 레이아웃으로 끝낸다
             Count
         };
         /** @brief 이미지 쓰임 하나의 레이아웃 · 단계 · 접근입니다. */
@@ -96,7 +96,7 @@ namespace sw
             {      ImageUse::DepthRead,           { VK_IMAGE_LAYOUT_DEPTH_STENCIL_READ_ONLY_OPTIMAL, { kShaderReadStages, VK_ACCESS_SHADER_READ_BIT } }},
             {     ImageUse::ShaderRead,                  { VK_IMAGE_LAYOUT_SHADER_READ_ONLY_OPTIMAL, { kShaderReadStages, VK_ACCESS_SHADER_READ_BIT } }},
             {     ImageUse::CopySource,       { VK_IMAGE_LAYOUT_TRANSFER_SRC_OPTIMAL, { VK_PIPELINE_STAGE_TRANSFER_BIT, VK_ACCESS_TRANSFER_READ_BIT } }},
-            {       ImageUse::CopyDest,      { VK_IMAGE_LAYOUT_TRANSFER_DST_OPTIMAL, { VK_PIPELINE_STAGE_TRANSFER_BIT, VK_ACCESS_TRANSFER_WRITE_BIT } }},
+            {ImageUse::CopyDestination,      { VK_IMAGE_LAYOUT_TRANSFER_DST_OPTIMAL, { VK_PIPELINE_STAGE_TRANSFER_BIT, VK_ACCESS_TRANSFER_WRITE_BIT } }},
             {        ImageUse::Present,                                                           { VK_IMAGE_LAYOUT_PRESENT_SRC_KHR, kColorAttachment }},
         } );
 
@@ -162,10 +162,10 @@ namespace sw
         /** @brief 전이 하나의 앞 · 뒤 단계와 접근입니다. */
         struct Transition
         {
-            VkPipelineStageFlags _srcStages;
-            VkPipelineStageFlags _dstStages;
-            VkAccessFlags        _srcAccess;
-            VkAccessFlags        _dstAccess;
+            VkPipelineStageFlags _sourceStages;
+            VkPipelineStageFlags _destinationStages;
+            VkAccessFlags        _sourceAccess;
+            VkAccessFlags        _destinationAccess;
 
             /** @brief 쓰임 @p before 에서 @p after 로 가는 전이입니다. 앞 쪽은 쓰기 접근만 넘긴다. */
             static constexpr Transition make( const Use& before, const Use& after ) { return Transition{ before._stages, after._stages, before._access & kWriteAccess, after._access }; }
@@ -179,8 +179,8 @@ namespace sw
         {
             VkImageMemoryBarrier barrier{};
             barrier.sType                       = VK_STRUCTURE_TYPE_IMAGE_MEMORY_BARRIER;
-            barrier.srcAccessMask               = transition._srcAccess;
-            barrier.dstAccessMask               = transition._dstAccess;
+            barrier.srcAccessMask               = transition._sourceAccess;
+            barrier.dstAccessMask               = transition._destinationAccess;
             barrier.oldLayout                   = static_cast<VkImageLayout>( oldLayout );
             barrier.newLayout                   = static_cast<VkImageLayout>( newLayout );
             barrier.srcQueueFamilyIndex         = VK_QUEUE_FAMILY_IGNORED;
@@ -197,8 +197,8 @@ namespace sw
         {
             VkBufferMemoryBarrier barrier{};
             barrier.sType               = VK_STRUCTURE_TYPE_BUFFER_MEMORY_BARRIER;
-            barrier.srcAccessMask       = transition._srcAccess;
-            barrier.dstAccessMask       = transition._dstAccess;
+            barrier.srcAccessMask       = transition._sourceAccess;
+            barrier.dstAccessMask       = transition._destinationAccess;
             barrier.srcQueueFamilyIndex = VK_QUEUE_FAMILY_IGNORED;
             barrier.dstQueueFamilyIndex = VK_QUEUE_FAMILY_IGNORED;
             barrier.buffer              = buffer;
@@ -213,41 +213,41 @@ namespace sw
         /** @brief 소유권 이전 한쪽(release 또는 acquire)의 이미지 배리어와 그 `vkCmdPipelineBarrier` 단계입니다. 1.2 의 레거시 배리어가 정본이다(파일 머리말). */
         struct QueueTransferBarrier
         {
-            VkPipelineStageFlags _srcStages;
-            VkPipelineStageFlags _dstStages;
+            VkPipelineStageFlags _sourceStages;
+            VkPipelineStageFlags _destinationStages;
             VkImageMemoryBarrier _barrier;
         };
 
         /** @brief release · acquire 가 함께 쓰는 꼴입니다. 둘이 같은 레이아웃 · 패밀리 · 범위(이미지 전체)를 적게 한 곳에서 짓는다. */
-        static QueueTransferBarrier makeQueueTransferBarrier( VkImage image, uint32 oldLayout, uint32 newLayout, uint32 aspect, uint32 srcFamily, uint32 dstFamily, const Transition& transition )
+        static QueueTransferBarrier makeQueueTransferBarrier( VkImage image, uint32 oldLayout, uint32 newLayout, uint32 aspect, uint32 sourceFamily, uint32 destinationFamily, const Transition& transition )
         {
-            QueueTransferBarrier queueTransfer{ transition._srcStages, transition._dstStages, makeImageBarrier( image, oldLayout, newLayout, aspect, transition ) };
-            queueTransfer._barrier.srcQueueFamilyIndex = srcFamily;
-            queueTransfer._barrier.dstQueueFamilyIndex = dstFamily;
+            QueueTransferBarrier queueTransfer{ transition._sourceStages, transition._destinationStages, makeImageBarrier( image, oldLayout, newLayout, aspect, transition ) };
+            queueTransfer._barrier.srcQueueFamilyIndex = sourceFamily;
+            queueTransfer._barrier.dstQueueFamilyIndex = destinationFamily;
             return queueTransfer;
         }
 
         /**
-         * @brief 넘기는 패밀리(@p srcFamily)의 큐에서 낼 release 배리어입니다(이미지 전체). 앞 쓰임(@p oldLayout)의 쓰기를 넘기고 뒤 접근은 0 이다.
+         * @brief 넘기는 패밀리(@p sourceFamily)의 큐에서 낼 release 배리어입니다(이미지 전체). 앞 쓰임(@p oldLayout)의 쓰기를 넘기고 뒤 접근은 0 이다.
          * @details 명세상 release 의 dst 접근 · 단계는 무시된다. 그래도 1.2 의 `vkCmdPipelineBarrier` 는 dst 단계 0 을 받지 않고 그 큐가 지원하는 단계만 받으므로
          *          BOTTOM_OF_PIPE 를 적는다(전송 전용 큐에는 셰이더 단계가 없다).
          */
-        static QueueTransferBarrier makeImageRelease( VkImage image, uint32 oldLayout, uint32 newLayout, uint32 aspect, uint32 srcFamily, uint32 dstFamily )
+        static QueueTransferBarrier makeImageRelease( VkImage image, uint32 oldLayout, uint32 newLayout, uint32 aspect, uint32 sourceFamily, uint32 destinationFamily )
         {
             const Use&       before = requireImageUse( oldLayout );
             const Transition transition{ before._stages, VK_PIPELINE_STAGE_BOTTOM_OF_PIPE_BIT, before._access & kWriteAccess, 0 };
-            return makeQueueTransferBarrier( image, oldLayout, newLayout, aspect, srcFamily, dstFamily, transition );
+            return makeQueueTransferBarrier( image, oldLayout, newLayout, aspect, sourceFamily, destinationFamily, transition );
         }
 
         /**
-         * @brief 받는 패밀리(@p dstFamily)의 큐에서 낼 acquire 배리어입니다. 레이아웃 · 패밀리 · 범위는 release 와 같아야 한다(명세: 전이는 두 번 적어도 한 번 일어난다).
+         * @brief 받는 패밀리(@p destinationFamily)의 큐에서 낼 acquire 배리어입니다. 레이아웃 · 패밀리 · 범위는 release 와 같아야 한다(명세: 전이는 두 번 적어도 한 번 일어난다).
          * @details 명세상 acquire 의 src 접근 · 단계는 무시되므로 0 · TOP_OF_PIPE 다. 뒤는 새 레이아웃의 쓰임이라 한 큐 업로드가 복사 뒤에 내던 전이와 같은 범위를 막는다.
          */
-        static QueueTransferBarrier makeImageAcquire( VkImage image, uint32 oldLayout, uint32 newLayout, uint32 aspect, uint32 srcFamily, uint32 dstFamily )
+        static QueueTransferBarrier makeImageAcquire( VkImage image, uint32 oldLayout, uint32 newLayout, uint32 aspect, uint32 sourceFamily, uint32 destinationFamily )
         {
             const Use&       after = requireImageUse( newLayout );
             const Transition transition{ VK_PIPELINE_STAGE_TOP_OF_PIPE_BIT, after._stages, 0, after._access };
-            return makeQueueTransferBarrier( image, oldLayout, newLayout, aspect, srcFamily, dstFamily, transition );
+            return makeQueueTransferBarrier( image, oldLayout, newLayout, aspect, sourceFamily, destinationFamily, transition );
         }
 
         /// @brief acquire 를 담은 배치가 복사 큐 신호를 기다리는 단계입니다. release · acquire 는 정해진 단계에서 일어나지 않아 ALL_COMMANDS 만 맞다(명세 같은 절의 NOTE).
@@ -308,7 +308,7 @@ namespace sw
 
         /**
          * @class StagePairBatch
-         * @brief 배리어를 모아 앞 · 뒤 단계 쌍이 같은 것끼리 한 번에 내는 묶음입니다. 내는 일은 `Emit( srcStages, dstStages, const TBarrier*, count )` 가 한다.
+         * @brief 배리어를 모아 앞 · 뒤 단계 쌍이 같은 것끼리 한 번에 내는 묶음입니다. 내는 일은 `Emit( sourceStages, destinationStages, const TBarrier*, count )` 가 한다.
          * @details 쌍은 처음 나온 차례로 낸다. 같은 자원(같은 서브리소스 또는 자원 전체)이 다시 오면 먼저 모은 것을 낸다. 쌍별로 나눠 내면 그 자원의 앞 전이가 다른 쌍 뒤로
          *          밀릴 수 있어서다(A→B 가 B→C 보다 늦게 나가면 추적 레이아웃과 실제가 어긋난다). 소멸할 때 남은 것을 낸다.
          */
@@ -329,7 +329,7 @@ namespace sw
             {
                 if ( _count == kBatchCapacity || overlapsPending( pResource, subresource ) )
                     flush();
-                _arrEntry[_count]   = Entry{ pResource, subresource, transition._srcStages, transition._dstStages };
+                _arrEntry[_count]   = Entry{ pResource, subresource, transition._sourceStages, transition._destinationStages };
                 _arrBarrier[_count] = barrier;
                 ++_count;
             }
@@ -345,13 +345,13 @@ namespace sw
                     uint32 groupCount = 0;
                     for ( uint32 index = first; index < _count; ++index )
                     {
-                        const bool bSamePair = _arrEntry[index]._srcStages == _arrEntry[first]._srcStages && _arrEntry[index]._dstStages == _arrEntry[first]._dstStages;
+                        const bool bSamePair = _arrEntry[index]._sourceStages == _arrEntry[first]._sourceStages && _arrEntry[index]._destinationStages == _arrEntry[first]._destinationStages;
                         if ( arrSent[index] || bSamePair == false )
                             continue;
                         _arrGroup[groupCount++] = _arrBarrier[index];
                         arrSent[index]          = true;
                     }
-                    _emit( _arrEntry[first]._srcStages, _arrEntry[first]._dstStages, _arrGroup, groupCount );
+                    _emit( _arrEntry[first]._sourceStages, _arrEntry[first]._destinationStages, _arrGroup, groupCount );
                 }
                 _count = 0;
             }
@@ -361,8 +361,8 @@ namespace sw
             {
                 const void*          _pResource;
                 uint32               _subresource;
-                VkPipelineStageFlags _srcStages;
-                VkPipelineStageFlags _dstStages;
+                VkPipelineStageFlags _sourceStages;
+                VkPipelineStageFlags _destinationStages;
             };
 
             [[nodiscard]] bool overlapsPending( const void* pResource, uint32 subresource ) const

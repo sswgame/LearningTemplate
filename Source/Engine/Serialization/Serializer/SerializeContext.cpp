@@ -36,28 +36,28 @@ namespace sw
         struct SerializeContextInternal
         {
             /** @brief 양끝의 큰따옴표 한 쌍을 벗깁니다. 공백은 건드리지 않습니다(글 칸은 끝 공백도 값이라 왕복이 고정점이어야 한다). */
-            static string_view stripQuotes( string_view strView )
+            static string_view stripQuotes( string_view stringView )
             {
-                const bool bQuotedText = strView.size() >= 2 && strView.front() == '"' && strView.back() == '"';
+                const bool bQuotedText = stringView.size() >= 2 && stringView.front() == '"' && stringView.back() == '"';
                 if ( bQuotedText )
                 {
-                    strView.remove_prefix( 1 );
-                    strView.remove_suffix( 1 );
+                    stringView.remove_prefix( 1 );
+                    stringView.remove_suffix( 1 );
                 }
-                return strView;
+                return stringView;
             }
 
             /** @brief 공백을 자르고 큰따옴표를 벗깁니다. 이름 칸(`hashed_string`)용입니다 - 이름의 앞뒤 공백은 값이 아니다. */
-            static string_view unquote( string_view strView )
+            static string_view unquote( string_view stringView )
             {
-                return stripQuotes( StringUtil::trim( strView ) );
+                return stripQuotes( StringUtil::trim( stringView ) );
             }
 
             template <typename T>
-            static void writeBuiltinBinary( const void* pPtr, vector<uint8>& listBuf )
+            static void writeBuiltinBinary( const void* pPtr, vector<uint8>& listBuffer )
             {
                 const uint8* pByte = reinterpret_cast<const uint8*>( pPtr );
-                listBuf.insert( listBuf.end(), pByte, pByte + sizeof( T ) );
+                listBuffer.insert( listBuffer.end(), pByte, pByte + sizeof( T ) );
             }
 
             template <typename T>
@@ -88,9 +88,9 @@ namespace sw
                 return true;
             }
 
-            static void writeStringBinary( const void* pPtr, vector<uint8>& listBuf )
+            static void writeStringBinary( const void* pPtr, vector<uint8>& listBuffer )
             {
-                ByteWriter writer{ listBuf };
+                ByteWriter writer{ listBuffer };
                 writer.writeString( *static_cast<const string*>( pPtr ) );
             }
 
@@ -107,9 +107,9 @@ namespace sw
                 return true;
             }
 
-            static void writeHashedStringBinary( const void* pPtr, vector<uint8>& listBuf )
+            static void writeHashedStringBinary( const void* pPtr, vector<uint8>& listBuffer )
             {
-                ByteWriter writer{ listBuf };
+                ByteWriter writer{ listBuffer };
                 writer.writeString( static_cast<const hashed_string*>( pPtr )->c_str() );
             }
 
@@ -127,10 +127,10 @@ namespace sw
                 return true;
             }
 
-            static void writeAtomicBoolBinary( const void* pPtr, vector<uint8>& listBuf )
+            static void writeAtomicBoolBinary( const void* pPtr, vector<uint8>& listBuffer )
             {
                 const uint8 flag = static_cast<const reflected_atomic<bool>*>( pPtr )->load() ? 1 : 0;
-                listBuf.push_back( flag );
+                listBuffer.push_back( flag );
             }
 
             [[nodiscard]] static bool readAtomicBoolBinary( void* pPtr, const uint8* pData, size_t size, size_t& offset )
@@ -142,11 +142,11 @@ namespace sw
                 return true;
             }
 
-            static void writeTagIDBinary( const void* pPtr, vector<uint8>& listBuf )
+            static void writeTagIDBinary( const void* pPtr, vector<uint8>& listBuffer )
             {
                 const TagID& tag  = *static_cast<const TagID*>( pPtr );
                 const utf8*  pStr = tag._pString != nullptr ? tag._pString : "";
-                ByteWriter   writer{ listBuf };
+                ByteWriter   writer{ listBuffer };
                 writer.writeString( pStr );
             }
 
@@ -170,14 +170,14 @@ namespace sw
             static string writeBoolText( const void* pPtr ) { return *static_cast<const bool*>( pPtr ) ? "true" : "false"; }
 
             // 불리언 글이 아니면 실패다(값은 그대로) — "ture" 가 조용히 false 가 되지 않게. 읽는 쪽이 고아 · 실패로 알린다.
-            [[nodiscard]] static bool readBoolText( void* pPtr, string_view strView ) { return StringUtil::tryParseBool( strView, *static_cast<bool*>( pPtr ) ); }
+            [[nodiscard]] static bool readBoolText( void* pPtr, string_view stringView ) { return StringUtil::tryParseBool( stringView, *static_cast<bool*>( pPtr ) ); }
 
             static string writeAtomicBoolText( const void* pPtr ) { return static_cast<const reflected_atomic<bool>*>( pPtr )->load() ? "true" : "false"; }
 
-            [[nodiscard]] static bool readAtomicBoolText( void* pPtr, string_view strView )
+            [[nodiscard]] static bool readAtomicBoolText( void* pPtr, string_view stringView )
             {
                 bool bValue = false;
-                if ( StringUtil::tryParseBool( strView, bValue ) == false )
+                if ( StringUtil::tryParseBool( stringView, bValue ) == false )
                     return false;
                 static_cast<reflected_atomic<bool>*>( pPtr )->store( bValue );
                 return true;
@@ -194,9 +194,9 @@ namespace sw
                 return string( text.view() );
             }
 
-            [[nodiscard]] static bool readDurationText( void* pPtr, string_view strView )
+            [[nodiscard]] static bool readDurationText( void* pPtr, string_view stringView )
             {
-                string_view text = stripQuotes( StringUtil::trim( strView ) );
+                string_view text = stripQuotes( StringUtil::trim( stringView ) );
                 if ( StringUtil::endsWith( text, "ns" ) == false )
                     return false;
                 text.remove_suffix( 2 );
@@ -218,10 +218,10 @@ namespace sw
             }
 
             template <typename T>
-            [[nodiscard]] static bool readTimePointText( void* pPtr, string_view strView )
+            [[nodiscard]] static bool readTimePointText( void* pPtr, string_view stringView )
             {
                 int64 count{ 0 };
-                if ( parseScalarValue<int64>( strView, count ) == false )
+                if ( parseScalarValue<int64>( stringView, count ) == false )
                     return false;
                 *static_cast<T*>( pPtr ) = T{ count };
                 return true;
@@ -240,9 +240,9 @@ namespace sw
                 return tag._pString != nullptr ? string( tag._pString ) : string{};
             }
 
-            [[nodiscard]] static bool readTagIDText( void* pPtr, string_view strView )
+            [[nodiscard]] static bool readTagIDText( void* pPtr, string_view stringView )
             {
-                string_view text = StringUtil::trim( strView );
+                string_view text = StringUtil::trim( stringView );
                 if ( StringUtil::startsWith( text, "str:" ) )
                     text.remove_prefix( 4 );
                 if ( text.empty() )
@@ -269,9 +269,9 @@ namespace sw
                 return string( text.c_str() );
             }
 
-            [[nodiscard]] static bool readStringText( void* pPtr, string_view strView )
+            [[nodiscard]] static bool readStringText( void* pPtr, string_view stringView )
             {
-                *static_cast<string*>( pPtr ) = string( stripQuotes( strView ) );
+                *static_cast<string*>( pPtr ) = string( stripQuotes( stringView ) );
                 return true;
             }
 
@@ -281,9 +281,9 @@ namespace sw
                 return string( static_cast<const hashed_string*>( pPtr )->view() );
             }
 
-            [[nodiscard]] static bool readHashedStringText( void* pPtr, string_view strView )
+            [[nodiscard]] static bool readHashedStringText( void* pPtr, string_view stringView )
             {
-                const string_view sv                 = unquote( strView );
+                const string_view sv                 = unquote( stringView );
                 *static_cast<hashed_string*>( pPtr ) = hashed_string( sv.data(), static_cast<uint32>( sv.size() ) );
                 return true;
             }
@@ -294,10 +294,10 @@ namespace sw
                 return sw::to_string( packed );
             }
 
-            [[nodiscard]] static bool readSlotHandleText( void* pPtr, string_view strView )
+            [[nodiscard]] static bool readSlotHandleText( void* pPtr, string_view stringView )
             {
                 uint64 packed{ 0 };
-                if ( StringUtil::parseUint64( StringUtil::trim( strView ), packed, 10 ) == false )
+                if ( StringUtil::parseUint64( StringUtil::trim( stringView ), packed, 10 ) == false )
                     return false;
                 *static_cast<SlotHandle*>( pPtr ) = SlotHandle::fromPacked( packed );
                 return true;
@@ -378,9 +378,9 @@ namespace sw
                     typeName,
                     []( const void* pPtr )
                 { return sw::to_string( *static_cast<const T*>( pPtr ) ); },
-                    []( void* pPtr, string_view strView ) -> bool
+                    []( void* pPtr, string_view stringView ) -> bool
                 {
-                    return parseScalarValue<T>( strView, *static_cast<T*>( pPtr ) );
+                    return parseScalarValue<T>( stringView, *static_cast<T*>( pPtr ) );
                 } );
             }
 
@@ -406,12 +406,12 @@ namespace sw
              * @details 쓰기는 쉼표다(`writeNumberList`). 손으로 쓰는 데이터는 공백(`axis="0 0 1"`)도 흔해 읽기는 둘 다 받는다 — 벡터 글 문법이 엔진에 하나다(캐릭터 데이터 읽기와 같다).
              */
             template <typename TElem, int32 kCount>
-            [[nodiscard]] static bool readNumberList( string_view strView, TElem* pOut )
+            [[nodiscard]] static bool readNumberList( string_view stringView, TElem* pOut )
             {
                 // 칸 수가 정확히 kCount 가 아니면(남거나 모자라면) 거절한다.
                 // 쉼표가 있으면 쉼표로만 가른다 — 빈 칸(`1,2,3,`)은 칸 수 오류다. 쉼표가 없으면 공백으로 가른다.
-                const bool                bComma    = strView.find( ',' ) != string_view::npos;
-                const vector<string_view> listToken = bComma ? StringUtil::split( strView, "," ) : StringUtil::split( strView, " ", { ._bTrim = true, ._bDropEmpty = true } );
+                const bool                bComma    = stringView.find( ',' ) != string_view::npos;
+                const vector<string_view> listToken = bComma ? StringUtil::split( stringView, "," ) : StringUtil::split( stringView, " ", { ._bTrim = true, ._bDropEmpty = true } );
                 if ( listToken.size() != static_cast<size_t>( kCount ) )
                     return false;
                 TElem arrParsed[kCount]{};
@@ -434,8 +434,8 @@ namespace sw
                     typeName,
                     []( const void* pPtr )
                 { return writeNumberList<TElem, kCount>( reinterpret_cast<const TElem*>( pPtr ) ); },
-                    []( void* pPtr, string_view strView )
-                { return readNumberList<TElem, kCount>( strView, reinterpret_cast<TElem*>( pPtr ) ); } );
+                    []( void* pPtr, string_view stringView )
+                { return readNumberList<TElem, kCount>( stringView, reinterpret_cast<TElem*>( pPtr ) ); } );
             }
 
             /**
@@ -454,15 +454,15 @@ namespace sw
                     const PackedFloats floats = PackedValueTraits<T>::toFloats( *static_cast<const T*>( pPtr ) );
                     return writeNumberList<float32, static_cast<int32>( PackedValueTraits<T>::kComponentCount )>( floats._arrValue );
                 },
-                    []( void* pPtr, string_view strView )
+                    []( void* pPtr, string_view stringView )
                 {
                     constexpr int32 kCount = static_cast<int32>( PackedValueTraits<T>::kComponentCount );
                     PackedFloats    floats{};
-                    if ( readNumberList<float32, kCount>( strView, floats._arrValue ) == false )
+                    if ( readNumberList<float32, kCount>( stringView, floats._arrValue ) == false )
                         return false;
                     if ( floats.isInRange<T>() == false )
                     {
-                        SW_LOG_WARNING_ID( "Serialization.PackedValueOutOfRange", "'%#' is out of range for a packed value - the field keeps its current value", StringUtil::trim( strView ) );
+                        SW_LOG_WARNING_ID( "Serialization.PackedValueOutOfRange", "'%#' is out of range for a packed value - the field keeps its current value", StringUtil::trim( stringView ) );
                         return false;
                     }
                     *static_cast<T*>( pPtr ) = PackedValueTraits<T>::fromFloats( floats );
@@ -493,9 +493,9 @@ namespace sw
                     sb.append( handle.objectID() ).append( ':' ).append( handle.componentID() );
                     return string{ sb.c_str(), sb.size() };
                 },
-                    []( void* pPtr, string_view strView )
+                    []( void* pPtr, string_view stringView )
                 {
-                    const string_view trimmed = StringUtil::trim( strView );
+                    const string_view trimmed = StringUtil::trim( stringView );
                     const size_t      sep     = trimmed.find( ':' );
                     if ( sep == string_view::npos )
                         return false;
@@ -513,10 +513,10 @@ namespace sw
                     hashed_string( "GameObjectHandle" ),
                     []( const void* pPtr )
                 { return sw::to_string( static_cast<const GameObjectHandle*>( pPtr )->value() ); },
-                    []( void* pPtr, string_view strView )
+                    []( void* pPtr, string_view stringView )
                 {
                     uint64 value{ 0 };
-                    if ( StringUtil::parseUint64( StringUtil::trim( strView ), value, 10 ) == false )
+                    if ( StringUtil::parseUint64( StringUtil::trim( stringView ), value, 10 ) == false )
                         return false;
                     *static_cast<GameObjectHandle*>( pPtr ) = GameObjectHandle::fromValue( value );
                     return true;
@@ -528,8 +528,8 @@ namespace sw
                     hashed_string( "DynamicBitset" ),
                     []( const void* pPtr )
                 { return static_cast<const DynamicBitset*>( pPtr )->to_string(); },
-                    []( void* pPtr, string_view strView )
-                { return DynamicBitset::parse( SerializeContextInternal::stripQuotes( StringUtil::trim( strView ) ), *static_cast<DynamicBitset*>( pPtr ) ); } );
+                    []( void* pPtr, string_view stringView )
+                { return DynamicBitset::parse( SerializeContextInternal::stripQuotes( StringUtil::trim( stringView ) ), *static_cast<DynamicBitset*>( pPtr ) ); } );
             }
         };
     } // namespace

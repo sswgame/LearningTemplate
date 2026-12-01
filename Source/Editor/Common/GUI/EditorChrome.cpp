@@ -90,7 +90,7 @@ namespace sw::editor
 {
     EditorFloatingBarDesc::EditorFloatingBarDesc()
         : _pID{ "##FloatingBar" }
-        , _anchorPos{ 0.0f, 0.0f }
+        , _anchorPosition{ 0.0f, 0.0f }
         , _pivot{ 0.5f, 0.0f }
         , _maxWidth{ 0.0f }
         , _flags{ EditorFloatingBarFlags::AutoResize | EditorFloatingBarFlags::NoMove |
@@ -257,14 +257,14 @@ namespace sw::editor
         ImGui::SetNextWindowSize( windowSize, ImGuiCond_FirstUseEver );
     }
 
-    bool EditorChrome::tryGetMainViewportRect( float2& outPos, float2& outSize )
+    bool EditorChrome::tryGetMainViewportRect( float2& outPosition, float2& outSize )
     {
         const ImGuiViewport* pViewport = ImGui::GetMainViewport();
         if ( pViewport == nullptr )
             return false;
 
-        outPos  = float2{ pViewport->Pos.x, pViewport->Pos.y };
-        outSize = float2{ pViewport->Size.x, pViewport->Size.y };
+        outPosition = float2{ pViewport->Pos.x, pViewport->Pos.y };
+        outSize     = float2{ pViewport->Size.x, pViewport->Size.y };
         return true;
     }
 
@@ -308,7 +308,7 @@ namespace sw::editor
         SW_ASSERT( desc._pID != nullptr ); // id 는 필수다 — 기본 id 를 주면 서로 다른 바가 같은 창으로 겹친다
         const utf8* pID = desc._pID;
 
-        ImGui::SetNextWindowPos( ImVec2{ desc._anchorPos._x, desc._anchorPos._y }, ImGuiCond_Always,
+        ImGui::SetNextWindowPos( ImVec2{ desc._anchorPosition._x, desc._anchorPosition._y }, ImGuiCond_Always,
                                  ImVec2{ desc._pivot._x, desc._pivot._y } );
 
         ImGuiWindowFlags flags = ImGuiWindowFlags_NoDecoration | ImGuiWindowFlags_NoDocking |
@@ -346,7 +346,7 @@ namespace sw::editor
         SW_ASSERT( desc._pID != nullptr ); // id 는 필수다 — 기본 id 를 주면 서로 다른 오버레이가 같은 창으로 겹친다
         const utf8* pID = desc._pID;
 
-        ImGui::SetNextWindowPos( ImVec2{ desc._anchorPos._x, desc._anchorPos._y }, ImGuiCond_Always,
+        ImGui::SetNextWindowPos( ImVec2{ desc._anchorPosition._x, desc._anchorPosition._y }, ImGuiCond_Always,
                                  ImVec2{ desc._pivot._x, desc._pivot._y } );
         if ( desc._size._columns > 0.0f )
         {
@@ -367,24 +367,24 @@ namespace sw::editor
 
     EditorChromeScope EditorChrome::beginSearchOverlay( const EditorSearchOverlayDesc& desc )
     {
-        float2 viewportPos{};
+        float2 viewportPosition{};
         float2 viewportSize{};
         // 메인 뷰포트는 ImGui 프레임 안에서 항상 있다 — 없으면 호출 시점이 틀린 것이라 임의 크기로 계속하지 않고 멈춘다
-        const bool bHasViewport = tryGetMainViewportRect( viewportPos, viewportSize );
+        const bool bHasViewport = tryGetMainViewportRect( viewportPosition, viewportSize );
         SW_ASSERT( bHasViewport );
         if ( bHasViewport == false )
             return EditorChromeScope{ EditorChromeScope::Kind::None, false };
 
         EditorOverlayDesc overlayDesc{};
-        overlayDesc._pID        = desc._pID; // null 이면 beginOverlay 가 멈춘다
-        overlayDesc._pOpen      = desc._pOpen;
-        overlayDesc._anchorPos  = float2{ viewportPos._x + viewportSize._x * 0.5f,
-                                         viewportPos._y + viewportSize._y * desc._viewportYFrac };
-        overlayDesc._pivot      = float2{ 0.5f, 0.5f };
-        overlayDesc._size       = desc._size;
-        overlayDesc._rounding   = desc._rounding;
-        overlayDesc._borderSize = desc._borderSize;
-        overlayDesc._flags      = EditorOverlayFlags::NoTitleBar | EditorOverlayFlags::NoResize |
+        overlayDesc._pID            = desc._pID; // null 이면 beginOverlay 가 멈춘다
+        overlayDesc._pOpen          = desc._pOpen;
+        overlayDesc._anchorPosition = float2{ viewportPosition._x + viewportSize._x * 0.5f,
+                                              viewportPosition._y + viewportSize._y * desc._viewportYFrac };
+        overlayDesc._pivot          = float2{ 0.5f, 0.5f };
+        overlayDesc._size           = desc._size;
+        overlayDesc._rounding       = desc._rounding;
+        overlayDesc._borderSize     = desc._borderSize;
+        overlayDesc._flags          = EditorOverlayFlags::NoTitleBar | EditorOverlayFlags::NoResize |
                              EditorOverlayFlags::NoMove | EditorOverlayFlags::NoSavedSettings;
 
         const EditorStyleScope::Pushed colors = EditorStyleScope::pushDetached(

@@ -41,8 +41,8 @@ namespace sw
                 return *static_cast<const int32*>( pData );
             }
 
-            /** @brief 디스크 경로 변수의 상대 경로 기준입니다(`setPathBaseDirectory` - 기동 때 한 번, 그 뒤 읽기만). */
-            static inline optional<AbsolutePath> s_pathBaseDirectory;
+            /** @brief 디스크 경로 변수의 상대 경로 기준입니다(`setPathBaseFolder` - 기동 때 한 번, 그 뒤 읽기만). */
+            static inline optional<AbsolutePath> s_pathBaseFolder;
         };
 
         /**
@@ -177,13 +177,13 @@ namespace sw
             {
                 if ( text.empty() )
                     return GlobalVariableStringOps::parseValue( info, text );
-                if ( GlobalVariableInternal::s_pathBaseDirectory.has_value() == false )
+                if ( GlobalVariableInternal::s_pathBaseFolder.has_value() == false )
                 {
                     if ( AbsolutePath::isStrictAbsolute( text ) == false )
                         return false; // 기준을 정하기 전에는 상대 경로를 풀 곳이 없다
                     return GlobalVariableStringOps::parseValue( info, AbsolutePath::tryMake( text )->str() );
                 }
-                const optional<AbsolutePath> resolved = AbsolutePath::tryResolve( text, *GlobalVariableInternal::s_pathBaseDirectory );
+                const optional<AbsolutePath> resolved = AbsolutePath::tryResolve( text, *GlobalVariableInternal::s_pathBaseFolder );
                 if ( resolved.has_value() == false )
                     return false;
                 return GlobalVariableStringOps::parseValue( info, resolved->str() );
@@ -451,31 +451,31 @@ namespace sw
      *
      * 값이 바뀌면 등록된 변경 콜백(_onValueChanged)을 부릅니다. 타입별 파싱은 처리 테이블의 행이 맡고, 읽지 못하면 값은 그대로입니다.
      */
-    bool GlobalVariableInfo::setValueFromString( string_view strValue )
+    bool GlobalVariableInfo::setValueFromString( string_view stringValue )
     {
         if ( _pData == nullptr )
             return false;
-        if ( GlobalVariableTypeTable::getRow( _type )._parseValue( *this, strValue ) == false )
+        if ( GlobalVariableTypeTable::getRow( _type )._parseValue( *this, stringValue ) == false )
             return false;
 
         notifyValueChanged();
         return true;
     }
 
-    void GlobalVariableManager::setPathBaseDirectory( const AbsolutePath& baseDirectory )
+    void GlobalVariableManager::setPathBaseFolder( const AbsolutePath& baseFolder )
     {
-        GlobalVariableInternal::s_pathBaseDirectory = baseDirectory;
+        GlobalVariableInternal::s_pathBaseFolder = baseFolder;
     }
 
-    expected<void> GlobalVariableInfo::setValueFromCommandLine( string_view strValue )
+    expected<void> GlobalVariableInfo::setValueFromCommandLine( string_view stringValue )
     {
         if ( _pData == nullptr )
             return unexpected( Error{ ErrorKind::Unsupported, "the variable has no storage to write", _name } );
         // 사람이 쓰는 명령줄은 열거자 이름만 받는다. 숫자는 열거자를 더하거나 순서를 바꾸면 뜻이 달라지고, 변수의 크기보다 큰 수는 조용히 잘려 다른 열거자가 된다.
         int32 number{ 0 };
-        if ( _type == GlobalVariableType::Enum && StringUtil::parseInt( strValue, number ) )
+        if ( _type == GlobalVariableType::Enum && StringUtil::parseInt( stringValue, number ) )
             return unexpected( Error{ ErrorKind::InvalidArgument, "takes an enumerator name, not a number (a number changes meaning when enumerators are added or reordered)", _enumType } );
-        if ( setValueFromString( strValue ) )
+        if ( setValueFromString( stringValue ) )
             return {};
         // 읽지 못한 이유는 타입이 정한다. 호출하는 쪽이 고정 문구로 덮으면 이름 없는 열거자 · 타입 불일치 · 파서 없음이 같은 말로 보인다.
         if ( _type == GlobalVariableType::Enum )
@@ -509,9 +509,9 @@ namespace sw
      *
      * 그래서 커맨드라인에서 -gv_myVar=123 처럼 값을 넘길 수 있습니다.
      */
-    void GlobalVariableManager::registerToCommandLine( CommandLine* pCmdLineManager )
+    void GlobalVariableManager::registerToCommandLine( CommandLine* pCommandLineManager )
     {
-        if ( pCmdLineManager == nullptr )
+        if ( pCommandLineManager == nullptr )
             return;
 
         // 파싱이 끝난 뒤 등록되는 변수(모듈이 선언한 것)가 보류값을 꺼낼 수 있도록 파서를 잡아 둔다.
@@ -519,7 +519,7 @@ namespace sw
         vector<GlobalVariableInfo*> listInfo;
         {
             ScopedLock<shared_mutex> lock{ _mutex };
-            _pCmdLineManager = pCmdLineManager;
+            _pCommandLine = pCommandLineManager;
             listInfo.reserve( _mapVariable.size() );
             for ( const auto& [name, info] : _mapVariable )
             {
@@ -528,7 +528,7 @@ namespace sw
         }
         for ( GlobalVariableInfo* pInfo : listInfo )
         {
-            GlobalVariableTypeTable::getRow( pInfo->_type )._addCommandLineArgument( *pCmdLineManager, *pInfo );
+            GlobalVariableTypeTable::getRow( pInfo->_type )._addCommandLineArgument( *pCommandLineManager, *pInfo );
         }
     }
 
@@ -538,9 +538,9 @@ namespace sw
      * 문자열로 다시 바꿨다가 파싱하는 과정 없이 타입별 행이 원시 포인터(*_pData)에 값을 넣고, 여기서 변경 알림 콜백을 부릅니다.
      * 지금 읽을 수 없는 글(파서가 아직 없는 enum 이름)은 `applyPendingEnumText` 까지 받아 둡니다.
      */
-    void GlobalVariableManager::updateFromCommandLine( const CommandLine* pCmdLineManager )
+    void GlobalVariableManager::updateFromCommandLine( const CommandLine* pCommandLineManager )
     {
-        if ( pCmdLineManager == nullptr )
+        if ( pCommandLineManager == nullptr )
             return;
 
         // 표는 잠금 안에서 사본으로 훑고, 값 읽기 · 변경 알림(콜백)은 잠금 밖에서 한다 — 콜백이 이 관리자를 다시 부르면 같은 잠금에 멈춘다.
@@ -558,7 +558,7 @@ namespace sw
         for ( const auto& [name, pInfo] : listVariable )
         {
             string pendingText;
-            if ( GlobalVariableTypeTable::getRow( pInfo->_type )._readCommandLineArgument( *pCmdLineManager, *pInfo, pendingText ) )
+            if ( GlobalVariableTypeTable::getRow( pInfo->_type )._readCommandLineArgument( *pCommandLineManager, *pInfo, pendingText ) )
             {
                 pInfo->notifyValueChanged();
             }
@@ -599,12 +599,12 @@ namespace sw
             return false;
         }
 
-        string strName{ name };
+        string stringName{ name };
 
         // 맵이 아니라 이 객체가 주소의 주인이다. 맵이 재할당돼도 findVariable 이 내준 포인터가 유효하려면, 값이 밀집
         // 배열 안에 있으면 안 된다.
         unique_ptr<GlobalVariableInfo> pInfo = make_unique<GlobalVariableInfo>();
-        pInfo->_name                         = strName;
+        pInfo->_name                         = stringName;
         pInfo->_type                         = type;
         pInfo->_pData                        = pData;
         pInfo->_defaultValue                 = defaultValue;
@@ -615,17 +615,17 @@ namespace sw
         pInfo->_bTestOnly                    = bTestOnly;
         pInfo->_pEnumTextParser              = type == GlobalVariableType::Enum ? &_enumTextParser : nullptr;
 
-        const auto [iter, bInserted] = _mapVariable.emplace( strName, std::move( pInfo ) );
+        const auto [iter, bInserted] = _mapVariable.emplace( stringName, std::move( pInfo ) );
         _registrationGeneration.fetch_add( 1, std::memory_order_release );
 
         // 모듈(EditorModule · SWGame)이 선언한 변수는 커맨드라인 파싱이 이미 끝난 뒤 여기로 온다. 그 값은
         // CommandLine 의 보류표에 남아 있으므로 등록 직후 꺼내 적용한다. 이것이 없으면 `-gv_editorPanelDump=25` 같은
         // 모듈 스위치가 조용히 무시된다. 엔진 자체의 변수는 registerToCommandLine 전에 등록되므로 여기에 걸리지 않고
         // updateFromCommandLine 이 맡는다. 잠금 안이므로 매니저의 setValueFromString(다시 잠근다)이 아니라 info 쪽을 직접 부른다.
-        if ( _pCmdLineManager != nullptr && bInserted )
+        if ( _pCommandLine != nullptr && bInserted )
         {
             string pendingValue;
-            if ( _pCmdLineManager->findPendingGlobalValue( strName, pendingValue ) )
+            if ( _pCommandLine->findPendingGlobalValue( stringName, pendingValue ) )
             {
                 // 값이 타입에 맞지 않으면 여기서 알려 준다. 그러지 않으면 값을 빠뜨린 `-gv_editorPanelDump`(보류표에 "true" 로
                 // 남는다)가 int 변수에 닿아 조용히 실패하고, 사용자에게는 "스위치가 아무 일도 하지 않는다" 로만 보인다.
@@ -634,7 +634,7 @@ namespace sw
                 // _onValueChanged 를 부른다(여기서 한 번 더 부르면 모듈 변수만 콜백이 두 번 온다).
                 const expected<void> result = iter->second->setValueFromCommandLine( pendingValue );
                 if ( result.has_value() == false )
-                    SW_LOG_WARNING_ID( "GlobalVariableManager.Ignored", "-%#=%# : %# (%#). Ignored", strName.c_str(), pendingValue.c_str(), result.error().message(), result.error().detail() );
+                    SW_LOG_WARNING_ID( "GlobalVariableManager.Ignored", "-%#=%# : %# (%#). Ignored", stringName.c_str(), pendingValue.c_str(), result.error().message(), result.error().detail() );
             }
         }
 
@@ -671,10 +671,10 @@ namespace sw
     void GlobalVariableManager::unregisterVariablesByModule( string_view moduleName )
     {
         UniqueLock<shared_mutex> lock{ _mutex };
-        string                   strModule{ moduleName };
+        string                   stringModule{ moduleName };
         for ( auto it = _mapVariable.begin(); it != _mapVariable.end(); )
         {
-            if ( it->second->_moduleName == strModule )
+            if ( it->second->_moduleName == stringModule )
                 it = _mapVariable.erase( it );
             else
                 ++it;
@@ -686,11 +686,11 @@ namespace sw
     /**
      * @brief 이름으로 변수를 찾아 문자열 값을 파싱해 설정합니다.
      */
-    bool GlobalVariableManager::setValueFromString( string_view name, string_view strValue )
+    bool GlobalVariableManager::setValueFromString( string_view name, string_view stringValue )
     {
         GlobalVariableInfo* pInfo = findVariable( name );
         if ( pInfo != nullptr )
-            return pInfo->setValueFromString( strValue );
+            return pInfo->setValueFromString( stringValue );
         return false;
     }
 

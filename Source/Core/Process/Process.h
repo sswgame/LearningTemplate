@@ -96,7 +96,7 @@ namespace sw
      */
     struct ProcessParams
     {
-        string _workingDirectory{};
+        string _workingFolder{};
         bool   _bCreateWindow{ false };
         /** @brief 자식의 표준 입력을 파이프로 연결합니다 — `writeInput` · `closeInput` 으로 씁니다. 끄면 자식의 표준 입력은 비어 있다(NUL · /dev/null). */
         bool _bPipeStandardInput{ false };

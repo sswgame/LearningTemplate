@@ -813,7 +813,7 @@ namespace sw
             if ( arrText[kStatic] != "true" || arrText[kCustomData0] != zeroDataText || arrText[kCustomData1] != zeroDataText )
                 continue;
             const uint64                ownerFileID = bAnchorMember ? node._instanceAnchorFileID : 0;
-            const PrimitiveRenderFlags& renderFlags = *static_cast<const PrimitiveRenderFlags*>( pRenderFlagsProp->getRawPtr( pMesh ) ); // 형식은 위에서 맞췄다
+            const PrimitiveRenderFlags& renderFlags = *static_cast<const PrimitiveRenderFlags*>( pRenderFlagsProp->getRawPointer( pMesh ) ); // 형식은 위에서 맞췄다
             PackGroup*                  pGroup      = nullptr;
             for ( PackGroup& group : listGroup )
             {

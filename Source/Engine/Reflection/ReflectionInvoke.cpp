@@ -135,11 +135,11 @@ namespace sw
         return ReflectCallResult::Ok;
     }
 
-    ReflectCallResult ReflectionInvoke::callWithText( const FunctionInfo& function, void* pInstance, const vector<string>& listArgText, ReflectedValue* pOutResult )
+    ReflectCallResult ReflectionInvoke::callWithText( const FunctionInfo& function, void* pInstance, const vector<string>& listArgumentText, ReflectedValue* pOutResult )
     {
         vector<ReflectedValue> listArg;
-        listArg.reserve( listArgText.size() );
-        for ( const string& text : listArgText )
+        listArg.reserve( listArgumentText.size() );
+        for ( const string& text : listArgumentText )
         {
             listArg.push_back( ReflectedValue::makeText( text ) );
         }
@@ -159,7 +159,7 @@ namespace sw
     {
         if ( event._pOps == nullptr || pInstance == nullptr )
             return Subscription{};
-        return event._pOps->_pBind( event.getEventPtr( pInstance ), handler );
+        return event._pOps->_pBind( event.getEventPointer( pInstance ), handler );
     }
 
     ReflectCallResult ReflectionInvoke::broadcastEvent( const EventInfo& event, void* pInstance, const vector<ReflectedValue>& listArg )
@@ -168,12 +168,12 @@ namespace sw
             return ReflectCallResult::NotBound;
         if ( pInstance == nullptr )
             return ReflectCallResult::NullInstance;
-        return event._pOps->_pBroadcast( event.getEventPtr( pInstance ), listArg );
+        return event._pOps->_pBroadcast( event.getEventPointer( pInstance ), listArg );
     }
 
     bool ReflectionInvoke::isEventBound( const EventInfo& event, const void* pInstance )
     {
-        return event._pOps != nullptr && pInstance != nullptr && event._pOps->_pIsBound( event.getEventPtr( pInstance ) );
+        return event._pOps != nullptr && pInstance != nullptr && event._pOps->_pIsBound( event.getEventPointer( pInstance ) );
     }
 
     bool ReflectionInvoke::canBindEventToFunction( const EventInfo& event, const FunctionInfo& function )

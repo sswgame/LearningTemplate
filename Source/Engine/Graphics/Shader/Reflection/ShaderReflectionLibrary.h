@@ -48,18 +48,18 @@ namespace sw
         /**
          * @brief 매니페스트를 파일로 쿠킹합니다(쿠커 전용).
          * @details 항목은 키 순서로 씁니다. 같은 항목 집합이면 넣은 순서와 상관없이 같은 바이트입니다. 서로 다른 리플렉션은 한 번만 쓰고 항목은 그 번호를 적습니다.
-         * @param absDirectory 매니페스트를 놓을 절대 디렉터리(`.../shaders/bin/<rhi>`)
+         * @param absFolder 매니페스트를 놓을 절대 디렉터리(`.../shaders/bin/<rhi>`)
          */
-        [[nodiscard]] static bool save( const EntryMap& mapEntry, const AbsolutePath& absDirectory );
+        [[nodiscard]] static bool save( const EntryMap& mapEntry, const AbsolutePath& absFolder );
 
         /**
          * @brief 매니페스트 하나를 통째로 읽습니다. 캐시하지 않고 신선도도 따지지 않습니다.
          * @details 셰이더 하나가 아니라 쿠킹된 것 전부를 보는 쪽이 씁니다. 계약 테스트가 C++ 가 바인딩하는 이름이 실제로 쿠킹됐는지 확인하는 경우입니다.
          *          매니페스트는 리플렉터 없이 읽히므로 DXBC 와 DXIL 리플렉터가 없는 플랫폼에서도 네 백엔드를 다 봅니다.
-         * @param binDirectoryRelative 리소스 상대 `<domain>/shaders/bin/<rhi>` 디렉터리
+         * @param binFolderRelative 리소스 상대 `<domain>/shaders/bin/<rhi>` 디렉터리
          * @return 파일이 없거나 형식이나 내용이 맞지 않으면 false 입니다(그때 `outMapEntry` 는 비어 있습니다).
          */
-        [[nodiscard]] static bool loadManifest( string_view binDirectoryRelative, EntryMap& outMapEntry );
+        [[nodiscard]] static bool loadManifest( string_view binFolderRelative, EntryMap& outMapEntry );
 
         /**
          * @brief 디스크의 매니페스트 파일 하나(쿠킹 스테이징 — 콘텐츠 트리 밖)를 통째로 읽습니다. 쿠킹본 판정(`ShaderCookDriver::verifyCookedShaders`)이 키를 견줄 때 씁니다.

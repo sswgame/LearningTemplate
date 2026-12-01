@@ -36,7 +36,7 @@ namespace sw
         ~LinuxFileWatcher() override;
 
         /** @brief inotify · eventfd 를 열고 워커를 띄웁니다. */
-        [[nodiscard]] bool startWatching( const DiskPath& directoryPath, ScanDepth depth ) override;
+        [[nodiscard]] bool startWatching( const DiskPath& folderPath, ScanDepth depth ) override;
         /** @brief eventfd 로 워커를 깨운 뒤 모든 watch 를 뗍니다. */
         void stopWatching() override;
         /** @brief 워커가 돌고 있으면 true 입니다. */
@@ -58,17 +58,17 @@ namespace sw
         };
 
         /** @brief 디렉터리와 하위 디렉터리를 inotify 에 등록합니다. 건 wd 를 @p pOutListWatchDescriptor 에 더합니다(있으면). 하위 폴더 하나의 `Failed` 는 넘어가고, 한도에 닿으면 멈춘다. */
-        WatchAddResult addWatchRecursive( const DiskPath& directoryPath, vector<int32>* pOutListWatchDescriptor );
+        WatchAddResult addWatchRecursive( const DiskPath& folderPath, vector<int32>* pOutListWatchDescriptor );
         /** @brief 디렉터리 하나만 inotify 에 등록하고 wd 맵에 넣습니다. */
-        WatchAddResult addWatchDirectory( const DiskPath& directoryPath, vector<int32>* pOutListWatchDescriptor );
+        WatchAddResult addWatchFolder( const DiskPath& folderPath, vector<int32>* pOutListWatchDescriptor );
         /** @brief wd 를 해제하고 맵에서 지웁니다. */
         void removeWatch( int32 watchDescriptor );
-        /** @brief @p directoryPath 와 그 아래 폴더의 watch 를 모두 뗍니다(폴더가 옮겨 갔다). */
-        void removeWatchTree( const DiskPath& directoryPath );
+        /** @brief @p folderPath 와 그 아래 폴더의 watch 를 모두 뗍니다(폴더가 옮겨 갔다). */
+        void removeWatchTree( const DiskPath& folderPath );
         /** @brief 사건을 잃은 뒤 watch 집합을 디스크에 맞춥니다 — 못 건 폴더를 걸고, 다시 보지 못한 watch 를 뗀다. 한도에 닿으면 감시를 잃은 것으로 알리고 false 입니다. */
         [[nodiscard]] bool resyncWatches();
         /** @brief 절대 경로를 감시 루트 기준 상대 경로로 바꿔 큐에 넣습니다. */
-        void pushRelativeChange( FileWatcherAction action, const DiskPath& absoluteDirectory, string_view name );
+        void pushRelativeChange( FileWatcherAction action, const DiskPath& absoluteFolder, string_view name );
 
     private:
         // 큐 · 뮤텍스 · 감시 경로 · 넘침 표시는 FileWatcher 가 가진다. 세 플랫폼이 똑같이 가져야 하는 것들이다.

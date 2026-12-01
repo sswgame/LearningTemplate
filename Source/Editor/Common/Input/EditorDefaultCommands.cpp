@@ -115,7 +115,7 @@ namespace sw::editor
                 // 씬 이름은 쿠커의 규칙 하나를 따른다(`EditorAssetTypeRegistry` → `AssetCookPath`). 맨 `.xml` 은 쿠커가 쿠킹하지 않는 이름이다.
                 EditorAssetTypeRegistry::appendSuffixes( EditorAssetType{ SceneDocument::kAssetType }, params._listFilterExtension );
 
-                params._initialDirectory = EditorPaths::getSceneDialogFolderPath(); // 저장 대화상자와 같은 폴더(없으면 대화상자가 정한다)
+                params._initialFolder = EditorPaths::getSceneDialogFolderPath(); // 저장 대화상자와 같은 폴더(없으면 대화상자가 정한다)
 
                 FileDialog::open( params, SW_DELEGATE_FUNCTION( FileDialogDelegate, onOpenSceneDialogResult ) );
             }
@@ -280,7 +280,7 @@ namespace sw::editor
                 params._description         = "Component Preset";
                 params._bEnableMultiselect  = false;
                 params._listFilterExtension = { ".preset.xml", ".xml" };
-                params._initialDirectory    = EditorGlobalVariableCommands::getComponentPresetFolderPath().str();
+                params._initialFolder       = EditorGlobalVariableCommands::getComponentPresetFolderPath().str();
                 const uint64 componentID    = pComp->getComponentID();
                 FileDialog::open( params, SW_DELEGATE_LAMBDA( FileDialogDelegate, [componentID]( const vector<string>& listPath )
                 {
@@ -303,7 +303,7 @@ namespace sw::editor
                 params._description         = "Component Preset";
                 params._bEnableMultiselect  = false;
                 params._listFilterExtension = { ".preset.xml" };
-                params._initialDirectory    = EditorGlobalVariableCommands::getComponentPresetFolderPath().str();
+                params._initialFolder       = EditorGlobalVariableCommands::getComponentPresetFolderPath().str();
                 const uint64 componentID    = pComp->getComponentID();
                 FileDialog::open( params, SW_DELEGATE_LAMBDA( FileDialogDelegate, [componentID]( const vector<string>& listPath )
                 {
@@ -332,12 +332,12 @@ namespace sw::editor
             }
 
             /** @brief 선택한 오브젝트를 스폰한 프리팹의 경로입니다. 프리팹 인스턴스가 아니면 비어 있습니다. 놓인 프리팹 테이블은 메인 씬의 것이라 메인 선택을 본다. */
-            static string findSelectedPrefabPath( GameObject*& pOutObj )
+            static string findSelectedPrefabPath( GameObject*& pOutObject )
             {
-                pOutObj = editor::getMainSceneSelection().getPrimaryObject();
-                if ( pOutObj == nullptr )
+                pOutObject = editor::getMainSceneSelection().getPrimaryObject();
+                if ( pOutObject == nullptr )
                     return {};
-                return string{ editor::getSubsystem<EditorWorkspaceSubsystem>().findPrefabPath( pOutObj ) };
+                return string{ editor::getSubsystem<EditorWorkspaceSubsystem>().findPrefabPath( pOutObject ) };
             }
 
             static void commandApplyPrefabOverrides( EditorTransaction& /*transaction*/ )

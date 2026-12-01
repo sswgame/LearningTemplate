@@ -114,7 +114,7 @@ namespace sw::editor
          * @brief 파일을 Content Browser 폴더로 복사하고 새 GUID 를 줍니다. 같은 이름이 있으면 덮지 않고 `_2` 처럼 새 이름으로 둡니다.
          * @return 복사한 파일 수입니다. 이미 그 폴더에 있는 파일과 없는 파일은 건너뜁니다.
          */
-        static uint32 importFiles( const AbsolutePath& destFolderAbs, const vector<AbsolutePath>& listSourcePath );
+        static uint32 importFiles( const AbsolutePath& destinationFolderAbs, const vector<AbsolutePath>& listSourcePath );
         /**
          * @brief 콘솔 명령의 원본 파일 인자를 읽습니다 - 절대 경로면 그 디스크 파일, 아니면 에셋 id(`engine/automation/…`)의 파일이다. 둘 중 무엇인지는 글의 모양(엄격한 절대 경로인지)이 정한다.
          * @details 예전에는 에셋으로 찾아보고 없으면 작업 폴더 상대 경로로 다시 풀었다(같은 글이 작업 폴더에 따라 다른 파일). `scene.open` · `asset.import` 가 같은 입구로 읽는다.

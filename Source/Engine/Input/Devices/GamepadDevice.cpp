@@ -80,13 +80,13 @@ namespace sw
         : _onConnectionChanged{}
         , _deviceIndex{ deviceIndex }
         , _buttonMask{ 0 }
-        , _prevButtonMask{ 0 }
+        , _previousButtonMask{ 0 }
         , _leftStick{}
         , _rightStick{}
         , _leftTrigger{ 0.0f }
         , _rightTrigger{ 0.0f }
-        , _prevLeftTrigger{ 0.0f }
-        , _prevRightTrigger{ 0.0f }
+        , _previousLeftTrigger{ 0.0f }
+        , _previousRightTrigger{ 0.0f }
         , _leftMotorSpeed{ 0.0f }
         , _rightMotorSpeed{ 0.0f }
         , _triggerDeadzone{ 0.05f }
@@ -108,9 +108,9 @@ namespace sw
 
     void GamepadDevice::onFrameBegin( float32 deltaTime )
     {
-        _prevButtonMask   = _buttonMask;
-        _prevLeftTrigger  = _leftTrigger;
-        _prevRightTrigger = _rightTrigger;
+        _previousButtonMask   = _buttonMask;
+        _previousLeftTrigger  = _leftTrigger;
+        _previousRightTrigger = _rightTrigger;
 
         _hapticPlayback.advance( deltaTime, _feedbackOutput );
     }
@@ -136,10 +136,10 @@ namespace sw
         // 직전 값 0 과 비교해 "이번 프레임에 눌렸다" 가 된다. 창을 오가기만 해도 점프가 나간다. 첫 폴링 값을 직전 값으로 삼는다.
         if ( _bSuppressEdgeOnce == SW_FALSE )
             return;
-        _prevButtonMask    = _buttonMask;
-        _prevLeftTrigger   = _leftTrigger;
-        _prevRightTrigger  = _rightTrigger;
-        _bSuppressEdgeOnce = SW_FALSE;
+        _previousButtonMask   = _buttonMask;
+        _previousLeftTrigger  = _leftTrigger;
+        _previousRightTrigger = _rightTrigger;
+        _bSuppressEdgeOnce    = SW_FALSE;
     }
 
     void GamepadDevice::onFrameEnd()
@@ -148,17 +148,17 @@ namespace sw
 
     void GamepadDevice::resetState()
     {
-        _buttonMask        = 0;
-        _prevButtonMask    = 0;
-        _leftStick._x      = 0.0f;
-        _leftStick._y      = 0.0f;
-        _rightStick._x     = 0.0f;
-        _rightStick._y     = 0.0f;
-        _leftTrigger       = 0.0f;
-        _rightTrigger      = 0.0f;
-        _prevLeftTrigger   = 0.0f;
-        _prevRightTrigger  = 0.0f;
-        _bSuppressEdgeOnce = SW_TRUE;
+        _buttonMask           = 0;
+        _previousButtonMask   = 0;
+        _leftStick._x         = 0.0f;
+        _leftStick._y         = 0.0f;
+        _rightStick._x        = 0.0f;
+        _rightStick._y        = 0.0f;
+        _leftTrigger          = 0.0f;
+        _rightTrigger         = 0.0f;
+        _previousLeftTrigger  = 0.0f;
+        _previousRightTrigger = 0.0f;
+        _bSuppressEdgeOnce    = SW_TRUE;
         stopVibration();
     }
 
@@ -176,9 +176,9 @@ namespace sw
     bool GamepadDevice::wasControlPressed( uint16 controlIndex ) const
     {
         if ( controlIndex == 100 )
-            return ( _leftTrigger >= 0.5f ) && ( _prevLeftTrigger < 0.5f );
+            return ( _leftTrigger >= 0.5f ) && ( _previousLeftTrigger < 0.5f );
         if ( controlIndex == 101 )
-            return ( _rightTrigger >= 0.5f ) && ( _prevRightTrigger < 0.5f );
+            return ( _rightTrigger >= 0.5f ) && ( _previousRightTrigger < 0.5f );
         if ( controlIndex >= static_cast<uint16>( GamepadButton::Count ) )
             return false;
         return wasButtonPressed( static_cast<GamepadButton>( controlIndex ) );
@@ -187,9 +187,9 @@ namespace sw
     bool GamepadDevice::wasControlReleased( uint16 controlIndex ) const
     {
         if ( controlIndex == 100 )
-            return ( _leftTrigger < 0.5f ) && ( _prevLeftTrigger >= 0.5f );
+            return ( _leftTrigger < 0.5f ) && ( _previousLeftTrigger >= 0.5f );
         if ( controlIndex == 101 )
-            return ( _rightTrigger < 0.5f ) && ( _prevRightTrigger >= 0.5f );
+            return ( _rightTrigger < 0.5f ) && ( _previousRightTrigger >= 0.5f );
         if ( controlIndex >= static_cast<uint16>( GamepadButton::Count ) )
             return false;
         return wasButtonReleased( static_cast<GamepadButton>( controlIndex ) );
@@ -221,13 +221,13 @@ namespace sw
     bool GamepadDevice::wasButtonPressed( GamepadButton button ) const
     {
         const uint32 bit = EnumUtil::bit<uint32>( button );
-        return ( ( _buttonMask & bit ) != 0 ) && ( ( _prevButtonMask & bit ) == 0 );
+        return ( ( _buttonMask & bit ) != 0 ) && ( ( _previousButtonMask & bit ) == 0 );
     }
 
     bool GamepadDevice::wasButtonReleased( GamepadButton button ) const
     {
         const uint32 bit = EnumUtil::bit<uint32>( button );
-        return ( ( _buttonMask & bit ) == 0 ) && ( ( _prevButtonMask & bit ) != 0 );
+        return ( ( _buttonMask & bit ) == 0 ) && ( ( _previousButtonMask & bit ) != 0 );
     }
 
     void GamepadDevice::setButtonDown( GamepadButton button, bool bDown )

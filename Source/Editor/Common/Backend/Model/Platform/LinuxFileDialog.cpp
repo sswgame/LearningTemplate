@@ -64,12 +64,12 @@ namespace sw
                 if ( std::strchr( pName, '/' ) != nullptr )
                     return isExecutableFile( pName ) ? string{ pName } : string{};
 
-                string pathEnvStr;
-                if ( Process::tryReadEnvironmentNonEmpty( "PATH", pathEnvStr ) == false )
+                string pathEnvString;
+                if ( Process::tryReadEnvironmentNonEmpty( "PATH", pathEnvString ) == false )
                     return {};
 
                 // 빈 항목은 현재 폴더다(POSIX PATH 규칙) — 빈 토큰을 남겨 "." 로 읽는다.
-                for ( const string_view dir : StringUtil::split( pathEnvStr, ":" ) )
+                for ( const string_view dir : StringUtil::split( pathEnvString, ":" ) )
                 {
                     const optional<AbsolutePath> folder = AbsolutePath::tryResolve( dir.empty() ? string_view( "." ) : dir, FileUtil::getCurrentPath() );
                     if ( folder.has_value() == false )
@@ -212,10 +212,10 @@ namespace sw
                 if ( bMulti )
                     cmd += " --multiple --separator='|'";
 
-                if ( params._initialDirectory.empty() == false )
+                if ( params._initialFolder.empty() == false )
                 {
                     // 디렉터리로 열리게 하려면 끝에 슬래시가 있어야 한다. 없으면 그 이름의 파일을 고른 것으로 본다.
-                    string initial = PathText::normalizeSeparators( params._initialDirectory );
+                    string initial = PathText::normalizeSeparators( params._initialFolder );
                     if ( initial.empty() == false && initial.back() != '/' )
                         initial.push_back( '/' );
                     cmd += " --filename=";
@@ -296,8 +296,8 @@ namespace sw
                     cmd += " --multiple --separate-output";
 
                 string startDir = ".";
-                if ( params._initialDirectory.empty() == false )
-                    startDir = PathText::normalizeSeparators( params._initialDirectory );
+                if ( params._initialFolder.empty() == false )
+                    startDir = PathText::normalizeSeparators( params._initialFolder );
                 cmd.push_back( ' ' );
                 cmd += shellQuote( startDir );
 

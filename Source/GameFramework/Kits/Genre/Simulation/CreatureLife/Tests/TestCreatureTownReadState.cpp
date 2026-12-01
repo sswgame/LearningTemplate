@@ -88,12 +88,12 @@ namespace
             }
             // 생물 · 집 · 열린 부탁 · 다음 서식지 번호 · 마지막 방문 굴림은 리플렉션 상태 칸이다. 머리 · 칸 순서 · 구조체 배치를 베끼지 않게 마을 하나의 칸을 바꿔 리플렉션 코덱으로 쓴다
             sw::CreatureTown          reflected;
-            const sw::TypeInfo* const pType                                                                      = sw::CreatureTown::StaticType();
-            *pType->findProperty( "_listCreature" )->getValuePtr<sw::vector<sw::TownCreature>>( &reflected )     = _listCreature;
-            *pType->findProperty( "_listHouse" )->getValuePtr<sw::vector<sw::CreatureHouse>>( &reflected )       = _listHouse;
-            *pType->findProperty( "_listOpenRequest" )->getValuePtr<sw::vector<sw::hashed_string>>( &reflected ) = _listOpenRequest;
-            *pType->findProperty( "_nextHabitatID" )->getValuePtr<uint32>( &reflected )                          = _nextHabitatID;
-            *pType->findProperty( "_lastAttractKey" )->getValuePtr<int32>( &reflected )                          = _lastAttractKey;
+            const sw::TypeInfo* const pType                                                                          = sw::CreatureTown::StaticType();
+            *pType->findProperty( "_listCreature" )->getValuePointer<sw::vector<sw::TownCreature>>( &reflected )     = _listCreature;
+            *pType->findProperty( "_listHouse" )->getValuePointer<sw::vector<sw::CreatureHouse>>( &reflected )       = _listHouse;
+            *pType->findProperty( "_listOpenRequest" )->getValuePointer<sw::vector<sw::hashed_string>>( &reflected ) = _listOpenRequest;
+            *pType->findProperty( "_nextHabitatID" )->getValuePointer<uint32>( &reflected )                          = _nextHabitatID;
+            *pType->findProperty( "_lastAttractKey" )->getValuePointer<int32>( &reflected )                          = _lastAttractKey;
             sw::StateIO io( written );
             io.reflected( reflected );
             sw::Archive reading( written.getData(), written.getSize() );

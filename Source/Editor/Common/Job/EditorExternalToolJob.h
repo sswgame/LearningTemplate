@@ -21,7 +21,7 @@ namespace sw::editor
     struct EditorExternalToolInput
     {
         ProcessCommand _command;
-        string         _workingDirectory;
+        string         _workingFolder;
     };
 } // namespace sw::editor
 
@@ -68,7 +68,7 @@ namespace sw::editor
         EditorExternalToolJob& operator=( const EditorExternalToolJob& ) = delete;
 
         /** @brief 명령을 띄웁니다. 앞 실행이 아직 돌면 아무것도 하지 않고 false 입니다. */
-        [[nodiscard]] bool request( ProcessCommand command, string_view workingDirectory );
+        [[nodiscard]] bool request( ProcessCommand command, string_view workingFolder );
 
         /** @brief 도는 자식이 있으면 끝내고 스레드를 기다립니다. */
         void cancelAndWait();

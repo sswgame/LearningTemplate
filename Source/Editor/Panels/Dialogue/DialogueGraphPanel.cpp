@@ -733,10 +733,10 @@ namespace sw::editor
         {
             case DialogueNodeBody::Text:
             {
-                fixed_string<constant::buffer::kMax512> textBuf{ node._text.c_str() };
+                fixed_string<constant::buffer::kMax512> textBuffer{ node._text.c_str() };
                 ImGui::TextDisabled( "%s", SW_LOCKEY( "EdText", "Text" ) ); // 폭 전체 칸이라 이름표는 위에
-                if ( EditorWidgets::inputTextMultiline( SW_WIDGET_ID( "##Text" ), textBuf.data(), textBuf.capacity(), ImVec2( -1, 100 ) ) )
-                    DialogueGraphEditModel::setNodeText( node, getDocumentEditRecorder(), textBuf.c_str() );
+                if ( EditorWidgets::inputTextMultiline( SW_WIDGET_ID( "##Text" ), textBuffer.data(), textBuffer.capacity(), ImVec2( -1, 100 ) ) )
+                    DialogueGraphEditModel::setNodeText( node, getDocumentEditRecorder(), textBuffer.c_str() );
                 EditorWidgets::drawTooltip( SW_LOCKEY( "EditorDialogueGraph", "TextTip" ) );
                 break;
             }

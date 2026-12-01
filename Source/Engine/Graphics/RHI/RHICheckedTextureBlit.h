@@ -24,10 +24,10 @@ namespace sw
     public:
         /**
          * @brief @p src → @p dst 가 허용 조합이면 블릿을 만듭니다. 아니면 @p pCaller 이름과 까닭을 `RHI.BlitNotAllowed` 로 남기고 빈 블릿입니다(대신 할 길로 바꾸지 않는다).
-         * @param pSrcInfo 원본 서술입니다. 산 텍스처가 아니면 nullptr 입니다(백버퍼는 `makeBackBufferInfo`).
+         * @param pSourceInfo 원본 서술입니다. 산 텍스처가 아니면 nullptr 입니다(백버퍼는 `makeBackBufferInfo`).
          * @param bChannelSwizzle 장치가 RGBA8 ↔ BGRA8 를 옮길 수 있는가(`RHICapabilities::_bBlitChannelSwizzle`)입니다.
          */
-        [[nodiscard]] static RHICheckedTextureBlit check( RHITextureHandle src, const RHITextureInfo* pSrcInfo, RHITextureHandle dst, const RHITextureInfo* pDstInfo, bool bChannelSwizzle,
+        [[nodiscard]] static RHICheckedTextureBlit check( RHITextureHandle src, const RHITextureInfo* pSourceInfo, RHITextureHandle dst, const RHITextureInfo* pDestinationInfo, bool bChannelSwizzle,
                                                           const utf8* pCaller );
         /** @brief 백버퍼(`kRHIBackBufferTexture`)의 서술입니다. 장치가 채택한 형식과 크기를 갖는 컬러 렌더 타깃이다. */
         [[nodiscard]] static RHITextureInfo makeBackBufferInfo( RHIFormat format, uint32 width, uint32 height );

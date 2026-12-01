@@ -73,7 +73,7 @@ namespace sw
             hashed_string( kTypeName ),
             []( const void* pPtr )
         { return static_cast<const AssetRefBase*>( pPtr )->toText(); },
-            []( void* pPtr, string_view strView )
-        { return static_cast<AssetRefBase*>( pPtr )->assign( strView ); } );
+            []( void* pPtr, string_view stringView )
+        { return static_cast<AssetRefBase*>( pPtr )->assign( stringView ); } );
     }
 } // namespace sw

@@ -53,18 +53,18 @@ namespace sw
 
 namespace sw
 {
-    AbsolutePath UserDataPath::getDataDirectory( string_view gameName )
+    AbsolutePath UserDataPath::getDataFolder( string_view gameName )
     {
         using Internal = UserDataPathInternal;
         if ( AbsolutePath overridden = Internal::makeUnderRootOverride( gameName ); overridden.empty() == false )
             return overridden;
-        AbsolutePath directory = findPlatformDataDirectory( gameName );
-        if ( directory.empty() )
+        AbsolutePath folder = findPlatformDataFolder( gameName );
+        if ( folder.empty() )
             Internal::failUnknownUserFolder();
-        return directory;
+        return folder;
     }
 
-    AbsolutePath UserDataPath::findPlatformDataDirectory( string_view gameName )
+    AbsolutePath UserDataPath::findPlatformDataFolder( string_view gameName )
     {
         using Internal = UserDataPathInternal;
 #if defined( SW_PLATFORM_WINDOWS )
@@ -81,18 +81,18 @@ namespace sw
 #endif
     }
 
-    AbsolutePath UserDataPath::getConfigDirectory( string_view gameName )
+    AbsolutePath UserDataPath::getConfigFolder( string_view gameName )
     {
         using Internal = UserDataPathInternal;
         if ( AbsolutePath overridden = Internal::makeUnderRootOverride( gameName ); overridden.empty() == false )
             return overridden;
-        AbsolutePath directory = findPlatformConfigDirectory( gameName );
-        if ( directory.empty() )
+        AbsolutePath folder = findPlatformConfigFolder( gameName );
+        if ( folder.empty() )
             Internal::failUnknownUserFolder();
-        return directory;
+        return folder;
     }
 
-    AbsolutePath UserDataPath::findPlatformConfigDirectory( string_view gameName )
+    AbsolutePath UserDataPath::findPlatformConfigFolder( string_view gameName )
     {
         using Internal = UserDataPathInternal;
 #if defined( SW_PLATFORM_WINDOWS )
@@ -151,7 +151,7 @@ namespace sw
         if ( _kind == Kind::Memory )
             reportFatalError( "A memory local store location has no disk path - check getKind() first" );
         if ( _kind == Kind::UnderUserData )
-            return UserDataPath::getDataDirectory( gameName ).join( _path );
+            return UserDataPath::getDataFolder( gameName ).join( _path );
         return FileUtil::toDiskPath( _path );
     }
 } // namespace sw

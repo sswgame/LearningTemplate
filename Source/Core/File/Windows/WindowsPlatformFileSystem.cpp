@@ -95,7 +95,7 @@ namespace sw
             /**
              * @brief 경로 자체가 링크(심볼릭 링크 · 정션)인지입니다. 경로로 묻는 링크 판정은 이 함수 하나다(나열은 `WIN32_FIND_DATAW::dwReserved0` 를 `isLinkTag` 로 본다).
              * @details 재분석 지점 태그는 링크 자체를 연 핸들에서 읽는다. 따라간 핸들은 대상의 태그(보통 0)를 주므로 정션이 링크가 아닌 폴더로 보였고,
-             *          `removeDirectory` 가 정션을 따라가 대상 폴더 안을 지웠다.
+             *          `removeFolder` 가 정션을 따라가 대상 폴더 안을 지웠다.
              */
             static bool isLink( const wstring& wide )
             {
@@ -170,14 +170,14 @@ namespace sw
             data.ftLastWriteTime  = info.ftLastWriteTime;
         }
 
-        outStatus._kind       = ( data.dwFileAttributes & FILE_ATTRIBUTE_DIRECTORY ) != 0 ? FileKind::Directory : FileKind::File;
+        outStatus._kind       = ( data.dwFileAttributes & FILE_ATTRIBUTE_DIRECTORY ) != 0 ? FileKind::Folder : FileKind::File;
         outStatus._size       = ( static_cast<uint64>( data.nFileSizeHigh ) << 32 ) | data.nFileSizeLow;
         outStatus._writeTicks = WindowsFileSystemInternal::toTicks( data.ftLastWriteTime );
         outStatus._bReadOnly  = ( data.dwFileAttributes & FILE_ATTRIBUTE_READONLY ) != 0;
         return true;
     }
 
-    bool PlatformFileSystem::createDirectory( string_view path )
+    bool PlatformFileSystem::createFolder( string_view path )
     {
         const wstring wide = WindowsFileSystemInternal::toWide( path );
         return wide.empty() == false && CreateDirectoryW( wide.c_str(), nullptr ) != FALSE;
@@ -266,13 +266,13 @@ namespace sw
         return bOk;
     }
 
-    bool PlatformFileSystem::getCurrentDirectory( string& outResult )
+    bool PlatformFileSystem::getCurrentFolder( string& outResult )
     {
         return WindowsFileSystemInternal::queryPath( []( wchar_t* pBuffer, const DWORD capacity )
         { return GetCurrentDirectoryW( capacity, pBuffer ); }, outResult );
     }
 
-    bool PlatformFileSystem::setCurrentDirectory( string_view path )
+    bool PlatformFileSystem::setCurrentFolder( string_view path )
     {
         const wstring wide = WindowsFileSystemInternal::toWidePlain( path );
         return wide.empty() == false && SetCurrentDirectoryW( wide.c_str() ) != FALSE;
@@ -299,15 +299,15 @@ namespace sw
         return false;
     }
 
-    bool PlatformFileSystem::getTempDirectory( string& outResult )
+    bool PlatformFileSystem::getTempFolder( string& outResult )
     {
         return WindowsFileSystemInternal::queryPath( []( wchar_t* pBuffer, const DWORD capacity )
         { return GetTempPathW( capacity, pBuffer ); }, outResult );
     }
 
-    bool PlatformFileSystem::forEachChild( string_view directory, const ChildVisitFn visit, void* pContext )
+    bool PlatformFileSystem::forEachChild( string_view folder, const ChildVisitFn visit, void* pContext )
     {
-        wstring pattern = WindowsFileSystemInternal::toWide( directory );
+        wstring pattern = WindowsFileSystemInternal::toWide( folder );
         if ( pattern.empty() || visit == nullptr )
             return false;
         if ( pattern.back() != L'\\' )
@@ -326,13 +326,13 @@ namespace sw
                 continue;
             const string name = StringUtil::utf16ToUTF8( pName );
             FileStatus   status{};
-            status._kind       = ( data.dwFileAttributes & FILE_ATTRIBUTE_DIRECTORY ) != 0 ? FileKind::Directory : FileKind::File;
+            status._kind       = ( data.dwFileAttributes & FILE_ATTRIBUTE_DIRECTORY ) != 0 ? FileKind::Folder : FileKind::File;
             status._size       = ( static_cast<uint64>( data.nFileSizeHigh ) << 32 ) | data.nFileSizeLow;
             status._writeTicks = WindowsFileSystemInternal::toTicks( data.ftLastWriteTime );
             status._bLink      = ( data.dwFileAttributes & FILE_ATTRIBUTE_REPARSE_POINT ) != 0 && WindowsFileSystemInternal::isLinkTag( data.dwReserved0 );
             if ( status._bLink && status._kind == FileKind::File )
             {
-                string linkPath{ directory }; // 나열이 준 크기 · 시각은 링크 자체의 것이다 — 가리키는 파일에 묻는다
+                string linkPath{ folder }; // 나열이 준 크기 · 시각은 링크 자체의 것이다 — 가리키는 파일에 묻는다
                 linkPath.push_back( '/' );
                 linkPath.append( name );
                 FileStatus target{};

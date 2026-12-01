@@ -11,10 +11,10 @@ using namespace sw;
 namespace
 {
     /** @brief @p sourceID 의 DX12 바이너리 폴더입니다. `shaders` 칸이 없으면 빈 글입니다. */
-    string makeDX12BinDirectory( string_view sourceID )
+    string makeDX12BinFolder( string_view sourceID )
     {
         const optional<ShaderBinaryLocation> location = ShaderBinaryLocation::make( ShaderSourceID{ sourceID }, RHIBackend::DirectX12 );
-        return location.has_value() ? location->_binDirectory : string{};
+        return location.has_value() ? location->_binFolder : string{};
     }
 } // namespace
 
@@ -23,31 +23,31 @@ SW_TEST_CASE( ShaderBinaryLocationTest, BinFolderSitsUnderTheFirstShadersCompone
     const string                             rhi = string( ShaderCooker::getSubfolderForFormat( RHIBackend::DirectX12 ) );
     StringBuilder<constant::buffer::kMax128> expected;
     expected.appendFormat( "engine/shaders/bin/%#", rhi );
-    SW_EXPECT_EQUAL( makeDX12BinDirectory( "engine/shaders/forward_lit.hlsl" ), string( expected.view() ) );
+    SW_EXPECT_EQUAL( makeDX12BinFolder( "engine/shaders/forward_lit.hlsl" ), string( expected.view() ) );
     expected.clear();
     expected.appendFormat( "engine/shaders/bin/%#", rhi );
-    SW_EXPECT_EQUAL( makeDX12BinDirectory( "engine/shaders/sub/x.hlsl" ), string( expected.view() ) );
+    SW_EXPECT_EQUAL( makeDX12BinFolder( "engine/shaders/sub/x.hlsl" ), string( expected.view() ) );
     expected.clear();
     expected.appendFormat( "game/playground/shaders/bin/%#", rhi );
-    SW_EXPECT_EQUAL( makeDX12BinDirectory( "game/playground/shaders/x.hlsl" ), string( expected.view() ) );
+    SW_EXPECT_EQUAL( makeDX12BinFolder( "game/playground/shaders/x.hlsl" ), string( expected.view() ) );
     expected.clear();
     expected.appendFormat( "mounted/myshaders/shaders/bin/%#", rhi );
-    SW_EXPECT_EQUAL( makeDX12BinDirectory( "mounted/myshaders/shaders/x.hlsl" ), string( expected.view() ) ); // `myshaders` 는 shaders 칸이 아니다
+    SW_EXPECT_EQUAL( makeDX12BinFolder( "mounted/myshaders/shaders/x.hlsl" ), string( expected.view() ) ); // `myshaders` 는 shaders 칸이 아니다
 }
 
 SW_TEST_CASE( ShaderBinaryLocationTest, IDWithoutADomainShadersFolderHasNoLocation )
 {
-    SW_EXPECT_TRUE( makeDX12BinDirectory( "shaders/x.hlsl" ).empty() );          // 도메인 없음
-    SW_EXPECT_TRUE( makeDX12BinDirectory( "engine/myshaders/x.hlsl" ).empty() ); // shaders 칸 없음
-    SW_EXPECT_TRUE( makeDX12BinDirectory( "engine/shaders" ).empty() );          // 파일 없음
-    SW_EXPECT_TRUE( makeDX12BinDirectory( "" ).empty() );
+    SW_EXPECT_TRUE( makeDX12BinFolder( "shaders/x.hlsl" ).empty() );          // 도메인 없음
+    SW_EXPECT_TRUE( makeDX12BinFolder( "engine/myshaders/x.hlsl" ).empty() ); // shaders 칸 없음
+    SW_EXPECT_TRUE( makeDX12BinFolder( "engine/shaders" ).empty() );          // 파일 없음
+    SW_EXPECT_TRUE( makeDX12BinFolder( "" ).empty() );
 }
 
 SW_TEST_CASE( ShaderBinaryLocationTest, DomainFolderMatchesTheSourceRule )
 {
     // 쿠킹 판정(도메인마다)과 쿠커 출력(소스마다)이 같은 자리를 본다.
     const ShaderBinaryLocation domain = ShaderBinaryLocation::makeForDomain( "game/playground", RHIBackend::DirectX12 );
-    SW_EXPECT_EQUAL( domain._binDirectory, makeDX12BinDirectory( "game/playground/shaders/x.hlsl" ) );
+    SW_EXPECT_EQUAL( domain._binFolder, makeDX12BinFolder( "game/playground/shaders/x.hlsl" ) );
 }
 
 /**

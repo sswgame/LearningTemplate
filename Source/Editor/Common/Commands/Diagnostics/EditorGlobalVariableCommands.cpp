@@ -58,7 +58,7 @@ namespace sw::editor
     AbsolutePath EditorGlobalVariableCommands::getPresetFolderPath()
     {
         // 앱이 쓰는 상태라 팩 밖이다 — 팩 안(`data/presets/globalvars`)에 두면 쿠킹이 게임 팩에 싣는다. 팩마다 폴더를 나눈다.
-        const AbsolutePath stateDir = EditorPaths::getEditorStateDirectory();
+        const AbsolutePath stateDir = EditorPaths::getEditorStateFolder();
         if ( stateDir.empty() )
             return {};
         const string packName{ PathText::getFileNamePart( PathRules::trimTrailingSlashes( editor::getSubsystem<const GameConfig>()._packRoot.get() ) ) };

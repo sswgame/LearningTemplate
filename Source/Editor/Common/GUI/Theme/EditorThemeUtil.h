@@ -171,10 +171,10 @@ namespace sw::editor
         static Color getAssetTypeColor( const EditorAssetType& kind );
 
         /** @brief 경로(확장자)에 맞는 애셋 아이콘을 반환합니다. */
-        static const utf8* getAssetIconForPath( string_view path, bool bIsDirectory = false );
+        static const utf8* getAssetIconForPath( string_view path, bool bIsFolder = false );
 
         /** @brief 경로(확장자)에 맞는 테마 색을 반환합니다. */
-        static Color getAssetColorForPath( string_view path, bool bIsDirectory = false );
+        static Color getAssetColorForPath( string_view path, bool bIsFolder = false );
 
         /**
          * @brief "아이콘 + 공백 두 개 + 라벨" 문자열을 만듭니다. ImGui 라벨 앞에 아이콘을 붙일 때 씁니다.
@@ -193,7 +193,7 @@ namespace sw::editor
          * @brief 아이콘 글리프 하나를 사각형 가운데에 그립니다. 글리프 높이는 사각형 짧은 변의 @p sizeRatio 배입니다.
          * @details 콘텐츠 브라우저의 종류 아이콘 썸네일이 쓴다. 글리프 폭과 높이는 그 글꼴 크기로 측정한다. 가운데는 글자 기준선이 아니라 글리프 상자의 가운데다.
          */
-        static void drawCenteredGlyph( ImDrawList* pDrawList, const float2& minPos, const float2& maxPos, const utf8* pGlyph, const Color& color, float32 sizeRatio );
+        static void drawCenteredGlyph( ImDrawList* pDrawList, const float2& minPosition, const float2& maxPosition, const utf8* pGlyph, const Color& color, float32 sizeRatio );
     };
 } // namespace sw::editor
 

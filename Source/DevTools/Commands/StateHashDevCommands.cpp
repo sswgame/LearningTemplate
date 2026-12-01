@@ -119,11 +119,11 @@ namespace sw
             static DevCommandResult runStateHashes( const vector<string>& listArgument )
             {
                 string     reply;
-                uint64     fromTick  = 0;
-                uint64     count     = 0;
-                const bool bArgCount = listArgument.size() == 2 || listArgument.size() == 3;
-                const bool bHasFrom  = bArgCount && StringUtil::parseUint64( listArgument[0], fromTick );
-                const bool bHasCount = bHasFrom && StringUtil::parseUint64( listArgument[1], count );
+                uint64     fromTick       = 0;
+                uint64     count          = 0;
+                const bool bArgumentCount = listArgument.size() == 2 || listArgument.size() == 3;
+                const bool bHasFrom       = bArgumentCount && StringUtil::parseUint64( listArgument[0], fromTick );
+                const bool bHasCount      = bHasFrom && StringUtil::parseUint64( listArgument[1], count );
                 if ( bHasCount == false )
                     return DevCommandFailure::invalidArguments();
                 const expected<const StateHashHistorySubsystem*> history = findRecordingHistory();

@@ -79,16 +79,16 @@ SW_TEST_CASE( SerializationTextTest, XMLLoadRejectsUnknownAttributeButAcceptsCas
 
     const sw::expected<sw::string> saved = sw::ObjectStateSerializer::save( pObject, sw::SerializeFormat::XML, sw::ObjectSaveParams{ sw::SerializePurpose::Authoring } );
     SW_REQUIRE_TRUE( saved.has_value() );
-    const size_t namePos = saved->find( "_name=\"" );
-    SW_REQUIRE_TRUE( namePos != sw::string::npos );
+    const size_t namePosition = saved->find( "_name=\"" );
+    SW_REQUIRE_TRUE( namePosition != sw::string::npos );
 
     sw::string unknown = *saved;
-    unknown.insert( namePos, "_retiredField=\"1\" " );
+    unknown.insert( namePosition, "_retiredField=\"1\" " );
     SW_EXPECT_LOG( "Schema.OrphansRejected" );
     SW_EXPECT_FALSE( sw::ObjectStateSerializer::load( pObject, unknown, sw::SerializeFormat::XML, sw::ObjectLoadContext{ sw::SerializePurpose::Authoring } ) );
 
     sw::string caseVariant = *saved;
-    caseVariant.replace( namePos, 5, "_NAME" );
+    caseVariant.replace( namePosition, 5, "_NAME" );
     SW_EXPECT_LOG( "Serialization.NameCaseMismatch" );
     SW_EXPECT_TRUE( sw::ObjectStateSerializer::load( pObject, caseVariant, sw::SerializeFormat::XML, sw::ObjectLoadContext{ sw::SerializePurpose::Authoring } ) );
     SW_EXPECT_EQUAL( sw::string( "UnknownAttributeHost" ), sw::string( pObject->getName().c_str() ) );

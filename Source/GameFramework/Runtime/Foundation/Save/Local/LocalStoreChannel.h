@@ -94,8 +94,8 @@ namespace sw
         unique_ptr<ILocalStore>            _store;
         vector<PendingRequest>             _listPendingRequest;
         SubscriptionList<>                 _subscriptions{ SW_DELEGATE_METHOD( SubscriptionList<>::ReleaseFunction, &LocalStoreChannel::releaseRequest, this ) };
-        LocalStoreChannelList*             _pLiveList{ nullptr }; ///< 건 살아 있는 채널 목록(만들 때 찾는다 — 없으면 걸지 않았다)
-        LocalStoreChannel*                 _pPrevLive{ nullptr }; ///< 살아 있는 채널 목록의 앞(`isAnyChannelBusy`)
-        LocalStoreChannel*                 _pNextLive{ nullptr }; ///< 살아 있는 채널 목록의 뒤
+        LocalStoreChannelList*             _pLiveList{ nullptr };     ///< 건 살아 있는 채널 목록(만들 때 찾는다 — 없으면 걸지 않았다)
+        LocalStoreChannel*                 _pPreviousLive{ nullptr }; ///< 살아 있는 채널 목록의 앞(`isAnyChannelBusy`)
+        LocalStoreChannel*                 _pNextLive{ nullptr };     ///< 살아 있는 채널 목록의 뒤
     };
 } // namespace sw

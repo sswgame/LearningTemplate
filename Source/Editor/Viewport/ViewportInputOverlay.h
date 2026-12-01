@@ -88,7 +88,7 @@ namespace sw::editor
         }
 
         /** @brief 뷰포트 영역 위에 이 설정대로 @p state(입력 값)를 그립니다. 꺼져 있으면 그리지 않는다. */
-        void draw( ImDrawList* pDrawList, const ImVec2& viewportScreenPos, const ImVec2& viewportSize, const ViewportInputOverlayState& state ) const;
+        void draw( ImDrawList* pDrawList, const ImVec2& viewportScreenPosition, const ImVec2& viewportSize, const ViewportInputOverlayState& state ) const;
     };
 } // namespace sw::editor
 

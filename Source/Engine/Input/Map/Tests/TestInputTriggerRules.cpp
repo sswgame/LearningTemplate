@@ -28,10 +28,10 @@ namespace
         }
 
         /** @brief 보이는 바인딩에 한 프레임을 흘리고 발화 여부를 돌려줍니다. */
-        static bool step( const InputTriggerRules& rules, const ActionBinding& binding, InputBindingState& state, bool bDown, float32 deltaSeconds = kStep, int2 mousePos = int2{} )
+        static bool step( const InputTriggerRules& rules, const ActionBinding& binding, InputBindingState& state, bool bDown, float32 deltaSeconds = kStep, int2 mousePosition = int2{} )
         {
             InputBindingSample sample{};
-            sample._mousePos      = mousePos;
+            sample._mousePosition = mousePosition;
             sample._bDown         = bDown;
             sample._bPhysicalDown = bDown;
             sample._bLive         = true;

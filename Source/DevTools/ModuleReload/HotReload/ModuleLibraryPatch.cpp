@@ -177,18 +177,18 @@ namespace sw
                     return false;
                 uint16     optionalHeaderSize{ 0 };
                 uint16     magic{ 0 };
-                uint32     directoryCount{ 0 };
+                uint32     folderCount{ 0 };
                 const bool bHeaderRead = readAt( bytes, peOffset + kCoffSectionCount, outView._sectionCount ) &&
                                          readAt( bytes, peOffset + kCoffOptionalHeaderSize, optionalHeaderSize ) &&
                                          readAt( bytes, peOffset + kCoffHeaderEnd, magic ) &&
-                                         readAt( bytes, peOffset + kCoffHeaderEnd + kOptionalDirectoryCount, directoryCount );
+                                         readAt( bytes, peOffset + kCoffHeaderEnd + kOptionalDirectoryCount, folderCount );
                 if ( bHeaderRead == false || magic != kOptionalMagicPe32Plus )
                     return false;
-                const uint64 directoryBase = peOffset + kCoffHeaderEnd + kOptionalDirectoryBegin;
-                if ( directoryCount > kDirectoryImport && readAt( bytes, directoryBase + kDirectoryImport * kDirectoryEntrySize, outView._importRva ) == false )
+                const uint64 folderBase = peOffset + kCoffHeaderEnd + kOptionalDirectoryBegin;
+                if ( folderCount > kDirectoryImport && readAt( bytes, folderBase + kDirectoryImport * kDirectoryEntrySize, outView._importRva ) == false )
                     return false;
-                if ( directoryCount > kDirectoryDelayImport &&
-                     readAt( bytes, directoryBase + kDirectoryDelayImport * kDirectoryEntrySize, outView._delayImportRva ) == false )
+                if ( folderCount > kDirectoryDelayImport &&
+                     readAt( bytes, folderBase + kDirectoryDelayImport * kDirectoryEntrySize, outView._delayImportRva ) == false )
                     return false;
                 outView._sectionOffset = peOffset + kCoffHeaderEnd + optionalHeaderSize;
                 return outView._sectionOffset + static_cast<uint64>( outView._sectionCount ) * kSectionHeaderSize <= bytes.size();
@@ -351,11 +351,11 @@ namespace sw
         const string_view view{ reinterpret_cast<const utf8*>( bytes.data() ), bytes.size() };
         const string_view marker{ kEngineABIDigestMarker };
         // 표식 문자열 자체가 다른 자리(예: 이 함수가 든 모듈의 상수)에도 있을 수 있다. 뒤에 16진 40 글자가 온전히 붙은 것을 찾을 때까지 넘긴다.
-        for ( size_t markerPos = view.find( marker ); markerPos != string_view::npos; markerPos = view.find( marker, markerPos + 1 ) )
+        for ( size_t markerPosition = view.find( marker ); markerPosition != string_view::npos; markerPosition = view.find( marker, markerPosition + 1 ) )
         {
-            if ( view.size() - markerPos < marker.size() + kEngineABIDigestDigits )
+            if ( view.size() - markerPosition < marker.size() + kEngineABIDigestDigits )
                 return false;
-            const string_view digits = view.substr( markerPos + marker.size(), kEngineABIDigestDigits );
+            const string_view digits = view.substr( markerPosition + marker.size(), kEngineABIDigestDigits );
             bool              bAllHex{ true };
             for ( const utf8 digit : digits )
             {
@@ -368,7 +368,7 @@ namespace sw
             }
             if ( bAllHex == false )
                 continue;
-            outDigest = string{ view.substr( markerPos, marker.size() + kEngineABIDigestDigits ) };
+            outDigest = string{ view.substr( markerPosition, marker.size() + kEngineABIDigestDigits ) };
             return true;
         }
         return false;
@@ -376,16 +376,16 @@ namespace sw
 
     string ModuleLibraryPatch::makeGenerationName( string_view libraryName, uint32 generation )
     {
-        size_t     extensionPos           = libraryName.find( ".so" );
-        const bool bShouldTryDLLExtension = extensionPos == string_view::npos && libraryName.size() > 4 && StringUtil::endsWith( libraryName, ".dll", TextCase::IgnoreCase );
+        size_t     extensionPosition      = libraryName.find( ".so" );
+        const bool bShouldTryDLLExtension = extensionPosition == string_view::npos && libraryName.size() > 4 && StringUtil::endsWith( libraryName, ".dll", TextCase::IgnoreCase );
         if ( bShouldTryDLLExtension )
-            extensionPos = libraryName.size() - 4;
-        if ( extensionPos == string_view::npos )
+            extensionPosition = libraryName.size() - 4;
+        if ( extensionPosition == string_view::npos )
             return {};
         // 접두어(`lib`) 뒤에 원래 이름이 한 글자는 남아야 세대 이름에서 모듈을 알아본다.
         const size_t prefixLength = StringUtil::startsWith( libraryName, "lib" ) ? ModuleLibraryPatchInternal::kLibPrefixLength : 0;
         const size_t minimumStem  = prefixLength + 1 + ModuleLibraryPatchInternal::kGenerationDigits;
-        if ( extensionPos < minimumStem )
+        if ( extensionPosition < minimumStem )
             return {};
 
         constexpr const utf8* kDigits = "0123456789abcdefghijklmnopqrstuvwxyz";
@@ -393,7 +393,7 @@ namespace sw
         uint32                remaining = generation;
         for ( uint32 digitIndex = 0; digitIndex < ModuleLibraryPatchInternal::kGenerationDigits; ++digitIndex )
         {
-            name[extensionPos - 1 - digitIndex] = kDigits[remaining % 36];
+            name[extensionPosition - 1 - digitIndex] = kDigits[remaining % 36];
             remaining /= 36;
         }
         return name;
@@ -413,7 +413,7 @@ namespace sw
         return true;
     }
 
-    bool ModuleLibraryPatch::hasImportDirectory( const vector<uint8>& bytes, ImportTable table )
+    bool ModuleLibraryPatch::hasImportFolder( const vector<uint8>& bytes, ImportTable table )
     {
         ModuleLibraryPatchInternal::PeView view{};
         if ( ModuleLibraryPatchInternal::findPe( bytes, view ) == false )

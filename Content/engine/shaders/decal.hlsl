@@ -3,7 +3,7 @@
  * 장면 깊이에서 월드 위치를 복원하고 데칼 상자(-0.5..0.5) 안의 픽셀만 DBufferA · B · C 에 프리멀티플라이로 쌓는다. 베이스 패스(G버퍼 · 포워드 불투명)가 그 셋을 읽어
  * 셰이딩 전에 표면에 섞는다(material_shader_main.hlsli MaterialSurface::applyDBuffer) — 디퍼드 · 포워드가 같은 데칼을 받는다.
  *
- * DBuffer 인코딩(언리얼과 같다): 칸마다 rgb = 값 × 덮임, a = 덮임. 블렌드는 색 One · InvSrcAlpha, 알파 Zero · InvSrcAlpha(파이프라인 XML)라 쌓인 a 는 "남은 비율" Π(1 - 덮임)이고
+ * DBuffer 인코딩(언리얼과 같다): 칸마다 rgb = 값 × 덮임, a = 덮임. 블렌드는 색 One · InvSourceAlpha, 알파 Zero · InvSourceAlpha(파이프라인 XML)라 쌓인 a 는 "남은 비율" Π(1 - 덮임)이고
  * 클리어 (0, 0, 0, 1)은 덮지 않음이다. 읽는 쪽은 값 × a + rgb 한 줄이다(노멀은 rgb × 2 - (1 - a) 가 덮인 노멀의 합).
  *   A: rgb 데칼 색 · B: rgb 월드 노멀 × 0.5 + 0.5 · C: r 거칠기, g 금속도. 채널 마스크(DecalData::_channels)는 칸마다의 덮임에 곱한다 — 칸이 따로라 쓰기 마스크가 필요 없다.
  *

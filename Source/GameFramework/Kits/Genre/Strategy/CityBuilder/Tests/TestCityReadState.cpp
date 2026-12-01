@@ -152,15 +152,15 @@ namespace
             }
             // 도시 수 칸은 리플렉션 상태 칸이라 도시 하나의 칸을 바꿔 리플렉션 코덱으로 쓴다(머리 · 칸 순서를 베끼지 않는다). 그 뒤 손 본문(걸음 타이머, 난수)은 private 이고 리플렉션 밖이라 남긴다
             sw::CitySimulation        reflected;
-            const sw::TypeInfo* const pType                                                 = sw::CitySimulation::StaticType();
-            *pType->findProperty( "_time" )->getValuePtr<float32>( &reflected )             = _time;
-            *pType->findProperty( "_floodFertility" )->getValuePtr<float32>( &reflected )   = _floodFertility;
-            *pType->findProperty( "_wageDebt" )->getValuePtr<float32>( &reflected )         = _wageDebt;
-            *pType->findProperty( "_monthIncome" )->getValuePtr<int32>( &reflected )        = 0;
-            *pType->findProperty( "_workforce" )->getValuePtr<int32>( &reflected )          = _workforce;
-            *pType->findProperty( "_employed" )->getValuePtr<int32>( &reflected )           = _employed;
-            *pType->findProperty( "_bRoadsDirty" )->getValuePtr<uint8>( &reflected )        = _bRoadsDirty;
-            *pType->findProperty( "_bDesirabilityDirty" )->getValuePtr<uint8>( &reflected ) = SW_FALSE;
+            const sw::TypeInfo* const pType                                                     = sw::CitySimulation::StaticType();
+            *pType->findProperty( "_time" )->getValuePointer<float32>( &reflected )             = _time;
+            *pType->findProperty( "_floodFertility" )->getValuePointer<float32>( &reflected )   = _floodFertility;
+            *pType->findProperty( "_wageDebt" )->getValuePointer<float32>( &reflected )         = _wageDebt;
+            *pType->findProperty( "_monthIncome" )->getValuePointer<int32>( &reflected )        = 0;
+            *pType->findProperty( "_workforce" )->getValuePointer<int32>( &reflected )          = _workforce;
+            *pType->findProperty( "_employed" )->getValuePointer<int32>( &reflected )           = _employed;
+            *pType->findProperty( "_bRoadsDirty" )->getValuePointer<uint8>( &reflected )        = _bRoadsDirty;
+            *pType->findProperty( "_bDesirabilityDirty" )->getValuePointer<uint8>( &reflected ) = SW_FALSE;
             sw::StateIO io( written );
             io.reflected( reflected );
             sw::StateIO::writeStepTimer( written, sw::FixedStepTimer{} );

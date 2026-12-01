@@ -400,7 +400,7 @@ namespace sw
         return pCompiled != nullptr && pCompiled->_condition.evaluate( makeWorld( nodeID ) );
     }
 
-    void DialogueRunnerComponent::executeAction( uint32 nodeID, string actionCmd )
+    void DialogueRunnerComponent::executeAction( uint32 nodeID, string actionCommand )
     {
         const DialogueCompiledNode* pCompiled = findCompiled( nodeID );
         if ( pCompiled == nullptr || pCompiled->_action.isValid() == false )
@@ -413,11 +413,11 @@ namespace sw
         // 값으로 받는다. `const string&` 로 받으면 `node._actionCommand`, 곧 `_graph` 가 가진
         // 문자열을 가리킨다. 아래 `_onEvent` 핸들러가 `loadGraphFile()` 로 그래프를 갈면
         // 그 참조는 죽은 메모리가 되는데, 그 뒤로도 계속 읽는다(`startsWith` · `substr`).
-        SW_LOG_TRACE_ID( "DialogueRunnerComponent.ExecuteAction", "Execute Action: %#", actionCmd );
+        SW_LOG_TRACE_ID( "DialogueRunnerComponent.ExecuteAction", "Execute Action: %#", actionCommand );
         if ( _onEvent.isBound() )
         {
             const OnDialogueEventFunc onEvent = _onEvent.get();
-            onEvent( actionCmd );
+            onEvent( actionCommand );
         }
 
         // 대화는 사람을 기다릴 뿐 동작을 기다리지 않는다 — `Running` 은 끝난 것으로 본다. 플래그 저장소가 없는 러너의 `flag.*` 실패는 정상이다.

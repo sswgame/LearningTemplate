@@ -43,7 +43,7 @@ namespace sw::editor
             return false;
         const AbsolutePath place = *resolved;
         // 폴더를 가리키면 그 안의 실행 파일, 파일을 가리키면 그대로. 폴더를 먼저 본다 — `exists` 는 폴더에도 true 다.
-        if ( FileUtil::isDirectory( place ) )
+        if ( FileUtil::isFolder( place ) )
         {
             const AbsolutePath inFolder = place.join( getViewerFileName() );
             if ( FileUtil::exists( inFolder ) == false )

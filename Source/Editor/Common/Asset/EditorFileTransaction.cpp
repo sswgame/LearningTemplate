@@ -141,7 +141,7 @@ namespace sw::editor
             static vector<AbsolutePath> collectFilled( const EditorFileTransaction::Step& step )
             {
                 vector<AbsolutePath> listFile;
-                if ( FileUtil::isDirectory( step._path ) )
+                if ( FileUtil::isFolder( step._path ) )
                     (void)EditorContentScan::collectFiles( step._path, "", listFile, ScanDepth::Recursive ); // 도중에 멈춘 목록은 훑기가 알린다 — 남은 파일은 다음 되돌리기가 지운다
                 VectorUtil::removeIf( listFile, [&step]( const AbsolutePath& path )
                 { return isKept( path.str(), step._listKeep ); } );
@@ -303,7 +303,7 @@ namespace sw::editor
     uint32 EditorFileTransaction::recoverAbandoned( const AbsolutePath& journalRoot )
     {
         using Internal = EditorFileTransactionInternal;
-        if ( FileUtil::isDirectory( journalRoot ) == false )
+        if ( FileUtil::isFolder( journalRoot ) == false )
             return 0;
         vector<AbsolutePath> listJournal;
         if ( FileUtil::collectFiles( journalRoot, Internal::kExtension, listJournal, ScanDepth::TopOnly ) == false )
@@ -326,7 +326,7 @@ namespace sw::editor
                 int32      ownerProcessID = 0;
                 const bool bAbandoned     = Internal::readOwnerProcessID( PathText::getFileNamePart( folder.str() ), ownerProcessID ) && Process::isProcessAlive( ownerProcessID ) == false;
                 if ( bAbandoned && FileUtil::isRegularFile( folder.appendSuffix( Internal::kExtension ) ) == false )
-                    (void)FileUtil::removeDirectory( folder );
+                    (void)FileUtil::removeFolder( folder );
             }
         }
         return recoveredCount;
@@ -353,7 +353,7 @@ namespace sw::editor
         }
         if ( Internal::finishJournal( listStep, journalPath ) == false )
             return false;
-        (void)FileUtil::removeDirectory( Internal::makeBackupFolder( journalPath ) ); // 남으면 다음 기동의 정리가 지운다
+        (void)FileUtil::removeFolder( Internal::makeBackupFolder( journalPath ) ); // 남으면 다음 기동의 정리가 지운다
         SW_LOG_WARNING_ID( "EditorFileTransaction.Recovered", "Rolled back an interrupted file operation (%# step(s), journal '%#')", listStep.size(), journalPath.str() );
         return true;
     }
@@ -385,11 +385,11 @@ namespace sw::editor
         ownerName.appendFormat( "%#", Process::getCurrentProcessID() );
         // 번호는 저널이 아니라 백업 폴더를 배타적으로 만들어 잡는다. 커밋 · 되돌리기는 저널을 지운 뒤 이 폴더를 마지막에 지우므로 그때까지 같은 번호가
         // 다른 트랜잭션에 나가지 않는다. 저널 파일로 잡으면 저널을 지운 순간 그 번호가 다시 나가, 아직 끝나지 않은 쪽이 남의 저널 · 백업 폴더를 제 것으로 지운다.
-        if ( FileUtil::ensureDirectoryExists( _journalRoot ).has_value() )
+        if ( FileUtil::ensureFolderExists( _journalRoot ).has_value() )
         {
             for ( ;; )
             {
-                _backupFolder = FileUtil::reserveUniquePath( _journalRoot.join( ownerName.view() ), {}, FileEntryKind::Directory, Internal::kMaxUniqueName, "_" );
+                _backupFolder = FileUtil::reserveUniquePath( _journalRoot.join( ownerName.view() ), {}, FileEntryKind::Folder, Internal::kMaxUniqueName, "_" );
                 if ( _backupFolder.empty() || FileUtil::exists( _backupFolder.appendSuffix( Internal::kExtension ) ) == false )
                     break;
                 // 같은 pid 를 썼던 죽은 프로세스의 저널이다. 이 폴더는 그 저널 몫으로 두고(그 저널을 되돌리는 쪽이 지운다) 다음 번호를 잡는다.
@@ -409,7 +409,7 @@ namespace sw::editor
             SW_LOG_ERROR_ID( "EditorFileTransaction.JournalNotStarted", "The file operation '%#' could not start its journal under '%#' - nothing was changed", _label, _journalRoot.str() );
             if ( _journalPath.empty() == false )
                 (void)FileUtil::removeFile( _journalPath );
-            (void)FileUtil::removeDirectory( _backupFolder ); // 저널 다음에 지운다 — 번호를 내놓는 것은 마지막이다
+            (void)FileUtil::removeFolder( _backupFolder ); // 저널 다음에 지운다 — 번호를 내놓는 것은 마지막이다
             _journalPath  = AbsolutePath{};
             _backupFolder = AbsolutePath{};
             return false;
@@ -450,7 +450,7 @@ namespace sw::editor
         step._kind   = StepKind::Move;
         step._path   = from;
         step._target = to;
-        if ( record( step ) == false || FileUtil::ensureParentDirectoryExists( to ).has_value() == false )
+        if ( record( step ) == false || FileUtil::ensureParentFolderExists( to ).has_value() == false )
             return false;
         return EditorFileTransactionInternal::relocate( from, to ) && FileUtil::flushToStorage( to.getParent() ).has_value() && FileUtil::flushToStorage( from.getParent() ).has_value();
     }
@@ -472,7 +472,7 @@ namespace sw::editor
         // 백업은 다 쓴 뒤 이름을 바꿔 둔다 — 복사 도중에 멈추면 되돌리기가 반쪽 백업으로 원본을 덮는다.
         // 원본을 바꾸기 전에 백업 내용과 그 이름을 내린다 — 전원이 나간 뒤 백업 없이 바뀐 원본만 남지 않게.
         const AbsolutePath partial = step._backup.appendSuffix( ".part" );
-        if ( FileUtil::ensureDirectoryExists( _backupFolder ).has_value() && FileUtil::copyFile( path, partial ).has_value() && FileUtil::flushToStorage( partial ).has_value() && FileUtil::renamePath( partial, step._backup ).has_value() &&
+        if ( FileUtil::ensureFolderExists( _backupFolder ).has_value() && FileUtil::copyFile( path, partial ).has_value() && FileUtil::flushToStorage( partial ).has_value() && FileUtil::renamePath( partial, step._backup ).has_value() &&
              FileUtil::flushToStorage( _backupFolder ).has_value() )
             return true;
         (void)FileUtil::tryRemoveFile( partial );
@@ -488,7 +488,7 @@ namespace sw::editor
         step._kind   = StepKind::Remove;
         step._path   = path;
         step._backup = makeBackupPath();
-        if ( record( step ) == false || FileUtil::ensureDirectoryExists( _backupFolder ).has_value() == false )
+        if ( record( step ) == false || FileUtil::ensureFolderExists( _backupFolder ).has_value() == false )
             return false;
         // 옮긴 이름을 내린다 — 같은 자리에 새로 쓰는 파일보다 백업이 늦게 내려가지 않게.
         return EditorFileTransactionInternal::relocate( path, step._backup ) && FileUtil::flushToStorage( _backupFolder ).has_value() && FileUtil::flushToStorage( path.getParent() ).has_value();
@@ -520,7 +520,7 @@ namespace sw::editor
             return false;
         }
         _bOpen = SW_FALSE;
-        (void)FileUtil::removeDirectory( _backupFolder ); // 남으면 다음 기동의 정리가 지운다(저널 없는 백업 폴더)
+        (void)FileUtil::removeFolder( _backupFolder ); // 남으면 다음 기동의 정리가 지운다(저널 없는 백업 폴더)
         return true;
     }
 
@@ -531,7 +531,7 @@ namespace sw::editor
         if ( listStuck.empty() && EditorFileTransactionInternal::finishJournal( _listStep, _journalPath ) )
         {
             _bOpen = SW_FALSE;
-            (void)FileUtil::removeDirectory( _backupFolder );
+            (void)FileUtil::removeFolder( _backupFolder );
             return listStuck;
         }
         // 되돌리지 못한 것이 있으면 저널을 남긴다 — 다음 기동이 다시 되돌린다.

@@ -364,7 +364,7 @@ SW_TEST_CASE( DataTableViewModelTest, ConfirmedTranslationIsSavedAsCurrent )
     const AbsolutePath folder      = test::makeScratchPath( "SwDataTableConfirm" );
     const AbsolutePath projectPath = folder.join( "t.locproject.xml" );
     const string       oldHash     = HexUtil::encodeUint64( SourceTextEntry::computeSourceHash( "Older" ) );
-    SW_REQUIRE_TRUE( FileUtil::ensureDirectoryExists( folder ).has_value() );
+    SW_REQUIRE_TRUE( FileUtil::ensureFolderExists( folder ).has_value() );
     SW_REQUIRE_TRUE( FileUtil::writeFile( projectPath, "<LocalizationProject name=\"t\" sourceCulture=\"en\"><cultures><item>ko</item></cultures><stringTables><item>t.strings.xml</item></stringTables></LocalizationProject>" ).has_value() );
     SW_REQUIRE_TRUE( FileUtil::writeFile( folder.join( "t.strings.xml" ), "<SourceStringTable culture=\"en\"><entries><entry key=\"a\" source=\"Old\" /></entries></SourceStringTable>" ).has_value() );
     StringBuilder<constant::buffer::kMax256> translationText;
@@ -388,7 +388,7 @@ SW_TEST_CASE( DataTableViewModelTest, ConfirmedTranslationIsSavedAsCurrent )
     SW_REQUIRE_EQUAL( size_t{ 1 }, saved._listRecord.size() );
     SW_EXPECT_TRUE( saved._listRecord[0]._listState[0] == TranslationState::Current );
     SW_EXPECT_TRUE( saved._listRecord[0]._listTranslation[0] == "글" );
-    (void)FileUtil::removeDirectory( folder );
+    (void)FileUtil::removeFolder( folder );
 }
 
 // 할 일만 보기: 없음 · 낡음 · 검토가 남은 행만 지난다. 검색과 함께 걸린다.

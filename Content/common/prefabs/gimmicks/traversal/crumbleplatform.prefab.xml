@@ -10,7 +10,7 @@
 			                        _attachOwner="None"
 			                        _attachOwnerID="0"
 			                        _attachComponent="None"
-			                        _offsetPos="0,0"
+			                        _offsetPosition="0,0"
 			                        _halfExtents="1,0.3"
 			                        _layer="Default"
 			                        _bContinuous="false"

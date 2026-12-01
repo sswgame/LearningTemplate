@@ -172,7 +172,7 @@ namespace sw::editor
         params._title               = "Import to Content Browser";
         params._description         = "Assets";
         params._bEnableMultiselect  = true;
-        params._initialDirectory    = string{ initialFolderAbs };
+        params._initialFolder       = string{ initialFolderAbs };
         params._listFilterExtension = {};
         EditorAssetTypeRegistry::appendImportExtensions( params._listFilterExtension );
 
@@ -273,7 +273,7 @@ namespace sw::editor
 
         const auto addRoot = [this]( string_view name, const AbsolutePath& path )
         {
-            if ( path.empty() || FileUtil::isDirectory( path ) == false )
+            if ( path.empty() || FileUtil::isFolder( path ) == false )
                 return;
             ContentBrowserRoot root;
             root._displayName  = string{ name };
@@ -344,8 +344,8 @@ namespace sw::editor
         _listEntry = std::move( listEntry );
         VectorUtil::sort( _listEntry, []( const AssetEntry& entryA, const AssetEntry& entryB )
         {
-            if ( entryA._bIsDirectory != entryB._bIsDirectory )
-                return entryA._bIsDirectory > entryB._bIsDirectory;
+            if ( entryA._bIsFolder != entryB._bIsFolder )
+                return entryA._bIsFolder > entryB._bIsFolder;
             return entryA._name < entryB._name;
         } );
     }
@@ -424,7 +424,7 @@ namespace sw::editor
         outListVisible.reserve( _listEntry.size() );
         for ( const AssetEntry& entry : _listEntry )
         {
-            const bool bPassesType = entry._bIsDirectory || _typeFilter.matches( entry._name );
+            const bool bPassesType = entry._bIsFolder || _typeFilter.matches( entry._name );
             if ( bPassesType && filter.matches( entry._name ) )
                 outListVisible.push_back( &entry );
         }
@@ -433,7 +433,7 @@ namespace sw::editor
     void ContentBrowserViewModel::selectAsset( const AssetEntry& entry )
     {
         _selectedAssetAbs = entry._absolutePath;
-        if ( entry._bIsDirectory )
+        if ( entry._bIsFolder )
             return;
         editor::getSubsystem<EditorWorkspaceSubsystem>().setFocusedAssetPath( entry._relativePath.c_str() );
         // 콘텐츠 브라우저 문맥의 칸 — 메인 씬 선택을 바꾸지 않는다(문맥마다 따로, `EditorSelectionSyncSubsystem`).
@@ -473,7 +473,7 @@ namespace sw::editor
 
     void ContentBrowserViewModel::openAsset( const AssetEntry& entry )
     {
-        if ( entry._bIsDirectory )
+        if ( entry._bIsFolder )
         {
             vector<ContentBrowserBreadcrumb> listBreadcrumb = _listBreadcrumb;
             ContentBrowserBreadcrumb::appendChildBreadcrumb( entry._absolutePath, listBreadcrumb );
@@ -490,7 +490,7 @@ namespace sw::editor
     {
         if ( PathText::isSameDiskPath( entry._absolutePath.str(), _selectedAssetAbs.str() ) )
             return true;
-        return bFolderToo && entry._bIsDirectory && PathText::isSameDiskPath( entry._absolutePath.str(), _selectedFolderAbs.str() );
+        return bFolderToo && entry._bIsFolder && PathText::isSameDiskPath( entry._absolutePath.str(), _selectedFolderAbs.str() );
     }
 
     void ContentBrowserViewModel::selectAfterFileChange( const AbsolutePath& absolutePath )
@@ -661,9 +661,9 @@ namespace sw::editor
         _importQueue.openDialog( _importFolderAbs.str() );
     }
 
-    uint32 ContentBrowserViewModel::importDroppedFiles( const vector<string>& listPath, const AbsolutePath& destFolderAbs )
+    uint32 ContentBrowserViewModel::importDroppedFiles( const vector<string>& listPath, const AbsolutePath& destinationFolderAbs )
     {
-        if ( destFolderAbs.empty() )
+        if ( destinationFolderAbs.empty() )
         {
             SW_LOG_WARNING_ID( "ContentBrowserViewModel.ImportCancelledNoDestination", "Import cancelled — no destination folder." );
             return 0;
@@ -682,10 +682,10 @@ namespace sw::editor
         {
             SW_LOG_WARNING_ID( "ContentBrowser.FileDropRejected", "Dropped file not imported (%#): %#", ContentBrowserFileDropPlan::describeRejection( rejected._reason ), rejected._path.c_str() );
         }
-        const uint32 imported = plan._listImport.empty() ? 0u : EditorAssetFileCommands::importFiles( destFolderAbs, plan._listImport );
+        const uint32 imported = plan._listImport.empty() ? 0u : EditorAssetFileCommands::importFiles( destinationFolderAbs, plan._listImport );
         if ( imported > 0 )
             _bFolderDirty = SW_TRUE;
-        SW_LOG_INFO_ID( "ContentBrowser.FileDropImported", "Imported %# of %# dropped file(s) into %#", imported, static_cast<uint64>( listPath.size() ), destFolderAbs.str() );
+        SW_LOG_INFO_ID( "ContentBrowser.FileDropImported", "Imported %# of %# dropped file(s) into %#", imported, static_cast<uint64>( listPath.size() ), destinationFolderAbs.str() );
         return imported;
     }
 
@@ -730,7 +730,7 @@ namespace sw::editor
 
     string ContentBrowserViewModel::describeSourceControlStatus( const AssetEntry& entry )
     {
-        if ( entry._bIsDirectory )
+        if ( entry._bIsFolder )
             return {};
         return ContentBrowserViewModelInternal::getSourceControl().describeStatus( entry._absolutePath, entry._bReadOnly );
     }

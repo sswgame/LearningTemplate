@@ -91,7 +91,7 @@ namespace sw
         /// @brief 지금 쓰는 온라인 블록의 커서와 끝입니다(셰이더 가시 힙 인덱스). 같으면 블록이 없다는 뜻입니다.
         uint32 _onlineCursor;
         uint32 _onlineEnd;
-        /** @brief _pCmdList 에 실제로 SetPipelineState 가 나간 PSO 핸들입니다(그래픽스든 컴퓨트든 리스트에 하나다). 드로우 · 디스패치가 같은 PSO 면 다시 설정하지 않습니다.
+        /** @brief _pCommandList 에 실제로 SetPipelineState 가 나간 PSO 핸들입니다(그래픽스든 컴퓨트든 리스트에 하나다). 드로우 · 디스패치가 같은 PSO 면 다시 설정하지 않습니다.
          *  Reset() 직후에는 0 으로 되돌려야 합니다(그 리스트에는 아직 아무 PSO 도 설정되지 않아 캐시가 무효입니다). */
         RHIPipelineStateHandle _boundNativePSO;
         RHITextureHandle       _arrActiveColorTarget[kMaxColorAttachments];
@@ -1022,10 +1022,10 @@ namespace sw
         /// @brief 지금 기록 중인 프레임 세그먼트입니다. beginFrame 이 _commandList 로 시작합니다.
         ID3D12GraphicsCommandList* _pActiveFrameList;
         /// @brief 병렬 기록용 리스트와 얼로케이터의 재사용 풀입니다. 태스크 스레드가 동시에 빌려 가므로 잠급니다.
-        mutex                                               _cmdListPoolMutex;
-        vector<D3D12CommandListEntry> _listFreeCmdListEntry SW_GUARDED_BY( _cmdListPoolMutex );
+        mutex                                               _commandListPoolMutex;
+        vector<D3D12CommandListEntry> _listFreeCmdListEntry SW_GUARDED_BY( _commandListPoolMutex );
         /// @brief 컴퓨트 큐 리스트(COMPUTE 종류)의 재사용 풀입니다. DIRECT 쌍과 섞으면 다른 큐에 낼 수 없는 리스트를 빌려 준다.
-        vector<D3D12CommandListEntry> _listFreeComputeCmdListEntry SW_GUARDED_BY( _cmdListPoolMutex );
+        vector<D3D12CommandListEntry> _listFreeComputeCmdListEntry SW_GUARDED_BY( _commandListPoolMutex );
 
         /** @brief 살아 있는 커맨드 리스트입니다(소유하지 않습니다). 종료할 때 연결을 끊어 줍니다. */
         RHILiveCommandListTracker<D3D12RHICommandContext> _liveCommandLists;
@@ -1145,7 +1145,7 @@ namespace sw
         UINT _rtvDescriptorSize;
         UINT _cbvDescriptorSize;
         /// @brief 지금까지 새로 만든 (리스트, 얼로케이터) 쌍 수입니다. 풀이 끝없이 늘어나는지 확인하기 위한 계측입니다.
-        atomic<uint32> _cmdListEntryCreated;
+        atomic<uint32> _commandListEntryCreated;
 
         /// @brief 프레임 펜스입니다. Signal 하는 값은 기록 시리얼(`_frameFenceRing`)이다.
         /// @details Signal 과 시리얼 올리기는 `_uploadSlotMutex` 안에서 한 덩어리로 한다. 구조 버퍼 갱신이 같은 락 안에서 시리얼을 읽고 복사를 실행하므로

@@ -32,7 +32,7 @@ namespace
 
         static bool writePack( const AbsolutePath& folder, const vector<std::pair<string, string>>& listEntry )
         {
-            return FileUtil::ensureDirectoryExists( folder ).has_value() && PackTestUtil::writeTextPack( folder.join( "game.pack" ), "game", listEntry );
+            return FileUtil::ensureFolderExists( folder ).has_value() && PackTestUtil::writeTextPack( folder.join( "game.pack" ), "game", listEntry );
         }
 
         static string read( const PackManager& packs, string_view path )

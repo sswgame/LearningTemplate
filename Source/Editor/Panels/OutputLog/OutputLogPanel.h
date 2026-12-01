@@ -90,7 +90,7 @@ namespace sw::editor
         /** @brief Logger 콜백입니다. 어느 스레드에서 호출해도 뮤텍스로 보호해 항목을 추가합니다. */
         void onLogWritten( const LogEntry& entry );
         /** @brief 필터를 통과한 로그 포인터 목록을 다시 만듭니다. */
-        void updateFilteredEntries( const string& filterStr );
+        void updateFilteredEntries( const string& filterString );
         /** @brief 태그 팝업의 태그 목록(그리기용 복사본에 나온 카테고리, 이름 순)을 복사본이 바뀌었을 때만 다시 짓습니다. */
         const vector<string>& getSnapshotTags() SW_REQUIRES_LOCK( _uiThread );
         /** @brief 로그 행의 범주입니다 — id 의 영역(`LogEntry::getCategory`)이고, id 없는 줄은 모듈 태그입니다. 태그 팝업이 이것으로 거른다. */

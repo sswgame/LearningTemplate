@@ -90,6 +90,6 @@ SW_TEST_CASE( PrefabRequiredPropertiesTest, BeginPlayReportsEmptyRequiredNames )
     SW_EXPECT_EQUAL( 1u, ObjectValidation::reportEmptyRequired( *pWarping ) );
     const PropertyInfo* pCurve = LocomotionWarpingComponent::StaticType()->findProperty( hashed_string( "_speedCurve" ) );
     SW_REQUIRE_NOT_NULL( pCurve );
-    *pCurve->getValuePtr<hashed_string>( static_cast<void*>( pWarping ) ) = hashed_string( "Speed" );
+    *pCurve->getValuePointer<hashed_string>( static_cast<void*>( pWarping ) ) = hashed_string( "Speed" );
     SW_EXPECT_EQUAL( 0u, ObjectValidation::reportEmptyRequired( *pWarping ) );
 }

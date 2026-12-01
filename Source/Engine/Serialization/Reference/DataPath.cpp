@@ -19,10 +19,10 @@ namespace sw
             const string& path = static_cast<const DataPath*>( pPtr )->_path;
             return AssetIndex::makeIndexedReferenceText( path );
         },
-            []( void* pPtr, string_view strView )
+            []( void* pPtr, string_view stringView )
         {
             DataPath&                      value  = *static_cast<DataPath*>( pPtr );
-            expected<AssetReferenceTarget> target = AssetIndex::readReferenceText( strView );
+            expected<AssetReferenceTarget> target = AssetIndex::readReferenceText( stringView );
             if ( target.has_value() == false )
             {
                 SW_LOG_ERROR_ID( "DataPath.ReferenceNotResolved", "'%#' is %# - the field keeps '%#'", target.error().detail(), target.error().message(), value._path );

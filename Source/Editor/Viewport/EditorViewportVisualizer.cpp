@@ -95,13 +95,13 @@ namespace sw::editor
 
                 for ( const EditorVisualizerLine& line : drawList._listLine )
                 {
-                    if ( drawLine( args._pDrawList, *args._pViewProj, args._canvasPos, args._canvasSize, line ) )
+                    if ( drawLine( args._pDrawList, *args._pViewProj, args._canvasPosition, args._canvasSize, line ) )
                         count( stats, line._statSlot, false );
                 }
                 for ( const EditorVisualizerText& text : drawList._listText )
                 {
                     ImVec2 screen;
-                    if ( EditorViewportProjectionUtil::projectPoint( *args._pViewProj, text._position, args._canvasPos, args._canvasSize, screen ) == false )
+                    if ( EditorViewportProjectionUtil::projectPoint( *args._pViewProj, text._position, args._canvasPosition, args._canvasSize, screen ) == false )
                         continue;
                     // 글자 그림자를 먼저 깔아 밝은 배경에서도 읽히게 한다.
                     if ( text._bShadow )
@@ -132,7 +132,7 @@ namespace sw::editor
                 for ( const EditorVisualizerBillboard& badge : drawList._listBillboard )
                 {
                     ImVec2 center{};
-                    if ( EditorViewportProjectionUtil::projectPoint( *args._pViewProj, badge._position, args._canvasPos, args._canvasSize, center ) == false )
+                    if ( EditorViewportProjectionUtil::projectPoint( *args._pViewProj, badge._position, args._canvasPosition, args._canvasSize, center ) == false )
                         continue;
                     outListScreenBillboard.push_back( EditorVisualizerScreenBillboard{
                         badge._objectID, badge._componentID, float2{ center.x, center.y },

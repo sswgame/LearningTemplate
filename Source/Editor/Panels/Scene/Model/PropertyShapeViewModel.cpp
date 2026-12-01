@@ -250,10 +250,10 @@ namespace sw::editor
             {
                 if ( isPlanarType( prop ) )
                 {
-                    const float2* pPlanar = prop.getValuePtr<float2>( pInstance );
+                    const float2* pPlanar = prop.getValuePointer<float2>( pInstance );
                     return pPlanar != nullptr ? float3{ pPlanar->_x, pPlanar->_y, 0.0f } : float3{};
                 }
-                const float3* pVector = isSpatialType( prop ) ? prop.getValuePtr<float3>( pInstance ) : nullptr;
+                const float3* pVector = isSpatialType( prop ) ? prop.getValuePointer<float3>( pInstance ) : nullptr;
                 return pVector != nullptr ? *pVector : float3{};
             }
 
@@ -262,7 +262,7 @@ namespace sw::editor
             {
                 if ( isVectorType( prop ) )
                     return readVector( prop, pInstance )._x;
-                const float32* pNumber = prop.getValuePtr<float32>( pInstance );
+                const float32* pNumber = prop.getValuePointer<float32>( pInstance );
                 return pNumber != nullptr ? *pNumber : 0.0f;
             }
 
@@ -333,10 +333,10 @@ namespace sw::editor
                             continue;
                         session.collectDeclarations( *pFieldType, listDecl );
                         if ( listDecl.empty() == false )
-                            visitDeclarations( listDecl, prop.getRawPtr( pInstance ), frame, PropertyShapeOwner{ prop._name, 0 }, visit );
+                            visitDeclarations( listDecl, prop.getRawPointer( pInstance ), frame, PropertyShapeOwner{ prop._name, 0 }, visit );
                         continue;
                     }
-                    const void* pList = pSequence != nullptr ? prop.getRawPtr( pInstance ) : nullptr;
+                    const void* pList = pSequence != nullptr ? prop.getRawPointer( pInstance ) : nullptr;
                     if ( pList == nullptr || pSequence->getSize( pList ) == 0 )
                         continue;
                     const TypeInfo* pElementType = registry.findType( prop._elementTypeName );
@@ -574,7 +574,7 @@ namespace sw::editor
     {
         if ( _pSelectorProperty == nullptr )
             return _kind;
-        const void* pValue = _pSelectorProperty->getRawPtr( pInstance );
+        const void* pValue = _pSelectorProperty->getRawPointer( pInstance );
         if ( pValue == nullptr )
             return nullopt;
         const hashed_string               name = _pSelectorEnum->getNameByValue( _pSelectorEnum->readValueFromMemory( pValue ) );
@@ -603,7 +603,7 @@ namespace sw::editor
             // Radians 는 로컬 XY 평면의 한 각이다(2D 셰이프 `_localAngle`). Box2D `b2MakeRot` 와 같이 X 에서 Y 쪽으로 돈다.
             if ( Internal::isPlainType( *_pRotationProperty, Internal::getAngleTypeName() ) )
             {
-                const Radians* pAngle = _pRotationProperty->getValuePtr<Radians>( pInstance );
+                const Radians* pAngle = _pRotationProperty->getValuePointer<Radians>( pInstance );
                 const float32  angle  = pAngle != nullptr ? pAngle->radians() : 0.0f;
                 const float32  cosine = MathUtil::cos( angle );
                 const float32  sine   = MathUtil::sin( angle );
@@ -612,7 +612,7 @@ namespace sw::editor
             }
             else
             {
-                const float3*    pEuler = _pRotationProperty->getValuePtr<float3>( pInstance );
+                const float3*    pEuler = _pRotationProperty->getValuePointer<float3>( pInstance );
                 const quaternion local  = pEuler != nullptr ? quaternion::makeFromYawPitchRoll( *pEuler ) : quaternion::Identity;
                 value._frame._axisX     = frame.toWorldVector( float3::transform( float3::UnitX, local ) );
                 value._frame._axisY     = frame.toWorldVector( float3::transform( float3::UnitY, local ) );
@@ -627,12 +627,12 @@ namespace sw::editor
         }
         else if ( value._kind == PropertyShapeKind::Cone )
         {
-            const Radians* pAngle = _pProperty->getValuePtr<Radians>( pInstance );
+            const Radians* pAngle = _pProperty->getValuePointer<Radians>( pInstance );
             value._number         = pAngle != nullptr ? pAngle->radians() : 0.0f;
         }
         else if ( value._kind == PropertyShapeKind::Points )
         {
-            const vector<float3>* pListPoint = _pProperty->getValuePtr<vector<float3>>( pInstance );
+            const vector<float3>* pListPoint = _pProperty->getValuePointer<vector<float3>>( pInstance );
             if ( pListPoint != nullptr )
                 value._listPoint = *pListPoint;
         }
@@ -692,7 +692,7 @@ namespace sw::editor
                 return false;
             if ( pSequence != nullptr )
             {
-                void* pList = pListProp->getRawPtr( root.get() );
+                void* pList = pListProp->getRawPointer( root.get() );
                 if ( pList == nullptr || handle._listIndex >= pSequence->getSize( pList ) )
                     return false; // 끄는 사이 원소가 사라졌다
                 pTarget = pSequence->getElement( pList, handle._listIndex );
@@ -700,7 +700,7 @@ namespace sw::editor
             }
             else
             {
-                pTarget = pListProp->getRawPtr( root.get() ); // 구조체 칸 하나
+                pTarget = pListProp->getRawPointer( root.get() ); // 구조체 칸 하나
             }
             pTargetType = PropertyShapeViewModelInternal::findOwnerType( *pListProp, registry );
             if ( pTarget == nullptr || pTargetType == nullptr )
@@ -735,7 +735,7 @@ namespace sw::editor
         }
         if ( handle._kind == PropertyShapeHandleKind::Point )
         {
-            const vector<float3>* pListPoint = pProp->getValuePtr<vector<float3>>( pTarget );
+            const vector<float3>* pListPoint = pProp->getValuePointer<vector<float3>>( pTarget );
             const float3          dragged    = handle.computeDraggedVector( ray );
             if ( pListPoint == nullptr || handle._elementIndex >= pListPoint->size() || ( *pListPoint )[handle._elementIndex] == dragged )
                 return false; // 끄는 사이 점이 사라졌다
@@ -746,21 +746,21 @@ namespace sw::editor
         }
         if ( pProp->_typeName == Internal::getAngleTypeName() )
         {
-            const Radians* pCurrent = pProp->getValuePtr<Radians>( pTarget );
+            const Radians* pCurrent = pProp->getValuePointer<Radians>( pTarget );
             if ( pCurrent == nullptr )
                 return false;
             const Radians before = *pCurrent;
             request._kind        = PropertyEditKind::SetNumber; // 각의 숫자는 도다(`PackedValueTraits<Radians>`) — 끈 라디안을 도로 넘겨 범위도 도로 자른다
             request._number      = static_cast<float64>( handle.computeDraggedNumber( ray ) ) * Radians::kDegreesPerRadian;
-            return request.applyTo( root, type, registry ) && *pProp->getValuePtr<Radians>( pTarget ) != before;
+            return request.applyTo( root, type, registry ) && *pProp->getValuePointer<Radians>( pTarget ) != before;
         }
-        const float32* pCurrent = pProp->getValuePtr<float32>( pTarget );
+        const float32* pCurrent = pProp->getValuePointer<float32>( pTarget );
         if ( pCurrent == nullptr )
             return false;
         const float32 before = *pCurrent;
         request._kind        = PropertyEditKind::SetNumber; // 허용 범위(`Min` · `Max`)로 자른다 — 인스펙터 칸과 같은 길
         request._number      = static_cast<float64>( handle.computeDraggedNumber( ray ) );
-        return request.applyTo( root, type, registry ) && *pProp->getValuePtr<float32>( pTarget ) != before;
+        return request.applyTo( root, type, registry ) && *pProp->getValuePointer<float32>( pTarget ) != before;
     }
 
     bool PropertyShapeHandleEdit::applyDrag( Component& component, const PropertyShapeHandle& handle, const Ray& ray, const TypeRegistry& registry )

@@ -135,13 +135,13 @@ SW_TEST_CASE( StringTest, StringUtilBasic )
  */
 SW_TEST_CASE( StringTest, HashedString )
 {
-    sw::hashed_string defaultStr;
+    sw::hashed_string defaultString;
     sw::hashed_string str1( "TestKey" );
     sw::hashed_string str2( "testkey" );
     sw::hashed_string str3( "TESTKEY" );
     sw::hashed_string str4( "OtherKey" );
 
-    SW_EXPECT_TRUE( defaultStr.empty() );
+    SW_EXPECT_TRUE( defaultString.empty() );
     SW_EXPECT_FALSE( str1.empty() );
     SW_EXPECT_TRUE( str1 == str2 );
     SW_EXPECT_TRUE( str1 == str3 );
@@ -150,19 +150,19 @@ SW_TEST_CASE( StringTest, HashedString )
     SW_EXPECT_TRUE( str1 != str4 );
 
     // 빈 이름의 글은 빈 글이고(경로 자리로 가도 'None' 파일을 찾지 않는다), 표시 글(`toString`)만 "None" 이다(FName 의 ToString)
-    SW_EXPECT_TRUE( defaultStr.view().empty() );
-    SW_EXPECT_EQUAL( '\0', defaultStr.c_str()[0] );
-    SW_EXPECT_EQUAL( sw::string_view( "None" ), defaultStr.toString() );
-    SW_EXPECT_EQUAL( '\0', defaultStr.toString().data()[4] );
+    SW_EXPECT_TRUE( defaultString.view().empty() );
+    SW_EXPECT_EQUAL( '\0', defaultString.c_str()[0] );
+    SW_EXPECT_EQUAL( sw::string_view( "None" ), defaultString.toString() );
+    SW_EXPECT_EQUAL( '\0', defaultString.toString().data()[4] );
     SW_EXPECT_EQUAL( sw::string_view( "TestKey" ), str1.toString() );
     // 읽기는 "None" 철자(대소문자 무시)를 빈 이름으로 되돌리고, 그 철자가 글로 새지 않는다
     SW_EXPECT_TRUE( sw::hashed_string( "None" ).empty() );
     SW_EXPECT_TRUE( sw::hashed_string( "nOnE" ).empty() );
     SW_EXPECT_TRUE( sw::hashed_string( "nOnE" ).view().empty() );
-    SW_EXPECT_EQUAL( defaultStr.getHash(), sw::hashed_string( "None" ).getHash() );
+    SW_EXPECT_EQUAL( defaultString.getHash(), sw::hashed_string( "None" ).getHash() );
     // 로그 포매터는 이름을 표시 글로 쓴다
     sw::fixed_string<64> formatted;
-    sw::formatstring( formatted.data(), formatted.capacity(), "[%#][%#]", defaultStr, str1 );
+    sw::formatstring( formatted.data(), formatted.capacity(), "[%#][%#]", defaultString, str1 );
     SW_EXPECT_EQUAL( sw::string_view( "[None][TestKey]" ), sw::string_view( formatted.c_str() ) );
 }
 
@@ -236,8 +236,8 @@ SW_TEST_CASE( StringTest, FixedStringOperations )
     sw::fixed_string<64> sub = fs.substr( 0, 5 );
     SW_EXPECT_EQUAL( sw::string( "Hello" ), sw::string( sub.c_str() ) );
 
-    uint32 foundPos = fs.find( "World" );
-    SW_EXPECT_EQUAL( 6u, foundPos );
+    uint32 foundPosition = fs.find( "World" );
+    SW_EXPECT_EQUAL( 6u, foundPosition );
 
     fs.erase( 5, 6 );
     SW_EXPECT_EQUAL( sw::string( "Hello!" ), sw::string( fs.c_str() ) );
@@ -517,10 +517,10 @@ SW_TEST_CASE( StringTest, UnicodeConversionRoundTrip )
 {
     // 한글, 이모지, 특수문자
     const utf8*       kOriginalUTF8 = "안녕하세요 Engine 🚀 (SW_Engine)";
-    const sw::wstring utf16Str      = sw::StringUtil::utf8ToUTF16( kOriginalUTF8 );
-    SW_EXPECT_FALSE( utf16Str.empty() );
+    const sw::wstring utf16String   = sw::StringUtil::utf8ToUTF16( kOriginalUTF8 );
+    SW_EXPECT_FALSE( utf16String.empty() );
 
-    const sw::string roundTripUTF8 = sw::StringUtil::utf16ToUTF8( utf16Str.c_str() );
+    const sw::string roundTripUTF8 = sw::StringUtil::utf16ToUTF8( utf16String.c_str() );
     SW_EXPECT_EQUAL( sw::string_view( kOriginalUTF8 ), sw::string_view( roundTripUTF8.c_str() ) );
 }
 
@@ -637,37 +637,37 @@ SW_TEST_CASE( StringTest, FixedStringExtendedOperations )
 SW_TEST_CASE( StringTest, FixedStringFormatAndAutoSync )
 {
     // 1) formatstring 동작 및 자동 길이 동기화
-    sw::fixed_string<sw::constant::buffer::kMax64> strFmt;
-    sw::formatstring( strFmt.data(), strFmt.capacity(), "Item #%#: %# (%#)", 42, "Potion", sw::Fmt( 12.5, sw::Format( 2 ) ) );
-    SW_EXPECT_FALSE( strFmt.empty() );
-    SW_EXPECT_EQUAL( sw::string_view( "Item #42: Potion (12.50)" ), sw::string_view( strFmt.c_str() ) );
-    SW_EXPECT_EQUAL( sw::StringUtil::strlen( "Item #42: Potion (12.50)" ), strFmt.size() );
-    SW_EXPECT_EQUAL( strFmt.size(), strFmt.length() );
-    SW_EXPECT_EQUAL( std::string_view( "Item #42: Potion (12.50)" ), strFmt.view() );
+    sw::fixed_string<sw::constant::buffer::kMax64> stringFormat;
+    sw::formatstring( stringFormat.data(), stringFormat.capacity(), "Item #%#: %# (%#)", 42, "Potion", sw::Fmt( 12.5, sw::Format( 2 ) ) );
+    SW_EXPECT_FALSE( stringFormat.empty() );
+    SW_EXPECT_EQUAL( sw::string_view( "Item #42: Potion (12.50)" ), sw::string_view( stringFormat.c_str() ) );
+    SW_EXPECT_EQUAL( sw::StringUtil::strlen( "Item #42: Potion (12.50)" ), stringFormat.size() );
+    SW_EXPECT_EQUAL( stringFormat.size(), stringFormat.length() );
+    SW_EXPECT_EQUAL( std::string_view( "Item #42: Potion (12.50)" ), stringFormat.view() );
 
     // 2) data() 버퍼에 C API 처럼 직접 쓴다
-    sw::fixed_string<sw::constant::buffer::kMax32> rawBuf;
-    SW_EXPECT_TRUE( rawBuf.empty() );
-    SW_EXPECT_EQUAL( 0u, rawBuf.size() );
+    sw::fixed_string<sw::constant::buffer::kMax32> rawBuffer;
+    SW_EXPECT_TRUE( rawBuffer.empty() );
+    SW_EXPECT_EQUAL( 0u, rawBuffer.size() );
 
     // data()에 strcpy (ImGui::InputText 동작 모사)
-    sw::StringUtil::strncpy( rawBuf.data(), "HeroPlayer", rawBuf.capacity() );
+    sw::StringUtil::strncpy( rawBuffer.data(), "HeroPlayer", rawBuffer.capacity() );
 
     // 길이 필드가 없으므로 empty(), size(), length(), view(), basic_string 변환이 버퍼를 바로 읽는다
-    SW_EXPECT_FALSE( rawBuf.empty() );
-    SW_EXPECT_EQUAL( 10u, rawBuf.size() );
-    SW_EXPECT_EQUAL( 10u, rawBuf.length() );
-    SW_EXPECT_EQUAL( sw::string_view( "HeroPlayer" ), sw::string_view( rawBuf.c_str() ) );
-    SW_EXPECT_EQUAL( std::string_view( "HeroPlayer" ), rawBuf.view() );
+    SW_EXPECT_FALSE( rawBuffer.empty() );
+    SW_EXPECT_EQUAL( 10u, rawBuffer.size() );
+    SW_EXPECT_EQUAL( 10u, rawBuffer.length() );
+    SW_EXPECT_EQUAL( sw::string_view( "HeroPlayer" ), sw::string_view( rawBuffer.c_str() ) );
+    SW_EXPECT_EQUAL( std::string_view( "HeroPlayer" ), rawBuffer.view() );
 
-    const std::string stdStr = rawBuf;
-    SW_EXPECT_EQUAL( std::string( "HeroPlayer" ), stdStr );
-    const sw::string swStr{ rawBuf.c_str() };
+    const std::string stdString = rawBuffer;
+    SW_EXPECT_EQUAL( std::string( "HeroPlayer" ), stdString );
+    const sw::string swStr{ rawBuffer.c_str() };
     SW_EXPECT_EQUAL( sw::string( "HeroPlayer" ), swStr );
 
     // 범위 기반 for 도 같은 길이를 본다
     size_t iteratedCount = 0;
-    for ( const utf8 ch : rawBuf )
+    for ( const utf8 ch : rawBuffer )
     {
         if ( ch != '\0' )
             ++iteratedCount;
@@ -681,13 +681,13 @@ SW_TEST_CASE( StringTest, FixedStringFormatAndAutoSync )
 SW_TEST_CASE( StringTest, FixedStringConstructorsAndAssignments )
 {
     // 1) 기본 생성자
-    sw::fixed_string<32> defaultStr;
-    SW_EXPECT_TRUE( defaultStr.empty() );
-    SW_EXPECT_EQUAL( 0u, defaultStr.size() );
-    SW_EXPECT_EQUAL( 0u, defaultStr.length() );
-    SW_EXPECT_EQUAL( 32u, defaultStr.capacity() );
-    SW_EXPECT_EQUAL( 32u, defaultStr.max_size() );
-    SW_EXPECT_EQUAL( sw::string_view( "" ), sw::string_view( defaultStr.c_str() ) );
+    sw::fixed_string<32> defaultString;
+    SW_EXPECT_TRUE( defaultString.empty() );
+    SW_EXPECT_EQUAL( 0u, defaultString.size() );
+    SW_EXPECT_EQUAL( 0u, defaultString.length() );
+    SW_EXPECT_EQUAL( 32u, defaultString.capacity() );
+    SW_EXPECT_EQUAL( 32u, defaultString.max_size() );
+    SW_EXPECT_EQUAL( sw::string_view( "" ), sw::string_view( defaultString.c_str() ) );
 
     // 2) nullptr 생성자 (안전하게 빈 문자열로 초기화)
     sw::fixed_string<32> nullStr( static_cast<const utf8*>( nullptr ) );
@@ -701,9 +701,9 @@ SW_TEST_CASE( StringTest, FixedStringConstructorsAndAssignments )
     SW_EXPECT_EQUAL( sw::string_view( "XXXXX" ), sw::string_view( fillStr.c_str() ) );
 
     // 4) std::string 및 std::string_view 생성자
-    const std::string      stdStrSource = "FromStdString";
-    const std::string_view svSource     = "FromView";
-    sw::fixed_string<32>   fromStd( stdStrSource );
+    const std::string      stdStringSource = "FromStdString";
+    const std::string_view svSource        = "FromView";
+    sw::fixed_string<32>   fromStd( stdStringSource );
     sw::fixed_string<32>   fromSv( svSource );
     SW_EXPECT_EQUAL( sw::string_view( "FromStdString" ), sw::string_view( fromStd.c_str() ) );
     SW_EXPECT_EQUAL( sw::string_view( "FromView" ), sw::string_view( fromSv.c_str() ) );
@@ -723,7 +723,7 @@ SW_TEST_CASE( StringTest, FixedStringConstructorsAndAssignments )
     SW_EXPECT_TRUE( assignTarget.empty() );
     SW_EXPECT_EQUAL( sw::string_view( "" ), sw::string_view( assignTarget.c_str() ) );
 
-    assignTarget = stdStrSource;
+    assignTarget = stdStringSource;
     SW_EXPECT_EQUAL( sw::string_view( "FromStdString" ), sw::string_view( assignTarget.c_str() ) );
 
     assignTarget = svSource;
@@ -1113,8 +1113,8 @@ SW_TEST_CASE( StringTest, PlaceholderNeverTakesSpecifiers )
 
 /**
  * @brief [StringTest] stristr 은 널 종단자를 지나 읽지 않는다
- * @details `stristr` 은 `string_view( pStr, subLen )` 를 만들어 비교한다 — 남은 문자열이 검색어보다
- *          짧아도 길이를 `subLen` 으로 잡으므로, 읽어 보면 종단자 뒤로 넘어갈 것처럼 생겼다.
+ * @details `stristr` 은 `string_view( pStr, subLength )` 를 만들어 비교한다 — 남은 문자열이 검색어보다
+ *          짧아도 길이를 `subLength` 으로 잡으므로, 읽어 보면 종단자 뒤로 넘어갈 것처럼 생겼다.
  *          실제로는 넘어가지 않는다. `equals` 의 비교 루프가 첫 불일치에서 끊기고, 널 종단자는
  *          검색어의 어떤 문자와도(검색어에는 널이 없다) 반드시 불일치하기 때문이다. 즉 안전한
  *          이유가 구현 세부(단축 평가)에 걸려 있다.

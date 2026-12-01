@@ -95,10 +95,10 @@ namespace sw
                 const string_view name = CommandLine::getArgumentName( argument );
                 if ( isDropped( name ) )
                     return false;
-                const size_t equalPos = argument.find( '=' );
-                if ( isSecret( name ) && equalPos != string_view::npos )
+                const size_t equalPosition = argument.find( '=' );
+                if ( isSecret( name ) && equalPosition != string_view::npos )
                 {
-                    outArgument = string{ argument.substr( 0, equalPos + 1 ) };
+                    outArgument = string{ argument.substr( 0, equalPosition + 1 ) };
                     outArgument += kRedactedValue;
                     return true;
                 }

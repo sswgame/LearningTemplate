@@ -44,7 +44,7 @@ namespace sw::editor
                 EditorViewportProjection::storeGizmoMatrix( arrProj, state._projection );
                 EditorViewportProjection::storeGizmoMatrix( arrMatrix, state._world );
                 ImGuizmo::SetDrawlist( args._pDrawList );
-                ImGuizmo::SetRect( args._canvasPos._x, args._canvasPos._y, args._canvasSize._x, args._canvasSize._y );
+                ImGuizmo::SetRect( args._canvasPosition._x, args._canvasPosition._y, args._canvasSize._x, args._canvasSize._y );
                 ImGuizmo::Enable( true );
                 const ImGuizmo::OPERATION operation = state._bRotate ? ImGuizmo::ROTATE : ImGuizmo::TRANSLATE;
                 float4x4                  movedWorld{};

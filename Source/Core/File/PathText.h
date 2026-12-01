@@ -24,7 +24,7 @@ namespace sw
     struct SW_API PathText
     {
         /** @brief 전체 경로를 디렉터리와 파일 이름 뷰로 나눕니다(할당 없음). */
-        static void splitPath( string_view fullPath, string_view& outDirectoryPath, string_view& outFileName );
+        static void splitPath( string_view fullPath, string_view& outFolderPath, string_view& outFileName );
         // 아래 넷(파일 이름 · 디렉터리 · 확장자 · 확장자 뗀 이름)은 받은 글의 일부를 뷰로 돌려준다(할당 없음). 소유가 필요하면 부르는 쪽이 `string{ … }` 로 만든다.
         // 언리얼 `FPathViews::GetCleanFilename` 처럼 뷰 하나로 두고, 글을 새로 만드는 `FPaths` 판은 두지 않는다. 임시 `string` 을 넘기면 그 문이 끝날 때 뷰가 끊기므로
         // 그 오버로드(`TemporaryString`)를 지운다. 임시를 쓰려면 먼저 변수에 담는다.
@@ -36,9 +36,9 @@ namespace sw
         template <typename T, TemporaryString<T> = 0>
         static string_view getFileNamePart( T&& temporary ) = delete;
         /** @brief 경로의 디렉터리 부분입니다. 부모가 루트면 루트를 남기고(`/a` → `/`, `C:/a` → `C:/`), 루트 자신의 부모는 빈 글입니다. */
-        [[nodiscard]] static string_view getDirectoryPart( string_view fullPath );
+        [[nodiscard]] static string_view getFolderPart( string_view fullPath );
         template <typename T, TemporaryString<T> = 0>
-        static string_view getDirectoryPart( T&& temporary ) = delete;
+        static string_view getFolderPart( T&& temporary ) = delete;
         /** @brief 마지막 확장자(예: ".hlsl")를 점까지 포함한 부분입니다. 없으면 빈 글입니다. */
         [[nodiscard]] static string_view getExtension( string_view fileName );
         template <typename T, TemporaryString<T> = 0>
@@ -95,7 +95,7 @@ namespace sw
         static bool isSameDiskPath( string_view lhs, string_view rhs );
         /**
          * @brief 경로 끝의 `/` · `\` 를 모두 뗍니다. 루트 `/` 와 드라이브 루트 `C:/` · `C:\` 는 남깁니다(`C:` 는 그 드라이브의 현재 폴더라 다른 경로다).
-         * @details 끝 구분자 규칙은 이 하나다 — `getDirectoryPart` · `joinPath` 도 같은 규칙을 쓴다. 구분자는 바꾸지 않는다(필요하면 `normalizeSeparators` 를 먼저).
+         * @details 끝 구분자 규칙은 이 하나다 — `getFolderPart` · `joinPath` 도 같은 규칙을 쓴다. 구분자는 바꾸지 않는다(필요하면 `normalizeSeparators` 를 먼저).
          */
         static string trimTrailingSlashes( string_view path );
         /**

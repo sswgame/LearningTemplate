@@ -305,7 +305,7 @@ namespace sw::editor
         unique_ptr<EditorNetPlayStopJob> _pStopJob;            ///< 읽기 스레드 합류 · 트레이스 합치기 잡
         vector<EditorNetPlayLogLine>     _listLogLine;
         vector<EditorNetPlayLogLine>     _listPollScratch;
-        AbsolutePath                     _traceDirectory;
+        AbsolutePath                     _traceFolder;
         AbsolutePath                     _mergedTracePath;
         string                           _debugChannelToken; ///< 전용 서버의 디버그 채널 토큰(세션마다 새로). 채널이 없으면 비어 있다
         EditorNetPlayParams              _activePlayParams;  ///< 실행 중인 세션의 구성

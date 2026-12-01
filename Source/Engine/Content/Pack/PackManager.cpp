@@ -312,7 +312,7 @@ namespace sw
         , _trustRetiring{}
         , _bTrustRetired{ SW_FALSE }
         , _chunkManifest{}
-        , _packsDirectory{}
+        , _packsFolder{}
     {
     }
 
@@ -328,7 +328,7 @@ namespace sw
         _listMountedPack = std::move( other._listMountedPack );
         _dlcValidator    = std::move( other._dlcValidator );
         _chunkManifest   = std::move( other._chunkManifest );
-        _packsDirectory  = std::move( other._packsDirectory );
+        _packsFolder     = std::move( other._packsFolder );
         _contentSource.store( other._contentSource.load( std::memory_order_relaxed ), std::memory_order_relaxed );
         _patchPackCount.store( PackManagerInternal::countPatchPacks( _listMountedPack ), std::memory_order_release );
         other._patchPackCount.store( 0, std::memory_order_release );
@@ -342,7 +342,7 @@ namespace sw
             _listMountedPack = std::move( other._listMountedPack );
             _dlcValidator    = std::move( other._dlcValidator );
             _chunkManifest   = std::move( other._chunkManifest );
-            _packsDirectory  = std::move( other._packsDirectory );
+            _packsFolder     = std::move( other._packsFolder );
             _contentSource.store( other._contentSource.load( std::memory_order_relaxed ), std::memory_order_relaxed );
             refreshPatchPackCount();
             other._patchPackCount.store( 0, std::memory_order_release );
@@ -740,17 +740,17 @@ namespace sw
         _patchPackCount.store( PackManagerInternal::countPatchPacks( _listMountedPack ), std::memory_order_release );
     }
 
-    bool PackManager::scanAndMountPacks( const AbsolutePath& packsDirectory )
+    bool PackManager::scanAndMountPacks( const AbsolutePath& packsFolder )
     {
         const IContentFileSource& source = IContentFileSource::getCurrent();
-        if ( packsDirectory.empty() || source.isFolder( packsDirectory ) == false )
+        if ( packsFolder.empty() || source.isFolder( packsFolder ) == false )
             return false;
 
         vector<DiskPath> listCandidateFile;
-        if ( source.collectFiles( packsDirectory, listCandidateFile ) == false )
+        if ( source.collectFiles( packsFolder, listCandidateFile ) == false )
         {
             // 일부 팩만 마운트하면 빠진 팩의 파일이 아래 팩 판으로 조용히 바뀐다 — 아무것도 마운트하지 않는다.
-            SW_LOG_ERROR_ID( "PackManager.PackFolderCouldNot", "Pack folder '%#' could not be listed completely - no pack is mounted", packsDirectory.str() );
+            SW_LOG_ERROR_ID( "PackManager.PackFolderCouldNot", "Pack folder '%#' could not be listed completely - no pack is mounted", packsFolder.str() );
             return false;
         }
 
@@ -758,8 +758,8 @@ namespace sw
             return false;
 
         // 청크 목록이 적은 팩(씬 청크 · 공유 청크)은 기동 필수가 아니다 — 씬을 열 때 마운트한다(`PackChunkLoader`). 목록을 못 읽으면 어느 팩이 필수인지 모르므로 아무것도 마운트하지 않는다.
-        _packsDirectory = packsDirectory;
-        _chunkManifest  = PackChunkManifest{};
+        _packsFolder   = packsFolder;
+        _chunkManifest = PackChunkManifest{};
         for ( const DiskPath& candidatePath : listCandidateFile )
         {
             const string&     candidate = candidatePath.str();
@@ -880,7 +880,7 @@ namespace sw
         string         recordText;
         if ( IContentFileSource::getCurrent().readTextFile( recordPath, recordText ) == false )
         {
-            SW_LOG_ERROR_ID( "PackManager.PackPatchesExistBut", "Pack patches exist in %# but the installed build is unknown - %# is missing", _packsDirectory.str(), PackBuildRecord::kFileName );
+            SW_LOG_ERROR_ID( "PackManager.PackPatchesExistBut", "Pack patches exist in %# but the installed build is unknown - %# is missing", _packsFolder.str(), PackBuildRecord::kFileName );
             return false;
         }
         PackBuildRecord record;
@@ -888,7 +888,7 @@ namespace sw
             return false;
         if ( record._patching == PackPatching::None )
         {
-            SW_LOG_ERROR_ID( "PackManager.PackPatchesExistBut2", "Pack patches exist in %# but %# says patching=\"none\" - a build that takes no patches must not ship patch lists", _packsDirectory.str(),
+            SW_LOG_ERROR_ID( "PackManager.PackPatchesExistBut2", "Pack patches exist in %# but %# says patching=\"none\" - a build that takes no patches must not ship patch lists", _packsFolder.str(),
                              PackBuildRecord::kFileName );
             return false;
         }
@@ -916,7 +916,7 @@ namespace sw
             const DiskPath           packPath = makePackPath( manifest._packFileName );
             if ( IContentFileSource::getCurrent().isFile( packPath ) == false )
             {
-                SW_LOG_ERROR_ID( "PackManager.PackPatchNamesBut", "Pack patch %# -> %# names %# but the file is missing from %#", manifest._fromBuild, manifest._toBuild, manifest._packFileName, _packsDirectory.str() );
+                SW_LOG_ERROR_ID( "PackManager.PackPatchNamesBut", "Pack patch %# -> %# names %# but the file is missing from %#", manifest._fromBuild, manifest._toBuild, manifest._packFileName, _packsFolder.str() );
                 return false;
             }
             priority += PackManagerInternal::kPriorityStep; // 뒤 패치가 앞 패치를 덮는다

@@ -26,9 +26,9 @@ namespace sw::editor
                 return string_view( PathText::getExtension( path ) ) == TextureImporter::kImportedExtension ? string( path ) : TextureImporter::makeImportedTexturePath( path );
             }
 
-            bool drawThumbnail( ImDrawList* pDrawList, const float2& minPos, const float2& maxPos ) const override
+            bool drawThumbnail( ImDrawList* pDrawList, const float2& minPosition, const float2& maxPosition ) const override
             {
-                return EditorAssetThumbnailRenderer::drawTexture( pDrawList, minPos, maxPos );
+                return EditorAssetThumbnailRenderer::drawTexture( pDrawList, minPosition, maxPosition );
             }
 
             [[nodiscard]] bool canPlaceInViewport() const override { return true; }

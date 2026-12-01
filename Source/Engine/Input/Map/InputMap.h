@@ -743,11 +743,11 @@ namespace sw
             float2  _relativeValue{ 0.0f, 0.0f }; ///< 마우스 이동량입니다. 묶지 않습니다.
         };
         /** @brief 바인딩 하나의 프레임 상태(눌림 · 홀드 · 연타)를 갱신하고 액션 합산에 더합니다. */
-        void updateBinding( const ActionBinding& binding, InputBindingState& state, float32 deltaSeconds, const int2& mousePos, ActionFrameAccum& accum ) const;
+        void updateBinding( const ActionBinding& binding, InputBindingState& state, float32 deltaSeconds, const int2& mousePosition, ActionFrameAccum& accum ) const;
         /** @brief 이번 프레임 합산으로 ActionPhase 를 전이합니다. */
-        static void advanceActionPhase( ActionEntry& actionEntry, bool bPrevDown, bool bAnyHoldReached );
+        static void advanceActionPhase( ActionEntry& actionEntry, bool bPreviousDown, bool bAnyHoldReached );
         /** @brief Triggered · Phase · 2D 벡터 델리게이트를 부릅니다. */
-        static void dispatchActionCallbacks( ActionEntry& actionEntry, bool bPrevDown );
+        static void dispatchActionCallbacks( ActionEntry& actionEntry, bool bPreviousDown );
         /**
          * @brief 새로 만드는 바인딩 상태입니다. 지금 장치가 눌려 있으면 `_bPhysicalDown` 을 미리 채워, 첫 `update` 에서 Pressed 가 아니라 Held 로 시작하게 합니다.
          * @details 바인딩 상태를 만드는 길(`commitBinding`, 리바인딩, 기본값 복원)은 모두 이 함수 하나를 거친다 — 빈 `InputBindingState{}` 를 직접 넣는 길이 남으면

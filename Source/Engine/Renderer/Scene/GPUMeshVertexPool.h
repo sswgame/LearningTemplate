@@ -103,7 +103,7 @@ namespace sw
 
         /**
          * @brief 쌓인 GPU 복사(렌더 프록시 → 풀, 옛 풀 → 새 풀)를 @p cmd 에 기록하고 다 쓴 옛 풀 버퍼를 지연 해제합니다 — 프레임 업로드 단계(실행기가 첫 리스트 앞에 고정으로 부른다).
-         * @details 원본은 CopySource, 도착은 CopyDest 로 옮겨 복사하고 다시 VertexOrConstant 로 돌린다(R-15, 풀은 CPU 정점 대신 GPU 원본에서 채운다). 쌓인 순서대로 기록한다 —
+         * @details 원본은 CopySource, 도착은 CopyDestination 로 옮겨 복사하고 다시 VertexOrConstant 로 돌린다(R-15, 풀은 CPU 정점 대신 GPU 원본에서 채운다). 쌓인 순서대로 기록한다 —
          *          다시 꾸린 옛 풀이 아직 받지 못한 복사가 새 풀 복사보다 먼저 들어간다.
          */
         void recordPendingCopies( IRHICommandList& cmd, IRHIDevice& device );

@@ -15,23 +15,23 @@ namespace sw
              * @details 두 오버로드(utf8 · utf16)가 같은 규칙을 따르도록 한 곳에 둡니다(플랫폼 함수를 부르면 플랫폼마다 결과가 다릅니다).
              */
             template <typename CharType>
-            static void copyTerminated( CharType* pOutDest, const CharType* pSource, uint32 length )
+            static void copyTerminated( CharType* pOutDestination, const CharType* pSource, uint32 length )
             {
-                if ( pOutDest == nullptr || length == 0 )
+                if ( pOutDestination == nullptr || length == 0 )
                     return;
                 if ( pSource == nullptr )
                 {
-                    pOutDest[0] = CharType{};
+                    pOutDestination[0] = CharType{};
                     return;
                 }
 
                 uint32 copiedCount = 0;
                 while ( copiedCount + 1 < length && pSource[copiedCount] != CharType{} )
                 {
-                    pOutDest[copiedCount] = pSource[copiedCount];
+                    pOutDestination[copiedCount] = pSource[copiedCount];
                     ++copiedCount;
                 }
-                pOutDest[copiedCount] = CharType{};
+                pOutDestination[copiedCount] = CharType{};
             }
 
             static constexpr uint32 kMaxUnicodeCodepoint  = 0x10FFFF;
@@ -623,12 +623,12 @@ namespace sw
         result.reserve( pascalName.size() + pascalName.size() / 2 );
         for ( size_t index = 0; index < pascalName.size(); ++index )
         {
-            const utf8 ch         = pascalName[index];
-            const bool bUpperChar = 'A' <= ch && ch <= 'Z';
-            const bool bPrevLower = index > 0 && ( ( 'a' <= pascalName[index - 1] && pascalName[index - 1] <= 'z' ) || ( '0' <= pascalName[index - 1] && pascalName[index - 1] <= '9' ) );
-            const bool bPrevUpper = index > 0 && 'A' <= pascalName[index - 1] && pascalName[index - 1] <= 'Z';
-            const bool bNextLower = index + 1 < pascalName.size() && 'a' <= pascalName[index + 1] && pascalName[index + 1] <= 'z';
-            const bool bWordStart = bUpperChar && ( bPrevLower || ( bPrevUpper && bNextLower ) ); // `HTTPMethod` 의 M 은 대문자 줄의 끝이자 새 낱말이다
+            const utf8 ch             = pascalName[index];
+            const bool bUpperChar     = 'A' <= ch && ch <= 'Z';
+            const bool bPreviousLower = index > 0 && ( ( 'a' <= pascalName[index - 1] && pascalName[index - 1] <= 'z' ) || ( '0' <= pascalName[index - 1] && pascalName[index - 1] <= '9' ) );
+            const bool bPreviousUpper = index > 0 && 'A' <= pascalName[index - 1] && pascalName[index - 1] <= 'Z';
+            const bool bNextLower     = index + 1 < pascalName.size() && 'a' <= pascalName[index + 1] && pascalName[index + 1] <= 'z';
+            const bool bWordStart     = bUpperChar && ( bPreviousLower || ( bPreviousUpper && bNextLower ) ); // `HTTPMethod` 의 M 은 대문자 줄의 끝이자 새 낱말이다
             if ( bWordStart )
                 result.push_back( '_' );
             result.push_back( bUpper ? toUpperChar( ch ) : toLowerChar( ch ) );
@@ -636,18 +636,18 @@ namespace sw
         return result;
     }
 
-    void StringUtil::replaceChar( string& inoutStr, const utf8 fromChar, const utf8 toChar )
+    void StringUtil::replaceChar( string& inoutString, const utf8 fromChar, const utf8 toChar )
     {
-        for ( utf8& ch : inoutStr )
+        for ( utf8& ch : inoutString )
         {
             if ( ch == fromChar )
                 ch = toChar;
         }
     }
 
-    void StringUtil::replaceChar( wstring& inoutStr, const utf16 fromChar, const utf16 toChar )
+    void StringUtil::replaceChar( wstring& inoutString, const utf16 fromChar, const utf16 toChar )
     {
-        for ( utf16& ch : inoutStr )
+        for ( utf16& ch : inoutString )
         {
             if ( ch == fromChar )
                 ch = toChar;
@@ -661,15 +661,15 @@ namespace sw
 
         string result;
         result.reserve( input.size() );
-        size_t startPos = 0;
-        size_t findPos  = input.find( from, startPos );
-        while ( findPos != string_view::npos )
+        size_t startPos     = 0;
+        size_t findPosition = input.find( from, startPos );
+        while ( findPosition != string_view::npos )
         {
-            const string_view prefix = input.substr( startPos, findPos - startPos );
+            const string_view prefix = input.substr( startPos, findPosition - startPos );
             result.append( prefix.data(), prefix.size() );
             result.append( to.data(), to.size() );
-            startPos = findPos + from.size();
-            findPos  = input.find( from, startPos );
+            startPos     = findPosition + from.size();
+            findPosition = input.find( from, startPos );
         }
         const string_view suffix = input.substr( startPos );
         result.append( suffix.data(), suffix.size() );
@@ -731,10 +731,10 @@ namespace sw
     // 이 함수를 쓰는 쪽이 일관되지 않게 동작한다.
     int32 StringUtil::compare( string_view lhs, string_view rhs, TextCase textCase ) noexcept
     {
-        const size_t minLen = ( lhs.size() < rhs.size() ) ? lhs.size() : rhs.size();
+        const size_t minLength = ( lhs.size() < rhs.size() ) ? lhs.size() : rhs.size();
         if ( textCase == TextCase::IgnoreCase )
         {
-            for ( size_t charIndex = 0; charIndex < minLen; ++charIndex )
+            for ( size_t charIndex = 0; charIndex < minLength; ++charIndex )
             {
                 const int32 c1 = static_cast<int32>( static_cast<uint8>( toLowerChar( lhs[charIndex] ) ) );
                 const int32 c2 = static_cast<int32>( static_cast<uint8>( toLowerChar( rhs[charIndex] ) ) );
@@ -744,7 +744,7 @@ namespace sw
         }
         else
         {
-            for ( size_t charIndex = 0; charIndex < minLen; ++charIndex )
+            for ( size_t charIndex = 0; charIndex < minLength; ++charIndex )
             {
                 const int32 c1 = static_cast<uint8>( lhs[charIndex] );
                 const int32 c2 = static_cast<uint8>( rhs[charIndex] );
@@ -761,10 +761,10 @@ namespace sw
 
     int32 StringUtil::compare( wstring_view lhs, wstring_view rhs, TextCase textCase ) noexcept
     {
-        const size_t minLen = ( lhs.size() < rhs.size() ) ? lhs.size() : rhs.size();
+        const size_t minLength = ( lhs.size() < rhs.size() ) ? lhs.size() : rhs.size();
         if ( textCase == TextCase::IgnoreCase )
         {
-            for ( size_t charIndex = 0; charIndex < minLen; ++charIndex )
+            for ( size_t charIndex = 0; charIndex < minLength; ++charIndex )
             {
                 const int32 c1 = static_cast<int32>( toLowerChar( lhs[charIndex] ) );
                 const int32 c2 = static_cast<int32>( toLowerChar( rhs[charIndex] ) );
@@ -774,7 +774,7 @@ namespace sw
         }
         else
         {
-            for ( size_t charIndex = 0; charIndex < minLen; ++charIndex )
+            for ( size_t charIndex = 0; charIndex < minLength; ++charIndex )
             {
                 const int32 c1 = static_cast<int32>( lhs[charIndex] );
                 const int32 c2 = static_cast<int32>( rhs[charIndex] );
@@ -1000,14 +1000,14 @@ namespace sw
         return static_cast<uint32>( std::char_traits<utf16>::length( pStr ) );
     }
 
-    void StringUtil::strncpy( utf8* pOutDest, const utf8* pSource, const uint32 length )
+    void StringUtil::strncpy( utf8* pOutDestination, const utf8* pSource, const uint32 length )
     {
-        StringUtilInternal::copyTerminated( pOutDest, pSource, length );
+        StringUtilInternal::copyTerminated( pOutDestination, pSource, length );
     }
 
-    void StringUtil::strncpy( utf16* pOutDest, const utf16* pSource, const uint32 length )
+    void StringUtil::strncpy( utf16* pOutDestination, const utf16* pSource, const uint32 length )
     {
-        StringUtilInternal::copyTerminated( pOutDest, pSource, length );
+        StringUtilInternal::copyTerminated( pOutDestination, pSource, length );
     }
 
     const utf8* StringUtil::strstr( const utf8* pStr, const utf8* pSubstr )
@@ -1029,10 +1029,10 @@ namespace sw
         if ( isNullOrEmpty( pStr ) || isNullOrEmpty( pSubstr ) )
             return nullptr;
 
-        const size_t subLen = strlen( pSubstr );
+        const size_t subLength = strlen( pSubstr );
         while ( *pStr != '\0' )
         {
-            if ( equals( string_view( pStr, subLen ), string_view( pSubstr, subLen ), TextCase::IgnoreCase ) )
+            if ( equals( string_view( pStr, subLength ), string_view( pSubstr, subLength ), TextCase::IgnoreCase ) )
                 return pStr;
             ++pStr;
         }
@@ -1044,10 +1044,10 @@ namespace sw
         if ( isNullOrEmpty( pStr ) || isNullOrEmpty( pSubstr ) )
             return nullptr;
 
-        const size_t subLen = strlen( pSubstr );
+        const size_t subLength = strlen( pSubstr );
         while ( *pStr != L'\0' )
         {
-            if ( equals( wstring_view( pStr, subLen ), wstring_view( pSubstr, subLen ), TextCase::IgnoreCase ) )
+            if ( equals( wstring_view( pStr, subLength ), wstring_view( pSubstr, subLength ), TextCase::IgnoreCase ) )
                 return pStr;
             ++pStr;
         }
@@ -1088,14 +1088,14 @@ namespace sw
 
     bool StringUtil::trySplitKeyValue( string_view text, string_view& outKey, string_view& outValue, utf8 separator )
     {
-        const size_t separatorPos = text.find( separator );
-        if ( separatorPos == string_view::npos )
+        const size_t separatorPosition = text.find( separator );
+        if ( separatorPosition == string_view::npos )
             return false;
-        const string_view key = trim( text.substr( 0, separatorPos ) );
+        const string_view key = trim( text.substr( 0, separatorPosition ) );
         if ( key.empty() )
             return false;
         outKey   = key;
-        outValue = trim( text.substr( separatorPos + 1 ) );
+        outValue = trim( text.substr( separatorPosition + 1 ) );
         return true;
     }
 

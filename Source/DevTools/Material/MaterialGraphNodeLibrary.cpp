@@ -85,7 +85,7 @@ namespace sw
     {
         _listEntry.clear(); // 다시 읽기 — 고친 선언 파일을 본다
         vector<AbsolutePath> listFile;
-        if ( FileUtil::isDirectory( contentRoot ) && AssetPaths::collectContentFiles( contentRoot, MaterialGraphNodeLibraryDef::kExtension, listFile ) == false )
+        if ( FileUtil::isFolder( contentRoot ) && AssetPaths::collectContentFiles( contentRoot, MaterialGraphNodeLibraryDef::kExtension, listFile ) == false )
             return false;
         bool bAllLoaded = true;
         for ( const AbsolutePath& filePath : listFile )

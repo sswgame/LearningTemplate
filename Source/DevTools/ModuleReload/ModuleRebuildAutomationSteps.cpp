@@ -29,7 +29,7 @@ namespace sw
         struct ModuleRebuildStepInternal
         {
             /** @brief 빌드 트리(바이너리 폴더의 부모 — `ModuleCompiler` 가 `cmake --build` 를 부르는 자리)입니다. 없으면(패키지 · 복사한 바이너리) 빈 글입니다. */
-            static AbsolutePath findBuildDirectory()
+            static AbsolutePath findBuildFolder()
             {
                 const AbsolutePath parentDir  = ProcessRoots::get()._binary.getParent();
                 const bool         bBuildTree = FileUtil::isRegularFile( parentDir.join( "build.ninja" ) ) || FileUtil::isRegularFile( parentDir.join( "CMakeCache.txt" ) );
@@ -45,7 +45,7 @@ namespace sw
                 const expected<ModuleRebuildVariant> variant = table->find( variantName );
                 if ( variant.has_value() == false )
                     return unexpected( variant.error() );
-                const AbsolutePath buildDir = findBuildDirectory();
+                const AbsolutePath buildDir = findBuildFolder();
                 if ( buildDir.empty() )
                     return unexpected( Error{ ErrorKind::Unsupported, "no CMake build tree next to the binary folder - this run cannot rebuild modules", ProcessRoots::get()._binary.str() } );
                 // 판 머리는 CMake 가 기본 글로 만든다(추적 소스를 고치지 않으려고 빌드 트리에 둔다) — 없으면 판을 받는 소스가 없는 빌드다. 지어낸 자리에 쓰지 않는다.

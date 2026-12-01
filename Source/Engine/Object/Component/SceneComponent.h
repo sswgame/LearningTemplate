@@ -196,10 +196,10 @@ namespace sw
 
         /**
          * @brief 카메라 기준 상대 위치와 계층 월드 회전, 스케일로 만든 행렬입니다.
-         * @param cameraWorldPos 카메라 월드 위치(LWC)
+         * @param cameraWorldPosition 카메라 월드 위치(LWC)
          * @details 위치는 (worldLWC - camera)를 float 로 변환한 값이고, 회전과 스케일은 계층 월드 포즈를 쓴다.
          */
-        float4x4 getCameraRelativeWorldMatrix( const double3& cameraWorldPos ) const;
+        float4x4 getCameraRelativeWorldMatrix( const double3& cameraWorldPosition ) const;
 
         /**
          * @brief 이 컴포넌트가 차지하는 월드 공간의 경계 구입니다. 경계가 없는 컴포넌트(빈 트랜스폼, 라이트, 카메라)는 false 를 반환합니다.

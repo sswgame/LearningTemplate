@@ -37,17 +37,17 @@ namespace sw
     struct RHIDxRenderState
     {
         static constexpr auto kArrBlend     = makeKeyedEnumTable<BlendFactor, D3D12_BLEND>( {
-            {            BlendFactor::Zero,           D3D12_BLEND_ZERO},
-            {             BlendFactor::One,            D3D12_BLEND_ONE},
-            {        BlendFactor::SrcColor,      D3D12_BLEND_SRC_COLOR},
-            {     BlendFactor::InvSrcColor,  D3D12_BLEND_INV_SRC_COLOR},
-            {        BlendFactor::SrcAlpha,      D3D12_BLEND_SRC_ALPHA},
-            {     BlendFactor::InvSrcAlpha,  D3D12_BLEND_INV_SRC_ALPHA},
-            {        BlendFactor::DstColor,     D3D12_BLEND_DEST_COLOR},
-            {     BlendFactor::InvDstColor, D3D12_BLEND_INV_DEST_COLOR},
-            {        BlendFactor::DstAlpha,     D3D12_BLEND_DEST_ALPHA},
-            {     BlendFactor::InvDstAlpha, D3D12_BLEND_INV_DEST_ALPHA},
-            {BlendFactor::SrcAlphaSaturate,  D3D12_BLEND_SRC_ALPHA_SAT},
+            {               BlendFactor::Zero,           D3D12_BLEND_ZERO},
+            {                BlendFactor::One,            D3D12_BLEND_ONE},
+            {           BlendFactor::SrcColor,      D3D12_BLEND_SRC_COLOR},
+            {     BlendFactor::InvSourceColor,  D3D12_BLEND_INV_SRC_COLOR},
+            {           BlendFactor::SrcAlpha,      D3D12_BLEND_SRC_ALPHA},
+            {     BlendFactor::InvSourceAlpha,  D3D12_BLEND_INV_SRC_ALPHA},
+            {           BlendFactor::DstColor,     D3D12_BLEND_DEST_COLOR},
+            {BlendFactor::InvDestinationColor, D3D12_BLEND_INV_DEST_COLOR},
+            {           BlendFactor::DstAlpha,     D3D12_BLEND_DEST_ALPHA},
+            {BlendFactor::InvDestinationAlpha, D3D12_BLEND_INV_DEST_ALPHA},
+            {   BlendFactor::SrcAlphaSaturate,  D3D12_BLEND_SRC_ALPHA_SAT},
         } );
         static constexpr auto kArrBlendOp   = makeKeyedEnumTable<BlendOp, D3D12_BLEND_OP>( {
             {            BlendOp::Add,          D3D12_BLEND_OP_ADD},

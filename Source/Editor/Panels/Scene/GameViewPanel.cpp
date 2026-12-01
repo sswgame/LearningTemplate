@@ -62,14 +62,14 @@ namespace sw::editor
         _devOverlayTexture    = _pDevOverlayTextureID != nullptr ? texture : RHITextureHandle{ 0 };
     }
 
-    void GameViewPanel::drawDevOverlay( const float2& imagePos, const float2& imageSize )
+    void GameViewPanel::drawDevOverlay( const float2& imagePosition, const float2& imageSize )
     {
         // 렌더 텍스처는 겹치기가 처음 실린 뒤 캐시에 남는다(내용이 빈 프레임도 지운 채로 남는다) — 겹치기가 없으면 투명이라 그려도 보이지 않는다.
         syncDevOverlayTexture();
         if ( _pDevOverlayTextureID == nullptr || imageSize._x <= 1.0f || imageSize._y <= 1.0f )
             return;
-        ImGui::GetWindowDrawList()->AddImage( reinterpret_cast<ImTextureID>( _pDevOverlayTextureID ), ImVec2{ imagePos._x, imagePos._y },
-                                              ImVec2{ imagePos._x + imageSize._x, imagePos._y + imageSize._y } );
+        ImGui::GetWindowDrawList()->AddImage( reinterpret_cast<ImTextureID>( _pDevOverlayTextureID ), ImVec2{ imagePosition._x, imagePosition._y },
+                                              ImVec2{ imagePosition._x + imageSize._x, imagePosition._y + imageSize._y } );
     }
 
     void GameViewPanel::forwardDetachedInput()
@@ -111,13 +111,13 @@ namespace sw::editor
             EditorViewSurface::fitTargetSize( EditorViewKind::Game, width, height );
         // 레터박스 — 남는 쪽은 비워 둔다. 이미지는 RT 크기 그대로(늘이지 않는다).
         const ImVec2 origin = ImGui::GetCursorScreenPos();
-        const ImVec2 imagePos{ origin.x + rect._offset._x, origin.y + rect._offset._y };
+        const ImVec2 imagePosition{ origin.x + rect._offset._x, origin.y + rect._offset._y };
         const ImVec2 imageSize{ rect._size._x, rect._size._y };
         // 이 패널이 보이는 프레임만 게임 뷰를 그린다(접힘 · 닫힘 · 다른 탭이면 drawContent 가 불리지 않는다 — 게임 뷰 RT 요청 0).
         // 이미지 자리도 함께 알린다 — 런타임 UI 가 창 픽셀 포인터를 게임 뷰 픽셀로 옮긴다(`ViewportTarget::_windowX`).
-        EditorViewSurface::markDrawn( EditorViewKind::Game, float2{ imagePos.x - ImGui::GetMainViewport()->Pos.x, imagePos.y - ImGui::GetMainViewport()->Pos.y } );
+        EditorViewSurface::markDrawn( EditorViewKind::Game, float2{ imagePosition.x - ImGui::GetMainViewport()->Pos.x, imagePosition.y - ImGui::GetMainViewport()->Pos.y } );
         forwardDetachedInput();
-        ImGui::SetCursorScreenPos( imagePos );
+        ImGui::SetCursorScreenPos( imagePosition );
         const void* pTextureID        = EditorViewSurface::getTextureID( EditorViewKind::Game );
         const bool  bCanDrawGameImage = pTextureID != nullptr && imageSize.x > 1.0f && imageSize.y > 1.0f;
         if ( bCanDrawGameImage )
@@ -131,7 +131,7 @@ namespace sw::editor
         else
             ImGui::Dummy( ImVec2{ MathUtil::max( imageSize.x, 1.0f ), MathUtil::max( imageSize.y, 1.0f ) } );
         if ( bCanDrawGameImage )
-            drawDevOverlay( float2{ imagePos.x, imagePos.y }, float2{ imageSize.x, imageSize.y } );
+            drawDevOverlay( float2{ imagePosition.x, imagePosition.y }, float2{ imageSize.x, imageSize.y } );
         EditorAutomationMarks::record( "gameView.canvas" );
 
         // 게임 카메라가 없으면(꺼짐 · 지움) 그릴 눈이 없다 — 지난 이미지 위에 안내를 띄운다(유니티 "No cameras rendering").
@@ -144,15 +144,15 @@ namespace sw::editor
             static constexpr Color kHintBackground{ Color::fromBytes( 0, 0, 0 ) };
             static constexpr Color kHintText{ Color::fromBytes( 220, 220, 220 ) };
             const ImVec2           hintSize = ImGui::CalcTextSize( kHint );
-            pDrawList->AddRectFilled( imagePos, ImVec2{ imagePos.x + imageSize.x, imagePos.y + imageSize.y }, EditorColorUtil::toImU32( kHintBackground ) );
-            pDrawList->AddText( ImVec2{ imagePos.x + ( imageSize.x - hintSize.x ) * 0.5f, imagePos.y + ( imageSize.y - hintSize.y ) * 0.5f },
+            pDrawList->AddRectFilled( imagePosition, ImVec2{ imagePosition.x + imageSize.x, imagePosition.y + imageSize.y }, EditorColorUtil::toImU32( kHintBackground ) );
+            pDrawList->AddText( ImVec2{ imagePosition.x + ( imageSize.x - hintSize.x ) * 0.5f, imagePosition.y + ( imageSize.y - hintSize.y ) * 0.5f },
                                 EditorColorUtil::toImU32( kHintText ), kHint );
         }
 
         const ViewportInputOverlay* const      pOverlay = GameViewModel::findInputOverlay();
         const ViewportInputOverlayState* const pState   = pOverlay != nullptr ? _model.gatherInputOverlay( *pOverlay ) : nullptr;
         if ( imageSize.x > 1.0f && imageSize.y > 1.0f && pState != nullptr )
-            pOverlay->draw( pDrawList, imagePos, imageSize, *pState );
+            pOverlay->draw( pDrawList, imagePosition, imageSize, *pState );
     }
 
     void GameViewPanel::drawToolbar()

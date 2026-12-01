@@ -103,7 +103,7 @@ namespace sw
     // parse (UTF-8)
     // 표준 C++ · Linux 의 UTF-8 argv 배열을 원본 인자로 모은 뒤 응답 파일을 펼쳐 파싱한다(`parseArguments`).
     // ============================================================================
-    void CommandLine::parse( const int32 argc, utf8* pPpArgv[], const AbsolutePath& baseDirectory )
+    void CommandLine::parse( const int32 argc, utf8* pPpArgv[], const AbsolutePath& baseFolder )
     {
         if ( argc < 2 || pPpArgv == nullptr )
             return;
@@ -114,10 +114,10 @@ namespace sw
             if ( pPpArgv[argIndex] != nullptr && pPpArgv[argIndex][0] != '\0' )
                 _listOriginalArgument.push_back( string{ pPpArgv[argIndex] } );
         }
-        parseArguments( firstIndex, baseDirectory );
+        parseArguments( firstIndex, baseFolder );
     }
 
-    void CommandLine::parseArguments( const size_t firstIndex, const AbsolutePath& baseDirectory )
+    void CommandLine::parseArguments( const size_t firstIndex, const AbsolutePath& baseFolder )
     {
         // 응답 파일을 먼저 펼친다. 값이 다음 인자인 꼴(`--input <파일>`)은 펼친 뒤의 차례로 짝을 맞춘다(응답 파일 끝의 키가 다음 인자를 값으로 가져간다).
         vector<string> listArgument;
@@ -125,7 +125,7 @@ namespace sw
         {
             const string& argument = _listOriginalArgument[index];
             if ( argument.front() == '@' )
-                appendResponseFileArguments( string_view{ argument }.substr( 1 ), baseDirectory, listArgument );
+                appendResponseFileArguments( string_view{ argument }.substr( 1 ), baseFolder, listArgument );
             else
                 listArgument.push_back( argument );
         }
@@ -133,14 +133,14 @@ namespace sw
         for ( size_t index = 0; index < listArgument.size(); ++index )
         {
             const string* pNextArgument = index + 1 < listArgument.size() ? &listArgument[index + 1] : nullptr;
-            if ( parseArgumentLine( listArgument[index], pNextArgument, baseDirectory ) )
+            if ( parseArgumentLine( listArgument[index], pNextArgument, baseFolder ) )
                 ++index;
         }
     }
 
-    void CommandLine::appendResponseFileArguments( const string_view filePath, const AbsolutePath& baseDirectory, vector<string>& outListArgument )
+    void CommandLine::appendResponseFileArguments( const string_view filePath, const AbsolutePath& baseFolder, vector<string>& outListArgument )
     {
-        const optional<AbsolutePath> resolvedPath = AbsolutePath::tryResolve( filePath, baseDirectory );
+        const optional<AbsolutePath> resolvedPath = AbsolutePath::tryResolve( filePath, baseFolder );
         string                       text;
         if ( _pResponseFileReader == nullptr || resolvedPath.has_value() == false || _pResponseFileReader( *resolvedPath, text ) == false )
         {
@@ -238,7 +238,7 @@ namespace sw
     // parse (UTF-16, Windows)
     // Windows(WinMain · wmain)의 UTF-16 argv 를 UTF-8 로 바꾼 뒤 파싱한다.
     // ============================================================================
-    void CommandLine::parse( const int32 argc, utf16* pPpArgv[], const AbsolutePath& baseDirectory )
+    void CommandLine::parse( const int32 argc, utf16* pPpArgv[], const AbsolutePath& baseFolder )
     {
         if ( argc < 2 || pPpArgv == nullptr )
             return;
@@ -249,7 +249,7 @@ namespace sw
             if ( pPpArgv[argIndex] != nullptr && pPpArgv[argIndex][0] != L'\0' )
                 _listOriginalArgument.push_back( StringUtil::utf16ToUTF8( pPpArgv[argIndex] ) );
         }
-        parseArguments( firstIndex, baseDirectory );
+        parseArguments( firstIndex, baseFolder );
     }
 
     // ============================================================================
@@ -263,7 +263,7 @@ namespace sw
     // 4. 이종 조회로 _mapArgument 에서 인자 인덱스를 O(1) 로 찾는다
     // 5. 찾은 ArgumentInfo 에 타입에 맞게 값을 넣는다
     // ============================================================================
-    bool CommandLine::parseArgumentLine( string_view argumentLine, const string* pNextArgument, const AbsolutePath& baseDirectory )
+    bool CommandLine::parseArgumentLine( string_view argumentLine, const string* pNextArgument, const AbsolutePath& baseFolder )
     {
         // 1단계: 앞뒤 공백 자르기
         const string_view line = StringUtil::trim( argumentLine );
@@ -272,8 +272,8 @@ namespace sw
 
         // 2단계: '=' 구분자 찾기
         string_view rawKey = line;
-        string_view valueStr;
-        bool        bHasValue = StringUtil::trySplitKeyValue( line, rawKey, valueStr );
+        string_view valueString;
+        bool        bHasValue = StringUtil::trySplitKeyValue( line, rawKey, valueString );
 
         // 3단계: 앞의 하이픈('-') 제거 — 이름 규칙은 `getArgumentName` 하나다
         const string_view cleanKey = getArgumentName( rawKey );
@@ -294,7 +294,7 @@ namespace sw
             if ( StringUtil::startsWith( cleanKey, kGlobalVariablePrefix ) )
             {
                 // 값 없이 적은 `-gv_flag` 는 플래그다. setValue 와 같은 뜻으로 "true" 를 남긴다.
-                _mapPendingGlobal[string{ cleanKey }] = bHasValue ? string{ valueStr } : string{ "true" };
+                _mapPendingGlobal[string{ cleanKey }] = bHasValue ? string{ valueString } : string{ "true" };
                 return false;
             }
 
@@ -310,7 +310,7 @@ namespace sw
         bool bConsumedNext = false;
         if ( bHasValue == false && argument._bSeparateValue != SW_FALSE && argument.isFlagArgument() == false && pNextArgument != nullptr )
         {
-            valueStr      = *pNextArgument;
+            valueString   = *pNextArgument;
             bHasValue     = true;
             bConsumedNext = true;
         }
@@ -329,7 +329,7 @@ namespace sw
         // 5단계: 타입별로 값을 넣는다. 값 없이 적은 것은 플래그이므로 true 로 켠다.
         if ( bHasValue )
         {
-            const expected<void> result = trySetValue( argument, valueStr, baseDirectory );
+            const expected<void> result = trySetValue( argument, valueString, baseFolder );
             if ( result.has_value() == false )
             {
                 StringBuilder<constant::buffer::kMax256> textBuilder;
@@ -424,7 +424,7 @@ namespace sw
      * StringUtil::parse* 로 임시 문자열을 할당하지 않고 바로 변환합니다. 변환에 실패하면 0 이 조용히 들어가지 않도록
      * 경고를 남깁니다. `-W=abc` 가 아무 말 없이 폭 0 이 되면 창이 왜 뜨지 않는지 알 길이 없기 때문입니다.
      */
-    expected<void> CommandLine::trySetValue( ArgumentInfo& argument, string_view newValue, const AbsolutePath& baseDirectory )
+    expected<void> CommandLine::trySetValue( ArgumentInfo& argument, string_view newValue, const AbsolutePath& baseFolder )
     {
         if ( std::holds_alternative<bool>( argument._valueSample ) )
         {
@@ -457,7 +457,7 @@ namespace sw
             if ( newValue.empty() )
                 return unexpected( Error{ ErrorKind::InvalidArgument, "the path is empty" } );
             // 받는 자리에서 한 번 절대화한다(R5) - 기준은 기동 때 넘긴 폴더다.
-            const optional<AbsolutePath> resolved = AbsolutePath::tryResolve( newValue, baseDirectory );
+            const optional<AbsolutePath> resolved = AbsolutePath::tryResolve( newValue, baseFolder );
             if ( resolved.has_value() == false )
                 return unexpected( Error{ ErrorKind::InvalidArgument, "neither absolute nor relative (drive-relative or rootless)", newValue } );
             CommandLineDiskPath diskPath;

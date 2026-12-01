@@ -39,7 +39,7 @@ namespace
         {
             const PropertyInfo* pProperty = FadeOutComponent::StaticType()->findProperty( hashed_string( pName ) );
             SW_REQUIRE_NOT_NULL( pProperty );
-            *static_cast<T*>( pProperty->getRawPtr( static_cast<void*>( _pFade ) ) ) = value;
+            *static_cast<T*>( pProperty->getRawPointer( static_cast<void*>( _pFade ) ) ) = value;
         }
 
         void tick( float32 deltaTime ) const

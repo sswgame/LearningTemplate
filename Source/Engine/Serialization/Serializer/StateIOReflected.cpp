@@ -443,7 +443,7 @@ namespace sw
                 return;
             if ( const ISequenceContainerWrapper* pSequence = Internal::findSequence( type, prop ) )
             {
-                void*  pContainer   = prop.getRawPtr( pObject );
+                void*  pContainer   = prop.getRawPointer( pObject );
                 uint32 elementCount = static_cast<uint32>( pSequence->getSize( pContainer ) );
                 if ( pSequence->isFixedSize() )
                 {
@@ -469,7 +469,7 @@ namespace sw
             else
             {
                 const ReflectValueFacts valueFacts = Internal::resolveLeafFacts( registry, prop, false );
-                valueLeaf( prop, valueFacts, Internal::classifyField( prop, valueFacts ), prop.getRawPtr( pObject ) );
+                valueLeaf( prop, valueFacts, Internal::classifyField( prop, valueFacts ), prop.getRawPointer( pObject ) );
             }
             if ( isOk() == false )
                 return;

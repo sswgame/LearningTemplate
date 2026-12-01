@@ -25,7 +25,7 @@ namespace sw
                 float64 _x{ 0.0 };
                 float64 _y{ 0.0 };
             };
-            static Vec     makeVec( const float2& point ) { return Vec{ static_cast<float64>( point._x ), static_cast<float64>( point._y ) }; }
+            static Vec     makeVector( const float2& point ) { return Vec{ static_cast<float64>( point._x ), static_cast<float64>( point._y ) }; }
             static Vec     add( Vec a, Vec b ) { return Vec{ a._x + b._x, a._y + b._y }; }
             static Vec     sub( Vec a, Vec b ) { return Vec{ a._x - b._x, a._y - b._y }; }
             static Vec     scale( Vec a, float64 s ) { return Vec{ a._x * s, a._y * s }; }
@@ -263,11 +263,11 @@ namespace sw
                 curve._kind             = edge._kind;
                 curve._channels         = edge._channels;
                 const uint32 pointCount = getPointCount( edge._kind );
-                curve._boundsMin        = makeVec( edge._arrPoint[0] );
+                curve._boundsMin        = makeVector( edge._arrPoint[0] );
                 curve._boundsMax        = curve._boundsMin;
                 for ( uint32 index = 0; index < pointCount; ++index )
                 {
-                    const Vec point        = makeVec( edge._arrPoint[index] );
+                    const Vec point        = makeVector( edge._arrPoint[index] );
                     curve._arrPoint[index] = point;
                     curve._boundsMin._x    = MathUtil::min( curve._boundsMin._x, point._x );
                     curve._boundsMin._y    = MathUtil::min( curve._boundsMin._y, point._y );
@@ -316,7 +316,7 @@ namespace sw
                 Vec arrPoint[4]{};
                 for ( uint32 index = 0; index < getPointCount( edge._kind ); ++index )
                 {
-                    arrPoint[index] = makeVec( edge._arrPoint[index] );
+                    arrPoint[index] = makeVector( edge._arrPoint[index] );
                 }
                 switch ( edge._kind )
                 {

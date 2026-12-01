@@ -60,7 +60,7 @@ namespace sw
             return; // 게임 서비스가 없다(테스트의 지역 채널) — 걸 목록이 없다
         _pNextLive = _pLiveList->_pFirst;
         if ( _pLiveList->_pFirst != nullptr )
-            _pLiveList->_pFirst->_pPrevLive = this;
+            _pLiveList->_pFirst->_pPreviousLive = this;
         _pLiveList->_pFirst = this;
     }
 
@@ -68,15 +68,15 @@ namespace sw
     {
         if ( _pLiveList == nullptr )
             return; // 걸지 않았다
-        if ( _pPrevLive != nullptr )
-            _pPrevLive->_pNextLive = _pNextLive;
+        if ( _pPreviousLive != nullptr )
+            _pPreviousLive->_pNextLive = _pNextLive;
         else
             _pLiveList->_pFirst = _pNextLive;
         if ( _pNextLive != nullptr )
-            _pNextLive->_pPrevLive = _pPrevLive;
-        _pPrevLive = nullptr;
-        _pNextLive = nullptr;
-        _pLiveList = nullptr;
+            _pNextLive->_pPreviousLive = _pPreviousLive;
+        _pPreviousLive = nullptr;
+        _pNextLive     = nullptr;
+        _pLiveList     = nullptr;
     }
 
     bool LocalStoreChannel::isAnyChannelBusy()
@@ -95,7 +95,7 @@ namespace sw
         SW_ASSERT( _store == nullptr );
         if ( pSecurityProvider != nullptr )
         {
-            _keyProvider = make_unique<LocalDeviceKeyProvider>( UserDataPath::getDataDirectory( gameName ).join( LocalDeviceKeyProvider::kKeyFileName ), pSecurityProvider );
+            _keyProvider = make_unique<LocalDeviceKeyProvider>( UserDataPath::getDataFolder( gameName ).join( LocalDeviceKeyProvider::kKeyFileName ), pSecurityProvider );
             _sealContext = LocalSealContext{ pSecurityProvider, _keyProvider.get(), nullptr };
         }
         const LocalStoreDesc              config{ LocalStoreFactory::kFileBackendName, location };

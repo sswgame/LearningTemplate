@@ -37,11 +37,11 @@ namespace sw
     struct FileChangeEvent
     {
         FileWatcherAction _action;
-        string            _directory;
+        string            _folder;
         string            _filename;
 
-        /** @brief 바뀐 파일의 디스크 경로입니다(`_directory` 아래 `_filename`). 리스캔 신호(이름 없음)는 감시 폴더다. */
-        [[nodiscard]] AbsolutePath makePath() const { return AbsolutePath::tryMake( _directory ).value_or( AbsolutePath{} ).join( _filename ); }
+        /** @brief 바뀐 파일의 디스크 경로입니다(`_folder` 아래 `_filename`). 리스캔 신호(이름 없음)는 감시 폴더다. */
+        [[nodiscard]] AbsolutePath makePath() const { return AbsolutePath::tryMake( _folder ).value_or( AbsolutePath{} ).join( _filename ); }
     };
 } // namespace sw
 
@@ -102,11 +102,11 @@ namespace sw
 
         /**
          * @brief 디렉터리 감시를 시작합니다.
-         * @param directoryPath 감시할 디렉터리의 절대 · 상대 경로
+         * @param folderPath 감시할 디렉터리의 절대 · 상대 경로
          * @param depth 그 폴더만 볼지 하위 폴더까지 볼지
          * @return 감시를 시작했으면 true. 실패하면 이유를 오류 로그로 남깁니다
          */
-        [[nodiscard]] virtual bool startWatching( const DiskPath& directoryPath, ScanDepth depth ) = 0;
+        [[nodiscard]] virtual bool startWatching( const DiskPath& folderPath, ScanDepth depth ) = 0;
 
         /**
          * @brief 큐에 쌓인 파일 변경 이벤트를 꺼냅니다(메인 스레드의 업데이트 루프에서 부르십시오).
@@ -142,10 +142,10 @@ namespace sw
          * @details 상한 · 넘침 표시 · 연속 중복 합치기를 여기서 한 번만 합니다. 플랫폼 구현마다 적으면 한쪽만 빠져도 그 OS 에서
          *          돌려 보기 전에는 드러나지 않습니다.
          * @param action 변경 종류
-         * @param directory 이벤트의 디렉터리(보통 감시 루트)
+         * @param folder 이벤트의 디렉터리(보통 감시 루트)
          * @param filename 디렉터리 기준 상대 경로. 비어 있으면 "전부 다시 확인하라" 는 뜻입니다
          */
-        void pushChange( FileWatcherAction action, string_view directory, string_view filename );
+        void pushChange( FileWatcherAction action, string_view folder, string_view filename );
 
         /**
          * @brief 워커가 OS 오류로 감시를 잃었다고 알립니다. 플랫폼 워커 스레드에서 부르고, 부른 뒤 워커는 끝납니다.
@@ -157,7 +157,7 @@ namespace sw
 
     protected:
         /** @brief 감시 중인 디렉터리입니다. 합성 리스캔 이벤트에 이 값을 넣습니다. */
-        DiskPath _directoryPath;
+        DiskPath _folderPath;
 
         /** @brief 큐를 보호합니다. 플랫폼 워커가 넣고, 폴링하는 쪽이 꺼냅니다. */
         mutex _eventMutex;

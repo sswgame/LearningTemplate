@@ -33,12 +33,12 @@ namespace sw
             }
 
             /** @brief 폴더 바로 아래의 `*.module.json` 을 경로 순으로 읽습니다. */
-            [[nodiscard]] static bool readManifestFolder( const AbsolutePath& directoryPath, vector<ModuleManifest>& outListManifest )
+            [[nodiscard]] static bool readManifestFolder( const AbsolutePath& folderPath, vector<ModuleManifest>& outListManifest )
             {
                 vector<AbsolutePath> listFile;
-                if ( FileUtil::collectFiles( directoryPath, ".json", listFile, ScanDepth::TopOnly ) == false )
+                if ( FileUtil::collectFiles( folderPath, ".json", listFile, ScanDepth::TopOnly ) == false )
                 {
-                    SW_LOG_ERROR_ID( "ModuleCatalog.ModuleCatalogCannotList", "Module catalog: cannot list %#", directoryPath.c_str() );
+                    SW_LOG_ERROR_ID( "ModuleCatalog.ModuleCatalogCannotList", "Module catalog: cannot list %#", folderPath.c_str() );
                     return false;
                 }
                 VectorUtil::sort( listFile );
@@ -62,14 +62,14 @@ namespace sw
     bool ModuleCatalogLoader::loadAndResolve( uint8 targetMask, ModuleCatalog& outCatalog, ModuleResolution& outResolution )
     {
         // 무엇을 올릴지는 모듈 매니페스트가 정한다 — 빌드가 실행 파일 옆 `Modules/` 에 복사해 둔 것을 CMake 와 같은 규칙으로 해석한다.
-        const AbsolutePath     catalogDirectory = DynamicLibrary::getModuleDirectory();
+        const AbsolutePath     catalogFolder = DynamicLibrary::getModuleFolder();
         vector<ModuleManifest> listManifest;
-        if ( FileUtil::isDirectory( catalogDirectory ) == false )
+        if ( FileUtil::isFolder( catalogFolder ) == false )
         {
-            SW_LOG_ERROR_ID( "ModuleCatalog.ModuleCatalogModuleCatalog", "Module catalog: Module catalog folder does not exist: %#", catalogDirectory.c_str() );
+            SW_LOG_ERROR_ID( "ModuleCatalog.ModuleCatalogModuleCatalog", "Module catalog: Module catalog folder does not exist: %#", catalogFolder.c_str() );
             return false;
         }
-        if ( ModuleCatalogLoaderInternal::readManifestFolder( catalogDirectory, listManifest ) == false )
+        if ( ModuleCatalogLoaderInternal::readManifestFolder( catalogFolder, listManifest ) == false )
             return false;
 
         for ( ModuleManifest& manifest : listManifest )

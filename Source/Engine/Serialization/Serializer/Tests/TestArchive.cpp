@@ -119,24 +119,24 @@ SW_TEST_CASE( ArchiveTest, ArchiveAllPrimitiveTypesStreaming )
 {
     sw::Archive writeArch;
 
-    const bool       inBool     = true;
-    const uint8      inU8       = 0xEFu;
-    const uint16     inU16      = 0xBEEFu;
-    const uint32     inU32      = 0xDEADBEEFu;
-    const uint64     inU64      = 0x0123456789ABCDEFull;
-    const int8       inI8       = -120;
-    const int16      inI16      = -32000;
-    const int32      inI32      = -12345678;
-    const int64      inI64      = -987654321012345ll;
-    const float32    inF32      = -123.456f;
-    const float64    inF64      = 9876543.2109876;
-    const sw::string inStrEmpty = "";
-    const sw::string inStrText  = "SW_Engine_Archive_Stream_Test_12345";
+    const bool       inBool        = true;
+    const uint8      inU8          = 0xEFu;
+    const uint16     inU16         = 0xBEEFu;
+    const uint32     inU32         = 0xDEADBEEFu;
+    const uint64     inU64         = 0x0123456789ABCDEFull;
+    const int8       inI8          = -120;
+    const int16      inI16         = -32000;
+    const int32      inI32         = -12345678;
+    const int64      inI64         = -987654321012345ll;
+    const float32    inF32         = -123.456f;
+    const float64    inF64         = 9876543.2109876;
+    const sw::string inStringEmpty = "";
+    const sw::string inStringText  = "SW_Engine_Archive_Stream_Test_12345";
 
     writeArch << inBool << inU8 << inU16 << inU32 << inU64;
     writeArch << inI8 << inI16 << inI32 << inI64;
     writeArch << inF32 << inF64;
-    writeArch << sw::string_view( inStrEmpty ) << sw::string_view( inStrText );
+    writeArch << sw::string_view( inStringEmpty ) << sw::string_view( inStringText );
 
     sw::vector<uint8> rawBytes;
     writeArch.writeData( rawBytes );
@@ -158,13 +158,13 @@ SW_TEST_CASE( ArchiveTest, ArchiveAllPrimitiveTypesStreaming )
     int64      outI64{ 0 };
     float32    outF32{ 0.0f };
     float64    outF64{ 0.0 };
-    sw::string outStrEmpty{ "dummy" };
-    sw::string outStrText;
+    sw::string outStringEmpty{ "dummy" };
+    sw::string outStringText;
 
     readArch >> outBool >> outU8 >> outU16 >> outU32 >> outU64;
     readArch >> outI8 >> outI16 >> outI32 >> outI64;
     readArch >> outF32 >> outF64;
-    readArch >> outStrEmpty >> outStrText;
+    readArch >> outStringEmpty >> outStringText;
 
     SW_EXPECT_EQUAL( inBool, outBool );
     SW_EXPECT_EQUAL( inU8, outU8 );
@@ -177,8 +177,8 @@ SW_TEST_CASE( ArchiveTest, ArchiveAllPrimitiveTypesStreaming )
     SW_EXPECT_EQUAL( inI64, outI64 );
     SW_EXPECT_NEAR( inF32, outF32, 1e-4 );
     SW_EXPECT_NEAR( inF64, outF64, 1e-6 );
-    SW_EXPECT_TRUE( outStrEmpty.empty() );
-    SW_EXPECT_EQUAL( inStrText, outStrText );
+    SW_EXPECT_TRUE( outStringEmpty.empty() );
+    SW_EXPECT_EQUAL( inStringText, outStringText );
     SW_EXPECT_EQUAL( readArch.getSize(), readArch.getOffset() );
 }
 
@@ -260,13 +260,13 @@ SW_TEST_CASE( ArchiveTest, ArchiveFileIORoundTrip )
 
     uint32     outMagic{ 0 };
     sw::string outText;
-    float32    outVal{ 0.0f };
+    float32    outValue{ 0.0f };
 
-    readArch >> outMagic >> outText >> outVal;
+    readArch >> outMagic >> outText >> outValue;
 
     SW_EXPECT_EQUAL( 0x12345678u, outMagic );
     SW_EXPECT_EQUAL( sw::string( "TempArchiveFilePayload" ), outText );
-    SW_EXPECT_NEAR( -999.5f, outVal, 1e-4 );
+    SW_EXPECT_NEAR( -999.5f, outValue, 1e-4 );
 }
 
 /**
@@ -313,8 +313,8 @@ SW_TEST_CASE( ArchiveTest, ArchiveBoundaryAndErrorHandling )
     smallArch << static_cast<uint8>( 7 );
     smallArch.setReadModeAndResetPosition( true );
 
-    uint32     largeVal{ 0 };
-    const bool bLargeReadOk = smallArch.readBytes( &largeVal, sizeof( uint32 ) );
+    uint32     largeValue{ 0 };
+    const bool bLargeReadOk = smallArch.readBytes( &largeValue, sizeof( uint32 ) );
     SW_EXPECT_FALSE( bLargeReadOk );
 }
 

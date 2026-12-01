@@ -730,8 +730,8 @@ namespace sw::editor
             pDraw->AddCircle( center, radius, EditorColorUtil::toImU32( InputMapPanelInternal::kStickRing ) );
             pDraw->AddCircle( center, radius * deadzone, EditorColorUtil::toImU32( InputMapPanelInternal::kStickDeadzone ) );
 
-            const ImVec2 dotPos = ImVec2( center.x + stickX * radius, center.y - stickY * radius );
-            pDraw->AddCircleFilled( dotPos, 6.0f * EditorThemeUtil::getDPIScale(), EditorColorUtil::toImU32( InputMapPanelInternal::kStickDot ) );
+            const ImVec2 dotPosition = ImVec2( center.x + stickX * radius, center.y - stickY * radius );
+            pDraw->AddCircleFilled( dotPosition, 6.0f * EditorThemeUtil::getDPIScale(), EditorColorUtil::toImU32( InputMapPanelInternal::kStickDot ) );
 
             ImGui::Dummy( ImVec2( radius * 2.0f, radius * 2.0f ) );
             ImGui::Text( "X: %+.2f  Y: %+.2f", static_cast<float64>( stickX ), static_cast<float64>( stickY ) );
@@ -850,10 +850,10 @@ namespace sw::editor
 
         if ( replay._bHasCurrentFrame )
         {
-            fixed_string<constant::buffer::kMax128> frameBuf;
-            formatstring( frameBuf.data(), frameBuf.capacity(), "Frame #%# | DeltaTime: %#s | Events: %#", currentFrame,
+            fixed_string<constant::buffer::kMax128> frameBuffer;
+            formatstring( frameBuffer.data(), frameBuffer.capacity(), "Frame #%# | DeltaTime: %#s | Events: %#", currentFrame,
                           Fmt( static_cast<float64>( replay._currentDeltaTime ), Format().precision( 4 ) ), replay._currentEventCount );
-            EditorThemeUtil::textInfo( frameBuf.c_str() );
+            EditorThemeUtil::textInfo( frameBuffer.c_str() );
         }
     }
 

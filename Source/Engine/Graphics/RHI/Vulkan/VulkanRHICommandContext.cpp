@@ -107,7 +107,7 @@ namespace sw
         if ( _pDevice == nullptr )
             return;
 
-        // 리스트 객체는 프레임을 넘어 재사용된다(FrameRecorder::_frameCmd). 같은 버퍼를 다시 Reset
+        // 리스트 객체는 프레임을 넘어 재사용된다(FrameRecorder::_frameCommand). 같은 버퍼를 다시 Reset
         // 하면 직전 프레임 커맨드를 GPU 가 아직 읽는 중일 수 있으므로, 두 번째 기록부터는 쌍을 통째로
         // 교체한다. 쓰던 쌍은 펜스 통과 후 반납하고(대기 없음) 새 쌍은 이미 통과한 것만 들어 있는 풀에서
         // 빌린다. DX12 의 커맨드 얼로케이터와 같은 계약이다.
@@ -174,24 +174,24 @@ namespace sw
         VkCommandBuffer cmd = commandBuffer();
         if ( cmd == VK_NULL_HANDLE )
             return;
-        const bool                            bSrcBack  = blit.getSource() == kRHIBackBufferTexture;
-        const bool                            bDstBack  = blit.getDestination() == kRHIBackBufferTexture;
-        VulkanRHIDevice::VulkanTextureRecord* pSrc      = bSrcBack ? nullptr : _pDevice->resolveTexture( blit.getSource() );
-        VulkanRHIDevice::VulkanTextureRecord* pDst      = bDstBack ? nullptr : _pDevice->resolveTexture( blit.getDestination() );
-        const VkImage                         backImage = _pDevice->_swapChain.getCurrentImage();
-        const VkImage                         srcImage  = bSrcBack ? backImage : ( pSrc != nullptr ? pSrc->_image : VK_NULL_HANDLE );
-        const VkImage                         dstImage  = bDstBack ? backImage : ( pDst != nullptr ? pDst->_image : VK_NULL_HANDLE );
+        const bool                            bSourceBack      = blit.getSource() == kRHIBackBufferTexture;
+        const bool                            bDestinationBack = blit.getDestination() == kRHIBackBufferTexture;
+        VulkanRHIDevice::VulkanTextureRecord* pSrc             = bSourceBack ? nullptr : _pDevice->resolveTexture( blit.getSource() );
+        VulkanRHIDevice::VulkanTextureRecord* pDst             = bDestinationBack ? nullptr : _pDevice->resolveTexture( blit.getDestination() );
+        const VkImage                         backImage        = _pDevice->_swapChain.getCurrentImage();
+        const VkImage                         srcImage         = bSourceBack ? backImage : ( pSrc != nullptr ? pSrc->_image : VK_NULL_HANDLE );
+        const VkImage                         dstImage         = bDestinationBack ? backImage : ( pDst != nullptr ? pDst->_image : VK_NULL_HANDLE );
         if ( srcImage == VK_NULL_HANDLE || dstImage == VK_NULL_HANDLE )
             return;
 
         // 스왑체인 이미지는 PRESENT_SRC 로 끝나 있다(Present 패스 · 캡처 블릿).
-        if ( bSrcBack )
+        if ( bSourceBack )
             _pDevice->transitionImageLayout( cmd, backImage, VK_IMAGE_LAYOUT_PRESENT_SRC_KHR, VK_IMAGE_LAYOUT_TRANSFER_SRC_OPTIMAL, VK_IMAGE_ASPECT_COLOR_BIT );
         else
             _pDevice->transitionTextureLayout( cmd, *pSrc, VK_IMAGE_LAYOUT_TRANSFER_SRC_OPTIMAL, VK_IMAGE_ASPECT_COLOR_BIT );
         // 대상 백버퍼의 앞 레이아웃은 UNDEFINED 로 둔다. 복사가 전체를 덮어 내용을 버려도 되고, 아직 한 번도 present 하지 않은 이미지(실제로 UNDEFINED)에도 맞다.
         // PRESENT_SRC 로 못박으면 첫 프레임에 검증 레이어가 "PRESENT_SRC 를 기대했는데 UNDEFINED" 를 찍는다(RenderPassGPUTest.FusedPostChainMatchesStaged).
-        if ( bDstBack )
+        if ( bDestinationBack )
             _pDevice->transitionImageLayout( cmd, backImage, VK_IMAGE_LAYOUT_UNDEFINED, VK_IMAGE_LAYOUT_TRANSFER_DST_OPTIMAL, VK_IMAGE_ASPECT_COLOR_BIT );
         else
             _pDevice->transitionTextureLayout( cmd, *pDst, VK_IMAGE_LAYOUT_TRANSFER_DST_OPTIMAL, VK_IMAGE_ASPECT_COLOR_BIT );
@@ -223,11 +223,11 @@ namespace sw
         }
 
         // 계약: 원본은 셰이더 읽기(백버퍼는 PRESENT_SRC), 대상은 렌더 타깃(백버퍼는 PRESENT_SRC)으로 남는다(`IRHIPassCommandList::blitTexture`).
-        if ( bSrcBack )
+        if ( bSourceBack )
             _pDevice->transitionImageLayout( cmd, backImage, VK_IMAGE_LAYOUT_TRANSFER_SRC_OPTIMAL, VK_IMAGE_LAYOUT_PRESENT_SRC_KHR, VK_IMAGE_ASPECT_COLOR_BIT );
         else
             _pDevice->transitionTextureLayout( cmd, *pSrc, VK_IMAGE_LAYOUT_SHADER_READ_ONLY_OPTIMAL, VK_IMAGE_ASPECT_COLOR_BIT );
-        if ( bDstBack )
+        if ( bDestinationBack )
             _pDevice->transitionImageLayout( cmd, backImage, VK_IMAGE_LAYOUT_TRANSFER_DST_OPTIMAL, VK_IMAGE_LAYOUT_PRESENT_SRC_KHR, VK_IMAGE_ASPECT_COLOR_BIT );
         else
             _pDevice->transitionTextureLayout( cmd, *pDst, VK_IMAGE_LAYOUT_COLOR_ATTACHMENT_OPTIMAL, VK_IMAGE_ASPECT_COLOR_BIT );
@@ -459,7 +459,7 @@ namespace sw
         // 컴퓨트 쓰기 → 컴퓨트 읽기 · 쓰기. 상태는 그대로라 레이아웃 전이가 아니라 가시성만 맞춘다.
         constexpr VulkanRHIBarrier::Transition kUAVToUAV = VulkanRHIBarrier::Transition::make( VulkanRHIBarrier::kComputeUnorderedAccess, VulkanRHIBarrier::kComputeUnorderedAccess );
         const VkBufferMemoryBarrier            barrier   = VulkanRHIBarrier::makeBufferBarrier( pRecord->_buffer, kUAVToUAV );
-        vkCmdPipelineBarrier( cmd, kUAVToUAV._srcStages, kUAVToUAV._dstStages, 0, 0, nullptr, 1, &barrier, 0, nullptr );
+        vkCmdPipelineBarrier( cmd, kUAVToUAV._sourceStages, kUAVToUAV._destinationStages, 0, 0, nullptr, 1, &barrier, 0, nullptr );
         SW_PROFILE_COUNT( "RT.Barrier.vkCalls", 1 );
     }
 
@@ -488,7 +488,7 @@ namespace sw
         // RW 텍스처는 GENERAL 그대로다(`transitionTexturesNative` 의 UAV) — 레이아웃 전이가 아니라 앞 쓰기의 가시성만 맞춘다(버퍼 판과 같은 접근 · 단계).
         constexpr VulkanRHIBarrier::Transition kUAVToUAV = VulkanRHIBarrier::Transition::make( VulkanRHIBarrier::kComputeUnorderedAccess, VulkanRHIBarrier::kComputeUnorderedAccess );
         const VkImageMemoryBarrier             barrier   = VulkanRHIBarrier::makeImageBarrier( pResolved->_image, VK_IMAGE_LAYOUT_GENERAL, VK_IMAGE_LAYOUT_GENERAL, VK_IMAGE_ASPECT_COLOR_BIT, kUAVToUAV );
-        vkCmdPipelineBarrier( cmd, kUAVToUAV._srcStages, kUAVToUAV._dstStages, 0, 0, nullptr, 0, nullptr, 1, &barrier );
+        vkCmdPipelineBarrier( cmd, kUAVToUAV._sourceStages, kUAVToUAV._destinationStages, 0, 0, nullptr, 0, nullptr, 1, &barrier );
         SW_PROFILE_COUNT( "RT.Barrier.vkCalls", 1 );
     }
 
@@ -504,9 +504,9 @@ namespace sw
         if ( cmd == VK_NULL_HANDLE )
             return;
         // 앞 · 뒤 단계 쌍이 같은 전이끼리 vkCmdPipelineBarrier 한 번에 낸다. 단계 마스크는 그 호출의 모든 배리어에 걸리므로 쌍이 다른 전이는 따로 낸다(`VulkanRHIBarrier`).
-        auto batch = VulkanRHIBarrier::makeBatch<VkBufferMemoryBarrier>( [cmd]( VkPipelineStageFlags srcStage, VkPipelineStageFlags dstStage, const VkBufferMemoryBarrier* pBarrier, uint32 barrierCount )
+        auto batch = VulkanRHIBarrier::makeBatch<VkBufferMemoryBarrier>( [cmd]( VkPipelineStageFlags sourceStage, VkPipelineStageFlags destinationStage, const VkBufferMemoryBarrier* pBarrier, uint32 barrierCount )
         {
-            vkCmdPipelineBarrier( cmd, srcStage, dstStage, 0, 0, nullptr, barrierCount, pBarrier, 0, nullptr );
+            vkCmdPipelineBarrier( cmd, sourceStage, destinationStage, 0, 0, nullptr, barrierCount, pBarrier, 0, nullptr );
             SW_PROFILE_COUNT( "RT.Barrier.vkCalls", 1 );
             SW_PROFILE_COUNT( "RT.Barrier.transitions", barrierCount );
         } );
@@ -554,7 +554,7 @@ namespace sw
         VulkanRHIDevice::VulkanBufferRecord* pTarget = _pDevice->resolveAllocatedBuffer( copy.getDestination() );
         if ( cmd == VK_NULL_HANDLE || pSource == nullptr || pTarget == nullptr || pSource->_buffer == VK_NULL_HANDLE || pTarget->_buffer == VK_NULL_HANDLE )
             return;
-        // 원본 TRANSFER_READ · 도착 TRANSFER_WRITE 배리어는 부르는 쪽의 전이(CopySource · CopyDest)가 걸었다.
+        // 원본 TRANSFER_READ · 도착 TRANSFER_WRITE 배리어는 부르는 쪽의 전이(CopySource · CopyDestination)가 걸었다.
         VkBufferCopy region{};
         region.srcOffset = copy.getSourceOffset();
         region.dstOffset = copy.getDestinationOffset();

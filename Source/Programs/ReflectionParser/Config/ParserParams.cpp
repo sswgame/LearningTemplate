@@ -26,17 +26,17 @@ namespace sw
         };
 
         constexpr OptionRow kArrOptionRow[] = {
-            {          cli::kInput,                    nullptr,                          nullptr,                             nullptr, &ParserParams::_listInputFile,            "<header.h>",                                                                      "header or .cpp to parse (repeatable)"},
-            {         cli::kOutput,                    nullptr,                          nullptr,           &ParserParams::_outputDir,                       nullptr,                 "<dir>",                                                                  "directory for .gen.cpp / .gen.h / stamps"},
-            {        cli::kInclude,                    nullptr,  &ParserParams::_listIncludePath,                             nullptr,                       nullptr,                 "<dir>",                                                                           "clang include path (repeatable)"},
-            {         cli::kConfig,                    nullptr,                          nullptr,          &ParserParams::_configPath,                       nullptr,   "<abs defaults.json>",                       "committed parser_config.defaults.json (local and toolchain settings sit next to it)"},
-            {       cli::kBuiltins,                    nullptr,                          nullptr,        &ParserParams::_builtinsPath,                       nullptr, "<ReflectBuiltins.xxx>",                                                                        "scalar aliases and container rules"},
-            {  cli::kEmitTemplates,                    nullptr,                          nullptr,    &ParserParams::_emitTemplatesDir,                       nullptr,                 "<dir>",                                                                                 "Templates/*.tpl directory"},
-            {         cli::kModule, &ParserParams::_moduleName,                          nullptr,                             nullptr,                       nullptr,                "<name>",                                       "runtime module the types register under (the CMake target's module)"},
-            {cli::kEmitBuiltinsGen,                    nullptr,                          nullptr, &ParserParams::_emitBuiltinsGenPath,                       nullptr,            "<file.cpp>",                                                               "only write ReflectBuiltins.gen.cpp and exit"},
-            {      cli::kTargetArg,                    nullptr,    &ParserParams::_listTargetArg,                             nullptr,                       nullptr,           "<clang arg>", "clang argument describing the build target: -D target macro, --target=, --sysroot=, -isystem (repeatable)"},
-            {   cli::kTargetOption,                    nullptr, &ParserParams::_listTargetOption,                             nullptr,                       nullptr,      "<compile option>",      "the target's compile option as CMake has it; target_options maps it to a clang argument (repeatable)"},
-            {        cli::kDepfile,                    nullptr,                          nullptr,         &ParserParams::_depfilePath,                       nullptr,              "<file.d>",                                          "write the headers the inputs include as a Makefile-style depfile"},
+            {          cli::kInput,                    nullptr,                            nullptr,                             nullptr, &ParserParams::_listInputFile,            "<header.h>",                                                                      "header or .cpp to parse (repeatable)"},
+            {         cli::kOutput,                    nullptr,                            nullptr,           &ParserParams::_outputDir,                       nullptr,                 "<dir>",                                                                  "directory for .gen.cpp / .gen.h / stamps"},
+            {        cli::kInclude,                    nullptr,    &ParserParams::_listIncludePath,                             nullptr,                       nullptr,                 "<dir>",                                                                           "clang include path (repeatable)"},
+            {         cli::kConfig,                    nullptr,                            nullptr,          &ParserParams::_configPath,                       nullptr,   "<abs defaults.json>",                       "committed parser_config.defaults.json (local and toolchain settings sit next to it)"},
+            {       cli::kBuiltins,                    nullptr,                            nullptr,        &ParserParams::_builtinsPath,                       nullptr, "<ReflectBuiltins.xxx>",                                                                        "scalar aliases and container rules"},
+            {  cli::kEmitTemplates,                    nullptr,                            nullptr,    &ParserParams::_emitTemplatesDir,                       nullptr,                 "<dir>",                                                                                 "Templates/*.tpl directory"},
+            {         cli::kModule, &ParserParams::_moduleName,                            nullptr,                             nullptr,                       nullptr,                "<name>",                                       "runtime module the types register under (the CMake target's module)"},
+            {cli::kEmitBuiltinsGen,                    nullptr,                            nullptr, &ParserParams::_emitBuiltinsGenPath,                       nullptr,            "<file.cpp>",                                                               "only write ReflectBuiltins.gen.cpp and exit"},
+            { cli::kTargetArgument,                    nullptr, &ParserParams::_listTargetArgument,                             nullptr,                       nullptr,           "<clang arg>", "clang argument describing the build target: -D target macro, --target=, --sysroot=, -isystem (repeatable)"},
+            {   cli::kTargetOption,                    nullptr,   &ParserParams::_listTargetOption,                             nullptr,                       nullptr,      "<compile option>",      "the target's compile option as CMake has it; target_options maps it to a clang argument (repeatable)"},
+            {        cli::kDepfile,                    nullptr,                            nullptr,         &ParserParams::_depfilePath,                       nullptr,              "<file.d>",                                          "write the headers the inputs include as a Makefile-style depfile"},
         };
 
         /** @brief 값 없이 켜는 플래그 한 줄입니다. */
@@ -118,8 +118,8 @@ namespace sw
     bool ParserParams::parse( const int32 argc, utf8* argv[] )
     {
         // 상대 경로는 기동 폴더 기준이다(CommandLineDiskPath). 빌드 체계는 절대 경로만 넘긴다.
-        const optional<AbsolutePath> baseDirectory = AbsolutePath::tryMake( FileUtil::getCurrentPath().str() );
-        if ( baseDirectory.has_value() == false )
+        const optional<AbsolutePath> baseFolder = AbsolutePath::tryMake( FileUtil::getCurrentPath().str() );
+        if ( baseFolder.has_value() == false )
         {
             SW_LOG_ERROR_ID( "ParserOptions.NoStartupDirectory", "Could not read the startup directory - path arguments cannot be resolved." );
             return false;
@@ -130,7 +130,7 @@ namespace sw
         commandLine.setResponseFileReader( []( const AbsolutePath& filePath, string& outText )
         { return FileUtil::readTextFile( filePath, outText ).has_value(); } );
         ParserParamsInternal::registerArguments( commandLine );
-        commandLine.parse( argc, argv, *baseDirectory );
+        commandLine.parse( argc, argv, *baseFolder );
         // 파서에는 전역 변수가 없다. `gv_` 로 시작하는 모르는 인자도 보류하지 않고 거절한다.
         const vector<string> listPendingGlobal = commandLine.collectPendingGlobalNames();
         if ( commandLine.getParseErrors().empty() == false || listPendingGlobal.empty() == false )
@@ -173,9 +173,9 @@ namespace sw
 
     bool ParserParams::hasTargetArgs() const
     {
-        if ( _listTargetArg.empty() == false )
+        if ( _listTargetArgument.empty() == false )
             return true;
-        SW_LOG_ERROR_ID( "ParserOptions.NoTargetArgs", "%# requires %# (the build target's macros - CMake passes them; the parser does not guess from its own host build).", cli::kInput, cli::kTargetArg );
+        SW_LOG_ERROR_ID( "ParserOptions.NoTargetArgs", "%# requires %# (the build target's macros - CMake passes them; the parser does not guess from its own host build).", cli::kInput, cli::kTargetArgument );
         return false;
     }
 

@@ -46,7 +46,7 @@ namespace sw
     }
 
     WindowsFileWatcher::WindowsFileWatcher( const FileWatcherKey& /*key*/ )
-        : _hDirectory{ nullptr }
+        : _hFolder{ nullptr }
         , _hCompletionPort{ nullptr }
         , _workerThread{}
         , _bIsWatching{ false }
@@ -59,18 +59,18 @@ namespace sw
         stopWatching();
     }
 
-    bool WindowsFileWatcher::startWatching( const DiskPath& directoryPath, ScanDepth depth )
+    bool WindowsFileWatcher::startWatching( const DiskPath& folderPath, ScanDepth depth )
     {
         if ( _bIsWatching )
         {
-            SW_LOG_ERROR_ID( "WindowsFileWatcher.AlreadyWatchingStopBefore", "Already watching %# - stop it before watching %#", _directoryPath.str(), directoryPath.str() );
+            SW_LOG_ERROR_ID( "WindowsFileWatcher.AlreadyWatchingStopBefore", "Already watching %# - stop it before watching %#", _folderPath.str(), folderPath.str() );
             return false;
         }
         stopWatching(); // 워커가 오류로 끝났으면 남은 핸들 · 스레드를 거둔다
 
-        const string dirNt( directoryPath.str() );
+        const string dirNt( folderPath.str() );
         wstring      wDir = StringUtil::utf8ToUTF16( dirNt.c_str() );
-        _hDirectory       = CreateFileW(
+        _hFolder          = CreateFileW(
             wDir.c_str(),
             FILE_LIST_DIRECTORY,
             FILE_SHARE_READ | FILE_SHARE_WRITE | FILE_SHARE_DELETE,
@@ -79,43 +79,43 @@ namespace sw
             FILE_FLAG_BACKUP_SEMANTICS | FILE_FLAG_OVERLAPPED,
             nullptr );
 
-        if ( _hDirectory == INVALID_HANDLE_VALUE )
+        if ( _hFolder == INVALID_HANDLE_VALUE )
         {
-            _hDirectory = nullptr; // stopWatching 은 nullptr 로 "연 핸들 없음" 을 본다
-            SW_LOG_ERROR_ID( "WindowsFileWatcher.FailedOpenDirectoryWatching", "Failed to open directory for watching (error %#): %#", static_cast<uint32>( GetLastError() ), directoryPath.str() );
+            _hFolder = nullptr; // stopWatching 은 nullptr 로 "연 핸들 없음" 을 본다
+            SW_LOG_ERROR_ID( "WindowsFileWatcher.FailedOpenDirectoryWatching", "Failed to open directory for watching (error %#): %#", static_cast<uint32>( GetLastError() ), folderPath.str() );
             return false;
         }
 
-        _hCompletionPort = CreateIoCompletionPort( _hDirectory, nullptr, 0, 1 );
+        _hCompletionPort = CreateIoCompletionPort( _hFolder, nullptr, 0, 1 );
         if ( _hCompletionPort == nullptr )
         {
-            CloseHandle( _hDirectory );
-            _hDirectory = nullptr;
-            SW_LOG_ERROR_ID( "WindowsFileWatcher.FailedCreateIOCompletion", "Failed to create IO completion port for directory watching: %#", directoryPath.str() );
+            CloseHandle( _hFolder );
+            _hFolder = nullptr;
+            SW_LOG_ERROR_ID( "WindowsFileWatcher.FailedCreateIOCompletion", "Failed to create IO completion port for directory watching: %#", folderPath.str() );
             return false;
         }
 
-        _directoryPath = directoryPath;
-        _depth         = depth;
-        _bIsWatching   = true;
+        _folderPath  = folderPath;
+        _depth       = depth;
+        _bIsWatching = true;
 
         _workerThread = sw::thread( DevToolsThreadAccess::getKey(), &WindowsFileWatcher::workerThreadMain, this, Memory::getCurrentMemoryTag() );
 
-        SW_LOG_INFO_ID( "WindowsFileWatcher.StartedWatchingDirectory", "Started watching directory: %#", directoryPath.str() );
+        SW_LOG_INFO_ID( "WindowsFileWatcher.StartedWatchingDirectory", "Started watching directory: %#", folderPath.str() );
         return true;
     }
 
     void WindowsFileWatcher::stopWatching()
     {
         // 워커가 오류로 먼저 끝났으면(`reportWatchLost`) `_bIsWatching` 은 이미 false 지만 핸들과 스레드는 남아 있다 — 그것까지 본다.
-        const bool bAlreadyStopped = _bIsWatching == false && _workerThread.joinable() == false && _hDirectory == nullptr && _hCompletionPort == nullptr;
+        const bool bAlreadyStopped = _bIsWatching == false && _workerThread.joinable() == false && _hFolder == nullptr && _hCompletionPort == nullptr;
         if ( bAlreadyStopped )
             return;
 
         _bIsWatching = false;
 
-        if ( _hDirectory && _hDirectory != INVALID_HANDLE_VALUE )
-            CancelIoEx( _hDirectory, nullptr );
+        if ( _hFolder && _hFolder != INVALID_HANDLE_VALUE )
+            CancelIoEx( _hFolder, nullptr );
 
         if ( _hCompletionPort )
             PostQueuedCompletionStatus( _hCompletionPort, 0, 0, nullptr );
@@ -123,10 +123,10 @@ namespace sw
         if ( _workerThread.joinable() )
             _workerThread.join();
 
-        if ( _hDirectory && _hDirectory != INVALID_HANDLE_VALUE )
+        if ( _hFolder && _hFolder != INVALID_HANDLE_VALUE )
         {
-            CloseHandle( _hDirectory );
-            _hDirectory = nullptr;
+            CloseHandle( _hFolder );
+            _hFolder = nullptr;
         }
 
         if ( _hCompletionPort )
@@ -160,7 +160,7 @@ namespace sw
             DWORD bytesReturned{ 0 };
 
             BOOL bResult = ReadDirectoryChangesW(
-                _hDirectory,
+                _hFolder,
                 buffer.data(),
                 bufferSize,
                 _depth == ScanDepth::Recursive ? TRUE : FALSE,
@@ -174,7 +174,7 @@ namespace sw
                 // 시스템이 변경을 다 기록하지 못했다 — 문서는 폴더를 다시 훑으라고 한다. 감시는 그대로다.
                 if ( _bIsWatching && GetLastError() == ERROR_NOTIFY_ENUM_DIR )
                 {
-                    pushChange( FileWatcherAction::Modified, _directoryPath.str(), {} );
+                    pushChange( FileWatcherAction::Modified, _folderPath.str(), {} );
                     continue;
                 }
                 if ( _bIsWatching )
@@ -204,7 +204,7 @@ namespace sw
             // 멈추는 중이 아닌데 완료가 실패했다 — 감시 디렉터리가 지워졌거나 핸들이 무효다. 다시 걸어도 같은 실패가 되풀이된다.
             if ( bWait == false && GetLastError() == ERROR_NOTIFY_ENUM_DIR )
             {
-                pushChange( FileWatcherAction::Modified, _directoryPath.str(), {} ); // 위와 같은 넘침이 완료로 왔다
+                pushChange( FileWatcherAction::Modified, _folderPath.str(), {} ); // 위와 같은 넘침이 완료로 왔다
                 continue;
             }
             if ( bWait == false )
@@ -222,7 +222,7 @@ namespace sw
             {
                 // 버퍼가 넘치면 놓친 변경이 생기므로, 감시 디렉터리에 대한 Modified 이벤트를 만들어 다시 훑게 한다.
                 // 파일 이름이 비어 있으면 "전부 다시 확인하라" 는 약속이다.
-                pushChange( FileWatcherAction::Modified, _directoryPath.str(), {} );
+                pushChange( FileWatcherAction::Modified, _folderPath.str(), {} );
                 continue;
             }
             pushNotifyEntries( buffer.data() );
@@ -239,7 +239,7 @@ namespace sw
             // 상한 · 넘침 표시 · 연속 중복 합치기는 FileWatcher::pushChange 가 한다.
             // 한 번 저장하면 LAST_WRITE 와 SIZE 가 잇달아 오는데 둘 다 Modified 로 합쳐지므로, 그 중복을 거르는 것도
             // 거기서 한다(세 플랫폼이 같은 규칙을 쓴다).
-            pushChange( toWindowsFileWatcherAction( pNotify->Action ), _directoryPath.str(), fileName );
+            pushChange( toWindowsFileWatcherAction( pNotify->Action ), _folderPath.str(), fileName );
             if ( pNotify->NextEntryOffset == 0 )
                 break;
             pNotify = reinterpret_cast<const FILE_NOTIFY_INFORMATION*>( reinterpret_cast<const uint8*>( pNotify ) + pNotify->NextEntryOffset );

@@ -38,32 +38,32 @@ namespace sw::editor
                         GameObjectManager* pManager = EditorSelfTestProbe::getActiveManager( context );
                         if ( pManager == nullptr )
                             return test::TestStep::Done;
-                        GameObject* pObj = pManager->createGameObject( hashed_string( "EditorSelfTestCamera" ) );
-                        if ( context.expect( pObj != nullptr, "could not create the probe object" ) == false )
+                        GameObject* pObject = pManager->createGameObject( hashed_string( "EditorSelfTestCamera" ) );
+                        if ( context.expect( pObject != nullptr, "could not create the probe object" ) == false )
                             return test::TestStep::Done;
-                        CameraComponent* pCamera = pObj->addComponent<CameraComponent>();
+                        CameraComponent* pCamera = pObject->addComponent<CameraComponent>();
                         if ( context.expect( pCamera != nullptr, "could not add a camera" ) == false )
                             return test::TestStep::Done;
                         pCamera->setRole( CameraRole::Custom );
                         pCamera->setOrthographic( true );
-                        const expected<string> before = ObjectStateSerializer::save( pObj, SerializeFormat::XML, ObjectSaveParams{ SerializePurpose::Snapshot } );
+                        const expected<string> before = ObjectStateSerializer::save( pObject, SerializeFormat::XML, ObjectSaveParams{ SerializePurpose::Snapshot } );
                         if ( context.expect( before.has_value(), "the probe object could not be saved" ) == false )
                             return test::TestStep::Done;
-                        probe._objectID  = pObj->getObjectID();
+                        probe._objectID  = pObject->getObjectID();
                         probe._xmlBefore = *before;
                         (void)editor::getSubsystem<EditorPanelRegistrySubsystem>().setPanelOpen<InspectorPanel>( true );
-                        editor::getSubsystem<EditorWorkspaceSubsystem>().selectGameObject( pObj );
+                        editor::getSubsystem<EditorWorkspaceSubsystem>().selectGameObject( pObject );
                         return test::TestStep::WaitStable; // 정지는 같은 배치를 두 번 연속 본 뒤라 인스펙터가 적어도 두 번 그렸다
                     }
 
                     GameObjectManager* pManager = editor::getActiveObjectManager();
-                    GameObject*        pObj     = ( pManager != nullptr ) ? pManager->findGameObjectByID( probe._objectID ) : nullptr;
-                    if ( context.expect( pObj != nullptr, "the probe object disappeared" ) )
+                    GameObject*        pObject  = ( pManager != nullptr ) ? pManager->findGameObjectByID( probe._objectID ) : nullptr;
+                    if ( context.expect( pObject != nullptr, "the probe object disappeared" ) )
                     {
-                        const CameraComponent* pCamera = pObj->getComponent<CameraComponent>();
+                        const CameraComponent* pCamera = pObject->getComponent<CameraComponent>();
                         (void)context.expect( pCamera != nullptr && pCamera->getRole() == CameraRole::Custom, "the inspector changed the camera role" );
                         (void)context.expect( pCamera != nullptr && pCamera->isOrthographic(), "the inspector cleared the bool next to the enum" );
-                        const expected<string> after = ObjectStateSerializer::save( pObj, SerializeFormat::XML, ObjectSaveParams{ SerializePurpose::Snapshot } );
+                        const expected<string> after = ObjectStateSerializer::save( pObject, SerializeFormat::XML, ObjectSaveParams{ SerializePurpose::Snapshot } );
                         (void)context.expect( after.has_value() && *after == probe._xmlBefore, "drawing the inspector changed the object" );
                     }
                     const ImGuiWindow* pInspector = ImGui::FindWindowByName( EditorPanelTitles::makeWindowID( InspectorPanel::kPanelTitle ).c_str() );
@@ -94,11 +94,11 @@ namespace sw::editor
                         GameObjectManager* pManager = EditorSelfTestProbe::getActiveManager( context );
                         if ( pManager == nullptr )
                             return test::TestStep::Done;
-                        GameObject*      pObj    = pManager->createGameObject( hashed_string( "EditorSelfTestResetToDefault" ) );
-                        CameraComponent* pCamera = pObj != nullptr ? pObj->addComponent<CameraComponent>() : nullptr;
+                        GameObject*      pObject = pManager->createGameObject( hashed_string( "EditorSelfTestResetToDefault" ) );
+                        CameraComponent* pCamera = pObject != nullptr ? pObject->addComponent<CameraComponent>() : nullptr;
                         if ( context.expect( pCamera != nullptr, "could not create the probe camera" ) == false )
                             return test::TestStep::Done;
-                        probe._objectID              = pObj->getObjectID();
+                        probe._objectID              = pObject->getObjectID();
                         probe._componentID           = pCamera->getComponentID();
                         const PropertyValueRow* pRow = probe.gatherRow();
                         if ( context.expect( pRow != nullptr, "the grid has no Orthographic row" ) == false )
@@ -117,8 +117,8 @@ namespace sw::editor
                     }
 
                     GameObjectManager*     pManager = editor::getActiveObjectManager();
-                    GameObject*            pObj     = pManager != nullptr ? pManager->findGameObjectByID( probe._objectID ) : nullptr;
-                    const CameraComponent* pCamera  = pObj != nullptr ? pObj->getComponent<CameraComponent>() : nullptr;
+                    GameObject*            pObject  = pManager != nullptr ? pManager->findGameObjectByID( probe._objectID ) : nullptr;
+                    const CameraComponent* pCamera  = pObject != nullptr ? pObject->getComponent<CameraComponent>() : nullptr;
                     if ( context.expect( pCamera != nullptr, "the probe camera disappeared" ) == false )
                         return probe.finish();
                     const bool bApplied = pCamera->isOrthographic() == false && stack.getCurrentIndex() != probe._undoIndexBefore;

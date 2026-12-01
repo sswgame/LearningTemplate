@@ -472,9 +472,9 @@ namespace sw
 
     void SceneSubsystem::loadSceneAsyncJob( const TaskArgs& args )
     {
-        shared_ptr<AsyncLoadSlot> slot    = args.get<shared_ptr<AsyncLoadSlot>>( 0 );
-        const string              pathStr = args.get<string>( 1 );
-        const StopToken           stop    = args.get<StopToken>( 2 ); // 잡은 원천(`slot->_stop`)을 읽지 않는다 — 게임 스레드가 로드마다 바꾼다
+        shared_ptr<AsyncLoadSlot> slot       = args.get<shared_ptr<AsyncLoadSlot>>( 0 );
+        const string              pathString = args.get<string>( 1 );
+        const StopToken           stop       = args.get<StopToken>( 2 ); // 잡은 원천(`slot->_stop`)을 읽지 않는다 — 게임 스레드가 로드마다 바꾼다
         if ( slot == nullptr || slot->_bAccepting.load( std::memory_order_acquire ) == false )
             return;
 
@@ -487,13 +487,13 @@ namespace sw
         bool          ok = false;
         {
             ScopedTimer parseTimer{ "Scene.load.parse" };
-            ok = doc.load( AssetID{ pathStr } );
+            ok = doc.load( AssetID{ pathString } );
         }
         // 소스 문서는 셀이 없다 — 켜 두면 쿠커와 같은 나누기로 셀을 만든다(셀 내용은 메모리에 든다). 나누지 못하면 쿠킹과 같은 오류이고 씬을 짓지 않는다.
         const bool bSplitSourceCells = ok && gv_sceneStreamSourceCells && doc._sceneSettings._bStreaming && doc._listStreamingCell.empty();
         if ( bSplitSourceCells && SceneCellSplitter::split( slot->_services, doc, doc._name ) == false )
         {
-            SW_LOG_ERROR_ID( "SceneSubsystem.SourceCellsNotSplit", "[SceneLoad] '%#' could not be split into streaming cells (gv_sceneStreamSourceCells) - it is not loaded", pathStr );
+            SW_LOG_ERROR_ID( "SceneSubsystem.SourceCellsNotSplit", "[SceneLoad] '%#' could not be split into streaming cells (gv_sceneStreamSourceCells) - it is not loaded", pathString );
             ok = false;
         }
 
@@ -505,17 +505,17 @@ namespace sw
         {
             ScopedTimer instantiateTimer{ "Scene.load.instantiate" };
             newScene = sw::make_unique<Scene>( doc._name.empty() ? "LoadedScene" : doc._name, slot->_services );
-            newScene->setSourcePath( pathStr );
+            newScene->setSourcePath( pathString );
             newScene->holdRegistration(); // 훅은 씬을 받는 게임 스레드가 부른다(`applyScene`)
             const bool bInstantiated = newScene->instantiate( doc, stop );
             if ( bInstantiated == false && stop.isStopRequested() == false ) // 종료 · 밀려남으로 멈춘 것은 실패가 아니다
-                SW_LOG_WARNING_ID( "SceneSubsystem.CouldNotInstantiated", "[SceneLoad] '%#' could not be instantiated", pathStr );
+                SW_LOG_WARNING_ID( "SceneSubsystem.CouldNotInstantiated", "[SceneLoad] '%#' could not be instantiated", pathString );
         }
         const bool bSuperseded = stop.isStopRequested();
         if ( bSuperseded )
             newScene.reset(); // 중간에 멈춘 부분 씬은 여기서 소멸하며 정리된다 — 게임 스레드는 빈 결과를 받고 대기열을 띄운다
 
-        SW_LOG_INFO_ID( "SceneSubsystem.Entities", "[SceneLoad] '%#' %# entities", pathStr, static_cast<uint32>( doc._listSceneObjectNode.size() ) );
+        SW_LOG_INFO_ID( "SceneSubsystem.Entities", "[SceneLoad] '%#' %# entities", pathString, static_cast<uint32>( doc._listSceneObjectNode.size() ) );
 
         if ( slot->_bAccepting.load( std::memory_order_acquire ) == false )
             return; // 지은 씬(중간에 멈춘 부분 씬 포함)은 여기서 소멸하며 정리된다
@@ -527,11 +527,11 @@ namespace sw
         }
         slot->_bReady.store( true, std::memory_order_release );
         if ( bSuccess )
-            SW_LOG_TRACE_ID( "SceneSubsystem.AsyncLoadTaskCompleted", "Async load task completed for '%#'", pathStr );
+            SW_LOG_TRACE_ID( "SceneSubsystem.AsyncLoadTaskCompleted", "Async load task completed for '%#'", pathString );
         else if ( bSuperseded )
-            SW_LOG_TRACE_ID( "SceneSubsystem.AsyncLoadTaskSuperseded", "Async load task for '%#' stopped - a different scene was requested", pathStr );
+            SW_LOG_TRACE_ID( "SceneSubsystem.AsyncLoadTaskSuperseded", "Async load task for '%#' stopped - a different scene was requested", pathString );
         else
-            SW_LOG_ERROR_ID( "SceneSubsystem.AsyncLoadTaskFailed", "Async load task failed for '%#'", pathStr );
+            SW_LOG_ERROR_ID( "SceneSubsystem.AsyncLoadTaskFailed", "Async load task failed for '%#'", pathString );
     }
 
     void SceneSubsystem::waitForPendingLoad() const

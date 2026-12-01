@@ -51,18 +51,18 @@ namespace sw
         stopWatching();
     }
 
-    bool LinuxFileWatcher::startWatching( const DiskPath& directoryPath, ScanDepth depth )
+    bool LinuxFileWatcher::startWatching( const DiskPath& folderPath, ScanDepth depth )
     {
         if ( _bIsWatching.load( std::memory_order_relaxed ) == true )
         {
-            SW_LOG_ERROR_ID( "LinuxFileWatcher.AlreadyWatchingStopBefore", "Already watching %# - stop it before watching %#", _directoryPath.c_str(), directoryPath.c_str() );
+            SW_LOG_ERROR_ID( "LinuxFileWatcher.AlreadyWatchingStopBefore", "Already watching %# - stop it before watching %#", _folderPath.c_str(), folderPath.c_str() );
             return false;
         }
         stopWatching(); // 워커가 오류로 끝났으면 남은 fd · 스레드를 거둔다
 
-        if ( FileUtil::isDirectory( directoryPath ) == false )
+        if ( FileUtil::isFolder( folderPath ) == false )
         {
-            SW_LOG_ERROR_ID( "LinuxFileWatcher.DirectoryDoesNotExist", "Directory does not exist: %#", directoryPath.c_str() );
+            SW_LOG_ERROR_ID( "LinuxFileWatcher.DirectoryDoesNotExist", "Directory does not exist: %#", folderPath.c_str() );
             return false;
         }
 
@@ -82,21 +82,21 @@ namespace sw
             return false;
         }
 
-        _directoryPath = directoryPath;
-        _depth         = depth;
+        _folderPath = folderPath;
+        _depth      = depth;
 
-        const WatchAddResult addResult = _depth == ScanDepth::Recursive ? addWatchRecursive( _directoryPath, nullptr ) : addWatchDirectory( _directoryPath, nullptr );
+        const WatchAddResult addResult = _depth == ScanDepth::Recursive ? addWatchRecursive( _folderPath, nullptr ) : addWatchFolder( _folderPath, nullptr );
         if ( addResult == WatchAddResult::LimitReached )
         {
             // 일부만 보는 감시는 그 아래 변경을 조용히 놓친다. 감시를 걸지 않고 이유를 알린다(감시 창구는 mtime 폴링으로 바꾸지 않는다).
-            SW_LOG_ERROR_ID( "LinuxFileWatcher.WatchLimitReached", "inotify watch limit reached while watching %# - raise /proc/sys/fs/inotify/max_user_watches", _directoryPath.c_str() );
+            SW_LOG_ERROR_ID( "LinuxFileWatcher.WatchLimitReached", "inotify watch limit reached while watching %# - raise /proc/sys/fs/inotify/max_user_watches", _folderPath.c_str() );
             stopWatching();
             return false;
         }
         if ( addResult == WatchAddResult::Failed )
         {
             // 하위 폴더의 실패(그 사이 지워짐)는 넘어간다. 여기에 오는 것은 루트조차 걸지 못한 경우뿐이라 감시 자체가 성립하지 않는다.
-            SW_LOG_ERROR_ID( "LinuxFileWatcher.InotifyAddWatchFailed", "inotify_add_watch failed for root (%#): %#", _directoryPath.c_str(), strerror( errno ) );
+            SW_LOG_ERROR_ID( "LinuxFileWatcher.InotifyAddWatchFailed", "inotify_add_watch failed for root (%#): %#", _folderPath.c_str(), strerror( errno ) );
             stopWatching();
             return false;
         }
@@ -104,7 +104,7 @@ namespace sw
         _bIsWatching  = true;
         _workerThread = sw::thread( DevToolsThreadAccess::getKey(), &LinuxFileWatcher::workerThreadMain, this, Memory::getCurrentMemoryTag() );
 
-        SW_LOG_INFO_ID( "LinuxFileWatcher.StartedWatchingDirectory", "Started watching directory: %#", _directoryPath.c_str() );
+        SW_LOG_INFO_ID( "LinuxFileWatcher.StartedWatchingDirectory", "Started watching directory: %#", _folderPath.c_str() );
         return true;
     }
 
@@ -230,7 +230,7 @@ namespace sw
             SW_LOG_WARNING_ID( "LinuxFileWatcher.InotifyQueueOverflowEmitting", "inotify queue overflow — emitting synthetic rescan event." );
             if ( resyncWatches() == false )
                 return false;
-            pushRelativeChange( FileWatcherAction::Modified, _directoryPath, {} );
+            pushRelativeChange( FileWatcherAction::Modified, _folderPath, {} );
             return true;
         }
 
@@ -247,7 +247,7 @@ namespace sw
         {
             removeWatch( watchDescriptor );
             // 하위 폴더가 사라지는 것은 평범한 변경이지만, 루트가 사라지면 이 뒤로 아무 변경도 오지 않는다.
-            if ( watchedDir == _directoryPath )
+            if ( watchedDir == _folderPath )
             {
                 reportWatchLost( "the watched root directory was deleted or moved" );
                 return false;
@@ -260,10 +260,10 @@ namespace sw
 
         // 옮겨 온 폴더도 새 폴더다(IN_MOVED_TO 는 안의 하위 폴더를 알리지 않는다). 옮겨 간 폴더의 watch 는 inode 를 따라가 옛 경로로 사건을 내므로 뗀다 —
         // 트리 안의 다른 자리로 옮겼으면 IN_MOVED_TO 가 새 경로로 다시 건다.
-        const bool bDirectory = ( mask & IN_ISDIR ) != 0 && _depth == ScanDepth::Recursive;
-        if ( bDirectory && ( mask & IN_MOVED_FROM ) )
+        const bool bFolder = ( mask & IN_ISDIR ) != 0 && _depth == ScanDepth::Recursive;
+        if ( bFolder && ( mask & IN_MOVED_FROM ) )
             removeWatchTree( watchedDir.join( name ) );
-        if ( bDirectory && ( mask & ( IN_CREATE | IN_MOVED_TO ) ) )
+        if ( bFolder && ( mask & ( IN_CREATE | IN_MOVED_TO ) ) )
         {
             const DiskPath childDir = watchedDir.join( name );
             if ( addWatchRecursive( childDir, nullptr ) == WatchAddResult::LimitReached )
@@ -286,16 +286,16 @@ namespace sw
         return true;
     }
 
-    LinuxFileWatcher::WatchAddResult LinuxFileWatcher::addWatchRecursive( const DiskPath& directoryPath, vector<int32>* pOutListWatchDescriptor )
+    LinuxFileWatcher::WatchAddResult LinuxFileWatcher::addWatchRecursive( const DiskPath& folderPath, vector<int32>* pOutListWatchDescriptor )
     {
-        const WatchAddResult rootResult = addWatchDirectory( directoryPath, pOutListWatchDescriptor );
+        const WatchAddResult rootResult = addWatchFolder( folderPath, pOutListWatchDescriptor );
         if ( rootResult != WatchAddResult::Added )
             return rootResult;
 
         bool bLimitReached = false;
-        (void)FileUtil::forEachDirectoryEntry( directoryPath, ScanDepth::Recursive, [this, &bLimitReached, pOutListWatchDescriptor]( const DirectoryEntry& entry )
+        (void)FileUtil::forEachFolderEntry( folderPath, ScanDepth::Recursive, [this, &bLimitReached, pOutListWatchDescriptor]( const FolderEntry& entry )
         {
-            if ( entry._bDirectory && addWatchDirectory( entry.makePath(), pOutListWatchDescriptor ) == WatchAddResult::LimitReached )
+            if ( entry._bFolder && addWatchFolder( entry.makePath(), pOutListWatchDescriptor ) == WatchAddResult::LimitReached )
                 bLimitReached = true;
             return bLimitReached == false; // 한도를 넘긴 순간부터 전부 실패한다 — 더 걸지 않는다
         } );
@@ -303,32 +303,32 @@ namespace sw
         return bLimitReached ? WatchAddResult::LimitReached : WatchAddResult::Added;
     }
 
-    LinuxFileWatcher::WatchAddResult LinuxFileWatcher::addWatchDirectory( const DiskPath& directoryPath, vector<int32>* pOutListWatchDescriptor )
+    LinuxFileWatcher::WatchAddResult LinuxFileWatcher::addWatchFolder( const DiskPath& folderPath, vector<int32>* pOutListWatchDescriptor )
     {
         // 이미 보는 inode 면 그 wd 가 돌아온다(inotify_add_watch(2)) — 옮겨진 폴더의 경로를 여기서 지금 것으로 고친다.
-        const int32 wd = inotify_add_watch( _inotifyFd, directoryPath.c_str(), kInotifyMask );
+        const int32 wd = inotify_add_watch( _inotifyFd, folderPath.c_str(), kInotifyMask );
         if ( wd < 0 )
         {
             if ( errno == ENOSPC )
                 return WatchAddResult::LimitReached;
             // 걸기 전에 지워진 폴더(ENOENT)는 평범하다 — 그 지움은 부모 watch 가 알린다.
-            SW_LOG_TRACE_ID( "LinuxFileWatcher.InotifyAddWatchFailed2", "inotify_add_watch failed (%#): %#", directoryPath.c_str(), strerror( errno ) );
+            SW_LOG_TRACE_ID( "LinuxFileWatcher.InotifyAddWatchFailed2", "inotify_add_watch failed (%#): %#", folderPath.c_str(), strerror( errno ) );
             return WatchAddResult::Failed;
         }
 
         ScopedLock<mutex> lock{ _watchMutex };
-        _mapWatchDescriptorToPath[wd] = directoryPath;
+        _mapWatchDescriptorToPath[wd] = folderPath;
         if ( pOutListWatchDescriptor != nullptr )
             pOutListWatchDescriptor->push_back( wd );
         return WatchAddResult::Added;
     }
 
-    void LinuxFileWatcher::removeWatchTree( const DiskPath& directoryPath )
+    void LinuxFileWatcher::removeWatchTree( const DiskPath& folderPath )
     {
         ScopedLock<mutex> lock{ _watchMutex };
         for ( auto it = _mapWatchDescriptorToPath.begin(); it != _mapWatchDescriptorToPath.end(); )
         {
-            if ( PathText::isPathUnderRoot( directoryPath.str(), it->second.str(), RootInclusion::IncludeRoot ) == false )
+            if ( PathText::isPathUnderRoot( folderPath.str(), it->second.str(), RootInclusion::IncludeRoot ) == false )
             {
                 ++it;
                 continue;
@@ -343,7 +343,7 @@ namespace sw
         if ( _depth == ScanDepth::TopOnly )
             return true;
         vector<int32> listLiveWatchDescriptor;
-        if ( addWatchRecursive( _directoryPath, &listLiveWatchDescriptor ) == WatchAddResult::LimitReached )
+        if ( addWatchRecursive( _folderPath, &listLiveWatchDescriptor ) == WatchAddResult::LimitReached )
         {
             reportWatchLost( "the inotify watch limit was reached (/proc/sys/fs/inotify/max_user_watches) - folders below it would not be watched" );
             return false;
@@ -374,15 +374,15 @@ namespace sw
         _mapWatchDescriptorToPath.erase( it );
     }
 
-    void LinuxFileWatcher::pushRelativeChange( FileWatcherAction action, const DiskPath& absoluteDirectory, string_view name )
+    void LinuxFileWatcher::pushRelativeChange( FileWatcherAction action, const DiskPath& absoluteFolder, string_view name )
     {
-        // inotify 는 watch 를 건 디렉터리를 기준으로 이름을 준다. 소비자는 `_directory` 와 `_filename` 을 이어 붙여 쓰므로
+        // inotify 는 watch 를 건 디렉터리를 기준으로 이름을 준다. 소비자는 `_folder` 와 `_filename` 을 이어 붙여 쓰므로
         // (감시 루트 기준 상대 경로) 여기서 루트 기준으로 되돌린다.
-        const string absoluteFile = absoluteDirectory.join( name ).str();
+        const string absoluteFile = absoluteFolder.join( name ).str();
         string       relative;
-        const bool   bUnderRoot = PathText::tryMakePathUnderRoot( _directoryPath.str(), absoluteFile, relative );
+        const bool   bUnderRoot = PathText::tryMakePathUnderRoot( _folderPath.str(), absoluteFile, relative );
 
         // 상한 · 넘침 표시 · 연속 중복 합치기는 FileWatcher::pushChange 가 한다.
-        pushChange( action, _directoryPath.str(), bUnderRoot ? string_view{ relative } : name );
+        pushChange( action, _folderPath.str(), bUnderRoot ? string_view{ relative } : name );
     }
 } // namespace sw

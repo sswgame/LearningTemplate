@@ -204,11 +204,11 @@ namespace sw::editor
                         GameObjectManager* pManager = EditorSelfTestProbe::getActiveManager( context );
                         if ( pManager == nullptr )
                             return test::TestStep::Done;
-                        GameObject* pObj = pManager->createGameObject( hashed_string( "EditorSelfTestTagged" ) );
-                        if ( context.expect( pObj != nullptr, "could not create the probe object" ) == false )
+                        GameObject* pObject = pManager->createGameObject( hashed_string( "EditorSelfTestTagged" ) );
+                        if ( context.expect( pObject != nullptr, "could not create the probe object" ) == false )
                             return test::TestStep::Done;
-                        pObj->addTag( TagID::request( "SwSelfTest.Child" ) );
-                        probe._objectID = pObj->getObjectID();
+                        pObject->addTag( TagID::request( "SwSelfTest.Child" ) );
+                        probe._objectID = pObject->getObjectID();
                     }
                     else
                     {
@@ -259,9 +259,9 @@ namespace sw::editor
                             pHierarchy->setFilterText( "" );
                             for ( uint32 rowIndex = 0; rowIndex < kRootCount; ++rowIndex )
                             {
-                                GameObject* pObj = pManager->createGameObject( hashed_string( "EditorSelfTestRow" ) );
-                                if ( pObj != nullptr )
-                                    probe._listObjectID.push_back( pObj->getObjectID() );
+                                GameObject* pObject = pManager->createGameObject( hashed_string( "EditorSelfTestRow" ) );
+                                if ( pObject != nullptr )
+                                    probe._listObjectID.push_back( pObject->getObjectID() );
                             }
                             (void)context.expect( probe._listObjectID.size() == kRootCount, "could not create the probe rows" );
                             return test::TestStep::Continue;
@@ -406,9 +406,9 @@ namespace sw::editor
                     if ( command.ElemCount == 0 || command.GetTexID() != textureID )
                         continue;
                     ImVec4 rect{ MathUtil::kMaxFloat, MathUtil::kMaxFloat, -MathUtil::kMaxFloat, -MathUtil::kMaxFloat };
-                    for ( uint32 elemIndex = 0; elemIndex < command.ElemCount; ++elemIndex )
+                    for ( uint32 elementIndex = 0; elementIndex < command.ElemCount; ++elementIndex )
                     {
-                        const ImDrawIdx  vertexIndex = pDrawList->IdxBuffer[static_cast<int32>( command.IdxOffset + elemIndex )];
+                        const ImDrawIdx  vertexIndex = pDrawList->IdxBuffer[static_cast<int32>( command.IdxOffset + elementIndex )];
                         const ImDrawVert vertex      = pDrawList->VtxBuffer[static_cast<int32>( command.VtxOffset + vertexIndex )];
                         rect.x                       = MathUtil::min( rect.x, vertex.pos.x );
                         rect.y                       = MathUtil::min( rect.y, vertex.pos.y );

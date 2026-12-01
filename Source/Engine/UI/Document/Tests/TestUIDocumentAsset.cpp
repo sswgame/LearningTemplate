@@ -207,7 +207,7 @@ SW_TEST_CASE( UIDocumentTest, WritingTheNameMovesItInTheTree )
     TextWidget*         pText = document.find<TextWidget>( "Old" );
     const PropertyInfo* pName = TextWidget::StaticType()->findPropertyInHierarchy( hashed_string( "_name" ) );
     SW_REQUIRE_TRUE( pText != nullptr && pName != nullptr );
-    *pName->getValuePtr<hashed_string>( pText ) = hashed_string( "New" );
+    *pName->getValuePointer<hashed_string>( pText ) = hashed_string( "New" );
     pText->notifyPropertyWritten( *pName );
     SW_EXPECT_NULL( document.find<TextWidget>( "Old" ) );
     SW_EXPECT_TRUE( document.find<TextWidget>( "New" ) == pText );

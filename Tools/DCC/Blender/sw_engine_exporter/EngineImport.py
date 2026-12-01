@@ -40,8 +40,8 @@ def makeImportCommand(appPath: str) -> tuple[list[str], str]:
 
 def startImport(appPath: str) -> subprocess.Popen:
     """임포트를 띄웁니다(기다리지 않는다 — Blender UI 를 막지 않는다). 끝은 `pollImport` 로 본다."""
-    listArgument, workingDirectory = makeImportCommand(appPath)
-    return subprocess.Popen(listArgument, cwd=workingDirectory, stdout=subprocess.PIPE, stderr=subprocess.STDOUT, text=True,
+    listArgument, workingFolder = makeImportCommand(appPath)
+    return subprocess.Popen(listArgument, cwd=workingFolder, stdout=subprocess.PIPE, stderr=subprocess.STDOUT, text=True,
                             encoding="utf-8", errors="replace")
 
 

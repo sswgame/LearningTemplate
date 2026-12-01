@@ -37,17 +37,17 @@ namespace
     };
 
     /** @brief @p text 의 @p pos 에서 공백을 건너뛰고 문자열 리터럴 하나를 읽습니다. 리터럴이 아니면 false 입니다. */
-    bool readLiteral( string_view text, size_t& inoutPos, string& outValue )
+    bool readLiteral( string_view text, size_t& inoutPosition, string& outValue )
     {
-        while ( inoutPos < text.size() && ( text[inoutPos] == ' ' || text[inoutPos] == '\t' || text[inoutPos] == '\r' || text[inoutPos] == '\n' ) )
-            ++inoutPos;
-        if ( inoutPos >= text.size() || text[inoutPos] != '"' )
+        while ( inoutPosition < text.size() && ( text[inoutPosition] == ' ' || text[inoutPosition] == '\t' || text[inoutPosition] == '\r' || text[inoutPosition] == '\n' ) )
+            ++inoutPosition;
+        if ( inoutPosition >= text.size() || text[inoutPosition] != '"' )
             return false;
-        const size_t end = text.find( '"', inoutPos + 1 );
+        const size_t end = text.find( '"', inoutPosition + 1 );
         if ( end == string_view::npos )
             return false;
-        outValue = string( text.substr( inoutPos + 1, end - inoutPos - 1 ) );
-        inoutPos = end + 1;
+        outValue      = string( text.substr( inoutPosition + 1, end - inoutPosition - 1 ) );
+        inoutPosition = end + 1;
         return true;
     }
 

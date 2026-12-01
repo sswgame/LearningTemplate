@@ -106,7 +106,7 @@ namespace sw
         string _shaderPath{};
         bool   _bCullBack{ false }; ///< 메시를 그리는 패스가 후면 컬링을 쓰는지(풀스크린은 false)
         bool   _bDepthWrite{ false };
-        bool   _bBlend{ false }; ///< 프리멀티플라이 알파 블렌드(색 One / InvSrcAlpha)입니다.
+        bool   _bBlend{ false }; ///< 프리멀티플라이 알파 블렌드(색 One / InvSourceAlpha)입니다.
 
         /** @brief 이 프로그램을 @p colorFormat 타깃에 그리는 PSO 의 서술입니다(진입점은 스테이지 기본값, define 없음 — 쿠커가 그 한 벌만 굽는다). @p bDepthTest 는 패스가 깊이 첨부를 선언했는지다. */
         [[nodiscard]] RHIPipelineStateDesc makePSODesc( RHIFormat colorFormat, bool bDepthTest ) const;

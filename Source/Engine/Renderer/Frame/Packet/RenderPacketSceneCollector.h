@@ -36,7 +36,7 @@ namespace sw
     {
         RenderViewSettings _settings{};
         float4x4           _viewProj{};
-        float3             _cameraPos{};
+        float3             _cameraPosition{};
         RHITextureHandle   _outputRenderTarget{ 0 }; ///< 0 이면 렌더러의 기본 출력(백버퍼 · Present 캡처)
         uint32             _width{ 0 };
         uint32             _height{ 0 };

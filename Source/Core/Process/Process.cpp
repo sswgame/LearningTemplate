@@ -186,15 +186,15 @@ namespace sw
 {
     bool Process::takeBufferedLine( string& inoutBuffer, bool bEndOfStream, string& outLine )
     {
-        const size_t newlinePos = inoutBuffer.find_first_of( "\r\n" );
-        if ( newlinePos == string::npos )
+        const size_t newlinePosition = inoutBuffer.find_first_of( "\r\n" );
+        if ( newlinePosition == string::npos )
             return false;
-        const bool bCarriageReturnAtEnd = inoutBuffer[newlinePos] == '\r' && newlinePos + 1 == inoutBuffer.length();
+        const bool bCarriageReturnAtEnd = inoutBuffer[newlinePosition] == '\r' && newlinePosition + 1 == inoutBuffer.length();
         if ( bCarriageReturnAtEnd && bEndOfStream == false )
             return false; // 다음 조각이 \n 이면 CRLF 다 — 기다린다
-        outLine          = inoutBuffer.substr( 0, newlinePos );
-        const bool bCrLf = inoutBuffer[newlinePos] == '\r' && newlinePos + 1 < inoutBuffer.length() && inoutBuffer[newlinePos + 1] == '\n';
-        inoutBuffer.erase( 0, newlinePos + ( bCrLf ? 2 : 1 ) );
+        outLine          = inoutBuffer.substr( 0, newlinePosition );
+        const bool bCrLf = inoutBuffer[newlinePosition] == '\r' && newlinePosition + 1 < inoutBuffer.length() && inoutBuffer[newlinePosition + 1] == '\n';
+        inoutBuffer.erase( 0, newlinePosition + ( bCrLf ? 2 : 1 ) );
         return true;
     }
 

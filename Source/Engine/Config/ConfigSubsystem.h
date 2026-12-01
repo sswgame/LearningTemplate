@@ -175,12 +175,12 @@ namespace sw
             const AbsolutePath resolvedPath         = resolveConfigPath( filePath );
             const AbsolutePath resolvedOverridePath = overridePath.empty() ? AbsolutePath{} : resolveConfigPath( overridePath );
             const AbsolutePath resolvedQualityPath  = qualityTier.empty() ? AbsolutePath{} : resolveConfigPath( qualityPath );
-            string             jsonStr;
+            string             jsonString;
             string             label;
-            const ReadResult   read = readLayeredFile( resolvedPath, resolvedOverridePath, resolvedQualityPath, qualityTier, jsonStr, label );
+            const ReadResult   read = readLayeredFile( resolvedPath, resolvedOverridePath, resolvedQualityPath, qualityTier, jsonString, label );
             if ( read != ReadResult::Read )
                 return read; // 없으면 Missing, 틀리면 Invalid(이유는 읽기 · 합치기가 오류로 남겼다)
-            if ( loadConfigFromDetachedText<T>( jsonStr, label.c_str() ) == false )
+            if ( loadConfigFromDetachedText<T>( jsonString, label.c_str() ) == false )
                 return ReadResult::Invalid;
             _mapSource[getConfigKey<T>()] = HotReloadKind{ resolvedPath, resolvedOverridePath, resolvedQualityPath, qualityTier, T::StaticType()->_name,
                                                            SW_DEV_ONLY_FUNCTION( &ConfigSubsystem::reloadFromSource<T> ) }; // 배포는 다시 읽지 않는다
@@ -246,12 +246,12 @@ namespace sw
          * @details 이미 같은 타입이 있으면(호스트 자리 포함) 그 객체에 값으로 덮어쓴다 — 서비스 표가 쥔 주소가 바뀌지 않는다.
          */
         template <typename T>
-        [[nodiscard]] bool loadConfigFromDetachedText( const string& jsonStr, const utf8* pSourceLabel = "json" )
+        [[nodiscard]] bool loadConfigFromDetachedText( const string& jsonString, const utf8* pSourceLabel = "json" )
         {
             static_assert( std::is_base_of_v<IConfig, T>, "T must inherit from IConfig" );
 
             unique_ptr<T> newConfig = make_unique<T>();
-            if ( readConfigJSON( *newConfig, jsonStr, pSourceLabel ) == false )
+            if ( readConfigJSON( *newConfig, jsonString, pSourceLabel ) == false )
                 return false;
             const uint32 key  = getConfigKey<T>();
             auto         iter = _mapConfig.find( key );
@@ -283,13 +283,13 @@ namespace sw
         {
             if ( source.isBaked() == false )
                 return loadConfigFile<T>( source.getPath(), source.getOverridePath(), source.getQualityTiers(), source.getQualityTier() );
-            string jsonStr = source.getBakedJSON();
-            if ( source.getBakedOverrideJSON() != nullptr && applyOverride( string( jsonStr ), source.getBakedOverrideJSON(), "baked_config override", jsonStr ) == false )
+            string jsonString = source.getBakedJSON();
+            if ( source.getBakedOverrideJSON() != nullptr && applyOverride( string( jsonString ), source.getBakedOverrideJSON(), "baked_config override", jsonString ) == false )
                 return ReadResult::Invalid;
             if ( source.getQualityTier().empty() == false &&
-                 applyQualityTier( string( jsonStr ), source.getQualityTiers(), source.getQualityTier(), "baked_config render quality", jsonStr ) == false )
+                 applyQualityTier( string( jsonString ), source.getQualityTiers(), source.getQualityTier(), "baked_config render quality", jsonString ) == false )
                 return ReadResult::Invalid;
-            return loadConfigFromDetachedText<T>( jsonStr, "baked_config" ) ? ReadResult::Read : ReadResult::Invalid;
+            return loadConfigFromDetachedText<T>( jsonString, "baked_config" ) ? ReadResult::Read : ReadResult::Invalid;
         }
 
         /**
@@ -340,11 +340,11 @@ namespace sw
         [[nodiscard]] static ReadResult readConfigFile( T& outConfig, const DiskPath& path )
         {
             // 표에 등록하지 않으므로 IConfig 가 아니어도 된다(리플렉션 StaticType 만 쓴다) — 에디터 테마 · 패널 파일 같은 값 형식도 읽는다.
-            string           jsonStr;
-            const ReadResult read = FileUtil::readOptionalTextFile( path, jsonStr );
+            string           jsonString;
+            const ReadResult read = FileUtil::readOptionalTextFile( path, jsonString );
             if ( read != ReadResult::Read )
                 return read; // 없으면 Missing, 틀리면 Invalid(이유는 읽기가 오류로 남겼다)
-            if ( readConfigJSON( outConfig, jsonStr, path.c_str() ) == false )
+            if ( readConfigJSON( outConfig, jsonString, path.c_str() ) == false )
                 return ReadResult::Invalid;
             SW_LOG_INFO_ID( "ConfigSubsystem.ConfigLoadedSuccessfully", "Config loaded successfully from %#", path.c_str() );
             return ReadResult::Read;
@@ -378,11 +378,11 @@ namespace sw
         [[nodiscard]] static string makeSourceLabel( const utf8* pPath, const utf8* pSection );
         /** @brief `readConfig` 의 글 판입니다(테스트). */
         template <typename T>
-        [[nodiscard]] static expected<T> parseConfig( string_view jsonStr, const utf8* pSourceLabel )
+        [[nodiscard]] static expected<T> parseConfig( string_view jsonString, const utf8* pSourceLabel )
         {
             T config{};
             // 형식의 검사는 로그 대신 오류 값으로 돌려준다 — 형식 지정 `readConfigJSON` 은 검사 결과를 로그로 낸다.
-            if ( readConfigJSON( &config, *T::StaticType(), jsonStr, pSourceLabel ) == false )
+            if ( readConfigJSON( &config, *T::StaticType(), jsonString, pSourceLabel ) == false )
                 return unexpected( Error{ ErrorKind::InvalidArgument, "the config has an unknown key, a missing key or a bad value (the log names it)", pSourceLabel } );
             if constexpr ( HasConfigValidate<T>::value )
             {
@@ -398,7 +398,7 @@ namespace sw
          *          false 를 반환한다(첫 오류에서 멈추지 않는다. 한 번에 다 고치게 하려는 것이다). 설정이 아닌 리플렉션 타입(`EditorToolDefaults`)도 이 함수로 읽는다.
          *          구조체 필드 안의 모르는 키는 바깥 필드 이름과 본문으로 표시된다.
          */
-        [[nodiscard]] static bool readConfigJSON( void* pInstance, const TypeInfo& typeInfo, string_view jsonStr, const utf8* pSourceLabel );
+        [[nodiscard]] static bool readConfigJSON( void* pInstance, const TypeInfo& typeInfo, string_view jsonString, const utf8* pSourceLabel );
         /** @brief 설정 형식의 검사(@p pfnValidate)를 돌려 오류 값으로 돌려줍니다(`ValidationContext::toExpected`). 템플릿이 ValidationContext 정의를 끌어오지 않게 .cpp 에 둔다. */
         [[nodiscard]] static expected<void> validateConfig( const void* pConfig, void ( *pfnValidate )( const void*, ValidationContext& ), const utf8* pSourceLabel );
         /** @brief 설정 형식의 검사(@p pfnValidate)를 돌려 결과를 로그로 냅니다(`ValidationContext::report`). 오류가 없으면 true 입니다. */
@@ -421,11 +421,11 @@ namespace sw
          *          새 값에 읽고 검사까지 통과해야 @p outConfig 에 옮긴다(`StagedRead`). 틀린 칸에서 지면 @p outConfig 는 그대로다.
          */
         template <typename T>
-        [[nodiscard]] static bool readConfigJSON( T& outConfig, string_view jsonStr, const utf8* pSourceLabel )
+        [[nodiscard]] static bool readConfigJSON( T& outConfig, string_view jsonString, const utf8* pSourceLabel )
         {
-            return StagedRead::into( outConfig, [jsonStr, pSourceLabel]( T& staged )
+            return StagedRead::into( outConfig, [jsonString, pSourceLabel]( T& staged )
             {
-                if ( readConfigJSON( &staged, *T::StaticType(), jsonStr, pSourceLabel ) == false )
+                if ( readConfigJSON( &staged, *T::StaticType(), jsonString, pSourceLabel ) == false )
                     return false;
                 if constexpr ( HasConfigValidate<T>::value )
                     return reportConfigValidation( &staged, &ConfigSubsystem::callValidate<T>, pSourceLabel );
@@ -440,17 +440,17 @@ namespace sw
          *          따라가지 않는 옛 값이 된다. 두 값은 같은 직렬화기로 다시 써서 비교하므로 숫자와 색 표기 차이는 같다고 본다.
          */
         template <typename T>
-        [[nodiscard]] static bool collectDefaultEchoKeys( string_view jsonStr, vector<string>& outListKey )
+        [[nodiscard]] static bool collectDefaultEchoKeys( string_view jsonString, vector<string>& outListKey )
         {
             T loaded{};
-            if ( readConfigJSON( loaded, jsonStr, "default echo check" ) == false )
+            if ( readConfigJSON( loaded, jsonString, "default echo check" ) == false )
                 return false;
             const T defaultValue{};
-            return collectEqualKeys( &loaded, &defaultValue, *T::StaticType(), jsonStr, outListKey );
+            return collectEqualKeys( &loaded, &defaultValue, *T::StaticType(), jsonString, outListKey );
         }
 
-        /** @brief @p jsonStr 의 키마다 두 인스턴스의 그 필드가 같은 JSON 으로 쓰이면 @p outListKey 에 담습니다(`collectDefaultEchoKeys` 의 본체). */
-        [[nodiscard]] static bool collectEqualKeys( const void* pLeft, const void* pRight, const TypeInfo& typeInfo, string_view jsonStr, vector<string>& outListKey );
+        /** @brief @p jsonString 의 키마다 두 인스턴스의 그 필드가 같은 JSON 으로 쓰이면 @p outListKey 에 담습니다(`collectDefaultEchoKeys` 의 본체). */
+        [[nodiscard]] static bool collectEqualKeys( const void* pLeft, const void* pRight, const TypeInfo& typeInfo, string_view jsonString, vector<string>& outListKey );
 
     private:
         /** @brief 형식 없는 검사 함수 자리(`validateConfig` · `reportConfigValidation`)에 넘길 @p T 의 `validate` 입니다. */
@@ -498,15 +498,15 @@ namespace sw
             T* pExisting = manager.getConfig<T>();
             if ( pExisting == nullptr )
                 return false;
-            string jsonStr;
+            string jsonString;
             string label;
-            if ( readLayeredFile( source._resolvedPath, source._resolvedOverridePath, source._resolvedQualityPath, source._qualityTier, jsonStr, label ) != ReadResult::Read )
+            if ( readLayeredFile( source._resolvedPath, source._resolvedOverridePath, source._resolvedQualityPath, source._qualityTier, jsonString, label ) != ReadResult::Read )
             {
                 SW_LOG_WARNING_ID( "ConfigSubsystem.ConfigReloadCouldNot", "Config reload: could not read %#", source._resolvedPath.c_str() );
                 return false;
             }
             unique_ptr<T> reloaded = make_unique<T>();
-            if ( readConfigJSON( *reloaded, jsonStr, label.c_str() ) == false )
+            if ( readConfigJSON( *reloaded, jsonString, label.c_str() ) == false )
             {
                 SW_LOG_WARNING_ID( "Config.ReloadInvalid", "Config reload: %# is not valid - keeping the previous values", label.c_str() );
                 return false;

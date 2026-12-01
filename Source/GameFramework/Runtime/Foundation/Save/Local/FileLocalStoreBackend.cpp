@@ -18,15 +18,15 @@ namespace sw
 
 namespace sw
 {
-    FileLocalStoreBackend::FileLocalStoreBackend( const AbsolutePath& rootDirectory )
-        : _rootDirectory{ rootDirectory.join( {} ) }
+    FileLocalStoreBackend::FileLocalStoreBackend( const AbsolutePath& rootFolder )
+        : _rootFolder{ rootFolder.join( {} ) }
     {
-        (void)FileUtil::ensureDirectoryExists( _rootDirectory ); // 못 만들면 ensure 가 폴더와 이유를 남기고 뒤따르는 쓰기가 실패로 답한다
+        (void)FileUtil::ensureFolderExists( _rootFolder ); // 못 만들면 ensure 가 폴더와 이유를 남기고 뒤따르는 쓰기가 실패로 답한다
         vector<AbsolutePath> listTempPath;
-        (void)FileUtil::forEachDirectoryEntry( _rootDirectory, ScanDepth::Recursive, [&listTempPath]( const DirectoryEntry& entry )
+        (void)FileUtil::forEachFolderEntry( _rootFolder, ScanDepth::Recursive, [&listTempPath]( const FolderEntry& entry )
         {
             // 쓴 프로세스가 살아 있는 임시 파일은 다른 인스턴스가 쓰는 중이다 — 지우지 않는다
-            if ( entry._bDirectory == false && entry._path.find( kLocalSlotTempMarker ) != string_view::npos && FileUtil::isAbandonedWriteTemp( FileUtil::toDiskPath( entry._path ) ) )
+            if ( entry._bFolder == false && entry._path.find( kLocalSlotTempMarker ) != string_view::npos && FileUtil::isAbandonedWriteTemp( FileUtil::toDiskPath( entry._path ) ) )
                 listTempPath.push_back( entry.makePath() );
             return true;
         } );
@@ -77,12 +77,12 @@ namespace sw
     LocalStoreResult FileLocalStoreBackend::listSlots( const string& groupPrefix, vector<LocalSlotInfo>& outListSlotInfo )
     {
         const size_t           firstIndex   = outListSlotInfo.size();
-        const size_t           rootSize     = _rootDirectory.str().size() + 1;
+        const size_t           rootSize     = _rootFolder.str().size() + 1;
         const string           extension    = kSlotExtension;
         vector<LocalSlotInfo>& listSlotInfo = outListSlotInfo;
-        const bool             bListed      = FileUtil::forEachDirectoryEntry( _rootDirectory, ScanDepth::Recursive, [&]( const DirectoryEntry& entry )
+        const bool             bListed      = FileUtil::forEachFolderEntry( _rootFolder, ScanDepth::Recursive, [&]( const FolderEntry& entry )
                          {
-            const bool bSlotFile = entry._bDirectory == false && entry._path.size() > rootSize + extension.size() &&
+            const bool bSlotFile = entry._bFolder == false && entry._path.size() > rootSize + extension.size() &&
                                    entry._path.substr( entry._path.size() - extension.size() ) == extension;
             if ( bSlotFile == false )
                 return true;
@@ -109,6 +109,6 @@ namespace sw
     {
         StringBuilder<constant::buffer::kMax256> slotFile;
         slotFile.appendFormat( "%#%#", slot, kSlotExtension );
-        return _rootDirectory.join( slotFile.view() );
+        return _rootFolder.join( slotFile.view() );
     }
 } // namespace sw

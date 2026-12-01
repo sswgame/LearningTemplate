@@ -242,22 +242,22 @@ namespace sw
              * @details 네이티브 bindless 백엔드는 인덱스가 이미 MaterialCB 에 있어 걸 필요가 없지만, 같은 번호가 머티리얼 데이터에 들어가 있어 검사는 네 백엔드 모두 한다.
              *          씬 배치는 네이티브에서 칸이 비어 있어 nullptr 을 넘기고, 검사는 사본을 배치에 얹는 자리(`GPUScene::upload`)가 한다.
              */
-            static void bindMaterialTextures( IRHIPassCommandList& cmd, bool bNativeBindless, const RHITextureSRVIndex* pMaterialTexSRV,
+            static void bindMaterialTextures( IRHIPassCommandList& cmd, bool bNativeBindless, const RHITextureSRVIndex* pMaterialTextureSRV,
                                               const BindlessIndexCheckSite* pIndexCheck, bool bCheckIndex )
             {
-                if ( pMaterialTexSRV == nullptr )
+                if ( pMaterialTextureSRV == nullptr )
                     return;
                 static const hashed_string s_materialTextureName{ "MaterialTexture" };
-                for ( uint32 texIndex = 0; texIndex < shaderslot::kMaterialTextureCount; ++texIndex )
+                for ( uint32 textureIndex = 0; textureIndex < shaderslot::kMaterialTextureCount; ++textureIndex )
                 {
-                    validateIndex( pIndexCheck, bCheckIndex, pMaterialTexSRV[texIndex], s_materialTextureName, texIndex );
+                    validateIndex( pIndexCheck, bCheckIndex, pMaterialTextureSRV[textureIndex], s_materialTextureName, textureIndex );
                 }
                 if ( bNativeBindless )
                     return;
-                for ( uint32 texIndex = 0; texIndex < shaderslot::kMaterialTextureCount; ++texIndex )
+                for ( uint32 textureIndex = 0; textureIndex < shaderslot::kMaterialTextureCount; ++textureIndex )
                 {
-                    if ( pMaterialTexSRV[texIndex] != kInvalidDescriptorIndex )
-                        (void)cmd.bindTextureParameter( RHITextureParameter::materialSlot( texIndex ), pMaterialTexSRV[texIndex] ); // 서수는 이미 머티리얼 데이터에 있다
+                    if ( pMaterialTextureSRV[textureIndex] != kInvalidDescriptorIndex )
+                        (void)cmd.bindTextureParameter( RHITextureParameter::materialSlot( textureIndex ), pMaterialTextureSRV[textureIndex] ); // 서수는 이미 머티리얼 데이터에 있다
                 }
             }
 
@@ -296,7 +296,7 @@ namespace sw
                                               RHIBufferSRVIndex             engineCbIndex,
                                               RHIBufferSRVIndex             materialCb,
                                               bool                          bNativeBindless,
-                                              const RHITextureSRVIndex*     pMaterialTexSRV,
+                                              const RHITextureSRVIndex*     pMaterialTextureSRV,
                                               bool                          bEngineCbUpToDate,
                                               bool                          bResourcesUpToDate,
                                               const BindlessIndexCheckSite* pIndexCheck )
@@ -312,7 +312,7 @@ namespace sw
         if ( bUploadEngineCb )
             Internal::uploadEngineConstantBuffer( cmd, layout, registry, values, engineCb, pIndexCheck, bCheckIndex );
         Internal::bindReservedConstantBuffers( cmd, layout, engineCbIndex, materialCb, pIndexCheck, bCheckIndex );
-        Internal::bindMaterialTextures( cmd, bNativeBindless, pMaterialTexSRV, pIndexCheck, bCheckIndex );
+        Internal::bindMaterialTextures( cmd, bNativeBindless, pMaterialTextureSRV, pIndexCheck, bCheckIndex );
 
         // 3) 등록 내용이 그대로면 이미 걸린 것과 같은 자원을 다시 거는 셈이라 건너뛴다(같은 패스 안의 두 번째
         //    드로우부터가 대부분 그렇다). 백엔드도 값이 같으면 더럽힘 표시를 안 하지만, 여기서 끊으면

@@ -156,7 +156,7 @@ namespace sw
         , _bodyAxisX{ 1.0f, 0.0f }
         , _sweepOrigin{}
         , _frameFromCenter{}
-        , _bodyOffsetPos{}
+        , _bodyOffsetPosition{}
         , _bodyHalfExtents{}
         , _bodyLayerName{}
         , _bodyLayer{ 0 }
@@ -195,7 +195,7 @@ namespace sw
         // 행렬 행의 XY 가 로컬 X · Y 의 월드 방향 × 배율이다 — 방향은 축, 길이는 반 크기에 곱한다.
         using Internal            = BoxCollider2DComponentInternal;
         const float4x4     world  = getWorldMatrix();
-        const float3       center = float3::transform( float3{ _offsetPos._x, _offsetPos._y, 0.0f }, world );
+        const float3       center = float3::transform( float3{ _offsetPosition._x, _offsetPosition._y, 0.0f }, world );
         float32            scaleX = 0.0f;
         float32            scaleY = 0.0f;
         BoxCollider2DShape shape;
@@ -312,7 +312,7 @@ namespace sw
         const bool bRebuild          = consumeRebuild();
         // 바디는 이 컴포넌트만 지운다(씬을 내릴 때는 `ScenePhysicsSubsystem::onSceneCleared` 가 먼저 놓게 한다) — 프레임마다 백엔드에 묻지 않고 Debug 에서만 확인한다.
         SW_ASSERT( _body.isValid() == false || pScene->isBodyValid( _body ) );
-        const bool bSameInput = _body.isValid() && bTransformChanged == false && bTeleported == false && bRebuild == false && _bodyOffsetPos == _offsetPos &&
+        const bool bSameInput = _body.isValid() && bTransformChanged == false && bTeleported == false && bRebuild == false && _bodyOffsetPosition == _offsetPosition &&
                                 _bodyHalfExtents == _halfExtents && _bodyLayerName == _layer && _bBodyTrigger == _bTrigger;
         if ( bSameInput )
         {
@@ -323,7 +323,7 @@ namespace sw
         }
 
         BoxCollider2DShape shape   = getWorldShape();
-        _bodyOffsetPos             = _offsetPos;
+        _bodyOffsetPosition        = _offsetPosition;
         _bodyHalfExtents           = _halfExtents;
         shape._halfExtents         = float2{ MathUtil::max( shape._halfExtents._x, BoxCollider2DComponentInternal::kMinHalfExtent ),
                                      MathUtil::max( shape._halfExtents._y, BoxCollider2DComponentInternal::kMinHalfExtent ) };

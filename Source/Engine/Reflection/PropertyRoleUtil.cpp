@@ -124,7 +124,7 @@ namespace sw
         const bool                              bBlendUnavailable = pBlend == nullptr || instance.get() == nullptr || from.get() == nullptr || to.get() == nullptr;
         if ( bBlendUnavailable )
             return false;
-        return pBlend( from.get(), to.get(), alpha, prop.getRawPtr( instance.get() ) );
+        return pBlend( from.get(), to.get(), alpha, prop.getRawPointer( instance.get() ) );
     }
 
     void PropertyRoleUtil::blendProperties( const TypeInfo& type, const ObjectAddress from, const ObjectAddress to, const float32 alpha, const MutableObjectAddress out )
@@ -133,7 +133,7 @@ namespace sw
         {
             const PropertyRoleUtilInternal::BlendFn pBlend = PropertyRoleUtilInternal::findBlend( prop );
             if ( pBlend != nullptr )
-                (void)pBlend( prop.getRawPtr( from.get() ), prop.getRawPtr( to.get() ), alpha, prop.getRawPtr( out.get() ) );
+                (void)pBlend( prop.getRawPointer( from.get() ), prop.getRawPointer( to.get() ), alpha, prop.getRawPointer( out.get() ) );
         }
     }
 

@@ -106,7 +106,7 @@ namespace sw::editor
     struct SW_EDITOR_API EditorFloatingBarDesc
     {
         const utf8*            _pID;
-        float2                 _anchorPos;
+        float2                 _anchorPosition;
         float2                 _pivot;
         float32                _maxWidth; ///< 0 보다 크면 이 너비로 자르고 가로 스크롤로 넘긴다. 호출하는 패널보다 넓어지지 않게 하기 위해서다
         EditorFloatingBarFlags _flags;
@@ -142,7 +142,7 @@ namespace sw::editor
     {
         const utf8*        _pID{ "##Overlay" };
         bool*              _pOpen{ nullptr };
-        float2             _anchorPos{ 0.0f, 0.0f };
+        float2             _anchorPosition{ 0.0f, 0.0f };
         float2             _pivot{ 0.0f, 0.0f };
         EditorTextExtent   _size{ EditorTextExtent::ofText( 0.0f, 0.0f ) }; ///< 0 이면 그 축은 정하지 않는다(내용 크기)
         EditorOverlayFlags _flags{ EditorOverlayFlags::NoSavedSettings };
@@ -290,7 +290,7 @@ namespace sw::editor
          */
         [[nodiscard]] static float32 getRemainingLineWidth();
         /** @brief 메인 뷰포트의 위치와 크기를 얻습니다. */
-        [[nodiscard]] static bool tryGetMainViewportRect( float2& outPos, float2& outSize );
+        [[nodiscard]] static bool tryGetMainViewportRect( float2& outPosition, float2& outSize );
 
         /** @brief 섹션(스크롤 가능한 자식 영역)을 엽니다. 범위 끝에서 닫힙니다(`EditorWidgets::beginChild` 와 같은 범위). */
         [[nodiscard]] static EditorChildScope beginSection( const EditorSectionDesc& desc );

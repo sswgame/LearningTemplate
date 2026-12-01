@@ -134,7 +134,7 @@ namespace sw
          * @details 블록은 `shaderslot::kRootConstantDwords` 칸이고 다섯 백엔드가 같다. 넘는 쓰기는 자르지 않고 통째로 버리며 알린다(`RHI.RootConstantsOverflow`).
          *          컴퓨트와 그래픽스의 블록은 따로다. 새 기록 스트림의 값은 0 이고, PSO 를 바꿔도 남는다.
          */
-        virtual void setComputeRootConstants( uint32 num32BitValues, const void* pData, uint32 destOffsetIn32BitValues ) = 0;
+        virtual void setComputeRootConstants( uint32 num32BitValues, const void* pData, uint32 destinationOffsetIn32BitValues ) = 0;
         /**
          * @brief 그래픽스 스테이지에 루트 상수(푸시 상수)를 씁니다. 드로우마다 바뀌는 소수의 값 전용입니다.
          * @details 언리얼이 `FMeshDrawCommand` 의 느슨한 파라미터를 드로우별로 싣는 방식에 해당한다. 상수 버퍼로
@@ -143,7 +143,7 @@ namespace sw
          *          용량은 `shaderslot::kRootConstantDwords` 이다(넘으면 알리고 버린다).
          *          DX12 는 루트 상수, Vulkan 은 푸시 상수를 쓰고, DX11 과 GL 은 계약 슬롯 b2 의 상수 버퍼로 흉내 낸다.
          */
-        virtual void setGraphicsRootConstants( uint32 num32BitValues, const void* pData, uint32 destOffsetIn32BitValues ) = 0;
+        virtual void setGraphicsRootConstants( uint32 num32BitValues, const void* pData, uint32 destinationOffsetIn32BitValues ) = 0;
         /**
          * @brief 그래픽스(픽셀) 단계에 쓰기 버퍼 u# 를 겁니다(UAV 레지스트리의 인덱스). 렌더 패스를 연 뒤 드로우 앞에서 부릅니다 — 셰이더 메시지 채널(`GPUMessageChannel::bindGraphics`)이 쓴다.
          * @details DX12 는 슬롯 테이블의 u 범위(모든 단계에 보인다), Vulkan 은 슬롯 세트의 u 바인딩, GL 은 SSBO `kUAVBinding0 + slot`, DX11 은 `OMSetRenderTargetsAndUnorderedAccessViews` 의
@@ -399,7 +399,7 @@ namespace sw
          *          | ShaderResource | UAV 를 뗀다 | NON_PIXEL · PIXEL_SHADER_RESOURCE | SHADER_READ / 정점 · 프래그먼트 · 컴퓨트 | SHADER_STORAGE · SHADER_IMAGE_ACCESS |
          *          | UnorderedAccess | 없음(`bindComputeUAV` 가 건다) | UNORDERED_ACCESS | SHADER_WRITE · READ / 컴퓨트 · 프래그먼트 | SHADER_STORAGE |
          *          | IndirectArgument | UAV 를 뗀다 | INDIRECT_ARGUMENT | INDIRECT_COMMAND_READ / DRAW_INDIRECT | SHADER_STORAGE · COMMAND |
-         *          | CopyDest | UAV 를 뗀다 | COPY_DEST | TRANSFER_WRITE / TRANSFER | BUFFER_UPDATE |
+         *          | CopyDestination | UAV 를 뗀다 | COPY_DEST | TRANSFER_WRITE / TRANSFER | BUFFER_UPDATE |
          *          | CopySource | UAV 를 뗀다 | COPY_SOURCE | TRANSFER_READ / TRANSFER | BUFFER_UPDATE |
          *          | VertexOrConstant | UAV 를 뗀다 | VERTEX_AND_CONSTANT_BUFFER | VERTEX_ATTRIBUTE_READ · UNIFORM_READ / 정점 입력 · 정점 · 프래그먼트 · 컴퓨트 | VERTEX_ATTRIB_ARRAY · UNIFORM |
          *          | Index | UAV 를 뗀다 | INDEX_BUFFER | INDEX_READ / 정점 입력 | ELEMENT_ARRAY |
@@ -423,7 +423,7 @@ namespace sw
         virtual void copyBufferToReadback( RHIBufferHandle source, RHIBufferHandle readback, uint32 sizeBytes ) = 0;
         /**
          * @brief GPU 버퍼 @p source 의 [@p sourceOffset, +@p sizeBytes) 를 @p destination 의 @p destinationOffset 에 복사합니다(감사 R-15 — 정점 풀이 CPU 정점 대신 GPU 원본에서 채운다).
-         * @details 부르기 전에 원본은 `RHIBufferState::CopySource`, 도착은 `RHIBufferState::CopyDest` 로 옮겨 둔다(DX12 · Vulkan 은 상태가 맞아야 한다 — `transitionBuffers`).
+         * @details 부르기 전에 원본은 `RHIBufferState::CopySource`, 도착은 `RHIBufferState::CopyDestination` 로 옮겨 둔다(DX12 · Vulkan 은 상태가 맞아야 한다 — `transitionBuffers`).
          *          두 버퍼는 달라야 하고 범위는 각 버퍼 안이어야 한다. 렌더 패스 밖에서 불러야 한다(열린 패스는 닫는다). 백엔드: DX12 `CopyBufferRegion` · Vulkan `vkCmdCopyBuffer` ·
          *          GL `glCopyBufferSubData` · WebGPU `copyBufferToBuffer`(오프셋 · 크기가 4 의 배수여야 한다) · DX11 `CopySubresourceRegion`.
          */

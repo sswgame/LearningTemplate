@@ -147,9 +147,9 @@ namespace sw
 
     quaternion quaternion::lerp( const quaternion& from, const quaternion& to, float32 t ) noexcept
     {
-        quaternion q2     = to;
-        float32    dotVal = from.dot( to );
-        if ( dotVal < 0.f )
+        quaternion q2       = to;
+        float32    dotValue = from.dot( to );
+        if ( dotValue < 0.f )
             q2 = -to;
 
         return ( ( 1.f - t ) * from + t * q2 ).normalize();
@@ -157,18 +157,18 @@ namespace sw
 
     quaternion quaternion::slerp( const quaternion& from, const quaternion& to, float32 t ) noexcept
     {
-        quaternion q2     = to;
-        float32    dotVal = from.dot( to );
-        if ( dotVal < 0.f )
+        quaternion q2       = to;
+        float32    dotValue = from.dot( to );
+        if ( dotValue < 0.f )
         {
-            dotVal = -dotVal;
-            q2     = -to;
+            dotValue = -dotValue;
+            q2       = -to;
         }
 
-        if ( dotVal > 0.9995f )
+        if ( dotValue > 0.9995f )
             return lerp( from, q2, t );
 
-        const float32 theta    = MathUtil::acos( MathUtil::clamp( dotVal, -1.0f, 1.0f ) );
+        const float32 theta    = MathUtil::acos( MathUtil::clamp( dotValue, -1.0f, 1.0f ) );
         const float32 sinTheta = MathUtil::sin( theta );
         const float32 scale1   = MathUtil::sin( ( 1.f - t ) * theta ) / sinTheta;
         const float32 scale2   = MathUtil::sin( t * theta ) / sinTheta;
@@ -223,8 +223,8 @@ namespace sw
 
     float32 quaternion::getAngleBetween( const quaternion& lhs, const quaternion& rhs ) noexcept
     {
-        const float32 dotVal = MathUtil::abs( lhs.dot( rhs ) );
-        return ( dotVal > 1.f ) ? 0.f : MathUtil::acos( MathUtil::clamp( dotVal, -1.0f, 1.0f ) ) * 2.f;
+        const float32 dotValue = MathUtil::abs( lhs.dot( rhs ) );
+        return ( dotValue > 1.f ) ? 0.f : MathUtil::acos( MathUtil::clamp( dotValue, -1.0f, 1.0f ) ) * 2.f;
     }
 
     float32 quaternion::norm() const noexcept
@@ -675,10 +675,10 @@ namespace sw
 
     void float4x4::setScale( const float3& scale ) noexcept
     {
-        const float3 curScale = getScale();
-        if ( curScale._x > MathUtil::kEpsilon )
+        const float3 currentScale = getScale();
+        if ( currentScale._x > MathUtil::kEpsilon )
         {
-            const float32 inv = scale._x / curScale._x;
+            const float32 inv = scale._x / currentScale._x;
             _11 *= inv;
             _12 *= inv;
             _13 *= inv;
@@ -690,9 +690,9 @@ namespace sw
             _13 = 0.f;
         }
 
-        if ( curScale._y > MathUtil::kEpsilon )
+        if ( currentScale._y > MathUtil::kEpsilon )
         {
-            const float32 inv = scale._y / curScale._y;
+            const float32 inv = scale._y / currentScale._y;
             _21 *= inv;
             _22 *= inv;
             _23 *= inv;
@@ -704,9 +704,9 @@ namespace sw
             _23 = 0.f;
         }
 
-        if ( curScale._z > MathUtil::kEpsilon )
+        if ( currentScale._z > MathUtil::kEpsilon )
         {
-            const float32 inv = scale._z / curScale._z;
+            const float32 inv = scale._z / currentScale._z;
             _31 *= inv;
             _32 *= inv;
             _33 *= inv;
@@ -721,22 +721,22 @@ namespace sw
 
     void float4x4::setRotation( const quaternion& rotation ) noexcept
     {
-        const float3   curScale = getScale();
-        const float3   curTrans = getTranslation();
-        const float4x4 rotMat   = makeFromQuaternion( rotation );
+        const float3   currentScale = getScale();
+        const float3   currentTrans = getTranslation();
+        const float4x4 rotMat       = makeFromQuaternion( rotation );
 
-        _11 = rotMat._11 * curScale._x;
-        _12 = rotMat._12 * curScale._x;
-        _13 = rotMat._13 * curScale._x;
-        _21 = rotMat._21 * curScale._y;
-        _22 = rotMat._22 * curScale._y;
-        _23 = rotMat._23 * curScale._y;
-        _31 = rotMat._31 * curScale._z;
-        _32 = rotMat._32 * curScale._z;
-        _33 = rotMat._33 * curScale._z;
-        _41 = curTrans._x;
-        _42 = curTrans._y;
-        _43 = curTrans._z;
+        _11 = rotMat._11 * currentScale._x;
+        _12 = rotMat._12 * currentScale._x;
+        _13 = rotMat._13 * currentScale._x;
+        _21 = rotMat._21 * currentScale._y;
+        _22 = rotMat._22 * currentScale._y;
+        _23 = rotMat._23 * currentScale._y;
+        _31 = rotMat._31 * currentScale._z;
+        _32 = rotMat._32 * currentScale._z;
+        _33 = rotMat._33 * currentScale._z;
+        _41 = currentTrans._x;
+        _42 = currentTrans._y;
+        _43 = currentTrans._z;
     }
 
     void float4x4::setTranslation( const float3& translation ) noexcept

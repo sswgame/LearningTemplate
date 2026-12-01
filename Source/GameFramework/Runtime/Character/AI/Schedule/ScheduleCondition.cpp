@@ -48,13 +48,13 @@ namespace sw
                 outListDay.clear();
                 StringUtil::forEachToken( text, XMLReadUtil::kListSeparators, [&]( string_view token )
                 {
-                    const size_t dashPos = token.find( '-' );
+                    const size_t dashPosition = token.find( '-' );
                     int32        first{ 0 };
                     int32        last{ 0 };
                     bool         bValid{ false };
-                    if ( dashPos != string_view::npos )
+                    if ( dashPosition != string_view::npos )
                     {
-                        bValid = StringUtil::parseInt( token.substr( 0, dashPos ), first ) && StringUtil::parseInt( token.substr( dashPos + 1 ), last );
+                        bValid = StringUtil::parseInt( token.substr( 0, dashPosition ), first ) && StringUtil::parseInt( token.substr( dashPosition + 1 ), last );
                     }
                     else
                     {

@@ -9,12 +9,12 @@ namespace sw
         SceneVoxelGrid grid;
         if ( bounds.isValid() == false || targetCellSize <= 0.0f )
             return grid;
-        const float3  size       = bounds._max - bounds._min;
-        const float32 longest    = MathUtil::max( size._x, MathUtil::max( size._y, size._z ) );
-        float32       cellSize   = targetCellSize;
-        const float32 maxCellCnt = static_cast<float32>( kMaxCellsPerAxis );
-        if ( longest / cellSize > maxCellCnt )
-            cellSize = longest / maxCellCnt;
+        const float3  size         = bounds._max - bounds._min;
+        const float32 longest      = MathUtil::max( size._x, MathUtil::max( size._y, size._z ) );
+        float32       cellSize     = targetCellSize;
+        const float32 maxCellCount = static_cast<float32>( kMaxCellsPerAxis );
+        if ( longest / cellSize > maxCellCount )
+            cellSize = longest / maxCellCount;
         grid._origin   = bounds._min;
         grid._cellSize = cellSize;
         grid._dimX     = MathUtil::max( static_cast<uint32>( MathUtil::ceil( size._x / cellSize ) ), 1u );

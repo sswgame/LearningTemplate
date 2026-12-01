@@ -17,7 +17,7 @@ namespace sw
     /** @brief parser/engine config에서 로드한 clang·경로·emit·tuning 입니다. */
     struct ParserConfig
     {
-        vector<string> _listBaseArg;
+        vector<string> _listBaseArgument;
         vector<string> _listForceInclude;
         string         _flagIncludePrefix;
         string         _flagResourceDir;
@@ -59,7 +59,7 @@ namespace sw
          * @return 절대 경로가 아니거나, 기본 설정이 없거나 깨졌거나, 필수 값이 빠졌거나, clang 인자가 없거나, 내장 헤더 자리가 없으면 이유를 알리고 false. 코드에 기본값을 두지 않는다.
          *         false 면 설정은 부르기 전 그대로다(새 값에 읽어 옮긴다 — 앞 읽기의 칸이 빠진 키의 값으로 남지 않는다).
          */
-        [[nodiscard]] bool load( const AbsolutePath& defaultsPath, const vector<string>& listTargetArg, const vector<string>& listTargetOption );
+        [[nodiscard]] bool load( const AbsolutePath& defaultsPath, const vector<string>& listTargetArgument, const vector<string>& listTargetOption );
 
         /**
          * @brief 기본 인자에 포함 경로와 강제 include 를 붙여 최종 clang 인자를 만듭니다.
@@ -74,7 +74,7 @@ namespace sw
 
     private:
         /** @brief 빈 설정에 문서들을 읽습니다(`load` 가 새 값에 부른다). 실패 규칙은 `load` 와 같다. */
-        [[nodiscard]] bool readDocuments( const AbsolutePath& defaultsPath, const vector<string>& listTargetArg, const vector<string>& listTargetOption );
+        [[nodiscard]] bool readDocuments( const AbsolutePath& defaultsPath, const vector<string>& listTargetArgument, const vector<string>& listTargetOption );
         /**
          * @brief 링크한 libclang 의 내장 헤더 자리(빌드가 구운 `SW_LIBCLANG_RESOURCE_DIR`)를 `-resource-dir` 로 기본 인자에 더합니다. 그 include 폴더가 없으면 false.
          * @details libclang(LLVM 20)은 드라이버에 argv[0] 으로 "clang" 만 넘겨 자기 위치로 내장 헤더를 찾지 못한다(CIndex.cpp 의 `clang_parseTranslationUnit_Impl`).
@@ -110,7 +110,7 @@ namespace sw
         inline constexpr const utf8* kEmitBuiltinsGen = "--emit-builtins-gen";
         inline constexpr const utf8* kDepfile         = "--depfile";
         inline constexpr const utf8* kModuleLocal     = "--module-local";
-        inline constexpr const utf8* kTargetArg       = "--target-arg";
+        inline constexpr const utf8* kTargetArgument  = "--target-arg";
         inline constexpr const utf8* kTargetOption    = "--target-option";
     } // namespace cli
 

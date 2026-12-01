@@ -23,11 +23,11 @@ namespace sw
     class SW_API SerializeContext
     {
     public:
-        using BinaryWriteFn = Delegate<void( const void* pValPtr, vector<uint8>& outListBuffer )>;
-        using BinaryReadFn  = Delegate<bool( void* pValPtr, const uint8* pData, size_t size, size_t& offset )>;
+        using BinaryWriteFn = Delegate<void( const void* pValuePointer, vector<uint8>& outListBuffer )>;
+        using BinaryReadFn  = Delegate<bool( void* pValuePointer, const uint8* pData, size_t size, size_t& offset )>;
 
-        using TextWriteFn = Delegate<string( const void* pValPtr )>;
-        using TextReadFn  = Delegate<bool( void* pValPtr, string_view valStr )>;
+        using TextWriteFn = Delegate<string( const void* pValuePointer )>;
+        using TextReadFn  = Delegate<bool( void* pValuePointer, string_view valueString )>;
 
         using OwnedPointerCreateFn = void* (*)( void* pOuter, hashed_string typeName );
         using RuntimeTypeInfoFn    = const TypeInfo* (*)( const void* pInstance );

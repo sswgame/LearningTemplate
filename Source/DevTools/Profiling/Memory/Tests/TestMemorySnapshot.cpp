@@ -191,7 +191,7 @@ SW_TEST_CASE( MemorySnapshotTest, SheetTableSplitsBytesAndWritesUnderKoreanFolde
     SW_EXPECT_EQUAL( string( "1.000" ), MemorySnapshotExport::formatMegabytes( 1048576 ) );
 
     const AbsolutePath folder = test::makeScratchPath( "메모리 내보내기" );
-    SW_REQUIRE_TRUE( FileUtil::ensureDirectoryExists( folder ).has_value() );
+    SW_REQUIRE_TRUE( FileUtil::ensureFolderExists( folder ).has_value() );
     const expected<MemoryExportResult> result = MemorySnapshotExport::writeSnapshot( snapshot, folder );
     SW_REQUIRE_TRUE( result.has_value() );
     SW_EXPECT_EQUAL( size_t{ 1 + kMemorySheetCount }, result->_listFile.size() );

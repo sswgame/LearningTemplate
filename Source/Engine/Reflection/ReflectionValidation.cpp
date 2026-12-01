@@ -169,7 +169,7 @@ namespace sw
                     }
                     if ( prop._bIsBitField == SW_TRUE )
                         continue;
-                    const void*     pValue  = prop.getRawPtr( pInstance );
+                    const void*     pValue  = prop.getRawPointer( pInstance );
                     const TypeInfo* pNested = findNestedValueType( registry, prop );
                     if ( pNested == nullptr )
                         continue;

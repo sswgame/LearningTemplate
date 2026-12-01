@@ -38,7 +38,7 @@ namespace sw::editor
         virtual ~IEditorAssetTypeActions() = default;
 
         /** @brief 콘텐츠 브라우저 카드 썸네일을 그립니다. 배경과 테두리는 브라우저가 그립니다. 그리지 않으면 false 입니다. */
-        virtual bool drawThumbnail( ImDrawList* pDrawList, const float2& minPos, const float2& maxPos ) const;
+        virtual bool drawThumbnail( ImDrawList* pDrawList, const float2& minPosition, const float2& maxPosition ) const;
         /**
          * @brief 썸네일이 에셋 자신의 이미지이면 true 입니다. 텍스처가 해당합니다. 브라우저가 썸네일 캐시로 그 이미지를 읽어 그립니다.
          * @details 이미지가 아직 없거나 읽지 못하면 `drawThumbnail` 로 넘어간다. 언리얼의 텍스처 썸네일과 같다.

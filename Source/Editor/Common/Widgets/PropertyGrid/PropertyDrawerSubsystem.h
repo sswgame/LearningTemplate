@@ -20,7 +20,7 @@ namespace sw
 namespace sw::editor
 {
     struct PropertyGridComponentChoice;
-    struct PropertyGridMethodArgSlot;
+    struct PropertyGridMethodArgumentSlot;
 
     class IPropertyDrawer;
     class PropertyGridViewModel;
@@ -58,7 +58,7 @@ namespace sw::editor
          *          컴포넌트만 고를 수 있다(`PropertyGridViewModel::collectComponentChoices`). 씬이나 대상 타입이 없으면 선택기 대신 오류 글이다(정수 입력으로 물러서지 않는다).
          * @param inoutListChoice 선택기 콤보가 열린 프레임에만 채우는 선택지 버퍼입니다. 부르는 그리드가 든다.
          */
-        static bool drawMethodArg( const utf8* pLabel, PropertyGridMethodArgSlot& slot, const FunctionParameterInfo& parameter, const PropertyGridViewModel& model,
+        static bool drawMethodArg( const utf8* pLabel, PropertyGridMethodArgumentSlot& slot, const FunctionParameterInfo& parameter, const PropertyGridViewModel& model,
                                    vector<PropertyGridComponentChoice>& inoutListChoice );
 
     private:

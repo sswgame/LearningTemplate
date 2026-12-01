@@ -249,14 +249,14 @@ namespace sw
     struct ParallelPassEntry
     {
         RenderGraphNode*                         _pNode{ nullptr };
-        IRHICommandList*                         _pPassCmdList{ nullptr };
+        IRHICommandList*                         _pPassCommandList{ nullptr };
         const vector<RenderGraphResourceAccess>* _pListAccess{ nullptr }; ///< 이번 계획의 접근
         /// @brief 렌더 스레드가 이미 열고 레벨 배리어를 기록한 리스트인지 나타냅니다(레벨의 첫 엔트리입니다).
         bool                       _bAlreadyBegun{ false };
         RHIClosedCommandList       _closed{};                  ///< 기록을 닫은 값(기록하지 못했으면 빈 값)
         RenderGraph::PassBarrierFn _pfnPassBarrier{ nullptr }; ///< 패스 앞에 부른다(`RenderGraph::setPassBarrier`)
 
-        void record() { _closed = recordRenderPass( _pNode, *_pListAccess, _pPassCmdList, _bAlreadyBegun, _pfnPassBarrier ); }
+        void record() { _closed = recordRenderPass( _pNode, *_pListAccess, _pPassCommandList, _bAlreadyBegun, _pfnPassBarrier ); }
     };
 } // namespace sw
 
@@ -266,11 +266,11 @@ namespace sw
     {
         vector<ParallelPassEntry> _listPassEntry;
         /// @brief 노드 인덱스에서 그 패스가 프레임마다 다시 여는 커맨드 리스트를 찾는 목록입니다. 처음 쓸 때 만들고 그 뒤로 다시 씁니다.
-        vector<unique_ptr<IRHICommandList>> _listNodeCmdList;
+        vector<unique_ptr<IRHICommandList>> _listNodeCommandList;
         /// @brief 마지막 레벨이 병렬이라 이어 기록하던 리스트가 없을 때, 들인 자원을 되돌리는 전이를 기록하는 리스트입니다.
-        unique_ptr<IRHICommandList> _pReturnCmdList;
+        unique_ptr<IRHICommandList> _pReturnCommandList;
         /// @brief 리스트를 만든 디바이스입니다. 다른 디바이스가 오면 먼저 해제합니다(백엔드 교체).
-        IRHIDevice* _pCmdListDevice{ nullptr };
+        IRHIDevice* _pCommandListDevice{ nullptr };
     };
 
     struct RenderGraph::BufferPool
@@ -338,10 +338,10 @@ namespace sw
     {
         if ( _pParallelScratch == nullptr )
             return;
-        _pParallelScratch->_listNodeCmdList.clear();
-        _pParallelScratch->_pReturnCmdList.reset();
+        _pParallelScratch->_listNodeCommandList.clear();
+        _pParallelScratch->_pReturnCommandList.reset();
         _pParallelScratch->_listPassEntry.clear();
-        _pParallelScratch->_pCmdListDevice = nullptr;
+        _pParallelScratch->_pCommandListDevice = nullptr;
         for ( BufferPool::Slot& slot : _pBufferPool->_listSlot )
         {
             slot._buffer.release( _pBufferPool->_pDevice );
@@ -371,7 +371,7 @@ namespace sw
             {         RenderGraphAccess::DepthWrite,             { RHIBufferState::Common, RHITextureState::RenderTarget, 0, 1 }},
             {       RenderGraphAccess::IndirectArgs, { RHIBufferState::IndirectArgument, RHITextureState::ShaderResource, 1, 0 }},
             {         RenderGraphAccess::CopySource,       { RHIBufferState::CopySource, RHITextureState::ShaderResource, 1, 0 }},
-            {           RenderGraphAccess::CopyDest,         { RHIBufferState::CopyDest, RHITextureState::ShaderResource, 1, 0 }},
+            {    RenderGraphAccess::CopyDestination,  { RHIBufferState::CopyDestination, RHITextureState::ShaderResource, 1, 0 }},
         } );
     } // namespace
 
@@ -439,38 +439,38 @@ namespace sw
     void RenderGraphPassContext::uavBarrier( RenderGraphBufferUAV handle, uint32 slot ) const
     {
         const RHIBufferHandle buffer{ findDeclaredHandle( handle, slot ) };
-        if ( buffer != nullptr && _pCmdList != nullptr )
-            _pCmdList->uavBarrier( buffer );
+        if ( buffer != nullptr && _pCommandList != nullptr )
+            _pCommandList->uavBarrier( buffer );
     }
 
     IRHIPassCommandList* RenderGraphPassContext::getCommandList() const
     {
-        return _pCmdList;
+        return _pCommandList;
     }
 
     void RenderGraphPassContext::uavBarrier( RenderGraphTextureUAV handle, uint32 slot ) const
     {
         const RHITextureHandle texture{ findDeclaredHandle( handle, slot ) };
-        if ( texture != nullptr && _pCmdList != nullptr )
-            _pCmdList->uavBarrierTexture( texture );
+        if ( texture != nullptr && _pCommandList != nullptr )
+            _pCommandList->uavBarrierTexture( texture );
     }
 
     void RenderGraphPassContext::transitionDeclared( const RenderGraphResourceAccess& declared, RenderGraphAccess target, uint32 slot ) const
     {
         const uint64 handle = findDeclaredHandle( declared, slot );
-        if ( handle == 0 || _pCmdList == nullptr )
+        if ( handle == 0 || _pCommandList == nullptr )
             return;
         const bool                      bBuffer      = declared._viewable == RenderGraphViewableKind::Buffer;
         const optional<RHIBufferState>  bufferState  = bBuffer ? findRenderGraphBufferState( target ) : optional<RHIBufferState>{};
         const optional<RHITextureState> textureState = bBuffer ? optional<RHITextureState>{} : findRenderGraphTextureState( target );
         if ( bufferState.has_value() )
         {
-            _pCmdList->transitionBuffer( RHIBufferHandle{ handle }, *bufferState );
+            _pCommandList->transitionBuffer( RHIBufferHandle{ handle }, *bufferState );
         }
         else if ( textureState.has_value() )
         {
             const RHITextureTransition transition{ RHITextureHandle{ handle }, *textureState };
-            _pCmdList->transitionTextures( &transition, 1 );
+            _pCommandList->transitionTextures( &transition, 1 );
         }
         else
         {
@@ -1101,7 +1101,7 @@ namespace sw
                 serialPassCount += listPassEntry.size();
                 if ( pSerialList == nullptr )
                 {
-                    pSerialList = listPassEntry[0]._pPassCmdList; // 이어 기록하는 동안 다른 패스의 리스트는 이 프레임에 쓰이지 않는다
+                    pSerialList = listPassEntry[0]._pPassCommandList; // 이어 기록하는 동안 다른 패스의 리스트는 이 프레임에 쓰이지 않는다
                     pSerialList->beginCommandList();
                 }
                 // 레벨의 배리어를 먼저 한 번, 그 뒤 패스를 레벨 순서대로 — 같은 리스트 안의 기록 순서가 GPU 순서다.
@@ -1128,7 +1128,7 @@ namespace sw
         {
             if ( pSerialList == nullptr )
             {
-                pSerialList = _pParallelScratch->_pReturnCmdList.get();
+                pSerialList = _pParallelScratch->_pReturnCommandList.get();
                 pSerialList->beginCommandList();
             }
             issueBarriers( pSerialList );
@@ -1147,18 +1147,18 @@ namespace sw
         // 패스마다 프레임마다 새로 만들면 래퍼 하나에 백엔드 할당까지 프레임당 패스 수의 몇 배가 된다.
         if ( _pParallelScratch == nullptr )
             _pParallelScratch = make_unique<ParallelScratch>();
-        if ( _pParallelScratch->_pCmdListDevice != &device )
+        if ( _pParallelScratch->_pCommandListDevice != &device )
         {
             // 지난 디바이스의 리스트만 버린다 — 그래프가 만든 버퍼는 이번 실행 앞에서 `allocateBuffers` 가 이 디바이스로 마련해 표에 적었다(디바이스가 바뀌면 그쪽이 다시 만든다).
             // 예전에는 버퍼 풀까지 놓아, 그래프가 처음 병렬로 도는 프레임(앞 디바이스 없음)에 방금 적은 UAV · SRV 번호가 풀린 채 패스가 걸었다(디퍼드 전환 뒤 타일 분류).
-            _pParallelScratch->_listNodeCmdList.clear();
-            _pParallelScratch->_pReturnCmdList.reset();
+            _pParallelScratch->_listNodeCommandList.clear();
+            _pParallelScratch->_pReturnCommandList.reset();
             _pParallelScratch->_listPassEntry.clear();
-            _pParallelScratch->_pCmdListDevice = &device;
+            _pParallelScratch->_pCommandListDevice = &device;
         }
         ParallelScratch& scratch = *_pParallelScratch;
-        if ( scratch._listNodeCmdList.size() < _listNode.size() )
-            scratch._listNodeCmdList.resize( _listNode.size() );
+        if ( scratch._listNodeCommandList.size() < _listNode.size() )
+            scratch._listNodeCommandList.resize( _listNode.size() );
 
         // 모든 레벨의 커맨드 리스트를 기록과 제출 전에 마련한다. 만들 수 없으면 아무것도 내지 않고 이 프레임을 실패로 돌려준다.
         // 주의: 레벨을 돌며 만들다 실패했을 때 직렬 `execute` 로 넘어가면, 앞 레벨이 이미 기록과 제출을 마친 뒤라 그 패스들이 두 번 돌고
@@ -1171,10 +1171,10 @@ namespace sw
                 if ( node._execute.isBound() == false )
                     continue;
 
-                unique_ptr<IRHICommandList>& passCmd = scratch._listNodeCmdList[pass._nodeIndex];
-                if ( passCmd == nullptr )
-                    passCmd = device.createCommandList();
-                if ( passCmd == nullptr )
+                unique_ptr<IRHICommandList>& passCommand = scratch._listNodeCommandList[pass._nodeIndex];
+                if ( passCommand == nullptr )
+                    passCommand = device.createCommandList();
+                if ( passCommand == nullptr )
                 {
                     // 디바이스가 죽으면 매 프레임 여기로 온다. 같은 오류를 끝없이 되풀이하지 않는다.
                     // 프로세스에 한 번이다. 그래프가 둘 이상이고 서로 다른 스레드에서 돌 수 있어 `exchange` 로 한 번만 남긴다.
@@ -1187,9 +1187,9 @@ namespace sw
             }
         }
         // 되돌릴 자원이 있을 수 있으면 그 전이를 담을 리스트도 미리 만든다(마지막 레벨이 병렬이면 이어 기록하던 리스트가 없다).
-        if ( _listImportedResource.empty() == false && scratch._pReturnCmdList == nullptr )
-            scratch._pReturnCmdList = device.createCommandList();
-        if ( _listImportedResource.empty() == false && scratch._pReturnCmdList == nullptr )
+        if ( _listImportedResource.empty() == false && scratch._pReturnCommandList == nullptr )
+            scratch._pReturnCommandList = device.createCommandList();
+        if ( _listImportedResource.empty() == false && scratch._pReturnCommandList == nullptr )
         {
             SW_LOG_ERROR_ONCE_ID( "Renderer.GraphReturnListUnavailable", "executeParallel: could not create a command list for the final transitions - nothing was recorded or submitted this frame" );
             return false;
@@ -1215,7 +1215,7 @@ namespace sw
                 continue;
 
             // 리스트는 `prepareParallelCommandLists` 가 모두 마련했다.
-            listPassEntry.push_back( ParallelPassEntry{ &node, scratch._listNodeCmdList[pass._nodeIndex].get(), &pass._listAccess } );
+            listPassEntry.push_back( ParallelPassEntry{ &node, scratch._listNodeCommandList[pass._nodeIndex].get(), &pass._listAccess } );
             listPassEntry.back()._pfnPassBarrier = _pfnPassBarrier;
         }
     }
@@ -1233,9 +1233,9 @@ namespace sw
         // 프레임 스트림에 기록하면 레벨마다 스트림을 잘라야 하고, 잘린 조각이 큐에 리스트 하나로 나간다
         // (DX12 에서 리스트당 제출 약 7µs).
         ParallelPassEntry& firstEntry = listPassEntry[0];
-        firstEntry._pPassCmdList->beginCommandList();
+        firstEntry._pPassCommandList->beginCommandList();
         firstEntry._bAlreadyBegun = true;
-        issueBarriers( firstEntry._pPassCmdList );
+        issueBarriers( firstEntry._pPassCommandList );
 
         // 이 구간 동안 bindless 레지스트리는 불변이어야 한다. 기록 중 등록과 해제가 일어나면
         // 읽는 쪽이 dangling 을 잡는다. 디바이스가 규칙 위반을 감시할 수 있게 알려 준다.
@@ -1418,7 +1418,7 @@ namespace sw
 
         RenderGraphLevelContext levelContext;
         levelContext._pListBarrier = &_listLevelBarrier;
-        levelContext._pCmdList     = pCmdList;
+        levelContext._pCommandList = pCmdList;
         _levelPrologue( levelContext );
     }
 

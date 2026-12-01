@@ -126,14 +126,14 @@ namespace sw
         float3 previousUp{ 0.0f, 1.0f, 0.0f };
         for ( size_t pointIndex = 0; pointIndex < pointCount; ++pointIndex )
         {
-            const bool   bFirst    = pointIndex == 0;
-            const bool   bLast     = pointIndex + 1 == pointCount;
-            const size_t prevIndex = bFirst ? ( bClosed ? pointCount - 1 : 0 ) : pointIndex - 1;
-            const size_t nextIndex = bLast ? ( bClosed ? 0 : pointIndex ) : pointIndex + 1;
-            Point&       point     = _listPoint[pointIndex];
-            point._tangent         = ( _listPoint[nextIndex]._position - _listPoint[prevIndex]._position ).normalizeOr( float3{ 0.0f, 0.0f, 1.0f }, MathUtil::kEpsilon );
-            point._up              = CoasterTrackInternal::orthogonalize( point._up, point._tangent, previousUp );
-            previousUp             = point._up;
+            const bool   bFirst        = pointIndex == 0;
+            const bool   bLast         = pointIndex + 1 == pointCount;
+            const size_t previousIndex = bFirst ? ( bClosed ? pointCount - 1 : 0 ) : pointIndex - 1;
+            const size_t nextIndex     = bLast ? ( bClosed ? 0 : pointIndex ) : pointIndex + 1;
+            Point&       point         = _listPoint[pointIndex];
+            point._tangent             = ( _listPoint[nextIndex]._position - _listPoint[previousIndex]._position ).normalizeOr( float3{ 0.0f, 0.0f, 1.0f }, MathUtil::kEpsilon );
+            point._up                  = CoasterTrackInternal::orthogonalize( point._up, point._tangent, previousUp );
+            previousUp                 = point._up;
         }
     }
 

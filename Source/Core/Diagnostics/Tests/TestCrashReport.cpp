@@ -31,7 +31,7 @@ namespace
         string useReportFolder( string_view name )
         {
             const AbsolutePath folder = test::makeScratchPath( name );
-            if ( FileUtil::ensureDirectoryExists( folder ).has_value() == false )
+            if ( FileUtil::ensureFolderExists( folder ).has_value() == false )
                 return {};
             _handler.setReportFolder( folder.str() );
             return folder.str();

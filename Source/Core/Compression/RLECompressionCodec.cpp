@@ -53,16 +53,16 @@ namespace sw
         const uint8* const pInput  = static_cast<const uint8*>( pSrc );
         uint8* const       pOutput = static_cast<uint8*>( pDst );
 
-        size_t readPos  = 0;
-        size_t writePos = 0;
+        size_t readPosition  = 0;
+        size_t writePosition = 0;
 
-        while ( readPos < srcSize )
+        while ( readPosition < srcSize )
         {
             // 1) 같은 바이트가 이어지는 런을 찾는다
             size_t runLength = 1;
             while ( true )
             {
-                const bool bRunContinues = readPos + runLength < srcSize && runLength < kMaxRunLength && pInput[readPos + runLength] == pInput[readPos];
+                const bool bRunContinues = readPosition + runLength < srcSize && runLength < kMaxRunLength && pInput[readPosition + runLength] == pInput[readPosition];
                 if ( bRunContinues == false )
                     break;
                 ++runLength;
@@ -71,23 +71,23 @@ namespace sw
             if ( runLength >= 3 )
             {
                 // 반복 런 기록: MSB = 1, (count - 3) [0..127]
-                if ( writePos + 2 > dstCapacity )
+                if ( writePosition + 2 > dstCapacity )
                     return false;
 
-                pOutput[writePos++] = static_cast<uint8>( 0x80 | ( runLength - 3 ) );
-                pOutput[writePos++] = pInput[readPos];
-                readPos += runLength;
+                pOutput[writePosition++] = static_cast<uint8>( 0x80 | ( runLength - 3 ) );
+                pOutput[writePosition++] = pInput[readPosition];
+                readPosition += runLength;
             }
             else
             {
                 // 2) 리터럴 런(반복되지 않는 바이트 열)을 찾는다
                 size_t literalLength = 0;
-                while ( readPos + literalLength < srcSize && literalLength < kMaxLiteralLength )
+                while ( readPosition + literalLength < srcSize && literalLength < kMaxLiteralLength )
                 {
                     // 여기서부터 같은 바이트가 3개 이상 이어지면 리터럴을 끊고 반복 런으로 넘긴다
-                    const bool bRepeatRunStarts = readPos + literalLength + 2 < srcSize &&
-                                                  pInput[readPos + literalLength] == pInput[readPos + literalLength + 1] &&
-                                                  pInput[readPos + literalLength] == pInput[readPos + literalLength + 2];
+                    const bool bRepeatRunStarts = readPosition + literalLength + 2 < srcSize &&
+                                                  pInput[readPosition + literalLength] == pInput[readPosition + literalLength + 1] &&
+                                                  pInput[readPosition + literalLength] == pInput[readPosition + literalLength + 2];
                     if ( bRepeatRunStarts )
                         break;
                     ++literalLength;
@@ -97,17 +97,17 @@ namespace sw
                     literalLength = 1;
 
                 // 리터럴 런 기록: MSB = 0, (count - 1) [0..127]
-                if ( writePos + 1 + literalLength > dstCapacity )
+                if ( writePosition + 1 + literalLength > dstCapacity )
                     return false;
 
-                pOutput[writePos++] = static_cast<uint8>( literalLength - 1 );
-                Memory::copy( &pOutput[writePos], &pInput[readPos], literalLength );
-                writePos += literalLength;
-                readPos += literalLength;
+                pOutput[writePosition++] = static_cast<uint8>( literalLength - 1 );
+                Memory::copy( &pOutput[writePosition], &pInput[readPosition], literalLength );
+                writePosition += literalLength;
+                readPosition += literalLength;
             }
         }
 
-        outCompressedSize = writePos;
+        outCompressedSize = writePosition;
         return true;
     }
 
@@ -127,41 +127,41 @@ namespace sw
         const uint8* const pInput  = static_cast<const uint8*>( pSrc );
         uint8* const       pOutput = static_cast<uint8*>( pDst );
 
-        size_t readPos  = 0;
-        size_t writePos = 0;
+        size_t readPosition  = 0;
+        size_t writePosition = 0;
 
-        while ( readPos < srcSize )
+        while ( readPosition < srcSize )
         {
-            const uint8 control = pInput[readPos++];
+            const uint8 control = pInput[readPosition++];
 
             if ( ( control & 0x80 ) != 0 )
             {
                 // 반복 런
                 const size_t runLength = static_cast<size_t>( control & 0x7F ) + 3;
-                if ( readPos >= srcSize )
+                if ( readPosition >= srcSize )
                     return false;
 
-                const uint8 value = pInput[readPos++];
-                if ( writePos + runLength > dstCapacity )
+                const uint8 value = pInput[readPosition++];
+                if ( writePosition + runLength > dstCapacity )
                     return false;
 
-                Memory::set( &pOutput[writePos], value, runLength );
-                writePos += runLength;
+                Memory::set( &pOutput[writePosition], value, runLength );
+                writePosition += runLength;
             }
             else
             {
                 // 리터럴 런
                 const size_t literalLength = static_cast<size_t>( control ) + 1;
-                if ( readPos + literalLength > srcSize || writePos + literalLength > dstCapacity )
+                if ( readPosition + literalLength > srcSize || writePosition + literalLength > dstCapacity )
                     return false;
 
-                Memory::copy( &pOutput[writePos], &pInput[readPos], literalLength );
-                readPos += literalLength;
-                writePos += literalLength;
+                Memory::copy( &pOutput[writePosition], &pInput[readPosition], literalLength );
+                readPosition += literalLength;
+                writePosition += literalLength;
             }
         }
 
-        outUncompressedSize = writePos;
+        outUncompressedSize = writePosition;
         return true;
     }
 } // namespace sw

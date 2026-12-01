@@ -258,7 +258,7 @@ namespace sw
                                         CLEARTYPE_QUALITY, DEFAULT_PITCH | FF_DONTCARE, L"Segoe UI" );
         }
         SetBkMode( hDC, TRANSPARENT );
-        HGDIOBJ hPrevFont = SelectObject( hDC, _hStatusFont );
+        HGDIOBJ hPreviousFont = SelectObject( hDC, _hStatusFont );
         SetTextColor( hDC, Win32SplashWindowInternal::toColorRef( kTextColor ) );
 
         string  status;
@@ -289,7 +289,7 @@ namespace sw
             DeleteObject( hProgFillBrush );
         }
 
-        SelectObject( hDC, hPrevFont );
+        SelectObject( hDC, hPreviousFont );
     }
 
     void Win32SplashWindow::releasePaintCache()

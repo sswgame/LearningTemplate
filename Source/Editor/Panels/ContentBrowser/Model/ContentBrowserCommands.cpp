@@ -53,7 +53,7 @@ namespace sw::editor
             static bool hasFileTarget( const EditorCommandTarget& target )
             {
                 const AbsolutePath path = findTargetPath( target );
-                return path.empty() == false && FileUtil::isDirectory( path ) == false;
+                return path.empty() == false && FileUtil::isFolder( path ) == false;
             }
 
             static bool hasTextAssetTarget( const EditorCommandTarget& target )
@@ -123,7 +123,7 @@ namespace sw::editor
                 if ( listArgument.size() != 1 )
                     return DevCommandFailure::invalidArguments();
                 const AbsolutePath folderAbs = ContentBrowserViewModel::findAssetFile( PathText::normalizePath( listArgument[0] ).str() );
-                if ( FileUtil::isDirectory( folderAbs ) == false )
+                if ( FileUtil::isFolder( folderAbs ) == false )
                     return DevCommandFailure::invalidArguments();
                 ContentBrowserViewModel::postRequest( ContentBrowserRequestKind::OpenFolder, folderAbs );
                 StringBuilder<constant::buffer::kMax256> replyBuilder;

@@ -571,14 +571,14 @@ namespace sw
 
             if ( bSchemaLayout == false )
             {
-                uint32 hashVal = prop.getNameHash();
-                writer.writePod( hashVal );
+                uint32 hashValue = prop.getNameHash();
+                writer.writePod( hashValue );
 
                 uint32 typeHash = prop._typeName.getHash();
                 writer.writePod( typeHash );
             }
 
-            size_t sizeHeaderPos = writer.getByteCount();
+            size_t sizeHeaderPosition = writer.getByteCount();
             uint32 dummySize{ 0 };
             writer.writePod( dummySize );
 
@@ -594,7 +594,7 @@ namespace sw
             }
 
             uint32 payloadSize = static_cast<uint32>( writer.getByteCount() - payloadStart );
-            writer.writePodAt( sizeHeaderPos, payloadSize );
+            writer.writePodAt( sizeHeaderPosition, payloadSize );
             return ReflectVisitFlow::Continue;
         } );
         if ( bAllWritten == false )

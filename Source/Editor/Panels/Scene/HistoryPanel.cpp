@@ -33,10 +33,10 @@ namespace sw::editor
             /** @brief 위쪽 막대(실행 취소 · 다시 실행 · 지우기 · 위치 표시)를 그립니다. */
             static void drawToolbar( const HistoryViewState& state, HistoryViewModel& viewModel )
             {
-                const size_t cmdCount  = state._listLabel.size();
-                const size_t currIndex = state._currentIndex;
-                const bool   bCanUndo  = state._bCanUndo;
-                const bool   bCanRedo  = state._bCanRedo;
+                const size_t commandCount = state._listLabel.size();
+                const size_t currentIndex = state._currentIndex;
+                const bool   bCanUndo     = state._bCanUndo;
+                const bool   bCanRedo     = state._bCanRedo;
 
                 // 상단 툴바: 실행 취소 · 다시 실행 · 기록 지우기. 글 단추("Undo (Ctrl+Z)")는 좁은 도크에서 잘려 아이콘 + 툴팁으로 둔다(언리얼 Undo History · 유니티 툴바와 같은 모양).
                 // 막힌 단추는 왜 막혔는지 툴팁에 쓴다.
@@ -55,21 +55,21 @@ namespace sw::editor
                     EditorAutomationMarks::record( "history.redo" );
                     ImGui::SameLine();
                     EditorButtonDesc clearButton{ EditorButtonShape::Icon, "##historyClear", false, SW_EDITOR_ICON( "Trash" ), SW_LOCKEY( "EditorScene", "HistoryClear" ) };
-                    clearButton._pDisabledReason = cmdCount > 0 ? nullptr : SW_LOCKEY( "EditorScene", "HistoryNothingToUndo" );
+                    clearButton._pDisabledReason = commandCount > 0 ? nullptr : SW_LOCKEY( "EditorScene", "HistoryNothingToUndo" );
                     if ( EditorWidgets::drawButton( clearButton ) )
                         viewModel.clear();
                     EditorAutomationMarks::record( "history.clear" );
 
                     ImGui::SameLine();
-                    EditorWidgets::drawCountLabel( static_cast<uint32>( currIndex ), static_cast<uint32>( cmdCount ) );
+                    EditorWidgets::drawCountLabel( static_cast<uint32>( currentIndex ), static_cast<uint32>( commandCount ) );
                 }
             }
 
             /** @brief 명령 내역 테이블을 그립니다. 줄을 누르면 그 시점으로 이동합니다. */
             static void drawTable( const HistoryViewState& state, HistoryViewModel& viewModel )
             {
-                const size_t cmdCount  = state._listLabel.size();
-                const size_t currIndex = state._currentIndex;
+                const size_t commandCount = state._listLabel.size();
+                const size_t currentIndex = state._currentIndex;
 
                 // 명령 히스토리 리스트 테이블
                 // 줄무늬 바탕은 두지 않는다(앱 화면 규칙 — 행은 간격으로 가른다).
@@ -87,26 +87,26 @@ namespace sw::editor
                     ImGui::TableNextColumn();
                     ImGui::TextDisabled( "#0" );
                     ImGui::TableNextColumn();
-                    if ( currIndex == 0 )
+                    if ( currentIndex == 0 )
                         ImGui::TextColored( EditorColorUtil::toImVec4( HistoryPanelInternal::getCurrentMarker() ), ">" );
                     else
                         ImGui::TextUnformatted( "" );
                     ImGui::TableNextColumn();
-                    const bool bZeroSelected = ( currIndex == 0 );
+                    const bool bZeroSelected = ( currentIndex == 0 );
                     if ( EditorWidgets::drawSelectable( { EditorThemeUtil::makeStableLabel( SW_LOCKEY( "EditorScene", "HistoryInitialState" ), "entry0" ), bZeroSelected, EditorSelectableFlags::SpanAllColumns } ) )
                         viewModel.jumpTo( 0 );
                     EditorAutomationMarks::record( "history.step.0" );
 
-                    // 각 명령 엔트리 (1..cmdCount)
+                    // 각 명령 엔트리 (1..commandCount)
                     // 줄 수는 되돌리기 한도까지라 묶여 있지만 그 한도가 설정 값이다 — 보이는 줄만 그린다(공용 가상화 위젯)
-                    EditorVirtualList virtualList( static_cast<int32>( cmdCount ) );
+                    EditorVirtualList virtualList( static_cast<int32>( commandCount ) );
                     while ( virtualList.step() )
                     {
-                        for ( size_t cmdIndex = static_cast<size_t>( virtualList.getBegin() ); cmdIndex < static_cast<size_t>( virtualList.getEnd() ); ++cmdIndex )
+                        for ( size_t commandIndex = static_cast<size_t>( virtualList.getBegin() ); commandIndex < static_cast<size_t>( virtualList.getEnd() ); ++commandIndex )
                         {
-                            const size_t stepNum       = cmdIndex + 1;
-                            const bool   bIsActiveHead = ( stepNum == currIndex );
-                            const bool   bIsUndone     = ( stepNum > currIndex );
+                            const size_t stepNum       = commandIndex + 1;
+                            const bool   bIsActiveHead = ( stepNum == currentIndex );
+                            const bool   bIsUndone     = ( stepNum > currentIndex );
 
                             ImGui::TableNextRow();
                             ImGui::TableNextColumn();
@@ -123,7 +123,7 @@ namespace sw::editor
 
                             ImGui::TableNextColumn();
                             // 명령 이름은 ImGui 라벨로 쓰지 않는다 — "##" 가 포함된 이름은 그 뒤가 숨겨진다. 라벨 없는 줄 위에 글을 따로 그린다.
-                            const utf8* pCmdLabel = state._listLabel[cmdIndex].c_str(); // 이름이 없는 명령은 ViewModel 이 "Command" 로 채운다
+                            const utf8* pCommandLabel = state._listLabel[commandIndex].c_str(); // 이름이 없는 명령은 ViewModel 이 "Command" 로 채운다
 
                             EditorStyleScope textColor;
                             if ( bIsUndone )
@@ -134,7 +134,7 @@ namespace sw::editor
                                 viewModel.jumpTo( stepNum );
                             EditorAutomationMarks::recordFormat( "history.step.%#", stepNum ); // 시나리오가 그 시점으로 되돌린다
                             ImGui::SameLine( 0.0f, 0.0f );
-                            ImGui::TextUnformatted( pCmdLabel );
+                            ImGui::TextUnformatted( pCommandLabel );
                         }
                     }
                 }

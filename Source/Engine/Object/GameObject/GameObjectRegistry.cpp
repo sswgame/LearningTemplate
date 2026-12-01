@@ -539,9 +539,9 @@ namespace sw
                     const uint32 index = pObj->_managerIndex;
                     if ( index < _listGameObject.size() && _listGameObject[index] == pObj )
                     {
-                        GameObject* pBackObj    = _listGameObject.back();
-                        _listGameObject[index]  = pBackObj;
-                        pBackObj->_managerIndex = index;
+                        GameObject* pBackObject    = _listGameObject.back();
+                        _listGameObject[index]     = pBackObject;
+                        pBackObject->_managerIndex = index;
                         _listGameObject.pop_back();
                     }
                     else

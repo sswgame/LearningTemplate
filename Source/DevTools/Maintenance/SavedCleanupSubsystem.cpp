@@ -30,20 +30,20 @@ namespace sw
             {
                 AbsolutePath _path;
                 int64        _writeTicks{ 0 };
-                bool         _bDirectory{ false };
+                bool         _bFolder{ false };
             };
 
             /** @brief @p folder 바로 아래 항목을 새것부터 줄 세웁니다. */
             static vector<Entry> listNewestFirst( const AbsolutePath& folder )
             {
                 vector<Entry> listEntry;
-                (void)FileUtil::forEachDirectoryEntry( folder, ScanDepth::TopOnly, [&listEntry]( const DirectoryEntry& entry )
+                (void)FileUtil::forEachFolderEntry( folder, ScanDepth::TopOnly, [&listEntry]( const FolderEntry& entry )
                 {
                     Entry item;
-                    item._path       = entry.makePath();
-                    item._bDirectory = entry._bDirectory;
+                    item._path    = entry.makePath();
+                    item._bFolder = entry._bFolder;
                     FileStat itemStat{};
-                    item._writeTicks = FileUtil::getFileStat( item._path, itemStat, FileStatTarget::FileOrDirectory ) ? static_cast<int64>( itemStat._writeTime ) : 0;
+                    item._writeTicks = FileUtil::getFileStat( item._path, itemStat, FileStatTarget::FileOrFolder ) ? static_cast<int64>( itemStat._writeTime ) : 0;
                     listEntry.push_back( std::move( item ) );
                     return true;
                 } );
@@ -61,7 +61,7 @@ namespace sw
                     const Entry& entry = listEntry[index];
                     if ( nowTicks - entry._writeTicks < minAgeTicks )
                         continue;
-                    if ( inoutMoved == 0 && FileUtil::ensureDirectoryExists( trash ).has_value() == false )
+                    if ( inoutMoved == 0 && FileUtil::ensureFolderExists( trash ).has_value() == false )
                         return;
                     if ( FileUtil::renamePath( entry._path, trash.join( to_string( inoutMoved ) ) ).has_value() ) // 다른 폴더의 같은 이름과 겹치지 않게 번호로
                         ++inoutMoved;
@@ -109,7 +109,7 @@ namespace sw
         for ( const RetentionRule& rule : settings._listRule )
         {
             const AbsolutePath folder = saved.join( rule._folder );
-            if ( FileUtil::isDirectory( folder ) == false )
+            if ( FileUtil::isFolder( folder ) == false )
                 continue;
             if ( rule._bPerChild == false )
             {
@@ -118,7 +118,7 @@ namespace sw
             }
             for ( const SavedCleanupSubsystemInternal::Entry& child : SavedCleanupSubsystemInternal::listNewestFirst( folder ) )
             {
-                if ( child._bDirectory && VectorUtil::contains( rule._listSkipChild, PathText::getFileNamePart( child._path.str() ) ) == false )
+                if ( child._bFolder && VectorUtil::contains( rule._listSkipChild, PathText::getFileNamePart( child._path.str() ) ) == false )
                     SavedCleanupSubsystemInternal::moveOld( child._path, rule._keepCount, minAgeTicks, nowTicks, trash, moved, stopToken );
             }
         }
@@ -142,7 +142,7 @@ namespace sw
             const AbsolutePath claimedPath = trashRoot.join( claimedName.view() );
             if ( FileUtil::renamePath( pile._path, claimedPath ).has_value() == false )
                 continue; // 다른 프로세스가 먼저 차지했다(또는 아직 채우는 중이다) — 그쪽이 지운다
-            (void)FileUtil::removeDirectory( claimedPath );
+            (void)FileUtil::removeFolder( claimedPath );
         }
     }
 

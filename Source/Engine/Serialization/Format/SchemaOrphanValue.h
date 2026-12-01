@@ -293,14 +293,14 @@ namespace sw
     /** @brief JSON/XML 루트에 기록하는 스키마 버전 키입니다. */
     inline constexpr const utf8* kSchemaVersionKey = "_schemaVersion";
     /** @brief 요소가 PROPERTY 이름을 속성으로 가질 때의 속성 이름입니다. XML orphan 수집은 루트의 자식 요소가 이 속성으로 아는 PROPERTY 를 가리키면 orphan 으로 보지 않습니다. */
-    inline constexpr const utf8* kPropertyNameKey     = "_name";
-    inline constexpr const utf8* kXMLPropertyNameAttr = kPropertyNameKey;
+    inline constexpr const utf8* kPropertyNameKey          = "_name";
+    inline constexpr const utf8* kXMLPropertyNameAttribute = kPropertyNameKey;
 
     /** @brief XML 시퀀스 원소 태그입니다. 구조체 원소는 대신 타입 이름을 태그로 씁니다. */
     inline constexpr const utf8* kXMLItemTag = "item";
     /** @brief XML 맵 항목 태그와 키 속성입니다(`<entry key="a">`). */
-    inline constexpr const utf8* kXMLEntryTag = "entry";
-    inline constexpr const utf8* kXMLKeyAttr  = "key";
+    inline constexpr const utf8* kXMLEntryTag     = "entry";
+    inline constexpr const utf8* kXMLKeyAttribute = "key";
 
     // ------------------------------------------------------------------------------
     // 3) 강제 변환: 바이너리와 텍스트 강제 변환
@@ -337,7 +337,7 @@ namespace sw
     /**
      * @brief 기록 타입이 다른 바이너리 페이로드를 프로퍼티 하나에 강제 변환해 씁니다(`tryCoerceBinaryPayload` 의 프로퍼티 판). @p instance 는 프로퍼티를 가진 객체의 주소입니다.
      * @details 비트필드는 주소를 가질 수 없어 임시 bool 에 옮긴 뒤 그 비트만 씁니다(`PropertySerializer::applyPropertyBinary` 와 같다). 예전에는 태그 스트림
-     *          읽기가 `getRawPtr` 로 그 바이트 주소를 꺼내 bool 을 통째로 써, 같은 바이트의 다른 비트필드가 지워졌다.
+     *          읽기가 `getRawPointer` 로 그 바이트 주소를 꺼내 bool 을 통째로 써, 같은 바이트의 다른 비트필드가 지워졌다.
      * @return `tryCoerceBinaryPayload` 와 같습니다.
      */
     [[nodiscard]] SW_API FieldReadResult tryCoercePropertyBinary( const PropertyInfo& prop, MutableObjectAddress instance, const uint8* pPayload, size_t payloadSize,
@@ -354,18 +354,18 @@ namespace sw
      * @brief 텍스트 토큰을 대상 타입으로 파싱합니다(따옴표 제거, 숫자와 문자열 사이의 강제 변환).
      * @details 쓰는 곳은 값 하나 자체의 주소입니다(`MutableValueAddress`). 프로퍼티 값에 쓰려면 `applyPropertyTextCoerced` 를 씁니다(비트필드는 값 주소가 없습니다).
      */
-    [[nodiscard]] SW_API bool parseTextValueCoerced( MutableValueAddress value, hashed_string typeName, string_view valStr,
+    [[nodiscard]] SW_API bool parseTextValueCoerced( MutableValueAddress value, hashed_string typeName, string_view valueString,
                                                      const SerializeContext& context );
     /** @brief `parseTextValueCoerced` 의 묶음 판입니다 — @p pBinding 은 @p typeName 에 묶은 사실(프로퍼티 · 컨테이너 원소 · 키)이고 nullptr 이면 이름으로 찾습니다. */
-    [[nodiscard]] SW_API bool parseTextValueCoerced( MutableValueAddress value, hashed_string typeName, const ReflectValueBinding* pBinding, string_view valStr,
+    [[nodiscard]] SW_API bool parseTextValueCoerced( MutableValueAddress value, hashed_string typeName, const ReflectValueBinding* pBinding, string_view valueString,
                                                      const SerializeContext& context );
 
     /**
      * @brief 텍스트를 프로퍼티 하나에 강제 변환해 씁니다(`parseTextValueCoerced` 의 프로퍼티 판). @p instance 는 프로퍼티를 가진 객체의 주소입니다.
-     * @details 비트필드는 값 주소가 없어(`PropertyInfo::getRawPtr`) 임시 bool 에 읽은 뒤 그 비트만 씁니다.
+     * @details 비트필드는 값 주소가 없어(`PropertyInfo::getRawPointer`) 임시 bool 에 읽은 뒤 그 비트만 씁니다.
      * @return 읽지 못하거나 값 주소가 없으면 false 이고 값은 그대로입니다.
      */
-    [[nodiscard]] SW_API bool applyPropertyTextCoerced( const PropertyInfo& prop, MutableObjectAddress instance, string_view valStr,
+    [[nodiscard]] SW_API bool applyPropertyTextCoerced( const PropertyInfo& prop, MutableObjectAddress instance, string_view valueString,
                                                         const SerializeContext& context );
 } // namespace sw
 

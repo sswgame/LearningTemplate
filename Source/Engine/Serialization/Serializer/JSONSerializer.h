@@ -46,7 +46,7 @@ namespace sw
          *          안쪽(구조체 칸, 컨테이너 원소인 구조체 · 컴포넌트)의 금지된 필드도 그 필드를 넘기지 않고 `Rejected` 입니다(`FieldReadResult::ObjectRejected`).
          *          버전(`SerializeReadParams::versioned`): `_schemaVersion` 이 기대한 판과 다르면 이관하지 않고 `VersionMismatch` 입니다.
          */
-        static SerializeRead deserialize( void* pInstance, const TypeInfo& typeInfo, string_view jsonStr, const SerializeReadParams& params = {},
+        static SerializeRead deserialize( void* pInstance, const TypeInfo& typeInfo, string_view jsonString, const SerializeReadParams& params = {},
                                           const SerializeContext& context = SerializeContext::getDefault( SerializePurpose::Authoring ) );
         /**
          * @brief `PROPERTY( Required )` 칸 가운데 @p object 에 적히지 않은 것을 경로(`_listBone[2]._parentIndex`)로 모읍니다.

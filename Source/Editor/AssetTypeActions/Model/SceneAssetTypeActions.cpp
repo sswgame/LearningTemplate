@@ -18,9 +18,9 @@ namespace sw::editor
         class SceneAssetTypeActions final : public IEditorAssetTypeActions
         {
         public:
-            bool drawThumbnail( ImDrawList* pDrawList, const float2& minPos, const float2& maxPos ) const override
+            bool drawThumbnail( ImDrawList* pDrawList, const float2& minPosition, const float2& maxPosition ) const override
             {
-                return EditorAssetThumbnailRenderer::drawScene( pDrawList, minPos, maxPos );
+                return EditorAssetThumbnailRenderer::drawScene( pDrawList, minPosition, maxPosition );
             }
 
             // 뷰포트에 놓아도 연다(놓을 수 있는 종류가 아니다 — 뷰포트 고스트가 "놓으면 연다" 고 알린다). 언리얼도 맵을 뷰포트에 끌면 연다.

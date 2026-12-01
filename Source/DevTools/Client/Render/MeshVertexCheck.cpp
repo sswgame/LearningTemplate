@@ -168,9 +168,9 @@ namespace sw
             const uint64               drawnCopy       = proxyCopy + checked._byteCount;
             // 정점 풀의 복사와 같은 전이다 — 원본은 CopySource 로 옮겼다가 그리기가 읽는 상태로 되돌린다. 풀 밖 메시는 두 원본이 같은 버퍼다.
             const RHIBufferTransition arrBefore[3] = {
-                RHIBufferTransition{ _probeBuffer._buffer,   RHIBufferState::CopyDest},
-                RHIBufferTransition{                proxy, RHIBufferState::CopySource},
-                RHIBufferTransition{binding._vertexBuffer, RHIBufferState::CopySource}
+                RHIBufferTransition{ _probeBuffer._buffer, RHIBufferState::CopyDestination},
+                RHIBufferTransition{                proxy,      RHIBufferState::CopySource},
+                RHIBufferTransition{binding._vertexBuffer,      RHIBufferState::CopySource}
             };
             cmd.transitionBuffers( arrBefore, 3 );
             cmd.copyBufferRegion( _probeBuffer._buffer, proxyCopy, proxy, 0, checked._byteCount );
@@ -183,7 +183,7 @@ namespace sw
             };
             cmd.transitionBuffers( arrAfter, 2 );
         }
-        _bPending = _readback.request( cmd, _probeBuffer._buffer, RHIBufferState::CopyDest, ++_tag ) ? SW_TRUE : SW_FALSE;
+        _bPending = _readback.request( cmd, _probeBuffer._buffer, RHIBufferState::CopyDestination, ++_tag ) ? SW_TRUE : SW_FALSE;
     }
 
     void MeshVertexCheck::report( const IRHIDevice& device, const vector<uint8>& listByte ) const

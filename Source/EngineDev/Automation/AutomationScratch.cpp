@@ -31,7 +31,7 @@ namespace sw
             context.addError( "AutomationScratch.Invalid", "<Scratch> needs from=\"<asset id>\" and as=\"scratch/<name>\"" );
             return;
         }
-        const bool bLeavesTree = AssetPaths::hasParentDirectoryComponent( _sourceID ) || AssetPaths::hasParentDirectoryComponent( _scratchID );
+        const bool bLeavesTree = AssetPaths::hasParentFolderComponent( _sourceID ) || AssetPaths::hasParentFolderComponent( _scratchID );
         if ( bLeavesTree )
         {
             context.addError( "AutomationScratch.Invalid", "<Scratch> ids may not use '..'" );

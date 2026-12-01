@@ -35,7 +35,7 @@ namespace sw
 
         struct EquipmentConditionInternal
         {
-            static bool isSetComplete( const GameplayContext& context, const ConditionNameArg& args )
+            static bool isSetComplete( const GameplayContext& context, const ConditionNameArgument& args )
             {
                 const EquipmentConditionState* pState = context.find<EquipmentConditionSlot>();
                 return pState != nullptr && pState->_pSetLookup != nullptr && pState->_pSetLookup->computeProgress( args._name, *pState->_pListSlot, pState->_bodyType ).isComplete();
@@ -48,7 +48,7 @@ namespace sw
             }
 
             /** @brief 자기 슬롯과 숨김 슬롯을 빼고, 다른 장비 하나가 태그를 가지고 있으면 참입니다. */
-            static bool hasEquippedTag( const GameplayContext& context, const ConditionTagArg& args )
+            static bool hasEquippedTag( const GameplayContext& context, const ConditionTagArgument& args )
             {
                 const EquipmentConditionState* pState = context.find<EquipmentConditionSlot>();
                 if ( pState == nullptr )
@@ -106,9 +106,9 @@ namespace sw
 
 namespace sw
 {
-    SW_CONDITION( setComplete, ConditionNameArg, &EquipmentConditionInternal::isSetComplete );
+    SW_CONDITION( setComplete, ConditionNameArgument, &EquipmentConditionInternal::isSetComplete );
     SW_CONDITION( setPieces, EquipmentSetPiecesArgs, &EquipmentConditionInternal::hasSetPieces );
-    SW_CONDITION( equippedTag, ConditionTagArg, &EquipmentConditionInternal::hasEquippedTag );
+    SW_CONDITION( equippedTag, ConditionTagArgument, &EquipmentConditionInternal::hasEquippedTag );
 
     bool EquipmentCondition::isMet( const EquipmentCondition& condition, const vector<EquipmentSlot>& listSlot, int32 selfSlotIndex, const ItemCatalog& catalog,
                                     const IEquipmentSetLookup* pSetLookup, const EquipmentCharacterContext& context )

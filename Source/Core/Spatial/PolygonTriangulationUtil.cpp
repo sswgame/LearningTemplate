@@ -241,10 +241,10 @@ namespace sw
     {
         bool         bInside = false;
         const size_t count   = listLoopIndex.size();
-        for ( size_t index = 0, prevIndex = count - 1; index < count; prevIndex = index++ )
+        for ( size_t index = 0, previousIndex = count - 1; index < count; previousIndex = index++ )
         {
             const float2& from      = listPoint[listLoopIndex[index]];
-            const float2& to        = listPoint[listLoopIndex[prevIndex]];
+            const float2& to        = listPoint[listLoopIndex[previousIndex]];
             const bool    bStraddle = ( from._y > point._y ) != ( to._y > point._y );
             if ( bStraddle && point._x < ( to._x - from._x ) * ( point._y - from._y ) / ( to._y - from._y ) + from._x )
                 bInside = bInside == false;

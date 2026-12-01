@@ -73,7 +73,7 @@ namespace sw
         RenderFrameSettings _settings;
         float4              _clearColor;
         /** @brief 주 시점의 눈 위치입니다. `_bHasViewProj` 가 0 이면 값이 없다(0 벡터) — 기본 카메라 위치로 채우지 않는다(그 패킷은 그리지 않는다). */
-        float3   _cameraPos;
+        float3   _cameraPosition;
         float4x4 _viewProj;
         /**
          * @brief 이 프레임의 그림자 배치입니다. 아틀라스 슬롯, 주 시점의 방향광 캐스케이드(`_mainView`), 점광과 스폿 타일 및 그 라이트 버퍼 원소를 담습니다.
@@ -153,7 +153,7 @@ namespace sw
         FrameDrawMode _drawMode;
         /** @brief 짓는 때까지 그리지 않은 프레임의 번호(`SimulationOnlyFrameCounterSubsystem::getLastSkippedSerial`)입니다 — 그린 패킷이 끝나면 따라잡기를 이 번호까지 적는다. */
         uint64 _simulationOnlySerial;
-        /** @brief `_viewProj` · `_cameraPos` 가 카메라에서 온 주 시점이면 1 입니다. 0 인 패킷은 그리지 않습니다(`FrameRenderer::executePacket` — 기본 카메라로 대신 그리지 않는다). `setMainView` 로만 켭니다. */
+        /** @brief `_viewProj` · `_cameraPosition` 가 카메라에서 온 주 시점이면 1 입니다. 0 인 패킷은 그리지 않습니다(`FrameRenderer::executePacket` — 기본 카메라로 대신 그리지 않는다). `setMainView` 로만 켭니다. */
         uint8 _bHasViewProj : 1;
         uint8 _bValid       : 1;
         /** @brief 씬에 DirectionalLightComponent 가 있어 라이트 필드가 유효하면 1 입니다. */
@@ -170,7 +170,7 @@ namespace sw
             : _gpuScene{}
             , _settings{}
             , _clearColor{ 0.12f, 0.15f, 0.18f, 1.0f }
-            , _cameraPos{}
+            , _cameraPosition{}
             , _viewProj{}
             , _shadow{}
             , _lightDirIntensity{}
@@ -217,11 +217,11 @@ namespace sw
          * @brief 주 시점(카메라의 뷰-투영과 위치)을 한 번에 싣고 `_bHasViewProj` 를 켭니다.
          * @details 행렬 · 위치 · 플래그를 따로 쓰면 한쪽이 빠진 패킷이 생긴다(행렬 없이 플래그만, 위치는 기본값 그대로).
          */
-        void setMainView( const float4x4& viewProj, const float3& cameraPos )
+        void setMainView( const float4x4& viewProj, const float3& cameraPosition )
         {
-            _viewProj     = viewProj;
-            _cameraPos    = cameraPos;
-            _bHasViewProj = SW_TRUE;
+            _viewProj       = viewProj;
+            _cameraPosition = cameraPosition;
+            _bHasViewProj   = SW_TRUE;
         }
 
         /**
@@ -232,9 +232,9 @@ namespace sw
          */
         void resetForFrame()
         {
-            _clearColor = float4{ 0.12f, 0.15f, 0.18f, 1.0f };
-            _cameraPos  = float3{};
-            _viewProj   = float4x4{};
+            _clearColor     = float4{ 0.12f, 0.15f, 0.18f, 1.0f };
+            _cameraPosition = float3{};
+            _viewProj       = float4x4{};
             // 장면 스냅샷(`_gpuScene`)은 여기서 비우지 않는다 — 채우는 쪽이 대입으로 통째로 덮어써(`GPUSceneBuilder::exportCPUSnapshot`) 그룹 · 원소의 저장소가 남는다.
             // 비우면 프레임마다 머티리얼 그룹을 새로 할당한다. 채우지 않는 프레임(활성 씬 없음)은 그쪽이 비운다(`RenderPacketBuilder::populateScene`).
             _shadow.clear();

@@ -458,7 +458,7 @@ namespace sw
             // 시드는 씬 경로와 같은 updatePassConstants 로 채운다. 따로 채우면 라이트, 블룸, 아웃라인 색 상수가
             // 빠지기 쉽다. 뷰-투영은 패킷의 주 시점이다(역행렬과 절두체도 함께 갱신된다).
             updatePassConstants( phase, _state._frameContext, packet._viewProj, sceneState );
-            _state.getMainView()._cullInput._position = packet._cameraPos;
+            _state.getMainView()._cullInput._position = packet._cameraPosition;
             // 렌즈 플레어 스프라이트는 주 시점(패킷의 뷰-투영 · 화면비)으로 펼쳐 기록 전에 올린다. 추가 뷰는 플레어를 그리지 않는다. 빈 화면(높이 0)은 그릴 것이 없다.
             if ( packet._viewportHeight > 0 )
                 _state._lensFlare.prepare( phase, _state._listFrameLensFlare, packet._viewProj, static_cast<float32>( packet._viewportWidth ) / static_cast<float32>( packet._viewportHeight ) );
@@ -988,7 +988,7 @@ namespace sw
         context._passValues.setFloat4( passConstantNames().get( PassConstant::MaterialGlobalWeather ), _state._materialGlobals._weather );
         context._passValues.setFloat4( passConstantNames().get( PassConstant::MaterialGlobalRain ), _state._materialGlobals._rain );
         context._passValues.setFloat4( passConstantNames().get( PassConstant::MaterialGlobalEnvironment ), _state._materialGlobals._environment );
-        context._passValues.setFloat( passConstantNames().get( PassConstant::PrevEnvironmentTime ), _state._previousEnvironmentTime );
+        context._passValues.setFloat( passConstantNames().get( PassConstant::PreviousEnvironmentTime ), _state._previousEnvironmentTime );
         context._passValues.setMatrix( passConstantNames().get( PassConstant::RainOcclusionViewProj ), _state._rainOcclusion.getViewProjection() );
         context._passValues.setFloat4( passConstantNames().get( PassConstant::RainOcclusionParams ), _state._rainOcclusion.getShaderParams() );
         context._passValues.setFloat4( passConstantNames().get( PassConstant::OutlineColor ), kDefaultOutlineColor );
@@ -1452,7 +1452,7 @@ namespace sw
         const RenderGraphPassDesc*   pShadowPass = nullptr;
         const RHIPipelineStateHandle shadowPSO   = FrameRainOcclusion::findShadowPSO( _psoManager, _pipelineResource, pShadowPass );
         const RHIFormat              depthFormat = shadowPSO != nullptr ? _psoManager.findDepthStencilFormat( shadowPSO ) : RHIFormat::Unknown;
-        _state._rainOcclusion.beginFrame( _pDevice, packet._rainOcclusion, packet._cameraPos, depthFormat, bWet || bParticles, bParticles );
+        _state._rainOcclusion.beginFrame( _pDevice, packet._rainOcclusion, packet._cameraPosition, depthFormat, bWet || bParticles, bParticles );
     }
 
     uint32 FrameRenderer::prepareLocalShadowCullInputs()

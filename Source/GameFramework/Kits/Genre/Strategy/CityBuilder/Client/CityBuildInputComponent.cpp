@@ -49,7 +49,7 @@ namespace sw
         GameModeViewComponent::onBeginPlay();
         // 입력 액션은 입력 맵에 있어야 한다. 입력이 없는 실행(헤드리스)은 보지 않는다.
         const InputSubsystem* const pInput = game::findSubsystem<InputSubsystem>();
-        const bool                  bValid = pInput != nullptr && pInput->getInputMap().hasAllActions( { &_placeAction, &_demolishAction, &_nextToolAction, &_prevToolAction, &_roadToolAction, &_autoPlanAction,
+        const bool                  bValid = pInput != nullptr && pInput->getInputMap().hasAllActions( { &_placeAction, &_demolishAction, &_nextToolAction, &_previousToolAction, &_roadToolAction, &_autoPlanAction,
                                                                                                          &_pauseAction, &_fasterAction, &_slowerAction, &_statusAction },
                                                                                                        "CityBuildInputComponent" );
         _bActionsValid                     = bValid ? SW_TRUE : SW_FALSE;
@@ -125,16 +125,16 @@ namespace sw
         const int32 toolCount = static_cast<int32>( director.findCatalog()->getBuildings().size() ) + 1; // 열린 판은 카탈로그를 쥐고 있다. 0 은 도로다
         if ( _selectedTool < 0 || _selectedTool >= toolCount )
             _selectedTool = 0;
-        const bool bNextTool = inputMap.wasActionTriggered( _nextToolAction );
-        const bool bPrevTool = inputMap.wasActionTriggered( _prevToolAction );
-        const bool bRoadTool = inputMap.wasActionTriggered( _roadToolAction );
+        const bool bNextTool     = inputMap.wasActionTriggered( _nextToolAction );
+        const bool bPreviousTool = inputMap.wasActionTriggered( _previousToolAction );
+        const bool bRoadTool     = inputMap.wasActionTriggered( _roadToolAction );
         if ( bNextTool )
             _selectedTool = ( _selectedTool + 1 ) % toolCount;
-        if ( bPrevTool )
+        if ( bPreviousTool )
             _selectedTool = ( _selectedTool + toolCount - 1 ) % toolCount;
         if ( bRoadTool )
             _selectedTool = 0;
-        const bool bToolChanged = bNextTool || bPrevTool || bRoadTool;
+        const bool bToolChanged = bNextTool || bPreviousTool || bRoadTool;
         if ( bToolChanged == false )
             return;
         [[maybe_unused]] const CityBuildingDef* const pDef = findSelectedBuilding( director );

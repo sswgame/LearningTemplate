@@ -524,7 +524,7 @@ namespace sw
             return;
         vector<RHIBufferTransition> listBefore;
         vector<RHIBufferTransition> listAfter;
-        listBefore.push_back( RHIBufferTransition{ _voxelPositionBuffer._buffer, RHIBufferState::CopyDest } );
+        listBefore.push_back( RHIBufferTransition{ _voxelPositionBuffer._buffer, RHIBufferState::CopyDestination } );
         listAfter.push_back( RHIBufferTransition{ _voxelPositionBuffer._buffer, RHIBufferState::ShaderResource } );
         for ( const PendingPositionCopy& copy : _listPendingCopy )
         {

@@ -25,11 +25,11 @@ SW_TEST_CASE( ReserveUniquePathTest, FilesTakeTheNextFreeSuffix )
 SW_TEST_CASE( ReserveUniquePathTest, DirectoriesTakeTheNextFreeSuffix )
 {
     const AbsolutePath base = test::makeScratchPath( "report" );
-    SW_EXPECT_EQUAL( base.str(), FileUtil::reserveUniquePath( base, {}, FileEntryKind::Directory ).str() );
+    SW_EXPECT_EQUAL( base.str(), FileUtil::reserveUniquePath( base, {}, FileEntryKind::Folder ).str() );
     StringBuilder<constant::buffer::kMax1024> secondPath;
     secondPath.appendFormat( "%#-2", base.str() );
-    SW_EXPECT_EQUAL( string( secondPath.view() ), FileUtil::reserveUniquePath( base, {}, FileEntryKind::Directory ).str() );
-    SW_EXPECT_TRUE( FileUtil::isDirectory( FileUtil::toDiskPath( secondPath.view() ) ) );
+    SW_EXPECT_EQUAL( string( secondPath.view() ), FileUtil::reserveUniquePath( base, {}, FileEntryKind::Folder ).str() );
+    SW_EXPECT_TRUE( FileUtil::isFolder( FileUtil::toDiskPath( secondPath.view() ) ) );
 }
 
 // 여러 스레드가 같은 이름을 동시에 잡아도 만들기가 배타적이라 받은 이름이 모두 다르다.
@@ -67,7 +67,7 @@ SW_TEST_CASE( ReserveUniquePathTest, ConcurrentCallersNeverGetTheSameName )
 SW_TEST_CASE( ReserveUniquePathTest, GivesUpAfterTheLastAttempt )
 {
     const AbsolutePath base = test::makeScratchPath( "full" );
-    SW_REQUIRE_EQUAL( base.str(), FileUtil::reserveUniquePath( base, {}, FileEntryKind::Directory, 1 ).str() );
+    SW_REQUIRE_EQUAL( base.str(), FileUtil::reserveUniquePath( base, {}, FileEntryKind::Folder, 1 ).str() );
     SW_EXPECT_LOG( "File.CreateFailed" );
-    SW_EXPECT_TRUE( FileUtil::reserveUniquePath( base, {}, FileEntryKind::Directory, 1 ).empty() );
+    SW_EXPECT_TRUE( FileUtil::reserveUniquePath( base, {}, FileEntryKind::Folder, 1 ).empty() );
 }

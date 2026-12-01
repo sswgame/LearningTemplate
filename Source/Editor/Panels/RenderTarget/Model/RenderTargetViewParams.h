@@ -72,10 +72,10 @@ namespace sw::editor
                                                     const RenderTargetViewParams& viewParams, RenderTargetPreviewImage& outImage );
 
         /**
-         * @brief 미리보기 안의 점이 가리키는 텍셀을 구합니다. @p localPos 는 그려진 이미지의 왼쪽 위를 기준으로 한 화면 픽셀입니다.
+         * @brief 미리보기 안의 점이 가리키는 텍셀을 구합니다. @p localPosition 는 그려진 이미지의 왼쪽 위를 기준으로 한 화면 픽셀입니다.
          * @return 점이 이미지 밖이거나 크기가 0 이면 false 입니다.
          */
-        [[nodiscard]] static bool mapPreviewToTexel( const float2& localPos, const float2& drawSize, uint32 width, uint32 height, int2& outTexel );
+        [[nodiscard]] static bool mapPreviewToTexel( const float2& localPosition, const float2& drawSize, uint32 width, uint32 height, int2& outTexel );
 
         /** @brief 채널 버튼에 표시할 이름을 반환합니다. "RGBA", "R", "G", "B", "A" 중 하나입니다. */
         static const utf8* getChannelLabel( RenderTargetChannel channel );

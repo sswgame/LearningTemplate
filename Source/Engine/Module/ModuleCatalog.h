@@ -234,7 +234,7 @@ namespace sw
 {
     /**
      * @class ModuleCatalog
-     * @brief 매니페스트 묶음입니다. 읽고(`loadDirectory`, `addManifest`) 해석합니다(`resolve`).
+     * @brief 매니페스트 묶음입니다. 읽고(`loadFolder`, `addManifest`) 해석합니다(`resolve`).
      */
     class SW_API ModuleCatalog
     {
@@ -253,7 +253,7 @@ namespace sw
         /** @brief 매니페스트를 더합니다. 같은 이름이 이미 있으면 오류입니다. */
         [[nodiscard]] expected<void> addManifest( ModuleManifest manifest );
         /** @brief 폴더의 `*.module.json` 을 모두 읽어 더합니다. 폴더가 없거나 하나라도 틀리면 그 까닭입니다. */
-        [[nodiscard]] expected<void> loadDirectory( const AbsolutePath& directoryPath );
+        [[nodiscard]] expected<void> loadFolder( const AbsolutePath& folderPath );
 
         /** @brief 이름으로 찾습니다. 없으면 nullptr 입니다. */
         const ModuleManifest* findManifest( string_view name ) const;

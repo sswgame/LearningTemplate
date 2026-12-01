@@ -385,7 +385,7 @@ namespace sw
         if ( ReflectBuiltinsLoaderInternal::readRows( builtinsAbsPath, listRow ) == false )
             return false;
 
-        // 골격은 시작할 때 모두 읽었다(`EmitTemplateLibrary::loadDirectory` 가 하나라도 없으면 멈춘다).
+        // 골격은 시작할 때 모두 읽었다(`EmitTemplateLibrary::loadFolder` 가 하나라도 없으면 멈춘다).
         const EmitTemplateLibrary& tpls = _emitTemplateStore;
 
         string out       = tpls.render( EmitTemplate::BuiltinFileHeader, {

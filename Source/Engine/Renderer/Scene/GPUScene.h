@@ -46,7 +46,7 @@ namespace sw
     struct GPUCullLayout
     {
         uint32 _slotCount{ 0 };
-        uint32 _argsPerSlot{ 0 };     ///< 슬롯당 간접 인자 원소(배치 · 압축 구간 · 통계 칸, `GPUScene::getCullStatsArgIndex` + 1)
+        uint32 _argsPerSlot{ 0 };     ///< 슬롯당 간접 인자 원소(배치 · 압축 구간 · 통계 칸, `GPUScene::getCullStatsArgumentIndex` + 1)
         uint32 _visiblePerSlot{ 0 };  ///< 슬롯당 가시 목록 칸(가시 구간의 합)
         uint32 _lodStatePerSlot{ 0 }; ///< 슬롯당 LOD 전환 상태 칸(GPUScene 칸 수, LOD 그룹이 없으면 0)
 
@@ -485,9 +485,9 @@ namespace sw
          * @brief 인스턴스마다의 지난 월드 행렬 버퍼(g_SwPrevInstanceWorlds, t15 — 인스턴스 번호 순서, 원소 `float4x4`)입니다. 화면 속도의 지난 위치를 만든다.
          * @details 기록이 없는 칸은 모두 0(`GPUInstanceMotionHistory::isNoHistory`)이고 셰이더가 이번 행렬로 읽는다. 버퍼가 없으면 0 입니다.
          */
-        const RHIStructuredBuffer& getPrevInstanceWorldBuffer() const { return _prevInstanceWorlds; }
+        const RHIStructuredBuffer& getPreviousInstanceWorldBuffer() const { return _previousInstanceWorlds; }
         /** @brief 지난 월드 행렬 버퍼의 원소 수(인스턴스 수)입니다. */
-        uint32 getPrevInstanceWorldCount() const { return _prevInstanceWorldCount; }
+        uint32 getPreviousInstanceWorldCount() const { return _previousInstanceWorldCount; }
         /** @brief 지금 스냅샷(`applyCPUSnapshot`)에서 기록이 있는 물체가 하나라도 움직였으면 true 입니다. 카메라가 서 있어도 모션 블러를 끄지 않는 근거다(`FrameViewResources::applyViewPassSelection`). */
         bool hasObjectMotion() const { return _bObjectMotion != SW_FALSE; }
         /**
@@ -519,7 +519,7 @@ namespace sw
          * @details 렌더 디버거가 켤 때만 컬링이 센다(gpu_cull.hlsl `g_CullStats` — `_indexCountPerInstance` 절두체 밖, `_instanceCount` 가림). 컴퓨트 쓰기 칸(u0..u3)이 모두 차서
          *          따로 버퍼를 걸 수 없어 이미 걸린 인자 버퍼 끝에 둔다.
          */
-        uint32 getCullStatsArgIndex() const
+        uint32 getCullStatsArgumentIndex() const
         {
             const uint32 batchCount = static_cast<uint32>( _snapshot.getAllBatches().size() );
             return _bHasCompactSegments != SW_FALSE ? 3u * batchCount : batchCount;
@@ -570,7 +570,7 @@ namespace sw
         void ensureInstanceSlotStream( IRHIDevice* pDevice, uint32 slotCount );
         /** @brief 모든 슬롯의 간접 인자 버퍼를 확보해 올립니다. */
         void uploadIndirectArgs( const RHIUploadPhase& phase, uint32 argsCount );
-        /** @brief 한 슬롯의 인자(`_listScratchIndirectCmd`)를 슬롯 수만큼 이어 `_listScratchSlotArgs` 에 깝니다. GPU 가 개수를 채우면 시작 인스턴스에 슬롯의 가시 구간 시작을 더한다. */
+        /** @brief 한 슬롯의 인자(`_listScratchIndirectCommand`)를 슬롯 수만큼 이어 `_listScratchSlotArgs` 에 깝니다. GPU 가 개수를 채우면 시작 인스턴스에 슬롯의 가시 구간 시작을 더한다. */
         void fillSlotArgs();
         /** @brief 컬링이 없는 길이면 슬롯별 목록(`_cpuFiltered`)을 다시 거르고 올립니다. GPU 가 개수를 채우면 비운다(그 길은 컬링이 거른다). */
         void refreshCPUFilteredSlotLists( const RHIUploadPhase& phase );
@@ -601,7 +601,7 @@ namespace sw
         vector<ResolvedGroup>         _listResolvedGroupScratch;
         /// @brief 마지막으로 올린 머티리얼 그룹 목록입니다(공유 참조). 이번 스냅샷의 목록과 같은 객체면 올릴 것이 없다. GPU 버퍼를 놓으면 비운다.
         shared_ptr<const vector<GPUMaterialGroup>> _pUploadedMaterialGroups;
-        vector<RHIDrawIndexedIndirectCommand>      _listScratchIndirectCmd;
+        vector<RHIDrawIndexedIndirectCommand>      _listScratchIndirectCommand;
         vector<GPUBatchInfo>                       _listScratchBatchInfo;
         vector<uint32>                             _listCompactSegmentCount; ///< 배치마다 압축 구간 머리면 배치 수, 아니면 0(배치 표와 함께 정한다)
         vector<MultiPassSortBatch>                 _listMultiPassSortBatch;  ///< `GPUBatchSortMode::MultiPass` 배치의 번호(배치 표와 함께 정한다)
@@ -687,9 +687,9 @@ namespace sw
         /// @brief 열쇠 → 지난번 그린 월드 행렬의 기록입니다(RT 소유 — 패킷이 버려져도 실제로 그린 프레임 기준이다).
         GPUInstanceMotionHistory _motionHistory;
         /// @brief 지난 월드 행렬 버퍼(t15)입니다.
-        RHIStructuredBuffer _prevInstanceWorlds;
+        RHIStructuredBuffer _previousInstanceWorlds;
         /// @brief 그 버퍼에 올려 둔 원소 수입니다(만들지 못했으면 0).
-        uint32 _prevInstanceWorldCount{ 0 };
+        uint32 _previousInstanceWorldCount{ 0 };
         /// @brief 지난 업로드 뒤 바뀐 칸입니다(스크래치 — `GPUSceneSlotBuffer::takeChangedSlots`).
         vector<uint32> _listScratchChangedSlot;
         /// @brief 지금 스냅샷에서 물체가 움직였는지입니다(`hasObjectMotion`).

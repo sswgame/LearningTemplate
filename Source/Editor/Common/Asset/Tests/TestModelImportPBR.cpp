@@ -28,7 +28,7 @@ namespace
     bool parseScanLikeGltf( const AbsolutePath& root, bool bOcclusionInORM, ParsedGltf& outParsed, AbsolutePath& outSourcePath )
     {
         const AbsolutePath textureFolder = root.join( "textures_raw/scan" );
-        if ( FileUtil::ensureDirectoryExists( textureFolder ).has_value() == false || FileUtil::ensureDirectoryExists( root.join( "models_raw" ) ).has_value() == false )
+        if ( FileUtil::ensureFolderExists( textureFolder ).has_value() == false || FileUtil::ensureFolderExists( root.join( "models_raw" ) ).has_value() == false )
             return false;
         for ( const utf8* pName : { "crate_diff_2k.jpg", "crate_nor_gl_2k.jpg", "crate_arm_2k.jpg" } )
         {
@@ -83,7 +83,7 @@ SW_TEST_CASE( ModelImportPBRTest, ReadsFirstTexturedMaterialWithResolvedImagePat
     SW_EXPECT_NEAR( 0.75f, pbr._normalScale, 1e-6f );
     SW_EXPECT_NEAR( 0.0f, pbr._occlusionStrength, 1e-6f );
 
-    SW_EXPECT_TRUE( FileUtil::removeDirectory( root ).has_value() );
+    SW_EXPECT_TRUE( FileUtil::removeFolder( root ).has_value() );
 }
 
 /**
@@ -100,7 +100,7 @@ SW_TEST_CASE( ModelImportPBRTest, OcclusionPackedInORMKeepsStrength )
     SW_REQUIRE_TRUE( ModelImportMaterial::readPBRMaterial( *parsed._pData, sourcePath, result ) );
     SW_EXPECT_NEAR( 0.5f, result._pbrMaterial._occlusionStrength, 1e-6f );
 
-    SW_EXPECT_TRUE( FileUtil::removeDirectory( root ).has_value() );
+    SW_EXPECT_TRUE( FileUtil::removeFolder( root ).has_value() );
 }
 
 /**
@@ -109,7 +109,7 @@ SW_TEST_CASE( ModelImportPBRTest, OcclusionPackedInORMKeepsStrength )
 SW_TEST_CASE( ModelImportPBRTest, ReadsEmbeddedAndPercentEncodedImages )
 {
     const AbsolutePath root = test::makeScratchPath( "ModelImportPbrURI" );
-    SW_REQUIRE_TRUE( FileUtil::ensureDirectoryExists( root.join( "models_raw" ) ).has_value() );
+    SW_REQUIRE_TRUE( FileUtil::ensureFolderExists( root.join( "models_raw" ) ).has_value() );
     SW_REQUIRE_TRUE( FileUtil::writeFile( root.join( "models_raw/my tex.png" ), "png" ).has_value() );
     const string_view  json       = R"({ "asset": { "version": "2.0" },
         "images": [ { "uri": "data:image/jpeg;base64,YWJj" }, { "uri": "my%20tex.png" } ],
@@ -135,7 +135,7 @@ SW_TEST_CASE( ModelImportPBRTest, ReadsEmbeddedAndPercentEncodedImages )
 SW_TEST_CASE( ModelImportPBRTest, SourceHashFollowsExternalImages )
 {
     const AbsolutePath root = test::makeScratchPath( "ModelImportPbrHash" );
-    SW_REQUIRE_TRUE( FileUtil::ensureDirectoryExists( root.join( "models_raw" ) ).has_value() && FileUtil::ensureDirectoryExists( root.join( "textures_raw" ) ).has_value() );
+    SW_REQUIRE_TRUE( FileUtil::ensureFolderExists( root.join( "models_raw" ) ).has_value() && FileUtil::ensureFolderExists( root.join( "textures_raw" ) ).has_value() );
     SW_REQUIRE_TRUE( FileUtil::writeFile( root.join( "models_raw/side tex.png" ), "one" ).has_value() );
     SW_REQUIRE_TRUE( FileUtil::writeFile( root.join( "textures_raw/shared.png" ), "one" ).has_value() );
     const string_view    json = R"({ "asset": { "version": "2.0" }, "images": [ { "uri": "side%20tex.png" }, { "uri": "../textures_raw/shared.png" } ] })";
@@ -186,5 +186,5 @@ SW_TEST_CASE( ModelImportPBRTest, MissingImageFileFails )
     SW_EXPECT_LOG( "ModelImport.ImageFileMissing" );
     SW_EXPECT_FALSE( ModelImportMaterial::readPBRMaterial( *parsed._pData, sourcePath, result ) );
 
-    SW_EXPECT_TRUE( FileUtil::removeDirectory( root ).has_value() );
+    SW_EXPECT_TRUE( FileUtil::removeFolder( root ).has_value() );
 }

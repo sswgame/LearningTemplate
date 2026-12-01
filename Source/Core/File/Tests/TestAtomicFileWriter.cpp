@@ -9,11 +9,11 @@
 
 namespace
 {
-    /** @brief @p directory 안의 파일 수입니다(임시 파일이 남았는지 본다). */
-    size_t countFiles( const sw::AbsolutePath& directory )
+    /** @brief @p folder 안의 파일 수입니다(임시 파일이 남았는지 본다). */
+    size_t countFiles( const sw::AbsolutePath& folder )
     {
         sw::vector<sw::AbsolutePath> listFile;
-        (void)sw::FileUtil::collectFiles( directory, "", listFile, sw::ScanDepth::TopOnly ); // 비었으면 빈 목록
+        (void)sw::FileUtil::collectFiles( folder, "", listFile, sw::ScanDepth::TopOnly ); // 비었으면 빈 목록
         return listFile.size();
     }
 } // namespace

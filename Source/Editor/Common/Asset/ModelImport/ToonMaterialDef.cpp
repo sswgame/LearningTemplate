@@ -242,10 +242,10 @@ namespace sw::editor
                 const JSONValue texCoord = textureInfo.get( "texCoord" );
                 if ( texCoord.isValid() )
                 {
-                    const optional<int32> texCoordIndex = texCoord.read<int32>();
-                    if ( texCoordIndex.has_value() == false )
+                    const optional<int32> textureCoordIndex = texCoord.read<int32>();
+                    if ( textureCoordIndex.has_value() == false )
                         return unexpected( Error{ ErrorKind::InvalidArgument, "the texCoord is not a number", what }.appendDetail( ".texCoord " ).appendDetail( texCoord.describe() ) );
-                    if ( *texCoordIndex != 0 )
+                    if ( *textureCoordIndex != 0 )
                         appendIgnored( pOutListIgnored, "texCoord" );
                 }
                 inoutTexture = static_cast<uint32>( *index );

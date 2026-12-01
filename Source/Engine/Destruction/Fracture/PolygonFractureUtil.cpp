@@ -51,22 +51,22 @@ namespace sw
                 const size_t count = listInput.size();
                 for ( size_t index = 0; index < count; ++index )
                 {
-                    const Corner& cur      = listInput[index];
-                    const Corner& next     = listInput[( index + 1 ) % count];
-                    float32       curDist  = normal._x * cur._point._x + normal._y * cur._point._y - offset;
-                    float32       nextDist = normal._x * next._point._x + normal._y * next._point._y - offset;
-                    curDist                = MathUtil::abs( curDist ) <= MathUtil::kEpsilon ? 0.0f : curDist;
-                    nextDist               = MathUtil::abs( nextDist ) <= MathUtil::kEpsilon ? 0.0f : nextDist;
-                    const bool bCurKept    = curDist <= 0.0f;
-                    const bool bNextKept   = nextDist <= 0.0f;
-                    if ( bCurKept )
+                    const Corner& cur         = listInput[index];
+                    const Corner& next        = listInput[( index + 1 ) % count];
+                    float32       currentDist = normal._x * cur._point._x + normal._y * cur._point._y - offset;
+                    float32       nextDist    = normal._x * next._point._x + normal._y * next._point._y - offset;
+                    currentDist               = MathUtil::abs( currentDist ) <= MathUtil::kEpsilon ? 0.0f : currentDist;
+                    nextDist                  = MathUtil::abs( nextDist ) <= MathUtil::kEpsilon ? 0.0f : nextDist;
+                    const bool bCurrentKept   = currentDist <= 0.0f;
+                    const bool bNextKept      = nextDist <= 0.0f;
+                    if ( bCurrentKept )
                         outListOutput.push_back( cur );
-                    if ( bCurKept != bNextKept )
+                    if ( bCurrentKept != bNextKept )
                     {
-                        const float32 t     = curDist / ( curDist - nextDist );
+                        const float32 t     = currentDist / ( currentDist - nextDist );
                         const float2  point = cur._point + ( next._point - cur._point ) * t;
                         // 나가는 점에서 들어오는 점까지는 자른 변(tag)이고, 들어오는 점에서 다음 꼭짓점까지는 원래 변(cur 의 tag)이다.
-                        outListOutput.push_back( Corner{ point, bCurKept ? tag : cur._tag } );
+                        outListOutput.push_back( Corner{ point, bCurrentKept ? tag : cur._tag } );
                     }
                 }
                 // 겹친 점을 뺀다.

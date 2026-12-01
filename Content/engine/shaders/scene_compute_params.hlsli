@@ -36,7 +36,7 @@ struct GPUCullView
     uint4    _lodControl;  // x 인스턴스 LOD 선택 켬 1 · 끔 0, y 전환 상태 비우기 1, z 이번 프레임의 전환 진행량(0 ~ 255, 0 이면 바로 바꾸고 상태 버퍼를 읽지 않는다),
                            // w 고운 쪽 여유(asfloat, MeshLODSettings::_refineHysteresis)
     uint4 _cullPhase;      // x 0 한 단계 · 1 앞 단계(가려진 차례를 적는다) · 2 뒤 단계(적힌 차례만 다시 판정한다). gpu_cull.hlsl 머리말
-    uint4 _cullStats;      // x 1 이면 빠진 수를 센다(렌더 디버거가 켰을 때만), y 센 값을 적는 간접 인자 원소(GPUScene::getCullStatsArgIndex)
+    uint4 _cullStats;      // x 1 이면 빠진 수를 센다(렌더 디버거가 켰을 때만), y 센 값을 적는 간접 인자 원소(GPUScene::getCullStatsArgumentIndex)
     uint4 _segment;        // 슬롯 구간의 시작(GPUCullLayout): x 간접 인자 원소, y 가시 목록 칸, z LOD 전환 상태 칸
     uint4 _visibility;     // x 이 행의 패스 비트(GPUInstance::Flag), y 이 행이 거르는 비트(GPUCullSlotVisibility::getViewBits — 카메라 행은 렌더 레이어, 그림자 행은 조명 채널). 둘 중 하나라도 인스턴스에 없으면 세지 않는다
 };
@@ -55,7 +55,7 @@ struct GPUCullParams
 /** 인스턴스 정렬 디스패치 상수(instance_sort.hlsl `SortParams`, b0). */
 struct GPUSortParams
 {
-    float4 _cameraPos; // xyz 월드 카메라 위치
+    float4 _cameraPosition; // xyz 월드 카메라 위치
     uint   _instanceCount;
     uint   _batchCount;
     uint   _bUseViewRank;        // 1 이면 t2 의 뷰 순번으로 정렬한다(추가 뷰), 0 이면 인스턴스 번호(주 시점 · 그림자)

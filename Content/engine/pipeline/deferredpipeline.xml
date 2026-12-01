@@ -190,7 +190,7 @@
 			<_listPermutation />
 		</RenderGraphPassDesc>
 		<!-- DBuffer 데칼(decal.hlsl) — 깊이 프리패스 뒤 · G버퍼 앞에 데칼 상자의 뒷면(컬 Front)을 그려 DBufferA · B · C 에 프리멀티플라이로 쌓는다
-		     (색 One · InvSrcAlpha, 알파 Zero · InvSrcAlpha — a 가 남은 비율). 데칼이 없는 뷰는 기록하지 않는다. -->
+		     (색 One · InvSourceAlpha, 알파 Zero · InvSourceAlpha — a 가 남은 비율). 데칼이 없는 뷰는 기록하지 않는다. -->
 		<RenderGraphPassDesc _name="Decal"
 		                     _type="Decal"
 		                     _cullMode="Front"
@@ -205,9 +205,9 @@
 				<item>DBufferC</item>
 			</_listOutput>
 			<_listBlendTarget>
-				<BlendTargetState _srcColor="One" _dstColor="InvSrcAlpha" _colorOp="Add" _srcAlpha="Zero" _dstAlpha="InvSrcAlpha" _alphaOp="Add" _colorWriteMask="RGBA" _bEnableBlend="true" />
-				<BlendTargetState _srcColor="One" _dstColor="InvSrcAlpha" _colorOp="Add" _srcAlpha="Zero" _dstAlpha="InvSrcAlpha" _alphaOp="Add" _colorWriteMask="RGBA" _bEnableBlend="true" />
-				<BlendTargetState _srcColor="One" _dstColor="InvSrcAlpha" _colorOp="Add" _srcAlpha="Zero" _dstAlpha="InvSrcAlpha" _alphaOp="Add" _colorWriteMask="RGBA" _bEnableBlend="true" />
+				<BlendTargetState _sourceColor="One" _destinationColor="InvSourceAlpha" _colorOp="Add" _sourceAlpha="Zero" _destinationAlpha="InvSourceAlpha" _alphaOp="Add" _colorWriteMask="RGBA" _bEnableBlend="true" />
+				<BlendTargetState _sourceColor="One" _destinationColor="InvSourceAlpha" _colorOp="Add" _sourceAlpha="Zero" _destinationAlpha="InvSourceAlpha" _alphaOp="Add" _colorWriteMask="RGBA" _bEnableBlend="true" />
+				<BlendTargetState _sourceColor="One" _destinationColor="InvSourceAlpha" _colorOp="Add" _sourceAlpha="Zero" _destinationAlpha="InvSourceAlpha" _alphaOp="Add" _colorWriteMask="RGBA" _bEnableBlend="true" />
 			</_listBlendTarget>
 			<_listPermutation />
 		</RenderGraphPassDesc>

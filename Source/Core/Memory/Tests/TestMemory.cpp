@@ -21,10 +21,10 @@ SW_TEST_CASE( MemoryTest, LowLevelMemoryAllocAndAlignment )
     SW_REQUIRE_NOT_NULL( rawPtr );
 
     sw::Memory::set( rawPtr, 0, 512 );
-    const uint8* bytePtr = static_cast<const uint8*>( rawPtr );
+    const uint8* bytePointer = static_cast<const uint8*>( rawPtr );
     for ( size_t slotIndex = 0; slotIndex < 512; ++slotIndex )
     {
-        SW_EXPECT_EQUAL( 0u, static_cast<uint32>( bytePtr[slotIndex] ) );
+        SW_EXPECT_EQUAL( 0u, static_cast<uint32>( bytePointer[slotIndex] ) );
     }
 
     sw::Memory::free( rawPtr );

@@ -110,7 +110,7 @@ namespace sw
         bool isButtonDown( GamepadButton button ) const;
         bool wasButtonPressed( GamepadButton button ) const;
         bool wasButtonReleased( GamepadButton button ) const;
-        bool wasAnyButtonPressed() const { return ( _buttonMask & ~_prevButtonMask ) != 0; }
+        bool wasAnyButtonPressed() const { return ( _buttonMask & ~_previousButtonMask ) != 0; }
 
         float2  getLeftStick() const { return _leftStick; }
         float2  getRightStick() const { return _rightStick; }
@@ -170,13 +170,13 @@ namespace sw
         GamepadConnectionDelegate _onConnectionChanged;
         uint32                    _deviceIndex;           /**< 컨트롤러 슬롯 인덱스입니다(로컬 멀티플레이어 0~3번 패드). */
         uint32                    _buttonMask;            /**< 이번 프레임의 디지털 버튼 눌림 비트마스크입니다(GamepadButton 인덱스로 비트를 조회). */
-        uint32                    _prevButtonMask;        /**< 직전 프레임의 버튼 비트마스크입니다. wasButtonPressed/Released 의 엣지 판정에 씁니다. */
+        uint32                    _previousButtonMask;    /**< 직전 프레임의 버튼 비트마스크입니다. wasButtonPressed/Released 의 엣지 판정에 씁니다. */
         float2                    _leftStick;             /**< 왼쪽 스틱 [-1.0, 1.0] 입니다(데드존을 적용하지 않은 원시값). */
         float2                    _rightStick;            /**< 오른쪽 스틱 [-1.0, 1.0] 입니다. */
         float32                   _leftTrigger;           /**< 왼쪽 트리거 압력 [0.0, 1.0] 입니다. 모든 입력 경로가 `setAxis` 로 넣어 _triggerDeadzone 을 거칩니다. */
         float32                   _rightTrigger;          /**< 오른쪽 트리거 압력 [0.0, 1.0] 입니다. */
-        float32                   _prevLeftTrigger;       /**< 직전 프레임의 왼쪽 트리거 값입니다. wasControlPressed/Released 의 임계값(0.5) 판정에 씁니다. */
-        float32                   _prevRightTrigger;      /**< 직전 프레임의 오른쪽 트리거 값입니다. */
+        float32                   _previousLeftTrigger;   /**< 직전 프레임의 왼쪽 트리거 값입니다. wasControlPressed/Released 의 임계값(0.5) 판정에 씁니다. */
+        float32                   _previousRightTrigger;  /**< 직전 프레임의 오른쪽 트리거 값입니다. */
         float32                   _leftMotorSpeed;        /**< 마지막으로 설정한 왼쪽(저주파) 진동 모터 세기 [0.0, 1.0] 입니다. */
         float32                   _rightMotorSpeed;       /**< 마지막으로 설정한 오른쪽(고주파) 진동 모터 세기 [0.0, 1.0] 입니다. */
         float32                   _triggerDeadzone;       /**< 트리거 축 노이즈를 거르는 데드존입니다. 이 값 미만이면 0 으로 취급하며, 디지털 눌림 판정용 0.5 임계값과는 별개입니다. `setAxis` 가 적용합니다. */

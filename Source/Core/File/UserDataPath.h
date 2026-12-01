@@ -27,16 +27,16 @@ namespace sw
     struct SW_API UserDataPath
     {
         /** @brief 데이터 폴더(세이브 · 로컬 저장 · 장치 키)입니다. 끝에 구분자가 없습니다. */
-        static AbsolutePath getDataDirectory( string_view gameName );
+        static AbsolutePath getDataFolder( string_view gameName );
         /** @brief 설정 폴더(`usersettings.json`)입니다. 끝에 구분자가 없습니다. */
-        static AbsolutePath getConfigDirectory( string_view gameName );
+        static AbsolutePath getConfigFolder( string_view gameName );
         /**
          * @brief 덮어쓰기(`kUserDataRootVariable`)를 보지 않은 OS 규칙의 데이터 폴더입니다. 모르면(샌드박스 · 환경 변수 없음) 빈 글입니다(멈추지 않는다).
-         * @details 자동화가 사람의 폴더를 건드리지 않았는지 볼 때 쓴다(`AutomationUserDataRoot`) — 그 실행은 덮어쓰기로 옮겨 가 있어 `getDataDirectory` 로는 사람의 폴더를 모른다.
+         * @details 자동화가 사람의 폴더를 건드리지 않았는지 볼 때 쓴다(`AutomationUserDataRoot`) — 그 실행은 덮어쓰기로 옮겨 가 있어 `getDataFolder` 로는 사람의 폴더를 모른다.
          */
-        static AbsolutePath findPlatformDataDirectory( string_view gameName );
-        /** @brief `findPlatformDataDirectory` 의 설정 폴더 판입니다(리눅스는 `$XDG_CONFIG_HOME` 쪽). */
-        static AbsolutePath findPlatformConfigDirectory( string_view gameName );
+        static AbsolutePath findPlatformDataFolder( string_view gameName );
+        /** @brief `findPlatformDataFolder` 의 설정 폴더 판입니다(리눅스는 `$XDG_CONFIG_HOME` 쪽). */
+        static AbsolutePath findPlatformConfigFolder( string_view gameName );
     };
 } // namespace sw
 
@@ -55,7 +55,7 @@ namespace sw
         enum class Kind : uint8
         {
             Memory,        ///< 디스크 없음(테스트 - 바닥이 메모리 · SQLite `:memory:` 를 연다)
-            UnderUserData, ///< 사용자 데이터 폴더(`UserDataPath::getDataDirectory`) 아래 상대 경로
+            UnderUserData, ///< 사용자 데이터 폴더(`UserDataPath::getDataFolder`) 아래 상대 경로
             Absolute,      ///< 엄격한 절대 경로
         };
 

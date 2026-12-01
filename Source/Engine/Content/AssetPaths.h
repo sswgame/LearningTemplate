@@ -13,7 +13,7 @@
  *     (`ContentRootSubsystem`)이 하나를 소유하고 코어 범위에 걸어, 엔진 코드는 `engine::getSubsystem<AssetPaths>()`(모듈은 `editor::` · `game::` 창구)로 닿는다.
  *     서비스 표가 서기 전의 기동 코드는 그 객체를 참조로 받고, 엔진 없이 도는 도구는 제 객체를 만들어 넘긴다.
  *     언리얼은 경로 규칙(`FPaths`)만 정적 함수이고 마운트 · 검색 상태는 플랫폼 파일 사슬(`IPlatformFile`) · 마운트 지점과 `UAssetManager` 의 검색 경로가
- *     객체로 가진다 — 여기서도 상태 없는 규칙(`hasParentDirectoryComponent` · `isExcludedForTarget` · `collectContentFiles`)만 정적으로 남긴다.
+ *     객체로 가진다 — 여기서도 상태 없는 규칙(`hasParentFolderComponent` · `isExcludedForTarget` · `collectContentFiles`)만 정적으로 남긴다.
  */
 #pragma once
 #include "Core/Container/string.h"
@@ -64,7 +64,7 @@ namespace sw
          * @brief 에셋 id 에 `..` 성분이 있으면 true 입니다. 콘텐츠 루트 밖으로 나가는 id 입니다.
          * @details `findLooseFile` 과 `AssetIO` 의 읽기가 이런 id 를 해석하지 않는 기준 하나다.
          */
-        static bool hasParentDirectoryComponent( string_view path );
+        static bool hasParentFolderComponent( string_view path );
 
         /**
          * @brief @p assetPath 가 빌드 타깃 @p buildTargetName(`Game` · `Client` · `Server`)이 패키지에서 빼는 에셋 종류면 true 입니다. 빈 타깃은 아무것도 빼지 않습니다.

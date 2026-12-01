@@ -269,16 +269,16 @@ namespace sw::editor
         return true;
     }
 
-    bool RenderTargetViewParams::mapPreviewToTexel( const float2& localPos, const float2& drawSize, uint32 width, uint32 height, int2& outTexel )
+    bool RenderTargetViewParams::mapPreviewToTexel( const float2& localPosition, const float2& drawSize, uint32 width, uint32 height, int2& outTexel )
     {
         const bool bInvalidPreviewSize = width == 0 || height == 0 || drawSize._x <= 0.0f || drawSize._y <= 0.0f;
         if ( bInvalidPreviewSize )
             return false;
-        const bool bOutsidePreview = localPos._x < 0.0f || localPos._y < 0.0f || localPos._x >= drawSize._x || localPos._y >= drawSize._y;
+        const bool bOutsidePreview = localPosition._x < 0.0f || localPosition._y < 0.0f || localPosition._x >= drawSize._x || localPosition._y >= drawSize._y;
         if ( bOutsidePreview )
             return false;
-        const int32 texelX = static_cast<int32>( localPos._x / drawSize._x * static_cast<float32>( width ) );
-        const int32 texelY = static_cast<int32>( localPos._y / drawSize._y * static_cast<float32>( height ) );
+        const int32 texelX = static_cast<int32>( localPosition._x / drawSize._x * static_cast<float32>( width ) );
+        const int32 texelY = static_cast<int32>( localPosition._y / drawSize._y * static_cast<float32>( height ) );
         outTexel           = int2{ MathUtil::min( texelX, static_cast<int32>( width ) - 1 ), MathUtil::min( texelY, static_cast<int32>( height ) - 1 ) };
         return true;
     }

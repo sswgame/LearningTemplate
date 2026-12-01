@@ -211,7 +211,7 @@ namespace sw
     expected<ShaderRequestLog> ShaderRequestLog::readFolder( const AbsolutePath& folder )
     {
         ShaderRequestLog requestLog;
-        if ( FileUtil::isDirectory( folder ) == false )
+        if ( FileUtil::isFolder( folder ) == false )
             return requestLog; // 기록한 실행이 아직 없다
         vector<AbsolutePath> listFile;
         if ( FileUtil::collectFiles( folder, kFileExtension, listFile, ScanDepth::TopOnly ) == false )

@@ -137,7 +137,7 @@
     "PredefinedNameType": "미리 정한 이름 번호표 — 형식 이름 표다(kind 규칙의 예외)",
     "GamepadBatteryType": "XInput XINPUT_BATTERY_TYPE 의 자기 용어(kind 규칙의 예외)",
     "HTTP2FrameType": "HTTP/2 RFC 9113 의 Frame Type 용어(kind 규칙의 예외)",
-    "RespType": "Redis RESP 프로토콜의 type 용어(kind 규칙의 예외)",
+    "ResponseType": "Redis RESP 프로토콜의 type 용어(kind 규칙의 예외)",
     "SQLValueType": "SQL 값 형식(SQLite sqlite3_column_type)의 자기 용어(kind 규칙의 예외)",
     "JSONType": "JSON 값 형식(nlohmann value_t · RFC 8259 type)의 자기 용어(kind 규칙의 예외)",
     "InputActionValueType": "언리얼 Enhanced Input EInputActionValueType 과 같은 이름(kind 규칙의 예외)",
@@ -480,7 +480,6 @@
       "area",
       "areas",
       "arena",
-      "arg",
       "argb",
       "argc",
       "args",
@@ -897,7 +896,6 @@
       "budget",
       "budgeted",
       "budgets",
-      "buf",
       "buffer",
       "buffered",
       "buffers",
@@ -1195,7 +1193,6 @@
       "cmake",
       "cmd",
       "cmp",
-      "cnt",
       "co",
       "coalesce",
       "coalescing",
@@ -1418,8 +1415,8 @@
       "controller",
       "controls",
       "conv",
-      "conversation",
       "convergence",
+      "conversation",
       "conversion",
       "convert",
       "converted",
@@ -1556,10 +1553,8 @@
       "culture",
       "cultures",
       "cumulative",
-      "cur",
       "cure",
       "curl",
-      "curr",
       "currencies",
       "currency",
       "current",
@@ -1806,7 +1801,6 @@
       "desktop",
       "despawn",
       "despawned",
-      "dest",
       "destination",
       "destroy",
       "destroyed",
@@ -1887,9 +1881,7 @@
       "directive",
       "directly",
       "director",
-      "directories",
       "directors",
-      "directory",
       "dirs",
       "dirt",
       "dirty",
@@ -2042,7 +2034,6 @@
       "dry",
       "ds",
       "dsp",
-      "dst",
       "dsv",
       "dt",
       "dtor",
@@ -2135,7 +2126,6 @@
       "elder",
       "electric",
       "electrified",
-      "elem",
       "element",
       "elements",
       "elems",
@@ -2558,7 +2548,6 @@
       "flying",
       "fmod",
       "fms",
-      "fmt",
       "fn",
       "fnv",
       "foam",
@@ -3073,7 +3062,6 @@
       "ideographic",
       "idle",
       "ids",
-      "idx",
       "ieee",
       "ies",
       "if",
@@ -3146,7 +3134,6 @@
       "incremental",
       "indent",
       "indented",
-      "unindent",
       "independent",
       "index",
       "indexed",
@@ -3533,7 +3520,6 @@
       "leg",
       "legacy",
       "legs",
-      "len",
       "length",
       "lengths",
       "lens",
@@ -3822,7 +3808,6 @@
       "megapixel",
       "melt",
       "melted",
-      "mem",
       "member",
       "members",
       "membership",
@@ -3980,7 +3965,6 @@
       "ms",
       "msb",
       "msdf",
-      "msg",
       "msvc",
       "mt",
       "mtime",
@@ -4155,7 +4139,6 @@
       "nx",
       "ny",
       "nyquist",
-      "obj",
       "object",
       "objective",
       "objectives",
@@ -4644,7 +4627,6 @@
       "portals",
       "portrait",
       "ports",
-      "pos",
       "pose",
       "posed",
       "poses",
@@ -4734,7 +4716,6 @@
       "presses",
       "pressure",
       "pretty",
-      "prev",
       "prevented",
       "preview",
       "previewable",
@@ -4839,7 +4820,6 @@
       "psnr",
       "pso",
       "pt",
-      "ptr",
       "public",
       "publish",
       "published",
@@ -6022,7 +6002,6 @@
       "squash",
       "squeeze",
       "sr",
-      "src",
       "srgb",
       "srpgxml",
       "srv",
@@ -6200,7 +6179,6 @@
       "subcommand",
       "subcompositor",
       "subdir",
-      "subdirectory",
       "subdivide",
       "subfolder",
       "subgraph",
@@ -6415,7 +6393,6 @@
       "testing",
       "tests",
       "tetrahedron",
-      "tex",
       "texel",
       "texels",
       "text",
@@ -6771,6 +6748,7 @@
       "unhashed",
       "unicode",
       "uniform",
+      "unindent",
       "unindexed",
       "uninitialized",
       "uninstall",
@@ -6936,7 +6914,6 @@
       "uui",
       "uv",
       "va",
-      "val",
       "valid",
       "validate",
       "validated",
@@ -8123,6 +8100,516 @@
         "Source/GameFramework/Kits/Feature/Storage"
       ],
       "hint": "컨테이너 · 저장소 연산 API(std erase, ServiceTransaction::erase, 캐시 Erase)와 에디터 지우개 도구만 — 업무 이름의 지우기는 remove · clear · delete(NamingCpp 용어 표)"
+    },
+    "directory": {
+      "paths": [
+        "Source/GameFramework/Kits/Feature/Online",
+        "Source/GameFramework/Runtime/Online",
+        "Source/Programs/OnlineLoadBot",
+        "Source/Engine/Server",
+        "Source/Engine/Config/Tests/TestServerConfig.cpp",
+        "Source/Games/Playground/Online",
+        "Source/Server",
+        "Source/DevTools/ModuleReload/HotReload/ModuleLibraryPatch.cpp",
+        "Source/Core/File/FileUtil.cpp",
+        "Source/Core/File/Tests/TestFile.cpp",
+        "Source/Core/Process/Posix/PosixProcess.cpp",
+        "Source/DevTools/Client/Capture/BugReport.cpp",
+        "Source/DevTools/Client/Cook/ShaderCookDriver.cpp",
+        "Source/DevTools/Cook/PackCooker.cpp",
+        "Source/DevTools/Cook/SceneCooker.cpp",
+        "Source/Editor/Panels/BugReport/Model/BugReportViewModel.cpp",
+        "Source/Engine/Content/Tests/TestMountedDiskDomain.cpp"
+      ],
+      "hint": "파일 시스템은 folder 하나(낱말 통일 — 쓰는 곳이 많은 Folder). Directory 는 서버 목록 서비스(ServerDirectory — 언리얼 서버 디렉터리 서비스 자리)와 Windows PE 이미지 데이터 디렉터리(ModuleLibraryPatch)만 · 같은 함수에 folder 이름이 이미 있는 지역 이름 파일(경로 목록 끝 9 개 — 겹침을 풀며 folder 로)"
+    },
+    "directories": {
+      "paths": [
+        "Source/GameFramework/Kits/Feature/Online",
+        "Source/GameFramework/Runtime/Online",
+        "Source/Programs/OnlineLoadBot",
+        "Source/Engine/Server",
+        "Source/Engine/Config/Tests/TestServerConfig.cpp",
+        "Source/Games/Playground/Online",
+        "Source/Server",
+        "Source/DevTools/ModuleReload/HotReload/ModuleLibraryPatch.cpp",
+        "Source/Core/File/FileUtil.cpp",
+        "Source/Core/File/Tests/TestFile.cpp",
+        "Source/Core/Process/Posix/PosixProcess.cpp",
+        "Source/DevTools/Client/Capture/BugReport.cpp",
+        "Source/DevTools/Client/Cook/ShaderCookDriver.cpp",
+        "Source/DevTools/Cook/PackCooker.cpp",
+        "Source/DevTools/Cook/SceneCooker.cpp",
+        "Source/Editor/Panels/BugReport/Model/BugReportViewModel.cpp",
+        "Source/Engine/Content/Tests/TestMountedDiskDomain.cpp"
+      ],
+      "hint": "파일 시스템은 folder 하나(낱말 통일 — 쓰는 곳이 많은 Folder). Directory 는 서버 목록 서비스(ServerDirectory — 언리얼 서버 디렉터리 서비스 자리)와 Windows PE 이미지 데이터 디렉터리(ModuleLibraryPatch)만 · 같은 함수에 folder 이름이 이미 있는 지역 이름 파일(경로 목록 끝 9 개 — 겹침을 풀며 folder 로)"
+    },
+    "prev": {
+      "paths": [
+        "Scripts/lint/rules/cpp_style.py",
+        "Source/Core/Delegate/Subscription.h",
+        "Source/Core/Event/EventDispatcherSubsystem.cpp",
+        "Source/Core/Registry/RegistrationList.h",
+        "Source/Core/Spatial/PolygonTriangulationUtil.cpp",
+        "Source/Editor/Common/Asset/ModelImport/MeshFractureUtil.cpp",
+        "Source/Editor/Common/Widgets/Model/EditorDisplayNameUtil.cpp",
+        "Source/Engine/Asset/Cache/WeakInternTable.h",
+        "Source/Engine/Graphics/RHI/GL/Platform/GLXPlatformContext.cpp",
+        "Source/Engine/Input/Feedback/HapticEffectDef.cpp",
+        "Source/Engine/Object/GameObject/Tests/TickModeMoverTestComponent.h",
+        "Source/Engine/Renderer/Frame/Execute/FrameRecorder.cpp",
+        "Source/Engine/Renderer/Scene/GPUInstanceRing.cpp",
+        "Source/Engine/Renderer/Scene/GPUSceneBuilder.cpp",
+        "Source/GameFramework/Plugin/Editor/MeshModifiers/Model/Modifiers/LatticeModifier.cpp"
+      ],
+      "hint": "줄임말은 풀어 쓴다(previous) — 낱말 하나인 지역 이름 · 표준 · 바깥 이름이 든 파일만(낱말 통일 줄임말)"
+    },
+    "fmt": {
+      "paths": [
+        "Source/Core/String/formatString.h",
+        "Source/DevTools/Client/Cook/ShaderCookDriver.cpp",
+        "Source/Editor/Common/Input/EditorImGuiInputGuard.h",
+        "Source/Engine/Asset/Image/DDSLoader.cpp",
+        "Source/Engine/Audio/AudioPCM.cpp",
+        "Source/Engine/Graphics/RHI/GL/OpenGLRHIDeviceResources.cpp"
+      ],
+      "hint": "줄임말은 풀어 쓴다(format) — 낱말 하나인 지역 이름 · 표준 · 바깥 이름이 든 파일만(낱말 통일 줄임말)"
+    },
+    "msg": {
+      "paths": [
+        "Source/Core/TestFramework/TestCaseRegistration.h",
+        "Source/Editor/Common/Backend/Platform/ImGuiWin32PlatformBackend.cpp",
+        "Source/Engine/Window/Windows/Win32SplashWindow.cpp",
+        "Source/Engine/Window/Windows/Win32SplashWindow.h",
+        "Source/Engine/Window/Windows/Win32Window.cpp",
+        "Source/Engine/Window/Windows/Win32Window.h",
+        "Source/EngineDev/Config/Tests/TestGameAutoplay.cpp",
+        "Source/GameFramework/Kits/Feature/Online/Account/Server/Tests/TestAccountServiceDesc.cpp"
+      ],
+      "hint": "줄임말은 풀어 쓴다(message) — 낱말 하나인 지역 이름 · 표준 · 바깥 이름이 든 파일만(낱말 통일 줄임말)"
+    },
+    "src": {
+      "paths": [
+        "Scripts/package/web_package_builder.py",
+        "Scripts/refactor/tests/test_rename_symbol.py",
+        "Scripts/setup/llvm.py",
+        "Scripts/verify/linux_verify.py",
+        "Source/Core/Compression/CompressionStream.cpp",
+        "Source/Core/Compression/CompressionStream.h",
+        "Source/Core/Compression/ICompressionCodec.h",
+        "Source/Core/Compression/NullCompressionCodec.cpp",
+        "Source/Core/Compression/RLECompressionCodec.cpp",
+        "Source/Core/Compression/RLECompressionCodec.h",
+        "Source/Core/Compression/Tests/TestCompression.cpp",
+        "Source/Core/Network/Transport/Web/WebSocketStreamTransport.cpp",
+        "Source/Core/String/StringUtil.h",
+        "Source/Core/String/Tests/TestString.cpp",
+        "Source/Editor/Common/Asset/Tests/TestAssetImportDigest.cpp",
+        "Source/Editor/Common/Backend/EditorDrawDataSnapshot.cpp",
+        "Source/Editor/Common/Commands/Scene/EditorSceneCommands.cpp",
+        "Source/Editor/Common/Commands/Scene/EditorSceneCommands.h",
+        "Source/Editor/Panels/Material/MaterialPanel.cpp",
+        "Source/Editor/Panels/Packaging/Model/Tests/TestPackagingViewModel.cpp",
+        "Source/Engine/Compression/CompressionCodecInfo.cpp",
+        "Source/Engine/Compression/CompressionCodecInfo.h",
+        "Source/Engine/Graphics/RHI/DX/DX12/D3D12RHICommandContext.cpp",
+        "Source/Engine/Graphics/RHI/DX/DX12/D3D12RHIDeviceResources.cpp",
+        "Source/Engine/Graphics/RHI/IRHICommandContext.cpp",
+        "Source/Engine/Graphics/RHI/IRHICommandContext.h",
+        "Source/Engine/Graphics/RHI/IRHICommandList.h",
+        "Source/Engine/Graphics/RHI/RHIBufferDesc.h",
+        "Source/Engine/Graphics/RHI/RHICheckedBufferWrite.cpp",
+        "Source/Engine/Graphics/RHI/RHICheckedTextureBlit.cpp",
+        "Source/Engine/Graphics/RHI/RHICheckedTextureBlit.h",
+        "Source/Engine/Graphics/RHI/Vulkan/VulkanRHIBarrier.h",
+        "Source/Engine/Graphics/RHI/Vulkan/VulkanRHICommandContext.cpp",
+        "Source/Engine/Graphics/RenderState/RenderState.h",
+        "Source/Engine/Reflection/HasStaticType.h",
+        "Source/Engine/Reflection/Tests/TestReflectionLayout.cpp",
+        "Source/Engine/Renderer/Frame/Execute/FrameRecorderPasses.cpp",
+        "Source/Engine/Renderer/Pipeline/RenderPassKindInfo.h",
+        "Source/Engine/Serialization/Compose/AssetComposer.cpp",
+        "Source/Engine/Serialization/Inherit/DataCatalogInheritance.cpp",
+        "Source/Engine/Serialization/JSON/JSONDocument.cpp",
+        "Source/Engine/Serialization/Serializer/JSONSerializer.cpp",
+        "Source/Engine/Serialization/Serializer/JSONSerializer.h",
+        "Source/Engine/Serialization/XML/XMLDocument.cpp",
+        "Source/Engine/Serialization/XML/XMLDocument.h",
+        "cmake/Modules/Build/OutputLayout.cmake",
+        "cmake/Modules/Build/TargetCompileRules.cmake",
+        "cmake/Modules/Build/UnityBuild.cmake"
+      ],
+      "hint": "줄임말은 풀어 쓴다(source) — 낱말 하나인 지역 이름 · 표준 · 바깥 이름이 든 파일만(낱말 통일 줄임말)"
+    },
+    "dst": {
+      "paths": [
+        "Source/Core/Compression/CompressionStream.cpp",
+        "Source/Core/Compression/CompressionStream.h",
+        "Source/Core/Compression/ICompressionCodec.h",
+        "Source/Core/Compression/NullCompressionCodec.cpp",
+        "Source/Core/Compression/RLECompressionCodec.cpp",
+        "Source/Core/Compression/RLECompressionCodec.h",
+        "Source/Core/Compression/Tests/TestCompression.cpp",
+        "Source/Core/String/StringUtil.h",
+        "Source/Core/String/Tests/TestString.cpp",
+        "Source/Engine/Compression/CompressionCodecInfo.cpp",
+        "Source/Engine/Compression/CompressionCodecInfo.h",
+        "Source/Engine/Graphics/Material/MaterialPacking.cpp",
+        "Source/Engine/Graphics/Material/Tests/TestMaterialRenderState.cpp",
+        "Source/Engine/Graphics/RHI/DX/DX12/D3D12RHICommandContext.cpp",
+        "Source/Engine/Graphics/RHI/DX/DX12/D3D12RHIDeviceResources.cpp",
+        "Source/Engine/Graphics/RHI/DX/RHIDxRenderState.h",
+        "Source/Engine/Graphics/RHI/GL/OpenGLRHICommandContext.cpp",
+        "Source/Engine/Graphics/RHI/IRHICommandContext.cpp",
+        "Source/Engine/Graphics/RHI/IRHICommandContext.h",
+        "Source/Engine/Graphics/RHI/IRHICommandList.h",
+        "Source/Engine/Graphics/RHI/RHIBufferDesc.h",
+        "Source/Engine/Graphics/RHI/RHICheckedBufferWrite.cpp",
+        "Source/Engine/Graphics/RHI/RHICheckedTextureBlit.cpp",
+        "Source/Engine/Graphics/RHI/RHICheckedTextureBlit.h",
+        "Source/Engine/Graphics/RHI/Vulkan/VulkanRHIBarrier.h",
+        "Source/Engine/Graphics/RHI/Vulkan/VulkanRHICommandContext.cpp",
+        "Source/Engine/Graphics/RHI/Vulkan/VulkanRHIUtil.h",
+        "Source/Engine/Graphics/RHI/WebGPU/WebGPURHIUtil.h",
+        "Source/Engine/Graphics/RenderState/RenderState.cpp",
+        "Source/Engine/Graphics/RenderState/RenderState.h",
+        "Source/Engine/Renderer/Frame/Execute/FrameRecorderPasses.cpp",
+        "Source/Engine/Renderer/Pipeline/RenderPassKindInfo.h",
+        "Source/Engine/Renderer/Scene/GPUScene.cpp",
+        "Source/Engine/Serialization/JSON/JSONDocument.cpp",
+        "Source/Engine/Serialization/Serializer/JSONSerializer.cpp",
+        "Source/Engine/Serialization/Serializer/JSONSerializer.h",
+        "Source/Engine/Serialization/XML/XMLDocument.cpp",
+        "Source/Engine/Serialization/XML/XMLDocument.h",
+        "Source/Programs/ReflectionParser/Config/ParserConfig.cpp"
+      ],
+      "hint": "줄임말은 풀어 쓴다(destination) — 낱말 하나인 지역 이름 · 표준 · 바깥 이름이 든 파일만(낱말 통일 줄임말)"
+    },
+    "len": {
+      "paths": [
+        "Source/Core/Event/EventBase.h",
+        "Source/Core/String/Name/TagID.h",
+        "Source/Core/String/StringBuilder.h",
+        "Source/Core/String/StringUtil.h",
+        "Source/Core/String/formatString.h",
+        "Source/Engine/Graphics/Shader/Reflection/ShaderReflectionUtilSPIRV.cpp",
+        "Source/Engine/Input/Map/InputMapEvaluate.cpp",
+        "Source/Engine/Input/RawInputEvent.h",
+        "Source/Engine/Object/Component/CameraComponent.cpp",
+        "Source/Engine/Physics/Collision/SweepHit.cpp",
+        "Source/Engine/Serialization/Format/SchemaOrphanValue.cpp",
+        "Source/Engine/Serialization/Serializer/Archive.cpp",
+        "Source/Engine/Text/MSDF/MSDFShape.cpp"
+      ],
+      "hint": "줄임말은 풀어 쓴다(length) — 낱말 하나인 지역 이름 · 표준 · 바깥 이름이 든 파일만(낱말 통일 줄임말)"
+    },
+    "dest": {
+      "paths": [
+        "Source/Core/Container/string.h",
+        "Source/Core/String/Name/hashed_string.h",
+        "Source/Editor/Common/Asset/Texture/TextureImporter.cpp",
+        "Source/Engine/Graphics/RHI/DX/DX12/D3D12RHIDeviceResources.cpp",
+        "Source/Engine/Text/GlyphAtlas.cpp",
+        "Source/Engine/Window/SplashWindow.cpp",
+        "Source/Engine/Window/SplashWindow.h"
+      ],
+      "hint": "줄임말은 풀어 쓴다(destination) — 낱말 하나인 지역 이름 · 표준 · 바깥 이름이 든 파일만(낱말 통일 줄임말)"
+    },
+    "pos": {
+      "paths": [
+        "Source/Core/Concurrency/Queue/ConcurrentQueue.h",
+        "Source/Core/Container/PagedArray.h",
+        "Source/Core/Container/SortedContainerBase.h",
+        "Source/Core/Container/Tests/TestVector.cpp",
+        "Source/Core/Container/array.h",
+        "Source/Core/Container/deque.h",
+        "Source/Core/Container/string.h",
+        "Source/Core/Container/unordered_map.h",
+        "Source/Core/Container/unordered_set.h",
+        "Source/Core/Container/vector.h",
+        "Source/Core/Foundation/Macros.h",
+        "Source/Core/Math/MathUtil.h",
+        "Source/Core/Math/Tests/TestMath.cpp",
+        "Source/Core/String/StringUtil.cpp",
+        "Source/Core/String/Tests/TestString.cpp",
+        "Source/Core/String/fixed_string.h",
+        "Source/Core/String/formatString.h",
+        "Source/Editor/Common/Asset/AssetImportDigestUtil.cpp",
+        "Source/Editor/Common/Backend/EditorDrawDataSnapshot.cpp",
+        "Source/Editor/Common/Backend/ImGuiRenderer.cpp",
+        "Source/Editor/Common/Backend/Platform/ImGuiX11PlatformBackend.cpp",
+        "Source/Editor/Common/Commands/Scene/EditorTransformCommands.cpp",
+        "Source/Editor/Common/Config/Tests/TestEditorThemeKeys.cpp",
+        "Source/Editor/Common/GUI/Status/EditorNotificationView.cpp",
+        "Source/Editor/Common/Input/EditorAutomationInput.cpp",
+        "Source/Editor/Common/Input/EditorImGuiInputGuard.h",
+        "Source/Editor/Panels/InputMap/InputMapPanel.cpp",
+        "Source/Editor/Panels/ProjectSettings/Model/ProjectSettingsJSONDocument.cpp",
+        "Source/Editor/Viewport/EditorDebugHUDView.cpp",
+        "Source/Editor/Viewport/EditorDebugHUDView.h",
+        "Source/Editor/Viewport/EditorViewportAssetPlacement.cpp",
+        "Source/Editor/Viewport/EditorViewportAssetPlacement.h",
+        "Source/Editor/Viewport/EditorViewportClient.cpp",
+        "Source/Editor/Viewport/EditorViewportGizmo.cpp",
+        "Source/Editor/Viewport/EditorViewportGizmo.h",
+        "Source/Editor/Viewport/EditorViewportGuides.cpp",
+        "Source/Editor/Viewport/EditorViewportGuides.h",
+        "Source/Editor/Viewport/EditorViewportProjectionUtil.cpp",
+        "Source/Editor/Viewport/EditorViewportProjectionUtil.h",
+        "Source/Editor/Viewport/EditorViewportVisualizer.cpp",
+        "Source/Editor/Viewport/EditorViewportVisualizer.h",
+        "Source/Editor/Viewport/Model/EditorViewportProjection.cpp",
+        "Source/Editor/Viewport/Model/EditorViewportProjection.h",
+        "Source/Editor/Viewport/Model/Tests/TestEditorViewportProjection.cpp",
+        "Source/Editor/Viewport/ViewportInputOverlay.cpp",
+        "Source/Engine/Content/AssetGUID.cpp",
+        "Source/Engine/Localization/CultureInfo.cpp",
+        "Source/Engine/Navigation/Recast/DetourNavCrowd.cpp",
+        "Source/Engine/Navigation/Recast/RecastNavMesh.cpp",
+        "Source/Engine/Navigation/Recast/RecastTileCache.cpp",
+        "Source/Engine/Object/Component/SceneComponent.cpp",
+        "Source/Engine/Object/Component/SceneComponent.h",
+        "Source/Engine/Object/GameObject/Serialization/Tests/TestSerializationText.cpp",
+        "Source/Engine/Serialization/Serializer/XMLSerializer.cpp",
+        "Source/Engine/UserSettings/UserSettingsEngineHandlers.cpp",
+        "Source/Engine/Window/Linux/X11SplashWindow.cpp",
+        "Source/Engine/Window/Windows/Win32SplashWindow.cpp",
+        "Source/GameFramework/Client/Marker/DamageNumberComponent.cpp",
+        "Source/GameFramework/Kits/Feature/Network/NetClientServer/InterestReplicationPolicy.h",
+        "Source/GameFramework/Kits/Genre/Action/ActionCombat/ActionCombatRoom.h",
+        "Source/Programs/ReflectionParser/Parse/AnnotationLookup.cpp",
+        "Source/Programs/ReflectionParser/Parse/MemberCollector.cpp",
+        "Source/Programs/ReflectionParser/Parse/PropertyResolver.cpp",
+        "Source/Programs/ReflectionParser/TypeMap/ParserSessionBuiltins.cpp",
+        "Source/Editor/Common/GUI/Tests/EditorGUISelfTests.cpp",
+        "Source/Editor/Common/GUI/Tests/EditorSelfTestProbe.cpp",
+        "Source/Editor/Common/Input/Tests/EditorAutomationInputSelfTests.cpp",
+        "Source/Editor/Panels/Scene/Tests/EditorDevToolsSelfTests.cpp",
+        "Source/Editor/Panels/Scene/Tests/SceneSelfTests.cpp",
+        "Source/Editor/Panels/Tests/PanelToolWindowSelfTests.cpp"
+      ],
+      "hint": "줄임말은 풀어 쓴다(position) — 낱말 하나인 지역 이름 · 표준 · 바깥 이름이 든 파일만(낱말 통일 줄임말)"
+    },
+    "val": {
+      "paths": [
+        "Source/Core/Container/Tests/TestDataStructure.cpp",
+        "Source/Core/Container/Tests/TestSlotHandle.cpp",
+        "Source/Core/Container/Tests/TestVector.cpp",
+        "Source/Core/Container/pair.h",
+        "Source/Core/Delegate/Tests/TestDelegate.cpp",
+        "Source/Core/Foundation/EnumUtil.h",
+        "Source/Core/GlobalVariable/GlobalVariableManager.cpp",
+        "Source/Core/GlobalVariable/GlobalVariableManager.h",
+        "Source/Core/GlobalVariable/Tests/TestGlobalVariable.cpp",
+        "Source/Core/Math/Tests/TestMath.cpp",
+        "Source/Core/Memory/Tests/TestMemory.cpp",
+        "Source/Core/Serialization/VarIntUtil.h",
+        "Source/Core/String/StringBuilder.h",
+        "Source/Core/Task/TaskArgs.h",
+        "Source/Core/Task/TaskFuture.h",
+        "Source/DevTools/Client/Automation/Runner/AutomationImage.cpp",
+        "Source/Editor/Common/Commands/Scene/EditorTransformCommands.cpp",
+        "Source/Editor/Common/Input/EditorImGuiInputGuard.h",
+        "Source/Editor/Panels/GlobalVariables/GlobalVariablesPanel.cpp",
+        "Source/Editor/Panels/Material/MaterialPanel.cpp",
+        "Source/Engine/Graphics/Material/MaterialInstance.cpp",
+        "Source/Engine/Graphics/Material/MaterialPacking.cpp",
+        "Source/Engine/Input/Map/InputMapEvaluate.cpp",
+        "Source/Engine/Reflection/EnumInfo.h",
+        "Source/Engine/Reflection/PropertyInfo.h",
+        "Source/Engine/Reflection/Tests/TestReflectionLayout.cpp",
+        "Source/Engine/Serialization/Serializer/Archive.cpp",
+        "Source/Engine/Serialization/Serializer/JSONSerializer.cpp",
+        "Source/Engine/Serialization/Serializer/SerializeContext.cpp",
+        "Source/Engine/Serialization/Serializer/Tests/TestArchive.cpp",
+        "Source/Engine/Serialization/Serializer/ValueSerializer.cpp",
+        "Source/Engine/Serialization/Serializer/XMLSerializer.cpp",
+        "Source/Engine/UI/Accessibility/Windows/UIAAccessibilityBridge.cpp",
+        "Source/GameFramework/Kits/Feature/Storage/SQLStore/Server/Driver/Postgres/PostgresDriver.cpp",
+        "Source/Programs/ReflectionParser/Parse/AnnotationLookup.cpp"
+      ],
+      "hint": "줄임말은 풀어 쓴다(value) — 낱말 하나인 지역 이름 · 표준 · 바깥 이름이 든 파일만(낱말 통일 줄임말)"
+    },
+    "arg": {
+      "paths": [
+        "Source/Core/CommandLine/CommandLine.cpp",
+        "Source/Core/Concurrency/atomic.h",
+        "Source/Core/GlobalVariable/Tests/TestGlobalVariable.cpp",
+        "Source/Editor/Common/Input/EditorImGuiInputGuard.h",
+        "Source/Editor/Common/Widgets/PropertyGrid/Model/PropertyGridBuiltinValue.cpp",
+        "Source/Editor/Common/Widgets/PropertyGrid/Model/PropertyGridViewModel.cpp",
+        "Source/Editor/Common/Widgets/PropertyGrid/Model/PropertyGridViewModel.h",
+        "Source/Editor/Common/Widgets/PropertyGrid/PropertyDrawerSubsystem.cpp",
+        "Source/Editor/Common/Widgets/PropertyGrid/PropertyDrawerSubsystem.h",
+        "Source/Editor/Panels/Inspector/Model/Tests/TestInspectorMethodCall.cpp",
+        "Source/Engine/Graphics/Debug/GPUMessageChannel.cpp",
+        "Source/Engine/Graphics/Debug/Tests/TestGPUMessageChannel.cpp",
+        "Source/Engine/Reflection/ReflectionInvoke.cpp",
+        "Source/Engine/Reflection/ReflectionInvoke.h",
+        "Source/Engine/Reflection/Tests/TestReflectionInvoke.cpp",
+        "Source/Engine/Renderer/Frame/Execute/FrameRecorderDraw.cpp",
+        "Source/Engine/Renderer/Scene/GPUScene.cpp",
+        "Source/Engine/UI/Accessibility/Linux/ATSPIAccessibilityBridge.cpp",
+        "Source/GameFramework/Kits/Feature/Network/NetClientServer/RemoteCallClient.cpp",
+        "Source/GameFramework/Kits/Feature/Network/NetClientServer/RemoteCallClient.h",
+        "Source/GameFramework/Kits/Feature/Network/NetClientServer/RemoteCallServer.cpp",
+        "Source/GameFramework/Kits/Feature/Network/NetClientServer/RemoteCallServer.h",
+        "Source/GameFramework/Kits/Feature/Network/NetClientServer/RemoteCallWire.h",
+        "Source/Games/Playground/Hub/IHubServer.cpp",
+        "Source/Games/Playground/Hub/IHubServer.h",
+        "Source/Programs/ReflectionParser/Config/ParserConfig.cpp",
+        "Source/Programs/ReflectionParser/Parse/ContainerTreeBuilder.cpp",
+        "Source/Programs/ReflectionParser/Parse/CursorReader.cpp",
+        "Source/Programs/ReflectionParser/Parse/MemberCollector.cpp",
+        "Source/Programs/ReflectionParser/Parse/ParserContext.cpp",
+        "Source/Programs/ReflectionParser/TypeMap/ParserSessionBuiltins.cpp",
+        "Source/Programs/ReflectionParser/TypeMap/TypeNameMap.cpp"
+      ],
+      "hint": "줄임말은 풀어 쓴다(argument) — 낱말 하나인 지역 이름 · 표준 · 바깥 이름이 든 파일만(낱말 통일 줄임말)"
+    },
+    "idx": {
+      "paths": [
+        "Source/Core/Diagnostics/MemoryProfiler.cpp",
+        "Source/Editor/Common/Commands/Scene/EditorTransformCommands.cpp",
+        "Source/Editor/Common/Input/EditorImGuiInputGuard.h",
+        "Source/Editor/Panels/ContentBrowser/ContentBrowserPanel.cpp",
+        "Source/Engine/Input/Map/InputMap.cpp",
+        "Source/GameFramework/Kits/Feature/World/Overworld/TileMap.cpp",
+        "Source/Editor/Panels/Scene/Tests/SceneSelfTests.cpp"
+      ],
+      "hint": "줄임말은 풀어 쓴다(index) — 낱말 하나인 지역 이름 · 표준 · 바깥 이름이 든 파일만(낱말 통일 줄임말)"
+    },
+    "buf": {
+      "paths": [
+        "Source/Core/String/Tests/TestString.cpp",
+        "Source/Core/String/formatString.h",
+        "Source/Editor/Common/Input/EditorImGuiInputGuard.h",
+        "Source/Editor/Common/Widgets/PropertyGrid/Model/PropertyGridViewModel.cpp",
+        "Source/Editor/Common/Widgets/PropertyGrid/PropertyDrawerSubsystem.cpp",
+        "Source/Editor/Panels/Material/Model/MaterialViewModel.cpp",
+        "Source/Engine/Graphics/RHI/DX/DX11/D3D11RHICommandContext.cpp",
+        "Source/Engine/Graphics/RHI/GL/OpenGLRHICommandContext.cpp",
+        "Source/Engine/Graphics/RHI/Vulkan/VulkanRHIDeviceResources.cpp",
+        "Source/Engine/Graphics/Shader/Reflection/ShaderReflectionUtilSPIRV.cpp",
+        "Source/Engine/Reflection/ReflectedValue.cpp"
+      ],
+      "hint": "줄임말은 풀어 쓴다(buffer) — 낱말 하나인 지역 이름 · 표준 · 바깥 이름이 든 파일만(낱말 통일 줄임말)"
+    },
+    "cur": {
+      "paths": [
+        "Source/Core/Serialization/VarIntUtil.h",
+        "Source/Core/Spatial/PolygonTriangulationUtil.cpp",
+        "Source/DevTools/ModuleReload/HotReload/ModuleHotReloadManager.cpp",
+        "Source/Editor/Common/Asset/ModelImport/MeshFractureUtil.cpp",
+        "Source/Engine/Destruction/Fracture/PolygonFractureUtil.cpp"
+      ],
+      "hint": "줄임말은 풀어 쓴다(current) — 낱말 하나인 지역 이름 · 표준 · 바깥 이름이 든 파일만(낱말 통일 줄임말)"
+    },
+    "ptr": {
+      "paths": [
+        "Source/Core/Container/vector.h",
+        "Source/Core/Memory/LinearAllocator.cpp",
+        "Source/Core/Memory/Memory.h",
+        "Source/Core/String/formatString.h",
+        "Source/Core/Task/LockFreeObjectPool.h",
+        "Source/Core/Task/TaskArgs.h",
+        "Source/Core/Task/Tests/TestLockFreeObjectPool.cpp",
+        "Source/Engine/Graphics/Shader/Compile/ShaderBackendRunResult.cpp",
+        "Source/Engine/Graphics/Shader/Reflection/ShaderReflectionUtil.h",
+        "Source/Engine/Graphics/Shader/Reflection/ShaderReflectionUtilSPIRV.cpp",
+        "Source/Engine/Reflection/PropertyInfo.h",
+        "Source/Engine/Reflection/Tests/TestReflectionTypeInfo.cpp"
+      ],
+      "hint": "줄임말은 풀어 쓴다(pointer) — 낱말 하나인 지역 이름 · 표준 · 바깥 이름이 든 파일만(낱말 통일 줄임말)"
+    },
+    "obj": {
+      "paths": [
+        "Source/Core/Memory/PoolAllocator.h",
+        "Source/Core/Memory/Tests/TestMemory.cpp",
+        "Source/Core/Task/Tests/TestLockFreeObjectPool.cpp",
+        "Source/Editor/Automation/EditorScenarioAutomationSteps.cpp",
+        "Source/Editor/Automation/EditorWorkspaceWatches.cpp",
+        "Source/Editor/Common/Commands/Scene/EditorInspectorCommands.cpp",
+        "Source/Editor/Common/Commands/Scene/EditorInspectorCommands.h",
+        "Source/Editor/Common/Commands/Scene/EditorSceneCommands.cpp",
+        "Source/Editor/Common/Commands/Scene/EditorSceneCommands.h",
+        "Source/Editor/Common/GUI/Panel/EditorPreviewPanel.h",
+        "Source/Editor/Common/GUI/Panel/Model/EditorPreviewPanelScene.cpp",
+        "Source/Editor/Common/Input/EditorDefaultCommands.cpp",
+        "Source/Editor/Common/Widgets/PropertyGrid/Model/PropertyGridObjectEdit.h",
+        "Source/Editor/Common/Workspace/EditorWorkspaceSubsystem.cpp",
+        "Source/Editor/Common/Workspace/EditorWorkspaceSubsystem.h",
+        "Source/Editor/Common/Workspace/Play/EditorPlaySessionSubsystem.cpp",
+        "Source/Editor/Common/Workspace/Selection/EditorSelectionSubsystem.cpp",
+        "Source/Editor/Common/Workspace/Selection/EditorSelectionSubsystem.h",
+        "Source/Editor/Common/Workspace/Undo/EditorTransaction.cpp",
+        "Source/Editor/Common/Workspace/Undo/EditorTransaction.h",
+        "Source/Editor/Common/Workspace/Undo/ObjectSnapshot.cpp",
+        "Source/Editor/Common/Workspace/Undo/ObjectSnapshot.h",
+        "Source/Editor/Panels/Inspector/Model/InspectorViewModel.cpp",
+        "Source/Editor/Panels/Scene/Model/HierarchyRowTree.cpp",
+        "Source/Editor/Panels/Scene/Model/HierarchyRowTree.h",
+        "Source/Editor/Panels/Scene/Model/HierarchyViewModel.cpp",
+        "Source/Editor/Viewport/Model/EditorViewportPickViewModel.cpp",
+        "Source/Editor/Viewport/Model/EditorViewportRayPick.cpp",
+        "Source/Engine/Object/Component/CameraComponent.cpp",
+        "Source/Engine/Object/GameObject/GameObject.cpp",
+        "Source/Engine/Object/GameObject/GameObjectManager.cpp",
+        "Source/Engine/Object/GameObject/GameObjectManager.h",
+        "Source/Engine/Object/GameObject/GameObjectManager.inl",
+        "Source/Engine/Object/GameObject/GameObjectRegistry.cpp",
+        "Source/Engine/Object/GameObject/GameObjectRegistry.h",
+        "Source/Engine/Object/GameObject/Tick/TickRegistry.cpp",
+        "Source/Engine/Object/GameObject/Tick/TickRegistry.h",
+        "Source/Engine/Renderer/SceneRHISubsystem.cpp",
+        "Source/Engine/Scene/Scene.cpp",
+        "Source/Engine/Serialization/JSON/JSONDocument.cpp",
+        "Source/Engine/Serialization/Serializer/ValueSerializer.cpp",
+        "Source/GameFramework/Runtime/Foundation/Save/GameStateSnapshot.cpp",
+        "Source/Programs/ReflectionParser/Config/ParserConfig.cpp"
+      ],
+      "hint": "줄임말은 풀어 쓴다(object) — 낱말 하나인 지역 이름 · 표준 · 바깥 이름이 든 파일만(낱말 통일 줄임말)"
+    },
+    "mem": {
+      "paths": [
+        "Source/Core/Task/TaskNode.cpp",
+        "Source/Engine/Graphics/RHI/Vulkan/VulkanRHIDeviceResources.cpp"
+      ],
+      "hint": "줄임말은 풀어 쓴다(memory) — 낱말 하나인 지역 이름 · 표준 · 바깥 이름이 든 파일만(낱말 통일 줄임말)"
+    },
+    "curr": {
+      "paths": [
+        "Source/Core/Event/EventDispatcherSubsystem.cpp",
+        "Source/Core/Event/EventDispatcherSubsystem.h",
+        "Source/Core/Memory/PoolAllocator.cpp"
+      ],
+      "hint": "줄임말은 풀어 쓴다(current) — 낱말 하나인 지역 이름 · 표준 · 바깥 이름이 든 파일만(낱말 통일 줄임말)"
+    },
+    "elem": {
+      "paths": [
+        "Source/Engine/Serialization/Serializer/SerializeContext.cpp",
+        "Source/Editor/Panels/Scene/Tests/EditorDevToolsSelfTests.cpp",
+        "Source/Editor/Panels/Scene/Tests/SceneSelfTests.cpp"
+      ],
+      "hint": "줄임말은 풀어 쓴다(element) — 낱말 하나인 지역 이름 · 표준 · 바깥 이름이 든 파일만(낱말 통일 줄임말)"
+    },
+    "tex": {
+      "paths": [
+        "Source/Editor/Common/Asset/ModelImport/ToonMaterialDef.cpp",
+        "Source/Editor/Common/Asset/ModelImport/ToonMaterialDef.h",
+        "Source/Editor/Common/Input/EditorImGuiInputGuard.h",
+        "Source/Engine/Graphics/Mesh/MeshImpostor.cpp",
+        "Source/Engine/Graphics/RHI/DX/DX11/D3D11RHIDeviceResources.cpp",
+        "Source/Engine/Graphics/RHI/GL/OpenGLRHIDeviceResources.cpp",
+        "Source/Engine/Graphics/RHI/Vulkan/VulkanRHICommandContext.cpp",
+        "Source/Engine/Graphics/RHI/Vulkan/VulkanRHIDevice.cpp",
+        "Source/Engine/Renderer/Frame/Execute/FrameRecorderDraw.cpp",
+        "Source/Engine/Renderer/Frame/Resource/ShaderParameterBinder.cpp",
+        "Source/Editor/Panels/Scene/Tests/EditorDevToolsSelfTests.cpp",
+        "Source/Editor/Panels/Scene/Tests/SceneSelfTests.cpp"
+      ],
+      "hint": "줄임말은 풀어 쓴다(texture) — 낱말 하나인 지역 이름 · 표준 · 바깥 이름이 든 파일만(낱말 통일 줄임말)"
     }
   },
   "_externalPatterns": [
@@ -8255,7 +8742,6 @@
     "Platform_GetWindowDpiScale": "바깥 이름(서드파티 · OS · SDK 헤더의 철자 — ImGui · Win32 · UIA · Box2D · D3D/DXC · Emscripten)",
     "Platform_ImeUserData": "바깥 이름(서드파티 · OS · SDK 헤더의 철자 — ImGui · Win32 · UIA · Box2D · D3D/DXC · Emscripten)",
     "Platform_SetImeDataFn": "바깥 이름(서드파티 · OS · SDK 헤더의 철자 — ImGui · Win32 · UIA · Box2D · D3D/DXC · Emscripten)",
-    "RespType": "바깥 이름(서드파티 · OS · SDK 헤더의 철자 — ImGui · Win32 · UIA · Box2D · D3D/DXC · Emscripten)",
     "Sdf": "바깥 이름(서드파티 · OS · SDK 헤더의 철자 — ImGui · Win32 · UIA · Box2D · D3D/DXC · Emscripten)",
     "ThreadId": "바깥 이름(서드파티 · OS · SDK 헤더의 철자 — ImGui · Win32 · UIA · Box2D · D3D/DXC · Emscripten)",
     "Tls": "바깥 이름(서드파티 · OS · SDK 헤더의 철자 — ImGui · Win32 · UIA · Box2D · D3D/DXC · Emscripten)",
@@ -8541,6 +9027,126 @@
       "synonyms": [
         "erase",
         "purge"
+      ]
+    },
+    "파일 시스템 폴더": {
+      "word": "Folder",
+      "synonyms": [
+        "Directory"
+      ]
+    },
+    "줄임말 idx": {
+      "word": "Index",
+      "synonyms": [
+        "Idx"
+      ]
+    },
+    "줄임말 ptr": {
+      "word": "Pointer",
+      "synonyms": [
+        "Ptr"
+      ]
+    },
+    "줄임말 len": {
+      "word": "Length",
+      "synonyms": [
+        "Len"
+      ]
+    },
+    "줄임말 pos": {
+      "word": "Position",
+      "synonyms": [
+        "Pos"
+      ]
+    },
+    "줄임말 src": {
+      "word": "Source",
+      "synonyms": [
+        "Src"
+      ]
+    },
+    "줄임말 dst": {
+      "word": "Destination",
+      "synonyms": [
+        "Dst"
+      ]
+    },
+    "줄임말 dest": {
+      "word": "Destination",
+      "synonyms": [
+        "Dest"
+      ]
+    },
+    "줄임말 tex": {
+      "word": "Texture",
+      "synonyms": [
+        "Tex"
+      ]
+    },
+    "줄임말 msg": {
+      "word": "Message",
+      "synonyms": [
+        "Msg"
+      ]
+    },
+    "줄임말 arg": {
+      "word": "Argument",
+      "synonyms": [
+        "Arg"
+      ]
+    },
+    "줄임말 val": {
+      "word": "Value",
+      "synonyms": [
+        "Val"
+      ]
+    },
+    "줄임말 elem": {
+      "word": "Element",
+      "synonyms": [
+        "Elem"
+      ]
+    },
+    "줄임말 obj": {
+      "word": "Object",
+      "synonyms": [
+        "Obj"
+      ]
+    },
+    "줄임말 fmt": {
+      "word": "Format",
+      "synonyms": [
+        "Fmt"
+      ]
+    },
+    "줄임말 buf": {
+      "word": "Buffer",
+      "synonyms": [
+        "Buf"
+      ]
+    },
+    "줄임말 mem": {
+      "word": "Memory",
+      "synonyms": [
+        "Mem"
+      ]
+    },
+    "줄임말 cur": {
+      "word": "Current",
+      "synonyms": [
+        "Cur"
+      ]
+    },
+    "줄임말 curr": {
+      "word": "Current",
+      "synonyms": [
+        "Curr"
+      ]
+    },
+    "줄임말 prev": {
+      "word": "Previous",
+      "synonyms": [
+        "Prev"
       ]
     }
   }

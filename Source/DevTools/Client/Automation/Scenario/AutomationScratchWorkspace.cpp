@@ -95,7 +95,7 @@ namespace sw
             {
                 // 지킬 원본(`Content`)이 없는 구성(패키지 - 팩만)에는 막을 것이 없다.
                 const AbsolutePath rootPath = ProcessRoots::get()._content;
-                if ( FileUtil::isDirectory( rootPath ) == false )
+                if ( FileUtil::isFolder( rootPath ) == false )
                     return {};
                 // 상대 경로는 어디를 가리키는지 정할 수 없다 - 통과시키지 않는다(예전에는 절대로 바꾸지 못하면 열어 줬다).
                 if ( AbsolutePath::isStrictAbsolute( path ) == false )
@@ -135,7 +135,7 @@ namespace sw
                     (void)commandLine.getArgument( CommandLineArgument::SCENARIO_UPDATE_GOLDEN, bUpdateGolden );
                     (void)commandLine.getArgument( CommandLineArgument::SCENARIO_RECORD_MISSING_GOLDEN, bRecordMissingGolden );
                 }
-                const bool bGoldenFolder = PathText::getFileNamePart( PathText::getDirectoryPart( target ) ) == kAutomationGoldenFolder;
+                const bool bGoldenFolder = PathText::getFileNamePart( PathText::getFolderPart( target ) ) == kAutomationGoldenFolder;
                 if ( ( bUpdateGolden || bRecordMissingGolden ) && bGoldenFolder && target.find( "/automation/" ) != string::npos )
                     return {};
                 return unexpected( Error{ ErrorKind::Unsupported, "an automation run may write under Resource only inside this folder (declare <Scratch>); this path is a tracked original", AutomationScratch::kScratchDomain } );
@@ -146,7 +146,7 @@ namespace sw
     bool AutomationScratchWorkspace::discard( const AutomationScratchFolder& folder )
     {
         const AbsolutePath scratchDir = AutomationScratchWorkspaceInternal::makeScratchPath( folder );
-        return scratchDir.empty() == false && FileUtil::removeDirectory( scratchDir ).has_value(); // 못 지우면 FileUtil 이 경로와 이유를 남긴다
+        return scratchDir.empty() == false && FileUtil::removeFolder( scratchDir ).has_value(); // 못 지우면 FileUtil 이 경로와 이유를 남긴다
     }
 
     expected<void> AutomationScratchWorkspace::prepare( const AutomationScratchFolder& folder )
@@ -156,14 +156,14 @@ namespace sw
         const AssetPaths&  assetPaths = engine::getSubsystem<AssetPaths>();
         const AbsolutePath sourceDir  = assetPaths.getRootFolderPath().join( folder._sourceID );
         const AbsolutePath scratchDir = AutomationScratchWorkspaceInternal::makeScratchPath( folder );
-        if ( FileUtil::isDirectory( sourceDir ) == false )
+        if ( FileUtil::isFolder( sourceDir ) == false )
         {
             return unexpected( Error{ ErrorKind::NotFound, "<Scratch from> is not a folder under Content/", folder._sourceID } );
         }
         if ( scratchDir.empty() )
             return unexpected( Error{ ErrorKind::InvalidArgument, "<Scratch as> does not resolve to a disk folder", folder._scratchID } );
         // 지난 실행(중단된 것 포함)이 남긴 사본을 통째로 지운다 — 잔여 파일이 다음 실행의 이름을 바꾸지 않게 한다.
-        if ( FileUtil::removeDirectory( scratchDir ).has_value() == false || FileUtil::ensureDirectoryExists( scratchDir ).has_value() == false )
+        if ( FileUtil::removeFolder( scratchDir ).has_value() == false || FileUtil::ensureFolderExists( scratchDir ).has_value() == false )
         {
             return unexpected( Error{ ErrorKind::ExternalFailure, "could not reset the scratch folder", scratchDir.str() } );
         }

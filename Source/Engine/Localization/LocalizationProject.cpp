@@ -455,7 +455,7 @@ namespace sw
 
     string LocalizationProject::makeSiblingPath( string_view projectPath, string_view fileName )
     {
-        return PathText::joinPath( PathText::getDirectoryPart( projectPath ), fileName );
+        return PathText::joinPath( PathText::getFolderPart( projectPath ), fileName );
     }
 
     DiskPath LocalizationProject::makeSiblingPath( const DiskPath& projectPath, string_view fileName )

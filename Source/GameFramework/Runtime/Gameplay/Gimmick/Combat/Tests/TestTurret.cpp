@@ -155,7 +155,7 @@ SW_TEST_CASE( TurretTest, HiddenTargetIsNotPicked )
     TurretComponent* const    pTurret     = pTurretObject->addComponent<TurretComponent>();
     const PropertyInfo* const pTargetTags = TurretComponent::StaticType()->findProperty( hashed_string( "_targetTags" ) );
     SW_REQUIRE_NOT_NULL( pTargetTags );
-    static_cast<TagContainer*>( pTargetTags->getRawPtr( static_cast<void*>( pTurret ) ) )->addTag( "Player"_tag );
+    static_cast<TagContainer*>( pTargetTags->getRawPointer( static_cast<void*>( pTurret ) ) )->addTag( "Player"_tag );
     manager.beginPlay();
 
     pTurret->stepOnce();
@@ -183,7 +183,7 @@ SW_TEST_CASE( TurretTest, DeadTargetIsNotPicked )
     TurretComponent* const    pTurret     = pTurretObject->addComponent<TurretComponent>();
     const PropertyInfo* const pTargetTags = TurretComponent::StaticType()->findProperty( hashed_string( "_targetTags" ) );
     SW_REQUIRE_NOT_NULL( pTargetTags );
-    static_cast<TagContainer*>( pTargetTags->getRawPtr( static_cast<void*>( pTurret ) ) )->addTag( "Player"_tag );
+    static_cast<TagContainer*>( pTargetTags->getRawPointer( static_cast<void*>( pTurret ) ) )->addTag( "Player"_tag );
     manager.beginPlay();
 
     pTurret->stepOnce();

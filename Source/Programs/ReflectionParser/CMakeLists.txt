@@ -45,7 +45,7 @@ list(REMOVE_ITEM PARSER_SOURCES ${EMIT_SOURCES})
 add_library(ReflectionParserEmit OBJECT ${EMIT_SOURCES})
 target_link_libraries(ReflectionParserEmit PRIVATE ReflectionSchema Core sw_global_options)
 sw_apply_target_layer_guard(ReflectionParserEmit reflectionparser)
-sw_add_pch_entry_directory(ReflectionParserEmit PRIVATE core "Core/pch.h")
+sw_add_pch_entry_folder(ReflectionParserEmit PRIVATE core "Core/pch.h")
 target_include_directories(ReflectionParserEmit PRIVATE "${CMAKE_BINARY_DIR}/generated")
 target_compile_definitions(ReflectionParserEmit PRIVATE "SW_LOG_TAG=\"Tool\"" SW_TOOL_INTERNAL)
 if(WIN32)
@@ -63,7 +63,7 @@ add_dependencies(ReflectionParser ReflectionParserEmit)
 # 헤더는 같은 폴더면 짧은 이름, 아니면 `Source/` 기준 전체 경로다 — 이 폴더를 include 경로에 두지 않는다(`sw_require_source_include_roots`).
 target_link_libraries(ReflectionParser PRIVATE ReflectionSchema)
 sw_apply_target_layer_guard(ReflectionParser reflectionparser) # 목록(ReflectionSchema) 밖 Engine · 위 타깃 헤더를 막는다
-sw_add_pch_entry_directory(ReflectionParser PRIVATE core "Core/pch.h")
+sw_add_pch_entry_folder(ReflectionParser PRIVATE core "Core/pch.h")
 # 외부 헤더는 SYSTEM 으로 — 우리 경고 규칙(-Werror=covered-switch-default 등)이 그 안에 걸리지 않는다.
 target_include_directories(ReflectionParser SYSTEM PRIVATE "${libclang_include_dir}" "${CMAKE_SOURCE_DIR}/ThirdParty/nlohmann-json")
 target_include_directories(ReflectionParser PRIVATE "${CMAKE_BINARY_DIR}/generated")

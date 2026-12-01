@@ -101,7 +101,7 @@ namespace sw::reflect::attr
 // (__COUNTER__ 로 지은 이름은 clangd 가 프리앰블과 본 파일을 따로 세어 겹친다).
 #define SW_REFLECT_ATTR_STRICT_OPEN( keys ) \
     static_assert( ( (void)[] {                                                                  \
-                         struct SwReflectAttrCheck : ::sw::reflect::attr::keys                   \
+                         struct SwReflectAttributeCheck : ::sw::reflect::attr::keys                   \
                          {                                                                      \
                              [[maybe_unused]] static void check()                                              \
                              {                                                                  \
@@ -120,7 +120,7 @@ namespace sw::reflect::attr
 #define SW_REFLECT_ATTR_DEFERRED_OPEN( keys )                                                         \
     _Pragma( "clang diagnostic push" ) _Pragma( "clang diagnostic ignored \"-Wmicrosoft-template\"" )         \
     static_assert( ( (void)[]( auto swDeferred ) {                                                            \
-                         struct SwReflectAttrCheck : ::sw::reflect::attr::keys, decltype( swDeferred )        \
+                         struct SwReflectAttributeCheck : ::sw::reflect::attr::keys, decltype( swDeferred )        \
                          {                                                                                    \
                              [[maybe_unused]] static void check()                                                            \
                              {                                                                                \

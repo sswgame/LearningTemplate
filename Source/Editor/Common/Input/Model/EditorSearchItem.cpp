@@ -86,18 +86,18 @@ namespace sw::editor
         if ( pObjects == nullptr )
             return;
         // 값으로 반환하는 `getAllGameObjects()` 는 씬 전체를 복사한다. 순회만 하므로 복사하지 않는 쪽을 쓴다.
-        pObjects->forEachGameObject( editor::EditorSceneIterationAccess::getKey(), [&inoutListItem]( GameObject* pObj )
+        pObjects->forEachGameObject( editor::EditorSceneIterationAccess::getKey(), [&inoutListItem]( GameObject* pObject )
         {
             EditorSearchItem item{};
             item._source   = EditorSearchSource::SceneObject;
             item._category = "GameObject";
-            item._title    = string{ pObj->getName().c_str() };
+            item._title    = string{ pObject->getName().c_str() };
             StringBuilder<constant::buffer::kMax256> detailBuilder;
-            detailBuilder.appendFormat( "Scene GameObject (ID: %#)", pObj->getObjectID() );
+            detailBuilder.appendFormat( "Scene GameObject (ID: %#)", pObject->getObjectID() );
             item._detail   = string( detailBuilder.view() );
-            item._objectID = pObj->getObjectID();
+            item._objectID = pObject->getObjectID();
             // 칸 필터(type: · tag: · is:)가 볼 값 — 이미 있는 데이터(컴포넌트 유형 · 태그 · 활성)만 싣는다.
-            for ( const Component* pComponent : pObj->getComponents() )
+            for ( const Component* pComponent : pObject->getComponents() )
             {
                 const TypeInfo* pType = pComponent != nullptr ? pComponent->getTypeInfo() : nullptr;
                 if ( pType != nullptr )
@@ -107,7 +107,7 @@ namespace sw::editor
                     item._listFacet.push_back( string( facetBuilder.view() ) );
                 }
             }
-            for ( const TagID& tag : pObj->getTags().getTags() )
+            for ( const TagID& tag : pObject->getTags().getTags() )
             {
                 const utf8* pTagName = tag.getString();
                 if ( pTagName != nullptr )
@@ -117,7 +117,7 @@ namespace sw::editor
                     item._listFacet.push_back( string( facetBuilder.view() ) );
                 }
             }
-            item._listFacet.push_back( pObj->isActiveInHierarchy() ? "is:active" : "is:inactive" );
+            item._listFacet.push_back( pObject->isActiveInHierarchy() ? "is:active" : "is:inactive" );
             inoutListItem.push_back( std::move( item ) );
         } );
     }

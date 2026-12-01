@@ -92,18 +92,18 @@ namespace
             // 리플렉션 상태 칸(직원 · 손님 · 주문 · 스테이션 · 만족도 · 오늘 결산 · 날씨 · 분 · 폐기비 · 손님 번호 · 영업 중)은 식당 하나의 칸을 바꿔 리플렉션 코덱으로 쓴다.
             // 머리 · 칸 순서 · 열거 폭을 베끼지 않는다. 그 뒤 손 본문(메뉴, 재고, 조리, 시장, 걸음 타이머, 난수, 도착 누적)은 private 이고 리플렉션 밖이라 남긴다
             sw::RestaurantSimulation  reflected;
-            const sw::TypeInfo* const pType                                                                                      = sw::RestaurantSimulation::StaticType();
-            *pType->findProperty( "_listStaff" )->getValuePtr<sw::vector<sw::StaffMember>>( &reflected )                         = _listStaff;
-            *pType->findProperty( "_listCustomer" )->getValuePtr<sw::vector<sw::RestaurantCustomer>>( &reflected )               = _listCustomer;
-            *pType->findProperty( "_listOrder" )->getValuePtr<sw::deque<sw::KitchenOrder>>( &reflected )                         = sw::deque<sw::KitchenOrder>( _listOrder.begin(), _listOrder.end() );
-            *pType->findProperty( "_listStation" )->getValuePtr<sw::vector<sw::RestaurantSimulation::StationSlot>>( &reflected ) = _listStation;
-            *pType->findProperty( "_listSatisfaction" )->getValuePtr<sw::vector<float32>>( &reflected )                          = _listSatisfaction;
-            *pType->findProperty( "_today" )->getValuePtr<sw::RestaurantDaySummary>( &reflected )                                = _today;
-            *pType->findProperty( "_weatherID" )->getValuePtr<sw::hashed_string>( &reflected )                                   = sw::hashed_string( "rain" );
-            *pType->findProperty( "_minutes" )->getValuePtr<float32>( &reflected )                                               = _minutes;
-            *pType->findProperty( "_pendingSpoilageCost" )->getValuePtr<int64>( &reflected )                                     = _pendingSpoilageCost;
-            *pType->findProperty( "_nextCustomerID" )->getValuePtr<uint32>( &reflected )                                         = _nextCustomerID;
-            *pType->findProperty( "_bOpen" )->getValuePtr<uint8>( &reflected )                                                   = SW_TRUE;
+            const sw::TypeInfo* const pType                                                                                          = sw::RestaurantSimulation::StaticType();
+            *pType->findProperty( "_listStaff" )->getValuePointer<sw::vector<sw::StaffMember>>( &reflected )                         = _listStaff;
+            *pType->findProperty( "_listCustomer" )->getValuePointer<sw::vector<sw::RestaurantCustomer>>( &reflected )               = _listCustomer;
+            *pType->findProperty( "_listOrder" )->getValuePointer<sw::deque<sw::KitchenOrder>>( &reflected )                         = sw::deque<sw::KitchenOrder>( _listOrder.begin(), _listOrder.end() );
+            *pType->findProperty( "_listStation" )->getValuePointer<sw::vector<sw::RestaurantSimulation::StationSlot>>( &reflected ) = _listStation;
+            *pType->findProperty( "_listSatisfaction" )->getValuePointer<sw::vector<float32>>( &reflected )                          = _listSatisfaction;
+            *pType->findProperty( "_today" )->getValuePointer<sw::RestaurantDaySummary>( &reflected )                                = _today;
+            *pType->findProperty( "_weatherID" )->getValuePointer<sw::hashed_string>( &reflected )                                   = sw::hashed_string( "rain" );
+            *pType->findProperty( "_minutes" )->getValuePointer<float32>( &reflected )                                               = _minutes;
+            *pType->findProperty( "_pendingSpoilageCost" )->getValuePointer<int64>( &reflected )                                     = _pendingSpoilageCost;
+            *pType->findProperty( "_nextCustomerID" )->getValuePointer<uint32>( &reflected )                                         = _nextCustomerID;
+            *pType->findProperty( "_bOpen" )->getValuePointer<uint8>( &reflected )                                                   = SW_TRUE;
             sw::StateIO io( outArchive );
             io.reflected( reflected );
 
@@ -116,7 +116,7 @@ namespace
             }
             // 재고(`IngredientStock`)도 배치 칸 하나뿐인 리플렉션 상태라 같은 방식으로 쓴다
             sw::IngredientStock stock;
-            *sw::IngredientStock::StaticType()->findProperty( "_listBatch" )->getValuePtr<sw::vector<sw::IngredientBatch>>( &stock ) = _listBatch;
+            *sw::IngredientStock::StaticType()->findProperty( "_listBatch" )->getValuePointer<sw::vector<sw::IngredientBatch>>( &stock ) = _listBatch;
             sw::StateIO stockIO( outArchive );
             stockIO.reflected( stock );
             // 조리(`Crafter`): 머리표, 배운 레시피 수, 작업 수

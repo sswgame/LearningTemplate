@@ -97,7 +97,7 @@ namespace sw
                 case FileWatcherAction::Modified:
                 {
                     const DiskPath path = _rootFolder.join( changeEvent._filename );
-                    if ( FileUtil::isDirectory( path ) )
+                    if ( FileUtil::isFolder( path ) )
                     {
                         // 폴더 안의 내용 변경(Modified)은 안의 파일 사건이 따로 온다. 생기거나 옮겨 온 폴더는 안을 훑는다(inotify 는 watch 를 걸기 전에 생긴 파일을 알리지 못한다).
                         if ( _depth == ScanDepth::Recursive && changeEvent._action != FileWatcherAction::Modified )
@@ -163,29 +163,29 @@ namespace sw
         bool visitFolder( string_view folder, vector<FileChangeEvent>* pOutListEvent )
         {
             const DiskPath folderPath = folder.empty() ? _rootFolder : _rootFolder.join( folder );
-            if ( FileUtil::isDirectory( folderPath ) == false )
+            if ( FileUtil::isFolder( folderPath ) == false )
                 return true;
-            const bool bComplete = FileUtil::forEachDirectoryEntry( folderPath, _depth, [this, pOutListEvent]( const DirectoryEntry& directoryEntry )
+            const bool bComplete = FileUtil::forEachFolderEntry( folderPath, _depth, [this, pOutListEvent]( const FolderEntry& folderEntry )
             {
                 if ( _bCancel.load( std::memory_order_relaxed ) )
                     return false;
-                if ( directoryEntry._bDirectory )
+                if ( folderEntry._bFolder )
                     return true;
                 string relative;
-                if ( PathText::tryMakePathUnderRoot( _rootPath, directoryEntry._path, relative ) == false )
+                if ( PathText::tryMakePathUnderRoot( _rootPath, folderEntry._path, relative ) == false )
                     return true;
                 const string key = makeKey( relative );
                 const auto   it  = _mapEntry.find( key );
                 if ( it == _mapEntry.end() )
                 {
                     emit( FileWatcherAction::Added, relative, pOutListEvent );
-                    _mapEntry.emplace( key, Entry{ std::move( relative ), directoryEntry._fileStat, _mark } );
+                    _mapEntry.emplace( key, Entry{ std::move( relative ), folderEntry._fileStat, _mark } );
                     return true;
                 }
-                if ( it->second._stat != directoryEntry._fileStat )
+                if ( it->second._stat != folderEntry._fileStat )
                     emit( FileWatcherAction::Modified, relative, pOutListEvent );
                 it->second._relative = std::move( relative );
-                it->second._stat     = directoryEntry._fileStat;
+                it->second._stat     = folderEntry._fileStat;
                 it->second._mark     = _mark;
                 return true;
             } );
@@ -212,9 +212,9 @@ namespace sw
             if ( pOutListEvent == nullptr )
                 return;
             FileChangeEvent changeEvent{};
-            changeEvent._action    = action;
-            changeEvent._directory = _rootPath; // 감시자의 사건과 같은 기준
-            changeEvent._filename  = string{ relative };
+            changeEvent._action   = action;
+            changeEvent._folder   = _rootPath; // 감시자의 사건과 같은 기준
+            changeEvent._filename = string{ relative };
             pOutListEvent->push_back( std::move( changeEvent ) );
         }
 

@@ -758,10 +758,10 @@ namespace sw
     {
         // 식은 DirectXMath XMVector3Refract 와 같다(법선은 단위 벡터로 만든다).
         // 전반사(근이 음수)면 영 벡터다.
-        const float32 normalLenSq = normal.getLengthSquared();
-        if ( normalLenSq < MathUtil::kEpsilon )
+        const float32 normalLengthSq = normal.getLengthSquared();
+        if ( normalLengthSq < MathUtil::kEpsilon )
             return source;
-        const float3  direction   = normal / MathUtil::sqrt( normalLenSq );
+        const float3  direction   = normal / MathUtil::sqrt( normalLengthSq );
         const float32 incidentDot = source.dot( direction );
         const float32 radicand    = 1.f - refractionIndex * refractionIndex * ( 1.f - incidentDot * incidentDot );
         if ( radicand < 0.f )
@@ -771,10 +771,10 @@ namespace sw
 
     inline float3 float3::project( const float3& from, const float3& to ) noexcept
     {
-        const float32 toLenSq = to.getLengthSquared();
-        if ( toLenSq < MathUtil::kEpsilon )
+        const float32 toLengthSq = to.getLengthSquared();
+        if ( toLengthSq < MathUtil::kEpsilon )
             return Zero;
-        const float3  direction  = to / MathUtil::sqrt( toLenSq );
+        const float3  direction  = to / MathUtil::sqrt( toLengthSq );
         const float32 dotProduct = from.dot( direction );
         return direction * dotProduct;
     }

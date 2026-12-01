@@ -53,11 +53,11 @@ namespace sw::editor
             if ( pProperty == nullptr )
                 return false;
             if ( pProperty->_typeName == hashed_string( "float32" ) )
-                outValue = static_cast<float64>( *pProperty->getValuePtr<float32>( pComponent ) );
+                outValue = static_cast<float64>( *pProperty->getValuePointer<float32>( pComponent ) );
             else if ( pProperty->_typeName == hashed_string( "int32" ) )
-                outValue = static_cast<float64>( *pProperty->getValuePtr<int32>( pComponent ) );
+                outValue = static_cast<float64>( *pProperty->getValuePointer<int32>( pComponent ) );
             else if ( pProperty->_typeName == hashed_string( "uint32" ) )
-                outValue = static_cast<float64>( *pProperty->getValuePtr<uint32>( pComponent ) );
+                outValue = static_cast<float64>( *pProperty->getValuePointer<uint32>( pComponent ) );
             else
                 return false;
             return true;
@@ -111,9 +111,9 @@ namespace sw::editor
                 if ( pProperty == nullptr )
                     return false;
                 if ( pProperty->_typeName == hashed_string( "float32" ) )
-                    sum += static_cast<float64>( *pProperty->getValuePtr<float32>( pComponent ) );
+                    sum += static_cast<float64>( *pProperty->getValuePointer<float32>( pComponent ) );
                 else if ( pProperty->_typeName == hashed_string( "int32" ) )
-                    sum += static_cast<float64>( *pProperty->getValuePtr<int32>( pComponent ) );
+                    sum += static_cast<float64>( *pProperty->getValuePointer<int32>( pComponent ) );
                 else
                     return false;
             }
@@ -138,7 +138,7 @@ namespace sw::editor
             const PropertyInfo* pProperty = pComponent->getTypeInfo()->findPropertyInHierarchy( hashed_string( watchedProperty.substr( dot + 1 ).c_str() ) );
             if ( pProperty == nullptr || pProperty->_typeName != hashed_string( "FloatCurve" ) )
                 return false;
-            outValue = static_cast<float64>( pProperty->getValuePtr<FloatCurve>( pComponent )->_listKey.size() );
+            outValue = static_cast<float64>( pProperty->getValuePointer<FloatCurve>( pComponent )->_listKey.size() );
             return true;
         }
 
@@ -171,7 +171,7 @@ namespace sw::editor
             const PropertyInfo* pProperty = pComponent->getTypeInfo()->findPropertyInHierarchy( hashed_string( watchedProperty.substr( dot + 1 ).c_str() ) );
             if ( pProperty == nullptr || pProperty->_handleTargetTypeName.empty() )
                 return false;
-            const ComponentHandle* pHandle = pProperty->getValuePtr<ComponentHandle>( pComponent );
+            const ComponentHandle* pHandle = pProperty->getValuePointer<ComponentHandle>( pComponent );
             if ( pHandle == nullptr )
                 return false;
             const Component* pTarget = pHandle->isValid() ? pObject->getMutableManager()->resolveComponent( *pHandle ) : nullptr;
@@ -197,7 +197,7 @@ namespace sw::editor
             const PropertyInfo* pProperty = pComponent->getTypeInfo()->findPropertyInHierarchy( hashed_string( watchedProperty.substr( dot + 1 ).c_str() ) );
             if ( pProperty == nullptr || SceneObjectReference::isReferenceTypeName( pProperty->_typeName ) == false )
                 return false;
-            const SceneObjectReference* pReference    = pProperty->getValuePtr<SceneObjectReference>( pComponent );
+            const SceneObjectReference* pReference    = pProperty->getValuePointer<SceneObjectReference>( pComponent );
             const SceneSubsystem*       pSceneManager = editor::findSubsystem<SceneSubsystem>();
             if ( pSceneManager == nullptr ) // 필수 서비스: 없으면 버그
             {

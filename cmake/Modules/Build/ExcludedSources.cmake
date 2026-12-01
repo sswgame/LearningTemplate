@@ -172,7 +172,7 @@ function(sw_declare_excluded_sources)
 endfunction()
 
 # 폴더(ARGN, 절대 경로) 아래의 .c · .cpp 를 전부 "이 구성이 짓지 않는 소스" 로 적는다 — 통째로 빼는 폴더(끈 GameFramework)에 쓴다.
-function(sw_declare_excluded_directory)
+function(sw_declare_excluded_folder)
 	foreach(directory IN LISTS ARGN)
 		sw_glob_source_tree(list_source RECURSE "${directory}/*.c" "${directory}/*.cpp")
 		sw_declare_excluded_sources(${list_source})

@@ -46,9 +46,9 @@ namespace sw::editor
                     if ( pHierarchy != nullptr )
                         pHierarchy->setFilterText( "" );
                     editor::getSubsystem<EditorWorkspaceSubsystem>().clearSelection();
-                    GameObject* pObj = ( pManager != nullptr ) ? pManager->findGameObjectByID( _objectID ) : nullptr;
-                    if ( pObj != nullptr )
-                        pManager->destroyGameObject( pObj );
+                    GameObject* pObject = ( pManager != nullptr ) ? pManager->findGameObjectByID( _objectID ) : nullptr;
+                    if ( pObject != nullptr )
+                        pManager->destroyGameObject( pObject );
                     EditorAutomationInput::moveMouseAway();
                 }
                 static test::TestStep runHierarchySearchTyping( test::TestStepContext& context )
@@ -64,11 +64,11 @@ namespace sw::editor
                     {
                         case 0:
                         {
-                            GameObject* pObj = pManager->createGameObject( hashed_string( "EditorSelfTestTyped" ) );
-                            if ( context.expect( pObj != nullptr, "could not create the probe object" ) == false )
+                            GameObject* pObject = pManager->createGameObject( hashed_string( "EditorSelfTestTyped" ) );
+                            if ( context.expect( pObject != nullptr, "could not create the probe object" ) == false )
                                 return test::TestStep::Done;
-                            pObj->addTag( TagID::request( "SwSelfTest.Typed" ) );
-                            probe._objectID = pObj->getObjectID();
+                            pObject->addTag( TagID::request( "SwSelfTest.Typed" ) );
+                            probe._objectID = pObject->getObjectID();
                             pHierarchy->setFilterText( "" );
                             ++probe._phase;
                             return test::TestStep::Continue; // 패널이 한 번 그려져 레이블이 생기게 한다
@@ -204,10 +204,10 @@ namespace sw::editor
                         // 행이 하나는 있어야 토글이 그려진다. 빈 씬에서도 실행되도록 하나 만들고, 앞 테스트가 남긴 검색어를 지운다. 걸러지면 행이 없다.
                         if ( pHierarchy != nullptr )
                             pHierarchy->setFilterText( "" );
-                        GameObject* pObj = pManager->createGameObject( hashed_string( "EditorSelfTestToggle" ) );
-                        if ( context.expect( pObj != nullptr, "could not create the probe object" ) == false )
+                        GameObject* pObject = pManager->createGameObject( hashed_string( "EditorSelfTestToggle" ) );
+                        if ( context.expect( pObject != nullptr, "could not create the probe object" ) == false )
                             return test::TestStep::Done;
-                        objectID = pObj->getObjectID();
+                        objectID = pObject->getObjectID();
                         return test::TestStep::Continue;
                     }
 
@@ -234,9 +234,9 @@ namespace sw::editor
                         (void)context.expect( width >= iconWidth, what.c_str() );
                         (void)context.expect( width + 0.5f >= height, "the visibility toggle is not square - it does not follow the frame height" );
                     }
-                    GameObject* pObj = pManager->findGameObjectByID( objectID );
-                    if ( pObj != nullptr )
-                        pManager->destroyGameObject( pObj );
+                    GameObject* pObject = pManager->findGameObjectByID( objectID );
+                    if ( pObject != nullptr )
+                        pManager->destroyGameObject( pObject );
                     return test::TestStep::Done;
                 }
 
@@ -265,11 +265,11 @@ namespace sw::editor
                     {
                         if ( pHierarchy != nullptr )
                             pHierarchy->setFilterText( "" );
-                        GameObject* pObj = pManager->createGameObject( hashed_string( kRowTestObjectName ) );
-                        if ( context.expect( pObj != nullptr, "could not create the probe object" ) == false )
+                        GameObject* pObject = pManager->createGameObject( hashed_string( kRowTestObjectName ) );
+                        if ( context.expect( pObject != nullptr, "could not create the probe object" ) == false )
                             return test::TestStep::Done;
-                        objectID = pObj->getObjectID();
-                        editor::getSubsystem<EditorWorkspaceSubsystem>().selectGameObject( pObj );
+                        objectID = pObject->getObjectID();
+                        editor::getSubsystem<EditorWorkspaceSubsystem>().selectGameObject( pObject );
                         return test::TestStep::Continue;
                     }
 
@@ -291,9 +291,9 @@ namespace sw::editor
                         (void)context.expect( toggle._max._x <= row._min._x + 0.5f, what.c_str() );
                     }
                     editor::getSubsystem<EditorWorkspaceSubsystem>().clearSelection();
-                    GameObject* pObj = pManager->findGameObjectByID( objectID );
-                    if ( pObj != nullptr )
-                        pManager->destroyGameObject( pObj );
+                    GameObject* pObject = pManager->findGameObjectByID( objectID );
+                    if ( pObject != nullptr )
+                        pManager->destroyGameObject( pObject );
                     return test::TestStep::Done;
                 }
 

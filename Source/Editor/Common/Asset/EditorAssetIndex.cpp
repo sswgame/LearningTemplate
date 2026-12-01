@@ -520,7 +520,7 @@ namespace sw::editor
         {
             const string&      displayPath = request._displayPath;
             const AbsolutePath absPath     = EditorAssetIndexInternal::makeDiskPath( contentRoot, displayPath );
-            if ( FileUtil::isDirectory( absPath ) )
+            if ( FileUtil::isFolder( absPath ) )
             {
                 // 폴더가 생겼다(옮겨 왔다) — 그 아래 파일을 하나씩 넣는다. `.meta` 는 전체 훑기와 같은 규칙으로 빠진다(EditorContentScan).
                 vector<AbsolutePath> listFile;

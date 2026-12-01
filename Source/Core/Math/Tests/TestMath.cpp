@@ -91,9 +91,9 @@ SW_TEST_CASE( MathTest, Float2FullTest )
 
     SW_EXPECT_NEAR( 11.0f, vComp.dot( sw::float2( 1.0f, 2.0f ) ), 1e-4f );
 
-    sw::float2 clampedVal = vComp.clamped( sw::float2( 0.0f, 0.0f ), sw::float2( 3.5f, 3.5f ) );
-    SW_EXPECT_NEAR( 3.0f, clampedVal._x, 1e-4f );
-    SW_EXPECT_NEAR( 3.5f, clampedVal._y, 1e-4f );
+    sw::float2 clampedValue = vComp.clamped( sw::float2( 0.0f, 0.0f ), sw::float2( 3.5f, 3.5f ) );
+    SW_EXPECT_NEAR( 3.0f, clampedValue._x, 1e-4f );
+    SW_EXPECT_NEAR( 3.5f, clampedValue._y, 1e-4f );
 
     SW_EXPECT_NEAR( 5.0f, sw::float2::getDistance( sw::float2( 0.0f, 0.0f ), sw::float2( 3.0f, 4.0f ) ), 1e-4f );
     SW_EXPECT_NEAR( 25.0f, sw::float2::getDistanceSquared( sw::float2( 0.0f, 0.0f ), sw::float2( 3.0f, 4.0f ) ), 1e-4f );
@@ -353,8 +353,8 @@ SW_TEST_CASE( MathTest, MathUtilFunctionsFull )
     float32 invLerp = sw::MathUtil::inverseLerp( 10.0f, 20.0f, 15.0f );
     SW_EXPECT_NEAR( 0.5f, invLerp, 1e-4f );
 
-    float32 smoothstepVal = sw::MathUtil::smoothstep( 0.0f, 10.0f, 5.0f );
-    SW_EXPECT_NEAR( 0.5f, smoothstepVal, 1e-4f );
+    float32 smoothstepValue = sw::MathUtil::smoothstep( 0.0f, 10.0f, 5.0f );
+    SW_EXPECT_NEAR( 0.5f, smoothstepValue, 1e-4f );
 
     float32 sq = sw::MathUtil::square( 4.0f );
     SW_EXPECT_NEAR( 16.0f, sq, 1e-4f );

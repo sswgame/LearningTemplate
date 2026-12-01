@@ -19,7 +19,7 @@
 namespace sw
 {
     /** @brief RESP2 값의 종류입니다. `$-1` 과 `*-1` 은 둘 다 `Null` 입니다. */
-    enum class RespType : uint8
+    enum class ResponseType : uint8
     {
         SimpleString = 0,
         Error,
@@ -38,10 +38,10 @@ namespace sw
         SecretBuffer      _bytes{};       ///< SimpleString, Error, BulkString 의 내용이다(캐시 값 · 세션 자료). 값이 사라질 때 지운다
         vector<RESPValue> _listElement{}; ///< Array
         int64             _integer{ 0 };  ///< Integer
-        RespType          _type{ RespType::Null };
+        ResponseType      _type{ ResponseType::Null };
 
-        bool isNull() const { return _type == RespType::Null; }
-        bool isError() const { return _type == RespType::Error; }
+        bool isNull() const { return _type == ResponseType::Null; }
+        bool isError() const { return _type == ResponseType::Error; }
         /** @brief SimpleString, BulkString, Error 의 내용을 문자열로 반환합니다. */
         string_view getText() const;
         /** @brief 내용이 @p text 와 같은 SimpleString 또는 BulkString 이면 true 입니다. `OK`, `QUEUED`, `message` 를 확인할 때 씁니다. */

@@ -25,7 +25,7 @@ namespace sw
             /** @brief 속성 하나에 이은 낱말을 칸의 목록으로 읽습니다(적은 값으로 바뀐다). 읽지 못한 낱말이 있으면 false 입니다. */
             [[nodiscard]] static bool readTextList( const PropertyInfo& prop, const ISequenceContainerWrapper& sequence, void* pInstance, string_view text, const SerializeContext& context )
             {
-                void* const pContainer = prop.getRawPtr( pInstance );
+                void* const pContainer = prop.getRawPointer( pInstance );
                 sequence.clear( pContainer );
                 bool bValid = true;
                 StringUtil::forEachToken( text, XMLReadUtil::kListSeparators, [&]( string_view token )
@@ -60,7 +60,7 @@ namespace sw
     {
         for ( const PropertyInfo& prop : typeInfo.getPropertiesWithBase() )
         {
-            if ( prop.getRawPtr( pInstance ) == pField )
+            if ( prop.getRawPointer( pInstance ) == pField )
                 return XMLFields::getAttributeName( prop );
         }
         SW_ASSERT( false && "XMLFields::getFieldAttributeName: the field is not a PROPERTY of the type" );

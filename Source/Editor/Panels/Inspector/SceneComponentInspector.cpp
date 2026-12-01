@@ -34,11 +34,11 @@ namespace sw::editor
                 if ( const optional<GizmoToolState> changed = EditorWidgets::drawGizmoOperationControls( "inspector.gizmo", InspectorComponentEdit::getGizmoTool() ) )
                     InspectorComponentEdit::setGizmoTool( *changed );
 
-                if ( EditorWidgets::drawVec3Control( "Position", values._localPosition, 0.0f, 80.0f, 0.1f ) )
+                if ( EditorWidgets::drawVector3Control( "Position", values._localPosition, 0.0f, 80.0f, 0.1f ) )
                     InspectorComponentEdit::setLocalPosition( target, values._localPosition );
-                if ( EditorWidgets::drawVec3Control( "Rotation", values._localRotationDegrees, 0.0f, 80.0f, PropertyGridLayout::kAngleDragSpeed ) )
+                if ( EditorWidgets::drawVector3Control( "Rotation", values._localRotationDegrees, 0.0f, 80.0f, PropertyGridLayout::kAngleDragSpeed ) )
                     InspectorComponentEdit::setLocalRotationDegrees( target, values._localRotationDegrees );
-                if ( EditorWidgets::drawVec3Control( "Scale", values._localScale, 1.0f, 80.0f, 0.01f ) )
+                if ( EditorWidgets::drawVector3Control( "Scale", values._localScale, 1.0f, 80.0f, 0.01f ) )
                     InspectorComponentEdit::setLocalScale( target, values._localScale );
 
                 const float3& world = values._worldPosition;
