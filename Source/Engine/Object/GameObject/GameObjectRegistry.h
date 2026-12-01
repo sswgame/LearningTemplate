@@ -1,7 +1,7 @@
 /**
  * @file GameObjectRegistry.h
  * @brief `GameObjectManager` 가 쓰는 오브젝트 레지스트리입니다. 오브젝트 생성, 이름 부여(번호 재사용), 조회, 순회, 지연 파괴와 잠금을 맡는다.
- *        id 테이블(`ObjectSlotTable`)도 여기 있다. 컴포넌트 풀은 `ComponentPoolTable`, 플레이 수명은 `ComponentBeginPlayQueue` 가 들고, 둘 다 레지스트리 잠금 아래에서 쓴다.
+ *        id 표는 `SlotHandleTable` 의 키 특수화(`ObjectIDTable`)다. 컴포넌트 풀은 `ComponentPoolTable`, 플레이 수명은 `ComponentBeginPlayQueue` 가 들고, 둘 다 레지스트리 잠금 아래에서 쓴다.
  * @details 언리얼의 `ULevel::Actors` 와 `FUObjectArray`, 유니티 DOTS 의 `EntityManager` 에 해당한다. `GameObjectManager` 가 소유하고, 게임이 부르는
  *          API(`createGameObject`, `resolveComponent`, `destroyGameObject` 등)는 매니저가 같은 이름으로 전달한다. 프레임 순서와 틱 중 규칙은 모르고,
  *          틱 중인지는 `StructuralChangeBuffer::isFrozen` 으로만 읽는다.
@@ -15,7 +15,7 @@
 #pragma once
 #include "Core/Concurrency/atomic.h"
 #include "Core/Concurrency/mutex.h"
-#include "Core/Container/PagedArray.h"
+#include "Core/Container/SlotHandleTable.h"
 #include "Core/Container/unordered_map.h"
 #include "Core/Container/vector.h"
 #include "Core/Foundation/Macros.h"
@@ -27,18 +27,19 @@
 
 #include "Engine/Foundation/ComponentHandle.h"
 #include "Engine/Foundation/GameObjectHandle.h"
-#include "Engine/Object/GameObject/GameObject.h"
 
 namespace sw
 {
     template <typename T>
     class span; // 선언에만 쓴다(`stageGameObjects`) — 정의는 .cpp 가 포함한다
     class Component;
+    class GameObject; // 포인터로만 든다(풀 · 표도 포인터 칸) — 몸체가 필요한 일은 .cpp 에 둔다
     class GameObjectManager;
     class ObjectIDAllocatorSubsystem;
     class SceneTickScheduler;
     class StructuralChangeBuffer;
     class TickRegistry;
+    struct TypeInfo;
 
     /**
      * @struct ComponentPoolEntry
@@ -151,12 +152,6 @@ namespace sw
     {
     public:
         /**
-         * @brief 잠금 없는 id 테이블의 슬롯 수입니다. 슬롯은 id 의 아래 비트(`id % kObjectSlotCount`)로 정합니다.
-         * @details 이 값만큼 떨어진 id 둘이 함께 살아 있을 때만 나중에 온 것이 맵(잠금과 해시)으로 간다. `getOverflowObjectCount` 를 참고한다.
-         */
-        static constexpr uint64 kObjectSlotCount = 1ull << 22;
-
-        /**
          * @struct IterationScope
          * @brief `forEachGameObject` 가 공유 잠금을 쥔 동안을 표시합니다(스레드별 깊이). 그 안에서 구조를 바꾸는 호출은 Debug 에서 단언합니다.
          * @details `_mutex` 는 재진입하지 않는다. 순회 콜백이 오브젝트를 만들거나(배타 잠금) 컴포넌트를 붙이면(풀 맵의 배타 잠금) 같은
@@ -196,16 +191,12 @@ namespace sw
         GameObject* findGameObjectByName( hashed_string name ) const;
         /** @brief 오브젝트 ID 로 GameObject 를 찾습니다. 잠금을 쓰지 않으며, 슬롯이 그 id 를 가지고 있을 때 찾습니다. */
         GameObject* findGameObjectByID( uint64 objectID ) const;
-        /** @brief 핸들이 가리키는 오브젝트를 찾습니다. 파괴됐거나 삭제 대기 중이면 nullptr 입니다. */
-        GameObject* resolveGameObject( GameObjectHandle handle ) const
-        {
-            GameObject* const pObject = findGameObjectByID( handle.objectID() );
-            return pObject != nullptr && pObject->getHandle() == handle ? pObject : nullptr; // 다른 생을 가리키면 없는 대상이다
-        }
+        /** @brief 핸들이 가리키는 오브젝트를 찾습니다. 파괴됐거나 삭제 대기 중이거나 같은 id 의 다른 생이면 nullptr 입니다. */
+        GameObject* resolveGameObject( GameObjectHandle handle ) const;
         /** @brief 핸들이 가리키는 컴포넌트를 찾습니다. 파괴됐으면 nullptr 이고, 삭제 대기 중이어도 돌려주므로 호출부가 `isPendingDestroy()` 를 봅니다. */
         Component* resolveComponent( ComponentHandle handle ) const;
-        /** @brief 테이블의 슬롯을 다른 오브젝트가 써서 맵에 들어간 오브젝트 수입니다. 진단과 회귀 테스트용이며, 보통 0 입니다. */
-        uint32 getOverflowObjectCount() const { return _overflowObjectCount.load( std::memory_order_relaxed ); }
+        /** @brief id 표의 칸을 다른 오브젝트가 써서 넘침 맵에 들어간 오브젝트 수입니다. 진단과 회귀 테스트용이며, 보통 0 입니다. */
+        uint32 getOverflowObjectCount() const { return _objectIDTable.getOverflowCount(); }
 
         /** @brief 살아 있는 오브젝트를 outList 에 채웁니다(부르는 쪽 버퍼 재사용). */
         void getAllGameObjects( vector<GameObject*>& outListGameObject ) const;
@@ -342,54 +333,21 @@ namespace sw
         };
 
         /**
-         * @struct ObjectSlotTable
-         * @brief `objectID → GameObject*` 를 잠금 없이 읽는 밀집 테이블입니다.
-         *
-         * @details 핸들 해석(`resolveComponent`)이 프레임당 오브젝트 수만큼 일어난다. 매번 `_mutex` 를 공유 잠금하고
-         *          해시 맵을 조회하면 큐브 20,000 개 벤치에서 호출당 110ns, 프레임당 2.2ms 가 든다.
-         *
-         *          id 는 단조 증가 카운터라 밀집하므로 배열이면 된다. 다만 배열을 늘리면 주소가
-         *          옮겨져 읽는 쪽과 부딪히므로, 절대 재배치되지 않는 청크 배열(`PagedArray`)에 둔다.
-         *          쓰기는 모두 저장소 잠금 안에서 일어나고, 읽기는 청크 포인터 하나와 슬롯 하나의 원자적 로드다.
-         *
-         * @note 슬롯은 id 의 아래 비트로 정한다(`kObjectSlotCount` 로 나눈 나머지). id 를 그대로 슬롯 번호로 쓰면 약 420 만을 넘는 id 가 모두
-         *       맵(잠금과 해시, 호출당 110 ns)으로 가서, 스폰이 잦은 게임은 몇 시간 뒤 모든 핸들 해석이 그 경로를 탄다. 슬롯을 **다른 살아 있는
-         *       오브젝트**가 쓰고 있을 때만(이만큼 떨어진 id 둘이 함께 살아 있을 때, 예를 들어 오래 사는 오브젝트와 420 만 번 뒤의 스폰)
-         *       나중에 온 것이 맵으로 간다. 슬롯의 오브젝트가 다른 id 면 "여기 없음"이므로, 읽는 쪽이 id 를 비교한다.
-         *       묻는 id 가 `_compareFromID` 이상일 때만 비교한다. 이 값은 슬롯 수이고, 슬롯 수를 넘는 id 가 한 번이라도 들어오면
-         *       0 이 된다. 그 전에는 슬롯 번호가 곧 id 라 작은 id 는 비교할 것이 없다(항상 비교하면 오브젝트의 `_objectID` 를 한 번 더 읽어
-         *       조회가 0.8 ns 느려진다. Release 에서 FindByID 를 번갈아 5 회 측정하면 5.6 ns 에서 6.4 ns).
-         *       청크는 항상 1024 개 이하다(32 MB 상한). id 범위를
-         *       넓히면(2 단 디렉터리) 지나간 id 범위마다 청크가 남아 메모리가 스폰 수에 비례해 늘어난다. 언리얼의 `FUObjectArray` 는 슬롯을
-         *       재사용하고 약한 포인터가 일련번호로 비교한다. 여기서는 id 자체가 일련번호다.
-         *       `SlotHandleTable` 위에 올리지 않는다. 그 표는 칸 번호를 스스로 내지만 여기 키는 바깥이 정한 영속 id(엔진 범위 번호 공간 · 세이브 · 씬 이동 · 편집 → 플레이 복사)라,
-         *       표가 낸 칸 번호로 바꾸려면 id → 칸 맵이 하나 더 들어 조회가 해시가 된다. 언리얼도 `FUObjectArray` 칸 번호와 영속 정체성(경로 · GUID)을 따로 둔다.
+         * @struct ObjectIDKey
+         * @brief id 표(`ObjectIDTable`)의 키 정책입니다. 칸 수는 4096 × 1024 = 2^22(청크 상한 32 MB)이고 키는 오브젝트 id 입니다.
+         * @details 핸들 해석(`resolveComponent`)이 프레임당 오브젝트 수만큼 일어난다. 매번 `_mutex` 를 공유 잠금하고 해시 맵을 찾으면
+         *          큐브 20,000 개 벤치에서 호출당 110 ns, 프레임당 2.2 ms 가 들어 잠금 없는 칸 표에 둔다. id 범위를 넓히면(2 단 디렉터리)
+         *          지나간 id 범위마다 청크가 남아 메모리가 스폰 수에 비례해 늘어나서 칸은 id 의 아래 비트로 고른다(`SlotKeyedBy`).
          */
-        struct ObjectSlotTable
+        struct ObjectIDKey
         {
-            /** @brief 청크 하나가 담는 슬롯 수입니다. */
             static constexpr uint32 kChunkSize = 4096;
-            /** @brief 청크 테이블의 슬롯 수입니다. `kChunkSize` 와 곱하면 전체 슬롯 수(`kObjectSlotCount`)입니다. */
-            static constexpr uint32 kMaxChunk = 1024;
-            static_assert( static_cast<uint64>( kChunkSize ) * kMaxChunk == kObjectSlotCount, "ObjectSlotTable must cover kObjectSlotCount slots" );
-
-            using SlotArray = PagedArray<atomic<GameObject*>, PagedArrayIndexed<kChunkSize, kMaxChunk>>;
-
-            /** @brief id 에 해당하는 슬롯 번호를 반환합니다. */
-            static constexpr uint64 getSlotIndex( uint64 objectID ) { return objectID & ( kObjectSlotCount - 1 ); }
-            /** @brief 슬롯이 비어 있으면 씁니다. 다른 오브젝트가 쓰고 있으면 false 를 반환하며, 이때는 부르는 쪽이 맵에 넣습니다. 저장소 잠금을 쥔 채 부르십시오. */
-            [[nodiscard]] bool tryStore( uint64 objectID, GameObject* pObject );
-            /** @brief 슬롯이 이 오브젝트를 가지고 있으면 비웁니다. 아니면 false 를 반환하며, 이때는 맵에 있는 것입니다. 저장소 잠금을 쥔 채 부르십시오. */
-            [[nodiscard]] bool tryRemove( uint64 objectID, const GameObject* pObject );
-            /** @brief 슬롯이 그 id 의 오브젝트를 가지고 있으면 반환합니다. 잠금이 필요 없습니다. 비어 있거나 다른 id 면 nullptr 입니다. */
-            GameObject* load( uint64 objectID ) const;
-            /** @brief 모든 슬롯을 비웁니다. 잠금 없이 읽는 쪽이 있을 수 있으므로 청크는 그대로 둡니다. */
-            void clear();
-
-        private:
-            SlotArray      _listSlot;
-            atomic<uint64> _compareFromID{ kObjectSlotCount }; ///< 이 값 이상의 id 를 물으면 슬롯의 오브젝트 id 와 비교한다. 슬롯 수를 넘은 id 가 들어오면 0 이 되고, `clear` 가 되돌린다
+            static constexpr uint32 kMaxChunk  = 1024;
+            /** @brief 오브젝트의 id 입니다. 표의 찾기는 이 TU(GameObjectRegistry.cpp)에서만 부르므로 몸체를 .cpp 에 둔다(헤더가 GameObject.h 를 읽지 않게). */
+            static uint64 getKey( const GameObject& object );
         };
+        using ObjectIDTable = SlotHandleTable<GameObject*, SlotTableSync::External, void, SlotKeyedBy<ObjectIDKey>>;
+
         /** @brief 구조 세대의 시작 값에서 오브젝트 id 를 올려 둘 비트 수입니다(`getStructureGeneration`). */
         static constexpr uint32 kStructureGenerationShift = 24;
 
@@ -406,7 +364,7 @@ namespace sw
         /** @brief 잠금 없이, 지울 이름 테이블 항목이 번호를 붙여 만든 이름이면 그 번호를 밑 이름의 빈 번호로 반납합니다. 항목은 부르는 쪽이 지웁니다. */
         void releaseNameSuffixUnlocked( const NameEntry& nameEntry ) SW_REQUIRES_LOCK( _mutex );
         /**
-         * @brief 잠금 없이 id 로 등록된 오브젝트(삭제 대기 포함)를 찾습니다. 슬롯 테이블을 보고, 범위 밖이면 맵을 봅니다.
+         * @brief 잠금 없이 id 로 등록된 오브젝트(삭제 대기 포함)를 찾습니다. id 표의 칸을 보고, 없으면 넘침 맵을 봅니다.
          * @details `findGameObjectByID` 와 달리 삭제 대기 오브젝트도 반환하고 잠그지 않는다. 이미 `_mutex` 를 쥔 곳에서 쓴다.
          */
         GameObject* findRegisteredUnlocked( uint64 objectID ) const SW_REQUIRES_LOCK( _mutex );
@@ -431,19 +389,12 @@ namespace sw
         TypedPoolAllocator<GameObject>         _poolGameObject;
         ComponentPoolTable _componentPoolTable SW_GUARDED_BY( _mutex );
 
-        vector<GameObject*>                               _listGameObject;
-        unordered_map<hashed_string, NameEntry>           _mapNameToObject;
-        unordered_map<hashed_string, NameSuffixState>     _mapNameSuffix;       ///< 밑 이름마다 번호 상태다. 중복 이름을 만드는 비용이 O(1) 이다(언리얼의 MakeUniqueObjectName 에 해당)
-        unordered_map<hashed_string, vector<GameObject*>> _mapBaseNameToObject; ///< 밑 이름(`computeBaseName`)마다 그 이름을 가진 오브젝트(삭제 대기 포함 — 찾기가 거른다). 이름으로 고르는 질의가 씬을 돌지 않게 한다
-        uint32                                            _nameFallbackSerial;  ///< 번호 붙인 이름이 1024 번 겹쳤을 때의 `_x<번호>` 뒷번호(저장소 잠금 안에서만 올린다 — 이름은 이 저장소 안에서만 겹치지 않으면 된다)
-        /**
-         * @brief id → 오브젝트 맵입니다. 슬롯 테이블의 슬롯을 다른 살아 있는 오브젝트가 쓰는 id 만 보관합니다(보통 비어 있습니다).
-         * @details 모든 오브젝트를 넣지 않는다. 테이블과 같은 정보를 두 번 보관하게 되고, 스폰마다 노드 할당 하나와 파괴마다 해제 하나가 붙는다.
-         */
-        unordered_map<uint64, GameObject*> _mapIDToObject;
-        /** @brief id → 오브젝트의 빠른 읽기 경로입니다. 슬롯이 막힌 id 만 위 맵으로 갑니다. */
-        ObjectSlotTable                                      _objectSlotTable;
-        atomic<uint32>                                       _overflowObjectCount; ///< `_mapIDToObject` 의 크기다. 0 이면 읽는 쪽이 테이블에서 못 찾은 id 로 잠금을 잡지 않는다
+        vector<GameObject*>                                  _listGameObject;
+        unordered_map<hashed_string, NameEntry>              _mapNameToObject;
+        unordered_map<hashed_string, NameSuffixState>        _mapNameSuffix;       ///< 밑 이름마다 번호 상태다. 중복 이름을 만드는 비용이 O(1) 이다(언리얼의 MakeUniqueObjectName 에 해당)
+        unordered_map<hashed_string, vector<GameObject*>>    _mapBaseNameToObject; ///< 밑 이름(`computeBaseName`)마다 그 이름을 가진 오브젝트(삭제 대기 포함 — 찾기가 거른다). 이름으로 고르는 질의가 씬을 돌지 않게 한다
+        uint32                                               _nameFallbackSerial;  ///< 번호 붙인 이름이 1024 번 겹쳤을 때의 `_x<번호>` 뒷번호(저장소 잠금 안에서만 올린다 — 이름은 이 저장소 안에서만 겹치지 않으면 된다)
+        ObjectIDTable                                        _objectIDTable;       ///< id → 오브젝트(삭제 대기 포함). 고치기는 `_mutex` 배타 잠금 아래, 칸 찾기는 잠금 없이
         vector<GameObject*>                                  _listPendingAdd;
         vector<GameObject*>                                  _listStagedObject; ///< 나눠 짓는 셀의 아직 드러나지 않은 오브젝트(`stageGameObjects`). 병합하지 않는다
         vector<GameObject*> _listPendingDestroyObject        SW_GUARDED_BY( _mutex );

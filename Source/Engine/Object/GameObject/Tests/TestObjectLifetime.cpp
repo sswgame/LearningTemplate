@@ -119,3 +119,27 @@ SW_TEST_CASE( ObjectLifetimeTest, ComponentBucketEmptiesWhenItsObjectIsDestroyed
     manager.update( kFrameSeconds );
     SW_EXPECT_TRUE( manager.getTypedComponentBucketCount() < bucketCountWithComponent );
 }
+
+/**
+ * @brief [ObjectLifetimeTest] id 표의 칸 수(2^22)만큼 떨어진 id 둘이 함께 살면 나중 것은 넘침 맵에 들고, 둘 다 id 로 찾힌다. 지우면 넘침이 빈다.
+ * @details 변이: 레지스트리가 넘침 수가 0 이 아닐 때 맵을 보지 않으면 둘째 오브젝트 찾기가, 파괴가 표에서 빼지 않으면 마지막 넘침 수 단언이 진다.
+ */
+SW_TEST_CASE( ObjectLifetimeTest, ObjectIDTableOverflowsWhenTwoLiveIDsShareASlot )
+{
+    constexpr uint64  kSlotCount = 1ull << 22;
+    GameObjectManager manager;
+    GameObject*       pFirst  = manager.createGameObject( hashed_string( "SlotOwner" ) );
+    GameObject*       pSecond = manager.createGameObjectWithID( hashed_string( "SlotSharer" ), pFirst->getObjectID() + kSlotCount );
+    SW_REQUIRE_EQUAL( pFirst->getObjectID() + kSlotCount, pSecond->getObjectID() );
+    SW_EXPECT_EQUAL( 1u, manager.getOverflowObjectCount() );
+    SW_EXPECT_TRUE( manager.findGameObjectByID( pFirst->getObjectID() ) == pFirst );
+    SW_EXPECT_TRUE( manager.findGameObjectByID( pSecond->getObjectID() ) == pSecond );
+    SW_EXPECT_TRUE( manager.resolveGameObject( pSecond->getHandle() ) == pSecond );
+
+    const uint64 secondID = pSecond->getObjectID();
+    manager.destroyGameObject( pSecond );
+    manager.update( kFrameSeconds );
+    SW_EXPECT_EQUAL( 0u, manager.getOverflowObjectCount() );
+    SW_EXPECT_TRUE( manager.findGameObjectByID( secondID ) == nullptr );
+    SW_EXPECT_TRUE( manager.findGameObjectByID( pFirst->getObjectID() ) == pFirst );
+}

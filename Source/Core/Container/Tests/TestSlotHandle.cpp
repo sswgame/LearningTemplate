@@ -338,3 +338,81 @@ SW_TEST_CASE( SlotHandleTest, LastGenerationIsRecognizedAtTheMaskBoundary )
     SW_EXPECT_FALSE( sw::SlotHandle::isLastGeneration( 1u, 0x7FFF'FFFFu ) );
     SW_EXPECT_TRUE( sw::SlotHandle::isLastGeneration( 0xFFFF'FFFFu ) );
 }
+
+namespace
+{
+    /** @brief 키 표 테스트의 값입니다. 키를 스스로 든다(게임 오브젝트의 id 자리). */
+    struct TestKeyedValue
+    {
+        uint64 _key{ 0 };
+    };
+
+    /** @brief 칸 8 개(4 × 2)의 키 정책입니다. 8 만큼 떨어진 키가 같은 칸을 고른다. */
+    struct TestKeyPolicy
+    {
+        static constexpr uint32 kChunkSize = 4;
+        static constexpr uint32 kMaxChunk  = 2;
+        static uint64           getKey( const TestKeyedValue& value ) { return value._key; }
+    };
+
+    using TestKeyedTable = sw::SlotHandleTable<TestKeyedValue*, sw::SlotTableSync::External, void, sw::SlotKeyedBy<TestKeyPolicy>>;
+} // namespace
+
+/**
+ * @brief [SlotHandleTableTest] 키 표는 키의 아래 비트로 칸을 고르고, 같은 칸의 다른 키는 칸에서 찾지 않는다.
+ * @details 변이: 감긴 키가 들어온 뒤에도 값의 키를 견주지 않으면 마지막 단언(옛 키 3 이 새 키 11 의 값으로 풀린다)이 진다.
+ */
+SW_TEST_CASE( SlotHandleTableTest, KeyedTablePicksTheSlotByTheKeyLowBits )
+{
+    static_assert( TestKeyedTable::kSlotCount == 8, "TestKeyPolicy covers eight slots" );
+    TestKeyedTable table;
+    TestKeyedValue first{ 3 };
+    table.insert( 3, &first );
+    SW_EXPECT_TRUE( table.findInSlot( 3 ) == &first );
+    SW_EXPECT_TRUE( table.find( 3 ) == &first );
+    SW_EXPECT_TRUE( table.findInSlot( 11 ) == nullptr ); // 같은 칸(3)이지만 다른 키다
+    SW_EXPECT_TRUE( table.find( 4 ) == nullptr );
+    SW_EXPECT_EQUAL( 0u, table.getOverflowCount() );
+
+    table.erase( 3, &first );
+    SW_EXPECT_TRUE( table.find( 3 ) == nullptr );
+
+    TestKeyedValue wrapped{ 11 };
+    table.insert( 11, &wrapped );
+    SW_EXPECT_TRUE( table.findInSlot( 11 ) == &wrapped );
+    SW_EXPECT_EQUAL( 0u, table.getOverflowCount() );
+    SW_EXPECT_TRUE_MSG( table.findInSlot( 3 ) == nullptr, "감긴 키가 든 칸을 옛 키로 찾았습니다" );
+}
+
+/**
+ * @brief [SlotHandleTableTest] 칸을 다른 살아 있는 값이 쓰면 나중 값은 넘침 맵에 들고, 잠금 없는 찾기는 맵을 보지 않는다. 비우기는 칸과 맵을 함께 비운다.
+ * @details 변이: `insert` 가 막힌 칸을 덮어쓰면 첫 값이 사라져 둘째 단언이, `erase` 가 넘침 수를 고치지 않으면 넘침 수 단언이 진다.
+ */
+SW_TEST_CASE( SlotHandleTableTest, KeyedTableOverflowsWhenTheSlotIsTaken )
+{
+    TestKeyedTable table;
+    TestKeyedValue first{ 2 };
+    TestKeyedValue later{ 10 };
+    table.insert( 2, &first );
+    table.insert( 10, &later ); // 칸 2 는 first 가 쓰고 있다
+    SW_EXPECT_EQUAL( 1u, table.getOverflowCount() );
+    SW_EXPECT_TRUE( table.findInSlot( 2 ) == &first );
+    SW_EXPECT_TRUE( table.findInSlot( 10 ) == nullptr );
+    SW_EXPECT_TRUE( table.find( 10 ) == &later );
+
+    table.insert( 2, &first ); // 같은 값을 다시 넣으면 칸에 그대로 둔다
+    SW_EXPECT_EQUAL( 1u, table.getOverflowCount() );
+
+    table.erase( 10, &later );
+    SW_EXPECT_EQUAL( 0u, table.getOverflowCount() );
+    SW_EXPECT_TRUE( table.find( 10 ) == nullptr );
+    SW_EXPECT_TRUE( table.find( 2 ) == &first );
+
+    table.insert( 10, &later );
+    table.clear();
+    SW_EXPECT_EQUAL( 0u, table.getOverflowCount() );
+    SW_EXPECT_TRUE( table.find( 2 ) == nullptr && table.find( 10 ) == nullptr );
+    table.insert( 10, &later ); // 비운 뒤에는 칸이 비어 칸에 든다
+    SW_EXPECT_TRUE( table.findInSlot( 10 ) == &later );
+    SW_EXPECT_EQUAL( 0u, table.getOverflowCount() );
+}
