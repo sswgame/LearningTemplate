@@ -17,20 +17,20 @@ namespace sw
             /** @brief 비신뢰 · 순서만 메시지의 흐름 번호입니다 — (패킷 번호 << 8 | 패킷 안 자리). 자리는 `kMessageCountMax`(255) 아래다. */
             static uint64 makeWirePosition( uint16 sequence, int32 position ) { return ( static_cast<uint64>( sequence ) << 8 ) | static_cast<uint64>( position & 0xFF ); }
             static_assert( static_cast<int32>( NetChannelKind::Count ) <= ( 1 << kChannelBits ), "every channel must fit in the channel field" );
-            static constexpr float64 kRttSmoothing         = 0.1;
-            static constexpr float64 kRttVarianceSmoothing = 0.25; ///< RFC 6298 의 β
-            static constexpr float64 kLossSmoothing        = 0.1;
-            static constexpr float64 kStatsInterval        = 0.25;
+            static constexpr float64  kRttSmoothing         = 0.1;
+            static constexpr float64  kRttVarianceSmoothing = 0.25; ///< RFC 6298 의 β
+            static constexpr float64  kLossSmoothing        = 0.1;
+            static constexpr Duration kStatsInterval        = Duration::fromMilliseconds( 250 );
 
-            /** @brief 통계 값 하나(`float32`)를 표본 쪽으로 @p factor 만큼 옮깁니다. 계산은 `float64`(시각과 같은 정밀도)로 합니다. */
+            /** @brief 통계 값 하나(`float32`)를 표본 쪽으로 @p factor 만큼 옮깁니다. 계산은 `float64` 로 합니다. */
             static float32 smoothTowards( float32 current, float64 sample, float64 factor )
             {
                 const float64 value = static_cast<float64>( current );
                 return static_cast<float32>( value + ( sample - value ) * factor );
             }
-            static constexpr int32   kMessageCountMax = 255;
-            static constexpr float64 kMinLostAge      = 0.5; ///< 확인이 이보다 늦으면 잃은 것으로 센다. 유지 간격(0.25초)보다 길게 잡는다(답을 잃으면 다음 교환의 ack 비트가 확인한다).
-            static constexpr float64 kBandwidthWindow = 1.0; ///< 대역폭 통계의 윈도우(초).
+            static constexpr int32    kMessageCountMax = 255;
+            static constexpr Duration kMinLostAge      = Duration::fromMilliseconds( 500 ); ///< 확인이 이보다 늦으면 잃은 것으로 센다. 유지 간격(0.25초)보다 길게 잡는다(답을 잃으면 다음 교환의 ack 비트가 확인한다).
+            static constexpr Duration kBandwidthWindow = Duration::fromSeconds( 1 );        ///< 대역폭 통계의 윈도우.
 
             /** @brief 메시지 하나가 차지하는 비트 수입니다(채널, ID, 조각 비트, 길이, 본문). */
             static int32 computeMessageBits( NetChannelKind channel, int32 size )
@@ -71,8 +71,8 @@ namespace sw
         , _listSpareBuffer{}
         , _listDeliveryNotification{}
         , _stats{}
-        , _lastStatsTime{ 0.0 }
-        , _lastAckRequestTime{ -1.0e9 }
+        , _lastStatsTime{}
+        , _lastAckRequestTime{ MonotonicNanoseconds::min() }
         , _orderedSentCount{ 0 }
         , _orderedReceivedCount{ 0 }
         , _flowToken{ 0 }
@@ -107,8 +107,8 @@ namespace sw
         _listReliableAssembly.clear();     // 끊긴 연결의 반쪽 메시지가 같은 슬롯의 새 연결 메시지 앞에 붙지 않게 한다.
         _listDeliveryNotification.clear(); // 끊긴 연결의 판정은 내지 않는다 — 처리기는 연결 닫힘(`onConnectionClosed`)으로 그 연결의 상태를 지운다.
         _stats                   = NetConnectionStats{};
-        _lastStatsTime           = 0.0;
-        _lastAckRequestTime      = -1.0e9;
+        _lastStatsTime           = MonotonicNanoseconds{};
+        _lastAckRequestTime      = MonotonicNanoseconds::min();
         _orderedSentCount        = 0;
         _orderedReceivedCount    = 0;
         _flowToken               = 0; // 끊긴 연결의 신원으로 새 연결의 흐름을 찍지 않는다
@@ -244,7 +244,7 @@ namespace sw
             const int32       length   = MathUtil::min( kMaxSingleMessageSize, size - offset );
             OutgoingReliable* pMessage = _outgoingReliable.insert( _nextReliableSendID );
             pMessage->_buffer.assign( pData + offset, pData + offset + length );
-            pMessage->_lastSentTime = -1.0;
+            pMessage->_lastSentTime = MonotonicNanoseconds::min();
             pMessage->_bMore        = fragment + 1 < fragmentCount ? SW_TRUE : SW_FALSE;
             pMessage->_channel      = channel;
             ++_nextReliableSendID;
@@ -374,24 +374,26 @@ namespace sw
         buffer = vector<uint8>{};
     }
 
-    float64 NetConnection::computeResendDelay() const
+    Duration NetConnection::computeResendDelay() const
     {
-        const float64 jitterMargin = MathUtil::max( kResendMargin, kRttVarianceMultiplier * static_cast<float64>( _stats._rttVariance ) );
-        return MathUtil::max( kMinResendDelay, static_cast<float64>( _stats._rtt ) + jitterMargin );
+        // RTT 통계는 초(실수)라 초로 셈한 뒤 한 번 바꾼다.
+        constexpr float64 kResendMarginSeconds = kResendMargin.toSeconds();
+        const float64     jitterMargin         = MathUtil::max( kResendMarginSeconds, kRttVarianceMultiplier * static_cast<float64>( _stats._rttVariance ) );
+        return MathUtil::max( kMinResendDelay, Duration::fromSeconds( static_cast<float64>( _stats._rtt ) + jitterMargin ) );
     }
 
-    bool NetConnection::isReliableDue( const OutgoingReliable& message, float64 time, float64 resendDelay ) const
+    bool NetConnection::isReliableDue( const OutgoingReliable& message, MonotonicNanoseconds time, Duration resendDelay ) const
     {
-        const float64 messageDelay = resendDelay * static_cast<float64>( 1u << message._backoffShift );
-        return message._lastSentTime < 0.0 || message._bResendNow != SW_FALSE || time - message._lastSentTime >= messageDelay;
+        const Duration messageDelay = resendDelay * static_cast<int64>( 1u << message._backoffShift );
+        return message._lastSentTime == MonotonicNanoseconds::min() || message._bResendNow != SW_FALSE || time - message._lastSentTime >= messageDelay;
     }
 
-    bool NetConnection::hasDataToSend( float64 time ) const
+    bool NetConnection::hasDataToSend( MonotonicNanoseconds time ) const
     {
         const bool bHasImmediateSendData = _bAckPending || _listOutgoingSequenced.empty() == false || _listOutgoingUnreliable.empty() == false;
         if ( bHasImmediateSendData )
             return true;
-        const float64 resendDelay = computeResendDelay();
+        const Duration resendDelay = computeResendDelay();
         for ( uint16 messageID = _oldestUnackedReliableID; messageID != _nextReliableSendID; ++messageID )
         {
             const OutgoingReliable* pMessage = _outgoingReliable.find( messageID );
@@ -432,16 +434,16 @@ namespace sw
         return true;
     }
 
-    void NetConnection::expireQueuedUnreliable( float64 time, float64 maxAgeSeconds )
+    void NetConnection::expireQueuedUnreliable( MonotonicNanoseconds time, Duration maxAge )
     {
         // 포화가 풀릴 때 옛 비신뢰가 몰려 나가지 않게 한다.
-        for ( auto queuedIt = _listOutgoingUnreliable.rbegin(); queuedIt != _listOutgoingUnreliable.rend() && queuedIt->_queuedTime < 0.0; ++queuedIt )
+        for ( auto queuedIt = _listOutgoingUnreliable.rbegin(); queuedIt != _listOutgoingUnreliable.rend() && queuedIt->_queuedTime == MonotonicNanoseconds::min(); ++queuedIt )
         {
             queuedIt->_queuedTime = time; // 새 메시지는 뒤에 붙으므로 뒤에서부터 아직 적지 않은 것만 본다
         }
         while ( true )
         {
-            const bool bOldestUnreliableExpired = maxAgeSeconds > 0.0 && _listOutgoingUnreliable.empty() == false && time - _listOutgoingUnreliable.front()._queuedTime > maxAgeSeconds;
+            const bool bOldestUnreliableExpired = maxAge > Duration::zero() && _listOutgoingUnreliable.empty() == false && time - _listOutgoingUnreliable.front()._queuedTime > maxAge;
             if ( bOldestUnreliableExpired == false )
                 break;
             QueuedUnreliable& expired = _listOutgoingUnreliable.front();
@@ -465,7 +467,7 @@ namespace sw
                 break;
             if ( body.tryWriteMessage( pMessage->_channel, messageID, pMessage->_buffer, pMessage->_bMore != SW_FALSE ) == false )
                 break;
-            if ( pMessage->_lastSentTime >= 0.0 )
+            if ( pMessage->_lastSentTime != MonotonicNanoseconds::min() )
             {
                 ++_stats._resentMessageCount;
                 // 시한이 지나 다시 싣는 것이면 다음 시한을 두 배로 — 잃은 것을 안 빠른 재전송(`_bResendNow`)은 막힘의 표지가 아니라 늘리지 않는다.
@@ -532,9 +534,9 @@ namespace sw
         }
     }
 
-    void NetConnection::writePacket( float64 time, BitWriter& writer, int32 maxBytes, float64 ackRequestInterval, float64 maxUnreliableAgeSeconds )
+    void NetConnection::writePacket( MonotonicNanoseconds time, BitWriter& writer, int32 maxBytes, Duration ackRequestInterval, Duration maxUnreliableAge )
     {
-        expireQueuedUnreliable( time, maxUnreliableAgeSeconds );
+        expireQueuedUnreliable( time, maxUnreliableAge );
         const uint16 sequence = _nextPacketSequence++;
         const uint16 ack      = _receivedPackets.hasNewest() ? _receivedPackets.getNewest() : static_cast<uint16>( 0xFFFF );
         writer.writeBits( sequence, 16 );
@@ -675,7 +677,7 @@ namespace sw
         }
     }
 
-    bool NetConnection::readPacket( float64 time, BitReader& reader )
+    bool NetConnection::readPacket( MonotonicNanoseconds time, BitReader& reader )
     {
         const uint16 sequence = static_cast<uint16>( reader.readBits( 16 ) );
         const uint16 ack      = static_cast<uint16>( reader.readBits( 16 ) );
@@ -760,7 +762,7 @@ namespace sw
         _bDiscardingAssembly = SW_FALSE;
     }
 
-    void NetConnection::processAcks( float64 time, uint16 ack, uint32 ackBits )
+    void NetConnection::processAcks( MonotonicNanoseconds time, uint16 ack, uint32 ackBits )
     {
         for ( int32 bitIndex = -1; bitIndex < 32; ++bitIndex )
         {
@@ -777,7 +779,7 @@ namespace sw
             if ( bitIndex < 0 && pSent->_bAckRequested )
             {
                 // RFC 6298 — 첫 표본은 RTTVAR = R / 2, 다음부터는 옛 SRTT 와의 차이로 RTTVAR 를 먼저 옮기고 SRTT 를 옮긴다.
-                const float64 sample = time - pSent->_time;
+                const float64 sample = ( time - pSent->_time ).toSeconds();
                 if ( _stats._rtt <= 0.0f )
                 {
                     _stats._rtt         = static_cast<float32>( sample );
@@ -819,21 +821,21 @@ namespace sw
             for ( int32 index = 0; index < pSent->_reliableCount; ++index )
             {
                 OutgoingReliable* pMessage = _outgoingReliable.find( pSent->_arrReliableID[index] );
-                if ( pMessage != nullptr && pMessage->_lastSentTime >= 0.0 )
+                if ( pMessage != nullptr && pMessage->_lastSentTime != MonotonicNanoseconds::min() )
                     pMessage->_bResendNow = SW_TRUE;
             }
         }
     }
 
-    void NetConnection::updateStats( float64 time )
+    void NetConnection::updateStats( MonotonicNanoseconds time )
     {
         if ( time - _lastStatsTime < NetConnectionInternal::kStatsInterval )
             return;
         _lastStatsTime = time;
         // 손실은 RTT 두 배를 넘게 확인이 없는 패킷의 비율로 센다(최근 64패킷).
-        const float64 lostAge   = MathUtil::max( NetConnectionInternal::kMinLostAge, static_cast<float64>( _stats._rtt ) * 2.0 );
-        int32         lostCount = 0;
-        int32         sentCount = 0;
+        const Duration lostAge   = MathUtil::max( NetConnectionInternal::kMinLostAge, Duration::fromSeconds( static_cast<float64>( _stats._rtt ) * 2.0 ) );
+        int32          lostCount = 0;
+        int32          sentCount = 0;
         for ( int32 offset = 1; offset <= 64; ++offset )
         {
             const SentPacket* pSent                         = _sentPackets.find( static_cast<uint16>( _nextPacketSequence - offset ) );

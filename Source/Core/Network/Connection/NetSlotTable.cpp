@@ -6,7 +6,6 @@
 #include "Core/Network/Security/INetSecurityProvider.h"
 
 #include <algorithm>
-#include <limits>
 
 namespace sw
 {
@@ -48,7 +47,7 @@ namespace sw
         _listSlot[static_cast<size_t>( slotIndex )]._connection = make_unique<NetConnection>();
         const auto liveIter                                     = std::lower_bound( _listLiveSlot.begin(), _listLiveSlot.end(), slotIndex, []( const NetLiveSlot& live, int32 index )
                                             { return live._slotIndex < index; } );
-        _listLiveSlot.insert( liveIter, NetLiveSlot{ std::numeric_limits<float64>::lowest(), slotIndex } );
+        _listLiveSlot.insert( liveIter, NetLiveSlot{ MonotonicNanoseconds::min(), slotIndex } );
     }
 
     void NetSlotTable::close( int32 slotIndex, bool bHoldUntilReleased )
@@ -64,7 +63,7 @@ namespace sw
         slot._bReleasePending = bHoldUntilReleased ? SW_TRUE : SW_FALSE;
         slot._connection.reset();
         slot._linger         = Duration::zero();
-        slot._lingerDeadline = -1.0;
+        slot._lingerDeadline = MonotonicNanoseconds::min();
         if ( bHoldUntilReleased == false )
         {
             const auto freeIter = std::lower_bound( _listFreeSlot.begin(), _listFreeSlot.end(), slotIndex, []( int32 free, int32 index )
@@ -88,27 +87,27 @@ namespace sw
     {
         const optional<size_t> livePosition = findLive( slotIndex );
         if ( livePosition.has_value() )
-            _listLiveSlot[*livePosition]._dueTime = std::numeric_limits<float64>::lowest();
+            _listLiveSlot[*livePosition]._dueTime = MonotonicNanoseconds::min();
     }
 
     void NetSlotTable::markAllDue()
     {
         for ( NetLiveSlot& live : _listLiveSlot )
         {
-            live._dueTime = std::numeric_limits<float64>::lowest();
+            live._dueTime = MonotonicNanoseconds::min();
         }
     }
 
-    void NetSlotTable::setDueTime( int32 slotIndex, float64 dueTime )
+    void NetSlotTable::setDueTime( int32 slotIndex, MonotonicNanoseconds dueTime )
     {
         const optional<size_t> livePosition = findLive( slotIndex );
         SW_ASSERT( livePosition.has_value() && "NetSlotTable::setDueTime takes a live slot" );
         _listLiveSlot[*livePosition]._dueTime = dueTime;
     }
 
-    float64 NetSlotTable::getNextDueTime() const
+    MonotonicNanoseconds NetSlotTable::getNextDueTime() const
     {
-        float64 nextDueTime = std::numeric_limits<float64>::infinity();
+        MonotonicNanoseconds nextDueTime = MonotonicNanoseconds::max();
         for ( const NetLiveSlot& live : _listLiveSlot )
         {
             nextDueTime = live._dueTime < nextDueTime ? live._dueTime : nextDueTime;
@@ -116,12 +115,12 @@ namespace sw
         return nextDueTime;
     }
 
-    void NetSlotTable::collectDueSlots( float64 nowSeconds, vector<int32>& outListSlot ) const
+    void NetSlotTable::collectDueSlots( MonotonicNanoseconds now, vector<int32>& outListSlot ) const
     {
         outListSlot.clear();
         for ( const NetLiveSlot& live : _listLiveSlot )
         {
-            if ( live._dueTime <= nowSeconds )
+            if ( live._dueTime <= now )
                 outListSlot.push_back( live._slotIndex );
         }
     }

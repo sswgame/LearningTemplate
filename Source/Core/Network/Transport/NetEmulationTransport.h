@@ -14,6 +14,7 @@
 #include "Core/Math/DeterministicRandom32.h"
 #include "Core/Network/NetAddress.h"
 #include "Core/Network/Transport/INetTransport.h"
+#include "Core/Time/TimePoint.h"
 
 namespace sw
 {
@@ -147,7 +148,7 @@ namespace sw
         [[nodiscard]] bool send( const NetAddress& to, const uint8* pData, int32 size ) override;
         [[nodiscard]] bool receive( NetAddress& outFrom, vector<uint8>& outBuffer ) override;
         NetAddress         getLocalAddress() const override;
-        void               update( float64 time ) override;
+        void               update( MonotonicNanoseconds now ) override;
         /** @brief 안쪽 전송을 기다리되, 늦춘 패킷(보낼 · 받을 줄)이 때가 되는 시각에는 깹니다 — 안쪽 소켓은 그 시각을 모른다. */
         bool waitForReceive( Duration timeout ) override;
         void wake() override;
@@ -160,17 +161,17 @@ namespace sw
     private:
         struct Pending
         {
-            vector<uint8> _buffer{};
-            NetAddress    _to{};
-            float64       _deliverTime{ 0.0 };
-            uint64        _order{ 0 };
+            vector<uint8>        _buffer{};
+            NetAddress           _to{};
+            MonotonicNanoseconds _deliverTime{};
+            uint64               _order{ 0 };
         };
 
         struct LinkState
         {
             NetEmulationConditions _conditions{};
             NetAddress             _to{};
-            float64                _busyUntil{ 0.0 }; ///< 대역폭 회선이 비는 시각.
+            MonotonicNanoseconds   _busyUntil{}; ///< 대역폭 회선이 비는 시각.
             uint64                 _queuedBytes{ 0 };
             uint8                  _bOverride{ SW_FALSE };
         };
@@ -178,10 +179,10 @@ namespace sw
         /** @brief 받는 쪽 조건으로 늦춘 패킷 하나입니다. */
         struct Incoming
         {
-            vector<uint8> _buffer{};
-            NetAddress    _from{};
-            float64       _deliverTime{ 0.0 };
-            uint64        _order{ 0 };
+            vector<uint8>        _buffer{};
+            NetAddress           _from{};
+            MonotonicNanoseconds _deliverTime{};
+            uint64               _order{ 0 };
         };
 
         LinkState& getOrCreateLink( const NetAddress& to );
@@ -199,8 +200,8 @@ namespace sw
         NetEmulationConditions                     _defaultConditions;
         NetEmulationConditions _incomingConditions SW_GUARDED_BY( _mutex );
         NetEmulationStats _stats                   SW_GUARDED_BY( _mutex );
-        float64 _time                              SW_GUARDED_BY( _mutex );
-        float64 _outageUntil                       SW_GUARDED_BY( _mutex ); ///< 이 시각 전까지 보내고 받는 것을 모두 버린다
+        MonotonicNanoseconds _time                 SW_GUARDED_BY( _mutex );
+        MonotonicNanoseconds _outageUntil          SW_GUARDED_BY( _mutex ); ///< 이 시각 전까지 보내고 받는 것을 모두 버린다(min() 이면 끊김 없음)
         uint64 _order                              SW_GUARDED_BY( _mutex );
         DeterministicRandom32 _random              SW_GUARDED_BY( _mutex ); ///< 손실 · 지연 흔들림 난수(씨앗이 같으면 같은 수열 — 테스트 · 재현)
     };

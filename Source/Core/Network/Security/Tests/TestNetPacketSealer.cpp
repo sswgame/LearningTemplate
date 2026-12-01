@@ -38,7 +38,7 @@ namespace
         }
         bool       receive( NetAddress& outFrom, vector<uint8>& outBuffer ) override { return _pCurrent->receive( outFrom, outBuffer ); }
         NetAddress getLocalAddress() const override { return _pCurrent->getLocalAddress(); }
-        void       update( float64 time ) override { _pCurrent->update( time ); }
+        void       update( MonotonicNanoseconds now ) override { _pCurrent->update( now ); }
     };
 
     struct NetPacketSealerTestInternal
@@ -283,12 +283,12 @@ SW_TEST_CASE( NetPacketSealerTest, EncryptedConnectionFollowsTheClientToANewAddr
     SW_REQUIRE_TRUE( client.initialize( &clientTransport, settings ) );
     SW_REQUIRE_TRUE( server.listen() );
     SW_REQUIRE_TRUE( client.connect( NetConnectDesc{ NetAddress::makeLoopback( 4000 ) } ) );
-    float64    time = 0.0;
-    const auto run  = [&]( float64 seconds )
+    MonotonicNanoseconds time = MonotonicNanoseconds{};
+    const auto           run  = [&]( float64 seconds )
     {
         for ( float64 elapsed = 0.0; elapsed < seconds; elapsed += 1.0 / 60.0 )
         {
-            time += 1.0 / 60.0;
+            time += Duration::fromSeconds( 1 ) / 60;
             client.update( time );
             server.update( time );
         }
@@ -350,12 +350,12 @@ SW_TEST_CASE( NetPacketSealerTest, EncryptedRepliesNeverExceedWhatAskedForThem )
     SW_REQUIRE_TRUE( client.initialize( &clientTransport, settings ) );
     SW_REQUIRE_TRUE( server.listen() );
     SW_REQUIRE_TRUE( client.connect( NetConnectDesc{ NetAddress::makeLoopback( 4000 ) } ) );
-    float64    time = 0.0;
-    const auto run  = [&]( int32 frameCount )
+    MonotonicNanoseconds time = MonotonicNanoseconds{};
+    const auto           run  = [&]( int32 frameCount )
     {
         for ( int32 frame = 0; frame < frameCount; ++frame )
         {
-            time += 1.0 / 60.0;
+            time += Duration::fromSeconds( 1 ) / 60;
             client.update( time );
             server.update( time );
         }
@@ -395,7 +395,7 @@ SW_TEST_CASE( NetPacketSealerTest, EncryptedRepliesNeverExceedWhatAskedForThem )
     serverTransport.clear();
     for ( int32 frame = 0; frame < 60; ++frame )
     {
-        time += 1.0 / 60.0;
+        time += Duration::fromSeconds( 1 ) / 60;
         NetTestUtil::sendRaw( *pClient, payload, 5 );
         server.update( time );
     }

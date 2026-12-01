@@ -16,6 +16,8 @@ using test::NetTestUtil;
 
 namespace
 {
+    constexpr MonotonicNanoseconds kStart{}; ///< 테스트 시계의 기준점
+
     struct NetSendThrottleTestInternal
     {
         static constexpr int32   kMaxBytesPerSecond = 100000;
@@ -136,29 +138,29 @@ SW_TEST_CASE( NetSendThrottleTest, LossHalvesToTheFloorAndClearLineAddsBackToThe
     NetSendThrottle             throttle;
     SW_EXPECT_NEAR( 100000.0, throttle.getBytesPerSecond( Internal::kMaxBytesPerSecond ), 1.0e-6 );
 
-    throttle.update( 0.0, config, Internal::kMaxBytesPerSecond, Internal::makeStats( 0.06f, 0.2f ) ); // 첫 조절은 상한에서 시작만 한다
+    throttle.update( kStart, config, Internal::kMaxBytesPerSecond, Internal::makeStats( 0.06f, 0.2f ) ); // 첫 조절은 상한에서 시작만 한다
     SW_EXPECT_NEAR( 100000.0, throttle.getBytesPerSecond( Internal::kMaxBytesPerSecond ), 1.0e-6 );
-    throttle.update( 0.1, config, Internal::kMaxBytesPerSecond, Internal::makeStats( 0.06f, 0.2f ) ); // 간격(0.25 초) 안
+    throttle.update( kStart + Duration::fromMilliseconds( 100 ), config, Internal::kMaxBytesPerSecond, Internal::makeStats( 0.06f, 0.2f ) ); // 간격(0.25 초) 안
     SW_EXPECT_NEAR( 100000.0, throttle.getBytesPerSecond( Internal::kMaxBytesPerSecond ), 1.0e-6 );
-    throttle.update( 0.25, config, Internal::kMaxBytesPerSecond, Internal::makeStats( 0.06f, 0.2f ) );
+    throttle.update( kStart + Duration::fromMilliseconds( 250 ), config, Internal::kMaxBytesPerSecond, Internal::makeStats( 0.06f, 0.2f ) );
     SW_EXPECT_NEAR( 50000.0, throttle.getBytesPerSecond( Internal::kMaxBytesPerSecond ), 1.0e-6 );
-    throttle.update( 0.5, config, Internal::kMaxBytesPerSecond, Internal::makeStats( 0.06f, 0.2f ) );
+    throttle.update( kStart + Duration::fromMilliseconds( 500 ), config, Internal::kMaxBytesPerSecond, Internal::makeStats( 0.06f, 0.2f ) );
     SW_EXPECT_NEAR( 25000.0, throttle.getBytesPerSecond( Internal::kMaxBytesPerSecond ), 1.0e-6 );
-    throttle.update( 0.75, config, Internal::kMaxBytesPerSecond, Internal::makeStats( 0.06f, 0.2f ) );
+    throttle.update( kStart + Duration::fromMilliseconds( 750 ), config, Internal::kMaxBytesPerSecond, Internal::makeStats( 0.06f, 0.2f ) );
     SW_EXPECT_NEAR( 20000.0, throttle.getBytesPerSecond( Internal::kMaxBytesPerSecond ), 1.0e-6 ); // 12500 이 아니라 하한
-    throttle.update( 1.0, config, Internal::kMaxBytesPerSecond, Internal::makeStats( 0.06f, 0.2f ) );
+    throttle.update( kStart + Duration::fromSeconds( 1 ), config, Internal::kMaxBytesPerSecond, Internal::makeStats( 0.06f, 0.2f ) );
     SW_EXPECT_NEAR( 20000.0, throttle.getBytesPerSecond( Internal::kMaxBytesPerSecond ), 1.0e-6 );
 
-    float64 time = 1.0;
+    MonotonicNanoseconds time = kStart + Duration::fromSeconds( 1 );
     for ( int32 step = 0; step < 15; ++step )
     {
-        time += 0.25;
+        time += Duration::fromMilliseconds( 250 );
         throttle.update( time, config, Internal::kMaxBytesPerSecond, Internal::makeStats( 0.06f, 0.0f ) );
     }
     SW_EXPECT_NEAR( 95000.0, throttle.getBytesPerSecond( Internal::kMaxBytesPerSecond ), 1.0e-6 ); // 20000 + 15 × 5000
     for ( int32 step = 0; step < 4; ++step )
     {
-        time += 0.25;
+        time += Duration::fromMilliseconds( 250 );
         throttle.update( time, config, Internal::kMaxBytesPerSecond, Internal::makeStats( 0.06f, 0.0f ) );
     }
     SW_EXPECT_NEAR( 100000.0, throttle.getBytesPerSecond( Internal::kMaxBytesPerSecond ), 1.0e-6 ); // 상한에서 멈춘다
@@ -170,10 +172,10 @@ SW_TEST_CASE( NetSendThrottleTest, QueueingDelayCountsAsCongestion )
     using Internal                     = NetSendThrottleTestInternal;
     const NetSendThrottleConfig config = Internal::makeConfig();
     NetSendThrottle             throttle;
-    throttle.update( 0.0, config, Internal::kMaxBytesPerSecond, Internal::makeStats( 0.05f, 0.0f ) );
-    throttle.update( 0.25, config, Internal::kMaxBytesPerSecond, Internal::makeStats( 0.12f, 0.0f ) ); // 0.07 초 늦음 — 문턱 안
+    throttle.update( kStart, config, Internal::kMaxBytesPerSecond, Internal::makeStats( 0.05f, 0.0f ) );
+    throttle.update( kStart + Duration::fromMilliseconds( 250 ), config, Internal::kMaxBytesPerSecond, Internal::makeStats( 0.12f, 0.0f ) ); // 0.07 초 늦음 — 문턱 안
     SW_EXPECT_NEAR( 100000.0, throttle.getBytesPerSecond( Internal::kMaxBytesPerSecond ), 1.0e-6 );
-    throttle.update( 0.5, config, Internal::kMaxBytesPerSecond, Internal::makeStats( 0.2f, 0.0f ) ); // 0.15 초 늦음
+    throttle.update( kStart + Duration::fromMilliseconds( 500 ), config, Internal::kMaxBytesPerSecond, Internal::makeStats( 0.2f, 0.0f ) ); // 0.15 초 늦음
     SW_EXPECT_NEAR( 50000.0, throttle.getBytesPerSecond( Internal::kMaxBytesPerSecond ), 1.0e-6 );
 }
 
@@ -183,18 +185,18 @@ SW_TEST_CASE( NetSendThrottleTest, LongerPathStopsCountingAsCongestionAfterTheWi
     using Internal                     = NetSendThrottleTestInternal;
     const NetSendThrottleConfig config = Internal::makeConfig();
     NetSendThrottle             throttle;
-    float64                     time = 0.0;
-    for ( ; time < 1.0; time += 0.25 )
+    MonotonicNanoseconds        time = kStart;
+    for ( ; time < kStart + Duration::fromSeconds( 1 ); time += Duration::fromMilliseconds( 250 ) )
     {
         throttle.update( time, config, Internal::kMaxBytesPerSecond, Internal::makeStats( 0.05f, 0.0f ) );
     }
-    const float64 changeTime = time;
-    for ( ; time < changeTime + 5.0; time += 0.25 )
+    const MonotonicNanoseconds changeTime = time;
+    for ( ; time < changeTime + Duration::fromSeconds( 5 ); time += Duration::fromMilliseconds( 250 ) )
     {
         throttle.update( time, config, Internal::kMaxBytesPerSecond, Internal::makeStats( 0.25f, 0.0f ) );
     }
     SW_EXPECT_NEAR( 20000.0, throttle.getBytesPerSecond( Internal::kMaxBytesPerSecond ), 1.0e-6 ); // 창 안에서는 줄 지연과 구별하지 못해 줄인다
-    for ( ; time < changeTime + 2.0 * NetSendThrottle::kMinRttWindowSeconds + 5.0; time += 0.25 )
+    for ( ; time < changeTime + NetSendThrottle::kMinRttWindow * 2 + Duration::fromSeconds( 5 ); time += Duration::fromMilliseconds( 250 ) )
     {
         throttle.update( time, config, Internal::kMaxBytesPerSecond, Internal::makeStats( 0.25f, 0.0f ) );
     }

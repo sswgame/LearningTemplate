@@ -166,8 +166,8 @@ namespace sw
         , _defaultConditions{}
         , _incomingConditions{}
         , _stats{}
-        , _time{ 0.0 }
-        , _outageUntil{ 0.0 }
+        , _time{}
+        , _outageUntil{ MonotonicNanoseconds::min() }
         , _order{ 0 }
         , _random{ seed }
     {
@@ -188,7 +188,7 @@ namespace sw
     void NetEmulationTransport::startOutage( Duration duration )
     {
         ScopedLock<mutex> lock{ _mutex };
-        _outageUntil = duration > Duration::zero() ? _time + duration.toSeconds() : 0.0;
+        _outageUntil = duration > Duration::zero() ? _time + duration : MonotonicNanoseconds::min();
     }
 
     bool NetEmulationTransport::isInOutage() const
@@ -286,12 +286,12 @@ namespace sw
                 delay += conditions._reorderDelay;
                 ++_stats._reorderedCount;
             }
-            float64 departTime = _time;
+            MonotonicNanoseconds departTime = _time;
             if ( conditions._bandwidthBytesPerSecond > 0 )
             {
                 // 회선이 비어야 나간다 — 이 패킷이 회선을 차지하는 시간만큼 뒤 패킷이 밀린다.
                 departTime      = MathUtil::max( _time, link._busyUntil );
-                link._busyUntil = departTime + static_cast<float64>( size ) / static_cast<float64>( conditions._bandwidthBytesPerSecond );
+                link._busyUntil = departTime + Duration::fromSeconds( size ) / conditions._bandwidthBytesPerSecond;
                 departTime      = link._busyUntil;
             }
             Pending pending;
@@ -304,7 +304,7 @@ namespace sw
                 ++_stats._corruptedCount;
             }
             pending._to          = to;
-            pending._deliverTime = departTime + MathUtil::max( 0.0, delay.toSeconds() );
+            pending._deliverTime = departTime + MathUtil::max( Duration::zero(), delay );
             pending._order       = _order++;
             link._queuedBytes += static_cast<uint64>( size );
             _listPending.push_back( std::move( pending ) );
@@ -365,7 +365,7 @@ namespace sw
             Incoming& incoming    = _listIncoming.emplace_back();
             incoming._buffer      = std::move( _receivedBytes );
             incoming._from        = from;
-            incoming._deliverTime = _time + MathUtil::max( 0.0, delay.toSeconds() );
+            incoming._deliverTime = _time + MathUtil::max( Duration::zero(), delay );
             incoming._order       = _order++;
             _receivedBytes.clear();
             _stats._incomingDelayedCount += delay > Duration::zero() ? 1u : 0u;
@@ -377,12 +377,12 @@ namespace sw
         return _pInner != nullptr ? _pInner->getLocalAddress() : NetAddress{};
     }
 
-    void NetEmulationTransport::update( float64 time )
+    void NetEmulationTransport::update( MonotonicNanoseconds now )
     {
         vector<Pending> listDue;
         {
             ScopedLock<mutex> lock{ _mutex };
-            _time = MathUtil::max( _time, time );
+            _time = MathUtil::max( _time, now );
             // 때가 된 것을 전할 때 · 보낸 순서로 넘긴다.
             const auto dueEnd = std::partition( _listPending.begin(), _listPending.end(), [this]( const Pending& pending ) SW_REQUIRES_LOCK( _mutex )
             { return pending._deliverTime <= _time; } );
@@ -402,25 +402,25 @@ namespace sw
         {
             (void)_pInner->send( pending._to, pending._buffer.data(), static_cast<int32>( pending._buffer.size() ) ); // 안쪽 실패는 손실과 같다
         }
-        _pInner->update( time );
+        _pInner->update( now );
     }
 
     bool NetEmulationTransport::waitForReceive( Duration timeout )
     {
-        float64 waitSeconds = timeout.toSeconds(); // 흉내 시계(`update` 의 시각)가 실수 초다
+        Duration wait = timeout;
         {
             ScopedLock<mutex> lock{ _mutex };
             // 엔드포인트 스레드는 자기 기한까지만 잔다 — 늦춘 패킷의 때를 넘겨 자면 흉내 낸 지연에 잠든 시간이 더해진다. 시각은 마지막 `update` 기준이다.
             for ( const Pending& pending : _listPending )
             {
-                waitSeconds = MathUtil::min( waitSeconds, pending._deliverTime - _time );
+                wait = MathUtil::min( wait, pending._deliverTime - _time );
             }
             for ( const Incoming& incoming : _listIncoming )
             {
-                waitSeconds = MathUtil::min( waitSeconds, incoming._deliverTime - _time );
+                wait = MathUtil::min( wait, incoming._deliverTime - _time );
             }
         }
-        return _pInner != nullptr && _pInner->waitForReceive( Duration::fromSeconds( MathUtil::max( 0.0, waitSeconds ) ) );
+        return _pInner != nullptr && _pInner->waitForReceive( MathUtil::max( Duration::zero(), wait ) );
     }
 
     void NetEmulationTransport::wake()

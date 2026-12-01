@@ -37,6 +37,13 @@ namespace sw
 
         constexpr int64 count() const noexcept { return _count; }
 
+        /**
+         * @brief 가장 이른 · 가장 늦은 시각입니다(`std::chrono::time_point::min` · `max`). "아직 없다" · "기한 없음" 표지로 쓴다.
+         * @details 산술이 끝에서 포화하므로 `now - min()` 은 가장 긴 길이가 되어 "아주 오래전" 으로 견줘진다.
+         */
+        static constexpr TimePoint min() noexcept { return TimePoint{ std::numeric_limits<int64>::min() }; }
+        static constexpr TimePoint max() noexcept { return TimePoint{ std::numeric_limits<int64>::max() }; }
+
         /** @brief 초로 내림한 값입니다(JWT 의 `iat` · `exp`, 인증서 검증 시각). 유닉스 시각에만 있다(단조 시각의 초는 뜻이 없다). */
         template <typename TTag = TClockTag, std::enable_if_t<std::is_same_v<TTag, UnixClockTag>, int> = 0>
         constexpr int64 toSeconds() const noexcept

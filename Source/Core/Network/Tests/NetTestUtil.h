@@ -57,7 +57,7 @@ namespace sw::test
             return true;
         }
         NetAddress getLocalAddress() const override { return _pInner->getLocalAddress(); }
-        void       update( float64 time ) override { _pInner->update( time ); }
+        void       update( MonotonicNanoseconds now ) override { _pInner->update( now ); }
 
         Traffic& getTraffic( const NetAddress& peer )
         {

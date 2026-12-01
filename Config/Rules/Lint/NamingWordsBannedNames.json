@@ -1,6 +1,10 @@
 {
   "_comment": "전수 개명한 옛 이름 → 새 이름 · 까닭(Scripts/lint/rules/naming_words.py 의 naming-words 규칙이 되살린 옛 이름을 막는다). 언리얼 CoreRedirects 의 옛 이름 → 새 이름 자리이되 고쳐 주지 않고 막는다. 개명 도구(py -3 -m Scripts rename-symbol)가 줄을 더한다 — 키(옛 이름)는 개명 도구가 바꾸지 않는다.",
   "_bannedNames": {
+    "kWindowSeconds": "NetChallenge::kWindow — 챌린지 윈도우 길이는 Duration 이다(2026-12-01)",
+    "kMinRttWindowSeconds": "NetSendThrottle::kMinRttWindow — 창 길이는 Duration 이다(2026-12-01)",
+    "kDebugStallSeconds": "NetEndpointInternal::kDebugStall — 멈춤 판정 길이는 Duration 이다(2026-12-01)",
+    "kDebuggerPollSeconds": "NetEndpointInternal::kDebuggerPollInterval — 디버거 확인 간격은 Duration 이다(2026-12-01)",
     "getNowMs": "LoadBotRunner::getNow — 실행기 시계를 MonotonicNanoseconds 하나로 합쳤다(2026-12-01)",
     "getNowUs": "LoadBotRunner::getNow — 실행기 시계를 MonotonicNanoseconds 하나로 합쳤다(2026-12-01)",
     "_waitUntilMs": "LoadBot::_waitUntil — 단위는 시각 형식이 든다(2026-12-01)",

@@ -14,6 +14,11 @@ using namespace sw;
 
 namespace
 {
+    constexpr MonotonicNanoseconds kStart{}; ///< 테스트 시계의 기준점
+} // namespace
+
+namespace
+{
     /** @brief 완벽한 루프백 위에 흉내를 씌운 보내는 쪽 · 받는 쪽입니다. */
     struct NetEmulationTestLink
     {
@@ -23,7 +28,7 @@ namespace
         NetEmulationTransport _sender{ _pSenderEndpoint, 17u };
 
         /** @brief 시간을 넘기고 받은 패킷의 첫 바이트(일련번호)를 모읍니다. */
-        void advance( float64 time, vector<int32>& outListReceived )
+        void advance( MonotonicNanoseconds time, vector<int32>& outListReceived )
         {
             _sender.update( time );
             _network.deliverInFlight();
@@ -65,7 +70,7 @@ SW_TEST_CASE( NetEmulationTest, LatencyHoldsPacketsUntilTheirTime )
     NetEmulationTestLink link;
     vector<int32>        listReceived;
     SW_REQUIRE_TRUE( link.sendNumbered( 1 ) );
-    link.advance( 0.0, listReceived );
+    link.advance( kStart, listReceived );
     SW_REQUIRE_EQUAL( size_t( 1 ), listReceived.size() ); // 꺼져 있으면 그대로
 
     NetEmulationConditions conditions;
@@ -77,9 +82,9 @@ SW_TEST_CASE( NetEmulationTest, LatencyHoldsPacketsUntilTheirTime )
     {
         SW_REQUIRE_TRUE( link.sendNumbered( number ) );
     }
-    link.advance( 0.079, listReceived );
+    link.advance( kStart + Duration::fromMilliseconds( 79 ), listReceived );
     SW_EXPECT_TRUE( listReceived.empty() ); // 지연 − 흔들림 전에는 아무것도 없다
-    link.advance( 0.121, listReceived );
+    link.advance( kStart + Duration::fromMilliseconds( 121 ), listReceived );
     SW_EXPECT_EQUAL( size_t( 20 ), listReceived.size() );
     SW_EXPECT_EQUAL( size_t( 0 ), link._sender.getQueuedCount() );
 }
@@ -98,15 +103,15 @@ SW_TEST_CASE( NetEmulationTest, LossDuplicationAndReorderingFollowTheRates )
     conditions._reorderDelay  = Duration::fromSeconds( 0.05 );
     link._sender.setDefaultConditions( conditions );
 
-    vector<int32> listReceived;
-    float64       time = 0.0;
+    vector<int32>        listReceived;
+    MonotonicNanoseconds time = kStart;
     for ( int32 number = 0; number < 2000; ++number )
     {
         SW_REQUIRE_TRUE( link.sendNumbered( number ) );
-        time += 0.001;
+        time += Duration::fromMilliseconds( 1 );
         link.advance( time, listReceived );
     }
-    link.advance( time + 1.0, listReceived );
+    link.advance( time + Duration::fromSeconds( 1 ), listReceived );
 
     const NetEmulationStats stats = link._sender.getStats();
     SW_EXPECT_TRUE( 300u <= stats._droppedCount && stats._droppedCount <= 500u );       // 20 % ± 5 %
@@ -141,9 +146,9 @@ SW_TEST_CASE( NetEmulationTest, BandwidthQueuesPerLinkAndOverridesOneConnection 
     // 8000 바이트가 큐 상한 — 여덟이 줄을 서고 둘은 버린다.
     SW_EXPECT_EQUAL( uint64( 2 ), link._sender.getStats()._queueDropCount );
     vector<int32> listReceived;
-    link.advance( 0.95, listReceived );
+    link.advance( kStart + Duration::fromMilliseconds( 950 ), listReceived );
     SW_EXPECT_EQUAL( size_t( 4 ), listReceived.size() ); // 1000 바이트 / 5000 B/s = 0.2 s 마다 하나
-    link.advance( 1.61, listReceived );
+    link.advance( kStart + Duration::fromMilliseconds( 1610 ), listReceived );
     SW_EXPECT_EQUAL( size_t( 8 ), listReceived.size() );
 
     // 덮어쓰기를 풀면 기본(꺼짐)이다.
@@ -166,18 +171,18 @@ SW_TEST_CASE( NetEmulationTest, CorruptionFlipsOneBytePerPacket )
     SW_EXPECT_TRUE( conditions.isActive() );
     link._sender.setDefaultConditions( conditions );
 
-    const vector<uint8> packet( static_cast<size_t>( kPacketSize ), kFill );
-    vector<uint8>       received;
-    NetAddress          from{};
-    int32               receivedCount  = 0;
-    int32               corruptedCount = 0;
-    int32               manyByteCount  = 0;
-    float64             time           = 0.0;
+    const vector<uint8>  packet( static_cast<size_t>( kPacketSize ), kFill );
+    vector<uint8>        received;
+    NetAddress           from{};
+    int32                receivedCount  = 0;
+    int32                corruptedCount = 0;
+    int32                manyByteCount  = 0;
+    MonotonicNanoseconds time           = kStart;
     for ( int32 frame = 0; frame < kPacketCount + 20; ++frame )
     {
         if ( frame < kPacketCount )
             SW_REQUIRE_TRUE( link._sender.send( NetAddress::makeLoopback( 7001 ), packet.data(), kPacketSize ) );
-        time += 0.001;
+        time += Duration::fromMilliseconds( 1 );
         link._sender.update( time );
         while ( link._pReceiver->receive( from, received ) )
         {
@@ -287,19 +292,19 @@ SW_TEST_CASE( NetEmulationTest, OutageDropsEverythingUntilItEnds )
 {
     NetEmulationTestLink link;
     vector<int32>        listReceived;
-    link._sender.update( 1.0 );
+    link._sender.update( kStart + Duration::fromSeconds( 1 ) );
     link._sender.startOutage( Duration::fromMilliseconds( 500 ) );
     SW_EXPECT_TRUE( link._sender.isInOutage() );
     for ( int32 number = 0; number < 10; ++number )
     {
         SW_REQUIRE_TRUE( link.sendNumbered( number ) ); // 보내는 쪽은 모른다
     }
-    link.advance( 1.2, listReceived );
+    link.advance( kStart + Duration::fromMilliseconds( 1200 ), listReceived );
     SW_EXPECT_TRUE( listReceived.empty() );
-    link.advance( 1.5, listReceived ); // 끊김이 끝났다
+    link.advance( kStart + Duration::fromMilliseconds( 1500 ), listReceived ); // 끊김이 끝났다
     SW_EXPECT_FALSE( link._sender.isInOutage() );
     SW_REQUIRE_TRUE( link.sendNumbered( 42 ) );
-    link.advance( 1.5, listReceived );
+    link.advance( kStart + Duration::fromMilliseconds( 1500 ), listReceived );
     SW_REQUIRE_EQUAL( size_t( 1 ), listReceived.size() );
     SW_EXPECT_EQUAL( 42, listReceived[0] );
     SW_EXPECT_EQUAL( uint64( 10 ), link._sender.getStats()._outageDroppedCount );
@@ -319,15 +324,15 @@ SW_TEST_CASE( NetEmulationTest, IncomingConditionsDelayAndDropReceivedPackets )
     {
         SW_REQUIRE_TRUE( link.sendNumbered( number ) );
     }
-    link._sender.update( 0.0 );
+    link._sender.update( kStart );
     link._network.deliverInFlight();
     NetAddress    from{};
     vector<uint8> buffer;
-    receiver.update( 0.0 );
+    receiver.update( kStart );
     SW_EXPECT_FALSE( receiver.receive( from, buffer ) ); // 받았지만 붙잡고 있다
-    receiver.update( 0.099 );
+    receiver.update( kStart + Duration::fromMilliseconds( 99 ) );
     SW_EXPECT_FALSE( receiver.receive( from, buffer ) );
-    receiver.update( 0.1 );
+    receiver.update( kStart + Duration::fromMilliseconds( 100 ) );
     int32 receivedCount = 0;
     int32 lastNumber    = -1;
     while ( receiver.receive( from, buffer ) )
@@ -346,9 +351,9 @@ SW_TEST_CASE( NetEmulationTest, IncomingConditionsDelayAndDropReceivedPackets )
     {
         SW_REQUIRE_TRUE( link.sendNumbered( number ) );
     }
-    link._sender.update( 1.0 );
+    link._sender.update( kStart + Duration::fromSeconds( 1 ) );
     link._network.deliverInFlight();
-    receiver.update( 1.0 );
+    receiver.update( kStart + Duration::fromSeconds( 1 ) );
     receivedCount = 0;
     while ( receiver.receive( from, buffer ) )
     {
