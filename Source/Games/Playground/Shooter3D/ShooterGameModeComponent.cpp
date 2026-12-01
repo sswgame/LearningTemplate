@@ -370,7 +370,7 @@ namespace sw
         pMesh->setLocalPosition( position );
         pMesh->setLocalRotation( float3{ 0.0f, 0.0f, 0.0f } );
         pMesh->setLocalScale( float3{ size } );
-        (void)_tintCache.apply( *pMesh, color ); // 풀에서 꺼낼 때마다 다시 칠한다
+        (void)_tintCache.apply( *pMesh, SRGBColor{ color._x, color._y, color._z, color._w } ); // 풀에서 꺼낼 때마다 다시 칠한다. 효과 색 칸은 아직 float4 다(NEXT 0.2 표지 없는 칸)
         pMesh->setVisible( true );
     }
 
@@ -391,7 +391,7 @@ namespace sw
         pMesh->setLocalPosition( from + span * 0.5f );
         pMesh->setLocalRotation( float3{ pitch, yaw, 0.0f } );
         pMesh->setLocalScale( float3{ width, width, length } );
-        (void)_tintCache.apply( *pMesh, color ); // 풀에서 꺼낼 때마다 다시 칠한다
+        (void)_tintCache.apply( *pMesh, SRGBColor{ color._x, color._y, color._z, color._w } ); // 풀에서 꺼낼 때마다 다시 칠한다. 효과 색 칸은 아직 float4 다(NEXT 0.2 표지 없는 칸)
         pMesh->setVisible( true );
     }
 

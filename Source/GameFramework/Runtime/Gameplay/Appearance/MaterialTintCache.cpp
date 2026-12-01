@@ -12,27 +12,26 @@ namespace sw
     {
     }
 
-    shared_ptr<MaterialInstance> MaterialTintCache::acquire( Material* pMaterial, const float4& color )
+    shared_ptr<MaterialInstance> MaterialTintCache::acquire( Material* pMaterial, const SRGBColor& color )
     {
         if ( pMaterial == nullptr )
             return nullptr;
         for ( const Entry& entry : _listEntry )
         {
-            const bool bSameColor = entry._color._x == color._x && entry._color._y == color._y && entry._color._z == color._z && entry._color._w == color._w;
-            if ( bSameColor && entry._instance->getParent() == pMaterial )
+            if ( entry._color == color && entry._instance->getParent() == pMaterial )
                 return entry._instance;
         }
         Entry entry;
         entry._instance = MaterialInstance::create( pMaterial );
         if ( entry._instance == nullptr )
             return nullptr;
-        entry._instance->setVectorParameter( hashed_string( kMaterialColorParameter ), color );
+        entry._instance->setVectorParameter( hashed_string( kMaterialColorParameter ), color.toEncoded() ); // 패킹이 sRGB 를 선형으로 푼다
         entry._color = color;
         _listEntry.push_back( entry );
         return entry._instance;
     }
 
-    bool MaterialTintCache::apply( MeshComponent& mesh, const float4& color )
+    bool MaterialTintCache::apply( MeshComponent& mesh, const SRGBColor& color )
     {
         shared_ptr<MaterialInstance> instance = acquire( mesh.getMaterial(), color );
         if ( instance == nullptr )

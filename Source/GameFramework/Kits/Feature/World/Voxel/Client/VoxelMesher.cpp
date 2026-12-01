@@ -198,7 +198,7 @@ namespace sw
                     vertex._position              = toFloat3( base + cornerOffset );
                     vertex._normal                = toFloat3( normal );
                     vertex._uv                    = tileBase + computeCornerLocalUV( face, cornerOffset, extent );
-                    vertex._color                 = float4{ block._color._x * shade, block._color._y * shade, block._color._z * shade, block._color._w };
+                    vertex._color                 = float4{ block._color._r * shade, block._color._g * shade, block._color._b * shade, block._color._a };
                 }
                 // 그늘이 0-2 대각선 쪽으로 쏠렸으면 1-3 대각선으로 자른다. 순환 순서라 감김 방향은 그대로이다.
                 const int32     firstCorner           = ( arrOcclusion[0] + arrOcclusion[2] < arrOcclusion[1] + arrOcclusion[3] ) ? 1 : 0;
@@ -269,7 +269,7 @@ namespace sw
                             }
                             const VoxelBlockIndex    blockIndex = static_cast<VoxelBlockIndex>( cell & kByteMask );
                             const VoxelBlockDef&     block      = *table._arrDef[blockIndex];
-                            vector<VoxelMeshVertex>& outList    = block._color._w < 0.999f ? outMesh._listTranslucentVertex : outMesh._listOpaqueVertex;
+                            vector<VoxelMeshVertex>& outList    = block._color._a < 0.999f ? outMesh._listTranslucentVertex : outMesh._listOpaqueVertex;
                             const VoxelCoord         base       = unit( frame._normalAxis, slice ) + unit( frame._axisU, u ) + unit( frame._axisV, v );
                             pushQuad( catalog, block, face, base, width, height, ( cell >> 8 ) & kByteMask, outList );
                         }

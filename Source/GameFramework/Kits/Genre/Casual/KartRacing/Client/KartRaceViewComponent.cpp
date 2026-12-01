@@ -77,15 +77,15 @@ namespace sw
         PROPERTY( Category = "View", DisplayName = "Item Prefab", Required, Tooltip = "Item boxes and flying items" )
         AssetRef<PrefabAsset> _itemPrefab;
         PROPERTY( Required, Category = "View", DisplayName = "Player Color" )
-        float4 _playerColor;
+        SRGBColor _playerColor;
         PROPERTY( Required, Category = "View", DisplayName = "Opponent Color" )
-        float4 _opponentColor;
+        SRGBColor _opponentColor;
         PROPERTY( Required, Category = "View", DisplayName = "Track Color" )
-        float4 _trackColor;
+        SRGBColor _trackColor;
         PROPERTY( Required, Category = "View", DisplayName = "Finish Color" )
-        float4 _finishColor;
+        SRGBColor _finishColor;
         PROPERTY( Required, Category = "View", DisplayName = "Item Color" )
-        float4 _itemColor;
+        SRGBColor _itemColor;
 
         SW_TRANSIENT PrefabViewBatch _trackViews;
         SW_TRANSIENT PrefabViewBatch _kartViews;

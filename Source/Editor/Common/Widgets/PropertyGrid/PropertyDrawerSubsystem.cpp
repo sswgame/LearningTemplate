@@ -6,6 +6,7 @@
 #include "Core/Container/SlotHandle.h"
 #include "Core/File/FileUtil.h"
 #include "Core/Foundation/Duration.h"
+#include "Core/Math/Color.h"
 #include "Core/Math/MathUtil.h"
 #include "Core/Math/MatrixMath.h"
 #include "Core/Math/PackedValueTraits.h"
@@ -984,6 +985,29 @@ namespace sw::editor
             }
         };
 
+        /** @brief 적는 색(`SRGBColor`)은 형식만 보고 색 선택기로 그린다. ImGui 색 선택기는 감마 공간이라 적은 sRGB 값을 그대로 편집한다. */
+        class SRGBColorProperty : public BuiltinPropertyBase
+        {
+        public:
+            bool draw( const PropertyValueRow& row, PropertyGridViewModel& model ) override
+            {
+                const SRGBColor* pValue = findRowValue<SRGBColor>( row );
+                if ( pValue == nullptr )
+                    return true;
+                if ( row._bReadOnly != SW_FALSE )
+                {
+                    drawReadOnlyText( row, row._valueText.c_str() );
+                    return true;
+                }
+                SRGBColor  edited   = *pValue;
+                const bool bChanged = EditorWidgets::colorEdit4( kValueWidgetID, &edited._r, ImGuiColorEditFlags_Float );
+                showTooltipIfHovered( row );
+                if ( bChanged )
+                    model.setRowValue( row._rowID, TaskValue{ edited } );
+                return true;
+            }
+        };
+
         /**
          * @brief 내장 타입 하나의 프로퍼티 위젯을 만듭니다. 분기는 `PropertyGridWidgetFor<T>` 가 정합니다.
          * @details 메타데이터(범위, 단위, 색, 애셋 경로)를 읽는 분기는 전용 클래스를 쓰고, 나머지는 `ValueProperty` 를 씁니다.
@@ -994,6 +1018,8 @@ namespace sw::editor
             constexpr PropertyGridValueWidget kWidget = PropertyGridWidgetFor<T>::kWidget;
             if constexpr ( std::is_same_v<T, ComponentHandle> )
                 return make_unique<ComponentHandleProperty>();
+            else if constexpr ( std::is_same_v<T, SRGBColor> )
+                return make_unique<SRGBColorProperty>();
             else if constexpr ( kWidget == PropertyGridValueWidget::Duration )
                 return make_unique<DurationProperty>();
             else if constexpr ( kWidget == PropertyGridValueWidget::Number )

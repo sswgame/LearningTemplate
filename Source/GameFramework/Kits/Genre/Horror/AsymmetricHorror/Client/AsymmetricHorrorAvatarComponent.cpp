@@ -62,32 +62,32 @@ namespace sw
         hashed_string _useAction;
         PROPERTY( Required, Category = "Look", DisplayName = "Marker Prefab", Tooltip = "Prefab with one mesh, spawned for everything the view shows" )
         AssetRef<PrefabAsset> _markerPrefab;
-        PROPERTY( Required, Category = "Look", DisplayName = "Idle Generator Color", Meta = "Color" )
-        float4 _idleGeneratorColor;
-        PROPERTY( Required, Category = "Look", DisplayName = "Done Generator Color", Meta = "Color" )
-        float4 _doneGeneratorColor;
-        PROPERTY( Required, Category = "Look", DisplayName = "Closed Gate Color", Meta = "Color" )
-        float4 _closedGateColor;
-        PROPERTY( Required, Category = "Look", DisplayName = "Powered Gate Color", Meta = "Color" )
-        float4 _poweredGateColor;
-        PROPERTY( Required, Category = "Look", DisplayName = "Open Gate Color", Meta = "Color" )
-        float4 _openGateColor;
-        PROPERTY( Required, Category = "Look", DisplayName = "Hook Color", Meta = "Color" )
-        float4 _hookColor;
-        PROPERTY( Required, Category = "Look", DisplayName = "Prop Color", Meta = "Color" )
-        float4 _propColor; ///< 판자 · 창틀 · 사물함
-        PROPERTY( Required, Category = "Look", DisplayName = "Open Hatch Color", Meta = "Color" )
-        float4 _openHatchColor;
-        PROPERTY( Required, Category = "Look", DisplayName = "Healthy Color", Meta = "Color" )
-        float4 _healthyColor;
-        PROPERTY( Required, Category = "Look", DisplayName = "Injured Color", Meta = "Color" )
-        float4 _injuredColor;
-        PROPERTY( Required, Category = "Look", DisplayName = "Down Color", Meta = "Color" )
-        float4 _downColor; ///< 빈사 · 들림 · 걸림
-        PROPERTY( Required, Category = "Look", DisplayName = "Killer Color", Meta = "Color" )
-        float4 _killerColor;
-        PROPERTY( Required, Category = "Look", DisplayName = "Ability Color", Meta = "Color" )
-        float4 _abilityColor; ///< 능력을 쓰는 살인마
+        PROPERTY( Required, Category = "Look", DisplayName = "Idle Generator Color" )
+        SRGBColor _idleGeneratorColor;
+        PROPERTY( Required, Category = "Look", DisplayName = "Done Generator Color" )
+        SRGBColor _doneGeneratorColor;
+        PROPERTY( Required, Category = "Look", DisplayName = "Closed Gate Color" )
+        SRGBColor _closedGateColor;
+        PROPERTY( Required, Category = "Look", DisplayName = "Powered Gate Color" )
+        SRGBColor _poweredGateColor;
+        PROPERTY( Required, Category = "Look", DisplayName = "Open Gate Color" )
+        SRGBColor _openGateColor;
+        PROPERTY( Required, Category = "Look", DisplayName = "Hook Color" )
+        SRGBColor _hookColor;
+        PROPERTY( Required, Category = "Look", DisplayName = "Prop Color" )
+        SRGBColor _propColor; ///< 판자 · 창틀 · 사물함
+        PROPERTY( Required, Category = "Look", DisplayName = "Open Hatch Color" )
+        SRGBColor _openHatchColor;
+        PROPERTY( Required, Category = "Look", DisplayName = "Healthy Color" )
+        SRGBColor _healthyColor;
+        PROPERTY( Required, Category = "Look", DisplayName = "Injured Color" )
+        SRGBColor _injuredColor;
+        PROPERTY( Required, Category = "Look", DisplayName = "Down Color" )
+        SRGBColor _downColor; ///< 빈사 · 들림 · 걸림
+        PROPERTY( Required, Category = "Look", DisplayName = "Killer Color" )
+        SRGBColor _killerColor;
+        PROPERTY( Required, Category = "Look", DisplayName = "Ability Color" )
+        SRGBColor _abilityColor; ///< 능력을 쓰는 살인마
 
         SW_TRANSIENT PrefabViewBatch _markers;
         SW_TRANSIENT unique_ptr<AsymmetricHorrorHUDViewModel> _hudViewModel; ///< HUD 가 보는 값(이 컴포넌트가 소유하고 HUD 는 빌려 쓴다 — 먼저 지워지면 HUD 가 스스로 뗀다)
@@ -185,7 +185,7 @@ namespace sw
         for ( int32 index = 0; index < match.getGateCount(); ++index )
         {
             const AsymmetricHorrorGate& gate   = *match.findGate( index );
-            const float4&               closed = match.areGatesPowered() ? _poweredGateColor : _closedGateColor;
+            const SRGBColor&            closed = match.areGatesPowered() ? _poweredGateColor : _closedGateColor;
             _markers.showStanding( manager, _markerPrefab, Director::toAbsolute( gate._position ), Internal::kGateSize, gate._progress.isCompleted() ? _openGateColor : closed );
         }
         for ( const float3& hook : stage._listHook )
@@ -214,8 +214,8 @@ namespace sw
             const AsymmetricHorrorSurvivor& survivor = *match.findSurvivor( index );
             if ( survivor.isStanding() == false || survivor._activity == SurvivorActivity::InLocker )
                 continue;
-            const bool    bUpright = survivor._state == SurvivorState::Healthy || survivor._state == SurvivorState::Injured;
-            const float4& upright  = survivor._state == SurvivorState::Healthy ? _healthyColor : _injuredColor;
+            const bool       bUpright = survivor._state == SurvivorState::Healthy || survivor._state == SurvivorState::Injured;
+            const SRGBColor& upright  = survivor._state == SurvivorState::Healthy ? _healthyColor : _injuredColor;
             _markers.showStanding( manager, _markerPrefab, Director::toAbsolute( survivor._position ), bUpright ? Internal::kBodySize : Internal::kDownSize, bUpright ? upright : _downColor );
         }
         _markers.showStanding( manager, _markerPrefab, Director::toAbsolute( match.getKiller()._position ), Internal::kKillerSize,

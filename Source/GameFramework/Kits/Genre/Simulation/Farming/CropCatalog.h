@@ -9,6 +9,7 @@
 #include "Core/Container/vector.h"
 #include "Core/Foundation/Macros.h"
 #include "Core/Foundation/TypeAliases.h"
+#include "Core/Math/Color.h"
 #include "Core/Math/VectorMath.h"
 #include "Core/String/Name/hashed_string.h"
 
@@ -55,8 +56,8 @@ namespace sw
         int32 _sellPrice{ 60 };
         PROPERTY( Name = "harvest", Min = 1 )
         int32 _harvestCount{ 1 }; ///< 한 번에 받는 수
-        PROPERTY( Meta = "Color" )
-        float4 _color{ 0.3f, 0.7f, 0.3f, 1.0f }; ///< 다 자란 작물의 색(`color="r,g,b,a"`). 적지 않으면 초록이다
+        PROPERTY()
+        SRGBColor _color{ 0.3f, 0.7f, 0.3f, 1.0f }; ///< 다 자란 작물의 색(`color="r,g,b,a"`). 적지 않으면 초록이다
 
         vector<hashed_string> _listSeason{}; ///< 자라는 계절이다(`seasons`, 필수). 시계의 계절 이름이며 `WorldClockSettings::_listSeason` 과 같다
 

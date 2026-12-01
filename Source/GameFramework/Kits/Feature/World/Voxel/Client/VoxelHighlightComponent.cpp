@@ -67,7 +67,7 @@ namespace sw
         PROPERTY( Category = "Highlight", DisplayName = "Outline Prefab", Required, Tooltip = "1 m cube stretched into the outline edges" )
         AssetRef<PrefabAsset> _outlinePrefab;
         PROPERTY( Required, Category = "Highlight", DisplayName = "Outline Color" )
-        float4 _outlineColor;
+        SRGBColor _outlineColor;
         PROPERTY( Category = "Highlight", DisplayName = "Outline Half Extent", Tooltip = "Half size of the outline box; above 0.5 keeps it outside the block", Min = 0.01, Units = m )
         float32 _outlineHalfExtent;
         PROPERTY( Category = "Highlight", DisplayName = "Outline Width", Tooltip = "Thickness of one outline edge", Min = 0.001, Units = m )

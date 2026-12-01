@@ -5,6 +5,7 @@
 #include "Core/Foundation/CharUtil.h"
 #include "Core/Math/BitUtil.h"
 #include "Core/Math/MathUtil.h"
+#include "Core/Math/PackedValueTraits.h"
 #include "Core/Math/PackedValues.h"
 
 namespace sw
@@ -247,6 +248,31 @@ namespace sw
     float32 Color::decodeSRGB( const float32 srgb ) noexcept
     {
         return ColorInternal::srgbToLinear( srgb );
+    }
+
+    float4 SRGBColor::toLinear() const noexcept
+    {
+        return float4{ ColorInternal::srgbToLinear( _r ), ColorInternal::srgbToLinear( _g ), ColorInternal::srgbToLinear( _b ), _a };
+    }
+
+    float3 SRGBColor::toLinearRGB() const noexcept
+    {
+        return float3{ ColorInternal::srgbToLinear( _r ), ColorInternal::srgbToLinear( _g ), ColorInternal::srgbToLinear( _b ) };
+    }
+
+    PackedFloats PackedValueTraits<SRGBColor>::toFloats( const SRGBColor& value ) noexcept
+    {
+        PackedFloats result{};
+        result._arrValue[0] = value._r;
+        result._arrValue[1] = value._g;
+        result._arrValue[2] = value._b;
+        result._arrValue[3] = value._a;
+        return result;
+    }
+
+    SRGBColor PackedValueTraits<SRGBColor>::fromFloats( const PackedFloats& floats ) noexcept
+    {
+        return SRGBColor{ floats._arrValue[0], floats._arrValue[1], floats._arrValue[2], floats._arrValue[3] };
     }
 
     float3 Color::fromTemperature( const float32 kelvin ) noexcept

@@ -85,16 +85,16 @@ namespace sw
         AssetRef<PrefabAsset> _unitPrefab;
         PROPERTY( Category = "Prefabs", DisplayName = "Unit Pool", Tooltip = "Pool of the unit views that come and go with deaths and the fog (0 spawns every time)" )
         PrefabPoolPolicy _unitPool;
-        PROPERTY( Required, Category = "Look", DisplayName = "Player 0 Color", Tooltip = "Tint of player 0's units (multiplies the kit's white body)", Meta = "Color" )
-        float4 _playerZeroColor;
-        PROPERTY( Required, Category = "Look", DisplayName = "Player 1 Color", Meta = "Color" )
-        float4 _playerOneColor;
-        PROPERTY( Required, Category = "Look", DisplayName = "Neutral Color", Tooltip = "Tint of units no player owns", Meta = "Color" )
-        float4 _neutralColor;
-        PROPERTY( Required, Category = "Look", DisplayName = "Mineral Color", Meta = "Color" )
-        float4 _mineralColor;
-        PROPERTY( Required, Category = "Look", DisplayName = "Gas Color", Meta = "Color" )
-        float4 _gasColor;
+        PROPERTY( Required, Category = "Look", DisplayName = "Player 0 Color", Tooltip = "Tint of player 0's units (multiplies the kit's white body)" )
+        SRGBColor _playerZeroColor;
+        PROPERTY( Required, Category = "Look", DisplayName = "Player 1 Color" )
+        SRGBColor _playerOneColor;
+        PROPERTY( Required, Category = "Look", DisplayName = "Neutral Color", Tooltip = "Tint of units no player owns" )
+        SRGBColor _neutralColor;
+        PROPERTY( Required, Category = "Look", DisplayName = "Mineral Color" )
+        SRGBColor _mineralColor;
+        PROPERTY( Required, Category = "Look", DisplayName = "Gas Color" )
+        SRGBColor _gasColor;
 
         SharedAssetRef<RuleViewCatalog>   _pUnitModelCatalog;
         shared_ptr<const RuleViewCatalog> _shownUnitModels; ///< 세운 모습이 쓴 모델 표의 판 — 다시 읽히면 모습을 새 판으로 다시 세운다

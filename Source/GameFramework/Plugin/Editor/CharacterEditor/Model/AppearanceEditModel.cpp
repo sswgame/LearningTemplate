@@ -133,7 +133,7 @@ namespace sw::editor
         return true;
     }
 
-    bool AppearanceEditModel::addSkinLayer( const hashed_string& layer, const float4& color, float32 opacity )
+    bool AppearanceEditModel::addSkinLayer( const hashed_string& layer, const SRGBColor& color, float32 opacity )
     {
         if ( layer.empty() )
             return false;
