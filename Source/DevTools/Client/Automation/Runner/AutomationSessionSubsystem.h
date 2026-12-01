@@ -29,7 +29,6 @@ namespace sw
     class AutomationRunner;
     class AutomationScenarioChain;
     class IEngineRenderDriver;
-    class ScenarioPlayer;
 
     enum class ScenarioFailurePolicy : uint8; // AutomationScenarioChain.h
 
@@ -43,9 +42,7 @@ namespace sw
      *          - 결정적 실행 정책의 프레임 고정 시간(`DeterministicRunPolicy::setFixedFrameDelta`)을 그 시나리오의 `fixedDelta` 로 맞추고,
      *          - 렌더 스레드가 지금까지 쓴 시나리오 스크린샷 수를 기준선으로 잡는다(실행기는 자기 단계가 요청한 것만 기다린다 — 렌더 스레드의 수는 프로세스 전체로 누적된다),
      *          - 시작할 때 모은 재현 명령 재료(게임 · 백엔드 · 에디터 · `-scenario` 목록)를 단계 실행기에 넘긴다(보고의 `reproduce`).
-     *          재생(`ScenarioPlayback::play` — 데모 · 어트랙트 · 시퀀서)은 세션이 하지 않는다. 별도 객체 `ScenarioPlayer` 가 자기 실행기 · 프레임 훅으로 돌리고,
-     *          세션의 바깥 창구(`Runtime::start`)는 기본 재생기 하나를 만들어 호스트 범위에 `IScenarioPlayer` 로 걸기만 한다(언리얼 Automation 세션과 Level Sequence Player 의 나눔).
-     *          게임 스레드에서만 쓴다.
+     *          플레이 재생(데모 · 킬캠)은 시나리오가 아니라 리플레이(`ReplaySubsystem`)가 한다. 게임 스레드에서만 쓴다.
      */
     class SW_DEVTOOLS_API AutomationSessionSubsystem : public Subsystem
     {
@@ -118,21 +115,19 @@ namespace sw
         {
         public:
             explicit Runtime( AutomationSessionSubsystem& owner );
-            ~Runtime() override; // 재생기(`ScenarioPlayer`)는 앞 선언뿐이다 — 만들기 · 소멸은 .cpp 에서(예외 정리 길도 완전한 형식을 요구한다)
+            ~Runtime() override;
 
-            [[nodiscard]] bool                                 start( Engine& engine, SubsystemCollection& host, const CommandLine& commandLine ) override;
+            [[nodiscard]] bool                                 start( Engine& engine, const CommandLine& commandLine ) override;
             bool                                               isBusy() const override;
             void                                               runPerBackend( string_view backends, CommandLine& commandLine, CommandletState& inoutState ) override;
             const AutomationRunStatus*                         findRunStatus() const override;
             [[nodiscard]] unique_ptr<IAutomationShutdownWatch> watchShutdown() override;
-            /** @brief 재생기를 호스트 범위에서 풀어 내리고 세션을 엔진 프레임에서 뗍니다(세션 종료가 부른다). 시작하지 않았으면 아무것도 하지 않습니다. */
+            /** @brief 세션을 엔진 프레임에서 뗍니다(세션 종료가 부른다). 시작하지 않았으면 아무것도 하지 않습니다. */
             void detach();
 
         private:
             AutomationSessionSubsystem& _owner;
-            SubsystemCollection*        _pHost{ nullptr };    ///< 재생기를 건 호스트 범위(`start` 전에는 nullptr)
             Subscription                _frameSubscription{}; ///< 세션을 엔진 프레임 관찰자로 붙인 구독
-            unique_ptr<ScenarioPlayer>  _pPlayer;             ///< 기본 재생기(`ScenarioPlayback` 이 호스트 범위에서 찾는다) — 세션과 따로 프레임 훅에 붙는다
         };
         /**
          * @brief 체인의 지금 단계 시나리오를 새 실행기로 시작합니다.

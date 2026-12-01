@@ -3,6 +3,12 @@
   "_bannedNames": {
     "IntentReplayBar": "ReplayBar — 재생 막대는 리플레이 세션(ReplaySubsystem)을 부리는 하나다. 되감기 세션(IntentRewindSession)을 부리던 막대는 쓰는 곳이 없어 합쳤다(2026-12-02)",
     "ScenarioAsset": "없음 — 시퀀서 Scenario 항목과 함께 지웠다. 시나리오 안 기록 · 재생은 <ReplayRecord> · <ReplayPlay> 단계다(2026-12-02)",
+    "ScenarioPlayback": "없음 — 시나리오 재생 창구를 지웠다. 플레이 재생은 리플레이(ReplaySubsystem), 시나리오 안 기록 · 재생은 <ReplayRecord> · <ReplayPlay> 단계다(2026-12-02)",
+    "IScenarioPlayer": "없음 — ScenarioPlayback 과 함께 지웠다(2026-12-02)",
+    "ScenarioPlayer": "없음 — ScenarioPlayback 과 함께 지웠다. 시나리오 실행은 AutomationSessionSubsystem 하나다(2026-12-02)",
+    "ScenarioPlayOptions": "없음 — ScenarioPlayback 과 함께 지웠다(2026-12-02)",
+    "ScenarioPlayEnd": "ReplayPlaybackEnd — 재생이 멈춘 까닭은 리플레이 세션이 낸다(ReplaySubsystem::getLastPlaybackEnd, 2026-12-02)",
+    "ScenarioPlayFinishedDelegate": "없음 — ScenarioPlayback 과 함께 지웠다(2026-12-02)",
     "_bPlaysScenario": "없음 — 시퀀서 Scenario 항목을 지웠다(2026-12-02)",
     "ShaderTargetFormat": "RHIBackend — 셰이더 컴파일 대상은 백엔드와 1:1 이라 하나로 합쳤다(ShaderTargetFormatTable 은 RHIBackend 로 찾는다, 2026-12-01)",
     "getShaderTargetFormat": "getBackendType — 셰이더 컴파일 대상은 백엔드 그대로다(IRHIDevice::getBackendType, 2026-12-01)",

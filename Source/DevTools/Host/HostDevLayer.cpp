@@ -82,7 +82,6 @@ namespace sw
 
             void addToHostScope( SubsystemCollection& host, Engine& engine ) override
             {
-                _pHost   = &host;
                 _pEngine = &engine;
                 _devTools.addToHostScope( host, engine, _fileWatch );
             }
@@ -159,7 +158,7 @@ namespace sw
             unique_ptr<IServerDebugControl> makeServerDebugControl( const ServerTickCountDelegate& tickCount ) override { return createServerDebugControl( tickCount ); }
             void                            detach() override
             {
-                // 자동화 실행기는 엔진 범위와 함께 내려간다(스스로 프레임 · 호스트 범위에서 뗀다) — 빌린 포인터만 놓는다.
+                // 자동화 실행기는 엔진 범위와 함께 내려간다(스스로 프레임에서 뗀다) — 빌린 포인터만 놓는다.
                 _pAutomation = nullptr;
                 _devTools.detach();
             }
@@ -168,7 +167,7 @@ namespace sw
             {
                 _pAutomation = engine::findSubsystem<IAutomationRuntime>();
                 if ( _pAutomation != nullptr )
-                    return _pAutomation->start( *_pEngine, *_pHost, commandLine );
+                    return _pAutomation->start( *_pEngine, commandLine );
                 string     value;
                 const bool bAsked = commandLine.getArgument( CommandLineArgument::SCENARIO, value ) || commandLine.getArgument( CommandLineArgument::SCENARIO_RECORD, value );
                 if ( bAsked )
@@ -223,7 +222,6 @@ namespace sw
 #if SW_WITH_DYNAMIC_MODULES
             ModuleReloadDriver _moduleReload;
 #endif
-            SubsystemCollection* _pHost       = nullptr; ///< 호스트 범위(`addToHostScope` — 호스트의 부팅 열 소유)
             Engine*              _pEngine     = nullptr; ///< 호스트의 엔진(`addToHostScope` — 호스트의 부팅 열 소유)
             IAutomationRuntime*  _pAutomation = nullptr; ///< 자동화 실행기(엔진 범위의 서브시스템 — 빌려 쓴다). 실행기를 짓지 않은 구성은 nullptr
             PhaseTimings         _startupPhases;         ///< 기동 단계표(만든 때부터)
