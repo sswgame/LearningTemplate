@@ -445,18 +445,25 @@ namespace sw::editor
         return editor::getSubsystem<AssetPaths>().toAssetID( absolutePath );
     }
 
-    bool DataTableViewModel::openGameDataFile( const DiskPath& absolutePath )
+    ToolAssetLoadResult DataTableViewModel::readDocument( string_view path, DataTableGameDataFile& outStaged, string& outStatus ) const
     {
-        // 읽지 못하면 열린 파일의 경로와 표를 그대로 둔다. 경로와 글이 늘 같은 파일의 것이라 저장이 다른 파일에 쓰지 않는다.
-        string text;
-        if ( FileUtil::readTextFile( absolutePath, text ).has_value() == false )
+        const optional<DiskPath> diskPath = AbsolutePath::isStrictAbsolute( path ) ? optional<DiskPath>{ FileUtil::toDiskPath( path ) }
+                                                                                   : editor::getSubsystem<AssetPaths>().toDiskPath( path );
+        if ( diskPath.has_value() == false || FileUtil::readTextFile( *diskPath, outStaged._text ).has_value() == false )
         {
-            SW_LOG_ERROR_ID( "DataTablePanel.CouldNotReadGame", "Could not read game data table '%#' - it is not opened", string( absolutePath.str() ).c_str() );
-            return false;
+            SW_LOG_ERROR_ID( "DataTablePanel.CouldNotReadGame", "Could not read game data table '%#' - it is not opened", path );
+            outStatus = "The game data table could not be read";
+            return ToolAssetLoadResult::Malformed;
         }
-        _gameDataPath = absolutePath;
-        openGameDataText( std::move( text ) );
-        return true;
+        outStaged._diskPath = *diskPath;
+        return ToolAssetLoadResult::Loaded;
+    }
+
+    void DataTableViewModel::applyDocument( string_view /*path*/, DataTableGameDataFile&& staged, ToolAssetLoadResult /*result*/ ) noexcept
+    {
+        // 경로와 글을 함께 넘겨받아 저장이 다른 파일에 쓰지 않는다
+        _gameDataPath = std::move( staged._diskPath );
+        openGameDataText( std::move( staged._text ) );
     }
 
     void DataTableViewModel::openGameDataText( string&& text )

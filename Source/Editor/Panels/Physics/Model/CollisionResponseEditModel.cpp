@@ -6,9 +6,11 @@
 #include "Core/String/StringUtil.h"
 
 #include "Editor/Common/Asset/AssetWriter.h"
+#include "Editor/Common/Workspace/EditorSubsystems.h"
 #include "Editor/Common/Workspace/Undo/DocumentEditRecorder.h"
 #include "Editor/Panels/Catalog/Model/CatalogXMLText.h"
 
+#include "Engine/Content/AssetPaths.h"
 #include "Engine/Reflection/EnumNameCache.h"
 
 namespace sw::editor
@@ -40,25 +42,50 @@ namespace sw::editor
     CollisionResponseEditModel::CollisionResponseEditModel()
         : _text{}
         , _physicsSettings{}
-        , _status{}
     {
     }
 
-    ToolAssetLoadResult CollisionResponseEditModel::loadDocument( const DiskPath& diskPath )
+    ToolAssetLoadResult CollisionResponseEditModel::readDocument( string_view path, CollisionResponseDocument& outStaged, string& outStatus ) const
     {
-        string text;
-        if ( FileUtil::readTextFile( diskPath, text ).has_value() == false )
+        const optional<DiskPath> diskPath = editor::getSubsystem<AssetPaths>().toDiskPath( path );
+        if ( diskPath.has_value() == false || FileUtil::isRegularFile( *diskPath ) == false )
         {
-            _status = "The physics settings file could not be read";
+            outStatus = "No physics settings file yet";
             return ToolAssetLoadResult::Missing;
         }
-        return loadText( text ) ? ToolAssetLoadResult::Loaded : ToolAssetLoadResult::Malformed;
+        string text;
+        if ( FileUtil::readTextFile( *diskPath, text ).has_value() == false )
+        {
+            outStatus = "The physics settings file could not be read";
+            return ToolAssetLoadResult::Malformed;
+        }
+        expected<CollisionResponseDocument> parsed = parseText( std::move( text ) );
+        if ( parsed.has_value() == false )
+        {
+            outStatus = string( parsed.error().message() );
+            return ToolAssetLoadResult::Malformed;
+        }
+        outStaged = std::move( *parsed );
+        return ToolAssetLoadResult::Loaded;
+    }
+
+    void CollisionResponseEditModel::applyDocument( string_view /*path*/, CollisionResponseDocument&& staged, ToolAssetLoadResult /*result*/ ) noexcept
+    {
+        _text            = std::move( staged._text );
+        _physicsSettings = std::move( staged._physicsSettings );
+    }
+
+    expected<CollisionResponseDocument> CollisionResponseEditModel::parseText( string text )
+    {
+        CollisionResponseDocument document;
+        if ( document._physicsSettings.loadFromDetachedText( text ) == false )
+            return unexpected( Error{ ErrorKind::InvalidArgument, "The physics settings do not read (see the log)" } );
+        document._text = std::move( text );
+        return document;
     }
 
     bool CollisionResponseEditModel::loadText( string_view text )
     {
-        _text.clear();
-        _physicsSettings = PhysicsSettings{};
         return acceptText( string( text ) );
     }
 
@@ -206,14 +233,13 @@ namespace sw::editor
 
     bool CollisionResponseEditModel::acceptText( string text )
     {
-        PhysicsSettings physicsSettings;
-        if ( physicsSettings.loadFromDetachedText( text ) == false )
+        expected<CollisionResponseDocument> parsed = parseText( std::move( text ) );
+        if ( parsed.has_value() == false )
         {
-            _status = "The physics settings do not read (see the log)";
+            _status = string( parsed.error().message() );
             return false;
         }
-        _text            = std::move( text );
-        _physicsSettings = std::move( physicsSettings );
+        applyDocument( {}, std::move( *parsed ), ToolAssetLoadResult::Loaded );
         return true;
     }
 } // namespace sw::editor

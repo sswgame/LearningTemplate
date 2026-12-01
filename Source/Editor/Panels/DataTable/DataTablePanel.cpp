@@ -120,11 +120,8 @@ namespace sw::editor
     {
         if ( path.empty() )
             return ToolAssetLoadResult::Missing; // 아직 연 표가 없다 — 저장은 현지화 표만 본다
-        const optional<DiskPath> diskPath = toDocumentDiskPath( path );
         // 읽지 못하면 모델은 앞 표를 그대로 들고, 기반이 앞 문서의 경로로 되돌린다(`reloadDocument`).
-        if ( diskPath.has_value() == false || _model.openGameDataFile( *diskPath ) == false )
-            return ToolAssetLoadResult::Malformed;
-        return ToolAssetLoadResult::Loaded;
+        return _model.loadDocument( path );
     }
 
     void DataTablePanel::revertDocument()

@@ -184,6 +184,7 @@ namespace sw::editor
         , _selectedEntry{ -1 }
         , _validation{ ValidationState::NotRun }
     {
+        _model.editDocument().setInheritanceSource( &_inheritanceSource ); // 항목 `_base` 의 부모를 이 창의 읽기 자리에서 찾는다
     }
 
     void AbilityCatalogPanel::drawDocumentContent()
@@ -257,29 +258,12 @@ namespace sw::editor
     {
         if ( path.empty() )
             return ToolAssetLoadResult::Missing; // 아직 연 파일이 없다 — 모델도 비어 있어 저장할 것이 없다
-        const optional<DiskPath> absolutePath = toDocumentDiskPath( path );
-        string                   text;
-        // 읽지 못하면 저장을 막는다(`Malformed`) — 앞 파일의 글을 이 경로에 저장하지 않는다.
-        if ( absolutePath.has_value() == false || FileUtil::readTextFile( *absolutePath, text ).has_value() == false )
-        {
-            StringBuilder<constant::buffer::kMax256> statusBuilder;
-            statusBuilder.appendFormat( "Could not read '%#'", path );
-            _status = string( statusBuilder.view() );
-            return ToolAssetLoadResult::Malformed; // 경로 칸 · 열린 카탈로그는 앞 문서 그대로다
-        }
-        _pathInput = string{ path }.c_str();
-        if ( _model.load( text, &_inheritanceSource ) == false )
-        {
-            StringBuilder<constant::buffer::kMax256> statusBuilder2;
-            statusBuilder2.appendFormat( "'%#' is not well-formed XML: %#", path, _model.getDocument().getError() );
-            _status = string( statusBuilder2.view() );
-        }
-        else
-        {
-            StringBuilder<constant::buffer::kMax256> statusBuilder;
-            statusBuilder.appendFormat( "Opened %#", path );
-            _status = string( statusBuilder.view() );
-        }
+        // 읽지 못하면 저장을 막는다(`Malformed`). 경로 칸 · 열린 카탈로그 · 고름은 앞 문서 그대로다.
+        const ToolAssetLoadResult result = _model.loadDocument( path );
+        _status                          = _model.getStatus();
+        if ( result == ToolAssetLoadResult::Malformed )
+            return result;
+        _pathInput     = string{ path }.c_str();
         _selectedEntry = _model.getEntries().empty() ? -1 : 0;
         _validation    = ValidationState::NotRun;
         SW_LOG_INFO_ID( "AbilityCatalogPanel.Opened", "Ability catalog opened %#", path );

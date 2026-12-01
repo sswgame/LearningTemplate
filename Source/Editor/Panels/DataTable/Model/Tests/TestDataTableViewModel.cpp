@@ -79,7 +79,7 @@ SW_TEST_CASE( DataTableViewModelTest, OpeningLoadsTheFile )
     CommandStack               stack{ EditorUndoHistorySubsystem::readConfiguredLimit( getEditorToolDefaults() ) };
     DataTableViewModel         model{ recorder, stack };
     SW_EXPECT_TRUE( model.getGameDataPath().empty() );
-    SW_REQUIRE_TRUE( model.openGameDataFile( files._second._absolutePath ) );
+    SW_REQUIRE_TRUE( model.loadDocument( files._second._absolutePath.str() ) == ToolAssetLoadResult::Loaded );
     SW_EXPECT_TRUE( model.getGameDataPath() == files._second._absolutePath.str() );
     SW_EXPECT_TRUE( model.getGameDataRawText() == "<Second b=\"2\"/>" );
     SW_EXPECT_TRUE( model.getGameDataDocument().isParsed() );
@@ -95,7 +95,7 @@ SW_TEST_CASE( DataTableViewModelTest, ReloadedListKeepsTheOpenFile )
     CommandStack               stack{ EditorUndoHistorySubsystem::readConfiguredLimit( getEditorToolDefaults() ) };
     DataTableViewModel         model{ recorder, stack };
     model.setGameDataFiles( { files._first, files._second } );
-    SW_REQUIRE_TRUE( model.openGameDataFile( files._second._absolutePath ) );
+    SW_REQUIRE_TRUE( model.loadDocument( files._second._absolutePath.str() ) == ToolAssetLoadResult::Loaded );
     model.replaceGameDataRawText( "<Second b=\"9\"/>" );
 
     model.setGameDataFiles( { files._first } ); // 연 파일이 목록에서 빠졌다
@@ -114,11 +114,11 @@ SW_TEST_CASE( DataTableViewModelTest, SaveWritesAndReopenRestores )
     const DocumentEditRecorder recorder{ SW_DELEGATE_LAMBDA( DocumentEditRecorder::RecordDelegate, []( string_view ) {} ) };
     CommandStack               stack{ EditorUndoHistorySubsystem::readConfiguredLimit( getEditorToolDefaults() ) };
     DataTableViewModel         model{ recorder, stack };
-    SW_REQUIRE_TRUE( model.openGameDataFile( files._first._absolutePath ) );
+    SW_REQUIRE_TRUE( model.loadDocument( files._first._absolutePath.str() ) == ToolAssetLoadResult::Loaded );
     const uint32 loadCount = model.getGameDataLoadCount();
 
     model.replaceGameDataRawText( "<First a=\"5\"/>" );
-    SW_REQUIRE_TRUE( model.openGameDataFile( files._first._absolutePath ) );
+    SW_REQUIRE_TRUE( model.loadDocument( files._first._absolutePath.str() ) == ToolAssetLoadResult::Loaded );
     SW_EXPECT_FALSE( model.isGameDataDirty() );
     SW_EXPECT_TRUE( model.getGameDataRawText() == "<First a=\"1\"/>" );
     SW_EXPECT_TRUE( *model.getGameDataDocument().findCellValue( 0, "a" ) == "1" );
@@ -140,7 +140,7 @@ SW_TEST_CASE( DataTableViewModelTest, TableEditUpdatesTheRawText )
     const DocumentEditRecorder recorder{ SW_DELEGATE_LAMBDA( DocumentEditRecorder::RecordDelegate, []( string_view ) {} ) };
     CommandStack               stack{ EditorUndoHistorySubsystem::readConfiguredLimit( getEditorToolDefaults() ) };
     DataTableViewModel         model{ recorder, stack };
-    SW_REQUIRE_TRUE( model.openGameDataFile( files._first._absolutePath ) );
+    SW_REQUIRE_TRUE( model.loadDocument( files._first._absolutePath.str() ) == ToolAssetLoadResult::Loaded );
     SW_REQUIRE_TRUE( model.editGameDataDocument().setCell( 0, "a", "3" ) );
     model.commitGameDataTableEdit();
     SW_EXPECT_TRUE( model.isGameDataDirty() );
@@ -158,9 +158,9 @@ SW_TEST_CASE( DataTableViewModelTest, UnreadableFileKeepsTheOpenFile )
     const DocumentEditRecorder recorder{ SW_DELEGATE_LAMBDA( DocumentEditRecorder::RecordDelegate, []( string_view ) {} ) };
     CommandStack               stack{ EditorUndoHistorySubsystem::readConfiguredLimit( getEditorToolDefaults() ) };
     DataTableViewModel         model{ recorder, stack };
-    SW_REQUIRE_TRUE( model.openGameDataFile( files._first._absolutePath ) );
+    SW_REQUIRE_TRUE( model.loadDocument( files._first._absolutePath.str() ) == ToolAssetLoadResult::Loaded );
     model.replaceGameDataRawText( "<First a=\"4\"/>" );
-    SW_EXPECT_FALSE( model.openGameDataFile( missingPath ) );
+    SW_EXPECT_TRUE( model.loadDocument( missingPath.str() ) == ToolAssetLoadResult::Malformed );
     SW_EXPECT_TRUE( model.getGameDataPath() == files._first._absolutePath.str() );
     SW_EXPECT_TRUE( model.getGameDataRawText() == "<First a=\"4\"/>" );
     SW_EXPECT_TRUE( model.isGameDataDirty() );
@@ -284,7 +284,7 @@ SW_TEST_CASE( DataTableViewModelTest, BrokenXMLIsNotSaved )
     const DocumentEditRecorder recorder{ SW_DELEGATE_LAMBDA( DocumentEditRecorder::RecordDelegate, []( string_view ) {} ) };
     CommandStack               stack{ EditorUndoHistorySubsystem::readConfiguredLimit( getEditorToolDefaults() ) };
     DataTableViewModel         model{ recorder, stack };
-    SW_REQUIRE_TRUE( model.openGameDataFile( files._first._absolutePath ) );
+    SW_REQUIRE_TRUE( model.loadDocument( files._first._absolutePath.str() ) == ToolAssetLoadResult::Loaded );
     model.replaceGameDataRawText( "<First a=" );
     SW_EXPECT_FALSE( model.getGameDataDocument().isParsed() );
     SW_EXPECT_FALSE( model.saveDocument( writer ) );
@@ -302,7 +302,7 @@ SW_TEST_CASE( DataTableViewModelTest, RawEditInPlaceUpdatesTheDocument )
     const DocumentEditRecorder recorder{ SW_DELEGATE_LAMBDA( DocumentEditRecorder::RecordDelegate, []( string_view ) {} ) };
     CommandStack               stack{ EditorUndoHistorySubsystem::readConfiguredLimit( getEditorToolDefaults() ) };
     DataTableViewModel         model{ recorder, stack };
-    SW_REQUIRE_TRUE( model.openGameDataFile( files._first._absolutePath ) );
+    SW_REQUIRE_TRUE( model.loadDocument( files._first._absolutePath.str() ) == ToolAssetLoadResult::Loaded );
     model.editGameDataRawText() = "<First a=\"8\"/>";
     model.commitGameDataRawEdit();
     SW_EXPECT_TRUE( model.isGameDataDirty() );
@@ -471,7 +471,7 @@ SW_TEST_CASE( DataTableViewModelTest, GameDataEditNotifiesAndUndoTextRoundTrips 
     CommandStack               stack{ EditorUndoHistorySubsystem::readConfiguredLimit( getEditorToolDefaults() ) };
     DataTableViewModel         model{ recorder, stack };
     SW_EXPECT_TRUE( model.captureGameDataText().empty() ); // 열린 표가 없으면 되돌릴 글이 없다
-    SW_REQUIRE_TRUE( model.openGameDataFile( files._first._absolutePath ) );
+    SW_REQUIRE_TRUE( model.loadDocument( files._first._absolutePath.str() ) == ToolAssetLoadResult::Loaded );
     const string before = model.captureGameDataText();
 
     model.replaceGameDataRawText( "<First a=\"7\"/>" );
