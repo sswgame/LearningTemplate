@@ -630,8 +630,8 @@ namespace sw
     UserSettingsApplyResult UserSettingsSubsystem::applyPending()
     {
         UserSettingsApplyResult       result;
-        const vector<UserSettingDef>& listSetting    = _schema.getSettings();
-        float32                       confirmSeconds = 0.0f;
+        const vector<UserSettingDef>& listSetting     = _schema.getSettings();
+        Duration                      confirmDuration = Duration::zero();
         for ( uint32 settingIndex = 0; settingIndex < static_cast<uint32>( _listState.size() ); ++settingIndex )
         {
             SettingState& state = _listState[settingIndex];
@@ -639,7 +639,7 @@ namespace sw
                 continue;
             const UserSettingDef& def      = listSetting[settingIndex];
             const bool            bChanged = state._pendingValue != state._committedValue;
-            if ( bChanged && def._confirmSeconds > 0.0f )
+            if ( bChanged && def._confirmSeconds > Duration::zero() )
             {
                 // 이미 확인 대기 중이면 처음의 기존 값을 유지한다. 두 번 바꾸고 시간이 다 되면 처음 화면으로 돌아가야 한다.
                 if ( state._bRollback == false )
@@ -647,7 +647,7 @@ namespace sw
                     state._rollbackValue = state._committedValue;
                     state._bRollback     = true;
                 }
-                confirmSeconds = confirmSeconds > def._confirmSeconds ? confirmSeconds : def._confirmSeconds;
+                confirmDuration = confirmDuration > def._confirmSeconds ? confirmDuration : def._confirmSeconds;
             }
             state._committedValue = state._pendingValue;
             state._pendingValue.clear();
@@ -670,9 +670,9 @@ namespace sw
             broadcast( def._id, UserSettingEventKind::Applied );
         }
 
-        if ( confirmSeconds > 0.0f )
+        if ( confirmDuration > Duration::zero() )
         {
-            _confirmSecondsLeft      = confirmSeconds;
+            _confirmSecondsLeft      = static_cast<float32>( confirmDuration.toSeconds() ); // 매 프레임 줄이는 누적기라 float
             result._bAwaitingConfirm = true;
             broadcast( {}, UserSettingEventKind::ConfirmStarted );
         }

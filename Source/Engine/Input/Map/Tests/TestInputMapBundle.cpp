@@ -253,8 +253,8 @@ SW_TEST_CASE( InputMapBundleTest, SourceTextRoundTripsPerFile )
     string commonText;
     string diffText;
     SW_REQUIRE_TRUE( map.writeSourceText( 0, baseText ) && map.writeSourceText( 1, commonText ) && map.writeSourceText( 2, diffText ) );
-    SW_EXPECT_TRUE( baseText.find( "holdThreshold" ) != string::npos );
-    SW_EXPECT_TRUE( commonText.find( "holdThreshold" ) == string::npos );
+    SW_EXPECT_TRUE( baseText.find( "holdThresholdSeconds" ) != string::npos );
+    SW_EXPECT_TRUE( commonText.find( "holdThresholdSeconds" ) == string::npos );
     SW_EXPECT_TRUE( commonText.find( "name=\"Menu\"" ) != string::npos ); // 뒤 파일이 지웠어도 정의는 이 파일의 것이다
     SW_EXPECT_TRUE( commonText.find( "code=\"E\"" ) != string::npos );    // 뒤 파일이 덮기 전의 키
     SW_EXPECT_TRUE( diffText.find( "<override" ) != string::npos );

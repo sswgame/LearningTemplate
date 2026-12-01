@@ -24,7 +24,7 @@ namespace
         SubtitleConfig config;
         config._maxVisibleLineCount        = 2;
         config._minDisplaySeconds          = Duration::fromSeconds( 2.0 );
-        config._readingSecondsPerCharacter = 0.06f;
+        config._readingPerCharacterSeconds = Duration::fromSeconds( 0.06 );
         config._arrSizeScale[0]            = 0.85f;
         config._arrSizeScale[1]            = 1.0f;
         config._arrSizeScale[2]            = 1.3f;
@@ -125,14 +125,14 @@ SW_TEST_CASE( UIScreenServicesTest, SubtitleReadingTimeAndSize )
     SW_REQUIRE_TRUE( service.configure( config ) );
     SW_EXPECT_NEAR( static_cast<float32>( config._minDisplaySeconds.toSeconds() ), service.computeReadingSeconds( "" ), 1.0e-5f );
     const string longLatin( 100, 'a' );
-    SW_EXPECT_NEAR( 100.0f * config._readingSecondsPerCharacter, service.computeReadingSeconds( longLatin ), 1.0e-4f );
+    SW_EXPECT_NEAR( 100.0f * static_cast<float32>( config._readingPerCharacterSeconds.toSeconds() ), service.computeReadingSeconds( longLatin ), 1.0e-4f );
 
     string longKorean;
     for ( int32 index = 0; index < 100; ++index )
     {
         longKorean += "가";
     }
-    SW_EXPECT_NEAR( 100.0f * config._readingSecondsPerCharacter, service.computeReadingSeconds( longKorean ), 1.0e-4f );
+    SW_EXPECT_NEAR( 100.0f * static_cast<float32>( config._readingPerCharacterSeconds.toSeconds() ), service.computeReadingSeconds( longKorean ), 1.0e-4f );
 
     SW_EXPECT_NEAR( service.computeSizeScale( 0 ), service.computeSizeScale( -5 ), 1.0e-5f );
     SW_EXPECT_NEAR( service.computeSizeScale( 2 ), service.computeSizeScale( 99 ), 1.0e-5f );

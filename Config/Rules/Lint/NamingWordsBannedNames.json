@@ -4,6 +4,7 @@
     "nowSeconds": "MonotonicClock::now — 시각은 MonotonicNanoseconds, 두 시각의 차는 Duration 이다. 초 실수가 필요한 표시 값만 Duration::toSeconds 로 꺼낸다(2026-12-01)",
     "readNowSecondsWithoutCompile": "AutomationRunner::readNowWithoutCompile — 자동화 실행기 시각은 MonotonicNanoseconds 로 잇는다(2026-12-01)",
     "readElapsedSecondsWithoutCompile": "AutomationRunner::readElapsedWithoutCompile — 자동화 실행기 경과는 Duration 으로 잇는다(2026-12-01)",
+    "_readingSecondsPerCharacter": "SubtitleConfig::_readingPerCharacterSeconds — 글자당 읽기 길이는 Duration 이고 이름 끝이 Seconds 다(2026-12-01)",
     "_exitDeadlineSeconds": "AutomationStepTimeline::_exitDeadline — 종료 시한은 optional<MonotonicNanoseconds> 다(2026-12-01)",
     "_clockHoldStartSeconds": "AutomationStepTimeline::_clockHoldStart — 자동화 실행기 시각은 MonotonicNanoseconds 로 잇는다(2026-12-01)",
     "_waitReportedSeconds": "AutomationStepTimeline::_waitReported — 자동화 실행기 시각은 MonotonicNanoseconds 로 잇는다(2026-12-01)",

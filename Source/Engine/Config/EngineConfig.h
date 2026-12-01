@@ -227,8 +227,8 @@ namespace sw
         Duration _minDisplaySeconds{};
 
         /** @brief 글자(코드 포인트) 하나의 읽기 시간(초)입니다. 읽기 시간은 max( 최소 표시 시간, 글자 수 × 이 값 ) 이다. */
-        PROPERTY( Min = 0.001, Units = s )
-        float32 _readingSecondsPerCharacter{};
+        PROPERTY( Min = 0.001 )
+        Duration _readingPerCharacterSeconds{};
 
         /** @brief 크기 설정 칸 수입니다 — 사용자 설정 `accessibility.subtitleSize` 의 선택지(작게 · 보통 · 크게)와 같다. */
         static constexpr uint32 kSizeSettingCount = 3;

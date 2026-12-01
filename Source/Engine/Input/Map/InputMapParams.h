@@ -7,6 +7,7 @@
  */
 #pragma once
 #include "Core/Container/string.h"
+#include "Core/Foundation/Duration.h"
 #include "Core/Foundation/TypeAliases.h"
 #include "Core/String/Name/hashed_string.h"
 
@@ -34,12 +35,12 @@ namespace sw
 
         PROPERTY()
         hashed_string _defaultLayer{ InputMapDefaults::kDefaultLayerName };
-        PROPERTY( Min = 0.0, Units = s )
-        float32 _doubleClickTime{ InputMapDefaults::kDoubleClickTime };
+        PROPERTY( Min = 0.0 )
+        Duration _doubleClickSeconds{ Duration::fromSeconds( InputMapDefaults::kDoubleClickTime ) };
         PROPERTY( Min = 0.0 )
         float32 _doubleClickMaxDistance{ InputMapDefaults::kDoubleClickMaxDistance };
-        PROPERTY( Min = 0.0, Units = s )
-        float32 _holdThreshold{ InputMapDefaults::kHoldThreshold };
+        PROPERTY( Min = 0.0 )
+        Duration _holdThresholdSeconds{ Duration::fromSeconds( InputMapDefaults::kHoldThreshold ) };
         PROPERTY( Min = 0.0 )
         float32 _dragThreshold{ InputMapDefaults::kDragThreshold };
         PROPERTY()
@@ -101,8 +102,8 @@ namespace sw
         PROPERTY()
         hashed_string _layer{};
         /** @brief 홀드 · 펄스 같은 트리거의 시간입니다. 0 이면 맵의 기본값이다. */
-        PROPERTY( Min = 0.0, Units = s )
-        float32 _time{ 0.0f };
+        PROPERTY( Min = 0.0 )
+        Duration _timeSeconds{};
         PROPERTY()
         bool _bNegate{ SW_FALSE };
         /** @brief MultiTap 의 누름 수입니다. */
@@ -133,8 +134,8 @@ namespace sw
         PROPERTY()
         hashed_string _layer{};
         /** @brief 홀드 · 펄스 같은 트리거의 시간입니다. 0 이면 맵의 기본값이다. */
-        PROPERTY( Min = 0.0, Units = s )
-        float32 _time{ 0.0f };
+        PROPERTY( Min = 0.0 )
+        Duration _timeSeconds{};
         PROPERTY()
         bool _bNegate{ SW_FALSE };
         /** @brief MultiTap 의 누름 수입니다. */
@@ -161,8 +162,8 @@ namespace sw
         PROPERTY()
         hashed_string _layer{};
         /** @brief 홀드 · 펄스 같은 트리거의 시간입니다. 0 이면 맵의 기본값이다. */
-        PROPERTY( Min = 0.0, Units = s )
-        float32 _time{ 0.0f };
+        PROPERTY( Min = 0.0 )
+        Duration _timeSeconds{};
         PROPERTY()
         bool _bNegate{ SW_FALSE };
         /** @brief MultiTap 의 누름 수입니다. */

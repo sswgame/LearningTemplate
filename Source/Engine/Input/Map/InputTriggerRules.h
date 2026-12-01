@@ -70,7 +70,7 @@ namespace sw
 
     /**
      * @struct InputTriggerRules
-     * @brief 맵 전체의 시간 · 거리 문턱과, 그것으로 바인딩 상태를 진행해 발화를 정하는 판정입니다. 값은 맵 정의(`<InputMap doubleClickTime …>`)와 설정 함수가 정합니다.
+     * @brief 맵 전체의 시간 · 거리 문턱과, 그것으로 바인딩 상태를 진행해 발화를 정하는 판정입니다. 값은 맵 정의(`<InputMap doubleClickSeconds …>`)와 설정 함수가 정합니다.
      */
     struct SW_API InputTriggerRules
     {

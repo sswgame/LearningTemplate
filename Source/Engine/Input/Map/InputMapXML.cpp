@@ -160,7 +160,7 @@ namespace sw
                     }
                     context._map.bind( context._action, slot, trigger, layer );
                 }
-                context.applyCommon( countBefore, params._time, params._bNegate, params._taps );
+                context.applyCommon( countBefore, static_cast<float32>( params._timeSeconds.toSeconds() ), params._bNegate, params._taps );
             }
 
             static void readAxis1D( const XMLNode& element, const ActionContext& context )
@@ -180,7 +180,7 @@ namespace sw
                 // 축 값은 trigger 와 관계없이 누르는 동안 읽힌다. trigger 는 액션 발화(누를 때마다 한 칸 등)만 정한다.
                 const uint32 countBefore = context._map.getBindingCount( context._action );
                 context._map.bindAxis1DComposite( context._action, negative, positive, context.resolveLayer( params._layer ), context.resolveTrigger( params._trigger, ActionTrigger::Down ) );
-                context.applyCommon( countBefore, params._time, params._bNegate, params._taps );
+                context.applyCommon( countBefore, static_cast<float32>( params._timeSeconds.toSeconds() ), params._bNegate, params._taps );
             }
 
             static void readChord( const XMLNode& element, const ActionContext& context )
@@ -190,7 +190,7 @@ namespace sw
                     return;
                 const uint32 countBefore = context._map.getBindingCount( context._action );
                 context._map.bindChord( context._action, params._modifier, params._trigger, context.resolveTrigger( params._triggerMode, ActionTrigger::Pressed ), context.resolveLayer( params._layer ) );
-                context.applyCommon( countBefore, params._time, params._bNegate, params._taps );
+                context.applyCommon( countBefore, static_cast<float32>( params._timeSeconds.toSeconds() ), params._bNegate, params._taps );
             }
 
             static void readElement( const XMLNode& element, const ActionContext& context )
@@ -245,10 +245,10 @@ namespace sw
             {
                 const auto fillCommon = [&binding]( auto& params )
                 {
-                    params._layer   = binding._layer;
-                    params._time    = binding._triggerTime;
-                    params._bNegate = binding._bNegate;
-                    params._taps    = binding._tapCount;
+                    params._layer       = binding._layer;
+                    params._timeSeconds = Duration::fromSeconds( binding._triggerTime );
+                    params._bNegate     = binding._bNegate;
+                    params._taps        = binding._tapCount;
                 };
                 switch ( binding._kind )
                 {

@@ -215,7 +215,7 @@ namespace sw::editor
         // ------------------------------------------------------------------------------
         /** @brief 직전 항목 위에서 @p button 을 이번 프레임에 눌렀으면 true 입니다(선택 · 펼치기). */
         static bool wasItemClicked( EditorMouseButton button = EditorMouseButton::Left );
-        /** @brief 직전 항목 위에서 @p button 을 이번 프레임에 더블클릭했으면 true 입니다(열기). 간격 · 거리는 입력 맵의 `doubleClickTime` · `doubleClickMaxDistance` 입니다. */
+        /** @brief 직전 항목 위에서 @p button 을 이번 프레임에 더블클릭했으면 true 입니다(열기). 간격 · 거리는 입력 맵의 `doubleClickSeconds` · `doubleClickMaxDistance` 입니다. */
         static bool wasItemDoubleClicked( EditorMouseButton button = EditorMouseButton::Left );
         /**
          * @brief 직전 항목 위에서 @p button 을 끌기 문턱 안에서 이번 프레임에 뗐으면 true 입니다(R12 — 끌 수 있는 목록 행의 선택).
