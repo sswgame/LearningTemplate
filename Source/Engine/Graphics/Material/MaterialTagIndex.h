@@ -21,7 +21,7 @@ namespace sw
     /**
      * @brief 색인 한 줄입니다. define 은 머티리얼의 에셋 상태 그대로다(`Material::getCachedShaderDefines` — 정렬). 실행 중 켠 런타임 스위치는 들지 않는다.
      * @details 머티리얼은 참조 글로 가리킨다(`AssetIdentityRules::makeIdentityReference`) — 정체성이 있으면 `guid:<32자>`, 원본 없는 임포트 산출물(`_shared/`)은 경로 글이다.
-     *          팩이 그 에셋을 싣는 키와 같고, 쓰는 쪽은 다른 참조 칸처럼 `AssetRegistry::readReferenceText` 로 푼다.
+     *          팩이 그 에셋을 싣는 키와 같고, 쓰는 쪽은 다른 참조 칸처럼 `AssetIndex::readReferenceText` 로 푼다.
      */
     struct MaterialTagEntry
     {

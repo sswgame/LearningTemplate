@@ -14,7 +14,7 @@
 #include "Core/Foundation/expected.h"
 
 #include "Engine/Content/AssetGUID.h"
-#include "Engine/Content/AssetRegistry.h"
+#include "Engine/Content/AssetIndex.h"
 
 namespace sw
 {

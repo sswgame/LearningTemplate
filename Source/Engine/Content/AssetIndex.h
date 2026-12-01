@@ -1,10 +1,11 @@
 /**
- * @file AssetRegistry.h
- * @brief 런타임의 GUID ↔ 에셋 id 색인(`AssetRegistry`)과 참조 글 표기 `guid:<32자>` 입니다.
+ * @file AssetIndex.h
+ * @brief 런타임의 GUID ↔ 에셋 id 색인(`AssetIndex`)과 참조 글 표기 `guid:<32자>` 입니다.
  * @details 정체성은 무작위 GUID(`AssetGUID`)이고 경로는 그 에셋이 지금 있는 자리일 뿐이다 — 참조는 GUID 를 적고(`AssetRef<T>` 의 저장 꼴), 읽을 때 이 색인으로 경로를 푼다.
  *          색인은 층을 마운트 순서(낮은 우선순위 먼저)로 합친다. 배포 구성은 마운트한 도메인 팩마다 `assetindex.xml`(`AssetPackIndex`)이 한 층이고, 개발 실행(느슨한 소스 트리)은
  *          저작 색인(`AssetDatabase::scan`) 하나가 층이다(`AssetManager::mountContent` 가 건다). 뒤 층(패치 · DLC)의 줄이 앞 층의 같은 GUID 를 이기고, 한 층 안의 겹침은 오류다.
  *          언리얼 Asset Registry(팩 조각을 마운트마다 합친다), 유니티 Addressables 카탈로그, Godot 4 `ResourceUID`(uid:// → 경로 표)와 같은 자리다.
+ *          언리얼 이름을 따르지 않은 것은 이 저장소에서 `…Registry` 가 코드 등록으로 채우는 표라서다(NamingCpp 끝말 표). 이 색인은 스캔 · 팩 색인을 합쳐 채운다.
  *          층이 Content(1)라 직렬화(`AssetRefBase`)가 읽는다 — 층을 읽고 합치는 일(팩 · 디스크)은 에셋 층(2)이 한다.
  */
 #pragma once
@@ -21,13 +22,13 @@
 namespace sw
 {
     /** @brief 색인 한 줄입니다 — 에셋 id 는 도메인부터 적은 전체 id(`engine/x.xml`)다. */
-    struct AssetRegistryEntry
+    struct AssetIndexEntry
     {
         AssetGUID _guid;
         string    _assetID;
     };
 
-    /** @brief 참조 글 하나를 푼 것입니다(`AssetRegistry::readReferenceText`). */
+    /** @brief 참조 글 하나를 푼 것입니다(`AssetIndex::readReferenceText`). */
     struct AssetReferenceTarget
     {
         string              _path; ///< 지금 에셋 id(빈 글이면 "가리키지 않음")
@@ -42,18 +43,18 @@ namespace sw
     };
 
     /** @brief 합칠 층 하나입니다 — 팩 하나의 색인 또는 저작 색인. `_sourceName` 은 오류에 적는 이름이다. */
-    struct AssetRegistryLayer
+    struct AssetIndexLayer
     {
         string                        _sourceName;
-        vector<AssetRegistryEntry>    _listEntry;
+        vector<AssetIndexEntry>       _listEntry;
         vector<AssetIdentityRedirect> _listRedirect{}; ///< 정체성 대체 줄
     };
 
     /**
-     * @class AssetRegistry
+     * @class AssetIndex
      * @brief 합친 GUID ↔ 에셋 id 색인입니다(값 형식). 프로세스 표는 `install` 로 걸고 `resolve` 로 묻는다 — 읽기는 로드 워커 · IO 스레드에서도 온다.
      */
-    class SW_API AssetRegistry
+    class SW_API AssetIndex
     {
     public:
         /** @brief 참조 글 표기의 머리입니다 — `guid:` 뒤에 `AssetGUID` 글 표기(소문자 16진 32 자). Godot 4 `uid://` 자리다. */
@@ -65,7 +66,7 @@ namespace sw
          *          그 자리의 파일은 이제 다른 에셋이다. 한 층 안에서 GUID 나 경로(대소문자 무시)가 겹치면 고르지 않고 오류다.
          *          정체성 대체 줄은 뒤 층이 같은 옛 GUID 의 앞 줄을 이기고, 합친 줄이 순환하면 오류다.
          */
-        [[nodiscard]] static expected<AssetRegistry> merge( const vector<AssetRegistryLayer>& listLayer );
+        [[nodiscard]] static expected<AssetIndex> merge( const vector<AssetIndexLayer>& listLayer );
 
         /** @brief @p guid 의 에셋 id 입니다(복사). 그 GUID 의 에셋이 없으면 정체성 대체 줄을 따라간 에셋의 것이고, 그것도 없으면 없음입니다. */
         [[nodiscard]] optional<string> findPath( const AssetGUID& guid ) const;
@@ -77,8 +78,8 @@ namespace sw
         // ------------------------------------------------------------------------------
         // 프로세스 표 — 에셋 매니저가 콘텐츠를 마운트할 때 건다(엔진 서비스 서브시스템이 든다). 엔진이 서기 전에는 비었다.
         // ------------------------------------------------------------------------------
-        /** @brief @p registry 를 프로세스 표로 걸고 있던 표를 돌려줍니다 — 테스트가 잠시 바꾼 표를 되돌린다. 비우려면 빈 색인(`AssetRegistry{}`)을 건다. */
-        static AssetRegistry install( AssetRegistry registry );
+        /** @brief @p registry 를 프로세스 표로 걸고 있던 표를 돌려줍니다 — 테스트가 잠시 바꾼 표를 되돌린다. 비우려면 빈 색인(`AssetIndex{}`)을 건다. */
+        static AssetIndex install( AssetIndex registry );
         /**
          * @brief 프로세스 표에 한 줄을 적습니다 — 개발 실행에서 에셋이 새 정체성을 받았을 때(에디터 새로 만들기 · 복제 · 가져오기, `AssetIdentityRules::assignNewIdentity`).
          * @details 같은 GUID 의 옛 줄 · 같은 자리의 다른 GUID 는 `merge` 와 같은 규칙으로 비운다. 엔진 없이 도는 도구(표가 없다)에서는 할 일이 없다.

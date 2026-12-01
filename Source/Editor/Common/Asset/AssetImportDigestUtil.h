@@ -163,7 +163,7 @@ namespace sw::editor
         vector<AbsolutePath> _listFile;    ///< 디스크 입력 파일(원본과 같은 뿌리 아래만 기록에 오른다)
         vector<string>       _listAssetID; ///< 에셋 입력의 참조 글(`guid:<32자>` 또는 에셋 id)
 
-        /** @brief 에셋 id 또는 참조 글 @p reference 를 입력으로 더합니다. 경로 id 면 프로세스 색인(`AssetRegistry`)에서 GUID 를 찾아 GUID 참조로 바꾼다(워커에서도 읽는 표다). */
+        /** @brief 에셋 id 또는 참조 글 @p reference 를 입력으로 더합니다. 경로 id 면 프로세스 색인(`AssetIndex`)에서 GUID 를 찾아 GUID 참조로 바꾼다(워커에서도 읽는 표다). */
         void addAsset( string_view reference );
     };
 } // namespace sw::editor
@@ -350,7 +350,7 @@ namespace sw::editor
         void refreshRecord( const AbsolutePath& digestPath, string_view rawFolderID );
         /**
          * @brief 에셋 id @p assetPath 를 입력으로 적은 원본들을 @p outListSource 에 더합니다(자기 자신은 넣지 않는다).
-         * @details 경로로 적힌 입력과, 그 파일의 정체성(프로세스 색인 `AssetRegistry` — 워커에서도 읽는다)으로 적힌 입력(`guid:<32자>`)을 함께 찾는다. 옮긴 에셋도 GUID 가 같아 찾는다.
+         * @details 경로로 적힌 입력과, 그 파일의 정체성(프로세스 색인 `AssetIndex` — 워커에서도 읽는다)으로 적힌 입력(`guid:<32자>`)을 함께 찾는다. 옮긴 에셋도 GUID 가 같아 찾는다.
          */
         void findDependents( string_view assetPath, vector<string>& outListSource ) const;
         /** @brief `build` 를 한 번 마쳤으면 true 입니다. */

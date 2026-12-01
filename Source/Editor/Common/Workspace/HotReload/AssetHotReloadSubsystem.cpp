@@ -34,8 +34,8 @@
 #include "Engine/Asset/Cache/AssetCacheBase.h"
 #include "Engine/Automation/Scenario/AutomationStepRegistry.h"
 #include "Engine/Automation/Watch/AutomationWatchRegistry.h"
+#include "Engine/Content/AssetIndex.h"
 #include "Engine/Content/AssetPaths.h"
-#include "Engine/Content/AssetRegistry.h"
 #include "Engine/Content/ContentHash.h"
 #include "Engine/Object/Component/Component.h"
 #include "Engine/Object/Component/ComponentAssetPathUtil.h"
@@ -504,7 +504,7 @@ namespace sw::editor
                 _pIdentityJob->request( std::move( input ) );
         }
         for ( const AssetIdentityRecord& record : listRecord )
-            AssetRegistry::record( record._guid, record._assetID );
+            AssetIndex::record( record._guid, record._assetID );
     }
 
     bool AssetHotReloadSubsystem::takeChangedPaths( vector<string>& outListPath )

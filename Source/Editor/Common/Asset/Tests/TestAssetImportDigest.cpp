@@ -15,7 +15,7 @@
 #include "Engine/Asset/Cook/CookRecord.h"
 #include "Engine/Asset/Cook/Tests/DerivedDataCacheTestAccess.h"
 #include "Engine/Content/AssetGUID.h"
-#include "Engine/Content/AssetRegistry.h"
+#include "Engine/Content/AssetIndex.h"
 
 using namespace sw;
 using namespace sw::editor;
@@ -564,14 +564,14 @@ SW_TEST_CASE( AssetImportDigestTest, RecordedInputsPointBackToTheirSource )
 
 /**
  * @brief [AssetImportDigestTest] 다른 에셋 입력은 GUID 참조로 기록되고, 그 에셋이 바뀌면 그 원본이 대상에 오르며, 그 에셋을 옮겨도 역참조가 이어진다
- * @details 프로세스 색인(`AssetRegistry`)을 이 테스트의 표로 잠시 바꿔 정체성 하나를 적는다. 옮기기는 에디터의 옮기기가 부르는 `AssetRegistry::move` 다.
+ * @details 프로세스 색인(`AssetIndex`)을 이 테스트의 표로 잠시 바꿔 정체성 하나를 적는다. 옮기기는 에디터의 옮기기가 부르는 `AssetIndex::move` 다.
  */
 SW_TEST_CASE( AssetImportDigestTest, AssetInputsAreRecordedByIdentity )
 {
-    const AssetRegistry previous = AssetRegistry::install( AssetRegistry{} );
-    const AssetGUID     bodyGUID = AssetGUID::create();
-    AssetRegistry::record( bodyGUID, "pack/bodies/body.mesh" );
-    const string bodyReference = AssetRegistry::makeReferenceText( bodyGUID );
+    const AssetIndex previous = AssetIndex::install( AssetIndex{} );
+    const AssetGUID  bodyGUID = AssetGUID::create();
+    AssetIndex::record( bodyGUID, "pack/bodies/body.mesh" );
+    const string bodyReference = AssetIndex::makeReferenceText( bodyGUID );
 
     AssetImportInputList list;
     list.addAsset( "pack/bodies/body.mesh" );
@@ -593,12 +593,12 @@ SW_TEST_CASE( AssetImportDigestTest, AssetInputsAreRecordedByIdentity )
     index.findDependents( "pack/bodies/body.mesh", listSource ); // 바뀐 몸 메시 → 그것을 읽는 원본
     SW_EXPECT_TRUE( ( listSource == vector<string>{ "pack/things_raw/a.src" } ) );
 
-    SW_REQUIRE_TRUE( AssetRegistry::move( "pack/bodies/body.mesh", "pack/moved/body.mesh" ) );
+    SW_REQUIRE_TRUE( AssetIndex::move( "pack/bodies/body.mesh", "pack/moved/body.mesh" ) );
     listSource.clear();
     index.findDependents( "pack/moved/body.mesh", listSource ); // 옮긴 자리에서도 같은 GUID 다
     SW_EXPECT_TRUE( ( listSource == vector<string>{ "pack/things_raw/a.src" } ) );
 
-    (void)AssetRegistry::install( previous );
+    (void)AssetIndex::install( previous );
     SW_EXPECT_TRUE( FileUtil::removeDirectory( root ).has_value() );
 }
 

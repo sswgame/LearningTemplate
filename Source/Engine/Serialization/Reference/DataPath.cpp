@@ -4,7 +4,7 @@
 
 #include "Core/Log/Logger.h"
 
-#include "Engine/Content/AssetRegistry.h"
+#include "Engine/Content/AssetIndex.h"
 #include "Engine/Serialization/Serializer/SerializeContext.h"
 
 namespace sw
@@ -17,12 +17,12 @@ namespace sw
             []( const void* pPtr )
         {
             const string& path = static_cast<const DataPath*>( pPtr )->_path;
-            return AssetRegistry::makeIndexedReferenceText( path );
+            return AssetIndex::makeIndexedReferenceText( path );
         },
             []( void* pPtr, string_view strView )
         {
             DataPath&                      value  = *static_cast<DataPath*>( pPtr );
-            expected<AssetReferenceTarget> target = AssetRegistry::readReferenceText( strView );
+            expected<AssetReferenceTarget> target = AssetIndex::readReferenceText( strView );
             if ( target.has_value() == false )
             {
                 SW_LOG_ERROR_ID( "DataPath.ReferenceNotResolved", "'%#' is %# - the field keeps '%#'", target.error().detail(), target.error().message(), value._path );

@@ -14,8 +14,8 @@
 
 #include "Engine/Content/AssetID.h"
 #include "Engine/Content/AssetIO.h"
+#include "Engine/Content/AssetIndex.h"
 #include "Engine/Content/AssetPaths.h"
-#include "Engine/Content/AssetRegistry.h"
 #include "Engine/Foundation/EngineSubsystems.h"
 #include "Engine/Reflection/IContainerWrapper.h"
 #include "Engine/Serialization/Compose/AssetComposition.h"
@@ -905,11 +905,11 @@ namespace sw
 
     string DataInheritance::resolveBaseText( string_view baseText )
     {
-        if ( AssetRegistry::isReferenceText( baseText ) == false )
+        if ( AssetIndex::isReferenceText( baseText ) == false )
             return string{ baseText };
         const size_t              separator = baseText.find( DataCatalogInheritance::kFileSeparator );
-        const optional<AssetGUID> guid      = AssetRegistry::parseReferenceText( baseText.substr( 0, separator ) );
-        optional<string>          path      = guid.has_value() ? AssetRegistry::resolve( *guid ) : optional<string>{};
+        const optional<AssetGUID> guid      = AssetIndex::parseReferenceText( baseText.substr( 0, separator ) );
+        optional<string>          path      = guid.has_value() ? AssetIndex::resolve( *guid ) : optional<string>{};
         if ( path.has_value() == false )
             return string{ baseText };
         if ( separator != string_view::npos )
@@ -920,10 +920,10 @@ namespace sw
     string DataInheritance::makeBaseText( string_view baseID )
     {
         const size_t              separator = baseID.find( DataCatalogInheritance::kFileSeparator );
-        const optional<AssetGUID> guid      = AssetRegistry::resolveGUID( baseID.substr( 0, separator ) );
+        const optional<AssetGUID> guid      = AssetIndex::resolveGUID( baseID.substr( 0, separator ) );
         if ( guid.has_value() == false )
             return string{ baseID };
-        string baseText = AssetRegistry::makeReferenceText( *guid );
+        string baseText = AssetIndex::makeReferenceText( *guid );
         if ( separator != string_view::npos )
             baseText.append( baseID.substr( separator ) );
         return baseText;

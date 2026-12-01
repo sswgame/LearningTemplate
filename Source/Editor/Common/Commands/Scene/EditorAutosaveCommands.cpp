@@ -29,8 +29,8 @@
 
 #include "Engine/Automation/Watch/AutomationWatchRegistry.h"
 #include "Engine/Console/DevCommandRegistrySubsystem.h"
+#include "Engine/Content/AssetIndex.h"
 #include "Engine/Content/AssetPaths.h"
-#include "Engine/Content/AssetRegistry.h"
 #include "Engine/Content/ContentHash.h"
 #include "Engine/Scene/Scene.h"
 #include "Engine/Scene/SceneSubsystem.h"
@@ -175,7 +175,7 @@ namespace sw::editor
                     snapshotIDBuilder.appendFormat( "%#/%#/%#/%#%#", EditorAutosaveCommands::kDomain, sessionName, PathText::getFileNamePart( slotFolder.str() ), newest, kSceneSuffix );
                     entry._snapshotID                           = string( snapshotIDBuilder.view() );
                     entry._sourceReference                      = EditorAutosaveCommands::findMetaValue( metaText, "source" );
-                    const expected<AssetReferenceTarget> source = AssetRegistry::readReferenceText( entry._sourceReference );
+                    const expected<AssetReferenceTarget> source = AssetIndex::readReferenceText( entry._sourceReference );
                     entry._sourceID                             = source.has_value() ? source->_path : entry._sourceReference;
                     entry._projectRoot                          = EditorAutosaveCommands::findMetaValue( metaText, "project" );
                     entry._generationCount                      = static_cast<uint32>( listGeneration.size() );
@@ -289,7 +289,7 @@ namespace sw::editor
                     return false;
                 }
                 StringBuilder<constant::buffer::kMax256> metaBuilder;
-                metaBuilder.appendFormat( "source=%#\nproject=%#\nsaved=%#\nsourceHash=%#\n", AssetRegistry::makeIndexedReferenceText( sourceID ), ProcessRoots::get()._project.str(), FileUtil::getCurrentFileWriteTime(), sourceHash );
+                metaBuilder.appendFormat( "source=%#\nproject=%#\nsaved=%#\nsourceHash=%#\n", AssetIndex::makeIndexedReferenceText( sourceID ), ProcessRoots::get()._project.str(), FileUtil::getCurrentFileWriteTime(), sourceHash );
                 const string meta{ metaBuilder.view() };
                 if ( FileUtil::writeFile( makeMetaPath( slotFolder, generation ), meta ).has_value() == false )
                 {
@@ -360,7 +360,7 @@ namespace sw::editor
                                      entry._sourceID );
                     return false;
                 }
-                const expected<AssetReferenceTarget> source = AssetRegistry::readReferenceText( entry._sourceReference ); // 훑은 뒤 옮겼으면 지금 자리
+                const expected<AssetReferenceTarget> source = AssetIndex::readReferenceText( entry._sourceReference ); // 훑은 뒤 옮겼으면 지금 자리
                 if ( source.has_value() == false )
                 {
                     SW_LOG_WARNING_ID( "EditorAutosaveCommands.RestoreRefused", "Autosave: '%#' was not restored - %#", entry._sourceID, "the original scene is gone" );
@@ -596,7 +596,7 @@ namespace sw::editor
         // 문서 열기와 같은 길(워크스페이스 포커스)이다 — 맞는 문서 패널이 받아 읽고, 읽은 직후 이 청을 꺼내 사본 글을 적용한다(takePendingDocumentRestore).
         // 상태 문서는 연 에셋이 없다 — 그 패널을 열면 패널이 자기 파일의 사본을 적용한다(`EditorStateDocumentPanel`).
         // 훑은 뒤 옮긴 문서는 지금 자리를 연다 — 상태 문서의 참조 글은 파일 id 그대로다.
-        const expected<AssetReferenceTarget> document = AssetRegistry::readReferenceText( entry._documentReference );
+        const expected<AssetReferenceTarget> document = AssetIndex::readReferenceText( entry._documentReference );
         if ( document.has_value() == false )
         {
             SW_LOG_WARNING_ID( "EditorAutosaveCommands.DocumentRestoreRefused", "Autosave: document '%#' was not restored - %#", entry._documentPath, "the original document is gone" );
@@ -768,7 +768,7 @@ namespace sw::editor
     string EditorAutosaveCommands::makeSlotName( string_view sourceID )
     {
         // 칸은 자리가 아니라 정체다 — 옮긴 뒤의 사본 · 저장이 같은 칸을 잇고, 옛 자리에 새로 생긴 에셋이 남의 사본을 이어받지 않는다.
-        const string identity = AssetRegistry::makeIndexedReferenceText( sourceID );
+        const string identity = AssetIndex::makeIndexedReferenceText( sourceID );
         string       slot;
         slot.reserve( identity.size() );
         for ( const utf8 ch : identity )

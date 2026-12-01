@@ -181,7 +181,7 @@ namespace sw
 
     /**
      * @brief 합성 해시 한 줄(클라이언트 → 서버) 본문입니다. 에셋 정체성(`AssetGUID` 의 두 반쪽)과 합성 결과 해시(`Hash::compute( 글, TextCase::Exact )`)를 싣는다.
-     * @details 경로 대신 GUID 를 실어 줄 크기가 경로 길이에 매이지 않는다. 받는 쪽은 자기 색인(`AssetRegistry::resolve`)으로 경로를 찾고, 모르는 GUID 면 그 연결을 끊는다.
+     * @details 경로 대신 GUID 를 실어 줄 크기가 경로 길이에 매이지 않는다. 받는 쪽은 자기 색인(`AssetIndex::resolve`)으로 경로를 찾고, 모르는 GUID 면 그 연결을 끊는다.
      */
     REFLECT()
     struct GameAssetDigestBody

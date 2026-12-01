@@ -25,7 +25,7 @@
 ### 0.3 단일화(묶음마다 착수 전에 코드로 다시 센다)
 
 - **모듈 관리(통합 확인):** configure 의 `[Module] N of M modules active` · `Bin/Modules` 목록 · configure 시간, Linux-Fuzz 빌드와 `Fuzz.SaveHeader.Smoke`. 서버 Dev 기동(개발 콘솔 · `-gv_serverStartPaused`), 게임 모듈 핫 리로드 뒤 상태 복원 로그(`SceneObjectStateRestored`).
-- **Engine:** 에셋 캐시 남은 몫: 텍스처 · 머티리얼(참조 횟수 수명), 프리팹 · UI 글(강한 참조 표). "Registry" 세 뜻. SceneObjectReference 읽기를 읽기 전용 걷기(ObjectReadSession)로. 에셋 캐시를 합친 뒤 적중 경로 ns(`SharedAssetTable::request`, 스레드 1 · 8)가 5 % 넘게 느려지면 그 정책 칸만 따로 두고 숫자를 주석에 적는다.
+- **Engine:** 에셋 캐시 남은 몫: 텍스처 · 머티리얼 캐시가 따로 짠 참조 횟수 표(경로 → 항목 + 참조 수, 0 에서 지우기)를 정책 템플릿 하나로 합치고, UI 글 캐시(`UITextAssetCache`)를 강한 참조 표(`AssetLoadTable` 의 `AssetRetention::Strong`)에 올린다. 합친 뒤 적중 경로 ns(`AssetLoadTable::request`, 스레드 1 · 8)가 5 % 넘게 느려지면 그 정책 칸만 따로 두고 숫자를 주석에 적는다.
 - **Renderer 패스 표:** `RenderPassKindInfo` 표 행에 뷰 켜짐 규칙 칸을 더해 `FrameViewResourcesInternal::isPassEnabledInView` 의 switch(`default: return true`)를 표 읽기로 바꾸고, 빈 칸은 `static_assert` 로 막는다. 실행 입구 `FrameRecorder::executePass` · `FramePassRecorder::executePass` 의 switch 도 표의 실행 칸으로 옮긴다. 합친 뒤 프레임당 판정 호출 수 × 호출 ns 가 프레임 시간의 0.05 % 를 넘는지 잰다.
 - **Renderer GPU 구간 풀:** `GPUMeshVertexPool` · `GPUMeshMorphPool` · `GPUVertexAnimationPool` 이 각자 짠 집합 비교 · `SpanAllocator` · 펜스 지연 반납 · 1.5 배 다시 꾸리기를 `GPUSpanPool` 하나로 모으고, 구간 종류 · 올리기 함수는 정책 인자로 받는다. 같은 입력열(메시 0 → 2000, 셀 교체, 가득 참)에서 올린 바이트 · repack 횟수가 같고 `update` μs 가 잡음 2 배 이내인지 본다.
 - **GameFramework:** 허브 nilecity 입구 자리(z=60)가 허브 땅 안인지 통합에서 본다.

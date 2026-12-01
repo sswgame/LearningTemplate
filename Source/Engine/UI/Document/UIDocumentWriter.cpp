@@ -4,7 +4,7 @@
 
 #include "Core/String/StringUtil.h"
 
-#include "Engine/Content/AssetRegistry.h"
+#include "Engine/Content/AssetIndex.h"
 #include "Engine/Foundation/EngineSubsystems.h"
 #include "Engine/Reflection/HasStaticType.h"
 #include "Engine/Reflection/TypeInfo.h"
@@ -165,7 +165,7 @@ namespace sw
             const XMLNode list = documentRoot.appendChild( "_listStyleSheet" );
             for ( const string& path : listStyleSheet )
             {
-                list.appendChild( "item" ).setValue( string_view{ AssetRegistry::makeIndexedReferenceText( path ) } );
+                list.appendChild( "item" ).setValue( string_view{ AssetIndex::makeIndexedReferenceText( path ) } );
             }
         }
 

@@ -16,8 +16,8 @@
 #include "Engine/Asset/AssetDatabase.h"
 #include "Engine/Automation/Scenario/AutomationScenario.h"
 #include "Engine/Automation/Scenario/AutomationScratch.h"
+#include "Engine/Content/AssetIndex.h"
 #include "Engine/Content/AssetPaths.h"
-#include "Engine/Content/AssetRegistry.h"
 #include "Engine/Foundation/EngineSubsystems.h"
 #include "Engine/Reflection/ReflectionValidation.h"
 
@@ -209,7 +209,7 @@ namespace sw
             }
         }
         for ( const AutomationScratchWorkspaceInternal::CopiedIdentity& identity : listIdentity )
-            AssetRegistry::record( identity._guid, identity._assetID ); // 사본끼리의 GUID 참조가 파일 감시를 기다리지 않고 풀린다
+            AssetIndex::record( identity._guid, identity._assetID ); // 사본끼리의 GUID 참조가 파일 감시를 기다리지 않고 풀린다
         if ( AutomationScratchSubsystem* const pCounter = engine::findSubsystem<AutomationScratchSubsystem>() )
             (void)pCounter->_prepareCount.fetch_add( 1 );
         return {};
