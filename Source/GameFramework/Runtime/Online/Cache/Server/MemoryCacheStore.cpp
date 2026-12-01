@@ -173,7 +173,7 @@ namespace sw
         const auto valueIt = _mapValue.find( key );
         if ( valueIt == _mapValue.end() )
             return nullptr;
-        if ( MemoryCacheStoreInternal::isExpired( valueIt->second._expiresAtMs, nowMs ) )
+        if ( MemoryCacheStoreInternal::isExpired( valueIt->second._expiresAt.count(), nowMs ) )
         {
             _mapValue.erase( valueIt );
             return nullptr;
@@ -186,7 +186,7 @@ namespace sw
         const auto setIt = _mapScoreSet.find( key );
         if ( setIt == _mapScoreSet.end() )
             return nullptr;
-        const bool bGone = MemoryCacheStoreInternal::isExpired( setIt->second._expiresAtMs, nowMs ) || setIt->second._mapMemberToScore.empty();
+        const bool bGone = MemoryCacheStoreInternal::isExpired( setIt->second._expiresAt.count(), nowMs ) || setIt->second._mapMemberToScore.empty();
         if ( bGone )
         {
             _mapScoreSet.erase( setIt );
@@ -235,9 +235,9 @@ namespace sw
                     break;
                 }
                 _mapScoreSet.erase( request._key ); // 같은 키의 다른 종류는 덮어쓴다(RESP `SET` 과 같다)
-                ValueEntry& entry  = _mapValue[request._key];
-                entry._bytes       = request._value;
-                entry._expiresAtMs = MemoryCacheStoreInternal::makeExpiresAt( request._ttlMs, nowMs );
+                ValueEntry& entry = _mapValue[request._key];
+                entry._bytes      = request._value;
+                entry._expiresAt  = MonotonicMilliseconds{ MemoryCacheStoreInternal::makeExpiresAt( request._ttlMs, nowMs ) };
                 break;
             }
             case CacheOperation::Erase:
@@ -257,8 +257,8 @@ namespace sw
                     outReply._result = CacheResult::Conflict;
                     break;
                 }
-                pValue->_bytes       = request._value;
-                pValue->_expiresAtMs = MemoryCacheStoreInternal::makeExpiresAt( request._ttlMs, nowMs );
+                pValue->_bytes     = request._value;
+                pValue->_expiresAt = MonotonicMilliseconds{ MemoryCacheStoreInternal::makeExpiresAt( request._ttlMs, nowMs ) };
                 break;
             }
             case CacheOperation::CompareAndErase:
@@ -292,9 +292,9 @@ namespace sw
                 }
                 if ( pValue == nullptr )
                 {
-                    ValueEntry& entry  = _mapValue[request._key];
-                    entry._expiresAtMs = MemoryCacheStoreInternal::makeExpiresAt( request._ttlMs, nowMs ); // 새 창만 만료를 건다
-                    pValue             = &entry;
+                    ValueEntry& entry = _mapValue[request._key];
+                    entry._expiresAt  = MonotonicMilliseconds{ MemoryCacheStoreInternal::makeExpiresAt( request._ttlMs, nowMs ) }; // 새 창만 만료를 건다
+                    pValue            = &entry;
                 }
                 pValue->_bytes    = MemoryCacheStoreInternal::makeIntegerText( next );
                 outReply._integer = next;
@@ -314,11 +314,11 @@ namespace sw
                     _mapScoreSet.erase( request._key );
                     break;
                 }
-                const int64 expiresAtMs = nowMs + request._ttlMs;
+                const MonotonicMilliseconds expiresAt{ nowMs + request._ttlMs };
                 if ( pValue != nullptr )
-                    pValue->_expiresAtMs = expiresAtMs;
+                    pValue->_expiresAt = expiresAt;
                 if ( pScoreSet != nullptr )
-                    pScoreSet->_expiresAtMs = expiresAtMs;
+                    pScoreSet->_expiresAt = expiresAt;
                 break;
             }
             default:

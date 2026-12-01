@@ -122,20 +122,20 @@ namespace sw
             pValidator->removeRefund( notification );
     }
 
-    ReceiptRefundNotification ReceiptRefundNotification::makeWholeOrder( string_view storeName, string_view transactionID, int64 refundedMs )
+    ReceiptRefundNotification ReceiptRefundNotification::makeWholeOrder( string_view storeName, string_view transactionID, UnixMilliseconds refunded )
     {
         ReceiptRefundNotification notification;
         notification._storeName     = string( storeName );
         notification._transactionID = string( transactionID );
-        notification._refundedMs    = refundedMs;
+        notification._refunded      = refunded;
         notification._extent        = ReceiptRefundExtent::WholeOrder;
         return notification;
     }
 
     ReceiptRefundNotification ReceiptRefundNotification::makeUnits( string_view storeName, string_view transactionID, string_view refundID, string_view productID, int64 quantity,
-                                                                    int64 refundedMs )
+                                                                    UnixMilliseconds refunded )
     {
-        ReceiptRefundNotification notification = makeWholeOrder( storeName, transactionID, refundedMs );
+        ReceiptRefundNotification notification = makeWholeOrder( storeName, transactionID, refunded );
         notification._refundID                 = string( refundID );
         notification._productID                = string( productID );
         notification._quantity                 = quantity;

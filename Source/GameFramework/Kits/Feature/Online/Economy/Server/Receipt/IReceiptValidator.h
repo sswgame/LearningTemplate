@@ -93,8 +93,8 @@ namespace sw
         ReceiptBuyerRule        _buyerRule{};     ///< 이 값을 지급 계정과 어떻게 대조하는가
         uint64                  _ticket{ 0 };
         uint64                  _accountID{ 0 };
-        int64                   _purchaseTimeMs{ 0 };
-        int64                   _deliveryDeadlineMs{ 0 }; ///< 이 시각까지 알리지 않으면 스토어가 결제를 되돌린다(`_deliveryKey` 가 있을 때)
+        UnixMilliseconds        _purchaseTime{};
+        UnixMilliseconds        _deliveryDeadline{}; ///< 이 시각까지 알리지 않으면 스토어가 결제를 되돌린다(`_deliveryKey` 가 있을 때)
         ReceiptStatus           _status{ ReceiptStatus::Invalid };
         uint8                   _bSandbox{ SW_FALSE }; ///< 테스트 결제이다. 샌드박스나 테스트 카드가 해당한다
     };
@@ -123,12 +123,12 @@ namespace sw
         string              _refundID{};      ///< Units 만: 같은 거래의 부분 환불을 가르는 스토어 값(구글은 취소 시각과 수, 스팀은 품목 id)
         string              _productID{};     ///< Units 만: 돌려준 상품. 비면 주문의 유일한 상품이다(구글 취소 목록은 상품을 말하지 않는다)
         int64               _quantity{ 0 };   ///< Units 만: 이 환불로 돌려준 수(1 이상)
-        int64               _refundedMs{ 0 };
+        UnixMilliseconds    _refunded{};
         ReceiptRefundExtent _extent{ ReceiptRefundExtent::WholeOrder };
 
-        [[nodiscard]] static ReceiptRefundNotification makeWholeOrder( string_view storeName, string_view transactionID, int64 refundedMs );
+        [[nodiscard]] static ReceiptRefundNotification makeWholeOrder( string_view storeName, string_view transactionID, UnixMilliseconds refunded );
         [[nodiscard]] static ReceiptRefundNotification makeUnits( string_view storeName, string_view transactionID, string_view refundID, string_view productID, int64 quantity,
-                                                                  int64 refundedMs );
+                                                                  UnixMilliseconds refunded );
         /** @brief 거래 id 가 있고, Units 면 id(`kMaxRefundIDSize` 이하)와 1 이상의 수가 있으면 true 입니다. */
         [[nodiscard]] bool isValid() const;
     };
@@ -139,10 +139,10 @@ namespace sw
     /** @brief "지급했다" 를 스토어에 알리는 일 하나입니다. 지급과 한 트랜잭션으로 저장소(`econ_delivery`)에 남아, 끝날 때까지 재시작을 넘어 다시 보냅니다. */
     struct ReceiptDeliveryTask
     {
-        string _storeName{};
-        string _recordKey{};   ///< 저장소의 레코드 키이다. 결과가 같은 값으로 돌아온다
-        string _deliveryKey{}; ///< `ReceiptValidationResult::_deliveryKey`
-        int64  _deadlineMs{ 0 };
+        string           _storeName{};
+        string           _recordKey{};   ///< 저장소의 레코드 키이다. 결과가 같은 값으로 돌아온다
+        string           _deliveryKey{}; ///< `ReceiptValidationResult::_deliveryKey`
+        UnixMilliseconds _deadline{};
     };
 
     /** @brief 지급 알림의 결과입니다. */

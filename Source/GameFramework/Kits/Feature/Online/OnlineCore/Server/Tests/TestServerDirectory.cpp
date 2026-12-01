@@ -31,7 +31,7 @@ namespace
         status._descriptor._capacity     = capacity;
         status._descriptor._port         = 7000;
         status._descriptor._portCount    = 4;
-        status._heartbeatMs              = kNowMs;
+        status._heartbeat                = sw::UnixMilliseconds{ kNowMs };
         status._load                     = load;
         status._state                    = sw::ServerState::Open;
         return status;
@@ -121,7 +121,7 @@ SW_TEST_CASE( ServerDirectoryTest, RecordRoundTripsAndRejectsBadProperties )
     SW_EXPECT_EQUAL( 100, read._descriptor._capacity );
     SW_EXPECT_EQUAL( uint16( 7000 ), read._descriptor._port );
     SW_EXPECT_EQUAL( uint8( 4 ), read._descriptor._portCount );
-    SW_EXPECT_EQUAL( kNowMs, read._heartbeatMs );
+    SW_EXPECT_EQUAL( kNowMs, read._heartbeat.count() );
     SW_EXPECT_EQUAL( 12, read._load );
     SW_EXPECT_TRUE( read._state == sw::ServerState::Maintenance );
 
@@ -295,28 +295,28 @@ SW_TEST_CASE( ServerDirectoryTest, RegistrationWritesOnChangeAndHeartbeatOnly )
 
     const sw::UnixMilliseconds start{ kNowMs };
     registration.update( start );
-    SW_EXPECT_EQUAL( kNowMs, registration.getStatus()._heartbeatMs );
+    SW_EXPECT_EQUAL( kNowMs, registration.getStatus()._heartbeat.count() );
 
     registration.update( start + 100 );
-    SW_EXPECT_EQUAL( kNowMs, registration.getStatus()._heartbeatMs ); // 주기 전이고 바뀐 것이 없다
+    SW_EXPECT_EQUAL( kNowMs, registration.getStatus()._heartbeat.count() ); // 주기 전이고 바뀐 것이 없다
 
     registration.setState( sw::ServerState::Open );
     registration.update( start + 200 );
-    SW_EXPECT_EQUAL( kNowMs + 200, registration.getStatus()._heartbeatMs );
+    SW_EXPECT_EQUAL( kNowMs + 200, registration.getStatus()._heartbeat.count() );
 
     registration.setLoad( 0 );                      // 같은 값
     registration.setState( sw::ServerState::Open ); // 같은 값
     registration.update( start + 300 );
-    SW_EXPECT_EQUAL( kNowMs + 200, registration.getStatus()._heartbeatMs );
+    SW_EXPECT_EQUAL( kNowMs + 200, registration.getStatus()._heartbeat.count() );
 
     registration.setLoad( 3 );
     registration.update( start + 400 );
-    SW_EXPECT_EQUAL( kNowMs + 400, registration.getStatus()._heartbeatMs );
+    SW_EXPECT_EQUAL( kNowMs + 400, registration.getStatus()._heartbeat.count() );
 
     registration.update( start + 400 + sw::ServerRegistration::kHeartbeatPeriodMs - 1 );
-    SW_EXPECT_EQUAL( kNowMs + 400, registration.getStatus()._heartbeatMs );
+    SW_EXPECT_EQUAL( kNowMs + 400, registration.getStatus()._heartbeat.count() );
     registration.update( start + 400 + sw::ServerRegistration::kHeartbeatPeriodMs );
-    SW_EXPECT_EQUAL( kNowMs + 400 + sw::ServerRegistration::kHeartbeatPeriodMs, registration.getStatus()._heartbeatMs );
+    SW_EXPECT_EQUAL( kNowMs + 400 + sw::ServerRegistration::kHeartbeatPeriodMs, registration.getStatus()._heartbeat.count() );
 
     // 캐시에 쓴 기록은 마지막 상태다(쓰기 답을 라우터가 먼저 비운 뒤 앞에서 직접 읽는다)
     rig.pollAll();

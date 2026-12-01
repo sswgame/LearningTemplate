@@ -154,12 +154,12 @@ namespace sw
 
     void StoreReceiptValidator::applyOrderInfo( const ReceiptQuery& query, const ReceiptOrderInfo& info, ReceiptValidationResult& inoutResult )
     {
-        using Internal              = StoreReceiptValidatorInternal;
-        inoutResult._status         = info._status;
-        inoutResult._failureText    = info._failureText;
-        inoutResult._storeBuyerID   = info._storeBuyerID;
-        inoutResult._purchaseTimeMs = info._purchaseTimeMs;
-        inoutResult._bSandbox       = info._bSandbox;
+        using Internal            = StoreReceiptValidatorInternal;
+        inoutResult._status       = info._status;
+        inoutResult._failureText  = info._failureText;
+        inoutResult._storeBuyerID = info._storeBuyerID;
+        inoutResult._purchaseTime = info._purchaseTime;
+        inoutResult._bSandbox     = info._bSandbox;
         if ( info._listItem.empty() == false )
             inoutResult._listItem = info._listItem;
         for ( ReceiptLineItem& item : inoutResult._listItem )
@@ -397,8 +397,8 @@ namespace sw
         if ( result._status == ReceiptStatus::Valid && info._bNeedsDeliveryConfirm == SW_TRUE )
         {
             // 여기서 알리지 않는다 — 구매자 대조 · 지급이 남았다. 지급이 진 영수증을 알리면 스토어가 환불하지 않아 돈만 받은 구매가 남는다.
-            result._deliveryKey        = call._request._payload;
-            result._deliveryDeadlineMs = info._deliveryDeadlineMs;
+            result._deliveryKey      = call._request._payload;
+            result._deliveryDeadline = info._deliveryDeadline;
         }
         _completionBuffer.push( std::move( result ) );
     }

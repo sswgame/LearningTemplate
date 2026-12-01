@@ -286,9 +286,9 @@ namespace sw
         }
         for ( const ReceiptDeliveryTask& task : listTask )
         {
-            const bool bLate = _nowMs.count() >= task._deadlineMs - _settings._deliveryAlarmMarginMs;
+            const bool bLate = _nowMs.count() >= task._deadline.count() - _settings._deliveryAlarmMarginMs;
             if ( bLate && _uniqueSetDeliveryAlarmed.insert( task._recordKey ).second )
-                SW_LOG_ERROR_ID( "EconomyService.DeliveryNearDeadline", "EconomyService: store '%#' has not taken the delivery confirmation '%#' and its deadline is %# (now %#) - past it the store refunds the purchase and the refund poll takes the grant back", task._storeName.c_str(), task._recordKey.c_str(), task._deadlineMs, _nowMs.count() );
+                SW_LOG_ERROR_ID( "EconomyService.DeliveryNearDeadline", "EconomyService: store '%#' has not taken the delivery confirmation '%#' and its deadline is %# (now %#) - past it the store refunds the purchase and the refund poll takes the grant back", task._storeName.c_str(), task._recordKey.c_str(), task._deadline.count(), _nowMs.count() );
             startDelivery( task );
         }
     }

@@ -28,7 +28,7 @@ namespace sw
         void pollCompletions( vector<ReceiptValidationResult>& outListResult ) override;
         void pollRefunds( vector<ReceiptRefundNotification>& outListNotification ) override;
         /** @brief 다음 `pollRefunds` 에 환불 알림 하나를 냅니다(테스트와 개발 서버). */
-        void  pushRefund( string_view transactionID, int64 refundedMs );
+        void  pushRefund( string_view transactionID, UnixMilliseconds refunded );
         int32 getPendingCount() const { return static_cast<int32>( _completionBuffer.getCount() ); }
 
     private:

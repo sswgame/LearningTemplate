@@ -37,7 +37,7 @@ namespace sw
         , _mapRequestToDelivery{}
         , _pSecurity{ pSecurity }
         , _pHTTPClient{ pHTTPClient }
-        , _tokenIssuedMs{ 0 }
+        , _tokenIssued{ 0 }
     {
         SW_ASSERT( _settings._tokenRefreshMinMs > 0 ); // 제공자 파일의 필수 키다 — 0 이면 403 마다 곧바로 다시 서명한다
         StringBuilder<constant::buffer::kMax256> prefix;
@@ -104,10 +104,10 @@ namespace sw
     int64 APNSPushProvider::ensureProviderToken( UnixMilliseconds nowMs )
     {
         using Internal            = APNSPushProviderInternal;
-        const int64 sinceIssuedMs = nowMs.count() - _tokenIssuedMs;
+        const int64 sinceIssuedMs = ( nowMs - _tokenIssued ).toMilliseconds();
         if ( _providerToken.empty() == false && sinceIssuedMs < kTokenRefreshMs )
             return 0;
-        if ( _tokenIssuedMs != 0 && sinceIssuedMs < _settings._tokenRefreshMinMs ) // 403 으로 버린 직후다 — 잦은 갱신은 429 로 막힌다
+        if ( _tokenIssued != UnixMilliseconds{} && sinceIssuedMs < _settings._tokenRefreshMinMs ) // 403 으로 버린 직후다 — 잦은 갱신은 429 로 막힌다
             return _settings._tokenRefreshMinMs - sinceIssuedMs;
         JSONWriter writer;
         writer.beginObject();
@@ -126,7 +126,7 @@ namespace sw
             return Internal::kTokenSignFailed;
         }
         _providerToken = std::move( token );
-        _tokenIssuedMs = nowMs.count();
+        _tokenIssued   = nowMs;
         return 0;
     }
 

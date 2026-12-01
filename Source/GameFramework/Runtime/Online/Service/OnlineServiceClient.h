@@ -271,7 +271,7 @@ namespace sw
         bool                   isReady() const { return _state == OnlineClientState::Ready; }
         OnlineClientState      getState() const { return _state; }
         StreamConnectionHandle getConnection() const { return _connection; }
-        int64                  getServerTimeMs() const { return _serverTimeMs; }
+        UnixMilliseconds       getServerTime() const { return _serverTime; }
         uint64                 getRemoteConfigHash() const { return _remoteConfigHash; }
 
         // IStreamEndpointListener 구현이다. 자기 엔드포인트 모드의 `tick` 안에서 불린다.
@@ -340,7 +340,7 @@ namespace sw
         MonotonicMilliseconds              _nowMs;
         MonotonicMilliseconds              _nextConnectMs;
         ExponentialBackoff                 _backoff;
-        int64                              _serverTimeMs;
+        UnixMilliseconds                   _serverTime;
         uint64                             _remoteConfigHash;
         uint64                             _schemaHash; ///< `initialize` 때 `OnlineProtocolRegistry::computeSchemaHash` 로 정한다
         IDAllocator<uint64>                _requestIDAllocator;

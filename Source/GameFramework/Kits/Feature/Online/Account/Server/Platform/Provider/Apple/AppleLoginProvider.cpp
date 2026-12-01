@@ -52,7 +52,7 @@ namespace sw
         , _exchangeTable{}
         , _pSecurity{ pSecurity }
         , _pAppleHTTPClient{ pAppleHTTPClient }
-        , _secretExpiresMs{ 0 }
+        , _secretExpires{ 0 }
         , _nowMs{ 0 }
         , _verificationIDAllocator{}
         , _revocationIDAllocator{}
@@ -90,7 +90,7 @@ namespace sw
     string AppleLoginProvider::makeClientSecret( UnixMilliseconds now )
     {
         using Internal = AppleLoginProviderInternal;
-        if ( _clientSecret.empty() == false && now.count() + Internal::kSecretRefreshMarginMs < _secretExpiresMs )
+        if ( _clientSecret.empty() == false && now + Internal::kSecretRefreshMarginMs < _secretExpires )
             return string( _clientSecret.reveal() );
         const int64  issuedAtSec = now.toSeconds();
         const int64  expiresAtMs = now.count() + Internal::kSecretLifetimeMs;
@@ -117,8 +117,8 @@ namespace sw
             SW_LOG_ERROR_ID( "AppleLoginProvider.CouldNotSignClient", "Could not sign the client secret of login provider '%#' with its key", _settings._name.c_str() );
             return {};
         }
-        _clientSecret    = SecretText( secret );
-        _secretExpiresMs = expiresAtMs;
+        _clientSecret  = SecretText( secret );
+        _secretExpires = UnixMilliseconds{ expiresAtMs };
         return secret;
     }
 

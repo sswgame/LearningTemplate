@@ -6,6 +6,7 @@
 #include "Core/Container/string.h"
 #include "Core/Container/vector.h"
 #include "Core/Foundation/TypeAliases.h"
+#include "Core/Time/TimePoint.h"
 
 #include "Engine/Reflection/ReflectionMacros.h"
 
@@ -97,8 +98,8 @@ namespace sw
         string _storeName{};
         PROPERTY( MaxCount = EconomyProtocol::kMaxReceiptPayloadSize )
         string _deliveryKey{};
-        PROPERTY()
-        int64 _deadlineMs{ 0 };
+        PROPERTY( Name = "_deadlineMs" )
+        UnixMilliseconds _deadline{};
 
         ServiceRecordUnknownFields _unknownProperties{};
     };
