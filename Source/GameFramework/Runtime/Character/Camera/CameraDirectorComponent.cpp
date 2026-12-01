@@ -329,8 +329,8 @@ namespace sw
         if ( hasBegunPlay() == false )
             return;
         BlendCurveDef cut;
-        cut._curve    = BlendCurve::Cut;
-        cut._duration = 0.0f;
+        cut._curve           = BlendCurve::Cut;
+        cut._durationSeconds = Duration::zero();
         if ( _director.activatePreset( *_pCatalog, id, cut ) == false )
         {
             SW_LOG_WARNING_ID( "CameraDirectorComponent.CameraPresetNot", "Camera preset '%#' is not in '%#'", id.c_str(), _catalogPath.c_str() );

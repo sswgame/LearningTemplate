@@ -6,6 +6,7 @@
  */
 #pragma once
 #include "Core/Container/vector.h"
+#include "Core/Foundation/Duration.h"
 #include "Core/Foundation/Macros.h"
 #include "Core/Foundation/TypeAliases.h"
 
@@ -49,7 +50,7 @@ namespace sw
 {
     /**
      * @brief 전환 하나의 곡선과 길이입니다(카메라 프리셋의 들어오기 블렌드, 프리셋 사이 덮어쓰기, 시퀀서 컷, 소켓으로 되돌아가기).
-     * @details 카메라 XML 은 `<BlendIn curve="EaseInOut" duration="0.8" exponent="2"/>` 처럼 쓰고, `Custom` 은 안에 `<Key time="0.5" value="0.8"/>` 를 적는다.
+     * @details 카메라 XML 은 `<BlendIn curve="EaseInOut" durationSeconds="0.8" exponent="2"/>` 처럼 쓰고, `Custom` 은 안에 `<Key time="0.5" value="0.8"/>` 를 적는다.
      */
     REFLECT()
     struct SW_API BlendCurveDef
@@ -58,8 +59,8 @@ namespace sw
 
         PROPERTY( Tooltip = "Keys of the Custom curve, time ascending in [0, 1]" )
         vector<BlendCurveKey> _listCustomKey{};
-        PROPERTY( Min = 0.0, Tooltip = "Blend length; 0 cuts", Units = s )
-        float32 _duration{ 0.5f };
+        PROPERTY( Min = 0.0, Tooltip = "Blend length; 0 cuts" )
+        Duration _durationSeconds{ Duration::fromSeconds( 0.5 ) };
         PROPERTY( Min = 0.01, Tooltip = "Strength of EaseIn / EaseOut / EaseInOut / Exponential" )
         float32 _exponent{ 2.0f };
         PROPERTY( Min = 0.01, Tooltip = "Spring frequency", Units = Hz )

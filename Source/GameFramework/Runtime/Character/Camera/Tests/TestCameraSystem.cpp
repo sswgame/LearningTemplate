@@ -126,7 +126,7 @@ SW_TEST_CASE( CameraSystemTest, SelectedPresetSurvivesRestoreInsideAContext )
 {
     const test::ScopedScratchDomain domain;
     SW_REQUIRE_TRUE( FileUtil::writeFile( domain.makeDiskPath( "aim.cameras.xml" ), R"(<CameraPresetCatalog>
-    <DefaultBlend curve="SmoothStep" duration="0.5"/>
+    <DefaultBlend curve="SmoothStep" durationSeconds="0.5"/>
     <Context name="Aim" priority="10" action="Aim"><Map from="orbit" to="orbit_aim"/></Context>
     <Preset id="orbit"><View mode="Orbit" pitch="24.999867" yaw="0" distance="12" offset="0,1.5,0"/></Preset>
     <Preset id="orbit_aim"><View mode="Orbit" pitch="10.000004" yaw="0" distance="4" offset="0,1.5,0"/></Preset>

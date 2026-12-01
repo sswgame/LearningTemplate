@@ -153,8 +153,8 @@ namespace sw
     {
         BlendCurveDef blend;
         SW_ASSERT( seconds > 0.0f ); // 호출부가 0 이하(끊어 바꿈)를 먼저 걸러 보낸다. 0 으로 맞춰 컷으로 돌지 않는다
-        blend._curve    = _cinematicBlendCurve;
-        blend._duration = seconds;
+        blend._curve           = _cinematicBlendCurve;
+        blend._durationSeconds = Duration::fromSeconds( seconds );
         return blend;
     }
 
@@ -184,8 +184,8 @@ namespace sw
         if ( pDirector != nullptr && bFromOtherCamera && signal._blendSeconds > 0.0f )
         {
             BlendCurveDef blend{};
-            blend._curve    = signal._blendCurve;
-            blend._duration = signal._blendSeconds;
+            blend._curve           = signal._blendCurve;
+            blend._durationSeconds = Duration::fromSeconds( signal._blendSeconds );
             pDirector->blendFromPose( CameraPose::makePoseFromCamera( *pPreviousCamera ), blend );
         }
         _currentCutCamera = pTarget->getHandle();

@@ -422,7 +422,7 @@ namespace sw
      *         <Damping positionTimeSeconds="0.2" orientationTimeSeconds="0.1"/>
      *         <Input zoomStep="0.85" panSpeed="40" rotateStep="90"/>
      *         <Confiner zoomMin="25" zoomMax="220"/>
-     *         <BlendIn curve="EaseInOut" duration="0.6"/>
+     *         <BlendIn curve="EaseInOut" durationSeconds="0.6"/>
      *     </Preset>
      * @endcode
      * @details 섹션의 속성 이름은 섹션 구조체의 칸 이름이다(`XMLFields::readProperties`). 각은 라디안, 벡터는 쉼표로 잇는다.
@@ -526,7 +526,7 @@ namespace sw
      * @brief `<CameraPresetCatalog>` XML 의 프리셋과 블렌드 표입니다.
      * @code
      *     <CameraPresetCatalog>
-     *         <DefaultBlend curve="SmoothStep" duration="0.5"/>
+     *         <DefaultBlend curve="SmoothStep" durationSeconds="0.5"/>
      *         <Preset id="orbit"> ... </Preset>
      *         <Blend from="topdown" to="orbit" curve="Cut"/>
      *         <Context name="Aim" priority="10" action="Aim">
