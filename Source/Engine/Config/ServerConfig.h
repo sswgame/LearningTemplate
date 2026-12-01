@@ -5,10 +5,12 @@
  *          접속 문자열을 고치는 파일이라서입니다. 비밀번호 · 토큰은 이 파일에 쓰지 않습니다 — 항목의 `_secretEnvironment` 가 가리키는 환경 변수에서
  *          드라이버가 읽습니다(`ServerSecret::read`). 저장소 · 캐시 항목의 드라이버 이름(`postgres` · `sqlite` · `memory` · `resp`)을 해석하는 것은
  *          서버 전용 모듈입니다 — 엔진은 항목을 운반만 합니다.
+ *          다른 배치의 파일은 `_base` 로 바탕 파일을 가리키고 다른 칸만 적는다(`PlatformConfigOverride::applyBaseFile`, 예 `Playground.external.json`).
  *          클라이언트 빌드에도 이 타입은 있습니다(리플렉션 등록 한 줄) — 서버 로직이 아니라 설정의 모양이라서입니다(게임 세션의 리슨 값 `GameNetSessionSubsystem` 도 읽는다).
  *          그래서 `Config/Server/` 가 아니라 여기 둡니다 — 이름이 `Server` 인 폴더는 클라이언트 구성이 짓지도 읽지도 않습니다(`SW_SERVER_ONLY_SOURCE_PATTERNS` · 게이트 `clientbuild`).
  */
 #pragma once
+#include "Core/Container/map.h"
 #include "Core/Container/string.h"
 #include "Core/Container/vector.h"
 #include "Core/Foundation/Duration.h"
@@ -19,7 +21,7 @@
 namespace sw
 {
     /**
-     * @brief 영속 저장소 하나입니다 — 온라인 설정의 `_storeName` 이 `_name` 으로 하나를 고르고 그 서버의 모든 키트가 나눠 씁니다(키트별 저장소가 아닙니다).
+     * @brief 영속 저장소 하나입니다 — 온라인 설정의 `_storeName` 이 `ServerConfig::_mapStore` 의 키로 하나를 고르고 그 서버의 모든 키트가 나눠 씁니다(키트별 저장소가 아닙니다).
      * @details 드라이버는 필수입니다. 프로세스 안 저장소도 `memory` 라고 적습니다 — 항목을 빠뜨린 운영 서버가 재시작에 데이터를 잃는 저장소로 조용히 뜨지 않게 합니다(Nakama `database.address` 와 같은 자리, 기억에 의존).
      */
     REFLECT()
@@ -27,8 +29,6 @@ namespace sw
     {
         REFLECT_BODY();
 
-        PROPERTY( Required )
-        string _name{}; ///< 온라인 설정(`_storeName`)이 고르는 이름
         /** @brief 드라이버 이름(`postgres` · `sqlite` · `memory`)입니다. 해석은 서버 전용 모듈이 합니다. */
         PROPERTY( Required )
         string _driver{};
@@ -43,14 +43,11 @@ namespace sw
 
 namespace sw
 {
-    /** @brief 메모리 캐시(RESP — Valkey · Garnet, 또는 프로세스 안) 하나입니다. 온라인 설정의 `_cacheName` 이 `_name` 으로 고르고, 드라이버는 저장소처럼 필수입니다. */
+    /** @brief 메모리 캐시(RESP — Valkey · Garnet, 또는 프로세스 안) 하나입니다. 온라인 설정의 `_cacheName` 이 `ServerConfig::_mapCache` 의 키로 고르고, 드라이버는 저장소처럼 필수입니다. */
     REFLECT()
     struct SW_API ServerCacheEntry
     {
         REFLECT_BODY();
-
-        PROPERTY( Required )
-        string _name{}; ///< 온라인 설정(`_cacheName`)이 고르는 이름
         /** @brief 드라이버 이름(`resp` · `memory`)입니다. */
         PROPERTY( Required )
         string _driver{};
@@ -272,11 +269,14 @@ namespace sw
         /** @brief 개인키 암호를 담은 환경 변수 이름입니다. 비면 암호 없는 키. */
         PROPERTY()
         string _tlsPrivateKeySecretEnvironment{};
-        /** @brief 영속 저장소 항목입니다. */
+        /**
+         * @brief 영속 저장소 표입니다. 키는 온라인 설정의 `_storeName` 이 고르는 이름이다.
+         * @details 표인 까닭은 `_base` 위에 덮을 때 항목이 키 단위로 합쳐지게 하려는 것이다(배열은 통째로 바뀌어 바깥 판이 사본이 된다). 옛 배열 꼴(`_listStore`)은 모르는 키로 거절된다.
+         */
         PROPERTY()
-        vector<ServerStoreEntry> _listStore{};
-        /** @brief 메모리 캐시 항목입니다. */
+        map<string, ServerStoreEntry> _mapStore{};
+        /** @brief 메모리 캐시 표입니다. 키는 온라인 설정의 `_cacheName` 이 고르는 이름이다(`_mapStore` 와 같은 까닭으로 표다). */
         PROPERTY()
-        vector<ServerCacheEntry> _listCache{};
+        map<string, ServerCacheEntry> _mapCache{};
     };
 } // namespace sw

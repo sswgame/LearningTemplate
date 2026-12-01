@@ -44,6 +44,14 @@ namespace sw
         [[nodiscard]] static bool apply( string_view baseJSON, string_view overrideJSON, const utf8* pOverrideLabel, string& outJSON );
 
         /**
+         * @brief @p layerJSON 맨 위에 `_base`(프로젝트 루트 상대 또는 절대 파일 경로)가 있으면 그 바탕 파일 위에 @p layerJSON 을 덮은 글을, 없으면 @p layerJSON 그대로를 @p outJSON 에 씁니다.
+         * @details 다른 배치의 설정 파일이 바탕을 가리키고 다른 칸만 적게 한다(유니티 Prefab Variant 자리). 합치기는 `apply` 와 같고 `_base` 키는 결과에 남기지 않는다.
+         *          이름 붙은 항목 목록은 그래서 배열 대신 이름 → 객체 표로 둔다. 배열은 통째로 바뀌어 바깥 판이 사본이 된다. 바탕은 다시 `_base` 를 두지 않는다(한 층).
+         * @return 객체가 아니거나 바탕을 못 읽거나 바탕이 다시 `_base` 를 두면 @p pLabel 과 함께 오류를 남기고 false 입니다.
+         */
+        [[nodiscard]] static bool applyBaseFile( string_view layerJSON, const utf8* pLabel, string& outJSON );
+
+        /**
          * @brief 구운 엔진 설정(`shipping_host::kEngineConfigJSON`)에 구운 이 플랫폼의 덮어쓰기를 덮은 글입니다. 덮어쓰기가 없으면 바탕 그대로입니다.
          * @details 구운 사본을 읽는 곳(정적 구성의 설정 표 · 에셋 검색 순서)이 모두 이것을 써서 같은 값을 본다. 구운 글은 configure 가 JSON 객체인지 이미 봤다.
          * @return 합치지 못하면(오류를 남겼다) false 입니다.

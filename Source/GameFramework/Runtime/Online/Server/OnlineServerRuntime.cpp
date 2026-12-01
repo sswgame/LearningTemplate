@@ -44,20 +44,20 @@ namespace sw
 
             static bool isMemoryDriver( string_view driver ) { return driver == OnlineServerStoreConfig::kMemoryDriverName; }
 
-            /** @brief 서버 설정의 항목 목록에서 @p name 을 찾습니다. 비었거나 없으면 오류입니다(첫 항목이나 메모리로 대신하지 않는다). */
+            /** @brief 서버 설정의 항목 표에서 @p name 을 찾습니다. 비었거나 없으면 오류입니다(첫 항목이나 메모리로 대신하지 않는다). */
             template <typename TEntry>
-            [[nodiscard]] static expected<const TEntry*> findEntry( const vector<TEntry>& listEntry, const string& name, const utf8* pNameField, const utf8* pListField )
+            [[nodiscard]] static expected<const TEntry*> findEntry( const map<string, TEntry>& mapEntry, const string& name, const utf8* pNameField, const utf8* pMapField )
             {
                 if ( name.empty() )
                     return unexpected( Error{ ErrorKind::InvalidArgument, "the online service config must name its entry (use a 'memory' driver entry for an in-process one)", pNameField } );
-                const TEntry* const pEntry = VectorUtil::findBy<&TEntry::_name>( listEntry, name );
-                if ( pEntry == nullptr )
+                const auto iter = mapEntry.find( name );
+                if ( iter == mapEntry.end() )
                 {
-                    Error error{ ErrorKind::NotFound, "the named entry is not in the server config list", name };
-                    error.appendDetail( " (" ).appendDetail( pNameField ).appendDetail( " in " ).appendDetail( pListField ).appendDetail( ")" );
+                    Error error{ ErrorKind::NotFound, "the named entry is not in the server config table", name };
+                    error.appendDetail( " (" ).appendDetail( pNameField ).appendDetail( " in " ).appendDetail( pMapField ).appendDetail( ")" );
                     return unexpected( error );
                 }
-                return pEntry;
+                return &iter->second;
             }
 
             /** @brief 키트 @p kitName 의 @p pPhase 단계 오류에 키트 이름을 붙입니다(종류 · 문장은 키트가 준 그대로, 대상 앞에 "kit '<이름>' <단계>: "). */
@@ -322,22 +322,22 @@ namespace sw
     expected<void> OnlineServerRuntime::resolveStores( const ServerConfig& serverConfig, const OnlineServerConfig& onlineConfig, OnlineServerRuntimeConfig& outSettings )
     {
         using Internal                                 = OnlineServerRuntimeInternal;
-        const expected<const ServerStoreEntry*> pStore = Internal::findEntry( serverConfig._listStore, onlineConfig._storeName, "_storeName", "_listStore" );
+        const expected<const ServerStoreEntry*> pStore = Internal::findEntry( serverConfig._mapStore, onlineConfig._storeName, "_storeName", "_mapStore" );
         if ( pStore.has_value() == false )
             return unexpected( pStore.error() );
         outSettings._store._driver     = ( *pStore )->_driver;
         outSettings._store._connection = ( *pStore )->_connection;
         SecretText secret;
         if ( ServerSecret::read( ( *pStore )->_secretEnvironment, secret ) == false )
-            return unexpected( Error{ ErrorKind::NotFound, "the secret environment variable of the store is not set", ( *pStore )->_name } );
+            return unexpected( Error{ ErrorKind::NotFound, "the secret environment variable of the store is not set", onlineConfig._storeName } );
         outSettings._store._secret                     = string( secret.reveal() ); // 런타임이 드라이버에 넘긴 뒤 비운다
-        const expected<const ServerCacheEntry*> pCache = Internal::findEntry( serverConfig._listCache, onlineConfig._cacheName, "_cacheName", "_listCache" );
+        const expected<const ServerCacheEntry*> pCache = Internal::findEntry( serverConfig._mapCache, onlineConfig._cacheName, "_cacheName", "_mapCache" );
         if ( pCache.has_value() == false )
             return unexpected( pCache.error() );
         outSettings._cache._driver     = ( *pCache )->_driver;
         outSettings._cache._connection = ( *pCache )->_endpoint;
         if ( ServerSecret::read( ( *pCache )->_secretEnvironment, secret ) == false )
-            return unexpected( Error{ ErrorKind::NotFound, "the secret environment variable of the cache is not set", ( *pCache )->_name } );
+            return unexpected( Error{ ErrorKind::NotFound, "the secret environment variable of the cache is not set", onlineConfig._cacheName } );
         outSettings._cache._secret = string( secret.reveal() );
         return {};
     }

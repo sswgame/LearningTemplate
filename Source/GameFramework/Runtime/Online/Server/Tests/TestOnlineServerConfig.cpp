@@ -212,13 +212,11 @@ SW_TEST_CASE( OnlineServerConfigTest, RepositoryOnlineConfigsResolve )
     {
         if ( filePath.str().find( ".online.json" ) != sw::string::npos )
             continue;
-        sw::string serverText;
-        SW_REQUIRE_TRUE( sw::FileUtil::readTextFile( filePath, serverText ).has_value() );
         sw::OnlineServerConfig onlineConfig;
         SW_REQUIRE_TRUE_MSG( sw::OnlineServerConfig::readFile( onlineConfig, sw::FileUtil::toDiskPath( sw::OnlineServerConfig::makeConfigPath( filePath.str() ) ) ) == sw::ReadResult::Read,
                              filePath.c_str() ); // 바탕(`_base`)을 합쳐 읽는 길은 전용 서버와 같다
         sw::ConfigSubsystem manager;
-        SW_REQUIRE_TRUE_MSG( manager.loadConfigFromDetachedText<sw::ServerConfig>( serverText, filePath.c_str() ), filePath.c_str() );
+        SW_REQUIRE_TRUE_MSG( manager.loadConfig<sw::ServerConfig>( filePath.str() ), filePath.c_str() ); // 서버 설정도 `_base` 를 합쳐 읽는 길이 전용 서버와 같다
         // 비밀값은 환경 변수로만 온다 — 값이 아니라 설정의 짝이 맞는지 보는 테스트라 빈칸을 가짜 값으로 채운다.
         const sw::ServerConfig& serverConfig = *manager.getConfig<sw::ServerConfig>();
         SW_EXPECT_TRUE_MSG( serverConfig._bOnlineServices, filePath.c_str() ); // 짝이 있는 서버 설정은 온라인을 켠다(끄면 서버가 기동을 멈춘다)
@@ -228,13 +226,13 @@ SW_TEST_CASE( OnlineServerConfigTest, RepositoryOnlineConfigsResolve )
             if ( name.empty() == false && sw::Process::hasEnvironment( name ) == false && sw::Process::trySetEnvironment( name, "test-secret" ) )
                 listSecretName.push_back( name );
         };
-        for ( const sw::ServerStoreEntry& store : serverConfig._listStore )
+        for ( const auto& store : serverConfig._mapStore )
         {
-            addSecret( store._secretEnvironment );
+            addSecret( store.second._secretEnvironment );
         }
-        for ( const sw::ServerCacheEntry& cache : serverConfig._listCache )
+        for ( const auto& cache : serverConfig._mapCache )
         {
-            addSecret( cache._secretEnvironment );
+            addSecret( cache.second._secretEnvironment );
         }
         sw::OnlineServerRuntimeConfig settings;
         {
@@ -293,8 +291,8 @@ SW_TEST_CASE( OnlineServerConfigTest, BaseLayerMergesKitSettingsByKey )
 SW_TEST_CASE( OnlineServerConfigTest, RejectsOldKitArrayAndChainedBase )
 {
     SW_EXPECT_LOG( "Serialization.OrphanValue" );
-    SW_EXPECT_LOG( "OnlineServerConfig.BaseChained" );
-    SW_EXPECT_LOG( "OnlineServerConfig.BaseMissing" );
+    SW_EXPECT_LOG( "Config.BaseChained" );
+    SW_EXPECT_LOG( "Config.BaseMissing" );
     sw::OnlineServerConfig config;
     const sw::string       oldArray = sw::test::OnlineRuntimeFixture::withBaseSettings( R"({ "_listKit": [ { "_name": "testkit", "_settings": {} } ] })" );
     SW_EXPECT_TRUE( sw::OnlineServerConfig::readText( config, oldArray, "old array" ) == sw::ReadResult::Invalid );

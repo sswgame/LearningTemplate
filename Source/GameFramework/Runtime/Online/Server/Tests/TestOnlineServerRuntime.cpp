@@ -714,19 +714,13 @@ SW_TEST_CASE_F( OnlineServerRuntimeTest, EmptyDriverStopsStartup )
     SW_EXPECT_FALSE( runtimeNoCache.initialize( std::move( noCache ), UnixMilliseconds{ 1000 } ) );
 }
 
-/** @brief [OnlineServerRuntimeTest] 온라인 설정이 이름으로 고른 항목만 쓴다 - 이름이 비었거나 목록에 없으면 첫 항목으로 대신하지 않고 오류이다 */
+/** @brief [OnlineServerRuntimeTest] 온라인 설정이 이름으로 고른 항목만 쓴다 - 이름이 비었거나 표에 없으면 첫 항목으로 대신하지 않고 오류이다 */
 SW_TEST_CASE_F( OnlineServerRuntimeTest, ResolveStoresNeedsNamedEntries )
 {
     ServerConfig serverConfig;
-    serverConfig._listStore.push_back( ServerStoreEntry{} );
-    serverConfig._listStore[0]._name   = "first";
-    serverConfig._listStore[0]._driver = "sqlite";
-    serverConfig._listStore.push_back( ServerStoreEntry{} );
-    serverConfig._listStore[1]._name   = "local";
-    serverConfig._listStore[1]._driver = OnlineServerStoreConfig::kMemoryDriverName;
-    serverConfig._listCache.push_back( ServerCacheEntry{} );
-    serverConfig._listCache[0]._name   = "local";
-    serverConfig._listCache[0]._driver = OnlineServerStoreConfig::kMemoryDriverName;
+    serverConfig._mapStore["first"]._driver = "sqlite";
+    serverConfig._mapStore["local"]._driver = OnlineServerStoreConfig::kMemoryDriverName;
+    serverConfig._mapCache["local"]._driver = OnlineServerStoreConfig::kMemoryDriverName;
 
     OnlineServerConfig        onlineConfig;
     OnlineServerRuntimeConfig settings;

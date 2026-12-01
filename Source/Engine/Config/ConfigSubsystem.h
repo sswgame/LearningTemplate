@@ -480,7 +480,7 @@ namespace sw
         };
 
         /**
-         * @brief 바탕 파일을 읽고 덮어쓰기 파일(@p resolvedOverridePath, 비었거나 없으면 건너뛴다), 그 위에 품질 단계(@p qualityTier, 비면 건너뛴다)를 덮은 글을 @p outJSON 에 씁니다.
+         * @brief 바탕 파일을 읽고(맨 위 `_base` 가 있으면 그 파일 위에 덮는다, `PlatformConfigOverride::applyBaseFile`) 덮어쓰기 파일(@p resolvedOverridePath, 비었거나 없으면 건너뛴다), 그 위에 품질 단계(@p qualityTier, 비면 건너뛴다)를 덮은 글을 @p outJSON 에 씁니다.
          *        @p outLabel 은 오류 표시용 출처입니다.
          * @return 바탕이 없으면 `Missing`(로그 없음), 어느 쪽이든 읽지 못했거나 합치지 못했거나 단계를 골랐는데 표가 없으면 `Failed`(오류를 남겼다)입니다.
          */
