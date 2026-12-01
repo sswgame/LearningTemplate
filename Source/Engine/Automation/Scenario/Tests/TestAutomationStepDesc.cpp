@@ -20,9 +20,9 @@ namespace
 } // namespace
 
 /**
- * @brief [AutomationStepOptionsTest] 선택 항목을 적지 않으면 틱 뒤에 도는 평범한 단계이고, 적은 항목은 다른 칸을 건드리지 않고 등록 칸으로 가는지 검증
+ * @brief [AutomationStepParamsTest] 선택 항목을 적지 않으면 틱 뒤에 도는 평범한 단계이고, 적은 항목은 다른 칸을 건드리지 않고 등록 칸으로 가는지 검증
  */
-SW_TEST_CASE( AutomationStepOptionsTest, OptionsReachTheirRegistrationProperties )
+SW_TEST_CASE( AutomationStepParamsTest, ParamsReachTheirRegistrationProperties )
 {
     using Util = AutomationStepDescTestUtil;
 
@@ -49,9 +49,9 @@ SW_TEST_CASE( AutomationStepOptionsTest, OptionsReachTheirRegistrationProperties
 }
 
 /**
- * @brief [AutomationStepOptionsTest] 스키마 검사 함수가 모르는 속성을 거절하고 스키마에 맞는 단계를 통과시키는지 검증
+ * @brief [AutomationStepParamsTest] 스키마 검사 함수가 모르는 속성을 거절하고 스키마에 맞는 단계를 통과시키는지 검증
  */
-SW_TEST_CASE( AutomationStepOptionsTest, ValidatePropertiesFollowsTheSchema )
+SW_TEST_CASE( AutomationStepParamsTest, ValidatePropertiesFollowsTheSchema )
 {
     AutomationStep step;
     step._kind = "Pass";
@@ -64,9 +64,9 @@ SW_TEST_CASE( AutomationStepOptionsTest, ValidatePropertiesFollowsTheSchema )
 }
 
 /**
- * @brief [AutomationStepOptionsTest] `<Screenshot stability>` 는 열거자 철자 그대로만 받고, 적지 않으면 Render 다 — 모르는 값은 읽기에서 진다
+ * @brief [AutomationStepParamsTest] `<Screenshot stability>` 는 열거자 철자 그대로만 받고, 적지 않으면 Render 다 — 모르는 값은 읽기에서 진다
  */
-SW_TEST_CASE( AutomationStepOptionsTest, ScreenshotStabilityReadsEnumeratorNames )
+SW_TEST_CASE( AutomationStepParamsTest, ScreenshotStabilityReadsEnumeratorNames )
 {
     AutomationStep step;
     step._kind = "Screenshot";

@@ -27,7 +27,7 @@ from common.host_platform import read_available_commit_bytes  # noqa: E402
 from common.run_process import CancellationToken, run_process  # noqa: E402
 from verify import preflight_stages  # noqa: E402
 from verify.preflight_run import (  # noqa: E402
-    NINJA_DENIED_TEXT, SCRIPTS, BackgroundStage, PreflightOptions, PreflightRun, StageContext, Stage, StageFailedError, collect_results, count_out_of_memory, list_failed_ctest, list_start_names,
+    NINJA_DENIED_TEXT, SCRIPTS, BackgroundStage, PreflightParams, PreflightRun, StageContext, Stage, StageFailedError, collect_results, count_out_of_memory, list_failed_ctest, list_start_names,
 )
 from verify.preflight_stages import (  # noqa: E402
     ChangedStage, CpuStage, FlakyStage, GpuReleaseStage, ImportedAssets, LintJob, LinuxStage, LoadStage, SanitizeStage, SanitizerCpuJob, ServerUnitJob, ExtensionTestsJob, ShaderWarmJob,
@@ -45,7 +45,7 @@ class FakeShell(StageContext):
     """자식을 띄우지 않고 부른 줄을 모은다 — `fails` 가 참인 줄은 진다. 기록 판정(`verify-history skip`)은 `skipped` 의 이름만 건너뛴다."""
 
     def __init__(self, root: Path, fails: Fails = lambda line: False, skipped: Sequence[str] = (), **options: object) -> None:
-        super().__init__(root, SHA, PreflightOptions(**{"start": "build", "ctest_jobs": 6, **options}), "")
+        super().__init__(root, SHA, PreflightParams(**{"start": "build", "ctest_jobs": 6, **options}), "")
         self.fails = fails
         self.skipped = skipped
         self.list_call: list[str] = []
@@ -231,7 +231,7 @@ class StageTest(PreflightTest):
 
     def test_real_detached_child_runs_without_being_waited(self) -> None:
         marker = self.root / "detached.done"
-        shell = StageContext(Path(__file__).parent, SHA, PreflightOptions("build", 1), "")   # 자식의 작업 폴더 — 임시 폴더면 자식이 끝나기 전 정리가 지운다
+        shell = StageContext(Path(__file__).parent, SHA, PreflightParams("build", 1), "")   # 자식의 작업 폴더 — 임시 폴더면 자식이 끝나기 전 정리가 지운다
         shell.launch_detached([sys.executable, "-c", f"import pathlib, time; time.sleep(0.5); pathlib.Path({str(marker)!r}).write_text('x')"])
         self.assertFalse(marker.exists(), "띄우고 곧바로 돌아온다")
         deadline = time.monotonic() + 30
@@ -373,7 +373,7 @@ class StageTest(PreflightTest):
         self.assertIsNotNone(SanitizeStage().make_skip_note(self.shell(record=True).options))
 
     def test_real_child_streams_lines_and_lines_carry_time_and_stage(self) -> None:
-        shell = StageContext(self.root, SHA, PreflightOptions("build", 1), "")
+        shell = StageContext(self.root, SHA, PreflightParams("build", 1), "")
         seen: list[str] = []
         code = shell.run([sys.executable, "-c", "print('a'); print('한글 —')"], "out.log", utf8=True, on_line=seen.append)
         self.assertEqual((code, seen), (0, ["a", "한글 —"]))

@@ -39,12 +39,12 @@ namespace sw::editor
             Memory::free( pAddress );
     }
 
-    cgltf_options ModelImportUtil::makeOptions()
+    cgltf_options ModelImportUtil::makeParams()
     {
-        cgltf_options options{};
-        options.memory.alloc_func = &ModelImportUtil::allocate;
-        options.memory.free_func  = &ModelImportUtil::free;
-        return options;
+        cgltf_options params{};
+        params.memory.alloc_func = &ModelImportUtil::allocate;
+        params.memory.free_func  = &ModelImportUtil::free;
+        return params;
     }
 
     bool ModelImportUtil::isExternalURI( const utf8* pURI )
@@ -66,9 +66,9 @@ namespace sw::editor
 
     uint64 ModelImportUtil::mixExternalFiles( const AbsolutePath& sourcePath, const vector<uint8>& listByte, string_view imageRuleText, uint64 hash, vector<AbsolutePath>& outListInput )
     {
-        const cgltf_options options = makeOptions();
-        cgltf_data*         pData   = nullptr;
-        if ( cgltf_parse( &options, listByte.data(), listByte.size(), &pData ) != cgltf_result_success )
+        const cgltf_options params = makeParams();
+        cgltf_data*         pData  = nullptr;
+        if ( cgltf_parse( &params, listByte.data(), listByte.size(), &pData ) != cgltf_result_success )
         {
             cgltf_free( pData );
             return hash; // 깨진 원본은 임포트가 오류로 알린다

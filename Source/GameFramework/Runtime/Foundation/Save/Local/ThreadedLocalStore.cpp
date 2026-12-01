@@ -26,18 +26,18 @@ namespace sw
     uint64 ThreadedLocalStore::submitRead( string_view slot, LocalStoreSeal seal )
     {
         LocalStoreRequest request;
-        request._slot          = string( slot );
-        request._options._seal = seal;
-        request._operation     = LocalStoreOperation::Read;
+        request._slot         = string( slot );
+        request._params._seal = seal;
+        request._operation    = LocalStoreOperation::Read;
         return enqueueRequest( std::move( request ) );
     }
 
-    uint64 ThreadedLocalStore::submitWrite( string_view slot, vector<uint8> bytes, const LocalStoreWriteParams& options )
+    uint64 ThreadedLocalStore::submitWrite( string_view slot, vector<uint8> bytes, const LocalStoreWriteParams& params )
     {
         LocalStoreRequest request;
         request._bytes     = std::move( bytes );
         request._slot      = string( slot );
-        request._options   = options;
+        request._params    = params;
         request._operation = LocalStoreOperation::Write;
         return enqueueRequest( std::move( request ) );
     }

@@ -41,7 +41,7 @@ namespace sw::editor
      * @brief Session 탭 — 사용자 프리셋, 구성(Net Mode · 트레이스 · 클라이언트 인자 · 창 배치), Play · Stop, 서버 일시정지 · 한 틱 진행, 프로세스 목록,
      *        출처별 로그(서버 디버깅 S1 · S2).
      * @details 세션 값은 창이 모은 `MultiplayerSessionViewState` 에서 읽고, 바꾸는 일은 `MultiplayerSessionViewModel` 의 명령으로 한다(MVVM 계약).
-     *          구성은 사본(`_playOptions`)을 고쳐 바뀐 프레임에만 돌려준다.
+     *          구성은 사본(`_playParams`)을 고쳐 바뀐 프레임에만 돌려준다.
      */
     class MultiplayerSessionTab final : public IMultiplayerTab
     {
@@ -60,7 +60,7 @@ namespace sw::editor
         void drawLog( MultiplayerSessionViewModel& viewModel, const MultiplayerSessionViewState& state );
 
     private:
-        EditorNetPlayParams                     _playOptions;     ///< 이 프레임에 고치는 구성 사본(모은 값에서 복사한다 — 저장 공간을 다시 쓴다)
+        EditorNetPlayParams                     _playParams;      ///< 이 프레임에 고치는 구성 사본(모은 값에서 복사한다 — 저장 공간을 다시 쓴다)
         vector<MultiplayerLogRow>               _listLogRow;      ///< 거른 로그 줄(보일 때만 모은다)
         fixed_string<constant::buffer::kMax64>  _presetName;      ///< 저장할 프리셋 이름(편집 필드). 비어 있으면 고른 프리셋을 덮는다
         fixed_string<constant::buffer::kMax256> _clientArguments; ///< 클라이언트마다 붙일 인자(편집 필드)
@@ -73,7 +73,7 @@ namespace sw::editor
 namespace sw::editor
 {
     MultiplayerSessionTab::MultiplayerSessionTab()
-        : _playOptions{}
+        : _playParams{}
         , _listLogRow{}
         , _presetName{}
         , _clientArguments{}
@@ -140,20 +140,20 @@ namespace sw::editor
 
     bool MultiplayerSessionTab::drawWindowLayout()
     {
-        EditorNetPlayParams& playOptions = _playOptions;
-        bool                 bChanged    = EditorWidgets::drawToggle( { EditorToggleShape::Checkbox, SW_LOCKEY( "EditorMultiplayer", "ArrangeWindowsLabel" ), &playOptions._bArrangeWindows } );
+        EditorNetPlayParams& playParams = _playParams;
+        bool                 bChanged   = EditorWidgets::drawToggle( { EditorToggleShape::Checkbox, SW_LOCKEY( "EditorMultiplayer", "ArrangeWindowsLabel" ), &playParams._bArrangeWindows } );
         EditorWidgets::drawTooltip( SW_LOCKEY( "EditorMultiplayer", "ArrangeWindows" ) );
-        if ( playOptions._bArrangeWindows == false )
+        if ( playParams._bArrangeWindows == false )
             return bChanged;
         const float32 fieldWidth = ImGui::GetFontSize() * SW_THEME_METRIC( "Layout", "FieldNumberEm" );
         EditorChrome::sameLineIfFits( fieldWidth * 2.0f + ImGui::CalcTextSize( "x" ).x + ImGui::GetStyle().ItemSpacing.x * 2.0f );
         ImGui::SetNextItemWidth( fieldWidth );
-        bChanged |= EditorWidgets::inputInt( SW_WIDGET_ID( "##WindowWidth" ), &playOptions._windowWidth, 0, 0 );
+        bChanged |= EditorWidgets::inputInt( SW_WIDGET_ID( "##WindowWidth" ), &playParams._windowWidth, 0, 0 );
         ImGui::SameLine();
         ImGui::TextUnformatted( "x" );
         ImGui::SameLine();
         ImGui::SetNextItemWidth( fieldWidth );
-        bChanged |= EditorWidgets::inputInt( SW_WIDGET_ID( "##WindowHeight" ), &playOptions._windowHeight, 0, 0 );
+        bChanged |= EditorWidgets::inputInt( SW_WIDGET_ID( "##WindowHeight" ), &playParams._windowHeight, 0, 0 );
         EditorWidgets::drawTooltip( SW_LOCKEY( "EditorMultiplayer", "WindowSize" ) );
         // 단추가 붙은 칸은 `measureStepperInput` 폭 — 숫자 칸 폭만 주면 숫자가 몇 픽셀로 눌려 ':' 만 보였다(uiaudit 31). 이름표로 무엇을 세는지 밝힌다.
         const utf8* const pColumns     = SW_LOCKEY( "EditorMultiplayer", "WindowColumnsLabel" );
@@ -164,49 +164,49 @@ namespace sw::editor
         ImGui::TextUnformatted( pColumns );
         ImGui::SameLine();
         ImGui::SetNextItemWidth( stepperWidth );
-        bChanged |= EditorWidgets::inputInt( SW_WIDGET_ID( "##WindowColumns" ), &playOptions._windowColumnCount, 1, 1 );
+        bChanged |= EditorWidgets::inputInt( SW_WIDGET_ID( "##WindowColumns" ), &playParams._windowColumnCount, 1, 1 );
         EditorWidgets::drawTooltip( SW_LOCKEY( "EditorMultiplayer", "WindowColumns" ) );
         // 범위 밖 값(입력 · 프리셋)은 그리는 프레임마다 맞춘다 — 맞춘 값도 구성으로 돌려준다.
-        const int32 width   = MathUtil::clamp( playOptions._windowWidth, MultiplayerSessionTabInternal::kMinWindowSide, MultiplayerSessionTabInternal::kMaxWindowSide );
-        const int32 height  = MathUtil::clamp( playOptions._windowHeight, MultiplayerSessionTabInternal::kMinWindowSide, MultiplayerSessionTabInternal::kMaxWindowSide );
-        const int32 columns = MathUtil::clamp( playOptions._windowColumnCount, 1, EditorNetPlayParams::kMaxPlayerCount );
-        bChanged |= width != playOptions._windowWidth || height != playOptions._windowHeight || columns != playOptions._windowColumnCount;
-        playOptions._windowWidth       = width;
-        playOptions._windowHeight      = height;
-        playOptions._windowColumnCount = columns;
+        const int32 width   = MathUtil::clamp( playParams._windowWidth, MultiplayerSessionTabInternal::kMinWindowSide, MultiplayerSessionTabInternal::kMaxWindowSide );
+        const int32 height  = MathUtil::clamp( playParams._windowHeight, MultiplayerSessionTabInternal::kMinWindowSide, MultiplayerSessionTabInternal::kMaxWindowSide );
+        const int32 columns = MathUtil::clamp( playParams._windowColumnCount, 1, EditorNetPlayParams::kMaxPlayerCount );
+        bChanged |= width != playParams._windowWidth || height != playParams._windowHeight || columns != playParams._windowColumnCount;
+        playParams._windowWidth       = width;
+        playParams._windowHeight      = height;
+        playParams._windowColumnCount = columns;
         return bChanged;
     }
 
     void MultiplayerSessionTab::drawControls( MultiplayerSessionViewModel& viewModel, const MultiplayerSessionViewState& state )
     {
-        _playOptions                     = state._playOptions;
-        EditorNetPlayParams& playOptions = _playOptions;
-        const bool           bRunning    = state._bRunning != SW_FALSE;
-        bool                 bChanged    = EditorNetModeCombo::draw( playOptions, bRunning, "multiplayer.netMode" ); // 바뀐 구성은 다음 Play 에 쓰인다
+        _playParams                     = state._playParams;
+        EditorNetPlayParams& playParams = _playParams;
+        const bool           bRunning   = state._bRunning != SW_FALSE;
+        bool                 bChanged   = EditorNetModeCombo::draw( playParams, bRunning, "multiplayer.netMode" ); // 바뀐 구성은 다음 Play 에 쓰인다
         EditorChrome::sameLineIfFits( EditorChrome::measureCheckbox( SW_LOCKEY( "EdLabel", "RecordTraces" ) ) );
         {
             const EditorChromeScope disabledScope = EditorChrome::beginDisabled( bRunning );
-            bChanged |= EditorWidgets::drawToggle( { EditorToggleShape::Checkbox, SW_LOCKEY( "EdLabel", "RecordTraces" ), &playOptions._bRecordTraces } );
+            bChanged |= EditorWidgets::drawToggle( { EditorToggleShape::Checkbox, SW_LOCKEY( "EdLabel", "RecordTraces" ), &playParams._bRecordTraces } );
             EditorWidgets::drawTooltip( SW_LOCKEY( "EditorMultiplayer", "RecordTraces" ) );
             EditorChrome::sameLineIfFits( EditorChrome::measureCheckbox( SW_LOCKEY( "EditorMultiplayer", "ArrangeWindowsLabel" ) ) );
             bChanged |= drawWindowLayout();
             // 프리셋을 고르면 구성이 통째로 바뀐다 — 편집 칸은 늘 구성을 따른다(입력은 아래에서 곧바로 구성에 쓰므로 같은 글이다).
-            if ( ( _clientArguments == playOptions._clientArguments.c_str() ) == false )
-                _clientArguments = playOptions._clientArguments.c_str();
+            if ( ( _clientArguments == playParams._clientArguments.c_str() ) == false )
+                _clientArguments = playParams._clientArguments.c_str();
             ImGui::SetNextItemWidth( -1.0f );
             if ( EditorWidgets::inputTextWithHint( SW_WIDGET_ID( "##ClientArguments" ), SW_LOCKEY( "EditorMultiplayer", "ClientArgumentsHint" ), _clientArguments.data(), _clientArguments.capacity() ) )
             {
-                playOptions._clientArguments = _clientArguments.c_str();
-                bChanged                     = true;
+                playParams._clientArguments = _clientArguments.c_str();
+                bChanged                    = true;
             }
         }
         if ( bChanged )
-            viewModel.setPlayOptions( playOptions );
+            viewModel.setPlayParams( playParams );
 
         if ( bRunning == false )
         {
             {
-                const EditorChromeScope disabledScope = EditorChrome::beginDisabled( playOptions._mode == EditorNetMode::Standalone || state._bStopping != SW_FALSE ); // 앞 세션을 거두는 동안은 `start` 가 거절한다
+                const EditorChromeScope disabledScope = EditorChrome::beginDisabled( playParams._mode == EditorNetMode::Standalone || state._bStopping != SW_FALSE ); // 앞 세션을 거두는 동안은 `start` 가 거절한다
                 if ( EditorWidgets::drawButton( { EditorButtonShape::Text, EditorThemeUtil::makeIconLabel( SW_EDITOR_ICON( "Play" ), SW_LOCKEY( "EdVerb", "Play" ), "Play" ) } ) )
                     viewModel.start(); // 실패 이유는 세션이 로그에 남긴다
                 EditorAutomationMarks::record( "multiplayer.play" );

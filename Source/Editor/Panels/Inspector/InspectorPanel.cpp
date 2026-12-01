@@ -121,9 +121,9 @@ namespace sw::editor
                 EditorWidgets::drawEmptyHint( SW_LOCKEY( "EdCommon", "NothingSelected" ) );
                 return;
             }
-            case InspectorContent::ImportOptions:
+            case InspectorContent::ImportParams:
             {
-                drawImportOptions();
+                drawImportParams();
                 return;
             }
             case InspectorContent::NoActiveScene:
@@ -236,17 +236,17 @@ namespace sw::editor
         ImGui::Spacing();
     }
 
-    void InspectorPanel::drawImportOptions()
+    void InspectorPanel::drawImportParams()
     {
-        InspectorImportEditModel& importOptions = _viewModel.editImportOptions();
-        ImGui::TextUnformatted( importOptions.getAssetID().c_str() );
+        InspectorImportEditModel& importParams = _viewModel.editImportParams();
+        ImGui::TextUnformatted( importParams.getAssetID().c_str() );
         ImGui::SeparatorText( SW_LOCKEY( "EditorInspector", "ImportSettings" ) );
         // 출처 줄: 맞은 폴더 규칙 이름, 없으면 기본값. 강조색은 쓰지 않는다 — 예외 칸만 값 옆의 글로 가른다(app-screens: 색은 데이터 · 선택에만).
         ImGui::TextDisabled( "%s", SW_LOCKEY( "EditorInspector", "ImportRule" ) );
         ImGui::SameLine();
-        ImGui::TextUnformatted( importOptions.getRuleName().empty() ? SW_LOCKEY( "EditorInspector", "ImportDefaultRule" ) : importOptions.getRuleName().c_str() );
-        if ( importOptions.getError().empty() == false )
-            ImGui::TextWrapped( "%s", importOptions.getError().c_str() );
+        ImGui::TextUnformatted( importParams.getRuleName().empty() ? SW_LOCKEY( "EditorInspector", "ImportDefaultRule" ) : importParams.getRuleName().c_str() );
+        if ( importParams.getError().empty() == false )
+            ImGui::TextWrapped( "%s", importParams.getError().c_str() );
         EditorAutomationMarks::record( "inspector.import" );
 
         // 고치기는 행을 다 그린 뒤 한 번 — 쓰기가 서술을 다시 읽게 해 행 목록이 바뀐다.
@@ -262,7 +262,7 @@ namespace sw::editor
         },
                                                                        ImGuiTableFlags_SizingStretchProp | ImGuiTableFlags_RowBg ) )
         {
-            for ( const InspectorImportRow& row : importOptions.getRows() )
+            for ( const InspectorImportRow& row : importParams.getRows() )
             {
                 const EditorIDScope idScope( row._key.c_str() );
                 ImGui::TableNextRow();
@@ -313,9 +313,9 @@ namespace sw::editor
             _importEditKey.clear();
             // 지면 모델이 이유를 `getError` 에 둔다 — 다음 프레임에 위 줄로 보인다.
             if ( bPendingRevert )
-                (void)importOptions.clearOverride( pendingKey );
+                (void)importParams.clearOverride( pendingKey );
             else
-                (void)importOptions.setOverride( pendingKey, pendingValue );
+                (void)importParams.setOverride( pendingKey, pendingValue );
         }
     }
 

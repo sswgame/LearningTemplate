@@ -641,7 +641,7 @@ namespace sw
         markDescendantsDirty();
     }
 
-    void SceneComponent::syncAttachSerializeProperties( const ObjectSaveParams& options ) const
+    void SceneComponent::syncAttachSerializeProperties( const ObjectSaveParams& params ) const
     {
         _attachOwner     = {};
         _attachOwnerID   = 0;
@@ -653,9 +653,9 @@ namespace sw
             if ( _unresolvedAttach == nullptr )
                 return;
             const SceneAttachReference& kept           = *_unresolvedAttach;
-            const ObjectIDSpace         writtenIDSpace = ( options._pSavedIDMap != nullptr ) ? ObjectIDSpace::Saved : ObjectIDSpace::Live;
+            const ObjectIDSpace         writtenIDSpace = ( params._pSavedIDMap != nullptr ) ? ObjectIDSpace::Saved : ObjectIDSpace::Live;
             const bool                  bExternal      = kept._ownerName.empty() == false || kept._ownerID != 0;
-            if ( bExternal && options._bOmitExternalParent )
+            if ( bExternal && params._bOmitExternalParent )
                 return;
             _attachOwner     = kept._ownerName;
             _attachOwnerID   = ( kept._idSpace == writtenIDSpace ) ? kept._ownerID : 0;
@@ -678,21 +678,21 @@ namespace sw
             _attachComponent = hashed_string( parentKey.c_str() );
             return;
         }
-        if ( options._bOmitExternalParent || ( options._omitAttachToObjectID != 0 && pParentOwner->getObjectID() == options._omitAttachToObjectID ) )
+        if ( params._bOmitExternalParent || ( params._omitAttachToObjectID != 0 && pParentOwner->getObjectID() == params._omitAttachToObjectID ) )
             return;
 
         // 부모 id 를 저장할 id 로 옮긴다 — 핸들 PROPERTY 와 같은 규칙 하나(`ObjectSaveParams::getSavedObjectID`).
         _attachOwner = pParentOwner->getName();
-        if ( options._attachOwnerNamePrefix.empty() == false )
+        if ( params._attachOwnerNamePrefix.empty() == false )
         {
             const string_view ownerName = _attachOwner.view();
-            if ( ownerName.substr( 0, options._attachOwnerNamePrefix.size() ) == options._attachOwnerNamePrefix )
+            if ( ownerName.substr( 0, params._attachOwnerNamePrefix.size() ) == params._attachOwnerNamePrefix )
             {
-                const string_view inner = ownerName.substr( options._attachOwnerNamePrefix.size() );
+                const string_view inner = ownerName.substr( params._attachOwnerNamePrefix.size() );
                 _attachOwner            = hashed_string( inner.data(), static_cast<uint32>( inner.size() ) );
             }
         }
-        _attachOwnerID   = options.getSavedObjectID( pParentOwner->getObjectID() );
+        _attachOwnerID   = params.getSavedObjectID( pParentOwner->getObjectID() );
         _attachComponent = hashed_string( parentKey.c_str() );
     }
 

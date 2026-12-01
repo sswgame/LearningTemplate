@@ -36,7 +36,7 @@ namespace sw::test
     /** @brief @p scenario 의 `requiresModule` 이 모두 켜졌으면 true 입니다 — 실행기(`AutomationRunner::skipIfThisBuildCannotRun`)와 같은 판정이다. 호스트가 없으면(nullptr) 꺼짐으로 본다. */
     inline bool isEveryRequiredModuleActive( const AutomationScenario& scenario, const ModuleLoaderSubsystem* pModuleLoader )
     {
-        for ( const string& moduleName : scenario.getTestOptions()._listRequiredModule )
+        for ( const string& moduleName : scenario.getTestParams()._listRequiredModule )
         {
             if ( pModuleLoader == nullptr || pModuleLoader->isModuleActive( moduleName ) == false )
                 return false;

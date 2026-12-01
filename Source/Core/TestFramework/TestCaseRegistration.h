@@ -75,7 +75,7 @@ namespace sw::test
         TestFunction        _pfnRun{};
         const utf8*         _pFile{}; ///< 케이스를 정의한 파일(스냅숏 폴더가 그 옆 `Snapshots/` 이다)
         int32               _line{};
-        TestCaseParams      _options{};
+        TestCaseParams      _params{};
         TestIndexedFunction _pfnRunIndexed{ nullptr }; ///< 매개변수 케이스면 `_pfnRun` 대신 이것을 `_index` 로 부른다
         size_t              _index{ 0 };
         bool                _bChildRole{ false };                    ///< 자식 역할(`SW_TEST_CHILD_ROLE`) — 평소 실행 · 목록 · 케이스 수에서 빠지고 `--test-child-role` 로만 돈다
@@ -124,7 +124,7 @@ namespace sw::test
     struct SW_API TestCaseEachRegistrar
     {
         TestCaseEachRegistrar( const utf8* pBaseName, size_t count, TestIndexedFunction pfnRun, TestParamNameFunction pfnName, const utf8* pFile, int32 line,
-                               const TestCaseParams& options );
+                               const TestCaseParams& params );
         ~TestCaseEachRegistrar();
         TestCaseEachRegistrar( const TestCaseEachRegistrar& )            = delete;
         TestCaseEachRegistrar& operator=( const TestCaseEachRegistrar& ) = delete;

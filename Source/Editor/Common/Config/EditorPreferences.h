@@ -115,7 +115,7 @@ namespace sw::editor
 {
     /**
      * @brief 진단 — 단언 대화상자(Windows Debug 대화형 실행에서 App 이 건다)를 띄울지와 "이 자리 늘 무시" 를 기억할지입니다.
-     * @details 값은 `EditorAssertDevCommands.cpp` 가 바뀔 때마다 Core 의 대화상자 설정(`internal::setAssertDialogOptions`)에 입힌다. 환경설정을 읽기 전의
+     * @details 값은 `EditorAssertDevCommands.cpp` 가 바뀔 때마다 Core 의 대화상자 설정(`internal::setAssertDialogParams`)에 입힌다. 환경설정을 읽기 전의
      *          초기화 구간은 Core 의 기본값(둘 다 켬)으로 돈다. 자동 실행(-scenario · -unattended)은 대화상자를 걸지 않으므로 이 값과 상관없이 멈춘다.
      */
     REFLECT()

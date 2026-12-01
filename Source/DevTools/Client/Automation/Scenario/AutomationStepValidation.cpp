@@ -159,7 +159,7 @@ namespace sw
     {
         if ( scenario.getInputMode() == VirtualInputMode::Mixed )
             return {};
-        if ( scenario.getTestOptions()._bRequiresForeground )
+        if ( scenario.getTestParams()._bRequiresForeground )
         {
             return unexpected( Error{ ErrorKind::InvalidArgument,
                                       "requireForeground=\"true\" takes the OS foreground (desktop-global state), so the scenario must declare input=\"mixed\" and run alone in the Desktop suite" } );

@@ -901,47 +901,47 @@ namespace sw
         _impl->_currentParent = _impl->_listNodeStack.back();
     }
 
-    string XMLSerializer::serialize( const void* pInstance, const TypeInfo& typeInfo, const SerializeWriteParams& options, const SerializeContext& context )
+    string XMLSerializer::serialize( const void* pInstance, const TypeInfo& typeInfo, const SerializeWriteParams& params, const SerializeContext& context )
     {
-        if ( options.getUnknown() != nullptr )
+        if ( params.getUnknown() != nullptr )
         {
             SW_LOG_ERROR_ID( "XMLSerializer.KeptUnknownNotWritable", "%#: kept unknown fields are written only by BinarySerializer - the object is not written", typeInfo._name.c_str() );
             return {};
         }
         XMLDocumentBackend backend;
         backend.initializeXMLSerialization( typeInfo._name.c_str() );
-        if ( options.hasVersionHeader() )
+        if ( params.hasVersionHeader() )
         {
-            const string verStr = to_string( options.getVersion() );
+            const string verStr = to_string( params.getVersion() );
             backend.writeAttribute( kSchemaVersionKey, verStr.c_str() );
         }
         XMLSerializerInternal::writeXMLProperties( ObjectAddress{ pInstance }, typeInfo, backend, context );
         return backend.endSerialize();
     }
 
-    SerializeRead XMLSerializer::deserialize( void* pInstance, const TypeInfo& typeInfo, string_view xmlStr, const SerializeReadParams& options, const SerializeContext& context )
+    SerializeRead XMLSerializer::deserialize( void* pInstance, const TypeInfo& typeInfo, string_view xmlStr, const SerializeReadParams& params, const SerializeContext& context )
     {
         // 무효 루트(구문 오류 · 다른 이름)도 요소 판으로 넘긴다. 엄격 읽기는 거기서 어느 글인지를 더해 알린다(`Serialization.NotRead`).
         XMLDocument   document;
         const XMLNode root = xmlStr.empty() || document.parse( xmlStr ) == false ? XMLNode{} : findDocumentRoot( document, typeInfo );
-        return deserialize( pInstance, typeInfo, root, options, context );
+        return deserialize( pInstance, typeInfo, root, params, context );
     }
 
-    SerializeRead XMLSerializer::deserialize( void* pInstance, const TypeInfo& typeInfo, const XMLNode& element, const SerializeReadParams& options,
+    SerializeRead XMLSerializer::deserialize( void* pInstance, const TypeInfo& typeInfo, const XMLNode& element, const SerializeReadParams& params,
                                               const SerializeContext& context )
     {
-        if ( options.hasVersionHeader() )
+        if ( params.hasVersionHeader() )
         {
             // 절차는 세 형식이 공통이다(`runPayloadVersionedRead`). 판은 루트 속성 `_schemaVersion` 이다.
-            return runPayloadVersionedRead( MutableObjectAddress{ pInstance }, typeInfo, options,
+            return runPayloadVersionedRead( MutableObjectAddress{ pInstance }, typeInfo, params,
                                             SW_DELEGATE_LAMBDA( PayloadSoftReadFn,
                                                                 [&]( const MutableObjectAddress target, const TypeInfo& targetType, vector<SchemaOrphanValue>& listOrphan, uint32& outVersion )
             {
                 return XMLSerializerInternal::readElementSoft( element, target.get(), targetType, &listOrphan, &outVersion, context );
             } ) );
         }
-        if ( options.getStrictness() == ReadStrictness::Soft )
-            return { XMLSerializerInternal::readElementSoft( element, pInstance, typeInfo, options.getOrphanOutput(), nullptr, context ), 0 };
+        if ( params.getStrictness() == ReadStrictness::Soft )
+            return { XMLSerializerInternal::readElementSoft( element, pInstance, typeInfo, params.getOrphanOutput(), nullptr, context ), 0 };
 
         vector<SchemaOrphanValue> listOrphan;
         const SerializeReadResult result = XMLSerializerInternal::readElementSoft( element, pInstance, typeInfo, &listOrphan, nullptr, context );
@@ -949,7 +949,7 @@ namespace sw
         vector<string> listMissing;
         if ( result != SerializeReadResult::NotParsed )
             collectMissingRequired( element, typeInfo, listMissing );
-        return { StrictRead( typeInfo, result, std::move( listOrphan ), std::move( listMissing ) ).reportResult( options.getSourceName() ), 0 };
+        return { StrictRead( typeInfo, result, std::move( listOrphan ), std::move( listMissing ) ).reportResult( params.getSourceName() ), 0 };
     }
 
     XMLNode XMLSerializer::findDocumentRoot( const XMLDocument& document, const TypeInfo& typeInfo )
@@ -1017,13 +1017,13 @@ namespace sw
         }
     }
 
-    bool XMLSerializer::saveToFile( const AbsolutePath& absPath, const void* pInstance, const TypeInfo& typeInfo, const SerializeWriteParams& options,
+    bool XMLSerializer::saveToFile( const AbsolutePath& absPath, const void* pInstance, const TypeInfo& typeInfo, const SerializeWriteParams& params,
                                     const SerializeContext& context )
     {
         if ( absPath.empty() )
             return false;
         // 직렬화가 글을 못 만들면 빈 글이다 - 그대로 쓰면 있던 파일이 비워진다.
-        const string text = serialize( pInstance, typeInfo, options, context );
+        const string text = serialize( pInstance, typeInfo, params, context );
         if ( text.empty() )
         {
             SW_LOG_ERROR_ID( "Serialization.EmptyOutput", "Serializing %# produced no XML - %# was not written", typeInfo._name.c_str(), absPath.c_str() );
@@ -1032,7 +1032,7 @@ namespace sw
         // 빈 칸을 뺐을 수 있다(`SkipIfEmpty`) — 같은 객체를 빈 칸까지 쓴 짝을 함께 넘긴다.
         SerializeContext completeContext = context;
         completeContext.setWriteEmptyValues( true );
-        const string completeText = serialize( pInstance, typeInfo, options, completeContext );
+        const string completeText = serialize( pInstance, typeInfo, params, completeContext );
         return AssetComposer::saveText( absPath, AssetSaveText::makeWithComplete( text, completeText ) );
     }
 

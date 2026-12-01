@@ -219,18 +219,18 @@ namespace sw
         }
     }
 
-    uint64 OnlineServiceClient::sendRequest( uint16 method, const BitWriter& body, const OnlineRequestParams& options, const OnlineResponseDelegate& onResponse )
+    uint64 OnlineServiceClient::sendRequest( uint16 method, const BitWriter& body, const OnlineRequestParams& params, const OnlineResponseDelegate& onResponse )
     {
         QueuedCall call;
         call._bodyBytes.assign( body.getBytes().data(), static_cast<size_t>( body.getByteCount() ) );
-        call._options = options;
-        if ( call._options._traceID.isValid() == false )
-            call._options._traceID = LogContext::getCurrent()._traceID; // Hello 전에 모았다 보내도 부른 쪽의 추적 id 로
+        call._params = params;
+        if ( call._params._traceID.isValid() == false )
+            call._params._traceID = LogContext::getCurrent()._traceID; // Hello 전에 모았다 보내도 부른 쪽의 추적 id 로
         call._onResponse       = onResponse;
         call._requestID        = _requestIDAllocator.allocate();
-        call._deadline         = _now + options._timeout;
+        call._deadline         = _now + params._timeout;
         call._method           = method;
-        call._kind             = options._kind;
+        call._kind             = params._kind;
         const uint64 requestID = call._requestID;
         if ( _bInitialized == SW_FALSE || isStopped() )
         {
@@ -376,19 +376,19 @@ namespace sw
         vector<uint8> helloBytes;
         ByteOrderCodec::appendUint64( helloBytes, _schemaHash );
         helloBytes.insert( helloBytes.end(), rest.getBytes().begin(), rest.getBytes().begin() + rest.getByteCount() );
-        NetRequestParams options;
-        options._timeout = OnlineServiceClientInternal::kHelloTimeout;
-        (void)_pRequestClient->sendRequest( _connection, OnlineHostMethod::kHello, helloBytes.data(), static_cast<int32>( helloBytes.size() ), options,
+        NetRequestParams params;
+        params._timeout = OnlineServiceClientInternal::kHelloTimeout;
+        (void)_pRequestClient->sendRequest( _connection, OnlineHostMethod::kHello, helloBytes.data(), static_cast<int32>( helloBytes.size() ), params,
                                             SW_DELEGATE_METHOD( Delegate<void( const NetResponse& )>, &OnlineServiceClient::onHelloResponse, this ) );
     }
 
     void OnlineServiceClient::sendQueuedCall( QueuedCall&& call )
     {
-        NetRequestParams options  = call._options;
-        options._timeout          = MathUtil::max( Duration::fromMilliseconds( 1 ), call._deadline - _now );
+        NetRequestParams params   = call._params;
+        params._timeout           = MathUtil::max( Duration::fromMilliseconds( 1 ), call._deadline - _now );
         _pSendingCall             = &call;
         const uint64 netRequestID = _pRequestClient->sendRequest( _connection, call._method, call._bodyBytes.data(), static_cast<int32>( call._bodyBytes.size() ),
-                                                                  options, SW_DELEGATE_METHOD( Delegate<void( const NetResponse& )>, &OnlineServiceClient::onNetResponse, this ) );
+                                                                  params, SW_DELEGATE_METHOD( Delegate<void( const NetResponse& )>, &OnlineServiceClient::onNetResponse, this ) );
         _pSendingCall             = nullptr;
         if ( netRequestID == 0 )
             return;
@@ -520,7 +520,7 @@ namespace sw
             return false;
         const uint16 errorCode   = ByteReader( response._pBody, static_cast<size_t>( response._bodySize ) ).readUint16();
         const bool   bNotApplied = errorCode == OnlineError::kBusy || errorCode == OnlineError::kRateLimited;
-        const bool   bKeyed      = errorCode == OnlineError::kUnavailable && inoutCall._options._idempotencyKey.isValid(); // 적용됐는지 모르므로 멱등 키가 있어야 같은 결과를 받는다
+        const bool   bKeyed      = errorCode == OnlineError::kUnavailable && inoutCall._params._idempotencyKey.isValid(); // 적용됐는지 모르므로 멱등 키가 있어야 같은 결과를 받는다
         if ( bNotApplied == false && bKeyed == false )
             return false;
         if ( inoutCall._retryCount == 0 )

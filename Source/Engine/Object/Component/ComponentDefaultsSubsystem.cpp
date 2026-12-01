@@ -236,9 +236,9 @@ namespace sw
     {
         const TypeRegistry& registry = engine::getSubsystem<TypeRegistry>();
         // 단계(타입 하나)의 노드는 그 타입이 선언한 칸만 푼다 — 기반 칸은 기반 단계의 노드가 먼저 푼다(`apply` 가 루트 → 파생 순으로 얹는다).
-        ReflectVisitParams options;
-        options._bWithBase = SW_FALSE;
-        const ReflectPropertyVisitor propertyVisitor{ registry, options };
+        ReflectVisitParams params;
+        params._bWithBase = SW_FALSE;
+        const ReflectPropertyVisitor propertyVisitor{ registry, params };
         (void)propertyVisitor.visitProperties( typeInfo, static_cast<const void*>( nullptr ), [&]( const ReflectVisitConstField& field )
         {
             const PropertyInfo& prop      = field._property;

@@ -46,7 +46,7 @@ namespace sw
 {
     namespace
     {
-        /** @brief 명령줄 인자입니다(`LoadBotModuleEntryInternal::readOptions` 가 `CommandLine` 으로 읽는다). 경로는 모두 기동 때 절대화된 것이다. */
+        /** @brief 명령줄 인자입니다(`LoadBotModuleEntryInternal::readParams` 가 `CommandLine` 으로 읽는다). 경로는 모두 기동 때 절대화된 것이다. */
         struct LoadBotParams
         {
             AbsolutePath _scenarioPath{};     ///< `--scenario=<json>` — 단계 나무(필수)
@@ -73,7 +73,7 @@ namespace sw
              * @details 경로 인자는 `CommandLineDiskPath` 라 받을 때 기동 폴더 기준으로 한 번 절대화되고 비면 거절된다. 값 없는 `--tls` 도 그래서 거절된다
              *          (받아 주면 값 없는 `--tls` 가 개발용 인증서를 신뢰한다). 틀린 인자는 모두 모아 여러 줄 글(쓰는 법 포함)로 돌려준다. 길이가 정해지지 않아 오류 형식이 글이다.
              */
-            [[nodiscard]] static expected<LoadBotParams, string> readOptions( int32 argc, utf8* argv[] )
+            [[nodiscard]] static expected<LoadBotParams, string> readParams( int32 argc, utf8* argv[] )
             {
                 const optional<AbsolutePath> baseDirectory = AbsolutePath::tryMake( FileUtil::getCurrentPath().str() );
                 if ( baseDirectory.has_value() == false )
@@ -102,37 +102,37 @@ namespace sw
                     return unexpected( string( usage.view() ) );
                 }
 
-                LoadBotParams options;
-                (void)commandLine.getArgument( "scenario", options._scenarioPath );
-                (void)commandLine.getArgument( "load", options._loadPath );
-                (void)commandLine.getArgument( "online-config", options._onlineConfigPath );
-                (void)commandLine.getArgument( "store-config", options._storeConfigPath );
-                (void)commandLine.getArgument( "report", options._reportPath );
-                (void)commandLine.getArgument( "tls", options._tlsTrustFile );
-                (void)commandLine.getArgument( "server", options._serverAddress );
-                (void)commandLine.getArgument( "game", options._gameAddress );
-                (void)commandLine.getArgument( "max-error-percent", options._maxErrorPercent );
+                LoadBotParams params;
+                (void)commandLine.getArgument( "scenario", params._scenarioPath );
+                (void)commandLine.getArgument( "load", params._loadPath );
+                (void)commandLine.getArgument( "online-config", params._onlineConfigPath );
+                (void)commandLine.getArgument( "store-config", params._storeConfigPath );
+                (void)commandLine.getArgument( "report", params._reportPath );
+                (void)commandLine.getArgument( "tls", params._tlsTrustFile );
+                (void)commandLine.getArgument( "server", params._serverAddress );
+                (void)commandLine.getArgument( "game", params._gameAddress );
+                (void)commandLine.getArgument( "max-error-percent", params._maxErrorPercent );
                 bool bLightHash = false;
                 (void)commandLine.getArgument( "light-hash", bLightHash );
-                options._bLightHash = bLightHash ? SW_TRUE : SW_FALSE;
+                params._bLightHash = bLightHash ? SW_TRUE : SW_FALSE;
                 if ( commandLine.isArgumentProvided( "local-server" ) )
-                    (void)commandLine.getArgument( "local-server", options._localServerPort );
+                    (void)commandLine.getArgument( "local-server", params._localServerPort );
 
-                const bool bLocalServer          = options._localServerPort >= 0;
-                const bool bNoTarget             = options._serverAddress.empty() && bLocalServer == false;
-                const bool bTwoTarget            = options._serverAddress.empty() == false && bLocalServer;
-                const bool bInvalidTargetOptions = options._scenarioPath.empty() || options._loadPath.empty() || bNoTarget || bTwoTarget;
-                if ( bInvalidTargetOptions )
+                const bool bLocalServer   = params._localServerPort >= 0;
+                const bool bNoTarget      = params._serverAddress.empty() && bLocalServer == false;
+                const bool bTwoTarget     = params._serverAddress.empty() == false && bLocalServer;
+                const bool bInvalidTarget = params._scenarioPath.empty() || params._loadPath.empty() || bNoTarget || bTwoTarget;
+                if ( bInvalidTarget )
                     return unexpected( string( "need --scenario=<json>, --load=<.scenario.xml> and exactly one of --server=<ip:port> or --local-server=<port>" ) );
-                if ( options._localServerPort > constant::network::kMaxPort || options._maxErrorPercent < 0 )
+                if ( params._localServerPort > constant::network::kMaxPort || params._maxErrorPercent < 0 )
                     return unexpected( string( "--local-server port must be 0..65535 (0 = any free port) and --max-error-percent not negative" ) );
-                if ( bLocalServer && options._onlineConfigPath.empty() )
+                if ( bLocalServer && params._onlineConfigPath.empty() )
                     return unexpected( string( "--local-server needs --online-config=<LoadBot.online.json> (the kits and options the local server runs)" ) );
-                if ( bLocalServer && options._tlsTrustFile.empty() == false )
+                if ( bLocalServer && params._tlsTrustFile.empty() == false )
                     return unexpected( string( "--tls goes with --server (the local server listens in plaintext)" ) );
-                if ( bLocalServer == false && options._storeConfigPath.empty() == false )
+                if ( bLocalServer == false && params._storeConfigPath.empty() == false )
                     return unexpected( string( "--store-config goes with --local-server (a remote server has its own store)" ) );
-                return options;
+                return params;
             }
 
             /**
@@ -147,7 +147,7 @@ namespace sw
                 AutomationScenario declaration;
                 if ( const expected<void> parsed = declaration.parse( text, loadPath.str() ); parsed.has_value() == false )
                     return unexpected( Error{ ErrorKind::InvalidArgument, "the load declaration does not parse", parsed.error().message() }.appendDetail( parsed.error().detail() ) );
-                const AutomationLoad& load = declaration.getTestOptions()._load;
+                const AutomationLoad& load = declaration.getTestParams()._load;
                 if ( load._bDeclared == false || load._clientCount == 0 )
                     return unexpected( Error{ ErrorKind::InvalidArgument, "needs <Load clients=\"N\" rampUpSeconds=\"S\" durationSeconds=\"S\"/> with clients > 0", loadPath.str() } );
                 inoutScenario._botCount        = static_cast<int32>( load._clientCount );
@@ -175,18 +175,18 @@ namespace sw
             /** @brief 인자를 읽고 시나리오 · 서버 · 봇을 세워 끝까지 돌립니다. 종료 코드는 `LoadBotModuleEntry` 의 것입니다. */
             [[nodiscard]] static int32 run( int32 argc, utf8* argv[] )
             {
-                using Exit                                              = LoadBotModuleEntry;
-                const expected<LoadBotParams, string> readOptionsResult = readOptions( argc, argv );
-                if ( readOptionsResult.has_value() == false )
+                using Exit                                             = LoadBotModuleEntry;
+                const expected<LoadBotParams, string> readParamsResult = readParams( argc, argv );
+                if ( readParamsResult.has_value() == false )
                 {
-                    logLines( LogLevel::Error, readOptionsResult.error() );
+                    logLines( LogLevel::Error, readParamsResult.error() );
                     return Exit::kExitUsage;
                 }
-                const LoadBotParams& options      = *readOptionsResult;
-                const bool           bLocalServer = options._localServerPort >= 0;
+                const LoadBotParams& params       = *readParamsResult;
+                const bool           bLocalServer = params._localServerPort >= 0;
 
-                expected<LoadBotScenario> loadedScenario = LoadBotScenario::loadFromFile( options._scenarioPath );
-                const expected<void>      loaded         = loadedScenario.has_value() ? readLoad( options._loadPath, *loadedScenario ) : expected<void>( unexpected( loadedScenario.error() ) );
+                expected<LoadBotScenario> loadedScenario = LoadBotScenario::loadFromFile( params._scenarioPath );
+                const expected<void>      loaded         = loadedScenario.has_value() ? readLoad( params._loadPath, *loadedScenario ) : expected<void>( unexpected( loadedScenario.error() ) );
                 if ( loaded.has_value() == false )
                 {
                     SW_LOG_ERROR_ID( "OnlineLoadBot.OnlineLoadBot", "OnlineLoadBot: %#: %#", loaded.error().message(), loaded.error().detail() );
@@ -203,28 +203,28 @@ namespace sw
                 {
                     LoadBotLocalServerSettings serverSettings;
                     // 전용 서버의 `<이름>.online.json` 과 같은 로더로 읽는다(모르는 키 · 범위 밖 값은 오류).
-                    const ReadResult configRead = ConfigSubsystem::readConfigFile( serverSettings._config, options._onlineConfigPath );
+                    const ReadResult configRead = ConfigSubsystem::readConfigFile( serverSettings._config, params._onlineConfigPath );
                     if ( configRead != ReadResult::Read )
                     {
-                        SW_LOG_ERROR_ID( "OnlineLoadBot.OnlineLoadBotOnlineConfig", "OnlineLoadBot: online config '%#' is %#", options._onlineConfigPath.str(), configRead == ReadResult::Missing ? "missing" : "invalid" );
+                        SW_LOG_ERROR_ID( "OnlineLoadBot.OnlineLoadBotOnlineConfig", "OnlineLoadBot: online config '%#' is %#", params._onlineConfigPath.str(), configRead == ReadResult::Missing ? "missing" : "invalid" );
                         return Exit::kExitUsage;
                     }
-                    if ( options._storeConfigPath.empty() == false )
+                    if ( params._storeConfigPath.empty() == false )
                     {
                         // 전용 서버의 `<이름>.json` 과 같은 로더로 읽는다 — 저장소 · 캐시 항목과 비밀 환경 변수 이름만 쓴다
-                        const ReadResult storeRead = ConfigSubsystem::readConfigFile( storeConfig, options._storeConfigPath );
+                        const ReadResult storeRead = ConfigSubsystem::readConfigFile( storeConfig, params._storeConfigPath );
                         if ( storeRead != ReadResult::Read )
                         {
-                            SW_LOG_ERROR_ID( "OnlineLoadBot.OnlineLoadBotStoreConfig", "OnlineLoadBot: store config '%#' is %#", options._storeConfigPath.str(), storeRead == ReadResult::Missing ? "missing" : "invalid" );
+                            SW_LOG_ERROR_ID( "OnlineLoadBot.OnlineLoadBotStoreConfig", "OnlineLoadBot: store config '%#' is %#", params._storeConfigPath.str(), storeRead == ReadResult::Missing ? "missing" : "invalid" );
                             return Exit::kExitUsage;
                         }
                         serverSettings._pStoreConfig = &storeConfig;
                     }
                     serverTransport                    = StreamTransportFactory::createPlatformTransport();
-                    serverSettings._port               = static_cast<uint16>( options._localServerPort );
+                    serverSettings._port               = static_cast<uint16>( params._localServerPort );
                     serverSettings._region             = scenario._region;
                     serverSettings._maxConnections     = scenario._botCount + LoadBotRunner::kSpareConnectionCount;
-                    serverSettings._bLightPasswordHash = options._bLightHash;
+                    serverSettings._bLightPasswordHash = params._bLightHash;
                     serverSettings._pClock             = &serverClock;
                     const expected<void> started       = serverTransport != nullptr ? localServer.initialize( serverTransport.get(), serverSettings )
                                                                                     : expected<void>( unexpected( Error{ ErrorKind::ExternalFailure, "no platform stream transport" } ) );
@@ -236,22 +236,22 @@ namespace sw
                     // 포트 0 이면 OS 가 고른 포트다 — 받은 포트로 붙는다.
                     runnerSettings._serverAddress = NetAddress::makeLoopback( localServer.getListenPort() );
                 }
-                else if ( NetAddress::parse( options._serverAddress, kDefaultServerPort, runnerSettings._serverAddress ) == false )
+                else if ( NetAddress::parse( params._serverAddress, kDefaultServerPort, runnerSettings._serverAddress ) == false )
                 {
-                    SW_LOG_ERROR_ID( "OnlineLoadBot.OnlineLoadBotCannotReadServer", "OnlineLoadBot: cannot read server address '%#'", options._serverAddress );
+                    SW_LOG_ERROR_ID( "OnlineLoadBot.OnlineLoadBotCannotReadServer", "OnlineLoadBot: cannot read server address '%#'", params._serverAddress );
                     return Exit::kExitUsage;
                 }
 
-                if ( options._gameAddress.empty() == false && NetAddress::parse( options._gameAddress, 0, runnerSettings._gameAddress ) == false )
+                if ( params._gameAddress.empty() == false && NetAddress::parse( params._gameAddress, 0, runnerSettings._gameAddress ) == false )
                 {
-                    SW_LOG_ERROR_ID( "OnlineLoadBot.OnlineLoadBotCannotReadGame", "OnlineLoadBot: cannot read game address '%#' (--game=<ip:port>)", options._gameAddress );
+                    SW_LOG_ERROR_ID( "OnlineLoadBot.OnlineLoadBotCannotReadGame", "OnlineLoadBot: cannot read game address '%#' (--game=<ip:port>)", params._gameAddress );
                     return Exit::kExitUsage;
                 }
 
                 unique_ptr<ITLSContext> tlsContext;
-                if ( options._tlsTrustFile.empty() == false )
+                if ( params._tlsTrustFile.empty() == false )
                 {
-                    expected<unique_ptr<ITLSContext>> created = NetSecurity::createClientTLSContext( game::getSubsystem<INetSecurityProvider>(), options._tlsTrustFile.str(), "" );
+                    expected<unique_ptr<ITLSContext>> created = NetSecurity::createClientTLSContext( game::getSubsystem<INetSecurityProvider>(), params._tlsTrustFile.str(), "" );
                     if ( created.has_value() == false )
                     {
                         SW_LOG_ERROR_ID( "OnlineLoadBot.OnlineLoadBotTLSClientContext", "OnlineLoadBot: TLS client context failed: %# (%#)", created.error().message(), created.error().detail() );
@@ -296,15 +296,15 @@ namespace sw
                 const LoadBotMetrics& metrics = runner.getMetrics();
                 logLines( LogLevel::Info, metrics.formatTable( elapsed ) );
                 bool bReportFailed = false;
-                if ( options._reportPath.empty() == false )
+                if ( params._reportPath.empty() == false )
                 {
                     const expected<string> report = metrics.formatJSON( runner.getScenario(), elapsed );
                     if ( report.has_value() == false )
                         SW_LOG_ERROR_ID( "OnlineLoadBot.ReportNotWritable", "OnlineLoadBot: report could not be written as JSON: %# (%#)", report.error().message(), report.error().detail() );
-                    bReportFailed = report.has_value() == false || FileUtil::writeFile( options._reportPath, *report ).has_value() == false;
+                    bReportFailed = report.has_value() == false || FileUtil::writeFile( params._reportPath, *report ).has_value() == false;
                 }
                 if ( bReportFailed )
-                    SW_LOG_ERROR_ID( "OnlineLoadBot.OnlineLoadBotCannotWriteReport", "OnlineLoadBot: cannot write report '%#'", options._reportPath.str() );
+                    SW_LOG_ERROR_ID( "OnlineLoadBot.OnlineLoadBotCannotWriteReport", "OnlineLoadBot: cannot write report '%#'", params._reportPath.str() );
                 localServer.shutdown();
 
                 if ( bReportFailed )
@@ -317,9 +317,9 @@ namespace sw
                 }
                 const int64 completedCount = metrics.getTotalCompletedCount();
                 const int64 errorCount     = metrics.getTotalErrorCount();
-                const bool  bTooManyErrors = completedCount == 0 || errorCount * kPercentScale > completedCount * options._maxErrorPercent;
+                const bool  bTooManyErrors = completedCount == 0 || errorCount * kPercentScale > completedCount * params._maxErrorPercent;
                 if ( bTooManyErrors )
-                    SW_LOG_ERROR_ID( "OnlineLoadBot.OnlineLoadBotErrorsCompletedActions", "OnlineLoadBot: %# errors in %# completed actions - over the limit of %# percent", errorCount, completedCount, options._maxErrorPercent );
+                    SW_LOG_ERROR_ID( "OnlineLoadBot.OnlineLoadBotErrorsCompletedActions", "OnlineLoadBot: %# errors in %# completed actions - over the limit of %# percent", errorCount, completedCount, params._maxErrorPercent );
                 return bTooManyErrors ? Exit::kExitErrorRate : Exit::kExitOk;
             }
         };

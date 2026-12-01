@@ -33,7 +33,7 @@ namespace sw
         _frameSubscription.reset(); // 훅이 가리키는 이 객체보다 먼저 뗀다
     }
 
-    bool ScenarioPlayer::play( const AssetID& scenarioPath, const ScenarioPlayParams& options )
+    bool ScenarioPlayer::play( const AssetID& scenarioPath, const ScenarioPlayParams& params )
     {
         // 실행기는 입력 관리자의 가상 입력 칸 · 쓰기 입구를 하나씩 쓴다 — 테스트 실행 · 녹화 · 다른 재생과 겹쳐 돌지 않는다.
         const IAutomationRuntime* const pRuntime = engine::findSubsystem<IAutomationRuntime>();
@@ -42,12 +42,12 @@ namespace sw
             SW_LOG_WARNING_ID( "ScenarioPlayer.CannotPlayBusy", "[Scenario] cannot play '%#' - a scenario, playback or recording is already running", scenarioPath.c_str() );
             return false;
         }
-        _options = options;
-        _path    = scenarioPath;
-        if ( options._bFixedDelta )
+        _params = params;
+        _path   = scenarioPath;
+        if ( params._bFixedDelta )
             _previousFixedDelta = FrameTimeMode::current().getFixedFrameDelta();
         startRunner();
-        SW_LOG_INFO_ID( "ScenarioPlayer.Playing", "[Scenario] playing %#%#%#", scenarioPath.c_str(), options._loopMode == LoopMode::Loop ? " (loop)" : "", options._bStopOnHumanInput ? " (stops on input)" : "" );
+        SW_LOG_INFO_ID( "ScenarioPlayer.Playing", "[Scenario] playing %#%#%#", scenarioPath.c_str(), params._loopMode == LoopMode::Loop ? " (loop)" : "", params._bStopOnHumanInput ? " (stops on input)" : "" );
         return true;
     }
 
@@ -56,7 +56,7 @@ namespace sw
         _pRunner = make_unique<AutomationRunner>( _pLogPolicy ); // 행 감시를 켜지 않는다 — 재생은 프로세스를 끝내지 않는다
         _pRunner->startFromPath( _path, {} );
         _humanInputSerial = engine::getSubsystem<InputSubsystem>().getHumanInputSerial();
-        if ( _options._bFixedDelta && _pRunner->isActive() )
+        if ( _params._bFixedDelta && _pRunner->isActive() )
             setFixedFrameDelta( Duration::fromSeconds( _pRunner->getScenario().getFixedDelta() ) );
     }
 
@@ -79,10 +79,10 @@ namespace sw
         if ( _pRunner != nullptr )
             _pRunner->stop( "playback stopped" ); // 끝난 실행기면 아무것도 하지 않는다 — 가상 입력은 실행기가 뗀다
         _pRunner.reset();
-        if ( _options._bFixedDelta )
+        if ( _params._bFixedDelta )
             setFixedFrameDelta( _previousFixedDelta );
-        const ScenarioPlayFinishedDelegate onFinished = _options._onFinished;
-        _options                                      = ScenarioPlayParams{};
+        const ScenarioPlayFinishedDelegate onFinished = _params._onFinished;
+        _params                                       = ScenarioPlayParams{};
         SW_LOG_INFO_ID( "ScenarioPlayer.PlaybackEnded", "[Scenario] playback of %# ended (%#)", _path.c_str(),
                         end == ScenarioPlayEnd::Completed        ? "completed"
                         : end == ScenarioPlayEnd::Failed         ? "failed"
@@ -108,7 +108,7 @@ namespace sw
     {
         if ( context._pInput == nullptr || _pRunner == nullptr )
             return kEngineFrameRunning;
-        if ( _options._bStopOnHumanInput && context._pInput->getHumanInputSerial() != _humanInputSerial )
+        if ( _params._bStopOnHumanInput && context._pInput->getHumanInputSerial() != _humanInputSerial )
         {
             endPlayback( ScenarioPlayEnd::StoppedByHuman );
             return kEngineFrameRunning;
@@ -116,7 +116,7 @@ namespace sw
         const AutomationResult result = _pRunner->hasEnded() ? _pRunner->getResult() : _pRunner->onFrameEnd( *context._pInput );
         if ( result == AutomationResult::Running )
             return kEngineFrameRunning;
-        if ( result == AutomationResult::Passed && _options._loopMode == LoopMode::Loop )
+        if ( result == AutomationResult::Passed && _params._loopMode == LoopMode::Loop )
         {
             startRunner(); // 어트랙트 루프 — 처음부터 다시
             return kEngineFrameRunning;

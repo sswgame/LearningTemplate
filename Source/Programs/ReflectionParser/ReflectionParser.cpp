@@ -41,20 +41,20 @@ namespace sw
         struct ReflectionParserInternal
         {
             /** @brief 템플릿 디렉터리를 읽습니다. 두 모드 모두 필요합니다. */
-            [[nodiscard]] static bool loadTemplates( const ParserParams& options, ParserSession& session )
+            [[nodiscard]] static bool loadTemplates( const ParserParams& params, ParserSession& session )
             {
-                if ( session._emitTemplateStore.loadDirectory( options._emitTemplatesDir, sw::config::kExtReflectionTemplate ) )
+                if ( session._emitTemplateStore.loadDirectory( params._emitTemplatesDir, sw::config::kExtReflectionTemplate ) )
                     return true;
-                SW_LOG_ERROR_ID( "ReflectionParser.FailedLoad", "Failed to load %#: %#", cli::kEmitTemplates, options._emitTemplatesDir.str() );
+                SW_LOG_ERROR_ID( "ReflectionParser.FailedLoad", "Failed to load %#: %#", cli::kEmitTemplates, params._emitTemplatesDir.str() );
                 return false;
             }
 
             /** @brief 파싱에 쓰는 표를 채웁니다: builtins(필수). 애노테이션 키 표는 파서에 컴파일되어 있다(`PredefinedAnnotationField.xxx`). */
-            [[nodiscard]] static bool loadTables( const ParserParams& options, ParserSession& session )
+            [[nodiscard]] static bool loadTables( const ParserParams& params, ParserSession& session )
             {
-                if ( session.loadReflectBuiltins( options._builtinsPath ) == false )
+                if ( session.loadReflectBuiltins( params._builtinsPath ) == false )
                 {
-                    SW_LOG_ERROR_ID( "ReflectionParser.FailedLoad", "Failed to load %#: %#", cli::kBuiltins, options._builtinsPath.str() );
+                    SW_LOG_ERROR_ID( "ReflectionParser.FailedLoad", "Failed to load %#: %#", cli::kBuiltins, params._builtinsPath.str() );
                     return false;
                 }
                 return true;
@@ -81,13 +81,13 @@ int32 main( int32 argc, utf8* argv[] )
     sw::DataRaceReporter::install();
     const sw::LoggerScope loggerScope;
 
-    sw::ParserParams options;
-    if ( options.parse( argc, argv ) == false )
+    sw::ParserParams params;
+    if ( params.parse( argc, argv ) == false )
     {
         sw::ParserParams::printUsage();
         return 1;
     }
-    if ( options._bHelp )
+    if ( params._bHelp )
     {
         sw::ParserParams::printUsage();
         return 0;
@@ -95,18 +95,18 @@ int32 main( int32 argc, utf8* argv[] )
 
     // 파서 한 번 실행이 쓰는 설정과 표들이다. 여기가 소유자고, 아래로는 읽기만 하게 내려 준다.
     sw::ParserSession session;
-    session._bModuleLocal = options._bModuleLocal;
-    if ( sw::ReflectionParserInternal::loadTemplates( options, session ) == false )
+    session._bModuleLocal = params._bModuleLocal;
+    if ( sw::ReflectionParserInternal::loadTemplates( params, session ) == false )
         return 1;
 
     // ReflectBuiltins.gen.cpp 전용 모드 — clang 을 부르지 않아 설정을 읽지 않는다.
-    if ( options.isBuiltinsGenMode() )
-        return session.emitReflectBuiltinsGen( options._builtinsPath, options._emitBuiltinsGenPath, options._moduleName ) ? 0 : 1;
+    if ( params.isBuiltinsGenMode() )
+        return session.emitReflectBuiltinsGen( params._builtinsPath, params._emitBuiltinsGenPath, params._moduleName ) ? 0 : 1;
 
-    if ( session._config.load( options._configPath, options._listTargetArg, options._listTargetOption ) == false || sw::ReflectionParserInternal::loadTables( options, session ) == false )
+    if ( session._config.load( params._configPath, params._listTargetArg, params._listTargetOption ) == false || sw::ReflectionParserInternal::loadTables( params, session ) == false )
         return 1;
 
-    sw::ReflectionPipeline pipeline( options, session );
+    sw::ReflectionPipeline pipeline( params, session );
     const int32            errorCount = pipeline.run( timer.getElapsed() );
 
     [[maybe_unused]] const float32 elapsedMs = static_cast<float32>( timer.getElapsed().toSeconds() * static_cast<float64>( constant::time::kMillisecondsPerSecond ) );

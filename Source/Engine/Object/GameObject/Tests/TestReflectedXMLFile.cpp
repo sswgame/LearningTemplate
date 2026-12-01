@@ -37,10 +37,10 @@ SW_TEST_CASE( ReflectedXMLFileTest, FailedStrictReadKeepsTheDesc )
     desc._width                   = 1234.0f;
     desc._count                   = 7;
     string                 baseID = "kept/from/before.xml";
-    ReflectedXMLReadParams options;
-    options._pOutBaseID = &baseID;
+    ReflectedXMLReadParams params;
+    params._pOutBaseID = &baseID;
 
-    SW_EXPECT_FALSE( ReflectedXMLFile::loadDescFromDetachedText( "<ReflectedXMLFileTestDesc _width=\"800\" _noSuchKey=\"1\" _count=\"3\" />", "typo", desc, options ) );
+    SW_EXPECT_FALSE( ReflectedXMLFile::loadDescFromDetachedText( "<ReflectedXMLFileTestDesc _width=\"800\" _noSuchKey=\"1\" _count=\"3\" />", "typo", desc, params ) );
     SW_EXPECT_EQUAL( 1234.0f, desc._width );
     SW_EXPECT_EQUAL( 7, desc._count );
     SW_EXPECT_EQUAL( string( "kept/from/before.xml" ), baseID );

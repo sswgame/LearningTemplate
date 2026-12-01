@@ -293,7 +293,7 @@ namespace sw::editor
         Internal::sortAndEmit( listRow, outListColumn, sortColumn, order, nameFilter, filterText, outListRow );
     }
 
-    void MemoryViewModel::collectFilterOptions( vector<string>& outListOption ) const
+    void MemoryViewModel::collectFilterChoices( vector<string>& outListOption ) const
     {
         outListOption.clear();
         const MemorySheetSchema& schema = MemorySheetSchema::find( _sheet );
@@ -386,7 +386,7 @@ namespace sw::editor
             outState._listTagBar.push_back( MemoryTagBar{ listTag[index]->_listCell[0]._text, formatBytes( bytes ), fraction } );
         }
 
-        collectFilterOptions( outState._listFilterOption );
+        collectFilterChoices( outState._listFilterOption );
         if ( _filterIndex >= outState._listFilterOption.size() )
             _filterIndex = 0;
         outState._filterIndex        = _filterIndex;

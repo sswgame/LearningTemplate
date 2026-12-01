@@ -245,31 +245,31 @@ namespace sw
         return GeneratedFileUtil::getWriteTime( markerPath );
     }
 
-    uint64 IncrementalCheck::makeArgsHash( const ParserParams& options, const string_view libclangVersion )
+    uint64 IncrementalCheck::makeArgsHash( const ParserParams& params, const string_view libclangVersion )
     {
         Hasher hasher;
-        hasher.add( options._moduleName, TextCase::Exact ).add( options._bModuleLocal );
-        hasher.add( options._builtinsPath.str(), TextCase::Exact ).add( options._configPath.str(), TextCase::Exact ).add( options._emitTemplatesDir.str(), TextCase::Exact );
+        hasher.add( params._moduleName, TextCase::Exact ).add( params._bModuleLocal );
+        hasher.add( params._builtinsPath.str(), TextCase::Exact ).add( params._configPath.str(), TextCase::Exact ).add( params._emitTemplatesDir.str(), TextCase::Exact );
         // libclang 판이 바뀌면(LLVM 올림) 같은 헤더도 AST · 형식 철자가 달라질 수 있다 — 파서 실행 파일 시각만으로는 공유 라이브러리 교체를 모른다.
         hasher.add( libclangVersion, TextCase::Exact );
         // 목록은 개수부터 섞는다 — 인자가 다른 목록으로 옮겨 가도(`--include X` → `--target-arg X`) 같은 해시가 되지 않게.
-        hasher.addEach( options._listIncludePath, TextCase::Exact ).addEach( options._listTargetOption, TextCase::Exact ).addEach( options._listTargetArg, TextCase::Exact );
+        hasher.addEach( params._listIncludePath, TextCase::Exact ).addEach( params._listTargetOption, TextCase::Exact ).addEach( params._listTargetArg, TextCase::Exact );
         return hasher.finish();
     }
 
-    IncrementalCheck::IncrementalCheck( const ParserParams& options, const ParserConfig& config, const string_view libclangVersion )
+    IncrementalCheck::IncrementalCheck( const ParserParams& params, const ParserConfig& config, const string_view libclangVersion )
         : _newestToolWriteTime{ 0 }
-        , _argsHash{ makeArgsHash( options, libclangVersion ) }
+        , _argsHash{ makeArgsHash( params, libclangVersion ) }
     {
         vector<AbsolutePath> listToolFile;
         listToolFile.push_back( FileUtil::getExecutablePath() );
-        listToolFile.push_back( options._builtinsPath );
+        listToolFile.push_back( params._builtinsPath );
         for ( const AbsolutePath& configFile : config._listLoadedFile )
         {
             listToolFile.push_back( configFile );
         }
-        const bool bTemplateDir = options._emitTemplatesDir.empty() == false && FileUtil::isDirectory( options._emitTemplatesDir );
-        const bool bListFailed  = bTemplateDir && FileUtil::collectFiles( options._emitTemplatesDir, sw::config::kExtReflectionTemplate, listToolFile, ScanDepth::TopOnly ) == false;
+        const bool bTemplateDir = params._emitTemplatesDir.empty() == false && FileUtil::isDirectory( params._emitTemplatesDir );
+        const bool bListFailed  = bTemplateDir && FileUtil::collectFiles( params._emitTemplatesDir, sw::config::kExtReflectionTemplate, listToolFile, ScanDepth::TopOnly ) == false;
 
         for ( const AbsolutePath& toolFile : listToolFile )
         {

@@ -171,7 +171,7 @@ namespace sw::editor
     InspectorViewModel::InspectorViewModel()
         : _favorites{ PropertyGridFavorites::kPropertyFileName }
         , _actionFavorites{ PropertyGridFavorites::kActionFileName }
-        , _importOptions{}
+        , _importParams{}
         , _pMultiEdit{ make_unique<MultiEdit>() }
         , _presetJob{}
         , _listPresetFile{}
@@ -263,8 +263,8 @@ namespace sw::editor
             {
                 // 오브젝트가 없고 고른 에셋이 임포트 원본이면 그 임포트 설정을 보인다(유니티 · 언리얼의 에셋 인스펙터 자리).
                 const string_view primaryAsset = editor::getMainSceneSelection().getPrimaryAsset();
-                const bool        bImport      = primaryAsset.empty() == false && _importOptions.refresh( primaryAsset );
-                outState._content              = bImport ? InspectorContent::ImportOptions : InspectorContent::NothingSelected;
+                const bool        bImport      = primaryAsset.empty() == false && _importParams.refresh( primaryAsset );
+                outState._content              = bImport ? InspectorContent::ImportParams : InspectorContent::NothingSelected;
                 return;
             }
             Scene* pScene = editor::getActiveScene();

@@ -137,9 +137,9 @@ namespace sw
         return track( _store->submitRead( slot, seal ), onComplete );
     }
 
-    Subscription LocalStoreChannel::submitWrite( string_view slot, vector<uint8> bytes, const LocalStoreWriteParams& options, const CompletionFunction& onComplete )
+    Subscription LocalStoreChannel::submitWrite( string_view slot, vector<uint8> bytes, const LocalStoreWriteParams& params, const CompletionFunction& onComplete )
     {
-        return track( _store->submitWrite( slot, std::move( bytes ), options ), onComplete );
+        return track( _store->submitWrite( slot, std::move( bytes ), params ), onComplete );
     }
 
     Subscription LocalStoreChannel::submitErase( string_view slot, const CompletionFunction& onComplete )

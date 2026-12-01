@@ -57,37 +57,37 @@ namespace sw
         /** @brief 검사를 지난 단계를 시작할 때 준비합니다(`AutomationStepRegistration::_pPrepare`). */
         [[nodiscard]] constexpr AutomationStepDesc withPrepare( AutomationStepPrepareFunction pPrepare ) const
         {
-            AutomationStepDesc options = *this;
-            options._pPrepare          = pPrepare;
-            return options;
+            AutomationStepDesc params = *this;
+            params._pPrepare          = pPrepare;
+            return params;
         }
         /** @brief 씬 틱 뒤 차례에 지금 돌릴지 묻습니다(`AutomationStepRegistration::_pHold`). */
         [[nodiscard]] constexpr AutomationStepDesc withHold( AutomationStepHoldFunction pHold ) const
         {
-            AutomationStepDesc options = *this;
-            options._pHold             = pHold;
-            return options;
+            AutomationStepDesc params = *this;
+            params._pHold             = pHold;
+            return params;
         }
         /** @brief 그 프레임의 입력 재생 전에 돕니다(`AutomationStepRegistration::_bBeforeInput`). */
         [[nodiscard]] constexpr AutomationStepDesc withBeforeInput() const
         {
-            AutomationStepDesc options = *this;
-            options._bBeforeInput      = true;
-            return options;
+            AutomationStepDesc params = *this;
+            params._bBeforeInput      = true;
+            return params;
         }
         /** @brief 데스크톱 전역 상태를 읽거나 씁니다(`AutomationStepRegistration::_bUsesDesktop`). */
         [[nodiscard]] constexpr AutomationStepDesc withDesktop() const
         {
-            AutomationStepDesc options = *this;
-            options._bUsesDesktop      = true;
-            return options;
+            AutomationStepDesc params = *this;
+            params._bUsesDesktop      = true;
+            return params;
         }
         /** @brief 단계 하나가 시나리오 벽시계 상한에 @p wallBudget 을 더합니다(`AutomationStepRegistration::_wallBudget`). */
         [[nodiscard]] constexpr AutomationStepDesc withWallBudget( Duration wallBudget ) const
         {
-            AutomationStepDesc options = *this;
-            options._wallBudget        = wallBudget;
-            return options;
+            AutomationStepDesc params = *this;
+            params._wallBudget        = wallBudget;
+            return params;
         }
     };
 
@@ -121,10 +121,10 @@ namespace sw
         AutomationReadSource _source;
 
         /** @brief `SW_AUTOMATION_STEP` 의 몸통입니다. */
-        [[nodiscard]] static AutomationStepRegistration make( const utf8* pKind, AutomationStepFunction pRun, AutomationStepValidateFunction pValidate, const AutomationStepDesc& options,
+        [[nodiscard]] static AutomationStepRegistration make( const utf8* pKind, AutomationStepFunction pRun, AutomationStepValidateFunction pValidate, const AutomationStepDesc& params,
                                                               AutomationReadSource source )
         {
-            return AutomationStepRegistration{ pKind, pRun, pValidate, options._pPrepare, options._pHold, options._bBeforeInput, options._bUsesDesktop, options._wallBudget, source };
+            return AutomationStepRegistration{ pKind, pRun, pValidate, params._pPrepare, params._pHold, params._bBeforeInput, params._bUsesDesktop, params._wallBudget, source };
         }
 
         /**
@@ -234,7 +234,7 @@ namespace sw
 #if !defined( SW_SHIPPING )
 
     /**
-     * @brief 단계 종류를 등록합니다(.cpp 의 파일 범위, `namespace sw` 안). 모양이 다른 단계도 이 매크로 하나이고, 다른 점은 @p options 에만 적습니다.
+     * @brief 단계 종류를 등록합니다(.cpp 의 파일 범위, `namespace sw` 안). 모양이 다른 단계도 이 매크로 하나이고, 다른 점은 @p params 에만 적습니다.
      * @details @p pValidate 는 스키마 구조체만 읽으면 되는 단계라면 `&AutomationStep::validateProperties<TParams>` 입니다(모르는 속성 · 필수 · 범위가 `PROPERTY` 에서 나온다). 의미 검사가 더 있을 때만 함수를 씁니다.
      * @code
      *     SW_AUTOMATION_STEP( controlMount, "Mount", &runMount, &AutomationStep::validateProperties<MountStepParams>, AutomationStepDesc{}, Simulation );
@@ -243,12 +243,12 @@ namespace sw
      *          @p pKind 는 글자 리터럴만 받는다(`"" pKind` — 상수 변수면 컴파일 오류). 바뀐 소스가 닿는 시나리오를 고르는 `Scripts/verify/affected_scenarios.py` 가 등록 줄의 글자를 읽는다.
      *          @p source 는 `Simulation` 이나 `Render` 낱말이다(`AutomationStepRegistration::_source`). 단계 구현이 렌더 결과를 읽으면 `Render`, 애매해도 `Render` 다.
      */
-    #define SW_AUTOMATION_STEP( id, pKind, pRun, pValidate, options, source )                                                                                                                    \
-        SW_DEV_REGISTRATION_PATH_CHECK( "SW_AUTOMATION_STEP" );                                                                                                                                  \
-        static const ::sw::AutomationStepRegistration sw_automationStep_##id = ::sw::AutomationStepRegistration::make( "" pKind, pRun, pValidate, options, ::sw::AutomationReadSource::source ); \
-        static const ::sw::AutomationStepRegistrar    sw_automationStepRegistrar_##id                                                                                                            \
-        {                                                                                                                                                                                        \
-            &sw_automationStep_##id                                                                                                                                                              \
+    #define SW_AUTOMATION_STEP( id, pKind, pRun, pValidate, params, source )                                                                                                                    \
+        SW_DEV_REGISTRATION_PATH_CHECK( "SW_AUTOMATION_STEP" );                                                                                                                                 \
+        static const ::sw::AutomationStepRegistration sw_automationStep_##id = ::sw::AutomationStepRegistration::make( "" pKind, pRun, pValidate, params, ::sw::AutomationReadSource::source ); \
+        static const ::sw::AutomationStepRegistrar    sw_automationStepRegistrar_##id                                                                                                           \
+        {                                                                                                                                                                                       \
+            &sw_automationStep_##id                                                                                                                                                             \
         }
 
     /** @brief 시작 차단 조건을 등록합니다(.cpp 의 파일 범위, `namespace sw` 안). 진행 중(`AutomationReadiness::waiting`)인 동안 시나리오가 시작하지 않고 화면 캡처도 미뤄집니다. */
@@ -282,7 +282,7 @@ namespace sw
 #else
 
 // 자동화를 뺀 배포본(`SW_SHIPPING`): 시나리오 단계 · 막는 것은 개발 전용 소스에만 둔다 — 배포가 짓는 TU 에 두면 컴파일되지 않는다.
-    #define SW_AUTOMATION_STEP( id, pKind, pRun, pValidate, options, source )      static_assert( false, "SW_AUTOMATION_STEP is a development registration: move it to a development-only source (a Dev/ folder of DevFolders.json, Tests/, DevTools or GameFrameworkDev) - shipping does not build those" )
+    #define SW_AUTOMATION_STEP( id, pKind, pRun, pValidate, params, source )       static_assert( false, "SW_AUTOMATION_STEP is a development registration: move it to a development-only source (a Dev/ folder of DevFolders.json, Tests/, DevTools or GameFrameworkDev) - shipping does not build those" )
     #define SW_AUTOMATION_START_BLOCKER( id, pName, pReadiness )                   static_assert( false, "SW_AUTOMATION_START_BLOCKER is a development registration: move it to a development-only source (a Dev/ folder of DevFolders.json, Tests/, DevTools or GameFrameworkDev) - shipping does not build those" )
     #define SW_AUTOMATION_CLOCK_HOLDER( id, pName, pReadiness )                    static_assert( false, "SW_AUTOMATION_CLOCK_HOLDER is a development registration: move it to a development-only source (a Dev/ folder of DevFolders.json, Tests/, DevTools or GameFrameworkDev) - shipping does not build those" )
     #define SW_AUTOMATION_FINISH_BLOCKER( id, pName, pReadiness )                  static_assert( false, "SW_AUTOMATION_FINISH_BLOCKER is a development registration: move it to a development-only source (a Dev/ folder of DevFolders.json, Tests/, DevTools or GameFrameworkDev) - shipping does not build those" )

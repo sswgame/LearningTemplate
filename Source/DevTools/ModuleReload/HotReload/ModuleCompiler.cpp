@@ -228,12 +228,12 @@ namespace sw
             command._listArgument.push_back( targetName );
         }
 
-        ProcessParams options{};
-        options._workingDirectory = buildDir.str();
-        options._bCreateWindow    = false;
+        ProcessParams params{};
+        params._workingDirectory = buildDir.str();
+        params._bCreateWindow    = false;
 
         unique_ptr<Process> pProcess = make_unique<Process>();
-        if ( pProcess->launch( command, options ) == false )
+        if ( pProcess->launch( command, params ) == false )
         {
             SW_LOG_ERROR_ID( "ModuleCompiler.FailedLaunchCMakeProcess", "Failed to launch CMake process! Command: %#", command.toCommandLine() );
             failBeforeBuild( moduleName );

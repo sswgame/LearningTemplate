@@ -46,11 +46,11 @@ namespace sw::test
         }
 
         /** @brief 실행기 스레드 본체입니다. */
-        void run( TestRunParams options )
+        void run( TestRunParams params )
         {
-            options._frameDriver      = Delegate<bool( TestStep, const TestHostCall& )>( [this]( TestStep wait, const TestHostCall& call )
+            params._frameDriver       = Delegate<bool( TestStep, const TestHostCall& )>( [this]( TestStep wait, const TestHostCall& call )
             { return handOff( wait, call ); } );
-            const bool        bPassed = TestRunner::run( options );
+            const bool        bPassed = TestRunner::run( params );
             ScopedLock<mutex> lock{ _mutex };
             _bPassed   = bPassed;
             _bFinished = true;
@@ -65,11 +65,11 @@ namespace sw::test
         }
     };
 
-    HostFrameTestRun::HostFrameTestRun( TestRunParams options )
+    HostFrameTestRun::HostFrameTestRun( TestRunParams params )
         : _pState{ make_unique<State>() }
     {
         State* const pState = _pState.get();
-        pState->_thread     = thread( ThreadTestAccess::getKey(), &State::run, pState, std::move( options ) );
+        pState->_thread     = thread( ThreadTestAccess::getKey(), &State::run, pState, std::move( params ) );
         UniqueLock<mutex> lock{ pState->_mutex };
         pState->waitForRunner( lock );
     }

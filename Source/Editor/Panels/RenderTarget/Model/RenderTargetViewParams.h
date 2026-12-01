@@ -69,7 +69,7 @@ namespace sw::editor
          * @return 포맷을 풀 수 없거나 바이트가 모자라면 false 입니다.
          */
         [[nodiscard]] static bool makePreviewImage( const vector<uint8>& byte, const RHITextureMipSpan& layout, RHIFormat format, bool bDepth,
-                                                    const RenderTargetViewParams& viewOptions, RenderTargetPreviewImage& outImage );
+                                                    const RenderTargetViewParams& viewParams, RenderTargetPreviewImage& outImage );
 
         /**
          * @brief 미리보기 안의 점이 가리키는 텍셀을 구합니다. @p localPos 는 그려진 이미지의 왼쪽 위를 기준으로 한 화면 픽셀입니다.
@@ -116,9 +116,9 @@ namespace sw::editor
         uint32  _peakCount{ 0 };    ///< 가장 많은 칸의 수(막대 높이의 기준)
 
         /**
-         * @brief 읽은 픽셀(@p byte · @p layout · @p format)의 분포를 셉니다. 보기 설정 @p viewOptions 의 채널 · 노출 · 깊이 선형화 · 고정 범위를 미리보기와 같은 식으로 쓴다.
+         * @brief 읽은 픽셀(@p byte · @p layout · @p format)의 분포를 셉니다. 보기 설정 @p viewParams 의 채널 · 노출 · 깊이 선형화 · 고정 범위를 미리보기와 같은 식으로 쓴다.
          * @return 포맷을 풀 수 없거나 바이트가 모자라면 false 이고 값은 비운다.
          */
-        [[nodiscard]] bool build( const vector<uint8>& byte, const RHITextureMipSpan& layout, RHIFormat format, bool bDepth, const RenderTargetViewParams& viewOptions );
+        [[nodiscard]] bool build( const vector<uint8>& byte, const RHITextureMipSpan& layout, RHIFormat format, bool bDepth, const RenderTargetViewParams& viewParams );
     };
 } // namespace sw::editor

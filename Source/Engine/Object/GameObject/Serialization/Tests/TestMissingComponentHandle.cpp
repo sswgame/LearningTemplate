@@ -58,9 +58,9 @@ SW_TEST_CASE( ObjectStateSerializerTest, HandleToMissingComponentSurvivesSaveRou
     GameObject*       pObject = createHolderObject( manager );
     SW_REQUIRE_NOT_NULL( pObject );
 
-    ObjectSaveParams fileOptions{ SerializePurpose::Authoring };
-    fileOptions._bOmitExternalParent  = SW_TRUE; // 파일 형태(`{저장 id, 키}`)로 적는다
-    const expected<string> savedState = ObjectStateSerializer::save( pObject, SerializeFormat::XML, fileOptions );
+    ObjectSaveParams fileParams{ SerializePurpose::Authoring };
+    fileParams._bOmitExternalParent   = SW_TRUE; // 파일 형태(`{저장 id, 키}`)로 적는다
+    const expected<string> savedState = ObjectStateSerializer::save( pObject, SerializeFormat::XML, fileParams );
     SW_REQUIRE_TRUE( savedState.has_value() );
     const string                             saved = *savedState;
     StringBuilder<constant::buffer::kMax128> keyBuilder;
@@ -86,7 +86,7 @@ SW_TEST_CASE( ObjectStateSerializerTest, HandleToMissingComponentSurvivesSaveRou
     SW_EXPECT_TRUE( pHolder->_target.isValid() );                   // 비우지 않았다
     SW_EXPECT_NULL( manager.resolveComponent( pHolder->_target ) ); // 다만 찾으면 아무것도 아니다(다른 타입을 가리키지 않는다)
 
-    const expected<string> resavedState = ObjectStateSerializer::save( pObject, SerializeFormat::XML, fileOptions );
+    const expected<string> resavedState = ObjectStateSerializer::save( pObject, SerializeFormat::XML, fileParams );
     SW_REQUIRE_TRUE( resavedState.has_value() );
     const string resaved = *resavedState;
     SW_EXPECT_TRUE( resaved.find( key ) != string::npos );
@@ -113,9 +113,9 @@ SW_TEST_CASE( ObjectStateSerializerTest, HandleToMissingComponentSurvivesBinaryS
     GameObject*       pObject = createHolderObject( manager );
     SW_REQUIRE_NOT_NULL( pObject );
 
-    const ObjectSaveParams saveOptions{ SerializePurpose::SaveGame }; // 세이브는 늘 파일 형태다
+    const ObjectSaveParams saveParams{ SerializePurpose::SaveGame }; // 세이브는 늘 파일 형태다
     vector<uint8>          saved;
-    SW_REQUIRE_TRUE( ObjectStateSerializer::save( pObject, saved, saveOptions ) );
+    SW_REQUIRE_TRUE( ObjectStateSerializer::save( pObject, saved, saveParams ) );
 
     // 같은 길이의 다른 이름으로 바꿔 대상 타입을 모르게 한다.
     const string typeName = HandleTargetTestComponent::StaticType()->_name.c_str();
@@ -130,7 +130,7 @@ SW_TEST_CASE( ObjectStateSerializerTest, HandleToMissingComponentSurvivesBinaryS
     SW_EXPECT_NULL( manager.resolveComponent( pHolder->_target ) );
 
     vector<uint8> resaved;
-    SW_REQUIRE_TRUE( ObjectStateSerializer::save( pObject, resaved, saveOptions ) );
+    SW_REQUIRE_TRUE( ObjectStateSerializer::save( pObject, resaved, saveParams ) );
     replaceElementName( resaved, goneName, typeName );
     SW_REQUIRE_TRUE( ObjectStateSerializer::load( pObject, resaved.data(), resaved.size(), ObjectLoadContext{ SerializePurpose::SaveGame } ) != 0 );
     pHolder = pObject->getComponent<HandleHolderTestComponent>();
@@ -149,9 +149,9 @@ SW_TEST_CASE( ObjectStateSerializerTest, SavedHandleSurvivesSiblingInsertion )
     GameObjectManager manager;
     GameObject*       pObject = createHolderObject( manager );
     SW_REQUIRE_NOT_NULL( pObject );
-    ObjectSaveParams fileOptions{ SerializePurpose::Authoring };
-    fileOptions._bOmitExternalParent  = SW_TRUE;
-    const expected<string> savedState = ObjectStateSerializer::save( pObject, SerializeFormat::XML, fileOptions );
+    ObjectSaveParams fileParams{ SerializePurpose::Authoring };
+    fileParams._bOmitExternalParent   = SW_TRUE;
+    const expected<string> savedState = ObjectStateSerializer::save( pObject, SerializeFormat::XML, fileParams );
     SW_REQUIRE_TRUE( savedState.has_value() );
     const string saved = *savedState;
 

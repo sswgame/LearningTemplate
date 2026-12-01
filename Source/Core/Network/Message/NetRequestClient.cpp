@@ -124,14 +124,14 @@ namespace sw
         pending._onResponse( response );
     }
 
-    uint64 NetRequestClient::sendRequest( StreamConnectionHandle handle, uint16 method, const uint8* pBody, int32 bodySize, const NetRequestParams& options,
+    uint64 NetRequestClient::sendRequest( StreamConnectionHandle handle, uint16 method, const uint8* pBody, int32 bodySize, const NetRequestParams& params,
                                           Delegate<void( const NetResponse& )> onResponse )
     {
         Pending pending;
         pending._onResponse        = std::move( onResponse );
         pending._handle            = handle;
         pending._method            = method;
-        pending._deadline          = _pClock->now() + options._timeout;
+        pending._deadline          = _pClock->now() + params._timeout;
         NetRequestStatus failure   = NetRequestStatus::Ok;
         uint64           requestID = 0;
         Pending          failed; // 보내지 못한 요청만 여기로 옮긴다. `pending` 은 표나 이곳 중 한 곳으로만 옮기고 다시 읽지 않는다
@@ -149,11 +149,11 @@ namespace sw
                 _writer.clear();
                 _writer.writeVarUint( requestID );
                 _writer.writeBits( method, 16 );
-                _writer.writeVarUint( static_cast<uint64>( options._timeout.toMilliseconds() ) );
-                _writer.writeBool( options._idempotencyKey.isValid() );
-                if ( options._idempotencyKey.isValid() )
-                    NetRequestInternal::writeID128( _writer, options._idempotencyKey );
-                const LogTraceID traceID = options._traceID.isValid() ? options._traceID : LogContext::getCurrent()._traceID;
+                _writer.writeVarUint( static_cast<uint64>( params._timeout.toMilliseconds() ) );
+                _writer.writeBool( params._idempotencyKey.isValid() );
+                if ( params._idempotencyKey.isValid() )
+                    NetRequestInternal::writeID128( _writer, params._idempotencyKey );
+                const LogTraceID traceID = params._traceID.isValid() ? params._traceID : LogContext::getCurrent()._traceID;
                 _writer.writeBool( traceID.isValid() );
                 if ( traceID.isValid() )
                     NetRequestInternal::writeID128( _writer, traceID );

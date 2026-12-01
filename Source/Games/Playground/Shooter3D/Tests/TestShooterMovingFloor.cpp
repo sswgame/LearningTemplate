@@ -167,7 +167,7 @@ namespace
 
         explicit ShooterNetRig( const float3& halfSize )
             : _cluster{ 61u }
-            , _options{}
+            , _params{}
             , _weapons{}
             , _projectiles{}
             , _scope{}
@@ -176,8 +176,8 @@ namespace
             , _enemiesOff{ 1 }
             , _halfSize{ halfSize }
         {
-            _options._pEnemiesOff = &_enemiesOff;
-            SW_REQUIRE_TRUE( _scope.bind<ShooterAutoPlayParams>( &_options ) );
+            _params._pEnemiesOff = &_enemiesOff;
+            SW_REQUIRE_TRUE( _scope.bind<ShooterAutoPlayParams>( &_params ) );
             SW_REQUIRE_TRUE( ShooterServerTestWorld::loadWeapons( _weapons, _projectiles ) );
             SW_REQUIRE_TRUE( _scope.bind<const WeaponCatalog>( &_weapons ) && _scope.bind<const ProjectileCatalog>( &_projectiles ) );
             _gameScope = make_unique<game::ScopedGameScope>( _scope );
@@ -289,7 +289,7 @@ namespace
 
     private:
         test::LoopbackCluster             _cluster;
-        ShooterAutoPlayParams             _options;
+        ShooterAutoPlayParams             _params;
         WeaponCatalog                     _weapons;
         ProjectileCatalog                 _projectiles;
         SubsystemCollection               _scope;

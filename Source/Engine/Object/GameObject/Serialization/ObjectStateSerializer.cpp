@@ -328,7 +328,7 @@ namespace sw
             static bool visitAllProperties( const TypeRegistry& registry, TRemapVisitor& remapVisitor, GameObject* pObject, ObjectIDSpace idSpace, const utf8* pLeafKind )
             {
                 // 칸 차례(기반부터)와 구조체 값 · 컨테이너 안으로 내려가기는 걷기 한 곳(`ReflectPropertyVisitor`)이 정하고, 잎(핸들)을 바꾸는 일은 방문자가 맡는다.
-                const ReflectPropertyVisitor propertyVisitor{ registry, TRemapVisitor::makeVisitOptions() };
+                const ReflectPropertyVisitor propertyVisitor{ registry, TRemapVisitor::makeVisitParams() };
                 bool                         bAllVisited = true;
                 for ( Component* pComp : pObject->getComponents() )
                 {
@@ -410,7 +410,7 @@ namespace sw
              */
             struct ReferenceWriter
             {
-                const ObjectSaveParams* _pOptions{ nullptr };
+                const ObjectSaveParams* _pParams{ nullptr };
                 const GameObject*       _pOuter{ nullptr }; ///< 지금 쓰는 오브젝트다. 컴포넌트 핸들의 대상이 이 오브젝트의 것인지(소유자 0) 가린다
 
                 /** @brief 컴포넌트 핸들의 런타임 id 글(`오브젝트:컴포넌트`)입니다. 같은 실행의 스냅샷이 쓰고, 읽기 처리기의 숫자 분기가 읽는다. */
@@ -431,7 +431,7 @@ namespace sw
                  */
                 bool writesFileForm() const
                 {
-                    return _pOptions->_pSavedIDMap != nullptr || _pOptions->_bOmitExternalParent || _pOptions->getPurpose() == SerializePurpose::SaveGame;
+                    return _pParams->_pSavedIDMap != nullptr || _pParams->_bOmitExternalParent || _pParams->getPurpose() == SerializePurpose::SaveGame;
                 }
 
                 /** @brief 파일 형태의 컴포넌트 참조 하나입니다. `_keyHash` 가 0 이면 "대상 없음" 입니다. */
@@ -479,7 +479,7 @@ namespace sw
 
                     if ( pTargetObject != _pOuter )
                     {
-                        reference._objectID = _pOptions->_bOmitExternalParent ? 0 : _pOptions->getSavedObjectID( handle.objectID() );
+                        reference._objectID = _pParams->_bOmitExternalParent ? 0 : _pParams->getSavedObjectID( handle.objectID() );
                         if ( reference._objectID == 0 )
                             return ComponentReference{};
                     }
@@ -533,8 +533,8 @@ namespace sw
                 uint64 computeSavedID( const void* pValue ) const
                 {
                     const GameObjectHandle& handle = *static_cast<const GameObjectHandle*>( pValue );
-                    const bool              bOmit  = handle.isValid() == false || _pOptions->_bOmitExternalParent;
-                    return bOmit ? 0 : _pOptions->getSavedObjectID( handle.objectID() );
+                    const bool              bOmit  = handle.isValid() == false || _pParams->_bOmitExternalParent;
+                    return bOmit ? 0 : _pParams->getSavedObjectID( handle.objectID() );
                 }
 
                 string write( const void* pValue ) const { return sw::to_string( computeSavedID( pValue ) ); }
@@ -556,12 +556,12 @@ namespace sw
             class GameObjectWriteContext
             {
             public:
-                GameObjectWriteContext( const GameObject* pGameObject, const ObjectSaveParams& options )
-                    : _writer{ &options, pGameObject }
-                    , _context{ makeGameObjectContext( const_cast<GameObject*>( pGameObject ), options.getPurpose(),
+                GameObjectWriteContext( const GameObject* pGameObject, const ObjectSaveParams& params )
+                    : _writer{ &params, pGameObject }
+                    , _context{ makeGameObjectContext( const_cast<GameObject*>( pGameObject ), params.getPurpose(),
                                                        SW_DELEGATE_METHOD( SerializeContext::TextWriteFn, &ReferenceWriter::writeComponent, &_writer ), nullptr ) }
                 {
-                    _context.setSchemaLayout( options._bSchemaLayout == SW_TRUE );
+                    _context.setSchemaLayout( params._bSchemaLayout == SW_TRUE );
                     const SerializeContext::BinaryReadFn* pComponentBinaryReader = _context.findBinaryReader( getComponentHandleTypeName() );
                     if ( pComponentBinaryReader != nullptr )
                         _context.registerBinaryHandler( getComponentHandleTypeName(), SW_DELEGATE_METHOD( SerializeContext::BinaryWriteFn, &ReferenceWriter::writeComponentBinary, &_writer ),
@@ -594,12 +594,12 @@ namespace sw
 namespace sw
 {
     template <typename TSerializer>
-    expected<string> ObjectStateSerializer::saveToText( const GameObject* pGameObject, const ObjectSaveParams& options )
+    expected<string> ObjectStateSerializer::saveToText( const GameObject* pGameObject, const ObjectSaveParams& params )
     {
         if ( pGameObject == nullptr )
             return unexpected( Error{ ErrorKind::InvalidArgument, "no game object to save" } );
 
-        pGameObject->prepareSerialize( options );
+        pGameObject->prepareSerialize( params );
 
         const TypeInfo* pTypeInfo = pGameObject->getTypeInfo();
         if ( pTypeInfo == nullptr )
@@ -607,10 +607,10 @@ namespace sw
 
         // 텍스트로 저장하는 경로(씬과 프리팹 저작)는 쓰기 전에 검증한다. 결과만 남기고 저장은 그대로 한다. 바이너리(플레이, 되돌리기 스냅샷)는 검증하지 않는다.
         // 빈 필수 이름 칸도 여기서 경고로 남는다(다음 로드는 그 글을 RequiredMissing 으로 거절한다). 기본값 견본은 검증하지 않는다(`_bSkipValidation`).
-        if ( options._bSkipValidation == SW_FALSE )
+        if ( params._bSkipValidation == SW_FALSE )
             (void)ObjectValidation::reportGameObject( *pGameObject, true );
 
-        const ObjectStateSerializerInternal::GameObjectWriteContext writeContext( pGameObject, options );
+        const ObjectStateSerializerInternal::GameObjectWriteContext writeContext( pGameObject, params );
         // XML · JSON 모두 실패를 까닭으로 돌려준다 — 빈 글을 실패로 읽던 호출처가 없다(로그는 무엇을 저장하던 중인지 아는 호출처가 남긴다).
         expected<string> text = TSerializer::serialize( pGameObject, *pTypeInfo, SerializeWriteParams::versioned( kObjectReflectedSchemaVersion ), writeContext.getContext() );
         if ( text.has_value() && text->empty() ) // XML 은 문서를 글로 못 쓰면 빈 글이다
@@ -728,26 +728,26 @@ namespace sw
         return false;
     }
 
-    expected<string> ObjectStateSerializer::save( const GameObject* pGameObject, SerializeFormat format, const ObjectSaveParams& options )
+    expected<string> ObjectStateSerializer::save( const GameObject* pGameObject, SerializeFormat format, const ObjectSaveParams& params )
     {
         switch ( format )
         {
             case SerializeFormat::XML:
-                return saveToText<XMLSerializer>( pGameObject, options );
+                return saveToText<XMLSerializer>( pGameObject, params );
             case SerializeFormat::JSON:
-                return saveToText<JSONSerializer>( pGameObject, options );
+                return saveToText<JSONSerializer>( pGameObject, params );
             case SerializeFormat::Binary:
                 break;
         }
         return unexpected( Error{ ErrorKind::InvalidArgument, "binary state is not text - write it with the byte buffer save" } );
     }
 
-    bool ObjectStateSerializer::save( const GameObject* pGameObject, vector<uint8>& outBuffer, const ObjectSaveParams& options )
+    bool ObjectStateSerializer::save( const GameObject* pGameObject, vector<uint8>& outBuffer, const ObjectSaveParams& params )
     {
         if ( pGameObject == nullptr )
             return false;
 
-        pGameObject->prepareSerialize( options );
+        pGameObject->prepareSerialize( params );
 
         const TypeInfo* pTypeInfo = pGameObject->getTypeInfo();
         if ( pTypeInfo == nullptr )
@@ -761,7 +761,7 @@ namespace sw
         writer.writePod( static_cast<uint32>( 0 ) );
 
         const size_t                                                bodyStart = writer.getByteCount();
-        const ObjectStateSerializerInternal::GameObjectWriteContext writeContext( pGameObject, options );
+        const ObjectStateSerializerInternal::GameObjectWriteContext writeContext( pGameObject, params );
         if ( BinarySerializer::serialize( pGameObject, *pTypeInfo, outBuffer, SerializeWriteParams::versioned( kObjectReflectedSchemaVersion ), writeContext.getContext() ) == false )
             return false;
         writer.writePodAt( sizeHeaderPos, static_cast<uint32>( writer.getByteCount() - bodyStart ) );

@@ -48,7 +48,7 @@ class ScenarioDeterminismTest(unittest.TestCase):
             root = Path(temporary)
             return find_determinism_problems(["before", "target"], 1, "name", root, FakeApp(root, contents, skip_reason).run).problems
 
-    def test_stage_runs_put_the_chain_neighbor_before_the_last(self) -> None:
+    def test_stage_runs_place_the_chain_neighbor_before_the_last(self) -> None:
         self.assertEqual(make_stage_runs(["a", "b", "c"], 1), (["b", "b", "a", "b"], ["혼자", "두 번 이어", "앞 단계 하나"]))
         self.assertEqual(make_stage_runs(["a", "b"], 0)[0], ["a", "a", "b", "a"])
         self.assertEqual(make_stage_runs(["a"], 0), (["a", "a"], ["혼자", "두 번 이어"]))

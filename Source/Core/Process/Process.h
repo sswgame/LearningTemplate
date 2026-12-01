@@ -162,10 +162,10 @@ namespace sw
         /**
          * @brief 자식 프로세스를 비동기로 실행하고 입출력 파이프를 연결합니다.
          * @param command 실행 파일과 인자(셸을 거치지 않는다 — `ProcessCommand`)
-         * @param options 작업 디렉터리 등 프로세스 옵션
+         * @param params 작업 디렉터리 등 프로세스 옵션
          * @return 프로세스를 만들었으면 true. 실행 파일이 비었거나 찾지 못하면 false 입니다(POSIX 도 셸의 127 이 아니라 여기서 진다).
          */
-        bool launch( const ProcessCommand& command, const ProcessParams& options = {} );
+        bool launch( const ProcessCommand& command, const ProcessParams& params = {} );
 
         /**
          * @brief 파이프에서 다음 출력 한 줄을 읽습니다.
@@ -249,12 +249,12 @@ namespace sw
         /**
          * @brief 동기 실행 도우미입니다. 프로세스를 실행하고, 출력을 델리게이트로 바로바로 넘기며, 끝날 때까지 기다립니다.
          * @param command 실행 파일과 인자
-         * @param options 작업 디렉터리 등 프로세스 옵션
+         * @param params 작업 디렉터리 등 프로세스 옵션
          * @param onOutput 출력 줄을 받을 델리게이트(표준 에러가 합쳐져 들어옵니다)
          * @return 띄웠으면 그 프로세스의 종료 코드, 띄우지 못했으면(실행 파일 없음 · 빈 명령) 명령줄이 대상인 오류입니다.
          *         예전에는 띄우기 실패도 종료 코드 -1 이라 -1 로 끝난 프로세스와 갈리지 않았고, 부르는 쪽마다 -1 을 따로 비교했다.
          */
-        [[nodiscard]] static expected<int32> execute( const ProcessCommand& command, const ProcessParams& options = {}, const ProcessOutputDelegate& onOutput = {} );
+        [[nodiscard]] static expected<int32> execute( const ProcessCommand& command, const ProcessParams& params = {}, const ProcessOutputDelegate& onOutput = {} );
 
         /**
          * @brief 출력을 받지 않고 기다리지도 않고 프로세스를 띄웁니다. 띄웠으면 true 입니다(종료 코드는 볼 수 없습니다).
@@ -265,7 +265,7 @@ namespace sw
          *          좀비를 남기지 않습니다).
          * @return 띄운 프로세스의 id 입니다(`waitForDetachedExit` 로 끝을 기다릴 수 있다). 띄우지 못했으면 없음이고 이유는 로그로 남겼다.
          */
-        static optional<DetachedProcessID> launchDetached( const ProcessCommand& command, const ProcessParams& options = {} );
+        static optional<DetachedProcessID> launchDetached( const ProcessCommand& command, const ProcessParams& params = {} );
         /**
          * @brief 분리 실행한 프로세스 @p id 가 끝날 때까지 많아야 @p timeoutMilliseconds 기다립니다. 끝났거나 이미 없으면 true 입니다.
          * @details 핸들을 들지 않은 실행이라 id 로 찾는다. 끝난 뒤 같은 id 를 다른 프로세스가 받으면 그것을 기다릴 수 있다(짧게 기다리는 테스트 · 도구만 쓴다).

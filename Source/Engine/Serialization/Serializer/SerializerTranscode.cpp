@@ -72,7 +72,7 @@ namespace sw
     }
 
     string SerializerTranscode::transcodeFromBinary( const uint8* pData, size_t dataSize, const TypeInfo& typeInfo, const SerializeFormat format,
-                                                     const SerializeWriteParams& options, const SerializeContext& context )
+                                                     const SerializeWriteParams& params, const SerializeContext& context )
     {
         if ( format == SerializeFormat::Binary )
         {
@@ -82,8 +82,8 @@ namespace sw
         return SerializerTranscodeInternal::transcodeBinaryToText( pData, dataSize, typeInfo, context, [&]( const void* pScratch )
         {
             if ( format == SerializeFormat::XML )
-                return XMLSerializer::serialize( pScratch, typeInfo, options, context );
-            const expected<string> text = JSONSerializer::serialize( pScratch, typeInfo, options, context );
+                return XMLSerializer::serialize( pScratch, typeInfo, params, context );
+            const expected<string> text = JSONSerializer::serialize( pScratch, typeInfo, params, context );
             if ( text.has_value() )
                 return *text;
             // 이 함수의 계약은 "못 쓰면 빈 글" 이다(XML 쪽과 같다) — 이유는 여기서 남긴다.

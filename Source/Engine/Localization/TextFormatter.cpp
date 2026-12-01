@@ -265,7 +265,7 @@ namespace sw
                         return fail( "',' expected after plural/select" );
                     ++_position;
                     const TextChoiceKind kind = type == "plural" ? TextChoiceKind::Plural : ( type == "select" ? TextChoiceKind::Select : TextChoiceKind::Ordinal );
-                    return parseOptions( depth, name, kind, openPos, bEmit, outText );
+                    return parseChoices( depth, name, kind, openPos, bEmit, outText );
                 }
 
                 string_view style;
@@ -294,7 +294,7 @@ namespace sw
             }
 
             /** @brief plural · selectordinal · select 의 분기들을 훑고, Format 이면 맞는 분기 하나만 씁니다. */
-            bool parseOptions( uint32 depth, string_view name, TextChoiceKind kind, size_t openPos, bool bEmit, string& outText )
+            bool parseChoices( uint32 depth, string_view name, TextChoiceKind kind, size_t openPos, bool bEmit, string& outText )
             {
                 const bool          bPlural   = kind != TextChoiceKind::Select;
                 const bool          bOrdinal  = kind == TextChoiceKind::Ordinal;

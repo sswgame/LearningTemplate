@@ -124,11 +124,11 @@ namespace sw
                 const size_t                 targetCount = MathUtil::max( static_cast<size_t>( static_cast<float32>( indexCount / 3u ) * rule._triangleRatio ), size_t( 1 ) ) * 3u;
                 inoutRange._listIndex.resize( indexCount );
                 // 언리얼 스켈레탈 메시 감소처럼 가까운 단계는 경계 · 이음매를 지키고 먼 단계는 풀어 준다(표가 단계마다 정한다). 법선을 오차에 넣어 이음매를 넘어도 음영이 덜 망가진다.
-                const unsigned int options = ( rule._bLockBorder ? meshopt_SimplifyLockBorder : 0u ) | ( rule._bPermissive ? meshopt_SimplifyPermissive : 0u ) |
-                                             ( rule._bPrune ? meshopt_SimplifyPrune : 0u );
+                const unsigned int simplifyFlags = ( rule._bLockBorder ? meshopt_SimplifyLockBorder : 0u ) | ( rule._bPermissive ? meshopt_SimplifyPermissive : 0u ) |
+                                                   ( rule._bPrune ? meshopt_SimplifyPrune : 0u );
                 constexpr float32 arrNormalWeight[3] = { 0.5f, 0.5f, 0.5f };
                 const size_t      kept               = meshopt_simplifyWithAttributes( inoutRange._listIndex.data(), pSource, indexCount, &listVertex[0]._arrPosition[0], listVertex.size(), sizeof( MeshVertex ),
-                                                                                       &listVertex[0]._arrNormal[0], sizeof( MeshVertex ), arrNormalWeight, 3, nullptr, targetCount, maxError, options, &inoutRange._error );
+                                                                                       &listVertex[0]._arrNormal[0], sizeof( MeshVertex ), arrNormalWeight, 3, nullptr, targetCount, maxError, simplifyFlags, &inoutRange._error );
                 inoutRange._bReachedTarget           = kept <= targetCount ? SW_TRUE : SW_FALSE;
                 // 단순화는 삼각형 순서를 정점 캐시에 맞추지 않는다. 다시 맞춘다(meshoptimizer 권장 순서, 임포터 `ModelImportGeometry` 와 같다).
                 meshopt_optimizeVertexCache( inoutRange._listIndex.data(), inoutRange._listIndex.data(), kept, listVertex.size() );

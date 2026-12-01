@@ -992,7 +992,7 @@ SW_TEST_CASE( ValueSerializerTest, TextPathUsesValueBinding )
  * @brief [SchemaMigrateTest] JSON · XML 의 버전 쓰기는 판을 앞(JSON 첫 키 · XML 루트 속성)에 싣고 같은 판으로 왕복한다. 다른 판은 `VersionMismatch` 이고,
  *        텍스트 쓰기에 모르는 칸 다시 싣기를 주면 쓰지 않는다(바이너리만 싣는다)
  */
-SW_TEST_CASE( SchemaMigrateTest, TextVersionedOptionsRoundTripAndJudgeTheVersion )
+SW_TEST_CASE( SchemaMigrateTest, TextVersionedParamsRoundTripAndJudgeTheVersion )
 {
     SerializerSample source;
     source._count = 12;

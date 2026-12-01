@@ -96,7 +96,7 @@ namespace sw
      *          뷰모델은 게임이 소유한다. 뷰모델이 먼저 지워지면 그 바인딩들을 해제한다(`onViewModelDestroyed`).
      *
      *          설정 바인딩(`{setting:id}`, 기본 양방향): 값은 `getValue`(보류 값 우선)로 읽는다. 필드가 `_value` 이고 위젯에 `_minValue`, `_maxValue`, `_step` 이
-     *          있으면 설정 정의의 범위를 채우고, 필드가 `_selectedIndex` 이고 위젯에 `_listOption` 이 있으면 선택지(`collectOptions` 의 텍스트 키)를 채운다.
+     *          있으면 설정 정의의 범위를 채우고, 필드가 `_selectedIndex` 이고 위젯에 `_listOption` 이 있으면 선택지(`collectChoices` 의 텍스트 키)를 채운다.
      *          `isSettingEnabled` 는 위젯의 사용 가능 여부로 쓴다. 사용자 입력은 `setPendingValue` 계열로 넣고 다음 단계에서 다시 읽는다(보정된 값이나
      *          거절된 값은 위젯이 설정 값으로 돌아간다). 다른 곳의 변경(되돌리기, 기본값, 확인 카운트다운의 자동 되돌림)은 변경 통보로 받고, 리스너는
      *          이 집합(곧 화면)이 지워질 때 해제한다. 게임 스레드에서만 쓴다.

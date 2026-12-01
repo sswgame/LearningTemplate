@@ -22,6 +22,7 @@
     "Fingerprint": "Digest(내용 해시 — 한 개념에 낱말 하나, 2026-11-27 N10)",
     "Bundle": "내용 이름으로(원본 파일 차례 SourceList, 함께 묶인 것 Bundled — 2026-12-01)",
     "Ephemeral": "Cache(캐시 낱말은 하나). IANA 임시 포트만 _keepTerms",
+    "Options": "Params(형식 · 인자 · 변수에 묶음 접미 Options 를 쓰지 않는다 — 언리얼 FXxxParams · 유니티 XxxParams · Godot 의 Params). 선택지 목록은 Choices, 사용자에게 보이는 옵션 메뉴만 _keepTerms",
     "Actor": "뜻 이름으로(전투원 Combatant · 턴 참가자 Participant · 행위자 Instigator · 대상 Subject, NamingCpp.md 객체 줄 — 엔진 객체는 GameObject)"
   },
   "_keepTerms": [
@@ -50,7 +51,26 @@
     "CertificateBundle",
     "BundleID",
     "_nextEphemeralPort",
-    "kFirstEphemeralPort"
+    "kFirstEphemeralPort",
+    "OptionsMenu",
+    "OptionsRow",
+    "BuildOptions",
+    "DerivedOptions",
+    "DZN_MESON_OPTIONS",
+    "D3D11_OPTIONS",
+    "D3D12_OPTIONS",
+    "ProviderOptions",
+    "_set_options",
+    "SymSetOptions",
+    "RequestAdapterOptions",
+    "cgltf_options",
+    "clang_defaultDiagnosticDisplayOptions",
+    "clang_defaultSaveOptions",
+    "OptionsPopup",
+    "SearchBarWithOptions",
+    "OpenOptions",
+    "push_options",
+    "pop_options"
   ],
   "_predicateWords": [
     "is",
@@ -4841,7 +4861,6 @@
       "pushed",
       "pusher",
       "pushes",
-      "put",
       "pvec",
       "px",
       "pyramid",
@@ -7629,6 +7648,15 @@
     ]
   },
   "_scopedWords": {
+    "put": {
+      "paths": [
+        "Source/GameFramework/Runtime/Online",
+        "Source/GameFramework/Kits/Feature/Online",
+        "Source/GameFramework/Kits/Feature/Storage",
+        "Source/Games/Playground/Hub/Server"
+      ],
+      "hint": "서비스 저장소 계약(ServiceStore::put · tryPut — 키 값 영속 쓰기, 언리얼 · DynamoDB PutItem · Redis SET 의 put)만 — 그 밖의 쓰기는 write · set · assign · add"
+    },
     "admit": {
       "paths": [
         "Source/Games",

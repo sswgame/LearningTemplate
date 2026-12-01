@@ -65,8 +65,8 @@ namespace sw::editor
                     outReply = "the editor is not running";
                     return true;
                 }
-                EditorNetPlayParams& playOptions = pSession->getPlayOptions();
-                playOptions._mode                = playOptions._mode == EditorNetMode::Standalone ? EditorNetMode::DedicatedServer : playOptions._mode;
+                EditorNetPlayParams& playParams = pSession->getPlayParams();
+                playParams._mode                = playParams._mode == EditorNetMode::Standalone ? EditorNetMode::DedicatedServer : playParams._mode;
                 string firstScenePath;
                 for ( const string& argument : listArgument )
                 {
@@ -80,15 +80,15 @@ namespace sw::editor
                     int32      playerCount          = 0;
                     const bool bPlayerCountArgument = StringUtil::parseInt( argument, playerCount ) && 1 <= playerCount && playerCount <= EditorNetPlayParams::kMaxPlayerCount;
                     if ( argument == "dedicated" )
-                        playOptions._mode = EditorNetMode::DedicatedServer;
+                        playParams._mode = EditorNetMode::DedicatedServer;
                     else if ( argument == "listen" )
-                        playOptions._mode = EditorNetMode::ListenHost;
+                        playParams._mode = EditorNetMode::ListenHost;
                     else if ( bPlayerCountArgument )
-                        playOptions._clientCount = playerCount;
+                        playParams._clientCount = playerCount;
                     else
                         return false;
                 }
-                const bool bStarted = pSession->start( pSession->getPlayOptions(), firstScenePath );
+                const bool bStarted = pSession->start( pSession->getPlayParams(), firstScenePath );
                 if ( bStarted )
                 {
                     StringBuilder<constant::buffer::kMax256> replyBuilder;
@@ -243,7 +243,7 @@ namespace sw::editor
         {
             outState._listPresetName[index] = store.getPresets()[index]._name;
         }
-        outState._playOptions        = session.getPlayOptions();
+        outState._playParams         = session.getPlayParams();
         outState._selectedPresetName = store.getSelectedPresetName();
         outState._mergedTracePath    = session.getMergedTracePath();
         outState._port               = session.getPort();
@@ -268,9 +268,9 @@ namespace sw::editor
         outListRow.resize( rowCount );
     }
 
-    void MultiplayerSessionViewModel::setPlayOptions( const EditorNetPlayParams& playOptions )
+    void MultiplayerSessionViewModel::setPlayParams( const EditorNetPlayParams& playParams )
     {
-        getSession().getPlayOptions() = playOptions;
+        getSession().getPlayParams() = playParams;
     }
 
     void MultiplayerSessionViewModel::selectPreset( const string& name )
@@ -278,13 +278,13 @@ namespace sw::editor
         EditorNetPlaySessionSubsystem& session = getSession();
         EditorNetPlayPresetStore&      store   = session.getPresetStore();
         if ( store.selectPreset( name ) )
-            session.getPlayOptions() = *store.findSelectedPreset();
+            session.getPlayParams() = *store.findSelectedPreset();
     }
 
     bool MultiplayerSessionViewModel::savePreset( const string& name )
     {
         EditorNetPlaySessionSubsystem& session = getSession();
-        return session.getPresetStore().savePreset( name, session.getPlayOptions() );
+        return session.getPresetStore().savePreset( name, session.getPlayParams() );
     }
 
     void MultiplayerSessionViewModel::removePreset( const string& name )
@@ -295,7 +295,7 @@ namespace sw::editor
     void MultiplayerSessionViewModel::start()
     {
         EditorNetPlaySessionSubsystem& session = getSession();
-        (void)session.start( session.getPlayOptions(), string_view{} ); // 실패 이유는 세션이 로그에 남긴다
+        (void)session.start( session.getPlayParams(), string_view{} ); // 실패 이유는 세션이 로그에 남긴다
     }
 
     void MultiplayerSessionViewModel::requestStop()

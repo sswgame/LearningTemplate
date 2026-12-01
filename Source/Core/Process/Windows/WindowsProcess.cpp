@@ -317,7 +317,7 @@ namespace sw
         _bEndWithParent = false;
     }
 
-    bool Process::launch( const ProcessCommand& command, const ProcessParams& options )
+    bool Process::launch( const ProcessCommand& command, const ProcessParams& params )
     {
         using Internal = WindowsProcessInternal;
         shutdown();
@@ -330,19 +330,19 @@ namespace sw
 
         // 환경 덮어쓰기는 파이프를 열기 전에 만든다 — 이름이 잘못되면 닫을 것이 없는 채로 실패한다.
         vector<utf16> listEnvironmentBlock;
-        if ( options._listEnvironment.empty() == false && Internal::makeEnvironmentBlock( options._listEnvironment, listEnvironmentBlock ) == false )
+        if ( params._listEnvironment.empty() == false && Internal::makeEnvironmentBlock( params._listEnvironment, listEnvironmentBlock ) == false )
         {
             SW_LOG_ERROR_ID( "Process.InvalidEnvironmentName", "Process launch got an environment entry with an empty name or '=' in the name" );
             return false;
         }
 
         Internal::StdPipes pipes;
-        if ( Internal::createStdPipes( options._bPipeStandardInput, pipes ) == false )
+        if ( Internal::createStdPipes( params._bPipeStandardInput, pipes ) == false )
             return false;
 
         const string cmdStr     = command.toCommandLine();
         wstring      wsCmdLine  = StringUtil::utf8ToUTF16( cmdStr.c_str() );
-        wstring      wsBuildDir = StringUtil::utf8ToUTF16( options._workingDirectory.c_str() );
+        wstring      wsBuildDir = StringUtil::utf8ToUTF16( params._workingDirectory.c_str() );
 
         Internal::InheritedHandleList inheritedHandles;
         if ( inheritedHandles.initialize( pipes ) == false )
@@ -363,17 +363,17 @@ namespace sw
         // 정상 종료 요청(`requestStop` — 콘솔 그룹에 Ctrl+Break)을 받을 자식은 이 프로세스의 콘솔을 나눠 써야 한다. CREATE_NO_WINDOW 는 숨은 새 콘솔을
         // 만들어 이벤트가 닿지 않는다. 이 프로세스에 콘솔이 없으면(서비스 · 창 앱) 나눠 쓸 것이 없으니 그대로 숨긴다 — 새 콘솔 창이 뜨지 않게.
         DWORD      consoleProcessID = 0;
-        const bool bShareConsole    = options._bNewProcessGroup && GetConsoleProcessList( &consoleProcessID, 1 ) != 0;
+        const bool bShareConsole    = params._bNewProcessGroup && GetConsoleProcessList( &consoleProcessID, 1 ) != 0;
         // 멈춘 채 띄워 Job 에 넣은 뒤 돌린다 — 넣기 전에 돌면 그 사이 띄운 손자가 Job 밖에 남는다.
-        const DWORD creationFlags = CREATE_SUSPENDED | ( options._bCreateWindow || bShareConsole ? 0 : CREATE_NO_WINDOW ) | EXTENDED_STARTUPINFO_PRESENT |
-                                    ( options._bNewProcessGroup ? CREATE_NEW_PROCESS_GROUP : 0 ) | ( listEnvironmentBlock.empty() ? 0 : CREATE_UNICODE_ENVIRONMENT );
+        const DWORD creationFlags = CREATE_SUSPENDED | ( params._bCreateWindow || bShareConsole ? 0 : CREATE_NO_WINDOW ) | EXTENDED_STARTUPINFO_PRESENT |
+                                    ( params._bNewProcessGroup ? CREATE_NEW_PROCESS_GROUP : 0 ) | ( listEnvironmentBlock.empty() ? 0 : CREATE_UNICODE_ENVIRONMENT );
 
         PROCESS_INFORMATION pi{};
         // 실행 파일은 늘 전체 경로로 넘긴다 — 명령줄만 주면 작업 폴더까지 뒤진다(`resolveApplicationName`). 못 찾았으면 띄우지 않은 것으로 간다.
         const wstring wsApplication = WindowsProcessInternal::resolveApplicationName( command );
         const BOOL    bCreated      = wsApplication.empty() ? FALSE : CreateProcessW( wsApplication.c_str(), wsCmdLine.data(), nullptr, nullptr, TRUE, creationFlags,
                                                                               listEnvironmentBlock.empty() ? nullptr : listEnvironmentBlock.data(), // nullptr 이면 이 프로세스의 환경을 그대로 물려준다
-                                                                              options._workingDirectory.empty() ? nullptr : wsBuildDir.c_str(), &startupInfo.StartupInfo, &pi );
+                                                                              params._workingDirectory.empty() ? nullptr : wsBuildDir.c_str(), &startupInfo.StartupInfo, &pi );
 
         pipes.closeChildEnds();
 
@@ -389,7 +389,7 @@ namespace sw
         // 부모와 함께 끝낼 자식은 Job 의 마지막 핸들이 닫힐 때 트리째 끝낸다 — 이 프로세스가 죽으면 OS 가 핸들을 닫는다(감사 E-15). 걸지 못하면 띄우지 않는다(고아를 남기지 않는다).
         JOBOBJECT_EXTENDED_LIMIT_INFORMATION limit{};
         limit.BasicLimitInformation.LimitFlags = JOB_OBJECT_LIMIT_KILL_ON_JOB_CLOSE;
-        const bool bLimitSet                   = options._bEndWithParent == false || ( hJob != nullptr && SetInformationJobObject( hJob, JobObjectExtendedLimitInformation, &limit, sizeof( limit ) ) != FALSE );
+        const bool bLimitSet                   = params._bEndWithParent == false || ( hJob != nullptr && SetInformationJobObject( hJob, JobObjectExtendedLimitInformation, &limit, sizeof( limit ) ) != FALSE );
         if ( hJob == nullptr || bLimitSet == false || AssignProcessToJobObject( hJob, pi.hProcess ) == FALSE )
         {
             const DWORD error = GetLastError();
@@ -409,17 +409,17 @@ namespace sw
         _pNativeThread    = pi.hThread;
         _pStdOutRead      = pipes._hOutRead;
         _pStdInWrite      = pipes._hInWrite;
-        _bNewProcessGroup = options._bNewProcessGroup;
-        _releaseMode      = options._releaseMode;
-        _bEndWithParent   = options._bEndWithParent;
+        _bNewProcessGroup = params._bNewProcessGroup;
+        _releaseMode      = params._releaseMode;
+        _bEndWithParent   = params._bEndWithParent;
         _processID.store( static_cast<int32>( pi.dwProcessId ) );
 
         return true;
     }
 
-    optional<DetachedProcessID> Process::launchDetached( const ProcessCommand& command, const ProcessParams& options )
+    optional<DetachedProcessID> Process::launchDetached( const ProcessCommand& command, const ProcessParams& params )
     {
-        if ( options._bEndWithParent )
+        if ( params._bEndWithParent )
         {
             SW_LOG_ERROR_ID( "Process.DetachedEndWithParent", "A detached process cannot end with its parent - launch it attached" );
             return nullopt;
@@ -429,14 +429,14 @@ namespace sw
             SW_LOG_ERROR_ID( "Process.NoExecutable", "Detached process launch needs an executable" );
             return nullopt;
         }
-        if ( options._listEnvironment.empty() == false )
+        if ( params._listEnvironment.empty() == false )
         {
             SW_LOG_ERROR_ID( "Process.DetachedEnvironment", "Detached process launch does not take environment overrides - use Process::launch" );
             return nullopt;
         }
         const string  cmdStr      = command.toCommandLine();
         wstring       wsCmdLine   = StringUtil::utf8ToUTF16( cmdStr.c_str() );
-        const wstring wsDirectory = StringUtil::utf8ToUTF16( options._workingDirectory.c_str() );
+        const wstring wsDirectory = StringUtil::utf8ToUTF16( params._workingDirectory.c_str() );
 
         STARTUPINFOW startupInfo{};
         startupInfo.cb = sizeof( STARTUPINFOW );
@@ -444,7 +444,7 @@ namespace sw
         // 핸들을 하나도 물려주지 않는다(bInheritHandles = FALSE) — 띄운 프로그램이 이 프로세스의 파이프 · 파일을 붙들지 않는다.
         PROCESS_INFORMATION pi{};
         const wstring       wsApplication = WindowsProcessInternal::resolveApplicationName( command );
-        const BOOL          bCreated      = wsApplication.empty() ? FALSE : CreateProcessW( wsApplication.c_str(), wsCmdLine.data(), nullptr, nullptr, FALSE, options._bCreateWindow ? 0 : CREATE_NO_WINDOW, nullptr, options._workingDirectory.empty() ? nullptr : wsDirectory.c_str(), &startupInfo, &pi );
+        const BOOL          bCreated      = wsApplication.empty() ? FALSE : CreateProcessW( wsApplication.c_str(), wsCmdLine.data(), nullptr, nullptr, FALSE, params._bCreateWindow ? 0 : CREATE_NO_WINDOW, nullptr, params._workingDirectory.empty() ? nullptr : wsDirectory.c_str(), &startupInfo, &pi );
         if ( bCreated == FALSE )
         {
             SW_LOG_ERROR_ID( "Process.LaunchDetachedFailed", "Failed to launch detached command: %#", cmdStr.c_str() );

@@ -125,7 +125,7 @@ namespace sw
         return findProviderEntry( name ) != nullptr;
     }
 
-    bool UserSettingsHandlerRegistry::collectOptions( const hashed_string& name, vector<UserSettingOption>& outListOption ) const
+    bool UserSettingsHandlerRegistry::collectChoices( const hashed_string& name, vector<UserSettingOption>& outListOption ) const
     {
         outListOption.clear();
         const ProviderEntry* pEntry = findProviderEntry( name );

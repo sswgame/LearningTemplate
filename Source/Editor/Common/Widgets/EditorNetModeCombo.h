@@ -18,10 +18,10 @@ namespace sw::editor
     struct SW_EDITOR_API EditorNetModeCombo
     {
         /**
-         * @brief 구성 @p inoutPlayOptions 의 모드 · 플레이어 수를 고르는 위젯을 그립니다. @p bLocked(세션이 도는 동안)면 잠깁니다. 바꿨으면 true 입니다(바뀐 구성은 다음 Play 에 쓰인다).
+         * @brief 구성 @p inoutPlayParams 의 모드 · 플레이어 수를 고르는 위젯을 그립니다. @p bLocked(세션이 도는 동안)면 잠깁니다. 바꿨으면 true 입니다(바뀐 구성은 다음 Play 에 쓰인다).
          * @details 세션이 아니라 구성 값을 받는다 — Multiplayer 창은 ViewModel 이 모은 구성 사본을 고쳐 돌려주고(MVVM), 툴바는 세션의 구성을 그대로 준다.
          * @param pMark 드롭다운의 레이블입니다. 툴바와 Multiplayer 창이 함께 보이면 같은 레이블이 두 자리에 남으므로 자리마다 다르다.
          */
-        static bool draw( EditorNetPlayParams& inoutPlayOptions, bool bLocked, const utf8* pMark );
+        static bool draw( EditorNetPlayParams& inoutPlayParams, bool bLocked, const utf8* pMark );
     };
 } // namespace sw::editor

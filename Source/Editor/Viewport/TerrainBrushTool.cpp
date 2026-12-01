@@ -82,7 +82,7 @@ namespace sw::editor
              * @brief 폴리지 고르기입니다 — 고른 폴리지 레이어의 밀도 지형 레이어를 브러시 레이어로 둔다. 칠하면 심기고 Erase Layer 로 지운다.
              * @details 밀도 레이어가 없는 폴리지는 고를 수 없고 까닭을 보인다(Inspector 의 Density Layer 로 정한다).
              */
-            static void drawFoliageCombo( TerrainBrushParams& options )
+            static void drawFoliageCombo( TerrainBrushParams& params )
             {
                 vector<TerrainBrushFoliageLayer> listFoliage;
                 TerrainBrushViewModel::collectFoliageLayers( listFoliage );
@@ -91,7 +91,7 @@ namespace sw::editor
                 const utf8* pPreview = SW_LOCKEY( "EdWidget", "NoFoliageOnLayer" );
                 for ( const TerrainBrushFoliageLayer& foliage : listFoliage )
                 {
-                    if ( foliage._densityLayerIndex == options._layerIndex )
+                    if ( foliage._densityLayerIndex == params._layerIndex )
                         pPreview = foliage._label.c_str();
                 }
                 EditorWidgets::drawPropertyRowLabel( SW_LOCKEY( "EdField", "Foliage" ) );
@@ -103,18 +103,18 @@ namespace sw::editor
                 {
                     {
                         const EditorChromeScope disabledScope = EditorChrome::beginDisabled( foliage._densityLayerIndex.has_value() == false );
-                        if ( EditorWidgets::drawSelectable( { foliage._label.c_str(), foliage._densityLayerIndex == options._layerIndex } ) && foliage._densityLayerIndex.has_value() )
-                            options._layerIndex = *foliage._densityLayerIndex;
+                        if ( EditorWidgets::drawSelectable( { foliage._label.c_str(), foliage._densityLayerIndex == params._layerIndex } ) && foliage._densityLayerIndex.has_value() )
+                            params._layerIndex = *foliage._densityLayerIndex;
                     }
                     if ( foliage._densityLayerIndex.has_value() == false )
                         EditorWidgets::drawTooltip( SW_LOCKEY( "EdTip", "TerrainFoliageNoDensity" ) );
                 }
             }
 
-            /** @brief 브러시 설정 창입니다(모드 · 반경 · 세기 · 감쇠 · 레이어 · 해상도 · 저장). 설정 값은 Model 의 것을 바로 고친다(`TerrainBrushViewModel::getOptions`). */
-            static void drawOptionsWindow( const EditorViewportVisualizerArgs& args, const TerrainBrushViewState& state, vector<TerrainBrushCommand>& outListCommand )
+            /** @brief 브러시 설정 창입니다(모드 · 반경 · 세기 · 감쇠 · 레이어 · 해상도 · 저장). 설정 값은 Model 의 것을 바로 고친다(`TerrainBrushViewModel::getParams`). */
+            static void drawParamsWindow( const EditorViewportVisualizerArgs& args, const TerrainBrushViewState& state, vector<TerrainBrushCommand>& outListCommand )
             {
-                TerrainBrushParams& options = TerrainBrushViewModel::getOptions();
+                TerrainBrushParams& params = TerrainBrushViewModel::getParams();
                 ImGui::SetNextWindowPos( ImVec2{ args._canvasPos._x + 12.0f, args._canvasPos._y + 48.0f }, ImGuiCond_FirstUseEver );
                 if ( ImGui::Begin( "Terrain Brush###TerrainBrushTool", nullptr, ImGuiWindowFlags_AlwaysAutoResize ) )
                 {
@@ -128,23 +128,23 @@ namespace sw::editor
                         {  TerrainBrushMode::FillHole,   "Fill Hole"},
                         {TerrainBrushMode::EraseLayer, "Erase Layer"},
                     } );
-                    int32                 mode         = static_cast<int32>( options._mode );
+                    int32                 mode         = static_cast<int32>( params._mode );
                     EditorWidgets::drawPropertyRowLabel( SW_LOCKEY( "EdField", "Mode" ) );
                     if ( EditorWidgets::combo( SW_WIDGET_ID( "##Mode" ), &mode, kArrModeName.data(), static_cast<int32>( kArrModeName.size() ) ) )
-                        options._mode = static_cast<TerrainBrushMode>( mode );
+                        params._mode = static_cast<TerrainBrushMode>( mode );
                     EditorWidgets::drawPropertyRowLabel( SW_LOCKEY( "EdField", "Radius" ) );
-                    EditorWidgets::sliderFloat( SW_WIDGET_ID( "##Radius" ), &options._radius, 0.5f, 64.0f, "%.1f m" );
+                    EditorWidgets::sliderFloat( SW_WIDGET_ID( "##Radius" ), &params._radius, 0.5f, 64.0f, "%.1f m" );
                     EditorWidgets::drawPropertyRowLabel( SW_LOCKEY( "EdField", "Strength" ) );
-                    EditorWidgets::sliderFloat( SW_WIDGET_ID( "##Strength" ), &options._strength, 0.05f, 60.0f, "%.2f /s", ImGuiSliderFlags_Logarithmic );
+                    EditorWidgets::sliderFloat( SW_WIDGET_ID( "##Strength" ), &params._strength, 0.05f, 60.0f, "%.2f /s", ImGuiSliderFlags_Logarithmic );
                     EditorWidgets::drawPropertyRowLabel( SW_LOCKEY( "EdField", "Falloff" ) );
-                    EditorWidgets::sliderFloat( SW_WIDGET_ID( "##Falloff" ), &options._falloff, 0.0f, 1.0f, "%.2f" );
-                    if ( TerrainBrush::getTarget( options._mode ) == TerrainBrushTarget::LayerWeight )
+                    EditorWidgets::sliderFloat( SW_WIDGET_ID( "##Falloff" ), &params._falloff, 0.0f, 1.0f, "%.2f" );
+                    if ( TerrainBrush::getTarget( params._mode ) == TerrainBrushTarget::LayerWeight )
                     {
-                        drawFoliageCombo( options );
-                        int32 layer = static_cast<int32>( options._layerIndex );
+                        drawFoliageCombo( params );
+                        int32 layer = static_cast<int32>( params._layerIndex );
                         EditorWidgets::drawPropertyRowLabel( SW_LOCKEY( "EdField", "Layer" ) );
                         if ( EditorWidgets::sliderInt( SW_WIDGET_ID( "##Layer" ), &layer, 0, static_cast<int32>( kLayerCount ) - 1 ) )
-                            options._layerIndex = static_cast<uint32>( layer );
+                            params._layerIndex = static_cast<uint32>( layer );
                     }
                     drawResizeControls( state, outListCommand );
                     {
@@ -203,7 +203,7 @@ namespace sw::editor
                 input._bPressed   = bClaim && EditorInputGUI::readPointer().wasPressed( EditorMouseButton::Left );
                 TerrainBrushViewModel::stepStroke( input, listCommand );
 
-                drawOptionsWindow( args, state, listCommand );
+                drawParamsWindow( args, state, listCommand );
                 TerrainBrushViewModel::apply( listCommand );
             }
 

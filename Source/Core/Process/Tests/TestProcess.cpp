@@ -263,8 +263,8 @@ SW_TEST_CASE( ProcessTest, DetachedLaunchReturnsWithoutWaiting )
     const sw::AbsolutePath markerPath  = sw::test::makeScratchPath( "detached_marker.txt" );
     const sw::AbsolutePath releasePath = sw::test::makeScratchPath( "detached_release.txt" );
     // 셸 줄에 경로를 넣지 않는다 — 작업 폴더를 표식의 폴더로 두고 파일 이름만 쓴다(셸 인용을 이 테스트가 떠안지 않게).
-    sw::ProcessParams options;
-    options._workingDirectory = sw::PathText::getDirectoryPart( markerPath.str() );
+    sw::ProcessParams params;
+    params._workingDirectory = sw::PathText::getDirectoryPart( markerPath.str() );
     // 놓아 주기를 1 초 간격으로 10 번 본다(케이스 시한 30 초 안) — 그 안에 오지 않으면 timeout(분리 실행이 기다렸다는 뜻).
 #if defined( SW_PLATFORM_WINDOWS )
     const sw::ProcessCommand command = sw::ProcessCommand::fromSearchPath(
@@ -276,7 +276,7 @@ SW_TEST_CASE( ProcessTest, DetachedLaunchReturnsWithoutWaiting )
     #error "Unsupported platform"
 #endif
 
-    const sw::optional<sw::DetachedProcessID> detached = sw::Process::launchDetached( command, options );
+    const sw::optional<sw::DetachedProcessID> detached = sw::Process::launchDetached( command, params );
     SW_REQUIRE_TRUE( detached.has_value() );
     SW_REQUIRE_TRUE( sw::FileUtil::writeFile( releasePath, "go" ).has_value() ); // 돌아온 뒤에만 닿는 줄 — 기다렸다면 자식은 이미 timeout 을 썼다
 
@@ -298,13 +298,13 @@ SW_TEST_CASE( ProcessTest, DetachedLaunchReturnsWithoutWaiting )
  */
 SW_TEST_CASE( ProcessTest, StandardInputPipeReachesTheChild )
 {
-    sw::ProcessParams options;
-    options._bPipeStandardInput = true;
+    sw::ProcessParams params;
+    params._bPipeStandardInput = true;
     sw::Process process;
 #if defined( SW_PLATFORM_WINDOWS )
-    SW_REQUIRE_TRUE( process.launch( sw::ProcessCommand::fromSearchPath( "findstr.exe", { "x" } ), options ) );
+    SW_REQUIRE_TRUE( process.launch( sw::ProcessCommand::fromSearchPath( "findstr.exe", { "x" } ), params ) );
 #elif defined( SW_PLATFORM_POSIX )
-    SW_REQUIRE_TRUE( process.launch( sw::ProcessCommand::fromSearchPath( "grep", { "x" } ), options ) );
+    SW_REQUIRE_TRUE( process.launch( sw::ProcessCommand::fromSearchPath( "grep", { "x" } ), params ) );
 #else
     #error "Unsupported platform"
 #endif
@@ -457,8 +457,8 @@ SW_TEST_CASE( ProcessTest, BufferedLineSplitsAcrossChunks )
 SW_TEST_CASE( ProcessTest, EnvironmentOverrideReachesOnlyTheChild )
 {
     constexpr const utf8* kName = "SW_PROCESS_TEST_ENV_OVERRIDE";
-    sw::ProcessParams     options;
-    options._listEnvironment.push_back( sw::ProcessEnvironmentEntry{ kName, "from-option" } );
+    sw::ProcessParams     params;
+    params._listEnvironment.push_back( sw::ProcessEnvironmentEntry{ kName, "from-option" } );
 #if defined( SW_PLATFORM_WINDOWS )
     const sw::ProcessCommand command = sw::ProcessCommand::fromSearchPath( "cmd.exe", { "/c", "echo", "%SW_PROCESS_TEST_ENV_OVERRIDE%" } );
 #elif defined( SW_PLATFORM_POSIX )
@@ -467,7 +467,7 @@ SW_TEST_CASE( ProcessTest, EnvironmentOverrideReachesOnlyTheChild )
     #error "Unsupported platform"
 #endif
     sw::Process process;
-    SW_REQUIRE_TRUE( process.launch( command, options ) );
+    SW_REQUIRE_TRUE( process.launch( command, params ) );
     sw::string line;
     bool       bFound = false;
     while ( process.readOutputLine( line ) )
@@ -481,11 +481,11 @@ SW_TEST_CASE( ProcessTest, EnvironmentOverrideReachesOnlyTheChild )
 
     SW_EXPECT_LOG( "Process.InvalidEnvironmentName" );
     SW_EXPECT_LOG( "Process.DetachedEnvironment" );
-    sw::ProcessParams badOptions;
-    badOptions._listEnvironment.push_back( sw::ProcessEnvironmentEntry{ "A=B", "x" } );
+    sw::ProcessParams badParams;
+    badParams._listEnvironment.push_back( sw::ProcessEnvironmentEntry{ "A=B", "x" } );
     sw::Process badProcess;
-    SW_EXPECT_FALSE( badProcess.launch( command, badOptions ) );
-    SW_EXPECT_FALSE( sw::Process::launchDetached( command, options ) );
+    SW_EXPECT_FALSE( badProcess.launch( command, badParams ) );
+    SW_EXPECT_FALSE( sw::Process::launchDetached( command, params ) );
 }
 
 #if defined( SW_PLATFORM_POSIX )
@@ -519,13 +519,13 @@ SW_TEST_CASE( ProcessTest, ReleasingARunningChildWaitsAndReapsIt )
 /** @brief [ProcessTest] `ProcessReleaseMode::Terminate` 로 띄운 자식은 놓을 때 죽이고 거둔다 — 기다리지 않고 좀비도 남지 않는다 */
 SW_TEST_CASE( ProcessTest, ReleasingWithTerminateKillsAndReapsTheChild )
 {
-    sw::ProcessParams options;
-    options._releaseMode                    = sw::ProcessReleaseMode::Terminate;
+    sw::ProcessParams params;
+    params._releaseMode                     = sw::ProcessReleaseMode::Terminate;
     pid_t                          childPid = 0;
     const sw::MonotonicNanoseconds start    = sw::MonotonicClock::now();
     {
         sw::Process process;
-        SW_REQUIRE_TRUE( process.launch( sw::ProcessCommand::fromSearchPath( "sleep", { "30" } ), options ) );
+        SW_REQUIRE_TRUE( process.launch( sw::ProcessCommand::fromSearchPath( "sleep", { "30" } ), params ) );
         childPid = static_cast<pid_t>( process.getProcessID() );
         SW_REQUIRE_TRUE( childPid > 0 );
     }
@@ -547,12 +547,12 @@ SW_TEST_CASE( ProcessTest, EndWithParentChildEndsWhenReleased )
 #else
     #error "Unsupported platform"
 #endif
-    sw::ProcessParams options;
-    options._bEndWithParent = true;
+    sw::ProcessParams params;
+    params._bEndWithParent = true;
     int32 childID{ 0 };
     {
         sw::Process proc;
-        SW_REQUIRE_TRUE( proc.launch( cmd, options ) );
+        SW_REQUIRE_TRUE( proc.launch( cmd, params ) );
         childID = proc.getProcessID();
         SW_REQUIRE_TRUE( childID > 0 );
     } // 놓는다 — 부모가 죽은 것과 같은 길(마지막 Job 핸들이 닫힌다 · 그룹에 SIGKILL)
@@ -561,7 +561,7 @@ SW_TEST_CASE( ProcessTest, EndWithParentChildEndsWhenReleased )
     SW_EXPECT_TRUE( bEnded );
 
     SW_EXPECT_LOG( "Process.DetachedEndWithParent" );
-    SW_EXPECT_FALSE( sw::Process::launchDetached( cmd, options ) ); // 분리한 자식은 부모와 묶지 않는다
+    SW_EXPECT_FALSE( sw::Process::launchDetached( cmd, params ) ); // 분리한 자식은 부모와 묶지 않는다
 }
 
 #if defined( SW_PLATFORM_LINUX ) || defined( SW_PLATFORM_ANDROID )
@@ -573,13 +573,13 @@ SW_TEST_CASE( ProcessTest, EndWithParentChildOffMainThreadIsRefused )
 {
     SW_EXPECT_LOG( "PosixProcess.EndWithParentOffMainThread" );
     const sw::ProcessCommand cmd = sw::ProcessCommand::fromSearchPath( "sleep", { "30" } );
-    sw::ProcessParams        options;
-    options._bEndWithParent = true;
-    bool        bLaunched   = true;
+    sw::ProcessParams        params;
+    params._bEndWithParent = true;
+    bool        bLaunched  = true;
     std::thread launchThread{ [&]()
     {
         sw::Process proc;
-        bLaunched = proc.launch( cmd, options );
+        bLaunched = proc.launch( cmd, params );
     } };
     launchThread.join();
     SW_EXPECT_FALSE( bLaunched );

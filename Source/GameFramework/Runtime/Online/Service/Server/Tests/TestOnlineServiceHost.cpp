@@ -308,12 +308,12 @@ namespace
         }
 
         /** @brief 요청 하나를 보내고 답이 올 때까지 돕니다. */
-        ResponseRecord call( ClientSide& client, uint16 method, uint64 value, const NetRequestParams& options = NetRequestParams{} )
+        ResponseRecord call( ClientSide& client, uint16 method, uint64 value, const NetRequestParams& params = NetRequestParams{} )
         {
             ResponseRecord record;
             BitWriter      body;
             body.writeVarUint( value );
-            (void)client._client.sendRequest( method, body, options, SW_DELEGATE_METHOD( OnlineResponseDelegate, &ResponseRecord::onResponse, &record ) );
+            (void)client._client.sendRequest( method, body, params, SW_DELEGATE_METHOD( OnlineResponseDelegate, &ResponseRecord::onResponse, &record ) );
             for ( int32 attempt = 0; attempt < 50 && record._bAnswered == false; ++attempt )
             {
                 step( 1 );
@@ -904,11 +904,11 @@ SW_TEST_CASE( OnlineServiceHostTest, RetryWithTheSameIdempotencyKeyRunsTheHandle
     rig._listClient.push_back( &client );
     rig.step( 10 );
     (void)rig.call( client, Internal::kRangeA + Internal::kLogin, 11 );
-    NetRequestParams options;
-    options._idempotencyKey = NetIdempotencyKey::create();
-    const int32 before      = rig._serviceB._handledCount;
-    SW_EXPECT_TRUE( rig.call( client, Internal::kRangeB + Internal::kCount, 0, options )._status == NetRequestStatus::Ok );
-    SW_EXPECT_TRUE( rig.call( client, Internal::kRangeB + Internal::kCount, 0, options )._status == NetRequestStatus::Ok );
+    NetRequestParams params;
+    params._idempotencyKey = NetIdempotencyKey::create();
+    const int32 before     = rig._serviceB._handledCount;
+    SW_EXPECT_TRUE( rig.call( client, Internal::kRangeB + Internal::kCount, 0, params )._status == NetRequestStatus::Ok );
+    SW_EXPECT_TRUE( rig.call( client, Internal::kRangeB + Internal::kCount, 0, params )._status == NetRequestStatus::Ok );
     SW_EXPECT_EQUAL( before + 1, rig._serviceB._handledCount );
 }
 
@@ -920,16 +920,16 @@ SW_TEST_CASE( OnlineServiceHostTest, RetryableErrorIsNotRememberedForTheSameKey 
     rig._listClient.push_back( &client );
     rig.step( 10 );
     (void)rig.call( client, Internal::kRangeA + Internal::kLogin, 11 );
-    NetRequestParams options;
-    options._idempotencyKey = NetIdempotencyKey::create();
-    const int32 before      = rig._serviceB._handledCount;
-    SW_EXPECT_EQUAL( OnlineError::kUnavailable, rig.call( client, Internal::kRangeB + Internal::kFail, 0, options )._errorCode );
-    SW_EXPECT_EQUAL( OnlineError::kUnavailable, rig.call( client, Internal::kRangeB + Internal::kFail, 0, options )._errorCode );
+    NetRequestParams params;
+    params._idempotencyKey = NetIdempotencyKey::create();
+    const int32 before     = rig._serviceB._handledCount;
+    SW_EXPECT_EQUAL( OnlineError::kUnavailable, rig.call( client, Internal::kRangeB + Internal::kFail, 0, params )._errorCode );
+    SW_EXPECT_EQUAL( OnlineError::kUnavailable, rig.call( client, Internal::kRangeB + Internal::kFail, 0, params )._errorCode );
     SW_EXPECT_EQUAL( before + 2, rig._serviceB._handledCount ); // 일시 장애는 기억하지 않았다
 
     rig._serviceB._failErrorCode = OnlineError::kForbidden;
-    SW_EXPECT_EQUAL( OnlineError::kForbidden, rig.call( client, Internal::kRangeB + Internal::kFail, 0, options )._errorCode );
-    SW_EXPECT_EQUAL( OnlineError::kForbidden, rig.call( client, Internal::kRangeB + Internal::kFail, 0, options )._errorCode );
+    SW_EXPECT_EQUAL( OnlineError::kForbidden, rig.call( client, Internal::kRangeB + Internal::kFail, 0, params )._errorCode );
+    SW_EXPECT_EQUAL( OnlineError::kForbidden, rig.call( client, Internal::kRangeB + Internal::kFail, 0, params )._errorCode );
     SW_EXPECT_EQUAL( before + 3, rig._serviceB._handledCount ); // 끝난 오류는 기억한 답이다
 }
 

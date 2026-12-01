@@ -362,7 +362,7 @@ namespace sw
              * @return 문서에 넣을 엔티티가 만들어졌으면 true 입니다(적을 상태도 프리팹도 없으면 false).
              */
             [[nodiscard]] static bool writeEntityNode( GameObject* pGo, const unordered_map<uint64, string>& mapPrefabSource, const SaveInputs& inputs,
-                                                       const ObjectSaveParams& saveOptions, SceneDocument::SceneObjectNode& outNode )
+                                                       const ObjectSaveParams& saveParams, SceneDocument::SceneObjectNode& outNode )
             {
                 // 씬 인스턴스 앵커와 레이어는 부르는 쪽이 채운다(`Scene::serializeToDocument`) — 씬의 표를 보아야 한다.
                 outNode._name        = pGo->getName().c_str();
@@ -376,7 +376,7 @@ namespace sw
                 if ( outNode._prefab.empty() && detachedIt != inputs._mapDetachedPartPrefab.end() )
                     outNode._prefab = detachedIt->second;
 
-                const expected<string> savedState = ObjectStateSerializer::save( pGo, SerializeFormat::XML, saveOptions );
+                const expected<string> savedState = ObjectStateSerializer::save( pGo, SerializeFormat::XML, saveParams );
                 if ( savedState.has_value() == false )
                 {
                     SW_LOG_ERROR_ID( "Scene.EntityStateNotSaved", "Scene entity '%#' could not be saved and is left out: %# (%#)", outNode._name, savedState.error().message(), savedState.error().detail() );
@@ -700,8 +700,8 @@ namespace sw
                 (void)SceneInternal::findPrefabBaseState( *_services._pAssetManager, inputs._mapPrefabBaseState, prefabIt->second ); // 캐시를 채운다 — 못 만든 원형은 쓰는 쪽이 전체 상태로 적는다
         }
         // 런타임 칸(`RuntimeState`: 볼륨 발동 수 · AI 블랙보드)까지 뜬다. 저작 목적이면 내렸다 올린 셀이 처음 상태로 돌아간다. 파생 칸(`Transient`)은 뜨지 않는다.
-        ObjectSaveParams saveOptions{ SerializePurpose::Snapshot };
-        saveOptions._pSavedIDMap = &_fileIDTable.getFileIDs();
+        ObjectSaveParams saveParams{ SerializePurpose::Snapshot };
+        saveParams._pSavedIDMap = &_fileIDTable.getFileIDs();
 
         const PrefabInstanceRegistrySubsystem& nestedParts = _objectManager->getSubsystem<PrefabInstanceRegistrySubsystem>();
         outListNode.reserve( listGroup.size() );
@@ -713,7 +713,7 @@ namespace sw
             SceneDocument::SceneObjectNode node{};
             node._statePurpose = SerializePurpose::Snapshot;
             node._worldOrigin  = getWorldOrigin(); // 상태의 자리는 지금 원점 기준이다 — 원점이 옮겨진 뒤 다시 지으면 그 차이만큼 옮긴다
-            if ( SceneInternal::writeEntityNode( pGo, _mapPrefabSource, inputs, saveOptions, node ) == false )
+            if ( SceneInternal::writeEntityNode( pGo, _mapPrefabSource, inputs, saveParams, node ) == false )
                 continue;
             // PROPERTY 밖 상태도 함께 뜬다 — 내렸다 올린 셀 · 세이브가 지형 편집 · 시뮬레이션을 잃지 않게.
             ComponentStateCodec::captureObject( *pGo, node._componentStateBytes );
@@ -960,8 +960,8 @@ namespace sw
 
         SceneInternal::SaveInputs inputs;
         collectSavedIDMap( inputs._mapSavedID );
-        ObjectSaveParams saveOptions{ SerializePurpose::Authoring };
-        saveOptions._pSavedIDMap                    = &inputs._mapSavedID;
+        ObjectSaveParams saveParams{ SerializePurpose::Authoring };
+        saveParams._pSavedIDMap                     = &inputs._mapSavedID;
         AssetManager* const           pAssetManager = _services._pAssetManager;
         unordered_map<uint64, uint64> mapIDScope;
         for ( const auto& [objectID, member] : _mapInstanceMember )
@@ -989,7 +989,7 @@ namespace sw
             if ( subLevels.isSubLevelObject( pGo->getObjectID() ) )
                 return; // 실행 중에 더한 하위 레벨은 이 씬 파일의 것이 아니다(세이브가 따로 싣는다)
             SceneDocument::SceneObjectNode node{};
-            if ( SceneInternal::writeEntityNode( pGo, _mapPrefabSource, inputs, saveOptions, node ) )
+            if ( SceneInternal::writeEntityNode( pGo, _mapPrefabSource, inputs, saveParams, node ) )
             {
                 const auto layerIt = _mapObjectDataLayer.find( pGo->getObjectID() );
                 if ( layerIt != _mapObjectDataLayer.end() )
@@ -1149,23 +1149,23 @@ namespace sw
             if ( pTopAnchor != nullptr )
                 namePrefix.appendFormat( "%#/", pTopAnchor->getName().view() );
             makeScopedMap( mapSavedID, member._idScope, mapScopedID );
-            ObjectSaveParams options{ SerializePurpose::Authoring };
-            options._pSavedIDMap           = &mapScopedID;
-            options._attachOwnerNamePrefix = namePrefix.view();
-            const auto anchorIt            = mapObjectIDByFileID.find( member._anchorFileID );
+            ObjectSaveParams params{ SerializePurpose::Authoring };
+            params._pSavedIDMap           = &mapScopedID;
+            params._attachOwnerNamePrefix = namePrefix.view();
+            const auto anchorIt           = mapObjectIDByFileID.find( member._anchorFileID );
             if ( anchorIt != mapObjectIDByFileID.end() )
-                options._omitAttachToObjectID = anchorIt->second;
+                params._omitAttachToObjectID = anchorIt->second;
 
             makeScopedMap( pInner->_mapSavedID, innerNode._idScope, mapInnerScopedID );
-            ObjectSaveParams innerOptions{ SerializePurpose::Authoring };
-            innerOptions._pSavedIDMap = &mapInnerScopedID;
-            const auto innerAnchorIt  = pInner->_mapObjectIDByFileID.find( innerNode._instanceAnchorFileID );
+            ObjectSaveParams innerParams{ SerializePurpose::Authoring };
+            innerParams._pSavedIDMap = &mapInnerScopedID;
+            const auto innerAnchorIt = pInner->_mapObjectIDByFileID.find( innerNode._instanceAnchorFileID );
             if ( innerAnchorIt != pInner->_mapObjectIDByFileID.end() )
-                innerOptions._omitAttachToObjectID = innerAnchorIt->second;
+                innerParams._omitAttachToObjectID = innerAnchorIt->second;
 
             string                 overrideXML;
-            const expected<string> memberState = ObjectStateSerializer::save( pMember, SerializeFormat::XML, options );
-            const expected<string> innerState  = ObjectStateSerializer::save( pInnerObject, SerializeFormat::XML, innerOptions );
+            const expected<string> memberState = ObjectStateSerializer::save( pMember, SerializeFormat::XML, params );
+            const expected<string> innerState  = ObjectStateSerializer::save( pInnerObject, SerializeFormat::XML, innerParams );
             const expected<void>   overrides   = memberState.has_value() == false ? expected<void>{ unexpected( memberState.error() ) }
                                                : innerState.has_value() == false  ? expected<void>{ unexpected( innerState.error() ) }
                                                                                   : PrefabOverrides::computeOverrides( *memberState, *innerState, overrideXML );

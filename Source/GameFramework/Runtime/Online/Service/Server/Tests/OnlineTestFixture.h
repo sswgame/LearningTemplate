@@ -397,9 +397,9 @@ namespace sw::test
             _service._reply              = reply;
             _service._errorCode          = errorCode;
             const int32      callsBefore = _service._callCount;
-            NetRequestParams options;
-            options._idempotencyKey = key;
-            (void)_rig._clients.getClient( _clientIndex ).sendRequest( method, BitWriter{}, options, OnlineResponseDelegate{} );
+            NetRequestParams params;
+            params._idempotencyKey = key;
+            (void)_rig._clients.getClient( _clientIndex ).sendRequest( method, BitWriter{}, params, OnlineResponseDelegate{} );
             updateAll( { &_rig._server }, _rig._clients, OnlineTestClock{ kNow } );
             return _service._callCount - callsBefore;
         }

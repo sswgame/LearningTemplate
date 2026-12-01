@@ -44,10 +44,10 @@ namespace sw
         if ( fileID == 0 || targetScene.getSourcePath().empty() )
             return false;
         // 구조체 값 · 컨테이너 원소 · 맵 값 안까지 읽기 전용으로 걷는다. 맵 키로는 내려가지 않는데, 참조는 해시가 없어 맵 키가 될 수 없다.
-        ReflectVisitParams options;
-        options._bIntoValues     = SW_TRUE;
-        options._bIntoContainers = SW_TRUE;
-        const ReflectPropertyVisitor visitor{ typeRegistry, options };
+        ReflectVisitParams params;
+        params._bIntoValues     = SW_TRUE;
+        params._bIntoContainers = SW_TRUE;
+        const ReflectPropertyVisitor visitor{ typeRegistry, params };
         vector<Scene*>               listScene;
         sceneManager.collectAllScenes( listScene );
         for ( const Scene* scene : listScene )

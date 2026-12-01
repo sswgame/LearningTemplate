@@ -81,10 +81,10 @@ namespace sw::test
             } );
         }
 
-        static LocalStoreResult write( ILocalStore& store, const utf8* pSlot, const vector<uint8>& bytes, const LocalStoreWriteParams& options = LocalStoreWriteParams{} )
+        static LocalStoreResult write( ILocalStore& store, const utf8* pSlot, const vector<uint8>& bytes, const LocalStoreWriteParams& params = LocalStoreWriteParams{} )
         {
             LocalStoreCompletion completion;
-            if ( waitCompletion( store, store.submitWrite( pSlot, bytes, options ), completion ) == false )
+            if ( waitCompletion( store, store.submitWrite( pSlot, bytes, params ), completion ) == false )
                 return LocalStoreResult::IOError;
             return completion._result;
         }
@@ -101,9 +101,9 @@ namespace sw::test
         static void runWriteReadOverwriteErase( FixtureType& fixture )
         {
             ILocalStore&          store = fixture.getStore();
-            LocalStoreWriteParams options;
-            options._formatVersion = 7;
-            SW_EXPECT_TRUE( write( store, "save/slot0", makeText( "first" ), options ) == LocalStoreResult::Ok );
+            LocalStoreWriteParams params;
+            params._formatVersion = 7;
+            SW_EXPECT_TRUE( write( store, "save/slot0", makeText( "first" ), params ) == LocalStoreResult::Ok );
             LocalStoreCompletion completion = read( store, "save/slot0" );
             SW_EXPECT_TRUE( completion._result == LocalStoreResult::Ok );
             SW_EXPECT_TRUE( completion._bytes == makeText( "first" ) );
@@ -147,10 +147,10 @@ namespace sw::test
         {
             const CompressionCodecRegistrySubsystem* pRegistry = CompressionCodecRegistrySubsystem::getActive();
             const bool                               bZstd     = pRegistry != nullptr && pRegistry->isCodecRegistered( CompressionCodecKind::Zstd );
-            LocalStoreWriteParams                    options;
-            options._compressionCodec = static_cast<uint8>( bZstd ? CompressionCodecKind::Zstd : CompressionCodecKind::RLE );
+            LocalStoreWriteParams                    params;
+            params._compressionCodec = static_cast<uint8>( bZstd ? CompressionCodecKind::Zstd : CompressionCodecKind::RLE );
             vector<uint8> repetitiveBytes( 20000, 'x' );
-            SW_EXPECT_TRUE( write( fixture.getStore(), "packed", repetitiveBytes, options ) == LocalStoreResult::Ok );
+            SW_EXPECT_TRUE( write( fixture.getStore(), "packed", repetitiveBytes, params ) == LocalStoreResult::Ok );
             vector<uint8> envelopeBytes;
             SW_REQUIRE_TRUE( fixture.getStorage().readSlot( "packed", envelopeBytes ) == LocalStoreResult::Ok );
             SW_EXPECT_TRUE( envelopeBytes.size() < repetitiveBytes.size() / 4 ); // 줄었다
@@ -165,16 +165,16 @@ namespace sw::test
                 state ^= state << 5;
                 value = static_cast<uint8>( state );
             }
-            SW_EXPECT_TRUE( write( fixture.getStore(), "noise", noise, options ) == LocalStoreResult::Ok ); // 줄지 않으면 원문으로 둔다
+            SW_EXPECT_TRUE( write( fixture.getStore(), "noise", noise, params ) == LocalStoreResult::Ok ); // 줄지 않으면 원문으로 둔다
             SW_EXPECT_TRUE( read( fixture.getStore(), "noise" )._bytes == noise );
         }
 
         template <typename FixtureType>
         static void runAuthenticatedRejectsATamperedByte( FixtureType& fixture )
         {
-            LocalStoreWriteParams options;
-            options._seal = LocalStoreSeal::Authenticated;
-            SW_EXPECT_TRUE( write( fixture.getStore(), "profile", makeText( "gold=100" ), options ) == LocalStoreResult::Ok );
+            LocalStoreWriteParams params;
+            params._seal = LocalStoreSeal::Authenticated;
+            SW_EXPECT_TRUE( write( fixture.getStore(), "profile", makeText( "gold=100" ), params ) == LocalStoreResult::Ok );
             vector<uint8> envelopeBytes;
             SW_REQUIRE_TRUE( fixture.getStorage().readSlot( "profile", envelopeBytes ) == LocalStoreResult::Ok );
             const vector<uint8> body = makeText( "gold=100" );
@@ -191,9 +191,9 @@ namespace sw::test
         template <typename FixtureType>
         static void runSealedSlotRejectsASpoofedOrWeakenedEnvelope( FixtureType& fixture )
         {
-            LocalStoreWriteParams sealedOptions;
-            sealedOptions._seal = LocalStoreSeal::Encrypted;
-            SW_REQUIRE_TRUE( write( fixture.getStore(), "account/link", makeText( "link-token:genuine" ), sealedOptions ) == LocalStoreResult::Ok );
+            LocalStoreWriteParams sealedParams;
+            sealedParams._seal = LocalStoreSeal::Encrypted;
+            SW_REQUIRE_TRUE( write( fixture.getStore(), "account/link", makeText( "link-token:genuine" ), sealedParams ) == LocalStoreResult::Ok );
             vector<uint8> originalBytes;
             SW_REQUIRE_TRUE( fixture.getStorage().readSlot( "account/link", originalBytes ) == LocalStoreResult::Ok );
 
@@ -221,11 +221,11 @@ namespace sw::test
         template <typename FixtureType>
         static void runEncryptedHidesTheBodyAndNeedsTheKey( FixtureType& fixture )
         {
-            LocalStoreWriteParams options;
-            options._seal             = LocalStoreSeal::Encrypted;
-            options._compressionCodec = static_cast<uint8>( CompressionCodecKind::RLE );
-            const vector<uint8> body  = makeText( "link-token:abcdefabcdefabcdefabcdef" );
-            SW_EXPECT_TRUE( write( fixture.getStore(), "account/link", body, options ) == LocalStoreResult::Ok );
+            LocalStoreWriteParams params;
+            params._seal             = LocalStoreSeal::Encrypted;
+            params._compressionCodec = static_cast<uint8>( CompressionCodecKind::RLE );
+            const vector<uint8> body = makeText( "link-token:abcdefabcdefabcdefabcdef" );
+            SW_EXPECT_TRUE( write( fixture.getStore(), "account/link", body, params ) == LocalStoreResult::Ok );
             vector<uint8> envelopeBytes;
             SW_REQUIRE_TRUE( fixture.getStorage().readSlot( "account/link", envelopeBytes ) == LocalStoreResult::Ok );
             const vector<uint8> marker = makeText( "link-token" );

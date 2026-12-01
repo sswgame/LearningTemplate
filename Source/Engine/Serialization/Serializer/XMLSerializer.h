@@ -199,14 +199,14 @@ namespace sw
          * @brief 객체를 XML 로 씁니다. 루트 이름은 타입 이름이고 스칼라는 속성입니다. 버전 머리는 루트 속성 `_schemaVersion` 입니다.
          * @details 모르는 칸(`withUnknown`)을 주면 쓰지 않고 오류 로그와 빈 글입니다(바이너리만 싣는다). 들여쓰기 옵션은 보지 않는다(문서 쓰기가 정한 하나).
          */
-        static string serialize( const void* pInstance, const TypeInfo& typeInfo, const SerializeWriteParams& options = {},
+        static string serialize( const void* pInstance, const TypeInfo& typeInfo, const SerializeWriteParams& params = {},
                                  const SerializeContext& context = SerializeContext::getDefault( SerializePurpose::Authoring ) );
 
         /**
-         * @brief XML 문서에서 이름이 @p typeInfo 인 루트를 읽습니다. 모드는 @p options 가 고릅니다.
+         * @brief XML 문서에서 이름이 @p typeInfo 인 루트를 읽습니다. 모드는 @p params 가 고릅니다.
          * @details 문서를 읽지 못하거나 루트 이름이 타입 이름이 아니면(`Xml.WrongRoot`) `NotParsed` 입니다. 그 밖은 요소 판(`deserialize( …, const XMLNode& … )`)과 같습니다.
          */
-        static SerializeRead deserialize( void* pInstance, const TypeInfo& typeInfo, string_view xmlStr, const SerializeReadParams& options = {},
+        static SerializeRead deserialize( void* pInstance, const TypeInfo& typeInfo, string_view xmlStr, const SerializeReadParams& params = {},
                                           const SerializeContext& context = SerializeContext::getDefault( SerializePurpose::Authoring ) );
         /**
          * @brief 부르는 쪽이 고른 요소 하나를 읽습니다. 요소의 이름은 보지 않습니다. 한 파일 안의 요소 하나를 소유하는 타입(`PackEngineSettings` 의 `<Engine>`)의 길입니다.
@@ -217,7 +217,7 @@ namespace sw
          *          금지된 필드도 그 칸을 넘기지 않고 `Rejected` 입니다(`FieldReadResult::ObjectRejected`).
          *          버전(`SerializeReadParams::versioned`): 루트 속성 `_schemaVersion` 이 기대한 판과 다르면 이관하지 않고 `VersionMismatch` 입니다.
          */
-        static SerializeRead deserialize( void* pInstance, const TypeInfo& typeInfo, const XMLNode& element, const SerializeReadParams& options = {},
+        static SerializeRead deserialize( void* pInstance, const TypeInfo& typeInfo, const XMLNode& element, const SerializeReadParams& params = {},
                                           const SerializeContext& context = SerializeContext::getDefault( SerializePurpose::Authoring ) );
         /** @brief 이름이 @p typeInfo 인 문서 루트를 찾습니다. 없으면 `Xml.WrongRoot` 를 남기고 무효 노드입니다(다른 종류의 파일을 조용히 읽지 않는다). */
         [[nodiscard]] static XMLNode findDocumentRoot( const XMLDocument& document, const TypeInfo& typeInfo );
@@ -230,7 +230,7 @@ namespace sw
         static void collectMissingRequired( const XMLNode& element, const TypeInfo& typeInfo, vector<string>& outListPath, const string& prefix = string() );
 
         /** @brief XML 을 절대 경로에 씁니다. 옵션은 `serialize` 와 같습니다. */
-        [[nodiscard]] static bool saveToFile( const AbsolutePath& absPath, const void* pInstance, const TypeInfo& typeInfo, const SerializeWriteParams& options = {},
+        [[nodiscard]] static bool saveToFile( const AbsolutePath& absPath, const void* pInstance, const TypeInfo& typeInfo, const SerializeWriteParams& params = {},
                                               const SerializeContext& context = SerializeContext::getDefault( SerializePurpose::Authoring ) );
         // 에셋 id 로 읽는 입구는 `ReflectedXMLFile`(desc · 데이터 에셋) 한 곳이다. 여기 두면 데이터 에셋 검사와 실패 뒤 되돌리기를 건너뛴다.
     };

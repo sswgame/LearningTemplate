@@ -87,11 +87,11 @@ namespace sw
          *          검사를 건너뛰는 입구와 반쯤 찬 에셋이 생긴다(`finishLoad` 사본). 데이터 에셋은 `loadAsset` 이나 `ReflectedXMLAsset` 으로 읽는다.
          */
         template <typename DescType>
-        [[nodiscard]] static bool loadDesc( const AssetID& assetID, DescType& outDesc, const ReflectedXMLReadParams& options = {} )
+        [[nodiscard]] static bool loadDesc( const AssetID& assetID, DescType& outDesc, const ReflectedXMLReadParams& params = {} )
         {
             static_assert( ReflectedXMLFileInternal::kIsDataAsset<DescType> == false, "a data asset (kAssetType, validate or postLoad) reads through loadAsset or ReflectedXMLAsset" );
-            return readStaged( outDesc, options, [&assetID]( DescType& staged, const ReflectedXMLReadParams& stagedOptions )
-            { return loadDescInternal( assetID, &staged, DescType::StaticType(), stagedOptions ); } );
+            return readStaged( outDesc, params, [&assetID]( DescType& staged, const ReflectedXMLReadParams& stagedParams )
+            { return loadDescInternal( assetID, &staged, DescType::StaticType(), stagedParams ); } );
         }
 
         /**
@@ -102,20 +102,20 @@ namespace sw
          *          게임 런타임 코드는 쓰지 않습니다.
          */
         template <typename DescType>
-        [[nodiscard]] static bool loadDescFromDiskFile( const DiskPath& diskPath, DescType& outDesc, const ReflectedXMLReadParams& options = {} )
+        [[nodiscard]] static bool loadDescFromDiskFile( const DiskPath& diskPath, DescType& outDesc, const ReflectedXMLReadParams& params = {} )
         {
             static_assert( ReflectedXMLFileInternal::kIsDataAsset<DescType> == false, "a data asset (kAssetType, validate or postLoad) reads through loadAssetFromDiskFile or ReflectedXMLAsset" );
-            return readStaged( outDesc, options, [&diskPath]( DescType& staged, const ReflectedXMLReadParams& stagedOptions )
-            { return loadDescFromDiskFileInternal( diskPath, &staged, DescType::StaticType(), stagedOptions ); } );
+            return readStaged( outDesc, params, [&diskPath]( DescType& staged, const ReflectedXMLReadParams& stagedParams )
+            { return loadDescFromDiskFileInternal( diskPath, &staged, DescType::StaticType(), stagedParams ); } );
         }
 
         /** @brief 리플렉션 desc 를 XML 글에서 읽습니다(에디터가 저장하지 않은 편집을 미리 본다). 규칙 · 부모 펼치기는 파일 읽기와 같고 @p sourceName 은 로그에 찍는 이름입니다. */
         template <typename DescType>
-        [[nodiscard]] static bool loadDescFromDetachedText( string_view text, string_view sourceName, DescType& outDesc, const ReflectedXMLReadParams& options = {} )
+        [[nodiscard]] static bool loadDescFromDetachedText( string_view text, string_view sourceName, DescType& outDesc, const ReflectedXMLReadParams& params = {} )
         {
             static_assert( ReflectedXMLFileInternal::kIsDataAsset<DescType> == false, "a data asset (kAssetType, validate or postLoad) reads through loadAssetFromDetachedText or ReflectedXMLAsset" );
-            return readStaged( outDesc, options, [text, sourceName]( DescType& staged, const ReflectedXMLReadParams& stagedOptions )
-            { return parseDesc( sourceName, AssetID{}, string( text ), &staged, DescType::StaticType(), stagedOptions ); } );
+            return readStaged( outDesc, params, [text, sourceName]( DescType& staged, const ReflectedXMLReadParams& stagedParams )
+            { return parseDesc( sourceName, AssetID{}, string( text ), &staged, DescType::StaticType(), stagedParams ); } );
         }
 
         /**
@@ -123,29 +123,29 @@ namespace sw
          * @details 실패하면 @p outAsset 은 부르기 전 값 그대로다. 언리얼 재가져오기 · 유니티 `AssetDatabase` 가 실패한 다시 읽기에 앞 에셋을 지키는 것과 같다(핫 리로드가 지면 쓰던 값을 잃지 않는다).
          *          종류는 칸과 검사 `void validate( ValidationContext& context ) const`(오류는 문맥에 적고 로더가 로그로 낸다)만 적는다.
          *          언리얼 `UDataAsset` · 유니티 `ScriptableObject` · Godot `Resource` 처럼 읽는 몸통을 종류마다 다시 쓰지 않는다. 복사한 몸통은 id 를 버리는 입구와 갈라진 로그를 낳았다.
-         *          종류가 더 받는 것(원문의 `_base` · 같은 글 안의 부모 펼치기)은 @p options 로 넘긴다. `_pOutBaseID` 는 @p outAsset 의 칸을 가리켜도 된다(옮긴 뒤에 채운다).
+         *          종류가 더 받는 것(원문의 `_base` · 같은 글 안의 부모 펼치기)은 @p params 로 넘긴다. `_pOutBaseID` 는 @p outAsset 의 칸을 가리켜도 된다(옮긴 뒤에 채운다).
          */
         template <typename TAsset>
-        [[nodiscard]] static bool loadAsset( const AssetID& assetID, TAsset& outAsset, const ReflectedXMLReadParams& options = {} )
+        [[nodiscard]] static bool loadAsset( const AssetID& assetID, TAsset& outAsset, const ReflectedXMLReadParams& params = {} )
         {
-            return readStaged( outAsset, options, [&assetID]( TAsset& staged, const ReflectedXMLReadParams& stagedOptions )
-            { return finishAsset( loadDescInternal( assetID, &staged, TAsset::StaticType(), stagedOptions ), assetID.view(), staged ); } );
+            return readStaged( outAsset, params, [&assetID]( TAsset& staged, const ReflectedXMLReadParams& stagedParams )
+            { return finishAsset( loadDescInternal( assetID, &staged, TAsset::StaticType(), stagedParams ), assetID.view(), staged ); } );
         }
 
         /** @brief `loadAsset` 의 글 판입니다. 에셋 id 가 없어 덮어쓰기 층 · 다시 읽기 기록을 받지 않는다(테스트 · 에디터 미리 보기). @p sourceName 은 로그에 찍는 이름입니다. */
         template <typename TAsset>
-        [[nodiscard]] static bool loadAssetFromDetachedText( string_view text, string_view sourceName, TAsset& outAsset, const ReflectedXMLReadParams& options = {} )
+        [[nodiscard]] static bool loadAssetFromDetachedText( string_view text, string_view sourceName, TAsset& outAsset, const ReflectedXMLReadParams& params = {} )
         {
-            return readStaged( outAsset, options, [text, sourceName]( TAsset& staged, const ReflectedXMLReadParams& stagedOptions )
-            { return finishAsset( parseDesc( sourceName, AssetID{}, string( text ), &staged, TAsset::StaticType(), stagedOptions ), sourceName, staged ); } );
+            return readStaged( outAsset, params, [text, sourceName]( TAsset& staged, const ReflectedXMLReadParams& stagedParams )
+            { return finishAsset( parseDesc( sourceName, AssetID{}, string( text ), &staged, TAsset::StaticType(), stagedParams ), sourceName, staged ); } );
         }
 
         /** @brief `loadAsset` 의 디스크 파일 판입니다(`loadDescFromDiskFile` 과 같은 자리 — 쿠커 · 도구 · 테스트). */
         template <typename TAsset>
-        [[nodiscard]] static bool loadAssetFromDiskFile( const DiskPath& diskPath, TAsset& outAsset, const ReflectedXMLReadParams& options = {} )
+        [[nodiscard]] static bool loadAssetFromDiskFile( const DiskPath& diskPath, TAsset& outAsset, const ReflectedXMLReadParams& params = {} )
         {
-            return readStaged( outAsset, options, [&diskPath]( TAsset& staged, const ReflectedXMLReadParams& stagedOptions )
-            { return finishAsset( loadDescFromDiskFileInternal( diskPath, &staged, TAsset::StaticType(), stagedOptions ), diskPath.str(), staged ); } );
+            return readStaged( outAsset, params, [&diskPath]( TAsset& staged, const ReflectedXMLReadParams& stagedParams )
+            { return finishAsset( loadDescFromDiskFileInternal( diskPath, &staged, TAsset::StaticType(), stagedParams ), diskPath.str(), staged ); } );
         }
 
         /**
@@ -181,16 +181,16 @@ namespace sw
          * @details 원문의 `_base` 는 옮긴 뒤에 쓴다. `_pOutBaseID` 가 @p outTarget 의 칸을 가리켜도 덮이지 않고, 실패하면 그 칸도 부르기 전 값 그대로다.
          */
         template <typename T, typename TRead>
-        [[nodiscard]] static bool readStaged( T& outTarget, const ReflectedXMLReadParams& options, const TRead& fnRead )
+        [[nodiscard]] static bool readStaged( T& outTarget, const ReflectedXMLReadParams& params, const TRead& fnRead )
         {
             string                 baseID;
-            ReflectedXMLReadParams stagedOptions = options;
-            stagedOptions._pOutBaseID            = options._pOutBaseID != nullptr ? &baseID : nullptr;
+            ReflectedXMLReadParams stagedParams = params;
+            stagedParams._pOutBaseID            = params._pOutBaseID != nullptr ? &baseID : nullptr;
             if ( StagedRead::into( outTarget, [&]( T& staged )
-            { return fnRead( staged, stagedOptions ); } ) == false )
+            { return fnRead( staged, stagedParams ); } ) == false )
                 return false;
-            if ( options._pOutBaseID != nullptr )
-                *options._pOutBaseID = std::move( baseID );
+            if ( params._pOutBaseID != nullptr )
+                *params._pOutBaseID = std::move( baseID );
             return true;
         }
 
@@ -218,14 +218,14 @@ namespace sw
          * @brief 템플릿을 얇게 두려고 타입을 지운 실제 구현입니다(`XMLSerializer` 는 .cpp 에서만 봅니다).
          * @details 에셋 id 와 디스크 경로는 입구를 형식으로 가른다 — 한 함수가 열거형으로 고르면 같은 `string_view` 가 어느 쪽으로도 흘러간다.
          */
-        [[nodiscard]] static bool loadDescInternal( const AssetID& assetID, void* pDesc, const TypeInfo* pTypeInfo, const ReflectedXMLReadParams& options );
+        [[nodiscard]] static bool loadDescInternal( const AssetID& assetID, void* pDesc, const TypeInfo* pTypeInfo, const ReflectedXMLReadParams& params );
         /** @brief 디스크 파일 판입니다. */
-        [[nodiscard]] static bool loadDescFromDiskFileInternal( const DiskPath& diskPath, void* pDesc, const TypeInfo* pTypeInfo, const ReflectedXMLReadParams& options );
+        [[nodiscard]] static bool loadDescFromDiskFileInternal( const DiskPath& diskPath, void* pDesc, const TypeInfo* pTypeInfo, const ReflectedXMLReadParams& params );
         /**
          * @brief 두 입구가 읽은 본문을 desc 로 풉니다. @p sourceName 은 로그에 찍는 이름입니다.
          * @param assetID 에셋 입구면 그 id(덮어쓰기 층 · 다시 읽기 기록), 디스크 입구면 빈 id 입니다.
          */
-        [[nodiscard]] static bool parseDesc( string_view sourceName, const AssetID& assetID, const string& text, void* pDesc, const TypeInfo* pTypeInfo, const ReflectedXMLReadParams& options );
+        [[nodiscard]] static bool parseDesc( string_view sourceName, const AssetID& assetID, const string& text, void* pDesc, const TypeInfo* pTypeInfo, const ReflectedXMLReadParams& params );
         /** @brief 쓰기 쪽의 같은 구현입니다. @p pParent 와 같은 칸은 쓰지 않습니다. @p baseID 가 있으면 @p pParent 는 그 부모이고, 없으면 형식 기본값입니다. */
         [[nodiscard]] static bool saveDescInternal( const AbsolutePath& absPath, const void* pDesc, const void* pParent, string_view baseID, const TypeInfo* pTypeInfo );
     };

@@ -530,7 +530,7 @@ namespace sw::test
     }
 
     TestCaseEachRegistrar::TestCaseEachRegistrar( const utf8* pBaseName, size_t count, TestIndexedFunction pfnRun, TestParamNameFunction pfnName, const utf8* pFile, int32 line,
-                                                  const TestCaseParams& options )
+                                                  const TestCaseParams& params )
     {
         _listName.reserve( count );
         _listRegistration.reserve( count ); // 크기를 먼저 정한다 — 등록표가 원소의 주소를 쥔다
@@ -553,7 +553,7 @@ namespace sw::test
         }
         for ( size_t index = 0; index < count; ++index )
         {
-            _listRegistration.push_back( TestCaseRegistration{ _listName[index].c_str(), nullptr, pFile, line, options, pfnRun, index } );
+            _listRegistration.push_back( TestCaseRegistration{ _listName[index].c_str(), nullptr, pFile, line, params, pfnRun, index } );
         }
         for ( const TestCaseRegistration& registration : _listRegistration )
         {
@@ -765,10 +765,10 @@ namespace sw::test
     {
         ChildRunResult&      result  = outResult;
         const ProcessCommand command = ProcessCommand::at( FileUtil::getExecutablePath(), std::move( listArgument ) );
-        ProcessParams        options;
-        options._workingDirectory = FileUtil::getCurrentPath().str();
+        ProcessParams        params;
+        params._workingDirectory = FileUtil::getCurrentPath().str();
         Process process;
-        result._bLaunched = process.launch( command, options );
+        result._bLaunched = process.launch( command, params );
         if ( result._bLaunched == false )
         {
             StringBuilder<constant::buffer::kMax1024> message;
@@ -933,7 +933,7 @@ namespace sw::test
                 return; // 빼기 패턴은 맞는 케이스가 없어도 된다(뺄 것이 없을 뿐이다)
             const auto& listCase = registry._registration.getItems();
             const bool  bMatched = std::any_of( listCase.begin(), listCase.end(), [pattern]( const TestCaseRegistration* pCase )
-             { return pCase->_bChildRole == false && matchesFilter( pattern, pCase->_pName, pCase->_options._tags ); } );
+             { return pCase->_bChildRole == false && matchesFilter( pattern, pCase->_pName, pCase->_params._tags ); } );
             if ( bMatched == false )
                 listUnmatched.emplace_back( pattern );
         } );
@@ -1022,7 +1022,7 @@ namespace sw::test
             ScopedLock<mutex> lock{ registry._mutex };
             for ( const TestCaseRegistration* pCase : registry._registration.getItems() )
             {
-                if ( pCase->_bChildRole == false && matchesFilter( filter, pCase->_pName, pCase->_options._tags ) &&
+                if ( pCase->_bChildRole == false && matchesFilter( filter, pCase->_pName, pCase->_params._tags ) &&
                      TestRunnerInternal::isInSourceFolder( pCase->_pFile, folder ) )
                     listName.emplace_back( pCase->_pName );
             }
@@ -1047,11 +1047,11 @@ namespace sw::test
         return listName;
     }
 
-    bool TestRunner::run( const TestRunParams& options, vector<string>* pOutListFailure )
+    bool TestRunner::run( const TestRunParams& params, vector<string>* pOutListFailure )
     {
         using Internal          = TestRunnerInternal;
-        const bool bChildRun    = options._childRole.empty() == false;
-        const bool bIsolatedRun = options._isolatedCase.empty() == false; // 부모가 격리 케이스 하나를 돌리라고 띄운 자식
+        const bool bChildRun    = params._childRole.empty() == false;
+        const bool bIsolatedRun = params._isolatedCase.empty() == false; // 부모가 격리 케이스 하나를 돌리라고 띄운 자식
         // 시작 때 겹친 정적 등록(케이스 · 감시 값 · 단계 …)이 있으면 돌지 않는다 — 뒤의 등록이 조용히 빠진 채 도는 실행은 통과해도 그 등록을 본 적이 없다.
         if ( const vector<string> listRejected = collectRejectedStaticRegistrations(); listRejected.empty() == false )
         {
@@ -1067,7 +1067,7 @@ namespace sw::test
         }
         // 거르개 문법 — 쉼표 밖의 구분자(`:` · `;` · 공백)는 "맞는 케이스 없음" 과 같은 길로 새지 않고 인자 오류다.
         const bool bFiltered = bChildRun == false && bIsolatedRun == false;
-        if ( const string filterError = bFiltered ? findFilterError( options._filter ) : string{}; filterError.empty() == false )
+        if ( const string filterError = bFiltered ? findFilterError( params._filter ) : string{}; filterError.empty() == false )
         {
             StringBuilder<constant::buffer::kMax512> output;
             output.appendFormat( "[ ARGUMENT ] %#", filterError );
@@ -1076,7 +1076,7 @@ namespace sw::test
             return false;
         }
         // 더하기 패턴마다 등록된 케이스 하나는 맞아야 한다(샤드 · 폴더로 거르기 전) — `A.*,Typo.*` 가 A 만 돌고 통과하지 않게.
-        const vector<string>                listUnmatched = bFiltered ? findUnmatchedPatterns( options._filter ) : vector<string>{};
+        const vector<string>                listUnmatched = bFiltered ? findUnmatchedPatterns( params._filter ) : vector<string>{};
         vector<const TestCaseRegistration*> listCase;
         {
             Internal::Registry& registry = Internal::getRegistry();
@@ -1084,11 +1084,11 @@ namespace sw::test
             for ( const TestCaseRegistration* pCase : registry._registration.getItems() )
             {
                 // 자식 실행은 그 역할 하나만, 평소 실행은 자식 역할을 빼고 고른다.
-                const bool bSelected = bChildRun    ? ( pCase->_bChildRole && options._childRole == pCase->_pName )
-                                     : bIsolatedRun ? ( pCase->_bChildRole == false && options._isolatedCase == pCase->_pName )
-                                                    : ( pCase->_bChildRole == false && matchesFilter( options._filter, pCase->_pName, pCase->_options._tags ) &&
-                                                        getShardOf( pCase->_pName, options._shardCount ) == options._shardIndex &&
-                                                        Internal::isInSourceFolder( pCase->_pFile, options._sourceFolder ) );
+                const bool bSelected = bChildRun    ? ( pCase->_bChildRole && params._childRole == pCase->_pName )
+                                     : bIsolatedRun ? ( pCase->_bChildRole == false && params._isolatedCase == pCase->_pName )
+                                                    : ( pCase->_bChildRole == false && matchesFilter( params._filter, pCase->_pName, pCase->_params._tags ) &&
+                                                        getShardOf( pCase->_pName, params._shardCount ) == params._shardIndex &&
+                                                        Internal::isInSourceFolder( pCase->_pFile, params._sourceFolder ) );
                 if ( bSelected )
                     listCase.push_back( pCase );
             }
@@ -1096,7 +1096,7 @@ namespace sw::test
         if ( bChildRun && listCase.empty() )
         {
             StringBuilder<constant::buffer::kMax256> output;
-            output.appendFormat( "[  NO TESTS ] no child role (SW_TEST_CHILD_ROLE) is named '%#'", options._childRole );
+            output.appendFormat( "[  NO TESTS ] no child role (SW_TEST_CHILD_ROLE) is named '%#'", params._childRole );
             Internal::writeLine( output.view() );
             Internal::writeResultLine( "NO_TESTS", 0, 0, 0 );
             return false;
@@ -1104,7 +1104,7 @@ namespace sw::test
         if ( bIsolatedRun && listCase.empty() )
         {
             StringBuilder<constant::buffer::kMax256> output;
-            output.appendFormat( "[  NO TESTS ] no case is named '%#' for --test-isolated-case", options._isolatedCase );
+            output.appendFormat( "[  NO TESTS ] no case is named '%#' for --test-isolated-case", params._isolatedCase );
             Internal::writeLine( output.view() );
             Internal::writeResultLine( "NO_TESTS", 0, 0, 0 );
             return false;
@@ -1112,7 +1112,7 @@ namespace sw::test
         // 이름 순으로 놓은 뒤 섞는다 — 등록 순서(링크 순서)에 기대지 않고, 씨앗이 같으면 어느 빌드에서나 같은 순서다.
         VectorUtil::sort( listCase, []( const TestCaseRegistration* pA, const TestCaseRegistration* pB )
         { return StringUtil::compare( pA->_pName, pB->_pName ) < 0; } );
-        if ( options._bListOnly )
+        if ( params._bListOnly )
         {
             for ( const TestCaseRegistration* pCase : listCase )
             {
@@ -1128,33 +1128,33 @@ namespace sw::test
         }
         // 비활성 케이스는 돌지 않고 까닭과 함께 센다(지우지 않고 끈 자리가 보고에 남는다).
         vector<const TestCaseRegistration*> listDisabled;
-        if ( options._bRunDisabled == false )
+        if ( params._bRunDisabled == false )
         {
             const auto isDisabled = []( const TestCaseRegistration* pCase )
-            { return pCase->_options._disabledReason != nullptr; };
+            { return pCase->_params._disabledReason != nullptr; };
             std::copy_if( listCase.begin(), listCase.end(), std::back_inserter( listDisabled ), isDisabled );
             listCase.erase( std::remove_if( listCase.begin(), listCase.end(), isDisabled ), listCase.end() );
         }
         for ( const TestCaseRegistration* pCase : listDisabled )
         {
             StringBuilder<constant::buffer::kMax256> output;
-            output.appendFormat( "[ DISABLED ] %# - %#", pCase->_pName, pCase->_options._disabledReason );
+            output.appendFormat( "[ DISABLED ] %# - %#", pCase->_pName, pCase->_params._disabledReason );
             Internal::writeLine( output.view() );
         }
         // 빈 샤드는 실패가 아니다 — 케이스가 몫보다 적으면 빈 몫이 생긴다. 빈 거르개는 실패다.
-        if ( listCase.empty() && options._shardCount <= 1 )
+        if ( listCase.empty() && params._shardCount <= 1 )
         {
             StringBuilder<constant::buffer::kMax256> output;
-            output.appendFormat( "[  NO TESTS ] no case matches the filter '%#' - an empty run is not a pass", options._filter );
+            output.appendFormat( "[  NO TESTS ] no case matches the filter '%#' - an empty run is not a pass", params._filter );
             Internal::writeLine( output.view() );
             Internal::writeResultLine( "NO_TESTS", 0, 0, 0 );
             return false;
         }
 
-        const uint32 baseSeed = Internal::pickSeed( options._seed );
+        const uint32 baseSeed = Internal::pickSeed( params._seed );
         // 쓰기 폴더는 이 실행만의 이름이다(`<프로세스 id>-<시작 시각 ns>`) — Windows 가 프로세스 id 를 다시 써도 옛 실행의 폴더를 이어 쓰지 않는다.
         // 미리 만들지 않는다: 케이스가 처음 쓸 때 만든다(`makeScratchPath`). 그래서 쓰기 폴더를 안 쓰고 끝나는 실행(일부러 멈추는 자식 프로세스)이 빈 폴더를 남기지 않는다.
-        const optional<AbsolutePath> baseRoot = options._scratchRoot.empty() ? optional<AbsolutePath>{ ProcessRoots::get()._saved.join( "Test" ) } : AbsolutePath::tryMake( options._scratchRoot );
+        const optional<AbsolutePath> baseRoot = params._scratchRoot.empty() ? optional<AbsolutePath>{ ProcessRoots::get()._saved.join( "Test" ) } : AbsolutePath::tryMake( params._scratchRoot );
         if ( baseRoot.has_value() == false )
         {
             Internal::writeLine( "[  ERROR   ] the scratch folder cannot be made absolute - no case runs" );
@@ -1169,7 +1169,7 @@ namespace sw::test
         thread                             watchThread;
         if ( Process::isDebuggerPresent() == false )
             watchThread = thread( ThreadTestAccess::getKey(), &Internal::watchCaseDeadline );
-        const uint32                                 repeatCount  = ( bChildRun || bIsolatedRun ) ? 1u : MathUtil::max( options._repeatCount, 1u );
+        const uint32                                 repeatCount  = ( bChildRun || bIsolatedRun ) ? 1u : MathUtil::max( params._repeatCount, 1u );
         uint32                                       failedCount  = 0;
         uint32                                       skippedCount = 0;
         uint32                                       ranCount     = 0;
@@ -1197,8 +1197,8 @@ namespace sw::test
         utf8                       arrBuffer[constant::buffer::kMax1024];
 
         formatstring( arrBuffer, constant::buffer::kMax1024, "[==========] %# of %# registered case(s), seed %# (repeat with --test-seed=%#), %# round(s), shard %#/%#",
-                      static_cast<uint32>( listCase.size() ), static_cast<uint32>( collectCaseNames().size() ), baseSeed, baseSeed, repeatCount, options._shardIndex,
-                      options._shardCount );
+                      static_cast<uint32>( listCase.size() ), static_cast<uint32>( collectCaseNames().size() ), baseSeed, baseSeed, repeatCount, params._shardIndex,
+                      params._shardCount );
         Internal::writeLine( arrBuffer );
         for ( uint32 roundIndex = 0; roundIndex < repeatCount; ++roundIndex )
         {
@@ -1221,25 +1221,25 @@ namespace sw::test
                     state._listUpdatedSnapshot.clear();
                     state._skipReason.clear();
                     state._assertionCount    = 0;
-                    state._snapshotWriteMode = options._snapshotWriteMode;
+                    state._snapshotWriteMode = params._snapshotWriteMode;
                     state._scratchFolder     = scratchRoot.join( Internal::toFileName( pCase->_pName ) ).join( roundFolder.view() );
-                    state._childArgument     = options._childArgument;
+                    state._childArgument     = params._childArgument;
                     state._bIsolatedRun      = bIsolatedRun;
                     state._bActive           = SW_TRUE;
                 }
                 LogOnce::beginScope(); // 한 번만 알리는 로그(`LogOnce`)도 케이스마다 처음이다 — 앞 케이스 · 앞 회차가 알렸다고 기대 로그가 사라지지 않게
                 formatstring( arrBuffer, constant::buffer::kMax1024, "[ RUN      ] %#", pCase->_pName );
                 Internal::writeLine( arrBuffer );
-                if ( options._pCrashHandler != nullptr )
-                    options._pCrashHandler->setContextValue( "TestCase", pCase->_pName ); // 크래시 보고에 어느 케이스였는지 남는다
-                const Duration timeout  = pCase->_options._timeout > Duration::zero() ? pCase->_options._timeout : kDefaultCaseTimeout;
-                const bool     bIsolate = pCase->_options._bIsolated && bIsolatedRun == false;
+                if ( params._pCrashHandler != nullptr )
+                    params._pCrashHandler->setContextValue( "TestCase", pCase->_pName ); // 크래시 보고에 어느 케이스였는지 남는다
+                const Duration timeout  = pCase->_params._timeout > Duration::zero() ? pCase->_params._timeout : kDefaultCaseTimeout;
+                const bool     bIsolate = pCase->_params._bIsolated && bIsolatedRun == false;
                 // 격리 케이스의 부모는 자식 기동(Debug 에서 몇 초)까지 기다린다 — 자식 시한은 케이스 시한이고 부모 시한은 그 두 배에 기동 몫을 더한다.
                 constexpr int64    kIsolatedTimeoutScale  = 2;
                 constexpr Duration kChildStartupAllowance = Duration::fromSeconds( 60 );
                 const Duration     parentTimeout          = bIsolate ? timeout * kIsolatedTimeoutScale + kChildStartupAllowance : timeout;
-                if ( options._onCaseBegin.isBound() )
-                    options._onCaseBegin();
+                if ( params._onCaseBegin.isBound() )
+                    params._onCaseBegin();
                 const int64                timeoutNanos = parentTimeout.toNanoseconds();
                 const MonotonicNanoseconds caseStart    = MonotonicClock::now();
                 Internal::Watchdog&        watchdog     = Internal::getWatchdog();
@@ -1252,10 +1252,10 @@ namespace sw::test
                 if ( bIsolate )
                     Internal::runIsolated( *pCase, timeout );
                 else
-                    stepCount = Internal::runBody( *pCase, options._frameDriver );
+                    stepCount = Internal::runBody( *pCase, params._frameDriver );
                 vector<string> listLeak;
-                if ( options._onCaseEnd.isBound() )
-                    options._onCaseEnd( listLeak ); // 감시 · 로그 모으기 안이다 — 흘린 비동기 일의 로그 · 멈춤도 이 케이스의 것이다
+                if ( params._onCaseEnd.isBound() )
+                    params._onCaseEnd( listLeak ); // 감시 · 로그 모으기 안이다 — 흘린 비동기 일의 로그 · 멈춤도 이 케이스의 것이다
                 watchdog._deadlineNanoseconds.store( 0, std::memory_order_release );
                 const int64 caseMilliseconds = ( MonotonicClock::now() - caseStart ).toMilliseconds();
 
@@ -1312,8 +1312,8 @@ namespace sw::test
                 // 건너뛰기 전에 진 단언이 있으면 실패다 — 건너뜀이 실패를 가리지 않는다.
                 const bool bSkipped = skipReason.empty() == false && listFailure.empty();
                 const bool bPassed  = listFailure.empty() && bSkipped == false;
-                if ( options._onCaseResult.isBound() )
-                    options._onCaseResult( TestCaseResult{ pCase->_pName, listFailure.empty() ? string_view{} : string_view( listFailure.front() ), stepCount, bPassed, bSkipped } );
+                if ( params._onCaseResult.isBound() )
+                    params._onCaseResult( TestCaseResult{ pCase->_pName, listFailure.empty() ? string_view{} : string_view( listFailure.front() ), stepCount, bPassed, bSkipped } );
                 for ( const string& failure : listFailure )
                 {
                     if ( pOutListFailure != nullptr )
@@ -1346,8 +1346,8 @@ namespace sw::test
         }
         logListener.reset();
         watchThread = thread{}; // 감시를 세우고 합류한다
-        if ( options._pCrashHandler != nullptr )
-            options._pCrashHandler->setContextValue( "TestCase", "" );
+        if ( params._pCrashHandler != nullptr )
+            params._pCrashHandler->setContextValue( "TestCase", "" );
 
         const int64 runMilliseconds = ( MonotonicClock::now() - runStart ).toMilliseconds();
         formatstring( arrBuffer, constant::buffer::kMax1024, "[==========] %# case run(s) (%# ms), %# passed, %# failed, %# skipped, seed %#", ranCount, runMilliseconds,
@@ -1373,19 +1373,19 @@ namespace sw::test
             formatstring( arrBuffer, constant::buffer::kMax1024, "[ WARNING  ] the scratch folder could not be removed: %#", scratchRoot.str() );
             Internal::writeLine( arrBuffer );
         }
-        const AbsolutePath reportPath = options._reportPath.empty() == false ? options._reportPath : bKeepScratch ? scratchRoot.join( "report.json" )
-                                                                                                                  : AbsolutePath{};
+        const AbsolutePath reportPath = params._reportPath.empty() == false ? params._reportPath : bKeepScratch ? scratchRoot.join( "report.json" )
+                                                                                                                : AbsolutePath{};
         if ( reportPath.empty() == false )
         {
             string                                  report;
             JSONWriter                              writer{ report, 2 };
             TestReportWriter                        reportWriter{ writer, TestReportKind::UnitTest };
             StringBuilder<constant::buffer::kMax64> shardText;
-            shardText.appendFormat( "%#/%#", options._shardIndex, options._shardCount );
+            shardText.appendFormat( "%#/%#", params._shardIndex, params._shardCount );
             writer.key( AutomationReportKey::kSeed );
             writer.valueUint( baseSeed );
             writer.key( AutomationReportKey::kFilter );
-            writer.valueString( options._filter );
+            writer.valueString( params._filter );
             writer.key( AutomationReportKey::kSelectedCount );
             writer.valueUint( listCase.size() );
             writer.key( AutomationReportKey::kRunCount );
@@ -1406,7 +1406,7 @@ namespace sw::test
                 writer.key( AutomationReportKey::kName );
                 writer.valueString( pDisabled->_pName );
                 writer.key( AutomationReportKey::kReason );
-                writer.valueString( pDisabled->_options._disabledReason );
+                writer.valueString( pDisabled->_params._disabledReason );
                 writer.endObject();
             }
             writer.endArray();

@@ -172,7 +172,7 @@ namespace sw
         _player.setFramesPerSecond( _framesPerSecond );
         _player.setLoopMode( _loopMode );
         if ( _bTimelineOnly == SW_FALSE )
-            acquireCutsceneOptions();
+            acquireCutsceneParams();
         GameObject* pOwner = getOwner();
         if ( _bTimelineOnly == SW_FALSE && pOwner != nullptr && _player.getAsset()._whenFinished == SequenceFinishPolicy::RestoreState )
         {
@@ -228,7 +228,7 @@ namespace sw
         return false;
     }
 
-    void SequencePlayerComponent::acquireCutsceneOptions()
+    void SequencePlayerComponent::acquireCutsceneParams()
     {
         // HUD 는 이 컴포넌트가 모른다 — 숨기는 일은 레이어 숨김 창구(구현은 UI 시스템)가 한다. 창구가 없으면(전용 서버) 가릴 화면도 없다.
         IUILayerVisibility* pLayerVisibility = engine::findSubsystem<IUILayerVisibility>();
@@ -262,7 +262,7 @@ namespace sw
             _cutsceneBlock = pInput->pushSharedLayer( layerName, true );
     }
 
-    void SequencePlayerComponent::releaseCutsceneOptions()
+    void SequencePlayerComponent::releaseCutsceneParams()
     {
         _hudHide.reset();
         _cutsceneBlock.reset();
@@ -400,7 +400,7 @@ namespace sw
             endSignal._kind = SequenceCameraSignalKind::PlaybackEnd;
             _cameraSignalMulticast.broadcast( endSignal ); // 컷이 덮지 않은 때 끝나도 예고한 것(대기 뷰)을 거둔다. 항목이 없는 신호라 기록에 남기지 않는다
         }
-        releaseCutsceneOptions();
+        releaseCutsceneParams();
         // 정상 끝(끝 프레임 · 건너뛰기)은 위치를 끝에 둔다(언리얼 OnFinished · GoToEndAndStop) — 멈춤(Stop)만 처음으로 되감는다.
         if ( kind != SequenceHistoryKind::Finished )
             _player.stop();

@@ -68,19 +68,19 @@ SW_TEST_CASE( SerializationTextTest, MalformedOwnedPointerElementDropsOnlyThatEl
  */
 SW_TEST_CASE( SerializationTextTest, TextSaveReturnsExpected )
 {
-    const sw::ObjectSaveParams     options{ sw::SerializePurpose::Authoring };
-    const sw::expected<sw::string> missing = sw::ObjectStateSerializer::save( nullptr, sw::SerializeFormat::XML, options );
+    const sw::ObjectSaveParams     params{ sw::SerializePurpose::Authoring };
+    const sw::expected<sw::string> missing = sw::ObjectStateSerializer::save( nullptr, sw::SerializeFormat::XML, params );
     SW_REQUIRE_FALSE( missing.has_value() );
     SW_EXPECT_TRUE( missing.error().kind() == sw::ErrorKind::InvalidArgument );
-    SW_EXPECT_FALSE( sw::ObjectStateSerializer::save( nullptr, sw::SerializeFormat::JSON, options ).has_value() );
+    SW_EXPECT_FALSE( sw::ObjectStateSerializer::save( nullptr, sw::SerializeFormat::JSON, params ).has_value() );
 
     sw::GameObjectManager manager;
     sw::GameObject*       pObject = manager.createGameObject( sw::hashed_string( "SavedHost" ) );
     SW_REQUIRE_NOT_NULL( pObject );
-    const sw::expected<sw::string> xml = sw::ObjectStateSerializer::save( pObject, sw::SerializeFormat::XML, options );
+    const sw::expected<sw::string> xml = sw::ObjectStateSerializer::save( pObject, sw::SerializeFormat::XML, params );
     SW_REQUIRE_TRUE( xml.has_value() );
     SW_EXPECT_TRUE( xml->find( "SavedHost" ) != sw::string::npos );
-    const sw::expected<sw::string> json = sw::ObjectStateSerializer::save( pObject, sw::SerializeFormat::JSON, options );
+    const sw::expected<sw::string> json = sw::ObjectStateSerializer::save( pObject, sw::SerializeFormat::JSON, params );
     SW_REQUIRE_TRUE( json.has_value() );
     SW_EXPECT_TRUE( json->find( "SavedHost" ) != sw::string::npos );
 }

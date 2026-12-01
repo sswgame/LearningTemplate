@@ -28,7 +28,7 @@ namespace sw::editor
         vector<RenderTargetInfo> _listTarget{};         ///< 레지스트리 목록 사본(목록이 바뀐 프레임에만 다시 복사한다)
         uint64                   _listSerial{ 0 };      ///< 사본이 속한 목록 번호(`RenderTargetViewModel` 이 다시 가져올 때마다 늘린다)
         string                   _selectedName{};       ///< 고른 타깃 이름(없으면 빈 글)
-        RenderTargetViewParams   _viewOptions{};        ///< 채널과 깊이 보기 설정
+        RenderTargetViewParams   _viewParams{};         ///< 채널과 깊이 보기 설정
         void*                    _pLiveTextureID{};     ///< 고른 타깃의 GPU 텍스처를 등록한 ImGui id(깊이 · 등록 실패는 nullptr)
         void*                    _pSnapshotTextureID{}; ///< CPU 스냅샷으로 만든 미리보기 이미지의 ImGui id(아직 없으면 nullptr)
         float2                   _snapshotDepthRange{ 0.0f, 1.0f };
@@ -132,7 +132,7 @@ namespace sw::editor
         /** @brief 그 id 가 가리키는 RHI 텍스처 핸들입니다. 같으면 다시 등록하지 않습니다. */
         RHITextureHandle _previewTexture;
 
-        RenderTargetViewParams _viewOptions;
+        RenderTargetViewParams _viewParams;
         /** @brief 고른 타깃을 CPU 로 읽은 마지막 결과입니다. `_texture` 가 고른 타깃과 다르면 쓰지 않습니다. */
         RenderTargetReadback _snapshot;
         /**

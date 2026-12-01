@@ -436,16 +436,16 @@ namespace sw
         return value;
     }
 
-    void UserSettingsSubsystem::collectOptions( const hashed_string& settingID, vector<UserSettingOption>& outListOption ) const
+    void UserSettingsSubsystem::collectChoices( const hashed_string& settingID, vector<UserSettingOption>& outListOption ) const
     {
         outListOption.clear();
         const UserSettingDef* pDef = findSetting( settingID );
         if ( pDef == nullptr )
             return;
-        collectOptionsOf( *pDef, outListOption );
+        collectChoicesOf( *pDef, outListOption );
     }
 
-    void UserSettingsSubsystem::collectOptionsOf( const UserSettingDef& def, vector<UserSettingOption>& outListOption ) const
+    void UserSettingsSubsystem::collectChoicesOf( const UserSettingDef& def, vector<UserSettingOption>& outListOption ) const
     {
         outListOption.clear();
         if ( def._optionProvider.empty() )
@@ -453,7 +453,7 @@ namespace sw
             outListOption = def._listOption;
             return;
         }
-        (void)_registry.collectOptions( def._optionProvider, outListOption ); // 공급자가 없거나 비면 아래 고정 선택지가 채운다
+        (void)_registry.collectChoices( def._optionProvider, outListOption ); // 공급자가 없거나 비면 아래 고정 선택지가 채운다
         if ( def._listOption.empty() )
             return;
         if ( outListOption.empty() )
@@ -522,7 +522,7 @@ namespace sw
         if ( bCheckProviderOption )
         {
             vector<UserSettingOption> listOption;
-            collectOptionsOf( def, listOption );
+            collectChoicesOf( def, listOption );
             bool bFound = listOption.empty();
             for ( const UserSettingOption& option : listOption )
             {

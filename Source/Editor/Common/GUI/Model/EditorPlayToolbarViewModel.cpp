@@ -31,7 +31,7 @@ namespace sw::editor
         const EditorPlayStateSnapshot  play        = EditorPlaySessionSubsystem::getUIState(); // UI 는 넘긴 상태만 읽는다
         const PlaySessionState         playState   = play._state;
         const bool                     bSimulating = play.isSimulating();
-        outState._netPlayOptions                   = netSession.getPlayOptions();
+        outState._netPlayParams                    = netSession.getPlayParams();
         outState._netConnectedClients              = netSession.isRunning() ? netSession.getConnectedClientCount() : 0;
         outState._netProcessCount                  = netSession.getProcessCount();
         outState._bNetRunning                      = netSession.isRunning() ? SW_TRUE : SW_FALSE;
@@ -92,15 +92,15 @@ namespace sw::editor
         editor::getSubsystem<GameTimeScaleSubsystem>().set( timeScale );
     }
 
-    void EditorPlayToolbarViewModel::setNetPlayOptions( const EditorNetPlayParams& playOptions )
+    void EditorPlayToolbarViewModel::setNetPlayParams( const EditorNetPlayParams& playParams )
     {
-        editor::getSubsystem<EditorNetPlaySessionSubsystem>().getPlayOptions() = playOptions;
+        editor::getSubsystem<EditorNetPlaySessionSubsystem>().getPlayParams() = playParams;
     }
 
     void EditorPlayToolbarViewModel::startNetPlay()
     {
         EditorNetPlaySessionSubsystem& session = editor::getSubsystem<EditorNetPlaySessionSubsystem>();
-        (void)session.start( session.getPlayOptions(), {} ); // 실패 이유는 세션이 로그에 남긴다
+        (void)session.start( session.getPlayParams(), {} ); // 실패 이유는 세션이 로그에 남긴다
     }
 
     void EditorPlayToolbarViewModel::stopNetPlay()

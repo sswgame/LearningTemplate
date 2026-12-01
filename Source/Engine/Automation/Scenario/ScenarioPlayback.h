@@ -44,7 +44,7 @@ namespace sw
     public:
         virtual ~IScenarioPlayer() = default;
         /** @brief 재생을 시작합니다. 이미 무엇이 돌고 있으면 false 입니다. */
-        [[nodiscard]] virtual bool play( const AssetID& scenarioPath, const ScenarioPlayParams& options ) = 0;
+        [[nodiscard]] virtual bool play( const AssetID& scenarioPath, const ScenarioPlayParams& params ) = 0;
         /** @brief 재생 중이면 멈춥니다(`ScenarioPlayEnd::Stopped`). */
         virtual void stopPlayback() = 0;
         /** @brief 재생 중이면 true 입니다(테스트 실행은 재생이 아니다). */
@@ -55,7 +55,7 @@ namespace sw
     struct SW_API ScenarioPlayback
     {
         /** @brief 시나리오를 재생합니다. 재생기가 없거나 이미 돌고 있으면 이유를 남기고 false 입니다. */
-        [[nodiscard]] static bool play( const AssetID& scenarioPath, const ScenarioPlayParams& options = {} );
+        [[nodiscard]] static bool play( const AssetID& scenarioPath, const ScenarioPlayParams& params = {} );
         /** @brief 재생 중이면 멈춥니다. */
         static void stop();
         /** @brief 재생 중이면 true 입니다. */

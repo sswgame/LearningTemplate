@@ -67,9 +67,9 @@ namespace sw
             {
                 ObjectSavedIDMap mapSavedID;
                 scene.collectSavedIDMap( mapSavedID );
-                ObjectSaveParams options{ SerializePurpose::Authoring };
-                options._pSavedIDMap = &mapSavedID;
-                return ObjectStateSerializer::save( pObject, SerializeFormat::XML, options );
+                ObjectSaveParams params{ SerializePurpose::Authoring };
+                params._pSavedIDMap = &mapSavedID;
+                return ObjectStateSerializer::save( pObject, SerializeFormat::XML, params );
             }
 
             /**
@@ -149,11 +149,11 @@ namespace sw
                     if ( objectIt == mapObjectByFileID.end() )
                         continue;
                     listReferencedID.clear();
-                    ObjectSaveParams options{ SerializePurpose::Authoring };
-                    options._pSavedIDMap          = &mapSavedID;
-                    options._pOutListReferencedID = &listReferencedID;
+                    ObjectSaveParams params{ SerializePurpose::Authoring };
+                    params._pSavedIDMap          = &mapSavedID;
+                    params._pOutListReferencedID = &listReferencedID;
                     vector<uint8> stateBytes;
-                    (void)ObjectStateSerializer::save( objectIt->second, stateBytes, options ); // 참조만 모은다 — 바이트는 버린다
+                    (void)ObjectStateSerializer::save( objectIt->second, stateBytes, params ); // 참조만 모은다 — 바이트는 버린다
                     for ( const uint64 referencedObjectID : listReferencedID )
                     {
                         const auto targetIDIt = mapSavedID.find( referencedObjectID );
@@ -384,9 +384,9 @@ namespace sw
 
         ObjectSavedIDMap mapSourceSavedID;
         source.collectSavedIDMap( mapSourceSavedID );
-        ObjectSaveParams saveOptions{ SerializePurpose::Authoring };
-        saveOptions._pSavedIDMap   = &mapSourceSavedID;
-        saveOptions._bSchemaLayout = SW_TRUE; // 쿠킹 키가 리플렉션 지문을 들어(`cookAllScenes` 의 `CookJobDesc::make`) 배치가 바뀌면 다시 굽는다
+        ObjectSaveParams saveParams{ SerializePurpose::Authoring };
+        saveParams._pSavedIDMap   = &mapSourceSavedID;
+        saveParams._bSchemaLayout = SW_TRUE; // 쿠킹 키가 리플렉션 지문을 들어(`cookAllScenes` 의 `CookJobDesc::make`) 배치가 바뀌면 다시 굽는다
 
         SceneDocument cooked = inoutDoc;
         for ( SceneDocument::SceneObjectNode& entity : cooked._listSceneObjectNode )
@@ -398,7 +398,7 @@ namespace sw
             if ( pSource == nullptr )
                 continue;
             vector<uint8> stateBytes;
-            if ( ObjectStateSerializer::save( pSource, stateBytes, saveOptions ) && stateBytes.empty() == false )
+            if ( ObjectStateSerializer::save( pSource, stateBytes, saveParams ) && stateBytes.empty() == false )
             {
                 entity._embeddedStateBytes = std::move( stateBytes );
                 entity._embeddedXML.clear();
@@ -762,11 +762,11 @@ namespace sw
             if ( objectIt == mapObjectByFileID.end() )
                 continue;
             listReferencedID.clear();
-            ObjectSaveParams options{ SerializePurpose::Authoring };
-            options._pSavedIDMap          = &mapSavedID;
-            options._pOutListReferencedID = &listReferencedID;
+            ObjectSaveParams params{ SerializePurpose::Authoring };
+            params._pSavedIDMap          = &mapSavedID;
+            params._pOutListReferencedID = &listReferencedID;
             vector<uint8> stateBytes;
-            (void)ObjectStateSerializer::save( objectIt->second, stateBytes, options ); // 참조만 모은다
+            (void)ObjectStateSerializer::save( objectIt->second, stateBytes, params ); // 참조만 모은다
             for ( const uint64 referencedObjectID : listReferencedID )
             {
                 const auto targetIt = mapSavedID.find( referencedObjectID );

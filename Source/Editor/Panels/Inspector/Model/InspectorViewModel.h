@@ -53,7 +53,7 @@ namespace sw::editor
         Multi,           ///< 둘 이상 선택(메인 씬)
         Preview,         ///< 미리보기 창의 선택
         PreviewEmpty,    ///< 미리보기 창이 겨눠졌지만 고른 것이 없다
-        ImportOptions,   ///< 오브젝트 대신 고른 에셋이 임포트 원본이다 — 그 임포트 설정(`InspectorImportEditModel`)
+        ImportParams,    ///< 오브젝트 대신 고른 에셋이 임포트 원본이다 — 그 임포트 설정(`InspectorImportEditModel`)
     };
 
     /** @brief 컴포넌트 카드 한 장입니다(값만). */
@@ -137,8 +137,8 @@ namespace sw::editor
         PropertyGridFavorites& editFavorites() { return _favorites; }
         /** @brief 메서드 액션 즐겨찾기 집합입니다. 그리드가 메서드 줄의 별 · 목록 맨 위 정렬에 쓴다(`EditorPropertyGrid::setActionFavorites`). */
         PropertyGridFavorites& editActionFavorites() { return _actionFavorites; }
-        /** @brief 고른 임포트 원본의 설정입니다(`InspectorContent::ImportOptions` 일 때 이번 gather 가 채웠다). 고치기 명령도 여기로 부른다. */
-        InspectorImportEditModel& editImportOptions() { return _importOptions; }
+        /** @brief 고른 임포트 원본의 설정입니다(`InspectorContent::ImportParams` 일 때 이번 gather 가 채웠다). 고치기 명령도 여기로 부른다. */
+        InspectorImportEditModel& editImportParams() { return _importParams; }
 
         // ------------------------------------------------------------------------------
         // 보기 명령 — 되돌리기에 남기지 않는다
@@ -204,7 +204,7 @@ namespace sw::editor
 
         PropertyGridFavorites    _favorites;
         PropertyGridFavorites    _actionFavorites; ///< 메서드 액션 즐겨찾기(프로퍼티 즐겨찾기와 다른 파일)
-        InspectorImportEditModel _importOptions;   ///< 오브젝트를 고르지 않았을 때 고른 임포트 원본의 설정
+        InspectorImportEditModel _importParams;    ///< 오브젝트를 고르지 않았을 때 고른 임포트 원본의 설정
         unique_ptr<MultiEdit>    _pMultiEdit;      ///< 다중 선택의 공통 컴포넌트(선택 · 씬 구조가 바뀌면 다시 모은다)
         EditorFileCollectJob     _presetJob;
         vector<DiskPath>         _listPresetFile;

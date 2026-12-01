@@ -187,9 +187,9 @@ namespace sw
         {
             out.append( "\n| 프로퍼티 | 타입 | 기본값 | 범위 | 플래그 | 설명 |\n|---|---|---|---|---|---|\n" );
             // 타입마다 절이 따로라 선언한 칸만 적는다(기반 칸은 기반 타입의 절) — 걷기 한 곳(`ReflectPropertyVisitor`)의 선언 칸 걷기다.
-            ReflectVisitParams options;
-            options._bWithBase = SW_FALSE;
-            const ReflectPropertyVisitor propertyVisitor{ options };
+            ReflectVisitParams params;
+            params._bWithBase = SW_FALSE;
+            const ReflectPropertyVisitor propertyVisitor{ params };
             (void)propertyVisitor.visitProperties( type, static_cast<const void*>( nullptr ), [&out]( const ReflectVisitConstField& field )
             {
                 const PropertyInfo& prop    = field._property;

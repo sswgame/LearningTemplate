@@ -32,8 +32,8 @@ namespace
     class FakeThingImporter : public IRawAssetImporter
     {
     public:
-        explicit FakeThingImporter( string options = "default" )
-            : _options{ std::move( options ) }
+        explicit FakeThingImporter( string params = "default" )
+            : _params{ std::move( params ) }
         {
         }
 
@@ -47,7 +47,7 @@ namespace
         {
             const AbsolutePath extraPath = sourcePath.removeExtension().appendSuffix( ".extra" );
             outInput._listFile.push_back( extraPath );
-            return Hasher{}.add( AssetImportDigestUtil::computeFileHash( sourcePath ) ).add( _options, TextCase::Exact ).add( AssetImportDigestUtil::computeFileHash( extraPath ) ).finish();
+            return Hasher{}.add( AssetImportDigestUtil::computeFileHash( sourcePath ) ).add( _params, TextCase::Exact ).add( AssetImportDigestUtil::computeFileHash( extraPath ) ).finish();
         }
         uint64 findCodeDigest() const override { return 1; }
         void   collectImportedFiles( const AbsolutePath& importedPath, vector<AbsolutePath>& outListPath ) const override
@@ -64,12 +64,12 @@ namespace
         {
             _importCount.fetch_add( 1 );
             StringBuilder<constant::buffer::kMax256> textBuilder;
-            textBuilder.appendFormat( "out:%#", _options );
+            textBuilder.appendFormat( "out:%#", _params );
             return writeText( importedPath, textBuilder.view() ) && writeText( importedPath.removeExtension().join( "side.txt" ), "side" );
         }
 
     private:
-        string                 _options;          ///< 원본 해시에 섞는 규칙 글(DDC 키를 가른다)
+        string                 _params;           ///< 원본 해시에 섞는 규칙 글(DDC 키를 가른다)
         mutable atomic<uint32> _importCount{ 0 }; ///< 테스트 계수 — 임포터가 불린 수(병렬 임포트에서도 센다)
     };
 
@@ -310,18 +310,18 @@ SW_TEST_CASE( AssetImportDigestTest, OutputsWithIdentityHeaderAreRewrittenFromCa
     const DerivedDataCache            cache     = DerivedDataCacheTestAccess::make( vector<DerivedDataLayer>{
         DerivedDataLayer{ test::makeScratchPath( "ImportDDCIdentityHeader" ), DerivedDataAccess::ReadWrite }
     } );
-    const string                      options   = AssetGUID::create().toString();
+    const string                      params    = AssetGUID::create().toString();
     const AbsolutePath                firstRoot = makeCheckout( "ImportIdentityHeaderFirst" );
-    const IdentityHeaderThingImporter old{ options };
+    const IdentityHeaderThingImporter old{ params };
     (void)AssetImportDigestUtil::importAll( firstRoot, old, WriteMode::Apply, nullptr, cache );
     string text;
     SW_REQUIRE_TRUE( FileUtil::readTextFile( firstRoot.join( "pack/things/a.out" ), text ).has_value() );
     SW_REQUIRE_TRUE( AssetGUIDHeader::read( text )._state == AssetGUIDHeaderState::Found ); // 디스크와 DDC 항목에 머리가 붙었다
 
     StringBuilder<constant::buffer::kMax128> expected;
-    expected.appendFormat( "out:%#", options );
+    expected.appendFormat( "out:%#", params );
     const AbsolutePath      secondRoot = makeCheckout( "ImportIdentityHeaderSecond" );
-    const FakeThingImporter current{ options };
+    const FakeThingImporter current{ params };
     SW_EXPECT_TRUE( AssetImportDigestUtil::importAll( secondRoot, current, WriteMode::Apply, nullptr, cache ).isClean() );
     SW_EXPECT_EQUAL( 0u, current.getImportCount() ); // DDC 에서 풀었다
     SW_REQUIRE_TRUE( FileUtil::readTextFile( secondRoot.join( "pack/things/a.out" ), text ).has_value() );

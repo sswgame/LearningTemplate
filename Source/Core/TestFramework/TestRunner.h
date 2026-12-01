@@ -131,6 +131,6 @@ namespace sw::test
          *          적었는데 나오지 않은 로그 가운데 하나라도 있으면 실패다. 비활성 케이스는 돌지 않고 까닭과 함께 센다. 시한을 넘긴 케이스는 실행을 끝낸다(`ProcessExitCode::TimedOut`).
          * @param pOutListFailure 비지 않으면 실패 줄(`<케이스>: <파일>(<줄>): error: …`)을 받는다. 표준 출력을 남기지 않는 실행이 로그에 사유를 적을 때 쓴다.
          */
-        [[nodiscard]] static bool run( const TestRunParams& options, vector<string>* pOutListFailure = nullptr );
+        [[nodiscard]] static bool run( const TestRunParams& params, vector<string>* pOutListFailure = nullptr );
     };
 } // namespace sw::test

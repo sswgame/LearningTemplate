@@ -105,21 +105,21 @@ namespace sw
     class ReflectPropertyVisitor
     {
     public:
-        ReflectPropertyVisitor( const TypeRegistry& registry, const ReflectVisitParams& options ) noexcept
+        ReflectPropertyVisitor( const TypeRegistry& registry, const ReflectVisitParams& params ) noexcept
             : _pRegistry{ &registry }
-            , _options{ options }
+            , _params{ params }
         {
         }
 
         /**
          * @brief 최상위 칸만 도는 걷기입니다. 내려가지 않으므로 타입 표가 필요 없다 — 서비스 없이 부르는 직렬화(원시 칸만 든 구조체의 바이너리 쓰기)가 서비스에 묶이지 않는다.
-         *        @p options 가 내려가기(`_bIntoValues`)를 켜면 멈춘다(내려가려면 타입 표로 구조체를 찾아야 한다).
+         *        @p params 가 내려가기(`_bIntoValues`)를 켜면 멈춘다(내려가려면 타입 표로 구조체를 찾아야 한다).
          */
-        explicit ReflectPropertyVisitor( const ReflectVisitParams& options ) noexcept
+        explicit ReflectPropertyVisitor( const ReflectVisitParams& params ) noexcept
             : _pRegistry{ nullptr }
-            , _options{ options }
+            , _params{ params }
         {
-            SW_ASSERT( options._bIntoValues == SW_FALSE && "a walk into values needs the type registry" );
+            SW_ASSERT( params._bIntoValues == SW_FALSE && "a walk into values needs the type registry" );
         }
 
         /**
@@ -157,17 +157,17 @@ namespace sw
         {
             if ( depth > constant::reflection::kMaxParentChainDepth )
                 return ReflectVisitFlow::Continue;
-            const PropertyListView listProperty = depth == 0 && _options._bWithBase == SW_FALSE ? PropertyListView{ type._listProperty } : type.getPropertiesWithBase();
+            const PropertyListView listProperty = depth == 0 && _params._bWithBase == SW_FALSE ? PropertyListView{ type._listProperty } : type.getPropertiesWithBase();
             for ( const PropertyInfo& prop : listProperty )
             {
-                if ( depth == 0 && _options._roleMask.matches( *prop._metadata ) == false )
+                if ( depth == 0 && _params._roleMask.matches( *prop._metadata ) == false )
                     continue;
                 TObject* const                     pValue = pInstance != nullptr ? prop.getRawPtr( pInstance ) : nullptr;
                 const ReflectVisitFieldOf<TObject> field{ type, prop, pInstance, pValue, depth };
                 const ReflectVisitFlow             flow = visitor( field );
                 if ( flow == ReflectVisitFlow::Stop )
                     return flow;
-                if ( flow == ReflectVisitFlow::SkipChildren || _options._bIntoValues == SW_FALSE || pValue == nullptr )
+                if ( flow == ReflectVisitFlow::SkipChildren || _params._bIntoValues == SW_FALSE || pValue == nullptr )
                     continue;
                 if ( visitValue( prop, pValue, visitor, depth ) == ReflectVisitFlow::Stop )
                     return ReflectVisitFlow::Stop;
@@ -183,7 +183,7 @@ namespace sw
                 const TypeInfo* pStruct = findValueStructType( prop );
                 return pStruct != nullptr ? visitObject<TObject>( *pStruct, pValue, visitor, depth + 1 ) : ReflectVisitFlow::Continue;
             }
-            if ( _options._bIntoContainers == SW_TRUE )
+            if ( _params._bIntoContainers == SW_TRUE )
                 return prop._containerWrapper != nullptr ? visitContainer<TObject>( pValue, prop.getContainerShape(), visitor, depth ) : ReflectVisitFlow::Continue;
             const bool                       bNested   = prop._nestedContainer != nullptr && prop._nestedContainer->_elementNested != nullptr;
             const ISequenceContainerWrapper* pSequence = prop._containerWrapper != nullptr && bNested == false ? prop._containerWrapper->asSequence() : nullptr;
@@ -269,7 +269,7 @@ namespace sw
 
     private:
         const TypeRegistry* _pRegistry; ///< 내려가는 걷기만 쓴다(최상위 걷기는 nullptr 이어도 된다)
-        ReflectVisitParams  _options;
+        ReflectVisitParams  _params;
     };
 } // namespace sw
 
@@ -280,7 +280,7 @@ namespace sw
      * @brief 잎 타입 @p TLeaf 하나를 모든 깊이(구조체 값, 시퀀스 · set 원소, 맵 키 · 값, 중첩 컨테이너)에서 제자리로 바꾸는 `ReflectPropertyVisitor` 의 방문자입니다.
      * @details 쓰기 쪽(타입 처리기)은 값이 어느 깊이에 있든 잎마다 불리므로, 읽은 뒤 잎을 옮기는 쪽도 같은 깊이를 봐야 쓰기와 읽기가 대칭이다
      *          (`GameObjectHandle` 을 저장 id 로 적고, 읽은 뒤 이 실행의 오브젝트로 옮기기 — `ObjectStateBatch::resolveObjectReferences`).
-     *          구조체로 내려가는 일은 걷기(`makeVisitOptions`)가 하고, 이 방문자는 칸마다 잎을 바꾸거나 잎이 든 컨테이너를 고친다.
+     *          구조체로 내려가는 일은 걷기(`makeVisitParams`)가 하고, 이 방문자는 칸마다 잎을 바꾸거나 잎이 든 컨테이너를 고친다.
      *          - 각 깊이에서 필드 거르기(@p TFieldFilter, 보통 `PropertySerializer::shouldSerializeProperty`)가 false 인 필드는 내려가지 않는다. 읽지 않은 필드는 지금 값이다.
      *          - 순서 컨테이너는 제자리에서 고치고, set 의 잎 원소와 map 의 잎 키는 빼고 다시 넣는다.
      *          - 제자리에서 고칠 수 없는 잎(구조체 · 컨테이너를 원소로 가진 set 안의 잎, 구조체 키 안의 잎)이 있으면 `takeRemapFailed` 이 true 다.
@@ -306,12 +306,12 @@ namespace sw
         }
 
         /** @brief 이 방문자와 함께 쓸 걷기 설정입니다(구조체 값 · 컨테이너 안까지 내려간다). */
-        static ReflectVisitParams makeVisitOptions() noexcept
+        static ReflectVisitParams makeVisitParams() noexcept
         {
-            ReflectVisitParams options;
-            options._bIntoValues     = SW_TRUE;
-            options._bIntoContainers = SW_TRUE;
-            return options;
+            ReflectVisitParams params;
+            params._bIntoValues     = SW_TRUE;
+            params._bIntoContainers = SW_TRUE;
+            return params;
         }
 
         /** @brief 타입 @p type 이 어느 깊이에든 잎을 품을 수 있으면 true 입니다(타입 그래프로 판정하고 기억한다). false 면 걸을 필요가 없습니다. */

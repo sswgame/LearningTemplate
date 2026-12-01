@@ -54,9 +54,9 @@ namespace sw
             /** @brief 부품 오브젝트를 상태 글로 다시 씁니다(스폰이 읽는 꼴). 바깥 부모는 적지 않는다(스폰이 노드의 붙는 자리로 붙인다). */
             static expected<string> savePart( const GameObject* pObject )
             {
-                ObjectSaveParams options{ SerializePurpose::Authoring };
-                options._bOmitExternalParent = SW_TRUE;
-                return ObjectStateSerializer::save( pObject, SerializeFormat::XML, options );
+                ObjectSaveParams params{ SerializePurpose::Authoring };
+                params._bOmitExternalParent = SW_TRUE;
+                return ObjectStateSerializer::save( pObject, SerializeFormat::XML, params );
             }
         };
     } // namespace

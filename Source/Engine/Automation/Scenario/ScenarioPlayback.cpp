@@ -8,9 +8,9 @@
 
 namespace sw
 {
-    bool ScenarioPlayback::play( const AssetID& scenarioPath, const ScenarioPlayParams& options )
+    bool ScenarioPlayback::play( const AssetID& scenarioPath, const ScenarioPlayParams& params )
     {
-        if ( options._loopMode == LoopMode::PingPong )
+        if ( params._loopMode == LoopMode::PingPong )
         {
             SW_LOG_ERROR_ID( "ScenarioPlayback.PingPongUnsupported", "[Scenario] cannot play '%#' - _loopMode PingPong is not supported (a scenario cannot run backwards)", scenarioPath.c_str() );
             return false;
@@ -21,7 +21,7 @@ namespace sw
             SW_LOG_WARNING_ID( "ScenarioPlayback.CannotPlayHostNo", "[Scenario] cannot play '%#' - this host has no scenario player (dedicated server or automation left out)", scenarioPath.c_str() );
             return false;
         }
-        return pPlayer->play( scenarioPath, options );
+        return pPlayer->play( scenarioPath, params );
     }
 
     void ScenarioPlayback::stop()

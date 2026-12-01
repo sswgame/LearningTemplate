@@ -188,10 +188,10 @@ namespace sw
         const TypeInfo* pType = findCachedTypeInfo();
         if ( pType == nullptr )
             return;
-        ReflectVisitParams options;
-        options._roleMask    = PropertyRoleMask::makeRuntimeState();
-        options._bIntoValues = SW_TRUE; // 구조체 칸 · 구조체 원소는 안쪽 칸으로 접는다
-        const ReflectPropertyVisitor propertyVisitor{ engine::getSubsystem<TypeRegistry>(), options };
+        ReflectVisitParams params;
+        params._roleMask    = PropertyRoleMask::makeRuntimeState();
+        params._bIntoValues = SW_TRUE; // 구조체 칸 · 구조체 원소는 안쪽 칸으로 접는다
+        const ReflectPropertyVisitor propertyVisitor{ engine::getSubsystem<TypeRegistry>(), params };
         (void)propertyVisitor.visitProperties( *pType, static_cast<const void*>( this ), [&inoutBuilder, &propertyVisitor]( const ReflectVisitConstField& field )
         { return ComponentInternal::foldField( inoutBuilder, propertyVisitor, field ); } );
     }

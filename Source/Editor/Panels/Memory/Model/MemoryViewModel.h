@@ -184,7 +184,7 @@ namespace sw::editor
 
     private:
         /** @brief 시트의 형식 거르기 값을 모읍니다(보는 스냅숏의 거르기 칸 글, 이름 순). */
-        void collectFilterOptions( vector<string>& outListOption ) const;
+        void collectFilterChoices( vector<string>& outListOption ) const;
         /** @brief 내보내기 폴더를 잡습니다. 못 잡으면 이유를 상태 줄에 두고 빈 글입니다. */
         AbsolutePath reserveExportFolder();
 

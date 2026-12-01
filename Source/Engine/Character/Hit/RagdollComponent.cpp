@@ -732,11 +732,11 @@ namespace sw
         if ( _ragdoll.isEmpty() && _asset != nullptr )
         {
             refreshBoneNames( _pUnit->getSkeleton() );
-            PhysicsRagdollParams options;
-            options._pSettings = physics.findSettings();
-            options._userData  = getOwner()->getObjectID();
-            options._bodyType  = PhysicsBodyType::Kinematic;
-            if ( PhysicsRagdoll::create( *pScene, *_asset, makeSkeletonView( *_pUnit ), _pUnit->getWorldMatrix(), options, _ragdoll ) == false )
+            PhysicsRagdollParams params;
+            params._pSettings = physics.findSettings();
+            params._userData  = getOwner()->getObjectID();
+            params._bodyType  = PhysicsBodyType::Kinematic;
+            if ( PhysicsRagdoll::create( *pScene, *_asset, makeSkeletonView( *_pUnit ), _pUnit->getWorldMatrix(), params, _ragdoll ) == false )
             {
                 _asset = nullptr; // 같은 오류를 프레임마다 내지 않는다. 에셋을 고치면 다시 읽는다.
                 return;

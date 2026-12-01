@@ -267,7 +267,7 @@ namespace sw
         int32   getIntValue( const UserSettingKey<int32>& key ) const;
         float32 getFloatValue( const UserSettingKey<float32>& key ) const;
         /** @brief 열거형의 선택지입니다(공급자 설정은 지금 공급자가 주는 것). */
-        void collectOptions( const hashed_string& settingID, vector<UserSettingOption>& outListOption ) const;
+        void collectChoices( const hashed_string& settingID, vector<UserSettingOption>& outListOption ) const;
 
         /** @brief 보류 값을 넣습니다. `Immediate` 설정은 바로 대상에 미리 적용합니다. 품질 번들의 프리셋과 Custom 도 함께 맞춥니다. */
         UserSettingSetResult setPendingValue( const hashed_string& settingID, string_view value );
@@ -374,7 +374,7 @@ namespace sw
          * @brief 설정의 지금 선택지를 모읍니다. 공급자가 있으면 공급자 것, 비었으면 고정 `<Option>` 이 대체합니다.
          * @details 공급자와 고정 선택지를 함께 적은 설정(해상도)은 기본값과 지금 값이 목록에 없으면 뒤에 붙인다. 모니터를 바꿔도 현재 선택이 목록에서 사라지지 않게 하기 위해서다.
          */
-        void collectOptionsOf( const UserSettingDef& def, vector<UserSettingOption>& outListOption ) const;
+        void collectChoicesOf( const UserSettingDef& def, vector<UserSettingOption>& outListOption ) const;
         /** @brief 설정의 순번입니다. 스키마에 없거나 상태가 아직 없으면 비어 있습니다. */
         [[nodiscard]] optional<uint32> findIndex( const hashed_string& settingID ) const;
         /** @brief `resolveKey` 의 본문입니다. 없거나 타입이 다르면 오류를 남기고 비어 있습니다. */

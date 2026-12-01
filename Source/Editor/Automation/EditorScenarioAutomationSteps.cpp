@@ -379,9 +379,9 @@ namespace sw::editor
                     return true;
                 }
                 vector<string>    listPath;
-                StringSplitParams splitOptions{};
-                splitOptions._bDropEmpty = true;
-                for ( const string_view token : StringUtil::split( params._files, ";", splitOptions ) )
+                StringSplitParams splitParams{};
+                splitParams._bDropEmpty = true;
+                for ( const string_view token : StringUtil::split( params._files, ";", splitParams ) )
                 {
                     AbsolutePath absolutePath;
                     string       reply;

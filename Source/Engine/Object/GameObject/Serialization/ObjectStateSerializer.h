@@ -348,9 +348,9 @@ namespace sw
          *          GameObject 의 부모는 `getParent()` 가 SceneComponent 의 `_pParent` 에서 구하므로
          *          별도 `_parentGO` 필드나 속성을 쓰지 않는다.
          */
-        [[nodiscard]] static expected<string> save( const GameObject* pGameObject, SerializeFormat format, const ObjectSaveParams& options );
+        [[nodiscard]] static expected<string> save( const GameObject* pGameObject, SerializeFormat format, const ObjectSaveParams& params );
         /** @brief GameObject 상태를 바이너리로 @p outBuffer 뒤에 덧붙입니다(핫 리로드 · 스냅샷 · 세이브 · 쿠킹). */
-        [[nodiscard]] static bool save( const GameObject* pGameObject, vector<uint8>& outBuffer, const ObjectSaveParams& options );
+        [[nodiscard]] static bool save( const GameObject* pGameObject, vector<uint8>& outBuffer, const ObjectSaveParams& params );
 
         /**
          * @brief 에셋(씬 · 프리팹 파일)의 글 @p text(형식 @p format, XML · JSON)에서 GameObject 상태를 읽습니다(ObjectID 제외). 빠졌거나 빈 필수 칸(`PROPERTY( Required )`)이 있으면 읽지 않습니다.
@@ -401,7 +401,7 @@ namespace sw
          * @details 정의는 .cpp 에만 있다(그곳에서만 인스턴스화한다). 헤더가 직렬화기를 알 필요가 없다.
          */
         template <typename TSerializer>
-        [[nodiscard]] static expected<string> saveToText( const GameObject* pGameObject, const ObjectSaveParams& options );
+        [[nodiscard]] static expected<string> saveToText( const GameObject* pGameObject, const ObjectSaveParams& params );
         /** @brief 리플렉션 문자열 포맷 하나에서 복원합니다. 글 읽기(`load` · `restore`)의 본체이고, @p bRequireComplete 는 필수 칸을 볼지입니다. */
         template <typename TSerializer, bool bRequireComplete>
         [[nodiscard]] static bool loadFromDetachedText( GameObject* pGameObject, string_view text, const ObjectLoadContext& context );

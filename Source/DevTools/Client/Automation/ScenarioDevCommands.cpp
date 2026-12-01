@@ -18,20 +18,20 @@ namespace sw
             {
                 if ( listArgument.empty() )
                     return false;
-                ScenarioPlayParams options;
+                ScenarioPlayParams params;
                 for ( size_t index = 1; index < listArgument.size(); ++index )
                 {
                     const string& flag = listArgument[index];
                     if ( flag == "loop" )
-                        options._loopMode = LoopMode::Loop;
+                        params._loopMode = LoopMode::Loop;
                     else if ( flag == "demo" )
-                        options._bStopOnHumanInput = true;
+                        params._bStopOnHumanInput = true;
                     else if ( flag == "fixed" )
-                        options._bFixedDelta = true;
+                        params._bFixedDelta = true;
                     else
                         return false;
                 }
-                const bool                               bStarted = ScenarioPlayback::play( AssetID{ listArgument[0] }, options );
+                const bool                               bStarted = ScenarioPlayback::play( AssetID{ listArgument[0] }, params );
                 StringBuilder<constant::buffer::kMax256> reply;
                 reply.appendFormat( bStarted ? "playing %#" : "could not play %# (see the log)", listArgument[0] );
                 outReply.assign( reply.view() );

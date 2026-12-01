@@ -313,8 +313,8 @@ namespace sw::editor
             ProcessLink* pLink = findLink( processIndex );
             if ( pLink == nullptr )
                 continue;
-            pLink->_up   = EditorNetEmulationParams::makeLinkOptions( conditions );
-            pLink->_down = EditorNetEmulationParams::makeLinkOptions( conditions );
+            pLink->_up   = EditorNetEmulationParams::makeLinkParams( conditions );
+            pLink->_down = EditorNetEmulationParams::makeLinkParams( conditions );
         }
         sendToTargets( targetIndex, bApplyToAll, EditorNetEmulationParams::makePresetCommand( preset._name ) );
     }

@@ -25,9 +25,9 @@ namespace sw
 
         /**
          * @brief 바이너리 데이터를 글 형식 @p format(JSON · XML)으로 옮깁니다. 읽지 못하거나 `Binary` 면 빈 문자열입니다.
-         * @param options 글 쓰기 옵션입니다(들여쓰기 `withIndent` 는 JSON 만 본다).
+         * @param params 글 쓰기 옵션입니다(들여쓰기 `withIndent` 는 JSON 만 본다).
          */
-        static string transcodeFromBinary( const uint8* pData, size_t dataSize, const TypeInfo& typeInfo, SerializeFormat format, const SerializeWriteParams& options = {},
+        static string transcodeFromBinary( const uint8* pData, size_t dataSize, const TypeInfo& typeInfo, SerializeFormat format, const SerializeWriteParams& params = {},
                                            const SerializeContext& context = SerializeContext::getDefault( SerializePurpose::Authoring ) );
     };
 } // namespace sw

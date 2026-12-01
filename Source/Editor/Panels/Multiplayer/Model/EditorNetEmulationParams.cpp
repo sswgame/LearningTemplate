@@ -23,25 +23,25 @@ namespace sw::editor
 
 namespace sw::editor
 {
-    EditorNetEmulationParams EditorNetEmulationParams::makeLinkOptions( const NetEmulationConditions& conditions )
+    EditorNetEmulationParams EditorNetEmulationParams::makeLinkParams( const NetEmulationConditions& conditions )
     {
         using Internal = EditorNetEmulationParamsInternal;
-        EditorNetEmulationParams emulationOptions;
-        emulationOptions._latencyMilliseconds         = static_cast<float32>( conditions._latency.toSeconds() * constant::time::kMillisecondsPerSecond );
-        emulationOptions._jitterMilliseconds          = static_cast<float32>( conditions._jitter.toSeconds() * constant::time::kMillisecondsPerSecond );
-        emulationOptions._lossPercent                 = conditions._lossRate * Internal::kPercent;
-        emulationOptions._bandwidthKilobytesPerSecond = conditions._bandwidthBytesPerSecond / static_cast<int32>( constant::memory::kBytesPerKilobyte );
-        return emulationOptions;
+        EditorNetEmulationParams emulationParams;
+        emulationParams._latencyMilliseconds         = static_cast<float32>( conditions._latency.toSeconds() * constant::time::kMillisecondsPerSecond );
+        emulationParams._jitterMilliseconds          = static_cast<float32>( conditions._jitter.toSeconds() * constant::time::kMillisecondsPerSecond );
+        emulationParams._lossPercent                 = conditions._lossRate * Internal::kPercent;
+        emulationParams._bandwidthKilobytesPerSecond = conditions._bandwidthBytesPerSecond / static_cast<int32>( constant::memory::kBytesPerKilobyte );
+        return emulationParams;
     }
 
-    NetEmulationConditions EditorNetEmulationParams::makeConditions( const EditorNetEmulationParams& emulationOptions )
+    NetEmulationConditions EditorNetEmulationParams::makeConditions( const EditorNetEmulationParams& emulationParams )
     {
         using Internal = EditorNetEmulationParamsInternal;
         NetEmulationConditions conditions;
-        conditions._latency                 = Duration::fromMilliseconds( MathUtil::max( 0.0f, emulationOptions._latencyMilliseconds ) );
-        conditions._jitter                  = Duration::fromMilliseconds( MathUtil::max( 0.0f, emulationOptions._jitterMilliseconds ) );
-        conditions._lossRate                = MathUtil::clamp( emulationOptions._lossPercent, 0.0f, Internal::kPercent ) / Internal::kPercent;
-        conditions._bandwidthBytesPerSecond = MathUtil::max( 0, emulationOptions._bandwidthKilobytesPerSecond ) * static_cast<int32>( constant::memory::kBytesPerKilobyte );
+        conditions._latency                 = Duration::fromMilliseconds( MathUtil::max( 0.0f, emulationParams._latencyMilliseconds ) );
+        conditions._jitter                  = Duration::fromMilliseconds( MathUtil::max( 0.0f, emulationParams._jitterMilliseconds ) );
+        conditions._lossRate                = MathUtil::clamp( emulationParams._lossPercent, 0.0f, Internal::kPercent ) / Internal::kPercent;
+        conditions._bandwidthBytesPerSecond = MathUtil::max( 0, emulationParams._bandwidthKilobytesPerSecond ) * static_cast<int32>( constant::memory::kBytesPerKilobyte );
         return conditions;
     }
 
@@ -59,10 +59,10 @@ namespace sw::editor
         return "both";
     }
 
-    string EditorNetEmulationParams::makeLinkCommand( NetEmulationDirection direction, const EditorNetEmulationParams& emulationOptions )
+    string EditorNetEmulationParams::makeLinkCommand( NetEmulationDirection direction, const EditorNetEmulationParams& emulationParams )
     {
         StringBuilder<constant::buffer::kMax256> commandBuilder;
-        commandBuilder.appendFormat( "net.emulation %# %#", toString( direction ), makeConditions( emulationOptions ).makeOverrideText() );
+        commandBuilder.appendFormat( "net.emulation %# %#", toString( direction ), makeConditions( emulationParams ).makeOverrideText() );
         return string( commandBuilder.view() );
     }
 

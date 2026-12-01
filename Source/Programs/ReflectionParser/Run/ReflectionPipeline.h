@@ -34,7 +34,7 @@ namespace sw
     class ReflectionPipeline
     {
     public:
-        ReflectionPipeline( const ParserParams& options, const ParserSession& session );
+        ReflectionPipeline( const ParserParams& params, const ParserSession& session );
 
         /**
          * @brief 입력을 모두 처리하고 FlagOps 우산을 씁니다.
@@ -132,7 +132,7 @@ namespace sw
         [[nodiscard]] bool writeLayoutSchemaList( const vector<InputRecord>& listInput ) const;
 
     private:
-        const ParserParams*  _pOptions;
+        const ParserParams*  _pParams;
         const ParserSession* _pSession;
         IncrementalCheck     _incrementalCheck;
         uint64               _runStartTime;    ///< 이번 실행의 시작(출력 폴더 표식 파일의 시각) — 그 뒤에 바뀐 의존은 0 으로 적는다

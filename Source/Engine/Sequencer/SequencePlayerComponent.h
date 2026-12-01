@@ -188,9 +188,9 @@ namespace sw
         /** @brief 범위 제한(`Confined`)에 필요한 칸(대상 · 중심 · 반지름)이 찼으면 true 입니다. 아니면 오류를 남긴다(제한 없이 트는 길은 없다). */
         [[nodiscard]] bool validateConfine() const;
         /** @brief 컷씬 옵션을 겁니다(입력 레이어 · HUD 숨김). 재생 시작이 부른다. */
-        void acquireCutsceneOptions();
-        /** @brief `acquireCutsceneOptions` 가 건 것을 같은 수로 풉니다(빨리감기 배율 포함). 끝내기가 부른다. */
-        void releaseCutsceneOptions();
+        void acquireCutsceneParams();
+        /** @brief `acquireCutsceneParams` 가 건 것을 같은 수로 풉니다(빨리감기 배율 포함). 끝내기가 부른다. */
+        void releaseCutsceneParams();
         /** @brief 건너뛰기 · 빨리감기 입력을 읽습니다(틱 — 게임이 멈춰 있으면 읽지 않는다). 건너뛰기를 눌렀으면 true 입니다. */
         [[nodiscard]] bool readCutsceneInput();
         /** @brief 범위 제한 대상을 중심 둘레 반지름 안으로 되돌립니다(틱 뒤). */

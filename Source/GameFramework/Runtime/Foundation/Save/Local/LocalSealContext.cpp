@@ -127,30 +127,30 @@ namespace sw
 
 namespace sw
 {
-    LocalStoreResult LocalSealContext::seal( const LocalSealContext& context, const uint8* pBody, size_t bodySize, const LocalStoreWriteParams& options,
+    LocalStoreResult LocalSealContext::seal( const LocalSealContext& context, const uint8* pBody, size_t bodySize, const LocalStoreWriteParams& params,
                                              vector<uint8>& outEnvelopeBytes )
     {
         using Internal = LocalSlotEnvelopeInternal;
         outEnvelopeBytes.clear();
         if ( static_cast<int64>( bodySize ) > ILocalStore::kMaxSlotSize )
             return LocalStoreResult::Invalid;
-        const bool bKnownSeal = options._seal == LocalStoreSeal::None || options._seal == LocalStoreSeal::Authenticated || options._seal == LocalStoreSeal::Encrypted;
+        const bool bKnownSeal = params._seal == LocalStoreSeal::None || params._seal == LocalStoreSeal::Authenticated || params._seal == LocalStoreSeal::Encrypted;
         if ( bKnownSeal == false )
             return LocalStoreResult::Invalid;
 
         Internal::Header header;
-        header._formatVersion                               = options._formatVersion;
+        header._formatVersion                               = params._formatVersion;
         header._originalSize                                = bodySize;
-        header._seal                                        = options._seal;
+        header._seal                                        = params._seal;
         uint8 arrSealKey[NetSecurityConstant::kAEADKeySize] = {};
-        if ( options._seal != LocalStoreSeal::None )
+        if ( params._seal != LocalStoreSeal::None )
         {
             const LocalStoreResult keyResult = Internal::deriveKeys( context, arrSealKey, header._keyID );
             if ( keyResult != LocalStoreResult::Ok )
                 return keyResult;
         }
         vector<uint8>          storedBody;
-        const LocalStoreResult compressResult = Internal::compressBody( context, pBody, bodySize, options._compressionCodec, storedBody, header._codec );
+        const LocalStoreResult compressResult = Internal::compressBody( context, pBody, bodySize, params._compressionCodec, storedBody, header._codec );
         if ( compressResult != LocalStoreResult::Ok )
         {
             Memory::wipe( arrSealKey, sizeof( arrSealKey ) ); // 위에서 유도한 봉인 키 — 여기서 수명이 끝난다
@@ -160,7 +160,7 @@ namespace sw
 
         outEnvelopeBytes.resize( kHeaderSize );
         Internal::writeHeader( header, outEnvelopeBytes.data() );
-        if ( options._seal == LocalStoreSeal::None )
+        if ( params._seal == LocalStoreSeal::None )
         {
             outEnvelopeBytes.insert( outEnvelopeBytes.end(), storedBody.begin(), storedBody.end() );
             uint8 arrCRC[Internal::kCRCSize] = {};
@@ -174,7 +174,7 @@ namespace sw
         uint8 arrNonce[NetSecurityConstant::kAEADNonceSize] = {};
         if ( aead == nullptr || context._pSecurityProvider->fillRandomBytes( arrNonce, NetSecurityConstant::kAEADNonceSize ) == false )
             return LocalStoreResult::IOError;
-        if ( options._seal == LocalStoreSeal::Authenticated )
+        if ( params._seal == LocalStoreSeal::Authenticated )
         {
             outEnvelopeBytes.insert( outEnvelopeBytes.end(), storedBody.begin(), storedBody.end() );
             const size_t authenticatedSize = outEnvelopeBytes.size();

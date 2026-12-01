@@ -34,7 +34,7 @@ namespace sw
         static constexpr uint8  kEnvelopeVersion = 0;
         static constexpr size_t kHeaderSize      = 36;
 
-        static LocalStoreResult seal( const LocalSealContext& context, const uint8* pBody, size_t bodySize, const LocalStoreWriteParams& options,
+        static LocalStoreResult seal( const LocalSealContext& context, const uint8* pBody, size_t bodySize, const LocalStoreWriteParams& params,
                                       vector<uint8>& outEnvelopeBytes );
         /** @brief 봉투를 엽니다. 머리의 봉인이 @p expectedSeal 과 다르거나 AEAD 태그가 틀리면 Tampered 입니다(머리를 믿지 않는다). */
         static LocalStoreResult open( const LocalSealContext& context, LocalStoreSeal expectedSeal, const uint8* pEnvelopeBytes, size_t envelopeByteCount,

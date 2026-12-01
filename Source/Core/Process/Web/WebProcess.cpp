@@ -28,16 +28,16 @@ namespace sw
         _processID.store( 0 );
     }
 
-    bool Process::launch( const ProcessCommand& command, const ProcessParams& options )
+    bool Process::launch( const ProcessCommand& command, const ProcessParams& params )
     {
-        (void)options;
+        (void)params;
         SW_LOG_ERROR_ID( "WebProcess.LaunchUnsupported", "A browser tab cannot launch a process: %#", command._executable );
         return false;
     }
 
-    optional<DetachedProcessID> Process::launchDetached( const ProcessCommand& command, const ProcessParams& options )
+    optional<DetachedProcessID> Process::launchDetached( const ProcessCommand& command, const ProcessParams& params )
     {
-        (void)options;
+        (void)params;
         SW_LOG_ERROR_ID( "WebProcess.LaunchUnsupported", "A browser tab cannot launch a process: %#", command._executable );
         return nullopt;
     }

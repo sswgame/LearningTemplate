@@ -68,7 +68,7 @@ namespace sw::editor
         }
     }
 
-    void EditorDebugHUDControls::drawLayoutOptions()
+    void EditorDebugHUDControls::drawLayoutParams()
     {
         DebugHUDSubsystem* pHUD = findEditorDebugHUDControlsTarget();
         if ( pHUD == nullptr )
@@ -110,7 +110,7 @@ namespace sw::editor
         ImGui::SeparatorText( SW_LOCKEY( "EdSection", "Sections" ) );
         drawSectionChecklist();
         ImGui::SeparatorText( SW_LOCKEY( "EdSection", "Layout" ) );
-        drawLayoutOptions();
+        drawLayoutParams();
     }
 
     void EditorDebugHUDControls::drawSectionPopupOnRightClick( const utf8* pPopupID )
@@ -120,7 +120,7 @@ namespace sw::editor
             ImGui::SeparatorText( SW_LOCKEY( "EdSection", "DebugHUDSections" ) );
             drawSectionChecklist();
             ImGui::Separator();
-            drawLayoutOptions();
+            drawLayoutParams();
         }
     }
 } // namespace sw::editor

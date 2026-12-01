@@ -230,40 +230,40 @@ namespace sw
         // ------------------------------------------------------------------------------
         /**
          * @brief 객체를 형식 @p format 으로 직렬화해 섹션 하나로 넣습니다. 바이너리는 코덱 바이트 + 크기 섹션, JSON · XML 은 길이를 앞에 둔 글입니다.
-         * @details 언리얼 `FArchive` 깃발 · `FJsonSerializer` 처럼 형식과 모드를 이름 대신 인자로 받는다. 버전 머리는 @p options(`SerializeWriteParams::versioned`)가 정하고,
+         * @details 언리얼 `FArchive` 깃발 · `FJsonSerializer` 처럼 형식과 모드를 이름 대신 인자로 받는다. 버전 머리는 @p params(`SerializeWriteParams::versioned`)가 정하고,
          *          들여쓰기는 JSON 만, 압축(`withCompression`)은 바이너리만 본다. 바이너리도 크기를 앞에 두어, 다른 판을 읽기 전에 거절해도 다음 값의 자리가 맞는다.
          *          코덱 바이트가 섹션 앞에 있어 읽는 쪽은 옵션 없이 풀지를 안다 — 쓰기와 읽기의 압축 설정이 어긋날 수 없다.
          *          아카이브는 세이브 · 스냅샷 · 네트워크가 함께 쓰므로 저장 목적(`SerializeContext::getPurpose`)은 늘 부르는 쪽이 정합니다.
          */
-        [[nodiscard]] bool serializeObject( const void* pInstance, const TypeInfo& typeInfo, SerializeFormat format, const SerializeWriteParams& options,
+        [[nodiscard]] bool serializeObject( const void* pInstance, const TypeInfo& typeInfo, SerializeFormat format, const SerializeWriteParams& params,
                                             const SerializeContext& context );
         /**
-         * @brief 형식 @p format 의 섹션 하나에서 객체를 역직렬화합니다. 읽기 모드는 @p options 입니다.
+         * @brief 형식 @p format 의 섹션 하나에서 객체를 역직렬화합니다. 읽기 모드는 @p params 입니다.
          * @details 버전 읽기(`SerializeReadParams::versioned`)는 판이 정확히 같을 때만 읽고(이관하지 않는다), 다른 판은 읽기 전에 거절해 @p pInstance 를 건드리지 않는다
          *          (`Schema.VersionMismatch` 로그가 판을 적는다).
          */
-        [[nodiscard]] bool deserializeObject( void* pInstance, const TypeInfo& typeInfo, SerializeFormat format, const SerializeReadParams& options, const SerializeContext& context );
+        [[nodiscard]] bool deserializeObject( void* pInstance, const TypeInfo& typeInfo, SerializeFormat format, const SerializeReadParams& params, const SerializeContext& context );
 
         /** @brief REFLECT 타입을 직렬화합니다. 타입이 등록되지 않았으면 false 입니다. */
         template <typename T>
-        [[nodiscard]] bool serializeObject( const T& instance, SerializeFormat format, const SerializeWriteParams& options, const SerializeContext& context )
+        [[nodiscard]] bool serializeObject( const T& instance, SerializeFormat format, const SerializeWriteParams& params, const SerializeContext& context )
         {
             const TypeInfo* pTypeInfo = T::StaticType();
-            return pTypeInfo != nullptr && serializeObject( &instance, *pTypeInfo, format, options, context );
+            return pTypeInfo != nullptr && serializeObject( &instance, *pTypeInfo, format, params, context );
         }
 
         /** @brief REFLECT 타입을 역직렬화합니다. 타입이 등록되지 않았으면 false 입니다. */
         template <typename T>
-        [[nodiscard]] bool deserializeObject( T& instance, SerializeFormat format, const SerializeReadParams& options, const SerializeContext& context )
+        [[nodiscard]] bool deserializeObject( T& instance, SerializeFormat format, const SerializeReadParams& params, const SerializeContext& context )
         {
             const TypeInfo* pTypeInfo = T::StaticType();
-            return pTypeInfo != nullptr && deserializeObject( &instance, *pTypeInfo, format, options, context );
+            return pTypeInfo != nullptr && deserializeObject( &instance, *pTypeInfo, format, params, context );
         }
 
         /** @brief 글 형식 @p format(JSON · XML)의 @p text 를 콤팩트 바이너리로 바꿔 기록합니다. */
         [[nodiscard]] bool convertToBinary( string_view text, SerializeFormat format, const TypeInfo& typeInfo );
-        /** @brief 아카이브의 바이너리 객체를 글 형식 @p format(JSON · XML)으로 바꿔 반환합니다. 들여쓰기는 @p options 가 정합니다(JSON 만). */
-        string convertFromBinary( const TypeInfo& typeInfo, SerializeFormat format, const SerializeWriteParams& options );
+        /** @brief 아카이브의 바이너리 객체를 글 형식 @p format(JSON · XML)으로 바꿔 반환합니다. 들여쓰기는 @p params 가 정합니다(JSON 만). */
+        string convertFromBinary( const TypeInfo& typeInfo, SerializeFormat format, const SerializeWriteParams& params );
 
         // ------------------------------------------------------------------------------
         // 2) 압축 섹션 (CompressionStream 연계). 압축 객체는 `serializeObject` 에 `SerializeWriteParams::withCompression` 이다

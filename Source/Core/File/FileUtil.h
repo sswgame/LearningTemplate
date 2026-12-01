@@ -294,7 +294,7 @@ namespace sw
         /** @brief 시스템 임시 디렉터리 경로를 반환합니다. 읽지 못하면 빈 경로입니다. */
         static AbsolutePath getTempDirectory();
         /**
-         * @brief 바이트를 파일에 씁니다(쓰기 입구는 이것과 글 판 하나). 모드는 @p options 이고 기본은 원자적 바꿔 끼우기 · `Fast` · 기본 권한입니다.
+         * @brief 바이트를 파일에 씁니다(쓰기 입구는 이것과 글 판 하나). 모드는 @p params 이고 기본은 원자적 바꿔 끼우기 · `Fast` · 기본 권한입니다.
          * @details 바꿔 끼우기(`FileWritePlacement::Replace`)는 같은 폴더의 임시 파일에 다 쓰고 결과를 확인한 뒤 원본과 바꿔 끼운다. 실패하면(디스크 가득 · 잠김 · 도중 종료)
          *          원본은 그대로 남고 반쯤 쓴 파일이 남지 않는다. 바꿔 끼우는 바이트 쓰기는 빈 내용(0 바이트 · null)을 실패로 본다.
          *          `FileSyncMode::Durable` 은 바꿔 끼우기 전에 내용을, 뒤에 폴더 항목을 저장 장치까지 내린다(덧붙이기는 돌아오기 전에 내용을, 새 파일이면 폴더 항목도).
@@ -305,9 +305,9 @@ namespace sw
          *          실패의 종류: 쓰기 게이트 · 읽기 전용 대상의 거절은 `AccessDenied`, 교체에 졌으면(다른 프로세스 · 스레드가 대상을 쥐고 있거나 막 바꿨다) `Conflict`,
          *          그 밖(디스크 가득 · 권한 · 빈 내용)은 `ExternalFailure` 다. 로그는 `FileFailureLog` 칸이 정한다.
          */
-        [[nodiscard]] static expected<void> writeFile( const AbsolutePath& fileName, const uint8* pData, uint64 size, FileWriteParams options = FileWriteParams{} );
+        [[nodiscard]] static expected<void> writeFile( const AbsolutePath& fileName, const uint8* pData, uint64 size, FileWriteParams params = FileWriteParams{} );
         /** @brief UTF-8 글을 파일에 씁니다. 모드 · 결과는 바이트 판과 같고, 빈 글은 빈 파일(덧붙이기면 할 일 없음)로 성공입니다. */
-        [[nodiscard]] static expected<void> writeFile( const AbsolutePath& fileName, string_view text, FileWriteParams options = FileWriteParams{} );
+        [[nodiscard]] static expected<void> writeFile( const AbsolutePath& fileName, string_view text, FileWriteParams params = FileWriteParams{} );
         /**
          * @brief 파일의 @p range 를 outBytes 에 담습니다(기본은 파일 전체).
          * @details 구간이 파일 끝을 넘거나(`ByteRange::resolveSize`) 잰 크기만큼 읽지 못하면(읽기 오류 · 읽는 도중 파일이 줄어듦) 실패입니다. 끝까지 조각으로 읽는 쪽은 파일 크기로 마지막 조각을 줄인다.

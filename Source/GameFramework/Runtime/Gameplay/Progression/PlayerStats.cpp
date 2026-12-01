@@ -276,9 +276,9 @@ namespace sw
     {
         Archive archive;
         writeState( archive );
-        LocalStoreWriteParams options;
-        options._formatVersion = PlayerStatsInternal::kStateFormat._version;
-        return store.submitWrite( slot, vector<uint8>( archive.getData(), archive.getData() + archive.getSize() ), options );
+        LocalStoreWriteParams params;
+        params._formatVersion = PlayerStatsInternal::kStateFormat._version;
+        return store.submitWrite( slot, vector<uint8>( archive.getData(), archive.getData() + archive.getSize() ), params );
     }
 
     bool PlayerStats::loadFromCompletion( const LocalStoreCompletion& completion )

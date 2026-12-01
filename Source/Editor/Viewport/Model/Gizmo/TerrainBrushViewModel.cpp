@@ -278,8 +278,8 @@ namespace sw::editor
                     const TerrainComponent* pHovered = TerrainComponent::findTerrainAt( *pManager, hit._x, hit._z );
                     if ( pHovered != nullptr && pHovered->getOwner() != nullptr )
                         _lastHovered = pHovered->getOwner()->getHandle();
-                    TerrainBrushToolInternal::makeCircle( *pManager, hit, _options._radius, outState._listCircle );
-                    const float32 inner = _options._radius * ( 1.0f - MathUtil::saturate( _options._falloff ) );
+                    TerrainBrushToolInternal::makeCircle( *pManager, hit, _params._radius, outState._listCircle );
+                    const float32 inner = _params._radius * ( 1.0f - MathUtil::saturate( _params._falloff ) );
                     if ( inner > 0.0f )
                         TerrainBrushToolInternal::makeCircle( *pManager, hit, inner, outState._listInnerCircle );
                 }
@@ -357,7 +357,7 @@ namespace sw::editor
                 }
             }
 
-            TerrainBrushParams& getOptions() { return _options; }
+            TerrainBrushParams& getParams() { return _params; }
 
             /** @brief 되돌리기 자료의 한쪽(@p bAfter)을 지형에 다시 씁니다. 지형이 사라졌으면 아무것도 하지 않습니다. */
             static void applyRecord( const TerrainBrushToolInternal::EditRecord& record, bool bAfter )
@@ -463,14 +463,14 @@ namespace sw::editor
                     {  TerrainBrushMode::FillHole,    "fill"},
                     {TerrainBrushMode::EraseLayer,   "erase"},
                 } );
-                TerrainBrushParams    options      = get()._options;
+                TerrainBrushParams    params       = get()._params;
                 bool                  bKnownMode   = false;
                 for ( const TerrainBrushMode mode : EnumRange<TerrainBrushMode>{} )
                 {
                     if ( listArgument[0] == kArrModeName[mode] )
                     {
-                        options._mode = mode;
-                        bKnownMode    = true;
+                        params._mode = mode;
+                        bKnownMode   = true;
                     }
                 }
                 if ( bKnownMode == false )
@@ -480,15 +480,15 @@ namespace sw::editor
                     outReply = string( replyBuilder.view() );
                     return false;
                 }
-                const bool bRadiusBad   = listArgument.size() > 1 && StringUtil::parseFloat( listArgument[1], options._radius ) == false;
-                const bool bStrengthBad = listArgument.size() > 2 && StringUtil::parseFloat( listArgument[2], options._strength ) == false;
-                float32    layer        = static_cast<float32>( options._layerIndex );
+                const bool bRadiusBad   = listArgument.size() > 1 && StringUtil::parseFloat( listArgument[1], params._radius ) == false;
+                const bool bStrengthBad = listArgument.size() > 2 && StringUtil::parseFloat( listArgument[2], params._strength ) == false;
+                float32    layer        = static_cast<float32>( params._layerIndex );
                 const bool bLayerBad    = listArgument.size() > 3 && ( StringUtil::parseFloat( listArgument[3], layer ) == false || layer < 0.0f || layer >= static_cast<float32>( TerrainBrushToolInternal::kLayerCount ) );
                 const bool bAnyBad      = bRadiusBad || bStrengthBad || bLayerBad;
                 if ( bAnyBad )
                     return false;
-                options._layerIndex = static_cast<uint32>( layer );
-                get()._options      = options;
+                params._layerIndex = static_cast<uint32>( layer );
+                get()._params      = params;
                 StringBuilder<constant::buffer::kMax256> replyBuilder;
                 replyBuilder.appendFormat( "terrain brush %#", listArgument[0] );
                 outReply = string( replyBuilder.view() );
@@ -550,7 +550,7 @@ namespace sw::editor
             /** @brief 드래그를 시작합니다. 지형 값 전부를 사본과 편집 전 사본으로 복사합니다. */
             bool beginStroke( TerrainComponent& terrain, const float3& hit )
             {
-                const TerrainBrushTarget          target      = TerrainBrush::getTarget( _options._mode );
+                const TerrainBrushTarget          target      = TerrainBrush::getTarget( _params._mode );
                 const TerrainHeightfield&         heightfield = terrain.getHeightfield();
                 TerrainBrushToolInternal::Stroke& stroke      = _stroke;
                 stroke                                        = TerrainBrushToolInternal::Stroke{};
@@ -591,7 +591,7 @@ namespace sw::editor
                 TerrainBrushGrid                  grid{};
                 if ( TerrainBrushToolInternal::makeGrid( terrain.getHeightfield(), stroke._target, grid ) == false )
                     return;
-                TerrainBrush::collectSamples( float2{ hit._x, hit._z }, grid, _options, _listSample );
+                TerrainBrush::collectSamples( float2{ hit._x, hit._z }, grid, _params, _listSample );
                 if ( _listSample.empty() )
                     return;
                 TerrainSampleRect frameRect{};
@@ -604,18 +604,18 @@ namespace sw::editor
                 {
                     case TerrainBrushTarget::LayerWeight:
                     {
-                        bChanged = TerrainBrush::applyLayerWeight( stroke._listWeight, grid._resolution, _listSample, _options, deltaTime ) &&
+                        bChanged = TerrainBrush::applyLayerWeight( stroke._listWeight, grid._resolution, _listSample, _params, deltaTime ) &&
                                    terrain.writeLayerWeights( stroke._listWeight, frameRect );
                         break;
                     }
                     case TerrainBrushTarget::Hole:
                     {
-                        bChanged = TerrainBrush::applyHole( stroke._listHole, grid._resolution, _listSample, _options ) && terrain.writeHoles( stroke._listHole, frameRect );
+                        bChanged = TerrainBrush::applyHole( stroke._listHole, grid._resolution, _listSample, _params ) && terrain.writeHoles( stroke._listHole, frameRect );
                         break;
                     }
                     case TerrainBrushTarget::Height:
                     {
-                        bChanged = TerrainBrush::applyHeight( stroke._listHeight, grid._resolution, _listSample, _options, stroke._flattenHeight, deltaTime ) &&
+                        bChanged = TerrainBrush::applyHeight( stroke._listHeight, grid._resolution, _listSample, _params, stroke._flattenHeight, deltaTime ) &&
                                    terrain.writeHeights( stroke._listHeight, frameRect );
                         break;
                     }
@@ -709,7 +709,7 @@ namespace sw::editor
             }
 
         private:
-            TerrainBrushParams               _options;
+            TerrainBrushParams               _params;
             TerrainBrushToolInternal::Stroke _stroke;
             vector<TerrainBrushSample>       _listSample; ///< 프레임마다 지우고 채우는 재사용 버퍼(UI 스레드 하나만 쓴다)
             GameObjectHandle                 _lastEdited;
@@ -723,7 +723,7 @@ namespace sw::editor
         };
 
         TerrainBrushToolState::TerrainBrushToolState()
-            : _options{}
+            : _params{}
             , _stroke{}
             , _listSample{}
             , _lastEdited{}
@@ -835,9 +835,9 @@ namespace sw::editor
         TerrainBrushToolState::get().apply( listCommand );
     }
 
-    TerrainBrushParams& TerrainBrushViewModel::getOptions()
+    TerrainBrushParams& TerrainBrushViewModel::getParams()
     {
-        return TerrainBrushToolState::get().getOptions();
+        return TerrainBrushToolState::get().getParams();
     }
 
     void TerrainBrushViewModel::setResizeResolution( uint32 resolution )

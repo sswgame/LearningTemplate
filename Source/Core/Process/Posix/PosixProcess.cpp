@@ -405,14 +405,14 @@ namespace sw
         _processID.store( 0 );
     }
 
-    bool Process::launch( const ProcessCommand& command, const ProcessParams& options )
+    bool Process::launch( const ProcessCommand& command, const ProcessParams& params )
     {
         shutdown();
-        _releaseMode = options._releaseMode;
+        _releaseMode = params._releaseMode;
         #if defined( SW_PLATFORM_LINUX ) || defined( SW_PLATFORM_ANDROID )
         // PR_SET_PDEATHSIG 는 부모 프로세스가 아니라 fork 를 부른 스레드가 끝날 때 신호를 보낸다. 프로세스 내내 사는 주 스레드(tid == pid)에서만 띄운다 —
         // 짧게 사는 스레드에서 띄우면 그 스레드가 끝날 때 살아 있는 프로세스의 자식이 SIGKILL 을 받는다.
-        if ( options._bEndWithParent && static_cast<pid_t>( syscall( SYS_gettid ) ) != getpid() )
+        if ( params._bEndWithParent && static_cast<pid_t>( syscall( SYS_gettid ) ) != getpid() )
         {
             SW_LOG_ERROR_ID( "PosixProcess.EndWithParentOffMainThread", "A child that ends with its parent must be launched from the main thread (the death signal follows the launching thread): %#",
                              command.toCommandLine() );
@@ -422,15 +422,15 @@ namespace sw
 
         // 자식에게 넘길 문자열은 fork 전에 만들어 둔다. 자식 블록(`runLaunchedChild`)에서는 할당을 하지 않는다.
         PosixExecImage image;
-        if ( preparePosixExec( command, image ) == false || prepareEnvironmentOverride( options._listEnvironment, image ) == false )
+        if ( preparePosixExec( command, image ) == false || prepareEnvironmentOverride( params._listEnvironment, image ) == false )
             return false;
         const string commandLine       = command.toCommandLine(); // 로그용
         const utf8*  pCommand          = commandLine.c_str();
-        const utf8*  pWorkingDirectory = options._workingDirectory.empty() ? nullptr : options._workingDirectory.c_str();
+        const utf8*  pWorkingDirectory = params._workingDirectory.empty() ? nullptr : params._workingDirectory.c_str();
 
         int32 arrPipeFd[2];
         int32 arrInputFd[2];
-        if ( openLaunchPipes( options._bPipeStandardInput, pCommand, arrPipeFd, arrInputFd ) == false )
+        if ( openLaunchPipes( params._bPipeStandardInput, pCommand, arrPipeFd, arrInputFd ) == false )
             return false;
 
         int32 arrErrorFd[2];
@@ -443,7 +443,7 @@ namespace sw
         }
 
         const int32 descriptorMax    = getDescriptorLimit();
-        const pid_t endWithParentPid = options._bEndWithParent ? getpid() : 0; // 자식이 fork 뒤에 부모가 바뀌었는지 견준다
+        const pid_t endWithParentPid = params._bEndWithParent ? getpid() : 0; // 자식이 fork 뒤에 부모가 바뀌었는지 견준다
 
         const pid_t childPid = fork();
         if ( childPid < 0 )
@@ -497,20 +497,20 @@ namespace sw
         }
 
         _pStdOutRead    = pStream;
-        _bEndWithParent = options._bEndWithParent;
+        _bEndWithParent = params._bEndWithParent;
         _pNativeHandle  = reinterpret_cast<void*>( static_cast<uintptr_t>( childPid ) );
         _processID.store( static_cast<int32>( childPid ) );
         return true;
     }
 
-    optional<DetachedProcessID> Process::launchDetached( const ProcessCommand& command, const ProcessParams& options )
+    optional<DetachedProcessID> Process::launchDetached( const ProcessCommand& command, const ProcessParams& params )
     {
-        if ( options._bEndWithParent )
+        if ( params._bEndWithParent )
         {
             SW_LOG_ERROR_ID( "Process.DetachedEndWithParent", "A detached process cannot end with its parent - launch it attached" );
             return nullopt;
         }
-        if ( options._listEnvironment.empty() == false )
+        if ( params._listEnvironment.empty() == false )
         {
             SW_LOG_ERROR_ID( "Process.DetachedEnvironment", "Detached process launch does not take environment overrides - use Process::launch" );
             return nullopt;
@@ -520,7 +520,7 @@ namespace sw
             return nullopt;
         const string commandLine       = command.toCommandLine(); // 로그용
         const utf8*  pCommand          = commandLine.c_str();
-        const utf8*  pWorkingDirectory = options._workingDirectory.empty() ? nullptr : options._workingDirectory.c_str();
+        const utf8*  pWorkingDirectory = params._workingDirectory.empty() ? nullptr : params._workingDirectory.c_str();
         const int32  descriptorMax     = getDescriptorLimit();
 
         int32 arrErrorFd[2];

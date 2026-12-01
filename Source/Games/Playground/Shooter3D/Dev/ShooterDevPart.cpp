@@ -62,19 +62,19 @@ namespace sw
                 , _bBoneErrorShown{ SW_FALSE }
             {
                 // 근접 스위치는 주소로 건다 — 이 부분의 갱신은 게임 플레이 중에만 돌지만 조종자는 에디터의 넷 시뮬 월드에서도 돈다(`ShooterAutoPlayParams`).
-                if ( ShooterAutoPlayParams* const pOptions = game::findSubsystem<ShooterAutoPlayParams>() )
+                if ( ShooterAutoPlayParams* const pParams = game::findSubsystem<ShooterAutoPlayParams>() )
                 {
-                    pOptions->_pForceMelee = &gv_shooterAutoMelee;
-                    pOptions->_pEnemiesOff = &gv_shooterNoEnemies;
+                    pParams->_pForceMelee = &gv_shooterAutoMelee;
+                    pParams->_pEnemiesOff = &gv_shooterNoEnemies;
                 }
             }
 
             ~ShooterDevPart() override
             {
-                if ( ShooterAutoPlayParams* const pOptions = game::findSubsystem<ShooterAutoPlayParams>() )
+                if ( ShooterAutoPlayParams* const pParams = game::findSubsystem<ShooterAutoPlayParams>() )
                 {
-                    pOptions->_pForceMelee = nullptr;
-                    pOptions->_pEnemiesOff = nullptr;
+                    pParams->_pForceMelee = nullptr;
+                    pParams->_pEnemiesOff = nullptr;
                 }
                 if ( _motionTrace.empty() == false && FileUtil::writeFile( gv_shooterMotionTrace.getPath(), _motionTrace ).has_value() == false )
                     SW_LOG_WARNING_ID( "ShooterGameMode.MotionTraceCouldNot", "[Shooter] motion trace '%#' could not be written", gv_shooterMotionTrace.get().c_str() );

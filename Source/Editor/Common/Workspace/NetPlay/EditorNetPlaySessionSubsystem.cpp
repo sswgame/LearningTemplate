@@ -86,13 +86,13 @@ namespace sw::editor
             static constexpr int32 kMinWindowSide = 64;
 
             /** @brief 창 배치를 켠 구성의 크기와 열 수가 쓸 수 있는 값이면 true 입니다. 아니면 이유를 오류로 남깁니다. */
-            static bool isWindowLayoutValid( const EditorNetPlayParams& playOptions )
+            static bool isWindowLayoutValid( const EditorNetPlayParams& playParams )
             {
-                const bool bValid = playOptions._bArrangeWindows == false ||
-                                    ( playOptions._windowColumnCount >= 1 && playOptions._windowWidth >= kMinWindowSide && playOptions._windowHeight >= kMinWindowSide );
+                const bool bValid = playParams._bArrangeWindows == false ||
+                                    ( playParams._windowColumnCount >= 1 && playParams._windowWidth >= kMinWindowSide && playParams._windowHeight >= kMinWindowSide );
                 if ( bValid == false )
-                    SW_LOG_ERROR_ID( "NetPlay.WindowLayoutXColumn", "Window layout %#x%# in %# column(s) is not usable - each side needs at least %# pixels and one column", playOptions._windowWidth,
-                                     playOptions._windowHeight, playOptions._windowColumnCount, kMinWindowSide );
+                    SW_LOG_ERROR_ID( "NetPlay.WindowLayoutXColumn", "Window layout %#x%# in %# column(s) is not usable - each side needs at least %# pixels and one column", playParams._windowWidth,
+                                     playParams._windowHeight, playParams._windowColumnCount, kMinWindowSide );
                 return bValid;
             }
 
@@ -237,8 +237,8 @@ namespace sw::editor
         , _traceDirectory{}
         , _mergedTracePath{}
         , _debugChannelToken{}
-        , _activePlayOptions{}
-        , _pendingPlayOptions{}
+        , _activePlayParams{}
+        , _pendingPlayParams{}
         , _presetStore{}
         , _stopDeadline{ Deadline::after( SystemMonotonicClock::get(), Duration::fromMilliseconds( 0 ) ) }
         , _port{ 0 }
@@ -257,8 +257,8 @@ namespace sw::editor
         const EditorNetPlayParams* pSelected  = loadResult == EditorUserFileResult::Loaded ? _presetStore.findSelectedPreset() : nullptr;
         if ( pSelected != nullptr )
         {
-            _pendingPlayOptions = *pSelected;
-            SW_LOG_INFO_ID( "NetPlay.MultiplayerPresetRestoredPlayer", "Multiplayer preset '%#' restored - %#, %# player(s)", _presetStore.getSelectedPresetName(), getEnumName( _pendingPlayOptions._mode ), _pendingPlayOptions._clientCount );
+            _pendingPlayParams = *pSelected;
+            SW_LOG_INFO_ID( "NetPlay.MultiplayerPresetRestoredPlayer", "Multiplayer preset '%#' restored - %#, %# player(s)", _presetStore.getSelectedPresetName(), getEnumName( _pendingPlayParams._mode ), _pendingPlayParams._clientCount );
         }
         return SubsystemInitResult::Succeeded;
     }
@@ -266,7 +266,7 @@ namespace sw::editor
     void EditorNetPlaySessionSubsystem::resetToFreshEditor()
     {
         stopAndWait(); // 다음 단계는 새 프로세스와 같은 자리다 - 남은 멈춤까지 끝낸다. 합친 트레이스는 아래에서 버린다
-        _pendingPlayOptions   = EditorNetPlayParams{};
+        _pendingPlayParams    = EditorNetPlayParams{};
         _bMergedTraceUnopened = SW_FALSE;
         _mergedTracePath      = {};
     }
@@ -279,20 +279,20 @@ namespace sw::editor
         return _mergedTracePath;
     }
 
-    vector<string> EditorNetPlaySessionSubsystem::makeWindowArguments( const EditorNetPlayParams& playOptions, int32 windowIndex )
+    vector<string> EditorNetPlaySessionSubsystem::makeWindowArguments( const EditorNetPlayParams& playParams, int32 windowIndex )
     {
-        if ( playOptions._bArrangeWindows == false )
+        if ( playParams._bArrangeWindows == false )
             return {};
-        SW_ASSERT( playOptions._windowColumnCount > 0 ); // `start` 가 막는다(`isWindowLayoutValid`)
+        SW_ASSERT( playParams._windowColumnCount > 0 ); // `start` 가 막는다(`isWindowLayoutValid`)
         // 칸 간격(클라이언트 크기 + 틀 두께)은 자식 창이 제 틀로 정한다(`GenericWindow::createMainWindow`) — 틀은 창 스타일 · DPI · 창 관리자가 정해 에디터는 모른다.
         StringBuilder<constant::buffer::kMax256> textBuilder;
-        textBuilder.appendFormat( "-%#=%#", CommandLine::getArgumentSpelling( CommandLineArgument::WINDOW_TILE_COLUMNS ), playOptions._windowColumnCount );
+        textBuilder.appendFormat( "-%#=%#", CommandLine::getArgumentSpelling( CommandLineArgument::WINDOW_TILE_COLUMNS ), playParams._windowColumnCount );
         StringBuilder<constant::buffer::kMax256> textBuilder2;
         textBuilder2.appendFormat( "-%#=%#", CommandLine::getArgumentSpelling( CommandLineArgument::WINDOW_TILE ), windowIndex );
         StringBuilder<constant::buffer::kMax256> textBuilder3;
-        textBuilder3.appendFormat( "-H=%#", playOptions._windowHeight );
+        textBuilder3.appendFormat( "-H=%#", playParams._windowHeight );
         StringBuilder<constant::buffer::kMax256> textBuilder4;
-        textBuilder4.appendFormat( "-W=%#", playOptions._windowWidth );
+        textBuilder4.appendFormat( "-W=%#", playParams._windowWidth );
         return { string( textBuilder4.view() ), string( textBuilder3.view() ),
                  string( textBuilder2.view() ),
                  string( textBuilder.view() ) };
@@ -406,10 +406,10 @@ namespace sw::editor
         // 자동화 실행의 자식도 자동화 실행이다(ProcessCommand::forEngineChild) — 빠지면 약한 GPU 의 클라이언트가 품질 low 를 골라 서버와 합성이 갈려 접속이 끊겼다(editor.netassetdigest, Linux).
         const ProcessCommand command     = ProcessCommand::forEngineChild( editor::getSubsystem<CommandLine>(), executablePath, std::move( listArgument ) );
         const string         commandText = command.toCommandLine(); // 로그용 — 비밀 값(디버그 채널 토큰)은 명령줄에 없다(표준 입력으로 넘긴다)
-        ProcessParams        options;
-        options._bPipeStandardInput = true; // `quit` 과 `pause` 를 보내는 채널
-        options._bEndWithParent     = true; // 에디터가 죽으면 서버 · 클라이언트도 끝난다 — 고아가 포트를 쥐고 남지 않게(감사 E-15, 언리얼 PIE 별도 프로세스와 같다)
-        if ( FileUtil::exists( executablePath ) == false || pChild->_process.launch( command, options ) == false )
+        ProcessParams        params;
+        params._bPipeStandardInput = true; // `quit` 과 `pause` 를 보내는 채널
+        params._bEndWithParent     = true; // 에디터가 죽으면 서버 · 클라이언트도 끝난다 — 고아가 포트를 쥐고 남지 않게(감사 E-15, 언리얼 PIE 별도 프로세스와 같다)
+        if ( FileUtil::exists( executablePath ) == false || pChild->_process.launch( command, params ) == false )
         {
             SW_LOG_ERROR_ID( "NetPlay.CouldNotLaunch", "Could not launch %#: %#", label, commandText );
             return false;
@@ -428,12 +428,12 @@ namespace sw::editor
             SW_LOG_WARNING_ID( "NetPlay.ReplayServerNeedsIntent", "A replay server needs an intent recording (.swreplay) path" );
             return false;
         }
-        EditorNetPlayParams playOptions = _pendingPlayOptions;
-        playOptions._mode               = EditorNetMode::DedicatedServer;
-        playOptions._clientCount        = 0; // 클라이언트 없이 서버 하나만 — 의도 재생이 폰을 움직이고 에디터는 그 서버만 본다
-        _bReplayServer                  = SW_TRUE;
-        const bool bStarted             = start( playOptions, {} );
-        _bReplayServer                  = SW_FALSE;
+        EditorNetPlayParams playParams = _pendingPlayParams;
+        playParams._mode               = EditorNetMode::DedicatedServer;
+        playParams._clientCount        = 0; // 클라이언트 없이 서버 하나만 — 의도 재생이 폰을 움직이고 에디터는 그 서버만 본다
+        _bReplayServer                 = SW_TRUE;
+        const bool bStarted            = start( playParams, {} );
+        _bReplayServer                 = SW_FALSE;
         if ( bStarted == false )
             return false;
         // 서버는 멈춘 채 떴다(`-gv_serverStartPaused`). 틱 0 에서 재생을 건다 — 다음 `step N` 이 목표 틱까지 정확히 진행한다.
@@ -448,7 +448,7 @@ namespace sw::editor
         return true;
     }
 
-    bool EditorNetPlaySessionSubsystem::start( const EditorNetPlayParams& playOptions, string_view firstScenePath )
+    bool EditorNetPlaySessionSubsystem::start( const EditorNetPlayParams& playParams, string_view firstScenePath )
     {
         if ( isRunning() )
         {
@@ -461,35 +461,35 @@ namespace sw::editor
             SW_LOG_WARNING_ID( "NetPlay.PreviousMultiplayerSessionStill", "The previous multiplayer session is still stopping - start again when it has finished" );
             return false;
         }
-        if ( playOptions._mode == EditorNetMode::Standalone || ( playOptions._clientCount < 1 && _bReplayServer == false ) )
+        if ( playParams._mode == EditorNetMode::Standalone || ( playParams._clientCount < 1 && _bReplayServer == false ) )
         {
-            SW_LOG_WARNING_ID( "NetPlay.NetModePlayerNeeds", "Net mode %# with %# player(s) needs no processes - play in the editor instead", getEnumName( playOptions._mode ), playOptions._clientCount );
+            SW_LOG_WARNING_ID( "NetPlay.NetModePlayerNeeds", "Net mode %# with %# player(s) needs no processes - play in the editor instead", getEnumName( playParams._mode ), playParams._clientCount );
             return false;
         }
-        if ( EditorNetPlaySessionSubsystemInternal::isWindowLayoutValid( playOptions ) == false )
+        if ( EditorNetPlaySessionSubsystemInternal::isWindowLayoutValid( playParams ) == false )
             return false;
-        _activePlayOptions = playOptions;
+        _activePlayParams = playParams;
         _listLogLine.clear();
         _mergedTracePath      = {};
         _bMergedTraceUnopened = SW_FALSE;
         _traceDirectory       = {};
-        _port                 = playOptions._port != 0 ? playOptions._port : findFreeUDPPort();
+        _port                 = playParams._port != 0 ? playParams._port : findFreeUDPPort();
         if ( _port == 0 )
         {
             SW_LOG_ERROR_ID( "NetPlay.NoFreeUDPPort", "No free UDP port for the multiplayer session" );
             return false;
         }
 #if !defined( SW_SHIPPING )
-        if ( playOptions._bRecordTraces )
+        if ( playParams._bRecordTraces )
         {
-            if ( playOptions._traceDirectory.empty() )
+            if ( playParams._traceDirectory.empty() )
             {
                 fixed_string<constant::buffer::kMax64> folderName;
                 formatstring( folderName.data(), folderName.capacity(), "netplay_%#", WallClock::nowUnixMilliseconds().count() );
                 _traceDirectory = ProcessRoots::get()._saved.join( "Traces" ).join( folderName.view() );
             }
             else
-                _traceDirectory = FileUtil::toDiskPath( playOptions._traceDirectory );
+                _traceDirectory = FileUtil::toDiskPath( playParams._traceDirectory );
             if ( FileUtil::ensureDirectoryExists( _traceDirectory ).has_value() == false )
             {
                 SW_LOG_ERROR_ID( "NetPlay.TraceFolderCouldNot", "Trace folder %# could not be created - the multiplayer session was not started", _traceDirectory.str() );
@@ -498,14 +498,14 @@ namespace sw::editor
             }
         }
 #endif
-        const AbsolutePath                      serverPath = playOptions._serverExecutablePath.empty() ? makeDefaultExecutablePath( "Server" ) : FileUtil::toDiskPath( playOptions._serverExecutablePath );
-        const AbsolutePath                      clientPath = playOptions._clientExecutablePath.empty() ? makeDefaultExecutablePath( "App" ) : FileUtil::toDiskPath( playOptions._clientExecutablePath );
+        const AbsolutePath                      serverPath = playParams._serverExecutablePath.empty() ? makeDefaultExecutablePath( "Server" ) : FileUtil::toDiskPath( playParams._serverExecutablePath );
+        const AbsolutePath                      clientPath = playParams._clientExecutablePath.empty() ? makeDefaultExecutablePath( "App" ) : FileUtil::toDiskPath( playParams._clientExecutablePath );
         StringBuilder<constant::buffer::kMax64> listenArgument;
         listenArgument.appendFormat( "-gv_netListenPort=%#", _port );
         StringBuilder<constant::buffer::kMax64> connectArgument;
         connectArgument.appendFormat( "-gv_netConnectAddress=127.0.0.1:%#", _port );
         // 사용자가 적은 추가 인자(백엔드 스위치)는 공백으로 나눈다 — 셸이 아니므로 그 글이 명령을 늘리지 못한다.
-        const vector<string> listUserClientArgument = StringUtil::splitQuotedTokens( playOptions._clientArguments );
+        const vector<string> listUserClientArgument = StringUtil::splitQuotedTokens( playParams._clientArguments );
         // 클라이언트도 서버 틱 번호로 해시를 남긴다(S7). 포커스는 한 창만 가지므로 나머지 클라이언트가 배경 상한에 걸리지 않게 전속을 명시로 고른다
         // (`FramePacingState::FullSpeed`). 리슨 호스트는 넷 역할로 이미 전속(`Server`)이다.
         StringBuilder<constant::buffer::kMax256> textBuilder;
@@ -523,7 +523,7 @@ namespace sw::editor
 
         // 서버를 먼저 띄운다. 클라이언트는 서버가 늦게 떠도 연결 시한 안에서 다시 시도하지만, 서버가 먼저 떠 있으면 첫 시도에 연결된다.
         // `App` 창은 띄우는 순서대로 나란히 놓는다. 리슨 호스트가 첫 위치이고, 전용 서버는 창이 없다.
-        const bool bDedicated = playOptions._mode == EditorNetMode::DedicatedServer;
+        const bool bDedicated = playParams._mode == EditorNetMode::DedicatedServer;
         // 전용 서버는 디버그 채널을 늘 연다 — Inspector 탭이 붙는 곳이다. 고르지 못하면 채널 없는 서버로 띄우지 않는다.
         _debugChannelPort = bDedicated ? findFreeStreamPort() : 0;
         _debugChannelToken.clear();
@@ -552,11 +552,11 @@ namespace sw::editor
             listHostArgument.insert( listHostArgument.end(), listUserClientArgument.begin(), listUserClientArgument.end() );
             if ( firstSceneArgument.empty() == false )
                 listHostArgument.push_back( firstSceneArgument );
-            const vector<string> listWindowArgument = makeWindowArguments( playOptions, windowIndex++ );
+            const vector<string> listWindowArgument = makeWindowArguments( playParams, windowIndex++ );
             listHostArgument.insert( listHostArgument.end(), listWindowArgument.begin(), listWindowArgument.end() );
             bLaunched = launchChild( "Host", clientPath, std::move( listHostArgument ), makeTracePath( "host" ) );
         }
-        const int32 clientCount = bDedicated ? playOptions._clientCount : playOptions._clientCount - 1;
+        const int32 clientCount = bDedicated ? playParams._clientCount : playParams._clientCount - 1;
         for ( int32 clientIndex = 1; bLaunched && clientIndex <= clientCount; ++clientIndex )
         {
             StringBuilder<constant::buffer::kMax32> labelBuilder;
@@ -564,7 +564,7 @@ namespace sw::editor
             StringBuilder<constant::buffer::kMax32> traceStem;
             traceStem.appendFormat( "client%#", clientIndex );
             vector<string>       listArgument       = listClientArgument;
-            const vector<string> listWindowArgument = makeWindowArguments( playOptions, windowIndex++ );
+            const vector<string> listWindowArgument = makeWindowArguments( playParams, windowIndex++ );
             listArgument.insert( listArgument.end(), listWindowArgument.begin(), listWindowArgument.end() );
             bLaunched = launchChild( string( labelBuilder.view() ), clientPath, std::move( listArgument ), makeTracePath( string( traceStem.view() ) ) );
         }
@@ -573,7 +573,7 @@ namespace sw::editor
             requestStop(); // 띄운 프로세스는 끈다(거두기는 프레임마다 `update` 가 잇는다). 합칠 트레이스는 없다
             return false;
         }
-        SW_LOG_INFO_ID( "NetPlay.MultiplayerSessionStartedPlayer", "Multiplayer session started - %#, %# player(s), UDP port %#, traces %#", getEnumName( playOptions._mode ), playOptions._clientCount, _port,
+        SW_LOG_INFO_ID( "NetPlay.MultiplayerSessionStartedPlayer", "Multiplayer session started - %#, %# player(s), UDP port %#, traces %#", getEnumName( playParams._mode ), playParams._clientCount, _port,
                         _traceDirectory.empty() ? string( "off" ) : _traceDirectory.str() );
         return true;
     }
@@ -750,7 +750,7 @@ namespace sw::editor
         _listProcess.clear();
         _debugChannelPort = 0;
         _debugChannelToken.clear();
-        _stopDeadline = Deadline::after( SystemMonotonicClock::get(), _activePlayOptions._stopTimeoutSeconds );
+        _stopDeadline = Deadline::after( SystemMonotonicClock::get(), _activePlayParams._stopTimeoutSeconds );
         _stopPhase    = StopPhase::WaitingForExit;
         SW_LOG_INFO_ID( "NetPlay.MultiplayerSessionStoppingProcess", "Multiplayer session stopping - %# process(es)", _listStoppingProcess.size() );
     }
@@ -775,7 +775,7 @@ namespace sw::editor
                 {
                     if ( pChild->_exited.load() == 0 )
                     {
-                        SW_LOG_WARNING_ID( "NetPlay.DidNotExitWithin", "%# did not exit within %# s - terminating it (its trace is lost)", pChild->_label, _activePlayOptions._stopTimeoutSeconds.toSeconds() );
+                        SW_LOG_WARNING_ID( "NetPlay.DidNotExitWithin", "%# did not exit within %# s - terminating it (its trace is lost)", pChild->_label, _activePlayParams._stopTimeoutSeconds.toSeconds() );
                         (void)pChild->_process.terminate( 1 ); // 죽으면 파이프가 닫혀 읽기 스레드가 끝난다
                     }
                     input._listReader.push_back( &pChild->_reader );

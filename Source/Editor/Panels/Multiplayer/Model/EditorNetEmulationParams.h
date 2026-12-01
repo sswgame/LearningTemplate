@@ -44,12 +44,12 @@ namespace sw::editor
         static constexpr Duration kDefaultSpikeSeconds = Duration::fromSeconds( 3 );
 
         /** @brief 조건에서 패널 값을 만듭니다(지연 · 흔들림 · 손실 · 대역폭 — 중복 · 순서 바꿈은 패널에 없다). */
-        static EditorNetEmulationParams makeLinkOptions( const NetEmulationConditions& conditions );
+        static EditorNetEmulationParams makeLinkParams( const NetEmulationConditions& conditions );
         /** @brief 패널 값을 조건으로 바꿉니다. 패널에 없는 칸은 기본값입니다. */
-        static NetEmulationConditions makeConditions( const EditorNetEmulationParams& emulationOptions );
+        static NetEmulationConditions makeConditions( const EditorNetEmulationParams& emulationParams );
 
         /** @brief `net.emulation <up|down|both> latencyMs=… …` — 그 방향을 이 값으로 둡니다(앞 상태와 상관없이). */
-        static string makeLinkCommand( NetEmulationDirection direction, const EditorNetEmulationParams& emulationOptions );
+        static string makeLinkCommand( NetEmulationDirection direction, const EditorNetEmulationParams& emulationParams );
         /** @brief `net.emulation both <프리셋>` — 두 방향을 프리셋으로 둡니다(양쪽이 같은 값이면 왕복이 그 회선이다). */
         static string makePresetCommand( string_view presetName );
         /** @brief `net.emulation spike <초>` — 그동안 보내고 받는 것을 모두 버립니다. */

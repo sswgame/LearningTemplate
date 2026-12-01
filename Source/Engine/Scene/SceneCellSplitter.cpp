@@ -61,17 +61,17 @@ namespace sw
                 }
             }
 
-            /** @brief 오브젝트 @p pObject 와 그 자식(다른 엔티티가 아닌 것 — 중첩 프리팹 부품)이 가리키는 것을 @p options 의 참조 목록에 모읍니다(바이트는 버린다). */
-            static void collectReferences( const GameObject* pObject, const unordered_set<const GameObject*>& uniqueEntityObject, const ObjectSaveParams& options )
+            /** @brief 오브젝트 @p pObject 와 그 자식(다른 엔티티가 아닌 것 — 중첩 프리팹 부품)이 가리키는 것을 @p params 의 참조 목록에 모읍니다(바이트는 버린다). */
+            static void collectReferences( const GameObject* pObject, const unordered_set<const GameObject*>& uniqueEntityObject, const ObjectSaveParams& params )
             {
                 vector<uint8> stateBytes;
-                (void)ObjectStateSerializer::save( pObject, stateBytes, options );
+                (void)ObjectStateSerializer::save( pObject, stateBytes, params );
                 vector<GameObject*> listChild;
                 pObject->getChildren( listChild );
                 for ( const GameObject* pChild : listChild )
                 {
                     if ( uniqueEntityObject.count( pChild ) == 0 )
-                        collectReferences( pChild, uniqueEntityObject, options );
+                        collectReferences( pChild, uniqueEntityObject, params );
                 }
             }
 
@@ -115,10 +115,10 @@ namespace sw
                     outListRecord.push_back( record );
 
                     listReferencedID.clear();
-                    ObjectSaveParams options{ SerializePurpose::Authoring };
-                    options._pSavedIDMap          = &mapSavedID;
-                    options._pOutListReferencedID = &listReferencedID;
-                    collectReferences( pObject, uniqueEntityObject, options );
+                    ObjectSaveParams params{ SerializePurpose::Authoring };
+                    params._pSavedIDMap          = &mapSavedID;
+                    params._pOutListReferencedID = &listReferencedID;
+                    collectReferences( pObject, uniqueEntityObject, params );
                     for ( const uint64 referencedObjectID : listReferencedID )
                     {
                         const auto targetIt = mapSavedID.find( referencedObjectID );

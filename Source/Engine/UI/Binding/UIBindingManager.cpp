@@ -405,7 +405,7 @@ namespace sw
             case UserSettingKind::Enum:
             {
                 vector<UserSettingOption> listOption;
-                pSettings->collectOptions( binding._sourceField, listOption );
+                pSettings->collectChoices( binding._sourceField, listOption );
                 if ( binding._target._kind != ReflectBuiltinClass::Number )
                 {
                     for ( const UserSettingOption& option : listOption )
@@ -482,7 +482,7 @@ namespace sw
                     break;
                 }
                 vector<UserSettingOption> listOption;
-                _pSettings->collectOptions( binding._sourceField, listOption );
+                _pSettings->collectChoices( binding._sourceField, listOption );
                 const float64 index = value.toNumber();
                 if ( 0.0 <= index && index < static_cast<float64>( listOption.size() ) )
                     (void)_pSettings->setPendingValue( binding._sourceField, listOption[static_cast<uint32>( index )]._value );

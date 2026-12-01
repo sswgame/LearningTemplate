@@ -23,8 +23,8 @@ namespace sw::test
     class SW_API HostFrameTestRun
     {
     public:
-        /** @brief @p options 로 실행기를 제 스레드에서 시작하고, 첫 본문을 맡기거나 끝날 때까지 기다립니다. `_frameDriver` 는 이 형식이 채운다(준 값은 덮는다). */
-        explicit HostFrameTestRun( TestRunParams options );
+        /** @brief @p params 로 실행기를 제 스레드에서 시작하고, 첫 본문을 맡기거나 끝날 때까지 기다립니다. `_frameDriver` 는 이 형식이 채운다(준 값은 덮는다). */
+        explicit HostFrameTestRun( TestRunParams params );
         ~HostFrameTestRun();
 
         HostFrameTestRun( const HostFrameTestRun& )            = delete;

@@ -79,25 +79,25 @@ namespace sw
             }
 
             /** @brief 파싱한 값을 표의 멤버로 옮깁니다. 적지 않은 인자는 멤버를 건드리지 않는다. */
-            static void readArguments( const CommandLine& commandLine, ParserParams& outOptions )
+            static void readArguments( const CommandLine& commandLine, ParserParams& outParams )
             {
                 for ( const OptionRow& row : kArrOptionRow )
                 {
                     const string_view name = CommandLine::getArgumentName( row._pFlag );
                     if ( row._pValue != nullptr )
-                        (void)commandLine.getArgument( name, outOptions.*row._pValue );
+                        (void)commandLine.getArgument( name, outParams.*row._pValue );
                     else if ( row._pList != nullptr )
-                        (void)commandLine.getArgument( name, outOptions.*row._pList );
+                        (void)commandLine.getArgument( name, outParams.*row._pList );
                     else if ( row._pPath != nullptr )
-                        (void)commandLine.getArgument( name, outOptions.*row._pPath );
+                        (void)commandLine.getArgument( name, outParams.*row._pPath );
                     else
-                        (void)commandLine.getArgument( name, outOptions.*row._pPathList );
+                        (void)commandLine.getArgument( name, outParams.*row._pPathList );
                 }
                 for ( const SwitchRow& row : kArrSwitchRow )
                 {
                     bool bValue = false;
                     if ( commandLine.getArgument( CommandLine::getArgumentName( row._pFlag ), bValue ) && bValue )
-                        outOptions.*row._pSwitch = true;
+                        outParams.*row._pSwitch = true;
                 }
             }
 

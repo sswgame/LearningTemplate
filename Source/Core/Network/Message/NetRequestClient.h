@@ -133,7 +133,7 @@ namespace sw
      * @brief 요청을 보내고, 응답, 시한, 취소, 연결 끊김, 과부하를 콜백 하나로 정확히 한 번 알립니다.
      * @details 콜백은 `handleFrame`, `update`, `onConnectionClosed` 를 부른 스레드(`poll` 스레드)에서 실행됩니다. 보내지 못한 경우만 `sendRequest` 를 부른 스레드에서 실행됩니다.
      * @code
-     *     const uint64 requestID = _requestClient.sendRequest( handle, LoginMethod::kLogin, body.data(), size, options,
+     *     const uint64 requestID = _requestClient.sendRequest( handle, LoginMethod::kLogin, body.data(), size, params,
      *                                                           SW_DELEGATE_METHOD( Delegate<void( const NetResponse& )>, &LoginClient::onLoginResponse, this ) );
      *     // 리스너에서:
      *     void onEndpointFrame( handle, kind, pBody, size ) { if ( _requestClient.handleFrame( handle, kind, pBody, size ) ) return; ... }
@@ -154,7 +154,7 @@ namespace sw
         void shutdown();
 
         /** @brief 요청을 보내고 요청 ID를 반환합니다. 0이면 보내지 못한 것이며, 이때 콜백은 이미 ConnectionLost 나 Overloaded 로 불렸습니다. */
-        uint64 sendRequest( StreamConnectionHandle handle, uint16 method, const uint8* pBody, int32 bodySize, const NetRequestParams& options,
+        uint64 sendRequest( StreamConnectionHandle handle, uint16 method, const uint8* pBody, int32 bodySize, const NetRequestParams& params,
                             Delegate<void( const NetResponse& )> onResponse );
         /** @brief 요청을 취소합니다. 서버에 Cancel 을 보내고 콜백을 Cancelled 로 바로 부릅니다. 이미 끝났으면 false 를 반환합니다. */
         bool cancel( uint64 requestID );

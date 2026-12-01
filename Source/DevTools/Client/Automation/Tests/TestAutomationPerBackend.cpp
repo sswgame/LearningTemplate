@@ -129,15 +129,15 @@ SW_TEST_CASE( AutomationPerBackendTest, BackendSplitTakesIndependentOrAll )
  */
 SW_TEST_CASE( AutomationPerBackendTest, IndependentSplitKeepsRendererWatchesOnEveryBackend )
 {
-    sw::AutomationPerBackendParams options;
-    options._listBackend                      = { "dx11", "dx12" };
-    options._scenarioPath                     = "engine/automation/isolation.scenario.xml,engine/automation/windowpresent.scenario.xml";
-    options._split                            = sw::AutomationBackendSplit::Independent;
-    options._splitOffset                      = 1;
-    const sw::vector<sw::string> listAssigned = sw::AutomationPerBackend::assignScenarios( options );
+    sw::AutomationPerBackendParams params;
+    params._listBackend                       = { "dx11", "dx12" };
+    params._scenarioPath                      = "engine/automation/isolation.scenario.xml,engine/automation/windowpresent.scenario.xml";
+    params._split                             = sw::AutomationBackendSplit::Independent;
+    params._splitOffset                       = 1;
+    const sw::vector<sw::string> listAssigned = sw::AutomationPerBackend::assignScenarios( params );
     SW_REQUIRE_EQUAL( size_t{ 2 }, listAssigned.size() );
     SW_EXPECT_EQUAL( sw::string( "engine/automation/windowpresent.scenario.xml" ), listAssigned[0] );
-    SW_EXPECT_EQUAL( options._scenarioPath, listAssigned[1] );
+    SW_EXPECT_EQUAL( params._scenarioPath, listAssigned[1] );
 }
 
 /**

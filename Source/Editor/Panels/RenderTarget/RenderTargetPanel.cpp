@@ -160,9 +160,9 @@ namespace sw::editor
         if ( selected._bDepth != SW_FALSE )
         {
             // 깊이는 한 채널이다. 원근 깊이는 먼 쪽에 몰려 있어 그대로 보면 거의 흰색이라, 거리로 되돌리고 화면의 범위로 늘린다.
-            const RenderTargetViewParams& viewOptions = _viewState._viewOptions;
-            bool                          bLinearize  = viewOptions._bLinearizeDepth != SW_FALSE;
-            bool                          bAutoRange  = viewOptions._bAutoDepthRange != SW_FALSE;
+            const RenderTargetViewParams& viewParams = _viewState._viewParams;
+            bool                          bLinearize = viewParams._bLinearizeDepth != SW_FALSE;
+            bool                          bAutoRange = viewParams._bAutoDepthRange != SW_FALSE;
             if ( EditorWidgets::drawToggle( { EditorToggleShape::Checkbox, SW_LOCKEY( "EdLabel", "Linearize" ), &bLinearize } ) )
                 _viewModel.setLinearizeDepth( bLinearize );
             EditorAutomationMarks::record( "renderTargets.linearize" );
@@ -177,7 +177,7 @@ namespace sw::editor
                 ImGui::SameLine();
                 EditorWidgets::drawInlineLabel( SW_LOCKEY( "EdField", "NearFar" ) );
                 EditorChrome::setNextItemWidthColumns( 24.0f );
-                float32 arrPlane[2]{ viewOptions._nearPlane, viewOptions._farPlane };
+                float32 arrPlane[2]{ viewParams._nearPlane, viewParams._farPlane };
                 if ( EditorWidgets::dragFloat2( SW_WIDGET_ID( "##NearFar" ), arrPlane, 0.1f, 0.001f, 100000.0f, "%.3f" ) )
                     _viewModel.setDepthPlanes( arrPlane[0], arrPlane[1] );
                 EditorWidgets::drawTooltip( SW_LOCKEY( "EditorRenderTarget", "NearFarTip" ) );
@@ -195,7 +195,7 @@ namespace sw::editor
             const RenderTargetChannel channel = static_cast<RenderTargetChannel>( channelIndex );
             if ( channelIndex > 0 )
                 EditorChrome::sameLineIfFits( EditorChrome::measureCheckbox( RenderTargetViewParams::getChannelLabel( channel ) ) );
-            if ( EditorWidgets::drawToggle( { EditorToggleShape::Radio, RenderTargetViewParams::getChannelLabel( channel ), nullptr, _viewState._viewOptions._channel == channel } ) )
+            if ( EditorWidgets::drawToggle( { EditorToggleShape::Radio, RenderTargetViewParams::getChannelLabel( channel ), nullptr, _viewState._viewParams._channel == channel } ) )
                 _viewModel.setChannel( channel );
             EditorWidgets::drawTooltip( SW_LOCKEY( "EditorRenderTarget", "ChannelTip" ) );
             EditorAutomationMarks::recordFormat( "renderTargets.channel.%#", RenderTargetViewParams::getChannelLabel( channel ) );
@@ -204,7 +204,7 @@ namespace sw::editor
         ImGui::SameLine();
         EditorWidgets::drawInlineLabel( SW_LOCKEY( "EditorRenderTarget", "ExposureLabel" ) );
         EditorChrome::setNextItemWidthColumns( kExposureColumns );
-        float32 exposure = _viewState._viewOptions._exposure;
+        float32 exposure = _viewState._viewParams._exposure;
         if ( EditorWidgets::sliderFloat( SW_WIDGET_ID( "##Exposure" ), &exposure, -RenderTargetViewParams::kMaxExposure, RenderTargetViewParams::kMaxExposure, "%+.1f EV" ) )
             _viewModel.setExposure( exposure );
         EditorAutomationMarks::record( "renderTargets.exposure" );
@@ -214,8 +214,8 @@ namespace sw::editor
     void RenderTargetPanel::drawValueRangeControls()
     {
         // 값 범위 고정(RenderDoc 텍스처 보기의 범위): 그 범위를 검정 ~ 흰색으로 본다. 켤 때는 지금 분포의 범위에서 시작한다(깊이 거리는 0..1 이 아니다).
-        const RenderTargetViewParams& viewOptions = _viewState._viewOptions;
-        bool                          bFixed      = viewOptions._bFixedRange != SW_FALSE;
+        const RenderTargetViewParams& viewParams = _viewState._viewParams;
+        bool                          bFixed     = viewParams._bFixedRange != SW_FALSE;
         if ( EditorWidgets::drawToggle( { EditorToggleShape::Checkbox, SW_LOCKEY( "EditorRenderTarget", "FixedRange" ), &bFixed } ) )
         {
             if ( bFixed && _viewState._bHasHistogram != SW_FALSE )
@@ -228,7 +228,7 @@ namespace sw::editor
             return;
         ImGui::SameLine();
         EditorChrome::setNextItemWidthColumns( kRangeColumns );
-        float32 arrRange[2]{ viewOptions._rangeLow, viewOptions._rangeHigh };
+        float32 arrRange[2]{ viewParams._rangeLow, viewParams._rangeHigh };
         if ( EditorWidgets::dragFloat2( SW_WIDGET_ID( "##ValueRange" ), arrRange, kRangeDragSpeed, -kRangeLimit, kRangeLimit, "%.4f" ) )
             _viewModel.setValueRange( arrRange[0], arrRange[1] );
         EditorAutomationMarks::record( "renderTargets.valueRange" );
@@ -395,7 +395,7 @@ namespace sw::editor
         }
 
         // 색 그대로(RGBA · 노출 0 · 밉 0)는 GPU 텍스처를 그대로 보인다(매 프레임 최신). 깊이 · 채널 하나 · 노출 · 다른 밉은 CPU 스냅샷으로 만든 이미지다.
-        const bool bLive      = _viewState._viewOptions.needsSnapshotImage( bDepth ) == false && _viewState._mip == 0;
+        const bool bLive      = _viewState._viewParams.needsSnapshotImage( bDepth ) == false && _viewState._mip == 0;
         void*      pTextureID = bLive ? _viewState._pLiveTextureID : _viewState._pSnapshotTextureID;
         if ( pTextureID == nullptr )
         {

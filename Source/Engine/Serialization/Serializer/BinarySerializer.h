@@ -32,11 +32,11 @@ namespace sw
          * @brief 객체를 콤팩트 바이너리로 @p outListBuffer 끝에 씁니다.
          * @return 프로퍼티 값 하나라도 실을 수 없으면(`ValueSerializer::serializeValueBinary`) 그 자리에서 멈추고 오류를 알리며 false 입니다. 그때 @p outListBuffer 는 쓰면 안 됩니다.
          */
-        [[nodiscard]] static bool serialize( const void* pInstance, const TypeInfo& typeInfo, vector<uint8>& outListBuffer, const SerializeWriteParams& options = {},
+        [[nodiscard]] static bool serialize( const void* pInstance, const TypeInfo& typeInfo, vector<uint8>& outListBuffer, const SerializeWriteParams& params = {},
                                              const SerializeContext& context = SerializeContext::getDefault( SerializePurpose::Authoring ) );
 
         /** @brief Archive 끝에 씁니다. 실패하면 아무것도 싣지 않고 @p outArchive 를 오류 상태로 두며 false 입니다. */
-        [[nodiscard]] static bool serialize( const void* pInstance, const TypeInfo& typeInfo, Archive& outArchive, const SerializeWriteParams& options = {},
+        [[nodiscard]] static bool serialize( const void* pInstance, const TypeInfo& typeInfo, Archive& outArchive, const SerializeWriteParams& params = {},
                                              const SerializeContext& context = SerializeContext::getDefault( SerializePurpose::Authoring ) );
 
         /**
@@ -44,14 +44,14 @@ namespace sw
          * @details 맨 바깥 객체를 읽는 쪽이 부릅니다. 금지된 필드(안쪽 구조체 칸 · 컨테이너 원소인 구조체 · 컴포넌트 포함)가 있거나 읽지 못한 필드를 되돌리지 못하면
          *          엄격도와 상관없이 `Rejected` 입니다(XML · JSON 과 같다).
          */
-        static SerializeRead deserialize( void* pInstance, const TypeInfo& typeInfo, const uint8* pData, size_t dataSize, const SerializeReadParams& options = {},
+        static SerializeRead deserialize( void* pInstance, const TypeInfo& typeInfo, const uint8* pData, size_t dataSize, const SerializeReadParams& params = {},
                                           const SerializeContext& context = SerializeContext::getDefault( SerializePurpose::Authoring ) );
 
         /**
          * @brief Archive 의 현재 자리에서 객체를 읽고, 읽었으면 읽기 자리를 그 객체 끝으로 옮깁니다.
          * @details 스트림이 스스로 끝을 알므로 같은 Archive 에 이어 쓴 것을 차례로 읽습니다. 읽지 못하면 자리는 그대로입니다.
          */
-        static SerializeRead deserialize( void* pInstance, const TypeInfo& typeInfo, Archive& inArchive, const SerializeReadParams& options = {},
+        static SerializeRead deserialize( void* pInstance, const TypeInfo& typeInfo, Archive& inArchive, const SerializeReadParams& params = {},
                                           const SerializeContext& context = SerializeContext::getDefault( SerializePurpose::Authoring ) );
     };
 

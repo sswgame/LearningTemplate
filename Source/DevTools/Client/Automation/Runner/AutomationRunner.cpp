@@ -342,7 +342,7 @@ namespace sw
     {
         // 사본 id 는 시나리오가 적은 그대로다 — 작업 도메인이 이 프로세스의 실행 뿌리 아래라(`AssetPaths::getScratchFolderPath`) 나란히 도는 App 과 겹치지 않는다.
         _scenario.bindOutputDirectory( _outputDirectory.str() ); // `{out}` — 산출물 폴더도 프로세스마다다(두 시작 길 모두 여기를 지난다)
-        for ( const AutomationScratchFolder& folder : _scenario.getTestOptions()._listScratchFolder )
+        for ( const AutomationScratchFolder& folder : _scenario.getTestParams()._listScratchFolder )
         {
             const expected<void> prepared = AutomationScratchWorkspace::prepare( folder );
             if ( prepared.has_value() == false )
@@ -363,7 +363,7 @@ namespace sw
     {
         // 키트 · 에디터 확장에 기대는 시나리오는 그 모듈이 없는 빌드(그 키트를 쓰지 않는 활성 게임)에서 건너뛴다 — 단계 검사가 "없는 감시 값" 으로 읽기 오류를 내기 전에 본다.
         const ModuleLoaderSubsystem* const pModuleLoader = engine::findSubsystem<ModuleLoaderSubsystem>(); // 선택: 호스트 없는 하니스(단위 테스트)에는 없다 — 그때는 모듈 선언을 건너뜀으로 본다
-        for ( const string& moduleName : _scenario.getTestOptions()._listRequiredModule )
+        for ( const string& moduleName : _scenario.getTestParams()._listRequiredModule )
         {
             if ( pModuleLoader != nullptr && pModuleLoader->isModuleActive( moduleName ) )
                 continue;
@@ -439,7 +439,7 @@ namespace sw
             }
             // 전경이 필요한 시나리오는 첫 프레임부터 창을 전경으로 가져오고, 얻을 때까지 시작하지 않는다 — 게임이 시작하며 켜는 상태(1인칭 커서 잠금)가
             // 전경에서 켜지게. 시작 뒤의 단계로는 늦다(게임의 첫 틱이 먼저 돈다). 시작 시한까지 얻지 못하면 이 세션에서 볼 수 없는 시나리오라 건너뛴다.
-            const bool bForegroundMissing = _scenario.getTestOptions()._bRequiresForeground && bringToForeground() == false;
+            const bool bForegroundMissing = _scenario.getTestParams()._bRequiresForeground && bringToForeground() == false;
             // 앞 시나리오(체인)가 남긴 백그라운드 작업이 끝나야 시작한다 — 그 결과 줄이 이 시나리오 창에 떨어지지 않게. 시작 시한은 세지 않는다(벽시계 시한이 본다).
             if ( holdClockForBackgroundJobs( input ) )
                 return;
@@ -602,7 +602,7 @@ namespace sw
             if ( bScenarioClockRuns )
                 ++_run._frameIndex;
             // 창 닫기를 기다리는 동안은 프레임 시한을 보지 않는다(벽시계 시한이 본다). 부하 시나리오는 측정 창이 끝을 정하므로(아래) 벽시계 시한 · 행 감시만 본다.
-            const bool bLoad                = _scenario.getTestOptions()._load._bDeclared;
+            const bool bLoad                = _scenario.getTestParams()._load._bDeclared;
             const bool bFrameTimeoutReached = isActive() && _run._exitDeadline.has_value() == false && bLoad == false && _run._frameIndex > _scenario.getTimeoutFrames();
             if ( bFrameTimeoutReached )
                 finish( AutomationRunResult::failed( AutomationFailureKind::WaitTimeout, "timeoutFrames reached without <Pass/>", {} ) );
@@ -625,7 +625,7 @@ namespace sw
 
     void AutomationRunner::startLoadWindow()
     {
-        const AutomationLoad& load = _scenario.getTestOptions()._load;
+        const AutomationLoad& load = _scenario.getTestParams()._load;
         if ( load._bDeclared == false )
             return;
         // 측정 창은 시나리오가 시작한 프레임부터다(로딩을 빼고 측정한다 — `FrameProfileSessionSubsystem` 이 늦게 건 목표를 읽는다). 끝은 실행기가 정한다: 측정 창(벽시계)과
@@ -755,7 +755,7 @@ namespace sw
         // 더하지 않으면 정당하게 긴 대기(게임 상태를 기다리는 시나리오)가 부하 걸린 기계에서 "wall-clock limit" 으로만 졌다(프레임 시한의 "바깥 < 안쪽 대기 합" 과 같은 모양).
         Duration limit = scenario.getWallTimeout();
         // 부하 시나리오의 측정 창(워밍업 포함)도 같은 상한에 든다 — 예전에는 따로 둔 배율 없는 그물이 프레임 끝에서만 봐서, 게임 스레드가 측정 뒤 대기에서 멈추면 행 감시 없이 ctest 시한까지 갔다.
-        const AutomationLoad& load = scenario.getTestOptions()._load;
+        const AutomationLoad& load = scenario.getTestParams()._load;
         if ( load._bDeclared )
             limit += Duration::fromSeconds( MathUtil::ceil( load._durationSeconds.toSeconds() ) ) * 2 + AutomationTimeLimits::kLoadDeadlineSlack;
         for ( const AutomationStep& step : scenario.getSteps() )
@@ -867,7 +867,7 @@ namespace sw
     string AutomationRunner::makeReproduceCommand() const
     {
         AutomationReproduceInput reproduceInput = _reproduceInput;
-        for ( const AutomationAttribute& variable : _scenario.getTestOptions()._listLaunchVariable )
+        for ( const AutomationAttribute& variable : _scenario.getTestParams()._listLaunchVariable )
         {
             // `<Launch>` 변수는 명령줄에 있어야 시작한다
             StringBuilder<constant::buffer::kMax256> argument;
@@ -998,7 +998,7 @@ namespace sw
     expected<void, string> AutomationRunner::prepare()
     {
         // 기동 때 정해지는 값(첫 씬 · 렌더 파이프라인)은 시나리오가 바꿀 수 없다 — 띄운 명령줄이 선언과 다르면 다른 화면을 단언하게 되므로 멈춘다.
-        for ( const AutomationAttribute& variable : _scenario.getTestOptions()._listLaunchVariable )
+        for ( const AutomationAttribute& variable : _scenario.getTestParams()._listLaunchVariable )
         {
             const GlobalVariableInfo* pInfo           = engine::isEveryEngineSubsystemBound() ? engine::getSubsystem<GlobalVariableManager>().findVariable( variable._name ) : nullptr;
             bool                      bMatched        = false;
@@ -1241,7 +1241,7 @@ namespace sw
         const AutomationWatchRegistration* pRegistration = pWatch != nullptr ? AutomationWatchRegistry::find( *pWatch ) : nullptr;
         const bool                         bReadsState   = pRegistration != nullptr && pRegistration->_source == AutomationReadSource::Simulation;
         // 벽시계 실행(고정 델타 없음)에서 그리기를 건너뛰면 프레임 시간이 바뀌어 결과가 달라진다. 부하 시나리오는 그린 프레임의 시간을 잰다.
-        if ( bReadsState == false || FrameTimeMode::current().getFixedFrameDelta() <= Duration::zero() || _scenario.getTestOptions()._load._bDeclared )
+        if ( bReadsState == false || FrameTimeMode::current().getFixedFrameDelta() <= Duration::zero() || _scenario.getTestParams()._load._bDeclared )
             return false;
         const vector<AutomationStep>& listStep = _scenario.getSteps();
         bool                          bStable  = false;

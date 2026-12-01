@@ -395,7 +395,7 @@ namespace sw
          *          (빈 토큰을 늘 버린다), 줄은 `forEachLine` 입니다. 빈 글은 `_bDropEmpty` 가 아니면 빈 토큰 하나입니다(파이썬 `str.split( sep )` 과 같다).
          *          따옴표(`_quote`) · 괄호(`_bracketPairs`) 안의 구분자는 가르지 않는다(어노테이션 인자 `a, "x, y"` · 형식 철자 `map<K, V>, f32(_x,_y)`).
          */
-        [[nodiscard]] static vector<string_view> split( string_view text, string_view separators, StringSplitParams options = {} );
+        [[nodiscard]] static vector<string_view> split( string_view text, string_view separators, StringSplitParams params = {} );
         /** @brief `split` 의 흔한 선택입니다. 토큰 앞뒤 공백을 떼고 빈 토큰을 버린다(목록 값 `"A, B"`). */
         static constexpr StringSplitParams kSplitTrimDropEmpty{ ._bTrim = true, ._bDropEmpty = true };
         /** @brief `split` 의 흔한 선택입니다. 빈 토큰만 버리고 공백은 둔다. */

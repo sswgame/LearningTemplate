@@ -99,10 +99,10 @@ namespace sw
         /** @brief 본문 앞에 버전 머리 @p version 을 붙입니다(`SerializeReadParams::versioned` 가 읽는 배치). */
         [[nodiscard]] static constexpr SerializeWriteParams versioned( const uint32 version )
         {
-            SerializeWriteParams options;
-            options._version        = version;
-            options._bVersionHeader = 1;
-            return options;
+            SerializeWriteParams params;
+            params._version        = version;
+            params._bVersionHeader = 1;
+            return params;
         }
 
         /**
@@ -112,9 +112,9 @@ namespace sw
          */
         [[nodiscard]] SerializeWriteParams withUnknown( const vector<SchemaOrphanValue>& listUnknown ) const
         {
-            SerializeWriteParams options = *this;
-            options._pListUnknown        = &listUnknown;
-            return options;
+            SerializeWriteParams params = *this;
+            params._pListUnknown        = &listUnknown;
+            return params;
         }
         /** @brief 임시 목록은 받지 않습니다. 옵션이 주소만 들어, 옵션을 담아 둔 뒤 쓰면 사라진 목록을 읽습니다. */
         SerializeWriteParams withUnknown( vector<SchemaOrphanValue>&& ) const = delete;
@@ -122,9 +122,9 @@ namespace sw
         /** @brief JSON 을 @p indentSpaces 칸 들여 씁니다. 0 이면 한 줄입니다(기본값). XML 은 문서 쓰기가 정한 들여쓰기 하나이고 바이너리는 들여쓰기가 없습니다. */
         [[nodiscard]] constexpr SerializeWriteParams withIndent( const uint8 indentSpaces ) const
         {
-            SerializeWriteParams options = *this;
-            options._indentSpaces        = indentSpaces;
-            return options;
+            SerializeWriteParams params = *this;
+            params._indentSpaces        = indentSpaces;
+            return params;
         }
 
         /**
@@ -133,9 +133,9 @@ namespace sw
          */
         [[nodiscard]] constexpr SerializeWriteParams withCompression( const CompressionCodecKind codec ) const
         {
-            SerializeWriteParams options = *this;
-            options._compression         = codec;
-            return options;
+            SerializeWriteParams params = *this;
+            params._compression         = codec;
+            return params;
         }
 
         [[nodiscard]] constexpr bool                             hasVersionHeader() const { return _bVersionHeader != 0; }
@@ -172,10 +172,10 @@ namespace sw
          */
         [[nodiscard]] static SerializeReadParams soft( vector<SchemaOrphanValue>& outListOrphan )
         {
-            SerializeReadParams options;
-            options._strictness     = ReadStrictness::Soft;
-            options._pOutListOrphan = &outListOrphan;
-            return options;
+            SerializeReadParams params;
+            params._strictness     = ReadStrictness::Soft;
+            params._pOutListOrphan = &outListOrphan;
+            return params;
         }
         /** @brief 임시 목록은 받지 않습니다. 읽은 orphan 을 부르는 쪽이 볼 수 없습니다. */
         static SerializeReadParams soft( vector<SchemaOrphanValue>&& ) = delete;
@@ -189,19 +189,19 @@ namespace sw
          */
         [[nodiscard]] static constexpr SerializeReadParams versioned( const uint32 expectedVersion, const ReadStrictness strictness )
         {
-            SerializeReadParams options;
-            options._strictness      = strictness;
-            options._expectedVersion = expectedVersion;
-            options._bVersionHeader  = 1;
-            return options;
+            SerializeReadParams params;
+            params._strictness      = strictness;
+            params._expectedVersion = expectedVersion;
+            params._bVersionHeader  = 1;
+            return params;
         }
 
         /** @brief 텍스트 엄격 읽기가 문제를 알릴 때 출처로 @p sourceName(파일 · 설정 이름)을 적습니다. 기본은 타입 이름입니다. @p sourceName 은 읽기가 끝날 때까지 살아 있어야 합니다. */
         [[nodiscard]] constexpr SerializeReadParams reportAs( const string_view sourceName ) const
         {
-            SerializeReadParams options = *this;
-            options._sourceName         = sourceName;
-            return options;
+            SerializeReadParams params = *this;
+            params._sourceName         = sourceName;
+            return params;
         }
 
         [[nodiscard]] constexpr ReadStrictness             getStrictness() const { return _strictness; }
@@ -410,6 +410,6 @@ namespace sw
      * @details orphan 정책은 엄격도가 정한다. `Soft` 는 경고하고 버리고(`SchemaOrphanPolicy::Ignore`), `Strict` 는 거절한다(`Reject`).
      * @return 본문을 못 읽었으면 `NotParsed`, 판이 다르면 `VersionMismatch`, 판은 같은데 읽지 못했으면 `Rejected` 입니다.
      */
-    [[nodiscard]] SW_API SerializeRead runPayloadVersionedRead( MutableObjectAddress instance, const TypeInfo& typeInfo, const SerializeReadParams& options,
+    [[nodiscard]] SW_API SerializeRead runPayloadVersionedRead( MutableObjectAddress instance, const TypeInfo& typeInfo, const SerializeReadParams& params,
                                                                 const PayloadSoftReadFn& softRead );
 } // namespace sw

@@ -135,9 +135,9 @@ namespace sw
         ILocalStore& operator=( const ILocalStore& ) = delete;
 
         /** @brief 슬롯 하나를 읽습니다. @p seal 은 그 슬롯을 쓰는 쪽이 정한 봉인이며, 봉투 머리의 봉인이 다르면 Tampered 다(머리는 열쇠 없이 고칠 수 있다). */
-        virtual uint64 submitRead( string_view slot, LocalStoreSeal seal )                                        = 0;
-        virtual uint64 submitWrite( string_view slot, vector<uint8> bytes, const LocalStoreWriteParams& options ) = 0;
-        virtual uint64 submitErase( string_view slot )                                                            = 0;
+        virtual uint64 submitRead( string_view slot, LocalStoreSeal seal )                                       = 0;
+        virtual uint64 submitWrite( string_view slot, vector<uint8> bytes, const LocalStoreWriteParams& params ) = 0;
+        virtual uint64 submitErase( string_view slot )                                                           = 0;
         /** @brief 그룹 접두(`save/`)로 나열합니다. 빈 문자열이면 모두 나열합니다. */
         virtual uint64 submitList( string_view groupPrefix )                              = 0;
         virtual int32  pollCompletions( vector<LocalStoreCompletion>& outListCompletion ) = 0;

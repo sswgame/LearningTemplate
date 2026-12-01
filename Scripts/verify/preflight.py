@@ -39,7 +39,7 @@ from common.exit_code import ExitCode
 from common.git import read_head_commit
 from common.host_platform import is_windows_host
 from verify.history_store import make_ctest_exclude, read_quarantine
-from verify.preflight_run import PreflightOptions, PreflightRun, StageContext, list_start_names, list_tree_changes, make_windows_failure
+from verify.preflight_run import PreflightParams, PreflightRun, StageContext, list_start_names, list_tree_changes, make_windows_failure
 from verify.preflight_stages import MAX_TREE_LINES, RELEASE, SANITIZER, SERVER, GpuReleaseStage, TidyStage, list_records_before, list_stages
 from verify.verify_record import VerifyFailure, plan_rerun, reset_failures
 from common.verify_config import count_memory_jobs, read_verify_number
@@ -112,7 +112,7 @@ class PreflightCommand(Command):
             if lock is False:
                 print(f"앞 tidy 가 아직 돈다({TidyStage.lock}) - 물러난다")
                 return ExitCode.USAGE_ERROR
-            return TidyStage().run_detached(StageContext(root, args.sha, PreflightOptions(TidyStage.last_start, 1), ""))
+            return TidyStage().run_detached(StageContext(root, args.sha, PreflightParams(TidyStage.last_start, 1), ""))
         if args.rerun_failed and (args.start != self.parser.get_default("start") or args.full):
             self.parser.error(f"--rerun-failed 는 --from · --full 을 받지 않는다({GpuReleaseStage.name} 부터 진 것만 돈다)")
         try:
@@ -151,7 +151,7 @@ class PreflightCommand(Command):
             if not list_rerun:
                 return ExitCode.USAGE_ERROR
             start = GpuReleaseStage.name
-        shell = StageContext(root, sha, PreflightOptions(start, ctest_jobs, args.dry_run, args.no_linux, args.record, tuple(list_rerun), rerun_base, args.full), "")
+        shell = StageContext(root, sha, PreflightParams(start, ctest_jobs, args.dry_run, args.no_linux, args.record, tuple(list_rerun), rerun_base, args.full), "")
         report_last_tidy(shell)
         # 끝났다고 적힌 할 일 줄(커밋 꼬리말 `NEXT: <줄 앞말> 끝`)이 docs/NEXT.md 에 남아 있으면 여기서 멈춘다 — 줄을 지운 커밋이 검증할 sha 여야 한다.
         if not shell.run_record_command("next-done") and not args.dry_run:

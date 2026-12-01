@@ -53,7 +53,7 @@ namespace sw
 
         test::FakeNetPeers       _peers;
         NetMessageRouter         _router;
-        ShooterAutoPlayParams    _options;
+        ShooterAutoPlayParams    _params;
         WeaponCatalog            _weapons;
         ProjectileCatalog        _projectiles;
         SubsystemCollection      _scope;
@@ -74,7 +74,7 @@ namespace sw
         explicit ShooterServerTestWorld( WeaponTable weaponTable, float32 eyeHeight = 1.5f )
             : _peers{ NetPeerRole::Server }
             , _router{}
-            , _options{}
+            , _params{}
             , _weapons{}
             , _projectiles{}
             , _scope{}
@@ -83,8 +83,8 @@ namespace sw
             , _pNetPawn{ nullptr }
             , _enemiesOff{ 1 }
         {
-            _options._pEnemiesOff = &_enemiesOff;
-            SW_REQUIRE_TRUE( _scope.bind<ShooterAutoPlayParams>( &_options ) );
+            _params._pEnemiesOff = &_enemiesOff;
+            SW_REQUIRE_TRUE( _scope.bind<ShooterAutoPlayParams>( &_params ) );
             if ( weaponTable == WeaponTable::Present )
             {
                 SW_REQUIRE_TRUE( loadWeapons( _weapons, _projectiles ) );
