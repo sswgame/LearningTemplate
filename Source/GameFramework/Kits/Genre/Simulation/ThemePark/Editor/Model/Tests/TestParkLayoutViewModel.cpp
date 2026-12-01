@@ -87,10 +87,10 @@ SW_TEST_CASE( ParkLayoutViewModelTest, TimeIsTheCycleForFlatRidesAndTheLoadForCo
     ParkLayoutViewModel model;
     (void)Util::apply( model, Util::makeCleanLayout() );
     SW_REQUIRE_EQUAL( size_t{ 3 }, model.getRides().size() );
-    SW_EXPECT_EQUAL( 40.0f, model.getRides()[0]._timeSeconds );
+    SW_EXPECT_TRUE( sw::Duration::fromSeconds( 40 ) == model.getRides()[0]._timeSeconds );
     SW_EXPECT_EQUAL( 3, model.getRides()[0]._price );
     SW_EXPECT_FALSE( model.getRides()[0]._bCoaster );
-    SW_EXPECT_EQUAL( 15.0f, model.getRides()[2]._timeSeconds );
+    SW_EXPECT_TRUE( sw::Duration::fromSeconds( 15 ) == model.getRides()[2]._timeSeconds );
     SW_EXPECT_TRUE( model.getRides()[2]._bCoaster );
 }
 

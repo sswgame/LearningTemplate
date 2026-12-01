@@ -28,9 +28,9 @@
 namespace
 {
     constexpr const utf8* kWesternXML = R"(<WesternCatalog currency="Dollar" extraHitPenalty="1">
-  <Crime id="theft" reportTime="10" bounty="5" wanted="1" honor="-5"/>
-  <Crime id="murder" reportTime="20" bounty="51" wanted="2" honor="-40"/>
-  <Crime id="littering" reportTime="0" bounty="1" wanted="0"/>
+  <Crime id="theft" reportTimeSeconds="10" bounty="5" wanted="1" honor="-5"/>
+  <Crime id="murder" reportTimeSeconds="20" bounty="51" wanted="2" honor="-40"/>
+  <Crime id="littering" reportTimeSeconds="0" bounty="1" wanted="0"/>
   <Region id="lemoyne" wantedCooldown="60" disguiseScale="2" maskedBountyScale="0.5" bountyDecayPerDay="1" maxWanted="3"/>
   <Pursuit level="3" name="Manhunt" lawmen="8" shootOnSight="true"/>
   <Pursuit level="1" name="Search" lawmen="2"/>

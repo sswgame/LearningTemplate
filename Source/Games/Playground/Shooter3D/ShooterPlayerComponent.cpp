@@ -82,6 +82,9 @@ namespace sw
                 return 0.0f;
             }
 
+            /** @brief 총구 섬광 구가 보이는 시간입니다. */
+            static constexpr Duration kMuzzleFlashLifetimeSeconds = Duration::fromMilliseconds( 50 );
+
             static constexpr const utf8* kArrWeaponAction[ShooterPlayerComponent::kWeaponCount] = { "Weapon1", "Weapon2", "Weapon3" };
             // 폰 스키마의 버튼과 아날로그 이름이다(플레이어는 같은 이름의 입력 맵 액션을 쓰고, 자동 플레이 AI 는 그 이름을 누른다).
             static constexpr const utf8* kFireButton         = "Fire";
@@ -707,10 +710,10 @@ namespace sw
         if ( bHasMuzzle )
         {
             EffectRequest flash;
-            flash._position = muzzle;
-            flash._size     = _bFirstPerson == SW_TRUE ? 0.05f : 0.12f;
-            flash._color    = _muzzleFlashColor;
-            flash._lifetime = 0.05f;
+            flash._position        = muzzle;
+            flash._size            = _bFirstPerson == SW_TRUE ? 0.05f : 0.12f;
+            flash._color           = _muzzleFlashColor;
+            flash._lifetimeSeconds = ShooterPlayerComponentInternal::kMuzzleFlashLifetimeSeconds;
             _listPendingEffect.push_back( flash );
         }
         // 판정은 눈에서 한다. 상자 · 바닥까지는 여기서 재고, 적(물리 히트박스)은 틱이 끝난 뒤 그 거리 안에서 묻는다(resolveShots).
@@ -891,10 +894,10 @@ namespace sw
                 if ( distance < shot._range && pImpact != nullptr )
                 {
                     EffectRequest effect;
-                    effect._position = end;
-                    effect._size     = pImpact->_effectSize;
-                    effect._color    = pImpact->_effectColor;
-                    effect._lifetime = static_cast<float32>( _hitEffectLifetimeSeconds.toSeconds() );
+                    effect._position        = end;
+                    effect._size            = pImpact->_effectSize;
+                    effect._color           = pImpact->_effectColor;
+                    effect._lifetimeSeconds = _hitEffectLifetimeSeconds;
                     _listPendingEffect.push_back( effect );
                     if ( pImpact->_decal.empty() == false )
                         Internal::placeHitDecal( manager, *pImpact, end, hitNormal, bHitBody ? hitBodyID : 0, shot._ray._direction, _bodyDecalReach );
@@ -1226,11 +1229,11 @@ namespace sw
         {
             for ( const EffectRequest& effect : _listPendingEffect )
             {
-                pGameMode->spawnEffect( effect._position, effect._size, effect._color, effect._lifetime );
+                pGameMode->spawnEffect( effect._position, effect._size, effect._color, effect._lifetimeSeconds );
             }
             for ( const TracerRequest& tracer : _listPendingTracer )
             {
-                pGameMode->spawnTracer( tracer._from, tracer._to, tracer._width, tracer._color, static_cast<float32>( _tracerLifetimeSeconds.toSeconds() ) );
+                pGameMode->spawnTracer( tracer._from, tracer._to, tracer._width, tracer._color, _tracerLifetimeSeconds );
             }
         }
         _listPendingEffect.clear();

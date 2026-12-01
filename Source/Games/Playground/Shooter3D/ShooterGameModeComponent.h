@@ -201,9 +201,9 @@ namespace sw
         /** @brief 플레이어가 맞았습니다. 감독의 긴장도 신호로 넣습니다(틱이 끝난 뒤 게임 스레드에서 부릅니다). */
         void reportPlayerDamage( float32 amount );
         /** @brief 탄착과 총구 섬광 구 하나를 풀에서 꺼내 보입니다(게임 스레드). */
-        void spawnEffect( const float3& position, float32 size, const float4& color, float32 lifetime );
+        void spawnEffect( const float3& position, float32 size, const float4& color, Duration lifetimeSeconds );
         /** @brief 탄도선 하나(@p from 에서 @p to 까지, 굵기 @p width 의 길쭉한 상자)를 풀에서 꺼내 보입니다(게임 스레드). 에디터 없이도 보입니다. */
-        void spawnTracer( const float3& from, const float3& to, float32 width, const float4& color, float32 lifetime );
+        void spawnTracer( const float3& from, const float3& to, float32 width, const float4& color, Duration lifetimeSeconds );
 
         // ---- 다른 컴포넌트가 읽는 것(PrePhysics 뒤의 그룹) ----
         const vector<ShooterArenaBox>& getBoxes() const { return _listBox; }
@@ -278,10 +278,10 @@ namespace sw
         /** @brief 낼 효과 하나입니다. 틱이 끝난 뒤 풀에서 꺼냅니다. */
         struct EffectRequest
         {
-            float4  _color{};
-            float3  _position{};
-            float32 _size{ 0.1f };
-            float32 _lifetime{ 0.1f };
+            float4   _color{};
+            float3   _position{};
+            float32  _size{ 0.1f };
+            Duration _lifetimeSeconds{ Duration::fromMilliseconds( 100 ) };
         };
 
     private:
@@ -304,7 +304,7 @@ namespace sw
         void requestEnemies( int32 count, float32 healthScale, uint32 spawnID, bool bElite );
         void spawnEffectPools( GameObjectManager& manager );
         /** @brief 풀에서 효과 하나를 꺼냅니다. 모두 쓰고 있으면 가장 먼저 꺼낸 것을 다시 씁니다. 프리팹을 읽지 못하면 nullptr 을 반환합니다. */
-        MeshComponent* acquirePooledMesh( GameObjectManager& manager, PrefabPool& inoutPool, int32 poolSize, const utf8* pName, float32 lifetime );
+        MeshComponent* acquirePooledMesh( GameObjectManager& manager, PrefabPool& inoutPool, int32 poolSize, const utf8* pName, Duration lifetimeSeconds );
         void           spawnEnemy( GameObjectManager& manager, const EnemyRequest& request );
         /** @brief 적 종류입니다(`kEliteKindIndex` 는 정예). */
         const ShooterEnemyKind& findKind( uint8 kindIndex ) const { return kindIndex == kEliteKindIndex ? _eliteEnemyKind : _listEnemyKind[kindIndex]; }

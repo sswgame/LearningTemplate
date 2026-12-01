@@ -56,7 +56,7 @@ namespace sw
         PROPERTY( Min = 0 )
         float32 _nausea{ 1.0f }; ///< 0..10 범위이며 탄 뒤 멀미가 오른다
         PROPERTY( Min = 1 )
-        float32 _cycleTime{ 30.0f }; ///< 한 번 도는 데 걸리는 시간이다(s, 태우고 내리기 포함). `buildRide` 가 1 이상으로 맞춘다
+        Duration _cycleTimeSeconds{ Duration::fromSeconds( 30 ) }; ///< 한 번 도는 데 걸리는 시간이다(태우고 내리기 포함). `buildRide` 가 1 초 이상으로 맞춘다
         PROPERTY()
         float3 _entrance{};        ///< 줄 입구 위치이다(손님이 걸어온다)
         float3 _footprintCenter{}; ///< 공유 땅에서 얻는 영역의 가운데(XZ)
@@ -342,10 +342,10 @@ namespace sw
         [[nodiscard]] bool admitGuest( int32 cash, float32 minIntensity, float32 maxIntensity, float32 nauseaTolerance );
 
         /**
-         * @brief 코스터 테스트 운행 결과로 놀이기구를 만듭니다. 한 번 도는 시간은 한 바퀴 시간 + @p loadTime 입니다.
+         * @brief 코스터 테스트 운행 결과로 놀이기구를 만듭니다. 한 번 도는 시간은 한 바퀴 시간 + @p loadTimeSeconds 입니다.
          * @details 한 바퀴를 못 도는 코스터(`_bCompleted` 가 아님)는 흥분이 0 이라 아무도 타려 하지 않는다. 타이쿤과 같다.
          */
-        static ParkRide makeRideFromCoaster( const hashed_string& id, const string& name, const CoasterRideStats& stats, int32 capacity, float32 loadTime );
+        static ParkRide makeRideFromCoaster( const hashed_string& id, const string& name, const CoasterRideStats& stats, int32 capacity, Duration loadTimeSeconds );
         /** @brief 손님이 생각하는 놀이기구 가치(적정 탑승료)를 반환합니다. 흥분 x 2 입니다. */
         static float32 computeRideValue( const ParkRide& ride );
 

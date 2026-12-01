@@ -91,7 +91,7 @@ namespace sw
         PROPERTY( Min = 0.0 )
         float32 _width{ 4.0f };
         PROPERTY( Min = 0.0 )
-        float32 _duration{ 1.0f }; ///< 부스트 시간(초)
+        Duration _durationSeconds{ Duration::fromSeconds( 1 ) }; ///< 부스트 시간
     };
 } // namespace sw
 
@@ -293,7 +293,7 @@ namespace sw
     /**
      * @class KartTrackCatalog
      * @brief `<KartTrackCatalog><Track id="ring" name="Ring" width="12" laps="3" offroadScale="0.5" samples="16"><Point x="0" y="0" z="0"/>...
-     *        <Checkpoint at="0.33"/><ItemBox at="0.5" offset="-3"/><BoostPad at="0.2" offset="0" length="4" width="4" duration="1"/>
+     *        <Checkpoint at="0.33"/><ItemBox at="0.5" offset="-3"/><BoostPad at="0.2" offset="0" length="4" width="4" durationSeconds="1"/>
      *        <Surface from="0.6" to="0.65" minOffset="-6" maxOffset="0" scale="0.4" rollingResistance="0.1" gripScale="1"/></Track></KartTrackCatalog>` 를 읽습니다.
      * @details 점이 하나나 둘인 트랙은 오류를 남기고 건너뛴다. 점이 없는 트랙은 씬의 스플라인을 중심선으로 쓴다. 같은 id 가 둘이면 뒤의 것이 이긴다.
      */

@@ -116,9 +116,9 @@ namespace
 SW_TEST_CASE_F( ThemeParkReadStateTest, RealAndCraftedStatesRead )
 {
     sw::ParkRide ride;
-    ride._id        = "wheel";
-    ride._capacity  = 2;
-    ride._cycleTime = 4.0f;
+    ride._id               = "wheel";
+    ride._capacity         = 2;
+    ride._cycleTimeSeconds = sw::Duration::fromSeconds( 4 );
     SW_REQUIRE_EQUAL( 0, _park.buildRide( ride, 10 ) );
     for ( int32 guestIndex = 0; guestIndex < 6; ++guestIndex )
     {
@@ -159,18 +159,18 @@ SW_TEST_CASE( ThemeParkSimulationTest, ParkDeterminism )
         if ( stepIndex == 0 )
         {
             sw::ParkRide wheel;
-            wheel._id        = "wheel";
-            wheel._capacity  = 4;
-            wheel._cycleTime = 6.0f;
-            wheel._entrance  = sw::float3{ 10.0f, 0.0f, 0.0f };
+            wheel._id               = "wheel";
+            wheel._capacity         = 4;
+            wheel._cycleTimeSeconds = sw::Duration::fromSeconds( 6 );
+            wheel._entrance         = sw::float3{ 10.0f, 0.0f, 0.0f };
             sw::ParkRide coaster;
-            coaster._id         = "coaster";
-            coaster._excitement = 7.0f;
-            coaster._intensity  = 6.0f;
-            coaster._nausea     = 4.0f;
-            coaster._capacity   = 8;
-            coaster._cycleTime  = 12.0f;
-            coaster._entrance   = sw::float3{ -20.0f, 0.0f, 15.0f };
+            coaster._id               = "coaster";
+            coaster._excitement       = 7.0f;
+            coaster._intensity        = 6.0f;
+            coaster._nausea           = 4.0f;
+            coaster._capacity         = 8;
+            coaster._cycleTimeSeconds = sw::Duration::fromSeconds( 12 );
+            coaster._entrance         = sw::float3{ -20.0f, 0.0f, 15.0f };
             (void)park.buildRide( wheel, 10 );
             (void)park.buildRide( coaster, 50 );
         }
@@ -262,7 +262,7 @@ SW_TEST_CASE_F( ThemeParkReadStateTest, RefusesOutOfRangeValues )
     SW_EXPECT_FALSE( ridersOver.readInto( _park ) );
 
     ThemeParkFixture cycleZero;
-    cycleZero._listRide[0]._cycleTime = 0.0f;
+    cycleZero._listRide[0]._cycleTimeSeconds = sw::Duration::zero();
     SW_EXPECT_FALSE( cycleZero.readInto( _park ) );
 
     ThemeParkFixture priceNegative;

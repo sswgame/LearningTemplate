@@ -28,8 +28,8 @@ namespace sw
 
         void onTick( TickContext& context ) override;
 
-        /** @brief @p lifetime 초 동안 보입니다(자리 · 크기 · 색은 디렉터가 메시에 넣는다). */
-        void activate( float32 lifetime );
+        /** @brief @p lifetimeSeconds 동안 보입니다(자리 · 크기 · 색은 디렉터가 메시에 넣는다). */
+        void activate( Duration lifetimeSeconds );
         /** @brief 숨어 있어 다시 꺼낼 수 있으면 true 입니다. */
         bool isIdle() const { return _bShowing == SW_FALSE; }
         /** @brief 풀 반환: 보이는 중이면 수명이 다한 것처럼 메시를 숨기고 쉬는 상태로 돌립니다(프리팹의 메시는 숨긴 채 스폰한다). */

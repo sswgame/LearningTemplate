@@ -184,7 +184,7 @@ namespace sw::editor
                 ImGui::TableSetColumnIndex( 2 );
                 ParkLayoutPanelInternal::drawNumberCell( ride._capacity );
                 ImGui::TableSetColumnIndex( 3 );
-                ParkLayoutPanelInternal::drawNumberCell( static_cast<int32>( ride._timeSeconds ) );
+                ParkLayoutPanelInternal::drawNumberCell( static_cast<int32>( ride._timeSeconds.toSeconds() ) );
                 ImGui::TableSetColumnIndex( 4 );
                 if ( ride._bCoaster )
                     ParkLayoutPanelInternal::drawRightAligned( "-", true ); // 코스터의 탑승료는 테스트 운행이 정한다

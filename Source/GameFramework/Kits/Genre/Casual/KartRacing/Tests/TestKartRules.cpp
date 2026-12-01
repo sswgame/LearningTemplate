@@ -327,7 +327,7 @@ SW_TEST_CASE( KartTrackTest, BoostPadOncePerEntry )
     pad._at              = 0.25f;
     pad._length          = 4.0f;
     pad._width           = 4.0f;
-    pad._duration        = 1.0f;
+    pad._durationSeconds = sw::Duration::fromSeconds( 1 );
     sw::KartTrackDef def = KartTestUtil::makeRingDef( 3, {} );
     def._listBoostPad.push_back( pad );
     sw::KartTrack track;
@@ -594,7 +594,7 @@ SW_TEST_CASE( KartTrackTest, CatalogReportsBrokenTracks )
     <Point x="100" z="0"/><Point x="0" z="100"/><Point x="-100" z="0"/><Point x="0" z="-100"/>
     <Checkpoint at="0.5"/><Checkpoint at="0.25"/>
     <ItemBox at="0.5" offset="-3"/>
-    <BoostPad at="0.2" duration="1"/>
+    <BoostPad at="0.2" durationSeconds="1"/>
     <Surface from="0.6" to="0.65" scale="0.4"/>
   </Track>
   <Track id="ring" name="First" width="20" laps="9"><Point x="100" z="0"/><Point x="0" z="100"/><Point x="-100" z="0"/></Track>

@@ -71,9 +71,9 @@ namespace
   <Item id="herb" maxStack="50"/>
   <Item id="spirit" maxStack="50"/>
   <Item id="gull" maxStack="50"/>
-  <Item id="swallow" maxStack="10"><MonsterHuntAlchemy kind="Potion" toxicity="20" duration="10" charges="2"/></Item>
-  <Item id="thunder" maxStack="10"><MonsterHuntAlchemy kind="Potion" toxicity="80" duration="10" charges="1"/></Item>
-  <Item id="decoct" maxStack="10"><MonsterHuntAlchemy kind="Decoction" toxicity="70" duration="30" charges="2"/></Item>
+  <Item id="swallow" maxStack="10"><MonsterHuntAlchemy kind="Potion" toxicity="20" durationSeconds="10" charges="2"/></Item>
+  <Item id="thunder" maxStack="10"><MonsterHuntAlchemy kind="Potion" toxicity="80" durationSeconds="10" charges="1"/></Item>
+  <Item id="decoct" maxStack="10"><MonsterHuntAlchemy kind="Decoction" toxicity="70" durationSeconds="30" charges="2"/></Item>
   <Item id="necro_oil" maxStack="10"><MonsterHuntAlchemy kind="Oil" element="Silver" hits="2" charges="1"/></Item>
   <Item id="beast_oil" maxStack="10"><MonsterHuntAlchemy kind="Oil" element="Beast" hits="3" charges="1"/></Item>
   <Item id="grapeshot" maxStack="10"><MonsterHuntAlchemy kind="Bomb" element="Fire" charges="2"/></Item>

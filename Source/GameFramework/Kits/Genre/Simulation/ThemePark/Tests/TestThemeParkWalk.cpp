@@ -100,10 +100,10 @@ SW_TEST_CASE( ThemeParkWalkTest, LongQueueFollowsTheWalkRoute )
     settings._queuePatience    = 100000.0f;
     SW_REQUIRE_TRUE( test._park.initialize( settings, test._wallet, test._grid ) );
     ParkRide ride;
-    ride._id        = hashed_string( "wheel" );
-    ride._entrance  = float3{ 0.5f, 0.0f, 20.5f };
-    ride._capacity  = 1;
-    ride._cycleTime = 1000.0f;
+    ride._id               = hashed_string( "wheel" );
+    ride._entrance         = float3{ 0.5f, 0.0f, 20.5f };
+    ride._capacity         = 1;
+    ride._cycleTimeSeconds = sw::Duration::fromSeconds( 1000 );
     SW_REQUIRE_TRUE( test._park.buildRide( ride, 0 ) == 0 );
     for ( int32 guest = 0; guest < kGuestCount; ++guest )
     {

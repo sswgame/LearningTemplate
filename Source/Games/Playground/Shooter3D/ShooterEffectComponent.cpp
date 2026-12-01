@@ -16,9 +16,9 @@ namespace sw
         setCanEverTick( true );
     }
 
-    void ShooterEffectComponent::activate( float32 lifetime )
+    void ShooterEffectComponent::activate( Duration lifetimeSeconds )
     {
-        _remaining.start( Duration::fromSeconds( lifetime ) );
+        _remaining.start( lifetimeSeconds );
         _bShowing = SW_TRUE;
     }
 

@@ -46,7 +46,7 @@ namespace
 
     constexpr const utf8* kHuntItemXML = R"(<ItemCatalog>
   <Item id="beast_oil"><MonsterHuntAlchemy kind="Oil" element="BeastOil" hits="6" charges="1"/></Item>
-  <Item id="tonic"><MonsterHuntAlchemy kind="Potion" toxicity="20" duration="10" charges="1"/></Item>
+  <Item id="tonic"><MonsterHuntAlchemy kind="Potion" toxicity="20" durationSeconds="10" charges="1"/></Item>
 </ItemCatalog>)";
 
     constexpr const utf8* kHuntSkillTreeXML = R"(<SkillTreeCatalog><Tree id="hunter">
