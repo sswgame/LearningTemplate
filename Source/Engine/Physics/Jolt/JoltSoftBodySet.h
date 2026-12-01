@@ -59,6 +59,13 @@ namespace sw
         void shiftOrigin( const JPH::Vec3& delta );
         /** @brief 모든 소프트 바디의 정점 수 합입니다(자는 것 포함 — 씬이 한 스레드로 스텝할지 고른다). */
         uint32 getVertexCount() const { return _vertexCount; }
+        /** @brief 소프트 바디마다 @p visitor( 사용자 값, Jolt 번호 ) 를 부릅니다. 차례는 정해져 있지 않다(리플레이 키가 사용자 값 · 차례로 정렬한다). */
+        template <typename TVisitor>
+        void forEachBody( TVisitor&& visitor ) const
+        {
+            _softBodies.forEachHandle( [&visitor]( auto /*slot*/, const Record& record )
+            { visitor( record._userData, record._bodyID ); } );
+        }
 
     private:
         /**
@@ -69,6 +76,7 @@ namespace sw
         struct Record
         {
             JPH::BodyID    _bodyID{};
+            uint64         _userData{ 0 };       ///< `PhysicsSoftBodyDesc::_userData`
             vector<uint32> _listPinnedVertex;    ///< 고정 정점 인덱스(서술자 순서)
             vector<float3> _listPinnedRestLocal; ///< 고정 정점의 서술자 로컬 위치(`_listPinnedVertex` 와 같은 순서)
             uint32         _jointCount{ 0 };     ///< 스킨 구속이 기대하는 뼈 수(`_listInverseBind` 의 수 — 0 이면 스킨 구속이 없다)

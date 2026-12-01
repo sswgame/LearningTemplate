@@ -153,9 +153,8 @@ namespace sw
          * @brief 씬 안의 모든 유효 GameObject 를 바이너리로 직렬화합니다. 스트리밍 셀 · 데이터 레이어 묶음에 든 오브젝트는 뺍니다(그 상태로 싣는다 — `isCellObject` · `isGroupObject`).
          * @details 오브젝트마다 상태 앞에 런타임 id(`ObjectIdentity`)를 싣습니다. 같은 프로세스에서 복원하면(핫 리로드)
          *          `GameObjectHandle` · `ComponentHandle` 이 그 너머로도 이어집니다.
-         * @param outListObjectID 실은 오브젝트의 id 를 실은 차례로 채웁니다(씬 몫의 파일 id 표가 쓴다).
          */
-        [[nodiscard]] bool serializeSceneObjects( SerializePurpose purpose, vector<uint8>& outBytes, vector<uint64>& outListObjectID ) const;
+        [[nodiscard]] bool serializeSceneObjects( SerializePurpose purpose, vector<uint8>& outBytes ) const;
         /**
          * @brief 바이너리 데이터로부터 씬 GameObject 들을 @p manager 에 만듭니다. @p format 은 id 가 실렸는지, 복원할지를 알려 줍니다.
          * @details @p manager 를 비우지 않는다 — 검증은 분리된 매니저에, 교체는 부르는 쪽이 비운 활성 매니저에 푼다. 하나라도 못 읽으면 false 다.

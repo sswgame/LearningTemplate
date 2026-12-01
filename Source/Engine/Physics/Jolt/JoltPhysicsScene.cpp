@@ -1789,6 +1789,16 @@ namespace sw
         { return lhs._userData != rhs._userData ? lhs._userData < rhs._userData : lhs._ordinal < rhs._ordinal; } );
     }
 
+    void JoltPhysicsScene::collectSimulationSoftBodies( vector<SimulationSoftBody>& outListSoftBody ) const
+    {
+        outListSoftBody.clear();
+        unordered_map<uint64, uint32> mapOrdinal;
+        _softBodies.forEachBody( [&outListSoftBody, &mapOrdinal]( uint64 userData, const JPH::BodyID& bodyID )
+        { outListSoftBody.push_back( SimulationSoftBody{ userData, mapOrdinal[userData]++, bodyID } ); } );
+        std::sort( outListSoftBody.begin(), outListSoftBody.end(), []( const SimulationSoftBody& lhs, const SimulationSoftBody& rhs )
+        { return lhs._userData != rhs._userData ? lhs._userData < rhs._userData : lhs._ordinal < rhs._ordinal; } );
+    }
+
     bool JoltPhysicsScene::hasJoint( PhysicsBodyHandle body ) const
     {
         bool bJoint = false;
@@ -1822,6 +1832,8 @@ namespace sw
         /** @brief 캐릭터 칸 하나의 최소 크기입니다(사용자 값 · 차례 · 속도 둘(실수 셋씩) · 요 속도 · Jolt 바이트 길이). */
         constexpr size_t kSimulationVelocityBytes       = sizeof( float32 ) + sizeof( float32 ) + sizeof( float32 );
         constexpr size_t kSimulationCharacterEntryBytes = sizeof( uint64 ) + sizeof( uint32 ) + kSimulationVelocityBytes + kSimulationVelocityBytes + sizeof( float32 ) + sizeof( uint32 );
+        /** @brief 소프트 바디 칸 하나의 최소 크기입니다(사용자 값 · 차례 · 깨어 있음 · Jolt 바이트 길이). */
+        constexpr size_t kSimulationSoftBodyEntryBytes = sizeof( uint64 ) + sizeof( uint32 ) + sizeof( uint8 ) + sizeof( uint32 );
         /**
          * @brief Jolt `SaveState` 로 싣는 상태입니다. 관절 구속은 여기서 뺀다 — Jolt 는 구속 상태를 시스템 안 구속 차례로 짝짓는데 관절은 컴포넌트가 다른 차례로 다시 지을 수 있다.
          *        구속은 바디 짝 표 자리로 하나씩 따로 뜬다(`collectSimulationConstraints`).
@@ -1885,7 +1897,20 @@ namespace sw
             record._pCharacter->SaveState( characterRecorder );
             JoltPhysicsSceneInternal::writeRecorded( writer, characterRecorder );
         }
-        // 짝 표에 든 바디(와 그 바디끼리의 접촉)만 싣는다 — 속 바디 · 소프트 바디는 캐릭터 · 천이 다시 짓는다.
+        vector<SimulationSoftBody> listSoftBody;
+        collectSimulationSoftBodies( listSoftBody );
+        writer.writeUint32( static_cast<uint32>( listSoftBody.size() ) );
+        for ( const SimulationSoftBody& softBody : listSoftBody )
+        {
+            writer.writeUint64( softBody._userData );
+            writer.writeUint32( softBody._ordinal );
+            const JPH::BodyLockRead lock( _system.GetBodyLockInterfaceNoLock(), softBody._bodyID );
+            writer.writeUint8( lock.GetBody().IsActive() ? uint8{ 1 } : uint8{ 0 } );
+            JPH::StateRecorderImpl softBodyRecorder;
+            lock.GetBody().SaveState( softBodyRecorder );
+            JoltPhysicsSceneInternal::writeRecorded( writer, softBodyRecorder );
+        }
+        // 짝 표에 든 바디(와 그 바디끼리의 접촉)만 싣는다. 속 바디는 캐릭터가 다시 짓고, 소프트 바디는 위에서 몸마다 따로 떴다.
         class Filter final : public JPH::StateRecorderFilter
         {
         public:
@@ -2016,6 +2041,11 @@ namespace sw
         vector<SavedSimulationCharacter> listSavedCharacter;
         if ( readSimulationCharacters( reader, mapUserData, listCharacter, listSavedCharacter ) == false )
             return false;
+        vector<SimulationSoftBody> listSoftBody;
+        collectSimulationSoftBodies( listSoftBody );
+        vector<SavedSimulationSoftBody> listSavedSoftBody;
+        if ( readSimulationSoftBodies( reader, mapUserData, listSoftBody, listSavedSoftBody ) == false )
+            return false;
         // 번호가 다른 바디는 모두 지운 뒤 다시 짓는다 — 하나씩 바꾸면 아직 지우지 않은 바디가 저장된 번호를 쥐고 있을 수 있다.
         JPH::BodyInterface&                   bodyInterface = _system.GetBodyInterface();
         JPH::Array<JPH::BodyCreationSettings> listSettings; // 16 바이트 정렬 칸(RVec3 · Quat)이라 Jolt 할당자의 배열에 둔다
@@ -2070,6 +2100,78 @@ namespace sw
             record._groundYawRate   = saved._groundYawRate;
             commitCharacterMove( record, 0.0f, false ); // 디딤 · 바닥 핸들 · 다른 캐릭터가 보는 사본을 되돌린 Jolt 상태에서 다시 센다
             record._state._velocity = saved._velocity;
+        }
+        for ( size_t index = 0; index < listSoftBody.size(); ++index )
+        {
+            const SavedSimulationSoftBody& saved  = listSavedSoftBody[index];
+            const JPH::BodyID              bodyID = listSoftBody[index]._bodyID;
+            bool                           bRead  = false;
+            {
+                const JPH::BodyLockWrite lock( _system.GetBodyLockInterfaceNoLock(), bodyID );
+                bRead = JoltPhysicsSceneInternal::restoreRecorded( lock.GetBody(), saved._bytes );
+            }
+            if ( bRead == false )
+            {
+                SW_LOG_ERROR_ID( "PhysicsScene.SimulationStateSoftBodyNotRestored", "restoreSimulationState: Jolt could not read the state of the soft body of user data %#", saved._userData );
+                return false;
+            }
+            // `Body::RestoreState` 는 경계만 다시 센다. 같은 자리로 옮겨 넓은 단계에 새 경계를 알린다(`shiftOrigin` 과 같은 길).
+            bodyInterface.SetPosition( bodyID, bodyInterface.GetPosition( bodyID ), JPH::EActivation::DontActivate );
+            if ( saved._bActive )
+                bodyInterface.ActivateBody( bodyID );
+            else
+                bodyInterface.DeactivateBody( bodyID );
+        }
+        return true;
+    }
+
+    bool JoltPhysicsScene::readSimulationSoftBodies( ByteReader& reader, const unordered_map<uint64, uint64>& mapUserData, const vector<SimulationSoftBody>& listSoftBody,
+                                                     vector<SavedSimulationSoftBody>& outListSaved )
+    {
+        const uint32 savedCount = reader.readCount( kSimulationSoftBodyEntryBytes );
+        if ( reader.hasOverflowed() )
+        {
+            SW_LOG_ERROR_ID( "PhysicsScene.SimulationStateTruncated", "restoreSimulationState: the state bytes are truncated" );
+            return false;
+        }
+        if ( savedCount != listSoftBody.size() )
+        {
+            SW_LOG_ERROR_ID( "PhysicsScene.SimulationStateSoftBodyCount", "restoreSimulationState: the scene has %# soft bodies but the state has %# - they were added or removed since it was saved",
+                             static_cast<uint32>( listSoftBody.size() ), savedCount );
+            return false;
+        }
+        outListSaved.assign( savedCount, SavedSimulationSoftBody{} );
+        for ( SavedSimulationSoftBody& saved : outListSaved )
+        {
+            saved._userData = reader.readUint64();
+            saved._ordinal  = reader.readUint32();
+            saved._bActive  = reader.readUint8() != 0;
+            saved._bytes    = JoltPhysicsSceneInternal::readRecorded( reader );
+            if ( reader.hasOverflowed() )
+            {
+                SW_LOG_ERROR_ID( "PhysicsScene.SimulationStateTruncated", "restoreSimulationState: the state bytes are truncated" );
+                return false;
+            }
+            const unordered_map<uint64, uint64>::const_iterator iter = mapUserData.find( saved._userData );
+            if ( iter == mapUserData.end() )
+            {
+                SW_LOG_ERROR_ID( "PhysicsScene.SimulationStateUserDataUnmapped", "restoreSimulationState: saved user data %# has no counterpart in this scene - the scene snapshot did not restore that object", saved._userData );
+                return false;
+            }
+            saved._userData = iter->second;
+        }
+        // 바디와 같은 까닭으로 옮긴 사용자 값으로 다시 정렬한 뒤 자리마다 견준다.
+        std::sort( outListSaved.begin(), outListSaved.end(), []( const SavedSimulationSoftBody& lhs, const SavedSimulationSoftBody& rhs )
+        { return lhs._userData != rhs._userData ? lhs._userData < rhs._userData : lhs._ordinal < rhs._ordinal; } );
+        for ( size_t index = 0; index < listSoftBody.size(); ++index )
+        {
+            const SavedSimulationSoftBody& saved = outListSaved[index];
+            if ( listSoftBody[index]._userData != saved._userData || listSoftBody[index]._ordinal != saved._ordinal )
+            {
+                SW_LOG_ERROR_ID( "PhysicsScene.SimulationStateSoftBodyMissing", "restoreSimulationState: no soft body for user data %# (#%#) - the scene does not match the saved one", saved._userData,
+                                 saved._ordinal );
+                return false;
+            }
         }
         return true;
     }

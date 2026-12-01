@@ -227,6 +227,7 @@ namespace sw
         desc._gravityFactor     = _gravityFactor;
         desc._vertexRadius      = _vertexRadius;
         desc._iterationCount    = _iterationCount;
+        desc._userData          = getOwner()->getObjectID();
         if ( _columnCount < 2 || _rowCount < 2 )
         {
             // 빈 서술자는 `createSoftBody` 가 오류로 거절한다(천을 만들지 않는다).

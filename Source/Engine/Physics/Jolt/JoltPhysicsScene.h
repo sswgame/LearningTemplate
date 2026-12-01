@@ -560,6 +560,29 @@ namespace sw
             float32           _groundYawRate{ 0.0f };
             span<const uint8> _bytes{};
         };
+        /**
+         * @brief 상태를 싣는 소프트 바디(천) 하나입니다(바디와 같은 (사용자 값, 차례) 열쇠).
+         * @details Jolt `SaveState( Bodies )` 는 Jolt 번호로 짝짓는데 천은 컴포넌트가 다른 차례로 다시 지어 번호가 엇갈린다. 그래서 몸마다 `Body::SaveState`(정점 위치 · 속도 포함)로 따로 뜬다.
+         */
+        struct SimulationSoftBody
+        {
+            uint64      _userData{ 0 };
+            uint32      _ordinal{ 0 };
+            JPH::BodyID _bodyID{};
+        };
+        /** @brief 소프트 바디를 (사용자 값, 차례) 순으로 채웁니다(비우고 채운다). */
+        void collectSimulationSoftBodies( vector<SimulationSoftBody>& outListSoftBody ) const;
+        /** @brief 상태 바이트의 소프트 바디 한 칸입니다(사용자 값은 지금 id 로 옮긴 값). `_bytes` 는 상태 바이트 안을 가리킨다. */
+        struct SavedSimulationSoftBody
+        {
+            uint64            _userData{ 0 };
+            uint32            _ordinal{ 0 };
+            bool              _bActive{ false }; ///< 깨어 있었다. `Body::SaveState` 는 깨어 있음을 싣지 않는다(바디 관리자의 활성 목록이 든다)
+            span<const uint8> _bytes{};
+        };
+        /** @brief 소프트 바디 칸을 읽어 사용자 값을 @p mapUserData 로 옮기고 @p listSoftBody 와 자리마다 견줍니다. 다르거나 모자라면 오류를 남기고 false 입니다. */
+        static bool readSimulationSoftBodies( ByteReader& reader, const unordered_map<uint64, uint64>& mapUserData, const vector<SimulationSoftBody>& listSoftBody,
+                                              vector<SavedSimulationSoftBody>& outListSaved );
         /** @brief 구속 칸을 읽어 @p listConstraint 와 자리마다 견주고, 구속마다 Jolt 바이트를 @p outListBytes 에 냅니다. 수 · 열쇠가 다르거나 모자라면 오류를 남기고 false 입니다. */
         static bool readSimulationConstraints( ByteReader& reader, const vector<SimulationConstraint>& listConstraint, vector<span<const uint8>>& outListBytes );
         /** @brief 캐릭터 칸을 읽어 사용자 값을 @p mapUserData 로 옮기고 @p listCharacter 와 자리마다 견줍니다. 다르거나 모자라면 오류를 남기고 false 입니다. */

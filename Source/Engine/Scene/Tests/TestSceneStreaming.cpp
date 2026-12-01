@@ -660,6 +660,40 @@ SW_TEST_CASE( SceneStreamingTest, SaveStateRestoresCellsOverAClearedManager )
 }
 
 /**
+ * @brief [SceneStreamingTest] 복원은 찍을 때 올라 있던 셀만 갱신을 기다리지 않고 그 자리에서 짓는다 — 떠 두고 내린 셀은 내려간 채 남는다
+ * @details 리플레이 키 복원이 첫 물리 스텝 앞에 셀 바디를 세우는 길이다(`buildRestoredCells`). 셀은 다시 지어 새 오브젝트 id 를 받고, 파일 id 로 찾는다.
+ */
+SW_TEST_CASE( SceneStreamingTest, RestoredSaveBuildsLoadedCellsAtOnce )
+{
+    const ScopedFreeRunningPolicy policy;
+    Scene                         scene{ "Saved" };
+    SW_REQUIRE_TRUE( scene.instantiate( Util::makeDocument( Util::kWholeBudgetMicroseconds ) ) );
+    GameObjectManager&       objects   = *scene.getObjectManager();
+    SceneStreamingSubsystem& streaming = objects.getSubsystem<SceneStreamingSubsystem>();
+    Util::setSource( streaming, float3{ 5.0f, 0.0f, 5.0f } );
+    streaming.update( 0.0f );
+    Util::setSource( streaming, float3{ 25.0f, 0.0f, 5.0f } ); // (0,0) 은 떠 두고 내린다 · (1,0) 은 올라 있다
+    streaming.update( 0.0f );
+    SW_REQUIRE_FALSE( streaming.isCellLoaded( StreamingCellCoord{ 0, 0 } ) );
+    SW_REQUIRE_TRUE( streaming.isCellLoaded( StreamingCellCoord{ 1, 0 } ) );
+
+    vector<uint8> bytes;
+    streaming.writeSaveState( bytes );
+    SceneStreamingSubsystem::SaveState state;
+    SW_REQUIRE_TRUE( SceneStreamingSubsystem::readSaveState( bytes.data(), bytes.size(), state ) );
+
+    objects.clear();
+    scene.rebindRestoredFileIDs( {} );
+    streaming.applySaveState( std::move( state ) );
+    SW_EXPECT_EQUAL( 0u, streaming.getLoadedCellCount() ); // 얹기만 해서는 짓지 않는다
+    streaming.buildRestoredCells();
+    SW_EXPECT_FALSE( streaming.isCellLoaded( StreamingCellCoord{ 0, 0 } ) );
+    SW_REQUIRE_TRUE( streaming.isCellLoaded( StreamingCellCoord{ 1, 0 } ) );
+    SW_EXPECT_TRUE( scene.findObjectIDByFileID( 3 ) != 0 );
+    SW_EXPECT_EQUAL( 1u, Util::countNamed( objects, "Crate3" ) );
+}
+
+/**
  * @brief [SceneStreamingTest] 짓는 중인 조각으로 걸어 들어온 오브젝트는 그 조각이 다 지어질 때 함께 선다 — 들어온 엔티티만 남아 다음 재입장까지 사라지지 않는다
  * @details 문서: 셀 (0,0) · (1,0) · (2,0) 에 엔티티 넷씩(파일 id 1 ~ 12), 프레임마다 엔티티 하나. 짓는 차례는 원점 거리 0 인 (0,0) → (2,0) 이다.
  */
