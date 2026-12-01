@@ -164,6 +164,7 @@ namespace sw
                         SW_LOG_ERROR_ID( "CharacterAppearance.AppearancePartCouldNot2", "Appearance '%#' part '%#' could not get a section component", presetID.c_str(), part._partName.c_str() );
                         continue;
                     }
+                    pSection->setTransient( true ); // 조립이 다시 붙인다(`Component::setTransient`). 세이브에 실리면 불러온 뒤 다시 붙인 것과 겹친다
                     pSection->setSectionName( part._listSection[index]._name );
                     pSection->setMaterialPath( part._listSection[index]._material.path() );
                     pSection->followSourceMesh();
@@ -197,6 +198,7 @@ namespace sw
                             SW_LOG_ERROR_ID( "CharacterAppearance.AppearancePartCouldNot2", "Appearance '%#' part '%#' could not get a section component", presetID.c_str(), part._partName.c_str() );
                             continue;
                         }
+                        pSection->setTransient( true ); // 합친 메시를 건 뒤 조립이 다시 붙인다. 세이브에 실리면 합친 메시가 없는 몸에서 되살아나 없는 구간을 찾는다
                         inoutListSection[index] = TComponentHandle<MeshSectionComponent>{ pSection };
                     }
                     pSection->setSectionName( listPiece[index]._name );
@@ -241,7 +243,7 @@ namespace sw
             }
         };
 
-        /** @brief 저장 전에 조립 결과(부품 · 합친 구간 컴포넌트)를 걷습니다 — 모든 게임의 상태 스냅샷(게임마다 올리지 않는다). */
+        /** @brief 꾸민 모습(게임 선택 · 슬롯 덮어쓰기)을 모든 게임의 상태 스냅샷에 싣습니다(게임마다 올리지 않는다). 조립 결과는 파생이라 걷지 않는다. */
         const StatefulComponentRegistrar<CharacterAppearanceComponent> s_viewRegistration{ "CharacterAppearanceComponent" };
     } // namespace
 } // namespace sw
@@ -685,14 +687,6 @@ namespace sw
         removeParts( false );
     }
 
-    void CharacterAppearanceComponent::despawnViews()
-    {
-        despawnParts();
-        const GameObject* pOwner = getOwner();
-        if ( _bStarted == SW_TRUE && pOwner != nullptr && pOwner->isPendingDestroy() == false )
-            requestAssemble(); // 저장 뒤에도 실행은 계속된다 — 걷은 부품을 다시 세운다
-    }
-
     void CharacterAppearanceComponent::destroyOwnerStowingParts()
     {
         GameObjectManager* pManager = findManager();
@@ -853,6 +847,23 @@ namespace sw
         {
             if ( part._bMerged == SW_FALSE ) // 합친 부품은 오브젝트가 없다(몸 오브젝트의 구간으로 그린다)
                 outListObject.push_back( part._object );
+        }
+    }
+
+    void CharacterAppearanceComponent::appendDerivedObjects( vector<GameObjectHandle>& inoutListObject ) const
+    {
+        // 해석의 부품 차례로 낸다. `_listSpawnedPart` 는 다시 조립할 때 남긴 부품이 앞에 서서 조립 이력마다 차례가 다르고, 복원은 한 번에 조립한다.
+        vector<const SpawnedPart*> listPart;
+        for ( const SpawnedPart& part : _listSpawnedPart )
+        {
+            if ( part._bMerged == SW_FALSE ) // 합친 부품은 오브젝트가 없다
+                listPart.push_back( &part );
+        }
+        VectorUtil::sort( listPart, []( const SpawnedPart* pLeft, const SpawnedPart* pRight )
+        { return pLeft->_partIndex < pRight->_partIndex; } );
+        for ( const SpawnedPart* pPart : listPart )
+        {
+            inoutListObject.push_back( pPart->_object );
         }
     }
 

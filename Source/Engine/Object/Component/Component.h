@@ -517,7 +517,8 @@ namespace sw
          * @brief 이 컴포넌트가 상태에서 다시 세우는 파생 오브젝트(`GameObject::setTransient`)를 세운 차례대로 @p inoutListObject 뒤에 더합니다.
          * @details 스냅숏은 파생 오브젝트를 싣지 않는다. 대신 (주인 오브젝트, 이 목록의 차례)를 실행과 무관한 정체로 적어 두고, 복원이 주인의 상태로 다시 세운 오브젝트를
          *          같은 차례로 찾아 찍은 id 와 짝짓는다(리플레이 키의 물리 상태가 그 바디를 찾는다). 언리얼 리플레이가 동적 스폰 액터에 주는 NetGUID 자리다.
-         *          그래서 상태 복원(`serializeState` 읽기) 안에서 같은 차례로 다시 세우는 컴포넌트만 재정의한다. 다음 프레임에 세우면 첫 물리 스텝이 그 바디를 짝짓지 못한다.
+         *          그래서 상태 복원(`serializeState` 읽기)이나 시작(`onBeginPlay`, 복원이 다시 세운 컴포넌트를 그 자리에서 시작한다) 안에서 같은 차례로 다시 세우는 컴포넌트만
+         *          재정의한다. 틱에서 세우면 복원이 끝난 뒤라 첫 물리 스텝이 그 바디를 짝짓지 못한다. 차례는 세운 이력이 아니라 상태로 정한다(복원은 한 번에 세운다).
          */
         virtual void appendDerivedObjects( vector<GameObjectHandle>& inoutListObject ) const { (void)inoutListObject; }
         /**

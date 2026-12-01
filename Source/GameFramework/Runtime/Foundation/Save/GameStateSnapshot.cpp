@@ -570,10 +570,16 @@ namespace sw
         }
         // 셀 · 레이어 · 하위 레벨 오브젝트는 씬 섹션 오브젝트의 상태까지 선 뒤에 짓는다(다음 갱신이 짓던 차례와 같다).
         if ( pPartScene != nullptr )
-        {
             ScenePartInternal::buildHeld( *pPartScene, scenePart._listFileID, mapObjectID );
-            ScenePartInternal::mapDerived( *pLiveManager, scenePart._listDerived, mapObjectID );
+        // 다시 세운 컴포넌트를 다음 프레임의 시작 단계(병합 → onBeginPlay)를 기다리지 않고 지금 시작한다. 시작에서 파생 오브젝트를 세우는 주인(외형 부품 · 미니게임 포털)이
+        // 상태를 받은 뒤 바로 세워야 `mapDerived` 가 짝짓는다. 다음 프레임에 서면 리플레이 키의 물리 상태가 그 바디를 찾지 못한다.
+        if ( bytesScene.empty() == false )
+        {
+            pLiveManager->mergePendingAdds();
+            pLiveManager->dispatchPendingBeginPlay();
         }
+        if ( pPartScene != nullptr )
+            ScenePartInternal::mapDerived( *pLiveManager, scenePart._listDerived, mapObjectID );
         if ( pOutMapObjectID != nullptr )
             *pOutMapObjectID = std::move( mapObjectID );
         return {}; // 읽기 훅(`onAfterStateDeserialize`)은 부르는 쪽이 이 뒤에 부른다

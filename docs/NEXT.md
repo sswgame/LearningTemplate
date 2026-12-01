@@ -42,7 +42,6 @@
 ### 0.5 리플레이(배포 기능)
 
 - 형식(`.swreplay`) 위에 남은 단계: P5 ReplayBar(배속 · 자유 시점 · 불러오기) → P6 로컬 킬캠(같은 기록의 마지막 N 초 + Restore 표시) → P7 배포(`ReplayPlayer::play`, 인자 `-replay` · `-replayRecord` · `-replayExit`) → P8 시나리오를 리플레이 위로(ScenarioPlayback · 시퀀서 Scenario · ScenarioAsset 삭제, `<ReplayRecord>` · `<ReplayPlay>` · `<ExpectReplayHashes>`).
-- 리플레이 키의 파생 바디 남은 몫: 외형 부품(`CharacterAppearanceComponent` 의 Derived 프리팹 스폰 — 강체가 있는 소켓 무기 · 방패)도 상태 복원 안에서 같은 차례로 다시 세우고 `Component::appendDerivedObjects` 를 재정의한다(절단 조각이 본보기). 다음 프레임에 세우면 키 복원이 `PhysicsScene.SimulationStateUserDataUnmapped` 로 거절한다.
 - 규칙: 배속은 렌더 프레임당 기록 프레임 수(시간 배율 금지), 자유 시점은 해시에서 뺀 재생 카메라, 스트리밍은 Arrival 트랙이 몬다, 재생 중 해시가 갈라지면 멈춘다. 넷 스냅숏과 네트 판 킬캠 샷캠 연출만 따로 둔다.
 - 테스트: 단위(Jolt · Box2D 헤드리스 씬 300 틱 기록 → 재생 틱마다 SceneObjectHash 같음, 워커 수 바꿔 두 번, 키 파일 → 새 프로세스 복원 — Jolt 씬 단독 300 스텝(다른 차례 · 다른 오브젝트 id, 접촉 이벤트 포함)은 `PhysicsScene3DTest.SimulationStateReplaysNextStepsExactly`, 관절 · 캐릭터는 `SimulationStateWithJointsAndCharacterReplaysExactly`, id 표는 `GameStateSnapshotTest.ReadReportsObjectIDMap`), 시나리오(`shooter3d_replay_roundtrip` · `_crossbackend` · `_freecamera` · `_killcam`, 감시 값 `Replay.Recording` · `Replay.Playing` · `Replay.Seeking` — 만들어 두었고 통합에서 처음 돈다. 자유 시점은 P5 전까지 사진 모드로 켠다), shipping-check 줄 넷(녹화 · 재생 검증 · 잘림 거절 · 판 거절). 확인할 것: 병렬 틱 순서, 다른 CPU 의 CRT 수학.
 
