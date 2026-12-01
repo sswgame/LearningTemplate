@@ -217,7 +217,7 @@ namespace sw::editor
 
     void GlobalVariablesPanel::drawContent()
     {
-        _model.flushEdit( EditorWidgets::getEditInteraction() ); // 놓은 편집을 한 단계로 올린다
+        _model.flushEdit(); // 놓은 편집을 한 단계로 올린다
         if ( _model.takeUndoMoved() )
             markSessionDirty();
         drawVariableToolbar(); // 관리자는 ViewModel 이 찾는다 — 이 창은 변수 줄 값과 명령만 본다
@@ -461,7 +461,7 @@ namespace sw::editor
         const bool        bResetByWheel = resetGroup.finishResetToDefaultGroup( info.isAtDefault() == false, bHovered );
         if ( bValueChanged )
         {
-            _model.recordEdited( EditorWidgets::getEditInteraction() );
+            _model.recordEdited();
             markSessionDirty();
         }
         EditorSelfTestMarks::recordFormat( "globalVariables.value.%#", info._name.c_str() ); // 시나리오가 그 변수의 값을 바꾼다
@@ -475,7 +475,7 @@ namespace sw::editor
             {
                 _model.beginEdit( info._name );
                 info.resetToDefault();
-                _model.recordEdited( EditInteraction::Commit );
+                _model.recordEdited();
                 markSessionDirty();
             }
             EditorSelfTestMarks::recordFormat( "globalVariables.reset.%#", info._name.c_str() );

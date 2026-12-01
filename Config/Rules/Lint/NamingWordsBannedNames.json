@@ -3166,6 +3166,8 @@
     "ProjectSettingsTableMovedDelegate": "ProjectSettingsPanel::onUndoMoved — 표 페이지만이 아니라 형식 페이지 편집 단계도 든다(2026-12-01)",
     "ProjectSettingsHistory": "EditorStateDocumentPanel::getStateHistory · selectStateSource · notifyStateEdited — 상태 글 기록은 상태 문서 패널 기반이 하나 들고 패널이 바로 부른다(2026-12-01)",
     "ProjectSettingsMovedDelegate": "ProjectSettingsPanel::onUndoMoved — 위임 층(ProjectSettingsHistory)을 지워 처리기를 넘길 곳이 없다(2026-12-01)",
+    "EditorGraphEditSession": "DocumentEditRecorder — 그래프 명령도 문서 패널의 편집 알림 창구를 바로 받는다. View 는 창구 헤더를 include 할 수 없어 friend 문이 따로 막을 것이 없다(2026-12-01)",
+    "getGraphEditSession": "EditorDocumentPanel::getDocumentEditRecorder — 그래프 편집 입구를 지우고 문서 편집 알림 창구 하나로 모았다(2026-12-01)",
     "MeadowTownGameModeComponent": "CreatureTownGameModeComponent — MeadowVillage 를 Playground 미니게임으로 흡수하며 마을 디렉터를 CreatureLife 키트로 옮겼다(NEXT 7 절 8 단계)(2026-11-24)",
     "MeadowTownObjectView": "CreatureTownObjectView — MeadowVillage 를 Playground 미니게임으로 흡수하며 마을 디렉터를 CreatureLife 키트로 옮겼다(NEXT 7 절 8 단계)(2026-11-24)",
     "MeadowTownCreatureView": "CreatureTownCreatureView — MeadowVillage 를 Playground 미니게임으로 흡수하며 마을 디렉터를 CreatureLife 키트로 옮겼다(NEXT 7 절 8 단계)(2026-11-24)",
