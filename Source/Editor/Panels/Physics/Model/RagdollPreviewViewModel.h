@@ -138,7 +138,7 @@ namespace sw::editor
         // 편집 — 고른 바디의 프로퍼티를 그리드가, 셰이프 크기를 뷰포트 손잡이가 고치면 그 칸만 원문에 쓴다(`ReflectedXMLDocument`).
         // ------------------------------------------------------------------------------
         /** @brief 편집 알림 창구를 겁니다(패널이 만들 때 한 번). */
-        void bindDocumentEditRecorder( const DocumentEditRecorder& recorder );
+        void registerDocumentEditRecorder( const DocumentEditRecorder& recorder );
         /** @brief 문서 원문입니다(되돌리기 단계). 열지 않았으면 빈 글입니다. */
         string captureText() const;
         /** @brief 되돌리기 단계의 원문을 적용합니다. */

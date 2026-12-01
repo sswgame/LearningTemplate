@@ -244,7 +244,7 @@ SW_TEST_CASE( AdminToolSubsystemTest, LoginNeedsAHandlerAndCredentials )
     SW_EXPECT_FALSE( session.hasCredentialsHandler() );
 
     AdminCredentialsRecorder recorder;
-    const Subscription       subscription = session.bindCredentialsHandler( SW_DELEGATE_METHOD( AdminToolSubsystem::CredentialsHandler, &AdminCredentialsRecorder::accept, &recorder ) );
+    const Subscription       subscription = session.registerCredentialsHandler( SW_DELEGATE_METHOD( AdminToolSubsystem::CredentialsHandler, &AdminCredentialsRecorder::accept, &recorder ) );
     SW_EXPECT_TRUE( session.hasCredentialsHandler() );
     SW_EXPECT_FALSE( session.connectWithLogin( "nohost", "editor", "", "pw" ) );
     SW_EXPECT_FALSE( session.connectWithLogin( "nohost", "editor", "gm", "" ) );

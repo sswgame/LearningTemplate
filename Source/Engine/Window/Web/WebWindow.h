@@ -65,9 +65,9 @@ namespace sw
         /** @brief 지금 모양 · 숨김을 캔버스 style.cursor 에 겁니다. */
         void applyCursor() const;
         /** @brief DOM 콜백을 겁니다(마우스 · 바퀴 · 키 · 손가락 · 크기 · 보임 · 포커스). */
-        void bindCallbacks();
+        void registerCallbacks();
         /** @brief DOM 콜백을 풉니다. */
-        void unbindCallbacks();
+        void unregisterCallbacks();
 
         // DOM 콜백(userData 가 이 창이다). 반환값 EM_TRUE 는 브라우저 기본 동작(스크롤 · 확대 · 탭 이동)을 막는다.
         static EM_BOOL onMouse( int eventType, const EmscriptenMouseEvent* pEvent, void* pUserData );

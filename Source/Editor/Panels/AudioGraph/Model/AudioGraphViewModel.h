@@ -50,7 +50,7 @@ namespace sw::editor
     {
     public:
         /** @brief 편집 알림 창구를 겁니다 — 문서 패널이 만들 때 한 번 건다(`EditorDocumentPanel::getDocumentEditRecorder`). 창구는 패널이 쥐어 이 모델보다 먼저 사라지지 않는다. */
-        void bindDocumentEditRecorder( const DocumentEditRecorder& recorder ) { _pEditRecorder = &recorder; }
+        void registerDocumentEditRecorder( const DocumentEditRecorder& recorder ) { _pEditRecorder = &recorder; }
         /** @brief 옮긴 것으로 보는 위치 차이(캔버스 좌표)입니다. 부동소수 반올림을 고침으로 읽지 않는다. */
         static constexpr float32 kMoveEpsilon = 0.5f;
 
@@ -210,6 +210,6 @@ namespace sw::editor
         ListSelection               _selectedNode;             ///< 고른 노드 번호(-1 = 없음)
         int32                       _pendingPlacedNode;        ///< 다음 캔버스 프레임에서 위치를 정할 새 노드 번호(-1 = 없음)
         int32                       _placingNode;              ///< 이번 캔버스 프레임에 위치를 정하는 노드 번호(-1 = 없음). `beginCanvasFrame` 만 바꾼다
-        const DocumentEditRecorder* _pEditRecorder{ nullptr }; ///< 편집 알림 창구(`bindDocumentEditRecorder` — 문서 패널이 쥔다)
+        const DocumentEditRecorder* _pEditRecorder{ nullptr }; ///< 편집 알림 창구(`registerDocumentEditRecorder` — 문서 패널이 쥔다)
     };
 } // namespace sw::editor

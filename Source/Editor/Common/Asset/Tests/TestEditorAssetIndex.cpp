@@ -378,7 +378,7 @@ SW_TEST_CASE( EditorAssetIndexTest, BatchIsReadOffTheEditorThread )
     {
         const PlatformFileUtil::ReadObserverSuspension   suspension = PlatformFileUtil::suspendReadObserver(); // 호스트의 관찰자는 이 범위 동안 떼어 둔다
         FileOpenCounter                                  counter;
-        const PlatformFileUtil::ReadObserverSubscription subscription = PlatformFileUtil::bindReadObserver( &counter._observer );
+        const PlatformFileUtil::ReadObserverSubscription subscription = PlatformFileUtil::registerReadObserver( &counter._observer );
         index.makeChangeRequests( listChangedID, listRequest );
         const uint32 requestOpenCount = counter._openCount.load();
         EditorAssetIndex::readChanges( root, listRequest, listChange ); // 워커 몫(`EditorAssetIndexChangeJob`) — 테스트는 같은 스레드에서 돌리고 단계마다 센다

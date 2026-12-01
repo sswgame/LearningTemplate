@@ -41,7 +41,7 @@ namespace sw
         // 공통 호스트의 소멸자 안에서는 가상 함수가 이 클래스로 오지 않는다. 그래서 에디터를 여기서 먼저 종료한다.
         // 에디터 shutdown 이 씬 뷰 · 게임 뷰 RT 를 놓을 때 렌더 스레드를 쓴다 — 훅은 그 뒤에 뗀다(렌더 스레드가 사라진 관리자를 부르지 않는다).
         shutdown();
-        bindRenderHooks( false );
+        registerRenderHooks( false );
     }
 
     bool EditorGameModuleManager::loadModuleLibraries( const ModuleCatalog& catalog, const ModuleResolution& resolution )
@@ -71,11 +71,11 @@ namespace sw
         // 에디터 창은 패널 배치가 겹치는 크기 아래로 줄이지 않는다.
         if ( getWindow() != nullptr )
             getWindow()->setMinimumClientSize( kMinClientWidth, kMinClientHeight );
-        bindRenderHooks( true );
+        registerRenderHooks( true );
         return true;
     }
 
-    void EditorGameModuleManager::bindRenderHooks( bool bBind )
+    void EditorGameModuleManager::registerRenderHooks( bool bBind )
     {
         RenderThread* const pRenderThread = _engine.getRenderThread();
         // 헤드리스 호스트는 그릴 렌더 스레드가 없다. 이미 그 상태면 다시 걸거나 떼지 않는다.
@@ -184,7 +184,7 @@ namespace sw
         return static_cast<CameraComponent*>( _editorAPI.getSceneViewCamera( _editor ) );
     }
 
-    // 아래 셋은 렌더 스레드가 부른다(`bindRenderHooks`).
+    // 아래 셋은 렌더 스레드가 부른다(`registerRenderHooks`).
     void EditorGameModuleManager::onPrepareRender( const RHIUploadPhase& phase, const RenderFramePacket& /*framePacket*/ )
     {
         if ( hasEditor() == false )

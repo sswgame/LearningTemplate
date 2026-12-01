@@ -74,7 +74,7 @@ namespace sw::editor
         /** @brief 쥔 구간이 있고 위젯이 풀렸으면 한 단계로 올립니다. 창이 그리기마다 부른다. */
         void flushEdit() { _state.flush(); }
         /** @brief 되돌리기 · 다시 하기가 값을 넣은 뒤 부를 일 @p onApplied 를 겁니다(창의 미저장 표시). 하나만 건다. */
-        void bindUndoApplied( Delegate<void()> onApplied ) { _onUndoApplied = std::move( onApplied ); }
+        void registerUndoApplied( Delegate<void()> onApplied ) { _onUndoApplied = std::move( onApplied ); }
         /**
          * @brief 기본값과 다른 키만 파일에 씁니다. 읽지 못한 파일(`Invalid`)을 덮어쓰지 않도록, 그 상태에서는 false 입니다.
          * @details 저장하면 지금 편집 단계가 저장 지점이 되어 `isUnsaved` 가 false 가 된다. 요소 모드는 그 요소만 바꾸고(없으면 루트 맨 앞에 넣는다),
@@ -141,7 +141,7 @@ namespace sw::editor
         string            _elementName; ///< 비면 파일 전체(JSON), 있으면 XML 파일 안의 그 요소
 
         EditorDocumentState<string> _state;         ///< 저장한 차이 글 · 저장 지점 · 되돌리기 기록(단계 값은 `captureText` 글)
-        Delegate<void()>            _onUndoApplied; ///< `bindUndoApplied`
+        Delegate<void()>            _onUndoApplied; ///< `registerUndoApplied`
         ReadResult                  _readResult;
     };
 } // namespace sw::editor

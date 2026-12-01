@@ -155,9 +155,9 @@ namespace sw
         _pInput                          = &inputManager;
         _bPointerKnown                   = SW_FALSE;
         _consumption.clear();
-        _textInputSubscription = _pInput->bindTextInputCallback( SW_DELEGATE_METHOD( InputSubsystem::TextInputDelegate, &UIInputRouter::onTextInput, this ), InputKeyboardFocus::UI );
+        _textInputSubscription = _pInput->registerTextInputCallback( SW_DELEGATE_METHOD( InputSubsystem::TextInputDelegate, &UIInputRouter::onTextInput, this ), InputKeyboardFocus::UI );
         _textCompositionSubscription =
-            _pInput->bindTextCompositionCallback( SW_DELEGATE_METHOD( InputSubsystem::TextInputDelegate, &UIInputRouter::onTextComposition, this ), InputKeyboardFocus::UI );
+            _pInput->registerTextCompositionCallback( SW_DELEGATE_METHOD( InputSubsystem::TextInputDelegate, &UIInputRouter::onTextComposition, this ), InputKeyboardFocus::UI );
         if ( uiInputMapPath.empty() )
             return true;
         _uiInputMap = make_unique<InputMap>();

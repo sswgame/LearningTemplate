@@ -34,7 +34,7 @@ namespace sw::editor
         ReflectedXMLDocument();
 
         /** @brief 편집 알림 창구를 겁니다 — 문서 패널이 만들 때 한 번 건다. */
-        void bindDocumentEditRecorder( const DocumentEditRecorder& recorder ) { _pEditRecorder = &recorder; }
+        void registerDocumentEditRecorder( const DocumentEditRecorder& recorder ) { _pEditRecorder = &recorder; }
 
         /** @brief 원문 @p text 를 형식 @p type 의 문서로 엽니다(저장한 원문이 된다). 실패하면 이유이고 문서는 부르기 전 그대로입니다. @p sourceID 는 펼치기 오류에 적는 이름입니다(대개 에셋 id). */
         [[nodiscard]] expected<void> load( const TypeInfo& type, string_view text, string_view sourceID );

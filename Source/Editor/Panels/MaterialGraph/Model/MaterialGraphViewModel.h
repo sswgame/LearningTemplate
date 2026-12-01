@@ -51,7 +51,7 @@ namespace sw::editor
     {
     public:
         /** @brief 편집 알림 창구를 겁니다 — 문서 패널이 만들 때 한 번 건다(`EditorDocumentPanel::getDocumentEditRecorder`). 창구는 패널이 쥐어 이 모델보다 먼저 사라지지 않는다. */
-        void bindDocumentEditRecorder( const DocumentEditRecorder& recorder ) { _pEditRecorder = &recorder; }
+        void registerDocumentEditRecorder( const DocumentEditRecorder& recorder ) { _pEditRecorder = &recorder; }
         /** @brief 노드 하나가 쓰는 핀 id 칸의 수입니다. 핀 번호의 위쪽 절반이 출력 핀이다. */
         static constexpr uint32 kPinScale = 256;
         /** @brief 핀 번호에서 출력 핀을 가르는 값입니다. */
@@ -172,6 +172,6 @@ namespace sw::editor
         uint8                       _bCompileDirty : 1;
         uint8                       _bPreviewDirty : 1;
         uint8                       _bSubgraph     : 1;
-        const DocumentEditRecorder* _pEditRecorder{ nullptr }; ///< 편집 알림 창구(`bindDocumentEditRecorder` — 문서 패널이 쥔다)
+        const DocumentEditRecorder* _pEditRecorder{ nullptr }; ///< 편집 알림 창구(`registerDocumentEditRecorder` — 문서 패널이 쥔다)
     };
 } // namespace sw::editor

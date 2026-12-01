@@ -89,7 +89,7 @@ namespace sw
 
             static inline thread_local bool       t_bIsInsideProfiler = false;
             static inline atomic<MemoryProfiler*> s_activeProfiler{ nullptr };
-            /** @brief 기준선 창의 기록 수준 질의입니다(`bindLeakBaselineDetailQuery`). 없으면 `TagTotals` 다. */
+            /** @brief 기준선 창의 기록 수준 질의입니다(`registerLeakBaselineDetailQuery`). 없으면 `TagTotals` 다. */
             static inline ObserverSlot<LeakBaselineDetailQuerySignature> s_leakBaselineDetailQuery{};
 
             /** @brief 이 스레드에만 있는 변수입니다. 그 주소가 살아 있는 스레드 사이에서 겹치지 않아 스레드 식별 값으로 쓴다. */
@@ -258,7 +258,7 @@ namespace sw
 #endif
     }
 
-    MemoryProfiler::LeakBaselineDetailQuerySubscription MemoryProfiler::bindLeakBaselineDetailQuery( LeakBaselineDetailQuery query )
+    MemoryProfiler::LeakBaselineDetailQuerySubscription MemoryProfiler::registerLeakBaselineDetailQuery( LeakBaselineDetailQuery query )
     {
         return MemoryProfilerInternal::s_leakBaselineDetailQuery.bind( query );
     }

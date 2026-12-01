@@ -25,7 +25,7 @@ namespace sw
         CallbackInputWindow();
         ~CallbackInputWindow() override;
 
-        /** @brief 모은 입력을 창 처리기(`bindCustomMessageHandler` — 입력 관리자 · ImGui)로 넘기고 비웁니다. 닫기를 청했으면 false 입니다. */
+        /** @brief 모은 입력을 창 처리기(`registerCustomMessageHandler` — 입력 관리자 · ImGui)로 넘기고 비웁니다. 닫기를 청했으면 false 입니다. */
         bool processMessages() override;
         /** @brief 콜백 창은 기다릴 것이 없다 — 브라우저 · ALooper 가 다음 프레임을 부른다. */
         void waitForMessages( uint32 timeoutMilliseconds ) override { (void)timeoutMilliseconds; }

@@ -57,7 +57,7 @@ namespace sw
         [[nodiscard]] bool initialize( string_view label = "Shaders" );
 
         /** @brief 어떤 셰이더든 다시 컴파일되면 부르는 콜백을 겁니다(PSO 바인딩 레이아웃 무효화용). 칸 주인은 하나다(이미 걸려 있으면 단언) — 구독이 풀리면 빈다. */
-        [[nodiscard]] Subscription bindOnAnyShaderRecompiled( ShaderRecompiledDelegate onAnyRecompiled ) { return _onAnyRecompiled.bind( std::move( onAnyRecompiled ) ); }
+        [[nodiscard]] Subscription registerOnAnyShaderRecompiled( ShaderRecompiledDelegate onAnyRecompiled ) { return _onAnyRecompiled.bind( std::move( onAnyRecompiled ) ); }
 
         /** @brief 대기 중인 리로드 목록을 꺼내 다시 컴파일합니다. */
         void update();

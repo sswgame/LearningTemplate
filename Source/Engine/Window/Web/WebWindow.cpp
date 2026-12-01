@@ -78,7 +78,7 @@ namespace sw
             return false;
         applyTitle();
         syncCanvasSize();
-        bindCallbacks();
+        registerCallbacks();
         if ( swWebTextInputInstall( &WebWindow::onTextInput, this ) == 0 )
         {
             SW_LOG_ERROR_ID( "WebWindow.TextInputUnavailable", "The page has no document - the hidden text field for IME and the on-screen keyboard cannot be installed" );
@@ -91,7 +91,7 @@ namespace sw
 
     void WebWindow::destroy()
     {
-        unbindCallbacks();
+        unregisterCallbacks();
     }
 
     void WebWindow::applyTitle()
@@ -186,7 +186,7 @@ namespace sw
         applyPlatformResize( width, height, _devicePixelRatio, safeInsets );
     }
 
-    void WebWindow::bindCallbacks()
+    void WebWindow::registerCallbacks()
     {
         if ( _bCallbacksBound != SW_FALSE )
             return;
@@ -210,7 +210,7 @@ namespace sw
         _bCallbacksBound = SW_TRUE;
     }
 
-    void WebWindow::unbindCallbacks()
+    void WebWindow::unregisterCallbacks()
     {
         if ( _bCallbacksBound == SW_FALSE )
             return;

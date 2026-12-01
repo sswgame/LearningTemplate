@@ -370,14 +370,14 @@ namespace sw
         if ( bOk && AccountServiceInternal::isGrantOperation( completion._operation ) )
         {
             const AccountID   accountID  = completion._grant._identity._accountID;
-            AccountBindResult bindResult = host.bindAccount( call._connection, accountID );
-            if ( bindResult == AccountBindResult::AccountBoundElsewhere )
+            AccountLinkResult linkResult = host.linkAccount( call._connection, accountID );
+            if ( linkResult == AccountLinkResult::AccountLinkedElsewhere )
             {
                 // 같은 계정이 이 프로세스의 다른 연결에 접속해 있으면 새 로그인이 이전 연결을 밀어낸다. 사용자가 정한 정책이다.
                 revokeBound( host, accountID, LoginRevokeReason::DuplicateLogin );
-                bindResult = host.bindAccount( call._connection, accountID );
+                linkResult = host.linkAccount( call._connection, accountID );
             }
-            if ( bindResult != AccountBindResult::Bound )
+            if ( linkResult != AccountLinkResult::Linked )
             {
                 // 이 연결이 이미 닫혔거나 묶을 수 없다. 멀쩡한 앞 연결은 그대로 두고, 이 세션은 재접속 유예로 둔다.
                 _pLoginLogic->markDisconnected( completion._grant._token._sessionID, _now );
@@ -400,7 +400,7 @@ namespace sw
                     continue;
                 const AccountID accountID = sessionIt->first;
                 _mapAccountToSession.erase( sessionIt );
-                host.unbindAccount( accountID );
+                host.unlinkAccount( accountID );
                 break;
             }
         }
@@ -458,7 +458,7 @@ namespace sw
         BitWriter push;
         if ( AccountProtocol::MessageTypes::write( push, AccountRevokedPush{ reasonCode, reason } ) ) // 쓰지 못했으면 write 가 로그를 남겼고, 연결은 아래에서 그대로 끊는다
             (void)host.sendPush( accountID, AccountMethod::Revoked::kKind, push );
-        host.unbindAccount( accountID );
+        host.unlinkAccount( accountID );
     }
 
     void AccountService::attachHost( OnlineServiceHost& host )

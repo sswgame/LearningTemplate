@@ -115,7 +115,7 @@ SW_TEST_CASE( ThreadTest, JoinIsAWaitOnTheThreadsJoinKey )
 {
     const ScopedHostLockObserverRemoval hostObserverRemoval;
     RecordingLockObserver               observer;
-    mutex::LockObserverSubscription     registration = mutex::bindLockObserver( &observer._observer );
+    mutex::LockObserverSubscription     registration = mutex::registerLockObserver( &observer._observer );
     SW_REQUIRE_TRUE( mutex::getLockObserver() == &observer._observer );
 
     std::thread::id workerID;

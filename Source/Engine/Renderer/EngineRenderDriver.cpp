@@ -119,8 +119,8 @@ namespace sw
         GenericWindow* const pMainWindow = _pRHI != nullptr ? MainWindowSubsystem::findMainWindow() : nullptr;
         if ( pMainWindow != nullptr )
         {
-            _mainWindowResizeSubscription    = pMainWindow->bindResizeCallback( SW_DELEGATE_METHOD( WindowResizeDelegate, &EngineRenderDriver::onMainWindowResize, this ) );
-            _mainWindowLifecycleSubscription = pMainWindow->bindLifecycleCallback( SW_DELEGATE_METHOD( WindowLifecycleDelegate, &EngineRenderDriver::onMainWindowLifecycle, this ) );
+            _mainWindowResizeSubscription    = pMainWindow->registerResizeCallback( SW_DELEGATE_METHOD( WindowResizeDelegate, &EngineRenderDriver::onMainWindowResize, this ) );
+            _mainWindowLifecycleSubscription = pMainWindow->registerLifecycleCallback( SW_DELEGATE_METHOD( WindowLifecycleDelegate, &EngineRenderDriver::onMainWindowLifecycle, this ) );
         }
     }
 

@@ -62,7 +62,7 @@ namespace sw
                 SW_LOG_ERROR_ID( "FixedFrameDeltaSubsystem.VariableMissing", "The fixed frame delta switch found no '%#' registration", FixedFrameDeltaSubsystemInternal::kVariableName );
                 return SubsystemInitResult::Failed;
             }
-            _variableSubscription = pVariable->bindOnValueChanged( SW_DELEGATE_FUNCTION( GlobalVariableChangedDelegate, &FixedFrameDeltaSubsystemInternal::onVariableChanged ) );
+            _variableSubscription = pVariable->registerOnValueChanged( SW_DELEGATE_FUNCTION( GlobalVariableChangedDelegate, &FixedFrameDeltaSubsystemInternal::onVariableChanged ) );
             if ( gv_fixedFrameDelta > 0.0f )
                 FixedFrameDeltaSubsystemInternal::applyToPolicy(); // 사람이 준 값만 옮긴다 — 0 이면 정책(자동화가 넣었을 수 있다)을 덮지 않는다
             return SubsystemInitResult::Succeeded;

@@ -93,9 +93,9 @@ namespace sw::editor
 
     RagdollPreviewViewModel::~RagdollPreviewViewModel() = default;
 
-    void RagdollPreviewViewModel::bindDocumentEditRecorder( const DocumentEditRecorder& recorder )
+    void RagdollPreviewViewModel::registerDocumentEditRecorder( const DocumentEditRecorder& recorder )
     {
-        _pDocument->bindDocumentEditRecorder( recorder );
+        _pDocument->registerDocumentEditRecorder( recorder );
     }
 
     string RagdollPreviewViewModel::captureText() const

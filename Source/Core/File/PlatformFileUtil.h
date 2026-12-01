@@ -32,7 +32,7 @@ namespace sw
 
 #if !defined( SW_SHIPPING )
     /**
-     * @brief 파일 읽기를 듣는 함수 표입니다. 개발 도구가 디스크 흉내 · 읽기 기록으로 붙는다(`PlatformFileUtil::bindReadObserver`). 파일 계층은 이 표만 안다.
+     * @brief 파일 읽기를 듣는 함수 표입니다. 개발 도구가 디스크 흉내 · 읽기 기록으로 붙는다(`PlatformFileUtil::registerReadObserver`). 파일 계층은 이 표만 안다.
      * @details 부르는 스레드(게임 · 워커 · 비동기 IO 스레드)에서 불리므로 구현은 스레드 안전해야 합니다. 언리얼이 `IPlatformFile` 장식 층
      *          (`FLoggedPlatformFile` · 지연 흉내)을 개발 모듈에서 끼우는 모양과 같다. 구현이 개발 도구 하나뿐이라 가상 인터페이스 대신 함수 표이고, 배포에는 표도 칸도 짓지 않는다.
      */
@@ -48,7 +48,7 @@ namespace sw
 
     /**
      * @brief 이 프로세스가 파일 내용 · 도장을 바꾼 것을 듣는 함수 표입니다. 파일 내용에서 뽑은 값을 (크기, 쓰기 시각) 도장으로 캐시하는 쪽(`ContentHashCacheSubsystem`)이 붙는다
-     *        (`PlatformFileUtil::bindWriteObserver`). 파일 계층은 이 표만 안다. 구현이 하나뿐이라 가상 인터페이스 대신 함수 표다.
+     *        (`PlatformFileUtil::registerWriteObserver`). 파일 계층은 이 표만 안다. 구현이 하나뿐이라 가상 인터페이스 대신 함수 표다.
      * @details 쓰기 시각은 시계 틱(Windows 약 16 ms) 단위라 같은 틱 안에 같은 크기로 다시 쓰면 도장이 같다. 자기 쓰기는 쓰기 경로가 이 알림으로 캐시를 그 자리에서 고치고,
      *          시간 창(막 쓴 파일은 캐시하지 않는다)은 바깥 도구(git · 외부 편집기 · 자식 프로세스)의 쓰기에만 남는다 — 언리얼 `FFileManagerGeneric` 위의 DDC 해시 캐시가
      *          자기 저장을 무효화 사건으로 받는 것과 같은 자리. 부르는 스레드에서 불리므로 구현은 스레드 안전해야 합니다. 관찰자가 없으면 쓰기 길은 원자 읽기 하나다.
@@ -193,7 +193,7 @@ namespace sw
          * @brief 읽기 관찰자를 겁니다. 관찰자는 하나라 이미 걸려 있으면 이중 등록 단언이고 빈 토큰입니다(`isActive()` 가 false). 배포에는 없다.
          * @param pObserver 돌려준 토큰이 사라질 때까지 살아 있어야 합니다.
          */
-        [[nodiscard]] static ReadObserverSubscription bindReadObserver( const FileReadObserver* pObserver );
+        [[nodiscard]] static ReadObserverSubscription registerReadObserver( const FileReadObserver* pObserver );
 #endif
 
         /** @brief 쓰기 관찰자 등록 토큰입니다. 토큰이 사라지면 관찰자를 뗍니다. */
@@ -209,7 +209,7 @@ namespace sw
          * @brief 쓰기 관찰자를 겁니다. 관찰자는 하나라 이미 걸려 있으면 이중 등록 단언이고 빈 토큰입니다(읽기 관찰자와 같은 모양).
          * @param pObserver 돌려준 토큰이 사라질 때까지 살아 있어야 합니다.
          */
-        [[nodiscard]] static WriteObserverSubscription bindWriteObserver( const FileWriteObserver* pObserver );
+        [[nodiscard]] static WriteObserverSubscription registerWriteObserver( const FileWriteObserver* pObserver );
 
         /**
          * @brief OS 경계에 들어온 경로가 엄격한 절대 경로인지 봅니다(R2 - 디스크 I/O 는 절대 경로만). 아니면 오류(`File.RelativePath`)를 남기고 false - 부르는 OS 호출은 실패한다.

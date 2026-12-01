@@ -107,7 +107,7 @@ namespace
                 case Internal::kLogin:
                 {
                     const AccountID accountID = body.readVarUint();
-                    if ( host.bindAccount( context._connection, accountID ) == AccountBindResult::Bound )
+                    if ( host.linkAccount( context._connection, accountID ) == AccountLinkResult::Linked )
                         (void)host.respondOk( context._token, answer, NetResponseRetention::Keep );
                     else
                         (void)host.respondError( context._token, OnlineError::kConflict );
@@ -859,7 +859,7 @@ SW_TEST_CASE( OnlineServiceHostTest, UnbindAccountClosesTheConnectionAndTellsEve
     SW_EXPECT_EQUAL( AccountID( 9 ), rig._serviceB._listJoinedAccount[0] );
     StreamConnectionHandle connection;
     SW_REQUIRE_TRUE( rig._host.findConnection( 9, connection ) );
-    rig._host.unbindAccount( 9 );
+    rig._host.unlinkAccount( 9 );
     SW_EXPECT_FALSE( rig._host.findConnection( 9, connection ) );
     SW_REQUIRE_EQUAL( size_t( 1 ), rig._serviceA._listLeftAccount.size() );
     SW_REQUIRE_EQUAL( size_t( 1 ), rig._serviceB._listLeftAccount.size() );

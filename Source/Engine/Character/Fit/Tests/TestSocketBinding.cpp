@@ -125,7 +125,7 @@ SW_TEST_CASE( SocketBindingTest, BoundUnitFollowsHolderWithoutTicking )
 {
     using Internal = SocketBindingTestInternal;
     Internal::Rig rig;
-    SW_REQUIRE_TRUE( rig._pBinding->bindToSocket( rig._pHolder, hashed_string( "HandR" ), Internal::makeSocket() ) );
+    SW_REQUIRE_TRUE( rig._pBinding->attachToSocket( rig._pHolder, hashed_string( "HandR" ), Internal::makeSocket() ) );
     SW_EXPECT_TRUE( rig._pBinding->getState() == SocketBindingState::Bound );
     SW_EXPECT_FALSE( rig._pBinding->canEverTick() );
     SW_EXPECT_TRUE( rig._pUnitScene->getParent() == rig._pHolderScene );
@@ -149,7 +149,7 @@ SW_TEST_CASE( SocketBindingTest, ReleaseKeepsBoundWorldTransform )
 {
     using Internal = SocketBindingTestInternal;
     Internal::Rig rig;
-    SW_REQUIRE_TRUE( rig._pBinding->bindToSocket( rig._pHolder, hashed_string( "HandR" ), Internal::makeSocket() ) );
+    SW_REQUIRE_TRUE( rig._pBinding->attachToSocket( rig._pHolder, hashed_string( "HandR" ), Internal::makeSocket() ) );
     const float4x4 boundWorld = rig._pUnitScene->getWorldMatrix();
     SW_EXPECT_FALSE( rig._pBinding->release( SocketReleaseMode::Physics ) ); // 바디가 없으면 물리로 뗄 수 없다
     SW_REQUIRE_TRUE( rig._pBinding->release( SocketReleaseMode::Animated ) );
@@ -172,7 +172,7 @@ SW_TEST_CASE( SocketBindingTest, PhysicsReleaseStartsBodyAtBoundTransform )
     Internal::Rig             rig;
     Internal::FakePhysicsBody body;
     rig._pBinding->setPhysicsBody( rig._pUnitScene, &body );
-    SW_REQUIRE_TRUE( rig._pBinding->bindToSocket( rig._pHolder, hashed_string( "HandR" ), Internal::makeSocket() ) );
+    SW_REQUIRE_TRUE( rig._pBinding->attachToSocket( rig._pHolder, hashed_string( "HandR" ), Internal::makeSocket() ) );
     SW_EXPECT_EQUAL( 1, body._endCount ); // 붙으면 바디는 손을 따른다(물리를 끈다)
     const float4x4 boundWorld = rig._pUnitScene->getWorldMatrix();
     SW_REQUIRE_TRUE( rig._pBinding->release( SocketReleaseMode::Physics, float3( 0.0f, -2.0f, 0.0f ) ) );
@@ -200,7 +200,7 @@ SW_TEST_CASE( SocketPartPoolTest, StoresDetachedInactivePartsAndRefusesDroppedOn
     Internal::Rig            rig;
     SocketPartPoolSubsystem& pool = rig._manager.getSubsystem<SocketPartPoolSubsystem>();
     const hashed_string      sword( "p/sword.prefab.xml" );
-    SW_REQUIRE_TRUE( rig._pBinding->bindToSocket( rig._pHolder, hashed_string( "HandR" ), Internal::makeSocket() ) );
+    SW_REQUIRE_TRUE( rig._pBinding->attachToSocket( rig._pHolder, hashed_string( "HandR" ), Internal::makeSocket() ) );
     const GameObjectHandle unit = rig._pUnit->getHandle();
 
     SW_REQUIRE_TRUE( pool.storePart( *rig._pUnit, sword ) );
@@ -229,7 +229,7 @@ SW_TEST_CASE( SocketPartPoolTest, StoresDetachedInactivePartsAndRefusesDroppedOn
     Internal::Rig             dropRig;
     Internal::FakePhysicsBody body;
     dropRig._pBinding->setPhysicsBody( dropRig._pUnitScene, &body );
-    SW_REQUIRE_TRUE( dropRig._pBinding->bindToSocket( dropRig._pHolder, hashed_string( "HandR" ), Internal::makeSocket() ) );
+    SW_REQUIRE_TRUE( dropRig._pBinding->attachToSocket( dropRig._pHolder, hashed_string( "HandR" ), Internal::makeSocket() ) );
     SW_REQUIRE_TRUE( dropRig._pBinding->release( SocketReleaseMode::Physics ) );
     SocketPartPoolSubsystem& dropPool = dropRig._manager.getSubsystem<SocketPartPoolSubsystem>();
     SW_EXPECT_FALSE( dropPool.storePart( *dropRig._pUnit, sword ) );
@@ -254,7 +254,7 @@ SW_TEST_CASE( SocketBindingTest, ReturnBlendsFromCurrentTransformToSocket )
     blend._curve           = BlendCurve::Linear;
     blend._durationSeconds = Duration::fromSeconds( 1 );
     rig._pBinding->setReturnBlend( blend );
-    SW_REQUIRE_TRUE( rig._pBinding->bindToSocket( rig._pHolder, hashed_string( "Back" ), Internal::makeSocket() ) );
+    SW_REQUIRE_TRUE( rig._pBinding->attachToSocket( rig._pHolder, hashed_string( "Back" ), Internal::makeSocket() ) );
     SW_REQUIRE_TRUE( rig._pBinding->release( SocketReleaseMode::Animated ) );
     rig._pUnitScene->setWorldPosition( float3( 5.0f, 0.0f, 0.0f ) );
     const float3 startPosition  = rig._pUnitScene->getWorldPosition();
@@ -284,7 +284,7 @@ SW_TEST_CASE( SocketBindingTest, TransferHandsUnitToNewHolderWithoutRespawn )
     GameObject*     pPickup      = rig._manager.createGameObject( hashed_string( "Pickup" ) );
     SceneComponent* pPickupScene = pPickup->addComponent<SceneComponent>();
     pPickupScene->setLocalPosition( float3( 20.0f, 0.0f, 0.0f ) );
-    SW_REQUIRE_TRUE( rig._pBinding->bindToSocket( rig._pHolder, hashed_string( "HandR" ), Internal::makeSocket() ) );
+    SW_REQUIRE_TRUE( rig._pBinding->attachToSocket( rig._pHolder, hashed_string( "HandR" ), Internal::makeSocket() ) );
     const uint64 unitID = rig._pUnit->getHandle().objectID();
 
     SW_REQUIRE_TRUE( rig._pBinding->transferTo( pPickup, hashed_string( "Rest" ), float4x4::Identity, false ) );
@@ -339,7 +339,7 @@ SW_TEST_CASE( Socket2DTest, SocketOnSpriteBoneBindsInPlane )
     manager.beginPlay();
 
     const SocketID tipID = table.findSocket( hashed_string( "Tip" ) );
-    SW_REQUIRE_TRUE( pBinding->bindToSocket( pHero, table.getSocketName( tipID ), tipInUnit ) );
+    SW_REQUIRE_TRUE( pBinding->attachToSocket( pHero, table.getSocketName( tipID ), tipInUnit ) );
     const float3 world = pTorchScene->getWorldPosition();
     SW_EXPECT_NEAR( 0.0f, world._z, 1.0e-5f );
     SW_EXPECT_TRUE( Internal::isNear( ( tipInUnit * pHeroScene->getWorldMatrix() ).getTranslation(), world, 1.0e-4f ) );

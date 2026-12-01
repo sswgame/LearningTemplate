@@ -15,7 +15,7 @@ namespace sw::internal
 {
     namespace
     {
-        /** @brief 로그가 건 보고자입니다(`bindLowLevelReporter` — 하나, 둘째 등록은 단언). 상수 초기화라 정적 초기화 순서를 타지 않습니다. */
+        /** @brief 로그가 건 보고자입니다(`registerLowLevelReporter` — 하나, 둘째 등록은 단언). 상수 초기화라 정적 초기화 순서를 타지 않습니다. */
         ObserverSlot<LowLevelReporterSignature> s_lowLevelReporterSlot{};
         /**
          * @brief 단언 대화상자의 사용자 설정입니다(에디터 환경설정 Editor/Diagnostics). 대화상자는 검사 구성(SW_DO_CHECKS)에만 있지만 설정은 모든 구성에 둔다 —
@@ -44,7 +44,7 @@ namespace sw::internal
         };
     } // namespace
 
-    LowLevelReporterSubscription bindLowLevelReporter( LowLevelReporterFunc pfnReporter ) noexcept
+    LowLevelReporterSubscription registerLowLevelReporter( LowLevelReporterFunc pfnReporter ) noexcept
     {
         return s_lowLevelReporterSlot.bind( pfnReporter );
     }
@@ -134,11 +134,11 @@ namespace sw::internal
             std::mutex                                          _mutex;
             std::array<IgnoredAssertSite, kMaxIgnoredSiteCount> _arrIgnoredSite{};
             uint32                                              _ignoredSiteCount{ 0 };
-            ObserverSlot<AssertDialogSignature>                 _dialogSlot{}; ///< 대화상자 하나(`bindAssertDialog`) — 둘째 등록은 단언
+            ObserverSlot<AssertDialogSignature>                 _dialogSlot{}; ///< 대화상자 하나(`registerAssertDialog`) — 둘째 등록은 단언
         };
 
         /**
-         * @brief 단언 대화상자의 설치 칸과 "항상 무시" 자리입니다. 프로세스에 하나이고 `bindAssertDialog` 가 겁니다(토큰이 사라지면 뗀다).
+         * @brief 단언 대화상자의 설치 칸과 "항상 무시" 자리입니다. 프로세스에 하나이고 `registerAssertDialog` 가 겁니다(토큰이 사라지면 뗀다).
          * @details 단언은 서비스 범위보다 아래 층이라 범위에 맡길 수 없고, 단언 안에서 할당하면 안 되어 지연 생성도 못 한다. 그래서 위의 `s_lowLevelReporterSlot` 와
          *          같은 모양 — 이름공간의 이 한 변수(상수 초기화라 정적 초기화 순서를 타지 않는다)가 소유자이고, 접근자 함수를 두지 않는다.
          */
@@ -174,7 +174,7 @@ namespace sw::internal
         return s_capturedAssertCount.load( std::memory_order_acquire );
     }
 
-    AssertDialogSubscription bindAssertDialog( AssertDialogFunc pfnDialog ) noexcept
+    AssertDialogSubscription registerAssertDialog( AssertDialogFunc pfnDialog ) noexcept
     {
         // 잠금 밖에서 건다 — 이중 등록 단언이 `shouldBreakOnAssert` 를 지나며 같은 잠금을 잡는다.
         AssertDialogState&       state        = s_dialogState;

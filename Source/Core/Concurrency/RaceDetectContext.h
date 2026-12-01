@@ -10,7 +10,7 @@
 namespace sw
 {
     /**
-     * @brief 경합을 찾았을 때 디버거에서 멈추기 전에 부르는 보고 함수입니다(`RaceDetectContext::bindReportFunction`).
+     * @brief 경합을 찾았을 때 디버거에서 멈추기 전에 부르는 보고 함수입니다(`RaceDetectContext::registerReportFunction`).
      * @details 로그 · 호출 스택은 컨테이너보다 위층이라 여기서 직접 부르지 않고 함수로 받습니다. 보고기는 `DataRaceReporter`(Diagnostics)가 겁니다.
      * @param pMessage    충돌 종류를 적은 문장
      * @param pContext    충돌한 `RaceDetectContext` 의 주소
@@ -49,7 +49,7 @@ namespace sw
          * @brief 경합을 찾았을 때 부를 보고 함수를 겁니다. 보고기는 하나라 이미 걸려 있으면 이중 등록 단언이고 빈 토큰입니다.
          *        걸린 것이 없으면 멈추기만 합니다. 모든 구성에 있지만 검사 구성에서만 불립니다.
          */
-        [[nodiscard]] static ReportFunctionSubscription bindReportFunction( DataRaceReportFunction pFunction );
+        [[nodiscard]] static ReportFunctionSubscription registerReportFunction( DataRaceReportFunction pFunction );
         /** @brief 걸린 보고 함수를 범위 동안 떼어 둡니다 — 테스트만 쓴다. */
         [[nodiscard]] static ReportFunctionSuspension suspendReportFunction();
         /** @brief 걸린 보고 함수입니다. 없으면 nullptr 입니다. */

@@ -54,7 +54,7 @@ namespace sw::editor
         static constexpr uint32 kNoNode = 0;
 
         /** @brief 편집 알림 창구를 겁니다 — 문서 패널이 만들 때 한 번 건다(`EditorDocumentPanel::getDocumentEditRecorder`). 창구는 패널이 쥐어 이 모델보다 먼저 사라지지 않는다. */
-        void bindDocumentEditRecorder( const DocumentEditRecorder& recorder ) { _pEditRecorder = &recorder; }
+        void registerDocumentEditRecorder( const DocumentEditRecorder& recorder ) { _pEditRecorder = &recorder; }
         /** @brief 노드가 없는 빈 문서로 되돌립니다. */
         void clear();
         /**
@@ -159,6 +159,6 @@ namespace sw::editor
         uint32                       _rootID{ kNoNode };
         uint32                       _nextID{ 1 };
         string                       _baseID{};                 ///< 읽은 글의 `_base`. `makeSaveText` 가 부모와의 차이로 쓴다
-        const DocumentEditRecorder*  _pEditRecorder{ nullptr }; ///< 편집 알림 창구(`bindDocumentEditRecorder` — 문서 패널이 쥔다)
+        const DocumentEditRecorder*  _pEditRecorder{ nullptr }; ///< 편집 알림 창구(`registerDocumentEditRecorder` — 문서 패널이 쥔다)
     };
 } // namespace sw::editor

@@ -1029,7 +1029,7 @@ namespace sw
         }
     }
 
-    Subscription InputSubsystem::bindTextInputCallback( TextInputDelegate callback, InputKeyboardFocus owner )
+    Subscription InputSubsystem::registerTextInputCallback( TextInputDelegate callback, InputKeyboardFocus owner )
     {
         SW_ASSERT( owner != InputKeyboardFocus::Count );
         if ( owner == InputKeyboardFocus::Count )
@@ -1037,7 +1037,7 @@ namespace sw
         return _arrOnTextInput[static_cast<size_t>( owner )].bind( std::move( callback ) );
     }
 
-    Subscription InputSubsystem::bindTextCompositionCallback( TextInputDelegate callback, InputKeyboardFocus owner )
+    Subscription InputSubsystem::registerTextCompositionCallback( TextInputDelegate callback, InputKeyboardFocus owner )
     {
         SW_ASSERT( owner != InputKeyboardFocus::Count );
         if ( owner == InputKeyboardFocus::Count )

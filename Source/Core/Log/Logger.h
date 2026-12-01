@@ -113,7 +113,7 @@ namespace sw
          * @brief 전역 백엔드가 비어 있으면 @p pBackend 를 겁니다. 백엔드가 서기 전에 쌓인 줄을 먼저 넘긴다(기본 백엔드가 만들어질 때 부릅니다).
          * @details 이미 걸려 있으면 빈 토큰이다 — 먼저 선 백엔드가 주인이다(기본 백엔드가 둘 만들어져도 첫 것이 받는다). 예전 setter 는 앞 백엔드를 말없이 덮었다.
          */
-        [[nodiscard]] static GlobalBackendSubscription bindGlobalBackend( ILogBackend* pBackend );
+        [[nodiscard]] static GlobalBackendSubscription registerGlobalBackend( ILogBackend* pBackend );
         /** @brief 걸린 전역 백엔드를 범위 동안 떼어 둡니다(테스트가 자기 백엔드를 걸거나 백엔드 없는 길을 볼 때). 범위가 끝날 때 칸이 비어 있어야 한다. */
         [[nodiscard]] static GlobalBackendSuspension suspendGlobalBackend();
         /**

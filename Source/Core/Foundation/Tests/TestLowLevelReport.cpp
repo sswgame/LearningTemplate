@@ -139,7 +139,7 @@ namespace
             _savedStderr = LowLevelReportTestInternal::duplicateDescriptor( LowLevelReportTestInternal::getDescriptorOf( stderr ) );
             LowLevelReportTestInternal::redirectDescriptor( LowLevelReportTestInternal::getDescriptorOf( LowLevelReportTestInternal::_s_pCapture ),
                                                             LowLevelReportTestInternal::getDescriptorOf( stderr ) );
-            _registration = internal::bindLowLevelReporter( pfnReporter ); // nullptr 이면 받는 쪽이 없는 상태 그대로다
+            _registration = internal::registerLowLevelReporter( pfnReporter ); // nullptr 이면 받는 쪽이 없는 상태 그대로다
         }
 
         ~ScopedLowLevelCapture()
@@ -359,14 +359,14 @@ SW_TEST_CASE( LowLevelReportTest, MissingRequiredServiceReportsOneErrorBeforeSto
 SW_TEST_CASE( LowLevelReportTest, SecondReporterBindAsserts )
 {
     const internal::LowLevelReporterSuspension   hostSuspension = internal::suspendLowLevelReporter();
-    const internal::LowLevelReporterSubscription first          = internal::bindLowLevelReporter( &LowLevelReportTestInternal::reporter );
+    const internal::LowLevelReporterSubscription first          = internal::registerLowLevelReporter( &LowLevelReportTestInternal::reporter );
     SW_EXPECT_TRUE( first.isActive() );
     LowLevelReportTestInternal::_s_received = {};
     LowLevelReportTestInternal::_s_bHandled = true;
     {
         test::ScopedAssertCapture capture;
         // 이중 등록 단언은 보고 통로로도 나가 첫 보고자가 받는다(로그에는 닿지 않는다 — 로그 보고자는 떼어 두었다)
-        const internal::LowLevelReporterSubscription second = internal::bindLowLevelReporter( &LowLevelReportTestInternal::reporter );
+        const internal::LowLevelReporterSubscription second = internal::registerLowLevelReporter( &LowLevelReportTestInternal::reporter );
         SW_EXPECT_FALSE( second.isActive() );
         if ( test::ScopedAssertCapture::kAssertsAreActive )
             SW_EXPECT_EQUAL( 1u, capture.getCount() );

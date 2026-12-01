@@ -201,7 +201,7 @@ namespace sw
             SW_LOG_ERROR_ID( "RHIBackendSwitchSubsystem.VariableMissing", "The backend switcher found no 'gv_rhiBackend' registration" );
             return SubsystemInitResult::Failed;
         }
-        _backendVariableSubscription = pBackendVariable->bindOnValueChanged( SW_DELEGATE_METHOD( GlobalVariableChangedDelegate, &RHIBackendSwitchSubsystem::onBackendVariableChanged, this ) );
+        _backendVariableSubscription = pBackendVariable->registerOnValueChanged( SW_DELEGATE_METHOD( GlobalVariableChangedDelegate, &RHIBackendSwitchSubsystem::onBackendVariableChanged, this ) );
         return SubsystemInitResult::Succeeded;
     }
 

@@ -156,7 +156,7 @@ namespace sw
         _breadcrumbRing.add( text );
     }
 
-    Subscription CrashHandler::bindExtraTextWriter( CrashExtraTextWriter pWriter, void* pUser )
+    Subscription CrashHandler::registerExtraTextWriter( CrashExtraTextWriter pWriter, void* pUser )
     {
         _pExtraTextWriter.store( nullptr ); // 인자가 바뀌는 동안 크래시 경로가 옛 함수에 새 인자를 넘기지 않게 먼저 푼다
         _pExtraTextUser.store( pUser );

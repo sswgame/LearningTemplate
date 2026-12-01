@@ -32,7 +32,7 @@ namespace sw
 
     /**
      * @struct WindowFileDropEvent
-     * @brief 창이 내는 끌어 놓기 사건 하나입니다. 처리기(`GenericWindow::bindFileDropHandler`)가 도는 동안만 산다.
+     * @brief 창이 내는 끌어 놓기 사건 하나입니다. 처리기(`GenericWindow::registerFileDropHandler`)가 도는 동안만 산다.
      */
     struct SW_API WindowFileDropEvent
     {

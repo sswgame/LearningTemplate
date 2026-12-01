@@ -58,7 +58,7 @@ namespace sw
                 SW_LOG_ERROR_ID( "EnvironmentFreezeSubsystem.VariableMissing", "The environment freeze switch found no '%#' registration", EnvironmentFreezeSubsystemInternal::kVariableName );
                 return SubsystemInitResult::Failed;
             }
-            _variableSubscription = pVariable->bindOnValueChanged( SW_DELEGATE_FUNCTION( GlobalVariableChangedDelegate, &EnvironmentFreezeSubsystemInternal::onVariableChanged ) );
+            _variableSubscription = pVariable->registerOnValueChanged( SW_DELEGATE_FUNCTION( GlobalVariableChangedDelegate, &EnvironmentFreezeSubsystemInternal::onVariableChanged ) );
             EnvironmentFreezeSubsystemInternal::applyToPolicy();
             return SubsystemInitResult::Succeeded;
         }

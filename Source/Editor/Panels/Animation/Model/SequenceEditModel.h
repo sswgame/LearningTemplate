@@ -98,7 +98,7 @@ namespace sw::editor
         void selectBinding( uint32 bindingID ) { _selectedBinding = bindingID; }
 
         /** @brief 편집 알림 창구를 겁니다 — 문서 패널이 만들 때 한 번 건다(`EditorDocumentPanel::getDocumentEditRecorder`). 창구는 패널이 쥐어 이 모델보다 먼저 사라지지 않는다. */
-        void bindDocumentEditRecorder( const DocumentEditRecorder& recorder ) { _pEditRecorder = &recorder; }
+        void registerDocumentEditRecorder( const DocumentEditRecorder& recorder ) { _pEditRecorder = &recorder; }
         // 위젯이 문서를 바로 고친 자리의 확정 — 고쳤음을 모델이 정한 되돌리기 이름으로 알린다(감사 E-16)
         /** @brief 타임라인 위젯이 항목 배치(시작 · 끝 · 더하기 · 지우기)를 바꿨습니다 — "Edit Sequence Timeline" 으로 알립니다. */
         void commitTimelineEdit() const;
@@ -305,6 +305,6 @@ namespace sw::editor
         uint8                       _bItemDraft  : 1; ///< `_itemEdit` 이 아직 문서에 없는 초안입니다
         uint8                       _bItemCopied : 1; ///< `_copiedItem` 이 찼다
         [[maybe_unused]] uint8      _reserved    : 6;
-        const DocumentEditRecorder* _pEditRecorder{ nullptr }; ///< 편집 알림 창구(`bindDocumentEditRecorder` — 문서 패널이 쥔다)
+        const DocumentEditRecorder* _pEditRecorder{ nullptr }; ///< 편집 알림 창구(`registerDocumentEditRecorder` — 문서 패널이 쥔다)
     };
 } // namespace sw::editor

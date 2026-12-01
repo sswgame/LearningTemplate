@@ -125,7 +125,7 @@ SW_TEST_CASE( TileMapViewModelTest, FlagBrushReportsOnlyRealChanges )
 {
     const DocumentEditRecorder documentRecorder{ SW_DELEGATE_LAMBDA( DocumentEditRecorder::RecordDelegate, []( string_view ) {} ) }; // 편집 연산은 알린다 — 문서 패널 대신 받는다
     TileMapViewModel           document;
-    document.bindDocumentEditRecorder( documentRecorder );
+    document.registerDocumentEditRecorder( documentRecorder );
     SW_EXPECT_TRUE( Util::isWalkable( document, 1, 1 ) );
     SW_EXPECT_FALSE( document.applyToolInput( Util::makeBrushInput( 1, 1 ) ) ); // 이미 켜져 있다
 
@@ -140,7 +140,7 @@ SW_TEST_CASE( TileMapViewModelTest, VisualBrushReportsOnlyRealChanges )
 {
     const DocumentEditRecorder documentRecorder{ SW_DELEGATE_LAMBDA( DocumentEditRecorder::RecordDelegate, []( string_view ) {} ) }; // 편집 연산은 알린다 — 문서 패널 대신 받는다
     TileMapViewModel           document;
-    document.bindDocumentEditRecorder( documentRecorder );
+    document.registerDocumentEditRecorder( documentRecorder );
     Util::selectLayer( document, TileMapViewModel::PaintLayer::Visual );
     document.editErase() = true;
     SW_EXPECT_FALSE( document.applyToolInput( Util::makeBrushInput( 0, 0 ) ) ); // 이미 새 칸의 값이다
@@ -161,7 +161,7 @@ SW_TEST_CASE( TileMapViewModelTest, VisualBrushClampsHeightAndAtlas )
 {
     const DocumentEditRecorder documentRecorder{ SW_DELEGATE_LAMBDA( DocumentEditRecorder::RecordDelegate, []( string_view ) {} ) }; // 편집 연산은 알린다 — 문서 패널 대신 받는다
     TileMapViewModel           document;
-    document.bindDocumentEditRecorder( documentRecorder );
+    document.registerDocumentEditRecorder( documentRecorder );
     Util::selectLayer( document, TileMapViewModel::PaintLayer::Visual );
     document.editPaintHeight() = 300;
     document.editAtlasID()     = -1;
@@ -175,7 +175,7 @@ SW_TEST_CASE( TileMapViewModelTest, PickedTintPaintsTheSameBytes )
 {
     const DocumentEditRecorder documentRecorder{ SW_DELEGATE_LAMBDA( DocumentEditRecorder::RecordDelegate, []( string_view ) {} ) }; // 편집 연산은 알린다 — 문서 패널 대신 받는다
     TileMapViewModel           document;
-    document.bindDocumentEditRecorder( documentRecorder );
+    document.registerDocumentEditRecorder( documentRecorder );
     Util::selectLayer( document, TileMapViewModel::PaintLayer::Visual );
     for ( int32 byteValue = 0; byteValue <= 255; ++byteValue )
     {
@@ -189,7 +189,7 @@ SW_TEST_CASE( TileMapViewModelTest, WarpPaintReplacesAndErases )
 {
     const DocumentEditRecorder documentRecorder{ SW_DELEGATE_LAMBDA( DocumentEditRecorder::RecordDelegate, []( string_view ) {} ) }; // 편집 연산은 알린다 — 문서 패널 대신 받는다
     TileMapViewModel           document;
-    document.bindDocumentEditRecorder( documentRecorder );
+    document.registerDocumentEditRecorder( documentRecorder );
     Util::selectLayer( document, TileMapViewModel::PaintLayer::Warp );
     document.editErase() = true;
     SW_EXPECT_FALSE( document.applyToolInput( Util::makeBrushInput( 2, 2 ) ) ); // 지울 것이 없다
@@ -216,7 +216,7 @@ SW_TEST_CASE( TileMapViewModelTest, WarpWithoutTargetIsASameMapWarp )
 {
     const DocumentEditRecorder documentRecorder{ SW_DELEGATE_LAMBDA( DocumentEditRecorder::RecordDelegate, []( string_view ) {} ) }; // 편집 연산은 알린다 — 문서 패널 대신 받는다
     TileMapViewModel           document;
-    document.bindDocumentEditRecorder( documentRecorder );
+    document.registerDocumentEditRecorder( documentRecorder );
     Util::selectLayer( document, TileMapViewModel::PaintLayer::Warp );
     document.editWarpTarget().clear();
     document.editWarpTileX() = 6;
@@ -232,7 +232,7 @@ SW_TEST_CASE( TileMapViewModelTest, RepaintingAWarpKeepsItsPairID )
 {
     const DocumentEditRecorder documentRecorder{ SW_DELEGATE_LAMBDA( DocumentEditRecorder::RecordDelegate, []( string_view ) {} ) }; // 편집 연산은 알린다 — 문서 패널 대신 받는다
     TileMapViewModel           document;
-    document.bindDocumentEditRecorder( documentRecorder );
+    document.registerDocumentEditRecorder( documentRecorder );
     TileMapXMLData data;
     SW_REQUIRE_TRUE( data.resetTiles( 4, 4 ) );
     TileMapXMLData::Warp warp{};
@@ -255,7 +255,7 @@ SW_TEST_CASE( TileMapViewModelTest, BrushStrokeFillsTheGapBetweenFrames )
 {
     const DocumentEditRecorder documentRecorder{ SW_DELEGATE_LAMBDA( DocumentEditRecorder::RecordDelegate, []( string_view ) {} ) }; // 편집 연산은 알린다 — 문서 패널 대신 받는다
     TileMapViewModel           document;
-    document.bindDocumentEditRecorder( documentRecorder );
+    document.registerDocumentEditRecorder( documentRecorder );
     document.editErase() = true;
     SW_EXPECT_TRUE( document.applyToolInput( Util::makeBrushInput( 0, 0 ) ) );
     SW_EXPECT_TRUE( document.applyToolInput( Util::makeBrushInput( 4, 0 ) ) );
@@ -275,7 +275,7 @@ SW_TEST_CASE( TileMapViewModelTest, BrushOutsideTheMapEditsNothing )
 {
     const DocumentEditRecorder documentRecorder{ SW_DELEGATE_LAMBDA( DocumentEditRecorder::RecordDelegate, []( string_view ) {} ) }; // 편집 연산은 알린다 — 문서 패널 대신 받는다
     TileMapViewModel           document;
-    document.bindDocumentEditRecorder( documentRecorder );
+    document.registerDocumentEditRecorder( documentRecorder );
     document.editErase() = true;
     SW_EXPECT_FALSE( document.applyToolInput( Util::makeBrushInput( -3, -3 ) ) );
     SW_EXPECT_FALSE( document.applyToolInput( Util::makeBrushInput( -3, 100 ) ) ); // 한 획으로 이어도 맵을 지나지 않는다
@@ -285,7 +285,7 @@ SW_TEST_CASE( TileMapViewModelTest, RectAppliesOnRelease )
 {
     const DocumentEditRecorder documentRecorder{ SW_DELEGATE_LAMBDA( DocumentEditRecorder::RecordDelegate, []( string_view ) {} ) }; // 편집 연산은 알린다 — 문서 패널 대신 받는다
     TileMapViewModel           document;
-    document.bindDocumentEditRecorder( documentRecorder );
+    document.registerDocumentEditRecorder( documentRecorder );
     document.setTool( TileMapViewModel::PaintTool::Rect );
     document.editErase() = true;
     TileMapToolInput press;
@@ -310,7 +310,7 @@ SW_TEST_CASE( TileMapViewModelTest, LineAppliesOnReleaseAndSkipsOutsideCells )
 {
     const DocumentEditRecorder documentRecorder{ SW_DELEGATE_LAMBDA( DocumentEditRecorder::RecordDelegate, []( string_view ) {} ) }; // 편집 연산은 알린다 — 문서 패널 대신 받는다
     TileMapViewModel           document;
-    document.bindDocumentEditRecorder( documentRecorder );
+    document.registerDocumentEditRecorder( documentRecorder );
     document.setTool( TileMapViewModel::PaintTool::Line );
     document.editErase() = true;
     TileMapToolInput press;
@@ -331,7 +331,7 @@ SW_TEST_CASE( TileMapViewModelTest, SwitchingToolDropsTheActiveDrag )
 {
     const DocumentEditRecorder documentRecorder{ SW_DELEGATE_LAMBDA( DocumentEditRecorder::RecordDelegate, []( string_view ) {} ) }; // 편집 연산은 알린다 — 문서 패널 대신 받는다
     TileMapViewModel           document;
-    document.bindDocumentEditRecorder( documentRecorder );
+    document.registerDocumentEditRecorder( documentRecorder );
     document.setTool( TileMapViewModel::PaintTool::Rect );
     TileMapToolInput press;
     press._hoverCell   = int2{ 1, 1 };
@@ -355,7 +355,7 @@ SW_TEST_CASE( TileMapViewModelTest, EveryPressStartsANewStroke )
 {
     const DocumentEditRecorder documentRecorder{ SW_DELEGATE_LAMBDA( DocumentEditRecorder::RecordDelegate, []( string_view ) {} ) }; // 편집 연산은 알린다 — 문서 패널 대신 받는다
     TileMapViewModel           document;
-    document.bindDocumentEditRecorder( documentRecorder );
+    document.registerDocumentEditRecorder( documentRecorder );
     const uint32 first = document.getStrokeSerial();
     (void)document.applyToolInput( Util::makeBrushInput( 0, 0 ) ); // 끌기만 해서는 그대로다
     SW_EXPECT_EQUAL( first, document.getStrokeSerial() );
@@ -369,7 +369,7 @@ SW_TEST_CASE( TileMapViewModelTest, FillChangesTheConnectedRegionOnly )
 {
     const DocumentEditRecorder documentRecorder{ SW_DELEGATE_LAMBDA( DocumentEditRecorder::RecordDelegate, []( string_view ) {} ) }; // 편집 연산은 알린다 — 문서 패널 대신 받는다
     TileMapViewModel           document;
-    document.bindDocumentEditRecorder( documentRecorder );
+    document.registerDocumentEditRecorder( documentRecorder );
     document.editErase() = true;
     for ( int32 y = 0; y < 8; ++y ) // 가운데 벽
     {
@@ -398,7 +398,7 @@ SW_TEST_CASE( TileMapViewModelTest, PickerReadsTheCellAndReturnsToTheBrush )
 {
     const DocumentEditRecorder documentRecorder{ SW_DELEGATE_LAMBDA( DocumentEditRecorder::RecordDelegate, []( string_view ) {} ) }; // 편집 연산은 알린다 — 문서 패널 대신 받는다
     TileMapViewModel           document;
-    document.bindDocumentEditRecorder( documentRecorder );
+    document.registerDocumentEditRecorder( documentRecorder );
     document.setTool( TileMapViewModel::PaintTool::Picker );
     TileMapToolInput click;
     click._hoverCell = int2{ 3, 3 };
@@ -413,7 +413,7 @@ SW_TEST_CASE( TileMapViewModelTest, PickerHoldDoesNotPaintUntilRelease )
 {
     const DocumentEditRecorder documentRecorder{ SW_DELEGATE_LAMBDA( DocumentEditRecorder::RecordDelegate, []( string_view ) {} ) }; // 편집 연산은 알린다 — 문서 패널 대신 받는다
     TileMapViewModel           document;
-    document.bindDocumentEditRecorder( documentRecorder );
+    document.registerDocumentEditRecorder( documentRecorder );
     document.editErase() = true;
     SW_REQUIRE_TRUE( document.applyToolInput( Util::makeBrushInput( 0, 0 ) ) );
     TileMapToolInput release;
@@ -434,7 +434,7 @@ SW_TEST_CASE( TileMapViewModelTest, DataLayerPaintsAndErasesToItsDefault )
 {
     const DocumentEditRecorder documentRecorder{ SW_DELEGATE_LAMBDA( DocumentEditRecorder::RecordDelegate, []( string_view ) {} ) }; // 편집 연산은 알린다 — 문서 패널 대신 받는다
     TileMapViewModel           document;
-    document.bindDocumentEditRecorder( documentRecorder );
+    document.registerDocumentEditRecorder( documentRecorder );
     SW_REQUIRE_TRUE( document.addDataLayer( "Depth", 7 ) );
     SW_EXPECT_TRUE( document.getPaintLayer() == TileMapViewModel::PaintLayer::Data );
     SW_EXPECT_FALSE( document.addDataLayer( "Depth", 1 ) ); // 겹치는 이름
@@ -454,7 +454,7 @@ SW_TEST_CASE( TileMapViewModelTest, LayerListAndIndexAgree )
 {
     const DocumentEditRecorder documentRecorder{ SW_DELEGATE_LAMBDA( DocumentEditRecorder::RecordDelegate, []( string_view ) {} ) }; // 편집 연산은 알린다 — 문서 패널 대신 받는다
     TileMapViewModel           document;
-    document.bindDocumentEditRecorder( documentRecorder );
+    document.registerDocumentEditRecorder( documentRecorder );
     SW_REQUIRE_TRUE( document.addDataLayer( "Depth", 0 ) );
     vector<const utf8*> listName;
     document.collectPaintLayerNames( listName );
@@ -470,7 +470,7 @@ SW_TEST_CASE( TileMapViewModelTest, EdgeWarpCoversTheEdgeWithoutDuplicates )
 {
     const DocumentEditRecorder documentRecorder{ SW_DELEGATE_LAMBDA( DocumentEditRecorder::RecordDelegate, []( string_view ) {} ) }; // 편집 연산은 알린다 — 문서 패널 대신 받는다
     TileMapViewModel           document;
-    document.bindDocumentEditRecorder( documentRecorder );
+    document.registerDocumentEditRecorder( documentRecorder );
     SW_EXPECT_FALSE( document.paintEdgeWarp( 0 ) ); // 대상이 없다
     SW_EXPECT_FALSE( document.paintEdgeWarp( -1 ) );
     SW_EXPECT_FALSE( document.paintEdgeWarp( 99 ) );
@@ -491,7 +491,7 @@ SW_TEST_CASE( TileMapViewModelTest, SnapshotRoundTripRestoresTheMap )
 {
     const DocumentEditRecorder documentRecorder{ SW_DELEGATE_LAMBDA( DocumentEditRecorder::RecordDelegate, []( string_view ) {} ) }; // 편집 연산은 알린다 — 문서 패널 대신 받는다
     TileMapViewModel           document;
-    document.bindDocumentEditRecorder( documentRecorder );
+    document.registerDocumentEditRecorder( documentRecorder );
     document.editErase() = true;
     (void)document.applyToolInput( Util::makeBrushInput( 1, 1 ) );
     document.editName()   = "Cave";
@@ -512,7 +512,7 @@ SW_TEST_CASE( TileMapViewModelTest, SnapshotWithoutTheDataLayerGoesBackToFlags )
 {
     const DocumentEditRecorder documentRecorder{ SW_DELEGATE_LAMBDA( DocumentEditRecorder::RecordDelegate, []( string_view ) {} ) }; // 편집 연산은 알린다 — 문서 패널 대신 받는다
     TileMapViewModel           document;
-    document.bindDocumentEditRecorder( documentRecorder );
+    document.registerDocumentEditRecorder( documentRecorder );
     const string before = document.captureText();
     SW_REQUIRE_TRUE( document.addDataLayer( "Depth", 0 ) );
     document.applyText( before );
@@ -524,7 +524,7 @@ SW_TEST_CASE( TileMapViewModelTest, OversizedResizeIsRefused )
     SW_EXPECT_LOG( "TileMapViewModel.TileMapResizeXBeyond" );
     const DocumentEditRecorder documentRecorder{ SW_DELEGATE_LAMBDA( DocumentEditRecorder::RecordDelegate, []( string_view ) {} ) }; // 편집 연산은 알린다 — 문서 패널 대신 받는다
     TileMapViewModel           document;
-    document.bindDocumentEditRecorder( documentRecorder );
+    document.registerDocumentEditRecorder( documentRecorder );
     document.editInputWidth()  = 100000;
     document.editInputHeight() = 100000;
     SW_EXPECT_FALSE( document.applyInputSize() );
@@ -543,7 +543,7 @@ SW_TEST_CASE( TileMapViewModelTest, ResizeKeepsOverlappingCellsAndWarps )
 {
     const DocumentEditRecorder documentRecorder{ SW_DELEGATE_LAMBDA( DocumentEditRecorder::RecordDelegate, []( string_view ) {} ) }; // 편집 연산은 알린다 — 문서 패널 대신 받는다
     TileMapViewModel           document;
-    document.bindDocumentEditRecorder( documentRecorder );
+    document.registerDocumentEditRecorder( documentRecorder );
     document.editErase() = true;
     (void)document.applyToolInput( Util::makeBrushInput( 1, 1 ) ); // 플래그
     TileMapToolInput release;
@@ -576,7 +576,7 @@ SW_TEST_CASE( TileMapViewModelTest, ShrinkingKeepsTheMapReadable )
 {
     const DocumentEditRecorder documentRecorder{ SW_DELEGATE_LAMBDA( DocumentEditRecorder::RecordDelegate, []( string_view ) {} ) }; // 편집 연산은 알린다 — 문서 패널 대신 받는다
     TileMapViewModel           document;
-    document.bindDocumentEditRecorder( documentRecorder );
+    document.registerDocumentEditRecorder( documentRecorder );
     document.editInputWidth()  = 1;
     document.editInputHeight() = 1;
     SW_REQUIRE_TRUE( document.applyInputSize() );
@@ -590,7 +590,7 @@ SW_TEST_CASE( TileMapViewModelTest, SpawnInputRefusesCellsOutsideTheMap )
 {
     const DocumentEditRecorder documentRecorder{ SW_DELEGATE_LAMBDA( DocumentEditRecorder::RecordDelegate, []( string_view ) {} ) }; // 편집 연산은 알린다 — 문서 패널 대신 받는다
     TileMapViewModel           document;
-    document.bindDocumentEditRecorder( documentRecorder );
+    document.registerDocumentEditRecorder( documentRecorder );
     document.editInputSpawnX() = 8;
     SW_EXPECT_FALSE( document.applyInputSpawn() );
     SW_EXPECT_EQUAL( 1, document.editInputSpawnX() ); // 칸을 되돌린다
@@ -613,7 +613,7 @@ SW_TEST_CASE( TileMapViewModelTest, RemovingDataLayersFallsBackToFlags )
 {
     const DocumentEditRecorder documentRecorder{ SW_DELEGATE_LAMBDA( DocumentEditRecorder::RecordDelegate, []( string_view ) {} ) }; // 편집 연산은 알린다 — 문서 패널 대신 받는다
     TileMapViewModel           document;
-    document.bindDocumentEditRecorder( documentRecorder );
+    document.registerDocumentEditRecorder( documentRecorder );
     SW_EXPECT_FALSE( document.removeSelectedDataLayer() ); // 플래그 레이어를 고른 상태다
     SW_REQUIRE_TRUE( document.addDataLayer( "A", 0 ) );
     SW_REQUIRE_TRUE( document.addDataLayer( "B", 0 ) );
@@ -630,7 +630,7 @@ SW_TEST_CASE( TileMapViewModelTest, MissingFileStartsANewMap )
 {
     const DocumentEditRecorder documentRecorder{ SW_DELEGATE_LAMBDA( DocumentEditRecorder::RecordDelegate, []( string_view ) {} ) }; // 편집 연산은 알린다 — 문서 패널 대신 받는다
     TileMapViewModel           document;
-    document.bindDocumentEditRecorder( documentRecorder );
+    document.registerDocumentEditRecorder( documentRecorder );
     document.editInputWidth() = 12;
     SW_REQUIRE_TRUE( document.applyInputSize() );
     SW_REQUIRE_TRUE( document.addDataLayer( "Depth", 0 ) );
@@ -648,7 +648,7 @@ SW_TEST_CASE( TileMapViewModelTest, SaveAndLoadRoundTripWithStatus )
     {
         const DocumentEditRecorder documentRecorder{ SW_DELEGATE_LAMBDA( DocumentEditRecorder::RecordDelegate, []( string_view ) {} ) }; // 편집 연산은 알린다 — 문서 패널 대신 받는다
         TileMapViewModel           document;
-        document.bindDocumentEditRecorder( documentRecorder );
+        document.registerDocumentEditRecorder( documentRecorder );
         document.editPath()  = path.c_str();
         document.editErase() = true;
         (void)document.applyToolInput( Util::makeBrushInput( 1, 1 ) );
@@ -658,7 +658,7 @@ SW_TEST_CASE( TileMapViewModelTest, SaveAndLoadRoundTripWithStatus )
     }
     const DocumentEditRecorder documentRecorder{ SW_DELEGATE_LAMBDA( DocumentEditRecorder::RecordDelegate, []( string_view ) {} ) }; // 편집 연산은 알린다 — 문서 패널 대신 받는다
     TileMapViewModel           document;
-    document.bindDocumentEditRecorder( documentRecorder );
+    document.registerDocumentEditRecorder( documentRecorder );
     SW_EXPECT_TRUE( document.loadDocument( path.str() ) == ToolAssetLoadResult::Loaded );
     SW_EXPECT_FALSE( Util::isWalkable( document, 1, 1 ) );
     (void)FileUtil::removeFile( path );
@@ -668,7 +668,7 @@ SW_TEST_CASE( TileMapViewModelTest, DescribeCellReadsTheSelectedLayer )
 {
     const DocumentEditRecorder documentRecorder{ SW_DELEGATE_LAMBDA( DocumentEditRecorder::RecordDelegate, []( string_view ) {} ) }; // 편집 연산은 알린다 — 문서 패널 대신 받는다
     TileMapViewModel           document;
-    document.bindDocumentEditRecorder( documentRecorder );
+    document.registerDocumentEditRecorder( documentRecorder );
     SW_EXPECT_TRUE( document.describeCell( 99, 0 ).empty() );
     SW_EXPECT_TRUE( document.describeCell( 1, 2 ) == "1, 2: 1" ); // 걷기 플래그
     SW_REQUIRE_TRUE( document.addDataLayer( "Depth", 7 ) );
@@ -726,7 +726,7 @@ SW_TEST_CASE( TileMapViewModelTest, EditOperationNotifiesOnceWithModelName )
         lastLabel = string{ label };
     } ) };
     TileMapViewModel           document;
-    document.bindDocumentEditRecorder( recorder );
+    document.registerDocumentEditRecorder( recorder );
     document.commitName();
     SW_EXPECT_EQUAL( count, 1u );
     SW_EXPECT_TRUE( lastLabel == "Edit Tile Map Name" );

@@ -53,7 +53,7 @@ SW_TEST_CASE( CallbackInputWindowTest, FocusChangeIsDeliveredAsInput )
 {
     FakeCallbackWindow        window;
     vector<PlatformInputKind> listKind;
-    const Subscription        subscription = window.bindCustomMessageHandler( SW_DELEGATE_LAMBDA( WindowMessageHandlerDelegate, [&listKind]( const NativeWindowEvent& event )
+    const Subscription        subscription = window.registerCustomMessageHandler( SW_DELEGATE_LAMBDA( WindowMessageHandlerDelegate, [&listKind]( const NativeWindowEvent& event )
            {
         if ( event._message == NativeWindowEvent::kMessagePlatformInput && event._lParam != 0 )
             listKind.push_back( reinterpret_cast<const PlatformInputEvent*>( event._lParam )->_kind );
@@ -78,7 +78,7 @@ SW_TEST_CASE( CallbackInputWindowTest, TextInputKeepsOrderWithKeys )
 {
     FakeCallbackWindow window;
     vector<string>     listReceived;
-    const Subscription subscription = window.bindCustomMessageHandler( SW_DELEGATE_LAMBDA( WindowMessageHandlerDelegate, [&listReceived]( const NativeWindowEvent& event )
+    const Subscription subscription = window.registerCustomMessageHandler( SW_DELEGATE_LAMBDA( WindowMessageHandlerDelegate, [&listReceived]( const NativeWindowEvent& event )
     {
         if ( event._message == NativeWindowEvent::kMessagePlatformInput && event._lParam != 0 )
             listReceived.emplace_back( reinterpret_cast<const PlatformInputEvent*>( event._lParam )->_kind == PlatformInputKind::KeyDown ? "down" : "up" );
@@ -139,7 +139,7 @@ SW_TEST_CASE( CallbackInputWindowTest, SendFocusEventTakesTheInputPath )
 {
     FakeCallbackWindow        window;
     vector<PlatformInputKind> listKind;
-    const Subscription        subscription = window.bindCustomMessageHandler( SW_DELEGATE_LAMBDA( WindowMessageHandlerDelegate, [&listKind]( const NativeWindowEvent& event )
+    const Subscription        subscription = window.registerCustomMessageHandler( SW_DELEGATE_LAMBDA( WindowMessageHandlerDelegate, [&listKind]( const NativeWindowEvent& event )
            {
         if ( event._message == NativeWindowEvent::kMessagePlatformInput && event._lParam != 0 )
             listKind.push_back( reinterpret_cast<const PlatformInputEvent*>( event._lParam )->_kind );

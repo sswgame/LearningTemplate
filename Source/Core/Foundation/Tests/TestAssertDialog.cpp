@@ -43,7 +43,7 @@ namespace
         internal::AssertDialogSubscription _registration; ///< 범위가 끝나면 대화상자를 뗀다
 
         explicit ScopedAssertDialogForTest( internal::AssertDialogFunc pfnDialog )
-            : _registration{ internal::bindAssertDialog( pfnDialog ) }
+            : _registration{ internal::registerAssertDialog( pfnDialog ) }
         {
             AssertDialogTestInternal::_s_callCount = 0;
         }
@@ -142,7 +142,7 @@ SW_TEST_CASE( AssertDialogTest, SecondDialogBindAssertsAndKeepsTheFirst )
         {
             test::ScopedAssertCapture capture;
             SW_EXPECT_LOG( SW_ASSERT_LOG_ID ); // 이중 등록 단언은 이 테스트가 보려는 대상이다
-            const internal::AssertDialogSubscription second = internal::bindAssertDialog( &AssertDialogTestInternal::answerBreak );
+            const internal::AssertDialogSubscription second = internal::registerAssertDialog( &AssertDialogTestInternal::answerBreak );
             SW_EXPECT_FALSE( second.isActive() );
             SW_EXPECT_EQUAL( 1u, capture.getCount() );
         }

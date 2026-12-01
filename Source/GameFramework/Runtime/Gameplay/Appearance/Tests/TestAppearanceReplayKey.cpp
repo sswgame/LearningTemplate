@@ -234,7 +234,7 @@ SW_TEST_CASE( AppearanceReplayKeyTest, FallenPartKeyReplaysExactly )
     GameObject* const       pSword        = manager.resolveGameObject( pAppearance->findPartObject( hashed_string( "Blade" ) ) );
     SocketBindingComponent* pSwordBinding = pSword != nullptr ? pSword->getComponent<SocketBindingComponent>() : nullptr;
     SW_REQUIRE_NOT_NULL( pSwordBinding );
-    SW_REQUIRE_TRUE( pSwordBinding->bindToSocket( pKnight, hashed_string( "Grip" ), float4x4::makeTranslation( 0.6f, 1.0f, 0.0f ) ) );
+    SW_REQUIRE_TRUE( pSwordBinding->attachToSocket( pKnight, hashed_string( "Grip" ), float4x4::makeTranslation( 0.6f, 1.0f, 0.0f ) ) );
     const GameObjectHandle capturedSword = pSword->getHandle();
 
     // 칼만 떨어뜨린다. 다시 조립이 해석에서 빠진 칼을 지우지 않고 물리로 놓는다.

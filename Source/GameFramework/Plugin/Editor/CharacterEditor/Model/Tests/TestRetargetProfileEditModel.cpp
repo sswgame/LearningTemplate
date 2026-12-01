@@ -22,7 +22,7 @@ SW_TEST_CASE( RetargetProfileEditModelTest, SetterNotifiesOnceAndReplaceDoesNot 
         lastLabel = string{ label };
     } ) };
     RetargetProfileEditModel   model;
-    model.bindDocumentEditRecorder( recorder );
+    model.registerDocumentEditRecorder( recorder );
     model.replace( RetargetProfile{} );
     SW_EXPECT_EQUAL( count, 0u );
     model.setMapSameNames( true );
@@ -48,7 +48,7 @@ SW_TEST_CASE( RetargetProfileEditModelTest, PoseDragIsOneUndoStep )
         if ( span.notifyEdited( label, interaction, capture ).has_value() )
             ++stepCount;
     } ) };
-    model.bindDocumentEditRecorder( recorder );
+    model.registerDocumentEditRecorder( recorder );
 
     for ( uint32 frameIndex = 1; frameIndex <= 5; ++frameIndex ) // 끄는 프레임마다 자세 사본을 넣는다(창의 `drawTargetPoseRows` 와 같다)
     {

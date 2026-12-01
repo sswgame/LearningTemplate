@@ -72,7 +72,7 @@ namespace sw::editor
         , _listReference{}
         , _listIssue{}
     {
-        _document.bindUndoApplied( SW_DELEGATE_LAMBDA( Delegate<void()>, [this]()
+        _document.registerUndoApplied( SW_DELEGATE_LAMBDA( Delegate<void()>, [this]()
         { rebuild(); } ) ); // Ctrl+Z · History 창 · 단추 어느 입구로 되돌려도 항목 표가 원문을 따라간다
     }
 

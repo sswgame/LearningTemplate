@@ -52,13 +52,13 @@ namespace sw
     class OnlineServiceHost;
     class RemoteConfig;
 
-    /** @brief `OnlineServiceHost::bindAccount` 의 결과입니다. 까닭마다 계정 키트가 할 일이 다르므로 bool 로 줄이지 않는다. */
-    enum class AccountBindResult : uint8
+    /** @brief `OnlineServiceHost::linkAccount` 의 결과입니다. 까닭마다 계정 키트가 할 일이 다르므로 bool 로 줄이지 않는다. */
+    enum class AccountLinkResult : uint8
     {
-        Bound = 0,
+        Linked = 0,
         ConnectionGone,           ///< 연결이 이미 닫혔다(로그인이 끝나기 전에 끊겼다). 다른 연결을 건드릴 까닭이 없다
         InvalidAccount,           ///< `kInvalidAccountID`
-        AccountBoundElsewhere,    ///< 그 계정이 이 프로세스의 다른 연결에 붙어 있다(중복 로그인)
+        AccountLinkedElsewhere,   ///< 그 계정이 이 프로세스의 다른 연결에 붙어 있다(중복 로그인)
         ConnectionHasOtherAccount ///< 이 연결에 이미 다른 계정이 붙어 있다(한 연결에 계정 하나)
     };
 
@@ -68,7 +68,7 @@ namespace sw
         NetRequestToken        _token{};
         NetIdempotencyKey      _idempotencyKey{};
         StreamConnectionHandle _connection{};
-        AccountID              _accountID{ kInvalidAccountID }; ///< 로그인한 연결이면(`bindAccount` 로 붙인 주체)
+        AccountID              _accountID{ kInvalidAccountID }; ///< 로그인한 연결이면(`linkAccount` 로 붙인 주체)
         uint64                 _remoteKey{ 0 };                 ///< 원격 주소 해시(로그인 전 도배 제한 단위)
         LogTraceID             _traceID{};                      ///< 요청 추적 id(요청 머리 — 없으면 요청 서버가 만든다)
         UnixMilliseconds       _now{ 0 };                       ///< 서버 벽시계(마지막 `tick` 의 시각)
@@ -125,7 +125,7 @@ namespace sw
             (void)host;
             (void)now;
         }
-        /** @brief 계정이 이 프로세스의 연결에 처음 붙었을 때(`bindAccount`) 불립니다. 길드 붙이기처럼 접속한 계정마다 할 일을 맡깁니다. 같은 계정을 다시 붙이면 불리지 않습니다. */
+        /** @brief 계정이 이 프로세스의 연결에 처음 붙었을 때(`linkAccount`) 불립니다. 길드 붙이기처럼 접속한 계정마다 할 일을 맡깁니다. 같은 계정을 다시 붙이면 불리지 않습니다. */
         virtual void onAccountJoined( OnlineServiceHost& host, AccountID accountID )
         {
             (void)host;
@@ -245,10 +245,10 @@ namespace sw
         bool respondError( const NetRequestToken& token, uint16 errorCode, const BitWriter* pDetail = nullptr );
 
         // 계정과 연결을 잇는다. 계정 키트가 로그인과 재접속 때 부른다.
-        /** @brief 연결에 계정을 붙입니다. 실패하면 그 까닭이며, `AccountBoundElsewhere` 일 때만 계정 키트가 앞 연결을 `unbindAccount` 로 밀어낼 수 있습니다. */
-        [[nodiscard]] AccountBindResult bindAccount( StreamConnectionHandle connection, AccountID accountID );
+        /** @brief 연결에 계정을 붙입니다. 실패하면 그 까닭이며, `AccountLinkedElsewhere` 일 때만 계정 키트가 앞 연결을 `unlinkAccount` 로 밀어낼 수 있습니다. */
+        [[nodiscard]] AccountLinkResult linkAccount( StreamConnectionHandle connection, AccountID accountID );
         /** @brief 계정의 연결을 닫고 서비스들에 `onAccountLeft` 를 알립니다. */
-        void               unbindAccount( AccountID accountID );
+        void               unlinkAccount( AccountID accountID );
         [[nodiscard]] bool findConnection( AccountID accountID, StreamConnectionHandle& outConnection ) const;
         /** @brief 알림을 보냅니다. Message 프레임은 `[종류 u16][몸]` 이며, 종류는 영역에 0x80..0xFF 를 더한 값입니다. 그 계정이 이 프로세스에 없으면 false 입니다. */
         bool sendPush( AccountID accountID, uint16 kind, const BitWriter& body );

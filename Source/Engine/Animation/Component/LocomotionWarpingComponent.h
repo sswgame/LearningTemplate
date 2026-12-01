@@ -78,7 +78,7 @@ namespace sw
         bool isPlayRateHeld() const { return _bPlayRateHeld; }
 
     private:
-        // 유닛 단계 작업의 훅(`AnimationPhaseTaskTable`, `bindToUnit` 이 표를 짓는다).
+        // 유닛 단계 작업의 훅(`AnimationPhaseTaskTable`, `linkToUnit` 이 표를 짓는다).
         bool isAnimationActive() const { return false; }
         /** @brief 후처리 단계에서 몸 방향 본을 돌릴 때(`isOrientingPose`)만 포즈를 쓴다. 서 있거나 방향 보정이 없으면 읽기만 하므로 군중 묶음을 나눌 수 있다. */
         AnimationPoseAccess getPoseAccess() const;
@@ -89,8 +89,8 @@ namespace sw
         void updateFromMovement( SkeletalMeshComponent& skeletalMesh );
         /** @brief 후처리 — 방향 각만큼 뼈를 돌립니다(워커). */
         void applyOrientation( SkeletalMeshComponent& skeletalMesh ) const;
-        void bindToUnit();
-        void unbindFromUnit();
+        void linkToUnit();
+        void unlinkFromUnit();
 
     private:
         PROPERTY( Required, Category = "Stride", DisplayName = "Speed Curve", Tooltip = "Clip curve holding the authored movement speed (m/s)" )

@@ -899,7 +899,7 @@ namespace
     public:
         explicit GlobalLogBackendSwap( sw::ILogBackend* pBackend )
             : _suspension{ sw::Logger::suspendGlobalBackend() }
-            , _subscription{ sw::Logger::bindGlobalBackend( pBackend ) }
+            , _subscription{ sw::Logger::registerGlobalBackend( pBackend ) }
         {
         }
 

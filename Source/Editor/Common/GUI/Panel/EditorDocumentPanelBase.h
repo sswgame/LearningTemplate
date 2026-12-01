@@ -136,7 +136,7 @@ namespace sw::editor
         CommandStack& getDocumentCommandStack();
         /**
          * @brief 문서 스택을 한 단계 되돌리거나 다시 합니다. 창의 Undo · Redo 단추가 부른다(View 는 스택 헤더를 보지 않는다).
-         * @details Ctrl+Z · History 창과 같은 길이다. 되돌린 뒤 할 일은 단추가 아니라 기록기의 넣기 콜백에 둔다(`CatalogDocument::bindUndoApplied`). 단추에 두면 Ctrl+Z 로는 돌지 않는다.
+         * @details Ctrl+Z · History 창과 같은 길이다. 되돌린 뒤 할 일은 단추가 아니라 기록기의 넣기 콜백에 둔다(`CatalogDocument::registerUndoApplied`). 단추에 두면 Ctrl+Z 로는 돌지 않는다.
          *          언리얼 · Godot 에셋 편집기의 되돌리기도 창(문서) 단위 하나다. 모델마다 되돌리기를 두면 창 스택 맨 위(다른 파일의 편집일 수 있다)를 되돌린다.
          */
         bool canUndoDocument() const;

@@ -100,14 +100,14 @@ namespace sw
         markTransformDirty();
     }
 
-    void SceneComponent::bindToManager( GameObjectManager& manager )
+    void SceneComponent::linkToManager( GameObjectManager& manager )
     {
         _pManager = &manager;
         if ( getParent() == nullptr )
             manager.registerRootSceneComponent( this );
     }
 
-    void SceneComponent::unbindFromManager( GameObjectManager& manager )
+    void SceneComponent::unlinkFromManager( GameObjectManager& manager )
     {
         manager.unregisterRootSceneComponent( this );
         _pManager = nullptr;

@@ -102,8 +102,8 @@ namespace sw
     private:
         /** @brief 이번 프레임의 루트 모션을 열린 창의 목표로 휩니다(게임 스레드). */
         void warpRootMotion( const SkeletalAnimatorComponent& animator, RootMotionFrame& inoutFrame );
-        void bindToAnimator();
-        void unbindFromAnimator();
+        void linkToAnimator();
+        void unlinkFromAnimator();
 
     private:
         SW_TRANSIENT MotionWarpingBinding _binding;

@@ -149,7 +149,7 @@ namespace sw::editor
          * @brief 되돌리기 · 다시 하기가 원문을 넣은 뒤 부를 일 @p onApplied 를 겁니다(창의 표 편집기 비우기 · 도메인 모델 다시 짓기). 하나만 건다.
          * @details 넣기 콜백에서 돌아서 Ctrl+Z · History 창 · 단추 어느 입구로 되돌려도 같다. 단추 핸들러에 두면 Ctrl+Z 뒤에 표가 옛 원문을 가리킨다.
          */
-        void bindUndoApplied( Delegate<void()> onApplied ) { _onUndoApplied = std::move( onApplied ); }
+        void registerUndoApplied( Delegate<void()> onApplied ) { _onUndoApplied = std::move( onApplied ); }
 
     private:
         void rebuildFromText();
@@ -171,6 +171,6 @@ namespace sw::editor
         CatalogXMLText              _parsed;
         vector<Group>               _listGroup;
         CatalogInheritanceView      _inheritance;
-        Delegate<void()>            _onUndoApplied; ///< `bindUndoApplied`
+        Delegate<void()>            _onUndoApplied; ///< `registerUndoApplied`
     };
 } // namespace sw::editor

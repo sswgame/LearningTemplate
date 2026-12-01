@@ -59,7 +59,7 @@ namespace sw
 namespace sw
 {
 #if defined( SW_DO_CHECKS )
-    mutex::LockObserverSubscription mutex::bindLockObserver( const LockObserver* pObserver )
+    mutex::LockObserverSubscription mutex::registerLockObserver( const LockObserver* pObserver )
     {
         return s_lockObserverSlot.bind( pObserver );
     }

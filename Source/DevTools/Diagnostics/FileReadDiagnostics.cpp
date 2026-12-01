@@ -28,7 +28,7 @@ namespace sw
     FileReadDiagnostics::FileReadDiagnostics()
         : _emulatedDiskBusyUntilNano{ 0 }
         , _readObserver{ this, &FileReadDiagnosticsInternal::recordDeviceRead, &FileReadDiagnosticsInternal::recordFileOpenedForRead }
-        , _readObserverRegistration{ PlatformFileUtil::bindReadObserver( &_readObserver ) }
+        , _readObserverRegistration{ PlatformFileUtil::registerReadObserver( &_readObserver ) }
     {
     }
 

@@ -603,7 +603,7 @@ namespace sw
                 {
                     _pCore->_pUI           = &ui;
                     _pCore->_pWindow       = &window;
-                    _getObjectSubscription = window.bindAccessibilityQueryHandler( SW_DELEGATE_METHOD( WindowAccessibilityQueryDelegate, &Bridge::handleGetObject, this ) );
+                    _getObjectSubscription = window.registerAccessibilityQueryHandler( SW_DELEGATE_METHOD( WindowAccessibilityQueryDelegate, &Bridge::handleGetObject, this ) );
                 }
 
                 ~Bridge() override
